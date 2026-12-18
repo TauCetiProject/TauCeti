@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
 import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Frobenius in unramified local fields
@@ -21,12 +22,23 @@ restricts to the power of the Frobenius over `K` by the residue degree of `K'/K`
 lifts of a residue element's Frobenius image and its power by the cardinality of the base residue
 field agree. Frobenius raises prime-to-residue-characteristic roots of unity to that same power.
 
-## Main result
+For an intermediate field `M` of a finite unramified extension `L/K`, the `[M : K]`-th
+power of arithmetic Frobenius defines the relative Frobenius of `L/M`. This construction
+requires no choice of valuation on `M`.
+
+## Main results
 
 * `TauCeti.frobeniusAlgEquiv_restrictNormal`: restricting arithmetic Frobenius to a normal
   intermediate field gives arithmetic Frobenius there.
 * `TauCeti.frobeniusAlgEquiv_restrictScalars_restrictNormal`: the arithmetic Frobenius of `L'/K'`
   restricts on `L ⊆ L'` to the `f(K'/K)`-th power of the arithmetic Frobenius of `L/K`.
+* `TauCeti.frobeniusAlgEquiv_apply_eq_self_iff`: the fixed elements of arithmetic Frobenius
+  are precisely the scalars from the ground field.
+* `TauCeti.frobeniusAlgEquivOver`: the `[M : K]`-th power of arithmetic Frobenius generates
+  `Gal(L/M)` and has order `[L : M]`, without any valuation on the intermediate field `M`.
+* `TauCeti.frobeniusAlgEquivOver_eq_frobeniusAlgEquiv`: when the intermediate field
+  carries a compatible local-field structure, the relative generator agrees with its arithmetic
+  Frobenius.
 * `TauCeti.frobeniusAlgEquiv_teichmullerLift`: the Teichmüller lifts of the Frobenius action
   on a residue element and its `q`-th power agree.
 * `TauCeti.frobeniusAlgEquiv_rootsOfUnity`: on prime-to-residue-characteristic roots of
@@ -263,5 +275,86 @@ theorem frobeniusAlgEquiv_restrictScalars_restrictNormal [IsUnramified K L] [IsU
   exact (Valuation.HasExtension.algebraMap_mem_maximalIdeal_iff (valuation L) (valuation L')).mp hd
 
 end BaseChange
+
+section Relative
+
+open Module
+
+attribute [local instance] finite_of_valuativeExtension
+
+variable (K M : Type*) {L : Type*}
+  [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [Field M]
+  [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra K L] [ValuativeExtension K L] [IsGalois K L] [IsUnramified K L]
+  [Algebra K M] [Algebra M L] [IsScalarTower K M L]
+
+/-- The arithmetic Frobenius of `L/K` raised to the degree of `M/K` fixes precisely `M`. -/
+theorem frobeniusAlgEquiv_pow_finrank_apply_eq_self_iff (x : L) :
+    (frobeniusAlgEquiv (K := K) ^ finrank K M) x = x ↔ x ∈ (algebraMap M L).range :=
+  (frobeniusAlgEquiv (K := K) (L := L)).pow_finrank_apply_eq_self_iff M
+    zpowers_frobeniusAlgEquiv x
+
+/-- The arithmetic Frobenius of a finite unramified Galois extension fixes
+exactly the image of the ground field. -/
+theorem frobeniusAlgEquiv_apply_eq_self_iff (x : L) :
+    frobeniusAlgEquiv (K := K) (L := L) x = x ↔ x ∈ (algebraMap K L).range := by
+  simpa only [finrank_self, pow_one] using frobeniusAlgEquiv_pow_finrank_apply_eq_self_iff K K x
+
+/-- The arithmetic Frobenius of `L/K`, raised to the degree of `M/K` and viewed as
+an automorphism over `M`. This construction needs no valuation on `M`. -/
+def frobeniusAlgEquivOver : Gal(L/M) :=
+  (frobeniusAlgEquiv (K := K) (L := L)).relativeGenerator M
+    zpowers_frobeniusAlgEquiv
+
+@[simp↓] theorem frobeniusAlgEquivOver_apply (a : L) :
+    frobeniusAlgEquivOver K M a = (frobeniusAlgEquiv (K := K) ^ finrank K M) a :=
+  (frobeniusAlgEquiv (K := K) (L := L)).relativeGenerator_apply M
+    zpowers_frobeniusAlgEquiv a
+
+/-- The fixed points of relative arithmetic Frobenius are the elements coming from `M`. -/
+theorem frobeniusAlgEquivOver_apply_eq_self_iff (x : L) :
+    frobeniusAlgEquivOver K M x = x ↔ x ∈ (algebraMap M L).range :=
+  (frobeniusAlgEquiv (K := K) (L := L)).relativeGenerator_apply_eq_self_iff M
+    zpowers_frobeniusAlgEquiv x
+
+/-- Arithmetic Frobenius over `M` generates the Galois group over the intermediate field. -/
+theorem zpowers_frobeniusAlgEquivOver :
+    Subgroup.zpowers (frobeniusAlgEquivOver K M (L := L)) = ⊤ :=
+  (frobeniusAlgEquiv (K := K) (L := L)).zpowers_relativeGenerator M
+    zpowers_frobeniusAlgEquiv
+
+/-- The order of arithmetic Frobenius over `M` is the degree of the top step of the tower. -/
+theorem orderOf_frobeniusAlgEquivOver :
+    orderOf (frobeniusAlgEquivOver K M (L := L)) = finrank M L :=
+  (frobeniusAlgEquiv (K := K) (L := L)).orderOf_relativeGenerator M
+    zpowers_frobeniusAlgEquiv
+
+section ValuedIntermediate
+
+variable [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [ValuativeExtension M L]
+
+/-- In a tower of nonarchimedean local fields, the relative generator agrees with the
+arithmetic Frobenius defined using the valuation on the intermediate field. -/
+theorem frobeniusAlgEquivOver_eq_frobeniusAlgEquiv :
+    letI : IsUnramified M L := IsUnramified.tower_top K M L
+    letI : IsGalois M L := IsGalois.tower_top_of_isGalois K M L
+    frobeniusAlgEquivOver K M (L := L) = frobeniusAlgEquiv (K := M) (L := L) := by
+  let _ : IsUnramified M L := IsUnramified.tower_top K M L
+  let _ : IsGalois M L := IsGalois.tower_top_of_isGalois K M L
+  let _ : ValuativeExtension K M := ValuativeExtension.of_tower_top K M L
+  let _ : IsUnramified K M := IsUnramified.tower_bot K M L
+  ext x
+  have h := AlgEquiv.restrictNormal_commutes
+    ((frobeniusAlgEquiv (K := M) (L := L)).restrictScalars K) L x
+  rw [frobeniusAlgEquiv_restrictScalars_restrictNormal,
+    IsUnramified.inertiaDegree_eq_finrank] at h
+  rw [frobeniusAlgEquivOver_apply]
+  exact h
+
+end ValuedIntermediate
+
+end Relative
 
 end TauCeti
