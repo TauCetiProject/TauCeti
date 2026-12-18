@@ -122,9 +122,8 @@ private theorem signed_defect_sq_le {n : ℕ} (x : Fin n → E)
   have hsum : ∑ η, ((n : ℝ) - t η ^ 2) =
       Fintype.card (Fin n → ℤˣ) * ((n : ℝ) - rademacherSecondMoment x ^ 2) := by
     rw [rademacherSecondMoment_sq, Fintype.expect_eq_sum_div_card]
-    simp only [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
+    simp only [t, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
     field_simp
-    rfl
   have hi := single_le_sum (fun η (_ : η ∈ univ) ↦ sub_nonneg.mpr (htn η)) (mem_univ ε)
   rw [hsum] at hi
   have hd : (S - t ε) ^ 2 ≤ (n : ℝ) - t ε ^ 2 := by
@@ -163,12 +162,13 @@ private theorem exists_near_extremal_family {n : ℕ}
   have hlt : √((n : ℝ) - δ) < rademacherTypeConstant E n := by
     rw [h]
     exact Real.sqrt_lt_sqrt (sub_nonneg.mpr hδn.le) (by linarith)
-  rw [rademacherTypeConstant_def] at hlt
-  let : Nonempty {x : PiLp 2 (fun _ : Fin n ↦ E) // ‖x‖ ≤ 1} := ⟨⟨0, by simp⟩⟩
-  obtain ⟨x, hx⟩ := exists_lt_of_lt_ciSup hlt
-  refine ⟨WithLp.ofLp x.val, by simpa using x.property, ?_⟩
+  obtain ⟨x, hx, hlt'⟩ : ∃ x : Fin n → E,
+      ‖WithLp.toLp 2 x‖ ≤ 1 ∧ √((n : ℝ) - δ) < rademacherSecondMoment x := by
+    simpa only [not_forall, not_le, exists_prop] using
+      mt rademacherTypeConstant_le_iff_of_norm_le_one.mpr hlt.not_ge
+  refine ⟨x, hx, ?_⟩
   have := Real.sq_sqrt (sub_nonneg.mpr hδn.le)
-  have := rademacherSecondMoment_nonneg (WithLp.ofLp x.val)
+  have := rademacherSecondMoment_nonneg x
   nlinarith [Real.sqrt_nonneg ((n : ℝ) - δ)]
 
 private theorem exists_almost_l1_family {n : ℕ} (hn : 0 < n)
