@@ -8,27 +8,20 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Endpoint limits and one-sided endpoint derivatives
+# Endpoint limits from integrable derivatives
 
 A curve in a complete normed space that has an integrable derivative on an interval `(a, c]`
 has a limit from the right at `a`, namely `f c - ∫ t in a..c, f' t`. Neither the value nor
 differentiability at the endpoint `a` is prescribed. This applies to finite-length radial
 approaches to an isolated singularity.
 
-Separately, a function that agrees on `[a, b]`, with `a < b`, with a function differentiable at
-an endpoint has the corresponding one-sided derivative there. This needs neither integrability
-nor completeness.
-
 ## Main results
 
 * `TauCeti.tendsto_nhdsGT_of_hasDerivAt_of_integrableOn_Ioc`: the limit, with its value.
 * `TauCeti.exists_tendsto_nhdsGT_of_hasDerivAt_of_integrableOn_Ioo`: existence of the limit
   for a curve with integrable derivative on an open interval.
-* `TauCeti.hasDerivWithinAt_Ici_of_eqOn_Icc`, `TauCeti.hasDerivWithinAt_Iic_of_eqOn_Icc`: the
-  right derivative at `a` and the left derivative at `b` of a function agreeing on `[a, b]` with
-  a differentiable one.
 
-The first two are the finite-endpoint analogues of Mathlib's
+These are the finite-endpoint analogues of Mathlib's
 `MeasureTheory.tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi`.
 -/
 
@@ -37,22 +30,6 @@ public section
 namespace TauCeti
 
 open Filter MeasureTheory Set Topology
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ → F} {a b : ℝ}
-
-/-- A function agreeing on `[a, b]` with a function `g` differentiable at `a` has the right
-derivative `deriv g a` at `a`. -/
-theorem hasDerivWithinAt_Ici_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g a)
-    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g a) (Ici a) a :=
-  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
-    (h (left_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hab)
-
-/-- A function agreeing on `[a, b]` with a function `g` differentiable at `b` has the left
-derivative `deriv g b` at `b`. -/
-theorem hasDerivWithinAt_Iic_of_eqOn_Icc (hab : a < b) (hg : DifferentiableAt ℝ g b)
-    (h : EqOn g f (Icc a b)) : HasDerivWithinAt f (deriv g b) (Iic b) b :=
-  ((hg.hasDerivAt.hasDerivWithinAt (s := Icc a b)).congr (fun _ hx ↦ (h hx).symm)
-    (h (right_mem_Icc.2 hab.le)).symm).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hab)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {f f' : ℝ → E} {a b c : ℝ}
