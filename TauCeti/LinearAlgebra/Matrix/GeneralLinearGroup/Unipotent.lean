@@ -39,3 +39,21 @@ theorem isUnipotent_toLin_iff
   simp [Matrix.GeneralLinearGroup.coe_toLin]
 
 end LinearMap.GeneralLinearGroup
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n : Type*} [Fintype n]
+
+/-- Extending scalars preserves and reflects unipotence in the standard representation. -/
+theorem isUnipotent_toLin_map_iff [DecidableEq n]
+    {R S : Type*} [CommRing R] [CommRing S]
+    {φ : R →+* S} (hφ : Function.Injective φ) (g : GL n R) :
+    (GeneralLinearGroup.toLin (GeneralLinearGroup.map φ g)).IsUnipotent ↔
+      (GeneralLinearGroup.toLin g).IsUnipotent := by
+  rw [LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff,
+    LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff]
+  have hi : Function.Injective (φ.mapMatrix (m := n)) := Matrix.map_injective hφ
+  rw [← IsNilpotent.map_iff hi, _root_.map_sub, _root_.map_one, GeneralLinearGroup.map,
+    Units.coe_map, RingHom.coe_toMonoidHom]
+
+end Matrix.GeneralLinearGroup
