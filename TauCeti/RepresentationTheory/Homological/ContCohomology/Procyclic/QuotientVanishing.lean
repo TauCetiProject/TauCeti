@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Action.Quotient
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic.Basic
 import TauCeti.Algebra.Group.Action.ScalarAction
 
 /-!
@@ -33,22 +33,6 @@ public section
 
 namespace TauCeti.ContCohomology
 
-section Algebraic
-
-variable {G M : Type*} [Monoid G] [AddCommGroup M] [DistribMulAction G M]
-
-/-- Injectivity of a generator difference already forces the degree-zero invariants
-to be zero. -/
-theorem H0_eq_bot_of_injective_smul_sub (g : G)
-    (hg : Function.Injective fun m : M ↦ g • m - m) : H0 G M = ⊥ := by
-  rw [AddSubgroup.eq_bot_iff_forall]
-  intro m hm
-  have h := (FixedPoints.mem_addSubgroup G M m).mp hm g
-  apply hg
-  simp [h]
-
-end Algebraic
-
 section Continuous
 
 variable {G M N : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -62,7 +46,8 @@ to vanish. -/
 theorem H0_eq_bot_and_subsingleton_H1_of_bijective_smul_sub_of_quotient {g : G}
     (hg : Dense (Subgroup.zpowers g : Set G)) (f : M →+[G] N)
     (hf : Function.Surjective f)
-    (hker : ∀ x : M, f x = 0 → ∃! y : M, f y = 0 ∧ g • y - y = x)
+    (hker : Set.BijOn (fun m : M ↦ g • m - m)
+      (f.toAddMonoidHom.ker : Set M) (f.toAddMonoidHom.ker : Set M))
     (hN : Function.Bijective fun n : N ↦ g • n - n) :
     H0 G M = ⊥ ∧ Subsingleton (H1 G M) := by
   have h := bijective_smul_sub_of_quotient g f hf hker hN
@@ -77,7 +62,8 @@ cohomology groups vanish. -/
 theorem H0_eq_bot_and_subsingleton_H1_of_isUnit_sub_one_of_quotient {g : G}
     (hg : Dense (Subgroup.zpowers g : Set G)) (f : M →+[G] N)
     (hf : Function.Surjective f)
-    (hker : ∀ x : M, f x = 0 → ∃! y : M, f y = 0 ∧ g • y - y = x)
+    (hker : Set.BijOn (fun m : M ↦ g • m - m)
+      (f.toAddMonoidHom.ker : Set M) (f.toAddMonoidHom.ker : Set M))
     (a : R) (ha : IsUnit (a - 1)) (hscalar : ∀ n : N, g • n = a • n) :
     H0 G M = ⊥ ∧ Subsingleton (H1 G M) :=
   H0_eq_bot_and_subsingleton_H1_of_bijective_smul_sub_of_quotient hg f hf hker
