@@ -186,13 +186,12 @@ private theorem relIndex_satSubLattice_eq (L : IntegralLattice V) (P : Submodule
   let ι₁ : sat →ₗ[ℤ] ℚ ⊗[ℤ] sat := TensorProduct.mk ℤ ℚ sat 1
   have hι₁ : Function.Injective ι₁ := Module.Flat.tensorProduct_mk_injective ℤ sat ℚ
   have hsub : (satSubLattice L P).toAddSubgroup =
-      (P.comap sat.subtype).toAddSubgroup.map ι₁.toAddMonoidHom := rfl
+      (P.comap sat.subtype).toAddSubgroup.map ι₁.toAddMonoidHom :=
+    Submodule.map_toAddSubgroup ι₁ (P.comap sat.subtype)
   have hcarrier : L_sat.carrier.toAddSubgroup =
       (⊤ : AddSubgroup sat).map ι₁.toAddMonoidHom := by
-    ext x
-    simp only [L_sat, Submodule.mem_toAddSubgroup, L.mem_restrict_carrier_iff, AddSubgroup.mem_map,
-      AddSubgroup.mem_top, true_and]
-    rfl
+    rw [L.restrict_carrier, LinearMap.range_toAddSubgroup]
+    exact AddMonoidHom.range_eq_map _
   rw [L_sat.restrictFull_carrier, hsub, hcarrier,
     AddSubgroup.relIndex_map_map_of_injective _ _ hι₁, AddSubgroup.relIndex_top_right,
     AddSubgroup.index_eq_card]

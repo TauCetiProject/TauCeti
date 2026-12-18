@@ -274,62 +274,65 @@ noncomputable abbrev spanQuot : IntegralLattice ((ℚ ⊗[ℤ] C.span) ⧸ (L.re
 /-- The canonical projection from `δ^⊥` onto its radical quotient `ambientQuot` (identifying with
 `δ^⊥ / ℤδ` when `L` is nondegenerate). -/
 noncomputable def toAmbientQuot : C.deltaOrth →ₗ[ℤ] C.ambientQuot :=
-  (L.restrict C.deltaOrth).radicalQuotientMap.comp (L.restrictCarrierEquiv C.deltaOrth).toLinearMap
+  L.restrictRadicalQuotientMap C.deltaOrth
 
 /-- The canonical projection `M → M / ℤδ`. -/
 noncomputable def toSpanQuot : C.span →ₗ[ℤ] C.spanQuot :=
-  (L.restrict C.span).radicalQuotientMap.comp (L.restrictCarrierEquiv C.span).toLinearMap
+  L.restrictRadicalQuotientMap C.span
+
+/-- `toAmbientQuot` is the radical-quotient projection of the restriction of `L` to `δ^⊥`. -/
+theorem toAmbientQuot_def : C.toAmbientQuot = L.restrictRadicalQuotientMap C.deltaOrth := (rfl)
+
+/-- `toSpanQuot` is the radical-quotient projection of the restriction of `L` to `M`. -/
+theorem toSpanQuot_def : C.toSpanQuot = L.restrictRadicalQuotientMap C.span := (rfl)
 
 /-- Coercion of `toAmbientQuot` evaluates to the quotient class of the unit pure tensor. -/
 @[simp]
 theorem coe_toAmbientQuot (x : C.deltaOrth) :
     (C.toAmbientQuot x : (ℚ ⊗[ℤ] C.deltaOrth) ⧸ (L.restrict C.deltaOrth).radical) =
       Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
-  rw [toAmbientQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_apply, L.coe_restrictCarrierEquiv_apply]
+  rw [toAmbientQuot_def, coe_restrictRadicalQuotientMap]
 
 /-- Coercion of `toSpanQuot` evaluates to the quotient class of the unit pure tensor. -/
 @[simp]
 theorem coe_toSpanQuot (x : C.span) :
     (C.toSpanQuot x : (ℚ ⊗[ℤ] C.span) ⧸ (L.restrict C.span).radical) =
       Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
-  rw [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_apply, L.coe_restrictCarrierEquiv_apply]
+  rw [toSpanQuot_def, coe_restrictRadicalQuotientMap]
 
-theorem toAmbientQuot_surjective : Function.Surjective C.toAmbientQuot :=
-  (radicalQuotientMap_surjective _).comp (L.restrictCarrierEquiv C.deltaOrth).surjective
+theorem toAmbientQuot_surjective : Function.Surjective C.toAmbientQuot := by
+  rw [toAmbientQuot_def]
+  exact L.restrictRadicalQuotientMap_surjective C.deltaOrth
 
-theorem toSpanQuot_surjective : Function.Surjective C.toSpanQuot :=
-  (radicalQuotientMap_surjective _).comp (L.restrictCarrierEquiv C.span).surjective
+theorem toSpanQuot_surjective : Function.Surjective C.toSpanQuot := by
+  rw [toSpanQuot_def]
+  exact L.restrictRadicalQuotientMap_surjective C.span
 
 @[simp]
 theorem integralForm_toAmbientQuot (x y : C.deltaOrth) :
     C.ambientQuot.integralForm (C.toAmbientQuot x) (C.toAmbientQuot y) = L.integralForm x y := by
-  simp only [toAmbientQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    integralForm_radicalQuotientMap, L.integralForm_restrictCarrierEquiv]
+  rw [toAmbientQuot_def, integralForm_restrictRadicalQuotientMap]
 
 @[simp]
 theorem integralForm_toSpanQuot (x y : C.span) :
     C.spanQuot.integralForm (C.toSpanQuot x) (C.toSpanQuot y) = L.integralForm x y := by
-  simp only [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    integralForm_radicalQuotientMap, L.integralForm_restrictCarrierEquiv]
+  rw [toSpanQuot_def, integralForm_restrictRadicalQuotientMap]
 
 @[simp]
 theorem toAmbientQuot_delta :
     C.toAmbientQuot ⟨C.delta, C.delta_mem_deltaOrth⟩ = 0 := by
-  rw [toAmbientQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_eq_zero_iff, coe_restrictCarrierEquiv_mem_radical_iff]
+  rw [toAmbientQuot_def, restrictRadicalQuotientMap_eq_zero_iff]
   intro y
   exact C.mem_deltaOrth_iff.mp y.property
 
 @[simp]
 theorem toSpanQuot_delta : C.toSpanQuot ⟨C.delta, C.delta_mem_span⟩ = 0 := by
-  rw [toSpanQuot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_eq_zero_iff, coe_restrictCarrierEquiv_mem_radical_iff]
+  rw [toSpanQuot_def, restrictRadicalQuotientMap_eq_zero_iff]
   intro y
   exact C.mem_deltaOrth_iff.mp (C.span_le_deltaOrth y.property)
 
 /-- The kernel of `M → M / ℤδ` is `ℤδ`. -/
+@[simp]
 theorem toSpanQuot_eq_zero_iff (x : C.span) : C.toSpanQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta := by
   constructor
   · intro hx
@@ -660,38 +663,24 @@ theorem exists_splitting (hL : L.IsUnimodular) : Nonempty C.Splitting := by
   obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one C.isPrimitive_sum
   exact ⟨⟨e, he⟩⟩
 
-private theorem isometry_restrict_spanQuot_aux (C : NullCycle L n)
-    (P : Submodule ℤ L) (hle : P ≤ C.span) (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1)
+/-- If `P ≤ M` lies in the kernel of a functional `φ` with `φ δ = 1` and contains `u - φ(u) δ` for
+every `u ∈ M`, then `P` is a complement, inside `M`, of the kernel `ℤδ` of `M → M / ℤδ`. -/
+private theorem isCompl_comap_span_ker_toSpanQuot (C : NullCycle L n)
+    (P : Submodule ℤ L) (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1)
     (hker : P ≤ LinearMap.ker φ) (hproj : ∀ u : C.span, (u : L) - φ u • C.delta ∈ P) :
-    let f : L.restrict P →ₗ[ℤ] C.spanQuot :=
-      (C.toSpanQuot.comp (Submodule.inclusion hle)).comp
-        (L.restrictCarrierEquiv P).symm.toLinearMap
-    Function.Bijective f ∧
-      ∀ x y : L.restrict P,
-        C.spanQuot.integralForm (f x) (f y) = (L.restrict P).integralForm x y := by
-  intro f
-  have hbij : Function.Bijective f := by
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
-    · obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-        LinearMap.comp_apply, C.toSpanQuot_eq_zero_iff, Submodule.coe_inclusion] at hx
-      obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
-      have hk0 : k = 0 := by
-        have h0 : φ (x' : L) = 0 := hker x'.property
-        rw [← hk, map_zsmul, smul_eq_mul, hφ, mul_one] at h0
-        exact h0
-      rw [hk0, zero_smul] at hk
-      exact (L.restrictCarrierEquiv P).symm.injective (Subtype.ext (by simpa using hk.symm))
-    · obtain ⟨u, rfl⟩ := C.toSpanQuot_surjective z
-      refine ⟨L.restrictCarrierEquiv P ⟨(u : L) - φ u • C.delta, hproj u⟩, ?_⟩
-      have huv : Submodule.inclusion hle ⟨(u : L) - φ u • C.delta, hproj u⟩ =
-          u - φ u • ⟨C.delta, C.delta_mem_span⟩ := Subtype.ext rfl
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-        LinearMap.comp_apply, huv, map_sub, map_zsmul, C.toSpanQuot_delta, smul_zero, sub_zero]
-  refine ⟨hbij, fun x y ↦ ?_⟩
-  obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
-  obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv P).surjective y
-  simp [f, C.integralForm_toSpanQuot, L.integralForm_restrictCarrierEquiv]
+    IsCompl (P.comap C.span.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap C.span)) := by
+  rw [← toSpanQuot_def]
+  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
+  · obtain ⟨k, hk⟩ := mem_span_singleton.mp (C.toSpanQuot_eq_zero_iff x |>.mp hx0)
+    have hk0 : k = 0 := by
+      have h0 : φ (x : L) = 0 := hker hx
+      rwa [← hk, map_zsmul, smul_eq_mul, hφ, mul_one] at h0
+    rw [hk0, zero_smul] at hk
+    exact Subtype.ext hk.symm
+  · refine eq_top_iff.mpr fun u _ ↦ Submodule.mem_sup.mpr
+      ⟨u - φ u • ⟨C.delta, C.delta_mem_span⟩, hproj u, φ u • ⟨C.delta, C.delta_mem_span⟩, ?_,
+        sub_add_cancel _ _⟩
+    rw [LinearMap.mem_ker, map_zsmul, C.toSpanQuot_delta, smul_zero]
 
 namespace Splitting
 
@@ -724,6 +713,12 @@ theorem isCompl_span_pair_perp : IsCompl (Submodule.span ℤ {C.delta, S.e}) S.p
 /-- The canonical projection `L → Eₑ` along `ℤe + ℤδ`. -/
 noncomputable def projPerp : L →ₗ[ℤ] S.perp :=
   S.perp.projectionOnto (Submodule.span ℤ {C.delta, S.e}) S.isCompl_span_pair_perp.symm
+
+/-- `Splitting.projPerp` is the projection onto `Eₑ` along the complementary plane `ℤδ + ℤe`. -/
+theorem projPerp_def :
+    S.projPerp =
+      S.perp.projectionOnto (Submodule.span ℤ {C.delta, S.e}) S.isCompl_span_pair_perp.symm :=
+  (rfl)
 
 theorem coe_projPerp (x : L) :
     (S.projPerp x : L) = x - L.integralForm C.delta x • S.e -
@@ -767,15 +762,17 @@ noncomputable def ambientIsometry [L.IsNondegenerate] :
 @[simp]
 theorem ambientIsometry_carrierEquiv_symm_apply [L.IsNondegenerate] (y : S.perp) :
     (S.ambientIsometry).carrierEquiv.symm (L.restrictCarrierEquiv S.perp y) =
-      C.toAmbientQuot ⟨y, S.perp_le_deltaOrth y.property⟩ :=
-  L.isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply
+      C.toAmbientQuot ⟨y, S.perp_le_deltaOrth y.property⟩ := by
+  rw [toAmbientQuot_def]
+  exact L.isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply
     C.integralForm_delta_delta S.integralForm_delta_e y
 
 @[simp]
 theorem ambientIsometry_carrierEquiv_toAmbientQuot [L.IsNondegenerate] (x : C.deltaOrth) :
     (S.ambientIsometry).carrierEquiv (C.toAmbientQuot x) =
-      L.restrictCarrierEquiv S.perp (S.projPerp x) :=
-  L.isotropicRadicalQuotientIsometry_carrierEquiv_apply
+      L.restrictCarrierEquiv S.perp (S.projPerp x) := by
+  rw [toAmbientQuot_def, projPerp_def]
+  exact L.isotropicRadicalQuotientIsometry_carrierEquiv_apply
     C.integralForm_delta_delta S.integralForm_delta_e x
 
 /-- The intersection `M₀ = M ∩ Eₑ` inside `Eₑ`. -/
@@ -885,7 +882,7 @@ theorem quotEquivProd_mk (x : L) :
   rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply,
     Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, Submodule.quotientProdEquiv_apply_mk,
     LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, h1]
-  refine Prod.ext rfl ?_
+  refine Prod.ext (Submodule.mkQ_apply _ _).symm ?_
   dsimp only [planeDeltaEquiv]
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
   erw [LinearMap.quotKerEquivOfSurjective_apply_mk]
@@ -951,27 +948,14 @@ theorem saturationIndex_eq_relIndex :
   rw [S.saturationIndex_eq, ← Submodule.cardQuot_comap_subtype, Submodule.cardQuot_apply]
   exact (Nat.card_congr S.saturationQuotEquiv.toEquiv).symm
 
-private theorem spanPerpIsometry_aux (S : C.Splitting) :
-    let M₀ := S.spanPerp.map S.perp.subtype
-    let hle : M₀ ≤ C.span := Submodule.map_le_iff_le_comap.mpr le_rfl
-    let f : L.restrict M₀ →ₗ[ℤ] C.spanQuot :=
-      (C.toSpanQuot.comp (Submodule.inclusion hle)).comp
-        (L.restrictCarrierEquiv M₀).symm.toLinearMap
-    Function.Bijective f ∧
-      ∀ x y : L.restrict M₀,
-        C.spanQuot.integralForm (f x) (f y) = (L.restrict M₀).integralForm x y :=
-  C.isometry_restrict_spanQuot_aux (S.spanPerp.map S.perp.subtype)
-    (Submodule.map_le_iff_le_comap.mpr le_rfl) (L.integralForm S.e) S.integralForm_e_delta
-    (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
-    (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
-      S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩⟩)
-
 /-- The canonical isometry `M / ℤδ ≅ M₀ = M ∩ Eₑ`. -/
 noncomputable def spanPerpIsometry :
     Isometry C.spanQuot (L.restrict (S.spanPerp.map S.perp.subtype)) :=
-  let h := S.spanPerpIsometry_aux
-  (Isometry.ofCarrierEquiv (LinearEquiv.ofBijective _ h.1) fun x y ↦ by
-    simpa only [LinearEquiv.ofBijective_apply] using h.2 x y).symm
+  restrictRadicalQuotientIsometry (Submodule.map_le_iff_le_comap.mpr le_rfl)
+    (C.isCompl_comap_span_ker_toSpanQuot (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
+      S.integralForm_e_delta (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
+      (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
+        S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩⟩))
 
 @[simp]
 theorem spanPerpIsometry_carrierEquiv_symm_apply (y : S.spanPerp) :
@@ -979,11 +963,8 @@ theorem spanPerpIsometry_carrierEquiv_symm_apply (y : S.spanPerp) :
         (L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
           ⟨(y : L), Submodule.mem_map_of_mem y.property⟩) =
       C.toSpanQuot ⟨(y : L), S.mem_spanPerp_iff.mp y.property⟩ := by
-  dsimp only [spanPerpIsometry]
-  rw [Isometry.carrierEquiv_symm, LinearEquiv.symm_symm, Isometry.carrierEquiv_ofCarrierEquiv,
-    LinearEquiv.ofBijective_apply]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rfl
+  rw [spanPerpIsometry, restrictRadicalQuotientIsometry_carrierEquiv_symm_apply, toSpanQuot_def]
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
 
 @[simp]
 theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.span) :
@@ -1014,9 +995,11 @@ theorem ambientQuot_isEven (heven : ∀ x : C.deltaOrth, Even (L.integralNorm x)
 
 /-- When `L` is nondegenerate, the kernel of `δ^⊥ → ambientQuot` is `ℤδ` (so `ambientQuot`
 identifies with `δ^⊥ / ℤδ`). -/
+@[simp]
 theorem toAmbientQuot_eq_zero_iff [L.IsNondegenerate] (x : C.deltaOrth) :
-    C.toAmbientQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta :=
-  L.radicalQuotientMap_restrict_orthogonal_eq_zero_iff C.isPrimitive_sum x
+    C.toAmbientQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta := by
+  rw [toAmbientQuot_def]
+  exact L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff C.isPrimitive_sum x
 
 private theorem card_torsion_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
     Nat.card (Submodule.torsion ℤ (L ⧸ (C.span ⊓ LinearMap.ker φ))) = C.saturationIndex := by
@@ -1035,10 +1018,9 @@ private theorem card_torsion_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.del
 
 private theorem discriminant_restrict_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
     (L.restrict (C.span ⊓ LinearMap.ker φ)).discriminant = n := by
-  have h := C.isometry_restrict_spanQuot_aux (C.span ⊓ LinearMap.ker φ) inf_le_left φ hφ
-    inf_le_right fun u ↦ ⟨sub_mem u.property (smul_mem _ _ C.delta_mem_span), by simp [hφ]⟩
-  rw [(Isometry.ofCarrierEquiv (LinearEquiv.ofBijective _ h.1) h.2).discriminant_eq,
-    C.discriminant_spanQuot]
+  have hP := C.isCompl_comap_span_ker_toSpanQuot (C.span ⊓ LinearMap.ker φ) φ hφ inf_le_right
+    fun u ↦ ⟨sub_mem u.property (smul_mem _ _ C.delta_mem_span), by simp [hφ]⟩
+  rw [← (restrictRadicalQuotientIsometry inf_le_left hP).discriminant_eq, C.discriminant_spanQuot]
 
 /-- For any primitive null cycle, the square of the saturation index divides the cycle length. -/
 theorem saturationIndex_sq_dvd : C.saturationIndex ^ 2 ∣ n := by

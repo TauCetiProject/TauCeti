@@ -48,7 +48,7 @@ nondegeneracy beyond unimodularity nor any definiteness is assumed.
   `TauCeti.IntegralLattice.coe_projectionOnto_orthogonal_span_pair`,
   `TauCeti.IntegralLattice.isUnimodular_restrict_orthogonal_span_pair`: orthogonal splitting and
   unimodularity for `(ℤv + ℤw)^⊥` when `v² = 0` and `v · w = 1`.
-* `TauCeti.IntegralLattice.radicalQuotientMap_restrict_orthogonal_eq_zero_iff`: for a primitive
+* `TauCeti.IntegralLattice.restrictRadicalQuotientMap_orthogonal_eq_zero_iff`: for a primitive
   vector `v` in a nondegenerate lattice, the kernel of `v^⊥ → (v^⊥).radicalQuotient` is
   `v^⊥ ∩ ℤv`, which is `ℤv` when `v` is isotropic.
 * `TauCeti.IntegralLattice.orthogonal_span_pair_le_singleton`,
@@ -189,12 +189,11 @@ private theorem mem_orthogonal_singleton_iff {L : IntegralLattice V} {v x : L} :
   rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker]
 
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
-radical-quotient map on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
-theorem radicalQuotientMap_restrict_orthogonal_eq_zero_iff [L.IsNondegenerate]
+radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
+theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
     {v : L} (hprim : IsPrimitive v) (x : L.integralForm.orthogonal (ℤ ∙ v)) :
-    (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotientMap
-        (L.restrictCarrierEquiv _ x) = 0 ↔ (x : L) ∈ ℤ ∙ v := by
-  rw [radicalQuotientMap_eq_zero_iff]
+    L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ v)) x = 0 ↔ (x : L) ∈ ℤ ∙ v := by
+  rw [restrictRadicalQuotientMap_apply, radicalQuotientMap_eq_zero_iff]
   constructor
   · intro hx
     have hker : LinearMap.ker (L.form (v : V)) ≤ LinearMap.ker (L.form ((x : L) : V)) := by
@@ -236,15 +235,13 @@ theorem orthogonal_span_pair_le_singleton (v w : L) :
   LinearMap.BilinForm.orthogonal_le
     (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr (subset_span (by simp))))
 
-private theorem radicalQuotientMap_projectionOnto_orthogonal_span_pair
+private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
     (x : L.integralForm.orthogonal (ℤ ∙ v)) :
-    (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotientMap
-        (L.restrictCarrierEquiv _ (Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
-          ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
-            (L.isCompl_span_pair_orthogonal hv hvw).symm x))) =
-      (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotientMap
-        (L.restrictCarrierEquiv _ x) := by
+    L.restrictRadicalQuotientMap _ (Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
+        ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
+          (L.isCompl_span_pair_orthogonal hv hvw).symm x)) =
+      L.restrictRadicalQuotientMap _ x := by
   have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) := mem_orthogonal_singleton_iff.mpr hv
   have hdiff : Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
       ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
@@ -253,52 +250,35 @@ private theorem radicalQuotientMap_projectionOnto_orthogonal_span_pair
     have hxv : L.integralForm v x = 0 := mem_orthogonal_singleton_iff.mp x.property
     simp [L.coe_projectionOnto_orthogonal_span_pair hv hvw, hxv]
   apply sub_eq_zero.mp
-  rw [← map_sub, ← map_sub (L.restrictCarrierEquiv _), hdiff,
-    (L.restrict _).radicalQuotientMap_eq_zero_iff,
-    L.coe_restrictCarrierEquiv_mem_radical_iff]
+  rw [← map_sub, hdiff, restrictRadicalQuotientMap_eq_zero_iff]
   intro y
   simp [mem_orthogonal_singleton_iff.mp y.property]
 
-private theorem isometry_radicalQuotient_restrict_orthogonal_aux [L.IsNondegenerate]
+/-- Inside `v^⊥`, the complement `(ℤv + ℤw)^⊥` of the plane is a complement of the kernel `ℤv` of
+the radical-quotient projection. -/
+private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
-    let vOrth := L.integralForm.orthogonal (ℤ ∙ v)
-    let vwOrth := L.integralForm.orthogonal (span ℤ {v, w})
-    let f : L.restrict vwOrth →ₗ[ℤ] (L.restrict vOrth).radicalQuotient :=
-      (L.restrict vOrth).radicalQuotientMap.comp
-        ((L.restrictCarrierEquiv vOrth).toLinearMap.comp
-          ((Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)).comp
-            (L.restrictCarrierEquiv vwOrth).symm.toLinearMap))
-    Function.Bijective f ∧
-      ∀ x y : L.restrict vwOrth,
-        (L.restrict vOrth).radicalQuotient.integralForm (f x) (f y) =
-          (L.restrict vwOrth).integralForm x y := by
-  intro vOrth vwOrth f
-  have hbij : Function.Bijective f := by
-    refine ⟨(injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
-    · obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv vwOrth).surjective x
-      have hprim : IsPrimitive v :=
-        isPrimitive_def.mpr ⟨L.integralForm w, (L.isSymm_integralForm.eq w v).trans hvw⟩
-      simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.symm_apply_apply] at hx
-      have hy_v : (y : L) ∈ ℤ ∙ v :=
-        (L.radicalQuotientMap_restrict_orthogonal_eq_zero_iff hprim _).mp hx
-      have hy_plane : (y : L) ∈ span ℤ {v, w} :=
-        Submodule.span_mono (Set.singleton_subset_iff.mpr (by simp)) hy_v
-      have hy0 : y = 0 := Subtype.ext <|
-        Submodule.disjoint_def.mp (L.isCompl_span_pair_orthogonal hv hvw).disjoint _
-          hy_plane y.property
-      rw [hy0, map_zero]
-    · obtain ⟨x, rfl⟩ := (L.restrict vOrth).radicalQuotientMap_surjective z
-      obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv vOrth).surjective x
-      refine ⟨L.restrictCarrierEquiv vwOrth (vwOrth.projectionOnto (span ℤ {v, w})
-        (L.isCompl_span_pair_orthogonal hv hvw).symm (x' : L)), ?_⟩
-      dsimp only [f]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-      exact L.radicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x'
-  refine ⟨hbij, fun x y ↦ ?_⟩
-  obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv vwOrth).surjective x
-  obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv vwOrth).surjective y
-  simp [f, L.integralForm_restrictCarrierEquiv]
+    IsCompl ((L.integralForm.orthogonal (span ℤ {v, w})).comap
+        (L.integralForm.orthogonal (ℤ ∙ v)).subtype)
+      (LinearMap.ker (L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ v)))) := by
+  have hprim : IsPrimitive v :=
+    isPrimitive_def.mpr ⟨L.integralForm w, (L.isSymm_integralForm.eq w v).trans hvw⟩
+  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
+  · have hx_v : (x : L) ∈ ℤ ∙ v :=
+      (L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff hprim x).mp (LinearMap.mem_ker.mp hx0)
+    have hx_plane : (x : L) ∈ span ℤ {v, w} :=
+      Submodule.span_mono (Set.singleton_subset_iff.mpr (by simp)) hx_v
+    exact Subtype.ext <|
+      Submodule.disjoint_def.mp (L.isCompl_span_pair_orthogonal hv hvw).disjoint _ hx_plane hx
+  · refine eq_top_iff.mpr fun x _ ↦ Submodule.mem_sup.mpr ?_
+    let y := Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
+      ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
+        (L.isCompl_span_pair_orthogonal hv hvw).symm x)
+    refine ⟨y, ?_, x - y, ?_, add_sub_cancel _ _⟩
+    · rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
+      exact Subtype.prop _
+    · rw [LinearMap.mem_ker, map_sub,
+        L.restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x, sub_self]
 
 /-- For an isotropic vector `v` and partner `w` (`v² = 0`, `v · w = 1`) in a nondegenerate
 integral lattice, the radical quotient of `v^⊥` is canonically isometric to `(ℤv + ℤw)^⊥`. -/
@@ -306,9 +286,8 @@ noncomputable def isotropicRadicalQuotientIsometry [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
     Isometry (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotient
       (L.restrict (L.integralForm.orthogonal (span ℤ {v, w}))) :=
-  let h := L.isometry_radicalQuotient_restrict_orthogonal_aux hv hvw
-  (Isometry.ofCarrierEquiv (LinearEquiv.ofBijective _ h.1) fun x y ↦ by
-    simpa only [LinearEquiv.ofBijective_apply] using h.2 x y).symm
+  restrictRadicalQuotientIsometry (L.orthogonal_span_pair_le_singleton v w)
+    (L.isCompl_comap_orthogonal_span_pair_ker hv hvw)
 
 /-- The inverse carrier equivalence of `isotropicRadicalQuotientIsometry` sends a vector in
 `(ℤv + ℤw)^⊥` to its class in the radical quotient of `v^⊥`. -/
@@ -317,12 +296,9 @@ theorem isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply [L.IsNondegener
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
     (y : L.integralForm.orthogonal (span ℤ {v, w})) :
     (L.isotropicRadicalQuotientIsometry hv hvw).carrierEquiv.symm (L.restrictCarrierEquiv _ y) =
-      (L.restrict _).radicalQuotientMap (L.restrictCarrierEquiv _
-        (Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w) y)) := by
-  dsimp only [isotropicRadicalQuotientIsometry]
-  rw [Isometry.carrierEquiv_symm, LinearEquiv.symm_symm, Isometry.carrierEquiv_ofCarrierEquiv,
-    LinearEquiv.ofBijective_apply]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+      L.restrictRadicalQuotientMap _
+        (Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w) y) :=
+  restrictRadicalQuotientIsometry_carrierEquiv_symm_apply _ _ y
 
 /-- The carrier equivalence of `isotropicRadicalQuotientIsometry` sends the class of `x ∈ v^⊥` to
 its projection onto `(ℤv + ℤw)^⊥`. -/
@@ -330,14 +306,13 @@ its projection onto `(ℤv + ℤw)^⊥`. -/
 theorem isotropicRadicalQuotientIsometry_carrierEquiv_apply [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
     (x : L.integralForm.orthogonal (ℤ ∙ v)) :
-    (L.isotropicRadicalQuotientIsometry hv hvw).carrierEquiv
-        ((L.restrict _).radicalQuotientMap (L.restrictCarrierEquiv _ x)) =
+    (L.isotropicRadicalQuotientIsometry hv hvw).carrierEquiv (L.restrictRadicalQuotientMap _ x) =
       L.restrictCarrierEquiv _
         ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
           (L.isCompl_span_pair_orthogonal hv hvw).symm x) := by
   apply (L.isotropicRadicalQuotientIsometry hv hvw).carrierEquiv.symm.injective
   rw [LinearEquiv.symm_apply_apply, isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply]
-  exact (L.radicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x).symm
+  exact (L.restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x).symm
 
 /-- If `L` is unimodular and `v ∈ L` is primitive and isotropic, then the radical quotient of
 `v^⊥` is unimodular. -/

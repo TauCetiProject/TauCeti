@@ -52,6 +52,10 @@ lattice, while its null index vanishes.
   `(n₊, 0, n₋)`.
 * `TauCeti.IntegralLattice.coe_restrictCarrierEquiv_mem_radical_iff`: radical membership in a
   restricted lattice is orthogonality to the submodule.
+* `TauCeti.IntegralLattice.restrictRadicalQuotientMap`: the projection from a submodule `S` onto
+  the radical quotient of `L.restrict S`, with kernel `restrictRadicalQuotientMap_eq_zero_iff`.
+* `TauCeti.IntegralLattice.restrictRadicalQuotientIsometry`: the radical quotient of
+  `L.restrict S` is isometric to `L.restrict P` for any `P ≤ S` complementing that kernel.
 * `TauCeti.IntegralLattice.Isometry.radicalQuotient`: functorial isometry between radical
   quotients induced by an integral-lattice isometry.
 -/
@@ -272,6 +276,109 @@ theorem coe_restrictCarrierEquiv_mem_radical_iff (L : IntegralLattice V) (S : Su
         restrictMap_tmul, one_smul, map_smul, ← L.integralForm_cast, hx y]
       simp
     | add a b ha hb => rw [map_add, ha, hb, add_zero]
+
+/-! ### The radical quotient of a restriction -/
+
+section Restrict
+
+variable (S : Submodule ℤ L)
+
+/-- The canonical projection from a submodule `S` of `L` onto the radical quotient of the
+restriction of `L` to `S`. -/
+noncomputable def restrictRadicalQuotientMap : S →ₗ[ℤ] (L.restrict S).radicalQuotient :=
+  (L.restrict S).radicalQuotientMap.comp (L.restrictCarrierEquiv S).toLinearMap
+
+/-- `restrictRadicalQuotientMap` is `radicalQuotientMap` composed with the carrier equivalence of
+the restriction. -/
+theorem restrictRadicalQuotientMap_def :
+    L.restrictRadicalQuotientMap S =
+      (L.restrict S).radicalQuotientMap.comp (L.restrictCarrierEquiv S).toLinearMap :=
+  (rfl)
+
+/-- Evaluation of `restrictRadicalQuotientMap` through `radicalQuotientMap`. -/
+theorem restrictRadicalQuotientMap_apply (x : S) :
+    L.restrictRadicalQuotientMap S x =
+      (L.restrict S).radicalQuotientMap (L.restrictCarrierEquiv S x) := by
+  rw [restrictRadicalQuotientMap_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+/-- `restrictRadicalQuotientMap` sends `x` to the quotient class of the unit pure tensor. -/
+@[simp]
+theorem coe_restrictRadicalQuotientMap (x : S) :
+    (L.restrictRadicalQuotientMap S x : (ℚ ⊗[ℤ] S) ⧸ (L.restrict S).radical) =
+      Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
+  rw [restrictRadicalQuotientMap_apply, radicalQuotientMap_apply,
+    coe_restrictCarrierEquiv_apply]
+
+/-- Every class of the radical quotient of `L.restrict S` is represented by a vector of `S`. -/
+theorem restrictRadicalQuotientMap_surjective :
+    Function.Surjective (L.restrictRadicalQuotientMap S) := by
+  rw [restrictRadicalQuotientMap_def, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact (radicalQuotientMap_surjective _).comp (L.restrictCarrierEquiv S).surjective
+
+/-- `restrictRadicalQuotientMap` preserves the integral form. -/
+@[simp]
+theorem integralForm_restrictRadicalQuotientMap (x y : S) :
+    (L.restrict S).radicalQuotient.integralForm (L.restrictRadicalQuotientMap S x)
+        (L.restrictRadicalQuotientMap S y) = L.integralForm x y := by
+  rw [restrictRadicalQuotientMap_apply, restrictRadicalQuotientMap_apply,
+    integralForm_radicalQuotientMap, integralForm_restrictCarrierEquiv]
+
+/-- The kernel of `restrictRadicalQuotientMap` consists of the vectors of `S` orthogonal to all
+of `S`. -/
+theorem restrictRadicalQuotientMap_eq_zero_iff (x : S) :
+    L.restrictRadicalQuotientMap S x = 0 ↔ ∀ y : S, L.integralForm x y = 0 := by
+  rw [restrictRadicalQuotientMap_apply, radicalQuotientMap_eq_zero_iff,
+    coe_restrictCarrierEquiv_mem_radical_iff]
+
+variable {L S} {P : Submodule ℤ L} (hle : P ≤ S)
+  (hP : IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)))
+
+include hP in
+private theorem bijective_restrictRadicalQuotientMap_comp_inclusion :
+    Function.Bijective
+      (((L.restrictRadicalQuotientMap S).comp (Submodule.inclusion hle)).comp
+        (L.restrictCarrierEquiv P).symm.toLinearMap) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
+  · obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv P).surjective x
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      LinearMap.comp_apply] at hx
+    have hy : Submodule.inclusion hle y ∈ P.comap S.subtype := by
+      rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
+      exact y.property
+    have hy0 := Submodule.disjoint_def.mp hP.disjoint _ hy (LinearMap.mem_ker.mpr hx)
+    rw [show y = 0 from Submodule.inclusion_injective hle (hy0.trans (map_zero _).symm),
+      map_zero]
+  · obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S z
+    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (hP.sup_eq_top ▸ Submodule.mem_top :
+      x ∈ P.comap S.subtype ⊔ LinearMap.ker (L.restrictRadicalQuotientMap S))
+    refine ⟨L.restrictCarrierEquiv P ⟨a, ha⟩, ?_⟩
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      LinearMap.comp_apply, map_add, LinearMap.mem_ker.mp hb, add_zero]
+    exact congrArg _ (Subtype.ext (Submodule.coe_inclusion hle _))
+
+/-- If `P ≤ S` and `P` is a complement, inside `S`, of the kernel of the projection
+`S → (L.restrict S).radicalQuotient`, then this radical quotient is isometric to `L.restrict P`. -/
+noncomputable def restrictRadicalQuotientIsometry :
+    Isometry (L.restrict S).radicalQuotient (L.restrict P) :=
+  (Isometry.ofCarrierEquiv (LinearEquiv.ofBijective _
+      (bijective_restrictRadicalQuotientMap_comp_inclusion hle hP)) fun x y ↦ by
+    obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
+    obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv P).surjective y
+    simp only [LinearEquiv.ofBijective_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply, integralForm_restrictRadicalQuotientMap,
+      integralForm_restrictCarrierEquiv, Submodule.coe_inclusion]).symm
+
+/-- The inverse carrier equivalence of `restrictRadicalQuotientIsometry` sends a vector of `P`
+to its class in the radical quotient of `L.restrict S`. -/
+@[simp]
+theorem restrictRadicalQuotientIsometry_carrierEquiv_symm_apply (y : P) :
+    (restrictRadicalQuotientIsometry hle hP).carrierEquiv.symm (L.restrictCarrierEquiv P y) =
+      L.restrictRadicalQuotientMap S (Submodule.inclusion hle y) := by
+  rw [restrictRadicalQuotientIsometry, Isometry.carrierEquiv_symm, LinearEquiv.symm_symm,
+    Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearMap.comp_apply]
+
+end Restrict
 
 namespace Isometry
 

@@ -214,7 +214,9 @@ noncomputable def saturationQuotEquivTorsion' (P : Submodule R X) (M : Submonoid
       map_smul' _ _ := Subtype.ext (map_smul _ _ _) }
   have hker : LinearMap.ker f = P.comap sat.subtype := by
     ext x
-    exact Subtype.ext_iff.trans (Submodule.Quotient.mk_eq_zero P)
+    simp only [f, LinearMap.mem_ker, Subtype.ext_iff, LinearMap.coe_mk, AddHom.coe_mk,
+      Submodule.mkQ_apply, Submodule.coe_zero, Submodule.Quotient.mk_eq_zero,
+      Submodule.mem_comap, Submodule.coe_subtype]
   have hsurj : Function.Surjective f := by
     rintro ⟨q, hq⟩
     obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective P q
@@ -233,7 +235,8 @@ theorem coe_saturationQuotEquivTorsion'_mk (P : Submodule R X) (M : Submonoid R)
       Submodule.Quotient.mk (x : X) := by
   dsimp only [saturationQuotEquivTorsion']
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
-  exact congrArg Subtype.val (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x)
+  refine (congrArg Subtype.val (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x)).trans ?_
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply]
 
 end CommRing
 
