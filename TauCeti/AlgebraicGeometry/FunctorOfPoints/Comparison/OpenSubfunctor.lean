@@ -34,7 +34,7 @@ A point `x ∈ X(A)` lies in `G` iff its restrictions to all residue fields of `
 * `TauCeti.CommAlgCat.openPoints`: the subfunctor of points landing in an open `U`, an open
   subfunctor by `TauCeti.CommAlgCat.isOpenSubfunctor_openPoints`.
 * `TauCeti.FunctorOfPoints.IsOpenSubfunctor.opens`: the open of `X` cut out by an open subfunctor,
-  with `TauCeti.CommAlgCat.openPoints_opens`.
+  with `TauCeti.CommAlgCat.openPoints_opens` and `TauCeti.CommAlgCat.opens_openPoints`.
 * `TauCeti.CommAlgCat.opensEquivOpenSubfunctor`: opens of `X` are the open subfunctors of the
   points functor of `X`.
 * `TauCeti.CommAlgCat.isOpenImmersion_iff_pointsFunctor`: a morphism over `Spec R` is an open
@@ -303,6 +303,13 @@ theorem openPoints_opens {G : Subfunctor ((pointsFunctor R).obj X)} (hG : IsOpen
   rw [mem_openPoints_iff_forall, mem_iff_forall_mem_residuePointSet hG]
   simp only [IsOpenSubfunctor.mem_opens_iff, mem_residuePointSet_iff]
 
+/-- The open cut out by `openPoints X U` is `U` itself. -/
+@[simp]
+theorem opens_openPoints (U : X.left.Opens) :
+    (isOpenSubfunctor_openPoints U).opens = U :=
+  SetLike.ext fun x ↦
+    (IsOpenSubfunctor.mem_opens_iff _).trans (residuePoint_mem_openPoints_iff U x)
+
 variable (X) in
 /-- **Opens are open subfunctors.** The opens `U` of an LRS-scheme `X` over `Spec R` correspond
 to the open subfunctors of its points functor, by `U ↦ (x ↦ x lands in U)`, as an order
@@ -311,9 +318,7 @@ noncomputable def opensEquivOpenSubfunctor :
     X.left.Opens ≃o {G : Subfunctor ((pointsFunctor R).obj X) // IsOpenSubfunctor G} where
   toFun U := ⟨openPoints X U, isOpenSubfunctor_openPoints U⟩
   invFun G := G.property.opens
-  left_inv _ := le_antisymm
-    (openPoints_le_openPoints_iff.1 (openPoints_opens _).le)
-    (openPoints_le_openPoints_iff.1 (openPoints_opens _).ge)
+  left_inv := opens_openPoints
   right_inv G := Subtype.ext (openPoints_opens G.property)
   map_rel_iff' := openPoints_le_openPoints_iff
 
