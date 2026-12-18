@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sections
 
@@ -77,10 +78,11 @@ theorem cartierTransitionUnit_self {σ : Φ.cones} {a : Φ.Ray → ℤ} {m : N �
   rw [h0, ← AddMonoidAlgebra.one_def]
 
 /-- Change of coefficient rings carries `cartierTransitionUnit R` to `cartierTransitionUnit S`. -/
+@[simp]
 theorem mapRingHom_cartierTransitionUnit (φ : R →+* S) {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
     {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    Units.map (AddMonoidAlgebra.mapRingHom (dualSemigroup Φ.lattice (σ ⊓ τ).val) φ).toMonoidHom
+    Units.map (AddMonoidAlgebra.mapRingHom (dualSemigroup Φ.lattice (σ ⊓ τ).val) φ : _ →* _)
         (cartierTransitionUnit R hm hn) =
       cartierTransitionUnit S hm hn := by
   ext1; simp [AddMonoidAlgebra.mapRingHom_single]
@@ -94,7 +96,7 @@ variable (R : Type*) [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGro
 
 /-- **Triple-overlap cocycle identity**: on any cone `δ` contained in the pairwise overlaps of
 `σ`, `τ`, `υ`, the transition units satisfy `g_{στ} * g_{τυ} = g_{συ}`. -/
-theorem cartierTransitionUnit_mul_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → ℤ} {m n k : N →+ ℤ}
+theorem cartierTransitionUnit_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → ℤ} {m n k : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ)
     (hk : ∀ ρ : Φ.Ray, ρ.toCone ≤ υ → k ρ.primitiveGenerator = -a ρ)
@@ -115,9 +117,7 @@ theorem cartierTransitionUnit_mul_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray �
   apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
   simp only [Units.val_mul, Units.coe_map, AlgHom.toMonoidHom', MonoidHom.coe_ofClass,
     AlgHom.coe_toRingHom]
-  -- Bundle `mapDomain Subtype.val` as a ring homomorphism so `map_mul` applies.
-  change mapDomainRingHom R (dualSemigroup Φ.lattice δ.val).subtype (_ * _) =
-    mapDomainRingHom R (dualSemigroup Φ.lattice δ.val).subtype _
+  rw [mapDomain_val_eq_mapDomainRingHom_subtype, mapDomain_val_eq_mapDomainRingHom_subtype]
   simp only [map_mul, mapDomain_faceAffineChartRingMap]
   simp only [AddMonoidAlgebra.mapDomainRingHom_apply, cartierTransitionUnit_val,
     AddMonoidAlgebra.mapDomain_single, AddSubmonoid.subtype_apply,
@@ -125,7 +125,8 @@ theorem cartierTransitionUnit_mul_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray �
 
 /-- On an overlap cone `δ ≤ σ ⊓ τ`, passing between restricted Cartier frames multiplies by the
 transition unit `χ^{m - n}`. -/
-theorem coneDivisorSectionsCartierEquiv_symm_restrict_cartierEquiv {σ τ δ : Φ.cones}
+theorem coneDivisorSectionsCartierEquiv_symm_coneDivisorSectionsRestrict_coneDivisorSectionsCartierEquiv
+    {σ τ δ : Φ.cones}
     {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ)
@@ -139,8 +140,7 @@ theorem coneDivisorSectionsCartierEquiv_symm_restrict_cartierEquiv {σ τ δ : �
         faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le (σ ⊓ τ).property δ.property hδ)
           (cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val) := by
   apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  -- Bundle `mapDomain Subtype.val` on the product side so `map_mul` applies.
-  change _ = mapDomainRingHom R (dualSemigroup Φ.lattice δ.val).subtype (_ * _)
+  conv_rhs => rw [mapDomain_val_eq_mapDomainRingHom_subtype]
   simp only [map_mul, mapDomain_faceAffineChartRingMap]
   simp only [mapDomain_coneDivisorSectionsCartierEquiv_symm, coe_coneDivisorSectionsRestrict,
     coe_coneDivisorSectionsCartierEquiv, AddMonoidAlgebra.mapDomainRingHom_apply,

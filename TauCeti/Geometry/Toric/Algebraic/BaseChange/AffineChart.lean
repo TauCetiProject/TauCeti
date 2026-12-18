@@ -105,9 +105,11 @@ theorem faceAffineChartRingMap_toRingHom (hτσ : τ.IsFaceOf σ) :
 theorem mapDomain_faceAffineChartRingMap (hτσ : τ.IsFaceOf σ) (x : affineChartRing R hi σ) :
     mapDomainRingHom R (dualSemigroup hi τ).subtype (faceAffineChartRingMap R hi hτσ x) =
       mapDomainRingHom R (dualSemigroup hi σ).subtype x := by
-  rw [← AlgHom.coe_toRingHom (faceAffineChartRingMap R hi hτσ), ← AlgHom.toRingHom_eq_coe,
-    faceAffineChartRingMap_toRingHom, ← RingHom.comp_apply,
-    ← mapDomainRingHom_comp, AddSubmonoid.subtype_comp_inclusion]
+  have h : (mapDomainRingHom R (dualSemigroup hi τ).subtype).comp
+      (faceAffineChartRingMap R hi hτσ).toRingHom =
+      mapDomainRingHom R (dualSemigroup hi σ).subtype := by
+    apply AddMonoidAlgebra.ringHom_ext <;> simp
+  exact RingHom.congr_fun h x
 
 /-- Restriction to a cone viewed as its own face is the identity. -/
 @[simp]
