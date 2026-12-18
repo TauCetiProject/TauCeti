@@ -166,7 +166,7 @@ variable (R₀ : Type*) {R : Type*} [CommSemiring R₀] [Semiring R] [Algebra R�
 /-- The canonical `R₀`-algebra map `R[S⁻¹] →ₐ[R₀] R[T⁻¹]` induced by an inclusion `S ≤ T` of
 Ore sets. It preserves the numerator embedding (`mapOfLEAlgHom_comp_numeratorAlgHom`), is the
 identity for a reflexive inclusion (`mapOfLEAlgHom_self`), and respects composition of inclusions
-(`mapOfLEAlgHom_comp`). -/
+(`mapOfLEAlgHom_comp_mapOfLEAlgHom`). -/
 def mapOfLEAlgHom (hST : S ≤ T) : OreLocalization S R →ₐ[R₀] OreLocalization T R :=
   universalAlgHom (numeratorAlgHom R₀ (S := T))
     ((numeratorUnitHom T).comp (Submonoid.inclusion hST)) (fun s ↦ by simp)
@@ -192,6 +192,12 @@ theorem mapOfLEAlgHom_comp_numeratorAlgHom (hST : S ≤ T) :
   universalAlgHom_comp_numeratorAlgHom _ _ _
 
 @[simp]
+theorem mapOfLEAlgHom_numeratorHom (hST : S ≤ T) (r : R) :
+    mapOfLEAlgHom R₀ hST (numeratorHom r) = numeratorHom r :=
+  by
+  rw [coe_mapOfLEAlgHom, mapOfLE_numeratorHom]
+
+@[simp]
 theorem mapOfLEAlgHom_self (S : Submonoid R) [OreSet S] :
     mapOfLEAlgHom R₀ (le_refl S) = AlgHom.id R₀ (OreLocalization S R) := by
   apply AlgHom.ext
@@ -199,18 +205,18 @@ theorem mapOfLEAlgHom_self (S : Submonoid R) [OreSet S] :
   simp [coe_mapOfLEAlgHom]
 
 @[simp]
-theorem mapOfLEAlgHom_comp {U : Submonoid R} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
+theorem mapOfLEAlgHom_comp_mapOfLEAlgHom {U : Submonoid R} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
     (mapOfLEAlgHom R₀ hTU).comp (mapOfLEAlgHom R₀ hST) = mapOfLEAlgHom R₀ (hST.trans hTU) := by
   apply AlgHom.ext
   intro x
   simpa only [AlgHom.comp_apply, coe_mapOfLEAlgHom, MonoidHom.comp_apply] using
-    DFunLike.congr_fun (mapOfLE_comp hST hTU) x
+    DFunLike.congr_fun (mapOfLE_comp_mapOfLE hST hTU) x
 
 @[simp]
 theorem mapOfLEAlgHom_mapOfLEAlgHom {U : Submonoid R} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U)
     (x : OreLocalization S R) :
     mapOfLEAlgHom R₀ hTU (mapOfLEAlgHom R₀ hST x) = mapOfLEAlgHom R₀ (hST.trans hTU) x :=
-  DFunLike.congr_fun (mapOfLEAlgHom_comp R₀ hST hTU) x
+  DFunLike.congr_fun (mapOfLEAlgHom_comp_mapOfLEAlgHom R₀ hST hTU) x
 
 /-- Composing a universal lift out of `R[T⁻¹]` with the inclusion of `R[S⁻¹]` yields the
 corresponding universal lift out of `R[S⁻¹]`. -/

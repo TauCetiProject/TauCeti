@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Group.Submonoid.Operations
 
 The universal lift of an injective monoid homomorphism remains injective, and an inclusion of
 denominator submonoids induces a monoid homomorphism between their Ore localizations.
-`mapOfLE_self` identifies the map for equality with the identity. By `mapOfLE_comp`,
+`mapOfLE_self` identifies the map for equality with the identity. By `mapOfLE_comp_mapOfLE`,
 enlarging the denominator submonoid twice gives the map for the composite inclusion.
 -/
 
@@ -84,7 +84,7 @@ theorem mapOfLE_self (S : Submonoid M) [OreSet S] :
   rw [hs]
 
 @[simp]
-theorem mapOfLE_comp {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
+theorem mapOfLE_comp_mapOfLE {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
     (mapOfLE hTU).comp (mapOfLE hST) = mapOfLE (hST.trans hTU) := by
   ext x
   induction x using OreLocalization.ind with | _ r s
@@ -98,13 +98,18 @@ theorem mapOfLE_comp {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U
 theorem mapOfLE_mapOfLE {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U)
     (x : OreLocalization S M) :
     mapOfLE hTU (mapOfLE hST x) = mapOfLE (hST.trans hTU) x :=
-  DFunLike.congr_fun (mapOfLE_comp hST hTU) x
+  DFunLike.congr_fun (mapOfLE_comp_mapOfLE hST hTU) x
 
 @[simp]
 theorem mapOfLE_comp_numeratorHom (hST : S ≤ T) :
     (mapOfLE hST).comp numeratorHom = numeratorHom := by
   ext r
   simp only [MonoidHom.comp_apply, mapOfLE, universalMulHom_commutes]
+
+@[simp]
+theorem mapOfLE_numeratorHom (hST : S ≤ T) (r : M) :
+    mapOfLE hST (numeratorHom r) = numeratorHom r :=
+  DFunLike.congr_fun (mapOfLE_comp_numeratorHom hST) r
 
 /-- Restricting a universal lift along an inclusion restricts its denominator map. -/
 theorem universalMulHom_comp_mapOfLE (hST : S ≤ T) (f : M →* N) (fT : T →* Nˣ)
