@@ -59,7 +59,7 @@ theorem j_apply (u : L2 𝕜) (n : ℕ) : j 𝕜 u n = u n / (n + 1) := by
 /-- The coordinates of `u - j u` are `uₙ - uₙ / (n + 1) = n (uₙ / (n + 1))`. -/
 theorem sub_j_apply (u : L2 𝕜) (n : ℕ) : (u - j 𝕜 u) n = n * (u n / (n + 1)) := by
   have hn : (n : 𝕜) + 1 ≠ 0 := by exact_mod_cast n.succ_ne_zero
-  rw [lp.coeFn_sub, Pi.sub_apply, j_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply, j_apply]
   field_simp
   ring
 

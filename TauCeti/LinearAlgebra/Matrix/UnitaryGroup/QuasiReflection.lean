@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 
 /-!
 # Witt's theorems for the unitary group of a hermitian matrix
@@ -36,6 +38,8 @@ the quasi-reflections generate `U(A)`, by
   the quasi-reflections of `TauCeti.SignedHermitianSpace.ofMatrix A`.
 * `Matrix.unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq`: frames with the same
   Gram matrix differ by an element of `G` (Witt).
+* `Matrix.unitaryGroupOf.orbit_eq_gramFiber_of_isUnit`: the frames whose Gram matrix is a given
+  invertible one form a single orbit of `U(A)` (Witt).
 * `Matrix.unitaryGroupOf.eq_top_of_quasiReflection_mem`: a subgroup of `U(A)` containing every
   quasi-reflection is `⊤` (Witt).
 
@@ -46,6 +50,9 @@ leanprover-community/riemann-hypothesis (https://github.com/leanprover-community
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), whose proof
 lets matrices act on `n → K` and applies Witt's theorem for signed hermitian spaces. Here that
 action is the isomorphism `equivIsometryGroup`.
+
+`orbit_eq_gramFiber_of_isUnit` follows `New.Space.gram_eq_iff_mem_orbit` in
+`Lib/Weil/Periods/DescentVanishing.lean` of lsernau/grh-lean at `72fead1`.
 -/
 
 public section
@@ -110,6 +117,34 @@ theorem exists_mem_mul_eq_of_conjTranspose_mul_mul_eq (hσ : ∃ z : K, star z �
   refine ⟨g, hg, Matrix.ext_of_mulVec_single fun i ↦ ?_⟩
   rw [← mulVec_mulVec, mulVec_single_one, mulVec_single_one, ← hqXY i]
   simp
+
+/-- **Frames with the same invertible Gram matrix form one orbit** (Witt). Over a field whose
+involution is not the identity, let `A` be a left-separating hermitian matrix. The `n × m` frames
+`Y` with the same Gram matrix `Yᴴ A Y = Xᴴ A X` as a frame `X` with invertible Gram matrix are
+exactly the frames in the orbit of `X` under `U(A)`. -/
+theorem orbit_eq_gramFiber_of_isUnit (hσ : ∃ z : K, star z ≠ z) (hA : A.IsHermitian)
+    (hSep : A.SeparatingLeft) {m : Type*} [Fintype m] [DecidableEq m] (X : Matrix n m K)
+    (hX : IsUnit (Xᴴ * A * X)) :
+    MulAction.orbit (unitaryGroupOf A) X = {Y | Yᴴ * A * Y = Xᴴ * A * X} := by
+  ext Y
+  constructor
+  · rintro ⟨γ, rfl⟩
+    have hγ : star (γ.val : Matrix n n K) * A * (γ.val : Matrix n n K) = A :=
+      mem_unitaryGroupOf_iff.1 γ.property
+    rw [Set.mem_ofPred_eq]
+    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
+    exact conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ X X
+  · intro hY
+    rw [Set.mem_ofPred_eq] at hY
+    -- A frame with invertible Gram matrix has linearly independent columns.
+    have hinj {Z : Matrix n m K} (hZ : IsUnit (Zᴴ * A * Z)) : Function.Injective Z.mulVec :=
+      mulVec_injective_iff.mpr ((Matrix.nonsingular_iff_det_ne_zero.mpr
+        ((isUnit_iff_isUnit_det _).mp hZ).ne_zero).linearIndependent_col_of_mul)
+    obtain ⟨g, -, hg⟩ := exists_mem_mul_eq_of_conjTranspose_mul_mul_eq hσ hA hSep
+      (fun _ _ _ ↦ Subgroup.mem_top _) (hinj hX) (hinj (hY.symm ▸ hX)) hY.symm
+    refine ⟨g, ?_⟩
+    simp only [MulAction.subgroup_smul_def, GeneralLinearGroup.smul_def]
+    exact hg
 
 /-- **Quasi-reflections generate the unitary group** (Witt). Over a field whose involution is not
 the identity, a subgroup of the unitary group of an invertible hermitian matrix `A` that contains

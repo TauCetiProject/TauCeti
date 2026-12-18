@@ -86,13 +86,20 @@ variable {R σ : Type*}
 
 variable [CommRing R]
 
+/-- Modulo the squares of the variables, the class of every variable squares to zero. -/
+theorem quotient_mk_X_sq_span_range_X_sq_eq_zero (i : σ) :
+    Ideal.Quotient.mk (Ideal.span (Set.range fun j : σ ↦ (X j ^ 2 : MvPolynomial σ R)))
+      (X i) ^ 2 = 0 := by
+  rw [← map_pow]
+  exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_range_self i))
+
 /-- Modulo the squares of the variables, the class of every variable is integral: its square is
 zero. -/
 theorem isIntegral_quotient_mk_X_span_range_X_sq (i : σ) :
     IsIntegral R (Ideal.Quotient.mk
       (Ideal.span (Set.range fun j : σ ↦ (X j ^ 2 : MvPolynomial σ R))) (X i)) := by
   refine IsIntegral.of_pow two_pos ?_
-  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span (Set.mem_range_self i))]
+  rw [quotient_mk_X_sq_span_range_X_sq_eq_zero]
   exact isIntegral_zero
 
 /-- For infinitely many variables, the quotient of `MvPolynomial σ R` by the squares of the

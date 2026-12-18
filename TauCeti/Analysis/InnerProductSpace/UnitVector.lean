@@ -31,7 +31,8 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.norm_sub_le_sqrt_two_mul_norm_sub_inner_smul`: for real unit vectors with
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
-* `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`.
+* `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`, and in `ℝ≥0∞`
+  `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
@@ -90,6 +91,19 @@ theorem norm_eq_iSup_real_inner (x : F) : ‖x‖ = ⨆ f : {f : F // ‖f‖ �
   exact (real_inner_inv_norm_smul_self x).symm.le.trans
     (le_ciSup (f := fun f : {f : F // ‖f‖ ≤ 1} ↦ ⟪f.val, x⟫_ℝ) ⟨‖x‖, Set.forall_mem_range.2 hle⟩
       ⟨_, hball⟩)
+
+/-- **The norm as a supremum of coefficients**, in `ℝ≥0∞`. In a real inner product space,
+`‖x‖ₑ` is the supremum of `‖⟪f, x⟫‖ₑ` over the closed unit ball, attained at `‖x‖⁻¹ • x`. -/
+theorem enorm_eq_iSup_enorm_real_inner (x : F) :
+    ‖x‖ₑ = ⨆ (f : F) (_ : ‖f‖ ≤ 1), ‖⟪f, x⟫_ℝ‖ₑ := by
+  refine le_antisymm ?_ (iSup₂_le fun f hf ↦ ?_)
+  · have hball : ‖‖x‖⁻¹ • x‖ ≤ 1 :=
+      mem_closedBall_zero_iff.mp (inv_norm_smul_mem_unitClosedBall x)
+    refine le_iSup₂_of_le (‖x‖⁻¹ • x) hball ?_
+    rw [real_inner_inv_norm_smul_self, eNorm_norm]
+  · rw [← ofReal_norm, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal
+      ((norm_inner_le_norm f x).trans (mul_le_of_le_one_left (norm_nonneg x) hf))
 
 end Real
 

@@ -239,16 +239,21 @@ def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ
   secondOrderZeroCoeff k e2CuspSeries (cuspPullback B₁) (cuspPullback B₀) q / q ^ 2
 
 /-- An ordinary solution on the slit unit disc solves the original native second-order Serre
-equation at the logarithmic lift.  The differentiability assumptions are precisely those used
-to expand the two Euler derivatives into the ordinary equation. -/
+equation at the logarithmic lift.  Holomorphy supplies the two derivatives
+needed to expand the Euler operator into the ordinary equation. -/
 theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     (hF : MDiff F) {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1)
-    (hy' : DifferentiableAt ℂ (deriv (cuspPullback F)) q)
     (hode : deriv (deriv (cuspPullback F)) q +
       modularOrdinaryFirstCoeff k B₁ q * deriv (cuspPullback F) q +
       modularOrdinaryZeroCoeff k B₁ B₀ q * cuspPullback F q = 0) :
     secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
+  have hd : DifferentiableOn ℂ (cuspPullback F)
+      (slitPlane ∩ Metric.ball (0 : ℂ) 1) := fun z hz ↦
+    (cuspPullback_differentiableAt hF hz.1 (by simpa using hz.2)).differentiableWithinAt
+  have hy' : DifferentiableAt ℂ (deriv (cuspPullback F)) q :=
+    ((hd.analyticOnNhd (isOpen_slitPlane.inter Metric.isOpen_ball))
+      q ⟨hq, by simpa using hq1⟩).deriv.differentiableAt
   have he : DifferentiableAt ℂ e2CuspSeries q :=
     cuspPullback_differentiableAt E2_mdifferentiable hq hq1
   have hy := cuspPullback_differentiableAt hF hq hq1
@@ -271,11 +276,10 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
     (ha : ∀ s : ℕ, 1 ≤ s →
       ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
         -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j)
-    (hseries : cuspPullback F = fun q ↦ q ^ ρ * ∑' s, a s * q ^ s)
-    (hy' : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      DifferentiableAt ℂ (deriv (cuspPullback F)) q) :
+    (hseries : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+      cuspPullback F q = q ^ ρ * ∑' s, a s * q ^ s) :
     (∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s) ∧
-      DifferentiableOn ℂ (cuspPullback F) {q | q ∈ slitPlane ∧ ‖q‖ < r} ∧
+      DifferentiableOn ℂ (cuspPullback F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1} ∧
       ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
         secondOrderSerreOperator k B₁ B₀ F
           (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
@@ -283,11 +287,20 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
     (a := a) (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
     (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
     (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
-    hρ ha (by simpa using hseries)
-  refine ⟨by simpa using hreg.1, by simpa using hreg.2.1, ?_⟩
-  intro q hq hqr hq1
-  apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1 (hy' q hq hqr hq1)
-  simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
+    hρ ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
+  refine ⟨by simpa using hreg.1, ?_, ?_⟩
+  · intro q hq
+    exact (cuspPullback_differentiableAt hF hq.1 hq.2.2).differentiableWithinAt
+  · intro q hq hqr hq1
+    apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
+    have heq : cuspPullback F =ᶠ[𝓝 q] (fun z ↦ z ^ ρ * ∑' s, a s * z ^ s) := by
+      filter_upwards [isOpen_slitPlane.mem_nhds hq,
+        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) r by simpa using hqr),
+        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)]
+        with z hz hzr hz1
+      exact hseries z hz (by simpa using hzr) (by simpa using hz1)
+    rw [heq.deriv.deriv_eq, heq.deriv_eq, heq.eq_of_nhds]
+    simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
 
 /-- The resonant scalar Frobenius recursion, including its logarithmic term, converges and gives
 a solution of the original native second-order modular equation. -/
@@ -306,12 +319,11 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
     (hb' : ∀ s : ℕ, ((α₁ + s) * (α₁ + s - 1) + fs 0 * (α₁ + s) + gs 0) * b (s + N) =
       -∑ j ∈ Finset.range (s + N), ((α₂ + j) * fs (s + N - j) + gs (s + N - j)) * b j -
         c * ((2 * (α₁ + s) - 1) * a s + ∑ j ∈ Finset.range (s + 1), fs (s - j) * a j))
-    (hseries : cuspPullback F = fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
-      c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q))
-    (hy' : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      DifferentiableAt ℂ (deriv (cuspPullback F)) q) :
+    (hseries : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+      cuspPullback F q = q ^ α₂ * (∑' s, b s * q ^ s) +
+        c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) :
     (∀ q, ‖q‖ < r → Summable fun s ↦ b s * q ^ s) ∧
-      DifferentiableOn ℂ (cuspPullback F) {q | q ∈ slitPlane ∧ ‖q‖ < r} ∧
+      DifferentiableOn ℂ (cuspPullback F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1} ∧
       ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
         secondOrderSerreOperator k B₁ B₀ F
           (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
@@ -320,10 +332,23 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
     (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
     (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
     (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
-    hα₁ hN ha hb hb' (by simpa using hseries)
-  refine ⟨by simpa using hreg.1, by simpa using hreg.2.1, ?_⟩
-  intro q hq hqr hq1
-  apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1 (hy' q hq hqr hq1)
-  simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
+    hα₁ hN ha hb hb'
+    (w := fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
+      c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
+  refine ⟨by simpa using hreg.1, ?_, ?_⟩
+  · intro q hq
+    exact (cuspPullback_differentiableAt hF hq.1 hq.2.2).differentiableWithinAt
+  · intro q hq hqr hq1
+    apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
+    have heq : cuspPullback F =ᶠ[𝓝 q]
+        (fun z ↦ z ^ α₂ * (∑' s, b s * z ^ s) +
+          c * (z ^ α₁ * (∑' s, a s * z ^ s) * log z)) := by
+      filter_upwards [isOpen_slitPlane.mem_nhds hq,
+        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) r by simpa using hqr),
+        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)]
+        with z hz hzr hz1
+      exact hseries z hz (by simpa using hzr) (by simpa using hz1)
+    rw [heq.deriv.deriv_eq, heq.deriv_eq, heq.eq_of_nhds]
+    simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
 
 end TauCeti.ModularCovariantDifferentialEquations

@@ -35,7 +35,8 @@ rational function field.
   polynomials;
   `TauCeti.Place.ord_adicOfIrreducible_X` and its two `simp` specializations spell this out
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
-  `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`.
+  `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`, whose order at
+  infinity is `-1` (`TauCeti.Place.ord_infty_X_sub_C`).
 * `TauCeti.Place.ord_adicOfIrreducible_one_sub_X_div_C`: for `u ≠ 0`, the function `1 - X/u`,
   which is `-u⁻¹ (X - u)` (`TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C`), is also a
   uniformizer at the place `X = u`. In filtration form,
@@ -103,6 +104,25 @@ theorem ord_adicOfIrreducible_algebraMap_irreducible {q p : k[X]} (hq : Irreduci
   · rw [Nat.cast_eq_zero, multiplicity_eq_zero (.of_not_isUnit hq.not_isUnit hp.ne_zero)]
     exact fun hdiv ↦ h (hq.associated_of_dvd hp hdiv)
 
+/-- A polynomial fraction with a power of `q` as denominator is integral at
+every finite place distinct from the place of `q`. -/
+theorem algebraMap_div_pow_mem_integers_of_ne
+    {q : k[X]} (hq : Irreducible q) (r : k[X]) (n : ℕ)
+    (P : Place k (RatFunc k)) (hP : P ≠ adicOfIrreducible hq) (hinf : P ≠ infty k) :
+    algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n ∈
+      P.integers := by
+  obtain ⟨p, hp, rfl⟩ := (eq_infty_or_exists_eq_adicOfIrreducible P).resolve_left hinf
+  have hassoc : ¬Associated p q := fun h ↦
+    hP ((adicOfIrreducible_eq_adicOfIrreducible_iff hp hq).mpr h)
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rw [mem_integers_iff_ord_nonneg, div_eq_mul_inv,
+    (adicOfIrreducible hp).ord_mul (RatFunc.algebraMap_ne_zero hr)
+      (inv_ne_zero (pow_ne_zero _ (RatFunc.algebraMap_ne_zero hq.ne_zero))),
+    ord_inv, ord_pow, ord_adicOfIrreducible_algebraMap_irreducible hp hq,
+    ite_eq_right hassoc, mul_zero, neg_zero, add_zero]
+  exact (mem_integers_iff_ord_nonneg _).mp (algebraMap_mem_integers_adicOfIrreducible hp r)
+
 open scoped Classical in
 /-- A squarefree polynomial has order one at the finite place of each of its irreducible factors,
 and order zero at every other finite place. -/
@@ -160,6 +180,12 @@ theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
   rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
     ord_adicOfIrreducible_algebraMap_irreducible _ (irreducible_X_sub_C a),
     ite_eq_left (Associated.refl _)]
+
+/-- `X - a` has a simple pole at infinity: `ord_∞(X - a) = -1`. This is not a simp lemma, since
+`TauCeti.Place.ord_infty` rewrites its left-hand side first. -/
+theorem ord_infty_X_sub_C (a : k) : (infty k).ord (RatFunc.X - RatFunc.C a) = -1 := by
+  rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
+    RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
 
 /-- `X - a` vanishes to order at least one at the place `X = a`. -/
 theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :
@@ -229,10 +255,7 @@ theorem ord_X_sub_C_pos_iff {a : k} {P : Place k (RatFunc k)} :
   refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
   by_contra hPa
   by_cases hPinf : P = infty k
-  · have h1 : (RatFunc.X - RatFunc.C a : RatFunc k).intDegree = 1 := by
-      rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub, RatFunc.intDegree_polynomial,
-        natDegree_X_sub_C, Nat.cast_one]
-    rw [hPinf, ord_infty, h1] at h
+  · rw [hPinf, ord_infty_X_sub_C] at h
     omega
   · rw [ord_X_sub_C_eq_zero_of_ne a hPa hPinf] at h
     exact h.false
@@ -309,11 +332,9 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
 theorem ord_infty_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k} (hc : c ≠ 0) (a b : ℤ) :
     (infty k).ord (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) =
       -(a + b) := by
-  have h1 : (RatFunc.X - 1 : RatFunc k).intDegree = 1 := by
-    rw [← RatFunc.algebraMap_X, ← map_one (algebraMap k[X] (RatFunc k)), ← map_sub, ← C_1,
-      RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
-  rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_infty, ord_infty, RatFunc.intDegree_X,
-    h1]
+  have h1 := ord_infty_X_sub_C (1 : k)
+  rw [map_one RatFunc.C] at h1
+  rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, h1, ord_infty, RatFunc.intDegree_X]
   ring
 
 /-- If `n` is coprime to one of `a`, `b` and `a + b`, then it is coprime to the order of

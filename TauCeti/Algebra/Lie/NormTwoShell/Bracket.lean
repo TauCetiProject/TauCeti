@@ -73,8 +73,8 @@ theorem basis_repr_orbitRoot_lie_orbitRoot_inl
                 ((normTwoShellCongr hσ ^ s) D.out)).negOnePow : ℤ) *
                   (((normTwoShellCongr hσ ^ r) C.out : B.normTwoShell) : I → ℤ) i
             else 0) := by
-  simp only [lie_orbitRoot_expansion, map_sum, Finsupp.finsetSum_apply, map_smul,
-    Finsupp.smul_apply, smul_eq_mul, basis_repr_rootBracket_inl]
+  simp only [lie_orbitRoot_expansion, map_sum, sum_apply, map_smul,
+    smul_apply, smul_eq_mul, basis_repr_rootBracket_inl]
 
 /-- The root coefficient of a bracket of signed root orbits is the signed sum over pairs adding
 to that root. For positive cycles, evaluating at a positive-cycle representative gives the
@@ -90,8 +90,8 @@ theorem basis_repr_orbitRoot_lie_orbitRoot_inr
               ((B.orderedSignForm ((normTwoShellCongr hσ ^ r) C.out)
                 ((normTwoShellCongr hσ ^ s) D.out)).negOnePow : ℤ)
             else 0) := by
-  simp only [lie_orbitRoot_expansion, map_sum, Finsupp.finsetSum_apply, map_smul,
-    Finsupp.smul_apply, smul_eq_mul, basis_repr_rootBracket_inr]
+  simp only [lie_orbitRoot_expansion, map_sum, sum_apply, map_smul,
+    smul_apply, smul_eq_mul, basis_repr_rootBracket_inr]
 
 /-- An invariant Cartan vector acts diagonally on each signed root orbit. This retains the
 unscaled integral Cartan vector, rather than a normalized folded coroot. -/

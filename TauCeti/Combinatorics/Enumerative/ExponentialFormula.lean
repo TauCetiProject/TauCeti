@@ -42,10 +42,12 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 ## Main declarations
 
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
-  (`TauCeti.egf_add`, `TauCeti.egf_smul`), sends the constant sequence `1` to
+  (`TauCeti.egf_add`, `TauCeti.egf_smul`), commutes with ring homomorphisms of `ℚ`-algebras
+  (`RingHom.map_egf`), sends the constant sequence `1` to
   `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution `TauCeti.hurwitzMul`
   of two sequences to the product of their exponential generating functions
-  (`TauCeti.egf_mul_egf`).
+  (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
+  `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -117,6 +119,14 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
   ext n
   simp [mul_smul_comm]
 
+/-- A ring homomorphism between `ℚ`-algebras maps the exponential generating function of a
+sequence to that of the image sequence. -/
+@[simp]
+theorem _root_.RingHom.map_egf {S : Type*} [Semiring S] [Algebra ℚ S] (f : R →+* S) (a : ℕ → R) :
+    map f (egf a) = egf fun n => f (a n) := by
+  ext n
+  rw [coeff_map, coeff_egf, coeff_egf, map_mul, RingHom.map_rat_algebraMap]
+
 /-- **Products of exponential generating functions.** The product `egf a * egf b` is the
 exponential generating function of the binomial convolution `hurwitzMul a b` of `a` and `b`. -/
 theorem egf_mul_egf (a b : ℕ → R) : egf a * egf b = egf (hurwitzMul a b) := by
@@ -151,6 +161,13 @@ variable [Ring R] [Algebra ℚ R]
 theorem egf_one : egf (1 : ℕ → R) = exp R := by
   ext n
   simp
+
+/-- **Binomial inversion, exponential form.** `egf b = egf a * exp R`, that is `B(x) = A(x) eˣ`,
+if and only if `b n = ∑ₖ (n choose k) a k` for all `n`. -/
+theorem egf_eq_egf_mul_exp_iff (a b : ℕ → R) :
+    egf b = egf a * exp R ↔ ∀ n, b n = ∑ k ∈ range (n + 1), n.choose k • a k := by
+  rw [← egf_one, egf_mul_egf, egf_inj, funext_iff]
+  simp [hurwitzMul_def]
 
 end Ring
 

@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
@@ -319,12 +320,8 @@ theorem RepresentsUpTo.rank_hankelMatrix_eq_min (h : RepresentsUpTo μ m (2 * n)
   have hker : (hankelMatrix m (n + 1)).mulVecLin.ker = V.mulVecLin.ker := by
     ext ξ
     simp [h.hankelMatrix_mulVec_eq_zero_iff, V, funext_iff]
-  have h₁ := LinearMap.finrank_range_add_finrank_ker (hankelMatrix m (n + 1)).mulVecLin
-  have h₂ := LinearMap.finrank_range_add_finrank_ker V.mulVecLin
-  rw [finrank_range_mulVecLin, hker] at h₁
-  rw [finrank_range_mulVecLin] at h₂
-  rw [show (hankelMatrix m (n + 1)).rank = V.rank by omega,
-    rank_rectVandermonde_one Subtype.val_injective, ENat.card_coe_set_eq, Nat.cast_succ]
+  rw [rank_eq_of_ker_mulVecLin_eq hker, rank_rectVandermonde_one Subtype.val_injective,
+    ENat.card_coe_set_eq, Nat.cast_succ]
 
 /-- **The ranks of an atomic moment sequence.** If the weights `w` are positive on the finite set
 `s`, the Hankel section of size `N` of the moment sequence `k ↦ ∑_{x ∈ s} w x * x ^ k` of

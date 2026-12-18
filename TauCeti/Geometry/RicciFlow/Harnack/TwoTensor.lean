@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Endomorphism.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
+import Mathlib.Tactic.Ring
 
 /-!
 # Hamilton's two-tensor
@@ -57,14 +58,26 @@ theorem curvatureRicciTrace_eq_sum (x : M) {ι : Type*} [Fintype ι]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [real_inner_comm, cov.inner_ricciEndomorphism_ofRiemannianBundle]
 
+/-- Hamilton's two-tensor as a bilinear form at a point. -/
+def harnackMBilin (τ : ℝ) (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
+  let V := TangentSpace I x
+  let curvatureTrace := (LinearMap.lflip.toLinearMap.comp (cov.curvatureTensor x).flip).compr₂
+    (LinearMap.trace ℝ V ∘ₗ LinearMap.compRight ℝ (A x).toLinearMap)
+  let rough := (innerₗ V).compl₁₂ ((cov.hom cov).roughLaplacian ∇ A x).toLinearMap LinearMap.id
+  (-rough) -
+    (2 : ℝ)⁻¹ • (I.hessianForm cov.scalarCurvature x).toLinearMap₁₂ +
+    (2 : ℝ) • curvatureTrace - (innerₗ V).compl₁₂ (A x).toLinearMap (A x).toLinearMap +
+    (2 * τ)⁻¹ • cov.ricciTensor x
+
 /-- Hamilton's two-tensor at elapsed time `τ`. The rough Laplacian of raised Ricci
 appears with a minus sign because `roughLaplacian` is the negative metric trace. -/
 def harnackM (τ : ℝ) (x : M) (u v : TangentSpace I x) : ℝ :=
-  -⟪(cov.hom cov).roughLaplacian ∇ A x u, v⟫_ℝ -
-    hessian I cov.scalarCurvature x u v / 2 +
-    2 * cov.curvatureRicciTrace x u v -
-    ⟪A x u, A x v⟫_ℝ +
-    cov.ricciTensor x u v / (2 * τ)
+  cov.harnackMBilin τ x u v
+
+/-- The bundled bilinear form evaluates to Hamilton's two-tensor. -/
+@[simp]
+theorem harnackMBilin_apply (τ : ℝ) (x : M) (u v : TangentSpace I x) :
+    cov.harnackMBilin τ x u v = cov.harnackM τ x u v := (rfl)
 
 /-- Evaluation of Hamilton's two-tensor in terms of the native curvature operations. -/
 theorem harnackM_def (τ : ℝ) (x : M) (u v : TangentSpace I x) :
@@ -73,7 +86,14 @@ theorem harnackM_def (τ : ℝ) (x : M) (u v : TangentSpace I x) :
         hessian I cov.scalarCurvature x u v / 2 +
         2 * cov.curvatureRicciTrace x u v -
         ⟪A x u, A x v⟫_ℝ +
-        cov.ricciTensor x u v / (2 * τ) := (rfl)
+        cov.ricciTensor x u v / (2 * τ) := by
+  simp only [harnackM, harnackMBilin, curvatureRicciTrace, LinearMap.neg_apply,
+    LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.compl₁₂_apply,
+    ContinuousLinearMap.coe_coe, LinearMap.id_apply, innerₗ_apply_apply,
+    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, I.hessianForm_apply,
+    LinearMap.compr₂_apply, LinearMap.comp_apply, LinearMap.compRight_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.lflip_apply, smul_eq_mul, div_eq_mul_inv]
+  ring
 
 /-- The Ricci square in Hamilton's two-tensor is the squared fibre norm of raised Ricci
 after tracing in an orthonormal basis. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.SmallMeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
@@ -320,7 +321,7 @@ private theorem exists_lpNorm_smul_iteratedGradient_inter_ball_le {p : ℝ≥0�
           ((n + 1 : ℕ) : ℝ) ^ 2 * Lam * lpNorm T p (volume.restrict S)) +
           lpNorm T p (volume.restrict S) := by
         gcongr
-        exact hwle.trans (mul_le_mul_of_nonneg_left (h2.trans (by gcongr; exact hEle)) C.property)
+        exact hwle.trans (mul_le_mul_of_nonneg_left (h2.trans (by gcongr; exact hEle)) C.val_nonneg)
     _ = C * lpNorm (fun x => ζ x * f x) p (volume.restrict S) +
           (C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1) * lpNorm T p (volume.restrict S) := by ring
     _ ≤ _ := by
@@ -455,7 +456,7 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
     rw [Real.norm_eq_abs]
     exact abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩
   exact (lpNorm_iteratedGradient_inter_ball_half_le hR hζ.continuous hζc hζ1 u).trans
-    (le_mul_add_add_of_le_mul_add C.property hK hc0 hR hζf lpNorm_nonneg lpNorm_nonneg
+    (le_mul_add_add_of_le_mul_add C.val_nonneg hK hc0 hR hζf lpNorm_nonneg lpNorm_nonneg
       lpNorm_nonneg key)
 
 /-- **The `W^{2,p}` estimate near a flat boundary portion for coefficients of vanishing mean
@@ -755,13 +756,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset {p : �
   have hν : ‖ν‖ = 1 := by simp [ν]
   let B : Opens E := ⟨ball x ρ, isOpen_ball⟩
   let H : Opens E := ⟨{y | ⟪x, ν⟫_ℝ - ρ < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
-  have hBH : (B : Set E) ⊆ H := fun y hy => by
-    have h : |⟪y - x, ν⟫_ℝ| < ρ := (abs_real_inner_le_norm _ _).trans_lt <| by
-      rw [hν, mul_one, ← dist_eq_norm]
-      exact hy
-    rw [inner_sub_left] at h
-    simp only [H, Opens.coe_mk, mem_ofPred_eq]
-    linarith [(abs_lt.1 h).1]
+  have hBH : (B : Set E) ⊆ H := ball_subset_setOf_lt_inner (c := ⟪x, ν⟫_ℝ - ρ)
+    (ne_zero_of_norm_ne_zero (hν ▸ one_ne_zero)) (by rw [hν, mul_one, sub_add_cancel])
   have hΩB : (Omega : Set E) ∩ B = (H : Set E) ∩ B := by
     have hBΩ : (B : Set E) ⊆ Omega := hρΩ
     rw [inter_eq_right.2 hBΩ, inter_eq_right.2 hBH]

@@ -59,14 +59,13 @@ bialgebra instance must not refer to private declarations. -/
 
 private theorem lift_comul_hsymm (n : ℕ) :
     (lift fun r => ∑ p ∈ antidiagonal (r + 1), hsymm R p.1 ⊗ₜ[R] hsymm R p.2) (hsymm R n) =
-      ∑ p ∈ antidiagonal n, hsymm R p.1 ⊗ₜ[R] hsymm R p.2 := by
-  cases n with
-  | zero => simp [Algebra.TensorProduct.one_def]
-  | succ r => exact lift_hsymm_succ _ r
+      ∑ p ∈ antidiagonal n, hsymm R p.1 ⊗ₜ[R] hsymm R p.2 :=
+  lift_hsymm (fun n => ∑ p ∈ antidiagonal n, hsymm R p.1 ⊗ₜ[R] hsymm R p.2)
+    (by simp [Algebra.TensorProduct.one_def]) n
 
 private theorem lift_counit_hsymm (n : ℕ) :
-    (lift fun _ => (0 : R)) (hsymm R n) = if n = 0 then 1 else 0 := by
-  cases n <;> simp
+    (lift fun _ => (0 : R)) (hsymm R n) = if n = 0 then 1 else 0 :=
+  lift_hsymm (fun n => if n = 0 then (1 : R) else 0) (by simp) n
 
 /-- **The bialgebra of noncommutative symmetric functions**: the comultiplication sends `H_n` to
 `∑_{i + j = n} H_i ⊗ H_j` (`TauCeti.NoncommSymmetricFunction.comul_hsymm`), and the counit kills

@@ -97,6 +97,8 @@ requiring the reference measure itself to be sigma-finite.
   (a.e. measurable and vanishing almost everywhere off a measurable set on which the reference
   measure is σ-finite) gives a weighted measure below another exactly when it is below the other
   density almost everywhere.
+* `MeasureTheory.withDensity_eq_iff_of_continuous`: continuous densities presenting the same
+  weighted measure against a sigma-finite measure positive on nonempty open sets are equal.
 * `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`: continuous nonnegative real densities
   presenting the same weighted measure against a sigma-finite measure positive on nonempty open
   sets are equal pointwise.
@@ -444,6 +446,20 @@ theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] 
   ⟨hf.measurable, by
     rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
 
+/-- An almost everywhere measurable map remains so after weighting the source measure. -/
+theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (w : α → ℝ≥0∞) :
+    AEMeasurable f (μ.withDensity w) :=
+  hf.mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- Weighting by a fixed density preserves domination of measures. -/
+@[gcongr]
+theorem withDensity_mono_measure {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    {f : α → ℝ≥0∞} (h : μ ≤ ν) : μ.withDensity f ≤ ν.withDensity f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [withDensity_apply _ ht, withDensity_apply _ ht]
+  exact lintegral_mono' (Measure.restrict_mono_measure h t) le_rfl
+
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
@@ -516,6 +532,16 @@ theorem withDensity_le_withDensity_iff {α : Type*} [MeasurableSpace α] {μ : M
     ← withDensity_apply _ (hs.inter ht)]
   exact Measure.le_iff'.1 h _
 
+/-- **Continuous densities are unique.** For a σ-finite measure that charges every nonempty open
+set, two continuous densities that define the same measure are equal. -/
+theorem withDensity_eq_iff_of_continuous {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure]
+    {f g : α → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
+    μ.withDensity f = μ.withDensity g ↔ f = g := by
+  rw [withDensity_eq_iff_of_sigmaFinite hf.measurable.aemeasurable hg.measurable.aemeasurable,
+    hf.ae_eq_iff_eq μ hg]
+
 /-- Continuous nonnegative real densities that present the same measure are equal pointwise, with
 respect to a σ-finite reference measure that is positive on nonempty open sets. -/
 theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
@@ -524,14 +550,10 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
     (h : ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (q x))) :
-    p = q := by
-  have haeENN : (fun x ↦ ENNReal.ofReal (p x)) =ᵐ[ν] fun x ↦ ENNReal.ofReal (q x) :=
-    (withDensity_eq_iff_of_sigmaFinite hp.measurable.ennreal_ofReal.aemeasurable
-      hq.measurable.ennreal_ofReal.aemeasurable).1 h
-  have hae : p =ᵐ[ν] q := by
-    filter_upwards [haeENN] with x hx
-    exact (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).mp hx
-  exact (hp.ae_eq_iff_eq ν hq).1 hae
+    p = q :=
+  funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
+    ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
+      (ENNReal.continuous_ofReal.comp hq)).1 h) x
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/

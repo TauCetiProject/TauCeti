@@ -678,7 +678,7 @@ theorem _root_.Module.Basis.criticalHessianMatrix_posDef_iff
     b.criticalHessianMatrix_isSymm hf, true_and]
   refine ⟨fun h v hv ↦ ?_, fun h c hc ↦ ?_⟩
   · rw [b.criticalHessian_eq_dotProduct_criticalHessianMatrix_mulVec]
-    exact h ((not_congr Finsupp.coe_eq_zero).mpr (b.repr.map_ne_zero_iff.mpr hv))
+    exact h ((not_congr FunLike.coe_zero_iff).mpr (b.repr.map_ne_zero_iff.mpr hv))
   · have hpos := h _ (b.equivFun.symm.map_ne_zero_iff.mpr hc)
     rwa [b.criticalHessian_eq_dotProduct_criticalHessianMatrix_mulVec, ← b.equivFun_apply,
       b.equivFun.apply_symm_apply] at hpos
@@ -1090,7 +1090,7 @@ theorem criticalHessian_trivializationAt_symm_apply [IsManifold I 2 M] {x₀ : M
       rw [← Bundle.Trivialization.symmL_apply (R := ℝ) t hxt]
       exact t.continuousLinearMapAt_symmL hxt c
     rw [TangentBundle.continuousLinearMapAt_trivializationAt hx] at h
-    rwa [mvfderiv_apply_eq_mfderiv_apply]
+    rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   rw [criticalHessian_apply_eq_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x₀) hx hf
     hcrit, ← extChartAt, hcoord, hcoord]
 

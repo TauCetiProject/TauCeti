@@ -75,7 +75,7 @@ def extendedReesAlgebra : Subalgebra R R[T;T⁻¹] where
       exact Ideal.mul_mem_mul (hf i) (hg j)
     · exact zero_mem _
   add_mem' hf hg n := by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, add_apply]
     exact add_mem (hf n) (hg n)
   algebraMap_mem' r n := by
     rw [← LaurentPolynomial.C_eq_algebraMap, C_apply]

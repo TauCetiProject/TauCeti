@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Endomorphism
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.Topology
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley
 
 /-!
-# The Cayley charts of almost complex structures are homeomorphisms
+# Continuity of Cayley charts and Cayley paths of almost complex structures
 
 Let `J₀` be a `Cⁿ` almost complex structure on a manifold `M` with finite-dimensional model. The
 Cayley chart `TauCeti.ContMDiffAlmostComplexStructure.cayleyEquiv` identifies the `J₀`-antilinear
@@ -37,6 +40,14 @@ base structure `J₀` and in the section or the structure they are applied to
 (`TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyParam_frameTopology`,
 `TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyCoord_frameTopology`).
 
+The smooth Cayley paths `TauCeti.SmoothTwoForm.Compatible.cayleyPath` from a structure compatible
+with a two-form to a tamed one are, at every point, the same kind of fibrewise expression in their
+two endpoints, with a smooth function of the time as parameter. So they depend continuously on the
+time and on both endpoints for the `C^∞` topology
+(`TauCeti.SmoothTwoForm.Compatible.continuous_cayleyPath_family_frameTopology`), as Cayley paths of
+complex structures on vector bundles do
+(`TauCeti.Bundle.ContinuousComplexStructure.continuous_cayleyPath_family_frameTopology`).
+
 ## Main results
 
 * `TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyParam_frameTopology`,
@@ -50,6 +61,8 @@ base structure `J₀` and in the section or the structure they are applied to
 * `TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_tameCayleyEquiv_frameTopology`,
   `TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_compatibleCayleyEquiv_frameTopology`: so
   are its restrictions to tame and to compatible structures.
+* `TauCeti.SmoothTwoForm.Compatible.continuous_cayleyPath_family_frameTopology`: smooth Cayley
+  paths depend continuously on the time and on their endpoints.
 
 ## References
 
@@ -199,5 +212,56 @@ theorem isHomeomorph_compatibleCayleyEquiv_frameTopology (hcover : ∀ x, ∃ i,
     (coe_compatibleCayleyEquiv_apply hσ h₀) (coe_compatibleCayleyEquiv_symm_apply hσ h₀)
 
 end ContMDiffAlmostComplexStructure
+
+/-! ### Continuity of smooth Cayley paths -/
+
+namespace SmoothTwoForm.Compatible
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {ι : Type*}
+  (e : ι → Trivialization (E →L[ℝ] E)
+    (π (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)))
+  [∀ i, MemTrivializationAtlas (e i)]
+  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
+
+/-- **Smooth Cayley paths depend continuously on the time and the endpoints** for the `C^∞`
+topology of a covering frame system of `End(TM)`. For families `J₀ p` of smooth almost complex
+structures compatible with `σ` and `J₁ p` of smooth structures tamed by `σ`, both continuous in
+`p`, and a continuous time `τ p`, the Cayley paths `cayleyPath (J₀ p) (J₁ p) (τ p)` depend
+continuously on `p`. -/
+theorem continuous_cayleyPath_family_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i)
+    {σ : SmoothTwoForm I M} {X : Type*} [TopologicalSpace X]
+    {J₀ J₁ : X → SmoothAlmostComplexStructure I M} (h₀ : ∀ p, σ.Compatible (J₀ p))
+    (h₁ : ∀ p, σ.Tames (J₁ p)) {τ : X → ℝ} :
+    let _ := SmoothAlmostComplexStructure.frameTopology e U hU
+    Continuous τ → Continuous J₀ → Continuous J₁ →
+      Continuous fun p ↦ (h₀ p).cayleyPath (h₁ p) (τ p) := by
+  intro _ hτ hJ₀ hJ₁
+  let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨p₀⟩⟩
+  · exact continuous_of_discreteTopology
+  -- Read the structures as continuous complex structures on the tangent bundle, with the fibre
+  -- symplectic forms of `σ`, and apply the continuity of Cayley paths of bundle structures.
+  have hσ := (h₀ p₀).isNondegenerate
+  refine (SmoothAlmostComplexStructure.continuous_frameTopology_iff e U hU).2 <|
+    Bundle.ContinuousComplexStructure.continuous_cayleyPath_family_frameTopology
+      (n := ⊤) (σ := hσ.symplecticFormAt) e U hU hcover
+      (K₀ := fun p ↦ ((J₀ p).toContMDiff ⊤).toContinuousComplexStructure)
+      (K₁ := fun p ↦ ((J₁ p).toContMDiff ⊤).toContinuousComplexStructure)
+      (fun p x ↦ ?_) (fun p x ↦ ?_) (S₀ := fun p ↦ (J₀ p).toEndomorphism)
+      (S₁ := fun p ↦ (J₁ p).toEndomorphism) (fun p x ↦ ?_) (fun p x ↦ ?_) (fun p x ↦ ?_) hτ
+      ((SmoothAlmostComplexStructure.continuous_frameTopology_iff e U hU).1 hJ₀)
+      ((SmoothAlmostComplexStructure.continuous_frameTopology_iff e U hU).1 hJ₁)
+  · simpa using (h₀ p).compatibleAt x
+  · simpa using hσ.tames_iff.mp (h₁ p) x
+  · ext v
+    simp
+  · ext v
+    simp
+  · simp [Bundle.ContinuousComplexStructure.cayleyPath_apply]
+
+end SmoothTwoForm.Compatible
 
 end TauCeti

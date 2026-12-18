@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 /-!
 # Envelopes inside indecomposable injective modules
 
+Any nonzero injective module embedded in an indecomposable module fills the target.
 Any nonzero submodule of an indecomposable injective module is essential
 (`TauCeti.IsIndecomposableModule.isEssential_of_ne_bot`). Hence every embedding of a nonzero
 module into an indecomposable injective module is an injective envelope
@@ -52,5 +53,20 @@ theorem IsIndecomposableModule.isInjectiveEnvelope_of_injective (hI : IsIndecomp
   ⟨inferInstance, hf, hI.isEssential_of_ne_bot fun h ↦ by
     obtain ⟨x, hx⟩ := exists_ne (0 : M)
     exact hx (hf (by simp [LinearMap.range_eq_bot.mp h]))⟩
+
+section
+
+variable {R : Type*} [Ring R] {M P : Type*} [AddCommGroup M] [Module R M]
+  [AddCommGroup P] [Module R P]
+
+/-- An embedding of a nonzero injective module into an indecomposable module is bijective. -/
+theorem IsIndecomposableModule.bijective_of_injective_of_baer [Nontrivial P]
+    (hM : IsIndecomposableModule R M)
+    (hP : Module.Baer R P) {f : P →ₗ[R] M} (hf : Function.Injective f) :
+    Function.Bijective f := by
+  obtain ⟨g, hg⟩ := hP.extension_property f hf LinearMap.id
+  exact hM.bijective_of_bijective_comp (g := g) (by rw [hg]; exact Function.bijective_id)
+
+end
 
 end TauCeti
