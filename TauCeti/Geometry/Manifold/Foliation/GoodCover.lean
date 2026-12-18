@@ -110,7 +110,8 @@ theorem exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
   -- Choose ball charts inside both the comparison neighbourhood and the assigned region.
   obtain ⟨α, c, φ, hφ, hcover, hlf⟩ :=
     refinement_of_locallyCompact_sigmaCompact_of_nhds_basis fun x ↦
-      ((hψ (a x)).nhds_basis (hsub _ (subset_closure (ha x)))).restrict_subset
+      (F.nhds_basis_isFoliationChart_of_map_mfderiv_eq_ker_snd
+        (hψ (a x)).map_mfderiv_distribution (hsub _ (subset_closure (ha x)))).restrict_subset
         (inter_mem (hW x) ((hV _).mem_nhds (ha x)))
   simp only [forall_and] at hφ
   obtain ⟨⟨hfol, hmem, hball, _, hcoe⟩, hres⟩ := hφ

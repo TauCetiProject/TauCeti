@@ -309,11 +309,14 @@ theorem exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k
     hsub, hφ⟩
   rw [htarget, ball_prod_same]
 
-/-- Restrictions of a foliation chart to coordinate balls centred at the image of a given
-point form a neighbourhood basis at that point. -/
-theorem IsFoliationChart.nhds_basis {F : Foliation I n M k}
+/-- If the differential of `ψ` carries the tangent spaces of `F` onto the horizontal subspace,
+then the domains of its restrictions to balls centred at `ψ x` form a neighbourhood basis at `x`.
+Each restriction is a foliation chart. -/
+theorem nhds_basis_isFoliationChart_of_map_mfderiv_eq_ker_snd (F : Foliation I n M k)
     {ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
-    (hψ : F.IsFoliationChart ψ) {x : M} (hx : x ∈ ψ.source) :
+    (hψ : ∀ y ∈ ψ.source, (F.distribution y).map (mfderiv I 𝓘(ℝ, P × Q) ψ y).toLinearMap =
+      LinearMap.ker (LinearMap.snd ℝ P Q))
+    {x : M} (hx : x ∈ ψ.source) :
     (𝓝 x).HasBasis (fun φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m ↦
       F.IsFoliationChart φ ∧ x ∈ φ.source ∧ (∃ r > 0, φ.target = Metric.ball (φ x) r) ∧
       φ.source ⊆ ψ.source ∧ (φ : M → P × Q) = ψ) (fun φ ↦ φ.source) := by
@@ -324,7 +327,7 @@ theorem IsFoliationChart.nhds_basis {F : Foliation I n M k}
     F.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd (ψ.restrOpen U hU)
       (fun y hy ↦ by
         rw [PartialDiffeomorph.coe_restrOpen]
-        exact hψ.map_mfderiv_distribution y ((hsrc ▸ hy) : y ∈ ψ.source ∩ U).1)
+        exact hψ y ((hsrc ▸ hy) : y ∈ ψ.source ∩ U).1)
       (x := x) (hsrc ▸ ⟨hx, hxU⟩)
   rw [hsrc] at hsub
   exact ⟨φ, ⟨hφ, hxφ, ⟨r, hr, hball⟩, hsub.trans inter_subset_left,
