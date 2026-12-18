@@ -21,8 +21,9 @@ Let `v₀, …, v_(k-1)` be vector fields on a manifold `M`, with flows `ψ^(v i
 (`TauCeti.orderedFlowOf_zero`). Running the fields in the reverse order for the negated times,
 `ψ^(v (k-1))_(-s (k-1)) ∘ ⋯ ∘ ψ^(v 0)_(-s 0)`, inverts the ordered flow
 (`TauCeti.orderedFlowOf_rev_neg_orderedFlowOf`, `TauCeti.orderedFlowOf_orderedFlowOf_rev_neg`), so
-the ordered flows of complete smooth fields are diffeomorphisms depending smoothly on the times,
-with inverses depending smoothly on the times as well. An ordered flow of `C¹` fields fixes every
+the ordered flows of complete smooth fields are diffeomorphisms
+(`TauCeti.orderedFlowDiffeomorph`) depending smoothly on the times, with inverses depending
+smoothly on the times as well. An ordered flow of `C¹` fields fixes every
 point at which all the fields vanish (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`), so
 ordered flows of fields vanishing outside a set `L` are the identity outside `L`.
 
@@ -35,6 +36,8 @@ direction when the values `v i x` span the tangent space at `x`
 ## Main definitions
 
 * `TauCeti.orderedFlowOf`: the ordered composite of the flows of finitely many fields.
+* `TauCeti.orderedFlowDiffeomorph`: for complete `C^n` fields, the ordered flow as a `C^n`
+  diffeomorphism.
 
 ## Main results
 
@@ -187,6 +190,50 @@ theorem orderedFlowOf_eq_self_of_forall_eq_zero
     exact flowOf_eq_of_isMIntegralCurve (hv 0) (isMIntegralCurve_const (hx 0)) (s 0)
 
 end Inverse
+
+section Diffeomorph
+
+variable [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {n : ℕ∞}
+  [IsManifold I n M] {k : ℕ} {v : Fin k → (x : M) → TangentSpace I x}
+
+/-- The ordered flow `ψ^(v 0)_(s 0) ∘ ⋯ ∘ ψ^(v (k-1))_(s (k-1))` of complete `C^n` vector fields,
+`1 ≤ n`, as a `C^n` diffeomorphism. Its inverse is the reversed ordered flow for the negated times
+(`TauCeti.orderedFlowDiffeomorph_symm_apply`). -/
+def orderedFlowDiffeomorph (hn : 1 ≤ n)
+    (hv : ∀ i, CMDiff n (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+    (hc : ∀ i, IsCompleteVectorField (v i)) (s : Fin k → ℝ) : M ≃ₘ^n⟮I, I⟯ M where
+  toFun := orderedFlowOf v s
+  invFun := orderedFlowOf (fun i ↦ v i.rev) fun i ↦ -s i.rev
+  left_inv := orderedFlowOf_rev_neg_orderedFlowOf (fun i ↦ (hv i).of_le (by exact_mod_cast hn)) hc s
+  right_inv :=
+    orderedFlowOf_orderedFlowOf_rev_neg (fun i ↦ (hv i).of_le (by exact_mod_cast hn)) hc s
+  contMDiff_toFun :=
+    (contMDiff_orderedFlowOf_uncurry hn hv hc).comp (contMDiff_const.prodMk contMDiff_id)
+  contMDiff_invFun := (contMDiff_orderedFlowOf_uncurry hn (fun i ↦ hv i.rev)
+    fun i ↦ hc i.rev).comp (contMDiff_const.prodMk contMDiff_id)
+
+variable (hn : 1 ≤ n) (hv : ∀ i, CMDiff n (fun y ↦ (⟨y, v i y⟩ : TangentBundle I M)))
+  (hc : ∀ i, IsCompleteVectorField (v i))
+
+/-- The diffeomorphism `TauCeti.orderedFlowDiffeomorph` is the ordered flow. -/
+@[simp]
+theorem orderedFlowDiffeomorph_apply (s : Fin k → ℝ) (x : M) :
+    orderedFlowDiffeomorph hn hv hc s x = orderedFlowOf v s x :=
+  (rfl)
+
+/-- The inverse of the ordered flow is the reversed ordered flow for the negated times. -/
+@[simp]
+theorem orderedFlowDiffeomorph_symm_apply (s : Fin k → ℝ) (x : M) :
+    (orderedFlowDiffeomorph hn hv hc s).symm x =
+      orderedFlowOf (fun i ↦ v i.rev) (fun i ↦ -s i.rev) x :=
+  (rfl)
+
+/-- The ordered flow for all times zero is the identity diffeomorphism. -/
+@[simp]
+theorem orderedFlowDiffeomorph_zero : orderedFlowDiffeomorph hn hv hc 0 = Diffeomorph.refl I M n :=
+  Diffeomorph.ext fun x ↦ congrFun (orderedFlowOf_zero v) x
+
+end Diffeomorph
 
 section Derivative
 

@@ -275,7 +275,9 @@ theorem _root_.AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn {μ :
       .of_surjective_continuous imageFactorization_surjective
         (continuous_fst.comp continuous_subtypeVal |>.subtype_mk _)
     rw [continuousOn_iff_continuous_domRestrict, hq.continuous_iff]
-    exact (continuous_snd.comp continuous_subtypeVal).congr fun z ↦ hb z (hK z.property).1
+    refine (continuous_snd.comp continuous_subtypeVal).congr fun z ↦ ?_
+    simp only [Function.comp_apply, Set.imageFactorization, Set.domRestrict]
+    exact hb z (hK z.property).1
 
 /-- Lusin's theorem inside a prescribed conull set for a finite measure. -/
 theorem _root_.AEMeasurable.exists_isCompact_measure_compl_lt_continuousOn

@@ -152,6 +152,9 @@ compact.
   weakly locally compact group, the complement of a relatively compact set, such as a bounded set
   in a proper metric group, has infinite mass for a left-invariant measure that is positive on
   open sets.
+* `Measure.measure_mul_mem_le_preimage_mul_inv` gives a uniform bound for a right invariant
+  measure on a subgroup `U`. For every `g`, the set of elements `u` of `U` with `u * g ∈ K`
+  has measure at most that of the elements of `U` in `K * K⁻¹`.
 -/
 
 public section

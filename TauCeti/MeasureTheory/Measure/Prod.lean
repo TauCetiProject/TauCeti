@@ -138,6 +138,11 @@ single-factor invariance from product pushforward invariance
 The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
 otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
 
+For a measurable relation, suppose that each forward fiber over `A` lies in `B` and
+has measure at least `a`. If each reverse fiber has measure at most `b`, then
+`a * μ A ≤ b * ν B` (`MeasureTheory.mul_measure_le_of_fiber_bounds`). The sets
+`A` and `B` need not be measurable.
+
 A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
 (`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
 finite mass is absolutely continuous with respect to `ν`. Adjoining an atomless probability factor,
