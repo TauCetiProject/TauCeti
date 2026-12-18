@@ -15,8 +15,11 @@ Coxeter group is the group of finitary permutations of `ℕ` and whose Hecke alg
 type-A Hecke algebra, and gives convenient equations for its entries. Mathlib's type-`A` Coxeter
 matrix on `Fin m` is its restriction to the first `m` indices
 (`TauCeti.coxeterMatrixA_eq_coxeterMatrixAInfty`), from which the corresponding equations for the
-entries of `CoxeterMatrix.A m` follow. It also defines the restriction `CoxeterMatrix.restrict` of
-a Coxeter matrix to a set of indices and records functoriality of `CoxeterMatrix.reindex`
+entries of `CoxeterMatrix.A m` follow. For the dihedral matrices, `CoxeterMatrix.I_apply_of_ne`
+gives the off-diagonal entry and `CoxeterMatrix.G₂_eq_I` identifies G₂ with `CoxeterMatrix.I 4`.
+
+The file also defines the restriction `CoxeterMatrix.restrict` of a Coxeter matrix to a set
+of indices and records functoriality of `CoxeterMatrix.reindex`
 (`CoxeterMatrix.reindex_refl`, `CoxeterMatrix.reindex_reindex`).
 -/
 
@@ -77,6 +80,16 @@ theorem coxeterMatrixA_eq_two (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i) 
 end TauCeti
 
 namespace CoxeterMatrix
+
+/-- Mathlib indexes the dihedral matrices by the edge label minus two. -/
+@[simp] theorem I_apply_of_ne (m : ℕ) {i j : Fin 2} (hij : i ≠ j) :
+    CoxeterMatrix.I m i j = m + 2 := by
+  simp [CoxeterMatrix.I, hij]
+
+/-- The Coxeter matrix of G₂ is the dihedral matrix with edge label six. -/
+theorem G₂_eq_I : G₂ = CoxeterMatrix.I 4 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> decide
 
 variable {B B' B'' : Type*} (M : CoxeterMatrix B)
 
