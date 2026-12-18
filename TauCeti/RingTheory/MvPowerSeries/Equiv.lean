@@ -35,6 +35,8 @@ identification of restricted series in two families of variables with iterated r
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
+* `PowerSeries.subst_toMvPowerSeries_toMvPowerSeries`: substituting `χ(X_t)` for every variable
+  commutes with placing a one-variable series in a single variable.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
   `MvPowerSeries.optionEquivLeft`.
 * `MvPowerSeries.sumAlgEquiv`: the algebra isomorphism
@@ -133,6 +135,18 @@ omit [DecidableEq σ] in
 theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
   rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
     AlgHom.id_apply]
+
+omit [DecidableEq σ] in
+/-- Substituting `χ(X_t)` for every variable `X_t` in a one-variable series `g` placed in the
+variable `X_s` gives the composite `g(χ)` placed in `X_s`. -/
+theorem subst_toMvPowerSeries_toMvPowerSeries {R : Type*} [CommRing R] {χ : PowerSeries R}
+    (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
+    (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t) =
+      toMvPowerSeries s (g.subst χ) := by
+  rw [subst_toMvPowerSeries (MvPowerSeries.HasSubst.toMvPowerSeries hχ),
+    toMvPowerSeries_eq_subst (f := g.subst χ),
+    subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s),
+    ← toMvPowerSeries_eq_subst]
 
 end PowerSeries
 

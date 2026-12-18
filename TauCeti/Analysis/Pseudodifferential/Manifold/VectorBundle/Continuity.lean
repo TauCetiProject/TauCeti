@@ -27,10 +27,20 @@ each `C^k` seminorm of `P u` is bounded by a multiple of some `C^l` seminorm of 
 most finitely many derivatives. The sharper Hölder estimates, with the loss given by the order of
 `P`, are `TauCeti.exists_norm_holderSection_ofContMDiffSection_apply_le`.
 
+Composing with the joint continuity of evaluation (`ContMDiffSection.continuous_totalSpace_eval`),
+`P` maps families of smooth sections `u y`, jointly smooth in a parameter `y` of a manifold and the
+point, to families `P (u y)` that are jointly continuous in `y` and the point
+(`TauCeti.continuous_totalSpaceMk_apply_of_mem_sectionClassicalPseudodifferentialOperators`): a
+jointly smooth family is continuous for the `C^∞` topology
+(`ContMDiffSection.continuous_frameTopology_of_contMDiff`). For instance `y` can be an element of a
+Lie group moving a fixed section by a smooth action.
+
 ## Main results
 
 * `TauCeti.continuous_of_mem_sectionClassicalPseudodifferentialOperators`: classical
   pseudodifferential operators are continuous on smooth sections of a compact manifold.
+* `TauCeti.continuous_totalSpaceMk_apply_of_mem_sectionClassicalPseudodifferentialOperators`: they
+  map jointly smooth families of sections to jointly continuous families.
 
 ## References
 
@@ -81,5 +91,34 @@ theorem continuous_of_mem_sectionClassicalPseudodifferentialOperators
     ((BundleTest.sectionPseudodifferentialCLM P hP).continuous.comp
       (BundleTest.ofCompactSpaceCLE e U hU hcover).continuous)).congr fun s ↦ ?_
   exact ContMDiffSection.ext fun x ↦ by simp
+
+/-- **Pseudodifferential operators map smooth families to continuous families.** On a compact
+manifold, let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator and `u y` a family of
+smooth sections of `E`, indexed by a smooth manifold `Y`, such that `(y, x) ↦ u y x` is smooth as a
+map into the total space. Then `(y, x) ↦ P (u y) x` is continuous as a map into the total space
+of `F`. -/
+theorem continuous_totalSpaceMk_apply_of_mem_sectionClassicalPseudodifferentialOperators
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY]
+    {IY : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
+    [IsManifold IY ∞ Y] {u : Y → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hu : ContMDiff (IY.prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
+      fun z : Y × M ↦ TotalSpace.mk' V z.2 (u z.1 z.2)) :
+    Continuous fun z : Y × M ↦ TotalSpace.mk' W z.2 (P (u z.1) z.2) := by
+  -- Use the frames of the trivializations at all points, for which the frame topologies are
+  -- defined and cover `M`.
+  let e (x : M) := trivializationAt V E x
+  let U (x : M) : Opens M := ⟨(e x).baseSet, (e x).open_baseSet⟩
+  let e' (x : M) := trivializationAt W F x
+  let U' (x : M) : Opens M := ⟨(e' x).baseSet, (e' x).open_baseSet⟩
+  have hU (x : M) : (U x : Set M) ⊆ (e x).baseSet := subset_rfl
+  have hU' (x : M) : (U' x : Set M) ⊆ (e' x).baseSet := subset_rfl
+  have hcover (x : M) : ∃ y, x ∈ U y := ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩
+  have hcover' (x : M) : ∃ y, x ∈ U' y := ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩
+  let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
+  let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e' U' hU'
+  exact (continuous_totalSpace_eval e' U' hU' hcover').comp
+    (((continuous_of_mem_sectionClassicalPseudodifferentialOperators hP e U hU hcover e' U' hU'
+      hcover').comp (continuous_frameTopology_of_contMDiff e U hU hu)).prodMap continuous_id)
 
 end TauCeti

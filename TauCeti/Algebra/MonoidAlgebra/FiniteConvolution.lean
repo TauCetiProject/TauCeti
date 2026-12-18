@@ -42,6 +42,13 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft x)) _ _ fun y ↦ by
     simp [mul_inv_rev, mul_assoc]
 
+/-- Counting convolution on a commutative finite group is commutative. -/
+theorem countingConvolution_comm [IsMulCommutative G] [AddCommMonoid A] [CommMagma A]
+    (f g : G → A) : countingConvolution f g = countingConvolution g f := by
+  funext x
+  rw [countingConvolution_apply_left, countingConvolution_apply]
+  exact Fintype.sum_congr _ _ fun y ↦ by rw [mul_comm' y⁻¹ x, mul_comm]
+
 /-- The coefficient of a group-algebra product is the counting convolution of its factors. -/
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by

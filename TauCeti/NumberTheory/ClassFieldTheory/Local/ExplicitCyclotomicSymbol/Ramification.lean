@@ -58,14 +58,8 @@ theorem map_localModularCyclotomicCharacter_localAbsoluteUpperRamificationGroup 
     (localAbsoluteUpperRamificationGroup ℚ_[p] ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩).map
       (localModularCyclotomicCharacter ℚ_[p] (p ^ k)) =
         (ZMod.unitsMap (pow_dvd_pow p (min_le_right n k))).ker := by
-  have hred : (PadicInt.unitsToZModPow k).toMonoidHom.comp (localCyclotomicCharacter p ℚ_[p]) =
-      localModularCyclotomicCharacter ℚ_[p] (p ^ k) := by
-    ext σ : 1
-    apply Units.ext
-    refine (PadicInt.coe_unitsToZModPow_apply k _).trans ?_
-    rw [localCyclotomicCharacter_apply, localModularCyclotomicCharacter_apply,
-      cyclotomicCharacter.toZModPow]
-  rw [← hred, ← Subgroup.map_map, map_localCyclotomicCharacter_localAbsoluteUpperRamificationGroup]
+  rw [← unitsToZModPow_comp_localCyclotomicCharacter, ← Subgroup.map_map,
+    map_localCyclotomicCharacter_localAbsoluteUpperRamificationGroup]
   ext a
   constructor
   · rintro ⟨u, hu, rfl⟩

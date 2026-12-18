@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
-public import TauCeti.Topology.ShrinkingCompactNhds
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -43,19 +42,13 @@ Jensen's inequality holds for powers of lower and Bochner averages, and for a fu
 convex and monotone on a half-line `[a, ∞)` applied to an integrable function that is almost
 everywhere at least `a`.
 
-The lower averages of a function continuous at a point converge to its value as compact
-neighborhoods shrink to that point. This also holds when the value is infinite.
-
 Related topics live in sibling modules under `TauCeti.MeasureTheory.Integral.Average`:
 mean oscillation about the average (`Oscillation`), orthogonal splitting and best constants in
 inner product spaces (`InnerProduct`), change of variables and scalar multiples of measures
-(`ChangeOfVariables`), other convergence results (`Tendsto`), and averages of real powers
+(`ChangeOfVariables`), convergence along sets (`Tendsto`), and averages of real powers
 (`Rpow.Basic`, `Rpow.Vanishing`).
 
 ## Main results
-
-* `ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds` gives convergence over shrinking
-  compact neighborhoods at a point of continuity.
 
 * `MeasureTheory.average_of_not_completeSpace`: `⨍ x, f x ∂μ = 0` when `¬CompleteSpace E`.
 * `MeasureTheory.average_undef`: `⨍ x, f x ∂μ = 0` when `¬Integrable f μ`.
@@ -879,31 +872,3 @@ theorem map_average_le_of_monotoneOn_Ici {α : Type*} [MeasurableSpace α] {μ :
   hΦ.map_average_le (hΦ.continuousOn_Ici_of_monotoneOn hΦm) isClosed_Ici hg hgi hΦi
 
 end ConvexOn
-
-open Filter Set Topology TauCeti MeasureTheory
-open scoped ENNReal
-
-variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-  [T2Space E] {f : E → ℝ≥0∞} {x : E}
-
-/-- The mean of a function continuous at `x` converges to its value on arbitrary
-shrinking compact neighborhoods. This also holds at an infinite value. -/
-theorem ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds (hf : ContinuousAt f x)
-    (m : Measure E) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m] :
-    Tendsto (fun s ↦ ⨍⁻ y in s, f y ∂m) (shrinkingCompactNhds x) (𝓝 (f x)) := by
-  apply tendsto_order.mpr
-  constructor
-  · intro b hb
-    obtain ⟨c, hbc, hc⟩ := exists_between hb
-    refine eventually_shrinkingCompactNhds.mpr
-      ⟨{y | c < f y}, hf (lt_mem_nhds hc), fun s hs hk hn ↦ hbc.trans_le ?_⟩
-    rw [← setLAverage_const (m.measure_pos_of_mem_nhds hn).ne' hk.measure_lt_top.ne c]
-    exact laverage_mono_ae ((ae_restrict_mem hk.measurableSet).mono fun y hy ↦
-      (Set.mem_ofPred.mp (hs hy)).le)
-  · intro b hb
-    obtain ⟨c, hc, hcb⟩ := exists_between hb
-    refine eventually_shrinkingCompactNhds.mpr
-      ⟨{y | f y < c}, hf (gt_mem_nhds hc), fun s hs hk hn ↦ lt_of_le_of_lt ?_ hcb⟩
-    rw [← setLAverage_const (m.measure_pos_of_mem_nhds hn).ne' hk.measure_lt_top.ne c]
-    exact laverage_mono_ae ((ae_restrict_mem hk.measurableSet).mono fun y hy ↦
-      (Set.mem_ofPred.mp (hs hy)).le)

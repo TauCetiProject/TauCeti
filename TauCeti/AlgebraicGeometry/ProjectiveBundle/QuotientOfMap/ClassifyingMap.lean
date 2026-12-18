@@ -171,7 +171,7 @@ def classifyingMapDualTwistIso :
   (G).mapIso (eqToIso (C := (P).Modules) (𝒯).dual_obj) ≪≫
     @asIso T.Modules _ _ _ (Scheme.Hom.pullbackInternalDualComparison g (𝒯).obj)
       (InvertibleSheaf.isIso_pullbackInternalDualComparison g (𝒯)) ≪≫
-    SheafOfModules.dualIso (R := T.sheaf) (t)
+    (t).ihomCongrLeft.app (𝟙_ T.Modules)
 
 /-- The pulled-back target of the tautological inclusion is the internal dual of the ambient
 bundle pulled back along the test map. -/
@@ -180,7 +180,7 @@ def classifyingMapDualSourceIso :
       (ihom ((Scheme.Modules.pullback b).obj F.obj)).obj (𝟙_ T.Modules) :=
   (G).mapIso (eqToIso (congrArg (Gπ).obj (dual_obj F)) ≪≫ pullbackInternalDualIso π F) ≪≫
     asIso (Scheme.Hom.pullbackInternalDualComparison g ((Gπ).obj F.obj)) ≪≫
-    SheafOfModules.dualIso (R := T.sheaf) (s)
+    (s).ihomCongrLeft.app (𝟙_ T.Modules)
 
 /-- The classified target comparison pulls back the dual-pullback isomorphism for the projection
 along the classifying map. It then applies the internal dual comparison along the classifying
@@ -191,12 +191,8 @@ theorem classifyingMapDualSourceIso_hom :
       (G).map (eqToHom (congrArg (Gπ).obj (dual_obj F)) ≫ (pullbackInternalDualIso π F).hom) ≫
         Scheme.Hom.pullbackInternalDualComparison g
           ((Scheme.Modules.pullback π).obj F.obj) ≫ (pre (s).inv).app (𝟙_ T.Modules) := by
-  simp only [classifyingMapDualSourceIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom]
-  -- The inner composition mixes `Scheme.Modules` and `SheafOfModules`, so `simp` does not
-  -- match its component formulas at reducible transparency.
-  congr 1
-  exact (Iso.trans_hom _ _).trans (congrArg₂ (fun x y ↦ x ≫ y)
-    (asIso_hom _) (SheafOfModules.dualIso_hom (R := T.sheaf) (s)))
+  simp only [classifyingMapDualSourceIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
+    asIso_hom, Iso.app_hom, Iso.ihomCongrLeft_hom]
 
 /-- The twist comparison pulls back internal duals and then precomposes with the inverse
 twist identification. -/
@@ -206,12 +202,9 @@ theorem classifyingMapDualTwistIso_hom :
       (G).map (eqToHom (C := (P).Modules) (𝒯).dual_obj) ≫
         Scheme.Hom.pullbackInternalDualComparison g (𝒯).obj ≫
           (pre (t).inv).app (𝟙_ T.Modules) := by
-  simp only [classifyingMapDualTwistIso, Iso.trans_hom]
-  -- `SheafOfModules.dualIso_hom` is stated in the sheaf category rather than in `T.Modules`.
-  congr 1
-  exact (Iso.trans_hom _ _).trans (congrArg
-    (Scheme.Hom.pullbackInternalDualComparison g (𝒯).obj ≫ ·)
-    (SheafOfModules.dualIso_hom (R := T.sheaf) (t)))
+  simp only [classifyingMapDualTwistIso, Iso.trans_hom, Iso.app_hom, Iso.ihomCongrLeft_hom]
+  -- The target of `dual_obj` is the sheaf dual, presented here as an internal Hom in `Modules`.
+  erw [Functor.mapIso_hom, eqToIso.hom, asIso_hom]
 
 /-- At the classifying map of an invertible quotient, the tautological inclusion is its dual. -/
 theorem pullback_tautologicalLineInclusion_classifyingMap :

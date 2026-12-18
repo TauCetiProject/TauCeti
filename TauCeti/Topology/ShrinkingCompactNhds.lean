@@ -58,7 +58,7 @@ theorem Homeomorph.tendsto_image_shrinkingCompactNhds (e : E ≃ₜ F) (x : E) :
       (e.isOpenMap.image_mem_nhds hn)⟩
 
 /-- Taking images under a homeomorphism transports the full filter of compact neighborhoods. -/
-theorem Homeomorph.map_shrinkingCompactNhds (e : E ≃ₜ F) (x : E) :
+@[simp] theorem Homeomorph.map_shrinkingCompactNhds (e : E ≃ₜ F) (x : E) :
     Filter.map (Set.image e) (shrinkingCompactNhds x) = shrinkingCompactNhds (e x) := by
   refine map_eq_of_inverse (Set.image e.symm) ?_ (e.tendsto_image_shrinkingCompactNhds x) ?_
   · funext s

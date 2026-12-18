@@ -45,7 +45,9 @@ differential `1 + 1 = 0` forgets.
   (`IsAdaptedPseudoGradient.morseLevelPath_circleCosTrajectory`). A record is determined by its
   Moore path (`TauCeti.IsAdaptedPseudoGradient.morseLevelPath_injective`), so when the levels of
   `c` are dense in `(-1, 1)` these are all the points of the trajectory space, and they are
-  distinct (`IsAdaptedPseudoGradient.bijective_circleCosTrajectory`).
+  distinct (`IsAdaptedPseudoGradient.bijective_circleCosTrajectory`). No trajectory of the cosine
+  breaks, since none of its critical values lies strictly between two others
+  (`IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_circleCos_eq_empty`).
 * **The degree-zero entry of the cocycle.** For a map `θ` from the circle to `Y` sending `0` and
   `π` to `y₀`, the image in `R[π₁(Y, y₀)]` of the entry of the Barraud–Cornea cocycle of a
   twisting chain system `S` at `(0, π)` is `∑_ε r_ε [θ ∘ γ_ε]`, over the loops traced by `θ`
@@ -518,6 +520,25 @@ theorem bijective_circleCosTrajectory : Bijective (hX.circleCosTrajectory c) := 
     refine ⟨ε, inclusion_injective (morseBrokenTrajectorySpace_subset _ _) <|
       hX.morseLevelPath_injective isMorse_circleCos hdense' ?_⟩
     rw [hX.morseLevelPath_circleCosTrajectory hdense, hε]
+
+/-- **No trajectory of the cosine breaks**: its critical values are `1` and `-1`, so none lies
+strictly between two others. -/
+@[simp]
+theorem morseBrokenTrajectorySpaceBoundary_circleCos_eq_empty
+    (x y : criticalPoints 𝓘(ℝ) circleCos) :
+    hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ := by
+  have hval (z : criticalPoints 𝓘(ℝ) circleCos) : circleCos z = 1 ∨ circleCos z = -1 := by
+    rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit z with rfl | rfl
+    · exact .inl (by simp)
+    · exact .inr (by rw [coe_circleCosMinCrit, circleCos_pi])
+  refine hX.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) fun z hz hmem ↦ ?_
+  obtain h | h : circleCos z = 1 ∨ circleCos z = -1 :=
+    hval ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩
+  all_goals
+    rcases hval x with hx | hx <;> rcases hval y with hy | hy <;>
+      rw [h, hx, hy, mem_Ioo] at hmem <;> linarith [hmem.1, hmem.2]
 
 /-! ### The Barraud–Cornea cocycle -/
 
