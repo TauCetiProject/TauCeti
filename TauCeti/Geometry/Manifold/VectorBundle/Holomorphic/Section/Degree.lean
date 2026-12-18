@@ -199,8 +199,7 @@ a complex line bundle over a compact Riemann surface, with a model fibre `F` of 
 preferred chart and trivialization at `x`, the section is `h z • w x` for a nonzero vector `w x` of
 `F`, where `h` is, up to a continuous nonzero factor, the centered power of order `(k x).toNat` of
 the coordinate times the centered power of order `(-k x).toNat` of its conjugate. Then `c₁(E)`
-evaluates on the fundamental class to `∑ k x` over the zeros. The section is read on the
-determinant line `det E`, which has model fibre `ℂ` and the same first Chern class. -/
+evaluates on the fundamental class to `∑ k x` over the zeros. -/
 theorem evalFundamentalClass_firstChernClass_eq_sum_of_eventuallyEq_smul [CompactSpace X]
     (hF : finrank ℂ F = 1) {s : ∀ x, E x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
     (hZ : {x | s x = 0}.Finite) (k : X → ℤ) {w : X → F} (hw : ∀ x, s x = 0 → w x ≠ 0)

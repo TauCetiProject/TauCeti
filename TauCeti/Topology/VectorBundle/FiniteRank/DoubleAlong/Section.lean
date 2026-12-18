@@ -95,9 +95,16 @@ theorem coordChange_doubleAlongSection_inr (j : DoubleAlong A) {x : X}
   rw [coordChange_doubleAlong, doubleAlongCoordChange_inr hC
     (by rw [DoubleAlong.fold_inr]; exact C.mem_baseSet_self x) hx, fiberMap_doubleAlongSection_inr,
     DoubleAlong.fold_inr]
-  -- Both intrinsic stars conjugate before and after applying the operator.
-  change star (C.core.coordChange x _ x (star (star (σ.fiberMap x (star v))))) = _
-  rw [star_star]
+  have h (w : Fin (trivial ℂ X 1).rank → ℂ) :
+      (star (toConv (C.core.coordChange x (DoubleAlong.fold A j) x))).ofConv
+        ((star (toConv (σ.fiberMap x))).ofConv w) =
+          star (C.core.coordChange x (DoubleAlong.fold A j) x (σ.fiberMap x (star w))) := by
+    rw [ContinuousLinearMap.intrinsicStar_apply, ContinuousLinearMap.intrinsicStar_apply,
+      star_star]
+  -- The goal is `h v` with the fibres `Fin (C.doubleAlong hC).rank → ℂ` and `Fin 1 → ℂ` in place
+  -- of `Fin C.rank → ℂ` and `Fin (trivial ℂ X 1).rank → ℂ`. They agree by definition
+  -- (`rank_doubleAlong`, `rank_trivial`), but not syntactically, so `rw` cannot rewrite the goal.
+  exact h v
 
 /-- The doubled section vanishes exactly over the zeros of `σ`. -/
 theorem doubleAlongSection_eq_zero_iff (y : DoubleAlong A) :

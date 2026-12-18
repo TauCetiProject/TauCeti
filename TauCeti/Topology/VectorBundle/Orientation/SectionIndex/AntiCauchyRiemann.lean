@@ -192,9 +192,7 @@ linear trivialization of a real plane bundle `E` with fibre `ℂ` and `φ` a cha
 in `ℂ`, both defined at `z`, oriented compatibly with `E` and `M` near `z` as in
 `TauCeti.VectorBundleOrientation.sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul`. If the
 section, read in these coordinates, agrees near `φ z` with `v y * conj (y - φ z) ^ k`, for a
-function `v` continuous and nonzero at `φ z`, then the local index of `s` at `z` is `-k`. In the
-chart `conj ∘ φ`, compatible with the opposite orientation of `M`, the reading is
-`v (conj y) * (y - conj (φ z)) ^ k`. -/
+function `v` continuous and nonzero at `φ z`, then the local index of `s` at `z` is `-k`. -/
 theorem sectionIndex_eq_neg_of_eventually_eq_mul_conj_pow (e : Trivialization ℂ (π ℂ E))
     [e.IsLinear ℝ] (φ : OpenPartialHomeomorph M ℂ) {z : M} (hze : z ∈ e.baseSet)
     (hzφ : z ∈ φ.source) {ω : Orientation ℝ ℂ (Fin (1 + 1))}
@@ -212,6 +210,8 @@ theorem sectionIndex_eq_neg_of_eventually_eq_mul_conj_pow (e : Trivialization �
     (hfac : ∀ᶠ y in 𝓝 (φ z),
       (e (TotalSpace.mk' ℂ (φ.symm y) (s (φ.symm y)))).2 = v y * conj (y - φ z) ^ k) :
     o.sectionIndex hF oM hs z = -(k : ℤ) := by
+  -- In the chart `ψ = conj ∘ φ`, compatible with the opposite orientation of `M`, the reading is
+  -- `v (conj y) * (y - conj (φ z)) ^ k`, a holomorphic zero of order `k`.
   set ψ := φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph
   have hzψ : z ∈ ψ.source := hzφ
   have hψz : ψ z = conj (φ z) := rfl

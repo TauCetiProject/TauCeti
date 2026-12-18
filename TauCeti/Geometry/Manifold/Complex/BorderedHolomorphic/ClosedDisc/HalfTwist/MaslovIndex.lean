@@ -35,9 +35,10 @@ the double these zeros read as follows.
   of `z + I` or of its conjugate.
 * **At the seam.** The chart at `-1` is the doubled Cayley chart centred at `-1`, sending `-1` to
   `0`. On the upper half-plane the section, read in the frame at `-1`, is `G z * z` (for `k > 0`)
-  or `G z * conj z` (for `k < 0`). On the lower half-plane it is the conjugate reading at the
-  reflected point, `conj (G (conj z))` times the same power. These two factors agree at `0`
-  because `G 0` is real: the frame at `-1` is there a square root of `(-1)^k = -1`, so `± I`.
+  or `G z * conj z` (for `k < 0`), where the factor `G z` is that reading divided by `z` or by
+  `conj z`. On the lower half-plane it is the conjugate reading at the reflected point,
+  `conj (G (conj z))` times the same power. These two factors agree at `0` because `G 0` is real:
+  the frame at `-1` is there a square root of `(-1)^k = -1`, so `± I`.
 
 Holomorphic zeros count positively and antiholomorphic ones negatively
 (`TauCeti.sectionIndex_eq_of_eventuallyEq_mul_pow_mul_conj_pow`), so the zeros contribute
@@ -167,12 +168,6 @@ private theorem coe_chartAt_symm_fold (a : 𝕔𝔻) (z : ℂ) :
         ((ClosedUpperHalfPlane.fold z : ℂ) + I) := by
   rw [chartAt_eq, coe_cayleyChart_symm_apply]
 
-private theorem chartCenter_zero : chartCenter 0 = 1 := by
-  simp [chartCenter_def]
-
-private theorem chartCenter_neg_one : chartCenter (-1) = -1 := by
-  simp [chartCenter_def, coe_neg]
-
 /-- The chart of the double at the first copy of the centre of the disc sends it to `I`. -/
 private theorem chartAt_inl_zero :
     chartAt ℂ (DoubleAlong.inl A (0 : 𝕔𝔻)) (DoubleAlong.inl A 0) = I := by
@@ -194,6 +189,30 @@ private theorem chartAt_inl_neg_one :
     coe_cayleyChart_apply, chartCenter_neg_one]
   simp [coe_neg]
 
+/-- Near a point `c` off the real line, `(z - c) * (-1 / (z - conj c))` lies in the open disc,
+and the half-twist profile there is a power of `z - c` of order `|k| / 2` (for `k ≥ 0`) or of its
+conjugate (for `k < 0`), times a continuous factor which does not vanish at `c`. The charts of the
+double at the two copies of the centre land at such points, for `c = I` and `c = -I`. -/
+private theorem exists_halfTwistProfile_sub_mul_eq (k : ℤ) {c : ℂ} (hc : c - conj c ≠ 0) :
+    ∃ g : ℂ → ℂ, ContinuousAt g c ∧ g c ≠ 0 ∧ ∀ᶠ z in 𝓝 c,
+      ‖(z - c) * (-1 / (z - conj c))‖ < 1 ∧
+        halfTwistProfile k ((z - c) * (-1 / (z - conj c))) =
+          g z * (z - c) ^ (centerOrder k).toNat * conj (z - c) ^ (-centerOrder k).toNat := by
+  set h : ℂ → ℂ := fun z ↦ -1 / (z - conj c)
+  set G : ℂ → ℂ := fun z ↦ h z ^ (k.natAbs / 2) * (1 + (z - c) * h z) ^ (k.natAbs % 2)
+  have hh : ContinuousAt h c := continuousAt_const.div (by fun_prop) hc
+  have hG : ContinuousAt G c := by fun_prop
+  have hG₀ : G c ≠ 0 := by simp [G, h, hc]
+  refine ⟨fun z ↦ if 0 ≤ k then G z else conj (G z), ?_, ?_, ?_⟩
+  · split_ifs
+    · exact hG
+    · exact continuous_conj.continuousAt.comp hG
+  · split_ifs <;> simpa using hG₀
+  have hcont : ContinuousAt (fun z ↦ (z - c) * h z) c := by fun_prop
+  have hnorm : ∀ᶠ z in 𝓝 c, ‖(z - c) * h z‖ < 1 := hcont.norm.eventually (gt_mem_nhds (by simp))
+  filter_upwards [hnorm] with z hz
+  exact ⟨hz, halfTwistProfile_sub_mul k c (h z) z⟩
+
 /-- Near the image `I` of the first copy of the centre, the doubled section reads as a power of
 `z - I` of order `|k| / 2` (for `k ≥ 0`) or of its conjugate (for `k < 0`), times a continuous
 factor which does not vanish at `I`. -/
@@ -203,46 +222,29 @@ private theorem exists_preferredChartReading_inl_zero (k : ℤ) :
           (DoubleAlong.inl A 0) z =
         (g z * (z - I) ^ (centerOrder k).toNat * conj (z - I) ^ (-centerOrder k).toNat) •
           fun _ ↦ 1 := by
-  set h : ℂ → ℂ := fun z ↦ -1 / (z + I)
-  set G : ℂ → ℂ := fun z ↦ h z ^ (k.natAbs / 2) * (1 + (z - I) * h z) ^ (k.natAbs % 2)
-  have hI : (I + I : ℂ) ≠ 0 := by simp [← two_mul]
-  have hh : ContinuousAt h I := continuousAt_const.div (by fun_prop) hI
-  have hG : ContinuousAt G I := by fun_prop
-  have hG₀ : G I ≠ 0 := by simp [G, h, hI]
-  refine ⟨fun z ↦ if 0 ≤ k then G z else conj (G z), ?_, ?_, ?_⟩
-  · split_ifs
-    · exact hG
-    · exact continuous_conj.continuousAt.comp hG
-  · split_ifs <;> simpa using hG₀
+  obtain ⟨g, hg, hg₀, hev⟩ := exists_halfTwistProfile_sub_mul_eq k (c := I) (by simp [← two_mul])
+  refine ⟨g, hg, hg₀, ?_⟩
   -- Near `I`, the chart lands on the first sheet, in the open disc.
-  have hcont : ContinuousAt (fun z : ℂ ↦ (I - z) / (z + I)) I :=
-    (by fun_prop : ContinuousAt (fun z : ℂ ↦ I - z) I).div (by fun_prop) hI
-  have hnorm : ∀ᶠ z in 𝓝 I, ‖(I - z) / (z + I)‖ < 1 :=
-    hcont.norm.eventually (gt_mem_nhds (by simp))
   have him : ∀ᶠ z in 𝓝 I, 0 < z.im :=
     (continuous_im.isOpen_preimage _ isOpen_Ioi).mem_nhds (by simp)
-  filter_upwards [hnorm, him] with z hz him
-  have hfold : (ClosedUpperHalfPlane.fold z : ℂ) = z :=
-    ClosedUpperHalfPlane.coe_fold_of_im_nonneg him.le
+  filter_upwards [hev, him] with z ⟨hz, hprof⟩ him
   have hzI : z + I ≠ 0 := fun h0 ↦ by
     have := congrArg Complex.im h0
     simp at this
     linarith
-  have hu' : (I - z) / (z + I) = (z - I) * h z := by
-    simp only [h]
+  have hu : (((chartAt ClosedUpperHalfPlane (0 : 𝕔𝔻)).symm (ClosedUpperHalfPlane.fold z) : 𝕔𝔻) :
+      ℂ) = (z - I) * (-1 / (z - conj I)) := by
+    rw [coe_chartAt_symm_fold, chartCenter_zero, ClosedUpperHalfPlane.coe_fold_of_im_nonneg him.le,
+      one_mul, conj_I, sub_neg_eq_add]
     field_simp
     ring
-  have hu : (((chartAt ClosedUpperHalfPlane (0 : 𝕔𝔻)).symm (ClosedUpperHalfPlane.fold z) : 𝕔𝔻) :
-      ℂ) = (z - I) * h z := by
-    rw [coe_chartAt_symm_fold, chartCenter_zero, hfold, one_mul, hu']
   have hdom : (chartAt ClosedUpperHalfPlane (0 : 𝕔𝔻)).symm (ClosedUpperHalfPlane.fold z) ∈
       halfTwistDomain 0 := by
-    rw [mem_halfTwistDomain_of_norm_lt_one (by simp), hu, ← hu']
+    rw [mem_halfTwistDomain_of_norm_lt_one (by simp), hu]
     exact hz
   rw [preferredChartReading_doubledSection k _ z (by rwa [DoubleAlong.fold_inl])]
   simp only [him.le, ↓reduceIte, DoubleAlong.fold_inl]
-  rw [halfTwistExponent_of_norm_lt_one k (by simp), Complex.exp_zero, inv_one, one_mul, hu,
-    halfTwistProfile_sub_mul]
+  rw [halfTwistExponent_of_norm_lt_one k (by simp), Complex.exp_zero, inv_one, one_mul, hu, hprof]
 
 /-- Near the image `-I` of the second copy of the centre, the doubled section reads as a power of
 `z + I` of order `|k| / 2` (for `k ≥ 0`) or of its conjugate (for `k < 0`), times a continuous
@@ -253,30 +255,18 @@ private theorem exists_preferredChartReading_inr_zero (k : ℤ) :
           (DoubleAlong.inr A 0) z =
         (g z * (z - -I) ^ (centerOrder k).toNat * conj (z - -I) ^ (-centerOrder k).toNat) •
           fun _ ↦ 1 := by
-  set h : ℂ → ℂ := fun z ↦ -1 / (z - I)
-  set G : ℂ → ℂ := fun z ↦ h z ^ (k.natAbs / 2) * (1 + (z - -I) * h z) ^ (k.natAbs % 2)
-  have hI : (-I - I : ℂ) ≠ 0 := by simp [← two_mul, sub_eq_add_neg]
-  have hh : ContinuousAt h (-I) := continuousAt_const.div (by fun_prop) hI
-  have hG : ContinuousAt G (-I) := by fun_prop
-  have hG₀ : G (-I) ≠ 0 := by simp [G, h, hI]
-  refine ⟨fun z ↦ if 0 ≤ k then G z else conj (G z), ?_, ?_, ?_⟩
-  · split_ifs
-    · exact hG
-    · exact continuous_conj.continuousAt.comp hG
-  · split_ifs <;> simpa using hG₀
+  obtain ⟨g, hg, hg₀, hev⟩ := exists_halfTwistProfile_sub_mul_eq k (c := -I)
+    (by simp [← two_mul, sub_eq_add_neg])
+  refine ⟨g, hg, hg₀, ?_⟩
   -- Near `-I`, the chart lands on the second sheet, over the open disc.
-  have hcont : ContinuousAt (fun z : ℂ ↦ (z - -I) * h z) (-I) := by fun_prop
-  have hnorm : ∀ᶠ z in 𝓝 (-I), ‖(z - -I) * h z‖ < 1 :=
-    hcont.norm.eventually (gt_mem_nhds (by simp))
   have him : ∀ᶠ z in 𝓝 (-I), z.im < 0 :=
     (continuous_im.isOpen_preimage _ isOpen_Iio).mem_nhds (by simp)
-  filter_upwards [hnorm, him] with z hz him
-  have hfold : (ClosedUpperHalfPlane.fold z : ℂ) = conj z :=
-    ClosedUpperHalfPlane.coe_fold_of_im_nonpos him.le
+  filter_upwards [hev, him] with z ⟨hz, hprof⟩ him
   have hu : conj (((chartAt ClosedUpperHalfPlane (0 : 𝕔𝔻)).symm (ClosedUpperHalfPlane.fold z) :
-      𝕔𝔻) : ℂ) = (z - -I) * h z := by
-    rw [coe_chartAt_symm_fold, chartCenter_zero, hfold, one_mul]
-    simp only [h, map_div₀, map_sub, map_add, conj_I, conj_conj]
+      𝕔𝔻) : ℂ) = (z - -I) * (-1 / (z - conj (-I))) := by
+    rw [coe_chartAt_symm_fold, chartCenter_zero, ClosedUpperHalfPlane.coe_fold_of_im_nonpos him.le,
+      one_mul]
+    simp only [map_div₀, map_sub, map_add, map_neg, conj_I, conj_conj, neg_neg]
     rw [show z + -I = z - I by ring, show -I - z = (z - -I) * -1 by ring, mul_div_assoc]
   have hdom : (chartAt ClosedUpperHalfPlane (0 : 𝕔𝔻)).symm (ClosedUpperHalfPlane.fold z) ∈
       halfTwistDomain 0 := by
@@ -285,7 +275,7 @@ private theorem exists_preferredChartReading_inr_zero (k : ℤ) :
   rw [preferredChartReading_doubledSection k _ z (by rwa [DoubleAlong.fold_inr])]
   simp only [not_le.2 him, ↓reduceIte, DoubleAlong.fold_inr]
   rw [halfTwistExponent_of_norm_lt_one k (by simp), Complex.exp_zero, inv_one, one_mul,
-    conj_halfTwistProfile, hu, halfTwistProfile_sub_mul]
+    conj_halfTwistProfile, hu, hprof]
 
 /-! ### The reading at the boundary zero -/
 
@@ -307,10 +297,17 @@ private def seamFactor (k : ℤ) (z : ℂ) : ℂ :=
 private theorem seamPoint_zero : seamPoint 0 = -1 := by
   simp [seamPoint]
 
+private theorem continuousAt_seamPoint : ContinuousAt seamPoint 0 :=
+  (by fun_prop : ContinuousAt (fun z : ℂ ↦ -1 * (I - z)) 0).div (by fun_prop) (by simp)
+
+/-- The half-twisted frame at the boundary point `-1` is `seamFrame`. -/
+private theorem exp_halfTwistExponent_neg_one (k : ℤ) (w : 𝕔𝔻) :
+    exp (halfTwistExponent k (-1) w) = seamFrame k w := by
+  rw [halfTwistExponent_of_norm_eq_one k (by simp [coe_neg]), seamFrame, coe_neg, coe_one]
+
 /-- The seam factor is continuous at `0`. -/
 private theorem continuousAt_seamFactor (k : ℤ) : ContinuousAt (seamFactor k) 0 := by
-  have hp : ContinuousAt seamPoint 0 :=
-    (by fun_prop : ContinuousAt (fun z : ℂ ↦ -1 * (I - z)) 0).div (by fun_prop) (by simp)
+  have hp := continuousAt_seamPoint
   have hframe : ContinuousAt (seamFrame k) (-1) := by
     have hlog : ContinuousAt (fun w : ℂ ↦ log (w / -1)) (-1) :=
       (continuousAt_clog one_mem_slitPlane).comp_of_eq (by fun_prop) (by simp)
@@ -389,9 +386,8 @@ private theorem exists_preferredChartReading_inl_neg_one (k : ℤ) (hk : k.natAb
       ClosedUpperHalfPlane.coe_fold_of_im_nonneg (le_refl _)
     simpa [Function.comp_def, h0] using h
   have hdom : ∀ᶠ z in 𝓝 0, 0 < (seamPoint (ClosedUpperHalfPlane.fold z) / -1).re := by
-    have hp : ContinuousAt seamPoint 0 :=
-      (by fun_prop : ContinuousAt (fun z : ℂ ↦ -1 * (I - z)) 0).div (by fun_prop) (by simp)
-    have h := (continuous_re.tendsto _).comp ((hp.tendsto.comp hfold).div_const (-1 : ℂ))
+    have h := (continuous_re.tendsto _).comp
+      ((continuousAt_seamPoint.tendsto.comp hfold).div_const (-1 : ℂ))
     rw [seamPoint_zero] at h
     exact h.eventually (lt_mem_nhds (by simp))
   have hne : ∀ᶠ z in 𝓝 (0 : ℂ), z + I ≠ 0 ∧ conj z + I ≠ 0 :=
@@ -406,9 +402,9 @@ private theorem exists_preferredChartReading_inl_neg_one (k : ℤ) (hk : k.natAb
       halfTwistDomain (-1) := by
     rw [mem_halfTwistDomain_of_norm_eq_one hn, hcoe, coe_neg, coe_one]
     exact hz
-  rw [preferredChartReading_doubledSection k _ z (by rwa [DoubleAlong.fold_inl]),
-    DoubleAlong.fold_inl, halfTwistExponent_of_norm_eq_one k hn, hcoe, coe_neg, coe_one,
-    sub_zero, ← seamFrame.eq_1, schwarzReflection_def]
+  rw [preferredChartReading_doubledSection k _ z (by rwa [DoubleAlong.fold_inl])]
+  simp only [DoubleAlong.fold_inl, exp_halfTwistExponent_neg_one, hcoe, sub_zero,
+    schwarzReflection_def]
   congr 1
   split_ifs with him
   · rw [ClosedUpperHalfPlane.coe_fold_of_im_nonneg him,
@@ -432,12 +428,6 @@ private theorem doubledSection_eq_zero_iff (k : ℤ) (y : SchottkyDouble 𝕔�
     rw [hv, map_smul, h, smul_zero, zero_apply]
   exact ⟨key _, fun h ↦ by rw [doubledSection, h]; rfl⟩
 
-private theorem neg_one_mem_compl_borderedInterior : (-1 : 𝕔𝔻) ∈ A :=
-  notMem_borderedInterior_iff.2 (by simp [coe_neg])
-
-private theorem zero_notMem_compl_borderedInterior : (0 : 𝕔𝔻) ∉ A := by
-  simp [mem_compl_iff, mem_borderedInterior_iff]
-
 /-- The zeros of the doubled section: the two copies of `0` when `|k| ≥ 2`, and the boundary point
 `-1` when `k` is odd. -/
 private theorem eq_of_doubledSection_eq_zero (k : ℤ) {y : SchottkyDouble 𝕔𝔻}
@@ -458,16 +448,13 @@ private theorem eq_of_doubledSection_eq_zero (k : ℤ) {y : SchottkyDouble 𝕔�
     | hr x =>
       rw [DoubleAlong.fold_inr] at h1'
       subst h1'
-      exact (DoubleAlong.inl_coe_eq_inr _ ⟨-1, neg_one_mem_compl_borderedInterior⟩).symm
+      exact (DoubleAlong.inl_coe_eq_inr _ ⟨-1, neg_one_notMem_borderedInterior⟩).symm
 
 open Classical in
 /-- The signed order of the doubled section at a point: `centerOrder k` away from `-1`,
 `seamOrder k` at `-1` for odd `k`, and `0` at `-1` for even `k`. -/
 private def signedOrder (k : ℤ) (y : SchottkyDouble 𝕔𝔻) : ℤ :=
   if DoubleAlong.fold A y = -1 then seamOrder k * (k.natAbs % 2 : ℕ) else centerOrder k
-
-private theorem zero_ne_neg_one : (0 : 𝕔𝔻) ≠ -1 := fun h ↦ by
-  simpa [coe_neg] using congrArg ((↑) : 𝕔𝔻 → ℂ) h
 
 private theorem signedOrder_inl_zero (k : ℤ) :
     signedOrder k (DoubleAlong.inl A 0) = centerOrder k := by
@@ -530,7 +517,7 @@ private theorem sum_signedOrder (k : ℤ) (hZ : {y | doubledSection k y = 0}.Fin
       simp [signedOrder_inl_neg_one, this]
   rw [Finset.sum_subset hsub hvan]
   have h01 : DoubleAlong.inl A (0 : 𝕔𝔻) ≠ DoubleAlong.inr A 0 := fun h ↦
-    zero_notMem_compl_borderedInterior ((DoubleAlong.inl_eq_inr_iff _).1 h).2
+    ((DoubleAlong.inl_eq_inr_iff _).1 h).2 zero_mem_borderedInterior
   have h02 : DoubleAlong.inl A (0 : 𝕔𝔻) ≠ DoubleAlong.inl A (-1) := fun h ↦
     zero_ne_neg_one ((DoubleAlong.inl_eq_inl_iff _).1 h)
   have h12 : DoubleAlong.inr A (0 : 𝕔𝔻) ≠ DoubleAlong.inl A (-1) := fun h ↦
