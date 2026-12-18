@@ -21,8 +21,10 @@ point `w` in the open unit disc satisfying
 In particular, singular measures and measures without full support are allowed.
 
 The integrand has norm at most one everywhere. Dominated convergence gives a continuous field,
-whose boundary value is `-w` for probability measures. Brouwer's fixed-point theorem gives an
-interior zero. Uniqueness uses the native disc automorphism action and the identity
+whose boundary value is `-w` for probability measures. Since the boundary values point inward,
+Brouwer's fixed-point theorem yields an interior zero via
+`ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`.
+Uniqueness uses the native disc automorphism action and the identity
 `‖x - y‖² = 2 * Re (conj c * (x - y))` when `y = (x - c) / (1 - conj c * x)` on the circle.
 For an infinite measure with null singletons, the totalized Bochner field is identically zero
 because its integrand is not integrable. Existence holds for every measure with null singletons,
@@ -252,9 +254,10 @@ theorem circleBarycenterField_eq_zero_unique (μ : Measure Circle) [IsFiniteMeas
 conformal-barycenter field. -/
 theorem exists_circleBarycenterField_eq_zero (μ : Measure Circle) [NullSingletonClass μ] :
     ∃ w : ℂ, ‖w‖ < 1 ∧ circleBarycenterField μ w = 0 := by
-  by_contra! hno
+  by_cases hzero : circleBarycenterField μ 0 = 0
+  · exact ⟨0, by simp only [norm_zero, zero_lt_one], hzero⟩
   have hmass : 0 < μ.real univ :=
-    (norm_pos_iff.mpr (hno 0 (by simp only [norm_zero, zero_lt_one]))).trans_le <| calc
+    (norm_pos_iff.mpr hzero).trans_le <| calc
       ‖circleBarycenterField μ 0‖ = ‖∫ ζ : Circle, (ζ : ℂ) ∂μ‖ := by
         simp only [circleBarycenterField_def, map_zero, zero_mul, sub_zero, div_one]
       _ ≤ ∫ ζ : Circle, ‖(ζ : ℂ)‖ ∂μ := norm_integral_le_integral_norm _
@@ -264,36 +267,14 @@ theorem exists_circleBarycenterField_eq_zero (μ : Measure Circle) [NullSingleto
   have hboundary (w : ℂ) (hw : ‖w‖ = 1) :
       circleBarycenterField μ w = μ.real univ • (-w) :=
     circleBarycenterField_coe μ ⟨w, mem_sphere_zero_iff_norm.2 hw⟩ (measure_singleton _)
-  have hn (w : ℂ) (hw : ‖w‖ ≤ 1) : circleBarycenterField μ w ≠ 0 := by
-    rcases hw.eq_or_lt with hw | hw
-    · rw [hboundary w hw]
-      exact smul_ne_zero hmass.ne' (by
-        rw [← norm_ne_zero_iff, norm_neg, hw]
-        exact one_ne_zero)
-    · exact hno w hw
-  let normalizedField (w : closedBall (0 : ℂ) 1) : ℂ :=
-    NormedSpace.normalize (circleBarycenterField μ w)
-  have hfield : Continuous (fun w : closedBall (0 : ℂ) 1 ↦ circleBarycenterField μ w) :=
-    (continuous_circleBarycenterField μ).comp continuous_subtypeVal
-  have hinv : Continuous (fun w : closedBall (0 : ℂ) 1 ↦ ‖circleBarycenterField μ w‖⁻¹) :=
-    hfield.norm.inv₀ fun w ↦ norm_ne_zero_iff.2 (hn w (mem_closedBall_zero_iff.1 w.property))
-  have hnormalized : Continuous normalizedField := by
-    simpa only [normalizedField, NormedSpace.normalize, Pi.smul_def'] using hinv.smul hfield
-  have hnormalized_norm (w : closedBall (0 : ℂ) 1) : ‖normalizedField w‖ = 1 :=
-    NormedSpace.norm_normalize (hn w (mem_closedBall_zero_iff.1 w.property))
-  let f : C(closedBall (0 : ℂ) 1, closedBall (0 : ℂ) 1) :=
-    ⟨fun w ↦ ⟨normalizedField w, mem_closedBall_zero_iff.2 (hnormalized_norm w).le⟩,
-      hnormalized.subtype_mk _⟩
-  obtain ⟨w, hw⟩ := brouwerFixedPoint_closedBall (0 : ℂ) zero_le_one f
-  have hfix : normalizedField w = (w : ℂ) := congrArg Subtype.val hw
-  have hwn : ‖(w : ℂ)‖ = 1 := hfix ▸ hnormalized_norm w
-  have hnormalized_boundary : normalizedField w = -(w : ℂ) := by
-    dsimp only [normalizedField]
-    rw [hboundary w hwn, NormedSpace.normalize_smul_of_pos hmass,
-      NormedSpace.normalize_neg, NormedSpace.normalize_eq_self_of_norm_eq_one hwn]
-  have hw0 : (w : ℂ) = 0 :=
-    CharZero.neg_eq_self_iff.1 (hnormalized_boundary.symm.trans hfix)
-  simp [hw0] at hwn
+  have hbd (w : ℂ) (hw : w ∈ sphere (0 : ℂ) 1) :
+      ¬ SameRay ℝ (w - 0) (circleBarycenterField μ w) := by
+    rw [sub_zero, hboundary w (mem_sphere_zero_iff_norm.1 hw), smul_neg, ← neg_smul,
+      sameRay_smul_right_iff]
+    exact not_or.2 ⟨not_le.2 (neg_lt_zero.2 hmass), Metric.ne_of_mem_sphere hw one_ne_zero⟩
+  obtain ⟨w, hw, hzero⟩ := (continuous_circleBarycenterField μ).continuousOn
+    |>.exists_mem_ball_eq_zero_of_not_sameRay zero_le_one hbd
+  exact ⟨w, mem_ball_zero_iff.1 hw, hzero⟩
 
 /-- Every nonzero finite circle measure with null singletons has exactly one interior zero
 of its conformal-barycenter field. -/
