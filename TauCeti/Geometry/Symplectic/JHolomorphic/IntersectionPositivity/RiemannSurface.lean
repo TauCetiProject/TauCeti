@@ -32,7 +32,8 @@ normed space (`TauCeti.localIndex_pos_of_cauchyRiemann`), as
 `TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface` globalizes the local theory of
 coincidences. Both curves are read in the charts of `S₀` and `S` at `a₀` and `z₀` and in the
 chart `ψ` of `N` at their common value, where they solve the Cauchy–Riemann equation for the
-structure `J` read in `ψ` (`TauCeti.exists_chartBall_of_isPseudoholomorphic`). The normal
+structure `J` read in `ψ`
+(`TauCeti.exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq`). The normal
 coordinate is read as `ν ∘ ψ⁻¹`, strictly differentiable at the chart point with derivative the
 manifold derivative of `ν` (`mvfderiv`), and at the chart point the structure read in `ψ` is
 `J (u₀ a₀)`, so the orientation condition holds in coordinates. The local index of `ν ∘ u` on `S`
@@ -83,7 +84,7 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-variable {S₀ S : Type} [TopologicalSpace S₀] [ChartedSpace ℂ S₀] [IsManifold 𝓘(ℂ) ∞ S₀]
+variable {S₀ : Type*} {S : Type} [TopologicalSpace S₀] [ChartedSpace ℂ S₀] [IsManifold 𝓘(ℂ) ∞ S₀]
   [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -112,29 +113,11 @@ private theorem localIndex_pos_of_eventually_eq_comp_extChartAt_symm
     (hne : ∃ᶠ ζ in 𝓝 (extChartAt 𝓘(ℝ, ℂ) z₀ z₀), G ζ ≠ 0) :
     0 < (complexHomologicalOrientation ℂ).localIndex (complexHomologicalOrientation ℂ) G
       (extChartAt 𝓘(ℝ, ℂ) z₀ z₀) := by
+  -- Read both curves in the preferred charts at `a₀`, at `z₀` and at their common image point.
+  obtain ⟨B₀, B, hB₀o, ha₀B, -, hB₀s, hmaps₀, hcd₀, hCR₀, hdw₀, hBo, hz₀B, -, hcd, hCR⟩ :=
+    exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq hu₀ hJu₀ hu hJu hdu₀ huz₀
   set ψ := extChartAt I (u₀ a₀)
   set φ₀ := extChartAt 𝓘(ℝ, ℂ) a₀
-  -- Read both curves in the preferred charts at `a₀`, at `z₀` and at their common image point.
-  obtain ⟨B₀, hB₀o, -, ha₀B, -, hB₀s, hcd₀, -, hCR₀⟩ :=
-    exists_chartBall_of_isPseudoholomorphic 2 hu₀ hJu₀ a₀
-  obtain ⟨B, hBo, -, hz₀B, -, hBs, hcd, -, hCR⟩ :=
-    exists_chartBall_of_isPseudoholomorphic 1 hu hJu z₀
-  simp only [writtenInExtChartAt, huz₀] at hBs hcd hCR
-  simp only [writtenInExtChartAt] at hcd₀ hCR₀
-  have hmaps₀ : MapsTo (ψ ∘ u₀ ∘ φ₀.symm) B₀ ψ.target := fun z hz ↦ ψ.map_source (hB₀s z hz)
-  have hmaps : MapsTo (ψ ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) z₀).symm) B ψ.target := fun z hz ↦
-    ψ.map_source (hBs z hz)
-  -- The Cauchy–Riemann equation `∂ₜw = K(w) ∂ₛw` in the form `∂ₛw + K(w) ∂ₜw = 0`, for the
-  -- structure `K` read in the chart at `u₀ a₀`.
-  have hCR' : ∀ {v : ℂ → E} {z : ℂ}, v z ∈ ψ.target →
-      fderiv ℝ v z Complex.I = J.inChart (u₀ a₀) (v z) (fderiv ℝ v z 1) →
-      fderiv ℝ v z 1 + J.inChart (u₀ a₀) (v z) (fderiv ℝ v z Complex.I) = 0 := fun hz h ↦ by
-    rw [h, J.inChart_inChart (u₀ a₀) hz, add_neg_cancel]
-  have hdw₀ : fderiv ℝ (ψ ∘ u₀ ∘ φ₀.symm) (φ₀ a₀) ≠ 0 := by
-    have h := (hu₀.continuous.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff
-      (mem_extChartAt_source (I := 𝓘(ℝ, ℂ)) a₀) (mem_extChartAt_source (I := I) (u₀ a₀))).not
-    rw [ModelWithCorners.range_eq_univ, fderivWithin_univ] at h
-    exact h.2 hdu₀
   -- The normal coordinate read in the chart of `N` is strictly differentiable at the chart point,
   -- with derivative the manifold derivative of `ν`, and it vanishes along `u₀` near `a₀`.
   have hνs : HasStrictFDerivAt (ν ∘ ψ.symm) (mvfderiv I ν (u₀ a₀))
@@ -152,9 +135,9 @@ private theorem localIndex_pos_of_eventually_eq_comp_extChartAt_symm
   refine localIndex_pos_of_cauchyRiemann hE (complexHomologicalOrientation ℂ) hB₀o
     (isOpen_extChartAt_target (u₀ a₀)) ha₀B le_rfl hcd₀
     ((J.contDiffOn_inChart (u₀ a₀)).of_le (by simp)) hmaps₀
-    (fun z hz v ↦ J.inChart_inChart (u₀ a₀) (hmaps₀ hz) v) (fun z hz ↦ hCR' (hmaps₀ hz) (hCR₀ z hz))
-    hdw₀ hBo hz₀B hcd (fun z hz ↦ hCR' (hmaps hz) (hCR z hz)) ?_ hνs hν₀' hLn hG hne
-  simp only [comp_apply, extChartAt_to_inv, huz₀]
+    (fun z hz v ↦ J.inChart_inChart (u₀ a₀) (hmaps₀ hz) v) hCR₀ hdw₀ hBo hz₀B hcd hCR ?_ hνs hν₀'
+    hLn hG hne
+  simp only [comp_apply, φ₀, extChartAt_to_inv, huz₀]
 
 /-- **Positivity of intersections of pseudoholomorphic curves.** Let `N` be a manifold of
 dimension four with a smooth almost complex structure `J`, let `u₀ : S₀ → N` be a
@@ -182,12 +165,9 @@ theorem localIndex_complexHomologicalOrientation_pos_of_isPseudoholomorphic
   -- the coordinate expression `ν ∘ ψ⁻¹ ∘ ψ ∘ u ∘ φ⁻¹` of `ν ∘ u` near the chart image of `z₀`.
   have hφc : ⇑φ = ⇑(chartAt ℂ z₀) := by simp [φ]
   have hcoord : ∀ᶠ y in 𝓝 z₀, ((ν ∘ ψ.symm) ∘ (ψ ∘ u ∘ φ.symm)) (chartAt ℂ z₀ y) = f y := by
-    obtain ⟨B, hBo, -, hz₀B, -, hBs, -⟩ := exists_chartBall_of_isPseudoholomorphic 1 hu hJu z₀
-    simp only [huz₀] at hBs
-    filter_upwards [hf, (continuousAt_extChartAt z₀).preimage_mem_nhds (hBo.mem_nhds hz₀B),
-      extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) z₀] with y hfy hyB hys
-    have hy := hBs _ hyB
-    rw [φ.left_inv hys] at hy
+    have hus : ψ.source ∈ 𝓝 (u z₀) := by rw [huz₀]; exact extChartAt_source_mem_nhds (u₀ a₀)
+    filter_upwards [hf, hu.continuous.continuousAt.preimage_mem_nhds hus,
+      extChartAt_source_mem_nhds (I := 𝓘(ℝ, ℂ)) z₀] with y hfy hy hys
     rw [← hφc, comp_apply, comp_apply, comp_apply, comp_apply, φ.left_inv hys, ψ.left_inv hy,
       hfy]
   obtain ⟨G, hG, hGi⟩ :=
