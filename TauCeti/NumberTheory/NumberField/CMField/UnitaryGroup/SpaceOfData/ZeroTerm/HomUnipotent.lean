@@ -119,7 +119,7 @@ theorem homSlice_zero_dataHeisenbergRep_unipotent
   have h₂ := D.finiteSplitting.map_trace_unipotent_slice
     (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (finiteAdeleAddChar E)
     finiteAdeleAddChar_star (isHermitian_one) X.2 c.2 b.2
-  dsimp only at h₁ h₂
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0] at h₁ h₂
   rw [show X.1 * D.infiniteSplitting.kCoord * (g.1 : Matrix n n _) *
     D.infiniteSplitting.k = X.1 from congrArg Prod.fst hk] at h₁
   rw [show X.2 * D.finiteSplitting.kCoord * (g.2 : Matrix n n _) *
