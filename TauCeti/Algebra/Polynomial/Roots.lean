@@ -29,7 +29,9 @@ root, that is `f.natTrailingDegree = 1`, exactly when the constant coefficient v
 the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
 `Polynomial.rootMultiplicity_zero_eq_one_iff`). More generally, over any commutative ring a root of
 a nonzero polynomial is simple exactly when it is not a root of the derivative
-(`Polynomial.rootMultiplicity_eq_one_iff`). Over any integral domain, summing
+(`Polynomial.rootMultiplicity_eq_one_iff`). Over an integral domain, a root of
+`(X - c) ^ m` has multiplicity `m`, the degree
+(`Polynomial.rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow`). Over any integral domain, summing
 `f.rootMultiplicity` over any finite set of points never exceeds `f.natDegree`
 (`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over the
 distinct roots gives the number of roots counted with multiplicity
@@ -603,6 +605,16 @@ theorem abs_lt_sum_abs_roots_add_one {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
     |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
   (Finset.single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
+
+/-- Over an integral domain, a root `x` of a power `p = (X - c) ^ m` of a linear polynomial has
+multiplicity the degree of `p`. -/
+theorem rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow {R : Type*} [CommRing R] [IsDomain R]
+    {p : R[X]} {c x : R} {m : ℕ} (hp : p = (X - C c) ^ m) (hx : p.IsRoot x) :
+    p.rootMultiplicity x = p.natDegree := by
+  subst hp
+  rw [IsRoot.def, eval_pow, eval_sub, eval_X, eval_C] at hx
+  rw [eq_of_sub_eq_zero (eq_zero_of_pow_eq_zero hx), rootMultiplicity_X_sub_C_pow, natDegree_pow,
+    natDegree_X_sub_C, mul_one]
 
 section EvalEq
 
