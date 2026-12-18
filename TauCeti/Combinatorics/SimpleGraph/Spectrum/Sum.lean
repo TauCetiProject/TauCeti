@@ -155,11 +155,6 @@ private theorem not_adj_of_notMem_compl_singleton {x : V}
     (hx : G.IsIsolated x) : ∀ a ∈ ({x}ᶜ : Set V), ∀ b ∉ ({x}ᶜ : Set V), ¬G.Adj a b :=
   fun a _ _ hb hab ↦ hx a (Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hb) ▸ hab.symm)
 
-/-- The subgraph induced on `{x}ᶜᶜ`, the single vertex `x`, is the empty graph. -/
-theorem induce_compl_compl_singleton_eq_bot (x : V) : G.induce ({x}ᶜᶜ : Set V) = ⊥ := by
-  have : Subsingleton ({x}ᶜᶜ : Set V) := by rw [compl_compl]; infer_instance
-  exact Subsingleton.elim _ _
-
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 /-- If no edge joins a set `s` of vertices to its complement, the adjacency spectrum is the sum of
@@ -196,7 +191,7 @@ theorem adjSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
   congr 1
   -- `convert` also matches the `DecidableRel` instances of the two graphs
   convert adjSpectrum_bot (V := ({x}ᶜᶜ : Set V))
-  · exact G.induce_compl_compl_singleton_eq_bot x
+  · exact G.induce_eq_bot_of_subsingleton (by rw [compl_compl]; exact Set.subsingleton_singleton)
   · -- the vertex set `{x}ᶜᶜ = {x}` has one element
     simp only [compl_compl, Fintype.card_unique, Multiset.replicate_one]
 
@@ -209,7 +204,7 @@ theorem lapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
   congr 1
   -- `convert` also matches the `DecidableRel` instances of the two graphs
   convert lapSpectrum_bot (V := ({x}ᶜᶜ : Set V))
-  · exact G.induce_compl_compl_singleton_eq_bot x
+  · exact G.induce_eq_bot_of_subsingleton (by rw [compl_compl]; exact Set.subsingleton_singleton)
   · -- the vertex set `{x}ᶜᶜ = {x}` has one element
     simp only [compl_compl, Fintype.card_unique, Multiset.replicate_one]
 
@@ -222,7 +217,7 @@ theorem signlessLapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) 
   congr 1
   -- `convert` also matches the `DecidableRel` instances of the two graphs
   convert signlessLapSpectrum_bot (V := ({x}ᶜᶜ : Set V))
-  · exact G.induce_compl_compl_singleton_eq_bot x
+  · exact G.induce_eq_bot_of_subsingleton (by rw [compl_compl]; exact Set.subsingleton_singleton)
   · -- the vertex set `{x}ᶜᶜ = {x}` has one element
     simp only [compl_compl, Fintype.card_unique, Multiset.replicate_one]
 
