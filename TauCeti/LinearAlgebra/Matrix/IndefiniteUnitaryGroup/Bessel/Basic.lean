@@ -969,6 +969,37 @@ theorem frameOrbitPoint_def (b : Fin (ϱ + 1)) (σ : unitaryGroupOf (splitGram �
       ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
         Pi.single (besselFrame b) 1 := (rfl)
 
+variable {ϱ T} in
+@[simp]
+theorem frameOrbitPoint_one (b : Fin (ϱ + 1)) :
+    frameOrbitPoint b (1 : unitaryGroupOf (splitGram ϱ T)) = Pi.single (besselFrame b) 1 := by
+  rw [frameOrbitPoint_def, inv_one, Subgroup.coe_one, Units.val_one, one_mulVec]
+
+variable {ϱ T} in
+/-- `(σ τ)⁻¹ f_b = τ⁻¹ (σ⁻¹ f_b)`. -/
+@[simp]
+theorem frameOrbitPoint_mul (b : Fin (ϱ + 1)) (σ τ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b (σ * τ) =
+      ((τ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+        frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_def, frameOrbitPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul,
+    Units.val_mul, ← mulVec_mulVec]
+
+variable {ϱ T} in
+/-- An element `s` of `H_l` fixes the frame vector `f_b` of floor below `l`, so
+`(s σ)⁻¹ f_b = σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_mul_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 1)}
+    (hb : besselFloor (besselFrame (κ := κ) b) < l) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
+  have hs' := (mem_floorFixingSubgroup ϱ T).1 (inv_mem hs)
+  have hfix : ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+      Pi.single (besselFrame b) 1 = Pi.single (besselFrame b) 1 := by
+    ext i
+    rw [mulVec_single_one, col_apply, hs' i _ hb, Matrix.one_apply, Pi.single_apply]
+  rw [frameOrbitPoint_def, frameOrbitPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul,
+    Units.val_mul, ← mulVec_mulVec, hfix]
+
 theorem besselU0_le_besselU : besselU0 ϱ T ≤ besselU ϱ T := inf_le_left
 
 theorem besselU0_le_frameFixingSubgroup : besselU0 ϱ T ≤ frameFixingSubgroup ϱ T := inf_le_right
