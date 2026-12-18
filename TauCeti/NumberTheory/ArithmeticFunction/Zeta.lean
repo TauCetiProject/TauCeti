@@ -155,8 +155,7 @@ theorem card_finMulAntidiag (k n : ℕ) : #(Nat.finMulAntidiag k n) = (ζ ^ k) n
         simpa [Fin.prod_univ_succ] using ha]
     refine sum_congr rfl fun p hp ↦ ?_
     obtain ⟨hpn, hn⟩ := Nat.mem_divisorsAntidiagonal.mp hp
-    have h1 : p.1 ≠ 0 := left_ne_zero_of_mul (hpn ▸ hn)
-    have h2 : p.2 ≠ 0 := right_ne_zero_of_mul (hpn ▸ hn)
+    obtain ⟨h1, h2⟩ := Nat.ne_zero_of_mem_divisorsAntidiagonal hp
     rw [zeta_apply_ne h1, one_mul, ← ih]
     refine card_nbij' Fin.tail (fun b ↦ Fin.cons p.1 b) (fun a ha ↦ ?_) (fun b hb ↦ ?_)
       (fun a ha ↦ ?_) fun b _ ↦ Fin.tail_cons (α := fun _ ↦ ℕ) p.1 b
@@ -184,7 +183,7 @@ theorem card_piFinset_Icc_filter_prod_le_eq_sum_zeta_pow (k N : ℕ) :
   ext a
   simp only [mem_filter, Fintype.mem_piFinset, mem_Icc, Nat.mem_finMulAntidiag]
   refine ⟨fun h ↦ ⟨h.2, hn0.ne'⟩, fun h ↦ ⟨⟨fun i ↦ ?_, h.1.trans_le hnN⟩, h.1⟩⟩
-  have hi : a i ∣ n := h.1 ▸ dvd_prod_of_mem a (mem_univ i)
+  have hi := Nat.dvd_of_mem_finMulAntidiag (Nat.mem_finMulAntidiag.mpr h) i
   exact ⟨Nat.pos_of_dvd_of_pos hi hn0, (Nat.le_of_dvd hn0 hi).trans hnN⟩
 
 end ArithmeticFunction
