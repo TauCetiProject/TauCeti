@@ -56,6 +56,14 @@ the cell-by-cell computation for relative CW complexes
 (`TauCeti.exists_mapRange_eq_and_coefficientPairing_cellPathChain_add_differential_sub_mem`),
 whose zero-cells are computed modulo the chains over `D`.
 
+When the cells of `C` have dimension at most `n`, the top graded piece also detects which classes
+come from the `(n - 1)`-skeleton: for a relative cycle `u` modulo the base generators, `Ψ u` is
+homologous to a chain over the preimage of the `(n - 1)`-skeleton, which contains the part over `D`,
+exactly when the component of `u` at every `n`-cell is a boundary of `C_*(F'_b)`
+(`TauCeti.BrownModel.forall_inr_mem_range_iff_exists_sub_fibrationComparison_mem`). This is the
+chain-level form of the criterion for classes living over the fundamental class of a base with
+boundary.
+
 ## Main results
 
 * `TauCeti.BrownModel.exists_coefficientDifferential_sub_mem_and_fibrationComparison_add_sub_mem`:
@@ -63,6 +71,10 @@ whose zero-cells are computed modulo the chains over `D`.
 * `TauCeti.exists_brownModel_subcomplex_forall_exists_coefficientDifferential_sub_mem`: Brown's
   theorem for a fibration over a CW pair, for the Brown model of a CW complex extending that of a
   subcomplex.
+* `TauCeti.BrownModel.forall_inr_mem_range_iff_exists_sub_fibrationComparison_mem`: for a
+  relative CW complex of dimension at most `n`, the image of a relative cycle is homologous to a
+  chain over the preimage of the `(n - 1)`-skeleton exactly when its components at the `n`-cells
+  are boundaries.
 
 ## References
 
@@ -126,6 +138,67 @@ private theorem comparison_mem_pathFromChainSkeleton_relCellIndex
     simpa using add_mem (monotone_pathFromChainSkeleton b C H R (by omega) (hcell x))
       (cellPathChain_mem_pathFromChainSkeleton τ x.1 x.2)
 
+omit [T2Space B] in
+/-- Under the hypothesis on the rows of the cells, the row of an `n`-cell involves generators of
+relative cell index `< n` only. -/
+private theorem m_inr_eq_zero_of_le_relCellIndex
+    (hrow : ∀ x y, .inr y ∈ (M.cocycle.m (.inr x)).support → y.1 < x.1) {n : ℕ} (j : cell C n)
+    {z : P ⊕ Σ n, cell C n} (hz : (n : ℤ) ≤ relCellIndex z) : M.cocycle.m (.inr ⟨n, j⟩) z = 0 := by
+  rcases z with _ | z
+  · simp at hz
+    omega
+  · by_contra h
+    have : z.1 < n := hrow ⟨n, j⟩ z (mem_support_iff.2 h)
+    simp at hz
+    omega
+
+/-- **The graded pieces of the relative cell filtration.** Under the hypotheses of the relative
+theorem, the fibration comparison is a quasi-isomorphism from the coefficients carried by the base
+generators and the cells of dimension at most `n` to the chains over the `n`-skeleton, modulo the
+base generators and the cells of dimension at most `n - 1` and the chains over the
+`(n - 1)`-skeleton. -/
+private theorem exists_mem_relCellIndex_filtration_and_fibrationComparison_add_sub_mem
+    (hbase : ∀ i y, M.cocycle.m (.inl i) (.inr y) = 0)
+    (hbaseD : ∀ i, M.comparison (.inl i) ∈ pathFromChainSkeleton b C H R (-1))
+    (hcell : ∀ x, M.comparison (.inr x) - cellPathChain H R τ x.1 x.2 ∈
+      pathFromChainSkeleton b C H R ((x.1 : ℤ) - 1))
+    (hrow : ∀ x y, .inr y ∈ (M.cocycle.m (.inr x)).support → y.1 < x.1) (n : ℕ)
+    {u : (P ⊕ Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
+    (hu : u ∈ rowFiniteIndexFiltration (R := R) (relCellIndex (P := P) (C := C)) n)
+    {w : cubicalChainModule (MooreReplacement p) H R}
+    (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n))
+    (hDu : M.cocycle.coefficientDifferential
+      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u ∈
+        rowFiniteIndexFiltration (R := R) (relCellIndex (P := P) (C := C)) ((n : ℤ) - 1))
+    (huw : M.fibrationComparison p u - cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
+      cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1))) :
+    ∃ u' ∈ rowFiniteIndexFiltration (R := R) (relCellIndex (P := P) (C := C)) n,
+      ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n),
+        M.cocycle.coefficientDifferential
+            (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' - u ∈
+          rowFiniteIndexFiltration (R := R) (relCellIndex (P := P) (C := C)) ((n : ℤ) - 1) ∧
+        M.fibrationComparison p u' + cubicalChainModuleDifferential (MooreReplacement p) H R w' -
+            w ∈
+          cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) := by
+  refine M.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem τ p
+    (ι := Sum.inr ∘ Sigma.mk n)
+    (comparison_mem_pathFromChainSkeleton_relCellIndex M τ hbaseD hcell)
+    (fun _ _ h ↦ sigma_mk_injective (Sum.inr_injective h)) (fun x ↦ ?_) (fun j ↦ hcell ⟨n, j⟩)
+    (fun x j hx ↦ ?_) (fun j _ hy ↦ m_inr_eq_zero_of_le_relCellIndex M hrow j hy) hu hw hDu huw
+  · -- The generators of index `n` are the cells of dimension `n`.
+    rcases x with i | x
+    · simp
+    · rw [range_comp, Sum.inr_injective.mem_set_image, range_sigmaMk, mem_preimage,
+        mem_singleton_iff]
+      exact Nat.cast_inj
+  · -- A generator of index at most `n` does not involve the `n`-cells in its row.
+    rcases x with i | x
+    · exact hbase i ⟨n, j⟩
+    · by_contra h
+      have : n < x.1 := hrow x ⟨n, j⟩ (mem_support_iff.2 h)
+      simp at hx
+      omega
+
 include τ in
 /-- **Brown's theorem relative to the base.** Let `C ⊆ B` be a CW complex relative to a base `D`,
 with Moore paths `τ` from `b` to the centres of its cells, and `M` a Brown model at `b` on base
@@ -181,33 +254,130 @@ theorem exists_coefficientDifferential_sub_mem_and_fibrationComparison_add_sub_m
     (fun q hq u hu w hw hDu huw ↦ by
       obtain ⟨n, rfl⟩ : ∃ n : ℕ, q = (n : ℤ) - 1 := ⟨(q + 1).toNat, by omega⟩
       rw [sub_add_cancel] at hu hw ⊢
-      refine M.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_add_sub_mem τ p
-        (ι := Sum.inr ∘ Sigma.mk n)
-        (comparison_mem_pathFromChainSkeleton_relCellIndex M τ hbaseD hcell)
-        (fun _ _ h ↦ sigma_mk_injective (Sum.inr_injective h)) (fun x ↦ ?_) (fun j ↦ hcell ⟨n, j⟩)
-        (fun x j hx ↦ ?_) (fun j y hy ↦ ?_) hu hw hDu huw
-      · -- The generators of index `n` are the cells of dimension `n`.
-        rcases x with i | x
-        · simp
-        · rw [range_comp, Sum.inr_injective.mem_set_image, range_sigmaMk, mem_preimage,
-            mem_singleton_iff]
-          exact Nat.cast_inj
-      · -- A generator of index at most `n` does not involve the `n`-cells in its row.
-        rcases x with i | x
-        · exact hbase i ⟨n, j⟩
-        · by_contra h
-          have : n < x.1 := hrow x ⟨n, j⟩ (mem_support_iff.2 h)
-          simp at hx
-          omega
-      · -- The row of an `n`-cell involves generators of index `< n` only.
-        rcases y with i | y
-        · simp at hy
-          omega
-        · by_contra h
-          have : y.1 < n := hrow ⟨n, j⟩ y (mem_support_iff.2 h)
-          simp at hy
-          omega)
+      exact exists_mem_relCellIndex_filtration_and_fibrationComparison_add_sub_mem M τ p hbase
+        hbaseD hcell hrow n hu hw hDu huw)
     hu hw
+
+omit [T2Space B] in
+/-- If the components of `u` at the `n`-cells are boundaries, and the cells of `C` have dimension at
+most `n`, then `u - D g` is carried by the base generators and the cells of dimension `< n` for some
+`g`: push each elementary vector of `u` at an `n`-cell below the `n`-cells separately, and sum. -/
+private theorem exists_sub_coefficientDifferential_mem_relCellIndex_filtration
+    (hrow : ∀ x y, .inr y ∈ (M.cocycle.m (.inr x)).support → y.1 < x.1) {n : ℕ}
+    (hn : ∀ x : Σ k, cell C k, x.1 ≤ n)
+    {u : (P ⊕ Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
+    (h : ∀ j : cell C n, u (.inr ⟨n, j⟩) ∈
+      LinearMap.range (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R)) :
+    ∃ g, u - M.cocycle.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) g ∈
+      rowFiniteIndexFiltration (R := R) (relCellIndex (P := P) (C := C)) ((n : ℤ) - 1) := by
+  classical
+  set hF := cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R
+  have hx (x : P ⊕ Σ n, cell C n) : ∃ g, Finsupp.single x (u x) -
+      M.cocycle.coefficientDifferential hF g ∈
+        rowFiniteIndexFiltration (R := R) (relCellIndex (P := P) (C := C)) ((n : ℤ) - 1) := by
+    by_cases hxn : ∃ j : cell C n, x = .inr ⟨n, j⟩
+    · -- At an `n`-cell, `D (single x β)` is `single x (d β)` below the `n`-cells.
+      obtain ⟨j, rfl⟩ := hxn
+      obtain ⟨β, hβ⟩ := h j
+      refine ⟨Finsupp.single (.inr ⟨n, j⟩) β,
+        (mem_rowFiniteIndexFiltration_iff _).2 fun z hz ↦ ?_⟩
+      rw [← hβ, ← neg_sub, _root_.neg_apply,
+        M.cocycle.coefficientDifferential_single_sub_apply_of_m_eq_zero hF _ _
+          (m_inr_eq_zero_of_le_relCellIndex M hrow j (by omega)), neg_zero]
+    · -- Every other generator already lies below the `n`-cells.
+      refine ⟨0, (mem_rowFiniteIndexFiltration_iff _).2 fun z hz ↦ ?_⟩
+      rw [map_zero, sub_zero, Finsupp.single_apply, ite_eq_right_iff]
+      rintro rfl
+      rcases z with _ | ⟨k, j⟩
+      · simp at hz
+        omega
+      · have : k = n := by
+          have : k ≤ n := hn ⟨k, j⟩
+          simp at hz
+          omega
+        subst this
+        exact absurd ⟨j, rfl⟩ hxn
+  choose g hg using hx
+  refine ⟨u.sum fun x _ ↦ g x, ?_⟩
+  have hsum : (u.sum fun x α ↦ Finsupp.single x α - M.cocycle.coefficientDifferential hF (g x)) =
+      u - M.cocycle.coefficientDifferential hF (u.sum fun x _ ↦ g x) := by
+    rw [Finsupp.sum_sub, Finsupp.sum_single, map_finsuppSum]
+  rw [← hsum]
+  exact Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ hg x
+
+include τ in
+/-- **The components at the top cells detect the classes over the lower skeleton, relative to the
+base.** Let `C ⊆ B` be a CW complex relative to a base `D` whose cells have dimension at most `n`,
+and `M` a Brown model at `b` on base generators `P` together with the cells of `C`, as in Brown's
+theorem relative to the base
+(`TauCeti.BrownModel.exists_coefficientDifferential_sub_mem_and_fibrationComparison_add_sub_mem`).
+Let `p : E → B` be a map whose Moore-path replacement has its end points in the `n`-skeleton of `C`.
+For a relative cycle `u` of the twisted complex of `M` modulo the base generators, with coefficients
+in the chains on the fibre, the image `Ψ u` under the fibration comparison is homologous to a chain
+over the preimage of the `(n - 1)`-skeleton exactly when the component of `u` at every `n`-cell is
+a boundary of the chains on the fibre. -/
+theorem forall_inr_mem_range_iff_exists_sub_fibrationComparison_mem
+    (hbase : ∀ i y, M.cocycle.m (.inl i) (.inr y) = 0)
+    (hbaseD : ∀ i, M.comparison (.inl i) ∈ pathFromChainSkeleton b C H R (-1))
+    (hcell : ∀ x, M.comparison (.inr x) - cellPathChain H R τ x.1 x.2 ∈
+      pathFromChainSkeleton b C H R ((x.1 : ℤ) - 1))
+    (hrow : ∀ x y, .inr y ∈ (M.cocycle.m (.inr x)).support → y.1 < x.1) {n : ℕ}
+    (hn : ∀ x : Σ k, cell C k, x.1 ≤ n)
+    (hpn : range (endpoint p) ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B))
+    {u : (P ⊕ Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
+    (hu : M.cocycle.coefficientDifferential
+      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u ∈
+        supported (cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) R (range Sum.inl)) :
+    (∀ j : cell C n, u (.inr ⟨n, j⟩) ∈
+        LinearMap.range (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R)) ↔
+      ∃ w, M.fibrationComparison p u -
+          cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
+        cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) := by
+  classical
+  set hF := cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R
+  set F := rowFiniteIndexFiltration (R := R)
+    (A := cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) (relCellIndex (P := P) (C := C))
+  -- Every generator has relative cell index at most `n`.
+  have hφ (x : P ⊕ Σ n, cell C n) : relCellIndex x ≤ n := by
+    rcases x with _ | x
+    · simp
+    · exact Int.ofNat_le.2 (hn x)
+  -- No generator involves an `n`-cell in its row.
+  have hin (y : P ⊕ Σ n, cell C n) (j : cell C n) : M.cocycle.m y (.inr ⟨n, j⟩) = 0 := by
+    rcases y with i | y
+    · exact hbase i ⟨n, j⟩
+    · by_contra h
+      exact absurd (hn y) (not_le.2 (hrow y ⟨n, j⟩ (mem_support_iff.2 h)))
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ j ↦ ?_⟩
+  · -- `Ψ u` differs by `∂ (Ψ g)` from the image of `u - D g`, carried below the `n`-cells.
+    obtain ⟨g, hg⟩ := exists_sub_coefficientDifferential_mem_relCellIndex_filtration M p hrow hn h
+    refine ⟨M.fibrationComparison p g, ?_⟩
+    rw [← M.fibrationComparison_coefficientDifferential, ← map_sub]
+    exact M.fibrationComparison_mem_cubicalChainModuleSupportedIn p
+      (comparison_mem_pathFromChainSkeleton_relCellIndex M τ hbaseD hcell) hg
+  · -- The relative cycle `(u, w)` is a relative boundary on the top graded piece.
+    have htop (f : (P ⊕ Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
+        f ∈ F n := by
+      rw [show F n = ⊤ from rowFiniteIndexFiltration_eq_top _ hφ]
+      exact Submodule.mem_top
+    have hDu : M.cocycle.coefficientDifferential hF u ∈ F ((n : ℤ) - 1) := by
+      rw [← relCellIndex_filtration_neg_one (P := P) (C := C) (R := R)] at hu
+      exact rowFiniteIndexFiltration_mono _ (by omega) hu
+    have hwn : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) n) := by
+      have : preimageSkeleton C (endpoint p) n = univ :=
+        eq_univ_of_forall fun e ↦ by simpa [preimageSkeleton_natCast] using hpn ⟨e, rfl⟩
+      rw [this, cubicalChainModuleSupportedIn_univ]
+      exact Submodule.mem_top
+    obtain ⟨u', -, -, -, hu', -⟩ :=
+      exists_mem_relCellIndex_filtration_and_fibrationComparison_add_sub_mem M τ p hbase hbaseD
+        hcell hrow n (htop u) hwn hDu hw
+    -- At the `n`-cell `j`, the coefficient differential of `u'` is the differential of its
+    -- coefficient, and `D u' - u` vanishes there.
+    refine ⟨u' (.inr ⟨n, j⟩), ?_⟩
+    have := (mem_rowFiniteIndexFiltration_iff _).1 hu' (.inr ⟨n, j⟩) (by simp)
+    rwa [_root_.sub_apply, sub_eq_zero,
+      M.cocycle.coefficientDifferential_apply_of_forall_m_eq_zero hF fun y _ ↦ hin y j] at this
 
 end BrownModel
 
