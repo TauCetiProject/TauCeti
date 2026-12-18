@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.Basic
+public import TauCeti.Analysis.NeuralNetwork.Conv2d.Circular
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -22,8 +23,8 @@ torus. When `h + kh ≤ n + 1` and `w + kw ≤ n' + 1`, the full cross-correlati
 image with `W` takes its nonzero values in a box of at most `n × n'` integer positions, and on that
 box it agrees with the circular cross-correlation of the image placed on the torus. A layer with a
 positive stride reads each of these values at most once, so its energy is at most the energy of
-the circular cross-correlation. This is the comparison behind the `ℓ²` bound of a zero-padded layer
-by the norm of a circular convolution.
+the circular cross-correlation. With the operator norm of the circular convolution, computed from
+the Fourier symbols of the wrapped kernel, this bounds the `ℓ²` norm of a zero-padded layer.
 
 ## Main definitions
 
@@ -51,16 +52,22 @@ by the norm of a circular convolution.
   squares of the circular cross-correlation of `torusPad n n' x` with `embedKernel n n' W`.
 * `TauCeti.sum_sq_torusPad_le`: placing the image on the torus does not increase its sum of
   squares.
+* `TauCeti.sum_sq_conv2d_le`: for a positive stride, the sum of the squares of the entries of
+  `conv2d s p W x` is at most `σ²` times that of `x`, where `σ` is the largest `ℓ²` operator norm
+  of the symbols `TauCeti.convSymbol (embedKernel n n' W) u v`, that is the operator norm of the
+  circular convolution with the wrapped kernel.
 
 ## References
 
 * H. Sedghi, V. Gupta and P. M. Long, *The singular values of convolutional layers*, ICLR 2019,
-  arXiv:1805.10408v2, §1 (p. 2): the circular layer as an approximation of the zero-padded one.
+  arXiv:1805.10408v2, §1 (p. 2): the circular layer as an approximation of the zero-padded one;
+  `TauCeti.sum_sq_conv2d_le` is a one-sided comparison.
 -/
 
 public section
 
-open Finset
+open Finset Matrix
+open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti
 
@@ -318,5 +325,33 @@ theorem sum_sq_torusPad_le {n n' : ℕ} [NeZero n] [NeZero n'] (x : Fin C → Fi
     simp only [e, torusPad_apply, h₁, h₂, padRead_coe, le_refl]
 
 end Energy
+
+/-! ### The `ℓ²` bound -/
+
+/-- **The `ℓ²` bound of a zero-padded layer by a circular convolution.** For a positive stride
+`s`, every padding `p` and every output size, if `h + kh ≤ n + 1` and `w + kw ≤ n' + 1`, then
+`∑ (conv2d s p W x)² ≤ σ² ∑ x²`, where `σ` is the largest `ℓ²` operator norm of the symbols
+`convSymbol (embedKernel n n' W) u v` over the `n n'` frequencies `(u, v)`. By
+`TauCeti.l2_opNorm_circularConvMatrix`, `σ` is the `ℓ²` operator norm of the circular convolution
+on `ZMod n × ZMod n'` with the kernel `W` wrapped onto the torus. -/
+theorem sum_sq_conv2d_le {n n' : ℕ} [NeZero n] [NeZero n'] {s : ℕ} (hs : s ≠ 0)
+    (hn : h + kh ≤ n + 1) (hn' : w + kw ≤ n' + 1) (p : ℕ) (W : Fin O → Fin C → Fin kh → Fin kw → ℝ)
+    (x : Fin C → Fin h → Fin w → ℝ) :
+    ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s p W x o i j ^ 2 ≤
+      ‖fun f : ZMod n × ZMod n' ↦ convSymbol (embedKernel n n' W) f.1 f.2‖ ^ 2 *
+        ∑ c, ∑ u, ∑ v, x c u v ^ 2 := by
+  set M := circularConvMatrix (embedKernel n n' W)
+  -- The image placed on the torus, as a vector indexed by (channel, torus point).
+  set X : Fin C × (ZMod n × ZMod n') → ℝ := fun ctr ↦ torusPad n n' x ctr.1 ctr.2.1 ctr.2.2
+  rw [← l2_opNorm_circularConvMatrix]
+  calc ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s p W x o i j ^ 2
+      ≤ ∑ o, ∑ r : ZMod n, ∑ t : ZMod n', (M *ᵥ X) (o, (r, t)) ^ 2 := by
+        simp only [M, X, circularConvMatrix_mulVec]
+        exact sum_sq_conv2d_le_sum_sq_circular hs hn hn' p W x
+    _ = ∑ i, ‖(M *ᵥ X) i‖ ^ 2 := by simp [Fintype.sum_prod_type]
+    _ ≤ ‖M‖ ^ 2 * ∑ j, ‖X j‖ ^ 2 := sum_norm_sq_mulVec_le M X
+    _ ≤ ‖M‖ ^ 2 * ∑ c, ∑ u, ∑ v, x c u v ^ 2 := by
+        gcongr
+        simpa [X, Fintype.sum_prod_type] using sum_sq_torusPad_le (n := n) (n' := n') x
 
 end TauCeti
