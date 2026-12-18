@@ -36,9 +36,9 @@ theorem coefficientSeries_summable_norm {s : ℕ} {R : ℝ} {U : Fin s → ℂ �
     {r : NNReal} (hr : (r : ℝ) < R) :
     Summable (fun n : ℕ ↦ ‖u j n‖ * (r : ℝ) ^ n) := by
   have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.property] using hr
+    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.coe_nonneg] using hr
   let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
-  simpa [norm_mul, norm_pow, Complex.norm_real, abs_of_nonneg r.property] using
+  simpa [norm_mul, norm_pow, Complex.norm_real, abs_of_nonneg r.coe_nonneg] using
     ((hU.2 j).2 (r : ℂ) hrmem).summable.norm
 /-- Hence every coefficient series has radius at least each nonnegative radius strictly below the
 analytic disc. -/
@@ -87,7 +87,7 @@ theorem formalSolution_le_radius {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
   have hB (k : ℕ) (hk : k < N) : ‖(c : ℕ → ℂ) k‖ * (t : ℝ) ^ k ≤ B := by
     exact single_le_sum (f := fun i ↦ ‖(c : ℕ → ℂ) i‖ * (t : ℝ) ^ i)
       (fun i _ ↦ by positivity) (mem_range.mpr hk)
-  have hbound := norm_mul_pow_le_mul_choose hs t.property hM hC.le hB0 hN hu hq hm hB
+  have hbound := norm_mul_pow_le_mul_choose hs t.coe_nonneg hM hC.le hB0 hN hu hq hm hB
     (fun n _ ↦ (mem_FormalSolution.mp c.property) n)
   set q : ℝ := x / t
   have hq1 : ‖q‖ < 1 := by
@@ -202,9 +202,9 @@ theorem shiftedEulerSeries_le_radius {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (r : ENNReal) ≤ (shiftedEulerSeries ρ j c).radius := by
   apply FormalMultilinearSeries.le_radius_of_summable_norm
   have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.property] using hr
+    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.coe_nonneg] using hr
   simpa [shiftedEulerSeries, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow,
-    Complex.norm_real, abs_of_nonneg r.property] using
+    Complex.norm_real, abs_of_nonneg r.coe_nonneg] using
       formalSolution_weighted_summable hs hU hrmem c j
 /-- The convergent derivative series of a shifted Euler value. -/
 def shiftedEulerDerivativeValue (ρ : ℂ) (j : ℕ) (c : ℕ → ℂ) (q : ℂ) : ℂ :=
@@ -321,7 +321,7 @@ theorem shiftedEulerOperator_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} 
     let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
     have hx' : ‖(x : ℂ)‖ₑ < r := by simpa [eNorm_eq_nnNorm] using hx
     simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
-      abs_of_nonneg x.property] using (hsum hx').summable.norm
+      abs_of_nonneg x.coe_nonneg] using (hsum hx').summable.norm
   intro q hq
   simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
     hsum (mem_eball_zero_iff.mp hq)
@@ -588,9 +588,9 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
     apply FormalMultilinearSeries.le_radius_of_summable_norm
     let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
     have hr' : ‖(r : ℂ)‖ < g.radius := by
-      simpa [Complex.norm_real, abs_of_nonneg r.property] using hr
+      simpa [Complex.norm_real, abs_of_nonneg r.coe_nonneg] using hr
     simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
-      abs_of_nonneg r.property] using (hsum (r : ℂ) hr').summable.norm
+      abs_of_nonneg r.coe_nonneg] using (hsum (r : ℂ) hr').summable.norm
   have ha_series : HasFPowerSeriesOnBall (fun _ : ℂ ↦ 0)
       (FormalMultilinearSeries.ofScalars ℂ a) 0 g.radius := by
     refine ⟨ha_radius, ENNReal.coe_pos.mpr g.radius_pos, ?_⟩
