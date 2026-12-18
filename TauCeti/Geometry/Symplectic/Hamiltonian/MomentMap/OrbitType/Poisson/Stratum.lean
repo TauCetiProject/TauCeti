@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Quotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Stratum
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Basic
 
 /-!
 # The orbit-type strata of a singular reduced space are Poisson
