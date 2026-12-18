@@ -27,12 +27,14 @@ that of the ring. Over a directed order, injectivity only needs checking on elem
 in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`).
 
 Conversely, every element of a filtered colimit of modules comes from some member of the diagram
-(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints. Finally, a family
-of bilinear maps `M j × N j → P j` natural in `j` induces a bilinear map of the filtered colimits,
-`TauCeti.ModuleCat.colimitMap₂`, computed on the images of two elements by multiplying them at any
-common later member of the diagram (`TauCeti.ModuleCat.colimitMap₂_ι_ι`). This is how products on
-the members of a directed system, such as cup products on the Čech cohomologies of the covers of a
-space, pass to the colimit.
+(`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints, and an element
+vanishing in the colimit already vanishes further along the diagram
+(`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit.
+Finally, a family of bilinear maps `M j × N j → P j` natural in `j` induces a bilinear map of the
+filtered colimits, `TauCeti.ModuleCat.colimitMap₂`, computed on the images of two elements by
+multiplying them at any common later member of the diagram (`TauCeti.ModuleCat.colimitMap₂_ι_ι`).
+This is how products on the members of a directed system, such as cup products on the Čech
+cohomologies of the covers of a space, pass to the colimit.
 -/
 
 public noncomputable section
@@ -120,6 +122,17 @@ theorem colimit_exists_rep [IsFiltered J] [HasColimit F] (x : ↑(colimit F)) :
   have : Nonempty J := IsFiltered.nonempty
   obtain ⟨j, y, hy⟩ := (Submodule.mem_iSup_of_directed _ hdir).1 hmem
   exact ⟨j, y, hy⟩
+
+/-- **An element vanishing in a filtered colimit of modules vanishes further along the diagram.**
+Unlike `CategoryTheory.Limits.Concrete.colimit_rep_eq_zero`, there is no bound of the universe of
+the index category by that of the modules; it is replaced by the assumption that the forgetful
+functor preserves the colimit. -/
+theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
+    [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] {i : J} (x : F.obj i)
+    (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 := by
+  obtain ⟨j, f, _, h⟩ :=
+    Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
+  exact ⟨j, f, h.trans (map_zero _)⟩
 
 end Bilinear
 

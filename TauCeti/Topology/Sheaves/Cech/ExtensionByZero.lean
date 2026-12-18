@@ -242,6 +242,9 @@ private theorem compactSupportCechCohomologyExtend_injective :
     (isColimitCompactSupportCechCohomologyCocone _ (ModuleCat.{u} R) n _) z
   -- the leg of the colimit cocone at `K` is the structure map of `K`, and the extension by zero of
   -- the class of `w` is the class of the corresponding class with supports in `K` read in `X`
+  -- `compactSupportCechCohomologyCocone_ι_app` cannot be used here, by `rw` or `dsimp`: `w` has the
+  -- type `((Functor.const _).obj _).obj K` of the cocone leg, so rewriting the leg alone leaves an
+  -- ill-typed application, and `change` restates the hypothesis with the structure map of `K`
   change U.compactSupportCechCohomologyExtend n P
     ((compactSupportCechCohomologyι _ (ModuleCat.{u} R) n K).app _ w) = 0 at hz
   rw [U.compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend_apply] at hz
@@ -258,9 +261,11 @@ private theorem compactSupportCechCohomologyExtend_injective :
   obtain ⟨K₄, hK₄⟩ := Opens.exists_compacts_map_inclusion'_eq_sdiff K₂ hZN
   have hv := hN (((K ⊔ K₄).map U.inclusion' (map_continuous _)).toCloseds)
     (Compacts.map_mono U.inclusion' (map_continuous _) le_sup_left) fun p hp ↦
-      Compacts.map_mono U.inclusion' (map_continuous _) le_sup_right
-        (hK₄ ▸ (show p ∈ (K₂ : Set X) \ N from hp) :
-          p ∈ (K₄.map U.inclusion' (map_continuous _) : Set X))
+      Compacts.map_mono U.inclusion' (map_continuous _) le_sup_right <| by
+        rw [← SetLike.mem_coe, Closeds.coe_inf, Monotone.functor_obj, Compacts.coe_toCloseds,
+          Opens.coe_compl] at hp
+        rw [← SetLike.mem_coe, hK₄, Set.sdiff_eq]
+        exact hp
   -- read back in `U` through the excision isomorphisms
   have hw : ((supportedCechCohomology _ (ModuleCat.{u} R) n).map
       ((Compacts.toClosedsFunctor _).map (homOfLE (le_sup_left : K ≤ K ⊔ K₄)))).app _ w = 0 := by
@@ -272,6 +277,8 @@ private theorem compactSupportCechCohomologyExtend_injective :
     -- `homOfLE` under `Compacts.toClosedsFunctor`
     exact hv
   -- the class of `w` is the class of its support enlargement to `K ⊔ K₄`
+  -- `rw [compactSupportCechCohomologyCocone_ι_app]` finds no occurrence of the cocone leg in this
+  -- goal, so `change` replaces the leg by the structure map of `K`
   change (compactSupportCechCohomologyι _ (ModuleCat.{u} R) n K).app _ w = 0
   rw [← supportedCechCohomology_map_app_comp_compactSupportCechCohomologyι_app n
     (homOfLE (le_sup_left : K ≤ K ⊔ K₄)), ConcreteCategory.comp_apply, hw, map_zero]
@@ -287,11 +294,14 @@ private theorem compactSupportCechCohomologyExtend_surjective :
   obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq P hP (U : Set X)ᶜ
     (fun x hx ↦ hU x hx) K.toCloseds n x
   obtain ⟨K', hK'⟩ := Opens.exists_compacts_map_inclusion'_eq_sdiff K hZN
-  have h₁ : (K'.map U.inclusion' (map_continuous _)).toCloseds ≤ K.toCloseds := fun p hp ↦
-    (hK' ▸ hp : p ∈ (K : Set X) \ N).1
-  obtain ⟨x', hx'⟩ := hN _ h₁ fun p hp ↦
-    (hK' ▸ (show p ∈ (K : Set X) \ N from hp) :
-      p ∈ (K'.map U.inclusion' (map_continuous _) : Set X))
+  have h₁ : (K'.map U.inclusion' (map_continuous _)).toCloseds ≤ K.toCloseds := fun p hp ↦ by
+    rw [← SetLike.mem_coe, Compacts.coe_toCloseds, hK'] at hp
+    rw [← SetLike.mem_coe, Compacts.coe_toCloseds]
+    exact hp.1
+  obtain ⟨x', hx'⟩ := hN _ h₁ fun p hp ↦ by
+    rw [← SetLike.mem_coe, Closeds.coe_inf, Compacts.coe_toCloseds, Opens.coe_compl] at hp
+    rw [← SetLike.mem_coe, Compacts.coe_toCloseds, hK', Set.sdiff_eq]
+    exact hp
   refine ⟨(compactSupportCechCohomologyι _ (ModuleCat.{u} R) n K').app _
     ((U.supportedCechCohomologyRestrictIso n
       (K'.map U.inclusion' (map_continuous _)).toCloseds K'.toCloseds

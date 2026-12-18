@@ -364,9 +364,9 @@ theorem exists_supportedSectionsι_app_app_apply_eq (S : Closeds X)
     ext
     simp [f, hs]
   obtain ⟨l, hl⟩ := KernelFork.IsLimit.lift' (isLimitSupportedSectionsObjObj S P W) f hf
-  have hl' : l ≫ ((supportedSectionsι _ S).app P).app (op W) = f := hl
+  rw [KernelFork.ι_ofι] at hl
   refine ⟨l (1 : R), ?_⟩
-  rw [← ConcreteCategory.comp_apply, hl']
+  rw [← ConcreteCategory.comp_apply, hl]
   simp [f]
 
 /-- **Support enlargement is injective on Čech cochains.** For closed subsets `S ≤ S'`, the map of

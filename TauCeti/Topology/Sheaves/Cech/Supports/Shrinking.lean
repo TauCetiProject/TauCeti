@@ -186,31 +186,6 @@ private theorem supportedCechCohomology_map_app_cechCohomologyι_app_homologyπ_
   rw [HomologicalComplex.moduleCat_homologyMap_homologyπ, hρ]
   exact map_zero _
 
-/-- Refining a Čech cochain of a presheaf of modules along a refinement map `χ` commutes with
-applying a morphism of presheaves `α`. -/
-private theorem cechComplexMap_f_cechComplexFunctor_map_f_apply
-    {Q Q' : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R} (α : Q ⟶ Q') {V W : PointOpenCover X}
-    (χ : W.toFormalCoproduct ⟶ V.toFormalCoproduct) (k : ℕ)
-    (c : ((cechComplexFunctor V.opens).obj Q).X k) :
-    (TauCeti.CategoryTheory.cechComplexMap Q' χ).f k (((cechComplexFunctor V.opens).map α).f k c) =
-      ((cechComplexFunctor W.opens).map α).f k
-        ((TauCeti.CategoryTheory.cechComplexMap Q χ).f k c) := by
-  have := ConcreteCategory.congr_hom
-    (HomologicalComplex.congr_hom (TauCeti.CategoryTheory.cechComplexMap_naturality _ α χ) k) c
-  rwa [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply] at this
-
-/-- Every Čech class of a presheaf of modules comes from a point-neighborhood cover. This is
-`TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq` for point-neighborhood covers, stated for an
-arbitrary presheaf, as unifying the generic statement directly with the sections supported in a
-closed set times out. -/
-private theorem exists_cechCohomologyι_app_eq_pointOpenCover (n : ℕ)
-    (Q : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R) (y : (cechCohomology X (ModuleCat.{u} R) n).obj Q) :
-    ∃ (U : PointOpenCover X) (a : ((cechComplexFunctor U.opens).obj Q).homology n),
-      (TauCeti.CategoryTheory.cechCohomologyι PointOpenCover.toFormalCoproduct
-        (fun _ _ h ↦ h) n U).app Q a = y :=
-  TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq _ _ y
-
 section Shrinking
 
 variable [ParacompactSpace X] [NormalSpace X] (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)
@@ -341,7 +316,8 @@ private theorem exists_d_apply_eq_of_d_apply_eq {S S₂ : Closeds X} (h : S ≤ 
     P hP Z hZ S₂ V.opens V.isOpenCover _ b
   refine ⟨W, χ, N, hZN, b', ?_⟩
   -- both sides are the refinement of `d b`
-  rw [hb', HomologicalComplex.Hom.comm_apply, hb, cechComplexMap_f_cechComplexFunctor_map_f_apply]
+  rw [hb', HomologicalComplex.Hom.comm_apply, hb,
+    TauCeti.CategoryTheory.cechComplexMap_f_cechComplexFunctor_map_f_apply]
 
 /-- **Shrinking the support of a vanishing.** Let `P` be a sheaf of modules on a paracompact
 normal space whose stalks vanish at the points of a set `Z`. If a Čech class with supports in a
@@ -373,7 +349,7 @@ theorem exists_supportedCechCohomology_map_app_apply_eq_zero {S S₂ : Closeds X
     rw [hb, HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
       HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
       HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
-      cechComplexMap_f_cechComplexFunctor_map_f_apply])
+      TauCeti.CategoryTheory.cechComplexMap_f_cechComplexFunctor_map_f_apply])
   refine ⟨N, hZN, fun S₃ hS₃ hS₂₃ ↦ ?_⟩
   -- the class of `z` is the class of its refinement to `V`
   rw [← TauCeti.CategoryTheory.cechCohomologyι_app_homologyπ_cyclesMap _ _ _ ((U.le_iff V).2 ⟨ψ⟩)

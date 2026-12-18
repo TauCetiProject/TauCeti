@@ -426,14 +426,9 @@ theorem exists_homologyMap_cechComplexMap_apply_eq_zero [IsDirectedOrder J] [Non
     (ha : ((cechCohomologyι E hE n i).app P).hom a = 0) :
     ∃ (j : J) (_ : i ≤ j) (φ : E j ⟶ E i),
       (HomologicalComplex.homologyMap (cechComplexMap P φ) n).hom a = 0 := by
-  -- the vanishing in a filtered colimit, stated for a generic diagram of modules
-  have key (F : J ⥤ ModuleCat.{w} R) (x : F.obj i) (hx : (colimit.ι F i).hom x = 0) :
-      ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 := by
-    obtain ⟨j, f, g, h⟩ :=
-      Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
-    exact ⟨j, f, h.trans (map_zero _)⟩
   rw [cechCohomologyι_app] at ha
-  obtain ⟨j, f, hf⟩ := key ((cechCohomologyDiagram _ E hE n).flip.obj P) a ha
+  obtain ⟨j, f, hf⟩ :=
+    TauCeti.ModuleCat.colimit_rep_eq_zero (F := (cechCohomologyDiagram _ E hE n).flip.obj P) a ha
   refine ⟨j, leOfHom f, (hE (leOfHom f)).some, ?_⟩
   rw [← cechCohomologyDiagram_flip_obj_map E hE n P f]
   exact hf
