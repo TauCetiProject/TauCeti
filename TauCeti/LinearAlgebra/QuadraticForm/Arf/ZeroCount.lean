@@ -132,8 +132,9 @@ theorem card_mul_card_subtype_apply_eq_zero_of_finrank_eq {Q : QuadraticForm k V
     (Fintype.card k : ℤ) * Fintype.card {v : V // Q v = 0} =
       (Fintype.card k : ℤ) ^ (2 * m) +
         (-1 : ℤ) ^ Q.traceArf.val * (Fintype.card k - 1) * (Fintype.card k : ℤ) ^ m := by
-  rw [Q.card_mul_card_subtype_apply_eq_zero_eq_card_add_mul_traceGaussSum, Q.traceGaussSum_eq_of_finrank_eq hQ hdim,
-    Module.card_eq_pow_finrank (K := k), hdim, Nat.cast_pow]
+  rw [Q.card_mul_card_subtype_apply_eq_zero_eq_card_add_mul_traceGaussSum,
+    Q.traceGaussSum_eq_of_finrank_eq hQ hdim, Module.card_eq_pow_finrank (K := k), hdim,
+    Nat.cast_pow]
   ring
 
 /-- For `Q` with nondegenerate polar form on a space of dimension `2 * m` with `0 < m`,
