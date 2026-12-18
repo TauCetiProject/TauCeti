@@ -68,6 +68,8 @@ that `f = g.comp h` for some polynomial `g`. -/
 def rightComponents (f : R[X]) : Set R[X] :=
   {h | h.Monic ∧ h.coeff 0 = 0 ∧ ∃ g : R[X], f = g.comp h}
 
+/-- `h` is a normalized right component of `f` when it is monic, vanishes at `0`, and `f = g ∘ h`
+for some `g`. -/
 theorem mem_rightComponents_iff :
     h ∈ rightComponents f ↔ h.Monic ∧ h.coeff 0 = 0 ∧ ∃ g : R[X], f = g.comp h :=
   Iff.rfl
