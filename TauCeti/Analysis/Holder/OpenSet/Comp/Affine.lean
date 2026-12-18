@@ -41,7 +41,11 @@ private theorem iteratedFDeriv_affine (f : CkHolderSpaceOn k α Ω F) {j : ℕ}
     _root_.iteratedFDeriv ℝ j (fun z ↦ f.extend (c + e z)) x =
       pullbackJet e j (_root_.iteratedFDeriv ℝ j f.extend (c + e x)) := by
   let a := ContinuousAffineMap.const ℝ E' c + e.toContinuousAffineMap
-  simpa [a, pullbackJet, ContinuousAffineMap.add_contLinear, Function.comp_def] using
+  simpa only [a, ContinuousAffineMap.add_apply, ContinuousAffineMap.coe_const,
+    Function.const_apply, ContinuousLinearMap.coe_toContinuousAffineMap,
+    ContinuousAffineMap.add_contLinear, ContinuousAffineMap.const_contLinear,
+    ContinuousLinearMap.toContinuousAffineMap_contLinear, zero_add, Function.comp_def,
+    pullbackJet, ContinuousMultilinearMap.compContinuousLinearMapL_apply] using
     a.iteratedFDeriv_comp_right
     (f.contDiffOn_extend.contDiffAt (Ω.isOpen.mem_nhds (hmap x.property)))
     (by exact_mod_cast hj)
@@ -72,6 +76,10 @@ private theorem affineComp_apply (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
   (ofContDiffOn_apply (Ω := Ω') (fun x ↦ f.extend (c + e x)) _ _ _ x).trans
     (f.extend_apply_of_mem (hmap x.property))
 
+private theorem extend_apply_affine (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
+    f.extend (c + e x) = affineComp e c hmap f x :=
+  (f.extend_apply_of_mem (hmap x.property)).trans (affineComp_apply e c hmap f x).symm
+
 private def affineCompLinear : CkHolderSpaceOn k α Ω F →ₗ[ℝ] CkHolderSpaceOn k α Ω' F where
   toFun := affineComp e c hmap
   map_add' f g := ext fun x ↦ by simp [affineComp_apply, coe_add]
@@ -83,7 +91,7 @@ private theorem iteratedFDeriv_affineComp (f : CkHolderSpaceOn k α Ω F)
       pullbackJet e i (f.iteratedFDeriv i ⟨c + e x, hmap x.property⟩) := by
   rw [← (affineComp e c hmap f).iteratedFDeriv_eq
     (g := fun z ↦ f.extend (c + e z))
-    (fun y ↦ (f.extend_apply_of_mem (hmap y.property)).trans (affineComp_apply e c hmap f y).symm),
+    (extend_apply_affine e c hmap f),
     iteratedFDeriv_affine e c hmap f (Nat.lt_succ_iff.1 i.isLt) x,
     f.iteratedFDeriv_extend i ⟨c + e x, hmap x.property⟩]
 
@@ -107,13 +115,11 @@ private theorem norm_affineComp_le (f : CkHolderSpaceOn k α Ω F) :
     have H := (holderOnWith_affine e c hmap f).mono_const
       (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hn zero_le) zero_le)
-    have hg (x : Ω') : f.extend (c + e x) = affineComp e c hmap f x :=
-      (f.extend_apply_of_mem (hmap x.property)).trans (affineComp_apply e c hmap f x).symm
     intro x y
     rw [← (affineComp e c hmap f).iteratedFDeriv_eq
-      (g := fun z ↦ f.extend (c + e z)) hg,
+      (g := fun z ↦ f.extend (c + e z)) (extend_apply_affine e c hmap f),
       ← (affineComp e c hmap f).iteratedFDeriv_eq
-      (g := fun z ↦ f.extend (c + e z)) hg]
+      (g := fun z ↦ f.extend (c + e z)) (extend_apply_affine e c hmap f)]
     exact H x x.property y y.property
   refine (norm_le_sum_add_of_norm_iteratedFDeriv_le_of_holderWith
     (fun _ ↦ by positivity) hfield htop).trans ?_
@@ -121,7 +127,8 @@ private theorem norm_affineComp_le (f : CkHolderSpaceOn k α Ω F) :
   rw [← Finset.sum_mul, add_mul]
   have h := mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_right (hjet k) (norm_nonneg f)) (by positivity : 0 ≤ ‖e‖ ^ (α : ℝ))
-  nlinarith only [h]
+  rw [mul_right_comm (‖e‖ ^ k) (‖e‖ ^ (α : ℝ)) ‖f‖]
+  exact add_le_add_right h _
 
 /-- Bounded linear pullback of a Hölder function by an affine map sending the source open set
 into the target open set. -/
@@ -144,8 +151,10 @@ theorem coe_compAffineL (f : CkHolderSpaceOn k α Ω F) :
 theorem iteratedFDeriv_compAffineL (f : CkHolderSpaceOn k α Ω F)
     (i : Fin (k + 1)) (x : Ω') :
     (compAffineL e c hmap f).iteratedFDeriv i x =
-      (f.iteratedFDeriv i ⟨c + e x, hmap x.property⟩).compContinuousLinearMap (fun _ ↦ e) :=
-  iteratedFDeriv_affineComp e c hmap f i x
+      (f.iteratedFDeriv i ⟨c + e x, hmap x.property⟩).compContinuousLinearMap (fun _ ↦ e) := by
+  simpa only [compAffineL, LinearMap.mkContinuous_apply, affineCompLinear, LinearMap.coe_mk,
+    AddHom.coe_mk, pullbackJet, ContinuousMultilinearMap.compContinuousLinearMapL_apply] using
+    iteratedFDeriv_affineComp e c hmap f i x
 
 /-- An explicit operator-norm bound, independent of the translation and the domains. -/
 theorem norm_compAffineL_le :
@@ -176,6 +185,25 @@ def compAffineCLE (e : E' ≃L[ℝ] E) (c : E)
     apply ContinuousLinearMap.ext <;> intro f <;> apply ext <;> intro x <;>
     simp only [ContinuousLinearMap.comp_apply, compAffineL_apply]
   all_goals simp
+
+/-- The continuous linear map underlying the affine equivalence is the forward pullback. -/
+@[simp]
+theorem toContinuousLinearMap_compAffineCLE (e : E' ≃L[ℝ] E) (c : E)
+    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω') :
+    (compAffineCLE (k := k) (α := α) (F := F) e c hmap hinv).toContinuousLinearMap =
+      compAffineL (e : E' →L[ℝ] E) c hmap := by
+  rw [compAffineCLE, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
+
+/-- The continuous linear map underlying the inverse equivalence is the inverse pullback. -/
+@[simp]
+theorem toContinuousLinearMap_compAffineCLE_symm (e : E' ≃L[ℝ] E) (c : E)
+    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω') :
+    (compAffineCLE (k := k) (α := α) (F := F) e c hmap hinv).symm.toContinuousLinearMap =
+      compAffineL (e.symm : E →L[ℝ] E') (-e.symm c) hinv := by
+  rw [compAffineCLE, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
+    ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
 
 /-- The affine equivalence acts by precomposition with the forward affine map. -/
 @[simp]
