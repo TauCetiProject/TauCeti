@@ -29,6 +29,8 @@ Assembled over all `d`, these maps form the algebra map `Λ_R → QSym_R` of
 `AlgHom.toQuasisymmetricFunction` defined by the character `f ↦ f(1)`, and it is the inclusion
 `ι` of the symmetric functions into the quasisymmetric functions
 (`TauCeti.SymmetricFunction.toQuasisymmetricFunction_eval_one`).
+The inclusion `ι` also commutes with the evaluations at finite families
+(`TauCeti.SymmetricFunction.eval_toQuasisymmetricFunction`).
 
 ## References
 
@@ -42,6 +44,14 @@ public section
 open DirectSum MvPolynomial WithConv
 
 namespace TauCeti.SymmetricFunction
+
+/-- **`ι` commutes with the evaluations**: evaluating the quasisymmetric function defined by a
+symmetric function at a finite family `a` is evaluating the symmetric function at `a`. -/
+@[simp]
+theorem eval_toQuasisymmetricFunction {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] {d : ℕ} (a : Fin d → A) (x : SymmetricFunction R) :
+    QuasisymmetricFunction.eval R a (toQuasisymmetricFunction R x) = eval R a x := by
+  rw [QuasisymmetricFunction.eval_apply, specialization_toQuasisymmetricFunction, eval_apply]
 
 variable (R : Type*) [CommRing R]
 
