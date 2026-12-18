@@ -22,6 +22,8 @@ special case of a theorem of Plesník.
 
 ## Main results
 
+* `SimpleGraph.exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary`:
+  under the same hypotheses, deleting fewer than `Δ(G)` edges leaves a perfect matching.
 * `SimpleGraph.exists_isPerfectMatching_adj_of_maxDegree_le_card_edgeBoundary`: in a finite graph
   of even order in which every nonempty proper vertex set has at least `Δ(G)` boundary pairs,
   every edge lies in a perfect matching.
@@ -44,7 +46,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 /-- Let `G` have even order, with every nonempty proper vertex set having at least `Δ(G)` boundary
 pairs. If the adjacent pairs of `G` that are not adjacent in `H` lie in a set `F` of fewer than
 `2 Δ(G)` pairs, then `H` satisfies Tutte's condition. -/
-private lemma not_isTutteViolator_of_maxDegree_le_card_edgeBoundary
+lemma not_isTutteViolator_of_maxDegree_le_card_edgeBoundary
     (hb : ∀ S : Finset V, S.Nonempty → S ≠ univ → G.maxDegree ≤ #(G.edgeBoundary S))
     (heven : Even (Fintype.card V)) {H : SimpleGraph V} (F : Finset (V × V))
     (hFcard : #F < 2 * G.maxDegree) (hF : ∀ x y, G.Adj x y → ¬H.Adj x y → (x, y) ∈ F)
@@ -76,6 +78,41 @@ private lemma not_isTutteViolator_of_maxDegree_le_card_edgeBoundary
   rw [Nat.add_mul, Nat.mul_comm #U] at h1
   omega
 
+/-- **Plesník's theorem**, in the form used here: in a finite graph of even order in which every
+nonempty proper vertex set has at least `Δ(G)` boundary pairs, deleting fewer than `Δ(G)` edges
+leaves a perfect matching. -/
+theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
+    (hb : ∀ S : Finset V, S.Nonempty → S ≠ univ → G.maxDegree ≤ #(G.edgeBoundary S))
+    (heven : Even (Fintype.card V)) {F : Set (Sym2 V)} (hF : F.ncard < G.maxDegree) :
+    ∃ M : (G.deleteEdges F).Subgraph, M.IsPerfectMatching := by
+  classical
+  set P := (univ : Finset (V × V)).filter fun q ↦ G.Adj q.1 q.2 ∧ s(q.1, q.2) ∈ F with hP
+  -- Each deleted edge gives at most two ordered pairs, so `P` has fewer than `2 Δ(G)` pairs.
+  have hPcard : #P < 2 * G.maxDegree := by
+    let f : V × V → Sym2 V := fun q ↦ s(q.1, q.2)
+    have himg : P.image f ⊆ F.toFinset := by
+      intro e he
+      obtain ⟨q, hq, rfl⟩ := mem_image.1 he
+      exact Set.mem_toFinset.2 (mem_filter.1 hq).2.2
+    have hfib : #P ≤ 2 * #(P.image f) := by
+      rw [card_eq_sum_card_image f P]
+      refine (sum_le_sum fun e he => ?_).trans_eq (by rw [sum_const, smul_eq_mul, mul_comm])
+      obtain ⟨q, -, rfl⟩ := mem_image.1 he
+      refine (card_le_card (t := {q, q.swap}) fun r hr => ?_).trans card_le_two
+      simp only [mem_filter] at hr
+      have := hr.2
+      simp only [f, Sym2.eq, Sym2.rel_iff', Prod.mk.injEq, Prod.swap_prod_mk] at this
+      simpa [Prod.ext_iff, or_comm] using this
+    have hle := card_le_card himg
+    have hFc : #F.toFinset < G.maxDegree := by
+      rw [Set.ncard_eq_toFinset_card'] at hF
+      simpa using hF
+    omega
+  refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven P hPcard ?_)
+  intro x y hxy hn
+  rw [deleteEdges_adj, not_and_or, not_not] at hn
+  exact mem_filter.2 ⟨mem_univ _, hxy, hn.resolve_left (not_not.2 hxy)⟩
+
 /-- **Every edge lies in a perfect matching** (a special case of Plesník's theorem). In a finite
 graph of even order in which every nonempty proper vertex set has at least `Δ(G)` boundary pairs,
 every edge `uv` lies in a perfect matching. -/
@@ -87,32 +124,14 @@ theorem exists_isPerfectMatching_adj_of_maxDegree_le_card_edgeBoundary
   -- `H` is `G` without the edges at `u` other than `uv`.
   set H := G.deleteEdges (G.incidenceSet u \ {s(u, v)}) with hH
   have hHG : H ≤ G := deleteEdges_le _
-  -- The deleted edges, as ordered pairs: fewer than `2 Δ(G)` of them.
-  set N := (G.neighborFinset u).erase v
-  have hF : #(N.image (Prod.mk u) ∪ N.image fun w ↦ (w, u)) < 2 * G.maxDegree := by
-    have hN : #N = G.degree u - 1 := by
-      rw [card_erase_of_mem ((G.mem_neighborFinset u v).2 huv), card_neighborFinset_eq_degree]
-    have h1 := card_image_le (s := N) (f := Prod.mk u)
-    have h2 := card_image_le (s := N) (f := fun w ↦ (w, u))
-    have h3 := card_union_le (N.image (Prod.mk u)) (N.image fun w ↦ (w, u))
-    have hdeg := G.degree_le_maxDegree u
-    have hpos := G.degree_pos_iff_exists_adj u |>.2 ⟨v, huv⟩
+  -- Fewer than `Δ(G)` edges are deleted: the edges at `u` other than `uv`.
+  have hF : (G.incidenceSet u \ {s(u, v)}).ncard < G.maxDegree := by
+    rw [Set.ncard_sdiff_singleton_of_mem ((G.mem_incidenceSet u v).2 huv), ncard_incidenceSet]
+    have := G.degree_le_maxDegree u
+    have := G.degree_pos_iff_exists_adj u |>.2 ⟨v, huv⟩
     omega
-  obtain ⟨M, hM⟩ : ∃ M : H.Subgraph, M.IsPerfectMatching := by
-    refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven _ hF ?_)
-    intro x y hxy hn
-    -- A deleted pair `(x, y)` is an edge at `u` other than `uv`.
-    simp only [hH, deleteEdges_adj, hxy, true_and, not_not, Set.mem_sdiff,
-      mk'_mem_incidenceSet_iff, Set.mem_singleton_iff] at hn
-    obtain ⟨hx | hy, hne⟩ := hn
-    · rw [← hx] at hxy hne ⊢
-      refine mem_union_left _ (mem_image_of_mem _ (mem_erase.2 ⟨fun h ↦ hne ?_, ?_⟩))
-      · rw [h]
-      · exact (G.mem_neighborFinset _ _).2 hxy
-    · rw [← hy] at hxy hne ⊢
-      refine mem_union_right _ (mem_image.2 ⟨x, mem_erase.2 ⟨fun h ↦ hne ?_, ?_⟩, rfl⟩)
-      · rw [h, Sym2.eq_swap]
-      · exact (G.mem_neighborFinset _ _).2 hxy.symm
+  obtain ⟨M, hM⟩ : ∃ M : H.Subgraph, M.IsPerfectMatching :=
+    exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary hb heven hF
   -- A perfect matching of `H` matches `u` to `v`, and is a perfect matching of `G`.
   obtain ⟨w, hw, -⟩ := hM.1 (hM.2 u)
   obtain rfl : w = v := by
