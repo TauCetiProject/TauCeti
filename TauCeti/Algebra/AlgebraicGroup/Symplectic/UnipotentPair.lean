@@ -20,9 +20,14 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 For two homomorphisms to a symplectic group with surjective differentials,
 an unbalanced unipotent pair rules out the graph case for the joint differential.
-This uses the hypothesis that Lie automorphisms are realized by isometries.
 For a closed subgroup of the square in characteristic zero, surjectivity on
-geometric points suffices and the defining Hopf ideal is then zero.
+geometric points suffices and the defining Hopf ideal is then zero. The unipotent
+pair is required at a rational point over the base field.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  §2.7, Lemma 2.12 (the two-factor argument).
 -/
 
 public section
@@ -63,10 +68,6 @@ variable [Field K]
 /-- Joint surjectivity from an unbalanced unipotent pair, with the adjoint
 stability of the image supplied by equivariance of the differentials. -/
 theorem surjective_tangent_pair_of_unipotent_pair [NeZero (2 : K)] [Algebra R K]
-    (hinner : ∀ φ : skewAdjointLieSubalgebra (Matrix.toBilin' (JFin m K)) ≃ₗ⁅K⁆
-        skewAdjointLieSubalgebra (Matrix.toBilin' (JFin m K)),
-      ∃ h : (Matrix.toBilin' (JFin m K)).IsometryEquiv (Matrix.toBilin' (JFin m K)),
-        ∀ X, (φ X).val = h.toLinearEquiv.lieConj X.val)
     (f g : coordinateHopfAlgebra R m →ₐc[R] H)
     (hf : Surjective (derivationCompLieHom (B := K) f))
     (hg : Surjective (derivationCompLieHom (B := K) g))
@@ -80,7 +81,7 @@ theorem surjective_tangent_pair_of_unipotent_pair [NeZero (2 : K)] [Algebra R K]
   have hB : (Matrix.toBilin' (JFin m K)).IsAlt := by
     intro v
     rw [Matrix.toBilin'_apply', dotProduct_JFin_mulVec_self]
-  refine hB.surjective_prod_of_unipotent_pair nondegenerate_JFin.toBilin' hinner
+  refine hB.surjective_prod_of_unipotent_pair nondegenerate_JFin.toBilin'
     (tangentLieEquivSkewAdjoint m) _ _ hf hg (a := standardIsometry a)
     (b := standardIsometry b) ha hb hne ?_
   intro d
@@ -89,16 +90,11 @@ theorem surjective_tangent_pair_of_unipotent_pair [NeZero (2 : K)] [Algebra R K]
 
 /-- **An unbalanced unipotent pair forces the full product.** Let a closed subgroup of
 the square of the standard symplectic group project surjectively on geometric points
-to each factor. Assume every automorphism of the symplectic Lie algebra over the base
-field is realized by an isometry. If the subgroup contains a rational point with
+to each factor. If the subgroup contains a rational point with
 unipotent projections having fixed spaces of different dimensions, its Lie algebra
 is the full product and its defining Hopf ideal is zero. -/
 theorem eq_bot_of_unipotent_pair [CharZero K] {L : Type*} [Field L] [Algebra K L]
     [IsAlgClosed L]
-    (hinner : ∀ φ : skewAdjointLieSubalgebra (Matrix.toBilin' (JFin m K)) ≃ₗ⁅K⁆
-        skewAdjointLieSubalgebra (Matrix.toBilin' (JFin m K)),
-      ∃ h : (Matrix.toBilin' (JFin m K)).IsometryEquiv (Matrix.toBilin' (JFin m K)),
-        ∀ X, (φ X).val = h.toLinearEquiv.lieConj X.val)
     (I : HopfIdeal K (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m)) :
     let q := Bialgebra.Quotient.mkBialgHom I.toIdeal
     let f := q.comp (Bialgebra.TensorProduct.includeLeft
@@ -122,7 +118,7 @@ theorem eq_bot_of_unipotent_pair [CharZero K] {L : Type*} [Field L] [Algebra K L
     apply I.lieSubalgebra_eq_top_of_surjective_prod
     let A := (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) ⧸ I.toIdeal
     have hp := surjective_tangent_pair_of_unipotent_pair (R := K) (K := K) (m := m)
-      (H := A) hinner f g
+      (H := A) f g
     have d {T : Type u} [CommRing T] [_root_.HopfAlgebra K T]
         (p : coordinateHopfAlgebra K m →ₐc[K] T)
         (hs : Surjective (BialgHom.mapDomain (A := L) p)) :
