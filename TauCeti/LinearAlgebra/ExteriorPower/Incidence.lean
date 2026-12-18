@@ -49,7 +49,7 @@ def wedgeIncidence (U : Submodule K W) (n : ℕ) : Submodule K (⋀[K]^n W) wher
       ∀ u ∈ U, ExteriorAlgebra.ι K u * (p : ExteriorAlgebra K W) = 0 := Iff.rfl
 
 /-- More incidence equations give a smaller solution space. -/
-theorem wedgeIncidence_anti (n : ℕ) :
+theorem wedgeIncidence_antitone (n : ℕ) :
     Antitone (fun U : Submodule K W ↦ U.wedgeIncidence n) :=
   fun _ _ h _ hp u hu ↦ hp u (h hu)
 
@@ -61,8 +61,8 @@ theorem wedgeIncidence_anti (n : ℕ) :
 /-- Incidence with a sum of submodules is incidence with both summands. -/
 theorem wedgeIncidence_sup (U U' : Submodule K W) (n : ℕ) :
     (U ⊔ U').wedgeIncidence n = U.wedgeIncidence n ⊓ U'.wedgeIncidence n := by
-  refine le_antisymm (le_inf (wedgeIncidence_anti n le_sup_left)
-    (wedgeIncidence_anti n le_sup_right)) ?_
+  refine le_antisymm (le_inf (wedgeIncidence_antitone n le_sup_left)
+    (wedgeIncidence_antitone n le_sup_right)) ?_
   intro p hp u hu
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_sup.mp hu
   rw [map_add, add_mul, hp.1 a ha, hp.2 b hb, add_zero]

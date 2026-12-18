@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation
+public import TauCeti.Analysis.Sobolev.BesselPotential.ImaginaryOrder
+public import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.Sobolev
+import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
+import TauCeti.Analysis.Sobolev.BesselPotential.Friedrichs
 import TauCeti.Analysis.RCLike.NormSMul
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
@@ -46,7 +50,7 @@ For `ε > 0` and `j ≥ 0` it proves the bounds of Bona and Smith on these molli
   `BesselPotentialSpace.tendstoUniformlyOn_rpow_neg_mul_norm_mollifierCLM_sub`). They are not
   uniform on bounded sets: the factor `ε ^ j ⟨ξ⟩ ^ j θ(ε ξ)` is not small at `‖ξ‖ ≈ 1 / ε`.
 
-The limits are dominated convergence on the Fourier side
+The little-o limits are dominated convergence on the Fourier side
 (`BesselPotentialSpace.tendsto_norm_of_coeFn_fourier_toLp`): the rescaled symbols are bounded
 uniformly in `ε ∈ (0, 1]` by the constants of the first two bounds and tend to `0` pointwise.
 Uniformity on compact sets follows since a uniformly bounded family of operators converging
@@ -58,8 +62,27 @@ quasilinear evolution equations on their data: one solves with the mollified dat
 which lie in `H^{s+1}` with norm `O(ε⁻¹)`, and compares the solutions for two values of `ε` in
 `L²`, where the data differ by `o(ε ^ s)`.
 
-Neither the radial symmetry of `θ` nor real values of `θ` are needed here; `θ = 1` near `0` is
-needed only for the approximation statements. For `ε = 0` the symbol `θ 0` need not map `Hˢ` into
+The mollifiers also have the structure the Bona–Smith method uses:
+
+* `J_ε` commutes with directional derivatives
+  (`BesselPotentialSpace.lineDerivCLM_mollifierCLM`) and with the Bessel potentials
+  (`BesselPotentialSpace.besselPotentialCLM_mollifierCLM`).
+* For real-valued `θ` it is self-adjoint on every `Hˢ`, in particular on `L² = H⁰`
+  (`BesselPotentialSpace.inner_mollifierCLM_left`); if `θ (-η) = conj (θ η)`, for instance for
+  real even `θ`, it commutes with conjugation of the values, so it preserves real fields
+  (`BesselPotentialSpace.mollifierCLM_conjPostcomp`).
+* `‖J_ε u‖_r ≤ ‖θ‖_∞ ‖u‖_s` for `r ≤ s`, uniformly in `ε`
+  (`BesselPotentialSpace.norm_mollifierCLM_apply_le_of_le`), and if only `θ 0 = 1`,
+  `J_ε u → u` in `Hˢ` as `ε → 0`, `ε ≠ 0` (`BesselPotentialSpace.tendsto_mollifierCLM_self`).
+* If `θ = 1` on the closed ball of radius `c` and `û` vanishes outside the ball of radius `N`,
+  then `J_ε u = u` once `|ε| N ≤ c`
+  (`BesselPotentialSpace.mollifierCLM_eq_self_of_truncationCLM_eq`).
+
+The smoothing and approximation bounds and their little-o forms need neither radial symmetry nor
+real values of `θ`, and among them only the approximation statements need `θ = 1` near `0`. The
+structure results state the conditions on `θ` they need: real values for self-adjointness,
+`θ (-η) = conj (θ η)` for the commutation with conjugation, `θ 0 = 1` for `J_ε u → u`, and `θ = 1`
+on a closed ball for `J_ε u = u`. For `ε = 0` the symbol `θ 0` need not map `Hˢ` into
 `Hʳ`, and `mollifierCLM θ 0 r s` is the junk value `0`.
 
 ## References
@@ -74,7 +97,7 @@ noncomputable section
 
 open MeasureTheory Filter Topology Set
 open FourierTransform TemperedDistribution
-open scoped ENNReal NNReal BesselPotentialSpace SchwartzMap
+open scoped ENNReal NNReal BesselPotentialSpace SchwartzMap ComplexConjugate InnerProductSpace
 
 namespace BesselPotentialSpace
 
@@ -215,6 +238,114 @@ theorem inclusion_mollifierCLM {r' : ℝ} (θ : 𝓢(E, ℂ)) (ε : ℝ) (h : r'
 theorem mollifierCLM_inclusion {s' : ℝ} (θ : 𝓢(E, ℂ)) (ε : ℝ) (h : s' ≤ s) (u : H^{s}(E, F)) :
     mollifierCLM θ ε r s' (inclusion h u) = mollifierCLM θ ε r s u :=
   ext (toDistr_mollifierCLM_eq_of_toDistr_eq θ ε (toDistr_inclusion h u))
+
+/-! ### Structure -/
+
+/-- **Mollifiers commute with directional derivatives**: `∂_v J_ε u = J_ε ∂_v u`. -/
+theorem lineDerivCLM_mollifierCLM (θ : 𝓢(E, ℂ)) (ε : ℝ) (v : E) (u : H^{s + 1}(E, F)) :
+    lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v (mollifierCLM θ ε (r + 1) (s + 1) u) =
+      mollifierCLM θ ε r s (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v u) := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [mollifierCLM_zero, zero_apply, map_zero]
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_lineDerivCLM v (mollifierCLM θ ε (r + 1) (s + 1) u),
+    coeFn_fourier_toLp_mollifierCLM (r := r + 1) θ hε u,
+    coeFn_fourier_toLp_mollifierCLM (r := r) θ hε
+      (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v u),
+    coeFn_fourier_toLp_lineDerivCLM v u] with ξ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, add_sub_add_right_eq_sub, smul_comm]
+
+/-- **Mollifiers commute with the Bessel potentials**: `Λᶻ J_ε u = J_ε Λᶻ u` in `H^{r - re z}` for
+`u ∈ Hˢ`, every complex order `z`, in particular every real one, and every `ε`. -/
+theorem besselPotentialCLM_mollifierCLM (θ : 𝓢(E, ℂ)) (ε : ℝ) (z : ℂ) (u : H^{s}(E, F)) :
+    besselPotentialCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top z (mollifierCLM θ ε r s u) =
+      mollifierCLM θ ε (r - z.re) (s - z.re)
+        (besselPotentialCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top z u) := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [mollifierCLM_zero, zero_apply, map_zero]
+  have hθ : (fun ξ : E ↦ θ (ε • ξ)).HasTemperateGrowth := by fun_prop
+  have hz := TauCeti.hasTemperateGrowth_japaneseBracketCpow (H := E) z
+  refine ext ?_
+  rw [toDistr_besselPotentialCLM, toDistr_mollifierCLM θ hε, toDistr_mollifierCLM θ hε,
+    toDistr_besselPotentialCLM, fourierMultiplierCLM_fourierMultiplierCLM_apply hθ hz,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply hz hθ, mul_comm]
+
+/-- **Self-adjointness.** For real-valued `θ` the mollifier is self-adjoint on every `Hˢ`, in
+particular on `L² = H⁰`. -/
+theorem inner_mollifierCLM_left {θ : 𝓢(E, ℂ)} (hθ : ∀ η, conj (θ η) = θ η) (ε : ℝ)
+    (u v : H^{s}(E, F)) :
+    ⟪mollifierCLM θ ε s s u, v⟫_ℂ = ⟪u, mollifierCLM θ ε s s v⟫_ℂ := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [mollifierCLM_zero, zero_apply, inner_zero_left, inner_zero_right]
+  refine inner_fourierMultiplierLinftyCLM_left (Lp.ext ?_) u v
+  filter_upwards [Lp.coeFn_star (mollifierSymbolLinfty θ ε (s - s)),
+    coeFn_mollifierSymbolLinfty θ hε (s - s)] with ξ h₁ h₂
+  rw [h₁, Pi.star_apply, h₂, mollifierSymbol_apply, Complex.star_def, map_mul,
+    Complex.conj_ofReal, hθ]
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G] in
+/-- If `θ (-η) = conj (θ η)`, for instance if `θ` is real and even, the mollifier commutes with a
+conjugate-linear map applied to the values. So it commutes with complex conjugation, and maps
+real-valued functions to real-valued functions. -/
+theorem mollifierCLM_conjPostcomp {θ : 𝓢(E, ℂ)} (hθ : ∀ η, conj (θ (-η)) = θ η) (ε : ℝ)
+    (L : F →L⋆[ℂ] G) (u : H^{s}(E, F)) :
+    mollifierCLM θ ε r s (conjPostcomp E s 2 L u) =
+      conjPostcomp E r 2 L (mollifierCLM θ ε r s u) := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [mollifierCLM_zero, zero_apply, map_zero]
+  exact fourierMultiplierLinftyCLM_conjPostcomp
+    (Lp.ae_eq_conj_neg_of_ae_eq (coeFn_mollifierSymbolLinfty θ hε (r - s)) fun ξ ↦ by
+      rw [mollifierSymbol_apply, mollifierSymbol_apply, map_mul, Complex.conj_ofReal, norm_neg,
+        smul_neg, hθ]) L u
+
+/-- **The mollifiers are uniformly bounded.** From `Hˢ` to `Hʳ`, `r ≤ s`, the mollifier has norm
+at most `sup ‖θ‖`, for every `ε`. -/
+theorem norm_mollifierCLM_apply_le_of_le (θ : 𝓢(E, ℂ)) (h : r ≤ s) (ε : ℝ) (u : H^{s}(E, F)) :
+    ‖mollifierCLM θ ε r s u‖ ≤ SchwartzMap.seminorm ℝ 0 0 θ * ‖u‖ := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · rw [mollifierCLM_zero, zero_apply, norm_zero]
+    positivity
+  refine norm_le_of_fourier_toLp ?_
+  filter_upwards [coeFn_fourier_toLp_mollifierCLM θ hε u] with ξ hξ
+  rw [hξ, norm_smul]
+  gcongr
+  rw [mollifierSymbol_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  exact (mul_le_of_le_one_right (norm_nonneg _)
+    (TauCeti.one_add_norm_sq_rpow_le_one ξ (sub_nonpos.2 h))).trans
+    (SchwartzMap.norm_le_seminorm ℝ θ _)
+
+/-- **Convergence to the identity.** If `θ 0 = 1`, then `J_ε u → u` in `Hˢ` as `ε → 0`, `ε ≠ 0`,
+for every `u ∈ Hˢ`. -/
+theorem tendsto_mollifierCLM_self {θ : 𝓢(E, ℂ)} (hθ : θ 0 = 1) (u : H^{s}(E, F)) :
+    Tendsto (fun ε ↦ mollifierCLM θ ε s s u) (𝓝[≠] 0) (𝓝 u) := by
+  obtain ⟨w, hw, hlim⟩ := exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le_and_tendsto s θ
+    hθ u.bessel_toDistr_eq_toLp
+  have h := ((toLpₗᵢ E F s 2).symm.continuous.tendsto _).comp
+    (hlim.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ)))
+  rw [toLpₗᵢ_symm_apply_eq_ofLp, ofLp_toLp] at h
+  refine h.congr' (eventually_nhdsWithin_of_forall fun ε (hε : ε ≠ 0) ↦ ext ?_)
+  rw [Function.comp_apply, toLpₗᵢ_symm_apply_eq_ofLp, toDistr_ofLp, ← (hw ε).1,
+    toDistr_mollifierCLM θ hε]
+  simp
+
+/-- **Band-limited functions.** If `θ = 1` on the closed ball of radius `c` and `u ∈ Hˢ` has only
+frequencies `‖ξ‖ ≤ N`, then `J_ε u = u` for `ε ≠ 0` with `|ε| N ≤ c`. -/
+theorem mollifierCLM_eq_self_of_truncationCLM_eq {θ : 𝓢(E, ℂ)} {c N ε : ℝ}
+    (hθ : ∀ η ∈ Metric.closedBall (0 : E) c, θ η = 1) (hε₀ : ε ≠ 0) (hε : |ε| * N ≤ c)
+    {u : H^{s}(E, F)} (hu : truncationCLM N s s u = u) : mollifierCLM θ ε s s u = u := by
+  refine ext_of_fourier_toLp_ae_eq ?_
+  have h := coeFn_fourier_toLp_truncationCLM (r := s) N u
+  rw [hu] at h
+  filter_upwards [coeFn_fourier_toLp_mollifierCLM (r := s) θ hε₀ u, h] with ξ h₁ h₂
+  rw [h₁]
+  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
+  · have hξc : ε • ξ ∈ Metric.closedBall (0 : E) c := by
+      rw [mem_closedBall_zero_iff] at hξ ⊢
+      rw [norm_smul, Real.norm_eq_abs]
+      exact (mul_le_mul_of_nonneg_left hξ (abs_nonneg ε)).trans hε
+    rw [mollifierSymbol_apply, hθ _ hξc]
+    simp
+  · rw [h₂, truncationSymbol_of_notMem hξ, zero_smul, smul_zero]
 
 /-! ### The smoothing and approximation bounds -/
 
