@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Smooth
 public import TauCeti.AlgebraicGeometry.RationalPoint.Degree
-import TauCeti.AlgebraicGeometry.Curves.HighDegree
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 
