@@ -31,7 +31,8 @@ theorem isNilpotentLog_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Ma
   have hpow (k : ℕ) : (Mᵀ - 1) ^ k = ((M - 1) ^ k)ᵀ := by
     rw [transpose_pow, transpose_sub, transpose_one]
   have hclass : nilpotencyClass (Mᵀ - 1) = nilpotencyClass (M - 1) := by
-    rw [← transpose_one (n := n) (α := A), ← transpose_sub, nilpotencyClass_transpose, transpose_one]
+    rw [← transpose_one (n := n) (α := A), ← transpose_sub,
+      nilpotencyClass_transpose, transpose_one]
   rw [IsNilpotent.log_def, IsNilpotent.log_def, hclass, transpose_sum]
   simp only [hpow, transpose_smul]
 
@@ -39,6 +40,7 @@ theorem isNilpotentLog_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Ma
 theorem isNilpotentExp_transpose {A : Type*} [CommRing A] [Module ℚ A]
     (M : Matrix n n A) :
     IsNilpotent.exp Mᵀ = (IsNilpotent.exp M)ᵀ := by
-  simp only [IsNilpotent.exp, nilpotencyClass_transpose, transpose_sum, transpose_smul, transpose_pow]
+  simp only [IsNilpotent.exp, nilpotencyClass_transpose, transpose_sum,
+    transpose_smul, transpose_pow]
 
 end Matrix

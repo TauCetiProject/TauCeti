@@ -26,7 +26,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 open scoped Kronecker in
 /-- The logarithm of a Kronecker product of unipotent matrices is the sum of the two
 logarithms acting on the respective tensor factors. -/
-theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m] [CommRing A] [Algebra ℚ A]
+theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
+    [CommRing A] [Algebra ℚ A]
     {X : Matrix n n A} {Y : Matrix m m A} (hX : IsNilpotent (X - 1)) (hY : IsNilpotent (Y - 1)) :
     IsNilpotent.log (X ⊗ₖ Y) = IsNilpotent.log X ⊗ₖ 1 + 1 ⊗ₖ IsNilpotent.log Y := by
   let L := kroneckerOneAlgHom A m (α := A) (m := n)
