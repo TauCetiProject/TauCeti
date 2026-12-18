@@ -49,9 +49,7 @@ noncomputable def fundamentalGroupMulEquiv :
 @[simp]
 theorem fundamentalGroupMulEquiv_apply (a : FundamentalGroup X x) :
     e.fundamentalGroupMulEquiv x a = FundamentalGroup.map e.toFun x a := by
-  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    HomotopyGroup.mulEquivOfHomotopyEquiv_apply, HomotopyGroup.pi1MulEquivFundamentalGroup_map,
-    FundamentalGroup.mapOfEq_rfl, MulEquiv.apply_symm_apply]
+  simp [fundamentalGroupMulEquiv]
 
 /-- In dimension one, the inverse applies the map induced by `e.invFun` and then transports
 along the trace of the homotopy from `e.invFun ∘ e.toFun` to the identity. -/
@@ -63,8 +61,7 @@ theorem fundamentalGroupMulEquiv_symm_apply (b : FundamentalGroup Y (e.toFun x))
           ((e.left_inv.some.evalAt x).cast (ContinuousMap.comp_apply e.invFun e.toFun x).symm
             (ContinuousMap.id_apply x).symm)
           (HomotopyGroup.map e.invFun rfl (pi1MulEquivFundamentalGroup.symm b))) := by
-  rw [fundamentalGroupMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_trans_apply,
-    MulEquiv.symm_symm, HomotopyGroup.mulEquivOfHomotopyEquiv_symm_apply]
+  simp [fundamentalGroupMulEquiv]
 
 /-- The forward map of a homotopy equivalence is bijective on fundamental groups. -/
 theorem fundamentalGroup_map_bijective :
