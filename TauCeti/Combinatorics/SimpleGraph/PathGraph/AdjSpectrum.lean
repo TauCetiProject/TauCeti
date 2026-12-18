@@ -91,19 +91,6 @@ theorem pathSinVec_ne_zero {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) : pathSin
     nlinarith [pi_pos]
   linarith [sin_pos_of_pos_of_lt_pi hpos hlt]
 
-/-- Telescoping identity `2 sin θ ∑_{m < n} cos (2 θ (m + 1)) = sin ((2 n + 1) θ) - sin θ`. -/
-private theorem two_mul_sin_mul_sum_cos (θ : ℝ) (n : ℕ) :
-    2 * sin θ * ∑ m ∈ range n, cos (2 * θ * (m + 1)) = sin ((2 * n + 1) * θ) - sin θ := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [sum_range_succ, mul_add, ih]
-    have h1 : (2 * ((k + 1 : ℕ) : ℝ) + 1) * θ = 2 * θ * ((k : ℝ) + 1) + θ := by
-      push_cast; ring
-    have h2 : (2 * (k : ℝ) + 1) * θ = 2 * θ * ((k : ℝ) + 1) - θ := by ring
-    rw [h1, h2, sin_add, sin_sub]
-    ring
-
 /-- For `1 ≤ j ≤ n`, the sine vector `pathSinVec n j` has squared norm `(n + 1) / 2`. -/
 theorem sum_sq_pathSinVec {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) :
     ∑ x : Fin n, pathSinVec n j x ^ 2 = ((n : ℝ) + 1) / 2 := by
@@ -118,13 +105,20 @@ theorem sum_sq_pathSinVec {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) :
     nlinarith [Real.pi_pos]
   have hsin : 0 < sin θ := sin_pos_of_pos_of_lt_pi hθpos hθlt
   have hcos : ∑ m ∈ range n, cos (2 * θ * (m + 1)) = -1 := by
-    have h := two_mul_sin_mul_sum_cos θ n
-    have hper : sin ((2 * (n : ℝ) + 1) * θ) = - sin θ := by
-      have : (2 * (n : ℝ) + 1) * θ = (j : ℝ) * (2 * π) - θ := by
-        rw [hθ]; field_simp; ring
-      rw [this, Real.sin_nat_mul_two_pi_sub]
-    rw [hper] at h
-    have h' : 2 * sin θ * (∑ m ∈ range n, cos (2 * θ * (m + 1)) + 1) = 0 := by linarith
+    have hk : ((n : ℝ) + 1) * θ = π * j := by
+      rw [hθ]; field_simp
+    have h := Real.sin_mul_sum_cos n (2 * θ) (2 * θ)
+    have h1 : (n : ℝ) * (2 * θ) / 2 = j * π - θ := by linear_combination hk
+    have h2 : ((n : ℝ) - 1) * (2 * θ) / 2 + 2 * θ = j * π := by linear_combination hk
+    have h3 : 2 * θ / 2 = θ := by ring
+    have hsum : ∑ i ∈ range n, cos (2 * θ * i + 2 * θ) =
+        ∑ m ∈ range n, cos (2 * θ * (m + 1)) :=
+      sum_congr rfl fun i _ => by congr 1; ring
+    have hsq : ((-1 : ℝ) ^ j) * (-1) ^ j = 1 := by
+      rw [← mul_pow]; norm_num
+    rw [h1, h2, h3, hsum, sin_sub, sin_nat_mul_pi, cos_nat_mul_pi, zero_mul, zero_sub] at h
+    have h' : sin θ * (∑ m ∈ range n, cos (2 * θ * (m + 1)) + 1) = 0 := by
+      linear_combination h - (sin θ) * hsq
     rcases mul_eq_zero.mp h' with h0 | h0
     · exact absurd h0 (by positivity)
     · linarith
