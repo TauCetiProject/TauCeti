@@ -66,6 +66,8 @@ a continuous extension of this derivative to the triangle.
 * `TauCeti.eqOn_zero_of_eq_integral_volterra`: a continuous solution on `[a, T]` of the
   homogeneous equation `e(t) = ∫ₐᵗ K(t, v) e(v) dv` vanishes.
 * `TauCeti.convex_volterraTriangle`: convexity of `D` for every `T`.
+* `ContinuousOn.intervalIntegrable_volterra_mul`: for continuous `K` on `D` and continuous
+  `y` on `[0, T]`, the product `K(t, s) y(s)` is integrable over `[0, t]` for each `t ∈ [0, T]`.
 * `TauCeti.uniqueDiffOn_volterraTriangle`: uniqueness of derivatives on `D` for `T ≠ 0`.
 * `TauCeti.integral_volterra_eq_primitive`: the primitive formula for a moving upper limit.
 * `ContDiffOn.integral_volterra_mul`: integration against a `Cᵐ` kernel gains one derivative
@@ -135,6 +137,16 @@ theorem intervalIntegrable_sub_rpow_mul_volterra_mul {T α : ℝ} (hα1 : α < 1
   rw [uIcc_of_le hxy]
   exact hK.comp (continuousOn_const.prodMk continuousOn_id) fun s hs ↦
     mem_volterraTriangle.2 ⟨hx.trans hs.1, hs.2.trans hy, hτ⟩
+
+/-- For a continuous kernel on the Volterra triangle and a continuous function `y` on
+`[0, T]`, the product `K(t, s) y(s)` is integrable in `s` from zero to each `t ∈ [0, T]`. -/
+theorem _root_.ContinuousOn.intervalIntegrable_volterra_mul {T : ℝ} {K : ℝ → ℝ → ℝ}
+    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) {y : ℝ → ℝ}
+    (hy : ContinuousOn y (Icc 0 T)) {t : ℝ} (ht : t ∈ Icc 0 T) :
+    IntervalIntegrable (fun s ↦ K t s * y s) volume 0 t := by
+  simpa only [neg_zero, Real.rpow_zero, one_mul] using
+    intervalIntegrable_sub_rpow_mul_volterra_mul zero_lt_one hK le_rfl ht.1 le_rfl ht.2
+      (hy.mono (Icc_subset_Icc_right ht.2))
 
 /-! ### Continuous extension of a kernel from the triangle to the plane -/
 
@@ -534,6 +546,29 @@ private theorem integral_mul_add_integral_eq {T : ℝ} {H R : ℝ → ℝ → �
         rw [uIcc_of_le ht.1] at hw
         simp only [← hRH (t, w) ⟨hw.1, hw.2, ht.2⟩]
 
+private theorem continuousOn_volterra_mul {T : ℝ} {y : ℝ → ℝ} {d : ℝ × ℝ → ℝ}
+    (hd : ContinuousOn d (volterraTriangle T)) (hy : ContinuousOn y (Icc 0 T)) :
+    ContinuousOn (Function.uncurry fun v s ↦ d (v, s) * y s) (volterraTriangle T) := by
+  have hm : MapsTo Prod.snd (volterraTriangle T) (Icc 0 T) := by
+    intro p hp
+    obtain ⟨hs, hst, ht⟩ := mem_volterraTriangle.mp hp
+    exact ⟨hs, hst.trans ht⟩
+  simpa only [Function.uncurry_def, Function.comp_def] using
+    hd.fun_mul (hy.comp continuous_snd.continuousOn hm)
+
+private theorem continuousOn_integral_volterra_mul {T : ℝ} {K : ℝ → ℝ → ℝ} {y : ℝ → ℝ}
+    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) (hy : ContinuousOn y (Icc 0 T)) :
+    ContinuousOn (fun t ↦ ∫ s in (0 : ℝ)..t, K t s * y s) (Icc 0 T) := by
+  rcases (Icc (0 : ℝ) T).eq_empty_or_nonempty with hE | hne
+  · rw [hE]
+    exact continuousOn_empty _
+  let F (t s : ℝ) := K t s * y s
+  have hF : ContinuousOn (Function.uncurry F) (volterraTriangle T) := by
+    simpa only [Function.uncurry_apply_pair, F] using continuousOn_volterra_mul hK hy
+  exact (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+    (μ := volume) (a₀ := 0) (continuous_volterraExtend (nonempty_Icc.mp hne) hF)
+    continuous_id).continuousOn.congr fun t ht ↦ (integral_volterraExtend_eq (K := F) ht).symm
+
 /-- **The solution formula.** Let `K` and `R` be continuous on the triangle, with `R` satisfying
 the first resolvent equation, and let `g` be continuous on `[0, T]`. Then
 `y(t) = g(t) + ∫₀ᵗ R(t, s) g(s) ds` is continuous on `[0, T]` and solves the Volterra equation
@@ -546,10 +581,8 @@ theorem volterra_resolvent_solution {T : ℝ} {K R : ℝ → ℝ → ℝ}
     ContinuousOn (fun t ↦ g t + ∫ s in (0 : ℝ)..t, R t s * g s) (Icc 0 T) ∧
       ∀ t ∈ Icc (0 : ℝ) T, g t + ∫ s in (0 : ℝ)..t, R t s * g s =
         g t + ∫ s in (0 : ℝ)..t, K t s * (g s + ∫ w in (0 : ℝ)..s, R s w * g w) := by
-  rcases (Icc (0 : ℝ) T).eq_empty_or_nonempty with hE | hne
-  · rw [hE]
-    exact ⟨continuousOn_empty _, fun t ht ↦ absurd ht (notMem_empty t)⟩
-  have hT : 0 ≤ T := nonempty_Icc.1 hne
+  refine ⟨hg.add (continuousOn_integral_volterra_mul hR hg), fun t ht ↦ ?_⟩
+  have hT := ht.1.trans ht.2
   have hgc : Continuous fun s ↦ g (max 0 (min T s)) :=
     hg.comp_continuous (by fun_prop) fun s ↦ ⟨le_max_left _ _, max_le hT (min_le_left _ _)⟩
   have hgeq (s : ℝ) (hs : s ∈ Icc 0 T) : g (max 0 (min T s)) = g s := by
@@ -558,18 +591,11 @@ theorem volterra_resolvent_solution {T : ℝ} {K R : ℝ → ℝ → ℝ}
   have hRc := continuous_volterraExtend hT hR
   have hI (t : ℝ) (ht : t ∈ Icc 0 T) :
       ∫ s in (0 : ℝ)..t, volterraExtend T R t s * g (max 0 (min T s)) =
-        ∫ s in (0 : ℝ)..t, R t s * g s := by
-    -- The separate extension of g agrees with its value at the clamped second coordinate.
-    refine Eq.trans ?_ (integral_volterraExtend_eq (K := fun v w ↦ R v w * g w) ht)
-    refine intervalIntegral.integral_congr fun s hs ↦ ?_
-    rw [uIcc_of_le ht.1] at hs
-    simp only [volterraExtend]
-    refine congrArg (R _ _ * ·) ?_
-    rw [volterraClamp_eq_of_mem (p := (t, s)) (mem_volterraTriangle.mpr ⟨hs.1, hs.2, ht.2⟩)]
-    exact hgeq s ⟨hs.1, hs.2.trans ht.2⟩
-  refine ⟨hg.add ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
-    (hRc.mul (hgc.comp continuous_snd)) continuous_id).continuousOn.congr
-      fun t ht ↦ (hI t ht).symm), fun t ht ↦ ?_⟩
+        ∫ s in (0 : ℝ)..t, R t s * g s :=
+    intervalIntegral.integral_congr fun s hs ↦ by
+      rw [uIcc_of_le ht.1] at hs
+      simp only [volterraExtend_eq (⟨hs.1, hs.2, ht.2⟩ : (t, s) ∈ volterraTriangle T),
+        hgeq s ⟨hs.1, hs.2.trans ht.2⟩]
   have h := integral_mul_add_integral_eq hH hRc hgc
     (fun p hp ↦ volterraExtend_eq_add_volterraProd hRK hp) ht
   rw [hI t ht] at h
@@ -599,15 +625,11 @@ theorem volterra_existsUnique_solution {T : ℝ} {K R : ℝ → ℝ → ℝ}
   obtain ⟨hyc, hy⟩ := volterra_resolvent_solution hK hR hRK hg
   refine ⟨fun t ↦ g t + ∫ s in (0 : ℝ)..t, R t s * g s, hyc, hy, fun _ _ ↦ rfl,
     fun u hu hu' t ht ↦ ?_⟩
-  have hint (f : ℝ → ℝ) (hf : ContinuousOn f (Icc 0 T)) (τ : ℝ) (hτ : τ ∈ Icc 0 T) :
-      IntervalIntegrable (fun s ↦ K τ s * f s) volume 0 τ :=
-    ContinuousOn.intervalIntegrable_of_Icc hτ.1
-      ((hK.comp (by fun_prop : ContinuousOn (fun s : ℝ ↦ (τ, s)) (Icc 0 τ))
-        fun s hs ↦ ⟨hs.1, hs.2, hτ.2⟩).mul (hf.mono (Icc_subset_Icc_right hτ.2)))
   have h0 := eqOn_zero_of_eq_integral_volterra le_rfl hK
     (e := fun τ ↦ u τ - (g τ + ∫ s in (0 : ℝ)..τ, R τ s * g s)) (hu.sub hyc) fun τ hτ ↦ by
       rw [hu' τ hτ, hy τ hτ, add_sub_add_left_eq_sub,
-        ← intervalIntegral.integral_sub (hint u hu τ hτ) (hint _ hyc τ hτ)]
+        ← intervalIntegral.integral_sub (hK.intervalIntegrable_volterra_mul hu hτ)
+          (hK.intervalIntegrable_volterra_mul hyc hτ)]
       simp only [mul_sub]
   exact sub_eq_zero.1 (h0 ht)
 
@@ -635,16 +657,6 @@ private theorem mapsTo_volterraTriangle_diag (T : ℝ) :
     MapsTo (fun v ↦ (v, v)) (Icc 0 T) (volterraTriangle T) :=
   fun _ hv ↦ mem_volterraTriangle.mpr ⟨hv.1, le_rfl, hv.2⟩
 
-private theorem continuousOn_volterra_mul {d : ℝ × ℝ → ℝ}
-    (hd : ContinuousOn d (volterraTriangle T)) (hy : ContinuousOn y (Icc 0 T)) :
-    ContinuousOn (Function.uncurry fun v s ↦ d (v, s) * y s) (volterraTriangle T) := by
-  have hm : MapsTo Prod.snd (volterraTriangle T) (Icc 0 T) := by
-    intro p hp
-    obtain ⟨hs, hst, ht⟩ := mem_volterraTriangle.mp hp
-    exact ⟨hs, hst.trans ht⟩
-  simpa only [Function.uncurry_def, Function.comp_def] using
-    hd.fun_mul (hy.comp continuous_snd.continuousOn hm)
-
 /-- Let `K` and `d` be continuous on the triangle and `y` continuous on `[0, T]`. If
 `v ↦ K v s` has derivative `d (v, s)` for `0 < s < v < T`, then the Volterra integral on
 `[0, T]` is the primitive vanishing at zero of `K(v, v) y(v) + ∫₀ᵛ d(v, s) y(s) ds`. -/
@@ -659,10 +671,6 @@ theorem integral_volterra_eq_primitive
       K v v * y v + ∫ s in (0 : ℝ)..v, d (v, s) * y s := by
   let F (v s : ℝ) := d (v, s) * y s
   have he := continuous_volterraExtend (ht.1.trans ht.2) (continuousOn_volterra_mul hd hy)
-  have hrow : IntervalIntegrable (fun s ↦ K t s * y s) volume 0 t := by
-    simpa only [neg_zero, Real.rpow_zero, one_mul] using
-      intervalIntegrable_sub_rpow_mul_volterra_mul zero_lt_one hK le_rfl ht.1 le_rfl ht.2
-        (hy.mono (Icc_subset_Icc_right ht.2))
   have hdiag : ContinuousOn (fun v ↦ K v v * y v) (Icc 0 t) := by
     refine (ContinuousOn.fun_mul ?_ hy).mono (Icc_subset_Icc_right ht.2)
     simpa only [Function.comp_def, Function.uncurry_def, id_eq] using
@@ -676,7 +684,7 @@ theorem integral_volterra_eq_primitive
   rw [intervalIntegral.integral_add (hdiag.intervalIntegrable_of_Icc ht.1)
     (hi.intervalIntegrable _ _), intervalIntegral.integral_integral_swap_triangle
       (he.continuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc)),
-    ← sub_eq_iff_eq_add', ← intervalIntegral.integral_sub hrow
+    ← sub_eq_iff_eq_add', ← intervalIntegral.integral_sub (hK.intervalIntegrable_volterra_mul hy ht)
       (hdiag.intervalIntegrable_of_Icc ht.1)]
   refine intervalIntegral.integral_congr_Ioo_of_le ht.1 fun s hs ↦ ?_
   have hm : MapsTo (fun v ↦ (v, s)) (Icc s t) (volterraTriangle T) :=
@@ -700,13 +708,7 @@ theorem _root_.ContDiffOn.integral_volterra_mul {m : ℕ}
   · induction m generalizing K with
     | zero =>
       rw [Nat.cast_zero, contDiffOn_zero]
-      let F (t s : ℝ) := K t s * y s
-      have hF : ContinuousOn (Function.uncurry F) (volterraTriangle T) := by
-        simpa only [Function.uncurry_apply_pair, F] using
-          continuousOn_volterra_mul hK.continuousOn hy.continuousOn
-      refine (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
-        (μ := volume) (a₀ := 0) (continuous_volterraExtend hT.le hF)
-        continuous_id).continuousOn.congr fun t ht ↦ (integral_volterraExtend_eq (K := F) ht).symm
+      exact continuousOn_integral_volterra_mul hK.continuousOn hy.continuousOn
     | succ n ih =>
       rw [Nat.succ_sub_one] at hy
       rw [Nat.cast_succ] at hK ⊢
