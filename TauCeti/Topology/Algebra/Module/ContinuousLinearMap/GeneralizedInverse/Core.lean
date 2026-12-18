@@ -212,7 +212,8 @@ theorem range_generalizedInverse : (hT.generalizedInverse hC hQ).range = C := by
   refine le_antisymm ?_ fun c hc ↦ ⟨T c, ?_⟩
   · rintro _ ⟨y, rfl⟩
     exact generalizedInverse_apply_mem hT hC hQ y
-  · rw [generalizedInverse_apply_apply, Submodule.projectionL_apply_left hC.symm ⟨c, hc⟩]
+  · rw [coe_coe, generalizedInverse_apply_apply,
+      Submodule.projectionL_apply_left hC.symm ⟨c, hc⟩]
 
 /-- The kernel of the generalized inverse attached to `C` and `Q` is `Q`. -/
 @[simp]
