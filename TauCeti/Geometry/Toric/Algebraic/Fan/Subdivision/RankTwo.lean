@@ -65,7 +65,7 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N �
 private theorem IsIntegralLattice.finrank_span_hull_basis_eq_two (hi : IsIntegralLattice i)
     (b : Module.Basis (Fin 2) ℤ N) :
     Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ {i (b 0), i (b 1)} : Set V)) = 2 := by
-  simpa only [Fin.range_fin_two, Fintype.card_fin] using hi.finrank_span_hull_basis b
+  rw [← Fin.range_fin_two (fun j ↦ i (b j)), hi.finrank_span_hull_basis, Fintype.card_fin]
 
 private theorem IsIntegralLattice.hull_basis_pair_eq_hull_range (hi : IsIntegralLattice i)
     (b : Module.Basis (Fin 2) ℤ N) :
