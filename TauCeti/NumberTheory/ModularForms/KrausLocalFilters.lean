@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Kraus's local coefficient filters
@@ -111,12 +111,9 @@ theorem map_krausLocalFilters_snd (f : R →+* S) (p e : ℕ) (a : R) :
     (krausLocalFilters p e a).2.map f = (krausLocalFilters p e (f a)).2 :=
   congrArg Prod.snd (map_krausLocalFilters f p e a)
 
-end Ring
-
 /-- At exponent one away from two, matching the Euler factors after clearing
 denominators is equivalent to the vanishing of the quadratic in `a`. -/
-theorem krausLocalFilters_snd_mul_eq_iff {R : Type*} [CommRing R] {p : ℕ} (hp : p ≠ 2)
-    {a : R} :
+theorem krausLocalFilters_snd_mul_eq_iff {p : ℕ} (hp : p ≠ 2) {a : R} :
     (krausLocalFilters p 1 a).2 * (1 - C a * X) =
       1 - C (p + 1 : R) * X + C (p : R) * X ^ 2 ↔
       (a - 1) * (a - p) = 0 := by
@@ -125,21 +122,23 @@ theorem krausLocalFilters_snd_mul_eq_iff {R : Type*} [CommRing R] {p : ℕ} (hp 
       1 - C (p + 1 : R) * X + C (p : R) * X ^ 2 -
         (1 - C (p + 1 - a) * X) * (1 - C a * X) =
       C ((a - 1) * (a - p)) * X ^ 2 := by
-    simp only [map_mul, map_sub, map_add, map_one]
-    ring
+    simp only [map_mul, map_sub, map_add, map_one, map_natCast]
+    noncomm_ring [(commute_X (C a)).left_comm, (Nat.cast_commute p (C a)).left_comm]
   rw [hd, C_mul_X_pow_eq_monomial, monomial_eq_zero_iff]
 
 /-- At a prime other than two dividing the level exactly once, the filtered Eisenstein
 series has the newform Euler factor precisely when `(p + 1) * (a - 1) = 0`, provided
 the local eigenvalue squares to one. The identity is written with denominators cleared. -/
-theorem krausLocalFilters_snd_mul_eq_iff_of_sq_eq_one {R : Type*} [CommRing R] {p : ℕ}
-    (hp : p ≠ 2)
-    {a : R} (ha : a ^ 2 = 1) :
+theorem krausLocalFilters_snd_mul_eq_iff_of_sq_eq_one {p : ℕ}
+    (hp : p ≠ 2) {a : R} (ha : a ^ 2 = 1) :
     (krausLocalFilters p 1 a).2 * (1 - C a * X) =
       1 - C (p + 1 : R) * X + C (p : R) * X ^ 2 ↔
       (p + 1) * (a - 1) = 0 := by
   have h : (a - 1) * (a - p) = -((p + 1) * (a - 1)) := by
-    linear_combination ha
+    rw [sq] at ha
+    noncomm_ring [ha, Nat.cast_comm p a]
   rw [krausLocalFilters_snd_mul_eq_iff hp, h, neg_eq_zero]
+
+end Ring
 
 end TauCeti
