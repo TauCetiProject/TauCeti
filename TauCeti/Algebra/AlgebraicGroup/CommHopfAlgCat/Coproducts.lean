@@ -21,7 +21,8 @@ family. Therefore commutative Hopf algebras in the base-ring universe have finit
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.binaryCofan`: the cofan on `A ⊗[R] B` with the two inclusions.
-* `TauCeti.CommHopfAlgCat.binaryCofanIsColimit`: this cofan is a coproduct.
+* `TauCeti.CommHopfAlgCat.binaryCofanIsColimit`: this cofan is a coproduct;
+  `binaryCofanIsColimit_desc_hom_tmul` evaluates its extension map on `x ⊗ₜ y`.
 * `TauCeti.CommHopfAlgCat.instHasBinaryCoproducts`: binary coproducts exist in every universe.
 * `TauCeti.CommHopfAlgCat.isInitialSelf`: the base ring is an initial object.
 * `TauCeti.CommHopfAlgCat.instHasFiniteCoproducts`: finite coproducts exist in the base-ring
@@ -106,6 +107,22 @@ noncomputable def binaryCofanIsColimit : IsColimit (binaryCofan A B) :=
       simp only [CommHopfAlgCat.hom_ofHom, BialgHom.coe_toAlgHom]
       rw [hxy, map_mul, map_mul, h₁, h₂]
       simp)
+
+/-- The map out of the tensor-product coproduct that extends `f` and `g` sends `x ⊗ₜ y` to
+`f x * g y`. -/
+@[simp]
+lemma binaryCofanIsColimit_desc_hom_tmul {T : CommHopfAlgCat.{v} R} (f : A ⟶ T) (g : B ⟶ T)
+    (x : A) (y : B) :
+    -- The implicit objects are stated in simp normal form, with the point `of R (A ⊗[R] B)`.
+    @CommHopfAlgCat.Hom.hom R _ (CommHopfAlgCat.of R (A ⊗[R] B)) T
+      ((binaryCofanIsColimit A B).desc (BinaryCofan.mk f g)) (x ⊗ₜ[R] y) =
+      f.hom x * g.hom y := by
+  -- The extension map is a `CommHopfAlgCat` morphism out of `of R (A ⊗[R] B)`. Its carrier is
+  -- `A ⊗[R] B` only after unfolding `CommHopfAlgCat.of`, so `simp` cannot match
+  -- `BialgHom.comp_apply` on it. `change` states the extension map on `A ⊗[R] B`.
+  change ((Bialgebra.mulBialgHom R T).comp
+    (Bialgebra.TensorProduct.map f.hom g.hom)) (x ⊗ₜ[R] y) = _
+  simp
 
 /-- `CommHopfAlgCat R` has binary coproducts in every universe: the tensor product. -/
 instance instHasBinaryCoproducts : HasBinaryCoproducts (CommHopfAlgCat.{v} R) :=
