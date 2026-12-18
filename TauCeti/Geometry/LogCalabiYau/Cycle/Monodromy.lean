@@ -142,6 +142,7 @@ theorem devMatrixInt_add_one {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devMatrixInt d (z + 1) = devMatrixInt d z * stepMatrix (affineWeight d (z : ZMod n)) := by
   cases z with
   | ofNat r =>
+    change devMatrixInt d ((r : ℤ) + 1) = devMatrixInt d (r : ℤ) * _
     rw [← Nat.cast_succ, devMatrixInt_natCast, devMatrixInt_natCast, devMatrix_succ,
       Int.cast_natCast]
   | negSucc r =>

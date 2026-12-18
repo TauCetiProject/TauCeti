@@ -174,7 +174,8 @@ theorem cast_devRayInt {R : Type*} [CommRing R] {n : ℕ} (d : ZMod n → ℤ) (
   rw [devRayInt, cast_mulVec]
   congr 1; ext t; fin_cases t <;> simp
 
-/-- For `1 < n`, on each lifted open star `openStar z`, `developingMap d` agrees with the lifted chart
+/-- For `1 < n`, on each lifted open star `openStar z`, `developingMap d` agrees with the lifted
+chart
 `chart d (z : ZMod n)` via `devMatrixInt d z`. -/
 theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (hn : 1 < n) (d : ZMod n → ℤ) (z : ℤ) {p : LiftedConePoint R}
