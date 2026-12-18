@@ -20,7 +20,9 @@ Consequently cohomology defines an additive functor from DG right modules to rig
 The map on cohomology preserves the degrees of cohomology classes
 (`TauCeti.DGRightModuleHom.cohomologyMap_mem_cohomologyGrading`), so it restricts to maps
 `TauCeti.DGRightModuleHom.cohomologyGradingMap` in each degree, which respect identities and
-composition. A morphism that is surjective in each degree of cohomology is surjective on
+composition. These maps intertwine the actions `TauCeti.IsDGRightModule.cohomologyAction` of the
+cohomology algebra (`TauCeti.DGRightModuleHom.cohomologyMap_cohomologyAction`). A morphism that
+is surjective in each degree of cohomology is surjective on
 cohomology (`TauCeti.DGRightModuleHom.surjective_cohomologyMap_of_forall_mem_cohomologyGrading`).
 
 Homotopic DG module maps induce the same map on cohomology. Here a homotopy is an ordinary
@@ -203,6 +205,28 @@ theorem cohomologyGradingMap_comp (g : DGRightModuleHom hN hP) (f : DGRightModul
   LinearMap.ext fun v ↦ Subtype.ext <| by
     rw [coe_cohomologyGradingMap_apply, cohomologyMap_comp, LinearMap.comp_apply,
       LinearMap.comp_apply, coe_cohomologyGradingMap_apply, coe_cohomologyGradingMap_apply]
+
+/-- **Cohomology maps commute with the action of the cohomology algebra**: the map induced by a
+morphism of DG right modules intertwines the actions of a class `c` of `H(A)` on `H(ℳ)` and on
+`H(𝒩)`. -/
+@[simp]
+theorem cohomologyMap_cohomologyAction (f : DGRightModuleHom hM hN) (c : h.Cohomology)
+    (x : hM.Cohomology) :
+    f.cohomologyMap ((hM.cohomologyAction c).unop x) =
+      (hN.cohomologyAction c).unop (f.cohomologyMap x) := by
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective c
+  obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [IsDGRightModule.cohomologyAction_mk_quotientMk, cohomologyMap_mk, cohomologyMap_mk,
+    IsDGRightModule.cohomologyAction_mk_quotientMk, map_smul]
+
+/-- The map induced on the cohomology of degree `p` intertwines the actions of a class of
+`H⁰(A)`. -/
+@[simp]
+theorem cohomologyGradingMap_cohomologyGradingAction (f : DGRightModuleHom hM hN)
+    {c : h.Cohomology} (hc : c ∈ h.cohomologyGrading 0) (p : ℤ) (x : hM.cohomologyGrading p) :
+    f.cohomologyGradingMap p (hM.cohomologyGradingAction hc p x) =
+      hN.cohomologyGradingAction hc p (f.cohomologyGradingMap p x) :=
+  Subtype.ext <| by simp
 
 /-- Taking cohomology preserves addition of module maps. -/
 @[simp]
