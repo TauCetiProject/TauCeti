@@ -396,6 +396,14 @@ scoped instance (V : ModuleCat.{v} L) :
     IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
   ModuleCat.isScalarTower_restrictScalars_algebraMap V
 
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- Commutativity of the `L`- and `K`-actions on the carrier of a restricted module. -/
+scoped instance (V : ModuleCat.{v} L) :
+    SMulCommClass L K ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ⟨fun a c x ↦ by
+    rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
+    exact smul_comm a (algebraMap K L c) (x : V)⟩
+
 end RestrictedAction
 
 /-- For an `S`-module `M` whose `R`-module structure factors through `algebraMap R S`,

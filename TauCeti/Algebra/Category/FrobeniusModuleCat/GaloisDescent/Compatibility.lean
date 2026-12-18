@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Basic
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
@@ -46,12 +47,6 @@ open scoped ChangeOfRings TensorProduct
 universe u
 
 namespace TauCeti.FrobeniusModuleCat.GaloisDescentData
-
-/-- `ModuleCat.extendScalars_isEquivalence_of_ringEquiv`, restated for the coercion of a ring
-automorphism to a ring endomorphism, the form in which coefficient automorphisms appear here. -/
-local instance {R : Type u} [CommRing R] (e : R ≃+* R) :
-    (ModuleCat.extendScalars.{u, u, u} (e : R →+* R)).IsEquivalence :=
-  ModuleCat.extendScalars_isEquivalence_of_ringEquiv e
 
 section Monoidal
 
@@ -289,7 +284,7 @@ variable [Finite G]
 /-- Under scalar extension, `descendUnitIso` matches the monoidal unit comparison
 `extendScalarsεIso` with `descendIso` of the unit module. -/
 @[reassoc]
-theorem extendScalars_map_descendUnitIso_comp_descendIso
+theorem extendScalarsεIso_hom_comp_map_descendUnitIso_hom_comp_descendIso_hom
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
     (extendScalarsεIso (algebraMap K L) h).hom ≫
         (extendScalars (algebraMap K L) h).map (descendUnitIso G h hτ).hom ≫
@@ -320,13 +315,6 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (D : GaloisDescentData G K M) (E : GaloisDescentData G K N)
 
 open scoped ModuleCat.RestrictedAction
-
-/-- Commutativity of the `L`- and `K`-actions on the carrier of a restricted module. -/
-local instance (V : ModuleCat L) :
-    SMulCommClass L K ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
-  ⟨fun a c x ↦ by
-    rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
-    exact smul_comm a (algebraMap K L c) (x : V)⟩
 
 /-- The bilinear map `(v, w) ↦ v ⊗ w` over `L`, viewed on the restricted carriers. -/
 private abbrev tensorMk :
@@ -419,7 +407,7 @@ private theorem extendScalars_map_descendTensorHom_tmul
   rw [descendTensorHom_tmul_val, descendIso_hom_tmul, descendIso_hom_tmul]
   exact (TensorProduct.smul_tmul_smul a b (v.val : M.carrier) (w.val : N.carrier)).symm
 
-private theorem extendScalars_map_descendTensorHom_comp_descendIso :
+private theorem extendScalarsμIso_hom_comp_map_descendTensorHom_comp_descendIso_hom :
     (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom ≫
         (extendScalars (algebraMap K L) h).map (D.descendTensorHom h E) ≫
           ((D.tensorObj E).descendIso h).hom =
@@ -441,7 +429,7 @@ private instance isIso_descendTensorHom : IsIso (D.descendTensorHom h E) := by
   rw [← isIso_iff_of_reflects_iso _ (extendScalars (algebraMap K L) h),
     ← isIso_comp_right_iff _ ((D.tensorObj E).descendIso h).hom,
     ← isIso_comp_left_iff (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom,
-    D.extendScalars_map_descendTensorHom_comp_descendIso h E]
+    D.extendScalarsμIso_hom_comp_map_descendTensorHom_comp_descendIso_hom h E]
   infer_instance
 
 /-- Descending a tensor product of Galois descent data is canonically isomorphic to the tensor
@@ -458,12 +446,12 @@ theorem descendTensorIso_hom_tmul_val (v : (D.descend h).carrier) (w : (E.descen
 
 /-- Under scalar extension, `descendTensorIso` intertwines `extendScalarsμIso` and `descendIso`. -/
 @[reassoc]
-theorem extendScalars_map_descendTensorIso_comp_descendIso :
+theorem extendScalarsμIso_hom_comp_map_descendTensorIso_hom_comp_descendIso_hom :
     (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom ≫
         (extendScalars (algebraMap K L) h).map (D.descendTensorIso h E).hom ≫
           ((D.tensorObj E).descendIso h).hom =
       (D.descendIso h).hom ⊗ₘ (E.descendIso h).hom :=
-  D.extendScalars_map_descendTensorHom_comp_descendIso h E
+  D.extendScalarsμIso_hom_comp_map_descendTensorHom_comp_descendIso_hom h E
 
 /-- `descendTensorIso` is natural in equivariant horizontal maps. -/
 @[reassoc]
@@ -718,7 +706,7 @@ theorem twistFrobenius_bijective (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ'
   (D.semilinearMap_bijective g₀).comp M.frobenius_bijective
 
 /-- The linearization of the twisted operator is an isomorphism. -/
-instance isIso_twistFrobenius (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
+instance isIso_linearization_twistFrobenius (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
     IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap (τ' : L →+* L) M.carrier M.carrier).symm
       (D.twistFrobenius g₀ hτ')) :=
   (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff τ' _).mpr
