@@ -77,49 +77,19 @@ namespace SymmetricFunction
 
 variable {R : Type*} [CommRing R]
 
-/-- A trilinear identity between pairings with internal products holds once it holds on a
-basis. -/
-private theorem hallInner_internalMul_right_of_basis {T ι : Type*} [CommRing T]
-    (b : Module.Basis ι T (SymmetricFunction T))
-    (h : ∀ i j k, hallInner T (b i) (internalMul T (b j) (b k)) =
-      hallInner T (internalMul T (b i) (b j)) (b k))
+/-- A bilinear map `β` satisfies `β (f ∗ g) h = β f (g ∗ h)` once it does on a basis. With `β` the
+Hall inner product this is the symmetry of `⟨f ∗ g, h⟩`, and with `β` the internal product it is
+associativity. -/
+private theorem apply_internalMul_of_basis {T ι N : Type*} [CommRing T] [AddCommGroup N]
+    [Module T N] (b : Module.Basis ι T (SymmetricFunction T))
+    (β : SymmetricFunction T →ₗ[T] SymmetricFunction T →ₗ[T] N)
+    (h : ∀ i j k, β (internalMul T (b i) (b j)) (b k) = β (b i) (internalMul T (b j) (b k)))
     (x y z : SymmetricFunction T) :
-    hallInner T x (internalMul T y z) = hallInner T (internalMul T x y) z := by
-  have h2 (i : ι) (z : SymmetricFunction T) : hallInner T (b i) ∘ₗ (internalMul T).flip z =
-      (hallInner T).flip z ∘ₗ internalMul T (b i) :=
-    b.ext fun j => by
-      have h3 : hallInner T (b i) ∘ₗ internalMul T (b j) =
-          hallInner T (internalMul T (b i) (b j)) :=
-        b.ext fun k => h i j k
-      simpa using LinearMap.congr_fun h3 z
-  have h1 : (hallInner T).flip (internalMul T y z) =
-      (hallInner T).flip z ∘ₗ (internalMul T).flip y :=
-    b.ext fun i => by simpa using LinearMap.congr_fun (h2 i z) y
-  simpa using LinearMap.congr_fun h1 x
-
-/-- Associativity of the internal product holds once it holds on a basis. -/
-private theorem internalMul_assoc_of_basis {T ι : Type*} [CommRing T]
-    (b : Module.Basis ι T (SymmetricFunction T))
-    (h : ∀ i j k, internalMul T (internalMul T (b i) (b j)) (b k) =
-      internalMul T (b i) (internalMul T (b j) (b k)))
-    (x y z : SymmetricFunction T) :
-    internalMul T (internalMul T x y) z = internalMul T x (internalMul T y z) := by
-  have h1 (i j : ι) (z : SymmetricFunction T) : internalMul T (internalMul T (b i) (b j)) z =
-      internalMul T (b i) (internalMul T (b j) z) := by
-    have h3 : internalMul T (internalMul T (b i) (b j)) =
-        internalMul T (b i) ∘ₗ internalMul T (b j) :=
-      b.ext fun k => h i j k
-    simpa using LinearMap.congr_fun h3 z
-  have h2 (i : ι) (y z : SymmetricFunction T) : internalMul T (internalMul T (b i) y) z =
-      internalMul T (b i) (internalMul T y z) := by
-    have h3 : (internalMul T).flip z ∘ₗ internalMul T (b i) =
-        internalMul T (b i) ∘ₗ (internalMul T).flip z :=
-      b.ext fun j => by simpa using h1 i j z
-    simpa using LinearMap.congr_fun h3 y
-  have h3 : (internalMul T).flip z ∘ₗ (internalMul T).flip y =
-      (internalMul T).flip (internalMul T y z) :=
-    b.ext fun i => by simpa using h2 i y z
-  simpa using LinearMap.congr_fun h3 x
+    β (internalMul T x y) z = β x (internalMul T y z) := by
+  have h3 : (internalMul T).compr₂ β =
+      ((LinearMap.llcomp T _ _ _).comp β).compl₂ (internalMul T) :=
+    b.ext fun i => b.ext fun j => b.ext fun k => h i j k
+  exact LinearMap.congr_fun (LinearMap.congr_fun₂ h3 x y) z
 
 /-- Changing the coefficients along `ℤ → R` carries the integral Schur basis to the Schur basis. -/
 private theorem map_intCast_schurBasis (μ : Σ n : ℕ, n.Partition) :
@@ -153,7 +123,7 @@ private theorem internalMul_psumPartBasis (μ ν : Σ n : ℕ, n.Partition) :
 /-- Over `ℚ`, `⟨f, g ∗ h⟩ = ⟨f ∗ g, h⟩`, checked on the power-sum basis. -/
 private theorem hallInner_internalMul_right_rat (x y z : SymmetricFunction ℚ) :
     hallInner ℚ x (internalMul ℚ y z) = hallInner ℚ (internalMul ℚ x y) z :=
-  hallInner_internalMul_right_of_basis (psumPartBasis ℚ) (fun i j k => by
+  (apply_internalMul_of_basis (psumPartBasis ℚ) (hallInner ℚ) (fun i j k => Eq.symm <| by
     rw [internalMul_psumPartBasis, internalMul_psumPartBasis]
     by_cases hij : i = j
     · subst hij
@@ -164,12 +134,12 @@ private theorem hallInner_internalMul_right_rat (x y z : SymmetricFunction ℚ) 
     · by_cases hjk : j = k
       · subst hjk
         simp [-psumPartBasis_apply, hallInner_psumPartBasis, hij]
-      · simp [hij, hjk]) x y z
+      · simp [hij, hjk]) x y z).symm
 
 /-- Over `ℚ`, the internal product is associative, checked on the power-sum basis. -/
 private theorem internalMul_assoc_rat (x y z : SymmetricFunction ℚ) :
     internalMul ℚ (internalMul ℚ x y) z = internalMul ℚ x (internalMul ℚ y z) :=
-  internalMul_assoc_of_basis (psumPartBasis ℚ) (fun i j k => by
+  apply_internalMul_of_basis (psumPartBasis ℚ) (internalMul ℚ) (fun i j k => by
     by_cases hij : i = j
     · subst hij
       by_cases hik : i = k
@@ -183,30 +153,36 @@ private theorem internalMul_assoc_rat (x y z : SymmetricFunction ℚ) :
 
 end Rat
 
+/-- Over `ℤ`, `⟨f, g ∗ h⟩ = ⟨f ∗ g, h⟩`, since changing the coefficients along `ℤ → ℚ` is
+injective. -/
+private theorem hallInner_internalMul_right_int (x y z : SymmetricFunction ℤ) :
+    hallInner ℤ x (internalMul ℤ y z) = hallInner ℤ (internalMul ℤ x y) z :=
+  (Int.castRingHom ℚ).injective_int <| by
+    simp only [← hallInner_map, map_internalMul, hallInner_internalMul_right_rat]
+
+/-- Over `ℤ`, the internal product is associative, since changing the coefficients along `ℤ → ℚ` is
+injective. -/
+private theorem internalMul_assoc_int (x y z : SymmetricFunction ℤ) :
+    internalMul ℤ (internalMul ℤ x y) z = internalMul ℤ x (internalMul ℤ y z) :=
+  map_injective _ (Int.castRingHom ℚ).injective_int <| by
+    simp only [map_internalMul, internalMul_assoc_rat]
+
 /-- **The pairing `⟨f ∗ g, h⟩` is symmetric in its three arguments**: `⟨f, g ∗ h⟩ = ⟨f ∗ g, h⟩`,
 which with the commutativity of `∗` and of the Hall inner product gives every permutation. -/
 theorem hallInner_internalMul_right (x y z : SymmetricFunction R) :
     hallInner R x (internalMul R y z) = hallInner R (internalMul R x y) z :=
-  hallInner_internalMul_right_of_basis (schurBasis R) (fun i j k => by
-    have hℤ : hallInner ℤ (schurBasis ℤ i) (internalMul ℤ (schurBasis ℤ j) (schurBasis ℤ k)) =
-        hallInner ℤ (internalMul ℤ (schurBasis ℤ i) (schurBasis ℤ j)) (schurBasis ℤ k) :=
-      (Int.castRingHom ℚ).injective_int <| by
-        rw [← hallInner_map, ← hallInner_map, map_internalMul, map_internalMul,
-          hallInner_internalMul_right_rat]
-    rw [← map_intCast_schurBasis, ← map_intCast_schurBasis j, ← map_intCast_schurBasis k,
-      ← map_internalMul, ← map_internalMul, hallInner_map, hallInner_map, hℤ]) x y z
+  (apply_internalMul_of_basis (schurBasis R) (hallInner R) (fun i j k => by
+    simpa only [← hallInner_map, map_internalMul, map_intCast_schurBasis] using
+      congrArg (Int.castRingHom R) (hallInner_internalMul_right_int (schurBasis ℤ i)
+        (schurBasis ℤ j) (schurBasis ℤ k)).symm) x y z).symm
 
 /-- **The internal product is associative**: `(f ∗ g) ∗ h = f ∗ (g ∗ h)`. -/
 theorem internalMul_assoc (x y z : SymmetricFunction R) :
     internalMul R (internalMul R x y) z = internalMul R x (internalMul R y z) :=
-  internalMul_assoc_of_basis (schurBasis R) (fun i j k => by
-    have hℤ : internalMul ℤ (internalMul ℤ (schurBasis ℤ i) (schurBasis ℤ j)) (schurBasis ℤ k) =
-        internalMul ℤ (schurBasis ℤ i) (internalMul ℤ (schurBasis ℤ j) (schurBasis ℤ k)) :=
-      map_injective _ (Int.castRingHom ℚ).injective_int <| by
-        rw [map_internalMul, map_internalMul, map_internalMul, map_internalMul,
-          internalMul_assoc_rat]
-    rw [← map_intCast_schurBasis, ← map_intCast_schurBasis j, ← map_intCast_schurBasis k,
-      ← map_internalMul, ← map_internalMul, ← map_internalMul, ← map_internalMul, hℤ]) x y z
+  apply_internalMul_of_basis (schurBasis R) (internalMul R) (fun i j k => by
+    simpa only [map_internalMul, map_intCast_schurBasis] using
+      congrArg (map (Int.castRingHom R))
+        (internalMul_assoc_int (schurBasis ℤ i) (schurBasis ℤ j) (schurBasis ℤ k))) x y z
 
 /-- **The power-sum products are orthogonal idempotents up to scalars for the internal product**:
 `p_μ ∗ p_ν = δ_(μν) z_μ p_μ`, over every commutative ring, since `δ(p_ν) = p_ν ⊗ p_ν`. Over `𝔽₂`
