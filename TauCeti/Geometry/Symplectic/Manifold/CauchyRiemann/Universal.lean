@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Duali
 -- Private: used only inside proofs.
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.BaseChange
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -242,7 +242,7 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariati
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
   -- The averaged metric of `f^*(TN, J)` is smooth, and there is a smooth metric connection.
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ E ((f : S → N) *ᵖ (TangentSpace I)) :=
-    Bundle.Pullback.isContMDiffRiemannianBundle f.contMDiff
+    Bundle.Pullback.isContMDiffRiemannianBundle f
   have hfib := Bundle.ContinuousComplexStructure.isContMDiffRiemannianBundle_fiber
     (IB := 𝓘(ℝ, ℂ)) (V := (f : S → N) *ᵖ (TangentSpace I)) (n := ∞) G (Jf) fun z ↦
       J.contMDiffAt_pullbackComplexStructure (f := f) (n := ⊤) (f.contMDiff z)
