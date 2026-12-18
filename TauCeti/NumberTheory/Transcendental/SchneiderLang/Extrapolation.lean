@@ -40,11 +40,11 @@ Together with the auxiliary function and its first vanishing
 (`TauCeti.SchneiderLang.exists_ne_zero_int_mDeriv_eq_zero`) this proves that Waldschmidt's
 conditions on the parameters are incompatible with Liouville's lower bound (4.14)
 (`TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`). In particular, if the coordinates of the
-`xᵢ`, the first `d₀` coordinates of the `yⱼ` and the numbers `exp (xᵢ · yⱼ)` are all algebraic,
-then there is a constant `c₁ ≥ 1` for which no choice of the parameters satisfies these conditions
-(`TauCeti.SchneiderLang.exists_forall_false_of_isAlgebraic`). The last condition, (4.19), is
-stated as the comparison of the two bounds that it has to ensure, for every possible first
-nonvanishing order `M ≥ S₀` and some radius parameter `E' ≥ 1` depending on `M`.
+`xᵢ`, the first `d₀` coordinates of the `yⱼ` and the numbers `exp (xᵢ · yⱼ)` all lie in a number
+field, then there is a constant `c₁ ≥ 1` for which no choice of the parameters satisfies these
+conditions (`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`). The last condition,
+(4.19), is stated as the comparison of the two bounds that it has to ensure, for every possible
+first nonvanishing order `M ≥ S₀` and some radius parameter `E' ≥ 1` depending on `M`.
 
 ## Main results
 
@@ -52,8 +52,8 @@ nonvanishing order `M ≥ S₀` and some radius parameter `E' ≥ 1` depending o
   nonvanishing derivative on the grid (Waldschmidt, §4.6, step 5).
 * `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`: Waldschmidt's conditions (4.15), (4.17),
   (4.18) and (4.19) are incompatible with Liouville's lower bound (§4.6, step 6).
-* `TauCeti.SchneiderLang.exists_forall_false_of_isAlgebraic`: for algebraic data, there is a
-  Liouville constant `c₁` for which no parameters satisfy these conditions.
+* `TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`: for data in a number field, there
+  is a Liouville constant `c₁` for which no parameters satisfy these conditions.
 
 ## References
 
