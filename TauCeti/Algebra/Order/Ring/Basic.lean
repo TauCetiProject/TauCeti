@@ -49,6 +49,12 @@ satisfies `(z - c) * (u - c) ≤ 0` for every `u` of the interval: if `z` lies o
 then `c` is the endpoint between `z` and `u`. This is the variational inequality that
 characterizes the nearest point of an interval, and pointwise that of a box of functions.
 
+In a linearly ordered semiring where `a ≤ b` gives `b = a + d` for some `d` (`ExistsAddOfLE`), such
+as a linearly ordered ring, `a b ≥ 0` and `b c ≥ 0` with `b ≠ 0` give `a c ≥ 0`: two elements that
+do not have the sign opposite to that of a nonzero `b` do not have opposite signs.
+This is the transitivity of not changing sign through a vertex where a function is nonzero, used
+for the nodal domains of graph eigenvectors.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -72,6 +78,8 @@ characterizes the nearest point of an interval, and pointwise that of a box of f
   `c = min b (max a z)` is `z` clamped to `[a, b]`.
 * `TauCeti.max_mul_max_lt_of_mul_lt`: `max a 0 * max b 0 < c` from `0 < c` and `a * b < c`, and
   its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
+* `TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg`: `0 ≤ a c` from `0 ≤ a b`, `0 ≤ b c` and
+  `b ≠ 0`.
 -/
 
 public section
@@ -254,5 +262,15 @@ theorem max_mul_two_mul_max_lt_of_mul_two_mul_lt {α : Type*} [Semiring α] [Lin
   have := max_mul_max_lt_of_mul_lt hc h
   rwa [show max (2 * b) 0 = 2 * max b 0 by
     rw [mul_max_of_nonneg _ _ zero_le_two, mul_zero]] at this
+
+/-- If `a b ≥ 0` and `b c ≥ 0` with `b ≠ 0`, then `a c ≥ 0`: neither `a` nor `c` has the sign
+opposite to that of `b`. -/
+theorem mul_nonneg_of_mul_nonneg_of_mul_nonneg {α : Type*} [Semiring α] [LinearOrder α]
+    [IsStrictOrderedRing α] [ExistsAddOfLE α] {a b c : α} (hab : 0 ≤ a * b) (hbc : 0 ≤ b * c)
+    (hb : b ≠ 0) : 0 ≤ a * c := by
+  rcases hb.lt_or_gt with hb | hb
+  · exact mul_nonneg_of_nonpos_of_nonpos (nonpos_of_mul_nonneg_left hab hb)
+      (nonpos_of_mul_nonneg_right hbc hb)
+  · exact mul_nonneg (nonneg_of_mul_nonneg_left hab hb) (nonneg_of_mul_nonneg_right hbc hb)
 
 end TauCeti
