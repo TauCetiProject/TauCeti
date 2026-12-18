@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Global
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
+import TauCeti.Topology.ContinuousOn.Dense
 
 /-!
 # Automorphisms of a symplectic toric manifold near any moment value and over star-convex sets
@@ -632,21 +633,6 @@ private theorem exists_ball_eqOn_interior (h : σ.HamiltonianTorusData μ) (hσ 
     rw [hFl c hc]
     ring
 
-/-- Let `Δ` lie in the closure of its interior. If `f` is continuous on an open set `U`, `g` is
-continuous on an open set `V`, and both agree with `h` over the interior of `Δ`, then `f` and `g`
-agree on `U ∩ V ∩ Δ`. -/
-private theorem eqOn_inter_of_eqOn_inter_interior {α β : Type*} [TopologicalSpace α]
-    [TopologicalSpace β] [T2Space β] {U V Δ : Set α} (hU : IsOpen U) (hV : IsOpen V)
-    (hΔ : Δ ⊆ closure (interior Δ)) {f g h : α → β} (hf : ContinuousOn f U)
-    (hg : ContinuousOn g V) (hfh : EqOn f h (U ∩ interior Δ)) (hgh : EqOn g h (V ∩ interior Δ)) :
-    EqOn f g (U ∩ V ∩ Δ) :=
-  ((hfh.mono (inter_subset_inter_left _ inter_subset_left)).trans
-      (hgh.mono (inter_subset_inter_left _ inter_subset_right)).symm).of_subset_closure
-    (hf.mono (inter_subset_left.trans inter_subset_left))
-    (hg.mono (inter_subset_left.trans inter_subset_right))
-    (inter_subset_inter_right _ interior_subset) fun _ hc ↦
-      (hU.inter hV).inter_closure ⟨hc.1, hΔ hc.2⟩
-
 /-- **Automorphisms of a symplectic toric manifold over a star-convex set of moment values are
 moment twists by gradients.** Let a torus `G` act smoothly and effectively on a compact connected
 symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ` and
@@ -686,9 +672,8 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTor
     (h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq
   have hΔc : IsClosed Δ := hΔ ▸
     (isCompact_range h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous).isClosed
-  have hΔi : Δ ⊆ closure (interior Δ) := by
-    rw [(convex_convexHull ℝ _).closure_interior_eq_closure_of_nonempty_interior ⟨c₀, hc₀⟩]
-    exact subset_closure
+  have hΔi : Δ ⊆ closure (interior Δ) := subset_closure.trans_eq
+    ((convex_convexHull ℝ _).closure_interior_eq_closure_of_nonempty_interior ⟨c₀, hc₀⟩).symm
   -- Over the part of `W` in the interior of `Δ`, `Φ` is the twist by a gradient `k₀ = ∇F₀`.
   obtain ⟨k₀, F₀, hk₀, -, hF₀, hΦ₀⟩ :=
     h.exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range hσ hdim
@@ -705,23 +690,24 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTor
     (V := fun i ↦ ⋃ (_ : i ∈ K ∩ Δ), Metric.ball i (r i))
     (fun i ↦ isOpen_iUnion fun _ ↦ Metric.isOpen_ball)
     (fun c hc ↦ mem_iUnion.2 ⟨c, mem_iUnion.2 ⟨hc, Metric.mem_ball_self (hr c ⟨hKW hc.1, hc.2⟩)⟩⟩)
-    (f := Fc) (fun i c hc ↦ by
+    ENat.top_ne_zero (f := Fc) (fun i c hc ↦ by
       obtain ⟨hi, hci⟩ := mem_iUnion.1 hc
       exact ((hFc i ⟨hKW hi.1, hi.2⟩).contDiffAt
         (Metric.isOpen_ball.mem_nhds hci)).contDiffWithinAt)
     fun i j c hc hci hcj ↦ by
-      obtain ⟨hiK, hci⟩ := mem_iUnion.1 hci
-      obtain ⟨hjK, hcj⟩ := mem_iUnion.1 hcj
+      obtain ⟨⟨hiK, hci⟩, hjK, hcj⟩ := And.intro (mem_iUnion.1 hci) (mem_iUnion.1 hcj)
       have hi : i ∈ W ∩ Δ := ⟨hKW hiK.1, hiK.2⟩
       have hj : j ∈ W ∩ Δ := ⟨hKW hjK.1, hjK.2⟩
       -- Two of the local twists agree, with their potentials, over `Δ`, the closure of its
       -- interior, since both agree with `k₀` and `F₀` over the interior.
-      refine ⟨eqOn_inter_of_eqOn_inter_interior Metric.isOpen_ball Metric.isOpen_ball hΔi
-        (hFc i hi).continuousOn (hFc j hj).continuousOn (hFc₀ i hi) (hFc₀ j hj)
-        ⟨⟨hci, hcj⟩, hc.2⟩, ?_⟩
-      rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv,
-        eqOn_inter_of_eqOn_inter_interior Metric.isOpen_ball Metric.isOpen_ball hΔi
-          (hκ i hi).continuousOn (hκ j hj).continuousOn (hκ₀ i hi) (hκ₀ j hj) ⟨⟨hci, hcj⟩, hc.2⟩]
+      refine ⟨EqOn.of_eqOn_inter_interior (Metric.isOpen_ball.inter Metric.isOpen_ball) hΔi
+        ((hFc i hi).continuousOn.mono inter_subset_left) ((hFc j hj).continuousOn.mono
+          inter_subset_right) (fun x hx ↦ (hFc₀ i hi ⟨hx.1.1, hx.2⟩).trans
+            (hFc₀ j hj ⟨hx.1.2, hx.2⟩).symm) ⟨⟨hci, hcj⟩, hc.2⟩, ?_⟩
+      rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv, EqOn.of_eqOn_inter_interior
+        (Metric.isOpen_ball.inter Metric.isOpen_ball) hΔi ((hκ i hi).continuousOn.mono
+          inter_subset_left) ((hκ j hj).continuousOn.mono inter_subset_right) (fun x hx ↦
+            (hκ₀ i hi ⟨hx.1.1, hx.2⟩).trans (hκ₀ j hj ⟨hx.1.2, hx.2⟩).symm) ⟨⟨hci, hcj⟩, hc.2⟩]
   refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ F c), F,
     (hF.fderiv_right (m := ∞) le_rfl).continuousLinearMap_comp
       ((inclusionInDoubleDualEquiv ℝ E).symm : StrongDual ℝ (StrongDual ℝ E) →L[ℝ] E),
@@ -732,9 +718,8 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTor
   have hc : μ' y ∈ K ∩ Δ := ⟨hy, hΔ ▸ mem_range_self y⟩
   have hcW : μ' y ∈ W ∩ Δ := ⟨hKW hy, hc.2⟩
   have hcB : μ' y ∈ Metric.ball (μ' y) (r (μ' y)) := Metric.mem_ball_self (hr _ hcW)
-  have hd := hFd (μ' y) (μ' y) hc (mem_iUnion.2 ⟨hc, hcB⟩)
-  rw [(hκF _ hcW _ hcB).fderiv] at hd
-  rw [hΦκ _ hcW hcB, momentTwist_apply, momentTwist_apply, hd.fderiv,
+  rw [hΦκ _ hcW hcB, momentTwist_apply, momentTwist_apply,
+    (hFd (μ' y) (μ' y) hc (mem_iUnion.2 ⟨hc, hcB⟩)).fderiv, (hκF _ hcW _ hcB).fderiv,
     ← inclusionInDoubleDualEquiv_apply, ContinuousLinearEquiv.symm_apply_apply]
 
 end TauCeti.SmoothTwoForm.HamiltonianTorusData

@@ -42,10 +42,10 @@ equivariant map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. Such a map is 
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_diffeomorph_coe_eq_of_isSymplecticMap`).
 
 For a torus of higher dimension the overlaps of the local models meet the boundary of the polytope.
-The gluing theorem applies to such an overlap as long as it is star-convex with respect to an
-interior point of the polytope. What is missing is the organization of the gluing over a cover of
-the whole polytope, where the overlap of the region covered so far with a new piece need not be
-star-convex.
+The gluing theorem applies to each such overlap that is star-convex with respect to an interior
+point of the polytope. In a sweep over the whole polytope, however, the overlap of the region
+covered so far with a new piece need not be star-convex, so the argument along the segment above
+does not carry over directly.
 
 ## Main results
 

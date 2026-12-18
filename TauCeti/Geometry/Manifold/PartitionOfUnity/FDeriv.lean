@@ -18,18 +18,17 @@ same derivative `L` whenever `x ∈ U i`. Then `∑ᶠ i, ρ i • f i` has deri
 `∑ ρ i • (f i - a) + (∑ ρ i) • a`, each `f i - a` vanishes at `x`, and the finite sum of the `ρ i`
 attains its maximum value `1` at `x`, so its derivative vanishes there.
 
-Consequently, smooth functions on the members of an open cover of a closed set `s` of a
-finite-dimensional space which agree to first order at the points of `s` glue to a smooth function
-on the whole space with the same derivative at every point of `s`
+Consequently, for `n : ℕ∞` nonzero, `C^n` functions on the members of an open cover of a closed
+set `s` of a finite-dimensional space which agree to first order at the points of `s` glue to a
+`C^n` function on the whole space with the same derivative at every point of `s`
 (`TauCeti.exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion`). The functions need not agree
-anywhere off `s`, so a smooth function on a closed region, given by local extensions, has a global
-smooth extension with the same first-order data on the region.
+anywhere off `s`.
 
 ## Main results
 
 * `SmoothPartitionOfUnity.IsSubordinate.hasFDerivAt_finsum_smul`: the derivative of a partition of
   unity combination of functions with common first-order data at a point.
-* `TauCeti.exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion`: gluing smooth functions which
+* `TauCeti.exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion`: gluing `C^n` functions which
   agree to first order along a closed set.
 -/
 
@@ -89,24 +88,24 @@ end SmoothPartitionOfUnity.IsSubordinate
 
 namespace TauCeti
 
-/-- **Gluing smooth functions which agree to first order along a closed set.** Let `s` be a closed
-subset of a finite-dimensional real normed space, covered by open sets `V i`, and let each `f i` be
-smooth on `V i`. If any two of the `f i` have the same value and the same derivative at every point
-of `s` in both of their domains, then there is a smooth function `g` on the whole space whose
-derivative at every point `x ∈ s ∩ V i` is that of `f i`. -/
+/-- **Gluing `C^n` functions which agree to first order along a closed set.** Let `s` be a closed
+subset of a finite-dimensional real normed space, covered by open sets `V i`, let `n : ℕ∞` be
+nonzero, and let each `f i` be `C^n` on `V i`. If any two of the `f i` have the same value and the
+same derivative at every point of `s` in both of their domains, then there is a `C^n` function `g`
+on the whole space whose derivative at every point `x ∈ s ∩ V i` is that of `f i`. -/
 theorem exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion [FiniteDimensional ℝ X] {s : Set X}
     (hs : IsClosed s) {V : ι → Set X} (hV : ∀ i, IsOpen (V i)) (hsV : s ⊆ ⋃ i, V i)
-    {f : ι → X → F} (hf : ∀ i, ContDiffOn ℝ ∞ (f i) (V i))
+    {n : ℕ∞} (hn : n ≠ 0) {f : ι → X → F} (hf : ∀ i, ContDiffOn ℝ n (f i) (V i))
     (hagree : ∀ i j, ∀ x ∈ s, x ∈ V i → x ∈ V j →
       f i x = f j x ∧ fderiv ℝ (f i) x = fderiv ℝ (f j) x) :
-    ∃ g : X → F, ContDiff ℝ ∞ g ∧ ∀ i, ∀ x ∈ s, x ∈ V i → HasFDerivAt g (fderiv ℝ (f i) x) x := by
+    ∃ g : X → F, ContDiff ℝ n g ∧ ∀ i, ∀ x ∈ s, x ∈ V i → HasFDerivAt g (fderiv ℝ (f i) x) x := by
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, X) hs V hV hsV
   refine ⟨fun y ↦ ∑ᶠ i, ρ i y • f i y,
     contMDiff_iff_contDiff.1 (ρ.contMDiff_finsum_smul fun i y hy ↦
       ((hf i).contDiffAt ((hV i).mem_nhds (hρ i hy))).contMDiffAt),
     fun i x hx hxi ↦ hρ.hasFDerivAt_finsum_smul hx (a := f i x) fun j hxj ↦ ?_⟩
   obtain ⟨h₁, h₂⟩ := hagree j i x hx hxj hxi
-  exact ⟨h₂ ▸ (((hf j).differentiableOn (by simp) x hxj).differentiableAt
+  exact ⟨h₂ ▸ (((hf j).differentiableOn (by exact_mod_cast hn) x hxj).differentiableAt
     ((hV j).mem_nhds hxj)).hasFDerivAt, h₁⟩
 
 end TauCeti
