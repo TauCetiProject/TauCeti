@@ -13,6 +13,7 @@ import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -97,6 +98,14 @@ theorem normPow_apply_normOne (s : ℂ) (x : IdeleClassGroup.normOne K) : normPo
   apply Units.val_eq_one.mp
   rw [normPow_apply, IdeleClassGroup.mem_normOne_iff.mp x.property]
   simp
+
+open scoped AdeleGaloisAction in
+/-- The norm character on idele classes is invariant under field automorphisms over the base. -/
+theorem normPow_mk_smul {L : Type*} [Field L] [NumberField L] [Algebra K L]
+    (s : ℂ) (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    normPow L s (QuotientGroup.mk (σ • x)) = normPow L s x := by
+  apply Units.ext
+  rw [normPow_apply, normPow_apply, ideleClassNorm_mk, ideleClassNorm_mk, ideleNorm_smul]
 
 /-- The zeroth power of the idele class norm is the trivial character. -/
 @[simp]

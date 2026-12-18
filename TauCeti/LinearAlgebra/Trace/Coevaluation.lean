@@ -70,7 +70,6 @@ equation: `e` applied to the swap of `t`. -/
 theorem finrank_eq_apply_comm_of_zigzag [Module.Free R M] (e : N ⊗[R] M →ₗ[R] R) (t : M ⊗[R] N)
     (h : ∀ x, TensorProduct.rid R M (e.lTensor M (TensorProduct.assoc R M N M (t ⊗ₜ x))) = x) :
     (finrank R M : R) = e (TensorProduct.comm R M N t) := by
-  have := Module.Finite.of_zigzag h
   rw [← trace_id_eq_finrank, trace_eq_apply_comm_rTensor_of_zigzag _ h, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
