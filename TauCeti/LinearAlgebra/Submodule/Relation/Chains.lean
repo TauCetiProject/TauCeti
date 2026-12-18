@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.FixedPoints.Kleene
 public import Mathlib.RingTheory.Artinian.Defs
-public import TauCeti.LinearAlgebra.Submodule.Relation.Image
+public import TauCeti.LinearAlgebra.Submodule.Relation.MapsTo
 import Mathlib.Order.OrderIsoNat
 
 /-!
@@ -17,6 +17,7 @@ For a linear relation `C`, `C.relFiniteChain` and `C.relInfiniteChain` are the s
 usually denoted by C′ and C′′. They are respectively the least and greatest fixed points
 of the action of `C` on submodules. The former consists of elements reachable from zero
 in finitely many steps, the latter of elements admitting an infinite backward chain.
+Maps of relations preserve both chain spaces.
 In an Artinian module, arbitrarily long finite chains suffice for the latter condition.
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional
 string algebras*, Definition 4.1 and Lemma 4.2.
@@ -178,5 +179,23 @@ theorem relImage_relInfiniteChain_relComp :
     A.relImage (A.relComp B).relInfiniteChain = (B.relComp A).relInfiniteChain := by
   rw [relInfiniteChain_eq_gfp, relInfiniteChain_eq_gfp, relImageHom_relComp,
     relImageHom_relComp, ← relImageHom_apply, OrderHom.map_gfp_comp]
+
+namespace RelMapsTo
+
+variable {C : Submodule R (M × M)} {D : Submodule R (N × N)} {f : M →ₗ[R] N}
+
+/-- Applying the map to a finite chain from zero gives a finite chain from zero. -/
+theorem mem_relFiniteChain (h : C.RelMapsTo D f f) {x : M}
+    (hx : x ∈ C.relFiniteChain) : f x ∈ D.relFiniteChain := by
+  apply C.relFiniteChain_le (U := D.relFiniteChain.comap f) _ hx
+  simpa only [relImage_relFiniteChain] using h.relImage_le_comap (V := D.relFiniteChain) le_rfl
+
+/-- Applying the map termwise preserves an infinite backward chain. -/
+theorem mem_relInfiniteChain (h : C.RelMapsTo D f f) {x : M}
+    (hx : x ∈ C.relInfiniteChain) : f x ∈ D.relInfiniteChain := by
+  obtain ⟨u, rfl, hu⟩ := C.mem_relInfiniteChain.mp hx
+  exact D.mem_relInfiniteChain.mpr ⟨f ∘ u, rfl, fun n ↦ relMapsTo_iff.mp h (hu n)⟩
+
+end RelMapsTo
 
 end Submodule
