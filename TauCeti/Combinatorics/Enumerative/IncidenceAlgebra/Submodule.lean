@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Semimodular
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.LinearAlgebra.Dual.Hyperplane
+import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.Order.Interval.Finset.Basic
 
 /-!
@@ -27,9 +27,8 @@ for `V` of dimension `m`. The lattice of subspaces is modular, so the coatom rec
 `μ(0, V)` is minus the sum of `μ(0, t)` over the hyperplanes `t` missing `v`. Each such `t` has
 dimension `m - 1`, and `[0, t]` is the lattice of subspaces of `t` (`Submodule.mapIic`, giving
 `Submodule.mu_bot_eq_mu_bot_top`), which gives an induction on `m`. The hyperplanes missing `v`
-are the kernels of the linear forms `f` with `f v = 1`, a coset of a subspace of dimension
-`m - 1` of the dual space; there are `q ^ (m - 1)` of them (`Submodule.natCard_isCoatom_notMem`,
-in `TauCeti.LinearAlgebra.Dual.Hyperplane`).
+are exactly the complements of the line `K ∙ v`, and there are `q ^ (m - 1)` of them
+(`Submodule.natCard_isCompl`).
 
 The statements only ask for a locally finite order on the lattice in question. Such an order
 forces the dimension to be finite, and over an infinite field it exists only in dimension at most
@@ -111,10 +110,26 @@ theorem mu_bot_top {𝕜 : Type*} [Ring 𝕜] [LocallyFiniteOrder (Submodule K V
       let : LocallyFiniteOrder (Submodule K t) := .ofFiniteIcc fun _ _ => Set.toFinite _
       rw [mu_bot_eq_mu_bot_top, ih ‹_› inferInstance hrank]
     have hcard : #{t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t} = Nat.card K ^ n := by
-      rw [← Nat.card_eq_finsetCard, show n = finrank K V - 1 by omega,
-        ← natCard_isCoatom_notMem hv]
-      exact Nat.card_congr (Equiv.subtypeEquivRight fun t => by
-        simp [covBy_top_iff, span_singleton_le_iff_mem])
+      rw [← Nat.card_eq_finsetCard]
+      -- The hyperplanes missing `v` are exactly the complements of the line `K ∙ v`.
+      have hcompl : Nat.card {t : Submodule K V //
+          t ∈ {t ∈ Icc (⊥ : Submodule K V) ⊤ | t ⋖ ⊤ ∧ ¬(K ∙ v) ≤ t}} =
+          Nat.card {t : Submodule K V // IsCompl (K ∙ v) t} :=
+        Nat.card_congr (Equiv.subtypeEquivRight fun t =>
+          ⟨fun h => by
+              simp only [mem_filter, mem_Icc] at h
+              rw [span_singleton_le_iff_mem] at h
+              exact (isCompl_span_singleton_of_isCoatom_of_notMem
+                (covBy_top_iff.1 h.2.1) h.2.2).symm,
+           fun h => by
+              simp only [mem_filter, mem_Icc]
+              refine ⟨⟨bot_le, le_top⟩, ?_, ?_⟩
+              · exact covBy_top_iff.2 (h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv))
+              · rw [span_singleton_le_iff_mem]
+                exact fun hvt => hv (disjoint_iff_inf_le.1 h.disjoint
+                  ⟨mem_span_singleton_self v, hvt⟩)⟩)
+      rw [hcompl, natCard_isCompl, finrank_span_singleton hv, one_mul,
+        show n = finrank K V - 1 by omega]
     rw [sum_congr rfl hterm, sum_const, hcard, nsmul_eq_mul, Nat.choose_succ_succ',
       Nat.choose_one_right]
     -- The remaining identity only involves integers.
