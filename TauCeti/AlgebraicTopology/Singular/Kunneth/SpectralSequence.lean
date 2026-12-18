@@ -143,12 +143,6 @@ abbrev singularKunnethSpectralSequenceSecondPageXIso (p q : ℕ) :
         (fun j ↦ ((singularHomologyFunctor _ j).obj (𝟙_ (ModuleCat.{u} R))).obj Y) q :=
   kunnethSpectralSequenceSecondPageXIso _ _ p q
 
-/-- The singular chain modules `Cₙ(Z; R)` with coefficients in the commutative ring `R` are flat
-`R`-modules (`SSet.flat_chainComplex_X`). -/
-instance flat_singularChains_X (Z : TopCat.{u}) (n : ℕ) :
-    Module.Flat R (((TauCeti.singularChains R).obj Z).X n) :=
-  SSet.flat_chainComplex_X (toSSet.obj Z) (ModuleCat.of R R) n
-
 /-- **The total homology of the singular Künneth bicomplex** is `Hₙ(X × Y; R)`. The isomorphism is
 induced on degree-`n` homology by, in this order, the augmentation of the total complex to
 `C(X; R) ⊗ C(Y; R)` and the simplicial cross product `C(X; R) ⊗ C(Y; R) ⟶ C(X × Y; R)`
