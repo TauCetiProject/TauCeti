@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Limits of a power law in the ratio of two radii
@@ -45,11 +44,10 @@ theorem nonpos_of_forall_le_mul_div_rpow {x C r α : ℝ} (hr : 0 ≤ r) (hα : 
 `r ∈ (0, b]` has `C (r / b)^α < δ`: the left-hand side tends to zero as `r → 0⁺`. -/
 theorem exists_mem_Ioc_mul_div_rpow_lt (C : ℝ) {b α δ : ℝ} (hb : 0 < b) (hα : 0 < α)
     (hδ : 0 < δ) : ∃ r ∈ Set.Ioc 0 b, C * (r / b) ^ α < δ := by
-  have hlim : Tendsto (fun r : ℝ ↦ C * (r / b) ^ α) (𝓝[>] 0) (𝓝 0) := by
-    have h : ContinuousAt (fun r : ℝ ↦ C * (r / b) ^ α) 0 :=
-      continuousAt_const.mul ((continuousAt_id.div_const _).rpow_const (Or.inr hα.le))
-    simpa [Real.zero_rpow hα.ne'] using h.tendsto.mono_left nhdsWithin_le_nhds
-  obtain ⟨r, hrδ, hr⟩ := ((hlim.eventually (gt_mem_nhds hδ)).and (Ioc_mem_nhdsGT hb)).exists
-  exact ⟨r, hr, hrδ⟩
+  -- Choose the ratio `s = r / b ∈ (0, 1]` near `0⁺`, then take `r = s * b`.
+  obtain ⟨s, hsδ, hs0, hs1⟩ :=
+    ((TauCeti.eventually_mul_rpow_lt_nhdsGT_zero hα C hδ).and (Ioc_mem_nhdsGT one_pos)).exists
+  exact ⟨s * b, ⟨mul_pos hs0 hb, mul_le_of_le_one_left hb.le hs1⟩,
+    by rwa [mul_div_cancel_right₀ _ hb.ne']⟩
 
 end Real
