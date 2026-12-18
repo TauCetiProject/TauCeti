@@ -82,7 +82,7 @@ theorem periodic_smul_of_return {u : ℝ → G} {p : ℝ} {x : X}
     (hmul : ∀ s t, u (s + t) = u s * u t) (hx : u p • x = x) :
     Function.Periodic (fun t ↦ u t • x) p := by
   intro t
-  change u (t + p) • x = u t • x
+  dsimp only
   rw [add_comm, ← smul_smul_eq_add hmul, hx]
 
 end TauCeti

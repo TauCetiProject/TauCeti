@@ -36,15 +36,11 @@ theorem measurePreserving_flowEmpiricalMeasure_of_periodic
   let f := A.indicator (1 : X → ℝ)
   have h : Function.Periodic (fun t ↦ f (q t)) p := hper.comp f
   have hi (t : ℝ) : (F ⁻¹' A).indicator (1 : X → ℝ) (q t) = f (q (t + s)) := by
-    by_cases ht : q (t + s) ∈ A
-    · have ht' : q t ∈ F ⁻¹' A := by change F (q t) ∈ A; rwa [he]
-      simp only [f, Set.indicator_of_mem ht', Set.indicator_of_mem ht, Pi.one_apply]
-    · have ht' : q t ∉ F ⁻¹' A := by change F (q t) ∉ A; rwa [he]
-      simp only [f, Set.indicator_of_notMem ht', Set.indicator_of_notMem ht]
+    classical
+    simp only [f, Set.indicator_apply, Set.mem_preimage, he, Pi.one_apply]
   apply (measureReal_eq_measureReal_iff (by finiteness) (by finiteness)).mp
-  rw [Measure.real, Measure.map_apply hF hA]
-  change (flowEmpiricalMeasure q p).real (F ⁻¹' A) = _
-  rw [flowEmpiricalMeasure_apply_eq_intervalAverage_indicator hq hp.le (hF hA),
+  rw [map_measureReal_apply hF hA,
+    flowEmpiricalMeasure_apply_eq_intervalAverage_indicator hq hp.le (hF hA),
     flowEmpiricalMeasure_apply_eq_intervalAverage_indicator hq hp.le hA]
   simp_rw [hi, interval_average_eq_div]
   rw [intervalIntegral.integral_comp_add_right (fun t ↦ f (q t)) s, zero_add, add_comm p s,
