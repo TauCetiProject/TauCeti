@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # The product chart of a collar of the boundary
@@ -60,8 +61,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- The depth `Real.sigmoid s ∈ (0, 1)` of the normal coordinate `s` of the product chart of a
 collar (`TauCeti.IsCollar.productChart`). -/
-def sigmoidDepth (s : ℝ) : Ico (0 : ℝ) 1 :=
-  ⟨Real.sigmoid s, (Real.sigmoid_pos s).le, Real.sigmoid_lt_one s⟩
+def sigmoidDepth : ℝ → Ico (0 : ℝ) 1 :=
+  (Ico 0 1).codRestrict Real.sigmoid fun s ↦ ⟨(Real.sigmoid_pos s).le, Real.sigmoid_lt_one s⟩
 
 /-- The depth of the normal coordinate `s` is `Real.sigmoid s`. -/
 @[simp]
@@ -70,13 +71,8 @@ theorem coe_sigmoidDepth (s : ℝ) : (sigmoidDepth s : ℝ) = Real.sigmoid s :=
 
 /-- The depth of the normal coordinate of the product chart is an open embedding
 `ℝ → [0, 1)`, onto the depths in `(0, 1)`. -/
-theorem isOpenEmbedding_sigmoidDepth : IsOpenEmbedding sigmoidDepth := by
-  have hg := Real.isOpenEmbedding_sigmoid
-  refine ⟨hg.isEmbedding.codRestrict (Ico 0 1) fun s ↦ (sigmoidDepth s).property, ?_⟩
-  have : range sigmoidDepth = Subtype.val ⁻¹' range Real.sigmoid := by
-    ext ⟨t, ht⟩
-    exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, congrArg Subtype.val hs⟩, fun ⟨s, hs⟩ ↦ ⟨s, Subtype.ext hs⟩⟩
-  exact this ▸ hg.isOpen_range.preimage continuous_subtypeVal
+theorem isOpenEmbedding_sigmoidDepth : IsOpenEmbedding sigmoidDepth :=
+  Real.isOpenEmbedding_sigmoid.codRestrict _ _
 
 /-- The depth `(1 - τ) / 2` at time `τ` of the collar ray (`TauCeti.IsCollar.collarRay`), from the
 depth `Real.sigmoid 0 = 1 / 2` of the slice of the product chart down to the boundary. -/

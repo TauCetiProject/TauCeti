@@ -90,14 +90,11 @@ variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (EuclideanHalfS
   {c : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1 → M}
 
 /-- **The outward normal class** `[−∂r] ∈ H_1(ℝ, ℝ ∖ {0})` of the product chart of a collar: the
-local orientation of `ℝ` at `0` of the identity chart, for the orientation in which `1` is
-positive. Since the depth increases with the normal coordinate, it is the class of a path crossing
-`0` from right to left, towards the boundary
-(`TauCeti.IsCollar.coe_outwardNormalClass_eq_pathPairHom`). -/
+positive local orientation of `ℝ` at `0` (`TauCeti.realLocalOrientation`). Since the depth
+increases with the normal coordinate, it is the class of a path crossing `0` from right to left,
+towards the boundary (`TauCeti.IsCollar.coe_outwardNormalClass_eq_pathPairHom`). -/
 def outwardNormalClass : LocalOrientation ℝ 0 1 :=
-  (OpenPartialHomeomorph.refl ℝ).localOrientationOfOrientedChart
-    (OpenPartialHomeomorph.mem_refl_source 0) (Module.Basis.singleton (Fin 1) ℝ).orientation
-    (by simp)
+  realLocalOrientation 0
 
 /-- The outward normal class is the class in `H_1(ℝ, ℝ ∖ {0})` of any path `γ` with
 `γ 1 < 0 < γ 0`, crossing `0` from right to left, towards the boundary. -/
@@ -108,7 +105,7 @@ theorem coe_outwardNormalClass_eq_pathPairHom (γ : C(unitInterval, ℝ)) (h₀ 
       (cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {0}ᶜ) γ (mem_compl_singleton_iff.2 h₀.ne')
           (mem_compl_singleton_iff.2 h₁.ne)) _ 1).hom (ULift.up 1) :=
-  coe_localOrientationOfOrientedChart_refl_eq_pathPairHom γ h₀ h₁
+  coe_realLocalOrientation_eq_pathPairHom γ h₀ h₁
 
 /-- The product atlas of `ℝ × ∂M`, modelled on `ℝ × ℝⁿ`. -/
 private abbrev productAtlas :

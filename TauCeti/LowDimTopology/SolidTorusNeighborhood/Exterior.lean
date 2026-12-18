@@ -12,6 +12,7 @@ public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Knot exteriors from solid-torus neighbourhoods
@@ -307,11 +308,8 @@ theorem isBicollar_halveBicollar (h : IsSolidTorusNeighborhood f Φ) :
       right_inv _ := rfl
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  have hι : IsOpenEmbedding (codRestrict sigmoidPolar (closedBall (0 : ℂ) 1) fun q =>
-      mem_closedBall_zero_iff.mpr ((norm_sigmoidPolar q).trans_le (Real.sigmoid_le_one _))) := by
-    refine ⟨isOpenEmbedding_sigmoidPolar.isEmbedding.codRestrict _ _, ?_⟩
-    rw [range_codRestrict]
-    exact isOpenEmbedding_sigmoidPolar.isOpen_range.preimage continuous_subtypeVal
+  have hι := isOpenEmbedding_sigmoidPolar.codRestrict (closedBall (0 : ℂ) 1) fun q =>
+    mem_closedBall_zero_iff.mpr ((norm_sigmoidPolar q).trans_le (Real.sigmoid_le_one _))
   have hb := h.isOpenEmbedding_comp ((hι.prodMap IsOpenEmbedding.id).comp e.isOpenEmbedding) (by
     rintro _ ⟨q, rfl⟩
     exact (norm_sigmoidPolar _).trans_lt (Real.sigmoid_lt_one _))
