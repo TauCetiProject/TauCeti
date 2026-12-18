@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.Tight
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.Basic
 
 import TauCeti.Algebra.Order.BigOperators.Indicator
@@ -64,6 +65,10 @@ probability does not change the weak limit.
   convergence in outer probability.
 * `TauCeti.TendstoInOuterDistribution.isAsymptoticallyTight`: a sequence converging weakly to a
   tight limit is asymptotically tight.
+* `TauCeti.TendstoInOuterDistribution.isBoundedInProbabilityAlong`: a weakly convergent sequence
+  in a normed group is bounded in outer probability.
+* `TauCeti.TendstoInOuterDistribution.isProbabilityMeasure`: a weak limit of maps on probability
+  spaces is a probability measure.
 
 ## References
 
@@ -166,6 +171,14 @@ theorem tendstoInOuterDistribution_unique [HasOuterApproxClosed E] [BorelSpace E
     (h : TendstoInOuterDistribution X l L μ) (h' : TendstoInOuterDistribution X l L' μ) :
     L = L' :=
   ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ tendsto_nhds_unique (h f) (h' f)
+
+/-- A weak limit of maps defined on probability spaces is a probability measure. -/
+theorem TendstoInOuterDistribution.isProbabilityMeasure [∀ i, IsProbabilityMeasure (μ i)]
+    [l.NeBot] (h : TendstoInOuterDistribution X l L μ) : IsProbabilityMeasure L := by
+  have h1 := h 1
+  simp only [FunLike.coe_one, Pi.one_apply, outerIntegral_const, probReal_univ,
+    integral_const, smul_eq_mul, mul_one] at h1
+  exact ⟨(ENNReal.toReal_eq_one_iff _).1 (tendsto_nhds_unique h1 tendsto_const_nhds)⟩
 
 /-- Weak convergence gives convergence of the inner integrals of `f ∘ X i` too. -/
 theorem TendstoInOuterDistribution.tendsto_innerIntegral (h : TendstoInOuterDistribution X l L μ)
@@ -393,6 +406,44 @@ theorem TendstoInOuterDistribution.isAsymptoticallyTight [PseudoMetricSpace E] [
       ((ENNReal.ofReal_lt_ofReal_iff hε).2 (half_lt_self hε))
   filter_upwards [eventually_lt_of_limsup_lt hlt] with i hi
   exact ENNReal.toReal_le_of_le_ofReal hε.le hi.le
+
+/-- **Weak convergence implies boundedness in probability**: if `X i` converges weakly, then for
+every `ε > 0` there is `C > 0` such that eventually the outer probability of `C < ‖X i‖` is at
+most `ε`. -/
+theorem TendstoInOuterDistribution.isBoundedInProbabilityAlong [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {X : ∀ i, Ω i → E} {l : Filter ι}
+    {L : Measure E} {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)]
+    (h : TendstoInOuterDistribution X l L μ) : IsBoundedInProbabilityAlong μ X l := by
+  rw [isBoundedInProbabilityAlong_iff]
+  intro ε hε
+  have hε' : (0 : ℝ≥0∞) < ENNReal.ofReal ε := ENNReal.ofReal_pos.2 hε
+  -- A radius `C ≥ 1` whose closed tail `{C ≤ ‖z‖}` is asymptotically small along `X`.
+  obtain ⟨C, hC1, hC⟩ : ∃ C : ℕ, 1 ≤ C ∧
+      limsup (fun i ↦ μ i (X i ⁻¹' {z | (C : ℝ) ≤ ‖z‖})) l < ENNReal.ofReal ε := by
+    by_cases hL : IsFiniteMeasure L
+    · -- The tails of the finite measure `L` decrease to the empty set.
+      have htail : Tendsto (fun C : ℕ ↦ L {z : E | (C : ℝ) ≤ ‖z‖}) atTop (𝓝 0) := by
+        have hlim := tendsto_measure_iInter_atTop (μ := L)
+          (s := fun C : ℕ ↦ {z : E | (C : ℝ) ≤ ‖z‖})
+          (fun C ↦ (isClosed_le continuous_const continuous_norm).measurableSet.nullMeasurableSet)
+          (fun C D hCD z (hz : (D : ℝ) ≤ ‖z‖) ↦ (Nat.cast_le.2 hCD).trans hz)
+          ⟨0, measure_ne_top _ _⟩
+        have hempty : (⋂ C : ℕ, {z : E | (C : ℝ) ≤ ‖z‖}) = ∅ :=
+          eq_empty_of_forall_notMem fun z hz ↦ by
+            obtain ⟨C, hC⟩ := exists_nat_gt ‖z‖
+            exact (mem_iInter.1 hz C : (C : ℝ) ≤ ‖z‖).not_gt hC
+        simpa only [hempty, measure_empty, Function.comp_def] using hlim
+      obtain ⟨C, hC, hC1⟩ := ((htail.eventually (gt_mem_nhds hε')).and
+        (eventually_ge_atTop 1)).exists
+      exact ⟨C, hC1, (h.limsup_measure_preimage_le
+        (isClosed_le continuous_const continuous_norm)).trans_lt hC⟩
+    · exact ⟨1, le_rfl,
+        (h.limsup_measure_eq_zero_of_not_isFiniteMeasure hL _).trans_lt hε'⟩
+  refine ⟨C, by exact_mod_cast hC1, ?_⟩
+  filter_upwards [eventually_lt_of_limsup_lt hC] with i hi
+  have hsub : {ω | (C : ℝ) < ‖X i ω‖} ⊆ X i ⁻¹' {z | (C : ℝ) ≤ ‖z‖} := fun ω hω ↦
+    (le_of_lt hω : (C : ℝ) ≤ ‖X i ω‖)
+  exact ENNReal.toReal_le_of_le_ofReal hε.le ((measure_mono hsub).trans hi.le)
 
 section PseudoEMetric
 
