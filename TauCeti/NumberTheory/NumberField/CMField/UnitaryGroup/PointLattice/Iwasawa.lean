@@ -81,16 +81,9 @@ theorem conjTranspose_mul_gram_map_mul_eq_map (g : finiteAdelicUnitaryGroup E ι
   set ρ : FiniteAdeleRing.integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] :=
     (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom
   -- the frame `x_f g` is orthonormal for `J`
-  have : ((V.frame.2 * g * FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ *
-        V.gram.map (algebraMap E 𝔸ᶠ[E]) *
-        ((V.frame.2 * g * FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
-      ((FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ *
-        (star ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
-          ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])) *
-        ((FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul _ (FiniteAdeleRing.integralGL E ι k)]
-    simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
-  rw [this, V.star_mul_gram_mul_finiteFrame g, Matrix.mul_one, FiniteAdeleRing.coe_integralGL,
+  rw [Units.val_mul _ (FiniteAdeleRing.integralGL E ι k), conjTranspose_mul_mul_mul_same,
+    ← star_eq_conjTranspose ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]),
+    V.star_mul_gram_mul_finiteFrame g, Matrix.mul_one, FiniteAdeleRing.coe_integralGL,
     ← conjTranspose_map ρ IsCMField.coe_star_integralAdeles, ← Matrix.map_mul]
 
 omit [Fintype X] in
@@ -156,12 +149,14 @@ theorem exists_raisesDegree_and_conjTranspose_mul_mul_eq {ζ : E} (hζ : IsPrimi
   · rw [hnI]
     refine raisesDegree_iff.2 fun r s h ↦ raisesDegree_iff.1 hn_deg r s fun h0 ↦ h ?_
     simpa [Matrix.sub_apply, Matrix.one_apply, apply_ite ρ] using congrArg ρ h0
-  · have : ((b : Matrix ι ι 𝔸ᶠ[E]) * n.map ρ)ᴴ * J * ((b : Matrix ι ι 𝔸ᶠ[E]) * n.map ρ) =
-        (n.map ρ)ᴴ * ((b : Matrix ι ι 𝔸ᶠ[E])ᴴ * J * b) * n.map ρ := by
-      simp only [conjTranspose_mul, Matrix.mul_assoc]
-    rw [hnI, this, ← hGmap, ← conjTranspose_map ρ IsCMField.coe_star_integralAdeles,
-      ← Matrix.map_mul, ← Matrix.map_mul, hn, ← degreeComponent_map, hGmap,
-      hb.degreeComponent_conjTranspose_mul_mul hJ]
+  · rw [hnI]
+    calc ((b : Matrix ι ι 𝔸ᶠ[E]) * n.map ρ)ᴴ * J * ((b : Matrix ι ι 𝔸ᶠ[E]) * n.map ρ)
+        _ = (nᴴ * G * n).map ρ := by
+          rw [conjTranspose_mul_mul_mul_same, ← hGmap,
+            ← conjTranspose_map ρ IsCMField.coe_star_integralAdeles, Matrix.map_mul, Matrix.map_mul]
+        _ = (G.degreeComponent w (-w) 0).map ρ := by rw [hn]
+        _ = _ := by
+          rw [← degreeComponent_map, hGmap, hb.degreeComponent_conjTranspose_mul_mul hJ]
 
 /-- **Finite points from unipotent isometries.** Every isometry `v` of `J` over `𝔸_f` with
 `v - 1` raising the grades of `Y` by at least `1` is `x_f u x_f⁻¹` for a finite point `u` such

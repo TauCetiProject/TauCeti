@@ -90,6 +90,12 @@ theorem RaisesDegree.sub_degreeComponent [AddGroup A] {w : ι → ℤ} {b : Matr
   · have := raisesDegree_iff.1 hb r s fun h0 ↦ h (by simp [h0])
     omega
 
+/-- The Gram matrix of a product regroups: `(M N)ᴴ J (M N) = Nᴴ (Mᴴ J M) N`. -/
+theorem conjTranspose_mul_mul_mul_same {m n p : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring A] [StarRing A] (M : Matrix m n A) (N : Matrix n p A) (J : Matrix m m A) :
+    (M * N)ᴴ * J * (M * N) = Nᴴ * (Mᴴ * J * M) * N := by
+  simp only [conjTranspose_mul, Matrix.mul_assoc]
+
 section Semiring
 
 variable [Fintype ι] [NonUnitalNonAssocSemiring A] [StarAddMonoid A] {w : ι → ℤ}
@@ -183,9 +189,7 @@ theorem RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree {b b' J n : Matri
     rw [add_zero, hbb', degreeComponent_one] at this
     exact this.symm
   refine ⟨?_, ?_⟩
-  · have : (b * n * d')ᴴ * J * (b * n * d') = d'ᴴ * ((b * n)ᴴ * J * (b * n)) * d' := by
-      simp only [conjTranspose_mul, Matrix.mul_assoc]
-    rw [this, hbn]
+  · rw [conjTranspose_mul_mul_mul_same, hbn]
     simp only [← Matrix.mul_assoc, ← conjTranspose_mul, hdd', conjTranspose_one, Matrix.one_mul]
     simp only [Matrix.mul_assoc, hdd', Matrix.mul_one]
   · have : b * n * d' - 1 = (b - d) * n * d' + d * (n - 1) * d' := by
