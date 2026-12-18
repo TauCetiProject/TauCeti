@@ -15,6 +15,7 @@ import Mathlib.Data.Fintype.Sigma
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Attainment
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Bounds
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # The fractional chromatic number through homomorphisms to Kneser graphs
@@ -50,7 +51,8 @@ multiplied by a common denominator `r` of its weights, is such a list with `v = 
 
 The constructions are adapted from B. Braams, `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>),
 `ASGT/CocliquesColouringsAndTheta/Colouring.lean` (`exists_fractionalColouring_of_kneserHom`,
-`exists_kneserHom_of_fractionalColouring`).
+`exists_kneserHom_of_fractionalColouring`, and `fractionalChromaticNumber_eq_sInf_kneser`, which
+`SimpleGraph.isLeast_fractionalChromaticNumber_kneser` states with `IsLeast`).
 
 ## References
 
@@ -168,21 +170,12 @@ theorem isLeast_fractionalChromaticNumber_kneser :
   · obtain ⟨w, hw, hrat, hsum⟩ := G.exists_isFractionalColoring_sum_eq
     choose q hq using hrat
     have hq₀ (s : Finset V) : 0 ≤ q s := by exact_mod_cast hq s ▸ hw.nonneg s
-    -- Multiply the weights by the product `r` of their denominators.
-    let r := ∏ s, (q s).den
-    have hr : 0 < r := prod_pos fun s _ ↦ (q s).den_pos
+    -- Multiply the weights by a common denominator `r`: the multiples `m s = r w(s)` are natural.
+    obtain ⟨r, m, hr, hrm⟩ := exists_nat_mul_eq_natCast univ fun s _ ↦ hq₀ s
     have hr' : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
-    have hint (s : Finset V) : ∃ k : ℕ, (k : ℝ) = r * w s := by
-      obtain ⟨d, hd⟩ : (q s).den ∣ r := dvd_prod_of_mem (fun s ↦ (q s).den) (mem_univ s)
-      have hnum : (((q s).num.toNat : ℤ) : ℚ) = (q s).num := by
-        rw [Int.toNat_of_nonneg (Rat.num_nonneg.2 (hq₀ s))]
-      refine ⟨d * (q s).num.toNat, ?_⟩
-      rw [hq, hd]
-      have hrat : ((d * (q s).num.toNat : ℕ) : ℚ) = ((q s).den * d : ℕ) * q s := by
-        push_cast
-        rw [mul_right_comm, Rat.den_mul_eq_num, ← hnum, Int.cast_natCast, mul_comm]
-      exact_mod_cast hrat
-    choose m hm using hint
+    have hm (s : Finset V) : (m s : ℝ) = r * w s := by
+      rw [hq s]
+      exact_mod_cast (hrm s (mem_univ s)).symm
     refine ⟨∑ s, m s, r, hr, nonempty_hom_kneserGraph_of_le_sum (fun s hs ↦ ?_) hr fun x ↦ ?_, ?_⟩
     · exact hw.isIndepSet fun h ↦ hs (by simpa [h] using hm s)
     · have hle := mul_le_mul_of_nonneg_left (hw.one_le_sum x) (Nat.cast_nonneg (α := ℝ) r)

@@ -36,29 +36,7 @@ open Finset TauCeti
 
 namespace SimpleGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {w : Finset V → ℝ}
-
-/-- Summing a fractional colouring over the cocliques that satisfy `p` gives the same value as
-summing it over all vertex sets that satisfy `p`. -/
-theorem IsFractionalColoring.sum_isIndepSet_filter (hw : G.IsFractionalColoring w)
-    [Fintype {s : Finset V // G.IsIndepSet (s : Set V)}] (p : Finset V → Prop)
-    [DecidablePred p] :
-    ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)} with p s.val, w s.val = ∑ s with p s, w s := by
-  have hmem (s : Finset V) : s ∈ ({s | G.IsIndepSet (s : Set V)} : Set (Finset V)).toFinset ↔
-      G.IsIndepSet (s : Set V) := by simp
-  rw [sum_filter, sum_filter, ← sum_subtype _ hmem fun s ↦ if p s then w s else 0]
-  refine sum_subset (subset_univ _) fun s _ hs ↦ ?_
-  rw [hmem] at hs
-  simp [not_imp_comm.1 hw.isIndepSet hs]
-
-/-- A fractional colouring of `G` restricts to a fractional cover of the family of the cocliques
-of `G`. -/
-theorem IsFractionalColoring.isFractionalCover_isIndepSet (hw : G.IsFractionalColoring w)
-    [Fintype {s : Finset V // G.IsIndepSet (s : Set V)}] :
-    IsFractionalCover (fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V))
-      fun s ↦ w s where
-  nonneg s := hw.nonneg s
-  one_le_sum _ x _ := (hw.one_le_sum x).trans_eq (hw.sum_isIndepSet_filter (x ∈ ·)).symm
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
 
 variable (G) in
 /-- **Rational optimal fractional colourings** (Godsil–Royle, Theorem 7.3.2). The fractional
