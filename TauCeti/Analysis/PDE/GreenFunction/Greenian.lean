@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.GreenFunction.Ball
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.EReal
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.RemovableSingularity
 
 /-!
 # Greenian sets and the Green function
@@ -27,13 +28,23 @@ with `h_x` the greatest harmonic minorant of `Φ(· - x)` on `Ω`, truncated bel
 (`TauCeti.greenFunction`, valued in `ℝ≥0∞`).
 
 For `n ≥ 3` the Newtonian kernel is nonnegative, so `0` is a harmonic minorant and every open
-set is Greenian (`TauCeti.isGreenian_of_three_le`). In the plane, every bounded open set `Ω` is
-Greenian (`TauCeti.isGreenian_of_isBounded`): the constant `-(2π)⁻¹ log (diam Ω)` is a harmonic
-minorant of `Φ(· - x) = -(2π)⁻¹ log ‖· - x‖`.
+set is Greenian (`TauCeti.isGreenian_of_three_le`). In every dimension `Φ` is bounded below on
+bounded sets, so a constant is a harmonic minorant and every bounded open set is Greenian
+(`TauCeti.isGreenian_of_isBounded`); this is how bounded planar open sets are Greenian. Open
+subsets of Greenian sets are Greenian (`TauCeti.IsGreenian.mono`). In the plane, by contrast, an
+open set missing at most one point `a` is not Greenian
+(`TauCeti.not_isGreenian_of_compl_subset_singleton`): a harmonic minorant `h` of `Φ(· - x)` with
+`x ≠ a` is at most `-(2π)⁻¹ log t` on the sphere `S(a, ‖x - a‖ + t)`, and bounded above near `a`,
+so the comparison principle with the exceptional point `a` gives `h x ≤ -(2π)⁻¹ log t` for every
+`t ≥ 1`, which is impossible. In particular `ℝ²` and `ℝ² ∖ {a}` are not Greenian.
 
-On the unit ball, outside dimension two, the greatest harmonic minorant of `Φ(· - x)` is Tau Ceti's
-reflected-pole corrector `TauCeti.ballGreenCorrector n x`
-(`TauCeti.greatestHarmonicMinorant_unitBall`): the corrector is a
+Every harmonic minorant on `Ω₂` restricts to one on `Ω₁ ⊆ Ω₂`, so the greatest harmonic minorant
+decreases and the Green function increases with the set (`TauCeti.greatestHarmonicMinorant_anti`,
+`TauCeti.greenFunction_mono`).
+
+On the unit ball, outside dimension two, the
+greatest harmonic minorant of `Φ(· - x)` is Tau Ceti's reflected-pole corrector
+`TauCeti.ballGreenCorrector n x` (`TauCeti.greatestHarmonicMinorant_unitBall`): the corrector is a
 minorant because the ball's Green kernel `TauCeti.ballGreenKernel n x` is positive, and every
 harmonic minorant `h` satisfies `h - (corrector) ≤ (kernel)`, which tends to `0` at the unit
 sphere, so `h ≤ (corrector)` by the comparison principle. Hence the Green function of the unit
@@ -48,7 +59,12 @@ ball is `TauCeti.ballGreenKernel n` off the diagonal (`TauCeti.greenFunction_uni
 ## Main statements
 
 * `TauCeti.isGreenian_of_three_le`: for `n ≥ 3`, every open set is Greenian.
-* `TauCeti.isGreenian_of_isBounded`: a bounded open subset of `ℝ²` is Greenian.
+* `TauCeti.isGreenian_of_isBounded`: every bounded open set is Greenian.
+* `TauCeti.IsGreenian.mono`: an open subset of a Greenian set is Greenian.
+* `TauCeti.not_isGreenian_of_compl_subset_singleton`, `TauCeti.not_isGreenian_univ`,
+  `TauCeti.not_isGreenian_compl_singleton`: in the plane, an open set whose complement has at most
+  one point is not Greenian.
+* `TauCeti.greenFunction_mono`: `Ω₁ ⊆ Ω₂` gives `G_{Ω₁} ≤ G_{Ω₂}`.
 * `TauCeti.greatestHarmonicMinorant_unitBall`: on the unit ball, for `n ≠ 0, 2`, the greatest
   harmonic minorant of `Φ(· - x)` is the reflected-pole corrector.
 * `TauCeti.greenFunction_unitBall`: for `n ≠ 2` the Green function of the unit ball is the ball's
@@ -143,18 +159,94 @@ theorem isGreenian_of_three_le (hn : 3 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin
   · rw [fundamentalSolution_of_ne_zero (by omega) h, Pi.zero_apply, EReal.coe_le_coe_iff]
     exact (newtonianKernel_pos n hn h).le
 
-/-- **Bounded planar open sets are Greenian**: in `ℝ²`, the constant `-(2π)⁻¹ log (diam Ω)` is a
-harmonic minorant of `Φ(· - x) = -(2π)⁻¹ log ‖· - x‖` on a bounded open set `Ω`. -/
-theorem isGreenian_of_isBounded {Ω : Set (EuclideanSpace ℝ (Fin 2))} (hΩ : IsOpen Ω)
+/-- An open subset of a Greenian set is Greenian. -/
+theorem IsGreenian.mono {Ω₁ Ω₂ : Set (EuclideanSpace ℝ (Fin n))} (hΩ₂ : IsGreenian Ω₂)
+    (h : Ω₁ ⊆ Ω₂) (hΩ₁ : IsOpen Ω₁) : IsGreenian Ω₁ := by
+  refine ⟨hΩ₁, fun x hx ↦ ?_⟩
+  obtain ⟨g, hg, hle⟩ := hΩ₂.2 x (h hx)
+  exact ⟨g, hg.mono h, fun y hy ↦ hle y (h hy)⟩
+
+/-- **Bounded open sets are Greenian**, in every dimension, in particular in the plane. -/
+theorem isGreenian_of_isBounded {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsOpen Ω)
     (hb : Bornology.IsBounded Ω) : IsGreenian Ω := by
-  refine isGreenian_iff.2 ⟨hΩ, fun x hx ↦ ⟨fun _ ↦ -(2 * Real.pi)⁻¹ * Real.log (diam Ω),
-    harmonicOnNhd_const _, fun y hy ↦ ?_⟩⟩
-  rcases eq_or_ne (y - x) 0 with h | h
-  · rw [h, fundamentalSolution_zero]
-    exact le_top
-  rw [fundamentalSolution_two_of_ne_zero h, EReal.coe_le_coe_iff, neg_mul, neg_mul, neg_le_neg_iff]
-  have hd : ‖y - x‖ ≤ diam Ω := by rw [← dist_eq_norm]; exact dist_le_diam_of_mem hb hy hx
-  gcongr
+  -- `Φ` is bounded below on `closedBall 0 (diam Ω) ∋ y - x`, so a constant is a minorant.
+  obtain ⟨c, hc⟩ := exists_coe_le_fundamentalSolution_of_isBounded
+    (isBounded_closedBall (x := (0 : EuclideanSpace ℝ (Fin n))) (r := Metric.diam Ω))
+  refine ⟨hΩ, fun x hx ↦ ⟨fun _ ↦ c, harmonicOnNhd_const c, fun y hy ↦ hc _ ?_⟩⟩
+  rw [mem_closedBall_zero_iff, ← dist_eq_norm]
+  exact Metric.dist_le_diam_of_mem hb hy hx
+
+/-- In the plane, a set whose complement has at most one point `a` is not Greenian. -/
+theorem not_isGreenian_of_compl_subset_singleton {Ω : Set (EuclideanSpace ℝ (Fin 2))}
+    {a : EuclideanSpace ℝ (Fin 2)} (hΩ : Ωᶜ ⊆ {a}) : ¬ IsGreenian Ω := by
+  -- A harmonic minorant `h` of `Φ(· - x)`, for a pole `x ≠ a`, is bounded above near `a` and at
+  -- most `-(2π)⁻¹ log t` on the sphere `S(a, ‖x - a‖ + t)` for `t ≥ 1`. The comparison principle
+  -- with the exceptional point `a` gives `h x ≤ -(2π)⁻¹ log t` for every `t ≥ 1`: impossible.
+  rintro ⟨-, hG⟩
+  have hsub : {a}ᶜ ⊆ Ω := fun y hy ↦ by_contra fun h ↦ hy (hΩ h)
+  obtain ⟨x, hxa⟩ := exists_ne a
+  obtain ⟨h, hh, hle⟩ := hG x (hsub hxa)
+  -- Away from the pole, `h` lies below `-(2π)⁻¹ log r` wherever `r ≤ ‖y - x‖`.
+  have hbound : ∀ y ≠ a, ∀ r : ℝ, 0 < r → r ≤ ‖y - x‖ → h y ≤ -(2 * Real.pi)⁻¹ * Real.log r := by
+    intro y hya r hr hry
+    have hyx : y - x ≠ 0 := norm_pos_iff.1 (hr.trans_le hry)
+    have := hle y (hsub hya)
+    rw [fundamentalSolution_two_of_ne_zero hyx, EReal.coe_le_coe_iff] at this
+    exact this.trans (antitoneOn_neg_inv_two_pi_mul_log hr (hr.trans_le hry) hry)
+  have hd : 0 < ‖x - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hxa)
+  have key : ∀ t : ℝ, 1 ≤ t → h x ≤ -(2 * Real.pi)⁻¹ * Real.log t := by
+    intro t ht
+    have hpunct : closure (ball a (‖x - a‖ + t)) \ {a} ⊆ Ω := fun y hy ↦ hsub hy.2
+    refine SubharmonicOn.le_of_le_frontier_of_isBoundedUnder
+      (w := fun _ ↦ -(2 * Real.pi)⁻¹ * Real.log t) (by simp) isOpen_ball isBounded_ball
+      ((hh.mono ((Set.sdiff_subset_sdiff_left subset_closure).trans hpunct)).subharmonicOn)
+      ((hh.mono hpunct).continuousOn) (harmonicOnNhd_const _).neg.subharmonicOn
+      continuousOn_const ?_ (fun y hy hya ↦ hbound y hya t (by linarith) ?_) x
+      ⟨subset_closure (by simp [dist_eq_norm, ht.trans_lt' one_pos]), hxa⟩
+    · -- Near `a`, `‖y - x‖ ≥ ‖x - a‖ / 2`, so `h` is bounded above there.
+      refine isBoundedUnder_of_eventually_le (a := -(2 * Real.pi)⁻¹ * Real.log (‖x - a‖ / 2) -
+        -(2 * Real.pi)⁻¹ * Real.log t) ?_
+      filter_upwards [nhdsWithin_le_nhds (ball_mem_nhds a (half_pos hd)), self_mem_nhdsWithin]
+        with y hy hy'
+      have : ‖x - a‖ / 2 ≤ ‖y - x‖ := by
+        rw [mem_ball, dist_eq_norm] at hy
+        linarith [norm_sub_le_norm_sub_add_norm_sub x y a, norm_sub_rev x y]
+      exact sub_le_sub_right (hbound y hy'.2 _ (half_pos hd) this) _
+    · -- On the sphere `S(a, ‖x - a‖ + t)`, `‖y - x‖ ≥ t`.
+      have := frontier_ball_subset_sphere hy
+      rw [mem_sphere, dist_eq_norm] at this
+      linarith [norm_sub_le_norm_sub_add_norm_sub y x a]
+  have hlim : Tendsto (fun t : ℝ ↦ -(2 * Real.pi)⁻¹ * Real.log t) atTop atBot :=
+    Real.tendsto_log_atTop.const_mul_atTop_of_neg (neg_neg_of_pos (by positivity))
+  obtain ⟨t, ht, htx⟩ :=
+    ((eventually_ge_atTop 1).and (hlim.eventually (eventually_lt_atBot (h x)))).exists
+  exact (key t ht).not_gt htx
+
+/-- **`ℝ²` is not Greenian.** -/
+theorem not_isGreenian_univ : ¬ IsGreenian (Set.univ : Set (EuclideanSpace ℝ (Fin 2))) :=
+  not_isGreenian_of_compl_subset_singleton (a := 0) (by simp)
+
+/-- **The punctured plane `ℝ² ∖ {a}` is not Greenian.** -/
+theorem not_isGreenian_compl_singleton (a : EuclideanSpace ℝ (Fin 2)) :
+    ¬ IsGreenian ({a}ᶜ : Set (EuclideanSpace ℝ (Fin 2))) :=
+  not_isGreenian_of_compl_subset_singleton (compl_compl _).subset
+
+/-! ### Monotonicity in the set -/
+
+/-- The greatest harmonic minorant decreases as the set grows: `Ω₁ ⊆ Ω₂` gives
+`greatestHarmonicMinorant s Ω₂ ≤ greatestHarmonicMinorant s Ω₁`. -/
+theorem greatestHarmonicMinorant_anti {Ω₁ Ω₂ : Set (EuclideanSpace ℝ (Fin n))} (h : Ω₁ ⊆ Ω₂)
+    (s : EuclideanSpace ℝ (Fin n) → EReal) (y : EuclideanSpace ℝ (Fin n)) :
+    greatestHarmonicMinorant s Ω₂ y ≤ greatestHarmonicMinorant s Ω₁ y :=
+  greatestHarmonicMinorant_le fun _ hg hle ↦
+    le_greatestHarmonicMinorant (hg.mono h) (fun z hz ↦ hle z (h hz)) y
+
+/-- **The Green function increases with the set**: `Ω₁ ⊆ Ω₂` gives `G_{Ω₁} ≤ G_{Ω₂}`. -/
+theorem greenFunction_mono {Ω₁ Ω₂ : Set (EuclideanSpace ℝ (Fin n))} (h : Ω₁ ⊆ Ω₂)
+    (x y : EuclideanSpace ℝ (Fin n)) : greenFunction Ω₁ x y ≤ greenFunction Ω₂ x y := by
+  rw [greenFunction_def, greenFunction_def]
+  exact EReal.toENNReal_le_toENNReal
+    (EReal.sub_le_sub le_rfl (greatestHarmonicMinorant_anti h _ y))
 
 /-! ### The unit ball -/
 

@@ -16,6 +16,8 @@ public import Mathlib.GroupTheory.Perm.Fin
   `Fact (1 < m + 2)` instance in context. It names the pair of distinct indices `0, 1` of
   `ZMod (m + 2)` inside statements, such as the transvection `x₀₁` of a matrix group indexed by
   `ZMod (m + 2)`.
+* `ZMod.sub_one_ne_add_one`: modulo `n > 2` the two neighbours `i - 1` and `i + 1` of a residue
+  are distinct, as needed for consecutive indices of a cycle of length at least three.
 * `ZMod.val_sub_eq_ite`: the representative of a difference in terms of its two operands,
   accounting for wraparound at zero.
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
@@ -42,6 +44,10 @@ namespace ZMod
 theorem zero_ne_one' (m : ℕ) : (0 : ZMod (m + 2)) ≠ 1 := by
   have : Fact (1 < m + 2) := ⟨by omega⟩
   exact zero_ne_one
+
+/-- Modulo `n > 2`, the two neighbours `i - 1` and `i + 1` of a residue are distinct. -/
+theorem sub_one_ne_add_one {n : ℕ} [Fact (2 < n)] (i : ZMod n) : i - 1 ≠ i + 1 :=
+  fun h => neg_one_ne_one (add_left_cancel (a := i) ((sub_eq_add_neg i 1).symm.trans h))
 
 /-- The representative of subtraction wraps around exactly when the subtrahend's
 representative is larger. -/
