@@ -104,6 +104,12 @@ theorem corestrict_map_toLinearMap (f : C →ₗc[R] D) {M N : FGComoduleCat.{u,
       g.hom.toLinearMap :=
   rfl
 
+/-- Corestriction is faithful since it preserves the underlying linear maps. -/
+instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Faithful where
+  map_injective {M N} g h e := by
+    exact hom_ext_toLinearMap <| (corestrict_map_toLinearMap f g).symm.trans <|
+      (congrArg (fun i ↦ i.hom.toLinearMap) e).trans (corestrict_map_toLinearMap f h)
+
 /-- Corestriction leaves the underlying function of a finitely generated comodule morphism
 unchanged. -/
 theorem corestrict_map_apply (f : C →ₗc[R] D) {M N : FGComoduleCat.{u, v, x} R C}
@@ -158,7 +164,7 @@ end FGComoduleCat
 
 end TauCeti
 
-open TauCeti
+open TauCeti TauCeti.FGComoduleCat
 
 namespace CoalgHom
 
@@ -167,6 +173,34 @@ universe u v w x
 variable {R : Type u} [CommSemiring R]
 variable {C : Type v} {D : Type w} [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [AddCommMonoid D] [Module R D] [Coalgebra R D]
+
+variable {E : Type*} [AddCommMonoid E] [Module R E] [Coalgebra R E]
+
+/-- Corestriction along a composite is naturally isomorphic to successive corestriction,
+with identity linear maps as components. -/
+def corestrictCompIso (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
+    corestrict.{u, v, _, x} (g.comp f) ≅ corestrict f ⋙ corestrict g :=
+  NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl R M) (by
+    -- Both corestrictions have carrier M, so the linear comparison is the identity.
+    erw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
+    exact Comodule.corestrictCoact_comp f g)) fun i ↦ by
+      -- On underlying linear maps both composites are i composed with an identity.
+      exact hom_ext_toLinearMap ((LinearMap.id_comp i.hom.toLinearMap).trans
+        (LinearMap.comp_id i.hom.toLinearMap).symm)
+
+/-- The comparison for a composite acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictCompIso_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIso g).hom.app M).hom.toLinearMap = LinearMap.id :=
+  (rfl)
+
+/-- The inverse comparison for a composite acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictCompIso_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIso g).inv.app M).hom.toLinearMap = LinearMap.id :=
+  (rfl)
 
 /-- Every matrix coefficient of a finite comodule corestricted along `f` lies in the range of
 `f`. -/
@@ -180,5 +214,27 @@ theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (Y : FGComod
         Comodule.matrixCoefficient (C := D) ψ z) ∈ LinearMap.range (f : C →ₗ[R] D) :=
     ⟨_, (CoalgHom.matrixCoefficient_corestrict f ψ z).symm⟩
   exact key φ y
+
+variable {k : Type u} [Field k] {C : Type v} {D : Type w}
+variable [AddCommMonoid C] [Module k C] [Coalgebra k C]
+  [AddCommMonoid D] [Module k D] [Coalgebra k D]
+
+/-- Corestriction along a coalgebra inclusion over a field is full. -/
+theorem full_corestrict_of_injective (f : C →ₗc[k] D) (hf : Function.Injective f) :
+    (corestrict.{u, v, w, x} f).Full where
+  map_surjective {M N} g := by
+    let l : M →ₗ[k] N := g.hom.toLinearMap
+    have hl : TensorProduct.map l LinearMap.id ∘ₗ Comodule.coact (R := k) (C := C) =
+        Comodule.coact (R := k) (C := C) ∘ₗ l := by
+      ext m
+      apply Module.Flat.lTensor_preserves_injective_linearMap (M := N) f.toLinearMap hf
+      -- Read colinearity on the original carriers so the tensor maps compose.
+      have h : TensorProduct.map l LinearMap.id (Comodule.corestrictCoact f m) =
+          Comodule.corestrictCoact f (l m) := g.hom.map_coact_apply m
+      simp only [Comodule.corestrictCoact_apply, LinearMap.comp_apply, LinearMap.lTensor_def,
+        TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id] at h ⊢
+      exact h
+    let g' : Comodule.Hom k C M N := ⟨l, hl⟩
+    exact ⟨ObjectProperty.homMk g', hom_ext_toLinearMap (corestrict_map_toLinearMap f _)⟩
 
 end CoalgHom
