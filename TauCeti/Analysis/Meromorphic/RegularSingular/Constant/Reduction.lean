@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Meromorphic.Shearing
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction
+import TauCeti.Analysis.Analytic.DilationEquation.ConstantReduction.Basic
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Resonance
