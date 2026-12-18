@@ -19,7 +19,42 @@ classes with equal centralizer order give two list entries.
 
 public section
 
+namespace MulAut
+
+/-- A multiplicative automorphism preserves the order of the centralizer of an element. -/
+theorem natCard_centralizer_eq_apply {G : Type*} [Group G] (φ : MulAut G) (g : G) :
+    Nat.card (Subgroup.centralizer {g}) = Nat.card (Subgroup.centralizer {φ g}) := by
+  apply Nat.card_congr
+  exact φ.toEquiv.subtypeEquiv fun x ↦ by
+    simp only [Subgroup.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
+    change g * x = x * g ↔ φ g * φ x = φ x * φ g
+    constructor
+    · intro h
+      simpa only [map_mul] using congrArg φ h
+    · intro h
+      apply φ.injective
+      simpa only [map_mul] using h
+
+end MulAut
+
+namespace IsConj
+
+/-- Conjugate elements have centralizers of the same order. No finiteness assumption is needed. -/
+theorem natCard_centralizer_eq {G : Type*} [Group G] {g h : G}
+    (hgh : IsConj g h) :
+    Nat.card (Subgroup.centralizer {g}) = Nat.card (Subgroup.centralizer {h}) := by
+  obtain ⟨c, hc⟩ := isConj_iff.mp hgh
+  simpa only [MulAut.conj_apply, hc] using (MulAut.conj c).natCard_centralizer_eq_apply g
+
+end IsConj
+
 namespace ConjClasses
+
+/-- The chosen representative of the class of an element has the same centralizer order. -/
+theorem natCard_centralizer_out {G : Type*} [Group G] (g : G) :
+    Nat.card (Subgroup.centralizer {(ConjClasses.mk g).out}) =
+      Nat.card (Subgroup.centralizer {g}) :=
+  (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mk_out _)).natCard_centralizer_eq
 
 /-- The conjugacy-class-indexed centralizer orders before sorting. -/
 noncomputable def unsortedCentralizerOrders (G : Type*) [Group G] [Finite G] : List ℕ := by
@@ -80,6 +115,22 @@ theorem mem_centralizerOrders_iff {G : Type*} [Group G] [Finite G] {d : ℕ} :
   classical
   simp [centralizerOrders, unsortedCentralizerOrders, eq_comm]
 
+/-- Membership can be tested using ordinary group elements, without choosing class representatives. -/
+theorem mem_centralizerOrders_iff_exists {G : Type*} [Group G] [Finite G] {d : ℕ} :
+    d ∈ centralizerOrders G ↔ ∃ g : G, d = Nat.card (Subgroup.centralizer {g}) := by
+  constructor
+  · intro hd
+    obtain ⟨C, hC⟩ := mem_centralizerOrders_iff.mp hd
+    exact ⟨C.out, hC⟩
+  · rintro ⟨g, rfl⟩
+    exact mem_centralizerOrders_iff.mpr
+      ⟨ConjClasses.mk g, (natCard_centralizer_out g).symm⟩
+
+/-- The centralizer order of any element occurs in the sorted list. -/
+theorem natCard_centralizer_mem_centralizerOrders {G : Type*} [Group G] [Finite G] (g : G) :
+    Nat.card (Subgroup.centralizer {g}) ∈ centralizerOrders G :=
+  mem_centralizerOrders_iff_exists.mpr ⟨g, rfl⟩
+
 /-- Summing a function of the sorted centralizer orders is the same as summing it over the
 conjugacy classes, including multiplicities. -/
 @[simp]
@@ -123,14 +174,11 @@ theorem le_natCard_of_mem_centralizerOrders {G : Type*} [Group G] [Finite G] {d 
 
 theorem natCard_mem_centralizerOrders (G : Type*) [Group G] [Finite G] :
     Nat.card G ∈ centralizerOrders G := by
-  rw [mem_centralizerOrders_iff]
-  refine ⟨ConjClasses.mk 1, ?_⟩
-  have hout : (ConjClasses.mk (1 : G)).out = 1 :=
-    ConjClasses.mk_one_eq_mk_iff.mp (ConjClasses.mk_out _).symm
   have hcent : Subgroup.centralizer ({1} : Set G) = ⊤ := by
     ext x
     simp [Subgroup.mem_centralizer_iff]
-  rw [hout, hcent, Subgroup.card_top]
+  simpa only [hcent, Subgroup.card_top] using
+    natCard_centralizer_mem_centralizerOrders (1 : G)
 
 /-- The sorted centralizer-order list of a finite group is nonempty. -/
 theorem centralizerOrders_ne_nil (G : Type*) [Group G] [Finite G] :
