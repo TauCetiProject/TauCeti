@@ -18,9 +18,10 @@ difference quotients `t⁻¹ • (ψ (z + t • v) - ψ z)` as `t → 0⁺`.
 Within a set `s`, the derivative takes positive tangent directions of `s` into `C` when the
 increments lie in `C` near `z` within `s`.
 
-For example, a map whose image is a Lipschitz graph over a subspace has a derivative with values
-in the corresponding cone. For a closed subspace in place of a cone this is
-`HasFDerivAt.apply_mem_of_eventually_sub_mem`.
+For example, a differentiable map whose image is a Lipschitz graph over a subspace has derivative
+values in the corresponding cone. The proofs adapt the closed-subspace results
+`HasFDerivWithinAt.apply_mem_of_eventually_sub_mem` and
+`HasFDerivAt.apply_mem_of_eventually_sub_mem` to closed cones.
 
 ## Main results
 
@@ -45,8 +46,8 @@ stable under positive scaling near `z` within `s`, then `ψ'` maps positive tang
 of `s` at `z` into `C`. -/
 theorem HasFDerivWithinAt.apply_mem_of_eventually_sub_mem_of_smul_mem {ψ : G → F}
     {ψ' : G →L[ℝ] F} {s : Set G} {z v : G} (hψ : HasFDerivWithinAt ψ ψ' s z)
-    {C : Set F} (hC : IsClosed C) (hsmul : ∀ t : ℝ, 0 < t → ∀ w ∈ C, t • w ∈ C)
-    (h : ∀ᶠ y in 𝓝[s] z, ψ y - ψ z ∈ C) (hv : v ∈ posTangentConeAt s z) : ψ' v ∈ C := by
+    {C : Set F} (hC : IsClosed C) (h : ∀ᶠ y in 𝓝[s] z, ψ y - ψ z ∈ C)
+    (hsmul : ∀ t : ℝ, 0 < t → ∀ w ∈ C, t • w ∈ C) (hv : v ∈ posTangentConeAt s z) : ψ' v ∈ C := by
   have hsmul₀ {t : ℝ} (ht : 0 ≤ t) {w : F} (hw : w ∈ C) : t • w ∈ C :=
     closure_minimal (s := Ioi (0 : ℝ)) (fun r hr ↦ hsmul r hr w hw)
       (hC.preimage (continuous_id.smul continuous_const)) (by simpa [closure_Ioi] using ht)
@@ -61,7 +62,7 @@ under multiplication by positive scalars. If `ψ y - ψ z ∈ C` for `y` near `z
 derivative `ψ'` at `z`, then `ψ' v ∈ C` for every `v`. -/
 theorem HasFDerivAt.apply_mem_of_eventually_sub_mem_of_smul_mem {ψ : G → F} {ψ' : G →L[ℝ] F} {z : G}
     (hψ : HasFDerivAt ψ ψ' z) {C : Set F} (hC : IsClosed C)
-    (hsmul : ∀ t : ℝ, 0 < t → ∀ w ∈ C, t • w ∈ C) (h : ∀ᶠ y in 𝓝 z, ψ y - ψ z ∈ C) (v : G) :
+    (h : ∀ᶠ y in 𝓝 z, ψ y - ψ z ∈ C) (hsmul : ∀ t : ℝ, 0 < t → ∀ w ∈ C, t • w ∈ C) (v : G) :
     ψ' v ∈ C :=
-  (hψ.hasFDerivWithinAt (s := univ)).apply_mem_of_eventually_sub_mem_of_smul_mem hC hsmul
-    (nhdsWithin_le_nhds h) (by simp [posTangentConeAt, tangentConeAt_univ])
+  (hψ.hasFDerivWithinAt (s := univ)).apply_mem_of_eventually_sub_mem_of_smul_mem hC
+    (nhdsWithin_le_nhds h) hsmul (by simp [posTangentConeAt, tangentConeAt_univ])
