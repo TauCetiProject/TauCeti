@@ -43,7 +43,8 @@ The transport argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
 * L. A. Caffarelli, *The regularity of mappings with a convex potential*, J. Amer. Math. Soc. 5
   (1992), 99–104.
 * G. De Philippis and A. Figalli, *The Monge–Ampère equation and its link to optimal
-  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580, Theorem 3.3, pp. 25–26.
+  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580 (arXiv:1310.6167v1),
+  Theorem 3.3 (arXiv pp. 25–26).
 -/
 
 public section

@@ -91,7 +91,8 @@ The local argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
 * L. A. Caffarelli, *The regularity of mappings with a convex potential*, J. Amer. Math. Soc. 5
   (1992), 99–104.
 * G. De Philippis and A. Figalli, *The Monge–Ampère equation and its link to optimal
-  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580, Proposition 2.17, p. 16.
+  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580 (arXiv:1310.6167v1),
+  Proposition 2.17 (arXiv p. 16).
 * A. Figalli, *The Monge–Ampère Equation and Its Applications*, Zurich Lectures in Advanced
   Mathematics, EMS, 2017, §4.2.
 -/
