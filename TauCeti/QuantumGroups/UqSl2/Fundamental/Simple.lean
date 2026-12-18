@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.UqSl2.FundamentalRep
+public import TauCeti.QuantumGroups.UqSl2.Fundamental.Rep
 public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
