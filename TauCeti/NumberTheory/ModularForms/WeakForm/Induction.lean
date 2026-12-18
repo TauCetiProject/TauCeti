@@ -25,12 +25,6 @@ operator in the image has finite order and is semisimple over `ℂ`. Boundedness
 all cusps are transported using Mathlib's `OnePoint.IsBoundedAt` and `OnePoint.IsZeroAt`, and the
 Laurent expansions of all coordinates have a common principal-part cutoff.
 
-This implements the scalar-induction step in ModularFormsPartII §7.5. The §7.3
-`IsVectorValuedForm` carrier is not yet available on main, so the target here is the interim
-covariant-function submodule. The representation covariance theorem and the computation lemmas
-for the linear equivalence expose the data needed to package the same construction into that
-carrier when it lands.
-
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
