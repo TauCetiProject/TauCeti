@@ -135,11 +135,11 @@ theorem fourierMultiplierBound_regularizedRieszSymbol_pow_of_eLpNorm_iteratedLin
   have hm : AEStronglyMeasurable m :=
     hmeas.aestronglyMeasurable.smul aestronglyMeasurable_const
   have hc : (2 * NNReal.pi) ^ k ≠ 0 := pow_ne_zero _ (mul_ne_zero two_ne_zero NNReal.pi_ne_zero)
-  refine FourierMultiplierBound.of_eLpNorm_le (zero_lt_one.trans_le Fact.out).ne'
-    (isFourierSymbol_iff.2 ⟨⟨_, .of_forall hbound⟩, fun x ↦
-      (ContinuousLinearMap.apply ℂ X x).continuous.comp_aestronglyMeasurable hm⟩)
-    fun a ha hap ↦ eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap hp hm
-      (.of_forall hbound) (fun s ↦ ?_) ha hap
+  have hsym : IsFourierSymbol volume m := isFourierSymbol_iff.2 ⟨⟨_, .of_forall hbound⟩,
+    fun x ↦ (ContinuousLinearMap.apply ℂ X x).continuous.comp_aestronglyMeasurable hm⟩
+  refine FourierMultiplierBound.of_eLpNorm_le (zero_lt_one.trans_le Fact.out).ne' hsym
+    fun a ha hap ↦ eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap hp hsym
+      (fun s ↦ ?_) ha hap
   obtain ⟨φ, hJ, hD⟩ := exists_schwartzMap_iteratedLineDerivOp_eq v k s
   have hφ := h φ
   rw [hD, eLpNorm_const_smul] at hφ
