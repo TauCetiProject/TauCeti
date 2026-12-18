@@ -20,10 +20,20 @@ isomorphism and conjugate the complex involution through it.
 
 Consequently, a function on embeddings into the p-adic algebraic closure that is constant
 at a self-conjugate finite place and satisfies the conjugation relation has twice its value
-at this place equal to the weight. The existing half-weight theorem applies after
-restriction to embeddings into an algebraic closure of the rationals. This formulation
-allows the weights to be assigned directly using p-adic embeddings in the global purity
-argument of Lawrence–Venkatesh, §2.4.
+at this place equal to the weight. The theorem `TauCeti.NumberField.two_nsmul_eq_of_isSelfConjugate`
+applies after restriction to embeddings into an algebraic closure of the rationals. This
+formulation allows the weights to be assigned directly using p-adic embeddings in the global
+purity argument.
+
+## Main results
+
+* `TauCeti.NumberField.exists_mem_complexConjugations_forall_apply_eq`
+* `TauCeti.NumberField.two_nsmul_eq_of_isSelfConjugate_padicAlgCl`
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, §2.4,
+  proof of Lemma 2.8.
 -/
 
 public section
@@ -36,29 +46,29 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- Every complex conjugation on a countable field of characteristic zero extends along
 a p-adic embedding to a complex conjugation of the p-adic algebraic closure. -/
-theorem exists_complexConjugation_extension_padicAlgCl
+theorem exists_mem_complexConjugations_forall_apply_eq
     {L : Type*} [Field L] [CharZero L] [Countable L] (ιp : L →+* PadicAlgCl p)
     {c : Gal(L/ℚ)} (hc : c ∈ complexConjugations L) :
     ∃ c' ∈ complexConjugations (PadicAlgCl p), ∀ x, c' (ιp x) = ιp (c x) := by
   obtain ⟨j, hj⟩ := mem_complexConjugations_iff.mp hc
   let : Algebra L (PadicAlgCl p) := ιp.toAlgebra
   obtain ⟨e, he⟩ := TauCeti.Padic.exists_ringEquiv_complex_apply_algebraMap p (PadicAlgCl p) j
-  have he' (x : L) : e (ιp x) = j x := he x
+  have he' (x : L) : e (ιp x) = j x := by
+    simpa [RingHom.algebraMap_toAlgebra] using he x
   let c' : Gal(PadicAlgCl p/ℚ) :=
     ((e.trans Complex.conjAe.toRingEquiv).trans e.symm).toRatAlgEquiv
   have hc' : IsConj e.toRingHom c' := by
     ext x
     simp [c', conjugate_coe_eq]
   refine ⟨c', mem_complexConjugations_iff.mpr ⟨e.toRingHom, hc'⟩, fun x ↦ e.injective ?_⟩
-  change e.toRingHom (c' (ιp x)) = e.toRingHom (ιp (c x))
-  rw [hc'.eq]
-  change star (e (ιp x)) = e (ιp (c x))
-  rw [he', he', hj.eq]
+  rw [← RingEquiv.coe_toRingHom, hc'.eq]
+  simp only [RingEquiv.coe_toRingHom, he', hj.eq]
 
 variable {K : Type*} [Field K] [NumberField K] {A : Type*} [AddRightCancelMonoid A]
 
-/-- The half-weight criterion on embeddings into the p-adic algebraic closure itself.
-It applies at a self-conjugate finite place and in particular at a friendly place. -/
+/-- If `m (c ∘ σ) + m σ = w` for every complex conjugation `c` of the p-adic algebraic closure,
+and `m` is constant on embeddings inducing the same prime as `σ`, then `2 • m σ = w` whenever
+that prime is self-conjugate, in particular when it is friendly. -/
 theorem two_nsmul_eq_of_isSelfConjugate_padicAlgCl
     {m : (K →+* PadicAlgCl p) → A} {w : A}
     (hm : ∀ c ∈ complexConjugations (PadicAlgCl p), ∀ σ, m ((c : _ →+* _).comp σ) + m σ = w)
@@ -73,7 +83,7 @@ theorem two_nsmul_eq_of_isSelfConjugate_padicAlgCl
   let m' (τ : K →+* AlgebraicClosure ℚ) : A := m (ιp.comp τ)
   have hm' (c : Gal(AlgebraicClosure ℚ/ℚ)) (hc : c ∈ complexConjugations _) (τ) :
       m' ((c : AlgebraicClosure ℚ →+* AlgebraicClosure ℚ).comp τ) + m' τ = w := by
-    obtain ⟨c', hc', hcomm⟩ := exists_complexConjugation_extension_padicAlgCl ιp hc
+    obtain ⟨c', hc', hcomm⟩ := exists_mem_complexConjugations_forall_apply_eq ιp hc
     have hcomp : (c' : PadicAlgCl p →+* PadicAlgCl p).comp (ιp.comp τ) =
         ιp.comp ((c : AlgebraicClosure ℚ →+* AlgebraicClosure ℚ).comp τ) :=
       RingHom.ext fun x ↦ hcomm (τ x)
