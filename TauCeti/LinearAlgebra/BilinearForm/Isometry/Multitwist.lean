@@ -58,21 +58,13 @@ private theorem pair_twist_sum (s : Finset ι) (x : M) (i : ι) :
     exact hu h
   simp [map_sum, he]
 
-include hu in
-private theorem pairwise_symplecticTransvectionHom :
-    Pairwise fun i j ↦ ∀ a b, Commute (hB.symplecticTransvectionHom (u i) a)
-      (hB.symplecticTransvectionHom (u j) b) := by
-  intro i j h a b
-  simp only [hB.symplecticTransvectionHom_apply]
-  exact hB.commute_symplecticTransvection (hu h) _ _
-
 variable [Fintype ι]
 
 /-- The multitwist as a homomorphism from the additive group of multiplicities.
 Inversion accounts for the order of the arguments of the alternating form. -/
 noncomputable def multitwistHom : Multiplicative (ι → R) →* B.isometryGroup :=
   (MonoidHom.noncommPiCoprod (fun i ↦ hB.symplecticTransvectionHom (u i))
-    (hB.pairwise_symplecticTransvectionHom u hu)).comp
+    (hu.mono fun _ _ h a b ↦ hB.commute_symplecticTransvectionHom h a b)).comp
       ((MulEquiv.funMultiplicative ι R).toMonoidHom.comp invMonoidHom)
 
 /-- Product of twists along a finite collection of orthogonal directions,
