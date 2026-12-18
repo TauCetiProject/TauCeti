@@ -60,6 +60,7 @@ private theorem radical_full_local_degree {K : Type u} [Field K] [NumberField K]
     (v₀ : HeightOneSpectrum (𝓞 K)) {n : ℕ} (hn : n ≠ 0) {b : K}
     (hbS : ∀ v ∈ insert v₀ S, v.valuation K b = WithZero.exp (-1)) {y : E}
     (hy : y ^ n = algebraMap K E b) :
+    IntermediateField.AdjoinSimple.gen K y ^ n = algebraMap K K⟮y⟯ b ∧
     ∃ (_ : NumberField K⟮y⟯), Module.finrank K K⟮y⟯ = n ∧
       ∀ v ∈ S, ∀ (w : HeightOneSpectrum (𝓞 K⟮y⟯)) [w.asIdeal.LiesOver v.asIdeal],
         Module.finrank (v.adicCompletion K) (w.adicCompletion K⟮y⟯) = n := by
@@ -75,7 +76,7 @@ private theorem radical_full_local_degree {K : Type u} [Field K] [NumberField K]
     (v₀.valuation K).finrank_eq_of_pow_eq_of_gcd_ord_eq_one
       (IntermediateField.adjoin_adjoinSimple_gen_eq_top y) hyL
       (by simp [Valuation.ord_def, hbS v₀ (Finset.mem_insert_self _ _)])
-  exact ⟨inferInstance, hL, fun v hv w _ ↦
+  exact ⟨hyL, inferInstance, hL, fun v hv w _ ↦
     v.finrank_adicCompletion_eq_of_pow_eq w (hbS v (Finset.mem_insert_of_mem hv))
       (isCoprime_one_right.neg_right) hyL hL.le⟩
 
@@ -98,9 +99,7 @@ theorem exists_forall_finrank_adicCompletion_eq (K : Type u) [Field K] [NumberFi
     (insert v₀ S) (fun _ ↦ -1) (fun _ ↦ -1)
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (b : K))
     (Nat.pos_of_ne_zero hn)
-  obtain ⟨_, hL, hloc⟩ := radical_full_local_degree S v₀ hn hbS hy
-  have hyL : IntermediateField.AdjoinSimple.gen K y ^ n = algebraMap K K⟮y⟯ (b : K) :=
-    (IntermediateField.AdjoinSimple.gen_pow_eq_algebraMap_iff (F := K)).mpr hy
+  obtain ⟨hyL, _, hL, hloc⟩ := radical_full_local_degree S v₀ hn hbS hy
   refine ⟨K⟮y⟯, inferInstance, inferInstance, inferInstance, hL, hloc,
     fun hn ↦ isTotallyComplex_of_pow_eq_of_neg hn
       (fun w hw ↦ ?_) hyL⟩
@@ -122,7 +121,7 @@ theorem exists_intermediateField_finrank_adicCompletion_eq {K : Type u} [Field K
   have hb := (GlobalNumberFields.signHom_apply_eq_one_iff b ⟨w, hw⟩).1 (congrFun hsign _)
   obtain ⟨y, hy⟩ := InfinitePlace.Completion.surjective_extensionEmbeddingOfIsReal hw
     ((InfinitePlace.embedding_of_isReal hw (b : K)) ^ (n⁻¹ : ℝ))
-  refine ⟨K⟮y⟯, radical_full_local_degree S v₀ hn hbS (y := y) ?_⟩
+  refine ⟨K⟮y⟯, (radical_full_local_degree S v₀ hn hbS (y := y) ?_).2⟩
   apply (InfinitePlace.Completion.extensionEmbeddingOfIsReal hw).injective
   rw [map_pow, hy, InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap,
     Real.rpow_inv_natCast_pow hb.le hn]

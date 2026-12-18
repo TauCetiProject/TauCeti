@@ -60,7 +60,7 @@ namespace TauCeti.ClassFieldTheory
 
 /-- An extension splits a class killed by `n` if its local degrees above the finite support
 are multiples of `n` and the extended class has trivial archimedean invariants. -/
-theorem brBaseChange_eq_zero_of_dvd_local_degrees (K L : Type) [Field K] [NumberField K]
+theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K] [NumberField K]
     [Field L] [NumberField L] [Algebra K L] {n : ℕ} {x : Br K} (hx : n • x = 0)
     (hloc : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∈ brauerSupport K x →
       n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
@@ -84,7 +84,8 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
     NumberField.exists_forall_finrank_adicCompletion_eq K (brauerSupport K x) hn
   refine ⟨L, inferInstance, inferInstance, inferInstance, hL, ?_⟩
   have hxL : n • brBaseChange K L x = 0 := by rw [← map_nsmul, hx, map_zero]
-  refine brBaseChange_eq_zero_of_dvd_local_degrees K L hx (fun w hv ↦ (hloc _ hv w).symm.dvd) ?_
+  refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L hx
+    (fun w hv ↦ (hloc _ hv w).symm.dvd) ?_
   intro w
   rcases Nat.even_or_odd n with heven | hodd
   · have := hreal heven
@@ -194,5 +195,12 @@ finite-dimensional central simple algebra over a number field is its index. -/
 theorem orderOf_mk_eq_index (A : CSA.{u, u} K) :
     orderOf (TauCeti.BrauerGroup.mk A) = TauCeti.Algebra.index K A :=
   (BrauerGroup.orderOf_eq_index _).trans (BrauerGroup.index_mk A)
+
+/-- The additive order of the cohomological Brauer class of a central simple algebra
+over a number field equals its index. -/
+theorem addOrderOf_brauerGroupEquivBr_mk_eq_index (A : CSA.{u, u} K) :
+    addOrderOf (TauCeti.ClassFieldTheory.brauerGroupEquivBr K
+      (.ofMul (TauCeti.BrauerGroup.mk A))) = TauCeti.Algebra.index K A := by
+  rw [AddEquiv.addOrderOf_eq, addOrderOf_ofMul_eq_orderOf, orderOf_mk_eq_index]
 
 end CSA

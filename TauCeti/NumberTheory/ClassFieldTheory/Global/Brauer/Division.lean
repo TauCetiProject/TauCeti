@@ -22,7 +22,7 @@ algebra of degree `a` split at every infinite place. Such algebras give inner fo
 the special linear group with the same archimedean factors as the split group.
 
 The finite-place argument uses the local-degree criterion from
-`TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_local_degrees`.
+`TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`.
 The comparison `TauCeti.ClassFieldTheory.brauerGroupEquivBr_baseChange` concerns finite
 extensions. To deduce splitting over a real completion, we find a finite splitting field
 inside it, with full local degree at the support of the prescribed invariants.
@@ -54,12 +54,12 @@ theorem isSplittingField_of_forall_infiniteInvAt_eq_zero
   generalize hx : brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = x at hinf
   rcases w.isReal_or_isComplex with hw | hw
   · have hn : addOrderOf x ≠ 0 := by
-      rw [← hx, AddEquiv.addOrderOf_eq, addOrderOf_ofMul_eq_orderOf, CSA.orderOf_mk_eq_index]
+      rw [← hx, CSA.addOrderOf_brauerGroupEquivBr_mk_eq_index]
       exact Algebra.index_ne_zero K _
     obtain ⟨L, _, -, hloc⟩ :=
       NumberField.exists_intermediateField_finrank_adicCompletion_eq (brauerSupport K x) hn hw
     have hsplit : brBaseChange K L x = 0 := by
-      refine brBaseChange_eq_zero_of_dvd_local_degrees K L (addOrderOf_nsmul_eq_zero x)
+      refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L (addOrderOf_nsmul_eq_zero x)
         (fun u hu ↦ (hloc _ hu u).symm.dvd) ?_
       intro u
       let v := u.comap (algebraMap K L)
@@ -104,8 +104,7 @@ theorem exists_divisionAlgebra_of_sum_eq_zero (S : Finset (HeightOneSpectrum (�
         by_contra hvS
         exact (mem_brauerSupport K).1 hv ((hfin v).trans (hS v hvS)))
     · simp [hinf]
-  rw [← hord, ← hx, AddEquiv.addOrderOf_eq, addOrderOf_ofMul_eq_orderOf,
-    CSA.orderOf_mk_eq_index]
+  rw [← hord, ← hx, CSA.addOrderOf_brauerGroupEquivBr_mk_eq_index]
   exact ((congrArg (· ^ 2) (Algebra.index_eq_deg_of_divisionRing (K := K) D)).trans
     (Algebra.deg_sq K D)).symm
 
