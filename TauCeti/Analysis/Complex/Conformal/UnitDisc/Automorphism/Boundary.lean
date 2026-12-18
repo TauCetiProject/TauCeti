@@ -183,6 +183,26 @@ noncomputable instance unitDiscAut.instMulActionCircle : MulAction unitDiscAut C
       (tendsto_unitDiscAut_smul_comap_nhds e (f • ζ)).comp
         (tendsto_comap_iff.2 (tendsto_unitDiscAut_smul_comap_nhds f ζ))
 
+/-- The boundary action of a holomorphic disc automorphism is continuous. -/
+@[fun_prop]
+theorem continuous_unitDiscAut_smul_circle (e : unitDiscAut) :
+    Continuous (fun ζ : Circle ↦ e • ζ) := by
+  have h : Continuous (fun ζ : Circle ↦ ((e • ζ : Circle) : ℂ)) := by
+    conv =>
+      arg 1
+      intro ζ
+      rw [unitDiscAut_smul_circle_def, coe_unitDiscStandardAutomorphismBoundary]
+    rw [continuous_iff_continuousAt]
+    intro ζ
+    exact (continuousAt_unitDiscStandardAutomorphismFormula (unitDiscAutEquivProd e).1
+      (unitDiscAutEquivProd e).2.norm_lt_one ζ.norm_coe.le).comp
+      continuous_subtypeVal.continuousAt
+  exact continuous_induced_rng.2 h
+
+/-- Every holomorphic disc automorphism acts continuously on the unit circle. -/
+instance unitDiscAut.instContinuousConstSMulCircle : ContinuousConstSMul unitDiscAut Circle where
+  continuous_const_smul := continuous_unitDiscAut_smul_circle
+
 /-! ### Rigidity: automorphisms fixing enough marks -/
 
 /-- An automorphism whose standard form has trivial rotation and centre is the identity. -/
