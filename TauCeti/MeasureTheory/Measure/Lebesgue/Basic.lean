@@ -33,8 +33,12 @@ their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`). Intervals contained
 pairwise disjoint interiors have total length at most `v - u`
 (`TauCeti.sum_sub_le_of_pairwiseDisjoint_Ioo`).
 
-Lebesgue measure on `[0, 1]` is a probability measure
-(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
+Lebesgue measure on `[0, 1]`, on `(0, 1]` and on `(0, 1)` is a probability measure
+(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioo_zero_one`).
+Every subset of the line with positive outer measure contains a non-Lebesgue-measurable
+subset (`TauCeti.exists_subset_not_nullMeasurableSet`).
 
 A rectangle in `ℝ × ℝ` whose sides have lengths at least `ℓ ≤ r` and `ℓ' ≤ r` meets the ball of
 radius `r` about each of its points, a square for the sup norm, in a set of area at least `ℓ ℓ'`
@@ -67,6 +71,34 @@ open scoped ENNReal Interval symmDiff
 
 namespace TauCeti
 
+open scoped Pointwise in
+/-- **Vitali's theorem.** A set of positive Lebesgue outer measure on the line contains a
+subset that is not Lebesgue measurable. -/
+theorem exists_subset_not_nullMeasurableSet {s : Set ℝ} (hs : volume s ≠ 0) :
+    ∃ t ⊆ s, ¬ NullMeasurableSet t := by
+  -- Choose one point of each rational coset meeting s.
+  let H := (Rat.castHom ℝ).toAddMonoidHom.range
+  obtain ⟨t, hts, hinj, him⟩ :=
+    (surjOn_image (fun x : ℝ ↦ (x : ℝ ⧸ H)) s).exists_subset_injOn_image_eq
+  have ht : volume t ≠ 0 := by
+    intro h0
+    apply hs
+    have : Countable H := (Set.countable_range (Rat.castHom ℝ)).to_subtype
+    refine measure_mono_null (image_subset_iff.mp him.ge) ?_
+    rw [QuotientAddGroup.preimage_image_mk]
+    exact measure_iUnion_null fun q ↦
+      (measure_preimage_add_right volume (q : ℝ) t).trans h0
+  refine ⟨t, hts, fun hm ↦ ?_⟩
+  -- Steinhaus would give two representatives whose difference is a positive rational.
+  obtain ⟨u, hut, hu, hue⟩ := hm.exists_measurable_subset_ae_eq
+  obtain ⟨_, _, ⟨hl, hr⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp
+    (Measure.sub_mem_nhds_zero_of_addHaar_pos volume u hu
+      (pos_iff_ne_zero.mpr ((measure_congr hue).trans_ne ht)))
+  obtain ⟨q, hq, hqr⟩ := exists_rat_btwn hr
+  obtain ⟨x, hx, y, hy, hxy⟩ := mem_sub.mp (hsub ⟨hl.trans hq, hqr⟩)
+  have he := hinj (hut hx) (hut hy) (QuotientAddGroup.eq_iff_sub_mem.mpr ⟨q, hxy.symm⟩)
+  exact hq.ne (by rwa [he, sub_self] at hxy)
+
 /-- Lebesgue measure on `[0, 1]` is a probability measure. -/
 instance isProbabilityMeasure_restrict_Icc_zero_one :
     IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) :=
@@ -76,6 +108,12 @@ instance isProbabilityMeasure_restrict_Icc_zero_one :
 instance isProbabilityMeasure_volume_restrict_Ioc_zero_one :
     IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
   ⟨by simp [Real.volume_Ioc]⟩
+
+/-- Lebesgue measure on `(0, 1)`, the uniform law of inverse transform sampling, is a probability
+measure. -/
+instance isProbabilityMeasure_volume_restrict_Ioo_zero_one :
+    IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) :=
+  ⟨by simp⟩
 
 /-- Replacing two sets by open intervals of the same lengths about a common center can only
 decrease the length of their one-sided difference. -/
