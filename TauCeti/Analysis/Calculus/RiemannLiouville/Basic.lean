@@ -36,6 +36,11 @@ identity. An integral that does not converge absolutely is `0`.
   point `0`, the left-sided integral is `TauCeti.fractionalIntegral` on `[0, ∞)`.
 * `TauCeti.riemannLiouvilleIntegral_eq_reflect`, `TauCeti.riemannLiouvilleIntegralRight_eq_reflect`:
   the reflection `y ↦ a + b - y` exchanges the two integrals.
+* `TauCeti.riemannLiouvilleIntegral_add`, `TauCeti.riemannLiouvilleIntegral_sub`,
+  `TauCeti.riemannLiouvilleIntegral_neg`, `TauCeti.riemannLiouvilleIntegral_const_smul` and their
+  right-sided forms: linearity, with additivity where the integrals converge absolutely.
+* `TauCeti.riemannLiouvilleIntegral_zero_left`, `TauCeti.riemannLiouvilleIntegralRight_zero_left`:
+  the integrals of order `0` are `0`.
 * `TauCeti.riemannLiouvilleIntegral_one`, `TauCeti.riemannLiouvilleIntegralRight_one`: the
   integrals of order `1` are the ordinary integrals.
 * `TauCeti.riemannLiouvilleIntegral_sub_cpow`, `TauCeti.riemannLiouvilleIntegralRight_sub_cpow`:
@@ -154,6 +159,75 @@ theorem riemannLiouvilleIntegralRight_const_smul (α c : ℂ) (b : ℝ) (f : ℝ
     riemannLiouvilleIntegralRight α b (fun y ↦ c • f y) x =
       c • riemannLiouvilleIntegralRight α b f x := by
   simp only [riemannLiouvilleIntegralRight_def, smul_comm _ c, intervalIntegral.integral_smul]
+
+/-- The left-sided integral of order `0` is `0`, because `Complex.Gamma 0 = 0`. -/
+@[simp]
+theorem riemannLiouvilleIntegral_zero_left (a : ℝ) (f : ℝ → E) (x : ℝ) :
+    riemannLiouvilleIntegral 0 a f x = 0 := by
+  simp [riemannLiouvilleIntegral_def]
+
+/-- The right-sided integral of order `0` is `0`, because `Complex.Gamma 0 = 0`. -/
+@[simp]
+theorem riemannLiouvilleIntegralRight_zero_left (b : ℝ) (f : ℝ → E) (x : ℝ) :
+    riemannLiouvilleIntegralRight 0 b f x = 0 := by
+  simp [riemannLiouvilleIntegralRight_def]
+
+/-- The left-sided integral of the zero function is `0`. -/
+@[simp]
+theorem riemannLiouvilleIntegral_zero_right (α : ℂ) (a x : ℝ) :
+    riemannLiouvilleIntegral α a (0 : ℝ → E) x = 0 := by
+  simp [riemannLiouvilleIntegral_def]
+
+/-- The right-sided integral of the zero function is `0`. -/
+@[simp]
+theorem riemannLiouvilleIntegralRight_zero_right (α : ℂ) (b x : ℝ) :
+    riemannLiouvilleIntegralRight α b (0 : ℝ → E) x = 0 := by
+  simp [riemannLiouvilleIntegralRight_def]
+
+/-- The left-sided integral commutes with negation. -/
+@[simp]
+theorem riemannLiouvilleIntegral_neg (α : ℂ) (a : ℝ) (f : ℝ → E) (x : ℝ) :
+    riemannLiouvilleIntegral α a (fun y ↦ -f y) x = -riemannLiouvilleIntegral α a f x := by
+  simp only [riemannLiouvilleIntegral_def, smul_neg, intervalIntegral.integral_neg]
+
+/-- The right-sided integral commutes with negation. -/
+@[simp]
+theorem riemannLiouvilleIntegralRight_neg (α : ℂ) (b : ℝ) (f : ℝ → E) (x : ℝ) :
+    riemannLiouvilleIntegralRight α b (fun y ↦ -f y) x =
+      -riemannLiouvilleIntegralRight α b f x := by
+  simp only [riemannLiouvilleIntegralRight_def, smul_neg, intervalIntegral.integral_neg]
+
+/-- **Additivity** of the left-sided integral, where both integrals converge absolutely. -/
+theorem riemannLiouvilleIntegral_add {α : ℂ} {a x : ℝ} {f g : ℝ → E}
+    (hf : IntervalIntegrable (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) volume a x)
+    (hg : IntervalIntegrable (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • g y) volume a x) :
+    riemannLiouvilleIntegral α a (fun y ↦ f y + g y) x =
+      riemannLiouvilleIntegral α a f x + riemannLiouvilleIntegral α a g x := by
+  simp only [riemannLiouvilleIntegral_def, smul_add, intervalIntegral.integral_add hf hg]
+
+/-- **Additivity** of the right-sided integral, where both integrals converge absolutely. -/
+theorem riemannLiouvilleIntegralRight_add {α : ℂ} {b x : ℝ} {f g : ℝ → E}
+    (hf : IntervalIntegrable (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) volume x b)
+    (hg : IntervalIntegrable (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • g y) volume x b) :
+    riemannLiouvilleIntegralRight α b (fun y ↦ f y + g y) x =
+      riemannLiouvilleIntegralRight α b f x + riemannLiouvilleIntegralRight α b g x := by
+  simp only [riemannLiouvilleIntegralRight_def, smul_add, intervalIntegral.integral_add hf hg]
+
+/-- The left-sided integral of a difference, where both integrals converge absolutely. -/
+theorem riemannLiouvilleIntegral_sub {α : ℂ} {a x : ℝ} {f g : ℝ → E}
+    (hf : IntervalIntegrable (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) volume a x)
+    (hg : IntervalIntegrable (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • g y) volume a x) :
+    riemannLiouvilleIntegral α a (fun y ↦ f y - g y) x =
+      riemannLiouvilleIntegral α a f x - riemannLiouvilleIntegral α a g x := by
+  simp only [riemannLiouvilleIntegral_def, smul_sub, intervalIntegral.integral_sub hf hg]
+
+/-- The right-sided integral of a difference, where both integrals converge absolutely. -/
+theorem riemannLiouvilleIntegralRight_sub {α : ℂ} {b x : ℝ} {f g : ℝ → E}
+    (hf : IntervalIntegrable (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) volume x b)
+    (hg : IntervalIntegrable (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • g y) volume x b) :
+    riemannLiouvilleIntegralRight α b (fun y ↦ f y - g y) x =
+      riemannLiouvilleIntegralRight α b f x - riemannLiouvilleIntegralRight α b g x := by
+  simp only [riemannLiouvilleIntegralRight_def, smul_sub, intervalIntegral.integral_sub hf hg]
 
 /-- The left-sided integral of order `1` is the ordinary integral from `a` to `x`. -/
 @[simp]

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.RiemannLiouville.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # The semigroup law of Riemann–Liouville integrals of complex order
@@ -20,7 +22,9 @@ on `(a, b)`, and
 
 holds almost everywhere on `(a, b)`. It holds at a given `x` as soon as
 `(x - u)^(Re α + Re β - 1) ‖f(u)‖` is integrable on `(a, x)`, and so at every `x` when
-`1 ≤ Re α + Re β`. The right-sided integrals `I^α_{b-}` have the same properties, by reflection.
+`1 ≤ Re α + Re β`. The right-sided integrals `I^α_{b-}` have the same properties, proved by
+reflection: almost everywhere absolute convergence, integrability, the semigroup law at a point,
+almost everywhere and at every point when `1 ≤ Re α + Re β`, and commutativity.
 
 The proof is Fubini's theorem on the triangle `a < u < t < x` and Euler's beta integral
 `∫_u^x (x - t)^(α - 1) (t - u)^(β - 1) dt = Γ(α) Γ(β) / Γ(α + β) (x - u)^(α + β - 1)`.
@@ -40,8 +44,11 @@ The proof is Fubini's theorem on the triangle `a < u < t < x` and Euler's beta i
   every point when `1 ≤ Re α + Re β`.
 * `TauCeti.riemannLiouvilleIntegral_comm_ae`: `I^α_{a+}` and `I^β_{a+}` commute almost
   everywhere.
-* `TauCeti.riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_ae`: the semigroup law of
-  the right-sided integrals almost everywhere.
+* `TauCeti.ae_integrableOn_sub_cpow_smul_right`,
+  `TauCeti.riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrableOn`,
+  `TauCeti.riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_ae`,
+  `TauCeti.riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_one_le`,
+  `TauCeti.riemannLiouvilleIntegralRight_comm_ae`: the same for the right-sided integrals.
 
 ## References
 
@@ -83,18 +90,6 @@ private theorem triangleIntegrand_apply_right (α β : ℂ) (x : ℝ) (f : ℝ �
   simp only [triangleIntegrand, indicator_apply, mem_ofPred_eq, mem_Iio, smul_smul,
     mul_comm (((x - t : ℝ) : ℂ) ^ (α - 1))]
 
-/-- For `a ≤ u`, integrating a function cut off to `t > u` over `(a, x)` is integrating it
-over `(u, x)`. -/
-private theorem restrict_Ioo_restrict_Ioi {u : ℝ} (hu : a ≤ u) :
-    (volume.restrict (Ioo a x)).restrict (Ioi u) = volume.restrict (Ioo u x) := by
-  rw [Measure.restrict_restrict measurableSet_Ioi, inter_comm, Ioo_inter_Ioi, max_eq_right hu]
-
-/-- For `t ≤ x`, integrating a function cut off to `u < t` over `(a, x)` is integrating it
-over `(a, t)`. -/
-private theorem restrict_Ioo_restrict_Iio {t : ℝ} (ht : t ≤ x) :
-    (volume.restrict (Ioo a x)).restrict (Iio t) = volume.restrict (Ioo a t) := by
-  rw [Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioo, min_eq_left ht]
-
 /-- The norm of the kernel on the triangle is the real kernel with the real parts of the
 exponents. -/
 private theorem norm_kernel {u t : ℝ} (ht : t ∈ Ioo u x) :
@@ -120,28 +115,17 @@ private theorem integrable_triangleIntegrand (hα : 0 < α.re) (hβ : 0 < β.re)
   refine (integrable_prod_iff' hmeas).2 ⟨?_, (hw.const_mul (beta β.re α.re)).congr ?_⟩
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
     simp only [triangleIntegrand_apply_left]
-    rw [integrable_indicator_iff measurableSet_Ioi, IntegrableOn, restrict_Ioo_restrict_Ioi hu.1.le]
+    rw [integrable_indicator_iff measurableSet_Ioi, IntegrableOn,
+      Measure.restrict_Ioo_restrict_Ioi hu.1.le]
     refine Integrable.smul_const ?_ (f u)
     refine (integrableOn_Ioo_sub_rpow_mul_sub_rpow hβ hα u x).mono'
       (by fun_prop : Measurable _).aestronglyMeasurable ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht using (norm_kernel ht).le
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
     simp only [triangleIntegrand_apply_left, norm_indicator_eq_indicator_norm, norm_smul]
-    rw [integral_indicator measurableSet_Ioi, restrict_Ioo_restrict_Ioi hu.1.le, integral_mul_const,
-      setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ norm_kernel ht,
+    rw [integral_indicator measurableSet_Ioi, Measure.restrict_Ioo_restrict_Ioi hu.1.le,
+      integral_mul_const, setIntegral_congr_fun measurableSet_Ioo fun t ht ↦ norm_kernel ht,
       integral_Ioo_sub_rpow_mul_sub_rpow hβ hα hu.2, add_comm β.re, mul_assoc]
-
-omit [NormedSpace ℂ E] in
-/-- For `f` integrable on `(a, x)` and `1 ≤ r`, the function `(x - u)^(r - 1) ‖f(u)‖` is
-integrable on `(a, x)`, because the power is bounded there. -/
-private theorem integrableOn_sub_rpow_mul_norm {r : ℝ} (hr : 1 ≤ r)
-    (hf : IntegrableOn f (Ioo a x)) :
-    IntegrableOn (fun u ↦ (x - u) ^ (r - 1) * ‖f u‖) (Ioo a x) := by
-  refine hf.norm.bdd_mul (c := (x - a) ^ (r - 1))
-    (by fun_prop : Measurable _).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.2.le) _)]
-  exact Real.rpow_le_rpow (sub_nonneg.2 hu.2.le) (sub_le_sub_left hu.1.le _) (by linarith)
 
 /-- For `f` integrable on `(a, b)` and `0 < Re α`, the function
 `(x, y) ↦ 1_{y < x} (x - y)^(α - 1) f(y)` is integrable on `(a, b)²`. It is written as the
@@ -150,7 +134,7 @@ private theorem integrable_triangleIntegrand_one (hα : 0 < α.re) (hf : Integra
     Integrable (triangleIntegrand 1 α b f)
       ((volume.restrict (Ioo a b)).prod (volume.restrict (Ioo a b))) :=
   integrable_triangleIntegrand (by simp) hα hf.aestronglyMeasurable
-    (integrableOn_sub_rpow_mul_norm (by simpa using hα.le) hf)
+    (hf.const_sub_rpow_mul_norm (by simpa using hα.le))
 
 /-- For `a ≤ t ≤ x`, the integral in `u` of the integrand is `(x - t)^(α - 1)` times the
 integral that defines `I^β_{a+} f(t)`. -/
@@ -159,7 +143,7 @@ private theorem integral_triangleIntegrand_right (α β : ℂ) (f : ℝ → E) {
     ∫ u in Ioo a x, triangleIntegrand α β x f (t, u) =
       ((x - t : ℝ) : ℂ) ^ (α - 1) • ∫ u in a..t, ((t - u : ℝ) : ℂ) ^ (β - 1) • f u := by
   simp only [triangleIntegrand_apply_right]
-  rw [integral_indicator measurableSet_Iio, restrict_Ioo_restrict_Iio htx, integral_smul,
+  rw [integral_indicator measurableSet_Iio, Measure.restrict_Ioo_restrict_Iio htx, integral_smul,
     intervalIntegral.integral_of_le hat, integral_Ioc_eq_integral_Ioo]
 
 /-- For `a ≤ u < x`, the integral in `t` of the integrand is, by the beta integral,
@@ -170,8 +154,8 @@ private theorem integral_triangleIntegrand_left [CompleteSpace E] (hα : 0 < α.
       (Complex.Gamma β * Complex.Gamma α / Complex.Gamma (β + α) *
         ((x - u : ℝ) : ℂ) ^ (β + α - 1)) • f u := by
   simp only [triangleIntegrand_apply_left]
-  rw [integral_indicator measurableSet_Ioi, restrict_Ioo_restrict_Ioi hau, integral_smul_const,
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hux.le,
+  rw [integral_indicator measurableSet_Ioi, Measure.restrict_Ioo_restrict_Ioi hau,
+    integral_smul_const, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hux.le,
     Complex.integral_sub_cpow_mul_sub_cpow hβ hα hux]
 
 /-! ### Convergence and integrability -/
@@ -184,7 +168,7 @@ theorem ae_integrableOn_sub_cpow_smul (hα : 0 < α.re) (hf : IntegrableOn f (Io
   filter_upwards [(integrable_triangleIntegrand_one hα hf).prod_right_ae,
     ae_restrict_mem measurableSet_Ioo] with x hx hxab
   simpa only [triangleIntegrand_apply_right, integrable_indicator_iff measurableSet_Iio,
-    IntegrableOn, restrict_Ioo_restrict_Iio hxab.2.le, sub_self, Complex.cpow_zero,
+    IntegrableOn, Measure.restrict_Ioo_restrict_Iio hxab.2.le, sub_self, Complex.cpow_zero,
     one_smul] using hx
 
 /-- For `0 < Re α` the left-sided integral maps functions integrable on `(a, b)` to functions
@@ -255,7 +239,7 @@ theorem riemannLiouvilleIntegral_riemannLiouvilleIntegral_of_one_le (hα : 0 < �
     riemannLiouvilleIntegral α a (riemannLiouvilleIntegral β a f) x =
       riemannLiouvilleIntegral (α + β) a f x :=
   riemannLiouvilleIntegral_riemannLiouvilleIntegral_of_integrableOn hα hβ hax
-    hf.aestronglyMeasurable (integrableOn_sub_rpow_mul_norm h1 hf)
+    hf.aestronglyMeasurable (hf.const_sub_rpow_mul_norm (by linarith))
 
 /-- **Commutativity**: for `0 < Re α`, `0 < Re β` and `f` integrable on `(a, b)`,
 `I^α_{a+} I^β_{a+} f = I^β_{a+} I^α_{a+} f` almost everywhere on `(a, b)`. -/
@@ -270,20 +254,15 @@ theorem riemannLiouvilleIntegral_comm_ae (hα : 0 < α.re) (hβ : 0 < β.re)
 
 /-! ### The right-sided integral -/
 
-/-- The reflection `y ↦ a + b - y` preserves the Lebesgue measure on `(a, b)`. -/
-private theorem measurePreserving_reflect (a b : ℝ) :
-    MeasurePreserving (fun y ↦ a + b - y) (volume.restrict (Ioo a b))
-      (volume.restrict (Ioo a b)) := by
-  have h := (volume.measurePreserving_sub_left (a + b)).restrict_preimage
-    (measurableSet_Ioo (a := a) (b := b))
-  simpa only [preimage_const_sub_Ioo, add_sub_cancel_left, add_sub_cancel_right] using h
-
-omit [NormedSpace ℂ E] in
-/-- The reflection `y ↦ f(a + b - y)` of a function integrable on `(a, b)` is integrable on
-`(a, b)`. -/
-private theorem integrableOn_reflect (hf : IntegrableOn f (Ioo a b)) :
-    IntegrableOn (fun y ↦ f (a + b - y)) (Ioo a b) :=
-  (measurePreserving_reflect a b).integrable_comp_of_integrable hf
+/-- For `0 < Re α` and `f` integrable on `(a, b)`, the integral that defines `I^α_{b-} f(x)`
+converges absolutely for almost every `x ∈ (a, b)`. -/
+theorem ae_integrableOn_sub_cpow_smul_right (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
+    ∀ᵐ x ∂volume.restrict (Ioo a b),
+      IntegrableOn (fun y ↦ ((y - x : ℝ) : ℂ) ^ (α - 1) • f y) (Ioo x b) := by
+  filter_upwards [(measurePreserving_add_sub_restrict_Ioo a b).quasiMeasurePreserving.ae
+    (ae_integrableOn_sub_cpow_smul hα hf.comp_add_sub_Ioo)] with x hx
+  simpa only [sub_sub_cancel, add_sub_cancel_left, sub_sub_sub_cancel_left] using
+    hx.comp_sub_left_Ioo (a + b)
 
 /-- For `0 < Re α` the right-sided integral maps functions integrable on `(a, b)` to functions
 integrable on `(a, b)`. -/
@@ -291,7 +270,23 @@ theorem integrableOn_riemannLiouvilleIntegralRight (hα : 0 < α.re)
     (hf : IntegrableOn f (Ioo a b)) :
     IntegrableOn (riemannLiouvilleIntegralRight α b f) (Ioo a b) := by
   simpa only [← riemannLiouvilleIntegralRight_eq_reflect α a b f] using
-    integrableOn_reflect (integrableOn_riemannLiouvilleIntegral hα (integrableOn_reflect hf))
+    (integrableOn_riemannLiouvilleIntegral hα hf.comp_add_sub_Ioo).comp_add_sub_Ioo
+
+/-- **The semigroup law of the right-sided integral at a point**: for `0 < Re α`, `0 < Re β` and
+`x ≤ b`, `I^α_{b-} I^β_{b-} f(x) = I^{α + β}_{b-} f(x)`, if `(u - x)^(Re α + Re β - 1) ‖f(u)‖` is
+integrable on `(x, b)`, that is, if the integral on the right converges absolutely. -/
+theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrableOn
+    (hα : 0 < α.re) (hβ : 0 < β.re) (hxb : x ≤ b)
+    (hm : AEStronglyMeasurable f (volume.restrict (Ioo x b)))
+    (hw : IntegrableOn (fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖f u‖) (Ioo x b)) :
+    riemannLiouvilleIntegralRight α b (riemannLiouvilleIntegralRight β b f) x =
+      riemannLiouvilleIntegralRight (α + β) b f x := by
+  have h := riemannLiouvilleIntegral_riemannLiouvilleIntegral_of_integrableOn hα hβ hxb
+    (hm.comp_measurePreserving (measurePreserving_add_sub_restrict_Ioo x b))
+    (by simpa only [Function.comp_apply, add_sub_cancel_left, add_sub_cancel_right,
+      show ∀ y, x + b - y - x = b - y from fun y ↦ by ring] using hw.comp_sub_left_Ioo (x + b))
+  simp only [riemannLiouvilleIntegralRight_eq_reflect _ x b, sub_sub_cancel, add_sub_cancel_left]
+  exact h
 
 /-- **The semigroup law of the right-sided integral almost everywhere**: for `0 < Re α`,
 `0 < Re β` and `f` integrable on `(a, b)`, `I^α_{b-} I^β_{b-} f = I^{α + β}_{b-} f` almost
@@ -300,10 +295,31 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_ae (hα : 0 
     (hβ : 0 < β.re) (hf : IntegrableOn f (Ioo a b)) :
     riemannLiouvilleIntegralRight α b (riemannLiouvilleIntegralRight β b f)
       =ᵐ[volume.restrict (Ioo a b)] riemannLiouvilleIntegralRight (α + β) b f := by
-  have h := (measurePreserving_reflect a b).quasiMeasurePreserving.ae
-    (riemannLiouvilleIntegral_riemannLiouvilleIntegral_ae hα hβ (integrableOn_reflect hf))
+  have h := (measurePreserving_add_sub_restrict_Ioo a b).quasiMeasurePreserving.ae
+    (riemannLiouvilleIntegral_riemannLiouvilleIntegral_ae hα hβ hf.comp_add_sub_Ioo)
   filter_upwards [h] with x hx
   simp only [riemannLiouvilleIntegralRight_eq_reflect _ a b, sub_sub_cancel]
   exact hx
+
+/-- **The semigroup law of the right-sided integral at every point** when `1 ≤ Re α + Re β`: for
+`0 < Re α`, `0 < Re β`, `x ≤ b` and `f` integrable on `(x, b)`,
+`I^α_{b-} I^β_{b-} f(x) = I^{α + β}_{b-} f(x)`. -/
+theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_one_le (hα : 0 < α.re)
+    (hβ : 0 < β.re) (h1 : 1 ≤ α.re + β.re) (hxb : x ≤ b) (hf : IntegrableOn f (Ioo x b)) :
+    riemannLiouvilleIntegralRight α b (riemannLiouvilleIntegralRight β b f) x =
+      riemannLiouvilleIntegralRight (α + β) b f x :=
+  riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrableOn hα hβ hxb
+    hf.aestronglyMeasurable (hf.sub_const_rpow_mul_norm (by linarith))
+
+/-- **Commutativity of the right-sided integrals**: for `0 < Re α`, `0 < Re β` and `f` integrable
+on `(a, b)`, `I^α_{b-} I^β_{b-} f = I^β_{b-} I^α_{b-} f` almost everywhere on `(a, b)`. -/
+theorem riemannLiouvilleIntegralRight_comm_ae (hα : 0 < α.re) (hβ : 0 < β.re)
+    (hf : IntegrableOn f (Ioo a b)) :
+    riemannLiouvilleIntegralRight α b (riemannLiouvilleIntegralRight β b f)
+      =ᵐ[volume.restrict (Ioo a b)]
+        riemannLiouvilleIntegralRight β b (riemannLiouvilleIntegralRight α b f) := by
+  have h := riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_ae hβ hα hf
+  rw [add_comm] at h
+  exact (riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_ae hα hβ hf).trans h.symm
 
 end TauCeti

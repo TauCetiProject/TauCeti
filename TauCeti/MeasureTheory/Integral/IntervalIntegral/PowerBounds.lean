@@ -54,6 +54,10 @@ integral of the difference up to the split point plus bounds for the two tails.
 `TauCeti.intervalIntegrable_rpow_sub_smul_of_continuousOn` is the case of a function locally
 integrable on `[0, ∞)` and continuous on `(0, ∞)`. This is the absolute convergence of the
 Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g(t) dt`.
+
+For `f` integrable on `(a, b)` and `0 ≤ s`, the bounded weights `(b - u)^s` and `(u - a)^s` keep
+`‖f‖` integrable on `(a, b)` (`MeasureTheory.IntegrableOn.const_sub_rpow_mul_norm`,
+`MeasureTheory.IntegrableOn.sub_const_rpow_mul_norm`).
 -/
 
 public section
@@ -365,3 +369,29 @@ theorem intervalIntegrable_rpow_sub_smul_of_continuousOn {μ x : ℝ} (hμ : 0 <
 end Kernel
 
 end TauCeti
+
+namespace MeasureTheory.IntegrableOn
+
+open Set
+
+variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b s : ℝ}
+
+/-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(b - u)^s ‖f(u)‖` is integrable on
+`(a, b)`, because the power is bounded there by `(b - a)^s`. -/
+theorem const_sub_rpow_mul_norm (hf : IntegrableOn f (Ioo a b)) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (b - u) ^ s * ‖f u‖) (Ioo a b) := by
+  refine hf.norm.bdd_mul (c := (b - a) ^ s) (by fun_prop : Measurable _).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.2.le) _)]
+  exact Real.rpow_le_rpow (sub_nonneg.2 hu.2.le) (sub_le_sub_left hu.1.le _) hs
+
+/-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(u - a)^s ‖f(u)‖` is integrable on
+`(a, b)`, because the power is bounded there by `(b - a)^s`. -/
+theorem sub_const_rpow_mul_norm (hf : IntegrableOn f (Ioo a b)) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (u - a) ^ s * ‖f u‖) (Ioo a b) := by
+  refine hf.norm.bdd_mul (c := (b - a) ^ s) (by fun_prop : Measurable _).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.1.le) _)]
+  exact Real.rpow_le_rpow (sub_nonneg.2 hu.1.le) (sub_le_sub_right hu.2.le _) hs
+
+end MeasureTheory.IntegrableOn
