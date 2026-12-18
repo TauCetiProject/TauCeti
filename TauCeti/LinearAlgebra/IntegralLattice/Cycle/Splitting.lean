@@ -195,6 +195,9 @@ private noncomputable def planeDeltaMap : Submodule.span ℤ {C.delta, S.e} →�
 private theorem planeDeltaMap_apply (z : Submodule.span ℤ {C.delta, S.e}) :
     S.planeDeltaMap z = L.integralForm C.delta z := rfl
 
+private theorem planeDeltaMap_surjective : Function.Surjective S.planeDeltaMap :=
+  fun a ↦ ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [planeDeltaMap_apply]⟩
+
 private noncomputable def planeDeltaEquiv :
     (Submodule.span ℤ {C.delta, S.e} ⧸
       (ℤ ∙ (⟨C.delta, subset_span (by simp)⟩ : Submodule.span ℤ {C.delta, S.e}))) ≃ₗ[ℤ] ℤ :=
@@ -207,10 +210,8 @@ private noncomputable def planeDeltaEquiv :
     simp only [Submodule.mem_span_singleton, Subtype.ext_iff, Submodule.coe_smul]
     -- The subtype element d has underlying vector C.delta by construction.
     rfl
-  have hsurj : Function.Surjective S.planeDeltaMap := fun a ↦
-    ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [planeDeltaMap_apply]⟩
   (Submodule.quotEquivOfEq (ℤ ∙ d) (LinearMap.ker S.planeDeltaMap) hker.symm).trans
-    (S.planeDeltaMap.quotKerEquivOfSurjective hsurj)
+    (S.planeDeltaMap.quotKerEquivOfSurjective S.planeDeltaMap_surjective)
 
 private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.delta, S.e}) :
     S.planeDeltaEquiv (Submodule.Quotient.mk z) = L.integralForm C.delta z := by
