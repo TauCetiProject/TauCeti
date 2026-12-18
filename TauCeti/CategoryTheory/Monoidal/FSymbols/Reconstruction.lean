@@ -21,6 +21,10 @@ We use Mathlib's `biproduct.map`, `biproduct.lift`, `biproduct.desc`, `biproduct
 `CategoryTheory.HomOrthogonal.matrixDecompositionLinearEquiv`, while retaining the model's native
 basis types in arbitrary universes.
 
+The inverse equivalence is also computed on arbitrary objects using chosen native finite simple
+decompositions. Its unit identifies the chosen model carriers, and its counit supplies these
+decompositions directly on the inverse objects. Both use the same native coordinate map.
+
 ## References
 
 * A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
@@ -329,6 +333,85 @@ theorem equivalence_functor : (equivalence P S hS).functor = functor P S := (rfl
 instance : (equivalence P S hS).functor.Linear R := by
   rw [equivalence_functor]
   infer_instance
+
+/-- Identify the actual inverse image with the model object of a chosen native finite
+simple decomposition. The only comparison is the original equivalence unit. -/
+@[expose]
+def inverseDecompositionIso {U : C} (X : Model P)
+    (e : (functor P S).obj X ≅ U) : (equivalence P S hS).inverse.obj U ≅ X :=
+  ((equivalence P S hS).inverse.mapIso
+    (eqToIso (Functor.congr_obj (equivalence_functor P S hS) X) ≪≫ e)).symm ≪≫
+      ((equivalence P S hS).unitIso.app X).symm
+
+/-- Inverse mapping on arbitrary objects, identified by their chosen simple decompositions,
+is the existing native coordinate map of the external morphism. -/
+theorem inverse_map_coordinates {U V : C} {X Y : Model P}
+    (e : (functor P S).obj X ≅ U) (d : (functor P S).obj Y ≅ V) (g : U ⟶ V) :
+    (inverseDecompositionIso P S hS X e).inv ≫ (equivalence P S hS).inverse.map g ≫
+      (inverseDecompositionIso P S hS Y d).hom =
+        coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal X Y
+          (e.hom ≫ g ≫ d.inv) := by
+  let _ := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).full
+  let _ := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
+  let k := (inverseDecompositionIso P S hS X e).inv ≫
+    (equivalence P S hS).inverse.map g ≫ (inverseDecompositionIso P S hS Y d).hom
+  apply (functor P S).map_injective
+  change (functor P S).map k = (functor P S).map _
+  have hi : (equivalence P S hS).functor.map k =
+      (eqToIso (Functor.congr_obj (equivalence_functor P S hS) X)).hom ≫
+        e.hom ≫ g ≫ d.inv ≫
+          (eqToIso (Functor.congr_obj (equivalence_functor P S hS) Y)).inv := by
+    simpa only [k, Equivalence.fullyFaithfulFunctor, inverseDecompositionIso,
+      Iso.trans_inv, Iso.trans_hom, Iso.symm_inv, Iso.symm_hom,
+      Functor.mapIso_hom, Functor.mapIso_inv, Iso.app_hom, Iso.app_inv,
+      Functor.map_comp, Category.assoc] using
+        (equivalence P S hS).fullyFaithfulFunctor.map_preimage
+          ((eqToIso (Functor.congr_obj (equivalence_functor P S hS) X)).hom ≫
+            e.hom ≫ g ≫ d.inv ≫
+              (eqToIso (Functor.congr_obj (equivalence_functor P S hS) Y)).inv)
+  have hc := Functor.congr_hom (equivalence_functor P S hS) k
+  have hm : (functor P S).map k = e.hom ≫ g ≫ d.inv := by
+    apply (cancel_mono
+      (eqToIso (Functor.congr_obj (equivalence_functor P S hS) Y)).inv).1
+    apply (cancel_epi
+      (eqToIso (Functor.congr_obj (equivalence_functor P S hS) X)).hom).1
+    simpa only [eqToIso, Category.assoc] using hc.symm.trans hi
+  rw [hm]
+  symm
+  simp only [coordinatesLinearEquiv, Functor.homLinearEquiv_symm_apply]
+  exact (functor P S).map_preimage _
+
+/-- The native finite simple decomposition selected by the actual inverse and counit. -/
+@[expose]
+def inverseCounitIso (U : C) :
+    (functor P S).obj ((equivalence P S hS).inverse.obj U) ≅ U :=
+  (eqToIso (Functor.congr_obj (equivalence_functor P S hS)
+    ((equivalence P S hS).inverse.obj U))).symm ≪≫ (equivalence P S hS).counitIso.app U
+
+-- The native object cast cancels before the actual equivalence's second triangle.
+private theorem inverseDecompositionIso_counit (U : C) :
+    inverseDecompositionIso P S hS _ (inverseCounitIso P S hS U) = Iso.refl _ := by
+  apply Iso.ext
+  simp only [inverseDecompositionIso, inverseCounitIso, Iso.trans_hom,
+    Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, Functor.mapIso_inv,
+    Iso.app_inv, Iso.refl_hom, Category.assoc]
+  rw [Iso.hom_inv_id, Category.comp_id]
+  change (equivalence P S hS).inverse.map ((equivalence P S hS).counitInv.app U) ≫
+    (equivalence P S hS).unitInv.app ((equivalence P S hS).inverse.obj U) = _
+  rw [← (equivalence P S hS).unit_app_inverse U]
+  exact Iso.hom_inv_id_app (equivalence P S hS).unitIso _
+
+/-- Direct coordinates of the actual inverse mapped morphism in its own model carriers.
+The native decomposition is supplied by the actual counit, without a caller's frame assumption. -/
+theorem inverse_map_native_coordinates {U V : C} (g : U ⟶ V) :
+    (equivalence P S hS).inverse.map g =
+      coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal
+        ((equivalence P S hS).inverse.obj U) ((equivalence P S hS).inverse.obj V)
+          ((inverseCounitIso P S hS U).hom ≫ g ≫ (inverseCounitIso P S hS V).inv) := by
+  have h := inverse_map_coordinates P S hS
+    (inverseCounitIso P S hS U) (inverseCounitIso P S hS V) g
+  simpa only [inverseDecompositionIso_counit, Iso.refl_hom, Iso.refl_inv,
+    Category.id_comp, Category.comp_id] using h
 
 end Reconstruction
 
