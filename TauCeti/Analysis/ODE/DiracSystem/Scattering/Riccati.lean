@@ -117,6 +117,14 @@ theorem norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq {T : ℝ
   field_simp
   linarith
 
+/-- On the real axis, the finite reflection coefficient satisfies `|ρ(T, x)| < 1`. -/
+theorem norm_diracScatteringRho_lt_one {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T)
+    (x : ℝ) : ‖diracScatteringRho q T x‖ < 1 := by
+  have hD : 0 < 1 - ‖diracScatteringRho q T x‖ ^ 2 := pos_of_mul_pos_right
+    ((norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq hq hT x).symm ▸ one_pos)
+    (sq_nonneg _)
+  nlinarith [norm_nonneg (diracScatteringRho q T x)]
+
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=
   phase z s * diracScatteringMatrix q s z 0 1
