@@ -28,7 +28,7 @@ the sum over the `F`-algebra maps `τ : F[t]/(π) → L`, where `m_τ` is the mu
 separable `π` every `m_τ` is one, and for a purely inseparable `F[t]/(π)` there is a single `τ`,
 with `m_τ = deg π`. This identity is the input, in Weibel's proof that the simple transfer of a
 normal extension of prime degree does not depend on the generator, for the fact that the
-difference of two such transfers vanishes in `K_*ᴹ(E)`.
+difference of two such transfers vanishes in `K_*ᴹ(L)`.
 
 ## Main results
 

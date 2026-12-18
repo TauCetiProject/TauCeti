@@ -1016,6 +1016,7 @@ theorem quotientSpanAlgHomEquiv_symm_apply_mk {f : R[X]} (x : {x : S // aeval x 
   simp [quotientSpanAlgHomEquiv]
 
 /-- An algebra map out of `R[X] ⧸ (f)` sends the class of `X` to a root of `f`. -/
+@[simp]
 theorem aeval_algHom_quotientSpan_mk_X_eq_zero {f : R[X]} (φ : (R[X] ⧸ Ideal.span {f}) →ₐ[R] S) :
     aeval (φ (Ideal.Quotient.mk _ X)) f = 0 := by
   rw [← coe_quotientSpanAlgHomEquiv_apply]
