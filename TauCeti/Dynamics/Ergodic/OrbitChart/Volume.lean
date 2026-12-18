@@ -32,7 +32,7 @@ The upper bound uses the mass of the enlarged chart.
 public section
 
 open Set MeasureTheory Metric
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -64,6 +64,10 @@ variable {p : (Fin k → ℝ) → (Fin k → ℝ) → Fin k → ℝ} {K : ℝ≥
   (h : HasChartBounds f p K r) {y : X}
   (hi : InjOn (fun z ↦ f z • y) (closedBall 0 (K * (K * r))))
   [T2Space X]
+
+include h in
+/-- The distortion bound is positive. -/
+theorem K_pos : 0 < K := zero_lt_one.trans_le h.one_le
 
 include h in
 /-- Right multiplication in chart coordinates increases volume by at most `K ^ k`. -/
@@ -223,6 +227,18 @@ theorem measure_image_mul_volume_closedBall_le {A : Set (Fin k → ℝ)}
     rintro z ⟨hz, a, ha', he⟩
     exact ⟨a, ha', h.prod_neg_eq_of_smul_eq hi (h.inner_subset hz) hv
       (h.inner_subset (had ha')) he.symm⟩
+
+include h hi hμ in
+/-- Each measurable neighborhood inside the chart has positive mass. -/
+theorem measure_image_pos_of_mem_nhds {s : Set (Fin k → ℝ)}
+    (hm : 0 < μ ((fun z ↦ f z • y) '' closedBall 0 r))
+    (hs : s ⊆ closedBall 0 r) (hc : MeasurableSet s) (hn : s ∈ 𝓝 0) :
+    0 < μ ((fun z ↦ f z • y) '' s) := by
+  by_contra! he
+  have hp := (ENNReal.mul_pos (volume.measure_pos_of_mem_nhds hn).ne' hm.ne').trans_le
+    (h.volume_mul_measure_image_closedBall_le hμ hi hc hs)
+  rw [nonpos_iff_eq_zero.mp he, zero_mul, mul_zero] at hp
+  exact lt_irrefl _ hp
 
 end HasChartBounds
 

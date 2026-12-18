@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
-public import TauCeti.LinearAlgebra.LinearMap.EqOn
+public import TauCeti.LinearAlgebra.Submodule.EqOn
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Eigenspace
@@ -190,7 +190,7 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
   have hg (j : ℤ) (φ : Dual K L)
       (hφ : φ ∈ (LieModule.toEnd K L (Dual K L) h).eigenspace (j : K)) :
       (gradingAut hh s : L →ₗ[K] L).dualMap φ = ((s⁻¹ ^ j : Kˣ) : K) • φ := by
-    refine LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun k y hy ↦ ?_
+    refine Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun k y hy ↦ ?_
     have hφy : -φ ⁅h, y⁆ = (j : K) * φ y := by
       simpa using LinearMap.congr_fun (Module.End.mem_eigenspace_iff.1 hφ) y
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy

@@ -20,8 +20,6 @@ induced exterior power stretches the initial wedge.
 For the homogeneous orbit of a subgroup, the point map is translation,
 the map of tangent spaces in right trivializations is the adjoint map,
 and the measure on the second orbit is the image probability measure.
-To interpret the product as Riemannian volume one still has to identify
-the local probability density in the chart.
 
 ## References
 
