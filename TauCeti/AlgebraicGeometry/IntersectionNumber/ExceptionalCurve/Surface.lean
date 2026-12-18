@@ -161,7 +161,6 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
   have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
   have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
-  let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have := isoBlowupOfIsContraction_hom_isOver k hE b hc hfib
   rw [← pullback_isoBlowupOfIsContraction_mul_zpow hE b hc hfib,
