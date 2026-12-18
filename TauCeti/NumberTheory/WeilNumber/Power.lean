@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
-import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Weights under a finite extension of the base field
@@ -75,13 +74,9 @@ theorem weightPart_pow (hr : r ≠ 0) (hq : 0 ≤ q) :
   refine le_antisymm ?_ ?_
   · -- The weight-`n` part of `F ^ r` is `F`-stable, and `F` restricted to it is pure of weight `n`
     -- relative to `q` because its `r`-th power is pure of weight `n` relative to `q ^ r`.
-    have hU : weightPart (q ^ r) n (F ^ r) ≤ (weightPart (q ^ r) n (F ^ r)).comap F := by
-      intro x hx
-      have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := by
-        rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, pow_mul_comm']
-      have he := Module.End.aeval_comp_of_comp_eq hc (weightFactor (q ^ r) n (F ^ r).charpoly)
-      simpa only [LinearMap.comp_apply, mem_weightPart.1 hx, map_zero, Submodule.mem_comap,
-        mem_weightPart] using LinearMap.congr_fun he x
+    have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := by
+      rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, pow_mul_comm']
+    have hU := Submodule.map_le_iff_le_comap.1 (map_weightPart_le (q := q ^ r) (n := n) F hc)
     refine le_weightPart_of_isPure hU ((isPure_pow_iff hr hq).1 ?_)
     rw [Module.End.pow_restrict]
     exact isPure_restrict_weightPart
