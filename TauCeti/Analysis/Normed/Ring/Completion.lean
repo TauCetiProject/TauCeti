@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.Topology.Algebra.UniformRing
+public import TauCeti.Topology.MetricSpace.Ultra.Completion
+import TauCeti.Analysis.Normed.Group.Ultra
 
 /-!
 # Norms on completions of seminormed rings
@@ -34,6 +36,8 @@ of norm at most one (`TauCeti.Huber.IsPseudoUniformizer.isPowerBounded_iff_norm_
   ring is a nonunital normed ring.
 * `UniformSpace.Completion.isBounded_coeRingHom`: the embedding of a seminormed ring into its
   completion is a bounded ring homomorphism.
+* `TauCeti.exists_natCast_norm_sub_lt_one_completion`: natural number representatives of the
+  closed unit ball modulo the open unit ball persist under ultrametric completion.
 -/
 
 public section
@@ -83,3 +87,25 @@ preserves norms. -/
 theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing R] :
     (Completion.coeRingHom : R →+* Completion R).IsBounded :=
   ⟨1, one_pos, fun a => by simp⟩
+
+namespace TauCeti
+
+/-- If the natural numbers below `p` represent the closed unit ball modulo the open
+unit ball, the same representatives suffice in the completion. -/
+theorem exists_natCast_norm_sub_lt_one_completion {F : Type*} [SeminormedRing F]
+    [IsUltrametricDist F] {p : ℕ}
+    (digits : ∀ y : F, ‖y‖ ≤ 1 → ∃ a : ℕ, a < p ∧ ‖y - a‖ < 1)
+    (x : Completion F) (hx : ‖x‖ ≤ 1) : ∃ a : ℕ, a < p ∧ ‖x - a‖ < 1 := by
+  obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp Completion.denseRange_coe x 1 one_pos
+  rw [dist_eq_norm] at hy
+  have hy' : ‖y‖ ≤ 1 := by
+    rw [← Completion.norm_coe]
+    exact IsUltrametricDist.norm_le_of_norm_sub_le hx (by rw [norm_sub_rev]; exact hy.le)
+  obtain ⟨a, ha, h⟩ := digits y hy'
+  have hcast : ((a : F) : Completion F) = a := map_natCast Completion.coeRingHom a
+  rw [← Completion.norm_coe, Completion.coe_sub, hcast] at h
+  refine ⟨a, ha, ?_⟩
+  exact (IsUltrametricDist.norm_sub_le_max_norm_sub x (y : Completion F) a).trans_lt
+    (max_lt hy (by rwa [norm_sub_rev]))
+
+end TauCeti

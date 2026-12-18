@@ -5,12 +5,9 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Topology.Algebra.Valued.Integer
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Prime residue fields of ultrametric normed fields
@@ -21,28 +18,10 @@ integer is within distance strictly less than one of a natural number.
 
 public section
 
-open IsLocalRing UniformSpace
+open IsLocalRing
 open scoped NormedField Valued
 
 namespace TauCeti
-
-/-- If the natural numbers below `p` represent the closed unit ball modulo the open
-unit ball, the same representatives suffice in the completion. -/
-theorem exists_natCast_norm_sub_lt_one_completion {F : Type*} [SeminormedRing F]
-    [IsUltrametricDist F] {p : ℕ}
-    (digits : ∀ y : F, ‖y‖ ≤ 1 → ∃ a : ℕ, a < p ∧ ‖y - a‖ < 1)
-    (x : Completion F) (hx : ‖x‖ ≤ 1) : ∃ a : ℕ, a < p ∧ ‖x - a‖ < 1 := by
-  obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp Completion.denseRange_coe x 1 one_pos
-  rw [dist_eq_norm] at hy
-  have hy' : ‖y‖ ≤ 1 := by
-    rw [← Completion.norm_coe]
-    exact IsUltrametricDist.norm_le_of_norm_sub_le hx (by rw [norm_sub_rev]; exact hy.le)
-  obtain ⟨a, ha, h⟩ := digits y hy'
-  have hcast : ((a : F) : Completion F) = a := map_natCast Completion.coeRingHom a
-  rw [← Completion.norm_coe, Completion.coe_sub, hcast] at h
-  refine ⟨a, ha, ?_⟩
-  exact (IsUltrametricDist.norm_sub_le_max_norm_sub x (y : Completion F) a).trans_lt
-    (max_lt hy (by rwa [norm_sub_rev]))
 
 variable (p : ℕ) (L : Type*) [NormedField L] [IsUltrametricDist L]
 
@@ -71,7 +50,8 @@ variable (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1)
 @[simp]
 theorem residueFieldEquivOfNatCast_apply (a : ZMod p) :
     residueFieldEquivOfNatCast p L h a = ZMod.cast a := by
-  erw [residueFieldEquivOfNatCast, RingEquiv.ofBijective_apply, ZMod.castHom_apply]
+  unfold residueFieldEquivOfNatCast
+  exact (RingEquiv.ofBijective_apply _ _ a).trans (ZMod.castHom_apply a)
 
 /-- The inverse sends a residue class to any natural number representing it modulo the
 open unit ball, reduced modulo `p`. -/

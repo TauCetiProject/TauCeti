@@ -11,6 +11,7 @@ public import TauCeti.Topology.MetricSpace.Ultra.Completion
 public import TauCeti.Analysis.Normed.Field.Completion
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Norm
 public import TauCeti.NumberTheory.Padics.ResidueField
+import TauCeti.Analysis.Normed.Ring.Completion
 import TauCeti.Topology.Algebra.Valued.ResidueField
 
 /-!
