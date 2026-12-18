@@ -39,7 +39,7 @@ noncomputable def fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
         simpa only [Matrix.one_apply] using counit_fundamentalMatrix q i j)))
 
 /-- The coefficient matrix of the fundamental right comodule is the fundamental matrix. -/
-theorem coefficientMatrix_fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
+@[simp] theorem coefficientMatrix_fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
     letI := fundamentalComodule q
     Comodule.coefficientMatrix (C := OqSL2 q) (Pi.basisFun ℂ (Fin 2)) =
       fundamentalMatrix q :=
@@ -53,17 +53,17 @@ namespace TauCeti.UqSl2
 noncomputable def pairedFundamentalAction {q : ℂ}
     (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
     (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) := by
-  letI : Fact (q ≠ 0) := ⟨by intro h; subst q; simp at hq⟩
+  letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
   letI := OqSL2.fundamentalComodule q
   exact Comodule.coactComponent (R := ℂ) (C := OqSL2 q) (M := Fin 2 → ℂ)
     (hopfPairing hq β x)
 
 /-- Contracting the fundamental coaction gives exactly the fundamental representation on columns. -/
-theorem pairedFundamentalAction_eq_mulVecLin {q : ℂ}
+@[simp] theorem pairedFundamentalAction_eq_mulVecLin {q : ℂ}
     (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
     pairedFundamentalAction hq β x = (fundamentalRep q hq β x).mulVecLin := by
   classical
-  let : Fact (q ≠ 0) := ⟨by intro h; subst q; simp at hq⟩
+  let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
   apply (Pi.basisFun ℂ (Fin 2)).ext
   intro j
   simp only [pairedFundamentalAction, Comodule.coactComponent_apply,
@@ -85,10 +85,19 @@ theorem pairedFundamentalAction_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
         ((LadderModule.normalizedBasis hq hd 1).equivFun v) =
       (LadderModule.normalizedBasis hq hd 1).equivFun (x • v) := by
   let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+  have hm :
+      LinearMap.toMatrixAlgEquiv (LadderModule.normalizedBasis hq hd 1)
+          (LadderModule.rep (q : ℂ) 1 1 x) =
+        LinearMap.toMatrix (LadderModule.normalizedBasis hq hd 1)
+          (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) := by
+    apply Matrix.ext
+    intro i j
+    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   rw [pairedFundamentalAction_eq_mulVecLin, Matrix.mulVecLin_apply,
     fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis hq hd]
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv,
-    AlgEquiv.ofLinearEquiv_apply, Module.Basis.equivFun_apply, LadderModule.smul_def] using
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  rw [hm]
+  simpa only [Module.Basis.equivFun_apply, LadderModule.smul_def] using
     LinearMap.toMatrix_mulVec_repr (LadderModule.normalizedBasis hq hd 1)
       (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) v
 
