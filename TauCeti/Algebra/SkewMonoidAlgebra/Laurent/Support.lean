@@ -145,11 +145,10 @@ theorem supportWidth_one {S : Type*} [AddMonoidWithOne S] :
   rw [one_def, supportWidth_single]
 
 /-- An integer is a support exponent exactly when the corresponding coefficient is nonzero. -/
-@[simp]
+-- Keep this for explicit rewrites. Set.mem_image_equiv and mem_support_iff already simplify it.
 theorem mem_toAdd_image_support_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {k : ℤ} :
     k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)) ↔ P.coeff (ofAdd k) ≠ 0 :=
-  ⟨fun ⟨_, ha, hk⟩ ↦ hk ▸ mem_support_iff.mp ha,
-    fun hk ↦ ⟨ofAdd k, mem_support_iff.mpr hk, toAdd_ofAdd k⟩⟩
+  by simp
 
 /-- For a nonzero operator, the infimum and supremum of its support exponents are its least and
 greatest exponents. -/
