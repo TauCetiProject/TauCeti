@@ -64,6 +64,16 @@ theorem hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective_def :
         (∀ n, Injective (J n)) → ∃ e : ℕ, HasInjectiveDimensionLE (∐ J) e :=
   Iff.rfl
 
+/-- A uniform bound on the injective dimension of all countable coproducts of injectives
+gives the finite bound required for each sequence. -/
+theorem HasFiniteInjectiveDimensionOfCountableCoproductsOfInjective.of_uniform {e : ℕ}
+    (he : ∀ (ι : Type u) [Countable ι]
+      (J : ι → GradedModuleCat.{u} (InternalGrading.ofDecomposition 𝒜).opposite.piece),
+      (∀ i, Injective (J i)) → HasInjectiveDimensionLE (∐ J) e) :
+    HasFiniteInjectiveDimensionOfCountableCoproductsOfInjective 𝒜 :=
+  (hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective_def 𝒜).2
+    fun J hJ ↦ ⟨e, he _ J hJ⟩
+
 /-- Under the countable coproduct condition, every curved right module admits a closed morphism
 to a graded-injective curved module with coacyclic mapping cone. -/
 theorem exists_gradedInjective_coacyclic_cone
@@ -79,7 +89,8 @@ theorem exists_gradedInjective_coacyclic_cone
     intro n
     have hterm : gradedInjective R h (DGHomotopyCategory.of R (r.term n.down)) :=
       (gradedInjective_iff _).2 (RightResolution.injective_ofGradedInjective_term M n.down)
-    exact (gradedInjective_iff _).1 ((gradedInjective R h).le_shift (-(n.down : ℤ)) _ hterm)
+    simpa only [ObjectProperty.prop_shift_iff, shift_of, gradedInjective_iff,
+      DGHomotopyCategory.underlying_of] using (gradedInjective R h).le_shift (-(n.down : ℤ)) _ hterm
   obtain ⟨e, hdim⟩ :=
     (hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective_def 𝒜).1 hsum J hJ
   have : HasInjectiveDimensionLT
@@ -132,14 +143,16 @@ theorem
       R h hsum).functor = (gradedInjective R h).ι ⋙ Q R h :=
   (rfl)
 
--- Specialize to Positselski's uniform bound on all countable families.
-example (e : ℕ) (he : ∀ (ι : Type u) [Countable ι]
-    (J : ι → GradedModuleCat.{u} (InternalGrading.ofDecomposition 𝒜).opposite.piece),
-    (∀ i, Injective (J i)) → HasInjectiveDimensionLE (∐ J) e) :
+variable (R h) in
+/-- **Positselski's Theorem 7.9(a)** for right modules under the uniform bound `(*)` on
+the injective dimension of countable coproducts of injective graded right modules. -/
+theorem isEquivalence_ι_comp_Q_of_hasInjectiveDimensionLE_countableCoproductsOfInjective
+    (e : ℕ) (he : ∀ (ι : Type u) [Countable ι]
+      (J : ι → GradedModuleCat.{u} (InternalGrading.ofDecomposition 𝒜).opposite.piece),
+      (∀ i, Injective (J i)) → HasInjectiveDimensionLE (∐ J) e) :
     ((gradedInjective R h).ι ⋙ Q R h).IsEquivalence :=
   isEquivalence_ι_comp_Q_of_hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective R h
-    ((hasFiniteInjectiveDimensionOfCountableCoproductsOfInjective_def 𝒜).2
-      fun J hJ ↦ ⟨e, he _ J hJ⟩)
+    (.of_uniform he)
 
 end CoderivedCategory
 
