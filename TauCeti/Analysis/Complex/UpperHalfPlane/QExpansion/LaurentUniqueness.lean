@@ -9,7 +9,13 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
-/-! # Uniqueness of lower-supported eventual Laurent expansions -/
+/-!
+# Uniqueness of lower-supported eventual Laurent expansions
+
+An eventual Laurent expansion in `Function.Periodic.qParam h` near `i∞`, whose coefficients vanish
+below `-k`, has exactly the coefficients of `laurentQExpansion h f`. This scalar uniqueness result
+identifies the coefficients used in cusp expansions, including semisimple gauge expansions.
+-/
 
 public noncomputable section
 open Filter Function Set UpperHalfPlane
@@ -55,7 +61,8 @@ private theorem hasFPowerSeriesAt_cuspFunction_of_eventually {f : ℍ → ℂ} {
     (TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
       heq.symm hg.continuousAt).symm
 
-/-- Lower-supported eventual Laurent sums identify native coefficients without finite modes. -/
+/-- If `f` eventually near `i∞` equals the Laurent sum with coefficients `c`, and `c` vanishes
+below `-k`, then `c n` is the `n`-th coefficient of `laurentQExpansion h f`. -/
 theorem laurentQExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {h : ℝ} (hh : 0 < h)
     {k : ℕ} {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
     (hsum : ∀ᶠ τ : ℍ in atImInfty,

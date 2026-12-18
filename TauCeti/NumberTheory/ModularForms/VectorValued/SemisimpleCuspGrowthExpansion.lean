@@ -40,7 +40,7 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 * `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_gauge`: exponential growth gives a
   meromorphic descended gauge.
 * `TauCeti.SemisimpleCuspData.coeff`: the unique native Laurent coefficients of a gauge.
-* `TauCeti.SemisimpleCuspData.hasSum_coeff`: the actual high-half-plane expansion.
+* `TauCeti.SemisimpleCuspData.eventually_hasSum_coeff`: the actual high-half-plane expansion.
 * `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_componentsStrip`: component growth
   on one standard strip gives the actual shifted expansion of every transformed component.
 * `TauCeti.SemisimpleCuspData.exists_common_lowerBound`: a common finite lower support bound for
@@ -296,11 +296,10 @@ theorem exists_common_lowerBound (F : ℍ → (ι → ℂ)) :
     ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 :=
   ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
 
-/-- **Local uniform convergence certificate.**  After the finite Laurent shift `q^k`, the
-descended gauge is represented by a power series whose partial sums converge locally uniformly
-on an actual disc about the cusp.  The displayed Laurent identity ties that uniformly convergent
-power series to `coeff`; pulling the disc back by `qParam` is the sufficiently high half-plane.
--/
+/-- **Local uniform convergence certificate.** Under the meromorphic-order bound, the cusp
+function of the finite Laurent shift `q^k` admits a power series on a ball about zero, its partial
+sums converge locally uniformly there, and the gauge's Laurent expansion equals the shifted
+`qExpansion` displayed in the conclusion. -/
 theorem exists_locallyUniform_twistedExpansion {F : ℍ → (ι → ℂ)} (j : ι)
     (hmero : MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0) {k : ℕ}
     (hk : ((-k : ℤ) : WithTop ℤ) ≤
