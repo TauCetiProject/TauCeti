@@ -100,10 +100,16 @@ base change of `ω` to `A`
 (`Module.Grassmannian.schemeIsotropicLocus_le_ker_toSchemeHom_iff`). Over an affine open `U`, its
 ideal is `Module.Grassmannian.isotropicLocus` of the point over `Γ(G(k, M), U)` classifying the
 inclusion of `U`. -/
-@[expose] noncomputable def schemeIsotropicLocus (ω : LinearMap.BilinForm R M) :
+noncomputable def schemeIsotropicLocus (ω : LinearMap.BilinForm R M) :
     (scheme R M k).IdealSheafData :=
   schemeIdealLocus (R := R) (M := M) (k := k) (fun N ↦ N.isotropicLocus ω)
     fun f N ↦ isotropicLocus_map f N ω
+
+variable (k) in
+/-- The isotropic Grassmannian is the closed locus of the isotropy ideals. -/
+theorem schemeIsotropicLocus_def (ω : LinearMap.BilinForm R M) :
+    schemeIsotropicLocus k ω =
+      schemeIdealLocus (fun N ↦ N.isotropicLocus ω) (fun f N ↦ isotropicLocus_map f N ω) := (rfl)
 
 /-- **The inverse image of the isotropic Grassmannian along a point.** For an `R`-algebra `A` and
 a point `N` of `G(k, A ⊗[R] M; A)`, the inverse image of the isotropic Grassmannian along the

@@ -215,17 +215,49 @@ theorem chartToLocusIso_hom_ι :
 
 end ChartToLocus
 
-/-- The morphism to the Grassmannian from a quotient of an affine chart is over the base. -/
+
+section ChartPresentation
+
+variable {J : (scheme R M k).IdealSheafData} {x : Fin k → M}
+  {K : Ideal (ChartAlgebra R x)} {A : Type u} [CommRing A] [Algebra R A]
+  (q : Spec (.of (ChartAlgebra R x ⧸ K)) ≅
+    (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme)
+  (e : (ChartAlgebra R x ⧸ K) ≃ₐ[R] A)
+
+/-- An algebra presentation of a quotient chart identifies its open subscheme with the
+spectrum of the presenting algebra. -/
+noncomputable def chartIsoOfAlgEquiv :
+    Spec (.of A) ≅ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme :=
+  Scheme.Spec.mapIso e.toRingEquiv.toCommRingCatIso.op ≪≫ q
+
+/-- If the quotient chart maps to the ambient Grassmannian by the quotient immersion,
+then its algebra presentation maps by the quotient followed by the presenting equivalence. -/
 @[reassoc]
-theorem specMap_quotient_mk_chartι_toSpec {x : Fin k → M} (I : Ideal (ChartAlgebra R x)) :
-    Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ chartι R x ≫ toSpec R M k =
-      Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ I))) := by
-  rw [chartι_toSpec, ← Spec.map_comp]
-  apply congrArg Spec.map
-  apply CommRingCat.hom_ext
-  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom,
-    IsScalarTower.algebraMap_eq R (ChartAlgebra R x) (ChartAlgebra R x ⧸ I),
-    Ideal.Quotient.algebraMap_eq]
+theorem chartIsoOfAlgEquiv_hom_ι_subschemeι
+    (hq : q.hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫ J.subschemeι =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk K)) ≫ chartι R x) :
+    (chartIsoOfAlgEquiv q e).hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫ J.subschemeι =
+      Spec.map (CommRingCat.ofHom (e.toRingEquiv.toRingHom.comp (Ideal.Quotient.mk K))) ≫
+        chartι R x := by
+  simp only [chartIsoOfAlgEquiv, Iso.trans_hom, Category.assoc, hq, Functor.mapIso_hom,
+    Iso.op_hom, Scheme.Spec_map, Quiver.Hom.unop_op, RingEquiv.toCommRingCatIso_hom]
+  rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, RingEquiv.toRingHom_eq_coe]
+
+/-- An algebra presentation of a quotient chart over the base remains over the base. -/
+@[reassoc]
+theorem chartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec
+    (hq : q.hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+      J.subschemeι ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ K)))) :
+    (chartIsoOfAlgEquiv q e).hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+      J.subschemeι ≫ toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
+  simp only [chartIsoOfAlgEquiv, Iso.trans_hom, Category.assoc, hq, Functor.mapIso_hom,
+    Iso.op_hom, Scheme.Spec_map, Quiver.Hom.unop_op, RingEquiv.toCommRingCatIso_hom]
+  rw [← Spec.map_comp]
+  congr 1
+  exact CommRingCat.hom_ext (RingHom.ext fun r ↦ e.commutes r)
+
+end ChartPresentation
 
 section Chart
 
@@ -241,6 +273,12 @@ noncomputable def idealLocusChartToChart :
     Spec (.of (idealLocusChartAlgebra I x)) ⟶ Spec (.of (ChartAlgebra R x)) :=
   Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (I (chartHomEquiv R x _ (AlgHom.id R _)).val)))
 
+/-- The morphism from the closed chart to the ambient chart is the spectrum of the quotient map. -/
+theorem idealLocusChartToChart_def :
+    idealLocusChartToChart I x =
+      Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (I (chartHomEquiv R x _ (AlgHom.id R _)).val))) := (rfl)
+
 instance isClosedImmersion_idealLocusChartToChart :
     IsClosedImmersion (idealLocusChartToChart I x) :=
   IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
@@ -248,7 +286,7 @@ instance isClosedImmersion_idealLocusChartToChart :
 /-- The closed immersion of the chart quotient has ideal sheaf the pullback of the locus. -/
 theorem comap_chartι_schemeIdealLocus_eq_ker :
     (schemeIdealLocus I hI).comap (chartι R x) = (idealLocusChartToChart I x).ker := by
-  rw [comap_chartι_schemeIdealLocus, idealLocusChartToChart, Scheme.Hom.ker_Spec_map]
+  rw [comap_chartι_schemeIdealLocus, idealLocusChartToChart_def, Scheme.Hom.ker_Spec_map]
   simp only [CommRingCat.hom_ofHom, Ideal.mk_ker]
 
 /-- The spectrum of the chart quotient maps to the closed locus in the Grassmannian. -/
@@ -310,6 +348,37 @@ theorem idealLocusChartι_subschemeι_toSpec :
       Spec.map (CommRingCat.ofHom (algebraMap R (idealLocusChartAlgebra I x))) := by
   rw [idealLocusChartι_subschemeι_assoc, idealLocusChartToChart,
     specMap_quotient_mk_chartι_toSpec]
+
+variable {A : Type u} [CommRing A] [Algebra R A]
+
+/-- An algebra presentation of the standard chart of a closed locus gives an affine
+presentation of that open subscheme. -/
+noncomputable def idealLocusChartIsoOfAlgEquiv (e : idealLocusChartAlgebra I x ≃ₐ[R] A) :
+    Spec (.of A) ≅ ((schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme :=
+  chartIsoOfAlgEquiv (idealLocusChartIso I hI x) e
+
+/-- The presented chart maps to the Grassmannian by the quotient and the presenting equivalence. -/
+@[reassoc (attr := simp)]
+theorem idealLocusChartIsoOfAlgEquiv_hom_ι_subschemeι
+    (e : idealLocusChartAlgebra I x ≃ₐ[R] A) :
+    (idealLocusChartIsoOfAlgEquiv I hI x e).hom ≫
+      ((schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+        (schemeIdealLocus I hI).subschemeι =
+      Spec.map (CommRingCat.ofHom (e.toRingEquiv.toRingHom.comp
+        (Ideal.Quotient.mk (I (chartHomEquiv R x _ (AlgHom.id R _)).val)))) ≫ chartι R x :=
+  chartIsoOfAlgEquiv_hom_ι_subschemeι (idealLocusChartIso I hI x) e
+    (idealLocusChartIso_hom_ι_subschemeι I hI x)
+
+/-- The presented chart is an isomorphism over the base scheme. -/
+@[reassoc]
+theorem idealLocusChartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec
+    (e : idealLocusChartAlgebra I x ≃ₐ[R] A) :
+    (idealLocusChartIsoOfAlgEquiv I hI x e).hom ≫
+      ((schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+        (schemeIdealLocus I hI).subschemeι ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R A)) :=
+  chartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec (idealLocusChartIso I hI x) e
+    ((idealLocusChartIso_hom_ι_assoc I hI x _).trans (idealLocusChartι_subschemeι_toSpec I hI x))
 
 end Chart
 

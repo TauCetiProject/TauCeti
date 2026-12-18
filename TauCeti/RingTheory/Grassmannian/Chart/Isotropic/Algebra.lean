@@ -32,6 +32,14 @@ objects identifies the quotient with that polynomial algebra.
   arbitrary choices of one vector in each symplectic pair.
 * `Module.Grassmannian.piecewiseLagrangianChartQuotientEquivMvPolynomial_symm_X` sends the
   variable for an unordered pair to the corresponding signed entry of the universal matrix.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  (2020), §6, proofs of Lemmas 6.2 and 6.4 (dimension and explicit Lagrangian subspaces).
+* B. van Geemen and A. Marrani, *Lagrangian Grassmannians and Spinor Varieties in Characteristic
+  Two*, SIGMA 15 (2019), 064, §4.2 (symmetric-matrix coordinates over a field).
+* J. S. Milne, *Algebraic Groups* (2017), 2.10(c) (symplectic forms and their standard bases).
 -/
 
 public section
@@ -47,7 +55,7 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {k
 
 /-- The ideal cutting out the isotropic locus inside the chart at `x`, obtained by evaluating
 the form at the universal point of the chart. -/
-@[expose] noncomputable def isotropicChartIdeal : Ideal (ChartAlgebra R x) :=
+noncomputable def isotropicChartIdeal : Ideal (ChartAlgebra R x) :=
   (chartHomEquiv R x _ (AlgHom.id R _)).val.isotropicLocus ω
 
 /-- The chart ideal is the isotropy ideal at its universal quotient. -/
@@ -328,7 +336,7 @@ theorem piecewiseLagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLine
 
 /-- At an unswapped index the first basis vector contributes the coordinate itself. -/
 @[simp]
-theorem piecewiseLagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap_of_not_mem
+theorem piecewiseLagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap_of_notMem
     (i j : Fin k) (hi : i ∉ I) :
     piecewiseLagrangianChartQuotientEquivMvPolynomial b hb I
       (Ideal.Quotient.mk _ (ChartAlgebra.universalLinearMap R

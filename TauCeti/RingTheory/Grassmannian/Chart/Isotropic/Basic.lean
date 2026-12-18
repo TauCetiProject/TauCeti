@@ -62,7 +62,7 @@ ring, including in characteristic two, and for `r = 0`, where the chart is a poi
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §24.6 (symplectic groups and isotropic flags).
+* J. S. Milne, *Algebraic Groups* (2017), 2.10(c) (symplectic forms and their standard bases).
 * [The Stacks Project, Tag 089R](https://stacks.math.columbia.edu/tag/089R), for the Grassmannian
   functor.
 -/
