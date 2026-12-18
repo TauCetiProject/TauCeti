@@ -246,14 +246,14 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp x M hMx t := by
   classical
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz
-    (.nat_of_hasUniqueDiv two_ne_zero)
+  have h2 : IsSMulRegular A (2 : ℕ) := .nat_of_hasUniqueDiv two_ne_zero
+  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz h2
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
   obtain ⟨kz, hkz⟩ := hz
-  obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hxz hxw hzw ⟨kx, hkx⟩
-  set N := kx + ky + kz + 2 * kw
+  have hkw := Associative.pow_eq_zero_of_commutator_eq_smul hxz hzw hkx h2
+    (.nat_of_hasUniqueDiv kx.factorial_ne_zero)
+  set N := 3 * kx + ky + kz
   have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
   have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
   have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz

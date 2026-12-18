@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Basic
-public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Nilpotent.Defs
-import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Algebra.Ring.Semiconj
 
@@ -24,9 +21,10 @@ Integer translation needs only a nonassociative ring; the other results use asso
 
 Over a semiring the hypothesis is written as a relation, `x * y = y * x + z`, since there is no
 subtraction to form a commutator with: the power identities need only that `z` commutes with the
-element being powered, and the central commutator nilpotency results use a `ℚ`-algebra structure to
-divide by the multiplicity a power releases. Over a ring the same `z` is the commutator
-`x * y - y * x`, which is the form the integer-eigenvector results take.
+element being powered. Over a ring the same `z` is the commutator `x * y - y * x`. Iterating the
+commutator with `y` gives nilpotency bounds when the relevant factorial acts injectively.
+In particular, over a ring without additive torsion, if `x` is nilpotent and `y` commutes with `z`,
+then `z` is nilpotent.
 
 For elements `a`, `b`, `c` of a non-unital ring, the double commutator of a square is
 `⁅⁅a * a, b⁆, c⁆ = a * ⁅⁅a, b⁆, c⁆ + ⁅a, c⁆ * ⁅a, b⁆ + ⁅a, b⁆ * ⁅a, c⁆ + ⁅⁅a, b⁆, c⁆ * a`.
@@ -54,14 +52,14 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq`: the mirrored orientation,
   moving an element across a power standing to its left.
 * `TauCeti.Associative.pow_mul_eq_add_nsmul_mul_pow`: the mirrored shifted-factor form.
-* `TauCeti.Associative.isNilpotent_of_commutator_eq`: a commutator commuting with both of its
-  arguments is nilpotent as soon as one of them is.
-* `TauCeti.Associative.isNilpotent_of_commutator_eq_nsmul`: the same conclusion when the
-  commutator is a nonzero natural multiple of the element.
 * `TauCeti.Associative.iterate_commutator_pow_mul`: the factorial term and next vanishing
   iterate of a repeated right commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq`: the same power kills the first argument
   and the commutator when the second argument commutes with the commutator.
+* `TauCeti.Associative.pow_eq_zero_of_commutator_eq_smul`: the same bound for an element
+  whose multiple by a regular scalar equals the commutator.
+* `TauCeti.Associative.isNilpotent_of_commutator_eq`: a commutator commuting with its second
+  argument is nilpotent if the first argument is nilpotent and the ring has no additive torsion.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
   when the second commutator is central and nilpotent.
 * `Commute.of_commutator_eq_smul`: commutation after cancelling a regular scalar.
@@ -264,58 +262,6 @@ theorem mul_pow_eq_pow_mul_add_zsmul (hxy : x * y - y * x = c • y) (n : ℕ) :
 
 end IntegerShift
 
-section CentralCommutator
-
-variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z : A}
-
-/-- **Extracting one copy of a central commutator trades a power of `x` for a power of `z`.** If
-`x ^ (m + 1)` annihilates `z ^ k` on the left, then `x ^ m` annihilates `z ^ (k + 1)`. -/
-private theorem pow_mul_pow_succ_eq_zero_of_pow_succ_mul_pow_eq_zero (hxy : x * y = y * x + z)
-    (hxz : Commute x z) (hyz : Commute y z) {m k : ℕ} (h : x ^ (m + 1) * z ^ k = 0) :
-    x ^ m * z ^ (k + 1) = 0 := by
-  -- Pushing `y` to the right kills the product outright.
-  have hA : x ^ (m + 1) * y * z ^ k = 0 := by
-    rw [mul_assoc, ← (hyz.symm.pow_left k).eq, ← mul_assoc, h, zero_mul]
-  -- Pushing it to the left leaves the released copies of `z`.
-  have hB : x ^ (m + 1) * y * z ^ k = (m + 1) • (x ^ m * z ^ (k + 1)) := by
-    rw [pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hxy hxz (m + 1), Nat.add_sub_cancel, add_mul,
-      mul_assoc, h, mul_zero, zero_add, smul_mul_assoc, mul_assoc, ← pow_succ']
-  have hkey : ((m + 1 : ℕ) : ℚ) • (x ^ m * z ^ (k + 1)) = 0 := by
-    rw [Nat.cast_smul_eq_nsmul ℚ, ← hB]
-    exact hA
-  have hc : (((m + 1 : ℕ) : ℚ))⁻¹ • (((m + 1 : ℕ) : ℚ) • (x ^ m * z ^ (k + 1))) = 0 := by
-    rw [hkey, smul_zero]
-  rwa [inv_smul_smul₀ (Nat.cast_ne_zero.mpr m.succ_ne_zero)] at hc
-
-/-- **Nilpotency of a central commutator.** If `x * y = y * x + z` with `z` commuting with both `x`
-and `y`, then `z` is nilpotent as soon as `x` is, with the same nilpotency exponent. -/
-theorem isNilpotent_of_commutator_eq (hxy : x * y = y * x + z) (hxz : Commute x z)
-    (hyz : Commute y z) (hx : IsNilpotent x) : IsNilpotent z := by
-  obtain ⟨n, hn⟩ := hx
-  -- Peel the powers of `x` off one at a time, trading each for a power of `z`.
-  have hpeel : ∀ k ≤ n, x ^ (n - k) * z ^ k = 0 := by
-    intro k
-    induction k with
-    | zero => intro _; simpa using hn
-    | succ k ih =>
-      intro hk
-      have heq : n - k = n - (k + 1) + 1 := by omega
-      exact pow_mul_pow_succ_eq_zero_of_pow_succ_mul_pow_eq_zero hxy hxz hyz
-        (by rw [← heq]; exact ih (by omega))
-  exact ⟨n, by simpa using hpeel n le_rfl⟩
-
-/-- If `x * y = y * x + n • z` for a nonzero natural number `n`, with `z` commuting with `x`
-and `y`, then `z` is nilpotent whenever `x` is. -/
-theorem isNilpotent_of_commutator_eq_nsmul {n : ℕ} (hn : n ≠ 0)
-    (hxy : x * y = y * x + n • z) (hxz : Commute x z) (hyz : Commute y z)
-    (hx : IsNilpotent x) : IsNilpotent z := by
-  have hnQ : ((n : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  have hnil := (isNilpotent_of_commutator_eq hxy (hxz.smul_right n)
-    (hyz.smul_right n) hx).smul ((n : ℚ)⁻¹)
-  simpa only [← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hnQ] using hnil
-
-end CentralCommutator
-
 section IteratedCommutator
 
 variable {A : Type*} [Ring A] {x y z s b : A}
@@ -385,6 +331,25 @@ theorem pow_eq_zero_of_commutator_eq (hxy : x * y = y * x + z)
   simpa only [mul_one] using pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
     hxy hzy (Commute.zero_right _) (Commute.zero_right _) (Commute.one_right _)
     (zero_mul _) (by rw [hk, zero_mul]) hreg
+
+/-- If `[x,y] = c • z` and `y` commutes with `z`, then a power killing `x` also kills `z`
+provided the scalar and the factorial of the exponent act injectively. -/
+theorem pow_eq_zero_of_commutator_eq_smul {R : Type*} [SMul R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] {c : R} (hxy : x * y = y * x + c • z)
+    (hyz : Commute y z) {k : ℕ} (hk : x ^ k = 0) (hc : IsSMulRegular A c)
+    (hreg : IsSMulRegular A k.factorial) : z ^ k = 0 := by
+  -- Realize the scalar as a central element so powers need only be taken in A.
+  have hr : IsSMulRegular A (c • (1 : A)) := hc.smul (.one A)
+  have h := pow_eq_zero_of_commutator_eq hxy (hyz.smul_right c) hk hreg
+  rw [← smul_one_mul c z, ((Commute.one_left z).smul_left c).mul_pow] at h
+  exact (hr.pow k).isLeftRegular (h.trans (mul_zero _).symm)
+
+/-- In a ring without additive torsion, the commutator of a nilpotent element `x` with
+`y` is nilpotent if it commutes with `y`. -/
+theorem isNilpotent_of_commutator_eq [HasUniqueDiv A] (hxy : x * y = y * x + z)
+    (hyz : Commute y z) (hx : IsNilpotent x) : IsNilpotent z := by
+  obtain ⟨n, hn⟩ := hx
+  exact ⟨n, pow_eq_zero_of_commutator_eq hxy hyz hn (.nat_of_hasUniqueDiv n.factorial_ne_zero)⟩
 
 /-- If `[x,y] = z` and `[z,y] = s` with `s` commuting with `x` and `y`, nilpotency bounds
 `k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z` if `k!` acts injectively. -/

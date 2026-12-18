@@ -137,17 +137,11 @@ theorem pow_eq_zero_of_g2_short_pair {A : Type*} [Ring A] {x y z w s : A}
     (hk' : IsSMulRegular A k.factorial) (hi' : IsSMulRegular A i.factorial) :
     z ^ (i * (k + 1)) = 0 ∧ w ^ k = 0 ∧ s ^ i = 0 := by
   obtain ⟨_, hzw, hzs, _⟩ := commute_of_g2_short_pair hxy hxz hzy hxw hxs hys h2 h3
-  have hw : w ^ k = 0 := by
-    apply h3.pow k
-    simp only [smul_zero, ← smul_pow]
-    exact pow_eq_zero_of_commutator_eq hxz (hzw.smul_right _) hk hk'
+  have hw := pow_eq_zero_of_commutator_eq_smul hxz hzw hk h3 hk'
   have hs : s ^ i = 0 := by
-    have hyz : y * z = z * y + -(3 • s) := by rw [hzy, add_neg_cancel_right]
-    have h := pow_eq_zero_of_commutator_eq hyz (hzs.smul_right _).neg_right hi hi'
-    apply h3.pow i
-    simp only [smul_zero, ← smul_pow]
-    rw [neg_pow, neg_one_pow_mul_eq_zero_iff] at h
-    exact h
+    have hyz : y * z = z * y + 3 • (-s) := by rw [hzy, smul_neg, add_neg_cancel_right]
+    have h := pow_eq_zero_of_commutator_eq_smul hyz hzs.neg_right hi h3 hi'
+    rwa [neg_pow, neg_one_pow_mul_eq_zero_iff] at h
   refine ⟨?_, hw, hs⟩
   have h : 2 • z * y = y * (2 • z) + 2 • (3 • s) := by
     rw [smul_mul_assoc, hzy, smul_add, mul_smul_comm]
