@@ -271,9 +271,8 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_graph_of_le_mul {p : ℝ≥
     (fun x hxs hxΩ => norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam (has x hxs hxΩ))
     u (lam⁻¹ • G) hu0 hus
     (fun v => by
-      simpa [integral_neg] using
-        energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) (F := -G) lam⁻¹
-          ((hu v).trans (by simp [integral_neg])))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v))
     hgp (hGp.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
@@ -401,22 +400,21 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph_of_le_mul {p 
   refine ⟨C, δ, hδ, fun {Ω ν γ a s x₀ lam Lam} hν hγd hγν hK hΩ hs ham hbd hratio hγs hosc u G
     hu0 hus hu hgp hGp => ?_⟩
   -- `λ > 0`: a frozen matrix exists on a ball centred at the point `γ(0) ν` of the graph.
+  have hγ0 : γ (γ 0 • ν) = γ 0 := by simpa using hγν 0 (γ 0)
   have hc : γ (γ 0 • ν) ≤ ⟪γ 0 • ν, ν⟫_ℝ := by
-    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, hν, one_pow, mul_one,
-      ← zero_add (γ 0 • ν), hγν]
+    simp [real_inner_smul_left, hν, hγ0]
   obtain ⟨A, hA, -⟩ := hosc _ 1 hc one_pos
   have hlam := hA.pos
   -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ G`.
   have key := h hν hγd hγν hK hΩ hs (ham.const_smul lam⁻¹)
-    (fun x hx => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam (hbd x hx) hratio) hγs
-    (fun c r hc hr => (hosc c r hc hr).imp' (lam⁻¹ • ·) fun A hA =>
-      ⟨hA.1.inv_smul_of_le_mul hratio,
-        setAverage_norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam hA.2⟩)
+    (fun x hx => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x hx).trans hratio))
+    hγs
+    (fun c r hc hr => (hosc c r hc hr).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
     u (lam⁻¹ • G) hu0 hus
     (fun v => by
-      simpa [integral_neg] using
-        energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) (F := -G) lam⁻¹
-          ((hu v).trans (by simp [integral_neg])))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v))
     hgp (hGp.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
@@ -585,7 +583,8 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_graph_
     (fun x hx hxΩ => norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam (has x hx hxΩ))
     u (lam⁻¹ • G)
     (fun φ => by
-      simpa using energyFormH1_smul_coefficients_eq_of_eq (f := 0) lam⁻¹ ((hu φ).trans (by simp)))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     hu0 (hGp.const_smul lam⁻¹)
   rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
   exact key

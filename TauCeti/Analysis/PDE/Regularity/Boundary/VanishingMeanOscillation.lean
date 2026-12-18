@@ -242,13 +242,13 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_gradient_eq_zero_of_halfS
   have hlam := hA.pos
   -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ G`.
   have key := h hν hH (ham.const_smul lam⁻¹)
-    (fun x => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam (hbd x) hratio)
-    (fun c r hr hrr₀ => (hosc c r hr hrr₀).imp' (lam⁻¹ • ·) fun A hA =>
-      ⟨hA.1.inv_smul_of_le_mul hratio,
-        setAverage_norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam hA.2⟩)
+    (fun x => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x).trans hratio))
+    (fun c r hr hrr₀ => (hosc c r hr hrr₀).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
     x₀ u (lam⁻¹ • G) hsupp hval
     (fun φ => by
-      simpa using energyFormH1_smul_coefficients_eq_of_eq (f := 0) lam⁻¹ ((hu φ).trans (by simp)))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     hgp (hGp.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
@@ -773,13 +773,13 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_le_mul {p : �
   have hlam := hA.pos
   -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ G`.
   have key := h (ham.const_smul lam⁻¹)
-    (fun x => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam (hbd x) hratio)
-    (fun c r hr hrr₀ => (hosc c r hr hrr₀).imp' (lam⁻¹ • ·) fun A hA =>
-      ⟨hA.1.inv_smul_of_le_mul hratio,
-        setAverage_norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam hA.2⟩)
+    (fun x => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x).trans hratio))
+    (fun c r hr hrr₀ => (hosc c r hr hrr₀).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
     hν hH hy₀ hR hRr₀ hΩ u (lam⁻¹ • G)
     (fun φ => by
-      simpa using energyFormH1_smul_coefficients_eq_of_eq (f := 0) lam⁻¹ ((hu φ).trans (by simp)))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     hu0 hv hg (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 

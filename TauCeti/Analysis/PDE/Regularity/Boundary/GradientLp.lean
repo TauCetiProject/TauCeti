@@ -217,9 +217,8 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero_of_le_m
     (fun x hxs hxH => norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam (hsA x hxs hxH))
     u (lam⁻¹ • G) hu0 hus
     (fun v => by
-      simpa [integral_neg] using
-        energyFormH1_smul_coefficients_eq_sub_of_eq (f := 0) (F := -G) lam⁻¹
-        ((hu v).trans (by simp [integral_neg])))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v))
     hgp (hGp.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
@@ -1112,7 +1111,8 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_le_mul
     (fun x hx hxH => norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam (ha x hx hxH))
     u (lam⁻¹ • G)
     (fun φ => by
-      simpa using energyFormH1_smul_coefficients_eq_of_eq (f := 0) lam⁻¹ ((hu φ).trans (by simp)))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     hu0 (hGp.const_smul lam⁻¹)
   rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
   exact key

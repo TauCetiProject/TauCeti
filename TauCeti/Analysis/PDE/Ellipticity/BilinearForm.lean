@@ -61,6 +61,9 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
+* `TauCeti.PDE.norm_matrixBilinearForm_smul`: the operator norm is absolutely homogeneous in
+  the coefficient matrix; `TauCeti.PDE.norm_matrixBilinearForm_inv_smul_le_of_le_mul` divides a
+  matrix bounded by `ratio · λ` by `λ`.
 * `TauCeti.PDE.opNorm_matrixBilinearForm_smul_one_le`: the bilinear form of `c • 1` has
   operator norm at most any bound for `|c|`.
 -/
@@ -183,6 +186,22 @@ lemma matrixBilinearForm_add (A B : Matrix n n ℝ) :
 lemma matrixBilinearForm_smul (c : ℝ) (A : Matrix n n ℝ) :
     matrixBilinearForm (c • A) = c • matrixBilinearForm A := by
   simp only [← matrixBilinearFormLinear_apply, map_smul]
+
+/-- The operator norm of the matrix bilinear form is absolutely homogeneous in the coefficient
+matrix. -/
+lemma norm_matrixBilinearForm_smul (c : ℝ) (A : Matrix n n ℝ) :
+    ‖matrixBilinearForm (c • A)‖ = |c| * ‖matrixBilinearForm A‖ := by
+  rw [matrixBilinearForm_smul, ← Real.norm_eq_abs]
+  -- Instance search does not find `NormSMulClass` on the space of bilinear forms, so the instance
+  -- coming from the normed-space structure is named.
+  exact NormedSpace.toNormSMulClass.norm_smul c (matrixBilinearForm A)
+
+/-- **Normalizing a bound on a coefficient matrix.** If the bilinear form of `A` has operator norm
+at most `ratio · λ`, with `λ > 0`, then that of `λ⁻¹ A` has operator norm at most `ratio`. -/
+lemma norm_matrixBilinearForm_inv_smul_le_of_le_mul {A : Matrix n n ℝ} {lam ratio : ℝ}
+    (hlam : 0 < lam) (hA : ‖matrixBilinearForm A‖ ≤ ratio * lam) :
+    ‖matrixBilinearForm (lam⁻¹ • A)‖ ≤ ratio := by
+  rwa [norm_matrixBilinearForm_smul, abs_of_pos (inv_pos.2 hlam), inv_mul_le_iff₀ hlam, mul_comm]
 
 /-- The zero coefficient matrix has the zero bilinear form. -/
 @[simp]

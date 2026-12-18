@@ -399,13 +399,13 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_le_mul {p : ℝ≥0
   have hlam := hA.pos
   -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ G`.
   have key := h hν hH (ham.const_smul lam⁻¹)
-    (fun x hx => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam (hbd x hx) hratio)
-    (fun c r hc hr => (hosc c r hc hr).imp' (lam⁻¹ • ·) fun A hA =>
-      ⟨hA.1.inv_smul_of_le_mul hratio,
-        setAverage_norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam hA.2⟩)
+    (fun x hx => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x hx).trans hratio))
+    (fun c r hc hr => (hosc c r hc hr).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
     u (lam⁻¹ • G) hu0
     (fun φ => by
-      simpa using energyFormH1_smul_coefficients_eq_of_eq (f := 0) lam⁻¹ ((hu φ).trans (by simp)))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     hgp (hGp.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
