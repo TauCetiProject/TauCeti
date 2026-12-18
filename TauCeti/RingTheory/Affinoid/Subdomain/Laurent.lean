@@ -119,13 +119,14 @@ theorem laurentDomain_smul_one_sub_eq_basicOpen {e : A} (he : IsIdempotentElem e
   refine ⟨fun h hex ↦ ?_, fun hex ↦ ?_⟩
   · -- On the zero set of `e`, `c (1 - e)` takes the value `c`.
     have hsub : c • (1 - e) - algebraMap K A c ∈ x.asIdeal := by
-      rw [Algebra.smul_def, mul_sub, mul_one, sub_sub_cancel_left, neg_mem_iff]
-      exact x.asIdeal.mul_mem_left _ hex
+      have : c • (1 - e) - algebraMap K A c = -(algebraMap K A c * e) := by
+        rw [Algebra.smul_def]; ring
+      exact this ▸ x.asIdeal.neg_mem (x.asIdeal.mul_mem_left _ hex)
     rw [pointNorm_eq_of_sub_mem hsub, pointNorm_algebraMap] at h
     linarith
   · -- Off the zero set of `e`, `1 - e` vanishes, since `e (1 - e) = 0`.
-    have h1 : 1 - e ∈ x.asIdeal := (x.isMaximal.isPrime.mem_or_mem (by
-      rw [mul_sub, mul_one, he.eq, sub_self]; exact x.asIdeal.zero_mem)).resolve_left hex
+    have h1 : 1 - e ∈ x.asIdeal :=
+      (x.isMaximal.isPrime.mem_or_mem (he.mul_one_sub_self ▸ x.asIdeal.zero_mem)).resolve_left hex
     rw [pointNorm_eq_of_sub_mem (g := 0) (by simpa using x.asIdeal.smul_of_tower_mem c h1),
       pointNorm_zero]
     exact zero_le_one

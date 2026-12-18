@@ -265,7 +265,7 @@ theorem algEquiv_apply (a : A) : h.algEquiv h' (φ a) = φ' a :=
 include h in
 /-- Composing a representing map with an isomorphism of its coordinate algebra gives a
 representing map of the same set. -/
-theorem algEquiv_comp (σ : B ≃ₐ[K] B') : IsAffinoidSubdomainMap ((σ : B →ₐ[K] B').comp φ) U where
+theorem of_algEquiv (σ : B ≃ₐ[K] B') : IsAffinoidSubdomainMap ((σ : B →ₐ[K] B').comp φ) U where
   isAffinoidAlgebra := h.isAffinoidAlgebra.of_surjective σ σ.surjective
   range_maximalSpectrumComap_subset := h.range_maximalSpectrumComap_comp_subset _ _
   existsUnique_algHom {_} _ _ hC ψ hψ := by

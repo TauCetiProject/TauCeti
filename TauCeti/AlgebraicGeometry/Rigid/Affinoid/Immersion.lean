@@ -441,7 +441,7 @@ theorem IsAffinoidOpenImmersion.exists_isIdempotentElem_ker_eq_span_one_sub
           ((Ideal.comap_map_of_surjective' _ hsurj m).trans (sup_eq_left.mpr hle))
       -- The germ of `a` at `x` maps to the germ of `φ a = 0`, so it vanishes, and so does `a`
       -- in `A_𝔪`.
-      have ha' : φ a = 0 := ha
+      have ha' : φ a = 0 := RingHom.mem_ker.mp ha
       have hgerm : toStalk K x a = 0 := (hφ.stalkMap_bijective hy).1 <| by
         rw [stalkMap_toStalk, ha', map_zero, map_zero]
       exact localizationToStalk_injective (K := K) (x := x) <| by
@@ -462,7 +462,7 @@ theorem IsAffinoidOpenImmersion.exists_isAffinoidSubdomainMap_basicOpen
   have hq := IsAffinoidSubdomainMap.quotient_one_sub_of_isIdempotentElem hA.out he
   rw [← hker] at hq
   refine ⟨e, he, ?_⟩
-  convert hq.algEquiv_comp (Ideal.quotientKerAlgEquivOfSurjective hsurj)
+  convert hq.of_algEquiv (Ideal.quotientKerAlgEquivOfSurjective hsurj)
   ext a
   simp
 
