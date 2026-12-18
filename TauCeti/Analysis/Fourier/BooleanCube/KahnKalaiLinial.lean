@@ -118,11 +118,7 @@ theorem exists_variance_mul_rpow_mul_influence_le {ρ : ℝ} (hρ : 0 ≤ ρ)
       simp [(cubeDeriv_eq_zero_iff i f).2 (hzero i hi), noiseStability_def]
   have hI : 0 < totalInfluence f :=
     ((variance_nonneg f).lt_of_ne' hf).trans_le (variance_le_totalInfluence f)
-  have hs : s.Nonempty := by
-    rw [← ne_empty_iff_nonempty]
-    rintro hempty
-    rw [hempty, sum_empty] at hsI
-    exact hI.ne hsI
+  have hs : s.Nonempty := nonempty_of_sum_ne_zero (hsI ▸ hI.ne')
   obtain ⟨i, hi, hle⟩ := exists_le_of_sum_le hs (f := fun i ↦
       variance f * ρ ^ (totalInfluence f / variance f) * influence i f)
     (g := fun i ↦ ρ * totalInfluence f * noiseStability ρ (cubeDeriv i f)) (by
