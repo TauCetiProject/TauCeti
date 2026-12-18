@@ -57,7 +57,7 @@ Kronecker products act on tensor products of (generalized) eigenvectors.
 * `Matrix.mul_scalarOn_of_mul_eq`, `Matrix.scalarOn_conj`, `Matrix.commute_map_scalarOn`:
   intertwining, conjugation, and commutation.
 * `Matrix.scalarOn_fromBlocks`, `Matrix.scalarOn_diagonal`, `Matrix.scalarOn_scalar`,
-  `Matrix.scalarOn_transpose`, `Matrix.GeneralLinearGroup.scalarOn_inv`:
+  `Matrix.transpose_scalarOn`, `Matrix.GeneralLinearGroup.scalarOn_inv`:
   compatibility with block-diagonal, diagonal, scalar matrices, transposition, and the inverse
   of an invertible matrix.
 * `Matrix.kronecker_scalarOn_mulVec`, `Matrix.scalarOn_kronecker_mulVec`:
@@ -418,7 +418,7 @@ theorem scalarOn_fromBlocks
 
 /-- Transposition commutes with `Matrix.scalarOn`. -/
 @[simp]
-theorem scalarOn_transpose (A : Matrix n n K) (φ : K → R) :
+theorem transpose_scalarOn (A : Matrix n n K) (φ : K → R) :
     (A.scalarOn φ)ᵀ = Aᵀ.scalarOn φ := by
   classical
   by_cases hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤
