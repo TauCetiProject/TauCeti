@@ -23,7 +23,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 
 /-!
@@ -325,7 +325,8 @@ private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
   exact exists_div_mem_stalkSubringOver_aux S hU hyU φ hcoe hiff S.centerIdeal.blowupToBase m
     hm_base ha₀_ne hdiv_img
 
-private noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
+/-- The valuative lift to the blowup chart determined by the center ideal. -/
+noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
     [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
     Spec (.of V) ⟶ S.centerIdeal.blowup := (exists_next_lift hV S).choose
 
@@ -438,7 +439,7 @@ theorem zariskiStage_zero_center :
 
 /-- The initial stage has the identity projection. -/
 theorem zariskiStage_zero_toBase :
-    (zariskiStage X V hV l₀ hl₀ 0).tower.toBase = 𝟙 X := (rfl)
+    (zariskiStage X V hV l₀ hl₀ 0).tower.toBase = 𝟙 X := BlowupTower.toBase_nil
 
 /-- Stage `n + 1` of the Zariski sequence is the successor of stage `n`. -/
 @[simp]
