@@ -41,10 +41,9 @@ theorem lieSubalgebra_eq_top_of_surjective_prod
   obtain ⟨x, hx⟩ := h (Derivation.tensorProductLieEquiv d)
   have he : I.quotientLieHom (B := B) x = d := by
     apply (Derivation.tensorProductLieEquiv (R := R) (B := B) (H₁ := A) (H₂ := D)).injective
-    -- The Lie equivalence identifies a tangent vector on the product with the two
-    -- restrictions to the factors.
-    change Derivation.tensorProductLieEquiv (I.quotientLieHom (B := B) x) =
-      Derivation.tensorProductLieEquiv d
+    -- Injectivity produces the coercion through `toLieHom`; use the equivalence
+    -- itself to apply the component formula.
+    simp only [LieEquiv.coe_toLieHom]
     rw [Derivation.tensorProductLieEquiv_apply, quotientLieHom_apply]
     simpa only [LieHom.prod_apply, LieHom.comp_apply, derivationCompLieHom_apply] using hx
   rw [← he, ← quotientLieEquiv_apply_coe]

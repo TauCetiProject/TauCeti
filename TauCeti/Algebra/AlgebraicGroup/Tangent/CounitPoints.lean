@@ -119,6 +119,9 @@ theorem pointsMulEquiv_mapDomain {G : Type*} [CommSemiring G] [HopfAlgebra R G]
   apply WithConv.ofConv_injective
   ext x
   simp only [pointsMulEquiv_apply, BialgHom.mapDomain_apply_apply, algEquivSelf_apply]
+  -- The left-hand map is formed in `CounitAlgebra R G B`, the synonym of `B` with the
+  -- extra `G`-algebra structure. Its inherited `R`-algebra structure is definitionally that
+  -- of `B`, so the pointwise domain-map formula uses this matching coefficient instance.
   exact BialgHom.mapDomain_apply_apply (A := CounitAlgebra R G B) φ g x
 
 section Naturality

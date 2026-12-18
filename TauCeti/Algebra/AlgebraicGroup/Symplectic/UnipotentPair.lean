@@ -51,9 +51,22 @@ private theorem conjugate_differential {A : Type*} [CommRing A] [Algebra R A]
       (Derivation.adDerivation A (Derivation.pointInCounitAlgebra A (toConv x)) d))).val =
       (GLSymplecticFin.toIsometryEquiv a).toLinearEquiv.lieConj
         (tangentLieEquivSkewAdjoint m (derivationCompLieHom (B := A) f d)).val := by
-  rw [derivationCompLieHom_apply, derivationCompLieHom_apply, derivationComp_adDerivation,
-    tangentLieEquivSkewAdjoint_adDerivation, ← Derivation.pointInCounitAlgebra_comp,
-    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, MulEquiv.apply_symm_apply, hx]
+  let g := Derivation.pointInCounitAlgebra A (toConv x)
+  let g' := BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R m) A) f g
+  let d' := derivationCompLieHom (B := A) f d
+  have hDifferential : derivationCompLieHom (B := A) f (Derivation.adDerivation A g d) =
+      Derivation.adDerivation A g' d' := by
+    simpa only [g', d', derivationCompLieHom_apply] using derivationComp_adDerivation f g d
+  have hPoint : Bialgebra.CounitAlgebra.pointsMulEquiv R (coordinateHopfAlgebra R m) A g' =
+      toConv (x.comp f.toAlgHom) := by
+    dsimp only [g', g]
+    rw [← Derivation.pointInCounitAlgebra_comp,
+      Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, MulEquiv.apply_symm_apply]
+  calc
+    _ = (tangentLieEquivSkewAdjoint m (Derivation.adDerivation A g' d')).val := by
+      rw [hDifferential]
+    _ = _ := by
+      simpa only [hPoint, hx, d'] using tangentLieEquivSkewAdjoint_adDerivation m g' d'
 
 variable [Field K]
 

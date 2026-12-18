@@ -73,6 +73,8 @@ their root-subgroup morphisms live in
   `TauCeti.GLSymplecticFin.mulEquivGLSymplectic` identifying the two presentations. The
   `Fin`-indexed form is what the symplectic coordinate Hopf algebra cuts out of `GLₘ₊ₘ`, whose
   coordinate ring is `Fin`-indexed.
+* `TauCeti.toMatrix_reindex_toBilin'_JFin`: the form in the sum-indexed coordinate basis has
+  Gram matrix `Matrix.J`.
 * `TauCeti.GLSymplecticFin.toIsometryEquiv`: the isometry of the standard alternating form
   associated with a symplectic matrix.
 * `TauCeti.nondegenerate_JFin`: the transported alternating form is nondegenerate.
@@ -394,6 +396,17 @@ theorem JFin_submatrix :
     (JFin m R).submatrix finSumFinEquiv finSumFinEquiv = J (Fin m) R := by
   ext i j
   simp [JFin]
+
+/-- The Gram matrix of the transported symplectic form in the sum-indexed coordinate
+basis is `Matrix.J`. -/
+theorem toMatrix_reindex_toBilin'_JFin :
+    LinearMap.BilinForm.toMatrix
+      ((Pi.basisFun R (Fin (m + m))).reindex finSumFinEquiv.symm)
+      (Matrix.toBilin' (JFin m R)) = Matrix.J (Fin m) R := by
+  ext i j
+  simp only [LinearMap.BilinForm.toMatrix_apply, Module.Basis.reindex_apply, Equiv.symm_symm,
+    Pi.basisFun_apply, Matrix.toBilin'_single]
+  exact congrFun (congrFun (JFin_submatrix m R) i) j
 
 /-- The transported alternating form is `Matrix.J` with rows and columns reindexed along
 `finSumFinEquiv`. -/
