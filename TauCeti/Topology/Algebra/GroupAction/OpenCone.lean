@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Topology.Algebra.GroupAction.OrbitSupNorm
 public import TauCeti.Topology.OpenCone
-import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.GroupWithZero.Action.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Orbit spaces of invariant cones are open cones
@@ -30,9 +32,10 @@ of the link:
 (`SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone`), with `[0]` going to the apex,
 and that `L / K` is compact (`SubMulAction.IsConeGauge.compactSpace_orbitRelQuotient_link`). The
 group need not be compact and need not carry a topology: each element acts continuously, and the
-gauge carries the invariance. For a compact group acting continuously, the largest norm along an
-orbit, `‖v‖_K = sup_k ‖k • v‖` (`MulAction.orbitSupNorm`), is a cone gauge on every closed
-invariant cone (`SubMulAction.isConeGauge_orbitSupNorm`).
+gauge carries the invariance. For a compact group acting continuously and commuting with the real
+scalars, the largest norm along an orbit, `‖v‖_K = sup_k ‖k • v‖` (`MulAction.orbitSupNorm`), is a
+cone gauge on every invariant cone, that is, on every invariant subset containing `0` and stable
+under the positive dilations (`SubMulAction.isConeGauge_orbitSupNorm`).
 
 The proof presents both sides as quotients of `(L × ℝ≥0) ⊕ Unit` with the same fibres. The map
 `(x, t) ↦ t • x`, `() ↦ 0` onto `Z` is proper, because the gauge bounds the height `t` on the
@@ -50,7 +53,6 @@ is such a cone, and its orbit space is the open cone over the orbit space of its
 * `SubMulAction.IsConeGauge.link`: the link `{v ∈ Z | ρ v = 1}`.
 * `SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone`: the homeomorphism
   `Z / K ≃ₜ C(L / K)`.
-* `MulAction.orbitSupNorm`: the largest norm `sup_k ‖k • v‖` along an orbit.
 
 ## References
 
@@ -150,10 +152,11 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]
 
-/-- **The link is compact.** It is closed, and bounded because the gauge is bounded below by a
-positive multiple of the norm: on the compact unit sphere of the cone it attains a positive
-minimum. -/
+/-- **The link is compact.** The link of a cone gauge on a closed cone in a finite-dimensional
+real normed space is compact. -/
 theorem isCompact_link (hZc : IsClosed (Z : Set E)) : IsCompact (h.link : Set E) := by
+  -- The link is closed, and bounded because the gauge is bounded below by a positive multiple of
+  -- the norm: on the compact unit sphere of the cone it attains a positive minimum.
   have hclosed : IsClosed (h.link : Set E) :=
     h.continuousOn.preimage_isClosed_of_isClosed hZc isClosed_singleton
   refine Metric.isCompact_of_isClosed_isBounded hclosed ?_
@@ -209,21 +212,21 @@ variable [SMulCommClass K ℝ E]
 and either `t = 0` or `x` and `y` lie in one orbit. -/
 private theorem exists_smul_nnreal_smul_eq_iff (t s : ℝ≥0) {x y : E} (hx : x ∈ h.link)
     (hy : y ∈ h.link) :
-    (∃ k : K, k • ((s : ℝ) • y) = (t : ℝ) • x) ↔ t = s ∧ (t = 0 ∨ ∃ k : K, k • y = x) := by
+    (∃ k : K, k • ((t : ℝ) • x) = (s : ℝ) • y) ↔ t = s ∧ (t = 0 ∨ ∃ k : K, k • x = y) := by
   constructor
   · rintro ⟨k, hk⟩
     have hts : t = s := by
       have := congrArg ρ hk
-      rw [h.apply_smul k (h.nnreal_smul_mem s hy.1), h.apply_nnreal_smul_of_mem_link s hy,
-        h.apply_nnreal_smul_of_mem_link t hx] at this
-      exact NNReal.coe_injective this.symm
+      rw [h.apply_smul k (h.nnreal_smul_mem t hx.1), h.apply_nnreal_smul_of_mem_link t hx,
+        h.apply_nnreal_smul_of_mem_link s hy] at this
+      exact NNReal.coe_injective this
     subst hts
     refine ⟨rfl, or_iff_not_imp_left.2 fun ht ↦ ⟨k, ?_⟩⟩
     rw [smul_comm] at hk
     exact smul_right_injective E (NNReal.coe_ne_zero.2 ht) hk
   · rintro ⟨rfl, rfl | ⟨k, rfl⟩⟩
     · exact ⟨1, by simp⟩
-    · exact ⟨k, smul_comm k (t : ℝ) y⟩
+    · exact ⟨k, smul_comm k (t : ℝ) x⟩
 
 /-- The map `([x], t) ↦ [t • x]`, `() ↦ [0]` onto the orbit space of the cone. -/
 private def coneOrbitMap : (orbitRel.Quotient K h.link × ℝ≥0) ⊕ Unit → orbitRel.Quotient K Z
@@ -246,34 +249,27 @@ private theorem coneOrbitMap_comp_linkProj :
 
 private theorem coneOrbitMap_eq_iff (a b : (orbitRel.Quotient K h.link × ℝ≥0) ⊕ Unit) :
     h.coneOrbitMap a = h.coneOrbitMap b ↔ OpenCone.proj _ a = OpenCone.proj _ b := by
-  -- The group fixes the origin, since it commutes with the real scalars.
-  have smul_zero_eq (k : K) : k • (0 : E) = 0 :=
-    calc k • (0 : E) = k • ((0 : ℝ) • (0 : E)) := by rw [zero_smul]
-      _ = (0 : ℝ) • (k • (0 : E)) := smul_comm _ _ _
-      _ = 0 := zero_smul _ _
-  -- Two points of an invariant subset lie in one orbit when an element carries one to the other.
-  have mk_eq_mk_iff_exists {S : SubMulAction K E} {a b : S} :
-      (Quotient.mk (orbitRel K S) a = Quotient.mk _ b) ↔ ∃ k : K, k • (b : E) = a := by
-    rw [Quotient.eq, orbitRel_apply, mem_orbit_iff]
-    simp [Subtype.ext_iff]
   rcases a with ⟨qx, t⟩ | u <;> rcases b with ⟨qy, s⟩ | v
   · induction qx using Quotient.inductionOn with | h x =>
     induction qy using Quotient.inductionOn with | h y =>
     simp only [coneOrbitMap, Quotient.liftOn_mk, OpenCone.proj_inl, OpenCone.mk_eq_mk_iff,
-      mk_eq_mk_iff_exists, coneMap]
+      MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, Subtype.ext_iff, SubMulAction.val_smul,
+      coneMap]
     exact h.exists_smul_nnreal_smul_eq_iff t s x.property y.property
   · induction qx using Quotient.inductionOn with | h x =>
     simp only [coneOrbitMap, Quotient.liftOn_mk, OpenCone.proj_inl, OpenCone.proj_inr,
-      OpenCone.mk_eq_apex_iff, mk_eq_mk_iff_exists, coneMap, smul_zero_eq, exists_const]
-    rw [eq_comm, smul_eq_zero, or_iff_left (h.ne_zero_of_mem_link x.property), NNReal.coe_eq_zero]
+      OpenCone.mk_eq_apex_iff, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq,
+      Subtype.ext_iff, SubMulAction.val_smul, coneMap]
+    refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ht ↦ ⟨1, by simp [ht]⟩⟩
+    have h0 : (t : ℝ) • (x : E) = 0 := by
+      rw [← inv_smul_smul k ((t : ℝ) • (x : E)), hk, smul_zero_of_smulCommClass ℝ k⁻¹]
+    exact NNReal.coe_eq_zero.1
+      ((smul_eq_zero.1 h0).resolve_right (h.ne_zero_of_mem_link x.property))
   · induction qy using Quotient.inductionOn with | h y =>
     simp only [coneOrbitMap, Quotient.liftOn_mk, OpenCone.proj_inl, OpenCone.proj_inr,
-      OpenCone.apex_eq_mk_iff, mk_eq_mk_iff_exists, coneMap]
-    refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hs ↦ ⟨1, by simp [hs]⟩⟩
-    have h0 : (s : ℝ) • (y : E) = 0 := by
-      rw [← inv_smul_smul k ((s : ℝ) • (y : E)), hk, smul_zero_eq]
-    exact NNReal.coe_eq_zero.1
-      ((smul_eq_zero.1 h0).resolve_right (h.ne_zero_of_mem_link y.property))
+      OpenCone.apex_eq_mk_iff, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq,
+      Subtype.ext_iff, SubMulAction.val_smul, coneMap, smul_zero_of_smulCommClass ℝ, exists_const]
+    rw [eq_comm, smul_eq_zero, or_iff_left (h.ne_zero_of_mem_link y.property), NNReal.coe_eq_zero]
   · simp [coneOrbitMap]
 
 variable [ContinuousConstSMul K E]
@@ -353,57 +349,14 @@ end IsConeGauge
 
 end SubMulAction
 
-namespace MulAction
-
-variable (K : Type*) {E : Type*} [Group K] [NormedAddCommGroup E] [MulAction K E]
-
-/-- The largest norm `‖v‖_K = sup_k ‖k • v‖` along the orbit of `v`. For a compact group acting
-continuously it is a continuous `K`-invariant function bounded below by the norm
-(`MulAction.continuous_orbitSupNorm`, `MulAction.orbitSupNorm_smul`,
-`MulAction.norm_le_orbitSupNorm`), and a cone gauge on every closed invariant cone
-(`SubMulAction.isConeGauge_orbitSupNorm`). -/
-def orbitSupNorm (v : E) : ℝ :=
-  ⨆ k : K, ‖k • v‖
-
-variable {K}
-
-/-- The largest norm along an orbit is constant on the orbit. -/
-@[simp]
-theorem orbitSupNorm_smul (k : K) (v : E) : orbitSupNorm K (k • v) = orbitSupNorm K v := by
-  simp only [orbitSupNorm, smul_smul]
-  exact (Equiv.mulRight k).surjective.iSup_comp fun g ↦ ‖g • v‖
-
-/-- The largest norm along an orbit is positively homogeneous, when the group commutes with the
-real scalars. -/
-theorem orbitSupNorm_real_smul [NormedSpace ℝ E] [SMulCommClass K ℝ E] {t : ℝ} (ht : 0 ≤ t)
-    (v : E) : orbitSupNorm K (t • v) = t * orbitSupNorm K v := by
-  simp only [orbitSupNorm, smul_comm _ t, norm_smul, Real.norm_of_nonneg ht]
-  exact (Real.mul_iSup_of_nonneg ht _).symm
-
-variable [TopologicalSpace K] [CompactSpace K] [ContinuousSMul K E]
-
-/-- For a compact group acting continuously, the largest norm along an orbit is continuous. -/
-theorem continuous_orbitSupNorm : Continuous (orbitSupNorm K : E → ℝ) := by
-  have h := isCompact_univ.continuous_sSup (f := fun (v : E) (k : K) ↦ ‖k • v‖)
-    (continuous_snd.smul continuous_fst).norm
-  simp only [image_univ] at h
-  exact h
-
-/-- For a compact group acting continuously, the norm is at most the largest norm along the
-orbit. -/
-theorem norm_le_orbitSupNorm (v : E) : ‖v‖ ≤ orbitSupNorm K v :=
-  le_ciSup_of_le (isCompact_range (continuous_id.smul continuous_const).norm).bddAbove 1
-    (by rw [one_smul])
-
-end MulAction
-
 namespace SubMulAction
 
 variable {K E : Type*} [Group K] [TopologicalSpace K] [CompactSpace K] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [MulAction K E] [ContinuousSMul K E] [SMulCommClass K ℝ E]
 
 /-- For a compact group acting continuously and commuting with the real scalars, the largest norm
-along an orbit is a cone gauge on every invariant cone. -/
+along an orbit is a cone gauge on every invariant cone, that is, on every invariant subset
+containing `0` and stable under the positive dilations. -/
 theorem isConeGauge_orbitSupNorm {Z : SubMulAction K E} (hZ0 : (0 : E) ∈ Z)
     (hZt : ∀ ⦃t : ℝ⦄, 0 < t → ∀ ⦃v : E⦄, v ∈ Z → t • v ∈ Z) :
     Z.IsConeGauge (orbitSupNorm K) where

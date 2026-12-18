@@ -42,7 +42,6 @@ and `1`, the link is empty and the reduced space is a point, the open cone on th
 
 ## Main results
 
-* `TauCeti.SymplecticForm.isClosed_setOf_linearActionMomentMap_eq_zero`: the zero level is closed.
 * `TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_linearActionZeroLevel`: the largest norm along
   orbits is a cone gauge on the zero level, for a compact group.
 * `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphOpenCone`: the reduced space is the open
@@ -76,24 +75,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [DistribMulAction K V] [SMulCommClass K ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) (⊤ : ℕ∞) K V]
   {ω : SymplecticForm V}
 
-omit [FiniteDimensional ℝ E] [LieGroup I (⊤ : ℕ∞) K] in
-variable (I K ω) in
-/-- The zero level of the quadratic moment map of a linear action is closed. -/
-theorem isClosed_setOf_linearActionMomentMap_eq_zero :
-    IsClosed {v : V | linearActionMomentMap I K ω v = 0} := by
-  -- Each component `v ↦ ½ ω(ξ_V v, v)` is a continuous quadratic form.
-  have hc (ξ : GroupLieAlgebra I K) : Continuous fun v ↦ linearActionMomentMap I K ω v ξ := by
-    let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (fundamentalLinearMap I K V ξ)
-    let B := ω.toBilinForm.toContinuousBilinearMap
-    convert ((B.continuous.comp L.continuous).clm_apply continuous_id).div_const 2 using 1
-    funext v
-    simp [B, L]
-  have hset : {v : V | linearActionMomentMap I K ω v = 0} =
-      ⋂ ξ : GroupLieAlgebra I K, {v | linearActionMomentMap I K ω v ξ = 0} := by
-    ext v
-    simp [LinearMap.ext_iff]
-  rw [hset]
-  exact isClosed_iInter fun ξ ↦ isClosed_eq (hc ξ) continuous_const
+omit [FiniteDimensional ℝ E] [LieGroup I (⊤ : ℕ∞) K] [FiniteDimensional ℝ V]
+  [SMulCommClass K ℝ V] in
+include I in
+variable (I K V) in
+/-- A smooth action is continuous. This is the instance the cone results below need; it cannot be
+a local instance, as the model `I` is not determined by `ContinuousSMul K V`. -/
+private theorem continuousSMul_of_contMDiffSMul : ContinuousSMul K V :=
+  ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞)
 
 variable (hω : ∀ (k : K) (u w : V), ω (k • u) (k • w) = ω u w)
 
@@ -125,7 +114,7 @@ degree two, and `‖v‖_K = sup_k ‖k • v‖` is a cone gauge on it. -/
 theorem isConeGauge_orbitSupNorm_linearActionZeroLevel :
     ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction
       0).IsConeGauge (orbitSupNorm K) :=
-  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  haveI := continuousSMul_of_contMDiffSMul I K V
   SubMulAction.isConeGauge_orbitSupNorm
     ((mem_linearActionZeroLevel_iff (I := I) hω).2 (linearActionMomentMap_zero ω))
     fun t _ v hv ↦ (mem_linearActionZeroLevel_iff (I := I) hω).2 (by
@@ -150,9 +139,30 @@ def linearActionZeroLevelHomeomorphOpenCone :
         ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction
           0) ≃ₜ
       OpenCone (orbitRel.Quotient K (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).link) :=
-  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  haveI := continuousSMul_of_contMDiffSMul I K V
   (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).orbitRelQuotientHomeomorphOpenCone
     (isClosed_linearActionZeroLevel (I := I) hω)
+
+variable (I) in
+/-- The inverse homeomorphism sends `(t, [x])` to `[t • x]`. -/
+@[simp]
+theorem linearActionZeroLevelHomeomorphOpenCone_symm_mk
+    (x : (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).link) (t : NNReal) :
+    (linearActionZeroLevelHomeomorphOpenCone I hω).symm (OpenCone.mk (Quotient.mk _ x) t) =
+      Quotient.mk _ ⟨(t : ℝ) • (x : V),
+        (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).nnreal_smul_mem t
+          ((isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).mem_link.1 x.property).1⟩ :=
+  haveI := continuousSMul_of_contMDiffSMul I K V
+  SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_symm_mk _ _ x t
+
+variable (I) in
+/-- The inverse homeomorphism sends the apex to the orbit of `0`. -/
+@[simp]
+theorem linearActionZeroLevelHomeomorphOpenCone_symm_apex :
+    (linearActionZeroLevelHomeomorphOpenCone I hω).symm (OpenCone.apex _) =
+      Quotient.mk _ ⟨0, (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).zero_mem⟩ :=
+  haveI := continuousSMul_of_contMDiffSMul I K V
+  SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_symm_apex _ _
 
 variable (I) in
 /-- The homeomorphism sends `[t • x]` to `(t, [x])`. -/
@@ -162,9 +172,8 @@ theorem linearActionZeroLevelHomeomorphOpenCone_mk_smul
     (hx : (t : ℝ) • (x : V) ∈
       (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
     linearActionZeroLevelHomeomorphOpenCone I hω (Quotient.mk _ ⟨(t : ℝ) • (x : V), hx⟩) =
-      OpenCone.mk (Quotient.mk _ x) t :=
-  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
-  SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_mk_smul _ _ x t hx
+      OpenCone.mk (Quotient.mk _ x) t := by
+  rw [← linearActionZeroLevelHomeomorphOpenCone_symm_mk I hω x t, Homeomorph.apply_symm_apply]
 
 variable (I) in
 /-- The homeomorphism sends the orbit of `0` to the apex. -/
@@ -172,9 +181,8 @@ variable (I) in
 theorem linearActionZeroLevelHomeomorphOpenCone_mk_zero :
     linearActionZeroLevelHomeomorphOpenCone I hω
         (Quotient.mk _ ⟨0, (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).zero_mem⟩) =
-      OpenCone.apex _ :=
-  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
-  SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_mk_zero _ _
+      OpenCone.apex _ := by
+  rw [← linearActionZeroLevelHomeomorphOpenCone_symm_apex I hω, Homeomorph.apply_symm_apply]
 
 end SymplecticForm
 

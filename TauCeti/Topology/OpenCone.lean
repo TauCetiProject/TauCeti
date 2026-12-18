@@ -23,7 +23,9 @@ top-dimensional stratum.
 Every point of the open cone is the apex or a point `mk x t` at height `t > 0`
 (`TauCeti.OpenCone.eq_apex_or_exists_eq_mk`), two points `mk x t` and `mk y s` agree exactly when
 `t = s` and either `t = 0` or `x = y` (`TauCeti.OpenCone.mk_eq_mk_iff`), and `mk x t` is the apex
-exactly when `t = 0` (`TauCeti.OpenCone.mk_eq_apex_iff`). A quotient map out of
+exactly when `t = 0` (`TauCeti.OpenCone.mk_eq_apex_iff`). A map `f : L → ℝ≥0 → Y` taking a constant
+value at height zero descends to the open cone (`TauCeti.OpenCone.lift`), continuously when `f` is
+jointly continuous (`TauCeti.OpenCone.continuous_lift`). A quotient map out of
 `(L × ℝ≥0) ⊕ Unit` with the same fibres as `TauCeti.OpenCone.proj` identifies its target with the
 open cone (`TauCeti.OpenCone.homeomorphOfIsQuotientMap`). The topology is the quotient topology.
 
@@ -32,6 +34,7 @@ open cone (`TauCeti.OpenCone.homeomorphOfIsQuotientMap`). The topology is the qu
 * `TauCeti.OpenCone L`: the open cone on `L`.
 * `TauCeti.OpenCone.mk x t`: the point of height `t` over `x`.
 * `TauCeti.OpenCone.apex`: the apex.
+* `TauCeti.OpenCone.lift`: the map out of the open cone induced by a map constant at height zero.
 * `TauCeti.OpenCone.homeomorphOfIsQuotientMap`: a quotient map with the fibres of the cone
   presents the open cone.
 
@@ -155,6 +158,37 @@ theorem eq_apex_or_exists_eq_mk (c : OpenCone L) :
 instance instUniqueOfIsEmpty [IsEmpty L] : Unique (OpenCone L) where
   uniq c := (eq_apex_or_exists_eq_mk c).resolve_right fun ⟨x, _⟩ ↦ isEmptyElim x
 
+section Lift
+
+variable {Y : Type*}
+
+/-- **The universal property of the open cone.** A map `f : L → ℝ≥0 → Y` taking the constant value
+`y₀` at height zero descends to the open cone: `mk x t ↦ f x t`, with the apex going to `y₀`. -/
+def lift (f : L → ℝ≥0 → Y) (y₀ : Y) (hf : ∀ x, f x 0 = y₀) : OpenCone L → Y :=
+  Quotient.lift (Sum.elim (fun p ↦ f p.1 p.2) fun _ ↦ y₀) fun a b hab ↦ by
+    -- The map factors through `normalize`, which presents the cone.
+    have key (c : (L × ℝ≥0) ⊕ Unit) :
+        Sum.elim (fun p ↦ f p.1 p.2) (fun _ ↦ y₀) c =
+          (normalize L c).elim y₀ fun p ↦ f p.1 p.2 := by
+      rcases c with ⟨x, t⟩ | u
+      · by_cases ht : t = 0
+        · simp [normalize, ht, hf]
+        · simp [normalize, ht]
+      · rfl
+    rw [key, key, show normalize L a = normalize L b from hab]
+
+@[simp]
+theorem lift_mk (f : L → ℝ≥0 → Y) (y₀ : Y) (hf : ∀ x, f x 0 = y₀) (x : L) (t : ℝ≥0) :
+    lift f y₀ hf (mk x t) = f x t :=
+  (rfl)
+
+@[simp]
+theorem lift_apex (f : L → ℝ≥0 → Y) (y₀ : Y) (hf : ∀ x, f x 0 = y₀) :
+    lift f y₀ hf (apex L) = y₀ :=
+  (rfl)
+
+end Lift
+
 variable [TopologicalSpace L]
 
 variable (L) in
@@ -170,6 +204,12 @@ theorem continuous_proj : Continuous (proj L) :=
 @[fun_prop]
 theorem continuous_mk : Continuous fun p : L × ℝ≥0 ↦ mk p.1 p.2 :=
   (continuous_proj L).comp continuous_inl
+
+/-- The map out of the open cone induced by a jointly continuous `f` is continuous. -/
+theorem continuous_lift {Y : Type*} [TopologicalSpace Y] {f : L → ℝ≥0 → Y} {y₀ : Y}
+    {hf : ∀ x, f x 0 = y₀} (hfc : Continuous fun p : L × ℝ≥0 ↦ f p.1 p.2) :
+    Continuous (lift f y₀ hf) :=
+  (isQuotientMap_proj L).continuous_iff.2 (continuous_sum_dom.2 ⟨hfc, continuous_const⟩)
 
 section Homeomorph
 
