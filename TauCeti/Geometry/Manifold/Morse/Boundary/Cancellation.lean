@@ -218,7 +218,7 @@ equivalence is the projection of Gaussian elimination at `p` and `q`. -/
 noncomputable def signedMorseCancellationHomotopyEquiv :
     HomotopyEquiv (h.signedMorseComplex 𝔬 hf R) (h.signedMorseCancellationComplex 𝔬 hf R hpq hu) :=
   (HomotopyEquiv.ofIso (h.signedMorseComplexIso 𝔬 hf R)).trans
-    (LinearMap.gaussianEliminationHomotopyEquiv
+    ((hX.signedMorseBoundary 𝔬 hf R).gaussianEliminationHomotopyEquiv p q
       (deg := fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p)
       (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
       (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu)
@@ -237,7 +237,7 @@ theorem signedMorseCancellationHomotopyEquiv_hom_f (n : ℕ) :
         n n) :=
   -- The isomorphism with the chain complex of the graded boundary is the identity in each degree
   -- (`signedMorseComplexIso_hom_f`).
-  (Category.id_comp _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_hom_f
+  (Category.id_comp _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_hom_f _ p q
     (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
     (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu n
 
@@ -255,7 +255,7 @@ theorem signedMorseCancellationHomotopyEquiv_inv_f (n : ℕ) :
         n n) :=
   -- The isomorphism with the chain complex of the graded boundary is the identity in each degree
   -- (`signedMorseComplexIso_inv_f`).
-  (Category.comp_id _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_inv_f
+  (Category.comp_id _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_inv_f _ p q
     (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
     (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu n
 

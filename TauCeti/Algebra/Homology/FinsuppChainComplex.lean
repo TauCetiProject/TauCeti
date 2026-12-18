@@ -42,12 +42,6 @@ chain complexes: see `TauCeti.Algebra.Homology.Contraction.Linear.ChainComplex`.
 * `LinearMap.finsuppChainComplex`: the chain complex of a graded free differential module.
 * `LinearMap.finsuppChainComplexHom`: the chain map induced by a degree-preserving linear map.
 * `LinearMap.finsuppChainComplexHomotopy`: the chain homotopy induced by a degree-raising map.
-
-## Main results
-
-* `Finsupp.exists_apply_single_ne_zero_of_apply_mapDomain_ne_zero`: a coefficient of an additive
-  map applied to a pushed-forward chain is nonzero only if the same coefficient of the map applied
-  to one of the pushed-forward generators is.
 -/
 
 public section
@@ -55,21 +49,6 @@ public section
 open CategoryTheory Finsupp
 
 universe u v
-
-/-- A coefficient of an additive map `φ` applied to the push-forward of a chain along `f` is
-nonzero only if the same coefficient of `φ` applied to the push-forward of a single generator is. -/
-theorem Finsupp.exists_apply_single_ne_zero_of_apply_mapDomain_ne_zero {α β γ M N F : Type*}
-    [AddCommMonoid M] [AddCommMonoid N] [FunLike F (β →₀ M) (γ →₀ N)]
-    [AddMonoidHomClass F (β →₀ M) (γ →₀ N)] (φ : F) {f : α → β} {c : α →₀ M} {j : γ}
-    (h : φ (c.mapDomain f) j ≠ 0) : ∃ (i : α) (a : M), φ (Finsupp.single (f i) a) j ≠ 0 := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp at h
-  | add c c' hc hc' =>
-    rw [mapDomain_add, map_add, add_apply] at h
-    by_cases h' : φ (c.mapDomain f) j = 0
-    · exact hc' (by rwa [h', zero_add] at h)
-    · exact hc h'
-  | single i a => exact ⟨i, a, by rwa [mapDomain_single] at h⟩
 
 namespace LinearMap
 
@@ -97,6 +76,8 @@ theorem finsuppComponent_apply_eq_subtypeDomain (φ : (ι →₀ R) →ₗ[R] (�
     finsuppComponent degι degκ φ n m c =
       (φ (c.mapDomain Subtype.val)).subtypeDomain fun j ↦ degκ j = m := by
   rw [finsuppComponent, comp_apply, comp_apply, lmapDomain_apply, lsubtypeDomain_apply]
+  -- `Finsupp.lsubtypeDomain` restricts to the subtype `↥{j | degκ j = m}` of the set, which is
+  -- `{j // degκ j = m}` by definition of the coercion of a set to a type.
   rfl
 
 /-- The coefficients of the component of `φ` are coefficients of `φ`. -/
@@ -112,11 +93,13 @@ theorem mapDomain_finsuppComponent (φ : (ι →₀ R) →ₗ[R] (κ →₀ R)) 
     (hφ : ∀ i j a, degι i = n → φ (Finsupp.single i a) j ≠ 0 → degκ j = l)
     (c : {i // degι i = n} →₀ R) :
     (finsuppComponent degι degκ φ n l c).mapDomain Subtype.val = φ (c.mapDomain Subtype.val) := by
-  rw [finsuppComponent_apply_eq_subtypeDomain]
-  refine mapDomain_subtypeDomain_of_support_subset _ _ fun j hj ↦ ?_
-  obtain ⟨i, a, hia⟩ :=
-    exists_apply_single_ne_zero_of_apply_mapDomain_ne_zero φ (mem_support_iff.1 hj)
-  exact hφ i j a i.property hia
+  -- Both sides are linear in `c`, so it suffices to compare them on the single generators.
+  refine LinearMap.congr_fun (f := lmapDomain R R Subtype.val ∘ₗ finsuppComponent degι degκ φ n l)
+    (g := φ ∘ₗ lmapDomain R R Subtype.val) (lhom_ext fun i a ↦ ?_) c
+  rw [comp_apply, comp_apply, lmapDomain_apply, lmapDomain_apply,
+    finsuppComponent_apply_eq_subtypeDomain, mapDomain_single]
+  exact mapDomain_subtypeDomain_of_support_subset _ _ fun j hj ↦
+    hφ i j a i.property (mem_support_iff.1 hj)
 
 /-- **Components compose.** If `φ` sends the chains of degree `n` to chains of degree `l`, then
 the component of `ψ ∘ φ` from degree `n` to degree `m` is the component of `φ` from `n` to `l`
@@ -133,12 +116,11 @@ theorem finsuppComponent_comp {degν : ν → ℕ} (φ : (ι →₀ R) →ₗ[R]
 degree `n` to a combination involving a generator of degree `m`. -/
 theorem finsuppComponent_eq_zero (φ : (ι →₀ R) →ₗ[R] (κ →₀ R)) {n m : ℕ}
     (hφ : ∀ i j a, degι i = n → φ (Finsupp.single i a) j ≠ 0 → degκ j ≠ m) :
-    finsuppComponent degι degκ φ n m = 0 := by
-  refine LinearMap.ext fun c ↦ Finsupp.ext fun j ↦ ?_
-  rw [finsuppComponent_apply, LinearMap.zero_apply]
-  by_contra h
-  obtain ⟨i, a, hia⟩ := exists_apply_single_ne_zero_of_apply_mapDomain_ne_zero φ h
-  exact hφ i j a i.property hia j.property
+    finsuppComponent degι degκ φ n m = 0 :=
+  lhom_ext fun i a ↦ Finsupp.ext fun j ↦ by
+    rw [finsuppComponent_apply, mapDomain_single, LinearMap.zero_apply, zero_apply]
+    by_contra h
+    exact hφ i j a i.property h j.property
 
 /-- The component of the identity from a degree to itself is the identity. -/
 @[simp]

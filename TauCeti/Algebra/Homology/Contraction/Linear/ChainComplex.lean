@@ -168,6 +168,7 @@ private theorem gaussianEliminationContraction_homotopy_degree {i j : ι} {a : R
   obtain ⟨rfl, -⟩ := single_apply_ne_zero.1 (left_ne_zero_of_mul h)
   exact hxy
 
+variable (d x y) in
 /-- **Gaussian elimination is a homotopy equivalence of chain complexes.** If `d` squares to zero
 and lowers the degree of the generators by one, and `x, y` are generators with
 `deg x = deg y + 1` joined by a unit coefficient `⟨d x, y⟩`, then the chain complex of `d` is
@@ -185,21 +186,23 @@ noncomputable def gaussianEliminationHomotopyEquiv :
       (fun _ _ _ ↦ gaussianEliminationContraction_proj_degree hdeg hd hxy hu)
       (fun _ _ _ ↦ gaussianEliminationContraction_homotopy_degree hd hxy hu)
 
+variable (d x y) in
 /-- The homotopy equivalence of Gaussian elimination is the projection of Gaussian elimination in
 each degree. -/
 @[simp]
 theorem gaussianEliminationHomotopyEquiv_hom_f (n : ℕ) :
-    (gaussianEliminationHomotopyEquiv hdeg hd hxy hu).hom.f n =
+    (d.gaussianEliminationHomotopyEquiv x y hdeg hd hxy hu).hom.f n =
       ModuleCat.ofHom (finsuppComponent deg (fun i : ({x, y}ᶜ : Set ι) ↦ deg i)
         (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).proj n n) := by
   rw [gaussianEliminationHomotopyEquiv,
     TauCeti.LinearContraction.finsuppChainComplexHomotopyEquiv_hom, finsuppChainComplexHom_f]
 
+variable (d x y) in
 /-- The homotopy inverse of the homotopy equivalence of Gaussian elimination is the inclusion of
 Gaussian elimination in each degree. -/
 @[simp]
 theorem gaussianEliminationHomotopyEquiv_inv_f (n : ℕ) :
-    (gaussianEliminationHomotopyEquiv hdeg hd hxy hu).inv.f n =
+    (d.gaussianEliminationHomotopyEquiv x y hdeg hd hxy hu).inv.f n =
       ModuleCat.ofHom (finsuppComponent (fun i : ({x, y}ᶜ : Set ι) ↦ deg i) deg
         (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).incl n n) := by
   rw [gaussianEliminationHomotopyEquiv,
