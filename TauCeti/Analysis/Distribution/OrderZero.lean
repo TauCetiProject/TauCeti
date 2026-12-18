@@ -58,8 +58,8 @@ Riesz–Markov–Kakutani theorem represents it by a single regular measure.
   is assumed.
 * `Distribution.hasLocallyFiniteMass_of_nonneg`: a linear functional nonnegative on the nonnegative
   test functions has order zero.
-* `Distribution.exists_regular_eq_integral_of_nonneg`: for finite-dimensional `E`, such a
-  functional is integration against a regular measure on `Ω`.
+* `Distribution.exists_regular_eq_integral_of_nonneg`: such a functional is integration against a
+  regular measure on `Ω`. No finite-dimensionality of `E` is assumed.
 
 ## References
 
@@ -310,12 +310,19 @@ theorem hasLocallyFiniteMass_iff_exists_regular [MeasurableSpace E] [BorelSpace 
 
 /-! ### Nonnegative functionals -/
 
-omit hT in
+omit hT [FiniteDimensional ℝ E] in
 /-- A linear functional on the test functions that is nonnegative on the nonnegative test functions
 has locally finite mass: on the test functions supported in a compact `K ⊆ Ω` it is bounded by its
 value at a cutoff equal to one on `K` times the sup norm. -/
 theorem hasLocallyFiniteMass_of_nonneg (hpos : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) :
     HasLocallyFiniteMass (T : 𝓓(Ω, ℝ) → ℝ) := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · -- In an infinite-dimensional space every test function vanishes.
+    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 :=
+      TestFunction.ext <| congrFun <|
+        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
+    exact hasLocallyFiniteMass_def.2 fun K _ _ => ⟨0, le_rfl, fun φ _ => by simp [h0 φ]⟩
   refine hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_
   obtain ⟨χ, hχ1, hχ01⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hK hKΩ
   refine ⟨T χ, hpos χ fun x => (hχ01 x).1, fun φ hφ => ?_⟩
@@ -367,16 +374,23 @@ private lemma extendₗ_nonneg (hpos : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ 
   rw [zero_mul, add_zero] at hlim
   exact ge_of_tendsto' hlim hnonneg
 
-omit hT in
-/-- **A nonnegative distribution is a Radon measure.** For finite-dimensional `E`, a linear
-functional `T` on the test functions of `Ω` that is nonnegative on the nonnegative test functions
-is integration against a regular measure `ν` on `Ω`: `T φ = ∫ φ dν` for every test function `φ`.
-The measure is finite on compact subsets of `Ω` but need not be finite. Continuity of `T` is not
-assumed: nonnegativity already gives the order-zero bound
-(`Distribution.hasLocallyFiniteMass_of_nonneg`). -/
+omit hT [FiniteDimensional ℝ E] in
+/-- **A nonnegative distribution is a Radon measure.** A linear functional `T` on the test
+functions of `Ω` that is nonnegative on the nonnegative test functions is integration against a
+regular measure `ν` on `Ω`: `T φ = ∫ φ dν` for every test function `φ`. The measure is finite on
+compact subsets of `Ω` but need not be finite. Continuity of `T` is not assumed: nonnegativity
+already gives the order-zero bound (`Distribution.hasLocallyFiniteMass_of_nonneg`). No
+finite-dimensionality of `E` is assumed. -/
 theorem exists_regular_eq_integral_of_nonneg [MeasurableSpace E] [BorelSpace E] (T : 𝓕)
     (hpos : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) :
     ∃ ν : Measure Ω, ν.Regular ∧ ∀ φ : 𝓓(Ω, ℝ), T φ = ∫ x, φ x ∂ν := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · -- In an infinite-dimensional space every test function vanishes.
+    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 :=
+      TestFunction.ext <| congrFun <|
+        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
+    exact ⟨0, inferInstance, fun φ => by simp [h0 φ]⟩
   have hT := hasLocallyFiniteMass_of_nonneg hpos
   have := Ω.isOpen.locallyCompactSpace
   let Λ : C_c(Ω, ℝ) →ₚ[ℝ] ℝ :=

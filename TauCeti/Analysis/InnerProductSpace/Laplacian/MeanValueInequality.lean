@@ -55,6 +55,8 @@ to this value gives `μ (ball x₀ r) * w x₀ ≤ 15 ∫ w` without any smallne
 
 * `TauCeti.mul_le_setIntegral_ball_add_of_neg_le_laplacian`: the mean-value inequality for
   `Δ w ≥ -K`, in any dimension.
+* `TauCeti.abs_setIntegral_ball_sub_mul_sub_mul_laplacian_le`: the second-order expansion of the
+  integral of a `C²` function over a ball, from the mean-value inequality for `f` and `-f`.
 * `TauCeti.mul_le_eight_mul_setIntegral_ball_of_neg_mul_sq_le_laplacian`: **the mean-value
   inequality** for `Δ w ≥ -A w²` in dimension two.
 * `TauCeti.mul_le_fifteen_mul_setIntegral_ball_of_neg_mul_le_laplacian`: the linear version for
@@ -129,6 +131,30 @@ theorem mul_le_setIntegral_ball_add_of_neg_le_laplacian {w : E → ℝ} {x₀ : 
     zero_pow two_ne_zero, mul_zero, add_zero] at hsub
   calc μ.real (ball x₀ R) * w x₀ ≤ _ := hsub
     _ = _ := by rw [hc_def]; field_simp
+
+/-- **The second-order expansion of ball integrals.** If `f` is `C²` on the ball `ball x₀ R`,
+continuous on its closure, and its Laplacian stays within `η` of `Δ f x₀` on the ball, then, in
+dimension `n`, the integral of `f` over the ball is
+`μ(ball x₀ R) f x₀ + R² / (2 (n + 2)) μ(ball x₀ R) Δ f x₀` up to an error of at most
+`R² / (2 (n + 2)) μ(ball x₀ R) η`. -/
+theorem abs_setIntegral_ball_sub_mul_sub_mul_laplacian_le {f : E → ℝ} {x₀ : E} {R η : ℝ}
+    (hf : ContDiffOn ℝ 2 f (ball x₀ R)) (hfc : ContinuousOn f (closedBall x₀ R))
+    (hΔ : ∀ x ∈ ball x₀ R, |Δ f x - Δ f x₀| ≤ η) :
+    |∫ x in ball x₀ R, f x ∂μ - μ.real (ball x₀ R) * f x₀ -
+        R ^ 2 / (2 * (Module.finrank ℝ E + 2)) * μ.real (ball x₀ R) * Δ f x₀| ≤
+      R ^ 2 / (2 * (Module.finrank ℝ E + 2)) * μ.real (ball x₀ R) * η := by
+  -- The lower bound is the mean-value inequality for `f`, the upper bound that for `-f`.
+  have h₁ := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := μ) (K := η - Δ f x₀) hf hfc
+    fun x hx ↦ by linarith [(abs_le.1 (hΔ x hx)).1]
+  have h₂ := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := μ) (w := -f)
+    (K := Δ f x₀ + η) hf.neg hfc.neg fun x hx ↦ by
+      rw [laplacian_neg, Pi.neg_apply]
+      linarith [(abs_le.1 (hΔ x hx)).2]
+  simp only [Pi.neg_apply, integral_neg] at h₂
+  rw [abs_le]
+  constructor
+  · linear_combination h₁
+  · linear_combination h₂
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Choice of the centre.** For `w` continuous on `closedBall x₀ r`, a maximum `(ρ, z)` of
