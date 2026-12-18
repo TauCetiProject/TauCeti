@@ -168,4 +168,53 @@ theorem twistedCochainComplexRestrictScalarsObjIso_inv_naturality
 
 end TwistingCocycle
 
+namespace ContinuationCocycle
+
+variable {Q : Type uP} [Fintype Q] {indQ : Q → ℤ} {mP : TwistingCocycle 𝒜 dA P ind}
+  {mQ : TwistingCocycle 𝒜 dA Q indQ} (f : DGAlgHom hA hB)
+
+/-- **Continuation maps commute with restricted coefficients**: through the identifications
+`TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso` of the twisted complexes with
+coefficients `f^* M` with those of the pushed-forward cocycles with coefficients `M`, the
+continuation map of a continuation cocycle `ν` is the continuation map of its image `f ∘ ν`. -/
+@[reassoc]
+theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom
+    (ν : ContinuationCocycle mP mQ) (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule ≫
+        (mQ.twistedCochainComplexRestrictScalarsObjIso f M).hom =
+      (mP.twistedCochainComplexRestrictScalarsObjIso f M).hom ≫
+        (ν.map f).continuationHom M.isDGRightModule :=
+  TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ by
+    have h₁ := (ν.map f).continuationHom_f_apply M.isDGRightModule n
+      (((mP.twistedCochainComplexRestrictScalarsObjIso f M).hom.f n).hom a)
+    have h₂ := ν.continuationHom_f_apply
+      ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule n a
+    have h₃ := mQ.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f f M
+      n (((ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule).f
+        n).hom a)
+    have h₄ := mP.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f f M
+      n a
+    -- Each side applies a composite `(_ ≫ _).f n` to `a`, which by definition
+    -- (`HomologicalComplex.comp_f`, `ModuleCat.comp_apply`) is its two factors applied in turn:
+    -- the form in which the single-factor statements `h₁` to `h₄` are chained.
+    refine h₃.trans (Eq.trans ?_ ((congrArg (continuationMap R M _) h₄).symm.trans h₁.symm))
+    funext y
+    rw [congrFun h₂]
+    simp only [continuationMap_apply, map_sum, DGRightModuleCat.restrictScalarsEquiv_smul,
+      MulOpposite.unop_op, map_ν]
+
+/-- The form of `continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom` for the
+inverse identifications. -/
+@[reassoc]
+theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+    (ν : ContinuationCocycle mP mQ) (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    (ν.map f).continuationHom M.isDGRightModule ≫
+        (mQ.twistedCochainComplexRestrictScalarsObjIso f M).inv =
+      (mP.twistedCochainComplexRestrictScalarsObjIso f M).inv ≫
+        ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom, Iso.inv_hom_id_assoc]
+
+end ContinuationCocycle
+
 end TauCeti
