@@ -196,11 +196,11 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
     (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
   let D : ℝ≥0 := ⟨∫ t in Icc a b, ‖deriv φ t‖,
     integral_nonneg fun _ ↦ norm_nonneg _⟩
+  have hD_coe : (D : ℝ) = ∫ t in Icc a b, ‖deriv φ t‖ := rfl
   have hnorm : (∫⁻ t in Icc a b, (‖deriv φ t‖₊ : ℝ≥0∞)) =
       (D : ℝ≥0∞) := by
     simp only [← eNorm_eq_nnNorm]
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi]
-    exact ENNReal.ofReal_coe_nnreal (p := D)
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi, ← hD_coe, ENNReal.ofReal_coe_nnreal]
   rw [hnorm] at havg
   have hconst (R : ℝ≥0∞) : (‖φ b‖₊ : ℝ≥0∞) * (C * R) + C * D * R =
       ((‖φ b‖₊ + D) * C : ℝ≥0) * R := by
