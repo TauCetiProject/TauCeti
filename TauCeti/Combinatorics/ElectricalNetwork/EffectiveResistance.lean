@@ -189,6 +189,11 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
 def groundedLaplacian (z : V) : Matrix {x // x ≠ z} {x // x ≠ z} ℝ :=
   N.laplacian.submatrix Subtype.val Subtype.val
 
+/-- The grounded Laplacian at `z` is the principal submatrix of the Laplacian on the vertices other
+than `z`. -/
+theorem groundedLaplacian_def (z : V) :
+    N.groundedLaplacian z = N.laplacian.submatrix Subtype.val Subtype.val := (rfl)
+
 /-- The entries of the grounded Laplacian are those of the Laplacian. -/
 @[simp]
 theorem groundedLaplacian_apply (z : V) (x y : {x // x ≠ z}) :
