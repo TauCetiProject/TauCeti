@@ -154,37 +154,29 @@ lemma exists_extension_unionProd_boundary {n : ℕ} (S : K.Subcomplex)
   · simp [k, y]
 
 /-- Relative lifting for families of boundaries with the marked vertex property. -/
-lemma exists_lift_pre_boundary {n : ℕ} (i : A ⟶ K) [Mono i]
-    (t : A ⟶ (ihom Δ[n + 1]).obj C)
+lemma exists_lift_pre_boundary_of_subcomplex {n : ℕ} (S : K.Subcomplex)
+    (t : (S : SSet) ⟶ (ihom Δ[n + 1]).obj C)
     (b : K ⟶ (ihom (∂Δ[n + 1] : SSet.{u})).obj C)
-    (w : t ≫ (pre ∂Δ[n + 1].ι).app C = i ≫ b)
+    (w : t ≫ (pre ∂Δ[n + 1].ι).app C = S.ι ≫ b)
     (v : ∀ d : ℕ, Fin (d + 1)) (P : C _⦋0⦌ → Prop)
     (hp : ∀ d (σ₀ : (∂Δ[d + 1] : SSet) ⟶ C),
       P (σ₀.app _ (boundary.vertex d (v (d + 1)))) →
         ∃ σ : Δ[d + 1] ⟶ C, σ₀ = ∂Δ[d + 1].ι ≫ σ)
     (h : ∀ d (s : (Δ[n + 1] : SSet.{u}) _⦋d⦌), Function.Surjective s → ∀ k : K _⦋0⦌,
       P ((ihomObj₀Equiv _ C (b.app _ k)).app _ (boundary.vertex n (s (v d))))) :
-    ∃ l : K ⟶ (ihom Δ[n + 1]).obj C, i ≫ l = t ∧ l ≫ (pre ∂Δ[n + 1].ι).app C = b := by
-  let S := Subcomplex.range i
-  let e : (S : SSet) ⟶ A := inv (toRange i)
-  have hi : toRange i ≫ e = 𝟙 _ := IsIso.hom_inv_id _
-  have he : e ≫ i = S.ι := by
-    rw [← cancel_epi (toRange i), ← Category.assoc, hi, Category.id_comp]
-    exact (toRange_ι i).symm
+    ∃ l : K ⟶ (ihom Δ[n + 1]).obj C, S.ι ≫ l = t ∧ l ≫ (pre ∂Δ[n + 1].ι).app C = b := by
   let push := unionProd.isPushout ∂Δ[n + 1] S
-  have hw : ∂Δ[n + 1].ι ▷ (S : SSet) ≫ uncurry (e ≫ t) =
+  have hw : ∂Δ[n + 1].ι ▷ (S : SSet) ≫ uncurry t =
       (∂Δ[n + 1] : SSet) ◁ S.ι ≫ uncurry b := by
-    rw [← uncurry_pre_app, Category.assoc, w, ← Category.assoc, he, uncurry_natural_left]
-  let f := push.desc (uncurry (e ≫ t)) (uncurry b) hw
+    rw [← uncurry_pre_app, w, uncurry_natural_left]
+  let f := push.desc (uncurry t) (uncurry b) hw
   obtain ⟨g, hg⟩ := exists_extension_unionProd_boundary S f v P hp (by
     intro d s hs k
     have hf : unionProd.ι₂ _ _ ≫ f = uncurry b := push.inr_desc _ _ _
     rw [hf, ← ihomObj₀Equiv_app_vertex]
     exact h d s hs k)
   refine ⟨curry g, ?_, ?_⟩
-  · have hl : S.ι ≫ curry g = e ≫ t := by
-      rw [← curry_natural_left, ← unionProd.ι₁_ι_assoc, hg, push.inl_desc, curry_uncurry]
-    exact (congrArg (toRange i ≫ ·) hl).trans (by rw [← Category.assoc, hi, Category.id_comp])
+  · rw [← curry_natural_left, ← unionProd.ι₁_ι_assoc, hg, push.inl_desc, curry_uncurry]
   · rw [curry_pre_app, ← unionProd.ι₂_ι_assoc, hg, push.inr_desc, curry_uncurry]
 
 end SSet

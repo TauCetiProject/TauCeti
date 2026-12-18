@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
@@ -57,14 +58,18 @@ theorem exists_lift_pre_boundary_of_isTerminalVertex
     (hb : ∀ k : K _⦋0⦌, C.IsTerminalVertex
       ((ihomObj₀Equiv _ C (b.app _ k)).app _ (boundary.vertex n (Fin.last (n + 1))))) :
     ∃ l : K ⟶ (ihom Δ[n + 1]).obj C, i ≫ l = t ∧ l ≫ (pre ∂Δ[n + 1].ι).app C = b := by
-  refine exists_lift_pre_boundary i t b w Fin.last C.IsTerminalVertex ?_ ?_
+  refine exists_lift_of_forall_boundary ((pre ∂Δ[n + 1].ι).app C)
+    (fun z ↦ C.IsTerminalVertex
+      ((ihomObj₀Equiv _ C z).app _ (boundary.vertex n (Fin.last (n + 1))))) ?_ i t b w hb
+  intro m a z h hz
+  refine exists_lift_pre_boundary_of_subcomplex ∂Δ[m] a z h Fin.last C.IsTerminalVertex ?_ ?_
   · exact fun _ σ₀ hσ₀ ↦ (isTerminalVertex_iff_last_vertex _).1 hσ₀ σ₀ rfl
   · intro d s hs k
     obtain ⟨j, hj⟩ := hs (Fin.last (n + 1))
     have hlast : s (Fin.last d) = Fin.last (n + 1) :=
       Fin.last_le_iff.mp (hj ▸ s.down.toOrderHom.monotone (Fin.le_last j))
     rw [hlast]
-    exact hb k
+    exact hz k
 
 include w in
 /-- A family of boundaries starting in initial vertices can be filled compatibly
@@ -73,14 +78,18 @@ theorem exists_lift_pre_boundary_of_isInitialVertex
     (hb : ∀ k : K _⦋0⦌, C.IsInitialVertex
       ((ihomObj₀Equiv _ C (b.app _ k)).app _ (boundary.vertex n 0))) :
     ∃ l : K ⟶ (ihom Δ[n + 1]).obj C, i ≫ l = t ∧ l ≫ (pre ∂Δ[n + 1].ι).app C = b := by
-  refine exists_lift_pre_boundary i t b w (fun _ ↦ 0) C.IsInitialVertex ?_ ?_
+  refine exists_lift_of_forall_boundary ((pre ∂Δ[n + 1].ι).app C)
+    (fun z ↦ C.IsInitialVertex
+      ((ihomObj₀Equiv _ C z).app _ (boundary.vertex n 0))) ?_ i t b w hb
+  intro m a z h hz
+  refine exists_lift_pre_boundary_of_subcomplex ∂Δ[m] a z h (fun _ ↦ 0) C.IsInitialVertex ?_ ?_
   · exact fun _ σ₀ hσ₀ ↦ (isInitialVertex_iff _).1 hσ₀ σ₀ rfl
   · intro d s hs k
     obtain ⟨j, hj⟩ := hs 0
     have hzero : s 0 = 0 :=
       le_antisymm (hj ▸ s.down.toOrderHom.monotone (Fin.zero_le j)) (Fin.zero_le _)
     rw [hzero]
-    exact hb k
+    exact hz k
 
 end
 

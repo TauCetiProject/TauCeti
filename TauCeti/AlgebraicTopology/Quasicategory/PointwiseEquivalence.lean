@@ -65,8 +65,8 @@ theorem isEquivalence_iff_forall_isEquivalence_map_evalAt [Quasicategory C] {K :
     (initial.hom_ext _ _) fun x ↦ (isEquivalence_iff_of_edge_eq (e := Edge.mk' _)
       (e' := α.map (evalAt x C)) (by
         rw [ihomObj₀Equiv_ihomSwapEquiv_app]; exact congrArg ((evalAt x C).app _) hσ₀)).2 (h x)
-  refine ⟨ihomSwapEquiv _ _ _ l, ?_⟩
-  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+  exact ⟨ihomSwapEquiv _ _ _ l,
+    (comp_ihomSwapEquiv_eq_of_comp_pre Λ[m + 2, 0].ι (g := σ₀) hl).symm⟩
 
 end Edge
 
