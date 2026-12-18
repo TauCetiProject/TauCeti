@@ -37,6 +37,10 @@ properties and proves the invariances and the examples that the proof of Rado's 
 
 ## Main results
 
+* `Matrix.isPartitionRegular_iff`, `Matrix.columnsCondition_iff`: the definitions unfolded.
+* `Matrix.isPartitionRegular_congr`: partition regularity depends only on the solutions of
+  `A x = 0`. `Matrix.columnsCondition_congr_linearMap`: the columns condition is unchanged by a
+  linear map applied to the columns that is injective on their span.
 * `Matrix.isPartitionRegular_mul_left_iff`, `Matrix.columnsCondition_mul_left_iff`: both
   properties are unchanged by multiplying `A` on the left by a matrix whose `mulVec` is injective,
   for example an invertible matrix.
@@ -52,8 +56,8 @@ properties and proves the invariances and the examples that the proof of Rado's 
   `Matrix.not_isPartitionRegular_two_neg_one`: the equation `x + y = z` of Schur satisfies the
   columns condition; `λ x = y` satisfies it exactly when `λ = 1`, and `2 x = y` is not partition
   regular.
-* `Matrix.columnsCondition_brauer`: Brauer's system `a + j d = x_j` satisfies the columns
-  condition.
+* `Matrix.columnsCondition_brauer`: Brauer's system `a + (j + 1) d = x_j` for `j < k` satisfies the
+  columns condition.
 
 ## References
 
@@ -82,77 +86,101 @@ def ColumnsCondition (A : Matrix ι κ ℚ) : Prop :=
   ∃ (t : ℕ) (b : κ → Fin t), ∀ s : Fin t,
     ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s})
 
+/-- The defining condition for partition regularity. -/
+theorem isPartitionRegular_iff {A : Matrix ι κ ℚ} : A.IsPartitionRegular ↔
+    ∀ (r : ℕ) (χ : ℕ → Fin r), ∃ x : κ → ℕ, (∀ i, 0 < x i) ∧
+      A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i j, χ (x i) = χ (x j) :=
+  Iff.rfl
+
+/-- The defining condition for the columns condition. -/
+theorem columnsCondition_iff {A : Matrix ι κ ℚ} : A.ColumnsCondition ↔
+    ∃ (t : ℕ) (b : κ → Fin t), ∀ s : Fin t,
+      ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}) :=
+  Iff.rfl
+
+/-! ### Changing the matrix -/
+
+/-- Partition regularity depends only on the solutions of `A x = 0`. -/
+theorem isPartitionRegular_congr {A : Matrix ι κ ℚ} {B : Matrix ι' κ ℚ}
+    (h : ∀ x : κ → ℚ, B *ᵥ x = 0 ↔ A *ᵥ x = 0) :
+    B.IsPartitionRegular ↔ A.IsPartitionRegular := by
+  simp only [isPartitionRegular_iff, h]
+
+/-- The columns condition is unchanged by a linear map applied to the columns that is injective on
+their span. -/
+theorem columnsCondition_congr_linearMap {A : Matrix ι κ ℚ} {B : Matrix ι' κ ℚ}
+    (L : (ι → ℚ) →ₗ[ℚ] ι' → ℚ) (hL : Set.InjOn L (Submodule.span ℚ (Set.range A.col)))
+    (hB : ∀ i, B.col i = L (A.col i)) : B.ColumnsCondition ↔ A.ColumnsCondition := by
+  have hBL : B.col = L ∘ A.col := funext hB
+  have h (S : Set κ) (T : Finset κ) : ∑ i ∈ T, B.col i ∈ Submodule.span ℚ (B.col '' S) ↔
+      ∑ i ∈ T, A.col i ∈ Submodule.span ℚ (A.col '' S) := by
+    rw [hBL, Set.image_comp, ← Submodule.map_span]
+    simp only [Function.comp_apply, ← map_sum]
+    refine ⟨fun ⟨w, hw, hwv⟩ ↦ ?_, Submodule.mem_map_of_mem⟩
+    have hspan : Submodule.span ℚ (A.col '' S) ≤ Submodule.span ℚ (Set.range A.col) :=
+      Submodule.span_mono (Set.image_subset_range _ _)
+    rwa [← hL (hspan hw) (Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩) hwv]
+  simp only [columnsCondition_iff, h]
+
 /-! ### Left multiplication -/
 
 /-- Multiplying `A` on the left by a matrix with injective `mulVec`, for example an invertible
 matrix, does not change partition regularity. -/
 theorem isPartitionRegular_mul_left_iff [Fintype ι] {M : Matrix ι' ι ℚ}
     (hM : Function.Injective M.mulVec) (A : Matrix ι κ ℚ) :
-    (M * A).IsPartitionRegular ↔ A.IsPartitionRegular := by
-  have h (x : κ → ℚ) : (M * A) *ᵥ x = 0 ↔ A *ᵥ x = 0 := by
+    (M * A).IsPartitionRegular ↔ A.IsPartitionRegular :=
+  isPartitionRegular_congr fun x ↦ by
     rw [← mulVec_mulVec, ← M.mulVec_zero]
     exact hM.eq_iff
-  simp only [IsPartitionRegular, h]
 
 /-- Multiplying `A` on the left by a matrix with injective `mulVec`, for example an invertible
 matrix, does not change the columns condition. -/
 theorem columnsCondition_mul_left_iff [Fintype ι] {M : Matrix ι' ι ℚ}
     (hM : Function.Injective M.mulVec) (A : Matrix ι κ ℚ) :
-    (M * A).ColumnsCondition ↔ A.ColumnsCondition := by
-  have hinj : Function.Injective M.mulVecLin := hM
-  have h (S : Set κ) (T : Finset κ) : ∑ i ∈ T, (M * A).col i ∈ Submodule.span ℚ ((M * A).col '' S) ↔
-      ∑ i ∈ T, A.col i ∈ Submodule.span ℚ (A.col '' S) := by
-    have himg : (M * A).col '' S = M.mulVecLin '' (A.col '' S) := by
-      ext v
-      constructor
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨A.col i, ⟨i, hi, rfl⟩, (col_mul_eq_mulVec_col).symm⟩
-      · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-        exact ⟨i, hi, col_mul_eq_mulVec_col⟩
-    have hsum : ∑ i ∈ T, (M * A).col i = M.mulVecLin (∑ i ∈ T, A.col i) := by
-      exact (sum_congr rfl fun i _ ↦ col_mul_eq_mulVec_col).trans (mulVec_sum M T _).symm
-    rw [himg, hsum, ← Submodule.map_span]
-    exact ⟨fun ⟨w, hw, hwv⟩ ↦ hinj hwv ▸ hw, Submodule.mem_map_of_mem⟩
-  simp only [ColumnsCondition, h]
+    (M * A).ColumnsCondition ↔ A.ColumnsCondition :=
+  columnsCondition_congr_linearMap M.mulVecLin
+    (fun v _ w _ h ↦ hM (by simpa only [mulVecLin_apply] using h))
+    fun i ↦ by rw [mulVecLin_apply, col_mul_eq_mulVec_col]
 
 /-! ### Reindexing the columns -/
 
 /-- Reindexing the columns along an equivalence does not change partition regularity. -/
+@[simp]
 theorem isPartitionRegular_submatrix_equiv_iff (A : Matrix ι κ ℚ) (e : κ' ≃ κ) :
     (A.submatrix id e).IsPartitionRegular ↔ A.IsPartitionRegular := by
   have h (x : κ → ℕ) : A.submatrix id e *ᵥ (fun i ↦ (x (e i) : ℚ)) = A *ᵥ (fun i ↦ (x i : ℚ)) := by
+    rw [submatrix_mulVec_equiv]
     ext j
-    simp only [mulVec, dotProduct, submatrix_apply, id]
-    exact e.sum_comp fun i ↦ A j i * x i
-  refine ⟨fun hA r χ ↦ ?_, fun hA r χ ↦ ?_⟩
-  · obtain ⟨y, hy0, hy, hχ⟩ := hA r χ
+    simp [Function.comp_def]
+  refine ⟨fun hA ↦ isPartitionRegular_iff.2 fun r χ ↦ ?_,
+    fun hA ↦ isPartitionRegular_iff.2 fun r χ ↦ ?_⟩
+  · obtain ⟨y, hy0, hy, hχ⟩ := isPartitionRegular_iff.1 hA r χ
     refine ⟨y ∘ e.symm, fun i ↦ hy0 _, ?_, fun i j ↦ hχ _ _⟩
     rw [← h]
     simpa using hy
-  · obtain ⟨x, hx0, hx, hχ⟩ := hA r χ
-    exact ⟨x ∘ e, fun i ↦ hx0 _, by rw [← hx, ← h]; rfl, fun i j ↦ hχ _ _⟩
+  · obtain ⟨x, hx0, hx, hχ⟩ := isPartitionRegular_iff.1 hA r χ
+    exact ⟨x ∘ e, fun i ↦ hx0 _, (h x).trans hx, fun i j ↦ hχ _ _⟩
 
 /-- Reindexing the columns along an equivalence preserves the columns condition. -/
 theorem ColumnsCondition.submatrix_equiv {A : Matrix ι κ ℚ} (hA : A.ColumnsCondition)
     (e : κ' ≃ κ) : (A.submatrix id e).ColumnsCondition := by
-  obtain ⟨t, b, hb⟩ := hA
-  refine ⟨t, b ∘ e, fun s ↦ ?_⟩
+  obtain ⟨t, b, hb⟩ := columnsCondition_iff.1 hA
+  refine columnsCondition_iff.2 ⟨t, b ∘ e, fun s ↦ ?_⟩
+  have hcol : (A.submatrix id e).col = A.col ∘ e := by
+    ext i j
+    simp
   have hsum : ∑ i with (b ∘ e) i = s, (A.submatrix id e).col i = ∑ i with b i = s, A.col i := by
+    rw [hcol]
     exact (sum_filter _ _).trans
       ((e.sum_comp fun i ↦ if b i = s then A.col i else 0).trans (sum_filter _ _).symm)
   have himg : (A.submatrix id e).col '' {i | (b ∘ e) i < s} = A.col '' {i | b i < s} := by
-    ext v
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨e i, hi, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      refine ⟨e.symm i, by simpa using hi, ?_⟩
-      ext j
-      simp
+    rw [hcol, Set.image_comp]
+    exact congrArg _ (e.image_preimage {i | b i < s})
   rw [hsum, himg]
   exact hb s
 
 /-- Reindexing the columns along an equivalence does not change the columns condition. -/
+@[simp]
 theorem columnsCondition_submatrix_equiv_iff (A : Matrix ι κ ℚ) (e : κ' ≃ κ) :
     (A.submatrix id e).ColumnsCondition ↔ A.ColumnsCondition :=
   ⟨fun h ↦ by simpa using h.submatrix_equiv e.symm, fun h ↦ h.submatrix_equiv e⟩
@@ -164,61 +192,41 @@ outside the range of `f` is zero; for example, dropping a zero row. -/
 theorem isPartitionRegular_submatrix_left_iff (A : Matrix ι κ ℚ) {f : ι' → ι}
     (hf : ∀ i, i ∉ Set.range f → A i = 0) :
     (A.submatrix f id).IsPartitionRegular ↔ A.IsPartitionRegular := by
-  have h (x : κ → ℚ) : A.submatrix f id *ᵥ x = 0 ↔ A *ᵥ x = 0 := by
-    refine ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ funext fun j ↦ congrFun hx (f j)⟩
-    by_cases hi : i ∈ Set.range f
-    · obtain ⟨j, rfl⟩ := hi
-      exact congrFun hx j
-    · simp [mulVec, hf i hi]
-  simp only [IsPartitionRegular, h]
+  refine isPartitionRegular_congr fun x ↦
+    ⟨fun hx ↦ funext fun i ↦ ?_, fun hx ↦ funext fun j ↦ congrFun hx (f j)⟩
+  by_cases hi : i ∈ Set.range f
+  · obtain ⟨j, rfl⟩ := hi
+    exact congrFun hx j
+  · simp [mulVec, hf i hi]
 
 /-- Keeping the rows along `f : ι' → ι` does not change the columns condition when every row
 outside the range of `f` is zero; for example, dropping a zero row. -/
 theorem columnsCondition_submatrix_left_iff (A : Matrix ι κ ℚ) {f : ι' → ι}
     (hf : ∀ i, i ∉ Set.range f → A i = 0) :
     (A.submatrix f id).ColumnsCondition ↔ A.ColumnsCondition := by
-  -- Restriction to the rows `f` is injective on the vectors that vanish off the range of `f`.
-  let W : Submodule ℚ (ι → ℚ) :=
-    { carrier := {v | ∀ i, i ∉ Set.range f → v i = 0}
-      add_mem' := fun ha hb i hi ↦ by simp [ha i hi, hb i hi]
-      zero_mem' := fun _ _ ↦ rfl
-      smul_mem' := fun c v hv i hi ↦ by simp [hv i hi] }
-  let π : (ι → ℚ) →ₗ[ℚ] ι' → ℚ := LinearMap.funLeft ℚ ℚ f
-  have hcol (i : κ) : A.col i ∈ W := fun j hj ↦ by simp [hf j hj]
-  have hπ (i : κ) : (A.submatrix f id).col i = π (A.col i) := rfl
-  have h (S : Set κ) (T : Finset κ) :
-      ∑ i ∈ T, (A.submatrix f id).col i ∈ Submodule.span ℚ ((A.submatrix f id).col '' S) ↔
-        ∑ i ∈ T, A.col i ∈ Submodule.span ℚ (A.col '' S) := by
-    have hsum : ∑ i ∈ T, (A.submatrix f id).col i = π (∑ i ∈ T, A.col i) :=
-      (sum_congr rfl fun i _ ↦ hπ i).trans (map_sum π _ T).symm
-    have himg : (A.submatrix f id).col '' S = π '' (A.col '' S) := by
-      ext v
-      constructor
-      · rintro ⟨i, hi, rfl⟩
-        exact ⟨A.col i, ⟨i, hi, rfl⟩, rfl⟩
-      · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-        exact ⟨i, hi, rfl⟩
-    rw [hsum, himg, ← Submodule.map_span]
-    refine ⟨fun ⟨w, hw, hwv⟩ ↦ ?_, Submodule.mem_map_of_mem⟩
-    have hwW : w ∈ W := Submodule.span_le.2 (by rintro _ ⟨i, -, rfl⟩; exact hcol i) hw
-    have hvW : ∑ i ∈ T, A.col i ∈ W := W.sum_mem fun i _ ↦ hcol i
-    have : w = ∑ i ∈ T, A.col i := funext fun i ↦ by
-      by_cases hi : i ∈ Set.range f
-      · obtain ⟨j, rfl⟩ := hi
-        exact congrFun hwv j
-      · rw [hwW i hi, hvW i hi]
-    exact this ▸ hw
-  simp only [ColumnsCondition, h]
+  -- The columns vanish off the range of `f`, and restriction to the rows `f` is injective there.
+  let W : Submodule ℚ (ι → ℚ) := Submodule.pi (Set.range f)ᶜ fun _ ↦ ⊥
+  have hspan : Submodule.span ℚ (Set.range A.col) ≤ W := Submodule.span_le.2 <| by
+    rintro _ ⟨i, rfl⟩ j hj
+    simp [hf j hj]
+  refine columnsCondition_congr_linearMap (LinearMap.funLeft ℚ ℚ f)
+    (fun v hv w hw h ↦ funext fun i ↦ ?_) fun i ↦ by ext j; simp [LinearMap.funLeft_apply]
+  by_cases hi : i ∈ Set.range f
+  · obtain ⟨j, rfl⟩ := hi
+    simpa [LinearMap.funLeft_apply] using congrFun h j
+  · have hv' := Submodule.mem_bot ℚ |>.1 (hspan hv i hi)
+    have hw' := Submodule.mem_bot ℚ |>.1 (hspan hw i hi)
+    rw [hv', hw']
 
 /-! ### Bounding the number of blocks -/
 
-/-- The columns condition needs at most `Fintype.card κ` blocks: deleting the empty blocks and
-renumbering the others in order changes nothing. -/
+/-- The columns condition can always be witnessed with at most `Fintype.card κ` blocks. -/
 theorem columnsCondition_iff_exists_le_card (A : Matrix ι κ ℚ) :
     A.ColumnsCondition ↔ ∃ t ≤ Fintype.card κ, ∃ b : κ → Fin t, ∀ s : Fin t,
       ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}) := by
   refine ⟨fun ⟨t, b, hb⟩ ↦ ?_, fun ⟨t, _, b, hb⟩ ↦ ⟨t, b, hb⟩⟩
   classical
+  -- Delete the empty blocks and renumber the others in order.
   set T := univ.image b
   let e := T.orderIsoOfFin rfl
   let b' : κ → Fin T.card := fun i ↦ e.symm ⟨b i, mem_image_of_mem b (mem_univ i)⟩
@@ -232,11 +240,13 @@ theorem columnsCondition_iff_exists_le_card (A : Matrix ι κ ℚ) :
 
 /-! ### Examples -/
 
-/-- With no columns, both properties hold. -/
+/-- A matrix with no columns is partition regular. -/
+@[simp]
 theorem isPartitionRegular_of_isEmpty [IsEmpty κ] (A : Matrix ι κ ℚ) : A.IsPartitionRegular :=
   fun _ _ ↦ ⟨isEmptyElim, isEmptyElim, funext fun _ ↦ by simp [mulVec, dotProduct], isEmptyElim⟩
 
-/-- With no columns, both properties hold. -/
+/-- A matrix with no columns satisfies the columns condition. -/
+@[simp]
 theorem columnsCondition_of_isEmpty [IsEmpty κ] (A : Matrix ι κ ℚ) : A.ColumnsCondition :=
   ⟨0, isEmptyElim, fun s ↦ s.elim0⟩
 
@@ -255,47 +265,48 @@ theorem columnsCondition_schur : (!![1, 1, -1] : Matrix (Fin 1) (Fin 3) ℚ).Col
     fin_cases j
     simp
 
+/-- If no column lies in a block before `s`, the columns of block `s` sum to `0`. -/
+theorem sum_col_eq_zero_of_forall_le {A : Matrix ι κ ℚ} {t : ℕ} {b : κ → Fin t} {s : Fin t}
+    (hb : ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}))
+    (hs : ∀ i, s ≤ b i) : ∑ i with b i = s, A.col i = 0 := by
+  have h : {i | b i < s} = ∅ := Set.eq_empty_of_forall_notMem fun i hi ↦ (hs i).not_gt hi
+  rwa [h, Set.image_empty, Submodule.span_empty, Submodule.mem_bot] at hb
+
 /-- The equation `λ x - y = 0` satisfies the columns condition exactly when `λ = 1`. -/
 theorem columnsCondition_dilation_iff (l : ℚ) :
     (!![l, -1] : Matrix (Fin 1) (Fin 2) ℚ).ColumnsCondition ↔ l = 1 := by
-  refine ⟨fun ⟨t, b, hb⟩ ↦ ?_, ?_⟩
-  · have hs (s : Fin t) : ∑ i with b i = s, (!![l, -1] : Matrix (Fin 1) (Fin 2) ℚ).col i =
+  refine ⟨fun hA ↦ ?_, ?_⟩
+  · obtain ⟨t, b, hb⟩ := columnsCondition_iff.1 hA
+    have hs (s : Fin t) : ∑ i with b i = s, (!![l, -1] : Matrix (Fin 1) (Fin 2) ℚ).col i =
         ![(if b 0 = s then l else 0) + if b 1 = s then -1 else 0] := by
       rw [sum_filter, Fin.sum_univ_two]
       ext j
       fin_cases j
       split_ifs <;> simp
+    have hzero (s : Fin t) (h0 : s ≤ b 0) (h1 : s ≤ b 1) :
+        (if b 0 = s then l else 0) + (if b 1 = s then -1 else 0) = 0 := by
+      have h := sum_col_eq_zero_of_forall_le (hb s) fun i ↦ by
+        fin_cases i
+        exacts [h0, h1]
+      rw [hs] at h
+      simpa using congrFun h 0
     rcases lt_trichotomy (b 0) (b 1) with h | h | h
-    · -- The block of the first column is alone and first, so that column is `0`; then the second
-      -- column would lie in the span of `0`.
-      have h0 := hb (b 0)
+    · -- The first column is alone in the least block, so `l = 0`; the second column would then
+      -- lie in the span of the zero column.
+      have hl : l = 0 := by simpa [h.ne'] using hzero (b 0) le_rfl h.le
       have h1 := hb (b 1)
-      have himg0 : {i | b i < b 0} = ∅ := Set.eq_empty_of_forall_notMem fun i hi ↦ by
-        fin_cases i <;> simp_all [Set.mem_ofPred_eq, lt_asymm h]
       have himg1 : {i | b i < b 1} = {0} := by
         ext i
         fin_cases i <;> simp [h]
-      rw [hs, himg0, Set.image_empty, Submodule.span_empty, Submodule.mem_bot] at h0
       rw [hs, himg1, Set.image_singleton, Submodule.mem_span_singleton] at h1
-      simp only [h.ne, h.ne', ite_true, ite_false, add_zero, zero_add] at h0 h1
       obtain ⟨a, ha⟩ := h1
-      have hl : l = 0 := by simpa using congrFun h0 0
       have := congrFun ha 0
       simp [hl] at this
-    · have h0 := hb (b 0)
-      have himg : {i | b i < b 0} = ∅ := Set.eq_empty_of_forall_notMem fun i hi ↦ by
-        fin_cases i <;> simp_all [Set.mem_ofPred_eq]
-      rw [hs, himg, Set.image_empty, Submodule.span_empty, Submodule.mem_bot] at h0
-      have := congrFun h0 0
-      simp only [h, ite_true, Matrix.cons_val_zero, Pi.zero_apply] at this
+    · have := hzero (b 0) le_rfl h.le
+      simp only [h, ite_true] at this
       linarith
-    · have h1 := hb (b 1)
-      have himg : {i | b i < b 1} = ∅ := Set.eq_empty_of_forall_notMem fun i hi ↦ by
-        fin_cases i <;> simp_all [Set.mem_ofPred_eq, lt_asymm h]
-      rw [hs, himg, Set.image_empty, Submodule.span_empty, Submodule.mem_bot] at h1
-      have := congrFun h1 0
-      simp only [ite_true, h.ne', ite_false] at this
-      norm_num at this
+    · have := hzero (b 1) h.le le_rfl
+      simp [h.ne'] at this
   · rintro rfl
     refine ⟨1, 0, fun s ↦ ?_⟩
     convert (Submodule.span ℚ _).zero_mem
@@ -338,12 +349,13 @@ theorem columnsCondition_brauer (k : ℕ) :
     convert hmem using 1
     all_goals simp [hd']
 
-/-- The equation `2 x - y = 0` is not partition regular: colour `n` by the parity of the exponent
-of `2` in `n` (its `multiplicity`); then `x` and `2 x` have different colours. -/
+/-- The equation `2 x - y = 0` is not partition regular. -/
 theorem not_isPartitionRegular_two_neg_one :
     ¬ (!![2, -1] : Matrix (Fin 1) (Fin 2) ℚ).IsPartitionRegular := by
   intro h
-  obtain ⟨x, hx0, hx, hχ⟩ := h 2 fun n ↦ ⟨multiplicity 2 n % 2, Nat.mod_lt _ two_pos⟩
+  -- Colour `n` by the parity of the exponent of `2` in `n`; then `x` and `2 x` differ.
+  obtain ⟨x, hx0, hx, hχ⟩ :=
+    isPartitionRegular_iff.1 h 2 fun n ↦ ⟨multiplicity 2 n % 2, Nat.mod_lt _ two_pos⟩
   have h2 : x 1 = 2 * x 0 := by
     have := congrFun hx 0
     simp only [mulVec, dotProduct, of_apply, cons_val', cons_val_fin_one, Fin.sum_univ_two,
@@ -354,16 +366,16 @@ theorem not_isPartitionRegular_two_neg_one :
   rw [Nat.multiplicity_mul two_ne_zero (hx0 0).ne', Nat.Prime.multiplicity_self] at hv
   omega
 
-/-- Partition regularity in the positive integers is partition regularity in the nonzero
-integers: colour `x ≠ 0` by the colour of `|x|` and the sign of `x`; a monochromatic solution then
-has all entries of one sign, and the system is homogeneous. -/
+/-- Partition regularity in the positive integers is equivalent to partition regularity in the
+nonzero integers. -/
 theorem isPartitionRegular_iff_int (A : Matrix ι κ ℚ) :
     A.IsPartitionRegular ↔ ∀ (r : ℕ) (χ : ℤ → Fin r), ∃ x : κ → ℤ, (∀ i, x i ≠ 0) ∧
       A *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧ ∀ i j, χ (x i) = χ (x j) := by
   refine ⟨fun hA r χ ↦ ?_, fun hA r χ ↦ ?_⟩
   · obtain ⟨x, hx0, hx, hχ⟩ := hA r fun n ↦ χ n
     exact ⟨fun i ↦ x i, fun i ↦ by simpa using (hx0 i).ne', by simpa using hx, hχ⟩
-  · -- Colour `x` by the colour of `|x|` and whether `x` is positive.
+  · -- Colour `x` by the colour of `|x|` and whether `x` is positive. A monochromatic solution has
+    -- all entries of one sign, and the system is homogeneous.
     obtain ⟨x, hx0, hx, hχ⟩ :=
       hA (r * 2) fun z ↦ finProdFinEquiv (χ z.natAbs, if 0 < z then 1 else 0)
     have hχ' (i j : κ) : χ (x i).natAbs = χ (x j).natAbs ∧ (0 < x i ↔ 0 < x j) := by
