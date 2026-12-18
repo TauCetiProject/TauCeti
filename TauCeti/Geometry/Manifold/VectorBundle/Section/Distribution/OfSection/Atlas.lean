@@ -127,7 +127,8 @@ theorem exists_abs_ofSection_apply_le (φ : DualDensityTest 𝓘(ℝ, E) M F V) 
   rw [map_sum, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   -- Each extension pairs with `s` as the integral of `ψᵢ` against the reading of `s` in chart `i`.
-  have hu := hs.locallyIntegrableOn_target (C.chart i) (ht i) (hcα i)
+  have hu := hs.locallyIntegrableOn_target (C.chart i).toPartialEquiv
+    ((ht i).trans (baseSet_trivializationAt_dualDensity _).le) (hcα i)
   rw [BundleDistribution.ofSection_apply hs,
     integralDensity_chartTestCLM _ (C.contMDiffOn_chart i) (ht i) (hcα i) hu,
     TestFunction.integralAgainstBilinCLM_eq_integral hu, ← Real.norm_eq_abs,

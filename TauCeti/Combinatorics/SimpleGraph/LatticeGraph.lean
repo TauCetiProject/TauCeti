@@ -39,7 +39,10 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 
 * `TauCeti.latticeGraph_adj_iff_exists` — `y` is a neighbour of `x` iff `y = x ± eᵢ` for some `i`;
 * `TauCeti.mem_edgeSet_latticeGraph_iff` — every edge joins some `x` to `x + eᵢ`;
+* `TauCeti.latticeGraph_neighborSet` — the neighbours of `x` are the `2d` points `x ± eᵢ`;
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
+* `TauCeti.degree_eq_card_filter_of_le_latticeGraph` — in a subgraph `H` of `ℤ^d`, the degree of
+  `x` counts the points `x ± eᵢ` adjacent to `x` in `H`;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
 * `TauCeti.latticeGraph_zero` — `ℤ^0` is a single point and its lattice has no edge;
 * `TauCeti.latticeGraph_comap_extend` — extending by zero along an injection of coordinates embeds
@@ -124,7 +127,8 @@ theorem latticeGraph_comap_extend {d' : ℕ} {σ : Fin d → Fin d'} (hσ : Func
   simp only [comap_adj, latticeGraph_adj, h,
     sum_extend_zero_of_injective _ hσ fun _ => mem_univ _]
 
-private theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
+/-- The `2d` points `x + eᵢ` and `x - eᵢ`, indexed by `Fin d ⊕ Fin d`, are pairwise distinct. -/
+theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
     Function.Injective (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
   -- Compare coordinate `i`. Two points `x ± eᵢ`, `x ± eⱼ` with the same sign agree there only if
   -- `i = j`, and points of opposite signs never agree there: `x i + 1 ≠ x i - [j = i]`.
@@ -133,11 +137,16 @@ private theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
       simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply, Pi.sub_apply, Pi.single_apply] at this
       split_ifs at this <;> first | omega | simp_all
 
+/-- The neighbours of `x` in `ℤ^d` are the `2d` points `x + eᵢ` and `x - eᵢ`. -/
+theorem latticeGraph_neighborSet (x : Fin d → ℤ) : (latticeGraph d).neighborSet x =
+    Set.range (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
+  ext y
+  rw [mem_neighborSet, latticeGraph_adj_iff_exists]
+  simp [exists_or, eq_comm]
+
 instance (x : Fin d → ℤ) : Fintype ((latticeGraph d).neighborSet x) :=
   Fintype.ofFinset (univ.image (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1))
-    fun y => by
-      rw [mem_neighborSet, latticeGraph_adj_iff_exists]
-      simp [exists_or, eq_comm]
+    fun y => by simp [latticeGraph_neighborSet]
 
 /-- Every point of `ℤ^d` has exactly `2d` neighbours. -/
 @[simp]
@@ -146,6 +155,30 @@ theorem latticeGraph_degree (x : Fin d → ℤ) : (latticeGraph d).degree x = 2 
   simp only [Fintype.card_ofFinset]
   rw [card_image_of_injective _ (injective_sumElim_add_sub_single x), card_univ,
     Fintype.card_sum, Fintype.card_fin, two_mul]
+
+/-- In a subgraph `H` of `ℤ^d`, the neighbours of `x` are those of the `2d` points `x ± eᵢ` that
+are adjacent to `x` in `H`. -/
+theorem neighborFinset_eq_image_filter_of_le_latticeGraph {H : SimpleGraph (Fin d → ℤ)}
+    (hle : H ≤ latticeGraph d) (x : Fin d → ℤ) [Fintype (H.neighborSet x)] [DecidableRel H.Adj] :
+    H.neighborFinset x = (univ.filter fun j => H.Adj x (Sum.elim (fun i => x + Pi.single i 1)
+      (fun i => x - Pi.single i 1) j)).image
+      (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
+  ext y
+  simp only [mem_neighborFinset, mem_image, mem_filter, mem_univ, true_and]
+  refine ⟨fun h => ?_, fun ⟨_, hj, hy⟩ => hy ▸ hj⟩
+  have hy : y ∈ (latticeGraph d).neighborSet x := hle h
+  rw [latticeGraph_neighborSet] at hy
+  obtain ⟨j, rfl⟩ := hy
+  exact ⟨j, h, rfl⟩
+
+/-- In a subgraph `H` of `ℤ^d`, the degree of `x` is the number of the `2d` points `x ± eᵢ` that
+are adjacent to `x` in `H`. -/
+theorem degree_eq_card_filter_of_le_latticeGraph {H : SimpleGraph (Fin d → ℤ)}
+    (hle : H ≤ latticeGraph d) (x : Fin d → ℤ) [Fintype (H.neighborSet x)] [DecidableRel H.Adj] :
+    H.degree x =
+      #{j | H.Adj x (Sum.elim (fun i => x + Pi.single i 1) (fun i => x - Pi.single i 1) j)} := by
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_image_filter_of_le_latticeGraph hle,
+    card_image_of_injective _ (injective_sumElim_add_sub_single x)]
 
 private theorem latticeGraph_reachable_add_single (x : Fin d → ℤ) (i : Fin d) (k : ℤ) :
     (latticeGraph d).Reachable x (x + Pi.single i k) := by

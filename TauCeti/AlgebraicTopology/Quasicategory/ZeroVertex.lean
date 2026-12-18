@@ -15,7 +15,8 @@ A vertex of a simplicial set is a *zero vertex* (`SSet.IsZeroVertex`) if it is b
 and a terminal vertex; in a quasicategory these are the zero objects. A quasicategory with a zero
 vertex (`SSet.HasZeroVertex`) is *pointed* in the sense of Lurie. Pointedness is the first
 condition in the definition of a stable quasicategory, whose fibres and cofibres are pullbacks and
-pushouts along a zero object. The name `HasZeroVertex`, after `HasZeroObject`, avoids the other
+pushouts along a zero object. A zero vertex is a zero object of the homotopy category
+(`SSet.IsZeroVertex.isZero_mk`). The name `HasZeroVertex`, after `HasZeroObject`, avoids the other
 meaning of a pointed simplicial set, one with a chosen basepoint.
 
 In the nerve of a category the zero vertices are the zero objects
@@ -62,6 +63,13 @@ lemma isTerminalVertex (hx : X.IsZeroVertex x) : X.IsTerminalVertex x :=
 /-- Zero vertices are preserved by isomorphisms of simplicial sets. -/
 lemma map_iso (hx : X.IsZeroVertex x) (e : X ≅ Y) : Y.IsZeroVertex (e.hom.app _ x) :=
   ⟨hx.1.map_iso e, hx.2.map_iso e⟩
+
+/-- A zero vertex of a simplicial set is a zero object of its homotopy category. -/
+lemma isZero_mk (hx : X.IsZeroVertex x) : IsZero (HomotopyCategory.mk x) :=
+  ⟨fun y ↦ ⟨⟨⟨hx.isInitialVertex.isInitialMk.to y⟩, fun _ ↦
+      hx.isInitialVertex.isInitialMk.hom_ext _ _⟩⟩,
+    fun y ↦ ⟨⟨⟨hx.isTerminalVertex.isTerminalMk.from y⟩, fun _ ↦
+      hx.isTerminalVertex.isTerminalMk.hom_ext _ _⟩⟩⟩
 
 end IsZeroVertex
 
