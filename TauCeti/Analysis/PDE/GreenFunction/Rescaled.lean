@@ -14,8 +14,8 @@ import TauCeti.Analysis.Normed.Module.Ball
 
 The Dirichlet Green kernel `TauCeti.ballGreenKernel n` of the unit ball of `ℝⁿ` is carried to the
 ball `B(c, R)`, `R > 0`, by the similarity `σ(x) = R⁻¹ • (x - c)`, which maps `B(c, R)` onto the
-unit ball. Outside dimension two the Newtonian kernel is homogeneous of degree `2 - n`,
-`Φ(R⁻¹ • z) = R^(n - 2) Φ(z)` (`TauCeti.newtonianKernel_smul`), so the kernel
+unit ball. The Newtonian kernel is homogeneous of degree `2 - n` in every dimension,
+`Φ(R⁻¹ • z) = R^(n - 2) Φ(z)` (`TauCeti.rpow_mul_newtonianKernel_inv_smul`), so the kernel
 
 `G_{c,R}(x, y) = R^(2 - n) G(σ(x), σ(y)) = Φ(y - x) - φ_{c,R}(x, y)`
 
@@ -24,6 +24,11 @@ has the same singular part `Φ(y - x)` as the Green kernel of the unit ball, and
 (`TauCeti.rescaledBallGreenKernel`, `TauCeti.rescaledBallGreenCorrector`,
 `TauCeti.rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel`). It is the unit-ball kernel for
 `c = 0` and `R = 1` (`TauCeti.rescaledBallGreenKernel_zero_one`).
+
+This is the Green kernel of `B(c, R)` only outside dimension two. As for the unit ball, the
+kernel is normalized like `TauCeti.newtonianKernel`, which vanishes identically in dimension two;
+there the kernel and its corrector vanish identically too, and the planar Green kernel of a disk
+is instead `TauCeti.planarGreenKernelDisk` on `ℂ`, built from the logarithmic kernel.
 
 The kernel of `B(c, R)` inherits the properties of the kernel of the unit ball: it is symmetric,
 zero when either variable lies on the sphere `‖x - c‖ = R`, harmonic in `B(c, R)` away from its
@@ -37,7 +42,8 @@ with the Green function of the ball in
 ## Main definitions
 
 * `TauCeti.rescaledBallGreenCorrector n c R`: the corrector of the Green kernel of `B(c, R)`.
-* `TauCeti.rescaledBallGreenKernel n c R`: the Dirichlet Green kernel of `B(c, R)`.
+* `TauCeti.rescaledBallGreenKernel n c R`: the Dirichlet Green kernel of `B(c, R)` for `n ≠ 2`;
+  it vanishes identically for `n = 2`.
 
 ## Main statements
 
@@ -75,7 +81,9 @@ variable {n : ℕ}
 /-- The corrector of the Dirichlet Green kernel of the ball `B(c, R)`: the corrector
 `TauCeti.ballGreenCorrector n` of the unit ball, read in the normalized coordinates
 `R⁻¹ • (· - c)` and multiplied by `R^(2 - n)`, the homogeneity factor of the Newtonian kernel.
-The radius `R` is intended to be positive. -/
+The radius `R` is intended to be positive. It is the corrector of the Green kernel only outside
+dimension two: for `n = 2` it vanishes identically, and the planar kernel of a disk is
+`TauCeti.planarGreenKernelDisk` on `ℂ`. -/
 def rescaledBallGreenCorrector (n : ℕ) (c : EuclideanSpace ℝ (Fin n)) (R : ℝ)
     (x y : EuclideanSpace ℝ (Fin n)) : ℝ :=
   R ^ (2 - (n : ℝ)) * ballGreenCorrector n (R⁻¹ • (x - c)) (R⁻¹ • (y - c))
@@ -99,14 +107,6 @@ theorem rescaledBallGreenCorrector_comm (c : EuclideanSpace ℝ (Fin n)) (R : �
     rescaledBallGreenCorrector n c R x y = rescaledBallGreenCorrector n c R y x := by
   rw [rescaledBallGreenCorrector_def, rescaledBallGreenCorrector_def, ballGreenCorrector_comm]
 
-/-- **Homogeneity of the Newtonian kernel**, in the form used for the ball `B(c, R)`:
-`R^(2 - n) Φ(R⁻¹ • z) = Φ(z)` for `R > 0`. -/
-private theorem rpow_mul_newtonianKernel_inv_smul {R : ℝ} (hR : 0 < R)
-    (z : EuclideanSpace ℝ (Fin n)) :
-    R ^ (2 - (n : ℝ)) * newtonianKernel n (R⁻¹ • z) = newtonianKernel n z := by
-  rw [newtonianKernel_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
-    Real.inv_rpow hR.le, ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hR _).ne', one_mul]
-
 /-- On the sphere `‖y - c‖ = R` the corrector of the Green kernel of `B(c, R)` agrees with the
 Newtonian kernel with pole `x`. -/
 @[simp]
@@ -116,7 +116,7 @@ theorem rescaledBallGreenCorrector_eq_newtonianKernel_sub_of_norm_sub_eq_right
     rescaledBallGreenCorrector n c R x y = newtonianKernel n (y - x) := by
   rw [rescaledBallGreenCorrector_def, ballGreenCorrector_eq_newtonianKernel_sub_of_norm_eq_one_right
     _ ((norm_inv_smul_eq_one_iff hR).2 hy), ← smul_sub, sub_sub_sub_cancel_right,
-    rpow_mul_newtonianKernel_inv_smul hR]
+    rpow_mul_newtonianKernel_inv_smul n hR]
 
 /-- For a pole `x` on the sphere `‖x - c‖ = R` the corrector of the Green kernel of `B(c, R)`
 agrees with the Newtonian kernel with pole `x`. -/
@@ -193,7 +193,9 @@ theorem rescaledBallGreenCorrector_nonneg (hn : n ≠ 1) (c : EuclideanSpace ℝ
 `x`, corrected by `TauCeti.rescaledBallGreenCorrector` so that the difference vanishes on the
 sphere `‖y - c‖ = R`. For `R > 0` it is the Green kernel of the unit ball read in the normalized
 coordinates `R⁻¹ • (· - c)` and multiplied by `R^(2 - n)`
-(`TauCeti.rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel`). -/
+(`TauCeti.rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel`). This is the Green kernel of
+`B(c, R)` only outside dimension two: for `n = 2` the Newtonian kernel and the corrector vanish
+identically, and the planar Green kernel of a disk is `TauCeti.planarGreenKernelDisk` on `ℂ`. -/
 def rescaledBallGreenKernel (n : ℕ) (c : EuclideanSpace ℝ (Fin n)) (R : ℝ)
     (x y : EuclideanSpace ℝ (Fin n)) : ℝ :=
   newtonianKernel n (y - x) - rescaledBallGreenCorrector n c R x y
@@ -218,7 +220,7 @@ theorem rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel (c : EuclideanSpace 
     rescaledBallGreenKernel n c R x y =
       R ^ (2 - (n : ℝ)) * ballGreenKernel n (R⁻¹ • (x - c)) (R⁻¹ • (y - c)) := by
   rw [rescaledBallGreenKernel_def, ballGreenKernel_def, ← smul_sub, sub_sub_sub_cancel_right,
-    mul_sub, rpow_mul_newtonianKernel_inv_smul hR, rescaledBallGreenCorrector_def]
+    mul_sub, rpow_mul_newtonianKernel_inv_smul n hR, rescaledBallGreenCorrector_def]
 
 /-- The Green kernel of `B(c, R)` is symmetric in the pole and the variable. -/
 theorem rescaledBallGreenKernel_comm (c : EuclideanSpace ℝ (Fin n)) (R : ℝ)
@@ -314,7 +316,7 @@ theorem exists_abs_rescaledBallGreenKernel_le (n : ℕ) (c : EuclideanSpace ℝ 
   have hRpos : 0 < R ^ (2 - (n : ℝ)) := Real.rpow_pos_of_pos hR _
   have hΦ : R ^ (2 - (n : ℝ)) * |newtonianKernel n (R⁻¹ • (x - c) - R⁻¹ • (y - c))| =
       |newtonianKernel n (x - y)| := by
-    rw [← rpow_mul_newtonianKernel_inv_smul hR (x - y), abs_mul, abs_of_pos hRpos, ← smul_sub,
+    rw [← rpow_mul_newtonianKernel_inv_smul n hR (x - y), abs_mul, abs_of_pos hRpos, ← smul_sub,
       sub_sub_sub_cancel_right]
   rw [rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, abs_mul, abs_of_pos hRpos, ← hΦ,
     ← mul_add]
