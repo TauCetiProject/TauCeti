@@ -169,7 +169,8 @@ theorem restrictAdjunction_symm_tildeToPushforward_app_toOpen {φ : R ⟶ S}
     Scheme.Modules.restrictAdjunction_counit_app_app]
   -- The source of the counit unfolds to sections on the preimage of the image open.
   erw [ConcreteCategory.comp_apply]
-  rw [Scheme.Modules.pushforwardCongr_hom_app_rfl, Category.comp_id] at h
+  simp only [Scheme.Modules.pushforwardCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id] at h
   -- The restricted morphism acts over the image open. Then the counit restricts to `U`.
   exact (congrArg ((tilde N).presheaf.map
     (eqToHom ((Spec.map φ).preimage_image_eq U).symm).op) h).trans

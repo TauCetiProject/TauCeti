@@ -127,7 +127,8 @@ theorem transition_eq_of_map_comp_pushforwardCongr {i j : J} (f : i ⟶ j)
         (Scheme.Modules.pushforwardCongr
           ((congrArg (· ≫ colimit.ι F j) e).trans (colimit.w F f))).hom.app _ := by
   subst g
-  rw [Scheme.Modules.pushforwardCongr_hom_app_rfl, Category.comp_id] at hz
+  simp only [Scheme.Modules.pushforwardCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id] at hz
   simp only [transition, hz]
 
 /-- On sections over `U`, the morphism induced by a transition morphism is the transition

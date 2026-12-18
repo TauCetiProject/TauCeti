@@ -41,12 +41,6 @@ theorem subsingleton_sections_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.
   rw [pushforward_obj_obj]
   exact hempty ▸ Module.subsingleton Γ(U.toScheme, ⊥) _
 
-/-- The comparison of pushforwards along a reflexive equality acts as the identity. -/
-@[simp]
-theorem pushforwardCongr_hom_app_rfl {X Y : Scheme.{u}} (f : X ⟶ Y) (M : X.Modules) :
-    (pushforwardCongr (rfl : f = f)).hom.app M = 𝟙 _ :=
-  Scheme.Modules.hom_ext _ _ fun U ↦ by simp
-
 end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry
@@ -302,7 +296,8 @@ lemma homEquiv_pullbackComp_congr {A B C : Scheme.{u}} (a : A ⟶ B) (b : B ⟶ 
           (Scheme.Modules.pushforwardComp a b).hom.app N ≫
             (Scheme.Modules.pushforwardCongr h).hom.app N := by
   subst h
-  rw [Scheme.Modules.pushforwardCongr_hom_app_rfl, Category.comp_id]
+  simp only [Scheme.Modules.pushforwardCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id]
   simpa only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_inv, NatTrans.id_app,
     Category.id_comp] using homEquiv_pullbackComp a b M N φ
 
