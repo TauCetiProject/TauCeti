@@ -64,9 +64,9 @@ position. Beyond the height `1` they are Floer half-cylinders of the outer end d
 over the half-cylinder is the limit of their energies over the bands `1 ≤ s ≤ n`, each bounded by
 the energy identity of the family
 (`integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsContinuation`), and the energy
-density of a Floer solution is nonnegative. The constants of each chain depend only on the data of
-its end and its side of the neck, not on the neck positions or the solutions. The bubbles at the
-bubbling points of the levels are not treated here.
+density of a Floer solution is nonnegative. The constants of each chain are chosen before the
+neck positions, the solutions and the energy bound `A`, and do not depend on them. The bubbles at
+the bubbling points of the levels are not treated here.
 
 ## References
 
@@ -544,8 +544,10 @@ theorem exists_pos_forall_exists_strictMono_levels_pantsContinuation_outer
 
 /-- The chain of levels of the inner data between the pair of pants and the neck of the end `q`,
 for the solutions `u` of the continuation family at the neck positions `L`, along the extraction
-`φ`, with the constants `δ`, `ℓ`, `κ` and the energy bound `E₀`, as in the conclusion of
-`exists_pos_forall_exists_strictMono_levels_pantsContinuation_inner`. -/
+`φ`, with the constants `δ`, `ℓ`, `κ` and the energy bound `E₀`. Its body is the conclusion of
+`exists_pos_forall_exists_strictMono_levels_pantsContinuation_inner` after the extraction, with
+`L` and `u` read along `φ`, so a proof of that conclusion is a proof of this predicate by unfolding
+the definition, and conversely. -/
 private def IsInnerChain (σ : SmoothTwoForm I M) (G : Puncture → ℝ → M → ℝ)
     (J₁ : Puncture → ℝ → SmoothAlmostComplexStructure I M) (e : M → F) (q : Puncture)
     (δ ℓ κ E₀ : ℝ) (L : ℕ → Puncture → ℝ) (u : ℕ → ℝ × ℝ → M) (φ : ℕ → ℕ) : Prop :=
@@ -615,10 +617,23 @@ private theorem IsInnerChain.comp {J₁ : Puncture → ℝ → SmoothAlmostCompl
   obtain ⟨hZ, hcard, hvC1, hvper, hconv, hrest⟩ := hlev i
   exact ⟨hZ, hcard, hvC1, hvper, hconv.comp_tendsto hψ.tendsto_atTop, hrest⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
+/-- A chain of levels of the solutions reindexed by `ψ`, along the extraction `φ`, is a chain of
+levels of the original solutions along `ψ ∘ φ`. The predicate reads `L` and `u` only at the indices
+`φ n`, and `(fun k ↦ L (ψ k)) (φ n)` and `L ((ψ ∘ φ) n)` both reduce to `L (ψ (φ n))`, so the two
+sides unfold to the same proposition. -/
+private theorem isInnerChain_comp_iff {J₁ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    {q : Puncture} {δ ℓ κ E₀ : ℝ} {L : ℕ → Puncture → ℝ} {u : ℕ → ℝ × ℝ → M} {ψ φ : ℕ → ℕ} :
+    IsInnerChain σ G J₁ e q δ ℓ κ E₀ (fun k ↦ L (ψ k)) (fun k ↦ u (ψ k)) φ ↔
+      IsInnerChain σ G J₁ e q δ ℓ κ E₀ L u (ψ ∘ φ) :=
+  Iff.rfl
+
 /-- The chain of levels of the outer data beyond the neck of the end `q`, ending at the orbit
 `x₁`, for the solutions `u` of the continuation family at the neck positions `L`, along the
-extraction `φ`, with the constants `δ`, `ℓ`, `κ` and the energy bound `E₀`, as in the conclusion
-of `exists_pos_forall_exists_strictMono_levels_pantsContinuation_outer`. -/
+extraction `φ`, with the constants `δ`, `ℓ`, `κ` and the energy bound `E₀`. Its body is the
+conclusion of `exists_pos_forall_exists_strictMono_levels_pantsContinuation_outer` after the
+extraction, with `L` and `u` read along `φ`, so a proof of that conclusion is a proof of this
+predicate by unfolding the definition, and conversely. -/
 private def IsOuterChain (σ : SmoothTwoForm I M) (H : Puncture → ℝ → M → ℝ)
     (J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M) (e : M → F) (q : Puncture)
     (δ ℓ κ E₀ : ℝ) (L : ℕ → Puncture → ℝ) (u : ℕ → ℝ × ℝ → M) (x₁ : ℝ → M) (φ : ℕ → ℕ) :
@@ -682,6 +697,18 @@ private theorem IsOuterChain.comp {J₂ : Puncture → ℝ → SmoothAlmostCompl
   obtain ⟨hZ, hcard, hvC1, hvper, hconv, hrest⟩ := hlev i
   exact ⟨hZ, hcard, hvC1, hvper, hconv.comp_tendsto hψ.tendsto_atTop, hrest⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
+/-- A chain of levels beyond a neck of the solutions reindexed by `ψ`, along the extraction `φ`, is
+a chain of levels of the original solutions along `ψ ∘ φ`. The predicate reads `L` and `u` only at
+the indices `φ n`, and `(fun k ↦ L (ψ k)) (φ n)` and `L ((ψ ∘ φ) n)` both reduce to
+`L (ψ (φ n))`, so the two sides unfold to the same proposition. -/
+private theorem isOuterChain_comp_iff {J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    {q : Puncture} {δ ℓ κ E₀ : ℝ} {L : ℕ → Puncture → ℝ} {u : ℕ → ℝ × ℝ → M} {x₁ : ℝ → M}
+    {ψ φ : ℕ → ℕ} :
+    IsOuterChain σ H J₂ e q δ ℓ κ E₀ (fun k ↦ L (ψ k)) (fun k ↦ u (ψ k)) x₁ φ ↔
+      IsOuterChain σ H J₂ e q δ ℓ κ E₀ L u x₁ (ψ ∘ φ) :=
+  Iff.rfl
+
 /-- **Solutions of the continuation family converge to chains of levels on both sides of the three
 necks at once.** Let `σ` be a two-form on a closed manifold `M` compatible with a smooth almost
 complex structure `J₀`, let the inner and outer end structures `J₁ q t`, `J₂ q t` be tamed by `σ`,
@@ -690,8 +717,8 @@ of period one and jointly `C³` on `ℝ × M`, and let `G_q`, `H_q` be period-on
 the end Hamiltonians `G'_q = positiveEndHamiltonian G q` and `H'_q = positiveEndHamiltonian H q`
 are nondegenerate. Let `e : M → F` be a `C¹` injective map with injective differential into a
 finite-dimensional normed space. Then there are constants `δ q, ℓ q, κ q > 0` for the inner side
-and `δ' q, ℓ' q, κ' q > 0` for the outer side of each neck, depending only on the data of the end
-`q`, with the following property.
+and `δ' q, ℓ' q, κ' q > 0` for the outer side of each neck, chosen before, and independent of, the
+neck positions, the solutions and `A`, with the following property.
 
 Let `uₖ` be smooth maps on `S` solving the Floer equation of the continuation family at neck
 positions `Lₖ` with `Lₖ q → ∞` for every end `q`, for the structures of the family, with converging
@@ -863,7 +890,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck
               ∀ ⦃y : ℝ → M⦄, y ∈ periodicSolutions
                 (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
               Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ 0 = y := by
-  -- The constants of each chain depend only on the data of its end and its side of the neck.
+  -- The constants of each chain are chosen before the neck positions, the solutions and `A`.
   choose δ hδ ℓ hℓ κ hκ hin using fun q ↦
     exists_pos_forall_exists_strictMono_levels_pantsContinuation_inner h₀ J₁ J₂ hJ₁ hJ₂ q (hJ₁p q)
       (hJ₁s q) hG hH (fun r ↦ (hGs r).of_le (by norm_num)) (fun r ↦ (hHs r).of_le (by norm_num))
@@ -893,11 +920,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck
       (u := fun k ↦ u (ψ (φ₁ k) + N)) (x := fun k ↦ x (ψ (φ₁ k) + N))
       (fun k ↦ hN _ (Nat.le_add_left N _) q) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hx _)
       (fun _ ↦ harea _) (fun _ ↦ htop _) (hx₁ q) fun _ ↦ hux₁ _ q
-    have hc₁' : IsInnerChain σ G J₁ e q (δ q) (ℓ q) (κ q) (A + ∑ q, (B q + Δ q))
-        (fun k ↦ L (ψ k + N)) (fun k ↦ u (ψ k + N)) φ₁ := hc₁
-    have hc₂' : IsOuterChain σ H J₂ e q (δ' q) (ℓ' q) (κ' q) (A + ∑ q, (B q + Δ q))
-        (fun k ↦ L (ψ (φ₁ k) + N)) (fun k ↦ u (ψ (φ₁ k) + N)) (x₁ q) φ₂ := hc₂
-    exact ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, hc₁'.comp hφ₂, hc₂'⟩
+    -- `hc₁`, `hc₂` are the chain predicates by unfolding; undo the reindexings by `ψ`, `ψ ∘ φ₁`.
+    refine ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, (isInnerChain_comp_iff (L := fun k ↦ L (k + N))
+      (u := fun k ↦ u (k + N)) (ψ := ψ)).1 (IsInnerChain.comp hc₁ hφ₂), ?_⟩
+    rw [← comp_assoc]
+    exact (isOuterChain_comp_iff (L := fun k ↦ L (k + N)) (u := fun k ↦ u (k + N))
+      (ψ := ψ ∘ φ₁)).1 hc₂
   -- One extraction serves both sides of the three necks, since every chain persists along further
   -- extractions.
   obtain ⟨φ, hφ, hP⟩ := extraction_forall_mem_finset (P := fun q φ ↦
@@ -906,8 +934,10 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck
       IsOuterChain σ H J₂ e q (δ' q) (ℓ' q) (κ' q) (A + ∑ q, (B q + Δ q)) (fun k ↦ L (k + N))
         (fun k ↦ u (k + N)) (x₁ q) φ)
     hext fun q _ ψ ψ' hψ' h ↦ ⟨h.1.comp hψ', h.2.comp hψ'⟩
-  exact ⟨fun n ↦ φ n + N, fun a b hab ↦ Nat.add_lt_add_right (hφ hab) N,
-    fun ψ hψ q ↦ ⟨((hP q (Finset.mem_univ q)).1.comp hψ :),
-      ((hP q (Finset.mem_univ q)).2.comp hψ :)⟩⟩
+  refine ⟨(· + N) ∘ φ, fun a b hab ↦ Nat.add_lt_add_right (hφ hab) N, fun ψ hψ q ↦ ?_⟩
+  -- Undo the shift by `N`; the goal is the two chain predicates along `(· + N) ∘ φ ∘ ψ`, unfolded.
+  obtain ⟨h₁, h₂⟩ := hP q (Finset.mem_univ q)
+  exact ⟨(isInnerChain_comp_iff (L := L) (u := u) (ψ := (· + N))).1 (h₁.comp hψ),
+    (isOuterChain_comp_iff (L := L) (u := u) (ψ := (· + N))).1 (h₂.comp hψ)⟩
 
 end TauCeti.SmoothTwoForm.Compatible
