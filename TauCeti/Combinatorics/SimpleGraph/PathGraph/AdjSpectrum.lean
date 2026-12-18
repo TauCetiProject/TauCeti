@@ -36,8 +36,6 @@ exhaust the spectrum.
 - `TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div` : the eigenvalue parametrization
   `j ↦ 2 cos (π (j + 1) / (n + 1))` is strictly antitone on its index range.
 - `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are eigenvectors.
-- `SimpleGraph.two_smul_one_sub_adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are
-  eigenvectors of `2 • 1 - A(Pₙ)`.
 - `SimpleGraph.adjSpectrum_pathGraph` :
   `A(Pₙ)` has spectrum `{2 cos (π (j + 1) / (n + 1)) | j < n}`.
 - `SimpleGraph.largestEigenvalue_pathGraph` : the largest eigenvalue of `Pₙ` is
@@ -192,13 +190,6 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
   rw [adjMatrix_mulVec_apply, sum_neighborFinset_pathGraph, hpred, hsucc, Pi.smul_apply,
     smul_eq_mul, pathSinVec_apply, ← hβ]
   exact (sin_three_term_recurrence β x).trans (by ring)
-
-/-- The sine vectors are eigenvectors of `2 • 1 - A(Pₙ)`: `pathSinVec n j` has eigenvalue
-`2 - 2 cos (π j / (n + 1))`. -/
-theorem two_smul_one_sub_adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
-    ((2 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) - (pathGraph n).adjMatrix ℝ) *ᵥ pathSinVec n j =
-      (2 - 2 * cos (π * j / (n + 1))) • pathSinVec n j := by
-  rw [sub_mulVec, smul_mulVec, one_mulVec, adjMatrix_pathGraph_mulVec_pathSinVec, sub_smul]
 
 /-- **The adjacency spectrum of the path** (Brouwer–Haemers, §1.4.4; Cvetković–Rowlinson–Simić,
 §2.6): `A(Pₙ)` has the `n` simple eigenvalues `2 cos (π (j + 1) / (n + 1))` for `j = 0, …, n - 1`.
