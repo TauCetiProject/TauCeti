@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
-import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 
 /-!
 # The archimedean and the finite points of the adelic Bessel group
@@ -185,38 +185,17 @@ variable [MeasurableSpace (V.besselGroup Y)] [BorelSpace (V.besselGroup Y)]
 `R_∞ × R_f ≃ₜ* R(𝔸)` carries `ν₁ × ν₂` to `c • μ` for some `c > 0`. -/
 theorem exists_measurePreserving_besselProdEquiv :
     ∃ c : NNReal, 0 < c ∧ MeasurePreserving (V.besselProdEquiv Y) (ν₁.prod ν₂) (c • μ) :=
-  have : ((ν₁.prod ν₂).map (V.besselProdEquiv Y)).IsHaarMeasure :=
-    (V.besselProdEquiv Y).isHaarMeasure_map _
-  ⟨haarScalarFactor ((ν₁.prod ν₂).map (V.besselProdEquiv Y)) μ,
-    haarScalarFactor_pos_of_isHaarMeasure _ _, (V.besselProdEquiv Y).continuous.measurable,
-    isMulLeftInvariant_eq_smul _ μ⟩
-
-/-- For `N ≠ 0`, the Haar measures of `R_∞` and of `R_f` are right invariant, as `R(𝔸)` is
-unimodular. -/
-private theorem isMulRightInvariant_besselInfinite_and_besselFinite (hN : N ≠ 0) :
-    ν₁.IsMulRightInvariant ∧ ν₂.IsMulRightInvariant := by
-  have : ((ν₁.prod ν₂).map (V.besselProdEquiv Y)).IsHaarMeasure :=
-    (V.besselProdEquiv Y).isHaarMeasure_map _
-  have := V.isMulRightInvariant_besselGroup Y ((ν₁.prod ν₂).map (V.besselProdEquiv Y)) hN
-  have hemb : MeasurableEmbedding (V.besselProdEquiv Y) :=
-    (V.besselProdEquiv Y).toHomeomorph.measurableEmbedding
-  have : (ν₁.prod ν₂).IsMulRightInvariant := by
-    rw [← hemb.comap_map (ν₁.prod ν₂)]
-    exact IsMulRightInvariant.comap _ (f := (V.besselProdEquiv Y).toMulEquiv.toMonoidHom) hemb
-  obtain ⟨U, -, -, hU₀, hU⟩ := ν₁.exists_subset_measure_lt_top MeasurableSet.univ
-    (measure_univ_pos.2 (NeZero.ne _))
-  obtain ⟨W, -, -, hW₀, hW⟩ := ν₂.exists_subset_measure_lt_top MeasurableSet.univ
-    (measure_univ_pos.2 (NeZero.ne _))
-  exact (isMulRightInvariant_prod_iff (fun a ↦ (measurable_mul_const a).aemeasurable)
-    (fun b ↦ (measurable_mul_const b).aemeasurable) ⟨U, hU₀.ne', hU.ne⟩ ⟨W, hW₀.ne', hW.ne⟩).1 this
+  (V.besselProdEquiv Y).exists_measurePreserving_smul _ μ
 
 /-- **`R_∞` is unimodular**: for `N ≠ 0`, every left Haar measure on `R_∞` is right invariant. -/
 theorem isMulRightInvariant_besselInfinite (hN : N ≠ 0) : ν₁.IsMulRightInvariant :=
-  (V.isMulRightInvariant_besselInfinite_and_besselFinite Y ν₁ haar hN).1
+  ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
+    (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ hN) ν₁ haar).1
 
 /-- **`R_f` is unimodular**: for `N ≠ 0`, every left Haar measure on `R_f` is right invariant. -/
 theorem isMulRightInvariant_besselFinite (hN : N ≠ 0) : ν₂.IsMulRightInvariant :=
-  (V.isMulRightInvariant_besselInfinite_and_besselFinite Y haar ν₂ hN).2
+  ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
+    (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ hN) haar ν₂).2
 
 /-- **Integrals over `R(𝔸)` of functions supported on a coset of a level in the finite variable.**
 Let `K` be a level of `G_f`. There is `c ≠ 0` such that for every `t₀ ∈ R_f` and every integrable
