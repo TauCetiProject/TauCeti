@@ -142,7 +142,8 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   functor_unitIso_comp A := hom_ext (by
     erw [comp_val, reverse_map_val, id_val]
     dsimp only [NatIso.ofComponents, Iso.symm]
-    erw [reverseReverseIso_hom_val, reverseReverseIso_inv_val, Matrix.one_mul])
+    erw [reverseReverseIso_hom_val, reverseReverseIso_inv_val, Matrix.one_mul]
+    rfl)
 
 @[simp] theorem reverseEquivalence_functor : (reverseEquivalence σ).functor = reverse σ := (rfl)
 
