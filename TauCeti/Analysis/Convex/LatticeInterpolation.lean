@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Hat
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Normed.Module.Convex
@@ -40,15 +41,15 @@ variable {ι E : Type*} [Fintype ι]
 
 /-- The tensor-hat weight at the lattice point `n`. -/
 def latticeHatWeight (n : ι → ℤ) (x : ι → ℝ) : ℝ :=
-  ∏ i, max (1 - |x i - n i|) 0
+  ∏ i, hatFunction (x i - n i)
 
 /-- The product formula for a tensor-hat weight. -/
 theorem latticeHatWeight_def (n : ι → ℤ) (x : ι → ℝ) :
-    latticeHatWeight n x = ∏ i, max (1 - |x i - n i|) 0 := (rfl)
+    latticeHatWeight n x = ∏ i, hatFunction (x i - n i) := (rfl)
 
 /-- Tensor-hat weights are nonnegative. -/
 theorem latticeHatWeight_nonneg (n : ι → ℤ) (x : ι → ℝ) :
-    0 ≤ latticeHatWeight n x := Finset.prod_nonneg fun _ _ ↦ le_max_right _ _
+    0 ≤ latticeHatWeight n x := Finset.prod_nonneg fun _ _ ↦ hatFunction_nonneg _
 
 /-- Each tensor-hat weight is continuous. -/
 @[fun_prop]
@@ -61,23 +62,19 @@ lattice point. -/
 @[simp]
 theorem latticeHatWeight_ne_zero_iff (n : ι → ℤ) (x : ι → ℝ) :
     latticeHatWeight n x ≠ 0 ↔ ∀ i, |x i - n i| < 1 := by
-  simp only [latticeHatWeight_def, Finset.prod_ne_zero_iff, Finset.mem_univ, true_implies]
-  apply forall_congr'
-  intro i
-  rw [ne_comm, ne_iff_lt_iff_le.mpr (le_max_right _ _), lt_max_iff]
-  simp only [lt_self_iff_false, or_false]
-  exact sub_pos
+  simp [latticeHatWeight_def, Finset.prod_ne_zero_iff, hatFunction_eq_zero_iff]
 
-private theorem hat_support_unitInterval {x : ℝ} {b n : ℤ}
-    (hx : x ∈ Icc (b : ℝ) (b + 1)) (h : |x - n| < 1) :
-    n = b ∨ n = b + 1 := by
-  have ha := abs_lt.mp h
-  have hl : (b : ℝ) - 1 < n := by linarith [hx.1]
-  have hlo : b - 1 < n := by exact_mod_cast hl
-  have hhi : n < b + 2 := by
-    have : (n : ℝ) < (b : ℝ) + 2 := by linarith [hx.2]
-    exact_mod_cast this
-  omega
+/-- On a closed unit cube, only the hats centered at its vertices can be nonzero. -/
+theorem support_latticeHatWeight_subset_vertices [DecidableEq ι] (b : ι → ℤ)
+    {x : ι → ℝ} (hx : ∀ i, x i ∈ Icc (b i : ℝ) (b i + 1)) :
+    support (fun n ↦ latticeHatWeight n x) ⊆
+      (Fintype.piFinset fun i ↦ ({b i, b i + 1} : Finset ℤ)) := by
+  intro n hn
+  simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton]
+  intro i
+  by_contra! hi
+  exact hn (Finset.prod_eq_zero (Finset.mem_univ i)
+    (hatFunction_sub_intCast_eq_zero (hx i).1 (hx i).2 hi.1 hi.2))
 
 /-- The supports of all the lattice hats form a locally finite family. -/
 theorem locallyFinite_support_latticeHatWeight :
@@ -103,14 +100,12 @@ theorem locallyFinite_support_latticeHatWeight :
     · exact_mod_cast hhi
 
 private theorem sum_hat_pair (x : ℝ) :
-    (∑ n ∈ ({⌊x⌋, ⌊x⌋ + 1} : Finset ℤ), max (1 - |x - n|) 0) = 1 := by
-  have hl := Int.floor_le x
-  have hu := Int.lt_floor_add_one x
-  rw [Finset.sum_pair (by omega)]
-  rw [abs_of_nonneg (by linarith : 0 ≤ x - ⌊x⌋),
-    abs_of_nonpos (by push_cast; linarith : x - (⌊x⌋ + 1 : ℤ) ≤ 0)]
-  push_cast
-  rw [max_eq_left (by linarith), max_eq_left (by linarith)]
+    (∑ n ∈ ({⌊x⌋, ⌊x⌋ + 1} : Finset ℤ), hatFunction (x - n)) = 1 := by
+  have h0 := sub_nonneg.mpr (Int.floor_le x)
+  have h1 : x - ⌊x⌋ ≤ 1 := by linarith [Int.lt_floor_add_one x]
+  rw [Finset.sum_pair (by omega), hatFunction_of_mem_Icc h0 h1]
+  simp only [Int.cast_add, Int.cast_one, ← sub_sub]
+  rw [hatFunction_sub_one h0 h1]
   ring
 
 /-- At every point the tensor-hat weights sum to one. -/
@@ -118,16 +113,13 @@ private theorem sum_hat_pair (x : ℝ) :
 theorem finsum_latticeHatWeight (x : ι → ℝ) : ∑ᶠ n, latticeHatWeight n x = 1 := by
   classical
   let s : Finset (ι → ℤ) := Fintype.piFinset fun i ↦ {⌊x i⌋, ⌊x i⌋ + 1}
-  have hs : support (fun n ↦ latticeHatWeight n x) ⊆ s := by
-    intro n hn
-    simp only [s, Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton]
-    exact fun i ↦ hat_support_unitInterval
-      (Set.Ico_subset_Icc_self (Int.floor_eq_iff.mp rfl))
-      ((latticeHatWeight_ne_zero_iff n x).mp hn i)
+  have hs : support (fun n ↦ latticeHatWeight n x) ⊆ s :=
+    support_latticeHatWeight_subset_vertices _
+      (fun _ ↦ Set.Ico_subset_Icc_self (Int.floor_eq_iff.mp rfl))
   rw [finsum_eq_sum_of_support_subset _ hs]
   simp only [latticeHatWeight_def, s]
   rw [← Finset.prod_univ_sum (fun i ↦ ({⌊x i⌋, ⌊x i⌋ + 1} : Finset ℤ))
-    (fun i n ↦ max (1 - |x i - (n : ℝ)|) 0)]
+    (fun i n ↦ hatFunction (x i - (n : ℝ)))]
   simp only [sum_hat_pair, Finset.prod_const_one]
 
 /-- At a lattice point, exactly its own hat has weight one. -/
@@ -139,11 +131,10 @@ theorem latticeHatWeight_intCast (n m : ι → ℤ) :
   · subst n
     simp [latticeHatWeight_def]
   · obtain ⟨i, hi⟩ := Function.ne_iff.mp h
-    have ha : 1 ≤ |(m i : ℝ) - n i| := by
-      have h : (1 : ℤ) ≤ |m i - n i| := Int.one_le_abs (sub_ne_zero.mpr hi.symm)
-      exact_mod_cast h
+    rw [latticeHatWeight_def]
     apply Finset.prod_eq_zero (Finset.mem_univ i)
-    exact max_eq_right (by linarith)
+    simpa only [Int.cast_sub] using
+      hatFunction_intCast_eq_zero (sub_ne_zero.mpr hi.symm)
 
 section Algebra
 
@@ -167,10 +158,8 @@ theorem latticeHatExtension_eq_sum_vertices [DecidableEq ι] (a : (ι → ℤ) �
         latticeHatWeight n x • a n := by
   classical
   apply finsum_eq_sum_of_support_subset
-  intro n hn
-  have hw : latticeHatWeight n x ≠ 0 := fun h ↦ hn (by simp [h])
-  simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton]
-  exact fun i ↦ hat_support_unitInterval (hx i) ((latticeHatWeight_ne_zero_iff n x).mp hw i)
+  exact (support_smul_subset_left _ _).trans
+    (support_latticeHatWeight_subset_vertices b hx)
 
 /-- Interpolation at any point uses the vertices of the cube based at its coordinate floors. -/
 theorem latticeHatExtension_eq_sum_floor_vertices [DecidableEq ι]
@@ -188,16 +177,16 @@ theorem latticeHatWeight_of_mem_unitCube (b n : ι → ℤ) {x : ι → ℝ}
     latticeHatWeight n x =
       ∏ i, if n i = b i then (b i : ℝ) + 1 - x i else x i - b i := by
   classical
+  rw [latticeHatWeight_def]
   apply Finset.prod_congr rfl
   intro i _
+  have h0 := sub_nonneg.mpr (hx i).1
+  have h1 : x i - b i ≤ 1 := by linarith [(hx i).2]
   rcases hn i with h | h
-  · rw [h, ite_eq_left rfl, abs_of_nonneg (sub_nonneg.mpr (hx i).1),
-      max_eq_left (by linarith [(hx i).2])]
+  · rw [h, ite_eq_left rfl, hatFunction_of_mem_Icc h0 h1]
     ring
   · rw [h, ite_eq_right (by omega)]
-    push_cast
-    rw [abs_of_nonpos (by linarith [(hx i).2]), max_eq_left (by linarith [(hx i).1])]
-    ring
+    simpa only [Int.cast_add, Int.cast_one, ← sub_sub] using hatFunction_sub_one h0 h1
 
 /-- Tensor-hat interpolation is continuous for arbitrary lattice data. -/
 @[fun_prop]
