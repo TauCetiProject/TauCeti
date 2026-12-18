@@ -86,10 +86,8 @@ instance instAdditiveProjResFunctor (H : Subgroup G) [H.FiniteIndex] :
 /-- Subgroup restriction on finitely generated projective modules is conflation-exact. -/
 theorem isConflationExact_projResFunctor (H : Subgroup G) [H.FiniteIndex] :
     (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
-      (finiteProjectiveModulesExactStructure k[H]) (projResFunctor k H) := by
-  rw [finiteProjectiveModulesExactStructure_eq_split,
-    finiteProjectiveModulesExactStructure_eq_split]
-  exact ExactStructure.isConflationExact_split _
+      (finiteProjectiveModulesExactStructure k[H]) (projResFunctor k H) :=
+  isConflationExact_finiteProjectiveModules_of_additive _
 
 /-- The subgroup restriction homomorphism `TauCeti.projResK0` is the map on `K₀` induced
 by `TauCeti.projResFunctor` via `TauCeti.ExactK0.map`: both send the class of a projective

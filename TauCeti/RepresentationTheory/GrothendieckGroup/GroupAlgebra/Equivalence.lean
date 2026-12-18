@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.RepresentationTheory.FDRep.Equivalence
 public import TauCeti.RepresentationTheory.GrothendieckGroup.FDRep
-import TauCeti.RepresentationTheory.OfModule
 
 /-!
 # Exactness of the representation/module equivalence

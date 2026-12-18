@@ -144,7 +144,7 @@ finite-dimensional representations: it is the composite of the inclusion
 `TauCeti.fdRepEquivalence`, copied onto the chosen objects `P.projObjToFDRep` along
 `TauCeti.projToFDRepObjIso`. Its object rule is `P.projObjToFDRep` and its morphism rule
 is transport along those isomorphisms. -/
-noncomputable def projToFDRepFunctor :
+@[expose] noncomputable def projToFDRepFunctor :
     (finiteProjectiveModules k[G]).FullSubcategory ⥤ FDRep k G :=
   ((ObjectProperty.ιOfLE (finiteProjectiveModules_le_finiteModules k[G])) ⋙
     (fdRepEquivalence k G).inverse).copyObj
@@ -153,7 +153,7 @@ noncomputable def projToFDRepFunctor :
 
 /-- The natural comparison between the equivalence composite and
 `TauCeti.projToFDRepFunctor`, extending `projObjToFDRepIso` to functors. -/
-noncomputable def projToFDRepFunctorIso :
+@[expose] noncomputable def projToFDRepFunctorIso :
     (ObjectProperty.ιOfLE (finiteProjectiveModules_le_finiteModules k[G]) ⋙
       (fdRepEquivalence k G).inverse) ≅ projToFDRepFunctor :=
   Functor.isoCopyObj
@@ -161,6 +161,21 @@ noncomputable def projToFDRepFunctorIso :
       (fdRepEquivalence k G).inverse)
     (fun P : (finiteProjectiveModules k[G]).FullSubcategory ↦ P.projObjToFDRep)
     (projToFDRepObjIso (k := k) (G := G))
+
+/-- Components of `TauCeti.projToFDRepFunctorIso` are the object isomorphisms. -/
+@[simp]
+theorem projToFDRepFunctorIso_hom_app
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    projToFDRepFunctorIso.hom.app P = (projToFDRepObjIso P).hom :=
+  rfl
+
+/-- Components of the inverse of `TauCeti.projToFDRepFunctorIso` are the inverse object
+isomorphisms. -/
+@[simp]
+theorem projToFDRepFunctorIso_inv_app
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    projToFDRepFunctorIso.inv.app P = (projToFDRepObjIso P).inv :=
+  rfl
 
 instance instAdditiveProjToFDRepFunctor : (projToFDRepFunctor (k := k) (G := G)).Additive :=
   Functor.additive_of_iso projToFDRepFunctorIso
@@ -238,7 +253,7 @@ theorem projToFDRepFunctor_tensorLeft_toModuleMonoidAlgebra_obj_eq_tensorProjObj
 
 /-- Diagonal tensor product with a fixed finite-dimensional representation `V`, as a
 functor from finitely generated projective `k[G]`-modules to themselves. -/
-noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) [Module.Projective k V] :
+@[expose] noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) [Module.Projective k V] :
     (finiteProjectiveModules k[G]).FullSubcategory ⥤
       (finiteProjectiveModules k[G]).FullSubcategory :=
   (finiteProjectiveModules k[G]).lift
@@ -254,6 +269,14 @@ instance instAdditiveFdRepTensorLeftProjFunctor (V : FDRep k G) [Module.Projecti
     inferInstanceAs (projToFDRepFunctor ⋙ tensorLeft V ⋙
       forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u}).Additive
   exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[G]).ι
+
+/-- Tensoring with a fixed finite-dimensional representation preserves conflations of
+finitely generated projective modules: every additive functor between them does, by
+`TauCeti.isConflationExact_finiteProjectiveModules_of_additive`. -/
+theorem isConflationExact_fdRepTensorLeftProjFunctor (V : FDRep k G) [Module.Projective k V] :
+    (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
+      (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorLeftProjFunctor V) :=
+  isConflationExact_finiteProjectiveModules_of_additive _
 
 /-- Composing `TauCeti.fdRepTensorLeftProjFunctor V` with the inclusion of finitely
 generated projective modules into all finitely generated modules recovers the composite
@@ -328,7 +351,7 @@ noncomputable def fdRepTensorRightProjFunctorObjIso
 morphism `f : V ⟶ W` of representations: whiskering the tensor morphism
 `(curriedTensor (FDRep k G)).map f` on the left by `TauCeti.projToFDRepFunctor` and on
 the right by forgetting to `Rep` and passing to group-algebra modules. -/
-private noncomputable def fdRepTensorLeftProjFunctorMapNatTrans {V W : FDRep k G} (f : V ⟶ W) :
+noncomputable def fdRepTensorLeftProjFunctorMapNatTrans {V W : FDRep k G} (f : V ⟶ W) :
     (projToFDRepFunctor ⋙ tensorLeft V ⋙ forget₂ (FDRep k G) (Rep.{u} k G) ⋙
       Rep.toModuleMonoidAlgebra.{u, u, u}) ⟶
     (projToFDRepFunctor ⋙ tensorLeft W ⋙ forget₂ (FDRep k G) (Rep.{u} k G) ⋙
@@ -341,12 +364,18 @@ private noncomputable def fdRepTensorLeftProjFunctorMapNatTrans {V W : FDRep k G
 modules induced by a morphism `f : V ⟶ W` of representations: its component at `P` is
 the morphism of group-algebra modules given by
 `TauCeti.fdRepTensorLeftProjFunctorMapNatTrans f` at `P`. -/
-private noncomputable def fdRepTensorBifunctorMapNatTrans {V W : FDRep k G} (f : V ⟶ W) :
+@[expose] noncomputable def fdRepTensorBifunctorMapNatTrans {V W : FDRep k G} (f : V ⟶ W) :
     fdRepTensorLeftProjFunctor V ⟶ fdRepTensorLeftProjFunctor W where
   app P := ObjectProperty.homMk ((fdRepTensorLeftProjFunctorMapNatTrans f).app P)
   naturality {P Q} g := by
     apply ObjectProperty.hom_ext
     exact (fdRepTensorLeftProjFunctorMapNatTrans f).naturality g
+
+private theorem fdRepTensorBifunctorMapNatTrans_app_hom {V W : FDRep k G} (f : V ⟶ W)
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    ((fdRepTensorBifunctorMapNatTrans f).app P).hom =
+      (fdRepTensorLeftProjFunctorMapNatTrans f).app P :=
+  rfl
 
 /-- The diagonal tensor bifunctor from representations and finitely generated projective
 modules to finitely generated projective modules, built from
@@ -354,7 +383,7 @@ modules to finitely generated projective modules, built from
 `TauCeti.fdRepTensorLeftProjFunctor V`, and its slice at a projective module `P` is
 isomorphic to `TauCeti.fdRepTensorRightProjFunctor P` (see
 `TauCeti.fdRepTensorBifunctorFlipIsoRight`). -/
-noncomputable def fdRepTensorBifunctor :
+@[expose] noncomputable def fdRepTensorBifunctor :
     FDRep k G ⥤ (finiteProjectiveModules k[G]).FullSubcategory ⥤
       (finiteProjectiveModules k[G]).FullSubcategory where
   obj V := fdRepTensorLeftProjFunctor V
@@ -363,33 +392,38 @@ noncomputable def fdRepTensorBifunctor :
     apply NatTrans.ext
     funext P
     apply ObjectProperty.hom_ext
-    change (fdRepTensorLeftProjFunctorMapNatTrans (𝟙 V)).app P =
-      𝟙 (Rep.toModuleMonoidAlgebra.obj ((forget₂ (FDRep k G) (Rep k G)).obj
-        (V ⊗ projToFDRepFunctor.obj P)))
+    rw [fdRepTensorBifunctorMapNatTrans_app_hom]
     simp [fdRepTensorLeftProjFunctorMapNatTrans]
+    rfl
   map_comp f g := by
     apply NatTrans.ext
     funext P
     apply ObjectProperty.hom_ext
-    change (fdRepTensorLeftProjFunctorMapNatTrans (f ≫ g)).app P =
-      (fdRepTensorLeftProjFunctorMapNatTrans f).app P ≫
-        (fdRepTensorLeftProjFunctorMapNatTrans g).app P
+    rw [fdRepTensorBifunctorMapNatTrans_app_hom]
     simp [fdRepTensorLeftProjFunctorMapNatTrans]
+    rfl
 
-instance (V : FDRep k G) : (fdRepTensorBifunctor.obj V).Additive where
-  map_add {X Y} f g := by
-    change (fdRepTensorLeftProjFunctor V).map (f + g) =
-      (fdRepTensorLeftProjFunctor V).map f + (fdRepTensorLeftProjFunctor V).map g
-    exact Functor.map_add (fdRepTensorLeftProjFunctor V)
+/-- The component at `P` of the image of `f` under `TauCeti.fdRepTensorBifunctor`, as a morphism
+of modules, is the component at `P` of the whiskered curried tensor map. -/
+@[simp]
+theorem fdRepTensorBifunctor_map_app_hom {V W : FDRep k G} (f : V ⟶ W)
+    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
+    ((fdRepTensorBifunctor.map f).app P).hom =
+      (fdRepTensorLeftProjFunctorMapNatTrans f).app P :=
+  rfl
+
+instance (V : FDRep k G) : (fdRepTensorBifunctor.obj V).Additive :=
+  inferInstanceAs (fdRepTensorLeftProjFunctor V).Additive
 
 instance (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     (fdRepTensorBifunctor.flip.obj P).Additive where
   map_add {V W} f g := by
     apply ObjectProperty.hom_ext
-    change (fdRepTensorLeftProjFunctorMapNatTrans (f + g)).app P =
-      (fdRepTensorLeftProjFunctorMapNatTrans f).app P +
-        (fdRepTensorLeftProjFunctorMapNatTrans g).app P
+    change ((fdRepTensorBifunctor.map (f + g)).app P).hom =
+      ((fdRepTensorBifunctor.map f).app P).hom + ((fdRepTensorBifunctor.map g).app P).hom
+    simp only [fdRepTensorBifunctor_map_app_hom]
     simp [fdRepTensorLeftProjFunctorMapNatTrans]
+    rfl
 
 /-- The object of the slice of `TauCeti.fdRepTensorBifunctor` at a projective module `P`,
 at a representation `V`, is `V.tensorProjObj P`: this is
@@ -419,6 +453,12 @@ noncomputable def fdRepTensorBifunctorFlipIsoRight
     (fun V ↦ (fdRepTensorRightProjFunctorObjIso P V) ≪≫
       (fdRepTensorBifunctorFlipObjIso P V).symm)
     (fun {V W} f ↦ by
+      -- Both isomorphisms are `eqToHom`s between propositionally (not definitionally) equal
+      -- module objects, so the naturality square is an equation between morphisms with
+      -- different syntactic types. `erw` is needed to unfold `eqToIso.inv` under the
+      -- `ObjectProperty.isoMk` wrapper, and the closing `rfl` identifies the two whiskered
+      -- tensor morphisms, which agree definitionally but not syntactically; a `simp`-normal
+      -- form does not exist for these dependent `eqToHom` composites.
       apply ObjectProperty.hom_ext
       simp only [fdRepTensorRightProjFunctor, FGModuleCat.obj_carrier,
         ObjectProperty.lift_obj_obj, Functor.comp_obj, Functor.flip_obj_obj,
@@ -437,15 +477,6 @@ noncomputable def fdRepTensorBifunctorFlipIsoRight
       simp only [CategoryTheory.Category.assoc]
       refine (conj_eqToHom_iff_heq _ _ _ ?_).mpr HEq.rfl
       rfl)
-
-/-- The slice of `TauCeti.fdRepTensorBifunctor` at a representation is
-conflation-exact: every conflation of finitely generated projective modules
-splits, and every additive functor preserves split conflations. -/
-theorem isConflationExact_fdRepTensorBifunctor_obj (V : FDRep k G) :
-    (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
-      (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorBifunctor.obj V) := by
-  rw [finiteProjectiveModulesExactStructure_eq_split]
-  exact ExactStructure.isConflationExact_split _
 
 end TensorProjFunctorsField
 

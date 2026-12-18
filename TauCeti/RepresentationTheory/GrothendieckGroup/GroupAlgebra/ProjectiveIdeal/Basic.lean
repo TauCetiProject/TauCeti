@@ -115,15 +115,6 @@ theorem isConflationExact_fdRepTensorRightProjFunctor
         (eqToIso (fdRepEquivalence_functor_comp_ι k G))).trans
         (S.mapNatIso (fdRepTensorRightProjFunctorCompιIso P).symm)) h2⟩
 
-/-- Tensoring with a fixed finite-dimensional representation preserves conflations of
-finitely generated projective modules: every conflation of projective modules splits,
-and every additive functor preserves split conflations. -/
-theorem isConflationExact_fdRepTensorLeftProjFunctor (V : FDRep k G) :
-    (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
-      (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorLeftProjFunctor V) := by
-  rw [finiteProjectiveModulesExactStructure_eq_split]
-  exact ExactStructure.isConflationExact_split _
-
 variable (k G) in
 /-- Biadditive action homomorphism `G₀(k[G]) →+ K₀(proj k[G]) →+ K₀(proj k[G])` induced by
 diagonal tensoring of representations with finitely generated projective `k[G]`-modules. -/
@@ -134,7 +125,8 @@ noncomputable def groupAlgebraProjSMulHom :
   (ExactK0.map₂.{u, u, u, u, u, u, u + 1, u + 1, u + 1} fdRepTensorBifunctor
     (fun P ↦ (isConflationExact_fdRepTensorRightProjFunctor P).of_iso
       (fdRepTensorBifunctorFlipIsoRight P))
-    (fun V ↦ isConflationExact_fdRepTensorBifunctor_obj V)).comp
+    (fun V ↦
+      isConflationExact_finiteProjectiveModules_of_additive (fdRepTensorBifunctor.obj V))).comp
       (fdRepK0RingEquiv k G).symm.toAddMonoidHom
 
 /-- On generator classes `[V]` and `[P]`, `groupAlgebraProjSMulHom` sends `([V], [P])` to

@@ -291,6 +291,19 @@ theorem finiteProjectiveModulesExactStructure_eq_split :
       ExactStructure.split (finiteProjectiveModules R).FullSubcategory :=
   ExactStructure.fullSubcategory_eq_split (finiteProjectiveModules_le_isProjective R)
 
+/-- Every additive functor between the categories of finitely generated projective modules over
+two rings is conflation-exact for their exact structures: both are the split structure, by
+`TauCeti.finiteProjectiveModulesExactStructure_eq_split`, and additive functors preserve split
+conflations. -/
+theorem isConflationExact_finiteProjectiveModules_of_additive {A B : Type u} [Ring A] [Ring B]
+    (F : (finiteProjectiveModules A).FullSubcategory ⥤ (finiteProjectiveModules B).FullSubcategory)
+    [F.Additive] :
+    (finiteProjectiveModulesExactStructure A).IsConflationExact
+      (finiteProjectiveModulesExactStructure B) F := by
+  rw [finiteProjectiveModulesExactStructure_eq_split,
+    finiteProjectiveModulesExactStructure_eq_split]
+  exact ExactStructure.isConflationExact_split _
+
 /-- The comparison from split to exact `K₀` of the finitely generated projective modules is
 injective, because their exact structure is the split one. -/
 theorem fromSplit_finiteProjectiveModules_injective :
