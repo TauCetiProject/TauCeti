@@ -75,40 +75,32 @@ lemma binaryCofan_inl :
 lemma binaryCofan_inr :
     (binaryCofan A B).inr = CommHopfAlgCat.ofHom TauCeti.Bialgebra.TensorProduct.includeRight := rfl
 
+/-- Two maps out of the tensor-product cofan are equal if they agree after both inclusions.
+`BinaryCofan.IsColimit.hom_ext` gives this for every colimit cofan; this lemma proves the
+uniqueness step of `binaryCofanIsColimit`. -/
+private lemma binaryCofan_hom_ext {T : CommHopfAlgCat.{v} R} {m m' : (binaryCofan A B).pt ⟶ T}
+    (h₁ : (binaryCofan A B).inl ≫ m = (binaryCofan A B).inl ≫ m')
+    (h₂ : (binaryCofan A B).inr ≫ m = (binaryCofan A B).inr ≫ m') : m = m' := by
+  ext1
+  refine BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext ?_ ?_
+  -- `(inl ≫ m).hom` is `m.hom.comp inl.hom` by definition (`CommHopfAlgCat.hom_comp` and
+  -- `BialgHom.comp_toAlgHom` are `rfl`), so `exact` matches `h₁` and `h₂` with the goals.
+  · rw [← TauCeti.Bialgebra.TensorProduct.includeLeft_toAlgHom]
+    exact congr(($h₁).hom.toAlgHom)
+  · rw [← TauCeti.Bialgebra.TensorProduct.includeRight_toAlgHom]
+    exact congr(($h₂).hom.toAlgHom)
+
 /-- The tensor-product cofan is a coproduct. Two maps `f : A ⟶ T` and `g : B ⟶ T` extend to
-`x ⊗ₜ y ↦ f x * g y`, and this extension is unique because the pure tensors
-`x ⊗ₜ y = (x ⊗ₜ 1) * (1 ⊗ₜ y)` span `A ⊗[R] B`. -/
+`x ⊗ₜ y ↦ f x * g y`. The extension is unique because two maps out of `A ⊗[R] B` that agree after
+both inclusions are equal (`Algebra.TensorProduct.ext`). -/
 noncomputable def binaryCofanIsColimit : IsColimit (binaryCofan A B) :=
   BinaryCofan.IsColimit.mk _
     (fun f g ↦ CommHopfAlgCat.ofHom ((Bialgebra.mulBialgHom R _).comp
       (Bialgebra.TensorProduct.map f.hom g.hom)))
     (fun f g ↦ by ext x; simp)
     (fun f g ↦ by ext y; simp)
-    (by
-      -- Destructure `m` to see it as a bialgebra map on `A ⊗[R] B`, as in Mathlib's
-      -- `CommRingCat.coproductCoconeIsColimit`.
-      rintro T f g ⟨m : A ⊗[R] B →ₐc[R] T⟩ hm₁ hm₂
-      change CommHopfAlgCat.ofHom m = _
-      apply CommHopfAlgCat.hom_ext
-      refine BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun x y ↦ ?_
-      -- `{ hom' := m }.hom` is `m` by definition, which `exact` sees.
-      have h₁ : m (x ⊗ₜ 1) = f.hom x := by
-        have h := congr(($hm₁).hom x)
-        simp only [binaryCofan_pt, binaryCofan_inl, CommHopfAlgCat.hom_comp,
-          ConcreteCategory.hom_ofHom, BialgHom.comp_apply,
-          TauCeti.Bialgebra.TensorProduct.includeLeft_apply] at h
-        exact h
-      have h₂ : m (1 ⊗ₜ y) = g.hom y := by
-        have h := congr(($hm₂).hom y)
-        simp only [binaryCofan_pt, binaryCofan_inr, CommHopfAlgCat.hom_comp,
-          ConcreteCategory.hom_ofHom, BialgHom.comp_apply,
-          TauCeti.Bialgebra.TensorProduct.includeRight_apply] at h
-        exact h
-      have hxy : x ⊗ₜ[R] y = (x ⊗ₜ[R] (1 : B)) * ((1 : A) ⊗ₜ[R] y) := by
-        rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-      simp only [CommHopfAlgCat.hom_ofHom, BialgHom.coe_toAlgHom]
-      rw [hxy, map_mul, map_mul, h₁, h₂]
-      simp)
+    (fun f g m hm₁ hm₂ ↦
+      binaryCofan_hom_ext A B (hm₁.trans (by ext x; simp)) (hm₂.trans (by ext y; simp)))
 
 -- Not `@[simp]`: `binaryCofan_pt` and `BinaryCofan.mk_pt` rewrite the objects of the extension
 -- map on the left-hand side, so `simp` cannot use this lemma. Use it with `rw`.
