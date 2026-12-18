@@ -37,6 +37,8 @@ This file records general-purpose facts about open subsets of schemes.
   used to compute cohomology by Čech complexes, again have affine nonempty finite intersections.
 * `AlgebraicGeometry.Scheme.Opens.isAffineOpen_ι_preimage_iff`: the inverse image of `V` in an
   open subscheme `U` is affine exactly when `V ⊓ U` is.
+* `AlgebraicGeometry.Scheme.Hom.isAffineOpen_preimage_of_le`: the inverse image of an open
+  with affine inclusion is affine if it lies in an affine open of the source.
 * `AlgebraicGeometry.Scheme.Hom.iSup_affineOpens_le_preimage_eq_top`: the affine opens of `X`
   which a morphism `X ⟶ Y` maps into an affine open of `Y` cover `X`.
 * `AlgebraicGeometry.Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIsoSpecAway_hom`:
@@ -243,6 +245,18 @@ lemma _root_.AlgebraicGeometry.Scheme.Opens.isAffineOpen_ι_preimage_iff (U V : 
   rw [← U.ι.isAffineOpen_iff_of_isOpenImmersion, Scheme.Hom.image_preimage_eq_opensRange_inf,
     Scheme.Opens.opensRange_ι, inf_comm]
 
+/-- A preimage under a scheme morphism is affine if the inclusion of the target open is
+affine and the preimage is contained in an affine open of the source. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isAffineOpen_preimage_of_le {Y : Scheme.{u}}
+    (f : Y ⟶ X) {U : Y.Opens} {W : X.Opens} (hU : IsAffineOpen U)
+    (hle : f ⁻¹ᵁ W ≤ U) [IsAffineHom W.ι] : IsAffineOpen (f ⁻¹ᵁ W) := by
+  let V := f ⁻¹ᵁ W
+  have : IsAffineHom V.ι :=
+    MorphismProperty.of_isPullback (P := @IsAffineHom) (isPullback_morphismRestrict f W)
+      inferInstance
+  have hVU : V ≤ U := hle
+  simpa only [inf_eq_right.mpr hVU] using (V.isAffineOpen_ι_preimage_iff U).mp (hU.preimage V.ι)
+
 /-- An affine open in a scheme with affine diagonal has affine inclusion. -/
 lemma _root_.AlgebraicGeometry.IsAffineOpen.isAffineHom_ι (hU : IsAffineOpen U)
     [IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from X))] : IsAffineHom U.ι :=
@@ -275,13 +289,20 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_finite_linearOrder_cover_isAffine
     fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i),
     𝒰.iSup_opensRange⟩
 
+/-- Applying the identity to a smaller open is the restriction map. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.id_appLE (X : Scheme.{u}) {U V : X.Opens}
+    (h : V ≤ U) : (𝟙 X : X ⟶ X).appLE U V h = X.presheaf.map (homOfLE h).op := by
+  simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
+  exact Category.id_comp _
+
 /-- If an endomorphism `f` of `X` equals the identity, then so does each of its restriction maps
 `Γ(X, U) ⟶ Γ(X, U)`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_eq_id_of_eq_id {f : X ⟶ X}
     (hf : f = 𝟙 X) (U : X.Opens) (e : U ≤ f ⁻¹ᵁ U) : f.appLE U U e = 𝟙 _ := by
   subst hf
-  rw [Scheme.Hom.appLE, Scheme.Hom.id_app]
-  exact (Category.id_comp _).trans (X.presheaf.map_id _)
+  rw [Scheme.Hom.id_appLE X (le_refl U)]
+  exact X.presheaf.map_id _
 
 /-- Pulling a section to a nested open and identifying its top sections is restriction to
 that open. -/
