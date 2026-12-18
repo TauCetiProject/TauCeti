@@ -409,8 +409,8 @@ theorem isRegularValue_of_manifoldMorseIndex_eq_finrank {φ : M → M'}
   have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 hx₁) hind₁
   obtain ⟨a, -, hya⟩ := hX₀.exists_mem_unstableSet y
-  have ht := (isMorseSmaleMap_iff.1 h) ⟨hya, show φ y ∈ hX₁.flow.stableSet x₁ by
-    rw [hs, hy]; exact mem_singleton _⟩
+  have ht := (isMorseSmaleMap_iff.1 h) (b := x₁)
+    ⟨hya, mem_preimage.2 (by rw [hs, hy]; exact mem_singleton _)⟩
   have hb : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet x₁) (φ y)) = ⊥ := by
     rw [hs, hy, span_mtangentConeAt_singleton]
   rw [hb, sup_bot_eq] at ht
