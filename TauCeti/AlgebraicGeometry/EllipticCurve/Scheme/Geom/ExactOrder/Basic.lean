@@ -16,6 +16,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.CategoryTheory.Comma.Over.StrictInitial
 import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # Points of exact order `N` on an elliptic curve
@@ -44,6 +46,9 @@ The main theorem is that a point of exact order `N` is killed by `N`
 (`EllipticCurveGeom.IsOfExactOrder.comp_mulBy_eq_one`). This holds over every base, including
 nonreduced ones, with no finiteness or rank hypothesis on `D`.
 
+Multiplying an `N`-torsion point by a unit modulo `N` permutes its multiples with their
+multiplicities. In particular it preserves exact order, even when `N` is not invertible on `S`.
+
 Points of exact order `N` are stable under base change
 (`EllipticCurveGeom.IsOfExactOrder.pointsPullback`): along a pullback square of elliptic curves,
 the divisor `[P'] + ⋯ + [NP']` of the base change `P'` of `P` is the inverse image of
@@ -65,6 +70,10 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_iff_of_multiplesDivisor_eq`:
+  exact order can be checked on any ideal sheaf equal to the multiples divisor.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.of_multiplesDivisor_eq`: points with
+  the same multiples divisor have the same Drinfeld exact order at that level.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_iff`: the closed-subgroup criterion
   for `IsOfExactOrder`, in terms of the ideal sheaf of `[P] + ⋯ + [NP]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_pointsDivisor`:
@@ -78,6 +87,12 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pow_eq_one`: a point of exact order
   `N` is killed by `N`; `IsOfExactOrder.comp_mulBy_eq_one` is the same statement for
   multiplication by `N`, which places the point in `E[N]`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_eq_pointsDivisor_of_isUnit`: for
+  `N ≠ 0`, the image of a generator of `ℤ/Nℤ` gives the divisor of the full family of images.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_zpow`: a unit modulo `N` preserves
+  the multiples divisor of an `N`-torsion point.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.zpow`: a unit modulo `N` preserves
+  exact order `N`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_one_iff`: the only point of exact
   order one is the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_pointsPullback`: the divisor
@@ -137,6 +152,24 @@ theorem isOfExactOrder_def {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : 
           Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
             Over.mk E.structureMap) :=
   Iff.rfl
+
+/-- If the multiples divisor of `P` at level `N` equals `D`, then `P` has exact order `N` exactly
+when the closed subscheme cut out by `D` is a subgroup scheme of `E`. -/
+theorem isOfExactOrder_iff_of_multiplesDivisor_eq {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    {N : ℕ} {D : E.carrier.IdealSheafData} (hD : E.multiplesDivisor P N = D) :
+    E.IsOfExactOrder P N ↔
+      ∃ _ : GrpObj (Over.mk (D.subschemeι ≫ E.structureMap)),
+        IsMonHom (Over.homMk D.subschemeι :
+          Over.mk (D.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) := by
+  subst hD
+  exact isOfExactOrder_def
+
+/-- If `P` has Drinfeld exact order `N` and `Q` has the same multiples divisor at level `N`,
+then `Q` also has exact order `N`. -/
+theorem IsOfExactOrder.of_multiplesDivisor_eq {P Q : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    {N : ℕ} (h : E.IsOfExactOrder P N)
+    (hD : E.multiplesDivisor Q N = E.multiplesDivisor P N) : E.IsOfExactOrder Q N :=
+  (isOfExactOrder_iff_of_multiplesDivisor_eq hD).mpr (isOfExactOrder_def.mp h)
 
 /-- Over an empty base every object of `Over S` is a group object and every morphism to a group
 object is a monoid homomorphism, so every point has exact order `N`. -/
@@ -310,6 +343,39 @@ theorem IsOfExactOrder.comp_mulBy_eq_one {P : 𝟙_ (Over S) ⟶ Over.mk E.struc
     (h : E.IsOfExactOrder P N) : P ≫ E.mulBy N = 1 := by
   rw [EllipticCurveGeom.comp_mulBy, zpow_natCast, h.pow_eq_one]
 
+/-! ### Multiplication by units modulo `N` -/
+
+/-- For `N ≠ 0` and a homomorphism `φ : ℤ/Nℤ → E(S)`, the multiples divisor of the image of
+any generator is the divisor of the whole family `φ`, counted with multiplicities. -/
+theorem multiplesDivisor_eq_pointsDivisor_of_isUnit {N : ℕ} [NeZero N]
+    (φ : Multiplicative (ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    {a : ZMod N} (ha : IsUnit a) :
+    E.multiplesDivisor (φ (.ofAdd a)) N = E.pointsDivisor φ := by
+  -- The permutation i ↦ (i + 1) * a starts the multiples at 1 and changes the generator.
+  let e := ((Equiv.addRight (1 : ZMod N)).trans ha.unit.mulRight).trans Multiplicative.ofAdd
+  rw [← E.pointsDivisor_comp_equiv φ e, pointsDivisor_def, multiplesDivisor,
+    ← ZMod.prod_val_eq_prod_range (n := N)]
+  simp [e, ← map_pow, ← ofAdd_nsmul, nsmul_eq_mul]
+
+/-- Multiplication by any integer prime to `N` preserves the divisor `[P] + ⋯ + [NP]` of a
+point killed by `N`. -/
+theorem multiplesDivisor_zpow {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : ℕ}
+    (hP : P ^ N = 1) {m : ℤ} (hm : IsUnit (m : ZMod N)) :
+    E.multiplesDivisor (P ^ m) N = E.multiplesDivisor P N := by
+  by_cases hN : N = 0
+  · simp [hN]
+  have : NeZero N := ⟨hN⟩
+  let φ := zmodLift P hP (fun _ ↦ Group.isUnit P)
+  simpa only [φ, zmodLift_ofAdd_intCast, zmodLift_ofAdd_one] using
+    (multiplesDivisor_eq_pointsDivisor_of_isUnit φ hm).trans
+      (multiplesDivisor_eq_pointsDivisor_of_isUnit φ isUnit_one).symm
+
+/-- Multiplication by any integer prime to `N` preserves Drinfeld exact order `N`. -/
+theorem IsOfExactOrder.zpow {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : ℕ}
+    (h : E.IsOfExactOrder P N) {m : ℤ} (hm : IsUnit (m : ZMod N)) :
+    E.IsOfExactOrder (P ^ m) N :=
+  h.of_multiplesDivisor_eq (multiplesDivisor_zpow h.pow_eq_one hm)
+
 /-! ### Exact order one -/
 
 /-- **The points of exact order one**: an `S`-point of `E` has exact order one exactly when it is
@@ -368,13 +434,8 @@ theorem multiplesDivisor_pointsPullback (P : 𝟙_ (Over S) ⟶ Over.mk E.struct
 `P` of `E` has exact order `N`, then so does its base change, the `S'`-point `P'` of `E'`. -/
 theorem IsOfExactOrder.pointsPullback {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : ℕ}
     (h : E.IsOfExactOrder P N) : E'.IsOfExactOrder (pointsPullback hg h0 P) N := by
-  -- The divisor cannot be rewritten in place, since the types in `IsOfExactOrder` depend on it.
-  have key (D : E'.carrier.IdealSheafData) (hD : D = (E.multiplesDivisor P N).comap g) :
-      ∃ _ : GrpObj (Over.mk (D.subschemeι ≫ E'.structureMap)),
-        IsMonHom (Over.homMk D.subschemeι :
-          Over.mk (D.subschemeι ≫ E'.structureMap) ⟶ Over.mk E'.structureMap) :=
-    hD ▸ exists_grpObj_isMonHom_comap hg h0 _ h
-  exact key _ (multiplesDivisor_pointsPullback hg h0 P N)
+  apply (isOfExactOrder_iff_of_multiplesDivisor_eq (multiplesDivisor_pointsPullback hg h0 P N)).mpr
+  exact exists_grpObj_isMonHom_comap hg h0 _ (isOfExactOrder_def.mp h)
 
 end BaseChange
 
@@ -414,17 +475,7 @@ theorem isOfExactOrder_pointsPullback_baseChange_iff (f : T ⟶ S)
     ext1
     apply pullback.hom_ext <;> simp [ε, e, i, g]
   rw [← Iso.exists_grpObj_isMonHom_iff ε hε]
-  -- The divisor cannot be rewritten in place, since the types in `IsOfExactOrder` depend on it.
-  have key (D' : (E.baseChange f).carrier.IdealSheafData)
-      (hD' : D' = (E.baseChange f).multiplesDivisor (pointsPullback hg h0 P) N) :
-      (E.baseChange f).IsOfExactOrder (pointsPullback hg h0 P) N ↔
-        ∃ _ : GrpObj (Over.mk (D'.subschemeι ≫ (E.baseChange f).structureMap)),
-          IsMonHom (Over.homMk D'.subschemeι :
-            Over.mk (D'.subschemeι ≫ (E.baseChange f).structureMap) ⟶
-              Over.mk (E.baseChange f).structureMap) := by
-    subst hD'
-    exact isOfExactOrder_def
-  rw [key _ (multiplesDivisor_pointsPullback hg h0 P N).symm]
+  rw [isOfExactOrder_iff_of_multiplesDivisor_eq (multiplesDivisor_pointsPullback hg h0 P N)]
   -- Composition with the isomorphism of group schemes `e` does not change the homomorphisms.
   refine ⟨fun ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ ⟨inferInstance, ?_⟩⟩
   -- The goal displays the `let`-bound inclusion `i` unfolded; restate it through `i` to rewrite.

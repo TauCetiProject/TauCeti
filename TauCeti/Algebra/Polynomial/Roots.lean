@@ -35,7 +35,10 @@ a nonzero polynomial is simple exactly when it is not a root of the derivative
 distinct roots gives the number of roots counted with multiplicity
 (`Polynomial.sum_rootMultiplicity_roots_toFinset_eq_card_roots`). So if
 `k ≤ f.rootMultiplicity a` for every `a` in a finite set `s`, then `k * #s ≤ f.natDegree`
-(`Polynomial.mul_card_le_natDegree_of_le_rootMultiplicity`).
+(`Polynomial.mul_card_le_natDegree_of_le_rootMultiplicity`). In particular a polynomial of positive
+degree takes a given value at most `natDegree` times
+(`Polynomial.card_le_natDegree_of_forall_eval_eq`), and a monic one that takes the value `c` at
+`natDegree` points is `∏ (X - a) + c` over these points (`Polynomial.Monic.eq_prod_X_sub_C_add_C`).
 
 Over an arbitrary commutative ring, distinct points are not enough (in `ZMod 4`, `2 * X` has the
 simple roots `0` and `2` but degree `1`), but points whose pairwise differences are units are: the
@@ -85,6 +88,9 @@ infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely ma
 their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
 The same bound refines finite covers by powered coordinate ratios into covers by ordinary
 coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
+
+Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
+the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
 -/
 
 public section
@@ -551,6 +557,41 @@ theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} 
   have hpos := (rootMultiplicity_pos hp).2 ht
   rw [← not_iff_not, not_not, ← (one_lt_rootMultiplicity_iff_isRoot hp).trans (and_iff_right ht)]
   omega
+
+/-- Over an ordered ring, every root of `p` has absolute value less than one more than the sum of
+the absolute values of the distinct roots of `p`. -/
+theorem abs_lt_sum_abs_roots_add_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
+    |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
+  (Finset.single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
+
+section EvalEq
+
+variable {R : Type*} [CommRing R] [IsDomain R] {p : R[X]} {c : R} {s : Finset R}
+
+/-- A polynomial of positive degree over a domain takes a given value at most `natDegree` times. -/
+theorem card_le_natDegree_of_forall_eval_eq (hp : 0 < p.natDegree) (h : ∀ a ∈ s, p.eval a = c) :
+    s.card ≤ p.natDegree := by
+  have h0 : p - C c ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by rwa [natDegree_sub_C])
+  rw [← natDegree_sub_C (a := c)]
+  refine card_le_degree_of_subset_roots fun a ha ↦ ?_
+  rw [mem_roots h0, IsRoot.def, eval_sub, eval_C, h a ha, sub_self]
+
+/-- A monic polynomial of positive degree over a domain that takes the value `c` at each point of a
+set `s` of at least `natDegree` points is `∏_{a ∈ s} (X - a) + c`. -/
+theorem Monic.eq_prod_X_sub_C_add_C (hm : p.Monic) (hp : 0 < p.natDegree)
+    (h : ∀ a ∈ s, p.eval a = c) (hs : p.natDegree ≤ s.card) :
+    p = ∏ a ∈ s, (X - C a) + C c := by
+  have hm' : (p - C c).Monic :=
+    hm.sub_of_left (degree_C_le.trans_lt (natDegree_pos_iff_degree_pos.mp hp))
+  rw [← sub_eq_iff_eq_add]
+  refine eq_of_monic_of_dvd_of_natDegree_le (monic_prod_X_sub_C _ _) hm' ?_ ?_
+  · refine (Multiset.prod_X_sub_C_dvd_iff_le_roots hm'.ne_zero s.val).mpr
+      ((Multiset.le_iff_subset s.nodup).mpr fun a ha ↦ ?_)
+    rw [mem_roots hm'.ne_zero, IsRoot.def, eval_sub, eval_C, h a ha, sub_self]
+  · rwa [natDegree_sub_C, natDegree_finsetProd_X_sub_C_eq_card]
+
+end EvalEq
 
 end Polynomial
 

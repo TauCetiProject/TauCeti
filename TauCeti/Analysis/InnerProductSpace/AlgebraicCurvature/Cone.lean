@@ -101,6 +101,9 @@ along every linear isometric embedding.
   analogues for the other four cones: the round ray lies in each interior.
 * `TauCeti.FourTensor.nonempty_interior_nonnegCurvatureOperatorCone` and its analogues for the
   other four cones: each cone has nonempty interior.
+* `TauCeti.FourTensor.kulkarniNomizu_innerₗ_mem_nonnegCurvatureOperatorCone`: the Kulkarni–Nomizu
+  product of a positive semidefinite symmetric form with the inner product has nonnegative
+  curvature operator.
 * `TauCeti.FourTensor.planeCurvature_mem_nonnegCurvatureOperatorCone` and
   `TauCeti.FourTensor.planeCurvature_add_planeCurvature_mem_frontier_nonnegCurvatureOperatorCone`:
   the curvature tensor of `S² × ℝⁿ⁻²` has nonnegative curvature operator, and that of `S² × S²`
@@ -441,6 +444,36 @@ theorem planeCurvature_mem_nonnegCurvatureOperatorCone (u v : V) :
   mem_nonnegCurvatureOperatorCone.mpr fun ω ↦ by
     rw [inner_curvatureEndomorphism_planeCurvature]
     exact sq_nonneg _
+
+/-- The Kulkarni–Nomizu product `h ⊙ g` of a positive semidefinite symmetric bilinear form `h`
+with the inner product `g` has nonnegative curvature operator: in an orthonormal eigenbasis `e` of
+`h`, with eigenvalues `αᵢ ≥ 0`, it is `∑ᵢ ∑ⱼ αᵢ planeCurvature (e i) (e j)`. Its curvature operator
+is `2 h♯ ∧ id`, so this is the positivity of `A ∧ id` for a positive semidefinite `A`. -/
+theorem kulkarniNomizu_innerₗ_mem_nonnegCurvatureOperatorCone {h : LinearMap.BilinForm ℝ V}
+    (hh : h.IsSymm) (hpos : ∀ u, 0 ≤ h u u) :
+    (⟨kulkarniNomizu h (innerₗ V), mem_algebraicCurvatureSubmodule.mpr
+      (isAlgebraicCurvature_kulkarniNomizu hh isSymm_innerₗ)⟩ :
+      algebraicCurvatureSubmodule V) ∈ nonnegCurvatureOperatorCone V := by
+  have hT := isSymmetric_bilinFormToEnd_iff.mpr hh
+  set e := hT.eigenvectorBasis rfl
+  set α := hT.eigenvalues rfl
+  have hh_e (i) (x : V) : h (e i) x = α i * ⟪e i, x⟫ := by
+    rw [← LinearMap.BilinForm.inner_bilinFormToEnd_left, hT.apply_eigenvectorBasis,
+      real_inner_smul_left, RCLike.ofReal_real_eq_id, id]
+  have hg_e (i) (x : V) : innerₗ V (e i) x = 1 * ⟪e i, x⟫ := by simp
+  have hα (i) : 0 ≤ α i := by
+    simpa [hh_e, real_inner_self_eq_norm_sq, e.orthonormal.1 i] using hpos (e i)
+  have hsum : (⟨kulkarniNomizu h (innerₗ V), mem_algebraicCurvatureSubmodule.mpr
+      (isAlgebraicCurvature_kulkarniNomizu hh isSymm_innerₗ)⟩ :
+      algebraicCurvatureSubmodule V) = ∑ i, ∑ j, (α i * 1) •
+        (⟨planeCurvature (e i) (e j), mem_algebraicCurvatureSubmodule.mpr
+          (isAlgebraicCurvature_planeCurvature _ _)⟩ : algebraicCurvatureSubmodule V) := by
+    ext1
+    simp [kulkarniNomizu_eq_sum_planeCurvature e hh_e hg_e]
+  rw [hsum]
+  exact Submodule.sum_mem (nonnegCurvatureOperatorCone V).toPointedCone fun i _ ↦
+    Submodule.sum_mem _ fun j _ ↦ (nonnegCurvatureOperatorCone V).toPointedCone.smul_mem
+      (by simpa using hα i) (planeCurvature_mem_nonnegCurvatureOperatorCone _ _)
 
 /-- The nonnegative-curvature-operator cone is salient: it contains no line through the origin. An
 algebraic curvature tensor whose curvature operator has vanishing quadratic form is zero, since the

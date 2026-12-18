@@ -16,6 +16,7 @@ public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # The subring and subfield fixed by an iterated Frobenius
@@ -61,6 +62,9 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   `𝔽_{p ^ m} ⊆ 𝔽_{p ^ k}` in the motivating case.
 * `TauCeti.frobeniusFixedSubring_inf` and `TauCeti.frobeniusFixedSubfield_inf`: the intersection
   of the fixed structures at exponents `m` and `n` is the one at `m.gcd n`.
+* `TauCeti.exists_unit_iterateFrobenius_eq_self_isUnit_sq_sub_one_of_four_le_enatCard`: a field
+  with at least four elements fixed by the `p ^ n`-power Frobenius has a fixed unit `s` with
+  `s ^ 2 - 1` a unit.
 * `TauCeti.map_mem_frobeniusFixedSubring` and `TauCeti.map_le_frobeniusFixedSubring`: a monoid
   homomorphism carries fixed elements to fixed elements, and a ring homomorphism maps the fixed
   subring into the fixed subring.
@@ -396,6 +400,19 @@ theorem frobeniusFixedSubfield_inf (m n : ℕ) :
   rw [Subfield.mem_inf]
   simp only [← Subfield.mem_toSubring, toSubring_frobeniusFixedSubfield]
   rw [← Subring.mem_inf, frobeniusFixedSubring_inf]
+
+/-- **A Frobenius-fixed unit `s` with `s ^ 2 - 1` a unit.** If at least four elements of a field
+`K`, finitely or infinitely many, are fixed by the `p ^ n`-power Frobenius, then some unit `s` of
+`K` is fixed by it and has `s ^ 2 - 1` a unit: any fixed element outside `{0, 1, -1}` works. The
+fields `𝔽₂` and `𝔽₃` have no such unit. -/
+theorem exists_unit_iterateFrobenius_eq_self_isUnit_sq_sub_one_of_four_le_enatCard
+    (hK : 4 ≤ ENat.card (frobeniusFixedSubfield K p n)) :
+    ∃ s : Kˣ, iterateFrobenius K p n s = s ∧ IsUnit ((s : K) ^ 2 - 1) := by
+  obtain ⟨a, ha0, ha1⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hK
+  have ha1' : (a : K) ^ 2 ≠ 1 := mod_cast ha1
+  exact ⟨Units.mk0 (a : K) (mod_cast ha0),
+    (iterateFrobenius_def ..).trans (mem_frobeniusFixedSubfield.mp a.property),
+    (sub_ne_zero.mpr ha1').isUnit⟩
 
 end Field
 

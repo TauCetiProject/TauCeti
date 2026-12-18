@@ -21,8 +21,6 @@ public section
 
 namespace TauCeti.Propositional.ThreeCNF
 
-open Std.Sat
-
 private inductive Slot
   | first | second | third | full
   deriving DecidableEq, Fintype

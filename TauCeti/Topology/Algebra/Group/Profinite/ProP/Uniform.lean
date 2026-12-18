@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 import TauCeti.Data.Nat.Pow
 
 /-!
@@ -575,13 +575,7 @@ theorem IsUniform.nonempty_continuousMulEquiv_pi_padicInt (hA : IsUniform p A) :
     Nonempty (A ≃ₜ* Multiplicative
       (Fin (topologicalGeneratorRankNat A hA.isTopologicallyFinitelyGenerated) → ℤ_[p])) := by
   have := hA.isMulTorsionFree
-  obtain ⟨r, ⟨e⟩⟩ := hA.isProP.exists_continuousMulEquiv_pi_padicInt
-    hA.isTopologicallyFinitelyGenerated
-  have hr : topologicalGeneratorRankNat A hA.isTopologicallyFinitelyGenerated = r := by
-    rw [topologicalGeneratorRankNat_congr e, topologicalGeneratorRankNat_multiplicative_pi_padicInt,
-      Nat.card_eq_fintype_card, Fintype.card_fin]
-  rw [hr]
-  exact ⟨e⟩
+  exact hA.isProP.nonempty_continuousMulEquiv_pi_padicInt hA.isTopologicallyFinitelyGenerated
 
 /-- **The commutative uniform groups are exactly the groups `ℤ_p ^ d`.** -/
 theorem isUniform_iff_exists_continuousMulEquiv_pi_padicInt :

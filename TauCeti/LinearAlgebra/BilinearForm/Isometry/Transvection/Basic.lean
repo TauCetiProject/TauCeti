@@ -183,6 +183,13 @@ theorem symplecticTransvectionHom_apply (v : M) (r : Multiplicative R) :
     hω.symplecticTransvectionHom v r = hω.symplecticTransvection v r.toAdd :=
   (rfl)
 
+/-- An integral power multiplies the parameter by the exponent. -/
+@[simp]
+theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
+    hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
+  have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n
+  simpa only [symplecticTransvectionHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using h.symm
+
 /-- **Conjugating a symplectic transvection** by an isometry `g` of `ω` moves its vector by `g`:
 `g T_v^r g⁻¹ = T_{gv}^r`. -/
 theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R) :
@@ -215,6 +222,12 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {ω : LinearMap.BilinForm K V}
   (hω : ω.IsAlt)
+
+/-- A single symplectic transvection sends `x` to `y` when their pairing is nonzero. -/
+theorem symplecticTransvection_sub_apply {x y : V} (h : ω y x ≠ 0) :
+    (hω.symplecticTransvection (y - x) (ω y x)⁻¹ : V ≃ₗ[K] V) x = y := by
+  rw [symplecticTransvection_apply]
+  simp [hω.self_eq_zero, h]
 
 /-- **The fixed space of a symplectic transvection.** For `r ≠ 0`, the vectors fixed by `T_v^r`
 are those orthogonal to `v`, the kernel of `ω(v, ·)`. -/
