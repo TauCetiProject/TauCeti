@@ -44,6 +44,8 @@ group `𝔽₅ˣ` is zero, so the boundary into it vanishes on all of `P(𝔽₅
 * `TauCeti.preBloch.boundary_preBlochSymbol`: `∂[x] = x ∧ (1 - x)` for an exceptional unit `x`.
 * `TauCeti.preBloch.toExterior_boundary_preBlochSymbol_coe`: the same value after projecting onto
   the exterior square.
+* `TauCeti.preBloch.boundary_nsmul_preBlochSymbol_of_one_sub_pow_eq`: if `(1 - x) ^ d` is the
+  unit `u`, then `∂(d • [x]) = x ∧ u`.
 * `TauCeti.preBloch.boundary_comp_map`: the boundary commutes with the maps induced by a ring
   homomorphism.
 * `TauCeti.preBloch.boundary_preBlochSymbol_add_preBlochSymbol_inv`: over a field,
@@ -135,6 +137,18 @@ theorem toExterior_boundary_preBlochSymbol_coe {u v : Aˣ} (huv : (u : A) + v = 
     antisymSquare.toExterior ℤ _ (boundary A (preBlochSymbol (u : A))) =
       exteriorPower.ιMulti ℤ 2 ![ofMul u, ofMul v] := by
   rw [boundary_preBlochSymbol_coe huv, antisymSquare.toExterior_mk]
+
+/-- If `(1 - x) ^ d` is the unit `u`, then the boundary of `d • [x]` is `x ∧ u`. -/
+theorem boundary_nsmul_preBlochSymbol_of_one_sub_pow_eq {d : ℕ} {x u : Aˣ}
+    (h : (1 - (x : A)) ^ d = u) :
+    boundary A (d • preBlochSymbol (x : A)) = antisymSquare.mk ℤ _ (ofMul x) (ofMul u) := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · obtain rfl : u = 1 := Units.ext (by simpa using h.symm)
+    simp
+  obtain ⟨v, hv⟩ : IsUnit (1 - (x : A)) := (isUnit_pow_iff hd).1 (h ▸ u.isUnit)
+  obtain rfl : u = v ^ d := Units.ext (by rw [← h, ← hv, Units.val_pow_eq_pow_val])
+  rw [map_nsmul, boundary_preBlochSymbol_coe (v := v) (by rw [hv, add_sub_cancel]), ofMul_pow,
+    map_nsmul]
 
 /-- The boundary of the symbol of an exceptional unit `x` is `x ∧ (1 - x)`. -/
 theorem boundary_preBlochSymbol {x : A} (hx : IsUnit x) (hx1 : IsUnit (1 - x)) :

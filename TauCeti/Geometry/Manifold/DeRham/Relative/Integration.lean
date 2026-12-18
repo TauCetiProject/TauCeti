@@ -148,14 +148,14 @@ theorem deRhamRestriction_comp_extendMap_deRhamIntegration :
 mapping cocone of the restriction of smooth cochains, induced by integration over smooth simplices.
 In relative coordinates it sends `(α, β)` to `(∫ α, ∫ β)`. -/
 def relativeDeRhamIntegration : relativeDeRhamComplex I W ⟶ relativeSmoothCochainComplex I W :=
-  (CochainComplex.mappingCone.map _ _ _ _
-    (deRhamRestriction_comp_extendMap_deRhamIntegration I W))⟦(-1 : ℤ)⟧'
+  CochainComplex.mappingCocone.map _ _ _ _
+    (deRhamRestriction_comp_extendMap_deRhamIntegration I W)
 
-/-- Relative integration is the shift by `-1` of the map of mapping cones induced by integration on
-`M` and on `W`. -/
+/-- Relative integration is the map of mapping cocones induced by integration on `M` and on
+`W`. -/
 theorem relativeDeRhamIntegration_def :
-    relativeDeRhamIntegration I W = (CochainComplex.mappingCone.map _ _ _ _
-      (deRhamRestriction_comp_extendMap_deRhamIntegration I W))⟦(-1 : ℤ)⟧' :=
+    relativeDeRhamIntegration I W = CochainComplex.mappingCocone.map _ _ _ _
+      (deRhamRestriction_comp_extendMap_deRhamIntegration I W) :=
   (rfl)
 
 /-- In relative coordinates, relative integration integrates both components. -/
@@ -168,8 +168,6 @@ theorem relativeCoordinates_relativeDeRhamIntegration_f (p q : ℤ) (hpq : p + -
           (relativeCoordinates (deRhamRestriction I W) p q hpq x).1,
         (extendMap (deRhamIntegration I W) ComplexShape.embeddingUpNat).f q
           (relativeCoordinates (deRhamRestriction I W) p q hpq x).2) :=
-  -- `relativeDeRhamIntegration` is typed between the mapping cocones, while
-  -- `relativeCoordinates_map` is stated for the shifted cone map; they agree by unfolding.
   relativeCoordinates_map _ _ _ _ _ p q hpq x
 
 /-- Relative integration is compatible with the first projections of the two cocones: the first
@@ -179,7 +177,7 @@ theorem relativeDeRhamIntegration_fst :
     relativeDeRhamIntegration I W ≫ fst (smoothCochainRestriction I W) =
       fst (deRhamRestriction I W) ≫
         extendMap (deRhamIntegration I M) ComplexShape.embeddingUpNat :=
-  shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  CochainComplex.mappingCocone.map_fst _ _ _ _ _
 
 section Map
 
@@ -213,16 +211,15 @@ cochains along `f` and along `g`. -/
 def relativeSmoothCochainComplex.map (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
     (hfg : ∀ x, (g x : M') = f x) :
     relativeSmoothCochainComplex I' W' ⟶ relativeSmoothCochainComplex I W :=
-  (CochainComplex.mappingCone.map _ _ _ _
-    (smoothCochainRestriction_naturality I W hf hg hfg))⟦(-1 : ℤ)⟧'
+  CochainComplex.mappingCocone.map _ _ _ _ (smoothCochainRestriction_naturality I W hf hg hfg)
 
 omit [IsManifold I 2 M] in
-/-- The induced map of cocones of smooth cochains is the shift by `-1` of the map of mapping cones
-induced by pullback of smooth cochains. -/
+/-- The induced map of cocones of smooth cochains is the map of mapping cocones induced by pullback
+of smooth cochains. -/
 theorem relativeSmoothCochainComplex.map_def (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
     (hfg : ∀ x, (g x : M') = f x) :
-    relativeSmoothCochainComplex.map I W hf hg hfg = (CochainComplex.mappingCone.map _ _ _ _
-      (smoothCochainRestriction_naturality I W hf hg hfg))⟦(-1 : ℤ)⟧' :=
+    relativeSmoothCochainComplex.map I W hf hg hfg = CochainComplex.mappingCocone.map _ _ _ _
+      (smoothCochainRestriction_naturality I W hf hg hfg) :=
   (rfl)
 
 variable [IsManifold I' 2 M']
@@ -236,16 +233,11 @@ theorem relativeDeRhamIntegration_naturality (hf : ContMDiff I I' ∞ f) (hg : C
     relativeDeRhamComplex.map I W hf hfg ≫ relativeDeRhamIntegration I W =
       relativeDeRhamIntegration I' W' ≫ relativeSmoothCochainComplex.map I W hf hg hfg := by
   rw [relativeDeRhamComplex.map_def I W hf hg, relativeDeRhamIntegration_def,
-    relativeDeRhamIntegration_def, relativeSmoothCochainComplex.map_def]
-  -- The four maps are shifts of maps of mapping cones, between the cocones
-  -- `mappingCocone _ = (mappingCone _)⟦-1⟧`; unfold the cocones so that the composites typecheck
-  -- as composites of shifted cone maps.
-  unfold relativeDeRhamComplex relativeSmoothCochainComplex CochainComplex.mappingCocone
-  rw [← Functor.map_comp, ← Functor.map_comp, ← CochainComplex.mappingCone.map_comp,
-    ← CochainComplex.mappingCone.map_comp]
-  -- The two maps of mapping cones agree componentwise by naturality of integration on `M` and on
+    relativeDeRhamIntegration_def, relativeSmoothCochainComplex.map_def,
+    ← CochainComplex.mappingCocone.map_comp, ← CochainComplex.mappingCocone.map_comp]
+  -- The two maps of mapping cocones agree componentwise by naturality of integration on `M` and on
   -- `W`.
-  congr 2 <;> rw [← extendMap_comp, ← extendMap_comp, deRhamIntegration_naturality]
+  congr 1 <;> rw [← extendMap_comp, ← extendMap_comp, deRhamIntegration_naturality]
 
 end Map
 

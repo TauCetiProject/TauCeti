@@ -25,6 +25,8 @@ infinite field.
 
 * `TauCeti.tensorPowerRep` is the `d`-fold tensor power of `stdRep`.
 * `TauCeti.tensorPowerFDRep` is its bundled finite-dimensional form.
+* `TauCeti.toMatrix_tensorPowerRep`: in the monomial basis, `g^{⊗d}` has the Kronecker power
+  of `g` as its matrix.
 * `TauCeti.commute_permTensorAction_tensorPowerRep` proves that the general-linear and
   symmetric-group actions commute, and `TauCeti.commute_permTensorActionAlgHom_tensorPowerRep`
   extends that to the whole group algebra `k[S_d]`, pointwise
@@ -66,6 +68,15 @@ noncomputable abbrev tensorPowerRep :
 /-- The tensor power of the standard representation, bundled as an object of `FDRep`. -/
 noncomputable abbrev tensorPowerFDRep : FDRep k (GL (Fin n) k) :=
   FDRep.of (tensorPowerRep k n d)
+
+/-- **The matrix of `g^{⊗d}` in the monomial basis.** In the basis `TauCeti.tensorPowerBasis`, the
+diagonal action of `g` on `(kⁿ)^{⊗d}` has the Kronecker power `Matrix.kroneckerPower (Fin d) g` as
+its matrix. -/
+theorem toMatrix_tensorPowerRep (g : GL (Fin n) k) :
+    LinearMap.toMatrix (tensorPowerBasis k n d) (tensorPowerBasis k n d)
+        (tensorPowerRep k n d g) = g.val.kroneckerPower (Fin d) := by
+  rw [tensorPowerRep, Representation.tensorPower_apply, stdRep_apply]
+  exact toMatrix_piTensorProductMap_tensorPowerBasis g.val
 
 /-- The actions of `GL n k` and the symmetric group on the tensor power commute.
 

@@ -49,6 +49,8 @@ For the Lefschetz zeta function of a surface map of degree one, whose numerator
   ring `R` and an element `a` of an `R`-algebra, multiplying the series with coefficients
   `∑ k ∈ range (m + 1), c k • a ^ (m - k)` by `1 - a X`, on either side, gives `∑ c k Xᵏ`.
   This series is the product of `∑ c k Xᵏ` with the geometric series `∑ aⁿ Xⁿ`.
+* `PowerSeries.map_mk_one`: a ring homomorphism maps the geometric series `∑ Xⁿ` to the
+  geometric series.
 * `PowerSeries.mk_one_sq`: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`.
 * `Polynomial.coeff_coe_mul_mk_one_sq_eq_sum_range`: the `a`-th coefficient of `p / (1 - X) ^ 2`
   is `∑ pᵢ (a + 1 - i)₊`.
@@ -147,6 +149,13 @@ theorem powerSeries_mk_sum_smul_pow_mul_one_sub_C_mul_X {R A : Type*} [CommSemir
   · simp [Algebra.algebraMap_eq_smul_one]
   · simp [mul_sub, ← mul_assoc, PowerSeries.coeff_succ_mul_X, sum_range_succ_smul_pow_sub',
       Algebra.algebraMap_eq_smul_one]
+
+/-- A ring homomorphism maps the geometric series `∑ Xⁿ` to the geometric series. -/
+@[simp]
+theorem _root_.PowerSeries.map_mk_one {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) :
+    PowerSeries.map f (PowerSeries.mk 1) = PowerSeries.mk 1 := by
+  ext n
+  simp
 
 /-- The square of the geometric series: `(∑ Xⁿ) ^ 2 = ∑ (n + 1) Xⁿ`. -/
 theorem _root_.PowerSeries.mk_one_sq (R : Type*) [CommRing R] :

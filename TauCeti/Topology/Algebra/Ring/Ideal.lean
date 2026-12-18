@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 
 /-!
 # The quotient of a topological ring by an ideal
@@ -296,19 +297,11 @@ theorem IsOpenQuotientMap.isTopologicalRing {F R B : Type*} [NonUnitalNonAssocRi
     [TopologicalSpace R] [IsTopologicalRing R] [NonUnitalNonAssocRing B] [TopologicalSpace B]
     [FunLike F R B] [NonUnitalRingHomClass F R B] {π : F}
     (hπ : IsOpenQuotientMap π) : IsTopologicalRing B := by
-  have h2 := hπ.prodMap hπ
-  have hadd : Continuous fun p : B × B ↦ p.1 + p.2 := by
-    rw [← h2.continuous_comp_iff]
-    exact hπ.continuous.comp (continuous_fst.add continuous_snd) |>.congr fun p ↦ by simp
   have hmul : Continuous fun p : B × B ↦ p.1 * p.2 := by
-    rw [← h2.continuous_comp_iff]
+    rw [← (hπ.prodMap hπ).continuous_comp_iff]
     exact hπ.continuous.comp (continuous_fst.mul continuous_snd) |>.congr fun p ↦ by simp
-  have hneg : Continuous fun b : B ↦ -b := by
-    rw [← hπ.continuous_comp_iff]
-    exact hπ.continuous.comp continuous_neg |>.congr fun p ↦ by simp
-  have : ContinuousAdd B := ⟨hadd⟩
+  have := hπ.isTopologicalAddGroup
   have : ContinuousMul B := ⟨hmul⟩
-  have : ContinuousNeg B := ⟨hneg⟩
   exact {}
 
 end OpenQuotient

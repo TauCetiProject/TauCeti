@@ -80,17 +80,19 @@ theorem gaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → Y) (y : κ → 
   simpa only [Set.preimage, Set.compl_ofPred, Metric.mem_closedBall,
     dist_zero_right, not_le] using hcomp
 
-/-- Domination of all scalar covariance forms decreases every positive finite moment of
-a real Gaussian sum, including moments below one. -/
+/-- Domination of all scalar covariance forms decreases every finite moment of a real
+Gaussian sum, including moments below one. At exponent zero both sides vanish by convention. -/
 theorem eLpNorm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
     (h : ∀ f : StrongDual ℝ Y, ∑ i, |f (x i)| ^ 2 ≤ ∑ j, |f (y j)| ^ 2)
-    {p : ℝ≥0∞} (hp : p ≠ 0) (hptop : p ≠ ∞) :
+    {p : ℝ≥0∞} (hptop : p ≠ ∞) :
     eLpNorm (gaussianSumCLM x) p (stdGaussian (EuclideanSpace ℝ ι)) ≤
       eLpNorm (gaussianSumCLM y) p (stdGaussian (EuclideanSpace ℝ κ)) := by
   have hx := (gaussianSumCLM x).continuous.aestronglyMeasurable
     (μ := stdGaussian (EuclideanSpace ℝ ι))
   have hy := (gaussianSumCLM y).continuous.aestronglyMeasurable
     (μ := stdGaussian (EuclideanSpace ℝ κ))
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [eLpNorm_exponent_zero hx, eLpNorm_exponent_zero hy]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hx,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hptop hy]
   apply ENNReal.rpow_le_rpow _ (by positivity)

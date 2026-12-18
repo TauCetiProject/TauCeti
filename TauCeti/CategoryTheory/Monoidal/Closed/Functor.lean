@@ -181,6 +181,12 @@ theorem map_pre_app_comp_ihomComparison_app {A A' : C} [Closed A] [Closed A']
   simpa only [TwoSquare.whiskerTop_app, TwoSquare.whiskerBottom_app] using
     congrArg (fun s ↦ s.app B) (F.ihomComparison_whiskerLeft f).symm
 
+/-- A lax monoidal functor sends internal-Hom precomposition by an arrow with epimorphic
+image to a monomorphism, provided the internal-Hom comparison for its target is monic. -/
+theorem mono_map_pre_app [BraidedCategory D] [MonoidalClosed D]
+    {A A' : C} [Closed A] [Closed A'] (f : A' ⟶ A) [Epi (F.map f)] (B : C)
+    [Mono ((F.ihomComparison A).app B)] : Mono (F.map ((pre f).app B)) :=
+  mono_of_mono_fac (F.map_pre_app_comp_ihomComparison_app f B)
 
 section InternalHomComparison
 
