@@ -135,7 +135,7 @@ noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V 
     (picardLatticeCarrierEquiv k hdim).symm.trans
       ((picardTwistEquiv (by omega)).toIntLinearEquiv.trans
         (IntegralLattice.rankOneCarrierEquiv 1))
-  IntegralLattice.Isometry.ofCarrierEquiv e fun x y ↦ by
+  IntegralLattice.Isometry.ofCarrierEquiv (L := picardLattice k hdim) e fun x y ↦ by
     obtain ⟨a, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective x
     obtain ⟨b, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective y
     simp [e, classIntersectionNumber_projectivePlane hV]
@@ -147,7 +147,8 @@ theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
     (picardLatticeProjectivePlaneIsometry hV).carrierEquiv
       (picardLatticeProjectivePlaneCarrierEquiv hV a) =
       IntegralLattice.rankOneCarrierEquiv 1 (picardTwistEquiv (by omega) a) := by
-  simp [picardLatticeProjectivePlaneIsometry, picardLatticeProjectivePlaneCarrierEquiv,
+  simp [picardLatticeProjectivePlaneIsometry, picardLatticeProjectivePlane,
+    picardLatticeProjectivePlaneCarrierEquiv,
     projectivePlaneData]
 
 /-- The projective plane isometry sends `𝒪(m)` to the integer coordinate `m`. -/
@@ -232,7 +233,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
       (((picardLatticeCarrierEquiv k hdimX).prodCongr
         (IntegralLattice.negUnitLatticeCarrierEquiv _)).trans
         (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
-  IntegralLattice.Isometry.ofCarrierEquiv eL fun x y ↦ by
+  IntegralLattice.Isometry.ofCarrierEquiv (L := picardLattice k hdimY) eL fun x y ↦ by
     obtain ⟨u, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective x
     obtain ⟨v, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective y
     obtain ⟨a, rfl⟩ := hT.picardEquiv.surjective u; obtain ⟨b, rfl⟩ := hT.picardEquiv.surjective v
@@ -257,7 +258,8 @@ theorem picardLatticeBlowupTowerRationalIsometry_apply
         (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [← hT.coe_picardEquiv]
-  simp only [picardLatticeBlowupTowerRationalIsometry, picardLatticeTowerCarrierEquiv, towerData,
+  simp only [picardLatticeBlowupTowerRationalIsometry, picardLatticeTower,
+    picardLatticeTowerCarrierEquiv, towerData,
     IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
     LinearEquiv.prodCongr_apply]
