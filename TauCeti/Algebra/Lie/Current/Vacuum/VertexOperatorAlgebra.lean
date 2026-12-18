@@ -19,7 +19,8 @@ quadratic Killing-Casimir conformal state. When the invariant form is c times th
 form and 1-2ac is nonzero, its conformal modes are the native Sugawara modes. They satisfy
 all integer Virasoro identities, L(-1)=T and L(0)=D. Every weight space is finite and all
 negative weights vanish. Finiteness of the Lie algebra follows from its nondegenerate
-Killing form, rather than an extra caller hypothesis.
+Killing form, rather than an extra caller hypothesis. The central-charge projection includes
+the zero-carrier normalization; a nontrivial carrier recovers the native Sugawara value.
 
 The energy and finite-piece proofs follow Popov's `VOA/Foundations/AffineLie.lean` at
 faedf8eb9e3fe275d3ac09e645aac694e496e965. The conformal assembly uses the already native
@@ -127,14 +128,24 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_grading (c : K)
   simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
     CFTTypeVertexOperatorAlgebraAxioms.ofGraded_grading]
 
-/-- The full VOA has the native Sugawara central charge. -/
+open Classical in
+/-- The full VOA has the normalized native Sugawara central charge. -/
 @[simp]
 theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge (c : K)
     (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
     (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).centralCharge =
-      sugawaraCentralCharge K L a c := by
+      (if Subsingleton V then 0 else sugawaraCentralCharge K L a c) := by
   simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
     CFTTypeVertexOperatorAlgebraAxioms.ofGraded_centralCharge]
+
+/-- A nontrivial affine vacuum carrier retains the native Sugawara central charge. -/
+@[simp]
+theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge_of_nontrivial [Nontrivial V]
+    (c : K) (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
+    (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).centralCharge =
+      sugawaraCentralCharge K L a c := by
+  rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge,
+    CFTTypeVertexOperatorAlgebraAxioms.normalized_charge_of_nontrivial]
 
 /-- The conformal state is the normalized native quadratic Killing-Casimir state. -/
 @[simp]

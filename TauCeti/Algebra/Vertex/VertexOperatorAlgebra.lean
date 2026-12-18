@@ -28,6 +28,11 @@ Lepowsky–Li, Definition 3.1.22, as cited by the source. CFT type follows Ganno
 Definition 5.1.3(b), page 318. Leonardo Rastelli supplied the informal mathematics.
 Native fields and their full identities
 replace the source formal-distribution interface.
+
+All VOA bundles require characteristic zero. On a subsingleton state space the central charge
+is normalized to zero. The graded constructor retains its supplied charge on nontrivial
+carriers, preserves the entire graded parent, and applies this zero-carrier normalization.
+Formal vertex data, integer grading and the conformal state determine the normalized bundle.
 -/
 
 public section
@@ -37,8 +42,10 @@ namespace TauCeti
 
 variable (K V : Type*) [Field K] [charZeroK : CharZero K] [AddCommGroup V] [Module K V]
 
-/-- A general integer-graded VOA, with finite pieces and a grading bounded below. -/
-structure VertexOperatorAlgebraAxioms extends FormalVertexAxioms K V where
+/-- A characteristic-zero integer-graded VOA, with finite pieces and a grading bounded below.
+The central charge is normalized on subsingleton carriers. -/
+structure VertexOperatorAlgebraAxioms (K V : Type*) [Field K] [CharZero K]
+    [AddCommGroup V] [Module K V] extends FormalVertexAxioms K V where
   /-- The integer weight spaces on the existing state space. -/
   grading : ℤ → Submodule K V
   /-- Every state has a unique finite homogeneous decomposition. -/
@@ -54,8 +61,10 @@ structure VertexOperatorAlgebraAxioms extends FormalVertexAxioms K V where
   conformalVector : V
   /-- The conformal state has weight two. -/
   conformalVector_mem_grading_two : conformalVector ∈ grading 2
-  /-- The Virasoro central charge. -/
+  /-- The Virasoro central charge, normalized to zero on a subsingleton carrier. -/
   centralCharge : K
+  /-- The central charge is normalized to zero on a zero state space. -/
+  centralCharge_eq_zero_of_subsingleton : Subsingleton V → centralCharge = 0
   /-- All integer Virasoro commutators, including their central term. -/
   virasoro : ∀ m n : ℤ,
     ⁅(field conformalVector)[[m + 1]], (field conformalVector)[[n + 1]]⁆ =
@@ -72,7 +81,8 @@ structure VertexOperatorAlgebraAxioms extends FormalVertexAxioms K V where
   grading_bounded_below : ∃ N : ℤ, ∀ d : ℤ, d < N → grading d = ⊥
 
 /-- A CFT-type VOA is a general bounded-below VOA with vacuum degree zero and no negative states. -/
-structure CFTTypeVertexOperatorAlgebraAxioms extends VertexOperatorAlgebraAxioms K V where
+structure CFTTypeVertexOperatorAlgebraAxioms (K V : Type*) [Field K] [CharZero K]
+    [AddCommGroup V] [Module K V] extends VertexOperatorAlgebraAxioms K V where
   /-- The degree-zero space is exactly the vacuum line. -/
   grading_zero : grading 0 = K ∙ vacuum
   /-- Every negative degree vanishes. -/
@@ -82,30 +92,13 @@ structure CFTTypeVertexOperatorAlgebraAxioms extends VertexOperatorAlgebraAxioms
 attribute [simp] VertexOperatorAlgebraAxioms.vacuum_mem_grading_zero
   VertexOperatorAlgebraAxioms.conformalVector_mem_grading_two
 
-omit [CharZero K]
 
 namespace VertexOperatorAlgebraAxioms
 
 variable {K V} (A : VertexOperatorAlgebraAxioms K V)
 
-/-- On a subsingleton state space the Virasoro equations do not determine the central charge.
-This operation records that genuine zero-model freedom instead of imposing a normalization. -/
-def reselectCentralChargeOfSubsingleton [Subsingleton V] (c : K) :
-    VertexOperatorAlgebraAxioms K V :=
-  { A with
-    centralCharge := c
-    virasoro := fun _ _ ↦ by
-      ext v
-      exact Subsingleton.elim _ _ }
-
-@[simp]
-theorem reselectCentralChargeOfSubsingleton_centralCharge [Subsingleton V] (c : K) :
-    (A.reselectCentralChargeOfSubsingleton c).centralCharge = c := by
-  simp only [reselectCentralChargeOfSubsingleton]
-
-/-- A VOA is determined by its formal vertex algebra, grading, conformal state and charge. -/
-@[ext]
-theorem ext {A B : VertexOperatorAlgebraAxioms K V}
+/-- Internal structural extensionality with an explicit charge equality. -/
+private theorem ext_of_centralCharge_eq {A B : VertexOperatorAlgebraAxioms K V}
     (h : A.toFormalVertexAxioms = B.toFormalVertexAxioms) (hg : A.grading = B.grading)
     (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
     A = B := by
@@ -120,11 +113,6 @@ def L (n : ℤ) : Module.End K V := (A.field A.conformalVector)[[n + 1]]
 theorem L_def (n : ℤ) : A.L n = (A.field A.conformalVector)[[n + 1]] := by
   simp only [L]
 
-@[simp]
-theorem reselectCentralChargeOfSubsingleton_L [Subsingleton V] (c : K) (n : ℤ) :
-    (A.reselectCentralChargeOfSubsingleton c).L n = A.L n := by
-  simp only [L, reselectCentralChargeOfSubsingleton]
-
 /-- The Virasoro modes satisfy the full integer commutator identity. -/
 theorem lie_L (m n : ℤ) :
     ⁅A.L m, A.L n⁆ = ((m : K) - n) • A.L (m + n) +
@@ -138,7 +126,7 @@ theorem L_zero_apply {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
   A.ncoeff_one_field_conformalVector_apply hv
 
 /-- The integer grading is exactly the spectral grading of the zero Virasoro mode. -/
-theorem grading_eq_eigenspace_L_zero [CharZero K] (d : ℤ) :
+theorem grading_eq_eigenspace_L_zero (d : ℤ) :
     A.grading d = Module.End.eigenspace (A.L 0) (d : K) := by
   exact ((A.L 0).genEigenspace_eq_of_iSup_eq_top (n := 1)
     (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv))
@@ -155,7 +143,7 @@ theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
     (A.field_ncoeff_zero_field_conformalVector_apply v).trans (A.field_translation v).symm
 
 /-- In characteristic zero, the field, conformal state and charge determine the VOA. -/
-theorem ext_of_formal_conformal_charge [CharZero K] {A B : VertexOperatorAlgebraAxioms K V}
+theorem ext_of_formal_conformal_charge {A B : VertexOperatorAlgebraAxioms K V}
     (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
     (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
     A = B := by
@@ -166,12 +154,51 @@ theorem ext_of_formal_conformal_charge [CharZero K] {A B : VertexOperatorAlgebra
   have hg : A.grading = B.grading := by
     funext d
     rw [A.grading_eq_eigenspace_L_zero, B.grading_eq_eigenspace_L_zero, hL]
-  exact VertexOperatorAlgebraAxioms.ext hF hg hc hk
+  exact ext_of_centralCharge_eq hF hg hc hk
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms
 
 variable {K V}
+
+omit charZeroK [AddCommGroup V] [Module K V] in
+open Classical in
+/-- A zero state space has normalized charge zero. -/
+theorem normalized_charge_of_subsingleton [Subsingleton V] (c : K) :
+    (if Subsingleton V then 0 else c) = 0 := by
+  simp only [ite_eq_left (inferInstance : Subsingleton V)]
+
+omit charZeroK [AddCommGroup V] [Module K V] in
+open Classical in
+/-- Normalization retains the charge on every nontrivial state space. -/
+theorem normalized_charge_of_nontrivial [Nontrivial V] (c : K) :
+    (if Subsingleton V then 0 else c) = c := by
+  simp only [ite_eq_right (not_subsingleton V)]
+
+omit charZeroK in
+open Classical in
+/-- The prescribed Virasoro relation survives normalization for every integer mode pair. -/
+theorem normalized_virasoro (B : GradedFormalVertexAxioms K V)
+    (conformalVector : V) (c : K)
+    (hVir : ∀ m n : ℤ,
+      ⁅(B.field conformalVector)[[m + 1]], (B.field conformalVector)[[n + 1]]⁆ =
+        ((m : K) - n) • (B.field conformalVector)[[m + n + 1]] +
+          (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * c) •
+            (1 : Module.End K V) else 0)) :
+    ∀ m n : ℤ,
+      ⁅(B.field conformalVector)[[m + 1]], (B.field conformalVector)[[n + 1]]⁆ =
+        ((m : K) - n) • (B.field conformalVector)[[m + n + 1]] +
+          (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * (if Subsingleton V then 0 else c)) •
+            (1 : Module.End K V) else 0) := by
+  classical
+  by_cases h : Subsingleton V
+  · let _ := h
+    intro m n
+    ext v
+    exact Subsingleton.elim _ _
+  · intro m n
+    simpa only [ite_eq_right h] using hVir m n
+
 
 section OfGraded
 
@@ -223,13 +250,15 @@ private theorem conformal_eigenvalue_of_virasoro {R W : Type*} [CommRing R]
     B.ncoeff_field_apply_vacuum_of_nonneg ω 1 (by norm_num),
     B.ncoeff_neg_one_field_apply_vacuum, map_zero, sub_zero, Int.cast_ofNat] using h
 
+open Classical in
 /-- Build a CFT-type VOA from its natural graded vertex algebra and a compatible integer grading.
 The vacuum weight and all field weights come from the graded parent. Characteristic zero
 separates the integer weights and rules out negative pieces; the conformal weight follows from
 the `(0, -2)` Virasoro identity. The first conformal mode
 also determines translation through translation covariance and its degree-one action. No derived
-grading, conformal weight or translation premise is repeated by callers. -/
-def ofGraded (B : GradedFormalVertexAxioms K V)
+grading, conformal weight or translation premise is repeated by callers. The supplied charge
+is retained on nontrivial carriers and normalized to zero on subsingleton carriers. -/
+noncomputable def ofGraded (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
     (virasoro : ∀ m n : ℤ,
@@ -261,8 +290,9 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
           norm_num only [Int.reduceAdd, Int.cast_zero, Int.cast_neg, Int.cast_ofNat,
             zero_sub, neg_neg, ite_false, add_zero] at h
           exact h))
-  centralCharge := centralCharge
-  virasoro := virasoro
+  centralCharge := if Subsingleton V then 0 else centralCharge
+  centralCharge_eq_zero_of_subsingleton := fun h ↦ by simp only [ite_eq_left h]
+  virasoro := normalized_virasoro B conformalVector centralCharge virasoro
   ncoeff_one_field_conformalVector_apply := hLzero
   field_ncoeff_zero_field_conformalVector_apply := by
     intro v
@@ -308,16 +338,39 @@ theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
   unfold ofGraded
   rfl
 
-/-- The characteristic-zero constructor exposes its prescribed central charge. -/
+open Classical in
+/-- The characteristic-zero constructor normalizes charge on the zero state space. -/
 @[simp]
 theorem ofGraded_centralCharge (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
     (virasoro hLzero) :
     (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
-      hLzero).centralCharge = centralCharge := by
+      hLzero).centralCharge = (if Subsingleton V then 0 else centralCharge) := by
   unfold ofGraded
   rfl
+
+/-- The constructor retains the supplied charge on a nontrivial state space. -/
+@[simp]
+theorem ofGraded_centralCharge_of_nontrivial [Nontrivial V]
+    (B : GradedFormalVertexAxioms K V) (G : ℤ → Submodule K V)
+    (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).centralCharge = centralCharge := by
+  rw [ofGraded_centralCharge, normalized_charge_of_nontrivial]
+
+/-- The constructor has zero charge on a subsingleton state space. -/
+@[simp]
+theorem ofGraded_centralCharge_of_subsingleton [Subsingleton V]
+    (B : GradedFormalVertexAxioms K V) (G : ℤ → Submodule K V)
+    (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).centralCharge = 0 := by
+  rw [ofGraded_centralCharge, normalized_charge_of_subsingleton]
 
 end OfGraded
 
@@ -332,7 +385,7 @@ theorem ext {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
   rfl
 
 /-- Characteristic-zero CFT bundles need no separate grading equality premise. -/
-theorem ext_of_formal_conformal_charge [CharZero K] {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
+theorem ext_of_formal_conformal_charge {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
     (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
     (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
     A = B := by
@@ -367,7 +420,7 @@ theorem toGradedFormalVertexAxioms_grading (n : ℕ) :
 
 /-- The characteristic-zero constructor retains its entire natural graded parent. -/
 @[simp]
-theorem ofGraded_toGradedFormalVertexAxioms [CharZero K]
+theorem ofGraded_toGradedFormalVertexAxioms
     (B : GradedFormalVertexAxioms K V) (G : ℤ → Submodule K V)
     (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
@@ -385,7 +438,7 @@ end TauCeti
 
 public section
 namespace TauCeti
-variable {K V : Type*} [Field K] [NeZero (2 : K)] [NeZero (3 : K)]
+variable {K V : Type*} [Field K] [CharZero K]
   [AddCommGroup V] [Module K V]
 
 namespace VertexOperatorAlgebraAxioms
@@ -394,18 +447,10 @@ namespace VertexOperatorAlgebraAxioms
 private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
     ⁅A.L 2, A.L (-2)⁆ = (4 : K) • A.L 0 +
       ((2 : K)⁻¹ * A.centralCharge) • (1 : Module.End K V) := by
-  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
-  have h3 : (3 : K) ≠ 0 := NeZero.ne (3 : K)
-  have hfactor : (12 : K) = 2 * (2 * 3) := by norm_num
-  have h12 : (12 : K) ≠ 0 := by
-    rw [hfactor]
-    exact mul_ne_zero h2 (mul_ne_zero h2 h3)
   convert A.lie_L 2 (-2) using 2 <;> norm_num
-  congr 1
-  field_simp [h12]; ring
 
 /-- On a nontrivial state space, the three relevant Virasoro modes determine the central charge.
-Only `2` and `3` must be nonzero; characteristic zero is not needed. -/
+The calculation uses nonzero `2` and `3`; the bundle explicitly requires characteristic zero. -/
 theorem centralCharge_eq_of_same_L (A B : VertexOperatorAlgebraAxioms K V)
     [Nontrivial V]
     (h2 : A.L 2 = B.L 2) (hneg2 : A.L (-2) = B.L (-2))
@@ -440,6 +485,20 @@ theorem ext_of_field_conformal {A B : VertexOperatorAlgebraAxioms K V}
     rw [A.L_def, B.L_def, hf, hc]
   exact VertexOperatorAlgebraAxioms.ext_of_formal_conformal_charge hF hc
     (centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0))
+
+/-- Formal vertex data, integer grading and conformal state determine the normalized VOA. -/
+@[ext]
+theorem ext {A B : VertexOperatorAlgebraAxioms K V}
+    (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms) (hg : A.grading = B.grading)
+    (hc : A.conformalVector = B.conformalVector) : A = B := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · let _ := hV
+    exact ext_of_centralCharge_eq hF hg hc
+      ((A.centralCharge_eq_zero_of_subsingleton hV).trans
+        (B.centralCharge_eq_zero_of_subsingleton hV).symm)
+  · let _ := hV
+    exact ext_of_field_conformal
+      (congrArg (fun C : FormalVertexAxioms K V ↦ C.field) hF) hc
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms
