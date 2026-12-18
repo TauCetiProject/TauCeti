@@ -203,32 +203,52 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
 /-- The regular quotient C♯/C♭ of a linear relation. -/
 abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
 
+/-- Equal chain spaces and equal denominators identify the regular quotients.
+This applies both to equal relations and to a relation and its inverse. -/
+private def relRegularEquivOfEq {C D : Submodule R (M × M)} (hs : C.relSharp = D.relSharp)
+    (hf : C.relFlat = D.relFlat) : C.RelRegular ≃ₗ[R] D.RelRegular :=
+  Quotient.equiv _ _ (LinearEquiv.ofEq _ _ hs) (by
+    rw [map_equiv_eq_comap_symm]
+    ext x
+    simp only [mem_comap, mem_submoduleOf, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, hf])
+
+private theorem relRegularEquivOfEq_apply_mk {C D : Submodule R (M × M)}
+    (hs : C.relSharp = D.relSharp) (hf : C.relFlat = D.relFlat) (x : C.relSharp) :
+    relRegularEquivOfEq hs hf (Quotient.mk x) =
+      Quotient.mk (⟨x.val, hs.le x.property⟩ : D.relSharp) := by
+  simp only [relRegularEquivOfEq, Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg Quotient.mk (Subtype.ext (LinearEquiv.coe_ofEq_apply hs x))
+
 /-- Transport regular quotients along equality of relations, for example when
 reassociating a composite. Representatives keep the same ambient value. -/
 def relRegularCongr {C D : Submodule R (M × M)} (h : C = D) :
     C.RelRegular ≃ₗ[R] D.RelRegular :=
-  h ▸ LinearEquiv.refl R C.RelRegular
+  relRegularEquivOfEq (congrArg relSharp h) (congrArg relFlat h)
 
 /-- Transport does not change the ambient representative. -/
 @[simp]
 theorem relRegularCongr_apply_mk {C D : Submodule R (M × M)} (h : C = D) (x : C.relSharp) :
     relRegularCongr h (Quotient.mk x) =
-      Quotient.mk (⟨x.val, h ▸ x.property⟩ : D.relSharp) := by
-  subst D
-  rfl
+      Quotient.mk (⟨x.val, (congrArg relSharp h).le x.property⟩ : D.relSharp) := by
+  rw [relRegularCongr, relRegularEquivOfEq_apply_mk]
 
 /-- Transport along reflexivity is the identity. -/
 @[simp]
 theorem relRegularCongr_refl (C : Submodule R (M × M)) :
     relRegularCongr (rfl : C = C) = LinearEquiv.refl R C.RelRegular := by
-  rfl
+  ext z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  rw [relRegularCongr_apply_mk, LinearEquiv.refl_apply]
 
 /-- Reversing the equality reverses the transport. -/
 @[simp]
 theorem relRegularCongr_symm {C D : Submodule R (M × M)} (h : C = D) :
     (relRegularCongr h).symm = relRegularCongr h.symm := by
-  subst D
-  rfl
+  ext z
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ z
+  apply (relRegularCongr h).injective
+  rw [LinearEquiv.apply_symm_apply, relRegularCongr_apply_mk, relRegularCongr_apply_mk]
 
 section Shift
 
@@ -354,11 +374,7 @@ theorem relRegularEquiv_unique (e : C.RelRegular ≃ₗ[R] C.RelRegular)
 /-- The quotient for the inverse relation identifies with the original quotient
 by keeping the same representatives. -/
 noncomputable def relInvRegularEquiv : C.relInv.RelRegular ≃ₗ[R] C.RelRegular :=
-  Quotient.equiv _ _ (LinearEquiv.ofEq _ _ C.relSharp_relInv) (by
-    rw [map_equiv_eq_comap_symm]
-    ext x
-    simp only [mem_comap, mem_submoduleOf, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, relFlat_relInv])
+  relRegularEquivOfEq C.relSharp_relInv C.relFlat_relInv
 
 /-- The canonical identification from the inverse relation's regular quotient
 to the original quotient preserves the ambient vector of each representative. -/
@@ -366,8 +382,7 @@ to the original quotient preserves the ambient vector of each representative. -/
 theorem relInvRegularEquiv_apply_mk (x : C.relInv.relSharp) :
     C.relInvRegularEquiv (Quotient.mk x) =
       Quotient.mk (⟨x.val, C.relSharp_relInv.le x.property⟩ : C.relSharp) := by
-  simp only [relInvRegularEquiv, Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap]
-  exact congrArg Quotient.mk (Subtype.ext (LinearEquiv.coe_ofEq_apply _ x))
+  rw [relInvRegularEquiv, relRegularEquivOfEq_apply_mk]
 
 /-- The reverse identification also preserves the ambient vector of each representative. -/
 @[simp]
