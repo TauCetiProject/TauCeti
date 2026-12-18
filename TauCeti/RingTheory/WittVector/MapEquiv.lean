@@ -24,6 +24,8 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.map_map_algebraMap`: an `R`-algebra homomorphism fixes the Witt vectors coming
+  from `R`.
 * `WittVector.toRingHom_mapEquiv`: the underlying ring homomorphism of `mapEquiv e` is `map e`.
 -/
 
@@ -37,6 +39,14 @@ variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map (p := p) (g.comp f) = (map g).comp (map f) :=
   RingHom.ext fun _ ↦ ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
+
+/-- An algebra homomorphism `σ : A →ₐ[R] B` acts on the Witt vectors coming from `R` through their
+images: `W(σ) (W(algebraMap R A) x) = W(algebraMap R B) x`. -/
+@[simp]
+theorem map_map_algebraMap {A B G : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    [FunLike G A B] [AlgHomClass G R A B] (σ : G) (x : WittVector p R) :
+    map (σ : A →+* B) (map (algebraMap R A) x) = map (algebraMap R B) x :=
+  ext fun _ ↦ by simp [map_coeff, AlgHomClass.commutes]
 
 /-- The ring isomorphism `WittVector p R ≃+* WittVector p S` induced by a ring isomorphism
 `e : R ≃+* S`, acting on Witt coordinates by `e`. -/
