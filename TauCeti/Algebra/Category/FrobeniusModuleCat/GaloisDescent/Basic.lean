@@ -5,11 +5,13 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.RepresentationTheory.GaloisDescent.Finite
 import TauCeti.RepresentationTheory.GaloisDescent.Span
@@ -40,17 +42,7 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] in
-/-- The original coefficient action on the carrier of a restricted module. -/
-local instance (V : ModuleCat L) :
-    Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
-
-variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] in
-/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above:
-instance synthesis does not unify that action with the one in the global statement. -/
-local instance (V : ModuleCat L) :
-    IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
-  ModuleCat.isScalarTower_restrictScalars_algebraMap V
+open scoped ModuleCat.RestrictedAction
 
 section CommRing
 
@@ -77,6 +69,34 @@ namespace GaloisDescentData
 variable {M N : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K M)
   {σ : K ≃+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+
+/-- The `g`-semilinear endomorphism of `M` induced by Galois descent data. -/
+def semilinearMap (g : G) :
+    M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g] M.carrier where
+  toFun v := D.representation g v
+  map_add' v w := (D.representation g).map_add v w
+  map_smul' a v := D.map_smul g a v
+
+/-- The semilinear action agrees with `D.representation` on elements. -/
+@[simp]
+theorem semilinearMap_apply (g : G) (v : M.carrier) :
+    D.semilinearMap g v = D.representation g v :=
+  (rfl)
+
+/-- The identity element acts as the identity semilinear map. -/
+theorem semilinearMap_one_apply (v : M.carrier) : D.semilinearMap 1 v = v := by
+  rw [semilinearMap_apply]
+  exact DFunLike.congr_fun (map_one D.representation) v
+
+/-- Semilinear maps compose according to multiplication in `G`. -/
+theorem semilinearMap_mul_apply (g h : G) (v : M.carrier) :
+    D.semilinearMap (g * h) v = D.semilinearMap g (D.semilinearMap h v) := by
+  simp only [semilinearMap_apply]
+  exact DFunLike.congr_fun (map_mul D.representation g h) v
+
+/-- Each semilinear action operator is bijective. -/
+theorem semilinearMap_bijective (g : G) : Function.Bijective (D.semilinearMap g) :=
+  D.representation.apply_bijective g
 
 private theorem frobenius_mem_invariants_iff
     (v : (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :
@@ -245,6 +265,77 @@ theorem descendMap_comp {P : FrobeniusModuleCat (τ : L →+* L)} (J : GaloisDes
   exact (Representation.IntertwiningMap.invariantsMap_comp
     (E.toIntertwiningMap J g hg) (D.toIntertwiningMap E f hf)).symm
 
+/-- The zero horizontal map is equivariant for any Galois descent data. -/
+@[simp]
+theorem isEquivariant_zero : D.IsEquivariant E (0 : M ⟶ N) := by
+  rw [IsEquivariant, zero_hom_f, Functor.map_zero, ModuleCat.hom_zero]
+  exact ⟨fun g v ↦ by rw [LinearMap.zero_apply, LinearMap.zero_apply, map_zero]⟩
+
+/-- Descending the zero horizontal map yields the zero map. -/
+@[simp]
+theorem descendMap_zero : D.descendMap h E 0 (D.isEquivariant_zero E) = 0 := by
+  apply hom_ext
+  apply ModuleCat.hom_ext
+  ext v
+  apply Subtype.ext
+  rw [descendMap_val]
+  simp only [zero_hom_f, ModuleCat.hom_zero, LinearMap.zero_apply]
+  -- The descended carrier is the invariant submodule only after unfolding `descend`, so the
+  -- zero lemmas are applied by unification rather than by rewriting.
+  exact (LinearMap.zero_apply (M := M.carrier) (M₂ := N.carrier) _).trans
+    (ZeroMemClass.coe_zero E.representation.invariants).symm
+
+variable {D E} in
+/-- The inverse of an equivariant horizontal isomorphism is equivariant. -/
+theorem IsEquivariant.inv {f : M ⟶ N} [IsIso f] (hf : D.IsEquivariant E f) :
+    E.IsEquivariant D (CategoryTheory.inv f) := by
+  let e := (forget (τ : L →+* L)).mapIso (asIso f)
+  refine ⟨fun g ↦ Function.Semiconj.inverse_left (hf.isIntertwining g) ?_ ?_⟩
+  · intro x
+    rw [ModuleCat.restrictScalars.map_apply]
+    exact ModuleCat.inv_hom_apply e x
+  · intro y
+    rw [ModuleCat.restrictScalars.map_apply]
+    exact ModuleCat.hom_inv_apply e y
+
+variable {D E} in
+/-- The inverse of a horizontal isomorphism with equivariant forward map is equivariant. -/
+theorem IsEquivariant.iso_inv {e : M ≅ N} (he : D.IsEquivariant E e.hom) :
+    E.IsEquivariant D e.inv := by
+  rw [← IsIso.Iso.inv_hom]
+  exact he.inv
+
+/-- Equal equivariant horizontal maps descend to the same horizontal map. -/
+theorem descendMap_congr {f₁ f₂ : M ⟶ N} (hf₁ : D.IsEquivariant E f₁)
+    (hf₂ : D.IsEquivariant E f₂) (hfg : f₁ = f₂) :
+    D.descendMap h E f₁ hf₁ = D.descendMap h E f₂ hf₂ := by
+  subst hfg
+  rfl
+
+/-- Descend an equivariant horizontal isomorphism to an isomorphism of the descended modules. -/
+def descendMapIso (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
+    D.descend h ≅ E.descend h where
+  hom := D.descendMap h E e.hom he
+  inv := E.descendMap h D e.inv he.iso_inv
+  hom_inv_id :=
+    (D.descendMap_comp h E D _ _).trans <|
+      (D.descendMap_congr h D _ D.isEquivariant_id e.hom_inv_id).trans (D.descendMap_id h)
+  inv_hom_id :=
+    (E.descendMap_comp h D E _ _).trans <|
+      (E.descendMap_congr h E _ E.isEquivariant_id e.inv_hom_id).trans (E.descendMap_id h)
+
+/-- The forward map of a descended isomorphism is the descent of the original forward map. -/
+@[simp]
+theorem descendMapIso_hom (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
+    (D.descendMapIso h E e he).hom = D.descendMap h E e.hom he :=
+  (rfl)
+
+/-- The inverse of a descended isomorphism is the descent of the original inverse. -/
+@[simp]
+theorem descendMapIso_inv (e : M ≅ N) (he : D.IsEquivariant E e.hom) :
+    (D.descendMapIso h E e he).inv = E.descendMap h D e.inv he.iso_inv :=
+  (rfl)
+
 include h in
 private def extendInvariants :
     ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier ⟶ M.carrier :=
@@ -333,6 +424,14 @@ theorem descendIso_hom_naturality (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     ModuleCat.comp_apply, ModuleCat.ExtendScalars.map_tmul,
     E.descendIso_hom_tmul, D.descendIso_hom_tmul, one_smul, one_smul, descendMap_val]
 
+/-- Under scalar extension, a descended map is the original map conjugated by the descent
+comparisons. -/
+@[reassoc]
+theorem extendScalars_map_descendMap (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+    (extendScalars (algebraMap K L) h).map (D.descendMap h E f hf) =
+      (D.descendIso h).hom ≫ f ≫ (E.descendIso h).inv := by
+  rw [← D.descendIso_hom_naturality_assoc h E f hf, Iso.hom_inv_id, Category.comp_id]
+
 private def extendDescendedMap (f : D.descend h ⟶ E.descend h) : M ⟶ N :=
   (D.descendIso h).inv ≫ (extendScalars (algebraMap K L) h).map f ≫ (E.descendIso h).hom
 
@@ -343,29 +442,23 @@ private theorem extendDescendedMap_on_invariants (f : D.descend h ⟶ E.descend 
   erw [ModuleCat.comp_apply, descendIso_inv_apply_coe, ModuleCat.comp_apply,
     ModuleCat.ExtendScalars.map_tmul, descendIso_hom_tmul, one_smul]
 
-private def semilinearAction (g : G) :
-    M.carrier →ₛₗ[MulSemiringAction.toRingHom G L g] M.carrier where
-  toFun v := D.representation g v
-  map_add' v w := (D.representation g).map_add v w
-  map_smul' a v := D.map_smul g a v
-
 private theorem isEquivariant_extendDescendedMap (f : D.descend h ⟶ E.descend h) :
     D.IsEquivariant E (D.extendDescendedMap h E f) := by
   rw [isEquivariant_iff]
   intro g v
   let F := (D.extendDescendedMap h E f).hom.f.hom
   have := IsGaloisGroup.faithful (G := G) (B := L) K
-  have he : (E.semilinearAction g).comp F = F.comp (D.semilinearAction g) := by
+  have he : (E.semilinearMap g).comp F = F.comp (D.semilinearMap g) := by
     have hs := GaloisDescent.span_invariants_eq_top (ρ := D.representation) D.map_smul
     refine LinearMap.ext_on hs ?_
     intro w hw
     let x : (D.descend h).carrier := ⟨w, hw⟩
-    rw [LinearMap.comp_apply, LinearMap.comp_apply]
-    -- The semilinear maps package the same action on the original carrier.
-    change E.representation g (F w) = F (D.representation g w)
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, semilinearMap_apply, semilinearMap_apply]
     have hx : F w = (f.hom.f x).val := D.extendDescendedMap_on_invariants h E f x
     rw [(D.representation.mem_invariants w).mp hw g, hx]
     exact (E.representation.mem_invariants _).mp (f.hom.f x).property g
+  -- Pointwise, `he` is the goal: composites of linear maps and `semilinearMap_apply` apply by
+  -- `rfl`, and `v` on the restricted carrier is an element of `M.carrier`.
   exact LinearMap.congr_fun he v
 
 /-- Horizontal maps between the descended modules correspond to equivariant horizontal maps
