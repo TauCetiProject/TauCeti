@@ -201,12 +201,6 @@ theorem bijOn_add_toZeroAtInfty_zero (hγ : IsIntegralCurve γ fun _ x ↦ -∇ 
       rw [Pi.add_apply, _root_.Flow.map_zero_apply] at h0
       exact h0
 
-/-- A trajectory of the negative gradient field of a function with Lipschitz gradient is `C¹`. -/
-private theorem contDiff_one_of_isIntegralCurve (hL : LipschitzWith K (∇ f)) {v : ℝ → E}
-    (hv : IsIntegralCurve v fun _ x ↦ -∇ f x) : ContDiff ℝ 1 v := by
-  simpa using contDiff_succ_of_hasDerivAt (n := 0) (X := fun _ y ↦ -∇ f y)
-    (contDiff_zero.2 (hL.continuous.neg.comp continuous_snd)) hv
-
 /-- **On the Sobolev moduli the `W^{1,2}` distance is controlled by the `L²` distance.** For a
 function whose gradient is `K`-Lipschitz, if `γ + ξ₁` and `γ + ξ₂` are negative gradient
 trajectories, then `‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²`, where `ξᵢ t` are the values of the
@@ -233,8 +227,10 @@ theorem norm_sub_sq_le_mul_integral (hL : LipschitzWith K (∇ f))
     have h := prev_ae_eq_toZeroAtInfty (F := E) ENNReal.ofNat_ne_top (ξ₁ - ξ₂)
     rw [map_sub, FunLike.coe_sub] at h
     exact h.filter_mono ae_restrict_le
+  have hX : Continuous (Function.uncurry fun (_ : ℝ) (y : E) ↦ -∇ f y) :=
+    hL.continuous.neg.comp continuous_snd
   have hcd : ContDiff ℝ 1 w := hwγ ▸
-    (contDiff_one_of_isIntegralCurve hL h₁).sub (contDiff_one_of_isIntegralCurve hL h₂)
+    (contDiff_one_of_hasDerivAt hX h₁).sub (contDiff_one_of_hasDerivAt hX h₂)
   have hint : Integrable fun t ↦ ‖w t‖ ^ 2 := by
     have h := (Lp.memLp (prev _ (ξ₁ - ξ₂))).ae_eq hprev
     rw [Opens.coe_top, Measure.restrict_univ] at h
