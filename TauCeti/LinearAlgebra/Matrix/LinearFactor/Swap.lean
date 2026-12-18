@@ -468,7 +468,9 @@ theorem factorSwap_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m
   refine Prod.ext ?_ ?_ <;> (ext (i | i) (j | j) <;>
     simp [factorSwap, sylvesterSol_fromBlocks h.sylvesterDet_ne_zero, hinv])
 end Blocks
+
 section Diagonal
+
 /-- The Sylvester determinant of a diagonal pair is the product of all cross differences
 of diagonal entries. -/
 theorem sylvesterDet_diagonal (b a : n → K) :
@@ -478,24 +480,30 @@ theorem sylvesterDet_diagonal (b a : n → K) :
     simp [sylvesterOpMatrix, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal,
       ← diagonal_sub]
   rw [sylvesterDet, hmat, det_diagonal]
+
+/-- The diagonal Sylvester determinant is nonzero exactly for disjoint spectra. -/
+theorem sylvesterDet_diagonal_ne_zero_iff {a b : n → K} :
+    sylvesterDet (diagonal b) (diagonal a) ≠ 0 ↔ ∀ i j, a i ≠ b j := by
+  rw [sylvesterDet_diagonal, Finset.prod_ne_zero_iff]
+  exact ⟨fun h i j ↦ (sub_ne_zero.mp (h (j, i) (Finset.mem_univ _))).symm,
+    fun h p _ ↦ sub_ne_zero.mpr (h p.2 p.1).symm⟩
+
 /-- For a diagonal pair with disjoint spectra, the Sylvester solution has diagonal entries
 given by the reciprocals of the differences at matching indices. -/
 theorem sylvesterSol_diagonal {b a : n → K} (h : ∀ i j, a i ≠ b j) :
     sylvesterSol (diagonal b) (diagonal a) = diagonal fun i ↦ (b i - a i)⁻¹ := by
-  have hdet : sylvesterDet (diagonal b) (diagonal a) ≠ 0 := by
-    rw [sylvesterDet_diagonal]
-    exact Finset.prod_ne_zero_iff.2 fun p _ ↦ sub_ne_zero.2 (h p.2 p.1).symm
+  have hdet := sylvesterDet_diagonal_ne_zero_iff.mpr h
   refine (sylvesterSol_eq_of_mul_sub_mul_eq hdet ?_).symm
   ext i j; by_cases hij : i = j
   · subst hij; have hne := sub_ne_zero.2 (h i i).symm; simp; field_simp [hne]
   · simp [hij, diagonal_apply_ne]
+
 /-- Diagonal matrices with disjoint spectra lie in the two-factor swap domain. -/
 theorem canSwap_diagonal {a b : n → K} (h : ∀ i j, a i ≠ b j) :
     CanSwap (diagonal a) (diagonal b) := by
-  rw [canSwap_iff_det_sylvesterSol_ne_zero, sylvesterDet_diagonal, sylvesterSol_diagonal h,
-    det_diagonal]
-  exact ⟨Finset.prod_ne_zero_iff.2 fun p _ ↦ sub_ne_zero.2 (h p.2 p.1).symm,
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ inv_ne_zero (sub_ne_zero.2 (h i i).symm)⟩
+  rw [canSwap_iff_det_sylvesterSol_ne_zero, sylvesterDet_diagonal_ne_zero_iff,
+    sylvesterSol_diagonal h, det_diagonal]
+  exact ⟨h, Finset.prod_ne_zero_iff.2 fun i _ ↦ inv_ne_zero (sub_ne_zero.2 (h i i).symm)⟩
 
 /-- On diagonal matrices with disjoint eigenvalue spectra (`∀ i j, a i ≠ b j`), `factorSwap`
 simply exchanges the two diagonal factors. -/
