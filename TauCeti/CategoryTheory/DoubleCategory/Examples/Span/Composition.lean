@@ -131,14 +131,14 @@ theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
     -- Transport the component along the object formula, allowing its hom type to vary.
     have h : ((mapPrelax F).obj a).of = F.obj a.of :=
       congrArg SpanDbl.of (mapPrelax_obj F a)
-    exact Eq.rec (motive := fun x _ ↦ HEq (α.app x) (α.app (F.obj a.of))) HEq.rfl h.symm
+    exact congr_arg_heq α.app h
   · rw [OplaxTightTrans.whiskerLeft_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerLeft_appLoose, mapNatTrans_appLoose_hom,
       Functor.whiskerLeft_app]
     -- Transport the component along the mapped-apex formula, allowing its hom type to vary.
     have h : ((mapPrelax F).mapLoose m).apex = F.obj m.apex := by
       rw [mapPrelax_mapLoose, Span.map_apex]
-    exact Eq.rec (motive := fun x _ ↦ HEq (α.app x) (α.app (F.obj m.apex))) HEq.rfl h.symm
+    exact congr_arg_heq α.app h
 
 /-- The action on span transformations preserves right whiskering. -/
 @[simp]
@@ -151,12 +151,19 @@ theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
   · rw [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerRight_toNatTrans, Functor.whiskerRight_app,
       Functor.whiskerRight_app]
-    -- mapOplax retains mapPrelax on tight arrows.
+    -- Rebuild the implicit endpoints of the hom projection so the rewrite has a typed motive.
+    change HEq (((mapOplax H).toPrelaxDoubleFunctor.map ((mapNatTrans α).app a)).hom)
+      (H.map (α.app a.of))
+    rewrite [mapOplax_toPrelaxDoubleFunctor]
     exact heq_of_eq ((mapPrelax_map_hom H ((mapNatTrans α).app a)).trans
       (congrArg H.map (mapNatTrans_app_hom α a)))
   · rw [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerRight_appLoose, Functor.whiskerRight_app]
-    -- mapOplax retains mapPrelax on framed cells.
+    -- Rebuild the cell projection's implicit endpoints for the same dependent rewrite.
+    change HEq (FramedHom.hom
+      ((mapOplax H).toPrelaxDoubleFunctor.mapCell ((mapNatTrans α).appLoose m)))
+      (H.map (α.app m.apex))
+    rewrite [mapOplax_toPrelaxDoubleFunctor H]
     exact heq_of_eq ((mapPrelax_mapCell_hom H ((mapNatTrans α).appLoose m)).trans
       (congrArg H.map (mapNatTrans_appLoose_hom α m)))
 
