@@ -80,6 +80,8 @@ them.
 * `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
 * `Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one`: a `2 × 2` matrix, read on
   `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
+* `Matrix.submatrix_blockDiagonal'_sigmaMap`: restricting a block-diagonal matrix along a common
+  injective map of block labels restricts each block separately.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
@@ -93,6 +95,8 @@ them.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
+* `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
+  of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
@@ -304,6 +308,37 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
 
 end ToBlocksMulVec
+
+/-- Taking a submatrix of `blockDiagonal' M` along `Sigma.map` in both coordinates, with the same
+injective map on block labels, gives the block-diagonal matrix of the corresponding submatrices. -/
+public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → Type*}
+    {m' n' : p → Type*} [DecidableEq o] [DecidableEq p] [Zero α]
+    (M : ∀ k, Matrix (m k) (n k) α) {f : p → o} (hf : Function.Injective f)
+    (g : ∀ k, m' k → m (f k)) (h : ∀ k, n' k → n (f k)) :
+    (blockDiagonal' M).submatrix (Sigma.map f g) (Sigma.map f h) =
+      blockDiagonal' fun k ↦ (M (f k)).submatrix (g k) (h k) := by
+  ext ⟨k, i⟩ ⟨l, j⟩
+  simp only [submatrix_apply, Sigma.map_mk]
+  obtain rfl | hkl := eq_or_ne k l
+  · simp
+  · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
+
+section BlockDiagonal'MulVec
+
+variable {o α : Type*} {m n : o → Type*} [Fintype o] [DecidableEq o] [∀ k, Fintype (m k)]
+  [∀ k, Fintype (n k)] [NonUnitalNonAssocSemiring α]
+
+/-- The pairing `u ⬝ᵥ (blockDiagonal' M *ᵥ v)` is the sum over the blocks `k` of the pairings of the
+restrictions of `u` and `v` to block `k` through `M k`. -/
+public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) α)
+    (u : (Σ k, m k) → α) (v : (Σ k, n k) → α) :
+    u ⬝ᵥ (blockDiagonal' M *ᵥ v) = ∑ k, (fun i ↦ u ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun j ↦ v ⟨k, j⟩) := by
+  simp only [dotProduct, mulVec, Fintype.sum_sigma, blockDiagonal'_apply', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+  simp
+
+end BlockDiagonal'MulVec
 
 section ToBlocksLinear
 

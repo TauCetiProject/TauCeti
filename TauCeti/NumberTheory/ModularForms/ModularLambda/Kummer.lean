@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Coordinate
-public import TauCeti.RingTheory.PowerSeries.Binomial
+public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
