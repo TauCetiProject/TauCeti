@@ -60,7 +60,9 @@ each on its maximal domain. On an oriented boundaryless manifold:
   `TauCeti.L2Form.ker_wittenLaplacian_zero_add_one` and
   `TauCeti.L2Form.ker_wittenLaplacian_add_one_zero` in degree `0` and the top degree);
 * it extends the Witten Laplacian of compactly supported smooth forms
-  (`TauCeti.L2Form.toL2Form_mem_graph_wittenLaplacian`, `TauCeti.L2Form.wittenLaplacian_toL2Form`);
+  (`TauCeti.L2Form.toL2Form_mem_graph_wittenLaplacian`, `TauCeti.L2Form.wittenLaplacian_toL2Form`),
+  and its quadratic form there is `∫_M ⟨Δ_t α, α⟩ vol`
+  (`TauCeti.L2Form.integralTopForm_inner_wittenLaplacian_eq_inner_toL2Form`);
 * at `t = 0`, strictly between degree `0` and the top degree, it is the Hodge Laplacian on `L²`
   forms (`TauCeti.L2Form.wittenLaplacian_zero`).
 
@@ -667,6 +669,22 @@ theorem wittenLaplacian_toL2Form (o : Manifold.Orientation I M (Fin m)) (f : C^�
     wittenLaplacian o f t hkl ⟨toL2Form I M k α, h⟩ =
       toL2Form I M k (compactlySupportedForms.wittenLaplacian o f t hkl α) :=
   ((LinearPMap.image_iff h).2 (toL2Form_mem_graph_wittenLaplacian o f t hkl α)).symm
+
+/-- On an oriented boundaryless Riemannian manifold, the quadratic form `∫_M ⟨Δ_t α, α⟩ vol` of
+the Witten Laplacian at a compactly supported smooth form `α` is the quadratic form
+`⟪Δ_t [α], [α]⟫` of the Witten Laplacian on `L²` forms at the class of `α`. -/
+theorem integralTopForm_inner_wittenLaplacian_eq_inner_toL2Form
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m)
+    (α : compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        ((TauCeti.wittenLaplacian o f t hkl α).val x) ((α : SmoothForm I M ℝ k).val x) •
+          riemannianVolumeForm o x) =
+      ⟪wittenLaplacian o f t hkl
+          ⟨toL2Form I M k α, toL2Form_mem_domain_wittenLaplacian o f t hkl α⟩,
+        toL2Form I M k α⟫_ℝ := by
+  rw [wittenLaplacian_toL2Form,
+    ← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
+    ← compactlySupportedForms.coe_wittenLaplacian]
 
 end L2Form
 

@@ -10,7 +10,10 @@ public import Mathlib.Topology.Order.IsLUB
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Sequences approaching the infimum of an image
+# Suprema under closure and sequences approaching an infimum
+
+If `S ⊆ T ⊆ closure S`, both sets have the same supremum, including when they are empty or
+unbounded above (`TauCeti.csSup_eq_of_subset_of_subset_closure`).
 
 For a function `f : X → β` into a first-countable conditionally complete linear order that is
 bounded below on a nonempty set `s`, `Mathlib.Topology.Order.IsLUB.exists_seq_tendsto_sInf`
@@ -26,6 +29,21 @@ public section
 open Filter Set Topology
 
 namespace TauCeti
+
+/-- Sets between a set and its closure have the same supremum, with the conditional-completeness
+convention for empty and unbounded sets. -/
+theorem csSup_eq_of_subset_of_subset_closure {α : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] {S T : Set α}
+    (hST : S ⊆ T) (hTS : T ⊆ closure S) : sSup T = sSup S := by
+  by_cases hS : S.Nonempty
+  · by_cases hb : BddAbove S
+    · exact ((isLUB_iff_of_subset_of_subset_closure hST hTS).1
+        (isLUB_csSup hS hb)).sSup_eq
+    · rw [csSup_of_not_bddAbove hb, csSup_of_not_bddAbove]
+      exact fun hT ↦ hb (hT.mono hST)
+  · have hSe : S = ∅ := not_nonempty_iff_eq_empty.mp hS
+    have hTe : T = ∅ := by simpa [hSe] using hTS
+    rw [hSe, hTe]
 
 /-- On a nonempty set where `f` is bounded below in a first-countable conditionally complete
 linear order, there exists a sequence in `s` with antitone values converging to
