@@ -95,19 +95,22 @@ private theorem map_polynomialsOfDegreeLE_eq {ι : Type*} [Fintype ι]
   rw [polynomialsOfDegreeLE_eq_map b, polynomialsDegLE_def, ← Submodule.map_comp,
     ← Submodule.map_comp, sphereEvalₗ, LinearMap.comp_assoc]
 
-/-- The basis-dependent restriction `sphereEvalₗ b p` vanishes exactly when `sphereEval p`
-does. -/
-private theorem sphereEvalₗ_eq_zero_iff {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (p : MvPolynomial ι ℝ) : sphereEvalₗ b p = 0 ↔ sphereEval p = 0 := by
-  constructor
-  · intro h
-    ext u
-    have hx : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simp using u.2
-    simpa [sphereEvalₗ_apply] using congrFun h ⟨_, hx⟩
-  · intro h
-    ext x
-    simpa [sphereEvalₗ_apply] using
-      congrArg (fun f ↦ f ⟨b.repr x, by simp using x.2⟩) h
+/-- Evaluating `sphereEval p` at `b.repr x` gives the basis-dependent restriction. -/
+private theorem sphereEval_repr_eq_sphereEvalₗ {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (p : MvPolynomial ι ℝ) (x : Metric.sphere (0 : E) 1)
+    (hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
+    sphereEval p ⟨b.repr x, hx⟩ = sphereEvalₗ b p x := by
+  rw [sphereEvalₗ_apply, sphereEval_apply]
+  rfl
+
+/-- Evaluating `sphereEvalₗ b p` at `b.repr.symm u` gives `sphereEval p` at `u`. -/
+private theorem sphereEvalₗ_repr_symm_eq_sphereEval {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (p : MvPolynomial ι ℝ)
+    (u : Metric.sphere (0 : EuclideanSpace ℝ ι) 1)
+    (hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1) :
+    sphereEvalₗ b p ⟨b.repr.symm u, hu⟩ = sphereEval p u := by
+  rw [sphereEvalₗ_apply, sphereEval_apply]
+  simp
 
 /-- On the unit sphere, a polynomial of total degree at most `t` agrees with a sum of
 homogeneous polynomials of degrees `t` and `t - 1`. -/
@@ -119,18 +122,21 @@ private theorem map_restrictTotalDegree_le {ι : Type*} [Fintype ι] (b : Orthon
     map_restrictTotalDegree_sphereEval_le (σ := ι) t (Submodule.mem_map_of_mem hp)
   refine ⟨q, hq, ?_⟩
   ext x
-  have hx := congrArg (fun f : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) ↦
-    f ⟨b.repr x, by simp using x.2⟩) hpq
-  simpa [sphereEvalₗ_apply] using hx
+  have hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1 := by simp using x.2
+  rw [← sphereEval_repr_eq_sphereEvalₗ b q x hx, ← sphereEval_repr_eq_sphereEvalₗ b p x hx]
+  exact congrArg (fun f : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) ↦ f ⟨b.repr x, hx⟩) hpq
 
 /-- Restriction to the unit sphere is injective on the sums of homogeneous polynomials of
 degrees `t` and `t - 1`. -/
 private theorem eq_zero_of_sphereEvalₗ_eq_zero {ι : Type*} [Fintype ι] [Nonempty ι]
     (b : OrthonormalBasis ι ℝ E) {t : ℕ} {p : MvPolynomial ι ℝ}
     (hp : p ∈ homogeneousSubmodule ι ℝ t ⊔ homogeneousSubmodule ι ℝ (t - 1))
-    (h : sphereEvalₗ b p = 0) : p = 0 :=
-  eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero hp
-    ((sphereEvalₗ_eq_zero_iff b p).1 h)
+    (h : sphereEvalₗ b p = 0) : p = 0 := by
+  refine eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero hp
+    (ContinuousMap.ext fun u ↦ ?_)
+  have hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simp using u.2
+  rw [ContinuousMap.zero_apply, ← sphereEvalₗ_repr_symm_eq_sphereEval b p u hu, h]
+  rfl
 
 
 variable [FiniteDimensional ℝ E]
