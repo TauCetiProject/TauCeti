@@ -106,7 +106,7 @@ theorem mapOfLE_comp_numeratorHom (hST : S ≤ T) :
   ext r
   simp only [MonoidHom.comp_apply, mapOfLE, universalMulHom_commutes]
 
-@[simp]
+@[simp↓]
 theorem mapOfLE_numeratorHom (hST : S ≤ T) (r : M) :
     mapOfLE hST (numeratorHom r) = numeratorHom r :=
   DFunLike.congr_fun (mapOfLE_comp_numeratorHom hST) r

@@ -191,10 +191,9 @@ theorem mapOfLEAlgHom_comp_numeratorAlgHom (hST : S ≤ T) :
     (mapOfLEAlgHom R₀ hST).comp (numeratorAlgHom R₀) = numeratorAlgHom R₀ :=
   universalAlgHom_comp_numeratorAlgHom _ _ _
 
-@[simp]
+@[simp↓]
 theorem mapOfLEAlgHom_numeratorHom (hST : S ≤ T) (r : R) :
-    mapOfLEAlgHom R₀ hST (numeratorHom r) = numeratorHom r :=
-  by
+    mapOfLEAlgHom R₀ hST (numeratorHom r) = numeratorHom r := by
   rw [coe_mapOfLEAlgHom, mapOfLE_numeratorHom]
 
 @[simp]
