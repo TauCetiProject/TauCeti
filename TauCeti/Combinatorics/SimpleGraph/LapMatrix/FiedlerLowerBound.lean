@@ -180,26 +180,8 @@ theorem two_mul_edgeConnectivity_mul_eq_algebraicConnectivity_pathGraph (n : ℕ
     exact isEdgeConnected_iff_le_edgeConnectivity.1 (isEdgeConnected_one.2
       (preconnected_pathGraph n))
   have hcos := cos_le_one (π / n)
-  -- The first cosine vector is a test vector.
-  set x := TauCeti.pathCosVec n 1
-  have hx0 : x ≠ 0 := TauCeti.pathCosVec_ne_zero (by omega)
-  have hL : (pathGraph n).lapMatrix ℝ *ᵥ x = (2 * (1 - cos (π / n))) • x := by
-    simpa [mul_sub] using lapMatrix_pathGraph_mulVec_pathCosVec n 1
-  have hval : 0 < 2 * (1 - cos (π / n)) := by
-    have : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-    have hlt : cos (π / n) < cos 0 := cos_lt_cos_of_nonneg_of_le_pi le_rfl
-      (div_le_self pi_pos.le (by exact_mod_cast (by omega : 1 ≤ n))) (by positivity)
-    rw [cos_zero] at hlt
-    linarith
-  have hx : ∑ k, x k = 0 := by
-    have h0 := (pathGraph n).one_dotProduct_mulVec_lapMatrix x
-    rw [hL, dotProduct_smul, one_dotProduct, smul_eq_mul] at h0
-    exact (mul_eq_zero.1 h0).resolve_left hval.ne'
-  have hpos : 0 < x ⬝ᵥ x := by simpa using dotProduct_star_self_pos_iff.mpr hx0
-  have hle := (pathGraph n).algebraicConnectivity_mul_dotProduct_self_le hx
-  rw [hL, dotProduct_smul, smul_eq_mul] at hle
-  refine (le_of_mul_le_mul_right hle hpos).trans ?_
   have : (1 : ℝ) ≤ (pathGraph n).edgeConnectivity.toNat := by exact_mod_cast hone
+  rw [algebraicConnectivity_pathGraph hn]
   nlinarith
 
 end SimpleGraph
