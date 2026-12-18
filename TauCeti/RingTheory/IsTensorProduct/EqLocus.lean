@@ -193,7 +193,7 @@ open scoped TensorProduct
 namespace TauCeti.Algebra.TensorProduct
 
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
-/-- If every fixed element of `φ` comes from `K`, the elements fixed by
+/-- If `S` is flat over `K` and every fixed element of `φ` comes from `K`, the elements fixed by
 `Algebra.TensorProduct.map (AlgHom.id K S) φ` are exactly the tensors `s ⊗ 1`. -/
 theorem map_id_apply_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [CommRing R]
     [Algebra K S] [Algebra K R] [Module.Flat K S]
