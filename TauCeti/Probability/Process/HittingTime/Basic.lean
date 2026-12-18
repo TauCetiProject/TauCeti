@@ -75,6 +75,16 @@ public section
 
 open scoped ENNReal
 
+/-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
+theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
+    [ConditionallyCompleteLattice ι] {x : ι → α} {B : Set α} {m n : ι}
+    (hmn : m ≤ n) (h : (n : WithTop ι) ≤ hittingAfter x B m) :
+    hittingAfter x B n = hittingAfter x B m := by
+  refine le_antisymm (le_hittingAfter ?_) (hittingAfter_start_monotone x B hmn)
+  intro t ht htB
+  have hnt := h.trans (hittingAfter_le_of_mem ht htB)
+  exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
+
 namespace MeasureTheory
 
 section Composition
