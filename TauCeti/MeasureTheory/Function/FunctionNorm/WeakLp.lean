@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.FunctionNorm.Marcinkiewicz.Basic
-public import TauCeti.MeasureTheory.Function.Lp.WeakLp
+public import TauCeti.MeasureTheory.Function.Lp.WeakLp.Basic
 import Mathlib.Tactic.Ring
 
 /-!
