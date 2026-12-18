@@ -48,8 +48,8 @@ inside the geodesic's parameter domain. Restarting at `τ` locally identifies th
   results on the whole real line for an all-time geodesic.
 * `TauCeti.Manifold.IsGeodesicCurve.inner_eq_of_parallel`: the inner product of two parallel fields
   with differentiable lifts along an all-time geodesic is constant.
-* `TauCeti.Manifold.IsGeodesicCurve.curveVelocity_smooth_parallel`: the velocity field of a
-  geodesic is smooth and parallel.
+* `TauCeti.Manifold.IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero`: the velocity
+  field of a geodesic is smooth and parallel.
 
 ## References
 
@@ -375,25 +375,33 @@ theorem IsGeodesicCurve.inner_eq_of_parallel {γ : ℝ → M} (hγ : IsGeodesicC
     (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ t) (mem_univ 0)
 
 omit [I.Boundaryless] [T2Space M] in
+/-- The inner product of two smooth parallel fields along `γ` is constant, taking the conjunction
+hypotheses produced by `exists_parallel` and `contMDiffAt_curveVelocity_and_alongCurve_eq_zero`. -/
+theorem IsGeodesicCurve.inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
+    (hγ : IsGeodesicCurve I γ) {P Q : ∀ t, TangentSpace I (γ t)}
+    (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+        (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
+      alongCurve (leviCivitaConnection I M) γ P t = 0)
+    (hQ : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+        (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
+      alongCurve (leviCivitaConnection I M) γ Q t = 0) (t : ℝ) :
+    inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) :=
+  hγ.inner_eq_of_parallel (P := P) (Q := Q)
+    (fun s ↦ (hP s).1.mdifferentiableAt (by simp))
+    (fun s ↦ (hQ s).1.mdifferentiableAt (by simp))
+    (fun s ↦ (hP s).2) (fun s ↦ (hQ s).2) t
+
+omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/
-theorem IsGeodesicCurve.curveVelocity_smooth_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve I γ) :
+theorem IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero {γ : ℝ → M}
+    (hγ : IsGeodesicCurve I γ) :
     ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
         (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) t ∧
       alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ) t = 0 := by
   intro t
   refine ⟨?_, ?_⟩
-  · have h := (isGeodesicCurveOn_univ.mpr hγ).contMDiffOn_curveVelocityLiftWithin_infty
-    have hC : ContMDiff 𝓘(ℝ) I.tangent ∞ (curveVelocityLift I γ) := by
-      simpa only [curveVelocityLiftWithin_univ] using contMDiffOn_univ.mp h
-    have hC' : ContMDiff 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) := by
-      have hfun : curveVelocityLift I γ =
-          fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t) := by
-        funext t
-        exact curveVelocityLift_apply (I := I) γ t
-      rw [hfun] at hC
-      exact hC
-    exact hC'.contMDiffAt
+  · exact ((hγ.contMDiff_infty.contMDiff_curveVelocityLift (m := ∞) (by simp)).congr
+      fun t ↦ (curveVelocityLift_apply (I := I) γ t).symm).contMDiffAt
   · simpa only [acceleration_def] using hγ.acceleration_eq_zero t
 
 
@@ -408,14 +416,9 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
       ∀ t i j, ⟪P i t, P j t⟫_ℝ = ⟪e i, e j⟫_ℝ := by
   choose P hPa hP using fun i ↦ hγ.exists_parallel a (e i)
   refine ⟨P, hPa, hP, fun t i j ↦ ?_⟩
-  rw [hγ.inner_eq_of_parallel (P := fun u ↦ P i u) (Q := fun u ↦ P j u)
-    (fun u ↦ (hP i u).1.mdifferentiableAt (by simp))
-    (fun u ↦ (hP j u).1.mdifferentiableAt (by simp))
-    (fun u ↦ (hP i u).2) (fun u ↦ (hP j u).2) t,
-    ← hγ.inner_eq_of_parallel (P := fun u ↦ P i u) (Q := fun u ↦ P j u)
-    (fun u ↦ (hP i u).1.mdifferentiableAt (by simp))
-    (fun u ↦ (hP j u).1.mdifferentiableAt (by simp))
-    (fun u ↦ (hP i u).2) (fun u ↦ (hP j u).2) a, hPa, hPa]
+  have h := hγ.inner_eq_of_parallel_of_contMDiffAt (P := fun u ↦ P i u)
+    (Q := fun u ↦ P j u) (hP i) (hP j)
+  rw [h t, ← h a, hPa, hPa]
 
 /-- An orthonormal basis at one point of an all-time geodesic extends to smooth parallel fields
 forming an orthonormal basis at every parameter on the whole line. -/

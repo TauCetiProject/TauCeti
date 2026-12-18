@@ -38,9 +38,9 @@ theorem inner_cast {x y : X} (h : x = y) (u v : E x) :
 
 /-- Transporting an orthonormal basis along an equality of base points commutes with applying it
 to a basis vector. -/
-theorem cast_orthonormalBasis_apply {m : ℕ} {x y : X} (h : x = y)
-    (b : OrthonormalBasis (Fin m) ℝ (E x)) (i : Fin m) :
-    (h ▸ b : OrthonormalBasis (Fin m) ℝ (E y)) i = (h ▸ b i : E y) := by
+theorem cast_orthonormalBasis_apply {ι : Type*} [Fintype ι] {x y : X} (h : x = y)
+    (b : OrthonormalBasis ι ℝ (E x)) (i : ι) :
+    (h ▸ b : OrthonormalBasis ι ℝ (E y)) i = (h ▸ b i : E y) := by
   cases h
   rfl
 

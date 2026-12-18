@@ -26,7 +26,7 @@ nonzero parallel normal field with matching endpoint values.
   fixes the velocity and has determinant `(-1) ^ dim`, there is a smooth parallel normal field `V`
   along `γ` that is nowhere zero and satisfies `hγ1 ▸ V 1 = V 0`.
 * `TauCeti.Manifold.exists_parallel_normal_field_of_orientable_of_even` and
-  `TauCeti.Manifold.exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one`:
+  `TauCeti.Manifold.exists_parallel_normal_field_of_odd_of_tangentOrientationCharacter_eq_neg_one`:
   the concrete closed-geodesic fixed-normal fields in the even-dimensional orientable and
   odd-dimensional orientation-reversing cases, with endpoint velocity matching.
 
@@ -86,10 +86,7 @@ theorem exists_parallel_normal_field_of_holonomy
   have hself : ∀ t, inner ℝ (V t) (V t) = inner ℝ v v := by
     intro t
     simpa [hV0] using
-      hγ.inner_eq_of_parallel (P := V) (Q := V)
-        (fun u ↦ (hVpar u).1.mdifferentiableAt (by simp))
-        (fun u ↦ (hVpar u).1.mdifferentiableAt (by simp))
-        (fun u ↦ (hVpar u).2) (fun u ↦ (hVpar u).2) t
+      hγ.inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := V) hVpar hVpar t
   have hVne : ∀ t, V t ≠ 0 := by
     intro t ht
     have hpos : 0 < inner ℝ v v := real_inner_self_pos.mpr hv0
@@ -99,10 +96,8 @@ theorem exists_parallel_normal_field_of_holonomy
   -- The inner product of `V` with the velocity is constant and vanishes at `t = 0`.
   have hnormal : ∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0 := by
     intro t
-    rw [hγ.inner_eq_of_parallel (P := V) (Q := curveVelocity I γ)
-      (fun u ↦ (hVpar u).1.mdifferentiableAt (by simp))
-      (fun u ↦ (hγ.curveVelocity_smooth_parallel u).1.mdifferentiableAt (by simp))
-      (fun u ↦ (hVpar u).2) (fun u ↦ (hγ.curveVelocity_smooth_parallel u).2) t, hV0, hvorth]
+    rw [hγ.inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := curveVelocity I γ)
+      hVpar hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t, hV0, hvorth]
   exact ⟨V, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩
 
@@ -149,7 +144,7 @@ theorem exists_parallel_normal_field_of_orientable_of_even
 the velocity lifts at the endpoints agree and the initial velocity is nonzero, the dimension is
 odd, and the tangent orientation character of the loop is `-1`, then there is a smooth parallel
 normal field with matching endpoint values. -/
-theorem exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one
+theorem exists_parallel_normal_field_of_odd_of_tangentOrientationCharacter_eq_neg_one
     (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
     (hvel : curveVelocityLift I γ 0 = curveVelocityLift I γ 1)
     (hvelne : curveVelocity I γ 0 ≠ 0)
@@ -166,7 +161,7 @@ theorem exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one
     rwa [TauCeti.finrank_tangentSpace]
   have hdet : (hγ.holonomy hper).toLinearMap.det = -1 := by
     rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hper) with h | h
-    · linarith [(hγ.det_holonomy_neg_iff_orientationCharacter_eq_neg_one hper).mpr hchar]
+    · linarith [(hγ.det_holonomy_neg_iff_tangentOrientationCharacter_eq_neg_one hper).mpr hchar]
     · exact h
   refine exists_parallel_normal_field_of_holonomy hγ hper
     (hγ.holonomy_curveVelocity_of_endpoint hper
