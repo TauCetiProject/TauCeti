@@ -63,9 +63,6 @@ segments. In particular, it applies to weight-space blocks of arbitrary dimensio
 A matrix on a finite index type is indecomposable exactly when its transpose is, because reversing
 a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 
-The quadratic form `star x ⬝ᵥ (M *ᵥ x)` of a matrix whose entries vanish between distinct fibres
-of a map `b` splits as the sum of the quadratic forms of its square blocks on the fibres.
-
 The rectangular identity `Matrix.rectangularIdentity m n R` is the `m × n` matrix with ones on the
 diagonal `i = j` and zeros elsewhere. It is the leading `m × n` block of any square identity matrix
 of size at least `m` and `n`, and its square blocks along matching row and column indices are
@@ -103,6 +100,8 @@ identity matrices.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
+* `Matrix.reindex_blockDiagonal'_toSquareBlock`: a matrix vanishing between different fibres of
+  `b` is the block diagonal matrix of its diagonal blocks.
 * `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
   from columns in a subset `s` to rows outside `s`.
 * `Matrix.units_inv_apply_eq_zero_of_apply_eq_zero`: the inverse of an invertible matrix whose
@@ -126,8 +125,6 @@ identity matrices.
 * `Matrix.forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff`: preservation of the test on
   every leading block.
 * `Matrix.isIndecomposable_transpose`: a matrix is indecomposable exactly when its transpose is.
-* `Matrix.star_dotProduct_mulVec_eq_sum_fiber`: the quadratic form of a matrix supported on the
-  diagonal blocks of the fibres of `b` is the sum of the quadratic forms of these blocks.
 * `Matrix.rectangularIdentity`: the `m × n` rectangular identity matrix.
 * `Matrix.submatrix_one_castLE_eq_rectangularIdentity`: the leading `m × n` block of a square
   identity matrix is the rectangular identity.
@@ -428,6 +425,19 @@ public theorem toSquareBlock_reindex_blockDiagonal' [DecidableEq α] [Zero R] {b
       (Equiv.sigmaFiberEquiv_symm_apply_snd_coe b j)
   simp [h_i, h_j]
 
+/-- A matrix whose entries vanish between different fibres of `b` is the block diagonal matrix of
+its diagonal blocks `M.toSquareBlock b a`, reindexed along `Equiv.sigmaFiberEquiv b`. -/
+public theorem reindex_blockDiagonal'_toSquareBlock [DecidableEq α] [Zero R] {b : m → α}
+    (M : Matrix m m R) (h : ∀ i j, b i ≠ b j → M i j = 0) :
+    reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+      (blockDiagonal' fun a ↦ M.toSquareBlock b a) = M := by
+  ext i j
+  by_cases hij : b i = b j
+  · exact apply_eq_of_toSquareBlock_eq
+      (fun a ↦ toSquareBlock_reindex_blockDiagonal' (fun a ↦ M.toSquareBlock b a) a) hij
+  · rw [h i j hij, reindex_apply, submatrix_apply, blockDiagonal'_apply, dite_eq_right]
+    simpa using hij
+
 /-- If `M` has zero entries from columns in a subset `s` to rows outside `s`, then Mathlib's
 nonsingular inverse `M⁻¹` has the same property. When `M.det` is not a unit, `M⁻¹ = 0` by
 definition of Mathlib's nonsingular inverse, so the conclusion holds trivially. -/
@@ -487,30 +497,6 @@ public theorem toBlocks₁₂_inv_eq_zero {n : Type*} [Fintype m] [DecidableEq m
     M⁻¹.toBlocks₁₂ = 0 := by
   rw [← transpose_eq_zero, ← toBlocks₂₁_transpose, transpose_nonsing_inv]
   exact toBlocks₂₁_inv_eq_zero (M := Mᵀ) (by rw [toBlocks₂₁_transpose, hM, transpose_zero])
-
-/-- **The quadratic form of a block diagonal matrix.** If `M i j = 0` whenever `b i ≠ b j`, then
-`star x ⬝ᵥ (M *ᵥ x)` is the sum, over the fibres `{i // b i = c}` of `b`, of the quadratic forms
-of the square blocks of `M` on these fibres. -/
-public theorem star_dotProduct_mulVec_eq_sum_fiber {n ι : Type*} [Fintype n] [Fintype ι]
-    [NonUnitalNonAssocSemiring R] [Star R] (b : n → ι) [∀ c, Fintype {i // b i = c}]
-    {M : Matrix n n R} (hM : ∀ i j, b i ≠ b j → M i j = 0) (x : n → R) :
-    star x ⬝ᵥ (M *ᵥ x) =
-      ∑ c, star (fun i : {i // b i = c} ↦ x i) ⬝ᵥ
-        (M.submatrix Subtype.val Subtype.val *ᵥ fun i : {i // b i = c} ↦ x i) := by
-  let e : (Σ c, {i // b i = c}) ≃ n := Equiv.sigmaFiberEquiv b
-  have he (c : ι) (y : {i // b i = c}) : e ⟨c, y⟩ = y.val := rfl
-  have hrow (c : ι) (y : {i // b i = c}) :
-      (M *ᵥ x) y.val =
-        (M.submatrix Subtype.val Subtype.val *ᵥ fun z : {i // b i = c} ↦ x z.val) y := by
-    simp only [mulVec, dotProduct, submatrix_apply]
-    rw [← e.sum_comp, Fintype.sum_sigma]
-    refine Finset.sum_eq_single c (fun c' _ hc' ↦ Finset.sum_eq_zero fun z _ ↦ ?_)
-      (fun hmem ↦ (hmem (Finset.mem_univ c)).elim)
-    rw [he, hM y.val z.val (by rw [y.property, z.property]; exact hc'.symm), zero_mul]
-  simp only [dotProduct, Pi.star_apply]
-  rw [← e.sum_comp, Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [he, hrow c y]
 
 end DiagonalBlocks
 

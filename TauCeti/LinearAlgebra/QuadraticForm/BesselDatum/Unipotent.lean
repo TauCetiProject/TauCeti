@@ -39,7 +39,7 @@ character that the Bessel coefficient relies on.
 ## Main results
 
 * `TauCeti.OrthogonalBesselDatum.besselUnipotent_eq_bot`: for `ℓ = 0` the group `N₀` is trivial.
-* `TauCeti.OrthogonalBesselDatum.map_flag_of_mem_besselUnipotent`: `N_ℓ` stabilizes the flag.
+* `TauCeti.OrthogonalBesselDatum.map_spanFlag_of_mem_besselUnipotent`: `N_ℓ` stabilizes the flag.
 * `TauCeti.OrthogonalBesselDatum.mul_mul_inv_mem_besselUnipotent`: every special orthogonal
   transformation stabilizing the flag normalizes `N_ℓ`.
 * `TauCeti.OrthogonalBesselDatum.besselCoordinate_mul_mul_inv`: conjugation by a special
@@ -78,76 +78,31 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R] [Invertible (2 : R)
 /-! ### Vectors orthogonal to the flag -/
 
 /-- A vector orthogonal to every `eᵢ` is orthogonal to the whole flag. -/
-theorem associated_eq_zero_of_mem_flag {v : M} (hv : ∀ i, associated Q (D.e i) v = 0) {j : ℕ}
-    {x : M} (hx : x ∈ D.flag j) : associated Q x v = 0 := by
-  have hle : D.flag j ≤ LinearMap.ker ((associated Q).flip v) :=
-    D.flag_le_iff.mpr fun i _ ↦ by simpa using hv i
+theorem associated_eq_zero_of_mem_spanFlag {v : M} (hv : ∀ i, associated Q (D.e i) v = 0) {j : ℕ}
+    {x : M} (hx : x ∈ spanFlag R D.e j) : associated Q x v = 0 := by
+  have hle : spanFlag R D.e j ≤ LinearMap.ker ((associated Q).flip v) :=
+    spanFlag_le_iff.mpr fun i _ ↦ by simpa using hv i
   simpa using hle hx
 
 /-- The dual vector `e₋ᵢ` is orthogonal to `⟨e₁, …, e_{i-1}⟩`, the `i`-th subspace of the flag
 (counting `i : Fin ℓ` from `0`). -/
-theorem associated_f_eq_zero_of_mem_flag {i : Fin ℓ} {x : M} (hx : x ∈ D.flag i) :
+theorem associated_f_eq_zero_of_mem_spanFlag {i : Fin ℓ} {x : M} (hx : x ∈ spanFlag R D.e i) :
     associated Q x (D.f i) = 0 := by
-  have hle : D.flag i ≤ LinearMap.ker ((associated Q).flip (D.f i)) :=
-    D.flag_le_iff.mpr fun k hk ↦ by simp [Fin.ne_of_lt (Fin.lt_def.mpr hk)]
+  have hle : spanFlag R D.e i ≤ LinearMap.ker ((associated Q).flip (D.f i)) :=
+    spanFlag_le_iff.mpr fun k hk ↦ by simp [Fin.ne_of_lt (Fin.lt_def.mpr hk)]
   simpa using hle hx
-
-/-! ### Linear maps unipotent along the flag -/
-
-/-- If a linear map moves each `eᵢ` with `i < j` only within `⟨e₁, …, e_{i-1}⟩`, it maps the
-`j`-th subspace of the flag into itself. -/
-private theorem apply_mem_flag {g : M →ₗ[R] M} {j : ℕ}
-    (hg : ∀ i : Fin ℓ, (i : ℕ) < j → g (D.e i) - D.e i ∈ D.flag i) {x : M} (hx : x ∈ D.flag j) :
-    g x ∈ D.flag j := by
-  have hle : D.flag j ≤ (D.flag j).comap g := by
-    refine D.flag_le_iff.mpr fun i hi ↦ ?_
-    rw [Submodule.mem_comap, ← sub_add_cancel (g (D.e i)) (D.e i)]
-    exact add_mem (D.flag_mono hi.le (hg i hi)) (D.e_mem_flag hi)
-  exact hle hx
-
-/-- If a linear map moves each `eᵢ` with `i ≤ j` only within `⟨e₁, …, e_{i-1}⟩`, it moves every
-vector of the `(j + 1)`-st subspace of the flag only within the `j`-th one. -/
-private theorem apply_sub_mem_flag {g : M →ₗ[R] M} {j : ℕ}
-    (hg : ∀ i : Fin ℓ, (i : ℕ) ≤ j → g (D.e i) - D.e i ∈ D.flag i) {x : M}
-    (hx : x ∈ D.flag (j + 1)) : g x - x ∈ D.flag j := by
-  have hle : D.flag (j + 1) ≤ (D.flag j).comap (g - LinearMap.id) :=
-    D.flag_le_iff.mpr fun i hi ↦
-      D.flag_mono (Nat.lt_succ_iff.mp hi) (hg i (Nat.lt_succ_iff.mp hi))
-  simpa using hle hx
-
-/-- The inverse of a linear automorphism moving each `eᵢ` only within `⟨e₁, …, e_{i-1}⟩` has the
-same property. -/
-private theorem symm_apply_e_sub_mem_flag {g : M ≃ₗ[R] M}
-    (hg : ∀ i : Fin ℓ, g (D.e i) - D.e i ∈ D.flag i) (i : Fin ℓ) :
-    g.symm (D.e i) - D.e i ∈ D.flag i := by
-  -- Induct on a strict upper bound for `i`, since `g⁻¹ eᵢ - eᵢ = -g⁻¹ (g eᵢ - eᵢ)` and `g⁻¹`
-  -- preserves `⟨e₁, …, e_{i-1}⟩` by the inductive hypothesis.
-  suffices h : ∀ j : ℕ, ∀ i : Fin ℓ, (i : ℕ) < j → g.symm (D.e i) - D.e i ∈ D.flag i from
-    h _ i (Nat.lt_succ_self _)
-  intro j
-  induction j with
-  | zero => exact fun i hi ↦ absurd hi (Nat.not_lt_zero _)
-  | succ j ih =>
-    intro i hi
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
-    · exact ih i hi
-    · have hmem : g.symm (g (D.e i) - D.e i) ∈ D.flag i :=
-        D.apply_mem_flag (g := g.symm.toLinearMap) ih (hg i)
-      have heq : g.symm (D.e i) - D.e i = -g.symm (g (D.e i) - D.e i) := by simp
-      rw [heq]
-      exact neg_mem hmem
 
 /-! ### The Bessel unipotent subgroup -/
 
 /-- The *Bessel unipotent subgroup* `N_ℓ` of a Bessel datum: the special orthogonal
 transformations `n` with `n eᵢ - eᵢ ∈ ⟨e₁, …, e_{i-1}⟩` for every `i` (that is,
-`n (D.e i) - D.e i ∈ D.flag i` for `i : Fin ℓ`), and `n v - v ∈ X = ⟨e₁, …, e_ℓ⟩` for every `v`
-orthogonal to all of the `eᵢ`. These conditions say that `n` acts trivially on the successive
-quotients of the flag `0 ⊂ ⟨e₁⟩ ⊂ ⋯ ⊂ X` and on `X^⊥ / X`; they describe the unipotent radical of
-the stabilizer of the flag. -/
+`n (D.e i) - D.e i ∈ spanFlag R D.e i` for `i : Fin ℓ`), and `n v - v ∈ X = ⟨e₁, …, e_ℓ⟩` for
+every `v` orthogonal to all of the `eᵢ`. These conditions say that `n` acts trivially on the
+successive quotients of the flag `0 ⊂ ⟨e₁⟩ ⊂ ⋯ ⊂ X` and on `X^⊥ / X`; they describe the unipotent
+radical of the stabilizer of the flag. -/
 def besselUnipotent : Subgroup (specialOrthogonalGroup Q) where
-  carrier := {n | (∀ i : Fin ℓ, (n : M ≃ₗ[R] M) (D.e i) - D.e i ∈ D.flag i) ∧
-    ∀ v, (∀ i, associated Q (D.e i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ D.flag ℓ}
+  carrier := {n | (∀ i : Fin ℓ, (n : M ≃ₗ[R] M) (D.e i) - D.e i ∈ spanFlag R D.e i) ∧
+    ∀ v, (∀ i, associated Q (D.e i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ spanFlag R D.e ℓ}
   one_mem' := ⟨fun i ↦ by simp, fun v _ ↦ by simp⟩
   mul_mem' := by
     rintro n m ⟨hne, hnv⟩ ⟨hme, hmv⟩
@@ -158,68 +113,57 @@ def besselUnipotent : Subgroup (specialOrthogonalGroup Q) where
       abel
     refine ⟨fun i ↦ ?_, fun v hv ↦ ?_⟩
     · rw [key]
-      exact add_mem (D.apply_mem_flag (g := (n : M ≃ₗ[R] M).toLinearMap)
+      exact add_mem (apply_mem_spanFlag_of_sub_mem (g := (n : M ≃ₗ[R] M).toLinearMap)
         (fun k _ ↦ hne k) (hme i)) (hne i)
     · rw [key]
-      exact add_mem (D.apply_mem_flag (g := (n : M ≃ₗ[R] M).toLinearMap)
+      exact add_mem (apply_mem_spanFlag_of_sub_mem (g := (n : M ≃ₗ[R] M).toLinearMap)
         (fun k _ ↦ hne k) (hmv v hv)) (hnv v hv)
   inv_mem' := by
     rintro n ⟨hne, hnv⟩
-    have hsymm := D.symm_apply_e_sub_mem_flag hne
-    refine ⟨fun i ↦ by simpa using hsymm i, fun v hv ↦ ?_⟩
-    -- `n⁻¹ v - v = -n⁻¹ (n v - v)`, and `n⁻¹` preserves `X`.
-    have hmem : (n : M ≃ₗ[R] M).symm ((n : M ≃ₗ[R] M) v - v) ∈ D.flag ℓ :=
-      D.apply_mem_flag (g := (n : M ≃ₗ[R] M).symm.toLinearMap) (fun k _ ↦ hsymm k) (hnv v hv)
-    have heq : ((n⁻¹ : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v - v =
-        -(n : M ≃ₗ[R] M).symm ((n : M ≃ₗ[R] M) v - v) := by
-      simp
-    rw [heq]
-    exact neg_mem hmem
+    -- `n⁻¹` moves each vector only within the subspace of the flag within which `n` moves it.
+    exact ⟨fun i ↦ by simpa using symm_apply_sub_mem_spanFlag hne (hne i),
+      fun v hv ↦ by simpa using symm_apply_sub_mem_spanFlag hne (hnv v hv)⟩
 
 @[simp]
 theorem mem_besselUnipotent_iff {n : specialOrthogonalGroup Q} :
-    n ∈ D.besselUnipotent ↔ (∀ i : Fin ℓ, (n : M ≃ₗ[R] M) (D.e i) - D.e i ∈ D.flag i) ∧
-      ∀ v, (∀ i, associated Q (D.e i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ D.flag ℓ :=
+    n ∈ D.besselUnipotent ↔ (∀ i : Fin ℓ, (n : M ≃ₗ[R] M) (D.e i) - D.e i ∈ spanFlag R D.e i) ∧
+      ∀ v, (∀ i, associated Q (D.e i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ spanFlag R D.e ℓ :=
   Iff.rfl
 
 /-- An element of `N_ℓ` moves every vector of the `(j + 1)`-st subspace of the flag only within the
 `j`-th one. -/
-theorem apply_sub_mem_flag_of_mem_besselUnipotent {n : specialOrthogonalGroup Q}
-    (hn : n ∈ D.besselUnipotent) {j : ℕ} {x : M} (hx : x ∈ D.flag (j + 1)) :
-    (n : M ≃ₗ[R] M) x - x ∈ D.flag j :=
-  D.apply_sub_mem_flag (g := (n : M ≃ₗ[R] M).toLinearMap) (fun i _ ↦ hn.1 i) hx
+theorem apply_sub_mem_spanFlag_of_mem_besselUnipotent {n : specialOrthogonalGroup Q}
+    (hn : n ∈ D.besselUnipotent) {j : ℕ} {x : M} (hx : x ∈ spanFlag R D.e (j + 1)) :
+    (n : M ≃ₗ[R] M) x - x ∈ spanFlag R D.e j :=
+  apply_sub_mem_spanFlag (g := (n : M ≃ₗ[R] M).toLinearMap) (fun i _ ↦ hn.1 i) hx
 
 /-- The group `N_ℓ` stabilizes every subspace of the flag. -/
-theorem map_flag_of_mem_besselUnipotent {n : specialOrthogonalGroup Q}
+theorem map_spanFlag_of_mem_besselUnipotent {n : specialOrthogonalGroup Q}
     (hn : n ∈ D.besselUnipotent) (j : ℕ) :
-    (D.flag j).map ((n : M ≃ₗ[R] M) : M →ₗ[R] M) = D.flag j := by
-  have hinv := (D.mem_besselUnipotent_iff.mp (D.besselUnipotent.inv_mem hn)).1
+    (spanFlag R D.e j).map ((n : M ≃ₗ[R] M) : M →ₗ[R] M) = spanFlag R D.e j := by
   refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun x hx ↦
-    D.apply_mem_flag (g := (n : M ≃ₗ[R] M).toLinearMap) (fun i _ ↦ hn.1 i) hx) fun x hx ↦ ?_
-  refine ⟨((n⁻¹ : specialOrthogonalGroup Q) : M ≃ₗ[R] M) x,
-    D.apply_mem_flag (g := ((n⁻¹ : specialOrthogonalGroup Q) : M ≃ₗ[R] M).toLinearMap)
-      (fun i _ ↦ hinv i) hx, ?_⟩
-  simp
+    apply_mem_spanFlag_of_sub_mem (g := (n : M ≃ₗ[R] M).toLinearMap) (fun i _ ↦ hn.1 i) hx)
+    fun x hx ↦ ⟨(n : M ≃ₗ[R] M).symm x, symm_apply_mem_spanFlag hn.1 hx, by simp⟩
 
 /-- For a Bessel datum of index `0` the group `N₀` is trivial. -/
 @[simp]
 theorem besselUnipotent_eq_bot (D : OrthogonalBesselDatum Q 0) : D.besselUnipotent = ⊥ := by
   refine eq_bot_iff.mpr fun n hn ↦ ?_
   have h := hn.2
-  simp only [IsEmpty.forall_iff, forall_const, flag_zero, Submodule.mem_bot, sub_eq_zero] at h
+  simp only [IsEmpty.forall_iff, forall_const, spanFlag_zero, Submodule.mem_bot, sub_eq_zero] at h
   exact Subgroup.mem_bot.mpr (Subtype.ext (LinearEquiv.ext h))
 
 /-- Every special orthogonal transformation stabilizing each subspace of the flag normalizes the
 group `N_ℓ`. -/
 theorem mul_mul_inv_mem_besselUnipotent {g n : specialOrthogonalGroup Q}
-    (hg : ∀ j, (D.flag j).map ((g : M ≃ₗ[R] M) : M →ₗ[R] M) = D.flag j)
+    (hg : ∀ j, (spanFlag R D.e j).map ((g : M ≃ₗ[R] M) : M →ₗ[R] M) = spanFlag R D.e j)
     (hn : n ∈ D.besselUnipotent) : g * n * g⁻¹ ∈ D.besselUnipotent := by
   set G : M ≃ₗ[R] M := ↑g
   -- `g` and `g⁻¹` both preserve each subspace of the flag.
-  have hG : ∀ {j x}, x ∈ D.flag j → G x ∈ D.flag j := fun {j} x hx ↦ by
+  have hG : ∀ {j x}, x ∈ spanFlag R D.e j → G x ∈ spanFlag R D.e j := fun {j} x hx ↦ by
     rw [← hg j]
     exact Submodule.mem_map_of_mem hx
-  have hGsymm : ∀ {j x}, x ∈ D.flag j → G.symm x ∈ D.flag j := fun {j} x hx ↦ by
+  have hGsymm : ∀ {j x}, x ∈ spanFlag R D.e j → G.symm x ∈ spanFlag R D.e j := fun {j} x hx ↦ by
     rw [← hg j] at hx
     obtain ⟨y, hy, rfl⟩ := hx
     simpa using hy
@@ -230,13 +174,13 @@ theorem mul_mul_inv_mem_besselUnipotent {g n : specialOrthogonalGroup Q}
     associated_apply_of_mem_orthogonalGroup (specialOrthogonalGroup_le_orthogonalGroup Q g.prop)
   refine ⟨fun i ↦ ?_, fun v hv ↦ ?_⟩
   · rw [key]
-    exact hG (D.apply_sub_mem_flag_of_mem_besselUnipotent hn
-      (hGsymm (D.e_mem_flag (Nat.lt_succ_self i))))
+    exact hG (D.apply_sub_mem_spanFlag_of_mem_besselUnipotent hn
+      (hGsymm (apply_mem_spanFlag (Nat.lt_succ_self i))))
   · rw [key]
     refine hG (hn.2 _ fun i ↦ ?_)
     -- `G⁻¹ v` is orthogonal to `eᵢ`, since `G eᵢ` lies in `X` and `v` is orthogonal to `X`.
     rw [← hGorth, LinearEquiv.apply_symm_apply]
-    exact D.associated_eq_zero_of_mem_flag hv (hG (D.e_mem_flag (j := ℓ) i.isLt))
+    exact D.associated_eq_zero_of_mem_spanFlag hv (hG (apply_mem_spanFlag (j := ℓ) i.isLt))
 
 /-! ### The Bessel character -/
 
@@ -273,9 +217,9 @@ theorem characterVector_map {Q' : QuadraticForm R N} (φ : Q →qᵢ Q') (i : Fi
 
 /-- An element of `N_ℓ` moves `characterVector i` only within the `(i + 1)`-st subspace of the
 flag. -/
-theorem apply_characterVector_sub_mem_flag {n : specialOrthogonalGroup Q}
+theorem apply_characterVector_sub_mem_spanFlag {n : specialOrthogonalGroup Q}
     (hn : n ∈ D.besselUnipotent) (i : Fin ℓ) :
-    (n : M ≃ₗ[R] M) (D.characterVector i) - D.characterVector i ∈ D.flag (i + 1) := by
+    (n : M ≃ₗ[R] M) (D.characterVector i) - D.characterVector i ∈ spanFlag R D.e (i + 1) := by
   by_cases h : (i : ℕ) + 1 < ℓ
   · rw [D.characterVector_of_lt h]
     exact hn.1 ⟨i + 1, h⟩
@@ -294,14 +238,15 @@ private theorem associated_mul_apply_characterVector {n m : specialOrthogonalGro
   -- trivially, so `B ((n * m) v) e₋ᵢ = B (n v) e₋ᵢ + B x e₋ᵢ`.
   set v := D.characterVector i
   set x := (m : M ≃ₗ[R] M) v - v
-  have hx : (n : M ≃ₗ[R] M) x - x ∈ D.flag i :=
-    D.apply_sub_mem_flag_of_mem_besselUnipotent hn (D.apply_characterVector_sub_mem_flag hm i)
+  have hx : (n : M ≃ₗ[R] M) x - x ∈ spanFlag R D.e i :=
+    D.apply_sub_mem_spanFlag_of_mem_besselUnipotent hn
+      (D.apply_characterVector_sub_mem_spanFlag hm i)
   have heq : ((n * m : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v =
       (n : M ≃ₗ[R] M) v + ((n : M ≃ₗ[R] M) x - x) + ((m : M ≃ₗ[R] M) v - v) := by
     simp only [x, Subgroup.coe_mul, mul_apply_eq_comp, map_sub]
     abel
   rw [heq]
-  simp only [map_add, LinearMap.add_apply, D.associated_f_eq_zero_of_mem_flag hx]
+  simp only [map_add, LinearMap.add_apply, D.associated_f_eq_zero_of_mem_spanFlag hx]
   simp [v]
 
 /-- The *Bessel coordinate* of a Bessel datum: the homomorphism
@@ -342,12 +287,12 @@ theorem besselCharacter_apply {A : Type*} [CommMonoid A] (ψ : AddChar R A)
 
 /-- Conjugation by a special orthogonal transformation fixing every `eᵢ`, every `e₋ᵢ` and `w`
 preserves the Bessel coordinate. Such a transformation stabilizes the flag
-(`map_flag_of_apply_e`), so it normalizes `N_ℓ` (`mul_mul_inv_mem_besselUnipotent`). -/
+(`TauCeti.map_spanFlag_of_apply_eq`), so it normalizes `N_ℓ` (`mul_mul_inv_mem_besselUnipotent`). -/
 theorem besselCoordinate_mul_mul_inv {g n : specialOrthogonalGroup Q}
     (he : ∀ i, (g : M ≃ₗ[R] M) (D.e i) = D.e i) (hf : ∀ i, (g : M ≃ₗ[R] M) (D.f i) = D.f i)
     (hw : (g : M ≃ₗ[R] M) D.w = D.w) (hn : n ∈ D.besselUnipotent) :
     D.besselCoordinate
-        ⟨g * n * g⁻¹, D.mul_mul_inv_mem_besselUnipotent (D.map_flag_of_apply_e he) hn⟩ =
+        ⟨g * n * g⁻¹, D.mul_mul_inv_mem_besselUnipotent (map_spanFlag_of_apply_eq he) hn⟩ =
       D.besselCoordinate ⟨n, hn⟩ := by
   set G : M ≃ₗ[R] M := ↑g
   have hGorth : ∀ x y, associated Q (G x) (G y) = associated Q x y :=
@@ -377,8 +322,9 @@ theorem besselUnipotent_map_isometryEquiv :
       D.besselUnipotent.map φ.specialOrthogonalGroupCongr.toMonoidHom := by
   ext g
   rw [Subgroup.mem_map_equiv, mem_besselUnipotent_iff, mem_besselUnipotent_iff]
-  have hflag : ∀ j y, y ∈ (D.map φ.toIsometry).flag j ↔ φ.symm y ∈ D.flag j := fun j y ↦ by
-    rw [flag_map]
+  have hflag : ∀ j y, y ∈ spanFlag R (D.map φ.toIsometry).e j ↔ φ.symm y ∈ spanFlag R D.e j :=
+      fun j y ↦ by
+    rw [spanFlag_map_e]
     refine ⟨?_, fun h ↦ ⟨φ.symm y, h, by simp⟩⟩
     rintro ⟨z, hz, rfl⟩
     simpa using hz
@@ -421,7 +367,8 @@ theorem transvection_mem_besselUnipotent (i : Fin ℓ) (hx : ∀ k, polar Q (D.e
   · have hvi : polar Q v (D.e i) = 0 := by
       rw [polar_comm, polar_eq_two_nsmul_associated, hv i, smul_zero]
     simpa [transvection_apply, hvi] using
-      neg_mem (Submodule.smul_mem _ (polar Q v x) (D.e_mem_flag (j := ℓ) i.isLt))
+      neg_mem (Submodule.smul_mem _ (polar Q v x)
+        (apply_mem_spanFlag (R := R) (x := D.e) (j := ℓ) i.isLt))
 
 /-- The Bessel coordinate of the Eichler transvection `E_{e_ℓ, x}` attached to the last flag
 vector, for `x` orthogonal to every `eᵢ`, is `-polar Q w x`. -/

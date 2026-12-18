@@ -25,6 +25,8 @@ inhomogeneous chains induced by a group homomorphism are `mapDomain` and commute
 ## Main results
 
 * `TauCeti.groupHomology.chainsFunctorAdditive`: the chains functor is additive.
+* `TauCeti.groupHomology.map_comp_eqToHom_subgroup`: compatible pairs into the homology of two
+  equal subgroups induce the same map after transport between the targets.
 * `groupHomology.map_id_nsmul_id`: so `Hₙ(G, -)` sends `c • 𝟙` to multiplication by `c`.
 * `TauCeti.groupHomology.map_mkH1OfIsTrivial`: with trivial coefficients, the map on `H₁` induced
   by `f : H →* G` and `φ : A ⟶ Res(f)(B)` sends the class of `x ⊗ a` to that of `f x ⊗ φ a`.
@@ -71,6 +73,21 @@ noncomputable instance chainsFunctorAdditive :
     simp only [Rep.add_hom, Representation.IntertwiningMap.add_toLinearMap,
       LinearMap.add_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
       Finsupp.single_add]
+
+/-- Two compatible pairs into the homology of equal subgroups define the same
+`groupHomology.map` after transporting between the targets if their group homomorphisms agree on
+ambient elements and their coefficient maps have the same underlying linear map. -/
+theorem map_comp_eqToHom_subgroup {S T : Subgroup G} (e : S = T)
+    {A : Rep R G} {K : Type u} [Group K] {B : Rep R K}
+    {f : K →* S} {g : K →* T} {φ : B ⟶ Rep.res f (Rep.res S.subtype A)}
+    {ψ : B ⟶ Rep.res g (Rep.res T.subtype A)}
+    (hf : ∀ x, (f x : G) = g x) (hφ : φ.hom.toLinearMap = ψ.hom.toLinearMap) (n : ℕ) :
+    _root_.groupHomology.map f φ n ≫
+        eqToHom (congrArg (fun U : Subgroup G ↦ groupHomology (Rep.res U.subtype A) n) e) =
+      _root_.groupHomology.map g ψ n := by
+  subst e
+  rw [eqToHom_refl, Category.comp_id]
+  exact _root_.groupHomology.map_congr (MonoidHom.ext fun x ↦ Subtype.ext (hf x)) hφ n
 
 section IsTrivial
 

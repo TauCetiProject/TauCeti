@@ -21,8 +21,9 @@ default outside the range, is measurable in the family
 (`TauCeti.MeasureTheory.measurable_extend`), and that reading a family along an arbitrary map of
 index types is measurable in the family (`TauCeti.MeasureTheory.measurable_comp_apply`).
 It also records that appending an entry to a tuple with `Fin.snoc` is measurable
-(`TauCeti.MeasureTheory.measurable_finSnoc`), and that the length-`n + 1` prefix of a sequence is
-its length-`n` prefix with the entry at index `n` appended this way
+(`TauCeti.MeasureTheory.measurable_finSnoc`), in particular appending a copy of an entry of the
+tuple (`TauCeti.MeasureTheory.measurable_finSnoc_apply_self`), and that the length-`n + 1` prefix
+of a sequence is its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
 `Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
@@ -147,6 +148,12 @@ theorem measurable_finSnoc (n : ℕ) :
     Measurable fun p : (Fin n → α) × α ↦ (Fin.snoc p.1 p.2 : Fin (n + 1) → α) :=
   measurable_pi_iff.2 fun i ↦ Fin.lastCases (by simp only [Fin.snoc_last]; fun_prop)
     (fun j ↦ by simp only [Fin.snoc_castSucc]; fun_prop) i
+
+/-- Appending to a tuple a copy of its `j`th entry with `Fin.snoc` is measurable. -/
+@[fun_prop]
+theorem measurable_finSnoc_apply_self {n : ℕ} (j : Fin n) :
+    Measurable fun x : Fin n → α ↦ (Fin.snoc x (x j) : Fin (n + 1) → α) :=
+  (measurable_finSnoc n).comp (measurable_id.prodMk (measurable_pi_apply j))
 
 omit [MeasurableSpace α] in
 /-- The prefix of a sequence of length `n + 1` is its prefix of length `n` followed by its entry

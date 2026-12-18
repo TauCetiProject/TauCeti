@@ -28,7 +28,6 @@ public section
 namespace TauCeti
 
 /-- Every element is a first power, so there is exactly one first power class. -/
-@[simp]
 theorem natCard_powerClassQuotient_one (G : Type*) [CommGroup G] :
     Nat.card (powerClassQuotient G 1) = 1 := by
   refine Nat.card_eq_one_iff_exists.mpr ⟨1, fun x ↦ ?_⟩

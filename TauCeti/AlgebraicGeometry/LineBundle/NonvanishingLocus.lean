@@ -12,10 +12,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.ResidueField
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 
 /-!
 # The nonvanishing locus of a section of an invertible sheaf
@@ -400,6 +402,151 @@ theorem le_nonvanishingLocus_iff {U W : X.Opens} (s : Γ(M, U)) (i : W ⟶ U) :
     refine ⟨X.presheaf.germ _ x hx r, ?_⟩
     rw [← TopCat.Presheaf.germ_res_apply M.presheaf (j ≫ i) _ hx, ← germ_smul, hr,
       TopCat.Presheaf.germ_res_apply]
+
+/-- Two sections with full nonvanishing locus differ by multiplication by a unit. -/
+theorem exists_units_smul_eq_of_nonvanishingLocus_eq {U : X.Opens} {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] {s t : Γ(M, U)}
+    (hs : M.nonvanishingLocus s = U) (ht : M.nonvanishingLocus t = U) :
+    ∃ a : Γ(X, U)ˣ, (a : Γ(X, U)) • t = s := by
+  let e := LinearEquiv.ofBijective (LinearMap.toSpanSingleton Γ(X, U) Γ(M, U) t)
+    ⟨injective_smul_of_le_nonvanishingLocus ht.ge, surjective_smul_of_le_nonvanishingLocus ht.ge⟩
+  exact e.symm.exists_units_smul_eq_of_span_singleton_eq_top
+    ((Submodule.span_singleton_eq_top_iff _ _).mpr (surjective_smul_of_le_nonvanishingLocus ht.ge))
+    ((Submodule.span_singleton_eq_top_iff _ _).mpr (surjective_smul_of_le_nonvanishingLocus hs.ge))
+
+/-- Restricting a nowhere-vanishing section gives a nowhere-vanishing section. -/
+theorem nonvanishingLocus_map_eq {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U W : X.Opens} (j : W ⟶ U) {s : Γ(M, U)} (hs : M.nonvanishingLocus s = U) :
+    M.nonvanishingLocus (M.presheaf.map j.op s) = W := by
+  rw [nonvanishingLocus_map, hs, inf_eq_left.mpr j.le]
+
+/-- Multiplying a section by a unit preserves its nonvanishing locus. -/
+@[simp high]
+theorem nonvanishingLocus_units_smul {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U : X.Opens} (a : Γ(X, U)ˣ) (s : Γ(M, U)) :
+    M.nonvanishingLocus ((a : Γ(X, U)) • s) = M.nonvanishingLocus s := by
+  rw [nonvanishingLocus_smul, X.basicOpen_of_isUnit a.isUnit,
+    inf_eq_right.mpr (nonvanishingLocus_le s)]
+
+/-- A nowhere-vanishing section freely generates the sections on each smaller open. -/
+theorem bijective_smul_of_nonvanishingLocus_eq {M : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    {U : X.Opens} {a : Γ(M, U)} (ha : M.nonvanishingLocus a = U) :
+    ∀ W : X.Opens, ∀ j : W ⟶ U,
+      Function.Bijective fun r : Γ(X, W) ↦ r • M.presheaf.map j.op a := by
+  simpa only [Category.comp_id] using (le_nonvanishingLocus_iff a (𝟙 U)).mp ha.ge
+
+/-- Two nowhere-vanishing sections on the same open give an isomorphism between the restricted
+line bundles that carries the first section to the second. -/
+noncomputable def frameIso {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    M.over U ≅ N.over U :=
+  (TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul a
+    (bijective_smul_of_nonvanishingLocus_eq ha)).symm ≪≫
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul b (bijective_smul_of_nonvanishingLocus_eq hb)
+
+/-- Swapping the two frames gives the inverse frame isomorphism. -/
+@[simp]
+theorem frameIso_symm {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    (frameIso ha hb).symm = frameIso hb ha := by
+  simp only [frameIso, Iso.trans_symm, Iso.symm_symm_eq]
+
+/-- On each subopen, the frame isomorphism preserves the scalar coefficient of a section
+in the two frames. -/
+@[simp]
+theorem frameIso_hom_apply {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) (r : Γ(X, W)) :
+    (frameIso ha hb).hom.val.app (op (Over.mk j)) (r • M.presheaf.map j.op a) =
+      r • N.presheaf.map j.op b := by
+  let e := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul a
+    (bijective_smul_of_nonvanishingLocus_eq ha)
+  let f := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul b
+    (bijective_smul_of_nonvanishingLocus_eq hb)
+  let J := op (Over.mk j)
+  have he : e.hom.val.app J r = r • M.presheaf.map j.op a :=
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app a
+      (bijective_smul_of_nonvanishingLocus_eq ha) (Over.mk j) r
+  have hf : f.hom.val.app J r = r • N.presheaf.map j.op b :=
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app b
+      (bijective_smul_of_nonvanishingLocus_eq hb) (Over.mk j) r
+  simp only [frameIso, Iso.trans_hom, SheafOfModules.comp_val, PresheafOfModules.comp_app,
+    Iso.symm_hom]
+  rw [← he]
+  have h : e.inv.val.app J (e.hom.val.app J r) = r :=
+    Iso.hom_inv_id_apply ((SheafOfModules.evaluation (X.ringCatSheaf.over U) J).mapIso e) r
+  exact (congrArg (f.hom.val.app J) h).trans hf
+
+/-- The inverse frame isomorphism preserves scalar coefficients on each subopen. -/
+@[simp]
+theorem frameIso_inv_apply {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) (r : Γ(X, W)) :
+    (frameIso ha hb).inv.val.app (op (Over.mk j)) (r • N.presheaf.map j.op b) =
+      r • M.presheaf.map j.op a := by
+  simpa only [← Iso.symm_hom (frameIso ha hb), frameIso_symm] using
+    frameIso_hom_apply hb ha j r
+
+/-- The forward map carries the restricted source frame to the restricted target frame. -/
+@[simp]
+theorem frameIso_hom_apply_map {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) :
+    (frameIso ha hb).hom.val.app (op (Over.mk j)) (M.presheaf.map j.op a) =
+      N.presheaf.map j.op b := by
+  simpa only [one_smul] using frameIso_hom_apply ha hb j 1
+
+/-- The inverse map carries the restricted target frame to the restricted source frame. -/
+@[simp]
+theorem frameIso_inv_apply_map {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U W : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U)
+    (j : W ⟶ U) :
+    (frameIso ha hb).inv.val.app (op (Over.mk j)) (N.presheaf.map j.op b) =
+      M.presheaf.map j.op a := by
+  simpa only [one_smul] using frameIso_inv_apply ha hb j 1
+
+/-- At the identity open, the forward frame isomorphism sends the source frame to the target. -/
+@[simp]
+theorem frameIso_hom_apply_self {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    (frameIso ha hb).hom.val.app (op (Over.mk (𝟙 U))) a = b := by
+  simpa only [op_id, M.presheaf.map_id, N.presheaf.map_id, ConcreteCategory.id_apply] using
+    frameIso_hom_apply_map ha hb (𝟙 U)
+
+/-- At the identity open, the inverse frame isomorphism sends the target frame to the source. -/
+@[simp]
+theorem frameIso_inv_apply_self {M N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U : X.Opens} {a : Γ(M, U)} {b : Γ(N, U)}
+    (ha : M.nonvanishingLocus a = U) (hb : N.nonvanishingLocus b = U) :
+    (frameIso ha hb).inv.val.app (op (Over.mk (𝟙 U))) b = a := by
+  simpa only [op_id, N.presheaf.map_id, M.presheaf.map_id, ConcreteCategory.id_apply] using
+    frameIso_inv_apply_map ha hb (𝟙 U)
 
 /-- The nonvanishing locus is invariant under isomorphisms of invertible sheaves. -/
 @[simp]
@@ -1040,6 +1187,17 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 open LineBundleClass
 
 variable {X : Scheme.{u}}
+
+/-- A section generating the sections over an affine open has full nonvanishing locus. -/
+theorem nonvanishingLocus_eq_of_surjective_smul {Y : Scheme.{u}} (L : InvertibleSheaf Y)
+    {U : Y.Opens} (hU : IsAffineOpen U) (e : Γ(L.obj, U))
+    (he : Function.Surjective fun r : Γ(Y, U) ↦ r • e) :
+    L.obj.nonvanishingLocus e = U := by
+  refine le_antisymm (L.obj.nonvanishingLocus_le e) fun x hx ↦ ?_
+  obtain ⟨s, hs⟩ := L.obj.exists_mem_nonvanishingLocus_of_isAffineOpen hU hx
+  obtain ⟨r, rfl⟩ := he s
+  rw [Scheme.Modules.nonvanishingLocus_smul] at hs
+  exact (inf_le_right : Y.basicOpen r ⊓ _ ≤ _) hs
 
 /-- **Powers of a section.** A section `s₀` of a line bundle `L₀` gives, in every line bundle
 `L` of class `(mk L₀)ᵏ` with `k > 0`, a section with the same nonvanishing locus: the

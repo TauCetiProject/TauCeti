@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Bilattice.Basic
 public import TauCeti.Algebra.Module.Lattice.TraceFiltration
 
 /-!
@@ -24,13 +25,17 @@ bilattices of type `{0}` but whose own type is `{-n, n}`:
   total dimension `2` for `i ≤ 0` and `0` for `i > 0`.
 
 For `n = 1` this is the lattice with off-diagonal entry `t⁻¹` for the additive group embedded
-unipotently in `GL₂`. The non-additivity of the trace filtration says that, although the
-underlying sequence of vector spaces is exact, the trace-filtered sequence of residue spaces is
-not.
+unipotently in `GL₂`. The non-additivity of the trace filtration says that, although
+`(K, R, R) → (K², R², R e₀ + R (e₁ + t⁻ⁿ e₀)) → (K, R, R)` is a short exact sequence of bilattices
+(both lattice sequences are exact, not only the underlying sequence of vector spaces), the
+trace-filtered sequence of residue spaces is not exact.
 
 ## Main definitions
 
 * `TauCeti.unipotentLattice`: the lattice `R e₀ + R (c e₀ + e₁)` in `K²`.
+* `TauCeti.unipotentBilattice`: the bilattice `(K², R², unipotentLattice R c)`, with the inclusion
+  `TauCeti.unipotentBilatticeInclusion` of `(K, R, R)` as the line `K e₀` and the projection
+  `TauCeti.unipotentBilatticeProjection` onto `(K, R, R)` along it.
 
 ## Main statements
 
@@ -41,6 +46,8 @@ not.
   `K e₀` and on the quotient have type `{0}`.
 * `TauCeti.finrank_traceFiltration_unipotentLattice_ne_add`: the trace filtration is not additive
   on the extension.
+* `TauCeti.shortExact_unipotentBilattice`: `(K, R, R) → (K², R², unipotentLattice R c) → (K, R, R)`
+  is a short exact sequence of bilattices.
 
 ## References
 
@@ -121,6 +128,97 @@ instance (c : K) : (unipotentLattice R c).IsFullLattice K :=
     mem_span_pair.2 ⟨x 0 - c * x 1, x 1, by ext i; fin_cases i <;> simp; ring⟩
 
 end Defs
+
+/-! ### The unipotent extension as a short exact sequence of bilattices -/
+
+section Bilattice
+
+open CategoryTheory
+
+variable {R : Type*} {K : Type*} [CommRing R] [Field K] [Algebra R K]
+
+/-- The vector `x e₀` lies in the unipotent lattice exactly when `x ∈ R`. -/
+private theorem single_mem_unipotentLattice_iff (c : K) {x : K} :
+    LinearMap.single K (fun _ : Fin 2 ↦ K) 0 x ∈ unipotentLattice R c ↔
+      x ∈ span R {(1 : K)} := by
+  rw [← comap_single_unipotentLattice (R := R) c, mem_comap, LinearMap.restrictScalars_apply]
+
+/-- The image of a vector of the unipotent lattice under the second coordinate lies in `R`. -/
+private theorem proj_mem_of_mem_unipotentLattice (c : K) {x : Fin 2 → K}
+    (hx : x ∈ unipotentLattice R c) : LinearMap.proj (R := K) 1 x ∈ span R {(1 : K)} := by
+  rw [← map_proj_unipotentLattice (R := R) c]
+  exact mem_map_of_mem hx
+
+variable [IsFractionRing R K]
+
+variable (R) in
+/-- The bilattice `(K², R², R e₀ + R (c e₀ + e₁))`. -/
+noncomputable abbrev unipotentBilattice (c : K) : Bilattice R K :=
+  Bilattice.of K (span R (Set.range (Pi.basisFun K (Fin 2)))) (unipotentLattice R c)
+
+@[simp]
+theorem unipotentBilattice_lattice₁ (c : K) :
+    (unipotentBilattice R c).lattice₁ = span R (Set.range (Pi.basisFun K (Fin 2))) := (rfl)
+
+@[simp]
+theorem unipotentBilattice_lattice₂ (c : K) :
+    (unipotentBilattice R c).lattice₂ = unipotentLattice R c := (rfl)
+
+variable (R) in
+/-- The inclusion `(K, R, R) → (K², R², R e₀ + R (c e₀ + e₁))` of the line `K e₀`. -/
+noncomputable def unipotentBilatticeInclusion (c : K) :
+    Bilattice.unit R K ⟶ unipotentBilattice R c :=
+  Bilattice.ofHom (LinearMap.single K (fun _ : Fin 2 ↦ K) 0)
+    (fun _ hx ↦ by
+      rw [unipotentBilattice_lattice₁, ← unipotentLattice_zero]
+      exact (single_mem_unipotentLattice_iff 0).2 hx)
+    (fun _ hx ↦ (single_mem_unipotentLattice_iff c).2 hx)
+
+variable (R) in
+/-- The projection `(K², R², R e₀ + R (c e₀ + e₁)) → (K, R, R)` onto the second coordinate,
+which identifies `K² / K e₀` with `K`. -/
+noncomputable def unipotentBilatticeProjection (c : K) :
+    unipotentBilattice R c ⟶ Bilattice.unit R K :=
+  Bilattice.ofHom (LinearMap.proj 1)
+    (fun _ hx ↦ by
+      rw [unipotentBilattice_lattice₁, ← unipotentLattice_zero] at hx
+      exact proj_mem_of_mem_unipotentLattice 0 hx)
+    (fun _ hx ↦ proj_mem_of_mem_unipotentLattice c hx)
+
+@[simp]
+theorem unipotentBilatticeInclusion_hom (c : K) :
+    (unipotentBilatticeInclusion R c).hom = LinearMap.single K (fun _ : Fin 2 ↦ K) 0 := (rfl)
+
+@[simp]
+theorem unipotentBilatticeProjection_hom (c : K) :
+    (unipotentBilatticeProjection R c).hom = LinearMap.proj 1 := (rfl)
+
+/-- **The unipotent extension is short exact.** For every `c ∈ K`, the line `K e₀` and the
+quotient `K² / K e₀ ≅ K` give a short exact sequence of bilattices
+`(K, R, R) → (K², R², R e₀ + R (c e₀ + e₁)) → (K, R, R)`. For `c = t⁻ⁿ` with `n > 0` the trace
+filtration is not additive on it (`TauCeti.finrank_traceFiltration_unipotentLattice_ne_add`). -/
+theorem shortExact_unipotentBilattice (c : K) :
+    Bilattice.ShortExact (unipotentBilatticeInclusion R c) (unipotentBilatticeProjection R c) := by
+  have hinj : Function.Injective (unipotentBilatticeInclusion R c).hom := by
+    simpa using Pi.single_injective (M := fun _ : Fin 2 ↦ K) 0
+  refine Bilattice.shortExact_iff.2 ⟨hinj, fun y ↦ ?_, LinearMap.proj_surjective 1,
+    (Bilattice.isStrict_iff_of_injective hinj).2 ⟨?_, ?_⟩,
+    (Bilattice.isStrict_iff_of_surjective (LinearMap.proj_surjective 1)).2 ⟨?_, ?_⟩⟩
+  · refine ⟨fun hy ↦ ⟨y 0, ?_⟩, ?_⟩
+    · ext i
+      fin_cases i
+      · simp
+      · simpa using hy.symm
+    · rintro ⟨x, rfl⟩
+      simp
+  · rw [unipotentBilattice_lattice₁, ← unipotentLattice_zero]
+    exact comap_single_unipotentLattice R 0
+  · exact comap_single_unipotentLattice R c
+  · rw [unipotentBilattice_lattice₁, ← unipotentLattice_zero]
+    exact map_proj_unipotentLattice R 0
+  · exact map_proj_unipotentLattice R c
+
+end Bilattice
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
