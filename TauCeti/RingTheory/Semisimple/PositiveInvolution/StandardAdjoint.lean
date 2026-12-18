@@ -19,7 +19,7 @@ Let `D` be a real algebra with involution carrying a cyclic real functional `τ`
 `τ (a * b) = τ (b * a)`, with `τ (a * star a) > 0` for every nonzero `a`: for instance `ℝ` or `ℂ`
 with the real part, or the Hamilton quaternions `ℍ[ℝ]` with the real part. Then `τ ∘ trace` is a
 cyclic positive functional on the matrix algebra `Matrix n n D` with its conjugate transpose
-(`Matrix.sum_map_mul_comm`, `Matrix.map_trace_mul_conjTranspose_self_pos`), and a
+(`Matrix.map_trace_mul_comm`, `Matrix.map_trace_mul_conjTranspose_self_pos`), and a
 matrix `g` is Rosati-positive for it exactly when `g` is Hermitian and `τ (vᴴ g v) > 0` for every
 nonzero column `v` (`Matrix.isRosatiPositive_iff`).
 
@@ -126,8 +126,7 @@ theorem exists_starAlgEquiv_of_isHermitian [Ring D] [StarRing D] [Algebra ℝ D]
       (u : Matrix n n D) * u = g ∧ ∀ x, f x = (↑u⁻¹ : Matrix n n D) * e x * u := by
   have hiff := Matrix.isRosatiPositive_iff (n := n) τ hcyc
   obtain ⟨f, u, hu, huu, hf⟩ := ((hiff _).mpr ⟨hg, hgpos⟩).exists_starAlgEquiv
-    (fun x y : Matrix n n D ↦ by
-      simpa [Matrix.trace, map_sum] using Matrix.sum_map_mul_comm τ hcyc x y)
+    (fun x y : Matrix n n D ↦ Matrix.map_trace_mul_comm τ hcyc x y)
     (fun (x : Matrix n n D) hx ↦ by
       simpa [Matrix.star_eq_conjTranspose] using
         Matrix.map_trace_mul_conjTranspose_self_pos τ hτ hx)

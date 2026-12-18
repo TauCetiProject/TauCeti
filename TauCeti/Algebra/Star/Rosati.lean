@@ -34,7 +34,9 @@ bilinear form `B x y = t (x * star y)`, which need not be symmetric; Rosati-posi
 `B (s * x) x > 0` for every `x ≠ 0`. Rosati-positive elements form a convex cone
 (`TauCeti.IsRosatiPositive.add`, `TauCeti.IsRosatiPositive.smul`). For the sum of functionals on
 the factors of a product, Rosati-positivity is checked factorwise
-(`TauCeti.isRosatiPositive_prod_iff`, `TauCeti.isRosatiPositive_pi_iff`).
+(`TauCeti.isRosatiPositive_prod_iff`, `TauCeti.isRosatiPositive_pi_iff`), and the sum of cyclic,
+respectively positive, functionals on the factors of a finite product is again cyclic, respectively
+positive (`TauCeti.sum_comp_proj_mul_comm`, `TauCeti.sum_comp_proj_mul_star_pos`).
 
 The spectral theory needed here is algebraic, and is developed in
 `TauCeti.Algebra.Star.SelfAdjoint.Minpoly`: a real polynomial vanishes at a self-adjoint element
@@ -52,8 +54,9 @@ roots are positive (`TauCeti.isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_r
   `s`; so both commute with every element commuting with `s`, and `r` is the only Rosati-positive
   square root.
 * `TauCeti.IsRosatiPositive.eq_of_mul_self_eq_mul_self`: Rosati-positive square roots are unique.
-* `StarAlgEquiv.isRosatiPositive_apply_iff`: for cyclic positive functionals, Rosati-positivity is
-  preserved and reflected by `⋆`-algebra equivalences, and does not depend on the functional.
+* `StarAlgEquiv.isRosatiPositive_map_iff`: for cyclic positive functionals, Rosati-positivity of
+  elements integral over `ℝ` is preserved and reflected by `⋆`-algebra equivalences, and does not
+  depend on the functional.
 * `TauCeti.IsRosatiPositive.exists_starAlgEquiv`: an algebra equivalence carrying an involution to
   the involution `y ↦ g * star y * g⁻¹` twisted by a Rosati-positive unit `g` becomes a
   `⋆`-algebra equivalence after conjugation by the square root of `g`.
@@ -148,6 +151,14 @@ theorem isRosatiPositive_pi_iff {ι : Type*} [Fintype ι] {A : ι → Type*}
     rw [key]
     exact Finset.sum_pos' (fun j _ ↦ (h j).nonneg _) ⟨i, Finset.mem_univ _, (h i).pos _ hi⟩
 
+/-- **Cyclicity in a finite product.** If every functional `t i` on the factor `A i` is cyclic, then
+so is their sum `∑ i, t i ∘ₗ LinearMap.proj i` on `∀ i, A i`. -/
+theorem sum_comp_proj_mul_comm {ι : Type*} [Fintype ι] {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, Module ℝ (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ}
+    (hcyc : ∀ i (a b : A i), t i (a * b) = t i (b * a)) (x y : ∀ i, A i) :
+    (∑ i, t i ∘ₗ LinearMap.proj i) (x * y) = (∑ i, t i ∘ₗ LinearMap.proj i) (y * x) := by
+  simpa using Finset.sum_congr rfl fun i _ ↦ hcyc i (x i) (y i)
+
 end TauCeti
 
 variable [Ring E] [Algebra ℝ E] [StarRing E] {t : E →ₗ[ℝ] ℝ}
@@ -193,6 +204,16 @@ theorem isUnit {s : E} (hs : IsRosatiPositive t s) (hsi : IsIntegral ℝ s) : Is
   IsArtinianRing.isUnit_of_isIntegral_of_nonZeroDivisor hsi hs.mem_nonZeroDivisors
 
 end IsRosatiPositive
+
+/-- **Positivity in a finite product.** If every functional `t i` on the factor `A i` satisfies
+`0 < t i (a * star a)` for `a ≠ 0`, then so does their sum `∑ i, t i ∘ₗ LinearMap.proj i` on
+`∀ i, A i`. -/
+theorem sum_comp_proj_mul_star_pos {ι : Type*} [Fintype ι] {A : ι → Type*} [∀ i, Ring (A i)]
+    [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ}
+    (hpos : ∀ i (a : A i), a ≠ 0 → 0 < t i (a * star a)) (x : ∀ i, A i) (hx : x ≠ 0) :
+    0 < (∑ i, t i ∘ₗ LinearMap.proj i) (x * star x) :=
+  isRosatiPositive_one_iff.mp
+    (isRosatiPositive_pi_iff.mpr fun i ↦ isRosatiPositive_one_iff.mpr (hpos i)) x hx
 
 /-- For a cyclic positive functional, the square of a self-adjoint unit is Rosati-positive. -/
 theorem _root_.IsSelfAdjoint.isRosatiPositive_mul_self (hcyc : ∀ x y : E, t (x * y) = t (y * x))
@@ -285,7 +306,7 @@ theorem isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos
 algebras with involution `E` and `F`. A `⋆`-algebra equivalence `f : E ≃⋆ₐ[ℝ] F` preserves and
 reflects Rosati-positivity of elements integral over `ℝ`. For `f` the identity, this says that
 Rosati-positivity does not depend on the choice of cyclic positive functional. -/
-theorem _root_.StarAlgEquiv.isRosatiPositive_apply_iff {F : Type*} [Ring F] [Algebra ℝ F]
+theorem _root_.StarAlgEquiv.isRosatiPositive_map_iff {F : Type*} [Ring F] [Algebra ℝ F]
     [StarRing F] [StarModule ℝ F] (f : E ≃⋆ₐ[ℝ] F) {t' : F →ₗ[ℝ] ℝ}
     (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x))
     (hcyc' : ∀ x y : F, t' (x * y) = t' (y * x)) (hpos' : ∀ x : F, x ≠ 0 → 0 < t' (x * star x))

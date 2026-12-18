@@ -34,9 +34,10 @@ Hermitian matrix; over `ℍ[ℝ]`, positive definiteness of a Hermitian matrix `
 The proof starts from the block decomposition `TauCeti.exists_algEquiv_prod_pi_matrix_map_star_eq`,
 which carries the involution to `y ↦ g * yᴴ * g⁻¹` for a positive definite Hermitian `g` on each
 block. The family of these `g` is a Rosati-positive unit of the product for the sum of the real
-parts of the block traces, and conjugating by its Rosati-positive square root
+parts of the traces on the real and complex blocks and of the reduced traces of the traces on the
+quaternionic blocks, and conjugating by its Rosati-positive square root
 (`TauCeti.IsRosatiPositive.exists_starAlgEquiv`) gives the `⋆`-algebra isomorphism. The positivity
-comparison holds because Rosati-positivity is intrinsic (`StarAlgEquiv.isRosatiPositive_apply_iff`)
+comparison holds because Rosati-positivity is intrinsic (`StarAlgEquiv.isRosatiPositive_map_iff`)
 and is checked blockwise for the standard trace (`TauCeti.isRosatiPositive_prod_iff`,
 `TauCeti.isRosatiPositive_pi_iff`, `Matrix.isRosatiPositive_iff_posDef`).
 
@@ -86,20 +87,15 @@ private theorem isRosatiPositive_blockTrace_iff (s : Blocks dR dC dH) :
 /-- The block trace is cyclic. -/
 private theorem blockTrace_mul_comm (x y : Blocks dR dC dH) :
     blockTrace dR dC dH (x * y) = blockTrace dR dC dH (y * x) := by
-  -- On each family of blocks, `τ ∘ trace` is cyclic because `τ` is.
-  have hsum {D : Type} [Ring D] [Algebra ℝ D] (τ : D →ₗ[ℝ] ℝ)
-      (hτ : ∀ a b : D, τ (a * b) = τ (b * a)) {k : ℕ} {d : Fin k → ℕ}
-      (a b : ∀ i, Matrix (Fin (d i)) (Fin (d i)) D) :
-      (∑ i, (τ ∘ₗ traceLinearMap _ ℝ D) ∘ₗ LinearMap.proj i) (a * b) =
-        (∑ i, (τ ∘ₗ traceLinearMap _ ℝ D) ∘ₗ LinearMap.proj i) (b * a) := by
-    simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply, Pi.mul_apply,
-      traceLinearMap_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      simpa [Matrix.trace, map_sum] using Matrix.sum_map_mul_comm τ hτ (a i) (b i)
   simp only [blockTrace, LinearMap.coprod_apply, Prod.fst_mul, Prod.snd_mul]
-  exact congrArg₂ (· + ·) (hsum _ (fun a b ↦ by rw [mul_comm]) _ _)
-    (congrArg₂ (· + ·) (hsum _ (fun a b ↦ by rw [mul_comm]) _ _)
-      (hsum _ (QuaternionAlgebra.reducedTrace_mul_comm _ _ _) _ _))
+  exact congrArg₂ (· + ·)
+    (sum_comp_proj_mul_comm (fun _ ↦ map_trace_mul_comm (RCLike.reLm (K := ℝ)) fun a b ↦ by
+      rw [mul_comm]) _ _)
+    (congrArg₂ (· + ·)
+      (sum_comp_proj_mul_comm (fun _ ↦ map_trace_mul_comm (RCLike.reLm (K := ℂ)) fun a b ↦ by
+        rw [mul_comm]) _ _)
+      (sum_comp_proj_mul_comm (fun _ ↦ map_trace_mul_comm _
+        (QuaternionAlgebra.reducedTrace_mul_comm (R := ℝ) (-1) 0 (-1))) _ _))
 
 /-- The block trace is positive. -/
 private theorem blockTrace_pos (x : Blocks dR dC dH) (hx : x ≠ 0) :
@@ -110,7 +106,7 @@ private theorem blockTrace_pos (x : Blocks dR dC dH) (hx : x ≠ 0) :
       (hτ : ∀ a : D, a ≠ 0 → 0 < τ (a * star a)) {k : ℕ} (d : Fin k → ℕ) :
       IsRosatiPositive (∑ i, (τ ∘ₗ traceLinearMap _ ℝ D) ∘ₗ LinearMap.proj i)
         (1 : ∀ i, Matrix (Fin (d i)) (Fin (d i)) D) :=
-    isRosatiPositive_pi_iff.mpr fun _ ↦ isRosatiPositive_one_iff.mpr fun y hy ↦ by
+    isRosatiPositive_one_iff.mpr <| sum_comp_proj_mul_star_pos fun _ y hy ↦ by
       simpa [star_eq_conjTranspose] using map_trace_mul_conjTranspose_self_pos τ hτ hy
   have hre {𝕜 : Type} [RCLike 𝕜] (a : 𝕜) (ha : a ≠ 0) : 0 < RCLike.reLm (a * star a) := by
     simpa [RCLike.mul_conj] using pow_pos (norm_pos_iff.mpr ha) 2
@@ -171,7 +167,7 @@ theorem exists_starAlgEquiv_prod_pi_matrix_isRosatiPositive_iff {E : Type u} [Ri
       · simpa [star_eq_conjTranspose] using heC i x
       · simpa [star_eq_conjTranspose] using heH i x
   refine ⟨nR, nC, nH, dR, dC, dH, hR, hC, hH, f, fun s ↦ ?_⟩
-  rw [← isRosatiPositive_blockTrace_iff, f.isRosatiPositive_apply_iff hcyc hpos
+  rw [← isRosatiPositive_blockTrace_iff, f.isRosatiPositive_map_iff hcyc hpos
     (blockTrace_mul_comm dR dC dH) (blockTrace_pos dR dC dH) (.of_finite ℝ s)]
 
 end TauCeti
