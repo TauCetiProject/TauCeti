@@ -64,8 +64,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {Jm : ℝ → V → V →L[ℝ] V} {J : ℝ × ℝ → V → V →L[ℝ] V} {x : ℝ → V} {u v : ℝ × ℝ → V}
 
 omit [FiniteDimensional ℝ V] in
-/-- For large `-s`, the capped data on the cylinder are the cylindrical data `(J_∞, 0, H_∞)`. -/
-private theorem eventually_cappedCylinderComponent_eq (hHb : Periodic (Hb inf) 1) (hL : 2 ≤ L)
+/-- For large `-s`, the capped data on the cylinder are the cylindrical data `(J_∞, 0, H_∞)`, when
+the endomorphisms `J(s, t)` are `J_∞(t)` for large `-s`. -/
+theorem eventually_cappedCylinderComponent_eq (hHb : Periodic (Hb inf) 1) (hL : 2 ≤ L)
     (hJm : ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t) :
     ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t ∧ cappedCylinderComponent Hb L 1 (s, t) = 0 ∧
       cappedCylinderComponent Hb L Complex.I (s, t) = Hb inf t := by
