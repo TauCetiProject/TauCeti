@@ -676,9 +676,9 @@ theorem exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball
 /-- **Bubble trees at all the bubbling points at once.** Let `ω` be a nondegenerate two-form on a
 compact boundaryless manifold `M`, and let the Floer data `J`, `K_s`, `K_t` on an open set `U` of
 the plane be `C²` in the charts of `M`, tamed by `ω`, uniformly tame with respect to `e` and with
-bounded Hamiltonian vector fields over every compact subset of `U`, with every frozen structure
-`J(z, ·)`, `z ∈ U`, a smooth almost complex structure. Let `uₙ` be smooth Floer solutions on `U`
-with integrable energy densities, and let a finite set `Z ⊆ U` carry
+bounded Hamiltonian vector fields over every compact subset of `U`. Let `uₙ` be smooth Floer
+solutions on `U` with integrable energy densities, and let a finite set `Z ⊆ U`, at each point `z`
+of which the frozen structure `J(z, ·)` is a smooth almost complex structure, carry
 masses `m z > 0`: for small `r > 0`, the energies of `uₙ` over `B_r(z)` converge to
 `m z + ∫_{B_r(z) \ {z}} f` for a function `f` integrable on `U \ Z`, as at the bubbling points of
 Gromov–Floer compactness, where `f` is the energy density of the limit. Then along one subsequence
@@ -697,12 +697,12 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree (hω : ω.IsNondegenera
     (hB : ∀ D, IsCompact D → D ⊆ U → ∃ B, ∀ z ∈ D, ∀ x,
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
       ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
-    (hJ₀ : ∀ z ∈ U, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
     {u : ℕ → ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)} {m f : ℝ × ℝ → ℝ}
     (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) U)
     (hfl : ∀ n, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
       (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
     (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) U) (hZU : ↑Z ⊆ U)
+    (hJ₀ : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
     (hf : IntegrableOn f (U \ ↑Z))
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
       ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
@@ -723,7 +723,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree (hω : ω.IsNondegenera
     have hBU : ball z ρ ⊆ U := ball_subset_closedBall.trans hDU
     have hBZ : ball z ρ \ {z} ⊆ U \ ↑Z := fun y hy ↦
       ⟨hBU hy.1, fun hyZ ↦ (hDU' (ball_subset_closedBall hy.1)).2 ⟨hyZ, hy.2⟩⟩
-    obtain ⟨J₀, hJ₀z⟩ := hJ₀ z (hZU hz)
+    obtain ⟨J₀, hJ₀z⟩ := hJ₀ z hz
     obtain ⟨c, hc, hJcD⟩ := hJc _ (isCompact_closedBall z _) hDU
     obtain ⟨B, hBD⟩ := hB _ (isCompact_closedBall z _) hDU
     obtain ⟨η, hη, htree⟩ := exists_pos_forall_exists_isBubbleTree_of_tendsto_setIntegral_ball hω

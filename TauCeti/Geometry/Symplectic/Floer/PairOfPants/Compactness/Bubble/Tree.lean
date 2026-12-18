@@ -175,9 +175,9 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical
     hacc (p := fun _ ↦ 0) (fun _ ↦ rfl) hu hfl hint hE
   -- One further subsequence carries a bubble tree at every bubbling point.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree hω
-    (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hS hJ hXs hXt hJt hJc hB hJ₀
+    (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hS hJ hXs hXt hJt hJc hB
     (u := u ∘ φ) (fun n ↦ hu (φ n)) (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n))
-    hZ hint_v hm fun z hz ↦ hδ.trans_le (hδm z hz)
+    hZ (fun z hz ↦ hJ₀ z (hZ hz)) hint_v hm fun z hz ↦ hδ.trans_le (hδm z hz)
   exact ⟨φ ∘ χ, hφ.comp hχ, Z, v, m, hZ, hcard, hv, hconv.comp_tendsto hχ.tendsto_atTop, hvfl,
     hint_v, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop, hmE, htree⟩
 
