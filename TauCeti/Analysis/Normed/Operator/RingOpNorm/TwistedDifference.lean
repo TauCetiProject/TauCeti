@@ -26,13 +26,17 @@ namespace ContinuousLinearEquiv
 
 open scoped TauCeti.RingOpNorm
 
-variable {R E : Type*} [SeminormedCommRing R] [TauCeti.NormedRing.IsTate R]
-  [NormedAddCommGroup E] [Module R E] [IsBoundedSMul R E] [CompleteSpace E]
-  [IsUltrametricDist E]
+variable {R E : Type*} [NormedAddCommGroup E] [CompleteSpace E] [IsUltrametricDist E]
+
+section Ring
+
+variable [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
+  [Module R E] [IsBoundedSMul R E]
 
 /-- A perturbation whose composite with the original inverse has norm less than one
 is invertible, with the pointwise norm of its inverse unchanged. -/
-theorem exists_equiv_add_of_inverse_comp_bound (e : E ≃L[R] E) (r : E →L[R] E)
+theorem exists_equiv_add_and_norm_symm_apply_eq_of_norm_symm_apply_le
+    (e : E ≃L[R] E) (r : E →L[R] E)
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ < 1)
     (h : ∀ x, ‖e.symm (r x)‖ ≤ δ * ‖x‖) :
     ∃ f : E ≃L[R] E, (∀ x, f x = e x + r x) ∧
@@ -43,16 +47,23 @@ theorem exists_equiv_add_of_inverse_comp_bound (e : E ≃L[R] E) (r : E →L[R] 
   let u := ContinuousLinearMap.oneSub t ht
   refine ⟨u.trans e, ?_, ?_⟩
   · intro x
-    change e (u x) = _
-    rw [ContinuousLinearMap.oneSub_apply, map_sub]
+    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearMap.oneSub_apply, map_sub]
     simp [t]
   · intro y
-    change ‖u.symm (e.symm y)‖ = _
+    rw [ContinuousLinearEquiv.symm_trans_apply]
     exact ContinuousLinearMap.norm_oneSub_symm_apply t ht _
+
+end Ring
+
+section CommRing
+
+variable [SeminormedCommRing R] [TauCeti.NormedRing.IsTate R]
+  [Module R E] [IsBoundedSMul R E]
 
 /-- If the difference of a contraction and the identity has inverse bound `C`, a scalar
 twist with `C * ‖a - 1‖ < 1` is again invertible with the same inverse bound. -/
-theorem exists_equiv_smul_sub_id_of_inverse_bound (g : E →L[R] E) (e : E ≃L[R] E)
+theorem exists_equiv_smul_sub_and_norm_symm_apply_eq_of_norm_symm_apply_le
+    (e : E ≃L[R] E) (g : E →L[R] E)
     (he : ∀ x, e x = g x - x) (hg : ∀ x, ‖g x‖ ≤ ‖x‖)
     {C : ℝ} (hC : 0 ≤ C) (hbound : ∀ y, ‖e.symm y‖ ≤ C * ‖y‖)
     (a : R) (ha : C * ‖a - 1‖ < 1) :
@@ -68,13 +79,16 @@ theorem exists_equiv_smul_sub_id_of_inverse_bound (g : E →L[R] E) (e : E ≃L[
       _ ≤ C * (‖a - 1‖ * ‖x‖) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hg x) (norm_nonneg _)) hC
       _ = _ := (mul_assoc _ _ _).symm
-  obtain ⟨f, hf, hn⟩ := e.exists_equiv_add_of_inverse_comp_bound r
+  obtain ⟨f, hf, hn⟩ := e.exists_equiv_add_and_norm_symm_apply_eq_of_norm_symm_apply_le r
     (mul_nonneg hC (norm_nonneg _)) ha hr
   refine ⟨f, ?_, hn, fun y ↦ (hn y).le.trans (hbound y)⟩
   intro x
-  rw [hf, he]
-  change g x - x + (a - 1) • g x = _
+  rw [hf, he, ← ContinuousLinearMap.coe_coe r]
+  simp only [r, ContinuousLinearMap.toLinearMap_smul, LinearMap.smul_apply,
+    ContinuousLinearMap.coe_coe]
   rw [sub_smul, one_smul]
   abel
+
+end CommRing
 
 end ContinuousLinearEquiv
