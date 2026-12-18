@@ -178,7 +178,7 @@ theorem realChart_add_mul_comp_positiveEndChart_zero (c a : ℂ) :
 
 /-- The derivative of the moved positive end chart `A ∘ φ'_q`, `A(w) = c + a w`, is that of `A`
 at `φ'_q(ζ)` after that of `φ'_q`. -/
-private theorem fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ)
+theorem fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ)
     (ζ : ℝ × ℝ) :
     fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ =
       (fderiv ℝ (realChart fun w ↦ c + a * w) (positiveEndChart q ζ)).comp

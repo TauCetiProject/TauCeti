@@ -124,6 +124,7 @@ public section
 open Filter Set Topology Function MeasureTheory ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev
 open scoped ENNReal NNReal
+open TauCeti.Complex (realChart_ofReal_add_one_mul)
 
 namespace TauCeti
 
@@ -169,8 +170,10 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
       add_zero]
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_thricePuncturedSphereReal ((positiveEndBandChart q).translate (0, 0))
-    (positiveEndBandChart_translate_chart q (0, 0))
+    isOpen_thricePuncturedSphereReal (c := ((0 : ℝ) : ℂ)) one_ne_zero
+    ((positiveEndBandChart q).translate (0, 0))
+    (by
+      rw [positiveEndBandChart_translate_chart, realChart_ofReal_add_one_mul_comp_positiveEndChart])
     (fun _ hζ ↦ by
       simpa only [positiveEndBandChart_translate_chart, Prod.mk_zero_zero, add_zero] using
         positiveEndChart_mem_thricePuncturedSphereReal hζ)
@@ -180,8 +183,11 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
       (hΦ ζ).symm ▸ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
     (fun ζ hζ ↦
       (hΦ ζ).symm ▸ positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ)
-    hx hxp hu hv hvp hκ huB hvB (by simpa only [Prod.mk_zero_zero, add_zero, comp_apply] using hux)
-    (by simpa only [Prod.mk_zero_zero, add_zero, comp_def] using hdux) hvx
+    hx hxp hu hv hvp hκ huB hvB
+    (by simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero,
+      comp_apply] using hux)
+    (by simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero,
+      comp_def] using hdux) hvx
   simpa only [Complex.ofReal_zero, preglueAffineEnd_zero_one] using h
 
 /-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
