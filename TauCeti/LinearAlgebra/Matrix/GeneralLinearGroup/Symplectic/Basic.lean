@@ -7,6 +7,7 @@ module
 
 -- `Matrix.symplecticGroup`, `Matrix.J`, and the `SymplecticGroup` lemmas occur in the
 -- statements below.
+public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 public import TauCeti.LinearAlgebra.SymplecticGroup
 -- This module supplies general-linear-group reindexing and re-exports the `GL` notation and its
 -- matrix coercion.
@@ -424,7 +425,7 @@ theorem JFin_mul_self : JFin m R * JFin m R = -1 := by
 through the reindexing. -/
 @[simp]
 theorem JFin_transpose : (JFin m R)ᵀ = -JFin m R := by
-  exact transpose_submatrix_of_transpose_eq_neg (Matrix.J_transpose (Fin m) R) _
+  exact Matrix.transpose_submatrix_of_transpose_eq_neg (Matrix.J_transpose (Fin m) R) _
 
 /-- The transported alternating form is orthogonal: `J Jᵀ = -J J = 1`. -/
 theorem JFin_mem_orthogonalGroup : JFin m R ∈ orthogonalGroup (Fin (m + m)) R := by
