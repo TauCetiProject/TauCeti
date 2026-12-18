@@ -20,18 +20,20 @@ Hessian term
 
 (`TauCeti.wittenHessianTerm`) acts at each point `x` by an endomorphism `K_f(x)` of the
 alternating forms on `TₓM` (`TauCeti.wittenHessianEnd`). This file proves **Witten's frame
-formula** for every metric and in every degree strictly between `0` and `m`: in an orthonormal
-basis `(eᵢ)` of `TₓM`,
+formula** for every metric and in every positive degree: in an orthonormal basis `(eᵢ)` of
+`TₓM`,
 
 `K_f(x) = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}]`
 
 (`TauCeti.wittenHessianEnd_apply`), with `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`.
 In degree `0` and in the top degree `K_f(x)` is multiplication by `(Δf)(x)` and by `-(Δf)(x)`
-(`TauCeti.wittenHessianEnd_zero`, `TauCeti.wittenHessianEnd_top`), and on Euclidean space the
-formula is `TauCeti.wittenHessianEnd_model_apply`.
+(`TauCeti.wittenHessianEnd_zero`, `TauCeti.wittenHessianEnd_top`); in the top degree the frame
+formula reduces to the latter, since there `eⁱ ∧ a = 0` and `eⁱ ∧ ι_{eⱼ} a = δᵢⱼ a`. On Euclidean
+space the formula is `TauCeti.wittenHessianEnd_model_apply`.
 
-Write `G = grad f`, `∇` for the Levi-Civita connection and the connection it induces on forms,
-`ε_u = ⟪u, ·⟫ ∧ ·` (`TauCeti.wedgeCovector`) and `ι_u` for the contraction with `u`. In the frame
+Below the top degree, write `G = grad f`, `∇` for the Levi-Civita connection and the connection
+it induces on forms, `ε_u = ⟪u, ·⟫ ∧ ·` (`TauCeti.wedgeCovector`) and `ι_u` for the contraction
+with `u`. In the frame
 `d = ∑ᵢ ε_{eᵢ} ∇_{eᵢ}` and `d^* = -∑ᵢ ι_{eᵢ} ∇_{eᵢ}`
 (`TauCeti.SmoothForm.mextDerivₗ_apply_eq_sum_wedgeCovector_leviCivitaConnection`,
 `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_curryLeft_leviCivitaConnection`), and the
@@ -48,7 +50,8 @@ hold (`TauCeti.SmoothForm.leviCivitaConnection_gradInteriorₗ`,
   (`TauCeti.SmoothForm.codifferential_extDerivWedgeₗ_add_extDerivWedgeₗ_codifferential_apply`).
 
 The covariant derivatives of `α` cancel in their sum, and expanding
-`∇_{eᵢ} G = ∑ⱼ Hess f(eᵢ, eⱼ) eⱼ` with the symmetry of the Hessian gives the frame formula.
+`∇_{eᵢ} G = ∑ⱼ Hess f(eᵢ, eⱼ) eⱼ` with the symmetry of the Hessian gives the frame formula
+(`TauCeti.sum_wedgeCovector_curryLeft_sub_sum_curryLeft_wedgeCovector`).
 
 ## Main results
 
@@ -57,7 +60,7 @@ The covariant derivatives of `α` cancel in their sum, and expanding
 * `TauCeti.SmoothForm.codifferential_extDerivWedgeₗ_add_extDerivWedgeₗ_codifferential_apply`:
   the operator `d^*(df ∧ ·) + df ∧ d^*` in an orthonormal frame.
 * `TauCeti.wittenHessianEnd_apply`: **Witten's frame formula** for the Hessian term in every
-  intermediate degree.
+  positive degree.
 
 ## References
 
@@ -83,32 +86,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {k l m : ℕ}
-
-/-- For a symmetric endomorphism `A`, the operator `∑ᵢ (ε_{eᵢ} ι_{A eᵢ} - ι_{eᵢ} ε_{A eᵢ})` is
-`∑_{i,j} ⟪A eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]`. -/
-private theorem sum_wedgeCovector_curryLeft_sub_sum_curryLeft_wedgeCovector {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ V) (A : V → V) (hA : ∀ u w, ⟪A u, w⟫ = ⟪A w, u⟫)
-    (a : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
-    ∑ i, wedgeCovector (b i) k (a.curryLeft (A (b i))) -
-        ∑ i, (wedgeCovector (A (b i)) (k + 1) a).curryLeft (b i) =
-      ∑ i, ∑ j, ⟪A (b i), b j⟫ •
-        (wedgeCovector (b i) k (a.curryLeft (b j)) -
-          (wedgeCovector (b i) (k + 1) a).curryLeft (b j)) := by
-  have h₁ (i : ι) : wedgeCovector (b i) k (a.curryLeft (A (b i))) =
-      ∑ j, ⟪A (b i), b j⟫ • wedgeCovector (b i) k (a.curryLeft (b j)) := by
-    conv_lhs => rw [← b.sum_repr' (A (b i))]
-    simp only [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, map_sum, map_smul,
-      real_inner_comm (A (b i))]
-  have h₂ (i : ι) : (wedgeCovector (A (b i)) (k + 1) a).curryLeft (b i) =
-      ∑ j, ⟪A (b j), b i⟫ • (wedgeCovector (b j) (k + 1) a).curryLeft (b i) := by
-    rw [wedgeCovector_eq_sum b (A (b i))]
-    simp only [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, sum_apply, smul_apply,
-      map_sum, map_smul]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [real_inner_comm, hA]
-  simp only [h₁, h₂, smul_sub, Finset.sum_sub_distrib]
-  rw [Finset.sum_comm
-    (f := fun i j ↦ ⟪A (b j), b i⟫ • (wedgeCovector (b j) (k + 1) a).curryLeft (b i))]
 
 namespace SmoothForm
 
@@ -175,21 +152,42 @@ theorem codifferential_extDerivWedgeₗ_add_extDerivWedgeₗ_codifferential_appl
 
 end SmoothForm
 
-/-- **Witten's frame formula for the Hessian term**: on an oriented Riemannian manifold, strictly
-between degree `0` and the top degree, in every orthonormal basis `(eᵢ)` of the tangent space at
-`x`, the Hessian term of the Witten Laplacian acts on alternating forms at `x` by
+/-- **Witten's frame formula for the Hessian term**: on an oriented Riemannian manifold, in every
+positive degree and every orthonormal basis `(eᵢ)` of the tangent space at `x`, the Hessian term of
+the Witten Laplacian acts on alternating forms at `x` by
 
 `K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}] a`,
 
 where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. On Euclidean space this is
 `TauCeti.wittenHessianEnd_model_apply`. -/
 theorem wittenHessianEnd_apply [T2Space M] (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (hkl : k + 1 + (l + 1) = m) (x : M) {ι : Type*} [Fintype ι]
+    (f : C^∞⟮I, M; ℝ⟯) (hkl : k + 1 + l = m) (x : M) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
     wittenHessianEnd o f hkl x a =
       ∑ i, ∑ j, Manifold.hessian I f x (b i) (b j) •
         (wedgeCovector (b i) k (a.curryLeft (b j)) -
           (wedgeCovector (b i) (k + 1) a).curryLeft (b j)) := by
+  rcases l with _ | l
+  · -- In the top degree `eⁱ ∧ a = 0` and `eⁱ ∧ ι_{eⱼ} a = δᵢⱼ a`, so both sides are
+    -- `(div grad f)(x) a`.
+    have hm : k + 1 = Module.finrank ℝ (TangentSpace I x) :=
+      ((o.fact_finrank_tangentSpace x).out.trans (by omega)).symm
+    have hΔ := congrFun (SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami o
+      (zero_add m) (SmoothForm.ofFunction f)) x
+    rw [SmoothForm.ofFunction_apply_zero] at hΔ
+    have h₀ (i j : ι) : (wedgeCovector (b i) (k + 1) a).curryLeft (b j) = 0 := by
+      rw [(wedgeCovector (b i) (k + 1) a).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega)]
+      rfl
+    have h₁ (i j : ι) : wedgeCovector (b i) k (a.curryLeft (b j)) = ⟪b j, b i⟫ • a := by
+      rw [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
+      exact wedgeCovector_curryLeftFlipL_of_eq_finrank _ _ hm a
+    rw [wittenHessianEnd_top, LinearMap.smul_apply, LinearMap.id_apply, hΔ,
+      RoughForm.ofFunction_apply, Pi.neg_apply, neg_neg]
+    classical
+    simp only [h₀, h₁, sub_zero, smul_smul, ← Finset.sum_smul, b.inner_eq_ite, mul_ite, mul_one,
+      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [Manifold.laplaceBeltrami_def, Manifold.divergence_eq_sum_inner I _ x b]
+    simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient]
   obtain ⟨α, rfl⟩ := SmoothForm.exists_val_eq x a
   have hkl' : k + 1 + 1 + l = m := by omega
   -- `K_f α = (ι_G dα + d ι_G α) + (d^*(df ∧ α) + df ∧ d^* α)`; the derivatives of `α` cancel.

@@ -296,13 +296,7 @@ private theorem leviCivitaConnection_inner_mgradient_smul {k : ℕ} (f g : C^∞
     (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq (fun _ ↦ u) hg hf]
 
 /-- **The Leibniz rule for exterior multiplication by `df`**:
-`∇_u (df ∧ α) = (∇_u grad f)♭ ∧ α + df ∧ ∇_u α` at `x`.
-
-Both sides are determined by their contractions with the gradients `grad g` of smooth functions,
-which give every tangent vector at `x`. By the Koszul identity
-`ι_{grad g} (df ∧ α) + df ∧ ι_{grad g} α = ⟪grad g, grad f⟫ α`, the contraction of the left side
-reduces to the same rule for the form `ι_{grad g} α` of lower degree, so the proof is by induction
-on the degree. -/
+`∇_u (df ∧ α) = (∇_u grad f)♭ ∧ α + df ∧ ∇_u α` at `x`. -/
 theorem leviCivitaConnection_extDerivWedgeₗ [T2Space M] {k : ℕ} (f : C^∞⟮I, M; ℝ⟯)
     (α : SmoothForm I M ℝ k) (x : M) (u : TangentSpace I x) :
     (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ)
@@ -310,6 +304,7 @@ theorem leviCivitaConnection_extDerivWedgeₗ [T2Space M] {k : ℕ} (f : C^∞�
       wedgeCovector (leviCivitaConnection I M (Manifold.mgradient I f) x u) k (α.val x) +
         wedgeCovector (Manifold.mgradient I f x) k
           ((leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ) α.val x u) := by
+  -- Contracting with `grad g` reduces the rule to the form `ι_{grad g} α` of lower degree.
   revert α
   induction k with
   | zero =>
