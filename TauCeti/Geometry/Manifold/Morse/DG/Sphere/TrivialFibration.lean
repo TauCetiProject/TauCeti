@@ -30,8 +30,8 @@ transport by a quasi-isomorphism to the chains `C_*(F)` on the fibre `{y₀} × 
 act through their augmentation. For every cycle `α` of `C_*(F)` that is not a boundary there is a
 class `u` of the DG Morse homology of `S^{m+2}` with coefficients in `C_*(F')` that transports to
 the class of the cross product `α × [S^{m+2}]` and which is nonzero on the top column
-`E^∞_{m+2,*}` of the index spectral sequence
-(`exists_homologyMap_fst_eq_and_indexToTopColumnEInfty_ne_zero_sphereHeight`).
+`E^∞_{m+2,*}` of the index spectral sequence, as stated in
+`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero_sphereHeight`.
 This holds for every twisting chain system, with no hypothesis on its chains.
 
 This is the DG Morse form, on spheres of dimension at least two, of the statement that for the
@@ -43,7 +43,7 @@ fibration is the other example of this kind, in
 consecutive indices, and the north pole is a cycle of the augmented complex exactly when the
 augmentation of the entry of the cocycle between the poles vanishes, which depends on the chain
 system; there the general statement
-(`exists_homologyMap_eq_homologyπ_dgMorseCrossChain_and_dgMorseMaxComponent_ne_zero`) applies
+(`exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero`) applies
 under that hypothesis.
 
 Declarations cited without the `TauCeti.` prefix are in the namespace
@@ -55,8 +55,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `d_twistedCochainComplexGenerator_eq_zero_sphereHeight`: every critical point
   of the height function is a cycle of the augmented complex.
-* `exists_homologyMap_fst_eq_and_indexToTopColumnEInfty_ne_zero_sphereHeight`:
-  the class `α × [S^{m+2}]` of the trivial fibration lifts to a class detected on the top column.
+* `exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero_sphereHeight`
+  states that the class `α × [S^{m+2}]` of the trivial fibration lifts to a class detected on the
+  top column.
 
 ## References
 
@@ -148,12 +149,16 @@ such that
 * `u` is nonzero on the top column `E^∞_{m+2,*}` of the index spectral sequence.
 
 Transport then sends the component at the maximum of `u` to the class of `α`
-(`cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_dgMorseCrossChain`). -/
-theorem exists_homologyMap_fst_eq_and_indexToTopColumnEInfty_ne_zero_sphereHeight
+(`cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_crossChain`). -/
+theorem
+    exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero_sphereHeight
     {p : criticalPoints (𝓡 (m + 2)) (sphereHeight v)} (hp : (p : sphere (0 : E) 1) = v)
     {a : ℤ} {α : (𝓛).toCochainComplex.X a} (hα : ((𝓛).toCochainComplex.d a (a + 1)).hom α = 0)
     (hαd : (gradedCochainComplexXEquiv a α).val ∉
       LinearMap.range (DGRightModuleCat.differential 𝓛)) :
+    -- the right action of the loops on the fibre `{y₀} × F`, needed to elaborate the cross product
+    letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).mulAction y₀
+    letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := Y)).continuousSMul y₀
     ∃ u : (hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S
         (fibrationLocalSystem R (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology
         (a + -(manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p : ℤ)),
@@ -161,13 +166,14 @@ theorem exists_homologyMap_fst_eq_and_indexToTopColumnEInfty_ne_zero_sphereHeigh
           (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) _).hom u =
         ((hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S 𝓛).homologyπ _).hom
           ((hX.dgMorseComplex (isMorse_sphereHeight v) hdense hθ hc S 𝓛).moduleCatCyclesMk
-            (hX.dgMorseCrossChain (isMorse_sphereHeight v) hdense hθ hc S 𝓛
-              (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) rfl α
+            ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).crossChain
+              (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R) rfl α
               ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
                 (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
                 ).twistedCochainComplexGenerator p)) _ (by simp)
-            (hX.dgMorseComplex_d_dgMorseCrossChain_eq_zero (isMorse_sphereHeight v) hdense hθ hc
-              S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) rfl hα
+            ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).d_crossChain_eq_zero
+              (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R)
+              (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) rfl hα
               (hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense
                 hθ S p rfl))) ∧
       ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).indexToTopColumnEInfty
@@ -181,7 +187,7 @@ theorem exists_homologyMap_fst_eq_and_indexToTopColumnEInfty_ne_zero_sphereHeigh
   have hg := hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense
     hθ S p rfl
   obtain ⟨u, hu, hne⟩ :=
-    hX.exists_homologyMap_eq_homologyπ_dgMorseCrossChain_and_dgMorseMaxComponent_ne_zero
+    hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero
       (isMorse_sphereHeight v) hdense hθ hc S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β)
       hmax (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
       (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα hg
