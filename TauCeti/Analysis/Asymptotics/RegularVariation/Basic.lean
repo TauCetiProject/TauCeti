@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.MeasureTheory.Integral.Indicator
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Topology.Instances.RealVectorSpace
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
 # Regularly varying functions
@@ -37,11 +34,13 @@ and Tauberian theorems.
   ratios `U (t x) / U t` converge for every `x > 0`, the limit is a power `x ^ ρ`
   (Bingham–Goldie–Teugels, Theorem 1.4.1; Resnick, Proposition 2.3(i)).
 * `TauCeti.tendstoUniformlyOn_add_sub_of_tendsto`: the *uniform convergence theorem* in additive
-  form. If `f` is measurable and `f (y + u) - f y → 0` as `y → ∞` for every `u`, the convergence
-  is uniform for `u` in every compact interval (Bingham–Goldie–Teugels, Theorem 1.2.1).
-* `TauCeti.IsRegularlyVarying.tendstoUniformlyOn`: for measurable regularly varying `U`, the
-  convergence `U (t x) / U t → x ^ ρ` is uniform for `x` in every interval `[a, b]` with `0 < a`
-  (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4).
+  form. If `f` is almost everywhere measurable and `f (y + u) - f y → 0` as `y → ∞` for every
+  `u`, the convergence is uniform for `u` in every compact interval (Bingham–Goldie–Teugels,
+  Theorem 1.2.1).
+* `TauCeti.IsRegularlyVarying.tendstoUniformlyOn`: for regularly varying `U`, almost everywhere
+  measurable on `(0, ∞)`, the convergence `U (t x) / U t → x ^ ρ` is uniform for `x` in every
+  interval `[a, b]` with `0 < a` (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick,
+  Proposition 2.4).
 
 ## Implementation notes
 
@@ -51,8 +50,10 @@ Lebesgue measure tending to `0` as `y → ∞`. For `u ∈ [a, b]` and `y` large
 `w ∈ [0, 1]` from the base point `y + u` and the bad shifts `u + w` from the base point `y` then
 have total measure less than `1`, so some `w ∈ [0, 1]` is good for both, and
 `f (y + u) - f y` is the difference of two small increments. The multiplicative statements follow
-by applying the additive ones to `y ↦ log (U (exp y))`. Measurability enters the power theorem
-through the continuity of measurable additive maps `ℝ → ℝ`
+by applying the additive ones to `y ↦ log (U (exp y))`, which is almost everywhere measurable
+when `U` is almost everywhere measurable on `(0, ∞)`, because `Real.exp` is
+quasi-measure-preserving onto `(0, ∞)` (`TauCeti.quasiMeasurePreserving_exp`). Measurability
+enters the power theorem through the continuity of measurable additive maps `ℝ → ℝ`
 (`MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable`).
 
 ## References
@@ -215,29 +216,37 @@ theorem exists_rpow_of_tendsto_div {U h : ℝ → ℝ} (hU : Measurable U)
 /-! ### The uniform convergence theorem -/
 
 /-- The set of shifts `s ∈ [c, d]` at which `|f (y + s) - f y| ≥ δ` has Lebesgue measure tending
-to `0` as `y → ∞`, when `f` is measurable and `f (y + u) - f y → 0` for every `u`. -/
-private theorem tendsto_volume_setOf_le_abs_add_sub {f : ℝ → ℝ} (hf : Measurable f)
+to `0` as `y → ∞`, when `f` is almost everywhere measurable and `f (y + u) - f y → 0` for every
+`u`. -/
+private theorem tendsto_volume_setOf_le_abs_add_sub {f : ℝ → ℝ} (hf : AEMeasurable f)
     (hlim : ∀ u, Tendsto (fun y ↦ f (y + u) - f y) atTop (𝓝 0)) (c d : ℝ) {δ : ℝ}
     (hδ : 0 < δ) :
     Tendsto (fun y ↦ volume {s ∈ Icc c d | δ ≤ |f (y + s) - f y|}) atTop (𝓝 0) := by
-  have hmeas : ∀ y, MeasurableSet {s | δ ≤ |f (y + s) - f y|} := fun y ↦
-    measurableSet_le measurable_const
-      (continuous_abs.measurable.comp ((hf.comp (measurable_const_add y)).sub_const _))
-  -- The sets are eventually (indeed always) inside `[c, d]`, and each shift `s` eventually
-  -- leaves them, so their measures tend to `volume ∅ = 0`.
-  have hlim' := tendsto_measure_of_ae_tendsto_indicator atTop (μ := volume)
-    (As := fun y ↦ {s ∈ Icc c d | δ ≤ |f (y + s) - f y|}) MeasurableSet.empty
-    (fun y ↦ measurableSet_Icc.inter (hmeas y)) measurableSet_Icc (by simp)
-    (Eventually.of_forall fun _ ↦ sep_subset _ _) (ae_of_all _ fun s ↦ ?_)
-  · simpa using hlim'
-  · filter_upwards [(hlim s).eventually (Metric.ball_mem_nhds 0 hδ)] with y hy
+  have hmeas : ∀ y, NullMeasurableSet {s ∈ Icc c d | δ ≤ |f (y + s) - f y|} := fun y ↦
+    measurableSet_Icc.nullMeasurableSet.inter <| nullMeasurableSet_le aemeasurable_const <|
+      continuous_abs.measurable.comp_aemeasurable <| AEMeasurable.sub_const
+        (hf.comp_quasiMeasurePreserving
+          (measurePreserving_add_left volume y).quasiMeasurePreserving) _
+  -- The measures are the integrals of the indicators, which are dominated by the indicator of
+  -- `[c, d]`; each shift `s` eventually leaves the sets, so the integrals tend to `0`.
+  simp_rw [← lintegral_indicator_one₀ (hmeas _)]
+  have hlim' := tendsto_lintegral_filter_of_dominated_convergence' (l := atTop) (μ := volume)
+    (F := fun y ↦ {s ∈ Icc c d | δ ≤ |f (y + s) - f y|}.indicator 1) (f := 0)
+    ((Icc c d).indicator 1)
+    (Eventually.of_forall fun y ↦ (aemeasurable_indicator_const_iff 1).2 (hmeas y))
+    (Eventually.of_forall fun y ↦ ae_of_all _ <|
+      indicator_le_indicator_of_subset (sep_subset _ _) fun _ ↦ zero_le)
+    (by simp [lintegral_indicator_one measurableSet_Icc]) (ae_of_all _ fun s ↦ ?_)
+  · simpa only [Pi.zero_apply, lintegral_zero] using hlim'
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [(hlim s).eventually (Metric.ball_mem_nhds 0 hδ)] with y hy
     rw [Real.dist_eq, sub_zero] at hy
     simp [not_le.2 hy]
 
-/-- **Uniform convergence theorem**, additive form. If `f : ℝ → ℝ` is measurable and
-`f (y + u) - f y → 0` as `y → ∞` for every `u`, then the convergence is uniform for `u` in every
-compact interval `[a, b]`. -/
-theorem tendstoUniformlyOn_add_sub_of_tendsto {f : ℝ → ℝ} (hf : Measurable f)
+/-- **Uniform convergence theorem**, additive form. If `f : ℝ → ℝ` is almost everywhere
+measurable and `f (y + u) - f y → 0` as `y → ∞` for every `u`, then the convergence is uniform for
+`u` in every compact interval `[a, b]`. -/
+theorem tendstoUniformlyOn_add_sub_of_tendsto {f : ℝ → ℝ} (hf : AEMeasurable f)
     (hlim : ∀ u, Tendsto (fun y ↦ f (y + u) - f y) atTop (𝓝 0)) (a b : ℝ) :
     TendstoUniformlyOn (fun y u ↦ f (y + u) - f y) 0 atTop (Icc a b) := by
   rw [Metric.tendstoUniformlyOn_iff]
@@ -293,16 +302,18 @@ theorem IsRegularlyVarying.tendsto_log_exp_add_sub {ρ : ℝ} {U : ℝ → ℝ}
   rw [Real.log_div hyu.ne' hy.ne']
   ring
 
-/-- **Uniform convergence theorem.** If `U` is measurable and regularly varying with index `ρ`,
-the convergence `U (t x) / U t → x ^ ρ` is uniform for `x` in every interval `[a, b]` with
-`0 < a`. -/
-theorem IsRegularlyVarying.tendstoUniformlyOn {ρ : ℝ} {U : ℝ → ℝ} (hU : Measurable U)
+/-- **Uniform convergence theorem.** If `U` is regularly varying with index `ρ` and almost
+everywhere measurable on `(0, ∞)`, the convergence `U (t x) / U t → x ^ ρ` is uniform for `x` in
+every interval `[a, b]` with `0 < a`. -/
+theorem IsRegularlyVarying.tendstoUniformlyOn {ρ : ℝ} {U : ℝ → ℝ}
+    (hU : AEMeasurable U (volume.restrict (Ioi 0)))
     (h : IsRegularlyVarying ρ U) {a b : ℝ} (ha : 0 < a) :
     TendstoUniformlyOn (fun t x ↦ U (t * x) / U t) (fun x ↦ x ^ ρ) atTop (Icc a b) := by
   -- The additive form, for `f y = log (U (exp y)) - ρ y`.
   set f : ℝ → ℝ := fun y ↦ Real.log (U (Real.exp y)) - ρ * y with hf_def
-  have hf : Measurable f :=
-    (Real.measurable_log.comp (hU.comp Real.measurable_exp)).sub (measurable_const_mul ρ)
+  have hf : AEMeasurable f :=
+    (Real.measurable_log.comp_aemeasurable (hU.comp_quasiMeasurePreserving
+      quasiMeasurePreserving_exp)).sub (measurable_const_mul ρ).aemeasurable
   have hlim : ∀ u, Tendsto (fun y ↦ f (y + u) - f y) atTop (𝓝 0) := h.tendsto_log_exp_add_sub
   have hunif := tendstoUniformlyOn_add_sub_of_tendsto hf hlim (Real.log a) (Real.log b)
   -- A bound for `x ^ ρ` on `[a, b]`.
