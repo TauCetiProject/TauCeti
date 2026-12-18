@@ -98,10 +98,8 @@ theorem singularCapLinearMap_intFundamentalClass_integralCohomologyEquiv {p q : 
   -- `TopCat.integralCohomologyEquiv` changes the `ℤ`-linear structure and then the chain
   -- coefficients along `TauCeti.integralCoeffIso`, which forgets the lift like
   -- `TauCeti.uliftIntIso`, the coefficient change defining `[M]_ℤ`.
-  have he : uliftIntIso.hom = integralCoeffIso.hom := by
-    ext x
-    rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
-  rw [TopCat.integralCohomologyEquiv_apply, intFundamentalClass_def, he]
+  rw [TopCat.integralCohomologyEquiv_apply, intFundamentalClass_def,
+    ← integralCoeffIso_hom_eq_uliftIntIso_hom]
   refine (TopCat.singularCapLinearMap_singularCohomologyChainCoefficientMap _ _ h integralCoeffIso
     (o.fundamentalClass hn) _).trans ?_
   rw [TopCat.singularCap_eqToHom _ _ (Subsingleton.elim _ _)]

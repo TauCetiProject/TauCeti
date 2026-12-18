@@ -208,14 +208,11 @@ theorem
   obtain ⟨b, hb⟩ :=
     uliftIntegralCohomologyEquiv_eulerClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
       hL o hJo hι
-  -- The two identifications `ULift ℤ ≅ ℤ` of the values agree.
-  have hiso : integralCoeffIso.hom = uliftIntIso.hom := by
-    ext x
-    rw [integralCoeffIso_hom_apply, uliftIntIso_hom_apply]
   refine ⟨((TopCat.of Y).integralCohomologyEquiv 2).symm b,
     ((TopCat.of (AddCircle p × Y)).integralCohomologyEquiv 2).injective ?_⟩
   rw [TopCat.integralCohomologyEquiv_naturality, LinearEquiv.apply_symm_apply]
   refine hb.trans ?_
-  rw [TopCat.uliftIntegralCohomologyEquiv_apply, hiso]
+  -- The two identifications `ULift ℤ ≅ ℤ` of the values agree.
+  rw [TopCat.uliftIntegralCohomologyEquiv_apply, integralCoeffIso_hom_eq_uliftIntIso_hom]
 
 end CovariantDerivative.IsHermitianLine

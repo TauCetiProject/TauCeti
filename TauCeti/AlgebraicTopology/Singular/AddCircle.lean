@@ -14,7 +14,8 @@ public import TauCeti.Topology.Homotopy.Homotopic.Translation
 public import TauCeti.Topology.Instances.AddCircle.Cover
 public import TauCeti.Topology.Instances.AddCircle.Loops
 import Mathlib.Analysis.Convex.PathConnected
-import TauCeti.Topology.Circle.Loop
+import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
+import TauCeti.Topology.MappingSpace.FreeLoop
 
 /-!
 # The integral class of a positive circuit of an additive circle
@@ -36,7 +37,9 @@ number of loops give an equivalence `AddCircle.firstHomologyAddEquiv p` sending 
 `H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`). Conversely, every
 class of `H₁(Y; ℤ)` of a path-connected space `Y` is the image `γ_*[ℝ / ℤ]` of the circuit class
 under a loop `γ : ℝ / ℤ → Y` (`TauCeti.exists_singularHomologyMap_fundamentalClass_eq`): by the
-Hurewicz theorem it is the class of a based loop, which closes up to a map out of the circle.
+Hurewicz theorem it is the class of a based loop, which closes up to a map out of the circle, and
+a circle map tracing a based loop carries the class of that loop
+(`TauCeti.singularHomologyMap_fundamentalClass_eq_of_apply_eq`).
 
 We use Mathlib's `AddCircle.zsmulLoop` and winding-number isomorphism, and the degree-one
 Hurewicz map. The homological convention is the class of the loop itself. The ordered cross
@@ -433,7 +436,22 @@ theorem addCircleProdFundamentalClass_eq_homologyπ (p q : ℝ)
 
 section Loop
 
-variable {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y]
+variable {Y : Type} [TopologicalSpace Y]
+
+/-- **A circle tracing a based loop carries its class.** If a continuous map `g : ℝ / ℤ → Y`
+traces the loop `γ` at `y`, `g [t] = γ t`, then `g` sends the circuit class of `ℝ / ℤ` to the
+class of `γ` in `H₁(Y; ℤ)`. -/
+theorem singularHomologyMap_fundamentalClass_eq_of_apply_eq {y : Y} (γ : Path y y)
+    (g : C(UnitAddCircle, Y)) (hg : ∀ t : unitInterval, g (t : ℝ) = γ t) :
+    ContinuousMap.singularHomologyMap ℤ 1 g (AddCircle.fundamentalClass 1) =
+      H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ γ) := by
+  rw [AddCircle.fundamentalClass_def, ContinuousMap.singularHomologyMap_loopClass]
+  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
+  -- At time `t` the circuit loop is at `[t]`, which `g` sends to `γ t`.
+  rw [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_zero_apply_eq_coe]
+  simpa using hg t
+
+variable [PathConnectedSpace Y]
 
 /-- **Classes of `H₁` are carried by loops.** For a path-connected space `Y`, every class
 `c ∈ H₁(Y; ℤ)` is the image `γ_*[S¹]` of the circuit class of `ℝ / ℤ` under a continuous loop
@@ -450,18 +468,12 @@ theorem exists_singularHomologyMap_fundamentalClass_eq
   obtain ⟨γ, hγ⟩ := Path.Homotopic.Quotient.mk_surjective (FundamentalGroup.toPath a)
   have ha : a = FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) := by
     rw [hγ]
-  -- The loop `γ` closes up to the map `[t] ↦ γ t` out of `ℝ / ℤ`.
-  refine ⟨γ.toCircle.comp (AddCircle.homeomorphCircle one_ne_zero).toContinuousMap, ?_⟩
-  rw [ha, hurewiczHomologyAddEquiv_ofMul_of_mk, AddCircle.fundamentalClass_def,
-    ContinuousMap.singularHomologyMap_loopClass]
-  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
-  -- At time `t` the circuit loop is at `[t]`, which the circle map sends to `γ t`.
-  have ht : (AddCircle.homeomorphCircle one_ne_zero) ((t : ℝ) : UnitAddCircle) =
-      unitToCircle t := by
-    rw [← homeomorphCircle_symm_unitToCircle, Homeomorph.apply_symm_apply]
-  simp only [Path.map_coe, Function.comp_apply, ContinuousMap.comp_apply,
-    AddCircle.zsmulLoop_zero_apply_eq_coe, Int.cast_one, one_mul]
-  exact (congrArg γ.toCircle ht).trans (Path.toCircle_unitToCircle γ t)
+  -- The loop `γ` closes up to a map `g` out of `ℝ / ℤ`, which carries its class.
+  obtain ⟨g, hg⟩ := GenLoop.exists_unitAddCircle_apply_eq
+    ((genLoopEquivOfUnique (Fin 1)).symm γ)
+  refine ⟨g, ?_⟩
+  rw [ha, hurewiczHomologyAddEquiv_ofMul_of_mk]
+  exact singularHomologyMap_fundamentalClass_eq_of_apply_eq γ g fun t ↦ by simpa using hg t
 
 end Loop
 
