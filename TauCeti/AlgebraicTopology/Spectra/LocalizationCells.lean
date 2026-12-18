@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.MorphismProperty.IsSmall
 public import TauCeti.AlgebraicTopology.Spectra.OmegaSpectrum
 public import TauCeti.AlgebraicTopology.Spectra.PullbackHom
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
