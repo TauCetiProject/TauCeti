@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
@@ -46,6 +47,8 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
 * `Complex.whittakerM_eq_integral` — the Euler-type integral representation (DLMF 13.16.1).
 * `Complex.hasDerivAt_exp_mul_cpow_mul` — the derivative of `e^{-w/2} w^p f(w)` on the slit
   plane, the reduction step from Kummer's equation to Whittaker's equation.
+* `Complex.wronskian_exp_mul_cpow_mul` — the Wronskian of `e^{-w/2} w^p f(w)` and
+  `e^{-w/2} w^p g(w)` on the slit plane is `(e^{-z/2} z^p)²` times that of `f` and `g`.
 * `Complex.exp_mul_cpow_mul_whittaker_ode` — Whittaker's equation for `e^{-w/2} w^{1/2 + μ} f(w)`
   whenever `f` solves Kummer's equation with `b = 1 + 2μ`, `a = 1/2 + μ - κ`.
 * `Complex.hasDerivAt_whittakerM` — the derivative of `M_{κ,μ}` on the slit plane.
@@ -151,6 +154,17 @@ theorem hasDerivAt_exp_mul_cpow_mul {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDe
   rw [cpow_sub _ _ hz0, cpow_one]
   field_simp
   ring
+
+/-- The Wronskian of `e^{-w/2} w^p f(w)` and `e^{-w/2} w^p g(w)` at a point `z` of the slit plane
+is the square of the prefactor `e^{-z/2} z^p` times the Wronskian `f g′ − f′ g` of `f` and `g`. -/
+theorem wronskian_exp_mul_cpow_mul {f g : ℂ → ℂ} {p z : ℂ} (hf : DifferentiableAt ℂ f z)
+    (hg : DifferentiableAt ℂ g z) (hz : z ∈ slitPlane) :
+    exp (-(z / 2)) * z ^ p * f z * deriv (fun w => exp (-(w / 2)) * w ^ p * g w) z -
+        deriv (fun w => exp (-(w / 2)) * w ^ p * f w) z * (exp (-(z / 2)) * z ^ p * g z) =
+      (exp (-(z / 2)) * z ^ p) ^ 2 * (f z * deriv g z - deriv f z * g z) := by
+  have hh : DifferentiableAt ℂ (fun w => exp (-(w / 2)) * w ^ p) z :=
+    ((differentiableAt_id.div_const 2).neg.cexp).mul (differentiableAt_id.cpow_const hz)
+  exact hh.wronskian_mul_left hf hg
 
 /-- **Whittaker's equation from Kummer's equation.** If `f` is holomorphic at a point `z` of the
 slit plane and satisfies Kummer's equation `z f'' + (1 + 2μ - z) f' - (1/2 + μ - κ) f = 0` there,

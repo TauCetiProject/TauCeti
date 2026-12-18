@@ -128,6 +128,10 @@ the factors by `c i : ℝ≥0` scales the product measure by `∏ i, c i`. Toget
 enlarges the product measure, for arbitrary factors; with scaling, bounds `μ i ≤ c i • ν i` with
 finite `c i : ℝ≥0` and σ-finite `ν i` give `Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν`.
 
+**Restriction to a box.** The restriction of a product measure to a box with measurable sides is
+the product of the restrictions, for arbitrary factors. Mathlib's
+`MeasureTheory.Measure.restrict_pi_pi` allows arbitrary sides but asks for σ-finite factors.
+
 **Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
 product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
 `MeasureTheory.Measure.volume_eq_prod`.
@@ -140,6 +144,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
+* `MeasureTheory.Measure.measurePreserving_finCons_succ` — the same for a product measure
+  `Measure.pi μ` given in advance, whose first factor `μ 0` is split off;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -192,6 +198,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
+  to a box with measurable sides is the product of the restrictions, with no σ-finiteness
+  assumption;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
@@ -371,17 +380,27 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
   exact h.congr measurable_id.comp_finCons <| .of_forall fun p ↦
     MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
 
+/-- **Splitting off the first factor of a product measure.** `Fin.cons` carries the product of
+`μ 0` with the product measure of the remaining factors `μ i.succ` to `Measure.pi μ`. In
+particular, for a single measure `P`, it carries `P.prod (Measure.pi fun _ : Fin n ↦ P)` to
+`Measure.pi fun _ : Fin (n + 1) ↦ P`. -/
+theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_succ {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i))
+      ((μ 0).prod (Measure.pi fun i : Fin n ↦ μ i.succ)) (Measure.pi μ) := by
+  have hμ : (Fin.cons (μ 0) fun i ↦ μ i.succ : ∀ i, Measure (α i)) = μ := Fin.cons_self_tail μ
+  simpa only [hμ] using Measure.measurePreserving_finCons (μ 0) fun i : Fin n ↦ μ i.succ
+
 /-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
-to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons` with
+to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons_succ` with
 `volume` in every factor. -/
 theorem _root_.MeasureTheory.volume_preserving_finCons (β : Type*) [MeasureSpace β]
     [SigmaFinite (volume : Measure β)] (n : ℕ) :
     MeasurePreserving (fun p : β × (Fin n → β) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → β))
       volume volume := by
-  simp only [Measure.volume_eq_prod, volume_pi]
-  convert Measure.measurePreserving_finCons (α := fun _ ↦ β) volume fun _ ↦ volume using 2
-  funext i
-  cases i using Fin.cases <;> rfl
+  simpa only [Measure.volume_eq_prod, volume_pi] using
+    Measure.measurePreserving_finCons_succ fun _ : Fin (n + 1) ↦ (volume : Measure β)
 
 /-- **Prepending first coordinates to a pair of points.** Applying `Fin.cons` in each factor,
 `((a, a'), (y, y')) ↦ (Fin.cons a y, Fin.cons a' y')` carries
@@ -940,6 +959,29 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
+the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the
+factors. Mathlib's `MeasureTheory.Measure.restrict_pi_pi` is the version for σ-finite factors and
+arbitrary sides. -/
+theorem restrict_pi_pi_of_measurableSet {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) {s : ∀ i, Set (α i)}
+    (hs : ∀ i, MeasurableSet (s i)) :
+    (Measure.pi μ).restrict (univ.pi s) = Measure.pi fun i ↦ (μ i).restrict (s i) := by
+  refine le_antisymm (Measure.le_iff.2 fun A hA ↦ ?_) ?_
+  · -- The restricted product is at most the product of the restricted sides on every box.
+    rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hA, ← Measure.pi]
+    refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) A
+    calc (Measure.pi μ).restrict (univ.pi s) (univ.pi t)
+        = Measure.pi μ (univ.pi fun i ↦ t i ∩ s i) := by
+          rw [Measure.restrict_apply' (.univ_pi hs), pi_inter_distrib]
+      _ ≤ ∏ i, μ i (t i ∩ s i) := Measure.pi_pi_le _ _
+      _ = ∏ i, (μ i).restrict (s i) (t i) := by simp_rw [Measure.restrict_apply' (hs _)]
+  · -- The product of the restrictions is concentrated on the box and is at most `Measure.pi μ`.
+    have hmem : ∀ᵐ x ∂Measure.pi fun i ↦ (μ i).restrict (s i), x ∈ univ.pi s := by
+      simpa only [mem_univ_pi] using Measure.ae_pi_of_ae fun i ↦ ae_restrict_mem (hs i)
+    rw [← Measure.restrict_eq_self_of_ae_mem hmem]
+    exact Measure.restrict_mono_measure (pi_mono fun i ↦ Measure.restrict_le_self) _
 
 /-- **Fibres over a set of coordinates.** The measure of a set under a finite product measure is
 the integral, over the coordinates outside `p`, of the product measures of its fibres over the

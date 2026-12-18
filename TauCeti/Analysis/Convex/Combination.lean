@@ -57,7 +57,8 @@ independent set under any map injective on its convex hull and affine there
 (`AffineIndependent.image_of_injOn`). A map which agrees with an affine map on the convex
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
-simplex.
+simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
+set (`Convex.sum_mem_of_ne_zero`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -148,6 +149,17 @@ variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRin
 namespace Convex
 
 variable {s : Set E}
+
+/-- A convex set contains every convex combination whose points of nonzero weight lie in the set.
+Mathlib's `Convex.sum_mem` asks for all the points to lie in the set. -/
+theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜} {z : ι → E}
+    (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, w i • z i ∈ s := by
+  classical
+  rw [← Finset.sum_filter_of_ne (p := (w · ≠ 0)) fun i _ hi h => hi (by rw [h, zero_smul])]
+  refine hs.sum_mem (fun i hi => hw₀ i (Finset.mem_filter.1 hi).1)
+    (by rw [Finset.sum_filter_ne_zero, hw₁]) fun i hi => ?_
+  exact hz i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
 
 /-- A convex set containing `0` contains every combination of its points with nonnegative
 weights of total at most `1`. -/
