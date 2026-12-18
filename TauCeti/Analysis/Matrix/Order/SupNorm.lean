@@ -45,7 +45,7 @@ theorem reDotProductMulVec_zero_right {n : ℕ} (H : Matrix (Fin n) (Fin n) ℂ)
     reDotProductMulVec H 0 = 0 := by
   simp [reDotProductMulVec]
 
-theorem reDotProductMulVec_nonneg_of_posSemidef {n : ℕ}
+theorem PosSemidef.reDotProductMulVec_nonneg {n : ℕ}
     {H : Matrix (Fin n) (Fin n) ℂ} (hH : H.PosSemidef) (v : Fin n → ℂ) :
     0 ≤ reDotProductMulVec H v :=
   hH.re_dotProduct_nonneg v
