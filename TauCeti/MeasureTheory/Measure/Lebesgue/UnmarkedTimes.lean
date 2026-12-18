@@ -53,7 +53,7 @@ controls the whole family, even if infinitely many are small at once. -/
 theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i ∈ S, Continuous (F i))
     (hε : 0 ≤ ε) (hδ : δ ≤ r) {θ : ℝ} (hθ : θ < 1 / 2)
     (hhalf : HasSublevelBound S F r ρ θ)
-    (hsmall : HasSublevelBound S F δ r ε) (hab : a < b)
+    (hsmall : HasSublevelBound S F δ r ε)
     (hreach : ∀ i ∈ S, ∃ t ∈ Icc a b, r ≤ F i t) :
     volume {t ∈ Icc a b | ¬IsMarked S F δ ρ t} ≤ ENNReal.ofReal (k * ε * (b - a)) := by
   induction k generalizing S a b with
@@ -79,7 +79,7 @@ theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i �
       by_contra! hlow
       have hsub : comparableSet S i ⊆ S := comparableSet_subset
       have hrest := ih (chainHeight_comparableSet_le hk hi) (fun j hj ↦ hc j (hsub hj))
-        (hhalf.mono hsub) (hsmall.mono hsub) hcd (fun j hj ↦ hp j (hsub hj))
+        (hhalf.mono hsub) (hsmall.mono hsub) (fun j hj ↦ hp j (hsub hj))
       have hcover : K ∩ Icc c d ⊆ {t ∈ Icc c d | F i t < δ} ∪
           {t ∈ Icc c d | ¬IsMarked (comparableSet S i) F δ ρ t} := by
         intro t h
@@ -130,7 +130,7 @@ theorem UniformSublevelBounds.exists_unmarked_bound (h : UniformSublevelBounds P
   intro J _ S F hk hF a b hab hreach
   apply (volume_unmarked_le hk (fun i hi ↦ h.continuous _ (hF i hi)) he.le hδ.2.le
     (ρ := ρ) (by norm_num : (1 : ℝ) / 4 < 1 / 2) (fun i hi ↦ hhalf _ (hF i hi))
-    (fun i hi ↦ hsmall _ (hF i hi)) hab
+    (fun i hi ↦ hsmall _ (hF i hi))
     (fun i hi ↦ (hreach i hi).imp fun _ ht ↦ ⟨ht.1, hr.2.le.trans ht.2⟩)).trans
   apply ENNReal.ofReal_mono
   apply mul_le_mul_of_nonneg_right _ (sub_nonneg.mpr hab.le)
