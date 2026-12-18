@@ -32,7 +32,7 @@ coefficient law is needed. The supremum-of-ratios construction parallels
 
 public noncomputable section
 
-open MeasureTheory
+open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
 
 namespace TauCeti.TypeCotype
@@ -99,7 +99,7 @@ theorem cotypeAt_zero : cotypeAt E ν q s 0 = 0 := by
     PiLp.norm_eq_zero_of_forall_norm_eq_zero fun i ↦ isEmptyElim i
   simp [cotypeAt_def, h]
 
-/-- The fixed-length type constant bounds exactly the homogeneous finite-tuple tests.
+/-- The fixed-length type constant bounds exactly the finite-tuple tests.
 This includes infinite multipliers. -/
 theorem typeAt_le_iff : typeAt E ν p s n ≤ C ↔
     ∀ x : Fin n → E, lawNorm ν s x ≤ C * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
@@ -130,30 +130,33 @@ theorem lawNorm_le_tau_mul (x : Fin n → E) :
     lawNorm ν s x ≤ tau E ν p s * ENNReal.ofReal ‖WithLp.toLp p x‖ :=
   tau_le_iff.mp le_rfl n x
 
-/-- With a finite scalar moment, fixed-length cotype is characterized by its finite tests. -/
-theorem cotypeAt_le_iff [IsProbabilityMeasure ν]
+/-- With a finite scalar moment, fixed-length cotype is bounded by a finite proposed multiplier
+exactly when every finite tuple passes its test. -/
+theorem _root_.MeasureTheory.MemLp.cotypeAt_le_iff [IsProbabilityMeasure ν]
     (hν : MemLp id s ν) (hC : C ≠ ∞) : cotypeAt E ν q s n ≤ C ↔
     ∀ x : Fin n → E, ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ C * lawNorm ν s x := by
   rw [cotypeAt_def, iSup_le_iff]
   exact forall_congr' fun x ↦ ENNReal.div_le_iff_le_mul
-    (Or.inr hC) (Or.inl (lawNorm_ne_top hν x))
+    (Or.inr hC) (Or.inl (hν.lawNorm_ne_top x))
 
-/-- With a finite scalar moment, the uniform cotype constant is characterized by all tests. -/
-theorem cot_le_iff [IsProbabilityMeasure ν] (hν : MemLp id s ν) (hC : C ≠ ∞) : cot E ν q s ≤ C ↔
+/-- With a finite scalar moment, uniform cotype is bounded by a finite proposed multiplier
+exactly when every finite tuple passes its test. -/
+theorem _root_.MeasureTheory.MemLp.cot_le_iff [IsProbabilityMeasure ν]
+    (hν : MemLp id s ν) (hC : C ≠ ∞) : cot E ν q s ≤ C ↔
     ∀ (n : ℕ) (x : Fin n → E), ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ C * lawNorm ν s x := by
-  simp only [cot_def, iSup_le_iff, cotypeAt_le_iff hν hC]
+  simp only [cot_def, iSup_le_iff, hν.cotypeAt_le_iff hC]
 
 /-- A finite scalar moment makes every finite optimal fixed-length cotype multiplier admissible. -/
-theorem ofReal_norm_toLp_le_cotypeAt_mul [IsProbabilityMeasure ν]
+theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cotypeAt_mul [IsProbabilityMeasure ν]
     (hν : MemLp id s ν) (hC : cotypeAt E ν q s n ≠ ∞) (x : Fin n → E) :
     ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cotypeAt E ν q s n * lawNorm ν s x :=
-  (cotypeAt_le_iff hν hC).mp le_rfl x
+  (hν.cotypeAt_le_iff hC).mp le_rfl x
 
 /-- A finite scalar moment makes every finite optimal uniform cotype multiplier admissible. -/
-theorem ofReal_norm_toLp_le_cot_mul [IsProbabilityMeasure ν]
+theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cot_mul [IsProbabilityMeasure ν]
     (hν : MemLp id s ν) (hC : cot E ν q s ≠ ∞) (x : Fin n → E) :
     ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cot E ν q s * lawNorm ν s x :=
-  (cot_le_iff hν hC).mp le_rfl n x
+  (hν.cot_le_iff hC).mp le_rfl n x
 
 /-- All fixed-length type constants vanish on the zero space. -/
 @[simp]
@@ -177,7 +180,8 @@ theorem tau_of_subsingleton [Subsingleton E] : tau E ν p s = 0 := by simp [tau_
 @[simp]
 theorem cot_of_subsingleton [Subsingleton E] : cot E ν q s = 0 := by simp [cot_def]
 
-/-- Decreasing the sequence exponent cannot increase a fixed-moment type constant. -/
+/-- Decreasing the sequence exponent to a positive value cannot increase a fixed-moment
+type constant. -/
 theorem typeAt_mono_sequence_exponent (hr : r ≠ 0) (hrp : r ≤ p) :
     typeAt E ν r s n ≤ typeAt E ν p s n := by
   apply iSup_le
@@ -186,7 +190,7 @@ theorem typeAt_mono_sequence_exponent (hr : r ≠ 0) (hrp : r ≤ p) :
     (div_le_typeAt x)
   exact ENNReal.ofReal_le_ofReal (PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp r x) hr hrp)
 
-/-- Increasing the sequence exponent cannot increase a fixed-moment cotype constant. -/
+/-- Increasing a positive sequence exponent cannot increase a fixed-moment cotype constant. -/
 theorem cotypeAt_anti_sequence_exponent (hq : q ≠ 0) (hqr : q ≤ r) :
     cotypeAt E ν r s n ≤ cotypeAt E ν q s n := by
   apply iSup_le
@@ -195,12 +199,12 @@ theorem cotypeAt_anti_sequence_exponent (hq : q ≠ 0) (hqr : q ≤ r) :
     (div_le_cotypeAt x)
   exact ENNReal.ofReal_le_ofReal (PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp q x) hq hqr)
 
-/-- The uniform type constant is monotone in the sequence exponent at a fixed moment. -/
+/-- The uniform type constant is monotone in positive sequence exponents at a fixed moment. -/
 theorem tau_mono_sequence_exponent (hr : r ≠ 0) (hrp : r ≤ p) :
     tau E ν r s ≤ tau E ν p s :=
   iSup_mono fun _ ↦ typeAt_mono_sequence_exponent hr hrp
 
-/-- The uniform cotype constant is antitone in the sequence exponent at a fixed moment. -/
+/-- The uniform cotype constant is antitone in positive sequence exponents at a fixed moment. -/
 theorem cot_anti_sequence_exponent (hq : q ≠ 0) (hqr : q ≤ r) :
     cot E ν r s ≤ cot E ν q s :=
   iSup_mono fun _ ↦ cotypeAt_anti_sequence_exponent hq hqr
@@ -225,41 +229,36 @@ theorem cot_anti_moment [IsProbabilityMeasure ν] (hst : s ≤ t) :
 
 section Single
 
-variable [BorelSpace 𝕜] [SecondCountableTopology 𝕜] [IsProbabilityMeasure ν]
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [IsProbabilityMeasure ν]
 
-private theorem iSup_length_one [Fact (1 ≤ p)] (f : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞) :
+private theorem iSup_length_one (hp : p ≠ 0) (f : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞) :
     (⨆ x : Fin 1 → E, f (lawNorm ν s x) (ENNReal.ofReal ‖WithLp.toLp p x‖)) =
       ⨆ y : E, f (eLpNorm id s ν * ‖y‖ₑ) ‖y‖ₑ := by
   rw [← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
   simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
-    ← PiLp.norm_apply_eq_norm (p := p) (zero_lt_one.trans_le Fact.out).ne'
+    ← PiLp.norm_apply_eq_norm (p := p) hp
       _ (0 : Fin 1), ofReal_norm]
   simp only [uniqueElim_const]
 
-/-- At length one, the type constant is exactly the scalar moment on a nonzero space. -/
+/-- At length one and a positive sequence exponent, the type constant is the scalar moment
+on a nonzero space. -/
 @[simp]
-theorem typeAt_one [Nontrivial E] [Fact (1 ≤ p)] : typeAt E ν p s 1 = eLpNorm id s ν := by
-  rw [typeAt_def, iSup_length_one]
+theorem typeAt_one [Nontrivial E] (hp : p ≠ 0) : typeAt E ν p s 1 = eLpNorm id s ν := by
+  rw [typeAt_def, iSup_length_one hp]
   apply le_antisymm
-  · apply iSup_le
-    intro x
-    rw [div_eq_mul_inv, mul_assoc]
-    calc
-      _ ≤ eLpNorm id s ν * 1 := by
-        gcongr
-        exact ENNReal.mul_inv_le_one _
-      _ = _ := mul_one _
+  · exact iSup_le fun _ ↦ ENNReal.div_le_of_le_mul le_rfl
   · obtain ⟨x, hx⟩ := exists_ne (0 : E)
     have hb : ‖x‖ₑ ≠ 0 := by simpa using hx
     simpa [ENNReal.mul_div_cancel_right hb eNorm_ne_top] using
       le_iSup (fun y : E ↦ eLpNorm id s ν * ‖y‖ₑ / ‖y‖ₑ) x
 
-/-- At length one, the cotype constant is the reciprocal scalar moment.
+/-- At length one and a positive sequence exponent on a nonzero space, the cotype constant
+is the reciprocal scalar moment.
 This includes zero and infinite scalar moments. -/
 @[simp]
-theorem cotypeAt_one [Nontrivial E] [Fact (1 ≤ q)] :
+theorem cotypeAt_one [Nontrivial E] (hq : q ≠ 0) :
     cotypeAt E ν q s 1 = (eLpNorm id s ν)⁻¹ := by
-  rw [cotypeAt_def, iSup_length_one (f := fun a b ↦ b / a)]
+  rw [cotypeAt_def, iSup_length_one hq (f := fun a b ↦ b / a)]
   have key (y : E) (hy : ‖y‖ₑ ≠ 0) :
       ‖y‖ₑ / (eLpNorm id s ν * ‖y‖ₑ) = (eLpNorm id s ν)⁻¹ := by
     calc
@@ -277,13 +276,15 @@ theorem cotypeAt_one [Nontrivial E] [Fact (1 ≤ q)] :
     exact (key x hb).symm.le.trans
       (le_iSup (fun y : E ↦ ‖y‖ₑ / (eLpNorm id s ν * ‖y‖ₑ)) x)
 
-/-- A single nonzero vector bounds the uniform type constant from below. -/
-theorem eLpNorm_le_tau [Nontrivial E] [Fact (1 ≤ p)] : eLpNorm id s ν ≤ tau E ν p s := by
-  simpa using typeAt_le_tau (E := E) (ν := ν) (p := p) (s := s) 1
+/-- At a positive sequence exponent, a single nonzero vector bounds the uniform type constant
+from below. -/
+theorem eLpNorm_le_tau [Nontrivial E] (hp : p ≠ 0) : eLpNorm id s ν ≤ tau E ν p s := by
+  simpa [typeAt_one hp] using typeAt_le_tau (E := E) (ν := ν) (p := p) (s := s) 1
 
-/-- A single nonzero vector bounds the uniform cotype constant from below. -/
-theorem inv_eLpNorm_le_cot [Nontrivial E] [Fact (1 ≤ q)] : (eLpNorm id s ν)⁻¹ ≤ cot E ν q s := by
-  simpa using cotypeAt_le_cot (E := E) (ν := ν) (q := q) (s := s) 1
+/-- At a positive sequence exponent, a single nonzero vector bounds the uniform cotype constant
+from below. -/
+theorem inv_eLpNorm_le_cot [Nontrivial E] (hq : q ≠ 0) : (eLpNorm id s ν)⁻¹ ≤ cot E ν q s := by
+  simpa [cotypeAt_one hq] using cotypeAt_le_cot (E := E) (ν := ν) (q := q) (s := s) 1
 
 end Single
 
