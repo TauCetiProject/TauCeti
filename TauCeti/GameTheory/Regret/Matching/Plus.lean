@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Regret.Matching.Basic
+import TauCeti.Data.Fin.Extend
 
 /-!
 # Regret matching+
@@ -80,7 +81,7 @@ theorem regretMatchingPlus_play (u : ℕ → ι → ℝ) (t : ℕ) :
     regretMatchingPlus.play u t = regretMatchingStrategy (regretMatchingPlusState u t) := by
   rw [OnlineAlgorithm.play_def, regretMatchingPlus]
   congr 1
-  exact regretMatchingPlusState_congr fun s hs ↦ OnlineAlgorithm.extend_val_apply_of_lt u hs
+  exact regretMatchingPlusState_congr fun s hs ↦ Fin.extend_val_apply_of_lt u 0 hs
 
 /-- On a nonempty action type, every strategy played by regret matching+ is a mixed strategy. -/
 theorem regretMatchingPlus_mem_simplex [Nonempty ι] (t : ℕ) (history : Fin t → ι → ℝ) :

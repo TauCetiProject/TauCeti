@@ -8,6 +8,7 @@ module
 public import TauCeti.GameTheory.Regret.Basic
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Algebra.Order.Ring.PosPart.Sq
+import TauCeti.Data.Fin.Extend
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -152,7 +153,7 @@ theorem regretMatching_play (u : ℕ → ι → ℝ) (t : ℕ) :
     regretMatching.play u t = regretMatchingStrategy (regretMatchingRegret u t) := by
   rw [OnlineAlgorithm.play_def, regretMatching]
   congr 1
-  exact regretMatchingRegret_congr fun s hs ↦ OnlineAlgorithm.extend_val_apply_of_lt u hs
+  exact regretMatchingRegret_congr fun s hs ↦ Fin.extend_val_apply_of_lt u 0 hs
 
 /-- On a nonempty action type, every strategy played by regret matching is a mixed strategy. -/
 theorem regretMatching_mem_simplex [Nonempty ι] (t : ℕ) (history : Fin t → ι → ℝ) :
