@@ -286,9 +286,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_eq_action_add_act
   rw [← himage] at hE
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu₁ hw
-  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu₁ hs subset_rfl).1
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
-  simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu₁ hA
   -- The datum `K_0` is `C¹` on `S × M` and cylindrical on all three ends, with the Hamiltonian `0`
   -- on the capped end, and its curvature along `u ∘ Φ_c` is integrable.
   have hH' : ∀ q, Periodic (update H zero 0 q) 1 :=

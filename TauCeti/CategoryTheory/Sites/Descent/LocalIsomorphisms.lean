@@ -94,14 +94,6 @@ namespace StrongTrans
 variable {F} {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : StrongTrans F G)
   (M N : F.obj (.mk (op U)))
 
-/-- The image of a local morphism `φ` under `η` is an isomorphism exactly when the component of `η`
-sends `φ` to an isomorphism. -/
-lemma isIso_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
-    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
-    IsIso (η.mapPullHom φ) ↔ IsIso ((η.app _).toFunctor.map φ) := by
-  rw [mapPullHom_def, isIso_comp_left_iff, isIso_comp_right_iff]
-
 /-- The morphism `Isom(M, N) ⟶ Isom(η M, η N)` induced by a strong transformation `η`. -/
 def isomMap : (F.isomSubfunctor M N).toFunctor ⟶
     (G.isomSubfunctor ((η.app (.mk (op U))).toFunctor.obj M)
@@ -200,6 +192,7 @@ instance isIso_sheafifyLift_isomMap [η.IsLocallyFull J] [η.IsLocallyFaithful J
     refine (J.over U).W.of_precomp _ _ ((J.over U).W_toSheafify (F.isomSubfunctor M N).toFunctor) ?_
     exact (toSheafify_sheafifyLift (J.over U) (η.isomMap M N) _).symm ▸
       (J.over U).W_of_isLocallyBijective_type (η.isomMap M N)
+  -- `(sheafToPresheaf _ _).map φ` is `φ.hom`, which is the `sheafifyLift` above by definition.
   exact inferInstanceAs (IsIso ((sheafToPresheaf (J.over U) _).map φ))
 
 /-- A locally fully faithful strong transformation `η` into a prestack exhibits `Isom(η M, η N)` as

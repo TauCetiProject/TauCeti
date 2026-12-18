@@ -174,7 +174,8 @@ noncomputable def rowFiniteIndexGradedPieceEvalX (x : {x // ind x = p}) (n : ℤ
     (rowFiniteIndexGradedPieceComplex ind hM p).X n →ₗ[R]
       (shiftedModuleComplex.{uR, uA, uM, uP} hM p).X n :=
   (shiftedModuleComplexXEquiv hM p n).symm.toLinearMap ∘ₗ
-    (Finsupp.lapply x ∘ₗ (rowFiniteTotalGrading ℳ (fun x : {x // ind x = p} ↦ ind x) n).subtype ∘ₗ
+    (FunLike.evalLinearMap _ _ x ∘ₗ (rowFiniteTotalGrading ℳ (fun x : {x // ind x = p} ↦ ind x)
+        n).subtype ∘ₗ
         (rowFiniteIndexGradedPieceComplexXEquiv hM p n).toLinearMap).codRestrict (ℳ (n + p))
       fun f ↦ rowFiniteIndexGradedPieceComplexXEquiv_apply_mem hM ind n f x
 

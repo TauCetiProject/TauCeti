@@ -27,7 +27,7 @@ has the dimension of the kernel of the formal adjoint `D*` on smooth `(0,1)`-for
 (`TauCeti.IsRealCauchyRiemannOperator.finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint`),
 and that kernel is zero when `c₁(L)[M] + χ(M) > 0`, by the zero count for its elements
 (`TauCeti.IsRealCauchyRiemannOperator.`
-`eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`).
+`eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_formalAdjoint_eq_zero`).
 
 ## References
 
@@ -49,7 +49,6 @@ open SmoothAlmostComplexStructure
 namespace IsRealCauchyRiemannOperator
 
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
-  [MeasurableSpace M] [BorelSpace M]
   {L : M → Type} [TopologicalSpace (TotalSpace ℂ L)] [∀ x, AddCommGroup (L x)]
   [∀ x, Module ℝ (L x)] [∀ x, Module ℂ (L x)] [∀ x, IsScalarTower ℝ ℂ (L x)]
   [∀ x, TopologicalSpace (L x)] [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
@@ -85,9 +84,10 @@ theorem sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos [CompactSp
         (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) :
     Function.Surjective (hD.sobolevL A hDs volume p) := by
   -- The cokernel of `D` has the dimension of the kernel of `D*`, which is zero.
-  have hker : hD.kerFormalAdjoint cov = ⊥ := (Submodule.eq_bot_iff _).2 fun η hη ↦
-    hD.eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint cov hDs hJ hV
-      hpos hη
+  have hker : hD.kerFormalAdjoint cov = ⊥ := (Submodule.eq_bot_iff _).2 fun η hη ↦ by
+    obtain ⟨hηs, hη01, hη0⟩ := (hD.mem_kerFormalAdjoint cov).1 hη
+    exact hD.eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_formalAdjoint_eq_zero cov hJ
+      hDs (hηs.of_le (by simp)) hη01 hη0 hpos
   have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
   have h0 := finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top
     hcov hJ hV

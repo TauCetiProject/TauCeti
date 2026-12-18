@@ -65,6 +65,8 @@ The extension of the zero module is zero by the `Subsingleton` instances of
 
 ## Main results
 
+* `TauCeti.BalancedExtension.map_eq_lTensor`: the map induced by `g` is
+  `TauCeti.BalancedTensorProduct.lTensor`, the tensor product of `S` with `g`.
 * `TauCeti.BalancedExtension.map_surjective`: extension of scalars preserves surjections.
 * `TauCeti.BalancedExtension.map_comp_map_of_comp_eq_id`,
   `TauCeti.BalancedExtension.map_map_of_comp_eq_zero`: extension of scalars preserves retractions
@@ -347,6 +349,14 @@ theorem map_tmul (g : P →ₗ[R] P') (s : S) (p : P) : map f g (tmul f s p) = t
 @[simp]
 theorem map_id : map f (LinearMap.id : P →ₗ[R] P) = LinearMap.id :=
   hom_ext fun p ↦ by simp
+
+/-- Extension of scalars acts on maps by tensoring on the left with `S`. -/
+theorem map_eq_lTensor (g : P →ₗ[R] P') :
+    ⇑(map f g) = BalancedTensorProduct.lTensor ℤ (Scalars f) g := by
+  funext x
+  induction x using induction_on with
+  | tmul s p => rw [map_tmul, tmul_def, tmul_def, BalancedTensorProduct.lTensor_tmul]
+  | add x y hx hy => rw [_root_.map_add, _root_.map_add, hx, hy]
 
 theorem map_comp (g : P →ₗ[R] P') (g' : P' →ₗ[R] P'') :
     map f (g'.comp g) = (map f g').comp (map f g) :=
@@ -726,7 +736,7 @@ noncomputable def basis {ι : Type*} (b : Module.Basis ι R P) :
       ext i
       simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
         LinearEquiv.coe_addEquiv_apply, Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_apply,
-        Finsupp.smul_apply, tmul_def,
+        smul_apply, tmul_def,
         BalancedTensorProduct.finsuppScalarRight_tmul_apply, Scalars.op_smul_of,
         AddEquiv.symm_apply_apply, smul_eq_mul, mul_assoc]
     | add x y hx hy => simp only [smul_add, _root_.map_add, hx, hy]

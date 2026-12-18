@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.FrameProduct
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 
 /-!

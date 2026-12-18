@@ -23,6 +23,10 @@ Alexander polynomial to the square of the Conway variable.
 
 The rescaled Chebyshev polynomials of the second kind give the companion identity
 `(T - T⁻¹) Sₙ(T + T⁻¹) = Tⁿ⁺¹ - T⁻ⁿ⁻¹` for the antisymmetric Laurent polynomials.
+An antisymmetric Laurent polynomial with vanishing constant term is the difference of its
+polynomial part and the inversion of that part
+(`LaurentPolynomial.toLaurent_trunc_sub_invert_of_invert_eq_neg`); this is the splitting used to
+construct elements fixed by a bar involution.
 
 Over a ring of characteristic two, a Laurent polynomial fixed by inversion evaluates at `T = 1` to
 its constant term (`LaurentPolynomial.eval₂_one_eq_coeff_zero_of_invert_eq_self`).
@@ -95,11 +99,11 @@ the double-counted constant term. -/
     (trunc p).toLaurent + invert ((trunc (invert p)).toLaurent) - C (p.coeff 0) = p := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply]
     linear_combination hp + hq
   | C_mul_T n r =>
     have hc : (C r * T n).coeff 0 = if n = 0 then r else 0 := by
-      simp [← single_eq_C_mul_T, Finsupp.single_apply]
+      simp [← single_eq_C_mul_T, Finsupp.single_apply, eq_comm]
     rw [hc]
     simp only [map_mul, invert_C, invert_T, trunc_C_mul_T]
     rcases lt_trichotomy n 0 with hn | rfl | hn
@@ -107,6 +111,12 @@ the double-counted constant term. -/
     · simp
     · have he : ((n.toNat : ℕ) : ℤ) = n := by omega
       simp [hn.le, hn.not_ge, he, ← single_eq_C_mul_T, hn.ne']
+
+/-- A Laurent polynomial negated by inversion and with vanishing constant term is the difference
+of its polynomial part and the inversion of that part. -/
+theorem toLaurent_trunc_sub_invert_of_invert_eq_neg {p : R[T;T⁻¹]} (hp : invert p = -p)
+    (h0 : p.coeff 0 = 0) : (trunc p).toLaurent - invert (trunc p).toLaurent = p := by
+  simpa [hp, h0, sub_eq_add_neg] using toLaurent_trunc_add_invert p
 
 end LaurentPolynomial
 

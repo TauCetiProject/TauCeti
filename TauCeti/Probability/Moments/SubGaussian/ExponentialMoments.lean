@@ -263,7 +263,7 @@ theorem hasSubgaussianMGF_re_star_mul_of_indepFun_re_im
     (hindep.comp (measurable_const_mul u.re) (measurable_const_mul u.im))).mono (le_of_eq ?_)
   have hcoe : u.re ^ 2 * (K : ℝ) + u.im ^ 2 * (K : ℝ) = ((‖u‖₊ ^ 2 : ℝ≥0) : ℝ) * (K : ℝ) := by
     push_cast; rw [Complex.sq_norm, Complex.normSq_apply]; ring
-  exact Subtype.ext hcoe
+  exact NNReal.eq hcoe
 
 end ComplexSubGaussian
 

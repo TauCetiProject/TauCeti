@@ -445,7 +445,6 @@ theorem δ_comp_fromGroupCohomology {S : ShortComplex (Rep R G)} (hS : S.ShortEx
       rw [← reassoc_of% hδ, cochainsExtIso_hom_comp_fromGroupCohomology]
       -- Normalize the whole square so the cast of `n + 1` keeps its dependent endpoints.
       simp only [Int.natCast_add, Int.cast_ofNat_Int]
-      rfl
     _ = _ := h.trans
       (congrArg (· ≫ _)
         (cochainsExtIso_hom_comp_fromGroupCohomology S.X₃ n).symm)

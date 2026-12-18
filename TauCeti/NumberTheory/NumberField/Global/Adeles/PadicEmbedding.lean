@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Ring.Ultra
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -41,6 +43,9 @@ the `p`-adic absolute values of the values of algebraic Hecke characters.
   `RingHom.norm_finiteAdeleRingExtension_eq_one_iff`: its norm is at most `1` exactly when the
   component at the prime of `σ` is integral, in particular on the integral finite adeles, and it
   detects the valuation at the prime of `σ`.
+* `RingHom.map_finiteAdeleRingExtension_mem_range_iff`: an invertible matrix over the finite adeles
+  is read in invertible matrices over the closed unit ball of `F` exactly when its component at the
+  prime of `σ` is integral.
 * `RingHom.finiteAdeleRingExtension_comp_algebraMap`: for an extension `E / E'`, the extension of
   `σ ∘ algebraMap E' E` is the extension of `σ` after the extension map of finite adeles.
 * `RingHom.finiteAdeleRingExtension_comp_ringEquiv`: for a field isomorphism `g : E' ≃+* E`, the
@@ -182,5 +187,23 @@ the prime of `σ` has valuation `1`. -/
 theorem norm_finiteAdeleRingExtension_eq_one_iff (x : FiniteAdeleRing (𝓞 E) E) :
     ‖σ.finiteAdeleRingExtension p x‖ = 1 ↔ Valued.v (x (σ.padicPrime p)) = 1 := by
   simpa using σ.norm_finiteAdeleRingExtension_eq_iff p x 1
+
+/-- An invertible matrix over the finite adeles is read under the extension of `σ` in the
+invertible matrices over the closed unit ball of `F` exactly when its component at the prime of `σ`
+is an invertible matrix over the integers of the completion. -/
+theorem map_finiteAdeleRingExtension_mem_range_iff {F : Type*} [NormedField F]
+    [NormedAlgebra ℚ_[p] F] [IsUltrametricDist F] (σ : E →+* F) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (g : Matrix.GeneralLinearGroup ι (FiniteAdeleRing (𝓞 E) E)) :
+    Matrix.GeneralLinearGroup.map (σ.finiteAdeleRingExtension p) g ∈
+        (Matrix.GeneralLinearGroup.map (n := ι) (Subring.unitClosedBall F).subtype).range ↔
+      Matrix.GeneralLinearGroup.map
+          (FiniteAdeleRing.proj E (σ.padicPrime p) : FiniteAdeleRing (𝓞 E) E →+* _) g ∈
+        (Matrix.GeneralLinearGroup.map (n := ι)
+          ((σ.padicPrime p).adicCompletionIntegers E).subtype).range := by
+  rw [finiteAdeleRingExtension, Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+  exact Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff
+    (r := ((σ.padicPrime p).adicCompletionIntegers E).toSubring) fun x ↦ by
+      rw [Subring.mem_unitClosedBall, norm_adicCompletionExtension_le_one_iff,
+        ValuationSubring.mem_toSubring]
 
 end RingHom

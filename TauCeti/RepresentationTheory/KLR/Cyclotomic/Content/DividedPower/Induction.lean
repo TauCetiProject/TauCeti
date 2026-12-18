@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Idempotent
+
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Basic
-public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction
 
 /-!
 # Cyclotomic divided-power induction
@@ -63,6 +64,15 @@ abbrev dividedPowerInductionFunctor :
   IsIdempotentElem.Induction.functor
     (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m)
     (RingHomClass.toRingHom (contentDividedPowerInductionMap P Λ β i m))
+
+/-- At the final divided-power idempotent, induction agrees with divided-power induction. -/
+theorem idempotentInductionFunctor_dividedPowerIdempotent (i : I) (r : ℕ) :
+    idempotentInductionFunctor.{u₁, u₂, v} P Λ β (Finsupp.single i r)
+        (QuiverHeckeAlgebra.isIdempotentElem_dividedPowerIdempotent P
+          (Finsupp.single i r).degree i) =
+      dividedPowerInductionFunctor P Λ β i r := by
+  apply IsIdempotentElem.Induction.functor_congr
+  exact val_idempotentInductionMap_dividedPowerIdempotent P Λ β i r
 
 variable [Fact P.IsHomogeneous]
 

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.FundamentalGroup
 public import TauCeti.Geometry.Manifold.Morse.Perfect
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Isolated
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.MorseBott
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NegativeNormal
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.MorseBottNormal
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 
 /-!
@@ -76,9 +76,12 @@ manifold modelled on a finite-dimensional space:
   the connected components of `M^G` (`TauCeti.IsMorseBottFamily.range_eq_connectedComponentIn`);
 * the negative normal bundle of every nondegenerate critical submanifold of `μ^ξ` of constant
   index is oriented relative to a suitable smooth fibre metric
-  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`); its
-  orientation comes from a complex structure
-  (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`),
+  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_negativeNormalBundleOrientation`), and so is
+  its positive normal bundle when `-μ^ξ` has constant index along it
+  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_nonempty_positiveNormalBundleOrientation`); these
+  orientations come from complex structures
+  (`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure` and
+  `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.positiveNormalComplexStructure`),
   since an invariant compatible almost complex structure preserves the Hessian of `μ^ξ`
   (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_apply_eq_of_invariant`);
 * hence Bott's attachment across a critical level holds with coefficients in every commutative
@@ -296,6 +299,78 @@ end Torus
 
 end Morse
 
+/-! ### Normal bundles of critical submanifolds -/
+
+section NormalBundle
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  [IsTopologicalGroup G] [CompactSpace G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {ξ : GroupLieAlgebra I G}
+  (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+  (hσG : ∀ (a : G) (x : M) (u v : TangentSpace I' x),
+    σ.eval₂ (a • x) (mfderiv I' I' (a • ·) x u) (mfderiv I' I' (a • ·) x v) = σ.eval₂ x u v)
+
+include h hσ hσG
+
+/-- **The negative normal bundles of moment map components are orientable.** For a compact Lie
+group acting smoothly by symplectomorphisms of a σ-compact manifold, with moment map `μ`, let `i` be
+a nondegenerate critical submanifold of a component `μ^ξ`, of constant index `r`. Then there is a
+smooth fibre metric `g` on the normal bundle of `i` relative to which the negative normal bundle of
+`i` is oriented. See also
+`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure` for the
+complex structure of the negative normal bundle. -/
+theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) ≠ 0) {F₀ H₀ S₀ P₀ : Type*}
+    [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀] [TopologicalSpace H₀]
+    {J₀ : ModelWithCorners ℝ F₀ H₀} [TopologicalSpace S₀] [ChartedSpace H₀ S₀]
+    [IsManifold J₀ ∞ S₀] [NormedAddCommGroup P₀] [NormedSpace ℝ P₀] [FiniteDimensional ℝ P₀]
+    {i₀ : SmoothEmbedding J₀ I' ∞ S₀ M} (hi₀ : i₀.IsNondegenerateCriticalSubmanifold fun y ↦ μ y ξ)
+    (hdim : finrank ℝ P₀ = finrank ℝ E' - finrank ℝ F₀) {r : ℕ}
+    (hr : ∀ s, manifoldMorseIndex I' (fun y ↦ μ y ξ) (i₀ s) = r) :
+    letI := i₀.normalSpaceFiberBundle hn hdim
+    letI := i₀.normalSpaceVectorBundle hn hdim
+    ∃ g : ContMDiffRiemannianMetric J₀ ∞ P₀ (fun s ↦ i₀.isImmersion.NormalSpace s hn),
+      Nonempty (hi₀.NegativeNormalBundleOrientation hn (h.contMDiff ξ) hdim g hr) := by
+  -- An invariant compatible almost complex structure preserves the Hessian of `μ^ξ`, so the
+  -- negative normal bundle is complex, and its complex orientation orients it.
+  obtain ⟨K, hK, hKG⟩ := hσ.exists_compatible_mfderiv_smul_apply_of_compactSpace (IG := I) hσG
+  exact hi₀.exists_nonempty_negativeNormalBundleOrientation hn (h.contMDiff ξ) hdim
+    (fun s u v ↦ h.criticalHessian_apply_apply_eq_of_invariant hσ hK.invariant hKG
+      (hi₀.mem_criticalPoints s) u v) hr
+
+/-- **The positive normal bundles of momentum map components are orientable.** For a compact Lie
+group acting smoothly by symplectomorphisms of a σ-compact manifold, with momentum map `μ`, let
+`i` be a nondegenerate critical submanifold of a component `μ^ξ`, along which `-μ^ξ` has constant
+index `r'`. Then there is a smooth fibre metric `g` on the normal bundle of `i` relative to which
+the positive normal bundle of `i` is oriented. See also
+`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.positiveNormalComplexStructure` for the
+complex structure of the positive normal bundle. -/
+theorem exists_nonempty_positiveNormalBundleOrientation (hn : (∞ : ℕ∞ω) ≠ 0) {F₀ H₀ S₀ P₀ : Type*}
+    [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀] [TopologicalSpace H₀]
+    {J₀ : ModelWithCorners ℝ F₀ H₀} [TopologicalSpace S₀] [ChartedSpace H₀ S₀]
+    [IsManifold J₀ ∞ S₀] [NormedAddCommGroup P₀] [NormedSpace ℝ P₀] [FiniteDimensional ℝ P₀]
+    {i₀ : SmoothEmbedding J₀ I' ∞ S₀ M} (hi₀ : i₀.IsNondegenerateCriticalSubmanifold fun y ↦ μ y ξ)
+    (hdim : finrank ℝ P₀ = finrank ℝ E' - finrank ℝ F₀) {r' : ℕ}
+    (hr' : ∀ s, manifoldMorseIndex I' (-fun y ↦ μ y ξ) (i₀ s) = r') :
+    letI := i₀.normalSpaceFiberBundle hn hdim
+    letI := i₀.normalSpaceVectorBundle hn hdim
+    ∃ g : ContMDiffRiemannianMetric J₀ ∞ P₀ (fun s ↦ i₀.isImmersion.NormalSpace s hn),
+      Nonempty (hi₀.PositiveNormalBundleOrientation hn (h.contMDiff ξ) hdim g hr') := by
+  -- An invariant compatible almost complex structure preserves the Hessian of `μ^ξ`, so the
+  -- positive normal bundle is complex, and its complex orientation orients it.
+  obtain ⟨K, hK, hKG⟩ := hσ.exists_compatible_mfderiv_smul_apply_of_compactSpace (IG := I) hσG
+  exact hi₀.exists_nonempty_positiveNormalBundleOrientation hn (h.contMDiff ξ) hdim
+    (fun s u v ↦ h.criticalHessian_apply_apply_eq_of_invariant hσ hK.invariant hKG
+      (hi₀.mem_criticalPoints s) u v) hr'
+
+end NormalBundle
+
 /-! ### Morse–Bott components -/
 
 section MorseBott
@@ -337,31 +412,6 @@ theorem even_index_neg (hi : IsMorseBottFamily i fun y ↦ μ y ξ) (a : ι) :
     Even (hi.neg.index a) := by
   rw [hi.neg.index_def]
   exact h.even_manifoldMorseIndex_neg hσ hσG (hi.range_subset_criticalPoints a (mem_range_self _))
-
-/-- **The negative normal bundles of moment map components are orientable.** For a compact Lie
-group acting smoothly by symplectomorphisms of a σ-compact manifold, with moment map `μ`, let `i` be
-a nondegenerate critical submanifold of a component `μ^ξ`, of constant index `r`. Then there is a
-smooth fibre metric `g` on the normal bundle of `i` relative to which the negative normal bundle of
-`i` is oriented. See also
-`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure` for the
-complex structure of the negative normal bundle. -/
-theorem exists_nonempty_negativeNormalBundleOrientation (hn : (∞ : ℕ∞ω) ≠ 0) {F₀ H₀ S₀ P₀ : Type*}
-    [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀] [TopologicalSpace H₀]
-    {J₀ : ModelWithCorners ℝ F₀ H₀} [TopologicalSpace S₀] [ChartedSpace H₀ S₀]
-    [IsManifold J₀ ∞ S₀] [NormedAddCommGroup P₀] [NormedSpace ℝ P₀] [FiniteDimensional ℝ P₀]
-    {i₀ : SmoothEmbedding J₀ I' ∞ S₀ M} (hi₀ : i₀.IsNondegenerateCriticalSubmanifold fun y ↦ μ y ξ)
-    (hdim : finrank ℝ P₀ = finrank ℝ E' - finrank ℝ F₀) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I' (fun y ↦ μ y ξ) (i₀ s) = r) :
-    letI := i₀.normalSpaceFiberBundle hn hdim
-    letI := i₀.normalSpaceVectorBundle hn hdim
-    ∃ g : ContMDiffRiemannianMetric J₀ ∞ P₀ (fun s ↦ i₀.isImmersion.NormalSpace s hn),
-      Nonempty (hi₀.NegativeNormalBundleOrientation hn (h.contMDiff ξ) hdim g hr) := by
-  -- An invariant compatible almost complex structure preserves the Hessian of `μ^ξ`, so the
-  -- negative normal bundle is complex, and its complex orientation orients it.
-  obtain ⟨K, hK, hKG⟩ := hσ.exists_compatible_mfderiv_smul_apply_of_compactSpace (IG := I) hσG
-  exact hi₀.exists_nonempty_negativeNormalBundleOrientation hn (h.contMDiff ξ) hdim
-    (fun s u v ↦ h.criticalHessian_apply_apply_eq_of_invariant hσ hK.invariant hKG
-      (hi₀.mem_criticalPoints s) u v) hr
 
 end Index
 
@@ -413,6 +463,7 @@ variable [SecondCountableTopology M] [CompactSpace M] [Fintype ι] [∀ a, Finit
 
 include hi
 
+omit [SecondCountableTopology M] [∀ a, FiniteDimensional ℝ (F a)] in
 /-- **The Euler characteristic of a Hamiltonian manifold is that of the critical set.** For a
 compact Lie group acting smoothly by symplectomorphisms of a compact manifold, with moment map `μ`,
 let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`. Then `χ(M) = ∑ₐ χ(S a)`. -/

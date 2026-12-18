@@ -48,6 +48,19 @@ theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
       if a < ξ ∧ ξ < b then ContinuousLinearMap.id ℂ X else 0 := by
   simp only [intervalProjectionSymbol, indicator, mem_Ioo]
 
+/-- The scalar interval symbol applied to one is the characteristic function of the interval. -/
+theorem intervalProjectionSymbol_apply_one (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 = if a < ξ ∧ ξ < b then 1 else 0 := by
+  rw [intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
+/-- The scalar interval symbol recovers the operator symbol on every complex normed fibre. -/
+theorem intervalProjectionSymbol_one_smul_id (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 • ContinuousLinearMap.id ℂ X =
+      intervalProjectionSymbol X a b ξ := by
+  rw [intervalProjectionSymbol_apply_one, intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
 /-- An empty interval has zero projection symbol. -/
 @[simp]
 theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
@@ -55,11 +68,41 @@ theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
   funext ξ
   simp [intervalProjectionSymbol, Ioo_eq_empty_of_le hab]
 
+/-- Pulling an interval symbol back by an invertible affine map transports its endpoints.
+A negative slope reverses their order. -/
+theorem intervalProjectionSymbol_comp_affine (a b c d ξ : ℝ) (hc : c ≠ 0) :
+    intervalProjectionSymbol X a b (c * ξ + d) =
+      intervalProjectionSymbol X
+        (if 0 < c then (a - d) / c else (b - d) / c)
+        (if 0 < c then (b - d) / c else (a - d) / c) ξ := by
+  rcases hc.lt_or_gt with hc | hc
+  · simp only [intervalProjectionSymbol_apply, hc.not_gt, ↓reduceIte,
+      div_lt_iff_of_neg hc, lt_div_iff_of_neg hc]
+    congr 1
+    simp only [mul_comm ξ c]
+    grind
+  · simp only [intervalProjectionSymbol_apply, hc, ↓reduceIte,
+      div_lt_iff₀ hc, lt_div_iff₀ hc]
+    congr 1
+    simp only [mul_comm ξ c]
+    grind
+
 /-- The interval symbol is strongly measurable in operator norm. -/
 @[fun_prop]
 theorem stronglyMeasurable_intervalProjectionSymbol (a b : ℝ) :
     StronglyMeasurable (intervalProjectionSymbol X a b) :=
   stronglyMeasurable_const.indicator measurableSet_Ioo
+
+/-- The interval symbol is jointly strongly measurable in its right endpoint and frequency. -/
+@[fun_prop]
+theorem stronglyMeasurable_intervalProjectionSymbol_uncurry (a : ℝ) :
+    StronglyMeasurable (fun z : ℝ × ℝ ↦ intervalProjectionSymbol X a z.1 z.2) := by
+  have hs : MeasurableSet {z : ℝ × ℝ | a < z.2 ∧ z.2 < z.1} :=
+    (measurableSet_lt measurable_const measurable_snd).inter
+      (measurableSet_lt measurable_snd measurable_fst)
+  convert ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).indicator hs) using 1
+  ext z
+  simp only [intervalProjectionSymbol_apply, indicator_apply, mem_ofPred_eq]
 
 /-- Interval symbols are uniformly essentially bounded and measurable on each vector. -/
 theorem isFourierSymbol_intervalProjectionSymbol (a b : ℝ) :

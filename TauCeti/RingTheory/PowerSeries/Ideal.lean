@@ -21,6 +21,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.PowerSeries.Ideal
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
@@ -35,7 +36,8 @@ coefficient is.
 
 For a ring homomorphism `f : R →+* S` with finitely generated kernel, the kernel of the induced
 map `R⟦X⟧ →+* S⟦X⟧` is the extension of `ker f` along the constant embedding `C`. This is the
-one-variable form of `MvPowerSeries.ker_map_of_fg`.
+one-variable form of `MvPowerSeries.ker_map_of_fg`. When `ker f = (u)` is principal, the kernel
+of the induced map is the principal ideal `(C u)`.
 
 Applied to the quotient map `R → R ⧸ (r)`, whose kernel is principal, this identifies
 `R⟦X⟧ ⧸ (r)` with `(R ⧸ (r))⟦X⟧`. Hence a constant series `C r` is a prime element of `R⟦X⟧`
@@ -62,11 +64,14 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
+* `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
+  `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
   `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
+* `PowerSeries.ker_map_of_ker_eq_span_singleton`: `ker (map f) = (C u)` when `ker f = (u)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
   ideal `I`, the series in `I.map C` are those with all coefficients in `I`, and `I.map C` is prime
   when `I` is.
@@ -142,6 +147,12 @@ theorem quotientSpanXAlgEquiv_comp_mk :
       (Ideal.Quotient.mk _)) = constantCoeff :=
   RingHom.ext quotientSpanXAlgEquiv_mk
 
+/-- A natural number is left-regular in `S⟦X⟧ ⧸ (X) ≃ S` exactly when it is left-regular in `S`;
+for instance `p` is a nonzerodivisor on `ℤ_p⟦X⟧ ⧸ (X)`. -/
+theorem isLeftRegular_natCast_quotient_span_X_iff (n : ℕ) :
+    IsLeftRegular (n : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) ↔ IsLeftRegular (n : S) := by
+  rw [← TauCeti.isLeftRegular_map_iff (quotientSpanXAlgEquiv ℕ S), map_natCast]
+
 end Ring
 
 /-- A polynomial over `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant
@@ -211,6 +222,13 @@ theorem ker_map_of_fg (f : R →+* S) (hf : (RingHom.ker f).FG) :
   -- `PowerSeries.map` is `MvPowerSeries.map` over `Unit`, and `C` is `MvPowerSeries.C`.
   rw [map, MvPowerSeries.ker_map_of_fg _ hf]
   rfl
+
+/-- If `f : R →+* S` has principal kernel `(u)`, the kernel of the coefficientwise map
+`R⟦X⟧ →+* S⟦X⟧` is the principal ideal `(C u)`: a series reduces to zero exactly when it is a
+multiple of `u`. -/
+theorem ker_map_of_ker_eq_span_singleton {f : R →+* S} {u : R}
+    (h : RingHom.ker f = Ideal.span {u}) : RingHom.ker (map f) = Ideal.span {C u} := by
+  rw [ker_map_of_fg f (h ▸ Submodule.fg_span_singleton u), h, Ideal.map_span, Set.image_singleton]
 
 /-- For a finitely generated ideal `I`, a power series lies in the extension `I.map C` iff all of
 its coefficients lie in `I`. -/

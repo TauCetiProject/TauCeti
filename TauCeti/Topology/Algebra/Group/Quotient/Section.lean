@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Continuous right-coset factorizations
@@ -15,6 +16,11 @@ gives continuous maps `w : G → H` and `r : G → G` with `g = w g * r g`, wher
 `H`-equivariant, `r` is constant on right cosets, and `w 1 = 1`. For an open subgroup the quotient
 is discrete, so `Quotient.out` supplies such a section.
 
+If a continuous map `φ : J → H` into a locally compact space `H` admits a continuous
+`J`-equivariant map `w : H → J` with `w (φ j * h) = j * w h`, then `h ↦ w h * (w 1)⁻¹` is a
+continuous left inverse to `φ`, so `J` is locally compact
+(`TauCeti.locallyCompactSpace_of_equivariant_map`).
+
 ## Main results
 
 * `Subgroup.exists_continuous_section_one_eq_one_of_section`: a continuous section of the quotient
@@ -23,6 +29,8 @@ is discrete, so `Quotient.out` supplies such a section.
   continuous section of the quotient map.
 * `Subgroup.exists_continuous_rightCosetFactorization_of_isOpen`: factorization for an open
   subgroup of any topological group.
+* `TauCeti.locallyCompactSpace_of_equivariant_map`: local compactness transfers back along a
+  continuous map admitting a continuous equivariant map.
 -/
 
 public section
@@ -89,3 +97,19 @@ theorem exists_continuous_rightCosetFactorization_of_isOpen (H : Subgroup G)
     continuous_of_discreteTopology QuotientGroup.out_eq'
 
 end Subgroup
+
+namespace TauCeti
+
+/-- If `φ : J → H` is continuous into a locally compact space `H` with `1` and multiplication,
+and admits a continuous `J`-equivariant map `w : H → J` with `w (φ j * h) = j * w h`, then `J`
+is locally compact (since `h ↦ w h * (w 1)⁻¹` is a continuous left inverse to `φ`). -/
+theorem locallyCompactSpace_of_equivariant_map
+    {J H : Type*} [Group J] [TopologicalSpace J] [ContinuousMul J]
+    [MulOneClass H] [TopologicalSpace H] [LocallyCompactSpace H]
+    {φ : J → H} (hφ : Continuous φ) {w : H → J} (hwc : Continuous w)
+    (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h) :
+    LocallyCompactSpace J :=
+  locallyCompactSpace_of_leftInverse hφ (hwc.mul continuous_const) fun j ↦ by
+    simpa [mul_one] using congrArg (· * (w 1)⁻¹) (hw j 1)
+
+end TauCeti
