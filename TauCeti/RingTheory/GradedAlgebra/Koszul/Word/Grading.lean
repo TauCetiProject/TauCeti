@@ -14,9 +14,9 @@ public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Grading
 /-!
 # Word length in the canonical quadratic presentation
 
-For a right Koszul algebra, evaluation reflects the tensor-length grading because
-it is injective. Surjectivity then identifies each length piece with the corresponding
-homogeneous component of the algebra.
+For a right Koszul algebra, the recursive word lift preserves length and the inverse of
+canonical evaluation is homogeneous of degree zero. The general length equivalence applies
+with the bijectivity of evaluation proved in `Koszul/Quadraticity`.
 -/
 
 public noncomputable section
@@ -33,48 +33,11 @@ attribute [local instance] pieceLeftModule pieceRightModule pieceLeftTower piece
 
 open RelativeQuadraticAlgebra
 
-/-- A class has degree `p` in the quadratic cover exactly when its evaluation has degree `p`. -/
-theorem IsRightKoszul.mem_quadraticCoverLengthGrading_piece_iff (h : G.IsRightKoszul)
-    (p : ℤ) (x : G.quadraticCover) :
-    x ∈ G.quadraticCoverLengthGrading.piece p ↔ G.quadraticCoverEval x ∈ G.piece p :=
-  G.mem_quadraticCoverLengthGrading_piece_iff h.quadraticCoverEval_injective p x
-
-/-- Evaluation takes the length-`n` submodule onto the given degree-`n` piece. -/
-theorem IsRightKoszul.map_quadraticCoverEval_lengthPiece (h : G.IsRightKoszul) (n : ℕ) :
-    (lengthPiece G.degreeTwoRelations n).map G.quadraticCoverEval.toLinearMap =
-      G.piece (n : ℤ) :=
-  G.map_quadraticCoverEval_lengthPiece h.quadraticCoverEval_surjective n
-
-/-- Evaluation restricts to a ground-linear equivalence between words of length `n` and
-the given homogeneous component of internal degree `n`. -/
-def IsRightKoszul.quadraticCoverLengthEquiv (h : G.IsRightKoszul)
-    (n : ℕ) : lengthPiece G.degreeTwoRelations n ≃ₗ[k] G.piece (n : ℤ) :=
-  G.quadraticCoverLengthEquiv h.quadraticCoverEval_bijective n
-
--- Ignore bundled type keys affected by numeric cast normalization so both rules match
--- degree-zero and degree-one applications across module boundaries.
-/-- The equivalence on a word-length submodule applies the canonical evaluation. -/
-@[simp] theorem IsRightKoszul.coe_quadraticCoverLengthEquiv_apply (h : G.IsRightKoszul) (n : ℕ)
-    (x : lengthPiece G.degreeTwoRelations n) :
-    (DFunLike.coe (F := no_index _) (h.quadraticCoverLengthEquiv n) x).val =
-      G.quadraticCoverEval x.val := by
-  rw [IsRightKoszul.quadraticCoverLengthEquiv, G.coe_quadraticCoverLengthEquiv_apply]
-
-/-- The inverse equivalence on a homogeneous component agrees with the inverse canonical
-algebra equivalence. -/
-@[simp] theorem IsRightKoszul.coe_quadraticCoverLengthEquiv_symm_apply (h : G.IsRightKoszul)
-    (n : ℕ) (a : G.piece (n : ℤ)) :
-    (DFunLike.coe (α := no_index _)
-      (LinearEquiv.symm (M₂ := no_index _) (h.quadraticCoverLengthEquiv n)) a).val =
-      h.quadraticCoverEquiv.symm a.val := by
-  rw [IsRightKoszul.quadraticCoverLengthEquiv, G.coe_quadraticCoverLengthEquiv_symm_apply]
-  apply h.quadraticCoverEval_injective
-  rw [AlgEquiv.ofBijective_apply_symm_apply, h.quadraticCoverEval_quadraticCoverEquiv_symm]
-
 /-- The recursive lift of a homogeneous element lies in the corresponding word-length piece. -/
 theorem IsRightKoszul.quadraticWordLift_mem_lengthPiece (h : G.IsRightKoszul) (n : ℕ)
     (a : G.piece (n : ℤ)) : h.quadraticWordLift n a ∈ lengthPiece G.degreeTwoRelations n := by
-  rw [← G.quadraticCoverLengthGrading_piece_natCast, h.mem_quadraticCoverLengthGrading_piece_iff,
+  rw [← G.quadraticCoverLengthGrading_piece_natCast,
+    G.mem_quadraticCoverLengthGrading_piece_iff h.quadraticCoverEval_injective,
     h.quadraticCoverEval_quadraticWordLift]
   exact a.prop
 
