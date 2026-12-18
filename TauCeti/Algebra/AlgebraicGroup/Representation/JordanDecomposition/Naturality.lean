@@ -32,6 +32,8 @@ Jordan factors.
   `semisimplePart_toConv_comp` and `unipotentPart_toConv_comp` as their simp-normal forms.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_mapDomain_iff_of_surjective`: precomposition by a
   surjective coordinate morphism detects semisimple points.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_semisimplePart`: the semisimple part of a point is a
+  semisimple point.
 
 ## References
 
@@ -130,6 +132,11 @@ theorem unipotentPart_toConv_comp (φ : H₁ →ₐc[k] H₂)
 end Point
 
 variable [PerfectField K]
+
+/-- The semisimple part of a point is a semisimple point. -/
+theorem isSemisimplePoint_semisimplePart (g : WithConv (H₁ →ₐ[k] K)) :
+    IsSemisimplePoint (Point.semisimplePart k H₁ K g) :=
+  (isSemisimplePoint_def _).2 (Point.isSemisimple_pointsAction_semisimplePart k H₁ K g)
 
 /-- A point is semisimple exactly when its unipotent part is the identity. -/
 theorem isSemisimplePoint_iff_unipotentPart_eq_one (g : WithConv (H₁ →ₐ[k] K)) :
