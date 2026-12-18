@@ -63,6 +63,8 @@ diagonal exactly where the slices of `F` are transverse to `g`. Two consequences
 
 * `TauCeti.isRegularPoint_snd_fst_transverseFiberProduct_iff`: a point of the fibre product is a
   regular point of its projection to `S` exactly when the slice through it is transverse.
+* `Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff`: transversality to `g` at a
+  point depends only on the germ of the map there.
 * `ContMDiff.isNullSet_setOf_exists_not_transverse`: the parameters whose slice is not transverse
   to `g` form a null set.
 * `ContMDiff.dense_setOf_forall_transverse`: the parameters whose slice is transverse to `g` are
@@ -86,6 +88,24 @@ open Function Module Set Topology TopologicalSpace
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+/-- Transversality of a map to `g` at a point depends only on the germ of the map there. -/
+theorem _root_.Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff
+    {EM HM M EN HN N EZ HZ Z : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+    [TopologicalSpace HM] [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
+    {IM : ModelWithCorners ℝ EM HM} {IN : ModelWithCorners ℝ EN HN}
+    {IZ : ModelWithCorners ℝ EZ HZ} [TopologicalSpace M] [ChartedSpace HM M]
+    [TopologicalSpace N] [ChartedSpace HN N] [TopologicalSpace Z] [ChartedSpace HZ Z]
+    {h f : M → N} {x : M} (hx : h =ᶠ[𝓝 x] f) {g : Z → N} {z : Z} :
+    (mfderiv IM IN h x).range ⊔
+        (((tangentSpaceCast IN (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IN g z)).range = ⊤ ↔
+      (mfderiv IM IN f x).range ⊔
+        (((tangentSpaceCast IN (g z) (f x)).toContinuousLinearMap).comp
+          (mfderiv IZ IN g z)).range = ⊤ := by
+  rw [hx.mfderiv_eq, hx.eq_of_nhds]
+  rfl
 
 variable {EM HM M ES HS S EN HN N EZ HZ Z : Type*}
   [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]

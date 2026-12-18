@@ -42,8 +42,6 @@ The half-space and quadrant versions follow the stratum-by-stratum reduction of
 * `TauCeti.sup_range_mfderiv_retractFamily_eq_top`: the family is transverse at a point `(q, s)`
   where `r` is a submersion, provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse
   at `q`.
-* `Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff`: transversality to `g` at a
-  point depends only on the germ of the map there.
 * `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily`,
   `ContMDiff.dense_setOf_forall_transverse_retractFamily`: for a source without boundary, the
   parameters giving a non-transverse member form a null set; the transverse ones are dense.
@@ -185,18 +183,6 @@ theorem sup_range_mfderiv_retractFamily_eq_top (hre : ∀ y, r (e y) = y) {g : Z
     exact top_sup_eq _
 
 end Pointwise
-
-/-- Transversality of a map to `g` at a point depends only on the germ of the map there. -/
-theorem _root_.Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff {h f : Q → P}
-    {q : Q} (hq : h =ᶠ[𝓝 q] f) {g : Z → P} {z : Z} :
-    (mfderiv IQ IP h q).range ⊔
-        (((tangentSpaceCast IP (g z) (h q)).toContinuousLinearMap).comp
-          (mfderiv IZ IP g z)).range = ⊤ ↔
-      (mfderiv IQ IP f q).range ⊔
-        (((tangentSpaceCast IP (g z) (f q)).toContinuousLinearMap).comp
-          (mfderiv IZ IP g z)).range = ⊤ := by
-  rw [hq.mfderiv_eq, hq.eq_of_nhds]
-  rfl
 
 section Boundaryless
 
