@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Global
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Topology.ContinuousOn.Dense
 
 /-!
@@ -525,15 +526,8 @@ private theorem exists_mulInvariantExp_eq_one_eqOn_sub {O : Set (StrongDual ℝ 
     obtain ⟨y, rfl, hy⟩ := hOμ c hc
     have h₁ := hΦ hc
     rw [hΦ₀ hc, momentTwist_apply, momentTwist_apply] at h₁
-    have hmem : (mulInvariantExp (I := I) (G := G)
-        (k (LinearMap.toContinuousLinearMap (μ y)) : GroupLieAlgebra I G))⁻¹ *
-        mulInvariantExp (I := I) (G := G)
-          (k₀ (LinearMap.toContinuousLinearMap (μ y)) : GroupLieAlgebra I G) ∈
-        MulAction.stabilizer G y := by
-      rw [MulAction.mem_stabilizer_iff, mul_smul, h₁, inv_smul_smul]
-    rw [hy, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-    rw [map_sub, mulInvariantExpAddMonoidHom_apply, mulInvariantExpAddMonoidHom_apply, hmem,
-      sub_self]
+    rw [map_sub, mulInvariantExpAddMonoidHom_apply, mulInvariantExpAddMonoidHom_apply,
+      MulAction.smul_left_injective_of_stabilizer_eq_bot hy h₁, sub_self]
   rcases O.eq_empty_or_nonempty with rfl | ⟨c₁, hc₁⟩
   · exact ⟨0, 0, mulInvariantExp_zero, by simp, by simp⟩
   -- `k - k₀` is a continuous map into the discrete kernel of `exp`, hence constant.
@@ -699,15 +693,16 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTor
       have hi : i ∈ W ∩ Δ := ⟨hKW hiK.1, hiK.2⟩
       have hj : j ∈ W ∩ Δ := ⟨hKW hjK.1, hjK.2⟩
       -- Two of the local twists agree, with their potentials, over `Δ`, the closure of its
-      -- interior, since both agree with `k₀` and `F₀` over the interior.
-      refine ⟨EqOn.of_eqOn_inter_interior (Metric.isOpen_ball.inter Metric.isOpen_ball) hΔi
-        ((hFc i hi).continuousOn.mono inter_subset_left) ((hFc j hj).continuousOn.mono
-          inter_subset_right) (fun x hx ↦ (hFc₀ i hi ⟨hx.1.1, hx.2⟩).trans
-            (hFc₀ j hj ⟨hx.1.2, hx.2⟩).symm) ⟨⟨hci, hcj⟩, hc.2⟩, ?_⟩
-      rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv, EqOn.of_eqOn_inter_interior
-        (Metric.isOpen_ball.inter Metric.isOpen_ball) hΔi ((hκ i hi).continuousOn.mono
-          inter_subset_left) ((hκ j hj).continuousOn.mono inter_subset_right) (fun x hx ↦
-            (hκ₀ i hi ⟨hx.1.1, hx.2⟩).trans (hκ₀ j hj ⟨hx.1.2, hx.2⟩).symm) ⟨⟨hci, hcj⟩, hc.2⟩]
+      -- interior, since both agree with `k₀` and `F₀` over the interior; one call handles both
+      -- by pairing each potential with its twist.
+      obtain ⟨hFij, hκij⟩ := Prod.ext_iff.1 <| EqOn.of_eqOn_inter_interior
+        (f := fun x ↦ (Fc i x, κ i x)) (g := fun x ↦ (Fc j x, κ j x))
+        (Metric.isOpen_ball.inter Metric.isOpen_ball) hΔi
+        (((hFc i hi).continuousOn.prodMk (hκ i hi).continuousOn).mono inter_subset_left)
+        (((hFc j hj).continuousOn.prodMk (hκ j hj).continuousOn).mono inter_subset_right)
+        (fun x hx ↦ Prod.ext ((hFc₀ i hi ⟨hx.1.1, hx.2⟩).trans (hFc₀ j hj ⟨hx.1.2, hx.2⟩).symm)
+          ((hκ₀ i hi ⟨hx.1.1, hx.2⟩).trans (hκ₀ j hj ⟨hx.1.2, hx.2⟩).symm)) ⟨⟨hci, hcj⟩, hc.2⟩
+      exact ⟨hFij, by rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv]; exact congrArg _ hκij⟩
   refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ F c), F,
     (hF.fderiv_right (m := ∞) le_rfl).continuousLinearMap_comp
       ((inclusionInDoubleDualEquiv ℝ E).symm : StrongDual ℝ (StrongDual ℝ E) →L[ℝ] E),
