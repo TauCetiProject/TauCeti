@@ -314,13 +314,13 @@ private theorem mdifferentiable_gluePlaneComplZero
       (inftyComplZero (𝕜 := ℂ))
     have heq : g ∘ (Subtype.val : complZero ℂ → OnePoint ℂ) = fInfty :=
       funext (gluePlaneComplZero_compl h)
-    exact (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
+    simpa [g, inftyComplZero] using (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
       (heq.symm ▸ fInfty.mdifferentiable inftyComplZero)
   | coe z =>
     have hd := OnePoint.affineChart.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-      (OnePoint.affineChart_mem_maximalAtlas (𝕜 := ℂ) (n := 1)) (x := z) (by simp)
+      (OnePoint.affineChart_mem_maximalAtlas (𝕜 := ℂ) (n := 1)) (y := z) (by simp)
     have heq : g ∘ OnePoint.affineChart.symm = f₀ := by ext w; simp [g]
-    exact (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
+    simpa [g] using (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
       (heq.symm ▸ f₀.mdifferentiable z)
 
 /-- Two meromorphic functions on `ℂ` and `ℙ¹ \ {0}` whose restrictions to `ℂˣ` coincide glue
