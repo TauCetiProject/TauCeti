@@ -745,7 +745,7 @@ theorem automorphyHomEquiv_apply
       (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val.comp
         ((a.fiberMap (p y)).comp
-          (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val) := rfl
+          (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val) := (rfl)
 
 /-- Near `y`, the upstairs operator at `z` equals the chart expression at `p z` composed
 on the right with `J g z` and on the left with `K g⁻¹ (g • z)`, where `g` takes `y` to
