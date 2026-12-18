@@ -46,6 +46,8 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `range (n * q)` supported on the multiples of `n` is the one over the quotients `j < q`.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
+* `Finset.sum_range_weighted_diag_flip` and `Finset.sum_range_weighted_diag_flip_of_eq_zero`:
+  reindex two ranges by the weights of a common inner index.
 * `Finset.sum_range_min_diag_flip`: reindex a three-variable truncated triangle as a slice of
   a cube.
 * `Finset.sum_sigma_min_smul_eq_sum_filter_product`: the same reindexing for a sum weighted by
@@ -375,6 +377,55 @@ theorem sum_range_min_add_one_sub_two_mul (m n : ℕ) :
   · rw [Nat.min_eq_left h, show m + n - 2 * m + (m + 1) = n + 1 by omega]
   · rw [Nat.min_eq_right h, show m + n - 2 * n + (n + 1) = m + 1 by omega, mul_comm]
 
+/-- Reindex a finite sum by subtracting the two weights of its inner index. For each pair of
+exponents `m < M`, `n < N`, the admissible indices are those `i ∈ s` with `x i ≤ m` and `y i ≤ n`.
+The inverse map adds the weights back, sending `(a, i, q)` to `(q + x i, a + y i, i)`. -/
+theorem sum_range_weighted_diag_flip {ι B : Type*} [AddCommMonoid B]
+    (s : Finset ι) (x y : ι → ℕ) {M N : ℕ} {I : ℕ → ℕ → Finset ι}
+    (hI : ∀ m < M, ∀ n < N, ∀ i, i ∈ I m n ↔ i ∈ s ∧ x i ≤ m ∧ y i ≤ n)
+    (F : ℕ → ℕ → ι → B) :
+    ∑ w ∈ (range M ×ˢ range N).sigma (fun mn => I mn.1 mn.2), F w.1.1 w.1.2 w.2 =
+      ∑ w ∈ range N ×ˢ s ×ˢ range M with w.1 + y w.2.1 < N ∧ w.2.2 + x w.2.1 < M,
+        F (w.2.2 + x w.2.1) (w.1 + y w.2.1) w.2.1 := by
+  symm
+  refine sum_nbij' (fun w => ⟨(w.2.2 + x w.2.1, w.1 + y w.2.1), w.2.1⟩)
+    (fun w => (w.1.2 - y w.2, w.2, w.1.1 - x w.2)) ?_ ?_ ?_ ?_ (fun _ _ => rfl)
+  · rintro ⟨a, i, q⟩ h
+    simp only [mem_filter, mem_product, mem_range] at h
+    obtain ⟨⟨_, hi, _⟩, ha, hq⟩ := h
+    simp [hI _ hq _ ha, hi, ha, hq]
+  · rintro ⟨⟨m, n⟩, i⟩ h
+    simp only [mem_sigma, mem_product, mem_range] at h
+    obtain ⟨⟨hm, hn⟩, hi⟩ := h
+    obtain ⟨hi, hx, hy⟩ := (hI m hm n hn i).mp hi
+    simp [hi, Nat.sub_add_cancel hx, Nat.sub_add_cancel hy, hm, hn,
+      lt_of_le_of_lt (Nat.sub_le n (y i)) hn, lt_of_le_of_lt (Nat.sub_le m (x i)) hm]
+  · rintro ⟨a, i, q⟩ _
+    simp
+  · rintro ⟨⟨m, n⟩, i⟩ h
+    simp only [mem_sigma, mem_product, mem_range] at h
+    obtain ⟨⟨hm, hn⟩, hi⟩ := h
+    obtain ⟨_, hx, hy⟩ := (hI m hm n hn i).mp hi
+    simp only [Nat.sub_add_cancel hx, Nat.sub_add_cancel hy]
+
+/-- Nested-sum form of `sum_range_weighted_diag_flip`. When shifted terms outside the
+original rectangle vanish, the new sum runs over the full product of the three ranges. -/
+theorem sum_range_weighted_diag_flip_of_eq_zero {ι B : Type*} [AddCommMonoid B]
+    (s : Finset ι) (x y : ι → ℕ) {M N : ℕ} {I : ℕ → ℕ → Finset ι}
+    (hI : ∀ m < M, ∀ n < N, ∀ i, i ∈ I m n ↔ i ∈ s ∧ x i ≤ m ∧ y i ≤ n)
+    (F : ℕ → ℕ → ι → B)
+    (hzero : ∀ a < N, ∀ i ∈ s, ∀ q < M, N ≤ a + y i ∨ M ≤ q + x i →
+      F (q + x i) (a + y i) i = 0) :
+    ∑ m ∈ range M, ∑ n ∈ range N, ∑ i ∈ I m n, F m n i =
+      ∑ a ∈ range N, ∑ i ∈ s, ∑ q ∈ range M, F (q + x i) (a + y i) i := by
+  have h := sum_range_weighted_diag_flip s x y hI F
+  rw [sum_sigma, sum_product, sum_filter_of_ne] at h
+  · simpa only [sum_product] using h
+  · rintro ⟨a, i, q⟩ hmem hne
+    simp only [mem_product, mem_range] at hmem
+    obtain ⟨ha, hi, hq⟩ := hmem
+    exact not_or.mp (mt (hzero a ha i hi q hq) hne) |>.imp Nat.lt_of_not_ge Nat.lt_of_not_ge
+
 /-- Summing over the truncated triangle `{(m, n, k) | m, n < N, k ≤ min m n}` is the same as summing
 over the slice `{(p, k, q) | p + k < N, q + k < N}` of the cube, the summand transported along
 `(m, n, k) ↦ (n - k, k, m - k)`. For `N = 0` both sides are empty sums.
@@ -388,27 +439,14 @@ theorem sum_range_min_diag_flip {B : Type*} [AddCommMonoid B]
     ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => range (min mn.1 mn.2 + 1)),
         F (w.1.2 - w.2, w.2, w.1.1 - w.2) =
       ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N, F w := by
-  refine sum_nbij' (fun w => (w.1.2 - w.2, w.2, w.1.1 - w.2))
-    (fun w => ⟨(w.2.2 + w.2.1, w.1 + w.2.1), w.2.1⟩) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨m, n⟩, k⟩ hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff] at hw
-    simp only [mem_filter, mem_product, mem_range]
-    omega
-  · rintro ⟨p, k, q⟩ hw
-    simp only [mem_filter, mem_product, mem_range] at hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff]
-    omega
-  · rintro ⟨⟨m, n⟩, k⟩ hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff] at hw
-    dsimp only
-    rw [Nat.sub_add_cancel hw.2.1, Nat.sub_add_cancel hw.2.2]
-  · rintro ⟨p, k, q⟩ _
-    simp
-  · rintro ⟨⟨m, n⟩, k⟩ _
-    rfl
+  have h := sum_range_weighted_diag_flip (range N) id id (M := N) (N := N)
+    (I := fun m n => range (min m n + 1))
+    (by
+      intro m hm n _ i
+      simp only [mem_range, Nat.lt_succ_iff, le_min_iff, id_eq]
+      omega)
+    (fun m n k => F (n - k, k, m - k))
+  simpa only [id_eq, Nat.add_sub_cancel] using h
 
 /-- Reindexing the `(t ^ m * u ^ n)`-weighted sum of `F (n - k, k, m - k)` over `m, n < N` and
 `k ≤ min m n` along `(m, n, k) ↦ (n - k, k, m - k)` gives the sum of `F (p, k, q)` with weight

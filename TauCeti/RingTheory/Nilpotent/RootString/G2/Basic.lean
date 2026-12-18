@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.Basic
 public import TauCeti.RingTheory.Nilpotent.RootString.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The Chevalley commutator relation in type `G₂`
@@ -107,65 +108,12 @@ theorem integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsm
 
 /-! ## The generating-function form of the straightening rule -/
 
-/-- Summing over the truncated region
-`{(m, n, b, c, d, e) | m, n < N, (b, c, d, e) ∈ chainG2Index m n}` is the same as summing over the
-slice `{(a, b, c, d, e, q) | a + b + c + d + 2e < N, q + b + 2c + 3d + 3e < N}` of the hypercube,
-the summand transported along
-`(m, n, b, c, d, e) ↦ (n - b - c - d - 2e, b, c, d, e, m - b - 2c - 3d - 3e)`. For `N = 0` both
-sides are empty sums.
-
-This is the six-variable analogue of `sum_chainLeTwoIndex_diag_flip` in
-`TauCeti.RingTheory.Nilpotent.RootString.Basic`, whose name it follows: the inner index set is
-`Associative.chainG2Index m n` rather than `Associative.chainLeTwoIndex m n`. -/
-private theorem sum_chainG2Index_diag_flip {B : Type*} [AddCommMonoid B]
-    (F : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → B) (N : ℕ) :
-    ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => Associative.chainG2Index mn.1 mn.2),
-        F (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2, w.2.1, w.2.2.1, w.2.2.2.1,
-          w.2.2.2.2, w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 + 2 * w.2.2.2.2.1 < N ∧
-          w.2.2.2.2.2 + w.2.1 + 2 * w.2.2.1 + 3 * w.2.2.2.1 + 3 * w.2.2.2.2.1 < N, F w := by
-  refine Finset.sum_nbij'
-    (fun w => (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2, w.2.1, w.2.2.1, w.2.2.2.1,
-      w.2.2.2.2, w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2))
-    (fun w => ⟨(w.2.2.2.2.2 + w.2.1 + 2 * w.2.2.1 + 3 * w.2.2.2.1 + 3 * w.2.2.2.2.1,
-      w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 + 2 * w.2.2.2.2.1),
-      (w.2.1, w.2.2.1, w.2.2.2.1, w.2.2.2.2.1)⟩) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨m, n⟩, b, c, d, e⟩ hw
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainG2Index] at hw
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-    omega
-  · rintro ⟨a, b, c, d, e, q⟩ hw
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hw
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainG2Index]
-    omega
-  · rintro ⟨⟨m, n⟩, b, c, d, e⟩ hw
-    obtain ⟨h1, h2⟩ := Associative.mem_chainG2Index.mp (Finset.mem_sigma.mp hw).2
-    -- Restate the two bounds with the pair projections reduced, so that `omega` can use them.
-    have hbn : b + c + d + 2 * e ≤ n := h1
-    have hbm : b + 2 * c + 3 * d + 3 * e ≤ m := h2
-    have e1 : m - b - 2 * c - 3 * d - 3 * e + b + 2 * c + 3 * d + 3 * e = m := by omega
-    have e2 : n - b - c - d - 2 * e + b + c + d + 2 * e = n := by omega
-    simp [e1, e2]
-  · rintro ⟨a, b, c, d, e, q⟩ _
-    have e1 : a + b + c + d + 2 * e - b - c - d - 2 * e = a := by omega
-    have e2 : q + b + 2 * c + 3 * d + 3 * e - b - 2 * c - 3 * d - 3 * e = q := by omega
-    simp [e1, e2]
-  · rintro ⟨⟨m, n⟩, b, c, d, e⟩ _
-    rfl
-
--- The combinatorial core: a truncated left factor times a truncated right factor is the reordered
--- sextuple product, once the truncation is wide enough that the reindexed hypercube contains no
--- extra nonzero terms. The reindexing is
--- `(m, n, b, c, d, e) ↦ (n - b - c - d - 2e, b, c, d, e, m - b - 2c - 3d - 3e)`, and the monomial
--- `t ^ m u ^ n` factors accordingly as
--- `u ^ a (t u) ^ b (t ^ 2 u) ^ c (t ^ 3 u) ^ d (t ^ 3 u ^ 2) ^ e t ^ q`.
--- The proof is the six-factor analogue of the argument in
--- `TauCeti.RingTheory.Nilpotent.RootString.Basic`, and follows it step for step.
-private theorem sum_smul_mul_sum_smul_of_chainG2Order {R : Type*} [CommRing R]
-    {B : Type*} [Ring B] [Algebra R B] (Dx Dy Dz Dw Dv Ds : ℕ → B) (N : ℕ)
+/-- The finite generating-function identity for the `chainG2Index` straightening rule.
+The four correction factors have bidegrees `(1,1)`, `(2,1)`, `(3,1)` and `(3,2)`. -/
+private theorem sum_smul_mul_sum_smul_of_chainG2Order {R : Type*} [CommMonoid R]
+    {B : Type*} [NonUnitalNonAssocSemiring B] [DistribSMul R B] [IsScalarTower R R B]
+    [IsScalarTower R B B] [SMulCommClass R B B]
+    (Dx Dy Dz Dw Dv Ds : ℕ → B) (N : ℕ)
     (hno : ∀ m n, Dx m * Dy n =
       ∑ p ∈ Associative.chainG2Index m n,
         Dy (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) * Dz p.1 * Dw p.2.1 * Dv p.2.2.1 *
@@ -178,61 +126,20 @@ private theorem sum_smul_mul_sum_smul_of_chainG2Order {R : Type*} [CommRing R]
       (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (t * u) ^ b • Dz b) *
         (∑ c ∈ range N, (t ^ 2 * u) ^ c • Dw c) * (∑ d ∈ range N, (t ^ 3 * u) ^ d • Dv d) *
         (∑ e ∈ range N, (t ^ 3 * u ^ 2) ^ e • Ds e) * (∑ q ∈ range N, t ^ q • Dx q) := by
-  classical
-  set G : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → B := fun w =>
-    (u ^ w.1 * (t * u) ^ w.2.1 * (t ^ 2 * u) ^ w.2.2.1 * (t ^ 3 * u) ^ w.2.2.2.1 *
-        (t ^ 3 * u ^ 2) ^ w.2.2.2.2.1 * t ^ w.2.2.2.2.2) •
-      (Dy w.1 * Dz w.2.1 * Dw w.2.2.1 * Dv w.2.2.2.1 * Ds w.2.2.2.2.1 * Dx w.2.2.2.2.2) with hG
-  -- Step 1: expand the reordered product over the full hypercube of indices.
-  have hbox : ∑ w ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N, G w =
-      (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (t * u) ^ b • Dz b) *
-        (∑ c ∈ range N, (t ^ 2 * u) ^ c • Dw c) * (∑ d ∈ range N, (t ^ 3 * u) ^ d • Dv d) *
-        (∑ e ∈ range N, (t ^ 3 * u ^ 2) ^ e • Ds e) * (∑ q ∈ range N, t ^ q • Dx q) := by
-    rw [mul_assoc, mul_assoc, mul_assoc, mul_assoc, Finset.sum_mul_sum, Finset.sum_mul_sum,
-      Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_mul_sum]
-    simp only [hG, Finset.sum_product, Finset.mul_sum, smul_mul_smul_comm, mul_assoc]
-  -- Step 2: expand the original product over the reindexing domain.
-  have hsrc : ∑ w ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.chainG2Index mn.1 mn.2),
-        (t ^ w.1.1 * u ^ w.1.2) •
-          (Dy (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2) * Dz w.2.1 * Dw w.2.2.1 *
-            Dv w.2.2.2.1 * Ds w.2.2.2.2 *
-            Dx (w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2)) =
-      (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) := by
-    rw [Finset.sum_sigma, Finset.sum_mul_sum]
-    simp only [Finset.sum_product, smul_mul_smul_comm, hno, Finset.smul_sum]
-  -- Step 3: the reindexing itself, onto the part of the hypercube it covers.
-  have hbij : ∑ w ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.chainG2Index mn.1 mn.2),
-        (t ^ w.1.1 * u ^ w.1.2) •
-          (Dy (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2) * Dz w.2.1 * Dw w.2.2.1 *
-            Dv w.2.2.2.1 * Ds w.2.2.2.2 *
-            Dx (w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2)) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 + 2 * w.2.2.2.2.1 < N ∧
-          w.2.2.2.2.2 + w.2.1 + 2 * w.2.2.1 + 3 * w.2.2.2.1 + 3 * w.2.2.2.2.1 < N, G w := by
-    rw [← sum_chainG2Index_diag_flip G N]
-    refine Finset.sum_congr rfl ?_
-    -- On the region `m = q + (b + 2c + 3d + 3e)`, `n = a + (b + c + d + 2e)`, so the scalar
-    -- `t ^ m * u ^ n` is `G`'s `u ^ a * (t * u) ^ b * (t ^ 2 * u) ^ c * (t ^ 3 * u) ^ d *
-    -- (t ^ 3 * u ^ 2) ^ e * t ^ q`.
-    rintro ⟨⟨m, n⟩, b, c, d, e⟩ hw
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainG2Index] at hw
-    obtain ⟨a, rfl⟩ : ∃ a, n = a + (b + c + d + 2 * e) := ⟨n - b - c - d - 2 * e, by omega⟩
-    obtain ⟨q, rfl⟩ : ∃ q, m = q + (b + 2 * c + 3 * d + 3 * e) :=
-      ⟨m - b - 2 * c - 3 * d - 3 * e, by omega⟩
-    have h1 : a + (b + c + d + 2 * e) - b - c - d - 2 * e = a := by omega
-    have h2 : q + (b + 2 * c + 3 * d + 3 * e) - b - 2 * c - 3 * d - 3 * e = q := by omega
-    simp only [hG, h1, h2]
-    congr 1
+  rw [sum_mul_sum]
+  simp only [smul_mul_smul_comm, hno, smul_sum]
+  rw [sum_range_weighted_diag_flip_of_eq_zero (range N ×ˢ range N ×ˢ range N ×ˢ range N)
+    (fun ⟨b, c, d, e⟩ => b + 2 * c + 3 * d + 3 * e) (fun ⟨b, c, d, e⟩ => b + c + d + 2 * e)]
+  · conv_rhs => simp only [sum_mul_sum, ← sum_product']
+    simp only [sum_product, smul_mul_smul_comm, Nat.sub_sub, Nat.add_sub_cancel]
     simp only [mul_pow, pow_add, pow_mul]
-    ring
-  -- Step 4: off that part the summand vanishes, so the slice already carries the whole sum.
-  rw [← hsrc, hbij, ← hbox]
-  exact Finset.sum_filter_of_ne fun w _ hne => by
-    by_contra h
-    exact hne (by simp [hG, hzero w.1 w.2.1 w.2.2.1 w.2.2.2.1 w.2.2.2.2.1 w.2.2.2.2.2 (by omega)])
+    simp only [mul_assoc, mul_left_comm, mul_comm]
+  · rintro m hm n hn ⟨b, c, d, e⟩
+    simp only [Associative.mem_chainG2Index, mem_product, mem_range]
+    omega
+  · rintro a _ ⟨b, c, d, e⟩ _ q _ h
+    dsimp only at h
+    simp only [Nat.sub_sub, Nat.add_sub_cancel, hzero a b c d e q (by omega), smul_zero]
 
 /-! ## The Chevalley commutator relation -/
 
