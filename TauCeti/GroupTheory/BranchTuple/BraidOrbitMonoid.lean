@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import TauCeti.Algebra.PresentedMonoid.Basic
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.ProdOfFn
 
 /-!
@@ -57,9 +59,7 @@ every entry. Moving a generator `[a]` across an element `x` conjugates it by the
   represent the same element exactly when they are in the same orbit of the Hurwitz action.
 * `TauCeti.BraidOrbitMonoid.ofTuple_append` and `TauCeti.BraidOrbitMonoid.ofTuple_zero`:
   multiplication is concatenation and the empty tuple is the unit;
-  `TauCeti.BraidOrbitMonoid.exists_ofTuple_eq`: every element is represented by a tuple, and
-  `TauCeti.BraidOrbitMonoid.eq_one_or_exists_eq_mul_of`: every element other than the unit ends
-  in a generator.
+  `TauCeti.BraidOrbitMonoid.exists_ofTuple_eq`: every element is represented by a tuple.
 * `TauCeti.BraidOrbitMonoid.classMultiset_mul` and `TauCeti.BraidOrbitMonoid.length_mul`: class
   multiplicities and length are additive; `TauCeti.BraidOrbitMonoid.generated_mul`: the
   generated subgroup of a product is the join.
@@ -167,18 +167,6 @@ theorem exists_ofTuple_eq (x : BraidOrbitMonoid c) : ∃ (r : ℕ) (t : Fin r �
   rw [← mk_ofList_ofFn]
   simp only [List.ofFn_getElem, FreeMonoid.ofList_toList]
 
-/-- Every element of the braid-orbit monoid other than the unit ends in a generator: it is
-`y [a]` for some element `y` and some `a ∈ c`. -/
-theorem eq_one_or_exists_eq_mul_of (x : BraidOrbitMonoid c) :
-    x = 1 ∨ ∃ (y : BraidOrbitMonoid c) (a : c), x = y * PresentedMonoid.of (HurwitzRel c) a := by
-  induction x using PresentedMonoid.induction_on_of with
-  | of a => exact .inr ⟨1, a, (one_mul _).symm⟩
-  | one => exact .inl rfl
-  | mul x y hx hy =>
-    obtain rfl | ⟨z, a, rfl⟩ := hy
-    · rwa [mul_one]
-    · exact .inr ⟨x * z, a, (mul_assoc _ _ _).symm⟩
-
 /-! ### Invariants -/
 
 /-- The ordered product of a representative, as a homomorphism from the braid-orbit monoid to `G`
@@ -197,6 +185,12 @@ theorem product_ofTuple (t : Fin r → c) :
     product (ofTuple t) = BranchTuple.product fun i ↦ (t i : G) := by
   rw [ofTuple_def, map_list_prod, BranchTuple.product_def, List.map_ofFn]
   simp [Function.comp_def]
+
+/-- The ordered product of the element represented by a tuple is the last partial product of the
+tuple. -/
+theorem product_ofTuple_eq_partialProd (t : Fin r → c) :
+    product (ofTuple t) = Fin.partialProd (fun i ↦ (t i : G)) (Fin.last r) := by
+  rw [product_ofTuple, BranchTuple.product_def, Fin.partialProd_last_eq_prod_ofFn]
 
 /-- The multiset of conjugacy classes of the entries of a representative: the multiplicity of a
 class `C` is the number of entries lying in `C`. -/

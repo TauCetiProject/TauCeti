@@ -139,20 +139,13 @@ private theorem suffixConj_removeNth_succ (w : Fin (n + 2) → c.carrier) {i j :
   simp only [Fin.succ_last, Fin.succ_castSucc]
   group
 
-/-- The partial products of `(p, w)` past the first entry are `p` times those of `w`. -/
-private theorem partialProd_cons_succ (p : c.carrier) (w : Fin n → c.carrier) (j : Fin (n + 1)) :
-    Fin.partialProd (fun l ↦ ((Fin.cons p w : Fin (n + 1) → c.carrier) l : G)) j.succ =
-      p * Fin.partialProd (fun l ↦ (w l : G)) j := by
-  rw [Fin.partialProd_succ', Fin.cons_zero]
-  rfl
-
 /-- Prepending an entry to a tuple does not change the conjugate at a later position. -/
 @[simp]
 theorem suffixConj_cons_succ (p : c.carrier) (w : Fin n → c.carrier) (i : Fin n) :
     suffixConj (Fin.cons p w : Fin (n + 1) → c.carrier) i.succ = suffixConj w i := by
   apply Subtype.ext
-  rw [coe_suffixConj, coe_suffixConj, ← Fin.succ_last, partialProd_cons_succ,
-    partialProd_cons_succ, Fin.cons_succ]
+  rw [coe_suffixConj, coe_suffixConj, ← Fin.succ_last, ← Function.comp_def, Fin.comp_cons,
+    Fin.partialProd_cons_succ, Fin.partialProd_cons_succ, Fin.cons_succ, Function.comp_def]
   group
 
 /-- The first entry `p` of `(p, w)` is conjugated by the ordered product `Pₙ` of `w`:
@@ -161,8 +154,9 @@ theorem coe_suffixConj_cons_zero (p : c.carrier) (w : Fin n → c.carrier) :
     (suffixConj (Fin.cons p w : Fin (n + 1) → c.carrier) 0 : G) =
       (Fin.partialProd (fun j ↦ (w j : G)) (Fin.last n))⁻¹ * p *
         Fin.partialProd (fun j ↦ (w j : G)) (Fin.last n) := by
-  rw [coe_suffixConj, ← Fin.succ_last, partialProd_cons_succ, partialProd_cons_succ,
-    Fin.partialProd_zero, Fin.cons_zero]
+  rw [coe_suffixConj, ← Fin.succ_last, ← Function.comp_def, Fin.comp_cons,
+    Fin.partialProd_cons_succ, Fin.partialProd_cons_succ, Fin.partialProd_zero, Fin.cons_zero,
+    Function.comp_def]
   group
 
 /-- The ordered product of a tuple is the ordered product of the tuple with its `i`-th entry
@@ -377,6 +371,7 @@ variable {k s hs}
 
 /-- The components of right multiplication by `x` apply right multiplication by `x` to every
 coefficient. -/
+@[simp]
 theorem kComplexMulRight_f (x : R) (q : ℕ) :
     (kComplexMulRight k s hs x).f q =
       ModuleCat.ofHom
