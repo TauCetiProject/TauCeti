@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Matrix.RowMajor
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
+import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Rows
 import TauCeti.Analysis.Normed.Module.CoveringNumber
@@ -92,7 +93,7 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
       = ∫ y, univ.sup' univ_nonempty (fun p ↦ y p)
           ∂multivariateGaussian 0 (Matrix.gram ℝ u ⊙ Matrix.gram ℝ v) := by
         rw [← Matrix.of_mul_transpose_of_eq_gram_hadamard_gram,
-          ← integral_comp_toEuclideanLin_stdGaussian _
+          ← Matrix.integral_comp_toEuclideanLin_stdGaussian _
             IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable]
         simp only [h₁]
     _ ≤ ∫ y, univ.sup' univ_nonempty (fun p ↦ y p)
@@ -104,9 +105,9 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
         by simpa only [add_zero] using integral_sup'_multivariateGaussian_add_le 0 0 hgu hgv
     _ = _ := by
       rw [← Matrix.of_mul_transpose_of_eq_gram u, ← Matrix.of_mul_transpose_of_eq_gram v,
-        ← integral_comp_toEuclideanLin_stdGaussian _
+        ← Matrix.integral_comp_toEuclideanLin_stdGaussian _
           IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable,
-        ← integral_comp_toEuclideanLin_stdGaussian _
+        ← Matrix.integral_comp_toEuclideanLin_stdGaussian _
           IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable]
       simp only [Matrix.toEuclideanLin_of_apply]
 
