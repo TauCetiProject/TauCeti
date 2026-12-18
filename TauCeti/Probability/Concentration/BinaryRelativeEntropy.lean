@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Moments.Poisson.MGF
 
 /-!
@@ -186,14 +187,6 @@ end TauCeti.Probability
 
 open TauCeti TauCeti.Probability
 
-/-- The means of `1 - X i` under a probability measure are `1` minus the means of `X i`. -/
-private lemma sum_integral_one_sub [IsProbabilityMeasure μ] {ι : Type*} {X : ι → Ω → ℝ}
-    {s : Finset ι} (hX : ∀ i ∈ s, Integrable (X i) μ) :
-    ∑ i ∈ s, ∫ ω, (1 - X i ω) ∂μ = #s - ∑ i ∈ s, ∫ ω, X i ω ∂μ := by
-  have hint (i : ι) (hi : i ∈ s) : ∫ ω, (1 - X i ω) ∂μ = 1 - ∫ ω, X i ω ∂μ := by
-    rw [integral_sub (integrable_const 1) (hX i hi), integral_const, probReal_univ, one_smul]
-  rw [sum_congr rfl hint, sum_sub_distrib, sum_const, nsmul_one]
-
 /-- **Hoeffding's relative-entropy bound, upper tail.** Let `X i`, `i ∈ s`, be independent with
 values in `[0, 1]` almost surely, and suppose their means sum to at most `#s p`. Then for
 `p ≤ q ≤ 1`, `P(∑ i ∈ s, X i ≥ q #s) ≤ exp (-#s klBin q p)`.
@@ -230,7 +223,8 @@ theorem ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin {ι : Type*}
   have hsum (ω : Ω) : ∑ i ∈ s, (1 - X i ω) = #s - ∑ i ∈ s, X i ω := by
     simp [sum_sub_distrib]
   have hmean' : ∑ i ∈ s, ∫ ω, (1 - X i ω) ∂μ ≤ #s * (1 - p) := by
-    rw [sum_integral_one_sub fun i hi ↦ Integrable.of_mem_Icc 0 1 (hX i hi) (h01 i hi)]
+    rw [sum_integral_const_sub fun i hi ↦ Integrable.of_mem_Icc 0 1 (hX i hi) (h01 i hi),
+      nsmul_one]
     linarith
   have h_indep' : iIndepFun (fun i ω ↦ 1 - X i ω) μ :=
     h_indep.comp (fun _ x ↦ 1 - x) fun _ ↦ measurable_const.sub measurable_id
@@ -291,7 +285,7 @@ theorem TauCeti.Probability.measure_sum_le_eq_zero_of_le_sum_integral
   have h := TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos
     (X := fun i ω ↦ 1 - X i ω) (fun i hi ↦ (integrable_const 1).sub (hX i hi))
     (fun i hi ↦ (h1 i hi).mono fun _ hω ↦ sub_nonneg.2 hω)
-    (by rw [sum_integral_one_sub hX]; linarith) (sub_pos.2 hc)
+    (by rw [sum_integral_const_sub hX, nsmul_one]; linarith) (sub_pos.2 hc)
   refine measure_mono_null (fun ω hω ↦ ?_) h
   have hsum : ∑ i ∈ s, (1 - X i ω) = #s - ∑ i ∈ s, X i ω := by simp [sum_sub_distrib]
   simp only [Set.mem_ofPred_eq] at hω ⊢
