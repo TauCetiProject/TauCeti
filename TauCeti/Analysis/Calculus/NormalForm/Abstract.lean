@@ -288,9 +288,10 @@ theorem immersionEquiv_apply (h : A.linear.ker = ⊥) (p : E × A.cokernel) :
     Submodule.subtypeL_apply]
 
 /-- An abstract normal form with injective linear part is `x ↦ (x, 0)` followed by its immersion
-equivalence, on its source. -/
-theorem eqOn_immersionEquiv (h : A.linear.ker = ⊥) :
-    EqOn A (A.immersionEquiv h ∘ (·, 0)) A.source := fun x _ ↦ by
+equivalence. This holds on every set `s`, not only on the source, because the singular part
+vanishes identically; `Set.eqOn_univ` turns the case `s = univ` into an equality of functions. -/
+theorem eqOn_immersionEquiv (h : A.linear.ker = ⊥) (s : Set E) :
+    EqOn A (A.immersionEquiv h ∘ (·, 0)) s := fun x _ ↦ by
   simp [apply_def, A.singular_eq_zero_of_ker_eq_bot h]
 
 /-- The *submersion equivalence* of an abstract normal form with trivial cokernel: the continuous
@@ -310,9 +311,10 @@ theorem submersionEquiv_apply (h : A.cokernel = ⊥) (u : E) :
   rw [submersionEquiv, ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl_apply]
 
 /-- An abstract normal form with trivial cokernel is its submersion equivalence followed by the
-first projection, on its source. -/
-theorem eqOn_submersionEquiv (h : A.cokernel = ⊥) :
-    EqOn A (Prod.fst ∘ A.submersionEquiv h) A.source := fun x _ ↦ by
+first projection. This holds on every set `s`, not only on the source, because the singular part
+vanishes identically; `Set.eqOn_univ` turns the case `s = univ` into an equality of functions. -/
+theorem eqOn_submersionEquiv (h : A.cokernel = ⊥) (s : Set E) :
+    EqOn A (Prod.fst ∘ A.submersionEquiv h) s := fun x _ ↦ by
   simp [apply_def, A.singular_eq_zero_of_cokernel_eq_bot h]
 
 end AbstractNormalForm
