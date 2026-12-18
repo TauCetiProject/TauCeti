@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Coefficients
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
 /-!
@@ -29,9 +31,18 @@ with coefficients in `R` to one with coefficients in `R'`.
   (`TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`, in
   `TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients`).
 
+* A chain representing a relative class `μ` goes to a chain representing its image `φ_* μ` under
+  change of coefficients in relative cubical homology
+  (`TauCeti.IsRepresentingChain.mapRingHom`), so a twisting chain system representing classes
+  `μ x y` goes to one representing the classes `φ_* (μ x y)`
+  (`TauCeti.TwistingChainSystem.IsRepresenting.mapRingHom`).
+
 With `φ` the map `ℤ →+* R` this turns the twisting chain systems with integral coefficients of
 Morse theory, whose `0`-chains are the signed counts of the rigid trajectories, into chain systems
-over every commutative ring with the same signed counts. Over `𝔽₂` it forgets the signs.
+over every commutative ring with the same signed counts. Over `𝔽₂` it forgets the signs. Since
+change of coefficients carries integral fundamental classes to fundamental classes
+(`TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`), an integral representing chain system
+of fundamental classes becomes one over every commutative ring.
 
 ## Main definitions
 
@@ -45,6 +56,8 @@ over every commutative ring with the same signed counts. Over `𝔽₂` it forge
   `TauCeti.cubicalChainSumMapRingHom_cubicalChainSumPairing`,
   `TauCeti.cubicalChainSumMapRingHom_twistingChainSum`: it commutes with the differential, the
   pairings and the twisting sums.
+* `TauCeti.TwistingChainSystem.IsRepresenting.mapRingHom`: it carries representing chain systems
+  to representing chain systems.
 
 ## References
 
@@ -232,5 +245,39 @@ theorem map_mapRingHom (S : TwistingChainSystem ind ι R) (φ : R →+* R')
 end TwistingChainSystem
 
 end TwistingChainSystem
+
+/-! ### Representing chain systems -/
+
+section Representing
+
+universe u
+
+variable {k k' : Type u} [CommRing k] [CommRing k']
+
+/-- **Change of coefficients of a representing chain.** If `a` represents the class `μ` of the
+relative cubical homology `Hₙ(X, A; k)`, then `φ a` represents its image `φ_* μ` in
+`Hₙ(X, A; k')`. -/
+theorem IsRepresentingChain.mapRingHom {X : TopCat.{u}} {A : Set X} (φ : k →+* k') {n : ℕ}
+    {a : normalizedCubicalChainAlgebra X k}
+    {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n} (ha : IsRepresentingChain a μ) :
+    IsRepresentingChain (cubicalChainSumMapRingHom X φ a)
+      ((TopPair.ofSubset A).cubicalHomologyMapRingHom φ n μ) := by
+  obtain ⟨c, rfl, hc⟩ := (isRepresentingChain_iff _ _).1 ha
+  exact (isRepresentingChain_iff _ _).2
+    ⟨_, (cubicalChainSumMapRingHom_lof φ c).symm, hc.mapRingHom φ⟩
+
+/-- **Change of coefficients of a representing chain system.** If the twisting chain system `S`
+represents the classes `μ x y`, then `S.mapRingHom φ` represents their images `φ_* (μ x y)`. -/
+theorem TwistingChainSystem.IsRepresenting.mapRingHom {P : Type*} [Fintype P] {ind : P → ℤ}
+    {M : P → P → TopCat.{u}} {ι : ∀ x y z, C(M x y × M y z, M x z)} {A : ∀ x y, Set (M x y)}
+    {S : TwistingChainSystem ind ι k}
+    {μ : ∀ x y, ((TopPair.ofSubset (A x y)).cubicalChainComplex k).homology
+      (ind x - ind y - 1).toNat} (hS : S.IsRepresenting A μ) (φ : k →+* k') :
+    (S.mapRingHom φ).IsRepresenting A
+      (fun x y ↦ (TopPair.ofSubset (A x y)).cubicalHomologyMapRingHom φ _ (μ x y)) :=
+  (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hxy ↦
+    ((TwistingChainSystem.isRepresenting_iff _ _).1 hS x y hxy).mapRingHom φ
+
+end Representing
 
 end TauCeti
