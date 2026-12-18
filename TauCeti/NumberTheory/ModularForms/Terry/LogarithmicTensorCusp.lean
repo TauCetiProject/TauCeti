@@ -18,14 +18,16 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.RingTheory.Nilpotent.Basic
+public import Mathlib.RingTheory.Nilpotent.Exp
 
 /-!
 # Tensor products of logarithmic cusp blocks
 
-This file follows `TauCetiRoadmap/VectorValuedModularFunctions/README.md`,
-TauCetiRoadmap PR #4974.  The accepted source-file packet has SHA-256
-`74215b68e69d4dc5ccc2172c43e18b66d65cb5f6020813b88fc2dcd95ec048db`.
+This file studies tensor calculus for independently supplied logarithmic blocks.
+The general logarithmic expansion supplier belongs to
+`TauCetiRoadmap/QSeriesPartitionsAndMockModularForms/README.md` §8.4a.
+The semisimple VectorValuedModularFunctions roadmap accepted in PR #4974 does
+not supply a tensor-specific logarithmic target; that scope question remains open.
 
 The algebraic part of a logarithmic cusp expansion is controlled by a nilpotent
 endomorphism.  On a tensor product the nilpotent part is the Kronecker sum
@@ -46,6 +48,11 @@ namespace ModularForm
 namespace LogarithmicTensorCusp
 
 noncomputable section
+
+-- Restrict the scalar action on endomorphisms for Mathlib's rational exponential.
+local instance {E : Type*} [AddCommGroup E] [Module ℂ E] :
+    Module ℚ (Module.End ℂ E) :=
+  Module.compHom (Module.End ℂ E) (algebraMap ℚ ℂ)
 
 variable {R V W U : Type*}
 variable [CommSemiring R]
@@ -121,162 +128,42 @@ variable [Module ℂ V₁] [Module ℂ W₁]
 def scalarCuspExponential (w : ℝ) (r τ : ℂ) : ℂ :=
   Complex.exp (((2 * Real.pi * Complex.I : ℂ) / w) * r * τ)
 
-/-- The finite exponential polynomial of a nilpotent endomorphism.  When
-`N ^ bound = 0`, this is the full exponential series of `z • N`. -/
-def nilpotentExponential (bound : ℕ) (z : ℂ) (N : Module.End ℂ V₁) :
-    Module.End ℂ V₁ :=
-  ∑ j ∈ Finset.range bound, (z ^ j / j.factorial) • N ^ j
-
-/-- The finite exponential is independent of the chosen valid nilpotence
-bound.  In particular, enlarging a non-minimal bound does not change the
-operator represented by the finite sum. -/
-theorem nilpotentExponential_eq_of_pow_eq_zero
-    (N : Module.End ℂ V₁) {a b : ℕ} (hNa : N ^ a = 0) (hNb : N ^ b = 0)
-    (z : ℂ) : nilpotentExponential a z N = nilpotentExponential b z N := by
-  wlog hab : a ≤ b generalizing a b
-  · exact (this hNb hNa (le_of_not_ge hab)).symm
-  apply Finset.sum_subset (Finset.range_mono hab)
-  intro n _hnb hna
-  have han : a ≤ n := by
-    simpa [Finset.mem_range] using hna
-  rw [pow_eq_zero_of_le han hNa, smul_zero]
-
-/-- The actual width-scaled exponential operator
-`exp(2πi(rI+N)τ/w)`, with the nilpotent exponential written as its finite
-polynomial at a supplied valid bound. -/
+/-- The actual width-scaled cusp exponential, using Mathlib's nilpotent
+exponential. Its finite-sum description for any valid nilpotence bound is
+supplied by `IsNilpotent.exp_eq_sum`. -/
 def cuspExponential (w : ℝ) (r : ℂ) (N : Module.End ℂ V₁)
-    (bound : ℕ) (τ : ℂ) : Module.End ℂ V₁ :=
+    (τ : ℂ) : Module.End ℂ V₁ :=
   scalarCuspExponential w r τ •
-    nilpotentExponential bound (((2 * Real.pi * Complex.I : ℂ) / w) * τ) N
+    IsNilpotent.exp ((((2 * Real.pi * Complex.I : ℂ) / w) * τ) • N)
 
-/-- The actual cusp exponential is independent of the supplied valid
-nilpotence bound. -/
-theorem cuspExponential_eq_of_pow_eq_zero
-    (w : ℝ) (r τ : ℂ) (N : Module.End ℂ V₁) {a b : ℕ}
-    (hNa : N ^ a = 0) (hNb : N ^ b = 0) :
-    cuspExponential w r N a τ = cuspExponential w r N b τ := by
-  rw [cuspExponential, cuspExponential,
-    nilpotentExponential_eq_of_pow_eq_zero N hNa hNb]
-
-private theorem choose_div_factorial (i j : ℕ) :
-    ((i + j).choose i : ℂ) / (i + j).factorial =
-      (1 / i.factorial : ℂ) * (1 / j.factorial : ℂ) := by
-  field_simp
-  have hnat : (i + j).choose i * i.factorial * j.factorial = (i + j).factorial := by
-    simpa [add_comm, mul_comm, mul_left_comm, mul_assoc] using
-      Nat.add_choose_mul_factorial_mul_factorial j i
-  exact_mod_cast hnat
-
-private theorem sum_antidiagonal_range_eq_sum_product
-    {A : Type*} [AddCommMonoid A] (f : ℕ → ℕ → A) {a b : ℕ}
-    (ha : 1 ≤ a) (hb : 1 ≤ b)
-    (hleft : ∀ i j, a ≤ i → f i j = 0)
-    (hright : ∀ i j, b ≤ j → f i j = 0) :
-    ∑ d ∈ Finset.range (a + b - 1), ∑ p ∈ Finset.antidiagonal d, f p.1 p.2 =
-      ∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, f i j := by
-  classical
-  rw [Finset.sum_sigma']
-  let s := (Finset.range (a + b - 1)).sigma fun d ↦ Finset.antidiagonal d
-  let t := (Finset.range a).product (Finset.range b)
-  let s' := s.filter fun q ↦ q.2.1 < a ∧ q.2.2 < b
-  calc
-    ∑ q ∈ s, f q.2.1 q.2.2 = ∑ q ∈ s', f q.2.1 q.2.2 := by
-      symm
-      apply Finset.sum_subset (Finset.filter_subset _ _)
-      intro q hqs hqs'
-      have hpred : ¬(q.2.1 < a ∧ q.2.2 < b) := by
-        intro hp
-        exact hqs' (Finset.mem_filter.mpr ⟨hqs, hp⟩)
-      by_cases hi : a ≤ q.2.1
-      · exact hleft _ _ hi
-      · apply hright
-        by_contra hj
-        apply hpred
-        omega
-    _ = ∑ p ∈ t, f p.1 p.2 := by
-      apply Finset.sum_bij (fun q _ ↦ q.2)
-      · intro q _hq
-        simpa [t, Finset.mem_range] using (Finset.mem_filter.mp _hq).2
-      · intro q₁ hq₁ q₂ hq₂ heq
-        rcases q₁ with ⟨d₁, p₁⟩
-        rcases q₂ with ⟨d₂, p₂⟩
-        simp only at heq
-        subst p₂
-        have hd₁ : p₁.1 + p₁.2 = d₁ := by
-          exact Finset.mem_antidiagonal.mp (Finset.mem_sigma.mp
-            (Finset.mem_filter.mp hq₁).1).2
-        have hd₂ : p₁.1 + p₁.2 = d₂ := by
-          exact Finset.mem_antidiagonal.mp (Finset.mem_sigma.mp
-            (Finset.mem_filter.mp hq₂).1).2
-        cases hd₁.symm.trans hd₂
-        rfl
-      · intro p hp
-        refine ⟨⟨p.1 + p.2, p⟩, ?_, rfl⟩
-        have hp' := Finset.mem_product.mp hp
-        have hi := Finset.mem_range.mp hp'.1
-        have hj := Finset.mem_range.mp hp'.2
-        simp only [s', Finset.mem_filter, s, Finset.mem_sigma,
-          Finset.mem_range, Finset.mem_antidiagonal]
-        constructor
-        · constructor
-          · have hab : a + b - 1 = (a - 1) + (b - 1) + 1 := by omega
-            rw [hab]
-            omega
-          · trivial
-        · exact ⟨Finset.mem_range.mp hp'.1, Finset.mem_range.mp hp'.2⟩
-      · intro q _hq
-        rfl
-    _ = ∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, f i j := by
-      simpa [t] using Finset.sum_product' (Finset.range a) (Finset.range b) f
-
-/-- The finite exponential polynomial carries Kronecker sums to tensor
-products.  The truncation at `a + b - 1` is exact for any valid positive
-nilpotence bounds, not only minimal ones. -/
-theorem nilpotentExponential_tensor
-    (N : Module.End ℂ V₁) (K : Module.End ℂ W₁) {a b : ℕ}
-    (ha : 1 ≤ a) (hb : 1 ≤ b) (hN : N ^ a = 0) (hK : K ^ b = 0) (z : ℂ) :
-    TensorProduct.map (nilpotentExponential a z N) (nilpotentExponential b z K) =
-      nilpotentExponential (a + b - 1) z (tensorNilpotent N K) := by
-  apply TensorProduct.ext'
-  intro v w
-  simp only [nilpotentExponential, TensorProduct.map_tmul, LinearMap.sum_apply,
-    LinearMap.smul_apply, tensorNilpotent_pow_tmul]
-  rw [TensorProduct.sum_tmul]
-  simp_rw [TensorProduct.tmul_sum, TensorProduct.smul_tmul_smul]
-  let f : ℕ → ℕ → V₁ ⊗[ℂ] W₁ := fun i j ↦
-    ((z ^ i / i.factorial) * (z ^ j / j.factorial)) •
-      ((N ^ i) v ⊗ₜ[ℂ] (K ^ j) w)
-  have hf := sum_antidiagonal_range_eq_sum_product f ha hb
-    (fun i j hi ↦ by
-      simp [f, pow_eq_zero_of_le hi hN])
-    (fun i j hj ↦ by
-      simp [f, pow_eq_zero_of_le hj hK])
-  rw [← hf]
-  apply Finset.sum_congr rfl
-  intro d hd
-  rw [Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro p hp
-  have hpadd : p.1 + p.2 = d := Finset.mem_antidiagonal.mp hp
-  subst d
-  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
-  symm
-  change ((z ^ (p.1 + p.2) / ↑(p.1 + p.2).factorial) *
-      (↑((p.1 + p.2).choose p.1) : ℂ)) •
-        ((N ^ p.1) v ⊗ₜ[ℂ] (K ^ p.2) w) = f p.1 p.2
-  unfold f
-  congr 1
-  calc
-    (z ^ (p.1 + p.2) / ↑(p.1 + p.2).factorial) *
-        (↑((p.1 + p.2).choose p.1) : ℂ) =
-        z ^ (p.1 + p.2) *
-          ((↑((p.1 + p.2).choose p.1) : ℂ) / ↑(p.1 + p.2).factorial) := by ring
-    _ = z ^ (p.1 + p.2) *
-          ((1 / p.1.factorial : ℂ) * (1 / p.2.factorial : ℂ)) := by
-      rw [choose_div_factorial]
-    _ = (z ^ p.1 / p.1.factorial) * (z ^ p.2 / p.2.factorial) := by
-      rw [pow_add]
-      ring
+/-- Mathlib's nilpotent exponential carries the native Kronecker sum to
+the tensor product of exponentials. -/
+theorem exp_tensorNilpotent
+    (N : Module.End ℂ V₁) (K : Module.End ℂ W₁) (z : ℂ)
+    (hN : IsNilpotent N) (hK : IsNilpotent K) :
+    TensorProduct.map (IsNilpotent.exp (z • N)) (IsNilpotent.exp (z • K)) =
+      IsNilpotent.exp (z • tensorNilpotent N K) := by
+  have hNz : IsNilpotent (z • N) := by
+    obtain ⟨a, ha⟩ := hN
+    exact ⟨a, by rw [smul_pow, ha, smul_zero]⟩
+  have hKz : IsNilpotent (z • K) := by
+    obtain ⟨b, hb⟩ := hK
+    exact ⟨b, by rw [smul_pow, hb, smul_zero]⟩
+  have hsum : z • tensorNilpotent N K =
+      (z • N).rTensor W₁ + (z • K).lTensor V₁ := by
+    simp [tensorNilpotent, smul_add, LinearMap.rTensor_smul, LinearMap.lTensor_smul]
+  rw [hsum, IsNilpotent.exp_add_of_commute
+    (tensorNilpotent_commute (z • N) (z • K))
+    (hNz.map (Module.End.rTensorAlgHom ℂ V₁ W₁))
+    (hKz.map (Module.End.lTensorAlgHom ℂ W₁ V₁))]
+  have hNr := IsNilpotent.map_exp hNz (Module.End.rTensorAlgHom ℂ V₁ W₁)
+  have hKl := IsNilpotent.map_exp hKz (Module.End.lTensorAlgHom ℂ W₁ V₁)
+  change (IsNilpotent.exp (z • N)).rTensor W₁ =
+    IsNilpotent.exp ((z • N).rTensor W₁) at hNr
+  change (IsNilpotent.exp (z • K)).lTensor V₁ =
+    IsNilpotent.exp ((z • K).lTensor V₁) at hKl
+  rw [← hNr, ← hKl]
+  exact (LinearMap.rTensor_comp_lTensor V₁ _ _).symm
 
 /-- Scalar exponentials multiply when logarithmic shifts are added. -/
 theorem scalarCuspExponential_add (w : ℝ) (r s τ : ℂ) :
@@ -290,9 +177,9 @@ theorem scalarCuspExponential_add (w : ℝ) (r s τ : ℂ) :
 /-- Adding a scalar exponent is the same as scaling the input series before
 applying the remaining scalar-plus-nilpotent exponential. -/
 theorem cuspExponential_add_apply
-    (w : ℝ) (r s τ : ℂ) (N : Module.End ℂ V₁) (a : ℕ) (v : V₁) :
-    cuspExponential w (r + s) N a τ v =
-      cuspExponential w r N a τ (scalarCuspExponential w s τ • v) := by
+    (w : ℝ) (r s τ : ℂ) (N : Module.End ℂ V₁) (v : V₁) :
+    cuspExponential w (r + s) N τ v =
+      cuspExponential w r N τ (scalarCuspExponential w s τ • v) := by
   rw [cuspExponential, cuspExponential, scalarCuspExponential_add]
   simp only [LinearMap.smul_apply, LinearMap.map_smul, smul_smul]
 
@@ -300,18 +187,13 @@ theorem cuspExponential_add_apply
 the summed scalar shift and Kronecker-sum nilpotent. -/
 theorem cuspExponential_tensor
     (w : ℝ) (r s τ : ℂ) (N : Module.End ℂ V₁) (K : Module.End ℂ W₁)
-    {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hN : N ^ a = 0) (hK : K ^ b = 0) :
-    TensorProduct.map (cuspExponential w r N a τ) (cuspExponential w s K b τ) =
-      cuspExponential w (r + s) (tensorNilpotent N K) (a + b - 1) τ := by
-  rw [cuspExponential, cuspExponential, cuspExponential,
-    scalarCuspExponential_add]
-  apply TensorProduct.ext'
-  intro v wv
-  simp only [TensorProduct.map_tmul, LinearMap.smul_apply,
-    TensorProduct.smul_tmul_smul]
-  rw [← LinearMap.congr_fun (nilpotentExponential_tensor N K ha hb hN hK
-    (((2 * Real.pi * Complex.I : ℂ) / w) * τ)) (v ⊗ₜ[ℂ] wv)]
-  rw [TensorProduct.map_tmul]
+    (hN : IsNilpotent N) (hK : IsNilpotent K) :
+    TensorProduct.map (cuspExponential w r N τ) (cuspExponential w s K τ) =
+      cuspExponential w (r + s) (tensorNilpotent N K) τ := by
+  simp only [cuspExponential, scalarCuspExponential_add,
+    TensorProduct.map_smul_left, TensorProduct.map_smul_right, smul_smul]
+  rw [exp_tensorNilpotent N K _ hN hK]
+  rw [mul_comm]
 
 /-- The actual tensor exponent `(r+s)I + N⊗I + I⊗K`. -/
 def tensorExponent (r s : ℂ) (N : Module.End ℂ V₁) (K : Module.End ℂ W₁) :
@@ -550,9 +432,10 @@ variable {A B : Type*}
 variable [AddCommMonoid A] [AddCommMonoid B]
 variable [Module R A] [Module R B]
 
-/-- The finite coefficient convolution for Laurent families bounded below by
-`lowerA` and `lowerB`.  The upper endpoint forces the second index to remain
-above its lower cutoff. -/
+/-- The finite convolution truncated at `lowerA` and `lowerB`. It is the
+coefficient convolution of the full Laurent families when both families
+vanish below those cutoffs. The upper endpoint forces the second index to
+remain above its lower cutoff. -/
 def laurentConvolution (a : ℤ → A) (b : ℤ → B)
     (lowerA lowerB h : ℤ) : A ⊗[R] B :=
   ∑ n ∈ Finset.Icc lowerA (h - lowerB), a n ⊗ₜ[R] b (h - n)
@@ -641,6 +524,61 @@ theorem boundedLaurentConvolution_eq_zero_of_lt
     boundedLaurentConvolution P a b lowerA lowerB h = 0 := by
   simp [boundedLaurentConvolution, hh]
 
+/-- The algebraic interval convolution and its analytic antidiagonal
+realization have identical coefficients. Both sides use the displayed
+cutoffs; supplied blocks separately certify vanishing below those cutoffs. -/
+theorem equiv_laurentConvolution_eq_bounded
+    (P : ContinuousTensorProduct V₁ W₁ T₁)
+    (a : ℤ → V₁) (b : ℤ → W₁) (lowerA lowerB h : ℤ) :
+    P.equiv (laurentConvolution a b lowerA lowerB h) =
+      boundedLaurentConvolution P a b lowerA lowerB h := by
+  classical
+  by_cases hh : h < lowerA + lowerB
+  · rw [laurentConvolution_eq_zero_of_lt a b hh, map_zero,
+      boundedLaurentConvolution_eq_zero_of_lt P a b hh]
+  · let d := (h - (lowerA + lowerB)).toNat
+    have hsum :
+        (∑ p : Finset.antidiagonal d,
+          P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd))) =
+        ∑ p ∈ Finset.antidiagonal d,
+          P.tmul (a (lowerA + p.1)) (b (lowerB + p.2)) := by
+      calc
+        _ = ∑ p ∈ (Finset.antidiagonal d).attach,
+            P.tmul (a (lowerA + p.val.fst)) (b (lowerB + p.val.snd)) := by
+          rw [Finset.attach_eq_univ]
+        _ = _ := Finset.sum_attach (Finset.antidiagonal d)
+          (fun p ↦ P.tmul (a (lowerA + p.1)) (b (lowerB + p.2)))
+    rw [laurentConvolution, map_sum, boundedLaurentConvolution, dite_eq_right hh, hsum]
+    apply Finset.sum_bij
+      (fun n _ ↦ ((n - lowerA).toNat, (h - n - lowerB).toNat))
+    · intro n hn
+      have hn' := Finset.mem_Icc.mp hn
+      apply Finset.mem_antidiagonal.mpr
+      dsimp [d]
+      omega
+    · intro n hn m hm hnm
+      have hn' := Finset.mem_Icc.mp hn
+      have hm' := Finset.mem_Icc.mp hm
+      have hf := congrArg Prod.fst hnm
+      dsimp at hf
+      omega
+    · intro p hp
+      have hp' := Finset.mem_antidiagonal.mp hp
+      dsimp [d] at hp'
+      refine ⟨lowerA + (p.1 : ℤ), Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+      · omega
+      · omega
+      · apply Prod.ext <;> dsimp <;> omega
+    · intro n hn
+      have hn' := Finset.mem_Icc.mp hn
+      rw [P.tmul_apply]
+      have hA : lowerA + ((n - lowerA).toNat : ℤ) = n := by omega
+      have hB : lowerB + ((h - n - lowerB).toNat : ℤ) = h - n := by omega
+      change P.equiv (a n ⊗ₜ[ℂ] b (h - n)) =
+        P.equiv (a (lowerA + ((n - lowerA).toNat : ℤ)) ⊗ₜ[ℂ]
+          b (lowerB + ((h - n - lowerB).toNat : ℤ)))
+      rw [hA, hB]
+
 /-- The Cauchy term of two actual cusp Laurent expansions is exactly the
 corresponding Laurent term of their finite coefficient convolution. -/
 theorem cauchyTerm_cuspLaurentTerm
@@ -702,35 +640,31 @@ theorem ContinuousTensorProduct.nilpotent_pow_eq_zero
       (map_pow P.equiv.conjRingEquiv (tensorNilpotent N K) _).symm
     _ = 0 := by rw [tensorNilpotent_pow_add_sub_one_eq_zero N K hN hK]; exact map_zero _
 
-/-- Conjugating a nilpotent endomorphism commutes with its finite cusp
-exponential, including evaluation on a transported vector. -/
+/-- Conjugating a nilpotent endomorphism commutes with its cusp
+exponential, by Mathlib's `IsNilpotent.map_exp`. -/
 theorem cuspExponential_conj_apply
     {E₁ E₂ : Type*} [AddCommGroup E₁] [AddCommGroup E₂]
     [Module ℂ E₁] [Module ℂ E₂] (e : E₁ ≃ₗ[ℂ] E₂)
-    (w : ℝ) (r τ : ℂ) (N : Module.End ℂ E₁) (bound : ℕ) (v : E₁) :
-    cuspExponential w r (e.conjRingEquiv N) bound τ (e v) =
-      e (cuspExponential w r N bound τ v) := by
-  have hpow : ∀ j : ℕ, ((e.conjRingEquiv N) ^ j) (e v) = e ((N ^ j) v) := by
-    intro j
-    calc
-      ((e.conjRingEquiv N) ^ j) (e v) =
-          (e.conjRingEquiv (N ^ j)) (e v) := by
-        exact congrArg (fun f : Module.End ℂ E₂ ↦ f (e v))
-          (map_pow e.conjRingEquiv N j).symm
-      _ = e ((N ^ j) v) := by
-        change e.conj (N ^ j) (e v) = _
-        simp
-  simp only [cuspExponential, nilpotentExponential, LinearMap.smul_apply,
-    LinearMap.sum_apply]
-  rw [map_smul, map_sum]
+    (w : ℝ) (r τ : ℂ) (N : Module.End ℂ E₁)
+    (hN : IsNilpotent N) (v : E₁) :
+    cuspExponential w r (e.conjRingEquiv N) τ (e v) =
+      e (cuspExponential w r N τ v) := by
+  let z := ((2 * Real.pi * Complex.I : ℂ) / w) * τ
+  have hNz : IsNilpotent (z • N) := by
+    obtain ⟨a, ha⟩ := hN
+    exact ⟨a, by rw [smul_pow, ha, smul_zero]⟩
+  have hmap := IsNilpotent.map_exp hNz e.conjRingEquiv
+  have hsmul : e.conjRingEquiv (z • N) = z • e.conjRingEquiv N := by
+    ext x
+    simp [LinearEquiv.conjRingEquiv]
+  rw [hsmul] at hmap
+  simp only [cuspExponential, LinearMap.smul_apply, map_smul]
+  change _ • IsNilpotent.exp (z • e.conjRingEquiv N) (e v) =
+    _ • e (IsNilpotent.exp (z • N) v)
   congr 1
-  apply Finset.sum_congr rfl
-  intro j _hj
-  let c : ℂ := (((2 * Real.pi * Complex.I : ℂ) / (w : ℂ) * τ) ^ j / (j.factorial : ℂ))
-  change c • ((e.conjRingEquiv N) ^ j) (e v) = e (c • (N ^ j) v)
-  calc
-    _ = c • e ((N ^ j) v) := congrArg (c • ·) (hpow j)
-    _ = e (c • (N ^ j) v) := (e.map_smul _ _).symm
+  rw [← hmap]
+  change e.conj (IsNilpotent.exp (z • N)) (e v) = _
+  simp
 
 /-- An actual supplied logarithmic cusp expansion.  Its Laurent series is
 definitionally the `tsum` of the displayed cusp monomials, and normal
@@ -742,7 +676,7 @@ structure LogarithmicBlock
   shift : ℂ
   /-- Nilpotent part of the logarithmic exponent. -/
   nilpotent : Module.End ℂ V
-  /-- Positive truncation bound for the nilpotent exponential. -/
+  /-- Positive nilpotence bound, used to bound the tensor nilpotency index. -/
   bound : ℕ
   bound_pos : 1 ≤ bound
   nilpotent_pow : nilpotent ^ bound = 0
@@ -756,7 +690,7 @@ structure LogarithmicBlock
   /-- Uniform summable-majorant data on the chosen cusp region. -/
   normal : NormallyConvergentOn U (cuspLaurentTerm w τ lower coeff)
   value_eq : ∀ x, x ∈ U → value x =
-    cuspExponential w shift nilpotent bound (τ x)
+    cuspExponential w shift nilpotent (τ x)
       (∑' n, cuspLaurentTerm w τ lower coeff n x)
 
 /-- Construct the actual tensor block.  Its convergence and its represented
@@ -784,8 +718,12 @@ def LogarithmicBlock.tensor
     rw [F.value_eq x hx, G.value_eq x hx, P.tmul_apply,
       ← TensorProduct.map_tmul,
       cuspExponential_tensor w F.shift G.shift (τ x) F.nilpotent G.nilpotent
-        F.bound_pos G.bound_pos F.nilpotent_pow G.nilpotent_pow,
-      ← cuspExponential_conj_apply P.equiv]
+        ⟨F.bound, F.nilpotent_pow⟩ ⟨G.bound, G.nilpotent_pow⟩,
+      ← cuspExponential_conj_apply P.equiv w (F.shift + G.shift) (τ x)
+        (tensorNilpotent F.nilpotent G.nilpotent)
+        ⟨F.bound + G.bound - 1,
+          tensorNilpotent_pow_add_sub_one_eq_zero F.nilpotent G.nilpotent
+            F.nilpotent_pow G.nilpotent_pow⟩]
     congr 1
     symm
     calc
@@ -886,8 +824,11 @@ theorem norm_scalarCuspExponential_int_le_one
         div_nonneg (mul_nonneg (by norm_num) Real.pi_pos.le) hw.le
       nlinarith [mul_nonneg (mul_nonneg hc heR) hτ]
 
-/-- Exact normalized coefficient formula: index `h` contains precisely the
-pairs satisfying `n + m + e = h`. -/
+/-- The normalized truncated coefficient formula: index `h` contains precisely
+the pairs above the supplied cutoffs satisfying `n + m + e = h`.
+For supplied blocks the cutoffs are witnessed by `coeff_eq_zero_of_lt`;
+`LogarithmicBlock.normalizedTensor_coeff` links this formula to the realized
+block. -/
 def normalizedTensorCoefficient
     (a : ℤ → V₁) (b : ℤ → W₁) (lowerA lowerB : ℤ) (r s : ℂ) (h : ℤ) :
     V₁ ⊗[ℂ] W₁ :=
@@ -1018,6 +959,36 @@ def LogarithmicBlock.normalizedTensor
           ∑' n, cuspLaurentTerm w τ H.lower H.coeff n x :=
         hsummable.tsum_const_smul _
 
+/-- The interval convolution is the coefficient of the realized tensor block. -/
+theorem LogarithmicBlock.tensor_coeff
+    [CompleteSpace V₁] [CompleteSpace W₁] [CompleteSpace T₁]
+    {U : Set X} {w : ℝ} {τ : X → ℂ}
+    (P : ContinuousTensorProduct V₁ W₁ T₁)
+    (F : LogarithmicBlock X V₁ U w τ) (G : LogarithmicBlock X W₁ U w τ)
+    (h : ℤ) :
+    P.equiv (laurentConvolution F.coeff G.coeff F.lower G.lower h) =
+      (F.tensor P G).coeff h :=
+  equiv_laurentConvolution_eq_bounded P F.coeff G.coeff F.lower G.lower h
+
+/-- The displayed normalized coefficient is the coefficient of the realized
+normalized tensor block. The supplied blocks carry the vanishing-below-cutoff
+witnesses needed to interpret the truncated sum as their full coefficient
+convolution. -/
+theorem LogarithmicBlock.normalizedTensor_coeff
+    [CompleteSpace V₁] [CompleteSpace W₁] [CompleteSpace T₁]
+    {U : Set X} {w : ℝ} {τ : X → ℂ}
+    (P : ContinuousTensorProduct V₁ W₁ T₁)
+    (F : LogarithmicBlock X V₁ U w τ) (G : LogarithmicBlock X W₁ U w τ)
+    (hw : 0 < w) (hsum : 0 ≤ (F.shift + G.shift).re)
+    (hτ : ∀ x, x ∈ U → 0 ≤ (τ x).im) (h : ℤ) :
+    P.equiv (normalizedTensorCoefficient F.coeff G.coeff F.lower G.lower
+      F.shift G.shift h) = (F.normalizedTensor P G hw hsum hτ).coeff h := by
+  change P.equiv (laurentConvolution F.coeff G.coeff F.lower G.lower
+    (h - integerCarry F.shift G.shift)) =
+      boundedLaurentConvolution P F.coeff G.coeff F.lower G.lower
+        (h - integerCarry F.shift G.shift)
+  exact equiv_laurentConvolution_eq_bounded P F.coeff G.coeff F.lower G.lower _
+
 /-- On a zero tensor carrier no positive minimal nilpotency index is asserted;
 the tensor nilpotent is simply the unique endomorphism. -/
 theorem tensorNilpotent_eq_zero_of_subsingleton
@@ -1066,11 +1037,10 @@ theorem tensorFunction_transform_weight
     tensorFunction_transform (R := ℂ) F H act ρ σ
       (fun g x ↦ (j g x) ^ k) (fun g x ↦ (j g x) ^ l) hF hH g x
 
-/-- Actual normally convergent logarithmic expansions supplied at every cusp
-tensor to actual normally convergent expansions at every cusp.  Thus the
-all-cusp conclusion is constructed from the expansion data rather than from an
-abstract tensor-stability premise. -/
-def logarithmicBlockTensorAllCusps
+/-- Pointwise tensoring of a supplied family of normally convergent blocks.
+The index type is arbitrary; this construction makes no assertion that its
+members are cusp slashes for a modular group. -/
+def logarithmicBlockTensorFamily
     {Cusp X V W T : Type*}
     [NormedAddCommGroup V] [NormedAddCommGroup W] [NormedAddCommGroup T]
     [NormedSpace ℂ V] [NormedSpace ℂ W] [NormedSpace ℂ T]
