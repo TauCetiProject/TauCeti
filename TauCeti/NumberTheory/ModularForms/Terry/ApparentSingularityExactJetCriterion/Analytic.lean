@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.ApparentSingularityExactJetCriterion.Core
+public import Mathlib.Analysis.Meromorphic.Order
 
 /-!
 # Analytic continuation for the exact apparent-singularity criterion
@@ -690,7 +691,28 @@ theorem monicCoefficientExtension_center_eq_zero_of_analyticAt {s : ℕ}
   exact (tendsto_nhds_unique_of_eventuallyEq hlhs hrhs
     (eventually_pow_mul_monicCoefficient_eq_extension B j)).symm
 
-/-- All ordinary coefficients are removable exactly when the adapted orders are consecutive. -/
+private theorem orders_eq_indices_of_extension_center_zero {s : ℕ} (B : AdaptedBasis s)
+    (hzero : ∀ j, monicCoefficientExtension B j B.center = 0) :
+    ∀ i, B.order i = i := by
+  have hcoefficient : coefficientIndicialPolynomial B = fallingFactorial s := by
+    rw [coefficientIndicialPolynomial]
+    simp [hzero]
+  have hpoly : fallingFactorial s = indicialPolynomial B.order :=
+    hcoefficient.symm.trans (coefficientIndicialPolynomial_eq_indicialPolynomial B)
+  have hlt : ∀ i, B.order i < s := by
+    intro i
+    have heval := congrArg (Polynomial.eval (B.order i : ℂ)) hpoly
+    rw [indicialPolynomial_apply_order] at heval
+    rw [fallingFactorial_eq_descPochhammer,
+      descPochhammer_eval_eq_descFactorial] at heval
+    have hnat : (B.order i).descFactorial s = 0 := by exact_mod_cast heval
+    exact Nat.descFactorial_eq_zero_iff_lt.mp hnat
+  let g : Fin s → Fin s := fun i ↦ ⟨B.order i, hlt i⟩
+  have hg : StrictMono g := fun _ _ hij ↦ B.order_strictMono hij
+  intro i
+  exact congrArg Fin.val (congrFun hg.eq_id i)
+
+/-- Pointwise analyticity of all ordinary coefficients is equivalent to consecutive orders. -/
 theorem all_monicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis s) :
     (∀ j, AnalyticAt ℂ (monicCoefficient B.basis j) B.center) ↔
       ∀ i, B.order i = i := by
@@ -698,23 +720,7 @@ theorem all_monicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis s) :
   · intro hall
     have hzero : ∀ j, monicCoefficientExtension B j B.center = 0 :=
       fun j ↦ monicCoefficientExtension_center_eq_zero_of_analyticAt B j (hall j)
-    have hcoefficient : coefficientIndicialPolynomial B = fallingFactorial s := by
-      rw [coefficientIndicialPolynomial]
-      simp [hzero]
-    have hpoly : fallingFactorial s = indicialPolynomial B.order :=
-      hcoefficient.symm.trans (coefficientIndicialPolynomial_eq_indicialPolynomial B)
-    have hlt : ∀ i, B.order i < s := by
-      intro i
-      have heval := congrArg (Polynomial.eval (B.order i : ℂ)) hpoly
-      rw [indicialPolynomial_apply_order] at heval
-      rw [fallingFactorial_eq_descPochhammer,
-        descPochhammer_eval_eq_descFactorial] at heval
-      have hnat : (B.order i).descFactorial s = 0 := by exact_mod_cast heval
-      exact Nat.descFactorial_eq_zero_iff_lt.mp hnat
-    let g : Fin s → Fin s := fun i ↦ ⟨B.order i, hlt i⟩
-    have hg : StrictMono g := fun _ _ hij ↦ B.order_strictMono hij
-    intro i
-    exact congrArg Fin.val (congrFun hg.eq_id i)
+    exact orders_eq_indices_of_extension_center_zero B hzero
   · intro horder j
     have hdet : (wronskianMatrix B.basis B.center).det ≠ 0 := by
       have htri : (wronskianMatrix B.basis B.center).IsUpperTriangular := by
@@ -727,7 +733,7 @@ theorem all_monicCoefficient_analyticAt_iff {s : ℕ} (B : AdaptedBasis s) :
       simpa [horder i] using B.leadingJet_ne_zero i
     exact (cramerNumerator_analyticAt B j).div B.wronskian_det_analyticAt hdet
 
-/-- A nonconsecutive adapted order sequence forces a genuine nonremovable coefficient pole. -/
+/-- A nonconsecutive adapted order sequence prevents pointwise coefficient analyticity. -/
 theorem exists_monicCoefficient_not_analyticAt_of_nonconsecutive {s : ℕ}
     (B : AdaptedBasis s) (horder : ∃ i, B.order i ≠ i) :
     ∃ j, ¬AnalyticAt ℂ (monicCoefficient B.basis j) B.center := by
@@ -739,8 +745,7 @@ theorem exists_monicCoefficient_not_analyticAt_of_nonconsecutive {s : ℕ}
   obtain ⟨i, hi⟩ := horder
   exact hi ((all_monicCoefficient_analyticAt_iff B).mp hall i)
 
-/-- Every Cramer coefficient is meromorphic at the apparent singularity; hence failure of
-analyticity below is an actual pole and never an essential singularity. -/
+/-- Every Cramer coefficient is meromorphic at the apparent singularity. -/
 theorem monicCoefficient_meromorphicAt {s : ℕ} (B : AdaptedBasis s) (j : Fin s) :
     MeromorphicAt (monicCoefficient B.basis j) B.center := by
   have h := (cramerNumerator_analyticAt B j).meromorphicAt.div
@@ -748,12 +753,62 @@ theorem monicCoefficient_meromorphicAt {s : ℕ} (B : AdaptedBasis s) (j : Fin s
   apply h.congr
   exact Filter.Eventually.of_forall fun z ↦ rfl
 
+/-- A coefficient with nonnegative meromorphic order has zero regular-singular residue.
+Only the punctured germ is used, so its assigned value at the centre is irrelevant. -/
+theorem monicCoefficientExtension_center_eq_zero_of_order_nonneg {s : ℕ}
+    (B : AdaptedBasis s) (j : Fin s)
+    (h : 0 ≤ meromorphicOrderAt (monicCoefficient B.basis j) B.center) :
+    monicCoefficientExtension B j B.center = 0 := by
+  obtain ⟨c, hc⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg
+    (monicCoefficient_meromorphicAt B j) h
+  have hpos : 0 < s - (j : ℕ) := Nat.sub_pos_of_lt j.isLt
+  have hpower : Filter.Tendsto (fun z : ℂ ↦ (z - B.center) ^ (s - (j : ℕ)))
+      (nhdsWithin B.center {B.center}ᶜ) (nhds 0) := by
+    have hcontinuous : ContinuousAt (fun z : ℂ ↦ (z - B.center) ^ (s - (j : ℕ)))
+        B.center := (continuousAt_id.sub continuousAt_const).pow _
+    simpa [hpos.ne'] using hcontinuous.tendsto.mono_left
+      (nhdsWithin_le_nhds (a := B.center) (s := {B.center}ᶜ))
+  have hlhs : Filter.Tendsto
+      (fun z ↦ (z - B.center) ^ (s - (j : ℕ)) * monicCoefficient B.basis j z)
+      (nhdsWithin B.center {B.center}ᶜ) (nhds 0) := by
+    simpa only [zero_mul] using hpower.mul hc
+  have hrhs := (monicCoefficientExtension_analyticAt B j).continuousAt.tendsto.mono_left
+    (nhdsWithin_le_nhds (a := B.center) (s := {B.center}ᶜ))
+  exact (tendsto_nhds_unique_of_eventuallyEq hlhs hrhs
+    (eventually_pow_mul_monicCoefficient_eq_extension B j)).symm
+
+/-- All coefficient germs have nonnegative order exactly for consecutive adapted orders. -/
+theorem all_monicCoefficient_order_nonneg_iff {s : ℕ} (B : AdaptedBasis s) :
+    (∀ j, 0 ≤ meromorphicOrderAt (monicCoefficient B.basis j) B.center) ↔
+      ∀ i, B.order i = i := by
+  constructor
+  · intro hall
+    have hzero : ∀ j, monicCoefficientExtension B j B.center = 0 :=
+      fun j ↦ monicCoefficientExtension_center_eq_zero_of_order_nonneg B j (hall j)
+    exact orders_eq_indices_of_extension_center_zero B hzero
+  · intro horder j
+    exact ((all_monicCoefficient_analyticAt_iff B).mpr horder j).meromorphicOrderAt_nonneg
+
+/-- Removability means an analytic extension of each coefficient's punctured germ. -/
+theorem all_monicCoefficient_removable_iff {s : ℕ} (B : AdaptedBasis s) :
+    (∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
+      monicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) ↔
+      ∀ i, B.order i = i := by
+  rw [← all_monicCoefficient_order_nonneg_iff B]
+  exact forall_congr' fun j ↦
+    (monicCoefficient_meromorphicAt B j).meromorphicOrderAt_nonneg_iff.symm
+
 /-- A nonconsecutive adapted order sequence produces an actual nonremovable meromorphic pole. -/
 theorem exists_monicCoefficient_pole_of_nonconsecutive {s : ℕ}
     (B : AdaptedBasis s) (horder : ∃ i, B.order i ≠ i) :
     ∃ j, MeromorphicAt (monicCoefficient B.basis j) B.center ∧
-      ¬AnalyticAt ℂ (monicCoefficient B.basis j) B.center := by
-  obtain ⟨j, hj⟩ := exists_monicCoefficient_not_analyticAt_of_nonconsecutive B horder
+      meromorphicOrderAt (monicCoefficient B.basis j) B.center < 0 := by
+  have h : ¬∀ j, 0 ≤ meromorphicOrderAt (monicCoefficient B.basis j) B.center := by
+    intro hall
+    obtain ⟨i, hi⟩ := horder
+    exact hi ((all_monicCoefficient_order_nonneg_iff B).mp hall i)
+  push Not at h
+  obtain ⟨j, hj⟩ := h
   exact ⟨j, monicCoefficient_meromorphicAt B j, hj⟩
 
 /-- Exact finite jet data used by the determinant and coefficient computations. -/
@@ -812,11 +867,12 @@ theorem AdaptedBasis.finiteJetOutput_spec {s : ℕ} (B : AdaptedBasis s) :
       (jetMatrix (N := finiteJetBound B.order) B.basis B.center)
     out.leadingDet = (regularizedWronskianMatrix B B.center).det ∧
       out.indicial = coefficientIndicialPolynomial B ∧
-      (out.removable ↔ ∀ j, AnalyticAt ℂ (monicCoefficient B.basis j) B.center) := by
+      (out.removable ↔ ∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
+        monicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) := by
   dsimp only [finiteJetOutput]
   refine ⟨B.finiteJetLeadingDet_eq, ?_, ?_⟩
   · exact (coefficientIndicialPolynomial_eq_indicialPolynomial B).symm
-  · exact (all_monicCoefficient_analyticAt_iff B).symm
+  · exact (all_monicCoefficient_removable_iff B).symm
 
 /-- The square evaluation matrix through order `s - 1`. -/
 noncomputable def evaluationMatrix {s : ℕ} (f : Fin s → ℂ → ℂ) (z₀ : ℂ) :
@@ -863,19 +919,21 @@ theorem AdaptedBasis.evaluation_det_ne_zero_iff {s : ℕ} (B : AdaptedBasis s) :
     simpa [horder i] using B.leadingJet_ne_zero i
 
 /-- Removability is equivalent to invertibility of the initial-jet evaluation map. -/
-theorem all_monicCoefficient_analyticAt_iff_evaluation_det_ne_zero {s : ℕ}
+theorem all_monicCoefficient_removable_iff_evaluation_det_ne_zero {s : ℕ}
     (B : AdaptedBasis s) :
-    (∀ j, AnalyticAt ℂ (monicCoefficient B.basis j) B.center) ↔
+    (∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
+      monicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) ↔
       (evaluationMatrix B.basis B.center).det ≠ 0 :=
-  (all_monicCoefficient_analyticAt_iff B).trans B.evaluation_det_ne_zero_iff.symm
+  (all_monicCoefficient_removable_iff B).trans B.evaluation_det_ne_zero_iff.symm
 
 /-- Removability is equivalently nonvanishing of the ordinary Wronskian at the centre. -/
-theorem all_monicCoefficient_analyticAt_iff_wronskian_det_ne_zero {s : ℕ}
+theorem all_monicCoefficient_removable_iff_wronskian_det_ne_zero {s : ℕ}
     (B : AdaptedBasis s) :
-    (∀ j, AnalyticAt ℂ (monicCoefficient B.basis j) B.center) ↔
+    (∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
+      monicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) ↔
       (wronskianMatrix B.basis B.center).det ≠ 0 := by
   simpa only [evaluationMatrix_det_eq_wronskian] using
-    all_monicCoefficient_analyticAt_iff_evaluation_det_ne_zero B
+    all_monicCoefficient_removable_iff_evaluation_det_ne_zero B
 
 theorem AdaptedBasis.index_le_order {s : ℕ} (B : AdaptedBasis s) (i : Fin s) :
     (i : ℕ) ≤ B.order i := by

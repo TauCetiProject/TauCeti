@@ -45,13 +45,6 @@ theorem normalizedDerivativeScale_ne_zero : normalizedDerivativeScale ≠ 0 := b
 noncomputable def normalizedJet (f : ℂ → ℂ) (n : ℕ) (z : ℂ) : ℂ :=
   iteratedDeriv n f z / normalizedDerivativeScale ^ n
 
-/-- At first order the algebraic normalized jet is exactly Mathlib's native `D`. -/
-theorem normalizedJet_one_eq_normalizedDerivOfComplex (F : UpperHalfPlane → ℂ)
-    (z : UpperHalfPlane) :
-    normalizedJet (F ∘ UpperHalfPlane.ofComplex) 1 z = Derivative.normalizedDerivOfComplex F z := by
-  simp [normalizedJet, normalizedDerivativeScale, Derivative.normalizedDerivOfComplex,
-    iteratedDeriv_one, div_eq_inv_mul]
-
 /-- Monic coefficient conversion from ordinary derivatives to normalized `D`-jets.  Division by
 the transformed leading coefficient is included, so the order-`s` coefficient remains one. -/
 noncomputable def ordinaryToNormalizedMonicCoefficient {s : ℕ}
@@ -127,10 +120,19 @@ theorem ordinaryToNormalizedMonicCoefficient_meromorphicAt_iff {s : ℕ}
 theorem ordinaryToNormalizedMonicCoefficient_pole_iff {s : ℕ}
     (a : Fin s → ℂ → ℂ) (j : Fin s) (z₀ : ℂ) :
     (MeromorphicAt (ordinaryToNormalizedMonicCoefficient a j) z₀ ∧
-        ¬AnalyticAt ℂ (ordinaryToNormalizedMonicCoefficient a j) z₀) ↔
-      (MeromorphicAt (a j) z₀ ∧ ¬AnalyticAt ℂ (a j) z₀) := by
+        meromorphicOrderAt (ordinaryToNormalizedMonicCoefficient a j) z₀ < 0) ↔
+      (MeromorphicAt (a j) z₀ ∧ meromorphicOrderAt (a j) z₀ < 0) := by
   exact and_congr (ordinaryToNormalizedMonicCoefficient_meromorphicAt_iff a j z₀)
-    (not_congr (ordinaryToNormalizedMonicCoefficient_analyticAt_iff a j z₀))
+    (by
+      let c := normalizedDerivativeScale ^ (j : ℕ) / normalizedDerivativeScale ^ s
+      have hc : c ≠ 0 := div_ne_zero
+        (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
+        (pow_ne_zero _ normalizedDerivativeScale_ne_zero)
+      have hfun : ordinaryToNormalizedMonicCoefficient a j = c • a j := by
+        funext z
+        simp only [ordinaryToNormalizedMonicCoefficient, c, Pi.smul_apply, smul_eq_mul]
+        ring
+      rw [hfun, meromorphicOrderAt_const_smul_eq_meromorphicOrderAt hc])
 
 /-- One native changing-weight Serre step, carrying the current weight together with the
 current function. Arbitrary jets use `Function.iterate` of this state transition directly. -/
@@ -263,6 +265,32 @@ noncomputable def normalizedDerivativeIterate (F : UpperHalfPlane → ℂ) :
     ℕ → UpperHalfPlane → ℂ
   | 0 => F
   | n + 1 => Derivative.normalizedDerivOfComplex (normalizedDerivativeIterate F n)
+
+/-- Every ordinary normalized jet equals the corresponding native normalized-derivative
+iterate.  Locality and the exact constant-scaling rule also cover nondifferentiable functions. -/
+theorem normalizedJet_eq_normalizedDerivativeIterate (F : UpperHalfPlane → ℂ)
+    (n : ℕ) (z : UpperHalfPlane) :
+    normalizedJet (F ∘ UpperHalfPlane.ofComplex) n z =
+      normalizedDerivativeIterate F n z := by
+  induction n generalizing z with
+  | zero =>
+      simp [normalizedJet, normalizedDerivativeIterate, iteratedDeriv_zero,
+        Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos z.im_pos]
+  | succ n ih =>
+      have heq : (normalizedDerivativeIterate F n ∘ UpperHalfPlane.ofComplex)
+          =ᶠ[nhds (z : ℂ)]
+          (fun w ↦ iteratedDeriv n (F ∘ UpperHalfPlane.ofComplex) w /
+            normalizedDerivativeScale ^ n) := by
+        filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+        have h := ih (⟨w, hw⟩ : UpperHalfPlane)
+        simpa only [normalizedJet, Function.comp_apply,
+          UpperHalfPlane.ofComplex_apply_of_im_pos hw] using h.symm
+      change iteratedDeriv (n + 1) (F ∘ UpperHalfPlane.ofComplex) z /
+          normalizedDerivativeScale ^ (n + 1) =
+        normalizedDerivativeScale⁻¹ *
+          deriv (normalizedDerivativeIterate F n ∘ UpperHalfPlane.ofComplex) z
+      rw [iteratedDeriv_succ, heq.deriv_eq, deriv_div_const, pow_succ]
+      field_simp [normalizedDerivativeScale_ne_zero]
 
 theorem normalizedDerivativeIterate_mdifferentiable {F : UpperHalfPlane → ℂ}
     (hF : MDiff F) (n : ℕ) : MDiff (normalizedDerivativeIterate F n) := by
@@ -488,7 +516,24 @@ theorem normalizedMonicExpression_eq_serreExpression {s : ℕ} (k : ℂ)
   intro n _hn
   ring
 
-/-- Adding an analytic lower-order triangular correction neither creates nor removes a pole. -/
+/-- The ordinary equation and the changing-weight Serre expression are connected at every
+order, through the same native normalized-derivative iterate. -/
+theorem ordinaryMonicExpression_div_scale_eq_serreExpression {s : ℕ} (k : ℂ)
+    (a : Fin s → ℂ → ℂ) {F : UpperHalfPlane → ℂ} (hF : MDiff F)
+    (z : UpperHalfPlane) :
+    (iteratedDeriv s (F ∘ UpperHalfPlane.ofComplex) z +
+      ∑ n : Fin s, a n z * iteratedDeriv (n : ℕ) (F ∘ UpperHalfPlane.ofComplex) z) /
+        normalizedDerivativeScale ^ s =
+      ∑ j ∈ Finset.range (s + 1),
+        normalizedToSerreEquationCoefficient k
+          (fun n w ↦ ordinaryToNormalizedMonicCoefficient a n w) j z *
+            ((changingWeightSerreStep^[j]) (k, F)).2 z := by
+  rw [ordinaryEquation_div_scale_eq_normalizedEquation]
+  simp_rw [normalizedJet_eq_normalizedDerivativeIterate]
+  exact normalizedMonicExpression_eq_serreExpression k
+    (fun n w ↦ ordinaryToNormalizedMonicCoefficient a n w) hF z
+
+/-- Adding an analytic lower-order correction preserves pointwise analyticity. -/
 theorem analyticAt_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
     (hq : AnalyticAt ℂ q z₀) :
     AnalyticAt ℂ (a + q) z₀ ↔ AnalyticAt ℂ a z₀ := by
@@ -509,10 +554,22 @@ theorem meromorphicAt_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
 /-- Thus analytic triangular Serre corrections preserve a genuine pole in both directions. -/
 theorem pole_add_analytic_iff_left (a q : ℂ → ℂ) (z₀ : ℂ)
     (hq : AnalyticAt ℂ q z₀) :
-    (MeromorphicAt (a + q) z₀ ∧ ¬AnalyticAt ℂ (a + q) z₀) ↔
-      (MeromorphicAt a z₀ ∧ ¬AnalyticAt ℂ a z₀) := by
-  exact and_congr (meromorphicAt_add_analytic_iff_left a q z₀ hq)
-    (not_congr (analyticAt_add_analytic_iff_left a q z₀ hq))
+    (MeromorphicAt (a + q) z₀ ∧ meromorphicOrderAt (a + q) z₀ < 0) ↔
+      (MeromorphicAt a z₀ ∧ meromorphicOrderAt a z₀ < 0) := by
+  constructor
+  · rintro ⟨hm, ho⟩
+    refine ⟨(meromorphicAt_add_analytic_iff_left a q z₀ hq).mp hm, ?_⟩
+    have heq := meromorphicOrderAt_add_eq_left_of_lt hq.neg.meromorphicAt
+      (ho.trans_le hq.neg.meromorphicOrderAt_nonneg)
+    have hneg : meromorphicOrderAt ((a + q) + -q) z₀ < 0 := by
+      rw [heq]
+      exact ho
+    simpa only [add_neg_cancel_right] using hneg
+  · rintro ⟨hm, ho⟩
+    refine ⟨(meromorphicAt_add_analytic_iff_left a q z₀ hq).mpr hm, ?_⟩
+    rw [meromorphicOrderAt_add_eq_left_of_lt hq.meromorphicAt
+      (ho.trans_le hq.meromorphicOrderAt_nonneg)]
+    exact ho
 
 end
 end ApparentSingularity
