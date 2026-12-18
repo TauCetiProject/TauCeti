@@ -205,8 +205,6 @@ theorem schemeStableIsotropicLocusLineHomEquiv_comp_eq_iff (halt : B.IsAlt)
       (schemeStableIsotropicLocus K (finrank K E) B).subschemeι = toSchemeHom N ↔
       W.val.restrictScalars L = N.toSubmodule := by
   rw [schemeStableIsotropicLocusLineHomEquiv, Equiv.trans_apply,
-    schemeStableIsotropicLocusFieldHomEquiv_comp_eq_iff]
-  -- The subtype equivalence adds the proof of isotropy without changing the line.
-  rfl
+    schemeStableIsotropicLocusFieldHomEquiv_comp_eq_iff, Equiv.subtypeEquivRight_apply]
 
 end Module.Grassmannian
