@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Action
+import TauCeti.MeasureTheory.Group.Action.Fiber
 import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.Topology.Algebra.Group.Conjugacy
 
@@ -132,7 +133,9 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
       _ < _ := by rwa [mul_comm]
   have hK : IsClosed K :=
     (isClosed_closure.mul_left_of_isCompact (hw.mul hw)).preimage continuous_subtypeVal
-  obtain ⟨A, hA, ha, he⟩ := hK.measurableSet.exists_measure_visits_le hq.compl hle
+  obtain ⟨A, hA, ha, he⟩ := exists_measure_visits_le m (f := id)
+    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) hq.compl hK.measurableSet
+    ((mul_comm _ _).trans_lt hle)
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
   obtain ⟨θ, q, ht, heq⟩ := affine_change m hcg
   obtain ⟨hθ, hθ'⟩ := mapsTo_triple_product hg hc ht
