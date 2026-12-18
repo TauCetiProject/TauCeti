@@ -132,7 +132,7 @@ theorem coe_stalkEquivDivisorialValuationSubring_germ {η : Y}
   simp [coe_stalkEquivDivisorialValuationSubring, Y.algebraMap_germ_eq_germToFunctionField hηW]
 
 /-- The divisorial valuation ring is a localization of any affine chart around its center. -/
-theorem exists_div_mem_range_of_isAffineOpen {η : Y}
+theorem exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring {η : Y}
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] {W : Y.Opens} (hW : IsAffineOpen W)
     (hηW : η ∈ W) :
     let V := divisorialValuationSubring f η
@@ -142,19 +142,13 @@ theorem exists_div_mem_range_of_isAffineOpen {η : Y}
     ∀ x ∈ V, ∃ b ∈ ιW.range, ∃ t : V, (t : X.functionField) ∈ ιW.range ∧ IsUnit t ∧ x = b / t := by
   intro V _ ιW x hx
   obtain ⟨a, ha⟩ := (stalkEquivDivisorialValuationSubring f η).surjective ⟨x, hx⟩
-  let _ := (Y.presheaf.germ W η hηW).hom.toAlgebra; have := hW.isLocalization_stalk ⟨η, hηW⟩
-  obtain ⟨⟨num, ⟨den, hden⟩⟩, hnum⟩ :=
-    IsLocalization.surj (hW.primeIdealOf ⟨η, hηW⟩).asIdeal.primeCompl a
-  have hden_unit := IsLocalization.map_units (Y.presheaf.stalk η) ⟨den, hden⟩
-  have hden_u : IsUnit (Y.presheaf.germ W η hηW den) := by
-    simpa only [RingHom.algebraMap_toAlgebra (Y.presheaf.germ W η hηW).hom] using hden_unit
+  obtain ⟨num, den, _, hden_u, hnum⟩ := hW.exists_mul_germ_eq_germ hηW a
   let t : V := stalkEquivDivisorialValuationSubring f η (Y.presheaf.germ W η hηW den)
   have ht_eq : (t : X.functionField) = ιW den :=
     f.coe_stalkEquivDivisorialValuationSubring_germ hηW den
   refine ⟨ιW num, ⟨num, rfl⟩, t, ⟨den, ht_eq.symm⟩,
     hden_u.map (stalkEquivDivisorialValuationSubring f η).toRingHom, ?_⟩
-  have hnum' : a * Y.presheaf.germ W η hηW den = Y.presheaf.germ W η hηW num := hnum
-  have hn := congrArg (stalkEquivDivisorialValuationSubring f η) hnum'
+  have hn := congrArg (stalkEquivDivisorialValuationSubring f η) hnum
   rw [map_mul, ha] at hn
   have ht0 : (t : X.functionField) ≠ 0 :=
     Subtype.coe_ne_coe.mpr (hden_u.map (stalkEquivDivisorialValuationSubring f η).toRingHom).ne_zero

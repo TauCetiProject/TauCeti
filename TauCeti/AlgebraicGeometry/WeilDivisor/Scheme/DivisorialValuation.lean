@@ -26,7 +26,7 @@ variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
 
 /-- A stalk equivalence compatible with the embeddings into the base field preserves order. -/
-theorem ord_eq_of_stalkSubringOver_eq [IsLocallyNoetherian Y] (η : Y)
+theorem ord_eq_of_stalkEquivDivisorialValuationSubring [IsLocallyNoetherian Y] (η : Y)
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] {Z : Scheme.{u}} [IsIntegral Z]
     [IsLocallyNoetherian Z] (p : Z ⟶ X) [IsDominant p] [IsIso p.functionFieldMap] {z : Z}
     (e : Z.presheaf.stalk z ≃+* divisorialValuationSubring f η)

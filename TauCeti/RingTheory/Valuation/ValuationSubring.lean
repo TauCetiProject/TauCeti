@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
-import TauCeti.RingTheory.Subring.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
@@ -859,25 +858,3 @@ theorem restrict_eq_comp_inclusion {K L : Type*} [Field K] [Field L]
     RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), ValuationSubring.coe_inclusion]
 
 end RingHom
-
-/-- A directed family of local subrings exhausting a localization of a finitely generated
-extension of one member contains its supremum. -/
-theorem Subring.exists_eq_of_directed_of_iSup_eq {K ι : Type*} [Field K] (V : Subring K)
-    (R : ι → Subring K) (i₀ : ι) (hdir : Directed (· ≤ ·) R) (hsup : ⨆ n, R n = V)
-    (hlocal : ∀ n, ∀ x : V, (x : K) ∈ R n → IsUnit x → (x : K)⁻¹ ∈ R n)
-    {B : Subring K}
-    (hfg : ∃ s : Finset K, (s : Set K) ⊆ V ∧ B ≤ Subring.closure ((R i₀ : Set K) ∪ (s : Set K)))
-    (hloc : ∀ x ∈ V, ∃ b ∈ B, ∃ t : V, (t : K) ∈ B ∧ IsUnit t ∧ x = b / t) :
-    ∃ n, R n = V := by
-  have : Nonempty ι := ⟨i₀⟩
-  obtain ⟨s, hsV, hsB⟩ := hfg
-  obtain ⟨j, hj⟩ := Subring.exists_forall_mem_of_directed hdir
-    (fun g : ↥s ↦ ⟨g.val, hsup.symm ▸ hsV g.property⟩)
-  obtain ⟨N, h₀, hN⟩ := hdir i₀ j
-  have hBR : B ≤ R N := hsB.trans <| Subring.closure_le.mpr <| by
-    rintro x (hx | hx)
-    · exact h₀ hx
-    · exact hN (hj ⟨x, hx⟩)
-  exact ⟨N, le_antisymm ((le_iSup R N).trans hsup.le) fun x hx ↦
-    let ⟨b, hb, t, ht, ht_unit, hbt⟩ := hloc x hx
-    hbt ▸ div_eq_mul_inv b t ▸ (R N).mul_mem (hBR hb) (hlocal N t (hBR ht) ht_unit)⟩

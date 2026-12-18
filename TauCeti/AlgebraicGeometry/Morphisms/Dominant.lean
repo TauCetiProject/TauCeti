@@ -558,6 +558,7 @@ theorem stalkClosedPointTo_comp_of_specMap_eq (f : X ⟶ Y) [IsDominant f]
     Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hl, fromBaseFunctionField_def,
     ← X.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes x),
     ← Spec.map_comp_assoc]
+  -- The stalk algebra at x is defined by specialization from x to the generic point.
   congr 2
 
 /-- Along a morphism `l : Spec R ⟶ X` from the spectrum of a local ring `R` compatible with

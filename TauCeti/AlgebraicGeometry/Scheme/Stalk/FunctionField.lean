@@ -21,11 +21,26 @@ lifts from the spectrum of a valuation ring.
 
 public section
 
-open CategoryTheory IsLocalRing TopologicalSpace TauCeti.AlgebraicGeometry
-
-namespace AlgebraicGeometry.Scheme.Hom
+open AlgebraicGeometry CategoryTheory IsLocalRing TopologicalSpace TauCeti.AlgebraicGeometry
 
 universe u
+
+/-- On an affine open, a germ is a fraction with denominator outside the point's prime. -/
+theorem AlgebraicGeometry.IsAffineOpen.exists_mul_germ_eq_germ
+    {X : AlgebraicGeometry.Scheme.{u}} {U : X.Opens} (hU : AlgebraicGeometry.IsAffineOpen U)
+    {y : X} (hy : y ∈ U) (g : X.presheaf.stalk y) :
+    ∃ x s : Γ(X, U), s ∉ (hU.primeIdealOf ⟨y, hy⟩).asIdeal ∧
+      IsUnit (X.presheaf.germ U y hy s) ∧
+      g * X.presheaf.germ U y hy s = X.presheaf.germ U y hy x := by
+  let _ := (X.presheaf.germ U y hy).hom.toAlgebra
+  have := hU.isLocalization_stalk ⟨y, hy⟩
+  obtain ⟨⟨x, ⟨s, hs⟩⟩, h⟩ := IsLocalization.surj (hU.primeIdealOf ⟨y, hy⟩).asIdeal.primeCompl g
+  refine ⟨x, s, hs, ?_, ?_⟩
+  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using
+      IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
+  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using h
+
+namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}} [IrreducibleSpace X]
 
@@ -172,33 +187,33 @@ variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
 
 /-- Images of an affine chart over an affine open are generated over the base stalk
-by finitely many elements in any valuation subring containing the chart image. -/
+by finitely many elements of the chart image. -/
 theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
     {U : X.Opens} (hU : IsAffineOpen U) (hηU : f η ∈ U) {W : Y.Opens} (hW : IsAffineOpen W)
-    (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) (V : ValuationSubring X.functionField) :
+    (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) :
     have : Nonempty U := ⟨⟨f η, hηU⟩⟩
     have : Nonempty W := ⟨⟨η, hηW⟩⟩
     let ιW : Γ(Y, W) →+* X.functionField :=
       f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
-    (∀ r, ιW r ∈ V) → ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ V ∧
+    ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ Set.range ιW ∧
       ιW.range ≤ Subring.closure
         ((stalkSubringOver (𝟙 X) (f η) : Set X.functionField) ∪ (s' : Set X.functionField)) := by
   classical
-  intro _ _ ιW hB_le
+  intro _ _ ιW
   let _ := (f.appLE U W hWU).hom.toAlgebra
   obtain ⟨s, hs⟩ := (f.finiteType_appLE hU hW hWU).out
   refine ⟨s.image ιW, fun x hx ↦ ?_, ?_⟩
-  · rw [Finset.mem_coe, Finset.mem_image] at hx; obtain ⟨g, _, rfl⟩ := hx; exact hB_le g
+  · rw [Finset.mem_coe, Finset.mem_image] at hx; obtain ⟨g, _, rfl⟩ := hx; exact ⟨g, rfl⟩
   · have hgerm (r : Γ(X, U)) : ιW (algebraMap Γ(X, U) Γ(Y, W) r) ∈
         stalkSubringOver (𝟙 X) (f η) := by
       refine (mem_stalkSubringOver_iff (𝟙 X)).mpr ⟨X.presheaf.germ U (f η) hηU r, ?_⟩
+      have hcomp : f.appLE U W hWU ≫ Y.germToFunctionField W ≫ inv f.functionFieldMap =
+          X.germToFunctionField U := by
+        rw [reassoc_of% (f.appLE_germToFunctionField U W hWU)]
+        simp
       have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
         simpa [ιW, RingHom.algebraMap_toAlgebra] using
-          congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r)
-            (by rw [reassoc_of% (f.appLE_germToFunctionField U W hWU), IsIso.hom_inv_id,
-              Category.comp_id] :
-              f.appLE U W hWU ≫ Y.germToFunctionField W ≫ inv f.functionFieldMap =
-                X.germToFunctionField U)
+          congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r) hcomp
       simp [h1, X.algebraMap_germ_eq_germToFunctionField hηU]
     rintro _ ⟨y, rfl⟩
     have hy' : y ∈ Subring.closure

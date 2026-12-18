@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Modification
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.DivisorialValuation
-import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Subring.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.DivisorialValuation
 import TauCeti.RingTheory.Valuation.Discrete.BlowupChain
 import TauCeti.RingTheory.Valuation.Ideal.Map
@@ -78,7 +78,6 @@ noncomputable def center (S : ZariskiStage X V n) : S.scheme :=
   S.lift (closedPoint (CommRingCat.of V))
 
 /-- The center is the image of the closed point of the valuation ring. -/
-@[simp]
 theorem center_eq (S : ZariskiStage X V n) : S.center = S.lift (closedPoint (CommRingCat.of V)) :=
   (rfl)
 
@@ -103,12 +102,17 @@ theorem centerIdeal_ideal (S : ZariskiStage X V n) (U : S.scheme.affineOpens)
     S.centerIdeal.ideal U = (U.property.primeIdealOf ⟨S.center, h⟩).asIdeal := by
   rw [centerIdeal_eq, Scheme.IdealSheafData.vanishingIdeal_closure_singleton_ideal _ _ h]
 
+/-- The center has positive local dimension for a nontrivial valuation. -/
+theorem ringKrullDim_stalk_center_pos (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    0 < ringKrullDim (S.scheme.presheaf.stalk S.center) :=
+  ringKrullDim_pos_of_lift (V := V.toSubring) S.tower.toBase S.lift S.lift_fromBase (fun h ↦
+      hV (ValuationSubring.toSubring_injective (h.trans ValuationSubring.toSubring_top.symm)))
+
 /-- The support of the center ideal is not the whole scheme when `V ≠ ⊤`. -/
 lemma centerIdeal_support_ne_top (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.centerIdeal.support ≠ ⊤ :=
   Scheme.IdealSheafData.support_vanishingIdeal_closure_singleton_ne_top
-    (ringKrullDim_pos_of_lift (V := V.toSubring) S.tower.toBase S.lift S.lift_fromBase (fun h ↦
-      hV (ValuationSubring.toSubring_injective (h.trans ValuationSubring.toSubring_top.symm))))
+    (S.ringKrullDim_stalk_center_pos hV)
 
 /-- At each stage the stalk at the center is a subring of the valuation ring. -/
 theorem stalkSubringOver_le (S : ZariskiStage X V n) :
@@ -129,9 +133,7 @@ private theorem exists_ideal_ne_bot_of_lift (hV : V ≠ ⊤) {n : ℕ}
       (S.scheme.presheaf.germ U S.center hyU r)) :
     ∃ a ∈ S.centerIdeal.ideal ⟨U, hU⟩, φ a ≠ 0 := by
   have hne_bot : S.centerIdeal.ideal ⟨U, hU⟩ ≠ ⊥ := fun hbot ↦ by
-    have hdim : 0 < ringKrullDim (S.scheme.presheaf.stalk S.center) :=
-      ringKrullDim_pos_of_lift (V := V.toSubring) S.tower.toBase S.lift S.lift_fromBase (fun h ↦
-      hV (ValuationSubring.toSubring_injective (h.trans ValuationSubring.toSubring_top.symm)))
+    have hdim := S.ringKrullDim_stalk_center_pos hV
     have hmax : maximalIdeal (S.scheme.presheaf.stalk S.center) = ⊥ := by
       rw [S.centerIdeal_eq] at hbot
       rw [← Scheme.IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal
@@ -245,18 +247,13 @@ private theorem exists_div_mem_stalkSubringOver_aux {n : ℕ} (S : ZariskiStage 
     b / (φ a₀ : X.functionField) ∈
       stalkSubringOver (q ≫ S.tower.toBase) (l' (closedPoint (CommRingCat.of V))) := by
   obtain ⟨g, rfl⟩ := S.tower.toBase.mem_stalkSubringOver_iff.mp hb
-  let _ := (S.scheme.presheaf.germ U S.center hyU).hom.toAlgebra
-  have := hU.isLocalization_stalk ⟨S.center, hyU⟩
-  obtain ⟨⟨x, ⟨s, hs⟩⟩, hgs⟩ := IsLocalization.surj
-    (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal.primeCompl g
+  obtain ⟨x, s, hs, _, hgs⟩ := hU.exists_mul_germ_eq_germ hyU g
   have hsJ : s ∉ S.centerIdeal.ideal ⟨U, hU⟩ := by
     rwa [S.centerIdeal_ideal ⟨U, hU⟩ hyU]
   have hs_unit : IsUnit (φ s) := by_contra fun h ↦ hsJ ((hiff s).mpr h)
   have hmul : stalkToBaseFunctionField S.tower.toBase S.center g * (φ s : X.functionField) =
       (φ x : X.functionField) := by
-    have hgs' : g * S.scheme.presheaf.germ U S.center hyU s =
-        S.scheme.presheaf.germ U S.center hyU x := hgs
-    rw [hcoe s, hcoe x, ← map_mul, hgs']
+    rw [hcoe s, hcoe x, ← map_mul, hgs]
   have hx_nu : ¬ IsUnit (φ x) := fun hxu ↦ hb_nu <| isUnit_of_mul_isUnit_left
     ((Subtype.ext hmul : (⟨stalkToBaseFunctionField S.tower.toBase S.center g,
       S.stalkSubringOver_le
@@ -502,15 +499,15 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
         divisorialCenterLift_closedPoint]; rfl
     simpa only [Category.comp_id] using
       stalkSubringOver_le_comp (𝟙 X) (zariskiStage X V hV l₀ hl₀ 0).tower.toBase hqz
-  obtain ⟨s, hsV, hsB⟩ := exists_finset_closure_le_of_finiteType f hU hηU hW hηW hWU V hB_le_fun
+  obtain ⟨s, hsV, hsB⟩ := exists_finset_closure_le_of_finiteType f hU hηU hW hηW hWU
   exact Subring.exists_eq_of_directed_of_iSup_eq V.toSubring _ 0
     (stalkSubringOver_zariskiStage_mono hV l₀ hl₀).directed_le
     (iSup_stalkSubringOver_zariskiStage hV l₀ hl₀)
     (fun n x hx hunit ↦
       inv_mem_stalkSubringOver_of_isUnit (V := V.toSubring) _ _
         (zariskiStage X V hV l₀ hl₀ n).lift_fromBase hx hunit)
-    ⟨s, hsV, hsB.trans (Subring.closure_mono (Set.union_subset_union_left _ hle0))⟩
-    (exists_div_mem_range_of_isAffineOpen f hW hηW)
+    ⟨s, hsV.trans (Set.range_subset_iff.mpr hB_le_fun), hsB.trans (Subring.closure_mono (Set.union_subset_union_left _ hle0))⟩
+    (exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring f hW hηW)
 
 /-- **Zariski's lemma (Kollár–Mori, Lemma 2.45).** For a dominant locally of finite type birational
 `f : Y ⟶ X` of integral schemes with `X` locally Noetherian, and a DVR stalk `η : Y`, blowing up
@@ -544,7 +541,7 @@ theorem zariskis_lemma [IsLocallyNoetherian X] [LocallyOfFiniteType f]
   let eS : Sn.scheme.presheaf.stalk Sn.center ≃+* V := RingEquiv.ofBijective φ hbij
   have hDVR := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eS.symm
   have hcoS := Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := Sn.center)
-  exact ⟨n, hn, hDVR, hcoS, ord_eq_of_stalkSubringOver_eq f η Sn.tower.toBase eS (fun a ↦ by
+  exact ⟨n, hn, hDVR, hcoS, ord_eq_of_stalkEquivDivisorialValuationSubring f η Sn.tower.toBase eS (fun a ↦ by
     dsimp only [eS, φ]
     rw [RingEquiv.ofBijective_apply, RingHom.codRestrict_apply])⟩
 
