@@ -336,8 +336,10 @@ noncomputable def prodEuclideanUnique (r : ℕ∞ω) :
 @[simp]
 theorem coe_prodEuclideanUnique (r : ℕ∞ω) :
     ⇑(prodEuclideanUnique (𝕜 := 𝕜) (n := n) (M := M) (O := O) r) = Prod.fst := by
-  rw [prodEuclideanUnique, Diffeomorph.coe_trans, coe_prodEuclideanDiffeomorph, Function.comp_id]
-  exact funext (Diffeomorph.prodUniqueOfModels_apply _ _ M O r)
+  -- Here, with `m = 0`, `simp` does not rewrite with `coe_prodEuclideanDiffeomorph`, so that lemma
+  -- is rewritten first.
+  rw [prodEuclideanUnique, Diffeomorph.coe_trans, coe_prodEuclideanDiffeomorph]
+  simp
 
 /-- The inverse of the identity law is the inclusion `x ↦ (x, default)`. -/
 @[simp]
