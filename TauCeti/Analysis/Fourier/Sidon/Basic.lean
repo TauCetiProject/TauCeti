@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 import Mathlib.Data.Finsupp.Indicator
+import TauCeti.Analysis.Normed.Ring.CompactMonoid
 
 /-!
 # Sidon bounds for continuous families
@@ -22,6 +23,11 @@ integer characters of the period-one circle.
 This is the harmonic-analysis notion of a Sidon family, distinct from the additive-combinatorial
 Sidon property. Coefficients are finitely supported on the selected index set, which may be
 uncountable. The bound includes the empty family and bound zero.
+
+## Main declarations
+
+* `TauCeti.FamilySidonBound.norm_apply_eq_one`: a continuous multiplicative member of a Sidon
+  family on a compact group takes values in the unit circle.
 
 ## References
 
@@ -87,6 +93,27 @@ theorem FamilySidonBound.sum_norm_le {φ : ι → C(K, ℂ)} {Λ : Set ι} {C : 
   have he (i : κ) : ((e i : Λ) : ι) = k i := rfl
   simpa [Finsupp.linearCombination_apply, Finsupp.sum_embDomain, Finsupp.sum_fintype, he]
     using h ((Finsupp.equivFunOnFinite.symm a).embDomain e)
+
+/-- A continuous multiplicative function belonging to a Sidon family on a compact group takes
+values in the unit circle. -/
+theorem FamilySidonBound.norm_apply_eq_one [AddGroup K] {φ : ι → C(K, ℂ)} {Λ : Set ι} {C : ℝ≥0}
+    (h : FamilySidonBound φ Λ C) {i : ι} (hi : i ∈ Λ)
+    (hφ : ∀ s t, φ i (s + t) = φ i s * φ i t) (t : K) : ‖φ i t‖ = 1 := by
+  -- A Sidon family has no zero member, so `φ i` does not vanish identically.
+  obtain ⟨t₀, ht₀⟩ : ∃ t₀, φ i t₀ ≠ 0 := by
+    by_contra! h0
+    have h1 := h.sum_norm_le (κ := Unit) (fun _ ↦ i) (fun _ _ _ ↦ rfl) (fun _ ↦ hi) fun _ ↦ 1
+    have hφ0 : φ i = 0 := ContinuousMap.ext h0
+    norm_num [hφ0] at h1
+  have h0 : φ i 0 = 1 := (mul_eq_right₀ ht₀).1 (by rw [← hφ, zero_add])
+  let f : Multiplicative K →* ℂ :=
+    { toFun := fun s ↦ φ i (Multiplicative.toAdd s)
+      map_one' := h0
+      map_mul' := hφ }
+  have hcont : Continuous f.toHomUnits :=
+    Units.isEmbedding_val₀.continuous_iff.2 (φ i).continuous
+  exact ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace
+    ⟨f.toHomUnits, hcont⟩ (Multiplicative.ofAdd t)
 
 /-- The harmonic Sidon bound for the integer characters of the period-one circle. -/
 abbrev SidonBound (Λ : Set ℤ) (C : ℝ≥0) : Prop :=

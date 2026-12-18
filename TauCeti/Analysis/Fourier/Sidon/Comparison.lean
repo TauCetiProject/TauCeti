@@ -28,8 +28,6 @@ one costs at most the factor `C` in every `Lᵖ(G)` norm.
 
 ## Main declarations
 
-* `TauCeti.FamilySidonBound.norm_apply_eq_one`: a continuous character in a Sidon family takes
-  values in the unit circle.
 * `TauCeti.FamilySidonBound.eLpNorm_sum_mul_smul_le`: the multiplier theorem for Sidon
   character sums.
 * `TauCeti.FamilySidonBound.eLpNorm_sum_phase_smul_le`,
@@ -69,34 +67,6 @@ namespace TauCeti
 
 variable {G ι κ X : Type*} [AddGroup G] [TopologicalSpace G] [CompactSpace G]
 
-/-- A continuous multiplicative function belonging to a Sidon family on a compact group takes
-values in the unit circle. -/
-theorem FamilySidonBound.norm_apply_eq_one {φ : ι → C(G, ℂ)} {Λ : Set ι} {C : ℝ≥0}
-    (h : FamilySidonBound φ Λ C) {i : ι} (hi : i ∈ Λ)
-    (hφ : ∀ s t, φ i (s + t) = φ i s * φ i t) (t : G) : ‖φ i t‖ = 1 := by
-  -- A Sidon family has no zero member, so `φ i` does not vanish identically.
-  obtain ⟨t₀, ht₀⟩ : ∃ t₀, φ i t₀ ≠ 0 := by
-    by_contra! h0
-    have h1 := h.sum_norm_le (κ := Unit) (fun _ ↦ i) (fun _ _ _ ↦ rfl) (fun _ ↦ hi) fun _ ↦ 1
-    have hφ0 : φ i = 0 := ContinuousMap.ext h0
-    norm_num [hφ0] at h1
-  have h0 : φ i 0 = 1 := (mul_eq_right₀ ht₀).1 (by rw [← hφ, zero_add])
-  -- Boundedness of the powers `φ i (n • s) = φ i s ^ n` gives `‖φ i s‖ ≤ 1`.
-  have hle (s : G) : ‖φ i s‖ ≤ 1 := by
-    have hpow (n : ℕ) : ‖φ i (n • s)‖ = ‖φ i s‖ ^ n := by
-      induction n with
-      | zero => simp [h0]
-      | succ n ih => rw [succ_nsmul, hφ, norm_mul, ih, pow_succ]
-    by_contra! hs
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ‖φ i‖ hs
-    exact (hn.trans_le ((hpow n).symm.le.trans (ContinuousMap.norm_coe_le_norm _ _))).false
-  refine (hle t).antisymm ?_
-  have hneg := congrArg norm (hφ t (-t))
-  rw [add_neg_cancel, h0, norm_one, norm_mul] at hneg
-  calc (1 : ℝ) = ‖φ i t‖ * ‖φ i (-t)‖ := hneg
-    _ ≤ ‖φ i t‖ * 1 := by gcongr; exact hle _
-    _ = ‖φ i t‖ := mul_one _
-
 variable [MeasurableSpace G] [BorelSpace G] [Fintype κ]
 
 /-- Pointwise convolution bound: if the moments of a complex measure `μ` at the characters
@@ -124,7 +94,7 @@ private theorem enorm_sum_mul_smul_le_lintegral [SeminormedAddCommGroup X] [Norm
     refine ENNReal.ofReal_le_ofReal ((f.le_opNorm _).trans ?_)
     rw [hf, one_mul]
   calc ‖y‖ₑ = ‖f y‖ₑ := by
-        rw [← ofReal_norm, ← ofReal_norm, hfy, RCLike.norm_ofReal, abs_norm]
+        simp [← ofReal_norm, hfy]
     _ = ‖∫ᵛ s, g s ∂[ContinuousLinearMap.mul ℝ ℂ; μ]‖ₑ := by
         rw [← hg, VectorMeasure.integralContinuousMap_apply]
     _ ≤ ‖ContinuousLinearMap.mul ℝ ℂ‖ₑ * ∫⁻ s, ‖g s‖ₑ ∂μ.variation :=
@@ -197,7 +167,7 @@ section Phases
 variable [NormedAddCommGroup X] [NormedSpace ℂ X] {Ω : Type*} [MeasurableSpace Ω]
   {μ : Measure Ω} {r : κ → Ω → Circle}
 
-/-- For a right-invariant probability measure, the `Lᵖ` norm of a phase sum is the iterated
+/-- For a probability measure `ν` on `G`, the `Lᵖ` norm of a phase sum is the iterated
 `Lᵖ` norm of the corresponding character-phase sum, first over the group and then over the
 phases. -/
 private theorem eLpNorm_sum_phase_smul_eq {φ : ι → C(G, ℂ)} {Λ : Set ι} {C : ℝ≥0}
@@ -208,7 +178,7 @@ private theorem eLpNorm_sum_phase_smul_eq {φ : ι → C(G, ℂ)} {Λ : Set ι} 
       eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, (φ (k i) t * r i ω) • x i) p ν) p μ := by
   have := hr.independent.isProbabilityMeasure
   have hrm := hr.measurable
-  rw [← hr.eLpNorm_prod_sum_mul_smul_eq (σ := ν) (fun i ↦ (φ (k i)).continuous.measurable)
+  rw [← hr.eLpNorm_sum_mul_smul_prod_eq (σ := ν) (fun i ↦ (φ (k i)).continuous.measurable)
       (fun i ↦ h.norm_apply_eq_one (hΛ i) (hφ i)) x p,
     eLpNorm_prod_eq_eLpNorm_eLpNorm_left
       (f := fun z : G × Ω ↦ ∑ i, (φ (k i) z.1 * r i z.2) • x i) (by fun_prop)]
@@ -248,8 +218,7 @@ theorem FamilySidonBound.eLpNorm_sum_phase_smul_le [T2Space G] [MeasurableAdd G]
         convert hω using 3 with t
         exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_comm]
     _ = _ := by
-        simp only [eLpNorm_const _ hp0 (IsProbabilityMeasure.ne_zero μ), measure_univ,
-          ENNReal.one_rpow, mul_one, eNorm_eq_self]
+        simp [eLpNorm_const _ hp0 (IsProbabilityMeasure.ne_zero μ)]
 
 /-- **Pisier's comparison, character side.** If the continuous characters `φ_{kᵢ}` of a compact
 group are distinct members of a family with Sidon bound `C`, the `Lᵖ` norm, `1 ≤ p ≤ ∞`, over
@@ -269,8 +238,7 @@ theorem FamilySidonBound.eLpNorm_sum_character_smul_le [T2Space G] [MeasurableAd
     (aestronglyMeasurable_eLpNorm_sum_mul_smul (fun i ↦ φ (k i)) hr ν x p)]
   -- For each fixed tuple of phases, apply the multiplier theorem to the conjugate phases.
   calc _ = eLpNorm (fun _ : Ω ↦ eLpNorm (fun t ↦ ∑ i, φ (k i) t • x i) p ν) p μ := by
-        simp only [eLpNorm_const _ hp0 (IsProbabilityMeasure.ne_zero μ), measure_univ,
-          ENNReal.one_rpow, mul_one, eNorm_eq_self]
+        simp [eLpNorm_const _ hp0 (IsProbabilityMeasure.ne_zero μ)]
     _ ≤ _ := by
         refine eLpNorm_mono_eNorm aestronglyMeasurable_const fun ω ↦ ?_
         rw [eNorm_eq_self, eNorm_eq_self]
@@ -278,7 +246,7 @@ theorem FamilySidonBound.eLpNorm_sum_character_smul_le [T2Space G] [MeasurableAd
           (c := fun i ↦ (starRingEnd ℂ) (r i ω))
           (by simp) (fun i ↦ (r i ω : ℂ) • x i) hp
         have hconj (i : κ) : (starRingEnd ℂ) (r i ω) * r i ω = 1 := by
-          rw [← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
+          simp [← Circle.coe_inv_eq_conj]
         have hl : (fun t ↦ ∑ i, φ (k i) t • x i) =
             fun t ↦ ∑ i, ((starRingEnd ℂ) (r i ω) * φ (k i) t) • (r i ω : ℂ) • x i :=
           funext fun t ↦ Finset.sum_congr rfl fun i _ ↦ by

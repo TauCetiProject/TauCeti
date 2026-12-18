@@ -88,7 +88,7 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
 /-- Multiplying independent phases by unimodular coefficients that depend measurably on an
 additional variable does not change the `Lᵖ` norm of the phase sum: on the product with a
 probability space, the norm of the jointly defined sum is that of the phase sum. -/
-theorem IndependentPhases.eLpNorm_prod_sum_mul_smul_eq [IsProbabilityMeasure σ]
+theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_eq [IsProbabilityMeasure σ]
     (hr : IndependentPhases μ r) {a : ι → S → ℂ} (ha : ∀ i, Measurable (a i))
     (ha₁ : ∀ i s, ‖a i s‖ = 1) (x : ι → X) (p : ℝ≥0∞) :
     eLpNorm (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • x i) p (σ.prod μ) =
@@ -101,7 +101,6 @@ theorem IndependentPhases.eLpNorm_prod_sum_mul_smul_eq [IsProbabilityMeasure σ]
   have hconst (s : S) : eLpNorm (fun ω ↦ ∑ i, (a i s * r i ω) • x i) p μ =
       eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ :=
     hr.eLpNorm_sum_mul_smul_eq (fun i ↦ ⟨a i s, mem_sphere_zero_iff_norm.2 (ha₁ i s)⟩) x p
-  simp only [hconst, eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero σ), measure_univ,
-    ENNReal.one_rpow, mul_one, eNorm_eq_self]
+  simp [hconst, eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero σ)]
 
 end TauCeti
