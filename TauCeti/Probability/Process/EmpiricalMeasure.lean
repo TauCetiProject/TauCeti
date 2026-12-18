@@ -199,6 +199,18 @@ theorem map_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β] {f : α →
     empiricalFiniteMeasure_apply hs]
   simp only [← Set.indicator_comp_right, Pi.one_comp, Function.comp_apply]
 
+/-- The product of two empirical finite measures is the empirical finite measure of all pairs,
+indexed by the product of the two index types. -/
+theorem empiricalFiniteMeasure_prod {β : Type*} [MeasurableSpace β] (x : κ → α) (y : κ' → β) :
+    (empiricalFiniteMeasure x : Measure α).prod (empiricalFiniteMeasure y : Measure β) =
+      (empiricalFiniteMeasure (fun p : κ × κ' ↦ (x p.1, y p.2)) : Measure (α × β)) := by
+  refine Measure.prod_eq fun s t hs ht ↦ ?_
+  rw [empiricalFiniteMeasure_apply (hs.prod ht), empiricalFiniteMeasure_apply hs,
+    empiricalFiniteMeasure_apply ht, Fintype.card_prod, Nat.cast_mul,
+    ENNReal.mul_inv (by simp) (by simp), Fintype.sum_prod_type]
+  simp only [Set.indicator_prod_one, ← Finset.mul_sum, ← Finset.sum_mul]
+  ring
+
 /-- Integrating against an empirical finite measure is averaging over the family. -/
 theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {x : κ → α} {f : α → E} (hf : StronglyMeasurable f) :
