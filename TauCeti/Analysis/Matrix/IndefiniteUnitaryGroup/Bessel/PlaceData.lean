@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.LowerFloorMeasure
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Volume
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -22,8 +21,14 @@ be the fixer of the basis vectors of floor below `l`, `H = G_{ϱ+1}` and `U = Ta
 
 A **place datum** (`TauCeti.PlaceData`) consists of a hyperbolic basis of the middle block, a
 measure `θ_top` of the top floor `G_ϱ`, a measure `μ_H` of `H`, a level, a set of close pairs of
-vectors, a compact set `K` of `G` and a set of positions. The condition on `θ_top` is that its
-image under `σ ↦ σ⁻¹ z` (`TauCeti.frameOrbitPoint`) is the quadric measure of the top floor, that is
+vectors, a compact set `K` of `G` and a set of positions. This file uses only the hyperbolic basis
+and the two measures, to build the measures of the floors. The other data are carried for the
+later steps of the construction at one place: the level is a self-adjoint unit, the close pairs
+form an open neighbourhood of `(0, 0)` with compact closure, the box `K` is compact with
+`μ_H{h | h g ∈ U K} ≤ 1` for every `g`, and the positions form a measurable set. The structure
+asks nothing more of them. The condition on `θ_top` is that its
+image under `σ ↦ σ⁻¹ z` (`TauCeti.frameOrbitPoint`, measurable by
+`TauCeti.measurable_frameOrbitPoint`) is the quadric measure of the top floor, that is
 the one on the quadric `h(y, y) = h(z, z)` of the span of the middle block. The measure
 `TauCeti.HyperbolicBasis.floorQuadricMeasure` with skew parameter `β` lives on `h(y, y) = δ⁻¹β`,
 so the parameter of the quadric through `f_b` is `β = δ h(f_b, f_b)`
@@ -36,7 +41,6 @@ From these data one gets a measure `θ_l` on `G_l` for every floor `l`
 
 ## Main definitions
 
-* `TauCeti.frameOrbitPoint`: the map `σ ↦ σ⁻¹ f_b`.
 * `TauCeti.HermitianPlace.frameSkew`: the skew element `δ h(f_b, f_b)`.
 * `TauCeti.PlaceData`: place data.
 * `TauCeti.PlaceData.floorMeasure`: the measure `θ_l` of floor `l`.
@@ -46,7 +50,8 @@ From these data one gets a measure `θ_l` on `G_l` for every floor `l`
 * `TauCeti.PlaceData.floorMeasure_of_lt`, `TauCeti.PlaceData.floorMeasure_top`,
   `TauCeti.PlaceData.floorMeasure_succ_top`, `TauCeti.PlaceData.floorMeasure_of_gt`: the measure
   `θ_l` on each floor.
-* `TauCeti.PlaceData.ae_floorMeasure_mem`: `θ_l` is carried by `G_l`.
+* `TauCeti.measurable_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is measurable.
+* `TauCeti.PlaceData.ae_floorMeasure_mem_floorFixingSubgroup`: `θ_l` is carried by `G_l`.
 
 ## Attribution
 
@@ -69,23 +74,17 @@ namespace TauCeti
 
 /-! ### The frame vectors and their quadrics -/
 
-/-- The vector `σ⁻¹ f_b` for a vector `f_b` of the frame `(e_0, …, e_{ϱ-1}, z)`. -/
-def frameOrbitPoint {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-    [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (b : Fin (ϱ + 1))
-    (σ : unitaryGroupOf (splitGram ϱ T)) : BesselIndex ϱ κ → R :=
-  ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
-    Pi.single (besselFrame b) 1
-
-/-- `frameOrbitPoint b σ` is `σ⁻¹ f_b`. -/
-theorem frameOrbitPoint_def {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
-    [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (b : Fin (ϱ + 1))
-    (σ : unitaryGroupOf (splitGram ϱ T)) : frameOrbitPoint b σ =
-      ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
-        Pi.single (besselFrame b) 1 := (rfl)
-
 variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [LocallyCompactSpace A] [MeasureSpace A] {ϱ : ℕ} {κ : Type*}
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A}
+
+omit [LocallyCompactSpace A] in
+/-- The vector `σ⁻¹ f_b` of a frame vector `f_b` is measurable in `σ`. -/
+@[fun_prop]
+theorem measurable_frameOrbitPoint [SecondCountableTopology A] [BorelSpace A]
+    [Fintype κ] [DecidableEq κ] [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ T))]
+    (b : Fin (ϱ + 1)) : Measurable (frameOrbitPoint (T := T) b) :=
+  (continuous_frameOrbitPoint b).measurable
 
 namespace HermitianPlace
 
@@ -95,10 +94,10 @@ variable (P : HermitianPlace A) (hT : T.IsHermitian)
 the quadric `h(y, y) = δ⁻¹β` is the one through `f_b`. -/
 def frameSkew (b : Fin (ϱ + 1)) : skewAdjoint A :=
   ⟨P.δ * splitGram ϱ T (besselFrame b) (besselFrame b), by
-    have h : star (splitGram ϱ T (besselFrame b) (besselFrame b)) =
-        splitGram ϱ T (besselFrame b) (besselFrame b) :=
-      (isHermitian_hyperbolicGram hT).apply _ _
-    rw [skewAdjoint.mem_iff, star_mul, h, P.star_δ, mul_neg, mul_comm]⟩
+    rw [← smul_eq_mul]
+    exact (show IsSelfAdjoint (splitGram ϱ T (besselFrame b) (besselFrame b)) from
+      (isHermitian_hyperbolicGram hT).apply _ _).smul_mem_skewAdjoint
+      (skewAdjoint.mem_iff.mpr P.star_δ)⟩
 
 @[simp]
 theorem coe_frameSkew (b : Fin (ϱ + 1)) :
@@ -135,7 +134,7 @@ structure PlaceData (P : HermitianPlace A) (ϱ : ℕ) (hT : T.IsHermitian) (ι :
   /-- `θ_top` is s-finite. -/
   [sFinite_topFloorMeasure : SFinite topFloorMeasure]
   /-- `θ_top` is carried by the fixer `G_ϱ` of the hyperbolic pairs. -/
-  ae_topFloorMeasure_mem : ∀ᵐ σ ∂topFloorMeasure, σ ∈ floorFixingSubgroup ϱ T ϱ
+  ae_topFloorMeasure_mem_floorFixingSubgroup : ∀ᵐ σ ∂topFloorMeasure, σ ∈ floorFixingSubgroup ϱ T ϱ
   /-- The image of `θ_top` under `σ ↦ σ⁻¹ z` is the quadric measure of the top floor, the one of
   the quadric `h(y, y) = h(z, z)`. -/
   map_topFloorMeasure : topFloorMeasure.map (frameOrbitPoint (Fin.last ϱ)) =
@@ -147,10 +146,10 @@ structure PlaceData (P : HermitianPlace A) (ϱ : ℕ) (hT : T.IsHermitian) (ι :
   /-- `μ_H` is not zero. -/
   [neZero_measureH : NeZero measureH]
   /-- `μ_H` is carried by `H`. -/
-  ae_measureH_mem : ∀ᵐ h ∂measureH, h ∈ besselH ϱ T
+  ae_measureH_mem_besselH : ∀ᵐ h ∂measureH, h ∈ besselH ϱ T
   /-- `μ_H` is invariant under right translation by `H`. -/
   map_mul_right_measureH : ∀ s ∈ besselH ϱ T, measureH.map (· * s) = measureH
-  /-- The level, a unit by which differences of vectors are divided. -/
+  /-- The level, a unit. -/
   level : Aˣ
   /-- The level is fixed by the involution. -/
   star_level : star (level : A) = level
@@ -169,8 +168,7 @@ structure PlaceData (P : HermitianPlace A) (ϱ : ℕ) (hT : T.IsHermitian) (ι :
   /-- For every `g`, the `h` with `h g ∈ U K` have mass at most `1` for `μ_H`. -/
   measureH_setOf_mul_mem_le_one : ∀ g : unitaryGroupOf (splitGram ϱ T),
     measureH {h | h * g ∈ (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) * box} ≤ 1
-  /-- The positions: the elements of `G` by which the second point of a pair differs from the
-  first. -/
+  /-- A set of positions in `G`. -/
   positions : Set (unitaryGroupOf (splitGram ϱ T))
   /-- The set of positions is measurable. -/
   measurableSet_positions : MeasurableSet positions
@@ -221,13 +219,13 @@ instance (l : ℕ) : SFinite (F.floorMeasure l) := by
   split_ifs <;> infer_instance
 
 /-- The measure `θ_l` is carried by the fixer `G_l` of the basis vectors of floor below `l`. -/
-theorem ae_floorMeasure_mem (l : ℕ) :
+theorem ae_floorMeasure_mem_floorFixingSubgroup (l : ℕ) :
     ∀ᵐ σ ∂F.floorMeasure l, σ ∈ floorFixingSubgroup ϱ T l := by
   unfold floorMeasure
   split_ifs with h h h
   · exact P.ae_lowerFloorMeasure_mem_floorFixingSubgroup hT ⟨l, h⟩
-  · exact h ▸ F.ae_topFloorMeasure_mem
-  · exact h ▸ F.ae_measureH_mem
+  · exact h ▸ F.ae_topFloorMeasure_mem_floorFixingSubgroup
+  · exact h ▸ F.ae_measureH_mem_besselH
   · exact (ae_dirac_iff (isClosed_floorFixingSubgroup T l).measurableSet).2
       (floorFixingSubgroup ϱ T l).one_mem
 
