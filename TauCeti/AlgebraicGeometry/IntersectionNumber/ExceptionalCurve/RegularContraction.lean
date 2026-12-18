@@ -5,29 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
-public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.NumericallyTrivial
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Castelnuovo
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical.Projective
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
-public import TauCeti.AlgebraicGeometry.RationalPoint.Fibre
 
-import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Isomorphism
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
-import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
 
 /-!
 # Contraction on regular schemes
 
 A contraction of an exceptional curve identifies the source with the blowup of the target
 at the centre. This identification determines the Picard group and preserves cohomology.
+The higher direct images vanish in positive degrees. The resulting linear equivalences
+for finite locally free sheaves and the structure sheaf work over any commutative base ring.
+
+## References
+
+* The Stacks Project, [Tag 0AGS](https://stacks.math.columbia.edu/tag/0AGS).
 -/
 
 public section
@@ -75,11 +71,13 @@ noncomputable def isoBlowupOfIsContraction :
   have := isIso_blowupLift_of_isContraction_exceptionalCurve hE b hc hfib
   asIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier))
 
+@[reassoc]
 theorem isoBlowupOfIsContraction_hom_comp :
     (isoBlowupOfIsContraction hE b hc hfib).hom ≫
         (Y'.fromSpecResidueField x).ker.blowupToBase = b :=
   blowupLift_blowupToBase _ _ _
 
+/-- The exceptional class pulls back to the inverse of the invertible ideal of the curve. -/
 theorem pullback_isoBlowupOfIsContraction_exceptionalClass :
     LineBundleClass.pullback (isoBlowupOfIsContraction hE b hc hfib).hom
         (Y'.fromSpecResidueField x).ker.blowupExceptionalClass =
@@ -149,41 +147,42 @@ end RegularContraction
 
 section OverBase
 
-variable (k : Type u) [CommRing k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of k))]
-  [hOverY' : Y'.Over (Spec (.of k))] [IsIntegral Y]
+variable (R : Type u) [CommRing R] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of R))]
+  [hOverY' : Y'.Over (Spec (.of R))] [IsIntegral Y]
   {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
-  (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of k))] [IsContraction b]
+  (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of R))] [IsContraction b]
   {x : Y'} (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
 include hOverB in
+/-- The canonical blowup identification respects the base scheme. -/
 theorem isoBlowupOfIsContraction_hom_isOver
     [IsRegular Y] [IsLocallyNoetherian Y']
-    [(Y'.fromSpecResidueField x).ker.blowup.Over (Spec (.of k))]
-    [(Y'.fromSpecResidueField x).ker.blowupToBase.IsOver (Spec (.of k))] :
-    (isoBlowupOfIsContraction hE b hc hfib).hom.IsOver (Spec (.of k)) :=
+    [(Y'.fromSpecResidueField x).ker.blowup.Over (Spec (.of R))]
+    [(Y'.fromSpecResidueField x).ker.blowupToBase.IsOver (Spec (.of R))] :
+    (isoBlowupOfIsContraction hE b hc hfib).hom.IsOver (Spec (.of R)) :=
   ⟨by
     rw [← HomIsOver.comp_over (f := (Y'.fromSpecResidueField x).ker.blowupToBase),
       ← Category.assoc, isoBlowupOfIsContraction_hom_comp, HomIsOver.comp_over]⟩
 include hOverB hE hc hfib in
 /-- **Cohomology comparison for a contraction.** For every finite locally free sheaf `E` on `Y'`
-and every degree `i`, the projection formula and Leray comparison give a `k`-linear equivalence
-`Hⁱ(Y', E) ≃ₗ[k] Hⁱ(Y, b^* E)`. -/
+and every degree `i`, the projection formula and Leray comparison give a `R`-linear equivalence
+`Hⁱ(Y', E) ≃ₗ[R] Hⁱ(Y, b^* E)`. -/
 noncomputable def cohomologyPullbackLinearEquivOfIsContraction
     [IsRegular Y] [IsLocallyNoetherian Y'] (E : FiniteLocallyFreeSheaf Y') (i : ℕ) :
-    Cohomology E.obj i ≃ₗ[k] Cohomology ((FiniteLocallyFreeSheaf.pullback b).obj E).obj i :=
-  b.cohomologyPullbackLinearEquivOfIsIsoApp k (fun U ↦ IsContraction.isIso_app U)
+    Cohomology E.obj i ≃ₗ[R] Cohomology ((FiniteLocallyFreeSheaf.pullback b).obj E).obj i :=
+  b.cohomologyPullbackLinearEquivOfIsIsoApp R (fun U ↦ IsContraction.isIso_app U)
     (fun q ↦ isZero_higherDirectImage_of_isContraction_exceptionalCurve hE b hc hfib q) E i
 
 include hOverB hE hc hfib in
 /-- **Structure sheaf cohomology is preserved by contracting an exceptional curve.**
-`Hⁱ(Y', 𝒪_{Y'}) ≃ₗ[k] Hⁱ(Y, 𝒪_Y)` in every degree `i`. -/
+`Hⁱ(Y', 𝒪_{Y'}) ≃ₗ[R] Hⁱ(Y, 𝒪_Y)` in every degree `i`. -/
 noncomputable def cohomologyTrivialLinearEquivOfIsContraction [IsRegular Y] [IsLocallyNoetherian Y']
     (i : ℕ) :
-    Cohomology (InvertibleSheaf.trivial Y').obj i ≃ₗ[k]
+    Cohomology (InvertibleSheaf.trivial Y').obj i ≃ₗ[R]
       Cohomology (InvertibleSheaf.trivial Y).obj i :=
-  (cohomologyPullbackLinearEquivOfIsContraction k hE b hc hfib
+  (cohomologyPullbackLinearEquivOfIsContraction R hE b hc hfib
     ((InvertibleSheaf.toFiniteLocallyFree Y').obj (InvertibleSheaf.trivial Y')) i).trans
-    (_root_.AlgebraicGeometry.Scheme.Modules.cohomologyBaseLinearEquivOfIso k
+    (_root_.AlgebraicGeometry.Scheme.Modules.cohomologyBaseLinearEquivOfIso R
       (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj b _) ≪≫
         InvertibleSheaf.pullbackTrivialObjIso b) i)
 
@@ -192,25 +191,25 @@ include hOverB in
 followed by the forward acyclic direct-image comparison. -/
 theorem cohomologyPullbackLinearEquivOfIsContraction_apply [IsRegular Y] [IsLocallyNoetherian Y']
     (E : FiniteLocallyFreeSheaf Y') (i : ℕ) (z : Cohomology E.obj i) :
-    cohomologyPullbackLinearEquivOfIsContraction k hE b hc hfib E i z =
+    cohomologyPullbackLinearEquivOfIsContraction R hE b hc hfib E i z =
       (b.cohomologyPushforwardIsoOfIsZeroHigherDirectImage
         ((FiniteLocallyFreeSheaf.pullback b).obj E).obj
         (fun q ↦ FiniteLocallyFreeSheaf.isZero_higherDirectImage_pullback b E (q + 1)
           (isZero_higherDirectImage_of_isContraction_exceptionalCurve hE b hc hfib q)) i).hom
-        (cohomologyMapBaseLinear k Y'
+        (cohomologyMapBaseLinear R Y'
           (b.pushforwardPullbackIsoOfIsIsoApp (fun U ↦ IsContraction.isIso_app U) E).hom i z) := by
-  exact b.cohomologyPullbackLinearEquivOfIsIsoApp_apply k _ _ E i z
+  exact b.cohomologyPullbackLinearEquivOfIsIsoApp_apply R _ _ E i z
 
 include hOverB in
 /-- The structure-sheaf comparison applies the finite locally free comparison and then
 identifies the pulled-back trivial sheaf with the trivial sheaf on the source. -/
 theorem cohomologyTrivialLinearEquivOfIsContraction_apply [IsRegular Y] [IsLocallyNoetherian Y']
     (i : ℕ) (z : Cohomology (InvertibleSheaf.trivial Y').obj i) :
-    cohomologyTrivialLinearEquivOfIsContraction k hE b hc hfib i z =
-      cohomologyMapBaseLinear k Y
+    cohomologyTrivialLinearEquivOfIsContraction R hE b hc hfib i z =
+      cohomologyMapBaseLinear R Y
         (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj b _) ≫
           (InvertibleSheaf.pullbackTrivialObjIso b).hom) i
-        (cohomologyPullbackLinearEquivOfIsContraction k hE b hc hfib
+        (cohomologyPullbackLinearEquivOfIsContraction R hE b hc hfib
           ((InvertibleSheaf.toFiniteLocallyFree Y').obj (InvertibleSheaf.trivial Y')) i z) := by
   rw [cohomologyTrivialLinearEquivOfIsContraction, LinearEquiv.trans_apply,
     cohomologyBaseLinearEquivOfIso_apply, Iso.trans_hom, eqToIso.hom]

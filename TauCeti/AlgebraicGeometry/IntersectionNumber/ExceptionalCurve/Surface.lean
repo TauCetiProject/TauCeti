@@ -53,6 +53,10 @@ preservation (`cohomologyPullbackLinearEquivOfIsContraction`,
 `cohomologyTrivialLinearEquivOfIsContraction`), and the combined existence
 statement `exists_contraction_of_minusOneCurve`.
 
+The Picard and numerical group formulas also apply to regular integral sources without
+a rationality assumption on the centre. The second coordinate times the residue degree
+is minus the intersection number with the contracted curve.
+
 ## References
 
 * The Stacks Project, [Lemma 54.16.4](https://stacks.math.columbia.edu/tag/0C2L),
@@ -219,34 +223,34 @@ end ContractionProperties
 
 section Ramification
 
-variable (k : Type u) [CommRing k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of k))]
-  [hOverY' : Y'.Over (Spec (.of k))] [IsIntegral Y]
+variable (R : Type u) [CommRing R] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of R))]
+  [hOverY' : Y'.Over (Spec (.of R))] [IsIntegral Y]
   {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
-  (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of k))] [IsContraction b]
+  (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of R))] [IsContraction b]
   {x : Y'} (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
 include hOverB hE hc hfib in
-/-- The ramification ideal of a contraction of an exceptional curve over `k` is the ideal of the
+/-- The ramification ideal of a contraction of an exceptional curve over `R` is the ideal of the
 contracted curve. -/
 theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
     [IsRegular Y] [IsLocallyNoetherian Y'] :
-    ramificationIdealSheaf k b = I := by
+    ramificationIdealSheaf R b = I := by
   obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
-  let : I_x.blowup.Over (Spec (.of k)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
-  have : I_x.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have hφ_over := isoBlowupOfIsContraction_hom_isOver k hE b hc hfib
+  let : I_x.blowup.Over (Spec (.of R)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of R))⟩
+  have : I_x.blowupToBase.IsOver (Spec (.of R)) := ⟨rfl⟩
+  have hφ_over := isoBlowupOfIsContraction_hom_isOver R hE b hc hfib
   have hram_eq : ∀ (J : Y'.IdealSheafData)
       (_ : J = vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
-      [J.blowup.Over (Spec (.of k))] [J.blowupToBase.IsOver (Spec (.of k))],
-      ramificationIdealSheaf k J.blowupToBase = J.comap J.blowupToBase := by
+      [J.blowup.Over (Spec (.of R))] [J.blowupToBase.IsOver (Spec (.of R))],
+      ramificationIdealSheaf R J.blowupToBase = J.comap J.blowupToBase := by
     rintro J rfl _ _
-    exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton k hx hdim
+    exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton R hx hdim
   have hram := hram_eq I_x (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal x)
-  have hbc := comap_ramificationIdealSheaf_of_comp_eq (R := k) φ.hom I_x.blowupToBase b hφ
+  have hbc := comap_ramificationIdealSheaf_of_comp_eq (R := R) φ.hom I_x.blowupToBase b hφ
   rw [← hbc, hram, ← comap_comp, hφ, hfib]
 
 end Ramification
@@ -386,7 +390,8 @@ private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
   simp only [LineBundleClass.mem_numericallyTrivialClasses]
   constructor
   · intro h
-    have hz := h.intersectionNumber_eq_zero I.subschemeι (HomIsOver.comp_over (f := I.subschemeι)).symm
+    have hz := h.intersectionNumber_eq_zero I.subschemeι
+      (HomIsOver.comp_over (f := I.subschemeι)).symm
       hE.topologicalKrullDim_subscheme
     have hm := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
       k hE b hc hfib (picardContractionEquiv hE b hc hfib a)
@@ -482,8 +487,8 @@ theorem numContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
   have hnum' := congrArg Additive.ofMul hnum
   rw [ofMul_toMul] at hnum'
   rw [← hnum', AddEquiv.symm_apply_apply]
-  have hpic := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber k hE b hc hfib
-    (Additive.ofMul a)
+  have hpic := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
+    k hE b hc hfib (Additive.ofMul a)
   rwa [← hcma, AddEquiv.symm_apply_apply, hcma] at hpic
 
 
