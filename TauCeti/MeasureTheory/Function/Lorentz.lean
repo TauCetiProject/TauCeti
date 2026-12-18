@@ -143,6 +143,18 @@ theorem eLorentzNorm_eq_eLpNorm (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0) 
       ENNReal.ofReal (t ^ (p⁻¹).toReal) * μ.decreasingRearrangement (‖f ·‖ₑ) t) q multHaar := by
   simp [eLorentzNorm_def, hf, hp]
 
+/-- At positive finite exponents, the power of the Lorentz gauge is the weighted
+Lebesgue integral of the power of the decreasing rearrangement on the positive half-line. -/
+theorem eLorentzNorm_rpow_eq_setLIntegral_rpow_mul_decreasingRearrangement
+    (hf : AEStronglyMeasurable f μ) {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
+    eLorentzNorm f (ENNReal.ofReal p) (ENNReal.ofReal q) μ ^ q =
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (q / p - 1)) *
+        μ.decreasingRearrangement (‖f ·‖ₑ) t ^ q := by
+  rw [eLorentzNorm_eq_eLpNorm hf (ENNReal.ofReal_pos.mpr hp).ne']
+  simpa [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp.le, div_eq_mul_inv, mul_comm] using
+    eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral hq p⁻¹
+      (μ.measurable_decreasingRearrangement (‖f ·‖ₑ)).aemeasurable
+
 theorem aestronglyMeasurable_of_eLorentzNorm_ne_top (h : eLorentzNorm f p q μ ≠ ∞) :
     AEStronglyMeasurable f μ :=
   not_imp_comm.1 eLorentzNorm_of_not_aestronglyMeasurable h
