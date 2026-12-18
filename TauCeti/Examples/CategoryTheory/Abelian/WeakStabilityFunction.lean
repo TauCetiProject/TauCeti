@@ -36,8 +36,8 @@ import TauCeti.Algebra.Module.Torsion.Basic
   (`slope_X₁_xSequence_eq`): stability does not make proper subobjects have smaller slope.
 * `k[x] ⊕ k` is not semistable (`not_isSemistable_sumModule`): the subobject `k` has slope `+∞`,
   above the slope `0` of the quotient (`slope_inr_sumModule`). Yet every quotient of `k[x] ⊕ k` has
-  slope at least `0 = μ(k[x] ⊕ k)` (`slope_sumModule_le_of_epi`), so semistability cannot be tested
-  on quotients alone.
+  slope at least `0 = μ(k[x] ⊕ k)` (`slope_sumModule_le_slope_cokernel`), so semistability cannot be
+  tested on quotients alone.
 -/
 
 public section
@@ -272,13 +272,13 @@ theorem not_isSemistable_sumModule : ¬ (rank k).IsSemistable (sumModule k) := f
   rw [(slope_inr_sumModule k).1, (slope_inr_sumModule k).2] at this
   simp at this
 
-/-- **…yet every quotient of `k[x] ⊕ k` has slope at least `μ(k[x] ⊕ k) = 0`**: for `Z = i·rank`,
+/-- **…yet every quotient `(k[x] ⊕ k)/Y` has slope at least `μ(k[x] ⊕ k) = 0`**: for `Z = i·rank`,
 every slope is `0` or `+∞`. So semistability cannot be tested on quotients alone. -/
-theorem slope_sumModule_le_of_epi :
-    ∀ ⦃Q : FGModuleCat.{u} k[X]⦄ (p : sumModule k ⟶ Q) [Epi p],
-      (rank k).slope (sumModule k) ≤ (rank k).slope Q := fun Q _ _ ↦ by
+theorem slope_sumModule_le_slope_cokernel :
+    ∀ ⦃Y : FGModuleCat.{u} k[X]⦄ (i : Y ⟶ sumModule k),
+      (rank k).slope (sumModule k) ≤ (rank k).slope (cokernel i) := fun _ i ↦ by
   rw [slope_sumModule]
-  exact zero_le_slope_rank k Q
+  exact zero_le_slope_rank k (cokernel i)
 
 end Rank
 
