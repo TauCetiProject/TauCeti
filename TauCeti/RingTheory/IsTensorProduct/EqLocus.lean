@@ -215,18 +215,13 @@ theorem lTensor_apply_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [Com
       exact hφ r hr.symm
     · rintro ⟨k, rfl⟩
       exact (φ.commutes k).symm
-  -- Both compatibilities are Mathlib's composition lemmas for `map` and the two inclusions.
+  -- Both compatibilities hold pointwise: each side sends `r` to `1 ⊗ φ r` and `s` to `s ⊗ 1`.
   have hright : f.toRingHom.comp (algebraMap R (S ⊗[K] R)) =
-      (algebraMap R (S ⊗[K] R)).comp φ.toRingHom := by
-    rw [Algebra.TensorProduct.algebraMap_eq_includeRight, AlgHom.toRingHom_eq_coe,
-      AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom, ← AlgHom.comp_toRingHom, hf,
-      Algebra.TensorProduct.map_comp_includeRight]
+      (algebraMap R (S ⊗[K] R)).comp φ.toRingHom :=
+    RingHom.ext fun r ↦ by simp [hf, Algebra.TensorProduct.right_algebraMap_apply]
   have hleft : f.toRingHom.comp (algebraMap S (S ⊗[K] R)) =
-      (algebraMap (S ⊗[K] R) (S ⊗[K] R)).comp (algebraMap S (S ⊗[K] R)) := by
-    rw [Algebra.TensorProduct.algebraMap_def, Algebra.algebraMap_self, Algebra.algebraMap_self,
-      RingHom.comp_id, RingHom.id_comp, AlgHom.toRingHom_eq_coe, hf,
-      Algebra.TensorProduct.map_comp_includeLeftRingHom,
-      AlgHom.id_toRingHom, RingHom.comp_id]
+      (algebraMap (S ⊗[K] R) (S ⊗[K] R)).comp (algebraMap S (S ⊗[K] R)) :=
+    RingHom.ext fun s ↦ by simp [hf]
   have hfixed := RingHom.eqLocus_eq_range_of_isPushout
     (R := K) (R' := S) (A := R) (B := R) (A' := S ⊗[K] R) (B' := S ⊗[K] R)
     hbase hright hleft
