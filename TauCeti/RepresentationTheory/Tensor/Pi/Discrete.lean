@@ -72,13 +72,13 @@ variable {R : Type*} [CommSemiring R] {G : Type*} [Monoid G] [TopologicalSpace G
 /-- **A finite tensor product of discrete modules with continuous orbit maps has locally constant
 orbit maps.** If `G` acts on every factor `M i` of a finite family of discrete modules with
 continuous orbit maps `g ↦ ρ i g m`, then for every `z ∈ ⨂[R] i, M i` the orbit map
-`g ↦ Representation.piTensorProduct ρ g z` is locally constant: on a pure tensor it factors
-through the continuous map `g ↦ (ρ i g (m i))ᵢ` into the discrete space `∀ i, M i`, and sums
-of pure tensors exhaust the tensor product. The conclusion needs no topology on the tensor
-product, so it applies to any topology put on it, in particular the discrete one. -/
+`g ↦ Representation.piTensorProduct ρ g z` is locally constant. The conclusion needs no topology
+on the tensor product, so it applies to any topology put on it, in particular the discrete one. -/
 theorem isLocallyConstant_piTensorProduct_apply (ρ : ∀ i, Representation R G (M i))
     (hρ : ∀ i (m : M i), Continuous fun g : G ↦ ρ i g m) (z : ⨂[R] i, M i) :
     IsLocallyConstant fun g : G ↦ piTensorProduct ρ g z := by
+  -- on a pure tensor the orbit map factors through the continuous map `g ↦ (ρ i g (m i))ᵢ` into
+  -- the discrete space `∀ i, M i`, and sums of pure tensors exhaust the tensor product
   induction z using PiTensorProduct.induction_on with
   | smul_tprod r m =>
     have hc : IsLocallyConstant fun g : G ↦ fun i ↦ ρ i g (m i) :=

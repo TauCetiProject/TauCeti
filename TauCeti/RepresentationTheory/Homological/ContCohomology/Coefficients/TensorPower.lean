@@ -42,6 +42,7 @@ iterated cup product of degree-one classes
 * `TauCeti.DiagonalTensorPower.mulTopPairing`, `TauCeti.DiagonalTensorPower.snocTopPairing`,
   `TauCeti.DiagonalTensorPower.tmulTopPairing`: concatenation, appending a factor and the tensor
   product of two factors as coefficient pairings `TauCeti.TopPairing` of discrete `G`-modules.
+* `TauCeti.DiagonalTensorPower.oneIso`: the identification `M ≅ M^{⊗1}` of discrete `G`-modules.
 
 ## Main results
 
@@ -81,12 +82,12 @@ instance : DiscreteTopology (DiagonalTensorPower G M h) := ⟨rfl⟩
 variable [TopologicalSpace G] [TopologicalSpace M] [DiscreteTopology M] [ContinuousSMul G M]
 
 /-- **The tensor powers of a discrete `G`-module are discrete `G`-modules**: the diagonal action on
-`M^{⊗h}` is continuous when the action on the discrete module `M` is. An element is a finite sum
-of integer multiples of pure tensors, and `g ↦ g • (x₀ ⊗ ⋯ ⊗ x_{h-1})` factors through the
-continuous map `g ↦ (g • x₀, …, g • x_{h-1})` to the discrete space `M^h`. -/
+`M^{⊗h}` is continuous when the action on the discrete module `M` is. -/
 instance continuousSMul : ContinuousSMul G (DiagonalTensorPower G M h) := by
   refine ⟨continuous_prod_of_discrete_right.2 fun t ↦ ?_⟩
-  -- the action is that of the tensor product of `h` copies of the action on `M`
+  -- the action is that of the tensor product of `h` copies of the action on `M`; on a pure tensor
+  -- `x₀ ⊗ ⋯ ⊗ x_{h-1}` the orbit map factors through the continuous map
+  -- `g ↦ (g • x₀, …, g • x_{h-1})` to the discrete space `M^h`
   have ht := Representation.isLocallyConstant_piTensorProduct_apply
     (fun _ : Fin h ↦ DistribMulAction.toModuleEnd ℤ (S := G) M)
     (fun _ _ ↦ continuous_id.smul continuous_const) ((equiv G M h).symm t)
@@ -150,6 +151,19 @@ theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing M G).bil x y = tmulPairin
 theorem tmulTopPairing_def :
     tmulTopPairing M G = ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing :=
   (rfl)
+
+variable (M G) in
+/-- The identification `M ≅ M^{⊗1}` (`TauCeti.DiagonalTensorPower.oneEquiv`) as an isomorphism of
+discrete `G`-modules. -/
+noncomputable def oneIso :
+    ofDiscreteModule ℤ G M ≅ ofDiscreteModule ℤ G (DiagonalTensorPower G M 1) :=
+  ofDiscreteModuleIso (oneEquiv G M).toIntLinearEquiv fun g x ↦ by
+    rw [AddEquiv.coe_toIntLinearEquiv, oneEquiv_smul]
+
+@[simp]
+theorem oneIso_hom_apply (x : M) : (oneIso M G).hom x = oneEquiv G M x := by
+  rw [oneIso, ofDiscreteModuleIso_hom]
+  exact ofDiscreteModuleMap_hom_apply _ _ x
 
 end Cup
 
