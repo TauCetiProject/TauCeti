@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Tilting.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.CotorsionPair.FiniteResolution
 import TauCeti.Algebra.Category.FGModuleCat.Approximation.AdditiveClosure
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 import TauCeti.CategoryTheory.ObjectProperty.Approximation.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Resolving.ExtOrthogonal
 
@@ -17,12 +18,14 @@ import TauCeti.CategoryTheory.ObjectProperty.Resolving.ExtOrthogonal
 
 For a tilting module `T` over an Artin algebra, the double perpendicular of `add T`
 consists of the modules with finite `add T`-coresolutions. A projective dimension bound
-on `T` bounds both the required length and the projective dimensions in this left class.
+on `T` bounds the required coresolution length.
 The two perpendiculars form a complete hereditary cotorsion pair with intersection `add T`.
 
 The tilting results only need a left Noetherian ring with right approximations by
 `add T` and, after the intersection formula, enough injectives in the finite module category.
-For cotilting, the dual regular module supplies the coseparator in the dual argument.
+For a cotilting module over an Artin algebra, the double perpendicular consists of
+the modules with finite `add T`-resolutions. An injective dimension bound on `T`
+bounds the required resolution length.
 
 ## References
 
@@ -74,12 +77,13 @@ theorem isCompleteHereditaryCotorsionPair (hT : T.IsClassicalTilting) :
     (additiveClosure T).positiveExtRightOrthogonal.{u}.positiveExtLeftOrthogonal.{u}
       |>.IsCompleteHereditaryCotorsionPair.{u}
         (additiveClosure T).positiveExtRightOrthogonal.{u} := by
-  obtain ⟨n, hd⟩ := (projectiveDimension_ne_top_iff T).1 hT.projectiveDimension_lt_top.ne
+  obtain ⟨n, hd⟩ := hT.exists_hasProjectiveDimensionLE
   exact (additiveClosure T).isCompleteHereditaryCotorsionPair_of_hasFiniteCoresolution.{u}
     (hT.exists_epi hfin) fun M ↦
       hasFiniteResolutionOfLength.le_hasFiniteResolution _
-        (hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal_additiveClosure.{u}
-          IsARCoresolving.exists_mono hd M)
+        ((additiveClosure T)
+          |>.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal.{u}
+            IsARCoresolving.exists_mono (hasProjectiveDimensionLE_of_additiveClosure hd) M)
 
 /-- A projective dimension bound on the tilting module bounds the length
 of the coresolution required for membership in the double perpendicular. -/
@@ -87,17 +91,16 @@ theorem hasFiniteCoresolutionOfLength_eq (hT : T.IsClassicalTilting)
     {n : ℕ} (hd : HasProjectiveDimensionLE T n) :
     ((additiveClosure T).op.hasFiniteResolutionOfLength n).unop =
       (additiveClosure T).positiveExtRightOrthogonal.{u}.positiveExtLeftOrthogonal.{u} := by
-  refine (additiveClosure T)
+  exact (additiveClosure T)
     |>.hasFiniteCoresolutionOfLength_eq_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{u}
-    (hT.exists_epi hfin) IsARCoresolving.exists_mono (fun X hX ↦ ?_)
-  exact (projectiveDimension_le_iff X n).1
-    ((projectiveDimension_le_of_additiveClosure hX).trans ((projectiveDimension_le_iff T n).2 hd))
+    (hT.exists_epi hfin) IsARCoresolving.exists_mono
+    (hasProjectiveDimensionLE_of_additiveClosure hd)
 
 /-- Finite coresolutions by `add T` characterize the double perpendicular. -/
 theorem hasFiniteCoresolution_eq (hT : T.IsClassicalTilting) :
     (additiveClosure T).op.hasFiniteResolution.unop =
       (additiveClosure T).positiveExtRightOrthogonal.{u}.positiveExtLeftOrthogonal.{u} := by
-  obtain ⟨n, hd⟩ := (projectiveDimension_ne_top_iff T).1 hT.projectiveDimension_lt_top.ne
+  obtain ⟨n, hd⟩ := hT.exists_hasProjectiveDimensionLE
   refine le_antisymm
     ((additiveClosure T)
       |>.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{u}) ?_
@@ -141,12 +144,13 @@ theorem isCompleteHereditaryCotorsionPair (hT : T.IsClassicalCotilting hf) :
     (additiveClosure T).positiveExtLeftOrthogonal.{u}.IsCompleteHereditaryCotorsionPair.{u}
       (additiveClosure T).positiveExtLeftOrthogonal.{u}.positiveExtRightOrthogonal.{u} := by
   have := IsArtinianRing.of_finite R A
-  obtain ⟨n, hd⟩ := (injectiveDimension_ne_top_iff T).1 hT.injectiveDimension_lt_top.ne
+  obtain ⟨n, hd⟩ := hT.exists_hasInjectiveDimensionLE
   exact (additiveClosure T).isCompleteHereditaryCotorsionPair_of_hasFiniteResolution.{u}
     hT.exists_mono fun M ↦
       hasFiniteResolutionOfLength.le_hasFiniteResolution _
-        (hasFiniteResolutionOfLength_positiveExtLeftOrthogonal_additiveClosure.{u}
-          IsARResolving.exists_epi hd M)
+        ((additiveClosure T)
+          |>.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal.{u}
+            IsARResolving.exists_epi (hasInjectiveDimensionLE_of_additiveClosure hd) M)
 
 /-- An injective dimension bound on the cotilting module bounds the length
 of the resolution required for membership in the double perpendicular. -/
@@ -156,11 +160,9 @@ theorem hasFiniteResolutionOfLength_eq (hT : T.IsClassicalCotilting hf)
     (additiveClosure T).hasFiniteResolutionOfLength n =
       (additiveClosure T).positiveExtLeftOrthogonal.{u}.positiveExtRightOrthogonal.{u} := by
   have := IsArtinianRing.of_finite R A
-  refine (additiveClosure T)
+  exact (additiveClosure T)
     |>.hasFiniteResolutionOfLength_eq_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{u}
-    hT.exists_mono IsARResolving.exists_epi (fun X hX ↦ ?_)
-  exact (injectiveDimension_le_iff X n).1
-    ((injectiveDimension_le_of_additiveClosure hX).trans ((injectiveDimension_le_iff T n).2 hd))
+    hT.exists_mono IsARResolving.exists_epi (hasInjectiveDimensionLE_of_additiveClosure hd)
 
 /-- Finite resolutions by `add T` characterize the double perpendicular. -/
 theorem hasFiniteResolution_eq (hT : T.IsClassicalCotilting hf) :
@@ -168,7 +170,7 @@ theorem hasFiniteResolution_eq (hT : T.IsClassicalCotilting hf) :
     (additiveClosure T).hasFiniteResolution =
       (additiveClosure T).positiveExtLeftOrthogonal.{u}.positiveExtRightOrthogonal.{u} := by
   have := IsArtinianRing.of_finite R A
-  obtain ⟨n, hd⟩ := (injectiveDimension_ne_top_iff T).1 hT.injectiveDimension_lt_top.ne
+  obtain ⟨n, hd⟩ := hT.exists_hasInjectiveDimensionLE
   refine le_antisymm
     ((additiveClosure T)
       |>.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{u}) ?_

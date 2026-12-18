@@ -10,6 +10,7 @@ import TauCeti.Algebra.Category.FGModuleCat.Approximation.AdditiveClosure
 import TauCeti.Algebra.Category.FGModuleCat.Approximation.Tilting
 import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Injective
 import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 import TauCeti.RingTheory.Artinian.Subalgebra
 
 /-!
@@ -17,8 +18,9 @@ import TauCeti.RingTheory.Artinian.Subalgebra
 
 For an Artin algebra, taking the double Ext perpendicular identifies tilting additive
 classes of projective dimension at most `n` with contravariantly finite resolving
-subcategories of the same bound. The inverse takes the Ext-injectives in the subcategory.
-The dual bijection uses the Ext-projectives in a coresolving subcategory.
+subcategories of the same bound. Dually, cotilting additive classes of injective
+dimension at most `n` correspond to covariantly finite coresolving subcategories
+of the same bound.
 
 All object properties and dimensions are computed in `FGModuleCat`. Working with additive
 closures avoids choosing representatives or multiplicities of indecomposable summands.
@@ -47,9 +49,11 @@ section Tilting
 
 variable (R : Type v) [CommRing R] [IsArtinianRing R] [Algebra R A] [Module.Finite R A]
 
-/-- The bounded Auslander–Reiten correspondence for tilting modules, on additive classes.
-The inverse sends `P` to its Ext-injectives `P ⊓ P.positiveExtRightOrthogonal`. -/
-theorem boundedTiltingCorrespondence (n : ℕ) :
+/-- The bounded Auslander–Reiten correspondence for tilting modules. The double
+perpendicular bijects their additive classes with contravariantly finite resolving
+subcategories of the same projective dimension bound. -/
+theorem bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosure_tilting
+    (n : ℕ) :
     letI := IsArtinianRing.of_finite R A
     Set.BijOn (fun Q : ObjectProperty (FGModuleCat.{u} A) ↦
         Q.positiveExtRightOrthogonal.{u}.positiveExtLeftOrthogonal.{u})
@@ -70,8 +74,9 @@ theorem boundedTiltingCorrespondence (n : ℕ) :
     exact ⟨h.isARResolving, h.isContravariantlyFinite,
       fun _ hX ↦ ((additiveClosure T).positiveExtRightOrthogonal.{u})
         |>.hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength.{u}
-          (hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal_additiveClosure.{u}
-            IsARCoresolving.exists_mono hd) hX⟩
+          ((additiveClosure T)
+            |>.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal.{u}
+              IsARCoresolving.exists_mono (hasProjectiveDimensionLE_of_additiveClosure hd)) hX⟩
   · apply Set.LeftInvOn.injOn (f₁' := fun P : ObjectProperty (FGModuleCat.{u} A) ↦
       P ⊓ P.positiveExtRightOrthogonal.{u})
     rintro _ ⟨T, hT, -, rfl⟩
@@ -95,9 +100,11 @@ variable {R : Type v} [CommRing R] [IsArtinianRing R] [Small.{u} R]
   {E : Type u} [AddCommGroup E] [Module R E] {f : R ⧸ Ring.jacobson R →ₗ[R] E}
   (hf : IsInjectiveEnvelope f)
 
-/-- The bounded Auslander–Reiten correspondence for cotilting modules, on additive classes.
-The inverse sends `P` to its Ext-projectives `P ⊓ P.positiveExtLeftOrthogonal`. -/
-theorem boundedCotiltingCorrespondence (n : ℕ) :
+/-- The bounded Auslander–Reiten correspondence for cotilting modules. The double
+perpendicular bijects their additive classes with covariantly finite coresolving
+subcategories of the same injective dimension bound. -/
+theorem bijOn_positiveExtLeftOrthogonal_positiveExtRightOrthogonal_additiveClosure_cotilting
+    (n : ℕ) :
     letI := IsArtinianRing.of_finite R A
     Set.BijOn (fun Q : ObjectProperty (FGModuleCat.{u} A) ↦
         Q.positiveExtLeftOrthogonal.{u}.positiveExtRightOrthogonal.{u})
@@ -112,8 +119,9 @@ theorem boundedCotiltingCorrespondence (n : ℕ) :
     exact ⟨h.isARCoresolving, h.isCovariantlyFinite,
       fun _ hX ↦ ((additiveClosure T).positiveExtLeftOrthogonal.{u})
         |>.hasInjectiveDimensionLE_of_hasFiniteResolutionOfLength.{u}
-          (hasFiniteResolutionOfLength_positiveExtLeftOrthogonal_additiveClosure.{u}
-            IsARResolving.exists_epi hd) hX⟩
+          ((additiveClosure T)
+            |>.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal.{u}
+              IsARResolving.exists_epi (hasInjectiveDimensionLE_of_additiveClosure hd)) hX⟩
   · apply Set.LeftInvOn.injOn (f₁' := fun P : ObjectProperty (FGModuleCat.{u} A) ↦
       P ⊓ P.positiveExtLeftOrthogonal.{u})
     rintro _ ⟨T, hT, -, rfl⟩
