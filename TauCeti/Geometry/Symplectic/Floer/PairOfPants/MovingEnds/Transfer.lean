@@ -279,6 +279,14 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
+/-- The jet coefficient of the transfer along the output end of a sphere with moving input ends is
+that along the output end of the pair of pants: it does not depend on the domain. -/
+@[simp]
+theorem transferCoeff_movingEndsOutputBandChart (c : ι → ℂ) (ρ β : ℝ × ℝ → ℝ) :
+    (movingEndsOutputBandChart c).transferCoeff (V := V) ρ β =
+      (positiveEndBandChart inf).transferCoeff ρ β := by
+  rw [movingEndsOutputBandChart, ConformalBandChart.transferCoeff_ofAeMem]
+
 /-- **The jet coefficients of the transfers along the output end are bounded uniformly in the
 height.** If every center satisfies `|c i| ≤ 2 exp (2π)`, the jet coefficients of the transfers
 along the output end of the sphere with moving input ends, for its cylindrical weight, with the end
@@ -291,7 +299,7 @@ theorem exists_forall_norm_transferCoeff_movingEndsOutputBandChart_endCutoff_le
   obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound inf
   set B' := max B √(4 * Fintype.card ι + 1)
   refine ⟨2 * π * B' + 2 * π * B' + 2 * B', by positivity, fun T hT ζ ↦ ?_⟩
-  rw [movingEndsOutputBandChart, ConformalBandChart.transferCoeff_ofAeMem]
+  rw [transferCoeff_movingEndsOutputBandChart]
   refine norm_transferCoeff_positiveEndBandChart_le_of_bound inf (fun z hz ↦ ?_) ζ
   obtain ⟨h₁, -, h₃⟩ := hB T (by linarith) z hz
   refine ⟨h₁.trans (le_max_left _ _), ?_, h₃.trans (le_max_left _ _)⟩

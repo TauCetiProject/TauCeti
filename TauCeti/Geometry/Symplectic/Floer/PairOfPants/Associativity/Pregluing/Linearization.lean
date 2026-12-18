@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Linearization
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.W1p
 
 /-!
 # Uniformly bounded right inverses along the associativity family pre-glued at its output end
@@ -27,12 +28,16 @@ The Newton iteration that corrects `w_R` to a solution needs more: a right inver
 whose norm does not depend on `R`.
 
 This file proves that if `D_u` and the linearized operator `D_v` of the end datum along `v` have
-bounded right inverses, then so does `D_{w_R}` for every large `R`, with a bound independent of `R`
+bounded right inverses, then so does `D_{w_R}` for every large `R`, with a bound independent of `R`,
+on `W^{1,2}`
 (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_associativity`,
-in the namespace `TauCeti.SymplecticForm`). It is the linear gluing at the output end of a sphere
-with moving input ends,
-`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds` in
-the same namespace, applied to the configuration at `τ`:
+in the namespace `TauCeti.SymplecticForm`) and on `W^{1,p}` for `2 ≤ p < ∞`, the Sobolev setting
+of the Newton iteration
+(`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_associativity`).
+These are the linear gluing at the output end of a sphere with moving input ends,
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds` and
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_movingEnds` in the
+same namespace, applied to the configuration at `τ`:
 
 * the configuration has nonzero scales, disjoint input discs and centers in the disc
   `|w| ≤ 2 exp (2π)`
@@ -43,8 +48,7 @@ the same namespace, applied to the configuration at `τ`:
   (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`), whose end
   Hamiltonian in the positive end chart is `H'(t, y) = -Hout(-t, y)`.
 
-The target is a symplectic vector space. The input ends of the family and the Newton iteration are
-not treated here.
+The target is a symplectic vector space. The input ends of the family are not treated here.
 
 ## References
 
@@ -193,6 +197,147 @@ theorem
     (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp (by simpa only [hE] using hvF)
     (by simpa only [hE] using hvB) hκ hux' (by simpa only [hE] using hdux') hvx'
     (by simpa only [hE] using hdvx') hM hQu (by simpa only [hE] using hQv)
+  -- The Hamiltonians of the datum with output Hamiltonian `Hout` have period one.
+  rcases eq_or_ne q inf with rfl | hq
+  · simpa using hHout
+  · rw [Pi.single_eq_of_ne hq]
+    exact fun _ ↦ rfl
+
+/-- **Uniformly bounded right inverses on `W^{1,p}` along the associativity family pre-glued at its
+output end.** Let `2 ≤ p < ∞`, let the Hamiltonians `H i`, `Hout`, `G` and `G'` be jointly `C²` of
+period one, let `L > 4`, and let `K_τ` be the associativity family at the parameter `τ`, on the
+sphere minus the centers `c_i`, with output-end chart `φ'_∞`. Let `J` be `C¹` on the sphere minus
+the centers jointly with the target point and equal beyond the height `R₁` of `φ'_∞` to the `C¹`
+family `J_∞(t)`. Let `u` be `C¹` on the sphere minus the centers and solve the Floer equation of
+`K_τ` beyond the height `R₁` of the output end, and let `v` be a `C¹` Floer cylinder for `J_∞(t)`
+and the end Hamiltonian `H'(t, y) = -Hout(-t, y)`, of period one in `t`, with bounded
+coefficients. Suppose that `u ∘ φ'_∞` converges in `C¹` at the exponential rate `κ > 0` to an orbit
+`x` of `H'` as `s → ∞`, and `v` as `s → -∞`, and that the coefficient field of `D_u` is
+essentially bounded. If the realizations `D_u : W^{1,p}_0 → Lᵖ(ρ ds dt)`, on the sphere minus the
+centers for the weight `ρ = TauCeti.Floer.movingEndsWeight`, and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have
+bounded right inverses, then there is a constant `C₁` such that for every large gluing parameter
+`R` the linearized operator of `K_τ` along `w_R = preglueEnd ∞ x u v R` on `W^{1,p}_0` has a right
+inverse of norm at most `C₁`. For `p > 2` these are the right inverses that the gluing theorem
+`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativity` takes as its
+hypothesis. -/
+theorem
+    exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_associativity
+    (ω : SymplecticForm V) (hL : 4 < L) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ 2 (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ 2 (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ 2 (uncurry G'))
+    {Jout : ℝ → V → AlmostComplexStructure V}
+    (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    {R₁ : ℝ} (hJoutq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    (hFout : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
+      (ω.perturbedFDeriv
+        (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jout p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p y ↦ -Hout (-p.2) y) v z = 0)
+    {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jout p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p y ↦ -Hout (-p.2) y) v ζ‖ ≤ Bv)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart inf) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart inf) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t))‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t))‖ ≤ C * Real.exp (κ * s))
+    (hM : MemLp (ω.floerConformalJetCoeff
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u) ∞ (volume.restrict {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    {Qu : Lp V p (ConformalSobolev.areaMeasure {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))) →L[ℝ]
+      ConformalSobolev.W1p V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) p}
+    (hQu : (ω.floerConformalW1pOperator {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+      u).comp Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Jout p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p y ↦ -Hout (-p.2) y) v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C₁, ∀ᶠ R in atTop, ∃ Q : Lp V p (ConformalSobolev.areaMeasure {z : ℝ × ℝ |
+        ∀ i, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+          (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))) →L[ℝ]
+        ConformalSobolev.W1p V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+          (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) p,
+      (ω.floerConformalW1pOperator {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+        (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)) p
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦
+          associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
+        (preglueEnd inf x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
+  obtain ⟨-, -, hout⟩ :=
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
+      (by linarith) τ
+  -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
+  -- `H'(t, y) = -Hout(-t, y)`.
+  have hE (t : ℝ) : positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
+    funext y
+    simp [positiveEndHamiltonian_apply, endSign_inf]
+  -- Beyond the height `2` of the output end the family is the pair-of-pants datum of `Hout`.
+  have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
+      associativityPerturbation H Hout G G' L τ
+          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) =
+        pairOfPantsPerturbation (Pi.single inf Hout)
+          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
+    refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (by linarith) τ hHout ?_
+    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    linarith
+  -- The structures on the output end have period one, as the end chart does.
+  have hJoutp : Periodic Jout 1 := fun t ↦ by
+    rw [← hJoutq (max R₁ 3, t + 1) (le_max_left _ _), ← hJoutq (max R₁ 3, t) (le_max_left _ _),
+      positiveEndChart_add_one]
+  refine exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_movingEnds
+    ω (H := Pi.single inf Hout) (fun q ↦ ?_) (by simpa using hHouts) hJout hJoutp
+    (fun i ↦ by linarith [hout i,
+      norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)])
+    (fun z hz ↦ hJ z hz) (T₀ := max R₁ 3) ((by norm_num : (2 : ℝ) ≤ 3).trans (le_max_right _ _))
+    (fun ζ hζ ↦ hJoutq ζ ((le_max_left _ _).trans hζ))
+    (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
+      hL hz y 1)
+    (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
+      hL hz y Complex.I)
+    (fun ζ hζ ↦ by simp only [hK ζ ((le_max_right _ _).trans hζ), and_self])
+    (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ ((le_max_left _ _).trans hζ)) hv hvp
+    (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
+    (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM hp hpt hQu
+    (by simpa only [hE] using hQv)
   -- The Hamiltonians of the datum with output Hamiltonian `Hout` have period one.
   rcases eq_or_ne q inf with rfl | hq
   · simpa using hHout
