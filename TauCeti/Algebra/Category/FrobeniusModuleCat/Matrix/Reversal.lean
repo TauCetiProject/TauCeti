@@ -169,10 +169,9 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
       exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
   functor_unitIso_comp A := hom_ext (by
     erw [comp_val, reverse_map_val, id_val]
-    change (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val *
-      (reverseReverseIso σ A).inv.val = _
-    erw [reverseReverseIso_inv_val, reverseReverseIso_hom_val]
-    exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
+    exact (congrArg₂ (fun x y : Matrix (Fin A.size) (Fin A.size) R ↦ x * y)
+      (reverseReverseIso_hom_val σ.symm ((reverse σ).obj A))
+      (reverseReverseIso_inv_val σ A)).trans (Matrix.one_mul _))
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
