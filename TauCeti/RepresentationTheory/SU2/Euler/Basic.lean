@@ -43,6 +43,7 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
   `0 ≤ β ≤ π`, `-2π ≤ γ < 2π`.
 * `TauCeti.SU2.bijOn_euler`: on `eulerBox` the Euler map is a bijection onto the elements whose
   top row has two nonzero entries.
+* `TauCeti.SU2.continuous_euler`: the Euler parametrization is continuous.
 
 One angle ranges over an interval of length `4π`: shifting `γ` by `2π` negates the underlying
 matrix of `euler α β γ`, and shifting it by `4π` restores it.
@@ -402,5 +403,19 @@ theorem bijOn_euler :
         subst β
         exact hg (by simp [euler_topLeft, Real.cos_pi_div_two])
     exact ⟨(α, β, γ), mem_eulerBox.mpr ⟨hα, hb, hγ⟩, rfl⟩
+
+/-! ### Continuity -/
+
+/-- The middle Euler factor depends continuously on its angle. -/
+@[fun_prop]
+theorem continuous_eulerMiddle : Continuous eulerMiddle := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, coe_eulerMiddle]
+  fun_prop
+
+/-- The Euler parametrization is continuous in the three angles. -/
+theorem continuous_euler : Continuous fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2 := by
+  simp only [euler_def]
+  fun_prop
 
 end TauCeti.SU2
