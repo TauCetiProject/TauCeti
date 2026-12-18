@@ -28,6 +28,8 @@ no algebraic-closure descent is needed.
 * `projectiveLine.eq_toUnit_comp`: a morphism equals its constant value at any rational point.
 * `projectiveLine.existsUnique_constant`: the unique constant through which a morphism factors.
 * `projectiveLine.eq_one_of_comp_eq_one`: a pointed morphism is trivial.
+* `projectiveLine.homEquiv_symm_map_comp_eq`: rational evaluations of a represented family over
+  the projective line have equal images in an abelian variety.
 * `AbelianVariety.isAlbanese_projectiveLine`: the trivial abelian variety is an Albanese variety.
 
 ## References
@@ -38,7 +40,7 @@ no algebraic-closure descent is needed.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -56,11 +58,6 @@ variable {k : Type u} [CommRing k]
 /-- The Laurent-parameter scheme as an object over the coefficient scheme. -/
 private noncomputable abbrev torusOver (k : Type u) [CommRing k] : Over (Spec (.of k)) :=
   Over.mk (scalingToBase k)
-
-/-- The native infinity section as a morphism in the over category. -/
-private noncomputable def infinityOver (k : Type u) [CommRing k] :
-    𝟙_ (Over (Spec (.of k))) ⟶ toOver k :=
-  Over.homMk (infinitySection k) (infinitySection_over k)
 
 /-- The section `[1 : 1]` as a morphism in the over category. -/
 private noncomputable def oneOver (k : Type u) [CommRing k] :
@@ -90,9 +87,11 @@ private lemma scalingOver_at_unit :
   exact scaling_at_unit k
 
 private lemma scalingOver_fixes_infinity :
-    lift (toUnit (torusOver k) ≫ infinityOver k) (𝟙 (torusOver k)) ≫ scalingOver k =
-      toUnit (torusOver k) ≫ infinityOver k := by
+    lift (toUnit (torusOver k) ≫ chartOrigin k 1) (𝟙 (torusOver k)) ≫ scalingOver k =
+      toUnit (torusOver k) ≫ chartOrigin k 1 := by
   apply Over.OverMorphism.ext
+  simp only [Over.comp_left, Over.lift_left, Over.toUnit_left, Over.id_left,
+    chartOrigin_left, polynomialPoint_zero, scalingOver, Over.homMk_left]
   exact scaling_fixes_infinity k
 
 private lemma scalingOver_at_one :
@@ -118,8 +117,8 @@ private lemma scalingOver_comp (A : AbelianVariety k) (f : toOver k ⟶ A.toOver
       toUnit (toOver k) ≫ η[A.toOver] := by
     simp only [d, MonObj.comp_mul, GrpObj.comp_inv, ← Category.assoc,
       scalingOver_at_unit, lift_fst, Category.id_comp, mul_inv_cancel, Hom.one_def]
-  have h := eq_snd_comp_lift_comp d (infinityOver k) (unitOver k) η[A.toOver] hd
-  have hf : lift (toUnit (torusOver k) ≫ infinityOver k) (𝟙 (torusOver k)) ≫ d = 1 := by
+  have h := eq_snd_comp_lift_comp d (chartOrigin k 1) (unitOver k) η[A.toOver] hd
+  have hf : lift (toUnit (torusOver k) ≫ chartOrigin k 1) (𝟙 (torusOver k)) ≫ d = 1 := by
     simp only [d, MonObj.comp_mul, GrpObj.comp_inv, ← Category.assoc,
       scalingOver_fixes_infinity, lift_fst, mul_inv_cancel]
   have hd1 : d = 1 := by rw [h, hf, MonObj.comp_one]
@@ -154,9 +153,9 @@ lemma eq_toUnit_comp (A : AbelianVariety k) (f : toOver k ⟶ A.toOver)
 constant. -/
 lemma existsUnique_constant (A : AbelianVariety k) (f : toOver k ⟶ A.toOver) :
     ∃! c : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver, f = toUnit (toOver k) ≫ c := by
-  refine ⟨infinityOver k ≫ f, eq_toUnit_comp A f (infinityOver k), ?_⟩
+  refine ⟨chartOrigin k 1 ≫ f, eq_toUnit_comp A f (chartOrigin k 1), ?_⟩
   intro c hc
-  have h := congrArg (fun g ↦ infinityOver k ≫ g) hc
+  have h := congrArg (fun g ↦ chartOrigin k 1 ≫ g) hc
   simpa only [← Category.assoc, comp_toUnit, toUnit_unit, Category.id_comp] using h.symm
 
 /-- Every pointed morphism from the native projective line to an abelian variety is trivial. -/
@@ -164,6 +163,22 @@ lemma eq_one_of_comp_eq_one (A : AbelianVariety k)
     {p : 𝟙_ (Over (Spec (.of k))) ⟶ toOver k} (f : toOver k ⟶ A.toOver)
     (hf : p ≫ f = η[A.toOver]) : f = 1 :=
   AbelianVariety.eq_one_of_toUnit_comp_eq hf (p ≫ f) (eq_toUnit_comp A f p).symm
+
+/-- Two evaluations of a represented family on the projective line agree after composing
+with a morphism from its representing scheme to an abelian variety. -/
+theorem homEquiv_symm_map_comp_eq
+    {F : (Over (Spec (.of k)))ᵒᵖ ⥤ Type*} {H : Over (Spec (.of k))}
+    (e : F.RepresentableBy H)
+    (A : AbelianVariety k) (a : H ⟶ A.toOver)
+    (D : F.obj (op (projectiveLine.toOver k)))
+    (x y : 𝟙_ (Over (Spec (.of k))) ⟶ projectiveLine.toOver k) :
+    e.homEquiv.symm (F.map x.op D) ≫ a =
+      e.homEquiv.symm (F.map y.op D) ≫ a := by
+  rw [← Functor.RepresentableBy.comp_homEquiv_symm e D x,
+    ← Functor.RepresentableBy.comp_homEquiv_symm e D y, Category.assoc, Category.assoc]
+  obtain ⟨c, hc, _⟩ := projectiveLine.existsUnique_constant A (e.homEquiv.symm D ≫ a)
+  rw [hc]
+  simp only [← Category.assoc, comp_toUnit, toUnit_unit, Category.id_comp]
 
 end projectiveLine
 

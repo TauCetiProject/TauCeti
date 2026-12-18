@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.RingHom.FiniteLocallyFree
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 import TauCeti.RingTheory.Spectrum.Prime.Finite
 
 /-!
@@ -414,5 +415,35 @@ theorem Scheme.Hom.finrank_eq_finrank_pullback_fromSpecResidueField
       rw [← pullbackSymmetry_hom_comp_fst g r, Scheme.Hom.finrank_comp_left_of_isIso]
     _ = Module.finrank (S.residueField p) Γ(pullback r g, ⊤) :=
       Scheme.Hom.finrank_eq_finrank_of_field (K := S.residueField p) (pullback.fst r g) hg q
+
+/-- Base change preserves the length of the residue-field fiber of a finite morphism. -/
+theorem _root_.CategoryTheory.IsPullback.finrank_fiberToSpecResidueField
+    {Z : Scheme.{u}} {a : Z ⟶ X} {f : X ⟶ S}
+    {b : Z ⟶ Y} {g : Y ⟶ S} [IsFinite f] (h : IsPullback a b f g) (y : Y) :
+    (b.fiberToSpecResidueField y).finrank (IsLocalRing.closedPoint (Y.residueField y)) =
+      (f.fiberToSpecResidueField (g y)).finrank
+        (IsLocalRing.closedPoint (S.residueField (g y))) := by
+  have h' := isPullback_fiberToSpecResidueField_of_isPullback h y
+  exact (Scheme.Hom.finrank_of_isPullback _ _ (f.fiberToSpecResidueField (g y)) _ h' _).trans
+      (congrArg _ (Subsingleton.elim _ _))
+
+/-- The fiber length of an affine algebra map is the dimension of its algebraic fiber. -/
+theorem Scheme.Hom.finrank_fiberToSpecResidueField_SpecMap_algebraMap
+    (R A : Type u) [CommRing R] [CommRing A]
+    [Algebra R A] [Module.Finite R A] (p : PrimeSpectrum R)
+    (y : Spec ((Spec (.of R)).residueField p)) :
+    ((Spec.map (CommRingCat.ofHom (algebraMap R A))).fiberToSpecResidueField p).finrank y =
+      Module.finrank p.asIdeal.ResidueField (p.asIdeal.Fiber A) := by
+  let e := Spec.fiberToSpecResidueFieldIso R A p
+  let g := Spec.map (CommRingCat.ofHom (algebraMap p.asIdeal.ResidueField (p.asIdeal.Fiber A)))
+  have : IsFinite g := (IsFinite.SpecMap_iff _).mpr
+    (RingHom.finite_algebraMap.mpr (inferInstance : Module.Finite _ _))
+  have : IsIso e.hom.left := inferInstance
+  have : IsIso e.hom.right := inferInstance
+  have h := Scheme.Hom.finrank_of_isPullback e.hom.left _ g e.hom.right
+    (IsPullback.of_horiz_isIso ⟨e.hom.w⟩) y
+  let x : PrimeSpectrum p.asIdeal.ResidueField := e.hom.right y
+  exact h.trans ((Scheme.Hom.finrank_SpecMap_algebraMap _ _ x).trans
+    (congrFun (Module.rankAtStalk_eq_finrank_of_free (M := p.asIdeal.Fiber A)) x))
 
 end AlgebraicGeometry
