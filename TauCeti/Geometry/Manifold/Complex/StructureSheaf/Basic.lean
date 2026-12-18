@@ -34,7 +34,13 @@ On a complex curve, these sections are precisely the manifold-differentiable fun
 
 On a compact connected complex manifold, the constant-section map is an algebra
 isomorphism `ℂ ≃ₐ[ℂ] H⁰(X, 𝒪)`. The inverse is evaluation at any point, independently of
-which point is chosen. In particular, the space of global sections has dimension one.
+which point is chosen. In particular, the space of global sections has dimension one, its only
+character is point evaluation (`instUniqueGlobalSectionsAlgHom`), and point evaluation is not
+injective when the manifold has at least two points (`not_injective_evalTopAlgHom`).
+
+In general, `globalSectionsContMDiffMapEquiv` identifies global sections with the bundled analytic
+functions `C^ω⟮I, X; ℂ⟯`, and on a discrete space `globalSectionsEquivPi` identifies them with all
+functions `X → ℂ`.
 
 The function coercions and algebra instance use the bundled analytic-map representation.
 Pointwise computation is provided by section evaluation lemmas, and restriction along inclusions of
@@ -866,8 +872,74 @@ end holomorphicStructureSheafModules
 
 namespace holomorphicStructureSheaf
 
+variable {I X} in
+/-- A global section of the structure sheaf is complex analytic as a function on `X`. -/
+theorem contMDiff_top (f : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
+    ContMDiff I 𝓘(ℂ) ω (fun x : X ↦ f ⟨x, trivial⟩) :=
+  (contMDiff f).comp (I' := I)
+    ((TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) (I' := I) ⊤ _).mp contMDiff_id)
+
+/-- Global sections of the holomorphic structure sheaf are isomorphic as a `ℂ`-algebra to the
+bundled global complex analytic functions `C^ω⟮I, X; ℂ⟯`. -/
+def globalSectionsContMDiffMapEquiv :
+    (holomorphicStructureSheaf I X).obj.obj (op ⊤) ≃ₐ[ℂ] C^ω⟮I, X; ℂ⟯ where
+  toFun f := ⟨fun x ↦ f ⟨x, trivial⟩, contMDiff_top f⟩
+  invFun g := ofContMDiff (fun x : (⊤ : Opens X) ↦ g x.val)
+    (g.contMDiff.comp contMDiff_subtypeVal)
+  left_inv _ := ext fun x ↦ ofContMDiff_apply (I := I) _ _ x
+  right_inv g := ContMDiffMap.ext fun x ↦ ofContMDiff_apply (I := I)
+    (fun y : (⊤ : Opens X) ↦ g y.val) (g.contMDiff.comp contMDiff_subtypeVal) ⟨x, trivial⟩
+  map_mul' f g := ContMDiffMap.ext fun x ↦ mul_apply (I := I) f g ⟨x, trivial⟩
+  map_add' f g := ContMDiffMap.ext fun x ↦ add_apply (I := I) f g ⟨x, trivial⟩
+  map_smul' c f := ContMDiffMap.ext fun x ↦ smul_apply (I := I) c f ⟨x, trivial⟩
+
+/-- The analytic function associated with a global section has the same values. -/
+@[simp]
+theorem globalSectionsContMDiffMapEquiv_apply
+    (f : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) (x : X) :
+    (DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (globalSectionsContMDiffMapEquiv I X) f : C^ω⟮I, X; ℂ⟯) x = f ⟨x, trivial⟩ :=
+  (rfl)
+
+/-- The global section associated with an analytic function has the same values. -/
+@[simp]
+theorem globalSectionsContMDiffMapEquiv_symm_apply
+    (g : C^ω⟮I, X; ℂ⟯) (x : (⊤ : Opens X)) :
+    (globalSectionsContMDiffMapEquiv I X).symm g x = g x.val :=
+  ofContMDiff_apply (I := I) _ _ x
+
+/-- On a discrete charted space, every function `X → ℂ` is complex analytic, identifying global
+sections of the holomorphic structure sheaf with `X → ℂ` as a `ℂ`-algebra. -/
+def globalSectionsEquivPi [DiscreteTopology X] :
+    (holomorphicStructureSheaf I X).obj.obj (op ⊤) ≃ₐ[ℂ] (X → ℂ) where
+  toFun f x := f ⟨x, trivial⟩
+  invFun g := ofContMDiff (fun x : (⊤ : Opens X) ↦ g x.val) contMDiff_of_discreteTopology
+  left_inv _ := ext fun x ↦ ofContMDiff_apply (I := I) _ _ x
+  right_inv _ := funext fun x ↦ ofContMDiff_apply (I := I) _ _ ⟨x, trivial⟩
+  map_mul' f g := funext fun x ↦ mul_apply (I := I) f g ⟨x, trivial⟩
+  map_add' f g := funext fun x ↦ add_apply (I := I) f g ⟨x, trivial⟩
+  map_smul' c f := funext fun x ↦ smul_apply (I := I) c f ⟨x, trivial⟩
+
+/-- The function on a discrete space associated with a global section has the same values. -/
+@[simp]
+theorem globalSectionsEquivPi_apply [DiscreteTopology X]
+    (f : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) (x : X) :
+    (DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (globalSectionsEquivPi I X) f : X → ℂ) x = f ⟨x, trivial⟩ :=
+  (rfl)
+
+/-- The global section associated with a function on a discrete space has the same values. -/
+@[simp]
+theorem globalSectionsEquivPi_symm_apply [DiscreteTopology X]
+    (g : X → ℂ) (x : (⊤ : Opens X)) :
+    (globalSectionsEquivPi I X).symm g x = g x.val :=
+  ofContMDiff_apply (I := I) _ _ x
+
 variable [I.Boundaryless] [IsManifold I 1 X] [CompactSpace X] [PreconnectedSpace X]
-  [Nonempty X]
+
+section Nonempty
+
+variable [Nonempty X]
 
 /-- On a nonempty compact connected complex manifold, every global holomorphic section
 is a unique constant section. -/
@@ -878,11 +950,8 @@ theorem algebraMap_bijective :
     simpa only [algebraMap_apply] using
       congrArg (fun f ↦ f ⟨Classical.arbitrary X, trivial⟩) h
   · intro f
-    have hf : ContMDiff I 𝓘(ℂ) ω (fun x : X ↦ f ⟨x, trivial⟩) := by
-      apply (contMDiff f).comp (I' := I)
-      apply (TauCeti.ContMDiff.subtypeVal_comp_iff (I := I) (I' := I) ⊤ _).mp
-      exact contMDiff_id
-    obtain ⟨c, hc⟩ := (hf.mdifferentiable (by simp)).exists_eq_const_of_compactSpace
+    obtain ⟨c, hc⟩ :=
+      ((contMDiff_top f).mdifferentiable (by simp)).exists_eq_const_of_compactSpace
     refine ⟨c, holomorphicStructureSheaf.ext fun x ↦ ?_⟩
     rw [algebraMap_apply]
     exact (congrFun hc x).symm
@@ -917,6 +986,23 @@ theorem finrank_globalSections :
     Module.finrank ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) = 1 := by
   rw [← (globalSectionsEquiv I X).toLinearEquiv.finrank_eq]
   exact Module.finrank_self ℂ
+
+/-- On a nonempty compact connected boundaryless complex manifold, the only character of
+`𝒪_X(⊤)` is point evaluation, at any point. -/
+instance instUniqueGlobalSectionsAlgHom :
+    Unique ((holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) where
+  default := evalTopAlgHom I X (Classical.arbitrary X)
+  uniq φ := AlgHom.ext fun f ↦ by
+    obtain ⟨c, rfl⟩ := (globalSectionsEquiv I X).surjective f
+    simp
+
+end Nonempty
+
+/-- On a compact connected boundaryless complex manifold with at least two points, point evaluation
+into the characters of `𝒪_X(⊤)` is not injective. -/
+theorem not_injective_evalTopAlgHom [Nontrivial X] :
+    ¬ Function.Injective (evalTopAlgHom I X) :=
+  fun h ↦ not_subsingleton X h.subsingleton
 
 end holomorphicStructureSheaf
 
