@@ -125,7 +125,8 @@ theorem cartierTransitionUnit_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → �
 
 /-- On an overlap cone `δ ≤ σ ⊓ τ`, passing between restricted Cartier frames multiplies by the
 transition unit `χ^{m - n}`. -/
-theorem coneDivisorSectionsCartierEquiv_symm_coneDivisorSectionsRestrict_coneDivisorSectionsCartierEquiv
+theorem
+  coneDivisorSectionsCartierEquiv_symm_coneDivisorSectionsRestrict_coneDivisorSectionsCartierEquiv
     {σ τ δ : Φ.cones}
     {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
