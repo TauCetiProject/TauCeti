@@ -146,7 +146,6 @@ private theorem isSimpleModule_asModule_repOfSimple (i : I) :
 
 /-- The finitely generated module over `L[G]` of the base-changed
 representation built from a `k[G]`-module `M`. -/
-@[expose]
 noncomputable def fgModuleCatOfBaseChangeModule (M : Type u) [AddCommGroup M]
     [Module k[G] M] [Module.Finite k[G] M] : FGModuleCat.{u} L[G] :=
   FGModuleCat.of L[G]
@@ -160,11 +159,10 @@ theorem coe_fgModuleCatOfBaseChangeModule (M : Type u) [AddCommGroup M]
     [Module k[G] M] [Module.Finite k[G] M] :
     (fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) M : Type u)
       = (Representation.baseChange L (Representation.ofModule (k := k) (G := G) M)).asModule :=
-  rfl
+  (rfl)
 
 /-- The family of scalar extensions of the simple family `S`: its `i`-th
 member is the module of the base-changed representation of `S i`. -/
-@[expose]
 noncomputable def baseChangeSimpleFamily (i : I) : FGModuleCat.{u} L[G] :=
   fgModuleCatOfBaseChangeModule (k := k) (L := L) (G := G) (S i : Type u)
 
@@ -175,7 +173,7 @@ base-changed representation of `S i`. -/
 theorem coe_baseChangeSimpleFamily (i : I) :
     (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u)
       = (Representation.baseChange L (repOfSimple S i)).asModule :=
-  rfl
+  (rfl)
 
 /-- The class formula `TauCeti.groupAlgebraBaseChangeK0_of_asModule`, stated
 for the finitely generated module built from a general module `M`. -/
@@ -572,18 +570,6 @@ theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
     (isSimpleModule_baseChangeSimpleFamily S hEnd i) hEmpty
   exact hi h0
 
-/-- **The action of `g` on `Representation.ofModule M`**, read through the
-`RestrictScalars` additive equivalence: a group element acts by the
-corresponding element of the group algebra. This is the single fact behind the
-`key1`/`key2`/`key0` steps of the intertwiner below, for both `k` and `L`. -/
-private theorem ofModule_apply_addEquiv {F H : Type u} [Field F] [Monoid H]
-    (M : Type u) [AddCommGroup M] [Module F[H] M] (g : H) (n : RestrictScalars F F[H] M) :
-    (Representation.ofModule (k := F) (G := H) M) g n
-      = (RestrictScalars.addEquiv F F[H] M).symm
-          ((MonoidAlgebra.of F H g) • RestrictScalars.addEquiv F F[H] M n) := by
-  simp only [Representation.ofModule, MonoidAlgebra.lift_symm_apply, MonoidAlgebra.of_apply]
-  exact RestrictScalars.lsmul_apply_apply (R := F) (S := F[H]) (M := M) _ _
-
 omit [Finite G] in
 /-- **Every simple `L[G]`-module receives a surjection from a scalar
 extension of a `k[G]`-module** (auxiliary form, with the restricted
@@ -658,14 +644,18 @@ private theorem exists_baseChange_surjective_of_isSimpleModule_aux
               = (RestrictScalars.addEquiv k k[G] (p : Type u)).symm
                 ((MonoidAlgebra.of k G g) •
                   (RestrictScalars.addEquiv k k[G] (p : Type u) n)) :=
-            ofModule_apply_addEquiv (p : Type u) g n
+            (LinearMap.congr_fun (Representation.asAlgebraHom_of _ g) n).symm.trans
+              (Representation.ofModule_asAlgebraHom_apply_apply (k := k) (G := G)
+                (M := (p : Type u)) (MonoidAlgebra.of k G g) n)
           have key2 : ((Rep.restrictScalars k).obj W).ρ g (lin n)
               = (RestrictScalars.addEquiv L L[G] (T : Type u)).symm
                 ((MonoidAlgebra.of L G g) •
                   ((RestrictScalars.addEquiv k k[G] (p : Type u) n : (p : Type u)) :
                     (T : Type u))) := by
             simp only [Rep.restrictScalars_obj_ρ_apply]
-            exact ofModule_apply_addEquiv (T : Type u) g (lin n)
+            exact (LinearMap.congr_fun (Representation.asAlgebraHom_of _ g) (lin n)).symm.trans
+              (Representation.ofModule_asAlgebraHom_apply_apply (k := L) (G := G)
+                (M := (T : Type u)) (MonoidAlgebra.of L G g) (lin n))
           have key0 : (RestrictScalars.addEquiv k k[G] (p : Type u)) (V.ρ g n)
               = (MonoidAlgebra.of k G g) •
                 (RestrictScalars.addEquiv k k[G] (p : Type u) n) := by
@@ -713,8 +703,12 @@ private theorem exists_baseChange_surjective_of_isSimpleModule_aux
     -- `change`: unfold `Φ` to the counit composed with `toModuleMonoidAlgebraMap g`.
     change ((Rep.counitIso (ModuleCat.of L[G] (T : Type u))).toLinearEquiv)
         ((Rep.toModuleMonoidAlgebraMap g).hom x) = t
-    rw [show (Rep.toModuleMonoidAlgebraMap g).hom x = g.hom x from rfl, hx,
-      show g = ((Rep.extendRestrictScalarsAdj k L).homEquiv V W).symm f from rfl]
+    -- Definitional steps: `(Rep.toModuleMonoidAlgebraMap g).hom x` is `g.hom x`
+    -- by the definition of `toModuleMonoidAlgebraMap` (unfolding the `Rep` hom
+    -- wrapper), and the closing `rfl` below holds by unfolding the
+    -- `RestrictScalars.addEquiv` / submodule-coercion wrappers around `t`.
+    rw [show (Rep.toModuleMonoidAlgebraMap g).hom x = g.hom x from rfl, hx]
+    simp only [g]
     -- `erw`: the adjunction lemma's LHS matches only after unfolding the
     -- `Rep.Hom.hom`/`ConcreteCategory.ofHom` wrappers around `g`, which `rw`
     -- does not see through; the rewrite itself is the stated equation.
