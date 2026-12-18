@@ -177,11 +177,15 @@ theorem compAffineL_compAffineL {E'' : Type*} [NormedAddCommGroup E''] [NormedSp
 /-- An invertible affine change of open domains induces a continuous linear equivalence of
 bounded Hölder spaces. -/
 def compAffineCLE (e : E' ≃L[ℝ] E) (c : E)
-    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
-    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω') :
+    (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω') :
     CkHolderSpaceOn k α Ω F ≃L[ℝ] CkHolderSpaceOn k α Ω' F := by
-  refine ContinuousLinearEquiv.ofContinuousLinearMap (compAffineL (e : E' →L[ℝ] E) c hmap)
-    (compAffineL (e.symm : E →L[ℝ] E') (-e.symm c) hinv) ?_ ?_ <;>
+  have hmapL : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω := by
+    simpa only [ContinuousLinearEquiv.coe_coe] using hmap
+  have hinvL : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω' := by
+    simpa only [ContinuousLinearEquiv.coe_coe] using hinv
+  refine ContinuousLinearEquiv.ofContinuousLinearMap (compAffineL (e : E' →L[ℝ] E) c hmapL)
+    (compAffineL (e.symm : E →L[ℝ] E') (-e.symm c) hinvL) ?_ ?_ <;>
     apply ContinuousLinearMap.ext <;> intro f <;> apply ext <;> intro x <;>
     simp only [ContinuousLinearMap.comp_apply, compAffineL_apply]
   all_goals simp
@@ -189,27 +193,28 @@ def compAffineCLE (e : E' ≃L[ℝ] E) (c : E)
 /-- The continuous linear map underlying the affine equivalence is the forward pullback. -/
 @[simp]
 theorem toContinuousLinearMap_compAffineCLE (e : E' ≃L[ℝ] E) (c : E)
-    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
-    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω') :
+    (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω') :
     (compAffineCLE (k := k) (α := α) (F := F) e c hmap hinv).toContinuousLinearMap =
-      compAffineL (e : E' →L[ℝ] E) c hmap := by
+      compAffineL (e : E' →L[ℝ] E) c (by simpa only [ContinuousLinearEquiv.coe_coe] using hmap) := by
   rw [compAffineCLE, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
 
 /-- The continuous linear map underlying the inverse equivalence is the inverse pullback. -/
 @[simp]
 theorem toContinuousLinearMap_compAffineCLE_symm (e : E' ≃L[ℝ] E) (c : E)
-    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
-    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω') :
+    (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω') :
     (compAffineCLE (k := k) (α := α) (F := F) e c hmap hinv).symm.toContinuousLinearMap =
-      compAffineL (e.symm : E →L[ℝ] E') (-e.symm c) hinv := by
+      compAffineL (e.symm : E →L[ℝ] E') (-e.symm c)
+        (by simpa only [ContinuousLinearEquiv.coe_coe] using hinv) := by
   rw [compAffineCLE, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
     ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
 
 /-- The affine equivalence acts by precomposition with the forward affine map. -/
 @[simp]
 theorem compAffineCLE_apply (e : E' ≃L[ℝ] E) (c : E)
-    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
-    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω')
+    (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
     compAffineCLE e c hmap hinv f x = f ⟨c + e x, hmap x.property⟩ :=
   compAffineL_apply _ _ _ _ _
@@ -217,8 +222,8 @@ theorem compAffineCLE_apply (e : E' ≃L[ℝ] E) (c : E)
 /-- The inverse pullback acts by precomposition with the inverse affine map. -/
 @[simp]
 theorem compAffineCLE_symm_apply (e : E' ≃L[ℝ] E) (c : E)
-    (hmap : MapsTo (fun x ↦ c + (e : E' →L[ℝ] E) x) Ω' Ω)
-    (hinv : MapsTo (fun y ↦ -e.symm c + (e.symm : E →L[ℝ] E') y) Ω Ω')
+    (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω')
     (f : CkHolderSpaceOn k α Ω' F) (x : Ω) :
     (compAffineCLE e c hmap hinv).symm f x = f ⟨-e.symm c + e.symm x, hinv x.property⟩ :=
   compAffineL_apply _ _ _ _ _
