@@ -272,7 +272,7 @@ theorem orderedForm_comp_orderIso_dual {ι κ : Type*} [Fintype ι] [Fintype κ]
       (f := fun i l ↦ if i < l then y i * x l * ω.flip (v i) (v l) else 0)]
     refine Fintype.sum_equiv f _ _ fun i ↦ Fintype.sum_equiv f _ _ fun l ↦ ?_
     have hlt : i < l ↔ f l < f i := e.lt_iff_lt.symm
-    simp only [← hlt, mul_comm (x (f i)), LinearMap.flip_apply]
+    simp only [← hlt, mul_comm (x (f i)), LinearMap.BilinForm.flip_apply]
 
 end Reindex
 
