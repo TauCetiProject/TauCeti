@@ -87,13 +87,14 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace Floer
 
-/-- The chart of the input end of the capped surface is the end chart `φ'_1` translated by
-`(0, 0)`. -/
-private theorem cappedBandChart_chart_eq_add :
-    cappedBandChart.chart = fun ζ ↦ positiveEndChart one ζ + ((0 : ℝ), (0 : ℝ)) := by
+/-- The chart of the input end of the capped surface is the end chart `φ'_1` moved by the identity
+`w ↦ 0 + 1 w`. -/
+private theorem cappedBandChart_chart_eq_comp :
+    cappedBandChart.chart =
+      TauCeti.Complex.realChart (fun w ↦ 0 + 1 * w) ∘ positiveEndChart one := by
   rw [cappedBandChart_chart]
   funext ζ
-  rw [Prod.mk_zero_zero, add_zero]
+  exact (TauCeti.Complex.realChart_zero_add_one_mul _).symm
 
 /-- **The `t`-derivative of the pre-glued map at the input end of the capped surface is bounded
 uniformly in the gluing parameter.** Let `u` be differentiable on the capped surface `ℂ ∖ {1}` with
@@ -118,16 +119,18 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s)) :
     ∃ B', ∀ᶠ R in atTop, ∀ z ∈ cappedDomain,
       ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd one x u v R) z (0, 1)‖ ≤ B' := by
+  have hid : TauCeti.Complex.realChart (fun w ↦ 0 + 1 * w) = id :=
+    funext TauCeti.Complex.realChart_zero_add_one_mul
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_cappedDomain cappedBandChart cappedBandChart_chart_eq_add
+    isOpen_cappedDomain one_ne_zero cappedBandChart cappedBandChart_chart_eq_comp
     (fun ζ _ ↦ cappedBandChart_chart_mem ζ)
     (Or.inr fun _ hz ↦ by simpa using ne_endCenter_one_of_mem_cappedDomain hz) (by positivity)
     (fun ζ _ ↦ two_pi_le_cappedBandChart_scale_mul_sqrt ζ)
     (fun ζ _ ↦ cappedBandChart_scale_mul_sqrt_le ζ) hx hxp hu hv hvp hκ huB hvB
-    (by simpa only [Prod.mk_zero_zero, add_zero] using hux)
-    (by simpa only [Prod.mk_zero_zero, add_zero, comp_def] using hdux) hvx
-  simpa only [Complex.ofReal_zero, preglueAffineEnd_zero_one] using h
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul] using hux)
+    (by simpa only [hid, id_comp] using hdux) hvx
+  simpa only [preglueAffineEnd_zero_one] using h
 
 /-- **The `t`-derivative of the pre-glued map at the recentred output end of the capped surface is
 bounded uniformly in the gluing parameter.** Let `0 ≤ c ≤ 1`, let `u` be differentiable on the
@@ -157,11 +160,14 @@ exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_
       ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ (preglueAffineEnd c 1 inf x u v R) z (0, 1)‖ ≤
         B' :=
   exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_cappedDomain (cappedOutputBandChart c) (cappedOutputBandChart_chart c)
+    isOpen_cappedDomain one_ne_zero (cappedOutputBandChart c)
+    ((cappedOutputBandChart_chart c).trans
+      (realChart_ofReal_add_one_mul_comp_positiveEndChart inf c).symm)
     (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) (Or.inl rfl) Real.pi_pos
     (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
     (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ) hx hxp hu hv hvp hκ huB hvB
-    hux hdux hvx
+    (by simpa only [TauCeti.Complex.realChart_ofReal_add_one_mul] using hux)
+    (by simpa only [comp_def, TauCeti.Complex.realChart_ofReal_add_one_mul] using hdux) hvx
 
 end Floer
 
@@ -231,13 +237,20 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
           (ConformalSobolev.areaMeasure cappedDomain cappedCylindricalWeight)).toReal ≤
           C' * Real.exp (-(κ * R)) :=
   exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart
-    ω isOpen_cappedDomain measurable_cappedCylindricalWeight.aemeasurable
-    (cappedOutputBandChart c) (cappedOutputBandChart_chart c) (cappedOutputBandChart_scale c)
+    ω isOpen_cappedDomain measurable_cappedCylindricalWeight.aemeasurable one_ne_zero
+    (cappedOutputBandChart c)
+    ((cappedOutputBandChart_chart c).trans
+      (realChart_ofReal_add_one_mul_comp_positiveEndChart inf c).symm)
+    (by rw [cappedOutputBandChart_scale]; simp only [norm_one, one_mul])
     (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) Real.pi_pos
     (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
     (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ)
-    (cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁) hH hHs hJq hJc
-    hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
+    (cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁) hH hHs
+    (fun ζ hζ ↦ by rw [TauCeti.Complex.realChart_ofReal_add_one_mul]; exact hJq ζ hζ) hJc
+    hx hxp hu huF hv hvp hvF hκ
+    (by simpa only [TauCeti.Complex.realChart_ofReal_add_one_mul] using hux)
+    (by simpa only [comp_def, TauCeti.Complex.realChart_ofReal_add_one_mul] using hdux)
+    hvx hdvx p
 
 end SymplecticForm
 
