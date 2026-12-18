@@ -24,6 +24,10 @@ still holds, since both of its terms vanish by the convention `Real.log 0 = 0`.
 * `Rat.abs_mul_prod_padicNorm_eq_one`: `|q| · ∏_{p < B prime} |q|_p = 1` for `q ≠ 0`.
 * `Rat.log_abs_add_sum_log_padicNorm_eq_zero`: `log |q| + ∑_{p < B prime} log |q|_p = 0`, also
   for `q = 0` with Mathlib's convention `Real.log 0 = 0`.
+* `Int.one_le_abs_mul_prod_padicNorm`: `1 ≤ |m| · ∏_{p ∈ S} |m|_p` for a nonzero integer `m` and
+  any finite set `S` of primes.
+* `Int.abs_mul_prod_padicNorm_eq_one`: `|m| · ∏_{p ∈ S} |m|_p = 1` when `S` contains every prime
+  factor of `m`.
 
 ## References
 
@@ -76,3 +80,46 @@ theorem log_abs_add_sum_log_padicNorm_eq_zero (q : ℚ) {B : ℕ} (hnum : q.num.
   rwa [Real.log_mul (by simpa using hq) (prod_ne_zero_iff.2 hne), Real.log_prod hne] at hprod
 
 end Rat
+
+namespace Int
+
+/-- The product formula for a nonzero integer over a finite set of primes containing those of `S`
+and every prime factor of the integer. -/
+private theorem exists_abs_mul_prod_padicNorm_eq_one {m : ℤ} (hm : m ≠ 0) (S : Finset Nat.Primes) :
+    ∃ T : Finset ℕ, S.image ((↑) : Nat.Primes → ℕ) ⊆ T ∧ (∀ n ∈ T, n.Prime) ∧
+      |(m : ℚ)| * ∏ n ∈ T, padicNorm n m = 1 ∧
+      ∏ p ∈ S, padicNorm p m = ∏ n ∈ S.image ((↑) : Nat.Primes → ℕ), padicNorm n m := by
+  let B := m.natAbs + 1 + ∑ p ∈ S, (p : ℕ)
+  refine ⟨{n ∈ range B | n.Prime}, fun n hn ↦ ?_, fun n hn ↦ (mem_filter.mp hn).2, ?_,
+    (prod_image (f := fun n : ℕ ↦ padicNorm n m) (s := S)
+      fun p _ q _ h ↦ Nat.Primes.coe_nat_injective h).symm⟩
+  · obtain ⟨p, hp, rfl⟩ : ∃ p : Nat.Primes, p ∈ S ∧ (p : ℕ) = n := mem_image.mp hn
+    have : (p : ℕ) ≤ ∑ p ∈ S, (p : ℕ) := single_le_sum (fun _ _ ↦ Nat.zero_le _) hp
+    exact mem_filter.mpr ⟨mem_range.mpr (by omega), p.prop⟩
+  · have := Int.natAbs_pos.mpr hm
+    simpa using Rat.abs_mul_prod_padicNorm_eq_one (q := m) (by exact_mod_cast hm)
+      (B := B) (by simp; omega) (by simp; omega)
+
+/-- For a nonzero integer `m` and a finite set `S` of primes, `|m| · ∏_{p ∈ S} |m|_p ≥ 1`: the
+`p`-adic norms at the primes of `S` remove at most the part of `|m|` supported on `S`. -/
+theorem one_le_abs_mul_prod_padicNorm {m : ℤ} (hm : m ≠ 0) (S : Finset Nat.Primes) :
+    1 ≤ |(m : ℚ)| * ∏ p ∈ S, padicNorm p m := by
+  obtain ⟨T, hST, hT, h, hS⟩ := exists_abs_mul_prod_padicNorm_eq_one hm S
+  rw [hS, ← h]
+  refine mul_le_mul_of_nonneg_left (prod_le_prod_of_subset_of_le_one₀ hST
+    (fun n _ ↦ padicNorm.nonneg _) fun n hn _ ↦ ?_) (abs_nonneg _)
+  have := Fact.mk (hT n hn)
+  exact padicNorm.of_int m
+
+/-- **Product formula** for a nonzero integer `m` over a finite set `S` of primes containing every
+prime factor of `m`: `|m| · ∏_{p ∈ S} |m|_p = 1`. -/
+theorem abs_mul_prod_padicNorm_eq_one {m : ℤ} (hm : m ≠ 0) {S : Finset Nat.Primes}
+    (hS : ∀ p : Nat.Primes, (p : ℤ) ∣ m → p ∈ S) :
+    |(m : ℚ)| * ∏ p ∈ S, padicNorm p m = 1 := by
+  obtain ⟨T, hST, hT, h, hS'⟩ := exists_abs_mul_prod_padicNorm_eq_one hm S
+  rw [hS', prod_subset hST fun n hn hnS ↦ ?_, h]
+  have := Fact.mk (hT n hn)
+  refine (padicNorm.int_eq_one_iff m).mpr fun hdvd ↦ hnS ?_
+  exact mem_image.mpr ⟨⟨n, hT n hn⟩, hS ⟨n, hT n hn⟩ hdvd, rfl⟩
+
+end Int
