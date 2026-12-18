@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.Root.Factor
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Perfectoid.Integral.Root.Kernel
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 
@@ -49,13 +48,8 @@ include hr
 a family of compatible sequences of `p`-power roots is integral perfectoid. -/
 theorem isIntegralPerfectoid_completedRootQuotient : IsIntegralPerfectoid p Q := by
   let f := (algebraMap (A ⧸ J) Q).comp (Ideal.Quotient.mk J)
-  have hs : Function.Surjective f := by
-    have h := AdicCompletion.of_comp_mk_surjective (span {(p : A)}) J
-    rw [map_span, Set.image_singleton, map_natCast] at h
-    exact h
-  have : IsAdicComplete (span {(p : Q)}) Q := by
-    simpa only [map_span, Set.image_singleton, map_natCast] using
-      AdicCompletion.isAdicComplete_self (span {(p : A ⧸ J)}) (Submodule.fg_span_singleton _)
+  have hs : Function.Surjective f := AdicCompletion.algebraMap_comp_mk_span_natCast_surjective p J
+  have := AdicCompletion.isAdicComplete_span_natCast p (A ⧸ J)
   obtain ⟨K, hK, hker, hroots⟩ := exists_isIntegralPerfectoid_quotient_of_roots p f
   have hJK : J ≤ K := by
     refine span_le.mpr ?_
@@ -66,9 +60,8 @@ theorem isIntegralPerfectoid_completedRootQuotient : IsIntegralPerfectoid p Q :=
   obtain ⟨g, hg⟩ := (AdicCompletion.bijective_comp_algebraMap_span_natCast p (A ⧸ J)
     (A ⧸ K)).surjective (Ideal.Quotient.factor hJK)
   have hgf : g.comp f = Ideal.Quotient.mk K := by
-    change g.comp (algebraMap (A ⧸ J) Q) = _ at hg
-    rw [← RingHom.comp_assoc, hg]
-    rfl
+    dsimp only at hg
+    rw [← RingHom.comp_assoc, hg, Ideal.Quotient.factor_comp_mk]
   have he : RingHom.ker f = K := by
     refine le_antisymm ?_ hker
     intro x hx

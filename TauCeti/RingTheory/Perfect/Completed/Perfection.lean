@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.AdicCompletion.Algebra
-import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.AdicCompletion.CompletedQuotient
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Perfect.Colimit
@@ -46,12 +46,10 @@ theorem perfectRing_span_singleton {R : Type*} [CommRing R] (p : ℕ) [ExpChar R
   · exact ⟨Function.bijective_of_subsingleton _⟩
   have : Fact p.Prime := ⟨hp⟩
   have := TauCeti.charP_of_ringHom_of_prime f p
-  have hc : IsAdicComplete (span {f t}) D := by
-    simpa only [map_span, Set.image_singleton] using
-      isAdicComplete_self (span {t}) (Submodule.fg_span_singleton t)
+  have hc : IsAdicComplete (span {f t}) D := isAdicComplete_span_singleton_algebraMap t
   let g := f.comp (frobeniusEquiv R p).symm.toRingHom
   have hg (x : R) : g x ^ p = f x := by
-    change f ((frobeniusEquiv R p).symm x) ^ p = f x
+    simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
     rw [← map_pow, frobeniusEquiv_symm_pow_p]
   have : IsAdicComplete (span {g t}) D :=
     .of_span_singleton_pow_eq (a := f t) hp.ne_zero (by rw [hg])
@@ -94,8 +92,8 @@ theorem exists_completed_perfection (p : ℕ) [hp : Fact p.Prime] {B : Type u} [
     have : CharP P p := (CharP.charP_iff_prime_eq_zero hp.out).mpr
       ColimitPerfection.natCast_eq_zero
     exact AdicCompletion.perfectRing_span_singleton p (j t)
-  · simpa only [map_span, Set.image_singleton, RingHom.comp_apply] using
-      AdicCompletion.isAdicComplete_self (span {j t}) (Submodule.fg_span_singleton _)
+  · simpa only [RingHom.comp_apply] using
+      AdicCompletion.isAdicComplete_span_singleton_algebraMap (j t)
   · intro T _ _ f hf
     let φ := ColimitPerfection.lift hB f
     have hφ : (span {j t}).map φ ≤ span {f t} := by simp [map_span, j, φ]

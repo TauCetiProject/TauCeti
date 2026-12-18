@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.AdicCompletion.Algebra
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
@@ -34,6 +35,30 @@ theorem of_comp_mk_surjective {R : Type*} [CommRing R] (J I : Ideal R) [IsPrecom
     rw [← Ideal.Quotient.algebraMap_eq, IsPrecomplete.map_algebraMap_iff]
     exact IsPrecomplete.of_finite J _
   exact (of_surjective _ _).comp Ideal.Quotient.mk_surjective
+
+/-- If `R` is `p`-adically precomplete, the composite from `R` through any quotient `R ⧸ I` to
+the `p`-adic completion of `R ⧸ I` is surjective. The natural number `p` need not be prime. -/
+theorem algebraMap_comp_mk_span_natCast_surjective (p : ℕ) {R : Type*} [CommRing R]
+    (I : Ideal R) [IsPrecomplete (Ideal.span {(p : R)}) R] :
+    Function.Surjective
+      ((algebraMap (R ⧸ I) (AdicCompletion (Ideal.span {(p : R ⧸ I)}) (R ⧸ I))).comp
+        (Ideal.Quotient.mk I)) := by
+  have h := of_comp_mk_surjective (Ideal.span {(p : R)}) I
+  rwa [Ideal.map_span, Set.image_singleton, map_natCast] at h
+
+/-- The completion of a ring at a principal ideal `(t)` is complete at the image of `t`. -/
+theorem isAdicComplete_span_singleton_algebraMap {R : Type*} [CommRing R] (t : R) :
+    IsAdicComplete (Ideal.span {algebraMap R (AdicCompletion (Ideal.span {t}) R) t})
+      (AdicCompletion (Ideal.span {t}) R) := by
+  simpa only [Ideal.map_span, Set.image_singleton] using
+    isAdicComplete_self (Ideal.span {t}) (Submodule.fg_span_singleton t)
+
+/-- The `p`-adic completion of a ring is `p`-adically complete. The natural number `p` need not
+be prime. -/
+theorem isAdicComplete_span_natCast (p : ℕ) (R : Type*) [CommRing R] :
+    IsAdicComplete (Ideal.span {(p : AdicCompletion (Ideal.span {(p : R)}) R)})
+      (AdicCompletion (Ideal.span {(p : R)}) R) := by
+  simpa only [map_natCast] using isAdicComplete_span_singleton_algebraMap (p : R)
 
 /-- Precomposition with the completion map gives a bijection on ring homomorphisms into
 a `p`-adically complete ring. The natural number `p` need not be prime. -/

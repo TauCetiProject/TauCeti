@@ -47,16 +47,15 @@ noncomputable def completedRootQuotientMap : A ⧸ I₀ →+* Q :=
 @[simp]
 theorem completedRootQuotientMap_mk (a : A) :
     completedRootQuotientMap p r (Ideal.Quotient.mk I₀ a) =
-      algebraMap (A ⧸ J) Q (Ideal.Quotient.mk J a) := by rfl
+      algebraMap (A ⧸ J) Q (Ideal.Quotient.mk J a) := by
+  rw [completedRootQuotientMap, RingHom.comp_apply, Quotient.factor_mk]
 
 /-- If `A` is `p`-adically precomplete, the projection to the completed quotient is surjective. -/
 theorem completedRootQuotientMap_surjective [IsPrecomplete (span {(p : A)}) A] :
     Function.Surjective (completedRootQuotientMap p r) := by
-  have h := AdicCompletion.of_comp_mk_surjective (span {(p : A)}) J
-  rw [map_span, Set.image_singleton, map_natCast] at h
   intro y
-  obtain ⟨a, ha⟩ := h y
-  exact ⟨Ideal.Quotient.mk I₀ a, ha⟩
+  obtain ⟨a, ha⟩ := AdicCompletion.algebraMap_comp_mk_span_natCast_surjective p J y
+  exact ⟨Ideal.Quotient.mk I₀ a, by rwa [completedRootQuotientMap_mk]⟩
 
 /-- **Factorisation through the completed quotient by compatible roots.** Every map
 from the quotient by the initial terms to a reduced, `p`-adically complete ring factors

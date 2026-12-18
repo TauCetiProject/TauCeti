@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfect.Completed.Perfection
 public import TauCeti.RingTheory.RingHom.FaithfullyFlat
-import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.AdicCompletion.CompletedQuotient
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Flat.Quotient
 import TauCeti.RingTheory.Perfect.Colimit
@@ -50,12 +50,14 @@ theorem exists_perfectRing_isAdicComplete_faithfullyFlat_quotientMap {R : Type*}
   let P := ColimitPerfection B p hB
   let j := ColimitPerfection.of B p hB
   let f := j.comp i
-  let I := (span {t}).map f
+  let I := span {f t}
   let D := AdicCompletion I P
   let q := algebraMap P D
   have hP := IsPRadical.faithfullyFlat_quotientMap i j p t h
-  have hfg : I.FG := Ideal.FG.map (Submodule.fg_span_singleton t) f
-  have hD := AdicCompletion.faithfullyFlat_quotientMap f (span {t}) hfg hP
+  have hI : (span {t}).map f = I := by rw [map_span, Set.image_singleton]
+  have hD := AdicCompletion.faithfullyFlat_quotientMap f (span {t})
+    (hI ▸ Submodule.fg_span_singleton _) hP
+  rw [hI] at hD
   have : Nontrivial (R ⧸ span {t}) :=
     Ideal.Quotient.nontrivial_iff.mpr (mt span_singleton_eq_top.mp ht)
   have := hD.injective.nontrivial
@@ -63,15 +65,7 @@ theorem exists_perfectRing_isAdicComplete_faithfullyFlat_quotientMap {R : Type*}
   have := q.domain_nontrivial
   have := charP_of_ringHom_of_prime f p
   refine ⟨D, inferInstance, q.comp j, charP_of_ringHom_of_prime (q.comp f) p, ?_, ?_, hD⟩
-  · unfold D I
-    rw [map_span, Set.image_singleton]
-    exact AdicCompletion.perfectRing_span_singleton p _
-  · have hc := AdicCompletion.isAdicComplete_self I hfg
-    have hI : I.map q = span {(q.comp j) (i t)} := by
-      change ((span {t}).map f).map q = _
-      rw [map_map, map_span, Set.image_singleton]
-      rfl
-    rw [← hI]
-    exact hc
+  · exact AdicCompletion.perfectRing_span_singleton p (f t)
+  · exact AdicCompletion.isAdicComplete_span_singleton_algebraMap (f t)
 
 end TauCeti

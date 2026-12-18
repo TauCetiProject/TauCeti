@@ -36,8 +36,8 @@ theorem faithfullyFlat_quotientMap {R B : Type*} [CommRing R] [CommRing B]
       {hIK : I ≤ K.comap (j.comp i)} : (quotientMap K (j.comp i) hIK).FaithfullyFlat := by
     subst K
     convert H using 1
-    ext
-    rfl
+    ext x
+    simp only [j, RingHom.comp_apply, Ideal.quotientMap_mk]
   exact aux (map_map i j).symm
 
 end AdicCompletion
