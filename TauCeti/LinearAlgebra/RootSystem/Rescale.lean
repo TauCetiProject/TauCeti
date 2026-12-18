@@ -37,7 +37,7 @@ roots are the coroots `β^∨` scaled by `1/ℓ_β`.
 * `RootPairing.pairing_rescale`: the rescaled pairing is `cᵢ cⱼ⁻¹ ⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.reflection_rescale`, `RootPairing.coreflection_rescale`: rescaling does not change
   the reflections.
-* `RootPairing.rescale_isReduced`: a rescaling of a reduced root pairing is reduced.
+* `RootPairing.instRescaleIsReduced`: a rescaling of a reduced root pairing is reduced.
 -/
 
 public section
@@ -143,7 +143,7 @@ theorem corootSpan_rescale : (P.rescale c hc hroot hcoroot).corootSpan R = P.cor
     exact Submodule.subset_span ⟨i, rescale_coroot P hc hroot hcoroot i⟩
 
 /-- **A rescaling of a reduced root pairing is reduced.** -/
-instance rescale_isReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsReduced := by
+instance instRescaleIsReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsReduced := by
   -- proportional rescaled roots come from proportional roots, which are equal or opposite, and
   -- `c` takes the same value on a root and on its negative
   refine ⟨fun i j h ↦ ?_⟩

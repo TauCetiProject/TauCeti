@@ -51,7 +51,7 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 ## Main results
 
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
-* `RootPairing.levelPairing_isCrystallographic`, `RootPairing.levelPairing_isReduced`: the
+* `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`: the
   level-`ℓ` pairing is crystallographic and reduced.
 
 ## References
@@ -210,7 +210,7 @@ theorem pairing_levelPairing_mul_gcd (i j : ι) :
   linear_combination (P.pairing j i) * (hj - hi)
 
 /-- **The level-`ℓ` pairing is crystallographic.** -/
-instance levelPairing_isCrystallographic : (P.levelPairing hd ℓ).IsCrystallographic := by
+instance instLevelPairingIsCrystallographic : (P.levelPairing hd ℓ).IsCrystallographic := by
   refine ⟨fun i j ↦ ?_⟩
   obtain ⟨z, hz⟩ := hd.gcd_dvd_gcd_mul_pairingIn ℓ i j
   refine ⟨z, ?_⟩
@@ -226,8 +226,8 @@ instance levelPairing_isCrystallographic : (P.levelPairing hd ℓ).IsCrystallogr
   rw [← hz', ← pairing_levelPairing_mul_gcd, mul_comm]
 
 /-- **The level-`ℓ` pairing is reduced.** -/
-instance levelPairing_isReduced : (P.levelPairing hd ℓ).IsReduced := by
-  exact P.flip.rescale_isReduced _ _ _
+instance instLevelPairingIsReduced : (P.levelPairing hd ℓ).IsReduced := by
+  exact P.flip.instRescaleIsReduced _ _ _
 
 /-- `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ gcd(ℓ, dⱼ) = gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`, as integers. -/
 theorem pairingIn_levelPairing_mul_gcd (i j : ι) :

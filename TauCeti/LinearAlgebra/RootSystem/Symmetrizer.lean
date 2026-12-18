@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 /-!
 # Symmetrizers of a crystallographic root pairing
 
-A **symmetrizer** of a crystallographic root pairing `P` is a family `d` of positive integers, one
-for each root, with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩` (`RootPairing.IsSymmetrizer`). The root lengths
-of a root-positive form with integer values form a symmetrizer
+A **symmetrizer** of a crystallographic root pairing `P` over a ring of characteristic zero,
+where the integer pairings `⟨αᵢ, αⱼ^∨⟩` are determined by `P`, is a family `d` of positive
+integers, one for each root, with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩` (`RootPairing.IsSymmetrizer`).
+The root lengths of a root-positive form with integer values form a symmetrizer
 (`RootPairing.RootPositiveForm.isSymmetrizer`), and so do the numbers `d_β = (β, β)/2` for an
 invariant form taking even values on the roots, which is how the symmetrizer of a Cartan matrix is
 usually normalized.
@@ -42,17 +43,17 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 /-- A **symmetrizer** of a crystallographic root pairing: positive integers `dᵢ`, one for each
 root, with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`. -/
-structure IsSymmetrizer (d : ι → ℕ) : Prop where
+structure IsSymmetrizer [CharZero R] (d : ι → ℕ) : Prop where
   pos (i : ι) : 0 < d i
   mul_pairingIn (i j : ι) : (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j
 
 namespace IsSymmetrizer
 
-variable {P} {d : ι → ℕ} (hd : P.IsSymmetrizer d)
+variable [CharZero R] {P} {d : ι → ℕ} (hd : P.IsSymmetrizer d)
 include hd
 
 /-- **A symmetrizer is invariant under the reflections**: `d (sᵢ j) = d j`. -/
-theorem apply_reflectionPerm [CharZero R] (i j : ι) : d (P.reflectionPerm i j) = d j := by
+theorem apply_reflectionPerm (i j : ι) : d (P.reflectionPerm i j) = d j := by
   by_cases hp : P.pairingIn ℤ i j = 0
   · rw [P.reflectionPerm_eq_of_pairing_eq_zero' (by rw [← P.algebraMap_pairingIn ℤ, hp, map_zero])]
   · -- the symmetry condition for `sᵢ j` and `i` gives `d (sᵢ j) ⟨αᵢ, αⱼ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`
