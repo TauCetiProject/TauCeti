@@ -49,7 +49,6 @@ open Limits
 
 universe w v u
 
-
 namespace StabilityFunction
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
@@ -70,6 +69,7 @@ lemma toWeakStabilityFunction_centralCharge :
 
 /-- **`A⁰ = 0`**: the zero-charge subcategory of a stability function consists of the zero
 objects. -/
+@[simp]
 theorem zeroCharge_toWeakStabilityFunction :
     Z.toWeakStabilityFunction.zeroCharge = (IsZero : ObjectProperty C) := by
   refine funext fun X ↦ propext ⟨fun h ↦ not_not.1 fun hX ↦ ?_, fun h ↦ ?_⟩
@@ -87,7 +87,7 @@ theorem phase_eq_phaseOfSlope {X : C} (hX : ¬ IsZero X) :
     WeakStabilityFunction.phaseOfSlope_chargeSlope (Z.arg_pos X hX), phase_apply]
 
 /-- For nonzero objects, phases are ordered as slopes. -/
-theorem phase_le_phase_iff {X Y : C} (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
+theorem phase_le_phase_iff_slope_le_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
     Z.phase X ≤ Z.phase Y ↔
       Z.toWeakStabilityFunction.slope X ≤ Z.toWeakStabilityFunction.slope Y := by
   rw [Z.phase_eq_phaseOfSlope hX, Z.phase_eq_phaseOfSlope hY,
@@ -98,9 +98,10 @@ in the sense of slopes, exactly when it is semistable for `Z`, in the sense of p
 theorem isSemistable_toWeakStabilityFunction_iff {X : C} :
     Z.toWeakStabilityFunction.IsSemistable X ↔ Z.IsSemistable X := by
   rw [WeakStabilityFunction.isSemistable_iff]
-  exact ⟨fun ⟨hX, h⟩ ↦ ⟨hX, fun Y i _ hY ↦ (Z.phase_le_phase_iff hY hX).2 (h i hY)⟩,
+  exact ⟨fun ⟨hX, h⟩ ↦ ⟨hX, fun Y i _ hY ↦
+      (Z.phase_le_phase_iff_slope_le_slope hY hX).2 (h i hY)⟩,
     fun h ↦ ⟨h.not_isZero, fun Y i _ hY ↦
-      (Z.phase_le_phase_iff hY h.not_isZero).1 (h.phase_le_of_mono i hY)⟩⟩
+      (Z.phase_le_phase_iff_slope_le_slope hY h.not_isZero).1 (h.phase_le_of_mono i hY)⟩⟩
 
 end StabilityFunction
 

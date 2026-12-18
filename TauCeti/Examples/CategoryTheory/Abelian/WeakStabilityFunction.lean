@@ -16,6 +16,7 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Exact
 import TauCeti.Algebra.Category.FGModuleCat.Zero
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Checks: weak stability functions
@@ -45,7 +46,7 @@ noncomputable section
 
 open CategoryTheory Limits Polynomial
 
-namespace TauCeti.Examples.WeakStabilityFunctions
+namespace TauCeti.Examples.WeakStabilityFunction
 
 universe w v u
 
@@ -164,14 +165,10 @@ abbrev residueModule : FGModuleCat.{u} k[X] :=
   FGModuleCat.of k[X] (k[X] ⧸ Ideal.span {(X : k[X])})
 
 /-- The module `k = k[x]/(x)` is torsion, of rank zero: `x` kills it. -/
-theorem finrank_residueModule : Module.finrank k[X] (residueModule k) = 0 := by
-  refine Module.finrank_eq_zero_iff_isTorsion.2 fun x ↦
-    ⟨⟨X, mem_nonZeroDivisors_of_ne_zero X_ne_zero⟩, ?_⟩
-  induction x using Submodule.Quotient.induction_on with
-  | H p =>
-    rw [Submonoid.mk_smul, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      smul_eq_mul]
-    exact Ideal.mul_mem_right p _ (Ideal.mem_span_singleton_self X)
+theorem finrank_residueModule : Module.finrank k[X] (residueModule k) = 0 :=
+  Module.finrank_eq_zero_iff_isTorsion.2
+    (Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self X)
+      (mem_nonZeroDivisors_of_ne_zero X_ne_zero))
 
 /-- The module `k = k[x]/(x)` is nonzero. -/
 theorem not_isZero_residueModule : ¬ IsZero (residueModule k) := by
@@ -222,17 +219,11 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
   not_isZero := not_isZero_of_finrank_ne_zero k (by simp)
   slope_lt_slope_cokernel Y i _ hY _ := by
     have hY' : Module.finrank k[X] Y ≠ 0 := by
-      intro h0
       have : Nontrivial Y :=
         not_subsingleton_iff_nontrivial.1 (mt FGModuleCat.isZero_iff_subsingleton.2 hY)
-      obtain ⟨y, hy⟩ := exists_ne (0 : Y)
-      obtain ⟨a, ha⟩ := Module.finrank_eq_zero_iff_isTorsion.1 h0 (x := y)
-      rw [Submonoid.smul_def] at ha
-      refine hy (FGModuleCat.injective_of_mono i ?_)
-      have := congrArg i.hom.hom ha
-      rw [map_smul, map_zero, smul_eq_mul, mul_eq_zero] at this
-      rw [map_zero]
-      exact this.resolve_left (nonZeroDivisors.coe_ne_zero a)
+      have : Module.IsTorsionFree k[X] Y :=
+        (FGModuleCat.injective_of_mono i).moduleIsTorsionFree i.hom.hom (map_smul _)
+      exact Module.finrank_pos.ne'
     have h := finrank_eq_add_of_eq k (AbelianK0.of_eq_add_of_cokernel i)
     rw [finrank_polynomialModule] at h
     rw [slope_rank_of_finrank_ne_zero k hY', slope_rank_of_finrank_eq_zero k (by omega)]
@@ -291,4 +282,4 @@ theorem slope_sumModule_le_of_epi :
 
 end Rank
 
-end TauCeti.Examples.WeakStabilityFunctions
+end TauCeti.Examples.WeakStabilityFunction

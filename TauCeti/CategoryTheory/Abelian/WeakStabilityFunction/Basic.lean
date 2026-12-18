@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Weak stability functions on abelian categories
@@ -62,6 +62,10 @@ with `μ(E) = +∞` when `Im Z(E) = 0`. An object is semistable when every nonze
 * Dulip Piyaratne and Yukinobu Toda, *Moduli of Bridgeland semistable objects on 3-folds and
   Donaldson–Thomas invariants*, J. reine angew. Math. 747 (2019), §2.1, Definition 2.1 and
   Remark 2.2.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `DerivedAlgGeo/CategoryTheory/Abelian/Stability/Weak/SlopeGeometry.lean`
+  (MIT licence), for `chargeSlope`, the slope of an object and the order of the semistability
+  lemmas; the statements and proofs here are redone on `AbelianK0`.
 -/
 
 public section
@@ -109,54 +113,25 @@ lemma chargeSlope_eq_top_iff {z : ℂ} : chargeSlope z = ⊤ ↔ z.im ≤ 0 := b
 lemma chargeSlope_zero : chargeSlope 0 = ⊤ :=
   chargeSlope_of_im_nonpos le_rfl
 
-/-- A point of `ℍ ∪ {0}` has nonnegative imaginary part. -/
-private lemma im_nonneg {z : ℂ} (hz : z ≠ 0 → 0 < z.arg) : 0 ≤ z.im := by
-  rcases eq_or_ne z 0 with rfl | hz₀
-  · simp
-  · exact Complex.arg_nonneg_iff.1 (hz hz₀).le
-
-/-- A point of `ℍ ∪ {0}` with nonpositive imaginary part lies on the ray `ℝ_{≤0}`. -/
-private lemma re_nonpos_of_im_nonpos {z : ℂ} (hz : z ≠ 0 → 0 < z.arg) (him : z.im ≤ 0) :
-    z.re ≤ 0 := by
-  rcases eq_or_ne z 0 with rfl | hz₀
-  · simp
-  · exact not_lt.1 fun hre ↦ (hz hz₀).ne'
-      (Complex.arg_eq_zero_iff.2 ⟨hre.le, le_antisymm him (im_nonneg hz)⟩)
-
 /-- **Slopes and the oriented determinant.** For `z ∈ ℍ` and `w ∈ ℍ ∪ {0}`, the slope of `z` is
-at most that of `w` exactly when `Re z · Im w − Im z · Re w ≥ 0`. The hypothesis `z ≠ 0` matters:
+at most that of `w` exactly when `Re z · Im w − Im z · Re w ≥ 0`. The lemma is false for `z = 0`:
 `chargeSlope 0 = ⊤`, while the determinant of `0` and `w` vanishes. -/
 theorem chargeSlope_le_chargeSlope_iff {z w : ℂ} (hz : 0 < z.arg) (hw : w ≠ 0 → 0 < w.arg) :
     chargeSlope z ≤ chargeSlope w ↔ 0 ≤ z.re * w.im - z.im * w.re := by
-  have hz₀ : z ≠ 0 := fun h ↦ by simp [h] at hz
-  have hzw : z ≠ 0 → 0 < z.arg := fun _ ↦ hz
-  rcases (im_nonneg hzw).lt_or_eq with hzi | hzi <;>
-    rcases (im_nonneg hw).lt_or_eq with hwi | hwi
+  rcases eq_or_ne w 0 with rfl | hw₀
+  · simp
+  obtain hzi | ⟨hzi, hzr⟩ := Complex.arg_pos_iff.1 hz <;>
+    obtain hwi | ⟨hwi, hwr⟩ := Complex.arg_pos_iff.1 (hw hw₀)
   · rw [chargeSlope_of_im_pos hzi, chargeSlope_of_im_pos hwi, WithTop.coe_le_coe,
       div_le_div_iff₀ hzi hwi]
     constructor <;> intro h <;> linarith
-  · rw [chargeSlope_of_im_nonpos hwi.ge, ← hwi]
-    have := re_nonpos_of_im_nonpos hw hwi.ge
+  · rw [chargeSlope_of_im_nonpos hwi.le, hwi]
     simp only [le_top, mul_zero, zero_sub, true_iff]
     nlinarith
-  · -- `z` lies on the ray `ℝ_{<0}`, so its slope is `⊤` and the determinant is negative.
-    have hzr : z.re < 0 := (re_nonpos_of_im_nonpos hzw hzi.ge).lt_of_ne fun h ↦
-      hz₀ (Complex.ext h hzi.symm)
-    rw [chargeSlope_of_im_nonpos hzi.ge, chargeSlope_of_im_pos hwi, ← hzi, zero_mul, sub_zero]
+  · rw [chargeSlope_of_im_nonpos hzi.le, chargeSlope_of_im_pos hwi, hzi, zero_mul, sub_zero]
     exact iff_of_false (by simp) (by nlinarith)
-  · rw [chargeSlope_of_im_nonpos hzi.ge, chargeSlope_of_im_nonpos hwi.ge, ← hzi, ← hwi]
+  · rw [chargeSlope_of_im_nonpos hzi.le, chargeSlope_of_im_nonpos hwi.le, hzi, hwi]
     simp
-
-/-- Two points of `ℍ ∪ {0}` with sum zero are both zero. -/
-private lemma eq_zero_of_add_eq_zero {z w : ℂ} (hz : z ≠ 0 → 0 < z.arg) (hw : w ≠ 0 → 0 < w.arg)
-    (h : z + w = 0) : z = 0 := by
-  have him : z.im + w.im = 0 := by simpa using congrArg Complex.im h
-  have hzi : z.im = 0 := by linarith [im_nonneg hz, im_nonneg hw]
-  have hwi : w.im = 0 := by linarith [im_nonneg hz, im_nonneg hw]
-  have hre : z.re + w.re = 0 := by simpa using congrArg Complex.re h
-  refine Complex.ext ?_ (by simpa using hzi)
-  simp only [Complex.zero_re]
-  linarith [re_nonpos_of_im_nonpos hz hzi.le, re_nonpos_of_im_nonpos hw hwi.le]
 
 end WeakStabilityFunction
 
@@ -179,8 +154,10 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
 /-! ### The central charge of an object -/
 
 /-- The central charge of an object has nonnegative imaginary part. -/
-theorem im_nonneg_centralCharge (X : C) : 0 ≤ (W.centralCharge (AbelianK0.of X)).im :=
-  im_nonneg (W.arg_pos X)
+theorem im_nonneg_centralCharge (X : C) : 0 ≤ (W.centralCharge (AbelianK0.of X)).im := by
+  by_cases h : W.centralCharge (AbelianK0.of X) = 0
+  · rw [h, Complex.zero_im]
+  · exact Complex.arg_nonneg_iff.1 (W.arg_pos X h).le
 
 /-- The central charges of the ends of a short exact sequence sum to that of the middle term. -/
 lemma centralCharge_X₂_eq_add {S : ShortComplex C} (hS : S.ShortExact) :
@@ -193,8 +170,12 @@ private lemma centralCharge_eq_zero_of_shortExact {S : ShortComplex C} (hS : S.S
     (h : W.centralCharge (AbelianK0.of S.X₂) = 0) :
     W.centralCharge (AbelianK0.of S.X₁) = 0 ∧ W.centralCharge (AbelianK0.of S.X₃) = 0 := by
   rw [W.centralCharge_X₂_eq_add hS] at h
-  exact ⟨eq_zero_of_add_eq_zero (W.arg_pos _) (W.arg_pos _) h,
-    eq_zero_of_add_eq_zero (W.arg_pos _) (W.arg_pos _) ((add_comm _ _).trans h)⟩
+  by_cases h₁ : W.centralCharge (AbelianK0.of S.X₁) = 0
+  · exact ⟨h₁, by rwa [h₁, zero_add] at h⟩
+  by_cases h₃ : W.centralCharge (AbelianK0.of S.X₃) = 0
+  · exact absurd (by rwa [h₃, add_zero] at h) h₁
+  · exact absurd (h ▸ Complex.arg_add_pos (W.arg_pos _ h₁) (W.arg_pos _ h₃))
+      (by rw [Complex.arg_zero]; exact lt_irrefl 0)
 
 /-! ### Slopes -/
 
@@ -288,7 +269,7 @@ theorem slope_X₁_le_slope_X₂_iff (hS : S.ShortExact) :
 
 /-- **The weak see-saw, converse of the first form.** In a short exact sequence
 `0 → A → E → B → 0` with `Z(A) ≠ 0`, `μ(E) ≤ μ(B)` exactly when `μ(A) ≤ μ(B)`. Without
-`Z(A) ≠ 0` this fails: if `Z(A) = 0` then `μ(E) = μ(B)`, while `μ(A) = ⊤`. -/
+`Z(A) ≠ 0` this can fail: if `Z(A) = 0` then `μ(E) = μ(B)`, while `μ(A) = ⊤`. -/
 theorem slope_X₂_le_slope_X₃_iff (hS : S.ShortExact)
     (h₁ : W.centralCharge (AbelianK0.of S.X₁) ≠ 0) :
     W.slope S.X₂ ≤ W.slope S.X₃ ↔ W.slope S.X₁ ≤ W.slope S.X₃ := by
@@ -314,7 +295,7 @@ theorem slope_X₁_lt_slope_X₃_iff (hS : S.ShortExact) :
 
 /-- **The weak see-saw, converse of the strict form.** In a short exact sequence
 `0 → A → E → B → 0` with `Z(B) ≠ 0`, `μ(A) < μ(E)` exactly when `μ(A) < μ(B)`. Without
-`Z(B) ≠ 0` this fails: if `Z(B) = 0` then `μ(E) = μ(A)`, while `μ(B) = ⊤`. -/
+`Z(B) ≠ 0` this can fail: if `Z(B) = 0` then `μ(E) = μ(A)`, while `μ(B) = ⊤`. -/
 theorem slope_X₁_lt_slope_X₂_iff (hS : S.ShortExact)
     (h₃ : W.centralCharge (AbelianK0.of S.X₃) ≠ 0) :
     W.slope S.X₁ < W.slope S.X₂ ↔ W.slope S.X₁ < W.slope S.X₃ := by
@@ -356,20 +337,29 @@ quotients and extensions. -/
 instance instIsSerreClassZeroCharge : W.zeroCharge.IsSerreClass where
   exists_zero := ⟨_, isZero_zero C, by
     rw [zeroCharge_def, AbelianK0.of_eq_zero_of_isZero (isZero_zero C), map_zero]⟩
-  prop_of_mono i _ hY :=
-    (W.centralCharge_eq_zero_of_shortExact (cokernelSequence_shortExact i) hY).1
-  prop_of_epi p _ hX :=
-    (W.centralCharge_eq_zero_of_shortExact (kernelSequence_shortExact p) hX).2
+  prop_of_mono i _ hY := W.zeroCharge_def.2 (W.centralCharge_eq_zero_of_shortExact
+    (S := ShortComplex.mk i (cokernel.π i) (cokernel.condition i))
+    { exact := ShortComplex.exact_cokernel i } (W.zeroCharge_def.1 hY)).1
+  prop_of_epi p _ hX := W.zeroCharge_def.2 (W.centralCharge_eq_zero_of_shortExact
+    (S := ShortComplex.mk (kernel.ι p) p (kernel.condition p))
+    { exact := ShortComplex.exact_kernel p } (W.zeroCharge_def.1 hX)).2
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
-    rw [zeroCharge_def, W.centralCharge_X₂_eq_add hS, h₁, h₃, add_zero]
+    rw [zeroCharge_def, W.centralCharge_X₂_eq_add hS, W.zeroCharge_def.1 h₁,
+      W.zeroCharge_def.1 h₃, add_zero]
 
 /-- An object of `A⁰` has slope `⊤`. -/
 theorem slope_eq_top_of_zeroCharge {X : C} (hX : W.zeroCharge X) : W.slope X = ⊤ := by
-  rw [slope_def, hX, chargeSlope_zero]
+  rw [slope_def, W.zeroCharge_def.1 hX, chargeSlope_zero]
 
 /-- A zero object has slope `⊤`. -/
 theorem slope_eq_top_of_isZero {X : C} (hX : IsZero X) : W.slope X = ⊤ :=
   W.slope_eq_top_of_zeroCharge (W.zeroCharge.prop_of_isZero hX)
+
+open ZeroObject in
+/-- The zero object has slope `⊤`. -/
+@[simp]
+theorem slope_zero : W.slope (0 : C) = ⊤ :=
+  W.slope_eq_top_of_isZero (isZero_zero C)
 
 /-! ### Semistable and stable objects -/
 
@@ -407,8 +397,8 @@ theorem isSemistable_iff {X : C} :
     W.IsSemistable X ↔
       ¬ IsZero X ∧ ∀ ⦃Y : C⦄ (i : Y ⟶ X) [Mono i], ¬ IsZero Y → W.slope Y ≤ W.slope X := by
   refine ⟨fun h ↦ ⟨h.not_isZero, fun Y i _ hY ↦ ?_⟩, fun ⟨hX, h⟩ ↦ ⟨hX, fun Y i _ hY _ ↦ ?_⟩⟩ <;>
-    have hS : (ShortComplex.mk _ _ (cokernel.condition i)).ShortExact :=
-      cokernelSequence_shortExact i
+    have hS : (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
+      { exact := ShortComplex.exact_cokernel i }
   · by_cases hQ : IsZero (cokernel i)
     · exact (slope_X₂_eq_slope_X₁ hS (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hQ))).ge
     · exact (slope_X₁_le_slope_X₂_iff hS).2 (h.slope_le_slope_cokernel i hY hQ)
@@ -419,10 +409,11 @@ theorem IsSemistable.slope_le_of_mono {X Y : C} (h : W.IsSemistable X) (i : Y �
     (hY : ¬ IsZero Y) : W.slope Y ≤ W.slope X :=
   (isSemistable_iff.1 h).2 i hY
 
-/-- A nonzero quotient of a semistable object has slope at least that of the object. -/
+/-- A quotient of a semistable object has slope at least that of the object. -/
 theorem IsSemistable.slope_le_of_epi {X Y : C} (h : W.IsSemistable X) (p : X ⟶ Y) [Epi p] :
     W.slope X ≤ W.slope Y := by
-  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
+  have hS : (ShortComplex.mk (kernel.ι p) p (kernel.condition p)).ShortExact :=
+    { exact := ShortComplex.exact_kernel p }
   by_cases hK : IsZero (kernel p)
   · exact (slope_X₂_eq_slope_X₃ hS (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hK))).le
   · exact slope_X₂_le_slope_X₃_of_le hS
@@ -453,13 +444,12 @@ theorem IsSemistable.hom_eq_zero_of_slope_lt {X Y : C} (hX : W.IsSemistable X)
 
 /-- **Objects of real central charge are semistable**: a nonzero object `X` with
 `Im Z(X) = 0` is semistable, of slope `⊤` (`CategoryTheory.WeakStabilityFunction.slope_eq_top_iff`).
-Every nonzero proper subobject `Y` has a quotient `X / Y` with `Im Z(X / Y) = −Im Z(Y) ≤ 0`, so of
-slope `⊤`. -/
+-/
 theorem isSemistable_of_im_eq_zero {X : C} (hX : ¬ IsZero X)
     (h : (W.centralCharge (AbelianK0.of X)).im = 0) : W.IsSemistable X := by
   refine ⟨hX, fun Y i _ _ _ ↦ ?_⟩
-  have hS : (ShortComplex.mk _ _ (cokernel.condition i)).ShortExact :=
-    cokernelSequence_shortExact i
+  have hS : (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
+    { exact := ShortComplex.exact_cokernel i }
   have hsum := congrArg Complex.im (W.centralCharge_X₂_eq_add hS)
   rw [Complex.add_im] at hsum
   have hQ : W.slope (cokernel i) = ⊤ := W.slope_eq_top_iff.2 <| le_antisymm
@@ -471,7 +461,7 @@ theorem isSemistable_of_im_eq_zero {X : C} (hX : ¬ IsZero X)
 (`CategoryTheory.WeakStabilityFunction.slope_eq_top_of_zeroCharge`). -/
 theorem isSemistable_of_zeroCharge {X : C} (hX : ¬ IsZero X) (h : W.zeroCharge X) :
     W.IsSemistable X :=
-  isSemistable_of_im_eq_zero hX (by rw [h, Complex.zero_im])
+  isSemistable_of_im_eq_zero hX (by rw [W.zeroCharge_def.1 h, Complex.zero_im])
 
 end WeakStabilityFunction
 

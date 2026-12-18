@@ -8,13 +8,14 @@ module
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanHomeomorph
 
 /-!
 # The phase of a slope
 
 Slopes and phases correspond by `φ(μ) = 1/2 + arctan(μ)/π`, with `φ(+∞) = 1`
 (`CategoryTheory.WeakStabilityFunction.phaseOfSlope`; Piyaratne–Toda, §2.1). This is a strictly
-monotone map from `WithTop ℝ` onto `(0, 1]`, and on the semi-closed upper half-plane it takes the
+monotone map from `WithTop ℝ` into `(0, 1]`, and on the semi-closed upper half-plane it takes the
 slope of `z` to `arg z / π`.
 
 ## Main definitions
@@ -23,6 +24,7 @@ slope of `z` to `arg z / π`.
 
 ## Main results
 
+* `CategoryTheory.WeakStabilityFunction.phaseOfSlope_mem_Ioc`: `φ` takes values in `(0, 1]`.
 * `CategoryTheory.WeakStabilityFunction.strictMono_phaseOfSlope`: `φ` is strictly monotone.
 * `CategoryTheory.WeakStabilityFunction.phaseOfSlope_chargeSlope`: for `z` in the semi-closed
   upper half-plane, `φ(μ(z)) = arg z / π`.
@@ -59,6 +61,17 @@ lemma phaseOfSlope_top : phaseOfSlope ⊤ = 1 :=
 lemma phaseOfSlope_coe (μ : ℝ) : phaseOfSlope μ = 1 / 2 + Real.arctan μ / Real.pi :=
   (rfl)
 
+/-- The phase of a finite slope lies in `(0, 1)`. -/
+theorem phaseOfSlope_coe_mem_Ioo (μ : ℝ) : phaseOfSlope μ ∈ Set.Ioo (0 : ℝ) 1 := by
+  have h := (TauCeti.iooZeroOneHomeomorphReal.symm μ).property
+  rwa [TauCeti.coe_iooZeroOneHomeomorphReal_symm, add_comm, ← one_div, ← phaseOfSlope_coe] at h
+
+/-- The phase of a slope lies in `(0, 1]`. -/
+theorem phaseOfSlope_mem_Ioc (μ : WithTop ℝ) : phaseOfSlope μ ∈ Set.Ioc (0 : ℝ) 1 := by
+  induction μ with
+  | top => simp
+  | coe μ => exact Set.Ioo_subset_Ioc_self (phaseOfSlope_coe_mem_Ioo μ)
+
 /-- The phase of a slope is strictly monotone in the slope. -/
 theorem strictMono_phaseOfSlope : StrictMono phaseOfSlope := by
   intro a b hab
@@ -67,11 +80,8 @@ theorem strictMono_phaseOfSlope : StrictMono phaseOfSlope := by
   | coe a =>
     induction b with
     | top =>
-      have : Real.arctan a / Real.pi < 1 / 2 := by
-        rw [div_lt_iff₀ Real.pi_pos]
-        linarith [Real.arctan_lt_pi_div_two a]
-      rw [phaseOfSlope_coe, phaseOfSlope_top]
-      linarith
+      rw [phaseOfSlope_top]
+      exact (phaseOfSlope_coe_mem_Ioo a).2
     | coe b =>
       rw [phaseOfSlope_coe, phaseOfSlope_coe, add_lt_add_iff_left,
         div_lt_div_iff_of_pos_right Real.pi_pos]
@@ -86,8 +96,7 @@ theorem phaseOfSlope_chargeSlope {z : ℂ} (hz : 0 < z.arg) :
       neg_div, Real.arctan_neg]
     field_simp
     ring
-  · have him : z.im = 0 := le_antisymm h (Complex.arg_nonneg_iff.1 hz.le)
-    have hre : z.re < 0 := not_le.1 fun hre ↦ hz.ne' (Complex.arg_eq_zero_iff.2 ⟨hre, him⟩)
+  · obtain ⟨him, hre⟩ := (Complex.arg_pos_iff.1 hz).resolve_left h.not_gt
     rw [chargeSlope_of_im_nonpos h, phaseOfSlope_top, Complex.arg_eq_pi_iff.2 ⟨hre, him⟩,
       div_self Real.pi_ne_zero]
 
