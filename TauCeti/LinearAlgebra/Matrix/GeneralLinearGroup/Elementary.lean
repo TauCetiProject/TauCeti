@@ -963,9 +963,9 @@ theorem toLin_fromBlocksGL (g : GL n R) (h : GL m R) :
   apply Units.ext
   refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
   have h₁ : (LinearEquiv.sumArrowLequivProdArrow n m R R v).1 = v ∘ Sum.inl :=
-    funext (LinearEquiv.sumArrowLequivProdArrow_apply_fst R v)
+    funext (LinearEquiv.sumArrowLequivProdArrow_apply_fst (R := R) v)
   have h₂ : (LinearEquiv.sumArrowLequivProdArrow n m R R v).2 = v ∘ Sum.inr :=
-    funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd R v)
+    funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd (R := R) v)
   rcases i with i | j <;>
     simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, TauCeti.coe_fromBlocksGL,
       Matrix.fromBlocks_mulVec, Matrix.zero_mulVec, h₁, h₂,
