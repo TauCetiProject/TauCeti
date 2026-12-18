@@ -135,7 +135,8 @@ noncomputable def liftOfIsAbelianization {ι G K : Type*} [Group G] [Group K]
     (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) : G →* K :=
   q.liftOfSurjective hq.surjective
-    ⟨lift f, hq.ker_eq ▸ (commutator_le_ker_iff_commute (lift f)).mpr (by simpa only [lift_apply_of])⟩
+    ⟨lift f, hq.ker_eq ▸ (commutator_le_ker_iff_commute (lift f)).mpr
+      (by simpa only [lift_apply_of])⟩
 
 @[simp]
 theorem liftOfIsAbelianization_apply {ι G K : Type*} [Group G] [Group K]
