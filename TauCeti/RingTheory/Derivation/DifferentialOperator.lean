@@ -88,6 +88,12 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
 * `derivative_comp_derivative_notMem_differentialOperators_one`: the second derivative on
   `R[X]` does not have order one when `2 ≠ 0` in `R`, since `[[∂², X], X] = 2`.
 
+## Implementation notes
+
+The `A`-module structure on `differentialOperators R A M N m`, `differentialOperatorsZeroEquiv`
+and `differentialOperators.restrictOfAlgebra` are adapted from the Tau Ceti pull request #43231
+(closed without being merged), by another contributor.
+
 ## References
 
 * A. Grothendieck, *Éléments de géométrie algébrique IV*, Quatrième partie, §16.8.

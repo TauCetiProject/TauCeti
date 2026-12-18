@@ -134,6 +134,18 @@ variable {B fM}
 
 include S
 
+/-- Multiplication by the image of `s ∈ S` in `B` cancels multiplication by its inverse
+`IsLocalization.mk' B 1 s`. -/
+private theorem algebraMap_smul_mk'_one_smul {Z : Type*} [MulAction B Z] (s : S) (z : Z) :
+    algebraMap A B s • IsLocalization.mk' B (1 : A) s • z = z := by
+  rw [smul_smul, IsLocalization.mk'_spec', map_one, one_smul]
+
+/-- Multiplication by the inverse `IsLocalization.mk' B 1 s` cancels multiplication by the image
+of `s ∈ S` in `B`. -/
+private theorem mk'_one_smul_algebraMap_smul {Z : Type*} [MulAction B Z] (s : S) (z : Z) :
+    IsLocalization.mk' B (1 : A) s • algebraMap A B s • z = z := by
+  rw [smul_smul, mul_comm, ← smul_smul, algebraMap_smul_mk'_one_smul S]
+
 /-- The extended commutators satisfy the cocycle rule of commutators,
 `C (a₁ * a₂) y = a₁ • C a₂ y + C a₁ (a₂ • y)`. -/
 private theorem commutator_mul_eq
@@ -188,11 +200,10 @@ private theorem mk'_one_smul_sub_commutator_eq
       algebraMap_smul_sub_commutator S hC_mem hC_f hs₂ s₁,
       algebraMap_smul_sub_commutator S hC_mem hC_f hs₁₂ t,
       algebraMap_smul_sub_commutator S hC_mem hC_f hs₂₁ t, ht, mul_comm (s₂ : A) s₁]
-  have hinv (s : S) (z : N) : algebraMap A B s • IsLocalization.mk' B (1 : A) s • z = z := by
-    rw [smul_smul, IsLocalization.mk'_spec', map_one, one_smul]
   apply (IsLocalization.map_units B s₁).smul_left_cancel.mp
   apply (IsLocalization.map_units B s₂).smul_left_cancel.mp
-  rw [hinv, smul_comm (algebraMap A B s₂) (algebraMap A B s₁), hinv]
+  rw [algebraMap_smul_mk'_one_smul S, smul_comm (algebraMap A B s₂) (algebraMap A B s₁),
+    algebraMap_smul_mk'_one_smul S]
   exact hcross
 
 variable (B fM) in
@@ -208,8 +219,21 @@ private theorem algebraMap_smul_extendSuccFun
     {y : M_S} {x : M} {s : S} (hs : s • y = fM x) :
     algebraMap A B s • extendSuccFun S B fM D C y = D x - C s y := by
   rw [extendSuccFun, mk'_one_smul_sub_commutator_eq S hC_mem hC_f
-    (IsLocalizedModule.surj S fM y).choose_spec hs, smul_smul, IsLocalization.mk'_spec', map_one,
-    one_smul]
+    (IsLocalizedModule.surj S fM y).choose_spec hs, algebraMap_smul_mk'_one_smul S]
+
+variable (B fM) in
+/-- The extension of an operator of order at most `0`: the `B`-linear map induced by
+`IsLocalizedModule.lift`. -/
+private def extendZero (D : differentialOperators R A M N 0) :
+    differentialOperators R B M_S N 0 :=
+  letI := isLocalizedModule_id S N B
+  (differentialOperatorsZeroEquiv R B M_S N).symm
+    ((IsLocalizedModule.lift S fM (differentialOperatorsZeroEquiv R A M N D)
+      (IsLocalizedModule.map_units (LinearMap.id : N →ₗ[A] N))).extendScalarsOfIsLocalization S B)
+
+private theorem extendZero_apply (D : differentialOperators R A M N 0) (x : M) :
+    (extendZero S B fM D : M_S →ₗ[R] N) (fM x) = (D : M →ₗ[R] N) x := by
+  simp [extendZero]
 
 variable [IsScalarTower R A B]
 
@@ -287,12 +311,16 @@ private theorem extendSucc_mem_differentialOperators
     rw [← smulCommutator_algebraMap_extendSucc S hC_mem hC_f a, ← ht, mul_comm b,
       smulCommutator_mul, smulCommutator_algebraMap_extendSucc S hC_mem hC_f t]
   have hsub : algebraMap A B t • smulCommutator R b E ∈ differentialOperators R B M_S N m := by
-    rw [eq_sub_of_add_eq (eq_sub_of_add_eq hmul.symm), sub_eq_add_neg, sub_eq_add_neg]
+    have h : algebraMap A B t • smulCommutator R b E =
+        C a + -smulCommutator R b (C t) + -(b • C t) := by
+      rw [hmul]
+      abel
+    rw [h]
     exact add_mem (add_mem (hC_mem a) (neg_mem_differentialOperators
       (smulCommutator_mem_differentialOperators (differentialOperators_le_succ m (hC_mem t)) b)))
       (neg_mem_differentialOperators (smul_mem_differentialOperators b (hC_mem t)))
   have h := smul_mem_differentialOperators (IsLocalization.mk' B (1 : A) t) hsub
-  rwa [smul_smul, mul_comm, IsLocalization.mk'_spec', map_one, one_smul] at h
+  rwa [mk'_one_smul_algebraMap_smul S] at h
 
 variable (B fM) in
 /-- The extension of an operator of order at most `m`, together with its restriction property.
@@ -302,12 +330,7 @@ private def extendAux :
     ∀ {m : ℕ} (D : differentialOperators R A M N m),
       { E : differentialOperators R B M_S N m //
         ∀ x : M, (E : M_S →ₗ[R] N) (fM x) = (D : M →ₗ[R] N) x }
-  | 0, D =>
-    letI := isLocalizedModule_id S N B
-    let g := IsLocalizedModule.lift S fM (differentialOperatorsZeroEquiv R A M N D)
-      (IsLocalizedModule.map_units (LinearMap.id : N →ₗ[A] N))
-    ⟨(differentialOperatorsZeroEquiv R B M_S N).symm (g.extendScalarsOfIsLocalization S B),
-      fun x ↦ by simp [g]⟩
+  | 0, D => ⟨extendZero S B fM D, extendZero_apply S D⟩
   | _ + 1, D =>
     let c a := extendAux
       ⟨smulCommutator R a D.val, smulCommutator_mem_differentialOperators D.property a⟩
@@ -348,6 +371,25 @@ theorem extendOfIsLocalization_smul (a : A) (D : differentialOperators R A M N m
     extendOfIsLocalization S B fM (a • D) = algebraMap A B a • extendOfIsLocalization S B fM D :=
   (eq_extendOfIsLocalization S fun x ↦ by simp [algebraMap_smul]).symm
 
+/-- Extension along `fM` commutes with multiplication by scalars in `R`. -/
+@[simp]
+theorem extendOfIsLocalization_smul_of_tower (r : R) (D : differentialOperators R A M N m) :
+    extendOfIsLocalization S B fM (r • D) = r • extendOfIsLocalization S B fM D :=
+  (eq_extendOfIsLocalization S fun x ↦ by simp).symm
+
+/-- The extension of the zero operator is zero. -/
+@[simp]
+theorem extendOfIsLocalization_zero :
+    extendOfIsLocalization S B fM (0 : differentialOperators R A M N m) = 0 :=
+  (eq_extendOfIsLocalization S fun _ ↦ by simp).symm
+
+/-- Extension along `fM` is additive. -/
+@[simp]
+theorem extendOfIsLocalization_add (D₁ D₂ : differentialOperators R A M N m) :
+    extendOfIsLocalization S B fM (D₁ + D₂) =
+      extendOfIsLocalization S B fM D₁ + extendOfIsLocalization S B fM D₂ :=
+  (eq_extendOfIsLocalization S fun x ↦ by simp).symm
+
 /-- Extension commutes with the inclusions of the operators of order at most `n` into those of
 order at most `m`, for `n ≤ m`. -/
 theorem inclusion_extendOfIsLocalization {n : ℕ} (h : n ≤ m)
@@ -361,11 +403,8 @@ theorem extendOfIsLocalization_zero_apply (D : differentialOperators R A M N 0)
     (h : ∀ s : S, IsUnit (algebraMap A (Module.End A N) s)) (y : M_S) :
     (extendOfIsLocalization S B fM D : M_S →ₗ[R] N) y =
       IsLocalizedModule.lift S fM (differentialOperatorsZeroEquiv R A M N D) h y := by
-  let g := IsLocalizedModule.lift S fM (differentialOperatorsZeroEquiv R A M N D) h
-  rw [← eq_extendOfIsLocalization S (D := D)
-    (E := (differentialOperatorsZeroEquiv R B M_S N).symm (g.extendScalarsOfIsLocalization S B))
-    fun x ↦ by simp [g]]
-  simp [g]
+  rw [← eq_extendOfIsLocalization S (extendZero_apply S D)]
+  simp [extendZero]
 
 variable (B fM m) in
 /-- Extension along `fM` is an `R`-linear equivalence from the operators of order at most `m` on
@@ -374,8 +413,8 @@ def extendOfIsLocalizationEquiv :
     differentialOperators R A M N m ≃ₗ[R] differentialOperators R B M_S N m :=
   LinearEquiv.ofLinearMap
     { toFun := extendOfIsLocalization S B fM
-      map_add' _ _ := (eq_extendOfIsLocalization S fun x ↦ by simp).symm
-      map_smul' _ _ := (eq_extendOfIsLocalization S fun x ↦ by simp).symm }
+      map_add' := extendOfIsLocalization_add S
+      map_smul' := extendOfIsLocalization_smul_of_tower S }
     (restrictOfAlgebra B fM m)
     (LinearMap.ext fun _ ↦ (eq_extendOfIsLocalization S fun _ ↦ by simp).symm)
     (LinearMap.ext fun _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ by simp)
@@ -391,6 +430,36 @@ theorem extendOfIsLocalizationEquiv_symm_apply (E : differentialOperators R B M_
   (rfl)
 
 end Extend
+
+section ExtendRing
+
+/-! Over a commutative ring `R`, the operators form an additive group, and extension commutes
+with negation and subtraction. -/
+
+variable {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
+  {M M_S N : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid M_S] [Module R M_S] [Module A M_S]
+  [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+  (S : Submonoid A) {B : Type*} [CommSemiring B] [Algebra A B] [Algebra R B] [IsLocalization S B]
+  [IsScalarTower R A B]
+  [Module B M_S] [IsScalarTower A B M_S] [IsScalarTower R B M_S]
+  [Module B N] [IsScalarTower A B N] [IsScalarTower R B N]
+  {fM : M →ₗ[A] M_S} [IsLocalizedModule S fM] {m : ℕ}
+
+/-- Extension along `fM` commutes with negation. -/
+@[simp]
+theorem extendOfIsLocalization_neg (D : differentialOperators R A M N m) :
+    extendOfIsLocalization S B fM (-D) = -extendOfIsLocalization S B fM D :=
+  (eq_extendOfIsLocalization S fun _ ↦ by simp).symm
+
+/-- Extension along `fM` commutes with subtraction. -/
+@[simp]
+theorem extendOfIsLocalization_sub (D₁ D₂ : differentialOperators R A M N m) :
+    extendOfIsLocalization S B fM (D₁ - D₂) =
+      extendOfIsLocalization S B fM D₁ - extendOfIsLocalization S B fM D₂ :=
+  (eq_extendOfIsLocalization S fun _ ↦ by simp).symm
+
+end ExtendRing
 
 /-- For `B = A`, when the elements of `S` are units, the extension along the identity is the
 identity. -/
