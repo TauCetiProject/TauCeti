@@ -8,7 +8,8 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Regular
-import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
+import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Dynamics.Ergodic.MeasurePreserving
 
 /-!
 # Lusin's theorem
@@ -244,13 +245,19 @@ theorem _root_.AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn {μ :
     {A : Set X} (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞)
     {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ C ⊆ A, IsCompact C ∧ μ (A \ C) < ε ∧ ContinuousOn f C := by
-  have : (TauCeti.graphPlan f μ).InnerRegularCompactLTTop := by
-    rw [TauCeti.graphPlan_def]
-    exact hreg
-  have hp := (TauCeti.isCoupling_graphPlan_map hf).measurePreserving_fst
+  let ν := μ.map fun x ↦ (x, f x)
+  have hp : MeasurePreserving Prod.fst ν μ :=
+    ⟨measurable_fst, (Measure.fst_map_prodMk₀ aemeasurable_id hf).trans Measure.map_id⟩
+  have hm : ∀ᵐ z ∂ν, z.2 = hf.mk f z.1 :=
+    (ae_map_iff (aemeasurable_id.prodMk hf)
+      (measurableSet_eq_fun measurable_snd (hf.measurable_mk.comp measurable_fst))).mpr
+      hf.ae_eq_mk
+  have hg : ∀ᵐ z ∂ν, z.2 = f z.1 := by
+    filter_upwards [hm, hp.quasiMeasurePreserving.ae hf.ae_eq_mk] with z hz he
+    exact hz.trans he.symm
   obtain ⟨D, hDA, hD, he⟩ := hA.exists_measurable_subset_ae_eq
-  obtain ⟨B, hBae, hB, hb⟩ := (TauCeti.ae_snd_eq_graphPlan hf).exists_measurable_mem
-  have hmass : TauCeti.graphPlan f μ (B ∩ Prod.fst ⁻¹' D) = μ A := by
+  obtain ⟨B, hBae, hB, hb⟩ := hg.exists_measurable_mem
+  have hmass : ν (B ∩ Prod.fst ⁻¹' D) = μ A := by
     rw [Measure.measure_inter_eq_of_ae (t := B) hBae, hp.measure_preimage hD.nullMeasurableSet,
       measure_congr he]
   obtain ⟨K, hK, hc, hlt⟩ := (hB.inter (hD.preimage measurable_fst)).exists_isCompact_lt_add
@@ -258,7 +265,7 @@ theorem _root_.AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn {μ :
   have hsub : Prod.fst '' K ⊆ A := image_subset_iff.mpr fun _ hz ↦ hDA (hK hz).2
   have hcomp := hc.image continuous_fst
   refine ⟨_, hsub, hcomp, ?_, ?_⟩
-  · have hle : TauCeti.graphPlan f μ K ≤ μ (Prod.fst '' K) :=
+  · have hle : ν K ≤ μ (Prod.fst '' K) :=
       (measure_mono (subset_preimage_image Prod.fst K)).trans (hp.measure_preimage_le _)
     rw [hmass] at hlt
     exact measure_sdiff_lt_of_lt_add hcomp.nullMeasurableSet hsub
