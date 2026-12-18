@@ -17,7 +17,7 @@ Transport along `δ.trans γ` first transports along `δ`, then along `γ`, agre
 composition product of `MulAut`. No reversal of individual loops is needed.
 
 This supplies the fundamental-group action used to form the relative Hurewicz coinvariants.
-The action requires no connectivity assumptions; the quotient comparison is further work.
+The action requires no connectivity assumptions.
 
 ## Main declarations
 
