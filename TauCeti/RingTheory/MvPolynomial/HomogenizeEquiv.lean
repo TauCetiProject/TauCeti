@@ -247,6 +247,22 @@ theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ
     eval x (aeval (Option.elim' 1 (X : σ → MvPolynomial σ R)) F) = eval (Option.elim' 1 x) F := by
   simpa only [aeval_eq_eval] using aeval_aeval_option_elim_one_X x F
 
+/-- At a point where the substituted homogenizing variable `d` is nonzero, evaluating the
+homogenized substitution multiplies the affine evaluation at coordinates `g t / d` by `d ^ N`. -/
+theorem eval_aeval_homogenizeEquiv {σ τ K : Type*} [Semifield K] {N : ℕ}
+    (p : restrictTotalDegree τ K N) (g : τ → MvPolynomial σ K)
+    (d : MvPolynomial σ K) {x : σ → K} (hd : eval x d ≠ 0) :
+    eval x (aeval (Option.elim' d g)
+      (homogenizeEquiv τ K N p : MvPolynomial (Option τ) K)) =
+      eval x d ^ N * eval (fun t ↦ eval x (g t) / eval x d) (p : MvPolynomial τ K) := by
+  have hcomp : (fun o ↦ aeval x (Option.elim' d g o)) = eval x d •
+      Option.elim' 1 (fun t ↦ eval x (g t) / eval x d) := by
+    ext (_ | t) <;> simp [aeval_eq_eval, mul_div_cancel₀ _ hd]
+  conv_lhs =>
+    rw [← aeval_eq_eval, comp_aeval_apply, hcomp,
+      aeval_eq_eval, (homogenizeEquiv τ K N p).property.eval_smul,
+      ← eval_aeval_option_elim_one_X, aeval_homogenizeEquiv_one_X]
+
 /-- Differentiating in an affine variable `Xⱼ` commutes with setting `X₀ = 1`. -/
 @[simp]
 theorem pderiv_aeval_option_elim_one_X (j : σ) (F : MvPolynomial (Option σ) R) :
