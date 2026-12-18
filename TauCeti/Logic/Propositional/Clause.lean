@@ -24,10 +24,9 @@ Clause sets are the standard input format for satisfiability procedures such as 
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
 assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
-The array representation `TauCeti.Propositional.ArrayCNF`, modelled on the one in Lean core,
-stores a clause as an array of literals and a formula as an array of clauses, so that order and
-multiplicity are data and infinite clause sets cannot be expressed; it is related to the
-finite-set representation in `TauCeti.Logic.Propositional.ArrayCNF`.
+The literal type and its negation follow the literal API of the SAT library of Lean core, which
+Tau Ceti does not depend on: there too a literal is a variable paired with a polarity, and
+negation flips the polarity.
 
 ## Main definitions
 
@@ -75,7 +74,8 @@ public section
 namespace TauCeti.Propositional
 
 /-- A **literal** over the variables `V`: the pair `(v, b)` is the positive literal of `v` when
-`b = true` and the negative literal of `v` when `b = false`. -/
+`b = true` and the negative literal of `v` when `b = false`. This is the literal type of the SAT
+library of Lean core, restated here. -/
 abbrev Literal (V : Type*) : Type _ := V × Bool
 
 namespace Literal
