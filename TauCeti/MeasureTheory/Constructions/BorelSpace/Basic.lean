@@ -49,6 +49,8 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 * `Units.measurableEmbedding_val₀`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
+* `MulAction.measurableSet_orbit_of_isClosed` shows that an orbit of a closed subgroup of a
+  σ-compact group is σ-compact and thus measurable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`

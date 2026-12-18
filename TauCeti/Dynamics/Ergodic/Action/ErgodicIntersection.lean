@@ -14,7 +14,8 @@ import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 
 For an s-finite measure, countably many translates of a null measurable set of
 positive measure cover almost every point if the group action is ergodic.
-The group needs no topology.
+If `A` and `B` have positive measure and `B` is null measurable, there is
+some `g` such that `μ (A ∩ (g • ·) ⁻¹' B) ≠ 0`. The group needs no topology.
 
 ## References
 

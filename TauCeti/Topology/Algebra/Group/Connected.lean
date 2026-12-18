@@ -38,6 +38,10 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
 
 ## Main results
 
+* `MulAction.exists_orbit_eq_iUnion_orbit_ambientConnectedComponentOfOne` writes an
+  `H`-orbit as a union of orbits under `H.ambientConnectedComponentOfOne`. It selects
+  one point of the original orbit for each component of `H`.
+
 * `Subgroup.connectedSpace_of_quotient`: a group with continuous left translations is
   connected when a subgroup and the corresponding coset quotient are preconnected.
 * `Subgroup.connectedComponentOfOne_le_of_isOpen`: an open subgroup contains the identity
@@ -516,17 +520,18 @@ theorem exists_orbit_eq_iUnion_orbit_ambientConnectedComponentOfOne (H : Subgrou
   constructor
   · rintro ⟨h, rfl⟩
     let c := QuotientGroup.mk' N h
-    have hn : h / r c ∈ N := QuotientGroup.eq_iff_div_mem.mp (hr c).symm
+    have hn : h / r c ∈ N := by
+      have he : QuotientGroup.mk' N h = QuotientGroup.mk' N (r c) := (hr c).symm
+      rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply] at he
+      exact QuotientGroup.eq_iff_div_mem.mp he
     have ha : (↑(h / r c) : G) ∈ H.ambientConnectedComponentOfOne :=
       Subgroup.mem_ambientConnectedComponentOfOne.mpr ⟨h / r c, hn, rfl⟩
     apply mem_iUnion.mpr
     refine ⟨c, ⟨_, ha⟩, ?_⟩
-    dsimp only
-    rw [Subgroup.mk_smul, Subgroup.smul_def h, Subgroup.coe_div,
-      ← mul_smul, div_mul_cancel]
+    simp [Subgroup.smul_def, ← mul_smul]
   · intro hz
     obtain ⟨c, l, rfl⟩ := mem_iUnion.mp hz
     let b : H := ⟨l.val, H.ambientConnectedComponentOfOne_le l.property⟩
-    exact ⟨b * r c, mul_smul b (r c) y⟩
+    exact ⟨b * r c, by simp [b, Subgroup.smul_def, mul_smul]⟩
 
 end MulAction
