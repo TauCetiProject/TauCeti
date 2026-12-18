@@ -313,9 +313,8 @@ theorem UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm
   filter_upwards [ae_restrict_mem₀ hΩ, hsymm] with x hx hxs
   have hl : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ) := by
     simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx
-  refine ⟨hl, inverse_quadratic_lower_bound_of_isSymm h.pos hxs hl fun ξ => ?_⟩
-  have := (le_abs_self _).trans (h.upper_bound hx ξ ξ)
-  nlinarith
+  exact ⟨hl, inverse_quadratic_lower_bound_of_isSymm h.pos hxs hl fun ξ => by
+    simpa only [Matrix.toQuadraticForm'_apply] using h.toQuadraticForm'_le hx ξ⟩
 
 omit [MeasurableSpace X] in
 /-- If `λ ≤ M ≤ ratio · λ`, the upper inverse-coercive constant `M² / λ` produced by
