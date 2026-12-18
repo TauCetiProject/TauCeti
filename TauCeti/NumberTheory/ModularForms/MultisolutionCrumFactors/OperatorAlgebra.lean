@@ -6,7 +6,7 @@ Authors: Jincheng Guu
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.MultisolutionCrumFactors.SerreCalculus
+public import TauCeti.NumberTheory.ModularForms.MultisolutionCrumFactors.SerreCalculus
 
 /-!
 # Algebra of finite Serre operators
@@ -18,7 +18,8 @@ and the construction of quotient operators in multisolution Crum factorization.
 
 -/
 
-open Matrix UpperHalfPlane Derivative TauCeti.ModularForm
+open Matrix UpperHalfPlane TauCeti.Derivative TauCeti.ModularForm
+open _root_.Derivative
 open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
 namespace TauCeti
@@ -30,11 +31,11 @@ namespace MultisolutionCrum
 namespace SerreOperator
 
 /-- The identity operator. -/
-@[expose] def identity : SerreOperator 0 where
+def identity : SerreOperator 0 where
   coeff _ := 1
 
 @[simp]
-theorem identity_coeff (j : Fin 1) : identity.coeff j = 1 := rfl
+theorem identity_coeff (j : Fin 1) : identity.coeff j = 1 := (rfl)
 
 @[simp]
 theorem identity_apply (k : ℤ) (f : ℍ → ℂ) (z : ℍ) : identity.apply k f z = f z := by
@@ -50,7 +51,7 @@ starting at weight `k`. -/
 def ordinarySecondDerivativeOperator (k : ℤ) : SerreOperator 2 where
   coeff := Fin.cases
     (fun z ↦ (k : ℂ) * 12⁻¹ *
-        Derivative.normalizedDerivOfComplex EisensteinSeries.E2 z +
+        normalizedDerivOfComplex EisensteinSeries.E2 z +
       (k : ℂ) ^ 2 * 144⁻¹ * EisensteinSeries.E2 z ^ 2)
     (Fin.cases (fun z ↦ ((k : ℂ) + 1) * 6⁻¹ * EisensteinSeries.E2 z) (fun _ ↦ 1))
 
@@ -58,7 +59,7 @@ def ordinarySecondDerivativeOperator (k : ℤ) : SerreOperator 2 where
 theorem ordinarySecondDerivativeOperator_coeff_zero (k : ℤ) :
     (ordinarySecondDerivativeOperator k).coeff 0 =
       fun z ↦ (k : ℂ) * 12⁻¹ *
-          Derivative.normalizedDerivOfComplex EisensteinSeries.E2 z +
+          normalizedDerivOfComplex EisensteinSeries.E2 z +
         (k : ℂ) ^ 2 * 144⁻¹ * EisensteinSeries.E2 z ^ 2 := by
   rfl
 
@@ -76,65 +77,68 @@ theorem ordinarySecondDerivativeOperator_coeff_two (k : ℤ) :
 theorem ordinarySecondDerivativeOperator_coeff_mdifferentiable (k : ℤ) (j : Fin 3) :
     MDiff ((ordinarySecondDerivativeOperator k).coeff j) := by
   fin_cases j
-  · change MDiff ((ordinarySecondDerivativeOperator k).coeff (0 : Fin 3))
+  · suffices MDiff ((ordinarySecondDerivativeOperator k).coeff (0 : Fin 3)) by
+      exact this
     rw [ordinarySecondDerivativeOperator_coeff_zero]
     convert
-      ((Derivative.normalizedDerivOfComplex_mdifferentiable E2_mdifferentiable).const_smul
+      ((normalizedDerivOfComplex_mdifferentiable E2_mdifferentiable).const_smul
         ((k : ℂ) * 12⁻¹)).add
       ((E2_mdifferentiable.pow 2).const_smul ((k : ℂ) ^ 2 * 144⁻¹)) using 1
-  · change MDiff ((ordinarySecondDerivativeOperator k).coeff (1 : Fin 3))
+  · suffices MDiff ((ordinarySecondDerivativeOperator k).coeff (1 : Fin 3)) by
+      exact this
     rw [ordinarySecondDerivativeOperator_coeff_one]
     convert E2_mdifferentiable.const_smul (((k : ℂ) + 1) * 6⁻¹) using 1
-  · change MDiff ((ordinarySecondDerivativeOperator k).coeff (2 : Fin 3))
+  · suffices MDiff ((ordinarySecondDerivativeOperator k).coeff (2 : Fin 3)) by
+      exact this
     rw [ordinarySecondDerivativeOperator_coeff_two]
-    change MDiff (fun _ : ℍ ↦ (1 : ℂ))
     exact mdifferentiable_const
 
 /-- The explicit Serre-basis operator above acts as ordinary normalized `D²`. -/
 theorem ordinarySecondDerivativeOperator_apply (k : ℤ) (y : ℍ → ℂ) (hy : MDiff y)
     (z : ℍ) :
     (ordinarySecondDerivativeOperator k).apply k y z =
-      Derivative.normalizedDerivOfComplex (Derivative.normalizedDerivOfComplex y) z := by
+      normalizedDerivOfComplex (normalizedDerivOfComplex y) z := by
   let c : ℂ := (k : ℂ) * 12⁻¹
   have h1 : serreIterate k 1 y =
-      Derivative.normalizedDerivOfComplex y - c • (EisensteinSeries.E2 * y) := by
+      normalizedDerivOfComplex y - c • (EisensteinSeries.E2 * y) := by
     ext w
     simp only [serreIterate_succ, serreIterate_zero, Nat.cast_zero, mul_zero, add_zero,
-      Derivative.serreDerivative_apply, Pi.sub_apply, Pi.smul_apply, Pi.mul_apply,
+      serreDerivative_apply, Pi.sub_apply, Pi.smul_apply, Pi.mul_apply,
       smul_eq_mul, c]
     ring
-  have hD1 : Derivative.normalizedDerivOfComplex (serreIterate k 1 y) =
-      Derivative.normalizedDerivOfComplex (Derivative.normalizedDerivOfComplex y) -
-        c • (Derivative.normalizedDerivOfComplex EisensteinSeries.E2 * y +
-          EisensteinSeries.E2 * Derivative.normalizedDerivOfComplex y) := by
-    rw [h1, Derivative.normalizedDerivOfComplex_sub _ _
-      (Derivative.normalizedDerivOfComplex_mdifferentiable hy)
+  have hD1 : normalizedDerivOfComplex (serreIterate k 1 y) =
+      normalizedDerivOfComplex (normalizedDerivOfComplex y) -
+        c • (normalizedDerivOfComplex EisensteinSeries.E2 * y +
+          EisensteinSeries.E2 * normalizedDerivOfComplex y) := by
+    rw [h1, normalizedDerivOfComplex_sub _ _
+      (normalizedDerivOfComplex_mdifferentiable hy)
       ((E2_mdifferentiable.mul hy).const_smul c)]
-    rw [Derivative.normalizedDerivOfComplex_smul c _ (E2_mdifferentiable.mul hy),
-      Derivative.normalizedDerivOfComplex_mul EisensteinSeries.E2 y E2_mdifferentiable hy]
+    rw [normalizedDerivOfComplex_smul c _ (E2_mdifferentiable.mul hy),
+      normalizedDerivOfComplex_mul EisensteinSeries.E2 y E2_mdifferentiable hy]
   have h2 : serreIterate k 2 y =
-      Derivative.serreDerivative ((k : ℂ) + 2) (serreIterate k 1 y) := by
+      serreDerivative ((k : ℂ) + 2) (serreIterate k 1 y) := by
     simp
   rw [ apply_apply, Fin.sum_univ_three]
   rw [ordinarySecondDerivativeOperator_coeff_zero,
     ordinarySecondDerivativeOperator_coeff_one,
     ordinarySecondDerivativeOperator_coeff_two]
   simp only [Fin.val_zero, Fin.val_one, serreIterate_zero, Pi.one_apply, one_mul]
+  -- The numeral index has value two; no operator definition is unfolded here.
   rw [show (2 : Fin 3).val = 2 by rfl]
   rw [h2]
-  simp only [Derivative.serreDerivative_apply]
+  simp only [serreDerivative_apply]
   rw [congrFun hD1 z, congrFun h1 z]
   simp only [Pi.sub_apply, Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
   dsimp only [c]
   ring
 
 /-- The monic first-order Darboux factor attached to a nonvanishing function. -/
-@[expose] def firstOrderFactor (k : ℤ) (g : ℍ → ℂ) : SerreOperator 1 where
+def firstOrderFactor (k : ℤ) (g : ℍ → ℂ) : SerreOperator 1 where
   coeff := Fin.lastCases 1 (fun _ z ↦ -(serreIterate k 1 g z / g z))
 
 @[simp]
 theorem firstOrderFactor_coeff_zero (k : ℤ) (g : ℍ → ℂ) :
-    (firstOrderFactor k g).coeff 0 = fun z ↦ -(serreIterate k 1 g z / g z) := rfl
+    (firstOrderFactor k g).coeff 0 = fun z ↦ -(serreIterate k 1 g z / g z) := (rfl)
 
 @[simp]
 theorem firstOrderFactor_coeff_last (k : ℤ) (g : ℍ → ℂ) :
@@ -145,11 +149,11 @@ theorem firstOrderFactor_coeff_last (k : ℤ) (g : ℍ → ℂ) :
 theorem firstOrderFactor_apply (k : ℤ) (g y : ℍ → ℂ) (z : ℍ) :
     (firstOrderFactor k g).apply k y z =
       serreIterate k 1 y z - serreIterate k 1 g z / g z * y z := by
-  rw [ apply_apply, Fin.sum_univ_two]
-  rw [← Fin.castSucc_zero,
-    show (1 : Fin 2) = Fin.last 1 by rfl]
-  simp only [firstOrderFactor, Fin.lastCases_castSucc, Fin.lastCases_last,
-    Fin.val_castSucc, Fin.val_zero, Fin.val_last, serreIterate_zero, Pi.one_apply, one_mul]
+  rw [apply_apply, Fin.sum_univ_two, firstOrderFactor_coeff_zero]
+  have hlast : (firstOrderFactor k g).coeff (1 : Fin 2) = 1 :=
+    firstOrderFactor_coeff_last k g
+  rw [hlast]
+  simp only [Fin.val_zero, Fin.val_one, serreIterate_zero, Pi.one_apply, one_mul]
   ring
 
 /-- The Darboux factor attached to a pointwise nonzero function annihilates that function. -/
@@ -171,7 +175,10 @@ theorem firstOrderFactor_coeff_zero_slash_of_character (k : ℤ) (g : ℍ → �
     (hg : MDiff g) (γ : SL(2, ℤ)) (χ : ℂ) (hχ : χ ≠ 0)
     (hchar : g ∣[k] γ = χ • g) :
     (firstOrderFactor k g).coeff 0 ∣[(2 : ℤ)] γ = (firstOrderFactor k g).coeff 0 := by
-  change (-(serreIterate k 1 g / g)) ∣[(2 : ℤ)] γ = -(serreIterate k 1 g / g)
+  have hcoeff : (firstOrderFactor k g).coeff 0 = -(serreIterate k 1 g / g) := by
+    rw [firstOrderFactor_coeff_zero]
+    rfl
+  rw [hcoeff]
   rw [SlashAction.neg_slash]
   congr 1
   rw [show (2 : ℤ) = (k + 2) - k by ring, ModularForm.div_slash_SL2]
@@ -192,10 +199,15 @@ theorem firstOrderFactor_coeff_slash_of_character (k : ℤ) (g : ℍ → ℂ)
       (firstOrderFactor k g).coeff l ∣[2 * (1 - (l : ℤ))] γ =
         (firstOrderFactor k g).coeff l := by
   intro l
-  fin_cases l
-  · simpa using firstOrderFactor_coeff_zero_slash_of_character k g hg γ χ hχ hchar
-  · change (1 : ℍ → ℂ) ∣[(0 : ℤ)] γ = 1
-    exact ModularForm.is_invariant_one γ
+  refine Fin.lastCases ?_ (fun j ↦ ?_) l
+  · simpa only [firstOrderFactor_coeff_last, Fin.val_last, Nat.cast_one,
+      sub_self, mul_zero] using ModularForm.is_invariant_one γ
+  · have hj : j.castSucc = (0 : Fin 2) := by
+      apply Fin.ext
+      simp only [Fin.val_castSucc, Fin.val_zero]
+      omega
+    simpa only [hj, Fin.val_zero, Nat.cast_zero, sub_zero, mul_one] using
+      firstOrderFactor_coeff_zero_slash_of_character k g hg γ χ hχ hchar
 
 /-- One changing-weight derivative of an operator application, localized to an open subdomain. -/
 theorem serreIterate_one_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
@@ -299,7 +311,7 @@ theorem serreLeftCompose_coeff_last {r : ℕ} (L : SerreOperator r) :
 @[simp]
 theorem serreLeftCompose_coeff_zero {r : ℕ} (L : SerreOperator r) :
     (serreLeftCompose L).coeff 0 = serreIterate (2 * (r : ℤ)) 1 (L.coeff 0) := by
-  rw [show (0 : Fin (r + 2)) = (0 : Fin (r + 1)).castSucc by rfl]
+  rw [← Fin.castSucc_zero]
   simp only [serreLeftCompose, Fin.lastCases_castSucc, Fin.cases_zero]
 
 @[simp]
@@ -321,7 +333,7 @@ theorem serreLeftCompose_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y :
   rw [ apply_apply, Fin.sum_univ_castSucc, Fin.sum_univ_succ]
   simp only [Pi.add_apply, Pi.mul_apply]
   rw [Fin.sum_add_shift]
-  rw [show (0 : Fin (r + 1)).castSucc = (0 : Fin (r + 2)) by rfl,
+  rw [Fin.castSucc_zero,
     serreLeftCompose_coeff_zero]
   simp only [Fin.castSucc_succ, serreLeftCompose_coeff_succ, serreLeftCompose_coeff_last,
     Fin.val_zero,
@@ -359,7 +371,7 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
   · simpa [serreLeftCompose_coeff_last] using hcov (Fin.last r)
   · refine Fin.cases ?_ (fun j ↦ ?_) i
     · intro z hz
-      rw [show (Fin.castSucc 0 : Fin (r + 2)) = 0 by rfl,
+      rw [Fin.castSucc_zero,
         serreLeftCompose_coeff_zero]
       have hs := serreIterate_slash_equivariantOn
         (2 * (r : ℤ)) hU (hL 0) γ hγU 1
@@ -406,11 +418,11 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
 
 /-- Pure left Serre composition preserves the standard coefficient weights while increasing
 the operator order by one. -/
-theorem serreLeftCompose_coeffCovariantAt {r : ℕ} (L : SerreOperator r)
+theorem serreLeftCompose_coeffCovariant {r : ℕ} (L : SerreOperator r)
     (hL : ∀ j, MDiff (L.coeff j)) (γ : SL(2, ℤ))
-    (hcov : L.CoeffCovariantAt (r : ℤ) γ) :
-    (serreLeftCompose L).CoeffCovariantAt ((r + 1 : ℕ) : ℤ) γ := by
-  rw [coeffCovariantAt_iff] at hcov ⊢
+    (hcov : L.CoeffCovariant (r : ℤ) γ) :
+    (serreLeftCompose L).CoeffCovariant ((r + 1 : ℕ) : ℤ) γ := by
+  rw [coeffCovariant_iff] at hcov ⊢
   intro j
   rw [← Set.eqOn_univ]
   exact (coeffCovariantOn_iff _ _ _ _).mp
@@ -452,10 +464,7 @@ theorem serreLeftCompose_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
     · simpa using serreIterate_eqOn_of_eqOn_open (2 * (r : ℤ)) hU (hLM 0) 1
     · intro z hz
       rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ, serreLeftCompose_coeff_succ]
-      change L.coeff l.castSucc z +
-          serreIterate (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff l.succ) z =
-        M.coeff l.castSucc z +
-          serreIterate (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) 1 (M.coeff l.succ) z
+      dsimp only
       rw [hLM l.castSucc hz,
         serreIterate_eqOn_of_eqOn_open
           (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) hU (hLM l.succ) 1 hz]
@@ -465,24 +474,78 @@ theorem serreLeftCompose_isMonic {r : ℕ} (L : SerreOperator r)
     (hL : L.IsMonic) : (serreLeftCompose L).IsMonic := by
   simpa [ isMonic_iff] using hL
 
+/-- Transport an operator along an equality of formal orders. -/
+def orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r) : SerreOperator s := h ▸ L
+
+@[simp]
+theorem orderCast_apply {r s : ℕ} (h : r = s) (L : SerreOperator r) (k : ℤ)
+    (y : ℍ → ℂ) (z : ℍ) : (orderCast h L).apply k y z = L.apply k y z := by
+  subst s
+  rfl
+
+/-- Transport of the formal order preserves local coefficient holomorphy. -/
+theorem orderCast_coeff_mdifferentiableOn {r s : ℕ} (h : r = s) (L : SerreOperator r)
+    {U : Set ℍ} (hL : ∀ j, MDiff[U] (L.coeff j)) :
+    ∀ j, MDiff[U] ((orderCast h L).coeff j) := by
+  subst s
+  exact hL
+
+/-- Transporting formal order preserves coefficient holomorphy. -/
+theorem orderCast_coeff_mdifferentiable {r s : ℕ} (h : r = s) (L : SerreOperator r)
+    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((orderCast h L).coeff j) := by
+  intro j
+  rw [← mdifferentiableOn_univ]
+  exact orderCast_coeff_mdifferentiableOn h L
+    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j
+
+theorem orderCast_coeff_last {r s : ℕ} (h : r = s) (L : SerreOperator r) :
+    (orderCast h L).coeff (Fin.last s) = L.coeff (Fin.last r) := by
+  subst s
+  rfl
+
+@[simp]
+theorem orderCast_coeff {r s : ℕ} (h : r = s) (L : SerreOperator r) (j : Fin (s + 1)) :
+    (orderCast h L).coeff j =
+      L.coeff (Fin.cast (congrArg (· + 1) h.symm) j) := by
+  subst s
+  rfl
+
+/-- Transporting an operator's formal order preserves any declared coefficient covariance. -/
+theorem orderCast_coeffCovariant {r s : ℕ} (h : r = s) (L : SerreOperator r)
+    (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariant t γ) :
+    (orderCast h L).CoeffCovariant t γ := by
+  subst s
+  exact hcov
+
+/-- Transporting formal order preserves local coefficient covariance. -/
+theorem orderCast_coeffCovariantOn {r s : ℕ} (h : r = s) (L : SerreOperator r)
+    {U : Set ℍ} (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantOn U t γ) :
+    (orderCast h L).CoeffCovariantOn U t γ := by
+  subst s
+  exact hcov
+
+theorem orderCast_isMonic {r s : ℕ} (h : r = s) (L : SerreOperator r)
+    (hL : L.IsMonic) : (orderCast h L).IsMonic := by
+  subst s
+  exact hL
+
 /-- Iterated pure Serre composition on the left. -/
 def serreLeftIterate {r : ℕ} (L : SerreOperator r) :
     (n : ℕ) → SerreOperator (r + n)
-  | 0 => by simpa using L
-  | n + 1 => by
-      simpa [Nat.add_assoc] using serreLeftCompose (serreLeftIterate L n)
+  | 0 => orderCast (by omega) L
+  | n + 1 => orderCast (by omega) (serreLeftCompose (serreLeftIterate L n))
 
 /-- Pure left iteration starts at the given operator. -/
 @[simp]
 theorem serreLeftIterate_zero {r : ℕ} (L : SerreOperator r) :
     serreLeftIterate L 0 = L := by
-  simp [serreLeftIterate]
+  simp [serreLeftIterate, orderCast]
 
 /-- The canonical successor equation for pure left iteration. -/
 @[simp]
 theorem serreLeftIterate_succ {r : ℕ} (L : SerreOperator r) (n : ℕ) :
     serreLeftIterate L (n + 1) = serreLeftCompose (serreLeftIterate L n) := by
-  simp [serreLeftIterate]
+  simp [serreLeftIterate, orderCast]
 
 /-- Every coefficient of an iterated pure left composition remains holomorphic on an open
 subdomain. -/
@@ -493,10 +556,10 @@ theorem serreLeftIterate_coeff_mdifferentiableOn {r : ℕ} (L : SerreOperator r)
   induction n with
   | zero =>
       intro j
-      simpa [serreLeftIterate] using hL j
+      simpa only [serreLeftIterate_zero] using hL j
   | succ n ih =>
       intro j
-      simpa [serreLeftIterate, Nat.add_assoc] using
+      simpa only [serreLeftIterate_succ] using
         serreLeftCompose_coeff_mdifferentiableOn
           (serreLeftIterate L n) hU ih j
 
@@ -517,19 +580,19 @@ theorem serreLeftIterate_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
     ∀ n, (serreLeftIterate L n).CoeffCovariantOn U ((r + n : ℕ) : ℤ) γ := by
   intro n
   induction n with
-  | zero => simpa [serreLeftIterate] using hcov
+  | zero => simpa only [serreLeftIterate_zero, Nat.add_zero] using hcov
   | succ n ih =>
-      simpa [serreLeftIterate, Nat.add_assoc] using
+      simpa only [serreLeftIterate_succ, Nat.add_assoc] using
         serreLeftCompose_coeffCovariantOn (serreLeftIterate L n) hU
           (serreLeftIterate_coeff_mdifferentiableOn L hU hL n) γ hγU ih
 
 /-- Iterated pure left Serre composition gives coefficient weight `2(r+n-j)` at stage `n`. -/
-theorem serreLeftIterate_coeffCovariantAt {r : ℕ} (L : SerreOperator r)
+theorem serreLeftIterate_coeffCovariant {r : ℕ} (L : SerreOperator r)
     (hL : ∀ j, MDiff (L.coeff j)) (γ : SL(2, ℤ))
-    (hcov : L.CoeffCovariantAt (r : ℤ) γ) :
-    ∀ n, (serreLeftIterate L n).CoeffCovariantAt ((r + n : ℕ) : ℤ) γ := by
+    (hcov : L.CoeffCovariant (r : ℤ) γ) :
+    ∀ n, (serreLeftIterate L n).CoeffCovariant ((r + n : ℕ) : ℤ) γ := by
   intro n
-  rw [coeffCovariantAt_iff] at hcov ⊢
+  rw [coeffCovariant_iff] at hcov ⊢
   intro j
   rw [← Set.eqOn_univ]
   exact (coeffCovariantOn_iff _ _ _ _).mp
@@ -546,10 +609,10 @@ theorem serreLeftIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
   induction n with
   | zero =>
       intro j
-      simpa [serreLeftIterate] using hLM j
+      simpa only [serreLeftIterate_zero] using hLM j
   | succ n ih =>
       intro j
-      simpa [serreLeftIterate, Nat.add_assoc] using
+      simpa only [serreLeftIterate_succ] using
         serreLeftCompose_coeff_eqOn
           (serreLeftIterate L n) (serreLeftIterate M n) hU ih j
 
@@ -561,13 +624,13 @@ theorem serreLeftIterate_apply_on {r : ℕ} (L : SerreOperator r) (k : ℤ) (y :
       (serreIterate (k + 2 * r) n (fun z ↦ L.apply k y z)) U := by
   intro n
   induction n with
-  | zero => intro z _hz; rfl
+  | zero =>
+      intro z _hz
+      simp only [serreLeftIterate_zero, serreIterate_zero]
   | succ n ih =>
       intro z hz
-      rw [show (serreLeftIterate L (n + 1)) =
-          serreLeftCompose (serreLeftIterate L n) by
-        simp [serreLeftIterate]]
-      change (serreLeftCompose (serreLeftIterate L n)).apply k y z = _
+      rw [serreLeftIterate_succ]
+      dsimp only
       rw [serreLeftCompose_apply_on _ k y hU
         (serreLeftIterate_coeff_mdifferentiableOn L hU hL n) hy z hz]
       rw [show k + 2 * ((r + n : ℕ) : ℤ) = (k + 2 * r) + 2 * n by omega]
@@ -592,11 +655,9 @@ theorem serreLeftIterate_coeff_last {r : ℕ} (L : SerreOperator r) :
     ∀ n, (serreLeftIterate L n).coeff (Fin.last (r + n)) = L.coeff (Fin.last r) := by
   intro n
   induction n with
-  | zero => simp [serreLeftIterate]
+  | zero => simp [serreLeftIterate, orderCast]
   | succ n ih =>
-      rw [show serreLeftIterate L (n + 1) =
-          serreLeftCompose (serreLeftIterate L n) by
-        simp [serreLeftIterate]]
+      rw [serreLeftIterate_succ]
       have hidx : Fin.last (r + (n + 1)) = Fin.last ((r + n) + 1) := by
         apply Fin.ext
         simp only [Fin.val_last]
@@ -635,20 +696,20 @@ theorem raiseOrder_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → 
 /-- Iterated formal order raising. -/
 def raiseOrderIterate {r : ℕ} (L : SerreOperator r) :
     (n : ℕ) → SerreOperator (r + n)
-  | 0 => by simpa using L
-  | n + 1 => by simpa [Nat.add_assoc] using raiseOrder (raiseOrderIterate L n)
+  | 0 => orderCast (by omega) L
+  | n + 1 => orderCast (by omega) (raiseOrder (raiseOrderIterate L n))
 
 /-- Zero-padding starts at the given operator. -/
 @[simp]
 theorem raiseOrderIterate_zero {r : ℕ} (L : SerreOperator r) :
     raiseOrderIterate L 0 = L := by
-  simp [raiseOrderIterate]
+  simp [raiseOrderIterate, orderCast]
 
 /-- The canonical successor equation for zero-padding. -/
 @[simp]
 theorem raiseOrderIterate_succ {r : ℕ} (L : SerreOperator r) (n : ℕ) :
     raiseOrderIterate L (n + 1) = raiseOrder (raiseOrderIterate L n) := by
-  simp [raiseOrderIterate]
+  simp [raiseOrderIterate, orderCast]
 
 @[simp]
 theorem raiseOrderIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ)
@@ -658,7 +719,7 @@ theorem raiseOrderIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ)
   induction n with
   | zero => rfl
   | succ n ih =>
-      simpa [raiseOrderIterate, Nat.add_assoc] using ih
+      simpa only [raiseOrderIterate_succ, raiseOrder_apply] using ih
 
 /-- Exact coefficient formula for zero-padding: old coefficients are retained and every newly
 adjoined coefficient is zero. -/
@@ -670,15 +731,14 @@ theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
   induction n with
   | zero =>
       intro j
-      simp only [raiseOrderIterate]
+      simp only [raiseOrderIterate_zero]
       split
       · congr 1
       · omega
   | succ n ih =>
       intro j
       refine Fin.lastCases ?_ (fun i ↦ ?_) j
-      · rw [show raiseOrderIterate L (n + 1) = raiseOrder (raiseOrderIterate L n) by
-          simp [raiseOrderIterate]]
+      · rw [raiseOrderIterate_succ]
         have hidx :
             (Fin.last (r + (n + 1)) : Fin ((r + n) + 2)) = Fin.last ((r + n) + 1) := by
           apply Fin.ext
@@ -688,8 +748,7 @@ theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
         have hnot : ¬r + n + 1 < r + 1 := by omega
         simp only [Fin.val_last]
         rw [dite_eq_right hnot]
-      · rw [show raiseOrderIterate L (n + 1) = raiseOrder (raiseOrderIterate L n) by
-          simp [raiseOrderIterate]]
+      · rw [raiseOrderIterate_succ]
         have hidx :
             (i.castSucc : Fin (r + (n + 1) + 1)) =
               (i.castSucc : Fin ((r + n) + 2)) := by
@@ -730,17 +789,6 @@ theorem raiseOrderIterate_coeff_eq_of_lt {r n : ℕ} (L : SerreOperator r)
   rw [raiseOrderIterate_coeff]
   rw [dite_eq_left]
 
-/-- Zero-padding changes only the formal order, not the declared coefficient weights. -/
-theorem raiseOrderIterate_coeffCovariantAt {r n : ℕ} (L : SerreOperator r) (t : ℤ)
-    (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantAt t γ) :
-    (raiseOrderIterate L n).CoeffCovariantAt t γ := by
-  rw [coeffCovariantAt_iff] at hcov ⊢
-  intro j
-  rw [raiseOrderIterate_coeff]
-  split
-  · exact hcov ⟨j, ‹(j : ℕ) < r + 1›⟩
-  · simp
-
 /-- Zero-padding preserves declared coefficient weights on a subdomain. -/
 theorem raiseOrderIterate_coeffCovariantOn {r n : ℕ} (L : SerreOperator r)
     {U : Set ℍ} (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantOn U t γ) :
@@ -752,6 +800,17 @@ theorem raiseOrderIterate_coeffCovariantOn {r n : ℕ} (L : SerreOperator r)
   · exact hcov ⟨j, ‹(j : ℕ) < r + 1›⟩ hz
   · simp
 
+/-- Zero-padding changes only the formal order, not the declared coefficient weights. -/
+theorem raiseOrderIterate_coeffCovariant {r n : ℕ} (L : SerreOperator r) (t : ℤ)
+    (γ : SL(2, ℤ)) (hcov : L.CoeffCovariant t γ) :
+    (raiseOrderIterate L n).CoeffCovariant t γ := by
+  rw [coeffCovariant_iff] at hcov ⊢
+  intro j
+  rw [← Set.eqOn_univ]
+  exact (coeffCovariantOn_iff _ _ _ _).mp
+    (raiseOrderIterate_coeffCovariantOn L t γ
+      ((coeffCovariantOn_iff _ _ _ _).mpr fun j ↦ (Set.eqOn_univ _ _).mpr (hcov j))) j
+
 /-- Zero-padding preserves coefficientwise equality on any subdomain. -/
 theorem raiseOrderIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r) {U : Set ℍ}
     (hLM : ∀ j, Set.EqOn (L.coeff j) (M.coeff j) U) :
@@ -762,62 +821,6 @@ theorem raiseOrderIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r) {U : Set 
   split
   · exact hLM _ hz
   · rfl
-
-/-- Transport an operator along an equality of formal orders. -/
-def orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r) : SerreOperator s := h ▸ L
-
-@[simp]
-theorem orderCast_apply {r s : ℕ} (h : r = s) (L : SerreOperator r) (k : ℤ)
-    (y : ℍ → ℂ) (z : ℍ) : (orderCast h L).apply k y z = L.apply k y z := by
-  subst s
-  rfl
-
-/-- Transport of the formal order preserves local coefficient holomorphy. -/
-theorem orderCast_coeff_mdifferentiableOn {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    {U : Set ℍ} (hL : ∀ j, MDiff[U] (L.coeff j)) :
-    ∀ j, MDiff[U] ((orderCast h L).coeff j) := by
-  subst s
-  exact hL
-
-/-- Transporting formal order preserves coefficient holomorphy. -/
-theorem orderCast_coeff_mdifferentiable {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (hL : ∀ j, MDiff (L.coeff j)) : ∀ j, MDiff ((orderCast h L).coeff j) := by
-  intro j
-  rw [← mdifferentiableOn_univ]
-  exact orderCast_coeff_mdifferentiableOn h L
-    (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) j
-
-theorem orderCast_coeff_last {r s : ℕ} (h : r = s) (L : SerreOperator r) :
-    (orderCast h L).coeff (Fin.last s) = L.coeff (Fin.last r) := by
-  subst s
-  rfl
-
-@[simp]
-theorem orderCast_coeff {r s : ℕ} (h : r = s) (L : SerreOperator r) (j : Fin (s + 1)) :
-    (orderCast h L).coeff j =
-      L.coeff (Fin.cast (congrArg (· + 1) h.symm) j) := by
-  subst s
-  rfl
-
-
-/-- Transporting an operator's formal order preserves any declared coefficient covariance. -/
-theorem orderCast_coeffCovariantAt {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantAt t γ) :
-    (orderCast h L).CoeffCovariantAt t γ := by
-  subst s
-  exact hcov
-
-/-- Transporting formal order preserves local coefficient covariance. -/
-theorem orderCast_coeffCovariantOn {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    {U : Set ℍ} (t : ℤ) (γ : SL(2, ℤ)) (hcov : L.CoeffCovariantOn U t γ) :
-    (orderCast h L).CoeffCovariantOn U t γ := by
-  subst s
-  exact hcov
-
-theorem orderCast_isMonic {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (hL : L.IsMonic) : (orderCast h L).IsMonic := by
-  subst s
-  exact hL
 
 /-- Any positive amount of formal order raising has zero top coefficient. -/
 theorem raiseOrderIterate_coeff_last_of_pos {r n : ℕ} (L : SerreOperator r) (hn : 0 < n) :
@@ -906,11 +909,11 @@ theorem composeMonomial_coeffCovariantOn {r d : ℕ} (R : SerreOperator r)
 
 /-- The `a`-th composition monomial has declared coefficient weight `2(r+a-j)`;
 zero-padding to the common order `r+d` does not alter this weight. -/
-theorem composeMonomial_coeffCovariantAt {r d : ℕ} (R : SerreOperator r)
+theorem composeMonomial_coeffCovariant {r d : ℕ} (R : SerreOperator r)
     (hR : ∀ j, MDiff (R.coeff j)) (γ : SL(2, ℤ))
-    (hcov : R.CoeffCovariantAt (r : ℤ) γ) (a : Fin (d + 1)) :
-    (composeMonomial R a).CoeffCovariantAt ((r + (a : ℕ) : ℕ) : ℤ) γ := by
-  rw [coeffCovariantAt_iff] at hcov ⊢
+    (hcov : R.CoeffCovariant (r : ℤ) γ) (a : Fin (d + 1)) :
+    (composeMonomial R a).CoeffCovariant ((r + (a : ℕ) : ℕ) : ℤ) γ := by
+  rw [coeffCovariant_iff] at hcov ⊢
   intro j
   rw [← Set.eqOn_univ]
   exact (coeffCovariantOn_iff _ _ _ _).mp
@@ -932,24 +935,15 @@ factor; no global monicity assumption is needed. -/
 theorem composeMonomial_coeff_natAdd_self_eq_last {r d : ℕ} (R : SerreOperator r)
     (a : Fin (d + 1)) :
     (composeMonomial R a).coeff (Fin.natAdd r a) = R.coeff (Fin.last r) := by
-  have hord : r + (a : ℕ) + (d - (a : ℕ)) = r + d := by
-    have ha : (a : ℕ) ≤ d := Nat.le_of_lt_succ a.isLt
+  rw [composeMonomial_coeff]
+  have hlt : (Fin.natAdd r a : Fin (r + d + 1)).val < r + (a : ℕ) + 1 := by
+    simp only [Fin.val_natAdd]
     omega
-  change (orderCast hord (raiseOrderIterate (serreLeftIterate R a)
-    (d - (a : ℕ)))).coeff (Fin.natAdd r a) = R.coeff (Fin.last r)
-  rw [orderCast_coeff]
-  have hlt :
-      ((Fin.cast (congrArg (· + 1) hord.symm) (Fin.natAdd r a) :
-        Fin (r + (a : ℕ) + (d - (a : ℕ)) + 1)) : ℕ) <
-        r + (a : ℕ) + 1 := by
-    simp only [Fin.val_cast, Fin.val_natAdd]
-    omega
-  rw [raiseOrderIterate_coeff_eq_of_lt _ _ hlt]
-  have hidx :
-      (⟨Fin.cast (congrArg (· + 1) hord.symm) (Fin.natAdd r a), hlt⟩ :
-        Fin (r + (a : ℕ) + 1)) = Fin.last (r + (a : ℕ)) := by
+  rw [dite_eq_left hlt]
+  have hidx : (⟨(Fin.natAdd r a : Fin (r + d + 1)).val, hlt⟩ :
+      Fin (r + (a : ℕ) + 1)) = Fin.last (r + (a : ℕ)) := by
     apply Fin.ext
-    simp only [Fin.val_cast, Fin.val_natAdd, Fin.val_last]
+    simp only [Fin.val_natAdd, Fin.val_last]
   rw [hidx]
   exact serreLeftIterate_coeff_last R a
 

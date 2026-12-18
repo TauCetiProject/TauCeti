@@ -300,14 +300,6 @@ theorem differentiableOn_comp_ofComplex_image {F : ℍ → ℂ} {U : Set ℍ}
   exact ((hF u hu).comp_of_eq (u : ℂ) hchart hmap
     (UpperHalfPlane.ofComplex_apply u)).differentiableWithinAt
 
-/-- Restricting a holomorphic complex function to the upper half-plane preserves holomorphy on
-the inverse image of its domain. -/
-theorem mdifferentiableOn_restrict_of_differentiableOn {g : ℂ → ℂ} {S : Set ℂ}
-    (hg : DifferentiableOn ℂ g S) :
-    MDiff[((↑) : ℍ → ℂ) ⁻¹' S] (fun z : ℍ ↦ g z) := by
-  exact hg.mdifferentiableOn.comp UpperHalfPlane.mdifferentiable_coe.mdifferentiableOn
-    (Set.Subset.refl _)
-
 end TauCeti.UpperHalfPlane
 
 end

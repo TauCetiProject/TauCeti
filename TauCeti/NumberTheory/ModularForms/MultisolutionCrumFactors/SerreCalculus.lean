@@ -9,8 +9,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.Derivative
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.Algebra.BigOperators.Fin
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
-public import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # Finite Serre operators and coefficient covariance
@@ -19,13 +17,13 @@ Finite operator evaluation, jets and coefficient covariance for multisolution Cr
 factorization. Derivative calculus is imported from the reusable Derivative module;
 companion systems and local lifting are provided by the downstream Companion module.
 
-The localized slash covariance, holomorphy, product, addition and scalar-multiplication
-proofs in this module adapt Seewoo Lee's proofs in
-`Mathlib.NumberTheory.ModularForms.Derivative`. The corresponding localized covariance
-and arithmetic lemmas retain that source's derivative calculus.
+The slash-equivariance results below consume the localized derivative calculus from
+`TauCeti.NumberTheory.ModularForms.Derivative`, where its adaptation of Seewoo Lee's proofs is
+credited.
 -/
 
-open Matrix UpperHalfPlane Derivative TauCeti.ModularForm
+open Matrix UpperHalfPlane TauCeti.Derivative TauCeti.ModularForm
+open _root_.Derivative
 open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
 namespace TauCeti
@@ -42,7 +40,7 @@ namespace SerreOperator
 
 /-- Two finite Serre operators are equal when all coefficient functions agree. -/
 @[ext]
-theorem ext_coeff {r : ℕ} {L M : SerreOperator r}
+theorem ext {r : ℕ} {L M : SerreOperator r}
     (h : ∀ j, L.coeff j = M.coeff j) : L = M := by
   cases L with
   | mk l =>
@@ -67,7 +65,8 @@ theorem apply_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (f : ℍ → ℂ) 
     L.apply k f z = ∑ j, L.coeff j z * serreIterate k j f z := by
   simpa only [Finset.sum_apply, Pi.mul_apply] using congrFun (apply_eq_sum L k f) z
 
-/-- The corresponding local statement on an open subdomain. -/
+/-- Applying an operator whose coefficients are holomorphic on an open set `U` to a function
+holomorphic on `U` gives a function holomorphic on `U`. -/
 theorem apply_mdifferentiableOn {order : ℕ} (L : SerreOperator order) (k : ℤ)
     (f : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hL : ∀ j, MDiff[U] (L.coeff j)) (hf : MDiff[U] f) :
@@ -96,21 +95,21 @@ theorem isMonic_iff {r : ℕ} (L : SerreOperator r) :
 
 /-- The changing-weight Serre jet of length `r`.  This is the initial datum used by the
 first-order system attached to a monic order-`r` Serre equation. -/
-@[expose] def jet (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) : Fin r → ℂ :=
+def jet (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) : Fin r → ℂ :=
   fun j ↦ serreIterate k j y z
 
 /-- Coordinates of the changing-weight Serre jet. -/
 @[simp]
 theorem jet_apply (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) (j : Fin r) :
-    jet r k y z j = serreIterate k j y z := rfl
+    jet r k y z j = serreIterate k j y z := (rfl)
 
 /-- Function-level jet coordinates, without exposing the implementation body. -/
 theorem jet_eq (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) :
-    jet r k y z = fun j : Fin r ↦ serreIterate k j y z := rfl
+    jet r k y z = fun j : Fin r ↦ serreIterate k j y z := (rfl)
 
 /-- Coefficientwise covariance with a declared output order.  Usually `t` is the formal order,
 but keeping it separate is essential for zero-padded composition monomials. -/
-def CoeffCovariantAt {order : ℕ} (L : SerreOperator order) (t : ℤ)
+def CoeffCovariant {order : ℕ} (L : SerreOperator order) (t : ℤ)
     (γ : SL(2, ℤ)) : Prop :=
   ∀ j : Fin (order + 1), L.coeff j ∣[2 * (t - (j : ℤ))] γ = L.coeff j
 
@@ -121,8 +120,8 @@ def CoeffCovariantOn {order : ℕ} (L : SerreOperator order) (U : Set ℍ) (t : 
   ∀ j : Fin (order + 1), Set.EqOn (L.coeff j ∣[2 * (t - (j : ℤ))] γ) (L.coeff j) U
 
 /-- Characteristic equations for global coefficient covariance. -/
-theorem coeffCovariantAt_iff {r : ℕ} (L : SerreOperator r) (t : ℤ) (γ : SL(2, ℤ)) :
-    L.CoeffCovariantAt t γ ↔
+theorem coeffCovariant_iff {r : ℕ} (L : SerreOperator r) (t : ℤ) (γ : SL(2, ℤ)) :
+    L.CoeffCovariant t γ ↔
       ∀ j : Fin (r + 1), L.coeff j ∣[2 * (t - (j : ℤ))] γ = L.coeff j := Iff.rfl
 
 /-- Characteristic equations for coefficient covariance on a subset. -/
@@ -156,7 +155,7 @@ theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
 /-- A coefficient-covariant Serre operator intertwines the slash actions on its input and
 output weights. -/
 theorem apply_slash_equivariant {r : ℕ} (L : SerreOperator r) (k t : ℤ)
-    (γ : SL(2, ℤ)) (hL : L.CoeffCovariantAt t γ)
+    (γ : SL(2, ℤ)) (hL : L.CoeffCovariant t γ)
     (y : ℍ → ℂ) (hy : MDiff y) :
     (fun z ↦ L.apply k y z) ∣[k + 2 * t] γ =
       fun z ↦ L.apply k (y ∣[k] γ) z := by

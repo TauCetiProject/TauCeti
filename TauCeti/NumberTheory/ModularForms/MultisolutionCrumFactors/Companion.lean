@@ -6,7 +6,8 @@ Authors: Jincheng Guu
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.MultisolutionCrumFactors.SerreCalculus
+public import TauCeti.NumberTheory.ModularForms.MultisolutionCrumFactors.SerreCalculus
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
 
 /-!
@@ -16,7 +17,8 @@ The companion matrix and forcing vector turn a monic Serre equation into a compl
 system. Local lifting and uniqueness retain the original open-domain hypotheses.
 -/
 
-open Matrix UpperHalfPlane Derivative TauCeti.UpperHalfPlane
+open Matrix UpperHalfPlane TauCeti.Derivative TauCeti.UpperHalfPlane
+open _root_.Derivative
 open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 
 namespace TauCeti
@@ -24,24 +26,34 @@ public noncomputable section
 namespace MultisolutionCrum
 namespace SerreOperator
 
+/-- The final companion row eliminates the highest Serre derivative using the monic equation. -/
+def companionLastRow {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (z : ℂ) :
+    (Fin (r + 1) → ℂ) →L[ℂ] ℂ :=
+  let C : ℂ := 2 * Real.pi * Complex.I
+  let w : ℍ := UpperHalfPlane.ofComplex z
+  (∑ j : Fin (r + 1),
+      (-C * R.coeff j.castSucc w) •
+        (ContinuousLinearMap.proj j : (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) +
+    (C * (((k : ℂ) + 2 * r) * 12⁻¹) * EisensteinSeries.E2 w) •
+      (ContinuousLinearMap.proj (Fin.last r) : (Fin (r + 1) → ℂ) →L[ℂ] ℂ)
+
+/-- Each companion row converts a changing-weight Serre derivative to an ordinary derivative. -/
+def companionRow {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (z : ℂ) :
+    Fin (r + 1) → (Fin (r + 1) → ℂ) →L[ℂ] ℂ :=
+  let C : ℂ := 2 * Real.pi * Complex.I
+  let w : ℍ := UpperHalfPlane.ofComplex z
+  Fin.lastCases (companionLastRow R k z) (fun j ↦
+    C • (ContinuousLinearMap.proj j.succ : (Fin (r + 1) → ℂ) →L[ℂ] ℂ) +
+      (C * (((k : ℂ) + 2 * (j : ℕ)) * 12⁻¹) * EisensteinSeries.E2 w) •
+        (ContinuousLinearMap.proj j.castSucc : (Fin (r + 1) → ℂ) →L[ℂ] ℂ))
+
 /-- The companion matrix for a monic Serre equation of positive order.  The state has entries
 `y, ∂ₖy, ..., ∂ₖ^[r]y`; the last row eliminates `∂ₖ^[r+1]y` using the equation, while every
 other row records the relation between ordinary and Serre derivatives.  It is defined on `ℂ`
 so that it can be fed directly to the native complex linear-system existence theorem. -/
 def companionMatrix {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ) (z : ℂ) :
     (Fin (r + 1) → ℂ) →L[ℂ] (Fin (r + 1) → ℂ) :=
-  let C : ℂ := 2 * Real.pi * Complex.I
-  let w : ℍ := UpperHalfPlane.ofComplex z
-  ContinuousLinearMap.pi <| Fin.lastCases
-    ((∑ j : Fin (r + 1),
-        (-C * R.coeff j.castSucc w) •
-          (ContinuousLinearMap.proj j : (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) +
-      (C * (((k : ℂ) + 2 * r) * 12⁻¹) * EisensteinSeries.E2 w) •
-        (ContinuousLinearMap.proj (Fin.last r) : (Fin (r + 1) → ℂ) →L[ℂ] ℂ))
-    (fun j ↦
-      C • (ContinuousLinearMap.proj j.succ : (Fin (r + 1) → ℂ) →L[ℂ] ℂ) +
-        (C * (((k : ℂ) + 2 * (j : ℕ)) * 12⁻¹) * EisensteinSeries.E2 w) •
-          (ContinuousLinearMap.proj j.castSucc : (Fin (r + 1) → ℂ) →L[ℂ] ℂ))
+  ContinuousLinearMap.pi (companionRow R k z)
 
 /-- The forcing vector for `R y = q` in the companion system: only the last coordinate can be
 nonzero, and the factor `2πi` converts normalized differentiation to ordinary differentiation. -/
@@ -67,7 +79,7 @@ theorem companionMatrix_castSucc {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
         ((2 * Real.pi * Complex.I) *
           (((k : ℂ) + 2 * (j : ℕ)) * 12⁻¹) *
             EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) * v j.castSucc := by
-  simp [companionMatrix]
+  simp [companionMatrix, companionRow, companionLastRow]
 
 @[simp]
 theorem companionMatrix_last {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
@@ -79,7 +91,7 @@ theorem companionMatrix_last {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
         ((2 * Real.pi * Complex.I) *
           (((k : ℂ) + 2 * r) * 12⁻¹) *
             EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) * v (Fin.last r) := by
-  simp [companionMatrix]
+  simp [companionMatrix, companionRow, companionLastRow]
 
 /-- Holomorphic scalar coefficients make the finite companion matrix holomorphic. -/
 theorem companionMatrix_differentiableOn {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
@@ -93,35 +105,16 @@ theorem companionMatrix_differentiableOn {r : ℕ} (R : SerreOperator (r + 1)) (
   apply e.symm.comp_differentiableOn_iff.mp
   rw [differentiableOn_pi]
   intro i
+  -- The inverse Pi equivalence reads the rows assembled by ContinuousLinearMap.pi.
+  change DifferentiableOn ℂ (fun z ↦ companionRow R k z i) V
   apply Fin.lastCases
-    (motive := fun i ↦ DifferentiableOn ℂ
-      (fun z ↦ (e.symm (companionMatrix R k z)) i) V)
-  · suffices DifferentiableOn ℂ
-        (fun z ↦
-          (∑ j : Fin (r + 1),
-              (-(2 * Real.pi * Complex.I) *
-                  R.coeff j.castSucc (UpperHalfPlane.ofComplex z)) •
-                (ContinuousLinearMap.proj j :
-                  (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) +
-            ((2 * Real.pi * Complex.I) *
-                (((k : ℂ) + 2 * r) * 12⁻¹) *
-                  EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) •
-              (ContinuousLinearMap.proj (Fin.last r) :
-                (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) V by
-      simpa [e, companionMatrix]
+    (motive := fun i ↦ DifferentiableOn ℂ (fun z ↦ companionRow R k z i) V)
+  · simp only [companionRow, Fin.lastCases_last]
+    unfold companionLastRow
+    dsimp only
     fun_prop
   · intro j
-    suffices DifferentiableOn ℂ
-        (fun z ↦
-          (2 * Real.pi * Complex.I) •
-              (ContinuousLinearMap.proj j.succ :
-                (Fin (r + 1) → ℂ) →L[ℂ] ℂ) +
-            ((2 * Real.pi * Complex.I) *
-                (((k : ℂ) + 2 * (j : ℕ)) * 12⁻¹) *
-                  EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) •
-              (ContinuousLinearMap.proj j.castSucc :
-                (Fin (r + 1) → ℂ) →L[ℂ] ℂ)) V by
-      simpa [e, companionMatrix]
+    simp only [companionRow, Fin.lastCases_castSucc]
     fun_prop
 
 /-- A holomorphic forcing term gives a holomorphic companion forcing vector. -/
@@ -167,7 +160,7 @@ theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : 
       HasDerivAt v (companionMatrix R k z (v z) + companionForcing q z) z)
     (j : Fin r) {F : ℍ → ℂ}
     (hF : Set.EqOn F (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S)) :
-    Set.EqOn (Derivative.serreDerivative ((k : ℂ) + 2 * (j : ℕ)) F)
+    Set.EqOn (serreDerivative ((k : ℂ) + 2 * (j : ℕ)) F)
       (fun w : ℍ ↦ v w j.succ) (((↑) : ℍ → ℂ) ⁻¹' S) := by
   intro w hw
   have hcoord : HasDerivAt (fun z : ℂ ↦ v z j.castSucc)
@@ -177,7 +170,7 @@ theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : 
   have heq : F =ᶠ[𝓝 w] (fun u : ℍ ↦ v u j.castSucc) :=
     hF.eventuallyEq_of_mem
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
-  rw [Derivative.serreDerivative_apply,
+  rw [serreDerivative_apply,
     normalizedDerivOfComplex_eq_of_eventuallyEq heq, heq.self_of_nhds,
     normalizedDerivOfComplex_restrict_of_hasDerivAt w hcoord]
   simp only [companionMatrix_castSucc, companionForcing_castSucc, add_zero]
@@ -200,17 +193,24 @@ theorem companionSolution_jet_eqOn {r : ℕ} (R : SerreOperator (r + 1)) (k : �
         (((↑) : ℍ → ℂ) ⁻¹' S) := by
     refine Fin.induction ?_ (fun j ih ↦ ?_)
     · intro w _hw
-      rfl
+      simp only [Fin.val_zero, serreIterate_zero]
     · have ih' : Set.EqOn (serreIterate k (j : ℕ) (fun u : ℍ ↦ v u 0))
           (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S) := by
         simpa only [Fin.val_castSucc] using ih
-      change Set.EqOn (serreIterate k ((j : ℕ) + 1) (fun u : ℍ ↦ v u 0))
-          (fun w : ℍ ↦ v w j.succ) (((↑) : ℍ → ℂ) ⁻¹' S)
-      simpa only [serreIterate_succ] using
+      simpa only [Fin.val_succ, serreIterate_succ] using
         companionSolution_serre_succ R k q hS v hv j ih'
   intro w hw
   funext j
-  exact hcoord j hw
+  simpa only [jet_apply] using hcoord j hw
+
+/-- For a monic operator, its equation is equivalent to the recurrence for the highest jet. -/
+theorem apply_eq_iff_serreIterate_top {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
+    (y : ℍ → ℂ) (w : ℍ) (q : ℂ) (hmonic : R.coeff (Fin.last (r + 1)) w = 1) :
+    R.apply k y w = q ↔ serreIterate k (r + 1) y w =
+      q - ∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIterate k j y w := by
+  rw [apply_apply, Fin.sum_univ_castSucc, hmonic, one_mul]
+  simp only [Fin.val_castSucc, Fin.val_last]
+  constructor <;> intro h <;> linear_combination h
 
 /-- The zeroth coordinate of a companion-system solution is a genuine solution of the forced
 monic Serre equation. -/
@@ -233,12 +233,12 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
     have heqOn : Set.EqOn (serreIterate k r y) (fun u : ℍ ↦ v u (Fin.last r))
         (((↑) : ℍ → ℂ) ⁻¹' S) := by
       intro u hu
-      exact congrFun (hjet hu) (Fin.last r)
+      simpa only [jet_apply, Fin.val_last] using congrFun (hjet hu) (Fin.last r)
     exact heqOn.eventuallyEq_of_mem
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
   have htop : serreIterate k (r + 1) y w =
       q w - ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j := by
-    rw [serreIterate_succ, Derivative.serreDerivative_apply,
+    rw [serreIterate_succ, serreDerivative_apply,
       normalizedDerivOfComplex_eq_of_eventuallyEq heq, heq.self_of_nhds,
       normalizedDerivOfComplex_restrict_of_hasDerivAt w hlast]
     simp only [companionMatrix_last, companionForcing_last]
@@ -255,23 +255,13 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
       Complex.two_pi_I_ne_zero
     field_simp [hC]
     ring
-  change R.apply k y w = q w
-  rw [apply_apply]
-  change (∑ j : Fin (r + 2), R.coeff j w * serreIterate k j y w) = q w
-  rw [Fin.sum_univ_castSucc, hR w hw, one_mul]
-  change (∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIterate k j y w) +
-      serreIterate k (r + 1) y w = q w
+  apply (apply_eq_iff_serreIterate_top R k y w (q w) (hR w hw)).mpr
   rw [htop]
-  have hsum : (∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIterate k j y w) =
-      ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j := by
-    apply Finset.sum_congr rfl
-    intro j _hj
-    have hjv : serreIterate k j y w = v w j := by
-      change jet (r + 1) k (fun u : ℍ ↦ v u 0) w j = v w j
-      exact congrFun (hjet hw) j
-    rw [hjv]
-  rw [hsum]
-  ring
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _hj
+  congr 1
+  simpa only [jet_apply] using (congrFun (hjet hw) j).symm
 
 /-- Global monicity specializes the localized companion-system equation. -/
 theorem companionSolution_apply_eqOn_of_isMonic {r : ℕ} (R : SerreOperator (r + 1)) (hR : R.IsMonic)
@@ -368,28 +358,24 @@ theorem jet_hasDerivAt_companion {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
       ((serreIterate_mdifferentiableOn k hU hy r).mdifferentiableAt (hU.mem_nhds hw))
     simp_rw [jet_apply, Fin.val_last]
     rw [companionMatrix_last, UpperHalfPlane.ofComplex_apply]
-    convert hdiff using 1 <;> try rfl
-    have happ := hsol w hw
-    rw [ apply_apply, Fin.sum_univ_castSucc, hmonic w hw, one_mul] at happ
-    simp only [Fin.val_castSucc, Fin.val_last] at happ
+    apply hdiff.congr_deriv
     simp only [jet_apply, Fin.val_last]
-    have htop : serreIterate k (r + 1) y w =
-        -(∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIterate k j y w) := by
-      exact eq_neg_of_add_eq_zero_right happ
+    have htop := (apply_eq_iff_serreIterate_top R k y w 0 (hmonic w hw)).mp (hsol w hw)
+    simp only [zero_sub] at htop
     have hrec := congrFun (serreIterate_succ k r y) w
-    rw [Derivative.serreDerivative_apply] at hrec
+    rw [serreDerivative_apply] at hrec
     simp_rw [mul_assoc]
     rw [← Finset.mul_sum]
     linear_combination
-      (2 * Real.pi * Complex.I) * hrec - (2 * Real.pi * Complex.I) * htop
+      (2 * Real.pi * Complex.I) * htop - (2 * Real.pi * Complex.I) * hrec
   · intro j
     have hdiff := hasDerivAt_comp_ofComplex_normalizedDeriv
       ((serreIterate_mdifferentiableOn k hU hy j).mdifferentiableAt (hU.mem_nhds hw))
     simp_rw [jet_apply, Fin.val_castSucc]
     rw [companionMatrix_castSucc, UpperHalfPlane.ofComplex_apply]
-    convert hdiff using 1 <;> try rfl
+    apply hdiff.congr_deriv
     simp only [jet_apply, Fin.val_succ, Fin.val_castSucc]
-    rw [serreIterate_succ, Derivative.serreDerivative_apply]
+    rw [serreIterate_succ, serreDerivative_apply]
     ring
 
 /-- Two holomorphic solutions of a locally monic Serre equation on an open preconnected domain
@@ -409,16 +395,6 @@ theorem eqOn_of_solution_eq_jet {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
   have hV : IsOpen V := UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU
   have hVconn : IsPreconnected V :=
     hUconn.image _ UpperHalfPlane.continuous_coe.continuousOn
-  have hv₁diff : DifferentiableOn ℂ v₁ V := by
-    rw [differentiableOn_pi]
-    intro j
-    exact differentiableOn_comp_ofComplex_image
-      (serreIterate_mdifferentiableOn k hU hy₁ j)
-  have hv₂diff : DifferentiableOn ℂ v₂ V := by
-    rw [differentiableOn_pi]
-    intro j
-    exact differentiableOn_comp_ofComplex_image
-      (serreIterate_mdifferentiableOn k hU hy₂ j)
   have hA : DifferentiableOn ℂ (companionMatrix R k) V := by
     apply companionMatrix_differentiableOn
     · intro j
@@ -434,6 +410,10 @@ theorem eqOn_of_solution_eq_jet {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
     obtain ⟨w, hw, rfl⟩ := hz
     simpa [v₂, UpperHalfPlane.ofComplex_apply] using
       jet_hasDerivAt_companion R k y₂ hU hy₂ hmonic hsol₂ hw
+  have hv₁diff : DifferentiableOn ℂ v₁ V :=
+    fun z hz ↦ (hv₁ode z hz).differentiableAt.differentiableWithinAt
+  have hv₂diff : DifferentiableOn ℂ v₂ V :=
+    fun z hz ↦ (hv₂ode z hz).differentiableAt.differentiableWithinAt
   have hzV : (z₀ : ℂ) ∈ V := ⟨z₀, hz₀, rfl⟩
   have hvEq : Set.EqOn v₁ v₂ V := by
     apply TauCeti.eqOn_of_hasDerivAt_clm_apply_add
