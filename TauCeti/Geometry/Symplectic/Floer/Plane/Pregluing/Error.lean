@@ -99,7 +99,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 exponentially as `s → ∞` and `v` as `s → -∞`, uniformly in `t ∈ [0, 1]`, then for every large `R`
 the pre-glued plane read in the end lift stays within `1` of `x` on the neck
 `[R - 1, R + 1] × [0, 1]`, where a continuous family `J_e` is bounded. -/
-private theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
+theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
     (hJe : Continuous (uncurry Je)) {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
     {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
@@ -187,6 +187,51 @@ private theorem memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ 
     exact ENNReal.ofReal_le_ofReal (by nlinarith)
   exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hle.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (by linarith) hle⟩
+
+omit [FiniteDimensional ℝ V] in
+/-- **A function supported on the image of the neck, in `Lᵖ` of the cylindrical metric.** Under
+the hypotheses of the `L²` bound above, with `R ≥ 1`, for `2 ≤ p < ∞` the function `ρ^(-1/2) F`
+lies in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ` of the plane, with norm at most
+`(2 (2π²)^(1 - p/2))^(1/p) c`: on the neck the conformal scale `λ` of `φ` times `‖F ∘ φ‖` is at
+most `c`, and the area factor `λ² ρ ∘ φ` of the cylindrical metric in the end lift is at least
+`2π²` where `s ≥ 0`. -/
+theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ → V}
+    {r R c : ℝ} (hc : 0 ≤ c) (hrR : r < R - 1) (hR1 : 1 ≤ R)
+    (hF : ContinuousOn F {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖})
+    (hvan : ∀ z ∉ realChart positive.cylindricalEndLift '' (Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1),
+      F z = 0)
+    (hbd : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1,
+      (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+        ‖F (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤ c ^ 2)
+    {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) :
+    MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • F z) p
+        (ConformalSobolev.areaMeasure univ cylindricalWeight) ∧
+      (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ • F z) p
+        (ConformalSobolev.areaMeasure univ cylindricalWeight)).toReal ≤
+        (2 * (2 * π ^ 2) ^ (1 - p.toReal / 2)) ^ p.toReal⁻¹ * c := by
+  have h := endLiftBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le
+    continuous_cylindricalWeight.measurable.aemeasurable hp hp'
+    (memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image hc hrR hF hvan
+      hbd).1.aestronglyMeasurable.restrict (a := R - 1)
+    (b := R + 1) (c := c) (m := 2 * π ^ 2) (by linarith) (by positivity)
+    (.of_forall fun z hz ↦ hvan z ?_) (fun ζ hζ ↦ ?_) (fun ζ hζ ↦ ?_)
+  · refine ⟨h.1, h.2.trans_eq ?_⟩
+    rw [show R + 1 - (R - 1) = 2 by ring]
+  · -- A point of the image of the neck has band coordinates in the neck.
+    rintro ⟨ζ, hζ, rfl⟩
+    have hb := endLiftBandChart.bandCoord_chart hζ.2
+    rw [endLiftBandChart_chart] at hb
+    exact hz (by rw [hb]; exact hζ.1)
+  · -- On the neck, the conformal scale times `F` read in the chart is at most `c`.
+    rw [endLiftBandChart_scale, endLiftBandChart_chart]
+    refine (pow_le_pow_iff_left₀ (mul_nonneg (endLiftScale_pos ζ).le (norm_nonneg _)) hc
+      two_ne_zero).1 ?_
+    rw [mul_pow, sq_endLiftScale]
+    exact hbd ζ hζ
+  · -- The area factor of the cylindrical metric along the end lift is at least `2π²`.
+    rw [endLiftBandChart_scale, endLiftBandChart_chart, sq_endLiftScale]
+    exact (two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift positive
+      (by rw [endSign_positive, one_mul]; linarith [hζ.1.1])).trans_eq (mul_comm _ _)
 
 /-! ### Floer data agreeing with the end data on the end
 
@@ -479,31 +524,8 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
     hu huF hv hvp hvF hκ hux hdux hvx hdvx
   refine ⟨(2 * (2 * π ^ 2) ^ (1 - p.toReal / 2)) ^ p.toReal⁻¹ * c₀, ?_⟩
   filter_upwards [hc₀, eventually_ge_atTop 1] with R ⟨hc, hrR, hF, hvan, hbd⟩ hR1
-  have h := endLiftBandChart.memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le
-    continuous_cylindricalWeight.measurable.aemeasurable hp hp'
-    (memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image hc hrR hF hvan
-      hbd).1.aestronglyMeasurable.restrict (a := R - 1)
-    (b := R + 1) (c := c₀ * Real.exp (-(κ * R))) (m := 2 * π ^ 2) (by linarith) (by positivity)
-    (.of_forall fun z hz ↦ hvan z ?_) (fun ζ hζ ↦ ?_) (fun ζ hζ ↦ ?_)
-  · refine ⟨h.1, h.2.trans_eq ?_⟩
-    rw [show R + 1 - (R - 1) = 2 by ring]
-    ring
-  · -- A point of the image of the neck has band coordinates in the neck.
-    rintro ⟨ζ, hζ, rfl⟩
-    have hb := endLiftBandChart.bandCoord_chart hζ.2
-    rw [endLiftBandChart_chart] at hb
-    exact hz (by rw [hb]; exact hζ.1)
-  · -- On the neck, the conformal scale times the pre-gluing error read in the chart is at most
-    -- `c₀ e^{-κ R}`.
-    rw [endLiftBandChart_scale, endLiftBandChart_chart]
-    refine (pow_le_pow_iff_left₀ (mul_nonneg (endLiftScale_pos ζ).le (norm_nonneg _)) hc
-      two_ne_zero).1 ?_
-    rw [mul_pow, sq_endLiftScale]
-    exact hbd ζ hζ
-  · -- The area factor of the cylindrical metric along the end lift is at least `2π²`.
-    rw [endLiftBandChart_scale, endLiftBandChart_chart, sq_endLiftScale]
-    exact (two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift positive
-      (by rw [endSign_positive, one_mul]; linarith [hζ.1.1])).trans_eq (mul_comm _ _)
+  exact (memLp_and_eLpNorm_inv_sqrt_smul_le_of_eq_zero_of_notMem_image hc hrR hR1 hF hvan hbd hp
+    hp').imp_right fun h ↦ h.trans_eq (by ring)
 
 end EndData
 
