@@ -181,6 +181,11 @@ private def boolSign {J : Type*} (s : J → ℤˣ) (a : J) : Bool := decide (s a
 private theorem boolSign_apply {J : Type*} (s : J → ℤˣ) (a : J) :
     boolSign s a = decide (s a = 1) := rfl
 
+/-- Two Boolean signs are equal exactly when the unit signs are equal. -/
+private theorem boolSign_eq_boolSign_iff {J J' : Type*} {s : J → ℤˣ} {t : J' → ℤˣ}
+    {a : J} {c : J'} : boolSign s a = boolSign t c ↔ s a = t c :=
+  decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq
+
 omit [DecidableEq I] [DecidableEq I'] in
 /-- The gap `500 (n + n')³` of a matching dominates the difference of the numbers of rows
 and columns. -/
@@ -275,12 +280,12 @@ private theorem layerRows_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
         have hbool : boolSign s (x : I) = boolSign t (hm.layerCol k u v x) :=
           (hm.layerRow_sign x).trans (huv.trans (hm.layerCol_spec k u v x).2.symm)
         have heq : s (x : I) = t (hm.layerCol k u v x) :=
-          Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hbool)
+          boolSign_eq_boolSign_iff.1 hbool
         rw [Units.val_mul, Int.units_coe_mul_eq_ite]
         simp only [heq, ite_true]
       obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
         (hm.layerCol_spec k u v x).1 hne
-        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab))
+        (boolSign_eq_boolSign_iff.1 hab)
         (by rw [hprod, one_mul]; exact sub_pos.2 hlt)
       refine ⟨⟨a, ?_⟩, rfl⟩
       rw [mem_layerRows]
@@ -319,9 +324,7 @@ private theorem layerMinor_rows_weight_of_eq (hm : IsMatching gap s t γ' γ l m
       rw [hsign, add_indicator_eq]
       congr 1
       funext a
-      by_cases _ha : a ∈ hm.layerRows k u v
-      · simp [huv]
-      · simp [huv]
+      simp [huv]
 
 omit [DecidableEq I] [DecidableEq I'] in
 /-- Membership closure for a layer, unequal signs: a row of the same sign lying
@@ -342,7 +345,7 @@ private theorem layerRows_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
           intro h
           apply huv
           have hbool : boolSign s (x : I) = boolSign t (hm.layerCol k u v x) := by
-            rw [boolSign_apply, boolSign_apply, h]
+            exact boolSign_eq_boolSign_iff.2 h
           exact (hm.layerRow_sign x).symm.trans
             (hbool.trans (hm.layerCol_spec k u v x).2)
         rw [Units.val_mul, Int.units_coe_mul_eq_ite]
@@ -351,7 +354,7 @@ private theorem layerRows_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
         · rfl
       obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
         (hm.layerCol_spec k u v x).1 hne
-        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab.symm))
+        (boolSign_eq_boolSign_iff.1 hab.symm)
         (by rw [hprod, neg_one_mul]; omega)
       refine ⟨⟨b, ?_⟩, rfl⟩
       rw [mem_layerRows]
@@ -449,10 +452,10 @@ private theorem layerRows_mem_of_outer_col (hm : IsMatching gap s t γ' γ l m) 
   rw [mem_layerRows]
   refine ⟨?_, ⟨a, h_pair'.symm, ?_⟩, ?_⟩
   · have h1 : boolSign s r' = boolSign s (x : I) := by
-      rw [boolSign_apply, boolSign_apply, h_sign']
+      exact boolSign_eq_boolSign_iff.2 h_sign'
     exact h1.trans (hm.layerRow_sign x)
   · have hta : t a = t (hm.layerCol k u v x) :=
-      Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab)
+      boolSign_eq_boolSign_iff.1 hab
     rw [boolSign_apply, hta, ← boolSign_apply]
     exact (hm.layerCol_spec k u v x).2
   · have h1 := hm.layerRow_level x
@@ -476,12 +479,12 @@ private theorem layerCols_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
         have hbool : boolSign t (hm.layerCol k u v x) = boolSign s (x : I) :=
           hspec.trans (huv.symm.trans (hm.layerRow_sign x).symm)
         have heq : t (hm.layerCol k u v x) = s (x : I) :=
-          Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hbool)
+          boolSign_eq_boolSign_iff.1 hbool
         rw [Units.val_mul, Int.units_coe_mul_eq_ite]
         simp only [heq, ite_true]
       obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
         hgap' (hm.layerCol_spec k u v x).1.symm hne
-        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab))
+        (boolSign_eq_boolSign_iff.1 hab)
         (by rw [hprod, one_mul]; exact sub_pos.2 hlt)
       have hmem : r' ∈ hm.layerRows k u v :=
         hm.layerRows_mem_of_outer_col x h_pair' h_sign' hab h_le
@@ -525,7 +528,7 @@ private theorem layerCols_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
           intro h
           apply huv
           have hbool : boolSign t (hm.layerCol k u v x) = boolSign s (x : I) := by
-            rw [boolSign_apply, boolSign_apply, h]
+            exact boolSign_eq_boolSign_iff.2 h
           exact (hm.layerRow_sign x).symm.trans (hbool.symm.trans hspec)
         rw [Units.val_mul, Int.units_coe_mul_eq_ite]
         split_ifs with hcon
@@ -533,7 +536,7 @@ private theorem layerCols_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
         · rfl
       obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
         hgap' (hm.layerCol_spec k u v x).1.symm hne
-        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab.symm))
+        (boolSign_eq_boolSign_iff.1 hab.symm)
         (by rw [hprod, neg_one_mul]; omega)
       have hmem : r' ∈ hm.layerRows k u v :=
         hm.layerRows_mem_of_outer_col x h_pair' h_sign' hab.symm h_le
@@ -641,7 +644,7 @@ private theorem layerRows_sum_step (hm : IsMatching gap s t γ' γ l m)
         have hprod : ((s a * t c₀ : ℤˣ) : ℤ) = if s a = t c₀ then 1 else -1 := by
           rw [Units.val_mul, Int.units_coe_mul_eq_ite]
         have hcond : (boolSign s a = boolSign t c₀) ↔ s a = t c₀ :=
-          decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq
+          boolSign_eq_boolSign_iff
         rw [← h_sign₀, hprod]
         by_cases h : s a = t c₀ <;> simp [h, hcond]
       rw [Finset.sum_eq_single (boolSign s a, boolSign t c₀)]
@@ -746,7 +749,7 @@ private theorem layerCols_sum_step (hm : IsMatching gap s t γ' γ l m)
         have hprod : ((t c * s r₀ : ℤˣ) : ℤ) = if t c = s r₀ then 1 else -1 := by
           rw [Units.val_mul, Int.units_coe_mul_eq_ite]
         have hcond : (boolSign s r₀ = boolSign t c) ↔ s r₀ = t c :=
-          decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq
+          boolSign_eq_boolSign_iff
         rw [← h_sign₀, hprod]
         rcases eq_or_ne (s r₀) (t c) with h | h
         · simp [h, hcond]
@@ -854,15 +857,15 @@ private theorem jointHarmonicPoly_isKHighest_rows
     rw [hm.sum_layerRows_eq hgap a]
     have hcard_eq : #{c : I' | boolSign s a = boolSign t c} = #{c : I' | s a = t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun c _ ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq))
+        (fun c _ ↦ boolSign_eq_boolSign_iff))
     have hcard_ne : #{c : I' | boolSign s a ≠ boolSign t c} = #{c : I' | s a ≠ t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun c _ ↦ not_congr (decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq)))
+        (fun c _ ↦ not_congr boolSign_eq_boolSign_iff))
     have hsum : (#{c : I' | s a = t c} : K) + (#{c : I' | s a ≠ t c} : K) =
         (card I' : K) :=
       card_filter_add_card_filter_not_cast (fun c ↦ s a = t c)
     rw [hcard_eq, hcard_ne, (lowestKType_congr_sign (s := boolSign s) (s' := s)
-      (fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq) l a), fockRelWeight_def]
+      (fun i j ↦ boolSign_eq_boolSign_iff) l a), fockRelWeight_def]
     push_cast
     rw [← hsum]
     field_simp
@@ -902,18 +905,17 @@ private theorem jointHarmonicPoly_cols_weight (hm : IsMatching gap s t γ' γ l 
     rw [hm.sum_layerCols_eq hgap' c]
     have hcard_eq : #{a : I | boolSign t c = boolSign s a} = #{a : I | s a = t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun a _ ↦ (decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq).trans eq_comm))
+        (fun a _ ↦ boolSign_eq_boolSign_iff.trans eq_comm))
     have hcard_ne : #{a : I | boolSign t c ≠ boolSign s a} = #{a : I | s a ≠ t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun a _ ↦ (not_congr (decide_eq_decide.trans
-          Int.units_eq_one_iff_eq_one_iff_eq)).trans (not_congr eq_comm)))
+        (fun a _ ↦ (not_congr boolSign_eq_boolSign_iff).trans (not_congr eq_comm)))
     have hne2 : #{a : I | t c ≠ s a} = #{a : I | s a ≠ t c} :=
       congrArg Finset.card (Finset.filter_congr (fun a _ ↦ not_congr eq_comm))
     have hsum : (#{a : I | s a = t c} : K) + (#{a : I | s a ≠ t c} : K) =
         (card I : K) :=
       card_filter_add_card_filter_not_cast (fun a ↦ s a = t c)
     rw [hcard_eq, hcard_ne, (lowestKType_congr_sign (s := boolSign t) (s' := t)
-      (fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq) m c),
+      (fun i j ↦ boolSign_eq_boolSign_iff) m c),
       fockRelWeight_def, hne2]
     push_cast
     rw [← hsum]
