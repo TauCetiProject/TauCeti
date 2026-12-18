@@ -31,6 +31,10 @@ frontier, so a harmonic function is bounded by the supremum of `|·|` over `fron
   functions with the same Laplacian on the interior and the same boundary values agree on `K`.
 * `TauCeti.eqOn_of_harmonicOnNhd_of_eqOn_frontier`: **uniqueness of the Dirichlet problem** for the
   Laplace equation: two harmonic functions with the same boundary values agree on `K`.
+* `TauCeti.eqOn_of_harmonicOnNhd_of_eqOn_frontier_of_isLittleO`,
+  `TauCeti.eqOn_of_harmonicOnNhd_of_eqOn_frontier_of_tendsto`: uniqueness of the Dirichlet problem
+  on a closed set, compact or not, when the difference of the two functions is negligible at
+  infinity against a superharmonic barrier, or tends to `0` at infinity.
 * `TauCeti.exists_mem_frontier_isMaxOn_of_harmonicOnNhd` /
   `TauCeti.exists_mem_frontier_isMinOn_of_harmonicOnNhd`: a harmonic function attains its
   maximum and its minimum on the frontier.
@@ -147,6 +151,53 @@ theorem exists_mem_frontier_isMinOn_of_harmonicOnNhd : ∃ x ∈ frontier K, IsM
     (fun x hx => (hf x hx).1) (fun x hx => (laplacian_eq_zero_of_harmonicAt (hf x hx)).le)
 
 end Harmonic
+
+section ClosedSet
+
+open Asymptotics Filter Set
+
+variable [Nontrivial E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Set E}
+
+/-- **Uniqueness for the Dirichlet problem on a closed set, with a barrier at infinity.** Let `f`
+and `g` be harmonic on the interior of a closed set `K`, continuous on `K` and equal on
+`frontier K`. If `f - g = o(h)` at infinity in `K` for a function `h`, continuous on `K`, `C²` and
+superharmonic on `interior K`, and nonnegative at the points of `K` near infinity, then `f = g` on
+`K`. -/
+theorem eqOn_of_harmonicOnNhd_of_eqOn_frontier_of_isLittleO {f g : E → F}
+    {h : E → ℝ} (hK : IsClosed K) (hfc : ContinuousOn f K) (hgc : ContinuousOn g K)
+    (hf : HarmonicOnNhd f (interior K)) (hg : HarmonicOnNhd g (interior K))
+    (hbdry : EqOn f g (frontier K)) (hh : ContinuousOn h K)
+    (hhd : ∀ x ∈ interior K, ContDiffAt ℝ 2 h x) (hhΔ : ∀ x ∈ interior K, Δ h x ≤ 0)
+    (hh₀ : ∀ᶠ x in cocompact E ⊓ 𝓟 K, 0 ≤ h x)
+    (hfg : (f - g) =o[cocompact E ⊓ 𝓟 K] h) : EqOn f g K := by
+  intro x hx
+  -- Every continuous linear functional is nonpositive at `f x - g x`, hence also zero.
+  have key (φ : StrongDual ℝ F) : φ ((f - g) x) ≤ 0 := by
+    have hφ : HarmonicOnNhd (φ ∘ (f - g)) (interior K) := (hf.sub hg).comp_CLM φ
+    refine le_of_laplacian_nonneg_of_eventually_le_add_mul (u := φ ∘ (f - g)) (h := h) hK
+      (φ.continuous.comp_continuousOn (hfc.sub hgc)) hh (fun y hy _ ↦ (hφ y hy).1)
+      (fun y hy _ ↦ (hφ y hy).2.self_of_nhds.ge) hhd hhΔ
+      (fun y hy ↦ by simp [hbdry hy]) (fun ε hε ↦ ?_) hx
+    filter_upwards [((φ.isBigO_comp _ _).trans_isLittleO hfg).bound hε, hh₀] with y hy hy₀
+    rw [Real.norm_of_nonneg hy₀] at hy
+    simpa using (le_abs_self _).trans hy
+  rw [← sub_eq_zero]
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun φ ↦ ?_
+  exact (key φ).antisymm (by simpa using key (-φ))
+
+/-- **Uniqueness for the Dirichlet problem on a closed set, with decay at infinity.** Two functions
+harmonic on the interior of a closed set `K`, continuous on `K` and equal on `frontier K`, whose
+difference tends to `0` at infinity in `K`, are equal on `K`. -/
+theorem eqOn_of_harmonicOnNhd_of_eqOn_frontier_of_tendsto {f g : E → F}
+    (hK : IsClosed K) (hfc : ContinuousOn f K) (hgc : ContinuousOn g K)
+    (hf : HarmonicOnNhd f (interior K)) (hg : HarmonicOnNhd g (interior K))
+    (hbdry : EqOn f g (frontier K)) (hfg : Tendsto (f - g) (cocompact E ⊓ 𝓟 K) (𝓝 0)) :
+    EqOn f g K :=
+  eqOn_of_harmonicOnNhd_of_eqOn_frontier_of_isLittleO (h := fun _ ↦ 1) hK hfc hgc hf hg hbdry
+    continuousOn_const (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ by simp)
+    (.of_forall fun _ ↦ zero_le_one) ((isLittleO_one_iff ℝ).2 hfg)
+
+end ClosedSet
 
 section Bound
 

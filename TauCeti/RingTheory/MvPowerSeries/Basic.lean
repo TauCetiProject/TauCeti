@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 import Mathlib.Algebra.CharP.Algebra
@@ -18,7 +19,8 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
-using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_map` moves a change of coefficients
+along a ring homomorphism through the coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
 combination of polynomial variables as a sum of constant multiples of power-series variables.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
@@ -52,6 +54,14 @@ coefficient as a polynomial. -/
 theorem constantCoeff_coe (p : MvPolynomial σ R) :
     MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p := by
   rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, constantCoeff_eq]
+
+/-- The coercion of polynomials to power series commutes with changing the coefficients along a ring
+homomorphism. -/
+@[simp, norm_cast]
+theorem coe_map {S : Type*} [CommSemiring S] (f : R →+* S) (p : MvPolynomial σ R) :
+    (map f p : MvPowerSeries σ S) = MvPowerSeries.map f (p : MvPowerSeries σ R) := by
+  ext s
+  rw [coeff_coe, coeff_map, MvPowerSeries.coeff_map, coeff_coe]
 
 /-- The coercion of polynomials to power series commutes with products of powers. -/
 @[simp, norm_cast]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.BrouwerFixedPoint
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
+public import TauCeti.Analysis.Normed.Operator.Compact.Nonlinear
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import Mathlib.Topology.EMetricSpace.Paracompact
 
@@ -228,19 +229,18 @@ theorem leraySchauderFixedPoint_closedBall {R : ℝ} (hR : 0 < R) {T : E → E}
     rw [← hRv, norm_radialRetraction hR.le, min_eq_right hTv.le]
   exact absurd hv' (hbd v hnorm _ ⟨div_pos hR hpos, (div_lt_one hpos).2 hTv⟩)
 
-/-- **Schaefer's fixed-point theorem**: a continuous map `T` of a real normed space that sends
-bounded sets to sets with compact closure has a fixed point, provided the solutions `u` of
-`u = θ • T u` with `0 < θ < 1` form a bounded set. The classical a priori bound over
-`0 ≤ θ ≤ 1` implies this hypothesis. -/
-theorem schaeferFixedPoint {T : E → E} (hT : Continuous T)
-    (hK : ∀ s, Bornology.IsBounded s → IsCompact (closure (T '' s)))
+/-- **Schaefer's fixed-point theorem**: a compact map `T` of a real normed space (continuous,
+sending bounded sets to sets with compact closure; `TauCeti.IsCompactMap`) has a fixed point,
+provided the solutions `u` of `u = θ • T u` with `0 < θ < 1` form a bounded set. The classical
+a priori bound over `0 ≤ θ ≤ 1` implies this hypothesis. -/
+theorem schaeferFixedPoint {T : E → E} (hT : IsCompactMap T)
     (hbd : Bornology.IsBounded {u | ∃ θ ∈ Ioo (0 : ℝ) 1, u = θ • T u}) :
     ∃ u, IsFixedPt T u := by
   obtain ⟨R₀, hR₀⟩ := hbd.subset_closedBall 0
   set R := max R₀ 0 + 1
   have hR : 0 < R := by positivity
-  obtain ⟨u, -, hu⟩ := leraySchauderFixedPoint_closedBall hR hT.continuousOn
-    (hK _ isBounded_closedBall) fun u hu θ hθ hθu ↦ by
+  obtain ⟨u, -, hu⟩ := leraySchauderFixedPoint_closedBall hR hT.continuous.continuousOn
+    (hT.isCompact_closure_image isBounded_closedBall) fun u hu θ hθ hθu ↦ by
       have : ‖u‖ ≤ R₀ := mem_closedBall_zero_iff.1 (hR₀ ⟨θ, hθ, hθu⟩)
       linarith [le_max_left R₀ 0]
   exact ⟨u, hu⟩

@@ -37,6 +37,8 @@ specialization to bundled smooth embeddings, used for geometric knot presentatio
 * `TauCeti.Diffeotopy.timeSlice`: the self-diffeomorphism of `M` at a fixed time.
 * `TauCeti.Diffeotopy.final`: the self-diffeomorphism at time one.
 * `TauCeti.Diffeotopy.cylinderMap`: the motion `(x, t) ↦ Φ (t, x)` on the cylinder `M × I`.
+* `TauCeti.Diffeotopy.transDiffeomorph`: the conjugate `f ∘ φ_t ∘ f⁻¹` of a diffeotopy by a
+  diffeomorphism `f`, which may change the model space.
 * `TauCeti.Diffeotopy.refl`, `trans`, and `symm`: the constant, composite, and inverse
   diffeotopies.
 * `TauCeti.Diffeotopy.toAmbientIsotopy`: forget smoothness to obtain a continuous ambient
@@ -49,6 +51,8 @@ specialization to bundled smooth embeddings, used for geometric knot presentatio
 * `TauCeti.Diffeotopy.final_trans` and `final_symm`: the corresponding calculus for final
   diffeomorphisms.
 * `TauCeti.Diffeotopy.final_symm_trans`: `φ_t ∘ ψ_t⁻¹` ends at `φ₁ * ψ₁⁻¹`.
+* `TauCeti.Diffeotopy.transDiffeomorph_refl` and `transDiffeomorph_transDiffeomorph`: conjugation
+  by diffeomorphisms is functorial.
 * `TauCeti.Diffeotopy.timeSlice_transDiffeomorph_eq_mul_mul_inv` and
   `final_transDiffeomorph_eq_mul_mul_inv`: conjugating a diffeotopy by a self-diffeomorphism `f`
   conjugates its time slices by `f` in the self-diffeomorphism group.
@@ -121,10 +125,15 @@ variable (Φ : Diffeotopy J n M)
 
 /-! ### Ambient coordinate changes -/
 
-variable {P : Type*} [TopologicalSpace P] [ChartedSpace H P]
+variable {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ E H'}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
 
-/-- Transport a diffeotopy across an ambient diffeomorphism by conjugation. -/
-def transDiffeomorph (f : M ≃ₘ^n⟮J, J⟯ P) (Φ : Diffeotopy J n M) : Diffeotopy J n P where
+/-- Transport a diffeotopy across an ambient diffeomorphism by conjugation. The diffeomorphism may
+change the model space `H` (over the same vector space `E`), so that a diffeotopy for one atlas
+gives one for any atlas diffeomorphic to it, such as the half-space atlas of a manifold without
+boundary. -/
+-- The vector space `E` is shared because `Diffeomorph.prodCongr` asks it of its second factor.
+def transDiffeomorph (f : M ≃ₘ^n⟮J, J'⟯ P) (Φ : Diffeotopy J n M) : Diffeotopy J' n P where
   toDiffeomorph :=
     (Diffeomorph.prodCongr (_root_.Diffeomorph.refl (𝓡∂ 1) I n) f.symm).trans
       (Φ.toDiffeomorph.trans
@@ -138,7 +147,7 @@ def transDiffeomorph (f : M ≃ₘ^n⟮J, J⟯ P) (Φ : Diffeotopy J n M) : Diff
       (congrArg f (Φ.snd_apply_zero' (f.symm x))).trans (f.apply_symm_apply x)
 
 @[simp]
-theorem transDiffeomorph_apply (f : M ≃ₘ^n⟮J, J⟯ P) (Φ : Diffeotopy J n M) (p : I × P) :
+theorem transDiffeomorph_apply (f : M ≃ₘ^n⟮J, J'⟯ P) (Φ : Diffeotopy J n M) (p : I × P) :
     Φ.transDiffeomorph f p = f (Φ (p.1, f.symm p.2)) :=
   (rfl)
 
@@ -230,12 +239,12 @@ theorem mapsTo_final_of_eqOn_compl {K U : Set M} (hKU : K ⊆ U)
     ((Set.surjOn_id Uᶜ).congr hfix.symm).mapsTo_compl Φ.final.injective
 
 /-- The time slices of a conjugated diffeotopy are the conjugated time slices. -/
-theorem timeSlice_transDiffeomorph (f : M ≃ₘ^n⟮J, J⟯ P) (t : I) :
+theorem timeSlice_transDiffeomorph (f : M ≃ₘ^n⟮J, J'⟯ P) (t : I) :
     (Φ.transDiffeomorph f).timeSlice t = (f.symm.trans (Φ.timeSlice t)).trans f :=
   _root_.Diffeomorph.ext fun x ↦ by simp
 
 /-- The final diffeomorphism of a conjugated diffeotopy is the conjugated final diffeomorphism. -/
-theorem final_transDiffeomorph (f : M ≃ₘ^n⟮J, J⟯ P) :
+theorem final_transDiffeomorph (f : M ≃ₘ^n⟮J, J'⟯ P) :
     (Φ.transDiffeomorph f).final = (f.symm.trans Φ.final).trans f :=
   _root_.Diffeomorph.ext fun x ↦ by simp
 
@@ -274,12 +283,12 @@ theorem cylinderMap_comp_one : Φ.cylinderMap ∘ (fun x ↦ (x, (1 : I))) = Φ.
   funext fun x ↦ (Φ.final_apply x).symm
 
 /-- The motion of a conjugated diffeotopy is the conjugated motion. -/
-theorem cylinderMap_transDiffeomorph (f : M ≃ₘ^n⟮J, J⟯ P) :
+theorem cylinderMap_transDiffeomorph (f : M ≃ₘ^n⟮J, J'⟯ P) :
     (Φ.transDiffeomorph f).cylinderMap = f ∘ Φ.cylinderMap ∘ Prod.map f.symm id :=
   funext fun p ↦ by simp
 
 /-- The inverse `f⁻¹` intertwines the conjugated diffeotopy `f ∘ φ_t ∘ f⁻¹` with `φ_t`. -/
-theorem semiconj_symm_timeSlice_transDiffeomorph (f : M ≃ₘ^n⟮J, J⟯ P) (t : I) :
+theorem semiconj_symm_timeSlice_transDiffeomorph (f : M ≃ₘ^n⟮J, J'⟯ P) (t : I) :
     Function.Semiconj f.symm ((Φ.transDiffeomorph f).timeSlice t) (Φ.timeSlice t) :=
   fun _ ↦ by
     simp only [timeSlice_apply, transDiffeomorph_apply, _root_.Diffeomorph.symm_apply_apply]
@@ -511,7 +520,7 @@ theorem preimage_timeSlice_connectedComponent (t : I) (x : M) :
 
 /-- If a diffeotopy is the identity outside `K` at every time, its conjugate `f ∘ φ_t ∘ f⁻¹` by
 a diffeomorphism `f` is the identity outside `f '' K` at every time. -/
-theorem eqOn_id_transDiffeomorph {Φ : Diffeotopy J n M} {K : Set M} (f : M ≃ₘ^n⟮J, J⟯ P)
+theorem eqOn_id_transDiffeomorph {Φ : Diffeotopy J n M} {K : Set M} (f : M ≃ₘ^n⟮J, J'⟯ P)
     (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (t : I) :
     Set.EqOn (fun x ↦ Φ.transDiffeomorph f (t, x)) id (f '' K)ᶜ := fun x hx ↦ by
   have hx' : f.symm x ∉ K := fun h ↦ hx ⟨_, h, f.apply_symm_apply x⟩
@@ -657,6 +666,20 @@ theorem symm_trans_self : Φ.symm.trans Φ = refl J n M := by
   apply ext
   intro p
   simp
+
+/-- Conjugating a diffeotopy by the identity diffeomorphism leaves it unchanged. -/
+@[simp]
+theorem transDiffeomorph_refl : Φ.transDiffeomorph (_root_.Diffeomorph.refl J M n) = Φ :=
+  ext fun _ ↦ by simp
+
+/-- Conjugating a diffeotopy by `f` and then by `g` is conjugating it by the composite
+diffeomorphism. -/
+@[simp]
+theorem transDiffeomorph_transDiffeomorph {H'' : Type*} [TopologicalSpace H'']
+    {K : ModelWithCorners ℝ E H''} {Q : Type*} [TopologicalSpace Q] [ChartedSpace H'' Q]
+    (f : M ≃ₘ^n⟮J, J'⟯ P) (g : P ≃ₘ^n⟮J', K⟯ Q) :
+    (Φ.transDiffeomorph f).transDiffeomorph g = Φ.transDiffeomorph (f.trans g) :=
+  ext fun _ ↦ by simp [Diffeomorph.coe_trans, Diffeomorph.symm_trans']
 
 /-! ### Derivatives of the motion and its inverse -/
 

@@ -15,6 +15,12 @@ monomials. `Polynomial.aeval_homogenize_of_eq_zero` isolates the term that survi
 second coordinate is zero. Its specialization `Polynomial.aeval_homogenize_one_zero` computes
 the value at infinity from the degree-`n` coefficient. In particular, a polynomial of degree
 less than `n` contributes zero there.
+
+Over a semifield, a polynomial of positive degree without roots has a homogenization of degree
+its natural degree that vanishes only at the origin
+(`Polynomial.eval_homogenize_natDegree_eq_zero_iff`): away from the line `x 1 = 0` the value is
+`p (x 0 / x 1) * x 1 ^ n`, and on that line it is the leading coefficient times `x 0 ^ n`. For
+example `x ^ 2 + 1` gives the binary form `x ^ 2 + y ^ 2`, whose only real zero is the origin.
 -/
 
 public section
@@ -54,5 +60,23 @@ theorem aeval_homogenize_of_eq_zero {A : Type*} [CommSemiring A] [Algebra S A] (
 theorem aeval_homogenize_one_zero {A : Type*} [CommSemiring A] [Algebra S A] (p : S[X]) (n : ℕ) :
     MvPolynomial.aeval (![1, 0] : Fin 2 → A) (p.homogenize n) = algebraMap S A (p.coeff n) := by
   simpa using aeval_homogenize_of_eq_zero p n (![1, 0] : Fin 2 → A) rfl
+
+/-- Over a semifield, the homogenization of a polynomial of positive degree without roots, in the
+degree of the polynomial, vanishes only at the origin. -/
+theorem eval_homogenize_natDegree_eq_zero_iff {K : Type*} [Semifield K] {p : K[X]}
+    (hp : 0 < p.natDegree) (hroot : ∀ a, ¬p.IsRoot a) {x : Fin 2 → K} :
+    MvPolynomial.eval x (p.homogenize p.natDegree) = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hx : x 1 = 0
+    · -- On the line `x 1 = 0` the value is `leadingCoeff p * x 0 ^ natDegree p`.
+      have h0 : p.leadingCoeff * x 0 ^ p.natDegree = 0 := by
+        simpa [h, eq_comm] using aeval_homogenize_of_eq_zero p p.natDegree x hx
+      have hx0 : x 0 = 0 := by simp_all [ne_zero_of_natDegree_gt hp]
+      ext i
+      fin_cases i <;> simp [hx0, hx]
+    · rw [eval_homogenize le_rfl x hx, mul_eq_zero] at h
+      exact absurd (h.resolve_right (pow_ne_zero _ hx)) (hroot _)
+  · rintro rfl
+    simp [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, coeff_homogenize, hp.ne]
 
 end Polynomial
