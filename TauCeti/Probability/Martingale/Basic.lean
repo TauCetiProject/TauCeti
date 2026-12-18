@@ -33,6 +33,8 @@ integral:
 * restricting a martingale to an event measurable at every time preserves the martingale
   property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
   event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
+* adding a coordinate to a vector-valued process (`Fin.snoc`) gives a martingale exactly when
+  the vector and the new coordinate are martingales (`MeasureTheory.martingale_finSnoc_iff`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -795,5 +797,46 @@ theorem Martingale.condExp_indicator_sub (hX : Martingale X ℱ μ) {s t : ι} (
   · have hsS := le_of_not_ge hSs
     simpa only [min_eq_left hsS, max_eq_right (le_min hst hsS)] using
       (condExp_indicator hint (ℱ.mono hsS _ hA)).trans (hcond S).indicator
+
+section FinSnoc
+
+variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ℕ m} {d : ℕ}
+
+/-- Adding a coordinate to a vector-valued process gives a martingale exactly when the vector and
+the new coordinate are martingales. -/
+theorem martingale_finSnoc_iff {X : ℕ → Ω → Fin d → E} {Y : ℕ → Ω → E} :
+    Martingale (fun t ω ↦ (Fin.snoc (X t ω) (Y t ω) : Fin (d + 1) → E)) ℱ μ ↔
+      Martingale X ℱ μ ∧ Martingale Y ℱ μ := by
+  let init : (Fin (d + 1) → E) →L[ℝ] Fin d → E :=
+    ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.proj j.castSucc
+  let vec : (Fin d → E) →L[ℝ] Fin (d + 1) → E :=
+    ContinuousLinearMap.pi fun i ↦ Fin.lastCases 0 (fun j ↦ ContinuousLinearMap.proj j) i
+  let last : E →L[ℝ] Fin (d + 1) → E :=
+    ContinuousLinearMap.pi fun i ↦ Fin.lastCases (ContinuousLinearMap.id ℝ E) (fun _ ↦ 0) i
+  constructor
+  · intro h
+    have hX : X = fun t ω ↦ init (Fin.snoc (X t ω) (Y t ω)) := by
+      funext t ω j
+      simp [init]
+    have hY : Y = fun t ω ↦
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (d + 1) ↦ E) (Fin.last d)
+          (Fin.snoc (X t ω) (Y t ω)) := by
+      funext t ω
+      simp
+    constructor
+    · rw [hX]
+      exact init.martingale_comp h
+    · rw [hY]
+      exact (ContinuousLinearMap.proj (Fin.last d)).martingale_comp h
+  · rintro ⟨hX, hY⟩
+    have h : (fun t ω ↦ (Fin.snoc (X t ω) (Y t ω) : Fin (d + 1) → E)) =
+        (fun t ω ↦ vec (X t ω)) + fun t ω ↦ last (Y t ω) := by
+      funext t ω i
+      refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [vec, last]
+    rw [h]
+    exact (vec.martingale_comp hX).add (last.martingale_comp hY)
+
+end FinSnoc
 
 end MeasureTheory
