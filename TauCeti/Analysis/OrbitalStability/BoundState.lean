@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Coercive
 import TauCeti.LinearAlgebra.BilinearForm.ConstrainedPositivity
 
@@ -130,17 +131,10 @@ theorem apply_eq_inner_add_mul_inner_of_hasFDerivAt {𝓔 : X → ℝ} {𝓔' : 
     (hφ : HasDerivAt φ φ' ω) (p : X) :
     𝓔'' φ' p = ⟪ι (φ ω), ι p⟫ + ω * ⟪ι φ', ι p⟫ := by
   set L := (innerSL ℝ).bilinearComp ι ι
-  -- The charge `‖ι u‖ ^ 2 / 2` has derivative `L u` at `u`.
-  have hcharge (u : X) : HasFDerivAt (fun v ↦ ‖ι v‖ ^ 2 / 2) (L u) u := by
-    convert (ι.hasFDerivAt (x := u)).norm_sq.mul_const (2⁻¹ : ℝ) using 1
-    · ext v
-      simp [div_eq_mul_inv]
-    · ext v
-      simp [L]
   -- Near `ω`, the critical point equation reads `𝓔' (φ ν) = ν • L (φ ν)`.
   have heq : (fun ν ↦ 𝓔' (φ ν)) =ᶠ[𝓝 ω] fun ν ↦ ν • L (φ ν) := by
     filter_upwards [hcrit, hφ.continuousAt.eventually h𝓔] with ν hν hν'
-    have h := hν'.sub ((hcharge (φ ν)).const_mul ν)
+    have h := hν'.sub ((ι.hasFDerivAt_norm_sq_div_two (φ ν)).const_mul ν)
     exact sub_eq_zero.mp (h.unique hν)
   have h₁ := (h𝓔'.comp_hasDerivAt ω hφ).congr_of_eventuallyEq heq.symm
   have h₂ := (hasDerivAt_id ω).fun_smul (L.hasFDerivAt.comp_hasDerivAt ω hφ)
