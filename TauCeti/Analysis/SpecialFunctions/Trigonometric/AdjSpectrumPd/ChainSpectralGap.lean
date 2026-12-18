@@ -25,12 +25,12 @@ parametrization (`TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div`).
 
 public section
 
-namespace TauCeti.Hopping
+namespace TauCeti.AdjSpectrumPd
 
 open Real
 
 /-- Dimensionless spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the open chain,
-in units of the hopping `|t|`; it is the gap between the two largest eigenvalues of `A(P_N)` for
+in units of the scale `|t|`; it is the gap between the two largest eigenvalues of `A(P_N)` for
 `2 ≤ N` (for `N = 1` the chain has a single level and the formula is only a number). -/
 noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
@@ -72,4 +72,4 @@ theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
   rw [chainSpectralGap, h5, h2, hφ, goldenRatio_sq]
   ring
 
-end TauCeti.Hopping
+end TauCeti.AdjSpectrumPd

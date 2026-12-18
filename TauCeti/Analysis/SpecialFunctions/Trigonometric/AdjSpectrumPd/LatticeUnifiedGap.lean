@@ -5,14 +5,14 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Hopping.ChainSpectralGap
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Hopping.DimRatio
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.ChainSpectralGap
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.DimRatio
 
 /-!
 # Dimensionless mass constant, unified lattice gap, and Mandelstam–Tamm ratio
 
 The dimensionless mass constant is `massConstantSq d = dimRatioSq d - 1`, where `dimRatioSq d`
-is a closed form in the size `d` only; for `2 ≤ d` and nonzero hopping it is the squared
+is a closed form in the size `d` only; for `2 ≤ d` and nonzero scale `t` it is the squared
 energy–position uncertainty ratio of the maximal-current state on the `d`-site open chain. The
 unified lattice gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling the spectral gap
 `chainSpectralGap` of `H = -t · A(P_N)` with `massConstantSq`.
@@ -34,7 +34,7 @@ Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
   `one_sub_mandelstamTammRatio`: the closed form `1 / dimRatioSq d` equals `1` at `d = 2, 3`, is
   below `1` for every `d ≥ 4`, and its deficit is `massConstantSq d / dimRatioSq d`.
 
-These are size-only closed forms. For at least two sites and nonzero hopping, the
+These are size-only closed forms. For at least two sites and nonzero scale `t`, the
 Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the maximal-current state on
 the `d`-site open chain equals `1 / dimRatioSq d`.
 
@@ -57,7 +57,7 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
 
 public section
 
-namespace TauCeti.Hopping
+namespace TauCeti.AdjSpectrumPd
 
 open Real
 
@@ -135,7 +135,7 @@ theorem latticeUnifiedGap_four_four : latticeUnifiedGap 4 4 = massConstantSq 4 :
   linarith
 
 /-- The closed form `1 / dimRatioSq d`, a function of the size `d` only. For `2 ≤ d` and nonzero
-hopping it is the Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the
+`t` it is the Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the
 maximal-current state (physlib `TightBindingChain.mandelstamTammRatio_maxCurrentState`). -/
 noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / dimRatioSq d
 
@@ -166,4 +166,4 @@ theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : dimRatioSq d ≠ 0) :
     1 - mandelstamTammRatio d = massConstantSq d / dimRatioSq d := by
   simpa only [mandelstamTammRatio, massConstantSq] using (one_sub_div (a := (1 : ℝ)) hC)
 
-end TauCeti.Hopping
+end TauCeti.AdjSpectrumPd
