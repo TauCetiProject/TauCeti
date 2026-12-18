@@ -150,9 +150,7 @@ theorem commute_negPow_sectionChartSobolevRealization_id_add_complexSmoothRoughL
   IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization Φ _
     (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
     (cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ) hΦ
-    (cov.id_add_complexSmoothRoughLaplacian_smul_section_of_inner hJ Φ hG hinv) _ _
-    (cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ hE hcov he
-      ψ t ρ hρ b hψ hρψ) s g
+    (cov.id_add_complexSmoothRoughLaplacian_smul_section_of_inner hJ Φ hG hinv) _ _ s g
 
 include hE hcov hΦ hG hinv in
 /-- **The positive powers of an invariant positive connection Laplacian are invariant.** On a
@@ -176,11 +174,6 @@ theorem isEquivariant_posPow_sectionChartSobolevRealization_id_add_complexSmooth
   IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization Φ _
     (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
     (cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ) hΦ
-    (cov.id_add_complexSmoothRoughLaplacian_smul_section_of_inner hJ Φ hG hinv) _ _
-    (fun f ↦ (sq_nonneg _).trans
-      (cov.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ
-        hE hcov he ψ t ρ hρ b hψ hρψ f))
-    (cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ hE hcov he
-      ψ t ρ hρ b hψ hρψ) s
+    (cov.id_add_complexSmoothRoughLaplacian_smul_section_of_inner hJ Φ hG hinv) _ _ s
 
 end CovariantDerivative

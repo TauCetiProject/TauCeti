@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
 Extending the scalars of a root pairing `P` over `R` to a faithful flat `R`-algebra `S`
 (`RootPairing.baseChange`) keeps the index set, and a base `b` of `P` stays a base with the same
-positive roots (`RootPairing.Base.isPos_baseChange_iff`). So the sum `2ρ` of the positive roots of
+positive roots (`RootPairing.posRootsFinset_baseChange`). So the sum `2ρ` of the positive roots of
 the extended base is `1 ⊗ 2ρ`.
 
 The Weyl vector `ρ` needs `2` to be invertible, which fails in the character lattice of a root
@@ -21,7 +21,6 @@ datum over `ℤ`. Over `S = ℚ` it is `ρ = ½ ⊗ 2ρ`, computed from the inte
 
 ## Main results
 
-* `RootPairing.posRootsFinset_baseChange`: the extended base has the same positive roots.
 * `RootPairing.twoWeylVector_baseChange` and `RootPairing.weylVector_baseChange`: `2ρ = 1 ⊗ 2ρ`
   and `ρ = ½ ⊗ 2ρ`.
 
@@ -42,13 +41,6 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
   [Module R N] (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S]
   [FaithfulSMul R S] [Module.Free R N] [Module.Finite R N] [Finite ι] [CharZero R] [CharZero S]
   [Module.Flat R S] (b : P.Base)
-
-/-- The extended base has the same positive roots. -/
-@[simp]
-theorem posRootsFinset_baseChange :
-    posRootsFinset (P.baseChange S) (b.baseChange S) = posRootsFinset P b := by
-  ext i
-  simp [mem_posRootsFinset, mem_posRoots]
 
 /-- **The sum of the positive roots of the extended base** is `1 ⊗ 2ρ`. -/
 @[simp]

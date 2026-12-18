@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Module.Submodule.Basic
-public import Mathlib.Topology.Algebra.Ring.Basic
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Units acting trivially on a subquotient
@@ -20,8 +18,6 @@ normal when the group also preserves `V`.
 -/
 
 public section
-
-open Set
 
 namespace Subgroup
 
@@ -56,19 +52,6 @@ variable {hW : ∀ g ∈ H, ∀ y ∈ W, g.val * y * ↑(g⁻¹) ∈ W}
 /-- The kernel of the conjugation action is contained in the acting subgroup. -/
 theorem conjugationKernel_le : conjugationKernel H V W hW ≤ H :=
   fun _ h ↦ h.1
-
-/-- The kernel is closed if the ambient subgroup and the submodule `W` are closed. -/
-theorem isClosed_conjugationKernel [TopologicalSpace A] [IsTopologicalRing A]
-    (hH : IsClosed (H : Set Aˣ)) (hw : IsClosed (W : Set A)) :
-    IsClosed (conjugationKernel H V W hW : Set Aˣ) := by
-  have he : (conjugationKernel H V W hW : Set Aˣ) = (H : Set Aˣ) ∩
-      ⋂ y ∈ V, (fun g : Aˣ ↦ g.val * y * ↑(g⁻¹) - y) ⁻¹' (W : Set A) := by
-    ext g
-    simp only [mem_inter_iff, mem_iInter, mem_preimage, SetLike.mem_coe,
-      mem_conjugationKernel_iff]
-  rw [he]
-  exact hH.inter (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-    hw.preimage ((Units.continuous_conj_apply _).sub continuous_const))
 
 /-- The kernel is normal in `H` if `V` is invariant. -/
 theorem le_normalizer_conjugationKernel (hV : ∀ g ∈ H, ∀ y ∈ V, g.val * y * ↑(g⁻¹) ∈ V) :
