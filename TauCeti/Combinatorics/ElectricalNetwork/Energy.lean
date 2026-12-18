@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.WeightedGraph.Cut
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -44,6 +45,8 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_indicator`: the energy of the indicator of a set of
   vertices is the weight `TauCeti.WeightedGraph.cutWeight` of its cut.
 * `TauCeti.ElectricalNetwork.posSemidef_laplacian`: the Laplacian is positive semidefinite.
+* `TauCeti.ElectricalNetwork.posDef_groundedLaplacian_iff`: the grounded Laplacian is positive
+  definite exactly when the network is connected.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_zero_iff`: a potential has zero energy exactly
   when it is constant along every edge.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_le_of_cond_le`: the energy of a potential does not
@@ -196,6 +199,23 @@ theorem posSemidef_laplacian : N.laplacian.PosSemidef := by
     ⟨Matrix.isHermitian_iff_isSymm.mpr N.isSymm_laplacian, fun f => ?_⟩
   rw [star_trivial, ← N.dirichletEnergy_eq_dotProduct]
   exact N.dirichletEnergy_nonneg f
+
+/-- The grounded Laplacian at any vertex is positive semidefinite, as a principal submatrix of the
+positive semidefinite Laplacian. -/
+theorem posSemidef_groundedLaplacian (z : V) : (N.groundedLaplacian z).PosSemidef :=
+  N.groundedLaplacian_def z ▸ N.posSemidef_laplacian.submatrix _
+
+/-- The grounded Laplacian at a vertex is positive definite exactly when the network is
+connected. -/
+theorem posDef_groundedLaplacian_iff (z : V) :
+    (N.groundedLaplacian z).PosDef ↔ N.graph.Connected := by
+  rw [(N.posSemidef_groundedLaplacian z).posDef_iff_isUnit, isUnit_iff_isUnit_det,
+    isUnit_det_groundedLaplacian_iff]
+
+/-- On a preconnected network the grounded Laplacian at any vertex is positive definite. -/
+theorem posDef_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
+    (N.groundedLaplacian z).PosDef :=
+  (N.posDef_groundedLaplacian_iff z).2 { preconnected := hN, nonempty := ⟨z⟩ }
 
 /-- The energy of a sum of two potentials: the cross term is twice their Laplacian pairing. -/
 theorem dirichletEnergy_add (f g : V → ℝ) :

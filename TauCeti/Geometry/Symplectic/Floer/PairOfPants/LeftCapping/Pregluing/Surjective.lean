@@ -81,7 +81,7 @@ The target is a symplectic vector space. A bound on a right inverse of `D_{w_R}`
 which the Newton iteration of the gluing theorem needs, is not treated here, at either end. It is
 proved in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Coefficient` at the
 input end and in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputCoefficient` at the
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputEnd.Coefficient` at the
 recentred output end.
 
 ## References

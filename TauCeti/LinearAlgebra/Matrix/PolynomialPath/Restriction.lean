@@ -27,7 +27,7 @@ open Matrix Filter Set Topology
 
 open TauCeti.Polynomial
 
-namespace Matrix.PolynomialPath
+namespace TauCeti.Polynomial
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -94,4 +94,4 @@ theorem eventually_weight_ge_one (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ 
     exact hweight _ ht _ (hw v)
   · exact hk'
 
-end Matrix.PolynomialPath
+end TauCeti.Polynomial

@@ -21,7 +21,7 @@ public section
 
 open Matrix Set Filter TauCeti.Polynomial
 
-namespace Matrix.PolynomialPath
+namespace TauCeti.Polynomial
 
 variable {ι : Type*} {T : ℝ} [Fintype ι] [DecidableEq ι] {R : ℝ → GeneralLinearGroup ι ℝ}
 
@@ -56,4 +56,4 @@ theorem eventually_not_exists_isCompact_forall_pow_mem
   refine (hp i j).eq_of_frequently_bounded (C := |(1 : Matrix ι ι ℝ) i j|) ?_ s hs
   exact hfreq.mono fun t h ↦ by rw [h, Units.val_one]
 
-end Matrix.PolynomialPath
+end TauCeti.Polynomial

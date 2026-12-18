@@ -29,7 +29,7 @@ open Matrix Module Set Filter
 
 open TauCeti.Polynomial
 
-namespace Matrix.PolynomialPath
+namespace TauCeti.Polynomial
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
   (T₀ : ℝ) (R a s : ℝ → GeneralLinearGroup κ ℝ)
@@ -67,4 +67,4 @@ theorem exists_noncontracting_split :
   ((eventually_ge_atTop T₀).and
     (eventually_noncontracting_split T₀ R a s hp h0 hne hprod hc hd hs hr)).exists
 
-end Matrix.PolynomialPath
+end TauCeti.Polynomial

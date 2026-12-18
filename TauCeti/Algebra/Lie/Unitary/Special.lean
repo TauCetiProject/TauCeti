@@ -458,6 +458,13 @@ def specialUnitaryGroupAdjointRepresentation :
   (specialUnitaryAdjointRepresentation ι).comp
     (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
 
+/-- The adjoint action of `U ∈ SU(n)` is that of `U` viewed in `U(n)`. -/
+theorem specialUnitaryGroupAdjointRepresentation_apply (U : specialUnitaryGroup ι ℂ) :
+    specialUnitaryGroupAdjointRepresentation ι U =
+      specialUnitaryAdjointRepresentation ι
+        (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup U) :=
+  (rfl)
+
 @[simp]
 theorem coe_specialUnitaryGroupAdjointRepresentation_apply (U : specialUnitaryGroup ι ℂ)
     (X : specialUnitaryLieAlgebra ι) :

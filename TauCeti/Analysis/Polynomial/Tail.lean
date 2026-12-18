@@ -39,7 +39,16 @@ variable {f g : ℝ → ℝ} (hf : IsPolynomialOnTail T f)
 /-- A constant function is polynomial on every half-line. -/
 theorem const (T c : ℝ) : IsPolynomialOnTail T (fun _ ↦ c) := ⟨C c, fun _ _ ↦ eval_C.symm⟩
 
+/-- Evaluation of a polynomial gives a polynomial function on each tail. -/
+theorem eval (p : ℝ[X]) : IsPolynomialOnTail T (fun t ↦ p.eval t) :=
+  ⟨p, fun _ _ ↦ rfl⟩
+
 include hf
+
+/-- The formula on the tail depends only on the values there. -/
+theorem congr (h : ∀ t ≥ T, f t = g t) : IsPolynomialOnTail T g := by
+  obtain ⟨p, hp⟩ := hf
+  exact ⟨p, fun t ht ↦ (h t ht).symm.trans (hp t ht)⟩
 
 /-- A polynomial formula also holds on every later tail. -/
 theorem mono {S : ℝ} (h : T ≤ S) : IsPolynomialOnTail S f := by

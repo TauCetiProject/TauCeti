@@ -25,7 +25,7 @@ open Matrix Module TauCeti Set Filter
 
 open TauCeti.Polynomial
 
-namespace Matrix.PolynomialPath
+namespace TauCeti.Polynomial
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {T : ℝ} {R a s : ℝ → GeneralLinearGroup ι ℝ}
@@ -78,4 +78,4 @@ theorem eventually_eigenvalue_ge_one
   rw [← hw χ t ht]
   exact hb χ hχ
 
-end Matrix.PolynomialPath
+end TauCeti.Polynomial

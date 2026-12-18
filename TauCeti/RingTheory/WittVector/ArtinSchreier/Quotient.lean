@@ -61,10 +61,13 @@ built.
   `TauCeti.aswQuotient.equivTruncated_symm_mkTruncated` compute the correspondence with the
   cokernel of `℘_n` in both directions.
 * `TauCeti.ker_artinSchreierWitt`: over a domain of characteristic `p`, the kernel of `℘` is the
-  image of the `p`-adic constants `ℤ_p = W(𝔽_p)`.
-* `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a perfect ring of characteristic `p`
-  in which every monic polynomial of positive degree has a root, for instance an algebraically
-  closed field; then every `Q_n` vanishes (`TauCeti.aswQuotient.subsingleton`).
+  image of the `p`-adic constants `ℤ_p = W(𝔽_p)`; elementwise this is
+  `TauCeti.artinSchreierWitt_eq_zero_iff`.
+* `TauCeti.artinSchreierWitt_surjective_of_surjective_pow_sub_self`: in characteristic `p`, `℘`
+  is onto as soon as `x ↦ x ^ p - x` is onto the coefficient ring, perfect or not.
+* `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a ring of characteristic `p` in which
+  every monic polynomial of positive degree has a root, for instance an algebraically closed
+  field; then every `Q_n` vanishes (`TauCeti.aswQuotient.subsingleton`).
 * `TauCeti.artinSchreierWitt_verschiebung`: `℘ (V x) = p x - V x`, so multiplication by `p` on
   `Q_n(R)` is induced by the Verschiebung (`TauCeti.aswQuotient.pow_nsmul_mk`) and `Q_n(R)` is
   killed by `p ^ n` (`TauCeti.aswQuotient.pow_nsmul_eq_zero`).
@@ -142,14 +145,89 @@ theorem ker_artinSchreierWitt [CharP R p] [IsDomain R] :
   ext x
   simp [artinSchreierWitt_apply, sub_eq_zero, WittVector.frobenius_eq_self_iff]
 
-/-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
-has a root, for instance an algebraically closed field of characteristic `p`, the
-Artin–Schreier–Witt operator is surjective. -/
-theorem artinSchreierWitt_surjective [CharP R p] [PerfectRing R p]
-    [IsAbsolutelyIntegrallyClosed R] :
-    Function.Surjective (artinSchreierWitt p R) := fun a ↦ by
-  obtain ⟨y, hy⟩ := _root_.WittVector.surjective_frobenius_sub_mul (p := p) (k := R) 1 a
-  exact ⟨y, by simpa [artinSchreierWitt_apply] using hy⟩
+/-- Over a domain of characteristic `p`, `℘ x = 0` exactly when `x` is a `p`-adic constant. -/
+theorem artinSchreierWitt_eq_zero_iff [CharP R p] [IsDomain R] {x : 𝕎 p R} :
+    artinSchreierWitt p R x = 0 ↔ ∃ z, WittVector.padicConstants p R z = x := by
+  rw [← AddMonoidHom.mem_ker, ker_artinSchreierWitt, Subring.mem_toAddSubgroup, RingHom.mem_range]
+
+/-- In characteristic `p`, the Artin–Schreier–Witt operator commutes with the Verschiebung:
+`V (℘ x) = ℘ (V x)`. -/
+theorem verschiebung_artinSchreierWitt [CharP R p] (x : 𝕎 p R) :
+    _root_.WittVector.verschiebung (artinSchreierWitt p R x) =
+      artinSchreierWitt p R (_root_.WittVector.verschiebung x) := by
+  rw [artinSchreierWitt_verschiebung, artinSchreierWitt_apply, map_sub,
+    _root_.WittVector.verschiebung_frobenius]
+
+/-- Over a ring of characteristic `p` on which the Artin–Schreier polynomial `x ↦ x ^ p - x` is
+surjective, for instance a separably closed field, the Artin–Schreier–Witt operator is
+surjective. No perfectness is assumed. -/
+theorem artinSchreierWitt_surjective_of_surjective_pow_sub_self [CharP R p]
+    (h : Function.Surjective fun x : R ↦ x ^ p - x) :
+    Function.Surjective (artinSchreierWitt p R) := by
+  -- The zeroth coordinate is solved by a root of `x ^ p - x = a₀`; the remaining coordinates by
+  -- the same procedure after a Verschiebung shift, since `℘` commutes with the Verschiebung.
+  -- `t c` is a root of `x ^ p - x = c`.
+  set t : R → R := Function.surjInv h
+  have ht (c : R) : t c ^ p - t c = c := Function.surjInv_eq h c
+  -- One step of the procedure: remove the zeroth coordinate and shift.
+  set step : 𝕎 p R → 𝕎 p R := fun a ↦
+    (a - artinSchreierWitt p R (_root_.WittVector.teichmuller p (t (a.coeff 0)))).shift 1
+  have hstep (a : 𝕎 p R) : a = artinSchreierWitt p R (_root_.WittVector.teichmuller p
+      (t (a.coeff 0))) + _root_.WittVector.verschiebung (step a) := by
+    set d := a - artinSchreierWitt p R (_root_.WittVector.teichmuller p (t (a.coeff 0)))
+    have hd : _root_.WittVector.verschiebung (d.shift 1) = d := by
+      rw [_root_.WittVector.verschiebung_shift d 0 fun i hi ↦ by
+        rw [Nat.lt_one_iff.mp hi, _root_.WittVector.sub_coeff_zero, coeff_zero_artinSchreierWitt,
+          _root_.WittVector.teichmuller_coeff_zero, ht, sub_self]]
+      ext k
+      rw [_root_.WittVector.shift_coeff, zero_add]
+    rw [hd, add_sub_cancel]
+  -- The solution: its `k`-th coordinate solves the zeroth coordinate after `k` steps.
+  set sol : 𝕎 p R → 𝕎 p R := fun a ↦ _root_.WittVector.mk p fun k ↦ t ((step^[k] a).coeff 0)
+  have hsol (a : 𝕎 p R) : sol a = _root_.WittVector.teichmuller p (t (a.coeff 0)) +
+      _root_.WittVector.verschiebung (sol (step a)) := by
+    have hdisj (k : ℕ) : (_root_.WittVector.teichmuller p (t (a.coeff 0))).coeff k = 0 ∨
+        (_root_.WittVector.verschiebung (sol (step a))).coeff k = 0 := by
+      rcases k with _ | k
+      · exact Or.inr (_root_.WittVector.verschiebung_coeff_zero _)
+      · exact Or.inl (_root_.WittVector.teichmuller_coeff_pos p _ _ k.succ_pos)
+    ext (_ | k) <;> rw [_root_.WittVector.coeff_add_of_disjoint _ _ _ hdisj]
+    · simp [sol]
+    · simp [sol, _root_.WittVector.teichmuller_coeff_pos p _ _ k.succ_pos,
+        _root_.WittVector.verschiebung_coeff_succ, Function.iterate_succ_apply]
+  have key (n : ℕ) : ∀ a, _root_.WittVector.truncate n (artinSchreierWitt p R (sol a)) =
+      _root_.WittVector.truncate n a := by
+    induction n with
+    | zero => exact fun _ ↦ TruncatedWittVector.ext fun i ↦ i.elim0
+    | succ n ih =>
+      intro a
+      conv_rhs => rw [hstep a]
+      rw [hsol a, map_add, ← verschiebung_artinSchreierWitt, map_add, map_add,
+        ← TruncatedWittVector.verschiebung_wittVector_truncate, ih,
+        TruncatedWittVector.verschiebung_wittVector_truncate]
+  refine fun a ↦ ⟨sol a, _root_.WittVector.ext fun k ↦ ?_⟩
+  simpa only [_root_.WittVector.coeff_truncate] using
+    congrArg (TruncatedWittVector.coeff ⟨k, k.lt_succ_self⟩) (key (k + 1) a)
+
+open Polynomial in
+/-- Over a ring of characteristic `p` in which every monic polynomial of positive degree has a
+root, for instance an algebraically closed field of characteristic `p`, the Artin–Schreier–Witt
+operator is surjective. No perfectness is assumed. -/
+theorem artinSchreierWitt_surjective [CharP R p] [IsAbsolutelyIntegrallyClosed R] :
+    Function.Surjective (artinSchreierWitt p R) :=
+  artinSchreierWitt_surjective_of_surjective_pow_sub_self fun c ↦ by
+    -- A root of the monic polynomial `X ^ p - (X + c)` of degree `p`.
+    have hp := (Fact.out : p.Prime).one_lt
+    have : Nontrivial R := CharP.nontrivial_of_char_ne_one hp.ne'
+    have hdeg : (X ^ p - (X + C c) : R[X]).natDegree = p := by
+      rw [natDegree_sub_eq_left_of_natDegree_lt, natDegree_X_pow]
+      rwa [natDegree_X_pow, natDegree_X_add_C]
+    obtain ⟨x, hx⟩ := IsAbsolutelyIntegrallyClosed.exists_root (X ^ p - (X + C c) : R[X])
+      ((monic_X_pow p).sub_of_left (by
+        rw [degree_X_pow, degree_X_add_C]
+        exact_mod_cast hp))
+      (hdeg ▸ zero_lt_one.trans hp)
+    exact ⟨x, by simpa [sub_sub, sub_eq_iff_eq_add'] using hx⟩
 
 end Operator
 
@@ -422,10 +500,10 @@ theorem subsingleton_of_surjective (h : Function.Surjective (artinSchreierWitt p
     induction b using QuotientAddGroup.induction_on with | H y =>
     exact QuotientAddGroup.eq.2 <| AddSubgroup.mem_sup_left (AddMonoidHom.mem_range.2 (h _))
 
-/-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
-has a root, for instance an algebraically closed field of characteristic `p`, every
+/-- Over a ring of characteristic `p` in which every monic polynomial of positive degree has a
+root, for instance an algebraically closed field of characteristic `p`, every
 Artin–Schreier–Witt group vanishes. -/
-theorem subsingleton [CharP R p] [PerfectRing R p] [IsAbsolutelyIntegrallyClosed R] :
+theorem subsingleton [CharP R p] [IsAbsolutelyIntegrallyClosed R] :
     Subsingleton (aswQuotient p R n) :=
   subsingleton_of_surjective artinSchreierWitt_surjective
 
