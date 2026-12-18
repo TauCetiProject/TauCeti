@@ -145,7 +145,7 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge_of_nontrivial [No
     (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).centralCharge =
       sugawaraCentralCharge K L a c := by
   rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge,
-    CFTTypeVertexOperatorAlgebraAxioms.normalized_charge_of_nontrivial]
+    ite_eq_right (not_subsingleton V)]
 
 /-- The conformal state is the normalized native quadratic Killing-Casimir state. -/
 @[simp]

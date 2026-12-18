@@ -161,20 +161,6 @@ namespace CFTTypeVertexOperatorAlgebraAxioms
 
 variable {K V}
 
-omit charZeroK [AddCommGroup V] [Module K V] in
-open Classical in
-/-- A zero state space has normalized charge zero. -/
-theorem normalized_charge_of_subsingleton [Subsingleton V] (c : K) :
-    (if Subsingleton V then 0 else c) = 0 := by
-  simp only [ite_eq_left (inferInstance : Subsingleton V)]
-
-omit charZeroK [AddCommGroup V] [Module K V] in
-open Classical in
-/-- Normalization retains the charge on every nontrivial state space. -/
-theorem normalized_charge_of_nontrivial [Nontrivial V] (c : K) :
-    (if Subsingleton V then 0 else c) = c := by
-  simp only [ite_eq_right (not_subsingleton V)]
-
 omit charZeroK in
 open Classical in
 /-- The prescribed Virasoro relation survives normalization for every integer mode pair. -/
@@ -359,7 +345,7 @@ theorem ofGraded_centralCharge_of_nontrivial [Nontrivial V]
     (virasoro hLzero) :
     (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
       hLzero).centralCharge = centralCharge := by
-  rw [ofGraded_centralCharge, normalized_charge_of_nontrivial]
+  rw [ofGraded_centralCharge, ite_eq_right (not_subsingleton V)]
 
 /-- The constructor has zero charge on a subsingleton state space. -/
 @[simp]
@@ -370,7 +356,7 @@ theorem ofGraded_centralCharge_of_subsingleton [Subsingleton V]
     (virasoro hLzero) :
     (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
       hLzero).centralCharge = 0 := by
-  rw [ofGraded_centralCharge, normalized_charge_of_subsingleton]
+  rw [ofGraded_centralCharge, ite_eq_left (inferInstance : Subsingleton V)]
 
 end OfGraded
 
