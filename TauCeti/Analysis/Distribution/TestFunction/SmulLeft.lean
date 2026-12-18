@@ -112,12 +112,6 @@ theorem tsupport_smulLeftCLM_subset (f : E → ℝ) (φ : 𝓓^{n}(Ω, F)) :
   · exact tsupport_subset_inter_of_apply_eq_smul (smulLeftCLM_apply_apply hf φ)
   · simp [smulLeftCLM_of_not_contDiff hf]
 
-/-- Multiplying by a function does not enlarge the support of a test function: the support of
-`f φ` lies in that of `φ`. -/
-theorem tsupport_smulLeftCLM_subset_right (f : E → ℝ) (φ : 𝓓^{n}(Ω, F)) :
-    tsupport (smulLeftCLM Ω F n f φ : E → F) ⊆ tsupport φ :=
-  (tsupport_smulLeftCLM_subset f φ).trans Set.inter_subset_right
-
 /-- Multiplying by a constant function is scalar multiplication. -/
 @[simp]
 theorem smulLeftCLM_const (c : ℝ) :
