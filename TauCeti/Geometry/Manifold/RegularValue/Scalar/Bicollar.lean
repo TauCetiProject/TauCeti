@@ -128,8 +128,7 @@ theorem exists_isBicollar_coe_regularLevel [T2Space M] (hm : 1 ≤ m)
       {x | f x < a} {x | a < f x} :=
     hloc.isLocallyBicollaredWithSides_of_range_subset_closure IsEmbedding.subtypeVal hA hB hAB
       hcompl hclA hclB
-  obtain ⟨b, hb, hpos, hneg⟩ := htwo.exists_isBicollar Subtype.val_injective hA hB hAB
-  exact ⟨b, hb, hpos, hneg⟩
+  exact htwo.exists_isBicollar Subtype.val_injective hA hB hAB
 
 /-- **Each connected component of a compact regular level is bicollared.** The bicollar is the
 restriction of the global one to the open component, with the same side information. -/
@@ -148,11 +147,7 @@ theorem exists_isBicollar_connectedComponent_regularLevel [T2Space M] (hm : 1 �
     exists_isBicollar_coe_regularLevel (f := f) (a := a) hm hreg hf hcompactLevel
   refine ⟨b ∘ Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id,
     hb.restrict isOpen_connectedComponent, ?_, ?_⟩
-  · exact hpos.comp (f := Prod.map
-      (Subtype.val : connectedComponent p → {x : M // f x = a}) id)
-      (fun q hq => by simpa [Prod.map_apply'] using hq)
-  · exact hneg.comp (f := Prod.map
-      (Subtype.val : connectedComponent p → {x : M // f x = a}) id)
-      (fun q hq => by simpa [Prod.map_apply'] using hq)
+  · exact hpos.comp ((mapsTo_univ _ _).prodMap (mapsTo_id _))
+  · exact hneg.comp ((mapsTo_univ _ _).prodMap (mapsTo_id _))
 
 end TauCeti
