@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Perfect
+public import TauCeti.Geometry.Symplectic.Coadjoint.Height.RootPlane
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Geometry.Lie.Adjoint.Compact
 import TauCeti.Topology.Algebra.Module.Baire
@@ -13,28 +13,18 @@ import TauCeti.Topology.Algebra.Module.Baire
 /-!
 # Regular heights with distinct critical values
 
-Let `G` be a compact Lie group with Lie algebra `𝔤`, let `B` be a separating invariant form on
-`𝔤`, and let `𝔤 = t + Σ F_i` be a root-plane decomposition over an abelian subspace `t`, with
-roots `α_i`. For `ν ∈ 𝔤*` let `O = G ⧸ G_ν` be its coadjoint orbit, with orbit map `μ : O → 𝔤*`,
-and for `X ∈ t` let `f_X = ⟨μ, X⟩` be the height of `X`. When `X` is regular, `α_i(X) ≠ 0` for
-every root, `f_X` is a Morse function, and its critical points are the points of `O` lying over
-`t`:
+Let `G` be a Lie group with a root-plane decomposition `𝔤 = t + Σ F_i`. For `ν ∈ 𝔤*`
+suppose the coadjoint orbit `O = G ⧸ G_ν` with orbit map `μ : O → 𝔤*` is compact. When `X ∈ t`
+avoids the roots of all nonzero planes, `f_X = ⟨μ, X⟩` is Morse and its critical set `C` consists
+of the points whose covectors vanish on all root planes
+(`TauCeti.IsRootPlaneDecomposition.criticalPoints_eq_preimage_dualAnnihilator`).
+This finite set does not depend on the choice of `X`. Distinct points `x, y ∈ C` have
+distinct covectors, so their difference is nonzero on `t` because it vanishes on the planes.
+Their heights coincide exactly on the hyperplane `(μ x - μ y)(X) = 0`.
 
-`Crit(f_X) = μ⁻¹(B t)`
-
-(`TauCeti.IsRootPlaneDecomposition.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation`).
-This finite set `C` does not depend on the regular element `X`, but the critical values do: at the
-point `x ∈ C` with `μ x = B q`, `q ∈ t`, the value is `f_X(x) = B(q, X)`. So the critical points
-over `q ≠ q'` share their value exactly when `B(q - q', X) = 0`, which can happen for regular `X`.
-
-This file proves that this happens only on finitely many hyperplanes of `t`. The roots of a
-root-plane decomposition with a regular element are nonzero, and the planes `F_i` are then
-`B`-orthogonal to `t`, so `B` stays separating on `t`
-(`TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`). Hence for `q ≠ q'` in `t` the
-functional `X ↦ B(q - q', X)` on `t` is nonzero, and the regular elements whose height has
-pairwise distinct critical values are the points of `t` at which finitely many nonzero linear
-functionals, the roots and these differences, all take nonzero values. They form a dense open
-subset of `t`
+The openness and density statements call an element regular if it avoids every listed root
+hyperplane. For a finite family of nonzero roots, avoiding those hyperplanes and the
+hyperplanes of these differences gives a dense open subset of `t`
 (`IsRootPlaneDecomposition.isOpen_setOf_injOn_orbitMap_coadjointRepresentation_apply`,
 `IsRootPlaneDecomposition.dense_setOf_injOn_orbitMap_coadjointRepresentation_apply`), so
 every nonempty open subset of `t`, such as an open Weyl chamber, contains an element whose height
@@ -52,9 +42,11 @@ In the namespace `TauCeti.IsRootPlaneDecomposition`:
 
 * `isOpen_setOf_injOn_orbitMap_coadjointRepresentation_apply`,
   `dense_setOf_injOn_orbitMap_coadjointRepresentation_apply`: the regular elements of `t` whose
-  height has pairwise distinct critical values form a dense open subset of `t`.
+  height has pairwise distinct critical values form an open subset of `t` for a finite
+  root family, dense if all the listed roots are nonzero.
 * `exists_mem_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply`: every nonempty open
-  subset of `t` contains such an element.
+  subset of `t` contains a Morse height with distinct critical values if the roots of nonzero
+  planes are nonzero, even for an infinite index type.
 
 In the namespace `Module.Dual`:
 
@@ -83,16 +75,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace TauCeti.IsRootPlaneDecomposition
 
-variable {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+variable {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+  [CompactSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)]
+  {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
   {ι : Type*} {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
   {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)}
 
 /-- The regular elements of `t` whose height has pairwise distinct critical values are the points
 at which finitely many nonzero continuous functionals on `t` do not vanish: the roots, and the
-differences `X ↦ B(q - q', X)` for the points `q ≠ q'` of `t` lying under two critical points. -/
-private theorem exists_finite_setOf_injOn_eq [Finite ι] [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) :
+differences `X ↦ (μ x - μ y)(X)` for distinct critical points `x` and `y`. -/
+private theorem exists_finite_setOf_injOn_eq [Finite ι]
+    (hD : IsRootPlaneDecomposition B t α F J) (hα : ∀ i, α i ≠ 0) :
     ∃ s : Set (t →L[ℝ] ℝ), s.Finite ∧ (∀ φ ∈ s, φ ≠ 0) ∧
       {X : t | (∀ i, α i X ≠ 0) ∧
         InjOn (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)
@@ -101,27 +94,21 @@ private theorem exists_finite_setOf_injOn_eq [Finite ι] [CompactSpace G]
             fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)} =
         {X | ∀ φ ∈ s, φ X ≠ 0} := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  -- A regular element exists, so the part of the orbit over `t` is the critical set of a Morse
-  -- height on a compact orbit, hence finite.
   obtain ⟨X₀, hX₀⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists α fun i ↦
     not_forall.1 fun h ↦ hα i (LinearMap.ext h)
-  have hK : ((coadjointRepresentation ℝ I G).orbitMap ν ⁻¹'
-      (B '' (t : Set (GroupLieAlgebra I G)))).Finite := by
-    rw [← hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX₀]
-    exact (hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep hX₀).finite_criticalPoints
-  set K := (coadjointRepresentation ℝ I G).orbitMap ν ⁻¹' (B '' (t : Set (GroupLieAlgebra I G)))
+  let μ := (coadjointRepresentation ℝ I G).orbitMap ν
+  let K := μ ⁻¹' (⨆ i, F i).dualAnnihilator
+  have hreg (i : ι) (_ : F i ≠ ⊥) := hX₀ i
+  have hK := (hD.isMorse_orbitMap_coadjointRepresentation_apply
+    (ν := ν) hreg).finite_criticalPoints
+  rw [hD.criticalPoints_eq_preimage_dualAnnihilator hreg] at hK
   have : Finite K := hK.to_subtype
-  -- Each point of `K` lies over a point `q y` of `t`.
-  choose q hqt hq using fun y : K ↦ y.property
   let ℓ (p : K × K) : t →L[ℝ] ℝ :=
-    LinearMap.toContinuousLinearMap ((B ((q p.1 : GroupLieAlgebra I G) - q p.2)).domRestrict t)
-  have hℓ (p : K × K) (X : t) :
-      ℓ p X = (coadjointRepresentation ℝ I G).orbitMap ν p.1 X -
-        (coadjointRepresentation ℝ I G).orbitMap ν p.2 X := by
-    simp [ℓ, hq]
+    LinearMap.toContinuousLinearMap ((μ p.1 - μ p.2).domRestrict t)
+  have hℓ (p : K × K) (X : t) : ℓ p X = μ p.1 X - μ p.2 X := by simp [ℓ]
   -- On `K`, the height of `X` is injective exactly when `ℓ p X ≠ 0` for every pair `p` of
   -- distinct points.
-  have hinjOn (X : t) : InjOn (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) K ↔
+  have hinjOn (X : t) : InjOn (fun y ↦ μ y X) K ↔
       ∀ p ∈ {p : K × K | p.1 ≠ p.2}, ℓ p X ≠ 0 := by
     simp only [mem_ofPred_eq, hℓ, sub_ne_zero]
     refine ⟨fun h p hp heq ↦ hp (Subtype.ext (h p.1.property p.2.property heq)), fun h y hy y' hy'
@@ -131,38 +118,36 @@ private theorem exists_finite_setOf_injOn_eq [Finite ι] [CompactSpace G]
     (finite_range _).union ((toFinite _).image _), ?_, ?_⟩
   · rintro φ (⟨i, rfl⟩ | ⟨p, hp, rfl⟩)
     · simpa using hα i
-    · -- Distinct points of the orbit lie over distinct points of `t`, and `B` is separating on `t`.
-      have hne : (q p.1 : GroupLieAlgebra I G) - q p.2 ≠ 0 := by
-        rw [sub_ne_zero]
-        refine fun h ↦ hp (Subtype.ext ((coadjointRepresentation ℝ I G).orbitMap_injective ν ?_))
-        rw [← hq, ← hq, h]
-      obtain ⟨H, hH, hBH⟩ := hD.exists_mem_apply_ne_zero hB hsep hα
-        (sub_mem (hqt p.1) (hqt p.2)) hne
+    · -- A difference vanishing on both summands is zero on the entire Lie algebra.
       intro h0
-      exact hBH (by simpa [ℓ] using congrArg (fun φ : t →L[ℝ] ℝ ↦ φ ⟨H, hH⟩) h0)
+      have ht : μ p.1 - μ p.2 ∈ t.dualAnnihilator := by
+        refine (Submodule.mem_dualAnnihilator _).mpr fun H hH ↦ ?_
+        simpa [hℓ] using DFunLike.congr_fun h0 (⟨H, hH⟩ : t)
+      have heq := sub_eq_zero.mp
+        (hD.eq_zero_of_mem_dualAnnihilator ht (sub_mem p.1.property p.2.property))
+      exact hp (Subtype.ext ((coadjointRepresentation ℝ I G).orbitMap_injective ν heq))
   · ext X
     simp only [mem_ofPred_eq, forall_mem_union, forall_mem_range, forall_mem_image]
     refine ⟨fun ⟨hX, hX'⟩ ↦ ⟨fun i ↦ by simpa using hX i, (hinjOn X).1 ?_⟩, fun ⟨hX, hX'⟩ ↦ ?_⟩
-    · rwa [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX] at hX'
+    · rwa [hD.criticalPoints_eq_preimage_dualAnnihilator (fun i _ ↦ hX i)] at hX'
     · have hX : ∀ i, α i X ≠ 0 := fun i ↦ by simpa using hX i
       refine ⟨hX, ?_⟩
-      rw [hD.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation hB hsep hX]
+      rw [hD.criticalPoints_eq_preimage_dualAnnihilator (fun i _ ↦ hX i)]
       exact (hinjOn X).2 hX'
 
 /-- **Regular heights with distinct critical values form an open set.** In a root-plane
-decomposition of the Lie algebra of a compact Lie group for a separating invariant form, the
+decomposition with finitely many roots and for a compact coadjoint orbit, the
 regular elements `X ∈ t` whose height `f_X` takes pairwise distinct values at its critical points
 on the coadjoint orbit of `ν` form an open subset of `t`. -/
-theorem isOpen_setOf_injOn_orbitMap_coadjointRepresentation_apply [Finite ι] [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) :
+theorem isOpen_setOf_injOn_orbitMap_coadjointRepresentation_apply [Finite ι]
+    (hD : IsRootPlaneDecomposition B t α F J) :
     IsOpen {X : t | (∀ i, α i X ≠ 0) ∧
       InjOn (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)
         (criticalPoints
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
           fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)} := by
   by_cases hα : ∀ i, α i ≠ 0
-  · obtain ⟨s, hs, -, hseq⟩ := hD.exists_finite_setOf_injOn_eq (ν := ν) hB hsep hα
+  · obtain ⟨s, hs, -, hseq⟩ := hD.exists_finite_setOf_injOn_eq (ν := ν) hα
     rw [hseq, show {X : t | ∀ φ ∈ s, φ X ≠ 0} = ⋂ φ ∈ s, {X | φ X ≠ 0} by ext; simp]
     exact hs.isOpen_biInter fun φ _ ↦ isOpen_ne_fun φ.continuous continuous_const
   · -- A vanishing root leaves no regular element.
@@ -171,33 +156,30 @@ theorem isOpen_setOf_injOn_orbitMap_coadjointRepresentation_apply [Finite ι] [C
     exact eq_empty_of_forall_notMem fun X ⟨hX, _⟩ ↦ hX i (by simp [hi])
 
 /-- **Regular heights with distinct critical values are dense.** In a root-plane decomposition of
-the Lie algebra of a compact Lie group for a separating invariant form, with nonzero roots, the
+a Lie algebra with finitely many nonzero roots and for a compact coadjoint orbit, the
 regular elements `X ∈ t` whose height `f_X` takes pairwise distinct values at its critical points
 on the coadjoint orbit of `ν` are dense in `t`. They avoid finitely many hyperplanes of `t`: the
-kernels of the roots and of the functionals `X ↦ B(q - q', X)` for the points `q ≠ q'` of `t` lying
-under two critical points. -/
-theorem dense_setOf_injOn_orbitMap_coadjointRepresentation_apply [Finite ι] [CompactSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) :
+kernels of the roots and of the differences of distinct critical covectors restricted to `t`. -/
+theorem dense_setOf_injOn_orbitMap_coadjointRepresentation_apply [Finite ι]
+    (hD : IsRootPlaneDecomposition B t α F J) (hα : ∀ i, α i ≠ 0) :
     Dense {X : t | (∀ i, α i X ≠ 0) ∧
       InjOn (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)
         (criticalPoints
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
           fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X)} := by
-  obtain ⟨s, hs, hs0, hseq⟩ := hD.exists_finite_setOf_injOn_eq (ν := ν) hB hsep hα
+  obtain ⟨s, hs, hs0, hseq⟩ := hD.exists_finite_setOf_injOn_eq (ν := ν) hα
   have : Finite s := hs.to_subtype
   rw [hseq]
   simpa using ContinuousLinearMap.dense_setOf_forall_apply_ne_zero
     (f := fun φ : s ↦ (φ : t →L[ℝ] ℝ)) fun φ ↦ hs0 φ φ.property
 
 /-- **Morse heights with distinct critical values in every open set.** In a root-plane
-decomposition of the Lie algebra of a compact Lie group for a separating invariant form, with
-nonzero roots, every nonempty open subset `U` of `t`, such as an open Weyl chamber, contains an
+decomposition and for a compact coadjoint orbit, suppose the root of each nonzero
+plane is nonzero. Every nonempty open subset `U` of `t`, such as an open Weyl chamber, contains an
 element `X` whose height `f_X` is a Morse function on the coadjoint orbit of `ν` taking pairwise
 distinct values at its critical points. -/
-theorem exists_mem_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply [Finite ι]
-    [CompactSpace G] (hD : IsRootPlaneDecomposition B t α F J)
-    (hB : B.lieInvariant (GroupLieAlgebra I G)) (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0)
+theorem exists_mem_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply
+    (hD : IsRootPlaneDecomposition B t α F J) (hα : ∀ i, F i ≠ ⊥ → α i ≠ 0)
     {U : Set t} (hU : IsOpen U) (hne : U.Nonempty) :
     ∃ X ∈ U,
       IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
@@ -206,9 +188,13 @@ theorem exists_mem_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply [Fin
         (criticalPoints
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
           fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  have : Finite {i // F i ≠ ⊥} :=
+    (WellFoundedGT.finite_ne_bot_of_iSupIndep hD.iSupIndep).to_subtype
   obtain ⟨X, hXU, hX, hinj⟩ := Dense.inter_open_nonempty
-    (hD.dense_setOf_injOn_orbitMap_coadjointRepresentation_apply (ν := ν) hB hsep hα) U hU hne
-  exact ⟨X, hXU, hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep hX, hinj⟩
+    (hD.subtype_ne_bot.dense_setOf_injOn_orbitMap_coadjointRepresentation_apply
+      (ν := ν) (fun i ↦ hα i i.property)) U hU hne
+  exact ⟨X, hXU, hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i hi ↦ hX ⟨i, hi⟩), hinj⟩
 
 end TauCeti.IsRootPlaneDecomposition
 
@@ -226,10 +212,10 @@ theorem exists_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply [Compact
         (criticalPoints
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
           fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) := by
-  obtain ⟨B, t, r, α, F, J, hD, -, hB, hsep, X₀, hX₀⟩ :=
+  obtain ⟨B, t, r, α, F, J, hD, -, -, -, X₀, hX₀⟩ :=
     exists_isRootPlaneDecomposition_groupLieAlgebra (I := I) (G := G)
   obtain ⟨X, -, hX⟩ := hD.exists_mem_isMorse_and_injOn_orbitMap_coadjointRepresentation_apply
-    (ν := ν) hB hsep (fun i hi ↦ hX₀ i (by simp [hi])) isOpen_univ univ_nonempty
+    (ν := ν) (fun i _ hi ↦ hX₀ i (by simp [hi])) isOpen_univ univ_nonempty
   exact ⟨X, hX⟩
 
 end Module.Dual

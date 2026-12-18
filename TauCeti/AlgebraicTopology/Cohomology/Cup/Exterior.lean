@@ -55,6 +55,9 @@ the cup product, by induction on `p` from the case of a single vector
 * `TopCat.range_singularCupExteriorPower`: its range is the span of the iterated cup products.
 * `TopCat.singularCupExteriorPower_ι_mul`, `TopCat.singularCupExteriorPower_wedge`: the exterior
   power maps send the wedge product to the cup product.
+* `TopCat.singularCohomologyMap_eq_det_smul_of_surjective`: when cup squares of classes of degree
+  one vanish, `H¹(X)` is free of rank `n` and the iterated cup products of `n` classes of degree
+  one span `Hⁿ(X)`, a self-map of `X` acts on `Hⁿ(X)` by its determinant on `H¹(X)`.
 * `TopCat.integralCohomologyEquiv_integralCupProd`: for integral cohomology in the convention of
   `TopCat.integralCohomology`, the iterated cup product `TopCat.integralCupProd` is this one, read
   in unit coefficients through `TopCat.integralCohomologyEquiv`.
@@ -331,6 +334,39 @@ theorem singularCupExteriorPower_wedge {p q : ℕ}
   simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearMap.flip_apply,
     singularCupExteriorPower_ιMulti]
   exact singularCupExteriorPower_ιMulti_mul hX y p v (p + q) rfl _ (by simp)
+
+/-- **A self-map acts on top cup products by its determinant on `H¹`.** Suppose that the cup square
+of every class of `H¹(X; k)` vanishes, that `H¹(X; k)` has a basis of `n` elements, and that the
+cup products of `n` classes of degree one span `Hⁿ(X; k)`. Then every continuous `g : X → X` pulls
+back each class of `Hⁿ(X; k)` to the determinant of `g^*` on `H¹(X; k)` times itself: the cup
+product map `⋀ⁿ H¹(X; k) → Hⁿ(X; k)` is natural, and `⋀ⁿ` of an endomorphism of a free module of
+rank `n` is multiplication by its determinant. -/
+theorem singularCohomologyMap_eq_det_smul_of_surjective {n : ℕ}
+    (b : Module.Basis (Fin n) k
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1))
+    (hC : Function.Surjective (singularCupExteriorPower k hX n)) (g : X ⟶ X)
+    (x : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
+    TopCat.singularCohomologyMap g n x =
+      LinearMap.det (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
+        (M := 𝟙_ (ModuleCat.{w} k)) g 1).hom • x := by
+  -- The cup product map `⋀ⁿ H¹(X; k) → Hⁿ(X; k)` intertwines `⋀ⁿ g^*` with `g^*`.
+  have hnat : (TopCat.singularCohomologyMap g n).hom ∘ₗ singularCupExteriorPower k hX n =
+      singularCupExteriorPower k hX n ∘ₗ
+        exteriorPower.map n (TopCat.singularCohomologyMap g 1).hom := by
+    refine LinearMap.ext_on (exteriorPower.ιMulti_span k n _) ?_
+    rintro _ ⟨v, rfl⟩
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, singularCupExteriorPower_ιMulti,
+      exteriorPower.map_apply_ιMulti, singularCupExteriorPower_ιMulti]
+    exact singularCohomologyMap_singularCupMultilinear X g n v
+  obtain ⟨y, rfl⟩ := hC x
+  calc TopCat.singularCohomologyMap g n (singularCupExteriorPower k hX n y)
+      = singularCupExteriorPower k hX n
+          (exteriorPower.map n (TopCat.singularCohomologyMap g 1).hom y) :=
+        LinearMap.congr_fun hnat y
+    _ = singularCupExteriorPower k hX n
+          (LinearMap.det (TopCat.singularCohomologyMap g 1).hom • y) := by
+        rw [b.map_exteriorPower_top_eq_det_smul, LinearMap.smul_apply, LinearMap.id_apply]
+    _ = _ := map_smul _ _ _
 
 end Alternating
 

@@ -30,10 +30,11 @@ whose distance is at most half the seminorm of every element of `S` of positive 
 (`QuotientGroup.dist_mk_eq_dist`); for a lattice in a normed space this says that the projection to
 the torus is an isometry on small sets.
 
-For a closed additive subgroup of a proper normed group, every class has a representative
-attaining its quotient norm. A positive lower bound on the norms of nonzero subgroup elements
-gives a short-lift chart: the projection is a homeomorphism on the centered open ball of half
-the bound, and a metric isometry on the centered open ball of a quarter of the bound.
+When `M` is proper, so is `M ⧸ S` for every subgroup `S` (`QuotientGroup.instProperSpace`).
+For a closed additive subgroup of a proper seminormed commutative group, every class has a
+representative attaining its quotient seminorm. If the nonzero subgroup elements have norm at
+least `r > 0`, the projection is a homeomorphism on the open ball of radius `r / 2` about zero
+and an isometry on the open ball of radius `r / 4`.
 
 When `M` is ultrametric, the quotient seminorm on `M ⧸ S` is again ultrametric: each class has
 representatives whose norms approximate its quotient norm, and the ultrametric inequality for a
@@ -147,6 +148,21 @@ theorem dist_mk_eq_dist {x y : M} (h : ∀ s ∈ S, 0 < ‖s‖ → 2 * dist x y
   exact norm_mk_eq_norm fun s hs hs0 ↦ (dist_eq_norm_div x y) ▸ h s hs hs0
 
 end Small
+
+open Metric in
+/-- The quotient of a proper seminormed commutative group by any subgroup is proper. -/
+@[to_additive /-- The quotient of a proper seminormed additive commutative group by any additive
+subgroup is proper. -/]
+instance instProperSpace {M : Type*} [SeminormedCommGroup M] [ProperSpace M] (S : Subgroup M) :
+    ProperSpace (M ⧸ S) := by
+  refine ProperSpace.of_seq_closedBall (x := 1) Filter.tendsto_id ?_
+  refine Filter.Eventually.of_forall fun r ↦ ?_
+  -- Lifts in the slightly larger ball suffice even when the infimum is not attained.
+  refine ((isCompact_closedBall (1 : M) (r + 1)).image (continuous_mk (N := S))).of_isClosed_subset
+    isClosed_closedBall ?_
+  intro x hx
+  obtain ⟨a, ha, hnorm⟩ := norm_lt_iff.mp ((mem_closedBall_one_iff.mp hx).trans_lt (lt_add_one r))
+  exact ⟨a, mem_closedBall_one_iff.mpr hnorm.le, ha⟩
 
 section Ultrametric
 
