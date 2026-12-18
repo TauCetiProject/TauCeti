@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.TestFunction.Topology
+public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 
 /-!
