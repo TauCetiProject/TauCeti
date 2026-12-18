@@ -93,14 +93,20 @@ theorem IsRegularlyVarying.potter_bound (h : IsRegularlyVarying ρ U) (hU : Meas
   have hs := (le_abs_self _).trans (hT (log x) (log y)
     ((le_log_iff_exp_le hx').mpr hxT) ((le_log_iff_exp_le hy').mpr hyT))
   simp only [exp_log hx', exp_log hy'] at hs
-  rw [rpow_def_of_pos (div_pos hy' hx'), rpow_def_of_pos (div_pos hy' hx'),
-    ← exp_monotone.map_max, log_div hy'.ne' hx'.ne', ← exp_log hC', ← exp_add,
-    ← log_le_iff_le_exp (div_pos hUy hUx), log_div hUy.ne' hUx.ne']
-  rcases le_total (log x) (log y) with hxy | hyx
-  · rw [abs_of_nonneg (sub_nonneg.mpr hxy)] at hs
-    linarith [le_max_left ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
-  · rw [abs_of_nonpos (sub_nonpos.mpr hyx)] at hs
-    linarith [le_max_right ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
+  have hlog : log (U y) - log (U x) ≤ log C +
+      max ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε)) := by
+    rcases le_total (log x) (log y) with hxy | hyx
+    · rw [abs_of_nonneg (sub_nonneg.mpr hxy)] at hs
+      linarith [le_max_left ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
+    · rw [abs_of_nonpos (sub_nonpos.mpr hyx)] at hs
+      linarith [le_max_right ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
+  calc
+    U y / U x = exp (log (U y) - log (U x)) := by rw [exp_sub, exp_log hUy, exp_log hUx]
+    _ ≤ exp (log C + max ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))) :=
+      exp_le_exp.mpr hlog
+    _ = C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
+      simp only [exp_add, exp_log hC', exp_monotone.map_max, rpow_def_of_pos (div_pos hy' hx'),
+        log_div hy'.ne' hx'.ne']
 
 /-- A measurable regularly varying function eventually lies between the powers of index
 `ρ - ε` and `ρ + ε`. At index zero this gives subpolynomial growth and decay. -/
