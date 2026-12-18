@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 
 /-!
 # Points of the Picard components over a field with a rational point
@@ -169,13 +169,6 @@ end Degree
 /-! ### The group of points of `Pic⁰` and its action on the points of `Picᵈ` -/
 
 section Group
-
-/-- The fibre `X_k` of a smooth geometrically connected family of curves over a field-valued point
-is integral: `f` is smooth and geometrically connected, hence geometrically integral. -/
-instance isIntegral_pullback_of_smoothOfRelativeDimension_one [SmoothOfRelativeDimension 1 f]
-    [GeometricallyConnected f] : IsIntegral (pullback g f) := by
-  have := SmoothOfRelativeDimension.smooth 1 f
-  exact GeometricallyIntegral.isIntegral_of_subsingleton (pullback.fst g f)
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
   [HasPicardComponent f 0]
