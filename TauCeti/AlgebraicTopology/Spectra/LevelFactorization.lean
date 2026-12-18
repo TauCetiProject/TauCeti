@@ -481,8 +481,7 @@ theorem not_levelEquivalences_free_succ_to_free_zero_unit {K : PointedSSet.{0}} 
   apply not_weakEquivalence_right_of_isInitial_to_unit
     (isInitialEvaluationFreeOfLt K (Nat.succ_pos n))
     ((evaluation 0).map f ≫ e.hom)
-  -- Composition in the under category is componentwise, so expose the two underlying maps.
-  change WeakEquivalence (((evaluation 0).map f).right ≫ e.hom.right)
+  rw [Under.comp_right]
   have : IsIso e.hom.right := (forgetBasepoint.mapIso e).isIso_hom
   infer_instance
 
