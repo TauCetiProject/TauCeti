@@ -22,8 +22,9 @@ An essential embedding `u : S ⟶ E i` of a simple restricts to an essential emb
 into the costandard when `u ≫ f = 0` for every map `f : E i ⟶ E j` with `¬j ≤ i`.
 Its image is then the socle and the costandard is indecomposable. If the excluded
 modules are essential extensions of simples, it suffices that every representative
-isomorphic to `S` has an allowed label. Indeed, `hom_eq_zero_of_not_le_iff` then
-makes every map from `S` to an excluded module zero.
+isomorphic to `S` has an allowed label.
+By `forall_hom_eq_zero_of_not_le_iff_forall_nonempty_iso_le`, every map from `S` to an
+excluded module is then zero.
 
 Isomorphisms between representatives extend to isomorphisms of their injective envelopes,
 which restrict to isomorphisms of the costandards. There is no assertion of uniqueness.
@@ -68,7 +69,8 @@ variable {R : Type u} [Ring R] {I : Type w} [LE I] {L E : I → ModuleCat.{v} R}
 
 /-- A simple is left orthogonal to the excluded family precisely when every
 representative isomorphic to it has allowed label. -/
-theorem hom_eq_zero_of_not_le_iff [Simple S] {ι : ∀ j, ¬j ≤ i → (L j ⟶ E j)}
+theorem forall_hom_eq_zero_of_not_le_iff_forall_nonempty_iso_le [Simple S]
+    {ι : ∀ j, ¬j ≤ i → (L j ⟶ E j)}
     (hL : ∀ j, ¬j ≤ i → Simple (L j)) (hι : ∀ j hj, IsEssentialMono (ι j hj)) :
     (∀ j, ¬j ≤ i → ∀ f : S ⟶ E j, f = 0) ↔
       ∀ j, Nonempty (S ≅ L j) → j ≤ i := by

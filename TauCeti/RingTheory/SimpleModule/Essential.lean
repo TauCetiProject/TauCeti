@@ -59,6 +59,20 @@ theorem range_le_range_of_ne_zero (h : IsEssential (LinearMap.range e))
   exact (isLeast_ne_bot_iff_isAtom_and_isEssential.mpr ⟨ha, h⟩).2
     (fun hb ↦ hf (LinearMap.range_eq_bot.mp hb))
 
+/-- A nonzero map into an essential extension of a simple module exhibits the simple
+as a quotient of a submodule of the source. -/
+theorem exists_surjective_from_submodule_of_ne_zero (h : IsEssential (LinearMap.range e))
+    {M : Type*} [AddCommMonoid M] [Module R M] {f : M →ₗ[R] I} (hf : f ≠ 0) :
+    ∃ (N : Submodule R M) (q : N →ₗ[R] S), Function.Surjective q := by
+  let : AddCommGroup I := Module.addCommMonoidToAddCommGroup R
+  have he : e ≠ 0 := by
+    rintro rfl
+    exact hf (LinearMap.range_eq_bot.mp (h.eq_bot_of_disjoint (by simp)))
+  let a := (LinearEquiv.ofInjective e (LinearMap.injective_of_ne_zero he)).symm
+  refine ⟨_, a.toLinearMap ∘ₗ f.submoduleComap (LinearMap.range e), a.surjective.comp ?_⟩
+  rw [← LinearMap.range_eq_top, LinearMap.range_submoduleComap, Submodule.submoduleOf_eq_top]
+  exact h.range_le_range_of_ne_zero hf
+
 /-- A simple module maps nontrivially to an essential extension of `S` exactly when
 it is isomorphic to `S`. -/
 theorem nonempty_linearEquiv_iff_exists_ne_zero (h : IsEssential (LinearMap.range e))

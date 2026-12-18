@@ -33,15 +33,23 @@ universe w
 variable {R : Type*} [Ring R] {S : Type*} [AddCommGroup S] [Module R S]
   {I : Type w} [AddCommGroup I] [Module R I] {e : S →ₗ[R] I}
 
+private theorem exists_ne_zero_of_surjective_from_submodule [Module.Injective R I] (he : e ≠ 0)
+    {M : Type*} [AddCommMonoid M] [Module R M] [Small.{w} M]
+    {N : Submodule R M} {q : N →ₗ[R] S} (hq : Function.Surjective q) :
+    ∃ f : M →ₗ[R] I, f ≠ 0 :=
+  exists_ne_zero_of_submodule (mt (LinearMap.comp_eq_zero_iff_of_surjective hq e).mp he)
+
 /-- A nonzero map from a composition factor to an injective module gives a nonzero map
 from the finite-length module in which it occurs. -/
 theorem exists_ne_zero_of_jordanHolderMultiplicity_ne_zero [Module.Injective R I] (he : e ≠ 0)
     {M : Type*} [AddCommGroup M] [Module R M] [Small.{w} M]
     [IsNoetherian R M] [IsArtinian R M] (h : jordanHolderMultiplicity R M S ≠ 0) :
     ∃ f : M →ₗ[R] I, f ≠ 0 := by
-  obtain ⟨N, P, _, ⟨a⟩⟩ := exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero h
-  have hq : Function.Surjective (a.toLinearMap ∘ₗ P.mkQ) := a.surjective.comp P.mkQ_surjective
-  exact exists_ne_zero_of_submodule (mt (LinearMap.comp_eq_zero_iff_of_surjective hq e).mp he)
+  have : IsSimpleModule R S := by
+    by_contra hn
+    exact h (jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule S hn)
+  obtain ⟨N, q, hq⟩ := jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.mp h
+  exact exists_ne_zero_of_surjective_from_submodule he hq
 
 variable [IsSimpleModule R S]
 
@@ -50,23 +58,9 @@ This implication needs neither injectivity of the target nor a size bound on the
 theorem IsEssential.jordanHolderMultiplicity_ne_zero_of_ne_zero
     (h : IsEssential (LinearMap.range e)) {M : Type*} [AddCommGroup M] [Module R M]
     [IsNoetherian R M] [IsArtinian R M] {f : M →ₗ[R] I} (hf : f ≠ 0) :
-    jordanHolderMultiplicity R M S ≠ 0 := by
-  have he : e ≠ 0 := by
-    rintro rfl
-    exact hf (LinearMap.range_eq_bot.mp (h.eq_bot_of_disjoint (by simp)))
-  have hr := h.range_le_range_of_ne_zero hf
-  let g := e.codRestrict (LinearMap.range f) fun x ↦ hr (LinearMap.mem_range_self e x)
-  have hg : Function.Injective g :=
-    (LinearMap.injective_codRestrict_iff _).mpr (LinearMap.injective_of_ne_zero he)
-  apply Nat.ne_of_gt
-  calc
-    0 < jordanHolderMultiplicity R S S := by
-      rw [jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv S (.refl R S)]
-      exact Nat.zero_lt_one
-    _ ≤ jordanHolderMultiplicity R (LinearMap.range f) S :=
-      jordanHolderMultiplicity_le_of_injective g hg
-    _ ≤ jordanHolderMultiplicity R M S :=
-      jordanHolderMultiplicity_le_of_surjective f.rangeRestrict f.surjective_rangeRestrict
+    jordanHolderMultiplicity R M S ≠ 0 :=
+  jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.mpr
+    (h.exists_surjective_from_submodule_of_ne_zero hf)
 
 namespace IsInjectiveEnvelope
 
@@ -84,27 +78,18 @@ theorem exists_surjective_from_submodule_iff_exists_ne_zero (M : Type*) [AddComm
   · rintro ⟨N, q, hq⟩
     have := IsSimpleModule.nontrivial R S
     have := he.moduleInjective
-    exact exists_ne_zero_of_submodule (mt (LinearMap.comp_eq_zero_iff_of_surjective hq e).mp
-      (LinearMap.ne_zero_of_injective he.injective))
+    exact exists_ne_zero_of_surjective_from_submodule
+      (LinearMap.ne_zero_of_injective he.injective) hq
   · rintro ⟨f, hf⟩
-    let a := (LinearEquiv.ofInjective e he.injective).symm
-    refine ⟨_, a.toLinearMap ∘ₗ f.submoduleComap (LinearMap.range e), a.surjective.comp ?_⟩
-    rw [← LinearMap.range_eq_top, LinearMap.range_submoduleComap, Submodule.submoduleOf_eq_top]
-    exact he.isEssential_range.range_le_range_of_ne_zero hf
+    exact he.isEssential_range.exists_surjective_from_submodule_of_ne_zero hf
 
 /-- A simple module occurs in a finite-length module `M` exactly when `M` admits a nonzero
 map to the simple module's injective envelope. -/
 theorem jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero (M : Type*) [AddCommGroup M]
     [Module R M] [Small.{w} M] [IsNoetherian R M] [IsArtinian R M] :
-    jordanHolderMultiplicity R M S ≠ 0 ↔ ∃ f : M →ₗ[R] I, f ≠ 0 := by
-  constructor
-  · intro h
-    have := he.moduleInjective
-    have := IsSimpleModule.nontrivial R S
-    exact exists_ne_zero_of_jordanHolderMultiplicity_ne_zero
-      (LinearMap.ne_zero_of_injective he.injective) h
-  · rintro ⟨f, hf⟩
-    exact he.isEssential_range.jordanHolderMultiplicity_ne_zero_of_ne_zero hf
+    jordanHolderMultiplicity R M S ≠ 0 ↔ ∃ f : M →ₗ[R] I, f ≠ 0 :=
+  jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.trans
+    (he.exists_surjective_from_submodule_iff_exists_ne_zero M)
 
 end IsInjectiveEnvelope
 
