@@ -68,6 +68,12 @@ theorem crrCoin_def (T t : ℕ) (ω : Fin T → Bool) :
   have hk : 0 < (k : ℕ) + 1 ∧ (k : ℕ) + 1 ≤ T := ⟨Nat.succ_pos _, k.isLt⟩
   simp [crrCoin_def, hk]
 
+/-- No coin is revealed after the horizon. -/
+@[simp] theorem crrCoin_of_lt {t : ℕ} (ht : T < t) : crrCoin T t = 0 := by
+  ext ω
+  have : ¬(0 < t ∧ t ≤ T) := fun h ↦ absurd h.2 (not_le.2 ht)
+  simp [crrCoin_def, this]
+
 /-- No coin is revealed at time zero. -/
 @[simp] theorem crrCoin_zero (T : ℕ) : crrCoin T 0 = 0 := by
   ext ω
@@ -124,7 +130,7 @@ theorem crrPrice_succ (S₀ a b : ℝ) {t : ℕ} (ht : t < T) (ω : Fin T → Bo
 /-- The σ-algebra of the sets that do not distinguish paths agreeing in their first `t` moves.
 The filtration of the tree is contained in it. -/
 @[instance_reducible]
-def crrPastSpace (T t : ℕ) : MeasurableSpace (Fin T → Bool) where
+private def crrPastSpace (T t : ℕ) : MeasurableSpace (Fin T → Bool) where
   MeasurableSet' A := ∀ ω ω' : Fin T → Bool,
     (∀ k : Fin T, (k : ℕ) < t → ω k = ω' k) → (ω ∈ A ↔ ω' ∈ A)
   measurableSet_empty _ _ _ := Iff.rfl
@@ -134,7 +140,7 @@ def crrPastSpace (T t : ℕ) : MeasurableSpace (Fin T → Bool) where
     exact exists_congr fun i ↦ hf i ω ω' h
 
 /-- The coins up to time `t` only see the first `t` moves. -/
-theorem measurable_crrCoin_crrPastSpace {s t : ℕ} (hst : s ≤ t) :
+private theorem measurable_crrCoin_crrPastSpace {s t : ℕ} (hst : s ≤ t) :
     Measurable[crrPastSpace T t] (crrCoin T s) := by
   intro B _ ω ω' h
   have : crrCoin T s ω = crrCoin T s ω' := by
@@ -145,7 +151,7 @@ theorem measurable_crrCoin_crrPastSpace {s t : ℕ} (hst : s ≤ t) :
   simp only [Set.mem_preimage, this]
 
 /-- The filtration of the tree only sees the first `t` moves. -/
-theorem crrFiltration_le_crrPastSpace (T t : ℕ) : crrFiltration T t ≤ crrPastSpace T t := by
+private theorem crrFiltration_le_crrPastSpace (T t : ℕ) : crrFiltration T t ≤ crrPastSpace T t := by
   rw [crrFiltration_def]
   exact iSup₂_le fun _ hs ↦ (measurable_crrCoin_crrPastSpace hs).comap_le
 
