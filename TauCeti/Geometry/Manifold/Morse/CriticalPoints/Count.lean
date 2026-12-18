@@ -74,6 +74,8 @@ count `⊤`.
   Morse function, the maximum is one of index the dimension.
 * `TauCeti.manifoldMorseIndex_eq_zero_of_unique_index_zero`: the only critical point of index `0`
   has index `0`, since a point of minimum is a critical point of index `0`.
+* `TauCeti.eq_of_manifoldMorseIndex_eq_zero_of_forall_lt`: a critical point whose index is
+  smaller than that of every other critical point is the only critical point of index `0`.
 
 ## References
 
@@ -476,6 +478,19 @@ theorem manifoldMorseIndex_eq_zero_of_unique_index_zero (hf : ContMDiff I 𝓘(�
   rw [criticalCount_def] at h0
   obtain ⟨x, hxc, hx0⟩ := nonempty_of_encard_ne_zero h0
   rwa [← huniq x (mem_criticalPoints_iff_mfderiv_eq_zero.1 hxc) hx0]
+
+omit [I.Boundaryless] [CompactSpace M] [Nonempty M] in
+/-- If the Morse index of a critical point `q` is smaller than that of every other critical point,
+then every critical point of index `0` is `q`. This produces the hypothesis of
+`manifoldMorseIndex_eq_zero_of_unique_index_zero`. -/
+theorem eq_of_manifoldMorseIndex_eq_zero_of_forall_lt {q : criticalPoints I f}
+    (hq : ∀ x, x ≠ q → manifoldMorseIndex I f q < manifoldMorseIndex I f x)
+    (y : M) (hy : mfderiv I 𝓘(ℝ) f y = 0) (hy0 : manifoldMorseIndex I f y = 0) :
+    y = q := by
+  by_contra hyq
+  have := hq ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩ fun h ↦ hyq (congrArg Subtype.val h)
+  rw [hy0] at this
+  omega
 
 /-- A Morse function on a nonempty compact boundaryless manifold has a critical point of index
 the dimension of the manifold, at a point of maximum. -/

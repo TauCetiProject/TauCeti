@@ -147,11 +147,11 @@ theorem sum_fischerRe_pderiv_pderiv_eq_zero (a : I) {P : MvPolynomial (I × I') 
 
 variable {α : Type*} [LinearOrder α] {l : I → α} {ν : I → K} {P : MvPolynomial (I × I') K}
 
-/-- **The two polarisations are orthogonal.** Let `P` be a `K`-highest vector of the rows for an
-injective order `l`, killed by the Laplacians of the columns. For rows `a`, `b` of one sign, the
-two polarisations of `E a b` applied to `P` are orthogonal for the Fischer pairing. -/
+/-- **The two polarisations are orthogonal.** Let `P` be killed by the compact raising operators of
+the rows for an injective order `l` and by the Laplacians of the columns. For rows `a`, `b` of one
+sign, the two polarisations of `E a b` applied to `P` are orthogonal for the Fischer pairing. -/
 theorem fischerRe_sum_X_mul_pderiv_eq_zero (hl : Function.Injective l)
-    (hP : IsKHighest (fockRowHom K ε ε') ε l ν P)
+    (hP : ∀ a b, ε a = ε b → l b < l a → fockRowHom K ε ε' (single a b 1) P = 0)
     (h_lap : ∀ c d, ε' c ≠ ε' d → fockColLower K ε ε' c d P = 0) {a b : I} (hab : ε a = ε b) :
     fischerRe (∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P)
       (∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P) = 0 := by
@@ -160,7 +160,7 @@ theorem fischerRe_sum_X_mul_pderiv_eq_zero (hl : Function.Injective l)
       0 ≤ fischerRe (∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P)
         (∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P) := by
     rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_of_fockRowHom_eq_zero hab
-      (fun h ↦ hlt.ne (congrArg l h).symm) (hP.map_single_apply_eq_zero hab hlt)]
+      (fun h ↦ hlt.ne (congrArg l h).symm) (hP _ _ hab hlt)]
     exact fischerRe_self_nonneg _
   have h_nonneg (b : I) (hb : b ∈ ({b | ε b = ε a} : Finset I)) :
       0 ≤ ∑ d with ε a ≠ ε' d, ∑ c with ε a = ε' c,
@@ -179,17 +179,17 @@ theorem fischerRe_sum_X_mul_pderiv_eq_zero (hl : Function.Injective l)
   exact (sum_eq_zero_iff_of_nonneg h_nonneg).1 (sum_fischerRe_pderiv_pderiv_eq_zero a h_lap) b
     (mem_filter.2 ⟨mem_univ b, hab.symm⟩)
 
-/-- **The polarisations of a compact raising operator vanish.** Let `P` be a `K`-highest vector
-of the rows for an injective order `l`, killed by the Laplacians of the columns. If `ε a = ε b`
-and `l b < l a`, then both polarisations of `E a b` kill `P`. -/
+/-- **The polarisations of a compact raising operator vanish.** Let `P` be killed by the compact
+raising operators of the rows for an injective order `l` and by the Laplacians of the columns. If
+`ε a = ε b` and `l b < l a`, then both polarisations of `E a b` kill `P`. -/
 theorem sum_X_mul_pderiv_eq_zero_of_lt (hl : Function.Injective l)
-    (hP : IsKHighest (fockRowHom K ε ε') ε l ν P)
+    (hP : ∀ a b, ε a = ε b → l b < l a → fockRowHom K ε ε' (single a b 1) P = 0)
     (h_lap : ∀ c d, ε' c ≠ ε' d → fockColLower K ε ε' c d P = 0) {a b : I} (hab : ε a = ε b)
     (hlt : l b < l a) :
     ∑ c with ε a = ε' c, X (a, c) * pderiv (b, c) P = 0 ∧
       ∑ d with ε a ≠ ε' d, X (b, d) * pderiv (a, d) P = 0 := by
   have h_eq := sum_X_mul_pderiv_eq_sum_X_mul_pderiv_of_fockRowHom_eq_zero hab
-    (fun h ↦ hlt.ne (congrArg l h).symm) (hP.map_single_apply_eq_zero hab hlt)
+    (fun h ↦ hlt.ne (congrArg l h).symm) (hP _ _ hab hlt)
   have h_zero := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap hab
   rw [h_eq, fischerRe_self_eq_zero] at h_zero
   exact ⟨h_zero, h_eq.trans h_zero⟩
@@ -204,7 +204,8 @@ theorem pderiv_eq_zero_of_not_isEvenPair (hl : Function.Injective l)
     (ha : ν a = ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 + k) {c : I'}
     (hc : ¬IsEvenPair ε ε' (a, c)) :
     pderiv (a, c) P = 0 := by
-  have h := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap (b := a) rfl
+  have h := fischerRe_sum_X_mul_pderiv_eq_zero hl
+    (fun _ _ ↦ hP.map_single_apply_eq_zero) h_lap (b := a) rfl
   rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul (by rw [hP.map_single_self_apply, ha])] at h
   exact pderiv_eq_zero_of_fischerRe_sum_X_mul_pderiv
     (T := ({c | ε a ≠ ε' c} : Finset I').map ⟨Prod.mk a, Prod.mk_right_injective a⟩) hk
@@ -221,7 +222,8 @@ theorem pderiv_eq_zero_of_isEvenPair (hl : Function.Injective l)
     (ha : ν a = ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2 + k) {c : I'}
     (hc : IsEvenPair ε ε' (a, c)) :
     pderiv (a, c) P = 0 := by
-  have h := fischerRe_sum_X_mul_pderiv_eq_zero hl hP h_lap (b := a) rfl
+  have h := fischerRe_sum_X_mul_pderiv_eq_zero hl
+    (fun _ _ ↦ hP.map_single_apply_eq_zero) h_lap (b := a) rfl
   have h_odd : ∑ d with ε a ≠ ε' d, X (a, d) * pderiv (a, d) P =
       ∑ c with ε a = ε' c, X (a, c) * pderiv (a, c) P + ((-k : ℝ) : K) • P := by
     rw [sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul (by rw [hP.map_single_self_apply, ha]),
