@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.FlatChart
+public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.HermitianBarrier
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
@@ -14,10 +14,10 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 # The gradient term of the Hermitian barrier at solutions of the Dirac equation
 
 Let `V` be flat four-space with a constant orthogonal complex structure `J` and Kähler form `ω`,
-let `u₀` be a constant unit spinor on the canonical line, `P_α u₀ = u₀`, and let the real
+let `u₀` be a constant unit spinor in the canonical eigenspace, `P_α u₀ = u₀`, and let the real
 curvature `F = -db` of a connection `d + i b` satisfy Taubes's curvature equation
 `F + ⋆F = (r / 4) ω - q(Ψ) - η` for the spinor `Ψ = √r (α u₀ + β)`, with `β` in the
-complementary line, `P_α β = 0`. If `Ψ` solves the flat Dirac equation, the Hermitian part
+complementary eigenspace, `P_α β = 0`. If `Ψ` solves the flat Dirac equation, the Hermitian part
 `B(v, v) = F(v, J v)` of the curvature satisfies the barrier identity
 
 `Δ (B(v, v)) = (|Ψ|² / 2) B(v, v) + Im ⟪∇_{J v} Ψ, ∇_v Ψ⟫ + (d δ η)(v, J v)`
@@ -29,7 +29,7 @@ namespace `TauCeti.SeibergWitten`). This file bounds the gradient term by the co
 of `β`.
 
 **The splitting.** The covariant derivative of `Ψ` is `√r ((∇_w α) u₀ + ∇_w β)`, and `∇_w β`
-stays in the complementary line, which is orthogonal to `u₀`. So the cross terms drop out, and
+stays in the complementary eigenspace, which is orthogonal to `u₀`. So the cross terms drop out, and
 with `θ = ∂bar_a α (v)` and `∂_a α (v) = ∇_v α - θ`,
 
 `Im ⟪∇_{J v} Ψ, ∇_v Ψ⟫ = r (|θ|² - |∂_a α (v)|²) + r Im ⟪∇_{J v} β, ∇_v β⟫`
@@ -40,8 +40,10 @@ barrier identity for flat limits.
 
 **The bound.** The Dirac equation bounds `∂bar_a α` by the covariant derivative of `β`,
 `‖∂bar_a α‖ ≤ |∇β|` with `|∇β|² = ∑ₖ |∇_{eₖ} β|²`
-(`TauCeti.SeibergWitten.norm_covariantDBar_le_of_flatDirac_eq_zero`), and `J` is an isometry, so
-both `|θ|²` and `Im ⟪∇_{J v} β, ∇_v β⟫` are at most `|∇β|² |v|²`. Hence
+(`TauCeti.SeibergWitten.norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`). Since `u₀` is
+constant, this estimate applies in any orthonormal basis, with no rank assumption on the positive
+half-spinors. As `J` is an isometry, both `|θ|²` and `Im ⟪∇_{J v} β, ∇_v β⟫` are bounded above by
+`|∇β|² |v|²`. Hence
 
 `Im ⟪∇_{J v} Ψ, ∇_v Ψ⟫ ≤ -r |∂_a α (v)|² + 2 r |∇β|² |v|²`
 
@@ -87,24 +89,18 @@ open scoped RealInnerProductSpace InnerProductSpace Topology
 
 namespace TauCeti.SeibergWitten
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [hV : Fact (finrank ℝ V = 4)]
 
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
 attribute [local instance] finiteDimensional_of_finrank_four
 
 variable {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
-  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
-  (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V) (he : e.toBasis.orientation = o)
-  (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3) (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
-  (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1)
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W} {u₀ : positiveHalfSpinors o ρ}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {β : V → positiveHalfSpinors o ρ} {r : ℝ}
 
 /-! ### The splitting of the gradient term -/
 
-omit [FiniteDimensional ℂ W] in
 /-- The covariant derivative of `Ψ = √r (α u₀ + β)` is `√r ((∇_w α) u₀ + ∇_w β)`. -/
 private theorem covariantDeriv_sqrt_smul_add_apply {x : V} (hα : DifferentiableAt ℝ α x)
     (hβ : DifferentiableAt ℝ β x) (w : V) :
@@ -113,10 +109,15 @@ private theorem covariantDeriv_sqrt_smul_add_apply {x : V} (hα : Differentiable
   rw [covariantDeriv_const_smul, covariantDeriv_add (hα.smul_const u₀) hβ, _root_.smul_apply,
     _root_.add_apply, covariantDeriv_smul_const hα]
 
+variable [FiniteDimensional ℂ W]
+  {J : AlmostComplexStructure V} (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+  (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1)
+
 include hρ hu₀ hu₀₁ in
 /-- **The gradient term of the Hermitian barrier, split along the canonical line.** Let `u₀` be a
-unit spinor of the canonical line, `P_α u₀ = u₀`, let `β` lie in the complementary line near `x`,
-`P_α β = 0`, and put `Ψ = √r (α u₀ + β)` with `r ≥ 0`. With `θ = ∂bar_a α (v)` and
+unit spinor in the canonical eigenspace, `P_α u₀ = u₀`, and suppose `P_α β = 0` near `x`.
+Put `Ψ = √r (α u₀ + β)` with `r ≥ 0`. With `θ = ∂bar_a α (v)` and
 `∂_a α (v) = ∇_v α - θ`,
 
 `Im ⟪∇_{J v} Ψ, ∇_v Ψ⟫ = r (|θ|² - |∂_a α (v)|²) + r Im ⟪∇_{J v} β, ∇_v β⟫`
@@ -130,7 +131,7 @@ theorem im_inner_covariantDeriv_sqrt_smul_add_eq (hr : 0 ≤ r) {x : V}
       r * (‖covariantDBar J b α x v‖ ^ 2 -
           ‖covariantDeriv b α x v - covariantDBar J b α x v‖ ^ 2) +
         r * (⟪covariantDeriv b β x (J v), covariantDeriv b β x v⟫_ℂ).im := by
-  -- The covariant derivative of `β` stays in the complementary line, orthogonal to `u₀`.
+  -- The covariant derivative of `β` stays orthogonal to `u₀`.
   have hP (w : V) : cliffordProjection o ρ J.kahlerForm (covariantDeriv b β x w) = 0 := by
     rw [← covariantDeriv_continuousLinearMap_comp _ hβ,
       covariantDeriv_eq_zero_of_eventuallyEq hβP, zero_apply]
@@ -159,7 +160,11 @@ theorem im_inner_covariantDeriv_sqrt_smul_add_eq (hr : 0 ≤ r) {x : V}
 
 /-! ### The bound at solutions of the Dirac equation -/
 
-include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+variable (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {κ : Type*} [Fintype κ]
+  (e : OrthonormalBasis κ ℝ V)
+
+include hQ hρ hu₀ hu₀₁ hJ
+
 /-- The flat Dirac equation for `α u₀ + β`, with `u₀` constant, bounds `∂bar_a α` on a vector by
 the covariant derivative of `β`: `|∂bar_a α (v)|² ≤ |∇β|² |v|²`. -/
 private theorem norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero {x : V}
@@ -169,16 +174,13 @@ private theorem norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero {x : V}
   have hS : 0 ≤ ∑ k, ‖covariantDeriv b β x (e k)‖ ^ 2 := by positivity
   have hcoe (w : V) : covariantDeriv b (fun y ↦ (β y : W)) x w = covariantDeriv b β x w :=
     covariantDeriv_continuousLinearMap_comp (positiveHalfSpinors o ρ).subtypeL hβ w
-  -- The constant fields `ω = J.kahlerForm` and `u = u₀` meet the hypotheses of the general bound.
-  have hθ := norm_covariantDBar_le_of_flatDirac_eq_zero (c := b) (ω := fun _ ↦ J.kahlerForm)
-    (u := fun _ ↦ u₀) (β := fun y ↦ (β y : W)) hQ hkl hρ h₂ (hasFDerivAt_const _ x)
-    (hasFDerivAt_const u₀ x)
-    (Eventually.of_forall fun _ ↦ AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
-    (Eventually.of_forall fun _ ↦ hu₀) (Eventually.of_forall fun _ ↦ hu₀₁) hα
-    (((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp x hβ)
-    (fun w ↦ by simp) e (by simp) J
-    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hu₀ hD
-  simp only [hcoe, Submodule.norm_coe] at hθ
+  have hβ' : DifferentiableAt ℝ (fun y ↦ (β y : W)) x :=
+    ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiableAt.comp x hβ
+  rw [flatDirac_eq_sum ρ e, covariantDeriv_add (hα.smul_const (u₀ : W)) hβ'] at hD
+  simp only [_root_.add_apply, covariantDeriv_smul_const hα, hcoe] at hD
+  have hθ := norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ e hρ hu₀
+    (covariantDeriv b α x) (covariantDBar_apply J b α x) hD
+  simp only [hu₀₁, mul_one, Submodule.norm_coe] at hθ
   calc ‖covariantDBar J b α x v‖ ^ 2 ≤ (‖covariantDBar J b α x‖ * ‖v‖) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) ((covariantDBar J b α x).le_opNorm v) 2
     _ ≤ √(∑ k, ‖covariantDeriv b β x (e k)‖ ^ 2) ^ 2 * ‖v‖ ^ 2 := by
@@ -186,9 +188,8 @@ private theorem norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero {x : V}
         gcongr
     _ = (∑ k, ‖covariantDeriv b β x (e k)‖ ^ 2) * ‖v‖ ^ 2 := by rw [Real.sq_sqrt hS]
 
-include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The gradient term of the Hermitian barrier at solutions of the Dirac equation.** Let `u₀` be a
-unit spinor of the canonical line, let `β` lie in the complementary line near `x`, and let
+unit spinor in the canonical eigenspace. Suppose `P_α β = 0` near `x` and let
 `Ψ = √r (α u₀ + β)`, `r ≥ 0`, solve the flat Dirac equation at `x`. With `∂_a α = ∇_a α - ∂bar_a α`
 and `|∇β|² = ∑ₖ |∇_{eₖ} β|²`,
 
@@ -217,12 +218,10 @@ theorem im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero (hr : 0 �
       simp
     rw [hfun, flatDirac_smul] at hD
     exact (smul_eq_zero.1 hD).resolve_left (by simpa using (Real.sqrt_pos.2 hr').ne')
-  have hθv := norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
+  have hθv := norm_covariantDBar_apply_sq_le_of_flatDirac_eq_zero hQ hρ hu₀ hu₀₁ hJ e
     hα hβ hD' v
   -- `J` is an isometry, and the operator norm of `∇β` is at most `|∇β|`.
-  have hJv : ‖J v‖ = ‖v‖ :=
-    AlmostComplexStructure.norm_apply
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) v
+  have hJv := AlmostComplexStructure.norm_apply hJ v
   have hop : ‖covariantDeriv b β x‖ ^ 2 ≤ S :=
     ContinuousLinearMap.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis _ e
   have hββ : (⟪covariantDeriv b β x (J v), covariantDeriv b β x v⟫_ℂ).im ≤ S * ‖v‖ ^ 2 := by
@@ -238,10 +237,9 @@ theorem im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero (hr : 0 �
 
 /-! ### The lower bound on the Hermitian part of the curvature -/
 
-include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The lower bound on the Hermitian part of the curvature from a bound on `r |∇β|²`.** Let
 `0 ≤ r`, and on an open set `U` let `Ψ = √r (α u₀ + β)` solve the flat Dirac equation, for a unit
-spinor `u₀` of the canonical line and a field `β` of spinors in the complementary line, and let the
+spinor `u₀` in the canonical eigenspace and a field `β` in its complement. Let the
 real curvature `F = -db` satisfy `F + ⋆F = (r / 4) ω - q(Ψ) - η`, with `b` of class `C³` and `α`,
 `β` of class `C²` on `U`. Let `K ⊆ U` be compact and contained in the closed ball of radius `R₀`
 about `y₀`, and suppose that `2 r |∇β|² + (d δ η)(v, J v) ≤ k` for unit vectors `v` over `K`,
@@ -250,39 +248,40 @@ where `|∇β|² = ∑ₖ |∇_{eₖ} β|²` and `k ≥ 0`. If the Hermitian par
 `B(v, v) ≥ (min m 0 - k R₀² / 8) ‖v‖²` for every `v` over all of `K`, the zeros of `α`
 included. -/
 theorem min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_sum_norm_covariantDeriv_sq_le
-    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
     (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) (hβ : ContDiffOn ℝ 2 β U)
     (hβP : ∀ y ∈ U, cliffordProjection o ρ J.kahlerForm (β y) = 0) {η : V → ⋀[ℝ]^2 V}
     (hD : ∀ y ∈ U, flatDirac ρ b
       (fun z ↦ (((((√r : ℝ) : ℂ) • (α z • u₀ + β z) : positiveHalfSpinors o ρ)) : W)) y = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        o.hodgeStar (by rw [hV.out]) ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm -
-        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+        (quadraticTwoForm o ρ (by rw [hV.out]) (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) :
+          ⋀[ℝ]^2 V) - η y)
     {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R₀ k m : ℝ}
     (hKR : K ⊆ closedBall y₀ R₀) (hk : 0 ≤ k)
     (hRK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
       2 * r * ∑ i, ‖covariantDeriv b β y (e i)‖ ^ 2 +
-        extDeriv (o.codifferential hkl' fun z ↦ alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
+        extDeriv (o.codifferential (l := 2) (by rw [hV.out]) fun z ↦
+          alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
     (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
       m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
     ∀ ⦃y⦄, y ∈ K → ∀ v, (min m 0 - k * R₀ ^ 2 / 8) * ‖v‖ ^ 2 ≤
       J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v := by
   have hΨ : ContDiffOn ℝ 2 (fun y ↦ ((√r : ℝ) : ℂ) • (α y • u₀ + β y)) U :=
     ((hα.smul contDiffOn_const).add hβ).const_smul _
-  refine min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_flatDirac_eq_zero hQ hkl hρ hkl' hU hb
-    hΨ hD hF hK hKU hKR hk (fun y hy v hv ↦ ?_) hbdry
+  refine min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_flatDirac_eq_zero hQ
+    (by rw [hV.out]) hρ (by rw [hV.out]) hU hb hΨ hD hF hK hKU hKR hk (fun y hy v hv ↦ ?_) hbdry
   -- The gradient term is at most `2 r |∇β|²` on unit vectors.
   have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU hy)
-  have h := im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero hQ hkl he h₀ h₂₃ h₂ hρ
-    hu₀ hu₀₁ hr ((hα.differentiableOn (by norm_num)).differentiableAt hyU)
+  have h := im_inner_covariantDeriv_sqrt_smul_add_le_of_flatDirac_eq_zero hQ hρ hu₀ hu₀₁ hJ e
+    hr ((hα.differentiableOn (by norm_num)).differentiableAt hyU)
     ((hβ.differentiableOn (by norm_num)).differentiableAt hyU) (eventually_of_mem hyU hβP)
     (hD y (hKU hy)) v
   rw [mem_sphere_zero_iff_norm.1 hv, one_pow, mul_one] at h
   have : 0 ≤ r * ‖covariantDeriv b α y v - covariantDBar J b α y v‖ ^ 2 := by positivity
   linarith [hRK y hy v hv]
 
-include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The refined anti-self-dual curvature bound from a bound on `r |∇β|²`.** Under the hypotheses
 of `min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_sum_norm_covariantDeriv_sq_le`, the
 anti-self-dual part `F⁻ = (F - ⋆F) / 2` of the real curvature `F = -db` satisfies
@@ -291,31 +290,35 @@ anti-self-dual part `F⁻ = (F - ⋆F) / 2` of the real curvature `F = -db` sati
 
 at every point of `K`, the zeros of `α` included. -/
 theorem norm_smul_sub_hodgeStar_le_of_sum_norm_covariantDeriv_sq_le
-    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
     (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) (hβ : ContDiffOn ℝ 2 β U)
     (hβP : ∀ y ∈ U, cliffordProjection o ρ J.kahlerForm (β y) = 0) {η : V → ⋀[ℝ]^2 V}
     (hD : ∀ y ∈ U, flatDirac ρ b
       (fun z ↦ (((((√r : ℝ) : ℂ) • (α z • u₀ + β z) : positiveHalfSpinors o ρ)) : W)) y = 0)
     (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        o.hodgeStar (by rw [hV.out]) ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm -
-        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+        (quadraticTwoForm o ρ (by rw [hV.out]) (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) :
+          ⋀[ℝ]^2 V) - η y)
     {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R₀ k m : ℝ}
     (hKR : K ⊆ closedBall y₀ R₀) (hk : 0 ≤ k)
     (hRK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
       2 * r * ∑ i, ‖covariantDeriv b β y (e i)‖ ^ 2 +
-        extDeriv (o.codifferential hkl' fun z ↦ alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
+        extDeriv (o.codifferential (l := 2) (by rw [hV.out]) fun z ↦
+          alternatingFormEquiv V 2 (η z)) y ![v, J v] ≤ k)
     (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
       m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
     ∀ ⦃y⦄, y ∈ K → ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (-extDeriv b y) -
-        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
+        o.hodgeStar (by rw [hV.out]) ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
       r / (4 * √2) * (max (1 - ‖α y‖ ^ 2) 0 + ‖β y‖ ^ 2) + ‖η y‖ / 2 +
         √2 * (k * R₀ ^ 2 / 8 - min m 0) := by
   intro y hy
-  have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_sum_norm_covariantDeriv_sq_le hQ hkl
-    he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα hβ hβP hD hF hK hKU hKR hk hRK hbdry hy
+  have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_sum_norm_covariantDeriv_sq_le hQ hρ
+    hu₀ hu₀₁ hJ e hr hU hb hα hβ hβP hD hF hK hKU hKR hk hRK hbdry hy
+  obtain ⟨f, he, h₀, h₂₃⟩ := exists_orthonormalBasis_of_cliffordProjection_apply_eq_self
+    hQ hJ hu₀ (by intro h; simp [h] at hu₀₁)
   -- The lower bound `B ≥ -C g` with `C = k R₀² / 8 - min m 0` feeds the pointwise bound.
-  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ (by rw [hV.out]) he
     (φ := α y • u₀) (β := β y) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y))
     (η := η y) (by rw [map_smul, hu₀]) (hβP y (hKU hy)) hr (hF y (hKU hy))
     (C := k * R₀ ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring

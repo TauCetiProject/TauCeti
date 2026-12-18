@@ -85,6 +85,8 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   nondegenerate when `a (t - s) ∉ π ℤ`, on every space, including the zero space.
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff`: the origin
   is nondegenerate exactly when `a (t - s) ∉ π ℤ`.
+* `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero`: the
+  origin is nondegenerate for the time-one map of `(c / 2) ‖z‖²` when `c ∉ 2π ℤ`.
 * `TauCeti.orbitConleyZehnderIndex_mul_norm_sq`: the Conley–Zehnder index of the origin is
   `-n (⌊a / π⌋ + ⌈a / π⌉)`.
 * `TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_periodic`: every one-periodic orbit, for
@@ -315,6 +317,19 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff
   obtain ⟨v, hv⟩ := exists_ne (0 : G)
   exact hv ((isNondegenerateFixedPt_iff.1 h).2.2 v
     ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).2 (.inr ⟨k, hk⟩)))
+
+/-- **The origin is nondegenerate for a non-resonant rate.** For `c` not a multiple of `2π`, the
+origin is a nondegenerate fixed point of the time-one map of `(c / 2) ‖y‖²`, which is
+multiplication by `e^{-i c} ≠ 1`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero {c : ℝ}
+    {K : ℝ≥0} (hX : LipschitzWith K
+      ((imInnerSymplecticForm G).timeDependentHamiltonianSuspension fun _ y ↦ c / 2 * ‖y‖ ^ 2))
+    (hc : ∀ k : ℤ, c ≠ 2 * Real.pi * k) :
+    IsNondegenerateFixedPt 𝓘(ℝ, G)
+      ((imInnerSymplecticForm G).timeDependentHamiltonianFlow (fun _ y ↦ c / 2 * ‖y‖ ^ 2) hX 0 1)
+      0 :=
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) hX
+    fun k hk ↦ hc k (by linarith)
 
 /-! ### The Conley–Zehnder index of the origin -/
 

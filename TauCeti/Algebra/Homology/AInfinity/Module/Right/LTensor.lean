@@ -288,6 +288,12 @@ theorem lTensor_act_tmul_tmul (n : ℕ) (a : Fin n → A) (b : Fin n → B) (b�
       (b₀ * (List.ofFn b).prod) ⊗ₜ[R] Mm.act n a m + if n = 0 then dB b₀ ⊗ₜ[R] m else 0 := by
   rw [lTensor_act, lTensorAct_tmul_tmul]
 
+/-- The operations of `B ⊗ M` with at least one algebra input are independent of the
+differential on `B`. -/
+theorem lTensor_act_succ_eq {dB' : B →ₗ[R] B} (hB' : IsUngradedDGAlgebra dB') (n : ℕ) :
+    (Mm.lTensor hB).act (n + 1) = (Mm.lTensor hB').act (n + 1) := by
+  rw [lTensor_act, lTensor_act, lTensorAct, lTensorAct]
+
 /-- **The operations of `B ⊗ M` are `B`-linear**, for left multiplication on the factor `B`,
 except that `m₁` satisfies the Leibniz rule `m₁(b • y) = b • m₁ y + d_B b • y`. -/
 theorem lTensor_act_smul (n : ℕ) (x : Fin n → A ⊗[R] B) (b : B) (y : B ⊗[R] M) :
