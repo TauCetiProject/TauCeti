@@ -363,9 +363,7 @@ theorem pairCharacter_mul_inv_adelicChar_of_det_eq {g : adelicUnitaryGroup E s}
   simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val, hυh, hχd,
     ← ofNormOneHom_apply_mk, Subgroup.coe_mul, SubgroupClass.coe_pow,
     _root_.mul_apply, _root_.pow_apply, _root_.inv_apply,
-    normOneAutomorphicRestriction_apply, Units.val_inv_eq_inv_val]
-  field_simp
-  rw [← mul_pow]
+    normOneAutomorphicRestriction_apply, Units.val_inv_eq_inv_val, mul_inv, mul_pow, inv_pow]
   field_simp
 
 include hθ h₄ h₇ hθ₀ in
@@ -401,8 +399,8 @@ theorem zeroTerm_homSource_pairWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
   -- `det M = (det h)^{|p|} conj(d)^{|n′|}`.
   obtain ⟨M, hkH, hdet₁, hdet₂⟩ := D.exists_onHom_smul_homSource_kVec T hk h
   rw [pairWeilRep_apply, map_smul, (D.homSource T).zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇
-    hθ₀ hkH (fun w ↦ D.onHom_smul_homSource_coreVec T hcore h w), pairWeilRep_apply, smul_smul,
-    smul_smul]
+    hθ₀ hkH (fun w ↦ D.exists_onHom_smul_homSource_coreVec T hcore h w), pairWeilRep_apply,
+    smul_smul, smul_smul]
   congr 1
   have harg : IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.1) *
       IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.2) =
@@ -458,11 +456,10 @@ theorem pairCharacter_mul_inv_adelicChar_of_det_eq_right {g : adelicUnitaryGroup
       (adelicUnitaryGroup.det E s' h).property]
   simp only [W.adelicChar_mk d, ← ofNormOneHom_apply_mk, Subgroup.coe_mul, SubgroupClass.coe_pow,
     _root_.mul_apply, _root_.pow_apply, _root_.inv_apply, normOneAutomorphicRestriction_apply,
-    Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
+    Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val, mul_inv, mul_pow,
+    inv_pow]
   have hυh := (W.υ (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E)).ne_zero
   have hυd := (W.υ d).ne_zero
-  field_simp
-  rw [div_pow, _root_.one_div_pow, _root_.one_div_pow]
   field_simp
 
 include hθ h₄ h₇ hθ₀ in
@@ -498,8 +495,8 @@ theorem zeroTerm_homTarget_pairWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
   -- `det M = d^{|n′|} (det h)^{−|p|}`.
   obtain ⟨M, hkH, hdet₁, hdet₂⟩ := D.exists_onHom_smul_homTarget_kVec T hk h
   rw [pairWeilRep_apply, map_smul, (D.homTarget T).zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇
-    hθ₀ hkH (fun w ↦ D.onHom_smul_homTarget_coreVec T hcore h w), pairWeilRep_apply, smul_smul,
-    smul_smul]
+    hθ₀ hkH (fun w ↦ D.exists_onHom_smul_homTarget_coreVec T hcore h w), pairWeilRep_apply,
+    smul_smul, smul_smul]
   congr 1
   have harg : IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.1) *
       IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det M.2) =

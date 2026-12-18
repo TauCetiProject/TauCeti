@@ -35,10 +35,11 @@ frames cancel. These are the frames for the target side of the mixed model in
   (`TauCeti.adelicUncurry`) when the frames of `V` and `T` are indexed by `n` and `n′`, are the
   maps `x⁻¹ k Z J_T x_T` and `x⁻¹ ι x₀ W`.
 * `TauCeti.IsotropicSplitting.exists_onHom_smul_homTarget_kVec`,
-  `TauCeti.IsotropicSplitting.onHom_smul_homTarget_coreVec`: if `g` acts on the `k`-vectors of `D`
-  by `m` and on the core vectors by `g₀` modulo `k`-vectors, then `(h, g)` maps the frame `k` of
-  the induced splitting of `Hom(T, V)` to `k M` with `det M = (det m)^{|n′|} (det h)^{−|p|}`, and
-  acts on its core vectors by `(h, g₀)` modulo `k`-vectors.
+  `TauCeti.IsotropicSplitting.exists_onHom_smul_homTarget_coreVec`: if `g` acts on the
+  `k`-vectors of `D` by `m` and on the core vectors by `g₀` modulo `k`-vectors, then `(h, g)` maps
+  the frame `k` of the induced splitting of `Hom(T, V)` to `k M` with
+  `det M = (det m)^{|n′|} (det h)^{−|p|}`, and acts on its core vectors by `(h, g₀)` modulo
+  `k`-vectors.
 
 ## References
 
@@ -236,7 +237,8 @@ theorem exists_onHom_smul_homTarget_kVec {g : adelicUnitaryGroup E s}
 /-- If `g ∈ G(s)` acts on the core modulo the adelic frame `k` by `g₀`, that is
 `g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w)` plus a vector of `k`, then `x ↦ g x h⁻¹` acts on the core of the
 induced splitting of `Hom(T, V)` modulo its frame `k` by `x ↦ g₀ x h⁻¹`. -/
-theorem onHom_smul_homTarget_coreVec {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
+theorem exists_onHom_smul_homTarget_coreVec {g : adelicUnitaryGroup E s}
+    {g₀ : adelicUnitaryGroup E s₀}
     (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b)
     (h : adelicUnitaryGroup E s') (w : (n₀ × n' → InfiniteAdeleRing E) × (n₀ × n' → 𝔸ᶠ[E])) :
     ∃ b, adelicUnitaryGroup.onHom E s' s (h, g) • (D.homTarget T).coreVec w =

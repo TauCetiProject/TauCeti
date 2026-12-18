@@ -46,10 +46,10 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
 * `TauCeti.IsotropicSplitting.isAdapted_homSource`: if `D` is base-adapted, the induced splitting
   is adapted at the point `1` to `t`.
 * `TauCeti.IsotropicSplitting.onHom_smul_homSource_kVec`,
-  `TauCeti.IsotropicSplitting.onHom_smul_homSource_coreVec`: if `g` acts on the `k`-vectors of `D`
-  by `m` and on the core vectors by `g₀` modulo `k`-vectors, then `(g, h)` acts on the `k`-vectors
-  `x⁻¹ k (J_T x_T Z) = Z lCoord x` of `Hom(V, T)` by `Z ↦ h Z m*` and on its core vectors by
-  `(g₀, h)` modulo `k`-vectors.
+  `TauCeti.IsotropicSplitting.exists_onHom_smul_homSource_coreVec`: if `g` acts on the
+  `k`-vectors of `D` by `m` and on the core vectors by `g₀` modulo `k`-vectors, then `(g, h)` acts
+  on the `k`-vectors `x⁻¹ k (J_T x_T Z) = Z lCoord x` of `Hom(V, T)` by `Z ↦ h Z m*` and on its
+  core vectors by `(g₀, h)` modulo `k`-vectors.
 * `TauCeti.IsotropicSplitting.exists_onHom_smul_homSource_kVec`: `(g, h)` then maps the frame `k`
   of the induced splitting to `k M` with `det M = (det h)^{|p|} conj(det m)^{|n′|}`.
 
@@ -372,7 +372,8 @@ theorem exists_onHom_smul_homSource_kVec {g : adelicUnitaryGroup E s}
 /-- If `g ∈ G(s)` acts on the core modulo the adelic frame `k` by `g₀`, that is
 `g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w)` plus a vector of `k`, then `x ↦ h x g⁻¹` acts on the core of the
 induced splitting of `Hom(V, T)` modulo its frame `k` by `x ↦ h x g₀⁻¹`. -/
-theorem onHom_smul_homSource_coreVec {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
+theorem exists_onHom_smul_homSource_coreVec {g : adelicUnitaryGroup E s}
+    {g₀ : adelicUnitaryGroup E s₀}
     (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b)
     (h : adelicUnitaryGroup E s') (w : (n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) :
     ∃ b, adelicUnitaryGroup.onHom E s s' (g, h) • (D.homSource T).coreVec w =
