@@ -287,7 +287,8 @@ def gaugeFamily {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n
 @[simp]
 theorem gaugeFamily_apply {τ : Type*} {n : ℕ} (σ : R →+* R) (γ A : τ → GL (Fin n) R)
     (t : τ) :
-    gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix σ).toMonoidHom (γ t) * A t * (γ t)⁻¹ :=
+    gaugeFamily σ γ A t = Units.map (RingHom.mapMatrix (m := Fin n) σ :
+      Matrix _ _ R →* Matrix _ _ R) (γ t) * A t * (γ t)⁻¹ :=
   gauge_matrix _ _
 
 /-- Time-dependent gauge transformations preserve time-transport cocycles. -/

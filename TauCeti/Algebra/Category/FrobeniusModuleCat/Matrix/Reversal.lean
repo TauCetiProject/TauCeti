@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Spatial reversal of matrix difference systems
@@ -35,11 +36,6 @@ variable {R : Type u} [Semiring R] (σ : R ≃+* R)
 /-- The reversed coefficient matrix `σ⁻¹(A)⁻¹` of a matrix difference system `σ(Y) = A Y`. -/
 def reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) : GL ι R :=
   (Units.mapEquiv (σ.symm.mapMatrix (m := ι)).toMulEquiv A)⁻¹
-
-/-- The action of a ring equivalence on invertible matrices agrees with its ring homomorphism. -/
-theorem units_map_mapMatrix_eq_mapEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (G : GL ι R) :
-    Units.map (RingHom.mapMatrix (m := ι) (σ : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G =
-      Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv G := (rfl)
 
 /-- Evaluation formula for `reverseMatrix`. -/
 theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
@@ -233,12 +229,12 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
         reverseMatrix σ A * G⁻¹ := by
-  rw [units_map_mapMatrix_eq_mapEquiv, reverseMatrix_eq_symm, reverseMatrix_eq_symm,
+  rw [GeneralLinearGroup.units_map_mapMatrix_eq_mapEquiv, reverseMatrix_eq_symm, reverseMatrix_eq_symm,
     map_mul, map_mul,
     MulEquiv.symm_apply_apply]
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
   -- The inverse of the induced equivalence is induced by the inverse automorphism.
-  rw [units_map_mapMatrix_eq_mapEquiv σ.symm]
+  rw [GeneralLinearGroup.units_map_mapMatrix_eq_mapEquiv σ.symm]
   rfl
 
 /-- Reversal commutes with gauge transformations:
