@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.Measure
+public import TauCeti.Analysis.Distribution.Mass.Support
 public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 import TauCeti.Analysis.InnerProductSpace.Comass
@@ -158,5 +158,16 @@ theorem massMeasure_integrationCurrent (o : Orientation ℝ E (Fin m)) (hm : fin
     fun U hU => ?_).symm
   rw [hemb.comap_apply, image_preimage_eq_inter_range, Subtype.range_coe_subtype, inter_comm,
     o.localMass_integrationCurrent hm Ω hU, SetLike.setOfPred_mem_eq]
+
+/-- The oriented top-degree integration current is supported at every point of its open domain. -/
+theorem subset_dsupport_integrationCurrent (o : Orientation ℝ E (Fin m))
+    (hm : finrank ℝ E = m) (Ω : Opens E) :
+    (Ω : Set E) ⊆ dsupport
+      (o.integrationCurrent Ω : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  intro x hx
+  have := Measure.IsOpenPosMeasure.comap (volume : Measure E) Ω.isOpen.isOpenEmbedding_subtypeVal
+  have h := support_massMeasure (o.hasLocallyFiniteMass_integrationCurrent (n := n) Ω)
+  rw [o.massMeasure_integrationCurrent hm, Measure.support_eq_univ] at h
+  exact Set.eq_univ_iff_forall.mp h.symm ⟨x, hx⟩
 
 end Orientation
