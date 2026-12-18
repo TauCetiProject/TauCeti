@@ -59,15 +59,6 @@ local notation "Ω" => PadicAlgCl p
 local notation "K" => padicCyclotomicField p Ω
 local notation "F" => cyclotomicTower p ℚ_[p] Ω
 
-/-- The trace-zero part of an ambient subspace. -/
-private noncomputable abbrev traceKernelWithin (n : ℕ) (Y : Submodule ℚ_[p] Ω) :
-    Submodule ℚ_[p] Ω :=
-  Y ⊓ ((normalizedTrace (K n) Ω).restrictScalars ℚ_[p]).ker
-
-private theorem mem_traceKernelWithin_iff (n : ℕ) (Y : Submodule ℚ_[p] Ω) {x : Ω} :
-    x ∈ traceKernelWithin p n Y ↔ x ∈ Y ∧ normalizedTrace (K n) Ω x = 0 := by
-  simp [traceKernelWithin]
-
 private noncomputable abbrev subInverseBound (n : ℕ) : ℝ :=
   (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹)
 
@@ -78,11 +69,11 @@ private noncomputable def traceKernelSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hstable : ∀ x ∈ Y, σ x ∈ Y) : X →L[ℚ_[p]] X := by
   let D : X →ₗ[ℚ_[p]] X :=
     ((σ.toLinearMap - LinearMap.id).comp X.subtype).codRestrict X (fun x ↦ by
-      rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sub_apply,
-        LinearMap.id_apply, AlgEquiv.toLinearMap_apply, hX]
       have hx := hX.mp x.property
-      exact ⟨Y.sub_mem (hstable x hx.1) hx.1,
-        normalizedTrace_apply_sub_eq_zero_of_fix_root p n (hσ.fix_root p) x⟩)
+      have hy : σ (x : Ω) - x ∈ Y := Y.sub_mem (hstable x hx.1) hx.1
+      have hzero := normalizedTrace_apply_sub_eq_zero_of_apply_compatibleCyclotomicRoot_eq_self
+        p n (hσ.apply_compatibleCyclotomicRoot_eq_self p) x
+      simpa [hX] using And.intro hy hzero)
   refine D.mkContinuous 2 fun x ↦ ?_
   have hD : ((D x : X) : Ω) = σ (x : Ω) - x := rfl
   rw [← Submodule.norm_coe (D x), ← Submodule.norm_coe x, hD, two_mul]
@@ -111,22 +102,23 @@ theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero (n m : ℕ) {σ : Ω ≃
     {x : Ω} (hx : x ∈ K m) (h0 : normalizedTrace (K n) Ω x = 0) :
     ∃ y ∈ K m, normalizedTrace (K n) Ω y = 0 ∧ σ y - y = x := by
   let Y := (K m).toSubmodule
-  let X := traceKernelWithin p n Y
+  let X := normalizedTraceToLevelKerWithin p n Y
   have hY : Y ≤ (F).toSubmodule := fun _ h ↦
     (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, h⟩
   have hstable : ∀ z ∈ Y, σ z ∈ Y := fun z hz ↦ apply_mem p Ω m σ hz
   have hX {z : Ω} : z ∈ X ↔ z ∈ Y ∧ normalizedTrace (K n) Ω z = 0 :=
-    mem_traceKernelWithin_iff p n Y
+    mem_normalizedTraceToLevelKerWithin_iff p n Y
   let D := traceKernelSub p n hσ hX hstable
   have hinj : Function.Injective D :=
     ContinuousLinearMap.injective_of_forall_norm_le
       (norm_le_mul_norm_traceKernelSub p n hσ hX hstable hY)
   let : FiniteDimensional ℚ_[p] Y := inferInstanceAs (FiniteDimensional ℚ_[p] (K m))
-  let : FiniteDimensional ℚ_[p] X := Submodule.finiteDimensional_inf_left _ _
+  let : FiniteDimensional ℚ_[p] X :=
+    Submodule.finiteDimensional_of_le (S₂ := Y) (fun _ hz ↦ (hX.mp hz).1)
   have hsur : Function.Surjective (D : X →ₗ[ℚ_[p]] X) :=
     LinearMap.injective_iff_surjective.mp hinj
-  obtain ⟨y, hy⟩ := hsur (⟨x, (mem_traceKernelWithin_iff p n Y).mpr ⟨hx, h0⟩⟩ : X)
-  have hymem := (mem_traceKernelWithin_iff p n Y).mp y.property
+  obtain ⟨y, hy⟩ := hsur (⟨x, (mem_normalizedTraceToLevelKerWithin_iff p n Y).mpr ⟨hx, h0⟩⟩ : X)
+  have hymem := (mem_normalizedTraceToLevelKerWithin_iff p n Y).mp y.property
   exact ⟨y, hymem.1, hymem.2, (traceKernelSub_apply p n hσ hX hstable y).symm.trans
     (congrArg (fun z : X ↦ (z : Ω)) hy)⟩
 
@@ -239,9 +231,10 @@ private theorem normalizedTraceCompletionToLevelKerSub_apply_toCompletion (n : �
   have hj (y : normalizedTraceToLevelKer p n) :
       J y = normalizedTraceToLevelKerToCompletion p n y :=
     LinearIsometry.fromCompletion_apply_coe (normalizedTraceToLevelKerToCompletion p n) y
-  rw [normalizedTraceCompletionToLevelKerSub, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.trans_apply, ← hj x, ContinuousLinearEquiv.symm_apply_apply,
-    ContinuousLinearEquiv.completion_apply_coe, hj]
+  rw [← hj x]
+  simpa only [normalizedTraceCompletionToLevelKerSub, J, j, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe] using
+    hj (normalizedTraceToLevelKerSub p n hσ x)
 
 /-- On the completed normalized-trace kernel the automorphism is the actual completed
 cyclotomic automorphism minus the identity. -/
@@ -254,13 +247,11 @@ theorem coe_normalizedTraceCompletionToLevelKerSub_apply (n : ℕ)
   refine (denseRange_normalizedTraceToLevelKerToCompletion p n).induction_on x
     (isClosed_eq (by fun_prop) (by fun_prop)) ?_
   intro y
-  rw [normalizedTraceCompletionToLevelKerSub_apply_toCompletion,
-    coe_normalizedTraceToLevelKerToCompletion, coe_normalizedTraceToLevelKerToCompletion,
-    AlgEquiv.completion_coe, ← UniformSpace.Completion.coe_sub]
+  simp only [normalizedTraceCompletionToLevelKerSub_apply_toCompletion,
+    coe_normalizedTraceToLevelKerToCompletion, AlgEquiv.completion_coe,
+    ← UniformSpace.Completion.coe_sub]
   congr 1
-  apply Subtype.ext
-  rw [AddSubgroupClass.coe_sub, AlgEquiv.restrictNormal_apply,
-    coe_normalizedTraceToLevelKerSub_apply]
+  exact Subtype.ext (by simp [AlgEquiv.restrictNormal_apply])
 
 /-- Tate's uniform bound for the inverse of the completed trace kernel equivalence. -/
 theorem norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le (n : ℕ)
@@ -270,11 +261,13 @@ theorem norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le (n : ℕ)
       (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
   let j := normalizedTraceToLevelKerCompletionEquiv p n
   let J := j.toContinuousLinearEquiv
-  have hnorm (x) : ‖J x‖ = ‖x‖ := j.norm_map x
-  have hnorm' (z) : ‖J.symm z‖ = ‖z‖ := j.symm.norm_map z
-  rw [normalizedTraceCompletionToLevelKerSub]
-  simp only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm]
-  rw [hnorm, ← hnorm' y]
-  exact norm_normalizedTraceToLevelKerSub_completion_symm_apply_le p n hσ (J.symm y)
+  have h := norm_normalizedTraceToLevelKerSub_completion_symm_apply_le p n hσ (J.symm y)
+  have hy : ‖J.symm y‖ = ‖y‖ := by
+    rw [show ⇑J.symm = j.symm from LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv j]
+    exact j.symm.norm_map y
+  rw [hy] at h
+  simpa only [normalizedTraceCompletionToLevelKerSub, ContinuousLinearEquiv.symm_trans_apply,
+    ContinuousLinearEquiv.symm_symm, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometryEquiv.norm_map, J, j, subInverseBound] using h
 
 end TauCeti.padicCyclotomicField

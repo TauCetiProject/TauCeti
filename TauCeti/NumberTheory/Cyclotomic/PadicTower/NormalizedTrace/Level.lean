@@ -240,7 +240,8 @@ private theorem norm_pow_apply_sub_le (τ : Ω ≃ₐ[ℚ_[p]] Ω) (N : ℕ) (x 
 
 /-- A cyclotomic automorphism fixing the root at level `n` preserves the normalized
 trace to that level. -/
-theorem normalizedTrace_apply_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+theorem normalizedTrace_apply_eq_of_apply_compatibleCyclotomicRoot_eq_self
+    (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n) (x : Ω) :
     normalizedTrace (K n) Ω (σ x) = normalizedTrace (K n) Ω x := by
   let σ' : Ω →ₐ[K n] Ω :=
@@ -250,10 +251,12 @@ theorem normalizedTrace_apply_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] 
 
 /-- Subtracting the identity from a cyclotomic automorphism fixing the root at level `n`
 gives trace zero to that level. -/
-theorem normalizedTrace_apply_sub_eq_zero_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+theorem normalizedTrace_apply_sub_eq_zero_of_apply_compatibleCyclotomicRoot_eq_self
+    (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n) (x : Ω) :
     normalizedTrace (K n) Ω (σ x - x) = 0 := by
-  rw [map_sub, normalizedTrace_apply_eq_of_fix_root p n hfix, sub_self]
+  rw [map_sub, normalizedTrace_apply_eq_of_apply_compatibleCyclotomicRoot_eq_self p n hfix,
+    sub_self]
 
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
 `ℚ_p(ρ (m + 1))` the sum of its first `p` powers is `p` times the normalized trace to
@@ -406,7 +409,7 @@ abbrev IsSuccessiveGenerator (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) : Prop :=
       compatibleCyclotomicRoot p Ω (n + k + 1)
 
 /-- A successive generator at level `n` fixes the root of that level. -/
-theorem IsSuccessiveGenerator.fix_root {n : ℕ} {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+theorem IsSuccessiveGenerator.apply_compatibleCyclotomicRoot_eq_self {n : ℕ} {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) :
     σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n := by
   simpa using (hσ 0).1
@@ -432,7 +435,8 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
     induction k with
     | zero =>
       intro y hy hy0
-      have := norm_le_mul_norm_apply_sub_of_mem_succ p n (IsSuccessiveGenerator.fix_root p hσ)
+      have := norm_le_mul_norm_apply_sub_of_mem_succ p n
+        (IsSuccessiveGenerator.apply_compatibleCyclotomicRoot_eq_self p hσ)
         (by simpa using (hσ 0).2) hy hy0
       simpa using this
     | succ k ih =>

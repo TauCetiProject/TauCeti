@@ -50,7 +50,8 @@ local notation "K" => padicCyclotomicField p Ω
 
 /-- A cyclotomic automorphism fixing the root at level `n` preserves the
 completed normalized trace to that level. -/
-theorem normalizedTraceCompletionToLevel_completion_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+theorem normalizedTraceCompletionToLevel_completion_eq_of_apply_compatibleCyclotomicRoot_eq_self
+    (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n)
     (x : UniformSpace.Completion F) :
     normalizedTraceCompletionToLevel p n ((σ.restrictNormal F).completion x) =
@@ -61,7 +62,7 @@ theorem normalizedTraceCompletionToLevel_completion_eq_of_fix_root (n : ℕ) {σ
     rw [AlgEquiv.completion_coe, normalizedTraceCompletionToLevel_coe,
       normalizedTraceCompletionToLevel_coe]
     rw [AlgEquiv.restrictNormal_apply]
-    exact normalizedTrace_apply_eq_of_fix_root p n hfix x
+    exact normalizedTrace_apply_eq_of_apply_compatibleCyclotomicRoot_eq_self p n hfix x
 
 end padicCyclotomicField
 

@@ -134,18 +134,29 @@ namespace padicCyclotomicField
 local notation "Ω" => PadicAlgCl p
 local notation "K" => padicCyclotomicField p Ω
 
+/-- The subspace of `Y` killed by the normalized trace to the given finite level. -/
+noncomputable def normalizedTraceToLevelKerWithin (n : ℕ) (Y : Submodule ℚ_[p] Ω) :
+    Submodule ℚ_[p] Ω :=
+  Y ⊓ ((normalizedTrace (K n) Ω).restrictScalars ℚ_[p]).ker
+
+/-- Membership in the restricted kernel consists of subspace membership and trace zero. -/
+@[simp]
+theorem mem_normalizedTraceToLevelKerWithin_iff (n : ℕ) (Y : Submodule ℚ_[p] Ω) {x : Ω} :
+    x ∈ normalizedTraceToLevelKerWithin p n Y ↔
+      x ∈ Y ∧ normalizedTrace (K n) Ω x = 0 := by
+  simp [normalizedTraceToLevelKerWithin]
+
 /-- The subspace of the full algebraic cyclotomic tower killed by the normalized trace
 to the given finite level. -/
 noncomputable def normalizedTraceToLevelKer (n : ℕ) : Submodule ℚ_[p] Ω :=
-  (cyclotomicTower p ℚ_[p] Ω).toSubmodule ⊓
-    ((normalizedTrace (K n) Ω).restrictScalars ℚ_[p]).ker
+  normalizedTraceToLevelKerWithin p n (F).toSubmodule
 
 /-- Membership in the algebraic kernel consists of tower membership and trace zero. -/
 @[simp]
 theorem mem_normalizedTraceToLevelKer_iff (n : ℕ) {x : Ω} :
     x ∈ normalizedTraceToLevelKer p n ↔
-      x ∈ F ∧ normalizedTrace (K n) Ω x = 0 := by
-  simp [normalizedTraceToLevelKer]
+      x ∈ F ∧ normalizedTrace (K n) Ω x = 0 :=
+  mem_normalizedTraceToLevelKerWithin_iff p n (F).toSubmodule
 
 local instance (n : ℕ) : CompleteSpace (K n) :=
   FiniteDimensional.completeSpace ℚ_[p] (K n)
