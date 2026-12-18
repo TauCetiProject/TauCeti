@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Order.Hom.Set
 
@@ -45,6 +45,9 @@ separately is not stated there.
   sign c` when `f → c ≠ 0` and `g → 0⁺`.
 * `TauCeti.arctan_corner_sum_eq_two_mul_pi_mul_I`: the four corner angles of a rectangle straddling
   the imaginary axis sum to a full turn.
+* `TauCeti.exists_contDiff_range_eq_ball_surjective_fderiv`: the coordinatewise rescaled arctangent
+  `s ↦ (2 ε / π) arctan (s i)` is an analytic map of `ι → ℝ` onto the ball `‖t‖ < ε` of the sup
+  norm whose derivative is onto at every point.
 -/
 
 public section
@@ -211,5 +214,53 @@ theorem arctan_corner_sum_eq_two_mul_pi_mul_I {c B T : ℝ} (hc : 0 < c) (hB : 0
   rw [neg_div, Real.arctan_neg, div_neg, Real.arctan_neg]
   push_cast
   linear_combination (2 * I) * hc' + (2 * I) * hB'
+
+open scoped ContDiff in
+/-- The coordinatewise rescaled arctangent `s ↦ (2 ε / π) arctan (s i)` is an analytic map of
+`ι → ℝ` onto the ball `‖t‖ < ε` of the sup norm whose derivative is onto at every point. It turns a
+family of maps that is submersive in the parameters on that ball into one that is submersive at
+every parameter. -/
+theorem exists_contDiff_range_eq_ball_surjective_fderiv {ι : Type*} [Fintype ι] {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ σ : (ι → ℝ) → ι → ℝ, ContDiff ℝ ω σ ∧ Set.range σ = Metric.ball 0 ε ∧
+      ∀ s, Function.Surjective (fderiv ℝ σ s) := by
+  set c : ℝ := 2 * ε / π with hc_def
+  have hcpos : 0 < c := by positivity
+  have hcε : c * (π / 2) = ε := by
+    have := Real.pi_ne_zero
+    rw [hc_def]
+    field_simp
+  -- `σ s = (c arctan (s i))ᵢ` and its diagonal derivative `L s`, with entries `c / (1 + s i ^ 2)`.
+  let σ : (ι → ℝ) → ι → ℝ := fun s i ↦ c * Real.arctan (s i)
+  let L : (ι → ℝ) → (ι → ℝ) →L[ℝ] ι → ℝ := fun s ↦
+    ContinuousLinearMap.pi fun i ↦ (c * (1 + s i ^ 2)⁻¹) • ContinuousLinearMap.proj i
+  have hσL (s : ι → ℝ) : HasFDerivAt σ (L s) s := hasFDerivAt_pi.2 fun i ↦ by
+    -- Elaborated without the expected type, which would split `c * arctan (s i)` at the product.
+    have h :=
+      ((Real.hasDerivAt_arctan' (s i)).const_mul c).comp_hasFDerivAt s
+        (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : ι ↦ ℝ) i s)
+    exact h
+  -- `σ` takes values in the ball, and every time in the ball is `σ` of its rescaled tangent.
+  have hσball (s : ι → ℝ) : σ s ∈ Metric.ball 0 ε := by
+    rw [mem_ball_zero_iff, pi_norm_lt_iff hε]
+    intro i
+    rw [Real.norm_eq_abs, abs_lt]
+    have h₁ := Real.neg_pi_div_two_lt_arctan (s i)
+    have h₂ := Real.arctan_lt_pi_div_two (s i)
+    constructor <;> nlinarith
+  refine ⟨σ, contDiff_pi.2 fun i ↦ contDiff_const.mul
+    (Real.contDiff_arctan.comp (contDiff_apply ℝ (fun _ ↦ ℝ) i)),
+    (Set.range_subset_iff.2 hσball).antisymm fun t ht ↦ ?_, fun s w ↦ ?_⟩
+  · refine ⟨fun i ↦ Real.tan (t i / c), funext fun i ↦ ?_⟩
+    have hti := (pi_norm_lt_iff hε).1 (mem_ball_zero_iff.1 ht) i
+    rw [Real.norm_eq_abs, abs_lt] at hti
+    simp only [σ]
+    rw [Real.arctan_tan (by rw [lt_div_iff₀ hcpos]; nlinarith)
+      (by rw [div_lt_iff₀ hcpos]; nlinarith)]
+    field_simp
+  · rw [(hσL s).fderiv]
+    exact ⟨fun i ↦ (c * (1 + s i ^ 2)⁻¹)⁻¹ * w i, funext fun i ↦ by
+      have : c * (1 + s i ^ 2)⁻¹ ≠ 0 := by positivity
+      exact mul_inv_cancel_left₀ this (w i)⟩
 
 end TauCeti

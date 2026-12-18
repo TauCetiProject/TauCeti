@@ -9,12 +9,12 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Automorphism
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Automorphism
 
 /-!
-# Gluing local isomorphisms of symplectic toric manifolds
+# Gluing local isomorphisms of symplectic toric manifolds over the polytope
 
 Let a torus `G` act on two symplectic manifolds `(M₁, σ₁)` and `(M₂, σ₂)` with moment maps `μ₁`
 and `μ₂`, where `M₁` is a symplectic toric manifold: compact, connected, with an effective action
@@ -22,23 +22,22 @@ and `dim M₁ = 2 dim G`. Call a map `Φ : M₁ → M₂` a *local isomorphism o
 when at every point of `μ₁⁻¹(U)` it is smooth, pulls `σ₂` back to `σ₁`, commutes with the action
 and satisfies `μ₂ ∘ Φ = μ₁`. Delzant's classification proves uniqueness by building local
 isomorphisms over the pieces of a cover of the moment polytope `Δ = conv μ₁(M₁)` and gluing them.
-This file proves the gluing step for two pieces whose overlap is star-convex with respect to a point
-of the interior of `Δ`. The overlap may meet the boundary of `Δ`, where the stabilizers are
-nontrivial.
+This file proves the gluing step for two pieces whose overlap meets the interior of `Δ` in a
+star-convex set. The overlap may meet the boundary of `Δ`, as the overlaps of the pieces around
+the faces of `Δ` do.
 
 **Comparison over the overlap.** Let `Φ` be a local isomorphism over `U`, and let `Ψ` be a partial
-diffeomorphism which is one on its source. If `W ⊆ U` is open and star-convex with respect to a
-point of the interior of `Δ`, and the target of `Ψ` contains `μ₂⁻¹(W)`, then `Ψ⁻¹ ∘ Φ` is an
-automorphism of `M₁` over `W`. Over every closed subset `K ⊆ W` such an automorphism is a moment
-twist `x ↦ exp (k (μ₁ x)) • x` (`TauCeti.momentTwist`) by the gradient `k` of a smooth function `F`
-on `𝔤*`, by the classification of automorphisms over star-convex sets
-(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`). So `Φ = Ψ ∘ φ_k` over `K`
+diffeomorphism which is one on its source. If `W ⊆ U` is open, `W ∩ interior Δ` is star-convex,
+and the target of `Ψ` contains `μ₂⁻¹(W)`, then `Ψ⁻¹ ∘ Φ` is an automorphism of `M₁` over `W`.
+Such an automorphism is a moment twist `x ↦ exp (k (μ₁ x)) • x` (`TauCeti.momentTwist`) by the
+gradient `k` of a smooth function `F` on `W`, by the classification of automorphisms
+(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`, in the
+namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`). So `Φ = Ψ ∘ φ_k` over `W`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`).
 
-**Cutting off the twist.** Multiplying `F` by a smooth function which is `1` near `K` and vanishes
-outside a closed subset of `W` gives a function on all of `𝔤*` whose gradient `k'` is smooth, equal
-to `k` near `K` and zero outside a closed subset of `W`
+**Cutting off the twist.** Multiplying `F` by a smooth function which is `1` near a closed subset
+`K ⊆ W` and vanishes outside a closed subset of `W` gives a function on all of `𝔤*` whose gradient
+`k'` is smooth, equal to `k` near `K` and zero outside a closed subset of `W`
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`, in
 `TauCeti.Analysis.Calculus.DifferentialForm.Gradient`). Its moment twist `φ_k'` is
 defined on all of `M₁`, preserves `σ₁` and `μ₁`, commutes with the action, agrees with `φ_k` over
@@ -50,22 +49,30 @@ closures in `U` and `V`, and take `K = cl A' ∩ cl B'`. The map `Θ` equal to `
 `Ψ ∘ φ_k'` elsewhere is, near every point over `A' ∪ B'`, equal to `Φ` or to `Ψ ∘ φ_k'`, since the
 two agree over `A' ∩ B' ⊆ K`. Hence `Θ` is a local isomorphism over the neighbourhood `A' ∪ B'` of
 `A ∪ B` which equals `Φ` near `A` and `Ψ` near `B \ U`
-(`exists_gluing_of_starConvex`, in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`).
+(`exists_gluing_of_starConvex_inter_interior_convexHull_range`, in the namespace
+`TauCeti.SmoothTwoForm.HamiltonianTorusData`).
+
+The star-convexity of `W ∩ interior Δ` is what makes the comparison a single twist over all of
+`W`: near each point of `W` the automorphism is a twist, and the local twists are matched to one
+twist over the connected free part `W ∩ interior Δ`. For instance, two pieces which are convex
+neighbourhoods of points of `Δ` have a convex overlap, whose intersection with `interior Δ` is
+convex.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`: a local
   isomorphism `Φ` over `W` and a partial diffeomorphism `Ψ` which is one on its source, with
-  target containing `μ₂⁻¹(W)`, differ by a moment twist by a gradient over every closed subset of
-  an open set `W` star-convex with respect to an interior point of the polytope.
+  target containing `μ₂⁻¹(W)`, differ by a moment twist by a gradient over an open set `W` meeting
+  the interior of the polytope in a star-convex set.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_eqOn_eqOn_of_eqOn_inter`: two maps which
   are local isomorphisms over open sets `P` and `Q` of `𝔤*` and agree over `P ∩ Q` glue to a local
   isomorphism over `P ∪ Q`.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_gluing_of_starConvex`: a local isomorphism
-  `Φ` over `U` and a partial diffeomorphism `Ψ` which is one on its source, with source containing
-  `μ₁⁻¹(V)` and target containing `μ₂⁻¹(U ∩ V)`, where `U ∩ V` is star-convex with respect to an
-  interior point of the polytope, glue to a local isomorphism over a neighbourhood of any closed
-  sets `A ⊆ U` and `B ⊆ V`.
+* `exists_gluing_of_starConvex_inter_interior_convexHull_range`, in the namespace
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: a local isomorphism `Φ` over `U` and a partial
+  diffeomorphism `Ψ` which is one on its source, with source containing `μ₁⁻¹(V)` and target
+  containing `μ₂⁻¹(U ∩ V)`, where `U ∩ V` meets the interior of the polytope in a star-convex
+  set, glue to a local isomorphism over a neighbourhood of any closed sets `A ⊆ U` and
+  `B ⊆ V`.
 
 ## References
 
@@ -107,20 +114,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {σ₁ : SmoothTwoForm 𝓘(ℝ, E₁) M₁} {μ₁ : M₁ → Module.Dual ℝ (GroupLieAlgebra I G)}
   {σ₂ : SmoothTwoForm 𝓘(ℝ, E₂) M₂} {μ₂ : M₂ → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **Two local isomorphisms differ by a moment twist over a star-convex set.** Let a torus `G` act
-smoothly and effectively on a compact connected symplectic manifold `(M₁, σ₁)` without boundary,
-preserving `σ₁`, with moment map `μ₁` and `dim M₁ = 2 dim G`, and let `W` be an open subset of
-`𝔤*`, star-convex with respect to a point `c₀` of the interior of its moment polytope. Let
-`Φ : M₁ → M₂` be smooth, `G`-equivariant, pull `σ₂` back to `σ₁` and satisfy `μ₂ ∘ Φ = μ₁` over
-`W`, and let `Ψ` be a partial diffeomorphism with these properties on its source, whose target
-contains `μ₂⁻¹(W)`. Then for every closed set `K ⊆ W` there are a smooth `k : 𝔤* → 𝔤` and a
-function `F` on `𝔤*` with `dF_c = (b ↦ b (k c))` such that `Φ x = Ψ (exp (k (μ₁ x)) • x)` over
-`K`. -/
+/-- **Two local isomorphisms differ by a moment twist.** Let a torus `G` act smoothly and
+effectively on a compact connected symplectic manifold `(M₁, σ₁)` without boundary, preserving
+`σ₁`, with moment map `μ₁` and `dim M₁ = 2 dim G`, and let `W` be an open set of `𝔤*` meeting the
+interior of its moment polytope in a star-convex set; `W` may meet the boundary of the polytope.
+Let `Φ : M₁ → M₂` be smooth, `G`-equivariant, pull `σ₂` back to `σ₁` and satisfy `μ₂ ∘ Φ = μ₁`
+over `W`, and let `Ψ` be a partial diffeomorphism with these properties on its source, whose
+target contains `μ₂⁻¹(W)`.
+Then there are smooth `k : 𝔤* → 𝔤` and `F` on `W` with `dF_c = (b ↦ b (k c))` such
+that `Φ x = Ψ (exp (k (μ₁ x)) • x)` over `W`. -/
 theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusData μ₁)
     (hσ₁ : σ₁.IsSymplectic) (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
-    {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {c₀ : StrongDual ℝ E} (hWc : StarConvex ℝ c₀ W)
-    (hc₀ : c₀ ∈ interior (convexHull ℝ
-      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E)))) {Φ : M₁ → M₂}
+    {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {c₀ : StrongDual ℝ E}
+    (hWc : StarConvex ℝ c₀ (W ∩ interior (convexHull ℝ
+      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E))))) {Φ : M₁ → M₂}
     (hΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W →
       ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ x)
     (hΦσ : σ₁.IsSymplecticMapOn σ₂ Φ
@@ -132,12 +139,12 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
     (hΨt : (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.target)
     (hΨg : ∀ g : G, ∀ x ∈ Ψ.source, g • x ∈ Ψ.source ∧ Ψ (g • x) = g • Ψ x)
     (hΨσ : σ₁.IsSymplecticMapOn σ₂ Ψ Ψ.source)
-    (hμΨ : ∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x) {K : Set (StrongDual ℝ E)} (hK : IsClosed K)
-    (hKW : K ⊆ W) :
-    ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiff ℝ ∞ k ∧
-      (∀ c, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
+    (hμΨ : ∀ x ∈ Ψ.source, μ₂ (Ψ x) = μ₁ x) :
+    ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiffOn ℝ ∞ k W ∧
+      ContDiffOn ℝ ∞ F W ∧
+      (∀ c ∈ W, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
       EqOn Φ (Ψ ∘ momentTwist I G μ₁ k)
-        ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' K) := by
+        ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' W) := by
   -- Over `W`, `Φ` lands in the target of `Ψ`, so `K = Ψ⁻¹ ∘ Φ` is an automorphism of `M₁`.
   have hri {y : M₂} (hy : y ∈ Ψ.target) : Ψ (Ψ.symm y) = y := Ψ.right_inv hy
   have hli {x : M₁} (hx : x ∈ Ψ.source) : Ψ.symm (Ψ x) = x := Ψ.left_inv hx
@@ -162,13 +169,15 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
     obtain ⟨hgs, hgΨ⟩ := hΨg g _ (hs hx)
     rw [hri (ht hx)] at hgΨ
     rw [hΦg x hx, ← hgΨ, hli hgs]
-  obtain ⟨k, F, hk, hF, hEq⟩ :=
-    exists_hasFDerivAt_eqOn_momentTwist_of_starConvex h₁ hσ₁ hdim₁ hW hWc hc₀ (Φ := Ψ.symm ∘ Φ)
+  obtain ⟨k, F, hk, hFs, hF, hEq⟩ :=
+    h₁.exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range hσ₁ hdim₁
+      hW hWc
+      (Φ := Ψ.symm ∘ Φ)
       (fun x hx ↦ (Ψ.symm.contMDiffOn.contMDiffAt (Ψ.open_target.mem_nhds (ht hx))).comp x
         (hΦ x hx)) (fun _ hx ↦ hKσ.apply hx) hKg
-      (fun x hx ↦ by rw [comp_apply, ← hμΨ _ (hs hx), hri (ht hx), hμΦ x hx]) hK hKW
-  refine ⟨k, F, hk, hF, fun x hx ↦ ?_⟩
-  rw [comp_apply, ← hEq hx, comp_apply, hri (ht (hKW hx))]
+      (fun x hx ↦ by rw [comp_apply, ← hμΨ _ (hs hx), hri (ht hx), hμΦ x hx])
+  refine ⟨k, F, hk, hFs, hF, fun x hx ↦ ?_⟩
+  rw [comp_apply, ← hEq hx, comp_apply, hri (ht hx)]
 
 omit [CompactSpace G] [PreconnectedSpace G] [T2Space M₁] [CompactSpace M₁]
   [PreconnectedSpace M₁] [FaithfulSMul G M₁] [MulAction G M₂] in
@@ -254,21 +263,20 @@ theorem exists_eqOn_eqOn_of_eqOn_inter (h₁ : σ₁.HamiltonianTorusData μ₁)
 /-- **Gluing two local isomorphisms of a symplectic toric manifold.** Let a torus `G` act smoothly
 and effectively on a compact connected symplectic manifold `(M₁, σ₁)` without boundary, preserving
 `σ₁`, with moment map `μ₁` and `dim M₁ = 2 dim G`. Let `U` and `V` be open subsets of `𝔤*` whose
-intersection is star-convex with respect to a point `c₀` of the interior of the moment polytope;
-the intersection may meet the boundary of the polytope. Let `Φ : M₁ → M₂` be smooth,
-`G`-equivariant, pull `σ₂` back to `σ₁` and satisfy `μ₂ ∘ Φ = μ₁` over `U`, and let `Ψ` be a
-partial diffeomorphism with these properties on its source, which contains `μ₁⁻¹(V)`, and whose
-target contains `μ₂⁻¹(U ∩ V)`.
+intersection meets the interior of the moment polytope in a star-convex set; the intersection may
+meet the boundary of the polytope. Let `Φ : M₁ → M₂` be smooth, `G`-equivariant, pull `σ₂` back to
+`σ₁` and satisfy `μ₂ ∘ Φ = μ₁` over `U`, and let `Ψ` be a partial diffeomorphism with these
+properties on its source, which contains `μ₁⁻¹(V)`, and whose target contains `μ₂⁻¹(U ∩ V)`.
 
 Then for closed sets `A ⊆ U` and `B ⊆ V` there is a map `Θ : M₁ → M₂` with these properties over
 an open neighbourhood `O` of `A ∪ B` which equals `Φ` over an open neighbourhood `O_A` of `A` and
 `Ψ` over an open neighbourhood `O_B` of `B \ U`. -/
-theorem exists_gluing_of_starConvex
+theorem exists_gluing_of_starConvex_inter_interior_convexHull_range
     (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁ : σ₁.IsSymplectic)
     (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E) {U V : Set (StrongDual ℝ E)} (hU : IsOpen U)
-    (hV : IsOpen V) {c₀ : StrongDual ℝ E} (hUVc : StarConvex ℝ c₀ (U ∩ V))
-    (hc₀ : c₀ ∈ interior (convexHull ℝ
-      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E)))) {Φ : M₁ → M₂}
+    (hV : IsOpen V) {c₀ : StrongDual ℝ E}
+    (hUVc : StarConvex ℝ c₀ (U ∩ V ∩ interior (convexHull ℝ
+      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E))))) {Φ : M₁ → M₂}
     (hΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ U →
       ContMDiffAt 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Φ x)
     (hΦσ : σ₁.IsSymplecticMapOn σ₂ Φ
@@ -296,20 +304,17 @@ theorem exists_gluing_of_starConvex
       EqOn Θ Φ ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' O_A) ∧
       EqOn Θ Ψ ((fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)) ⁻¹' O_B) := by
   set p : M₁ → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ₁ x)
-  -- Shrink `U` and `V` to neighbourhoods `A'` of `A` and `B'` of `B`. Over `cl A' ∩ cl B'`,
-  -- `Φ = Ψ ∘ φ_k` for the gradient `k` of a smooth `F`.
+  -- Over `U ∩ V`, `Φ = Ψ ∘ φ_k` for the gradient `k` of a smooth `F`.
+  obtain ⟨k, F, hk, -, hF, hEq⟩ := h₁.exists_hasFDerivAt_eqOn_comp_momentTwist hσ₁ hdim₁
+    (hU.inter hV) hUVc (fun x hx ↦ hΦ x hx.1) (hΦσ.mono fun _ hx ↦ hx.1)
+    (fun x hx ↦ hΦg x hx.1) (fun x hx ↦ hμΦ x hx.1) Ψ hΨt hΨg hΨσ hμΨ
+  -- Shrink `U` and `V` to neighbourhoods `A'` of `A` and `B'` of `B`, and cut `k` off to a
+  -- gradient `k'` on `𝔤*` equal to `k` over `cl A' ∩ cl B'` and to `0` off a closed `D ⊆ U ∩ V`.
   obtain ⟨A', hA', hAA', hA'U⟩ := normal_exists_closure_subset hA hU hAU
   obtain ⟨B', hB', hBB', hB'V⟩ := normal_exists_closure_subset hB hV hBV
-  obtain ⟨k, F, hk, hF, hEq⟩ := h₁.exists_hasFDerivAt_eqOn_comp_momentTwist hσ₁ hdim₁
-    (hU.inter hV) hUVc hc₀ (fun x hx ↦ hΦ x hx.1) (hΦσ.mono fun _ hx ↦ hx.1)
-    (fun x hx ↦ hΦg x hx.1) (fun x hx ↦ hμΦ x hx.1) Ψ hΨt hΨg hΨσ hμΨ
-    (isClosed_closure.inter isClosed_closure) (inter_subset_inter hA'U hB'V)
-  -- Cut `k` off to a gradient `k'` on `𝔤*` equal to `k` near `cl A' ∩ cl B'` and to `0` off a
-  -- closed `D ⊆ U ∩ V`.
   obtain ⟨k', F', N, D, -, hKN, hD, hDW, hk', hF', hkN, hk'D⟩ :=
     exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed (hU.inter hV)
-      (isClosed_closure.inter isClosed_closure) (inter_subset_inter hA'U hB'V) hk.contDiffOn
-      fun c _ ↦ hF c
+      (isClosed_closure.inter isClosed_closure) (inter_subset_inter hA'U hB'V) hk hF
   set T := momentTwist I G μ₁ k'
   have hTapp (x : M₁) :
       T x = mulInvariantExp (I := I) (G := G) (k' (p x) : GroupLieAlgebra I G) • x :=
@@ -329,7 +334,7 @@ theorem exists_gluing_of_starConvex
         apply_momentTwist_eq h₁.apply_smul_eq]⟩)
     (hΨTσ.mono fun _ hx ↦ hTs (hB'V (subset_closure hx)))
     (fun x hxA hxB ↦ by
-      rw [hEq ⟨subset_closure hxA, subset_closure hxB⟩, comp_apply, comp_apply,
+      rw [hEq ⟨hA'U (subset_closure hxA), hB'V (subset_closure hxB)⟩, comp_apply, comp_apply,
         momentTwist_apply, hTapp, hkN (hKN ⟨subset_closure hxA, subset_closure hxB⟩)])
   refine ⟨Θ, A' ∪ B', A', B' ∩ (closure A')ᶜ ∩ Dᶜ, hA'.union hB', union_subset_union hAA' hBB',
     hA', hAA', (hB'.inter isClosed_closure.isOpen_compl).inter hD.isOpen_compl,

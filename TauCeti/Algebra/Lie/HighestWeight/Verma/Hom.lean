@@ -40,6 +40,8 @@ simple roots are built from these results in
   is right multiplication by an element of `U(n⁻)`**.
 * `TauCeti.VermaModule.injective_of_ne_zero`: **a nonzero homomorphism between Verma modules is
   injective**.
+* `TauCeti.IsHighestWeightVector.injective_lift`: a highest weight vector of `M(lam)` of weight
+  `mu` embeds `M(mu)` in `M(lam)`.
 
 ## References
 
@@ -131,5 +133,16 @@ theorem VermaModule.injective_of_ne_zero {φ : VermaModule b mu →ₗ⁅K,L⁆ 
   obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b mu).surjective m
   rw [φ.apply_universalEnvelopingEquivVermaModule, LinearEquiv.map_eq_zero_iff, mul_eq_zero] at hm
   rw [hm.resolve_right hy₀, map_zero]
+
+/-- **A highest weight vector of a Verma module embeds a Verma module.** If `w ∈ M(lam)` is a
+highest weight vector of weight `mu`, the morphism `M(mu) → M(lam)` carrying `v_mu` to `w` is
+injective. -/
+theorem IsHighestWeightVector.injective_lift {w : VermaModule b lam}
+    (hw : IsHighestWeightVector b mu w) :
+    Function.Injective (VermaModule.lift b mu w hw.lie_eq_smul
+      fun _ hx ↦ hw.lie_eq_zero_of_mem_positiveNilradical hx) :=
+  VermaModule.injective_of_ne_zero fun h ↦ hw.ne_zero <| by
+    rw [← VermaModule.lift_apply_vermaGenerator (b := b) (lam := mu) w hw.lie_eq_smul
+      (fun _ hx ↦ hw.lie_eq_zero_of_mem_positiveNilradical hx), h, zero_apply]
 
 end TauCeti

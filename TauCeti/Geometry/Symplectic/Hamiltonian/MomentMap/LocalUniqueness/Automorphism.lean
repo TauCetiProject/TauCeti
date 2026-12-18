@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Slice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
+import TauCeti.Analysis.Calculus.ContDiff.Gluing
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.FDeriv
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
@@ -21,10 +21,9 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.GroupTheory.GroupAction.Free
-import TauCeti.Topology.ContinuousOn.Dense
 
 /-!
-# Automorphisms of a symplectic toric manifold near any moment value and over star-convex sets
+# Automorphisms of a symplectic toric manifold over neighbourhoods of moment values
 
 Let a torus `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)`
 without boundary, preserving `σ`, with moment map `μ : M → 𝔤*` and `dim M = 2 dim G`: a
@@ -44,6 +43,19 @@ free (`exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range` 
 stabilizers are proper nontrivial subtori. In the uniqueness half of Delzant's classification, two
 local isomorphisms of toric manifolds over overlapping open sets differ by such an automorphism
 over the overlap, and the overlaps meet the boundary of the polytope.
+
+**One twist over a whole set.** If `W` is open and `W ∩ interior Δ` is star-convex, the local
+twists combine to one twist by the gradient of a smooth function on all of `W`
+(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`, in the
+namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`). Over `W ∩ interior Δ`, `Φ` is the twist
+of one gradient `∇F₀`. Near each value `a ∈ W ∩ Δ`, `Φ` is the twist of a gradient `∇F_a`; at the
+interior points near `a` the two twists move every point by the same element, as the action is
+free there, so `∇F₀ - ∇F_a` is a continuous map into the discrete kernel of `exp`, hence a
+constant `d`. Then `F_a + ⟨·, d⟩` (the linear function `c ↦ c d`) plus a constant equals `F₀` at
+these interior points. Since the action is free on a dense set, the interior of `Δ` is dense in
+`Δ`, so the normalized local potentials agree with each other on `Δ`, and a partition of unity
+glues them into one smooth function on `W` whose gradient on `Δ` is that of the local potentials
+(`TauCeti.exists_contDiffOn_eqOn_fderiv_eqOn_of_eqOn_interior`).
 
 **The model near a vertex.** Let `p` be a fixed point, with value `v = μ(p)`. In the weight chart
 at `p` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`) the torus acts on `ℂⁿ` by
@@ -74,30 +86,14 @@ diffeomorphism `Ψ` from a neighbourhood of the orbit of `x` onto a neighbourhoo
 of `s`, a moment twist by the model near the vertex, and conjugating back makes `Φ` a moment twist
 near `a`.
 
-**Over star-convex sets of moment values.** Let `W` be open and star-convex with respect to a point
-`c₀` of the interior of `Δ`. Over every closed subset `K ⊆ W`, an automorphism `Φ` over `W` is the
-moment twist by the gradient of one smooth function on all of `𝔤*`
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_momentTwist_of_starConvex`).
-Over `W ∩ int Δ`, which is star-convex with respect to `c₀` and consists of free orbits, `Φ` is the
-twist by a gradient `k₀ = ∇F₀`. Near a value `c ∈ W ∩ Δ`, on a ball `B`, it is the twist by a
-gradient `k = ∇F`. Over the convex set `B ∩ int Δ` of free orbits, `k - k₀` is a continuous map into
-the discrete kernel of `exp`, hence a constant period `λ`; subtracting `λ` from `k`, and the linear
-function `λ` and a constant from `F`, makes `k = k₀` and `F = F₀` there. Since `Δ` is the closure of
-its interior, two such local functions then agree to first order at every common point of `Δ`. So
-they glue, by a partition of unity on the closed set `K ∩ Δ`, to a smooth function on `𝔤*` with the
-same derivative at every point of `K ∩ Δ`
-(`TauCeti.exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion`), and `μ` takes its values in
-`Δ`. In Delzant's classification two local isomorphisms over overlapping open sets differ by such
-an automorphism, so this is what gluing them across the boundary of the polytope needs.
-
 ## Main results
 
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_mem_hasFDerivAt_eqOn_momentTwist`:
   automorphisms of a symplectic toric manifold over an open set of moment values are, near every
   value, moment twists by gradients.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_momentTwist_of_starConvex`:
-  over a closed subset of an open set of moment values, star-convex with respect to an interior
-  point of the polytope, they are moment twists by the gradient of one smooth function.
+* `exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`, in the
+  namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`: over an open set meeting the interior of
+  the polytope in a star-convex set, they are moment twists by one gradient on the whole set.
 
 ## References
 
@@ -496,225 +492,170 @@ theorem exists_mem_hasFDerivAt_eqOn_momentTwist (h : σ.HamiltonianTorusData μ)
   have hxV' : μ' x ∈ V := hxd ▸ hxV
   exact ⟨V, hV, hxV', fun c hc ↦ (hVU hc).1, k, F, hk, hF, hkF, hEq⟩
 
+/-! ### Automorphisms over sets meeting the interior of the polytope in a star-convex set -/
 
-/-! ### Automorphisms over star-convex sets of moment values -/
+/-- Over a preconnected set `S` of interior values of the moment polytope, where the action is
+free, two continuous maps `k₀` and `k` with the same moment twist differ by a constant `d` with
+`exp d = 1`. -/
+private theorem exists_eqOn_add_of_eqOn_momentTwist (h : σ.HamiltonianTorusData μ)
+    (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E) {S : Set (StrongDual ℝ E)}
+    (hS : IsPreconnected S) (hSΔ : S ⊆ interior (convexHull ℝ
+      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))))
+    {k₀ k : StrongDual ℝ E → E} (hk₀ : ContinuousOn k₀ S) (hk : ContinuousOn k S)
+    (hEq : EqOn (momentTwist I G μ k₀) (momentTwist I G μ k)
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' S))
+    {c₁ : StrongDual ℝ E} (hc₁ : c₁ ∈ S) :
+    ∃ d : E, mulInvariantExp (I := I) (G := G) (d : GroupLieAlgebra I G) = 1 ∧
+      EqOn k₀ (fun c ↦ k c + d) S := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  set μ' : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
+  have hΔ : convexHull ℝ (range μ') = range μ' :=
+    (h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq
+  -- The action is free over `S`, so the two twists move each point by the same element.
+  have hexp (c : StrongDual ℝ E) (hc : c ∈ S) :
+      mulInvariantExp (I := I) (G := G) (k₀ c : GroupLieAlgebra I G) =
+        mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) := by
+    obtain ⟨y, rfl⟩ : c ∈ range μ' := hΔ ▸ interior_subset (hSΔ hc)
+    have hy := hEq hc
+    rw [momentTwist_apply, momentTwist_apply] at hy
+    exact MulAction.smul_left_injective_of_stabilizer_eq_bot
+      (h.toIsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range hσ h.mpullback_smul
+        hdim.le (hSΔ hc)) hy
+  -- So `k₀ - k` is a continuous map from `S` into the kernel of `exp`, hence constant.
+  have hadd (v w : E) : mulInvariantExp (I := I) (G := G) ((v + w : E) : GroupLieAlgebra I G) =
+      mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G) *
+        mulInvariantExp (I := I) (G := G) (w : GroupLieAlgebra I G) :=
+    GroupLieAlgebra.mulInvariantExp_add (I := I) (G := G) v w
+  have hd : mulInvariantExp (I := I) (G := G) ((k₀ c₁ - k c₁ : E) : GroupLieAlgebra I G) = 1 := by
+    rw [sub_eq_add_neg, hadd, hexp c₁ hc₁, ← hadd, add_neg_cancel]
+    exact mulInvariantExp_zero (I := I) (G := G)
+  refine ⟨k₀ c₁ - k c₁, hd,
+    (isCoveringMap_mulInvariantExp (I := I) (G := G)).eqOn_of_comp_eqOn hS hk₀
+      (hk.add continuousOn_const) (fun c hc ↦ ?_) hc₁ (by simp)⟩
+  simp only [comp_apply, hadd, hd, mul_one, hexp c hc]
 
-omit [TopologicalSpace M] [CompactSpace G] [PreconnectedSpace G] [T2Space M] [CompactSpace M]
-  [PreconnectedSpace M] [FaithfulSMul G M] in
-/-- **Twists by gradients over a set of free orbits differ by a period.** Let `Φ` be the moment
-twist by smooth gradients `k = ∇F` and `k₀ = ∇F₀` over a preconnected open set `O` of moment values,
-all attained by points with trivial stabilizer. Then `k - k₀` is a constant `λ` with `exp λ = 1` on
-`O`, and `F - F₀ - λ` is constant on `O`. -/
-private theorem exists_mulInvariantExp_eq_one_eqOn_sub {O : Set (StrongDual ℝ E)} (hO : IsOpen O)
-    (hOc : IsPreconnected O)
-    (hOμ : ∀ c ∈ O, ∃ y : M, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) = c ∧
-      MulAction.stabilizer G y = ⊥)
-    {Φ : M → M} {k k₀ : StrongDual ℝ E → E} {F F₀ : StrongDual ℝ E → ℝ}
-    (hk : ContinuousOn k O) (hk₀ : ContinuousOn k₀ O)
-    (hF : ∀ c ∈ O, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c)
-    (hF₀ : ∀ c ∈ O, HasFDerivAt F₀ (NormedSpace.inclusionInDoubleDual ℝ E (k₀ c)) c)
-    (hΦ : EqOn Φ (momentTwist I G μ k)
-      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' O))
-    (hΦ₀ : EqOn Φ (momentTwist I G μ k₀)
-      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' O)) :
-    ∃ (l : E) (a : ℝ), mulInvariantExp (I := I) (G := G) (l : GroupLieAlgebra I G) = 1 ∧
-      (∀ c ∈ O, k c = k₀ c + l) ∧
-      ∀ c ∈ O, F c = F₀ c + NormedSpace.inclusionInDoubleDual ℝ E l c + a := by
-  -- At a point over `c ∈ O`, `Φ` moves by `exp (k c)` and by `exp (k₀ c)`, which therefore agree.
-  have hexp (c : StrongDual ℝ E) (hc : c ∈ O) :
-      mulInvariantExpAddMonoidHom I G (k c - k₀ c) = 0 := by
-    obtain ⟨y, rfl, hy⟩ := hOμ c hc
-    have h₁ := hΦ hc
-    rw [hΦ₀ hc, momentTwist_apply, momentTwist_apply] at h₁
-    rw [map_sub, mulInvariantExpAddMonoidHom_apply, mulInvariantExpAddMonoidHom_apply,
-      MulAction.smul_left_injective_of_stabilizer_eq_bot hy h₁, sub_self]
-  rcases O.eq_empty_or_nonempty with rfl | ⟨c₁, hc₁⟩
-  · exact ⟨0, 0, mulInvariantExp_zero, by simp, by simp⟩
-  -- `k - k₀` is a continuous map into the discrete kernel of `exp`, hence constant.
-  set l := k c₁ - k₀ c₁
-  have hl (c : StrongDual ℝ E) (hc : c ∈ O) : k c - k₀ c = l :=
-    hOc.constant_of_mapsTo (SetLike.isDiscrete_iff_discreteTopology.mpr
-        (discreteTopology_ker_mulInvariantExpAddMonoidHom (I := I) (G := G)))
-      (hk.sub hk₀) (fun c' hc' ↦ hexp c' hc') hc hc₁
-  have hkl (c : StrongDual ℝ E) (hc : c ∈ O) : k c = k₀ c + l := by
-    rw [← hl c hc, add_sub_cancel]
-  -- `F` and `F₀ + λ` have the same derivative on the preconnected open set `O`.
-  obtain ⟨a, ha⟩ := hO.exists_eq_add_of_fderiv_eq hOc (g := fun c ↦
-      F₀ c + NormedSpace.inclusionInDoubleDual ℝ E l c)
-    (fun c hc ↦ (hF c hc).differentiableAt.differentiableWithinAt)
-    (fun c hc ↦ ((hF₀ c hc).fun_add (NormedSpace.inclusionInDoubleDual ℝ E l).hasFDerivAt)
-      |>.differentiableAt.differentiableWithinAt)
-    fun c hc ↦ by
-      rw [(hF c hc).fderiv, ((hF₀ c hc).fun_add
-        (NormedSpace.inclusionInDoubleDual ℝ E l).hasFDerivAt).fderiv, hkl c hc, map_add]
-  refine ⟨l, a, ?_, hkl, fun c hc ↦ ha hc⟩
-  have h₁ : mulInvariantExpAddMonoidHom I G l = 0 := hexp c₁ hc₁
-  rwa [mulInvariantExpAddMonoidHom_apply, ofMul_eq_zero] at h₁
-
-/-- **Twists near any value agreeing with a twist over the interior.** Let `Φ` be an automorphism
-over the open set `W` of moment values which is the moment twist by a gradient `k₀ = ∇F₀` over the
-part of `W` in the interior of the moment polytope `Δ`. Then every value `c ∈ W ∩ Δ` is the centre
-of a ball `B` over which `Φ` is the moment twist by a gradient `k = ∇F` with `k = k₀` and
-`F = F₀` on `B ∩ int Δ`. -/
-private theorem exists_ball_eqOn_interior (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
-    (hdim : finrank ℝ E' = 2 * finrank ℝ E) {W : Set (StrongDual ℝ E)} (hW : IsOpen W)
-    {Φ : M → M} (hΦ : IsAutomorphismOver σ μ W Φ) {k₀ : StrongDual ℝ E → E}
+/-- Near a value `a ∈ W` of the moment map, an automorphism over `W` which is the twist of
+`k₀ = ∇F₀` over the interior points of `W` is the twist of a gradient `∇F` on a ball around `a`,
+where `F = F₀` at the interior points of the ball. -/
+private theorem exists_ball_eqOn_momentTwist_eqOn (h : σ.HamiltonianTorusData μ)
+    (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E) {W : Set (StrongDual ℝ E)}
+    (hW : IsOpen W) {Φ : M → M} (hΦW : IsAutomorphismOver σ μ W Φ) {k₀ : StrongDual ℝ E → E}
     {F₀ : StrongDual ℝ E → ℝ}
     (hk₀ : ContinuousOn k₀ (W ∩ interior (convexHull ℝ
       (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))))
     (hF₀ : ∀ c ∈ W ∩ interior (convexHull ℝ
       (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))),
       HasFDerivAt F₀ (NormedSpace.inclusionInDoubleDual ℝ E (k₀ c)) c)
-    (hΦ₀ : EqOn Φ (momentTwist I G μ k₀)
+    (hEq₀ : EqOn Φ (momentTwist I G μ k₀)
       ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' (W ∩ interior
-        (convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
-          StrongDual ℝ E))))))
-    {c : StrongDual ℝ E} (hcW : c ∈ W)
-    (hcΔ : c ∈ convexHull ℝ
-      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) :
-    ∃ r > 0, ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ),
-      ContDiffOn ℝ ∞ k (Metric.ball c r) ∧ ContDiffOn ℝ ∞ F (Metric.ball c r) ∧
-      (∀ c' ∈ Metric.ball c r, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c')) c') ∧
+        (convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))))))
+    {a : StrongDual ℝ E} (ha : a ∈ W)
+    (haΔ : a ∈ closure (interior (convexHull ℝ
+      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))))
+    (hax : a ∈ range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :
+    ∃ r > 0, Metric.ball a r ⊆ W ∧ ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ),
+      ContDiffOn ℝ ∞ F (Metric.ball a r) ∧
+      (∀ c ∈ Metric.ball a r, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
       EqOn Φ (momentTwist I G μ k)
         ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-          Metric.ball c r) ∧
-      EqOn k k₀ (Metric.ball c r ∩ interior (convexHull ℝ
-        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) ∧
-      EqOn F F₀ (Metric.ball c r ∩ interior (convexHull ℝ
+          Metric.ball a r) ∧
+      EqOn F F₀ (Metric.ball a r ∩ interior (convexHull ℝ
         (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  set μ' : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
-  have hΔ : convexHull ℝ (range μ') = range μ' :=
-    (h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq
-  obtain ⟨x, rfl⟩ : c ∈ range μ' := hΔ ▸ hcΔ
-  -- Near `μ x`, `Φ` is the moment twist by some gradient `k = ∇F`.
-  obtain ⟨V, hV, hxV, hVW, k, F, hk, hF, hkF, hEq⟩ := h.exists_mem_hasFDerivAt_eqOn_momentTwist hσ
-    hdim hW (fun y hy ↦ (hΦ y hy).1) (fun y hy ↦ (hΦ y hy).2.1) (fun y hy ↦ (hΦ y hy).2.2.1)
-    (fun y hy ↦ (hΦ y hy).2.2.2) hcW
+  obtain ⟨x, rfl⟩ := hax
+  obtain ⟨V, hV, hxV, hVW, k, F, hk, hF, hkF, hEq⟩ :=
+    h.exists_mem_hasFDerivAt_eqOn_momentTwist hσ hdim hW (fun y hy ↦ (hΦW y hy).1)
+      (fun y hy ↦ (hΦW y hy).2.1) (fun y hy ↦ (hΦW y hy).2.2.1) (fun y hy ↦ (hΦW y hy).2.2.2) ha
   obtain ⟨r, hr, hrV⟩ := Metric.isOpen_iff.1 hV _ hxV
-  have hBW : Metric.ball (μ' x) r ⊆ W := hrV.trans hVW
-  -- Over the interior points of the ball, `k` and `k₀` differ by a period `λ`.
-  obtain ⟨l, a, hl, hkl, hFl⟩ := exists_mulInvariantExp_eq_one_eqOn_sub (μ := μ) (Φ := Φ)
-    (O := Metric.ball (μ' x) r ∩ interior (convexHull ℝ (range μ')))
-    (Metric.isOpen_ball.inter isOpen_interior)
-    ((convex_ball _ _).inter (convex_convexHull ℝ _).interior).isPreconnected
-    (fun c hc ↦ by
-      obtain ⟨y, rfl⟩ : c ∈ range μ' := hΔ ▸ interior_subset hc.2
-      exact ⟨y, rfl, h.toIsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range hσ
-        h.mpullback_smul hdim.le hc.2⟩)
-    (hk.continuousOn.mono (inter_subset_left.trans hrV))
-    (hk₀.mono (inter_subset_inter_left _ hBW))
-    (fun c hc ↦ hkF c ((inter_subset_left.trans hrV) hc))
-    (fun c hc ↦ hF₀ c (inter_subset_inter_left _ hBW hc))
-    (hEq.mono (preimage_mono (inter_subset_left.trans hrV)))
-    (hΦ₀.mono (preimage_mono (inter_subset_inter_left _ hBW)))
-  -- Subtract the period from `k`, and the linear function it defines and a constant from `F`.
-  refine ⟨r, hr, fun c ↦ k c - l, fun c ↦ F c - NormedSpace.inclusionInDoubleDual ℝ E l c - a,
-    (hk.mono hrV).sub contDiffOn_const,
-    ((hF.mono hrV).sub (NormedSpace.inclusionInDoubleDual ℝ E l).contDiff.contDiffOn).sub
-      contDiffOn_const, fun c hc ↦ ?_, fun y hy ↦ ?_, fun c hc ↦ ?_, fun c hc ↦ ?_⟩
-  · rw [map_sub]
-    exact ((hkF c (hrV hc)).sub (NormedSpace.inclusionInDoubleDual ℝ E l).hasFDerivAt).sub_const a
-  · have h₁ : mulInvariantExpAddMonoidHom I G (k (μ' y) - l) =
-        mulInvariantExpAddMonoidHom I G (k (μ' y)) := by
-      rw [map_sub, mulInvariantExpAddMonoidHom_apply l, hl, ofMul_one, sub_zero]
-    simp only [mulInvariantExpAddMonoidHom_apply, EmbeddingLike.apply_eq_iff_eq] at h₁
-    rw [hEq (hrV hy), momentTwist_apply, momentTwist_apply]
-    exact congrArg (· • y) h₁.symm
-  · dsimp only
-    rw [hkl c hc, add_sub_cancel_right]
-  · dsimp only
-    rw [hFl c hc]
-    ring
+  set S := Metric.ball (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) r ∩
+    interior (convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
+      StrongDual ℝ E)))
+  have hSc : Convex ℝ S := (convex_ball _ _).inter (convex_convexHull ℝ _).interior
+  have hSW : S ⊆ W ∩ interior _ := fun c hc ↦ ⟨hVW (hrV hc.1), hc.2⟩
+  obtain ⟨c₁, hc₁⟩ := mem_closure_iff_nhds.1 haΔ _ (Metric.ball_mem_nhds _ hr)
+  -- Over `S`, `k₀ = k + d` for a constant `d` with `exp d = 1`.
+  obtain ⟨d, hd, hkd⟩ := exists_eqOn_add_of_eqOn_momentTwist h hσ hdim hSc.isPreconnected
+    inter_subset_right (hk₀.mono hSW) (hk.continuousOn.mono fun c (hc : c ∈ S) ↦ hrV hc.1)
+    (fun y hy ↦ (hEq₀ (hSW hy)).symm.trans (hEq (hrV hy.1))) hc₁
+  have hexpd (v : E) : mulInvariantExp (I := I) (G := G) ((v + d : E) : GroupLieAlgebra I G) =
+      mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G) :=
+    (GroupLieAlgebra.mulInvariantExp_add (I := I) (G := G) v d).trans (by rw [hd, mul_one])
+  -- Adjust `F` by the linear function `c ↦ c d` and a constant, so that it equals `F₀` on `S`.
+  set L := NormedSpace.inclusionInDoubleDual ℝ E d
+  set F' : StrongDual ℝ E → ℝ := fun c ↦ F c + L c + (F₀ c₁ - (F c₁ + L c₁))
+  have hF' (c : StrongDual ℝ E)
+      (hc : c ∈ Metric.ball (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) r) :
+      HasFDerivAt F' (NormedSpace.inclusionInDoubleDual ℝ E (k c + d)) c := by
+    rw [map_add]
+    exact ((hkF c (hrV hc)).add L.hasFDerivAt).add_const _
+  refine ⟨r, hr, fun c hc ↦ hVW (hrV hc), fun c ↦ k c + d, F',
+    ((hF.mono hrV).add L.contDiff.contDiffOn).add contDiffOn_const, hF', fun y hy ↦ ?_,
+    (Metric.isOpen_ball.inter isOpen_interior).eqOn_of_fderiv_eq hSc.isPreconnected
+      (fun c hc ↦ (hF' c hc.1).differentiableAt.differentiableWithinAt)
+      (fun c hc ↦ (hF₀ c (hSW hc)).differentiableAt.differentiableWithinAt)
+      (fun c hc ↦ by rw [(hF' c hc.1).fderiv, (hF₀ c (hSW hc)).fderiv, hkd hc]) hc₁
+      (by simp only [F']; ring)⟩
+  rw [hEq (hrV hy), momentTwist_apply, momentTwist_apply, hexpd]
 
-/-- **Automorphisms of a symplectic toric manifold over a star-convex set of moment values are
-moment twists by gradients.** Let a torus `G` act smoothly and effectively on a compact connected
-symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ` and
-`dim M = 2 dim G`. Let `W` be an open subset of `𝔤*`, star-convex with respect to a point `c₀` of
-the interior of the moment polytope `Δ`, and let `Φ` be smooth, preserve `σ` and `μ` and commute
-with the action at the points whose moment value lies in `W`. Then for every closed set `K ⊆ W`
-there are a smooth `k : 𝔤* → 𝔤` and a function `F` on all of `𝔤*` with differential
-`dF_c = (b ↦ b (k c))` such that `Φ y = exp (k (μ y)) • y` whenever `μ y ∈ K`. The set `W` may
-meet the boundary of `Δ`, where the stabilizers are nontrivial. -/
-theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTorusData μ)
-    (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E) {W : Set (StrongDual ℝ E)}
-    (hW : IsOpen W) {c₀ : StrongDual ℝ E} (hWc : StarConvex ℝ c₀ W)
-    (hc₀ : c₀ ∈ interior (convexHull ℝ
-      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) {Φ : M → M}
-    (hΦ : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W →
-      ContMDiffAt 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ Φ y)
-    (hΦσ : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W →
-      ∀ v w : TangentSpace 𝓘(ℝ, E') y, SmoothBundleForm.eval₂ σ (Φ y)
-        (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') Φ y v) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') Φ y w) =
-          SmoothBundleForm.eval₂ σ y v w)
-    (hΦg : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W →
-      ∀ g : G, Φ (g • y) = g • Φ y)
-    (hμΦ : ∀ y, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ W → μ (Φ y) = μ y)
-    {K : Set (StrongDual ℝ E)} (hK : IsClosed K) (hKW : K ⊆ W) :
-    ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiff ℝ ∞ k ∧
-      (∀ c, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
+/-- **Automorphisms of a symplectic toric manifold over a set meeting the interior of the polytope
+in a star-convex set are moment twists by gradients.** Let a torus `G` act smoothly and
+effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
+with moment map `μ` and `dim M = 2 dim G`, and let `W` be an open set of `𝔤*` whose intersection
+with the interior of the moment polytope `Δ = conv μ(M)` is star-convex. The set `W` may meet the
+boundary of `Δ`, where the stabilizers are nontrivial. Let `Φ` be smooth, preserve `σ` and `μ` and
+commute with the action at the points whose moment value lies in `W`. Then there are smooth
+`k : 𝔤* → 𝔤` and `F` on `W` with `dF_c = (b ↦ b (k c))` such that `Φ x = exp (k (μ x)) • x`
+whenever `μ x ∈ W`. -/
+theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range
+    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
+    {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {c₀ : StrongDual ℝ E}
+    (hWc : StarConvex ℝ c₀ (W ∩ interior (convexHull ℝ
+      (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))))) {Φ : M → M}
+    (hΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ W →
+      ContMDiffAt 𝓘(ℝ, E') 𝓘(ℝ, E') ∞ Φ x)
+    (hΦσ : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ W →
+      ∀ v w : TangentSpace 𝓘(ℝ, E') x, SmoothBundleForm.eval₂ σ (Φ x)
+        (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') Φ x v) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') Φ x w) =
+          SmoothBundleForm.eval₂ σ x v w)
+    (hΦg : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ W →
+      ∀ g : G, Φ (g • x) = g • Φ x)
+    (hμΦ : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ W → μ (Φ x) = μ x) :
+    ∃ (k : StrongDual ℝ E → E) (F : StrongDual ℝ E → ℝ), ContDiffOn ℝ ∞ k W ∧
+      ContDiffOn ℝ ∞ F W ∧
+      (∀ c ∈ W, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) ∧
       EqOn Φ (momentTwist I G μ k)
-        ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' K) := by
-  -- The proof normalizes the local twists near the values in `W ∩ Δ` against one twist over
-  -- `W ∩ int Δ`, shows that they then agree to first order along `Δ`, and glues their potentials
-  -- with a partition of unity on `K ∩ Δ`.
+        ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' W) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   set μ' : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
   set Δ := convexHull ℝ (range μ')
-  have hΦW : IsAutomorphismOver σ μ W Φ := fun y hy ↦ ⟨hΦ y hy, hΦσ y hy, hΦg y hy, hμΦ y hy⟩
   have hΔ : Δ = range μ' :=
     (h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq
-  have hΔc : IsClosed Δ := hΔ ▸
-    (isCompact_range h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous).isClosed
-  have hΔi : Δ ⊆ closure (interior Δ) := subset_closure.trans_eq
-    ((convex_convexHull ℝ _).closure_interior_eq_closure_of_nonempty_interior ⟨c₀, hc₀⟩).symm
-  -- Over the part of `W` in the interior of `Δ`, `Φ` is the twist by a gradient `k₀ = ∇F₀`.
-  obtain ⟨k₀, F₀, hk₀, -, hF₀, hΦ₀⟩ :=
-    h.exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range hσ hdim
-      (hW.inter isOpen_interior) (hWc.inter ((convex_convexHull ℝ _).interior.starConvex hc₀))
-      inter_subset_right (fun y hy ↦ hΦ y hy.1) (fun y hy ↦ hΦσ y hy.1) (fun y hy ↦ hΦg y hy.1)
-      (fun y hy ↦ hμΦ y hy.1)
-  -- Every `c ∈ W ∩ Δ` is the centre of a ball `B c` over which `Φ` is the twist by a gradient
-  -- `κ c = ∇(F_c)` agreeing with `k₀` and `F₀` over the interior of `Δ`.
-  choose! r hr κ Fc hκ hFc hκF hΦκ hκ₀ hFc₀ using fun c (hc : c ∈ W ∩ Δ) ↦
-    exists_ball_eqOn_interior h hσ hdim hW hΦW hk₀.continuousOn hF₀ hΦ₀ hc.1 hc.2
-  -- The functions `F_c` agree to first order along `K ∩ Δ`, so they glue to a smooth `F` on `𝔤*`
-  -- with derivative `κ c c` at every `c ∈ K ∩ Δ`; then `k` is the gradient of `F`.
-  obtain ⟨F, hF, hFd⟩ := exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion (hK.inter hΔc)
-    (V := fun i ↦ ⋃ (_ : i ∈ K ∩ Δ), Metric.ball i (r i))
-    (fun i ↦ isOpen_iUnion fun _ ↦ Metric.isOpen_ball)
-    (fun c hc ↦ mem_iUnion.2 ⟨c, mem_iUnion.2 ⟨hc, Metric.mem_ball_self (hr c ⟨hKW hc.1, hc.2⟩)⟩⟩)
-    ENat.top_ne_zero (f := Fc) (fun i c hc ↦ by
-      obtain ⟨hi, hci⟩ := mem_iUnion.1 hc
-      exact ((hFc i ⟨hKW hi.1, hi.2⟩).contDiffAt
-        (Metric.isOpen_ball.mem_nhds hci)).contDiffWithinAt)
-    fun i j c hc hci hcj ↦ by
-      obtain ⟨⟨hiK, hci⟩, hjK, hcj⟩ := And.intro (mem_iUnion.1 hci) (mem_iUnion.1 hcj)
-      have hi : i ∈ W ∩ Δ := ⟨hKW hiK.1, hiK.2⟩
-      have hj : j ∈ W ∩ Δ := ⟨hKW hjK.1, hjK.2⟩
-      -- Two of the local twists agree, with their potentials, over `Δ`, the closure of its
-      -- interior, since both agree with `k₀` and `F₀` over the interior; one call handles both
-      -- by pairing each potential with its twist.
-      obtain ⟨hFij, hκij⟩ := Prod.ext_iff.1 <| EqOn.of_eqOn_inter_interior
-        (f := fun x ↦ (Fc i x, κ i x)) (g := fun x ↦ (Fc j x, κ j x))
-        (Metric.isOpen_ball.inter Metric.isOpen_ball) hΔi
-        (((hFc i hi).continuousOn.prodMk (hκ i hi).continuousOn).mono inter_subset_left)
-        (((hFc j hj).continuousOn.prodMk (hκ j hj).continuousOn).mono inter_subset_right)
-        (fun x hx ↦ Prod.ext ((hFc₀ i hi ⟨hx.1.1, hx.2⟩).trans (hFc₀ j hj ⟨hx.1.2, hx.2⟩).symm)
-          ((hκ₀ i hi ⟨hx.1.1, hx.2⟩).trans (hκ₀ j hj ⟨hx.1.2, hx.2⟩).symm)) ⟨⟨hci, hcj⟩, hc.2⟩
-      exact ⟨hFij, by rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv]; exact congrArg _ hκij⟩
-  refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ F c), F,
-    (hF.fderiv_right (m := ∞) le_rfl).continuousLinearMap_comp
-      ((inclusionInDoubleDualEquiv ℝ E).symm : StrongDual ℝ (StrongDual ℝ E) →L[ℝ] E),
-    fun c ↦ ?_, fun y hy ↦ ?_⟩
+  have hdense : Δ ⊆ closure (interior Δ) :=
+    h.toIsMomentMap.convexHull_range_subset_closure_interior hσ h.mpullback_smul hdim.le
+  -- Over `W ∩ interior Δ`, `Φ` is the twist of one gradient `k₀ = ∇F₀`.
+  obtain ⟨k₀, F₀, hk₀, -, hF₀, hEq₀⟩ :=
+    exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range h hσ hdim
+      (hW.inter isOpen_interior) hWc inter_subset_right (fun x hx ↦ hΦ x hx.1)
+      (fun x hx ↦ hΦσ x hx.1) (fun x hx ↦ hΦg x hx.1) (fun x hx ↦ hμΦ x hx.1)
+  -- Near each value in `W ∩ Δ`, it is the twist of a gradient `k a = ∇(F a)` with `F a = F₀`
+  -- at the interior points, and these local potentials glue to a potential `Fg` on `W`.
+  choose! r hr hrW k F hF hkF hEq hFF₀ using fun a (ha : a ∈ W ∩ Δ) ↦
+    exists_ball_eqOn_momentTwist_eqOn h hσ hdim hW
+      (fun y hy ↦ ⟨hΦ y hy, hΦσ y hy, hΦg y hy, hμΦ y hy⟩) hk₀.continuousOn hF₀ hEq₀ ha.1
+      (hdense ha.2) (hΔ ▸ ha.2)
+  obtain ⟨Fg, hFg, hdFg⟩ := exists_contDiffOn_eqOn_fderiv_eqOn_of_eqOn_interior (n := ⊤)
+    (by simp) hW
+    (hΔ ▸ (isCompact_range h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous).isClosed)
+    hdense (fun _ _ ↦ Metric.isOpen_ball) (fun a ha ↦ Metric.mem_ball_self (hr a ha)) hrW hF hFF₀
+  refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ Fg c), Fg,
+    ContDiff.comp_contDiffOn (g := (inclusionInDoubleDualEquiv ℝ E).symm)
+      (ContinuousLinearEquiv.contDiff _) (hFg.fderiv_of_isOpen hW (m := ∞) (by simp)), hFg,
+    fun c hc ↦ ?_, fun y (hy : μ' y ∈ W) ↦ ?_⟩
   · rw [← inclusionInDoubleDualEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
-    exact (hF.differentiable (by simp) c).hasFDerivAt
-  -- At `c = μ y ∈ K ∩ Δ`, `Φ` is the twist by `κ c`, and `F` has derivative `κ c c` at `c`.
-  have hc : μ' y ∈ K ∩ Δ := ⟨hy, hΔ ▸ mem_range_self y⟩
-  have hcW : μ' y ∈ W ∩ Δ := ⟨hKW hy, hc.2⟩
-  have hcB : μ' y ∈ Metric.ball (μ' y) (r (μ' y)) := Metric.mem_ball_self (hr _ hcW)
-  rw [hΦκ _ hcW hcB, momentTwist_apply, momentTwist_apply,
-    (hFd (μ' y) (μ' y) hc (mem_iUnion.2 ⟨hc, hcB⟩)).fderiv, (hκF _ hcW _ hcB).fderiv,
-    ← inclusionInDoubleDualEquiv_apply, ContinuousLinearEquiv.symm_apply_apply]
+    exact ((hFg.differentiableOn (by simp)) c hc).differentiableAt (hW.mem_nhds hc) |>.hasFDerivAt
+  · have ha : μ' y ∈ W ∩ Δ := ⟨hy, hΔ ▸ mem_range_self y⟩
+    have hy' : μ' y ∈ Metric.ball (μ' y) (r (μ' y)) := Metric.mem_ball_self (hr _ ha)
+    rw [hEq _ ha hy', momentTwist_apply, momentTwist_apply, (hdFg _ ha).2 ⟨hy', ha.2⟩,
+      (hkF _ ha _ hy').fderiv, ← inclusionInDoubleDualEquiv_apply,
+      ContinuousLinearEquiv.symm_apply_apply]
 
 end TauCeti.SmoothTwoForm.HamiltonianTorusData
