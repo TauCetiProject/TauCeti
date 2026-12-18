@@ -24,7 +24,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- The bilinear Borcherds bracket on the existing derivative quotient. -/
 def bracket (A : FormalVertexAxioms 𝕜 V) :
@@ -46,7 +46,6 @@ def bracket (A : FormalVertexAxioms 𝕜 V) :
         Submodule.Quotient.mk_eq_zero]
       exact ⟨rawBracket A x z, rfl⟩)
 
-omit [BinomialRing 𝕜] in
 /-- The descended bracket on projected mode vectors is the projection of the raw bracket. -/
 @[simp]
 theorem bracket_mk (A : FormalVertexAxioms 𝕜 V) (x y : ℤ →₀ V) :
@@ -54,15 +53,16 @@ theorem bracket_mk (A : FormalVertexAxioms 𝕜 V) (x y : ℤ →₀ V) :
       Submodule.Quotient.mk (rawBracket A x y) := by
   simp only [bracket, LinearMap.liftQ₂_mk, LinearMap.compr₂_apply, Submodule.mkQ_apply]
 
-/-- An actual state cutoff converts the quotient bracket into an ordinary finite sum. -/
-theorem bracket_generator_eq_sum (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
-    {N : ℕ} (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
+/-- The quotient bracket finite sum uses the canonical integer scalar action. -/
+theorem bracket_generator_eq_sum (A : FormalVertexAxioms 𝕜 V)
+    (a b : V) (m k : ℤ) {N : ℕ}
+    (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
     bracket A (generator A a m) (generator A b k) =
-      ∑ i ∈ Finset.range N, Ring.choose (m : 𝕜) i •
+      ∑ i ∈ Finset.range N, Ring.choose (R := ℤ) m i •
         generator A (((A.field a)[[(i : ℤ)]]) b) (m + k - i) := by
   rw [← mk_single A a m, ← mk_single A b k, bracket_mk,
-    rawBracket_single_eq_sum A m k a b hN, ← Submodule.mkQ_apply, map_sum]
+    rawBracket_single_eq_sum_intCast A m k a b hN, ← Submodule.mkQ_apply, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [map_smul, Submodule.mkQ_apply, mk_single]
+    rw [map_smul, Submodule.mkQ_apply, mk_single, Int.cast_smul_eq_zsmul]
 
 end TauCeti.FormalVertexAxioms.ModeQuotient
