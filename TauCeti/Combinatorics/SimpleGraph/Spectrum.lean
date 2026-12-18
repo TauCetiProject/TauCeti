@@ -34,7 +34,10 @@ Membership in the adjacency spectrum is membership in the real spectrum of `A`, 
 multiset of roots of the real characteristic polynomial. The characteristic polynomial of `A`
 is the product of `X - θ` over the adjacency spectrum, and the adjacency spectrum is the root
 multiset of the integer characteristic polynomial mapped to `ℝ`. The multiplicity of `θ` in the
-adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-regular graph,
+adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. Consequently the
+characteristic polynomial vanishes at the largest eigenvalue `θ₁` and is nonnegative, indeed
+positive, beyond it; by interlacing, `θ₁` bounds the adjacency spectrum of every induced subgraph,
+including one on an empty vertex type. For a `k`-regular graph,
 `L = k I - A` reverses the order of the eigenvalues and `Q = k I + A` keeps it:
 `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 
@@ -64,6 +67,11 @@ adjacency spectrum with multiplicities.
   `SimpleGraph.IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum`), the Laplacian and
   signless Laplacian spectra are the values `k - θ` and `k + θ` over the adjacency spectrum.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
+* `SimpleGraph.eval_charpoly_adjMatrix_largestEigenvalue`: `χ_A(θ₁) = 0`.
+* `SimpleGraph.eval_charpoly_adjMatrix_nonneg`, `SimpleGraph.eval_charpoly_adjMatrix_pos`:
+  `χ_A(x) ≥ 0` for `x ≥ θ₁`, and `χ_A(x) > 0` for `x > θ₁`.
+* `SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`: every adjacency eigenvalue of
+  an induced subgraph is at most `θ₁` of the ambient graph.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
   triangles.
 * `SimpleGraph.adjSpectrum_eq_sum_replicate_rank`: if `A = ∑ i, θ i • E i` for complete
@@ -241,6 +249,31 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
 
+/-- The characteristic polynomial of the adjacency matrix vanishes at the largest adjacency
+eigenvalue. -/
+@[simp]
+theorem eval_charpoly_adjMatrix_largestEigenvalue [Nonempty V] :
+    (G.adjMatrix ℝ).charpoly.eval G.largestEigenvalue = 0 := by
+  have h := G.largestEigenvalue_mem_adjSpectrum
+  rw [adjSpectrum_eq_roots_charpoly] at h
+  exact isRoot_of_mem_roots h
+
+/-- The characteristic polynomial of the adjacency matrix is nonnegative on `[θ₁(G), ∞)`. -/
+theorem eval_charpoly_adjMatrix_nonneg [Nonempty V] {x : ℝ} (hx : G.largestEigenvalue ≤ x) :
+    0 ≤ (G.adjMatrix ℝ).charpoly.eval x := by
+  rw [charpoly_adjMatrix_eq_prod, eval_multiset_prod, Multiset.map_map]
+  refine Multiset.prod_nonneg fun y hy ↦ ?_
+  obtain ⟨θ, hθ, rfl⟩ := Multiset.mem_map.1 hy
+  simpa using (G.le_largestEigenvalue_of_mem_adjSpectrum hθ).trans hx
+
+/-- The characteristic polynomial of the adjacency matrix is positive on `(θ₁(G), ∞)`. -/
+theorem eval_charpoly_adjMatrix_pos [Nonempty V] {x : ℝ} (hx : G.largestEigenvalue < x) :
+    0 < (G.adjMatrix ℝ).charpoly.eval x := by
+  rw [charpoly_adjMatrix_eq_prod, eval_multiset_prod, Multiset.map_map]
+  refine Multiset.prod_pos fun y hy ↦ ?_
+  obtain ⟨θ, hθ, rfl⟩ := Multiset.mem_map.1 hy
+  simpa using (G.le_largestEigenvalue_of_mem_adjSpectrum hθ).trans_lt hx
+
 /-! ### The algebraic connectivity of a regular graph -/
 
 variable {G} in
@@ -293,9 +326,19 @@ theorem count_adjSpectrum_eq_rank (hE : CompleteOrthogonalIdempotents E)
 
 end Idempotents
 
-/-! ### Two graphs with the same spectrum -/
-
 variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-! ### Induced subgraphs -/
+
+/-- Every adjacency eigenvalue of an induced subgraph is at most the largest adjacency eigenvalue
+of the ambient graph. Unlike `SimpleGraph.Embedding.largestEigenvalue_le`, the induced subgraph
+may have an empty vertex type. -/
+theorem Embedding.le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] (f : H ↪g G) {θ : ℝ}
+    (hθ : θ ∈ H.adjSpectrum) : θ ≤ G.largestEigenvalue := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hθ
+  exact (f.adjEigenvalues_le i).trans (G.adjEigenvalues_le_largestEigenvalue _)
+
+/-! ### Two graphs with the same spectrum -/
 
 /-- Graphs with the same adjacency spectrum have the same largest adjacency eigenvalue. -/
 theorem largestEigenvalue_eq_of_adjSpectrum_eq [Nonempty V] [Nonempty W]
