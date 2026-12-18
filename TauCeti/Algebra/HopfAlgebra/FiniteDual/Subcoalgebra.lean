@@ -223,16 +223,14 @@ private theorem rTensor_evalOne_comp_comul :
   ext c
   apply (TensorProduct.lid K C).injective
   refine Subtype.ext <| WithConv.ofConv_injective <| LinearMap.ext fun x => ?_
-  have := lid_rTensor_evalOne_apply (hC.comul c) x
-  simp_all
+  simpa using lid_rTensor_evalOne_apply (hC.comul c) x
 
 private theorem lTensor_evalOne_comp_comul :
     (evalOne C).lTensor C ∘ₗ hC.comul = (TensorProduct.mk K C K).flip 1 := by
   ext c
   apply (TensorProduct.rid K C).injective
   refine Subtype.ext <| WithConv.ofConv_injective <| LinearMap.ext fun x => ?_
-  have := rid_lTensor_evalOne_apply (hC.comul c) x
-  simp_all
+  simpa using rid_lTensor_evalOne_apply (hC.comul c) x
 
 /-- Over a field, a subcoalgebra `C` of the finite dual of `A` is a coalgebra: the
 comultiplication `TauCeti.ConvolutionDual.IsSubcoalgebra.comul` is transposed from the
@@ -265,8 +263,8 @@ theorem map_inclusion_comul (hD : IsSubcoalgebra D) (h : C ≤ D) (c : C) :
     TensorProduct.map (Submodule.inclusion h) (Submodule.inclusion h) (hC.comul c) =
       hD.comul (Submodule.inclusion h c) := by
   refine (hD.comul_eq_iff.mpr ?_).symm
-  rw [← LinearMap.comp_apply, tensorPairing_comp_map_inclusion, tensorPairing_comul]
-  rfl
+  rw [← LinearMap.comp_apply, tensorPairing_comp_map_inclusion, tensorPairing_comul,
+    Submodule.coe_inclusion]
 
 /-- An inclusion `C ≤ D` of subcoalgebras of the finite dual, as a coalgebra homomorphism. -/
 noncomputable def inclusionCoalgHom (hD : IsSubcoalgebra D) (h : C ≤ D) :

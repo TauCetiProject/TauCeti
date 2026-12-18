@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
-public import TauCeti.Algebra.Algebra.DualSubcoalgebra
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Subcoalgebra
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -23,8 +23,8 @@ an element of the full linear dual of `A`, here viewed in the convolution dual
 infinite-dimensional algebra carrying a coalgebra structure is an algebra, but it carries no
 coalgebra structure in general. The matrix coefficients of finite-dimensional modules are the
 functions on which a coalgebra structure can be described directly, through the subcoalgebras of
-the finite dual of `TauCeti.Algebra.Algebra.DualSubcoalgebra`; this file records the identities
-used for that purpose.
+the finite dual of `TauCeti.Algebra.HopfAlgebra.FiniteDual.Subcoalgebra`; this file records the
+identities used for that purpose.
 
 * Over a finite basis `b` of `M`, `c_{φ,m}(x y) = ∑ᵢ c_{φ,bᵢ}(x) c_{bᵢ*,m}(y)`
   (`TauCeti.ConvolutionDual.matrixCoefficient_apply_mul`), so transposing multiplication
