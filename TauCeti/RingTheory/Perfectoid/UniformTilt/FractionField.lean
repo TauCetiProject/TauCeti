@@ -58,15 +58,6 @@ public section
 
 open scoped NormedField Valued
 
-/-- If `p` is topologically nilpotent in the nonarchimedean field `K`, then `‖p‖ < 1`, so `p` does
-not have valuation one; this is the hypothesis of Mathlib's `Tilt K NormedField.valuation 𝒪[K] _ p`.
--/
-instance NormedField.fact_valuation_natCast_ne_one {p : ℕ} {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [Fact (IsTopologicallyNilpotent (p : K))] :
-    Fact (NormedField.valuation (p : K) ≠ 1) :=
-  ⟨fun h ↦ (Valued.integer.norm_natCast_lt_one (p := p) (K := K)).ne <| by
-    simpa using congrArg ((↑) : NNReal → ℝ) h⟩
-
 namespace TauCeti.Perfectoid.tiltField
 
 variable (p : ℕ) [Fact p.Prime] (K : Type*) [NontriviallyNormedField K] [IsUltrametricDist K]
@@ -139,6 +130,7 @@ theorem coeff_equivMathlibTilt_symm_algebraMap (x : PreTilt 𝒪[K] p) (n : ℕ)
     PreTilt.untiltFraction_algebraMap, Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- The norm of the tilt, transported to Mathlib's tilt, is `‖x♯‖`. -/
+@[simp]
 theorem norm_equivMathlibTilt_symm
     (x : Tilt K NormedField.valuation 𝒪[K] (Valuation.integer.integers _) p) :
     ‖(equivMathlibTilt p K).symm x‖ = ‖PreTilt.untiltFraction 𝒪[K] p _ K x‖ := by
