@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Formal logarithms of power series
@@ -69,6 +70,9 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   into `exp` commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
   modulo an ideal, coefficient by coefficient, so are their logarithms.
+* `PowerSeries.logOf_invOfUnit`: `log (invOfUnit f 1) = -log f`.
+* `PowerSeries.trunc_logOf_eq_trunc_logOf_iff`: two series with constant coefficient one agree
+  below degree `n` exactly when their logarithms do.
 * `PowerSeries.logOf_eq_mk_iff`: `log f = ∑ sₙ Xⁿ / n` exactly when `(∑ sₙ₊₁ Xⁿ) f = f'`.
 * `PowerSeries.derivative_subst_exp_mk_inv_smul` and
   `PowerSeries.X_mul_derivative_subst_exp_mk_inv_smul`: the differential equations of
@@ -80,6 +84,7 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 * `PowerSeries.logOf_one_sub_C_mul_X`, `PowerSeries.logOf_one_sub_C_mul_X_pow`, and
   `PowerSeries.logOf_one_sub_C_mul_X_add_C_mul_X_sq`: the logarithms of `1 - c X`, `1 - c X ^ j`,
   and `1 - a X + q X²`.
+* `PowerSeries.logOf_invOfUnit_one_sub_C_mul_X_pow`: the logarithm of `(1 - c X ^ j)⁻¹`.
 * `PowerSeries.subst_exp_mul_one_sub_C_mul_X`: `exp (∑ cⁿ Xⁿ / n) (1 - c X) = 1`.
 * `PowerSeries.subst_exp_mul_one_sub_X_mul_one_sub_C_mul_X`:
   `exp (∑ (1 + qⁿ - tₙ) Xⁿ / n) (1 - X) (1 - q X) = 1 - a X + q X²`.
@@ -376,6 +381,28 @@ theorem coeff_logOf_sub_mem {I : Ideal A} {f g : A⟦X⟧} (hf : constantCoeff f
     map (Ideal.Quotient.mk I) (logOf f) = map (Ideal.Quotient.mk I) (logOf g))
   simpa [Ideal.Quotient.eq] using this
 
+/-- The formal logarithm of the inverse `invOfUnit f 1` of a power series with constant
+coefficient one is `-log f`. -/
+@[simp]
+theorem logOf_invOfUnit {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    logOf (invOfUnit f 1) = -logOf f := by
+  rw [eq_neg_iff_add_eq_zero, add_comm, ← logOf_mul hf (by simp),
+    mul_invOfUnit f 1 (by rw [hf, Units.val_one]), logOf_one]
+
+/-- **The formal logarithm respects truncations.** Two power series with constant coefficient
+one agree below degree `n` exactly when their logarithms do. -/
+theorem trunc_logOf_eq_trunc_logOf_iff {f g : A⟦X⟧} (hf : constantCoeff f = 1)
+    (hg : constantCoeff g = 1) (n : ℕ) :
+    trunc n (logOf f) = trunc n (logOf g) ↔ trunc n f = trunc n g := by
+  have key (a b : A⟦X⟧) : trunc n a = trunc n b ↔ X ^ n ∣ a - b := by
+    simp only [trunc_eq_trunc_iff, X_pow_dvd_iff, map_sub, sub_eq_zero]
+  rw [key, key]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← subst_exp_logOf hf, ← subst_exp_logOf hg]
+    exact X_pow_dvd_subst_sub_subst (constantCoeff_logOf hf) h _
+  · rw [logOf_eq, logOf_eq]
+    exact X_pow_dvd_subst_sub_subst (by simp [hf]) (by rwa [sub_sub_sub_cancel_right]) _
+
 /-! ## Logarithms of linear and quadratic polynomials -/
 
 /-- The logarithm of `1 - c X` is `-∑ cⁿ Xⁿ / n`. -/
@@ -389,6 +416,14 @@ theorem logOf_one_sub_C_mul_X_pow (c : A) {j : ℕ} (hj : j ≠ 0) :
     logOf (1 - C c * X ^ j) = expand j hj (mk fun n ↦ (n : ℚ)⁻¹ • -c ^ n) := by
   have hexp : expand j hj (1 - C c * X) = 1 - C c * X ^ j := by simp [expand_C]
   rw [← hexp, logOf_expand j hj (by simp), logOf_one_sub_C_mul_X]
+
+/-- The logarithm of `(1 - c X ^ j)⁻¹` (`j ≠ 0`) is the `j`-fold expansion of `∑ cⁿ Xⁿ / n`. -/
+theorem logOf_invOfUnit_one_sub_C_mul_X_pow (c : A) {j : ℕ} (hj : j ≠ 0) :
+    logOf (invOfUnit (1 - C c * X ^ j) 1) = expand j hj (mk fun n ↦ (n : ℚ)⁻¹ • c ^ n) := by
+  rw [logOf_invOfUnit (by simp [hj]), logOf_one_sub_C_mul_X_pow c hj, ← map_neg]
+  congr 1
+  ext n
+  simp
 
 /-- The logarithm of `1 - a X + q X²` is `-∑ tₙ Xⁿ / n`, where `t` is the sequence with `t₀ = 2`,
 `t₁ = a` and `tₙ₊₂ = a tₙ₊₁ - q tₙ`. If `1 - a X + q X²` factors as `(1 - α X)(1 - β X)`, then
