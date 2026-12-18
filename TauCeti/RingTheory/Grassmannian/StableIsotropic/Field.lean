@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Grassmannian.StableIsotropic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.SemisimpleRank
 import TauCeti.LinearAlgebra.Dimension.RestrictScalarsQuotient
+import TauCeti.RingTheory.Etale.Discriminant
 
 /-!
 # Component ranks for isotropic submodules over an étale algebra

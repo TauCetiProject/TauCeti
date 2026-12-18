@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.CentralBaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.Transfer
-public import TauCeti.RingTheory.Etale.Discriminant
-public import TauCeti.RingTheory.Trace.BaseChange
 public import TauCeti.RingTheory.Trace.Projective
 
 /-!
