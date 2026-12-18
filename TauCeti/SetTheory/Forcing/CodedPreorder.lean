@@ -48,6 +48,8 @@ are dense can be decided either inside `M` or in the condition type.
 * `TauCeti.Forcing.CodedPreorder.Cond.forall_mem_carrier_iff`,
   `TauCeti.Forcing.CodedPreorder.Cond.exists_mem_carrier_iff`: quantifiers over the elements of
   the set of conditions are quantifiers over the condition type.
+* `TauCeti.Forcing.CodedPreorder.forall_le_iff_forall_pair_mem_rel`: over a transitive set, a
+  quantifier over the strengthenings of a condition is a quantifier over the elements of the set.
 * `TauCeti.Forcing.CodedPreorder.decode`: the set of conditions belonging to a set.
 * `TauCeti.Forcing.CodedPreorder.realize_preorderFormula`: two elements of a transitive set `M`
   satisfy in `M` the formula saying they code a preorder exactly when they are the codes of a
@@ -148,6 +150,15 @@ quantifier over conditions. -/
 theorem Cond.exists_mem_carrier_iff {φ : ZFSet.{u} → Prop} :
     (∃ a ∈ (P.carrier : ZFSet.{u}), φ a) ↔ ∃ p : P.Cond, φ p.val :=
   ⟨fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, h⟩, fun ⟨p, h⟩ ↦ ⟨_, p.mem_carrier, h⟩⟩
+
+/-- In a transitive set `M`, a universal quantifier over the strengthenings `r` of a condition `p`
+is a universal quantifier over the elements `r` of `M` with `⟨r, p⟩` in the code of the order. -/
+theorem forall_le_iff_forall_pair_mem_rel (hM : M.IsTransitive) {p : P.Cond}
+    {Φ : P.Cond → Prop} {Ψ : ZFSet.{u} → Prop} (h : ∀ r : P.Cond, Φ r ↔ Ψ r.val) :
+    (∀ r ≤ p, Φ r) ↔ ∀ r : M, pair (r : ZFSet.{u}) p.val ∈ (P.rel : ZFSet.{u}) → Ψ r := by
+  refine ⟨fun H r hr ↦ ?_, fun H r hr ↦ (h r).2 (H ⟨r.val, r.val_mem hM⟩ (Cond.le_def.1 hr))⟩
+  obtain ⟨hr', -⟩ := P.mem_carrier_of_pair_mem_rel hr
+  exact (h ⟨r, hr'⟩).1 (H _ (Cond.le_def.2 hr))
 
 variable (P) in
 /-- The set of conditions of a coded preorder that belong to a set `X`. When `X` is an element of

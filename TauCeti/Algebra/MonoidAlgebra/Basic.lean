@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
+import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.Algebra.Ring.Regular
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -27,6 +30,10 @@ none of the further theory built on it.
 * `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
   nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
   `g ≠ 1`.
+* `TauCeti.MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds` and
+  `TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums`: over any ring `R` in a
+  monoid with unique products (resp. additive monoid with unique sums), `1 + single g r` is
+  left-regular for every `r : R` whenever `g ≠ 1` (resp. `g ≠ 0`).
 * `TauCeti.eq_one_of_isOfFinOrder_of_noZeroDivisors`: if `MonoidAlgebra R M` over a nontrivial
   ring has no zero divisors, `1` is the only element of finite order of `M`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
@@ -173,6 +180,46 @@ theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
     [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
     IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
   (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
+
+/-- In the monoid algebra of a monoid with unique products over a ring `R`, `1 + single g r` is
+left-regular whenever `g ≠ 1`. -/
+@[to_additive (dont_translate := R)
+  _root_.TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums
+/-- In the additive monoid algebra of an additive monoid with unique sums over a ring `R`,
+`1 + single g r` is left-regular whenever `g ≠ 0`. -/]
+theorem MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds {M : Type*} [Monoid M]
+    [UniqueProds M] {g : M} (hg : g ≠ 1) {r : R} :
+    IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) := by
+  intro f g' hfg
+  rw [← sub_eq_zero]
+  set d : MonoidAlgebra R M := f - g'
+  have hd0 : (1 + MonoidAlgebra.single g r) * d = 0 := by
+    simpa [d, mul_sub, sub_eq_zero] using hfg
+  rw [add_mul, one_mul] at hd0
+  by_contra hd
+  classical
+  have := UniqueProds.toIsCancelMul (G := M)
+  let s := d.coeff.support
+  -- The kernel equation puts the support inside its translate, which has the same size.
+  have hs : s = s.image (g * ·) := by
+    refine Finset.eq_of_subset_of_card_le ?_
+      (Finset.card_image_of_injective s (mul_right_injective g)).le
+    have hneg : MonoidAlgebra.single g r * d = -d := eq_neg_of_add_eq_zero_right hd0
+    simpa only [hneg, MonoidAlgebra.coeff_neg, Finsupp.support_neg] using
+      MonoidAlgebra.support_coeff_single_mul_subset d r g
+  -- Every product of an element of {1, g} and an element of s now has two representations.
+  have hsne : s.Nonempty := Finsupp.support_nonempty_iff.mpr
+    (mt MonoidAlgebra.coeff_eq_zero.mp hd)
+  have h1 : (1 : M) ∈ ({1, g} : Finset M) := Finset.mem_insert_self _ _
+  have hgmem : g ∈ ({1, g} : Finset M) := Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+  obtain ⟨a, ha, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty ⟨1, h1⟩ hsne
+  rcases Finset.mem_insert.mp ha with rfl | ha
+  · obtain ⟨c, hc, hcb⟩ := Finset.mem_image.mp (hs ▸ hb)
+    exact hg (hu hgmem hc (by simpa only [one_mul] using hcb)).1
+  · have ha' := Finset.mem_singleton.mp ha
+    subst a
+    have hgb : g * b ∈ s := hs.symm ▸ Finset.mem_image_of_mem (g * ·) hb
+    exact hg ((hu h1 hgb (one_mul _)).1.symm)
 
 variable (R) in
 /-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial

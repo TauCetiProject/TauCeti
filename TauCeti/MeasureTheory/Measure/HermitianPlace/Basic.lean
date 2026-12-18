@@ -61,10 +61,13 @@ measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
 
 * `TauCeti.HermitianPlace.measurePreserving_skewSplitEquiv`,
   `TauCeti.HermitianPlace.isAddHaarMeasure_volume`, `TauCeti.HermitianPlace.map_mul_ν`,
-  `TauCeti.HermitianPlace.lintegral_eq_lintegral_skewSplit`: `skewSplitEquiv` carries `P.ν.prod P.ν`
+  `TauCeti.HermitianPlace.lintegral_eq_lintegral_skewSplit`,
+  `TauCeti.HermitianPlace.ν_sq_le_of_sub_mem`: `skewSplitEquiv` carries `P.ν.prod P.ν`
   to `volume`, making `volume` an additive Haar measure, giving the scaling law of `P.ν` under
-  multiplication by a self-adjoint unit, and giving the affine skew-splitting change-of-variables
-  formula for `volume`.
+  multiplication by a self-adjoint unit, giving the affine skew-splitting change-of-variables
+  formula for `volume`, and bounding `P.ν S ^ 2` from the volume of a set containing a translate
+  of `S ×ˢ S` under `u * skewSplitEquiv`.
+* `TauCeti.HermitianPlace.sigmaFinite_volume`: `volume` is σ-finite.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
 * `TauCeti.HermitianPlace.exists_seq_units_tendsto_zero`: there is a sequence of units tending
@@ -284,6 +287,19 @@ theorem isAddHaarMeasure_volume [ContinuousStar A] [T2Space A] [SecondCountableT
   rw [← P.map_prod_ν]
   exact P.skewSplitEquiv.isAddHaarMeasure_map (P.ν.prod P.ν)
 
+include P in
+/-- On a second-countable Borel space with continuous `star`, `volume` is σ-finite. Unlike
+`isAddHaarMeasure_volume` this needs no Hausdorffness. -/
+theorem sigmaFinite_volume [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A] :
+    SigmaFinite (volume : Measure A) := by
+  have : SigmaCompactSpace (skewAdjoint A) := by
+    have hs : Function.Surjective fun x : A ↦ (P.skewSplitEquiv.symm x).1 :=
+      Prod.fst_surjective.comp P.skewSplitEquiv.symm.surjective
+    exact ⟨by simpa [hs.range_eq] using
+      isSigmaCompact_range (continuous_fst.comp P.skewSplitEquiv.symm.continuous)⟩
+  rw [← P.measurePreserving_skewSplitEquiv.map_eq]
+  exact P.skewSplitEquiv.toHomeomorph.toMeasurableEquiv.sigmaFinite_map
+
 /-- Multiplication by a self-adjoint unit `u` scales `P.ν` by `(distribHaarChar A u) ^ (-1/2)`. -/
 theorem map_mul_ν [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
     (u : Aˣ) (hu : IsSelfAdjoint (u : A)) :
@@ -370,6 +386,25 @@ theorem lintegral_eq_lintegral_skewSplit [ContinuousStar A] [T2Space A] [SecondC
         lintegral_lintegral_swap
           (hG.comp (hs_meas.comp
             (measurable_snd.prodMk (hscale_meas.comp measurable_fst)))).aemeasurable
+
+/-- If a translate `q` of `S ×ˢ S` satisfies `(u : A) * P.skewSplitEquiv (p - q) ∈ C` for all
+`p ∈ S ×ˢ S`, then `P.ν S ^ 2 ≤ (distribHaarChar A u)⁻¹ * volume C`. -/
+theorem ν_sq_le_of_sub_mem [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
+    [BorelSpace A] {S : Set (skewAdjoint A)} {C : Set A} (u : Aˣ)
+    (q : skewAdjoint A × skewAdjoint A)
+    (h_sub : ∀ p ∈ S ×ˢ S, (u : A) * P.skewSplitEquiv (p - q) ∈ C) :
+    P.ν S ^ 2 ≤ (distribHaarChar A u : ℝ≥0∞)⁻¹ * volume C := by
+  have := P.isAddHaarMeasure_volume
+  have hsub : S ×ˢ S ⊆ (fun p ↦ p + -q) ⁻¹' (P.skewSplitEquiv ⁻¹' {y | (u : A) * y ∈ C}) :=
+    fun p hp ↦ by
+      simpa only [Set.mem_preimage, Set.mem_ofPred_eq, ← sub_eq_add_neg] using h_sub p hp
+  calc P.ν S ^ 2
+      = (P.ν.prod P.ν) (S ×ˢ S) := by rw [sq, Measure.prod_prod]
+    _ ≤ (P.ν.prod P.ν) (P.skewSplitEquiv ⁻¹' {y | (u : A) * y ∈ C}) :=
+        (measure_mono hsub).trans (by rw [measure_preimage_add_right])
+    _ ≤ volume {y : A | (u : A) * y ∈ C} :=
+        P.measurePreserving_skewSplitEquiv.measure_preimage_le _
+    _ = (distribHaarChar A u : ℝ≥0∞)⁻¹ * volume C := measure_setOf_units_mul_mem volume u C
 
 end HermitianPlace
 
