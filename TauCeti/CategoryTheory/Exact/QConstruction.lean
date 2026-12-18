@@ -61,6 +61,9 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   Q-construction are exactly those `ofIso e` coming from isomorphisms `e` of `C`.
 * `TauCeti.ExactStructure.QConstruction.subsingleton_hom_of_isZero`: there is at most one
   Q-morphism into a zero object.
+* `TauCeti.ExactStructure.QConstruction.ofInflation_zero_comp_ofDeflation`: for a conflation
+  `X₁ ↣ X₂ ↠ X₃`, the zero subobject of `X₃` followed by the reversed deflation is the Q-morphism
+  `0 ⟶ X₂` of the admissible subobject `X₁ ↣ X₂`.
 
 ## References
 
@@ -564,6 +567,38 @@ theorem ofInflation_zero_eq_ofDeflation_zero_iff (Y : C) :
     simpa [IsZero.iff_id_eq_zero] using congrArg (e.inv ≫ ·) he
   · intro hY
     exact ⟨(isZero_zero C).iso hY, (isZero_zero C).eq_of_src _ _, hY.eq_of_tgt _ _⟩
+
+/-- The Q-morphism of the inflation `0 ↣ Y`, the zero subobject of `Y`, factors through the
+Q-morphism of every inflation `X ↣ Y`. -/
+@[reassoc (attr := simp)]
+theorem ofInflation_zero_comp_ofInflation {X Y : C} {i : X ⟶ Y} (hi : E.IsInflation i) :
+    ofInflation (0 : 0 ⟶ X) (E.isInflation_zero X) ≫ ofInflation i hi =
+      ofInflation (0 : 0 ⟶ Y) (E.isInflation_zero Y) := by
+  rw [← ofInflation_comp, ofInflation_inj, zero_comp]
+
+/-- The reversed Q-morphism of the deflation `X ↠ 0`, the whole subobject of `X`, factors through
+the reversed Q-morphism of every deflation `X ↠ Y`. -/
+@[reassoc (attr := simp)]
+theorem ofDeflation_zero_comp_ofDeflation {X Y : C} {p : X ⟶ Y} (hp : E.IsDeflation p) :
+    ofDeflation (0 : Y ⟶ 0) (E.isDeflation_zero Y) ≫ ofDeflation p hp =
+      ofDeflation (0 : X ⟶ 0) (E.isDeflation_zero X) := by
+  rw [← ofDeflation_comp, ofDeflation_inj, comp_zero]
+
+/-- For a conflation `X₁ ↣ X₂ ↠ X₃`, the zero subobject of `X₃` followed by the reversed deflation
+`X₂ ↠ X₃` is the Q-morphism `0 ⟶ X₂` of the admissible subobject `X₁ ↣ X₂`, because `X₁` is the
+kernel of the deflation. By `ofDeflation_comp_ofInflation`, the whole subobject of `X₁` followed by
+the inflation `X₁ ↣ X₂` is the same Q-morphism. -/
+theorem ofInflation_zero_comp_ofDeflation {S : ShortComplex C} (hS : E.Conflation S) :
+    ofInflation (0 : 0 ⟶ S.X₃) (E.isInflation_zero _) ≫ ofDeflation S.g (E.isDeflation_g hS) =
+      homMk (0 : S.X₁ ⟶ 0) (E.isDeflation_zero _) S.f (E.isInflation_f hS) := by
+  have hK := (E.isKernelCokernelPair S hS).fIsKernel
+  have sq : IsPullback (0 : S.X₁ ⟶ 0) S.f (0 : 0 ⟶ S.X₃) S.g :=
+    IsPullback.of_isLimit' ⟨by simp⟩ (PullbackCone.IsLimit.mk _
+      (fun s => hK.lift (KernelFork.ofι s.snd (by simpa using s.condition.symm)))
+      (fun _ => (isZero_zero C).eq_of_tgt _ _) (fun _ => Fork.IsLimit.lift_ι hK)
+      (fun s _ _ h => Fork.IsLimit.hom_ext hK
+        (h.trans (Fork.IsLimit.lift_ι (t := KernelFork.ofι s.snd _) hK).symm)))
+  rw [ofInflation_comp_ofDeflation _ _ sq, ofDeflation_comp_ofInflation]
 
 /-- There is at most one Q-morphism into a zero object `Z`: in a span `X ↞ M ↣ Z` the inflation
 `M ↣ Z` is a monomorphism, so `M` is a zero object too, and any two such spans are isomorphic. -/
