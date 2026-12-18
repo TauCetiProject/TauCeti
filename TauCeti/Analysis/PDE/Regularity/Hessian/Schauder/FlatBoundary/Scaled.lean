@@ -9,8 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.Lowe
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Holder.BoundaryInterpolation
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.Analysis.SpecificLimits.Absorption
 
 /-!
 # The Schauder estimate at a flat boundary in scaled form
@@ -64,14 +62,14 @@ flat boundary (`HolderOnWith.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_ha
 `‖Du(z)‖ ≤ 5 M_u / ε + 11 Ψ ε^{1+α}` and `‖D²u(z)‖ ≤ 2 M_u / ε² + 5 Ψ ε^α`, where `Ψ` is the
 Hölder constant of `D²u` on `closedBall x₀ t ∩ closure H`. At the scale `ε = κ δ`, with a small
 fixed `κ`, covering `closedBall x₀ s ∩ closure H` by the sets `closedBall y (δ / 2) ∩ closure H`
-(`HolderOnWith.of_dist_lt_of_dist_le`, with the arithmetic of
-`TauCeti.PDE.schauder_covering_step_le`) gives
+(`TauCeti.PDE.nnHolderNorm_domRestrict_le_of_schauder_covering`, shared with the interior
+estimate) gives
 
 `Φ(s) ≤ Φ(t) / 2 + A (t - s)^{-2-α} + C [L u]_α`
 
 for the Hölder constant `Φ(s)` of `D²u` on `closedBall x₀ s ∩ closure H`, with `A` a multiple of
 `sup |u|`, and the absorption lemma (`TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add`) bounds
-`Φ(r)`.
+`Φ(r)` (`TauCeti.PDE.exists_holderOnWith_of_schauder_covering_step`, also shared).
 
 ## References
 
@@ -347,37 +345,13 @@ private theorem exists_nnHolderNorm_closedBall_inter_le_of_lt
       (fun w hw => hMu w ⟨hBR hw.1, hw.2⟩)
       (fun w hw => hN₁ ▸ (hint w hw.2 (hBs w hw.1)).1)
       (fun w hw => hN₂ ▸ (hint w hw.2 (hBs w hw.1)).2) (hH.mono hB) (hK.mono hlt)
-  -- Distant points are compared through the bound on `‖D²u‖`.
-  have hfar : ∀ x ∈ closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ},
-      ∀ y ∈ closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ},
-      dist (iteratedFDeriv ℝ 2 u x) (iteratedFDeriv ℝ 2 u y) ≤ ((2 * N₂ : ℝ≥0) : ℝ) :=
-    fun x hx y hy => by
-      refine (dist_le_norm_add_norm _ _).trans ?_
-      have h1 := (hint x hx.2 (by linarith [mem_closedBall.1 hx.1])).2
-      have h2 := (hint y hy.2 (by linarith [mem_closedBall.1 hy.1])).2
-      push_cast
-      rw [hN₂]
-      linarith
-  have hcov := HolderOnWith.of_dist_lt_of_dist_le (half_pos hδ0)
-    (fun x hx y hy hxy => (hloc x hx).dist_le ⟨mem_closedBall_self (by positivity), hx.2⟩
-      ⟨by rw [mem_closedBall, dist_comm]; exact_mod_cast hxy.le, hy.2⟩) hfar
-  have hΦs := NNReal.coe_le_coe.2 hcov.holderWith.nnholderNorm_le
-  push_cast at hΦs
-  rw [hN₁, hN₂] at hΦs
-  have harith := schauder_covering_step_le (K := K) (H := Ψ) (p₁ := 5) (p₂ := 11) (p₃ := 5)
-    C₁.coe_nonneg Mu.coe_nonneg Ψ.coe_nonneg hδ0' hκ (by linarith) α.coe_nonneg hα1.le
-    (by norm_num) (by norm_num) (by norm_num)
-  -- `(16 C₁ + 20) κ^α ≤ 1 / 2` and `δ^{-2-α} = 2^{2+α} (t - s)^{-2-α}`.
-  have hδp : (δ : ℝ) ^ (-(2 + (α : ℝ))) = 2 ^ (2 + (α : ℝ)) * (t - s) ^ (-(2 + (α : ℝ))) := by
-    rw [hδ, Real.div_rpow (by linarith) (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
-      div_inv_eq_mul, mul_comm]
-  calc _ ≤ C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * δ ^ (-(2 + (α : ℝ))) * Mu +
-        (16 * C₁ + 20) * κ ^ (α : ℝ) * Ψ := hΦs.trans (harith.trans_eq (by ring))
-    _ ≤ C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * δ ^ (-(2 + (α : ℝ))) * Mu + 1 / 2 * Ψ := by
-        gcongr
-    _ = _ := by
-        rw [hδp]
-        ring
+  -- Covering `closedBall x₀ s ∩ closure H` by the sets `closedBall y (δ / 2) ∩ closure H`.
+  refine (nnHolderNorm_domRestrict_le_of_schauder_covering (p₁ := 5) (p₂ := 11) (p₃ := 5) hα1.le
+    hδ hst hκ (by linarith) (by norm_num) (by norm_num) (by norm_num)
+    ((le_of_eq (by ring)).trans hκα) hN₁ hN₂
+    (fun y hy => (hloc y hy).mono (inter_subset_inter_right _ inter_subset_right))
+    (fun z hz => hN₂ ▸ (hint z hz.2 (by linarith [mem_closedBall.1 hz.1])).2)).trans_eq ?_
+  ring
 
 /-- **The Schauder estimate at a flat boundary in scaled form, with lower-order terms.** Let
 `0 < α < 1`, and let `λ`, `Λ` and `M` be given. Then there is a constant `C ≥ 0`, depending only on
@@ -426,84 +400,20 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_of_add_fderiv_add_mul_
   · exact ⟨0, le_rfl, fun _ hA => absurd hA.pos (not_lt.2 hlam)⟩
   obtain ⟨c₁, hc₁, C₁, hstep₀⟩ :=
     exists_nnHolderNorm_closedBall_inter_le_of_lt hα hα1 hlam Lam M (n := n)
-  have hα' : (0 : ℝ) < α := hα
-  -- The relative radius `θ` below which the estimate on small half-balls applies, and the ratio
-  -- `κ` of the interpolation scale to the radius, small enough to absorb the Hölder constant.
-  obtain ⟨θ₀, hθ₀, hθ₀1, hθ₀M⟩ :=
-    Real.exists_pos_le_one_mul_rpow_le (M : ℝ) hα' (NNReal.coe_pos.2 hc₁)
-  obtain ⟨κ₀, hκ₀, hκ₀1, hκ₀C⟩ :=
-    Real.exists_pos_le_one_mul_rpow_le (16 * C₁ + 20) hα' (by norm_num : (0 : ℝ) < 1 / 2)
-  obtain ⟨C₃, hC₃, habs⟩ := exists_le_mul_mul_rpow_add_of_le_mul_add (θ := 1 / 2)
-    (by norm_num) (by norm_num) (2 + (α : ℝ))
-  set θ := θ₀ / 4
-  set κ := κ₀ / 4
-  set A₀ : ℝ := (8 * C₁ + 8) * κ⁻¹ ^ 2 * 2 ^ (2 + (α : ℝ))
-  have hθ : 0 < θ := by positivity
-  have hκ : 0 < κ := by positivity
-  refine ⟨C₃ * (A₀ * (2 * θ) ^ (-(2 + (α : ℝ))) + C₁), by positivity, ?_⟩
+  obtain ⟨C, hC, habs⟩ := exists_holderOnWith_of_schauder_covering_step (X := E)
+    (Y := E [×2]→L[ℝ] ℝ) hα hc₁ M (A₀ := 8 * C₁ + 8) (B := 16 * C₁ + 20) (by positivity)
+    (by positivity) C₁.coe_nonneg
+  refine ⟨C, hC, ?_⟩
   intro a b c x₀ ν c₀ r Ka Kb Mb Kc Mc Mu K V U u hν hA hKa hKaM hKb hMb hMbr hKbr hKc hMc hMcr
     hKcr hU hBU hu hu0 hMu hV hK
   -- For `r ≤ 0` the set `closedBall x₀ r ∩ closure H` has at most one point.
   rcases le_or_gt r 0 with hr | hr
   · exact ((subsingleton_closedBall x₀ hr).anti inter_subset_left).holderOnWith _ _ _
-  set r₁ := r + 2 * θ * r
-  have hr₁ : r₁ < 2 * r := by simp only [r₁, θ]; nlinarith
-  have hrr₁ : r < r₁ := by simp only [r₁]; nlinarith
-  -- `ΦN s` is the Hölder constant of `D²u` on `closedBall x₀ s ∩ closure H`.
-  set ΦN : ℝ → ℝ≥0 := fun s => nnHolderNorm α
-    ((closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}).domRestrict (iteratedFDeriv ℝ 2 u))
-  have hsub : ∀ s < 2 * r, closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ} ⊆
-      ball x₀ (2 * r) ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ} := fun s hs =>
-    inter_subset_inter_left _ (closedBall_subset_ball hs)
-  have hΦhol : ∀ s < 2 * r, HolderOnWith (ΦN s) α (iteratedFDeriv ℝ 2 u)
-      (closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) := fun s hs =>
-    HolderWith.restrict_iff.1 (hV.mono (hsub s hs)).holderWith.memHolder.holderWith
-  have hΦle : ∀ s (W : ℝ≥0), HolderOnWith W α (iteratedFDeriv ℝ 2 u)
-      (closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) → (ΦN s : ℝ) ≤ W := fun s W h =>
-    NNReal.coe_le_coe.2 h.holderWith.nnholderNorm_le
-  set A : ℝ := A₀ * Mu
-  -- The covering step: `Φ(s) ≤ Φ(t) / 2 + A (t - s)^{-2-α} + C₁ K` for `r ≤ s < t ≤ r₁`.
-  have hstep : ∀ s t, r ≤ s → s < t → t ≤ r₁ →
-      (ΦN s : ℝ) ≤ 1 / 2 * ΦN t + A * (t - s) ^ (-(2 + (α : ℝ))) + C₁ * K := by
-    intro s t hrs hst ht
-    have ht2 : t < 2 * r := ht.trans_lt hr₁
-    -- The scale conditions hold at radius `(t - s) / 2 ≤ θ₀ r ≤ r`.
-    have hδθ : (t - s) / 2 ≤ θ₀ * r := by simp only [r₁, θ] at ht; nlinarith
-    have hδ0 : 0 ≤ (t - s) / 2 := by linarith
-    have hδr : (t - s) / 2 ≤ r := hδθ.trans (mul_le_of_le_one_left hr.le hθ₀1)
-    have hscale : (Ka : ℝ) * ((t - s) / 2) ^ (α : ℝ) ≤ c₁ := by
-      calc (Ka : ℝ) * ((t - s) / 2) ^ (α : ℝ) ≤ Ka * (θ₀ * r) ^ (α : ℝ) :=
-            mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith) hδθ α.coe_nonneg)
-              Ka.coe_nonneg
-        _ = θ₀ ^ (α : ℝ) * (Ka * r ^ (α : ℝ)) := by rw [Real.mul_rpow hθ₀.le hr.le]; ring
-        _ ≤ θ₀ ^ (α : ℝ) * M := by gcongr
-        _ ≤ c₁ := by linarith
-    have hκα : (16 * C₁ + 20) * κ ^ (α : ℝ) ≤ 1 / 2 :=
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hκ.le (by simp only [κ]; linarith)
-        α.coe_nonneg) (by positivity)).trans hκ₀C
-    exact hstep₀ hκ (by simp only [κ]; linarith) hκα hν hA hKa hKb hMb hKc hMc hU hBU hu hu0 hMu
-      hK hst ht2 hscale ((mul_le_mul_of_nonneg_left hδr Mb.coe_nonneg).trans hMbr)
-      ((mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hδ0 hδr (by positivity))
-        Kb.coe_nonneg).trans hKbr)
-      ((mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hδ0 hδr 2) Mc.coe_nonneg).trans hMcr)
-      ((mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hδ0 hδr (by positivity))
-        Kc.coe_nonneg).trans hKcr) (hΦhol t ht2)
-  -- The absorption lemma on `[r, r₁]`, where `r₁ - r = 2 θ r`.
-  have hbdd : BddAbove ((fun s => (ΦN s : ℝ)) '' Icc r r₁) := by
-    refine ⟨ΦN r₁, ?_⟩
-    rintro _ ⟨s, hs, rfl⟩
-    exact hΦle s _ ((hΦhol r₁ hr₁).mono
-      (inter_subset_inter_left _ (closedBall_subset_closedBall hs.2)))
-  have hΦr := habs (f := fun s => (ΦN s : ℝ)) hrr₁ (by positivity) (by positivity) hbdd hstep
-  have hr₁r : r₁ - r = 2 * θ * r := by simp only [r₁]; ring
-  rw [hr₁r, Real.mul_rpow (by positivity) hr.le] at hΦr
-  refine (hΦhol r (by linarith)).mono_const ?_
-  rw [Real.le_toNNReal_iff_coe_le (by positivity)]
-  refine hΦr.trans ?_
-  simp only [A]
-  have h1 : 0 ≤ (C₃ : ℝ) * (A₀ * (2 * θ) ^ (-(2 + (α : ℝ))) * K) := by positivity
-  have h2 : 0 ≤ (C₃ : ℝ) * (C₁ * (r ^ (-(2 + (α : ℝ))) * Mu)) := by positivity
-  nlinarith
+  exact habs hr (fun _ _ h => inter_subset_inter_left _ (closedBall_subset_closedBall h)) hKaM hMbr
+    hKbr hMcr hKcr
+    (fun s hs => ⟨V, hV.mono (inter_subset_inter_left _ (closedBall_subset_ball hs))⟩)
+    (fun {_} hκ hκ4 hκα {_ _ _} hst ht hscale hMbs hKbs hMcs hKcs hH => hstep₀ hκ hκ4 hκα hν hA
+      hKa hKb hMb hKc hMc hU hBU hu hu0 hMu hK hst ht hscale hMbs hKbs hMcs hKcs hH)
 
 /-! ### Normalizing the ellipticity constant
 
