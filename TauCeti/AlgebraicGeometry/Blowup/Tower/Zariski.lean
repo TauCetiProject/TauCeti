@@ -160,7 +160,10 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
   obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := S.center) (U := ⊤) trivial
   have : Nonempty U := ⟨⟨S.center, hyU⟩⟩
   let y : S.scheme := S.lift (closedPoint (CommRingCat.of V))
-  have hyU' : y ∈ U := S.center_eq ▸ hyU
+  have hyU' : y ∈ U := by
+    dsimp only [y]
+    rw [← S.center_eq]
+    exact hyU
   let φ : Γ(S.scheme, U) →+* V :=
     (S.scheme.presheaf.germ U y hyU' ≫ Scheme.stalkClosedPointTo S.lift).hom
   have hspec : Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec = S.lift := by
@@ -327,11 +330,11 @@ noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
     [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
     Spec (.of V) ⟶ S.centerIdeal.blowup := (exists_next_lift hV S).choose
 
-private theorem isIntegral_blowup (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+theorem isIntegral_blowup (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     IsIntegral S.centerIdeal.blowup :=
   S.centerIdeal.isIntegral_blowup (S.centerIdeal_support_ne_top hV)
 
-private theorem isModification_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+theorem isModification_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     IsModification S.centerIdeal.blowupToBase :=
   Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace
     (I := S.centerIdeal) (S.centerIdeal_support_ne_top hV)
