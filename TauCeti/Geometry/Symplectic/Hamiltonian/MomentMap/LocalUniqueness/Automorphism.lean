@@ -632,6 +632,21 @@ private theorem exists_ball_eqOn_interior (h : σ.HamiltonianTorusData μ) (hσ 
     rw [hFl c hc]
     ring
 
+/-- Let `Δ` lie in the closure of its interior. If `f` is continuous on an open set `U`, `g` is
+continuous on an open set `V`, and both agree with `h` over the interior of `Δ`, then `f` and `g`
+agree on `U ∩ V ∩ Δ`. -/
+private theorem eqOn_inter_of_eqOn_inter_interior {α β : Type*} [TopologicalSpace α]
+    [TopologicalSpace β] [T2Space β] {U V Δ : Set α} (hU : IsOpen U) (hV : IsOpen V)
+    (hΔ : Δ ⊆ closure (interior Δ)) {f g h : α → β} (hf : ContinuousOn f U)
+    (hg : ContinuousOn g V) (hfh : EqOn f h (U ∩ interior Δ)) (hgh : EqOn g h (V ∩ interior Δ)) :
+    EqOn f g (U ∩ V ∩ Δ) :=
+  ((hfh.mono (inter_subset_inter_left _ inter_subset_left)).trans
+      (hgh.mono (inter_subset_inter_left _ inter_subset_right)).symm).of_subset_closure
+    (hf.mono (inter_subset_left.trans inter_subset_left))
+    (hg.mono (inter_subset_left.trans inter_subset_right))
+    (inter_subset_inter_right _ interior_subset) fun _ hc ↦
+      (hU.inter hV).inter_closure ⟨hc.1, hΔ hc.2⟩
+
 /-- **Automorphisms of a symplectic toric manifold over a star-convex set of moment values are
 moment twists by gradients.** Let a torus `G` act smoothly and effectively on a compact connected
 symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ` and
@@ -684,30 +699,6 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTor
   -- `κ c = ∇(F_c)` agreeing with `k₀` and `F₀` over the interior of `Δ`.
   choose! r hr κ Fc hκ hFc hκF hΦκ hκ₀ hFc₀ using fun c (hc : c ∈ W ∩ Δ) ↦
     exists_ball_eqOn_interior h hσ hdim hW hΦW hk₀.continuousOn hF₀ hΦ₀ hc.1 hc.2
-  -- Two of these agree, with their derivatives, over `Δ`, the closure of its interior.
-  have hagree (i j c : StrongDual ℝ E) (hi : i ∈ W ∩ Δ) (hj : j ∈ W ∩ Δ)
-      (hci : c ∈ Metric.ball i (r i)) (hcj : c ∈ Metric.ball j (r j)) (hc : c ∈ Δ) :
-      κ i c = κ j c ∧ Fc i c = Fc j c := by
-    have hO : IsOpen (Metric.ball i (r i) ∩ Metric.ball j (r j)) :=
-      Metric.isOpen_ball.inter Metric.isOpen_ball
-    have hsub : Metric.ball i (r i) ∩ Metric.ball j (r j) ∩ Δ ⊆
-        closure (Metric.ball i (r i) ∩ Metric.ball j (r j) ∩ interior Δ) :=
-      fun c' hc' ↦ hO.inter_closure ⟨hc'.1, hΔi hc'.2⟩
-    have hst : Metric.ball i (r i) ∩ Metric.ball j (r j) ∩ interior Δ ⊆
-        Metric.ball i (r i) ∩ Metric.ball j (r j) ∩ Δ :=
-      inter_subset_inter_right _ interior_subset
-    have hi' : Metric.ball i (r i) ∩ Metric.ball j (r j) ∩ interior Δ ⊆
-        Metric.ball i (r i) ∩ interior Δ := inter_subset_inter_left _ inter_subset_left
-    have hj' : Metric.ball i (r i) ∩ Metric.ball j (r j) ∩ interior Δ ⊆
-        Metric.ball j (r j) ∩ interior Δ := inter_subset_inter_left _ inter_subset_right
-    exact ⟨(((hκ₀ i hi).mono hi').trans ((hκ₀ j hj).mono hj').symm).of_subset_closure
-        ((hκ i hi).continuousOn.mono (inter_subset_left.trans inter_subset_left))
-        ((hκ j hj).continuousOn.mono (inter_subset_left.trans inter_subset_right)) hst hsub
-        ⟨⟨hci, hcj⟩, hc⟩,
-      (((hFc₀ i hi).mono hi').trans ((hFc₀ j hj).mono hj').symm).of_subset_closure
-        ((hFc i hi).continuousOn.mono (inter_subset_left.trans inter_subset_left))
-        ((hFc j hj).continuousOn.mono (inter_subset_left.trans inter_subset_right)) hst hsub
-        ⟨⟨hci, hcj⟩, hc⟩⟩
   -- The functions `F_c` agree to first order along `K ∩ Δ`, so they glue to a smooth `F` on `𝔤*`
   -- with derivative `κ c c` at every `c ∈ K ∩ Δ`; then `k` is the gradient of `F`.
   obtain ⟨F, hF, hFd⟩ := exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion (hK.inter hΔc)
@@ -723,8 +714,14 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex (h : σ.HamiltonianTor
       obtain ⟨hjK, hcj⟩ := mem_iUnion.1 hcj
       have hi : i ∈ W ∩ Δ := ⟨hKW hiK.1, hiK.2⟩
       have hj : j ∈ W ∩ Δ := ⟨hKW hjK.1, hjK.2⟩
-      obtain ⟨h₁, h₂⟩ := hagree i j c hi hj hci hcj hc.2
-      exact ⟨h₂, by rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv, h₁]⟩
+      -- Two of the local twists agree, with their potentials, over `Δ`, the closure of its
+      -- interior, since both agree with `k₀` and `F₀` over the interior.
+      refine ⟨eqOn_inter_of_eqOn_inter_interior Metric.isOpen_ball Metric.isOpen_ball hΔi
+        (hFc i hi).continuousOn (hFc j hj).continuousOn (hFc₀ i hi) (hFc₀ j hj)
+        ⟨⟨hci, hcj⟩, hc.2⟩, ?_⟩
+      rw [(hκF i hi c hci).fderiv, (hκF j hj c hcj).fderiv,
+        eqOn_inter_of_eqOn_inter_interior Metric.isOpen_ball Metric.isOpen_ball hΔi
+          (hκ i hi).continuousOn (hκ j hj).continuousOn (hκ₀ i hi) (hκ₀ j hj) ⟨⟨hci, hcj⟩, hc.2⟩]
   refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ F c), F,
     (hF.fderiv_right (m := ∞) le_rfl).continuousLinearMap_comp
       ((inclusionInDoubleDualEquiv ℝ E).symm : StrongDual ℝ (StrongDual ℝ E) →L[ℝ] E),
