@@ -57,6 +57,12 @@ theorem isUnit_sub_smul_one_of_notMem_spectrum (hμ : μ ∉ spectrum R A) : IsU
   rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] at hμ
   simpa using hμ.neg
 
+/-- A scalar `μ` is outside the spectrum of a square matrix `A` exactly when `μ • 1 - A` has unit
+determinant. -/
+theorem notMem_spectrum_iff_isUnit_det :
+    μ ∉ spectrum R A ↔ IsUnit (μ • (1 : Matrix n n R) - A).det := by
+  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det]
+
 /-- An eigenvector `x` of the rank-one perturbation `A + u vᵀ` for a scalar `μ` outside the
 spectrum of `A` is the multiple `-(v ⬝ᵥ x)` of `(A - μ • 1)⁻¹ *ᵥ u`. -/
 theorem eq_neg_dotProduct_smul_inv_sub_smul_one_mulVec (hμ : μ ∉ spectrum R A)

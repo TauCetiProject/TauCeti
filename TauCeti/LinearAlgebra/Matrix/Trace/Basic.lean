@@ -21,9 +21,10 @@ Fix a matrix `S`. This file expands the quadratic map `M ↦ trace (M * S * M * 
 that polarization recovers the symmetric bilinear map `(M, N) ↦ trace (M * S * N * S)` from it.
 It also computes the trace of `2 P - 1`, which vanishes for a trace-one `2 × 2` matrix `P` such as
 the orthogonal projector onto a line of `ℂ²`, records that reindexing rows and columns along
-one equivalence preserves the trace, shows that scaling a matrix over a linearly ordered ring by
-the sign of its trace turns the trace into its absolute value, and relates double sums of
-`2 × 2` minor terms to products of traces and traces of products. Two square matrices
+one equivalence preserves the trace, writes the trace of a matrix indexed by a sum of two
+singletons as the sum of its two diagonal entries, shows that scaling a matrix over a linearly
+ordered ring by the sign of its trace turns the trace into its absolute value, and relates double
+sums of `2 × 2` minor terms to products of traces and traces of products. Two square matrices
 intertwined by a matrix whose determinant is a non-zero-divisor have the same trace; over a domain
 this applies to every intertwiner of nonzero determinant, such as the inclusion matrix of a
 full-rank sublattice. The trace of a product of two skew-Hermitian matrices is fixed by `star` (in
@@ -33,11 +34,15 @@ the sum of the entries `N a (t a)`.
 
 ## Main results
 
+* `Matrix.trace_mul_mul_of_mul_eq_one`: if `A * B = 1`, then `B * X * A` has the same trace as `X`.
+* `Matrix.trace_mul_diagonal`: right multiplication by a diagonal matrix weights the trace.
 * `Matrix.trace_add_mul_add_mul`: the expansion of `trace ((M + N) * S * (M + N) * S)` into the
   two pure terms and twice the mixed term.
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
 * `Matrix.trace_reindex_self`: reindexing rows and columns along one equivalence preserves the
   trace.
+* `Matrix.trace_sum_unique`: the trace of a matrix indexed by `m ⊕ n` with `m`, `n` singletons
+  is the sum of its two diagonal entries.
 * `Matrix.sum_symmMinor_eq_two_mul_trace_sub`: double-sum identity for symmetrized `2 × 2` minors.
 * `Matrix.trace_sign_trace_smul`: scaling a square matrix by the sign of its trace makes the
   trace nonnegative.
@@ -49,6 +54,8 @@ the sum of the entries `N a (t a)`.
   the traces of its powers.
 * `Matrix.trace_smul_map_algebraMap_pow`: the traces of the powers of `a • B` for a matrix `B` over
   `R` mapped into an `R`-algebra are `tr (Bᵏ) • aᵏ`.
+* `Matrix.trace_map_mul_scalar`: `trace (M.map f * scalar n e) = f (trace M) * e` for a ring
+  homomorphism `f`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
@@ -64,6 +71,19 @@ the sum of the entries `N a (t a)`.
 public section
 
 namespace Matrix
+
+/-- If `A` is a left inverse of `B`, then `X ↦ B * X * A` preserves the trace. -/
+theorem trace_mul_mul_of_mul_eq_one {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {A : Matrix n m R} {B : Matrix m n R} (h : A * B = 1) (X : Matrix n n R) :
+    (B * X * A).trace = X.trace := by
+  rw [trace_mul_cycle, h, Matrix.one_mul]
+
+/-- The trace of a matrix weighted by a diagonal matrix on the right:
+`tr (A * diagonal d) = ∑ i, A i i * d i`. -/
+theorem trace_mul_diagonal {R n : Type*} [NonUnitalNonAssocSemiring R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) (d : n → R) :
+    (A * diagonal d).trace = ∑ i, A i i * d i := by
+  simp only [trace, diag, mul_diagonal]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
@@ -87,6 +107,13 @@ trace. -/
 theorem trace_reindex_self {R : Type*} [AddCommMonoid R] (e : m ≃ n) (A : Matrix m m R) :
     (reindex e e A).trace = A.trace := by
   simpa [trace] using e.symm.sum_comp (fun i ↦ A i i)
+
+/-- The trace of a matrix indexed by `m ⊕ n`, for singleton types `m` and `n`, is the sum of its
+two diagonal entries. -/
+theorem trace_sum_unique {R : Type*} [AddCommMonoid R] [Unique m] [Unique n]
+    (A : Matrix (m ⊕ n) (m ⊕ n) R) :
+    A.trace = A (Sum.inl default) (Sum.inl default) + A (Sum.inr default) (Sum.inr default) := by
+  simp [trace, Fintype.sum_sum_type]
 
 /-- Scaling a square matrix `A` by the sign `σ` of its trace makes the trace nonnegative:
 `σ A` has trace `|trace A|`. -/
@@ -142,6 +169,19 @@ theorem trace_smul_map_algebraMap_pow {R S : Type*} [DecidableEq n] [CommSemirin
     ((a • B.map (algebraMap R S)) ^ k).trace = (B ^ k).trace • a ^ k := by
   rw [_root_.smul_pow, trace_smul, ← RingHom.map_trace_pow, smul_eq_mul, Algebra.smul_def,
     mul_comm]
+
+/-- Mapping a square matrix along a ring homomorphism `f` and multiplying on the right by the
+scalar matrix of `e` multiplies the mapped trace by `e`: `trace (M.map f * scalar n e) =
+f (trace M) * e`. -/
+theorem trace_map_mul_scalar {R E : Type*} [DecidableEq n] [Semiring R] [Semiring E]
+    (f : R →+* E) (M : Matrix n n R) (e : E) :
+    trace (M.map f * scalar n e) = f (trace M) * e := by
+  -- Multiplying on the right by a scalar matrix multiplies every entry by `e`.
+  have h : M.map f * scalar n e = M.map ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) := by
+    ext
+    simp [scalar_apply, mul_diagonal]
+  rw [h]
+  exact (AddMonoidHom.map_trace ((AddMonoidHom.mulRight e).comp f.toAddMonoidHom) M).symm
 
 /-- The trace of an ordered product is invariant under the simultaneous infinitesimal
 conjugation action on all its arguments. -/

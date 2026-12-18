@@ -77,8 +77,13 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
   eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
+* `SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`: conversely, over a semiring of
+  characteristic zero, `G` is regular if and only if `A` commutes with `J`.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
+* `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
+* `SimpleGraph.adjMatrix_ne_smul_one_add_smul_of_one`: the adjacency matrix of a graph that is
+  neither complete nor edgeless is not a linear combination of the identity and `J`.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
@@ -338,6 +343,21 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
   ext v w
   simp [mul_adjMatrix_apply, hd w]
 
+variable (R G) in
+/-- Over a semiring of characteristic zero, a graph is regular if and only if its adjacency
+matrix commutes with the all-ones matrix, since `(A J)_{v w} = deg v` and `(J A)_{v w} = deg w`.
+-/
+theorem exists_isRegularOfDegree_iff_commute_adjMatrix [Fintype V] [NonAssocSemiring R]
+    [CharZero R] :
+    (∃ k, G.IsRegularOfDegree k) ↔ Commute (G.adjMatrix R) (of fun _ _ ↦ (1 : R)) := by
+  refine ⟨fun ⟨k, hk⟩ ↦ hk.adjMatrix_mul_of_one.trans hk.of_one_mul_adjMatrix.symm,
+    fun h ↦ ?_⟩
+  have hdeg (v w : V) : G.degree v = G.degree w := by
+    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h v) w
+  rcases isEmpty_or_nonempty V with _ | ⟨⟨v⟩⟩
+  · exact ⟨0, fun v ↦ isEmptyElim v⟩
+  · exact ⟨G.degree v, fun w ↦ hdeg w v⟩
+
 /-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
 theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
     (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
@@ -365,6 +385,30 @@ theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSem
       (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
   ext
   simp [Matrix.mul_apply]
+
+/-- The all-ones matrix `J` of order `n`, scaled by `n⁻¹`, is idempotent. If `n = 0` in `R`, then
+`n⁻¹ J = 0`. -/
+theorem _root_.Matrix.isIdempotentElem_inv_card_smul_of_one {n : Type*} [Fintype n]
+    [DivisionSemiring R] :
+    IsIdempotentElem
+      ((Fintype.card n : R)⁻¹ • (Matrix.of fun _ _ ↦ (1 : R) : Matrix n n R)) := by
+  by_cases h : (Fintype.card n : R) = 0
+  · simp [h, IsIdempotentElem.zero]
+  · ext
+    simp [Matrix.mul_apply, mul_inv_cancel_left₀ h]
+
+/-- The adjacency matrix of a graph that is neither complete nor edgeless is not a linear
+combination `c I + d J` of the identity and the all-ones matrix: such a combination has the same
+entry `d` at an adjacent pair and at a pair of distinct nonadjacent vertices. -/
+theorem adjMatrix_ne_smul_one_add_smul_of_one [DecidableEq V] [NonAssocSemiring R] [Nontrivial R]
+    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) (c d : R) :
+    G.adjMatrix R ≠ c • 1 + d • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  intro hA
+  obtain ⟨v, w, hvw⟩ := ne_bot_iff_exists_adj.1 hbot
+  obtain ⟨x, y, hxy, hnxy⟩ := ne_top_iff_exists_not_adj.1 htop
+  have h1 : 1 = d := by simpa [hvw, hvw.ne] using congr_fun₂ hA v w
+  have h0 : 0 = d := by simpa [hnxy, hxy] using congr_fun₂ hA x y
+  exact zero_ne_one (h0.trans h1.symm)
 
 /-! ### Small minors -/
 

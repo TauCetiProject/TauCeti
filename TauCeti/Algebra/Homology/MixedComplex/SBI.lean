@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
-public import TauCeti.Algebra.Homology.MixedComplex.Cyclic
+public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
 
 /-!
 # Connes' `SBI` exact sequence

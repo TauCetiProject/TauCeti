@@ -36,6 +36,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   commutes after coercion to semilinear maps.
 * `ContinuousLinearMap.toLinearMap_eq_zero`: a continuous semilinear map is zero exactly when its
   underlying semilinear map is.
+* `ContinuousLinearMap.ne_zero_of_injective`: an injective continuous semilinear map out of a
+  nontrivial module is nonzero.
 * `ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff`: `L ∘ e = 0` exactly when `L = 0`,
   for a continuous semilinear equivalence `e`.
 * `ContinuousLinearMap.cancel_right`: precomposition with a surjective continuous semilinear map
@@ -57,6 +59,7 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
   `f * f = 1` is involutive.
+* `ContinuousLinearMap.pow_two_mul_eq_comp`: `f ^ (2 * n) = fⁿ ∘ fⁿ`.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
@@ -92,6 +95,12 @@ theorem toLinearMap_comp_eq {f : M₁ →SL[σ₁₂] M₂} {g : M₃ →SL[σ�
 @[simp, norm_cast]
 theorem toLinearMap_eq_zero {f : M₁ →SL[σ₁₂] M₂} : (f : M₁ →ₛₗ[σ₁₂] M₂) = 0 ↔ f = 0 :=
   coe_injective.eq_iff' toLinearMap_zero
+
+/-- An injective continuous semilinear map out of a nontrivial module is nonzero. This is the
+continuous version of `LinearMap.ne_zero_of_injective`. -/
+theorem ne_zero_of_injective [Nontrivial M₁] {f : M₁ →SL[σ₁₂] M₂} (hf : Function.Injective f) :
+    f ≠ 0 := fun h ↦
+  LinearMap.ne_zero_of_injective (f := (f : M₁ →ₛₗ[σ₁₂] M₂)) hf (toLinearMap_eq_zero.2 h)
 
 /-- Precomposing with a continuous semilinear equivalence gives the zero map exactly when the
 original map is zero. -/
@@ -165,6 +174,10 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
 theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
     Function.Involutive f :=
   fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
+
+/-- The `2 n`-th power of a continuous linear endomorphism `f` is the composite `fⁿ ∘ fⁿ`. -/
+theorem pow_two_mul_eq_comp (f : M₁ →L[R₁] M₁) (n : ℕ) : f ^ (2 * n) = (f ^ n) ∘L (f ^ n) := by
+  rw [two_mul, pow_add, mul_def]
 
 /-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
 image of the kernel of `T` under `f`. -/

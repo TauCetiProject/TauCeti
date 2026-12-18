@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.SetTheory.Cardinal.Finite
@@ -68,6 +69,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.frobeniusEquiv_involutive`: on a field of exponential characteristic `p`
   with `Nat.card K = p ^ 2` and `[PerfectRing K p]` (automatic once `K` is finite), the Frobenius
   automorphism `x ↦ x ^ p` is an involution.
+* `TauCeti.FiniteField.iterateFrobeniusEquiv_symm_mul_apply`: on a field with `p ^ f` elements,
+  the inverse of the `(n * f)`-th Frobenius iterate is the identity.
 * `TauCeti.FiniteField.exists_iterateFrobenius_ne_of_card_eq_sq`: on a field of exponential
   characteristic `p` with `Nat.card K = (p ^ n) ^ 2`, the iterated Frobenius `x ↦ x ^ p ^ n` is not
   the identity.
@@ -235,6 +238,17 @@ theorem frobeniusEquiv_involutive [PerfectRing K p] (hK : Nat.card K = p ^ 2) :
     Function.Involutive (frobeniusEquiv K p) := by
   have h := iterateFrobenius_involutive (K := K) (p := p) (n := 1) (by rwa [one_mul])
   rwa [iterateFrobenius_one, ← coe_frobeniusEquiv] at h
+
+/-- On a field of exponential characteristic `p` with `p ^ f` elements, the inverse Frobenius
+iterates at multiples of `f` are trivial, since `x ^ (p ^ f) ^ n = x`
+(`TauCeti.FiniteField.forall_pow_pow_eq_self_iff_dvd`). -/
+theorem iterateFrobeniusEquiv_symm_mul_apply [PerfectRing K p] {f : ℕ} (hK : Nat.card K = p ^ f)
+    (n : ℕ) (a : K) : (iterateFrobeniusEquiv K p (n * f)).symm a = a := by
+  have := finite_of_natCard_eq_pow (expChar_pos K p).ne' hK
+  have hp : 1 < p :=
+    lt_of_pow_lt_pow_left₀ f p.zero_le (by rw [one_pow, ← hK]; exact Finite.one_lt_card)
+  rw [RingEquiv.symm_apply_eq, iterateFrobeniusEquiv_apply, iterateFrobenius_def]
+  exact ((forall_pow_pow_eq_self_iff_dvd hp hK).2 (dvd_mul_left f n) a).symm
 
 /-- On a field of exponential characteristic `p` with `Nat.card K = (p ^ n) ^ 2`, the iterated
 Frobenius `x ↦ x ^ p ^ n` is not the identity. -/

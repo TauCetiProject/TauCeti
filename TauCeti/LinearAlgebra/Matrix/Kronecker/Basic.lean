@@ -64,6 +64,13 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
+theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
+    [Fintype n] [Fintype m] {A : Matrix n n R} {U : Matrix n i R} {V : Matrix n j R}
+    {a b : Type*} {B : Matrix m m R} {X : Matrix m a R} {Y : Matrix m b R} (h : Uᴴ * A * V = 0) :
+    (U ⊗ₖ X)ᴴ * (A ⊗ₖ B) * (V ⊗ₖ Y) = 0 := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, h, zero_kronecker]
+
 /-- Left distributivity of `⊗ₖₜ[R]` over `+` when the two factors have different entry types.
 Mathlib's `Matrix.add_kroneckerTMul` asks for both factors to have the same entry type. -/
 theorem add_kroneckerTMul' {R α β l m n p : Type*} [CommSemiring R] [AddCommMonoid α]
@@ -225,6 +232,19 @@ theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableE
     A ⊗ₖ B = (A ⊗ₖ (1 : Matrix W W R)) * ((1 : Matrix V V R) ⊗ₖ B) := by
   rw [← mul_kronecker_mul, mul_one, one_mul]
 
+section
+
+variable {R S a b c d e g : Type*} [CommSemiring R] [CommSemiring S]
+  [Fintype a] [Fintype c] (f : R →+* S)
+
+/-- Multiply a mapped Kronecker product with a transposed right factor on the left. -/
+theorem kronecker_transpose_mul_map_kronecker (P : Matrix d a S) (X : Matrix a b R)
+    (Q : Matrix c e S) (Y : Matrix c g R) :
+    (P ⊗ₖ Qᵀ) * (X ⊗ₖ Y).map f = (P * X.map f) ⊗ₖ (Yᵀ.map f * Q)ᵀ := by
+  rw [map_kronecker, ← mul_kronecker_mul, transpose_map, transpose_mul, transpose_transpose]
+
+end
+
 end Matrix
 
 namespace TauCeti
@@ -244,6 +264,20 @@ def pairSigns (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := ε 
 theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
   (rfl)
+
+/-- Transposing the indices exchanges the two sign vectors. -/
+@[simp]
+theorem pairSigns_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
+    pairSigns ε' ε p.swap = pairSigns ε ε' p := by
+  obtain ⟨i, j⟩ := p
+  simp [mul_comm]
+
+/-- Transposing the indices and reversing the column signs negates the pair sign. -/
+theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
+    pairSigns (-ε') ε p.swap = -pairSigns ε ε' p := by
+  rw [pairSigns_swap]
+  obtain ⟨i, j⟩ := p
+  simp
 
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/
