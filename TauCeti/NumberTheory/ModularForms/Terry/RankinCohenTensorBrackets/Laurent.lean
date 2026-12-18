@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+public import Mathlib.Topology.Order.Compact
 public import TauCeti.NumberTheory.ModularForms.Terry.RankinCohenTensorBrackets.Growth
 
 /-!
@@ -157,6 +159,239 @@ structure HasNormallyConvergentShiftedLaurentExpansion
   normal_summable : ∀ (r : ℕ) (K : Set ℍ), K.Nonempty → IsCompact K → Summable
     (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
       ‖cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ‖) '' K))
+
+/-! ## Building normal expansions from actual sums at positive width -/
+
+/-- The integral reference shift used only in the normal-convergence proof. -/
+private def normalZeroShift : RationalShift 1 := ⟨0, by decide⟩
+
+/-- The positive-width coordinate is a genuine point of the upper half-plane. -/
+private noncomputable def scaleDown (w : ℕ) (hw : 0 < w) (τ : ℍ) : ℍ :=
+  ⟨(τ : ℂ) / w, by simp; exact div_pos τ.im_pos (by exact_mod_cast hw)⟩
+
+/-- Multiplication by the same positive width reverses the coordinate change. -/
+private noncomputable def scaleUp (w : ℕ) (hw : 0 < w) (τ : ℍ) : ℍ :=
+  ⟨(w : ℂ) * τ, by simp; exact mul_pos (by exact_mod_cast hw) τ.im_pos⟩
+
+private theorem scaleDown_up (w : ℕ) (hw : 0 < w) (τ : ℍ) :
+    scaleDown w hw (scaleUp w hw τ) = τ := by
+  apply UpperHalfPlane.ext
+  simp [scaleDown, scaleUp, ne_of_gt hw]
+
+/-- Rescaling a positive-width coordinate preserves compact subsets. -/
+private theorem continuous_scaleDown (w : ℕ) (hw : 0 < w) : Continuous (scaleDown w hw) := by
+  apply isEmbedding_coe.continuous_iff.mpr
+  change Continuous (fun τ : ℍ ↦ (τ : ℂ) / w)
+  fun_prop
+
+/-- The rational shift contributes a common nonzero scalar factor. -/
+private noncomputable def shiftFactor (w : ℕ) {h : ℕ} (a : RationalShift h) (τ : ℍ) : ℂ :=
+  Complex.exp (2 * (Real.pi : ℂ) * I * ((a.val : ℂ) / h / w) * τ)
+
+@[simp] private theorem shiftFactor_ne_zero (w : ℕ) {h : ℕ} (a : RationalShift h) (τ : ℍ) :
+    shiftFactor w a τ ≠ 0 := Complex.exp_ne_zero _
+
+/-- The common factor is continuous on the actual upper-half-plane source. -/
+private theorem continuous_shiftFactor (w : ℕ) {h : ℕ} (a : RationalShift h) :
+    Continuous (shiftFactor w a) := by
+  unfold shiftFactor
+  fun_prop
+
+section NormalConvergenceSupplier
+
+variable [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+
+/-- The actual shifted terms are continuous even in incomplete target spaces. -/
+private theorem continuous_term (w : ℕ) {h : ℕ} (a : RationalShift h) (A : ℤ → V) (m : ℤ) :
+    Continuous (shiftedLaurentTerm w a A m) := by
+  unfold shiftedLaurentTerm
+  fun_prop
+
+omit [NormedSpace ℂ V] in
+/-- Compact suprema of continuous nonnegative norm functions are nonnegative. -/
+private theorem nonneg_sup_norm {f : ℍ → V} (ht : Continuous f)
+    {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) :
+    0 ≤ sSup ((fun τ ↦ ‖f τ‖) '' K) := by
+  obtain ⟨τ, hτ⟩ := hK
+  exact (norm_nonneg _).trans (le_csSup (hc.bddAbove_image ht.norm.continuousOn)
+    (Set.mem_image_of_mem _ hτ))
+
+/-- Unit-width zero-shift modes have their exact exponential norm. -/
+private theorem norm_term (A : ℤ → V) (m : ℤ) (τ : ℍ) :
+    ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖ =
+      Real.exp (-2 * Real.pi * m * τ.im) * ‖A m‖ := by
+  simp only [shiftedLaurentTerm, norm_smul, Complex.norm_exp]
+  congr 2
+  simp [cuspFrequency, shiftedFrequency, normalZeroShift, Complex.mul_re, Complex.mul_im]
+
+/-- Convergence at one point bounds the norms of all Laurent terms there. -/
+private theorem bounded_terms_of_hasSum (A : ℤ → V) (τ₀ : ℍ) {v : V}
+    (hs : HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ₀) v) :
+    ∃ C > 0, ∀ m, ‖shiftedLaurentTerm 1 normalZeroShift A m τ₀‖ ≤ C := by
+  obtain ⟨C, hC, hbound⟩ :=
+    (Metric.isBounded_range_of_tendsto_cofinite
+      hs.summable.tendsto_cofinite_zero).exists_pos_norm_le
+  exact ⟨C, hC, fun m ↦ hbound _ (Set.mem_range_self m)⟩
+
+/-- Raising the imaginary part multiplies every nonnegative mode by a geometric decay factor. -/
+private theorem norm_term_height (A : ℤ → V) (m : ℤ) (τ τ₀ : ℍ) :
+    ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖ =
+      ‖shiftedLaurentTerm 1 normalZeroShift A m τ₀‖ *
+        Real.exp (-2 * Real.pi * m * (τ.im - τ₀.im)) := by
+  rw [norm_term, norm_term]
+  calc
+    Real.exp (-2 * Real.pi * m * τ.im) * ‖A m‖ =
+        (Real.exp (-2 * Real.pi * m * τ₀.im) *
+          Real.exp (-2 * Real.pi * m * (τ.im - τ₀.im))) * ‖A m‖ := by
+      rw [← Real.exp_add]
+      congr 2
+      ring
+    _ = _ := by ring
+
+/-- A coefficient lower cutoff and convergence below a compact set give normal summability. -/
+private theorem normal_zero_at_lower_height (A : ℤ → V) (n₀ : ℤ)
+    (hcut : ∀ m < n₀, A m = 0) {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K)
+    (τ₀ : ℍ) (B : ℝ) (hB : τ₀.im < B) (hheight : ∀ τ ∈ K, B ≤ τ.im)
+    {v : V} (hs : HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ₀) v) :
+    Summable (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
+      ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖) '' K)) := by
+  obtain ⟨C, hC, hb⟩ := bounded_terms_of_hasSum A τ₀ hs
+  let q := Real.exp (-2 * Real.pi * (B - τ₀.im))
+  have hq₀ : 0 ≤ q := (Real.exp_pos _).le
+  have hq₁ : q < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [Real.pi_pos])
+  apply summable_int_iff_summable_nat_and_neg.mpr
+  constructor
+  · apply Summable.of_nonneg_of_le
+      (fun n : ℕ ↦ nonneg_sup_norm (continuous_term 1 normalZeroShift A n) hK hc) _
+      ((summable_geometric_of_lt_one hq₀ hq₁).mul_left C)
+    intro n
+    apply csSup_le (hK.image _)
+    rintro _ ⟨τ, hτ, rfl⟩
+    dsimp only
+    rw [norm_term_height A n τ τ₀]
+    calc
+      _ ≤ C * Real.exp (-2 * Real.pi * n * (τ.im - τ₀.im)) := by
+        exact mul_le_mul_of_nonneg_right (hb n) (Real.exp_pos _).le
+      _ ≤ C * Real.exp (-2 * Real.pi * n * (B - τ₀.im)) := by
+        apply mul_le_mul_of_nonneg_left _ hC.le
+        apply Real.exp_le_exp.mpr
+        exact mul_le_mul_of_nonpos_left (sub_le_sub_right (hheight τ hτ) τ₀.im)
+          (mul_nonpos_of_nonpos_of_nonneg (by linarith [Real.pi_pos])
+            (Nat.cast_nonneg n))
+      _ = C * q ^ n := by
+        congr 1
+        dsimp [q]
+        rw [← Real.exp_natCast_mul]
+        congr 1
+        ring
+  · apply summable_of_ne_finset_zero (s := Finset.range ((-n₀).toNat + 1))
+    intro n hn
+    have hn' : -(n : ℤ) < n₀ := by
+      have : (-n₀).toNat + 1 ≤ n := by simpa using hn
+      omega
+    simp [shiftedLaurentTerm, hcut _ hn', hK]
+
+/-- Pointwise convergence at all heights supplies the compact normal convergence at order zero. -/
+private theorem normal_zero_of_hasSum (A : ℤ → V) (n₀ : ℤ)
+    (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ) (F τ))
+    {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) :
+    Summable (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
+      ‖shiftedLaurentTerm 1 normalZeroShift A m τ‖) '' K)) := by
+  obtain ⟨B, hB, hh⟩ := hc.exists_forall_le' continuous_im.continuousOn
+    (fun τ _ ↦ τ.im_pos)
+  let τ₀ : ℍ := ⟨(B / 2 : ℂ) * I, by simp; linarith⟩
+  have hτ : τ₀.im = B / 2 := by simp [τ₀]
+  exact normal_zero_at_lower_height A n₀ hcut hK hc τ₀ B (by rw [hτ]; linarith)
+    hh (hs τ₀)
+
+/-- Actual positive-width Laurent terms become unit-width terms under the coordinate change. -/
+private theorem term_scaleDown (w : ℕ) (hw : 0 < w) (A : ℤ → V) (m : ℤ) (τ : ℍ) :
+    shiftedLaurentTerm w normalZeroShift A m τ =
+      shiftedLaurentTerm 1 normalZeroShift A m (scaleDown w hw τ) := by
+  simp [shiftedLaurentTerm, cuspFrequency, shiftedFrequency, normalZeroShift, scaleDown]
+  congr 2
+  ring
+
+/-- Normal convergence at order zero follows from actual pointwise sums at positive width. -/
+private theorem normal_zero_of_positive_width (w : ℕ) (hw : 0 < w)
+    (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w normalZeroShift A m τ) (F τ))
+    {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) :
+    Summable (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦
+      ‖shiftedLaurentTerm w normalZeroShift A m τ‖) '' K)) := by
+  have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm 1 normalZeroShift A m τ)
+      (F (scaleUp w hw τ)) := by
+    intro τ
+    simpa only [term_scaleDown w hw, scaleDown_up] using hs (scaleUp w hw τ)
+  have hn := normal_zero_of_hasSum A n₀ hcut (F ∘ scaleUp w hw) hs'
+    (hK.image (scaleDown w hw)) (hc.image (continuous_scaleDown w hw))
+  simpa only [Set.image_image, Function.comp_def, ← term_scaleDown w hw] using hn
+
+/-- Factoring out the shift leaves the actual unshifted term at the same strict width. -/
+private theorem term_shiftFactor (w : ℕ) {h : ℕ} (a : RationalShift h)
+    (A : ℤ → V) (m : ℤ) (τ : ℍ) :
+    shiftedLaurentTerm w a A m τ =
+      shiftFactor w a τ • shiftedLaurentTerm w normalZeroShift A m τ := by
+  simp only [shiftedLaurentTerm, shiftFactor, smul_smul]
+  congr 1
+  rw [← Complex.exp_add]
+  congr 1
+  simp [cuspFrequency, shiftedFrequency, normalZeroShift]
+  ring
+
+/-- Actual shifted sums give actual unshifted sums by a fixed scalar inverse. -/
+private theorem unshifted_hasSum (w : ℕ) {h : ℕ} (a : RationalShift h)
+    (A : ℤ → V) (τ : ℍ) {v : V}
+    (hs : HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) v) :
+    HasSum (fun m ↦ shiftedLaurentTerm w normalZeroShift A m τ) ((shiftFactor w a τ)⁻¹ • v) := by
+  simpa only [term_shiftFactor w a, smul_smul, inv_mul_cancel₀ (shiftFactor_ne_zero w a τ),
+    one_smul] using hs.const_smul ((shiftFactor w a τ)⁻¹)
+
+/-- A bounded common factor transfers compact normal summability to shifted Laurent terms. -/
+private theorem normal_zero_shifted (w : ℕ) (hw : 0 < w) {h : ℕ} (a : RationalShift h)
+    (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) (F τ))
+    {K : Set ℍ} (hK : K.Nonempty) (hc : IsCompact K) : Summable
+      (fun m : ℤ ↦ sSup ((fun τ : ℍ ↦ ‖shiftedLaurentTerm w a A m τ‖) '' K)) := by
+  have hn := normal_zero_of_positive_width w hw A n₀ hcut
+    (fun τ ↦ (shiftFactor w a τ)⁻¹ • F τ) (fun τ ↦ unshifted_hasSum w a A τ (hs τ)) hK hc
+  obtain ⟨C, hC, hb⟩ := (hc.image (continuous_shiftFactor w a)).isBounded.exists_pos_norm_le
+  apply Summable.of_nonneg_of_le (fun m ↦ nonneg_sup_norm (continuous_term w a A m) hK hc) _
+    (hn.mul_left C)
+  intro m
+  apply csSup_le (hK.image _)
+  rintro _ ⟨τ, hτ, rfl⟩
+  dsimp only
+  rw [term_shiftFactor, norm_smul]
+  have hu : ‖shiftedLaurentTerm w normalZeroShift A m τ‖ ≤
+      sSup ((fun τ : ℍ ↦ ‖shiftedLaurentTerm w normalZeroShift A m τ‖) '' K) :=
+    le_csSup (hc.bddAbove_image (continuous_term w normalZeroShift A m).norm.continuousOn)
+      (Set.mem_image_of_mem _ hτ)
+  exact mul_le_mul (hb _ (Set.mem_image_of_mem _ hτ)) hu (norm_nonneg _)
+    hC.le
+
+/-- At positive strict width, a coefficient cutoff and genuine pointwise sums of every actual jet
+already imply compact normal convergence. This constructs the existing expansion predicate without
+an independently supplied normal-convergence hypothesis, also for incomplete target spaces. -/
+theorem HasNormallyConvergentShiftedLaurentExpansion.of_hasSum_jet
+    {w h : ℕ} {a : RationalShift h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
+    (hw : 0 < w) (hcut : ∀ m < n₀, A m = 0)
+    (hs : ∀ r τ, HasSum (fun m ↦ cuspFrequency w h a m ^ r •
+      shiftedLaurentTerm w a A m τ) (jet r F τ)) :
+    HasNormallyConvergentShiftedLaurentExpansion w h a n₀ A F := by
+  refine ⟨hcut, hs, ?_⟩
+  intro r K hK hc
+  let Ar : ℤ → V := fun m ↦ cuspFrequency w h a m ^ r • A m
+  have hcut' : ∀ m < n₀, Ar m = 0 := by intro m hm; simp [Ar, hcut m hm]
+  have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a Ar m τ) (jet r F τ) := by
+    intro τ
+    simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using hs r τ
+  simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using
+    normal_zero_shifted w hw a Ar n₀ hcut' (jet r F) hs' hK hc
+
+end NormalConvergenceSupplier
 
 /-- Normal convergence on compact sets gives absolute summability at each individual point. -/
 theorem HasNormallyConvergentShiftedLaurentExpansion.summable_norm_jetTerm
