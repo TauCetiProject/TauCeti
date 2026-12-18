@@ -44,9 +44,6 @@ symplectic form on an oriented four-manifold, these are exactly the metrics of t
 * `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_eq_innerOperator` and
   `TauCeti.SmoothAlmostComplexStructure.eq_of_inner_eq`: a smooth `J` with
   `g(u, v) = σ(u, J v)` is the operator of `σ`, so it is unique.
-* `TauCeti.SmoothAlmostComplexStructure.tangentLinearIsometryEquiv`: an orthogonal `J` as
-  fibrewise linear isometries, continuous on the tangent bundle
-  (`TauCeti.SmoothAlmostComplexStructure.continuous_tangentLinearIsometryEquiv`).
 * `TauCeti.SmoothAlmostComplexStructure.inner_apply_apply_of_inner_eq` and
   `TauCeti.SmoothAlmostComplexStructure.inner_apply_left_of_inner_eq`: such a `J` is orthogonal,
   and `g(J u, w) = σ(u, w)`.
@@ -179,44 +176,6 @@ theorem inner_apply_left_eq_neg_swap
       (fun a b ↦ by
         simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
           hJ x a b) u v)
-
-omit [FiniteDimensional ℝ E] in
-variable (J) in
-/-- A fibrewise orthogonal smooth almost complex structure, as linear isometries of the tangent
-spaces. -/
-def tangentLinearIsometryEquiv
-    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M) :
-    TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I x :=
-  (J.tangentEquiv x).toLinearEquiv.isometryOfInner fun u v ↦ by simpa using hJ x u v
-
-omit [FiniteDimensional ℝ E] in
-variable (J) in
-/-- The isometry `tangentLinearIsometryEquiv` at `x` acts as `J x`. -/
-@[simp]
-theorem tangentLinearIsometryEquiv_apply
-    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
-    (v : TangentSpace I x) : J.tangentLinearIsometryEquiv hJ x v = J x v := by
-  simp [tangentLinearIsometryEquiv]
-
-omit [FiniteDimensional ℝ E] in
-variable (J) in
-/-- The isometries of an orthogonal almost complex structure square to `-1`. -/
-theorem tangentLinearIsometryEquiv_apply_apply
-    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
-    (v : TangentSpace I x) :
-    J.tangentLinearIsometryEquiv hJ x (J.tangentLinearIsometryEquiv hJ x v) = -v := by
-  rw [tangentLinearIsometryEquiv_apply, tangentLinearIsometryEquiv_apply, apply_apply]
-
-variable (J) in
-/-- The isometries of a fibrewise orthogonal smooth almost complex structure are continuous on the
-tangent bundle. -/
-theorem continuous_tangentLinearIsometryEquiv
-    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) :
-    Continuous fun v : TangentBundle I M ↦
-      (⟨v.proj, J.tangentLinearIsometryEquiv hJ v.proj v.snd⟩ : TangentBundle I M) :=
-  ((continuous_hom_bundle_iff (fun x ↦ J.toEndomorphism x)).1
-    J.toEndomorphism.contMDiff.continuous).congr fun v ↦ by
-      rw [tangentLinearIsometryEquiv_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- A smooth almost complex structure with `g(u, v) = σ(u, J v)` is orthogonal. -/

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Inclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.PlaneField
+public import TauCeti.Geometry.Manifold.VectorField.AddCircle
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.SymplecticOrientation
-import TauCeti.Geometry.Manifold.VectorField.AddCircle
 import TauCeti.Geometry.Symplectic.Plane
 
 /-!
@@ -31,7 +32,7 @@ The metrics are those of the symplectic form `Ω = ds ∧ dt + σ_v`: `X_φ` car
 exist when the family `K` does not depend on `s` and is compatible with `σ`. The identification is
 the comparison `TauCeti.OrthonormalFrameBundle.stabilizedPullbackPlaneFieldSpinCStructureEquiv` of
 an abstract rank-four bundle, applied to the tangent bundle of `X_φ`, the unit section `∂_s` and
-the inclusion `w ↦ (0, w)` of `pr₂^* T Y_φ` (`TauCeti.SmoothMappingTorus.sliceInclusion`). Its
+the inclusion `w ↦ (0, w)` of `pr₂^* T Y_φ` (`TauCeti.Manifold.tangentSpaceProdInrOfInner`). Its
 hypotheses are checked here.
 
 * **Unit fields.** In the coordinates `(s, t, x)` the metric of `X_φ` is
@@ -49,8 +50,6 @@ hypotheses are checked here.
 
 ## Main definitions
 
-* `TauCeti.SmoothMappingTorus.sliceInclusion`: the isometric inclusion `w ↦ (0, w)` of
-  `pr₂^* T Y_φ` into `T X_φ`.
 * `TauCeti.SmoothMappingTorus.suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv`: the
   equivalence of the stabilized pullback of the plane-field `Spinᶜ` structure of `Y_φ` with the
   canonical `Spinᶜ` structure of the block structure `J` on `X_φ`.
@@ -181,18 +180,6 @@ theorem pos_eval₂_of_basis_orientation (hσn : σ.IsNondegenerate) (hE : finra
   have h := ((hσn.symplecticFormAt x).basis_orientation_eq_orientation_iff hE c).1 hc'
   rwa [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, hc] at h
 
-omit [FiniteDimensional ℝ E] in
-/-- The circle direction `∂_s` is a continuous vector field on `(ℝ / ℤ) × Y_φ`. -/
-theorem continuous_tangentSpaceProdEquiv_symm_one_zero :
-    Continuous fun q : UnitAddCircle × SmoothMappingTorus φ ↦
-      (⟨q, (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm
-        ((1 : ℝ), 0)⟩ :
-        TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ)) :=
-  ((Manifold.continuous_totalSpaceMk_tangentSpaceProdEquiv_symm_mk_zero (I := 𝓘(ℝ))
-    (J := 𝓘(ℝ).prod I)).comp (Pullback.continuous_section_comp
-      (AddCircle.contMDiff_timeVectorField (p := 1) (n := 0)).continuous continuous_fst)).congr
-    fun q ↦ by rw [Function.comp_apply, AddCircle.timeVectorField_apply]
-
 /-! ### The metric `Ω(·, J ·)` in coordinates -/
 
 section Metric
@@ -255,8 +242,8 @@ theorem norm_tangentSpaceProdEquiv_symm_one_zero_of_inner_eq
 variable [RiemannianBundle (fun y : SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod I) y)]
   (hY : ∀ (q : UnitAddCircle × SmoothMappingTorus φ) (w w' : TangentSpace (𝓘(ℝ).prod I) q.2),
     ⟪w, w'⟫ =
-      ⟪(Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm ((0 : ℝ), w),
-        (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm ((0 : ℝ), w')⟫)
+      ⟪(Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm (0, w),
+        (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm (0, w')⟫)
 
 include hg hY in
 /-- **The induced metric of `Y_φ` in the coordinates `(t, x)`**:
@@ -278,14 +265,10 @@ theorem norm_timeVectorField_of_inner_eq (y : SmoothMappingTorus φ) :
     ‖timeVectorField φ y‖ = 1 := by
   obtain ⟨⟨t, x⟩, rfl⟩ : ∃ p : ℝ × M, mk φ p.1 p.2 = y := uncurry_mk_surjective φ y
   have h := inner_mfderiv_uncurry_mk_of_inner_eq hg hY 0 t x 1 1 0 0
-  have hT : timeVectorField φ (mk φ t x) =
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), (0 : TangentSpace I x))) :=
-    timeVectorField_mk φ t x
   dsimp only
-  rw [SmoothBundleForm.eval₂_zero_left, add_zero, one_mul, ← hT] at h
+  rw [SmoothBundleForm.eval₂_zero_left, add_zero, one_mul] at h
   have h' : ‖timeVectorField φ (mk φ t x)‖ ^ 2 = 1 := by
-    rw [← real_inner_self_eq_norm_sq]
+    rw [← real_inner_self_eq_norm_sq, timeVectorField_mk]
     exact h
   nlinarith [norm_nonneg (timeVectorField φ (mk φ t x))]
 
@@ -297,11 +280,7 @@ theorem exists_mfderiv_uncurry_mk_eq_of_inner_timeVectorField_eq_zero (t : ℝ) 
     ∃ v : TangentSpace I x, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
       ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v)) = w := by
   obtain ⟨b, v, rfl⟩ := exists_mfderiv_uncurry_mk_eq φ t x w
-  have hT : timeVectorField φ (mk φ t x) =
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), (0 : TangentSpace I x))) :=
-    timeVectorField_mk φ t x
-  rw [hT] at hw
+  rw [timeVectorField_mk] at hw
   have hb := (inner_mfderiv_uncurry_mk_of_inner_eq hg hY 0 t x 1 b 0 v).symm.trans hw
   rw [SmoothBundleForm.eval₂_zero_left, add_zero, one_mul] at hb
   exact ⟨v, by rw [hb]⟩
@@ -349,13 +328,10 @@ theorem suspensionAlmostComplexStructure_tangentSpaceProdEquiv_symm_zero_eq
   replace h₁₂ := (hc 0 0 v₁ v₂).symm.trans h₁₂
   replace h₂₂ := (hc 0 0 v₂ v₂).symm.trans h₂₂
   simp only [zero_mul, zero_add, ↓reduceIte, Fin.reduceEq] at h₁₁ h₁₂ h₂₂
-  have hT : timeVectorField φ (mk φ t x) =
-      mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-        ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), (0 : TangentSpace I x))) :=
-    timeVectorField_mk φ t x
   have hpos := pos_eval₂_of_basis_orientation (hσ := hσ) hσn hE t x
     ((EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.map f.toLinearEquiv)
-    (by simpa [hT] using h₀) (by simpa using hf₁.symm) (by simpa using hf₂.symm)
+    (Eq.trans (by simpa using h₀) (timeVectorField_mk φ t x)) (by simpa using hf₁.symm)
+    (by simpa using hf₂.symm)
     (by rw [Basis.orientation_map]; exact ho)
   have hKv := (hσn.symplecticFormAt x).apply_eq_of_apply_apply_eq_one (J := K ((s, t), x))
     (v₁ := v₁) (v₂ := v₂) hE
@@ -371,63 +347,33 @@ theorem suspensionAlmostComplexStructure_tangentSpaceProdEquiv_symm_zero_eq
 
 /-! ### The slice inclusion -/
 
-/-- The inclusion `w ↦ (0, w)` of the pulled-back tangent bundle `pr₂^* T Y_φ` into the tangent
-bundle of `(ℝ / ℤ) × Y_φ`. It is a linear isometry when `Y_φ` carries the metric induced on the
-slices `{s} × Y_φ`. -/
-def sliceInclusion (q : UnitAddCircle × SmoothMappingTorus φ) :
-    ((ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)) *ᵖ
-      (TangentSpace (𝓘(ℝ).prod I))) q →ₗᵢ[ℝ] TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q :=
-  ((Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm.toLinearMap ∘ₗ
-    LinearMap.inr ℝ _ _).isometryOfInner fun w w' ↦ (hY q w w').symm
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-@[simp]
-theorem sliceInclusion_apply (q : UnitAddCircle × SmoothMappingTorus φ)
-    (w : ((ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)) *ᵖ
-      (TangentSpace (𝓘(ℝ).prod I))) q) :
-    sliceInclusion hY q w =
-      (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm ((0 : ℝ), w) :=
-  (rfl)
-
-omit [FiniteDimensional ℝ E] in
-/-- The slice inclusion is continuous on total spaces. -/
-theorem continuous_sliceInclusion :
-    Continuous fun w : TotalSpace (ℝ × E)
-        ((ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)) *ᵖ
-          (TangentSpace (𝓘(ℝ).prod I))) ↦
-      (⟨w.proj, sliceInclusion hY w.proj w.snd⟩ :
-        TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ)) :=
-  Manifold.continuous_totalSpaceMk_tangentSpaceProdEquiv_symm_zero_mk.congr fun w ↦ by
-    rw [sliceInclusion_apply]
-    rfl
-
 include hg in
 /-- The circle direction `∂_s` is orthogonal to the image of the slice inclusion. -/
-theorem inner_tangentSpaceProdEquiv_symm_one_zero_sliceInclusion
+theorem inner_tangentSpaceProdEquiv_symm_one_zero_tangentSpaceProdInrOfInner
     (q : UnitAddCircle × SmoothMappingTorus φ)
     (w : ((ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)) *ᵖ
       (TangentSpace (𝓘(ℝ).prod I))) q) :
     ⟪(Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm ((1 : ℝ), 0),
-      sliceInclusion hY q w⟫ = 0 := by
-  rw [sliceInclusion_apply]
+      Manifold.tangentSpaceProdInrOfInner hY q w⟫ = 0 := by
+  rw [Manifold.tangentSpaceProdInrOfInner_apply]
   exact inner_tangentSpaceProdEquiv_symm_one_zero_of_inner_eq hg q 0 w
 
 /-- The block structure sends the circle direction `∂_s` to the image of the suspension vector
 field `T` under the slice inclusion. -/
-theorem suspensionAlmostComplexStructure_tangentSpaceProdEquiv_symm_one_zero
+theorem suspensionAlmostComplexStructure_apply_symm_one_zero_eq_tangentSpaceProdInrOfInner
     (q : UnitAddCircle × SmoothMappingTorus φ) :
     suspensionAlmostComplexStructure φ hK hs ht q
         ((Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) q).symm ((1 : ℝ), 0)) =
-      sliceInclusion hY q (timeVectorField φ q.2) :=
+      Manifold.tangentSpaceProdInrOfInner hY q (timeVectorField φ q.2) :=
   (suspensionAlmostComplexStructure_apply_symm_one_zero φ hK hs ht q).trans
-    (sliceInclusion_apply hY q _).symm
+    (Manifold.tangentSpaceProdInrOfInner_apply hY q _).symm
 
 include hg hY in
 /-- The hypothesis on the plane field of the comparison of `Spinᶜ` structures: `J` sends the second
 vector of a positively oriented orthonormal frame `(T, f₁, f₂)` of `pr₂^* T Y_φ` to the third,
 through the slice inclusion. -/
-theorem tangentLinearIsometryEquiv_sliceInclusion_of_orientation (hσn : σ.IsNondegenerate)
-    (hE : finrank ℝ E = 2) (q : UnitAddCircle × SmoothMappingTorus φ)
+theorem tangentLinearIsometryEquiv_tangentSpaceProdInrOfInner_of_orientation
+    (hσn : σ.IsNondegenerate) (hE : finrank ℝ E = 2) (q : UnitAddCircle × SmoothMappingTorus φ)
     (f : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ]
       ((ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)) *ᵖ
         (TangentSpace (𝓘(ℝ).prod I))) q)
@@ -438,10 +384,10 @@ theorem tangentLinearIsometryEquiv_sliceInclusion_of_orientation (hσn : σ.IsNo
         φ.contMDiff hσ)).toVectorBundleOrientation.pullback ContinuousMap.snd q) :
     (suspensionAlmostComplexStructure φ hK hs ht).tangentLinearIsometryEquiv
         (SmoothAlmostComplexStructure.inner_apply_apply_of_inner_eq hg) q
-        (sliceInclusion hY q (f (EuclideanSpace.single 1 1))) =
-      sliceInclusion hY q (f (EuclideanSpace.single 2 1)) := by
-  rw [SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply, sliceInclusion_apply,
-    sliceInclusion_apply]
+        (Manifold.tangentSpaceProdInrOfInner hY q (f (EuclideanSpace.single 1 1))) =
+      Manifold.tangentSpaceProdInrOfInner hY q (f (EuclideanSpace.single 2 1)) := by
+  rw [SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply,
+    Manifold.tangentSpaceProdInrOfInner_apply, Manifold.tangentSpaceProdInrOfInner_apply]
   rw [VectorBundleOrientation.pullback_apply,
     Manifold.Orientation.toVectorBundleOrientation_apply] at ho
   exact suspensionAlmostComplexStructure_tangentSpaceProdEquiv_symm_zero_eq hg hY hσn hE q f hf₀ ho
@@ -479,15 +425,18 @@ def suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv :=
     (Pullback.continuous_section_comp (contMDiff_timeVectorField φ (n := 0)).continuous
       continuous_snd)
     (fun q ↦ norm_timeVectorField_of_inner_eq hg hY q.2) (fun _ ↦ rfl)
-    ((suspensionAlmostComplexStructure φ hK hs ht).continuous_tangentLinearIsometryEquiv _)
+    (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv
+      (suspensionAlmostComplexStructure φ hK hs ht) _)
     ((suspensionAlmostComplexStructure φ hK hs ht).tangentLinearIsometryEquiv_apply_apply _)
     hJ₀ (by rw [finrank_prod, finrank_prod, finrank_self, hE]) h₀ h₂
-    (continuous_tangentSpaceProdEquiv_symm_one_zero (I := I) (φ := φ))
-    (norm_tangentSpaceProdEquiv_symm_one_zero_of_inner_eq hg) (continuous_sliceInclusion hY)
-    (inner_tangentSpaceProdEquiv_symm_one_zero_sliceInclusion hg hY)
+    (AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero 1).continuous
+    (norm_tangentSpaceProdEquiv_symm_one_zero_of_inner_eq hg)
+    (Manifold.continuous_totalSpaceMk_tangentSpaceProdInrOfInner hY)
+    (inner_tangentSpaceProdEquiv_symm_one_zero_tangentSpaceProdInrOfInner hg hY)
     (fun q ↦ (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply _ _ _ _).trans
-      (suspensionAlmostComplexStructure_tangentSpaceProdEquiv_symm_one_zero hY q))
-    (tangentLinearIsometryEquiv_sliceInclusion_of_orientation hg hY hσn hE)
+      (suspensionAlmostComplexStructure_apply_symm_one_zero_eq_tangentSpaceProdInrOfInner
+        hY q))
+    (tangentLinearIsometryEquiv_tangentSpaceProdInrOfInner_of_orientation hg hY hσn hE)
 
 /-- The equivalence `suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv` sends the point
 `[[p, 1], 1]`, for an adapted frame `p = (T, f₁, f₂)` of `pr₂^* T Y_φ` read as an adapted frame of
@@ -533,7 +482,8 @@ theorem suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl
                 continuous_snd)
               (fun q ↦ norm_timeVectorField_of_inner_eq hg hY q.2) (fun _ ↦ rfl)).toEquiv q p))) =
       OrthonormalFrameBundle.canonicalSpinCStructureInl
-        ((suspensionAlmostComplexStructure φ hK hs ht).continuous_tangentLinearIsometryEquiv
+        (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv
+          (suspensionAlmostComplexStructure φ hK hs ht)
           (SmoothAlmostComplexStructure.inner_apply_apply_of_inner_eq hg))
         ((suspensionAlmostComplexStructure φ hK hs ht).tangentLinearIsometryEquiv_apply_apply _)
         hJ₀ (by rw [finrank_prod, finrank_prod, finrank_self, hE]) _ h₀ h₂
@@ -546,15 +496,17 @@ theorem suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl
             continuous_snd)
           (fun q ↦ norm_timeVectorField_of_inner_eq hg hY q.2)
           (by rw [finrank_prod, finrank_self, hE])
-          ((suspensionAlmostComplexStructure φ hK hs ht).continuous_tangentLinearIsometryEquiv
+          (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv
+            (suspensionAlmostComplexStructure φ hK hs ht)
             (SmoothAlmostComplexStructure.inner_apply_apply_of_inner_eq hg))
           ((suspensionAlmostComplexStructure φ hK hs ht).tangentLinearIsometryEquiv_apply_apply _)
           hJ₀ (by rw [finrank_prod, finrank_prod, finrank_self, hE]) h₀ h₂
           (norm_tangentSpaceProdEquiv_symm_one_zero_of_inner_eq hg)
-          (inner_tangentSpaceProdEquiv_symm_one_zero_sliceInclusion hg hY)
+          (inner_tangentSpaceProdEquiv_symm_one_zero_tangentSpaceProdInrOfInner hg hY)
           (fun q ↦ (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply _ _ _ _).trans
-            (suspensionAlmostComplexStructure_tangentSpaceProdEquiv_symm_one_zero hY q))
-          (tangentLinearIsometryEquiv_sliceInclusion_of_orientation hg hY hσn hE) p) :=
+            (suspensionAlmostComplexStructure_apply_symm_one_zero_eq_tangentSpaceProdInrOfInner
+              hY q))
+          (tangentLinearIsometryEquiv_tangentSpaceProdInrOfInner_of_orientation hg hY hσn hE) p) :=
   OrthonormalFrameBundle.stabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl _ _ _ _ _ _
     _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ q p
 
