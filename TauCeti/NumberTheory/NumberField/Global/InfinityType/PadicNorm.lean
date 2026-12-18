@@ -50,7 +50,7 @@ def ofPadicWeights (ι : Ω →+* ℂ) : (𝒱 → ℤ) →+ AlgebraicInfinityTy
 
 /-- The transported infinity type evaluates the place weights after pulling back the embedding.
 The p-adic algebra supplies the characteristic-zero instance for the embedding equivalence. -/
-theorem coe_ofPadicWeights (ι : Ω →+* ℂ) (k : 𝒱 → ℤ) :
+theorem ofPadicWeights_apply (ι : Ω →+* ℂ) (k : 𝒱 → ℤ) :
     ofPadicWeights ι k =
       (letI : CharZero Ω :=
         charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
@@ -63,7 +63,7 @@ of the induced finite place. -/
 theorem ofPadicWeights_apply_comp (ι : Ω →+* ℂ) (k : 𝒱 → ℤ) (σ : K →+* Ω) :
     ofPadicWeights ι k (ι.comp σ) = k ⟨σ.padicPrime p, inferInstance⟩ := by
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
-  rw [coe_ofPadicWeights, Function.comp_apply, RingHom.compLeftEquiv_symm_apply_comp]
+  rw [ofPadicWeights_apply, Function.comp_apply, RingHom.compLeftEquiv_symm_apply_comp]
 
 /-- The embedding character of the transported infinity type equals the product of
 weighted local norms after taking their image in the complex numbers. -/
@@ -73,7 +73,7 @@ theorem coe_embeddingCharacter_ofPadicWeights [Fintype 𝒱] (ι : Ω →+* ℂ)
       (ι.comp (algebraMap ℚ_[p] Ω)) (∏ v : 𝒱,
         Algebra.norm ℚ_[p] (algebraMap K (v.val.adicCompletion K) (x : K)) ^ k v) := by
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
-  rw [coe_ofPadicWeights, coe_embeddingCharacter_comp_symm ι, RingHom.comp_apply,
+  rw [ofPadicWeights_apply, coe_embeddingCharacter_comp_symm ι, RingHom.comp_apply,
     TauCeti.NumberField.algebraMap_prod_norm_adicCompletion_eq_prod_embeddings K p Ω k (x : K)]
 
 end TauCeti.GlobalNumberFields.AlgebraicInfinityType
