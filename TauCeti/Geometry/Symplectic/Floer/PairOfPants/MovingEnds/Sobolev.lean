@@ -128,6 +128,13 @@ theorem movingEndsWeight_pos (c : ι → ℂ) (z : ℝ × ℝ) : 0 < movingEndsW
   rw [movingEndsWeight_apply]
   positivity
 
+/-- The cylindrical weight of a sphere with moving input ends is measurable on all of `ℝ × ℝ`,
+including the centers, where it takes the junk value of the inverse at `0`. -/
+@[fun_prop]
+theorem measurable_movingEndsWeight (c : ι → ℂ) : Measurable (movingEndsWeight c) := by
+  rw [funext (movingEndsWeight_apply c)]
+  fun_prop
+
 /-- The cylindrical weight is a conformal weight on the sphere with moving input ends, the plane
 minus the centers `c i`: it is continuous and positive there. -/
 theorem isWeight_movingEndsWeight (c : ι → ℂ) :
