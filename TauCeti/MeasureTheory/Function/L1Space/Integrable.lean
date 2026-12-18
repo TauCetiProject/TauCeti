@@ -65,8 +65,11 @@ integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite mea
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
 The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`). A function nonzero at an atom of infinite mass is not
-integrable (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
+(`MeasureTheory.integrable_finset_sup'`); on a real inner product space, the integral of the
+maximum of finitely many inner products `⟪w i, x⟫` with `‖w i‖ ≤ 1` is at most the integral of
+`‖x‖` (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
+atom of infinite mass is not integrable
+(`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
 (`MeasureTheory.Integrable.smul_of_support_subset`), and so does an operator-valued function
 bounded on a set outside which the integrable function vanishes
@@ -221,6 +224,18 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+open scoped RealInnerProductSpace in
+/-- For a measure on a real inner product space with integrable identity, the integral of the
+maximum of `⟪w i, x⟫` over a nonempty finset of vectors `w i` of norm at most one is at most the
+integral of `‖x‖`. -/
+theorem integral_finset_sup'_inner_le_integral_norm {E κ : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] {μ : Measure E} (hμ : Integrable id μ)
+    {s : Finset κ} (hs : s.Nonempty) {w : κ → E} (hw : ∀ i ∈ s, ‖w i‖ ≤ 1) :
+    ∫ x, s.sup' hs (fun i ↦ ⟪w i, x⟫) ∂μ ≤ ∫ x, ‖x‖ ∂μ :=
+  integral_mono (integrable_finset_sup' hs fun i _ ↦ hμ.const_inner (w i)) hμ.norm fun x ↦
+    Finset.sup'_le _ _ fun i hi ↦ (real_inner_le_norm (w i) x).trans
+      (mul_le_of_le_one_left (norm_nonneg x) (hw i hi))
 
 /-- A function that is nonzero at an atom of infinite mass is not integrable. -/
 theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpace α]
