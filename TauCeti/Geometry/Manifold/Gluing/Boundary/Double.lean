@@ -74,24 +74,40 @@ def inl : M → BoundaryDouble n M :=
 def inr : M → BoundaryDouble n M :=
   pushout.inr (BoundaryPushout.seamInl M) (BoundaryPushout.seamInr (Homeomorph.refl _))
 
+/-- The first inclusion of `M` into its double is the first inclusion of the boundary pushout. -/
+theorem inl_eq_pushout_inl :
+    inl (n := n) (M := M) =
+      pushout.inl (BoundaryPushout.seamInl M) (BoundaryPushout.seamInr (Homeomorph.refl _)) :=
+  (rfl)
+
+/-- The second inclusion of `M` into its double is the second inclusion of the boundary
+pushout. -/
+theorem inr_eq_pushout_inr :
+    inr (n := n) (M := M) =
+      pushout.inr (BoundaryPushout.seamInl M) (BoundaryPushout.seamInr (Homeomorph.refl _)) :=
+  (rfl)
+
 /-- The first inclusion of `M` into its double is a closed embedding. -/
-theorem isClosedEmbedding_inl : Topology.IsClosedEmbedding (inl (n := n) (M := M)) :=
-  BoundaryPushout.isClosedEmbedding_inl _
+theorem isClosedEmbedding_inl : Topology.IsClosedEmbedding (inl (n := n) (M := M)) := by
+  rw [inl_eq_pushout_inl]
+  exact BoundaryPushout.isClosedEmbedding_inl _
 
 /-- The second inclusion of `M` into its double is a closed embedding. -/
-theorem isClosedEmbedding_inr : Topology.IsClosedEmbedding (inr (n := n) (M := M)) :=
-  BoundaryPushout.isClosedEmbedding_inr _
+theorem isClosedEmbedding_inr : Topology.IsClosedEmbedding (inr (n := n) (M := M)) := by
+  rw [inr_eq_pushout_inr]
+  exact BoundaryPushout.isClosedEmbedding_inr _
 
 /-- The two copies of `M` cover the double. -/
 theorem range_inl_union_range_inr :
-    range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ :=
-  TopCat.range_union_range_of_isPushout (IsPushout.of_hasPushout _ _)
+    range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ := by
+  rw [inl_eq_pushout_inl, inr_eq_pushout_inr]
+  exact BoundaryPushout.range_inl_union_range_inr _
 
 /-- The two copies of `M` in the double meet exactly along the image of the boundary `∂M`. -/
 theorem range_inl_inter_range_inr :
     range (inl (n := n) (M := M)) ∩ range (inr (n := n) (M := M)) =
       inl '' (𝓡∂ (n + 1)).boundary M := by
-  rw [Set.image_eq_range]
+  rw [Set.image_eq_range, inl_eq_pushout_inl, inr_eq_pushout_inr]
   exact BoundaryPushout.range_inl_inter_range_inr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))
 
 /-- The attaching maps of the double are both the inclusion of `∂M`. -/
@@ -127,6 +143,8 @@ noncomputable def homeomorphDoubleAlong :
 theorem homeomorphDoubleAlong_inl (x : M) :
     homeomorphDoubleAlong n M (inl x) = DoubleAlong.inl _ x := by
   rw [DoubleAlong.inl_eq_pushout_inl]
+  -- `homeomorphDoubleAlong` applies the `hom` of the comparison isomorphism of the two pushout
+  -- squares (`TopCat.homeoOfIso`), and `inl` is `pushout.inl`.
   exact ConcreteCategory.congr_hom
     ((isPushout_double n M).inl_isoIsPushout_hom _ _ (IsPushout.of_hasPushout _ _)) x
 
@@ -135,28 +153,42 @@ theorem homeomorphDoubleAlong_inl (x : M) :
 theorem homeomorphDoubleAlong_inr (x : M) :
     homeomorphDoubleAlong n M (inr x) = DoubleAlong.inr _ x := by
   rw [DoubleAlong.inr_eq_pushout_inr]
+  -- As for `homeomorphDoubleAlong_inl`.
   exact ConcreteCategory.congr_hom
     ((isPushout_double n M).inr_isoIsPushout_hom _ _ (IsPushout.of_hasPushout _ _)) x
+
+/-- The inverse of `homeomorphDoubleAlong` matches the first inclusions. -/
+@[simp]
+theorem homeomorphDoubleAlong_symm_inl (x : M) :
+    (homeomorphDoubleAlong n M).symm (DoubleAlong.inl _ x) = inl x := by
+  rw [Homeomorph.symm_apply_eq, homeomorphDoubleAlong_inl]
+
+/-- The inverse of `homeomorphDoubleAlong` matches the second inclusions. -/
+@[simp]
+theorem homeomorphDoubleAlong_symm_inr (x : M) :
+    (homeomorphDoubleAlong n M).symm (DoubleAlong.inr _ x) = inr x := by
+  rw [Homeomorph.symm_apply_eq, homeomorphDoubleAlong_inr]
 
 /-- A point of the first copy of `M` equals a point of the second copy exactly when the two points
 of `M` coincide and lie on the boundary. -/
 @[simp]
 theorem inl_eq_inr_iff {x y : M} :
     inl (n := n) x = inr y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
-  rw [← (homeomorphDoubleAlong n M).injective.eq_iff, homeomorphDoubleAlong_inl,
-    homeomorphDoubleAlong_inr, DoubleAlong.inl_eq_inr_iff]
+  rw [inl_eq_pushout_inl, inr_eq_pushout_inr, BoundaryPushout.inl_eq_inr_iff]
+  exact ⟨fun ⟨h, hxy⟩ ↦ ⟨hxy, h⟩, fun ⟨hxy, h⟩ ↦ ⟨h, hxy⟩⟩
 
 /-- The two inclusions of `M` into its double agree on the boundary `∂M`. -/
 theorem inl_eq_inr_of_mem_boundary {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundary M) :
     inl (n := n) x = inr x :=
-  inl_eq_inr_iff.mpr ⟨rfl, hx⟩
+  BoundaryPushout.inl_boundary_eq_inr _ ⟨x, hx⟩
 
 /-- A point of the second copy of `M` equals a point of the first copy exactly when the two points
 of `M` coincide and lie on the boundary. -/
 @[simp]
 theorem inr_eq_inl_iff {x y : M} :
     inr (n := n) x = inl y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
-  rw [eq_comm, inl_eq_inr_iff, and_congr_right fun h ↦ by rw [h], eq_comm]
+  rw [eq_comm, inl_eq_inr_iff]
+  constructor <;> rintro ⟨rfl, h⟩ <;> exact ⟨rfl, h⟩
 
 /-- The first inclusion of `M` into its double is injective. -/
 @[simp]
