@@ -127,14 +127,6 @@ section BaseChange
 
 variable (M : Module F) {A A' : CommAlgCat.{u} R}
 
-/-- The base change isomorphism `A' ⊗_A M_x ≅ M_{F(φ) x}` as a linear equivalence, for the
-algebra structure given by `φ`. -/
-private noncomputable def objMapLinearEquiv (φ : A ⟶ A') (x : F.obj (op (op A))) :
-    letI := φ.hom.toRingHom.toAlgebra
-    A' ⊗[A] M.obj x ≃ₗ[A'] M.obj (F.map φ.op.op x) :=
-  letI := φ.hom.toRingHom.toAlgebra
-  ((ModuleCat.extendScalarsAlgebraMapIso (M.obj x)).symm ≪≫ M.baseChange φ x).toLinearEquiv
-
 /-- Finite generation at a point is preserved by base change along an algebra map. -/
 theorem finite_obj_map (φ : A ⟶ A') (x : F.obj (op (op A))) [_root_.Module.Finite A (M.obj x)] :
     _root_.Module.Finite A' (M.obj (F.map φ.op.op x)) :=

@@ -40,6 +40,8 @@ built from finitely many eigenvectors.
 * `HilbertBasis.repr_projection`, `HilbertBasis.projection_apply_self`,
   `HilbertBasis.hasSum_projection`, `HilbertBasis.projection_eq_sum`: its coordinates, its values
   on the basis and its expansion in the basis.
+* `HilbertBasis.mem_span_image_iff`: for finite `s`, the span of the `b i` with `i ∈ s` consists
+  of the vectors whose coordinates off `s` vanish.
 * `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
   converge pointwise to the identity.
 * `HilbertBasis.projection_mul_projection`, `HilbertBasis.commute_projection`,
@@ -107,6 +109,14 @@ theorem inner_projection_right (x : E) (i : ι) :
     ⟪b i, b.projection s x⟫_𝕜 = s.indicator (fun i ↦ ⟪b i, x⟫_𝕜) i := by
   by_cases hi : i ∈ s <;> simp [← b.repr_apply_apply, hi]
 
+/-- In the standard Hilbert basis of `ℓ²(ι, 𝕜)`, the coordinate projection onto `s` multiplies a
+sequence by the indicator function of `s`. -/
+@[simp]
+theorem default_projection_apply (x : ℓ²(ι, 𝕜)) (i : ι) :
+    (default : HilbertBasis ι 𝕜 ℓ²(ι, 𝕜)).projection s x i = s.indicator x i := by
+  rw [← inner_default_apply, inner_projection_right]
+  simp only [inner_default_apply]
+
 /-- The coordinate projection keeps the basis vectors indexed by `s` and kills the others. -/
 @[simp]
 theorem projection_apply_self (i : ι) : b.projection s (b i) = s.indicator b i := by
@@ -127,6 +137,27 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
     Set.indicator_of_mem (Finset.mem_coe.2 hi) (fun i ↦ ⟪b i, x⟫_𝕜 • b i)]
   exact (b.hasSum_projection s x).unique
     (hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _)
+
+variable {s} in
+/-- A vector lies in the span of the basis vectors `b i` with `i` in a finite set `s` exactly when
+its coordinates `⟪b i, x⟫` with `i ∉ s` vanish. -/
+theorem mem_span_image_iff (hs : s.Finite) {x : E} :
+    x ∈ Submodule.span 𝕜 (b '' s) ↔ ∀ i ∉ s, ⟪b i, x⟫_𝕜 = 0 := by
+  refine ⟨fun hx i hi ↦ ?_, fun hx ↦ ?_⟩
+  · have hle : Submodule.span 𝕜 (b '' s) ≤ LinearMap.ker (innerₛₗ 𝕜 (b i)) :=
+      Submodule.span_le.2 <| by
+        rintro _ ⟨j, hj, rfl⟩
+        exact b.orthonormal.inner_eq_zero fun h ↦ hi (h ▸ hj)
+    exact hle hx
+  -- `x` is its own coordinate projection onto `s`, a finite combination of the `b i`, `i ∈ s`.
+  have hpx : b.projection s x = x := by
+    rw [← sub_eq_zero]
+    refine b.eq_zero_of_forall_inner_eq_zero fun i ↦ ?_
+    rw [inner_eq_zero_symm]
+    by_cases hi : i ∈ s <;> simp [inner_sub_right, hi, hx]
+  rw [← hpx, ← hs.coe_toFinset, b.projection_eq_sum]
+  exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
+    (Submodule.subset_span ⟨i, by simpa using hi, rfl⟩)
 
 /-- Along finite sets of indices that eventually contain every finite set, the coordinate
 projections converge pointwise to the identity. -/

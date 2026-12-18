@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Range
 

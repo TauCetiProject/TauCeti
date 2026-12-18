@@ -1,0 +1,390 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Ring.Action.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.Algebra.Algebra.SMulDistribClass
+
+/-!
+# The diagonal action on a tensor product of semilinear modules
+
+Let a monoid `G` act on a commutative semiring `L` by ring endomorphisms, and semilinearly on two
+`L`-modules `D` and `D'`: `g • (a • x) = (g • a) • (g • x)` (Mathlib's
+`SMulDistribClass G L D`). Then `G` acts on `D ⊗[L] D'` diagonally,
+`g • (x ⊗ y) = (g • x) ⊗ (g • y)`, and this action is again semilinear. This is the tensor
+product of semilinear representations, as in Fontaine's tensor categories of `(φ, N, G_K)`-modules
+or of `B`-semilinear representations of a Galois group.
+
+Mathlib's `D ⊗[L] D'` already carries an action of `G`, on the left factor only
+(`TensorProduct.leftDistribMulAction`), defined when `G` acts `L`-linearly on `D`. When `G` acts
+trivially on `L` both actions are defined and they differ, so the diagonal action lives on the
+type synonym `TauCeti.SemilinearTensor L D D'` of `D ⊗[L] D'`, identified with it by the
+`L`-linear equivalence `TauCeti.SemilinearTensor.equiv`.
+
+## Main definitions
+
+* `TauCeti.SemilinearTensor L D D'`: the tensor product `D ⊗[L] D'`, carrying the diagonal action
+  of every monoid acting semilinearly on `D` and `D'`, with pure tensors
+  `TauCeti.SemilinearTensor.tmul L x y`.
+* `TauCeti.SemilinearTensor.map f f'`: the tensor product of two `τ`-semilinear maps.
+* `TauCeti.SemilinearTensor.comm`, `TauCeti.SemilinearTensor.lid`,
+  `TauCeti.SemilinearTensor.rid`, `TauCeti.SemilinearTensor.assoc`: the symmetry, unitors and
+  associator of `L`-modules on semilinear tensor products.
+
+## Main results
+
+* `TauCeti.SemilinearTensor.smul_tmul`: `g • (x ⊗ y) = (g • x) ⊗ (g • y)`, and the
+  `SMulDistribClass G L (SemilinearTensor L D D')` instance: the diagonal action is semilinear.
+* `TauCeti.SemilinearTensor.map_bijective`: the tensor product of bijective semilinear maps is
+  bijective.
+* `TauCeti.SemilinearTensor.map_smul`, `TauCeti.SemilinearTensor.comm_smul`,
+  `TauCeti.SemilinearTensor.lid_smul`, `TauCeti.SemilinearTensor.rid_smul`,
+  `TauCeti.SemilinearTensor.assoc_smul`: these maps commute with the diagonal actions.
+
+## Implementation notes
+
+The action of `g` is built directly from `TensorProduct.liftAddHom` and the elements `g • x`,
+rather than from `TauCeti.SemilinearTensor.map`, which records the ring homomorphism
+`MulSemiringAction.toRingHom G L g` in its type. For a submonoid `H` of `G`, the action of `H`
+on `SemilinearTensor L D D'` by restriction and its diagonal action through the restricted
+actions on `D` and `D'` are then equal up to reducible and instance unfolding (checked by an
+`example` after the instances), so the two instances do not form a diamond.
+`TauCeti.SemilinearTensor.smul_eq_map` recovers the description by `map`.
+
+## References
+
+* J.-M. Fontaine, *Représentations ℓ-adiques potentiellement semi-stables*, Astérisque 223
+  (1994), 321–347, §4.2.
+* L. A. Betts and J. Stix, *Galois sections and p-adic period mappings*, Definition 2.6 and §2.2.3.
+-/
+
+public section
+
+open TensorProduct
+
+namespace TauCeti
+
+variable (L : Type*) [CommSemiring L] (D D' D'' : Type*) [AddCommMonoid D] [Module L D]
+  [AddCommMonoid D'] [Module L D'] [AddCommMonoid D''] [Module L D'']
+
+/-- The **semilinear tensor product** of two `L`-modules: a type synonym for `D ⊗[L] D'`, on
+which every monoid `G` acting semilinearly on `D` and on `D'` acts diagonally,
+`g • (x ⊗ y) = (g • x) ⊗ (g • y)` (`TauCeti.SemilinearTensor.smul_tmul`). It is identified with
+`D ⊗[L] D'` by `TauCeti.SemilinearTensor.equiv`. -/
+def SemilinearTensor : Type _ :=
+  D ⊗[L] D'
+
+namespace SemilinearTensor
+
+instance : AddCommMonoid (SemilinearTensor L D D') :=
+  inferInstanceAs (AddCommMonoid (D ⊗[L] D'))
+
+instance : Module L (SemilinearTensor L D D') :=
+  inferInstanceAs (Module L (D ⊗[L] D'))
+
+instance {D D' : Type*} [AddCommGroup D] [Module L D] [AddCommGroup D'] [Module L D'] :
+    AddCommGroup (SemilinearTensor L D D') :=
+  inferInstanceAs (AddCommGroup (D ⊗[L] D'))
+
+instance {R : Type*} [Semiring R] [Module R D] [SMulCommClass L R D] :
+    Module R (SemilinearTensor L D D') :=
+  inferInstanceAs (Module R (D ⊗[L] D'))
+
+instance {R : Type*} [Semiring R] [SMul R L] [Module R D] [SMulCommClass L R D]
+    [IsScalarTower R L D] : IsScalarTower R L (SemilinearTensor L D D') :=
+  inferInstanceAs (IsScalarTower R L (D ⊗[L] D'))
+
+/-- The identification of the semilinear tensor product with `D ⊗[L] D'`. -/
+def equiv : SemilinearTensor L D D' ≃ₗ[L] D ⊗[L] D' :=
+  LinearEquiv.refl L (D ⊗[L] D')
+
+/-- The pure tensors of the semilinear tensor product, as an `L`-bilinear map. -/
+def mk : D →ₗ[L] D' →ₗ[L] SemilinearTensor L D D' :=
+  (TensorProduct.mk L D D').compr₂ (equiv L D D').symm.toLinearMap
+
+variable {D D'}
+
+/-- The **pure tensor** `x ⊗ y` in the semilinear tensor product. -/
+def tmul (x : D) (y : D') : SemilinearTensor L D D' :=
+  mk L D D' x y
+
+@[simp]
+theorem mk_apply (x : D) (y : D') : mk L D D' x y = tmul L x y :=
+  (rfl)
+
+@[simp]
+theorem equiv_tmul (x : D) (y : D') : equiv L D D' (tmul L x y) = x ⊗ₜ y :=
+  (rfl)
+
+@[simp]
+theorem equiv_symm_tmul (x : D) (y : D') : (equiv L D D').symm (x ⊗ₜ y) = tmul L x y :=
+  (rfl)
+
+@[simp]
+theorem add_tmul (x x' : D) (y : D') : tmul L (x + x') y = tmul L x y + tmul L x' y :=
+  TensorProduct.add_tmul x x' y
+
+@[simp]
+theorem tmul_add (x : D) (y y' : D') : tmul L x (y + y') = tmul L x y + tmul L x y' :=
+  TensorProduct.tmul_add x y y'
+
+@[simp]
+theorem smul_tmul_left (a : L) (x : D) (y : D') : tmul L (a • x) y = a • tmul L x y :=
+  (TensorProduct.smul_tmul' a x y).symm
+
+@[simp]
+theorem tmul_smul (a : L) (x : D) (y : D') : tmul L x (a • y) = a • tmul L x y :=
+  TensorProduct.tmul_smul a x y
+
+@[simp]
+theorem zero_tmul (y : D') : tmul L (0 : D) y = 0 :=
+  TensorProduct.zero_tmul D y
+
+@[simp]
+theorem tmul_zero (x : D) : tmul L x (0 : D') = 0 :=
+  TensorProduct.tmul_zero D' x
+
+/-- **Induction on pure tensors** in the semilinear tensor product. -/
+@[elab_as_elim, induction_eliminator]
+theorem induction_on {motive : SemilinearTensor L D D' → Prop} (z : SemilinearTensor L D D')
+    (tmul : ∀ x y, motive (tmul L x y))
+    (add : ∀ z z', motive z → motive z' → motive (z + z')) : motive z :=
+  TensorProduct.inductionOn (motive := fun w ↦ motive ((equiv L D D').symm w)) (equiv L D D' z)
+    tmul add
+
+/-- Two semilinear maps out of a semilinear tensor product agree if they agree on pure tensors. -/
+@[ext]
+theorem ext {M : Type*} [AddCommMonoid M] {L₂ : Type*} [Semiring L₂] [Module L₂ M]
+    {τ : L →+* L₂} {f f' : SemilinearTensor L D D' →ₛₗ[τ] M}
+    (h : ∀ x y, f (tmul L x y) = f' (tmul L x y)) : f = f' :=
+  LinearMap.ext fun z ↦ by
+    induction z using induction_on with
+    | tmul x y => exact h x y
+    | add z z' hz hz' => simp [hz, hz']
+
+section Map
+
+variable {E E' : Type*} [AddCommMonoid E] [Module L E] [AddCommMonoid E'] [Module L E']
+  {τ : L →+* L}
+
+/-- The **tensor product** `f ⊗ f'` of two `τ`-semilinear maps, on semilinear tensor products. -/
+def map (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') :
+    SemilinearTensor L D D' →ₛₗ[τ] SemilinearTensor L E E' :=
+  (equiv L E E').symm.toLinearMap.comp ((TensorProduct.map f f').comp (equiv L D D').toLinearMap)
+
+@[simp]
+theorem map_tmul (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') (x : D) (y : D') :
+    map L f f' (tmul L x y) = tmul L (f x) (f' y) :=
+  (rfl)
+
+@[simp]
+theorem map_id : map L (LinearMap.id : D →ₗ[L] D) (LinearMap.id : D' →ₗ[L] D') = LinearMap.id := by
+  ext; rfl
+
+theorem map_comp {F F' : Type*} [AddCommMonoid F] [Module L F] [AddCommMonoid F'] [Module L F']
+    {τ' τ'' : L →+* L} [RingHomCompTriple τ τ' τ''] (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E')
+    (g : E →ₛₗ[τ'] F) (g' : E' →ₛₗ[τ'] F') :
+    map L (g.comp f) (g'.comp f') = (map L g g').comp (map L f f') := by
+  ext; rfl
+
+/-- The tensor product of two bijective semilinear maps along an invertible ring homomorphism is
+bijective. -/
+theorem map_bijective {τ' : L →+* L} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
+    {f : D →ₛₗ[τ] E} {f' : D' →ₛₗ[τ] E'} (hf : Function.Bijective f)
+    (hf' : Function.Bijective f') : Function.Bijective (map L f f') := by
+  have h : ⇑(map L f f') = (equiv L E E').symm ∘
+      TensorProduct.congr (LinearEquiv.ofBijective f hf) (LinearEquiv.ofBijective f' hf') ∘
+        equiv L D D' := by
+    rw [← LinearEquiv.coe_toLinearMap (TensorProduct.congr _ _), TensorProduct.toLinearMap_congr]
+    rfl
+  rw [h]
+  exact (equiv L E E').symm.bijective.comp
+    ((TensorProduct.congr _ _).bijective.comp (equiv L D D').bijective)
+
+end Map
+
+section Action
+
+variable {G : Type*} [Monoid G] [MulSemiringAction G L] [DistribMulAction G D]
+  [SMulDistribClass G L D] [DistribMulAction G D'] [SMulDistribClass G L D']
+
+/-- The **diagonal action** `g • (x ⊗ y) = (g • x) ⊗ (g • y)` on the semilinear tensor
+product. -/
+instance : SMul G (SemilinearTensor L D D') where
+  smul g z := (equiv L D D').symm <| TensorProduct.liftAddHom
+    { toFun x :=
+        { toFun y := (g • x) ⊗ₜ[L] (g • y)
+          map_zero' := by rw [smul_zero, TensorProduct.tmul_zero]
+          map_add' y y' := by rw [smul_add, TensorProduct.tmul_add] }
+      map_zero' := by ext y; simp
+      map_add' x x' := by ext y; simp [TensorProduct.add_tmul] }
+    (fun a x y ↦ by simp [smul_distrib_smul, TensorProduct.smul_tmul]) (equiv L D D' z)
+
+/-- The action of `g` on the semilinear tensor product is the tensor product of the actions of
+`g` on the factors. -/
+theorem smul_eq_map (g : G) (z : SemilinearTensor L D D') :
+    g • z =
+      map L (DistribMulAction.toSemilinearMap L D g) (DistribMulAction.toSemilinearMap L D' g) z :=
+  congrArg (equiv L D D').symm <| DFunLike.congr_fun (AddMonoidHom.ext fun w ↦ by
+    induction w with
+    | tmul x y => simp
+    | add w w' hw hw' => rw [map_add, map_add, hw, hw'] :
+    TensorProduct.liftAddHom _ _ = (TensorProduct.map (DistribMulAction.toSemilinearMap L D g)
+      (DistribMulAction.toSemilinearMap L D' g)).toAddMonoidHom) (equiv L D D' z)
+
+@[simp]
+theorem smul_tmul (g : G) (x : D) (y : D') : g • tmul L x y = tmul L (g • x) (g • y) :=
+  (rfl)
+
+/-- The diagonal action distributes over addition. This is `smul_add` once the `DistribMulAction`
+instance below is available, and is used to construct that instance. -/
+private theorem smul_add_aux (g : G) (z z' : SemilinearTensor L D D') :
+    g • (z + z') = g • z + g • z' := by
+  rw [smul_eq_map, map_add, ← smul_eq_map, ← smul_eq_map]
+
+instance : DistribMulAction G (SemilinearTensor L D D') where
+  one_smul z := by
+    induction z with
+    | tmul x y => simp
+    | add z z' hz hz' => rw [smul_add_aux, hz, hz']
+  mul_smul g h z := by
+    induction z with
+    | tmul x y => simp [mul_smul]
+    | add z z' hz hz' => rw [smul_add_aux, smul_add_aux, smul_add_aux, hz, hz']
+  smul_zero g := by rw [smul_eq_map, map_zero]
+  smul_add g z z' := by exact smul_add_aux L g z z'
+
+/-- The diagonal action is semilinear. -/
+instance : SMulDistribClass G L (SemilinearTensor L D D') where
+  smul_distrib_smul g a z := by
+    induction z using induction_on with
+    | tmul x y => rw [← smul_tmul_left, smul_tmul, smul_tmul, smul_distrib_smul, smul_tmul_left]
+    | add z z' hz hz' => simp only [smul_add, hz, hz']
+
+/- For a submonoid `H` of `G`, the diagonal action of `H` through the restricted actions on `D` and
+`D'` is the restriction of the diagonal action of `G`, up to reducible and instance unfolding, so
+the two instances form no diamond. `TauCeti.PhiNGModule.map_evalOne_mem_homSubmodule` relies on
+this. -/
+example {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (instDistribMulAction L : DistribMulAction H (SemilinearTensor L D D')) =
+      Submonoid.instDistribMulActionSubtypeMem H := by
+  with_reducible_and_instances rfl
+
+variable [DistribMulAction G D''] [SMulDistribClass G L D'']
+
+/-- The tensor product of two equivariant semilinear maps commutes with the diagonal actions. -/
+theorem map_smul {E E' : Type*} [AddCommMonoid E] [Module L E] [AddCommMonoid E'] [Module L E']
+    [DistribMulAction G E] [SMulDistribClass G L E] [DistribMulAction G E']
+    [SMulDistribClass G L E'] {τ : L →+* L} {f : D →ₛₗ[τ] E}
+    {f' : D' →ₛₗ[τ] E'} (hf : ∀ (g : G) x, f (g • x) = g • f x)
+    (hf' : ∀ (g : G) y, f' (g • y) = g • f' y) (g : G) (z : SemilinearTensor L D D') :
+    map L f f' (g • z) = g • map L f f' z := by
+  induction z using induction_on with
+  | tmul x y => simp [hf, hf']
+  | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+
+end Action
+
+section Iso
+
+variable (D D')
+
+/-- The **symmetry** `x ⊗ y ↦ y ⊗ x` of the semilinear tensor product. -/
+def comm : SemilinearTensor L D D' ≃ₗ[L] SemilinearTensor L D' D :=
+  (equiv L D D').trans ((TensorProduct.comm L D D').trans (equiv L D' D).symm)
+
+/-- The **left unitor** `a ⊗ x ↦ a • x` of the semilinear tensor product. -/
+def lid : SemilinearTensor L L D ≃ₗ[L] D :=
+  (equiv L L D).trans (TensorProduct.lid L D)
+
+/-- The **right unitor** `x ⊗ a ↦ a • x` of the semilinear tensor product. -/
+def rid : SemilinearTensor L D L ≃ₗ[L] D :=
+  (equiv L D L).trans (TensorProduct.rid L D)
+
+/-- The **associator** `(x ⊗ y) ⊗ z ↦ x ⊗ (y ⊗ z)` of the semilinear tensor product. -/
+def assoc :
+    SemilinearTensor L (SemilinearTensor L D D') D'' ≃ₗ[L]
+      SemilinearTensor L D (SemilinearTensor L D' D'') :=
+  (equiv L _ D'').trans <| (TensorProduct.congr (equiv L D D') (LinearEquiv.refl L D'')).trans <|
+    (TensorProduct.assoc L D D' D'').trans <|
+      (TensorProduct.congr (LinearEquiv.refl L D) (equiv L D' D'').symm).trans (equiv L D _).symm
+
+variable {L D D' D''}
+
+@[simp]
+theorem comm_tmul (x : D) (y : D') : comm L D D' (tmul L x y) = tmul L y x :=
+  (rfl)
+
+@[simp]
+theorem lid_tmul (a : L) (x : D) : lid L D (tmul L a x) = a • x :=
+  (rfl)
+
+@[simp]
+theorem rid_tmul (x : D) (a : L) : rid L D (tmul L x a) = a • x :=
+  (rfl)
+
+@[simp]
+theorem assoc_tmul (x : D) (y : D') (z : D'') :
+    assoc L D D' D'' (tmul L (tmul L x y) z) = tmul L x (tmul L y z) :=
+  (rfl)
+
+@[simp]
+theorem comm_symm_tmul (x : D) (y : D') : (comm L D D').symm (tmul L y x) = tmul L x y :=
+  (rfl)
+
+@[simp]
+theorem lid_symm_apply (x : D) : (lid L D).symm x = tmul L 1 x :=
+  (rfl)
+
+@[simp]
+theorem rid_symm_apply (x : D) : (rid L D).symm x = tmul L x 1 :=
+  (rfl)
+
+@[simp]
+theorem assoc_symm_tmul (x : D) (y : D') (z : D'') :
+    (assoc L D D' D'').symm (tmul L x (tmul L y z)) = tmul L (tmul L x y) z :=
+  (rfl)
+
+variable {G : Type*} [Monoid G] [MulSemiringAction G L] [DistribMulAction G D]
+  [SMulDistribClass G L D] [DistribMulAction G D'] [SMulDistribClass G L D']
+  [DistribMulAction G D''] [SMulDistribClass G L D'']
+
+/-- The symmetry commutes with the diagonal actions. -/
+theorem comm_smul (g : G) (z : SemilinearTensor L D D') :
+    comm L D D' (g • z) = g • comm L D D' z := by
+  induction z using induction_on with
+  | tmul x y => simp
+  | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+
+/-- The left unitor commutes with the actions. -/
+theorem lid_smul (g : G) (z : SemilinearTensor L L D) : lid L D (g • z) = g • lid L D z := by
+  induction z using induction_on with
+  | tmul a x => simp [smul_distrib_smul]
+  | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+
+/-- The right unitor commutes with the actions. -/
+theorem rid_smul (g : G) (z : SemilinearTensor L D L) : rid L D (g • z) = g • rid L D z := by
+  induction z using induction_on with
+  | tmul x a => simp [smul_distrib_smul]
+  | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+
+/-- The associator commutes with the diagonal actions. -/
+theorem assoc_smul (g : G) (w : SemilinearTensor L (SemilinearTensor L D D') D'') :
+    assoc L D D' D'' (g • w) = g • assoc L D D' D'' w := by
+  induction w using induction_on with
+  | tmul u z =>
+    induction u using induction_on with
+    | tmul x y => simp
+    | add u u' hu hu' => simp only [smul_add, add_tmul, map_add, hu, hu']
+  | add w w' hw hw' => simp only [smul_add, map_add, hw, hw']
+
+end Iso
+
+end SemilinearTensor
+
+end TauCeti

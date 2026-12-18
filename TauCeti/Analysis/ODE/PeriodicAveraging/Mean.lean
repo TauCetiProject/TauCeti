@@ -16,12 +16,15 @@ periodic ODE `x′ = ε f(t, x)`. `PeriodicAveraging.mean_eq_smul_integral` give
 formula, `PeriodicAveraging.integral_eq_smul_mean` recovers the integral from the mean over a
 nonzero period, and the evaluation and linearity lemmas describe how the mean acts on functions.
 `PeriodicAveraging.norm_mean_le` and `PeriodicAveraging.norm_mean_le_of_forall_norm_le` bound
-the mean by the mean of the norm and by a uniform bound on the function.
+the mean by the mean of the norm and by a uniform bound on the function, and
+`PeriodicAveraging.lipschitzWith_mean` transfers a uniform Lipschitz bound in a parameter to the
+mean.
 -/
 
 public section
 
 open MeasureTheory
+open scoped NNReal
 
 namespace TauCeti.PeriodicAveraging
 
@@ -121,5 +124,18 @@ theorem norm_mean_le_of_forall_norm_le {P M : ℝ} {f : ℝ → E} (hM : ∀ t, 
     _ = M := by
       rw [sub_zero]
       field_simp [abs_ne_zero.2 hP]
+
+/-- If a family `g x` of functions integrable over the period interval is `K`-Lipschitz in the
+parameter `x` uniformly in time, then its period mean is `K`-Lipschitz in `x`, for every
+period `P`. -/
+theorem lipschitzWith_mean {X : Type*} [PseudoMetricSpace X] {P : ℝ} {K : ℝ≥0} {g : X → ℝ → E}
+    (hg : ∀ t, LipschitzWith K fun x => g x t)
+    (hint : ∀ x, IntervalIntegrable (g x) volume 0 P) :
+    LipschitzWith K fun x => mean P (g x) := by
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  rw [dist_eq_norm, ← mean_sub (hint x) (hint y)]
+  refine norm_mean_le_of_forall_norm_le fun t => ?_
+  rw [Pi.sub_apply, ← dist_eq_norm]
+  exact (hg t).dist_le_mul x y
 
 end TauCeti.PeriodicAveraging

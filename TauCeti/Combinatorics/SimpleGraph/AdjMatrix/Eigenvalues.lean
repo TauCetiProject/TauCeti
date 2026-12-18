@@ -379,6 +379,14 @@ theorem dotProduct_mulVec_adjMatrix_le [Nonempty V] (x : V → ℝ) :
   simpa only [G.largestEigenvalue_def, G.adjEigenvalues_def, star_trivial, RCLike.re_to_real]
     using ((G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
+/-- Some unit vector `x` attains the upper Rayleigh bound: the adjacency quadratic form at `x`
+equals the largest eigenvalue. -/
+theorem exists_dotProduct_self_eq_one_and_dotProduct_mulVec_eq_largestEigenvalue [Nonempty V] :
+    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) = G.largestEigenvalue := by
+  obtain ⟨x, hx1, hx⟩ :=
+    G.exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
+  exact ⟨x, hx1, by rw [hx, dotProduct_smul, hx1, smul_eq_mul, mul_one, largestEigenvalue_def]⟩
+
 /-- If `G ≤ H` on a nonempty finite vertex type, the absolute value of each adjacency eigenvalue
 of `G` is bounded by the largest adjacency eigenvalue of `H`. -/
 theorem abs_adjEigenvalues_le_of_le [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
