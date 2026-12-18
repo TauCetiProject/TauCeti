@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 import TauCeti.GroupTheory.Perm.PermCongr
@@ -129,9 +130,8 @@ theorem IsConnected.isPretransitive (hM : M.IsConnected) :
 
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
-    M.IsConnected ↔ Nat.card M.ConnectedComponent = 1 := by
-  rw [Nat.card_eq_one_iff_unique, isConnected_iff, and_comm, nonempty_quotient_iff,
-    MulAction.pretransitive_iff_subsingleton_quotient]
+    M.IsConnected ↔ Nat.card M.ConnectedComponent = 1 :=
+  MulAction.card_orbitRelQuotient_eq_one_iff.symm
 
 /-! ### Comparison with the permutation triple -/
 
@@ -148,12 +148,9 @@ theorem monodromyGroup_toPermutationTriple :
 /-- **Connectedness of the triple.** The triple of a map is connected iff the map is. -/
 @[simp]
 theorem isConnected_toPermutationTriple_iff :
-    (M.toPermutationTriple e).IsConnected ↔ M.IsConnected := by
-  rw [PermutationTriple.isConnected_iff, isConnected_iff, M.monodromyGroup_toPermutationTriple e]
-  have hnonempty : n ≠ 0 ↔ Nonempty D := by
-    rw [← Nat.pos_iff_ne_zero, Fin.pos_iff_nonempty]
-    exact e.nonempty_congr.symm
-  exact and_congr hnonempty (e.isPretransitive_map_permCongrHom_iff M.cartographicGroup)
+    (M.toPermutationTriple e).IsConnected ↔ M.IsConnected :=
+  PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map e M.cartographicGroup
+    (M.monodromyGroup_toPermutationTriple e)
 
 /-- The triple of a map has as many monodromy orbits as the map has connected components. -/
 theorem card_monodromyOrbits_toPermutationTriple :

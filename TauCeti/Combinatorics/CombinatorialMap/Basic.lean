@@ -401,7 +401,6 @@ theorem toPermutationTriple_eq_ofTwo :
   (rfl)
 
 /-- Through the identity numbering, the triple of a map on `Fin n` is `(σ, α, (α σ)⁻¹)`. -/
-@[simp]
 theorem toPermutationTriple_refl (M : CombinatorialMap (Fin n)) :
     M.toPermutationTriple (Equiv.refl _) = PermutationTriple.ofTwo M.σ M.α := by
   simp [toPermutationTriple_eq_ofTwo, ← Perm.one_def]

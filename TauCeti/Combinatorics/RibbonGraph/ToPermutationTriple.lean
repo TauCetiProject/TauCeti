@@ -99,12 +99,9 @@ theorem coe_rotationGroupEquivMonodromyGroup (ν : Γ.E ≃ Fin n) (g : Γ.rotat
 /-- The triple obtained from a ribbon graph is connected exactly when the graph is connected. -/
 theorem isConnected_toPermutationTriple (ν : Γ.E ≃ Fin n) :
     (Γ.toPermutationTriple ν).IsConnected ↔ Γ.IsConnected := by
-  rw [PermutationTriple.isConnected_iff, BipartiteRibbonGraph.isConnected_def]
-  have hnonempty : n ≠ 0 ↔ Nonempty Γ.E := by
-    rw [← Nat.pos_iff_ne_zero, Fin.pos_iff_nonempty]
-    exact ν.nonempty_congr.symm
-  rw [Γ.monodromyGroup_toPermutationTriple ν]
-  exact and_congr hnonempty (ν.isPretransitive_map_permCongrHom_iff Γ.rotationGroup)
+  rw [BipartiteRibbonGraph.isConnected_def]
+  exact PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map ν Γ.rotationGroup
+    (Γ.monodromyGroup_toPermutationTriple ν)
 
 /-- The monodromy orbits of the triple are the connected components of the graph. -/
 theorem card_monodromyOrbits_toPermutationTriple (ν : Γ.E ≃ Fin n) :
