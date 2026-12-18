@@ -345,7 +345,7 @@ theorem associatedMk_right_inj {y : E} {v v' : F} :
 @[simp]
 theorem associatedMk_smul (g : G) (y : E) (v : F) :
     hp.associatedMk ρ (g • y, (ρ g : F →L[𝕜] F) v) = hp.associatedMk ρ (y, v) := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
     hp.automorphyMk_smul (AutomorphyFactor.ofMonoidHom ρ)
       (AutomorphyFactor.continuous_ofMonoidHom ρ) g y v
 
@@ -353,7 +353,7 @@ theorem associatedMk_smul (g : G) (y : E) (v : F) :
 theorem associatedMk_eq_associatedMk_iff {y y' : E} {v v' : F} :
     hp.associatedMk ρ (y, v) = hp.associatedMk ρ (y', v') ↔
       ∃ g : G, g • y = y' ∧ (ρ g : F →L[𝕜] F) v = v' := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
     hp.automorphyMk_eq_automorphyMk_iff (AutomorphyFactor.ofMonoidHom ρ)
       (AutomorphyFactor.continuous_ofMonoidHom ρ)
 
@@ -398,7 +398,7 @@ element of `G`. -/
 theorem _root_.TauCeti.associatedOrbitRel_iff {q q' : E × F} :
     TauCeti.associatedOrbitRel E ρ q q' ↔
       ∃ g : G, g • q.1 = q'.1 ∧ (ρ g : F →L[𝕜] F) q.2 = q'.2 := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
     TauCeti.automorphyOrbitRel_iff (AutomorphyFactor.ofMonoidHom ρ)
 
 /-- The orbit relation is the kernel of `E × F → E ×_G F`. -/
@@ -467,7 +467,7 @@ theorem associatedFiniteRankCore_baseSet {r : ℕ}
     (hp.associatedFiniteRankCore ρ).core.coordChange i j x =
       (ρ (hp.deckChange (Function.surjInv hp.surjective i)
         (Function.surjInv hp.surjective j) x) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
     hp.automorphyFiniteRankCore_coordChange (AutomorphyFactor.ofMonoidHom ρ)
       (AutomorphyFactor.continuous_ofMonoidHom ρ) i j x
 
