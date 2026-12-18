@@ -492,9 +492,9 @@ theorem coeff_divByMonicRight_X_sub_C (p : R[X]) (b : R) (n : ℕ) :
   have h := coeff_divByMonic_X_sub_C (opRingEquiv R (op p)) (op b) n
   have hL : (opRingEquiv R (op p) /ₘ (X - C (op b))).coeff n =
       op ((p.divByMonicRight (X - C b)).coeff n) := by
-    simpa only [unop_op, opRingEquiv_op_divByMonicRight, op_sub, map_sub,
-      opRingEquiv_op_X, opRingEquiv_op_C] using
-      coeff_opRingEquiv (op (p.divByMonicRight (X - C b))) n
+    rw [← opRingEquiv_op_C, ← opRingEquiv_op_X, ← map_sub, ← op_sub,
+      ← opRingEquiv_op_divByMonicRight]
+    simpa only [unop_op] using coeff_opRingEquiv (op (p.divByMonicRight (X - C b))) n
   rw [hL, natDegree_opRingEquiv, unop_op] at h
   apply op_injective
   rw [h]
