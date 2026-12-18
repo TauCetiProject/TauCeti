@@ -16,6 +16,7 @@ import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.IntInversion
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
@@ -273,20 +274,10 @@ theorem localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
   have hY : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
     (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
   filter_upwards [localLimit_lattice_of_not_memLp X hindep hident hspan hX ε hε] with n hn k
-  rw [variance_of_not_memLp hY.aestronglyMeasurable hX, Real.toNNReal_zero,
-    gaussianPDFReal_zero_var, Pi.zero_apply, sub_zero, abs_of_nonneg (by positivity)]
-  exact hn k
+  simpa [variance_of_not_memLp hY.aestronglyMeasurable hX, gaussianPDFReal_zero_var,
+    abs_of_nonneg] using hn k
 
 /-! ### The span hypothesis is necessary -/
-
-/-- If the law of `X 0` gives no mass to the complement of `S` and every `X i` has the law of
-`X 0`, then almost surely every `X i` takes its values in `S`. -/
-private theorem ae_forall_mem_of_map_compl_eq_zero {X : ℕ → Ω → ℤ}
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {S : Set ℤ} (hS : P.map (X 0) Sᶜ = 0) :
-    ∀ᵐ ω ∂P, ∀ i, X i ω ∈ S := by
-  refine ae_all_iff.2 fun i ↦ ae_of_ae_map (hident i).aemeasurable_fst ?_
-  rw [(hident i).map_eq]
-  exact ae_iff.2 hS
 
 /-- If the law of `X 0` is carried by the coset `b + hℤ`, then `Sₙ` lies in `n b + hℤ` almost
 surely, so `P(Sₙ = k) = 0` for every `k` outside it. -/
@@ -294,7 +285,7 @@ private theorem measureReal_sum_eq_zero_of_not_dvd {X : ℕ → Ω → ℤ}
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {b k : ℤ} {h n : ℕ}
     (hb : P.map (X 0) {k : ℤ | ¬ (h : ℤ) ∣ k - b} = 0) (hk : ¬ (h : ℤ) ∣ k - n * b) :
     P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = 0 := by
-  have hall := ae_forall_mem_of_map_compl_eq_zero hident (S := {k | (h : ℤ) ∣ k - b}) hb
+  have hall := ae_forall_mem_of_identDistrib hident (S := {k | (h : ℤ) ∣ k - b}) hb
   rw [measureReal_def, measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hall), ENNReal.toReal_zero]
   simp only [Set.mem_ofPred_eq] at hω ⊢
   refine fun hω' ↦ hk ?_
@@ -320,7 +311,7 @@ private theorem exists_measureReal_sum_eq_one_of_variance_eq_zero [IsProbability
   refine ⟨X 0 ω₀, fun n ↦ ?_⟩
   rw [measureReal_def, measure_congr (ae_eq_univ.2 ?_), measure_univ, ENNReal.toReal_one]
   refine measure_mono_null (fun ω hω ↦ ?_)
-    (ae_iff.1 (ae_forall_mem_of_map_compl_eq_zero hident hS))
+    (ae_iff.1 (ae_forall_mem_of_identDistrib hident hS))
   rw [Set.mem_ofPred_eq]
   refine fun hall ↦ hω ?_
   simp only [Set.mem_singleton_iff] at hall
@@ -330,12 +321,7 @@ private theorem exists_measureReal_sum_eq_one_of_variance_eq_zero [IsProbability
 identically distributed, integer valued and square integrable, with mean `m` and variance `σ²`.
 If, uniformly in `k : ℤ`,
 `√n · P(X 0 + ⋯ + X (n - 1) = k) - (2πσ²)^(-1/2) exp (-(k - n m)² / (2 n σ²)) → 0`,
-then the law of `X 0` has maximal span one. Independence is not needed.
-
-If the law is carried by a coset `b + hℤ` with `h ≥ 2` and `σ² > 0`, then `Sₙ` lies in
-`n b + hℤ` almost surely, while one of the two integers next to `n m` does not, and there the
-normal term stays above a positive constant. If `σ² = 0`, then `X 0` is almost surely a constant
-`c`, the normal term vanishes and `√n · P(Sₙ = n c) = √n`. -/
+then the law of `X 0` has maximal span one. Independence is not needed. -/
 theorem hasMaximalSpanOne_of_localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P)
     (hlim : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
@@ -345,6 +331,10 @@ theorem hasMaximalSpanOne_of_localLimit_lattice [IsProbabilityMeasure P] (X : �
     (P.map (X 0)).HasMaximalSpanOne := by
   set V := Var[fun ω ↦ (X 0 ω : ℝ); P]
   set m := P[fun ω ↦ (X 0 ω : ℝ)]
+  -- If the law is carried by a coset `b + hℤ` with `h ≥ 2` and `σ² > 0`, then `Sₙ` lies in
+  -- `n b + hℤ` almost surely, while one of the two integers next to `n m` does not, and there the
+  -- normal term stays above a positive constant. If `σ² = 0`, then `X 0` is almost surely a
+  -- constant `c`, the normal term vanishes and `√n · P(Sₙ = n c) = √n`.
   rcases (variance_nonneg _ _).eq_or_lt with hV | hV
   · -- With variance `0`, `√n · P(Sₙ = n c) = √n`, while the normal term vanishes.
     replace hV : V = 0 := hV.symm
@@ -353,8 +343,7 @@ theorem hasMaximalSpanOne_of_localLimit_lattice [IsProbabilityMeasure P] (X : �
     have h1 : (1 : ℝ) ≤ √(n : ℝ) :=
       Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn₀)
     have := hn (n * c)
-    rw [hc, mul_one, hV, Real.toNNReal_zero, gaussianPDFReal_zero_var, Pi.zero_apply, sub_zero,
-      abs_of_nonneg (by positivity)] at this
+    simp [hc, hV, gaussianPDFReal_zero_var, abs_of_nonneg] at this
     linarith
   -- Otherwise suppose that the law is carried by a coset `b + hℤ` with `h ≥ 2`.
   by_contra hspan
@@ -378,14 +367,13 @@ theorem hasMaximalSpanOne_of_localLimit_lattice [IsProbabilityMeasure P] (X : �
   have hle : gaussianPDFReal 0 V.toNNReal 1 ≤
       gaussianPDFReal 0 V.toNNReal ((k - n * m) / √(n : ℝ)) := by
     refine gaussianPDFReal_le_of_sq_le ?_
-    rw [sub_zero, sub_zero, one_pow, div_pow, Real.sq_sqrt (Nat.cast_nonneg n),
-      div_le_one (by positivity), ← sq_abs]
-    calc |(k : ℝ) - n * m| ^ 2 ≤ 1 := by nlinarith [abs_nonneg ((k : ℝ) - n * m)]
-      _ ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn₀
+    have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn₀
+    simp only [sub_zero, one_pow, div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
+    exact (div_le_one (by positivity)).2
+      (by nlinarith [sq_abs ((k : ℝ) - n * m), abs_nonneg ((k : ℝ) - n * m)])
   have := hn k
-  rw [measureReal_sum_eq_zero_of_not_dvd hident hb hk, mul_zero, zero_sub, abs_neg,
-    abs_of_nonneg (gaussianPDFReal_nonneg _ _ _)] at this
-  linarith
+  rw [measureReal_sum_eq_zero_of_not_dvd hident hb hk] at this
+  linarith [(abs_le.1 this).1]
 
 /-- **Characterization of maximal span one by the lattice local limit theorem.** Let
 `X 0, X 1, …` be independent, identically distributed, integer valued and square integrable, with
