@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.AffinePlane
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 public import TauCeti.Geometry.MeasureTheory.Varifold.Current.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Distribution.TestFunction.Postcomp
-import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.ExteriorOverlap
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.MeasureTheory.Measure.Vague
@@ -53,39 +52,6 @@ variable [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
 
 local notation "G" => Euclidean.grassmannian ℝ E k
 local notation "C" => 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The constant form of a plane oriented by the frame `u`, multiplied by a scalar test
-function. -/
-def planeCalibrationTest (u : Fin k → E) (χ : 𝓓^{n}(Ω, ℝ)) :
-    𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ) :=
-  TestFunction.postcompCLM
-    (ContinuousLinearMap.toSpanSingleton ℝ (alternatingFormEquiv E k (ιMulti ℝ k u))) χ
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The calibration evaluates a frame by its oriented exterior-product overlap. -/
-@[simp]
-theorem planeCalibrationTest_apply (u v : Fin k → E) (χ : 𝓓^{n}(Ω, ℝ)) (x : E) :
-    planeCalibrationTest u χ x v = χ x * ⟪ιMulti ℝ k u, ιMulti ℝ k v⟫_ℝ := by
-  simp [planeCalibrationTest, TestFunction.postcompCLM_apply, alternatingFormEquiv_apply]
-
-/-- A multiplicity-one affine plane attains equality in its own calibration: evaluated on the
-calibration of its orienting frame with cutoff `χ`, the plane current returns the integral of `χ`
-against its mass measure. -/
-theorem affinePlaneCurrent_planeCalibrationTest {u : Fin k → E} (hu : Orthonormal ℝ u)
-    (a : E) (χ : 𝓓^{n}(Ω, ℝ)) :
-    affinePlaneCurrent Ω a u (planeCalibrationTest u χ) =
-      ∫ x : Ω, χ x ∂massMeasure (affinePlaneCurrent (n := n) Ω a u) := by
-  let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
-  rw [massMeasure_affinePlaneCurrent hu a]
-  calc
-    _ = ∫ x in P, χ x ∂μHE[k] := by
-      rw [affinePlaneCurrent_apply hu a]
-      simp [P, hu.norm_ιMulti]
-    _ = ∫ x in (Ω : Set E), χ x ∂(μHE[k].restrict P) :=
-      (setIntegral_eq_integral_of_forall_compl_eq_zero (s := (Ω : Set E))
-        fun _ hx ↦ image_eq_zero_of_notMem_tsupport (fun h ↦ hx (χ.tsupport_subset h))).symm
-    _ = _ := (integral_subtype_comap Ω.isOpen.measurableSet χ).symm
 
 private theorem integral_mul_sq_projection_sub_frameVarifold {μ : Measure Ω}
     {τ : E → Fin k → E} (hτ : Measurable τ) (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x))
@@ -247,14 +213,12 @@ theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
   let μ := massMeasure (affinePlaneCurrent (n := (⊤ : ℕ∞)) Ω a u)
   have he : Isometry e := (Submodule.span ℝ (range u)).isometry_add_coe a
   have he₀ : e 0 = a := by simp [e]
-  have hdim : Module.finrank ℝ (Submodule.span ℝ (range u)) = k :=
-    (finrank_span_eq_card hu.linearIndependent).trans (Fintype.card_fin k)
   have hmassB : μ B = unitBallVolume k * ENNReal.ofReal r ^ k := by
     rw [massMeasure_affinePlaneCurrent_preimage hu a measurableSet_ball,
       inter_eq_left.mpr (ball_subset_closedBall.trans hrΩ)]
     -- e names the affine parametrization produced by the preimage formula.
     change volume (e ⁻¹' ball a r) = _
-    rw [← he₀, he.preimage_ball, volume_ball_eq_unitBallVolume_mul _ hr, hdim]
+    rw [← he₀, he.preimage_ball, volume_ball_eq_unitBallVolume_mul _ hr, hu.finrank_span_range_fin]
   have hsphere : μ ((fun x : Ω ↦ (x : E)) ⁻¹' sphere a r) = 0 := by
     rw [massMeasure_affinePlaneCurrent_preimage hu a isClosed_sphere.measurableSet,
       inter_eq_left.mpr (sphere_subset_closedBall.trans hrΩ)]

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -477,6 +478,25 @@ end Normalization
 
 namespace AffineSubspace
 
+/-- Translating a submodule by `a` parametrizes the affine subspace through `a` with that
+direction. -/
+theorem range_add_coe_eq_mk' {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    (a : E) (U : Submodule 𝕜 E) :
+    range (fun v : U ↦ a + (v : E)) = (AffineSubspace.mk' a U : Set E) := by
+  ext x
+  constructor
+  · rintro ⟨v, rfl⟩
+    simp
+  · intro hx
+    exact ⟨⟨x - a, AffineSubspace.mem_mk'.mp hx⟩, by simp [add_comm a]⟩
+
+/-- An affine subspace with finite-dimensional direction is measurable. -/
+theorem measurableSet_of_finiteDimensional {𝕜 V P : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [OpensMeasurableSpace P]
+    (s : AffineSubspace 𝕜 P) [FiniteDimensional 𝕜 s.direction] : MeasurableSet (s : Set P) :=
+  s.isClosed_of_finiteDimensional.measurableSet
+
 variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P]
 
@@ -621,15 +641,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- Euclidean Hausdorff measure on an affine plane parametrized by an orthonormal frame
 is the image of volume under the affine parametrization. -/
 theorem restrict_affinePlane_eq_map {u : Fin k → E} (hu : Orthonormal ℝ u) (a : E) :
-    μHE[k].restrict (range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) =
+    μHE[k].restrict (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E) =
       (volume : Measure (Submodule.span ℝ (range u))).map
         (fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) := by
   let U := Submodule.span ℝ (range u)
-  have hdim : Module.finrank ℝ U = k :=
-    (finrank_span_eq_card hu.linearIndependent).trans (Fintype.card_fin k)
-  rw [← (U.isometry_add_coe a).map_euclideanHausdorffMeasure]
+  rw [← AffineSubspace.range_add_coe_eq_mk', ← (U.isometry_add_coe a).map_euclideanHausdorffMeasure]
   have hm : (μHE[k] : Measure U) = volume :=
-    (congrArg (fun d ↦ (μHE[d] : Measure U)) hdim.symm).trans
+    (congrArg (fun d ↦ (μHE[d] : Measure U)) hu.finrank_span_range_fin.symm).trans
       (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := U))
   exact congrArg (Measure.map (fun v : U ↦ a + (v : E))) hm
 
@@ -638,18 +656,18 @@ integrable on an open set for the Euclidean Hausdorff measure of its dimension. 
 theorem locallyIntegrableOn_affinePlane_indicator {u : Fin k → E}
     (hu : Orthonormal ℝ u) (a : E) :
     LocallyIntegrableOn
-      ((range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)).indicator (1 : E → ℝ))
+      ((AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E).indicator (1 : E → ℝ))
       Ω μHE[k] := by
-  let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
+  let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
   have he := ((Submodule.span ℝ (range u)).isometry_add_coe a).isClosedEmbedding
-  have hP : MeasurableSet P := ((Submodule.span ℝ (range u)).isClosed_range_add_coe a).measurableSet
-  have : IsFiniteMeasureOnCompacts (μHE[k].restrict P) := by
+  have hP := P.measurableSet_of_finiteDimensional
+  have : IsFiniteMeasureOnCompacts (μHE[k].restrict (P : Set E)) := by
     rw [restrict_affinePlane_eq_map hu a]
     exact Measure.isFiniteMeasureOnCompacts_map_of_isProperMap _ he.isProperMap
   apply LocallyIntegrable.locallyIntegrableOn
   intro x
   obtain ⟨s, hs, hi⟩ := (locallyIntegrable_const
-    (μ := μHE[k].restrict P) (1 : ℝ)) x
+    (μ := μHE[k].restrict (P : Set E)) (1 : ℝ)) x
   refine ⟨s, hs, ?_⟩
   rw [IntegrableOn, integrable_indicator_iff hP, IntegrableOn, Measure.restrict_comm hP]
   exact hi
