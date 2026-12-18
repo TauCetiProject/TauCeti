@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Relative
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Homotopy
+public import TauCeti.Topology.Homotopy.Homotopic.Rel
 public import Mathlib.AlgebraicTopology.SimplicialSet.NonsingularColimit
 
 /-!
@@ -27,8 +28,8 @@ bijection between homotopy classes of maps `|X| → T` that are constant on `|A|
 `|A|`, and homotopy classes of maps `|sd X| → T` that are constant on `|sd A|`, relative to
 `|sd A|` (`SSet.Subcomplex.lastVertexRelativeHomotopyClassEquiv`). This extends the
 comparison for a single standard simplex and its boundary in
-`TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Relative` to the
-subdivided simplicial sets that occur in iterated subdivision.
+`TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Relative` to an arbitrary
+nonsingular simplicial set and subcomplex.
 
 The gluing follows the treatment of nonsingular (polyhedral) simplicial sets in
 J. F. Jardine, *Simplicial approximation*, Theory Appl. Categ. 12 (2004), and the
@@ -224,10 +225,8 @@ theorem sdRealizationHomeomorph_naturality (z : toTop.obj (sd.obj X)) :
     (f := (ContinuousMap.ofClass Y.sdRealizationHomeomorph).comp (toTop.map (sd.map f)).hom)
     (g := (toTop.map f).hom.comp (ContinuousMap.ofClass X.sdRealizationHomeomorph))
     fun σ _ z ↦ by
-      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
-      rw [← TopCat.comp_app, ← Functor.map_comp, ← Functor.map_comp,
-        sdRealizationHomeomorph_toTop_map_sd_map, sdRealizationHomeomorph_toTop_map_sd_map,
-        Functor.map_comp, TopCat.comp_app]
+      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, ← TopCat.comp_app,
+        ← Functor.map_comp, sdRealizationHomeomorph_toTop_map_sd_map]
   exact DFunLike.congr_fun h z
 
 /-- The barycentre/last-vertex homotopy commutes with monomorphisms of nonsingular
@@ -239,10 +238,8 @@ theorem sdRealizationHomotopy_naturality (t : unitInterval) (z : toTop.obj (sd.o
     (f := ⟨fun z ↦ Y.sdRealizationHomotopy (t, toTop.map (sd.map f) z), by fun_prop⟩)
     (g := ⟨fun z ↦ toTop.map f (X.sdRealizationHomotopy (t, z)), by fun_prop⟩)
     fun σ _ z ↦ by
-      simp only [ContinuousMap.coe_mk]
-      rw [← TopCat.comp_app, ← Functor.map_comp, ← Functor.map_comp,
-        sdRealizationHomotopy_toTop_map_sd_map, sdRealizationHomotopy_toTop_map_sd_map,
-        Functor.map_comp, TopCat.comp_app]
+      simp only [ContinuousMap.coe_mk, ← TopCat.comp_app, ← Functor.map_comp,
+        sdRealizationHomotopy_toTop_map_sd_map]
   exact DFunLike.congr_fun h z
 
 end Naturality

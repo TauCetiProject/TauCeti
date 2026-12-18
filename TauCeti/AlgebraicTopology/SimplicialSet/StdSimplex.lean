@@ -104,11 +104,8 @@ lemma eq_const_yonedaEquiv {X : SSet.{u}} (f : Δ[0] ⟶ X) : f = const (yonedaE
 /-- A simplex whose map from the standard simplex is a monomorphism is nondegenerate. -/
 lemma mem_nonDegenerate_of_mono {X : SSet.{u}} {n : ℕ} (x : X _⦋n⦌)
     [Mono (yonedaEquiv.symm x)] : x ∈ X.nonDegenerate n := by
-  -- The simplex `x` is the image of the top simplex of `Δ[n]` under its map.
-  have h : yonedaEquiv (yonedaEquiv.symm x) =
-      (yonedaEquiv.symm x).app _ (stdSimplex.objEquiv.symm (𝟙 ⦋n⦌)) := rfl
-  rw [Equiv.apply_symm_apply] at h
-  rw [h, nonDegenerate_iff_of_mono, stdSimplex.objEquiv_symm_mem_nonDegenerate_iff_mono]
+  rw [← yonedaEquiv_symm_app_id x, nonDegenerate_iff_of_mono,
+    stdSimplex.mem_nonDegenerate_iff_mono, stdSimplex.objEquiv_yonedaEquiv_id]
   infer_instance
 
 /-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
