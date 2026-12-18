@@ -49,31 +49,29 @@ variable (ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R))
 variable (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)
 variable (hψ' : ∀ i j, ψ' (Finsupp.single i 1) (Finsupp.single j 1) = χ' i j)
 
-include hχ' hinv hψ hψ' in
-private theorem flip_commute ⦃m n : I →₀ ℕ⦄ {a : Half χ hχ} (ha : a ∈ ℋ m)
-    {b : Half χ hχ} (hb : b ∈ ℋ n) :
-    tmul ℋ' ℋ' ψ' (e b) 1 * tmul ℋ' ℋ' ψ' 1 (e a) =
-      ψ n m • (tmul ℋ' ℋ' ψ' 1 (e a) * tmul ℋ' ℋ' ψ' (e b) 1) := by
-  rw [tmul_one_mul_one_tmul, one_tmul_mul_tmul_one_of_mem _ _ _
-    (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hb)
-    (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha),
-    smul_smul, mul_comm, AddChar.apply_swap_mul_apply_eq_one_of_single
-      (fun i j => by rw [hψ, hψ', hχ' j i, hinv]) n m, one_smul]
+omit [DecidableEq I] in
+include hχ hinv hψ hψ' in
+/-- The bicharacters `ψ` and `ψ'` are mutually inverse after transposition. -/
+private theorem swap_mul_eq_one (m n : I →₀ ℕ) : ψ n m * ψ' m n = 1 :=
+  AddChar.apply_swap_mul_apply_eq_one_of_single
+    (fun i j => by rw [hψ, hψ', hχ j i, mul_comm, hinv]) m n
 
 /-- **The braiding between the inverse braided squares.** The algebra map
 `a ⊗ b ↦ ψ(|a|, |b|)⁻¹ b ⊗ a` from the square braided by `ψ` to the square braided by `ψ'`,
-followed by the comparison of the halves in each factor. -/
+followed by the comparison of the halves in each factor. It is the comparison of the halves in
+each factor (`BraidedTensorProduct.map`) followed by the braided swap
+(`BraidedTensorProduct.comm`). -/
 def halfBraidedFlip :
     BraidedTensorProduct R ℋ ℋ ψ →ₐ[R] BraidedTensorProduct R ℋ' ℋ' ψ' :=
-  lift ℋ ℋ ψ ((includeRight ℋ' ℋ' ψ').comp (e).toAlgHom)
-    ((includeLeft ℋ' ℋ' ψ').comp (e).toAlgHom) fun _ _ _ ha _ hb => by
-      simpa using flip_commute hχ hχ' hinv ψ ψ' hψ hψ' ha hb
+  (comm ℋ' ℋ' fun i j => swap_mul_eq_one hχ hinv ψ ψ' hψ hψ' i j).comp
+    (map ψ (halfEquivInvGraded hχ hχ' hinv) (halfEquivInvGraded hχ hχ' hinv))
 
 /-- The braiding sends a pure tensor `a ⊗ b` to `(1 ⊗ a)(b ⊗ 1)` in the other square. -/
 @[simp]
 theorem halfBraidedFlip_tmul (a b : Half χ hχ) :
     halfBraidedFlip hχ hχ' hinv ψ ψ' hψ hψ' (tmul ℋ ℋ ψ a b) =
       tmul ℋ' ℋ' ψ' 1 (e a) * tmul ℋ' ℋ' ψ' (e b) 1 := by
+  rw [← tmul_one_mul_one_tmul, map_mul]
   simp [halfBraidedFlip]
 
 /-- On homogeneous pure tensors, the braiding is `a ⊗ b ↦ ψ(|a|, |b|)⁻¹ b ⊗ a`, written with the
@@ -82,9 +80,10 @@ theorem halfBraidedFlip_tmul_of_mem {m n : I →₀ ℕ} {a : Half χ hχ} (ha :
     {b : Half χ hχ} (hb : b ∈ ℋ n) :
     halfBraidedFlip hχ hχ' hinv ψ ψ' hψ hψ' (tmul ℋ ℋ ψ a b) =
       ψ' m n • tmul ℋ' ℋ' ψ' (e b) (e a) := by
-  rw [halfBraidedFlip_tmul, one_tmul_mul_tmul_one_of_mem _ _ _
+  rw [halfBraidedFlip, AlgHom.comp_apply, map_tmul, halfEquivInvGraded_apply,
+    halfEquivInvGraded_apply]
+  exact comm_tmul_of_mem _ _ _ (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha)
     (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hb)
-    (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha)]
 
 variable [Module.Projective R (Half χ hχ)] [Module.Projective R (Half χ' hχ')]
 

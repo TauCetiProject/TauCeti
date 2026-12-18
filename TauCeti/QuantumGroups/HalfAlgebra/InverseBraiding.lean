@@ -21,8 +21,10 @@ pairing and inverting `χ` changes the pairing by a unit depending only on the f
 In the word formula, reversing the target positions interchanges inversions and noninversions,
 so the factor relating the two forms is the product of `χ` over the increasing pairs of positions
 of the first word. For symmetric `χ`, the forms have the same radical. Thus the halves for the two
-braidings have a canonical algebra equivalence carrying each generator to itself. This allows
-both braidings to be used on the same quotient in the pairing of the positive and negative halves.
+braidings have a canonical algebra equivalence carrying each generator to itself. It preserves
+the multidegree, so it is also a homomorphism of graded algebras (`TauCeti.halfEquivInvGraded`).
+This allows both braidings to be used on the same quotient in the pairing of the positive and
+negative halves.
 
 The form is that of G. Lusztig, *Introduction to Quantum Groups*, §1.2. The comparison uses
 the permutation formula `TauCeti.freePairing_prod_ofFn_prod_ofFn`.
@@ -166,6 +168,16 @@ theorem halfEquivInv_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
     (hx : x ∈ halfGradedPiece χ hχ ν) : halfEquivInv hχ hχ' hinv x ∈ halfGradedPiece χ' hχ' ν := by
   obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
   exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_halfMk hχ hχ' hinv a).symm⟩
+
+/-- The comparison of the halves for `χ` and its inverse, as a homomorphism of graded algebras. -/
+def halfEquivInvGraded : halfGradedPiece χ hχ →ₐᵍ[K] halfGradedPiece χ' hχ' where
+  toAlgHom := (halfEquivInv hχ hχ' hinv).toAlgHom
+  map_mem := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv
+
+/-- The graded comparison of the halves is the comparison `halfEquivInv`. -/
+@[simp]
+theorem halfEquivInvGraded_apply (x : Half χ hχ) :
+    halfEquivInvGraded hχ hχ' hinv x = halfEquivInv hχ hχ' hinv x := (rfl)
 
 /-- The comparison of the halves preserves the augmentation. -/
 @[simp]
