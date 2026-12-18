@@ -131,17 +131,6 @@ the cores off the tubes. -/
 private def tubeDivisorIndexAt (τ : ∀ i, S i × ℂ → B) (b : B) : Option ι := by
   classical exact if hb : ∃ i, b ∈ range (τ i) then some hb.choose else none
 
-private theorem tubeDivisorIndexAt_of_mem (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
-    {i : ι} {b : B} (hb : b ∈ range (τ i)) : tubeDivisorIndexAt τ b = some i := by
-  have hex : ∃ i, b ∈ range (τ i) := ⟨i, hb⟩
-  simp only [tubeDivisorIndexAt, dite_eq_left hex, Option.some.injEq]
-  by_contra hne
-  exact (hd hne).ne_of_mem hex.choose_spec hb rfl
-
-private theorem tubeDivisorIndexAt_of_notMem {b : B} (hb : ∀ i, b ∉ range (τ i)) :
-    tubeDivisorIndexAt τ b = none := by
-  simp only [tubeDivisorIndexAt, dite_eq_right (not_exists.2 hb)]
-
 /-- Two distinct charts meet only off the cores. -/
 private theorem notMem_iUnion_of_ne
     (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) {j k : Option ι} (hjk : j ≠ k) {b : B}
@@ -151,7 +140,7 @@ private theorem notMem_iUnion_of_ne
   | none, _ => exact hj
   | _, none => exact hk
   | some i, some l =>
-    exact absurd ((hd (fun hil ↦ hjk (congrArg some hil))).ne_of_mem hj hk rfl) not_false
+    exact ((hd fun hil ↦ hjk (congrArg some hil)).ne_of_mem hj hk rfl).elim
 
 variable [TopologicalSpace B] [∀ i, TopologicalSpace (S i)]
 
@@ -261,16 +250,26 @@ theorem tubeDivisorCore_localTriv_baseSet_some (i : ι) :
     ((tubeDivisorCore h hd hZ m).localTriv (some i)).baseSet = range (τ i) :=
   (rfl)
 
+/-- The transition from the chart `j` to the chart `k` of `𝒪(Σ mᵢ Cᵢ)` is multiplication by
+`tubeDivisorRatio τ m j k`. -/
+@[simp]
+private theorem tubeDivisorCore_coordChange (j k : Option ι) (b : B) (v : ℂ) :
+    (tubeDivisorCore h hd hZ m).coordChange j k b v = tubeDivisorRatio τ m j k b * v := by
+  simp [tubeDivisorCore]
+
 /-- The chart of `𝒪(Σ mᵢ Cᵢ)` at a point of the tube `τ i` is the chart of that tube. -/
 theorem tubeDivisorCore_indexAt_of_mem {i : ι} {b : B} (hb : b ∈ range (τ i)) :
-    (tubeDivisorCore h hd hZ m).indexAt b = some i :=
-  tubeDivisorIndexAt_of_mem hd hb
+    (tubeDivisorCore h hd hZ m).indexAt b = some i := by
+  have hex : ∃ i, b ∈ range (τ i) := ⟨i, hb⟩
+  simp only [tubeDivisorCore, tubeDivisorIndexAt, dite_eq_left hex, Option.some.injEq]
+  by_contra hne
+  exact (hd hne).ne_of_mem hex.choose_spec hb rfl
 
 /-- The chart of `𝒪(Σ mᵢ Cᵢ)` at a point off the tubes is the chart of the complement of the
 cores. -/
 theorem tubeDivisorCore_indexAt_of_notMem {b : B} (hb : ∀ i, b ∉ range (τ i)) :
-    (tubeDivisorCore h hd hZ m).indexAt b = none :=
-  tubeDivisorIndexAt_of_notMem hb
+    (tubeDivisorCore h hd hZ m).indexAt b = none := by
+  simp only [tubeDivisorCore, tubeDivisorIndexAt, dite_eq_right (not_exists.2 hb)]
 
 /-- **The transition functions of `𝒪(Σ mᵢ Cᵢ)` carry the coordinates of the canonical section to
 each other**: on the overlap of the charts `j` and `k`, the transition from `j` to `k` sends the
@@ -280,13 +279,14 @@ theorem tubeDivisorCore_coordChange_sectionCoord {j k : Option ι} {b : B}
     (hk : b ∈ (tubeDivisorCore h hd hZ m).baseSet k) :
     (tubeDivisorCore h hd hZ m).coordChange j k b (tubeDivisorSectionCoord τ m j b) =
       tubeDivisorSectionCoord τ m k b := by
-  simpa [tubeDivisorCore] using tubeDivisorRatio_mul_sectionCoord h hd m hj hk
+  rw [tubeDivisorCore_coordChange]
+  exact tubeDivisorRatio_mul_sectionCoord h hd m hj hk
 
 /-- The transition functions of `𝒪(Σ mᵢ Cᵢ)` are complex multiplications. -/
 theorem tubeDivisorCore_coordChange_apply (j k : Option ι) (b : B) (v : ℂ) :
     (tubeDivisorCore h hd hZ m).coordChange j k b v =
       (tubeDivisorCore h hd hZ m).coordChange j k b 1 * v := by
-  simp [tubeDivisorCore]
+  simp only [tubeDivisorCore_coordChange, mul_one]
 
 /-- **The clutching function of `𝒪(Σ mᵢ Cᵢ)`.** At a point `τ i (x, v)` of the tube `τ i` off its
 core, `v ≠ 0`, the transition from the chart of the complement of the cores to the chart of the tube
