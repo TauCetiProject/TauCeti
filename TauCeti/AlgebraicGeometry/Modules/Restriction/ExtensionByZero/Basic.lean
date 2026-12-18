@@ -124,10 +124,10 @@ theorem subsingleton_stalk_extendByZero (N : U.toScheme.Modules) {x : X} (hx : x
 
 /-- The abelian stalk of an extension by zero vanishes outside the extending open. -/
 lemma isZero_stalkFunctor_obj_extendByZero (N : U.toScheme.Modules) {x : X} (hx : x ∉ U) :
-    IsZero ((stalkFunctor x).obj ((extendByZero U).obj N)) :=
-  -- The carrier of `(stalkFunctor x).obj M` is by definition the stalk `M.presheaf.stalk x` of
-  -- the underlying presheaf of abelian groups, so the subsingleton instance applies to it.
-  @AddCommGrpCat.isZero_of_subsingleton _ (subsingleton_stalk_extendByZero U N hx)
+    IsZero ((stalkFunctor x).obj ((extendByZero U).obj N)) := by
+  rw [stalkFunctor_obj]
+  have := subsingleton_stalk_extendByZero U N hx
+  exact AddCommGrpCat.isZero_of_subsingleton _
 
 section Nested
 
@@ -147,11 +147,10 @@ lemma isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app (M : X.Modules) {
     (hx : x ∈ U) :
     IsIso ((stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M)) := by
   have := isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (le_refl U) M
-  apply (ConcreteCategory.isIso_iff_bijective _).2
-  have hb := Hom.stalkₗ_bijective_of_isIso_restrictFunctor_map U.ι
+  dsimp only [stalkFunctor_obj, stalkFunctor_map]
+  rw [ConcreteCategory.isIso_iff_bijective, ← Hom.coe_stalkₗ]
+  exact Hom.stalkₗ_bijective_of_isIso_restrictFunctor_map U.ι
     ((extendByZeroAdjunction U).counit.app M) (by simpa using hx)
-  rw [Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom] at hb
-  exact hb
 
 variable (U) in
 /-- The extension-by-zero counit embeds the extended restriction as a subsheaf. -/
@@ -161,9 +160,9 @@ instance mono_extendByZeroAdjunction_counit_app (M : X.Modules) :
   refine (TopCat.Presheaf.mono_iff_stalk_mono _).2 fun x ↦ ?_
   by_cases hx : x ∈ U
   · have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app M hx
-    -- By `Functor.comp_map`, `(stalkFunctor x).map f` is definitionally the stalk map of the
-    -- underlying morphism of abelian sheaves, which is the goal.
-    exact (inferInstance : Mono ((stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M)))
+    dsimp only [stalkFunctor_obj, stalkFunctor_map] at this
+    rw [TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom, AddCommGrpCat.mono_iff_injective]
+    exact ((ConcreteCategory.isIso_iff_bijective _).1 this).injective
   · exact (isZero_stalkFunctor_obj_extendByZero U _ hx).mono _
 
 /-- Restriction to the full open followed by extension by zero recovers the module sheaf. -/

@@ -176,6 +176,17 @@ abbrev stalkFunctor : X.Modules ⥤ AddCommGrpCat.{u} :=
     TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
       TopCat.Presheaf.stalkFunctor (X := X.toTopCat) AddCommGrpCat.{u} x
 
+/-- The value of `stalkFunctor x` at `M` is the stalk at `x` of the underlying abelian presheaf. -/
+lemma stalkFunctor_obj : (stalkFunctor x).obj M = M.presheaf.stalk x :=
+  rfl
+
+variable {M} in
+/-- The image of a morphism under `stalkFunctor x` is the stalk map of the underlying morphism of
+abelian presheaves. -/
+lemma stalkFunctor_map {N : X.Modules} (φ : M ⟶ N) :
+    (stalkFunctor x).map φ = (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x).map φ.mapPresheaf :=
+  rfl
+
 section Hom
 
 variable {M} {N P : X.Modules}
