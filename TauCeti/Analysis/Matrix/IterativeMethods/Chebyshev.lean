@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import Mathlib.RingTheory.Polynomial.Tower
-import TauCeti.Algebra.Polynomial.Div
+import TauCeti.Algebra.Polynomial.DivX.Aeval
 import TauCeti.Analysis.Matrix.ApproximateInverse
-import TauCeti.Analysis.Matrix.Eigenvalues.Inverse
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -23,7 +23,7 @@ a polynomial in `A` to the initial residual. When the residual polynomial has va
 zero, applying it to the initial error gives the error of the iterate. For a Hermitian
 matrix with eigenvalues in `[α, β]` and `0 < α < β`, the polynomial bounds for its scalar
 spectral measures give the same error factor in the energy and Euclidean norms
-(`Matrix.energyNorm_chebyshevIterate_sub_le`).
+(`Matrix.IsHermitian.energyNorm_chebyshevIterate_sub_le`).
 
 The correction belongs to the Krylov space of the initial residual. Thus the conjugate
 gradient iterate, which minimizes the energy norm of the error over the same affine space,
@@ -53,16 +53,16 @@ section Iteration
 variable {R : Type*} [Ring R] [Algebra ℝ R]
 
 /-- The `k`-th Chebyshev iterate for `A x = b` from `x₀` on the interval `[α, β]`.
-For the residual polynomial `p`, the correction polynomial is the quotient of `1 - p`
-by `X`. The division is exact when `p(0) = 1`. -/
+For the residual polynomial `p`, the correction polynomial `-p.divX` is the quotient of
+`1 - p` by `X`. The division is exact when `p(0) = 1`. -/
 noncomputable def chebyshevIterate (A : Matrix ι ι R) (b : ι → R) (α β : ℝ) (k : ℕ)
     (x₀ : ι → R) : ι → R :=
-  x₀ + aeval A ((1 - chebyshevResidual α β k) /ₘ X) *ᵥ (b - A *ᵥ x₀)
+  x₀ + aeval A (-(chebyshevResidual α β k).divX) *ᵥ (b - A *ᵥ x₀)
 
 /-- The Chebyshev iterate as a polynomial correction to the starting vector. -/
 theorem chebyshevIterate_def (A : Matrix ι ι R) (b : ι → R) (α β : ℝ) (k : ℕ) (x₀ : ι → R) :
     chebyshevIterate A b α β k x₀ =
-      x₀ + aeval A ((1 - chebyshevResidual α β k) /ₘ X) *ᵥ (b - A *ᵥ x₀) :=
+      x₀ + aeval A (-(chebyshevResidual α β k).divX) *ᵥ (b - A *ᵥ x₀) :=
   (rfl)
 
 /-- The zeroth Chebyshev iterate is the starting vector. -/
@@ -83,15 +83,10 @@ theorem chebyshevIterate_sub_of_mulVec_eq {A : Matrix ι ι R} {b y : ι → R} 
     (hy : A *ᵥ y = b) (hp : (chebyshevResidual α β k).eval 0 = 1) (x₀ : ι → R) :
     chebyshevIterate A b α β k x₀ - y = aeval A (chebyshevResidual α β k) *ᵥ (x₀ - y) := by
   let p := chebyshevResidual α β k
-  let q := (1 - p) /ₘ X
-  have hroot : IsRoot (1 - p) 0 := by simp only [IsRoot, eval_sub, eval_one, p, hp, sub_self]
-  have hq : q * X = 1 - p := by
-    rw [mul_comm]
-    simpa only [map_zero, sub_zero] using mul_divByMonic_eq_iff_isRoot.mpr hroot
-  have hdefect : 1 - aeval A q * A = aeval A p := by
-    have hpq : 1 - q * X = p := by rw [hq, sub_sub_cancel]
-    simpa only [map_sub, map_one, map_mul, aeval_X] using congrArg (aeval A) hpq
-  have h := mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub A (aeval A q) (x := x₀) hy
+  have hdefect : 1 - aeval A (-p.divX) * A = aeval A p := by
+    rw [map_neg, neg_mul, sub_neg_eq_add, add_comm, aeval_eq_aeval_divX_mul_add p A,
+      coeff_zero_eq_eval_zero, hp, map_one]
+  have h := mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub A (aeval A (-p.divX)) (x := x₀) hy
   rw [hdefect, ← neg_sub x₀ y, mulVec_neg] at h
   rw [chebyshevIterate_def]
   linear_combination (norm := abel) h
@@ -104,19 +99,21 @@ theorem chebyshevIterate_sub_mem_krylov {R : Type*} [CommRing R] [Algebra ℝ R]
     chebyshevIterate A b α β k x₀ - x₀ ∈ krylov A (b - A *ᵥ x₀) k := by
   rw [chebyshevIterate_def, add_sub_cancel_left, ← aeval_map_algebraMap R]
   apply aeval_mulVec_mem_krylov
-  refine degree_map_le.trans_lt (degree_divByMonic_lt_of_degree_lt monic_X ?_)
-  have hdeg : (1 - chebyshevResidual α β k).natDegree ≤ k :=
-    (natDegree_sub_le _ _).trans (max_le (by simp) (natDegree_chebyshevResidual_le α β k))
-  apply (degree_le_of_natDegree_le hdeg).trans_lt
-  exact WithBot.coe_lt_coe.mpr (by simp [Nat.add_comm])
+  refine degree_map_le.trans_lt ?_
+  rw [degree_neg, degree_lt_iff_coeff_zero]
+  intro m hm
+  rw [coeff_divX]
+  exact coeff_eq_zero_of_natDegree_lt
+    ((natDegree_chebyshevResidual_le α β k).trans_lt (Nat.lt_succ_of_le hm))
 
 variable {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} {α β : ℝ}
 
 /-- For a Hermitian matrix with eigenvalues in `[α, β]`, where `0 < α < β`, the Chebyshev
 iterate reduces the initial error by a factor of at most `1/T_k((β + α)/(β - α))` in both
 the energy norm and the Euclidean norm. -/
-theorem energyNorm_chebyshevIterate_sub_le (hA : A.IsHermitian) (hα : 0 < α) (hαβ : α < β)
-    (hspec : ∀ i, hA.eigenvalues i ∈ Set.Icc α β) (b x₀ : ι → 𝕜) (k : ℕ) :
+theorem IsHermitian.energyNorm_chebyshevIterate_sub_le (hA : A.IsHermitian) (hα : 0 < α)
+    (hαβ : α < β) (hspec : ∀ i, hA.eigenvalues i ∈ Set.Icc α β) (b x₀ : ι → 𝕜)
+    (k : ℕ) :
     energyNorm A (chebyshevIterate A b α β k x₀ - A⁻¹ *ᵥ b) ≤
         ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ * energyNorm A (x₀ - A⁻¹ *ᵥ b) ∧
       energyNorm 1 (chebyshevIterate A b α β k x₀ - A⁻¹ *ᵥ b) ≤
@@ -145,7 +142,7 @@ theorem IsCGIterate.energyNorm_sub_le (hA : A.IsHermitian) (hα : 0 < α)
   · simp [energyNorm_def, dotProduct]
   rcases ((hspec i).1.trans (hspec i).2).lt_or_eq with hαβ | rfl
   · have hmin := hx.energyNorm_le (chebyshevIterate_sub_mem_krylov A b α β k x₀)
-    exact (hmin.trans (energyNorm_chebyshevIterate_sub_le hA hα hαβ hspec b x₀ k).1).trans
+    exact (hmin.trans (hA.energyNorm_chebyshevIterate_sub_le hα hαβ hspec b x₀ k).1).trans
       (mul_le_mul_of_nonneg_right (inv_eval_T_le_two_mul_pow hα hαβ k) (energyNorm_nonneg _ _))
   -- A singleton interval gives at most one atom, hence termination after one step.
   cases k with

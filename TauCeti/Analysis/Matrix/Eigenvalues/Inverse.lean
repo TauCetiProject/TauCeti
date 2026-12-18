@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Matrix.Spectrum
@@ -30,11 +31,6 @@ open scoped Matrix.Norms.L2Operator ComplexOrder
 namespace Matrix.IsHermitian
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
-
-/-- A Hermitian matrix with a positive lower bound on its eigenvalues is positive definite. -/
-theorem posDef_of_le_eigenvalues (hA : A.IsHermitian) {c : ℝ} (hc : 0 < c)
-    (hle : ∀ i, c ≤ hA.eigenvalues i) : A.PosDef :=
-  hA.posDef_iff_eigenvalues_pos.mpr fun i ↦ hc.trans_le (hle i)
 
 /-- A positive lower bound for all eigenvalues bounds the Euclidean operator norm of the
 inverse by its reciprocal. -/
