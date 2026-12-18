@@ -15,6 +15,10 @@ For a commutative semiring `K` and a finite type `ι`, the symmetric algebra `Sy
 coordinates `X_i` given by the standard basis vectors. A vector `v : ι → K` gives the evaluation
 `X_i ↦ v i`. Rescaling `v` by `c` multiplies the value of a degree-`n` form by `cⁿ`.
 
+When the coordinates generate the unit ideal, evaluation sends the irrelevant ideal to the
+unit ideal. For example, over `ℤ` the vector `(2, 3)` satisfies this condition even though
+neither coordinate is a unit.
+
 Over a commutative ring `K`, evaluation extends to the standard chart `D₊(X_k)` of
 `Proj (Sym_K (ι → K))` when `v k` is a unit. It sends `X_i / X_k` to `v i / v k`. Every
 `K`-valued point of this chart arises in this way from a vector with `v k = 1`.
@@ -98,14 +102,16 @@ theorem projEval_smul_of_mem (c : K) (v : ι → K) {n : ℕ} {s : _root_.Symmet
   rw [projEval_eq_lift, projEval_eq_lift, h,
     lift_smul_of_mem_homogeneousSubmodule K (ι → K) _ c hs, smul_eq_mul]
 
-/-- A vector with a unit coordinate sends the irrelevant ideal to the unit ideal. -/
-theorem map_irrelevant_projEval_eq_top {v : ι → K} {k : ι} (hk : IsUnit (v k)) :
+/-- Evaluation at a vector whose coordinates generate the unit ideal sends the irrelevant ideal
+to the unit ideal. -/
+theorem map_irrelevant_projEval_eq_top {v : ι → K} (hv : Ideal.span (Set.range v) = ⊤) :
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule K (ι → K))).toIdeal.map
       (projEval v : _root_.SymmetricAlgebra K (ι → K) →+* K) = ⊤ := by
   classical
-  refine Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ (x := projCoord K k) ?_)
-    (by simpa using hk)
-  exact HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos (projCoord_mem k)
+  refine top_unique (hv.ge.trans (Ideal.span_le.mpr ?_))
+  rintro _ ⟨i, rfl⟩
+  rw [← projEval_projCoord v i]
+  exact Ideal.mem_map_of_mem _ (HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos (projCoord_mem i))
 
 end Evaluation
 
@@ -116,7 +122,9 @@ theorem map_irrelevant_comp_projEval_eq_top {K : Type u} [Semifield K] [Fintype 
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule K (ι → K))).toIdeal.map
       (g.comp (projEval v : _root_.SymmetricAlgebra K (ι → K) →+* K)) = ⊤ := by
   obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
-  rw [← Ideal.map_map, map_irrelevant_projEval_eq_top (IsUnit.mk0 _ hk), Ideal.map_top]
+  have hspan : Ideal.span (Set.range v) = ⊤ :=
+    Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_range_self k)) (IsUnit.mk0 _ hk)
+  rw [← Ideal.map_map, map_irrelevant_projEval_eq_top hspan, Ideal.map_top]
 
 variable {K : Type v} [CommRing K] [DecidableEq ι] in
 /-- The standard chart `D₊(X_k)` of `Proj (Sym_K (ι → K))` lies over `Spec K`. -/

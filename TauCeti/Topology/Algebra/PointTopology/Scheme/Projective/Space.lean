@@ -79,8 +79,9 @@ private theorem fromOfGlobalSections_projEval_eq {v : ι → K} {k : ι} (hk : v
       Spec.map (CommRingCat.ofHom (projChartEval v (IsUnit.mk0 _ hk)).toRingHom) ≫
         Proj.awayι (homogeneousSubmodule K (ι → K)) (projCoord K k) (projCoord_mem k) one_pos := by
   rw [projChartEval_toRingHom]
+  have hv : v ≠ 0 := fun h ↦ hk (congrFun h k)
   exact Proj.fromOfGlobalSections_Spec_eq_awayLift _
-    (map_irrelevant_projEval_eq_top (v := v) (IsUnit.mk0 _ hk)) one_pos (projCoord_mem k) _
+    (map_irrelevant_comp_projEval_eq_top (RingHom.id K) hv) one_pos (projCoord_mem k) _
 
 /-- The `K`-point of `ℙ(K^ι) = Proj (Sym_K (ι → K))` with homogeneous coordinates `v ≠ 0`: the
 morphism `Spec K ⟶ ℙ(K^ι)` of `Proj.fromOfGlobalSections` for the evaluation `X_i ↦ v i`. -/
