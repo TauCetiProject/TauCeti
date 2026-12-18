@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Basic
 
 /-!
 # The Verma module as an induced module
