@@ -40,7 +40,7 @@ to a Cartier frame `n` on `τ`. -/
 noncomputable def cartierTransitionUnit (R : Type*) [CommSemiring R] {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
     {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    (affineChartRing R Φ.lattice (σ ⊓ τ).val)ˣ :=
+    (affineChartRing R Φ.lattice (σ.val ⊓ τ.val))ˣ :=
   Units.mkOfMulEqOne (single ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ 1)
     (single ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ 1) (by
       rw [AddMonoidAlgebra.single_mul_single, one_mul]
