@@ -282,6 +282,7 @@ lemma isZero_rightDerivedSpectralSequence_page_two_X (p q : ℤ)
       le_rfl _ hpq
   obtain ⟨p, rfl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ p by lia)
   obtain ⟨q, rfl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ q by lia)
+  rw [Int.toNat_natCast] at h
   exact ((singleFunctor D 0 ⋙ H.shift (p : ℤ)).map_isZero h).of_iso
     (F.rightDerivedSpectralSequenceSecondPageXIso X p q (Iso.refl _))
 

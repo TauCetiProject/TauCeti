@@ -52,7 +52,7 @@ theorem isZero_secondPage_of_pos (F : Sheaf J AddCommGrpCat.{v}) (p q : ℕ) (hq
     IsZero (((leraySpectralSequence (𝟭 (Sheaf J AddCommGrpCat.{v})) F).page 2).X (p, q)) := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt hq
   exact (𝟭 _).isZero_rightDerivedSpectralSequence_page_two_X _ F p _
-    ((𝟭 _).isZero_rightDerived_succ F (0 + q))
+    (by rw [Int.toNat_natCast]; exact (𝟭 _).isZero_rightDerived_succ F (0 + q))
 
 /-- **The row `q = 0` of the Leray spectral sequence of the identity is the cohomology of `F`.**
 -/
