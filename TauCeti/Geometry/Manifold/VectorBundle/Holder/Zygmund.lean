@@ -64,9 +64,9 @@ of Banach spaces `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}`
 
 Both sides are local. Being `𝒞^{k+α}` with respect to `B` is being `𝒞^{k+α}` near every point
 (`TauCeti.SquareChartPartition.memBesov_iff_forall_isLocallyMemBesovAt`), whatever the chart in
-which this is read. Read in the chart `baseSetChart` at the centre of chart `i` of `A`, which is
-the chart of `A` and is defined on the closure of its domain
-(`TauCeti.FiniteBundleAtlas.closure_dom_subset_baseSetChart_source`), it says that the reading
+which this is read. The chart `A.dualDensityCenterChart i` is defined on the closure of `A.dom i`
+(`TauCeti.FiniteBundleAtlas.closure_dom_subset_dualDensityCenterChart_source`) and agrees there
+with `A.chart i`. In this chart, the local condition says that the reading
 `A.coord i s` is `C^k` near the point with `α`-Hölder `k`-th derivative
 (`TauCeti.BundleDistribution.isLocallyMemBesovAt_ofSection_iff_contDiffOn`). Near every point
 of the compact closure of the chart image these local bounds glue into the `C^{k,α}` bound on the
@@ -141,7 +141,7 @@ theorem MemHolderSection.memBesov_ofSection (hα : α ≤ 1) (h : A.MemHolderSec
     (A.center i)
   have hcα : ∀ y ∈ c.source, c y = extChartAt 𝓘(ℝ, E) (A.center i) y := fun y _ ↦ by
     rw [coe_baseSetChart]
-  have hx : x ∈ c.source := A.dom_subset_baseSetChart_source i hi
+  have hx : x ∈ c.source := A.dom_subset_dualDensityCenterChart_source i hi
   have hcx : c x = A.chart i x := by
     rw [coe_baseSetChart, extChartAt_model_apply_eq_chartAt_apply]
   rw [BundleDistribution.isLocallyMemBesovAt_ofSection_iff (contMDiffOn_baseSetChart _ _)
@@ -150,11 +150,11 @@ theorem MemHolderSection.memBesov_ofSection (hα : α ≤ 1) (h : A.MemHolderSec
   intro ℓ
   refine (Distribution.IsLocallyCkHolderAt.isLocallyMemBesovAt φ ?_)
   -- The reading `A.coord i s` is `C^{k,α}` on the open chart image, a neighbourhood of `c x`.
+  have ht := baseSetChart_target_dualDensity (I := 𝓘(ℝ, E)) (G := F) (W := V) (A.center i)
   refine (Distribution.forall_isLocallyCkHolderAt_ofFun_iff
-    (((hs.locallyIntegrableSection _).locallyIntegrableOn_target c (baseSetChart_source_subset _ _)
-      hcα).of_isAddHaarMeasure _) (c.open_target.mem_nhds (c.map_source hx))
-    ((hs.continuousOn_localRep _ _).mono (target_subset_inter_preimage_baseSet c
-      (baseSetChart_source_subset _ _) hcα)) (c.map_source hx) hα).2 ?_ ℓ
+    ((((hs.locallyIntegrableSection _).locallyIntegrableOn _).mono_set ht.le).of_isAddHaarMeasure _)
+    (c.open_target.mem_nhds (c.map_source hx))
+    ((hs.continuousOn_localRep _ _).mono ht.le) (c.map_source hx) hα).2 ?_ ℓ
   rw [A.localRep_center, hcx]
   exact ⟨A.image i, (A.image i).isOpen.mem_nhds (A.mem_image.2 ⟨x, hi, rfl⟩),
     f.contDiffOn fun y ↦ (hf y).symm, _, f.holderOnWith_iteratedFDeriv fun y ↦ (hf y).symm⟩
@@ -183,7 +183,7 @@ theorem memBesov_ofSection_iff_memHolderSection (hα0 : 0 < α) (hα1 : α < 1)
     (BundleDistribution.isLocallyMemBesovAt_ofSection_iff_contDiffOn
       (contMDiffOn_baseSetChart _ _) (contMDiffOn_baseSetChart_symm _ _)
       (baseSetChart_source_subset _ _) (fun y _ ↦ by rw [coe_baseSetChart]) hα0 hα1 hs
-      (A.closure_dom_subset_baseSetChart_source i hx)).1 (h x)
+      (A.closure_dom_subset_dualDensityCenterChart_source i hx)).1 (h x)
   rw [hcx] at hN
   rw [A.localRep_center] at hcd hL
   obtain ⟨r, hr, hrN⟩ := Metric.mem_nhds_iff.1 hN

@@ -5,32 +5,85 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FractionalIdeal.Inverse
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Component
+public import TauCeti.RingTheory.ClassGroup.ProjectiveLine
+import TauCeti.RingTheory.ClassGroup.Basic
+import TauCeti.RingTheory.FractionalIdeal.Basic
+import TauCeti.RingTheory.FractionalIdeal.CoprimeRepresentative
 import TauCeti.RingTheory.FractionalIdeal.Inverse
+import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 /-!
-# The level ideal of a Hilbert modular cusp
+# The ideal invariants of a Hilbert modular cusp
 
-`TauCeti.HilbertModular.cuspIdeal` attaches a fractional ideal to a pair of cusp
-coordinates, and `TauCeti.HilbertModular.cuspIdeal_mul_mul` describes its behavior
-under rescaling. By `TauCeti.HilbertModular.cuspLevelIdeal_mul_mul`, the level ideal
-`TauCeti.HilbertModular.cuspLevelIdeal` is independent of the representative of a
-point of the projective line (Assaf et al., §3.1).
+Let `R` be a domain with fraction field `K`, let `N` be an ideal of `R` and `b` a fractional ideal.
+The component group `Γ₀(N, b)` (`TauCeti.Gamma0Component`) acts on `K²` and on the projective line
+`ℙ¹(K)`. It allows every unit of `R` as a determinant. The Hilbert modular groups of level `N` on
+the component `b`, whose determinants are totally positive or equal to one, are subgroups of it. A
+**cusp** of such a subgroup `Γ` is a `Γ`-orbit on `ℙ¹(K)`. Distinct cusps of `Γ` can lie in the same
+orbit of `Γ₀(N, b)`.
+
+A pair of coordinates `(a, c)` of a point of `ℙ¹(K)` has two invariants:
+
+* the **cusp ideal** `𝔰 = (a) + (c) b⁻¹` (`TauCeti.HilbertModular.cuspIdeal`);
+* the **level ideal** `𝔐 = N + (c) (b 𝔰)⁻¹` (`TauCeti.HilbertModular.cuspLevelIdeal`).
+
+Both are unchanged by `Γ₀(N, b)`, and therefore by each of its subgroups `Γ`. Rescaling `(a, c)` by
+a nonzero `x` in `K` multiplies `𝔰` by `(x)` and leaves `𝔐` unchanged, so `𝔐` depends only on the
+cusp of `Γ` represented by `(a : c)`. For invertible `b` the level ideal is integral,
+`N ≤ 𝔐 ≤ R`.
+
+Suppose now that `R` is a Dedekind domain and `b` is nonzero. Then `𝔐` divides `N`, the ideal `𝔰`
+is invertible, and its ideal class depends only on the cusp. If `N` is also nonzero, every point of
+`ℙ¹(K)` has coordinates `a ∈ R`, `c ∈ b` with `𝔰` integral and coprime to `N`.
+
+## Main definitions
+
+* `TauCeti.HilbertModular.cuspIdeal`, `TauCeti.HilbertModular.cuspLevelIdeal`: the fractional
+  ideals `𝔰` and `𝔐` of a pair of coordinates.
+* `TauCeti.HilbertModular.cuspIdealClass`: over a Dedekind domain and for invertible `b`, the ideal
+  class of `𝔰`, as a function on `ℙ¹(K)`.
+* `TauCeti.HilbertModular.cuspLevelIdealOfPoint`: the elements of `R` in the level ideal, as a
+  function from `ℙ¹(K)` to the ideals of `R`. For invertible `b` this is the level ideal itself.
+
+## Main results
+
+* `TauCeti.HilbertModular.cuspIdeal_smul`, `TauCeti.HilbertModular.cuspLevelIdeal_smul`:
+  invariance under `Γ₀(N, b)`.
+* `TauCeti.HilbertModular.cuspLevelIdeal_le_one`: the level ideal is integral for invertible `b`.
+* `TauCeti.HilbertModular.cuspIdealClass_smul`,
+  `TauCeti.HilbertModular.cuspLevelIdealOfPoint_smul`: the ideal class of `𝔰` and the level ideal
+  of a point are constant on the orbits of `Γ₀(N, b)` on `ℙ¹(K)`.
+* `TauCeti.HilbertModular.cuspLevelIdealOfPoint_dvd`: over a Dedekind domain, the level ideal of a
+  point divides `N`.
+* `TauCeti.HilbertModular.exists_mk_eq_and_isCoprime_cuspIdeal`: over a Dedekind domain and for
+  nonzero `N` and `b`, every point of `ℙ¹(K)` has coordinates `a ∈ R`, `c ∈ b` whose cusp ideal is
+  integral and coprime to `N`.
+
+## References
+
+* E. Assaf, A. Babei, B. Breen, E. Costa, J. Duque-Rosero, A. Horawa, J. Kieffer, A. Kulkarni,
+  G. Molnar, S. Schiavone, J. Voight, *A database of basic numerical invariants of Hilbert
+  modular surfaces*, Contemp. Math. 796 (2024), 285–312, [arXiv:2301.10302v2], §3.1.
 -/
 
 public section
 
-open scoped nonZeroDivisors
-open FractionalIdeal
+open scoped LinearAlgebra.Projectivization nonZeroDivisors
+open FractionalIdeal Matrix
 
 namespace TauCeti.HilbertModular
 
 variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
+-- `R` is a domain because it embeds in `K` (`IsDomain.of_faithfulSMul`). `[IsDomain R]` is an
+-- argument only where the statement needs it, for `b⁻¹` or `Gamma0Component`; the other
+-- declarations derive it.
+
 /-- The fractional ideal `𝔰 = (a) + (c) * b⁻¹` attached to the coordinates `(a, c)`
 for the lattice `R ⊕ b`. See Assaf et al., §3.1. -/
 noncomputable def cuspIdeal (a c : K) (b : FractionalIdeal R⁰ K) : FractionalIdeal R⁰ K :=
-  letI : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  letI : IsDomain R := .of_faithfulSMul R K
   spanSingleton R⁰ a + spanSingleton R⁰ c * b⁻¹
 
 /-- Expresses the cusp ideal as the sum of `(a)` and `(c) * b⁻¹`. -/
@@ -43,7 +96,7 @@ principal fractional ideal generated by `x`. This holds also for `x = 0`. -/
 @[simp]
 theorem cuspIdeal_mul_mul (x a c : K) (b : FractionalIdeal R⁰ K) :
     cuspIdeal (x * a) (x * c) b = spanSingleton R⁰ x * cuspIdeal a c b := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have : IsDomain R := .of_faithfulSMul R K
   simp only [cuspIdeal_def, map_mul, mul_add, mul_assoc]
 
 /-- The level ideal of the cusp representative `(a, c)` at level `N` for the lattice
@@ -53,7 +106,7 @@ See Assaf et al., *A database of basic numerical invariants of Hilbert modular s
 Lemma 3.1.2. -/
 noncomputable def cuspLevelIdeal (a c : K) (N : Ideal R) (b : FractionalIdeal R⁰ K) :
     FractionalIdeal R⁰ K :=
-  letI : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  letI : IsDomain R := .of_faithfulSMul R K
   (N : FractionalIdeal R⁰ K) + spanSingleton R⁰ c * (b * cuspIdeal a c b)⁻¹
 
 /-- Expresses the level ideal as `N + (c) * (b * 𝔰)⁻¹` in terms of the cusp ideal `𝔰`. -/
@@ -68,11 +121,286 @@ scalar `x` in the fraction field. -/
 theorem cuspLevelIdeal_mul_mul (a c : K) (N : Ideal R) (b : FractionalIdeal R⁰ K)
     {x : K} (hx : x ≠ 0) :
     cuspLevelIdeal (x * a) (x * c) N b = cuspLevelIdeal a c N b := by
-  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
+  have : IsDomain R := .of_faithfulSMul R K
   have hcancel : spanSingleton R⁰ x * (spanSingleton R⁰ x)⁻¹ = 1 :=
     spanSingleton_mul_inv K hx
   have hunit : IsUnit (spanSingleton R⁰ x) := (mul_inv_cancel_iff_isUnit K).mp hcancel
   simp only [cuspLevelIdeal_def, cuspIdeal_mul_mul, map_mul]
   rw [mul_left_comm b, mul_inv_of_isUnit _ hunit, mul_mul_mul_comm, hcancel, one_mul]
+
+/-- The first coordinate lies in the cusp ideal. -/
+theorem mem_cuspIdeal_left (a c : K) (b : FractionalIdeal R⁰ K) : a ∈ cuspIdeal a c b := by
+  have : IsDomain R := .of_faithfulSMul R K
+  rw [cuspIdeal_def, ← spanSingleton_le_iff_mem, ← sup_eq_add]
+  exact le_sup_left
+
+/-- The products of the second coordinate with the elements of `b⁻¹` lie in the cusp ideal. -/
+theorem mul_mem_cuspIdeal [IsDomain R] (a c : K) {b : FractionalIdeal R⁰ K} {y : K}
+    (hy : y ∈ b⁻¹) : c * y ∈ cuspIdeal a c b := by
+  refine spanSingleton_mul_le_iff.1 ?_ y hy
+  rw [cuspIdeal_def, ← sup_eq_add]
+  exact le_sup_right
+
+/-- The cusp ideal of a nonzero vector is nonzero when `b` is nonzero. -/
+theorem cuspIdeal_ne_zero {v : Fin 2 → K} (hv : v ≠ 0) {b : FractionalIdeal R⁰ K} (hb : b ≠ 0) :
+    cuspIdeal (v 0) (v 1) b ≠ 0 := by
+  have : IsDomain R := .of_faithfulSMul R K
+  intro h
+  obtain ⟨s, hs, -, hsb⟩ := exists_ne_zero_algebraMap_mem_and_mem_inv hb
+  have h₀ := mem_cuspIdeal_left (v 0) (v 1) b
+  have h₁ := mul_mem_cuspIdeal (v 0) (v 1) hsb
+  rw [h, mem_zero_iff] at h₀ h₁
+  refine hv (funext fun i ↦ ?_)
+  fin_cases i
+  exacts [h₀, (mul_eq_zero.1 h₁).resolve_right (by simpa using hs)]
+
+/-! ### The cusps `∞` and `0` -/
+
+/-- The cusp ideal of `(a, 0)` is the principal ideal `(a)`. -/
+@[simp]
+theorem cuspIdeal_zero_right (a : K) (b : FractionalIdeal R⁰ K) :
+    cuspIdeal a 0 b = spanSingleton R⁰ a := by
+  have : IsDomain R := .of_faithfulSMul R K
+  simp [cuspIdeal_def]
+
+/-- The cusp ideal of `(0, c)` is `(c) b⁻¹`. -/
+@[simp]
+theorem cuspIdeal_zero_left [IsDomain R] (c : K) (b : FractionalIdeal R⁰ K) :
+    cuspIdeal 0 c b = spanSingleton R⁰ c * b⁻¹ := by
+  simp [cuspIdeal_def]
+
+/-- The level ideal of the cusp `∞ = (a : 0)` is the level `N`. -/
+@[simp]
+theorem cuspLevelIdeal_zero_right (a : K) (N : Ideal R) (b : FractionalIdeal R⁰ K) :
+    cuspLevelIdeal a 0 N b = N := by
+  have : IsDomain R := .of_faithfulSMul R K
+  simp [cuspLevelIdeal_def]
+
+/-- The level ideal of the cusp `0 = (0 : c)` is the unit ideal. -/
+theorem cuspLevelIdeal_zero_left {c : K} (hc : c ≠ 0) (N : Ideal R) {b : FractionalIdeal R⁰ K}
+    (hb : IsUnit b) : cuspLevelIdeal 0 c N b = 1 := by
+  have : IsDomain R := .of_faithfulSMul R K
+  rw [cuspLevelIdeal_def, cuspIdeal_zero_left, mul_left_comm, (mul_inv_cancel_iff_isUnit K).2 hb,
+    mul_one, spanSingleton_mul_inv K hc, ← sup_eq_add]
+  exact sup_eq_right.2 coeIdeal_le_one
+
+/-! ### Bounds for the level ideal -/
+
+/-- The level ideal contains the level. -/
+theorem coeIdeal_le_cuspLevelIdeal (a c : K) (N : Ideal R) (b : FractionalIdeal R⁰ K) :
+    (N : FractionalIdeal R⁰ K) ≤ cuspLevelIdeal a c N b := by
+  have : IsDomain R := .of_faithfulSMul R K
+  rw [cuspLevelIdeal_def, ← sup_eq_add]
+  exact le_sup_left
+
+/-- The level ideal is integral when `b` is invertible. -/
+theorem cuspLevelIdeal_le_one (a c : K) (N : Ideal R) {b : FractionalIdeal R⁰ K}
+    (hb : IsUnit b) : cuspLevelIdeal a c N b ≤ 1 := by
+  have : IsDomain R := .of_faithfulSMul R K
+  -- `c ∈ b 𝔰`, because `(c) = b ((c) b⁻¹)`.
+  have hc : spanSingleton R⁰ c ≤ b * cuspIdeal a c b := by
+    rw [cuspIdeal_def, mul_add, mul_left_comm, (mul_inv_cancel_iff_isUnit K).2 hb, mul_one,
+      ← sup_eq_add]
+    exact le_sup_right
+  rw [cuspLevelIdeal_def, ← sup_eq_add]
+  refine sup_le coeIdeal_le_one ((mul_le_mul_left hc _).trans ?_)
+  rw [inv_eq]
+  exact mul_one_div_le_one
+
+/-! ### Invariance under the component groups -/
+
+section Gamma0Component
+
+variable [IsDomain R] {N : Ideal R} {b : FractionalIdeal R⁰ K} {γ : GL (Fin 2) K}
+
+/-- An element of `Γ₀(N, b)` does not enlarge the cusp ideal. -/
+private theorem cuspIdeal_smul_le (hγ : γ ∈ Gamma0Component N b) (v : Fin 2 → K) :
+    cuspIdeal ((γ • v) 0) ((γ • v) 1) b ≤ cuspIdeal (v 0) (v 1) b := by
+  obtain ⟨h00, h11, h01, h10, -⟩ := Gamma0Component.mem_iff.1 hγ
+  have ha := mem_cuspIdeal_left (v 0) (v 1) b
+  rw [cuspIdeal_def (a := (γ • v) 0), ← sup_eq_add, sup_le_iff, spanSingleton_le_iff_mem,
+    spanSingleton_mul_le_iff, Units.smul_def, smul_eq_mulVec]
+  simp only [mulVec, dotProduct, Fin.sum_univ_two]
+  refine ⟨add_mem (mul_mem_of_mem_one_left h00 ha)
+    (mul_comm (v 1) _ ▸ mul_mem_cuspIdeal _ _ h01), fun y hy ↦ ?_⟩
+  rw [add_mul, mul_right_comm, mul_assoc (γ 1 1), mul_comm (γ 1 0) y]
+  exact add_mem (mul_mem_of_mem_one_left
+    (mul_mem_one_of_mem_inv hy (mem_of_mem_mul_coeIdeal h10)) ha)
+    (mul_mem_of_mem_one_left h11 (mul_mem_cuspIdeal _ _ hy))
+
+/-- **The cusp ideal is invariant under `Γ₀(N, b)`.** -/
+theorem cuspIdeal_smul (hγ : γ ∈ Gamma0Component N b) (v : Fin 2 → K) :
+    cuspIdeal ((γ • v) 0) ((γ • v) 1) b = cuspIdeal (v 0) (v 1) b :=
+  (cuspIdeal_smul_le hγ v).antisymm <| by simpa using cuspIdeal_smul_le (inv_mem hγ) (γ • v)
+
+/-- An element of `Γ₀(N, b)` does not enlarge the level ideal. -/
+private theorem cuspLevelIdeal_smul_le (hγ : γ ∈ Gamma0Component N b) (v : Fin 2 → K) :
+    cuspLevelIdeal ((γ • v) 0) ((γ • v) 1) N b ≤ cuspLevelIdeal (v 0) (v 1) N b := by
+  obtain ⟨-, h11, -, h10, -⟩ := Gamma0Component.mem_iff.1 hγ
+  rw [cuspLevelIdeal_def, cuspIdeal_smul hγ, ← sup_eq_add]
+  refine sup_le (coeIdeal_le_cuspLevelIdeal _ _ _ _) (spanSingleton_mul_le_iff.2 fun y hy ↦ ?_)
+  -- `γ₁₀ a ∈ N (b 𝔰)`, so its product with `y ∈ (b 𝔰)⁻¹` lies in `N`.
+  have h₁ : γ 1 0 * v 0 * y ∈ (N : FractionalIdeal R⁰ K) := by
+    have h := mul_mem_mul (mul_mem_mul h10 <| mem_cuspIdeal_left (v 0) (v 1) b) hy
+    rw [mul_right_comm b, mul_comm _ (N : FractionalIdeal R⁰ K), mul_assoc, inv_eq] at h
+    exact mul_le_of_le_one_right' mul_one_div_le_one h
+  have h₂ : v 1 * y ∈ cuspLevelIdeal (v 0) (v 1) N b := by
+    rw [cuspLevelIdeal_def, ← sup_eq_add]
+    exact (le_sup_right : _ ≤ (N : FractionalIdeal R⁰ K) ⊔ _)
+      (mul_mem_mul (mem_spanSingleton_self R⁰ _) hy)
+  rw [Units.smul_def, smul_eq_mulVec]
+  simp only [mulVec, dotProduct, Fin.sum_univ_two]
+  rw [add_mul, mul_assoc (γ 1 1)]
+  exact add_mem (coeIdeal_le_cuspLevelIdeal _ _ _ _ h₁) (mul_mem_of_mem_one_left h11 h₂)
+
+/-- **The level ideal is invariant under `Γ₀(N, b)`.** -/
+theorem cuspLevelIdeal_smul (hγ : γ ∈ Gamma0Component N b) (v : Fin 2 → K) :
+    cuspLevelIdeal ((γ • v) 0) ((γ • v) 1) N b = cuspLevelIdeal (v 0) (v 1) N b :=
+  (cuspLevelIdeal_smul_le hγ v).antisymm <| by
+    simpa using cuspLevelIdeal_smul_le (inv_mem hγ) (γ • v)
+
+end Gamma0Component
+
+/-! ### The level ideal of a point of the projective line -/
+
+/-- The **level ideal of a point** `(a : c)` of `ℙ¹(K)`: the ideal of `R` formed by the elements
+of the level ideal `N + (c) (b 𝔰)⁻¹`, which does not depend on the coordinates. For invertible `b`
+the level ideal is integral, and this ideal is equal to it
+(`TauCeti.HilbertModular.coeIdeal_cuspLevelIdealOfPoint_mk`). -/
+noncomputable def cuspLevelIdealOfPoint (N : Ideal R) (b : FractionalIdeal R⁰ K) :
+    ℙ K (Fin 2 → K) → Ideal R :=
+  Projectivization.lift
+    (fun v ↦ (cuspLevelIdeal (v.val 0) (v.val 1) N b : Submodule R K).comap (Algebra.linearMap R K))
+    fun v w t h ↦ by
+      have ht : t ≠ 0 := left_ne_zero_of_smul (h ▸ v.property)
+      simp [h, ht]
+
+/-- Membership in the level ideal of the point `(a : c)` is membership in the level ideal of the
+coordinates `(a, c)`. -/
+@[simp]
+theorem mem_cuspLevelIdealOfPoint_mk {N : Ideal R} {b : FractionalIdeal R⁰ K} {v : Fin 2 → K}
+    (hv : v ≠ 0) {r : R} : r ∈ cuspLevelIdealOfPoint N b (.mk K v hv) ↔
+      algebraMap R K r ∈ cuspLevelIdeal (v 0) (v 1) N b := by
+  rw [cuspLevelIdealOfPoint, Projectivization.lift_mk, Submodule.mem_comap, Algebra.linearMap_apply,
+    mem_coeToSubmodule]
+
+/-- For invertible `b`, the level ideal of the point `(a : c)` is the level ideal of the coordinates
+`(a, c)`. -/
+theorem coeIdeal_cuspLevelIdealOfPoint_mk (N : Ideal R) {b : FractionalIdeal R⁰ K} (hb : IsUnit b)
+    {v : Fin 2 → K} (hv : v ≠ 0) :
+    (cuspLevelIdealOfPoint N b (.mk K v hv) : FractionalIdeal R⁰ K) =
+      cuspLevelIdeal (v 0) (v 1) N b := by
+  obtain ⟨I, hI⟩ := le_one_iff_exists_coeIdeal.1 (cuspLevelIdeal_le_one (v 0) (v 1) N hb)
+  rw [← hI, coeIdeal_inj]
+  ext r
+  rw [mem_cuspLevelIdealOfPoint_mk, ← hI, mem_coeIdeal]
+  exact ⟨fun ⟨s, hs, h⟩ ↦ IsFractionRing.injective R K h ▸ hs, fun h ↦ ⟨r, h, rfl⟩⟩
+
+/-- The level is contained in the level ideal of every point. -/
+theorem le_cuspLevelIdealOfPoint (N : Ideal R) (b : FractionalIdeal R⁰ K) (p : ℙ K (Fin 2 → K)) :
+    N ≤ cuspLevelIdealOfPoint N b p := by
+  induction p with
+  | h v hv =>
+    exact fun r hr ↦ (mem_cuspLevelIdealOfPoint_mk hv).2
+      (coeIdeal_le_cuspLevelIdeal _ _ _ _ (mem_coeIdeal_of_mem _ hr))
+
+/-- **The level ideal of a point divides the level**, over a Dedekind domain. -/
+theorem cuspLevelIdealOfPoint_dvd [IsDedekindDomain R] (N : Ideal R) (b : FractionalIdeal R⁰ K)
+    (p : ℙ K (Fin 2 → K)) : cuspLevelIdealOfPoint N b p ∣ N :=
+  Ideal.dvd_iff_le.2 (le_cuspLevelIdealOfPoint N b p)
+
+/-- **The level ideal of a point is constant on the orbits of `Γ₀(N, b)`** on `ℙ¹(K)`, and so on the
+cusps of each subgroup of `Γ₀(N, b)`. -/
+theorem cuspLevelIdealOfPoint_smul [IsDomain R] {N : Ideal R} {b : FractionalIdeal R⁰ K}
+    {γ : GL (Fin 2) K} (hγ : γ ∈ Gamma0Component N b) (p : ℙ K (Fin 2 → K)) :
+    cuspLevelIdealOfPoint N b (γ • p) = cuspLevelIdealOfPoint N b p := by
+  induction p with
+  | h v hv =>
+    ext r
+    rw [Projectivization.smul_mk, mem_cuspLevelIdealOfPoint_mk, mem_cuspLevelIdealOfPoint_mk,
+      cuspLevelIdeal_smul hγ]
+
+/-! ### The ideal class of a point of the projective line -/
+
+section Dedekind
+
+variable [IsDedekindDomain R]
+
+/-- The **cusp ideal class** of a point `(a : c)` of `ℙ¹(K)`: the ideal class of
+`𝔰 = (a) + (c) b⁻¹`, which does not depend on the coordinates. -/
+noncomputable def cuspIdealClass (b : (FractionalIdeal R⁰ K)ˣ) :
+    ℙ K (Fin 2 → K) → ClassGroup R :=
+  Projectivization.lift
+    (fun v ↦ ClassGroup.mk K (Units.mk0 _ (cuspIdeal_ne_zero v.property b.ne_zero)))
+    fun v w t h ↦ by
+      have ht : t ≠ 0 := left_ne_zero_of_smul (h ▸ v.property)
+      have hmul : Units.mk0 _ (cuspIdeal_ne_zero v.property b.ne_zero) =
+          toPrincipalIdeal R K (Units.mk0 t ht) *
+            Units.mk0 _ (cuspIdeal_ne_zero w.property b.ne_zero) := by
+        ext1
+        simp [h]
+      rw [hmul, map_mul, ClassGroup.mk_toPrincipalIdeal, one_mul]
+
+/-- The cusp ideal class of `(a : c)` is the class of the cusp ideal of `(a, c)`. -/
+@[simp]
+theorem cuspIdealClass_mk (b : (FractionalIdeal R⁰ K)ˣ) {v : Fin 2 → K} (hv : v ≠ 0) :
+    cuspIdealClass b (.mk K v hv) =
+      ClassGroup.mk K (Units.mk0 _ (cuspIdeal_ne_zero hv b.ne_zero)) :=
+  Projectivization.lift_mk _ _ v hv
+
+/-- On the principal component the cusp ideal class is the class of the ideal generated by the
+coordinates. -/
+theorem cuspIdealClass_one :
+    cuspIdealClass (1 : (FractionalIdeal R⁰ K)ˣ) = Projectivization.idealClass R := by
+  ext p
+  induction p with
+  | h v hv =>
+    rw [cuspIdealClass_mk, Projectivization.idealClass_mk]
+    congr 2
+    rw [← coeToSubmodule_inj, coeToSubmodule_spanFinset]
+    have hrange : Set.range v = {v 0, v 1} := by
+      ext x
+      simp [Fin.exists_fin_two, eq_comm]
+    simp [cuspIdeal_def, hrange, Submodule.span_insert]
+
+/-- **The cusp ideal class is constant on the orbits of `Γ₀(N, b)`** on `ℙ¹(K)`, for every level
+`N`, and so on the cusps of each subgroup of `Γ₀(N, b)`. -/
+theorem cuspIdealClass_smul {N : Ideal R} {b : (FractionalIdeal R⁰ K)ˣ} {γ : GL (Fin 2) K}
+    (hγ : γ ∈ Gamma0Component N (b : FractionalIdeal R⁰ K)) (p : ℙ K (Fin 2 → K)) :
+    cuspIdealClass b (γ • p) = cuspIdealClass b p := by
+  induction p with
+  | h v hv =>
+    simp only [Projectivization.smul_mk, cuspIdealClass_mk, cuspIdeal_smul hγ]
+
+/-! ### Coprime representatives -/
+
+/-- **Normalized cusp coordinates.** Let `N` and `b` be nonzero. Every point of `ℙ¹(K)` is
+`(a : c)` for some `a ∈ R` and `c ∈ b` whose cusp ideal `(a) + (c) b⁻¹` is an integral ideal
+coprime to `N`. -/
+theorem exists_mk_eq_and_isCoprime_cuspIdeal {N : Ideal R} (hN : N ≠ ⊥)
+    {b : FractionalIdeal R⁰ K} (hb : b ≠ 0) (p : ℙ K (Fin 2 → K)) :
+    ∃ (a : R) (c : K) (h : ![algebraMap R K a, c] ≠ 0) (I : Ideal R),
+      .mk K _ h = p ∧ c ∈ b ∧ cuspIdeal (algebraMap R K a) c b = I ∧ IsCoprime I N := by
+  induction p with
+  | h v hv =>
+    obtain ⟨x, hx, I, hI, hcop⟩ := exists_coeIdeal_eq_spanSingleton_mul_and_sup_eq_top
+      (Units.mk0 _ (cuspIdeal_ne_zero hv hb)) (Ideal.finite_setOfPred_isMaximal_and_le_of_ne_bot hN)
+    rw [Units.val_mk0, ← cuspIdeal_mul_mul] at hI
+    -- Integrality of `(x a) + (x c) b⁻¹` gives `x a ∈ R` and `x c ∈ b`.
+    have hle : cuspIdeal (x * v 0) (x * v 1) b ≤ 1 := hI ▸ coeIdeal_le_one
+    rw [cuspIdeal_def, ← sup_eq_add, sup_le_iff, spanSingleton_le_iff_mem] at hle
+    obtain ⟨a, ha⟩ := (mem_one_iff R⁰).1 hle.1
+    have hc : x * v 1 ∈ b := by
+      rw [← spanSingleton_le_iff_mem]
+      simpa [mul_assoc, hb] using mul_le_mul_left hle.2 b
+    have hvec : ![algebraMap R K a, x * v 1] = x • v := by
+      ext i
+      fin_cases i <;> simp [ha]
+    refine ⟨a, x * v 1, hvec ▸ smul_ne_zero hx hv, I, ?_, hc, by rw [ha, hI],
+      Ideal.isCoprime_iff_sup_eq.2 hcop⟩
+    rw [Projectivization.mk_eq_mk_iff']
+    exact ⟨x, hvec.symm⟩
+
+end Dedekind
 
 end TauCeti.HilbertModular

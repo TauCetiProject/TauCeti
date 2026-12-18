@@ -13,7 +13,7 @@ import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Plane
 /-!
 # The Poincaré polynomial and Euler characteristic of a coadjoint orbit
 
-Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
+Let `T` be a torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
 `W = N(T) / T`, let `B` be an `Ad`-invariant bilinear form on `𝔤` with trivial left radical, and
 let `𝔤 = t + Σ F_i` be a root-plane decomposition over the image `t` of `𝔱`, with planes `F_i` of
 dimension two and roots `α_i : t → ℝ`. For `μ ∈ 𝔱` let `O_μ = G ⧸ G_ν` be the coadjoint orbit of
@@ -51,15 +51,11 @@ The odd Betti numbers vanish
 formulas do not involve `k`, so the Betti numbers of a coadjoint orbit are the same over every
 division ring.
 
-The **Euler characteristic** of `O_μ` is the index `[W : W_μ]`: all Morse indices of `f_X` are even,
-so `χ(O_μ)` is the number of critical points of `f_X`
-(`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`), and these are
-indexed by `W / W_μ`
-(`TauCeti.IsRootPlaneDecomposition.card_criticalPoints_orbitMap_coadjointRepresentation`), so
-`χ(O_μ) = [W : W_μ]`
+The **Euler characteristic** of `O_μ` is the index `[W : W_μ]`. This formula also holds when the
+planes have arbitrary dimensions, `t ⊆ e(𝔱)` and `α_i(X) ≠ 0` for every nonzero plane
 (`TauCeti.IsRootPlaneDecomposition.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index`).
-Every `Ad`-invariant inner product admits such a root-plane decomposition with a regular element,
-so `χ(O_μ) = [W : W_μ]` holds with no choice of `t` or `X`
+For a maximal torus `T` and an `Ad`-invariant inner product, `χ(O_μ) = [W : W_μ]` holds without
+choosing a root-plane decomposition or a regular height
 (`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index`). When `W_μ` is
 trivial, this is `χ(O_μ) = |W|`
 (`TauCeti.Lie.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_card_normalizerQuotient`).
@@ -113,13 +109,13 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (k : Type u) [DivisionRing k]
 
 /-- **Betti numbers of a coadjoint orbit from the Weyl group.** In a root-plane decomposition
-`𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie algebra of a maximal
+`𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie algebra of a
 torus `T` of a compact Lie group, for an invariant form `B` with trivial left radical, `μ ∈ 𝔱` and
 `X ∈ t` at which no root vanishes, the Betti number `b_j(O_μ; k)` of the coadjoint orbit of
 `B (e μ)`, multiplied by the order of the stabilizer `W_μ` of `μ` in the Weyl group `W`, is the
 number of `w ∈ W` with `2 #{i | α_i(w μ) α_i(X) > 0} = j`. -/
 theorem card_stabilizer_mul_bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -134,14 +130,13 @@ theorem card_stabilizer_mul_bettiNumber_quotient_stabilizer_coadjointRepresentat
       {w : T.normalizerQuotient |
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = j}.ncard := by
   rw [Module.Dual.bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard _ k
-    (hD.isMorse_orbitMap_coadjointRepresentation_apply
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX) j]
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)) j]
   set M := 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
     (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint μ))))
-  set e := hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX
+  set e := hD.weylQuotientEquivCriticalPoints hT hB hsep ht.le μ (fun i _ ↦ hX i)
   have he (w : T.normalizerQuotient) : (e w).val = normalizerQuotientToCoadjointOrbit B hB μ w :=
-    hD.coe_weylQuotientEquivCriticalPoints_mk hT hB hsep ht μ hX w
+    hD.coe_weylQuotientEquivCriticalPoints_mk hT hB hsep ht.le μ (fun i _ ↦ hX i) w
   -- The critical points of index `j` are the images under `e` of a set `S ⊆ W / W_μ`, whose
   -- preimage in `W` is the set of `w` with `2 n(w) = j`.
   set S := {c | manifoldMorseIndex M
@@ -165,12 +160,12 @@ theorem card_stabilizer_mul_bettiNumber_quotient_stabilizer_coadjointRepresentat
 
 /-- **Even Betti numbers of a coadjoint orbit count Weyl orbit points.** In a root-plane
 decomposition `𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie algebra of
-a maximal torus `T` of a compact Lie group, for an invariant form `B` with trivial left radical,
+a torus `T` of a compact Lie group, for an invariant form `B` with trivial left radical,
 `μ ∈ 𝔱` and `X ∈ t` at which no root vanishes, the Betti number `b_{2j}(O_μ; k)` of the coadjoint
 orbit of `B (e μ)` is the number of points `p` of the Weyl orbit of `μ`, read in `t`, at which
 exactly `j` roots have the sign they have at `X`. -/
 theorem bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -183,16 +178,15 @@ theorem bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
           BoundarylessManifold.isInteriorPoint μ))) (2 * j) =
       {p : t | p ∈ Set.range (weylOrbitPoint ht μ) ∧ #{i | 0 < α i p * α i X} = j}.ncard := by
   rw [Module.Dual.bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard _ k
-    (hD.isMorse_orbitMap_coadjointRepresentation_apply
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX) (2 * j)]
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)) (2 * j)]
   -- Both sets are compared through their injective images in `𝔤*`: the orbit map on the
   -- coadjoint orbit, and `p ↦ B p` on `t`.
   have hBt : Injective fun p : t ↦ B p :=
-    (LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)).comp
-      Subtype.val_injective
+    hsep.injective.comp Subtype.val_injective
   rw [← Set.ncard_image_of_injective _ ((coadjointRepresentation ℝ I G).orbitMap_injective _),
     ← Set.ncard_image_of_injective _ hBt,
-    hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB hsep ht μ hX]
+    hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit
+      hT hB ht.le μ (fun i _ ↦ hX i)]
   congr 1
   ext ν
   constructor
@@ -209,14 +203,14 @@ theorem bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
       hj]
 
 /-- **The index generating polynomial of a coadjoint orbit.** In a root-plane decomposition
-`𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie algebra of a maximal
+`𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie algebra of a
 torus `T` of a compact Lie group, for an invariant form `B` with trivial left radical, `μ ∈ 𝔱` and
 `X ∈ t` at which no root vanishes, the Poincaré polynomial `Σ_j b_j(O_μ; k) tʲ` of the coadjoint
 orbit of `B (e μ)`, multiplied by the order of the stabilizer `W_μ` of `μ` in the Weyl group `W`,
 is `Σ_{w ∈ W} t^{2 n(w)}`, where `n(w) = #{i | α_i(w μ) α_i(X) > 0}`. The sum over `j` runs up to
 the dimension of the orbit, above which the Betti numbers vanish. -/
 theorem card_stabilizer_smul_sum_monomial_bettiNumber_eq_sum_X_pow [Fintype T.normalizerQuotient]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -250,31 +244,29 @@ theorem card_stabilizer_smul_sum_monomial_bettiNumber_eq_sum_X_pow [Fintype T.no
       hsep hF ht μ hX j, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
 
 omit [Fintype ι] in
-/-- **The Euler characteristic of a coadjoint orbit is `[W : W_μ]`.** In a root-plane
-decomposition over the image `t` of the Lie algebra of a maximal torus `T` of a compact Lie group,
-for an invariant form `B` with trivial left radical and `μ ∈ 𝔱`, the Euler characteristic of the
-coadjoint orbit of `B (e μ)` is the index of the stabilizer `W_μ` of `μ` in the Weyl group `W`.
-The height of an element `X ∈ t` at which no root vanishes is a Morse function with only even
-indices, so `χ` counts its critical points, which are indexed by `W / W_μ`. -/
-theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index [Finite ι]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+/-- **The Euler characteristic of a coadjoint orbit.** Let `T` be a torus of a compact Lie
+group, `B` an `Ad`-invariant form with trivial left radical and `𝔤 = t + Σ F_i` a root-plane
+decomposition with `t ⊆ e(𝔱)`. Suppose no root of a nonzero plane vanishes at `X ∈ t`. For
+`μ ∈ 𝔱`, the Euler characteristic of the coadjoint orbit of `B (e μ)` is the index `[W : W_μ]`
+of the stabilizer of `μ` in the Weyl group. -/
+theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
     (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
     [FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
       (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint μ)))]
-    {X : t} (hX : ∀ i, α i X ≠ 0) :
+    {X : t} (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
     eulerChar (G ⧸ (coadjointRepresentation ℝ I G).stabilizer
         (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
           BoundarylessManifold.isInteriorPoint μ))) =
       ((T.weylAdjointRepresentation (I := I)).stabilizer μ).index := by
   rw [Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard _
-    (hD.isMorse_orbitMap_coadjointRepresentation_apply
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX),
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply hX),
     ← Nat.card_coe_set_eq,
     hD.card_criticalPoints_orbitMap_coadjointRepresentation hT hB hsep ht μ hX]
 
@@ -291,8 +283,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **The Euler characteristic of a coadjoint orbit is `[W : W_μ]`** (Bott). Let `T` be a maximal
 torus of a compact Lie group `G`, with Weyl group `W`, and let `B` be an `Ad`-invariant inner
 product on `𝔤`. For `μ` in the Lie algebra `𝔱` of `T`, the Euler characteristic of the coadjoint
-orbit of `B (e μ)` is the index of the stabilizer `W_μ` of `μ` in `W`: a regular Morse height on
-the orbit has only even indices and one critical point for each point of `W / W_μ`. -/
+orbit of `B (e μ)` is the index of the stabilizer `W_μ` of `μ` in `W`. -/
 theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hBs : B.IsSymm)
     (hpos : ∀ a, a ≠ 0 → 0 < B a a) (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
@@ -309,7 +300,8 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index (hT : IsM
   have hsep : B.SeparatingLeft := fun a ha ↦ by
     by_contra h
     exact (hpos a h).ne' (ha a)
-  exact hD.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index hT hB hsep rfl μ hX
+  exact hD.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_index hT.isTorus hB hsep
+    le_rfl μ (fun i _ ↦ hX i)
 
 /-- **A coadjoint orbit with trivial Weyl stabilizer has Euler characteristic `|W|`.** For a
 maximal torus `T` of a compact Lie group with Weyl group `W`, an `Ad`-invariant inner product `B`

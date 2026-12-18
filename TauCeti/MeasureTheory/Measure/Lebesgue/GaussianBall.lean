@@ -247,4 +247,18 @@ theorem lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm {ι : Type*} [Fintype ι] {�
     (f := fun _ v ↦ ENNReal.ofReal (Real.exp (-π * ‖v‖ ^ 2))) fun _ ↦ by fun_prop).trans ?_
   simp only [lintegral_ofReal_exp_neg_pi_mul_sq_norm, Finset.prod_const_one]
 
+/-- **Product of two normalized Gauss densities.** If `exp (-π * f x)` and `exp (-π * g y)` each
+have total mass one with respect to `μ` and `ν`, then `exp (-π * (f p.1 + g p.2))` has total mass
+one with respect to `μ.prod ν`. -/
+theorem lintegral_ofReal_exp_neg_pi_mul_add {E F : Type*} [MeasurableSpace E] [MeasurableSpace F]
+    {μ : Measure E} {ν : Measure F} [SFinite ν] {f : E → ℝ} {g : F → ℝ}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν)
+    (hμ : ∫⁻ x, ENNReal.ofReal (Real.exp (-π * f x)) ∂μ = 1)
+    (hν : ∫⁻ y, ENNReal.ofReal (Real.exp (-π * g y)) ∂ν = 1) :
+    ∫⁻ p : E × F, ENNReal.ofReal (Real.exp (-π * (f p.1 + g p.2))) ∂(μ.prod ν) = 1 := by
+  simp_rw [mul_add, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
+  rw [lintegral_prod_mul (f := fun x ↦ ENNReal.ofReal (Real.exp (-π * f x)))
+      (g := fun y ↦ ENNReal.ofReal (Real.exp (-π * g y)))
+      (by fun_prop) (by fun_prop), hμ, hν, one_mul]
+
 end TauCeti

@@ -16,7 +16,8 @@ import Mathlib.Data.Finset.Piecewise
 A relation `r` on the terms `L.Term α` is read "`r s t`: `s` lies below `t`". This file defines
 the monotone relations (replacing an argument of a term by a term below it gives a term below the
 original), the relations with the subterm property (every argument of a term lies below the term)
-and the stable relations (preserved by every substitution `σ : α → L.Term α`). It defines the
+and the stable relations (preserved by every substitution `σ : α → L.Term α`). It describes how
+the subterm property interacts with variable occurrence. It defines the
 one-step rewrite relation `Rewrites R` of a set of rules `R`, where `R l r` stands for the rule
 `l → r`, and proves that a set of rules terminates exactly when its rules decrease in a
 well-founded, monotone and stable strict order.
@@ -30,6 +31,13 @@ well-founded, monotone and stable strict order.
 
 ## Main statements
 
+* `TauCeti.hasSubtermProperty_varFinset_subset`: every variable in an argument occurs in
+  the whole term.
+* `TauCeti.rel_var_of_mem_varFinset`: a variable lies below every term that properly
+  contains it if it lies below its immediate parents and comparisons from it pass from
+  arguments to their parent.
+* `TauCeti.rel_var_iff_mem_varFinset_and_ne`: this characterizes comparisons from the
+  variable if they preserve its occurrence and exclude self-comparison.
 * `TauCeti.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
   term whose arguments are equal to or below the arguments of a second term with the same head
   symbol is equal to or below the second term.
@@ -139,6 +147,50 @@ theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMono
 theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) : r (ts i) (func f ts) :=
   h f ts i
+
+/-- Inclusion of variable sets has the subterm property. -/
+theorem hasSubtermProperty_varFinset_subset [DecidableEq α] :
+    HasSubtermProperty (fun s t : L.Term α => s.varFinset ⊆ t.varFinset) := by
+  rw [hasSubtermProperty_iff]
+  intro _ _ ts i
+  rw [Term.varFinset]
+  exact Finset.subset_biUnion_of_mem (fun j => (ts j).varFinset) (Finset.mem_univ i)
+
+section
+
+variable [DecidableEq α] {x : α} {t : L.Term α}
+  (arg : ∀ {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α) (i : Fin n),
+    var x = ts i → r (var x) (func f ts))
+  (step : ∀ {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α) (i : Fin n),
+    r (var x) (ts i) → r (var x) (func f ts))
+
+include arg step
+
+/-- If `var x` lies below its immediate parents and comparisons from it pass from arguments
+to their parent, it lies below every term that properly contains it. -/
+theorem rel_var_of_mem_varFinset
+    (hx : x ∈ t.varFinset) (hne : var x ≠ t) : r (var x) t := by
+  induction t with
+  | var => simp_all
+  | func f ts ih =>
+    rw [Term.varFinset] at hx
+    obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp hx
+    rcases eq_or_ne (var x) (ts i) with he | he
+    · exact arg f ts i he
+    · exact step f ts i (ih i hi he)
+
+/-- Suppose `var x` lies below its immediate parents and comparisons from it pass from
+arguments to their parent. If a comparison with `t` implies occurrence and `var x` does
+not lie below itself, it lies below `t` exactly when it occurs properly in `t`. -/
+theorem rel_var_iff_mem_varFinset_and_ne
+    (hsub : r (var x) t → (var x : L.Term α).varFinset ⊆ t.varFinset)
+    (hirr : ¬ r (var x) (var x)) : r (var x) t ↔ x ∈ t.varFinset ∧ var x ≠ t := by
+  refine ⟨fun h => ⟨hsub h (by simp), ?_⟩, fun ⟨hx, hne⟩ =>
+    rel_var_of_mem_varFinset arg step hx hne⟩
+  rintro rfl
+  exact hirr h
+
+end
 
 /-- The transitive closure of a monotone relation is monotone. -/
 theorem IsMonotoneTermRel.transGen (h : IsMonotoneTermRel r) : IsMonotoneTermRel (TransGen r) :=

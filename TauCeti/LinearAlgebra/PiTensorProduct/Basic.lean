@@ -24,6 +24,7 @@ pure tensor.
   annihilates every element of the indexed tensor product.
 * `PiTensorProduct.subsingletonEquiv_map`: over a single index, a factorwise map is its component
   at that index.
+* `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
   of a tensor power is a pure tensor.
 -/
@@ -60,6 +61,23 @@ theorem subsingletonEquiv_map [Subsingleton ι] (i₀ : ι) {N : ι → Type*}
   induction x using PiTensorProduct.induction_on with
   | smul_tprod r m => simp only [map_smul, map_tprod, subsingletonEquiv_apply_tprod]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+section
+
+variable {ι : Type uι} (R : Type uR) [CommSemiring R]
+  (M : Type uM) [AddCommMonoid M] [Module R M]
+
+/-- Composing reindexings of a constant tensor family corresponds to multiplying the
+permutations, with the right permutation applied first. -/
+theorem reindex_perm_comp (a b : Equiv.Perm ι) :
+    (reindex R (fun _ : ι ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ : ι ↦ M) b).toLinearMap =
+      (reindex R (fun _ : ι ↦ M) (a * b)).toLinearMap := by
+  rw [Equiv.Perm.mul_def, ← reindex_trans]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
+
+end
 
 end PiTensorProduct
 

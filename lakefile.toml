@@ -53,7 +53,10 @@ globs = ["TauCeti.*"]
 # scripts/lint-style.sh. Keep the option enabled for forward compatibility if Mathlib changes how
 # the command linter discovers library files.
 # Check unused local names inside tactic proofs as well as declaration parameters.
-leanOptions = { weak.linter.mathlibStandardSet = true, weak.linter.unusedVariables.analyzeTactics = true, weak.linter.style.longFile = 1500, weak.linter.style.longFileDefValue = 1500, weak.linter.style.header = true, warningAsError = true }
+# Mathlib's `longLine` linter is off: CI and the local checks run TauCetiTools' `long_lines.py`
+# instead, which also allows the Verso docstring lines that cannot be wrapped (a line holding a
+# single role or formula, and `table` rows).
+leanOptions = { weak.linter.mathlibStandardSet = true, weak.linter.style.longLine = false, weak.linter.unusedVariables.analyzeTactics = true, weak.linter.style.longFile = 1500, weak.linter.style.longFileDefValue = 1500, weak.linter.style.header = true, warningAsError = true }
 
 
 # Human-owned: Verso docstring roles that `TauCeti/` modules import, because meta code may not live

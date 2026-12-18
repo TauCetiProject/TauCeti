@@ -33,6 +33,8 @@ Since `a' > a` and `b' > b`, this is negative along the shift.
 * `TauCeti.Probability.gaussianPDFReal_lt_of_shift_right_Ioi`,
   `TauCeti.Probability.gaussianPDFReal_lt_of_shift_left_Iio`: shifts to a half-line, for any
   `a` and `b`.
+* `TauCeti.Probability.gaussianIsoperimetricProfile_cdf_sub_cdf_lt`: the same comparison written
+  with the Gaussian isoperimetric function, `I(Φ(b) − Φ(a)) < φ(a) + φ(b)`.
 
 ## References
 
@@ -173,5 +175,22 @@ theorem gaussianPDFReal_lt_of_shift_left_Iio {a b b' : ℝ}
   have := gaussianPDFReal_lt_of_shift_right_Ioi (a := a) (b := b) (a' := -b')
     (by simp only [cdf_gaussianReal_zero_one_neg]; linarith)
   rwa [gaussianPDFReal_zero_neg] at this
+
+/-- **An interval has more Gaussian perimeter than a half-line of the same measure.** For all
+real `a` and `b`, `I(Φ(b) − Φ(a)) < φ(a) + φ(b)`, where `I` is the Gaussian isoperimetric
+function. For `a < b` the left side is the Gaussian perimeter of a half-line of the Gaussian measure
+of `(a, b)`; for `b ≤ a` it is `0`. -/
+theorem gaussianIsoperimetricProfile_cdf_sub_cdf_lt (a b : ℝ) :
+    gaussianIsoperimetricProfile (cdf (gaussianReal 0 1) b - cdf (gaussianReal 0 1) a) <
+      gaussianPDFReal 0 1 a + gaussianPDFReal 0 1 b := by
+  set m := cdf (gaussianReal 0 1) b - cdf (gaussianReal 0 1) a
+  by_cases hm : m ∈ Ioo 0 1
+  · -- The half-line `(a', ∞)` with `1 − Φ(a') = m` has perimeter `φ(a') = I(m)`.
+    obtain ⟨a', ha'⟩ : ∃ a', cdf (gaussianReal 0 1) a' = 1 - m :=
+      ⟨_, cdf_quantile_gaussianReal 0 one_ne_zero ⟨by linarith [hm.2], by linarith [hm.1]⟩⟩
+    rw [← gaussianIsoperimetricProfile_one_sub, ← ha', gaussianIsoperimetricProfile_cdf]
+    exact gaussianPDFReal_lt_of_shift_right_Ioi (by rw [ha']; ring)
+  · rw [gaussianIsoperimetricProfile_of_notMem_Ioo hm]
+    exact add_pos (gaussianPDFReal_pos _ _ _ one_ne_zero) (gaussianPDFReal_pos _ _ _ one_ne_zero)
 
 end TauCeti.Probability

@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-public import TauCeti.Geometry.Manifold.Current.TestForm
+public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 
 /-!
 # Localized coordinate pullbacks of manifold test forms
@@ -18,9 +19,10 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 A smooth cutoff whose support fits inside the coordinate chart yields a continuous linear
 map from manifold test forms into Euclidean test forms supported in a fixed compact set.
 At points where the cutoffs agree, the localized forms on overlapping preferred charts
-transform covariantly under the derivative of the coordinate change. Conversely, Euclidean
-tests on the chart target extend by zero after derivative pullback, defining the coordinate
-current of a manifold current.
+transform covariantly under the derivative of the coordinate change. Near points where the
+cutoff is identically one, the localized pullback commutes with the exterior derivative.
+Conversely, Euclidean tests on the chart target extend by zero after derivative pullback,
+defining the coordinate current of a manifold current.
 
 ## References
 
@@ -34,8 +36,8 @@ public section
 
 noncomputable section
 
-open Bundle Set TopologicalSpace
-open scoped Manifold ContDiff Distributions
+open Bundle Filter Set TopologicalSpace
+open scoped Manifold ContDiff Distributions Topology
 
 namespace TauCeti.TestForm
 
@@ -141,6 +143,25 @@ theorem chartPullbackCLM_overlap {x' : M} {ψ' : C^∞⟮I, M; ℝ⟯} {L' : Com
   ext v
   simp only [form, _root_.smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
+
+/-- Near a chart point where the cutoff is identically one, the localized chart pullback commutes
+with the exterior derivative: the pullback of `dη` is the flat exterior derivative of the pullback
+of `η`. -/
+theorem chartPullbackCLM_extDerivCLM_apply [T2Space M] [LindelofSpace M] (η : TestForm I M k)
+    {z : E} (hz : z ∈ (extChartAt I x).target)
+    (hψz : ∀ᶠ w in 𝓝 z, ψ ((extChartAt I x).symm w) = 1) :
+    chartPullbackCLM x ψ L hL hψ (extDerivCLM η) z =
+      extDeriv (chartPullbackCLM x ψ L hL hψ η : E → E [⋀^Fin k]→L[ℝ] ℝ) z := by
+  let form : RoughForm I M ℝ k := fun y ↦ formEquiv η y
+  have hev : (chartPullbackCLM x ψ L hL hψ η : E → E [⋀^Fin k]→L[ℝ] ℝ) =ᶠ[𝓝 z]
+      form.inChartAt x := by
+    filter_upwards [hψz, extChartAt_target_mem_nhds' hz] with w hw hwt
+    rw [chartPullbackCLM_apply_of_mem _ _ _ _ _ _ hwt, hw, one_smul]
+  rw [hev.extDeriv_eq, chartPullbackCLM_apply_of_mem _ _ _ _ _ _ hz, hψz.self_of_nhds, one_smul,
+    coe_formEquiv_extDerivCLM]
+  exact ((isSmoothForm_def _ form).2 ((formEquiv η).contMDiff.of_le (by simp)))
+    |>.inChartAt_mextDeriv_eq_extDeriv x
+      ((isOpen_extChartAt_target (I := I) x).interior_eq.symm ▸ hz)
 
 end TauCeti.TestForm
 
