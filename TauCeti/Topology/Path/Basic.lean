@@ -29,8 +29,11 @@ import TauCeti.Topology.UnitInterval.Basic
   that set and every later parameter avoids it.
 * `Path.exists_first_mem_of_isClosed`: if a path meets a closed set, there is a first parameter in
   that set and every earlier parameter avoids it.
-* `Path.exists_subpath_range_inter_eq_pair`: a path with endpoints in a closed set and a point
+* `Path.exists_range_subpath_inter_eq_pair`: a path with endpoints in a closed set and a point
   outside it has a subpath meeting that set exactly at its endpoints.
+* `Path.exists_range_subpath_inter_range_subpath_eq_pair`:
+  two paths with common endpoints whose first path is injective and leaves the range of
+  the second contain subpaths meeting exactly at their endpoints.
 * `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
   outside a closed set and meets it admits an injective path from the same source with range
   contained in the original range and meeting the closed set only at its endpoint.
@@ -219,7 +222,7 @@ theorem injective_subpath (γ : Path x y) (hγ : Injective γ) {a b : unitInterv
 /-- If a path starts and ends in a closed set but leaves it at `t`, there is a subpath
 containing that parameter which meets the set exactly at its endpoints. The endpoints of
 this subpath need not be distinct. -/
-theorem exists_subpath_range_inter_eq_pair (γ : Path x y) {s : Set X} (hs : IsClosed s)
+theorem exists_range_subpath_inter_eq_pair (γ : Path x y) {s : Set X} (hs : IsClosed s)
     (hx : x ∈ s) (hy : y ∈ s) {t : unitInterval} (ht : γ t ∉ s) :
     ∃ a b : unitInterval, a < t ∧ t < b ∧ γ a ∈ s ∧ γ b ∈ s ∧
       range (γ.subpath a b) ∩ s = {γ a, γ b} := by
@@ -247,6 +250,24 @@ theorem exists_subpath_range_inter_eq_pair (γ : Path x y) {s : Set X} (hs : IsC
   · rintro _ (rfl | rfl)
     · exact ⟨⟨a, ⟨le_rfl, (hat.trans htb).le⟩, rfl⟩, has⟩
     · exact ⟨⟨b, ⟨(hat.trans htb).le, le_rfl⟩, rfl⟩, hbs⟩
+
+/-- Two paths with common endpoints, the first injective and having a point outside the
+second's range, contain subpaths meeting exactly at two distinct endpoints. The chosen point
+lies strictly between the first subpath's parameters. The second subpath may run backwards. -/
+theorem exists_range_subpath_inter_range_subpath_eq_pair
+    [T2Space X] (γ δ : Path x y) (hγ : Injective γ)
+    {t : unitInterval} (ht : γ t ∉ range δ) :
+    ∃ a b c d : unitInterval, a < t ∧ t < b ∧ c ≠ d ∧ γ a = δ c ∧ γ b = δ d ∧
+      range (γ.subpath a b) ∩ range (δ.subpath c d) = {γ a, γ b} := by
+  obtain ⟨a, b, hat, htb, ⟨c, hc⟩, ⟨d, hd⟩, hmeet⟩ :=
+    γ.exists_range_subpath_inter_eq_pair (isCompact_range δ.continuous).isClosed
+      δ.source_mem_range δ.target_mem_range ht
+  have hcd : c ≠ d := fun h ↦ (hat.trans htb).ne (hγ (hc.symm.trans (h ▸ hd)))
+  refine ⟨a, b, c, d, hat, htb, hcd, hc.symm, hd.symm, Subset.antisymm ?_ ?_⟩
+  · exact (inter_subset_inter_right _ (δ.range_subpath_subset c d)).trans_eq hmeet
+  · rintro _ (rfl | rfl)
+    · exact ⟨(γ.subpath a b).source_mem_range, hc ▸ (δ.subpath c d).source_mem_range⟩
+    · exact ⟨(γ.subpath a b).target_mem_range, hd ▸ (δ.subpath c d).target_mem_range⟩
 
 /-- If an injective path `γ` starts outside a closed set `s` and meets it, there is an injective
 path from `x` to some `z ∈ s` whose range lies in the range of `γ` and meets `s` only at `z`. -/
