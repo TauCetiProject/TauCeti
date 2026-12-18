@@ -176,6 +176,6 @@ theorem restrictScalars_smul_ideal (σ : L ≃ₐ[K] L) (Q : Ideal (𝓞 L)) :
     σ.restrictScalars R • Q = σ • Q := by
   rw [Ideal.pointwise_smul_def, Ideal.pointwise_smul_def]
   refine congrArg (Ideal.map · Q) (RingHom.ext fun x ↦ ?_)
-  exact restrictScalars_smul_ringOfIntegers σ x
+  simpa only [MulSemiringAction.toRingHom_apply] using restrictScalars_smul_ringOfIntegers σ x
 
 end AlgEquiv
