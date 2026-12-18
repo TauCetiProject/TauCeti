@@ -39,7 +39,9 @@ Conversely, admissible height lists code unique unlabelled forests
 at each zero. Le Gall states without proof that one tree is determined by its height function
 (p. 249), and that a sequence of trees is determined by its height process, the values between
 the k-th zero and the next forming the height function of the k-th tree (§1.3, p. 254). The
-admissibility criterion, the decoder and the proofs are supplied here.
+admissibility criterion, the decoder and the proofs are supplied here. Concatenation is described by
+`List.IsForestHeights.append` and `List.isForestHeights_add_iff`, the counterparts of
+`List.IsForestCode.append` and `List.isForestCode_add_iff`.
 
 ## Implementation notes
 
@@ -495,6 +497,31 @@ theorem _root_.List.IsForestHeights.length_toPlaneForestOfHeights {H : List ℕ}
   (PlaneForest.count_zero_heights _).symm.trans
     ((congrArg (List.count 0) h.heights_toPlaneForestOfHeights).trans
       (List.isForestHeights_iff.1 h).1)
+
+/-- An admissible height list for `r` followed by one for `s` is admissible for `r + s`. -/
+theorem _root_.List.IsForestHeights.append {u v : List ℕ} {r s : ℕ}
+    (hu : u.IsForestHeights r) (hv : v.IsForestHeights s) : (u ++ v).IsForestHeights (r + s) := by
+  simpa [hu.length_toPlaneForestOfHeights, hv.length_toPlaneForestOfHeights,
+    hu.heights_toPlaneForestOfHeights, hv.heights_toPlaneForestOfHeights] using
+    PlaneForest.isForestHeights_heights (u.toPlaneForestOfHeights ++ v.toPlaneForestOfHeights)
+
+/-- A height list is admissible for `r + s` exactly when it is an admissible height list for `r`
+followed by an admissible height list for `s`. -/
+theorem _root_.List.isForestHeights_add_iff {H : List ℕ} {r s : ℕ} :
+    H.IsForestHeights (r + s) ↔ ∃ u v, H = u ++ v ∧ u.IsForestHeights r ∧ v.IsForestHeights s := by
+  constructor
+  · intro h
+    have hlen := h.length_toPlaneForestOfHeights
+    refine ⟨PlaneForest.heights (H.toPlaneForestOfHeights.take r),
+      PlaneForest.heights (H.toPlaneForestOfHeights.drop r), ?_, ?_, ?_⟩
+    · rw [← PlaneForest.heights_append, List.take_append_drop,
+        h.heights_toPlaneForestOfHeights]
+    · simpa [hlen] using
+        PlaneForest.isForestHeights_heights (H.toPlaneForestOfHeights.take r)
+    · simpa [hlen] using
+        PlaneForest.isForestHeights_heights (H.toPlaneForestOfHeights.drop r)
+  · rintro ⟨u, v, rfl, hu, hv⟩
+    exact hu.append hv
 
 /-- The height function determines an unlabelled plane forest. -/
 theorem PlaneForest.heights_injective : Function.Injective (heights : PlaneForest Unit → List ℕ) :=
