@@ -5,6 +5,7 @@ Authors: Guujincheng
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import Mathlib.RingTheory.PowerSeries.Exp
@@ -113,10 +114,6 @@ theorem smul_both (c : ℂ) (hP : RectIntertwines P A B) :
   rw [Matrix.mul_smul, Matrix.smul_mul, hP]
 
 end RectIntertwines
-/-- The exponential polynomial of a nilpotent matrix, truncated at an explicit bound. -/
-noncomputable def truncatedExp [Fintype ι] [DecidableEq ι]
-    (d : ℕ) (N : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
-  ∑ k ∈ Finset.range d, ((k.factorial : ℂ)⁻¹) • N ^ k
 /-! ### Recovering nilpotents from finite exponentials -/
 
 /-- The formal quotient `(exp X - 1) / X`, with constant coefficient one. -/
@@ -134,19 +131,19 @@ theorem exp_eq_one_add_X_mul_expTail :
   ext (_ | n)
   · simp
   · simp [PowerSeries.coeff_succ_X_mul]
-/-- Evaluating the formal exponential at a nilpotent matrix gives exactly `truncatedExp`. -/
+/-- Evaluating the formal exponential at a nilpotent matrix gives exactly `Matrix.expSeries`. -/
 theorem aevalOfPowEqZero_exp [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    PowerSeries.aevalOfPowEqZero N hN (PowerSeries.exp ℂ) = truncatedExp d N := by
+    PowerSeries.aevalOfPowEqZero N hN (PowerSeries.exp ℂ) = (Matrix.expSeries N d (1 : ℂ)) := by
   rw [PowerSeries.aevalOfPowEqZero_apply, Polynomial.aeval_def,
     PowerSeries.eval₂_trunc_eq_sum_range]
-  simp [truncatedExp, Algebra.smul_def]
+  simp [Matrix.expSeries_def, Algebra.smul_def]
 
 /-- Consequently `X * expTail` evaluates to the unipotent exponential minus one. -/
 theorem aevalOfPowEqZero_X_mul_expTail [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
     PowerSeries.aevalOfPowEqZero N hN (PowerSeries.X * expTail) =
-      truncatedExp d N - 1 := by
+      (Matrix.expSeries N d (1 : ℂ)) - 1 := by
   have hsplit : PowerSeries.X * expTail = (PowerSeries.exp ℂ) - 1 := by
     rw [exp_eq_one_add_X_mul_expTail]
     ring
@@ -154,11 +151,11 @@ theorem aevalOfPowEqZero_X_mul_expTail [Fintype ι] [DecidableEq ι]
   simp
 
 /-- The finite polynomial at a valid nilpotence bound is the native nilpotent exponential. -/
-theorem truncatedExp_eq_exp [Fintype ι] [DecidableEq ι]
+theorem expSeries_one_eq_exp [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    truncatedExp d N = IsNilpotent.exp N := by
+    (Matrix.expSeries N d (1 : ℂ)) = IsNilpotent.exp N := by
   rw [IsNilpotent.exp_eq_sum hN]
-  unfold truncatedExp
+  rw [Matrix.expSeries_def]
   apply Finset.sum_congr rfl
   intro k _hk
   rw [← IsScalarTower.algebraMap_smul ℂ ((k.factorial : ℚ)⁻¹)]
@@ -226,9 +223,9 @@ theorem coeff_one_X_mul_expTail :
     Nat.factorial_one, Nat.cast_one, inv_one]
 
 /-- The finite formal logarithm of a nilpotent unipotent exponential recovers its exponent. -/
-theorem finiteLog_truncatedExp_sub_one [Fintype ι] [DecidableEq ι]
+theorem finiteLog_expSeries_sub_one [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    Polynomial.aeval (truncatedExp d N - 1)
+    Polynomial.aeval ((Matrix.expSeries N d (1 : ℂ)) - 1)
         (PowerSeries.trunc d (inverseApprox (PowerSeries.X * expTail) d)) = N := by
   let q : ℂ⟦X⟧ := PowerSeries.X * expTail
   have htrunc :
@@ -252,7 +249,7 @@ theorem finiteLog_truncatedExp_sub_one [Fintype ι] [DecidableEq ι]
         (PowerSeries.aevalOfPowEqZero_apply hN _).symm
       _ = N := PowerSeries.aevalOfPowEqZero_X hN
   rw [PowerSeries.aevalOfPowEqZero_subst hN (by simp [q]),
-    show PowerSeries.aevalOfPowEqZero N hN q = truncatedExp d N - 1 by
+    show PowerSeries.aevalOfPowEqZero N hN q = (Matrix.expSeries N d (1 : ℂ)) - 1 by
       simpa [q] using aevalOfPowEqZero_X_mul_expTail d N hN] at heval
   exact heval
 /-- Equal finite power-series evaluations preserve rectangular intertwining. -/
@@ -272,17 +269,18 @@ theorem RectIntertwines.aeval_trunc [Fintype ι] [DecidableEq ι]
   exact congrArg ((PowerSeries.coeff n f) • ·) (hP.pow n)
 
 /-- Finite exponential intertwining forces nilpotent logarithm intertwining. -/
-theorem RectIntertwines.of_truncatedExp [Fintype ι] [DecidableEq ι]
+theorem RectIntertwines.of_expSeries [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ} {d : ℕ}
     (hN : N ^ d = 0) (hK : K ^ d = 0)
-    (hP : RectIntertwines P (truncatedExp d N) (truncatedExp d K)) :
+    (hP : RectIntertwines P ((Matrix.expSeries N d (1 : ℂ))) ((Matrix.expSeries K d (1 : ℂ)))) :
     RectIntertwines P N K := by
-  have hU : RectIntertwines P (truncatedExp d N - 1) (truncatedExp d K - 1) := by
+  have hU : RectIntertwines P (Matrix.expSeries N d (1 : ℂ) - 1)
+      (Matrix.expSeries K d (1 : ℂ) - 1) := by
     simpa [sub_eq_add_neg] using hP.add_scalar (-1)
   have hlog := hU.aeval_trunc (inverseApprox (PowerSeries.X * expTail) d) d
-  simpa only [finiteLog_truncatedExp_sub_one d N hN,
-    finiteLog_truncatedExp_sub_one d K hK] using hlog
+  simpa only [finiteLog_expSeries_sub_one d N hN,
+    finiteLog_expSeries_sub_one d K hK] using hlog
 
 /-- A left-invertible square matrix cannot annihilate a rectangular matrix through a power. -/
 theorem eq_zero_of_pow_mul_eq_zero_of_leftInverse [Fintype ι] [DecidableEq ι]
@@ -297,13 +295,15 @@ theorem eq_zero_of_pow_mul_eq_zero_of_leftInverse [Fintype ι] [DecidableEq ι]
         _ = 0 := by rw [h, Matrix.mul_zero]
 
 /-- A rectangular intertwiner of nilpotent parts intertwines their finite exponentials. -/
-theorem RectIntertwines.truncatedExp_intertwines [Fintype ι] [DecidableEq ι]
+theorem RectIntertwines.expSeries_intertwines [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     (hP : RectIntertwines P N K) (d : ℕ) :
-    RectIntertwines P (truncatedExp d N) (truncatedExp d K) := by
+    RectIntertwines P ((Matrix.expSeries N d (1 : ℂ))) ((Matrix.expSeries K d (1 : ℂ))) := by
   classical
   unfold RectIntertwines
+  simp only [Matrix.expSeries_def, one_pow, one_mul, Algebra.algebraMap_self,
+    RingHom.id_apply, RingHom.coe_id, Matrix.map_id]
   change
     P * (∑ k ∈ Finset.range d, ((k.factorial : ℂ)⁻¹) • N ^ k) =
       (∑ k ∈ Finset.range d, ((k.factorial : ℂ)⁻¹) • K ^ k) * P
@@ -313,12 +313,13 @@ theorem RectIntertwines.truncatedExp_intertwines [Fintype ι] [DecidableEq ι]
   rw [Matrix.mul_smul, Matrix.smul_mul]
   exact congrArg (((k.factorial : ℂ)⁻¹) • ·) (hP.pow k)
 /-- Nilpotent exponential gauges intertwine at every complex parameter. -/
-theorem RectIntertwines.truncatedExp_smul [Fintype ι] [DecidableEq ι]
+theorem RectIntertwines.expSeries_smul [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     (hP : RectIntertwines P N K) (d : ℕ) (c : ℂ) :
-    RectIntertwines P (truncatedExp d (c • N)) (truncatedExp d (c • K)) :=
-  (hP.smul_both c).truncatedExp_intertwines d
+    RectIntertwines P (Matrix.expSeries (c • N) d (1 : ℂ))
+      (Matrix.expSeries (c • K) d (1 : ℂ)) :=
+  (hP.smul_both c).expSeries_intertwines d
 
 /-- Exact rectangular gauge transport after separating the scalar integer lift. -/
 theorem RectIntertwines.gauge_transport [Fintype ι] [DecidableEq ι]
@@ -326,16 +327,16 @@ theorem RectIntertwines.gauge_transport [Fintype ι] [DecidableEq ι]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     (hP : RectIntertwines P N K) (d : ℕ) (c sourceScalar targetScalar qLift : ℂ)
     (hscalar : sourceScalar = targetScalar * qLift) :
-    P * (sourceScalar • truncatedExp d (c • N)) =
-      (targetScalar • truncatedExp d (c • K)) * (qLift • P) := by
-  have hExp := hP.truncatedExp_smul d c
+    P * (sourceScalar • (Matrix.expSeries (c • N) d (1 : ℂ))) =
+      (targetScalar • (Matrix.expSeries (c • K) d (1 : ℂ))) * (qLift • P) := by
+  have hExp := hP.expSeries_smul d c
   unfold RectIntertwines at hExp
   calc
-    P * (sourceScalar • truncatedExp d (c • N)) =
-        sourceScalar • (P * truncatedExp d (c • N)) := Matrix.mul_smul _ _ _
-    _ = sourceScalar • (truncatedExp d (c • K) * P) := by rw [hExp]
-    _ = (targetScalar * qLift) • (truncatedExp d (c • K) * P) := by rw [hscalar]
-    _ = (targetScalar • truncatedExp d (c • K)) * (qLift • P) := by
+    P * (sourceScalar • (Matrix.expSeries (c • N) d (1 : ℂ))) =
+        sourceScalar • (P * (Matrix.expSeries (c • N) d (1 : ℂ))) := Matrix.mul_smul _ _ _
+    _ = sourceScalar • ((Matrix.expSeries (c • K) d (1 : ℂ)) * P) := by rw [hExp]
+    _ = (targetScalar * qLift) • ((Matrix.expSeries (c • K) d (1 : ℂ)) * P) := by rw [hscalar]
+    _ = (targetScalar • (Matrix.expSeries (c • K) d (1 : ℂ))) * (qLift • P) := by
       simp [Matrix.smul_mul, Matrix.mul_smul, smul_smul, mul_comm]
 
 /-- The gauge identity acts on actual supplied vectors, not only on formal matrix expressions. -/
@@ -344,8 +345,8 @@ theorem RectIntertwines.gauge_transport_mulVec [Fintype ι] [DecidableEq ι]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     (hP : RectIntertwines P N K) (d : ℕ) (c sourceScalar targetScalar qLift : ℂ)
     (hscalar : sourceScalar = targetScalar * qLift) (v : ι → ℂ) :
-    Matrix.mulVec P (Matrix.mulVec (sourceScalar • truncatedExp d (c • N)) v) =
-      Matrix.mulVec (targetScalar • truncatedExp d (c • K))
+    Matrix.mulVec P (Matrix.mulVec (sourceScalar • (Matrix.expSeries (c • N) d (1 : ℂ))) v) =
+      Matrix.mulVec (targetScalar • (Matrix.expSeries (c • K) d (1 : ℂ)))
         (Matrix.mulVec (qLift • P) v) := by
   simpa only [← Matrix.mulVec_mulVec] using congrArg (fun M ↦ Matrix.mulVec M v)
     (hP.gauge_transport d c sourceScalar targetScalar qLift hscalar)
@@ -464,8 +465,10 @@ theorem RectIntertwines.gauge_transport_cusp [Fintype ι] [DecidableEq ι]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     (hP : RectIntertwines P N K) (d : ℕ) (w : ℝ) (τ sourceScalar targetScalar : ℂ)
     (m : ℤ) (hscalar : sourceScalar = targetScalar * Function.Periodic.qParam w τ ^ m) :
-    P * (sourceScalar • truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N)) =
-      (targetScalar • truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • K)) *
+    P * (sourceScalar • Matrix.expSeries
+        (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N) d (1 : ℂ)) =
+      (targetScalar • Matrix.expSeries
+        (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • K) d (1 : ℂ)) *
         ((Function.Periodic.qParam w τ ^ m) • P) :=
   hP.gauge_transport d ((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) sourceScalar targetScalar
     (Function.Periodic.qParam w τ ^ m) hscalar
@@ -473,7 +476,8 @@ theorem RectIntertwines.gauge_transport_cusp [Fintype ι] [DecidableEq ι]
 /-- The finite monodromy exponential of one logarithmic block. -/
 noncomputable def nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
-  Complex.exp ((2 * Real.pi * Complex.I) * r) • truncatedExp d ((2 * Real.pi * Complex.I) • N)
+  Complex.exp ((2 * Real.pi * Complex.I) * r) •
+    Matrix.expSeries ((2 * Real.pi * Complex.I) • N) d (1 : ℂ)
 
 /-- The native exponential of a logarithmic block is its finite nilpotent exponential. -/
 theorem normedSpace_exp_block_eq_nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
@@ -484,8 +488,10 @@ theorem normedSpace_exp_block_eq_nilpotentBlockMonodromy [Fintype ι] [Decidable
     have hd : ((2 * Real.pi * Complex.I) • N) ^ d = 0 := by rw [smul_pow, hN, smul_zero]
     rw [← Nat.sub_add_cancel hn, pow_add, hd, mul_zero]
   have hnilpotent : NormedSpace.exp ((2 * Real.pi * Complex.I) • N) =
-      truncatedExp d ((2 * Real.pi * Complex.I) • N) := by
-    rw [NormedSpace.exp_eq_tsum ℂ, truncatedExp]
+      (Matrix.expSeries ((2 * Real.pi * Complex.I) • N) d (1 : ℂ)) := by
+    rw [NormedSpace.exp_eq_tsum ℂ, Matrix.expSeries_def]
+    simp only [one_pow, one_mul, Algebra.algebraMap_self, RingHom.id_apply,
+      RingHom.coe_id, Matrix.map_id]
     change (∑' n : ℕ, ((n.factorial : ℂ)⁻¹) • ((2 * Real.pi * Complex.I) • N) ^ n) = _
     rw [tsum_eq_sum (s := Finset.range d)]
     intro n hn
@@ -537,13 +543,13 @@ theorem RectIntertwines.of_nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
     (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K)) :
     RectIntertwines P N K := by
-  have hExp : RectIntertwines P (truncatedExp d ((2 * Real.pi * Complex.I) • N))
-      (truncatedExp d ((2 * Real.pi * Complex.I) • K)) := by
+  have hExp : RectIntertwines P ((Matrix.expSeries ((2 * Real.pi * Complex.I) • N) d (1 : ℂ)))
+      ((Matrix.expSeries ((2 * Real.pi * Complex.I) • K) d (1 : ℂ))) := by
     unfold RectIntertwines at hP ⊢
     simp only [nilpotentBlockMonodromy] at hP
     rw [Matrix.mul_smul, Matrix.smul_mul, hscalar] at hP
     exact (smul_right_inj (Complex.exp_ne_zero _)).mp hP
-  have hScaled := hExp.of_truncatedExp
+  have hScaled := hExp.of_expSeries
     (by rw [smul_pow, hN, smul_zero])
     (by rw [smul_pow, hK, smul_zero])
   unfold RectIntertwines at hScaled ⊢
@@ -562,15 +568,15 @@ theorem RectIntertwines.eq_zero_of_nilpotentBlockMonodromy_scalar_ne
     P = 0 := by
   let a := Complex.exp ((2 * Real.pi * Complex.I) * r)
   let b := Complex.exp ((2 * Real.pi * Complex.I) * s)
-  let U := truncatedExp d ((2 * Real.pi * Complex.I) • N)
-  let V := truncatedExp d ((2 * Real.pi * Complex.I) • K)
+  let U := (Matrix.expSeries ((2 * Real.pi * Complex.I) • N) d (1 : ℂ))
+  let V := (Matrix.expSeries ((2 * Real.pi * Complex.I) • K) d (1 : ℂ))
   have hUN : IsNilpotent (U - 1) := by
     dsimp only [U]
-    rw [truncatedExp_eq_exp d _ (by rw [smul_pow, hN, smul_zero])]
+    rw [expSeries_one_eq_exp d _ (by rw [smul_pow, hN, smul_zero])]
     exact IsNilpotent.isNilpotent_exp_sub_one ⟨d, by rw [smul_pow, hN, smul_zero]⟩
   have hVN : IsNilpotent (V - 1) := by
     dsimp only [V]
-    rw [truncatedExp_eq_exp d _ (by rw [smul_pow, hK, smul_zero])]
+    rw [expSeries_one_eq_exp d _ (by rw [smul_pow, hK, smul_zero])]
     exact IsNilpotent.isNilpotent_exp_sub_one ⟨d, by rw [smul_pow, hK, smul_zero]⟩
   obtain ⟨e, he⟩ := hUN
   have hsource : (a • U + (-a) • 1) ^ e = 0 := by
@@ -624,9 +630,9 @@ theorem RectIntertwines.classify_gauge_transport_cusp
       (nilpotentBlockMonodromy d s K)) (w : ℝ) (τ : ℂ) :
     P = 0 ∨ ∃ m : ℤ, r - s = (m : ℂ) ∧
       P * (Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) •
-          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N)) =
+          (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N) d (1 : ℂ))) =
         (Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℂ)) •
-          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • K)) *
+          (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • K) d (1 : ℂ))) *
             ((Function.Periodic.qParam w τ ^ m) • P) := by
   rcases hP.classify_nilpotentBlockMonodromy hN hK with hzero | ⟨m, hm, hnil⟩
   · exact Or.inl hzero
@@ -642,9 +648,9 @@ theorem RectIntertwines.classify_gauge_transport_positiveCuspWidth
       (nilpotentBlockMonodromy d s K)) (w : PositiveCuspWidth) (τ : ℂ) :
     P = 0 ∨ ∃ m : ℤ, r - s = (m : ℂ) ∧
       P * (Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℝ)) •
-          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • N)) =
+          (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • N) d (1 : ℂ))) =
         (Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℝ)) •
-          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • K)) *
+          (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • K) d (1 : ℂ))) *
             ((Function.Periodic.qParam w τ ^ m) • P) :=
   hP.classify_gauge_transport_cusp hN hK w τ
 
@@ -652,11 +658,13 @@ theorem RectIntertwines.classify_gauge_transport_positiveCuspWidth
 noncomputable def blockGauge [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) : Matrix ι ι ℂ :=
   Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) •
-    truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N)
+    (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N) d (1 : ℂ))
 theorem continuous_blockGauge_apply [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (x y : ι) :
     Continuous (fun τ ↦ blockGauge d r N w τ x y) := by
-  unfold blockGauge truncatedExp; fun_prop
+  unfold blockGauge
+  simp_rw [Matrix.expSeries_def]
+  fun_prop
 
 /-- Every block of `P` intertwines monodromies truncated at the common bound `d`. -/
 def BlockMonodromyIntertwinesAt (d : ℕ) {J L : Type*} [Fintype J] [Fintype L]
@@ -885,7 +893,7 @@ theorem BlockMonodromyIntertwines.of_nilpotent {J L : Type*}
   intro l j
   rcases hP l j with hzero | ⟨hscalar, hnil⟩
   · simp [hzero]
-  · have hExp := hnil.truncatedExp_smul (pairNilpotenceBound source target)
+  · have hExp := hnil.expSeries_smul (pairNilpotenceBound source target)
       (2 * Real.pi * Complex.I)
     have hScaled := hExp.smul_both (Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j))
     simpa [nilpotentBlockMonodromy, hscalar] using hScaled
@@ -904,7 +912,7 @@ theorem BlockMonodromyIntertwines.of_nilpotent_all_scalar_eq {J L : Type*}
       Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) :
     BlockMonodromyIntertwines source target P := by
   intro l j
-  have hExp := (hP l j).truncatedExp_smul (pairNilpotenceBound source target)
+  have hExp := (hP l j).expSeries_smul (pairNilpotenceBound source target)
       (2 * Real.pi * Complex.I)
   have hScaled := hExp.smul_both (Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j))
   simpa [nilpotentBlockMonodromy, hscalar l j] using hScaled
