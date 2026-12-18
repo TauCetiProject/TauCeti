@@ -276,12 +276,19 @@ theorem pushforwardToSheafify_naturality {P Q : PresheafOfModules.{v} R.obj} (f 
       pushforwardToSheafify (J := J) (K := K) F R P ≫
         ((SheafOfModules.pushforward (J := J) (K := K) (F := F) (𝟙 _)).map
           ((PresheafOfModules.sheafification (R := R) (𝟙 R.obj)).map f)).val := by
-  let G := presheafPushforward.{u, v} (J := J) F R
   let a := PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)
-  rw [pushforwardToSheafify_eq, pushforwardToSheafify_eq]
-  -- The underlying map of the sheaf pushforward applies G.map to the underlying map.
-  exact (G.map_comp f (a.unit.app Q)).symm.trans
-    ((congrArg G.map (a.unit.naturality f)).trans (G.map_comp _ _))
+  let G := PresheafOfModules.pushforward.{v} (F := F)
+    (pushforwardRingIso (J := J) (K := K) F R).inv
+  -- In `pushforwardToSheafify_eq` the target is bundled as the underlying presheaf
+  -- of a sheaf pushforward. By `SheafOfModules.pushforward_map_val`, its maps are given
+  -- by G since the identity coefficient map is the inverse of `pushforwardRingIso`.
+  -- Use the unit's targets throughout the square so `map_comp` matches. The extra
+  -- restriction of scalars along the identity in the right adjoint leaves maps unchanged.
+  change G.map f ≫ G.map (a.unit.app Q) =
+    G.map (a.unit.app P) ≫ G.map ((SheafOfModules.forget R ⋙
+      PresheafOfModules.restrictScalars (𝟙 R.obj)).map
+        ((PresheafOfModules.sheafification (𝟙 R.obj)).map f))
+  rw [← G.map_comp, ← a.unit_naturality f, G.map_comp]
 
 /-- On underlying presheaves of abelian groups, `pushforwardToSheafify` is the canonical
 sheafification map whiskered by the functor between sites. -/

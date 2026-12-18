@@ -132,7 +132,12 @@ theorem sheafPushforwardContinuous_homEquiv_symm_comp_eq_id :
 theorem sheafPushforwardContinuous_hom_app_surjective_of_counit_eq_pushforwardCompHom
     (U : Cᵒᵖ) : Function.Surjective (φ.hom.app U) := by
   have h := adj.sheafPushforwardContinuous_homEquiv_symm_comp_eq_id φ ψ H₁
-  -- Evaluating the section identity at U gives a right inverse of the ring map.
-  exact fun x ↦ ⟨_, ConcreteCategory.congr_hom (congrArg (fun f ↦ f.hom.app U) h) x⟩
+  have hU := congrArg (fun f ↦ f.hom.app U) h
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app] at hU
+  intro x
+  have hx := ConcreteCategory.congr_hom hU x
+  rw [RingCat.comp_apply, RingCat.id_apply] at hx
+  exact ⟨_, hx⟩
 
 end CategoryTheory.Adjunction
