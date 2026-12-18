@@ -41,6 +41,9 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
   `Matrix.charpoly_sub_inv`: the reordering identity and the exchange of characteristic
   polynomials.
+* `Matrix.eq_and_eq_of_mul_charmatrix_eq`: uniqueness of a right linear factor with an arbitrary
+  left cofactor when the cofactor determinant is coprime to the other right factor's characteristic
+  polynomial.
 * `Matrix.eq_and_eq_of_charmatrix_mul_charmatrix_eq`: uniqueness of the reordered factors.
 * `Matrix.exists_charmatrix_mul_charmatrix_eq_iff_isUnit`: a reordering with exchanged
   characteristic polynomials exists if and only if the Sylvester solution `Λ` is invertible.
@@ -122,14 +125,47 @@ theorem charpoly_sub_inv {Λ : (Matrix n n R)ˣ} (h : Y * Λ - Λ * X = 1) :
     (Y - ↑Λ⁻¹).charpoly = X.charpoly := by
   rw [← Λ.mul_mul_inv_eq_sub_inv h, coe_units_inv, charpoly_units_conj]
 
+/-- **Right-factor uniqueness.** If `P * (z I - U) = Q * (z I - V)`
+and `IsCoprime P.det V.charpoly`,
+then `U = V` and `P = Q`. -/
+theorem eq_and_eq_of_mul_charmatrix_eq {P Q : Matrix n n R[X]} {U V : Matrix n n R}
+    (h : P * U.charmatrix = Q * V.charmatrix) (hc : IsCoprime P.det V.charpoly) :
+    U = V ∧ P = Q := by
+  have h1 : P.det • (U.charmatrix * V.charmatrix.adjugate) = V.charpoly • (P.adjugate * Q) := by
+    calc P.det • (U.charmatrix * V.charmatrix.adjugate)
+        = (P.adjugate * P) * (U.charmatrix * V.charmatrix.adjugate) := by
+            rw [adjugate_mul, smul_mul_assoc, one_mul]
+      _ = P.adjugate * (Q * V.charmatrix) * V.charmatrix.adjugate := by
+            rw [← h]; simp [Matrix.mul_assoc]
+      _ = V.charpoly • (P.adjugate * Q) := by simp [Matrix.mul_assoc, mul_adjugate, charpoly]
+  choose Rmat hR using fun i j ↦ hc.symm.dvd_of_dvd_mul_left ⟨(P.adjugate * Q) i j, by
+    simpa [smul_apply] using congrFun (congrFun h1 i) j⟩
+  have hRmat : U.charmatrix * V.charmatrix.adjugate = V.charpoly • of Rmat := by
+    refine Matrix.ext fun i j ↦ ?_
+    rw [Matrix.smul_apply, of_apply, smul_eq_mul]
+    exact hR i j
+  have h2 := congrArg (· * V.charmatrix) hRmat
+  rw [Matrix.mul_assoc, adjugate_mul, smul_mul_assoc, mul_smul_one] at h2
+  have hUV : U.charmatrix = of Rmat * V.charmatrix := Matrix.ext fun i j ↦
+    V.charpoly_monic.isRegular.left (by
+      simpa [charpoly, smul_mul_assoc, smul_apply] using congrFun (congrFun h2 i) j)
+  have hmp := congrArg matPolyEquiv hUV
+  rw [map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix] at hmp
+  have hVU : V - U = 0 := by
+    simpa [Polynomial.eval_mul_X_sub_C] using congrArg (Polynomial.eval V) hmp
+  have hUV' : U = V := (sub_eq_zero.1 hVU).symm
+  subst hUV'
+  exact ⟨rfl, matPolyEquiv.injective ((monic_X_sub_C U).isRegular.right (by
+    simpa [map_mul, matPolyEquiv_charmatrix] using congrArg matPolyEquiv h))⟩
+
 /-- **Uniqueness of reordered factors.** If `(z I - S) (z I - T) = (z I - S') (z I - T')` and the
 characteristic polynomials of `T'` and `S` are coprime, then `S = S'` and `T = T'`. -/
 theorem eq_and_eq_of_charmatrix_mul_charmatrix_eq {S' T' : Matrix n n R}
     (h : charmatrix S * charmatrix T = charmatrix S' * charmatrix T')
-    (hc : IsCoprime T'.charpoly S.charpoly) : S = S' ∧ T = T' :=
-  eq_and_eq_of_X_sub_C_mul_X_sub_C_eq
-    (X_sub_C_mul_X_sub_C_eq_iff.2 (charmatrix_mul_charmatrix_eq_iff.1 h))
-    (mul_sub_mul_injective_of_isCoprime hc)
+    (hc : IsCoprime T'.charpoly S.charpoly) : S = S' ∧ T = T' := by
+  obtain ⟨hT, hS⟩ := eq_and_eq_of_mul_charmatrix_eq h hc.symm
+  have heval := congrArg (fun M ↦ M.map (eval 0)) hS
+  exact ⟨by simpa using heval, hT⟩
 
 /-- **Existence of a reordering.** Let the characteristic polynomials of `X` and `Y` be coprime
 and let `Y * Λ - Λ * X = 1`. Then `(z I - X) (z I - Y) = (z I - S) (z I - T)` for some `S` with
