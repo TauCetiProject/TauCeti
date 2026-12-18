@@ -35,11 +35,13 @@ theorem log_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Matrix n n A)
   rw [IsNilpotent.log_def, IsNilpotent.log_def, hclass, transpose_sum]
   simp only [hpow, transpose_smul]
 
-/-- The finite exponential of a nilpotent transpose is the transpose of the finite exponential. -/
-theorem nilpotent_exp_transpose {A : Type*} [CommRing A] [Module ℚ A]
-    {M : Matrix n n A} (hM : IsNilpotent M) :
+/-- The finite exponential of a transpose is the transpose of the finite exponential. -/
+theorem exp_transpose {A : Type*} [CommRing A] [Module ℚ A]
+    (M : Matrix n n A) :
     IsNilpotent.exp Mᵀ = (IsNilpotent.exp M)ᵀ := by
-  simpa using (congrArg MulOpposite.unop (IsNilpotent.map_exp hM (transposeRingEquiv n A))).symm
+  have hclass : nilpotencyClass Mᵀ = nilpotencyClass M := by
+    simp only [nilpotencyClass, ← transpose_pow, transpose_eq_zero]
+  simp only [IsNilpotent.exp, hclass, transpose_sum, transpose_smul, transpose_pow]
 
 open scoped Kronecker in
 /-- The logarithm of a Kronecker product of unipotent matrices is the sum of the two

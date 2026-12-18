@@ -68,15 +68,6 @@ theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
 
-/-- Applying a ring homomorphism entrywise commutes with the Kronecker product. -/
-@[simp]
-theorem map_kroneckerHom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (g : GL m R) (h : GL n R) :
-    map f (kroneckerHom (g, h)) = kroneckerHom (map f g, map f h) := by
-  apply Units.ext
-  rw [val_map_apply, coe_kroneckerHom, coe_kroneckerHom, val_map_apply, val_map_apply,
-    Matrix.map_kronecker]
-
 /-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
 representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
 @[instance_reducible]
@@ -118,15 +109,10 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
         (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
   apply Units.ext
   refine (Pi.basisFun R (m × n)).ext fun p ↦ ?_
-  simp only [coe_toLin, coe_kroneckerHom, ← Matrix.toLin'_apply', ← Matrix.toLin_eq_toLin',
-    LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.trans_apply, Module.Basis.equiv_symm, Module.Basis.equiv_apply,
-    LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
-    LinearMap.GeneralLinearGroup.coe_tensorProduct]
-  rw [← Matrix.toLin_kronecker]
-  simp only [Matrix.toLin_self, map_sum, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
-    Equiv.refl_symm]
+  -- Use the standard bases explicitly so that the tensor-product matrix formula applies.
+  rw [coe_toLin, coe_kroneckerHom, ← Matrix.toLin'_apply', ← Matrix.toLin_eq_toLin']
+  simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, Module.Basis.equiv_apply,
+    Matrix.toLin_self, Matrix.kronecker_apply]
 
 end CommRing
 

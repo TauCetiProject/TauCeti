@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Semisimple
-public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
@@ -61,18 +61,6 @@ public section
 open Matrix
 
 open scoped Kronecker TensorProduct
-
-namespace LinearMap.GeneralLinearGroup
-
-/-- An invertible matrix is semisimple in its natural representation exactly when its matrix
-acts semisimply on column vectors. -/
-theorem isSemisimple_toLin_iff {m R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
-    (g : GL m R) :
-    IsSemisimple (Matrix.GeneralLinearGroup.toLin g) ↔
-      Module.End.IsSemisimple (g : Matrix m m R).mulVecLin := by
-  rw [isSemisimple_def, Matrix.GeneralLinearGroup.coe_toLin]
-
-end LinearMap.GeneralLinearGroup
 
 namespace Matrix.GeneralLinearGroup
 
@@ -185,12 +173,6 @@ theorem unipotentPart_eq_self {C : GL n K}
     (hC : IsNilpotent ((C : Matrix n n K) - 1)) : unipotentPart C = C := by
   rw [unipotentPart, LinearMap.GeneralLinearGroup.unipotentPart_eq_self
     ((LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff _ _ C).2 hC), MulEquiv.symm_apply_apply]
-
-/-- The logarithm of the unipotent factor stays nilpotent after mapping coefficients. -/
-theorem isNilpotent_map_log_unipotentPart [CharZero K] {R : Type*} [CommRing R]
-    (C : GL n K) (f : K →+* R) :
-    IsNilpotent ((IsNilpotent.log (unipotentPart C : Matrix n n K)).map f) :=
-  (IsNilpotent.isNilpotent_log (isNilpotent_unipotentPart_sub_one C)).map f.mapMatrix
 
 /-- The semisimple factor commutes with the logarithm of the unipotent factor. -/
 theorem commute_semisimplePart_log_unipotentPart [CharZero K] (C : GL n K) :
