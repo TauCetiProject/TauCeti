@@ -66,7 +66,10 @@ theorem coe_pointsEquiv_eq_comm_affinePointsEquiv [Finite ι]
     (pointsEquiv b S f : A ⊗[R] S) = Algebra.TensorProduct.comm R S A
       (b.affinePointsEquiv S
         (f.comp (IsScalarTower.toAlgHom R (MvPolynomial ι R) (CoordinateRing b)))) := by
-  simp only [pointsEquiv, Equiv.trans_apply]
+  simp only [pointsEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  -- `Equiv.ofInjective` stores the composite with `j` as its subtype value. The inverse
+  -- unit-submonoid equivalence takes `IsUnit.unit`, whose underlying value is the given
+  -- subtype value by definition (`IsUnit.unit_spec`).
   exact Units.coe_mapEquiv (Algebra.TensorProduct.comm R S A).toMulEquiv _
 
 /-- The underlying tensor has coordinates given by the images of the variables. -/
