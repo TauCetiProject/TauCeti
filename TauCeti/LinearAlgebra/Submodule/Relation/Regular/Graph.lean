@@ -40,11 +40,10 @@ theorem relSharp_graph_eq_top_of_surjective (hf : Function.Surjective f) :
     f.graph.relSharp = ⊤ := by
   rw [relSharp_graph, f.relInfiniteChain_graph_eq_top_iff.mpr hf]
 
-/-- An injective endomorphism has zero denominator. -/
-theorem relFlat_graph_eq_bot_of_injective (hf : Function.Injective f) :
+/-- An endomorphism with zero kernel has zero denominator. -/
+theorem relFlat_graph_eq_bot_of_ker_eq_bot (hf : f.ker = ⊥) :
     f.graph.relFlat = ⊥ := by
-  rw [relFlat_graph, f.relFiniteChain_relInv_graph_eq_bot_iff.mpr
-    (LinearMap.ker_eq_bot_of_injective hf), inf_bot_eq]
+  rw [relFlat_graph, f.relFiniteChain_relInv_graph_eq_bot_iff.mpr hf, inf_bot_eq]
 
 end LinearMap
 
@@ -62,7 +61,8 @@ theorem relSharp_graph : e.toLinearMap.graph.relSharp = ⊤ := by
 /-- Neither forward nor backward iteration of an automorphism kills a nonzero point. -/
 @[simp]
 theorem relFlat_graph : e.toLinearMap.graph.relFlat = ⊥ := by
-  exact e.toLinearMap.relFlat_graph_eq_bot_of_injective e.injective
+  exact e.toLinearMap.relFlat_graph_eq_bot_of_ker_eq_bot
+    (LinearMap.ker_eq_bot_of_injective e.injective)
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] M)
