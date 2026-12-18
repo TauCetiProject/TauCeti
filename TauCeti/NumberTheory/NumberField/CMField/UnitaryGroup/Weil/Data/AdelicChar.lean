@@ -121,10 +121,7 @@ open GlobalNumberFields _root_.NumberField.IsCMField in
 theorem adelicChar_of_mem_normOneIdeles {d : IdeleGroup (𝓞 E) E}
     (hd : d ∈ normOneIdeles (maximalRealSubfield E) E) :
     (W.adelicChar (d : IdeleClassGroup (𝓞 E) E) : ℂ) = W.υ d := by
-  have hN : ideleNorm d = 1 := by
-    rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), mem_normOneIdeles_iff.mp hd,
-      map_one]
-  rw [adelicChar_apply, ideleClassNorm_mk, hN]
+  rw [adelicChar_apply, ideleClassNorm_mk, ideleNorm_eq_one_of_normOneIdeles ⟨d, hd⟩]
   simp
 
 end TauCeti.WeilData
