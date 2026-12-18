@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Basic facts about manifold derivatives
@@ -301,8 +302,7 @@ theorem mfderiv_ne_zero_of_injective [Nontrivial E] {f : M → N}
     (hinj : Function.Injective (mfderiv I J f x)) : mfderiv I J f x ≠ 0 := by
   -- The tangent space at `x` is the nontrivial model space, so the zero map is not injective.
   have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
-  exact fun h0 ↦ LinearMap.ne_zero_of_injective hinj
-    (by rw [h0, ContinuousLinearMap.toLinearMap_zero])
+  exact ContinuousLinearMap.ne_zero_of_injective hinj
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in
