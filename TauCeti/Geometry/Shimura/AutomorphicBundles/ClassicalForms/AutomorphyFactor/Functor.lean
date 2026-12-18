@@ -9,10 +9,11 @@ public import Mathlib.CategoryTheory.Action
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
 
 /-!
-# Functors from action categories associated to 1-cocycles
+# Functors from action categories associated to automorphy factors
 
-An action 1-cocycle defines a functor `ActionCategory G X ⥤ SingleObj H`. For group
-actions this agrees with Mathlib's uncurrying of the corresponding semidirect-product homomorphism.
+An automorphy factor (an action 1-cocycle) defines a functor `ActionCategory G X ⥤ SingleObj H`.
+For group actions this agrees with Mathlib's uncurrying of the corresponding semidirect-product
+homomorphism.
 -/
 
 public section

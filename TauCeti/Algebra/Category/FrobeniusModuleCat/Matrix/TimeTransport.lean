@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
-public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Cocycle
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Functor
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.WordTransport
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Transport
 import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
@@ -23,10 +23,11 @@ satisfying the discrete `q`-Lax equation `σ(B(g, t)) A(t) = A(g • t) B(g, t)`
 For commuting time generators indexed by `ι` (`Multiplicative (ι →₀ ℤ)` or, for finite `ι`,
 `Multiplicative (ι → ℤ)`), extending generator transport matrices `Bᵢ(t)` to a global
 time-transport cocycle is equivalent to the generator `q`-Lax equations together with the
-`q`-zero-curvature square condition `TimeSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
+`q`-zero-curvature square condition (the roadmap's time square), stated with the generic
+`TransportSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
 Pairwise commuting bijections `Tᵢ : Equiv.Perm τ` give such an action through `MulAction.compHom`
-of `FreeGroup.liftOfKerEqCommutator wordDisp wordDisp_surjective wordDisp_ker T hT`, with
-`single i 1` acting by `Tᵢ` (`liftOfKerEqCommutator_wordDisp_single`; for `ι → ℤ`, use
+of `FreeGroup.liftOfKerEqCommutator wordDisp wordDisp_surjective ker_wordDisp T hT`, with
+`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfKerEqCommutator_wordDisp_single`; for `ι → ℤ`, use
 `FreeGroup.expSum` and `FreeGroup.liftOfKerEqCommutator_expSum_single`).
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
 formulations, time-dependent gauges, and compatibility with spatial reversal `A(z) ↦ A(q⁻¹ z)⁻¹`.
@@ -43,6 +44,7 @@ public section
 noncomputable section
 
 open CategoryTheory Matrix TauCeti.AutomorphicBundles
+open FreeGroup (wordDisp wordDisp_of wordDisp_surjective ker_wordDisp)
 
 universe u
 
@@ -162,25 +164,25 @@ theorem existsUnique_timeTransport_of_ker_eq_commutator {ι G τ : Type*} [Group
     (∃! C : AutomorphyFactor G τ (GL (Fin n) R),
         IsTimeTransport σ A C ∧ ∀ i t, C (q (FreeGroup.of i)) t = B i t) ↔
       (∀ i t, (B i t).val.map σ * (A t).val = (A (q (FreeGroup.of i) • t)).val * (B i t).val) ∧
-        ∀ i j t, TimeSquare (B i t) (B j t)
+        ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (q (FreeGroup.of i) • t)) (B i (q (FreeGroup.of j) • t)) := by
   rw [existsUnique_timeTransport_of_surjective σ q hq A B,
     ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := τ) q hker B]
 
 /-- **Main criterion for commuting time directions**: a time-transport cocycle for
 `Multiplicative (ι →₀ ℤ)` extending `B` exists uniquely iff generators satisfy the `q`-Lax
-equations and `TimeSquare` holds for all generator pairs. -/
+equations and `TransportSquare` holds for all generator pairs. -/
 theorem existsUnique_commTimeTransport_iff {ι τ : Type*} [MulAction (Multiplicative (ι →₀ ℤ)) τ]
     {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R) :
     (∃! C : AutomorphyFactor (Multiplicative (ι →₀ ℤ)) τ (GL (Fin n) R),
         IsTimeTransport σ A C ∧ ∀ i t, C (.ofAdd (Finsupp.single i 1)) t = B i t) ↔
       (∀ i t, (B i t).val.map σ * (A t).val =
           (A (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t)).val * (B i t).val) ∧
-        ∀ i j t, TimeSquare (B i t) (B j t)
+        ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
           (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)) := by
   simpa only [wordDisp_of] using
-    existsUnique_timeTransport_of_ker_eq_commutator σ wordDisp wordDisp_surjective wordDisp_ker A B
+    existsUnique_timeTransport_of_ker_eq_commutator σ wordDisp wordDisp_surjective ker_wordDisp A B
 
 /-- The commuting time-transport criterion for finite-rank displacements `ι → ℤ`. -/
 theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
@@ -190,7 +192,7 @@ theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [Decidabl
         IsTimeTransport σ A C ∧ ∀ i t, C (.ofAdd (Pi.single i 1 : ι → ℤ)) t = B i t) ↔
       (∀ i t, (B i t).val.map σ * (A t).val =
           (A (Multiplicative.ofAdd (Pi.single i 1 : ι → ℤ) • t)).val * (B i t).val) ∧
-        ∀ i j t, TimeSquare (B i t) (B j t)
+        ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Pi.single i 1 : ι → ℤ) • t))
           (B i (Multiplicative.ofAdd (Pi.single j 1 : ι → ℤ) • t)) := by
   simpa only [FreeGroup.expSum_of] using existsUnique_timeTransport_of_ker_eq_commutator
@@ -245,10 +247,10 @@ theorem partialWordTransport_horizontal_on_commonPathDomain {ι τ : Type*} [Top
     partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp ht w hw)⟩
 
 /-- On an irreducible space, under generator `q`-Lax equations on `(T i).source`, and pairwise
-commutation and `TimeSquare` on a nonempty open subset of each overlap `((T i).trans (T j)).source ∩
-((T j).trans (T i)).source` (on the whole overlap, use `exists_isOpen_subset_overlap_timeSquare`),
-every finite family of path words admits a nonempty open common domain supporting both
-horizontality and word independence. -/
+commutation and `TransportSquare` on a nonempty open subset of each overlap
+`((T i).trans (T j)).source ∩ ((T j).trans (T i)).source` (on the whole overlap, use
+`exists_isOpen_subset_overlap_transportSquare`), every finite family of path words admits a
+nonempty open common domain supporting both horizontality and word independence. -/
 theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace τ]
     [IrreducibleSpace τ] {n : ℕ} (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ)
     (hTne : ∀ i, (T i).source.Nonempty) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
@@ -257,7 +259,7 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
     (hloc : ∀ i j, ∃ U : Set τ, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ t ∈ U, T j (T i t) = T i (T j t) ∧
-        TimeSquare (B i t) (B j t) (B j (T i t)) (B i (T j t)))
+        TransportSquare (B i t) (B j t) (B j (T i t)) (B i (T j t)))
     (S : Finset (List (ι × Bool))) :
     ∃ U : Set τ, IsOpen U ∧ U.Nonempty ∧ U ⊆ commonPathDomain T S ∧
       (∀ w ∈ S, ∀ t ∈ U,
@@ -389,8 +391,9 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
 theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}
     (A : τ → GL (Fin n) (RatFunc K)) (t : τ) :
     reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
-      (GeneralLinearGroup.map
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) (A t))⁻¹ := by
+      (Units.map (RingHom.mapMatrix
+        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K)).toMonoidHom
+          (A t))⁻¹ := by
   rw [reverseFamily_apply, reverseMatrix_rescale]
 
 end TimeTransport

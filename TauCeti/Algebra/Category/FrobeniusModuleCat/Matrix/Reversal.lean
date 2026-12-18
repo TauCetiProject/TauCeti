@@ -135,20 +135,19 @@ variable {K : Type u} [Field K] (q : Kˣ)
 /-- The coefficient matrix for reversing the rational `q`-shift is `A(q⁻¹ z)⁻¹`. -/
 theorem reverseMatrix_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι (RatFunc K)) :
     reverseMatrix (TauCeti.RatFunc.rescale q).toRingEquiv A =
-      (GeneralLinearGroup.map
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) A)⁻¹ := by
-  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv,
-    GeneralLinearGroup.map_eq_unitsMap]
-  -- `MonoidHom.ofClass` and `RingHom.toMonoidHom` build the same bundled monoid hom.
-  rfl
+      (Units.map (RingHom.mapMatrix
+        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K)).toMonoidHom
+          A)⁻¹ := by
+  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv]
 
 /-- Over `RatFunc K` with `q`-rescaling, spatial reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹`. -/
 theorem reverse_obj_rescale
     (A : MatrixDifferenceSystem
       ((TauCeti.RatFunc.rescale q).toRingEquiv : RatFunc K →+* RatFunc K)) :
     (reverse (TauCeti.RatFunc.rescale q).toRingEquiv).obj A =
-      ⟨A.size, (GeneralLinearGroup.map
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) A.matrix)⁻¹⟩ := by
+      ⟨A.size, (Units.map (RingHom.mapMatrix
+        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K)).toMonoidHom
+          A.matrix)⁻¹⟩ := by
   rw [reverse_obj_eq, reverseMatrix_rescale]
 
 end RatFunc

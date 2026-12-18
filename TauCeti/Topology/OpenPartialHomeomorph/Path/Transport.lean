@@ -21,6 +21,8 @@ common domain, including for finite families of paths with equal displacement.
 
 public section
 
+open FreeGroup (wordDisp ker_wordDisp)
+
 namespace TauCeti
 
 variable {ι X H : Type*} [TopologicalSpace X]
@@ -328,7 +330,7 @@ private theorem partialWordGermHom_commute (T : ι → OpenPartialHomeomorph X X
     (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
-        TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x))) (i j : ι) :
+        TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x))) (i j : ι) :
     Commute (partialWordGermHom T hT B (FreeGroup.of i))
       (partialWordGermHom T hT B (FreeGroup.of j)) := by
   rw [Commute, SemiconjBy, Units.ext_iff, Units.val_mul, Units.val_mul, ← FreeGroup.mk_eq_of,
@@ -345,21 +347,21 @@ private theorem partialWordGermHom_commute (T : ι → OpenPartialHomeomorph X X
       pathOpenPartialHomeomorph_nil, OpenPartialHomeomorph.refl_trans,
       OpenPartialHomeomorph.trans_apply, Bool.cond_true, partialWordTransport_cons,
       partialWordTransport_nil, OpenPartialHomeomorph.refl_apply, mul_one]
-    exact ⟨(hUeq x hx).1.symm, (timeSquare_iff.mp (hUeq x hx).2).symm⟩
+    exact ⟨(hUeq x hx).1.symm, (transportSquare_iff.mp (hUeq x hx).2).symm⟩
 
 /-- On an irreducible space, commutation and the cocycle square on the whole overlap
 `((T i).trans (T j)).source ∩ ((T j).trans (T i)).source` hold in particular on a nonempty open
 subset of it, which is the local hypothesis of `exists_partialWordTransport_eq_of_wordDisp`. -/
-theorem exists_isOpen_subset_overlap_timeSquare (T : ι → OpenPartialHomeomorph X X)
+theorem exists_isOpen_subset_overlap_transportSquare (T : ι → OpenPartialHomeomorph X X)
     (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H)
     (hcomm : ∀ i j, ∀ x ∈ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source,
       T j (T i x) = T i (T j x))
     (hsq : ∀ i j, ∀ x ∈ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source,
-      TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x))) (i j : ι) :
+      TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x))) (i j : ι) :
     ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
-        TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
+        TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
   have hne1 : ((T i).trans (T j)).source.Nonempty := by
     simpa using nonempty_pathOpenPartialHomeomorph_source T hT [(j, true), (i, true)]
   have hne2 : ((T j).trans (T i)).source.Nonempty := by
@@ -377,14 +379,14 @@ theorem exists_partialWordTransport_eq_of_wordDisp (T : ι → OpenPartialHomeom
     (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
-        TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
+        TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
     {w₁ w₂ : List (ι × Bool)} (hw : wordDisp (FreeGroup.mk w₁) = wordDisp (FreeGroup.mk w₂)) :
     ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ (pathOpenPartialHomeomorph T w₁).source ∩ (pathOpenPartialHomeomorph T w₂).source ∧
       ∀ x ∈ U, pathOpenPartialHomeomorph T w₁ x = pathOpenPartialHomeomorph T w₂ x ∧
         partialWordTransport T B w₁ x = partialWordTransport T B w₂ x :=
   partialWordRel_of_ker_le T hT B
-    (wordDisp_ker.symm ▸ FreeGroup.commutator_le_ker_of_commute (partialWordGermHom T hT B)
+    (ker_wordDisp.symm ▸ FreeGroup.commutator_le_ker_of_commute (partialWordGermHom T hT B)
       (partialWordGermHom_commute T hT B hloc))
     (by rw [MonoidHom.mem_ker, map_mul, map_inv, hw, mul_inv_cancel])
 
@@ -395,7 +397,7 @@ theorem exists_commonPathDomain_wordDisp_eq (T : ι → OpenPartialHomeomorph X 
     (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
-        TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
+        TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
     (S : Finset (List (ι × Bool))) :
     ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ U ⊆ commonPathDomain T S ∧
       ∀ w₁ ∈ S, ∀ w₂ ∈ S, wordDisp (FreeGroup.mk w₁) = wordDisp (FreeGroup.mk w₂) → ∀ x ∈ U,

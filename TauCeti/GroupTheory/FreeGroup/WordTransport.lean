@@ -24,6 +24,7 @@ independence for words with the same displacement (`freeWordTransport_eq_of_comm
 public section
 
 open MulAction
+open FreeGroup (wordDisp ker_wordDisp)
 
 namespace TauCeti
 
@@ -121,14 +122,14 @@ theorem commutator_le_ker_generatorSemidirectHom_iff
     (T : ι → Equiv.Perm X) (hT : ∀ i j, Commute (T i) (T j))
     (B : ι → X → H) :
     commutator (FreeGroup ι) ≤ (generatorSemidirectHom T B).ker ↔
-      ∀ i j x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
+      ∀ i j x, TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
   let φ := generatorSemidirectHom T B
   -- Two generator images commute exactly when both orders of the two steps transport alike.
   have hcomm (i j : ι) : Commute (φ (.of i)) (φ (.of j)) ↔
-      ∀ x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
+      ∀ x, TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
     rw [Commute, SemiconjBy, ← map_mul, ← map_mul, generatorSemidirectHom_eq_iff]
     simp only [map_mul, FreeGroup.lift_apply_of, freeWordTransport_mul, freeWordTransport_of,
-      (hT i j).eq, true_and, timeSquare_iff]
+      (hT i j).eq, true_and, transportSquare_iff]
     exact forall_congr' fun _ ↦ eq_comm
   refine ⟨fun h i j ↦ (hcomm i j).mp ?_,
     fun h ↦ FreeGroup.commutator_le_ker_of_commute φ fun i j ↦ (hcomm i j).mpr (h i j)⟩
@@ -140,13 +141,13 @@ theorem commutator_le_ker_generatorSemidirectHom_iff
 squares, words with the same displacement in `ι →₀ ℤ` have the same transport. -/
 theorem freeWordTransport_eq_of_commute (T : ι → Equiv.Perm X)
     (hT : ∀ i j, Commute (T i) (T j)) (B : ι → X → H)
-    (hsq : ∀ i j x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
+    (hsq : ∀ i j x, TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
     {w₁ w₂ : FreeGroup ι} (hw : wordDisp w₁ = wordDisp w₂) (x : X) :
     freeWordTransport T B w₁ x = freeWordTransport T B w₂ x := by
   refine ((generatorSemidirectHom_eq_iff T B w₁ w₂).mp ?_).2 x
   rw [MonoidHom.eq_iff]
   apply (commutator_le_ker_generatorSemidirectHom_iff T hT B).mpr hsq
-  rw [← wordDisp_ker, MonoidHom.mem_ker, map_mul, map_inv, hw, inv_mul_cancel]
+  rw [← ker_wordDisp, MonoidHom.mem_ker, map_mul, map_inv, hw, inv_mul_cancel]
 
 /-- For a quotient by the commutator subgroup, the semidirect transport kernel contains the
 quotient kernel exactly when the generator transport squares hold. -/
@@ -154,7 +155,7 @@ theorem ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator {G : Type*} [Grou
     [MulAction G X] (q : FreeGroup ι →* G) (hker : q.ker = commutator (FreeGroup ι))
     (B : ι → X → H) :
     q.ker ≤ (generatorSemidirectHom (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) B).ker ↔
-      ∀ i j x, TimeSquare (B i x) (B j x)
+      ∀ i j x, TransportSquare (B i x) (B j x)
         (B j (q (FreeGroup.of i) • x)) (B i (q (FreeGroup.of j) • x)) := by
   let T (i : ι) : Equiv.Perm X := MulAction.toPerm (q (FreeGroup.of i))
   have hT (i j : ι) : Commute (T i) (T j) := by
