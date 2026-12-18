@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+import Mathlib.Tactic.Abel
 
 /-!
 # Angular operators and graph subspaces
@@ -42,8 +43,13 @@ The graph subspace is closed when `U` is complete, since `u ↦ u + X u` does no
 
 * `Submodule.IsAngularOperator.mem_graphSubspace_iff`: `y` lies in the graph subspace exactly when
   `P_{Uᗮ} y = X y`.
+* `Submodule.IsAngularOperator.rank_graphSubspace`: the graph subspace has the same rank as `U`.
 * `Submodule.IsAngularOperator.projectionGap_graphSubspace`: the exact gap
   `‖P_U - P_graph‖ = ‖X‖ / √(1 + ‖X‖²)`.
+* `Submodule.IsAngularOperator.projectionGap_graphSubspace_le_norm`: the gap is at most `‖X‖`.
+* `Submodule.IsAngularOperator.norm_starProjection_orthogonal_graphSubspace_sub_le`:
+  the distance to a translated graph subspace is bounded by the residual from projecting
+  onto `U` and lifting that point to the graph.
 * `Submodule.IsAngularOperator.starProjection_graphSubspace`: the projection formula
   `P_graph = A (1 + X†X)⁻¹ A†`.
 
@@ -156,6 +162,35 @@ theorem mem_graphSubspace_iff {y : E} : y ∈ U.graphSubspace X ↔ Uᗮ.starPro
     refine mem_graphSubspace.2 ⟨U.starProjection y, U.starProjection_apply_mem y, ?_⟩
     rw [hX.apply_starProjection, ← h, starProjection_add_starProjection_orthogonal]
 
+/-- The graph subspace has the same rank as its base subspace. -/
+theorem rank_graphSubspace : Module.rank 𝕜 (U.graphSubspace X) = Module.rank 𝕜 U := by
+  rw [graphSubspace]
+  refine rank_map_eq ?_ U
+  intro u v huv
+  simp only [coe_coe, add_apply, one_apply] at huv
+  have hXu : X u = X v := by
+    simpa only [map_add, hX.apply_apply_eq_zero, add_zero] using congrArg X huv
+  rw [hXu] at huv
+  exact add_right_cancel huv
+
+/-- The distance from `x` to the graph subspace translated by `b` is bounded by the distance
+to its point over the projection of `x` onto `U`. When `b ∈ Uᗮ`, this residual is normal to
+`U`. -/
+theorem norm_starProjection_orthogonal_graphSubspace_sub_le
+    [(U.graphSubspace X).HasOrthogonalProjection] (b x : E) :
+    ‖(U.graphSubspace X)ᗮ.starProjection (x - b)‖ ≤ ‖Uᗮ.starProjection x - b - X x‖ := by
+  have hg : U.starProjection x + X x ∈ U.graphSubspace X := by
+    rw [← hX.apply_starProjection x]
+    exact add_apply_mem_graphSubspace (U.starProjection_apply_mem x)
+  have he : x - b - (U.starProjection x + X x) = Uᗮ.starProjection x - b - X x := calc
+    _ = U.starProjection x + Uᗮ.starProjection x - b - (U.starProjection x + X x) :=
+      congrArg (fun y : E ↦ y - b - (U.starProjection x + X x))
+        (U.starProjection_add_starProjection_orthogonal x).symm
+    _ = _ := by abel
+  rw [(U.graphSubspace X)ᗮ.norm_starProjection_eq_infDist,
+    (U.graphSubspace X).orthogonal_orthogonal]
+  exact (Metric.infDist_le_dist_of_mem hg).trans_eq (by rw [dist_eq_norm, he])
+
 /-- The graph subspace over a complete subspace is complete: `u ↦ u + X u` does not decrease
 norms on `U`. -/
 theorem completeSpace_graphSubspace [CompleteSpace U] : CompleteSpace (U.graphSubspace X) := by
@@ -190,6 +225,14 @@ theorem isAngularOperator_subtypeL_comp_comp_orthogonalProjectionOnto (Y : U →
     U.IsAngularOperator (Uᗮ.subtypeL ∘L Y ∘L U.orthogonalProjectionOnto) := by
   rw [isAngularOperator_iff]
   exact ⟨fun x hx => by simp [orthogonalProjectionOnto_eq_zero_iff.mpr hx], fun x => (Y _).property⟩
+
+/-- Extending an operator from `U` to `Uᗮ` to an ambient operator does not increase its norm. -/
+theorem norm_subtypeL_comp_comp_orthogonalProjectionOnto_le (Y : U →L[𝕜] Uᗮ) :
+    ‖Uᗮ.subtypeL ∘L Y ∘L U.orthogonalProjectionOnto‖ ≤ ‖Y‖ :=
+  (opNorm_comp_le _ _).trans <|
+    (mul_le_of_le_one_left (norm_nonneg _) Uᗮ.norm_subtypeL_le).trans <|
+    (opNorm_comp_le _ _).trans <|
+    mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le
 
 end Angular
 
@@ -312,6 +355,12 @@ theorem projectionGap_graphSubspace [(U.graphSubspace X).HasOrthogonalProjection
     projectionGap U (U.graphSubspace X) = ‖X‖ / √(1 + ‖X‖ ^ 2) := by
   rw [projectionGap_eq_max, hX.directedProjectionGap_graphSubspace_left]
   exact max_eq_right hX.directedProjectionGap_graphSubspace_right_le
+
+/-- The gap between a subspace and its graph is at most the norm of the angular operator. -/
+theorem projectionGap_graphSubspace_le_norm [(U.graphSubspace X).HasOrthogonalProjection] :
+    projectionGap U (U.graphSubspace X) ≤ ‖X‖ := by
+  rw [hX.projectionGap_graphSubspace]
+  exact div_le_self (norm_nonneg _) (Real.one_le_sqrt.mpr (le_add_of_nonneg_right (sq_nonneg _)))
 
 /-- The gap between `U` and a graph subspace over it is less than `1`. -/
 theorem projectionGap_graphSubspace_lt_one [(U.graphSubspace X).HasOrthogonalProjection] :
