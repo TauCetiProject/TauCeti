@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Endomorphism
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
@@ -44,14 +45,23 @@ additively in `α` and compatibly with composition. For `Λ' = Λ` this identifi
 ring of `E_Λ` with the multiplier ring `L.lattice.leftOrder = {α ∈ ℂ | α Λ ⊆ Λ}`, the degree of the
 endomorphism of `α` being `|α|²`.
 
+Every finite subgroup of the complex points of `E_Λ` is the kernel on points of a lattice
+inclusion (`PeriodPair.exists_ker_toPointHom_scalarIsogeny_one_eq`), and the scalar of an isogeny
+`E_Λ → E_{Λ'}` is unique because it is the factor by which the isogeny pulls back the invariant
+differential, even when distinct isogenies have the same kernel
+(`PeriodPair.existsUnique_scalarIsogeny`).
+
 ## Main results
 
 * `PeriodPair.exists_mem_lattice_iff_toPointHom_eq_zero`: the kernel of an isogeny out of `E_Λ`
   is `M / Λ` for a lattice `M`.
 * `PeriodPair.variableChangeIsogeny_eq_scalarIsogeny`: a change of variables between lattice
   curves is the scalar isogeny of its scaling factor.
-* `PeriodPair.exists_scalarIsogeny_eq`, `PeriodPair.scalarIsogeny_inj`: every isogeny
-  `E_Λ → E_{Λ'}` is a scalar isogeny, of a unique scalar.
+* `PeriodPair.exists_ker_toPointHom_scalarIsogeny_one_eq`: every finite subgroup of the complex
+  points of `E_Λ` is the kernel on points of the isogeny of a lattice inclusion `Λ ≤ M`.
+* `PeriodPair.exists_scalarIsogeny_eq`, `PeriodPair.scalarIsogeny_inj`,
+  `PeriodPair.existsUnique_scalarIsogeny`: every isogeny `E_Λ → E_{Λ'}` is a scalar isogeny, of a
+  unique scalar.
 * `PeriodPair.exists_scalarHom_eq`, `PeriodPair.scalarHom_inj`, `PeriodPair.scalarHom_add`,
   `PeriodPair.scalarHom_comp`: the morphisms `E_Λ → E_{Λ'}` correspond to the `α` with
   `α Λ ⊆ Λ'`.
@@ -63,6 +73,8 @@ endomorphism of `α` being `|α|²`.
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.10–11
   (the kernel and factorization of separable isogenies).
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.12
+  (comparison of quotients with the same kernel).
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VI.4, in particular
   Theorem VI.4.1 (isogenies of complex tori are scalar maps).
 -/
@@ -323,6 +335,39 @@ theorem scalarIsogeny_inj {c d : ℂˣ} (hc : ∀ z ∈ L.lattice, (c : ℂ) * z
   have hc' := hb (algebraMap ℂ _ c) (algebraMap_smul _ _ _)
   have hd' := hb (algebraMap ℂ _ d) ((algebraMap_smul _ _ _).trans hω.symm)
   exact Units.ext ((algebraMap ℂ _).injective (hc'.trans hd'.symm))
+
+variable (L) in
+/-- Every finite subgroup of the complex points of a lattice curve is the kernel on points
+of the isogeny induced by an inclusion of lattices. -/
+theorem exists_ker_toPointHom_scalarIsogeny_one_eq
+    (F : AddSubgroup L.weierstrassCurve.toAffine.Point) [Finite F] :
+    ∃ (M : PeriodPair) (h : L.lattice ≤ M.lattice),
+      (scalarIsogeny (L := L) (L' := M) 1 (fun _ hz ↦ by simpa using h hz)).toPointHom.ker = F := by
+  -- Lift the finite subgroup of the torus to a full lattice in ℂ.
+  let G := F.map L.weierstrassPointEquiv.symm.toAddMonoidHom
+  have : Finite G := Finite.of_equiv F (L.weierstrassPointEquiv.symm.addSubgroupMap F).toEquiv
+  -- The quotient takes an additive subgroup, but the lattice instance uses its ℤ-submodule.
+  have : IsZLattice ℝ L.lattice.toAddSubgroup.toIntSubmodule :=
+    inferInstanceAs (IsZLattice ℝ L.lattice)
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice
+    (G.comap (QuotientAddGroup.mk' L.lattice.toAddSubgroup)).toIntSubmodule
+  refine ⟨M, ?_, ?_⟩
+  · rw [hM, ← Submodule.toAddSubgroup_le, AddSubgroup.toIntSubmodule_toAddSubgroup]
+    exact QuotientAddGroup.le_comap_mk' _ G
+  refine AddSubgroup.ext (L.weierstrassPoint_surjective.forall.mpr fun z ↦ ?_)
+  rw [toPointHom_scalarIsogeny, weierstrassPoint_mem_ker_scalarPointHom_iff, Units.val_one, one_mul]
+  simp only [hM, AddSubgroup.mem_toIntSubmodule, AddSubgroup.mem_comap,
+    QuotientAddGroup.mk'_apply, G, AddSubgroup.mem_map_equiv, AddEquiv.symm_symm,
+    weierstrassPointEquiv_mk]
+
+variable (L) in
+/-- Every algebraic isogeny between complex lattice curves is induced by a unique nonzero
+complex scalar carrying the source lattice into the target lattice. -/
+theorem existsUnique_scalarIsogeny
+    (φ : Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) :
+    ∃! u : ℂˣ, ∃ hu : ∀ z ∈ L.lattice, (u : ℂ) * z ∈ L'.lattice, scalarIsogeny u hu = φ := by
+  obtain ⟨c, h, hc⟩ := exists_scalarIsogeny_eq φ
+  exact ⟨c, ⟨h, hc⟩, fun u ⟨hu, hu'⟩ ↦ (scalarIsogeny_inj hu h).mp (hu'.trans hc.symm)⟩
 
 end Classification
 
