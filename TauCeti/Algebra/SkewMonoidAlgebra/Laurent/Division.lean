@@ -77,7 +77,7 @@ public theorem exists_eq_mul_add_of_monic {P : D} {n : ℕ}
   intro i hi
   rcases hi with hi | hi
   · exact hf i hi
-  · exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (show u < i by omega))
+  · exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (by omega))
 
 -- This adapts the coefficient-elimination induction of `exists_eq_mul_add_of_coeff_window`,
 -- eliminating the lowest exponent of the dividend instead of the highest.
