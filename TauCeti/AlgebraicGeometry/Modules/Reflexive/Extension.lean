@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Reflexive.Stalk
-public import TauCeti.AlgebraicGeometry.Modules.Unit
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
