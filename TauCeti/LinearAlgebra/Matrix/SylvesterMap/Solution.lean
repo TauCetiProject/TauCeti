@@ -128,7 +128,7 @@ theorem sylvesterDet_eq_det (Y X : Matrix n n R) :
     sylvesterDet Y X = LinearMap.det (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
   have hY := toMatrix_stdBasis_mulLeft_comp_mulRight Y 1
   have hX := toMatrix_stdBasis_mulLeft_comp_mulRight 1 X
-  simp only [LinearMap.mulLeft_one, LinearMap.mulRight_one, Module.End.one_eq_id,
+  simp only [LinearMap.mulLeft_one, LinearMap.mulRight_one,
     LinearMap.id_comp, LinearMap.comp_id, transpose_one] at hY hX
   rw [← LinearMap.det_toMatrix (stdBasis R n n), map_sub, hY, hX, sylvesterDet_def,
     sylvesterOpMatrix_def]
@@ -143,7 +143,7 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
   congr 1
   ext A i j
   obtain ⟨B, rfl⟩ := L.surjective A
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   simp [L, mul_sub, sub_mul, mul_assoc]
 
 /-- The Sylvester determinant is a unit exactly when the Sylvester operator is invertible. -/
