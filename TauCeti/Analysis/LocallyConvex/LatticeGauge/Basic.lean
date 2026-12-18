@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Group.Ultra
 
+import TauCeti.Analysis.Normed.Group.NullFamily
+
 /-!
 # Scalar lattice gauges
 
@@ -26,7 +28,9 @@ scalar `c` divides the gauge by `‖c‖`. The remaining results assume that `K`
 normed. Then the gauge scales exactly by every scalar, and for a balanced absorbent `s` with
 `s + s ⊆ s` it is ultrametric, so it is a seminorm `TauCeti.latticeGaugeSeminorm`. Its open unit
 ball lies in `s`, and `s` lies in its closed unit ball. On the scalar line the gauge of the closed
-unit ball is the norm.
+unit ball is the norm. More generally, if `s` is the set where linear forms `f i`, whose values
+at each point tend to zero, all have norm at most one, then the gauge of `s` is the supremum norm
+of the `f i`, as for the unit ball of the Banach space `c₀(ι, K)` of null families.
 If `M` is a topological module and `s` is a balanced bounded neighbourhood of zero, the open gauge
 balls are a basis of neighbourhoods of zero, so the gauge induces the topology of `M` and its
 uniform structure, so it is complete when `M` is; its zero set is the closure of zero, so it
@@ -59,6 +63,8 @@ a nonzero Hausdorff algebra.
   topology.
 * `TauCeti.hasBasis_uniformity_latticeGauge`, `TauCeti.exists_tendsto_latticeGauge_sub`: it also
   induces the uniform structure, and is complete when `M` is.
+* `TauCeti.latticeGauge_eq_iSup_norm`: if `s` is the set where linear forms `f i`, with values
+  tending to zero, all have norm at most one, the gauge of `s` is the supremum norm of the `f i`.
 * `TauCeti.latticeGauge_eq_zero_iff`, `TauCeti.t2Space_iff_forall_latticeGauge_eq_zero_iff`: its
   zero set is the closure of zero, so it separates points exactly in the Hausdorff case.
 * `TauCeti.isUltrametricDist_latticeGaugeNormedAddCommGroup`,
@@ -374,6 +380,28 @@ theorem latticeGauge_closedBall_one (x : K) :
   rw [mem_closedBall_zero_iff] at hy
   simp only [smul_eq_mul, norm_mul] at hc
   nlinarith [norm_nonneg c, norm_nonneg y]
+
+/-- **Gauges of coordinate unit balls.** Let `f i` be linear forms on `M` whose values at each
+point tend to zero and vanish together only at zero. If `s` consists of the points at which every
+`f i` has norm at most one, the gauge of `s` is the supremum norm of the coordinates `f i`. -/
+theorem latticeGauge_eq_iSup_norm {ι : Type*} (f : ι → M →ₗ[K] K)
+    (hs : ∀ y, y ∈ s ↔ ∀ i, ‖f i y‖ ≤ 1) (hf : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0))
+    (h₀ : ∀ y, (∀ i, f i y = 0) → y = 0) (y : M) : latticeGauge K s y = ⨆ i, ‖f i y‖ := by
+  have hmem : ∀ {a : K}, a ≠ 0 → (y ∈ a • s ↔ ∀ i, ‖f i y‖ ≤ ‖a‖) := fun {a} ha ↦ by
+    simp [mem_smul_set_iff_inv_smul_mem₀ ha, hs, inv_mul_le_iff₀ (norm_pos_iff.2 ha)]
+  by_cases hy : ∀ i, f i y = 0
+  · simp [h₀ y hy]
+  simp only [not_forall] at hy
+  obtain ⟨j, hj⟩ := hy
+  have : Nonempty ι := ⟨j⟩
+  obtain ⟨i₀, hi₀⟩ := (hf y).exists_forall_norm_le
+  have hne : f i₀ y ≠ 0 := norm_pos_iff.1 ((norm_pos_iff.2 hj).trans_le (hi₀ j))
+  rw [le_antisymm (ciSup_le hi₀) (le_ciSup ⟨_, by rintro _ ⟨i, rfl⟩; exact hi₀ i⟩ i₀)]
+  refine le_antisymm (latticeGauge_le_norm hne ((hmem hne).2 hi₀)) ?_
+  rw [latticeGauge_def]
+  refine le_csInf ⟨_, f i₀ y, ⟨hne, (hmem hne).2 hi₀⟩, rfl⟩ ?_
+  rintro _ ⟨a, ⟨ha, hya⟩, rfl⟩
+  exact (hmem ha).1 hya i₀
 
 end NontriviallyNormedField
 
