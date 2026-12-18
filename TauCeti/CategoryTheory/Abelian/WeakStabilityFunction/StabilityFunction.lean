@@ -71,13 +71,10 @@ lemma toWeakStabilityFunction_centralCharge :
 objects. -/
 @[simp]
 theorem zeroCharge_toWeakStabilityFunction :
-    Z.toWeakStabilityFunction.zeroCharge = (IsZero : ObjectProperty C) := by
-  refine funext fun X ↦ propext ⟨fun h ↦ not_not.1 fun hX ↦ ?_, fun h ↦ ?_⟩
-  · have := Z.arg_pos X hX
-    rw [← toWeakStabilityFunction_centralCharge, (WeakStabilityFunction.zeroCharge_def _).1 h,
-      Complex.arg_zero] at this
-    exact this.false
-  · exact Z.toWeakStabilityFunction.zeroCharge.prop_of_isZero h
+    Z.toWeakStabilityFunction.zeroCharge = (IsZero : ObjectProperty C) :=
+  funext fun _ ↦ propext <| by
+    rw [WeakStabilityFunction.zeroCharge_def, toWeakStabilityFunction_centralCharge,
+      centralCharge_eq_zero_iff]
 
 /-- **Phases are phases of slopes**: the phase of a nonzero object is `φ(μ)`, for its slope `μ`
 with respect to `Z` as a weak stability function. -/
