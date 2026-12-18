@@ -263,9 +263,10 @@ theorem divByCharmatrixRight_map_C_mul (L : Matrix n n R) (A : Matrix n n R[X])
 theorem divByCharmatrixRight_mul_add_evalRight (A : Matrix n n R[X]) (B : Matrix n n R) :
     A.divByCharmatrixRight B * charmatrix B + (A.evalRight B).map C = A := by
   apply matPolyEquiv.injective
+  have h := modByMonicRight_add_div (matPolyEquiv A) (X - C B)
+  rw [modByMonicRight_X_sub_C_eq_C_eval] at h
   simpa [divByCharmatrixRight, evalRight, matPolyEquiv_charmatrix, matPolyEquiv_map_C,
-    modByMonicRight_X_sub_C_eq_C_eval, add_comm] using
-    modByMonicRight_add_div (matPolyEquiv A) (X - C B)
+    add_comm] using h
 
 /-- If `A.evalRight B = 0`, then `A.divByCharmatrixRight B * charmatrix B = A`. -/
 theorem divByCharmatrixRight_mul_charmatrix_eq {A : Matrix n n R[X]} {B : Matrix n n R}
