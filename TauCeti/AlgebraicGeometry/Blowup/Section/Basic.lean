@@ -7,13 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
-public import TauCeti.AlgebraicGeometry.Pullback.Over
 
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.Regular.Flat
@@ -55,8 +53,6 @@ the following results.
   `SplitEpi.isPullback_blowupMap_ker_pullback_section` and
   `SplitEpi.isPullback_blowupToBase_comp_ker_pullback_section` give the cartesian squares over
   `X` and over `S`.
-* `IdealSheafData.section_pullback_map_not_mem_range_of_not_isEffectiveCartier`: section-extension
-  obstruction over non-Cartier centers.
 -/
 
 public section
@@ -64,39 +60,6 @@ public section
 open CategoryTheory Limits
 
 universe u
-
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-
-variable {X : Scheme.{u}} (I : X.IdealSheafData)
-
-/-- For a separated scheme `X` over `S`, consider the composite of `p` with the blowup
-morphism. A section after schematically dense base change cannot extend over `S` if the
-blowup centre is not effective Cartier. -/
-theorem section_pullback_map_not_mem_range_of_not_isEffectiveCartier
-    {η Y S : Scheme.{u}} {f : X ⟶ S} (j : η ⟶ S) [IsSeparated f]
-    [IsSchemeTheoreticallyDominant (pullback.fst f j)] {p : Y ⟶ I.blowup}
-    {s : (Over.pullback j).obj (Over.mk f) ⟶
-      (Over.pullback j).obj (Over.mk (p ≫ I.blowupToBase ≫ f))}
-    (hs : s ≫ (Over.pullback j).map
-      (Over.homMk (p ≫ I.blowupToBase) (Category.assoc _ _ _) :
-        Over.mk (p ≫ I.blowupToBase ≫ f) ⟶ Over.mk f) = 𝟙 _) (hI : ¬ I.IsEffectiveCartier) :
-    s ∉ Set.range ((Over.pullback j).map : (Over.mk f ⟶ Over.mk (p ≫ I.blowupToBase ≫ f)) → _) := by
-  rintro ⟨g, rfl⟩
-  have hd : IsSchemeTheoreticallyDominant (pullback.fst (Over.mk f).hom j) := by
-    simpa only [Over.mk_hom] using
-      (inferInstance : IsSchemeTheoreticallyDominant (pullback.fst f j))
-  have hf : IsSeparated (Over.mk f).hom := by
-    simpa only [Over.mk_hom] using (inferInstance : IsSeparated f)
-  have he : g ≫ (Over.homMk (p ≫ I.blowupToBase) (Category.assoc _ _ _) :
-      Over.mk (p ≫ I.blowupToBase ≫ f) ⟶ Over.mk f) = 𝟙 _ := by
-    apply Over.pullback_map_injective_of_isSchemeTheoreticallyDominant j
-    rw [(Over.pullback j).map_comp, (Over.pullback j).map_id]
-    exact hs
-  apply hI (I.isSplitEpi_blowupToBase_iff.mp (IsSplitEpi.mk' ⟨g.left ≫ p, ?_⟩))
-  simpa only [Over.comp_left, Over.homMk_left, Over.id_left, Over.mk_left, Category.assoc] using
-    congrArg Over.Hom.left he
-
-end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Hom
 
