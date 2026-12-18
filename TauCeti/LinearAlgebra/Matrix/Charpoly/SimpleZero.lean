@@ -58,9 +58,9 @@ a `j`-th power has multiplicity divisible by `j`.
 * `Matrix.hasSimpleZero_conj_iff`: conjugation by `GL_n(R)` preserves simple zeros.
 * `Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`, `Matrix.hasSimpleZero_diagonal_mulSingle`:
   matrices of block shape `(0 ∗; 0 g')` modulo the maximal ideal, with `g'` invertible, have a
-  simple zero; `Matrix.toBlock_mul_map_residue`,
+  simple zero; `Matrix.toBlock_mul_map_residue_of_forall_mem_maximalIdeal`,
   `Matrix.GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal`,
-  `Matrix.isUnit_det_toBlock_mul`,
+  `Matrix.isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal`,
   `Matrix.forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_left`, and
   `Matrix.forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_right` show that this block shape is
   preserved under matrix multiplication and under left and right multiplication by matrices whose
@@ -122,9 +122,14 @@ theorem rootMultiplicity_zero_charpoly_map_residue_eq_one_iff (M : Matrix n n R)
   rw [rootMultiplicity_zero_charpoly_eq_one_iff, h_det, residue_eq_zero_iff, charpoly_map,
     coeff_map, residue_ne_zero_iff_isUnit]
 
+private theorem isUnit_det_iff_isUnit_det_map_residue {m : Type*} [Fintype m] [DecidableEq m]
+    (M : Matrix m m R) :
+    IsUnit M.det ↔ IsUnit (M.map (residue R)).det := by
+  rw [← isUnit_map_iff (residue R), RingHom.map_det, RingHom.mapMatrix_apply]
+
 /-- If the off-diagonal entries of column `i` of `A` lie in the maximal ideal, then taking the
 `(· ≠ i)`-block modulo the maximal ideal is multiplicative on `A * B`. -/
-theorem toBlock_mul_map_residue {i : n} {A B : Matrix n n R}
+theorem toBlock_mul_map_residue_of_forall_mem_maximalIdeal {i : n} {A B : Matrix n n R}
     (hA : ∀ a, a ≠ i → A a i ∈ maximalIdeal R) :
     ((A * B).toBlock (· ≠ i) (· ≠ i)).map (residue R) =
       (A.toBlock (· ≠ i) (· ≠ i)).map (residue R) *
@@ -148,29 +153,21 @@ theorem GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal {i : n}
     rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     ext ⟨a, _⟩ ⟨b, _⟩
     simp [Matrix.one_apply]
-  rw [toBlock_mul_map_residue hγ] at hmul
-  have hdet := congrArg Matrix.det hmul
-  rw [det_mul, det_one, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at hdet
-  have hne : residue R ((γ : Matrix n n R).toBlock (· ≠ i) (· ≠ i)).det ≠ 0 :=
-    left_ne_zero_of_mul (hdet.symm ▸ one_ne_zero)
-  exact notMem_maximalIdeal.mp (by rwa [← residue_eq_zero_iff])
+  rw [toBlock_mul_map_residue_of_forall_mem_maximalIdeal hγ] at hmul
+  rw [isUnit_det_iff_isUnit_det_map_residue]
+  exact isUnit_iff_exists_inv.mpr ⟨_, by rw [← det_mul, hmul, det_one]⟩
 
 /-- If the off-diagonal entries of column `i` of `A` lie in the maximal ideal and both `A` and `B`
 have unit `(· ≠ i)`-block determinant, then `A * B` has unit `(· ≠ i)`-block determinant. -/
-theorem isUnit_det_toBlock_mul {i : n} {A B : Matrix n n R}
+theorem isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal {i : n} {A B : Matrix n n R}
     (hA_col : ∀ a, a ≠ i → A a i ∈ maximalIdeal R)
     (hA_det : IsUnit (A.toBlock (· ≠ i) (· ≠ i)).det)
     (hB_det : IsUnit (B.toBlock (· ≠ i) (· ≠ i)).det) :
     IsUnit ((A * B).toBlock (· ≠ i) (· ≠ i)).det := by
-  have hdet : residue R ((A * B).toBlock (· ≠ i) (· ≠ i)).det =
-      residue R (A.toBlock (· ≠ i) (· ≠ i)).det *
-        residue R (B.toBlock (· ≠ i) (· ≠ i)).det := by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, toBlock_mul_map_residue hA_col, det_mul,
-      ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← RingHom.map_det]
-  have hne : residue R ((A * B).toBlock (· ≠ i) (· ≠ i)).det ≠ 0 := by
-    rw [hdet]
-    exact mul_ne_zero ((hA_det.map (residue R)).ne_zero) ((hB_det.map (residue R)).ne_zero)
-  exact notMem_maximalIdeal.mp (by rwa [← residue_eq_zero_iff])
+  rw [isUnit_det_iff_isUnit_det_map_residue,
+    toBlock_mul_map_residue_of_forall_mem_maximalIdeal hA_col, det_mul]
+  exact ((isUnit_det_iff_isUnit_det_map_residue _).mp hA_det).mul
+    ((isUnit_det_iff_isUnit_det_map_residue _).mp hB_det)
 
 /-- Left multiplication by a matrix whose off-diagonal entries in column `i` lie in the maximal
 ideal and whose `(· ≠ i)`-block has unit determinant preserves the block hypotheses of
@@ -182,7 +179,7 @@ theorem forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_left {i : n} {A B : M
     (hB_det : IsUnit (B.toBlock (· ≠ i) (· ≠ i)).det) :
     (∀ a, (A * B) a i ∈ maximalIdeal R) ∧ IsUnit ((A * B).toBlock (· ≠ i) (· ≠ i)).det :=
   ⟨fun _ ↦ Ideal.sum_mem _ fun c _ ↦ Ideal.mul_mem_left _ _ (hB_col c),
-    isUnit_det_toBlock_mul hA_col hA_det hB_det⟩
+    isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal hA_col hA_det hB_det⟩
 
 /-- Right multiplication by a matrix whose off-diagonal entries in column `i` lie in the maximal
 ideal and whose `(· ≠ i)`-block has unit determinant preserves the block hypotheses of
@@ -197,7 +194,7 @@ theorem forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_right {i : n} {A B : 
       by_cases hci : c = i
       · subst hci; exact Ideal.mul_mem_right _ _ (hA_col r)
       · exact Ideal.mul_mem_left _ _ (hB_col c hci),
-    isUnit_det_toBlock_mul (fun a _ ↦ hA_col a) hA_det hB_det⟩
+    isUnit_det_toBlock_mul_of_forall_mem_maximalIdeal (fun a _ ↦ hA_col a) hA_det hB_det⟩
 
 variable (R) {K : Type*} [CommRing K] [Algebra R K]
 
