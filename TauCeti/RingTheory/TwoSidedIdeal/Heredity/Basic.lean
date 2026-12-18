@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Jacobson.Radical
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Left heredity ideals
@@ -37,15 +37,6 @@ structure TwoSidedIdeal.IsLeftHeredity (J : TwoSidedIdeal A) : Prop where
   radical : J.asIdeal * Ring.jacobson A * J.asIdeal = ⊥
 
 namespace TwoSidedIdeal
-
-/-- The left module of a two-sided ideal agrees with its underlying left ideal. -/
-def asIdealLinearEquiv (J : TwoSidedIdeal A) : J ≃ₗ[A] J.asIdeal where
-  toFun x := ⟨x.val, mem_asIdeal.mpr x.property⟩
-  invFun x := ⟨x.val, mem_asIdeal.mp x.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
 
 /-- The zero ideal is a left heredity ideal of every ring. -/
 @[simp]
