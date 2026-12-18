@@ -115,7 +115,9 @@ def gauge {L : Type*} (w : ℝ) (s : L → ℂ) (G : L → ℍ → ℂ)
     (l : L) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) * G l τ
 
-/-- The actual high-half-plane gauge identity for a rectangular diagonal intertwiner. -/
+/-- For every `τ`, gauging the component image gives the finite sum with terms
+`P l j * Function.Periodic.qParam w τ ^ integerShift P r s hP l j *`
+`(h j).value w τ`. -/
 theorem gauge_mapComponents {J L : Type*} [Fintype J] (w : ℝ)
     (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm)
     (hP : Intertwines P r s) (l : L) (τ : ℍ) :
@@ -215,6 +217,7 @@ theorem gauge_mapComponents_eq_transportGerm_value
   filter_upwards [transportGerm_toFun_eventually_atImInfty w hw P r s hP h l] with τ hτ
   simpa [LaurentGerm.value] using (gauge_mapComponents w P r s h hP l τ).trans hτ.symm
 
+/-- The Laurent series of the transported germ is the formal transported series. -/
 @[simp] theorem transportGerm_series {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → LaurentGerm) (l : L) :
@@ -249,7 +252,8 @@ theorem transportSeries_coeff_eq_sum_filter {J L : Type*} [Fintype J] (P : Matri
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hj
   simp [hj]
 
-/-- Shift a Laurent germ after changing one exponent by an integer. -/
+/-- The Laurent series multiplied by `q⁻ᵐ`, namely the series of the gauge after lifting the
+exponent by `m`. -/
 @[expose] def liftSeries (m : ℤ) (h : LaurentSeries ℂ) : LaurentSeries ℂ :=
   HahnSeries.single (-m) 1 * h
 
