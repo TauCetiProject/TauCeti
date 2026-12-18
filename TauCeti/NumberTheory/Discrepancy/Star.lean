@@ -137,4 +137,20 @@ theorem add_mul_starDiscrepancy_append_le {m n : ℕ} (x : Fin m → ℝ) (y : F
     (abs_card_filter_sub_mul_le_mul_starDiscrepancy x ht)
     (abs_card_filter_sub_mul_le_mul_starDiscrepancy y ht)
 
+/-- Star discrepancy belongs to the unit interval, including for the empty sample. -/
+theorem starDiscrepancy_bounds {n : ℕ} (x : Fin n → ℝ) : starDiscrepancy x ∈ Set.Icc (0 : ℝ) 1 :=
+  ⟨starDiscrepancy_nonneg x, starDiscrepancy_le_of_forall x fun _ ht ↦
+    abs_card_filter_div_sub_le_one x ht⟩
+
+/-- The order of a sample does not affect its star discrepancy. -/
+@[simp] theorem starDiscrepancy_perm {n : ℕ} (x : Fin n → ℝ) (e : Equiv.Perm (Fin n)) :
+    starDiscrepancy (x ∘ e) = starDiscrepancy x := by
+  have he (t : ℝ) : (Finset.univ.filter fun i ↦ (x ∘ e) i < t).card =
+      (Finset.univ.filter fun i ↦ x i < t).card := by
+    exact Finset.card_equiv e (by simp)
+  by_cases hn : n = 0
+  · subst n
+    simp
+  simp only [starDiscrepancy_of_ne_zero _ hn, he]
+
 end TauCeti

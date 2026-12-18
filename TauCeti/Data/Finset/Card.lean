@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Data.Finset.Density
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
-import Mathlib.Data.Finset.Density
 import Mathlib.Data.Rat.Cast.Order
 
 /-!
@@ -69,6 +69,19 @@ import Mathlib.Data.Rat.Cast.Order
 public section
 
 namespace Finset
+
+/-- An implication outside `s` bounds the density of the first predicate by the density
+of the second plus the density of the exceptional set. -/
+theorem dens_filter_le_dens_filter_add {ι : Type*} [Fintype ι]
+    (s : Finset ι) {P Q : ι → Prop} [DecidablePred P] [DecidablePred Q]
+    (h : ∀ i ∉ s, P i → Q i) :
+    (univ.filter P).dens ≤ (univ.filter Q).dens + s.dens := by
+  classical
+  refine le_trans (dens_le_dens ?_) (dens_union_le _ _)
+  intro i hi
+  by_cases hs : i ∈ s
+  · exact mem_union_right _ hs
+  exact mem_union_left _ (mem_filter.mpr ⟨mem_univ _, h i hs (mem_filter.mp hi).2⟩)
 
 /-- The cardinality of a finset divided by the size of its ambient finite type lies in
 `Set.Icc 0 1`, including when the type is empty. -/
