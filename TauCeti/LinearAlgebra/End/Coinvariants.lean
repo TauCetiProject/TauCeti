@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.LinearAlgebra.Unimodular
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.Module
 
@@ -52,7 +53,8 @@ finite extension of discrete valuation rings.
 For the elementary unipotent matrix with entry `a` above the diagonal,
 `hasRankOneCoinvariants_mulVecLin_transvection_iff` shows that the property holds exactly when `a`
 is a unit, while `finrank_quotient_range_mulVecLin_transvection_sub_one` shows that the
-coinvariants have rank one whenever `a ≠ 0` in a domain. So for a nonzero nonunit `a`, such as
+coinvariants of a transvection `Matrix.transvection i j a` on `n → O` have rank `card n - 1`
+whenever `a ≠ 0` in a domain, hence rank one on `O²`. So for a nonzero nonunit `a`, such as
 a uniformiser of a discrete valuation ring, rank one alone does not give the property.
 -/
 
@@ -213,25 +215,12 @@ theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
 
 section Transvection
 
-/-- The image of the elementary unipotent matrix with entry `a` above the diagonal, minus the
-identity, is the line spanned by `(a, 0)`. -/
-theorem range_mulVecLin_transvection_sub_one (a : O) :
-    LinearMap.range ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1) =
-      O ∙ Pi.single 0 a := by
-  have key (w : Fin 2 → O) :
-      ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1) w = w 1 • Pi.single 0 a := by
-    ext i
-    fin_cases i <;> simp [Matrix.transvection, Matrix.single_mulVec, mul_comm]
-  ext v
-  simp only [LinearMap.mem_range, key, Submodule.mem_span_singleton]
-  exact ⟨fun ⟨w, hw⟩ ↦ ⟨w 1, hw⟩, fun ⟨r, hr⟩ ↦ ⟨Pi.single 1 r, by simpa using hr⟩⟩
-
 /-- The elementary unipotent matrix with entry `a` above the diagonal has free rank-one
 coinvariants if and only if `a` is a unit. -/
 @[simp]
 theorem hasRankOneCoinvariants_mulVecLin_transvection_iff {a : O} :
     HasRankOneCoinvariants ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin) ↔ IsUnit a := by
-  rw [hasRankOneCoinvariants_iff, range_mulVecLin_transvection_sub_one]
+  rw [hasRankOneCoinvariants_iff, Matrix.range_mulVecLin_transvection_sub_one]
   constructor
   · rintro ⟨e⟩
     -- `φ` is a surjection `O² → O` whose kernel is the line spanned by `(a, 0)`.
@@ -265,16 +254,17 @@ theorem hasRankOneCoinvariants_mulVecLin_transvection_iff {a : O} :
       fin_cases i <;> simp [hv, mul_assoc]
     exact ⟨(Submodule.quotEquivOfEq _ _ hker).trans (p.quotKerEquivOfSurjective hp)⟩
 
-/-- Over a domain, the coinvariants of the elementary unipotent matrix with nonzero entry `a`
-above the diagonal have rank one, whether or not `a` is a unit. -/
-theorem finrank_quotient_range_mulVecLin_transvection_sub_one [IsDomain O] {a : O} (ha : a ≠ 0) :
-    finrank O ((Fin 2 → O) ⧸
-      LinearMap.range ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1)) = 1 := by
+/-- Over a domain, the coinvariants of a transvection `Matrix.transvection i j a` on `n → O` with
+`a ≠ 0` have rank `card n - 1`, whether or not `a` is a unit. On `O²` this rank is one. -/
+theorem finrank_quotient_range_mulVecLin_transvection_sub_one [IsDomain O] {n : Type*}
+    [Fintype n] [DecidableEq n] (i j : n) {a : O} (ha : a ≠ 0) :
+    finrank O ((n → O) ⧸ LinearMap.range ((Matrix.transvection i j a).mulVecLin - 1)) =
+      Fintype.card n - 1 := by
   have h := Submodule.finrank_quotient_add_finrank
-    (LinearMap.range ((Matrix.transvection (0 : Fin 2) 1 a).mulVecLin - 1))
-  rw [range_mulVecLin_transvection_sub_one, ← (LinearEquiv.toSpanNonzeroSingleton O _ _
-    (by simpa using ha)).finrank_eq, finrank_self, finrank_fin_fun] at h
-  rw [range_mulVecLin_transvection_sub_one]
+    (LinearMap.range ((Matrix.transvection i j a).mulVecLin - 1))
+  rw [Matrix.range_mulVecLin_transvection_sub_one, ← (LinearEquiv.toSpanNonzeroSingleton O _ _
+    (by simpa using ha)).finrank_eq, finrank_self, finrank_fintype_fun_eq_card] at h
+  rw [Matrix.range_mulVecLin_transvection_sub_one]
   omega
 
 /-- Over a domain, a transvection `Matrix.transvection i j a` with `i ≠ j` and `a` not a unit does
@@ -291,18 +281,16 @@ theorem not_hasRankOneCoinvariants_toLin'_transvection [IsDomain O] {n : Type*} 
     rw [finrank_fintype_fun_eq_card]
     exact (Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩).ne'
   -- For `a ≠ 0` the class of `Pi.single i 1` is a nonzero torsion class, since
-  -- `a • Pi.single i 1` is the image of `Pi.single j 1` under `u - 1`.
+  -- `a • Pi.single i 1` lies in the range of `u - 1`, the line spanned by `Pi.single i a`.
   intro h
-  have hd (y : n → O) :
-      (Matrix.toLin' (Matrix.transvection i j a) - 1 : End O (n → O)) y =
-        Pi.single i (a * y j) := by
-    simp [Matrix.transvection, Matrix.single_mulVec, Pi.single]
-  have hmem : a • Pi.single i (1 : O) ∈ LinearMap.range
-      (Matrix.toLin' (Matrix.transvection i j a) - 1 : End O (n → O)) :=
-    ⟨Pi.single j 1, by rw [hd, Pi.single_eq_same, ← smul_eq_mul, Pi.single_smul']⟩
-  obtain ⟨y, hy⟩ := h.mem_range_of_smul_mem_range ha hmem
-  rw [hd] at hy
-  exact hunit (.of_mul_eq_one (y j) (by simpa using congrFun hy i))
+  rw [Matrix.toLin'_apply'] at h
+  have hmem : a • Pi.single i (1 : O) ∈
+      LinearMap.range ((Matrix.transvection i j a).mulVecLin - 1) := by
+    rw [Matrix.range_mulVecLin_transvection_sub_one, ← Pi.single_smul', smul_eq_mul, mul_one]
+    exact Submodule.mem_span_singleton_self _
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp <|
+    Matrix.range_mulVecLin_transvection_sub_one i j a ▸ h.mem_range_of_smul_mem_range ha hmem
+  exact hunit (.of_mul_eq_one_right r (by simpa using congrFun hr i))
 
 end Transvection
 
