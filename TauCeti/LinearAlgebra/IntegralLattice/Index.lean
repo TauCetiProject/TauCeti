@@ -161,6 +161,7 @@ private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : 
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.coe_ofEq_apply,
     Submodule.coe_equivMapOfInjective_apply]
   simp [restrictSubmoduleEmb]
+  rfl
 
 private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
     {N S : Submodule ℤ L} (hNS : N ≤ S)
