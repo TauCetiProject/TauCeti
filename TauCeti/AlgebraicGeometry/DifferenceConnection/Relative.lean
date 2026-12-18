@@ -190,11 +190,11 @@ private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
   have hfst : P.iso.hom ≫ (σp ⋙ Uj).map biprod.fst = Uj.map biprod.fst ≫ E.iso.hom := by
     simp only [P, mk_iso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
     rw [(σp ⋙ Uj).mapBiprod_inv_map_fst]
-    simp
+    simp [biprod.map_fst]
   have hsnd : P.iso.hom ≫ (σp ⋙ Uj).map biprod.snd = Uj.map biprod.snd ≫ F.iso.hom := by
     simp only [P, mk_iso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
     rw [(σp ⋙ Uj).mapBiprod_inv_map_snd]
-    simp
+    simp [biprod.map_snd]
   simp only [Functor.comp_map] at hfst hsnd
   have hinj {G : RelativeDifferenceConnection σ I} (ιG : G.sheaf ⟶ E.sheaf ⊞ F.sheaf)
       (h1 : G.iso.hom ≫ Uj.map (σp.map (ιG ≫ biprod.fst)) =
