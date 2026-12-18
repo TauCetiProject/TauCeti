@@ -575,7 +575,10 @@ acts by `typeAIsometryZeroSumLattice`. -/
 @[simp]
 theorem finiteTypeAIsometryZeroSum_apply (m : ℕ) (x : Fin m → ℚ) :
     finiteTypeAIsometryZeroSum m x = typeAIsometryZeroSumLattice m x :=
-  by simp only [finiteTypeAIsometryZeroSum, Isometry.trans_apply, Isometry.ofEq_apply]
+  by
+    -- The intermediate carriers agree after reducing the finite type-A lattice definition.
+    unfold finiteTypeAIsometryZeroSum
+    erw [Isometry.trans_apply, Isometry.ofEq_apply]
 
 /-- The negated affine type-A quotient followed by the zero-sum isometry sends affine node
 `i.succ` to the simple root `eᵢ - eᵢ₊₁`. -/
