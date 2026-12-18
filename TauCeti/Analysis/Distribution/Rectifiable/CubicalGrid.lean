@@ -252,8 +252,8 @@ theorem IsIntegerRectifiable.mem_cubicalGridChains_of_dsupport_subset_gridSkelet
       (isConnected_preimage_coordPlaneMap_gridFaceOpens hε F.1 F.2)
       (gridFaceOpens_inter_dsupport_comp_monoCLM_subset hε (inter_subset_right.trans hTs) F.1 F.2
         le_top)
-      (comp_monoCLM_gridFaceOpens_comp_extDerivCLM hε (inter_subset_right.trans hdTs) F.1 F.2
-        le_top)
+      (comp_monoCLM_gridFaceOpens_comp_extDerivCLM_eq_zero hε (inter_subset_right.trans hdTs) F.1
+        F.2 le_top)
     exact ⟨m, hm.trans (Int.cast_smul_eq_zsmul ℝ m _).symm⟩
   choose m hm using hm
   obtain ⟨s, hs⟩ := exists_finset_eq_sum_smul_gridCubeCurrent hε

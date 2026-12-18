@@ -267,7 +267,7 @@ theorem _root_.Distribution.HasLocallyFiniteMass.map_eq_map_of_forall_apply_sing
       {y | ∀ m ∈ Finset.univ.filter (· ∉ range I), y m = x m} := by
     intro y hy m hm
     obtain ⟨s, rfl⟩ := hTI hy
-    simp [coordPlaneMap_apply, Function.extend_apply' _ _ _ (Finset.mem_filter.1 hm).2]
+    exact coordPlaneMap_apply_of_notMem_range (Finset.mem_filter.1 hm).2 x s
   rw [← map_postcompCLM_zeroCoords hT hdT hTS ω, ← map_postcompCLM_zeroCoords hT hdT hTS ω']
   refine hT.map_eq_map_of_eqOn_dsupport fun y hy ↦ ?_
   simp only [postcompCLM_apply, Function.comp_apply,
@@ -275,17 +275,16 @@ theorem _root_.Distribution.HasLocallyFiniteMass.map_eq_map_of_forall_apply_sing
     h y hy]
 
 /-- Zeroing the coordinates in `S` kills every `(k + 1)`-form when fewer than `k + 1` coordinates
-remain: the images of `k + 1` vectors all lie in the span of the remaining axes. -/
+remain: the range of the map lies in the span of the remaining axes. -/
 private theorem compContinuousLinearMap_zeroCoords_eq_zero {S : Finset (Fin n)}
     (hS : n < k + 1 + S.card) (α : EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
     α.compContinuousLinearMap (zeroCoords S) = 0 := by
-  ext v
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, FunLike.coe_zero, Pi.zero_apply]
-  refine α.toAlternatingMap.map_linearDependent _ fun hli ↦ ?_
+  refine α.compContinuousLinearMap_eq_zero_of_finrank_range_lt (zeroCoords S) ?_
   let W := Submodule.span ℝ
     (range fun m : {m // m ∉ S} ↦ EuclideanSpace.single (m : Fin n) (1 : ℝ))
-  have hW (w : EuclideanSpace ℝ (Fin n)) : zeroCoords S w ∈ W := by
-    rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w, map_sum]
+  have hW : LinearMap.range (zeroCoords S : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] _) ≤ W := by
+    rintro _ ⟨w, rfl⟩
+    rw [ContinuousLinearMap.coe_coe, ← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w, map_sum]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [map_smul]
     refine Submodule.smul_mem _ _ ?_
@@ -300,13 +299,10 @@ private theorem compContinuousLinearMap_zeroCoords_eq_zero {S : Finset (Fin n)}
     split_ifs with hi
     · exact W.zero_mem
     · exact Submodule.subset_span (mem_range_self (⟨i, hi⟩ : {m // m ∉ S}))
-  have h₁ := finrank_span_eq_card hli
-  have h₂ : Module.finrank ℝ (Submodule.span ℝ (range fun i ↦ zeroCoords S (v i))) ≤
-      Module.finrank ℝ W :=
-    Submodule.finrank_mono (Submodule.span_le.2 (range_subset_iff.2 fun i ↦ hW (v i)))
-  have h₃ : Module.finrank ℝ W ≤ Fintype.card {m // m ∉ S} := finrank_range_le_card _
-  rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin] at h₃
-  simp only [Function.comp_def, Fintype.card_fin] at h₁ h₂
+  have h₁ := Submodule.finrank_mono hW
+  have h₂ : Module.finrank ℝ W ≤ Fintype.card {m // m ∉ S} := finrank_range_le_card _
+  rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin] at h₂
+  rw [Fintype.card_fin]
   omega
 
 /-- **Normal currents in a coordinate plane of too small dimension vanish.** Let `T` be a
