@@ -7,25 +7,29 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Maximal
 import TauCeti.Geometry.Manifold.IntegralCurve.Flow
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # The maximal geodesic with prescribed initial data
 
 This file turns the maximal-interval description of geodesic existence into a canonical curve.
 The maximal geodesic through `p` with initial velocity `v` is the base projection of the maximal
-integral curve of the geodesic spray through `(p, v)`.  Its integral-curve domain is proved to be
-exactly `geodesicInterval I M p v`, so the projected curve is a geodesic with the prescribed
-initial data on the whole of that interval.
+integral curve of the geodesic spray through `(p, v)`. With zero initial velocity it is constant,
+even on manifolds with boundary or without the Hausdorff property. For a boundaryless model,
+the integral-curve domain is exactly `geodesicInterval I M p v`. On a Hausdorff manifold with
+this model the projected curve is a geodesic with the prescribed initial data on that interval.
 
-The definition is total and takes the value `p` outside its natural domain.  Mathematical uses of
-the curve therefore carry membership in `geodesicInterval`; this is the domain discipline needed
-to define the Riemannian exponential map by evaluation at time one.
+For a boundaryless model the total curve takes the value `p` outside `geodesicInterval`.
+The Riemannian exponential map evaluates this curve at time one.
 
 ## Main definitions and results
 
 * `TauCeti.Manifold.maximalGeodesic` is the chosen maximal geodesic with prescribed initial data.
 * `TauCeti.Manifold.maximalGeodesic_def` identifies it with the base projection of the maximal
   integral curve of the geodesic spray.
+* `TauCeti.Manifold.maximalGeodesic_zero_velocity` identifies the geodesic with zero initial
+  velocity as the constant curve.
 * `TauCeti.Manifold.maximalIntegralCurveInterval_geodesicSpray` identifies the two independently
   defined maximal domains.
 * `TauCeti.Manifold.isGeodesicCurveOnFrom_maximalGeodesic` gives the geodesic equation and initial
@@ -93,6 +97,35 @@ theorem maximalGeodesic_congr {q p : M} (h : q = p) {w : TangentSpace I q}
     maximalGeodesic I M q w t = maximalGeodesic I M p v t := by
   subst h hw
   rfl
+
+/-- The maximal geodesic starts at its prescribed base point. -/
+@[simp] theorem maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
+    maximalGeodesic I M p v 0 = p := by
+  rw [maximalGeodesic_def, maximalIntegralCurve_zero]
+
+/-- The maximal geodesic with zero initial velocity is the constant curve. -/
+@[simp] theorem maximalGeodesic_zero_velocity (p : M) :
+    maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
+  have hconst := isMIntegralCurve_const (geodesicSpray_zero (I := I) (M := M) p)
+  funext t
+  rw [maximalGeodesic_def]
+  -- Work with the integral curve chosen at this time. The choices need not be coherent
+  -- on a non-Hausdorff manifold.
+  obtain ⟨γ, a, b, hγ, hγ₀, h₀, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
+    (show t ∈ maximalIntegralCurveInterval (geodesicSpray I M) (TotalSpace.mk' E p 0) from
+      hconst.maximalIntegralCurveInterval_eq_univ rfl ▸ mem_univ t)
+  -- Local uniqueness makes the times of agreement with the stationary point open.
+  -- Singletons in the tangent bundle are closed, so agreement persists on the interval.
+  have : T1Space (TangentBundle I M) := I.tangent.t1Space _
+  have hstay : γ t = γ 0 := by
+    refine isPreconnected_Ioo.eqOn_const_of_eventually_eq h₀
+      (fun u hu ↦ (hγ.continuousWithinAt hu).continuousAt (isOpen_Ioo.mem_nhds hu)) ?_ ht
+    intro u hu he
+    rw [hγ₀]
+    have hlocal := hγ.eventuallyEq_of_isPreconnected (hconst.isMIntegralCurveOn _)
+      isPreconnected_Ioo hu contMDiff_one_geodesicSpray.contMDiffAt (he.trans hγ₀)
+    rwa [nhdsWithin_eq_nhds.2 (isOpen_Ioo.mem_nhds hu)] at hlocal
+  rw [heq, hstay, hγ₀]
 
 variable [I.Boundaryless]
 
@@ -178,12 +211,6 @@ theorem isGeodesicCurveOnFrom_maximalGeodesic (p : M) (v : TangentSpace I p) :
   unfold maximalGeodesic
   simpa only [curveVelocityLiftWithin_apply] using hlift.symm.trans hz0
 
-omit [I.Boundaryless] [T2Space M] in
-/-- The maximal geodesic starts at its prescribed base point. -/
-@[simp] theorem maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
-    maximalGeodesic I M p v 0 = p := by
-  rw [maximalGeodesic, maximalIntegralCurve_zero]
-
 /-- The velocity of a maximal geodesic at zero is its prescribed initial velocity. -/
 @[simp]
 theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
@@ -228,27 +255,6 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
   simpa only [comp_apply, sub_add_cancel] using
     (hγ.isGeodesicCurveOnFrom_comp_add_const hτ).eqOn_maximalGeodesic
       ⟨sub_lt_sub_right ht.1 τ, sub_lt_sub_right ht.2 τ⟩
-
-/-- The maximal geodesic with zero initial velocity is the constant curve. -/
-@[simp] theorem maximalGeodesic_zero_velocity (p : M) :
-    maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
-  have hconst : IsMIntegralCurve
-      (fun _ : ℝ ↦ TotalSpace.mk' E p (0 : TangentSpace I p)) (geodesicSpray I M) :=
-    isMIntegralCurve_const (geodesicSpray_zero (I := I) (M := M) p)
-  have hdomain : maximalIntegralCurveInterval (geodesicSpray I M)
-      (TotalSpace.mk' E p (0 : TangentSpace I p)) = univ :=
-    (maximalIntegralCurveInterval_eq_univ_iff
-      (contMDiff_one_geodesicSpray (I := I) (M := M))).2 ⟨_, rfl, hconst⟩
-  have hmax : IsMIntegralCurve
-      (maximalIntegralCurve (geodesicSpray I M) (TotalSpace.mk' E p (0 : TangentSpace I p)))
-      (geodesicSpray I M) :=
-    isMIntegralCurve_maximalIntegralCurve_of_eq_univ
-      (contMDiff_one_geodesicSpray (I := I) (M := M)) hdomain
-  have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless
-    (contMDiff_one_geodesicSpray (I := I) (M := M)) hmax hconst
-    maximalIntegralCurve_zero
-  funext t
-  exact congrArg TotalSpace.proj (congrFun heq t)
 
 /-- Rescaling the initial velocity rescales time along the maximal geodesic, whenever the displayed
 time belongs to the corresponding maximal interval. -/

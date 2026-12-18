@@ -22,10 +22,10 @@ a tangent vector `v ∈ T_p M` to the point reached at time `1` by the maximal g
 with velocity `v`.  Its natural domain is the set of `v` whose maximal geodesic interval contains
 `1`.
 
-The map is defined as a total function which takes the junk value `p` outside its natural domain;
-every theorem about its mathematical value carries the corresponding domain hypothesis.  The
-homogeneity of maximal geodesics turns into the two basic facts relating the exponential map to
-geodesics: `t` lies in the maximal interval of `v` exactly when `t • v` lies in the domain, and
+The map sends the zero vector to `p`, including on manifolds with boundary and without any
+Hausdorff assumption. For a boundaryless model it takes the junk value `p` outside its natural
+domain. Homogeneity relates the exponential map to maximal geodesics.
+A time `t` lies in the maximal interval of `v` exactly when `t • v` lies in the domain, and
 then `exp_p (t • v)` is the maximal geodesic at time `t`.  In particular the domain is star-shaped
 at `0`.  Smooth dependence of the maximal geodesic flow shows that the tangent vectors `z ∈ T_x M`
 with `z` in the domain of `exp_x` form an open subset of the tangent bundle, on which
@@ -150,14 +150,14 @@ theorem riemannianExp_congr {q p : M} (h : q = p) {w : TangentSpace I q}
 theorem zero_mem_expDomain (p : M) : (0 : TangentSpace I p) ∈ expDomain I M p := by
   simp only [mem_expDomain_iff, geodesicInterval_zero, mem_univ]
 
+/-- The exponential map sends the zero vector to the base point. -/
+@[simp] theorem riemannianExp_zero (p : M) :
+    riemannianExp I M p 0 = p := by
+  rw [riemannianExp_def, maximalGeodesic_zero_velocity]
+
 section Boundaryless
 
 variable [I.Boundaryless]
-
-/-- The exponential map sends the zero vector to the base point. -/
-@[simp] theorem riemannianExp_zero [T2Space M] (p : M) :
-    riemannianExp I M p 0 = p := by
-  simp [riemannianExp_def]
 
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
@@ -567,7 +567,9 @@ theorem radialVariation_eq_maximalGeodesic
     F u = maximalGeodesic I M p (v + u • w) :=
   funext fun t ↦ (hF u t).trans (riemannianExp_smul p (v + u • w) t)
 
-omit [I.Boundaryless] [T2Space M] in
+section
+omit [I.Boundaryless] [T2Space M]
+
 /-- The central curve of the radial variation is the radial geodesic `t ↦ exp_p (t • v)`. -/
 theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) :
     F 0 = fun t : ℝ ↦ riemannianExp I M p (t • v) :=
@@ -577,6 +579,8 @@ theorem radialVariation_zero (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t
 theorem radialVariation_apply_zero
     (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) (u : ℝ) : F u 0 = p := by
   rw [hF, zero_smul, riemannianExp_zero]
+
+end
 
 /-- The radial variation is smooth at every parameter pair whose radial vector lies in the natural
 domain of the exponential map. -/

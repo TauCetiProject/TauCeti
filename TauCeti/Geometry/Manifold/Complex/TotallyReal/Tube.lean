@@ -110,21 +110,15 @@ theorem mem_normalExpDomain (p : TangentBundle I' N) :
 /-- The zero section lies in the natural domain of the `J`-normal exponential. -/
 theorem zeroSection_mem_normalExpDomain (y : N) :
     zeroSection F (TangentSpace I' (M := N)) y ∈ J.normalExpDomain ι := by
-  -- The fibre value of the zero section is the zero of the fibre over its projection, which is
-  -- only definitionally the fibre over `y`; restate it over `y` so that `map_zero` applies.
-  change J (ι y) (mfderiv I' I ι y 0) ∈ Manifold.expDomain I M (ι y)
-  simp
+  simp only [mem_normalExpDomain, zeroSection_snd, map_zero, Manifold.zero_mem_expDomain]
 
-variable [I.Boundaryless] [T2Space M] in
 /-- **The tube sends the zero section to the submanifold.** -/
 @[simp]
 theorem normalExp_zeroSection (y : N) :
     J.normalExp ι (zeroSection F (TangentSpace I' (M := N)) y) = ι y := by
-  -- As above, restate the fibre value of the zero section over `y`.
-  change Manifold.riemannianExp I M (ι y) (J (ι y) (mfderiv I' I ι y 0)) = ι y
-  simp
+  simp only [normalExp_apply, zeroSection_snd, map_zero, Manifold.riemannianExp_zero]
+  rw [zeroSection_proj]
 
-variable [I.Boundaryless] [T2Space M] in
 /-- The tube composed with the zero section is the map itself. -/
 @[simp]
 theorem normalExp_comp_zeroSection :

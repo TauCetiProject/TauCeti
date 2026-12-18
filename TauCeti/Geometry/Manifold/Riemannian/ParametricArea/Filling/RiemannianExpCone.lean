@@ -68,7 +68,7 @@ theorem riemannianExpCone_def (p : M) (U : Set (TangentSpace I p))
 
 /-- The centre of the cone maps to the base point of the exponential. -/
 @[simp]
-theorem riemannianExpCone_zero [I.Boundaryless] [T2Space M] (p : M) (U : Set (TangentSpace I p))
+theorem riemannianExpCone_zero (p : M) (U : Set (TangentSpace I p))
     (γ : sphere (0 : ℂ) 1 → M) :
     riemannianExpCone I p U γ 0 = p := by
   rw [riemannianExpCone_def, Function.comp_apply, sphereCone_zero, riemannianExp_zero]

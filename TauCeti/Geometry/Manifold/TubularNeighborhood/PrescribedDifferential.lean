@@ -207,10 +207,12 @@ private theorem contMDiffOn_transportedNormalExp
   exact Manifold.contMDiffOn_riemannianExp_tangentBundle.comp
     (contMDiff_transportedNormalVector i hn A hdim hg hA).contMDiffOn fun _ hp ↦ hp
 
+section
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [IsManifold I ∞ Q] [IsManifold J ∞ M]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] [K.Boundaryless]
-  [T2Space N] in
+  [T2Space N]
+
 /-- The transported normal exponential is the fibrewise exponential of `A` composed with the
 orthogonal representative of a normal vector. -/
 private theorem transportedNormalExp_eq :
@@ -220,9 +222,6 @@ private theorem transportedNormalExp_eq :
   funext p
   rw [ContinuousLinearMap.comp_apply, transportedNormalExp]
 
-omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
 /-- The transported normal exponential sends the zero section to `g`. -/
 private theorem transportedNormalExp_zeroSection (q : Q) :
     transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =
@@ -230,6 +229,8 @@ private theorem transportedNormalExp_zeroSection (q : Q) :
   rw [transportedNormalExp_eq]
   exact Bundle.riemannianExp_fiberwise_zeroSection
     (fun q ↦ (A q).comp (i.normalRepresentative q hn)) q
+
+end
 
 /-- Under the splitting of the tangent space along the zero section, the differential of the
 transported normal exponential sends `(u, n)` to `d g u + A n`, the normal class `n` being read

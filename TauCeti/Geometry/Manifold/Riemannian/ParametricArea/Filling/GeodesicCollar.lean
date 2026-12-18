@@ -92,7 +92,7 @@ theorem geodesicCollar_apply_of_ne_zero (r : ℝ) (u v : sphere (0 : F) 1 → M)
 
 /-- The inner trace of the geodesic collar is the first sphere map. -/
 @[simp]
-theorem geodesicCollar_half_smul [I.Boundaryless] [T2Space M]
+theorem geodesicCollar_half_smul
     (r : ℝ) (u v : sphere (0 : F) 1 → M)
     (p : sphere (0 : F) 1) : geodesicCollar I r u v ((2 : ℝ)⁻¹ • (p : F)) = u p := by
   rw [← one_div]

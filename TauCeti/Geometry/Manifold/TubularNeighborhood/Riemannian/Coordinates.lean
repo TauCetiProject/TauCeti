@@ -110,14 +110,13 @@ theorem exists_partialDiffeomorph_normalExp_subset [SecondCountableTopology N] [
     (f.isOpen_normalExpDomain hn hdim) (f.zeroSection_mem_normalExpDomain hn) hO
     (by rwa [hcore]) (by rw [hcore]; exact f.isEmbedding.isInducing)
 
-omit [ENat.LEInfty m] [IsManifold I (m + 1) M] [I.Boundaryless] in
+omit [ENat.LEInfty m] [IsManifold I (m + 1) M] [I.Boundaryless] [J.Boundaryless] [T2Space N] in
 /-- The radial compression step of the Riemannian tubular neighbourhood theorem: a partial
 diffeomorphism extending the normal exponential on a neighbourhood of the zero section, with
 target in `O`, is precomposed with a fibrewise radial compression to give a diffeomorphism
 of the whole normal bundle onto an open subset of `O`. -/
 private theorem exists_diffeomorph_normalBundle_of_partialDiffeomorph
-    [IsManifold I ∞ M] [T2Space M]
-    [SecondCountableTopology M] [LocallyCompactSpace M]
+    [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
     (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) {O : Set N} :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
@@ -148,39 +147,18 @@ private theorem exists_diffeomorph_normalBundle_of_partialDiffeomorph
   let : IsContMDiffRiemannianBundle I ∞ P ν := Bundle.instIsContMDiffRiemannianBundle g
   obtain ⟨W₀, hW₀, Φ₀, -, hzero₀⟩ := TauCeti.exists_diffeomorph_subset_zeroSection
     (I := I) (n := ⊤) (F := P) (V := ν) Ψ.open_source hzero
-  have hW₀src : ∀ p ∈ W₀, p ∈ Ψ.source := fun p hp => hW₀ hp
-  let W : TopologicalSpace.Opens N :=
-    ⟨Ψ '' W₀, Ψ.toOpenPartialHomeomorph.isOpen_image_of_subset_source W₀.isOpen hW₀⟩
-  have hWt : ∀ y ∈ W, y ∈ Ψ.target := by
-    rintro _ ⟨w, hw, rfl⟩
-    exact Ψ.map_source (hW₀src w hw)
-  have hsymm : ∀ y ∈ W, Ψ.symm y ∈ W₀ := by
-    rintro _ ⟨w, hw, rfl⟩
-    simpa [Ψ.left_inv (hW₀src w hw)] using hw
-  let Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W :=
-    { toFun := fun p => ⟨Ψ (Φ₀ p), Φ₀ p, (Φ₀ p).property, rfl⟩
-      invFun := fun y => Φ₀.symm ⟨Ψ.symm y, hsymm y y.property⟩
-      left_inv := fun p => by
-        have := Ψ.left_inv (hW₀src _ (Φ₀ p).property)
-        simp [this]
-      right_inv := fun y => by
-        obtain ⟨y, w, hw, rfl⟩ := y
-        refine Subtype.ext ?_
-        simp only [Φ₀.apply_symm_apply]
-        exact Ψ.right_inv (hWt _ ⟨w, hw, rfl⟩)
-      contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff W _).mp
-        (Ψ.contMDiffOn.comp_contMDiff (contMDiff_subtypeVal.comp Φ₀.contMDiff)
-          fun p => hW₀src _ (Φ₀ p).property)
-      contMDiff_invFun := Φ₀.contMDiff_invFun.comp
-        ((TauCeti.ContMDiff.subtypeVal_comp_iff W₀ _).mp
-          (Ψ.symm.contMDiffOn.comp_contMDiff contMDiff_subtypeVal
-            fun y => hWt y y.property)) }
-  refine ⟨W, fun y hy => htarget (hWt y hy), Φ, fun x => ?_⟩
-  -- the value of `Φ` is the `toFun` field above, so this holds by `rfl`
-  have hΦ : ((Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : W) : N) =
-      Ψ (Φ₀ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)).val := rfl
-  rw [hΦ, hzero₀]
-  exact (congrFun hΨ _).trans (f.normalExp_zeroSection hn x)
+  -- Restrict the partial diffeomorphism to the compressed bundle, then compose with Φ₀.
+  have hloc : IsLocalDiffeomorph (I.prod 𝓘(ℝ, P)) J ∞ (fun z : W₀ ↦ Ψ z) :=
+    fun z ↦ (TauCeti.isLocalDiffeomorph_subtype_val _).comp
+      (hg := Ψ.isLocalDiffeomorphAt _ _ _ (hW₀ z.property))
+  have hinj : Injective (fun z : W₀ ↦ Ψ z) := fun z w he ↦
+    Subtype.ext (Ψ.toPartialEquiv.injOn (hW₀ z.property) (hW₀ w.property) he)
+  refine ⟨hloc.image, ?_, Φ₀.trans (hloc.diffeomorphOfInjective hinj), fun x ↦ ?_⟩
+  · rintro _ ⟨z, rfl⟩
+    exact htarget (Ψ.map_source (hW₀ z.property))
+  · rw [Diffeomorph.coe_trans, comp_apply, IsLocalDiffeomorph.coe_diffeomorphOfInjective_apply,
+      hzero₀]
+    exact (congrFun hΨ _).trans (f.normalExp_zeroSection hn x)
 
 omit [ENat.LEInfty m] [IsManifold I (m + 1) M] in
 /-- **Smooth Riemannian tubular neighbourhood theorem.** The entire intrinsic normal bundle
