@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.DividedPowers.Padic
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import TauCeti.Data.ZMod.Nilpotent
+public import TauCeti.RingTheory.DividedPowers.Compatibility
 import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 
 /-!
@@ -47,8 +48,11 @@ PD-nilpotence classification of `PadicInt.dividedPowers p` and `ZMod.dividedPowe
   digit sum `(Nat.digits 2 n).sum`.
 * `ZMod.toZModPow_isDPMorphism`, `ZMod.dividedPowers_dpow_p`, and `ZMod.dividedPowers_unique`:
   compatibility, evaluation on `(p)`, and uniqueness of `ZMod.dividedPowers p e`.
-* `ZMod.dividedPowers_two_two_ne_ofSquareZero`: on `(2) ⊂ ZMod 4`, `ZMod.dividedPowers 2 2`
-  differs from `DividedPowers.OfSquareZero.dividedPowers`.
+* `ZMod.isCompatibleWith_iff_eq_dividedPowers`: `ZMod.dividedPowers p e` is the only divided power
+  structure on `(p) ⊂ ZMod (p ^ e)` compatible with `PadicInt.dividedPowers p`.
+* `ZMod.dividedPowers_two_two_ne_ofSquareZero`, `ZMod.not_isCompatibleWith_ofSquareZero`: on
+  `(2) ⊂ ZMod 4`, `ZMod.dividedPowers 2 2` differs from `DividedPowers.OfSquareZero.dividedPowers`,
+  and the latter is not compatible with `PadicInt.dividedPowers 2`.
 
 ## References
 
@@ -221,6 +225,21 @@ theorem dividedPowers_unique (hquot : DividedPowers (Ideal.span {(p : ZMod (p ^ 
     (map_span_p_toZModPow p e).symm
     (PadicInt.isSubDPIdeal_ker_toZModPow_inf p e) hquot hm
 
+/-- A divided power structure on `(p) ⊂ ZMod (p ^ e)` is compatible with `PadicInt.dividedPowers p`
+along `PadicInt.toZModPow e` if and only if it is `ZMod.dividedPowers p e`. -/
+theorem isCompatibleWith_iff_eq_dividedPowers
+    (δ : DividedPowers (Ideal.span {(p : ZMod (p ^ e))})) :
+    δ.IsCompatibleWith (PadicInt.dividedPowers p) (PadicInt.toZModPow e) ↔
+      δ = ZMod.dividedPowers p e :=
+  DividedPowers.isCompatibleWith_iff_eq_of_map_eq (toZModPow_isDPMorphism p e)
+    (map_span_p_toZModPow p e)
+
+/-- `ZMod.dividedPowers p e` is compatible with `PadicInt.dividedPowers p` along
+`PadicInt.toZModPow e`. -/
+theorem dividedPowers_isCompatibleWith :
+    (ZMod.dividedPowers p e).IsCompatibleWith (PadicInt.dividedPowers p) (PadicInt.toZModPow e) :=
+  (isCompatibleWith_iff_eq_dividedPowers p e _).mpr rfl
+
 end Canonical
 
 section PrimeTwo
@@ -256,6 +275,16 @@ theorem dividedPowers_two_two_ne_ofSquareZero
     exact DividedPowers.OfSquareZero.dpow_of_two_le _ le_rfl 2
   rw [dividedPowers_two_dpow_two] at h0
   exact absurd h0 (by decide)
+
+/-- On the square-zero ideal `(2) ⊂ ZMod (2 ^ 2)` (`ℤ/4ℤ`), the divided powers
+`DividedPowers.OfSquareZero.dividedPowers` (with `γ₂(2) = 0`) are not compatible with
+`PadicInt.dividedPowers 2` along `PadicInt.toZModPow 2`, although `ZMod.dividedPowers 2 2` is. -/
+theorem not_isCompatibleWith_ofSquareZero
+    [DecidablePred fun x : ZMod (2 ^ 2) ↦ x ∈ Ideal.span {((2 : ℕ) : ZMod (2 ^ 2))}] :
+    ¬ (DividedPowers.OfSquareZero.dividedPowers (I := Ideal.span {((2 : ℕ) : ZMod (2 ^ 2))})
+        (by simpa only [Nat.cast_ofNat] using ZMod.span_natCast_pow_eq_zero (p := 2) (n := 2))
+      ).IsCompatibleWith (PadicInt.dividedPowers 2) (PadicInt.toZModPow 2) := fun h ↦
+  dividedPowers_two_two_ne_ofSquareZero ((isCompatibleWith_iff_eq_dividedPowers 2 2 _).mp h).symm
 
 end PrimeTwo
 
