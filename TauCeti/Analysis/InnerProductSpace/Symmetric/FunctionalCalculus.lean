@@ -44,6 +44,8 @@ calculus of a Hermitian matrix.
   `LinearMap.IsSymmetric.cfc_id`, `LinearMap.IsSymmetric.cfc_add`,
   `LinearMap.IsSymmetric.cfc_mul`, `LinearMap.IsSymmetric.cfc_pow`,
   `LinearMap.IsSymmetric.cfc_comp`: the algebraic laws of the calculus.
+* `LinearMap.IsSymmetric.cfc_eq_cfc_sq`: `f(T) = (s ↦ f (s²))(S)` for a symmetric `S` with
+  `S S = T`.
 * `LinearMap.IsSymmetric.cfc_eq_comp_cfc_div`: `f(T) = T g(T)` for `g t = f t / t` when
   `f 0 = 0`.
 * `LinearMap.IsSymmetric.isPositive_cfc_iff`: `f(T)` is positive if and only if `f` is
@@ -221,6 +223,18 @@ theorem cfc_comp (hT : T.IsSymmetric) (f g : ℝ → ℝ) :
   ((hT.eq_cfc_iff _).mpr fun _ _ hx ↦
     (hT.isSymmetric_cfc f).cfc_apply_of_apply_eq_smul g
       (hT.cfc_apply_of_apply_eq_smul f hx)).symm
+
+/-- A function of a square is a function of the symmetric operator squared: if `S` is symmetric
+and `S S = T`, then `f(T) = (s ↦ f (s²))(S)`. -/
+theorem cfc_eq_cfc_sq {S : E →ₗ[𝕜] E} (hS : S.IsSymmetric) (hT : T.IsSymmetric)
+    (h : S ∘ₗ S = T) (f : ℝ → ℝ) :
+    hT.cfc f = hS.cfc (fun s ↦ f (s ^ 2)) := by
+  -- `(s ↦ s²)(S) = S S = T`, so `f(T)` is `f` applied to the calculus `(s ↦ s²)(S)`.
+  have hsq : hS.cfc (_root_.id ^ 2) = T := by rw [hS.cfc_pow, hS.cfc_id, sq, mul_eq_comp, h]
+  have key : ∀ {T' : E →ₗ[𝕜] E} (hT' : T'.IsSymmetric), T' = T → hT'.cfc f = hT.cfc f := by
+    rintro _ _ rfl
+    rfl
+  exact (key _ hsq).symm.trans (hS.cfc_comp (_root_.id ^ 2) f).symm
 
 /-- A linear map intertwining two symmetric operators intertwines their functional calculi:
 if `S T = T' S`, then `S f(T) = f(T') S`. -/

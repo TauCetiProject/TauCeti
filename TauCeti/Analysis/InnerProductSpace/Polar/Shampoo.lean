@@ -49,7 +49,8 @@ two one-sided forms are stated with Mathlib's `cfc` only.
   `LinearMap.cfc_comp_comp_cfc_eq_toContinuousLinearMap_polarFactor`: `f(A A†) A g(A† A) = U`
   whenever `f t g t = (√t)⁻¹` for `t > 0`.
 * `LinearMap.shampoo_eq_polarFactor`: the Shampoo identity `φ(A A†) A φ(A† A) = U`.
-* `LinearMap.cfc_inv_sqrt_comp_eq_polarFactor`, `LinearMap.comp_cfc_inv_sqrt_eq_polarFactor`:
+* `LinearMap.cfc_inv_sqrt_comp_eq_toContinuousLinearMap_polarFactor`,
+  `LinearMap.comp_cfc_inv_sqrt_eq_toContinuousLinearMap_polarFactor`:
   the one-sided forms `ψ(A A†) A = U` and `A ψ(A† A) = U`.
 
 ## References
@@ -132,7 +133,7 @@ variable [CompleteSpace E] [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ �
 
 /-- **Right preconditioning gives the polar factor:** `A ψ(A† A) = U` for
 `ψ(t) = (√t)⁻¹`, which is `t^(-1/2)` for `t > 0` and `0` for `t ≤ 0`. -/
-theorem comp_cfc_inv_sqrt_eq_polarFactor (A : E →ₗ[𝕜] F) :
+theorem comp_cfc_inv_sqrt_eq_toContinuousLinearMap_polarFactor (A : E →ₗ[𝕜] F) :
     toContinuousLinearMap A ∘L cfc (fun t ↦ (√t)⁻¹) (toContinuousLinearMap (A.adjoint ∘ₗ A)) =
       toContinuousLinearMap A.polarFactor := by
   rw [← (isSymmetric_adjoint_comp_self A).toContinuousLinearMap_cfc,
@@ -171,7 +172,7 @@ theorem shampoo_eq_polarFactor (A : E →ₗ[𝕜] F) :
 omit [CompleteSpace E] [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- **Left preconditioning gives the polar factor:** `ψ(A A†) A = U` for
 `ψ(t) = (√t)⁻¹`, which is `t^(-1/2)` for `t > 0` and `0` for `t ≤ 0`. -/
-theorem cfc_inv_sqrt_comp_eq_polarFactor (A : E →ₗ[𝕜] F) :
+theorem cfc_inv_sqrt_comp_eq_toContinuousLinearMap_polarFactor (A : E →ₗ[𝕜] F) :
     cfc (fun t ↦ (√t)⁻¹) (toContinuousLinearMap (A ∘ₗ A.adjoint)) ∘L toContinuousLinearMap A =
       toContinuousLinearMap A.polarFactor := by
   rw [← (isSymmetric_self_comp_adjoint A).toContinuousLinearMap_cfc,
