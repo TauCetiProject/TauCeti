@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Projection
@@ -23,6 +24,10 @@ are central, so `p_𝔷 ⁅x, y⁆ = 0` and `⁅x, p_𝔷 y⁆ = 0`. Every Lie a
 preserves both the centre and the derived algebra, and hence commutes with the projection,
 `p_𝔷 (e x) = e (p_𝔷 x)` (`LieAlgebra.centerProjection_map`).
 
+Against a central element `z`, an invariant bilinear form `Φ`, `Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆`, only
+sees the central part, `Φ (p_𝔷 x) z = Φ x z`
+(`LieAlgebra.apply_centerProjection_left_of_mem_center`).
+
 ## Main definitions
 
 * `LieAlgebra.centerProjection`: the projection `p_𝔷` of `L` onto its centre along `[L, L]`.
@@ -37,6 +42,8 @@ preserves both the centre and the derived algebra, and hence commutes with the p
 * `LieAlgebra.centerProjection_map`: `p_𝔷` commutes with every Lie algebra automorphism.
 * `LieAlgebra.apply_centerProjection_of_forall_apply_lie_eq_zero`: a linear map killing brackets
   takes the same value on `x` and on `p_𝔷 x`.
+* `LieAlgebra.apply_centerProjection_left_of_mem_center`: `Φ (p_𝔷 x) z = Φ x z` for an invariant
+  bilinear form `Φ` and a central `z`.
 
 ## References
 
@@ -123,5 +130,16 @@ theorem centerProjection_map (e : L ≃ₗ⁅R⁆ L) (x : L) :
   · -- `e` maps the derived algebra onto the derived algebra.
     rw [LieSubmodule.mem_toSubmodule, ← LieIdeal.derivedSeries_map_eq 1 e.surjective]
     exact LieIdeal.mem_map hy
+
+/-- **An invariant form only sees the central part against central elements**: if
+`Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆` for all `x`, `y`, `z`, then `Φ (p_𝔷 x) z = Φ x z` for every central
+`z`. -/
+theorem apply_centerProjection_left_of_mem_center {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (x : L) {z : L} (hz : z ∈ center R L) :
+    Φ (centerProjection h x) z = Φ x z :=
+  -- `Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆ = 0`, as `z` is central.
+  apply_centerProjection_of_forall_apply_lie_eq_zero h (f := Φ.flip z) (fun x y ↦ by
+    rw [LinearMap.BilinForm.flip_apply, hΦ, (LieModule.mem_maxTrivSubmodule R _ _ _).1 hz x,
+      map_zero, neg_zero]) x
 
 end LieAlgebra
