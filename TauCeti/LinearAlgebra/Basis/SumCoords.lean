@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Defs
-public import Mathlib.LinearAlgebra.Span.Defs
-import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+import Mathlib.LinearAlgebra.AffineSpace.Independent
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The sum of the coordinates in a basis
@@ -25,6 +25,8 @@ its image and kernel.
   regular element of the scalars.
 * `Module.Basis.ker_sumCoords_eq_span`: the kernel of the coordinate sum is spanned by the
   differences of the basis vectors from a fixed one.
+* `Module.Basis.sumCoordsKerBasis`: omitting the zero difference gives a basis of the kernel
+  over any ring.
 -/
 
 public section
@@ -72,5 +74,31 @@ theorem ker_sumCoords_eq_span [Ring R] [AddCommGroup M] [Module R M] (b : Basis 
     simp [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum, hv]
   · rintro _ ⟨i, rfl⟩
     simp [-coe_sumCoords, sumCoords_self_apply]
+
+variable [Ring R] [AddCommGroup M] [Module R M] (b : Basis ι R M)
+
+/-- The basis of the kernel of the coordinate sum given by the differences `b i - b i₀`
+for `i ≠ i₀`. -/
+noncomputable def sumCoordsKerBasis (i₀ : ι) :
+    Basis {i : ι // i ≠ i₀} R (LinearMap.ker b.sumCoords) := by
+  have hi := (affineIndependent_iff_linearIndependent_vsub R b i₀).mp
+    (b.linearIndependent.affineIndependent R)
+  refine ofSpanEq hi ?_
+  rw [← vectorSpan_range_eq_span_range_vsub_right_ne R b i₀,
+    vectorSpan_range_eq_span_range_vsub_right R b i₀]
+  exact (b.ker_sumCoords_eq_span i₀).symm
+
+/-- Each kernel basis vector is the corresponding difference in the ambient module. -/
+@[simp]
+theorem coe_sumCoordsKerBasis_apply (i₀ : ι) (i : {i : ι // i ≠ i₀}) :
+    (b.sumCoordsKerBasis i₀ i : M) = b i - b i₀ := by
+  simp [sumCoordsKerBasis]
+
+/-- The kernel of the coordinate sum is free, even for an empty basis. -/
+instance : Module.Free R (LinearMap.ker b.sumCoords) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · have : Subsingleton M := b.repr.injective.subsingleton
+    infer_instance
+  · exact Module.Free.of_basis (b.sumCoordsKerBasis hι.some)
 
 end Module.Basis

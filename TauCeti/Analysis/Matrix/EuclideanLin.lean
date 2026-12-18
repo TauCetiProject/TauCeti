@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The map of a matrix on Euclidean space
@@ -61,6 +62,7 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `TauCeti.inner_self_toEuclideanLin_diagonal_apply` — the quadratic form `⟪x, diag(w) x⟫` of
   `diag(w)` is `∑ᵢ |xᵢ|² wᵢ`; for real weights the real part of `⟪diag(w) x, x⟫` is the same sum
   (`Matrix.re_inner_toEuclideanLin_diagonal_apply_self`);
+* `Matrix.inner_toEuclideanLin_smul_one_inv` — the quadratic form of `(c I)⁻¹` is `‖x‖² / c`;
 * `Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec` — for a real matrix `A`, the form
   `⟪A x, x⟫` on Euclidean space is the coordinate dot product `xᵀAx`;
 * `Matrix.innerSL_toLp_row_apply` — the inner product with the row `W j` of a real matrix is the
@@ -94,7 +96,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   (`Matrix.UnitaryGroup.det_toLinearIsometryEquiv`) and is continuous, with continuous inverse
   isometries, for the operator-norm topology
   (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv`,
-  `Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm`), and its action on the unit
+  `Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm`), hence at each fixed vector
+  (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply`), and its action on the unit
   sphere is jointly continuous
   (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_smul_unitSphere`);
 * `Matrix.UnitaryGroup.ofLinearIsometryEquiv` — the inverse group isomorphism, taking a linear
@@ -257,6 +260,13 @@ theorem _root_.TauCeti.inner_self_toEuclideanLin_diagonal_apply (w : ι → 𝕜
   simp only [toLpLin_apply, PiLp.inner_apply, mulVec_diagonal, RCLike.inner_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [mul_assoc, RCLike.mul_conj, mul_comm]
+
+/-- The quadratic form of the inverse of the scalar matrix `c I` is `x ↦ ‖x‖² / c`. This holds
+for every scalar `c`, since both sides vanish at `c = 0`. -/
+theorem inner_toEuclideanLin_smul_one_inv (c : 𝕜) (x : EuclideanSpace 𝕜 ι) :
+    ⟪x, (c • (1 : Matrix ι ι 𝕜))⁻¹.toEuclideanLin x⟫_𝕜 = (‖x‖ : 𝕜) ^ 2 / c := by
+  rw [nonsing_inv_smul, inv_one, map_smul, toLpLin_one, LinearMap.smul_apply, LinearMap.id_apply,
+    inner_smul_right, inner_self_eq_norm_sq_to_K, div_eq_inv_mul]
 
 /-- For real weights `w`, the real part of `⟪diag(w) x, x⟫`, with the operator in the first slot
 of the inner product, is `∑ᵢ |xᵢ|² wᵢ`. It agrees with the real part of the quadratic form
@@ -673,6 +683,14 @@ theorem UnitaryGroup.continuous_toLinearIsometryEquiv :
   refine (continuous_toEuclideanCLM.comp continuous_subtypeVal).congr fun A ↦ ?_
   ext x
   simp
+
+/-- The image of a fixed vector under the linear isometry of a unitary matrix depends continuously
+on the matrix. -/
+theorem UnitaryGroup.continuous_toLinearIsometryEquiv_apply (x : EuclideanSpace 𝕜 ι) :
+    Continuous fun A : unitaryGroup ι 𝕜 ↦ UnitaryGroup.toLinearIsometryEquiv A x := by
+  simpa only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    using (UnitaryGroup.continuous_toLinearIsometryEquiv (ι := ι) (𝕜 := 𝕜)).clm_apply
+      (continuous_const (y := x))
 
 /-- The inverse of the linear isometry of a unitary matrix depends continuously on the matrix, for
 the subspace topology on the unitary group and the operator-norm topology. -/

@@ -42,6 +42,8 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
   and their `H⁽²⁾` analogues: DLMF 10.6.1.
 * `Complex.besselJ_mul_deriv_hankelH1_sub`, `Complex.besselJ_mul_deriv_hankelH2_sub`,
   `Complex.hankelH1_mul_deriv_hankelH2_sub`: DLMF 10.5.3–10.5.5.
+* `Complex.hasDerivAt_hankelH1_div_besselJ`: the derivative of `H⁽¹⁾_ν / J_ν` away from zeros of
+  `J_ν` on the slit plane.
 
 ## References
 
@@ -272,6 +274,17 @@ theorem besselJ_mul_deriv_hankelH1_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlan
   rw [deriv_hankelH1 ν hz, deriv_besselJ ν hz]
   simp only [hankelH1_def]
   linear_combination I * besselJ_add_one_mul_besselY_sub ν z
+
+/-- The Wronskian (DLMF 10.5.3) gives `(H⁽¹⁾_ν / J_ν)′(z) = 2i / (π z J_ν(z)²)`
+on the slit plane wherever `J_ν(z) ≠ 0`. -/
+theorem hasDerivAt_hankelH1_div_besselJ (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
+    (hJ : besselJ ν z ≠ 0) :
+    HasDerivAt (fun w ↦ hankelH1 ν w / besselJ ν w) (2 * I / (π * z * besselJ ν z ^ 2)) z := by
+  have hH := (analyticOnNhd_hankelH1 ν z hz).differentiableAt.hasDerivAt
+  have hB := (analyticOnNhd_besselJ ν z hz).differentiableAt.hasDerivAt
+  refine (hH.div hB hJ).congr_deriv ?_
+  rw [mul_comm (deriv (hankelH1 ν) z), mul_comm (hankelH1 ν z),
+    besselJ_mul_deriv_hankelH1_sub ν hz, div_div]
 
 /-- **DLMF 10.5.4**, `𝒲{J_ν, H⁽²⁾_ν} = −2i/(πz)` on the slit plane. -/
 theorem besselJ_mul_deriv_hankelH2_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
