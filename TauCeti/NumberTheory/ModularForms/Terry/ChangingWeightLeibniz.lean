@@ -11,8 +11,9 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 /-!
 # Changing-weight Serre product jets
 
-The binomial convolution of two supplied Serre jet sequences is the Serre jet sequence of their
-product.  Holomorphy of every supplied jet is derived from holomorphy at order zero.
+Given two Serre jet sequences with holomorphic zeroth jets, their binomial convolution is the
+Serre jet sequence of their pointwise product. Holomorphy of every supplied jet follows from
+holomorphy at order zero.
 -/
 
 public section
@@ -46,8 +47,10 @@ theorem serreBinomialProduct_zero (F G : ℕ → ℍ → ℂ) :
     serreBinomialProduct F G 0 = F 0 * G 0 := by
   simp [serreBinomialProduct]
 
-/-- Mathlib's `Derivative.serreDerivative_mul` differentiates each summand, and
-`Finset.sum_choose_succ_mul` recombines the sums into the changing-weight recurrence. -/
+/-- The Serre derivative with parameter `a + b + 2 * (n : ℂ)` sends the order-`n` binomial
+product jet to the order-`n + 1` jet. The proof uses Mathlib's
+`Derivative.serreDerivative_mul` to differentiate each summand and
+`Finset.sum_choose_succ_mul` to recombine the resulting sums. -/
 theorem serreBinomialProduct_succ (a b : ℂ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
@@ -135,7 +138,8 @@ theorem serreBinomialProduct_fin_sum {s : ℕ} (c : Fin s → ℂ)
   intro i _
   ring
 
-/-- For integral initial weights the product jet has the exact integral weight at every step. -/
+/-- For integral `a` and `b`, the successor identity uses the complex cast of
+`a + b + 2 * (n : ℤ)` as its Serre derivative parameter. -/
 theorem serreBinomialProduct_succ_int (a b : ℤ) (F G : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hG0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G 0))
