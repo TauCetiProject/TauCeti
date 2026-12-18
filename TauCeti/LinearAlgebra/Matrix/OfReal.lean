@@ -32,7 +32,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one`: an orthogonal real matrix `O` satisfies
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
-* `Matrix.conjTranspose_map_ofReal`: a real matrix has `Xᴴ = Xᵀ` as a complex matrix.
+* `Matrix.conjTranspose_map_ofReal` and `Matrix.conjTranspose_map_ofReal_transpose`: on real
+  matrices the complex adjoint acts as the transpose.
 * `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
   unitary frame `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
@@ -108,6 +109,12 @@ theorem conjTranspose_map_ofReal (X : Matrix m n ℝ) :
     (X.map ((↑) : ℝ → ℂ))ᴴ = (X.map ((↑) : ℝ → ℂ))ᵀ := by
   ext i j
   simp
+
+/-- The complex adjoint of a real transpose recovers the original matrix. -/
+@[simp high]
+theorem conjTranspose_map_ofReal_transpose (X : Matrix m n ℝ) :
+    (Xᵀ.map ((↑) : ℝ → ℂ))ᴴ = X.map ((↑) : ℝ → ℂ) := by
+  rw [conjTranspose_map_ofReal, ← transpose_map, transpose_transpose]
 
 /-- **A unitary frame spans a Lagrangian.** If `X + i Y` is unitary, with `X` and `Y` real, then
 `Xᵀ Y = Yᵀ X`. -/
