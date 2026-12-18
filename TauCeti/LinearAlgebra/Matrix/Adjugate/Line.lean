@@ -152,7 +152,8 @@ theorem mem_submodule_adjugateLine_iff (v : Fin 2 → K) :
 /-- Multiplying a nonzero singular matrix `A` on the left by a matrix `B` does not change its
 adjugate line, as long as `B * A` is still nonzero: the image of `adj (B * A) = adj A * adj B`
 is contained in that of `adj A`, and both are lines. -/
-theorem adjugateLine_mul_left {B : Matrix (Fin 2) (Fin 2) K} (h0' : B * A ≠ 0) (hdet' : (B * A).det = 0) :
+theorem adjugateLine_mul_left {B : Matrix (Fin 2) (Fin 2) K} (h0' : B * A ≠ 0)
+    (hdet' : (B * A).det = 0) :
     (B * A).adjugateLine h0' hdet' = A.adjugateLine h0 hdet := by
   have hBA : LinearMap.range (adjugate (B * A)).mulVecLin ≤
       LinearMap.range (adjugate A).mulVecLin := by

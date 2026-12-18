@@ -42,8 +42,9 @@ determinant-`p` representative `M = γ g`, and `CongruenceSubgroup.diagCosetLine
 image of `adj(M)ᵀ` modulo `p`, a point of `ℙ¹(𝔽_p)`: the line through `(d, -b)` for
 `γ = [[a, b], [c, d]]` (`CongruenceSubgroup.diagCosetLine_mk_eq_adjugateLine`). Two cosets have the
 same point exactly when they agree modulo `Γ ∩ Γ⁰(p)`, whose `p + 1` cosets in `Γ` match the
-`p + 1` points of `ℙ¹(𝔽_p)`. So the map is surjective (`CongruenceSubgroup.diagCosetLine_surjective`)
-and each of its fibers has `e` elements (`CongruenceSubgroup.natCard_diagCosetLine_preimage`). By
+`p + 1` points of `ℙ¹(𝔽_p)`. So the map is surjective
+(`CongruenceSubgroup.diagCosetLine_surjective`) and each of its fibers has `e` elements
+(`CongruenceSubgroup.natCard_diagCosetLine_preimage`). By
 `TauCeti.BinaryQuadraticForm.exists_map_eq_normalizedAction_inv_iff`, for an integral binary form
 `Q` the transform `M⁻¹ · Q` is integral exactly when `Q` vanishes modulo `p` at this point.
 
@@ -208,7 +209,8 @@ variable {p Γ}
 `g = diag(p, 1)`. -/
 theorem mem_diagConjSubgroup_iff {γ : SL(2, ℤ)} :
     γ ∈ diagConjSubgroup p Γ ↔ ∃ δ ∈ Γ, mapGL ℚ δ =
-      (GeneralLinearGroup.diagonal ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ *
+      (GeneralLinearGroup.diagonal
+          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ *
         mapGL ℚ γ *
           GeneralLinearGroup.diagonal ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1]
     := by
