@@ -414,19 +414,22 @@ private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
       ((2 : K)⁻¹ * A.centralCharge) • (1 : Module.End K V) := by
   convert A.lie_L 2 (-2) using 2 <;> norm_num
 
-/-- On a nontrivial state space, the three relevant Virasoro modes determine the central charge.
-The calculation uses nonzero `2`, supplied by the characteristic-zero instance. -/
+/-- The three relevant Virasoro modes determine the normalized central charge.
+The zero carrier is covered by normalization; otherwise the calculation uses nonzero `2`. -/
 theorem centralCharge_eq_of_same_L (A B : VertexOperatorAlgebraAxioms K V)
-    [Nontrivial V]
     (h2 : A.L 2 = B.L 2) (hneg2 : A.L (-2) = B.L (-2))
     (h0 : A.L 0 = B.L 0) : A.centralCharge = B.centralCharge := by
-  have hA := lie_L_two_neg_two A
-  have hB := lie_L_two_neg_two B
-  rw [h2, hneg2, h0] at hA
-  have hcentral := add_left_cancel (hA.symm.trans hB)
-  have hcoeff := smul_left_injective K
-    (one_ne_zero : (1 : Module.End K V) ≠ 0) hcentral
-  exact mul_left_cancel₀ (inv_ne_zero (NeZero.ne (2 : K))) hcoeff
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact (A.centralCharge_eq_zero_of_subsingleton hV).trans
+      (B.centralCharge_eq_zero_of_subsingleton hV).symm
+  · let _ := hV
+    have hA := lie_L_two_neg_two A
+    have hB := lie_L_two_neg_two B
+    rw [h2, hneg2, h0] at hA
+    have hcentral := add_left_cancel (hA.symm.trans hB)
+    have hcoeff := smul_left_injective K
+      (one_ne_zero : (1 : Module.End K V) ≠ 0) hcentral
+    exact mul_left_cancel₀ (inv_ne_zero (NeZero.ne (2 : K))) hcoeff
 
 end VertexOperatorAlgebraAxioms
 end TauCeti
@@ -448,12 +451,8 @@ theorem ext {A B : VertexOperatorAlgebraAxioms K V}
   have hg : A.grading = B.grading := by
     funext d
     rw [A.grading_eq_eigenspace_L_zero, B.grading_eq_eigenspace_L_zero, hL 0]
-  apply ext_of_centralCharge_eq hF hg hc
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · exact (A.centralCharge_eq_zero_of_subsingleton hV).trans
-      (B.centralCharge_eq_zero_of_subsingleton hV).symm
-  · let _ := hV
-    exact centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0)
+  exact ext_of_centralCharge_eq hF hg hc
+    (centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0))
 
 end VertexOperatorAlgebraAxioms
 end TauCeti
