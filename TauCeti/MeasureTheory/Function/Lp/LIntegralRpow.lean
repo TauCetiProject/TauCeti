@@ -114,7 +114,7 @@ theorem memLp_two_and_eLpNorm_le_of_lintegral_sq_le
     apply eLpNorm_le_of_lintegral_rpow_le (by norm_num) (by norm_num) hf
     simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two,
       ← ENNReal.ofReal_pow hC, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)] using h
-  exact ⟨memLp_iff.mpr (he.trans_lt ENNReal.ofReal_lt_top), he⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (he.trans_lt ENNReal.ofReal_lt_top), he⟩
 
 /-- Almost-everywhere representatives of a family converging in `L²` have squared error
 integrals tending to zero. This uses `MeasureTheory.Lp.tendsto_Lp_iff_tendsto_eLpNorm'`
