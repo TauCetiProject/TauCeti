@@ -114,6 +114,9 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.IsMorse.exists_lt_forall_lt` and `TauCeti.IsMorse.exists_gt_forall_gt`: on a compact
   manifold, below (respectively above) any value there is a level separating it from the critical
   values below (respectively above) it.
+* `TauCeti.IsMorse.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range` and
+  `TauCeti.IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range`: the same with the
+  level taken from a family of levels dense below (respectively above) the value.
 * `TauCeti.forall_manifoldMorseIndex_ne_add_one_of_even`: if every critical point has even index,
   no two critical points have indices differing by one.
 * `TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank`: the Morse index of `-f` is
@@ -833,6 +836,28 @@ theorem IsMorse.exists_gt_forall_gt [CompactSpace M] (hf : IsMorse I f) (v : ℝ
   obtain ⟨c, hcv, hc⟩ := hf.neg.exists_lt_forall_lt (-v)
   exact ⟨-c, lt_neg_of_lt_neg hcv, fun x hx hvx ↦
     neg_lt.1 (hc x (by rwa [criticalPoints_neg]) (neg_lt_neg hvx))⟩
+
+/-- **A level of a family just below a value.** For a Morse function on a compact manifold and a
+family of levels `c` dense below `v`, some level `c j < v` lies above every critical value below
+`v`. -/
+theorem IsMorse.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range [CompactSpace M]
+    (hf : IsMorse I f) {ι : Type*} {c : ι → ℝ} {v : ℝ} (hdense : Iio v ⊆ closure (range c)) :
+    ∃ j : c ⁻¹' Iio v, ∀ x ∈ criticalPoints I f, f x < v → f x < c j := by
+  obtain ⟨a, hav, hgap⟩ := hf.exists_lt_forall_lt v
+  obtain ⟨j, hj⟩ :=
+    exists_mem_Ioo_of_Ioo_subset_closure_range hav (Ioo_subset_Iio_self.trans hdense)
+  exact ⟨⟨j, hj.2⟩, fun x hx hxv ↦ (hgap x hx hxv).trans hj.1⟩
+
+/-- **A level of a family just above a value.** For a Morse function on a compact manifold and a
+family of levels `c` dense above `v`, some level `c j > v` lies below every critical value above
+`v`. -/
+theorem IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range [CompactSpace M]
+    (hf : IsMorse I f) {ι : Type*} {c : ι → ℝ} {v : ℝ} (hdense : Ioi v ⊆ closure (range c)) :
+    ∃ j : c ⁻¹' Ioi v, ∀ x ∈ criticalPoints I f, v < f x → c j < f x := by
+  obtain ⟨a, hva, hgap⟩ := hf.exists_gt_forall_gt v
+  obtain ⟨j, hj⟩ :=
+    exists_mem_Ioo_of_Ioo_subset_closure_range hva (Ioo_subset_Ioi_self.trans hdense)
+  exact ⟨⟨j, hj.1⟩, fun x hx hvx ↦ hj.2.trans (hgap x hx hvx)⟩
 
 /-- **Dense regular levels.** For a Morse function on a compact manifold there is a countable dense
 set of levels none of which is the level of a critical point. -/
