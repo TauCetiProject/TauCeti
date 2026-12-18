@@ -335,6 +335,46 @@ theorem comp_whiskerRight_heq {D : Type*} [Bicategory D]
   repeat' erw [Category.assoc]
   rfl
 
+/-- Postcomposition's genuine composition modification is natural in both inputs. -/
+theorem whiskerRightComp_hom_naturality₂ (H : B ⥤ᵖ C)
+    {F G K : A ⥤ᵖ B} {η η' : F ⟶ G} {θ θ' : G ⟶ K}
+    (m : η ⟶ η') (n : θ ⟶ θ') :
+    H.whiskerRight₂ (m ▷ θ ≫ η' ◁ n) ≫ (H.whiskerRightComp η' θ').hom =
+      (H.whiskerRightComp η θ).hom ≫
+        (H.whiskerRight₂ m ▷ H.whiskerRight θ ≫
+          H.whiskerRight η' ◁ H.whiskerRight₂ n) := by
+  ext a
+  change H.map₂ (m.as.app a ▷ θ.app a ≫ η'.app a ◁ n.as.app a) ≫
+    (H.mapComp (η'.app a) (θ'.app a)).hom =
+    (H.mapComp (η.app a) (θ.app a)).hom ≫
+      (H.map₂ (m.as.app a) ▷ H.map (θ.app a) ≫
+        H.map (η'.app a) ◁ H.map₂ (n.as.app a))
+  have hn := H.toOplax.mapComp_naturality_right (η'.app a) (n.as.app a)
+  have hm := H.toOplax.mapComp_naturality_left (m.as.app a) (θ.app a)
+  change H.map₂ (η'.app a ◁ n.as.app a) ≫
+    (H.mapComp (η'.app a) (θ'.app a)).hom =
+    (H.mapComp (η'.app a) (θ.app a)).hom ≫
+      H.map (η'.app a) ◁ H.map₂ (n.as.app a) at hn
+  change H.map₂ (m.as.app a ▷ θ.app a) ≫
+    (H.mapComp (η'.app a) (θ.app a)).hom =
+    (H.mapComp (η.app a) (θ.app a)).hom ≫
+      H.map₂ (m.as.app a) ▷ H.map (θ.app a) at hm
+  rw [H.map₂_comp, Category.assoc, hn, ← Category.assoc, hm]
+  simp only [Category.assoc]
+
+/-- The inverse composition comparison retains the two noninvertible modification inputs. -/
+theorem whiskerRightComp_inv_naturality₂ (H : B ⥤ᵖ C)
+    {F G K : A ⥤ᵖ B} {η η' : F ⟶ G} {θ θ' : G ⟶ K}
+    (m : η ⟶ η') (n : θ ⟶ θ') :
+    (H.whiskerRight₂ m ▷ H.whiskerRight θ ≫
+        H.whiskerRight η' ◁ H.whiskerRight₂ n) ≫ (H.whiskerRightComp η' θ').inv =
+      (H.whiskerRightComp η θ).inv ≫ H.whiskerRight₂ (m ▷ θ ≫ η' ◁ n) := by
+  apply (cancel_mono (H.whiskerRightComp η' θ').hom).1
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [whiskerRightComp_hom_naturality₂ H m n]
+  simp only [Iso.inv_hom_id_assoc]
+
+
 end CategoryTheory.Pseudofunctor
 
 namespace CategoryTheory.StrictlyUnitaryPseudofunctor
