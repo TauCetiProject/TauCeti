@@ -379,7 +379,7 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
   have : IsModification S.centerIdeal.blowupToBase :=
     Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
-  simpa only [next_tower, BlowupTower.toBase_snoc] using!
+  simpa only [next, BlowupTower.toBase_snoc] using!
     stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
@@ -394,7 +394,7 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
   have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
   have : IsModification S.centerIdeal.blowupToBase :=
     Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
-  simpa only [next_tower, BlowupTower.toBase_snoc] using!
+  simpa only [next, BlowupTower.toBase_snoc] using!
     (exists_next_lift hV S).choose_spec.2.2
 
 end ZariskiStage
