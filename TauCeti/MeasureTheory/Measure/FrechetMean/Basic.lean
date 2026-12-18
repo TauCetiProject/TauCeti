@@ -158,6 +158,17 @@ theorem isFrechetBarycenter_iff_forall_frechetPower_le {p : ℝ≥0∞} (hp₀ :
     frechetRadius_rpow_eq_frechetPower hp₀ hp_top (hm x),
     frechetRadius_rpow_eq_frechetPower hp₀ hp_top (hm z)]
 
+/-- At a finite positive exponent, a Fréchet barycenter is a point where the power functional is
+finite and minimal. -/
+theorem isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le [OpensMeasurableSpace X]
+    {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp_top : p ≠ ⊤) {μ : Measure X} {x : X} :
+    IsFrechetBarycenter p μ x ↔
+      frechetPower p μ x ≠ ⊤ ∧ ∀ z, frechetPower p μ x ≤ frechetPower p μ z := by
+  have hm (z : X) : AEMeasurable (fun y ↦ edist z y) μ :=
+    (continuous_const.edist continuous_id).measurable.aemeasurable
+  simp only [isFrechetBarycenter_iff_forall_frechetPower_le hp₀ hp_top hm,
+    ne_eq, frechetPower_eq_top_iff hp₀ hp_top (hm x)]
+
 /-! ### The essential-supremum endpoint -/
 
 /-- The Chebyshev radius of `x` relative to `μ`, before minimizing in `x`: the extended-valued
@@ -353,17 +364,23 @@ private theorem frechetPower_eq_mul_frechetRadius_rpow [NeZero μ] (x : Y) :
     frechetPower_smul_measure, smul_eq_mul, ← mul_assoc,
     ENNReal.mul_inv_cancel (NeZero.ne (μ univ)) (measure_ne_top μ univ), one_mul]
 
+/-- The power functional of a nonzero finite measure is finite exactly where the Fréchet radius of
+its normalization is. -/
+private theorem frechetPower_ne_top_iff_frechetRadius_ne_top [NeZero μ] (x : Y) :
+    frechetPower p μ x ≠ ⊤ ↔ frechetRadius p ((μ univ)⁻¹ • μ) x ≠ ⊤ := by
+  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
+  rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ, ne_eq, ENNReal.mul_eq_top,
+    ENNReal.rpow_eq_top_iff_of_pos hpos]
+  simp [NeZero.ne (μ univ), measure_ne_top μ univ]
+
 /-- For a finite measure and a finite exponent `1 ≤ p`, if the Fréchet power functional is finite
 at one point, it is finite everywhere. -/
 theorem frechetPower_ne_top_of_ne_top {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) (x : Y) :
     frechetPower p μ x ≠ ⊤ := by
   rcases eq_zero_or_neZero μ with rfl | hμ
   · simp [frechetPower_def]
-  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
-  rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ] at h₀ ⊢
-  refine ENNReal.mul_ne_top (measure_ne_top μ univ) (ENNReal.rpow_ne_top_of_nonneg hpos.le ?_)
-  refine frechetRadius_ne_top_of_ne_top hp _ (x₀ := x₀) (fun h ↦ h₀ ?_) x
-  rw [h, ENNReal.top_rpow_of_pos hpos, ENNReal.mul_top (NeZero.ne (μ univ))]
+  rw [frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ] at h₀ ⊢
+  exact frechetRadius_ne_top_of_ne_top hp _ h₀ x
 
 /-- For a finite measure and a finite exponent `1 ≤ p`, if the Fréchet power functional is finite
 at one point, its real value is continuous. -/
@@ -373,9 +390,7 @@ theorem continuous_toReal_frechetPower {x₀ : Y} (h₀ : frechetPower p μ x₀
   · simp only [frechetPower_def, lintegral_zero_measure, ENNReal.toReal_zero]
     exact continuous_const
   have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
-  have hR₀ : frechetRadius p ((μ univ)⁻¹ • μ) x₀ ≠ ⊤ := fun h ↦ h₀ (by
-    rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ, h, ENNReal.top_rpow_of_pos hpos,
-      ENNReal.mul_top (NeZero.ne (μ univ))])
+  have hR₀ := (frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ x₀).1 h₀
   have hfun : (fun x ↦ (frechetPower p μ x).toReal) =
       fun x ↦ (μ univ).toReal * (frechetRadius p ((μ univ)⁻¹ • μ) x).toReal ^ p.toReal :=
     funext fun x ↦ by
