@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 
-import Mathlib.Tactic.LinearCombination
-
 /-!
 # Signed factorization of matrix mutation
 
@@ -278,15 +276,7 @@ theorem matrixMutation_eq_mul (hkk : B (row k) k = 0) (hε : ε = 1 ∨ ε = -1)
   by_cases hj : j = k
   · simp [hj, hi, hkk]
   simp only [hi, hj, ite_false, hkk, mul_zero, add_zero,
-    matrixMutation_apply_of_ne hi hj]
-  rcases hε with rfl | rfl
-  · simp only [neg_mul, one_mul]
-    rw [posPart_neg]
-    linear_combination (B (row k) j)⁺ * (posPart_sub_negPart (B i k)) +
-      (B i k)⁻ * (posPart_sub_negPart (B (row k) j))
-  · simp only [neg_neg, one_mul, neg_one_mul, posPart_neg]
-    linear_combination (B (row k) j)⁻ * (posPart_sub_negPart (B i k)) +
-      (B i k)⁺ * (posPart_sub_negPart (B (row k) j))
+    matrixMutation_apply_of_ne_eq_signed hi hj hε]
 
 omit [Fintype I] [Fintype K] in
 /-- Mutation preserves rank after scalar change to any commutative ring. In particular,
