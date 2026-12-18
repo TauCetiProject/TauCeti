@@ -475,12 +475,12 @@ private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     rw [zpow_sub_one₀ hq0]
     ring
 
-private theorem deriv_rawCuspPullback_eq_prefactor_mul
-    {n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v : ℕ → ℂ → ℂ}
-    (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1)
-    (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r (J j) (v j) z) :
-    deriv (TauCeti.UpperHalfPlane.rawCuspPullback (J j)) q =
-      deriv (fun z ↦ cuspPrefactor n r z * v j z) q := by
+private theorem deriv_cuspFunction_eq_prefactor_mul
+    {n : ℤ} {r : ℂ} {F : ℍ → ℂ} {v : ℂ → ℂ}
+    {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1)
+    (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r F v z) :
+    deriv (_root_.UpperHalfPlane.cuspFunction 1 F) q =
+      deriv (fun z ↦ cuspPrefactor n r z * v z) q := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hball : ∀ᶠ z in nhds q, z ∈ Metric.ball (0 : ℂ) 1 :=
     Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)
@@ -491,7 +491,9 @@ private theorem deriv_rawCuspPullback_eq_prefactor_mul
   have hpoint :=
     TauCeti.UpperHalfPlane.ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
       1 zero_lt_one z hz hz0
-  rw [TauCeti.UpperHalfPlane.rawCuspPullback_apply, hpoint, hzrep hz hz0]
+  rw [_root_.UpperHalfPlane.cuspFunction,
+    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ _root_.UpperHalfPlane.ofComplex) hz0,
+    Function.comp_apply, hpoint, hzrep hz hz0]
 
 /-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
@@ -559,16 +561,13 @@ private theorem shifted_serre_next_on_slit
     (hvq : DifferentiableAt ℂ v q) :
     J (j + 1) (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
       1 zero_lt_one q hq₁ (Complex.slitPlane_ne_zero hq)) =
-      Complex.exp (2 * Real.pi * Complex.I * r *
-        (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-          1 zero_lt_one q hq₁ (Complex.slitPlane_ne_zero hq) : ℂ)) * q ^ n *
+      cuspPrefactor n r q *
         (q * deriv v q +
           (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hmd := hserre.mdifferentiable hJ₀ j
-  have hraw := TauCeti.UpperHalfPlane.euler_rawCuspPullback hmd hq hq₁
-  have hderiv := deriv_rawCuspPullback_eq_prefactor_mul
-    (v := fun _ => v) j hq hq₁ (by simpa using hnear)
+  have hraw := TauCeti.UpperHalfPlane.euler_cuspFunction_one hmd hq hq₁
+  have hderiv := deriv_cuspFunction_eq_prefactor_mul hq hq₁ hnear
   rw [hderiv] at hraw
   have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v z) q =
       (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) * v q +
@@ -590,8 +589,6 @@ private theorem shifted_serre_next_on_slit
             (cuspPrefactor n r q * v q) := by
     simpa only [div_eq_mul_inv] using hstep
   rw [hstep', ← hraw]
-  dsimp only [cuspPrefactor]
-  simp only [TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne]
   field_simp [hq₀]
   ring
 
@@ -620,8 +617,7 @@ theorem HasActualShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_
           with z hz hzslit
         intro hz₁ hz₀
         exact hz hzslit hz₁ hz₀
-      simpa only [shiftedSerreCuspGerm_succ, cuspPrefactor,
-        TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne] using
+      simpa only [shiftedSerreCuspGerm_succ] using
         shifted_serre_next_on_slit hJ.1 hJ.2.1 j hqslit hq₁ hrep hqan.differentiableAt
 
 /-- An integral discriminant gauge shifts the leading index of a single actual cusp germ. -/

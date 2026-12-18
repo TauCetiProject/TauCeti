@@ -21,7 +21,7 @@ derivative.
 * `TauCeti.SerreDerivative.serreDerivative_one`: the weight-zero derivative of one vanishes.
 * `TauCeti.SerreDerivative.serreDerivative_inv_zero`: inversion negates the weight of a
   nowhere-vanishing Serre-flat function.
-* `TauCeti.UpperHalfPlane.euler_rawCuspPullback`: the width-one Euler/normalized-derivative
+* `TauCeti.UpperHalfPlane.euler_cuspFunction_one`: the width-one Euler/normalized-derivative
   identity.
 -/
 
@@ -34,8 +34,7 @@ namespace TauCeti.SerreDerivative
 /-- The Serre derivative at weight zero annihilates the constant one. -/
 theorem serreDerivative_one : serreDerivative 0 (1 : ℍ → ℂ) = 0 := by
   have hD : normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 := by
-    change normalizedDerivOfComplex (fun _ => (1 : ℂ)) = 0
-    exact normalizedDerivOfComplex_const 1
+    simpa only [Pi.one_def] using normalizedDerivOfComplex_const 1
   ext τ
   simpa [serreDerivative] using congrFun hD τ
 
@@ -61,15 +60,15 @@ end TauCeti.SerreDerivative
 namespace TauCeti.UpperHalfPlane
 
 /-- The Euler derivative in the width-one cusp coordinate is the normalized complex derivative. -/
-theorem euler_rawCuspPullback {F : ℍ → ℂ}
+theorem euler_cuspFunction_one {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
-    q * deriv (rawCuspPullback F) q =
+    q * deriv (_root_.UpperHalfPlane.cuspFunction 1 F) q =
       Derivative.normalizedDerivOfComplex F
         (invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1
           (Complex.slitPlane_ne_zero hq)) := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  rw [(hasDerivAt_rawCuspPullback hF hq hq1).deriv, Derivative.normalizedDerivOfComplex]
+  rw [(hasDerivAt_cuspFunction_one hF hq hq1).deriv, Derivative.normalizedDerivOfComplex]
   have hpoint : ((invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1 hq0 : ℍ) : ℂ) =
       Function.Periodic.invQParam 1 q :=
     coe_invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq1 hq0

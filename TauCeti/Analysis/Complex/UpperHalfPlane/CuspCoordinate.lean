@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
@@ -40,8 +41,8 @@ removable singularity theorem.
   valued in the upper half-plane.
 * `TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne`: the same lift with its open-disc
   and nonzero hypotheses supplied directly.
-* `TauCeti.UpperHalfPlane.rawCuspPullback`: pullback of an upper-half-plane function along the
-  canonical width-one logarithmic coordinate.
+* `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_one`: derivative of the canonical cusp
+  function along the width-one logarithmic coordinate.
 * `TauCeti.UpperHalfPlane.exists_qParam_eq_iff`: the q-parameter takes exactly the values in the
   punctured unit disc on the upper half-plane.
 * `TauCeti.UpperHalfPlane.qParamPuncturedUnitDisc_eq_iff`: two lifts have the same q-parameter
@@ -305,19 +306,11 @@ theorem hasDerivAt_invQParam_one {q : ℂ} (hq : q ∈ Complex.slitPlane) :
       ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹) q := by
   simpa only [Complex.ofReal_one, one_div] using hasDerivAt_invQParam 1 hq
 
-/-- An upper-half-plane function pulled back along the logarithmic cusp coordinate. -/
-def rawCuspPullback (F : ℍ → ℂ) (q : ℂ) : ℂ :=
-  F (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))
-
-@[simp] theorem rawCuspPullback_apply (F : ℍ → ℂ) (q : ℂ) :
-    rawCuspPullback F q =
-      F (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) := by rfl
-
 /-- Differentiate a holomorphic function along the width-one logarithmic cusp coordinate. -/
-theorem hasDerivAt_rawCuspPullback {F : ℍ → ℂ}
+theorem hasDerivAt_cuspFunction_one {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
-    HasDerivAt (rawCuspPullback F)
+    HasDerivAt (_root_.UpperHalfPlane.cuspFunction 1 F)
       (deriv (F ∘ _root_.UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q) *
         ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹)) q := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
@@ -329,7 +322,10 @@ theorem hasDerivAt_rawCuspPullback {F : ℍ → ℂ}
       1 zero_lt_one q hq1 hq0] at hdiff'
     simpa only [coe_invQParamUpperHalfPlaneOfNormLtOne] using hdiff'
   have hinv := hasDerivAt_invQParam_one hq
-  exact hdiff.hasDerivAt.comp q hinv
+  apply (hdiff.hasDerivAt.comp q hinv).congr_of_eventuallyEq
+  filter_upwards [eventually_ne_nhds hq0] with z hz0
+  exact Function.Periodic.cuspFunction_eq_of_ne_zero 1
+    (F ∘ _root_.UpperHalfPlane.ofComplex) hz0
 
 /-- Every nonzero point of the unit disc has a logarithmic lift to the upper half-plane. -/
 theorem qParamPuncturedUnitDisc_surjective (w : ℝ) (hw : 0 < w) :
