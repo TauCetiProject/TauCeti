@@ -63,7 +63,7 @@ theorem roundedCorner_of_right_le (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : δ
     field_simp [hd.ne']
     ring
   rw [roundedCorner, smoothTransitionIntegral_of_one_le ((le_div_iff₀ hd).2 (by linarith)),
-    smoothTransitionIntegral_one_half, hcoeff, smul_sub, add_sub_cancel]
+    smoothTransitionIntegral_one, hcoeff, smul_sub, add_sub_cancel]
 
 /-- Rounding with a scaled parameter is the dilation of the unit-window model. -/
 theorem roundedCorner_rescale (v w : E) {δ : ℝ} (hδ : δ ≠ 0) (s : ℝ) :
@@ -116,7 +116,7 @@ theorem norm_roundedCorner_le (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : t ∈ 
     have hbound := image_sub_le_mul_sub_of_deriv_le differentiable_smoothTransitionIntegral
       (fun x ↦ by simpa only [deriv_smoothTransitionIntegral] using
         Real.smoothTransition.le_one x) hu₁
-    rw [smoothTransitionIntegral_one_half, one_mul] at hbound
+    rw [smoothTransitionIntegral_one, one_mul] at hbound
     have hlower : u - 1 / 2 ≤ smoothTransitionIntegral u := by linarith
     have h := mul_le_mul_of_nonneg_left hlower hd.le
     rw [mul_sub, hu] at h
@@ -125,7 +125,7 @@ theorem norm_roundedCorner_le (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : t ∈ 
   have hG := convexOn_smoothTransitionIntegral.2 (mem_univ (0 : ℝ))
     (mem_univ (1 : ℝ)) (sub_nonneg.mpr hu₁) hu₀ (sub_add_cancel 1 u)
   simp only [smul_eq_mul, mul_zero, mul_one, zero_add,
-    smoothTransitionIntegral_of_nonpos le_rfl, smoothTransitionIntegral_one_half] at hG
+    smoothTransitionIntegral_of_nonpos le_rfl, smoothTransitionIntegral_one] at hG
   have hk₂ : 2 * k - t ≤ δ := by
     have h := mul_le_mul_of_nonneg_left hG hd.le
     rw [← mul_assoc, hu] at h
