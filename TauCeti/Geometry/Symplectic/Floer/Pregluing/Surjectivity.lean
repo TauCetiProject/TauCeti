@@ -213,8 +213,8 @@ private theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue_of_exp
     (ω : SymplecticForm V) (hpt : p ≠ ∞) {xm xp : ℝ → V} {ι : Type*} {l : Filter ι}
     {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {ρ : ℝ} (hH : ContDiff ℝ 2 (uncurry H))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
-    (hu : ContDiff ℝ 2 u) (hv : ContDiff ℝ 2 v) (hup : ∀ s t, u (s, t + 1) = u (s, t))
-    (hvp : ∀ s t, v (s, t + 1) = v (s, t)) (hκ : 0 < κ)
+    (hu : ContDiff ℝ 2 u) (hv : ContDiff ℝ 2 v) (hup : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
     (hdux : ∀ᶠ s in atTop, ∀ t,
       ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
@@ -252,7 +252,7 @@ private theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue_of_exp
   have hW (e : ℝ) : C * Real.exp e ≤ 2 * C * Real.exp e := by nlinarith [Real.exp_pos e]
   exact exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue (C := 2 * C) (ρ := ρ) hpt hκ hR
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hH hx) hu hv hw hxp
-    (fun s t ↦ hup s t) (fun s t ↦ hvp s t) hwper hwu hdwu hwv hdwv
+    hup hvp hwper hwu hdwu hwv hdwv
     ((hux.and hdux).mono fun s h t _ ↦ by rw [(hx t).deriv]; linarith [h.1 t, h.2 t])
     (hum.mono fun s h t ht ↦ (h t ht).trans (hW _))
     ((hvx.and hdvx).mono fun s h t _ ↦ by rw [(hx t).deriv]; linarith [h.1 t, h.2 t])
@@ -285,8 +285,8 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_o
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {xm xp : ℝ → V} {ι : Type*} {l : Filter ι}
     {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {ρ : ℝ} (hJp : Periodic J 1) (hHp : Periodic H 1)
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
-    (hu : ContDiff ℝ 2 u) (hv : ContDiff ℝ 2 v) (hup : ∀ s t, u (s, t + 1) = u (s, t))
-    (hvp : ∀ s t, v (s, t + 1) = v (s, t)) (hκ : 0 < κ)
+    (hu : ContDiff ℝ 2 u) (hv : ContDiff ℝ 2 v) (hup : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
     (hdux : ∀ᶠ s in atTop, ∀ t,
       ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
@@ -403,11 +403,11 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_o
     hR.eventually hb] with k hk hkae ⟨Q, hQR, hQn, hinj, _⟩ hbk
   have hδc : δ * c ≤ ε := (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith)).trans
     (div_mul_cancel₀ ε (by linarith)).le
-  -- `w_k` is the weak solution `w_{R_k} + ξ_k`.
+  -- `w_k` is the weak solution `w_{R_k} + ξ_k`. The periodicity of the pre-glued map is passed
+  -- pointwise in `t`, the form of `hwper` that `ae_floer_add_of_floerOperator_eq_zero` takes.
   have hξF := ae_floer_add_of_floerOperator_eq_zero ω hp hpt
     ((contDiff_preglue hx2 hu hv).differentiable two_ne_zero) ((hw k).differentiable two_ne_zero)
-    (fun s t ↦ periodic_preglue hxp (fun s t ↦ hup s t) (fun s t ↦ hvp s t) s t) (hwper k) (hwF k)
-    hkae
+    (fun s t ↦ periodic_preglue hxp hup hvp s t) (hwper k) (hwF k) hkae
   have hkr : ‖ξ k‖ ≤ r := hk.trans (min_le_left _ _)
   refine ⟨Q, hQR, hQn, ξ k, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
   · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
@@ -531,13 +531,14 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
       (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv
-      (fun s t ↦ hup s t) (fun s t ↦ hvp s t) hκ hux hdux hvx hdvx hum hvxp hJz contDiff_const hHz
-      hJz contDiff_const hHz (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+      hup hvp hκ hux hdux hvx hdvx hum hvxp hJz contDiff_const hHz hJz contDiff_const hHz
+      (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
       (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (eventually_cylindricalData_translate J H).1
       (eventually_cylindricalData_translate J H).2 huF hvF hQu hQv huB hvB (fun z y ↦ hJC z.2 y)
       (fun z y ↦ hJC z.2 y) hJ'K' hJ'K' hJ'L' hJ'L' hG'K' hG'K' hG'L' hG'L' hR hw hwper hwF hwu

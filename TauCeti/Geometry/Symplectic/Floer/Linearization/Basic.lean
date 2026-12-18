@@ -289,8 +289,9 @@ open scoped NNReal in
 /-- The derivatives in the target point of the cylindrical datum `K = H_t dt`, read as
 domain-dependent data, are `J'_t` for `J_t` and `G'_t` for `-J_t X_{H_t}`, so they inherit the
 bounds and Lipschitz constants of `J'` and `G'`. -/
-theorem fderiv_cylindrical_le (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
-    {H : ℝ → V → ℝ} {K M L N : ℝ≥0} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
+theorem norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {K M L N : ℝ≥0}
+    {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
     (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y) (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
     (hJ'L : ∀ t, LipschitzWith M (J' t))
     (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y)

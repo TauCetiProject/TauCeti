@@ -181,7 +181,8 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
     hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
     hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq
     (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
     (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ z ↦ H z.2) hp hpt hJp hHp hx hxp hu hv hκ hux hdux hvx
@@ -245,7 +246,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue (ω : SymplecticF
     hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ (ℓ + 1) (uncurry fun z : ℝ × ℝ ↦ H z.2) :=
     hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq (J := J) (H := H)
     (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2) (Ksg := fun _ _ _ ↦ 0)
     (Ktg := fun _ z ↦ H z.2) hp hpt hℓ hx hxp hu hv hup hvp hκ hux hdux hvx hdvx hJz contDiff_const
@@ -324,7 +326,8 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨C', r, hr, hev⟩ :=
     ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
@@ -426,7 +429,8 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
@@ -513,7 +517,8 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
   -- The cylindrical datum is the domain-dependent datum that is cylindrical everywhere.
   have hJz : ContDiff ℝ 1 (uncurry fun z : ℝ × ℝ ↦ J z.2) := hJ.uncurry_comp_snd
   have hHz : ContDiff ℝ 2 (uncurry fun z : ℝ × ℝ ↦ H z.2) := hH.uncurry_comp_snd
-  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ := fderiv_cylindrical_le ω hJ' hJ'K hJ'L hG' hG'K hG'L
+  obtain ⟨hJ'K', hJ'L', hG'K', hG'L'⟩ :=
+    norm_fderiv_floerZerothOrder_cylindrical_le_and_lipschitzWith ω hJ' hJ'K hJ'L hG' hG'K hG'L
   exact
     ω.exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue_of_eventually_eq
       (J := J) (H := H) (Ksu := fun _ _ ↦ 0) (Ksv := fun _ _ ↦ 0) (Jg := fun _ z ↦ J z.2)
