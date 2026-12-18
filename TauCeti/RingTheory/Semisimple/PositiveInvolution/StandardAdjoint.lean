@@ -41,6 +41,8 @@ to each simple factor.
 
 * `Matrix.isRosatiPositive_iff`: Rosati-positivity for `τ ∘ trace` is positive definiteness of
   the Hermitian form `v ↦ τ (vᴴ g v)`.
+* `Matrix.isRosatiPositive_iff_posDef`: over `ℝ` and `ℂ`, Rosati-positivity for the real part of
+  the trace is positive definiteness.
 * `AlgEquiv.exists_starAlgEquiv_of_isHermitian`: an algebra isomorphism onto `Matrix n n D` carrying
   the involution to `y ↦ g * yᴴ * g⁻¹` for a positive definite Hermitian `g` (the adjoint for the
   Gram matrix `g⁻¹`) is conjugate to an isomorphism of algebras with involution.
@@ -89,6 +91,15 @@ theorem isRosatiPositive_iff (τ : D →ₗ[ℝ] ℝ) (hcyc : ∀ a b : D, τ (a
     rcases eq_or_ne (fun i ↦ x i j) 0 with h0 | h0
     · simp [h0]
     · exact (h _ h0).le
+
+/-- **Rosati-positive matrices over `ℝ` and `ℂ`.** A matrix is Rosati-positive for the real part of
+the trace exactly when it is positive definite. -/
+@[simp]
+theorem isRosatiPositive_iff_posDef {𝕜 : Type*} [RCLike 𝕜] (g : Matrix n n 𝕜) :
+    TauCeti.IsRosatiPositive (RCLike.reLm ∘ₗ traceLinearMap n ℝ 𝕜) g ↔ g.PosDef := by
+  rw [isRosatiPositive_iff _ fun a b ↦ by rw [mul_comm], posDef_iff_dotProduct_mulVec]
+  refine and_congr_right fun hg ↦ forall₂_congr fun v _ ↦ ?_
+  simp [RCLike.pos_iff (K := 𝕜), RCLike.conj_eq_iff_im.mp (hg.star_dotProduct_mulVec_comm v v)]
 
 end Matrix
 
