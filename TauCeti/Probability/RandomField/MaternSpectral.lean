@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Matern
 public import TauCeti.Probability.Distributions.MultivariateT.Basic
-import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Distributions.Mixture.Basic
 import TauCeti.Probability.Distributions.MultivariateT.GaussianLimit
 import TauCeti.Probability.Distributions.MultivariateT.PDF
 
@@ -78,32 +78,21 @@ theorem maternCorrelation_eq_integral_gammaMeasure {ν θ : ℝ} (hν : 0 < ν) 
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have hx : 0 < |t| / θ := div_pos (abs_pos.2 ht) hθ
-  -- The Macdonald form of `K_ν`, in real form.
-  have hK : (Complex.positiveAxisBesselK ν (|t| / θ)).re = (|t| / θ / 2) ^ (-ν) / 2 *
-      ∫ s in Ioi (0 : ℝ), s ^ (ν - 1) * Real.exp (-(s + (|t| / θ) ^ 2 / 4 / s)) := by
-    have hint : ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ ((ν : ℂ) - 1) *
-        Real.exp (-(s + (|t| / θ) ^ 2 / 4 / s)) =
-        ((∫ s in Ioi (0 : ℝ), s ^ (ν - 1) * Real.exp (-(s + (|t| / θ) ^ 2 / 4 / s)) : ℝ) : ℂ) := by
-      rw [← integral_complex_ofReal]
-      refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-      push_cast [Complex.ofReal_cpow (mem_Ioi.1 hs).le]
-      rfl
-    rw [Complex.positiveAxisBesselK_eq_cpow_mul_integral _ hx, hint, ← Complex.ofReal_neg,
-      ← Complex.ofReal_ofNat, ← Complex.ofReal_div, ← Complex.ofReal_cpow (by positivity),
-      ← Complex.ofReal_div, ← Complex.ofReal_mul, Complex.ofReal_re]
   have hpow : 2 ^ (1 - ν) * (|t| / θ) ^ ν * ((|t| / θ / 2) ^ (-ν) / 2) = 1 := by
-    rw [Real.div_rpow hx.le zero_le_two, Real.rpow_neg hx.le, Real.rpow_neg zero_le_two,
-      Real.rpow_sub two_pos, Real.rpow_one]
+    simp only [Real.rpow_sub two_pos, Real.rpow_one,
+      Real.rpow_neg (by positivity : 0 ≤ |t| / θ / 2),
+      Real.div_rpow hx.le zero_le_two]
     field_simp
-  rw [maternCorrelation_of_ne_zero ν θ ht, hK, integral_gammaMeasure_eq_integral_Ioi hν one_pos]
+  rw [maternCorrelation_of_ne_zero ν θ ht, Complex.re_positiveAxisBesselK_ofReal_eq_integral ν hx,
+    integral_gammaMeasure_eq_integral_Ioi hν one_pos]
   have hexp (s : ℝ) : Real.exp (-(s + (|t| / θ) ^ 2 / 4 / s)) =
       Real.exp (-(1 * s)) * Real.exp (-(t ^ 2 / (4 * θ ^ 2 * s))) := by
     rw [← Real.exp_add, div_pow, sq_abs]
     congr 1
     ring
   simp only [hexp, Real.one_rpow, smul_eq_mul, mul_assoc, one_div, integral_const_mul]
-  linear_combination (Real.Gamma ν)⁻¹ * (∫ s in Ioi (0 : ℝ), s ^ (ν - 1) *
-    (Real.exp (-(1 * s)) * Real.exp (-(t ^ 2 / (4 * (θ ^ 2 * s)))))) * hpow
+  generalize integral (volume.restrict (Ioi (0 : ℝ))) (_ : ℝ → ℝ) = I
+  linear_combination (Real.Gamma ν)⁻¹ * I * hpow
 
 /-! ### The spectral measure -/
 
@@ -166,17 +155,17 @@ theorem maternSpectralMeasure_eq_multivariateTMeasure {ν θ : ℝ} (hν : 0 < �
       rw [smul_mul_smul_comm, mul_one, inv_mul_cancel₀ hs.ne', one_smul]
   have hquad : inner ℝ ω ((s • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹.toEuclideanLin ω) / (2 * ν) =
       θ ^ 2 * ‖ω‖ ^ 2 := by
-    rw [hinv, map_smul, Matrix.toLpLin_one, LinearMap.smul_apply, LinearMap.id_apply,
-      real_inner_smul_right, real_inner_self_eq_norm_sq, hsdef, inv_inv]
+    rw [hinv]
+    simp [real_inner_smul_right, hsdef]
     field_simp
   -- The determinant of the scale matrix contributes the factor `θ ^ d`.
   have hdet : (2 * ν * Real.pi) ^ ((d : ℝ) / 2) * √(s • (1 : Matrix (Fin d) (Fin d) ℝ)).det =
       Real.pi ^ ((d : ℝ) / 2) / θ ^ d := by
     have hθd : (θ ^ 2) ^ ((d : ℝ) / 2) = θ ^ d := by
-      rw [← Real.rpow_natCast_mul hθ.le, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
-        Real.rpow_natCast]
-    rw [Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin, Real.sqrt_eq_rpow,
-      ← Real.rpow_natCast_mul hs.le, mul_one_div, ← Real.mul_rpow (by positivity) hs.le, ← hθd,
+      simp [← Real.rpow_natCast_mul hθ.le, mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)]
+    simp only [Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin, Real.sqrt_eq_rpow,
+      ← Real.rpow_natCast_mul hs.le, mul_one_div]
+    rw [← Real.mul_rpow (by positivity) hs.le, ← hθd,
       ← Real.div_rpow Real.pi_pos.le (by positivity), hsdef]
     congr 1
     field_simp
@@ -212,17 +201,13 @@ theorem charFun_maternSpectralMeasure {ν θ : ℝ} (hν : 0 < ν) (hθ : 0 < θ
     field_simp
   have hmeas := (measurable_multivariateGaussian_inv_smul (0 : EuclideanSpace ℝ (Fin d))
     ((2 * θ ^ 2)⁻¹ • (1 : Matrix (Fin d) (Fin d) ℝ))).aemeasurable (μ := gammaMeasure ν 1)
-  have hint : Integrable (fun x ↦ Complex.exp (inner ℝ x h * Complex.I))
-      (maternSpectralMeasure ν θ d) :=
-    (integrable_const (1 : ℝ)).mono' (by fun_prop)
-      (ae_of_all _ fun x ↦ (Complex.norm_exp_ofReal_mul_I _).le)
-  rw [charFun_apply, maternCorrelation_eq_integral_gammaMeasure hν hθ, ← integral_complex_ofReal]
-  rw [hmix] at hint ⊢
-  rw [Measure.integral_bind hmeas hint]
+  rw [hmix] at this ⊢
+  rw [Measure.charFun_bind _ hmeas, maternCorrelation_eq_integral_gammaMeasure hν hθ,
+    ← integral_complex_ofReal]
   refine integral_congr_ae ?_
   filter_upwards [ae_pos_gammaMeasure ν 1] with u hu
-  rw [← charFun_apply, smul_smul, charFun_multivariateGaussian_smul_one _ (by positivity),
-    inner_zero_right, Complex.ofReal_zero, zero_mul, zero_sub, Complex.ofReal_exp]
+  rw [smul_smul, charFun_multivariateGaussian_smul_one _ (by positivity)]
+  simp only [inner_zero_right, Complex.ofReal_zero, zero_mul, zero_sub, Complex.ofReal_exp]
   congr 1
   push_cast
   field_simp
