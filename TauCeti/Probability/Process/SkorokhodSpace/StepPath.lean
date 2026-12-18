@@ -22,7 +22,9 @@ times at most `t`. The jump times need not be ordered or distinct, so the path i
 (`TauCeti.Cadlag.finStepPath_eq_of_forall_notMem_uIcc`).
 
 `TauCeti.Cadlag.gridStepPath m x` samples `x` on the grid of mesh `1 / (m + 1)`, truncated
-after `(m + 1)²` intervals. Its characteristic value formulas are
+after `(m + 1)²` intervals, using `TauCeti.Cadlag.gridTimes m` as its jump times. The composite
+formula `TauCeti.Cadlag.gridStepPath_eq_comp` separates the step-path construction from the finite
+family of evaluations. Its characteristic value formulas are
 `TauCeti.Cadlag.gridStepPath_apply_of_lt` below the horizon and
 `TauCeti.Cadlag.gridStepPath_apply` at every time.
 
@@ -146,29 +148,48 @@ section GridStepPath
 
 variable [TopologicalSpace E]
 
+/-- The jump times of the grid of mesh `1 / (m + 1)`, truncated after `(m + 1)²` intervals. -/
+noncomputable def gridTimes (m : ℕ) : Fin ((m + 1) ^ 2) → ℝ≥0 :=
+  fun j ↦ ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0)
+
+/-- The `j`-th grid jump time is `(j + 1) / (m + 1)`. -/
+@[simp] theorem gridTimes_apply (m : ℕ) (j : Fin ((m + 1) ^ 2)) :
+    gridTimes m j = ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0) :=
+  (rfl)
+
 /-- The step path with value `x (i / (m + 1))` on `[i / (m + 1), (i + 1) / (m + 1))`
 for `i < (m + 1)²`, and `x (m + 1)` from time `m + 1` on; indexing by `m + 1` avoids a
 zero mesh. -/
 noncomputable def gridStepPath (m : ℕ) (x : Cadlag E) : Cadlag E :=
-  finStepPath
-    (fun j : Fin ((m + 1) ^ 2) ↦ ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0))
+  finStepPath (gridTimes m)
     (fun i : Fin ((m + 1) ^ 2 + 1) ↦ x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0)))
 
 /-- `gridStepPath` is the finite step path with jumps and values on the grid of mesh
 `1 / (m + 1)`. -/
 theorem gridStepPath_def (m : ℕ) (x : Cadlag E) :
     gridStepPath m x =
-      finStepPath
-        (fun j : Fin ((m + 1) ^ 2) ↦ ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0))
+      finStepPath (gridTimes m)
         (fun i : Fin ((m + 1) ^ 2 + 1) ↦ x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0))) := by
   rfl
 
+/-- A grid path is the finite step-path construction applied to finitely many evaluations. -/
+theorem gridStepPath_eq_comp (m : ℕ) :
+    gridStepPath m =
+      (fun a : Fin ((m + 1) ^ 2 + 1) → E ↦ finStepPath (gridTimes m) a) ∘
+        (fun x (i : Fin ((m + 1) ^ 2 + 1)) ↦ x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0))) := by
+  rfl
+
+/-- The floor-grid index is below the horizon exactly before time `m + 1`. -/
+private theorem gridStepPath_floor_lt_iff (m : ℕ) (t : ℝ≥0) :
+    ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ < (m + 1) ^ 2 ↔
+      t < ((m + 1 : ℕ) : ℝ≥0) := by
+  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
+  rw [Nat.floor_lt (by positivity), Nat.cast_pow, pow_two, mul_lt_mul_iff_right₀ hn]
+
 /-- Below the horizon, the floor-grid index is one of the untruncated grid indices. -/
 private theorem gridStepPath_floor_lt {m : ℕ} {t : ℝ≥0} (ht : t < ((m + 1 : ℕ) : ℝ≥0)) :
-    ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ < (m + 1) ^ 2 := by
-  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
-  exact (Nat.floor_lt (by positivity)).2 <| by
-    simpa only [Nat.cast_pow, pow_two, Nat.cast_mul] using mul_lt_mul_of_pos_left ht hn
+    ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ < (m + 1) ^ 2 :=
+  (gridStepPath_floor_lt_iff m t).2 ht
 
 /-- Before the horizon, a grid path reads the value at its floor grid point. -/
 theorem gridStepPath_apply_of_lt (m : ℕ) (x : Cadlag E) {t : ℝ≥0}
@@ -180,7 +201,7 @@ theorem gridStepPath_apply_of_lt (m : ℕ) (x : Cadlag E) {t : ℝ≥0}
   apply finStepPath_eq_castSucc (i := ⟨⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊, hk⟩)
   · intro j hj
     simp only [Fin.lt_def] at hj
-    rw [div_le_iff₀ hn]
+    rw [gridTimes_apply, div_le_iff₀ hn]
     calc
       ((j.val + 1 : ℕ) : ℝ≥0) ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) := by
         exact_mod_cast (by omega : j.val + 1 ≤ ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊)
@@ -188,7 +209,7 @@ theorem gridStepPath_apply_of_lt (m : ℕ) (x : Cadlag E) {t : ℝ≥0}
         simpa only [mul_comm] using Nat.floor_le (a := ((m + 1 : ℕ) : ℝ≥0) * t) (by positivity)
   · intro j hj
     simp only [Fin.le_def] at hj
-    rw [lt_div_iff₀ hn]
+    rw [gridTimes_apply, lt_div_iff₀ hn]
     calc
       t * ((m + 1 : ℕ) : ℝ≥0) < (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) + 1 := by
         simpa only [mul_comm, Nat.cast_add, Nat.cast_one] using
@@ -206,20 +227,17 @@ last sample after the horizon `(m + 1)`. -/
   · rw [min_eq_left (gridStepPath_floor_lt ht).le]
     exact gridStepPath_apply_of_lt m x ht
   · have hk : (m + 1) ^ 2 ≤ ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ := by
-      apply Nat.le_floor
-      rw [Nat.cast_pow]
-      simpa only [pow_two] using mul_le_mul_of_nonneg_left (le_of_not_gt ht) hn.le
+      exact not_lt.1 fun h ↦ ht ((gridStepPath_floor_lt_iff m t).1 h)
     rw [min_eq_right hk, gridStepPath_def, finStepPath_eq_last]
     · simp only [Fin.val_last, pow_two]
     · intro j
-      rw [div_le_iff₀ hn]
+      rw [gridTimes_apply, div_le_iff₀ hn]
       calc
         ((j.val + 1 : ℕ) : ℝ≥0) ≤ (((m + 1) ^ 2 : ℕ) : ℝ≥0) := by
           exact_mod_cast (by omega : j.val + 1 ≤ (m + 1) ^ 2)
-        _ = ((m + 1 : ℕ) : ℝ≥0) * ((m + 1 : ℕ) : ℝ≥0) := by
-          rw [Nat.cast_pow, pow_two]
-        _ ≤ t * ((m + 1 : ℕ) : ℝ≥0) :=
-          mul_le_mul_of_nonneg_right (le_of_not_gt ht) (by positivity)
+        _ ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) := by exact_mod_cast hk
+        _ ≤ t * ((m + 1 : ℕ) : ℝ≥0) := by
+          simpa only [mul_comm] using Nat.floor_le (a := ((m + 1 : ℕ) : ℝ≥0) * t) (by positivity)
 
 end GridStepPath
 

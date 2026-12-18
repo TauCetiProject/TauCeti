@@ -270,12 +270,8 @@ theorem measurableSpace_eq_iSup_comap_eval [PseudoEMetricSpace E] [SecondCountab
       ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E› := by
   refine le_antisymm ?_ (iSup₂_le fun t _ ↦ (measurable_eval t).comap_le)
   have hcontm (m : ℕ) : Measurable[MeasurableSpace.pi, instMeasurableSpace]
-      (fun a : Fin ((m + 1) ^ 2 + 1) → E ↦ finStepPath
-        (fun j : Fin ((m + 1) ^ 2) ↦
-          ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0)) a) := by
-    exact (continuous_finStepPath (E := E)
-      (fun j : Fin ((m + 1) ^ 2) ↦
-        ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0))).measurable
+      (fun a : Fin ((m + 1) ^ 2 + 1) → E ↦ finStepPath (gridTimes m) a) :=
+    (continuous_finStepPath (gridTimes m)).measurable
   set mS : MeasurableSpace (Cadlag E) :=
     ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E›
   have hm : Measurable[mS, instMeasurableSpace] (fun x : Cadlag E ↦ x) := by
@@ -288,7 +284,7 @@ theorem measurableSpace_eq_iSup_comap_eval [PseudoEMetricSpace E] [SecondCountab
             x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0))) := by
         let _ : MeasurableSpace (Cadlag E) := mS
         exact Measurable.of_eval fun i ↦ measurable_eval_iSup_of_dense hS _
-      simp_rw [gridStepPath_def]
+      rw [gridStepPath_eq_comp]
       exact (hcontm m).comp hvals
     · rw [tendsto_pi_nhds]
       exact fun x ↦ tendsto_gridStepPath x
