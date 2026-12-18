@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Graded
 public import TauCeti.Algebra.Vertex.FieldDegree
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.LinearAlgebra.Eigenspace.Separation
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Tactic.NormNum
 
@@ -140,8 +140,9 @@ theorem L_zero_apply {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
 /-- The integer grading is exactly the spectral grading of the zero Virasoro mode. -/
 theorem grading_eq_eigenspace_L_zero [CharZero K] (d : ℤ) :
     A.grading d = Module.End.eigenspace (A.L 0) (d : K) := by
-  exact congrFun (DirectSum.IsInternal.eq_eigenspaces_of_apply_smul A.isInternal_grading (A.L 0)
-    (fun d : ℤ ↦ (d : K)) Int.cast_injective (fun hv ↦ A.L_zero_apply hv)) d
+  exact ((A.L 0).genEigenspace_eq_of_iSup_eq_top (n := 1)
+    (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv))
+    A.isInternal_grading.submodule_iSup_eq_top Int.cast_injective d).symm
 
 /-- Injectivity of the native state-field map identifies L(-1) with the actual translation. -/
 @[simp]
@@ -176,14 +177,63 @@ section OfGraded
 
 include charZeroK
 
+/-- Natural pieces spanning the carrier and integer scalar action force internality. -/
+private theorem isInternal_of_naturalPieces (B : GradedFormalVertexAxioms K V)
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (f : Module.End K V) (hf : ∀ {d : ℤ} {v : V}, v ∈ G d → f v = (d : K) • v) :
+    DirectSum.IsInternal G := by
+  have hle : ∀ d : ℤ, G d ≤ f.eigenspace (d : K) :=
+    fun _ _ hv ↦ Module.End.mem_eigenspace_iff.mpr (hf hv)
+  rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
+  refine ⟨(f.eigenspaces_iSupIndep.comp Int.cast_injective).mono hle, top_unique ?_⟩
+  have htop : (⨆ n : ℕ, B.grading n) ≤ ⨆ d : ℤ, G d :=
+    iSup_le fun n ↦ (le_of_eq (hGnat n)).trans (le_iSup G (n : ℤ))
+  simpa only [B.isInternal_grading.submodule_iSup_eq_top] using htop
+
+/-- No negative integer scalar occurs among a spanning family of natural pieces. -/
+private theorem grading_eq_bot_of_neg_of_naturalPieces (B : GradedFormalVertexAxioms K V)
+    (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (f : Module.End K V) (hf : ∀ {d : ℤ} {v : V}, v ∈ G d → f v = (d : K) • v)
+    (d : ℤ) (hd : d < 0) : G d = ⊥ := by
+  have hle : ∀ n : ℕ, B.grading n ≤ f.maxGenEigenspace (n : K) := by
+    intro n
+    refine (show B.grading n ≤ f.eigenspace (n : K) from ?_).trans
+      Module.End.eigenspace_le_maxGenEigenspace
+    intro v hv
+    apply Module.End.mem_eigenspace_iff.mpr
+    simpa only [Int.cast_natCast] using hf (d := (n : ℤ)) ((hGnat n) ▸ hv)
+  have hbot := f.maxGenEigenspace_eq_bot_of_iSup_eq_top hle
+    B.isInternal_grading.submodule_iSup_eq_top (μ := (d : K)) (fun n _ hn ↦ by
+      have hnd : (n : ℤ) = d := Int.cast_injective ((Int.cast_natCast n).trans hn)
+      omega)
+  apply le_bot_iff.mp
+  intro v hv
+  rw [← hbot]
+  exact Module.End.eigenspace_le_maxGenEigenspace
+    (Module.End.mem_eigenspace_iff.mpr (hf hv))
+
+omit [CharZero K] in
+/-- The `(0, -2)` Virasoro identity on the vacuum forces conformal weight two. -/
+private theorem conformal_eigenvalue_of_virasoro (B : FormalVertexAxioms K V)
+    (ω : V) (c : K)
+    (virasoro : ∀ m n : ℤ,
+      ⁅(B.field ω)[[m + 1]], (B.field ω)[[n + 1]]⁆ =
+        ((m : K) - n) • (B.field ω)[[m + n + 1]] +
+          (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * c) •
+            (1 : Module.End K V) else 0)) :
+    ((B.field ω)[[1]]) ω = ((2 : ℤ) : K) • ω := by
+  have h := LinearMap.congr_fun (virasoro 0 (-2)) B.vacuum
+  simpa [Ring.lie_def, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
+    LinearMap.add_apply, B.ncoeff_field_apply_vacuum_of_nonneg,
+    B.ncoeff_neg_one_field_apply_vacuum] using h
+
 /-- Build a CFT-type VOA from its natural graded vertex algebra and a compatible integer grading.
 The vacuum weight and all field weights come from the graded parent. In characteristic zero, the
 conformal weight follows from its `L(0)` eigenvalue, so none of these three facts is repeated by
 concrete constructors. -/
 def ofGraded (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
     (virasoro : ∀ m n : ℤ,
       ⁅(B.field conformalVector)[[m + 1]], (B.field conformalVector)[[n + 1]]⁆ =
         ((m : K) - n) • (B.field conformalVector)[[m + n + 1]] +
@@ -191,42 +241,42 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
             (1 : Module.End K V) else 0))
     (hLzero : ∀ {d : ℤ} {v : V}, v ∈ G d →
       ((B.field conformalVector)[[1]]) v = (d : K) • v)
-    (hconformal : ((B.field conformalVector)[[1]]) conformalVector =
-      ((2 : ℤ) : K) • conformalVector)
     (hLnegOne : ∀ v : V,
       B.field (((B.field conformalVector)[[0]]) v) = VertexOperator.derivative (B.field v)) :
     CFTTypeVertexOperatorAlgebraAxioms K V where
   toFormalVertexAxioms := B.toFormalVertexAxioms
   grading := G
-  isInternal_grading := hG
+  isInternal_grading := isInternal_of_naturalPieces B G hGnat _ hLzero
   finiteDimensional_grading := hfinite
   vacuum_mem_grading_zero := by
     simpa only [hGnat, Nat.cast_zero] using B.vacuum_mem_grading_zero
-  hasWeight_field := B.hasWeight_field_of_naturalPieces G hGnat hneg
+  hasWeight_field := B.hasWeight_field_of_naturalPieces G hGnat
+    (grading_eq_bot_of_neg_of_naturalPieces B G hGnat _ hLzero)
   conformalVector := conformalVector
   conformal_mem_grading_two := by
-    have heq := DirectSum.IsInternal.eq_eigenspaces_of_apply_smul hG
-      ((B.field conformalVector)[[1]])
-      (fun d : ℤ ↦ (d : K)) Int.cast_injective (fun hv ↦ hLzero hv)
-    rw [heq]
-    exact Module.End.mem_eigenspace_iff.mpr hconformal
+    rw [← ((B.field conformalVector)[[1]]).genEigenspace_eq_of_iSup_eq_top (n := 1)
+      (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (hLzero hv))
+      (isInternal_of_naturalPieces B G hGnat _ hLzero).submodule_iSup_eq_top
+      Int.cast_injective (2 : ℤ)]
+    exact Module.End.mem_eigenspace_iff.mpr
+      (conformal_eigenvalue_of_virasoro B.toFormalVertexAxioms conformalVector centralCharge
+        virasoro)
   centralCharge := centralCharge
   virasoro := virasoro
   ncoeff_one_field_conformalVector_apply := hLzero
   field_ncoeff_zero_field_conformalVector_apply := hLnegOne
   grading_zero := by
     simpa only [hGnat, Nat.cast_zero] using B.grading_zero
-  grading_eq_bot_of_neg := hneg
+  grading_eq_bot_of_neg := grading_eq_bot_of_neg_of_naturalPieces B G hGnat _ hLzero
 
 /-- The characteristic-zero constructor retains the formal vertex algebra of its graded input. -/
 @[simp]
 theorem ofGraded_toFormalVertexAxioms (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hconformal hLnegOne) :
-    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
-      hconformal hLnegOne).toFormalVertexAxioms = B.toFormalVertexAxioms := by
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hLnegOne) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
+      hLnegOne).toFormalVertexAxioms = B.toFormalVertexAxioms := by
   unfold ofGraded
   rfl
 
@@ -234,11 +284,10 @@ theorem ofGraded_toFormalVertexAxioms (B : GradedFormalVertexAxioms K V)
 @[simp]
 theorem ofGraded_grading (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hconformal hLnegOne) (d : ℤ) :
-    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
-      hconformal hLnegOne).grading d = G d := by
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hLnegOne) (d : ℤ) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
+      hLnegOne).grading d = G d := by
   unfold ofGraded
   rfl
 
@@ -246,11 +295,10 @@ theorem ofGraded_grading (B : GradedFormalVertexAxioms K V)
 @[simp]
 theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hconformal hLnegOne) :
-    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
-      hconformal hLnegOne).conformalVector = conformalVector := by
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hLnegOne) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
+      hLnegOne).conformalVector = conformalVector := by
   unfold ofGraded
   rfl
 
@@ -258,11 +306,10 @@ theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
 @[simp]
 theorem ofGraded_centralCharge (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
-    (hG : DirectSum.IsInternal G) (hfinite : ∀ d, FiniteDimensional K (G d))
-    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hconformal hLnegOne) :
-    (ofGraded B G hGnat hG hfinite hneg conformalVector centralCharge virasoro hLzero
-      hconformal hLnegOne).centralCharge = centralCharge := by
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero hLnegOne) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
+      hLnegOne).centralCharge = centralCharge := by
   unfold ofGraded
   rfl
 
@@ -329,13 +376,13 @@ private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
       ((2 : K)⁻¹ * A.centralCharge) • (1 : Module.End K V) := by
   have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
   have h3 : (3 : K) ≠ 0 := NeZero.ne (3 : K)
-  have h6 : (6 : K) ≠ 0 := by
-    simpa [show (6 : K) = 2 * 3 by norm_num] using mul_ne_zero h2 h3
+  have hfactor : (12 : K) = 2 * (2 * 3) := by norm_num
   have h12 : (12 : K) ≠ 0 := by
-    simpa [show (12 : K) = 2 * 6 by norm_num] using mul_ne_zero h2 h6
+    rw [hfactor]
+    exact mul_ne_zero h2 (mul_ne_zero h2 h3)
   convert A.lie_L 2 (-2) using 2 <;> norm_num
   congr 1
-  field_simp [h12] <;> ring
+  field_simp [h12]; ring
 
 /-- On a nontrivial state space, the three relevant Virasoro modes determine the central charge.
 Only `2` and `3` must be nonzero; characteristic zero is not needed. -/
@@ -365,8 +412,8 @@ VOA. The nonzero numerals needed by the charge calculation are derived from char
 theorem ext_of_field_conformal {A B : VertexOperatorAlgebraAxioms K V}
     [Nontrivial V]
     (hf : A.field = B.field) (hc : A.conformalVector = B.conformalVector) : A = B := by
-  haveI : NeZero (2 : K) := ⟨by norm_num⟩
-  haveI : NeZero (3 : K) := ⟨by norm_num⟩
+  have : NeZero (2 : K) := ⟨by norm_num⟩
+  have : NeZero (3 : K) := ⟨by norm_num⟩
   have hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms :=
     FormalVertexAxioms.ext hf
   have hL (n : ℤ) : A.L n = B.L n := by

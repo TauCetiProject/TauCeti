@@ -98,9 +98,7 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
     (fun n ↦ by
       rw [vacuumGradedFormalVertexAxioms_grading]
       exact vacuumDegreePiece_eq_eigenspace_intCast Φ hΦ hΦs a n)
-    (isInternal_integer_eigenspaces_vacuumDegreeOperator Φ hΦ hΦs a)
     (fun d ↦ finiteDimensional_eigenspace_vacuumDegreeOperator Φ hΦ hΦs a (d : K))
-    (fun _ hd ↦ eigenspace_vacuumDegreeOperator_intCast_eq_bot Φ hΦ hΦs a hd)
     (ω c) (sugawaraCentralCharge K L a c)
     (by
       simpa only [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms] using
@@ -110,14 +108,6 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
       rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms,
         ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc]
       exact Module.End.mem_eigenspace_iff.mp hv)
-    (by
-      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms,
-        ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc]
-      exact Module.End.mem_eigenspace_iff.mp <| by
-        simpa only [Int.cast_ofNat] using
-          (Module.End.eigenspace D 2).smul_mem (1 - 2 * a * c)⁻¹
-            (sugawaraVacuum_mem_eigenspace_vacuumDegreeOperator
-              (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)))
     (by
       intro v
       have ht : (((A).field (ω c))[[0]]) v = vacuumTranslation Φ hΦ hΦs a v :=

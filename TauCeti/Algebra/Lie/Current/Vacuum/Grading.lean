@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Grading
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Grading
+public import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Natural creation-degree grading of affine vacuum modules
@@ -251,11 +252,9 @@ variable [CharZero K]
 degree operator `L₀`, at every level. -/
 theorem vacuumDegreePiece_eq_eigenspace (n : ℕ) :
     vacuumDegreePiece Φ hΦ hΦs a n = (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (n : K) :=
-  congrFun (DirectSum.IsInternal.eq_eigenspaces_of_apply_smul
-    (isInternal_vacuumDegreePiece Φ hΦ hΦs a) (vacuumDegreeOperator Φ hΦ hΦs a)
-    (fun n : ℕ ↦ (n : K)) Nat.cast_injective fun hv ↦
-      Module.End.mem_eigenspace_iff.mp
-        (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a _ hv)) n
+  ((vacuumDegreeOperator Φ hΦ hΦs a).genEigenspace_eq_of_iSup_eq_top (n := 1)
+    (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a)
+    (isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top Nat.cast_injective n).symm
 
 /-- The natural degree piece, written with the integer index used by VOA gradings. -/
 theorem vacuumDegreePiece_eq_eigenspace_intCast (n : ℕ) :
