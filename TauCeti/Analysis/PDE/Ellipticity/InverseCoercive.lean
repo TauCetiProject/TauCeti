@@ -22,11 +22,12 @@ The forward conversion keeps the upper constant; the reverse conversion changes 
 bound `M` to `M² / λ`, so a bound `ratio` for the ellipticity ratio becomes `ratio²`
 (`TauCeti.PDE.UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul`). Neither conversion requires
 symmetry or coefficient continuity. For symmetric coefficients both predicates are the Loewner
-bounds `λ I ≤ a(x) ≤ Λ I`, and the reverse conversion keeps the constants
+bounds `λ I ≤ a(x) ≤ Λ I`, and a separate conversion keeps the constants
 (`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`).
 
-Neither conversion is an identity of constants. In the plane, with `J = !![0, -1; 1, 0]`, the
-constant coefficient `1 + k J` has least operator constant `√(1 + k²)`
+For nonsymmetric coefficients neither general conversion is an identity of constants. In the
+plane, with `J = !![0, -1; 1, 0]`, the constant coefficient `1 + k J` has least operator constant
+`√(1 + k²)`
 (`TauCeti.PDE.isLeast_uniformlyEllipticOn_one_add_smul_skew`) and least inverse-coercive constant
 `1 + k²` (`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_smul_skew`), both with lower
 constant `1`: the conversion from operator to inverse-coercive constants is exact on it, and the
