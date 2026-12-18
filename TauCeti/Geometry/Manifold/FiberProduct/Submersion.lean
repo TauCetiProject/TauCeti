@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberProduct.Manifold
 public import TauCeti.Geometry.Manifold.Submersion.Split
 
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Submersions and immersions under transverse base change
@@ -107,10 +108,9 @@ theorem _root_.Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff
       (mfderiv IX IN f x).range ⊔
         (((tangentSpaceCast IN (g y) (f x)).toContinuousLinearMap).comp
           (mfderiv IY IN g y)).range = ⊤ := by
-  rw [hx.mfderiv_eq, hx.eq_of_nhds]
-  -- The derivative of `h` is that of `f` followed by `tangentSpaceCast IN (f x) (f x)`, which
-  -- Mathlib defines with `toFun v := v`, so it is the identity by definition.
-  rfl
+  rw [hx.mfderiv_eq, hx.eq_of_nhds,
+    show (tangentSpaceCast IN (f x) (f x)).toContinuousLinearMap.comp (mfderiv IX IN f x) =
+      mfderiv IX IN f x from ContinuousLinearMap.ext fun v ↦ TauCeti.tangentSpaceCast_self _]
 
 end Transversality
 
