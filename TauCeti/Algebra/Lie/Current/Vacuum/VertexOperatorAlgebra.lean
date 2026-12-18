@@ -108,13 +108,7 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
       rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms,
         ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc]
       exact Module.End.mem_eigenspace_iff.mp hv)
-    (by
-      intro v
-      have ht : (((A).field (ω c))[[0]]) v = vacuumTranslation Φ hΦ hΦs a v :=
-        (ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c (-1) v).trans
-          (limSmul_sugawaraVirasoro_neg_one h hc v)
-      rw [vacuumGradedFormalVertexAxioms_toFormalVertexAxioms, ht]
-      simpa only [vacuumFormalVertexAxioms_translation] using (A).field_translation v)
+
 
 /-- The full VOA retains exactly the canonical reconstructed affine vertex algebra. -/
 @[simp]

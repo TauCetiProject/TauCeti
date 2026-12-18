@@ -187,6 +187,28 @@ theorem translation_apply_mem_grading {p : ℕ} {a : V} (ha : a ∈ A.grading p)
   rw [A.translation_apply]
   exact A.ncoeff_field_apply_mem_grading ha A.vacuum_mem_grading_zero (by push_cast; ring)
 
+/-- If the first conformal mode acts by natural degree, its zero mode is translation.
+Translation covariance and the degree-one translation operator supply the identity. -/
+theorem ncoeff_zero_eq_translation_of_Lzero (B : GradedFormalVertexAxioms R V) (ω : V)
+    (hzero : ∀ {d : ℕ} {v : V}, v ∈ B.grading d → ((B.field ω)[[1]]) v = (d : R) • v) :
+    (B.field ω)[[0]] = B.translation := by
+  ext v
+  have hv : v ∈ ⨆ d, B.grading d := by
+    rw [B.isInternal_grading.submodule_iSup_eq_top]
+    trivial
+  refine Submodule.iSup_induction B.grading
+    (motive := fun v ↦ ((B.field ω)[[0]]) v = B.translation v)
+    hv (fun d v hv ↦ ?_) (by simp) (fun x y hx hy ↦ ?_)
+  · have h := LinearMap.congr_fun (B.lie_translation_ncoeff ω 1) v
+    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
+      VertexOperator.ncoeff_derivative, sub_self, neg_smul, one_smul] at h
+    rw [hzero hv, hzero (B.translation_apply_mem_grading hv), map_smul] at h
+    simp only [Nat.cast_add, Nat.cast_one, add_smul, one_smul,
+      sub_add_eq_sub_sub, sub_self, zero_sub] at h
+    exact neg_injective h.symm
+  · simpa only [map_add] using congrArg₂ (· + ·) hx hy
+
+
 end GradedFormalVertexAxioms
 
 end TauCeti

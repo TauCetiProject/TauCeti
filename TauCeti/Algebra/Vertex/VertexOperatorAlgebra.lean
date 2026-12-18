@@ -226,7 +226,9 @@ private theorem conformal_eigenvalue_of_virasoro {R W : Type*} [CommRing R]
 /-- Build a CFT-type VOA from its natural graded vertex algebra and a compatible integer grading.
 The vacuum weight and all field weights come from the graded parent. Characteristic zero
 separates the integer weights and rules out negative pieces; the conformal weight follows from
-the `(0, -2)` Virasoro identity. No derived grading or conformal premise is repeated by callers. -/
+the `(0, -2)` Virasoro identity. The first conformal mode
+also determines translation through translation covariance and its degree-one action. No derived
+grading, conformal weight or translation premise is repeated by callers. -/
 def ofGraded (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
@@ -236,9 +238,7 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
           (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * centralCharge) •
             (1 : Module.End K V) else 0))
     (hLzero : ∀ {d : ℤ} {v : V}, v ∈ G d →
-      ((B.field conformalVector)[[1]]) v = (d : K) • v)
-    (hLnegOne : ∀ v : V,
-      B.field (((B.field conformalVector)[[0]]) v) = VertexOperator.derivative (B.field v)) :
+      ((B.field conformalVector)[[1]]) v = (d : K) • v) :
     CFTTypeVertexOperatorAlgebraAxioms K V where
   toFormalVertexAxioms := B.toFormalVertexAxioms
   grading := G
@@ -260,7 +260,13 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
   centralCharge := centralCharge
   virasoro := virasoro
   ncoeff_one_field_conformalVector_apply := hLzero
-  field_ncoeff_zero_field_conformalVector_apply := hLnegOne
+  field_ncoeff_zero_field_conformalVector_apply := by
+    intro v
+    rw [B.ncoeff_zero_eq_translation_of_Lzero conformalVector (by
+      intro d w hw
+      convert hLzero (d := (d : ℤ)) ((hGnat d) ▸ hw) using 1
+      norm_cast)]
+    exact B.field_translation v
   grading_zero := by
     simpa only [hGnat, Nat.cast_zero] using B.grading_zero
   grading_eq_bot_of_neg := grading_eq_bot_of_neg_of_naturalPieces B G hGnat _ hLzero
@@ -270,9 +276,9 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
 theorem ofGraded_toFormalVertexAxioms (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hLnegOne) :
-    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
-      hLnegOne).toFormalVertexAxioms = B.toFormalVertexAxioms := by
+    (virasoro hLzero) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).toFormalVertexAxioms = B.toFormalVertexAxioms := by
   unfold ofGraded
   rfl
 
@@ -281,9 +287,9 @@ theorem ofGraded_toFormalVertexAxioms (B : GradedFormalVertexAxioms K V)
 theorem ofGraded_grading (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hLnegOne) (d : ℤ) :
-    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
-      hLnegOne).grading d = G d := by
+    (virasoro hLzero) (d : ℤ) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).grading d = G d := by
   unfold ofGraded
   rfl
 
@@ -292,9 +298,9 @@ theorem ofGraded_grading (B : GradedFormalVertexAxioms K V)
 theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hLnegOne) :
-    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
-      hLnegOne).conformalVector = conformalVector := by
+    (virasoro hLzero) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).conformalVector = conformalVector := by
   unfold ofGraded
   rfl
 
@@ -303,9 +309,9 @@ theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
 theorem ofGraded_centralCharge (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
-    (virasoro hLzero hLnegOne) :
-    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro hLzero
-      hLnegOne).centralCharge = centralCharge := by
+    (virasoro hLzero) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).centralCharge = centralCharge := by
   unfold ofGraded
   rfl
 
