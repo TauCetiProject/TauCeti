@@ -40,6 +40,9 @@ elements are Frobenius groups; their Frobenius kernels are identified in
   it sends the dilation by `a` to the dilation by `f a` (`TauCeti.AffineGroup.map_inr`).
 * `TauCeti.affineTranslationSubgroup` and `TauCeti.affineLinearSubgroup`: the two canonical
   factors.
+* `TauCeti.AffineGroup.zpow_translation`, `TauCeti.AffineGroup.mul_pow_translation` and
+  `TauCeti.AffineGroup.conj_mul_pow_translation` compute the displacements of powers of
+  translations and of products with a conjugate over any ring.
 * `TauCeti.AffineGroup.toAdd_mul_mul_inv_left` and `TauCeti.AffineGroup.mul_mul_inv_right`: over
   a commutative ring, `(a, u) (b, v) (a, u)⁻¹ = (u b + (1 - v) a, v)`.
 * `TauCeti.isComplement'_affineTranslationSubgroup_affineLinearSubgroup`: the two factors are
@@ -184,6 +187,37 @@ theorem AffineGroup.existsUnique_smul_eq_self {F : Type*} [DivisionRing F] {g : 
     (hg : g.right ≠ 1) : ∃! x : F, g • x = x :=
   ⟨_, (AffineGroup.smul_eq_self_iff hg).mpr rfl,
     fun _ hx => (AffineGroup.smul_eq_self_iff hg).mp hx⟩
+
+namespace AffineGroup
+
+open SemidirectProduct Multiplicative
+
+variable {F : Type*} [Ring F] {x a : AffineGroup F}
+
+/-- An integral power of a translation multiplies its displacement by the exponent. -/
+theorem zpow_translation (ha : a.right = 1) (s : ℤ) :
+    a ^ s = inl (ofAdd ((s : F) * a.left.toAdd)) := by
+  simpa only [inl_left_of_right_eq_one ha, ← zsmul_eq_mul, ← toAdd_zpow, ofAdd_toAdd] using
+    (map_zpow (inl : Multiplicative F →* AffineGroup F) a.left s).symm
+
+/-- Composing a translation with a power of another adds the corresponding multiple
+of its displacement. -/
+theorem mul_pow_translation (hx : x.right = 1) (ha : a.right = 1) (m : ℕ) :
+    x * a ^ m = inl (ofAdd (x.left.toAdd + (m : F) * a.left.toAdd)) := by
+  rw [← zpow_natCast, zpow_translation ha, Int.cast_natCast]
+  ext <;> simp [hx]
+
+/-- Conjugating a translation and composing with a power of its `s`-th power multiplies
+its displacement by the sum of the linear part and `m * s`. -/
+theorem conj_mul_pow_translation (g : AffineGroup F) (ha : a.right = 1) (s : ℤ) (m : ℕ) :
+    g * a * g⁻¹ * (a ^ s) ^ m =
+      inl (ofAdd (((g.right : F) + (m : F) * (s : F)) * a.left.toAdd)) := by
+  have hc : g * a * g⁻¹ = inl (affineAction F g.right a.left) := by
+    rw [← mul_inl_mul_inv_of_comm, inl_left_of_right_eq_one ha]
+  rw [hc, zpow_translation ha, mul_pow_translation (right_inl _) (right_inl _)]
+  simp [add_mul, mul_assoc]
+
+end AffineGroup
 
 /-- **The conjugation formula, translation part.** Over a commutative ring, conjugating `(b, v)`
 by `(a, u)` gives the translation part `u b + (1 - v) a`. -/

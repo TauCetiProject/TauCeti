@@ -47,6 +47,10 @@ convergence of the derivatives of orders at most `ℓ` of `C^ℓ` maps bounds th
 uniformly along the sequence
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly`).
 
+On an open subset of a locally compact domain, uniform convergence of the derivatives
+of order `0` on every compact subset gives locally uniform convergence of the maps
+(`IsOpen.tendstoLocallyUniformlyOn_of_forall_isCompact_iteratedFDeriv_zero`).
+
 For `1`-periodic curves on `ℝ`, a bound on the velocities over one period suffices: such curves in
 a compact set are uniformly Lipschitz, so a subsequence converges uniformly on `ℝ` to a continuous
 `1`-periodic curve (`TauCeti.exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le`).
@@ -70,6 +74,19 @@ theorem tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff {𝕜 E F ι : Type*}
   simp only [iteratedFDeriv_zero_eq_comp]
   refine ⟨fun h ↦ ?_, e.symm.isometry.uniformContinuous.comp_tendstoLocallyUniformlyOn⟩
   simpa [Function.comp_def, e] using e.isometry.uniformContinuous.comp_tendstoLocallyUniformlyOn h
+
+/-- Uniform convergence of the derivatives of order zero on compact subsets of an open set
+implies locally uniform convergence of the maps. -/
+theorem _root_.IsOpen.tendstoLocallyUniformlyOn_of_forall_isCompact_iteratedFDeriv_zero
+    {𝕜 E F ι : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {u : ι → E → F} {v : E → F} {l : Filter ι} {s : Set E} (hs : IsOpen s)
+    (h : ∀ K, IsCompact K → K ⊆ s →
+      TendstoUniformlyOn (fun i ↦ iteratedFDeriv 𝕜 0 (u i)) (iteratedFDeriv 𝕜 0 v) l K) :
+    TendstoLocallyUniformlyOn u v l s :=
+  tendstoLocallyUniformlyOn_iteratedFDeriv_zero_iff.1
+    ((tendstoLocallyUniformlyOn_iff_forall_isCompact hs).2 fun K hKs hK ↦ h K hK hKs)
 
 /-- Locally uniform convergence of the derivatives of order `0` on the whole space is locally
 uniform convergence of the maps themselves: the case `s = univ` of

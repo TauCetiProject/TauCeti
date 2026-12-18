@@ -49,13 +49,10 @@ theorem index_iwahori_mul_volume_real_inter_degreeSlab
     rw [index_iwahori_eq_qFactorial, ← Nat.coe_castRingHom, map_qFactorial, qFactorial_def]
     simp only [Fintype.card_orderDual, Fintype.card_fin, T.card_residueField_eq_q, T.q_def,
       Nat.coe_castRingHom, Nat.cast_pow, ← Fin.prod_univ_eq_prod_range, geom_sum_eq hq]
-  let f := pieriStepMap (k := k) T.isEven (T.P : ℝ) 1
   have hPabs : |(T.P : ℝ)| ≠ 1 := by
     simpa only [abs_of_pos (zero_lt_one.trans hP)] using hP.ne'
-  have hdet : IsUnit f.det := isUnit_iff_ne_zero.mpr (det_pieriStepMap_ne_zero T.isEven hPabs 1)
-  have hinj : Function.Injective f := by
-    simpa only [← LinearEquiv.coe_toLinearMap, LinearMap.coe_equivOfIsUnitDet] using
-      (f.equivOfIsUnitDet hdet).injective
+  have hinj : Function.Injective (pieriStepMap (k := k) T.isEven (T.P : ℝ) 1) :=
+    (pieriStepMap_bijective T.isEven hPabs 1).injective
   rw [hindex]
   exact prod_mul_volume_real_inter_degreeSlab hP D (hinj.preimage_image _)
 
