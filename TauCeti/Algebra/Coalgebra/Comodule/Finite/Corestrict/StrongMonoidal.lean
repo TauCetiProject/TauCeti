@@ -21,8 +21,9 @@ supply the monoidal structure for the restriction functors used in categorical H
 * `TauCeti.FGComoduleCat.instMonoidalCorestrict`: the monoidal structure on corestriction.
 * `TauCeti.FGComoduleCat.corestrict_ε_toLinearMap`, `corestrict_η_toLinearMap`,
   `corestrict_μ_toLinearMap`, `corestrict_δ_toLinearMap`: the structure maps are identities on
-  the underlying modules. Use `Functor.Monoidal.εIso` and `Functor.Monoidal.μIso` for the
-  comparison isomorphisms.
+  the underlying modules. `corestrict_ε_apply`, `corestrict_η_apply`, `corestrict_μ_apply` and
+  `corestrict_δ_apply` state the same on elements, for use with `rw`. Use
+  `Functor.Monoidal.εIso` and `Functor.Monoidal.μIso` for the comparison isomorphisms.
 
 ## References
 
@@ -120,5 +121,29 @@ theorem corestrict_μ_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) :
 theorem corestrict_δ_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) :
     (Functor.OplaxMonoidal.δ (corestrict f.toCoalgHom) M N).hom.toLinearMap = LinearMap.id :=
   (rfl)
+
+-- The element lemmas below are not `@[simp]`. The `@[simp]` lemmas `corestrict_obj_coe` and
+-- `corestrict_obj_obj` rewrite the carrier types in their left-hand sides, so `simp` cannot use
+-- them. Use them with `rw`.
+
+/-- The unit map of corestriction sends `r` to `r`. -/
+theorem corestrict_ε_apply (r : R) :
+    Functor.LaxMonoidal.ε (corestrict.{u, v, w, u} f.toCoalgHom) r = r :=
+  rfl
+
+/-- The inverse unit map of corestriction sends `r` to `r`. -/
+theorem corestrict_η_apply (r : R) :
+    Functor.OplaxMonoidal.η (corestrict.{u, v, w, u} f.toCoalgHom) r = r :=
+  rfl
+
+/-- The tensor map of corestriction sends `m ⊗ₜ n` to `m ⊗ₜ n`. -/
+theorem corestrict_μ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : M) (n : N) :
+    Functor.LaxMonoidal.μ (corestrict f.toCoalgHom) M N (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
+  rfl
+
+/-- The inverse tensor map of corestriction sends `m ⊗ₜ n` to `m ⊗ₜ n`. -/
+theorem corestrict_δ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : M) (n : N) :
+    Functor.OplaxMonoidal.δ (corestrict f.toCoalgHom) M N (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
+  rfl
 
 end TauCeti.FGComoduleCat
