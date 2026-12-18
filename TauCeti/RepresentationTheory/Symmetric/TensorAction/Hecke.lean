@@ -66,8 +66,8 @@ every commutative ring and in every dimension and degree.
   words, with `f` sent to `(I, J) ↦ f(x_{I,J})`.
 * `TauCeti.SchurAlgebra.equivWordHecke_basis`: the dual monomial basis goes to the orbit
   indicators.
-* `TauCeti.SchurAlgebra.equivTensorCentralizer`: the Schur algebra is the centralizer of the
-  place permutations on tensor space, and
+* `TauCeti.SchurAlgebra.equivTensorCentralizer`: for any basis of `M` indexed by the letters, the
+  Schur algebra is the centralizer of the place permutations on `M^{⊗n}`, and
   `TauCeti.SchurAlgebra.repr_equivTensorCentralizer_apply` gives its matrix in the word basis.
 * `TauCeti.exists_schurAlgebra_equiv_centralizer`: the same isomorphism for `R^d`, stated with
   `TauCeti.permTensorActionAlgHom` and `TauCeti.tensorPowerBasis`.
@@ -189,6 +189,13 @@ theorem coe_wordPairCountEquiv_mk (p : (Fin n → ι) × (Fin n → ι)) :
     (wordPairCountEquiv ⟦p⟧ : (ι × ι) →₀ ℕ) = wordPairCount p.1 p.2 :=
   (rfl)
 
+/-- The orbit attached to the letter-pair count of `(I, J)` is the orbit of `(I, J)`. -/
+@[simp]
+theorem wordPairCountEquiv_symm_mk (I J : Fin n → ι) :
+    wordPairCountEquiv.symm ⟨wordPairCount I J, degree_wordPairCount I J⟩ =
+      (⟦(I, J)⟧ : MulAction.orbitRel.Quotient (Equiv.Perm (Fin n)) _) :=
+  wordPairCountEquiv.symm_apply_eq.mpr (Subtype.ext (coe_wordPairCountEquiv_mk (I, J)).symm)
+
 end MatrixMonoid
 
 namespace SchurAlgebra
@@ -280,30 +287,30 @@ orbit of `(I, J)`. -/
 theorem equivWordHecke_basis_wordPairCount (I J : Fin n → ι) :
     equivWordHecke R ι n (basis R ι n ⟨wordPairCount I J, degree_wordPairCount I J⟩) =
       orbitBasis _ _ R ⟦(I, J)⟧ := by
-  rw [equivWordHecke_basis]
-  exact congrArg _ (wordPairCountEquiv.symm_apply_eq.mpr
-    (Subtype.ext (coe_wordPairCountEquiv_mk (I, J)).symm))
+  rw [equivWordHecke_basis, wordPairCountEquiv_symm_mk]
 
-variable (R ι n)
+section TensorCentralizer
 
-/-- **The Schur algebra is the centralizer of the place permutations.** The element `f` of
-`S_R(ι, n)` acts on `(R^ι)^{⊗n}` by `v_J ↦ ∑_I f(x_{I,J}) v_I`; this is an isomorphism onto the
-operators commuting with every permutation of the tensor factors, over every commutative ring. -/
-noncomputable def equivTensorCentralizer :
+variable {M : Type*} [AddCommMonoid M] [Module R M]
+
+variable (R n) in
+/-- **The Schur algebra is the centralizer of the place permutations.** For a basis `b` of `M`
+indexed by the letters `ι`, the element `f` of `S_R(ι, n)` acts on `M^{⊗n}` by
+`v_J ↦ ∑_I f(x_{I,J}) v_I` in the word basis of `b`; this is an isomorphism onto the operators
+commuting with every permutation of the tensor factors, over every commutative ring. -/
+noncomputable def equivTensorCentralizer (b : Module.Basis ι R M) :
     SchurAlgebra R ι n ≃ₐ[R]
       Subalgebra.centralizer R
-        (Set.range (PiTensorProduct.reindexRepresentation R (ι → R) (Fin n)).asAlgebraHom) :=
-  (equivWordHecke R ι n).trans (wordHeckeEquivTensorCentralizer R (Fin n) (Pi.basisFun R ι))
-
-variable {R ι n}
+        (Set.range (PiTensorProduct.reindexRepresentation R M (Fin n)).asAlgebraHom) :=
+  (equivWordHecke R ι n).trans (wordHeckeEquivTensorCentralizer R (Fin n) b)
 
 /-- The matrix of `Φ_R(f)` in the word basis: its entry at output `I` and input `J` is the value
 of `f` on the word monomial `x_{I,J}`. -/
 @[simp↓]
-theorem repr_equivTensorCentralizer_apply (f : SchurAlgebra R ι n) (I J : Fin n → ι) :
-    (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R ι).repr
-        ((equivTensorCentralizer R ι n f).val
-          ((Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R ι) J)) I =
+theorem repr_equivTensorCentralizer_apply (b : Module.Basis ι R M) (f : SchurAlgebra R ι n)
+    (I J : Fin n → ι) :
+    (Basis.piTensorProduct fun _ : Fin n ↦ b).repr
+        ((equivTensorCentralizer R n b f).val ((Basis.piTensorProduct fun _ : Fin n ↦ b) J)) I =
       f (homogeneousWordMonomial R ι I J) := by
   rw [equivTensorCentralizer, AlgEquiv.trans_apply,
     repr_wordHeckeEquivTensorCentralizer_apply_piTensorProduct, equivWordHecke_apply]
@@ -311,13 +318,15 @@ theorem repr_equivTensorCentralizer_apply (f : SchurAlgebra R ι n) (I J : Fin n
 /-- The Schur-algebra element acting by a commuting operator takes its word-basis matrix entries
 as values on word monomials. -/
 @[simp]
-theorem equivTensorCentralizer_symm_apply (φ : Subalgebra.centralizer R
-    (Set.range (PiTensorProduct.reindexRepresentation R (ι → R) (Fin n)).asAlgebraHom))
+theorem equivTensorCentralizer_symm_apply (b : Module.Basis ι R M) (φ : Subalgebra.centralizer R
+    (Set.range (PiTensorProduct.reindexRepresentation R M (Fin n)).asAlgebraHom))
     (I J : Fin n → ι) :
-    (equivTensorCentralizer R ι n).symm φ (homogeneousWordMonomial R ι I J) =
-      (Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R ι).repr
-        (φ.val ((Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun R ι) J)) I := by
-  rw [← repr_equivTensorCentralizer_apply, AlgEquiv.apply_symm_apply]
+    (equivTensorCentralizer R n b).symm φ (homogeneousWordMonomial R ι I J) =
+      (Basis.piTensorProduct fun _ : Fin n ↦ b).repr
+        (φ.val ((Basis.piTensorProduct fun _ : Fin n ↦ b) J)) I := by
+  rw [← repr_equivTensorCentralizer_apply b, AlgEquiv.apply_symm_apply]
+
+end TensorCentralizer
 
 end SchurAlgebra
 
@@ -334,13 +343,13 @@ theorem exists_schurAlgebra_equiv_centralizer (R : Type*) [CommRing R] (d n : �
         (tensorPowerBasis R d n).repr
             ((e (SchurAlgebra.basis R (Fin d) n m)).val (tensorPowerBasis R d n J)) I =
           if m.val = ∑ t, Finsupp.single (I t, J t) 1 then 1 else 0 := by
-  refine ⟨(SchurAlgebra.equivTensorCentralizer R (Fin d) n).trans
+  refine ⟨(SchurAlgebra.equivTensorCentralizer R n (Pi.basisFun R (Fin d))).trans
     (Subalgebra.equivOfEq _ _ (by
       rw [AlgHom.coe_range, permTensorActionAlgHom_def, permTensorAction_def])), fun m I J ↦ ?_⟩
   rw [tensorPowerBasis_def, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     SchurAlgebra.repr_equivTensorCentralizer_apply,
     SchurAlgebra.basis_apply_homogeneousWordMonomial,
     wordPairCount_def]
-  simp only [eq_comm]
+  simp only [@eq_comm _ m.val]
 
 end TauCeti

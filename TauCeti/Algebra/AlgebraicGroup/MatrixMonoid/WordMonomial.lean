@@ -65,6 +65,15 @@ theorem wordPairCount_def (I J : Fin n → ι) :
     wordPairCount I J = ∑ t, Finsupp.single (I t, J t) 1 :=
   (rfl)
 
+open scoped Finset in
+/-- The entry of the letter-pair counts at `p` is the number of places `t` with
+`(I t, J t) = p`. -/
+@[simp]
+theorem wordPairCount_apply [DecidableEq ι] (I J : Fin n → ι) (p : ι × ι) :
+    wordPairCount I J p = #{t | (I t, J t) = p} := by
+  simp only [wordPairCount, _root_.sum_apply, Finsupp.single_apply, Finset.card_filter,
+    @eq_comm _ p]
+
 /-- The letter-pair counts of two words of length `n` have total degree `n`. -/
 @[simp]
 theorem degree_wordPairCount (I J : Fin n → ι) : (wordPairCount I J).degree = n := by
@@ -141,10 +150,8 @@ private theorem comul_prod_X (I J : Fin n → ι) :
   simp only [comul_X, h]
   rw [Finset.prod_univ_sum, map_sum]
   refine Fintype.sum_congr _ _ fun K ↦ ?_
-  rw [Finset.prod_mul_distrib, ← map_prod, ← map_prod, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-    one_mul, Algebra.TensorProduct.map_tmul]
-  simp
+  rw [Finset.prod_mul_distrib, ← map_prod, ← map_prod]
+  simp [Algebra.TensorProduct.tmul_mul_tmul, -map_prod]
 
 /-- **Comultiplication of a word monomial.** Matrix multiplication gives
 `Δ x_{I,J} = ∑_K x_{I,K} ⊗ x_{K,J}`, summed over all words `K`. -/
