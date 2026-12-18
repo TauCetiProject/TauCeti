@@ -68,8 +68,8 @@ for the tails of trajectories near nondegenerate critical points in `Morse.Orbit
   trajectory, then `ξ` is the orbit of `γ 0 + ξ 0` minus `γ`.
 * `IsIntegralCurve.bijOn_add_toZeroAtInfty_zero`: the evaluation at time `0` is a bijection from
   the Sobolev moduli onto `W^u(p) ∩ W^s(q)`.
-* `IsIntegralCurve.norm_sub_sq_le_mul_integral`: on the Sobolev moduli,
-  `‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²` for a `K`-Lipschitz gradient.
+* `IsIntegralCurve.norm_sub_sq_le_mul_integral`: if `γ + ξ₁` and `γ + ξ₂` are integral curves
+  of a `K`-Lipschitz vector field, then `‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²`.
 * `IsIntegralCurve.sobolevModuliHomeomorph`: the evaluation at time `0` is a homeomorphism from the
   Sobolev moduli onto `W^u(p) ∩ W^s(q)`.
 
@@ -202,17 +202,17 @@ theorem bijOn_add_toZeroAtInfty_zero (hγ : IsIntegralCurve γ fun _ x ↦ -∇ 
       exact h0
 
 /-- **On the Sobolev moduli the `W^{1,2}` distance is controlled by the `L²` distance.** For a
-function whose gradient is `K`-Lipschitz, if `γ + ξ₁` and `γ + ξ₂` are negative gradient
-trajectories, then `‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²`, where `ξᵢ t` are the values of the
-continuous representatives. The derivative of `ξ₁ - ξ₂` is `∇f(γ + ξ₂) - ∇f(γ + ξ₁)`, whose norm
-is at most `K ‖ξ₁ - ξ₂‖`. -/
-theorem norm_sub_sq_le_mul_integral (hL : LipschitzWith K (∇ f))
+`K`-Lipschitz vector field `X`, if `γ + ξ₁` and `γ + ξ₂` are integral curves of `X`, then
+`‖ξ₁ - ξ₂‖² ≤ (1 + K²) ∫ ‖ξ₁ t - ξ₂ t‖²`, where `ξᵢ t` are the values of the continuous
+representatives. The derivative of `ξ₁ - ξ₂` is `X(γ + ξ₁) - X(γ + ξ₂)`, whose norm is at most
+`K ‖ξ₁ - ξ₂‖`. For `X = -∇f` this applies to negative gradient trajectories. -/
+theorem norm_sub_sq_le_mul_integral {X : E → E} (hX : LipschitzWith K X)
     {ξ₁ ξ₂ : WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
     (h₁ : IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₁))
-      fun _ x ↦ -∇ f x)
+      fun _ x ↦ X x)
     (h₂ : IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₂))
-      fun _ x ↦ -∇ f x) :
+      fun _ x ↦ X x) :
     ‖ξ₁ - ξ₂‖ ^ 2 ≤ (1 + (K : ℝ) ^ 2) *
       ∫ t, ‖toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ₁ t -
         toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ₂ t‖ ^ 2 := by
@@ -227,10 +227,10 @@ theorem norm_sub_sq_le_mul_integral (hL : LipschitzWith K (∇ f))
     have h := prev_ae_eq_toZeroAtInfty (F := E) ENNReal.ofNat_ne_top (ξ₁ - ξ₂)
     rw [map_sub, FunLike.coe_sub] at h
     exact h.filter_mono ae_restrict_le
-  have hX : Continuous (Function.uncurry fun (_ : ℝ) (y : E) ↦ -∇ f y) :=
-    hL.continuous.neg.comp continuous_snd
+  have hXc : Continuous (Function.uncurry fun (_ : ℝ) (y : E) ↦ X y) :=
+    hX.continuous.comp continuous_snd
   have hcd : ContDiff ℝ 1 w := hwγ ▸
-    (contDiff_one_of_hasDerivAt hX h₁).sub (contDiff_one_of_hasDerivAt hX h₂)
+    (contDiff_one_of_hasDerivAt hXc h₁).sub (contDiff_one_of_hasDerivAt hXc h₂)
   have hint : Integrable fun t ↦ ‖w t‖ ^ 2 := by
     have h := (Lp.memLp (prev _ (ξ₁ - ξ₂))).ae_eq hprev
     rw [Opens.coe_top, Measure.restrict_univ] at h
@@ -239,16 +239,16 @@ theorem norm_sub_sq_le_mul_integral (hL : LipschitzWith K (∇ f))
     norm_weakFDeriv_sq_eq_integral hcd hprev, add_mul, one_mul, ← integral_const_mul]
   refine add_le_add le_rfl (integral_mono_of_nonneg (ae_of_all _ fun t ↦ by positivity)
     (hint.const_mul _) (ae_of_all _ fun t ↦ ?_))
-  -- The derivative of `w` is the difference of the negative gradients along the trajectories.
-  have hderiv : deriv w t = -∇ f ((γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₁)) t) -
-      -∇ f ((γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₂)) t) := by
+  -- The derivative of `w` is the difference of the values of `X` along the integral curves.
+  have hderiv : deriv w t = X ((γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₁)) t) -
+      X ((γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ₂)) t) := by
     rw [hwγ]
     exact ((h₁ t).sub (h₂ t)).deriv
   beta_reduce
-  rw [hderiv, ← mul_pow, neg_sub_neg, ← dist_eq_norm]
+  rw [hderiv, ← mul_pow, ← dist_eq_norm]
   gcongr
-  refine (hL.dist_le_mul _ _).trans_eq ?_
-  rw [dist_comm, dist_eq_norm, Pi.add_apply, Pi.add_apply, add_sub_add_left_eq_sub]
+  refine (hX.dist_le_mul _ _).trans_eq ?_
+  rw [dist_eq_norm, Pi.add_apply, Pi.add_apply, add_sub_add_left_eq_sub]
 
 /-- Evaluation at time `0` maps the Sobolev moduli to `W^u(p) ∩ W^s(q)` continuously. -/
 private theorem continuous_bijOn_add_toZeroAtInfty_zero_equiv {S : Set E}
@@ -304,7 +304,7 @@ private theorem continuous_bijOn_add_toZeroAtInfty_zero_equiv_symm (hf : Differe
       x.property)
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun y ↦ ?_)
     (((hlim.const_mul (1 + (K : ℝ) ^ 2)).sqrt).trans_eq (by simp))
-  have hb := norm_sub_sq_le_mul_integral hL ((h.equiv _).symm y).property
+  have hb := norm_sub_sq_le_mul_integral hL.neg ((h.equiv _).symm y).property
     ((h.equiv _).symm x).property
   rw [toZeroAtInfty_bijOn_add_toZeroAtInfty_zero_equiv_symm hL h y,
     toZeroAtInfty_bijOn_add_toZeroAtInfty_zero_equiv_symm hL h x] at hb
