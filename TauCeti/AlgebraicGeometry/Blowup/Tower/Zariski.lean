@@ -167,7 +167,7 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
     rw [CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
       hU.fromSpecStalk_eq_fromSpecStalk hyU, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
   have hcoe (r : Γ(S.scheme, U)) : (φ r : X.functionField) =
-      stalkToBaseFunctionField S.tower.toBase S.center
+      stalkToBaseFunctionField S.tower.toBase _
         (S.scheme.presheaf.germ U _ hyU r) := by
     rw [stalkToBaseFunctionField_apply]
     exact S.tower.toBase.stalkClosedPointTo_comp_of_specMap_eq_apply
