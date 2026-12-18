@@ -211,7 +211,6 @@ private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.delta, S.e}) :
   dsimp only [planeDeltaEquiv]
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
   erw [LinearMap.quotKerEquivOfSurjective_apply_mk]
-  exact LinearMap.comp_apply _ _ _
 
 private theorem span_map_prodEquivOfIsCompl_symm :
     let P := Submodule.span ℤ {C.delta, S.e}

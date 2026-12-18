@@ -110,7 +110,7 @@ theorem coe_mk (f : ZMod n → L) (hf hprim) : (mk f hf hprim : ZMod n → L) = 
 
 /-- Construct a `NullCycle` from the pairing condition on `L.form` and non-divisibility of the
 cycle sum. -/
-noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMod n → L)
+@[expose] noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMod n → L)
     (hD : ∀ i j : ZMod n, L.form (D i) (D j) = (-2 : ℚ) * (if i = j then 1 else 0) +
       (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0))
     (hprim : ∀ (k : ℤ) (y : L), (∑ i, D i) = k • y → IsUnit k) : NullCycle L n where
@@ -130,7 +130,7 @@ theorem ofFormEq_apply (D : ZMod n → L) (hD hprim) (i : ZMod n) :
 variable (C : NullCycle L n)
 
 /-- The canonical cycle sum `δ = ∑ i, C i` in `L`. -/
-def delta : L := ∑ i : ZMod n, C i
+@[expose] def delta : L := ∑ i : ZMod n, C i
 
 theorem delta_def : C.delta = ∑ i : ZMod n, C i := (rfl)
 
@@ -210,21 +210,21 @@ theorem injective : Function.Injective C :=
 /-! ## Canonical submodules and radical quotients -/
 
 /-- The sublattice `M = ∑ ℤ Dᵢ` spanned by the cycle classes. -/
-def span : Submodule ℤ L :=
+@[expose] def span : Submodule ℤ L :=
   Submodule.span ℤ (Set.range C)
 
 theorem span_def : C.span = Submodule.span ℤ (Set.range C) :=
   (rfl)
 
 /-- The orthogonal complement `K = M^⊥` of the cycle span in `L`. -/
-noncomputable def orth : Submodule ℤ L :=
+@[expose] noncomputable def orth : Submodule ℤ L :=
   L.integralForm.orthogonal C.span
 
 /-- `orth` is the orthogonal complement of `C.span` under `L.integralForm`. -/
 theorem orth_def : C.orth = L.integralForm.orthogonal C.span := (rfl)
 
 /-- The orthogonal complement `δ^⊥` of `δ` in `L`. -/
-noncomputable def deltaOrth : Submodule ℤ L :=
+@[expose] noncomputable def deltaOrth : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.delta)
 
 /-- `deltaOrth` is the orthogonal complement of `ℤ ∙ C.delta` under `L.integralForm`. -/
@@ -267,11 +267,11 @@ noncomputable abbrev spanQuot : IntegralLattice ((ℚ ⊗[ℤ] C.span) ⧸ (L.re
 
 /-- The canonical projection from `δ^⊥` onto its radical quotient `ambientQuot` (identifying with
 `δ^⊥ / ℤδ` when `L` is nondegenerate). -/
-noncomputable def toAmbientQuot : C.deltaOrth →ₗ[ℤ] C.ambientQuot :=
+@[expose] noncomputable def toAmbientQuot : C.deltaOrth →ₗ[ℤ] C.ambientQuot :=
   L.restrictRadicalQuotientMap C.deltaOrth
 
 /-- The canonical projection `M → M / ℤδ`. -/
-noncomputable def toSpanQuot : C.span →ₗ[ℤ] C.spanQuot :=
+@[expose] noncomputable def toSpanQuot : C.span →ₗ[ℤ] C.spanQuot :=
   L.restrictRadicalQuotientMap C.span
 
 /-- `toAmbientQuot` is the radical-quotient projection of the restriction of `L` to `δ^⊥`. -/
@@ -346,7 +346,7 @@ theorem toSpanQuot_eq_zero_iff (x : C.span) : C.toSpanQuot x = 0 ↔ (x : L) ∈
     rw [this, map_zsmul, C.toSpanQuot_delta, smul_zero]
 
 /-- The saturation index `s = |(L / M)_tors|` of the cycle span in `L`. -/
-noncomputable def saturationIndex : ℕ :=
+@[expose] noncomputable def saturationIndex : ℕ :=
   Nat.card (Submodule.torsion ℤ (L ⧸ C.span))
 
 theorem saturationIndex_def :
