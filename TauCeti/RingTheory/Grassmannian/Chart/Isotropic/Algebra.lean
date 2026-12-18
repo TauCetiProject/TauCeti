@@ -295,8 +295,8 @@ theorem lagrangianChartQuotientEquivMvPolynomial_symm_X (i j : Fin k) :
       Ideal.Quotient.mk _ (ChartAlgebra.universalLinearMap R (b ∘ Sum.inr) (b (.inl i)) j) := by
   rw [AlgEquiv.symm_apply_eq, lagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap]
 
-/-- Choosing one vector per symplectic pair gives another chart with the same coordinates.
-Perform the signed exchanges before passing to the standard chart. -/
+/-- The quotient algebra for a chart defined by choosing one vector per symplectic pair
+is the polynomial algebra with one variable for each unordered pair of indices. -/
 noncomputable def piecewiseLagrangianChartQuotientEquivMvPolynomial
     (b : Basis (Fin k ⊕ Fin k) R M) (hb : ω.toMatrix b = Matrix.J (Fin k) R)
     (I : Set (Fin k)) [DecidablePred (· ∈ I)] :
