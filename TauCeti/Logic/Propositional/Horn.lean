@@ -78,7 +78,7 @@ theorem IsHorn.satisfies_sInf (h : C.IsHorn) {T : Set (V → Bool)}
   by_cases hneg : ∃ v : V, (v, false) ∈ C ∧ ∃ τ ∈ T, τ v = false
   · obtain ⟨v, hv, τ, hτ, hτv⟩ := hneg
     apply satisfies_of_mem hv
-    exact (sInf_apply_eq_false_iff T v).2 ⟨τ, hτ, hτv⟩
+    exact (Pi.sInf_apply_eq_false_iff T v).2 ⟨τ, hτ, hτv⟩
   · obtain ⟨τ, hτ⟩ := hT
     obtain ⟨⟨v, b⟩, hv, hτv⟩ := satisfies_iff.mp (hmodels τ hτ)
     cases b
@@ -90,7 +90,7 @@ theorem IsHorn.satisfies_sInf (h : C.IsHorn) {T : Set (V → Bool)}
         · exact (hneg ⟨w, hw, σ, hσ, hσw⟩).elim
         · simpa only [h.eq_of_mem hv hw] using hσw
       apply satisfies_of_mem hv
-      exact (sInf_apply_eq_true_iff T v).2 hall
+      exact (Pi.sInf_apply_eq_true_iff T v).2 hall
 
 end Clause
 
@@ -119,7 +119,7 @@ theorem Models.inf (hτ : Models τ S) (hσ : Models σ S)
       simpa only [Set.forall_mem_insert, Set.forall_mem_singleton] using And.intro hτ hσ)
 
 /-- The infimum of the models of a satisfiable Horn clause set is itself a model. -/
-theorem infModels_models (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
+theorem models_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
     Models (infModels S) S := by
   rw [infModels_def]
   exact Models.sInf hHorn (satisfiable_iff.mp hSat) (fun _ hτ ↦ hτ)
@@ -127,6 +127,6 @@ theorem infModels_models (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) 
 /-- A satisfiable Horn clause set has its infimum of models as its least model. -/
 theorem isLeast_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
     IsLeast {τ | Models τ S} (infModels S) :=
-  ⟨infModels_models hHorn hSat, fun _ hτ ↦ infModels_le hτ⟩
+  ⟨models_infModels hHorn hSat, fun _ hτ ↦ infModels_le hτ⟩
 
 end TauCeti.Propositional
