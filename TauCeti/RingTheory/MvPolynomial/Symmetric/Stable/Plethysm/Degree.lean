@@ -92,11 +92,9 @@ theorem plethysm_mem_degreeIdeal {ι S : Type*} [AddMonoid ι] [DecidableEq ι] 
   -- which `λᵏ g` has degree `k • d`.
   have h := plethysm_mem_graded ((GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R)
     (i := d) (fun k _ => by
-      simpa only [AlgFiltration.toSubmodule_apply, Submodule.restrictScalars_mem,
-        GradedAlgebra.degreeFiltration_ideal, smul_eq_mul] using
+      simpa only [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul] using
         lambda_mem_degreeIdeal 𝒜 δ hneg hΛ hg k) hf
-  simpa only [AlgFiltration.toSubmodule_apply, Submodule.restrictScalars_mem,
-    GradedAlgebra.degreeFiltration_ideal, smul_eq_mul] using h
+  simpa only [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul] using h
 
 end Graded
 

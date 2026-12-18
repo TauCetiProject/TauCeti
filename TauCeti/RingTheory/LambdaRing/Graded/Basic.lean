@@ -105,16 +105,14 @@ theorem lambda_mem_degreeIdeal {ι : Type*} [AddMonoid ι] [DecidableEq ι]
   -- The degree ideals, as `R`-submodules, are the terms of a filtration, a grading by `ℕ`.
   suffices h : ∀ k,
       Λ.lambda k x ∈ (GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R (k • d) by
-    simpa only [AlgFiltration.toSubmodule_apply, Submodule.restrictScalars_mem,
-      GradedAlgebra.degreeFiltration_ideal, smul_eq_mul] using h n
+    simpa only [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul] using h n
   -- The elements `y` with `λᵏ y` in the degree ideal of `k • d` for every `k` are closed under
   -- addition, by the sum law, and contain the homogeneous elements of the degrees `i` with
   -- `δ i ≥ d`.
   refine Submodule.iSup_induction _ (motive := fun y => ∀ k,
     Λ.lambda k y ∈ (GradedAlgebra.degreeFiltration 𝒜 δ hneg).toSubmodule R (k • d))
     hx (fun i y hy k => ?_) (fun k => ?_) (fun _ _ hy hz => lambda_add_mem hy hz)
-  · rw [AlgFiltration.toSubmodule_apply, Submodule.restrictScalars_mem,
-      GradedAlgebra.degreeFiltration_ideal, smul_eq_mul]
+  · rw [GradedAlgebra.mem_degreeFiltration_toSubmodule_iff, smul_eq_mul]
     rcases eq_or_ne k 0 with rfl | hk
     · simp
     refine GradedAlgebra.le_degreeIdeal 𝒜 δ hneg ?_ _ (hΛ k hk i y hy)
