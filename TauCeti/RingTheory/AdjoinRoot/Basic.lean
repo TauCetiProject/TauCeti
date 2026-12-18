@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 import Mathlib.Algebra.CharP.Algebra
@@ -142,17 +143,33 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   polynomial quotient as an `R`-module and as an `R`-algebra is `AdjoinRoot f`; polynomial scalar
   multiplication becomes multiplication by its image. The two quotients agree definitionally, so
   these equivalences isolate that identification cleanly.
+* `Polynomial.quotientSpanAlgHomEquiv`: `AdjoinRoot.algHomEquiv` on the quotient `R[X] ⧸ (f)`,
+  the algebra maps out of it being the roots of `f`; in particular such a map sends the class of
+  `X` to a root (`Polynomial.aeval_algHom_quotientSpan_mk_X_eq_zero`).
+  `Polynomial.quotientSpanAlgHomEquiv_symm_comp_quotientMap`: an `R`-linear ring map out of
+  `R[X] ⧸ (f)` factors through the reduction to `R'[X] ⧸ (g)`, for a factor `g` of `f` over `R'`
+  that has the image of the class of `X` as a root.
 * `Polynomial.powQuotEquiv f k`: the residues modulo `f ^ k` and modulo the ideal `(f) ^ k` agree,
   `AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ (f) ^ k`; `Polynomial.powQuotEquiv_algHomOfDvd`: for
   `f ^ i ∣ g ^ j`, these isomorphisms turn the reduction `AdjoinRoot (g ^ j) → AdjoinRoot (f ^ i)`
   into any map of residue rings that keeps the classes of polynomials, such as the reduction
   `Ideal.Quotient.factor`.
+* `Polynomial.natDegree_eq_of_algEquiv_quotient`: over a field, polynomials with isomorphic
+  quotients have the same degree.
+* `Polynomial.quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq`: over a field, an
+  algebra map from the residue field `F[X]/(π₁)` of an irreducible polynomial to `F[X]/(π₂)` for a
+  polynomial `π₂` of the same degree is bijective. Mathlib's `Algebra.IsAlgebraic.algHom_bijective`
+  is the case of an endomorphism.
+* `Polynomial.exists_algEquiv_comp_quotientMap`: an `F`-isomorphism `F[X]/(π₁) ≃ F[X]/(π₂)`
+  extends to `F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays
+  irreducible, compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`.
 
 The filtered count `AdjoinRoot.natCard_algHom_eq_card_filter` identifies algebra maps satisfying
 a predicate on a polynomial class with the corresponding distinct-root count, over integral domains.
 
 Otherwise stated over arbitrary commutative rings.
-The exception is `Irreducible.orderOf_eq_orderOf_root`, which is stated over a field.
+The exceptions, stated over a field, are `Irreducible.orderOf_eq_orderOf_root` and the three
+`Polynomial` results on quotients by polynomials over a field above.
 
 ## Provenance
 
@@ -983,6 +1000,62 @@ theorem quotientSpanAlgEquivAdjoinRoot_symm_root (f : R[X]) :
       Ideal.Quotient.mk (Ideal.span {f}) X := by
   rw [← AdjoinRoot.mk_X, quotientSpanAlgEquivAdjoinRoot_symm_mk]
 
+section QuotientSpanAlgHomEquiv
+
+variable (S : Type*) [Semiring S] [Algebra R S]
+
+/-- **Algebra maps out of `R[X] ⧸ (f)` are the roots of `f`**: `AdjoinRoot.algHomEquiv` read
+through `quotientSpanAlgEquivAdjoinRoot`. An `R`-algebra map `R[X] ⧸ (f) →ₐ[R] S` corresponds to
+the image of the class of `X`, which can be any root of `f` in `S`. -/
+noncomputable def quotientSpanAlgHomEquiv (f : R[X]) :
+    ((R[X] ⧸ Ideal.span {f}) →ₐ[R] S) ≃ {x : S // aeval x f = 0} :=
+  ((quotientSpanAlgEquivAdjoinRoot f).arrowCongr AlgEquiv.refl).trans
+    (AdjoinRoot.algHomEquiv S f)
+
+variable {S}
+
+/-- The root of `f` attached to an algebra map out of `R[X] ⧸ (f)` is the image of the class of
+`X`. -/
+@[simp]
+theorem coe_quotientSpanAlgHomEquiv_apply {f : R[X]} (φ : (R[X] ⧸ Ideal.span {f}) →ₐ[R] S) :
+    (quotientSpanAlgHomEquiv S f φ : S) = φ (Ideal.Quotient.mk _ X) := by
+  simp [quotientSpanAlgHomEquiv]
+
+/-- Evaluating `(quotientSpanAlgHomEquiv S f).symm x` at the class of `q` gives `aeval x.val q`. -/
+@[simp]
+theorem quotientSpanAlgHomEquiv_symm_apply_mk {f : R[X]} (x : {x : S // aeval x f = 0})
+    (q : R[X]) :
+    (quotientSpanAlgHomEquiv S f).symm x (Ideal.Quotient.mk _ q) = aeval x.val q := by
+  simp [quotientSpanAlgHomEquiv]
+
+/-- An algebra map out of `R[X] ⧸ (f)` sends the class of `X` to a root of `f`. -/
+@[simp]
+theorem aeval_algHom_quotientSpan_mk_X_eq_zero {f : R[X]} (φ : (R[X] ⧸ Ideal.span {f}) →ₐ[R] S) :
+    aeval (φ (Ideal.Quotient.mk _ X)) f = 0 := by
+  rw [← coe_quotientSpanAlgHomEquiv_apply]
+  exact (quotientSpanAlgHomEquiv S f φ).property
+
+end QuotientSpanAlgHomEquiv
+
+/-- Let `g` be a factor over an `R`-algebra `R'` of the image of `f`, and `x` a root of `g` in an
+`R'`-algebra `S`. A ring map `ψ : R[X] ⧸ (f) → S` that is `R`-linear and sends the class of `X` to
+`x` is the reduction `R[X] ⧸ (f) → R'[X] ⧸ (g)` followed by the `R'`-algebra map attached to `x`. -/
+theorem quotientSpanAlgHomEquiv_symm_comp_quotientMap {R' S : Type*} [CommRing R'] [Semiring S]
+    [Algebra R R'] [Algebra R' S] [Algebra R S] [IsScalarTower R R' S] {f : R[X]} {g : R'[X]}
+    (hg : g ∣ f.map (algebraMap R R')) (x : {x : S // aeval x g = 0})
+    (ψ : (R[X] ⧸ Ideal.span {f}) →+* S) (hψ : ∀ a, ψ (algebraMap R _ a) = algebraMap R S a)
+    (hX : ψ (Ideal.Quotient.mk _ X) = x) :
+    ((quotientSpanAlgHomEquiv S g).symm x : (R'[X] ⧸ Ideal.span {g}) →+* S).comp
+      (Ideal.quotientMap (Ideal.span {g}) (mapRingHom (algebraMap R R'))
+        (Ideal.span_singleton_le_comap_span_singleton_iff.2 hg)) = ψ := by
+  refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun a ↦ ?_) ?_)
+  · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_C,
+      AlgHom.coe_toRingHom, quotientSpanAlgHomEquiv_symm_apply_mk, aeval_C]
+    rw [← IsScalarTower.algebraMap_apply, ← hψ, ← Polynomial.algebraMap_eq,
+      Ideal.Quotient.mk_algebraMap]
+  · simp only [RingHom.comp_apply, Ideal.quotientMap_mk, coe_mapRingHom, map_X,
+      AlgHom.coe_toRingHom, quotientSpanAlgHomEquiv_symm_apply_mk, aeval_X, hX]
+
 /-- The residues modulo `f ^ k` and modulo the ideal `(f) ^ k` agree:
 `AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ (f) ^ k`, as `(f) ^ k = (f ^ k)`. -/
 noncomputable def powQuotEquiv (f : R[X]) (k : ℕ) :
@@ -1013,6 +1086,79 @@ theorem powQuotEquiv_algHomOfDvd {f g : R[X]} {i j : ℕ} (h : f ^ i ∣ g ^ j)
     f.powQuotEquiv i (AdjoinRoot.algHomOfDvd R (g ^ j) (f ^ i) h x) = φ (g.powQuotEquiv j x) := by
   induction x using AdjoinRoot.induction_on with
   | ih p => rw [AdjoinRoot.algHomOfDvd_mk, powQuotEquiv_mk, powQuotEquiv_mk, hφ]
+
+section Field
+
+variable {F : Type*} [Field F]
+
+/-- Polynomials over a field with `F`-isomorphic quotients `F[X]/(π₁) ≃ F[X]/(π₂)` have the same
+degree. -/
+theorem natDegree_eq_of_algEquiv_quotient {π₁ π₂ : F[X]}
+    (σ : (F[X] ⧸ Ideal.span {π₁}) ≃ₐ[F] (F[X] ⧸ Ideal.span {π₂})) :
+    π₁.natDegree = π₂.natDegree := by
+  rw [← finrank_quotient_span_eq_natDegree, ← finrank_quotient_span_eq_natDegree]
+  exact σ.toLinearEquiv.finrank_eq
+
+/-- An `F`-algebra map from the residue field `F[X]/(π₁)` of an irreducible polynomial to
+`F[X]/(π₂)` for a polynomial `π₂` of the same degree is bijective. -/
+theorem quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq {π₁ π₂ : F[X]}
+    (h₁ : Irreducible π₁) (hdeg : π₁.natDegree = π₂.natDegree)
+    (φ : (F[X] ⧸ Ideal.span {π₁}) →ₐ[F] (F[X] ⧸ Ideal.span {π₂})) : Function.Bijective φ := by
+  have : (Ideal.span {π₁}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible h₁
+  let := Ideal.Quotient.field (Ideal.span {π₁})
+  have hpos : 0 < Module.finrank F (F[X] ⧸ Ideal.span {π₂}) := by
+    rw [finrank_quotient_span_eq_natDegree, ← hdeg]; exact h₁.natDegree_pos
+  have : Nontrivial (F[X] ⧸ Ideal.span {π₂}) := Module.nontrivial_of_finrank_pos hpos
+  have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₁}) :=
+    Module.finite_of_finrank_pos (by
+      rw [finrank_quotient_span_eq_natDegree]; exact h₁.natDegree_pos)
+  have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₂}) := Module.finite_of_finrank_pos hpos
+  have hφ : Function.Injective φ :=
+    (φ : (F[X] ⧸ Ideal.span {π₁}) →+* (F[X] ⧸ Ideal.span {π₂})).injective
+  refine ⟨hφ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_
+    (f := φ.toLinearMap)).1 hφ⟩
+  rw [finrank_quotient_span_eq_natDegree, finrank_quotient_span_eq_natDegree, hdeg]
+
+/-- An `F`-isomorphism `σ : F[X]/(π₁) ≃ F[X]/(π₂)` extends to an `F'`-isomorphism
+`F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays irreducible,
+compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`. -/
+theorem exists_algEquiv_comp_quotientMap {F' : Type*} [Field F'] [Algebra F F']
+    {π₁ π₂ : F[X]} (h₁ : Irreducible (π₁.map (algebraMap F F')))
+    (σ : (F[X] ⧸ Ideal.span {π₁}) ≃ₐ[F] (F[X] ⧸ Ideal.span {π₂})) :
+    ∃ σ' : (F'[X] ⧸ Ideal.span {π₁.map (algebraMap F F')}) ≃ₐ[F']
+        (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}),
+      (σ' : _ →+* _).comp (Ideal.quotientMap (Ideal.span {π₁.map (algebraMap F F')})
+          (mapRingHom (algebraMap F F'))
+          (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)) =
+        (Ideal.quotientMap (Ideal.span {π₂.map (algebraMap F F')}) (mapRingHom (algebraMap F F'))
+          (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)).comp
+          (σ : (F[X] ⧸ Ideal.span {π₁}) →+* (F[X] ⧸ Ideal.span {π₂})) := by
+  set q₂ := Ideal.quotientMap (Ideal.span {π₂.map (algebraMap F F')})
+    (mapRingHom (algebraMap F F')) (Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl)
+  -- `q₂` commutes with the structure maps from `F`.
+  have hq₂ : q₂.comp (algebraMap F (F[X] ⧸ Ideal.span {π₂})) =
+      algebraMap F (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}) := by
+    ext a
+    simp [q₂, ← Polynomial.algebraMap_eq, ← Ideal.Quotient.mk_algebraMap,
+      IsScalarTower.algebraMap_apply F F' (F'[X])]
+  -- The image `s` of `σ(t)` is a root of `π₁` over `F'`.
+  set s := q₂ (σ (Ideal.Quotient.mk _ X))
+  have hσX : aeval (σ (Ideal.Quotient.mk _ X)) π₁ = 0 :=
+    aeval_algHom_quotientSpan_mk_X_eq_zero σ.toAlgHom
+  have hs : aeval s (π₁.map (algebraMap F F')) = 0 := by
+    rw [aeval_map_algebraMap, aeval_def, ← hq₂, ← hom_eval₂, ← aeval_def, hσX, map_zero]
+  -- The `F'`-algebra map `φ : F'[X]/(π₁) → F'[X]/(π₂)` sending `X` to `s` is an isomorphism.
+  let φ : (F'[X] ⧸ Ideal.span {π₁.map (algebraMap F F')}) →ₐ[F']
+      (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}) :=
+    (quotientSpanAlgHomEquiv _ _).symm ⟨s, hs⟩
+  have hbij : Function.Bijective φ :=
+    quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq h₁
+      (by rw [natDegree_map, natDegree_map, natDegree_eq_of_algEquiv_quotient σ]) φ
+  -- Both ring maps `F[X]/(π₁) → F'[X]/(π₂)` are `F`-linear and send `X` to `s`.
+  exact ⟨AlgEquiv.ofBijective φ hbij, quotientSpanAlgHomEquiv_symm_comp_quotientMap dvd_rfl
+    ⟨s, hs⟩ _ (fun a ↦ (congrArg q₂ (σ.commutes a)).trans (DFunLike.congr_fun hq₂ a)) rfl⟩
+
+end Field
 
 end Polynomial
 

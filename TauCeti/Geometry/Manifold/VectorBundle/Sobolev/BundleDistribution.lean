@@ -272,7 +272,7 @@ theorem memBesselPotential_toBundleDistribution (hp : 1 < p) (hp_top : p ≠ (�
   obtain ⟨i, hi⟩ := A.exists_mem_dom x
   rw [BundleTest.isLocallyMemSobolevAt_iff hp hp_top _ (contMDiffOn_baseSetChart _ _)
     (contMDiffOn_baseSetChart_symm _ _) (baseSetChart_source_subset _ _)
-    (A.dom_subset_baseSetChart_source i hi)]
+    (A.dom_subset_dualDensityCenterChart_source i hi)]
   intro v
   obtain ⟨c₀, hc₀⟩ : ∃ c₀ : NNReal, (Module.finBasis ℝ E).addHaar = (c₀ : ℝ≥0∞) • volume :=
     ⟨_, Measure.isAddLeftInvariant_eq_smul (Module.finBasis ℝ E).addHaar volume⟩

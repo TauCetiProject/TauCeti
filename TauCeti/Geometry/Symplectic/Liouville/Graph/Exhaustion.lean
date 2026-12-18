@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Liouville.Graph.ContactForm
 public import TauCeti.Geometry.Symplectic.Liouville.Graph.Region
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # A smooth exhaustion function of a Liouville graph in an ambient manifold
@@ -460,23 +459,10 @@ theorem exists_smooth_exhaustion_exists_isMIntegralCurve_reebVectorField
         ∃ γ : ℝ → S, IsMIntegralCurve γ β.reebVectorField ∧ (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
           ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
             ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t))) := by
-  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim.symm
   have : CompactSpace S := h.compactSpace_of_range_eq_frontier hZ hc hι hιs hinj hιW hdim
-  rcases isEmpty_or_nonempty S with hempty | hs
-  · -- On an empty boundary even a Reeb orbit for the constant rescaling is impossible.
-    obtain ⟨G, hG, hGc, hreg, _, hneg, hReeb⟩ :=
-      h.exists_smooth_exhaustion_liouvilleGraph_reebVectorField hZ hc hι hιs
-        hinj hιW hdim (f := fun _ ↦ 2) contMDiff_const (fun _ ↦ one_lt_two)
-    refine ⟨G, hG, hGc, hreg, hneg ▸ subset_liouvilleGraphRegion, fun hae ↦ ?_⟩
-    obtain ⟨γ, _⟩ := hReeb hae
-    exact isEmptyElim (γ 0)
-  obtain ⟨s⟩ := hs
-  have : FiniteDimensional ℝ E' := finiteDimensional_of_injective_mfderiv (hιs s)
-  have hα := h.isContactForm_mpullback hι (hιW ▸ mem_range_self ·) hιs hdim
-  have hβ := hα.isContactForm_of_kerDistribution_eq hker
   -- The graph of a suitable `f > 1` turns closed characteristics into closed Reeb orbits of `β`.
   obtain ⟨f, hf, hf₁, hE⟩ := h.exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField hZ hc
-    hι hinj hιs (hιW ▸ mem_range_self ·) hdim hβ hker
+    hι hinj hιs (hιW ▸ mem_range_self ·) hdim hker
   -- Its exhaustion function turns almost existence into a closed characteristic on the graph.
   obtain ⟨G, hG, hGc, hreg, h0, hneg, hcc⟩ :=
     h.exists_smooth_exhaustion_liouvilleGraph_hasContractibleClosedCharacteristic hZ hc hι hιs hinj
