@@ -35,9 +35,9 @@ Lagrangian boundary conditions is the trajectory operator
 `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator` of the boundary value operators
 `J (d/dt - S(s))` (`TauCeti.Analysis.ODE.BoundaryValue.Strip`), and on which its index is a spectral
 flow. Slicing is the map through which a strip operator on `W^{1,2}_F(ℝ × [0, 1], X)` is compared
-with that trajectory operator; this file constructs it and shows that it is bounded below, while
-its intertwining with the two realizations of a strip operator and its surjectivity are not proved
-here.
+with that trajectory operator; this file constructs it and shows that it is bounded below. Its
+intertwining with the two realizations of a strip operator is proved in
+`TauCeti.Analysis.Sobolev.Strip.Slicing.TrajectoryOperator`; its surjectivity is not proved.
 
 * **Slices.** By Fubini's theorem for Bochner spaces (`MeasureTheory.Lp.curryEquiv`), sending a
   section `f` of the strip to the path `s ↦ f(s, ·)` of its slices is a linear isometric
