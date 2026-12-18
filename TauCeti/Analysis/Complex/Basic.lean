@@ -17,9 +17,11 @@ import TauCeti.Topology.Order.Interval.Basic
 Complex conjugation is an isometry fixing the real axis (Mathlib's `Complex.dist_conj_conj`), so
 it maps every open or closed disc centred on the real axis to itself. Such discs are the natural
 domains for reflection across the real axis, for instance the even reflection
-`TauCeti.evenReflection`. A disc centred in the closed upper half-plane is not invariant, but
-its mirror image meets the closed upper half-plane inside the disc itself, since a point of the
-closed upper half-plane is at least as close to such a centre as to its mirror image
+`TauCeti.evenReflection`. A real `r ≥ 0` lies in the open disc about `0` of extended radius `ρ`
+exactly when `r < ρ` (`TauCeti.ofReal_mem_eball_zero_iff`). A disc centred in the closed upper
+half-plane is not invariant, but its mirror image meets the closed upper half-plane inside the disc
+itself, since a point of the closed upper half-plane is at least as close to such a centre as to its
+mirror image
 (`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
@@ -302,6 +304,11 @@ open ComplexConjugate Metric
 
 variable {x₀ z : ℂ} {r : ℝ}
 
+/-- A real `r ≥ 0` lies in the disc of radius `ρ` iff `ENNReal.ofReal r < ρ`. -/
+theorem ofReal_mem_eball_zero_iff (hr : 0 ≤ r) {ρ : ENNReal} :
+    (r : ℂ) ∈ eball (0 : ℂ) ρ ↔ ENNReal.ofReal r < ρ := by
+  rw [mem_eball, edist_dist, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg hr]
+
 /-- Conjugation maps an open disc centred on the real axis to itself. -/
 theorem conj_mem_ball_of_im_eq_zero (hx₀ : x₀.im = 0) (hz : z ∈ ball x₀ r) :
     conj z ∈ ball x₀ r := by
@@ -455,6 +462,20 @@ theorem _root_.IsCompact.exists_pos_le_norm_natCast_add {K : Set ℂ} (hK : IsCo
 end TauCeti
 
 namespace Complex
+
+/-- The real-to-complex coercion tends to zero as the real argument tends to zero from above. -/
+theorem tendsto_ofReal_nhdsGT_zero : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+    (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
+  Complex.continuous_ofReal.continuousAt.tendsto.mono_left inf_le_left
+
+/-- Positive real arguments approach zero through the punctured complex neighbourhood. -/
+theorem tendsto_ofReal_nhdsGT_zero_nhdsNE : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+    (nhdsWithin 0 (Set.Ioi 0)) (nhdsWithin (0 : ℂ) {0}ᶜ) := by
+  apply tendsto_nhdsWithin_iff.mpr
+  refine ⟨tendsto_ofReal_nhdsGT_zero, ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  simpa using (ne_of_gt hx : x ≠ 0)
+
 
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
@@ -973,7 +994,7 @@ for every sum of squares `s`), such as `ℝ` or any linearly ordered ring: it wo
 `1 + I * I = 0` to `1 + f I * f I = 0`. -/
 instance instIsEmptyRingHom {R : Type*} [NonAssocSemiring R] [IsSemireal R] :
     IsEmpty (ℂ →+* R) :=
-  ⟨fun f => IsSemireal.one_add_ne_zero (IsSumSq.mul_self (f I)) <| by
+  ⟨fun f => IsSumSq.one_add_ne_zero (IsSumSq.mul_self (f I)) <| by
     rw [← map_one f, ← map_mul, ← map_add, I_mul_I, add_neg_cancel, map_zero]⟩
 
 /-- An `n`-th root `z`, `n ≠ 0`, of a complex number `w` with `w * conj w = 1` lies on the unit

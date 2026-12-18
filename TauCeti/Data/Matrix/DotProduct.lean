@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
@@ -31,7 +32,8 @@ because `w ⬝ᵥ v` is then the value at `M` of a nonzero polynomial with coeff
 
 A ring homomorphism carries the bilinear form `v ⬝ᵥ A *ᵥ w` of a (possibly rectangular) matrix
 to the form of the image matrix at the image vectors. Over a commutative semiring the same form is
-the trace of the rank-one matrix `vecMulVec w v` times `A`.
+the trace of the rank-one matrix `vecMulVec w v` times `A`, so for vectors `vᵢ` in isotropic
+position, `∑ᵢ vᵢ vᵢᵀ = I`, the forms `vᵢ ⬝ᵥ X *ᵥ vᵢ` of a square matrix `X` sum to its trace.
 
 The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
 
@@ -41,11 +43,18 @@ pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`, and pairing a finite sum `∑ j ∈
 adjoins to `∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`. Over a non-unital ring, the bilinear form of a matrix
 with its diagonal removed is its sum over ordered off-diagonal pairs.
 
+A skew-symmetric matrix `x` is skew-adjoint for the dot product, `a ⬝ᵥ x b = -(x a ⬝ᵥ b)`, and
+over a domain in which `2 ≠ 0` it satisfies `v ⬝ᵥ x v = 0`, so its
+eigenvectors for nonzero eigenvalues are isotropic for the dot product.
+
 Over a linearly ordered semiring satisfying `ExistsAddOfLE`, `v ⬝ᵥ v` is nonnegative; when the
 semiring is also commutative, the dot product satisfies the Cauchy–Schwarz inequality and the
 Frobenius matrix bound `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ)`, which over a
 linearly ordered commutative ring yields the entrywise bound
 `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ #m * #n * M ^ 2 * (ξ ⬝ᵥ ξ)`.
+
+At weights of total weight `1`, the bilinear form of an affine change `c • A + d` of a matrix is
+the same affine change of the bilinear form of `A`.
 
 ## Main results
 
@@ -69,6 +78,8 @@ linearly ordered commutative ring yields the entrywise bound
   linearly ordered commutative ring) bounds on `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ)`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.sum_dotProduct_mulVec_eq_trace`: for `∑ i, vecMulVec (v i) (v i) = 1`, the forms
+  `v i ⬝ᵥ X *ᵥ v i` sum to the trace of `X`.
 * `Matrix.add_dotProduct_mulVec_add`: the quadratic form of a square matrix at `w + d`, expanded
   in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
@@ -83,8 +94,17 @@ linearly ordered commutative ring yields the entrywise bound
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d` is
+  `[a = c] - [a = d] - [b = c] + [b = d]`.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
+* `Matrix.vecMul_eq_neg_mulVec_of_transpose_eq_neg`,
+  `Matrix.dotProduct_mulVec_of_transpose_eq_neg`: a skew-symmetric matrix `x` satisfies
+  `w ᵥ* x = -(x *ᵥ w)`, so it is skew-adjoint for the dot product.
+* `Matrix.dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg`: a skew-symmetric matrix `x`
+  satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
+* `Matrix.dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul`: an eigenvector of a
+  skew-symmetric matrix for a nonzero eigenvalue is isotropic.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -98,6 +118,10 @@ linearly ordered commutative ring yields the entrywise bound
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.smul_add_const_mulVec`, `TauCeti.vecMul_smul_add_const`: an affine change `c • A + d` of
+  a matrix acts on a vector of total weight `1` as the same affine change of the product with `A`.
+* `TauCeti.dotProduct_smul_add_const_mulVec`: for weights `p`, `q` of total weight `1`, the
+  pairing `p ⬝ᵥ (c • A + d) *ᵥ q` of an affine change of `A` is `c * (p ⬝ᵥ A *ᵥ q) + d`.
 * `TauCeti.sum_mul_dotProduct_sub_eq`, `TauCeti.sum_mul_dotProduct_sub_sum_smul_le`: for weights
   `p` of total weight `1`, the second moment `∑_j p_j ‖y_j - a‖²` of points about `a` is the
   variance about the mean `∑_j p_j y_j` plus the squared distance of the mean from `a`, hence at
@@ -146,6 +170,16 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+omit [Fintype m] in
+/-- **Isotropic averaging.** If the vectors `v i` are in isotropic position,
+`∑ i, vecMulVec (v i) (v i) = 1`, then the bilinear forms `v i ⬝ᵥ X *ᵥ v i` of a square matrix
+`X` sum to its trace. -/
+theorem sum_dotProduct_mulVec_eq_trace {ι R : Type*} [Fintype ι] [DecidableEq n]
+    [CommSemiring R] {v : ι → n → R} (hv : ∑ i, vecMulVec (v i) (v i) = 1) (X : Matrix n n R) :
+    ∑ i, v i ⬝ᵥ X *ᵥ v i = X.trace := by
+  simp_rw [dotProduct_mulVec_eq_trace_vecMulVec_mul, ← trace_sum, ← Finset.sum_mul, hv,
+    Matrix.one_mul]
 
 /-- The quadratic form `v ↦ v ⬝ᵥ K *ᵥ v` at `w + d`, expanded in `d`. -/
 theorem add_dotProduct_mulVec_add {R : Type*} [CommSemiring R] (K : Matrix n n R)
@@ -203,6 +237,14 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
+theorem single_sub_single_dotProduct {R : Type*} [NonAssocRing R] [DecidableEq m] (a b c d : m) :
+    (Pi.single a 1 - Pi.single b 1 : m → R) ⬝ᵥ (Pi.single c 1 - Pi.single d 1) =
+      (if a = c then 1 else 0) - (if a = d then 1 else 0) - (if b = c then 1 else 0) +
+        (if b = d then 1 else 0) := by
+  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul]
+  abel
 
 /-- The dot product of two product vectors on `m × n` factors as the product of the dot products
 on `m` and `n`. -/
@@ -344,6 +386,34 @@ theorem dotProduct_self_mulVec_le_of_abs_le {R : Type*} [CommRing R] [LinearOrde
         exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
     _ = Fintype.card m * Fintype.card n * M ^ 2 := by simp [mul_assoc]
 
+/-- For a skew-symmetric matrix `x`, multiplying a row vector `w` by `x` gives `-(x w)`. -/
+theorem vecMul_eq_neg_mulVec_of_transpose_eq_neg {R : Type*} [CommRing R] {x : Matrix n n R}
+    (hx : xᵀ = -x) (w : n → R) : w ᵥ* x = -(x *ᵥ w) := by
+  rw [← mulVec_transpose, hx, neg_mulVec]
+
+/-- A skew-symmetric matrix `x` is skew-adjoint for the dot product:
+`a ⬝ᵥ x b = -(x a ⬝ᵥ b)`. -/
+theorem dotProduct_mulVec_of_transpose_eq_neg {R : Type*} [CommRing R] {x : Matrix n n R}
+    (hx : xᵀ = -x) (a b : n → R) : a ⬝ᵥ (x *ᵥ b) = -((x *ᵥ a) ⬝ᵥ b) := by
+  rw [dotProduct_mulVec, vecMul_eq_neg_mulVec_of_transpose_eq_neg hx, neg_dotProduct]
+
+/-- A skew-symmetric matrix `x` over a domain in which `2 ≠ 0` satisfies `v ⬝ᵥ x v = 0`. -/
+theorem dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg {R : Type*} [CommRing R] [IsDomain R]
+    [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) (v : n → R) : v ⬝ᵥ (x *ᵥ v) = 0 := by
+  have h := dotProduct_mulVec_of_transpose_eq_neg hx v v
+  rw [dotProduct_comm (x *ᵥ v)] at h
+  have h2 : (2 : R) * (v ⬝ᵥ (x *ᵥ v)) = 0 := by linear_combination h
+  exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+
+/-- An eigenvector of a skew-symmetric matrix for a nonzero eigenvalue is isotropic for the dot
+product, over a domain in which `2 ≠ 0`. -/
+theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*} [CommRing R]
+    [IsDomain R] [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) {v : n → R}
+    (hv : x *ᵥ v = c • v) : v ⬝ᵥ v = 0 := by
+  have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
+  rw [hv, dotProduct_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.1 h).resolve_left hc
+
 end Matrix
 
 namespace TauCeti
@@ -423,6 +493,36 @@ theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
     (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- Affine changes of a matrix commute with averaging its rows against weights `q` of total weight
+`1`. -/
+theorem smul_add_const_mulVec {ι κ R : Type*} [Fintype κ] [Semiring R] {q : κ → R}
+    (hq : ∑ j, q j = 1) (A : Matrix ι κ R) (c d : R) :
+    (c • A + Matrix.of fun _ _ ↦ d) *ᵥ q = c • (A *ᵥ q) + fun _ ↦ d := by
+  have hconst : (Matrix.of fun _ _ ↦ d : Matrix ι κ R) *ᵥ q = fun _ ↦ d := by
+    ext i
+    simp [Matrix.mulVec, hq]
+  rw [Matrix.add_mulVec, Matrix.smul_mulVec, hconst]
+
+/-- Affine changes of a matrix commute with averaging its columns against weights `p` of total
+weight `1`. -/
+theorem vecMul_smul_add_const {ι κ R : Type*} [Fintype ι] [CommSemiring R] {p : ι → R}
+    (hp : ∑ i, p i = 1) (A : Matrix ι κ R) (c d : R) :
+    p ᵥ* (c • A + Matrix.of fun _ _ ↦ d) = c • (p ᵥ* A) + fun _ ↦ d := by
+  have hconst : p ᵥ* (Matrix.of fun _ _ ↦ d : Matrix ι κ R) = fun _ ↦ d := by
+    ext j
+    simp [Matrix.vecMul, hp]
+  rw [Matrix.vecMul_add, Matrix.vecMul_smul, hconst]
+
+/-- Affine changes of a matrix commute with averaging against weights of sum one: for weights
+`p` and `q` of total weight `1`, the pairing of `c • A` plus the constant matrix `d` is `c` times
+the pairing of `A` plus `d`. -/
+theorem dotProduct_smul_add_const_mulVec {ι κ R : Type*} [Fintype ι] [Fintype κ]
+    [CommSemiring R] {p : ι → R} {q : κ → R} (hp : ∑ i, p i = 1) (hq : ∑ j, q j = 1)
+    (A : Matrix ι κ R) (c d : R) :
+    p ⬝ᵥ ((c • A + Matrix.of fun _ _ ↦ d) *ᵥ q) = c * (p ⬝ᵥ (A *ᵥ q)) + d := by
+  rw [smul_add_const_mulVec hq, dotProduct_add, dotProduct_smul, smul_eq_mul, dotProduct_const,
+    hp, one_mul]
 
 /-- **Second moment about a point.** For weights `p` summing to `1` and the mean
 `μ = ∑_j p_j y_j`, the second moment `∑_j p_j ‖y_j - a‖²` about a point `a` is the second moment

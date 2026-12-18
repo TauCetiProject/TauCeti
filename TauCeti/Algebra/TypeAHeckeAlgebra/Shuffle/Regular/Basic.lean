@@ -172,11 +172,11 @@ theorem regularShuffleRep_smul_T (q : Rˣ) (i : Fin (k + (n + 1) - 1)) :
     by_cases h1 : S' = S
     · subst h1
       simp only [↓reduceIte, eq_comm, map_sub, map_smul, hT, Finsupp.smul_single,
-        smul_eq_mul, mul_one, Finsupp.single_sub, Finsupp.coe_sub, Pi.sub_apply,
+        smul_eq_mul, mul_one, Finsupp.single_sub, FunLike.coe_sub, Pi.sub_apply,
         Finsupp.single_apply, mul_sub, mul_ite, mul_zero, Units.mul_inv,
         (ShuffleMask.swap_ne_self (S := S') (a := BraidGroup.strand i)
           (b := BraidGroup.strandSucc i) (by tauto)).symm, false_and, true_and,
-        map_zero, Finsupp.coe_zero, Pi.zero_apply, sq]
+        map_zero, FunLike.coe_zero, Pi.zero_apply, sq]
       split_ifs <;> ring
     · by_cases h2 : S' = S.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)
       · subst h2
@@ -198,7 +198,7 @@ theorem regularShuffleRep_smul_T (q : Rˣ) (i : Fin (k + (n + 1) - 1)) :
         Algebra.leftMulMatrix_eq_repr_mul, coe_basisTw, Algebra.coe_lmul_eq_mul,
         LinearMap.mul_apply',
         smul_mul_assoc,
-        map_smul, Finsupp.smul_apply, smul_eq_mul]
+        map_smul, smul_apply, smul_eq_mul]
     · simp [h1, Ne.symm h1]
 
 /-- The explicit generator matrices are symmetric, for every scalar. -/

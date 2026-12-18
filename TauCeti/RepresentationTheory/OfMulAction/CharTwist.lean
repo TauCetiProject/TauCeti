@@ -223,7 +223,7 @@ theorem twistedOrbitSum_of_not_le {x : X} (hx : ¬stabilizer Γ x ≤ χ.ker) :
     twistedOrbitSum χ x = 0 := by
   ext y
   have h : ¬(stabilizer Γ x ≤ χ.ker ∧ ∃ g : Γ, g • x = y) := fun h ↦ hx h.1
-  rw [coeff_twistedOrbitSum, dite_eq_right h, coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [coeff_twistedOrbitSum, dite_eq_right h, coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 @[simp]
 theorem coeff_twistedOrbitSum_self {x : X} (hx : stabilizer Γ x ≤ χ.ker) :
@@ -291,7 +291,7 @@ private theorem coeff_linearCombination_charTwistOrbitVector
       ∑ ω ∈ c.support, c ω * (twistedOrbitSum χ ω.val.out).coeff y := by
   classical
   rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum, coeff_sum,
-    Finset.sum_apply']
+    sum_apply]
   simp only [SetLike.val_smul, coeff_smul_apply, coe_charTwistOrbitVector, smul_eq_mul]
 
 /-- The coefficient of a combination of the vectors `charTwistOrbitVector χ ω` at a translate

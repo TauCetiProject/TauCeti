@@ -31,16 +31,13 @@ open UpperHalfPlane ModularForm Derivative
 open scoped Manifold
 namespace TauCeti.SerreDerivative
 
-/-- The constant-one identity in the normal form of `serreDerivative_eq`. -/
-@[simp] theorem normalizedDerivOfComplex_one : normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 := by
-  -- The function-space constant is the scalar constant used by the derivative interface.
-  change normalizedDerivOfComplex (fun _ => (1 : ℂ)) = 0
-  exact normalizedDerivOfComplex_const 1
-
 /-- The Serre derivative at weight zero annihilates the constant one. -/
 theorem serreDerivative_one : serreDerivative 0 (1 : ℍ → ℂ) = 0 := by
+  have hD : normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 := by
+    change normalizedDerivOfComplex (fun _ => (1 : ℂ)) = 0
+    exact normalizedDerivOfComplex_const 1
   ext τ
-  simp
+  simpa [serreDerivative] using congrFun hD τ
 
 /-- A nonvanishing holomorphic Serre-flat function has a Serre-flat inverse at opposite weight. -/
 theorem serreDerivative_inv_zero (w : ℂ) {F : ℍ → ℂ}

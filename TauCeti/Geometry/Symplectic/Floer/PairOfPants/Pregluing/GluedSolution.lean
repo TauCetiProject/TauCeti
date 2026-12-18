@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!

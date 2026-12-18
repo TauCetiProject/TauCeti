@@ -690,7 +690,8 @@ theorem range_weightMomentMap (α : ι → StrongDual ℝ 𝔱) :
     exact (neg_smul (1 / 2 * (x.1 i ^ 2 + x.2 i ^ 2)) (α i)).symm
   · rintro ⟨c, rfl⟩
     refine ⟨(WithLp.toLp 2 fun i ↦ √(2 * c i), 0), Finset.sum_congr rfl fun i _ ↦ ?_⟩
-    have h : √(2 * (c i : ℝ)) ^ 2 = 2 * c i := Real.sq_sqrt (mul_nonneg zero_le_two (c i).property)
+    have h : √(2 * (c i : ℝ)) ^ 2 = 2 * c i :=
+      Real.sq_sqrt (mul_nonneg zero_le_two (c i).val_nonneg)
     rw [← Nonneg.coe_smul, Pi.neg_apply, smul_neg, ← neg_smul]
     congr 1
     simp only [PiLp.zero_apply, h]
@@ -722,7 +723,7 @@ theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : 
   obtain ⟨ν, hν, _, hc, hsum⟩ := hj
   rw [SetLike.mem_coe, PointedCone.hull, Submodule.mem_span_range_iff_exists_fun] at hc
   obtain ⟨c, rfl⟩ := hc
-  refine ⟨fun i ↦ c i, fun i ↦ (c i).property, fun ξ hξ ↦ ?_⟩
+  refine ⟨fun i ↦ c i, fun i ↦ (c i).val_nonneg, fun ξ hξ ↦ ?_⟩
   have h1 := congrArg (fun φ : StrongDual ℝ 𝔱 ↦ φ ξ) hsum
   simp only [add_apply, neg_apply, hν ξ hξ, zero_add, sum_apply] at h1
   rw [← neg_neg (α' j ξ), ← h1, ← Finset.sum_neg_distrib]

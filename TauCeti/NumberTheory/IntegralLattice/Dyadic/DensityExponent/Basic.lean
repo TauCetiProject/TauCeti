@@ -382,7 +382,7 @@ theorem densityExponent_unaryTypeI (i : ℕ) :
 theorem densityExponent_adjacentUnaryTypeI : adjacentUnaryTypeI.densityExponent = 2 := by
   have hsupp : (Finsupp.single 0 1 + Finsupp.single 1 1 : ℕ →₀ ℕ).support = {0, 1} := by
     ext i
-    simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
       Finset.mem_insert, Finset.mem_singleton]
     split_ifs <;> omega
   have ht : adjacentUnaryTypeI.typeICount = 2 := by

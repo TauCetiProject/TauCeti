@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.Asymptotics.LaplaceMethod.ChangeOfVariables
 public import TauCeti.Analysis.Asymptotics.LaplaceMethod.Coefficients
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Asymptotics.Expansion.ComplexPowerLog
-import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
+import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -61,10 +60,6 @@ open scoped Topology
 
 namespace Asymptotics
 
-/-- The coercion `ℝ → ℂ` tends to `0` as `u → 0+`. -/
-private lemma tendsto_ofReal_nhdsGT_zero : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
-  (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
-
 /-- `exp (log x) = x` for real `x > 0`, in `ℂ`. -/
 private lemma cexp_ofReal_log {x : ℝ} (hx : 0 < x) : Complex.exp (Real.log x : ℂ) = x := by
   rw [← Complex.ofReal_exp, Real.exp_log hx]
@@ -85,7 +80,7 @@ private lemma exists_continuousOn_Icc_and_deriv_pos {p p' : ℝ → ℝ} {a ε �
   have hD := hasAsymptoticExpansion_div_rpow (g := p') (κ := μ - 1)
     (c := fun s => ((s : ℝ) + μ) * pc s) fun N => by simpa only [add_sub_assoc] using hp' N
   have hlim := (Complex.continuous_re.tendsto _).comp
-    (hD.tendsto_constantCoeff tendsto_ofReal_nhdsGT_zero)
+    (hD.tendsto_constantCoeff Complex.tendsto_ofReal_nhdsGT_zero)
   simp only [Function.comp_def, Complex.ofReal_re, constantCoeff_mk, CharP.cast_eq_zero,
     zero_add] at hlim
   obtain ⟨δ, hδ, hδs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
@@ -127,7 +122,7 @@ private lemma exists_hasAsymptoticExpansion_inverse {Pr y : ℝ → ℝ} {μ p�
   set ℓ : ℂ := (Real.log p₀ : ℂ)
   have hPℓ : constantCoeff P = Complex.exp ℓ := hP.trans (cexp_ofReal_log hp₀).symm
   have hlog : Complex.log (constantCoeff P) = ℓ := by rw [hP, ← Complex.ofReal_log hp₀.le]
-  have hw0 := tendsto_ofReal_nhdsGT_zero
+  have hw0 := Complex.tendsto_ofReal_nhdsGT_zero
   have hPos : ∀ᶠ u in 𝓝[>] (0 : ℝ), 0 < Pr u := by
     have h := (Complex.continuous_re.tendsto _).comp (hPr.tendsto_constantCoeff hw0)
     simp only [Function.comp_def, Complex.ofReal_re, hP] at h
@@ -206,7 +201,7 @@ private lemma hasAsymptoticExpansion_amplitude_of_inverse {Pr Dr y : ℝ → ℝ
       fun v => (y v : ℂ) ^ (lam - μ) * Qc (y v) / Dr (y v) := by
   have hPℓ : constantCoeff P = Complex.exp (Real.log p₀ : ℂ) :=
     hP.trans (cexp_ofReal_log hp₀).symm
-  have hw0 := tendsto_ofReal_nhdsGT_zero
+  have hw0 := Complex.tendsto_ofReal_nhdsGT_zero
   have hw : Tendsto (fun v : ℝ => ((v ^ μ⁻¹ : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0) := by
     have h := ((Real.continuousAt_rpow_const 0 μ⁻¹ (Or.inr (inv_nonneg.2 hμ.le))).tendsto.comp
       (tendsto_id (x := 𝓝[>] (0 : ℝ)) |>.mono_right nhdsWithin_le_nhds))
@@ -220,7 +215,7 @@ private lemma hasAsymptoticExpansion_amplitude_of_inverse {Pr Dr y : ℝ → ℝ
   have hK := hasAsymptoticExpansion_pow_div hw0 (by simp [hP, hμ.ne', hp₀.ne'])
     (hasAsymptoticExpansion_pow_mul hw0 hc hQc) hDr
   have hcomp := (hasAsymptoticExpansion_pow_subst hw hy
-    (constantCoeff_eq_zero_of_eq_X_mul_subst hU) hK hyU).congr_coeff
+    (by simpa using congrArg constantCoeff hU) hK hyU).congr_coeff
     (coeff_subst_eq_laplaceCoeff hμ.ne' hPℓ hU)
   -- Multiply by `v ^ ((λ - μ)/μ)` and compare scales.
   refine .of_isBigO fun N => ?_
@@ -278,9 +273,16 @@ theorem hasAsymptoticExpansion_laplace_amplitude {T : ℝ → ℝ} (hε : 0 < ε
     (hasAsymptoticExpansion_div_rpow (g := p') (κ := μ - 1)
       (c := fun s => ((s : ℝ) + μ) * pc s) fun N => by
         simpa only [add_sub_assoc] using hp' N).congr_coeff fun n => by
-      simp only [coeff_mk, map_add, coeff_C_mul, coeff_X_mul_derivative]
-      push_cast
-      ring
+      simp only [coeff_mk, map_add, coeff_C_mul]
+      cases n with
+      | zero =>
+          rw [coeff_zero_X_mul]
+          push_cast
+          ring
+      | succ n =>
+          rw [coeff_succ_X_mul, coeff_derivative, coeff_mk]
+          push_cast
+          ring
   have hQc := hasAsymptoticExpansion_div_cpow (g := q) (κ := lam - 1) fun N => by
     simpa only [add_sub_assoc, Complex.sub_re, Complex.one_re] using hq N
   have hA := hasAsymptoticExpansion_amplitude_of_inverse (lam := lam) hμ hp0 (by simp) hPr hDr hQc

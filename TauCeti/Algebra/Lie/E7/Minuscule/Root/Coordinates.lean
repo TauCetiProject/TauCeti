@@ -49,7 +49,8 @@ theorem coroot_simpleIndex (ht : E7.Valid) (i : Fin 7) :
 /-- The coordinate evaluation cocharacter represents the named simple coroot. -/
 theorem cocharEquiv_symm_coroot_simpleIndex (ht : E7.Valid) (i : Fin 7) :
     SplitTorus.cocharEquiv.symm ((E7.simplyConnectedRootDatum ht).coroot
-      (E7.simpleIndex ht i)) = (Finsupp.applyAddHom i).toMultiplicative := by
+      (E7.simpleIndex ht i)) =
+      (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative := by
   exact SplitTorus.cocharEquiv.symm_apply_eq.mpr
     ((coroot_simpleIndex ht i).trans (SplitTorus.cocharEquiv_applyAddHom i).symm)
 
