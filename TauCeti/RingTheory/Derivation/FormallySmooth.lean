@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.RingTheory.Derivation.Retraction
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -17,21 +18,13 @@ Let `k → R → S` be a tower of commutative rings with `S` formally smooth ove
 `KaehlerDifferential.mapBaseChange k R S : S ⊗[R] Ω[R⁄k] → Ω[S⁄k]` admits an `S`-linear
 retraction `ρ`.
 
-Composing `ρ` with the `S`-linear extension `LinearMap.liftBaseChange S D.liftKaehlerDifferential`
-of a derivation `D : Derivation k R N` into an `S`-module `N` produces an extension of `D` to
-`Derivation k S N`. Taking `N = S` and composing `D : Derivation k R R` with `Algebra.linearMap R S`
-yields a compatible lift `P : Derivation.couple k R S` with base component `D`.
-
-## Main definitions
-
-* `Derivation.extendOfRetraction`: extends `D : Derivation k R N` to `Derivation k S N` using an
-  `S`-linear retraction of `KaehlerDifferential.mapBaseChange k R S`.
+Applying `Derivation.extendOfRetraction ρ` extends any `k`-derivation `D : Derivation k R N` into
+an `S`-module `N` to `Derivation k S N`. Taking `N = S` and composing `D : Derivation k R R` with
+`Algebra.linearMap R S` yields a compatible lift `P : Derivation.couple k R S` with base component
+`D`.
 
 ## Main results
 
-* `Derivation.extendOfRetraction_apply`: evaluation formula for `extendOfRetraction ρ D` on any
-  element of `S`.
-* `Derivation.extendOfRetraction_algebraMap`: `extendOfRetraction ρ D` agrees with `D` on `R`.
 * `Derivation.exists_extend_of_formallySmooth`: every `k`-derivation `R → N` into an `S`-module
   extends along a formally smooth `R`-algebra `S`.
 * `Derivation.Compatible.exists_lift_of_formallySmooth`: every `D : Derivation k R R` admits a
@@ -46,8 +39,6 @@ yields a compatible lift `P : Derivation.couple k R S` with base component `D`.
 
 public section
 
-open TensorProduct
-
 namespace Derivation
 
 section FormallySmooth
@@ -56,36 +47,6 @@ variable {k R S N : Type*} [CommRing k] [CommRing R] [CommRing S]
   [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
   [AddCommGroup N] [Module S N] [Module R N] [Module k N]
   [IsScalarTower R S N] [IsScalarTower k R N]
-
-/-- Given an `S`-linear map `ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]` (in particular, a retraction of
-`KaehlerDifferential.mapBaseChange k R S`), every `k`-derivation `D : Derivation k R N` into an
-`S`-module `N` induces a `k`-derivation `Derivation k S N`. -/
-noncomputable def extendOfRetraction
-    (ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]) (D : Derivation k R N) : Derivation k S N :=
-  haveI := IsScalarTower.to₁₃₄ k R S N
-  ((LinearMap.liftBaseChange S D.liftKaehlerDifferential).comp ρ).compDer
-    (KaehlerDifferential.D k S)
-
-/-- Evaluation formula for `extendOfRetraction ρ D` on an element `s : S`. -/
-theorem extendOfRetraction_apply
-    (ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]) (D : Derivation k R N) (s : S) :
-    extendOfRetraction ρ D s =
-      LinearMap.liftBaseChange S D.liftKaehlerDifferential (ρ (KaehlerDifferential.D k S s)) :=
-  (rfl)
-
-/-- `extendOfRetraction ρ D` agrees with `D` on the image of `R` whenever `ρ` retracts
-`KaehlerDifferential.mapBaseChange k R S`. -/
-@[simp]
-theorem extendOfRetraction_algebraMap
-    {ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]}
-    (hρ : ρ ∘ₗ KaehlerDifferential.mapBaseChange k R S = LinearMap.id)
-    (D : Derivation k R N) (r : R) :
-    extendOfRetraction ρ D (algebraMap R S r) = D r := by
-  have h : ρ (KaehlerDifferential.D k S (algebraMap R S r)) =
-      1 ⊗ₜ[R] KaehlerDifferential.D k R r := by
-    simpa [KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D] using
-      LinearMap.congr_fun hρ (1 ⊗ₜ[R] KaehlerDifferential.D k R r)
-  simp [extendOfRetraction_apply, h]
 
 /-- Along a formally smooth algebra `R → S`, every `k`-derivation `D : Derivation k R N` into an
 `S`-module `N` extends to a `k`-derivation `P : Derivation k S N` satisfying

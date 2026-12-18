@@ -25,7 +25,10 @@ of `KaehlerDifferential.map R R A B`, gives an extensionality criterion for `B`-
   is spanned by a set `s` then its range is spanned by the image of `s`;
 * when `H¹(L_{B/A}) = 0` (for example, when `B` is formally smooth over `A`), the base-change map
   `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is injective, and if in addition `B` is faithfully flat over `A` then
-  `KaehlerDifferential.map R R A B : Ω[A⁄R] → Ω[B⁄R]` is injective.
+  `KaehlerDifferential.map R R A B : Ω[A⁄R] → Ω[B⁄R]` is injective;
+* when `S` is formally smooth over `R`, the first fundamental exact sequence splits, so
+  `KaehlerDifferential.mapBaseChange k R S` admits an `S`-linear retraction
+  (`KaehlerDifferential.exists_retraction_mapBaseChange`).
 
 For a base change `B = S ⊗[R] A`, Mathlib's isomorphism `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]`
 (`KaehlerDifferential.tensorKaehlerEquiv`) is the base-change map into `Ω[B⁄R]` followed by the

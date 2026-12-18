@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
-import TauCeti.RingTheory.Derivation.FormallySmooth
+import TauCeti.RingTheory.Derivation.Retraction
 
 /-!
 # Derivations along formally étale extensions
