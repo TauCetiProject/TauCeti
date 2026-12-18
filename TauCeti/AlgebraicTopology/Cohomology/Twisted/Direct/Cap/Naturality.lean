@@ -73,11 +73,8 @@ lemma directCap_coefficient_naturality (p q n : ℕ) (h : p + q = n)
     (P.directCochainComplexCoefficientMap η) (P.twistedChainComplexCoefficientMap θ)
     (LocalCoefficientSystem.twistedChainComplexCoefficientMap (η ⊗ₘ θ)) ?_ p q n h β
   intro i j m e c
-  have hc := ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
-    (P.directCochainComplexCoefficientMap_comp_directCochainComplexι η) i) c
-  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply] at hc
   rw [← cancel_epi ((P.twistedChainComplexπ K).f m)]
-  simp [hc, twistedChainComplexCoefficientMap_f_capChain]
+  simp [twistedChainComplexCoefficientMap_f_capChain]
 
 end Coefficients
 
@@ -127,11 +124,8 @@ lemma twistedHomologyMap_comp_directCap (p q n : ℕ) (h : p + q = n)
     (P.directCapProduct _ _) (directCochainComplexMap f L)
     (twistedChainComplexMap f K) _ ?_ p q n h β
   intro i j m e c
-  have hc := ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
-    (directCochainComplexMap_comp_directCochainComplexι f L) i) c
-  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply] at hc
   rw [← cancel_epi ((P.twistedChainComplexπ _).f m)]
-  simp [hc, twistedChainComplexMap_f_capChain]
+  simp [twistedChainComplexMap_f_capChain]
 
 end Projection
 
