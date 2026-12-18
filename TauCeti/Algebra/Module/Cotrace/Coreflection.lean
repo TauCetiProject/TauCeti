@@ -318,8 +318,7 @@ theorem cotraceAdjunction_homEquiv_apply
     (X : (ObjectProperty.ofObj E).leftOrthogonal.FullSubcategory) (f : X.obj ⟶ M) :
     ((cotraceAdjunction E).homEquiv X M f).hom =
       (cotraceHomEquiv E M X.obj ((leftOrthogonal_ofObj_iff E _).1 X.property)).symm f := by
-  rw [cotraceAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
-  rfl
+  simp [cotraceAdjunction, Functor.FullyFaithful.homEquiv]
 
 /-- The counit of the cotrace adjunction is the inclusion of the cotrace. -/
 @[simp]
