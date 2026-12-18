@@ -22,9 +22,7 @@ public section
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
-
-attribute [local instance] TauCeti.moduleNNRat
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- The quotient bracket is skew-symmetric on all classes. -/
 theorem bracket_skew (A : FormalVertexAxioms 𝕜 V) (q r : ModeQuotient A) :

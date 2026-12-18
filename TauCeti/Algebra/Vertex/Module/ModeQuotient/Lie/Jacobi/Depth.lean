@@ -25,9 +25,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
-
-attribute [local instance] TauCeti.moduleNNRat
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private theorem generator_commutator_depth (A : FormalVertexAxioms 𝕜 V)
     (a b c : V) (i j s : ℕ) (d : ℤ) (hij : i + j = s) :

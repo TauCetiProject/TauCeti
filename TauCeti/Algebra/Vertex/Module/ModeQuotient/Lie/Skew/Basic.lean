@@ -28,9 +28,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
-
-attribute [local instance] TauCeti.moduleNNRat
+variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private def skewPair (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=
@@ -39,6 +37,7 @@ private def skewPair (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
       generator A (((A.field b)[[((ij.1 + ij.2 : ℕ) : ℤ)]]) a)
         (m + k - ij.1 - ij.2)
 
+omit [Algebra ℚ 𝕜] in
 private theorem skewPair_depth (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
     (l : ℕ) :
     (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l,
@@ -57,6 +56,7 @@ private theorem skewPair_depth (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
     have h : (ij.1 : ℤ) + ij.2 = l := by exact_mod_cast hij'
     rw [sub_sub, h])]
 
+omit [Algebra ℚ 𝕜] in
 private theorem skewPair_regroup (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
     (N : ℕ) (hN : ∀ j : ℕ, N ≤ j → ((A.field b)[[(j : ℤ)]]) a = 0) :
     (∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, skewPair A a b m k (i, j)) =
