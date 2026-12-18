@@ -18,6 +18,7 @@ import Mathlib.Topology.Order.IsLUB
 import Mathlib.Topology.Sequences
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Log-optimal portfolios and the Kuhn-Tucker conditions
@@ -492,18 +493,24 @@ private lemma logLoss_of_nonpos {x : ι → ℝ} (hb : b ⬝ᵥ x ≤ 0) (hS : 0
   rw [logLoss, ENNReal.ofReal_of_nonpos hb, ENNReal.div_zero (ENNReal.ofReal_pos.2 hS).ne',
     ENNReal.log_top, EReal.toENNReal_top]
 
+/-- If the return of a portfolio is almost surely positive, then almost surely `logLoss` is minus
+the logarithm of the relative return, and this is nonnegative. -/
+private lemma ae_logLoss_eq_ofReal (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : b ∈ simplex ι)
+    (hpos : ∀ᵐ ω ∂P, 0 < b ⬝ᵥ X ω) :
+    ∀ᵐ ω ∂P, logLoss b (X ω) = ENNReal.ofReal (-Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) ∧
+      0 ≤ -Real.log (b ⬝ᵥ X ω / ∑ j, X ω j) := by
+  filter_upwards [hX, hpos] with ω hω h
+  have hS := dotProduct_le_sum_of_mem_simplex hb hω
+  have hS0 := h.trans_le hS
+  exact ⟨logLoss_of_pos h hS0, neg_nonneg.2 <|
+    Real.log_nonpos (div_pos h hS0).le ((div_le_one hS0).2 hS)⟩
+
 /-- For an admissible portfolio the expected `logLoss` is finite, with real value minus the
 relative growth rate. -/
 private lemma IsAdmissible.lintegral_logLoss (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)
     (hb : IsAdmissible P X b) :
     ∫⁻ ω, logLoss b (X ω) ∂P ≠ ∞ ∧ (∫⁻ ω, logLoss b (X ω) ∂P).toReal = -relGrowthRate P X b := by
-  have heq : ∀ᵐ ω ∂P, logLoss b (X ω) = ENNReal.ofReal (-Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) ∧
-      0 ≤ -Real.log (b ⬝ᵥ X ω / ∑ j, X ω j) := by
-    filter_upwards [hX, hb.ae_pos] with ω hω h
-    have hS := dotProduct_le_sum_of_mem_simplex hb.mem_simplex hω
-    have hS0 := h.trans_le hS
-    exact ⟨logLoss_of_pos h hS0, neg_nonneg.2 <|
-      Real.log_nonpos (div_pos h hS0).le ((div_le_one hS0).2 hS)⟩
+  have heq := ae_logLoss_eq_ofReal hX hb.mem_simplex hb.ae_pos
   rw [lintegral_congr_ae (heq.mono fun _ h ↦ h.1)]
   exact ⟨(lintegral_ofReal_ne_top_iff_integrable hb.integrable.neg.aestronglyMeasurable
     (heq.mono fun _ h ↦ h.2)).2 hb.integrable.neg, by
@@ -520,13 +527,7 @@ private lemma isAdmissible_of_lintegral_logLoss_ne_top (hXm : AEMeasurable X P)
     by_contra! hle
     rw [Function.comp_apply, logLoss_of_nonpos hle hS] at hlt
     exact lt_irrefl _ hlt
-  have heq : ∀ᵐ ω ∂P, logLoss b (X ω) = ENNReal.ofReal (-Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) ∧
-      0 ≤ -Real.log (b ⬝ᵥ X ω / ∑ j, X ω j) := by
-    filter_upwards [hX, hpos] with ω hω h
-    have hS := dotProduct_le_sum_of_mem_simplex hb hω
-    have hS0 := h.trans_le hS
-    exact ⟨logLoss_of_pos h hS0, neg_nonneg.2 <|
-      Real.log_nonpos (div_pos h hS0).le ((div_le_one hS0).2 hS)⟩
+  have heq := ae_logLoss_eq_ofReal hX hb hpos
   refine isAdmissible_iff.2 ⟨hb, hpos, integrable_neg_iff.1 <|
     (lintegral_ofReal_ne_top_iff_integrable (aestronglyMeasurable_log_div_sum hXm b).neg
       (heq.mono fun _ h ↦ h.2)).1 ?_⟩
@@ -569,9 +570,8 @@ theorem exists_isLogOptimal [IsFiniteMeasure P] [NeZero P] (hXm : AEMeasurable X
     · rw [lintegral_const]
       exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
     filter_upwards [hsum] with ω hS
-    have hdot : (fun _ ↦ (Fintype.card ι : ℝ)⁻¹) ⬝ᵥ X ω = (Fintype.card ι : ℝ)⁻¹ * ∑ j, X ω j := by
-      rw [dotProduct, Finset.mul_sum]
-    rw [logLoss_of_pos (hdot ▸ mul_pos hc hS) hS, hdot, mul_div_cancel_right₀ _ hS.ne']
+    rw [logLoss_of_pos (const_dotProduct _ (X ω) ▸ mul_pos hc hS) hS, const_dotProduct,
+      mul_div_cancel_right₀ _ hS.ne']
   have hadm := isAdmissible_of_lintegral_logLoss_ne_top hXm hX hsum hb
     (ne_top_of_le_ne_top hu (hmin _ const_inv_card_mem_simplex))
   refine ⟨b, isLogOptimal_iff.2 ⟨hadm, fun b' hb' ↦ ?_⟩⟩
