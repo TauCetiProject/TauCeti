@@ -203,8 +203,8 @@ theorem classifyingMapDualTwistIso_hom :
         Scheme.Hom.pullbackInternalDualComparison g (𝒯).obj ≫
           (pre (t).inv).app (𝟙_ T.Modules) := by
   simp only [classifyingMapDualTwistIso, Iso.trans_hom, Iso.app_hom, Iso.ihomCongrLeft_hom]
-  -- The forward maps of `mapIso`, `eqToIso` and `asIso` reduce to the displayed maps.
-  rfl
+  -- The target of `dual_obj` is the sheaf dual, presented here as an internal Hom in `Modules`.
+  erw [Functor.mapIso_hom, eqToIso.hom, asIso_hom]
 
 /-- At the classifying map of an invertible quotient, the tautological inclusion is its dual. -/
 theorem pullback_tautologicalLineInclusion_classifyingMap :
