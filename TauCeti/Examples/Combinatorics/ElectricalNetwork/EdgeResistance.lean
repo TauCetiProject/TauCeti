@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.EdgeResistance
+public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Flow
 
 /-!
 # The lower bound for the resistance of an edge: sharpness and connectivity
@@ -20,15 +19,16 @@ Two checks of `TauCeti.ElectricalNetwork.inv_add_inv_le_effResistance`,
   the potential equal to `1` at `x`, `0` at `y` and `1 / 2` elsewhere through
   `TauCeti.ElectricalNetwork.effResistance_eq_div`. For `n = 2` this is a single unit edge,
   `1 / 2 + 1 / 2 = 1`, and for `n = 4` it is `1 / 4 + 1 / 4 = 1 / 2`.
-* Preconnectedness is needed: on a unit edge `0 — 1` together with an isolated vertex `2`, the
-  resistance `R(0 ↔ 1)` is the junk value `0` of a disconnected network, below `1 / 2 + 1 / 2`.
+* Preconnectedness is needed: on a unit edge `0 — 1` together with an isolated vertex `2`
+  (`TauCeti.Examples.ElectricalNetworkFlow.unitEdgeAndPoint`), the resistance `R(0 ↔ 1)` is the
+  junk value `0` of a disconnected network, below `1 / 2 + 1 / 2`.
 -/
 
 public section
 
 namespace TauCeti.Examples.ElectricalNetworkEdgeResistance
 
-open TauCeti ElectricalNetwork Finset
+open TauCeti ElectricalNetwork ElectricalNetworkFlow Finset
 
 /-! ### Complete graphs -/
 
@@ -110,23 +110,13 @@ end Complete
 
 /-! ### A unit edge with an isolated vertex -/
 
-/-- The unit edge `0 — 1` together with an isolated vertex `2`. -/
-noncomputable def edgeAndPoint : ElectricalNetwork (Fin 3) where
-  cond i j := ![![0, 1, 0], ![1, 0, 0], ![0, 0, 0]] i j
-  symm i j := by fin_cases i <;> fin_cases j <;> rfl
-  nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
-
 /-- **Preconnectedness is needed**: on a unit edge `0 — 1` with an isolated vertex `2`, the
 resistance `R(0 ↔ 1)` is the junk value `0`, below `(c(0) + c(0, 1))⁻¹ + (c(1) + c(0, 1))⁻¹ = 1`. -/
-theorem effResistance_lt_inv_add_inv_edgeAndPoint :
-    edgeAndPoint.effResistance 0 1 <
-      (edgeAndPoint.weight 0 + edgeAndPoint.cond 0 1)⁻¹ +
-        (edgeAndPoint.weight 1 + edgeAndPoint.cond 0 1)⁻¹ := by
-  -- The isolated vertex has weight `0`, which a connected network on three vertices excludes.
-  have hN : ¬edgeAndPoint.graph.Connected := fun hN => by
-    have h := edgeAndPoint.weight_pos_of_preconnected hN.preconnected 2
-    simp [weight_def, Fin.sum_univ_three, edgeAndPoint] at h
-  rw [edgeAndPoint.effResistance_eq_zero_of_not_connected hN]
-  norm_num [weight_def, Fin.sum_univ_three, edgeAndPoint]
+theorem effResistance_lt_inv_add_inv_unitEdgeAndPoint :
+    unitEdgeAndPoint.effResistance 0 1 <
+      (unitEdgeAndPoint.weight 0 + unitEdgeAndPoint.cond 0 1)⁻¹ +
+        (unitEdgeAndPoint.weight 1 + unitEdgeAndPoint.cond 0 1)⁻¹ := by
+  rw [effResistance_unitEdgeAndPoint]
+  norm_num [weight_def, Fin.sum_univ_three, unitEdgeAndPoint_cond]
 
 end TauCeti.Examples.ElectricalNetworkEdgeResistance
