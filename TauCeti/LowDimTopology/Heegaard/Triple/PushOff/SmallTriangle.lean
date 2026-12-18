@@ -20,9 +20,10 @@ finger back across `βⱼ` just after a chosen point `pⱼ ∈ α ∩ βⱼ`, an
 points `θⱼ⁰`, `θⱼ¹` of the finger. Ozsváth and Szabó compare the Floer complexes of `(α, β)` and
 `(α, γ)` by the triangle map `x ↦ F(x ⊗ Θ)` at the top generator `Θ = (θ₁⁰, …, θₙ⁰)` of `(β, γ)`,
 and the first step is that every generator `x` of `(α, β)` is joined to its copy `x'` in `(α, γ)`
-by a thin triangle of index zero. This file constructs these triangles on the incidence data and
-shows that, for a weakly admissible `H`, the small triangle is the only domain counted by the hat
-triangle map from `x ⊗ Θ` to `x'`.
+by a thin triangle, of index zero when the pieces of the thin regions are disks (`χ = 1` on
+them). This file constructs these triangles on the incidence data and shows that, for a weakly
+admissible `H` whose thin-region pieces are disks, the small triangle is the only domain counted
+by the hat triangle map from `x ⊗ Θ` to `x'`.
 
 * **Positions along the `β`-curves.** The points of `α ∩ βⱼ` are numbered by their position along
   `βⱼ`, starting after the chosen point `pⱼ`, which comes last
@@ -43,8 +44,9 @@ triangle map from `x ⊗ Θ` to `x'`.
   admissible and the other domain is nonnegative, the periodic domain of `H` vanishes, and
   nonnegativity on the bigon and on the piece starting at `θⱼ¹` kills the annuli, following the
   annulus argument of `TauCeti.HeegaardRegionSystem.weaklyAdmissible_pushOffTriple_iff`
-  (`TauCeti.HeegaardRegionSystem.eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple`). Hence the hat
-  triangle domains from `x ⊗ Θ` to `x'` are exactly the small triangle
+  (`TauCeti.HeegaardRegionSystem.eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple`). Hence, when
+  moreover the pieces of the thin regions are disks, the hat triangle domains from `x ⊗ Θ` to `x'`
+  are exactly the small triangle
   (`TauCeti.HeegaardRegionSystem.hatTriangleDomains_pushOffTriple_pushOffTheta_zero`), and the
   coefficient of `x'` in `F(x ⊗ Θ)` is `1`
   (`TauCeti.HeegaardRegionSystem.hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero`).
@@ -63,10 +65,13 @@ contribute, are not treated here.
 
 * `TauCeti.HeegaardRegionSystem.isTriangleDomain_pushOffSmallTriangle`: the small triangle of `x`
   is a triangle domain with corners `x`, `Θ` and `x'`.
-* `TauCeti.HeegaardRegionSystem.maslovIndex_pushOffSmallTriangle`: its Maslov index is zero.
+* `TauCeti.HeegaardRegionSystem.maslovIndex_pushOffSmallTriangle`: its Maslov index is zero when
+  the pieces of the thin regions are disks (`χ = 1` on them).
 * `TauCeti.HeegaardRegionSystem.hatTriangleDomains_pushOffTriple_pushOffTheta_zero` and
   `TauCeti.HeegaardRegionSystem.hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero`: for a
-  weakly admissible `H`, the small triangle is the only hat triangle domain from `x ⊗ Θ` to `x'`.
+  weakly admissible `H` whose thin-region pieces are disks (`χ = 1` on them), the small triangle is
+  the only hat triangle domain from `x ⊗ Θ` to `x'`, so the coefficient of `x'` in `F(x ⊗ Θ)` is
+  `1`.
 
 ## References
 
