@@ -51,6 +51,15 @@ local notation "ρ" => Φ.schurWeightRep n μ e
 local notation "Classes" => DoubleCoset.Quotient
   (FramedHermitianSpace.finiteRationalPoints X : Set (finiteAdelicUnitaryGroup E (Fin n)))
 
+/-- Integrality of a form does not depend on its level: a form of level `K` is integral exactly
+when it is integral as a form of a smaller level `L`. -/
+theorem inclusion_mem_integralFormsOfLevel_iff {L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+    (hle : (X).algebraicModularFormsOfLevel ρ K 1 ≤ (X).algebraicModularFormsOfLevel ρ L 1)
+    {φ : (X).algebraicModularFormsOfLevel ρ K 1} :
+    Submodule.inclusion hle φ ∈ Φ.integralFormsOfLevel μ e p j L ↔
+      φ ∈ Φ.integralFormsOfLevel μ e p j K := by
+  simp only [mem_integralFormsOfLevel, Submodule.coe_inclusion]
+
 /-- **The integral forms of an open level are a full lattice** in the complex space of forms of the
 level. -/
 theorem isFullLattice_integralFormsOfLevel
@@ -78,10 +87,16 @@ theorem isFullLattice_integralFormsOfLevel
   convert Submodule.isFullLattice_comap_of_valuationRing
     (W := (X).algebraicModularFormsOfLevel ρ K 1)
     (coordinateIntegralSubmodule j (Pi.basisFun ℂ _)) f hf using 1
+  -- Integrality is tested at the smaller level `L`, on the coordinates at the representatives.
   ext φ
-  have h := Φ.mem_integralFormsOfLevel_iff_forall_rep μ e p j
-    (hL.le_integralAdelicUnitaryGroup.trans (integralAdelicUnitaryGroup_le_integralOn _)) hc hcp
-    (φ := Submodule.inclusion hle φ)
-  simpa [f, isCoordinateIntegralAt_def] using h
+  have hLp : L ≤ integralOn E (Fin n) (Set.range fun τ ↦
+      (j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))).padicPrime p) :=
+    hL.le_integralAdelicUnitaryGroup.trans (integralAdelicUnitaryGroup_le_integralOn _)
+  rw [← Φ.inclusion_mem_integralFormsOfLevel_iff μ e p j hle,
+    Φ.mem_integralFormsOfLevel_iff_forall_rep μ e p j hLp hc hcp, Submodule.mem_comap,
+    LinearMap.restrictScalars_apply, mem_coordinateIntegralSubmodule, isCoordinateIntegralAt_def,
+    Prod.forall]
+  simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Pi.basisFun_repr,
+    RingHom.mem_integralScalarSubring, Submodule.coe_inclusion]
 
 end TauCeti.CMType
