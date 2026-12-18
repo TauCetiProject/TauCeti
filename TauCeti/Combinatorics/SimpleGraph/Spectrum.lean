@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The adjacency, Laplacian and signless Laplacian spectra of a graph
@@ -55,6 +56,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
+* `SimpleGraph.count_adjSpectrum_eq_card_sub_rank`: the multiplicity of `θ` is the nullity of
+  `θ I - A`.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`; as multisets
   (`SimpleGraph.IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum`,
@@ -154,6 +157,15 @@ theorem count_adjSpectrum (θ : ℝ) :
   rw [adjSpectrum_def, adjEigenvalues_def, Multiset.count_map, ← filter_val, card_val,
     toLin'_apply', ← h]
   simp_rw [eq_comm (a := θ)]
+
+/-- The multiplicity of `θ` in the adjacency spectrum is the nullity of `θ I - A`. -/
+theorem count_adjSpectrum_eq_card_sub_rank (θ : ℝ) :
+    G.adjSpectrum.count θ = Fintype.card V - (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank := by
+  have h : End.eigenspace (toLin' (G.adjMatrix ℝ)) θ =
+      LinearMap.ker (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).mulVecLin := by
+    ext v
+    simp [sub_eq_zero, eq_comm]
+  rw [count_adjSpectrum, h, finrank_ker_mulVecLin]
 
 /-! ### Regular graphs -/
 
