@@ -122,7 +122,7 @@ theorem IsLongest.span_le_of_ne_bot (hp : p.IsLongest)
     {U : Submodule (pathAlgebra k Q ⧸ I) (Ideal.span {Ideal.Quotient.mk I (ofArrow a)})}
     (hu : U ≠ ⊥) : Submodule.span (pathAlgebra k Q ⧸ I) {p.vector} ≤ U := by
   obtain ⟨x, hx, hx0⟩ := U.ne_bot_iff.mp hu
-  have htop := span_vector a I
+  have htop := span_range_vector_eq_top a I
   rw [← Finsupp.range_linearCombination] at htop
   obtain ⟨l, rfl⟩ := LinearMap.range_eq_top.mp htop x
   have hn : l ≠ 0 := fun h ↦ hx0 (by rw [h, map_zero])
@@ -193,8 +193,8 @@ theorem target_eq_of_sub_smul_mem {c : k} (h : p.fullPath - c • q.fullPath ∈
     p.val.1 = q.val.1 := by
   by_contra hn
   have he := I.mul_mem_left (vertexIdempotent k p.val.1) h
-  rw [mul_sub, mul_smul_comm, fullPath, fullPath, ← mul_assoc, ← mul_assoc,
-    vertexIdempotent_mul_ofPath, vertexIdempotent_mul_ofPath_of_ne _ hn,
+  simp only [fullPath, mul_sub, mul_smul_comm, ← mul_assoc,
+    vertexIdempotent_mul_ofPath, vertexIdempotent_mul_ofPath_of_ne ⟨l, q.val.1, q.val.2⟩ hn,
     zero_mul, smul_zero, sub_zero] at he
   exact p.property he
 
