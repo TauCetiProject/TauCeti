@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -105,15 +106,13 @@ theorem kummerULog_one_half_eq_parabolicCylinderU (a w : ℂ) :
   rw [kummerULog_eq_div_sin _ hb, hs, kummerUBracket_def, exp_two_mul_sub_log_two, hp, h₁, h₂,
     parabolicCylinderU_def, parabolicCylinderEven_def, parabolicCylinderOdd_def,
     Gamma_one_half_eq_sqrt, Gamma_three_halves, add_comm (3 / 4) (a / 2), add_comm (1 / 4) (a / 2)]
-  have hE : exp (exp w ^ 2 / 4) * exp (-exp w ^ 2 / 4) = 1 := by
-    rw [neg_div, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
   set M := regularizedHGFun {a / 2 + 1 / 4} {1 / 2} (exp w ^ 2 / 2) / Gamma (a / 2 + 3 / 4)
   set N := exp w * regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (exp w ^ 2 / 2) / Gamma (a / 2 + 1 / 4)
   calc _ = π * M - π * 2 ^ (-(1 / 2) : ℂ) * N := by simp only [M, N]; ring
     _ = (exp (exp w ^ 2 / 4) * exp (-exp w ^ 2 / 4)) * (√π * √π) *
         ((2 ^ (a / 2 + 1 / 4) * 2 ^ (-(a / 2 + 1 / 4))) * M -
           (2 ^ (a / 2 + 1 / 4) * 2 ^ (-(a / 2 - 1 / 4))) / 2 * N) := by
-      rw [hE, mul_self_ofReal_sqrt Real.pi_pos.le, e₁, e₂]
+      rw [exp_sq_div_four_mul_exp_neg_sq_div_four, mul_self_ofReal_sqrt Real.pi_pos.le, e₁, e₂]
       ring
     _ = _ := by simp only [M, N]; ring
 
@@ -142,10 +141,8 @@ theorem kummerULog_three_halves_eq_parabolicCylinderU (a w : ℂ) :
 `2 log z − log 2`. -/
 private theorem log_sq_div_two {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
     log (z ^ 2 / 2) = 2 * log z - log 2 := by
-  have him : (2 * log z - log 2).im = 2 * arg z := by
-    simp [log_im]
-  rw [← log_exp (x := 2 * log z - log 2) (by rw [him]; linarith) (by rw [him]; linarith),
-    exp_two_mul_sub_log_two, exp_log hz]
+  have h := log_div_ofReal two_pos (pow_ne_zero 2 hz)
+  rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sq h₁ h₂] at h
 
 /-- **Weber's function as Tricomi's function at `b = ½`** (DLMF 13.6.12):
 `U(a/2 + ¼, ½, z²/2) = 2^{a/2+¼} e^{z²/4} U(a, z)` for every `a` and for `z ≠ 0` with
@@ -218,10 +215,11 @@ theorem regularizedHGFun_one_half_div_Gamma (a z : ℂ) :
   rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero), parabolicCylinderEven_def,
     Gamma_one_half_eq_sqrt, add_comm (3 / 4) (a / 2)]
   set M := regularizedHGFun {a / 2 + 1 / 4} {1 / 2} (z ^ 2 / 2) / Gamma (a / 2 + 3 / 4) with hM
-  have hE : exp (z ^ 2 / 4) * exp (-z ^ 2 / 4) = 1 := by
-    rw [neg_div, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
+  have hE := exp_sq_div_four_mul_exp_neg_sq_div_four z
   have hπ := mul_self_ofReal_sqrt Real.pi_pos.le
   simp only [hM]
+  -- The right side is `2 (2^{a/2−¾} 2^{−(a/2+¼)}) (e^{z²/4} e^{−z²/4}) (√π √π) M`: `e`, `hE` and
+  -- `hπ` turn the three factors into `½`, `1` and `π`.
   linear_combination -(2 * M * (exp (z ^ 2 / 4) * exp (-z ^ 2 / 4)) * (√π * √π)) * e -
     M * (√π * √π) * hE - M * hπ
 
@@ -240,10 +238,11 @@ theorem mul_regularizedHGFun_three_halves_div_Gamma (a z : ℂ) :
   rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero), parabolicCylinderOdd_def,
     Gamma_three_halves, add_comm (1 / 4) (a / 2)]
   set M := z * regularizedHGFun {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2) / Gamma (a / 2 + 1 / 4) with hM
-  have hE : exp (z ^ 2 / 4) * exp (-z ^ 2 / 4) = 1 := by
-    rw [neg_div, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
+  have hE := exp_sq_div_four_mul_exp_neg_sq_div_four z
   have hπ := mul_self_ofReal_sqrt Real.pi_pos.le
   simp only [hM]
+  -- The right side is `(2^{a/2−¼} 2^{−(a/2−¼)}) (e^{z²/4} e^{−z²/4}) (√π √π) M`: `e`, `hE` and `hπ`
+  -- turn the three factors into `1`, `1` and `π`.
   linear_combination -(M * (exp (z ^ 2 / 4) * exp (-z ^ 2 / 4)) * (√π * √π)) * e -
     M * (√π * √π) * hE - M * hπ
 
