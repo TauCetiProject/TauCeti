@@ -274,5 +274,4 @@ theorem IsClosed.exists_contDiffOn_eqOn_inter {E F : Type*} [NormedAddCommGroup 
           fun _ hq ↦ hq, fun q hq ↦ hg'g ⟨hq.1, hq.2⟩⟩
   refine ⟨extend Subtype.val (G : U' → F) 0,
     contMDiffOn_iff_contDiffOn.1 (ContMDiffMap.contMDiffOn_extend U' G 0), fun x hx ↦ ?_⟩
-  rw [show x = ((⟨x, hx.1⟩ : U') : E) from rfl, Subtype.val_injective.extend_apply]
-  exact hG hx.2
+  exact (Subtype.val_injective.extend_apply (G : U' → F) 0 ⟨x, hx.1⟩).trans (hG hx.2)

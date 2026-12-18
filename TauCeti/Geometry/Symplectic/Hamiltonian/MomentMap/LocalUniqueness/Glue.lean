@@ -31,8 +31,8 @@ interior of `Δ` is star-convex, and the target of `Ψ` contains `μ₂⁻¹(W)`
 automorphism of `M₁` over `W`. Such an automorphism is a moment twist `x ↦ exp (k (μ₁ x)) • x`
 (`TauCeti.momentTwist`) by the gradient `k` of a smooth function `F` on `W`, by the classification
 of automorphisms over such sets
-(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`). So `Φ = Ψ ∘ φ_k` over `W`
+(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`,
+in the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`). So `Φ = Ψ ∘ φ_k` over `W`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`).
 
 **Cutting off the twist.** Multiplying `F` by a smooth function which is `1` near a closed subset
@@ -167,8 +167,8 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
     rw [hri (ht hx)] at hgΨ
     rw [hΦg x hx, ← hgΨ, hli hgs]
   obtain ⟨k, F, hk, hFs, hF, hEq⟩ :=
-    exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior h₁ hσ₁ hdim₁ hW hWc
-      (Φ := Ψ.symm ∘ Φ)
+    exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range h₁ hσ₁ hdim₁
+      hW hWc (Φ := Ψ.symm ∘ Φ)
       (fun x hx ↦ (Ψ.symm.contMDiffOn.contMDiffAt (Ψ.open_target.mem_nhds (ht hx))).comp x
         (hΦ x hx)) (fun _ hx ↦ hKσ.apply hx) hKg
       (fun x hx ↦ by rw [comp_apply, ← hμΨ _ (hs hx), hri (ht hx), hμΦ x hx])
