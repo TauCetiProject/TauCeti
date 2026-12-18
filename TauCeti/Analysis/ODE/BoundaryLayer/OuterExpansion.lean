@@ -56,9 +56,10 @@ open scoped ContDiff
 
 namespace TauCeti
 
-/-- The outer coefficients of `ε u'' + a u' + b u = f`, `u 1 = β`, by variation of constants. Where
-`a` does not vanish and the data are sufficiently smooth, `u₀` solves `a u₀' + b u₀ = f` with
-`u₀ 1 = β`, and `u_{k+1}` solves `a u' + b u = -u_k''` with `u 1 = 0`. -/
+/-- The outer coefficients of `ε u'' + a u' + b u = f`, `u 1 = β`, by variation of constants. On
+an interval containing `1` on which `a` does not vanish and the data are sufficiently smooth, `u₀`
+solves `a u₀' + b u₀ = f` with `u₀ 1 = β`, and `u_{k+1}` solves `a u' + b u = -u_k''` with
+`u 1 = 0`. -/
 noncomputable def outerCoeff (a b f : ℝ → ℝ) (β : ℝ) : ℕ → ℝ → ℝ
   | 0 => fun x ↦ Real.exp (∫ s in x..1, b s / a s) * β -
       ∫ r in x..1, Real.exp (∫ s in x..r, b s / a s) * (f r / a r)
