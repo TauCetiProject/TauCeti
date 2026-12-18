@@ -140,8 +140,8 @@ theorem valuation_frobenius (x : K(p, k)) :
   valuation_ringEquivOfRingEquiv (frobeniusEquiv p k)
     (IsLocalRing.map_ringEquiv_maximalIdeal (frobeniusEquiv p k)).symm x
 
-/-- For a perfect field `k`, `p` is a uniformizer of the valuation of the discrete valuation
-ring `W(k)`. -/
+/-- For a perfect field `k`, `p` is a uniformizer of the valuation of `K(p, k)` attached to the
+discrete valuation ring `W(k)`. -/
 theorem isUniformizer_natCast :
     ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).IsUniformizer
       (p : K(p, k)) := by
