@@ -51,7 +51,7 @@ in split coordinates. -/
 theorem exists_norm_coord_mul_sub_le {K : Set G} (hK : IsCompact K) :
     ∃ M : ℝ, 0 < M ∧ ∀ x ∈ K, ∀ u v : G,
       ‖C.coord (u * x) - C.coord (v * x)‖ ≤ M * ‖C.coord u - C.coord v‖ := by
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn C.embedding.continuous.continuousOn
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn C.isEmbedding.continuous.continuousOn
   let M := ‖C.e.toContinuousLinearMap‖ * ‖C.e.symm.toContinuousLinearMap‖ * |B|
   refine ⟨M + 1, by unfold M; positivity, fun x hx u v ↦ ?_⟩
   refine (C.norm_coord_sub_le _ _).trans ?_

@@ -25,7 +25,7 @@ public section
 open Set Filter TauCeti.ContinuousAut
 open scoped Topology
 
-namespace TauCeti
+namespace ContinuousMulEquiv
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
@@ -62,4 +62,4 @@ theorem mem_normalizer_contractingSubgroup (s : G) :
   rw [← conj_apply]
   exact (map_mem_contractingSubgroup_iff (conj s) g).symm
 
-end TauCeti
+end ContinuousMulEquiv

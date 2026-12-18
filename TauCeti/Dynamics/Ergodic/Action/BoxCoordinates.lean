@@ -7,21 +7,18 @@ module
 
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Norm
 public import TauCeti.Topology.Algebra.GroupAction.LocalBox.Measurable
-public import TauCeti.Topology.Algebra.Group.SplitCoordinates.LocalBox
 import Mathlib.MeasureTheory.Group.Arithmetic
 
 /-!
 # Coordinates on a compact local box
 
-The local inverse of the orbit map is measurable. Add one half to each
-split coordinate of a lift. The result lies in the unit interval if
-the coordinate vectors on the box have norm at most one half. Outside
-the box, every shifted coordinate equals one half.
+Add one half to each coordinate of the lift. The shifted coordinates are
+measurable. They lie in the unit interval when the coordinate vectors
+on the box have norm at most one half. Outside the box they equal one half.
 
-A point with discrete stabilizer admits a compact local box with small
-coordinates. If all scalar differences are below `q⁻ᵏ`, the first `k`
-iterates of the quotient of the lifts lie in `L.U`. This bounds the
-cost of encoding an orbit segment.
+If all scalar differences are below `q⁻ᵏ`, the first `k` iterates of the
+quotient of the lifts lie in `L.U`. This estimate is an input to the
+encoding of orbit segments.
 
 ## References
 

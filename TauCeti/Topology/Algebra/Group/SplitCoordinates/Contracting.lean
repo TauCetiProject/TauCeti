@@ -16,6 +16,8 @@ The contraction group is the common zero set of the neutral and expanding coordi
 
 public section
 
+open ContinuousMulEquiv (contractingSubgroup mem_contractingSubgroup)
+
 open Set
 
 namespace TauCeti.SplitCoordinates

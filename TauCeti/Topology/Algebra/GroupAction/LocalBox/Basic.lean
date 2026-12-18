@@ -49,9 +49,9 @@ structure LocalBox (G X : Type*) [Group G] [TopologicalSpace G] [MulAction G X] 
   /-- Limits of small displacements stay in range. -/
   isClosed_U : IsClosed U
   /-- Ratios of representatives stay in range. -/
-  small : ∀ p ∈ K, ∀ q ∈ K, q / p ∈ U
+  div_mem : ∀ p ∈ K, ∀ q ∈ K, q / p ∈ U
   /-- A small displacement between two points has only one value. -/
-  unique : ∀ p ∈ K, ∀ q ∈ K, ∀ g ∈ U, g • (p • center) = q • center → g = q / p
+  eq_div_of_smul_eq : ∀ p ∈ K, ∀ q ∈ K, ∀ g ∈ U, g • (p • center) = q • center → g = q / p
   /-- Only the identity has all positive powers in range. -/
   eq_one_of_forall_pow_mem : ∀ g : G, (∀ n : ℕ, g ^ n ∈ U) → g = 1
 
@@ -83,13 +83,13 @@ theorem lift_eq_one_of_notMem {x : X} (h : x ∉ L.domain) : L.lift x = 1 := by
 
 theorem lift_smul {p : G} (hp : p ∈ L.K) : L.lift (p • L.center) = p := by
   obtain ⟨h, he⟩ := L.lift_spec (show p • L.center ∈ L.domain from ⟨p, hp, rfl⟩)
-  have h1 := L.unique p hp _ h 1 (mem_of_mem_nhds L.U_mem_nhds)
+  have h1 := L.eq_div_of_smul_eq p hp _ h 1 (mem_of_mem_nhds L.U_mem_nhds)
     ((one_smul G _).trans he.symm)
   exact div_eq_one.mp h1.symm
 
 theorem div_lift_mem {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
     L.lift y / L.lift x ∈ L.U :=
-  L.small _ (L.lift_spec hx).1 _ (L.lift_spec hy).1
+  L.div_mem _ (L.lift_spec hx).1 _ (L.lift_spec hy).1
 
 theorem div_lift_smul {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
     (L.lift y / L.lift x) • x = y := by
@@ -99,7 +99,7 @@ theorem div_lift_smul {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain) :
 theorem eq_div_lift {x y : X} (hx : x ∈ L.domain) (hy : y ∈ L.domain)
     {g : G} (hg : g ∈ L.U) (he : g • x = y) :
     g = L.lift y / L.lift x := by
-  apply L.unique _ (L.lift_spec hx).1 _ (L.lift_spec hy).1 g hg
+  apply L.eq_div_of_smul_eq _ (L.lift_spec hx).1 _ (L.lift_spec hy).1 g hg
   rw [(L.lift_spec hx).2, (L.lift_spec hy).2, he]
 
 /-- A small displacement that preserves a nonempty part of this box

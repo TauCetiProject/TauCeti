@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.GroupAction.LocalBox
+public import TauCeti.Topology.Algebra.GroupAction.LocalBox.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Measurability of local box lifts
 
-The orbit map embeds the compact set of displacements into a Hausdorff space.
+The orbit map embeds the compact set of representatives `L.K` into a Hausdorff space.
 Its inverse, extended by the identity element outside the box, is measurable.
 -/
 

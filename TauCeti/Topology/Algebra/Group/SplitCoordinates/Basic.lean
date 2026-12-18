@@ -40,13 +40,13 @@ structure SplitCoordinates (D : G ≃ₜ* G) (E ι : Type*) [NormedRing E] [Norm
   /-- The faithful representation. -/
   ρ : G →* E
   /-- The representation induces the topology on the group. -/
-  embedding : Topology.IsEmbedding ρ
+  isEmbedding : Topology.IsEmbedding ρ
   /-- Real linear coordinates on the representation algebra. -/
   e : E ≃L[ℝ] (ι → ℝ)
   /-- The scale of each coordinate. -/
   scale : ι → ℝ
   /-- Each scale is nonzero. -/
-  scale_ne : ∀ i, scale i ≠ 0
+  scale_ne_zero : ∀ i, scale i ≠ 0
   /-- Fix the scale on coordinates that vanish on every displacement. -/
   scale_eq_one : ∀ i, (∀ g : G, e (ρ g - 1) i = 0) → scale i = 1
   /-- The displacement coordinates diagonalize the automorphism. -/
@@ -83,22 +83,22 @@ theorem coord_apply (g : G) : C.coord g = C.e (C.ρ g - 1) := (rfl)
 
 theorem isEmbedding_coord : Topology.IsEmbedding C.coord := by
   exact C.e.toHomeomorph.isEmbedding.comp
-    ((Homeomorph.subRight (1 : E)).isEmbedding.comp C.embedding)
+    ((Homeomorph.subRight (1 : E)).isEmbedding.comp C.isEmbedding)
 
 theorem continuous_coord : Continuous C.coord := C.isEmbedding_coord.continuous
 
 /-- Split coordinates for the inverse automorphism have reciprocal scales. -/
 noncomputable def symm : SplitCoordinates D.symm E ι where
   ρ := C.ρ
-  embedding := C.embedding
+  isEmbedding := C.isEmbedding
   e := C.e
   scale i := (C.scale i)⁻¹
-  scale_ne i := inv_ne_zero (C.scale_ne i)
+  scale_ne_zero i := inv_ne_zero (C.scale_ne_zero i)
   scale_eq_one i h := by rw [C.scale_eq_one i h, inv_one]
   diagonal g i := by
     have h := C.diagonal (D.symm g) i
     rw [D.apply_symm_apply] at h
-    rw [h, inv_mul_cancel_left₀ (C.scale_ne i)]
+    rw [h, inv_mul_cancel_left₀ (C.scale_ne_zero i)]
 
 @[simp] theorem symm_ρ : C.symm.ρ = C.ρ := (rfl)
 
