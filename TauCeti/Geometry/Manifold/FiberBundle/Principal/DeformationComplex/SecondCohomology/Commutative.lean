@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Commutative
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
 
 /-!
 # The second cohomology of the deformation complex for a commutative structure group
