@@ -45,6 +45,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   `LinearMap.norm_toContinuousLinearMap_comp_linearIsometryEquiv`: the operator norm of a linear
   map out of a finite-dimensional space is unchanged by a linear isometry on the left and an
   isometric isomorphism on the right.
+* `LinearMap.rank_le_of_tendsto`: a finite rank bound passes to pointwise limits of linear maps, on
+  a domain of any dimension.
 * `TauCeti.exists_tendsto_and_eventually_apply_eq_zero`: every vector of the kernel of the limit
   of convergent maps onto a finite-dimensional space is a limit of vectors of their kernels.
 -/
@@ -315,6 +317,26 @@ theorem norm_toContinuousLinearMap_comp_linearIsometryEquiv [FiniteDimensional �
       (toContinuousLinearMap A).comp (U : G →L[𝕜] E) := by
     ext; simp
   rw [h, (toContinuousLinearMap A).opNorm_comp_linearIsometryEquiv]
+
+open Filter Topology in
+/-- An eventual finite rank bound passes to the pointwise limit of linear maps, since
+any independent family of `n + 1` images would stay independent along the filter. -/
+theorem rank_le_of_tendsto {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} [l.NeBot] {A : ι → E →ₗ[𝕜] F} (R : E →ₗ[𝕜] F) {n : ℕ}
+    (h : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (R x))) (hr : ∀ᶠ i in l, (A i).rank ≤ n) :
+    R.rank ≤ n := by
+  by_contra! hlt
+  have hh : ((n + 1 : ℕ) : Cardinal) ≤ R.rank := by
+    rw [Nat.cast_succ, ← Cardinal.succ_natCast]
+    exact Order.succ_le_of_lt hlt
+  obtain ⟨s, hs, hi⟩ := LinearMap.le_rank_iff_exists_linearIndependent_finset.mp hh
+  have ht : Tendsto (fun i (x : (s : Set E)) ↦ A i x) l (𝓝 fun x ↦ R x) :=
+    tendsto_pi_nhds.mpr fun x ↦ h x
+  obtain ⟨i, hli, hi⟩ := ((ht.eventually hi.eventually).and hr).exists
+  have hle : ((n + 1 : ℕ) : Cardinal) ≤ n :=
+    (LinearMap.le_rank_iff_exists_linearIndependent_finset.mpr ⟨s, hs, hli⟩).trans hi
+  exact absurd (Nat.cast_le.mp hle) (by omega)
 
 end LinearMap
 

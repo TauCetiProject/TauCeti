@@ -104,27 +104,6 @@ private abbrev boundaryOne (n : ℕ) (k : ℕ∞ω) (M : Type*) [TopologicalSpac
       ((𝓡∂ (n + 1)).boundary M) := boundaryManifold n k M
   exact IsManifold.of_le (n := k + 1) (ENat.one_le_iff_ne_zero_withTop.2 (by simp))
 
-private lemma contMDiff_subtypeVal_boundary :
-    let _ : IsManifold (𝓡∂ (n + 1)) 1 M :=
-      ambientOne n k M
-    let _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (k + 1)
-        ((𝓡∂ (n + 1)).boundary M) :=
-      boundaryManifold n k M
-    let _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1
-        ((𝓡∂ (n + 1)).boundary M) :=
-      boundaryOne n k M
-    ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1)) (k + 1)
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) := by
-  let _ : IsManifold (𝓡∂ (n + 1)) 1 M :=
-    ambientOne n k M
-  let _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (k + 1)
-      ((𝓡∂ (n + 1)).boundary M) :=
-    boundaryManifold n k M
-  let _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1
-      ((𝓡∂ (n + 1)).boundary M) :=
-    boundaryOne n k M
-  exact (TauCeti.isSmoothEmbedding_subtypeVal_boundary (n := n) (k := k + 1) M).contMDiff
-
 /-- The `C^k` Riemannian metric induced on the boundary by an ambient `C^k` metric. -/
 noncomputable def restrictBoundaryTangentSpace
     (g : let _ : IsManifold (𝓡∂ (n + 1)) 1 M :=
@@ -152,7 +131,7 @@ noncomputable def restrictBoundaryTangentSpace
     let _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1
         ((𝓡∂ (n + 1)).boundary M) :=
       boundaryOne n k M
-    g.pullback Subtype.val (contMDiff_subtypeVal_boundary (n := n) (k := k) (M := M))
+    g.pullback Subtype.val (TauCeti.contMDiff_subtypeVal_boundary (n := n) (k := k + 1))
       TauCeti.injective_mfderiv_subtypeVal_boundary
 
 /-- Restricting a `C^k` metric to the boundary commutes with forgetting regularity via
@@ -181,7 +160,7 @@ theorem toRiemannianMetric_restrictBoundaryTangentSpace
       ((𝓡∂ (n + 1)).boundary M) := boundaryOne n k M
   dsimp only [restrictBoundaryTangentSpace, RiemannianMetric.restrictBoundaryTangentSpace]
   exact g.toRiemannianMetric_pullback Subtype.val
-    (contMDiff_subtypeVal_boundary (n := n) (k := k) (M := M))
+    (TauCeti.contMDiff_subtypeVal_boundary (n := n) (k := k + 1))
     TauCeti.injective_mfderiv_subtypeVal_boundary
 
 /-- The induced boundary metric evaluates the ambient metric on boundary tangent derivatives. -/
@@ -220,7 +199,7 @@ theorem restrictBoundaryTangentSpace_inner
   intro x v w
   rw [restrictBoundaryTangentSpace]
   exact g.pullback_inner Subtype.val
-    (contMDiff_subtypeVal_boundary (n := n) (k := k) (M := M))
+    (TauCeti.contMDiff_subtypeVal_boundary (n := n) (k := k + 1))
     TauCeti.injective_mfderiv_subtypeVal_boundary x v w
 
 end Bundle.ContMDiffRiemannianMetric

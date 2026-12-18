@@ -192,18 +192,13 @@ theorem isCompactlySupportedIntegralCurrent_lipschitzPushforward_simplexCurrent_
     IsCompactlySupportedIntegralCurrent
       (lipschitzPushforward (simplexCurrent 1 ⊤) u :
         𝓓(Ω', EuclideanSpace ℝ (Fin 1) [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  -- The support lies in the image of the simplex, bounded through a Lipschitz extension `g`.
-  obtain ⟨g, hg, hgu⟩ := hu.extend_finite_dimension
-  have hsub := (dsupport_lipschitzPushforward_subset (Ω' := Ω')
-    (isNormal_simplexCurrent 1 ⊤) (isCompact_dsupport_simplexCurrent 1)
-    (by simp) hg.lipschitzOnWith univ_mem).trans
-      (image_mono (dsupport_simplexCurrent_subset _))
-  rw [← lipschitzPushforward_congr (hgu.mono (dsupport_simplexCurrent_subset _))] at hsub
+  -- The support lies in the compact image of the simplex.
+  have hsub := dsupport_lipschitzPushforward_simplexCurrent_subset (Ω := Ω') hu
   refine (isLocallyIntegral_lipschitzPushforward_simplexCurrent_one
     (Ω' := Ω') hu).isCompactlySupportedIntegralCurrent ?_ ?_
   · exact IsCompact.of_isClosed_subset
-      ((isCompact_fullSimplex 1).image_of_continuousOn hg.continuous.continuousOn)
+      ((isCompact_fullSimplex 1).image_of_continuousOn hu.continuousOn)
       isClosed_dsupport hsub
-  · exact hsub.trans (image_subset_iff.2 (huΩ.congr hgu))
+  · exact hsub.trans (image_subset_iff.2 huΩ)
 
 end Distribution
