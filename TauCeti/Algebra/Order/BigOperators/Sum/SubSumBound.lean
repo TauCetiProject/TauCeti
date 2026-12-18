@@ -27,6 +27,9 @@ displacement `F (N + 1) - F 0`. This is how per-stage perturbation estimates, wi
 Finally, in a linearly ordered field, one of the `n` increments of a sequence is at most their
 average `(G n - G 0) / n`, since they telescope to `G n - G 0`.
 
+A sequence of integer partial sums with increments at most `1` cannot jump over a level: if it
+reaches a level `a ≥ 0`, then it is exactly at `a` at some time.
+
 ## Main results
 
 * `TauCeti.abs_sub_sub_sum_range_le_of_forall_lt`: the bound on `G n - G 0 - ∑ k < n, g k` from
@@ -34,6 +37,8 @@ average `(G n - G 0) / n`, since they telescope to `G n - G 0`.
 * `TauCeti.lt_of_forall_sub_lt_mul`: the telescoping bound for a subadditive function and weights
   with partial sums at most `1`.
 * `TauCeti.exists_sub_le_div`: some increment is at most the average increment.
+* `Finset.exists_sum_range_eq_of_exists_le`: integer partial sums with increments at most `1`
+  that reach a level `a ≥ 0` are exactly at `a` at some time.
 -/
 
 public section
@@ -81,3 +86,32 @@ theorem exists_sub_le_div {α : Type*} [Field α] [LinearOrder α] [IsStrictOrde
   exact ⟨j, Finset.mem_range.1 hj, hjle⟩
 
 end TauCeti
+
+namespace Finset
+
+/-- A path with steps at most `1` that reaches a level `a ≥ 0` by time `i` is exactly at `a` at
+some time `k ≤ i`. -/
+theorem exists_sum_range_eq_of_exists_le {a : ℤ} (ha : 0 ≤ a) {x : ℕ → ℤ} (hx : ∀ i, x i ≤ 1)
+    {i : ℕ} (h : ∃ k ≤ i, a ≤ ∑ j ∈ range k, x j) : ∃ k ≤ i, ∑ j ∈ range k, x j = a := by
+  induction i with
+  | zero =>
+    obtain ⟨k, hk, hak⟩ := h
+    obtain rfl : k = 0 := by omega
+    rw [range_zero, sum_empty] at hak
+    exact ⟨0, le_rfl, by rw [range_zero, sum_empty]; omega⟩
+  | succ i ih =>
+    by_cases hi : ∃ k ≤ i, a ≤ ∑ j ∈ range k, x j
+    · obtain ⟨k, hk, hka⟩ := ih hi
+      exact ⟨k, by omega, hka⟩
+    · simp only [not_exists, not_and, not_le] at hi
+      obtain ⟨k, hk, hak⟩ := h
+      obtain rfl : k = i + 1 := by
+        by_contra hne
+        exact (hi k (by omega)).not_ge hak
+      have hlt := hi i le_rfl
+      refine ⟨i + 1, le_rfl, ?_⟩
+      rw [sum_range_succ] at hak ⊢
+      have := hx i
+      omega
+
+end Finset
