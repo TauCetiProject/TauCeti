@@ -381,8 +381,6 @@ theorem baseChangeHom_injective_of_flat_of_injective
       TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
       TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
       AlgEquiv.toLinearEquiv_apply, baseChangeEquivOfInjective_apply]
-    -- The transported scalar acts on the first tensor factor by multiplication in the target.
-    rfl
   have hEq : (reesAlgebra (J.map (algebraMap B B'))).val.toLinearMap.comp
       (baseChangeHom J B').toLinearMap =
       (reesAlgebra (I₀'.map (algebraMap P' B'))).val.toLinearMap.comp E.toLinearMap := by
