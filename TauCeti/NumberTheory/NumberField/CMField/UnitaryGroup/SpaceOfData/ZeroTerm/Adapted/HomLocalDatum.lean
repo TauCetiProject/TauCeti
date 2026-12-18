@@ -288,6 +288,8 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
         if ∀ q, w q ∈ O ∧ π (z q) ∈ O then 1 else 0 := by
       simp only [f, ← ite_and, Fintype.prod_boole]
     rw [h_pt, ← adaptedFrame_dualK hD h, ← adaptedFrame_dualI hD h, ← adaptedFrame_dualL hD h]
+    -- Read the frame vector as the matrix `Z K^∨ + Y I^∨ + W L^∨`; `Z`, `Y`, `Wm` are `Matrix.of`
+    -- the coordinates, so this only unfolds `Matrix.of` and the `set` abbreviations.
     change Ψ.val (fun q ↦ (Z * fr.dualK + Y * fr.dualI + Wm * fr.dualL) q.1 q.2) = _
     rw [h_std _ hXK, fr.stdDatum_blocks, h_ind, hΨ₀]
     simp only [ite_zero_mul_ite_zero, one_mul]
