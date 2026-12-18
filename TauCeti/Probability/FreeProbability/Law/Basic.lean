@@ -295,6 +295,19 @@ theorem law_smul_add_algebraMap (ha : IsSelfAdjoint a) (r c : ℝ) :
 theorem law_smul (ha : IsSelfAdjoint a) (r : ℝ) : law φ (r • a) = (law φ a).map (r * ·) := by
   simpa using law_smul_add_algebraMap φ ha r 0
 
+/-- The law of `a ^ n`, for a selfadjoint element `a`, is the pushforward of the law of `a` along
+`x ↦ x ^ n`. -/
+theorem law_pow (ha : IsSelfAdjoint a) (n : ℕ) : law φ (a ^ n) = (law φ a).map (· ^ n) := by
+  rw [← cfc_pow_id (R := ℝ) a n ha, law_cfc φ ha (· ^ n)]
+
+/-- If a selfadjoint element `a` has law `μ ∘ √⁻¹` for a measure `μ` concentrated on `[0, ∞)`,
+then `a ^ 2` has law `μ`. -/
+theorem law_sq_of_law_eq_map_sqrt (ha : IsSelfAdjoint a) {μ : Measure ℝ} (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
+    (hlaw : law φ a = μ.map Real.sqrt) : law φ (a ^ 2) = μ := by
+  rw [law_pow φ ha 2, hlaw, Measure.map_map (by fun_prop) Real.continuous_sqrt.measurable]
+  conv_rhs => rw [← Measure.map_id (μ := μ)]
+  exact Measure.map_congr (hμ₀.mono fun x hx => Real.sq_sqrt hx)
+
 /-- For a state `φ`, the law of a real scalar `c` is the point mass `δ_c`. -/
 theorem law_algebraMap (hφ : φ 1 = 1) (c : ℝ) : law φ (algebraMap ℝ A c) = Measure.dirac c := by
   have := isProbabilityMeasure_law φ hφ (IsSelfAdjoint.zero A)

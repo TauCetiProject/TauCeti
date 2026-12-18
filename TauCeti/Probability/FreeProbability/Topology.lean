@@ -149,7 +149,7 @@ theorem pair_cfc (h : IsFreelyIndependentElements φ c) (hφ : φ 1 = 1) (hcont 
   refine (((isFreelyIndependentElements_iff.1 h).topologicalClosure hφ hcont).comp
     (Matrix.injective_pair_iff_ne.2 hij)).isFreelyIndependentElements_of_mem fun k => ?_
   fin_cases k
-  · change cfc f (c i) ∈ (Algebra.adjoin ℂ {c i}).topologicalClosure
+  · simp only [Function.comp_apply, Fin.zero_eta, Matrix.cons_val_zero]
     by_cases hi : IsSelfAdjoint (c i)
     · have hmem : cfc f (c i) ∈ (StarAlgebra.elemental ℂ (c i)).toSubalgebra :=
         cfc_mem (hs := StarAlgebra.elemental.isClosed ℂ (c i)) f

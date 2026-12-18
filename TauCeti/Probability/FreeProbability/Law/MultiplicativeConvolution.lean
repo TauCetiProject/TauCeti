@@ -85,20 +85,6 @@ def freeMulConv (μ ν : Measure ℝ) : Measure ℝ :=
     h.choose
   else 0
 
-/-- Free selfadjoint pairs `(a 0, a 1)` and `(b 0, b 1)`, possibly in different C⋆-algebras, with
-the same individual laws have the same moments `φ ((a 0 * a 1) ^ n) = ψ ((b 0 * b 1) ^ n)`. -/
-private theorem apply_pow_mul_eq_of_law_eq {A B : Type*} [CStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    {φ : A →ₚ[ℂ] ℂ} {ψ : B →ₚ[ℂ] ℂ} (hφ : φ 1 = 1) (hψ : ψ 1 = 1) {a : Fin 2 → A}
-    {b : Fin 2 → B} (ha : ∀ i, IsSelfAdjoint (a i)) (hb : ∀ i, IsSelfAdjoint (b i))
-    (hfa : IsFreelyIndependentElements φ.toLinearMap a)
-    (hfb : IsFreelyIndependentElements ψ.toLinearMap b) (hlaw : ∀ i, law φ (a i) = law ψ (b i))
-    (n : ℕ) : φ ((a 0 * a 1) ^ n) = ψ ((b 0 * b 1) ^ n) := by
-  have h := LinearMap.congr_fun (hfa.jointDistribution_eq_of_forall_pow hfb (by simpa using hφ)
-    (by simpa using hψ) fun i => (law_eq_law_iff_forall_apply_pow φ ψ (ha i) (hb i)).1 (hlaw i))
-    ((FreeAlgebra.ι ℂ 0 * FreeAlgebra.ι ℂ 1) ^ n)
-  simpa [jointDistribution_apply] using h
-
 /-- Squaring the first member of a free pair keeps it free. -/
 private theorem pair_sq {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     {φ : A →ₗ[R] R} {a : Fin 2 → A} (h : IsFreelyIndependentElements φ a) :
@@ -121,9 +107,11 @@ private theorem law_mul_mul_eq_law_mul_mul {A B : Type*} [CStarAlgebra A] [Parti
   have hφ' : φ.toLinearMap 1 = 1 := by simpa using hφ
   have hψ' : ψ.toLinearMap 1 = 1 := by simpa using hψ
   -- The squares `a 0 ^ 2` and `b 0 ^ 2` stay free from `a 1` and `b 1`.
-  have hmom := apply_pow_mul_eq_of_law_eq hφ hψ (a := ![a 0 ^ 2, a 1]) (b := ![b 0 ^ 2, b 1])
-    (Fin.forall_fin_two.2 ⟨(ha 0).pow 2, ha 1⟩) (Fin.forall_fin_two.2 ⟨(hb 0).pow 2, hb 1⟩)
-    (pair_sq hfa) (pair_sq hfb) (Fin.forall_fin_two.2 ⟨h0, h1⟩)
+  have hmom (n : ℕ) : φ ((a 0 ^ 2 * a 1) ^ n) = ψ ((b 0 ^ 2 * b 1) ^ n) := by
+    have h := (pair_sq hfa).apply_lift_eq_apply_lift (pair_sq hfb) hφ hψ
+      (Fin.forall_fin_two.2 ⟨(ha 0).pow 2, ha 1⟩) (Fin.forall_fin_two.2 ⟨(hb 0).pow 2, hb 1⟩)
+      (Fin.forall_fin_two.2 ⟨h0, h1⟩) ((FreeAlgebra.ι ℂ 0 * FreeAlgebra.ι ℂ 1) ^ n)
+    simpa using h
   refine (law_eq_law_iff_forall_apply_pow φ ψ ((ha 1).conjugate_self (ha 0))
     ((hb 1).conjugate_self (hb 0))).2 fun n => ?_
   exact (hfa.apply_pow_mul_mul_eq hφ' 0 1 n).trans
@@ -147,13 +135,9 @@ private theorem freeMulConv_law_law {A : Type*} [CStarAlgebra A] [PartialOrder A
       exists_isFreelyIndependentElements_law_eq (fun i => law φ (a i))
         fun i => isCompact_support_law φ (a i)
     refine ⟨_, B, _, _, _, ψ, b, hψ, hb, hfb, ?_, hlaw 1, rfl⟩
-    rw [← cfc_pow_id (R := ℝ) (b 0) 2 (hb 0), ← cfc_pow_id (R := ℝ) (a 0) 2 (ha 0),
-      law_cfc ψ (hb 0) (· ^ 2), law_cfc φ (ha 0) (· ^ 2), hlaw 0]
-  rw [freeMulConv]
-  split_ifs with hex'
-  swap
-  · exact (hex' hex).elim
-  obtain ⟨B, _, _, _, ψ, b, hψ, hb, hfb, h0, h1, hρ⟩ := hex'.choose_spec
+    rw [law_pow ψ (hb 0), law_pow φ (ha 0), hlaw 0]
+  rw [freeMulConv, dite_eq_left hex]
+  obtain ⟨B, _, _, _, ψ, b, hψ, hb, hfb, h0, h1, hρ⟩ := hex.choose_spec
   rw [← hρ]
   exact law_mul_mul_eq_law_mul_mul hψ hφ hb ha hfb h h0 h1
 
@@ -204,16 +188,6 @@ end TauCeti.IsFreelyIndependentElements
 
 namespace MeasureTheory.Measure
 
-/-- If `μ` is concentrated on `[0, ∞)` and an element `a` has law `μ ∘ √⁻¹`, then `a ^ 2` has
-law `μ`. -/
-private theorem law_sq_eq {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    {φ : A →ₚ[ℂ] ℂ} {a : A} (ha : IsSelfAdjoint a) {μ : Measure ℝ} (hμ₀ : ∀ᵐ x ∂μ, 0 ≤ x)
-    (hlaw : law φ a = μ.map Real.sqrt) : law φ (a ^ 2) = μ := by
-  rw [← cfc_pow_id (R := ℝ) a 2 ha, law_cfc φ ha (· ^ 2), hlaw,
-    Measure.map_map (by fun_prop) Real.continuous_sqrt.measurable]
-  conv_rhs => rw [← Measure.map_id (μ := μ)]
-  exact Measure.map_congr (hμ₀.mono fun x hx => Real.sq_sqrt hx)
-
 /-- A free pair `(c, b)` with `μ_{c²} = μ` and `μ_b = ν`, with the spectrum of `b` in the support
 of `ν`. -/
 private theorem exists_pair (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -227,7 +201,8 @@ private theorem exists_pair (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsP
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw, hspec⟩ :=
     exists_isFreelyIndependentElements_law_eq ![μ.map Real.sqrt, ν]
       (Fin.forall_fin_two.2 ⟨isCompact_support_map _ support_mem_ae hμ Real.continuous_sqrt, hν⟩)
-  exact ⟨A, _, _, _, φ, a, hφ, ha, hfree, law_sq_eq (ha 0) hμ₀ (hlaw 0), hlaw 1, hspec 1⟩
+  exact ⟨A, _, _, _, φ, a, hφ, ha, hfree, law_sq_of_law_eq_map_sqrt φ (ha 0) hμ₀ (hlaw 0), hlaw 1,
+    hspec 1⟩
 
 /-- `freeMulConv μ ν` is the zero measure unless `μ` is a compactly supported probability measure
 on `[0, ∞)` and `ν` is a compactly supported probability measure. -/
@@ -597,14 +572,16 @@ private theorem freeMulConv_law_law_mul_mul {A : Type*} [CStarAlgebra A] [Partia
     (isCompact_support_freeMulConv _ _) measure_compl_support).2 fun n => ?_
   have hm := hye.ofReal_integral_pow_freeMulConv_law hφ (by decide : (0 : Fin 2) ≠ 1) hy (ha 2) n
   -- `(c d² c, e)` and `(d c² d, e)` are free pairs with the same laws.
-  have hj := apply_pow_mul_eq_of_law_eq hφ hφ (Fin.forall_fin_two.2 ⟨.of_nonneg hy, ha 2⟩)
-    (Fin.forall_fin_two.2 ⟨((ha 0).pow 2).conjugate_self (ha 1), ha 2⟩) hye hy'e
-    (Fin.forall_fin_two.2 ⟨law_mul_sq_mul_eq hφ ha hfree (by decide : (0 : Fin 3) ≠ 1), rfl⟩) n
+  have hj := hye.apply_lift_eq_apply_lift hy'e hφ hφ (Fin.forall_fin_two.2 ⟨.of_nonneg hy, ha 2⟩)
+    (Fin.forall_fin_two.2 ⟨((ha 0).pow 2).conjugate_self (ha 1), ha 2⟩)
+    (Fin.forall_fin_two.2 ⟨law_mul_sq_mul_eq hφ ha hfree (by decide : (0 : Fin 3) ≠ 1), rfl⟩)
+    ((FreeAlgebra.ι ℂ 0 * FreeAlgebra.ι ℂ 1) ^ n)
   -- Rotate `a 1` from the front of `a 1 * a 0 ^ 2 * a 1 * a 2` to the back.
   have hrot := hfree.apply_pow_mul_comm_of_mem_adjoin hφ' (hmem 1)
     (mul_mem (mul_mem (pow_mem (hmem 0) 2) (hmem 1)) (hmem 2)) n
   have hcde' := (pair_mul_mul hφ' hfree).apply_pow_mul_mul_eq hφ' 0 1 n
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hm hj hcde'
+  simp only [map_pow, map_mul, FreeAlgebra.lift_ι_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one] at hm hj hcde'
   rw [hm]
   calc φ ((a 0 * a 1 ^ 2 * a 0 * a 2) ^ n) = φ ((a 1 * a 0 ^ 2 * a 1 * a 2) ^ n) := hj
     _ = φ ((a 1 * (a 0 ^ 2 * a 1 * a 2)) ^ n) := by simp only [mul_assoc]
@@ -641,8 +618,8 @@ theorem freeMulConv_assoc (μ : Measure ℝ) {ν : Measure ℝ} (ρ : Measure �
       fin_cases i
       exacts [isCompact_support_map _ support_mem_ae hμ Real.continuous_sqrt,
         isCompact_support_map _ support_mem_ae hν Real.continuous_sqrt, hρ])
-  have hc : law φ (a 0 ^ 2) = μ := law_sq_eq (ha 0) hμ₀ (hlaw 0)
-  have hd : law φ (a 1 ^ 2) = ν := law_sq_eq (ha 1) hν₀ (hlaw 1)
+  have hc : law φ (a 0 ^ 2) = μ := law_sq_of_law_eq_map_sqrt φ (ha 0) hμ₀ (hlaw 0)
+  have hd : law φ (a 1 ^ 2) = ν := law_sq_of_law_eq_map_sqrt φ (ha 1) hν₀ (hlaw 1)
   have he : law φ (a 2) = ρ := hlaw 2
   have hφ' : φ.toLinearMap 1 = 1 := by simpa using hφ
   -- `μ ⊠ ν`, `ν ⊠ ρ` and `μ ⊠ (ν ⊠ ρ)` are laws of elements of free pairs.
