@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.Algebra.Group.Action.TransportSquare
 public import TauCeti.GroupTheory.FreeGroup.Abelianization.Finsupp
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Basic
-import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 /-!
 # Transport along partial homeomorphism paths

@@ -76,11 +76,9 @@ namespace FreeGroup
 theorem lift_toPerm_apply {ι G X : Type*} [Group G] [MulAction G X]
     (q : FreeGroup ι →* G) (w : FreeGroup ι) (x : X) :
     FreeGroup.lift (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) w x = q w • x := by
-  have h : FreeGroup.lift (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) =
-      (MulAction.toPermHom G X).comp q :=
-    FreeGroup.ext_hom _ _ fun i ↦ by
-      rw [FreeGroup.lift_apply_of, MonoidHom.comp_apply, MulAction.toPermHom_apply]
-  rw [h, MonoidHom.comp_apply, MulAction.toPermHom_apply, MulAction.toPerm_apply]
+  rw [← FreeGroup.lift_unique (MulAction.toPermHom G X |>.comp q)
+    (fun i ↦ by rw [MonoidHom.comp_apply, MulAction.toPermHom_apply]),
+    MonoidHom.comp_apply, MulAction.toPermHom_apply, MulAction.toPerm_apply]
 
 /-- A signed letter belongs to the formal inverse of `u` if and only if the letter with opposite
 sign belongs to `u`. -/

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.FreeAbelianGroup.Basic
-public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 /-!

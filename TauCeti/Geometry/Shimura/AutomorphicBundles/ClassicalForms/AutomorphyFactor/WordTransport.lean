@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
-public import TauCeti.GroupTheory.FreeGroup.Abelianization.Finsupp
 public import TauCeti.GroupTheory.FreeGroup.WordTransport
 public import TauCeti.GroupTheory.PresentedGroup
 

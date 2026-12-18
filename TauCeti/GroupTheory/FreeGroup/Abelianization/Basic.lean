@@ -205,6 +205,14 @@ identifies the abelianization with `ℤ^ι`, sending the class of `w` to `expSum
 theorem isAbelianization_expSum [Finite ι] : Group.IsAbelianization (expSum (ι := ι)) :=
   ⟨expSum_surjective, ker_expSum⟩
 
+/-- The descended homomorphism sends the unit vector at `i` to the chosen generator image. -/
+@[simp]
+theorem liftOfIsAbelianization_expSum_single [Finite ι] {K : Type*} [Group K] (f : ι → K)
+    (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
+    liftOfIsAbelianization expSum isAbelianization_expSum f hf
+      (Multiplicative.ofAdd (Pi.single i 1)) = f i := by
+  rw [← expSum_of, liftOfIsAbelianization_apply, lift_apply_of]
+
 /-- Exponent sums are the coefficients in Mathlib's free abelian group: the exponent sum of `g_i`
 in `w` is the coefficient of `i` in the image of the class of `w` under Mathlib's identification
 `FreeCommGroup.freeCommGroupEquivMultiplicative` of

@@ -137,27 +137,20 @@ theorem reverse_reverse_map_val {A B : MatrixDifferenceSystem (σ : R →+* R)} 
     ((reverse σ.symm).map ((reverse σ).map f)).val = f.val := by
   erw [reverse_map_val, reverse_map_val]
 
-private theorem reverseReverse_horizontal (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    let I := (1 : Matrix (Fin A.size) (Fin A.size) R)
-    let B := reverseMatrix σ.symm (reverseMatrix σ A.matrix)
-    Matrix.map I (σ : R →+* R) * B.val = A.matrix.val * I ∧
-      Matrix.map I (σ : R →+* R) * A.matrix.val = B.val * I := by
-  simp
-
 /-- Double reversal identifies each system with the original via the identity matrix. -/
 def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    (reverse σ.symm).obj ((reverse σ).obj A) ≅ A where
-  -- Reversal preserves size, so both components are indexed by Fin A.size.
-  hom := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (reverseReverse_horizontal σ A).1⟩
-  inv := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (reverseReverse_horizontal σ A).2⟩
-  hom_inv_id := hom_ext (by exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
-  inv_hom_id := hom_ext (by exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
+    (reverse σ.symm).obj ((reverse σ).obj A) ≅ A :=
+  eqToIso (reverse_reverse_obj σ A)
 
 @[simp] theorem reverseReverseIso_hom_val (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    (reverseReverseIso σ A).hom.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := (rfl)
+    (reverseReverseIso σ A).hom.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
+  rw [reverseReverseIso, eqToIso.hom, eqToHom_val]
+  rfl
 
 @[simp] theorem reverseReverseIso_inv_val (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := (rfl)
+    (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
+  rw [reverseReverseIso, eqToIso.inv, eqToHom_val]
+  rfl
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
 -- The component equalities below already require the functor and inverse to reduce
@@ -169,13 +162,17 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
     (fun {A B} f ↦ hom_ext (by
       erw [comp_val, comp_val, Functor.comp_map, reverse_reverse_map_val, Functor.id_map]
+      simp only [Iso.symm_hom, reverseReverseIso_inv_val, reverseReverseIso_hom_val]
       exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
   counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
     (fun {A B} f ↦ hom_ext (by
       erw [comp_val, comp_val, Functor.comp_map, reverse_reverse_map_val, Functor.id_map]
+      simp only [Iso.symm_hom, reverseReverseIso_inv_val, reverseReverseIso_hom_val]
       exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
   functor_unitIso_comp A := hom_ext (by
     erw [comp_val, reverse_map_val, id_val]
+    simp only [NatIso.ofComponents_hom_app, Iso.symm_hom, reverseReverseIso_inv_val,
+      reverseReverseIso_hom_val]
     exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
@@ -204,26 +201,6 @@ instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_f
     (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
     (reverseEquivalence σ).counitIso.inv.app A = (reverseReverseIso σ.symm A).inv :=
   (rfl)
-
-theorem reverseEquivalence_unitIso_hom_app_val
-    (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    ((reverseEquivalence σ).unitIso.hom.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
-  reverseReverseIso_inv_val σ A
-
-theorem reverseEquivalence_unitIso_inv_app_val
-    (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    ((reverseEquivalence σ).unitIso.inv.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
-  reverseReverseIso_hom_val σ A
-
-theorem reverseEquivalence_counitIso_hom_app_val
-    (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
-    ((reverseEquivalence σ).counitIso.hom.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
-  reverseReverseIso_hom_val σ.symm A
-
-theorem reverseEquivalence_counitIso_inv_app_val
-    (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
-    ((reverseEquivalence σ).counitIso.inv.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
-  reverseReverseIso_inv_val σ.symm A
 
 /-- Matrix-level commutation of spatial reversal with a gauge transformation:
 `σ⁻¹(σ(G) A G⁻¹)⁻¹ = σ⁻¹(G) σ⁻¹(A)⁻¹ G⁻¹`. -/

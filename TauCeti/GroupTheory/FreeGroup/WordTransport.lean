@@ -44,9 +44,8 @@ theorem generatorSemidirectHom_of (i : ι) :
 
 @[simp] theorem generatorSemidirectHom_right (w : FreeGroup ι) :
     (generatorSemidirectHom T B w).right = FreeGroup.lift T w :=
-  DFunLike.congr_fun
-    (FreeGroup.ext_hom (SemidirectProduct.rightHom.comp (generatorSemidirectHom T B))
-      (FreeGroup.lift T) fun i ↦ by simp) w
+  FreeGroup.lift_unique T (SemidirectProduct.rightHom.comp (generatorSemidirectHom T B))
+    (fun i ↦ by simp) (x := w)
 
 /-- Transport along a free-group word `w`, starting at `x`. -/
 noncomputable def freeWordTransport (w : FreeGroup ι) (x : X) : H :=
