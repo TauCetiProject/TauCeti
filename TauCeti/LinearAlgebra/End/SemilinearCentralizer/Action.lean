@@ -140,14 +140,12 @@ theorem units_le_of_iterate {n : ℕ} (hψ : ⇑ψ = φ^[n]) :
       (semilinearCentralizer K τ hτ ψ).toSubmonoid.units :=
   Submonoid.units_mono (toSubmonoid_le_of_iterate hψ)
 
-/-- Inclusion of the two unit subgroups gives inclusion of their orbits on any
-space with an endomorphism action, including submodules and filtrations. -/
-theorem orbit_mono {X : Type*} [MulAction (Module.End E V) X] (x : X)
-    (h : (semilinearCentralizer F σ hσ φ).toSubmonoid.units ≤
-      (semilinearCentralizer K τ hτ ψ).toSubmonoid.units) :
+/-- Centralizer-unit orbits grow upon iteration on any space with an endomorphism action. -/
+theorem orbit_mono_of_iterate {X : Type*} [MulAction (Module.End E V) X]
+    {n : ℕ} (hψ : ⇑ψ = φ^[n]) (x : X) :
     MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ x ⊆
       MulAction.orbit (semilinearCentralizer K τ hτ ψ)ˣ x :=
-  Submonoid.orbit_units_mono h x
+  Submonoid.orbit_units_mono (units_le_of_iterate hψ) x
 
 end Iterate
 
