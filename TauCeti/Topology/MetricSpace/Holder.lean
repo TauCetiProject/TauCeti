@@ -93,6 +93,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   two left-point increments by a remainder of order `α + β`.
 * `holderOnWith_iff_dist_le`: `HolderOnWith` is equivalent to the Hölder bound stated with `dist`.
 * `HolderOnWith.isBounded_image`: a function Hölder on a bounded set has bounded image.
+* `TauCeti.exists_norm_le_of_norm_sub_le_mul_rpow`: a function on `ℝ` with a Hölder bound
+  `‖f t - f s‖ ≤ C |t - s| ^ α`, `α ≥ 0`, on `[0, T]` is bounded there.
 * `HolderOnWith.of_le_of_dist_le`: a function satisfying a `β`-Hölder bound between points at
   distance less than `δ > 0`, with values within distance `D` of each other, is `γ`-Hölder for
   `γ ≤ β`, with constant `K δ^(β - γ) + D δ^(-γ)`.
@@ -448,6 +450,23 @@ theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGro
     exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
   exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
     (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+/-- A function with a Hölder bound `‖f t - f s‖ ≤ C |t - s| ^ α`, `α ≥ 0`, on `[0, T]` is bounded
+there, by `‖f 0‖ + |C| |T| ^ α`. -/
+theorem exists_norm_le_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℝ → E} {α T C : ℝ} (hα : 0 ≤ α)
+    (hf : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α) :
+    ∃ M, 0 ≤ M ∧ ∀ s ∈ Icc 0 T, ‖f s‖ ≤ M := by
+  refine ⟨‖f 0‖ + |C| * |T| ^ α, by positivity, fun s hs ↦ ?_⟩
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hs.1.trans hs.2⟩
+  have hsT : |s - 0| ≤ |T| := by
+    rw [sub_zero, abs_of_nonneg hs.1]
+    exact hs.2.trans (le_abs_self T)
+  calc ‖f s‖ ≤ ‖f 0‖ + ‖f s - f 0‖ := norm_le_norm_add_norm_sub' _ _
+    _ ≤ ‖f 0‖ + |C| * |s - 0| ^ α := by
+        gcongr
+        exact (hf 0 h0 s hs).trans (by gcongr; exact le_abs_self C)
+    _ ≤ ‖f 0‖ + |C| * |T| ^ α := by gcongr
 
 end TauCeti
 

@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.RoughPath.HolderRoughPath
 public import TauCeti.Analysis.RoughPath.YoungIntegral.Basic
 
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Topology.MetricSpace.Holder
+
 /-!
 # Controlled paths and the rough integral
 
@@ -103,7 +106,7 @@ theorem IsControlled.exists_norm_sub_le (hY : IsControlled α T X Y Y') (hα : 0
         rw [two_mul]
         gcongr
         · exact le_abs_self Kr
-        · exact abs_sub_rpow_add_le hα hα hs ht
+        · exact Real.abs_sub_rpow_add_le hα hα hs ht
     _ = _ := by ring
 
 end Controlled
@@ -372,7 +375,7 @@ private theorem exists_norm_roughIntegral_sub_apply_le [CompleteSpace W] (hα : 
     rw [h3]
     gcongr
     · exact le_abs_self C
-    · exact abs_sub_rpow_add_le hα0 (by positivity) hs ht
+    · exact Real.abs_sub_rpow_add_le hα0 (by positivity) hs ht
   have h₂ : ‖contract2 (Y' s) (XX s t)‖ ≤ d * M * (|Kxx| * |t - s| ^ (2 * α)) := by
     refine (norm_contract2_le _ _).trans ?_
     gcongr

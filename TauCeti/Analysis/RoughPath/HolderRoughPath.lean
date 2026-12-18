@@ -47,9 +47,6 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on `[0, T]` for every `α ≤ 1`.
-* `TauCeti.exists_norm_le_of_norm_sub_le_mul_rpow`, `TauCeti.abs_sub_rpow_add_le`: a function with
-  a Hölder bound on `[0, T]` is bounded there, and on `[0, T]` a higher power of `|t - s|` is
-  dominated by a lower one.
 * `TauCeti.IsGeometric.isWeaklyGeometric`: geometric rough paths are weakly geometric.
 
 The converse for `1/3 < α < β ≤ 1/2`, that a weakly geometric `β`-Hölder rough path is a
@@ -305,35 +302,6 @@ end RoughPath
 open RoughPath
 
 variable {d : ℕ}
-
-/-! ### Hölder bounds on `[0, T]` -/
-
-/-- A function with a Hölder bound `‖f t - f s‖ ≤ C |t - s| ^ α`, `α ≥ 0`, on `[0, T]` is bounded
-there, by `‖f 0‖ + |C| |T| ^ α`. -/
-theorem exists_norm_le_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E]
-    {f : ℝ → E} {α T C : ℝ} (hα : 0 ≤ α)
-    (hf : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖f t - f s‖ ≤ C * |t - s| ^ α) :
-    ∃ M, 0 ≤ M ∧ ∀ s ∈ Icc 0 T, ‖f s‖ ≤ M := by
-  refine ⟨‖f 0‖ + |C| * |T| ^ α, by positivity, fun s hs ↦ ?_⟩
-  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hs.1.trans hs.2⟩
-  have hsT : |s - 0| ≤ |T| := by
-    rw [sub_zero, abs_of_nonneg hs.1]
-    exact hs.2.trans (le_abs_self T)
-  calc ‖f s‖ ≤ ‖f 0‖ + ‖f s - f 0‖ := norm_le_norm_add_norm_sub' _ _
-    _ ≤ ‖f 0‖ + |C| * |s - 0| ^ α := by
-        gcongr
-        exact (hf 0 h0 s hs).trans (by gcongr; exact le_abs_self C)
-    _ ≤ ‖f 0‖ + |C| * |T| ^ α := by gcongr
-
-/-- For times `s, t ∈ [0, T]` and `β, γ ≥ 0`, `|t - s| ^ (β + γ) ≤ |T| ^ β |t - s| ^ γ`: a higher
-power of the distance is at most a constant times a lower one. -/
-theorem abs_sub_rpow_add_le {T β γ s t : ℝ} (hβ : 0 ≤ β) (hγ : 0 ≤ γ) (hs : s ∈ Icc 0 T)
-    (ht : t ∈ Icc 0 T) : |t - s| ^ (β + γ) ≤ |T| ^ β * |t - s| ^ γ := by
-  have h : |t - s| ≤ |T| := (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2 :
-    |t - s| ≤ T).trans (le_abs_self T)
-  rw [Real.rpow_add_of_nonneg (abs_nonneg _) hβ hγ]
-  gcongr
-
 
 /-- `(X, XX)` is an `α`-Hölder rough path on `[0, T]`: Chen's relation for all triples of times,
 `‖X t - X s‖ ≤ C |t - s| ^ α` and `‖XX s t‖ ≤ C |t - s| ^ (2α)`. -/
