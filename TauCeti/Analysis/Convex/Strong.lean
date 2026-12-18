@@ -253,10 +253,7 @@ theorem StrongConcaveOn.smul {c : ℝ} (hc : 0 ≤ c) (hf : StrongConcaveOn s m 
 modulus by that constant. -/
 theorem StrongConvexOn.smul {c : ℝ} (hc : 0 ≤ c) (hf : StrongConvexOn s m f) :
     StrongConvexOn s (c * m) (c • f) := by
-  refine ⟨hf.1, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  have h := mul_le_mul_of_nonneg_left (hf.2 hx hy ha hb hab) hc
-  simp only [Pi.smul_apply, smul_eq_mul] at h ⊢
-  linarith
+  simpa only [smul_neg, neg_neg] using (hf.neg.smul hc).neg
 
 /-- **The first-order condition for strong convexity**, for a line derivative. If `f` is
 `m`-strongly convex on `s` and has line derivative `d` within `s` at a point `x ∈ s` in the
