@@ -47,6 +47,8 @@ Eisenstein series of level `Γ(N)`, as the values of `℘` are in weight two.
 * `PeriodPair.meromorphic_weierstrassZeta`: `ζ` is meromorphic on `ℂ`.
 * `PeriodPair.meromorphic_iteratedDeriv_weierstrassZeta`: the iterated derivatives of `ζ` are
   meromorphic.
+* `PeriodPair.meromorphicOrderAt_iteratedDeriv_weierstrassZeta_zero`: the `j`-th derivative of `ζ`
+  has a pole of order exactly `j + 1` at `0`.
 * `PeriodPair.periodic_iteratedDeriv_weierstrassZeta`: for `j ≥ 1`, the `j`-th derivative of `ζ`
   is `Λ`-periodic.
 * `PeriodPair.weierstrassZeta_neg`: `ζ` is odd.
@@ -303,6 +305,30 @@ theorem meromorphic_iteratedDeriv_weierstrassZeta (j : ℕ) :
     Meromorphic (iteratedDeriv j L.weierstrassZeta) := by
   rw [iteratedDeriv_eq_iterate]
   exact fun x ↦ (L.meromorphic_weierstrassZeta x).iterated_deriv
+
+/-- The `j`-th derivative of `ζ` has a pole of order exactly `j + 1` at `0`; in particular `ζ`
+has a simple pole at `0`. -/
+@[simp]
+theorem meromorphicOrderAt_iteratedDeriv_weierstrassZeta_zero (j : ℕ) :
+    meromorphicOrderAt (iteratedDeriv j L.weierstrassZeta) 0 =
+      ((-(j + 1) : ℤ) : WithTop ℤ) := by
+  induction j with
+  | zero =>
+    have ha : AnalyticAt ℂ (fun z ↦ L.weierstrassZeta z - z⁻¹) 0 :=
+      L.differentiableOn_weierstrassZeta_sub_inv.analyticAt
+        (L.compl_lattice_sdiff_singleton_mem_nhds 0)
+    have hinv : meromorphicOrderAt (fun z : ℂ ↦ z⁻¹) 0 = ((-1 : ℤ) : WithTop ℤ) := by
+      simpa using fun_meromorphicOrderAt_zpow_id_sub_const (𝕜 := ℂ) (x := 0) (n := -1)
+    have h : L.weierstrassZeta = (fun z : ℂ ↦ z⁻¹) + fun z ↦ L.weierstrassZeta z - z⁻¹ := by
+      ext z
+      simp
+    rw [iteratedDeriv_zero, h, meromorphicOrderAt_add_eq_left_of_lt ha.meromorphicAt, hinv]
+    · simp
+    · rw [hinv]
+      exact lt_of_lt_of_le (by decide) ha.meromorphicOrderAt_nonneg
+  | succ j ih =>
+    rw [iteratedDeriv_succ, meromorphicOrderAt_deriv_eq_sub_one (by norm_cast) ih, WithTop.coe_inj]
+    omega
 
 /-- For `j ≥ 1`, the `j`-th derivative of `ζ` is periodic under every lattice vector `l`: the
 functions `ζ(· + l)` and `ζ + η(l)` agree, and the constant `η(l)` has vanishing derivatives. -/
