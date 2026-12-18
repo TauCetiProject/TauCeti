@@ -167,7 +167,7 @@ theorem rank_graphSubspace : Module.rank 𝕜 (U.graphSubspace X) = Module.rank 
   rw [graphSubspace]
   refine rank_map_eq ?_ U
   intro u v huv
-  simp only [coe_coe, add_apply, one_apply] at huv
+  simp only [coe_coe, add_apply, one_def, id_apply] at huv
   have hXu : X u = X v := by
     simpa only [map_add, hX.apply_apply_eq_zero, add_zero] using congrArg X huv
   rw [hXu] at huv
