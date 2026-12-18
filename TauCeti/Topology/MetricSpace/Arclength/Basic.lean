@@ -119,6 +119,31 @@ theorem LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn {α
 
 namespace BoundedVariationOn
 
+/-- Cumulative variation is continuous on the parameter interval of a continuous rectifiable
+curve. -/
+theorem continuousOn_variationOnFromTo_Icc {X : Type*} [PseudoEMetricSpace X]
+    {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    {γ : α → X} {a b : α}
+    (hγ : BoundedVariationOn γ (Icc a b))
+    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    ContinuousOn (variationOnFromTo γ (Icc a b) a) (Icc a b) :=
+  fun t ht ↦
+    (hγ.continuousWithinAt_variationOnFromTo_iff (left_mem_Icc.mpr hab) ht).mpr (hcont t ht)
+
+/-- Cumulative variation maps the parameter interval of a continuous rectifiable curve onto its
+length interval. -/
+theorem image_variationOnFromTo_Icc {X : Type*} [PseudoEMetricSpace X]
+    {α : Type*} [ConditionallyCompleteLinearOrder α] [DenselyOrdered α]
+    [TopologicalSpace α] [OrderTopology α] {γ : α → X} {a b : α}
+    (hγ : BoundedVariationOn γ (Icc a b))
+    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    variationOnFromTo γ (Icc a b) a '' Icc a b = Icc 0 (eVariationOn γ (Icc a b)).toReal := by
+  have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
+  rw [ContinuousOn.image_Icc_of_monotoneOn hab
+      (continuousOn_variationOnFromTo_Icc hγ hcont hab)
+      (variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha),
+    variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ hab, inter_self]
+
 variable {X : Type*} [MetricSpace X]
 
 /-- The natural parameterization of a curve of bounded variation on `[a, b]` ends, at the length
@@ -140,29 +165,6 @@ theorem naturalParameterization_zero_eq_naturalParameterization_toReal_eVariatio
       naturalParameterization γ (Icc a b) a (eVariationOn γ (Icc a b)).toReal :=
   (hγ.locallyBoundedVariationOn.naturalParameterization_zero (left_mem_Icc.mpr hab)).trans
     (hclosed.trans (hγ.naturalParameterization_toReal_eVariationOn hab).symm)
-
-/-- Cumulative variation is continuous on the parameter interval of a continuous rectifiable
-curve. -/
-theorem continuousOn_variationOnFromTo_Icc {α : Type*} [ConditionallyCompleteLinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] {γ : α → X} {a b : α}
-    (hγ : BoundedVariationOn γ (Icc a b))
-    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
-    ContinuousOn (variationOnFromTo γ (Icc a b) a) (Icc a b) :=
-  fun t ht ↦
-    (hγ.continuousWithinAt_variationOnFromTo_iff (left_mem_Icc.mpr hab) ht).mpr (hcont t ht)
-
-/-- Cumulative variation maps the parameter interval of a continuous rectifiable curve onto its
-length interval. -/
-theorem image_variationOnFromTo_Icc {α : Type*} [ConditionallyCompleteLinearOrder α]
-    [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
-    {γ : α → X} {a b : α} (hγ : BoundedVariationOn γ (Icc a b))
-    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
-    variationOnFromTo γ (Icc a b) a '' Icc a b = Icc 0 (eVariationOn γ (Icc a b)).toReal := by
-  have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
-  rw [ContinuousOn.image_Icc_of_monotoneOn hab
-      (continuousOn_variationOnFromTo_Icc hγ hcont hab)
-      (variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha),
-    variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ hab, inter_self]
 
 /-- A continuous rectifiable curve factors through a 1-Lipschitz curve on its length interval.
 The factor has exactly the parameter difference as variation on every subinterval, including

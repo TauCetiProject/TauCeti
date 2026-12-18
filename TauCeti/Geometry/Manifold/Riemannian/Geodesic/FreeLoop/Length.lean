@@ -92,9 +92,10 @@ theorem freeLoopLength_eq_pathELength_of_contMDiff {γ : C(Circle, M)}
     simpa [freeLoopLength_def, G, Function.comp_def] using
       (eVariationOn_comp_unitToCircle_eq_pathELength (I := I) hγsmooth)
   have h2 := pathELength_eq_of_periodic (I := I) hγ hper (-Real.pi)
+  have hshift : -Real.pi + 2 * Real.pi = Real.pi := by ring
   have h2' : Manifold.pathELength I G (-Real.pi) Real.pi =
       Manifold.pathELength I G 0 (2 * Real.pi) := by
-    simpa [show -Real.pi + 2 * Real.pi = Real.pi by ring] using h2
+    simpa [hshift] using h2
   exact h1.trans h2'
 
 /-- For a loop with `γ ∘ Circle.exp` of class C¹, the total variation of its unit-interval

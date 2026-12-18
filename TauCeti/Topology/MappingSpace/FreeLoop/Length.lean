@@ -108,10 +108,12 @@ private theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterva
     rw [variationOnFromTo.eq_of_le p _ (by simp), inter_self, ← unitInterval.univ_eq_Icc]
   have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
     simpa only [← unitInterval.univ_eq_Icc] using hgLip
+  have h0mem : (0 : I) ∈ Icc (0 : I) 1 := left_mem_Icc.mpr (by simp)
+  have h1mem : (1 : I) ∈ Icc (0 : I) 1 := right_mem_Icc.mpr (by simp)
   have hg0 : g 0 = p 0 := by
-    simpa [h0] using hgEq (show (0 : I) ∈ Icc (0 : I) 1 by simp)
+    simpa [h0] using hgEq h0mem
   have hgL : g (eVariationOn p univ).toReal = p 1 := by
-    simpa [h1] using hgEq (show (1 : I) ∈ Icc (0 : I) 1 by simp)
+    simpa [h1] using hgEq h1mem
   refine ⟨g, hgLip', hg0, hgL, ?_⟩
   intro t
   have h := hgEq ⟨unitInterval.nonneg t, unitInterval.le_one t⟩

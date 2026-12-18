@@ -439,11 +439,6 @@ section UnitIntervalVariation
 
 variable {M : Type*} [PseudoEMetricSpace M]
 
-/-- A finite-length path has locally bounded variation on the unit interval. -/
-private lemma locallyBoundedVariationOn_of_eVariationOn_lt_top {f : I → M}
-    (hfin : eVariationOn f univ < ⊤) : LocallyBoundedVariationOn f univ :=
-  (show BoundedVariationOn f univ from ne_of_lt hfin).locallyBoundedVariationOn
-
 /-- The cumulative variation of a finite-length path at `1` equals its total length. -/
 theorem variationOnFromTo_unitInterval_one {f : I → M} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
@@ -454,7 +449,8 @@ length. -/
 theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
     (hfin : eVariationOn f univ < ⊤) (t : I) :
     variationOnFromTo f univ 0 t ∈ Icc 0 (eVariationOn f univ).toReal := by
-  have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
+  have hbv : BoundedVariationOn f univ := ne_of_lt hfin
+  have hlbv := hbv.locallyBoundedVariationOn
   have hv0 : variationOnFromTo f univ 0 0 = 0 := variationOnFromTo.self f univ 0
   have hv1 : variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal :=
     variationOnFromTo_unitInterval_one

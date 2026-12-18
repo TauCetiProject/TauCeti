@@ -134,11 +134,6 @@ lemma exists_mem_pathComponent_freeLoopLength_lt_top
   exact ⟨γ, mem_pathComponent_iff.mpr hj,
     freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))⟩
 
-/-- The path component of `γ₀` contains a loop of finite length, so `loopLengths γ₀` is nonempty. -/
-private lemma loopLengths_nonempty (γ₀ : C(Circle, M)) : (loopLengths γ₀).Nonempty := by
-  obtain ⟨γ, hγ_mem, -⟩ := exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
-  exact ⟨freeLoopLength γ, ⟨γ, hγ_mem, rfl⟩⟩
-
 /-- A uniform limit of loops in a free homotopy class lies in that class. -/
 private lemma mem_pathComponent_of_tendsto_uniformly
     {γ₀ : C(Circle, M)} {q : ℕ → C(I, M)} {qlim : C(I, M)} {φ : ℕ → ℕ}
@@ -176,13 +171,14 @@ private lemma exists_limit_loop
     {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(I, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
-    (hq_len : ∀ n, eVariationOn (q n) univ ≤ (l n : ℝ≥0∞))
     (hq_lip : ∀ n, LipschitzOnWith (l n) (q n) univ)
     (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) :
     ∃ (qlim : C(I, M)) (hcl : qlim 0 = qlim 1),
       mkLoop qlim hcl ∈ pathComponent γ₀ ∧
       eVariationOn qlim univ ≤ (L : ℝ≥0∞) ∧
       LipschitzOnWith L qlim univ := by
+  have hq_len : ∀ n, eVariationOn (q n) univ ≤ (l n : ℝ≥0∞) :=
+    fun n ↦ LipschitzOnWith.eVariationOn_unitInterval_le (f := q n) (hq_lip n)
   obtain ⟨φ, qlim, -, hconv, hlφ⟩ :=
     exists_tendsto_subseq_of_lipschitzWith_of_tendsto hl_tendsto
       (fun n => lipschitzOnWith_univ.mp (hq_lip n))
@@ -208,26 +204,27 @@ private lemma exists_limit_loop
 
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
 the finite lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n`
-in that path component whose lengths are at most `l n`. Moreover, every finite length in the path
+in that path component. Moreover, every finite length in the path
 component is at least `L`. -/
 private lemma exists_lipschitz_sequence
     (γ₀ : C(Circle, M)) :
     ∃ (L : ℝ≥0) (l : ℕ → ℝ≥0) (q : ℕ → C(I, M))
       (hq_closed : ∀ n, q n 0 = q n 1),
       Tendsto l atTop (𝓝 L) ∧
-      (∀ n, eVariationOn (q n) univ ≤ (l n : ℝ≥0∞)) ∧
       (∀ n, LipschitzOnWith (l n) (q n) univ) ∧
       (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) ∧
       (∀ δ ∈ pathComponent γ₀, (L : ℝ≥0∞) ≤ freeLoopLength δ) := by
-  have hne : (loopLengths γ₀).Nonempty := loopLengths_nonempty (IM := IM) γ₀
+  obtain ⟨γfin, hγfin_mem, hγfin_fin⟩ :=
+    exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
+  have hne : (loopLengths γ₀).Nonempty :=
+    ⟨freeLoopLength γfin, ⟨γfin, hγfin_mem, rfl⟩⟩
   have hbdd : BddBelow (loopLengths γ₀) := ⟨0, by
     rintro _ ⟨δ, -, rfl⟩
     exact zero_le⟩
   obtain ⟨u, -, hu_tendsto, hu_mem⟩ := exists_seq_tendsto_sInf hne hbdd
   let Ltop : ℝ≥0∞ := sInf (loopLengths γ₀)
-  have hLtop_lt_top : Ltop < ⊤ := by
-    obtain ⟨γ, hγ_mem, hγ_fin⟩ := exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
-    exact lt_of_le_of_lt (csInf_le hbdd ⟨γ, hγ_mem, rfl⟩) hγ_fin
+  have hLtop_lt_top : Ltop < ⊤ :=
+    lt_of_le_of_lt (csInf_le hbdd ⟨γfin, hγfin_mem, rfl⟩) hγfin_fin
   let L : ℝ≥0 := Ltop.toNNReal
   have hL_coe : (L : ℝ≥0∞) = Ltop := ENNReal.coe_toNNReal (ne_of_lt hLtop_lt_top)
   have hev : ∀ᶠ n in atTop, u n < ⊤ :=
@@ -257,9 +254,9 @@ private lemma exists_lipschitz_sequence
   have hlen_nn : ∀ n, eVariationOn (p n) univ = ((v n).toNNReal : ℝ≥0∞) := by
     intro n
     rw [hplen n, ENNReal.coe_toNNReal (hv_ne_top n)]
-  obtain ⟨q, hq_closed, hq_len, hq_lip, hq_mem⟩ :=
+  obtain ⟨q, hq_closed, -, hq_lip, hq_mem⟩ :=
     exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hlen_nn hpmem
-  refine ⟨L, fun n => (v n).toNNReal, q, hq_closed, hl_tendsto, hq_len, hq_lip, hq_mem, ?_⟩
+  refine ⟨L, fun n => (v n).toNNReal, q, hq_closed, hl_tendsto, hq_lip, hq_mem, ?_⟩
   intro δ hδmem
   have hmem : freeLoopLength δ ∈ loopLengths γ₀ := ⟨δ, hδmem, rfl⟩
   exact hL_coe ▸ csInf_le hbdd hmem
@@ -272,7 +269,6 @@ private lemma exists_minimizer_of_lipschitz_sequence
     {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(I, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
-    (hq_len : ∀ n, eVariationOn (q n) univ ≤ (l n : ℝ≥0∞))
     (hq_lip : ∀ n, LipschitzOnWith (l n) (q n) univ)
     (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀)
     (hL_le_of_mem : ∀ δ ∈ pathComponent γ₀, (L : ℝ≥0∞) ≤ freeLoopLength δ) :
@@ -281,7 +277,7 @@ private lemma exists_minimizer_of_lipschitz_sequence
       (∀ δ ∈ pathComponent γ₀, freeLoopLength γ ≤ freeLoopLength δ) ∧
       LipschitzOnWith L (γ.comp TauCeti.unitToCircle) univ := by
   obtain ⟨qlim, hcl, hmem, hlen_le, hlip⟩ :=
-    exists_limit_loop (IM := IM) γ₀ hq_closed hl_tendsto hq_len hq_lip hq_mem
+    exists_limit_loop (IM := IM) γ₀ hq_closed hl_tendsto hq_lip hq_mem
   let γ : C(Circle, M) := mkLoop qlim hcl
   have hγcomp : γ.comp TauCeti.unitToCircle = qlim := mkLoop_comp_unitToCircle qlim hcl
   have hγ_len_le : freeLoopLength γ ≤ (L : ℝ≥0∞) := by
@@ -314,10 +310,10 @@ theorem exists_length_minimizer_mem_pathComponent
         eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
           (L : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ))) := by
   classical
-  obtain ⟨L, l, q, hq_closed, hl_tendsto, hq_len, hq_lip, hq_mem, hL_le⟩ :=
+  obtain ⟨L, l, q, hq_closed, hl_tendsto, hq_lip, hq_mem, hL_le⟩ :=
     exists_lipschitz_sequence (IM := IM) γ₀
   obtain ⟨γ, hγ_mem, hγ_len_eq, hmin, hγ_lip⟩ :=
-    exists_minimizer_of_lipschitz_sequence (IM := IM) γ₀ hq_closed hl_tendsto hq_len
+    exists_minimizer_of_lipschitz_sequence (IM := IM) γ₀ hq_closed hl_tendsto
       hq_lip hq_mem hL_le
   have htotal : eVariationOn (γ.comp TauCeti.unitToCircle) univ = (L : ℝ≥0∞) := by
     simpa [freeLoopLength_def] using hγ_len_eq
