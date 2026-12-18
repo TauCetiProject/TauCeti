@@ -159,6 +159,9 @@ open IsLocalRing
 
 namespace ValuationSubring
 
+instance {K : Type*} [Field K] (V : ValuationSubring K) : IsLocalRing V.toSubring :=
+  inferInstanceAs (IsLocalRing V)
+
 variable {K L : Type*} [Field K] [Field L]
 
 /-- Pulling a valuation subring back along the identity does not change it. -/

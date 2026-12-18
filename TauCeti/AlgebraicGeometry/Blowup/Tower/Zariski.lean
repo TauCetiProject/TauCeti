@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 public import TauCeti.AlgebraicGeometry.Blowup.Modification
@@ -43,10 +46,6 @@ namespace TauCeti.AlgebraicGeometry
 open Scheme.Hom
 
 universe u
-
--- The general stalk lemmas use the underlying local subring of the valuation ring.
-local instance {K : Type*} [Field K] (V : ValuationSubring K) : IsLocalRing V.toSubring :=
-  inferInstanceAs (IsLocalRing V)
 
 /-- A blowup tower of length `n` over `X` equipped with a compatible lift from `Spec V`.
 The Zariski sequence chooses each successive blowup using the center of this lift. -/
@@ -161,7 +160,7 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
   obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := S.center) (U := ⊤) trivial
   have : Nonempty U := ⟨⟨S.center, hyU⟩⟩
   let y : S.scheme := S.lift (closedPoint (CommRingCat.of V))
-  have hyU' : y ∈ U := hyU
+  have hyU' : y ∈ U := S.center_eq ▸ hyU
   let φ : Γ(S.scheme, U) →+* V :=
     (S.scheme.presheaf.germ U y hyU' ≫ Scheme.stalkClosedPointTo S.lift).hom
   have hspec : Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec = S.lift := by
@@ -171,10 +170,8 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       stalkToBaseFunctionField S.tower.toBase S.center
         (S.scheme.presheaf.germ U S.center hyU r) := by
     rw [stalkToBaseFunctionField_apply]
-    exact congrArg
-      (fun f : S.scheme.presheaf.stalk y ⟶ X.functionField ↦ f (S.scheme.presheaf.germ U y hyU' r))
-      (S.tower.toBase.stalkClosedPointTo_comp_of_specMap_eq (algebraMap V X.functionField)
-        S.lift S.lift_fromBase)
+    exact S.tower.toBase.stalkClosedPointTo_comp_of_specMap_eq_apply
+      (algebraMap V X.functionField) S.lift S.lift_fromBase (S.scheme.presheaf.germ U y hyU' r)
   have hcomap : (maximalIdeal V).comap φ = S.centerIdeal.ideal ⟨U, hU⟩ := by
     let _ := (S.scheme.presheaf.germ U y hyU').hom.toAlgebra
     have := hU.isLocalization_stalk ⟨y, hyU'⟩
@@ -330,13 +327,20 @@ noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
     [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
     Spec (.of V) ⟶ S.centerIdeal.blowup := (exists_next_lift hV S).choose
 
+private theorem isIntegral_blowup (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    IsIntegral S.centerIdeal.blowup :=
+  S.centerIdeal.isIntegral_blowup (S.centerIdeal_support_ne_top hV)
+
+private theorem isModification_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    IsModification S.centerIdeal.blowupToBase :=
+  Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace
+    (I := S.centerIdeal) (S.centerIdeal_support_ne_top hV)
+
 /-- Advance one step in the Zariski center-blowup tower by blowing up `S.centerIdeal`. -/
 @[expose] noncomputable def next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     ZariskiStage X V (n + 1) := by
-  let hI := S.centerIdeal_support_ne_top hV
-  have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
-  have : IsModification S.centerIdeal.blowupToBase :=
-    Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
+  have := S.isIntegral_blowup hV
+  have := S.isModification_blowupToBase hV
   have : IsLocallyNoetherian S.centerIdeal.blowup :=
     LocallyOfFiniteType.isLocallyNoetherian S.centerIdeal.blowupToBase
   have : IsModification (S.tower.snoc S.centerIdeal).toBase :=
@@ -359,10 +363,8 @@ theorem next_tower (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 @[simp]
 theorem next_lift_comp (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     (S.next hV).lift ≫ S.centerIdeal.blowupToBase = S.lift := by
-  let hI := S.centerIdeal_support_ne_top hV
-  have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
-  have : IsModification S.centerIdeal.blowupToBase :=
-    Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
+  have := S.isIntegral_blowup hV
+  have := S.isModification_blowupToBase hV
   exact (exists_next_lift hV S).choose_spec.1
 
 /-- The center of the next stage projects to the current center. -/
@@ -375,10 +377,8 @@ theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     stalkSubringOver S.tower.toBase S.center ≤
       stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
-  let hI := S.centerIdeal_support_ne_top hV
-  have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
-  have : IsModification S.centerIdeal.blowupToBase :=
-    Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
+  have := S.isIntegral_blowup hV
+  have := S.isModification_blowupToBase hV
   simpa only [next, BlowupTower.toBase_snoc] using!
     stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
 
@@ -390,10 +390,8 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
       ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
         ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
           b / t ∈ stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
-  let hI := S.centerIdeal_support_ne_top hV
-  have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
-  have : IsModification S.centerIdeal.blowupToBase :=
-    Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
+  have := S.isIntegral_blowup hV
+  have := S.isModification_blowupToBase hV
   simpa only [next, BlowupTower.toBase_snoc] using!
     (exists_next_lift hV S).choose_spec.2.2
 
@@ -427,20 +425,20 @@ theorem zariskiStage_zero_scheme : (zariskiStage X V hV l₀ hl₀ 0).scheme = X
 /-- Stage `0` of the Zariski sequence has the empty blowup tower. -/
 @[simp]
 theorem zariskiStage_zero_tower :
-    cast (congrArg (BlowupTower X 0) (zariskiStage_zero_scheme hV l₀ hl₀))
-      (zariskiStage X V hV l₀ hl₀ 0).tower = BlowupTower.nil := (rfl)
+    (zariskiStage X V hV l₀ hl₀ 0).tower = BlowupTower.nil := (rfl)
 
 /-- Stage `0` of the Zariski sequence carries the initial valuative lift `l₀`. -/
 @[simp]
 theorem zariskiStage_zero_lift :
-    (zariskiStage X V hV l₀ hl₀ 0).lift ≫ eqToHom (zariskiStage_zero_scheme hV l₀ hl₀) = l₀ :=
-  Category.comp_id l₀
+    (zariskiStage X V hV l₀ hl₀ 0).lift = l₀ := (rfl)
 
 /-- The initial center is the image of the closed point under the chosen lift. -/
+@[simp]
 theorem zariskiStage_zero_center :
     (zariskiStage X V hV l₀ hl₀ 0).center = l₀ (closedPoint (CommRingCat.of V)) := (rfl)
 
 /-- The initial stage has the identity projection. -/
+@[simp]
 theorem zariskiStage_zero_toBase :
     (zariskiStage X V hV l₀ hl₀ 0).tower.toBase = 𝟙 X := BlowupTower.toBase_nil
 

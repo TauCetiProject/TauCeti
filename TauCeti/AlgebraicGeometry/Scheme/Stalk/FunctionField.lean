@@ -25,21 +25,6 @@ open AlgebraicGeometry CategoryTheory IsLocalRing TopologicalSpace TauCeti.Algeb
 
 universe u
 
-/-- On an affine open, a germ is a fraction with denominator outside the point's prime. -/
-theorem AlgebraicGeometry.IsAffineOpen.exists_mul_germ_eq_germ
-    {X : AlgebraicGeometry.Scheme.{u}} {U : X.Opens} (hU : AlgebraicGeometry.IsAffineOpen U)
-    {y : X} (hy : y ∈ U) (g : X.presheaf.stalk y) :
-    ∃ x s : Γ(X, U), s ∉ (hU.primeIdealOf ⟨y, hy⟩).asIdeal ∧
-      IsUnit (X.presheaf.germ U y hy s) ∧
-      g * X.presheaf.germ U y hy s = X.presheaf.germ U y hy x := by
-  let _ := (X.presheaf.germ U y hy).hom.toAlgebra
-  have := hU.isLocalization_stalk ⟨y, hy⟩
-  obtain ⟨⟨x, ⟨s, hs⟩⟩, h⟩ := IsLocalization.surj (hU.primeIdealOf ⟨y, hy⟩).asIdeal.primeCompl g
-  refine ⟨x, s, hs, ?_, ?_⟩
-  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using
-      IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
-  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using h
-
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}} [IrreducibleSpace X]
@@ -124,8 +109,7 @@ theorem inv_mem_stalkSubringOver_of_isUnit {x : X.functionField}
   obtain ⟨a, rfl⟩ := hx
   have haV : Scheme.stalkClosedPointTo l a =
       ⟨_, stalkSubringOver_le_of_lift p l hl ⟨a, rfl⟩⟩ := Subtype.ext <|
-    congrArg (fun f : Y.presheaf.stalk (l (closedPoint (CommRingCat.of V))) ⟶ X.functionField ↦ f a)
-      (p.stalkClosedPointTo_comp_of_specMap_eq (algebraMap V X.functionField) l hl)
+    p.stalkClosedPointTo_comp_of_specMap_eq_apply (algebraMap V X.functionField) l hl a
   obtain ⟨u, hu⟩ := isUnit_of_map_unit (Scheme.stalkClosedPointTo l).hom a (haV ▸ hunit)
   exact ⟨(u⁻¹ : _), (inv_eq_of_mul_eq_one_right (by rw [← map_mul, ← hu, u.mul_inv, map_one])).symm⟩
 
@@ -141,6 +125,7 @@ theorem ringKrullDim_pos_of_lift (hV : V ≠ ⊤) :
   have hsurj : stalkSubringOver p (l (closedPoint (CommRingCat.of V))) = ⊤ := by
     rw [hgen, eq_top_iff]
     refine fun x _ ↦ p.mem_stalkSubringOver_iff.mpr ⟨p.functionFieldMap.hom x, ?_⟩
+    -- At the generic point the algebra map is specialization along the reflexive relation.
     rw [stalkToBaseFunctionField_apply, RingHom.algebraMap_toAlgebra,
       TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, RingHom.id_apply,
       ← RingHom.comp_apply, ← CommRingCat.hom_comp, IsIso.hom_inv_id, CommRingCat.hom_id,

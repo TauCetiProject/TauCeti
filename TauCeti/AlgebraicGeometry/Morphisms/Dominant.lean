@@ -561,6 +561,17 @@ theorem stalkClosedPointTo_comp_of_specMap_eq (f : X ⟶ Y) [IsDominant f]
   -- The stalk algebra at x is defined by specialization from x to the generic point.
   congr 2
 
+/-- Evaluation of the closed-point stalk map in the base function field. -/
+theorem stalkClosedPointTo_comp_of_specMap_eq_apply (f : X ⟶ Y) [IsDominant f]
+    [IsIso f.functionFieldMap] {R : Type u} [CommRing R] [IsLocalRing R]
+    (φ : R →+* Y.functionField) (l : Spec (.of R) ⟶ X)
+    (hl : Spec.map (CommRingCat.ofHom φ) ≫ l = f.fromBaseFunctionField)
+    (a : X.presheaf.stalk (l (IsLocalRing.closedPoint (CommRingCat.of R)))) :
+    φ (Scheme.stalkClosedPointTo l a) =
+      inv f.functionFieldMap (algebraMap _ X.functionField a) :=
+  congrArg (fun g : X.presheaf.stalk _ ⟶ Y.functionField ↦ g a)
+    (f.stalkClosedPointTo_comp_of_specMap_eq φ l hl)
+
 /-- Along a morphism `l : Spec R ⟶ X` from the spectrum of a local ring `R` compatible with
 `φ : R →+* K(Y)` and the generic-point pullback `Spec K(Y) ⟶ X` of a dominant morphism
 `f : X ⟶ Y` inducing an isomorphism on generic stalks, the image of the stalk at
@@ -575,8 +586,7 @@ theorem functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq (f : X 
           X.functionField a) ∈
       φ.range :=
   ⟨Scheme.stalkClosedPointTo l a,
-    congrArg (fun g : X.presheaf.stalk _ ⟶ Y.functionField ↦ g a)
-      (f.stalkClosedPointTo_comp_of_specMap_eq φ l hl)⟩
+    f.stalkClosedPointTo_comp_of_specMap_eq_apply φ l hl a⟩
 
 /-- **A dominant morphism into a separated scheme is determined by its pullback of rational
 functions**: two dominant `S`-morphisms from a reduced irreducible scheme to an irreducible

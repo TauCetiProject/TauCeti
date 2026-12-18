@@ -171,6 +171,21 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
     hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
 
+/-- On an affine open, a germ is a fraction with denominator outside the point's prime. -/
+theorem IsAffineOpen.exists_mul_germ_eq_germ
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
+    {y : X} (hy : y ∈ U) (g : X.presheaf.stalk y) :
+    ∃ x s : Γ(X, U), s ∉ (hU.primeIdealOf ⟨y, hy⟩).asIdeal ∧
+      IsUnit (X.presheaf.germ U y hy s) ∧
+      g * X.presheaf.germ U y hy s = X.presheaf.germ U y hy x := by
+  let _ := (X.presheaf.germ U y hy).hom.toAlgebra
+  have := hU.isLocalization_stalk ⟨y, hy⟩
+  obtain ⟨⟨x, ⟨s, hs⟩⟩, h⟩ := IsLocalization.surj (hU.primeIdealOf ⟨y, hy⟩).asIdeal.primeCompl g
+  refine ⟨x, s, hs, ?_, ?_⟩
+  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using
+      IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
+  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using h
+
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :
     X.isoSpec.inv.appTop = (Scheme.ΓSpecIso Γ(X, ⊤)).inv := by
