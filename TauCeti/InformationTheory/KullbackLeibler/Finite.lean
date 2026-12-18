@@ -52,24 +52,23 @@ theorem klDiv_eq_sum_klFun_singleton [IsFiniteMeasure μ] [IsFiniteMeasure ν]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Measure.rnDeriv_eq_measure_singleton_div (hν x) (measure_ne_top ν _)]
 
-/-- The log-ratio form of finite relative entropy. The last two terms are Mathlib's
-finite-measure mass correction, and cancel when the measures have the same mass. -/
+/-- The log-ratio form of finite relative entropy, for `μ ≪ ν`. Points that `μ` does not charge
+contribute nothing to the sum. The last two terms are Mathlib's finite-measure mass correction,
+and cancel when the measures have the same mass. -/
 theorem klDiv_eq_ofReal_sum_log_singleton [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hν : ∀ x : α, ν {x} ≠ 0) :
+    (hac : μ ≪ ν) :
     klDiv μ ν = ENNReal.ofReal
       ((∑ x : α, μ.real {x} * Real.log (μ.real {x} / ν.real {x})) +
         ν.real Set.univ - μ.real Set.univ) := by
-  have hac : μ ≪ ν := absolutelyContinuous_of_forall_singleton_ne_zero hν
-  rw [klDiv_of_ac_of_integrable hac (Integrable.of_finite),
-    integral_fintype (f := llr μ ν) (μ := μ) (Integrable.of_finite)]
-  have hsum : (∑ x : α, μ.real {x} • llr μ ν x) =
-      ∑ x : α, μ.real {x} * Real.log (μ.real {x} / ν.real {x}) := by
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    simp only [smul_eq_mul, llr]
-    rw [Measure.rnDeriv_eq_measure_singleton_div (hν x) (measure_ne_top ν _),
-      ENNReal.toReal_div]
-    rfl
-  rw [hsum]
+  rw [klDiv_of_ac_of_integrable hac Integrable.of_finite,
+    integral_fintype (f := llr μ ν) (μ := μ) Integrable.of_finite]
+  congr 3
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  by_cases hx : μ.real {x} = 0
+  · simp [hx]
+  · rw [smul_eq_mul, Measure.llr_eq_log_real_div_real_singleton _ _ x
+      (fun h0 ↦ hx (by rw [measureReal_def, hac h0, ENNReal.toReal_zero]))
+      (measure_ne_top _ _)]
 
 omit [Fintype α] in
 /-- **Relative entropy vanishes along converging point masses.** On a finite space, if the
@@ -80,31 +79,17 @@ theorem tendsto_klDiv_zero_of_tendsto_measureReal_singleton [Finite α] {β : Ty
     (h : ∀ x, Tendsto (fun b ↦ (ν b).real {x}) l (𝓝 (μ.real {x}))) :
     Tendsto (fun b ↦ klDiv μ (ν b)) l (𝓝 0) := by
   have := Fintype.ofFinite α
-  have hpos : ∀ᶠ b in l, ∀ x, μ.real {x} ≠ 0 → (ν b).real {x} ≠ 0 :=
-    eventually_all.2 fun x ↦ by
-      by_cases hx : μ.real {x} = 0
-      · exact Eventually.of_forall fun _ h ↦ (h hx).elim
-      · exact ((h x).eventually_ne hx).mono fun _ hb _ ↦ hb
+  have hac : ∀ᶠ b in l, μ ≪ ν b := by
+    refine (eventually_all.2 fun x ↦ ?_).mono fun _ hb ↦
+      absolutelyContinuous_of_forall_singleton_eq_zero hb
+    by_cases hx : μ.real {x} = 0
+    · exact Eventually.of_forall fun _ _ ↦ (measureReal_eq_zero_iff (measure_ne_top _ _)).1 hx
+    · exact ((h x).eventually_ne hx).mono fun _ hb h0 ↦
+        (hb (by rw [measureReal_def, h0, ENNReal.toReal_zero])).elim
   have hform : ∀ᶠ b in l, klDiv μ (ν b) = ENNReal.ofReal
       ((∑ x : α, μ.real {x} * Real.log (μ.real {x} / (ν b).real {x})) +
-        (ν b).real Set.univ - μ.real Set.univ) := hpos.mono fun b hb ↦ by
-    have hac : μ ≪ ν b := Measure.AbsolutelyContinuous.mk fun s _ hs ↦ by
-      rw [← Set.Finite.coe_toFinset (Set.toFinite s), ← sum_measure_singleton]
-      refine Finset.sum_eq_zero fun x hx ↦ ?_
-      have hνx : (ν b).real {x} = 0 := by
-        rw [measureReal_def, measure_mono_null
-          (Set.singleton_subset_iff.2 ((Set.toFinite s).mem_toFinset.1 hx)) hs, ENNReal.toReal_zero]
-      exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1
-        (Classical.byContradiction fun hμx ↦ hb x hμx hνx)
-    rw [klDiv_of_ac_of_integrable hac Integrable.of_finite,
-      integral_fintype (f := llr μ (ν b)) (μ := μ) Integrable.of_finite]
-    congr 3
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    by_cases hx : μ.real {x} = 0
-    · simp [hx]
-    · rw [smul_eq_mul, Measure.llr_eq_log_real_div_real_singleton _ _ x
-        (fun h0 ↦ hb x hx (by rw [measureReal_def, h0, ENNReal.toReal_zero]))
-        (measure_ne_top _ _)]
+        (ν b).real Set.univ - μ.real Set.univ) :=
+    hac.mono fun _ hb ↦ klDiv_eq_ofReal_sum_log_singleton hb
   have hsum : Tendsto (fun b ↦ ∑ x : α, μ.real {x} * Real.log (μ.real {x} / (ν b).real {x})) l
       (𝓝 0) := by
     rw [← Finset.sum_const_zero (s := (Finset.univ : Finset α))]
@@ -141,13 +126,7 @@ theorem klDiv_eq_ofReal_relEntropy_add_mass_correction_of_real_singleton
     (hPK : ∀ i j, K i j = 0 → P i j = 0) :
     klDiv π R = ENNReal.ofReal
       (Matrix.relEntropy P K + R.real Set.univ - π.real Set.univ) := by
-  have hac : π ≪ R := by
-    refine Measure.AbsolutelyContinuous.mk fun s _ hs ↦ ?_
-    rw [← Set.Finite.coe_toFinset (Set.toFinite s), ← sum_measure_singleton]
-    apply Finset.sum_eq_zero
-    intro q hq
-    have hRq : R {q} = 0 :=
-      measure_mono_null (Set.singleton_subset_iff.mpr ((Set.toFinite s).mem_toFinset.mp hq)) hs
+  have hac : π ≪ R := TauCeti.absolutelyContinuous_of_forall_singleton_eq_zero fun q hRq ↦ by
     have hKq : K q.1 q.2 = 0 := by
       rw [← hR q.1 q.2, Measure.real, hRq]
       simp
