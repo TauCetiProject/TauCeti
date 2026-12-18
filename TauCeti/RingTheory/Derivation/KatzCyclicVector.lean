@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.PolynomialFamily
 import TauCeti.RingTheory.Jacobson.Polynomial
 
