@@ -20,8 +20,8 @@ import TauCeti.Analysis.Normed.Algebra.PowerSeries
 This file expresses a finite increment of the exponential in a possibly noncommutative real
 Banach algebra as an integral. Unlike a first-order derivative formula, the identity is exact for
 every increment. It also derives the corresponding integral formula for the Fréchet derivative,
-the derivative at zero of conjugation by an exponential, and the complex-time differentiability
-of the conjugation formula in a complex Banach algebra.
+the derivative at any time of conjugation by an exponential, and the complex-time
+differentiability of the conjugation formula in a complex Banach algebra.
 
 ## Main results
 
@@ -29,6 +29,7 @@ of the conjugation formula in a complex Banach algebra.
   integrable.
 * `exp_add_sub_exp_eq_integral`: `exp (x + h) - exp x` is the integral of
   `exp ((1 - t) (x + h)) * h * exp (t x)` over the unit interval.
+* `TauCeti.hasDerivAt_exp_smul_conj` gives the derivative of exponential conjugation at any time.
 * `TauCeti.hasDerivAt_exp_mul_const_mul_exp_neg`: the derivative at zero of conjugation by an
   exponential is the associative commutator.
 * `TauCeti.expFDeriv_apply_eq_integral`: the Fréchet derivative is the corresponding Duhamel
@@ -95,15 +96,22 @@ theorem exp_add_sub_exp_eq_integral (x h : A) :
   have hneg := congrArg Neg.neg hFTC
   simpa only [neg_neg, neg_sub] using hneg.symm
 
+/-- The derivative of conjugation by an exponential is the conjugate of the commutator. -/
+theorem hasDerivAt_exp_smul_conj (x y : A) (t : ℝ) :
+    HasDerivAt (fun u : ℝ ↦ exp (u • x) * y * exp (-(u • x)))
+      (exp (t • x) * (x * y - y * x) * exp (-(t • x))) t := by
+  have h := ((hasDerivAt_exp_smul_const x t).mul_const y).mul
+    (hasDerivAt_exp_smul_const' (-x) t)
+  simpa only [Pi.mul_def, smul_neg, neg_mul, mul_neg, sub_eq_add_neg, mul_add, add_mul,
+    mul_assoc] using h
+
 /-- The derivative at zero of conjugation by an exponential is the associative commutator. -/
 theorem hasDerivAt_exp_mul_const_mul_exp_neg (x c : A) :
     HasDerivAt
       (fun t : ℝ ↦ exp (t • x) * c * exp (t • (-x)))
       (x * c - c * x) 0 := by
-  have h := ((hasDerivAt_exp_smul_const x (0 : ℝ)).mul_const c).mul
-    (hasDerivAt_exp_smul_const (-x) (0 : ℝ))
-  convert h using 1
-  simp only [zero_smul, exp_zero, one_mul, mul_one, mul_neg, sub_eq_add_neg]
+  simpa only [smul_neg, zero_smul, neg_zero, exp_zero, one_mul, mul_one] using
+    hasDerivAt_exp_smul_conj x c 0
 
 end Duhamel
 
