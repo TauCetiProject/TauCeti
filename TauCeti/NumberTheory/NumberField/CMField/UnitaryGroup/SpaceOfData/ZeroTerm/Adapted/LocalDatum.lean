@@ -48,8 +48,6 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_eq_prod_setIntegral_smul`: the slice of the function
   `x ↦ Ψ (π ∘ x)` is `Π_i ∫_O ψ_F(π(star z_i) w) f_i(w) dμ(w)` times `x ↦ Ψ₀ (π ∘ x)`.
-* `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_dataVacuum_finVec_sub_projectPlaces`:
-  `T_{(t⁻¹)* finVec(z − e_U z)}(ω(g) vac)` is `c vac₀` or `0`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_localDatum`: the slice of a local datum.
 
 ## References
@@ -158,10 +156,8 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
     have h_frame : π ∘ D.finFrameVector g t x y b =
         M *ᵥ Sum.elim (Sum.elim (π ∘ x) (π ∘ b)) (π ∘ y) := by
       ext j
-      rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec]
-      congr 2
-      -- On each block, `π ∘ Sum.elim …` and `Sum.elim (π ∘ …) …` reduce to the same coordinate.
-      ext ((i | i) | i) <;> rfl
+      rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim,
+        Sum.comp_elim]
     have h_char : (W.selfDualAddChar (indicatorOne A * (star x ⬝ᵥ b)) : ℂ) =
         ∏ i, (ψ (π (star (x i)) * π (b i)) : ℂ) := by
       simp only [dotProduct, Finset.mul_sum, AddChar.map_sum_eq_prod, Circle.coe_prod, ψ,
@@ -186,46 +182,6 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
-
-include h₄ h₇ in
-open scoped Classical in
-/-- **The vacuum at a finite index.** Let `T` have the mixed law of `D`, `g` be adapted to `t`,
-and `T_0(ω(g) vac) = c vac₀`. For `z ∈ 𝔸_f^p` and a set `U` of finite places,
-`T_{(t⁻¹)* finVec(z − e_U z)}(ω(g) vac) = c vac₀` if `z` is integral at every place outside `U`,
-and `0` otherwise. -/
-theorem IsAdapted.apply_dataWeilRep_dataVacuum_finVec_sub_projectPlaces (hT : D.IsMixedLaw W T)
-    (hg : D.IsAdapted g t) {c : ℂ}
-    (hc : T 0 (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) = c • W.dataVacuum s₀)
-    (U : Set (HeightOneSpectrum (𝓞 E))) (z : p → 𝔸ᶠ[E]) :
-    T ((adelicInvStar t).adelicMulVec (W.finVec (z - projectPlaces U z)))
-        (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
-      (if z ∈ integralBox (K := E) Uᶜ then c else 0) • W.dataVacuum s₀ := by
-  obtain ⟨c', hc'⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
-  -- The adelic vacuum at the finite vector of `w` is `1_{Ô^p}(w)` in absolute value.
-  have h_norm (w : p → 𝔸ᶠ[E]) : (‖W.adelicVacuum p (W.finVec w)‖ : ℂ) ^ 2 =
-      if w ∈ piIntegralAdeles (𝓞 E) E p then 1 else 0 := by
-    rw [finVec_eq_coordEquiv, adelicVacuum_coordEquiv, Fock.gaussian_zero, one_mul]
-    split_ifs with hw
-    · rw [finiteVacuum_of_mem W hw, Circle.norm_coe, Complex.ofReal_one, one_pow]
-    · rw [finiteVacuum_of_notMem W hw, norm_zero, Complex.ofReal_zero, zero_pow two_ne_zero]
-  -- At the index `0` the constant of `hc'` is `c`.
-  have h_cc' : c' = c := by
-    have h_one := h_norm 0
-    rw [W.finVec_zero, ite_eq_left (zero_mem _)] at h_one
-    have h0 := hc' 0
-    rw [map_zero, h_one, mul_one, hc] at h0
-    exact (smul_left_injective ℂ (W.dataVacuum_ne_zero s₀) h0).symm
-  have h_inv : ((↑t.1 : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2 : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
-      ((adelicInvStar t).adelicMulVec (W.finVec (z - projectPlaces U z))) =
-        W.finVec (z - projectPlaces U z) := by
-    simp only [adelicInvStar, Prod.adelicMulVec_apply, mulVec_mulVec, ← conjTranspose_mul,
-      ← Units.val_mul, inv_mul_cancel, Units.val_one, conjTranspose_one, one_mulVec]
-  -- `z − e_U z = e_{Uᶜ} z` is integral exactly when `z` is integral outside `U`.
-  have h_sub : z - projectPlaces U z = projectPlaces Uᶜ z := by
-    rw [projectPlaces_eq_smul, projectPlaces_eq_smul, ← one_sub_indicatorOne, sub_smul, one_smul]
-  rw [hc', h_inv, h_norm, h_cc', h_sub,
-    ← mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles]
-  split_ifs <;> simp
 
 include h₄ h₇ in
 open scoped Classical in
@@ -265,6 +221,9 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
   have h_fin := W.projReal_eq_self_of_mem_finitePart s (W.schrodingerOp_mem_finitePart hc
     ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc hΨ⟩
     (W.dataVacuum_mem_finitePart s))
+  -- The real coordinate of `κ(a, z)` is `a` and its finite part is that of `finVec z`.
+  have h_re : W.realCoord.symm (W.coordEquiv (a, z)).1 = a := by
+    rw [coordEquiv_apply, ContinuousAddEquiv.symm_apply_apply]
   have h_idx : ((0 : p → InfiniteAdeleRing E), (W.coordEquiv (a, z)).2) = W.finVec z := by
     rw [finVec_eq_coordEquiv, coordEquiv_apply, coordEquiv_apply, map_zero]
   -- The slice of the function `x ↦ Ψ (π ∘ x)` is `k` times `x ↦ Ψ₀ (π ∘ x)`.
@@ -276,10 +235,22 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
           (LocallyConstant.mem_compactlySupported.1 Ψ₀.property))⟩ :=
     Subtype.ext (sliceDatum_comp_eq_prod_setIntegral_smul W μ h hμ Ψ.val.continuous
       (fun y ↦ Ψ₀.val y) f z h_prod)
-  rw [localDatum_def, hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, coordEquiv_apply,
-    ContinuousAddEquiv.symm_apply_apply, ← coordEquiv_apply, h_fin, h_idx,
-    hg.apply_dataWeilRep_schrodingerOp W A h₄ h₇ hT hc hΨ, projOn_dataVacuum, h_slice,
-    hg.apply_dataWeilRep_dataVacuum_finVec_sub_projectPlaces W h₄ h₇ hT hcD]
+  -- The moved vacuum at the index `z − e_U z = e_{Uᶜ} z`, `U = A ∪ conj A`, is `c vac₀` exactly
+  -- when `z` is integral outside `U`.
+  have h_vac : T ((adelicInvStar t).adelicMulVec
+      (W.finVec (z - projectPlaces (A ∪ conjPlace ⁻¹' A) z)))
+        (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
+      (if z ∈ integralBox (K := E) (A ∪ conjPlace ⁻¹' A)ᶜ then c else 0) • W.dataVacuum s₀ := by
+    have h_sub : z - projectPlaces (A ∪ conjPlace ⁻¹' A) z =
+        projectPlaces (A ∪ conjPlace ⁻¹' A)ᶜ z := by
+      rw [projectPlaces_eq_smul, projectPlaces_eq_smul, ← one_sub_indicatorOne, sub_smul,
+        one_smul]
+    rw [h_sub, hg.apply_dataWeilRep_dataVacuum_finVec W h₄ h₇ hT hcD,
+      mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles]
+  -- The real mixed model splits off `v[a]`; the named vacuum then has slice `k` times that of
+  -- `Ψ₀`, at the moved vacuum.
+  rw [localDatum_def, hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, h_re, h_fin, h_idx,
+    hg.apply_dataWeilRep_schrodingerOp W A h₄ h₇ hT hc hΨ, projOn_dataVacuum, h_slice, h_vac]
   simp only [map_smul, _root_.smul_apply, smul_smul, localDatum_def]
 
 end IsotropicSplitting
