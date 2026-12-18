@@ -38,19 +38,17 @@ namespace TauCeti.UqSl2
 
 private theorem isSimpleModule_matrix_fin_two :
     IsSimpleModule (Matrix (Fin 2) (Fin 2) ℂ) (Fin 2 → ℂ) := by
-  let b := Pi.basisFun ℂ (Fin 2)
   let σ : Matrix (Fin 2) (Fin 2) ℂ →+* Module.End ℂ (Fin 2 → ℂ) :=
-    (Matrix.toLinAlgEquiv b).toRingEquiv.toRingHom
+    (Matrix.toLinAlgEquiv' : Matrix (Fin 2) (Fin 2) ℂ ≃ₐ[ℂ]
+      Module.End ℂ (Fin 2 → ℂ)).toRingEquiv.toRingHom
   let l : (Fin 2 → ℂ) →ₛₗ[σ] (Fin 2 → ℂ) :=
     { toFun := id
       map_add' := by simp
       map_smul' := by
         intro A v
-        change A *ᵥ v = Matrix.toLinAlgEquiv b A v
-        rw [Matrix.toLinAlgEquiv_apply]
-        ext i
-        fin_cases i <;> simp [b, Matrix.mulVec, dotProduct, Fin.sum_univ_two] }
-  let : RingHomSurjective σ := ⟨(Matrix.toLinAlgEquiv b).surjective⟩
+        change A *ᵥ v = Matrix.toLinAlgEquiv' A v
+        exact (Matrix.toLinAlgEquiv'_apply A v).symm }
+  let : RingHomSurjective σ := ⟨Matrix.toLinAlgEquiv'.surjective⟩
   exact (l.isSimpleModule_iff_of_bijective
     ⟨Function.injective_id, Function.surjective_id⟩).mpr inferInstance
 
