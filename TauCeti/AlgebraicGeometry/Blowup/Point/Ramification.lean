@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Ramification
+public import TauCeti.AlgebraicGeometry.Blowup.Picard
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
@@ -68,5 +71,27 @@ theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
   have := h.1
   have : IsRegular X := IsRegular.of_smooth (X ↘ Spec (.of k))
   exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton k hp (h.2 p hp)
+
+/-- The canonical class of a smooth surface gains one exceptional class at a rational point. -/
+theorem mk_canonicalBundle_blowup_of_residueDegree_eq_one (k : Type u) [Field k] {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
+    [SmoothOfRelativeDimension 2 (Z ↘ Spec (.of k))] {p : Z} (hp : IsClosed ({p} : Set Z))
+    (I : Z.IdealSheafData)
+    (hI : vanishingIdeal ⟨closure (Set.singleton p), isClosed_closure⟩ = I)
+    [I.blowup.Over (Spec (.of k))] [I.blowupToBase.IsOver (Spec (.of k))]
+    [SmoothOfRelativeDimension 2 (I.blowup ↘ Spec (.of k))] :
+    LineBundleClass.mk (I.blowup.canonicalBundle k 2) =
+      LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk (Z.canonicalBundle k 2)) *
+        I.blowupExceptionalClass := by
+  subst hI
+  have := SmoothOfRelativeDimension.smooth 2 (Z ↘ Spec (.of k))
+  have := LocallyOfFiniteType.isLocallyNoetherian (Z ↘ Spec (.of k))
+  have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension (p := p) k hp
+  let hE := (vanishingIdeal
+    ⟨closure (Set.singleton p), isClosed_closure⟩).isEffectiveCartier_comap_blowupToBase
+  have hCart : (ramificationIdealSheaf k (vanishingIdeal
+      ⟨closure (Set.singleton p), isClosed_closure⟩).blowupToBase).IsEffectiveCartier :=
+    hram ▸ hE
+  rw [mk_canonicalBundle_eq_pullback_mul_inv_ramification k _ 2 hCart,
+    blowupExceptionalClass_def, LineBundleClass.mk_toInvertibleSheaf_congr hCart hE hram]
 
 end TauCeti.AlgebraicGeometry

@@ -177,12 +177,14 @@ private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] 
     ((Equiv.refl _).prodCongr
       ((Fin.snocEquiv (fun _ : Fin (n + 1) ↦ ℤ)).symm.trans (Equiv.prodComm _ _))).trans
       (Equiv.prodAssoc _ _ _).symm
+  have he (a : Additive (LineBundleClass X)) (c : Fin (n + 1) → ℤ) :
+      e (a, c) = ((a, c ∘ Fin.castSucc), c (Fin.last n)) := by
+    simp [e, Function.comp_def]
   have hcomp : ⇑(T.snoc (Y.fromSpecResidueField p).ker).picardHom =
       ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ e := by
     ext ⟨a, c⟩; apply Additive.toMul.injective
     rw [picardHom_snoc_toMul, Function.comp_apply, Function.comp_apply, Prod.map_apply, id_eq,
-      Scheme.picardPointBlowupEquiv_apply_toMul]
-    rfl
+      Scheme.picardPointBlowupEquiv_apply_toMul, he]
   rw [hcomp]
   exact (Y.picardPointBlowupEquiv hp hdim).bijective.comp
     ((ih.prodMap Function.bijective_id).comp e.bijective)
@@ -207,6 +209,11 @@ def picardEquiv [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X
     (hT : IsRegularPointTower X T) :
     Additive (LineBundleClass X) × (Fin n → ℤ) ≃+ Additive (LineBundleClass Y) :=
   AddEquiv.ofBijective T.picardHom hT.bijective_picardHom
+
+/-- The Picard equivalence acts by the Picard homomorphism of the tower. -/
+@[simp] theorem coe_picardEquiv [IsIntegral X] [IsNoetherian X] [IsRegular X]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :
+    ⇑hT.picardEquiv = T.picardHom := (rfl)
 
 @[simp]
 theorem picardEquiv_apply_toMul [IsIntegral X] [IsNoetherian X] [IsRegular X]
@@ -255,6 +262,11 @@ theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : Blowup
 
 section Intersection
 
+private theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
+    (h : @CategoryTheory.OverClass.over _ _ X S hY =
+      @CategoryTheory.OverClass.over _ _ X S hX) : hX = hY :=
+  OverClass.ext h.symm
+
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
 private theorem classIntersectionNumber_snoc_of_ker [Y.Over (Spec (.of k))]
@@ -285,7 +297,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
   induction hT with
   | nil =>
     intro hY h
-    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
+    have hOver : hX = hY := over_eq_of_nil (by simpa [toBase_nil] using h.comp_over.symm)
     subst hOver; simp
   | @snoc n Y T hT p hp hreg hdim ih =>
     intro _ h
@@ -302,7 +314,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
     rw [← picardHom_snoc_toMul, ← picardHom_snoc_toMul] at hstep
     rw [hstep, ih (a.1, a.2 ∘ Fin.castSucc) (b.1, b.2 ∘ Fin.castSucc), Fin.sum_univ_castSucc,
       centreResidueDegree_snoc_last k hT hp hreg hdim]
-    simp only [centreResidueDegree, Fin.snoc_castSucc, Function.comp_apply]
+    simp only [centreResidueDegree_snoc_castSucc k hT hp hreg hdim, Function.comp_apply]
     exact (sub_add_eq_sub_sub _ _ _).symm
 
 /-- The truncated Euler-characteristic expression on `Y` read through `hT.picardEquiv`.
@@ -353,15 +365,6 @@ section Canonical
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
-private theorem smoothOfRelativeDimension_snoc_of_ker {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k))
-    [SmoothOfRelativeDimension 2 f] {p : Z} (hp : IsClosed ({p} : Set Z))
-    (hdeg : f.residueDegree p = 1) (I : Z.IdealSheafData)
-    (hI : (Z.fromSpecResidueField p).ker = I) :
-    SmoothOfRelativeDimension 2 (I.blowupToBase ≫ f) := by
-  subst hI
-  have := (f.isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one p).mpr hdeg
-  exact Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint f hp
-
 /-- **Smoothness of a regular point tower with rational centres.** Blowing up closed points of
 residue degree one on a smooth surface over `k` preserves smoothness of relative dimension two. -/
 theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
@@ -373,7 +376,7 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
   induction hT with
   | nil =>
     intro hY h
-    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
+    have hOver : hX = hY := over_eq_of_nil (by simpa [toBase_nil] using h.comp_over.symm)
     subst hOver; infer_instance
   | @snoc n Y T hT p hp hreg hdim ih =>
     intro hY h
@@ -384,39 +387,10 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
       -- Unfold `Y ↘ Spec k` in `snoc` to match `centreResidueDegree_snoc_last`.
       change (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p = 1
       rw [← centreResidueDegree_snoc_last k hT hp hreg hdim]; exact hdeg (Fin.last n)
-    have hsm := smoothOfRelativeDimension_snoc_of_ker k (Y ↘ Spec (.of k)) hp hlast _
+    have hsm := Scheme.Hom.smoothOfRelativeDimension_blowup_of_residueDegree_eq_one k (Y ↘ Spec (.of k)) hp hlast _
       (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
     have heq := h.comp_over; rw [toBase_snoc, Category.assoc] at heq
     rw [← heq]; exact hsm
-
-private lemma canonicalBundle_snoc_aux {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
-    [SmoothOfRelativeDimension 2 (Z ↘ Spec (.of k))] {p : Z} (hp : IsClosed ({p} : Set Z))
-    (hdeg : (Z ↘ Spec (.of k)).residueDegree p = 1) (I : Z.IdealSheafData)
-    (hI : vanishingIdeal ⟨closure (Set.singleton p), isClosed_closure⟩ = I)
-    [I.blowup.Over (Spec (.of k))] [hOver : I.blowupToBase.IsOver (Spec (.of k))] :
-    letI : SmoothOfRelativeDimension 2 (I.blowup ↘ Spec (.of k)) := by
-      rw [← hOver.comp_over]
-      exact smoothOfRelativeDimension_snoc_of_ker k (Z ↘ Spec (.of k)) hp hdeg I
-        (hI ▸ Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
-    LineBundleClass.mk (I.blowup.canonicalBundle k 2) =
-      LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk (Z.canonicalBundle k 2)) *
-        I.blowupExceptionalClass := by
-  subst hI
-  have := SmoothOfRelativeDimension.smooth 2 (Z ↘ Spec (.of k))
-  have := LocallyOfFiniteType.isLocallyNoetherian (Z ↘ Spec (.of k))
-  let : SmoothOfRelativeDimension 2 ((vanishingIdeal
-      ⟨closure (Set.singleton p), isClosed_closure⟩).blowup ↘ Spec (.of k)) := by
-    rw [← hOver.comp_over]
-    exact smoothOfRelativeDimension_snoc_of_ker k (Z ↘ Spec (.of k)) hp hdeg _
-      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
-  have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension (p := p) k hp
-  let hE := (vanishingIdeal
-    ⟨closure (Set.singleton p), isClosed_closure⟩).isEffectiveCartier_comap_blowupToBase
-  have hCart : (ramificationIdealSheaf k (vanishingIdeal
-      ⟨closure (Set.singleton p), isClosed_closure⟩).blowupToBase).IsEffectiveCartier :=
-    hram ▸ hE
-  rw [mk_canonicalBundle_eq_pullback_mul_inv_ramification k _ 2 hCart,
-    blowupExceptionalClass_def, LineBundleClass.mk_toInvertibleSheaf_congr hCart hE hram]
 
 /-- Canonical class of a smooth surface after blowing up `n` closed `k`-rational points:
 `K_Y = T.toBase^* K_X + ∑ᵢ Eᵢ`. -/
@@ -432,7 +406,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
   induction hT with
   | nil =>
     intro hY h
-    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
+    have hOver : hX = hY := over_eq_of_nil (by simpa [toBase_nil] using h.comp_over.symm)
     subst hOver
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
@@ -443,13 +417,9 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     have hdeg' : ∀ i, hT.centreResidueDegree k i = 1 := fun i ↦ by
       rw [← centreResidueDegree_snoc_castSucc k hT hp hreg hdim i]; exact hdeg i.castSucc
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
-    have hlast : (Y ↘ Spec (.of k)).residueDegree p = 1 := by
-      -- Unfold `Y ↘ Spec k` in `snoc` to match `centreResidueDegree_snoc_last`.
-      change (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p = 1
-      rw [← centreResidueDegree_snoc_last k hT hp hreg hdim]; exact hdeg (Fin.last n)
     have : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of k)) :=
       ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
-    have hstep := canonicalBundle_snoc_aux k hp hlast
+    have hstep := mk_canonicalBundle_blowup_of_residueDegree_eq_one k hp
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩) rfl
     rw [hstep, ih hdeg', LineBundleClass.pullback_mul, ← LineBundleClass.pullbackHom_apply
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase (∏ i, T.exceptionalClass i),
