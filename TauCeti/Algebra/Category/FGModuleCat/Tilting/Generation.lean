@@ -144,10 +144,9 @@ theorem trace_decomposition (T M : FGModuleCat.{v} A)
   have h₁ : (additiveClosure T).positiveExtRightOrthogonal.{w} S.X₁ :=
     T.positiveExtRightOrthogonal_of_surjective_pi hT hd q hq
   refine ⟨hS, h₁, fun f ↦ ?_⟩
-  obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ T hS (Ext.mk₀ f) rfl
+  obtain ⟨x, rfl⟩ := (hS.mk₀_comp_extClass_eq_zero_iff f).1
     (extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 h₁ 0) (additiveClosure_self T) _)
-  rw [← Ext.mk₀_addEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
-  exact (Ext.mk₀_eq_zero_iff f).1 (hx.symm.trans (by rw [comp_mkQ_trace, Ext.mk₀_zero]))
+  exact comp_mkQ_trace x
 
 end Orthogonal
 

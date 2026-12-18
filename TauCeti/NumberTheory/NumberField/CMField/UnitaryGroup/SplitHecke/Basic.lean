@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -59,6 +59,8 @@ which a subgroup integral at `w` and `conj w` acts through a character.
 
 * `TauCeti.finiteAdelicUnitaryGroup.sphericalSubgroup_eq`: `K_w` is `K₀` intersected with the
   elements supported on `{w, conj w}`.
+* `TauCeti.finiteAdelicUnitaryGroup.mem_sphericalSubgroup_of_mem_supportedOn`: an element supported
+  on `{w, conj w}` and integral at `w` lies in `K_w`.
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_sphericalSubgroup_iff`: the dual
   embedding `j_w = ι_w ∘ θ` also carries exactly `GL_n(𝒪_w)` into `K_w`.
 * `Representation.weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le`: vectors of a
@@ -141,6 +143,15 @@ theorem dualOfSplitPlace_mem_sphericalSubgroup_iff {h : GL ι (w.adicCompletion 
   rw [dualOfSplitPlace_apply, ofSplitPlace_mem_sphericalSubgroup_iff,
     inverseTranspose_mem_integralGL_iff]
 
+/-- An element supported on `{w, conj w}` whose component at `w` is integral lies in `K_w`. -/
+theorem mem_sphericalSubgroup_of_mem_supportedOn {g : finiteAdelicUnitaryGroup E ι}
+    (hs : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))))
+    (hg : proj E ι w g ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι) :
+    g ∈ sphericalSubgroup E ι w hw := by
+  obtain ⟨k, rfl⟩ : g ∈ (ofSplitPlace E ι w hw).range := by
+    rwa [range_ofSplitPlace_eq_supportedOn hw]
+  exact (ofSplitPlace_mem_sphericalSubgroup_iff hw).mpr (by rwa [proj_ofSplitPlace_self] at hg)
+
 /-- **`K_w` is `K₀` intersected with the elements supported on `{w, conj w}`.** -/
 theorem sphericalSubgroup_eq :
     sphericalSubgroup E ι w hw =
@@ -152,11 +163,8 @@ theorem sphericalSubgroup_eq :
     exact ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 hk,
       ofSplitPlace_mem_supportedOn hw k⟩
   · rintro ⟨hK, hS⟩
-    have hg : g ∈ (ofSplitPlace E ι w hw).range := by
-      rwa [range_ofSplitPlace_eq_supportedOn hw]
-    obtain ⟨h, rfl⟩ := hg
-    exact (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
-      ((ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).1 hK)
+    exact mem_sphericalSubgroup_of_mem_supportedOn hw hS
+      (mem_integralAdelicUnitaryGroup_iff_forall_place.mp hK w)
 
 /-- `K_w ⊆ K₀`. -/
 theorem sphericalSubgroup_le_integralAdelicUnitaryGroup :

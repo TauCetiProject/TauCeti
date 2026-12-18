@@ -140,6 +140,14 @@ theorem resolutionPolynomialRight_mul (p q : Polynomial (QuiverHeckeAlgebra P n)
   intro x
   simp [mul_assoc]
 
+/-- Powers of polynomials act by powers of their right multiplication operators. -/
+@[simp]
+theorem resolutionPolynomialRight_pow (p : Polynomial (QuiverHeckeAlgebra P n)) (d : ℕ) :
+    resolutionPolynomialRight P Λ n (p ^ d) = resolutionPolynomialRight P Λ n p ^ d := by
+  induction d with
+  | zero => simp
+  | succ d ih => rw [pow_succ, resolutionPolynomialRight_mul, ih, pow_succ']
+
 /-- Constants act through the existing right cyclotomic action. -/
 @[simp]
 theorem resolutionPolynomialRight_C (z : QuiverHeckeAlgebra P n) :

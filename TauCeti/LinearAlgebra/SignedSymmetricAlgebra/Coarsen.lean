@@ -359,13 +359,12 @@ with extending the coarsened generator assignment directly on `SignedSym (G.coar
 theorem conj_coarsenEquiv_liftDerivation (hf : ∀ p : ι, (-1 : ℤˣ) ^ f p = (-1 : ℤˣ) ^ p)
     {δ : V →ₗ[R] SignedSym G} {k : ι}
     (hδ : LinearMap.IsHomogeneous δ G.piece (signedSymPiece G) k) (hk : (-1 : ℤˣ) ^ k = -1) :
-    (coarsenEquiv G hf).toLinearEquiv.conj (liftDerivation δ hδ hk) =
+    (coarsenEquiv G hf).toLinearEquiv.conj (liftDerivation δ hδ) =
       liftDerivation ((coarsenEquiv G hf).toLinearMap ∘ₗ δ)
-        (isHomogeneous_coarsenEquiv_comp G hf hδ) ((hf k).trans hk) := by
-  refine eq_liftDerivation _ _
-    (fun ha b ↦ conj_coarsenEquiv_mul_of_leibniz G hf (liftDerivation_mul hδ hk) ha b)
-    fun x ↦ ?_
-  simp
+        (isHomogeneous_coarsenEquiv_comp G hf hδ) := by
+  refine eq_liftDerivation _ (fun ha b ↦ ?_) fun x ↦ by simp
+  rw [uzpow_mul, hf k, hk]
+  exact conj_coarsenEquiv_mul_of_leibniz G hf (liftDerivation_mul_of_odd hδ hk) ha b
 
 end AddMonoidHom
 
