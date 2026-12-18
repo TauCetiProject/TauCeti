@@ -66,6 +66,25 @@ variable {D₀ D : Type u} [Category.{v} D₀] [Category.{v} D]
   {W₀ : MorphismProperty D₀} {W : MorphismProperty D}
   {X₀ X : SSet.{max u v}} {L₀ : nerve D₀ ⟶ X₀} {L : nerve D ⟶ X}
 
+/-- Let `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` be functors and `η : ι ⋙ Q ⟶ 𝟭 D₀` a natural transformation
+whose components a map `L₀ : N D₀ ⟶ X₀` to a quasicategory sends to equivalences. If `L ≫ h` is
+equivalent to `nerveMap Q ≫ L₀` in `Fun(N D, X₀)`, then `nerveMap ι ≫ L ≫ h` is equivalent to `L₀`
+in `Fun(N D₀, X₀)`. -/
+private theorem exists_isEquivalence_nerveMap_comp_comp [Quasicategory X₀] {ι : D₀ ⥤ D}
+    {Q : D ⥤ D₀} (η : ι ⋙ Q ⟶ 𝟭 D₀) (hη : ∀ a, ((nerve.edgeMk (η.app a)).map L₀).IsEquivalence)
+    {h : X ⟶ X₀}
+    (β : Edge ((ihomObj₀Equiv _ _).symm (L ≫ h)) ((ihomObj₀Equiv _ _).symm (nerveMap Q ≫ L₀)))
+    (hβ : β.IsEquivalence) :
+    ∃ β' : Edge ((ihomObj₀Equiv _ _).symm ((nerveMap ι ≫ L) ≫ h)) ((ihomObj₀Equiv _ _).symm L₀),
+      β'.IsEquivalence := by
+  obtain ⟨i⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
+    ⟨β.map ((MonoidalClosed.pre (nerveMap ι)).app X₀), hβ.map _⟩
+  obtain ⟨j⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
+    ⟨_, (η.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff L₀).2 hη⟩
+  simp only [pre_app_app_ihomObj₀Equiv_symm] at i
+  simp only [Functor.nerveMap_comp, TauCeti.nerveMap_id, Category.assoc, Category.id_comp] at j
+  exact HomotopyCategory.nonempty_iso_mk_iff.1 ⟨eqToIso (by rw [Category.assoc]) ≪≫ i ≪≫ j⟩
+
 /-- **Functors inverse up to marked natural transformations induce equivalent localizations.**
 Let `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` be functors between categories with classes of maps `W₀` and
 `W`, such that `Q` sends `W` into `W₀`, with natural transformations `ι ⋙ Q ⟶ 𝟭 D₀` and
@@ -84,9 +103,9 @@ theorem isCategoricalEquivalence_of_natTrans [Quasicategory X₀] [Quasicategory
   -- `nerveMap Q ≫ L₀`.
   obtain ⟨h, β, hβ⟩ :=
     hL.exists_factorization_up_to_equivalence _ (hL₀.isEquivalence_map_nerveMap_comp Q hQ)
-  obtain ⟨β', hβ'⟩ := NatTrans.exists_isEquivalence_nerveMap_comp_comp η
+  obtain ⟨β', hβ'⟩ := exists_isEquivalence_nerveMap_comp_comp η
     (fun a ↦ hL₀.isEquivalence_edgeMk_map (hη a)) β hβ
-  obtain ⟨α', hα'⟩ := NatTrans.exists_isEquivalence_nerveMap_comp_comp ε
+  obtain ⟨α', hα'⟩ := exists_isEquivalence_nerveMap_comp_comp ε
     (fun b ↦ hL.isEquivalence_edgeMk_map (hε b)) α hα
   -- Restriction along `L₀` and along `L` identifies `g ≫ h` and `h ≫ g` with the identities.
   obtain ⟨e₁, he₁⟩ := HomotopyCategory.nonempty_iso_mk_iff.1

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
@@ -38,9 +37,6 @@ initial edge, by the parametrized form of Joyal's theorem
 * `CategoryTheory.NatTrans.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff`: the edge
   of `Fun(N A, X)` induced by a natural transformation `θ` and a map `L : N B ⟶ X` is an
   equivalence exactly when `L` sends every component of `θ` to an equivalence.
-* `CategoryTheory.NatTrans.exists_isEquivalence_nerveMap_comp_comp`: a natural transformation
-  `ι ⋙ Q ⟶ 𝟭` with components inverted by `L₀` turns an equivalence `L ≫ h ≃ nerveMap Q ≫ L₀`
-  into an equivalence `nerveMap ι ≫ L ≫ h ≃ L₀`.
 
 ## References
 
@@ -86,8 +82,6 @@ namespace CategoryTheory.NatTrans
 
 open SSet
 
-section
-
 variable {A B : Type u} [Category.{v} A] [Category.{v} B] {F G : A ⥤ B}
 
 /-- The edge of the functor quasicategory `Fun(N A, X)` from `nerveMap F ≫ L` to `nerveMap G ≫ L`
@@ -108,29 +102,5 @@ theorem isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff (θ : F ⟶ 
   refine (nerveEquiv.symm.forall_congr fun a ↦ Edge.isEquivalence_iff_of_edge_eq ?_).symm
   exact (Edge.map_edge _ _).trans
     ((congrArg (L.app _) (nerveHomotopy_h_app_verticalEdge θ a)).symm.trans (hx _).symm)
-
-end
-
-variable {D₀ D : Type u} [Category.{v} D₀] [Category.{v} D] {X₀ X : SSet.{max u v}}
-  {L₀ : nerve D₀ ⟶ X₀} {L : nerve D ⟶ X}
-
-/-- Let `ι : D₀ ⥤ D` and `Q : D ⥤ D₀` be functors and `η : ι ⋙ Q ⟶ 𝟭 D₀` a natural transformation
-whose components a map `L₀ : N D₀ ⟶ X₀` to a quasicategory sends to equivalences. If `L ≫ h` is
-equivalent to `nerveMap Q ≫ L₀` in `Fun(N D, X₀)`, then `nerveMap ι ≫ L ≫ h` is equivalent to `L₀`
-in `Fun(N D₀, X₀)`. -/
-theorem exists_isEquivalence_nerveMap_comp_comp [Quasicategory X₀] {ι : D₀ ⥤ D}
-    {Q : D ⥤ D₀} (η : ι ⋙ Q ⟶ 𝟭 D₀) (hη : ∀ a, ((nerve.edgeMk (η.app a)).map L₀).IsEquivalence)
-    {h : X ⟶ X₀}
-    (β : Edge ((ihomObj₀Equiv _ _).symm (L ≫ h)) ((ihomObj₀Equiv _ _).symm (nerveMap Q ≫ L₀)))
-    (hβ : β.IsEquivalence) :
-    ∃ β' : Edge ((ihomObj₀Equiv _ _).symm ((nerveMap ι ≫ L) ≫ h)) ((ihomObj₀Equiv _ _).symm L₀),
-      β'.IsEquivalence := by
-  obtain ⟨i⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
-    ⟨β.map ((pre (nerveMap ι)).app X₀), hβ.map _⟩
-  obtain ⟨j⟩ := HomotopyCategory.nonempty_iso_mk_iff.2
-    ⟨_, (η.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff L₀).2 hη⟩
-  simp only [pre_app_app_ihomObj₀Equiv_symm] at i
-  simp only [Functor.nerveMap_comp, TauCeti.nerveMap_id, Category.assoc, Category.id_comp] at j
-  exact HomotopyCategory.nonempty_iso_mk_iff.1 ⟨eqToIso (by rw [Category.assoc]) ≪≫ i ≪≫ j⟩
 
 end CategoryTheory.NatTrans
