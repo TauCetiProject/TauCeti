@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The split hermitian form, levels, floors, and the Bessel subgroups
@@ -994,9 +995,8 @@ theorem frameOrbitPoint_mul_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 
     frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
   have hs' := (mem_floorFixingSubgroup ϱ T).1 (inv_mem hs)
   have hfix : ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
-      Pi.single (besselFrame b) 1 = Pi.single (besselFrame b) 1 := by
-    ext i
-    rw [mulVec_single_one, col_apply, hs' i _ hb, Matrix.one_apply, Pi.single_apply]
+      Pi.single (besselFrame b) 1 = Pi.single (besselFrame b) 1 :=
+    mulVec_single_one_eq_single_one_iff.2 fun i ↦ hs' i _ hb
   rw [frameOrbitPoint_def, frameOrbitPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul,
     Units.val_mul, ← mulVec_mulVec, hfix]
 
