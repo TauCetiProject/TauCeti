@@ -365,6 +365,14 @@ theorem rlp_map_coprod_targets_of_isInitialVertex {s : (Λ[2, 0] : SSet.{u}) ⟶
 
 end coslice
 
+/-- An initial vertex of the larger simplicial set lying in the section
+is initial in the retract. -/
+theorem IsInitialVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsInitialVertex (f.app _ x)) : X.IsInitialVertex x :=
+  IsTerminalVertex.of_retract (opFunctor.map f) (opFunctor.map r)
+    (by rw [← Functor.map_comp, w, opFunctor.map_id]) h
+
 namespace HomotopyCategory
 
 /-- Parallel edges out of an initial vertex have the same class. -/
