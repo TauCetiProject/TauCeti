@@ -6,7 +6,8 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Skew.Basic
-public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
+public import TauCeti.Algebra.Module.Rat
+public import TauCeti.Algebra.CharP.Invertible
 
 /-!
 # Alternation of the mode bracket
@@ -23,7 +24,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-attribute [local instance] moduleNNRat
+attribute [local instance] TauCeti.moduleNNRat
 
 /-- The quotient bracket is skew-symmetric on all classes. -/
 theorem bracket_skew (A : FormalVertexAxioms 𝕜 V) (q r : ModeQuotient A) :
@@ -42,13 +43,7 @@ theorem bracket_skew (A : FormalVertexAxioms 𝕜 V) (q r : ModeQuotient A) :
 theorem bracket_self (A : FormalVertexAxioms 𝕜 V) (q : ModeQuotient A) :
     bracket A q q = 0 := by
   let : Module ℚ (ModeQuotient A) := Module.compHom _ (algebraMap ℚ 𝕜)
-  have h : (2 : ℚ) • bracket A q q = 0 := by
-    rw [two_smul]
-    exact eq_neg_iff_add_eq_zero.mp (bracket_skew A q q)
-  calc
-    bracket A q q = (1 : ℚ) • bracket A q q := (one_smul ℚ _).symm
-    _ = ((2 : ℚ)⁻¹ * 2) • bracket A q q := by norm_num
-    _ = (2 : ℚ)⁻¹ • ((2 : ℚ) • bracket A q q) := by rw [mul_smul]
-    _ = 0 := by rw [h, smul_zero]
+  let : Invertible (2 : ℚ) := invertibleOfNonzero (by decide)
+  exact TauCeti.eq_zero_of_eq_neg_of_invertible_two (R := ℚ) (bracket_skew A q q)
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

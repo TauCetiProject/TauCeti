@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Basic
 import TauCeti.Algebra.Vertex.SkewSymmetry
-public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
+public import TauCeti.Algebra.Module.Rat
 
 /-!
 # State skew symmetry on mode generators
@@ -27,7 +27,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-attribute [local instance] moduleNNRat
+attribute [local instance] TauCeti.moduleNNRat
 
 private theorem skew_translation_coefficient (i j : ℕ) (d : ℤ) :
     ((Int.negOnePow ((i : ℤ) + j + 1) : ℤ) : 𝕜) *

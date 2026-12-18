@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Generator
-public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
+public import TauCeti.Algebra.Module.Rat
 
 /-!
 # The Leibniz identity of the quotient bracket
@@ -23,7 +23,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-attribute [local instance] moduleNNRat
+attribute [local instance] TauCeti.moduleNNRat
 
 /-- The mode bracket satisfies the Jacobi identity in Leibniz form on all classes. -/
 theorem bracket_leibniz (A : FormalVertexAxioms 𝕜 V) (q r s : ModeQuotient A) :

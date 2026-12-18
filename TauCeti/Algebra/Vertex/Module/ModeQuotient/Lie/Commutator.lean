@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.LoopBracket
 import TauCeti.Algebra.Vertex.Borcherds.Basic
-public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.NNRat
+public import TauCeti.Algebra.Module.Rat
 
 /-!
 # The vector commutator on mode generators
@@ -27,7 +27,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-attribute [local instance] moduleNNRat
+attribute [local instance] TauCeti.moduleNNRat
 
 /-- Apply the actual state Borcherds commutator to one common-degree quotient generator. -/
 theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)
