@@ -239,9 +239,7 @@ theorem tendstoInDistribution_snisEstimator {Ω' : Type*} {mΩ' : MeasurableSpac
       atTop Y (fun _ ↦ P) P' := by
   have : IsProbabilityMeasure q := (hX 0).isProbabilityMeasure_iff.1 inferInstance
   have hw : ∫ x, isWeight p q x ∂q = 1 := by
-    simpa [Measure.withDensity_rnDeriv_eq p q hpq] using
-      (integral_withDensity_rnDeriv_eq_integral_mul_isWeight (p := p) (q := q)
-        (f := fun _ ↦ (1 : ℝ))).symm
+    simpa [isWeight_def] using Measure.integral_toReal_rnDeriv hpq
   have hg : (fun x ↦ f x * isWeight p q x - (∫ y, f y ∂p) * isWeight p q x) =
       fun x ↦ (f x - ∫ y, f y ∂p) * isWeight p q x :=
     funext fun x ↦ (sub_mul _ _ _).symm
@@ -249,9 +247,8 @@ theorem tendstoInDistribution_snisEstimator {Ω' : Type*} {mΩ' : MeasurableSpac
     (integrable_isWeight p q) (by rw [hw]; exact one_ne_zero) (hg ▸ hf)
     (hg ▸ integral_sub_integral_mul_isWeight hpq f) hX hindep (Y := Y)
     (by
-      rw [hg, variance, ← snisAsymptoticVariance_eq_evariance hpq]
-      convert hY using 3
-      exact Real.toNNReal_coe)
+      rw [hg, variance, ← snisAsymptoticVariance_eq_evariance hpq, ENNReal.toNNReal_toReal_eq]
+      exact hY)
   simpa only [hw, div_one, snisEstimator_eq_sum_div_sum] using h
 
 end TauCeti
