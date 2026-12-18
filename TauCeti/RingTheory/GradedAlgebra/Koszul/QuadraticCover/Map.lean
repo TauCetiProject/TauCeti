@@ -118,7 +118,7 @@ def quadraticCoverMap :
     G.quadraticCoverLengthGrading.piece →ₐᵍ[k] H.quadraticCoverLengthGrading.piece where
   toAlgHom := coverHom G H f
   map_mem := by
-    refine G.map_mem_quadraticCoverLengthGrading H.quadraticCoverLengthGrading
+    refine G.map_mem_of_mem_quadraticCoverLengthGrading H.quadraticCoverLengthGrading
       (coverHom G H f) ?_ ?_
     · intro s
       rw [coverHom_base]

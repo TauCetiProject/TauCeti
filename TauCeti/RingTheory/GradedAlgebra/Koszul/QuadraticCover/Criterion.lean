@@ -26,27 +26,27 @@ attribute [local instance] pieceLeftModule pieceRightModule pieceLeftTower piece
 variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 
-private theorem quadraticCoverMk_surjective : Function.Surjective G.quadraticCoverMk := by
-  intro x
-  obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (I :=
-    (RelativeQuadraticAlgebra.relationIdeal G.degreeTwoRelations).asIdeal) x
-  exact ⟨t, (RelativeQuadraticAlgebra.mk_eq_quotient_mk G.degreeTwoRelations t).trans ht⟩
+private theorem range_degreeOneTensorEval :
+    G.degreeOneTensorEval.range = Algebra.adjoin k ((G.piece 0 : Set A) ∪ G.piece 1) := by
+  have hb : G.degreeOneTensorEval ∘ G.degreeOneTensorBase = Subtype.val :=
+    funext G.degreeOneTensorEval_base
+  have hv : G.degreeOneTensorEval ∘ G.degreeOneTensorGenerator = Subtype.val :=
+    funext G.degreeOneTensorEval_generator
+  rw [← Algebra.map_top G.degreeOneTensorEval,
+    ← RelativeTensorAlgebra.adjoin_range_base_union_range_ι k (G.piece 0) (G.piece 1),
+    AlgHom.map_adjoin]
+  simp only [Set.image_union, ← Set.range_comp, hb, hv]
+  rw [Subtype.range_val, Subtype.range_val]
 
 /-- The quadratic approximation maps onto the subalgebra generated in degrees zero and one. -/
 theorem range_quadraticCoverEval :
     G.quadraticCoverEval.range = Algebra.adjoin k ((G.piece 0 : Set A) ∪ G.piece 1) := by
   have he : G.quadraticCoverEval.comp G.quadraticCoverMk = G.degreeOneTensorEval :=
     AlgHom.ext G.quadraticCoverEval_mk
-  rw [← Algebra.map_top G.quadraticCoverEval,
-    ← (AlgHom.range_eq_top _).2 G.quadraticCoverMk_surjective,
-    ← AlgHom.range_comp, he, ← Algebra.map_top G.degreeOneTensorEval,
-    ← RelativeTensorAlgebra.adjoin_range_base_union_range_ι k (G.piece 0) (G.piece 1),
-    AlgHom.map_adjoin, Set.image_union, ← Set.range_comp, ← Set.range_comp]
-  have hb : G.degreeOneTensorEval ∘ G.degreeOneTensorBase = Subtype.val :=
-    funext G.degreeOneTensorEval_base
-  have hv : G.degreeOneTensorEval ∘ G.degreeOneTensorGenerator = Subtype.val :=
-    funext G.degreeOneTensorEval_generator
-  rw [hb, hv, Subtype.range_val, Subtype.range_val]
+  have hs : Function.Surjective G.quadraticCoverMk :=
+    RelativeQuadraticAlgebra.mk_surjective G.degreeTwoRelations
+  rw [← G.range_degreeOneTensorEval, ← he]
+  exact SetLike.coe_injective (hs.range_comp G.quadraticCoverEval).symm
 
 /-- The quadratic cover surjects exactly when degrees zero and one generate. -/
 theorem quadraticCoverEval_surjective_iff :
@@ -69,7 +69,7 @@ theorem quadraticCoverEval_injective_iff :
       ← RelativeQuadraticAlgebra.mk_eq_zero_iff]
     exact ⟨h _, fun ht => by rw [ht, map_zero]⟩
   · intro h x
-    obtain ⟨t, rfl⟩ := G.quadraticCoverMk_surjective x
+    obtain ⟨t, rfl⟩ := RelativeQuadraticAlgebra.mk_surjective G.degreeTwoRelations x
     rw [G.quadraticCoverEval_mk, RelativeQuadraticAlgebra.mk_eq_zero_iff,
       ← TwoSidedIdeal.mem_asIdeal, ← h, RingHom.mem_ker]
     exact id

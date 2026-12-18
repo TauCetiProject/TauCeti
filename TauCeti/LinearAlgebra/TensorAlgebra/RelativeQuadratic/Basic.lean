@@ -181,6 +181,12 @@ theorem mk_eq_zero_iff (x : RelativeTensorAlgebra k S V) :
     mk R x = 0 ↔ x ∈ relationIdeal R := by
   rw [mk, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, TwoSidedIdeal.mem_asIdeal]
 
+/-- The projection onto the relative quadratic algebra is surjective. -/
+theorem mk_surjective : Function.Surjective (mk R) := by
+  intro x
+  obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (I := (relationIdeal R).asIdeal) x
+  exact ⟨t, (mk_eq_quotient_mk R t).trans ht⟩
+
 /-- The base algebra map of the relative quadratic algebra. -/
 def base : S →ₐ[k] RelativeQuadraticAlgebra R := (mk R).comp (RelativeTensorAlgebra.base k S V)
 

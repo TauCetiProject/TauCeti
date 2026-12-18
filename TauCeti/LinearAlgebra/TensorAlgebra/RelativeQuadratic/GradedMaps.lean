@@ -30,19 +30,16 @@ variable {k S V : Type*} [CommRing k] [Ring S] [Algebra k S]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
   (R : Relations k S V)
 
-/-- An injective additive and multiplicative map identifies length with degree if it
-sends the base and generators to degrees zero and one, respectively. -/
-theorem map_mem_iff_of_injective {C σ : Type*} [NonUnitalNonAssocSemiring C] [SetLike σ C]
-    [AddSubmonoidClass σ C] (𝒞 : ℕ → σ) [SetLike.GradedMul 𝒞] [DirectSum.Decomposition 𝒞]
+/-- A map sending the base and generators to degrees zero and one preserves length. -/
+theorem map_mem_of_mem_lengthPiece {C σ : Type*} [NonUnitalNonAssocSemiring C] [SetLike σ C]
+    [AddSubmonoidClass σ C] (𝒞 : ℕ → σ) [SetLike.GradedMul 𝒞]
     {F : Type*} [FunLike F (RelativeQuadraticAlgebra R) C]
     [NonUnitalRingHomClass F (RelativeQuadraticAlgebra R) C]
-    (f : F) (hf : Function.Injective f)
+    (f : F)
     (hb : ∀ s, f (base R s) ∈ 𝒞 0) (hg : ∀ v, f (ι R v) ∈ 𝒞 1)
-    {n : ℕ} {x : RelativeQuadraticAlgebra R} : f x ∈ 𝒞 n ↔ x ∈ lengthPiece R n := by
-  refine Graded.map_mem_iff_of_injective_of_map_mem (lengthPiece R) 𝒞 f hf ?_
-  intro i y hy
-  rw [mem_lengthPiece] at hy
-  induction hy with
+    {n : ℕ} {x : RelativeQuadraticAlgebra R} (hx : x ∈ lengthPiece R n) : f x ∈ 𝒞 n := by
+  rw [mem_lengthPiece] at hx
+  induction hx with
   | base s => exact hb s
   | gen v => exact hg v
   | zero i => rw [map_zero]; exact zero_mem _
@@ -52,6 +49,18 @@ theorem map_mem_iff_of_injective {C σ : Type*} [NonUnitalNonAssocSemiring C] [S
     rw [Algebra.smul_def, ← (base R).commutes c, map_mul]
     simpa only [zero_add] using SetLike.mul_mem_graded (hb (algebraMap k S c)) ha
   | mul _ _ ha hb => rw [map_mul]; exact SetLike.mul_mem_graded ha hb
+
+/-- An injective additive and multiplicative map identifies length with degree if it
+sends the base and generators to degrees zero and one, respectively. -/
+theorem map_mem_iff_of_injective {C σ : Type*} [NonUnitalNonAssocSemiring C] [SetLike σ C]
+    [AddSubmonoidClass σ C] (𝒞 : ℕ → σ) [SetLike.GradedMul 𝒞] [DirectSum.Decomposition 𝒞]
+    {F : Type*} [FunLike F (RelativeQuadraticAlgebra R) C]
+    [NonUnitalRingHomClass F (RelativeQuadraticAlgebra R) C]
+    (f : F) (hf : Function.Injective f)
+    (hb : ∀ s, f (base R s) ∈ 𝒞 0) (hg : ∀ v, f (ι R v) ∈ 𝒞 1)
+    {n : ℕ} {x : RelativeQuadraticAlgebra R} : f x ∈ 𝒞 n ↔ x ∈ lengthPiece R n :=
+  Graded.map_mem_iff_of_injective_of_map_mem (lengthPiece R) 𝒞 f hf
+    (fun _ _ ↦ map_mem_of_mem_lengthPiece R 𝒞 f hb hg)
 
 variable {W : Type*} [AddCommGroup W] [Module k W] [Module S W] [Module Sᵐᵒᵖ W]
   [IsScalarTower k S W] [IsScalarTower k Sᵐᵒᵖ W] [SMulCommClass S Sᵐᵒᵖ W]

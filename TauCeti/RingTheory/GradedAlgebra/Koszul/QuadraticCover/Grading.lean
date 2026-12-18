@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.GradedMaps
 public import TauCeti.RingTheory.GradedAlgebra.Coarsen
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover
 
@@ -72,7 +72,7 @@ theorem quadraticCoverGenerator_mem (v : G.piece 1) :
 
 /-- To check that a map from the quadratic cover is graded, it suffices to check its
 values on the base and on degree-one generators. -/
-theorem map_mem_quadraticCoverLengthGrading {B : Type*} [Semiring B] [Algebra k B]
+theorem map_mem_of_mem_quadraticCoverLengthGrading {B : Type*} [Semiring B] [Algebra k B]
     (H : InternalGrading k B ℤ) [SetLike.GradedMul H.piece] (f : G.quadraticCover →ₐ[k] B)
     (hb : ∀ s, f (G.quadraticCoverBase s) ∈ H.piece 0)
     (hg : ∀ v, f (G.quadraticCoverGenerator v) ∈ H.piece 1)
@@ -83,21 +83,19 @@ theorem map_mem_quadraticCoverLengthGrading {B : Type*} [Semiring B] [Algebra k 
     rw [hx, map_zero]
     exact zero_mem _
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_not_gt hp)
-  rw [G.quadraticCoverLengthGrading_piece_natCast, mem_lengthPiece] at hx
-  clear hp
-  induction hx with
-  | base s => exact hb s
-  | gen v => exact hg v
-  | zero n => rw [map_zero]; exact zero_mem _
-  | add _ _ ihx ihy => rw [map_add]; exact add_mem ihx ihy
-  | smul c _ ih => rw [map_smul]; exact Submodule.smul_mem _ c ih
-  | mul _ _ ihx ihy => rw [map_mul, Nat.cast_add]; exact SetLike.mul_mem_graded ihx ihy
+  rw [G.quadraticCoverLengthGrading_piece_natCast] at hx
+  have : SetLike.GradedMul (fun i : ℕ ↦ H.piece (i : ℤ)) := by
+    constructor
+    intro i j a b ha hb
+    rw [Nat.cast_add]
+    exact SetLike.mul_mem_graded ha hb
+  exact map_mem_of_mem_lengthPiece G.degreeTwoRelations (fun i : ℕ ↦ H.piece (i : ℤ)) f hb hg hx
 
 /-- Canonical evaluation preserves the internal degree. -/
 theorem quadraticCoverEval_mem {p : ℤ} {x : G.quadraticCover}
     (hx : x ∈ G.quadraticCoverLengthGrading.piece p) :
     G.quadraticCoverEval x ∈ G.piece p :=
-  G.map_mem_quadraticCoverLengthGrading G G.quadraticCoverEval
+  G.map_mem_of_mem_quadraticCoverLengthGrading G G.quadraticCoverEval
     (fun s ↦ by rw [G.quadraticCoverEval_base]; exact s.prop)
     (fun v ↦ by rw [G.quadraticCoverEval_generator]; exact v.prop) hx
 

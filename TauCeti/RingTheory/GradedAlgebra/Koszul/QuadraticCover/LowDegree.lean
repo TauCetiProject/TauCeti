@@ -70,7 +70,7 @@ theorem quadraticCoverEval_injOn_two :
   exact Subtype.ext h
 
 /-- The length-zero image is the whole degree-zero component. -/
-theorem map_quadraticCover_lengthPiece_zero :
+theorem map_quadraticCoverEval_lengthPiece_zero :
     (lengthPiece R 0).map G.quadraticCoverEval.toLinearMap = G.piece 0 := by
   rw [← range_base, ← LinearMap.range_comp]
   have h : G.quadraticCoverEval.toLinearMap.comp G.quadraticCoverBase.toLinearMap =
@@ -78,7 +78,7 @@ theorem map_quadraticCover_lengthPiece_zero :
   rw [h, Submodule.range_subtype]
 
 /-- The length-one image is the whole degree-one component. -/
-theorem map_quadraticCover_lengthPiece_one :
+theorem map_quadraticCoverEval_lengthPiece_one :
     (lengthPiece R 1).map G.quadraticCoverEval.toLinearMap = G.piece 1 := by
   rw [← range_ι, ← LinearMap.range_comp]
   have h : G.quadraticCoverEval.toLinearMap.comp G.quadraticCoverGenerator =
@@ -86,7 +86,7 @@ theorem map_quadraticCover_lengthPiece_one :
   rw [h, Submodule.range_subtype]
 
 /-- The length-two image is the submodule spanned by products in degree one. -/
-theorem map_quadraticCover_lengthPiece_two :
+theorem map_quadraticCoverEval_lengthPiece_two :
     (lengthPiece R 2).map G.quadraticCoverEval.toLinearMap = G.piece 1 * G.piece 1 := by
   rw [← range_eval₂_base_ι, ← LinearMap.range_comp]
   apply le_antisymm
@@ -109,34 +109,42 @@ private def lengthEquiv (n : ℕ) (M : Submodule k A)
   (LinearEquiv.ofInjective (G.quadraticCoverEval.toLinearMap.domRestrict (lengthPiece R n))
     hi.injective).trans (LinearEquiv.ofEq _ _ ((LinearMap.range_domRestrict _ _).trans hm))
 
+private theorem lengthEquiv_apply (n : ℕ) (M : Submodule k A)
+    (hi : Set.InjOn G.quadraticCoverEval (lengthPiece R n : Set G.quadraticCover))
+    (hm : (lengthPiece R n).map G.quadraticCoverEval.toLinearMap = M) (x : lengthPiece R n) :
+    (G.lengthEquiv n M hi hm x).val = G.quadraticCoverEval x.val := by
+  rw [lengthEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact LinearEquiv.ofInjective_apply
+    (G.quadraticCoverEval.toLinearMap.domRestrict (lengthPiece R n)) x
+
 /-- The length-zero component of the cover identifies with degree zero. -/
 def quadraticCoverZeroEquiv : lengthPiece R 0 ≃ₗ[k] G.piece 0 :=
-  G.lengthEquiv 0 _ G.quadraticCoverEval_injOn_zero G.map_quadraticCover_lengthPiece_zero
+  G.lengthEquiv 0 _ G.quadraticCoverEval_injOn_zero G.map_quadraticCoverEval_lengthPiece_zero
 
 /-- The length-one component of the cover identifies with degree one. -/
 def quadraticCoverOneEquiv : lengthPiece R 1 ≃ₗ[k] G.piece 1 :=
-  G.lengthEquiv 1 _ G.quadraticCoverEval_injOn_one G.map_quadraticCover_lengthPiece_one
+  G.lengthEquiv 1 _ G.quadraticCoverEval_injOn_one G.map_quadraticCoverEval_lengthPiece_one
 
 /-- The length-two component identifies with the product of degree one with itself. -/
 def quadraticCoverTwoEquiv : lengthPiece R 2 ≃ₗ[k] (G.piece 1 * G.piece 1 : Submodule k A) :=
-  G.lengthEquiv 2 _ G.quadraticCoverEval_injOn_two G.map_quadraticCover_lengthPiece_two
+  G.lengthEquiv 2 _ G.quadraticCoverEval_injOn_two G.map_quadraticCoverEval_lengthPiece_two
 
 /-- The length-zero identification acts by evaluation. -/
 @[simp] theorem coe_quadraticCoverZeroEquiv_apply (x : lengthPiece R 0) :
-    (G.quadraticCoverZeroEquiv x).val = G.quadraticCoverEval x.val := by
-  rw [quadraticCoverZeroEquiv, lengthEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  rfl
+    (G.quadraticCoverZeroEquiv x).val = G.quadraticCoverEval x.val :=
+  G.lengthEquiv_apply 0 _ G.quadraticCoverEval_injOn_zero
+    G.map_quadraticCoverEval_lengthPiece_zero x
 
 /-- The length-one identification acts by evaluation. -/
 @[simp] theorem coe_quadraticCoverOneEquiv_apply (x : lengthPiece R 1) :
-    (G.quadraticCoverOneEquiv x).val = G.quadraticCoverEval x.val := by
-  rw [quadraticCoverOneEquiv, lengthEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  rfl
+    (G.quadraticCoverOneEquiv x).val = G.quadraticCoverEval x.val :=
+  G.lengthEquiv_apply 1 _ G.quadraticCoverEval_injOn_one
+    G.map_quadraticCoverEval_lengthPiece_one x
 
 /-- The length-two identification acts by evaluation. -/
 @[simp] theorem coe_quadraticCoverTwoEquiv_apply (x : lengthPiece R 2) :
-    (G.quadraticCoverTwoEquiv x).val = G.quadraticCoverEval x.val := by
-  rw [quadraticCoverTwoEquiv, lengthEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  rfl
+    (G.quadraticCoverTwoEquiv x).val = G.quadraticCoverEval x.val :=
+  G.lengthEquiv_apply 2 _ G.quadraticCoverEval_injOn_two
+    G.map_quadraticCoverEval_lengthPiece_two x
 
 end TauCeti.InternalGrading
