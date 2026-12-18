@@ -88,6 +88,9 @@ space `Q` with coefficients pulled back along the constant loops `Q → 𝓛₀Q
   pulled-back coefficients is the map of homotopy pullbacks.
 * `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_hom`:
   the same over the path components of the base points, for bases that need not be path connected.
+* `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationComparisonHomologyMap`: the direct map
+  with pulled-back coefficients is the map of homotopy pullbacks under the fibration comparisons,
+  with no connectivity.
 
 ## References
 
@@ -175,6 +178,25 @@ def pullbackFibrationComparisonHomologyMap (n : ℕ) :
         (endpoint_comp_incl q)))) (-n) ≫
     M.baseChangeComparisonHomologyMap φ hφ q n
 
+omit [PathConnectedSpace B] in
+/-- `TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap` is the map induced by the inclusion
+of `q` into its Moore-path replacement, followed by the inverse of the map induced by the base
+change square, the fibration comparison of the base change and the identification of the homology
+of the reindexed chain complex. -/
+theorem pullbackFibrationComparisonHomologyMap_def (n : ℕ) :
+    M.pullbackFibrationComparisonHomologyMap φ hφ q n =
+      homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+          ((DGLocalSystem.pullback R φ hφ).map (fibrationLocalSystemMap R (b := b') (incl q)
+            (endpoint_comp_incl q)))) (-n) ≫
+        (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
+          (fibrationLocalSystemPullbackSndMap R (endpoint q) φ hφ)) (-n)).inv ≫
+        homologyMap (M.projFibrationComparisonCochainMap
+          (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
+        (((normalizedCubicalChainComplex R).obj (TopCat.of
+          {x : B × MooreReplacement q // φ x.1 = endpoint q x.2})).extendHomologyIso
+          ComplexShape.embeddingDownNat rfl).hom :=
+  (rfl)
+
 /-- **Brown's theorem with pulled-back coefficients.** Let `φ : B → B'` be a map with `φ b = b'`
 from a path-connected space, `q : E → B'` any map and `M` a Brown model at `b`. The homology in
 degree `-n` of the twisted complex of `M` with coefficients in the pullback `φ^* C_*(F'_q)` of the
@@ -215,7 +237,10 @@ comparison with pulled-back coefficients
 theorem pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap (n : ℕ) :
     (M.pullbackFibrationHomologyIso φ hφ q n).hom =
       M.pullbackFibrationComparisonHomologyMap φ hφ q n := by
-  rw [pullbackFibrationHomologyIso_hom, fibrationHomologyIso_hom]
+  rw [pullbackFibrationHomologyIso_hom, fibrationHomologyIso_hom,
+    pullbackFibrationComparisonHomologyMap_def]
+  -- The two sides differ only in writing the source of the base change projection as the pullback
+  -- object or as its carrier, which agree by unfolding `TopCat.of`.
   rfl
 
 end Pullback
@@ -420,10 +445,17 @@ private theorem homologyMap_directMap_projFibrationComparisonCochainMap_pullback
   exact congrArg (_ ≫ ·) (extendHomologyIso_hom_naturality
     ((normalizedCubicalChainComplex R).map h) ComplexShape.embeddingDownNat rfl)
 
-/-- The transition lemma `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIso_hom`
-with the fibration comparisons of the base changes in place of Brown's isomorphisms, so that
-neither `B` nor `B'` need be path connected. -/
-private theorem homologyMap_directMap_comp_projFibrationComparisonCochainMap_pullbackFst
+/-- **Naturality of the fibration comparison with pulled-back coefficients.** Let `φ : B → B'` be a
+map with `φ b = b'`, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M` and
+`N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ` with its homotopy `k`,
+as given by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`; neither `B` nor
+`B'` need be path connected. Under the fibration comparisons
+`TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`, the direct map `φ_*` with coefficients
+in `ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by the map
+`h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of base changes of the Moore-path replacement
+`E'_q → X`. -/
+@[reassoc]
+theorem homologyMap_directMap_pullbackFibrationComparisonHomologyMap
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
     {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
     (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
@@ -517,8 +549,8 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIso_hom [PathConnectedSpa
         homologyMap ((normalizedCubicalChainComplex R).map h) n := by
   rw [pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap,
     pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap]
-  exact homologyMap_directMap_comp_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ
-    hψ χ hχ hψφ q h hh₁ hh₂ n
+  exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hk_mem hk ψ hψ χ hχ hψφ q
+    h hh₁ hh₂ n
 
 /-- **Direct maps between stages over path components.** Let `φ : B → B'` be a map with
 `φ b = b'`, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M` and `N`
@@ -574,9 +606,8 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
   have : Mono (homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι')) n) :=
     mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal R
       (S := (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
-        pathComponent b') (fun _ _ hyz hy ↦ Set.mem_preimage.2 (mem_pathComponent_iff.2
-          ((mem_pathComponent_iff.1 (Set.mem_preimage.1 hy)).trans (hyz.map
-            (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom.continuous)))) n
+        pathComponent b') (fun _ _ hyz hy ↦ Joined.mem_pathComponent (hyz.map
+          (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom.continuous) hy) n
   -- The restriction `h₀` commutes with the inclusions of the parts over the path components.
   have hsq : homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h₀)) n ≫
       homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι')) n =
@@ -590,8 +621,8 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
   -- Read both sides in the whole base changes, where they are the fibration comparisons.
   rw [hsq, pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap,
     reassoc_of% (pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap M χ hχ q n)]
-  exact homologyMap_directMap_comp_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ
-    hψ χ hχ hψφ q h hh₁ hh₂ n
+  exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hk_mem hk ψ hψ χ hχ hψφ q
+    h hh₁ hh₂ n
 
 end Transition
 
