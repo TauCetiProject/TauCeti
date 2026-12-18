@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Admissibility
 public import TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Linarith
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
 # The small triangles of the push-off triple
@@ -40,7 +41,9 @@ triangle map from `x ⊗ Θ` to `x'`.
 * **Uniqueness.** Two triangle domains with the same corners and basepoint multiplicities differ by
   a triply periodic domain, which is a periodic domain of `H` plus thin annuli. If `H` is weakly
   admissible and the other domain is nonnegative, the periodic domain of `H` vanishes, and
-  nonnegativity on the bigon and on the piece starting at `θⱼ¹` kills the annuli. Hence the hat
+  nonnegativity on the bigon and on the piece starting at `θⱼ¹` kills the annuli, following the
+  annulus argument of `TauCeti.HeegaardRegionSystem.weaklyAdmissible_pushOffTriple_iff`
+  (`TauCeti.HeegaardRegionSystem.eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple`). Hence the hat
   triangle domains from `x ⊗ Θ` to `x'` are exactly the small triangle
   (`TauCeti.HeegaardRegionSystem.hatTriangleDomains_pushOffTriple_pushOffTheta_zero`), and the
   coefficient of `x'` in `F(x ⊗ Θ)` is `1`
@@ -72,7 +75,9 @@ contribute, are not treated here.
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §9 (the small triangles from
   `x ⊗ Θ` to the nearest generator `x'` when `γ` is a small isotopic translate of `β`).
 * S. Sarkar, *Maslov index formulas for Whitney n-gons*, J. Symplectic Geom. **9** (2011),
-  [arXiv:math/0609673](https://arxiv.org/abs/math/0609673), Theorem 3.3.
+  [arXiv:math/0609673](https://arxiv.org/abs/math/0609673), §2 (the Maslov index of a triangle
+  domain from its Euler measure, point measures and boundary intersection number) and Theorem 3.5
+  (a domain of a triangle that is a disjoint union of small triangles has Maslov index zero).
 -/
 
 public section
@@ -94,32 +99,49 @@ section Position
 
 variable (hp : ∀ j, H.beta (p j) = j)
 
-include hp in
-/-- Every point `q` of `α ∩ β` is reached by going forward along its `β`-curve from the point after
-the chosen point of that curve. -/
-theorem exists_pow_betaNext_apply_betaNext_eq (q : Point) :
-    ∃ k : ℕ, (H.betaNext ^ k) (H.betaNext (p (H.beta q))) = q := by
+/-- Every point has positive period under the successor along the `β`-curves. -/
+private theorem minimalPeriod_betaNext_pos (q : Point) :
+    0 < Function.minimalPeriod H.betaNext q := by
   have := H.pointFintype
-  exact ((H.betaNext_isCycleOn (H.beta q)).2 (by simp [H.beta_betaNext, hp])
-    (show q ∈ {r | H.beta r = H.beta q} from rfl)).exists_nat_pow_eq
+  exact Function.minimalPeriod_pos_of_mem_periodicPts (H.betaNext.injective.mem_periodicPts q)
+
+include hp in
+/-- Every point `q` of `α ∩ β` lies on the cycle of the successor along its `β`-curve through the
+point after the chosen point of that curve. -/
+private theorem sameCycle_betaNext_pushOffStart (q : Point) :
+    H.betaNext.SameCycle (H.betaNext (p (H.beta q))) q :=
+  H.sameCycle_betaNext_of_beta_eq (by simp [hp])
 
 variable (H p) in
-open scoped Classical in
 /-- The position of a point `q` of `α ∩ β` along its `β`-curve `βⱼ`: the number of steps forward
-along `βⱼ` from the point after the chosen point `p j` to `q`. The chosen point has the largest
-position on its curve (`TauCeti.HeegaardRegionSystem.pushOffBetaPosition_le`). -/
+along `βⱼ` from the point after the chosen point `p j` to `q`, read off the enumeration
+`Equiv.Perm.cycleIterateEquiv` of the cycle of `βⱼ` from that point. The chosen point has the
+largest position on its curve (`TauCeti.HeegaardRegionSystem.pushOffBetaPosition_le`). -/
 noncomputable def pushOffBetaPosition (q : Point) : ℕ :=
-  Nat.find (exists_pow_betaNext_apply_betaNext_eq hp q)
+  (H.betaNext.cycleIterateEquiv _ (minimalPeriod_betaNext_pos _)).symm
+    ⟨q, sameCycle_betaNext_pushOffStart hp q⟩
 
-open scoped Classical in
+/-- Going forward along its `β`-curve from the point after the chosen point, a point is reached
+after as many steps as its position. -/
 theorem pow_pushOffBetaPosition_apply (q : Point) :
-    (H.betaNext ^ H.pushOffBetaPosition p hp q) (H.betaNext (p (H.beta q))) = q :=
-  Nat.find_spec (exists_pow_betaNext_apply_betaNext_eq hp q)
+    (H.betaNext ^ H.pushOffBetaPosition p hp q) (H.betaNext (p (H.beta q))) = q := by
+  have h := congrArg Subtype.val ((H.betaNext.cycleIterateEquiv _
+    (minimalPeriod_betaNext_pos _)).apply_symm_apply ⟨q, sameCycle_betaNext_pushOffStart hp q⟩)
+  rwa [Equiv.Perm.cycleIterateEquiv_apply_val, ← Equiv.Perm.coe_pow] at h
 
-open scoped Classical in
+/-- The position of `q` is at most any number of steps leading to `q` from the point after the
+chosen point: both agree modulo the length of the cycle, and the position is below it. -/
 theorem pushOffBetaPosition_le_of_pow_eq {q : Point} {k : ℕ}
-    (hk : (H.betaNext ^ k) (H.betaNext (p (H.beta q))) = q) : H.pushOffBetaPosition p hp q ≤ k :=
-  Nat.find_min' _ hk
+    (hk : (H.betaNext ^ k) (H.betaNext (p (H.beta q))) = q) : H.pushOffBetaPosition p hp q ≤ k := by
+  set a := H.betaNext (p (H.beta q))
+  have hlt : H.pushOffBetaPosition p hp q < Function.minimalPeriod H.betaNext a := Fin.isLt _
+  have h : H.betaNext^[k % Function.minimalPeriod H.betaNext a] a =
+      H.betaNext^[H.pushOffBetaPosition p hp q] a := by
+    rw [Function.iterate_mod_minimalPeriod_eq, ← Equiv.Perm.coe_pow, hk, ← Equiv.Perm.coe_pow,
+      pow_pushOffBetaPosition_apply]
+  rw [← (Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
+    (Nat.mod_lt _ (minimalPeriod_betaNext_pos a)) hlt).1 h]
+  exact Nat.mod_le _ _
 
 /-- Two points of the same `β`-curve with the same position are equal. -/
 theorem eq_of_pushOffBetaPosition_eq {q q' : Point} (h : H.beta q = H.beta q')
@@ -128,11 +150,13 @@ theorem eq_of_pushOffBetaPosition_eq {q q' : Point} (h : H.beta q = H.beta q')
   rw [h, h'] at e
   exact e.symm.trans (pow_pushOffBetaPosition_apply hp q')
 
-open scoped Classical in
 /-- The point after the chosen point is the only point of position zero. -/
 theorem pushOffBetaPosition_eq_zero_iff {q : Point} :
     H.pushOffBetaPosition p hp q = 0 ↔ p (H.beta q) = H.betaNext.symm q := by
-  rw [pushOffBetaPosition, Nat.find_eq_zero, pow_zero, Perm.one_apply, Equiv.eq_symm_apply]
+  rw [Equiv.eq_symm_apply]
+  refine ⟨fun h => ?_, fun h => Nat.le_zero.1 (pushOffBetaPosition_le_of_pow_eq hp ?_)⟩
+  · simpa [h] using pow_pushOffBetaPosition_apply hp q
+  · rw [pow_zero, Perm.one_apply, h]
 
 /-- Going one step forward along a `β`-curve increases the position by one, except from the chosen
 point. -/
@@ -269,18 +293,28 @@ private theorem eulerMeasure_pushOffTriple {χ : Region ⊕ (Point ⊕ Fin n × 
     (hχ : ∀ q, χ (.inr (.inl q)) = 1) (hinl : ∀ r, D (.inl r) = 0)
     (hθ : ∀ y, D (.inr (.inr y)) = 0) :
     (H.pushOffTriple p hp).eulerMeasure χ D = (∑ j, D (.inr (.inl (p j))) : ℤ) / 4 := by
-  have hsum := sum_pushOffBetaNext_symm_pushOffTriple (hp := hp) hθ
-  have hsum' : ∑ q, (D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) : ℚ) =
+  have hsum : ∑ q, (D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) : ℚ) =
       ∑ q, (D (.inr (.inl q)) : ℚ) - ∑ j, (D (.inr (.inl (p j))) : ℚ) := by
-    exact_mod_cast hsum
-  rw [HeegaardTripleRegionSystem.eulerMeasure_apply]
-  simp only [alphaBetaPointMeasure_pushOffTriple hinl, alphaGammaPointMeasure_pushOffTriple hinl,
-    betaGammaPointMeasure_pushOffTriple hinl hθ, Fintype.sum_sum_type, Fintype.sum_prod_type,
-    Fin.sum_univ_two, hinl, hθ, hχ, Int.cast_add, Int.cast_zero, Int.cast_one, mul_zero, one_mul,
-    sum_const_zero, zero_add, add_zero, ← sum_div, sum_add_distrib, Int.cast_sum]
-  simp only [Fin.isValue, ↓reduceIte, one_ne_zero]
-  rw [← sum_div, hsum']
-  simp only [sum_const_zero]
+    exact_mod_cast sum_pushOffBetaNext_symm_pushOffTriple (hp := hp) hθ
+  -- Each of the four sums in the Euler measure, in terms of the pieces next to the points.
+  have hr : ∑ r, (χ r : ℚ) * D r = ∑ q, (D (.inr (.inl q)) : ℚ) := by
+    simp [Fintype.sum_sum_type, hinl, hθ, hχ]
+  have hab : ∑ q, (H.pushOffTriple p hp).alphaBetaPointMeasure D q =
+      (∑ q, (D (.inr (.inl q)) : ℚ) +
+        ∑ q, (D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) : ℚ)) / 4 := by
+    rw [Fintype.sum_congr _ _ (alphaBetaPointMeasure_pushOffTriple hinl)]
+    simp [← sum_div, sum_add_distrib]
+  have hag : ∑ q, (H.pushOffTriple p hp).alphaGammaPointMeasure D q =
+      (∑ q, (D (.inr (.inl q)) : ℚ) +
+        ∑ q, (D (.inr ((H.pushOffBetaNext p hp).symm (.inl q))) : ℚ)) / 4 := by
+    rw [Fintype.sum_congr _ _ (alphaGammaPointMeasure_pushOffTriple hinl)]
+    simp [← sum_div, sum_add_distrib]
+  have hbg : ∑ y, (H.pushOffTriple p hp).betaGammaPointMeasure D y =
+      (∑ j, (D (.inr (.inl (p j))) : ℚ)) / 4 := by
+    rw [Fintype.sum_congr _ _ (betaGammaPointMeasure_pushOffTriple hinl hθ)]
+    simp [Fintype.sum_prod_type, ← sum_div]
+  rw [HeegaardTripleRegionSystem.eulerMeasure_apply, hr, hab, hbg, hag, hsum]
+  push_cast
   ring
 
 end Measure
@@ -432,11 +466,9 @@ theorem maslovIndex_pushOffSmallTriangle [Fintype Point] [Fintype Region]
       ((H.pushOffTriple p hp).alphaBeta.point x i))) + H.pushOffSmallTriangle x
         (.inr ((H.pushOffBetaNext p hp).symm
           (.inl ((H.pushOffTriple p hp).alphaBeta.point x i))))) : ℤ) : ℚ) / 4 = 1 / 4 := by
-    rw [pushOffSmallTriangle_add_of_generatorChain_eq_one]
-    · simp
-    · rw [HeegaardIntersectionSystem.generatorChain_apply]
-      simp only [HeegaardIntersectionSystem.point_apply, HeegaardIntersectionSystem.alpha_coe,
-        ↓reduceIte]
+    rw [pushOffSmallTriangle_add_of_generatorChain_eq_one
+      (HeegaardIntersectionSystem.generatorChain_point _ _ i)]
+    simp
   -- The Euler measure and the point measures at `x` and at `x'` are each `n / 4`, and the
   -- intersection number `∂_β D · ∂_γ D` is `-n / 4`.
   rw [HeegaardTripleRegionSystem.maslovIndex_apply, eulerMeasure_pushOffTriple hχ hinl hθ,
@@ -444,8 +476,8 @@ theorem maslovIndex_pushOffSmallTriangle [Fintype Point] [Fintype Region]
     HeegaardTripleRegionSystem.alphaBetaGeneratorPointMeasure_apply,
     HeegaardTripleRegionSystem.alphaGammaGeneratorPointMeasure_apply, hx']
   simp only [alphaBetaPointMeasure_pushOffTriple hinl, alphaGammaPointMeasure_pushOffTriple hinl,
-    hpt, pushOffSmallTriangle_inr_inl_self]
-  simp
+    hpt, pushOffSmallTriangle_inr_inl_self, one_pow, sum_const, card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one, Int.cast_natCast]
   ring
 
 /-- **The small triangle is counted by the hat triangle map**: it is a nonnegative triangle domain
@@ -462,7 +494,8 @@ theorem pushOffSmallTriangle_mem_hatTriangleDomains [Fintype Point] [Fintype Reg
 
 /-- **Uniqueness of the small triangle.** When `H` is weakly admissible, the small triangle of `x`
 is the only nonnegative triangle domain with corners `x`, `Θ`, `x'` and multiplicity zero at every
-basepoint, whatever its Maslov index. -/
+basepoint, whatever its Maslov index. The proof follows the annulus argument of
+`TauCeti.HeegaardRegionSystem.weaklyAdmissible_pushOffTriple_iff`. -/
 theorem eq_pushOffSmallTriangle_of_isTriangleDomain (hH : H.WeaklyAdmissible)
     (hx' : (H.pushOffTriple p hp).alphaGamma.point x' = (H.pushOffTriple p hp).alphaBeta.point x)
     {D : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
@@ -472,27 +505,14 @@ theorem eq_pushOffSmallTriangle_of_isTriangleDomain (hH : H.WeaklyAdmissible)
   have hP : D - H.pushOffSmallTriangle x ∈ (H.pushOffTriple p hp).triplyPeriodicDomains :=
     (isTriangleDomain_pushOffSmallTriangle hx').sub_mem_triplyPeriodicDomains_iff.2
       ⟨hD, fun z => by simpa using hz z⟩
-  have hinl : (D - H.pushOffSmallTriangle x) ∘ Sum.inl = 0 :=
-    weaklyAdmissible_iff.1 hH _
-      (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP)
-      fun r => by simpa using hD₀ (.inl r)
   -- The difference is a periodic domain of `H` plus thin annuli, and the periodic domain of `H`
-  -- is nonnegative, so it vanishes.
-  have hdec := eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple hP
-  rw [hinl] at hdec
-  -- The coefficient of the `j`-th annulus is the multiplicity of `D` on the piece starting at
-  -- `θⱼ¹` and minus that on the bigon starting at `θⱼ⁰`, so it vanishes.
-  have hc (j : Fin n) :
-      (H.pushOffTriple p hp).gammaBoundary (D - H.pushOffSmallTriangle x) (.inl (j, 1)) = 0 := by
-    have h₀ := congrFun hdec (.inr (.inr (j, 0)))
-    have h₁ := congrFun hdec (.inr (.inr (j, 1)))
-    simp only [Pi.add_apply, Function.comp_apply, Pi.zero_apply, zero_add, Pi.sub_apply,
-      pushOffSmallTriangle_inr_inr, sub_zero, sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_zero,
-      sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one] at h₀ h₁
-    have hn₀ : 0 ≤ D (.inr (.inr (j, 0))) := hD₀ _
-    have hn₁ : 0 ≤ D (.inr (.inr (j, 1))) := hD₀ _
-    linarith
-  exact sub_eq_zero.1 (by simpa [hc] using hdec)
+  -- is nonnegative, so it vanishes; nonnegativity of `D` on the bigons and on the pieces
+  -- starting at the points `θⱼ¹` then kills the annuli.
+  refine sub_eq_zero.1 (eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple hP
+    (weaklyAdmissible_iff.1 hH _
+      (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP)
+      fun r => by simpa using hD₀ (.inl r)) (fun j => ?_) fun j => ?_) <;>
+    simpa using hD₀ _
 
 /-- **The hat triangle domains from `x ⊗ Θ` to `x'`.** When `H` is weakly admissible and the pieces
 of the thin regions are disks, the only domain counted by the hat triangle map of the push-off
