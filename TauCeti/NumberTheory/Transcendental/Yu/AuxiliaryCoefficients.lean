@@ -171,8 +171,9 @@ private theorem exists_intCast_eq_lcmUpto_pow_mul_and_abs_le (b : Option ι → 
   rw [Int.cast_mul, Int.cast_prod, abs_mul, abs_prod]
   have hc₁' : |(c₁ : ℝ)| ≤
       Θ ^ τ none * (Real.exp 1 * (2 + S / (L₁ + 1))) ^ ((L₁ + 1) * (L₀ + 1)) := by
-    rw [← Rat.cast_intCast, hc₁, Rat.cast_mul, abs_mul, Rat.cast_pow, abs_pow, Rat.cast_intCast,
-      Int.cast_natCast, Nat.abs_cast]
+    rw [← Rat.cast_intCast, hc₁]
+    simp only [Rat.cast_mul, Rat.cast_pow, Int.cast_natCast, Rat.cast_natCast, abs_mul, abs_pow,
+      Nat.abs_cast]
     exact mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) hΘ _)
       (abs_eval_hasseDeriv_le hl₁ hl₀ hs _) (abs_nonneg _)
       (pow_nonneg ((Nat.cast_nonneg _).trans hΘ) _)
@@ -444,22 +445,33 @@ private theorem exists_ne_zero_sum_aeval_monomial_mul_eq_zero {K J : Type*} [Fie
     Real.exp (∑ j, ((N * S * L j + M : ℕ) : ℝ) * V j)
   have hX₀ : 1 ≤ X₀ := one_le_rowBound (Nat.mul_pos hD (by positivity)) hC hV _
   have hlt := card_lt_card_unknowns (L₀ := L₀) (L := L) hG₀ r hc₀ hcount
-  obtain ⟨y, hy0, hyeq, hybd⟩ := exists_ne_zero_int_sum_aeval_mul_eq_zero_abs_le (X := X₀)
-    (fun (i : 𝒞₀ × J) (e : ↥(𝒮 ×ˢ orders T)) ↦ MvPolynomial.monomial
+  set P : 𝒞₀ × J → ↥(𝒮 ×ˢ orders T) → MvPolynomial (Option (Option ι)) ℤ := fun i e ↦
+    MvPolynomial.monomial
       (Finsupp.equivFunOnFinite.symm (exponent (e₀ i.2) (k i.2) a G₀ N r i.1.val.2.2 e.val.1))
-      (c i.1.val e.val.1 e.val.2))
+      (c i.1.val e.val.1 e.val.2)
+  -- The length of each row: `D · #𝒞₀` monomials with coefficients bounded by `C`.
+  have hlen (e : ↥(𝒮 ×ˢ orders T)) : ∑ i, ∑ t ∈ (P i e).support, |((P i e).coeff t : ℝ)| ≤
+      ((finrank ℚ K * ((L₁ + 1) * (L₀ + 1) * ∏ j, (L j + 1)) : ℕ) : ℝ) * C := by
+    obtain ⟨hs, hτ⟩ := mem_product.1 e.property
+    refine (sum_sum_abs_coeff_monomial_le _ _ fun i ↦ hc _ i.1.property _ hs _ hτ).trans
+      (mul_le_mul_of_nonneg_right ?_ (zero_le_one.trans hC))
+    rw [Fintype.card_prod, Fintype.card_coe, hJ, mul_comm]
+    exact_mod_cast Nat.mul_le_mul_left _ (card_unknowns_le G₀ r L₁ L₀ L)
+  -- The height factor of each row, where `α₀` contributes nothing.
+  have hht (E₀ : ℕ) : ∏ o : Option (Option ι), absMulHeight₁ (o.elim α₀ α) ^
+      o.elim E₀ (fun j ↦ N * S * L j + M) ≤ Real.exp (∑ j, ((N * S * L j + M : ℕ) : ℝ) * V j) :=
+    prod_absMulHeight₁_pow_le hα₀ α hV _ _
+  have hrow (e : ↥(𝒮 ×ˢ orders T)) :
+      (∑ i, ∑ t ∈ (P i e).support, |((P i e).coeff t : ℝ)|) *
+        ∏ o : Option (Option ι), absMulHeight₁ (o.elim α₀ α) ^
+          o.elim (univ.sup e₀ + a * (∑ j, r j * L j) * S) (fun j ↦ N * S * L j + M) ≤ X₀ :=
+    mul_le_mul (hlen e) (hht _)
+      (prod_nonneg fun o _ ↦ pow_nonneg (zero_le_one.trans (one_le_absMulHeight₁ _)) _)
+      (by positivity)
+  obtain ⟨y, hy0, hyeq, hybd⟩ := exists_ne_zero_int_sum_aeval_mul_eq_zero_abs_le (X := X₀) P
     (fun i e ↦ degreeOf_monomial_exponent_le (le_sup (f := e₀) (mem_univ i.2)) (hk i.2) a G₀ N r
       (mem_unknowns i.1.property).2.2.1 (hS _ (mem_product.1 e.property).1) _)
-    (fun o ↦ o.elim α₀ α) hX₀
-    (fun e ↦ mul_le_mul ((sum_sum_abs_coeff_monomial_le _ _ fun i ↦
-        hc _ i.1.property _ (mem_product.1 e.property).1 _ (mem_product.1 e.property).2).trans
-      (mul_le_mul_of_nonneg_right (by
-        rw [Fintype.card_prod, Fintype.card_coe, hJ, mul_comm]
-        exact_mod_cast Nat.mul_le_mul_left _ (card_unknowns_le G₀ r L₁ L₀ L))
-        (zero_le_one.trans hC)))
-      (prod_absMulHeight₁_pow_le hα₀ α hV _ _)
-      (prod_nonneg fun o _ ↦ pow_nonneg (zero_le_one.trans (one_le_absMulHeight₁ _)) _)
-      (by positivity))
+    (fun o ↦ o.elim α₀ α) hX₀ hrow
     (by rw [Fintype.card_coe, card_product, Fintype.card_prod, Fintype.card_coe, hJ,
           mul_comm (finrank ℚ K)]
         exact Nat.mul_lt_mul_of_pos_right hlt hD)
@@ -579,7 +591,7 @@ theorem exists_auxiliaryCoefficients (hJ : Fintype.card J = finrank ℚ K) {α�
           rw [mul_sum, map_sum]
           refine sum_congr rfl fun i _ ↦ ?_
           have hc := congrArg (Rat.cast : ℚ → K) (hcI _ i.1.property s hs τ (mem_orders.2 hτ)).1
-          rw [Rat.cast_intCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast] at hc
+          push_cast at hc
           simp only [i.1.property, ↓reduceDIte, Subtype.coe_eta, Prod.mk.eta]
           exact coefficient_eq α hζ N r _ (mem_unknowns i.1.property).2.2.2 _ _ s
             (pow_ne_zero _ (Nat.cast_ne_zero.2 (Nat.lcmUpto_pos _).ne')) hc _

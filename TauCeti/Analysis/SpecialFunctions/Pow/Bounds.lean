@@ -923,8 +923,7 @@ theorem one_add_div_pow_le_one_add_div_pow {u : ℝ} (hu : 0 ≤ u) {p q : ℕ} 
   · simpa using one_le_pow₀ (le_add_of_nonneg_right (by positivity : 0 ≤ u / q))
   have hp' : (0 : ℝ) < p := Nat.cast_pos.2 hp
   have h := rpow_neg_one_add_div_le hu hp' (Nat.cast_le.2 hpq)
-  rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity), Real.rpow_natCast,
-    Real.rpow_natCast] at h
+  simp only [Real.rpow_neg_natCast, zpow_neg, zpow_natCast] at h
   exact (inv_le_inv₀ (by positivity) (by positivity)).1 h
 
 end TauCeti
