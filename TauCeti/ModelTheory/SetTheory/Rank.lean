@@ -17,7 +17,8 @@ written as a von Neumann ordinal, is defined by the `∈`-recursion
 (`ZFSet.toZFSet_rank_eq_union_sUnion`). The step `C ↦ C ∪ ⋃₀ C` of this recursion is definable
 over every transitive set, and a transitive model of ZF is closed under it, so by the internal
 recursion theorem `ZFSet.IsTransitive.apply_mem_of_recursion` the model contains the rank of each
-of its elements, and the graph of the rank is definable over `M`.
+of its elements, and the graph of the rank is definable over `M`; hence so is the comparison
+`rank x ≤ rank y` of ranks (`ZFSet.IsTransitive.definable_rank_le`).
 
 This identifies the ordinals of `M`: they are exactly the ordinals smaller than the rank of `M`
 (`ZFSet.IsTransitive.toZFSet_mem_iff`), that is, the ordinals of `M` form the von Neumann ordinal
@@ -52,6 +53,7 @@ than `x`. Being a name code for a forcing notion coded in `M` is such a predicat
 * `ZFSet.IsTransitive.toZFSet_rank_mem`: a transitive model of ZF contains the rank of each of
   its elements.
 * `ZFSet.IsTransitive.definable_eq_toZFSet_rank`: the graph of the rank is definable over it.
+* `ZFSet.IsTransitive.definable_rank_le`: so is the comparison of ranks.
 * `ZFSet.IsTransitive.toZFSet_mem_iff`, `ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`,
   `ZFSet.IsTransitive.sep_isOrdinal_eq`: its ordinals are exactly the ordinals smaller than its
   rank.
@@ -123,6 +125,36 @@ theorem IsTransitive.definable_eq_toZFSet_rank :
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = (rank (v 0 : ZFSet.{u})).toZFSet} :=
   hM.definable_eq_apply_of_recursion toZFSet_rank_eq_union_sUnion (definable_eq_union_sUnion hM)
     (fun _ _ _ hC ↦ hM.union_mem hC (hM.sUnion_mem hC))
+
+/-- In a transitive model of ZF, the comparison `rank x ≤ rank y` of the ranks of two of its
+elements is definable over the model. -/
+theorem IsTransitive.definable_rank_le :
+    (Set.univ : Set M).Definable Language.set
+      {v : Fin 2 → M | rank (v 0 : ZFSet.{u}) ≤ rank (v 1 : ZFSet.{u})} := by
+  -- Compare the ranks, which belong to `M`, as von Neumann ordinals.
+  have h₀ : (Set.univ : Set M).Definable Language.set {w : (Fin 2 ⊕ Unit) ⊕ Unit → M |
+      (w (Sum.inl (Sum.inr ())) : ZFSet.{u}) = (rank (w (Sum.inl (Sum.inl 0)) : ZFSet.{u})).toZFSet}
+      := by
+    simpa using hM.definable_eq_toZFSet_rank.preimage_comp
+      ![Sum.inl (Sum.inl 0), Sum.inl (Sum.inr ())]
+  have h₁ : (Set.univ : Set M).Definable Language.set {w : (Fin 2 ⊕ Unit) ⊕ Unit → M |
+      (w (Sum.inr ()) : ZFSet.{u}) = (rank (w (Sum.inl (Sum.inl 1)) : ZFSet.{u})).toZFSet} := by
+    simpa using hM.definable_eq_toZFSet_rank.preimage_comp ![Sum.inl (Sum.inl 1), Sum.inr ()]
+  have h := Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : Fin 2 → M) (r : M) ↦
+    ∃ s : M, (r : ZFSet.{u}) = (rank (v 0 : ZFSet.{u})).toZFSet ∧
+      (s : ZFSet.{u}) = (rank (v 1 : ZFSet.{u})).toZFSet ∧ (r : ZFSet.{u}) ⊆ s)
+    (Set.Definable.ofPred_exists (L := Language.set)
+      (h₀.inter (h₁.inter (hM.definable_subset _ _ _))))
+  convert h using 1
+  ext v
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · intro hle
+    exact ⟨⟨_, hM.toZFSet_rank_mem (v 0).prop⟩, ⟨_, hM.toZFSet_rank_mem (v 1).prop⟩, rfl, rfl,
+      Ordinal.toZFSet_subset_toZFSet_iff.2 hle⟩
+  · rintro ⟨r, s, hr, hs, hrs⟩
+    rw [hr, hs] at hrs
+    exact Ordinal.toZFSet_subset_toZFSet_iff.1 hrs
 
 /-- **The ordinals of a transitive model of ZF.** An ordinal belongs to a transitive model `M` of
 ZF, as a von Neumann ordinal, exactly when it is smaller than the rank of `M`. -/
