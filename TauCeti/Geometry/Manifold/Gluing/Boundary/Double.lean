@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
-import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+public import TauCeti.Topology.Constructions.DoubleAlong.Basic
 import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
@@ -30,11 +30,13 @@ Hausdorff and second countable pieces apply to the double directly.
 * `TauCeti.SmoothCollar.isManifold_double`: `D(M)` is a boundaryless `C^k` manifold.
 * `TauCeti.SmoothCollar.contMDiff_double_inl`, `TauCeti.SmoothCollar.isSmoothEmbedding_double_inl`
   (and the `inr` versions): the inclusions are `C^k`, and smooth embeddings when `1 ≤ k`.
+* `TauCeti.BoundaryDouble.homeomorphDoubleAlong`: as a topological space, `D(M)` is the double
+  `TauCeti.DoubleAlong ∂M` of `M` along `∂M`, compatibly with the two inclusions.
 * `TauCeti.BoundaryDouble.inl_eq_inr_iff`: the two inclusions agree exactly on `∂M`.
 * `TauCeti.BoundaryDouble.range_inl_union_range_inr`,
   `TauCeti.BoundaryDouble.range_inl_inter_range_inr`: the two copies of `M` cover `D(M)` and meet
   exactly along `∂M`.
-* `TauCeti.BoundaryDouble.isEmpty`: the double of an empty manifold is empty.
+* The double of an empty manifold is empty, by the `IsEmpty` instance of `BoundaryPushout`.
 
 ## References
 
@@ -97,19 +99,57 @@ theorem range_inl_inter_range_inr :
   rw [Set.image_eq_range]
   exact BoundaryPushout.range_inl_inter_range_inr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))
 
+/-- The attaching maps of the double are both the inclusion of `∂M`. -/
+private theorem seam_eq :
+    BoundaryPushout.seamInl (n := n) M = TopCat.ofHom (ContinuousMap.subtypeVal _) ∧
+      BoundaryPushout.seamInr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)) =
+        TopCat.ofHom (ContinuousMap.subtypeVal _) :=
+  ⟨TopCat.hom_ext (ContinuousMap.ext fun _ ↦ BoundaryPushout.seamInl_apply _),
+    TopCat.hom_ext (ContinuousMap.ext fun _ ↦ BoundaryPushout.seamInr_apply _ _)⟩
+
+variable (n M) in
+/-- The pushout square of the double, with both attaching maps the inclusion of `∂M`. -/
+private theorem isPushout_double :
+    IsPushout (TopCat.ofHom (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).boundary M)))
+      (TopCat.ofHom (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).boundary M)))
+      (pushout.inl (BoundaryPushout.seamInl M)
+        (BoundaryPushout.seamInr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))))
+      (pushout.inr (BoundaryPushout.seamInl M)
+        (BoundaryPushout.seamInr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)))) := by
+  convert IsPushout.of_hasPushout (BoundaryPushout.seamInl M)
+    (BoundaryPushout.seamInr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))) using 1
+  exacts [(seam_eq (n := n) (M := M)).1.symm, (seam_eq (n := n) (M := M)).2.symm]
+
+variable (n M) in
+/-- The double `D(M)` is the topological double of `M` along `∂M`, `TauCeti.DoubleAlong ∂M`,
+by a homeomorphism matching the two inclusions. -/
+noncomputable def homeomorphDoubleAlong :
+    BoundaryDouble n M ≃ₜ DoubleAlong ((𝓡∂ (n + 1)).boundary M) :=
+  TopCat.homeoOfIso <| (isPushout_double n M).isoIsPushout _ _ (IsPushout.of_hasPushout _ _)
+
+/-- The homeomorphism `homeomorphDoubleAlong` matches the first inclusions. -/
+@[simp]
+theorem homeomorphDoubleAlong_inl (x : M) :
+    homeomorphDoubleAlong n M (inl x) = DoubleAlong.inl _ x := by
+  rw [DoubleAlong.inl_eq_pushout_inl]
+  exact ConcreteCategory.congr_hom
+    ((isPushout_double n M).inl_isoIsPushout_hom _ _ (IsPushout.of_hasPushout _ _)) x
+
+/-- The homeomorphism `homeomorphDoubleAlong` matches the second inclusions. -/
+@[simp]
+theorem homeomorphDoubleAlong_inr (x : M) :
+    homeomorphDoubleAlong n M (inr x) = DoubleAlong.inr _ x := by
+  rw [DoubleAlong.inr_eq_pushout_inr]
+  exact ConcreteCategory.congr_hom
+    ((isPushout_double n M).inr_isoIsPushout_hom _ _ (IsPushout.of_hasPushout _ _)) x
+
 /-- A point of the first copy of `M` equals a point of the second copy exactly when the two points
 of `M` coincide and lie on the boundary. -/
 @[simp]
 theorem inl_eq_inr_iff {x y : M} :
     inl (n := n) x = inr y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
-  rw [inl, inr, TopCat.inl_eq_inr_iff_of_isPushout (IsPushout.of_hasPushout _ _)
-    (by rw [BoundaryPushout.coe_seamInl]; exact Subtype.val_injective)]
-  constructor
-  · rintro ⟨z, rfl, rfl⟩
-    rw [BoundaryPushout.seamInl_apply, BoundaryPushout.seamInr_apply]
-    exact ⟨rfl, z.2⟩
-  · rintro ⟨rfl, hx⟩
-    exact ⟨⟨x, hx⟩, BoundaryPushout.seamInl_apply _, BoundaryPushout.seamInr_apply _ _⟩
+  rw [← (homeomorphDoubleAlong n M).injective.eq_iff, homeomorphDoubleAlong_inl,
+    homeomorphDoubleAlong_inr, DoubleAlong.inl_eq_inr_iff]
 
 /-- A point of the second copy of `M` equals a point of the first copy exactly when the two points
 of `M` coincide and lie on the boundary. -/
@@ -127,12 +167,6 @@ theorem inl_inj {x y : M} : inl (n := n) x = inl y ↔ x = y :=
 @[simp]
 theorem inr_inj {x y : M} : inr (n := n) x = inr y ↔ x = y :=
   isClosedEmbedding_inr.injective.eq_iff
-
-/-- The double of an empty manifold is empty. -/
-instance isEmpty [IsEmpty M] : IsEmpty (BoundaryDouble n M) := by
-  refine ⟨fun z ↦ ?_⟩
-  have := range_inl_union_range_inr (n := n) (M := M) ▸ Set.mem_univ z
-  rcases this with ⟨x, -⟩ | ⟨x, -⟩ <;> exact (IsEmpty.false x).elim
 
 end BoundaryDouble
 

@@ -49,6 +49,7 @@ diffeomorphisms of glued smooth manifolds.
 * `TauCeti.BoundaryPushout.t2Space_iff`, `TauCeti.BoundaryPushout.compactSpace_iff` and
   `TauCeti.BoundaryPushout.secondCountableTopology_iff`: the pushout is Hausdorff, compact or
   second countable exactly when both pieces are; the corresponding instances are registered.
+* The `IsEmpty` instance: gluing empty pieces gives an empty space.
 * The `ConnectedSpace` instance: gluing connected pieces along nonempty boundaries gives a
   connected space.
 -/
@@ -216,6 +217,14 @@ theorem secondCountableTopology_iff :
       SecondCountableTopology M ∧ SecondCountableTopology N :=
   ⟨fun _ ↦ ⟨(isClosedEmbedding_inl e).isEmbedding.secondCountableTopology,
     (isClosedEmbedding_inr e).isEmbedding.secondCountableTopology⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+
+/-- Gluing two empty manifolds gives an empty space. -/
+instance [IsEmpty M] [IsEmpty N] : IsEmpty (BoundaryPushout e) := by
+  refine ⟨fun z ↦ ?_⟩
+  have := TauCeti.TopCat.range_union_range_of_isPushout
+    (IsPushout.of_hasPushout (seamInl M) (seamInr e)) ▸ mem_univ z
+  obtain ⟨x, -⟩ | ⟨x, -⟩ := this
+  exacts [IsEmpty.false x, IsEmpty.false x]
 
 /-- Gluing two connected manifolds along nonempty boundaries gives a connected space. -/
 instance [Nonempty ((𝓡∂ (n + 1)).boundary M)] [PreconnectedSpace M] [PreconnectedSpace N] :
