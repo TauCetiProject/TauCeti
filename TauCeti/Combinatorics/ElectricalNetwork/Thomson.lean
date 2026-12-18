@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Combinatorics.ElectricalNetwork.Flow
-import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
-import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Thomson's principle between sets of vertices
@@ -47,75 +45,11 @@ open Finset
 
 namespace TauCeti.ElectricalNetwork
 
-variable {V : Type*} [Fintype V] (N : ElectricalNetwork V)
-
-/-- A unit flow from `A` to `B` obeys Kirchhoff's node law off the terminals and sends a total
-of one unit out of `A`. Only the total divergence on `A` is prescribed. -/
-structure IsUnitFlowBetween (A B : Finset V) (θ : V → V → ℝ) : Prop where
-  /-- Reversing an ordered pair reverses the flow. -/
-  antisymm : ∀ x y, θ x y = -θ y x
-  /-- Pairs of zero conductance carry no flow. -/
-  support : ∀ x y, N.cond x y = 0 → θ x y = 0
-  /-- No current is created or lost away from the terminals. -/
-  node : ∀ x, x ∉ A → x ∉ B → ∑ y, θ x y = 0
-  /-- One unit of current leaves the source set. -/
-  strength : ∑ x ∈ A, ∑ y, θ x y = 1
-
-variable {N} {A B : Finset V} {θ : V → V → ℝ}
-
-/-- Unit flows between singletons are exactly the usual two-terminal unit flows. -/
-@[simp]
-theorem isUnitFlowBetween_singleton {a z : V} :
-    N.IsUnitFlowBetween {a} {z} θ ↔ N.IsUnitFlow a z θ := by
-  constructor
-  · intro h
-    refine ⟨h.antisymm, h.support, fun x hx => ?_, by simpa using h.strength⟩
-    exact h.node x (by simp_all) (by simp_all)
-  · intro h
-    refine ⟨h.antisymm, h.support, fun x hx hz => ?_, by simpa using h.strength⟩
-    exact h.node x (by simp_all)
-
-namespace IsUnitFlowBetween
-
-/-- For disjoint terminals the total divergence over the sink set is minus one. -/
-theorem sum_eq_neg_one (hθ : N.IsUnitFlowBetween A B θ) (hAB : Disjoint A B) :
-    ∑ x ∈ B, ∑ y, θ x y = -1 := by
-  classical
-  have htotal := univ.sum_sum_eq_zero_of_diag
-    (fun x _ => CharZero.eq_neg_self_iff.mp (hθ.antisymm x x))
-    (fun x _ y _ _ => by rw [hθ.antisymm x y, neg_add_cancel])
-  rw [← sum_subset (subset_univ (A ∪ B)) fun x _ hx => ?_, sum_union hAB, hθ.strength] at htotal
-  · exact eq_neg_of_add_eq_zero_right htotal
-  · rw [mem_union, not_or] at hx
-    exact hθ.node x hx.1 hx.2
-
-/-- Negating a unit flow between disjoint sets exchanges source and sink. -/
-theorem neg (hθ : N.IsUnitFlowBetween A B θ) (hAB : Disjoint A B) :
-    N.IsUnitFlowBetween B A (-θ) where
-  antisymm x y := by simp [hθ.antisymm x y]
-  support x y hc := by simp [hθ.support x y hc]
-  node x hx hy := by simp [sum_neg_distrib, hθ.node x hy hx]
-  strength := by simp [sum_neg_distrib, hθ.sum_eq_neg_one hAB]
-
-/-- Pairing a unit flow with the differences of a potential with boundary values one and
-zero gives twice the unit drop, since both orientations of each edge occur. -/
-theorem sum_mul_sub (hθ : N.IsUnitFlowBetween A B θ) {f : V → ℝ}
-    (hA : ∀ x ∈ A, f x = 1) (hB : ∀ x ∈ B, f x = 0) :
-    ∑ x, ∑ y, θ x y * (f x - f y) = 2 := by
-  have hdiv : ∑ x, f x * ∑ y, θ x y = 1 := by
-    rw [← sum_subset (subset_univ A) fun x _ hx => ?_]
-    · exact (sum_congr rfl fun x hx => by rw [hA x hx, one_mul]).trans hθ.strength
-    · by_cases hxB : x ∈ B
-      · rw [hB x hxB, zero_mul]
-      · rw [hθ.node x hx hxB, mul_zero]
-  have hswap := univ.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm
-    (fun x _ y _ => hθ.antisymm x y) f
-  simp only [mul_sub, sum_sub_distrib, hswap, ← sum_mul]
-  norm_num [mul_comm (∑ y, θ _ y), hdiv]
+variable {V : Type*} [Fintype V] {N : ElectricalNetwork V} {A B : Finset V} {θ : V → V → ℝ}
 
 /-- The energy of the difference between a unit flow and the current driven by a potential
 with boundary values one and zero, scaled by `t`. -/
-theorem flowEnergy_sub (hθ : N.IsUnitFlowBetween A B θ) {f : V → ℝ}
+theorem IsUnitFlowBetween.flowEnergy_sub (hθ : N.IsUnitFlowBetween A B θ) {f : V → ℝ}
     (hA : ∀ x ∈ A, f x = 1) (hB : ∀ x ∈ B, f x = 0) (t : ℝ) :
     N.flowEnergy (θ - fun x y => t * (N.cond x y * (f x - f y))) =
       N.flowEnergy θ + t ^ 2 * N.dirichletEnergy f - 2 * t := by
@@ -130,8 +64,6 @@ theorem flowEnergy_sub (hθ : N.IsUnitFlowBetween A B θ) {f : V → ℝ}
   simp only [flowEnergy_def, dirichletEnergy_def, Pi.sub_apply, hedge, sum_sub_distrib,
     sum_add_distrib, ← mul_sum, hθ.sum_mul_sub hA hB]
   ring
-
-end IsUnitFlowBetween
 
 variable [MeasurableSpace V] [MeasurableSingletonClass V]
 
