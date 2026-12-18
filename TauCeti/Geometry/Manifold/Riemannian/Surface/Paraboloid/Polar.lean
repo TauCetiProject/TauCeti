@@ -35,7 +35,8 @@ namespace TauCeti
 @[simp]
 theorem SurfaceOfRevolution.profileSpeedSq_id_sq (v : ℝ) :
     SurfaceOfRevolution.profileSpeedSq id (· ^ 2) v = 1 + 4 * v ^ 2 := by
-  simp [SurfaceOfRevolution.profileSpeedSq_def]
+  simp only [SurfaceOfRevolution.profileSpeedSq_def, deriv_id', one_pow, differentiableAt_fun_id,
+    deriv_fun_pow, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, deriv_id'', mul_one]
   ring
 
 namespace Manifold
@@ -49,7 +50,9 @@ theorem paraboloidGraph_polar (θ r : ℝ) :
   fin_cases i
   · simp
   · simp
-  · simp [paraboloidGraph_apply]
+  · simp only [paraboloidGraph_apply, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one, Fin.reduceFinMk, Matrix.cons_val,
+      SurfaceOfRevolution.parametrization_apply_two]
     linear_combination r ^ 2 * Real.cos_sq_add_sin_sq θ
 
 /-- **The paraboloid metric in polar coordinates.** The metric induced by the Cartesian graph of

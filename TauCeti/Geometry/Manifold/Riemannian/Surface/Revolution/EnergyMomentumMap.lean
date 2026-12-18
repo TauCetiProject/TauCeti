@@ -21,9 +21,9 @@ the point `(u, v)`, and Clairaut's angular momentum `L = f(v)² w₁`. Their mom
 Its level sets reduce the geodesic equations to an equation for the meridional coordinate `v`
 alone. On the level set `{E = E₀, L = a}` the meridional velocity satisfies
 `f(v)² (f'(v)² + g'(v)²) w₂² = 2 E₀ f(v)² − a²`
-(`TauCeti.SurfaceOfRevolution.sq_mul_profileSpeedSq_mul_sq_eq_of_geodesicEnergyMomentumMap_eq`),
-and along a geodesic of momentum `a` the meridional geodesic equation becomes
-`v'' = f'(v) a² / (f(v)³ (f'² + g'²)) − (f' f'' + g' g'') / (f'² + g'²) · (v')²`
+(`TauCeti.SurfaceOfRevolution.sq_mul_profileSpeedSq_mul_sq_eq_of_geodesicEnergyMomentumMap_eq`).
+The second-order meridional equation of a geodesic of momentum `a` needs only the momentum, so it
+sits with the geodesic equations
 (`TauCeti.SurfaceOfRevolution.derivWithin_derivWithin_snd_eq_of_isGeodesicCurveOn`).
 
 ## Main declarations
@@ -133,31 +133,6 @@ theorem geodesicEnergyMomentumMap_eq_of_isGeodesicCurveOn (hc : IsPreconnected s
     ← inner_curveVelocityWithin_self_eq_metric hmetric (hγ.mdifferentiableOn b hb)
       (hγ.uniqueDiffOn b hb),
     hγ.inner_curveVelocityWithin_self_eq hc ha hb]
-
-/-- **The meridional geodesic equation with the angular velocity eliminated.** Along a geodesic
-whose Clairaut angular momentum is `a` at the parameter `t`, the meridional coordinate `v` satisfies
-`v'' = f'(v) a² / (f(v)³ (f'(v)² + g'(v)²)) − (f' f'' + g' g'')(v) / (f'(v)² + g'(v)²) · (v')²`
-there. -/
-theorem derivWithin_derivWithin_snd_eq_of_isGeodesicCurveOn (hγ : IsGeodesicCurveOn IP γ s)
-    {t a : ℝ} (ht : t ∈ s)
-    (hL : angularMomentum f (γ t).val.2 (derivWithin (fun r ↦ (γ r).val) s t).1 = a) :
-    (derivWithin (derivWithin (fun r ↦ (γ r).val) s) s t).2 =
-      deriv f (γ t).val.2 * a ^ 2 / (f (γ t).val.2 ^ 3 * profileSpeedSq f g (γ t).val.2) -
-        (deriv f (γ t).val.2 * deriv (deriv f) (γ t).val.2 +
-            deriv g (γ t).val.2 * deriv (deriv g) (γ t).val.2) /
-          profileSpeedSq f g (γ t).val.2 * (derivWithin (fun r ↦ (γ r).val) s t).2 ^ 2 := by
-  obtain ⟨hr, hP⟩ := radius_ne_zero_and_profileSpeedSq_pos hmetric (γ t)
-  have h := (((isGeodesicCurveOn_iff hmetric hf hg hγ.uniqueDiffOn).1 hγ).2 t ht).2
-  rw [angularMomentum_def] at hL
-  subst hL
-  have hu : deriv f (γ t).val.2 *
-        (f (γ t).val.2 ^ 2 * (derivWithin (fun r ↦ (γ r).val) s t).1) ^ 2 /
-        (f (γ t).val.2 ^ 3 * profileSpeedSq f g (γ t).val.2) =
-      f (γ t).val.2 * deriv f (γ t).val.2 / profileSpeedSq f g (γ t).val.2 *
-        (derivWithin (fun r ↦ (γ r).val) s t).1 ^ 2 := by
-    field_simp
-  rw [hu]
-  linear_combination h
 
 end NativeMetric
 

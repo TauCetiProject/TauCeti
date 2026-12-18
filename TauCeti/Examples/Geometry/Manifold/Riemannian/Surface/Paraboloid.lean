@@ -12,7 +12,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 # Examples: the paraboloid metric and radial equation in polar coordinates
 
 Checks of the polar metric and the radial equations of the geodesics of the paraboloid
-`z = x² + y²` (RiemannianGeometry roadmap, R5a.3).
+`z = x² + y²`.
 
 * The graph point `F(1, 0) = (1, 0, 1)` (`TauCeti.ParaboloidCheck.paraboloidGraph_one_zero`) has
   polar coordinates `(θ, r) = (0, 1)`. There the radial unit coordinate vector has metric square
@@ -86,10 +86,15 @@ theorem metric_flat_radial : metric id (fun _ ↦ 0) (0, 1) (0, 1) (0, 1) = 1 :=
 def polarDomain : Opens P :=
   ⟨{p | 0 < p.2}, isOpen_lt continuous_const continuous_snd⟩
 
+/-- A point lies in the polar domain exactly when its radial coordinate is positive. -/
+@[simp]
+theorem mem_polarDomain {p : P} : p ∈ polarDomain ↔ 0 < p.2 :=
+  Iff.rfl
+
 /-- The analytic metric `r² dθ² + (1 + 4r²) dr²` induced by the paraboloid on the polar domain. -/
 def polarMetric : ContMDiffRiemannianMetric IP ω P (fun p : polarDomain ↦ TangentSpace IP p) :=
   riemannianMetric (f := id) (g := (· ^ 2)) polarDomain (fun _ ↦ contDiffAt_id)
-    (fun _ ↦ by fun_prop) (fun p ↦ (show 0 < p.val.2 from p.property).ne')
+    (fun _ ↦ by fun_prop) (fun p ↦ (mem_polarDomain.1 p.property).ne')
     (fun p ↦ by rw [profileSpeedSq_id_sq]; positivity)
 
 /-- The metric of the polar domain is the revolution metric of the profile `v ↦ (v, v²)`. -/
@@ -114,7 +119,7 @@ theorem derivWithin_snd_eq_zero_iff_of_level_one {γ : ℝ → polarDomain} {s :
     (derivWithin (fun r ↦ (γ r).val) s t).2 = 0 ↔ (γ t).val.2 = 1 := by
   let : RiemannianBundle (fun p : polarDomain ↦ TangentSpace IP p) :=
     ⟨polarMetric.toRiemannianMetric⟩
-  have hr : 0 < (γ t).val.2 := (γ t).property
+  have hr : 0 < (γ t).val.2 := mem_polarDomain.1 (γ t).property
   rw [Paraboloid.derivWithin_snd_eq_zero_iff polarMetric_inner hc hγ ht₀ ht h₀]
   constructor
   · intro h
@@ -146,7 +151,7 @@ theorem derivWithin_derivWithin_snd_eq_of_level_one {γ : ℝ → polarDomain} {
 
 /-- The circle `r ≡ 1` of the paraboloid, traversed with angle `θ(t) = t`. -/
 def circle (t : ℝ) : polarDomain :=
-  ⟨(t, 1), show (0 : ℝ) < 1 from one_pos⟩
+  ⟨(t, 1), mem_polarDomain.2 one_pos⟩
 
 /-- The circle `r ≡ 1` has the constant coordinate velocity `(θ', r') = (1, 0)`. -/
 theorem deriv_circle : deriv (fun r ↦ (circle r).val) = fun _ ↦ (1, 0) := by

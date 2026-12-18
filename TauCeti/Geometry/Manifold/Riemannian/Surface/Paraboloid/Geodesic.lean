@@ -41,8 +41,9 @@ paraboloid meets itself infinitely often (Wilson, Problem 14).
 * L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*,
   [electronic edition](https://academicweb.nd.edu/~lnicolae/Lectures.pdf),
   Theorem 5.1.17, p. 212 (Clairaut's relation, the conserved angular momentum `r² θ'`).
-* B. Wilson, *Differential Geometry, Examples 3*, University of Cambridge, Lent 2016,
-  Problem 14, p. 2.
+* P. M. H. Wilson,
+  [*Differential Geometry, Examples 3*](https://www.dpmms.cam.ac.uk/~pmw1000/dg16.3.pdf),
+  University of Cambridge, Part II, Lent 2016, Problem 14, p. 2.
 -/
 
 public noncomputable section
@@ -99,8 +100,8 @@ theorem derivWithin_derivWithin_snd_eq (hγ : IsGeodesicCurveOn IP γ s) {t a : 
     simp
   rw [derivWithin_derivWithin_snd_eq_of_isGeodesicCurveOn hmetric (fun _ ↦ contDiffAt_id)
     (fun _ ↦ by fun_prop) hγ ht hL, hsq]
-  simp only [deriv_id', deriv_const', profileSpeedSq_id_sq, id_eq]
-  simp
+  simp only [deriv_id', deriv_const', profileSpeedSq_id_sq, id_eq, one_mul, mul_zero,
+    deriv_const_mul_id', zero_add]
   ring
 
 /-- **Turning points.** Along a geodesic of the paraboloid in polar coordinates `(θ, r)`, on a
