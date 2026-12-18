@@ -467,7 +467,8 @@ private theorem morphismRestrict_comp_eq_ι_aux {U' V' : X'.Opens} (hU'V' : U' �
   · rw [liftToPreimage_comp_morphismRestrict_assoc, hφψ,
       liftToPreimage_comp_ι_assoc, Scheme.homOfLE_ι]
 
-/-- If `φExt : V' ⟶ X` extends `φ : U' ⟶ U` from an open `U'` dense in `V'` and
+/-- Assume `V'` is reduced and `X'` is separated over `S`.
+If `φExt : V' ⟶ X` extends `φ : U' ⟶ U` from an open `U'` dense in `V'` and
 `ψ : U ⟶ X'` is an `S`-morphism with `φ ≫ ψ = U'.ι`, then `(φExt ∣_ U) ≫ ψ` is the
 inclusion of the preimage of `U` into `X'`. -/
 theorem morphismRestrict_comp_eq_ι {U' V' : X'.Opens} (hU'V' : U' ≤ V')

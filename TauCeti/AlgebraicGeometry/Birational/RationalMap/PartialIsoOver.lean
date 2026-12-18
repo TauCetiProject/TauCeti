@@ -152,7 +152,7 @@ private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : 
     φ.symm.homOfLE_comp_toPartialMapOver_hom sX sX' hφ.symm
   rw [Category.assoc, hQ, Iso.hom_inv_id_assoc]
 
-/-- **Two-sided open isomorphism of a partial isomorphism between reduced separated schemes:**
+/-- **Two-sided open isomorphism of a partial isomorphism between reduced schemes separated over `S`:**
 letting `P` and `Q` be the maximal `S`-extensions of `φ` and `φ⁻¹`, the opens `P.hom ⁻¹ᵁ Q.domain`
 and `Q.hom ⁻¹ᵁ P.domain` are canonically isomorphic over `S` via `P.hom` and `Q.hom`. -/
 noncomputable def PartialIso.isoOnPreimageDomainOver (φ : X'.PartialIso X) (hφ : φ.IsOver sX' sX) :

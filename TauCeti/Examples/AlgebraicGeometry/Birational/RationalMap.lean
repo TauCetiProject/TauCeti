@@ -56,8 +56,8 @@ theorem coheight_eq_one_and_notMem_domain_affineLine_to_gm (k : Type u) [Field k
   have hg : (g.hom ≫ ιB) ⟨origin, horg⟩ = origin := by
     rw [(PartialMap.isOver_toRationalMap_iff_of_isSeparated.mp this).over, Category.comp_id,
       Opens.ι_apply]
-  -- So `ιB` hits the origin, which is not in its range `D(X)`. `hg` is this membership up to
-  -- `Scheme.Hom.comp_apply` and `Spec.map_apply`, which hold by `rfl`.
+  unfold ιB at hg
+  rw [Scheme.Hom.comp_apply, Spec.map_apply] at hg
   have hrange : origin ∈ Set.range (PrimeSpectrum.comap (algebraMap A B)) :=
     ⟨g.hom ⟨origin, horg⟩, hg⟩
   rw [PrimeSpectrum.localization_away_comap_range
