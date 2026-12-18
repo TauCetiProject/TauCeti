@@ -92,18 +92,18 @@ theorem isAlgebraicSet_iff_exists :
   refine mem_affineZeroLocus.mpr fun p ↦ hx p.val fun y hy ↦ ?_
   exact mem_affineZeroLocus.mp hy p
 
-namespace IsAlgebraicSet
+theorem isAlgebraicSet_univ (c : G → ι → R) : IsAlgebraicSet c Set.univ := fun _ _ ↦ trivial
 
-theorem univ (c : G → ι → R) : IsAlgebraicSet c Set.univ := fun _ _ ↦ trivial
+theorem isAlgebraicSet_iInter {κ : Sort*} {s : κ → Set G} (h : ∀ i, IsAlgebraicSet c (s i)) :
+    IsAlgebraicSet c (⋂ i, s i) := by
+  intro x hx
+  exact mem_iInter.mpr fun i ↦ h i x fun p hp ↦ hx p fun y hy ↦ hp y (mem_iInter.mp hy i)
+
+namespace IsAlgebraicSet
 
 theorem inter (hS : IsAlgebraicSet c S) (hT : IsAlgebraicSet c T) :
     IsAlgebraicSet c (S ∩ T) := fun x h ↦
   ⟨hS x fun p hp ↦ h p fun y hy ↦ hp y hy.1, hT x fun p hp ↦ h p fun y hy ↦ hp y hy.2⟩
-
-theorem iInter {κ : Sort*} {s : κ → Set G} (h : ∀ i, IsAlgebraicSet c (s i)) :
-    IsAlgebraicSet c (⋂ i, s i) := by
-  intro x hx
-  exact mem_iInter.mpr fun i ↦ h i x fun p hp ↦ hx p fun y hy ↦ hp y (mem_iInter.mp hy i)
 
 /-- Inverse images under polynomial changes of coordinates are algebraic. -/
 theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f : H → G}
