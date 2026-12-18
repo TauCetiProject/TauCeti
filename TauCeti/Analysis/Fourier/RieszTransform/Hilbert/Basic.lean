@@ -225,21 +225,21 @@ theorem norm_rieszTransform_real_apply (v : ℝ) (f : Lp F 2 (volume : Measure �
 @[simp]
 theorem rieszTransform_real_compL_rieszTransform (v w : ℝ) :
     rieszTransform F v ∘L rieszTransform F w =
-      -(((v * w : ℝ) : ℂ) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure ℝ))) := by
+      -((v * w) • ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure ℝ))) := by
   have h1 : rieszTransform F (1 : ℝ) ∘L rieszTransform F (1 : ℝ) =
       -ContinuousLinearMap.id ℂ (Lp F 2 (volume : Measure ℝ)) := by
     simpa using sum_rieszTransform_compL_rieszTransform (F := F)
       (OrthonormalBasis.singleton (Fin 1) ℝ)
-  rw [rieszTransform_real_eq_smul v, rieszTransform_real_eq_smul w,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, h1, smul_neg, smul_neg,
-    smul_smul, Complex.ofReal_mul]
+  simp only [rieszTransform_real_eq_smul v, rieszTransform_real_eq_smul w,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, h1, smul_neg]
+  module
 
 /-- On the real line `R_v (R_w f) = -v w f`. -/
 @[simp]
 theorem rieszTransform_real_rieszTransform_apply (v w : ℝ) (f : Lp F 2 (volume : Measure ℝ)) :
-    rieszTransform F v (rieszTransform F w f) = -(((v * w : ℝ) : ℂ) • f) := by
+    rieszTransform F v (rieszTransform F w f) = -((v * w) • f) := by
   rw [← ContinuousLinearMap.comp_apply, rieszTransform_real_compL_rieszTransform]
-  rfl
+  simp
 
 /-- **The square of the Hilbert transform is `-I`.** On the real line the Hilbert transform
 `H = R_1` satisfies `H (H f) = -f` for every `f ∈ L²(ℝ)`. -/
