@@ -35,6 +35,8 @@ variable {K : SSet.{u}}
 namespace slice
 
 /-- Slices are covariant in the ambient quasicategory under a fixed diagram. -/
+-- Expose the object computation so the public map formula typechecks without transports.
+@[expose]
 noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{u} where
   obj p := ⟨slice p.hom, by
     have : Quasicategory ((ObjectProperty.ι Quasicategory).obj p.right) := p.right.property
@@ -61,10 +63,8 @@ postcomposition with its underlying map. -/
 @[simp]
 lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
-      eqToHom (underDiagramFunctor_obj_obj K p) ≫
-        map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
-          (by rw [Category.id_comp]; exact StructuredArrow.w f) ≫
-        eqToHom (underDiagramFunctor_obj_obj K q).symm := (rfl)
+      map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
+        (by rw [Category.id_comp]; exact StructuredArrow.w f) := (rfl)
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on slices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -82,8 +82,7 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (underDiagramFunctor K) ?_
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
-  rw [underDiagramFunctor_map_hom, (monomorphisms SSet).rlp.cancel_left_of_respectsIso,
-    (monomorphisms SSet).rlp.cancel_right_of_respectsIso]
+  rw [underDiagramFunctor_map_hom]
   exact rlp_map_of_rlp_monomorphisms _ _ hg _
 
 end slice
@@ -91,6 +90,8 @@ end slice
 namespace coslice
 
 /-- Coslices are covariant in the ambient quasicategory under a fixed diagram. -/
+-- Expose the object computation so the public map formula typechecks without transports.
+@[expose]
 noncomputable def underDiagramFunctor (K : SSet.{u}) : UnderDiagram K ⥤ QCat.{u} where
   obj p := ⟨coslice p.hom, by
     have : Quasicategory ((ObjectProperty.ι Quasicategory).obj p.right) := p.right.property
@@ -117,10 +118,8 @@ postcomposition with its underlying map. -/
 @[simp]
 lemma underDiagramFunctor_map_hom (K : SSet.{u}) {p q : UnderDiagram K} (f : p ⟶ q) :
     ((underDiagramFunctor K).map f).hom =
-      eqToHom (underDiagramFunctor_obj_obj K p) ≫
-        map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
-          (by rw [Category.id_comp]; exact StructuredArrow.w f) ≫
-        eqToHom (underDiagramFunctor_obj_obj K q).symm := (rfl)
+      map (p := p.hom) (q := q.hom) (𝟙 K) f.right.hom
+        (by rw [Category.id_comp]; exact StructuredArrow.w f) := (rfl)
 
 /-- Postcomposition by a categorical equivalence of quasicategories induces
 a categorical equivalence on coslices over every fixed diagram (HTT Proposition 1.2.9.3). -/
@@ -138,8 +137,7 @@ theorem isCategoricalEquivalence_postcomp {X Y : QCat.{u}} (p : K ⟶ X.obj) (f 
     (underDiagramFunctor K) ?_
     (StructuredArrow.homMk' a f) hf
   intro u v g hg
-  rw [underDiagramFunctor_map_hom, (monomorphisms SSet).rlp.cancel_left_of_respectsIso,
-    (monomorphisms SSet).rlp.cancel_right_of_respectsIso]
+  rw [underDiagramFunctor_map_hom]
   exact rlp_map_of_rlp_monomorphisms _ _ hg _
 
 end coslice
