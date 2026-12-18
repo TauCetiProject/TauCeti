@@ -44,9 +44,9 @@ The graph is connected because `X` is: the images in `X` of the components reach
 one and of the remaining components are closed, cover `X`, and can only meet at a node joining a
 reachable component to a remaining one.
 
-The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to `X` is not proved
-here. Its form `pₐ(X) + #V = Σ_v g_v + 1 + δ` with the `δ`-invariant of `X`, for the vertex set
-`V`, is `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`.
+The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to `X` is
+`AlgebraicGeometry.Scheme.genus_eq_arithmeticGenus_dualGraph`, in
+`TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Genus`.
 
 ## Main definitions
 

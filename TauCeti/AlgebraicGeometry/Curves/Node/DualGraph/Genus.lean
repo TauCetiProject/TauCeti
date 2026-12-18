@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Clopen
+import TauCeti.AlgebraicGeometry.Curves.Node.DeltaInvariant
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
@@ -34,10 +35,11 @@ This file proves:
   `X^ν` at `v`. The global functions on `X` and on each component of `X^ν` are the constants, so
   `χ(𝒪_X) = 1 - pₐ(X)` and `χ(𝒪_{X^ν}) = Σ_v (1 - g_v)`, and the structure sheaf sequence gives
   `χ(𝒪_{X^ν}) = χ(𝒪_X) + δ`.
-
-Each node contributes one to `δ`, so that `δ` is the number of edges of the dual graph and the
-formula becomes `pₐ(X) = Σ_v g_v + b₁`, the arithmetic genus
-`TauCeti.DualGraph.arithmeticGenus` of the dual graph; that count is not proved here.
+* `AlgebraicGeometry.Scheme.genus_eq_arithmeticGenus_dualGraph`: the **genus formula**
+  `pₐ(X) = Σ_v g_v + b₁`, the arithmetic genus `TauCeti.DualGraph.arithmeticGenus` of the dual
+  graph. Each node contributes one to `δ`
+  (`Scheme.finrank_globalSections_cokernel_blowupToBase_singularLocus_eq_natCard`), so that `δ`
+  is the number of edges of the dual graph, and `b₁ = #E - #V + 1`.
 
 ## References
 
@@ -133,5 +135,25 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
     at hχ
   zify
   linarith
+
+/-- **The genus formula.** For a prestable curve `X` over an algebraically closed field `K`, the
+arithmetic genus `pₐ(X) = dim_K H¹(X, 𝒪_X)` is the arithmetic genus `Σ_v g_v + b₁` of its dual
+graph, where `g_v` is the genus of the component of the normalization at the vertex `v` and `b₁`
+is the first Betti number of the graph. -/
+theorem genus_eq_arithmeticGenus_dualGraph [IsAlgClosed K] :
+    X.genus K = (X.dualGraph p).arithmeticGenus := by
+  have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
+    PrestableFamily.atWorstNodalOfRelativeDimensionOne
+  -- the `δ`-invariant is the number of nodes, which are the edges of the dual graph
+  have hE : Nat.card ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ) =
+      Fintype.card (X.dualGraph p).Edge :=
+    (Nat.card_congr (X.dualGraphEdgeEquiv p)).symm.trans Nat.card_eq_fintype_card
+  have hδ := (X.finrank_globalSections_cokernel_blowupToBase_singularLocus_eq_natCard hnodal).trans
+    hE
+  have h := X.genus_add_card_vertex_dualGraph p
+  rw [hδ] at h
+  have hb := (X.dualGraph p).firstBetti_add_card_vertex
+  rw [DualGraph.arithmeticGenus_def]
+  omega
 
 end AlgebraicGeometry.Scheme
