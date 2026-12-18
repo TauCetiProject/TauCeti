@@ -18,8 +18,8 @@ Let `f : M → ℝ` be a continuous function on a boundaryless manifold and `c` 
 Fermat's theorem (`IsLocalExtr.mem_criticalPoints`), so it is a limit both of points where
 `f < c` and of points where `f > c`. Hence the topological interior of the sublevel `{f ≤ c}` in
 `M` is the strict sublevel `{f < c}`, the closure of `{f < c}` is `{f ≤ c}`, and the frontier of
-`{f ≤ c}` is the level `f⁻¹(c)`. These set identities use continuity and a regular value. At every point
-of the level, the nonzero derivative implies differentiability there.
+`{f ≤ c}` is the level `f⁻¹(c)`. These set identities use continuity and a regular value.
+At each point of the level, the nonzero derivative implies differentiability there.
 
 For the closure equality alone, it suffices that `{f ≤ c}` is closed and every point of
 `f⁻¹(c)` lies in the manifold interior. The manifold may have boundary away from that level.
