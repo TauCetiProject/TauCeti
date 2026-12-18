@@ -148,7 +148,7 @@ lemma isClosedUnderEquivalences_iff : IsClosedUnderEquivalences q P ↔
 /-- **Uniqueness of coCartesian lifts and properties closed under equivalences**: if two
 `q`-coCartesian edges with the same source lie over the same edge to `⟨1⟩`, the target of one has
 a property closed under equivalences when the target of the other has it. -/
-lemma IsClosedUnderEquivalences.of_isCoCartesian (hP : IsClosedUnderEquivalences q P)
+lemma IsClosedUnderEquivalences.prop_of_isCoCartesian (hP : IsClosedUnderEquivalences q P)
     {y z z' : Y _⦋0⦌}
     {f : Edge y z} {f' : Edge y z'} (hf : f.IsCoCartesian q) (hf' : f'.IsCoCartesian q)
     (h : (f.map q).edge = (f'.map q).edge) (hz : q.app _ z = (FinPointed.mk 1).vertex)
@@ -209,7 +209,7 @@ theorem mem_fullSubcategory_iff_of_isClosedUnderEquivalences [InnerFibration q]
   · -- An inert map `⟨1⟩ ⟶ ⟨1⟩` is the identity.
     obtain ⟨φ, hφ⟩ := nerve.exists_edge_eq_edgeMk (f.map q) hy hz
     have hφ' : φ = 𝟙 _ := (isInert_of_edge_eq_edgeMk hφ hi).eq_id
-    exact hP.of_isCoCartesian hidc hf (hid.trans (by rw [hφ, hφ'])) hy hz
+    exact hP.prop_of_isCoCartesian hidc hf (hid.trans (by rw [hφ, hφ'])) hy hz
       (by rw [hby]; exact h)
 
 
@@ -304,7 +304,7 @@ private lemma prop_of_isCoCartesian_of_active [CoCartesianFibration q]
     ((nerve.morphismProperty_edge_hom_iff FinPointed.inert hk₁e).2 F.hi)
   obtain ⟨u, k₂, hk₂, hk₂e, hu⟩ := nerve.exists_isCoCartesian_lift_edgeMk hv F.p
   obtain ⟨h', hh', hh'e⟩ := nerve.exists_isCoCartesian_edgeMk_comp hk₁ hk₂ hk₁e hk₂e
-  exact hP.of_isCoCartesian hh' hh (by rw [hh'e, hhe, F.fac]) hu hz (hp hvP hv k₂ hk₂ hk₂e hu)
+  exact hP.prop_of_isCoCartesian hh' hh (by rw [hh'e, hhe, F.fac]) hu hz (hp hvP hv k₂ hk₂ hk₂e hu)
 
 /-- The active map `⟨n⟩ ⟶ ⟨2⟩` sending `1` to `1` and every other element of `⟨n⟩` other than the
 basepoint to `2`. -/
@@ -404,7 +404,7 @@ theorem isTensorClosed_of_unit_of_tensor [CoCartesianFibration q]
         nerve.exists_isCoCartesian_lift_edgeMk hw (FinPointed.fold (.mk 2))
       have hPu := tensor hwP hw k₂ hk₂ hk₂e hu
       obtain ⟨h, hh, hhe⟩ := nerve.exists_isCoCartesian_edgeMk_comp hg hk₂ hge hk₂e
-      refine hP.of_isCoCartesian hh hf ?_ hu hz hPu
+      refine hP.prop_of_isCoCartesian hh hf ?_ hu hz hPu
       rw [hhe, hfe, FinPointed.eq_fold_of_isActive (splitOne _ ≫ FinPointed.fold _)
         ((FinPointed.active_iff _).1 (FinPointed.active.comp_mem _ _
           ((FinPointed.active_iff _).2 (isActive_splitOne _))
@@ -546,7 +546,7 @@ theorem range_le_fullSubcategory_iff [InnerFibration q] (hP : IsClosedUnderEquiv
     ((nerve.morphismProperty_edge_hom_iff FinPointed.inert (f := φ) rfl).2 hφi)
   have hee : (((nerve.edgeMk φ).map s).map q).edge = (nerve.edgeMk φ).edge :=
     (Edge.map_edge _ _).trans ((congrArg (q.app _) (Edge.map_edge _ _)).trans (hs _))
-  exact hP.of_isCoCartesian he hg (hee.trans hφ.symm) (hs _) hz
+  exact hP.prop_of_isCoCartesian he hg (hee.trans hφ.symm) (hs _) hz
     ((mem_fullSubcategory_iff_of_isClosedUnderEquivalences hP _).1 h)
 
 /-! ### Examples -/
