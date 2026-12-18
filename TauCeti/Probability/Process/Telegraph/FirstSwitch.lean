@@ -9,9 +9,10 @@ public import TauCeti.Probability.Process.Telegraph.Basic
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Renewal.Exponential.Basic
 
 /-!
@@ -56,29 +57,6 @@ open scoped NNReal
 namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {a : ℝ≥0}
-
-/-- The first holding time is independent of the remaining ones, and the remaining ones have the
-law of the whole sequence. -/
-private theorem indepFun_identDistrib_succ (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P) :
-    IndepFun (fun ω ↦ (T 0 ω : ℝ)) (fun ω n ↦ T (n + 1) ω) P ∧
-      P.map (fun ω n ↦ T (n + 1) ω) = P.map (fun ω n ↦ T n ω) := by
-  have hid (n : ℕ) : IdentDistrib (T n) (T 0) P P := (hlaw n).identDistrib_nnreal (hlaw 0)
-  have hhead : IndepFun (T 0) (fun ω n ↦ T (n + 1) ω) P := by
-    have h := hindep.indepFun_set {0} (Ici 1) (by simp) hT
-    exact h.comp
-      (by fun_prop : Measurable (fun z : ({0} : Set ℕ) → ℝ≥0 ↦ z ⟨0, by simp⟩))
-      (by fun_prop : Measurable (fun z : Ici (1 : ℕ) → ℝ≥0 ↦
-        fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩))
-  have hall : HasLaw (fun ω n ↦ T n ω) (Measure.infinitePi fun _ : ℕ ↦ P.map (T 0)) P :=
-    iIndepFun.hasLaw_infinitePi (fun n ↦ (hid n).symm.hasLaw (hasLaw_map (hT 0).aemeasurable))
-      hindep (Measurable.of_eval hT).aemeasurable
-  have htail : HasLaw (fun ω n ↦ T (n + 1) ω)
-      (Measure.infinitePi fun _ : ℕ ↦ P.map (T 0)) P :=
-    iIndepFun.hasLaw_infinitePi
-      (fun n ↦ (hid (n + 1)).symm.hasLaw (hasLaw_map (hT 0).aemeasurable))
-      (hindep.precomp (add_left_injective 1)) (Measurable.of_eval fun n ↦ hT (n + 1)).aemeasurable
-  exact ⟨hhead.comp measurable_coe_nnreal_real measurable_id, htail.map_eq.trans hall.map_eq.symm⟩
 
 /-- The value of `f (x + X^c_t)` on a path whose first switch happens at time `p.1` and whose
 remaining holding times are `p.2`. -/
@@ -125,7 +103,11 @@ private theorem integral_comp_telegraphPosition_eq_integral_integral (hT : ∀ n
     ∫ ω, f (x + telegraphPosition c (fun _ ↦ 1) T t ω) ∂P =
       ∫ y, ∫ w, firstSwitchValue f c x t (y, w) ∂P.map (fun ω n ↦ T n ω) ∂expMeasure a := by
   have := hindep.isProbabilityMeasure
-  obtain ⟨hind, hmap⟩ := indepFun_identDistrib_succ hT hindep hlaw
+  have hid (n : ℕ) : IdentDistrib (T n) (T 0) P P := (hlaw n).identDistrib_nnreal (hlaw 0)
+  have hind := (hindep.indepFun_zero_succ hT).comp measurable_coe_nnreal_real measurable_id
+  have hmap : P.map (fun ω n ↦ T (n + 1) ω) = P.map (fun ω n ↦ T n ω) :=
+    (IdentDistrib.pi (fun n ↦ (hid (n + 1)).trans (hid n).symm)
+      (hindep.precomp (add_left_injective 1)) hindep).map_eq
   have hU : AEMeasurable (fun ω n ↦ T (n + 1) ω) P :=
     (Measurable.of_eval fun n ↦ hT (n + 1)).aemeasurable
   -- Pathwise, `f (x + X^c_t)` is determined by the first holding time and the remaining ones.
