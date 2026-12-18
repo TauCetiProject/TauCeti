@@ -321,19 +321,19 @@ theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M �
   exact (LocalizedModule.mk_cancel_common_left ⟨f ^ k, hfk⟩ ⟨h, hh⟩ n).symm
 
 /-- `M~` restricts to zero on the union `W` of the basic opens `D(f i)` exactly when every element
-of `M` is killed by a power of each `f i`, the power depending on the element. The sections of `M~`
-over `D(f i) ⊆ W` form the localization `M_{f i}`; conversely every prime of `W` misses some
-`f i`, so lies outside the support of `M`. -/
+of `M` is killed by a power of each `f i`, the power depending on the element. -/
 theorem isZero_tilde_restrict_iSup_basicOpen_iff {ι : Type*} (M : ModuleCat.{u} R) (f : ι → R) :
     IsZero ((tilde M).restrict (⨆ i, (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv (f i))).ι) ↔
       ∀ i, Module.IsTorsion' M (Submonoid.powers (f i)) := by
   rw [Scheme.Modules.isZero_restrict_iff]
   refine ⟨fun h i m ↦ ?_, fun h V hV ↦ subsingleton_tilde_of_forall_notMem_support fun p hp ↦ ?_⟩
+  -- The sections of `M~` over `D(f i) ⊆ W` form the localization `M_{f i}`.
   · have := h _ ((basicOpen_eq_of_affine (f i)).symm.trans_le
       (le_iSup (fun i ↦ (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv (f i))) i))
     obtain ⟨r, hr, hm⟩ := (IsLocalizedModule.subsingleton_iff (.powers (f i))
       (tilde.toOpen M (PrimeSpectrum.basicOpen (f i))).hom).1 this m
     exact ⟨⟨r, hr⟩, hm⟩
+  -- Conversely every prime of `W` misses some `f i`, so lies outside the support of `M`.
   · obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 (hV hp)
     rw [basicOpen_eq_of_affine] at hi
     refine Module.notMem_support_iff'.2 fun m ↦ ?_
@@ -342,8 +342,7 @@ theorem isZero_tilde_restrict_iSup_basicOpen_iff {ι : Type*} (M : ModuleCat.{u}
       (p.isPrime.mem_of_pow_mem k hk'), hk⟩
 
 /-- `M~` restricts to zero on the basic open `D(f)` exactly when every element of `M` is killed by
-a power of `f`, the power depending on the element: the sections of `M~` over `D(f)` form the
-localization `M_f`. -/
+a power of `f`, the power depending on the element. -/
 theorem isZero_tilde_restrict_basicOpen_iff (M : ModuleCat.{u} R) (f : R) :
     IsZero ((tilde M).restrict ((Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f)).ι) ↔
       Module.IsTorsion' M (Submonoid.powers f) := by

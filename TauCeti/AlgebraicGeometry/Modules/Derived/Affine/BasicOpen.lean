@@ -96,8 +96,7 @@ theorem isZero_derivedRestrict_tilde_basicOpen_iff (f : A)
   simp only [isZero_derivedRestrict_tilde_iff, isZero_tilde_restrict_basicOpen_iff]
 
 /-- For an `A`-module `N` placed in degree `d`, the derived restriction of `N~` to the basic open
-`D(f)` is zero exactly when every element of `N` is killed by a power of `f`: the cohomology of
-`N` placed in degree `d` is `N` in degree `d` and zero elsewhere. -/
+`D(f)` is zero exactly when every element of `N` is killed by a power of `f`. -/
 theorem isZero_derivedRestrict_tilde_singleFunctor_basicOpen_iff (f : A)
     [HasDerivedCategory.{w''} ((Spec A).basicOpen ((Scheme.ΓSpecIso A).inv f)).toScheme.Modules]
     (N : ModuleCat.{u} A) (d : ℤ) :
