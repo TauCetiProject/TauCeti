@@ -142,7 +142,7 @@ def tensorObj (D : GaloisDescentData G K M) (E : GaloisDescentData G K N) :
         change D.tensorRepMap E 1 x = x
         rw [tensorRepMap_apply]
         induction x using TensorProduct.inductionOn with
-        | tmul m n => rw [tensorSemilinear_tmul, semilinearMap_one, semilinearMap_one]
+        | tmul m n => rw [tensorSemilinear_tmul, semilinearMap_one_apply, semilinearMap_one_apply]
         | add x y hx hy => rw [map_add, hx, hy]
       map_mul' g h := LinearMap.ext fun (x : M.carrier ⊗[L] N.carrier) ↦ by
         -- Multiplication of endomorphisms over the base ring is composition on this carrier.
@@ -151,7 +151,7 @@ def tensorObj (D : GaloisDescentData G K M) (E : GaloisDescentData G K N) :
         induction x using TensorProduct.inductionOn with
         | tmul m n =>
           rw [tensorSemilinear_tmul, tensorSemilinear_tmul, tensorSemilinear_tmul,
-            semilinearMap_mul, semilinearMap_mul]
+            semilinearMap_mul_apply, semilinearMap_mul_apply]
         | add x y hx hy => rw [map_add, map_add, map_add, hx, hy] }
   map_smul g a (v : M.carrier ⊗[L] N.carrier) := by
     -- The representation field is defined by `tensorRepMap`, which wraps `tensorSemilinear`.
@@ -810,6 +810,8 @@ private def descendTwistCarrierIso (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, �
     (hcomm : ∀ g : G, Commute g₀ g) :
     ((D.twist g₀ hτ' hcomm).descend (twist_intertwines h g₀ hτ')).carrier ≅
       (D.descend h).carrier :=
+  -- By twistModule_carrier and twist_representation both carriers reduce to the same
+  -- invariant submodule. Only the Frobenius operator changes.
   Iso.refl _
 
 private theorem descendTwistCarrierIso_commutes (g₀ : G) {τ' : L ≃+* L}

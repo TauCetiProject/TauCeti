@@ -84,12 +84,12 @@ theorem semilinearMap_apply (g : G) (v : M.carrier) :
   (rfl)
 
 /-- The identity element acts as the identity semilinear map. -/
-theorem semilinearMap_one (v : M.carrier) : D.semilinearMap 1 v = v := by
+theorem semilinearMap_one_apply (v : M.carrier) : D.semilinearMap 1 v = v := by
   rw [semilinearMap_apply]
   exact DFunLike.congr_fun (map_one D.representation) v
 
 /-- Semilinear maps compose according to multiplication in `G`. -/
-theorem semilinearMap_mul (g h : G) (v : M.carrier) :
+theorem semilinearMap_mul_apply (g h : G) (v : M.carrier) :
     D.semilinearMap (g * h) v = D.semilinearMap g (D.semilinearMap h v) := by
   simp only [semilinearMap_apply]
   exact DFunLike.congr_fun (map_mul D.representation g h) v
