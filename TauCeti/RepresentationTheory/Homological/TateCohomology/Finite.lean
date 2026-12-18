@@ -60,12 +60,8 @@ theorem finite_tateCohomology_X₁_of_shortExact {S : ShortComplex (Rep R G)}
     (hS : S.ShortExact) (n m : ℤ) (hnm : n + 1 = m) [Finite (tateCohomology S.X₃ n)]
     [Finite (tateCohomology S.X₂ m)] : Finite (tateCohomology S.X₁ m) := by
   subst hnm
-  have := Fintype.ofFinite (tateCohomology S.X₃ n)
-  have := Fintype.ofFinite (tateCohomology S.X₂ (n + 1))
-  have := AddGroup.fintypeOfKerLeRange (_root_.TateCohomology.δ hS n).hom.toAddMonoidHom
-    ((tateCohomologyFunctor (n + 1)).map S.f).hom.toAddMonoidHom
-    ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1 (_root_.TateCohomology.exact₁ hS n))
-  infer_instance
+  have h := (_root_.TateCohomology.exact₁ hS n).moduleCat_range_eq_ker
+  exact Function.Exact.finite (LinearMap.exact_iff.2 h.symm)
 
 /-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations of a finite group, if the
 degree `n + 1` Tate cohomology of `X₁` and the degree `n` Tate cohomology of `X₂` are finite, then
