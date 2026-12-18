@@ -116,7 +116,8 @@ theorem clarkeSubdiff_iSup_eq_convexHull (hc : ∀ i, ContinuousAt (f i) x)
   let e := ContinuousLinearMap.coeLM (R := ℝ) ℝ (M := E) (N₃ := ℝ)
   ext ζ
   rw [mem_clarkeSubdiff_iff, ← (ContinuousLinearMap.coe_injective (R₁ := ℝ)).mem_set_image (f := e),
-    e.image_convexHull, image_image, (Set.toFinite A).mem_convexHull_image_iff_forall_exists_apply_le]
+    e.image_convexHull, image_image,
+    (Set.toFinite A).mem_convexHull_image_iff_forall_exists_apply_le]
   refine forall_congr' fun v ↦ ?_
   rw [clarkeDirDeriv_iSup_eq hc hf v]
   refine ⟨fun h ↦ ?_, fun ⟨i, hi, h⟩ ↦ le_iSup₂_of_le i hi (EReal.coe_le_coe_iff.2 h)⟩
