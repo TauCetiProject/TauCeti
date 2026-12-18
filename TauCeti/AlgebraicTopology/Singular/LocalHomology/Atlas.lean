@@ -77,6 +77,9 @@ private lemma localHomologyTransport_eq_of_chart (L : E ≃L[ℝ] E') (k : ℕ)
     have hz' : L.toHomeomorph.symm (L z) = z := L.symm_apply_apply z
     rw [hz']
     exact hKφ hz
+  -- The set `S` is generalized because `localHomologyRestriction` depends on proofs of
+  -- `{a} ⊆ S` and `{b} ⊆ S`: the statement is proved for `S = φ'.symm '' (L '' K)` (by `rfl`) and
+  -- used for `S = φ.symm '' K` (through `himage`), without rewriting inside those proofs.
   have h' : ∀ (S : Set M) (_ : φ'.symm '' (L '' K) = S) (h₀ : ({a} : Set M) ⊆ S)
       (h₁ : ({b} : Set M) ⊆ S),
       localHomologyRestriction R h₀ k ≫ localHomologyTransport R M E' k

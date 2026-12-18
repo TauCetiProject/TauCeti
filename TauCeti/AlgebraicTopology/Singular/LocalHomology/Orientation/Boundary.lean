@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalHomeomorph
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.System
 public import TauCeti.Geometry.Manifold.Boundary.Charts
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Product
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Atlas
@@ -38,8 +37,9 @@ the restriction of the local homology system of the interior, transported to `M`
 At a boundary point `y`, the isomorphism sends a local class `a ∈ H_k(∂M, ∂M ∖ {y})` to the cross
 product `[−∂r] × a` with the class of the normal interval oriented *outward*, towards the boundary,
 read in the product chart `ℝ × ∂M → M°`, `(s, y) ↦ c (y, Real.sigmoid s)`, of the collar
-(`TauCeti.IsCollar.productChart`); then it transports the result to `y` along the collar ray
-`t ↦ c (y, (1 - t) / 2)` (`TauCeti.IsCollar.collarRay`,
+(`TauCeti.IsCollar.productChart`, in `TauCeti.Geometry.Manifold.Boundary.Collar.Product`); then it
+transports the result to `y` along the collar ray `t ↦ c (y, (1 - t) / 2)`
+(`TauCeti.IsCollar.collarRay`,
 `TauCeti.IsCollar.orientationLocalSystemBoundaryIso_hom_app_apply`). The outward interval class
 comes first, followed by the boundary class: this is the outward-normal-first convention for
 boundary orientations. Since the depth increases with the normal coordinate `s`, the class of the
@@ -49,16 +49,10 @@ positive (`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_pathPairHom`).
 
 ## Main definitions
 
-* `TauCeti.IsCollar.productChart`: the open embedding `ℝ × ∂M → M°` of the interior part of a
-  collar.
-* `TauCeti.IsCollar.collarRay`: the path along the collar from the product chart down to a boundary
-  point.
 * `TauCeti.IsCollar.orientationLocalSystemBoundaryIso`: the isomorphism `or_∂M ≅ (or_M)|_∂M`.
 
 ## Main results
 
-* `TauCeti.IsCollar.apply_mem_interior_iff`: a collar of the boundary meets the interior exactly at
-  positive depth.
 * `TauCeti.IsCollar.orientationLocalSystemBoundaryIso_hom_app_apply`: the isomorphism at a
   boundary point is the cross product with the outward normal class, read in the product chart and
   followed by transport along the collar ray.
@@ -90,22 +84,6 @@ namespace TauCeti
 
 namespace IsCollar
 
-section Interior
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {c : I.boundary M × Ico (0 : ℝ) 1 → M}
-
-/-- **A collar of the boundary meets the interior exactly at positive depth.** For a collar
-`c : ∂M × [0, 1) → M` of the inclusion of the boundary, `c (y, t)` is an interior point of `M`
-exactly when `t ≠ 0`: at depth `0` it is the boundary point `y`, and by injectivity no point of
-positive depth is a boundary point. -/
-theorem apply_mem_interior_iff (hc : IsCollar (Subtype.val : I.boundary M → M) c)
-    (p : I.boundary M × Ico (0 : ℝ) 1) : c p ∈ I.interior M ↔ (p.2 : ℝ) ≠ 0 := by
-  rw [← I.compl_boundary, mem_compl_iff, Ne, ← hc.apply_mem_range_iff, Subtype.range_val]
-
-end Interior
-
 variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   {c : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1 → M}
 
@@ -118,29 +96,6 @@ private def outwardNormal : LocalOrientation ℝ 0 1 :=
     (OpenPartialHomeomorph.mem_refl_source 0) (Module.Basis.singleton (Fin 1) ℝ).orientation
     (by simp)
 
-/-- The depth `Real.sigmoid s ∈ (0, 1)` of the normal coordinate `s` of the product chart. -/
-private def depth (s : ℝ) : Ico (0 : ℝ) 1 :=
-  ⟨Real.sigmoid s, (Real.sigmoid_pos s).le, Real.sigmoid_lt_one s⟩
-
-private lemma isOpenEmbedding_depth : IsOpenEmbedding depth := by
-  have hg : IsOpenEmbedding Real.sigmoid :=
-    continuous_sigmoid.isOpenEmbedding_of_injective (E := ℝ) (F := ℝ) Real.sigmoid_injective rfl
-  refine ⟨hg.isEmbedding.codRestrict (Ico 0 1) fun s ↦ (depth s).property, ?_⟩
-  have : range depth = Subtype.val ⁻¹' range Real.sigmoid := by
-    ext ⟨t, ht⟩
-    exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, congrArg Subtype.val hs⟩, fun ⟨s, hs⟩ ↦ ⟨s, Subtype.ext hs⟩⟩
-  exact this ▸ hg.isOpen_range.preimage continuous_subtypeVal
-
-/-- The depth `(1 - τ) / 2` at time `τ` of the collar ray, from the depth `Real.sigmoid 0 = 1 / 2`
-of the slice of the product chart down to the boundary. -/
-private def rayDepth (τ : unitInterval) : Ico (0 : ℝ) 1 :=
-  ⟨(1 - τ) * 2⁻¹, by
-    have h₀ := τ.property
-    constructor <;> linarith [h₀.1, h₀.2]⟩
-
-private lemma continuous_rayDepth : Continuous rayDepth :=
-  (by fun_prop : Continuous fun τ : unitInterval ↦ (1 - (τ : ℝ)) * 2⁻¹).subtype_mk _
-
 /-- The product atlas of `ℝ × ∂M`, modelled on `ℝ × ℝⁿ`. -/
 private abbrev productAtlas :
     ChartedSpace (ℝ × EuclideanSpace ℝ (Fin n)) (ℝ × (𝓡∂ (n + 1)).boundary M) :=
@@ -148,57 +103,8 @@ private abbrev productAtlas :
 
 attribute [local instance] productAtlas
 
-variable (hc : IsCollar (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) c)
+variable (hc : IsCollar (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) c) [T2Space M]
 include hc
-
-/-- **The product chart of a collar.** The interior part of a collar `c` of the boundary, read as
-the open embedding `ℝ × ∂M → M°`, `(s, y) ↦ c (y, Real.sigmoid s)`, whose normal coordinate `s`
-increases with the depth. -/
-def productChart : C(ℝ × (𝓡∂ (n + 1)).boundary M, (𝓡∂ (n + 1)).interior M) where
-  toFun p := ⟨c (p.2, depth p.1), (hc.apply_mem_interior_iff _).2 (Real.sigmoid_pos p.1).ne'⟩
-  continuous_toFun := (hc.isOpenEmbedding.continuous.comp
-    (continuous_snd.prodMk (isOpenEmbedding_depth.continuous.comp continuous_fst))).subtype_mk _
-
-/-- The product chart sends `(s, y)` to the point `c (y, Real.sigmoid s)` of the collar. -/
-@[simp]
-theorem coe_productChart_apply (p : ℝ × (𝓡∂ (n + 1)).boundary M) :
-    (hc.productChart p : M) =
-      c (p.2, ⟨Real.sigmoid p.1, (Real.sigmoid_pos p.1).le, Real.sigmoid_lt_one p.1⟩) :=
-  (rfl)
-
-/-- The product chart of a collar is an open embedding. -/
-theorem isOpenEmbedding_productChart : IsOpenEmbedding hc.productChart := by
-  refine (IsOpenEmbedding.of_comp_iff _
-    ((𝓡∂ (n + 1)).isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal).1 ?_
-  exact hc.isOpenEmbedding.comp ((IsOpenEmbedding.id.prodMap isOpenEmbedding_depth).comp
-    (Homeomorph.prodComm ℝ _).isOpenEmbedding)
-
-/-- The homotopy `(τ, y) ↦ c (y, (1 - τ) / 2)` from the slice `y ↦ c (y, 1 / 2)` of the product
-chart at normal coordinate `0` to the inclusion of the boundary. -/
-private def rayHomotopy : ContinuousMap.Homotopy
-    ((ContinuousMap.subtypeVal _).comp (hc.productChart.comp
-      ((ContinuousMap.const ((𝓡∂ (n + 1)).boundary M) (0 : ℝ)).prodMk (ContinuousMap.id _))))
-    (ContinuousMap.subtypeVal ((𝓡∂ (n + 1)).boundary M)) where
-  toFun q := c (q.2, rayDepth q.1)
-  continuous_toFun := hc.isOpenEmbedding.continuous.comp
-    (continuous_snd.prodMk (continuous_rayDepth.comp continuous_fst))
-  map_zero_left y := congrArg (fun t ↦ c (y, t)) (Subtype.ext (by simp [rayDepth, depth]))
-  map_one_left y := (congrArg (fun t ↦ c (y, t)) (Subtype.ext (by simp [rayDepth]))).trans
-    (hc.apply_zero y)
-
-/-- **The collar ray.** The path `t ↦ c (y, (1 - t) / 2)` along the collar from the point of the
-product chart over a boundary point `y` at normal coordinate `0` down to `y`. -/
-def collarRay (y : (𝓡∂ (n + 1)).boundary M) : Path (hc.productChart ((0 : ℝ), y) : M) y :=
-  hc.rayHomotopy.evalAt y
-
-/-- At time `t` the collar ray over `y` is at the point `c (y, (1 - t) / 2)` of the collar. -/
-@[simp]
-theorem collarRay_apply (y : (𝓡∂ (n + 1)).boundary M) (t : unitInterval) :
-    hc.collarRay y t =
-      c (y, ⟨(1 - t) * 2⁻¹, by constructor <;> linarith [t.property.1, t.property.2]⟩) :=
-  (rfl)
-
-variable [T2Space M]
 
 /-- The product chart compares the local homology system of `ℝ × ∂M` in degree `1 + k` with the
 restriction of the local homology system of the interior in degree `k + 1`. -/
@@ -231,16 +137,15 @@ private def rayIso (k : ℕ) :
   eqToIso (by
       rw [ModelWithCorners.interiorFundamentalGroupoidEquivalence_functor,
         FundamentalGroupoid.map_comp, FundamentalGroupoid.map_comp]
+      -- The two sides differ only in the bracketing of `⋙`, which is associative by definition.
       rfl) ≪≫
     Functor.isoWhiskerRight (asIso (homotopicMapsNatIso hc.rayHomotopy)) _
 
 private lemma rayIso_hom_app (k : ℕ) (y : FundamentalGroupoid ((𝓡∂ (n + 1)).boundary M)) :
     (rayIso hc k).hom.app y =
       eqToHom (congrArg ((𝓡∂ (n + 1)).orientationLocalSystem M (k + 1)).obj
-          (by rw [ModelWithCorners.interiorFundamentalGroupoidEquivalence_functor]; rfl :
-            ((𝓡∂ (n + 1)).interiorFundamentalGroupoidEquivalence M).functor.obj
-                (FundamentalGroupoid.mk (hc.productChart ((0 : ℝ), y.as))) =
-              FundamentalGroupoid.mk (hc.productChart ((0 : ℝ), y.as) : M))) ≫
+          ((𝓡∂ (n + 1)).interiorFundamentalGroupoidEquivalence_functor_obj_mk
+            (hc.productChart ((0 : ℝ), y.as)))) ≫
         ((𝓡∂ (n + 1)).orientationLocalSystem M (k + 1)).map
           (Path.Homotopic.Quotient.mk (hc.collarRay y.as) :
             FundamentalGroupoid.mk _ ⟶ FundamentalGroupoid.mk (y.as : M)) := by
@@ -249,7 +154,9 @@ private lemma rayIso_hom_app (k : ℕ) (y : FundamentalGroupoid ((𝓡∂ (n + 1
   -- category only up to unfolding `LocalCoefficientSystem`.
   erw [Iso.trans_hom, NatTrans.comp_app]
   simp only [eqToIso.hom, eqToHom_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    asIso_hom]
+    asIso_hom, ← hc.evalAt_rayHomotopy]
+  -- The component of `homotopicMapsNatIso H` at `y` is the class of `H.evalAt y.as` by
+  -- definition; Mathlib has no lemma stating it.
   rfl
 
 /-- **The orientation local system along the boundary.** For a collar `c` of the boundary of a
@@ -258,7 +165,7 @@ Hausdorff manifold `M` modelled on `𝓡∂ (n + 1)`, the local homology system 
 `k + 1`, the local homology system of the interior transported to `M`. For `k = n` this is the
 isomorphism `or_∂M ≅ (or_M)|_∂M` of orientation local systems. At a boundary point it is the cross
 product with the outward normal class followed by transport along the collar ray
-(`TauCeti.IsCollar.orientationLocalSystemBoundaryIso_hom_app`). -/
+(`TauCeti.IsCollar.orientationLocalSystemBoundaryIso_hom_app_apply`). -/
 def orientationLocalSystemBoundaryIso (k : ℕ) :
     localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
         ((𝓡∂ (n + 1)).boundary M) (EuclideanSpace ℝ (Fin n)) k ≅
@@ -285,10 +192,8 @@ theorem orientationLocalSystemBoundaryIso_hom_app_apply (k : ℕ)
         (Path.Homotopic.Quotient.mk (hc.collarRay y.as) :
           FundamentalGroupoid.mk _ ⟶ FundamentalGroupoid.mk (y.as : M))
         (eqToHom (congrArg ((𝓡∂ (n + 1)).orientationLocalSystem M (k + 1)).obj
-            (by rw [ModelWithCorners.interiorFundamentalGroupoidEquivalence_functor]; rfl :
-              ((𝓡∂ (n + 1)).interiorFundamentalGroupoidEquivalence M).functor.obj
-                  (FundamentalGroupoid.mk (hc.productChart ((0 : ℝ), y.as))) =
-                FundamentalGroupoid.mk (hc.productChart ((0 : ℝ), y.as) : M)))
+            ((𝓡∂ (n + 1)).interiorFundamentalGroupoidEquivalence_functor_obj_mk
+              (hc.productChart ((0 : ℝ), y.as))))
           (((𝓡∂ (n + 1)).orientationLocalSystemInteriorIso M (k + 1)).inv.app
             (FundamentalGroupoid.mk (hc.productChart ((0 : ℝ), y.as)))
             ((localHomologyIsoOfIsLocalHomeomorph (ModuleCat.of ℤ (ULift.{0} ℤ))
