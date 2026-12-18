@@ -66,6 +66,8 @@ namespace TauCeti.Associative
 
 open Finset
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w : A}
 
 /-! ## Moving one element across a single normal-ordered monomial -/
@@ -287,10 +289,10 @@ theorem dividedPower_mul_dividedPower_of_commutator_eq_two_nsmul (hxy : x * y = 
         dividedPower (n - p.1 - p.2) y * dividedPower p.1 z * dividedPower p.2 w *
           dividedPower (m - p.1 - 2 * p.2) x := by
   classical
+  -- The rational action supplies subtraction for the Jacobi identity.
   let : Ring A := Algebra.semiringToRing ℚ
-  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
   have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz
-    (nsmul_right_injective (by decide))
+    (.nat_of_hasUniqueDiv two_ne_zero)
   set S : Finset (ℕ × ℕ) := chainLeTwoIndex m n with hS
   have hmemS : ∀ p : ℕ × ℕ, p ∈ S ↔ p.1 + p.2 ≤ n ∧ p.1 + 2 * p.2 ≤ m := by
     intro p

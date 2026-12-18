@@ -78,6 +78,8 @@ theorem commute_of_g2_short_pair {B : Type*} [NonUnitalRing B]
   exact ⟨hyw, hxw.of_commutator_eq_smul hyw hxy hm, hzs,
     hxs.of_commutator_eq_smul hzs hxz hn⟩
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w s : A}
 
 /-! ## Moving one element across a normal-ordered monomial -/
@@ -95,11 +97,11 @@ private theorem mul_dividedPower_shortPairMonomial (hxy : x * y = y * x + z)
           (dividedPower (b - 1) z * (dividedPower (c + 1) w * dividedPower d s))) else 0) +
         (if 1 < a then (d + 1) • (dividedPower (a - 2) y *
           (dividedPower b z * (dividedPower c w * dividedPower (d + 1) s))) else 0) := by
+  -- The rational action supplies subtraction for the Jacobi identity.
   let : Ring A := Algebra.semiringToRing ℚ
-  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
   have hxy' : x * y = y * x + 1 • z := by simpa only [one_smul] using hxy
   obtain ⟨_, hzw, hzs, hws⟩ := commute_of_g2_short_pair hxy' hxz hzy hxw hxs hys
-    (IsSMulRegular.one _) (nsmul_right_injective (by decide))
+    (IsSMulRegular.one _) (.nat_of_hasUniqueDiv two_ne_zero)
   rw [← mul_assoc, mul_dividedPower_of_commutator_eq_two_nsmul hxy hzy hys a]
   -- Move `x` across the tail `z⁽ᵇ⁾ w⁽ᶜ⁾ s⁽ᵈ⁾`, and absorb the new factor of each of the two terms
   -- released by `y⁽ᵃ⁾` into its own divided power.

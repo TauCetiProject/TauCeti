@@ -179,6 +179,7 @@ variable {R : Type v} [CommRing R] [Algebra ℤ R]
 
 -- Match tensor products to the module structure carried by the explicit `ℤ`-algebra.
 attribute [local instance high] Algebra.toModule
+attribute [local instance] HasUniqueDiv.of_module_rat
 
 /-- The Chevalley exponential relation for `α`, `α + β` in type `G₂`, over any commutative
 parameter ring. If both inputs are nilpotent, all three correction terms are nilpotent.
@@ -200,9 +201,8 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
   case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
   by_cases hy : IsNilpotent y
   case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
-  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
   obtain ⟨_, hzw, hzs, _⟩ := Associative.commute_of_g2_short_pair hxy hxz hzy hxw hxs hys
-    (nsmul_right_injective (by decide)) (nsmul_right_injective (by decide))
+    (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
   obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide) hxz hxw hzw hx
   have hyz : y * z = z * y + 3 • (-s) := by rw [hzy, smul_neg, add_neg_cancel_right]
   obtain ⟨ks, hks⟩ : IsNilpotent s := by

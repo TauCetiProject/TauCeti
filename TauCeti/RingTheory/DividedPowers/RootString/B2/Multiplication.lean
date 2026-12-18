@@ -38,6 +38,8 @@ namespace TauCeti.Associative.B2
 
 open Finset
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w : A}
 
 private theorem prefix_mul_orderedMonomial
@@ -80,10 +82,10 @@ theorem orderedMonomial_mul_orderedMonomial
           orderedMonomial x y z w (a + (e - p.1 - p.2)) (b + (p.1 + (f - k)))
             (c + (p.2 + k + g)) (d - p.1 - 2 * p.2 - k + h) := by
   classical
+  -- The rational action supplies subtraction for the Jacobi identity.
   let : Ring A := Algebra.semiringToRing ℚ
-  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
   have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz
-    (nsmul_right_injective (by decide))
+    (.nat_of_hasUniqueDiv two_ne_zero)
   have hzw := hxw.of_commutator_eq hyw hxy
   -- Keep the first three factors together while collecting the last one.
   conv_lhs => rw [orderedMonomial_def x y z w a b c d]
