@@ -109,11 +109,13 @@ namespace IsHermitianLine
 
 /-- The coordinate `⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` of the unit vector `α y / |α y|` in the frame
 `(e y, J e y)` of the fibre of a Hermitian line. -/
-private def frameCoord (J : Π x : M, V x →L[ℝ] V x) (e α : Π x : M, V x) (y : M) : ℂ :=
+@[expose] def frameCoord (J : Π x : M, V x →L[ℝ] V x) (e α : Π x : M, V x) (y : M) : ℂ :=
   inner ℝ (e y) (‖α y‖⁻¹ • α y) + inner ℝ (J y (e y)) (‖α y‖⁻¹ • α y) * Complex.I
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
-private theorem norm_frameCoord {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
+/-- At a point where `e` has length one and `α` does not vanish, the frame coordinate of
+`α / |α|` lies on the unit circle. -/
+theorem norm_frameCoord {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
     {e α : Π x : M, V x} {y : M} (he : ‖e y‖ = 1) (hα : α y ≠ 0) :
     ‖frameCoord J e α y‖ = 1 := by
   have hu : ‖‖α y‖⁻¹ • α y‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hα
@@ -121,7 +123,9 @@ private theorem norm_frameCoord {cov : CovariantDerivative I F V} (hL : cov.IsHe
     one_pow, Real.sqrt_one]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
-private theorem continuousAt_frameCoord {cov : CovariantDerivative I F V}
+/-- For smooth sections `e` and `α`, the frame coordinate of `α / |α|` is continuous at every
+point where `α` does not vanish. -/
+theorem continuousAt_frameCoord {cov : CovariantDerivative I F V}
     (hL : cov.IsHermitianLine J) {e α : Π x : M, V x} (he : CMDiff ∞ (T% e))
     (hα : CMDiff ∞ (T% α)) {y : M} (hy : α y ≠ 0) : ContinuousAt (frameCoord J e α) y := by
   have hu := TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hα hy
@@ -130,6 +134,31 @@ private theorem continuousAt_frameCoord {cov : CovariantDerivative I F V}
   have h₂ := ((hJe y).inner_bundle hu).continuousAt
   exact (Complex.continuous_ofReal.continuousAt.comp h₁).add
     ((Complex.continuous_ofReal.continuousAt.comp h₂).mul continuousAt_const)
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The frame coordinates `y ↦ ⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` at the points `γ y` of a continuous
+map `γ : Y → M` along which `α` does not vanish and `e` has length one, as a continuous map to the
+unit circle. Along the boundary circle of a disc this is the loop whose degree is the charge of the
+disc
+(`CovariantDerivative.IsHermitianLine.integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree`). -/
+@[expose] def frameCoordMap {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
+    {e α : Π x : M, V x} (he : CMDiff ∞ (T% e)) (hα : CMDiff ∞ (T% α)) {Y : Type*}
+    [TopologicalSpace Y] (γ : C(Y, M)) (hγα : ∀ y, α (γ y) ≠ 0) (hγe : ∀ y, ‖e (γ y)‖ = 1) :
+    C(Y, Circle) where
+  toFun y := ⟨frameCoord J e α (γ y),
+    mem_sphere_zero_iff_norm.2 (norm_frameCoord hL (hγe y) (hγα y))⟩
+  continuous_toFun := (continuous_iff_continuousAt.2 fun y ↦
+    (continuousAt_frameCoord hL he hα (hγα y)).comp γ.continuous.continuousAt).subtype_mk _
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The value of `CovariantDerivative.IsHermitianLine.frameCoordMap` at `y` is the frame coordinate
+at `γ y`. -/
+@[simp]
+theorem coe_frameCoordMap_apply {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
+    {e α : Π x : M, V x} (he : CMDiff ∞ (T% e)) (hα : CMDiff ∞ (T% α)) {Y : Type*}
+    [TopologicalSpace Y] (γ : C(Y, M)) (hγα : ∀ y, α (γ y) ≠ 0) (hγe : ∀ y, ‖e (γ y)‖ = 1)
+    (y : Y) : (hL.frameCoordMap he hα γ hγα hγe y : ℂ) = frameCoord J e α (γ y) :=
+  rfl
 
 /-- If a cutoff equals `1` on the closed disc of radius `r > 0` and is supported in the open disc
 of radius `b`, the points `r ζ` of the circle of radius `r` lie in the closed annulus
@@ -158,7 +187,8 @@ Then
 `∫ ψ(z) Θ(σ z)(∂ₛσ z, ∂ₜσ z) dz = 2π deg d`,
 
 where `d` is the loop `ζ ↦ ⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` of coordinates of `α / |α|` in the frame
-`(e, J e)` at the points `σ (r ζ)`. -/
+`(e, J e)` at the points `σ (r ζ)` (`CovariantDerivative.IsHermitianLine.frameCoord`), for instance
+`CovariantDerivative.IsHermitianLine.frameCoordMap` along `ζ ↦ σ (r ζ)`. -/
 theorem integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree (hL : cov.IsHermitianLine J)
     {σ : ℂ → M} (hσ : ContMDiff 𝓘(ℝ, ℂ) I ∞ σ) {r b : ℝ} (hr : 0 < r)
     {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 1 ψ) (hψr : ∀ z ∈ closedBall (0 : ℂ) r, ψ z = 1)
@@ -169,8 +199,7 @@ theorem integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree (hL : cov.IsHerm
     {e : Π x : M, V x} (he : CMDiff ∞ (T% e)) {W : Set M} (hW : IsOpen W)
     (hbW : σ '' closedBall 0 b ⊆ W) (he₁ : ∀ y ∈ W, ‖e y‖ = 1)
     (d : C(Circle, Circle))
-    (hd : ∀ ζ : Circle, (d ζ : ℂ) = inner ℝ (e (σ (r * ζ))) (‖α (σ (r * ζ))‖⁻¹ • α (σ (r * ζ))) +
-        inner ℝ (J _ (e (σ (r * ζ)))) (‖α (σ (r * ζ))‖⁻¹ • α (σ (r * ζ))) * Complex.I) :
+    (hd : ∀ ζ : Circle, (d ζ : ℂ) = frameCoord J e α (σ (r * ζ))) :
     ∫ z, ψ z * cov.cutoffCurrent J χ α (σ z)
         ![mfderiv 𝓘(ℝ, ℂ) I σ z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I σ z Complex.I] =
       2 * π * Circle.degree d.toBasedLoop := by
@@ -194,16 +223,11 @@ theorem integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree (hL : cov.IsHerm
     hr (fun _ _ ↦ Set.mem_univ _) (fun x _ ↦ contMDiffAt_id)
     (ψ := ψ ∘ ℓ.symm) hψN (fun x hx ↦ hψr _ (by simpa [hnorm] using hx)) hsupp hα hχ hχ₀
     (fun x hx hxr ↦ hαr _ (by simpa [hnorm] using hx) (by simpa [hnorm] using hxr))
-    (e := fun y ↦ e (f y)) (he.comp hf)
+    (e := fun y ↦ e (fb y)) (he.comp fb.contMDiff)
     (hW.preimage hf.continuous) (fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ hbW ⟨_, by simpa [hnorm] using hx, rfl⟩)
     (fun y hy ↦ he₁ _ hy) d (fun ζ y hy ↦ by
-      have hy' : f y = σ (↑r * ↑ζ) := by rw [hy]; exact congrArg σ (ℓ.symm_apply_apply _)
-      have hy'' : fb y = σ (↑r * ↑ζ) := hy'
-      have key : ∀ p : M, p = σ (↑r * ↑ζ) → (d ζ : ℂ) = inner ℝ (e p) (‖α p‖⁻¹ • α p) +
-          inner ℝ (J p (e p)) (‖α p‖⁻¹ • α p) * Complex.I := by
-        rintro _ rfl
-        exact hd ζ
-      exact key (fb y) hy'')
+      have hy' : fb y = σ (↑r * ↑ζ) := by simp [fb, f, hy, ℓ]
+      rw [hd ζ, ← hy', frameCoord])
   -- Read the oriented integral over `ℝ²` as a planar integral over `ℂ`.
   rw [← key]
   exact (integralTopForm_euclideanSpace_smul_mpullback_comp_eq_integral (hσ.of_le (by simp))
@@ -228,13 +252,8 @@ theorem exists_int_integral_mul_cutoffCurrent_mfderiv_eq (hL : cov.IsHermitianLi
         ![mfderiv 𝓘(ℝ, ℂ) I σ z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I σ z Complex.I] = 2 * π * n := by
   have hS := mem_closedBall_and_le_norm hr hψr hψb
   have hcirc : Continuous fun ζ : Circle ↦ σ ((r : ℂ) * ζ) := hσ.continuous.comp (by fun_prop)
-  have hcont : Continuous fun ζ : Circle ↦ frameCoord J e α (σ ((r : ℂ) * ζ)) :=
-    continuous_iff_continuousAt.2 fun ζ ↦ ContinuousAt.comp (f := fun ζ : Circle ↦ σ ((r : ℂ) * ζ))
-      (continuousAt_frameCoord hL he hα (hαr _ (hS ζ).1 (hS ζ).2).1) hcirc.continuousAt
-  let d : C(Circle, Circle) := ⟨fun ζ ↦ ⟨frameCoord J e α (σ ((r : ℂ) * ζ)),
-    mem_sphere_zero_iff_norm.2
-      (norm_frameCoord hL (he₁ _ (hbW ⟨_, (hS ζ).1, rfl⟩)) (hαr _ (hS ζ).1 (hS ζ).2).1)⟩,
-    hcont.subtype_mk _⟩
+  let d := hL.frameCoordMap he hα ⟨_, hcirc⟩ (fun ζ ↦ (hαr _ (hS ζ).1 (hS ζ).2).1)
+    fun ζ ↦ he₁ _ (hbW ⟨_, (hS ζ).1, rfl⟩)
   exact ⟨_, hL.integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree hσ hr hψ hψr hψb hα hχ hχ₀
     hαr he hW hbW he₁ d fun _ ↦ rfl⟩
 
@@ -296,14 +315,9 @@ theorem integral_mul_cutoffCurrent_mfderiv_eq_of_continuousOn (hL : cov.IsHermit
   have hloop : Continuous fun x : S × Circle ↦ σ x.1 ((r : ℂ) * x.2) :=
     hσc.comp_continuous (f := fun x : S × Circle ↦ ((x.1 : P), (r : ℂ) * x.2)) (by fun_prop)
       fun x ↦ ⟨x.1.property, by simp [abs_of_pos hr]⟩
-  have hcont : Continuous fun x : S × Circle ↦ frameCoord J e α (σ x.1 ((r : ℂ) * x.2)) :=
-    continuous_iff_continuousAt.2 fun x ↦
-      ContinuousAt.comp (f := fun x : S × Circle ↦ σ x.1 ((r : ℂ) * x.2))
-        (continuousAt_frameCoord hL he hα (hαr _ x.1.property _ (hA x.2).1 (hA x.2).2).1)
-        hloop.continuousAt
-  let G : C(S × Circle, Circle) := ⟨fun x ↦ ⟨frameCoord J e α (σ x.1 ((r : ℂ) * x.2)),
-    mem_sphere_zero_iff_norm.2 (norm_frameCoord hL (he₁ _ (hbW _ x.1.property ⟨_, (hA x.2).1, rfl⟩))
-      (hαr _ x.1.property _ (hA x.2).1 (hA x.2).2).1)⟩, hcont.subtype_mk _⟩
+  let G := hL.frameCoordMap he hα ⟨_, hloop⟩
+    (fun x ↦ (hαr _ x.1.property _ (hA x.2).1 (hA x.2).2).1)
+    fun x ↦ he₁ _ (hbW _ x.1.property ⟨_, (hA x.2).1, rfl⟩)
   have hcharge : ∀ x : S, ∫ z, ψ z * cov.cutoffCurrent J χ α (σ x z)
       ![mfderiv 𝓘(ℝ, ℂ) I (σ x) z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I (σ x) z Complex.I] =
       2 * π * (G.curry x).circleDegree := fun x ↦ by
@@ -429,9 +443,7 @@ theorem exists_int_eventually_setIntegral_cutoffCurrent_mfderiv_eq {ι : Type*} 
     (contMDiff_orderedFlowOf_uncurry le_top hX hc).comp
       (contMDiff_fst.prodMk (hσ.comp contMDiff_snd))
   have hG₀ : (fun z ↦ G (0, z)) = σ := funext fun z ↦ by
-    rw [hG_def]
-    dsimp only
-    rw [show (0 : Fin d → ℝ) = fun _ ↦ 0 from rfl, orderedFlowOf_zero, id]
+    simp [hG_def, Pi.zero_def, orderedFlowOf_zero]
   -- By compactness, for small times the moved discs keep their images in the frame region and
   -- their collars in the vacuum.
   have hnear : ∀ {K : Set ℂ} {U : Set M}, IsCompact K → IsOpen U → σ '' K ⊆ U →

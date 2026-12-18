@@ -170,6 +170,9 @@ theorem integralTopForm_euclideanSpace_smul_mpullback_comp_eq_integral {σ : ℂ
       mfderiv 𝓘(ℝ, ℂ) I σ (ℓ.symm x) (ℓ.symm v) := fun x v ↦ by
     rw [mfderiv_comp x ((hσ (ℓ.symm x)).mdifferentiableAt one_ne_zero)
       ((hℓ x).mdifferentiableAt (by simp)), mfderiv_eq_fderiv, ℓ.symm.fderiv]
+    -- The identifications `NormedSpace.fromTangentSpace` of tangent spaces with `EuclideanSpace`
+    -- and the coercion of `ℓ.symm` to a continuous linear map are identities by definition; no
+    -- rewrite lemma states them for tangent vectors, so `rfl` closes the goal.
     rfl
   -- The standard basis `e₁, e₂` of `ℝ²` corresponds to `1, i`.
   have hθx : ∀ x, θ ((σ ∘ ℓ.symm) x)
