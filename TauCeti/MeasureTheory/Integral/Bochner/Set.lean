@@ -624,6 +624,20 @@ theorem norm_setIntegral_le_add_of_disjoint {f : α → E} {H S T : Set α}
     _ ≤ ‖a + (b + c) - a‖ + ‖c‖ := norm_sub_le _ _
     _ ≤ ‖a + (b + c)‖ + ‖a‖ + ‖c‖ := by gcongr; exact norm_sub_le _ _
 
+/-- If `f` is bounded in norm by `c` on a measurable set `C` of finite measure, the
+difference between its integrals over `C` and a measurable subset `A` is bounded by
+`c` times the measure of `C \ A`. -/
+theorem norm_setIntegral_sub_setIntegral_le_of_norm_le_const
+    {A C : Set α} (hA : MeasurableSet A) (hC : MeasurableSet C) (hAC : A ⊆ C)
+    (hμ : μ C < ∞) {f : α → E} (hf : AEStronglyMeasurable f (μ.restrict C)) {c : ℝ}
+    (hfc : ∀ x ∈ C, ‖f x‖ ≤ c) :
+    ‖(∫ x in C, f x ∂μ) - ∫ x in A, f x ∂μ‖ ≤ c * μ.real (C \ A) := by
+  have hi : IntegrableOn f C μ :=
+    IntegrableOn.of_bound hμ hf c ((ae_restrict_iff' hC).mpr (ae_of_all _ hfc))
+  rw [← setIntegral_sdiff hA hi hAC]
+  exact norm_setIntegral_le_of_norm_le_const ((measure_mono sdiff_subset).trans_lt hμ)
+    (fun x hx ↦ hfc x hx.1)
+
 /-- On every set `A`, the set integrals of two integrable functions differ by at most the `L¹`
 distance of the functions. -/
 theorem edist_setIntegral_le_eLpNorm_sub {f g : α → E} (hf : Integrable f μ)

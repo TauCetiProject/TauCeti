@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-public import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+public import TauCeti.MeasureTheory.Function.AreaFormula.Graph.Basic
 public import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 
