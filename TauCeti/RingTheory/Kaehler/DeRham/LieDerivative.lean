@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -62,6 +63,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
+* `Derivation.algebraMapInv_contractLeft_contractLeft_extDeriv_ι`: the exterior derivative of a
+  `1`-form `ω` takes the value `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
 
 ## Implementation notes
 
@@ -385,5 +388,26 @@ theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}
   simp only [deRhamLieDeriv_zero, LinearMap.zero_apply, LinearMap.sub_apply,
     LinearMap.comp_apply] at h
   exact sub_eq_zero.mp h.symm
+
+/-- **The exterior derivative of a `1`-form on two derivations.** For `R`-derivations `D` and `E` of
+`S` and a `1`-form `ω`, contracting `dω` first with `D` and then with `E` leaves the constant term
+`D (ω E) - E (ω D) - ω ⁅D, E⁆`, where `ω D` is the value at `ω` of the `S`-linear form
+`D.liftKaehlerDifferential` on `Ω[S⁄R]` that `D` induces. -/
+theorem algebraMapInv_contractLeft_contractLeft_extDeriv_ι (D E : Derivation R S S)
+    (ω : Ω[S⁄R]) :
+    ExteriorAlgebra.algebraMapInv (contractLeft E.liftKaehlerDifferential
+        (contractLeft D.liftKaehlerDifferential (extDeriv R S (ExteriorAlgebra.ι S ω)))) =
+      D (E.liftKaehlerDifferential ω) - E (D.liftKaehlerDifferential ω) -
+        ⁅D, E⁆.liftKaehlerDifferential ω := by
+  induction ω using KaehlerDifferential.inductionOn with
+  | D s => simp [Derivation.commutator_apply]
+  | smul s ω ih =>
+    simp only [LinearMap.map_smul, extDeriv_smul, map_add, AlgHom.map_smul_of_tower,
+      ExteriorAlgebra.algebraMapInv_contractLeft_contractLeft_ι_mul_ι, ih, smul_eq_mul,
+      Derivation.liftKaehlerDifferential_comp_D, Derivation.leibniz]
+    ring
+  | add ω ω' ih ih' =>
+    simp only [map_add, ih, ih']
+    ring
 
 end Derivation

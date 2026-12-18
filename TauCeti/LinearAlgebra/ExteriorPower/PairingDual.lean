@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import Mathlib.RingTheory.Finiteness.Projective
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
 
 /-!
@@ -49,6 +50,7 @@ public section
 noncomputable section
 
 open Module
+open scoped TensorProduct
 
 namespace exteriorPower
 
@@ -117,6 +119,40 @@ theorem pairingDual_zero (φ : ⋀[R]^0 (Dual R M)) (v : ⋀[R]^0 M) :
   obtain ⟨a, rfl⟩ := (zeroEquiv R (Dual R M)).symm.surjective φ
   obtain ⟨b, rfl⟩ := (zeroEquiv R M).symm.surjective v
   simp [zeroEquiv_symm_apply, pairingDual_ιMulti_ιMulti, mul_comm]
+
+/-- **Pairings with wedges of linear forms detect zero tensors.** For a projective module `M` and
+any module `P`, an element `y` of `P ⊗ ⋀ⁿ M` is zero as soon as its contraction against the pairing
+with every wedge `f₁ ∧ ⋯ ∧ fₙ` of linear forms on `M` is zero. No finiteness of `M` is needed. -/
+theorem tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti {P : Type*} [AddCommGroup P]
+    [Module R P] [Module.Projective R M] {n : ℕ} {y : P ⊗[R] ⋀[R]^n M}
+    (h : ∀ f : Fin n → Dual R M,
+      LinearMap.tensorComponent (pairingDual R M n (ιMulti R n f)) y = 0) :
+    y = 0 := by
+  classical
+  -- `M` is a retract `p ∘ₗ s = id` of the free module `F = M →₀ R`, so it suffices that the image
+  -- of `y` in `P ⊗ ⋀ⁿ F` vanishes.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R M)
+  suffices hy : (map n s).lTensor P y = 0 by
+    have := congrArg ((map n (Finsupp.linearCombination R id)).lTensor P) hy
+    rwa [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, ← map_comp, hs, map_id,
+      LinearMap.lTensor_id, LinearMap.id_apply, map_zero] at this
+  -- The coordinates of `⋀ⁿ F` in the basis of wedges of basis vectors are pairings with wedges of
+  -- coordinate forms (`exteriorPower.basis_coord`), which pull back along `⋀ⁿ s` to pairings with
+  -- wedges of linear forms on `M`.
+  let b := Finsupp.basisSingleOne (R := R) (ι := M)
+  let : LinearOrder M := linearOrderOfSTO WellOrderingRel
+  apply (TensorProduct.equivFinsuppOfBasisRight (b.exteriorPower n)).injective
+  ext t
+  have hcoord : (b.exteriorPower n).coord t ∘ₗ map n s = pairingDual R M n
+      (ιMulti R n fun j ↦ b.coord (Set.powersetCard.ofFinEmbEquiv.symm t j) ∘ₗ s) := by
+    rw [basis_coord, ιMultiDual, ιMulti_family, ← LinearMap.dualMap_apply', ← LinearMap.comp_apply,
+      ← pairingDual_comp_map_dualMap, LinearMap.comp_apply, map_apply_ιMulti]
+    rfl
+  have key :
+      LinearMap.tensorComponent ((b.exteriorPower n).coord t) ((map n s).lTensor P y) = 0 := by
+    rw [LinearMap.lTensor_def, LinearMap.tensorComponent_map, LinearMap.id_apply, hcoord]
+    exact h _
+  simpa [TensorProduct.equivFinsuppOfBasisRight_apply, LinearMap.tensorComponent_def] using key
 
 /-- **Linear maps out of a high exterior power vanish.** If `M` is spanned by a finite family `g`,
 then every linear map `⋀ⁿ M →ₗ[R] P` is zero once `n` exceeds the size of `g`; taking `P = R`, so
