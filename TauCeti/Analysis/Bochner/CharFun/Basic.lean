@@ -35,7 +35,12 @@ Since `cos x ≥ 1 - x ^ 2 / 2`, a measure carried by `[-a, a]` has
 These facts support integral manipulations in characteristic-function formulas and
 positive-definiteness proofs. Since the characteristic function of a nonzero finite measure on
 `ℝ` does not vanish near the origin, such a measure is not invariant under a nontrivial
-translation (`MeasureTheory.Measure.eq_of_map_add_const_eq`). If a finite measure `P` dominates a
+translation (`MeasureTheory.Measure.eq_of_map_add_const_eq`). For finite measures `Λ`, `μ`
+and `ν` on a second-countable real inner product space, Fubini's theorem turns the kernel
+`charFun Λ (x - y)` integrated against `μ ⊗ ν` into the `Λ`-integral of `φ_μ · conj φ_ν`
+(`TauCeti.integral_charFun_sub_prod`), so the energy of `μ - ν` for the real kernel
+`Re (charFun Λ (x - y))` is the `Λ`-integral of `‖φ_μ - φ_ν‖²`
+(`TauCeti.integral_norm_charFun_sub_sq_eq`). If a finite measure `P` dominates a
 measure `ν`, then `‖charFun P t‖ ≤ P(E) - ν(E) + ‖charFun ν t‖`
 (`MeasureTheory.Measure.norm_charFun_le_of_le`).
 -/
@@ -272,5 +277,72 @@ theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [
     exact Int.abs_lt_one_iff.1 (by exact_mod_cast this)
   rw [hk0, Int.cast_zero, zero_mul] at hk'
   exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
+
+
+section Energy
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [SecondCountableTopology E]
+
+/-- The kernel `(x, y) ↦ charFun Λ (x - y)` of a finite measure `Λ` is integrable against every
+finite measure on `E × E`: it is continuous and bounded by `Λ(E)`. -/
+theorem integrable_charFun_sub (Λ : Measure E) (ρ : Measure (E × E)) [IsFiniteMeasure ρ] :
+    Integrable (fun z : E × E ↦ charFun Λ (z.1 - z.2)) ρ :=
+  (integrable_const (Λ.real Set.univ)).mono'
+    (continuous_charFun_of_opensMeasurableSpace.comp (by fun_prop)).aestronglyMeasurable
+    (.of_forall fun _ ↦ norm_charFun_le _)
+
+/-- **The characteristic-function kernel against a product measure.** For finite measures `Λ`,
+`μ` and `ν`, the kernel `charFun Λ (x - y)` integrated against `μ ⊗ ν` is the `Λ`-integral of
+`φ_μ · conj φ_ν`, where `φ_μ` and `φ_ν` are the characteristic functions of `μ` and `ν`. -/
+theorem integral_charFun_sub_prod (Λ μ ν : Measure E) [IsFiniteMeasure Λ] [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] :
+    ∫ z, charFun Λ (z.1 - z.2) ∂μ.prod ν = ∫ ξ, charFun μ ξ * conj (charFun ν ξ) ∂Λ := by
+  let e : E × E → E → ℂ := fun z ξ ↦ cexp (⟪z.1, ξ⟫ * I) * cexp (⟪z.2, -ξ⟫ * I)
+  have hpt (z : E × E) : charFun Λ (z.1 - z.2) = ∫ ξ, e z ξ ∂Λ := by
+    rw [charFun_apply]
+    refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+    simp only [e, ← Complex.exp_add, inner_sub_right, inner_neg_right, real_inner_comm ξ]
+    push_cast
+    ring_nf
+  have hint : Integrable (Function.uncurry e) ((μ.prod ν).prod Λ) := by
+    refine (integrable_const (1 : ℝ)).mono' (Continuous.aestronglyMeasurable (by fun_prop))
+      (.of_forall fun p ↦ ?_)
+    simp [e, Function.uncurry, Complex.norm_exp]
+  simp_rw [hpt]
+  rw [integral_integral_swap hint]
+  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+  simp only [e]
+  rw [integral_prod_mul (fun x : E ↦ cexp (⟪x, ξ⟫ * I)) (fun y : E ↦ cexp (⟪y, -ξ⟫ * I)),
+    ← charFun_apply, ← charFun_apply, charFun_neg]
+
+/-- **Kernel energy of a difference of measures.** For finite measures `Λ`, `μ` and `ν`, the
+`Λ`-integral of `‖φ_μ - φ_ν‖²` is the double integral of the real kernel
+`Re (charFun Λ (x - y))` against `(μ - ν) ⊗ (μ - ν)`, written out as
+`∫ k d(μ ⊗ μ) + ∫ k d(ν ⊗ ν) - 2 ∫ k d(μ ⊗ ν)`. In particular this energy is nonnegative. -/
+theorem integral_norm_charFun_sub_sq_eq (Λ μ ν : Measure E) [IsFiniteMeasure Λ]
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    ∫ ξ, ‖charFun μ ξ - charFun ν ξ‖ ^ 2 ∂Λ =
+      (∫ z, (charFun Λ (z.1 - z.2)).re ∂μ.prod μ) + (∫ z, (charFun Λ (z.1 - z.2)).re ∂ν.prod ν) -
+        2 * ∫ z, (charFun Λ (z.1 - z.2)).re ∂μ.prod ν := by
+  have hre (α β : Measure E) [IsFiniteMeasure α] [IsFiniteMeasure β] :
+      ∫ z, (charFun Λ (z.1 - z.2)).re ∂α.prod β =
+        ∫ ξ, (charFun α ξ * conj (charFun β ξ)).re ∂Λ := by
+    have h₁ := integral_re (integrable_charFun_sub Λ (α.prod β))
+    have h₂ := integral_re (integrable_charFun_mul_conj_charFun α β Λ)
+    simp only [RCLike.re_to_complex] at h₁ h₂
+    rw [h₁, h₂, integral_charFun_sub_prod]
+  have hi (α β : Measure E) :
+      Integrable (fun ξ ↦ (charFun α ξ * conj (charFun β ξ)).re) Λ :=
+    (integrable_charFun_mul_conj_charFun α β Λ).re
+  rw [hre, hre, hre, ← integral_add (hi μ μ) (hi ν ν), ← integral_const_mul, ← integral_sub]
+  · refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+    simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, mul_re, conj_re, conj_im,
+      sub_re, sub_im]
+    ring
+  · exact (hi μ μ).add (hi ν ν)
+  · exact (hi μ ν).const_mul 2
+
+end Energy
 
 end TauCeti

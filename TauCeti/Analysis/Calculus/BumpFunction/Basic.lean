@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Basic.Complex.Basic
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Support
@@ -41,6 +42,9 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
   from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
   `r` about `0` which is the identity near `0`.
+* `TauCeti.exists_contDiff_hasCompactSupport_even_of_isOpen`: in a nontrivial finite-dimensional
+  space, a smooth, compactly supported, even, nonzero function vanishing at `0` and outside
+  `U ∪ -U`, for a nonempty open set `U`.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
   with a `C¹` function of bounded derivative.
 * `ContDiffBump.apply_inv_smul_eq_zero_of_le_norm`, `ContDiffBump.ofReal_apply_inv_smul_eq_zero`:
@@ -123,6 +127,44 @@ theorem _root_.ContDiff.exists_contDiff_bdd_deriv_eventuallyEq {G : Type*} [Norm
     filter_upwards [isOpen_ball.mem_nhds ht'] with s hs
     rw [ψ.one_of_mem_closedBall (ball_subset_closedBall hs), one_smul]
   · simp only [ψ.one_of_mem_closedBall (mem_closedBall_self ψ.rIn_pos.le), one_smul]
+
+
+/-- **Even bump functions in an open set.** In a nontrivial finite-dimensional real normed space,
+every nonempty open set `U` carries a smooth, compactly supported, even real function `ψ` that
+vanishes at `0` but not identically, and that vanishes at every `w` with neither `w` nor `-w` in
+`U`. It is `b + b ∘ neg` for a bump function `b` supported in a ball inside `U` that avoids `0`. -/
+theorem exists_contDiff_hasCompactSupport_even_of_isOpen {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] {U : Set E} (hU : IsOpen U)
+    (hne : U.Nonempty) :
+    ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ (∀ w, ψ (-w) = ψ w) ∧ ψ 0 = 0 ∧
+      ψ ≠ 0 ∧ ∀ w, w ∉ U → -w ∉ U → ψ w = 0 := by
+  obtain ⟨x, hx⟩ := hne
+  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 hU x hx
+  obtain ⟨c, hc0, hcU⟩ : ∃ c : E, c ≠ 0 ∧ c ∈ U := by
+    by_cases hx0 : x = 0
+    · obtain ⟨c, hc⟩ := exists_norm_eq E (half_pos hr).le
+      refine ⟨c, norm_ne_zero_iff.1 (hc.trans_ne (half_pos hr).ne'), hrU ?_⟩
+      rw [mem_ball, hx0, dist_zero_right, hc]
+      exact half_lt_self hr
+    · exact ⟨x, hx0, hx⟩
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU c hcU
+  set ρ := min ε (‖c‖ / 2)
+  have hρ : 0 < ρ := lt_min hε (half_pos (norm_pos_iff.2 hc0))
+  let b : ContDiffBump c := ⟨ρ / 2, ρ, half_pos hρ, half_lt_self hρ⟩
+  have hb (w : E) (hw : w ∉ U) : b w = 0 :=
+    b.zero_of_le_dist (not_lt.1 fun h ↦ hw (hεU (ball_subset_ball (min_le_left _ _) h)))
+  have hb0 : b 0 = 0 := b.zero_of_le_dist (by
+    rw [dist_zero_left]
+    exact (min_le_right _ _).trans (half_le_self (norm_nonneg c)))
+  have hbneg : HasCompactSupport fun w ↦ b (-w) :=
+    b.hasCompactSupport.comp_homeomorph (Homeomorph.neg E)
+  refine ⟨fun w ↦ b w + b (-w), b.contDiff.add (b.contDiff.comp contDiff_neg),
+    b.hasCompactSupport.add hbneg, fun w ↦ by simp only [neg_neg, add_comm], by simp [hb0], ?_,
+    fun w hw hnw ↦ by simp only [hb w hw, hb _ hnw, add_zero]⟩
+  refine fun h ↦ (one_pos : (0 : ℝ) < 1).not_ge ?_
+  have hc := congrFun h c
+  rw [b.one_of_mem_closedBall (mem_closedBall_self (half_pos hρ).le), Pi.zero_apply] at hc
+  linarith [b.nonneg (x := -c)]
 
 end TauCeti
 
