@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.GeomSum
-public import TauCeti.NumberTheory.EgyptianFraction
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Bounds from multiplicative denominator recurrences
@@ -54,9 +55,9 @@ theorem le_pow_two_pow_of_le_mul_prod_range (k : ℕ) (d : ℕ → ℕ)
       congr 1
       exact Nat.sub_add_cancel (one_le_pow₀ one_le_two)
 
-/-- A denominator sequence satisfies the doubly exponential bound when each residual unit-fraction
-sum, after multiplication by the preceding denominator product, is a positive integer and is at
-most `k / d m`. -/
+/-- If, for every `m ≤ n`, the residual unit-fraction sum is at most `k / d m` and multiplying it
+by the product of the preceding denominators yields a positive integer, then
+`d n ≤ k ^ (2 ^ n)`. -/
 theorem denominator_le_pow_two_pow_of_residual (k : ℕ) (d : ℕ → ℕ) (n : ℕ)
     (hintegral : ∀ m ≤ n, ∃ t : ℕ, 0 < t ∧
       ((∏ i ∈ Finset.range m, d i : ℕ) : ℚ) *
