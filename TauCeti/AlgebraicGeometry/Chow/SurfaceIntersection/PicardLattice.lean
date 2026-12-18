@@ -267,8 +267,8 @@ theorem signature_picardLattice_of_isRegularPointTower
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
   rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).signature_eq,
     IntegralLattice.signature_orthogonalSum, IntegralLattice.sigPos_neg,
+    IntegralLattice.sigNull_neg, IntegralLattice.sigNeg_neg]
   simp
-  simp [f]
 
 end BlowupTower
 
