@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Splitting a summand of fixed vectors off an orbit space
@@ -76,17 +77,6 @@ section Decomposition
 variable {𝕜 : Type*} [Ring 𝕜] [Module 𝕜 V] {A W : Submodule 𝕜 V} (hAW : IsCompl A W)
 include hAW
 
-/-- The components of `a + w` are `a` and `w`. -/
-private theorem projection_add_left {a w : V} (ha : a ∈ A) (hw : w ∈ W) :
-    A.projection W hAW (a + w) = a := by
-  rw [map_add, projection_apply_of_mem_left hAW ha, (projection_apply_eq_zero_iff hAW).2 hw,
-    add_zero]
-
-private theorem projection_add_right {a w : V} (ha : a ∈ A) (hw : w ∈ W) :
-    W.projection A hAW.symm (a + w) = w := by
-  rw [map_add, (projection_apply_eq_zero_iff hAW.symm).2 ha,
-    projection_apply_of_mem_left hAW.symm hw, zero_add]
-
 variable (hS : ∀ a ∈ A, ∀ v ∈ S, a + v ∈ S) (hT : ∀ v, v ∈ T ↔ v ∈ S ∧ v ∈ W)
 include hS hT
 
@@ -114,8 +104,8 @@ private theorem projection_smul {v : V} (hv : v ∈ S) (k : K) :
     conv_lhs => rw [← projection_add_projection_eq_self hAW v]
     rw [smul_add, mem_fixedPoints.1 (hA (projection_apply_mem hAW v)) k]
   rw [hkv]
-  exact ⟨projection_add_left hAW (projection_apply_mem hAW v) hw,
-    projection_add_right hAW (projection_apply_mem hAW v) hw⟩
+  exact ⟨projection_apply_eq_of_mem_of_sub_mem hAW (projection_apply_mem hAW v) (by simpa using hw),
+    projection_apply_eq_of_mem_of_sub_mem hAW.symm hw (by simp)⟩
 
 end Decomposition
 
@@ -159,8 +149,10 @@ def orbitRelQuotientHomeomorphProdOfIsCompl :
     induction q using Quotient.inductionOn with
     | h w =>
       have hw := ((hT w).1 w.property).2
-      exact Prod.ext (Subtype.ext (projection_add_left hAW a.property hw))
-        (congrArg (Quotient.mk _) (Subtype.ext (projection_add_right hAW a.property hw)))
+      exact Prod.ext (Subtype.ext
+          (projection_apply_eq_of_mem_of_sub_mem hAW a.property (by simpa using hw)))
+        (congrArg (Quotient.mk _) (Subtype.ext
+          (projection_apply_eq_of_mem_of_sub_mem hAW.symm hw (by simp))))
   continuous_toFun := by
     refine continuous_quot_lift _ (Continuous.prodMk ?_ (continuous_quot_mk.comp ?_))
     · exact (LinearMap.continuous_of_finiteDimensional _).comp continuous_subtypeVal

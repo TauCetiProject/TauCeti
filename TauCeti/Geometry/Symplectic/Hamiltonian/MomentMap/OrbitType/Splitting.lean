@@ -40,11 +40,12 @@ its only point of orbit type `K`, because `W` has no nonzero fixed vector
 (`TauCeti.SymplecticForm.IsSymplectic.invariants_normalSubrepresentation`), so the most singular
 stratum `V^K` of the reduced space is `V^K × {[0]}`.
 
-The second factor is a cone with vertex `[0]`. The momentum map is homogeneous of degree two, so
-the real dilations preserve `μ⁻¹(0) ∩ W` and, commuting with `K`, descend to its orbit space; as
-the dilation factor goes from `1` to `0` they contract the orbit space onto `[0]`. So the reduced
-space of the normal representation is contractible
-(`TauCeti.SymplecticForm.contractibleSpace_orbitRelQuotient_normalZeroLevel`).
+The momentum map is homogeneous of degree two, so the real dilations preserve `μ⁻¹(0) ∩ W` and,
+commuting with `K`, descend to its orbit space; as the dilation factor goes from `1` to `0` they
+contract the orbit space onto `[0]`. So the reduced space of the normal representation is
+contractible (`TauCeti.SymplecticForm.contractibleSpace_orbitRelQuotient_normalZeroLevel`). This
+file proves only the contractibility; that the second factor is a cone with vertex `[0]` is the
+statement of Sjamaar–Lerman, Section 2, which is not formalised here.
 
 ## Main definitions
 
@@ -58,6 +59,9 @@ space of the normal representation is contractible
 * `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphProd_mk_add`,
   `TauCeti.SymplecticForm.linearActionZeroLevelHomeomorphProd_symm_mk`: the homeomorphism on orbits,
   `[u + w] ↔ (u, [w])`.
+* `TauCeti.SymplecticForm.fst_linearActionZeroLevelHomeomorphProd_mk`,
+  `TauCeti.SymplecticForm.snd_linearActionZeroLevelHomeomorphProd_mk`: the two components of the
+  image of an arbitrary orbit `[v]`, the projections of `v` onto `V^K` and onto `W`.
 * `TauCeti.SymplecticForm.contractibleSpace_orbitRelQuotient_normalZeroLevel`: the reduced space
   of the normal representation is contractible, by the radial dilations.
 
@@ -165,26 +169,49 @@ def linearActionZeroLevelHomeomorphProd
 theorem linearActionZeroLevelHomeomorphProd_symm_mk
     (hfix : ω.IsSymplectic (Representation.ofDistribMulAction ℝ K V).invariants)
     (u : (Representation.ofDistribMulAction ℝ K V).invariants) (w : normalZeroLevel I hω)
-    (h : (u : V) + w ∈
-      (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
+    (h : linearActionMomentMap I K ω ((u : V) + w) = 0) :
     (linearActionZeroLevelHomeomorphProd I hω hfix).symm (u, Quotient.mk _ w) =
-      Quotient.mk _ ⟨_, h⟩ := by
+      Quotient.mk _
+        ⟨_, (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).2 h⟩ := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
-  exact MulAction.orbitRelQuotientHomeomorphProdOfIsCompl_symm_mk _ _ _ _ u w h
+  exact MulAction.orbitRelQuotientHomeomorphProdOfIsCompl_symm_mk _ _ _ _ u w _
 
 /-- The homeomorphism sends `[u + w]` to `(u, [w])`. -/
 @[simp]
 theorem linearActionZeroLevelHomeomorphProd_mk_add
     (hfix : ω.IsSymplectic (Representation.ofDistribMulAction ℝ K V).invariants)
     (u : (Representation.ofDistribMulAction ℝ K V).invariants) (w : normalZeroLevel I hω)
-    (h : (u : V) + w ∈
-      (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
-    linearActionZeroLevelHomeomorphProd I hω hfix (Quotient.mk _ ⟨_, h⟩) =
+    (h : linearActionMomentMap I K ω ((u : V) + w) = 0) :
+    linearActionZeroLevelHomeomorphProd I hω hfix
+        (Quotient.mk _
+          ⟨_, (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).2 h⟩) =
       (u, Quotient.mk _ w) := by
   have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
-  exact MulAction.orbitRelQuotientHomeomorphProdOfIsCompl_mk_add _ _ _ _ u w h
+  exact MulAction.orbitRelQuotientHomeomorphProdOfIsCompl_mk_add _ _ _ _ u w _
 
-/-! ### The reduced space of the normal representation is a cone -/
+/-- The `V^K`-component of the image of the orbit of `v` is the projection of `v` onto the fixed
+vectors along their symplectic complement. -/
+@[simp]
+theorem fst_linearActionZeroLevelHomeomorphProd_mk
+    (hfix : ω.IsSymplectic (Representation.ofDistribMulAction ℝ K V).invariants)
+    (v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
+    (linearActionZeroLevelHomeomorphProd I hω hfix (Quotient.mk _ v)).1 =
+      (Representation.ofDistribMulAction ℝ K V).invariants.projectionOnto _ hfix.isCompl v := by
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  exact MulAction.fst_orbitRelQuotientHomeomorphProdOfIsCompl_mk _ _ _ _ v
+
+/-- The second component of the image of the orbit of `v` is the orbit of the projection of `v`
+onto the symplectic complement `W = (V^K)^ω` along the fixed vectors. -/
+theorem snd_linearActionZeroLevelHomeomorphProd_mk
+    (hfix : ω.IsSymplectic (Representation.ofDistribMulAction ℝ K V).invariants)
+    (v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0)
+    (h : (ω.orthogonal (Representation.ofDistribMulAction ℝ K V).invariants).projection _
+      hfix.isCompl.symm v ∈ normalZeroLevel I hω) :
+    (linearActionZeroLevelHomeomorphProd I hω hfix (Quotient.mk _ v)).2 = Quotient.mk _ ⟨_, h⟩ := by
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  exact MulAction.snd_orbitRelQuotientHomeomorphProdOfIsCompl_mk _ _ _ _ v h
+
+/-! ### The reduced space of the normal representation is contractible -/
 
 /-- The dilation `[w] ↦ [t • w]` of the reduced space of the normal representation, jointly in
 the factor `t` and the orbit. -/
@@ -205,7 +232,7 @@ private theorem continuous_dilate : Continuous (dilate (I := I) hω) := by
 
 /-- **The reduced space of the normal representation is contractible.** The real dilations
 `[w] ↦ [t • w]`, `t ∈ [0, 1]`, contract the orbit space of the zero level `μ⁻¹(0) ∩ (V^K)^ω` onto
-the orbit of `0`, the vertex of this cone. -/
+the orbit of `0`. -/
 theorem contractibleSpace_orbitRelQuotient_normalZeroLevel :
     ContractibleSpace (orbitRel.Quotient K (normalZeroLevel I hω)) := by
   refine (contractible_iff_id_nullhomotopic _).2
