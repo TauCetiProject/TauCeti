@@ -23,6 +23,11 @@ gives an equality on pushforward objects, and the resulting `eqToHom` transports
 pushforward morphisms, evaluate componentwise as `eqToHom` on sections, and agree on underlying
 presheaves with right whiskering along `Opens.map`.
 
+The inverse image functor `TopCat.Sheaf.pullback` along the identity is the identity, and inverse
+images compose: for `f ≫ g = h`, the inverse image along `g` followed by the inverse image along `f`
+is the inverse image along `h`. These are `CategoryTheory.Functor.sheafPullbackId'` and
+`CategoryTheory.Functor.sheafPullbackComp'` for the functors `Opens.map`.
+
 It also records that the restriction maps of Mathlib's restriction of a sheaf along an open
 embedding, `Topology.IsOpenEmbedding.sheafPullback`, are restriction maps of the original sheaf
 between the image opens.
@@ -35,11 +40,15 @@ Since `Opens.map f` is final, `f⁻¹` carries constant sheaves to constant shea
 (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`), and on global sections this
 identification is the unit of `f⁻¹ ⊣ f_*`. Its right exactness and additivity hold for the
 pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pullback.lean`).
+Since constant sheaves of zero objects are zero, the inverse image of a zero sheaf with values in a
+preadditive category is the constant sheaf with value a zero object.
 
 ## Main results
 
 * `TopCat.Presheaf.isSheaf_iff_of_iso_pushforward`: the sheaf condition transfers along an
   isomorphism with a pushforward along a homeomorphism, in both directions.
+* `TopCat.Presheaf.pushforward_map_comp_pushforwardEq_hom_app`: sections of a pushed-forward
+  coefficient morphism transported along an equality `f ≫ g = h`.
 * `TopCat.Sheaf.pushforward_obj_of_eq_id`, `TopCat.Sheaf.pushforward_obj_of_eq_comp`:
   pushforward of a sheaf along a map equal to an identity or a composite.
 * `TopCat.Sheaf.eqToHom_hom_app`: sections of `eqToHom` between equal sheaves.
@@ -49,6 +58,10 @@ pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pu
 * `TopCat.Sheaf.eqToHom_hom_comp_whiskerRight_of_eq_id`,
   `TopCat.Sheaf.eqToHom_hom_eq_whiskerRight_of_eq_comp`: comparison of `eqToHom` on pushforward
   sheaves with right whiskering along `Opens.map`.
+* `TopCat.Sheaf.pullbackIdIso`, `TopCat.Sheaf.pullbackCompIsoOfEq`: the inverse image along the
+  identity is the identity, and inverse images compose.
+* `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
+  `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
@@ -57,6 +70,8 @@ pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pu
   sheaf is constant (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`).
 * `TopCat.Hom.toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app`: this
   identification on global sections is the unit of the adjunction `f⁻¹ ⊣ f_*`.
+* `TopCat.Sheaf.nonempty_pullback_iso_constantSheaf_of_isZero`: the inverse image of a zero sheaf
+  is constant with value a zero object.
 -/
 
 public section
@@ -78,6 +93,17 @@ theorem isSheaf_iff_of_iso_pushforward (h : Y ≅ X) {F : X.Presheaf C} {G : Y.P
   exact isSheaf_of_iso ((pushforward C h.inv).mapIso α ≪≫ (Pushforward.comp h.hom h.inv G).symm ≪≫
       pushforwardEq h.hom_inv_id G ≪≫ Pushforward.id G)
     (Sheaf.pushforward_sheaf_of_sheaf h.inv hF)
+
+open Opposite in
+/-- On sections over `V`, pushing a coefficient morphism `α : F ⟶ f_* G` forward along `g` and
+transporting it along `f ≫ g = h` is `α` over `g⁻¹ V` followed by a restriction of `G`. -/
+theorem pushforward_map_comp_pushforwardEq_hom_app {X' : TopCat.{w}} {f : X ⟶ X'}
+    {g : X' ⟶ Y} {h : X ⟶ Y} (hfg : f ≫ g = h) {F : X'.Presheaf C} {G : X.Presheaf C}
+    (α : F ⟶ (pushforward C f).obj G) (V : (Opens Y)ᵒᵖ) :
+    ((pushforward C g).map α ≫ (Pushforward.comp f g G).inv ≫ (pushforwardEq hfg G).hom).app V =
+      α.app (op ((Opens.map g).obj V.unop)) ≫
+        G.map (eqToHom (congrArg (fun f ↦ (Opens.map f).op.obj V) hfg)) := by
+  simp
 
 end TopCat.Presheaf
 
@@ -151,6 +177,40 @@ theorem eqToHom_hom_eq_whiskerRight_of_eq_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : 
   ext U : 2
   exact (F.obj.map_id _).symm
 
+section Pullback
+
+open Limits
+
+variable (A : Type*) [Category.{w} A] {FA : A → A → Type*} {CA : A → Type w}
+variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] [HasColimits A]
+variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+variable [PreservesFilteredColimits (CategoryTheory.forget A)]
+variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- The inverse image of sheaves along the identity is the identity functor. -/
+noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
+  Functor.sheafPullbackId' (Opens.mapId X) A _
+
+/-- `pullbackIdIso` is `CategoryTheory.Functor.sheafPullbackId'` for `Opens.mapId`, so the
+site-level API for the latter applies to it. -/
+theorem pullbackIdIso_eq (X : TopCat.{w}) :
+    pullbackIdIso A X = Functor.sheafPullbackId' (Opens.mapId X) A _ := (rfl)
+
+/-- Inverse images of sheaves compose: for `f ≫ g = h`, the inverse image along `g` followed by
+the inverse image along `f` is the inverse image along `h`. -/
+noncomputable def pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h) :
+    pullback A g ⋙ pullback A f ≅ pullback A h :=
+  Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _
+
+/-- `pullbackCompIsoOfEq` is `CategoryTheory.Functor.sheafPullbackComp'` for the comparison
+`Opens.map h ≅ Opens.map g ⋙ Opens.map f`, so the site-level API for the latter applies to it. -/
+theorem pullbackCompIsoOfEq_eq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h) :
+    pullbackCompIsoOfEq A hfg =
+      Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _ :=
+  (rfl)
+
+end Pullback
+
 end TopCat.Sheaf
 
 namespace Topology.IsOpenEmbedding
@@ -218,3 +278,23 @@ lemma toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app (A : C) 
 end
 
 end TopCat.Hom
+
+namespace TopCat.Sheaf
+
+open Limits
+
+variable {A : Type*} [Category.{w} A] {FA : A → A → Type*} {CA : A → Type w}
+variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] [HasColimits A]
+variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+variable [PreservesFilteredColimits (CategoryTheory.forget A)]
+variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- The inverse image of a zero sheaf, for instance its restriction to any subset including the
+empty one, is the constant sheaf with value a zero object. -/
+theorem nonempty_pullback_iso_constantSheaf_of_isZero [Preadditive A] {X Y : TopCat.{w}}
+    {F : X.Sheaf A} (hF : IsZero F) (f : Y ⟶ X) {Z : A} (hZ : IsZero Z) :
+    Nonempty ((pullback A f).obj F ≅ (constantSheaf (Opens.grothendieckTopology Y) A).obj Z) :=
+  ⟨(pullback A f).mapIso (hF.iso (Sheaf.isZero_constantSheaf_obj _ isTerminalTop hZ)) ≪≫
+    (Opens.map f).sheafPullbackConstantSheafIso A _ _ _⟩
+
+end TopCat.Sheaf

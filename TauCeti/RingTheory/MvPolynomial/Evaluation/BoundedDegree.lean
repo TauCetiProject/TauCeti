@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Polynomial
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.Algebra.MvPolynomial.Degrees
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
@@ -70,10 +71,10 @@ theorem _root_.MvPolynomial.eval_mem_polynomialsDegLEVia (p : MvPolynomial I �
 theorem const_mem_polynomialsDegLEVia (r : 𝕜) : (fun _ ↦ r) ∈ polynomialsDegLEVia c d :=
   mem_polynomialsDegLEVia_iff.mpr ⟨C r, by simp, fun _ ↦ eval_C _⟩
 
-/-- Multiplication by a constant preserves the degree bound. -/
-theorem const_mul_mem_polynomialsDegLEVia (r : 𝕜) (hf : f ∈ polynomialsDegLEVia c d) :
-    (fun g ↦ r * f g) ∈ polynomialsDegLEVia c d :=
-  (polynomialsDegLEVia c d).smul_mem r hf
+/-- Over the zero semiring every function satisfies every degree bound. -/
+theorem mem_polynomialsDegLEVia_of_subsingleton [Subsingleton 𝕜] (f : G → 𝕜) :
+    f ∈ polynomialsDegLEVia c d :=
+  mem_polynomialsDegLEVia_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
 
 /-- A finite sum preserves a common degree bound. -/
 theorem sum_mem_polynomialsDegLEVia {a : J → G → 𝕜} (s : Finset J)
@@ -140,5 +141,16 @@ theorem det_mem_polynomialsDegLEVia {K : Type*} [CommRing K] {c : G → I → K}
   congr 1
   ext i j
   rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, he]
+
+/-- A linear functional preserves a common degree bound on the basis coordinates. -/
+theorem linearMap_apply_mem_polynomialsDegLEVia_of_basis {M : Type*} [AddCommMonoid M]
+    [Module 𝕜 M] [Finite J] (b : Module.Basis J 𝕜 M) {F : G → M}
+    (h : ∀ i, (fun g ↦ b.repr (F g) i) ∈ polynomialsDegLEVia c d) (l : M →ₗ[𝕜] 𝕜) :
+    (fun g ↦ l (F g)) ∈ polynomialsDegLEVia c d := by
+  let _ := Fintype.ofFinite J
+  have he (g : G) : l (F g) = ∑ i, l (b i) * b.repr (F g) i := by
+    simpa only [map_sum, map_smul, smul_eq_mul, mul_comm] using congrArg l (b.sum_repr (F g)).symm
+  simp only [he]
+  exact sum_mem_polynomialsDegLEVia _ fun i _ ↦ Submodule.smul_mem _ (l (b i)) (h i)
 
 end TauCeti

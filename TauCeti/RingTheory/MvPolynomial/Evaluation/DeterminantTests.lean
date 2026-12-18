@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BlockDet
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScaledAdjoint
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetConjLinear
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.StdBasis
 
 /-!
 # Degree bounds for determinant tests
@@ -35,7 +36,7 @@ namespace TauCeti
 variable {ι K : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A degree bound in the entries of `g` for all projected determinants of
-`Matrix.toLin' g` on `ι → K` and of `scaledAdjoint g` on `Matrix ι ι K`. This bound
+`Matrix.toLin' g` on `ι → K` and of `detConjLinear g` on `Matrix ι ι K`. This bound
 is independent of the submodule and the projection. -/
 def determinantTestDegree (ι : Type*) [Fintype ι] : ℕ :=
   Fintype.card ι + Fintype.card ι * Fintype.card ι * (1 + Fintype.card ι)
@@ -62,9 +63,10 @@ theorem det_mem_polynomialsDegLEVia_entries : (fun g : GeneralLinearGroup ι K �
 
 /-- Each adjugate entry of `g` is a polynomial of degree at most `Fintype.card ι` in the
 entries of `g`. -/
-theorem adjugate_apply_mem_polynomialsDegLEVia (i j : ι) :
-    (fun g : GeneralLinearGroup ι K ↦ g.val.adjugate i j) ∈
-      polynomialsDegLEVia coordGL (Fintype.card ι) := by
+theorem adjugate_apply_mem_polynomialsDegLEVia {G : Type*}
+    (M : G → Matrix ι ι K) (i j : ι) :
+    (fun g ↦ (M g).adjugate i j) ∈
+      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (Fintype.card ι) := by
   simp only [Matrix.adjugate_apply]
   rw [← Nat.mul_one (Fintype.card ι)]
   apply det_mem_polynomialsDegLEVia
@@ -73,65 +75,55 @@ theorem adjugate_apply_mem_polynomialsDegLEVia (i j : ι) :
   · simp only [Matrix.updateRow_apply, ha]
     exact const_mem_polynomialsDegLEVia _
   · simp only [Matrix.updateRow_apply, ha]
-    exact coord_mem_polynomialsDegLEVia (c := coordGL) (a, b)
+    exact coord_mem_polynomialsDegLEVia (c := (fun g ↦ Function.uncurry (M g))) (a, b)
 
-/-- Each entry after the scaled conjugation has degree at most the size plus one. -/
-theorem scaledAdjoint_apply_mem_polynomialsDegLEVia (A : Matrix ι ι K) (i j : ι) :
-    (fun g ↦ scaledAdjoint g A i j) ∈ polynomialsDegLEVia coordGL (1 + Fintype.card ι) := by
-  simp only [scaledAdjoint_apply, Matrix.mul_apply]
+/-- The entries of `M A adjugate(M)` have degree at most the matrix size plus one
+in the entries of `M`, even when `M` is singular. -/
+theorem mul_mul_adjugate_apply_mem_polynomialsDegLEVia {G : Type*}
+    (M : G → Matrix ι ι K) (A : Matrix ι ι K) (i j : ι) :
+    (fun g ↦ (M g * A * (M g).adjugate) i j) ∈
+      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (1 + Fintype.card ι) := by
+  simp only [Matrix.mul_apply]
   refine sum_mem_polynomialsDegLEVia _ fun k _ ↦ ?_
   rw [← Pi.mul_def]
-  refine mul_mem_polynomialsDegLEVia ?_ (adjugate_apply_mem_polynomialsDegLEVia k j)
+  refine mul_mem_polynomialsDegLEVia ?_ (adjugate_apply_mem_polynomialsDegLEVia M k j)
   refine sum_mem_polynomialsDegLEVia _ fun l _ ↦ ?_
   simp_rw [mul_comm _ (A l k)]
-  exact const_mul_mem_polynomialsDegLEVia (A l k) (coord_mem_polynomialsDegLEVia (i, l))
+  exact Submodule.smul_mem _ (A l k)
+    (coord_mem_polynomialsDegLEVia (c := fun g ↦ Function.uncurry (M g)) (i, l))
 
 /-- Every linear measurement of the scaled conjugate satisfies the entry bound. -/
-theorem linearMap_apply_scaledAdjoint_mem_polynomialsDegLEVia (A : Matrix ι ι K)
+theorem linearMap_apply_detConjLinear_mem_polynomialsDegLEVia (A : Matrix ι ι K)
     (l : Matrix ι ι K →ₗ[K] K) :
-    (fun g ↦ l (scaledAdjoint g A)) ∈ polynomialsDegLEVia coordGL (1 + Fintype.card ι) := by
-  have he (g : GeneralLinearGroup ι K) :
-      l (scaledAdjoint g A) = ∑ i, ∑ j, scaledAdjoint g A i j * l (single i j 1) := by
-    conv_lhs => rw [matrix_eq_sum_single (scaledAdjoint g A), map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [map_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [← smul_eq_mul, ← map_smul, smul_single, smul_eq_mul, mul_one]
-  simp only [he]
-  refine sum_mem_polynomialsDegLEVia _ fun i _ ↦ ?_
-  refine sum_mem_polynomialsDegLEVia _ fun j _ ↦ ?_
-  simp_rw [mul_comm _ (l (single i j 1))]
-  exact const_mul_mem_polynomialsDegLEVia (l (single i j 1))
-    (scaledAdjoint_apply_mem_polynomialsDegLEVia A i j)
+    (fun g ↦ l (detConjLinear g A)) ∈ polynomialsDegLEVia coordGL (1 + Fintype.card ι) := by
+  refine linearMap_apply_mem_polynomialsDegLEVia_of_basis (Matrix.stdBasis K ι ι) ?_ l
+  rintro ⟨i, j⟩
+  simp only [Matrix.stdBasis_repr_apply, detConjLinear_apply]
+  exact mul_mul_adjugate_apply_mem_polynomialsDegLEVia
+    (fun g : GeneralLinearGroup ι K ↦ g.val) A i j
 
 /-- A matrix coefficient of the defining representation is linear in the entries. -/
 theorem linearMap_apply_toLin'_mem_polynomialsDegLEVia (v : ι → K) (l : (ι → K) →ₗ[K] K) :
     (fun g ↦ l (Matrix.toLin' g.val v)) ∈ polynomialsDegLEVia coordGL 1 := by
-  have he (g : GeneralLinearGroup ι K) :
-      l (Matrix.toLin' g.val v) =
-        ∑ i, (∑ j, g.val i j * v j) * l (Pi.basisFun K ι i) := by
-    have h := congrArg l ((Pi.basisFun K ι).sum_repr (Matrix.toLin' g.val v)).symm
-    simpa only [map_sum, map_smul, smul_eq_mul, Pi.basisFun_repr] using! h
-  simp only [he]
-  refine sum_mem_polynomialsDegLEVia _ fun i _ ↦ ?_
-  simp_rw [mul_comm _ (l (Pi.basisFun K ι i))]
-  refine const_mul_mem_polynomialsDegLEVia _ ?_
+  refine linearMap_apply_mem_polynomialsDegLEVia_of_basis (Pi.basisFun K ι) ?_ l
+  intro i
+  simp only [Pi.basisFun_repr]
+  change (fun g ↦ g.val.mulVec v i) ∈ polynomialsDegLEVia coordGL 1
+  simp only [Matrix.mulVec, dotProduct]
   refine sum_mem_polynomialsDegLEVia _ fun j _ ↦ ?_
   simp_rw [mul_comm _ (v j)]
-  exact const_mul_mem_polynomialsDegLEVia (v j) (coord_mem_polynomialsDegLEVia (i, j))
+  exact Submodule.smul_mem _ (v j) (coord_mem_polynomialsDegLEVia (c := coordGL) (i, j))
 
 /-- The common degree bound holds for all projected determinants of scaled conjugation. -/
-theorem blockDet_scaledAdjoint_mem_polynomialsDegLEVia {D : Submodule K (Matrix ι ι K)}
+theorem blockDet_detConjLinear_mem_polynomialsDegLEVia {D : Submodule K (Matrix ι ι K)}
     (π : Matrix ι ι K →ₗ[K] D) :
-    (fun g ↦ LinearMap.blockDet π (scaledAdjoint g)) ∈
+    (fun g ↦ LinearMap.blockDet π (detConjLinear g)) ∈
       polynomialsDegLEVia coordGL (determinantTestDegree ι) := by
   cases subsingleton_or_nontrivial K
-  · exact mem_polynomialsDegLEVia_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
+  · exact mem_polynomialsDegLEVia_of_subsingleton _
   refine polynomialsDegLEVia_mono coordGL ?_ (LinearMap.blockDet_mem_polynomialsDegLEVia π
-    (A := scaledAdjoint)
-    (fun v _ l ↦ linearMap_apply_scaledAdjoint_mem_polynomialsDegLEVia v (l.comp π)))
+    (A := detConjLinear)
+    (fun v _ l ↦ linearMap_apply_detConjLinear_mem_polynomialsDegLEVia v (l.comp π)))
   rw [determinantTestDegree_def]
   apply le_trans _ (Nat.le_add_left _ _)
   apply Nat.mul_le_mul_right
@@ -143,7 +135,7 @@ theorem blockDet_toLin'_mem_polynomialsDegLEVia {D : Submodule K (ι → K)}
     (fun g ↦ LinearMap.blockDet π (Matrix.toLin' g.val)) ∈
       polynomialsDegLEVia coordGL (determinantTestDegree ι) := by
   cases subsingleton_or_nontrivial K
-  · exact mem_polynomialsDegLEVia_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
+  · exact mem_polynomialsDegLEVia_of_subsingleton _
   refine polynomialsDegLEVia_mono coordGL ?_ (LinearMap.blockDet_mem_polynomialsDegLEVia π
     (A := fun g : GeneralLinearGroup ι K ↦ Matrix.toLin' g.val)
     (fun v _ l ↦ linearMap_apply_toLin'_mem_polynomialsDegLEVia v (l.comp π)))

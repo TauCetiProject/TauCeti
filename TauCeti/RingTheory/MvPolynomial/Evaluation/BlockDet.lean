@@ -35,7 +35,7 @@ theorem blockDet_mem_polynomialsDegLEVia {D : Submodule 𝕜 E} (π : E →ₗ[�
     (fun g ↦ π.blockDet (A g)) ∈ polynomialsDegLEVia c (finrank 𝕜 D * d) := by
   classical
   cases subsingleton_or_nontrivial 𝕜
-  · exact mem_polynomialsDegLEVia_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
+  · exact mem_polynomialsDegLEVia_of_subsingleton _
   by_cases hb : ∃ s : Finset D, Nonempty (Basis s 𝕜 D)
   · obtain ⟨s, ⟨b⟩⟩ := hb
     simp only [LinearMap.blockDet_def, ← LinearMap.det_toMatrix b, finrank_eq_card_basis b]
