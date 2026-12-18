@@ -195,6 +195,15 @@ theorem measurable_endLiftCoord : Measurable endLiftCoord := by
   simp_rw [re_endCoord, im_endCoord]
   fun_prop
 
+/-- The end lift of the positive plane preserves heights: the first end coordinate of the image of
+`(s, t)` is `s`. -/
+@[simp]
+theorem fst_endLiftCoord_realChart_positive (ζ : ℝ × ℝ) :
+    (endLiftCoord (realChart positive.cylindricalEndLift ζ)).1 = ζ.1 := by
+  rw [endLiftCoord_apply, TauCeti.Complex.equivRealProdCLM_symm_realChart,
+    re_endCoord_cylindricalEndLift]
+  simp
+
 /-- **Sections of the cylinder in end coordinates are smooth away from the pole.** A `Cⁿ` map of
 period one in the angular coordinate, read in the end coordinates of the positive plane, is `Cⁿ`
 at every point other than the pole. -/
