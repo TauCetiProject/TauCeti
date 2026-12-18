@@ -23,7 +23,8 @@ theorems for left and right fibrations in `RightFibration/Whitehead.lean`.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Proposition 2.2.3.6.
+* J. Lurie, *Higher Topos Theory*, Lemma 2.2.3.6, (b) ⇒ (a). The restriction of a
+  homotopy inverse to each fibre works even without the right fibration hypotheses.
 * J. Lurie, *Kerodon*, 4.2.5.4.
 -/
 
