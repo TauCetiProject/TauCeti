@@ -278,3 +278,29 @@ theorem le_isoLocus_of_isDominant_of_comp_eq_ι (f : X ⟶ Y) [IsReduced X] [IsS
   exact f.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id (s := t) (H.lift_snd _ _ _))
 
 end AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Two points have the same image under a morphism with singleton centre if and only if
+they are equal or both belong to the fibre over that centre. -/
+theorem apply_eq_iff_of_centre_eq_singleton {X Y : Scheme.{u}} (c : X ⟶ Y) {q : Y}
+    (hc : c.centre = {q}) (x y : X) :
+    c x = c y ↔ x = y ∨ (x ∈ c ⁻¹' {q} ∧ y ∈ c ⁻¹' {q}) := by
+  simp only [Set.mem_preimage, Set.mem_singleton_iff]
+  constructor
+  · intro hxy
+    by_cases hxq : c x = q
+    · exact Or.inr ⟨hxq, hxy ▸ hxq⟩
+    · left
+      have hxiso : c x ∈ c.isoLocus := by
+        rw [← SetLike.mem_coe, ← c.compl_centre, hc]
+        exact hxq
+      have hyiso : c y ∈ c.isoLocus := hxy ▸ hxiso
+      exact c.injOn_preimage_isoLocus hxiso hyiso hxy
+  · rintro (rfl | ⟨hx, hy⟩)
+    · rfl
+    · exact hx.trans hy.symm
+
+end AlgebraicGeometry.Scheme.Hom

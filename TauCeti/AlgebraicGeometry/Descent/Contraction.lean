@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent
 
 /-!
@@ -163,19 +162,11 @@ noncomputable def isoOfIsQuotientMap : Y₁ ≅ Y₂ where
   hom := c₁.descOfIsQuotientMap hq₁ hc₁ c₂ fun _ _ h ↦ (hfib _ _).mp h
   inv := c₂.descOfIsQuotientMap hq₂ hc₂ c₁ fun _ _ h ↦ (hfib _ _).mpr h
   hom_inv_id := by
-    have : Surjective c₁ := ⟨hq₁.surjective⟩
-    have : Epi c₁ := c₁.epi_of_surjective_of_app_injective fun U ↦
-      (ConcreteCategory.bijective_of_isIso (c₁.app U)).injective
-    apply (cancel_epi c₁).mp
-    rw [comp_descOfIsQuotientMap_assoc c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h),
-      comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h), Category.comp_id]
+    apply descOfIsQuotientMap_comp_eq
+    rw [comp_descOfIsQuotientMap, Category.comp_id]
   inv_hom_id := by
-    have : Surjective c₂ := ⟨hq₂.surjective⟩
-    have : Epi c₂ := c₂.epi_of_surjective_of_app_injective fun U ↦
-      (ConcreteCategory.bijective_of_isIso (c₂.app U)).injective
-    apply (cancel_epi c₂).mp
-    rw [comp_descOfIsQuotientMap_assoc c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h),
-      comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h), Category.comp_id]
+    apply descOfIsQuotientMap_comp_eq
+    rw [comp_descOfIsQuotientMap, Category.comp_id]
 
 /-- The canonical isomorphism between two contraction targets identifies the contractions. -/
 @[reassoc (attr := simp)]

@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+
 /-!
 # Geometrically integral scheme-theoretic images over a field
 
@@ -63,7 +65,6 @@ theorem geometricallyIntegral_of_isSchemeTheoreticallyDominant_comp {S X Y : Sch
     [Subsingleton S] [IsIntegral S] (f : X ⟶ Y) [QuasiCompact f]
     [IsSchemeTheoreticallyDominant f] (p : Y ⟶ S) [GeometricallyIntegral (f ≫ p)] :
     GeometricallyIntegral p := by
-  have : IsIso f.imageι := (Scheme.isIso_subschemeι_iff_eq_bot _).mpr f.ker_eq_bot
   have := f.geometricallyIntegral_imageι_comp p
   exact (MorphismProperty.cancel_left_of_respectsIso (P := @GeometricallyIntegral)
     f.imageι p).mp this

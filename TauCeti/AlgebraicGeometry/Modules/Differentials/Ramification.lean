@@ -445,18 +445,22 @@ theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
     {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
     [Y.Over (Spec (.of R))] (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))]
     (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (g : X' ⟶ Y) [g.IsOver (Spec (.of R))]
-    [(cokernel (cotangentMap R f)).IsFiniteType] [(cokernel (cotangentMap R g)).IsFiniteType]
-    (h : e ≫ f = g) :
-    (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g := by
-  have hid : Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  have hX : IsPullback e (X' ↘ Spec (.of R)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=
-    hid ▸ IsPullback.of_horiz_isIso ⟨by rw [HomIsOver.comp_over, Category.comp_id]⟩
-  have hY : IsPullback (𝟙 Y) (Y ↘ Spec (.of R)) (Y ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=
-    hid ▸ IsPullback.of_horiz_isIso ⟨by simp⟩
-  exact comap_ramificationIdealSheaf hX hY (h.trans (Category.comp_id g).symm)
+    [(cokernel (cotangentMap R f)).IsFiniteType] (h : e ≫ f = g) :
+    let hid : Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
+      rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    let hX : IsPullback e (X' ↘ Spec (.of R)) (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=
+      hid ▸ IsPullback.of_horiz_isIso ⟨by rw [HomIsOver.comp_over, Category.comp_id]⟩
+    let hY : IsPullback (𝟙 Y) (Y ↘ Spec (.of R)) (Y ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R R))) :=
+      hid ▸ IsPullback.of_horiz_isIso ⟨by simp⟩
+    haveI : (cokernel (cotangentMap R g)).IsFiniteType :=
+      SheafOfModules.IsFiniteType.of_iso (R := X'.ringCatSheaf)
+        (cotangentCokernelBaseChangeIso hX hY (h.trans (Category.comp_id g).symm))
+    (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g :=
+  exact by
+    intro _ hX hY _
+    exact comap_ramificationIdealSheaf hX hY (h.trans (Category.comp_id g).symm)
 
 end RamificationIdealSheaf
 

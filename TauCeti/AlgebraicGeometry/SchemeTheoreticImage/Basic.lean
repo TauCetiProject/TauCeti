@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+
 /-!
 # Scheme-theoretic images
 
@@ -114,7 +116,6 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
 /-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
 theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]
     [IsSchemeTheoreticallyDominant f] : IsIntegral Y :=
-  have : IsIso f.imageι := (Scheme.isIso_subschemeι_iff_eq_bot _).mpr f.ker_eq_bot
   .of_isIso f.imageι
 
 /-- The scheme-theoretic image of a morphism from a reduced scheme is supported on the closure of
