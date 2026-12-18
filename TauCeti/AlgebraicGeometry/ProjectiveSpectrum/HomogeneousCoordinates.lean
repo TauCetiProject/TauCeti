@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Homogeneous coordinates and evaluation on standard projective charts
@@ -121,10 +122,8 @@ theorem map_irrelevant_comp_projEval_eq_top {K : Type u} [Semifield K] [Fintype 
     {R : Type*} [Semiring R] (g : K →+* R) {v : ι → K} (hv : v ≠ 0) :
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule K (ι → K))).toIdeal.map
       (g.comp (projEval v : _root_.SymmetricAlgebra K (ι → K) →+* K)) = ⊤ := by
-  obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
-  have hspan : Ideal.span (Set.range v) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_range_self k)) (IsUnit.mk0 _ hk)
-  rw [← Ideal.map_map, map_irrelevant_projEval_eq_top hspan, Ideal.map_top]
+  rw [← Ideal.map_map, map_irrelevant_projEval_eq_top (span_range_eq_top_of_ne_zero hv),
+    Ideal.map_top]
 
 variable {K : Type v} [CommRing K] [DecidableEq ι] in
 /-- The standard chart `D₊(X_k)` of `Proj (Sym_K (ι → K))` lies over `Spec K`. -/
