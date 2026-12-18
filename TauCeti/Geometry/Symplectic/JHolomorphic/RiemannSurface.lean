@@ -112,6 +112,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 * `TauCeti.criticalValuePreimage_comp`: composing with a map injective on the image with injective
   differential, such as an embedding, does not change the preimage of the critical values.
 
+* `TauCeti.exists_chartBall_of_isPseudoholomorphic`: the coordinate expression of a
+  pseudoholomorphic curve near a point solves the Cauchy–Riemann equation for the structure read
+  in the chart.
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
 * `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
@@ -194,11 +197,14 @@ private theorem fderiv_writtenInExtChartAt_I (hJu : IsPseudoholomorphic (ofCompl
     (hu.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hzu h
 
 omit [FiniteDimensional ℝ E] in
-/-- The local data of a pseudoholomorphic curve near `x`: a connected open neighbourhood `B` of the
-chart image of `x` on which the coordinate expression `ψ ∘ u ∘ φ⁻¹` is `C^n` and solves the
-Cauchy–Riemann equation for a `C¹` field of complex structures. -/
-private theorem exists_chartBall (n : WithTop ℕ∞) [IsManifold 𝓘(ℝ, ℂ) n S] [IsManifold I n N]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I n u)
+/-- **The coordinate expression of a pseudoholomorphic curve.** Near `x`, a `C^n`
+pseudoholomorphic curve `u` on a Riemann surface has a connected open neighbourhood `B` of the
+chart image of `x`, inside the chart target, mapped by `φ⁻¹` into the preimage of the source of the
+chart `ψ` of `N` at `u x`, on which the coordinate expression `ψ ∘ u ∘ φ⁻¹` is `C^n` and solves the
+Cauchy–Riemann equation `∂ₜw = J_ψ(w) ∂ₛw` for the structure `J_ψ = J.inChart (u x)` read in `ψ`,
+which is `C¹` and squares to `-1` along `w`. -/
+theorem exists_chartBall_of_isPseudoholomorphic (n : WithTop ℕ∞) [IsManifold 𝓘(ℝ, ℂ) n S]
+    [IsManifold I n N] (hu : ContMDiff 𝓘(ℝ, ℂ) I n u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (x : S) :
     ∃ B : Set ℂ, IsOpen B ∧ IsPreconnected B ∧ extChartAt 𝓘(ℝ, ℂ) x x ∈ B ∧
       B ⊆ (extChartAt 𝓘(ℝ, ℂ) x).target ∧
@@ -247,7 +253,8 @@ private theorem isClosed_setOf_eventually_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) :
     IsClosed {x | ∀ᶠ x' in 𝓝 x, u x' = u x} := by
   refine isClosed_iff_clusterPt.2 fun x hx ↦ ?_
-  obtain ⟨B, hBo, hBc, hxB, hBt, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+  obtain ⟨B, hBo, hBc, hxB, hBt, hBs, hcd, hJ, hCR⟩ :=
+    exists_chartBall_of_isPseudoholomorphic 1 hu hJu x
   set φ := extChartAt 𝓘(ℝ, ℂ) x
   set ψ := extChartAt I (u x)
   -- A point `y` near `x` near which `u` is constant.
@@ -350,7 +357,8 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
   by_cases hxy : u x = y
   · subst hxy
-    obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+    obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ :=
+      exists_chartBall_of_isPseudoholomorphic 1 hu hJu x
     have hJx := hJ _ hxB
     rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hJx
     have hdisc := setOf_ne_mem_codiscreteWithin_of_cauchyRiemann hJx.1.exists_lipschitzOnWith
@@ -371,7 +379,8 @@ theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [Preconnecte
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
-  obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+  obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ :=
+    exists_chartBall_of_isPseudoholomorphic 1 hu hJu x
   obtain ⟨z, hz, hzne⟩ :=
     exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
@@ -446,8 +455,10 @@ private theorem germFactorsThrough_of_frequently_mem_image_of_eq (hu₀ : ContMD
     (hdu₀ : mfderiv 𝓘(ℝ, ℂ) I u₀ a₀ ≠ 0) (hub : u₁ b₀ = u₀ a₀)
     (hacc : ∀ s ∈ 𝓝 a₀, ∃ᶠ b in 𝓝[≠] b₀, u₁ b ∈ u₀ '' s) : GermFactorsThrough u₁ b₀ u₀ a₀ := by
   -- Read both curves in the preferred charts at `a₀`, at `b₀` and at their common image point.
-  obtain ⟨B₀, hB₀o, -, ha₀B, hB₀t, hB₀s, hcd₀, -, hCR₀⟩ := exists_chartBall 2 hu₀ hJu₀ a₀
-  obtain ⟨B₁, hB₁o, -, hb₀B, -, hB₁s, hcd₁, -, hCR₁⟩ := exists_chartBall 1 hu₁ hJu₁ b₀
+  obtain ⟨B₀, hB₀o, -, ha₀B, hB₀t, hB₀s, hcd₀, -, hCR₀⟩ :=
+    exists_chartBall_of_isPseudoholomorphic 2 hu₀ hJu₀ a₀
+  obtain ⟨B₁, hB₁o, -, hb₀B, -, hB₁s, hcd₁, -, hCR₁⟩ :=
+    exists_chartBall_of_isPseudoholomorphic 1 hu₁ hJu₁ b₀
   simp only [writtenInExtChartAt, hub] at hB₁s hcd₁ hCR₁
   simp only [writtenInExtChartAt] at hcd₀ hCR₀
   have hmaps₀ : MapsTo (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) B₀
