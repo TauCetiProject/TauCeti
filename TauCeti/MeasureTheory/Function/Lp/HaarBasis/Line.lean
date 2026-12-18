@@ -12,8 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Tactic.Module
-import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
+import TauCeti.MeasureTheory.Function.Lp.CellAverage
 
 /-!
 # Haar approximation on shifted dyadic grids of the line
@@ -30,10 +29,10 @@ This file proves that for `1 < p` finitely many of these projections approximate
 `Lᵖ(ℝ; E)`. On its interval the projection is the difference `A_{k+1} f - A_k f` of the averages
 `A_k f` of `f` over the intervals of successive generations (`dyadicGridAvg`), so the projections on
 the intervals of generations `K, …, N - 1` inside a union `U` of intervals of generation `K` sum
-to `1_U (A_N f - A_K f)`. The averages are contractions of `Lᵖ` (Jensen's inequality on each
-interval), `A_N g → g` for continuous `g` with compact support, and the root average `A_K g` has
-`Lᵖ` norm at most `2ᴷ ‖g‖₁ |U|^(1/p)`, which tends to `0` as the intervals of generation `K` grow,
-because `p > 1`.
+to `1_U (A_N f - A_K f)`. The averages are contractions of `Lᵖ`, being the cell averaging
+operator over the disjoint intervals (`TauCeti.eNorm_cellAverageLp_le`); `A_N g → g` for
+continuous `g` with compact support, and the root average `A_K g` has `Lᵖ` norm at most
+`2ᴷ ‖g‖₁ |U|^(1/p)`, which tends to `0` as the intervals of generation `K` grow, because `p > 1`.
 
 ## Main definitions
 
@@ -167,6 +166,13 @@ theorem dyadicGridCell_eq_Ico (b : ℤ → ℝ) (k j : ℤ) :
       Ico (dyadicGridPoint b k j) (dyadicGridPoint b k j + (2 : ℝ) ^ (-k)) := by
   rw [dyadicGridCell_def, dyadicGridPoint_add_one]
 
+/-- `x` lies in the interval `j` of generation `k` exactly when it lies between the points `j` and
+`j + 1`. -/
+@[simp]
+theorem mem_dyadicGridCell {b : ℤ → ℝ} {k j : ℤ} {x : ℝ} :
+    x ∈ dyadicGridCell b k j ↔ dyadicGridPoint b k j ≤ x ∧ x < dyadicGridPoint b k (j + 1) := by
+  rw [dyadicGridCell_def, mem_Ico]
+
 /-- The cancellative projection on the interval `j` of generation `k` vanishes outside that
 interval. -/
 theorem gridPiece_of_notMem {b : ℤ → ℝ} {k j : ℤ} {x : ℝ} (hx : x ∉ dyadicGridCell b k j)
@@ -199,11 +205,29 @@ theorem dyadicGridIndex_lt_iff {b : ℤ → ℝ} {k i : ℤ} {x : ℝ} :
 @[simp]
 theorem dyadicGridIndex_eq_iff {b : ℤ → ℝ} {k j : ℤ} {x : ℝ} :
     dyadicGridIndex b k x = j ↔ x ∈ dyadicGridCell b k j := by
-  rw [dyadicGridCell_def, mem_Ico, ← le_dyadicGridIndex_iff, ← dyadicGridIndex_lt_iff]
+  rw [mem_dyadicGridCell, ← le_dyadicGridIndex_iff, ← dyadicGridIndex_lt_iff]
   omega
 
-/-- `x` lies in the interval of generation `k` of its index. -/
+/-- The intervals of one generation are pairwise disjoint. -/
+theorem pairwise_disjoint_dyadicGridCell (b : ℤ → ℝ) (k : ℤ) :
+    Pairwise (Function.onFun Disjoint (dyadicGridCell b k)) :=
+  fun _ _ hij ↦ disjoint_left.mpr fun _ hi hj ↦
+    hij ((dyadicGridIndex_eq_iff.mpr hi).symm.trans (dyadicGridIndex_eq_iff.mpr hj))
+
+/-- The point of generation `k` at the index of `x` is not right of `x`. -/
 @[simp]
+theorem dyadicGridPoint_dyadicGridIndex_le (b : ℤ → ℝ) (k : ℤ) (x : ℝ) :
+    dyadicGridPoint b k (dyadicGridIndex b k x) ≤ x :=
+  le_dyadicGridIndex_iff.mp le_rfl
+
+/-- The point of generation `k` after the index of `x` is right of `x`. -/
+@[simp]
+theorem lt_dyadicGridPoint_dyadicGridIndex_add_one (b : ℤ → ℝ) (k : ℤ) (x : ℝ) :
+    x < dyadicGridPoint b k (dyadicGridIndex b k x + 1) :=
+  dyadicGridIndex_lt_iff.mp (Int.lt_succ _)
+
+/-- `x` lies in the interval of generation `k` of its index. This is not a `simp` lemma: `simp`
+proves it from `mem_dyadicGridCell` and the two bounds above. -/
 theorem mem_dyadicGridCell_dyadicGridIndex (b : ℤ → ℝ) (k : ℤ) (x : ℝ) :
     x ∈ dyadicGridCell b k (dyadicGridIndex b k x) :=
   dyadicGridIndex_eq_iff.mp rfl
@@ -212,8 +236,8 @@ theorem mem_dyadicGridCell_dyadicGridIndex (b : ℤ → ℝ) (k : ℤ) (x : ℝ)
 @[simp]
 theorem dyadicGridIndex_dyadicGridPoint (b : ℤ → ℝ) (k i : ℤ) :
     dyadicGridIndex b k (dyadicGridPoint b k i) = i := by
-  rw [dyadicGridIndex_eq_iff, dyadicGridCell_eq_Ico]
-  exact left_mem_Ico.mpr (lt_add_of_pos_right _ (zpow_pos two_pos _))
+  rw [dyadicGridIndex_eq_iff, mem_dyadicGridCell, dyadicGridPoint_add_one]
+  exact ⟨le_rfl, lt_add_of_pos_right _ (zpow_pos two_pos _)⟩
 
 /-- The intervals of the grid are measurable. -/
 @[simp, measurability]
@@ -351,7 +375,8 @@ theorem sum_indicator_dyadicGridCell {M : Type*} [AddCommMonoid M] (b : ℤ → 
     ∑ j ∈ Finset.Ico lo hi, (dyadicGridCell b k j).indicator F x =
       (Ico (dyadicGridPoint b k lo) (dyadicGridPoint b k hi)).indicator F x := by
   have hj (j : ℤ) (hj : j ≠ dyadicGridIndex b k x) : (dyadicGridCell b k j).indicator F x = 0 :=
-    indicator_of_notMem (fun hx ↦ hj (dyadicGridIndex_eq_iff.mpr hx).symm) _
+    indicator_of_notMem (disjoint_left.mp (pairwise_disjoint_dyadicGridCell b k hj.symm)
+      (mem_dyadicGridCell_dyadicGridIndex b k x)) _
   have hU : x ∈ Ico (dyadicGridPoint b k lo) (dyadicGridPoint b k hi) ↔
       dyadicGridIndex b k x ∈ Finset.Ico lo hi := by
     rw [Finset.mem_Ico, mem_Ico, le_dyadicGridIndex_iff, dyadicGridIndex_lt_iff]
@@ -455,35 +480,34 @@ theorem eLpNorm_indicator_dyadicGridAvg_le (b : ℤ → ℝ) (k lo hi : ℤ) (h 
     (hp : 1 ≤ p) :
     eLpNorm ((Ico (dyadicGridPoint b k lo) (dyadicGridPoint b k hi)).indicator
       (dyadicGridAvg b k h)) (ENNReal.ofReal p) volume ≤ eLpNorm h (ENNReal.ofReal p) volume := by
-  -- The norm of a function that is not almost everywhere strongly measurable is `∞`.
-  by_cases hh : AEStronglyMeasurable h volume
+  -- In an incomplete space all Bochner integrals, hence all averages, are `0`.
+  by_cases hE : CompleteSpace E
   swap
-  · exact le_top.trans_eq (eLpNorm_of_not_aestronglyMeasurable hh).symm
-  set U := Ico (dyadicGridPoint b k lo) (dyadicGridPoint b k hi)
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hP : ENNReal.ofReal p ≠ 0 := by simpa using hp0
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hP ENNReal.ofReal_ne_top
-      (stronglyMeasurable_indicator_dyadicGridAvg b k lo hi h).aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hP ENNReal.ofReal_ne_top hh,
-    ENNReal.toReal_ofReal hp0.le]
-  gcongr ?_ ^ _
-  have hd : (Finset.Ico lo hi : Set ℤ).PairwiseDisjoint (dyadicGridCell b k) :=
-    fun i _ j _ hij ↦ disjoint_left.mpr fun x hi hj ↦
-      hij ((dyadicGridIndex_eq_iff.mpr hi).symm.trans (dyadicGridIndex_eq_iff.mpr hj))
-  calc ∫⁻ x, ‖U.indicator (dyadicGridAvg b k h) x‖ₑ ^ p
-      = ∑ j ∈ Finset.Ico lo hi, volume (dyadicGridCell b k j) *
-          ‖⨍ t in dyadicGridCell b k j, h t‖ₑ ^ p := by
-        rw [indicator_dyadicGridAvg_eq_sum, lintegral_enorm_rpow_sum_indicator_const volume
-          (fun j _ ↦ measurableSet_dyadicGridCell b k j) hd _ hp0]
-        simp_rw [mul_comm]
-    _ ≤ ∑ j ∈ Finset.Ico lo hi, ∫⁻ t in dyadicGridCell b k j, ‖h t‖ₑ ^ p :=
-        Finset.sum_le_sum fun j _ ↦ measure_mul_enorm_setAverage_rpow_le hp
-    _ = ∫⁻ x, U.indicator (fun y ↦ ‖h y‖ₑ ^ p) x := by
-        simp_rw [U, ← sum_indicator_dyadicGridCell]
-        rw [lintegral_finsetSum' _ fun j _ ↦
-          (hh.eNorm.pow_const p).indicator (measurableSet_dyadicGridCell b k j)]
-        simp_rw [lintegral_indicator (measurableSet_dyadicGridCell b k _)]
-    _ ≤ ∫⁻ x, ‖h x‖ₑ ^ p := lintegral_mono fun x ↦ indicator_le_self _ _ x
+  · have h0 : dyadicGridAvg b k h = 0 := funext fun x ↦ by
+      rw [dyadicGridAvg_def, setAverage_eq, integral_of_not_completeSpace hE, smul_zero,
+        Pi.zero_apply]
+    rw [h0, indicator_zero', eLpNorm_zero]
+    exact zero_le
+  rcases eq_top_or_lt_top (eLpNorm h (ENNReal.ofReal p) volume) with htop | hlt
+  · exact le_top.trans_eq htop.symm
+  have hh' : MemLp h (ENNReal.ofReal p) volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne').mpr hlt
+  -- On the cells of the generation, the average is the cell averaging operator.
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp⟩
+  have hs (j : Finset.Ico lo hi) : MeasurableSet (dyadicGridCell b k j) :=
+    measurableSet_dyadicGridCell b k j
+  have hμs (j : Finset.Ico lo hi) : volume (dyadicGridCell b k j) ≠ ∞ := by
+    simp only [volume_dyadicGridCell, ne_eq, ENNReal.ofReal_ne_top, not_false_eq_true]
+  have hd : Pairwise (Function.onFun Disjoint fun j : Finset.Ico lo hi ↦ dyadicGridCell b k j) :=
+    fun i j hij ↦ pairwise_disjoint_dyadicGridCell b k (Subtype.val_injective.ne hij)
+  have key := eNorm_cellAverageLp_le (𝕜 := ℝ) (hs := hs) (hμs := hμs) hd (hh'.toLp h)
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_cellAverageLp hs hμs _), Lp.eNorm_toLp hh'] at key
+  refine Eq.trans_le ?_ key
+  rw [indicator_dyadicGridAvg_eq_sum]
+  congr 1 with x
+  rw [← Finset.sum_coe_sort]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [average_congr (ae_restrict_of_ae hh'.coeFn_toLp)]
 
 /-- If `g` varies by at most `η` on the interval of generation `k` containing `x`, then `g x` is
 within `η` of its average there. -/
@@ -646,7 +670,7 @@ theorem IsDyadicOffset.eLpNorm_sub_sum_gridPiece_le [CompleteSpace E] {b : ℤ �
 theorem dist_lt_of_mem_dyadicGridCell {b : ℤ → ℝ} {k j : ℤ} {x t : ℝ}
     (hx : x ∈ dyadicGridCell b k j) (ht : t ∈ dyadicGridCell b k j) :
     dist x t < (2 : ℝ) ^ (-k) := by
-  rw [dyadicGridCell_eq_Ico] at hx ht
+  rw [mem_dyadicGridCell, dyadicGridPoint_add_one] at hx ht
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith [hx.1, hx.2, ht.1, ht.2]
 
@@ -657,7 +681,7 @@ theorem mem_Ico_dyadicGridPoint_of_abs_le {b : ℤ → ℝ} {K : ℤ} {R x : ℝ
     x ∈ Ico (dyadicGridPoint b K (dyadicGridIndex b K (-R)))
       (dyadicGridPoint b K (dyadicGridIndex b K (-R) + 2)) := by
   have h := mem_dyadicGridCell_dyadicGridIndex b K (-R)
-  rw [dyadicGridCell_eq_Ico] at h
+  rw [mem_dyadicGridCell, dyadicGridPoint_add_one] at h
   rw [abs_le] at hx
   rw [← one_add_one_eq_two, ← add_assoc, dyadicGridPoint_add_one, dyadicGridPoint_add_one]
   constructor <;> linarith [h.1, h.2]
