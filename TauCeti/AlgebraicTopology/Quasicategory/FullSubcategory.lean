@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
+public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
@@ -286,6 +287,22 @@ theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ �
   have hη := (I.homInvId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₀, h₁, h₀⟩
   have hε := (I.invHomId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₁, h₀, h₁⟩
   exact e.isEquivalence_of_invStruct_map_ι I hη hε
+
+/-- An inner anodyne extension is surjective on vertices. -/
+theorem innerAnodyneExtensions.surjective_app_zero {A B : SSet.{u}} {f : A ⟶ B}
+    (hf : innerAnodyneExtensions f) : Function.Surjective (f.app (Opposite.op ⦋0⦌)) := by
+  let P : B _⦋0⦌ → Prop := fun b ↦ b ∈ Set.range (f.app _)
+  let C := B.fullEnhancedSubcategory P
+  have h : Subcomplex.range f ≤ C :=
+    (range_le_fullEnhancedSubcategory_iff P f).2 fun a ↦ ⟨a, rfl⟩
+  have sq : CommSq (Subcomplex.lift f h) f C.ι (𝟙 _) := ⟨by simp⟩
+  have := hf C.ι ((innerFibration_iff C.ι).1 inferInstance)
+  intro x
+  have hx : x ∈ C.obj _ := by
+    have H : C.ι.app _ (sq.lift.app _ x) ∈ C.obj _ := (sq.lift.app _ x).property
+    rw [← NatTrans.comp_app_apply, sq.fac_right] at H
+    exact H
+  exact (mem_fullEnhancedSubcategory_obj_zero_iff P x).1 hx
 
 end SSet
 

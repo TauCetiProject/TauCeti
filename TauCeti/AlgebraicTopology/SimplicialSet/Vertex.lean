@@ -20,6 +20,9 @@ monotone along the vertices of every simplex.
 
 ## Main results
 
+* `SSet.δ_zero_σ_one_σ_zero_prod`, `SSet.δ_one_σ_one_σ_zero_prod` and
+  `SSet.δ_two_σ_one_σ_zero_prod` describe the faces of the product triangle.
+
 * `SSet.map_const_map`: the vertices of the image of a simplex under a simplicial operator.
 * `SSet.monotone_map_const`: a map on vertices that is monotone along edges is monotone along the
   vertices of each simplex.
@@ -29,6 +32,7 @@ monotone along the vertices of every simplex.
   face opposite to the initial vertex is constant at `y` are `y`.
 * `SSet.δ_zero_σ_one_σ_one`: the face `0` of `s₁ s₁ e` is the degenerate `2`-simplex at the
   target of the edge `e`.
+* `SSet.yonedaEquiv_symm_comp_app_δ`: evaluation of a postcomposed simplex on a face.
 * `SSet.yonedaEquiv_const_one`, `SSet.const_app_one`: the constant map `Δ[1] ⟶ X` at a vertex
   `x` is the degenerate edge at `x`, and every constant map at `x` sends `1`-simplices to it.
 * `SSet.lift_id_const_app_one`, `SSet.lift_const_id_app_one`: the graphs of a constant map at `x`
@@ -42,6 +46,28 @@ open CategoryTheory Opposite Simplicial
 universe u
 
 namespace SSet
+
+section
+open MonoidalCategory
+
+/-- Face 0 of the product triangle is the vertical edge. -/
+lemma δ_zero_σ_one_σ_zero_prod {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    (K ⊗ L).δ 0 (K.σ 1 a, L.σ 0 b) = (K.σ 0 (K.δ 0 a), b) :=
+  Prod.ext (δ_comp_σ_of_le_apply (n := 0) (i := 0) (j := 0) (by decide) a)
+      (δ_comp_σ_self_apply 0 b)
+
+/-- Face 1 of the product triangle is the diagonal. -/
+lemma δ_one_σ_one_σ_zero_prod {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    (K ⊗ L).δ 1 (K.σ 1 a, L.σ 0 b) = (a, b) :=
+  Prod.ext (δ_comp_σ_self_apply 1 a) (δ_comp_σ_succ_apply 0 b)
+
+/-- Face 2 of the product triangle is the horizontal edge. -/
+lemma δ_two_σ_one_σ_zero_prod {K L : SSet.{u}} (a : K _⦋1⦌) (b : L _⦋1⦌) :
+    (K ⊗ L).δ 2 (K.σ 1 a, L.σ 0 b) = (a, L.σ 0 (L.δ 1 b)) :=
+  Prod.ext (δ_comp_σ_succ_apply 1 a)
+      (δ_comp_σ_of_gt'_apply (n := 0) (i := 2) (j := 0) (by decide) b)
+
+end
 
 variable {X : SSet.{u}}
 
@@ -81,6 +107,20 @@ lemma monotone_map_const {P : Type*} [Preorder P] (g : X _⦋0⦌ → P)
     ext a
     fin_cases a
     rfl
+
+/-- Evaluating a represented simplex on a coface gives the corresponding face. -/
+@[simp]
+lemma yonedaEquiv_symm_app_δ {n : ℕ} (σ : X _⦋n + 1⦌) (k : Fin (n + 2)) :
+    (yonedaEquiv.symm σ).app _ (yonedaEquiv (stdSimplex.δ k)) = X.δ k σ := by
+  rw [← yonedaEquiv_comp (stdSimplex.δ k) (yonedaEquiv.symm σ),
+    stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
+
+/-- Postcomposition sends the face to its image. -/
+lemma yonedaEquiv_symm_comp_app_δ {Y : SSet.{u}} {n : ℕ} (σ : X _⦋n + 1⦌)
+    (f : X ⟶ Y) (k : Fin (n + 2)) :
+    (yonedaEquiv.symm σ ≫ f).app _ (yonedaEquiv (stdSimplex.δ k)) =
+      f.app _ (X.δ k σ) := by
+  rw [NatTrans.comp_app_apply, yonedaEquiv_symm_app_δ]
 
 /-- If the face of an `(n + 1)`-simplex `σ` opposite to its last vertex is the constant simplex
 at a vertex `x`, then the vertex `j.castSucc` of `σ` is `x`, since it is the vertex `j` of that

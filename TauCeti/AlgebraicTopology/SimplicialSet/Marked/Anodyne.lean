@@ -174,6 +174,13 @@ section lifting
 
 variable {X Y : MarkedSSet.{u}}
 
+/-- A lift of the underlying square gives a marked lift if it takes marked
+edges to marked edges. -/
+lemma hasLift_of_lift_mem_marked {A B : MarkedSSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
+    {a : A ⟶ X} {b : B ⟶ Y} (sq : CommSq a i p b) (s : CommSq a.hom i.hom p.hom b.hom)
+    [s.HasLift] (h : ∀ e ∈ B.marked, s.lift.app _ e ∈ X.marked) : sq.HasLift :=
+  ⟨⟨⟨⟨s.lift, fun e ↦ h e⟩, hom_ext s.fac_left, hom_ext s.fac_right⟩⟩⟩
+
 /-- Lifting against a morphism `A ⟶ A♯` which is the identity on underlying simplicial sets: every
 morphism `A ⟶ X` sending all edges to edges with marked image in `Y` sends all edges to marked
 edges. -/
@@ -240,6 +247,22 @@ lemma rlp_markedAnodyneExtensions_toUnit_sharp_obj (K : SSet.{u}) [K.KanComplex]
     isIso_of_isTerminal (isTerminalSharpObj isTerminalTensorUnit) isTerminalTensorUnit _
   rw [← toUnit_unique (sharp.map (toUnit K) ≫ toUnit _) (toUnit (sharp.obj K))]
   exact comp_mem _ _ _ (rlp_markedAnodyneExtensions_sharp_map_of_fibration _) (of_isIso _ _)
+
+variable {A B : MarkedSSet.{u}} {i : A ⟶ B} in
+/-- If `i.hom` is an epimorphism and `i` has the left lifting property against `p`, then
+a simplicial map `l` preserves markings whenever `i.hom ≫ l` and `l ≫ p.hom` do. -/
+theorem map_mem_marked_of_hasLiftingProperty_of_epi [Epi i.hom] {p : X ⟶ Y}
+    (h : HasLiftingProperty i p)
+    (l : B.toSSet ⟶ X.toSSet)
+    (ha : ∀ a ∈ A.marked, l.app _ (i.hom.app _ a) ∈ X.marked)
+    (hb : ∀ b ∈ B.marked, (l ≫ p.hom).app _ b ∈ Y.marked) :
+    ∀ b ∈ B.marked, l.app _ b ∈ X.marked := by
+  let a : A ⟶ X := ⟨i.hom ≫ l, ha⟩
+  let b : B ⟶ Y := ⟨l ≫ p.hom, hb⟩
+  have sq : CommSq a i p b := ⟨hom_ext (Category.assoc i.hom l p.hom)⟩
+  have H : l = sq.lift.hom := (cancel_epi i.hom).1 (congrArg Hom.hom sq.fac_left.symm)
+  rw [H]
+  exact fun _ he ↦ map_mem_marked _ he
 
 end lifting
 
@@ -408,6 +431,26 @@ lemma isEquivalence_of_mem_marked (hX : markedAnodyneExtensions.rlp (toUnit X))
   obtain ⟨g, ⟨c₁⟩⟩ := exists_compStruct_id_of_mem_marked hX e he
   obtain ⟨c₂⟩ := nonempty_compStruct_id_of_mem_marked hX he c₁
   exact SSet.Edge.InvStruct.isEquivalence { inv := g, homInvId := c₂, invHomId := c₁ }
+
+variable {A B : MarkedSSet.{u}} {i : A ⟶ B} in
+/-- An underlying inner anodyne extension that adds no marked edges is marked
+anodyne. -/
+theorem markedAnodyneExtensions.of_innerAnodyneExtensions
+    (hi : SSet.innerAnodyneExtensions i.hom)
+    (h : ∀ b ∈ B.marked, ∃ a ∈ A.marked, i.hom.app _ a = b) :
+    markedAnodyneExtensions i := by
+  rw [markedAnodyneExtensions_eq_llp_rlp]
+  intro X Y p hp
+  rw [← rlp_markedAnodyneExtensions] at hp
+  have := hi p.hom ((SSet.innerFibration_iff _).1
+    (innerFibration_hom_of_rlp_markedAnodyneExtensions hp))
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  have s : CommSq a.hom i.hom p.hom b.hom := ⟨congrArg Hom.hom sq.w⟩
+  refine hasLift_of_lift_mem_marked sq s ?_
+  intro e he
+  obtain ⟨x, hx, rfl⟩ := h e he
+  rw [← NatTrans.comp_app_apply, s.fac_left]
+  exact map_mem_marked a hx
 
 end fibrant
 
