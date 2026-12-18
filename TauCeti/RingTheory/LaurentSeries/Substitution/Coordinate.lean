@@ -63,6 +63,8 @@ The final examples check the composition order for `φ = 2 X` and `ψ = X + X²`
   `R⸨X⸩` extending substitution of power series.
 * `TauCeti.LaurentSeries.substOfIsUnit_eq_substAlgEquiv`: `σ_φ` is the substitution
   `TauCeti.LaurentSeries.substOfIsUnit` of the unit `φ` of `R⸨X⸩`.
+* `PowerSeries.substAlgEquiv_substOfIsUnit_substInvOfIsUnit` shows that `σ_φ` undoes
+  substitution of the compositional inverse of `φ`.
 * `TauCeti.LaurentSeries.substAlgEquiv_single`: `σ_φ (a X ^ n) = a φ ^ n` for every integer `n`.
 * `TauCeti.LaurentSeries.substAlgEquiv_mul`: `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`.
 * `TauCeti.LaurentSeries.mapRingHom_substAlgEquiv`: naturality in the coefficient ring.
@@ -229,6 +231,18 @@ theorem substAlgEquiv_one : substAlgEquiv (1 : FormalCoordinate R) = 1 :=
 theorem substAlgEquiv_symm (φ : FormalCoordinate R) :
     (substAlgEquiv φ).symm = substAlgEquiv φ⁻¹ :=
   AlgEquiv.ext fun _ ↦ rfl
+
+/-- Substituting the compositional inverse of `g` and then `g` into a Laurent series
+recovers the original series. -/
+@[simp]
+theorem _root_.PowerSeries.substAlgEquiv_substOfIsUnit_substInvOfIsUnit (g : R⟦X⟧)
+    (hg : constantCoeff g = 0) (hg₁ : IsUnit (coeff 1 g)) (H : R⸨X⸩) :
+    substAlgEquiv ⟨g, hg, hg₁⟩ (substOfIsUnit (isUnit_coe_substInvOfIsUnit g hg₁) H) = H := by
+  let φ : FormalCoordinate R := ⟨g, hg, hg₁⟩
+  have h := substOfIsUnit_eq_substAlgEquiv φ⁻¹ (isUnit_coe_toPowerSeries φ⁻¹) H
+  rw [← substAlgEquiv_symm] at h
+  simp only [FormalCoordinate.toPowerSeries_inv] at h
+  rw [h, AlgEquiv.apply_symm_apply]
 
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of
 `R⸨X⸩`. It is a homomorphism because `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`. -/

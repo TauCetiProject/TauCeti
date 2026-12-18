@@ -66,15 +66,11 @@ theorem zsmul_coeff_substOfIsUnit_substInvOfIsUnit {g : R⟦X⟧} (hg : constant
       (LaurentSeries.derivative R H *
         (↑((isUnit_coe_of_isUnit_coeff_one hg hg₁).unit ^ (-n)) : R⸨X⸩)).coeff (-1) := by
   let φ : TauCeti.FormalCoordinate R := ⟨g, hg, hg₁⟩
-  have hinv : substAlgEquiv φ (substOfIsUnit (isUnit_coe_substInvOfIsUnit g hg₁) H) = H := by
-    have h := substOfIsUnit_eq_substAlgEquiv φ⁻¹ (isUnit_coe_toPowerSeries φ⁻¹) H
-    rw [← substAlgEquiv_symm] at h
-    simp only [TauCeti.FormalCoordinate.toPowerSeries_inv] at h
-    rw [h, AlgEquiv.apply_symm_apply]
   -- Pull back the residue of X⁻ⁿ D(H(f)) along g. The chain rule gives D(H(f)(g)) = DH.
   rw [← LaurentSeries.coeff_neg_one_single_neg_mul_derivative,
     ← coeff_neg_one_substAlgEquiv_mul_derivative φ]
-  rw [map_mul, mul_assoc, ← derivative_substAlgEquiv, hinv]
+  rw [map_mul, mul_assoc, ← derivative_substAlgEquiv,
+    substAlgEquiv_substOfIsUnit_substInvOfIsUnit g hg hg₁]
   simp [substAlgEquiv_single, mul_comm]
 
 variable {K : Type*} [Field K]
@@ -86,9 +82,9 @@ theorem substAlgHom_substAlgHom_substInvOfIsUnit {g : K⟦X⟧} (hg : constantCo
     TauCeti.LaurentSeries.substAlgHom hg hg₀
         (TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
           (substInvOfIsUnit_ne_zero g hg₁.isUnit) H) = H := by
-  rw [TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom_apply]
-  simp only [subst_substInvOfIsUnit_left g hg hg₁.isUnit, TauCeti.LaurentSeries.substAlgHom_X,
-    AlgHom.id_apply]
+  have h := substAlgEquiv_substOfIsUnit_substInvOfIsUnit g hg hg₁.isUnit H
+  rwa [coe_substAlgEquiv, substOfIsUnit_eq_substAlgHom _
+    (constantCoeff_substInvOfIsUnit g hg₁.isUnit) (substInvOfIsUnit_ne_zero g hg₁.isUnit)] at h
 
 /-- The coefficient of `Xⁿ` in the Laurent substitution `H(ψ)` of the compositional inverse `ψ` of
 `g` is the residue of `g⁻ⁿ⁻¹ g′ H`, for every Laurent series `H` and every integer `n`
