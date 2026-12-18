@@ -32,6 +32,8 @@ input eventually become positive.
 
 * `TauCeti.TypeTwo.adviceTable_pair_prefixCode`: the entry at a prefix of `x` is `F x n + 1` when
   `F · n` is constant on the cylinder of that prefix, and `0` otherwise.
+* `TauCeti.TypeTwo.adviceTable_pair_prefixCode_pos_iff`: an entry along a prefix is positive
+  exactly when the prefix determines the output.
 
 -/
 
@@ -52,6 +54,7 @@ noncomputable def adviceTable (F : (ℕ → ℕ) → ℕ → ℕ) : ℕ → ℕ 
 open scoped Classical in
 /-- **The entries along a prefix.** The entry of the advice table at a prefix of `x` is `F x n + 1`
 when `F · n` is constant on the cylinder of that prefix, and `0` otherwise. -/
+@[simp]
 theorem adviceTable_pair_prefixCode (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ) (n m : ℕ) :
     adviceTable F (Nat.pair n (prefixCode x m)) =
       if ∀ y ∈ PiNat.cylinder x m, F y n = F x n then F x n + 1 else 0 := by
@@ -68,5 +71,19 @@ theorem adviceTable_pair_prefixCode (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ
   · have h₁ : ¬∀ y ∈ PiNat.cylinder x₂ m₁, F y n₁ = F x₁ n₁ := fun h' => h₂ fun y hy =>
       (h' y hy).trans (h' x₂ (PiNat.self_mem_cylinder x₂ m₁)).symm
     rw [ite_eq_right h₁, ite_eq_right h₂]
+
+/-- An entry along a prefix is positive exactly when the prefix determines the output. -/
+theorem adviceTable_pair_prefixCode_pos_iff (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ) (n m : ℕ) :
+    0 < adviceTable F (Nat.pair n (prefixCode x m)) ↔ ∀ y ∈ PiNat.cylinder x m, F y n = F x n := by
+  classical
+  rw [adviceTable_pair_prefixCode]
+  split_ifs with h
+  · exact ⟨fun _ => h, fun _ => Nat.succ_pos _⟩
+  · exact ⟨fun h0 => absurd h0 (lt_irrefl 0), fun h' => absurd h' h⟩
+
+/-- An entry along a prefix vanishes exactly when the prefix does not determine the output. -/
+theorem adviceTable_pair_prefixCode_eq_zero_iff (F : (ℕ → ℕ) → ℕ → ℕ) (x : ℕ → ℕ) (n m : ℕ) :
+    adviceTable F (Nat.pair n (prefixCode x m)) = 0 ↔ ¬∀ y ∈ PiNat.cylinder x m, F y n = F x n := by
+  rw [← adviceTable_pair_prefixCode_pos_iff, Nat.pos_iff_ne_zero, not_not]
 
 end TauCeti.TypeTwo
