@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RepresentationTheory.Maschke
 public import TauCeti.Algebra.CharP.LinearMaps
 public import TauCeti.Algebra.MonoidAlgebra.TotalQuotient
-public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ZBlock
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Multiplicative
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Induction
 public import TauCeti.RepresentationTheory.Induction.Artin.Spanning
-public import TauCeti.RingTheory.CompositionSeries.MultiplicativeFunctions
 
 /-!
 # Nonsingularity of the Cartan matrix of a finite group algebra
@@ -32,14 +29,11 @@ Combined with the block factorisation of the Cartan determinant for a central el
 both diagonal blocks: `det C_z ≠ 0` (`TauCeti.det_cartanZBlock_ne_zero`) and `det C₁ ≠ 0`
 (`TauCeti.det_cartanOneBlock_ne_zero`).
 
-Finally, for a finite field `k` of characteristic `ℓ` and any central element `a ∈ Set.center k[Δ]`,
-nonsingularity of the `Irr_z`-block `C_z` is shown to be equivalent to the vanishing principle for
-`ℚ≥0`-valued functions multiplicative in short exact sequences on the class `𝒞` of finite
-`k[Δ]`-modules on which `a` fixes no nonzero vector
-(`TauCeti.det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one`): every such function equal
-to `1` on projective modules is identically `1` on `𝒞`. Combining this with
-`TauCeti.det_cartanZBlock_ne_zero` yields the unconditional multiplicative-function theorem over
-a finite field (`TauCeti.eq_one_of_multiplicative`).
+Combining `TauCeti.det_cartanZBlock_ne_zero` with the ring-general equivalence between
+nonsingularity of `C_z` and the multiplicative-function principle
+(`TauCeti.det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one` in
+`Cartan/Multiplicative.lean`) yields the unconditional multiplicative-function theorem over a
+finite field (`TauCeti.eq_one_of_multiplicative_of_eq_one_of_projective`).
 
 ## Proof
 
@@ -54,14 +48,10 @@ a finite field (`TauCeti.eq_one_of_multiplicative`).
 2. **Nonsingularity of `C` and `C_z`**: lifting `|G| • [S j]` along `cartanMap k[G]` gives an
    integer matrix `W` with `C * W = |G| • 1`, so `det C * det W = |G| ^ |I| ≠ 0`. Factoring
    `det C = det C_z * det C₁` gives `det C_z ≠ 0` and `det C₁ ≠ 0`.
-3. **Equivalence with multiplicative functions on `𝒞`**: if `det C_z ≠ 0`, expanding `φ(P j) = 1`
-   along composition factors gives `φ(S j) ≠ 0` (since `[P j : S j] ≥ 1`) and
-   `(C_z)ᵀ (log φ(S i)) = 0`, forcing `φ(S i) = 1` for all `i ∈ Irr_z` and hence `φ(M) = 1` on `𝒞`.
-   Conversely, if `det C_z = 0`, `Matrix.exists_vecMul_eq_zero_iff` produces a nonzero integer
-   vector `v` with `v ᵥ* C_z = 0`, and `M ↦ ∏_{i ∈ Irr_z} 2 ^ (v i * [M : S i])` is multiplicative
-   in short exact sequences, equals `1` on every finitely generated projective `k[Δ]`-module (as
-   `P` expands in `K₀(proj k[Δ])` as a combination of the `P j`, and `[P j : S i] = 0` for
-   `j ∉ Irr_z`), yet differs from `1` at a simple module `S i₀` with `v i₀ ≠ 0`.
+3. **Multiplicative-function principle over a finite field**: `k[Δ]` is finite with `(ℓ : k[Δ]) = 0`
+   when `k` is a finite field of characteristic `ℓ`, so
+   `TauCeti.det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one` converts `det C_z ≠ 0` into
+   `φ M = 1`.
 
 ## Main results
 
@@ -73,12 +63,8 @@ a finite field (`TauCeti.eq_one_of_multiplicative`).
   determinant of `k[G]` divides `|G| ^ |I|` and is nonzero (Serre, Theorem 35).
 * `TauCeti.det_cartanZBlock_ne_zero`, `TauCeti.det_cartanOneBlock_ne_zero`: both diagonal blocks
   of the Cartan matrix relative to a central element have nonzero determinant.
-* `TauCeti.det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one`: over a finite field `k` of
-  characteristic `ℓ` and central `a ∈ k[Δ]`, `det C_z ≠ 0` holds if and only if every `ℚ≥0`-valued
-  function multiplicative in short exact sequences on `𝒞` and equal to `1` on projective modules
-  in `𝒞` is identically `1` on `𝒞`.
-* `TauCeti.eq_one_of_multiplicative`: unconditional multiplicative-function theorem over a finite
-  field.
+* `TauCeti.eq_one_of_multiplicative_of_eq_one_of_projective`: unconditional multiplicative-function
+  vanishing principle for finite group algebras over a finite field.
 
 ## References
 
@@ -220,312 +206,9 @@ end ZBlock
 
 end Nonsingular
 
-/-! ### Equivalence with multiplicative functions on `𝒞` over a finite field -/
+/-! ### Multiplicative-function vanishing principle over a finite field -/
 
-section MultiplicativeEquiv
-
-open Classical in
-/-- Log-kernel step: if `det C_z ≠ 0`, `φ(S i) ≠ 0`, and `∏ i, φ(S i) ^ C_z(i, j) = 1` for every
-`j ∈ Irr_z`, then `φ(S i) = 1` for all `i ∈ Irr_z`. -/
-private theorem eq_one_of_prod_pow_cartanZBlock_eq_one
-    {k Δ : Type u} [Field k] [Group Δ] [Finite Δ] {a : k[Δ]}
-    {I : Type v} [Fintype I] [DecidableEq I]
-    (P : I → (finiteProjectiveModules k[Δ]).FullSubcategory)
-    (S : I → FGModuleCat.{u} k[Δ]) [∀ i, IsSimpleModule k[Δ] (S i)]
-    (hind : ∀ i, IsIndecomposableModule k[Δ] (P i).obj)
-    (hPnoniso : Pairwise fun i j ↦ IsEmpty (↥(P i).obj ≃ₗ[k[Δ]] ↥(P j).obj))
-    (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
-    (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[Δ]] S j))
-    (hSexhaustive : IsExhaustiveSimpleFamily S)
-    (hdet : (cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0)
-    (c : {j : I // IsIrrZ a (S j).obj} → ℚ≥0)
-    (hc_ne : ∀ i, c i ≠ 0)
-    (hprod : ∀ j : {j : I // IsIrrZ a (S j).obj},
-      ∏ i : {j : I // IsIrrZ a (S j).obj},
-        c i ^ jordanHolderMultiplicity k[Δ] (P j.val).obj (S i.val) = 1)
-    (i : {j : I // IsIrrZ a (S j).obj}) : c i = 1 := by
-  let Iz := {j : I // IsIrrZ a (S j).obj}
-  set Cz := cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
-  let CzR : Matrix Iz Iz ℝ := (Int.castRingHom ℝ).mapMatrix Cz
-  let v : Iz → ℝ := fun idx ↦ Real.log (c idx : ℝ)
-  -- Taking real logarithms turns the multiplicative system into `CzRᵀ *ᵥ v = 0`.
-  have hker : CzRᵀ *ᵥ v = 0 := by
-    ext j
-    rw [Matrix.mulVec, dotProduct, Pi.zero_apply]
-    have hprodR : (∏ idx : Iz, (c idx : ℝ) ^
-        jordanHolderMultiplicity k[Δ] (P j.val).obj (S idx.val)) = 1 := by
-      simpa only [map_prod, map_pow, map_one, NNRat.coe_castHom] using
-        congrArg (NNRat.castHom ℝ) (hprod j)
-    have hlog := congrArg Real.log hprodR
-    rw [Real.log_one, Real.log_prod fun idx _ ↦ pow_ne_zero _ (by exact_mod_cast hc_ne idx)] at hlog
-    rw [← hlog]
-    refine Finset.sum_congr rfl fun idx _ ↦ ?_
-    rw [Real.log_pow, Matrix.transpose_apply]
-    simp only [CzR, RingHom.mapMatrix_apply, Matrix.map_apply, Cz, cartanZBlock_apply,
-      cartanMatrix_apply, v, Int.coe_castRingHom, Int.cast_natCast]
-  have hdetR : CzRᵀ.det ≠ 0 := by
-    rw [Matrix.det_transpose, ← RingHom.map_det]
-    simpa using hdet
-  have hpos : (0 : ℝ) < (c i : ℝ) :=
-    lt_of_le_of_ne (NNRat.cast_nonneg _) (Ne.symm (by exact_mod_cast hc_ne i))
-  have hlog0 : Real.log (c i : ℝ) = 0 := congrFun (Matrix.eq_zero_of_mulVec_eq_zero hdetR hker) i
-  have hreal1 : (c i : ℝ) = 1 :=
-    ((Real.log_eq_zero.mp hlog0).resolve_left hpos.ne').resolve_right (by linarith)
-  exact_mod_cast hreal1
-
-open Classical in
-/-- Forward direction of `det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one`: if
-`det C_z ≠ 0`, then every multiplicative function on `𝒞_k` equal to `1` on projectives is `1`. -/
-private theorem forall_multiplicative_eq_one_of_det_cartanZBlock_ne_zero
-    {k Δ : Type u} [Field k] [Finite k] [Group Δ] [Finite Δ]
-    {ℓ : ℕ} [CharP k ℓ] {a : k[Δ]} (ha : a ∈ Set.center k[Δ])
-    {I : Type v} [Fintype I] [DecidableEq I]
-    (P : I → (finiteProjectiveModules k[Δ]).FullSubcategory)
-    (S : I → FGModuleCat.{u} k[Δ]) [∀ i, IsSimpleModule k[Δ] (S i)]
-    (hind : ∀ i, IsIndecomposableModule k[Δ] (P i).obj)
-    (hPnoniso : Pairwise fun i j ↦ IsEmpty (↥(P i).obj ≃ₗ[k[Δ]] ↥(P j).obj))
-    (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
-    (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[Δ]] S j))
-    (hSexhaustive : IsExhaustiveSimpleFamily S)
-    (π : ∀ j : I, (P j).obj →ₗ[k[Δ]] (S j).obj) (hπ : ∀ j, Function.Surjective (π j))
-    (hdet : (cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0) :
-    ∀ φ : ModuleCat.{u} k[Δ] → ℚ≥0,
-      MultiplicativeInClass a ℓ φ →
-      (∀ Q : ModuleCat.{u} k[Δ], Finite Q → (∀ m : Q, ℓ • m = 0) →
-        (∀ m : Q, a • m = m → m = 0) → Module.Projective k[Δ] Q → φ Q = 1) →
-      ∀ M : ModuleCat.{u} k[Δ], Finite M → (∀ m : M, ℓ • m = 0) →
-        (∀ m : M, a • m = m → m = 0) → φ M = 1 := by
-  let Iz := {j : I // IsIrrZ a (S j).obj}
-  have : Finite k[Δ] := Module.finite_of_finite k
-  have hnonisoZ : Pairwise fun i j : Iz ↦ IsEmpty ((S i.val : Type u) ≃ₗ[k[Δ]] S j.val) :=
-    fun _ _ h ↦ hSnoniso (Subtype.coe_ne_coe.mpr h)
-  have hexhZ : ∀ (T : Type u) [AddCommGroup T] [Module k[Δ] T], IsSimpleModule k[Δ] T →
-      Finite T → (∀ m : T, ℓ • m = 0) → (∀ m : T, a • m = m → m = 0) →
-      ∃ i : Iz, Nonempty (T ≃ₗ[k[Δ]] S i.val) := fun T _ _ hT _ _ hzT ↦ by
-    obtain ⟨i, ⟨e⟩⟩ := (isExhaustiveSimpleFamily_iff S).mp hSexhaustive (FGModuleCat.of k[Δ] T) hT
-    have : Nontrivial T := IsSimpleModule.nontrivial k[Δ] T
-    obtain ⟨x, hx0⟩ := exists_ne (0 : T)
-    exact ⟨⟨i, e.isIrrZ_iff.mp (isIrrZ_iff_exists.mpr ⟨x, fun hax ↦ hx0 (hzT x hax)⟩)⟩, ⟨e⟩⟩
-  intro φ hmul hproj M _ hℓM hzM
-  have : Subsingleton (0 : ModuleCat.{u} k[Δ]) := ModuleCat.subsingleton_of_isZero (isZero_zero _)
-  have hφ0 : φ 0 = 1 :=
-    hproj 0 Finite.of_subsingleton (fun _ ↦ Subsingleton.elim _ _)
-      (fun _ _ ↦ Subsingleton.elim _ _) inferInstance
-  -- Expand `φ(P j) = 1` over the composition factors in `Irr_z` and deduce `φ(S j) ≠ 0`.
-  have hprod_Pj (j : Iz) :
-      ∏ i : Iz, φ (ModuleCat.of k[Δ] (S i.val)) ^
-        jordanHolderMultiplicity k[Δ] (P j.val).obj (S i.val) = 1 := by
-    have ⟨_, hpr⟩ := finiteProjectiveModules_iff.mp (P j.val).property
-    have : Finite (P j.val).obj := Module.finite_of_finite k[Δ]
-    have hzP := eq_zero_of_smul_eq_self_of_isIrrZ a P S hind π hπ ha j.val j.property
-    have hPj : φ (P j.val).obj = 1 :=
-      hproj _ inferInstance (Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ) hzP hpr
-    exact (eq_prod_pow_jordanHolderMultiplicity_of_multiplicative (a := a) (ℓ := ℓ)
-      (S := fun i : Iz ↦ (S i.val : Type u)) hmul hφ0 hnonisoZ hexhZ
-      (P j.val).obj (Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ) hzP).symm.trans hPj
-  have hφS_ne_zero (j : Iz) : φ (ModuleCat.of k[Δ] (S j.val)) ≠ 0 := fun h0 ↦ by
-    have ⟨_⟩ := (finiteProjectiveModules_iff.mp (P j.val).property).1
-    have := (ModuleCat.isFG_iff (S j.val).obj).mp (S j.val).property
-    have hpos : 0 < jordanHolderMultiplicity k[Δ] (P j.val).obj (S j.val) := by
-      have h1 := jordanHolderMultiplicity_le_of_surjective (S := (S j.val : Type u))
-        (π j.val) (hπ j.val)
-      rwa [jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (S j.val)
-        (LinearEquiv.refl k[Δ] _)] at h1
-    exact one_ne_zero ((hprod_Pj j).symm.trans
-      (Finset.prod_eq_zero (Finset.mem_univ j) (by rw [h0, zero_pow hpos.ne'])))
-  -- Apply the log-kernel lemma to force `φ(S i) = 1` on `Irr_z`, hence `φ(M) = 1`.
-  have hφS_eq_one (i : Iz) : φ (ModuleCat.of k[Δ] (S i.val)) = 1 :=
-    eq_one_of_prod_pow_cartanZBlock_eq_one P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
-      hdet (fun idx ↦ φ (ModuleCat.of k[Δ] (S idx.val))) hφS_ne_zero hprod_Pj i
-  rw [eq_prod_pow_jordanHolderMultiplicity_of_multiplicative (a := a) (ℓ := ℓ)
-    (S := fun i : Iz ↦ (S i.val : Type u)) hmul hφ0 hnonisoZ hexhZ M hℓM hzM]
-  exact Finset.prod_eq_one fun i _ ↦ by rw [hφS_eq_one i, one_pow]
-
-open Classical in
-/-- Test function `M ↦ ∏ i, (2 ^ v i) ^ [M : S i]` on finite-length `k[Δ]`-modules (extended by `1`
-outside finite-length modules). -/
-private noncomputable def prodTwoZpow
-    {k Δ : Type u} [Field k] [Group Δ]
-    {I : Type v} [Fintype I] (S : I → FGModuleCat.{u} k[Δ]) (v : I → ℤ)
-    (M : ModuleCat.{u} k[Δ]) : ℚ≥0 :=
-  if h : IsNoetherian k[Δ] M ∧ IsArtinian k[Δ] M then
-    let _ := h.1; let _ := h.2
-    ∏ i : I, ((2 : ℚ≥0) ^ v i) ^ jordanHolderMultiplicity k[Δ] M (S i)
-  else 1
-
-open Classical in
-/-- Value of `prodTwoZpow` on a finite-length module. -/
-private theorem prodTwoZpow_of_finite
-    {k Δ : Type u} [Field k] [Group Δ]
-    {I : Type v} [Fintype I] (S : I → FGModuleCat.{u} k[Δ]) (v : I → ℤ)
-    (M : ModuleCat.{u} k[Δ]) [IsNoetherian k[Δ] M] [IsArtinian k[Δ] M] :
-    prodTwoZpow S v M = ∏ i : I, ((2 : ℚ≥0) ^ v i) ^ jordanHolderMultiplicity k[Δ] M (S i) := by
-  have hfl : IsNoetherian k[Δ] M ∧ IsArtinian k[Δ] M := ⟨inferInstance, inferInstance⟩
-  simp only [prodTwoZpow, hfl, and_self, ↓reduceDIte]
-
-open Classical in
-/-- `prodTwoZpow` is multiplicative in short exact sequences of finite modules. -/
-private theorem multiplicativeInClass_prodTwoZpow
-    {k Δ : Type u} [Field k] [Group Δ] [Finite Δ] {a : k[Δ]} {ℓ : ℕ}
-    {I : Type v} [Fintype I] (S : I → FGModuleCat.{u} k[Δ]) (v : I → ℤ) :
-    MultiplicativeInClass a ℓ (prodTwoZpow S v) := by
-  intro T hT _ _ _
-  have : Finite T.X₁ := Finite.of_injective T.f.hom hT.moduleCat_injective_f
-  have : Finite T.X₃ := Finite.of_surjective T.g.hom hT.moduleCat_surjective_g
-  have : Module.Finite k[Δ] T.X₁ := Module.Finite.of_finite
-  have : Module.Finite k[Δ] T.X₂ := Module.Finite.of_finite
-  have : Module.Finite k[Δ] T.X₃ := Module.Finite.of_finite
-  rw [prodTwoZpow_of_finite, prodTwoZpow_of_finite, prodTwoZpow_of_finite]
-  exact prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact
-    (fun i ↦ (2 : ℚ≥0) ^ v i) (fun i ↦ (S i : Type u)) hT
-
-open Classical in
-/-- If `v ᵥ* C_z = 0`, then `prodTwoZpow (fun i ↦ S i.val) v Q = 1` for every finitely generated
-projective `k[Δ]`-module `Q`. -/
-private theorem prodTwoZpow_eq_one_of_projective
-    {k Δ : Type u} [Field k] [Group Δ] [Finite Δ] {a : k[Δ]} (ha : a ∈ Set.center k[Δ])
-    {I : Type v} [Fintype I]
-    (P : I → (finiteProjectiveModules k[Δ]).FullSubcategory)
-    (S : I → FGModuleCat.{u} k[Δ]) [∀ i, IsSimpleModule k[Δ] (S i)]
-    (hind : ∀ i, IsIndecomposableModule k[Δ] (P i).obj)
-    (hPnoniso : Pairwise fun i j ↦ IsEmpty (↥(P i).obj ≃ₗ[k[Δ]] ↥(P j).obj))
-    (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
-    (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[Δ]] S j))
-    (hSexhaustive : IsExhaustiveSimpleFamily S)
-    (π : ∀ j : I, (P j).obj →ₗ[k[Δ]] (S j).obj) (hπ : ∀ j, Function.Surjective (π j))
-    {v : {j : I // IsIrrZ a (S j).obj} → ℤ}
-    (hv_ker : v ᵥ* cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive = 0)
-    (Q : ModuleCat.{u} k[Δ]) [Module.Finite k[Δ] Q] [Module.Projective k[Δ] Q] :
-    prodTwoZpow (fun i : {j : I // IsIrrZ a (S j).obj} ↦ S i.val) v Q = 1 := by
-  let Iz := {j : I // IsIrrZ a (S j).obj}
-  let Qproj : (finiteProjectiveModules k[Δ]).FullSubcategory :=
-    ⟨Q, finiteProjectiveModules_iff.mpr ⟨inferInstance, inferInstance⟩⟩
-  set bP := indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive
-  have hcoord (i : Iz) : (jordanHolderMultiplicity k[Δ] Q (S i.val) : ℤ) =
-      ∑ j : I, bP.repr (ExactK0.of Qproj) j *
-        cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j :=
-    jordanHolderMultiplicity_projective_eq_sum_cartanMatrix P S hind hPnoniso hPexhaustive
-      hSnoniso hSexhaustive Qproj i.val
-  have hsum_zero : ∑ i : Iz, v i * (jordanHolderMultiplicity k[Δ] Q (S i.val) : ℤ) = 0 := by
-    simp_rw [hcoord, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    by_cases hj : IsIrrZ a (S j).obj
-    · calc ∑ i : Iz, v i * (bP.repr (ExactK0.of Qproj) j *
-            cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j)
-        _ = bP.repr (ExactK0.of Qproj) j *
-            (v ᵥ* cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive) ⟨j, hj⟩ := by
-          rw [Matrix.vecMul, dotProduct, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [cartanZBlock_apply]; ring
-        _ = 0 := by rw [hv_ker, Pi.zero_apply, mul_zero]
-    · refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have h0 : cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i.val j = 0 := by
-        rw [cartanMatrix_apply]
-        exact_mod_cast jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ a P S hind
-          π hπ ha i.val j i.property hj
-      rw [h0, mul_zero, mul_zero]
-  have h2 : (2 : ℚ≥0) ≠ 0 := by norm_num
-  have hprod_zpow (s : Finset Iz) (f : Iz → ℤ) :
-      ∏ i ∈ s, (2 : ℚ≥0) ^ f i = (2 : ℚ≥0) ^ ∑ i ∈ s, f i := by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons x s _ ih => rw [Finset.prod_cons, Finset.sum_cons, ih, zpow_add₀ h2]
-  rw [prodTwoZpow_of_finite]
-  simp_rw [← zpow_natCast, ← zpow_mul]
-  rw [hprod_zpow, hsum_zero, zpow_zero]
-
-open Classical in
-/-- Converse direction of `det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one`: if
-`det C_z = 0`, a nonzero integer vector in `ker C_zᵀ` yields a nontrivial multiplicative function
-on `𝒞_k` equal to `1` on projectives. -/
-private theorem det_cartanZBlock_ne_zero_of_forall_multiplicative_eq_one
-    {k Δ : Type u} [Field k] [Finite k] [Group Δ] [Finite Δ]
-    {ℓ : ℕ} [CharP k ℓ] {a : k[Δ]} (ha : a ∈ Set.center k[Δ])
-    {I : Type v} [Fintype I] [DecidableEq I]
-    (P : I → (finiteProjectiveModules k[Δ]).FullSubcategory)
-    (S : I → FGModuleCat.{u} k[Δ]) [∀ i, IsSimpleModule k[Δ] (S i)]
-    (hind : ∀ i, IsIndecomposableModule k[Δ] (P i).obj)
-    (hPnoniso : Pairwise fun i j ↦ IsEmpty (↥(P i).obj ≃ₗ[k[Δ]] ↥(P j).obj))
-    (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
-    (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[Δ]] S j))
-    (hSexhaustive : IsExhaustiveSimpleFamily S)
-    (π : ∀ j : I, (P j).obj →ₗ[k[Δ]] (S j).obj) (hπ : ∀ j, Function.Surjective (π j))
-    (hforall : ∀ φ : ModuleCat.{u} k[Δ] → ℚ≥0,
-      MultiplicativeInClass a ℓ φ →
-      (∀ Q : ModuleCat.{u} k[Δ], Finite Q → (∀ m : Q, ℓ • m = 0) →
-        (∀ m : Q, a • m = m → m = 0) → Module.Projective k[Δ] Q → φ Q = 1) →
-      ∀ M : ModuleCat.{u} k[Δ], Finite M → (∀ m : M, ℓ • m = 0) →
-        (∀ m : M, a • m = m → m = 0) → φ M = 1) :
-    (cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 := by
-  let Iz := {j : I // IsIrrZ a (S j).obj}
-  have : Finite k[Δ] := Module.finite_of_finite k
-  by_contra hdet
-  obtain ⟨v, hv_ne, hv_ker⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr hdet
-  let φ := prodTwoZpow (fun i : Iz ↦ S i.val) v
-  have hmul : MultiplicativeInClass a ℓ φ :=
-    multiplicativeInClass_prodTwoZpow (fun i : Iz ↦ S i.val) v
-  have hproj (Q : ModuleCat.{u} k[Δ]) (_ : Finite Q) (_ : ∀ m : Q, ℓ • m = 0)
-      (_ : ∀ m : Q, a • m = m → m = 0) (_ : Module.Projective k[Δ] Q) : φ Q = 1 := by
-    have : Module.Finite k[Δ] Q := Module.Finite.of_finite
-    exact prodTwoZpow_eq_one_of_projective ha P S hind hPnoniso hPexhaustive hSnoniso
-      hSexhaustive π hπ hv_ker Q
-  -- Evaluate `φ` at a simple module `S i₀` with `v i₀ ≠ 0` to get `2 ^ (v i₀) = 1`.
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Iz, v i₀ ≠ 0 := by
-    by_contra h; push Not at h; exact hv_ne (funext h)
-  have := (ModuleCat.isFG_iff (S i₀.val).obj).mp (S i₀.val).property
-  have hzS := eq_zero_of_smul_eq_self_of_injective_smulLeft_sub_one
-    ((isIrrZ_iff_bijective_smulLeft_sub_one ha).mp i₀.property).1
-  have hφ_eq := hforall φ hmul hproj (S i₀.val).obj (Module.finite_of_finite k[Δ])
-    (Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ) hzS
-  have hφ_val : φ (S i₀.val).obj = (2 : ℚ≥0) ^ v i₀ := by
-    dsimp only [φ]
-    rw [prodTwoZpow_of_finite, Finset.prod_eq_single i₀]
-    · rw [jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (S i₀.val)
-        (LinearEquiv.refl k[Δ] _), pow_one]
-    · intro i _ hi
-      rw [jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-        (hSnoniso (Subtype.coe_ne_coe.mpr hi.symm)), pow_zero]
-    · exact fun h ↦ absurd (Finset.mem_univ i₀) h
-  have hpowR : (2 : ℝ) ^ v i₀ = 1 := by
-    simpa only [map_zpow₀, map_one, NNRat.coe_castHom, NNRat.cast_ofNat] using
-      congrArg (NNRat.castHom ℝ) (hφ_val.symm.trans hφ_eq)
-  have hlog := congrArg Real.log hpowR
-  rw [Real.log_zpow, Real.log_one] at hlog
-  exact hi₀ (Int.cast_eq_zero.mp ((mul_eq_zero.mp hlog).resolve_right
-    (Real.log_pos (by norm_num)).ne'))
-
-open Classical in
-/-- **Equivalence between nonsingularity of `C_z` and the multiplicative-function principle.**
-Let `k` be a finite field of characteristic `ℓ`, `Δ` a finite group, `a ∈ Set.center k[Δ]`, and
-`(P i)`, `(S i)` finite exhaustive families of pairwise nonisomorphic indecomposable projectives
-and simple `k[Δ]`-modules with surjective covering maps `π j : P j ↠ S j`. Then `det C_z ≠ 0`
-holds if and only if every `ℚ≥0`-valued function `φ`, multiplicative in short exact sequences on
-finite `k[Δ]`-modules on which `a` fixes no nonzero vector and equal to `1` on projective such
-modules, is identically `1` on all such modules. -/
-theorem det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one
-    {k Δ : Type u} [Field k] [Finite k] [Group Δ] [Finite Δ]
-    {ℓ : ℕ} [CharP k ℓ] {a : k[Δ]} (ha : a ∈ Set.center k[Δ])
-    {I : Type v} [Fintype I] [DecidableEq I]
-    (P : I → (finiteProjectiveModules k[Δ]).FullSubcategory)
-    (S : I → FGModuleCat.{u} k[Δ]) [∀ i, IsSimpleModule k[Δ] (S i)]
-    (hind : ∀ i, IsIndecomposableModule k[Δ] (P i).obj)
-    (hPnoniso : Pairwise fun i j ↦ IsEmpty (↥(P i).obj ≃ₗ[k[Δ]] ↥(P j).obj))
-    (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
-    (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[Δ]] S j))
-    (hSexhaustive : IsExhaustiveSimpleFamily S)
-    (π : ∀ j : I, (P j).obj →ₗ[k[Δ]] (S j).obj) (hπ : ∀ j, Function.Surjective (π j)) :
-    (cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 ↔
-      ∀ φ : ModuleCat.{u} k[Δ] → ℚ≥0,
-        MultiplicativeInClass a ℓ φ →
-        (∀ Q : ModuleCat.{u} k[Δ], Finite Q → (∀ m : Q, ℓ • m = 0) →
-          (∀ m : Q, a • m = m → m = 0) → Module.Projective k[Δ] Q → φ Q = 1) →
-        ∀ M : ModuleCat.{u} k[Δ], Finite M → (∀ m : M, ℓ • m = 0) →
-          (∀ m : M, a • m = m → m = 0) → φ M = 1 :=
-  ⟨forall_multiplicative_eq_one_of_det_cartanZBlock_ne_zero ha P S hind hPnoniso hPexhaustive
-      hSnoniso hSexhaustive π hπ,
-    det_cartanZBlock_ne_zero_of_forall_multiplicative_eq_one ha P S hind hPnoniso hPexhaustive
-      hSnoniso hSexhaustive π hπ⟩
+section Multiplicative
 
 open Classical in
 /-- **Multiplicative-function vanishing principle over a finite field.** Let `k` be a finite field
@@ -534,7 +217,7 @@ families of pairwise nonisomorphic indecomposable projectives `(P i)` and simple
 `(S i)` with surjective covering maps `π j : P j ↠ S j`, every `ℚ≥0`-valued function `φ`,
 multiplicative in short exact sequences on finite `k[Δ]`-modules on which `a` fixes no nonzero
 vector and equal to `1` on projective such modules, is identically `1` on all such modules. -/
-theorem eq_one_of_multiplicative
+theorem eq_one_of_multiplicative_of_eq_one_of_projective
     {k Δ : Type u} [Field k] [Finite k] [Group Δ] [Finite Δ]
     {ℓ : ℕ} [CharP k ℓ] {a : k[Δ]} (ha : a ∈ Set.center k[Δ])
     {I : Type v} [Finite I]
@@ -554,11 +237,14 @@ theorem eq_one_of_multiplicative
     φ M = 1 := by
   classical
   let _ := Fintype.ofFinite I
-  exact (det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one ha P S hind hPnoniso hPexhaustive
-    hSnoniso hSexhaustive π hπ).mp
+  have : Finite k[Δ] := Module.finite_of_finite k
+  have hℓ : (ℓ : k[Δ]) = 0 := by
+    simpa using Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ (1 : k[Δ])
+  exact (det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one hℓ ha P S hind hPnoniso
+    hPexhaustive hSnoniso hSexhaustive π hπ).mp
     (det_cartanZBlock_ne_zero P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive a ha π hπ)
     φ hmul hproj M hfinM (Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ) hzM
 
-end MultiplicativeEquiv
+end Multiplicative
 
 end TauCeti
