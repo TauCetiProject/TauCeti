@@ -48,6 +48,9 @@ basis. For weight-initial ideals, see `Ideal.weightInitialIdeal_map`.
 * `MonomialOrder.IsReducedGroebnerBasis.map` and `MonomialOrder.isReducedGroebnerBasis_map_iff`:
   a subset `G ⊆ I` is a reduced monic Gröbner basis of `I` if and only if its image is a reduced
   monic Gröbner basis of the extended ideal.
+* `MonomialOrder.isGroebnerBasis_map_iff_of_field` and
+  `MonomialOrder.isReducedGroebnerBasis_map_iff_of_field`: over a field, a set of polynomials is a
+  (reduced monic) Gröbner basis of `I` if and only if its image is one of the extended ideal.
 * `MonomialOrder.IsGroebnerBasis.standardMonomials_map` and, over a field,
   `MonomialOrder.standardMonomials_map`: the extended ideal has the same standard monomials as
   `I`.
@@ -267,6 +270,32 @@ theorem isReducedGroebnerBasis_map_iff (hφ : Function.Injective φ) (hGI : G �
       (by rwa [support_map_of_injective _ hφ]) _ (Set.mem_image_of_mem _ hg')
       ((map_injective φ hφ).ne hne)
     rwa [m.degree_map_of_injective hφ] at this
+
+/-- **Gröbner bases under extension of a field of coefficients.** For a field `k` and a ring
+homomorphism `φ : k →+* S` to a nontrivial ring, for instance a field extension, a set `G` of
+polynomials over `k` is a Gröbner basis of an ideal `I` if and only if its image is a Gröbner basis
+of the extended ideal `I.map (map φ)`. Unlike `MonomialOrder.isGroebnerBasis_map_iff`, this does
+not assume `G ⊆ I`, since the extended ideal contracts back to `I`. -/
+theorem isGroebnerBasis_map_iff_of_field {k : Type*} [Field k] [Nontrivial S] (φ : k →+* S)
+    {G : Set (MvPolynomial σ k)} {I : Ideal (MvPolynomial σ k)} :
+    m.IsGroebnerBasis (map φ '' G) (I.map (map φ)) ↔ m.IsGroebnerBasis G I := by
+  have hG (g : MvPolynomial σ k) (_ : g ∈ G) (hg : g ≠ 0) : IsUnit (m.leadingCoeff g) :=
+    m.isUnit_leadingCoeff.2 hg
+  refine ⟨fun h ↦ (isGroebnerBasis_map_iff φ.injective hG ?_).1 h, fun h ↦ h.map φ.injective hG⟩
+  rw [← (isGroebnerBasis_self (m := m) I).comap_map_eq φ.injective
+    fun _ _ hg ↦ m.isUnit_leadingCoeff.2 hg]
+  exact Set.image_subset_iff.1 h.subset
+
+/-- **Reduced Gröbner bases under extension of a field of coefficients.** For a field `k` and a
+ring homomorphism `φ : k →+* S` to a nontrivial ring, a set `G` of polynomials over `k` is a
+reduced monic Gröbner basis of `I` if and only if its image is a reduced monic Gröbner basis of the
+extended ideal `I.map (map φ)`. -/
+theorem isReducedGroebnerBasis_map_iff_of_field {k : Type*} [Field k] [Nontrivial S]
+    (φ : k →+* S) {G : Set (MvPolynomial σ k)} {I : Ideal (MvPolynomial σ k)} :
+    m.IsReducedGroebnerBasis (map φ '' G) (I.map (map φ)) ↔ m.IsReducedGroebnerBasis G I :=
+  ⟨fun h ↦ (isReducedGroebnerBasis_map_iff φ.injective
+    ((isGroebnerBasis_map_iff_of_field φ).1 h.isGroebnerBasis).subset).1 h,
+    fun h ↦ h.map φ.injective⟩
 
 end CommRing
 
