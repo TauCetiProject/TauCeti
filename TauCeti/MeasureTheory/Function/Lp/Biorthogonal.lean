@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Dual
 public import TauCeti.MeasureTheory.Function.Lp.Exponent
 public import TauCeti.MeasureTheory.Function.Lp.Star
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
 # Bounded biorthogonal tests for finite scalar families
@@ -49,15 +49,7 @@ theorem exists_bounded_biorthogonal [SigmaFinite μ] {a : ι → Lp 𝕜 1 μ}
       (∫ ω, a i ω * star (b j ω) ∂μ) = if i = j then 1 else 0 := by
   classical
   let := Fintype.ofFinite ι
-  let B := Module.Basis.span ha
-  have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range a)) :=
-    B.finiteDimensional_of_finite
-  have hcoord (j : ι) : ∃ f : StrongDual 𝕜 (Lp 𝕜 1 μ),
-      ∀ i, f (a i) = if i = j then 1 else 0 := by
-    obtain ⟨f, hf, -⟩ := exists_extension_norm_eq _ (B.coord j).toContinuousLinearMap
-    refine ⟨f, fun i ↦ ?_⟩
-    simpa [B, Module.Basis.coord_apply, Finsupp.single_apply, eq_comm] using hf (B i)
-  choose f hf using hcoord
+  obtain ⟨f, hf⟩ := ha.exists_strongDual_apply_sum_smul_eq
   let g (j : ι) := (Lp.dualEquiv 𝕜 μ ∞ 1 (by simp)).symm (f j)
   refine ⟨fun j ↦ star (g j), fun i j ↦ ?_⟩
   calc
@@ -67,7 +59,7 @@ theorem exists_bounded_biorthogonal [SigmaFinite μ] {a : ι → Lp 𝕜 1 μ}
       filter_upwards [Lp.coeFn_star (g j)] with ω hω
       simp [hω, mul_comm]
     _ = f j (a i) := Lp.integral_dualEquiv_symm_mul (by simp) _ _
-    _ = _ := hf j i
+    _ = _ := by simpa [Pi.single_apply, eq_comm] using hf j (Pi.single i 1)
 
 end LinearIndependent
 
