@@ -56,9 +56,10 @@ over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
 A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
-`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
-`b` along a monotone family of points of `(a, ∞)`,
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`; one which starts at or below a level
+and finishes at or above it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`.
+A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
+an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
@@ -137,6 +138,25 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
+
+/-- If a continuous function starts at or below `c` and ends at or above it, there is a first
+point where it reaches `c`: it equals `c` there and is at most `c` up to that point. -/
+theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c ≤ f b) :
+    ∃ t ∈ Icc a b, f t = c ∧ (∀ u ∈ Icc a b, c ≤ f u → t ≤ u) ∧ ∀ u ∈ Icc a t, f u ≤ c := by
+  have hS : IsCompact (Icc a b ∩ f ⁻¹' Ici c) := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici) inter_subset_left
+  obtain ⟨t, ht, htmin⟩ := hS.exists_isLeast ⟨b, right_mem_Icc.2 hab, hb⟩
+  have hle (u : α) (hu : u ∈ Icc a t) : f u ≤ c := by
+    by_contra! h
+    obtain ⟨v, hv, hvc⟩ := intermediate_value_Icc hu.1
+      (hf.mono (Icc_subset_Icc_right (hu.2.trans ht.1.2))) ⟨ha, h.le⟩
+    have huv : u ≤ v := hu.2.trans (htmin ⟨⟨hv.1, hv.2.trans (hu.2.trans ht.1.2)⟩, hvc.ge⟩)
+    rw [le_antisymm huv hv.2, hvc] at h
+    exact lt_irrefl _ h
+  exact ⟨t, ht.1, le_antisymm (hle t ⟨ht.1.1, le_rfl⟩) ht.2, fun u hu huc ↦ htmin ⟨hu, huc⟩, hle⟩
 
 /-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
 and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone

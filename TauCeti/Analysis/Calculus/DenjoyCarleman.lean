@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Inequalities.Carleman
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Quasi-analyticity: uniqueness in a Denjoy–Carleman class
@@ -57,24 +58,6 @@ variable {E : Type*} [NormedAddCommGroup E]
 
 /-! ### The first crossings of dyadic levels -/
 
-/-- A continuous function on `[0, 1]` that starts below `c` and ends at or above `c` has a first
-point at which it reaches `c`; up to that point it is at most `c`. -/
-private theorem exists_first_level {B : ℝ → ℝ} (hB : ContinuousOn B (Icc 0 1)) {c : ℝ}
-    (h0 : B 0 ≤ c) (h1 : c ≤ B 1) :
-    ∃ t ∈ Icc (0 : ℝ) 1, c ≤ B t ∧ (∀ u ∈ Icc (0 : ℝ) 1, c ≤ B u → t ≤ u) ∧
-      ∀ u ∈ Icc (0 : ℝ) t, B u ≤ c := by
-  have hS : IsCompact (Icc (0 : ℝ) 1 ∩ B ⁻¹' Ici c) :=
-    isCompact_Icc.of_isClosed_subset (hB.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici)
-      inter_subset_left
-  obtain ⟨t, ht, htmin⟩ := hS.exists_isLeast ⟨1, right_mem_Icc.2 zero_le_one, h1⟩
-  refine ⟨t, ht.1, ht.2, fun u hu huB ↦ htmin ⟨hu, huB⟩, fun u hu ↦ ?_⟩
-  by_contra! h
-  obtain ⟨v, hv, hvB⟩ := intermediate_value_Icc hu.1
-    (hB.mono (Icc_subset_Icc_right (hu.2.trans ht.1.2))) ⟨h0, h.le⟩
-  have huv : u ≤ v := hu.2.trans (htmin ⟨⟨hv.1, hv.2.trans (hu.2.trans ht.1.2)⟩, hvB.ge⟩)
-  rw [le_antisymm huv hv.2, hvB] at h
-  exact h.false
-
 /-- For functions `G j` on `[0, 1]` with `‖G j‖ ≤ 2 ^ (-j)` that vanish at `0`, and a level
 `2 ^ (-l) ≤ ‖G 0 1‖`, there is a first point at which one of the norms `‖G j‖`, `j ≤ l`, reaches
 the level; up to that point all the norms are at most `2 ^ (-l)`. -/
@@ -85,11 +68,12 @@ private theorem exists_first_crossing {G : ℕ → ℝ → E} (hG : ∀ j, Conti
       (∀ u ∈ Icc (0 : ℝ) 1, (∃ j ≤ l, (1 / 2 : ℝ) ^ l ≤ ‖G j u‖) → t ≤ u) ∧
       ∀ u ∈ Icc (0 : ℝ) t, ∀ j, ‖G j u‖ ≤ (1 / 2) ^ l := by
   have hne : (range (l + 1)).Nonempty := nonempty_range_add_one
-  obtain ⟨t, ht, htB, htmin, htle⟩ := exists_first_level
-    (B := fun t ↦ (range (l + 1)).sup' hne fun j ↦ ‖G j t‖) (c := (1 / 2) ^ l)
-    (ContinuousOn.finset_sup'_apply hne fun j _ ↦ (hG j).norm)
+  obtain ⟨t, ht, htB, htmin, htle⟩ := ContinuousOn.exists_first_eq_of_le_of_le
+    (f := fun t ↦ (range (l + 1)).sup' hne fun j ↦ ‖G j t‖) (c := (1 / 2) ^ l)
+    (ContinuousOn.finset_sup'_apply hne fun j _ ↦ (hG j).norm) zero_le_one
     (sup'_le _ _ fun j _ ↦ by rw [hG0, norm_zero]; positivity)
     (hl.trans (le_sup' (fun j ↦ ‖G j 1‖) (Finset.mem_range.2 l.succ_pos)))
+  replace htB := htB.ge
   simp only [le_sup'_iff, Finset.mem_range, Nat.lt_succ_iff, sup'_le_iff] at htB htmin htle
   refine ⟨t, ht, htB, htmin, fun u hu j ↦ ?_⟩
   rcases le_or_gt j l with hj | hj
@@ -188,14 +172,16 @@ private theorem summable_div_of_ne_zero {F : ℕ → ℝ → E} {M : ℕ → ℝ
     field_simp
     ring
   · have := hpos j
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), one_div, inv_pow, mul_inv, mul_assoc]
-    exact mul_le_of_le_one_right (by positivity)
-      ((inv_mul_le_one₀ this).2 (hM j _ (hmaps ht)))
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    calc (2 ^ j * M j)⁻¹ * ‖F j (a + t * (x - a))‖ ≤ (2 ^ j * M j)⁻¹ * M j := by
+          gcongr
+          exact hM j _ (hmaps ht)
+      _ = (1 / 2) ^ j := by rw [one_div, inv_pow]; field_simp
   · have := hpos j
     have := hpos (j + 1)
     have := abs_pos.2 hax
     positivity
-  · rw [abs_mul, abs_mul, abs_of_pos two_pos, abs_of_pos (div_pos (hpos (j + 1)) (hpos j))]
+  · simp [abs_mul, abs_of_pos (div_pos (hpos (j + 1)) (hpos j))]
   · simpa using ⟨(hpos 0).ne', hne⟩
 
 /-- **Quasi-analyticity, ratio form.** Let `F 0, F 1, …` be functions on an interval `s`, each the

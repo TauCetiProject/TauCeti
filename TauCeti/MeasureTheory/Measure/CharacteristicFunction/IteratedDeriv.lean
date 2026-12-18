@@ -42,10 +42,11 @@ theorem norm_iteratedFDeriv_charFun_le {E : Type*} [NormedAddCommGroup E] [Inner
     rw [hzero, iteratedFDeriv_fun_zero, norm_zero]
     positivity
   refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun x ↦ ?_
-  rw [iteratedFDeriv_charFun hμ, norm_mul, norm_pow, Complex.norm_I, one_pow, one_mul,
-    ← integral_mul_const]
+  rw [iteratedFDeriv_charFun hμ]
+  simp only [norm_mul, norm_pow, Complex.norm_I, one_pow, one_mul]
+  rw [← integral_mul_const]
   refine norm_integral_le_of_norm_le (hμ.integrable_norm_pow'.mul_const _) (.of_forall fun y ↦ ?_)
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, norm_prod]
+  simp only [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, norm_prod]
   calc ∏ i, ‖⟪y, x i⟫‖ ≤ ∏ i, ‖y‖ * ‖x i‖ := by
         gcongr with i
         exact norm_inner_le_norm _ _

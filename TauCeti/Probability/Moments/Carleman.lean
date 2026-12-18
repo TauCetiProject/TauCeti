@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.DenjoyCarleman
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.IteratedDeriv
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Moments.LogConvex
 
 /-!
@@ -74,10 +75,9 @@ private theorem charFun_eq_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x 
   have := isFiniteMeasure_of_forall_integrable_pow hν
   have hLp {η : Measure ℝ} (hη : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) η) (n : ℕ) :
       MemLp id n η := by
-    have h : MemLp (fun x : ℝ ↦ x) n η := by
-      simpa using memLp_pow_of_forall_integrable_pow (fun x _ _ ↦ norm_pow x _)
-        (ENNReal.natCast_ne_top n) hη 1
-    exact h
+    rw [show (id : ℝ → ℝ) = fun x ↦ x ^ 1 by ext; simp]
+    exact memLp_pow_of_forall_integrable_pow (fun x _ _ ↦ norm_pow x _)
+      (ENNReal.natCast_ne_top n) hη 1
   have habs {η : Measure ℝ} (hη : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) η) (n : ℕ) :
       Integrable (fun x : ℝ ↦ |x| ^ n) η := by simpa using (hη n).norm
   have hsmooth {η : Measure ℝ} [IsFiniteMeasure η]
@@ -105,11 +105,8 @@ private theorem charFun_eq_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x 
     have hinj : Function.Injective fun n : ℕ ↦ 2 * n + 1 := fun m n hmn ↦ by lia
     refine le_trans (le_of_eq (tsum_congr fun n ↦ ?_)) (tsum_comp_le_tsum_of_injective hinj _)
     rw [show 2 * n + 1 + 1 = 2 * (n + 1) by ring, hadd, integral_abs_pow_two_mul,
-      integral_abs_pow_two_mul, hmom, add_self_div_two]
-    congr 2
-    push_cast
-    rw [one_div]
-    ring
+      integral_abs_pow_two_mul, hmom]
+    congr 2 <;> push_cast <;> ring
   · rw [iteratedDeriv_charFun_zero (hLp hν n), iteratedDeriv_charFun_zero (hLp hμ n), hmom,
       sub_self]
 
@@ -169,17 +166,13 @@ private theorem integral_pow_sqrtSymmetrization
     smul_eq_mul]
   ring
 
-/-- A measure carried by `[0, ∞)` is almost everywhere nonnegative. -/
-private theorem ae_nonneg_of_measure_Iio_eq_zero (hμ0 : μ (Iio 0) = 0) : ∀ᵐ x ∂μ, 0 ≤ x :=
-  measure_mono_null (fun x (hx : ¬0 ≤ x) ↦ (not_le.1 hx : x < 0)) hμ0
-
 /-- The moments of even order of the symmetrization of a measure on `[0, ∞)` are its moments. -/
 private theorem integral_pow_two_mul_sqrtSymmetrization (hμ0 : μ (Iio 0) = 0)
     (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (n : ℕ) :
     ∫ x, x ^ (2 * n) ∂(sqrtSymmetrization μ) = ∫ x, x ^ n ∂μ := by
   rw [integral_pow_sqrtSymmetrization hμ, (even_two_mul n).neg_one_pow,
     show ((1 : ℝ) + 1) / 2 = 1 by norm_num, one_mul]
-  exact integral_congr_ae ((ae_nonneg_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ by
+  exact integral_congr_ae ((ae_le_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ by
     simp only [pow_mul, Real.sq_sqrt hx])
 
 /-- A measure on `[0, ∞)` is the image of its symmetrization under `x ↦ x ^ 2`. -/
@@ -188,7 +181,7 @@ private theorem map_sq_sqrtSymmetrization (hμ0 : μ (Iio 0) = 0) :
   have hmap {g : ℝ → ℝ} (hg : Measurable g) (h : ∀ x, g x ^ 2 = √x ^ 2) :
       (μ.map g).map (fun x ↦ x ^ 2) = μ := by
     rw [Measure.map_map (by fun_prop) hg]
-    refine (Measure.map_congr ((ae_nonneg_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ ?_)).trans
+    refine (Measure.map_congr ((ae_le_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ ?_)).trans
       Measure.map_id
     simp only [Function.comp_apply, h, Real.sq_sqrt hx, id]
   rw [sqrtSymmetrization, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
