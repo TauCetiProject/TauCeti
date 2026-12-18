@@ -27,10 +27,10 @@ identity
 
 for every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`), with `vol` the
 lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). Read on `M_Δ`, it says
-that the symplectic volume `∫ ωⁿ / n! = [ω]ⁿ / n!` is `(2π)ⁿ vol(Δ)`. Explicit computations for
-simplices, products and small corner chops are in
-`TauCeti.Geometry.Toric.Delzant.FacetRing.Volume`, and for the edges of polygons in
-`TauCeti.Geometry.Toric.Delzant.FacetRing.Polygon`.
+that the symplectic volume `∫ ωⁿ / n! = [ω]ⁿ / n!` is `(2π)ⁿ vol(Δ)`. Its cases for simplices and
+their products are stated in `TauCeti.Geometry.Toric.Delzant.FacetRing.Volume`, and for the
+Hirzebruch trapezoids in `TauCeti.Geometry.Toric.Delzant.FacetRing.Hirzebruch`; for polygons the
+facet step is computed from the edge lengths in `TauCeti.Geometry.Toric.Delzant.FacetRing.Polygon`.
 
 The proof is by induction on the rank, through the facets.
 
@@ -157,7 +157,8 @@ private theorem X_mul_rename_mem_facetIdeal [Fintype (faceFacets i u c {j})]
       simp only [Finset.mem_map, Function.Embedding.subtype_apply, not_exists, not_and]
       exact fun m _ hm ↦ notMem_of_mem_faceFacets m.property (mem_singleton_iff.2 hm)
     rw [show ∏ m ∈ s, (X (m : ι) : MvPolynomial ι k) =
-        ∏ l ∈ s.map (Function.Embedding.subtype _), X l by rw [Finset.prod_map]; rfl,
+        ∏ l ∈ s.map (Function.Embedding.subtype _), X l by
+          rw [Finset.prod_map]; simp only [Function.Embedding.subtype_apply],
       mul_comm, ← Finset.prod_insert hj]
     refine stanleyReisnerIdeal_le_facetIdeal i u c k (IsNonface.prod_mem_stanleyReisnerIdeal ?_)
     refine isNonface_def.2 fun x hx hsub ↦ ?_
@@ -188,18 +189,6 @@ private theorem activeSet_face_zero (hfg : ∀ n, g (i n) = i' (f n)) (v : Stron
         (fun m ↦ c m - v (i (u m))) 0 =
       Subtype.val ⁻¹' activeSet (facetPairing i u) c v := by
   rw [activeSet_facetPairing_face hfg, ContinuousLinearMap.zero_comp, add_zero]
-
-omit [Fintype ι] in
-/-- The facets meeting the facet `j` through a point `v` of it are the facets of `Δ` through `v`
-other than `j`. -/
-private theorem image_val_preimage_activeSet {v : StrongDual ℝ V}
-    (hv : v ∈ facetFace i u c {j}) :
-    Subtype.val '' (Subtype.val ⁻¹' activeSet (facetPairing i u) c v :
-      Set (faceFacets i u c {j})) = activeSet (facetPairing i u) c v \ {j} := by
-  rw [image_preimage_eq_inter_range, Subtype.range_coe]
-  ext l
-  exact ⟨fun hl ↦ ⟨hl.1, notMem_of_mem_faceFacets hl.2⟩,
-    fun hl ↦ ⟨hl.1, mem_faceFacets_of_mem_activeSet hv hl.1 hl.2⟩⟩
 
 omit [Fintype ι] in
 /-- **A vertex on a facet is a vertex of the facet.** Presenting the facet `j` with base point a
@@ -366,25 +355,6 @@ variable {ι : Type uι} {N : Type uN} {V : Type uV} [Fintype ι] [AddCommGroup 
   [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
 omit [Fintype ι] in
-/-- Every facet of a Delzant polytope in a lattice of rank `n + 1` has its normal as the first
-vector of an integral basis indexed by `Fin (n + 1)`, as at every vertex on it. -/
-private theorem IsDelzant.exists_basis_apply_zero [Finite ι] (hΔ : IsDelzant i u c)
-    (hi : IsIntegralLattice i) {n : ℕ} (hn : finrank ℝ V = n + 1) (j : ι) :
-    ∃ b : Basis (Fin (n + 1)) ℤ N, b 0 = u j := by
-  classical
-  have := hi.finiteDimensional
-  obtain ⟨v, hv, hjv⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
-  set hb := hΔ.isSmoothVertex v hv
-  have := Fintype.ofFinite (activeSet (facetPairing i u) c v)
-  have hcard : Fintype.card (activeSet (facetPairing i u) c v) = n + 1 := by
-    rw [← Module.finrank_eq_card_basis hb.basis, hi.finrank_eq, hn]
-  set e₀ := Fintype.equivFinOfCardEq hcard
-  set e := e₀.trans (Equiv.swap (e₀ ⟨j, hjv⟩) 0)
-  have he : e ⟨j, hjv⟩ = 0 := by simp [e]
-  refine ⟨hb.basis.reindex e, ?_⟩
-  rw [Basis.reindex_apply, ← he, Equiv.symm_apply_apply, hb.basis_apply]
-
-omit [Fintype ι] in
 /-- Modulo the line of the normal `u j`, the first vector of an integral basis `b` of a lattice of
 rank `n + 1`, the ambient space has dimension `n`. -/
 private theorem finrank_quotient_span_singleton (hi : IsIntegralLattice i) {n : ℕ}
@@ -440,7 +410,8 @@ private theorem IsDelzant.mk_X_mul_pow_of_volumeIdentity {n : ℕ}
       (Submodule.Quotient.mk_eq_zero _).2 (Submodule.mem_span_singleton_self _), smul_zero]
   set i' : N ⧸ H →+ V ⧸ L := QuotientAddGroup.lift H _ hH
   set f : N →+ N ⧸ H := QuotientAddGroup.mk' H
-  have hfg (x : N) : g (i x) = i' (f x) := rfl
+  have hfg (x : N) : g (i x) = i' (f x) := by
+    simp [i', f]
   have hf₀ : f (u j) = 0 :=
     (QuotientAddGroup.eq_zero_iff _).2 (Submodule.subset_span (mem_image_of_mem u rfl))
   have hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}) := by
@@ -502,7 +473,7 @@ private theorem volumeIdentity_succ {n : ℕ} (IH : VolumeIdentity.{uι, uN, uV}
   intro ι N V _ _ _ _ _ _ i u c hΔ hi hn
   classical
   have := hi.finiteDimensional
-  choose b hb using hΔ.exists_basis_apply_zero hi hn
+  choose b hb using hΔ.exists_basis_apply_zero (hi.finrank_eq.trans hn)
   -- An apex `x₀` on none of the facets, at lattice distance `d j > 0` from the facet `j`.
   obtain ⟨x₀, hx₀P, hx₀⟩ := hΔ.exists_activeSet_eq_empty hi.injective
   have hlt (l : ι) : c l < x₀ (i (u l)) := (mem_facetPolyhedron.1 hx₀P l).lt_of_ne fun h ↦ by
@@ -569,8 +540,8 @@ integral lattice of rank `n + 1`, and `b` an integral basis whose first vector i
 `u j` of the facet `F j`. In the facet ring, `D j (-∑ l, c l D l) ^ n = n! vol(F j) pt`, where
 `vol(F j)` is the Lebesgue measure of the facet read in the coordinates `⟨·, b (k + 1)⟩` of its
 hyperplane, the lattice-normalized volume of `F j` as a Delzant polytope of the quotient lattice
-`N ⧸ ℤ u j`. On the symplectic toric manifold of `Δ` this is the symplectic volume of the divisor
-over `F j`. -/
+`N ⧸ ℤ u j`. On the symplectic toric manifold of `Δ` this says that the divisor over `F j` has
+symplectic volume `(2π)ⁿ vol(F j)`. -/
 theorem IsDelzant.mk_X_mul_mk_neg_supportClass_pow {n : ℕ} (b : Basis (Fin (n + 1)) ℤ N) {j : ι}
     (hb : b 0 = u j) :
     Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
