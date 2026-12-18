@@ -62,6 +62,27 @@ section RankTwoCones
 
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
+private theorem IsIntegralLattice.finrank_span_hull_basis_eq_two (hi : IsIntegralLattice i)
+    (b : Module.Basis (Fin 2) ℤ N) :
+    Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ {i (b 0), i (b 1)} : Set V)) = 2 := by
+  simpa only [Fin.range_fin_two, Fintype.card_fin] using hi.finrank_span_hull_basis b
+
+private theorem IsIntegralLattice.hull_basis_pair_eq_hull_range (hi : IsIntegralLattice i)
+    (b : Module.Basis (Fin 2) ℤ N) :
+    PointedCone.hull ℝ {i (b 0), i (b 1)} =
+      PointedCone.hull ℝ (Set.range (hi.isBaseChange.basis b)) := by
+  rw [← Fin.range_fin_two (fun j ↦ i (b j)), hi.hull_basis_eq_hull_range]
+
+private theorem IsIntegralLattice.mem_hull_basis_pair_iff (hi : IsIntegralLattice i)
+    (b : Module.Basis (Fin 2) ℤ N) (w : N) :
+    i w ∈ PointedCone.hull ℝ {i (b 0), i (b 1)} ↔ 0 ≤ b.repr w 0 ∧ 0 ≤ b.repr w 1 := by
+  simpa only [Fin.range_fin_two, Fin.forall_fin_two] using hi.mem_hull_basis_iff b w
+
+private theorem IsIntegralLattice.isFaceOf_hull_pair_singleton (hi : IsIntegralLattice i)
+    (b : Module.Basis (Fin 2) ℤ N) (j : Fin 2) :
+    (PointedCone.hull ℝ {i (b j)}).IsFaceOf (PointedCone.hull ℝ {i (b 0), i (b 1)}) := by
+  simpa only [Fin.range_fin_two] using hi.isFaceOf_hull_basis_singleton b j
+
 private theorem finrank_span_eq_zero_or_one_or_two (hi : IsIntegralLattice i)
     (hrank : Module.finrank ℤ N = 2) (σ : PointedCone ℝ V) :
     Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 0 ∨
@@ -229,11 +250,11 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
     by_cases hc0 : c₀ = 0
     · rw [hc0, Nat.coprime_zero_left] at hcop
       exact ⟨Φ, .refl, (by simpa [hc0, hcop] using hsum_w.symm : w = b 1) ▸
-        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_basis_singleton Φ.lattice b 1)⟩
+        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_pair_singleton Φ.lattice b 1)⟩
     by_cases hc1 : c₁ = 0
     · rw [hc1, Nat.coprime_zero_right] at hcop
       exact ⟨Φ, .refl, (by simpa [hc1, hcop] using hsum_w.symm : w = b 0) ▸
-        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_basis_singleton Φ.lattice b 0)⟩
+        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_pair_singleton Φ.lattice b 0)⟩
     obtain ⟨h0c, h1c, hrayc⟩ := Φ.hull_pair_add_mem_starSubdivisionAlong_cones hΦ hτ b hτ_eq
     have hstep : Fan.IsTwoDimStarSubdivisionStep (Φ.starSubdivisionAlong hΦ hτ) Φ :=
       Fan.isTwoDimStarSubdivisionStep_starSubdivisionAlong hΦ hτ
@@ -484,7 +505,7 @@ theorem Fan.isSubdivision_of_support_eq_of_ray_subset (hrank : Module.finrank �
       have hd : Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ {i (b j)} : Set V)) = 1 :=
         PointedCone.finrank_span_coe_hull_singleton fun hz ↦
           b.ne_zero j (Ψ.lattice.injective (hz.trans i.map_zero.symm))
-      have hface_j := hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_basis_singleton Ψ.lattice b j
+      have hface_j := hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_pair_singleton Ψ.lattice b j
       exact hrays ⟨⟨_, Ψ.mem_of_isFaceOf hτ hface_j⟩, hd⟩
     exact ⟨τ, hτ, hτ_eq ▸ cone_le_of_pos_mem_of_ray_subset hσ b hrays_b hxσ hx0 hx1⟩
 
