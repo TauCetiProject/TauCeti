@@ -9,6 +9,7 @@ public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TypeTwo.Basic
 import Mathlib.Computability.Partrec
 import Mathlib.Computability.Primrec.List
+import TauCeti.Topology.MetricSpace.PiNat
 import TauCeti.Computability.SingleOracle.Staged.Search
 
 /-!
@@ -196,18 +197,12 @@ private theorem rfindOpt_prefixSearchStep_eq_none (h : ∀ m, p (Nat.pair n (pre
 
 /-! ### Primitive recursiveness -/
 
-private theorem res_eq_map (f : ℕ → ℕ) : ∀ m, PiNat.res f m = (List.range m).reverse.map f
-  | 0 => rfl
-  | m + 1 => by
-    rw [PiNat.res_succ, res_eq_map f m, List.range_succ, List.reverse_append]
-    simp
-
 private theorem primrec_answerPrefix :
     Primrec₂ fun (L : List ℕ) (m : ℕ) => PiNat.res (fun i => L.getD (2 * i + 1) 0) m :=
   (Primrec.list_map (Primrec.list_reverse.comp (Primrec.list_range.comp Primrec.snd))
     ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst)
       (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).to₂).of_eq
-    fun a => (res_eq_map _ a.2).symm
+    fun a => (PiNat.res_eq_map_range _ a.2).symm
 
 private theorem primrec_adviceAddress :
     Primrec fun q : ℕ × List ℕ × ℕ => adviceAddress q.1 q.2.1 q.2.2 :=
