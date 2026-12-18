@@ -33,6 +33,17 @@ period near the identity after Fontaine specialization. The scalar period comput
 Hodge–Tate jumps by `PadicComplex.hasHodgeTateJumps_of_period`. We descend from a neighbourhood
 of the identity to the full group using `PadicComplex.hodgeTateJump_eq_finrank_hodgeTateInvariants`.
 
+## Main results
+
+* `MonoidHom.existsUnique_mul_eq_of_forall_mul_smul_eq`: a nonzero twisted invariant spans
+  all invariants for a multiplicative character.
+* `ContinuousMonoidHom.hasHodgeTateJumps_inv_of_finite_map_inertiaGroup`: the inverse character
+  has the single Hodge–Tate jump `0`.
+* `ContinuousMonoidHom.finrank_hodgeTateInvariants_inv_of_finite_map_inertiaGroup`: the space
+  of invariant maps has dimension one.
+* `ContinuousMonoidHom.exists_invariant_generator_of_finite_map_inertiaGroup`: a nonzero
+  invariant exists and generates all invariants.
+
 ## References
 
 * O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009),
@@ -44,6 +55,34 @@ public section
 
 open Filter Topology PadicComplex UniformSpace.Completion TauCeti TauCeti.PadicComplexInt
 open scoped WittVector
+
+namespace MonoidHom
+
+variable {p : ℕ} [Fact p.Prime] {K : IntermediateField ℚ_[p] (PadicAlgCl p)}
+  [FiniteDimensional ℚ_[p] K]
+
+/-- A nonzero invariant for the action twisted by a multiplicative character spans all its
+invariants over `K`: the ratio of two invariant elements is fixed by the Galois group. -/
+theorem existsUnique_mul_eq_of_forall_mul_smul_eq (η : Gal(PadicAlgCl p/K) →* Kˣ)
+    {y z : ℂ_[p]} (hy0 : y ≠ 0)
+    (hy : ∀ g : Gal(PadicAlgCl p/K), (((η g : K) : PadicAlgCl p) : ℂ_[p]) * g • y = y)
+    (hz : ∀ g : Gal(PadicAlgCl p/K), (((η g : K) : PadicAlgCl p) : ℂ_[p]) * g • z = z) :
+    ∃! c : K, z = ((c : PadicAlgCl p) : ℂ_[p]) * y := by
+  simp only [← intermediateFieldEmbedding_apply] at hy hz
+  have hfix : z / y ∈ MulAction.fixedPoints Gal(PadicAlgCl p/K) ℂ_[p] := by
+    intro g
+    calc g • (z / y) = (g • z) / (g • y) := smul_div₀' g z y
+      _ = z / y := by
+        rw [← mul_div_mul_left _ _ ((map_ne_zero (intermediateFieldEmbedding K)).mpr
+          (η g).ne_zero), hz g, hy g]
+  rw [fixedPoints_algEquiv_eq_range K] at hfix
+  obtain ⟨c, hc⟩ := hfix
+  have hs := (div_eq_iff hy0).mp hc.symm
+  refine ⟨c, hs, fun d hd ↦ (intermediateFieldEmbedding K).injective ?_⟩
+  simp only [intermediateFieldEmbedding_apply]
+  exact mul_right_cancel₀ hy0 (hd.symm.trans hs)
+
+end MonoidHom
 
 namespace ContinuousMonoidHom
 
@@ -91,7 +130,7 @@ variable [FiniteDimensional ℚ_[p] K]
 
 /-- The inverse character of a continuous character with finite inertia image has the
 single Hodge–Tate jump `0` at the given embedding of `K` into `ℂ_p`. -/
-theorem hasHodgeTateJumps_inv_of_finite_inertia
+theorem hasHodgeTateJumps_inv_of_finite_map_inertiaGroup
     (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ)
     (hη : (((PadicAlgCl.integerValuationSubring p).inertiaGroup
       Gal(PadicAlgCl p/K)).map η.toMonoidHom : Set Kˣ).Finite) :
@@ -135,7 +174,7 @@ theorem hasHodgeTateJumps_inv_of_finite_inertia
 
 /-- Global weight-zero invariant maps from the line of `η⁻¹` form a one-dimensional
 `K`-space when `η` has finite inertia image. -/
-theorem finrank_hodgeTateInvariants_inv_of_finite_inertia
+theorem finrank_hodgeTateInvariants_inv_of_finite_map_inertiaGroup
     (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ)
     (hη : (((PadicAlgCl.integerValuationSubring p).inertiaGroup
       Gal(PadicAlgCl p/K)).map η.toMonoidHom : Set Kˣ).Finite) :
@@ -143,13 +182,13 @@ theorem finrank_hodgeTateInvariants_inv_of_finite_inertia
       (intermediateFieldEmbedding K) 0) = 1 := by
   rw [← hodgeTateJump_eq_finrank_hodgeTateInvariants K _ _
     restrictScalarsHom_smul_intermediateFieldEmbedding]
-  have h := η.hasHodgeTateJumps_inv_of_finite_inertia hη
+  have h := η.hasHodgeTateJumps_inv_of_finite_map_inertiaGroup hη
   rw [hasHodgeTateJumps_iff] at h
   simpa using h 0
 
 /-- If `η` has finite inertia image, `ℂ_p(η)` has a nonzero invariant for the full
 Galois group, and each invariant for this action is a unique `K`-multiple of it. -/
-theorem exists_invariant_generator_of_finite_inertia
+theorem exists_invariant_generator_of_finite_map_inertiaGroup
     (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ)
     (hη : (((PadicAlgCl.integerValuationSubring p).inertiaGroup
       Gal(PadicAlgCl p/K)).map η.toMonoidHom : Set Kˣ).Finite) :
@@ -157,7 +196,7 @@ theorem exists_invariant_generator_of_finite_inertia
       (∀ g : Gal(PadicAlgCl p/K), (((η g : K) : PadicAlgCl p) : ℂ_[p]) * g • y = y) ∧
       ∀ z : ℂ_[p], (∀ g : Gal(PadicAlgCl p/K), (((η g : K) : PadicAlgCl p) : ℂ_[p]) * g • z = z) →
         ∃! c : K, z = ((c : PadicAlgCl p) : ℂ_[p]) * y := by
-  have hdim := η.finrank_hodgeTateInvariants_inv_of_finite_inertia hη
+  have hdim := η.finrank_hodgeTateInvariants_inv_of_finite_map_inertiaGroup hη
   have hn : hodgeTateInvariants K (ContinuousRep.ofCharacter η⁻¹).toRepresentation
       (intermediateFieldEmbedding K) 0 ≠ ⊥ :=
     Submodule.nontrivial_iff_ne_bot.mp (Module.nontrivial_of_finrank_eq_succ hdim)
@@ -177,21 +216,10 @@ theorem exists_invariant_generator_of_finite_inertia
     simp only [smul_eq_mul, neg_zero, twist_zero, one_mul,
       AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul] at hg
     rw [← hg, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
-  refine ⟨e f x, hx, ?_, fun z hz ↦ ?_⟩
-  · simpa only [intermediateFieldEmbedding_apply] using hy
-  simp only [← intermediateFieldEmbedding_apply] at hz
-  have hfix : z / e f x ∈ MulAction.fixedPoints Gal(PadicAlgCl p/K) ℂ_[p] := by
-    intro g
-    calc g • (z / e f x)
-        = (g • z) / (g • e f x) := smul_div₀' g z (e f x)
-      _ = z / e f x := by
-        rw [← mul_div_mul_left _ _ ((map_ne_zero (intermediateFieldEmbedding K)).mpr
-          (η g).ne_zero), hz g, hy g]
-  rw [fixedPoints_algEquiv_eq_range K] at hfix
-  obtain ⟨c, hc⟩ := hfix
-  have hs := (div_eq_iff hx).mp hc.symm
-  refine ⟨c, hs, fun d hd ↦ (intermediateFieldEmbedding K).injective ?_⟩
-  simp only [intermediateFieldEmbedding_apply]
-  exact mul_right_cancel₀ hx (hd.symm.trans hs)
+  have hy' : ∀ g : Gal(PadicAlgCl p/K),
+      (((η g : K) : PadicAlgCl p) : ℂ_[p]) * g • e f x = e f x := by
+    simpa only [intermediateFieldEmbedding_apply] using hy
+  exact ⟨e f x, hx, hy', fun z hz ↦
+    η.toMonoidHom.existsUnique_mul_eq_of_forall_mul_smul_eq hx hy' hz⟩
 
 end ContinuousMonoidHom
