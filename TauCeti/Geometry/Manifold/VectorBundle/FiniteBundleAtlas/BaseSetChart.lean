@@ -86,7 +86,6 @@ theorem dualDensityCenterChart_apply_eq_chart (i : Fin A.n) (x : M) :
   simp [dualDensityCenterChart_apply]
 
 /-- The dual-density center chart sends the atlas domain to the atlas image. -/
-@[simp]
 theorem image_dualDensityCenterChart_dom (i : Fin A.n) :
     A.dualDensityCenterChart i '' A.dom i = A.image i := by
   rw [← A.image_extChartAt_center (𝕜 := ℝ)]

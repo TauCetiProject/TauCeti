@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
+public import Mathlib.Logic.Function.DependsOn
 import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.Analysis.Convex.FiniteMean
@@ -102,6 +103,10 @@ that coordinate. -/
 lemma walsh_insert [DecidableEq ι] {i : ι} {S : Finset ι} (hi : i ∉ S) (x : ι → ZMod 2) :
     walsh (insert i S) x = (-1) ^ (x i).val * walsh S x :=
   prod_insert hi
+
+/-- A Walsh character depends only on the coordinates in its set. -/
+lemma dependsOn_walsh (S : Finset ι) : DependsOn (walsh S) (S : Set ι) :=
+  fun _ _ h ↦ prod_congr rfl fun i hi ↦ by rw [h i hi]
 
 @[simp] lemma walsh_zero (S : Finset ι) : walsh S 0 = 1 := by
   simp [walsh_def]

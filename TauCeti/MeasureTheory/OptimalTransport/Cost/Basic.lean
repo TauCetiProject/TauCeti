@@ -41,6 +41,8 @@ large on every plan; the two are separated by
   cost, invariance under a change of cost that is a.e. invisible to every feasible plan, the
   value of a constant cost, positive scaling, and the effect of adding integrable terms
   depending on one variable each;
+* `TauCeti.transportCost_ne_top_of_bddAbove` — an upper bound on a real cost ensures finite
+  transport value for a feasible pair of finite measures;
 * `TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm` and
   `TauCeti.transportCost_comp_prodMap` — functoriality: exchanging the two factors, symmetry for
   a symmetric cost, and invariance under measurable equivalences of the two factors;
@@ -186,6 +188,17 @@ theorem transportCost_const (h : ∃ π, IsCoupling π μ ν) (a : ℝ≥0∞) :
   · calc transportCost (fun _ ↦ a) μ ν ≤ ∫⁻ _, a ∂π₀ := transportCost_le_lintegral hπ₀ _
       _ = a * μ univ := by rw [lintegral_const, hπ₀.measure_univ_left]
   · rw [lintegral_const, hπ.measure_univ_left]
+
+/-- For a feasible pair of measures with finite first marginal, a real cost bounded above
+has finite transport value after applying `ENNReal.ofReal`. -/
+theorem transportCost_ne_top_of_bddAbove [IsFiniteMeasure μ] {c : X × Y → ℝ}
+    (hπ : ∃ π, IsCoupling π μ ν) (hc : BddAbove (range c)) :
+    transportCost (fun z ↦ ENNReal.ofReal (c z)) μ ν ≠ ∞ := by
+  obtain ⟨M, hM⟩ := hc
+  refine ne_top_of_le_ne_top (b := ENNReal.ofReal M * μ univ)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top μ univ)) ?_
+  rw [← transportCost_const hπ]
+  exact transportCost_mono fun z ↦ ENNReal.ofReal_le_ofReal (hM (mem_range_self z))
 
 /-- The zero cost has zero transport cost, as soon as some coupling exists. Feasibility is
 needed: with no coupling the value is `∞`. This is also why `TauCeti.transportCost_const_mul`

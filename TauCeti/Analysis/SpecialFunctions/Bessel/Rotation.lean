@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
@@ -30,7 +30,8 @@ terms of those on the positive real axis.
 Conjugation: `J`, `Y` and `I` at the conjugate order and the conjugate argument are the
 conjugates of their values, off the negative real axis; for a real order this is
 `J_ν(conj z) = conj J_ν(z)` and likewise for `Y_ν` and `I_ν` (DLMF 10.11.8, 10.34.7). For an integer
-order the formulas for `J_n` and `I_n` hold for every `z`.
+order the formulas for `J_n` and `I_n` hold for every `z`. Conjugation exchanges the two Hankel
+functions (DLMF 10.11.9).
 
 ## Main results
 
@@ -46,10 +47,13 @@ order the formulas for `J_n` and `I_n` hold for every `z`.
   10.34.7).
 * `Complex.besselJ_intCast_conj`, `Complex.besselI_intCast_conj`: for an integer order, at every
   argument.
+* `Complex.hankelH1_conj`, `Complex.hankelH2_conj`: conjugation exchanges `H⁽¹⁾` and `H⁽²⁾`, off
+  the negative real axis (DLMF 10.11.9).
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, 10.11.1, 10.11.8, 10.34.1 and 10.34.7,
+* *NIST Digital Library of Mathematical Functions*, 10.11.1, 10.11.8, 10.11.9, 10.34.1 and
+  10.34.7,
   <https://dlmf.nist.gov/10.11>, <https://dlmf.nist.gov/10.34>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 2, (9.10),
   p. 57, and Ch. 7, Ex. 8.2, p. 253.
@@ -220,5 +224,19 @@ theorem besselI_intCast_conj (n : ℤ) (z : ℂ) : besselI n (conj z) = conj (be
   simp only [map_add, map_one, map_pow, map_div₀, map_ofNat, map_natCast] at hF
   simp only [besselI_def, Int.cast_natCast, cpow_natCast, map_mul, map_pow, map_div₀, map_ofNat,
     hF]
+
+/-- `H⁽¹⁾` at the conjugate order and the conjugate argument is the conjugate of `H⁽²⁾`, off the
+negative real axis: `H⁽¹⁾_{conj ν}(conj z) = conj H⁽²⁾_ν(z)` (DLMF 10.11.9). -/
+theorem hankelH1_conj (ν : ℂ) {z : ℂ} (hz : arg z ≠ π) :
+    hankelH1 (conj ν) (conj z) = conj (hankelH2 ν z) := by
+  rw [hankelH1_def, hankelH2_def, besselJ_conj ν hz, besselY_conj ν hz, map_sub, map_mul, conj_I]
+  ring
+
+/-- `H⁽²⁾` at the conjugate order and the conjugate argument is the conjugate of `H⁽¹⁾`, off the
+negative real axis: `H⁽²⁾_{conj ν}(conj z) = conj H⁽¹⁾_ν(z)` (DLMF 10.11.9). -/
+theorem hankelH2_conj (ν : ℂ) {z : ℂ} (hz : arg z ≠ π) :
+    hankelH2 (conj ν) (conj z) = conj (hankelH1 ν z) := by
+  rw [hankelH2_def, hankelH1_def, besselJ_conj ν hz, besselY_conj ν hz, map_add, map_mul, conj_I]
+  ring
 
 end Complex
