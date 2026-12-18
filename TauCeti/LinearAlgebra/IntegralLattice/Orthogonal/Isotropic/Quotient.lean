@@ -270,7 +270,8 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1)
     (x : L.integralForm.orthogonal (span ℤ (Set.range ![δ, e]))) :
     L.perpIsotropicQuotientEquiv h0 he x =
-      L.isotropicQuotientMap δ ⟨x, L.orthogonal_span_pair_le_orthogonal_span_singleton δ e x.property⟩ := by
+      L.isotropicQuotientMap δ
+        ⟨x, L.orthogonal_span_pair_le_orthogonal_span_singleton δ e x.property⟩ := by
   rfl
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`

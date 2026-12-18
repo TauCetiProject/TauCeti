@@ -122,7 +122,7 @@ private theorem isFullLattice_map_restrictSubmoduleEmb (L : IntegralLattice V)
     obtain ⟨w, hw⟩ := (mem_restrict_carrier_iff _ _ _).mp hkx
     obtain ⟨l, hl, hlw⟩ := htor w.val w.property
     have heq : ((l * k : ℤ) : ℚ) • x =
-        L.restrictSubmoduleEmb S ⟨l • w.val, S.smul_mem l w.property⟩ := by
+        L.restrictSubmoduleEmb S (l • w) := by
       rw [Int.cast_mul, mul_smul, Int.cast_smul_eq_zsmul ℚ k x, ← hw, Int.cast_smul_eq_zsmul ℚ l]
       simpa only [restrictSubmoduleEmb_apply] using (TensorProduct.tmul_smul l (1 : ℚ) w).symm
     rw [← Submodule.smul_mem_iff (Submodule.span ℚ (Nemb : Set (ℚ ⊗[ℤ] S)))
@@ -163,7 +163,7 @@ private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : 
   rw [restrictSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.coe_ofEq_apply,
     Submodule.coe_equivMapOfInjective_apply]
-  simp only [restrictSubmoduleEmb_apply, coe_restrictCarrierEquiv_apply]
+  simp [Submodule.submoduleOfEquivOfLe]
 
 private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
     {N S : Submodule ℤ L} (hNS : N ≤ S)
