@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GL2.Triality.Kernel
 public import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.Units
@@ -262,13 +263,8 @@ theorem openKernelInclusion_openOuterRep_apply (g : GL (Fin 2) R × GL (Fin 2) R
         ((g.1⁻¹ * h * (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2⁻¹).unop :
           GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
       simp [transpose_nonsing_inv]
-    -- Transposition preserves the determinant of an invertible matrix.
-    have hdet : GeneralLinearGroup.det (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop =
-        GeneralLinearGroup.det g.2 := by
-      ext
-      simp
     simp only [openKernelInclusion_apply_val, openOuterRep_apply_apply, outerRep_apply_apply, hmat]
-    simp [hdet, mul_assoc, mul_comm, mul_left_comm]
+    simp [mul_assoc, mul_comm, mul_left_comm]
   · have hm' : ¬IsUnit (((g.1⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) * m *
         ((g.2⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R)ᵀ) := by
       rwa [IsUnit.mul_right_iff ((isUnit_transpose _).2 (g.2⁻¹).isUnit),

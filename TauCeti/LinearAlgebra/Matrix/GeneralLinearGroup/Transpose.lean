@@ -12,7 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 Mathlib's transpose equivalence identifies a general linear group with its opposite group.
 This file records that applying the equivalence twice recovers the original invertible matrix, and
-that transposition preserves the positive-determinant subgroup `Matrix.GLPos`.
+that transposition preserves the determinant and the positive-determinant subgroup `Matrix.GLPos`.
 
 It also records how an invertible matrix `g` acts by congruence `X ↦ g X gᵀ` on square matrices:
 congruence by `g⁻¹` undoes it, so it is injective, and it intertwines conjugation by `g`, in that
@@ -42,6 +42,11 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
   have h := (transposeMulEquiv (R := R) n).apply_symm_apply (MulOpposite.op g)
   rw [transposeMulEquiv_symm_apply_op] at h
   exact congrArg MulOpposite.unop h
+
+/-- Transposition preserves the determinant of an invertible matrix. -/
+@[simp] theorem det_unop_transposeMulEquiv (g : GL n R) :
+    GeneralLinearGroup.det (transposeMulEquiv n g).unop = GeneralLinearGroup.det g :=
+  Units.ext <| by simp
 
 /-- Transposition preserves `Matrix.GLPos`. -/
 theorem transposeMulEquiv_mem_glpos [LinearOrder R] [IsStrictOrderedRing R]
