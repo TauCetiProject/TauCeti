@@ -163,11 +163,10 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
     (S.scheme.presheaf.germ U S.center hyU ≫ Scheme.stalkClosedPointTo S.lift).hom
   have hspec : Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec = S.lift := by
     -- The germ at S.center and the stalk map at the image of the closed point compose
-    -- after identifying their indices with center_eq.
-    dsimp only [φ]
-    rw [S.center_eq]
+    -- after reducing the dependent stalk index to the image of the closed point.
+    dsimp only [φ, ZariskiStage.center]
     rw [CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
-      hU.fromSpecStalk_eq_fromSpecStalk (by rw [← S.center_eq]; exact hyU), Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+      hU.fromSpecStalk_eq_fromSpecStalk hyU, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
   have hcoe (r : Γ(S.scheme, U)) : (φ r : X.functionField) =
       stalkToBaseFunctionField S.tower.toBase S.center
         (S.scheme.presheaf.germ U S.center hyU r) := by
@@ -181,8 +180,7 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       S.centerIdeal_ideal ⟨U, hU⟩ hyU
     rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk S.center)
         (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal]
-    dsimp only [φ]
-    rw [S.center_eq]
+    dsimp only [φ, ZariskiStage.center]
     rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
       Ideal.under_def, RingHom.algebraMap_toAlgebra]
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
