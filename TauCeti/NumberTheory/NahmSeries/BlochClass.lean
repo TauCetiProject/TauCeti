@@ -36,7 +36,10 @@ depends on the convention for the target of the boundary:
 The same computation applies to the *coherent* equations `1 - y i ^ d = ε i * ∏ j, y j ^ M i j`
 of a rational matrix `A` with `M = d A` integral, whose solutions give the coordinates
 `x i = y i ^ d`: the boundary of `∑ i, [x i]` is `d` times the formula above
-(`TauCeti.boundary_sum_preBlochSymbol_pow`). The signed equations are the case `d = 1`.
+(`TauCeti.boundary_sum_preBlochSymbol_pow`). The signed equations are the case `d = 1`. Likewise,
+for units `x i` with `(1 - x i) ^ d = ε i * ∏ j, x j ^ M i j`, as for the coordinates of a solution
+of the equations of `A` themselves, the boundary of `d • ∑ i, [x i]` is given by the same formula
+without the factor `d` (`TauCeti.boundary_nsmul_sum_preBlochSymbol`).
 
 ## Main results
 
@@ -44,6 +47,8 @@ of a rational matrix `A` with `M = d A` integral, whose solutions give the coord
   the coherent equations; `TauCeti.two_nsmul_sum_preBlochSymbol_pow_mem_blochGroup` and
   `TauCeti.toExterior_boundary_sum_preBlochSymbol_pow_eq_zero`: its double is a Bloch class, and
   for the unsigned equations it is an exterior-square cycle.
+* `TauCeti.boundary_nsmul_sum_preBlochSymbol`: the boundary of `d • ∑ i, [x i]` when
+  `(1 - x i) ^ d = ε i * ∏ j, x j ^ M i j`.
 * `TauCeti.SignedNahmEq.boundary_sum_preBlochSymbol`,
   `TauCeti.SignedNahmEq.two_nsmul_sum_preBlochSymbol_mem_blochGroup`: the boundary of the Nahm
   class, and `2 • ∑ i, [z i] ∈ B(R)`.
@@ -143,6 +148,35 @@ theorem toExterior_boundary_sum_preBlochSymbol_pow_eq_zero (hM : M.IsSymm)
     map_one, ofMul_one, map_zero, map_zero]
 
 end Coherent
+
+/-! ### Powers of the equations -/
+
+section Power
+
+variable {M : Matrix ι ι ℤ} {d : ℕ} {x : ι → Rˣ}
+
+/-- **The boundary of a multiple of the Nahm class.** Let `M` be a symmetric integral matrix and
+`x` a tuple of units with `(1 - x i) ^ d = ε i * ∏ j, x j ^ M i j`, as for the coordinates of a
+solution of the Nahm equations of a rational matrix `A` with `M = d A`. Then the Bloch boundary
+of `d • ∑ i, [x i]` is `∑ i, (x i ∧ ε i + M i i • (x i ∧ x i))`. -/
+theorem boundary_nsmul_sum_preBlochSymbol (hM : M.IsSymm)
+    (hx : ∀ i, (1 - (x i : R)) ^ d = ((ε i : ℤ) : R) * ↑(∏ j, x j ^ M i j)) :
+    preBloch.boundary R (d • ∑ i, preBlochSymbol (x i : R)) =
+      ∑ i, (antisymSquare.mk ℤ _ (ofMul (x i))
+          (ofMul (Units.map (Int.castRingHom R : ℤ →* R) (ε i))) +
+        M i i • antisymSquare.mk ℤ _ (ofMul (x i)) (ofMul (x i))) := by
+  have hb (i : ι) : preBloch.boundary R (d • preBlochSymbol (x i : R)) =
+      antisymSquare.mk ℤ _ (ofMul (x i))
+          (ofMul (Units.map (Int.castRingHom R : ℤ →* R) (ε i))) +
+        ∑ j, M i j • antisymSquare.mk ℤ _ (ofMul (x i)) (ofMul (x j)) := by
+    rw [preBloch.boundary_nsmul_preBlochSymbol_of_one_sub_pow_eq
+      (u := Units.map (Int.castRingHom R : ℤ →* R) (ε i) * ∏ j, x j ^ M i j)
+      (by simpa using hx i), ofMul_mul, map_add, ofMul_prod, map_sum]
+    simp only [ofMul_zpow, map_zsmul]
+  rw [Finset.smul_sum, map_sum, Finset.sum_congr rfl fun i _ ↦ hb i, Finset.sum_add_distrib,
+    Finset.sum_add_distrib, antisymSquare.sum_sum_smul_mk_of_symm (fun i j ↦ (hM.apply i j).symm)]
+
+end Power
 
 /-! ### The signed equations -/
 
