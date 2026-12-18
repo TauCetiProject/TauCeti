@@ -43,6 +43,7 @@ lowest terms, and its junk values are exactly at its poles.
 
 * `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`, for every `τ`; for `0 < τ.im` this is the
   complementary quarter period `K′(τ)`.
+* `TauCeti.jacobiK_ne_zero`: `K(τ) ≠ 0` for `0 < τ.im`.
 
 * `TauCeti.jacobiSnTau_jacobiThetaThree_zero_sq_mul`,
   `TauCeti.jacobiCnTau_jacobiThetaThree_zero_sq_mul`,
@@ -175,6 +176,12 @@ period `K` of the complementary modulus `k′`. -/
 theorem jacobiK_neg_inv (τ : ℂ) : jacobiK (-1 / τ) = -I * τ * jacobiK τ := by
   rw [jacobiK_def, jacobiK_def, jacobiThetaThree_zero_neg_inv, mul_pow, one_div, cpow_ofNat_inv_pow]
   ring
+
+/-- The quarter period does not vanish: `K(τ) ≠ 0` for `0 < τ.im`, since `θ₃(0|τ) ≠ 0`. -/
+theorem jacobiK_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiK τ ≠ 0 := by
+  rw [jacobiK_def]
+  exact mul_ne_zero (div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) two_ne_zero)
+    (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))
 
 /-! ### Values at the origin and holomorphy -/
 
