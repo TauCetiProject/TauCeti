@@ -26,6 +26,8 @@ invertible. Columns are written `Matrix.replicateCol Unit`.
   when `ψ(U)` has a left inverse.
 * `RingHom.conjTranspose_mul_mul_ne_zero_of_transpose`: `(X d)* U C ≠ 0` for `d ≠ 0` and `C`
   invertible when `ψ(U)ᵀ` has a left inverse.
+* `Matrix.transpose_of_curry_comp_swap`: the matrix of `y ∘ swap` is the transpose of the matrix
+  of `y`, which turns a left inverse of a transpose into one of the matrix of `y ∘ swap`.
 
 ## Attribution
 
@@ -112,3 +114,13 @@ theorem conjTranspose_mul_mul_ne_zero_of_transpose (ψ : A →+* R) (X : GL n' A
     conjTranspose_zero] using congrArg conjTranspose h₀
 
 end RingHom
+
+namespace Matrix
+
+/-- The matrix of a function `y ∘ swap` on `k × m` is the transpose of the matrix of `y`. -/
+theorem transpose_of_curry_comp_swap {m k α : Type*} (y : m × k → α) :
+    (of (Function.curry (y ∘ Prod.swap)))ᵀ = of (Function.curry y) := by
+  ext
+  simp
+
+end Matrix

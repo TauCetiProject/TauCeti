@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Decay.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
+import TauCeti.LinearAlgebra.Matrix.MapLeftInverse
 
 /-!
 # Rapid decay of theta kernels of a pair for data modulo an ideal
@@ -23,8 +24,8 @@ of the datum `v ⊗ (lift Ψ · vac)` modulo `𝔪` (`TauCeti.WeilData.modDatum`
 `|θ_{a,b}(v ⊗ (lift Ψ · vac); g, h)| ht(g)^N ≤ C M_M(v) ht(h)^B`. If `Ψ` is supported on
 matrices whose transpose has a left inverse, it decays rapidly in `h` instead.
 
-At a place `w` dividing `𝔪`, a matrix `y` of integral finite adeles whose residue modulo `𝔪` has a
-left inverse has a left inverse over `𝒪_w`
+At a place `w` dividing `𝔪`, the components at `w` of a matrix `y` at which the lift of `Ψ` does
+not vanish have a left inverse over `E_w`
 (`TauCeti.exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero`). So the decay of theta
 kernels under support conditions applies to the evaluation `𝔸_f → E_w`.
 
@@ -116,19 +117,16 @@ theorem exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose
       ∃ L : Matrix n' n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
         L * of (Function.curry r) = 1 := by
     obtain ⟨L, hL⟩ := hΨ _ hr
-    -- Transposing the matrix of `r ∘ swap` gives that of `r`, entrywise by definition.
-    exact ⟨L, by rwa [show (of (Function.curry (r ∘ Prod.swap)))ᵀ = of (Function.curry r) from
-      Matrix.ext fun _ _ ↦ rfl] at hL⟩
+    exact ⟨L, by rwa [transpose_of_curry_comp_swap] at hL⟩
   have h_onto : ∀ y : n' × n → 𝔸ᶠ[E],
       integralBoxResidueLift (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) 𝔪.finitePart Ψ y ≠ 0 →
         ∃ L : Matrix n' n (w.adicCompletion E),
           L * ((of (Function.curry y)).map (proj E w))ᵀ = 1 := fun y hy ↦ by
-    rw [← integralBoxResidueLift_comp_swap] at hy
+    rw [← integralBoxResidueLift_comp_equiv (Equiv.prodComm n n')] at hy
+    simp only [Equiv.prodComm_symm, Equiv.coe_prodComm] at hy
     obtain ⟨L, hL⟩ := exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
       (Finset.mem_coe.2 hw) (Ideal.dvd_iff_le.1 ((Modulus.mem_support_iff 𝔪 w).1 hw)) hΨ_swap hy
-    -- The transpose of the matrix of `y` is that of `y ∘ swap`, entrywise by definition.
-    exact ⟨L, by rwa [show ((of (Function.curry y)).map (proj E w))ᵀ =
-      (of (Function.curry (y ∘ Prod.swap))).map (proj E w) from Matrix.ext fun _ _ ↦ rfl]⟩
+    exact ⟨L, by rwa [← transpose_map, ← transpose_of_curry_comp_swap y, transpose_transpose]⟩
   obtain ⟨B, M, C, h_decay⟩ := W.exists_norm_pairTheta_mul_height_pow_le_of_onto h₄ h₇ a b
     hθ (proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
     h𝔪.indicatorOne_support_mul_star_eq_zero

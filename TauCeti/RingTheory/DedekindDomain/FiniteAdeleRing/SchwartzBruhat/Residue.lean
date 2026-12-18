@@ -57,8 +57,8 @@ Schwartz–Bruhat above `S`.
 * `TauCeti.integralBoxResidueLift_zero`, `TauCeti.integralBoxResidueLift_add`,
   `TauCeti.integralBoxResidueLift_neg`, `TauCeti.integralBoxResidueLift_sub` and
   `TauCeti.integralBoxResidueLift_smul`: the lift is additive and `ℂ`-linear.
-* `TauCeti.integralBoxResidueLift_comp_swap`: transposing a matrix transposes its residue, so
-  the lift of `r ↦ Ψ(r ∘ swap)` at `y ∘ swap` is the lift of `Ψ` at `y`.
+* `TauCeti.integralBoxResidueLift_comp_equiv`: reindexing a vector along `e : ι' ≃ ι` reindexes
+  its residue, so the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e` is the lift of `Ψ` at `y`.
 * `TauCeti.exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero`: if `Ψ` is supported on
   left invertible matrices and `w ∈ S` divides `N`, the components at `w` of a matrix where the
   lift does not vanish have a left inverse over `K_w`.
@@ -226,24 +226,24 @@ theorem integralBoxResidueLift_projectPlaces (S : Set (HeightOneSpectrum R)) (N 
   funext i
   simp [projectPlaces_projectPlaces]
 
-/-- **Transposing the lift.** The lift of `r ↦ Ψ(r ∘ swap)` at `y ∘ swap` is the lift of `Ψ` at
-`y`: transposing a finite adelic matrix transposes its residue. -/
-theorem integralBoxResidueLift_comp_swap {S : Set (HeightOneSpectrum R)} {N : Ideal R}
-    {m k : Type*} [Finite m] [Finite k] (Ψ : (m × k → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
-    (y : m × k → FiniteAdeleRing R K) :
-    integralBoxResidueLift S N (fun r ↦ Ψ (r ∘ Prod.swap)) (y ∘ Prod.swap) =
+/-- **Reindexing the lift.** For a bijection `e : ι' ≃ ι`, the lift of `r ↦ Ψ(r ∘ e⁻¹)` at `y ∘ e`
+is the lift of `Ψ` at `y`: reindexing a finite adelic vector reindexes its residue. -/
+theorem integralBoxResidueLift_comp_equiv {S : Set (HeightOneSpectrum R)} {N : Ideal R}
+    {ι' : Type*} [Finite ι'] (e : ι' ≃ ι) (Ψ : (ι → integralAdeles R K ⧸ completedIdeal K N) → ℂ)
+    (y : ι → FiniteAdeleRing R K) :
+    integralBoxResidueLift S N (fun r ↦ Ψ (r ∘ e.symm)) (y ∘ e) =
       integralBoxResidueLift S N Ψ y := by
-  have h_proj (p : k × m) : projectPlaces S (y ∘ Prod.swap) p = projectPlaces S y p.swap := by
+  have h_proj (i : ι') : projectPlaces S (y ∘ e) i = projectPlaces S y (e i) := by
     simp only [projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
-  have h_box : y ∘ Prod.swap ∈ integralBox S ↔ y ∈ integralBox S := by
+  have h_box : y ∘ e ∈ integralBox S ↔ y ∈ integralBox S := by
     simp only [mem_integralBox_iff, h_proj]
-    exact (Equiv.prodComm k m).forall_congr_left
+    exact e.forall_congr_right (q := fun i ↦ projectPlaces S y i ∈ integralAdeles R K)
   by_cases hy : y ∈ integralBox S
   · rw [integralBoxResidueLift_of_mem _ _ _ hy, integralBoxResidueLift_of_mem _ _ _ (h_box.2 hy)]
     congr 1
-    ext p
+    ext i
     simp only [Function.comp_apply, integralBoxResidue_apply]
-    exact congrArg _ (Subtype.ext (h_proj p.swap))
+    exact congrArg _ (Subtype.ext ((h_proj _).trans (congrArg _ (e.apply_symm_apply i))))
   · rw [integralBoxResidueLift_of_notMem _ _ _ hy,
       integralBoxResidueLift_of_notMem _ _ _ (h_box.not.2 hy)]
 
