@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Immersion.Stabilization
 /-!
 # Neat embeddings are isotopic after stabilization
 
-Let `M` be a compact manifold with boundary, `c` a `C^k` collar of `M`, and `Φ₀, Φ₁ : M → V × ℝ`
+Let `M` be a manifold with boundary, `c` a `C^k` collar of `M`, and `Φ₀, Φ₁ : M → V × ℝ`
 two neat embeddings along `c` (`TauCeti.SmoothCollar.IsNeatEmbedding`). Rotating only the
 tangential coordinates by the stabilization track (`TauCeti.stabilizationTrack`) while holding the
 depth coordinate fixed gives the family
@@ -103,9 +103,39 @@ theorem neatIsotopy_of_fst_eq {Φ₀ Φ₁ : M → V × ℝ} {x : M} (h : (Φ₀
 
 variable {c} {Φ₀ Φ₁ : M → V × ℝ}
 
+/-- A continuous injective member of the stabilized isotopy between two neat embeddings is a
+closed embedding. At angle `θ`, the member recovers `Φ₀` when `cos θ ≠ 0`, through
+`((u, v), d) ↦ (u - (sin θ / cos θ) • v, d)`, and `Φ₁` when `sin θ ≠ 0`, through
+`((u, v), d) ↦ (u + (cos θ / sin θ) • v, d)`. The recovered endpoint is a closed embedding, hence
+proper, so the member is proper. -/
+private theorem IsNeatEmbedding.isClosedEmbedding_neatIsotopy (h₀ : c.IsNeatEmbedding Φ₀)
+    (h₁ : c.IsNeatEmbedding Φ₁) {t : ℝ} (hcont : Continuous (c.neatIsotopy Φ₀ Φ₁ t))
+    (hinj : Injective (c.neatIsotopy Φ₀ Φ₁ t)) :
+    Topology.IsClosedEmbedding (c.neatIsotopy Φ₀ Φ₁ t) := by
+  set θ := π / 2 * smoothTransition t
+  have hcs := sin_sq_add_cos_sq θ
+  obtain ⟨R, Φ, hR, hΦ, hRΦ⟩ : ∃ (R : (V × V) × ℝ → V × ℝ) (Φ : M → V × ℝ), Continuous R ∧
+      Topology.IsClosedEmbedding Φ ∧ R ∘ c.neatIsotopy Φ₀ Φ₁ t = Φ := by
+    by_cases hc : cos θ = 0
+    · have hs : sin θ ≠ 0 := fun hs ↦ by simp [hs, hc] at hcs
+      refine ⟨fun p ↦ (p.1.1 + (cos θ / sin θ) • p.1.2, p.2), Φ₁, by fun_prop,
+        h₁.isClosedEmbedding, funext fun x ↦ Prod.ext ?_ (h₁.snd_apply x).symm⟩
+      simp only [Function.comp_apply, neatIsotopy_def, stabilizationTrack_def,
+        stabilizationMap_apply]
+      rw [smul_smul, show cos θ / sin θ * (sin θ * cos θ) = cos θ ^ 2 by field_simp]
+      linear_combination (norm := module) hcs • (Φ₁ x).1
+    · refine ⟨fun p ↦ (p.1.1 - (sin θ / cos θ) • p.1.2, p.2), Φ₀, by fun_prop,
+        h₀.isClosedEmbedding, funext fun x ↦ Prod.ext ?_ (h₀.snd_apply x).symm⟩
+      simp only [Function.comp_apply, neatIsotopy_def, stabilizationTrack_def,
+        stabilizationMap_apply]
+      rw [smul_smul, show sin θ / cos θ * (sin θ * cos θ) = sin θ ^ 2 by field_simp]
+      linear_combination (norm := module) hcs • (Φ₀ x).1
+  exact .of_continuous_injective_isClosedMap hcont hinj
+    (isProperMap_of_comp_of_t2 hcont hR (hRΦ ▸ hΦ.isProperMap)).isClosedMap
+
 /-- **Members of the stabilized isotopy are neat embeddings.** Every member of the stabilized
-isotopy between two neat embeddings of a compact manifold is a neat embedding. -/
-theorem IsNeatEmbedding.neatIsotopy [CompactSpace M] (h₀ : c.IsNeatEmbedding Φ₀)
+isotopy between two neat embeddings is a neat embedding. -/
+theorem IsNeatEmbedding.neatIsotopy (h₀ : c.IsNeatEmbedding Φ₀)
     (h₁ : c.IsNeatEmbedding Φ₁) (t : ℝ) : c.IsNeatEmbedding (c.neatIsotopy Φ₀ Φ₁ t) := by
   set θ := π / 2 * smoothTransition t
   have hd₀ := h₀.fst_prodMk_globalDepth
@@ -119,7 +149,7 @@ theorem IsNeatEmbedding.neatIsotopy [CompactSpace M] (h₀ : c.IsNeatEmbedding �
       (hd₁ ▸ h₁.isClosedEmbedding.injective) θ
   obtain ⟨ε₀, hε₀, hc₀⟩ := h₀.exists_apply_collar_eq
   obtain ⟨ε₁, hε₁, hc₁⟩ := h₁.exists_apply_collar_eq
-  refine ⟨hsm, hsm.continuous.isClosedEmbedding hinj, fun x ↦ ?_, fun _ ↦ rfl,
+  refine ⟨hsm, h₀.isClosedEmbedding_neatIsotopy h₁ hsm.continuous hinj, fun x ↦ ?_, fun _ ↦ rfl,
     ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun p hp ↦ ?_⟩⟩
   · exact (hd₀ ▸ h₀.mfderiv_injective x).mfderiv_stabilizationTrack_prodMk
       (hd₁ ▸ h₁.mfderiv_injective x) θ
