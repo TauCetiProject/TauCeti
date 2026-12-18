@@ -22,7 +22,7 @@ open MulOpposite
 @[simp]
 theorem IsUnit.unop_coe_inv_op_unit {M : Type*} [Monoid M] {x : M} (h : IsUnit x) :
     (↑h.op.unit⁻¹ : Mᵐᵒᵖ).unop = (↑h.unit⁻¹ : M) := by
-  have heq : h.op.unit = Units.opEquiv.symm (op h.unit) := by
+  have heq : h.op.unit = Units.opEquiv.symm (MulOpposite.op h.unit) := by
     apply h.op.unit_eq_of_val_eq
     rw [Units.coe_opEquiv_symm, unop_op, h.unit_spec]
   rw [heq, ← map_inv, Units.coe_opEquiv_symm, unop_op, unop_inv, unop_op]
