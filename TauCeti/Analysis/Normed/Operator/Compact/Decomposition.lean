@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
+import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.LinearAlgebra.End.RangePow
 
 /-!
@@ -27,6 +29,10 @@ The finite-dimensional stable kernel also computes the kernel and cokernel dimen
 `1 - K` (`IsCompactOperator.finrank_quotient_range_one_sub_eq_finrank_ker`). This gives the
 finite-rank decomposition `IsCompactOperator.exists_sub_add_eq` over any complete nontrivially
 normed field, without requiring the ambient space to be complete.
+
+For `μ ≠ 0` the stable kernel of the powers of `K - μ • 1` is the algebraic eigenspace
+`maxGenEigenspace K μ`, so this eigenspace is finite dimensional
+(`IsCompactOperator.finiteDimensional_maxGenEigenspace`).
 
 ## References
 
@@ -185,6 +191,23 @@ theorem exists_stable_ker_range_pow_sub_smul (hK : IsCompactOperator K) {μ : �
   refine ⟨p, fun n hn ↦ ?_, ?_⟩
   · simpa only [hk, hr] using hp n hn
   · simpa only [hk, hr] using hc
+
+/-- **The algebraic eigenspace of a compact operator at a nonzero scalar is finite dimensional.**
+The generalized eigenspace `maxGenEigenspace K μ` is the stable kernel of the powers of
+`K - μ • 1`, a finite stage of the generalized eigenspace. -/
+theorem finiteDimensional_maxGenEigenspace (hK : IsCompactOperator K) {μ : 𝕜}
+    (hμ : μ ≠ 0) : FiniteDimensional 𝕜 (End.maxGenEigenspace (K : X →ₗ[𝕜] X) μ) := by
+  obtain ⟨p, hp, -⟩ := hK.exists_stable_ker_range_pow_sub_smul hμ
+  have hg : ((K - μ • 1 : X →L[𝕜] X) : X →ₗ[𝕜] X) = (K : X →ₗ[𝕜] X) - μ • 1 := by
+    ext; simp
+  have h : End.maxGenEigenspace (K : X →ₗ[𝕜] X) μ = End.genEigenspace (K : X →ₗ[𝕜] X) μ p := by
+    refine le_antisymm (fun x hx ↦ ?_) ((End.genEigenspace _ μ).monotone le_top)
+    obtain ⟨k, hk⟩ := (End.mem_maxGenEigenspace _ _ _).1 hx
+    rw [← hg] at hk
+    rw [End.mem_genEigenspace_nat, ← hg, ← (hp (max k p) (le_max_right k p)).1, LinearMap.mem_ker,
+      ← Nat.sub_add_cancel (le_max_left k p), pow_add, mul_apply_eq_comp, hk, map_zero]
+  rw [h]
+  exact hK.finiteDimensional_genEigenspace_nat hμ p
 
 /-- A compact operator has a bounded idempotent commuting with it whose range is the stable
 kernel of powers of `K - μ • 1` and whose kernel is the stable range. These are the coordinate
