@@ -28,6 +28,11 @@ of completed chains: such a map is bijective exactly when its reduction modulo `
 * `PowerSeries.matrix_ext`: two matrices of power series with the same coefficient matrices are
   equal.
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
+* `PowerSeries.map_coeff_matrix_mul_of_forall_lt_right`,
+  `PowerSeries.map_coeff_matrix_mul_of_forall_lt_left`: the lowest possibly nonzero coefficient of
+  a product with a factor whose coefficients vanish in degrees below `k`.
+* `PowerSeries.map_coeff_X_pow_smul_map_C`: the coefficients of `X ^ k` times a matrix of
+  constants.
 * `PowerSeries.isUnit_matrix_iff_isUnit_map_constantCoeff`: a square matrix of power series is
   invertible exactly when its matrix of constant coefficients is.
 * `PowerSeries.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective`: a rectangular matrix of
@@ -60,6 +65,35 @@ theorem map_coeff_matrix_mul [Fintype m] (M : Matrix l m R⟦X⟧) (N : Matrix m
   ext i j
   simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, coeff_mul, Matrix.sum_apply]
   exact Finset.sum_comm
+
+/-- If the coefficient matrices of `N` vanish in degrees below `k`, the `k`-th coefficient matrix
+of `M * N` is the constant coefficient matrix of `M` times the `k`-th one of `N`. -/
+theorem map_coeff_matrix_mul_of_forall_lt_right [Fintype m] (M : Matrix l m R⟦X⟧)
+    {N : Matrix m n R⟦X⟧} {k : ℕ} (hN : ∀ j < k, N.map (coeff j) = 0) :
+    (M * N).map (coeff k) = M.map constantCoeff * N.map (coeff k) := by
+  rw [map_coeff_matrix_mul, Finset.sum_eq_single_of_mem (0, k) (mem_antidiagonal.2 (zero_add k)),
+    coeff_zero_eq_constantCoeff]
+  rintro ⟨i, j⟩ hij hne
+  rw [mem_antidiagonal] at hij
+  rw [hN j (by grind), Matrix.mul_zero]
+
+/-- If the coefficient matrices of `M` vanish in degrees below `k`, the `k`-th coefficient matrix
+of `M * N` is the `k`-th coefficient matrix of `M` times the constant one of `N`. -/
+theorem map_coeff_matrix_mul_of_forall_lt_left [Fintype m] {M : Matrix l m R⟦X⟧}
+    (N : Matrix m n R⟦X⟧) {k : ℕ} (hM : ∀ j < k, M.map (coeff j) = 0) :
+    (M * N).map (coeff k) = M.map (coeff k) * N.map constantCoeff := by
+  rw [map_coeff_matrix_mul, Finset.sum_eq_single_of_mem (k, 0) (mem_antidiagonal.2 (add_zero k)),
+    coeff_zero_eq_constantCoeff]
+  rintro ⟨i, j⟩ hij hne
+  rw [mem_antidiagonal] at hij
+  rw [hM i (by grind), Matrix.zero_mul]
+
+/-- The coefficient matrices of `X ^ k • M.map C` for a matrix `M` of constants: `M` in degree `k`
+and `0` in every other degree. -/
+theorem map_coeff_X_pow_smul_map_C (M : Matrix m n R) (j k : ℕ) :
+    ((X ^ k : R⟦X⟧) • M.map C).map (coeff j) = if j = k then M else 0 := by
+  ext a b
+  split_ifs with h <;> simp [h]
 
 /-- A square matrix of power series is invertible exactly when its matrix of constant coefficients
 is invertible. -/
