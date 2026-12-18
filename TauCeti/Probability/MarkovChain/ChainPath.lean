@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.Probability.Process.MarkovChain
 
 import TauCeti.Probability.Kernel.Composition.KernelLemmas
@@ -50,6 +51,8 @@ The joint laws below assume an s-finite initial measure `μ` and Markov transiti
 * `TauCeti.Probability.chainPath_congr`: the path law through time `T` depends only on the
   transitions out of the times `t < T`.
 * `TauCeti.Probability.chainPath_map_reverseIndex`: **the reversed chain is Markov**.
+* `ProbabilityTheory.Kernel.Invariant.chainMarginal_eq`: the marginal recursion stays at `π`
+  whenever the same kernel preserving `π` is used at every step.
 
 ## References
 
@@ -579,3 +582,20 @@ theorem chainPath_const (κ : Kernel E E) [IsMarkovKernel κ] (T : ℕ) :
   rw [chainPath_eq_map_trajMeasure, Measure.markovChainLaw_eq_trajMeasure]
 
 end TauCeti.Probability
+
+open TauCeti.Probability
+
+namespace ProbabilityTheory.Kernel
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- If `κ` preserves `π`, the recursion `chainMarginal π (fun _ ↦ κ)` is constant at `π`.
+This holds for arbitrary kernels and measures on a measurable space. -/
+@[simp]
+theorem Invariant.chainMarginal_eq {κ : Kernel E E} {π : Measure E} (hκ : κ.Invariant π)
+    (t : ℕ) : chainMarginal π (fun _ ↦ κ) t = π := by
+  induction t with
+  | zero => exact chainMarginal_zero _ _
+  | succ t ih => rw [chainMarginal_succ, ih, hκ.def]
+
+end ProbabilityTheory.Kernel
