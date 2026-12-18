@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+public import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.LaurentUniqueness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -204,7 +205,7 @@ theorem meromorphicAt_cuspFunction_gauge_of_strip {F : ℍ → (ι → ℂ)}
 
 /-- Native Laurent coefficients of the periodic gauge.  Their definition is independent of any
 particular exponential growth bound. -/
-def coeff (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) : ℂ :=
+@[expose] def coeff (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) : ℂ :=
   (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).coeff n
 
 /-- The native Laurent expansion converges to the actual gauge sufficiently high in the upper
@@ -284,82 +285,6 @@ theorem coeff_eq_zero_of_lt_commonLowerBound (F : ℍ → (ι → ℂ)) (j : ι)
 theorem exists_common_lowerBound (F : ℍ → (ι → ℂ)) :
     ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 :=
   ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
-
-private theorem hasFPowerSeriesAt_cuspFunction_of_eventually {f : ℍ → ℂ} {c : ℕ → ℂ}
-    {h : ℝ} (hh : 0 < h)
-    (hf : ∀ᶠ τ : ℍ in atImInfty,
-      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
-    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
-  let g := update (cuspFunction h f) 0 (c 0)
-  have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
-      HasSum (fun m ↦ c m • q ^ m) (cuspFunction h f q) := by
-    filter_upwards [self_mem_nhdsWithin,
-      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 one_pos),
-      (tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)).eventually hf]
-      with q hq hqball hsum
-    have hqnorm : ‖q‖ < 1 := by simpa [Metric.mem_ball] using hqball
-    have hqim := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm (by simpa using hq)
-    have hcusp := Function.Periodic.cuspFunction_eq_of_ne_zero h (f ∘ ofComplex) hq
-    have hcusp' : cuspFunction h f q = f (ofComplex (Function.Periodic.invQParam h q)) := by
-      simpa [UpperHalfPlane.cuspFunction] using hcusp
-    rw [hcusp']
-    simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hqim,
-      Function.Periodic.qParam_right_inv hh.ne' (by simpa using hq)] using hsum
-  have hg : HasFPowerSeriesAt g (.ofScalars ℂ c) 0 := by
-    rw [hasFPowerSeriesAt_iff]
-    rw [eventually_nhdsWithin_iff] at hpunct
-    filter_upwards [hpunct] with q hq
-    by_cases hq0 : q = 0
-    · subst q
-      simpa +contextual [g, zero_pow_eq] using hasSum_ite_eq 0 (c 0)
-    · simpa [g, update_of_ne hq0, mul_comm] using hq hq0
-  have heq : g =ᶠ[𝓝[≠] 0] cuspFunction h f := by
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    exact update_of_ne hq _ _
-  exact hg.congr
-    (UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
-      heq.symm hg.continuousAt).symm
-
-/-- **Uniqueness on a high half-plane.** Any lower-bounded Laurent series which sums to the
-gauge sufficiently high in the upper half-plane has the native Laurent coefficients. -/
-theorem coeff_unique_of_eventually {F : ℍ → (ι → ℂ)} (j : ι) {k : ℕ}
-    {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
-    (hsum : ∀ᶠ τ : ℍ in atImInfty,
-      HasSum (fun n : ℤ ↦ c n * Function.Periodic.qParam D.width τ ^ n) (D.gauge F j τ))
-    (n : ℤ) : c n = D.coeff F j n := by
-  have hnat : ∀ᶠ τ : ℍ in atImInfty,
-      HasSum (fun m : ℕ ↦ c ((m : ℤ) - k) • Function.Periodic.qParam D.width τ ^ m)
-        (Function.Periodic.qParam D.width τ ^ k * D.gauge F j τ) := by
-    filter_upwards [hsum] with τ hs
-    have hs' := (hasSum_int_iff_natCast_sub fun n hn ↦ by rw [hc n hn, zero_mul]).mp hs
-    simpa only [smul_eq_mul, zpow_natCast, mul_comm] using
-      (hasSum_mul_zpow_natCast_sub_iff
-        (Function.Periodic.qParam_ne_zero τ) (k : ℤ)).mp hs'
-  have hp := hasFPowerSeriesAt_cuspFunction_of_eventually D.width_pos hnat
-  have hcoeff (m : ℕ) : c ((m : ℤ) - k) =
-      (UpperHalfPlane.qExpansion D.width
-        (fun τ ↦ Function.Periodic.qParam D.width τ ^ k * D.gauge F j τ)).coeff m := by
-    simpa [UpperHalfPlane.qExpansion_coeff, div_eq_mul_inv, mul_comm] using
-      congr(FormalMultilinearSeries.coeff
-        $(hp.eq_formalMultilinearSeries hp.analyticAt.hasFPowerSeriesAt) m)
-  rw [coeff, UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul
-    D.width_pos hp.analyticAt, HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
-  by_cases hn : n < -(k : ℤ)
-  · rw [hc n hn, ite_eq_left (show n - -(k : ℤ) < 0 by omega)]
-  · have hm : (((n - -(k : ℤ)).natAbs : ℤ) - k) = n := by omega
-    rw [ite_eq_right (show ¬n - -(k : ℤ) < 0 by omega)]
-    simpa only [hm] using
-      hcoeff (n - -(k : ℤ)).natAbs
-
-/-- **Uniqueness of the actual coefficients.** The everywhere-convergent form is a convenience
-specialization of high-half-plane uniqueness. -/
-theorem coeff_unique {F : ℍ → (ι → ℂ)} (j : ι)
-    {k : ℕ}
-    {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
-    (hsum : ∀ τ : ℍ, HasSum
-      (fun n : ℤ ↦ c n * Function.Periodic.qParam D.width τ ^ n) (D.gauge F j τ))
-    (n : ℤ) : c n = D.coeff F j n :=
-  D.coeff_unique_of_eventually j hc (.of_forall hsum) n
 
 /-- **Local uniform convergence certificate.**  After the finite Laurent shift `q^k`, the
 descended gauge is represented by a power series whose partial sums converge locally uniformly
