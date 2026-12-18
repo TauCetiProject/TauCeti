@@ -48,8 +48,6 @@ Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
 
 ## Main definitions
 
-* `TauCeti.MultilinearMap.mapLinearMap`: simultaneous precomposition of all arguments and
-  postcomposition of the value of a multilinear map.
 * `TauCeti.hochschildBimoduleCosimplicialMap`: the morphism `Y(B, N) ⟶ Y(A, M)` of Hochschild
   cosimplicial modules.
 * `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap`: the ordinary nonunital cochain map

@@ -9,15 +9,25 @@ public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
-# Multilinear composition of chains of bilinear maps
+# Composition and functorial maps for multilinear maps
 
 Given a chain of bilinear maps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` over a commutative semiring
 `R`, composing the first `j` steps yields a multilinear map
 `TauCeti.MultilinearMap.compUpTo b j : (Π i : Fin j, S i) →ₘₗ[R] (M 0 →ₗ[R] M j)` sending `f` to
 `b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)`.
 
+The module also bundles simultaneous precomposition in every argument and postcomposition in the
+codomain as `TauCeti.MultilinearMap.mapLinearMap`.
+
 ## Main definitions and results
 
+* `TauCeti.MultilinearMap.mapLinearMap`: precompose every argument and postcompose the value,
+  bundled as a linear map between spaces of multilinear maps.
+* `TauCeti.MultilinearMap.mapLinearMap_apply`, `TauCeti.MultilinearMap.mapLinearMap_id`,
+  `TauCeti.MultilinearMap.mapLinearMap_comp`: evaluation, identity, and composition laws.
+* `TauCeti.MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ`,
+  `TauCeti.MultilinearMap.mapLinearMap_add`, `TauCeti.MultilinearMap.mapLinearMap_smul`:
+  postcomposition by an output map and linearity in that output map.
 * `TauCeti.MultilinearMap.compUpTo`: the `j`-step multilinear composite built recursively via
   `MultilinearMap.constOfIsEmpty` and `MultilinearMap.uncurryRight`.
 * `TauCeti.MultilinearMap.compUpTo_zero`, `TauCeti.MultilinearMap.compUpTo_succ`: evaluation at
