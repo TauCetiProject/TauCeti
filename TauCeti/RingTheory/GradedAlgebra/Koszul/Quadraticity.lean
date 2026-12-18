@@ -10,6 +10,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Word.Lift
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
+import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover.Criterion
 
 /-!
 # A nonnegatively graded right Koszul algebra is quadratic
@@ -113,14 +114,6 @@ private theorem wordLift_tensor (t : T) :
     wordLift G h (G.degreeOneTensorEval t) = G.quadraticCoverMk t := by
   simpa only [mul_one, wordLift_one G h] using wordLift_eval_mul G h t 1
 
-private def wordLiftHom : A →ₐ[k] Q :=
-  AlgHom.ofLinearMap (wordLift G h) (wordLift_one G h) (fun a b => by
-    obtain ⟨t, rfl⟩ := h.degreeOneTensorEval_surjective a
-    rw [wordLift_eval_mul, wordLift_tensor])
-
-private theorem wordLiftHom_apply (a : A) : wordLiftHom G h a = wordLift G h a :=
-  AlgHom.ofLinearMap_apply ..
-
 variable {G}
 
 include h in
@@ -142,19 +135,8 @@ theorem IsRightKoszul.ker_degreeOneTensorEval_eq_relationIdeal :
 
 include h in
 /-- The canonical map from the quadratic cover is injective. -/
-theorem IsRightKoszul.quadraticCoverEval_injective : Function.Injective G.quadraticCoverEval := by
-  -- The quotient implementation is hidden across modules; use its public universal property.
-  have he : (wordLiftHom G h).comp G.quadraticCoverEval = AlgHom.id k Q := by
-    apply RelativeQuadraticAlgebra.hom_ext
-    · intro s
-      rw [AlgHom.comp_apply, wordLiftHom_apply, AlgHom.id_apply, G.quadraticCoverEval_base]
-      simpa only [mul_one, wordLift_one G h] using wordLift_base G h s 1
-    · intro v
-      rw [AlgHom.comp_apply, wordLiftHom_apply, AlgHom.id_apply, G.quadraticCoverEval_generator]
-      simpa only [mul_one, wordLift_one G h] using wordLift_letter G h v 1
-  have hleft : Function.LeftInverse (wordLiftHom G h) G.quadraticCoverEval :=
-    fun x => AlgHom.congr_fun he x
-  exact hleft.injective
+theorem IsRightKoszul.quadraticCoverEval_injective : Function.Injective G.quadraticCoverEval :=
+  G.quadraticCoverEval_injective_iff.mpr h.ker_degreeOneTensorEval_eq_relationIdeal
 
 /-- A nonnegatively graded right Koszul algebra is canonically the relative quadratic algebra
 of its degree-one bimodule and its degree-two multiplication relations. -/
