@@ -270,12 +270,16 @@ theorem exists_decodeFamily_eq_range_internalTruth (φ : Language.set.BoundedFor
   have h₁ : (Set.univ : Set M).Definable Language.set {z : (Fin 1 ⊕ Unit) ⊕ Unit → M |
       (z (Sum.inr ()) : ZFSet.{u}) ∈ (z (Sum.inl (Sum.inl 0)) : ZFSet.{u}) ↔
         S (z (Sum.inr ())) (z (Sum.inl (Sum.inr ())))} :=
-    (definable_mem _ _ _).ofPred_iff ((definable_forces_snoc (P := P) hM φ v xs).preimage_comp
-      ![Sum.inr (), Sum.inl (Sum.inr ())])
+    (definable_mem _ _ _).ofPred_iff <| by
+      simpa using (definable_forces_snoc (P := P) hM φ v xs).preimage_comp
+        ![Sum.inr (), Sum.inl (Sum.inr ())]
   have h₂ : (Set.univ : Set M).Definable Language.set {w : Fin 1 ⊕ Unit → M |
       P.IsNameCode (w (Sum.inr ())) ∧ ∀ q : M, (q : ZFSet.{u}) ∈ (w (Sum.inl 0) : ZFSet.{u}) ↔
         S q (w (Sum.inr ()))} :=
-    ((definable_isNameCode (P := P) hM).preimage_comp ![Sum.inr ()]).inter
+    Set.Definable.inter
+      (by
+        simpa using (definable_isNameCode (P := P) hM).preimage_comp
+          ![(Sum.inr () : Fin 1 ⊕ Unit)])
       (Set.Definable.ofPred_forall (L := Language.set) h₁)
   have hR : (Set.univ : Set M).Definable Language.set {w : Fin 1 → M | R (w 0)} :=
     Set.Definable.ofPred_exists (L := Language.set) h₂

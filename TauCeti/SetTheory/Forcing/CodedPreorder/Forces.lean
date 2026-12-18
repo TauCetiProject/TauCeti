@@ -408,8 +408,8 @@ theorem isCoded_setOf_exists_forces [Finite α] (φ : Language.set.BoundedFormul
       ∃ (hc : (u 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) (hx : P.IsNameCode x),
         PName.Forces P.groundNames φ v
           (Fin.snoc xs ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩) ⟨u 0, hc⟩} :=
-    Set.Definable.ofPred_exists (L := Language.set)
-      ((definable_forces_snoc hM φ v xs).preimage_comp ![Sum.inl 0, Sum.inr ()])
+    Set.Definable.ofPred_exists (L := Language.set) <| by
+      simpa using (definable_forces_snoc hM φ v xs).preimage_comp ![Sum.inl 0, Sum.inr ()]
   refine isCoded_of_definable hM ?_
   convert h using 1
   ext u
