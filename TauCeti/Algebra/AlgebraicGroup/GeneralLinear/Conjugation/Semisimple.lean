@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Semisimple
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # Semisimple classes and the points of `Conj_{GLₙ}`
@@ -59,6 +60,7 @@ unipotent matrices.
   conjugate exactly when they have the same image in `Conj_{GLₙ}`.
 * `TauCeti.GeneralLinear.exists_comp_val_eq`: every point of `Conj_{GLₙ}` comes from `GLₙ`.
 * `TauCeti.GeneralLinear.comp_val_semisimplePart`: `χ(g_s) = χ(g)`.
+* `TauCeti.GeneralLinear.SemisimpleConjClasses`: the conjugacy classes of semisimple points.
 * `TauCeti.GeneralLinear.semisimpleConjClassesEquiv`: the bijection between semisimple
   conjugacy classes and points of `Conj_{GLₙ}` over a perfect field, with
   `semisimpleConjClassesEquiv_mk` and `semisimpleConjClassesEquiv_symm_comp_val`.
@@ -102,39 +104,17 @@ theorem isSemisimple_toLin'_of_isSemisimplePoint
   exact (isSemisimple_endOfPoint_standardComodule_iff x).1
     ((isSemisimplePoint_iff_forall_isSemisimple_endOfPoint x).1 hx (FGComoduleCat.of (Fin n → k)))
 
-/-- Points of `GL₀` are all equal. -/
-private theorem eq_of_eq_zero {x y : WithConv (coordinateHopfAlgebra k 0 →ₐ[k] K)} : x = y :=
-  (pointsMulEquiv (R := k) (A := K) 0).injective (Subsingleton.elim _ _)
-
-/-- Algebra maps out of the conjugation invariants of `GL₀` are all equal: `O(GL₀)` is the base
-ring. -/
-private theorem algHom_ext_zero {A : Type*} [CommRing A] [Algebra k A]
-    (φ ψ : conjugationInvariants k (coordinateHopfAlgebra k 0) →ₐ[k] A) : φ = ψ := by
-  ext f
-  have hf : (f : coordinateHopfAlgebra k 0) ∈ (⊤ : Subalgebra k (coordinateHopfAlgebra k 0)) :=
-    Algebra.mem_top
-  rw [← adjoin_coordinateHopfAlgebra_X_union_antipode_X k 0, Set.range_eq_empty,
-    Set.range_eq_empty, Set.union_empty, Algebra.adjoin_empty, Algebra.mem_bot] at hf
-  obtain ⟨r, hr⟩ := hf
-  obtain rfl : f = algebraMap k _ r := Subtype.ext hr.symm
-  rw [AlgHom.commutes, AlgHom.commutes]
+variable (k n K) in
+/-- The semisimple conjugacy classes of `GLₙ(K)`: the conjugacy classes of semisimple points. -/
+abbrev SemisimpleConjClasses : Type _ :=
+  {c : ConjClasses (WithConv (coordinateHopfAlgebra k n →ₐ[k] K)) //
+    ∃ x, IsSemisimplePoint x ∧ ConjClasses.mk x = c}
 
 end Ring
 
 section Domain
 
 variable {k : Type u} [CommRing k] [IsDomain k] {n : ℕ} {K : Type*} [Field K] [Algebra k K]
-
-/-- Two points of `GLₙ` have the same image in `Conj_{GLₙ}` exactly when their invertible
-matrices have the same characteristic polynomial. -/
-private theorem comp_val_eq_iff_charpoly_pointToGeneralLinear_eq [NeZero n]
-    {x y : WithConv (coordinateHopfAlgebra k n →ₐ[k] K)} :
-    x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val =
-        y.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val ↔
-      (pointToGeneralLinear n x : Matrix (Fin n) (Fin n) K).charpoly =
-        (pointToGeneralLinear n y : Matrix (Fin n) (Fin n) K).charpoly := by
-  rw [comp_val_eq_iff_charpoly_eq, map_genericMatrix_eq_coe_pointToGeneralLinear,
-    map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv, toConv_ofConv]
 
 /-- **Semisimple points of `GLₙ` with the same image in `Conj_{GLₙ}` are conjugate.** Two
 semisimple points of `GLₙ` with values in a field are conjugate exactly when they agree on the
@@ -146,9 +126,6 @@ theorem isConj_iff_comp_val_eq_of_isSemisimplePoint
     IsConj x y ↔
       x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val =
         y.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val := by
-  rcases eq_zero_or_neZero n with rfl | _
-  · rw [eq_of_eq_zero (x := x) (y := y)]
-    exact ⟨fun _ ↦ rfl, fun _ ↦ IsConj.refl y⟩
   rw [comp_val_eq_iff_charpoly_pointToGeneralLinear_eq,
     ← (pointsMulEquiv (R := k) (A := K) n).isConj_apply_iff, pointsMulEquiv_apply,
     pointsMulEquiv_apply]
@@ -164,17 +141,14 @@ theorem exists_comp_val_eq {A : Type*} [CommRing A] [Algebra k A]
     ∃ x : WithConv (coordinateHopfAlgebra k n →ₐ[k] A),
       x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val = ψ := by
   rcases eq_zero_or_neZero n with rfl | _
-  · exact ⟨1, algHom_ext_zero _ _⟩
+  · exact ⟨1, algHom_ext_conjugationInvariants finZeroElim⟩
   nontriviality A
   -- The monic polynomial `p` whose lower coefficients are the values of `ψ` on `c₀, …, c_{n-1}`.
   set c : Fin n → A := fun i ↦ ψ (charpolyCoeffInvariant k n i)
-  set p : A[X] := X ^ n + ∑ i : Fin n, C (c i) * X ^ (i : ℕ)
-  have hp : p.Monic := monic_X_pow_add (degree_sum_fin_lt c)
-  have hdeg : p.natDegree = n := by
-    rw [natDegree_add_eq_left_of_degree_lt (by rw [degree_X_pow]; exact degree_sum_fin_lt c),
-      natDegree_X_pow]
-  have hcoeff (i : Fin n) : p.coeff i = c i := by
-    simp [p, coeff_X_pow, i.isLt.ne, Fin.val_inj]
+  set p : A[X] := TauCeti.Polynomial.monicOfCoeff c
+  have hp : p.Monic := TauCeti.Polynomial.monic_monicOfCoeff c
+  have hdeg : p.natDegree = n := TauCeti.Polynomial.natDegree_monicOfCoeff c
+  have hcoeff (i : Fin n) : p.coeff i = c i := TauCeti.Polynomial.coeff_monicOfCoeff c i
   -- Its companion matrix is invertible, since `c₀` is a unit of the invariants.
   set M := Matrix.reindex (finCongr hdeg) (finCongr hdeg) p.companion
   have hM : M.charpoly = p := by rw [Matrix.charpoly_reindex, charpoly_companion hp]
@@ -188,24 +162,18 @@ theorem exists_comp_val_eq {A : Type*} [CommRing A] [Algebra k A]
   have hx : ((genericMatrix k n).map x.ofConv).charpoly = p := by
     rw [map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv,
       pointToGeneralLinear_generalLinearToPoint, Matrix.GeneralLinearGroup.val_mk'', hM]
-  refine ⟨x, ?_⟩
-  -- Both maps agree on the generators `c₀, …, c_{n-1}`, which generate the invariants.
-  have key : (x.ofConv.comp (conjugationInvariants k _).val).comp (charpolyCoeffAlgHom k n) =
-      ψ.comp (charpolyCoeffAlgHom k n) := by
-    ext i
-    simp [Algebra.algHom, hx, hcoeff, c]
-  ext f
-  obtain ⟨z, rfl⟩ := charpolyCoeffAlgHom_surjective (R := k) (n := n) f
-  exact AlgHom.congr_fun key z
+  -- Both maps agree on the generators `c₀, …, c_{n-1}` of the invariants.
+  exact ⟨x, algHom_ext_conjugationInvariants fun i ↦ by simp [hx, hcoeff, c]⟩
 
-/-- Semisimple points of `GLₙ` in the same conjugacy class have the same image in
-`Conj_{GLₙ}`. -/
-private theorem comp_val_eq_of_mk_eq {x y : WithConv (coordinateHopfAlgebra k n →ₐ[k] K)}
-    (hx : IsSemisimplePoint x) (hy : IsSemisimplePoint y)
-    (h : ConjClasses.mk x = ConjClasses.mk y) :
-    x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val =
-      y.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val :=
-  (isConj_iff_comp_val_eq_of_isSemisimplePoint hx hy).1 (ConjClasses.mk_eq_mk_iff_isConj.1 h)
+/-- The chosen representative of a semisimple conjugacy class has the same image in `Conj_{GLₙ}`
+as every semisimple point of the class. -/
+private theorem comp_val_choose_eq (c : SemisimpleConjClasses k n K)
+    {x : WithConv (coordinateHopfAlgebra k n →ₐ[k] K)} (hx : IsSemisimplePoint x)
+    (h : ConjClasses.mk x = c) :
+    c.property.choose.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val =
+      x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val :=
+  (isConj_iff_comp_val_eq_of_isSemisimplePoint c.property.choose_spec.1 hx).1
+    (ConjClasses.mk_eq_mk_iff_isConj.1 (c.property.choose_spec.2.trans h.symm))
 
 end Domain
 
@@ -245,8 +213,6 @@ theorem comp_val_semisimplePart (x : WithConv (coordinateHopfAlgebra k n →ₐ[
     (Point.semisimplePart k (coordinateHopfAlgebra k n) K x).ofConv.comp
         (conjugationInvariants k (coordinateHopfAlgebra k n)).val =
       x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val := by
-  rcases eq_zero_or_neZero n with rfl | _
-  · rw [eq_of_eq_zero (x := Point.semisimplePart _ _ _ x) (y := x)]
   rw [comp_val_eq_iff_charpoly_pointToGeneralLinear_eq,
     charpoly_pointToGeneralLinear_semisimplePart]
 
@@ -265,8 +231,7 @@ quotient is a bijection onto the `K`-points of `Conj_{GLₙ}`. The image of an a
 the class of its semisimple part (`TauCeti.GeneralLinear.semisimpleConjClassesEquiv_symm_comp_val`).
 -/
 noncomputable def semisimpleConjClassesEquiv :
-    {c : ConjClasses (WithConv (coordinateHopfAlgebra k n →ₐ[k] K)) //
-        ∃ x, IsSemisimplePoint x ∧ ConjClasses.mk x = c} ≃
+    SemisimpleConjClasses k n K ≃
       (conjugationInvariants k (coordinateHopfAlgebra k n) →ₐ[k] K) where
   toFun c := c.property.choose.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val
   invFun ψ := ⟨ConjClasses.mk (exists_isSemisimplePoint_comp_val_eq ψ).choose,
@@ -279,22 +244,15 @@ noncomputable def semisimpleConjClassesEquiv :
     exact (isConj_iff_comp_val_eq_of_isSemisimplePoint hy hx).mpr hψ
   right_inv ψ := by
     obtain ⟨hx, hψ⟩ := (exists_isSemisimplePoint_comp_val_eq ψ).choose_spec
-    let c : {c : ConjClasses (WithConv (coordinateHopfAlgebra k n →ₐ[k] K)) //
-        ∃ y, IsSemisimplePoint y ∧ ConjClasses.mk y = c} := ⟨ConjClasses.mk _, _, hx, rfl⟩
-    obtain ⟨hy, hc⟩ := c.property.choose_spec
-    exact (comp_val_eq_of_mk_eq hy hx hc).trans hψ
+    exact (comp_val_choose_eq _ hx rfl).trans hψ
 
 /-- The class of a semisimple point is sent to its image in `Conj_{GLₙ}`. -/
 @[simp]
 theorem semisimpleConjClassesEquiv_mk (x : WithConv (coordinateHopfAlgebra k n →ₐ[k] K))
     (hx : IsSemisimplePoint x) :
     semisimpleConjClassesEquiv ⟨ConjClasses.mk x, x, hx, rfl⟩ =
-      x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val := by
-  let c : {c : ConjClasses (WithConv (coordinateHopfAlgebra k n →ₐ[k] K)) //
-      ∃ y, IsSemisimplePoint y ∧ ConjClasses.mk y = c} := ⟨ConjClasses.mk x, x, hx, rfl⟩
-  obtain ⟨hy, hc⟩ := c.property.choose_spec
-  rw [semisimpleConjClassesEquiv, Equiv.coe_fn_mk]
-  exact comp_val_eq_of_mk_eq hy hx hc
+      x.ofConv.comp (conjugationInvariants k (coordinateHopfAlgebra k n)).val :=
+  comp_val_choose_eq _ hx rfl
 
 /-- **The image of a point in `Conj_{GLₙ}` is the class of its semisimple part.** -/
 @[simp]

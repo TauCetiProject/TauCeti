@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Polynomial.Nilpotent
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.RingTheory.Polynomial.Nilpotent
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Adjugate
 
 /-!
 # Characteristic polynomials of scalar plus nilpotent endomorphisms
@@ -59,9 +60,10 @@ raised to the rank (`LinearMap.det_eq_pow_of_isNilpotent_sub_smul`).
 More generally, over a reduced ring, adding a commuting nilpotent does not change the
 characteristic polynomial (`Matrix.charpoly_add_of_commute_of_isNilpotent`,
 `LinearMap.charpoly_add_of_commute_of_isNilpotent`), nor the determinant
-(`Matrix.det_add_of_commute_of_isNilpotent`). The proof applies to `P = X • 1 - A` over `R[X]`,
-whose determinant is monic, hence a non-zero-divisor, the identity
-`adj P * (P - N) = det P • 1 - adj P * N`, in which `adj P * N` is nilpotent. Commutation is needed:
+(`Matrix.det_add_of_commute_of_isNilpotent`, `LinearMap.det_add_of_commute_of_isNilpotent`).
+The proof applies to `P = X • 1 - A` over `R[X]`, whose determinant is monic, hence a
+non-zero-divisor, the identity `adj P * (P - N) = det P • 1 - adj P * N`, in which `adj P * N` is
+nilpotent because `N` commutes with `adj P` (`Commute.adjugate_left`). Commutation is needed:
 `[[0, 1], [0, 0]]` is nilpotent, but adding it to `[[0, 0], [1, 0]]` changes the characteristic
 polynomial from `X ^ 2` to `X ^ 2 - 1`.
 -/
@@ -94,20 +96,11 @@ the regularity hypothesis, is `Matrix.det_add_of_commute_of_isNilpotent`. -/
 private theorem det_sub_of_commute_of_isNilpotent_of_isRegular {ι R : Type*} [Fintype ι]
     [DecidableEq ι] [CommRing R] [IsReduced R] {P N : Matrix ι ι R} (hPN : Commute P N)
     (hN : IsNilpotent N) (hP : IsRegular P.det) : (P - N).det = P.det := by
-  -- `N` commutes with the adjugate of `P`: both products agree after scaling by `det P`.
-  have hadj : Commute N P.adjugate := by
-    have h : P.det • (N * P.adjugate) = P.det • (P.adjugate * N) := by
-      calc P.det • (N * P.adjugate) = P.adjugate * P * (N * P.adjugate) := by
-            rw [adjugate_mul, smul_mul_assoc, one_mul]
-        _ = P.adjugate * (P * N) * P.adjugate := by simp only [mul_assoc]
-        _ = P.adjugate * (N * P) * P.adjugate := by rw [hPN.eq]
-        _ = P.adjugate * N * (P * P.adjugate) := by simp only [mul_assoc]
-        _ = P.det • (P.adjugate * N) := by rw [mul_adjugate, mul_smul_comm, mul_one]
-    exact Matrix.ext fun i j ↦ hP.left (by simpa using congrFun (congrFun h i) j)
-  -- `adj P * (P - N) = det P • 1 - adj P * N`, with `adj P * N` nilpotent.
+  -- `adj P * (P - N) = det P • 1 - adj P * N`, with `adj P * N` nilpotent since `N` commutes
+  -- with `adj P`.
   have h := congrArg det (show P.adjugate * (P - N) = P.det • 1 - P.adjugate * N by
     rw [mul_sub, adjugate_mul])
-  rw [det_mul, det_smul_one_sub_of_isNilpotent (hadj.symm.isNilpotent_mul_left hN),
+  rw [det_mul, det_smul_one_sub_of_isNilpotent (hPN.adjugate_left.isNilpotent_mul_left hN),
     det_adjugate] at h
   rcases Nat.eq_zero_or_pos (Fintype.card ι) with hι | hι
   · have : IsEmpty ι := Fintype.card_eq_zero_iff.1 hι
@@ -233,6 +226,15 @@ theorem charpoly_add_of_commute_of_isNilpotent {f g : Module.End R M} (hfg : Com
   let b := Free.chooseBasis R M
   rw [← charpoly_toMatrix f b, ← charpoly_toMatrix (f + g) b, map_add]
   exact Matrix.charpoly_add_of_commute_of_isNilpotent
+    (hfg.map (LinearMap.toMatrixAlgEquiv b)) ((isNilpotent_toMatrix_iff b g).2 hg)
+
+/-- Over a reduced commutative ring, adding a commuting nilpotent endomorphism of a finite free
+module does not change the determinant. -/
+theorem det_add_of_commute_of_isNilpotent {f g : Module.End R M} (hfg : Commute f g)
+    (hg : IsNilpotent g) : (f + g).det = f.det := by
+  let b := Free.chooseBasis R M
+  rw [← det_toMatrix b, ← det_toMatrix b, map_add]
+  exact Matrix.det_add_of_commute_of_isNilpotent
     (hfg.map (LinearMap.toMatrixAlgEquiv b)) ((isNilpotent_toMatrix_iff b g).2 hg)
 
 end Reduced
