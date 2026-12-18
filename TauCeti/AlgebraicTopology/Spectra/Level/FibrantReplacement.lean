@@ -11,15 +11,11 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Tr
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 
 /-!
-# Projective cells, level fibrant replacement and Ω-spectra
+# Level fibrant replacement and Ω-spectra
 
-The left classes in the two level weak factorization systems have the expected underlying
-maps. Projective cofibrations are levelwise monomorphisms, and maps with the left lifting
-property against level fibrations are levelwise anodyne extensions. The proof transfers
-lifting properties through the shuffle coproduct for Day convolution, then through the
-small object argument.
-
-Consequently `levelFibrantReplacement` is equipped with a level equivalence from the identity.
+We use the levelwise properties of the two left classes proved in
+`TauCeti.AlgebraicTopology.Spectra.Level.Factorization` to equip
+`levelFibrantReplacement` with a level equivalence from the identity.
 A graph factorization argument shows that `Map(X, -)`, for projectively cofibrant `X`, preserves
 levelwise simplicial weak homotopy equivalences between level fibrant spectra. The Ω-spectrum
 test on level fibrant replacements is independent of the chosen factorizations.

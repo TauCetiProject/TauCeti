@@ -43,9 +43,10 @@ Shipley and Smith:
 
 The left classes are retracts of relative cell complexes built from free cells. Every level
 trivial fibration is a level fibration and a *level equivalence*, a map whose levels are weak
-equivalences of simplicial sets. The converse, and the identification of the second left class
-with the projective cofibrations that are level equivalences, rest on the Kan–Quillen model
-structure on simplicial sets and are not proved here.
+equivalences of simplicial sets. Projective cofibrations are levelwise monomorphisms.
+Maps lifting on the left against level fibrations are levelwise anodyne extensions and hence
+level equivalences. The converse characterizations of level trivial fibrations and of the
+second left class as all projective cofibrations that are level equivalences remain open here.
 
 The constructions reuse Mathlib's small object argument by Joël Riou, together with its
 transfer of presentability along adjunctions, and follow the corresponding weak factorization
@@ -59,6 +60,13 @@ systems on simplicial sets.
   `SymmetricSpectrum.levelEquivalences` and `SymmetricSpectrum.projectiveCofibrations`.
 
 ## Main statements
+
+* `SymmetricSpectrum.retracts_freeCells_le_levelwise_llp` transfers lifting properties
+  from free cells to the levels of retracts of relative cell complexes.
+* `SymmetricSpectrum.projectiveCofibrations_le_levelwise_monomorphisms` detects
+  monomorphisms at each level of a projective cofibration.
+* `SymmetricSpectrum.llp_levelFibrations_le_levelwise_anodyneExtensions` and
+  `SymmetricSpectrum.llp_levelFibrations_le_levelEquivalences` describe the second left class.
 
 * `SymmetricSpectrum.rlp_freeCells`: lifting against free cells is detected levelwise.
 * `SymmetricSpectrum.isWeakFactorizationSystem_projectiveCofibrations` and
