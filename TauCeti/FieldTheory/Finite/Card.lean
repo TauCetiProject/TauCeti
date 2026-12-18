@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Group.Pow
@@ -26,6 +27,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   and `n` are coprime.
 * `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
   indicated power of its characteristic.
+* `TauCeti.FiniteField.charP_of_natCard_eq_prime_pow`: a domain with `p ^ f` elements, `p` prime,
+  has characteristic `p`.
 * `TauCeti.FiniteField.odd_card_of_not_isSquare`: a finite field with a nonsquare has odd order.
 * `TauCeti.FiniteField.ringChar_ne_two_of_odd_card`: a finite field of odd order does not have
   characteristic two.
@@ -43,10 +46,6 @@ characteristic: multiplication by `q` is injective on such torsion.
   of its unit group.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
-* `TauCeti.FiniteField.natCast_ne_zero_of_not_dvd_natCard`: a prime that does not divide
-  `Nat.card R` of a nontrivial ring `R` is nonzero in it.
-* `TauCeti.FiniteField.three_ne_zero_of_card_mod_three_eq_two`: a ring of order two modulo three
-  does not have characteristic three.
 -/
 
 public section
@@ -69,6 +68,15 @@ theorem natCard_coprime_of_natCast_ne_zero {K : Type*} [Field K] [Finite K] {n :
   obtain ⟨k, hp, hcard⟩ := FiniteField.card K (ringChar K)
   rw [Nat.card_eq_fintype_card, hcard]
   exact Nat.Coprime.pow_left _ (hp.coprime_iff_not_dvd.2 fun h ↦ hn ((ringChar.spec K n).2 h))
+
+/-- A commutative domain with `p ^ f` elements, `p` prime, has characteristic `p`. This is the
+`Nat.card` form of Mathlib's `charP_of_card_eq_prime_pow`; the cardinality equation already makes
+the domain finite. -/
+theorem charP_of_natCard_eq_prime_pow {R : Type*} [CommRing R] [IsDomain R] {p f : ℕ}
+    [hp : Fact p.Prime] (hR : Nat.card R = p ^ f) : CharP R p := by
+  have := finite_of_natCard_eq_pow hp.out.ne_zero hR
+  let := Fintype.ofFinite R
+  exact charP_of_card_eq_prime_pow (Fintype.card_eq_nat_card.trans hR)
 
 variable {F : Type*} [Field F] [Finite F]
 
@@ -194,31 +202,5 @@ theorem dvd_natCard_units_of_natCard_modEq {A : Type*} [MonoidWithZero A] [IsLef
     exact h.symm.dvd'
 
 end Units
-
-section NatCast
-
-/-- **A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in it.** The
-hypothesis makes `R` finite, because `Nat.card R = 0` for an infinite `R`. -/
-theorem natCast_ne_zero_of_not_dvd_natCard {R : Type*} [NonAssocRing R] [Nontrivial R]
-    {p : ℕ} (hp : p.Prime) (h : ¬p ∣ Nat.card R) : (p : R) ≠ 0 := by
-  have : Finite R := Nat.finite_of_card_ne_zero fun h0 ↦ h (by rw [h0]; exact dvd_zero p)
-  intro hp0
-  -- The characteristic is a divisor of `p` other than one, so it is `p`. It also divides
-  -- `Nat.card R`.
-  have hchar : ringChar R = p :=
-    ((Nat.dvd_prime hp).mp ((ringChar.spec R p).1 hp0)).resolve_left CharP.ringChar_ne_one
-  let := Fintype.ofFinite R
-  apply h
-  rw [← hchar, Nat.card_eq_fintype_card]
-  exact (ringChar.spec R _).1 (Nat.cast_card_eq_zero R)
-
-/-- A ring whose order is two modulo three does not have characteristic three. -/
-theorem three_ne_zero_of_card_mod_three_eq_two {R : Type*} [NonAssocRing R]
-    (hq : Nat.card R % 3 = 2) : (3 : R) ≠ 0 := by
-  have : Finite R := Nat.finite_of_card_ne_zero (by omega)
-  have : Nontrivial R := Finite.one_lt_card_iff_nontrivial.mp (by omega)
-  exact_mod_cast natCast_ne_zero_of_not_dvd_natCard Nat.prime_three (by omega)
-
-end NatCast
 
 end TauCeti.FiniteField

@@ -8,7 +8,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 
 import TauCeti.Algebra.GroupWithZero.Units.Finite
-import TauCeti.FieldTheory.Finite.Card
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # Point counts for `y² = x³ + D`
@@ -86,7 +86,7 @@ theorem isSupersingular_shortCurve_zero_of_card_mod_three_eq_two (D : F) (hD : D
     (shortCurve 0 D).IsSupersingular p := by
   let : Finite F := Nat.finite_of_card_ne_zero (by omega)
   let : NeZero (2 : F) := ⟨h₂⟩
-  let : NeZero (3 : F) := ⟨TauCeti.FiniteField.three_ne_zero_of_card_mod_three_eq_two hq⟩
+  let : NeZero (3 : F) := ⟨TauCeti.three_ne_zero_of_card_mod_three_eq_two hq⟩
   let : (shortCurve (0 : F) D).IsElliptic := isElliptic_shortCurve_zero hD
   apply (isSupersingular_iff_dvd_frobeniusTrace p (shortCurve 0 D)).mpr
   rw [frobeniusTrace_shortCurve_zero_eq_zero_of_card_mod_three_eq_two D hq]
