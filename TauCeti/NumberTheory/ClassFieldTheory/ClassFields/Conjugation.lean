@@ -69,16 +69,16 @@ private theorem apply_mem_hilbertClassField_of_mem (ρ : SeparableClosure K ≃+
       ρ (algebraMap K (SeparableClosure K) x) = algebraMap K (SeparableClosure K) (σ x))
     {x : SeparableClosure K} (hx : x ∈ hilbertClassField K) : ρ x ∈ hilbertClassField K := by
   let H := hilbertClassField K
-  let M : IntermediateField K (SeparableClosure K) := σ.mapIntermediateField ρ hρ H
-  let g : H ≃+* M := σ.mapIntermediateFieldEquiv ρ hρ H
+  let M : IntermediateField K (SeparableClosure K) := ρ.mapIntermediateField σ hρ H
+  let g : H ≃+* M := ρ.intermediateFieldMap σ hρ H
   have hcomp : (algebraMap K M).comp (σ : K →+* K) = (g : H →+* M).comp (algebraMap K H) :=
-    RingHom.ext fun c ↦ (σ.mapIntermediateFieldEquiv_algebraMap ρ hρ H c).symm
+    RingHom.ext fun c ↦ (ρ.intermediateFieldMap_algebraMap σ hρ H c).symm
   have : NumberField M := .of_ringEquiv _ _ g
   have hle := (fieldRange_le_hilbertClassField_iff M.val).2
     ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff σ g hcomp).1
         (isUnramifiedAt_hilbertClassField K),
       IsUnramifiedAtInfinitePlaces.of_equiv_equiv σ g hcomp⟩
-  exact hle ⟨g ⟨x, hx⟩, σ.coe_mapIntermediateFieldEquiv ρ hρ H ⟨x, hx⟩⟩
+  exact hle ⟨g ⟨x, hx⟩, ρ.coe_intermediateFieldMap σ hρ H ⟨x, hx⟩⟩
 
 /-- **The Hilbert class field is stable under automorphisms of `Kˢ` preserving `K`.** If a ring
 automorphism `ρ` of `Kˢ` restricts on `K` to a ring automorphism `σ` of `K`, then `ρ` maps the

@@ -210,11 +210,11 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
     (RingHom.ext fun c ↦ ((AlgEquiv.ofInjectiveField j).commutes c).symm)
   have : FiniteDimensional K j.fieldRange :=
     Module.Finite.equiv (AlgEquiv.ofInjectiveField j).toLinearEquiv
-  let L₀ := σ.symm.mapIntermediateField ρ.symm hρ' j.fieldRange
-  let eL : L₀ ≃+* L := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm.trans
+  let L₀ := ρ.symm.mapIntermediateField σ.symm hρ' j.fieldRange
+  let eL : L₀ ≃+* L := (ρ.symm.intermediateFieldMap σ.symm hρ' j.fieldRange).symm.trans
     (AlgEquiv.ofInjectiveField j).symm.toRingEquiv
   have hj (x : L₀) : j (eL x) = ρ x.val := by
-    let y := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm x
+    let y := (ρ.symm.intermediateFieldMap σ.symm hρ' j.fieldRange).symm x
     have hy : y.val = ρ x.val := by simp [y]
     exact (congrArg Subtype.val ((AlgEquiv.ofInjectiveField j).apply_symm_apply y)).trans hy
   have heL (c : K) : eL (algebraMap K L₀ c) = algebraMap K L (σ c) :=
