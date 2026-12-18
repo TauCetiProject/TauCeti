@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 
 /-!
@@ -32,6 +33,9 @@ So `I` is as smooth as `h`, across the turning point `ζ = 0` too.
 ## Main results
 
 * `TauCeti.turningPointAverage_eq_integral`: the formula `I(ζ) = 2 ∫₀¹ h(s² ζ) ds`.
+* `TauCeti.hasDerivAt_sqrt_mul_turningPointAverage_of_pos`,
+  `TauCeti.hasDerivAt_sqrt_neg_mul_turningPointAverage_of_neg`: the characterizing derivatives
+  `d/dζ (√|ζ| I(ζ)) = ± h(ζ) / √|ζ|` for `ζ ≷ 0`, where `h` is continuous.
 * `TauCeti.contDiffOn_turningPointAverage_of_convex`: if `h` is `Cⁿ` on a convex set containing
   `0`, so is `I`.
 * `TauCeti.contDiffOn_turningPointAverage`: the same on an open interval with endpoints in `EReal`.
@@ -88,31 +92,31 @@ theorem turningPointAverage_comp_neg (h : ℝ → ℂ) (ζ : ℝ) :
 /-- The substitution `v = s² ζ` for `ζ > 0`. -/
 private theorem turningPointAverage_eq_integral_of_pos (h : ℝ → ℂ) (hζ : 0 < ζ) :
     turningPointAverage h ζ = 2 * ∫ s in (0 : ℝ)..1, h (s ^ 2 * ζ) := by
-  have himage : (fun s : ℝ ↦ s ^ 2 * ζ) '' Ioc 0 1 = Ioc 0 ζ := by
-    ext v
-    constructor
-    · rintro ⟨s, ⟨hs0, hs1⟩, rfl⟩
-      exact ⟨by positivity, mul_le_of_le_one_left hζ.le (pow_le_one₀ hs0.le hs1)⟩
-    · rintro ⟨hv0, hv1⟩
-      refine ⟨√(v / ζ), ⟨Real.sqrt_pos.2 (by positivity), ?_⟩, ?_⟩
-      · exact Real.sqrt_le_iff.2 ⟨zero_le_one, by rwa [one_pow, div_le_one hζ]⟩
-      · simp only [Real.sq_sqrt (div_pos hv0 hζ).le, div_mul_cancel₀ v hζ.ne']
-  have hinj : InjOn (fun s : ℝ ↦ s ^ 2 * ζ) (Ioc 0 1) := fun s hs t ht hst ↦
-    (pow_left_inj₀ hs.1.le ht.1.le two_ne_zero).1 (mul_right_cancel₀ hζ.ne' hst)
+  have hsub := intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg
+    (f := fun s : ℝ ↦ s ^ 2 * ζ) (f' := fun s ↦ 2 * s * ζ)
+    (g := fun v ↦ h v / ((√v : ℝ) : ℂ)) (a := 0) (b := 1) (by fun_prop)
+    (fun s _ ↦ by simpa using (hasDerivAt_pow 2 s).mul_const ζ)
+    (fun s hs ↦ by
+      have : 0 < s := by simpa using hs.1
+      positivity)
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, one_pow,
+    one_mul] at hsub
   have hsqrt : ((√ζ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hζ).ne'
-  rw [turningPointAverage_of_pos hζ, intervalIntegral.integral_of_le hζ.le,
-    intervalIntegral.integral_of_le zero_le_one, ← himage,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioc
-      (fun s _ ↦ ((hasDerivAt_pow 2 s).mul_const ζ).hasDerivWithinAt) hinj,
-    ← integral_const_mul, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
-  have hs0 : (s : ℂ) ≠ 0 := by exact_mod_cast hs.1.ne'
-  have habs : |((2 : ℕ) : ℝ) * s ^ (2 - 1) * ζ| = 2 * s * (√ζ * √ζ) := by
-    rw [Real.mul_self_sqrt hζ.le, abs_of_nonneg (by have := hs.1; positivity)]
-    norm_num
-  simp only [habs, Real.sqrt_mul (sq_nonneg s), Real.sqrt_sq hs.1.le, Complex.real_smul]
+  rw [turningPointAverage_of_pos hζ, ← hsub, ← intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun s hs ↦ ?_)
+  have hs0 : 0 < s := by simpa using hs.1
+  have hs0' : (s : ℂ) ≠ 0 := by exact_mod_cast hs0.ne'
+  -- `√(s² ζ) = s √ζ` and `ζ = √ζ √ζ`
+  have hroot : √(s ^ 2 * ζ) = s * √ζ := by
+    rw [Real.sqrt_mul (sq_nonneg s), Real.sqrt_sq hs0.le]
+  have hζ' : (ζ : ℂ) = ((√ζ : ℝ) : ℂ) * ((√ζ : ℝ) : ℂ) := by
+    exact_mod_cast (Real.mul_self_sqrt hζ.le).symm
+  simp only [Function.comp_apply, hroot, Complex.real_smul]
   push_cast
   field_simp
+  rw [hζ']
+  ring
 
 /-- **The average without singularities.** For every `h` and every `ζ`, of either sign or zero,
 `I(ζ) = 2 ∫₀¹ h(s² ζ) ds`. If `h` is not integrable, both sides are `0` by convention. -/
@@ -129,6 +133,59 @@ theorem turningPointAverage_eq_integral (h : ℝ → ℂ) (ζ : ℝ) :
 @[simp]
 theorem turningPointAverage_const (c : ℂ) (ζ : ℝ) : turningPointAverage (fun _ ↦ c) ζ = 2 * c := by
   simp [turningPointAverage_eq_integral]
+
+/-- `√ζ I(ζ) = ∫₀^ζ h(v) v ^ (-1/2) dv`. For `ζ ≤ 0` both sides are `0`, since `√v = 0` for
+`v ≤ 0`. -/
+theorem sqrt_mul_turningPointAverage (h : ℝ → ℂ) (ζ : ℝ) :
+    ((√ζ : ℝ) : ℂ) * turningPointAverage h ζ = ∫ v in (0 : ℝ)..ζ, h v / ((√v : ℝ) : ℂ) := by
+  rcases le_or_gt ζ 0 with hζ | hζ
+  · have hz : ∫ v in (0 : ℝ)..ζ, h v / ((√v : ℝ) : ℂ) = ∫ _ in (0 : ℝ)..ζ, (0 : ℂ) :=
+      intervalIntegral.integral_congr fun v hv ↦ by
+        rw [uIcc_of_ge hζ] at hv
+        simp [Real.sqrt_eq_zero'.2 hv.2]
+    rw [hz, intervalIntegral.integral_zero, Real.sqrt_eq_zero'.2 hζ, Complex.ofReal_zero,
+      zero_mul]
+  · have hsqrt : ((√ζ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hζ).ne'
+    rw [turningPointAverage_of_pos hζ, mul_inv_cancel_left₀ hsqrt]
+
+/-- **The derivative of the average for `ζ > 0`.** If `h` is continuous on `[0, b)` and
+`0 < ζ < b`, then `√ζ I(ζ)` has derivative `h(ζ) / √ζ` at `ζ`. -/
+theorem hasDerivAt_sqrt_mul_turningPointAverage_of_pos {b : ℝ} (hh : ContinuousOn h (Ico 0 b))
+    (hζ : 0 < ζ) (hζb : ζ < b) :
+    HasDerivAt (fun ξ ↦ ((√ξ : ℝ) : ℂ) * turningPointAverage h ξ) (h ζ / ((√ζ : ℝ) : ℂ)) ζ := by
+  have hg : ContinuousOn (fun v ↦ h v / ((√v : ℝ) : ℂ)) (Ioo 0 b) :=
+    (hh.mono Ioo_subset_Ico_self).div (by fun_prop) fun v hv ↦ by
+      exact_mod_cast (Real.sqrt_pos.2 hv.1).ne'
+  -- the integrand is `h` times `v ^ (-1/2)`, which is integrable on `[0, ζ]`
+  have hr : IntervalIntegrable (fun v : ℝ ↦ ((v ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)) volume 0 ζ := by
+    have h' := intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := ζ)
+      (r := -(1 / 2 : ℝ)) (by norm_num)
+    exact ⟨h'.1.ofReal, h'.2.ofReal⟩
+  have hint : IntervalIntegrable (fun v ↦ h v / ((√v : ℝ) : ℂ)) volume 0 ζ := by
+    refine (hr.continuousOn_mul (hh.mono ?_)).congr fun v hv ↦ ?_
+    · rw [uIcc_of_le hζ.le]
+      exact Icc_subset_Ico_right hζb
+    · rw [uIoc_of_le hζ.le] at hv
+      rw [Real.rpow_neg hv.1.le, ← Real.sqrt_eq_rpow, Complex.ofReal_inv, div_eq_mul_inv,
+        mul_comm]
+  refine (intervalIntegral.integral_hasDerivAt_right hint
+    (ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo hg ζ ⟨hζ, hζb⟩)
+    (hg.continuousAt (Ioo_mem_nhds hζ hζb))).congr_of_eventuallyEq ?_
+  exact Filter.Eventually.of_forall fun ξ ↦ sqrt_mul_turningPointAverage h ξ
+
+/-- **The derivative of the average for `ζ < 0`.** If `h` is continuous on `(a, 0]` and
+`a < ζ < 0`, then `√(-ζ) I(ζ)` has derivative `-h(ζ) / √(-ζ)` at `ζ`. -/
+theorem hasDerivAt_sqrt_neg_mul_turningPointAverage_of_neg {a : ℝ}
+    (hh : ContinuousOn h (Ioc a 0)) (hζ : ζ < 0) (haζ : a < ζ) :
+    HasDerivAt (fun ξ ↦ ((√(-ξ) : ℝ) : ℂ) * turningPointAverage h ξ)
+      (-(h ζ / ((√(-ζ) : ℝ) : ℂ))) ζ := by
+  -- reflect: `I_h(ξ) = I_{h ∘ neg}(-ξ)`, and `h ∘ neg` is continuous on `[0, -a)`
+  have hh' : ContinuousOn (fun v ↦ h (-v)) (Ico 0 (-a)) :=
+    hh.comp continuous_neg.continuousOn fun v hv ↦ ⟨by linarith [hv.2], by linarith [hv.1]⟩
+  have hd := (hasDerivAt_sqrt_mul_turningPointAverage_of_pos hh' (neg_pos.2 hζ)
+    (neg_lt_neg haζ)).scomp ζ (hasDerivAt_neg ζ)
+  simp only [neg_neg, Function.comp_def, turningPointAverage_comp_neg] at hd
+  simpa using hd
 
 /-- If `h` is `Cⁿ` on a convex set containing `0`, then so is its average. The set need not be
 open, and `n = ∞` is allowed. -/
