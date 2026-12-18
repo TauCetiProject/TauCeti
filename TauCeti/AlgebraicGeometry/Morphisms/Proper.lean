@@ -170,4 +170,11 @@ theorem Scheme.Hom.isProper_of_isOver {X Y : Scheme} (S : Scheme) [X.Over S] [Y.
   have : IsProper (f ≫ Y ↘ S) := by rw [comp_over]; infer_instance
   exact .of_comp f (Y ↘ S)
 
+/-- A morphism from a proper object to a separated object of the slice over `S` is proper
+as a morphism of schemes. -/
+theorem _root_.CategoryTheory.Over.Hom.isProper_left {S : Scheme.{u}} {X Y : Over S}
+    [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) : IsProper f.left := by
+  have : IsProper (f.left ≫ Y.hom) := by rw [Over.w]; infer_instance
+  exact .of_comp _ Y.hom
+
 end AlgebraicGeometry
