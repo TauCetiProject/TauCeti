@@ -345,6 +345,7 @@ theorem classDegree_divisorClass (u : RayCycle ω n ι) [Module.Free ℤ N]
   ClassGroup.lift_divisorClass _ _ a
 
 /-- The intersection degrees of the boundary class `[D_j]`. -/
+@[simp]
 theorem classDegree_rayDivisorClass (u : RayCycle ω n ι) [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) (j : ι) :
     u.classDegree hN (u.rayDivisorClass j) = u.divisorDegree (Finsupp.single j 1) :=
