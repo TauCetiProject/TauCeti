@@ -36,7 +36,8 @@ For the upper bound, fix a nonzero finitely supported `f` and put `b_n = ‖μ^{
 convolution by `μ` is symmetric for the `ℓ²` pairing, `b_{n+1}² = ⟨μ^{*n} ⋆ᵣ f, μ^{*(n+2)} ⋆ᵣ f⟩
 ≤ b_n b_{n+2}`, so the sequence is logarithmically convex and `b_1ⁿ ≤ b_0^(n-1) b_n`
 (`TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`). Young's inequality gives
-`b_n ≤ ‖μ^{*n}‖₂ ‖f‖₁ = √p_{2n} ‖f‖₁` (`DiscreteConvolution.l2Norm_ringConvolution_le'`), so
+`b_n ≤ ‖μ^{*n}‖₂ ‖f‖₁ = √p_{2n} ‖f‖₁`
+(`DiscreteConvolution.l2Norm_ringConvolution_le_of_summable_right`), so
 `(b_1 / b_0)^(2n) ≤ (‖f‖₁ / b_0)² p_{2n}` and `b_1 / b_0 ≤ ρ(μ)`
 (`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). The bound extends from finitely
 supported functions to `ℓ²` (`DiscreteConvolution.l2Norm_ringConvolution_le_of_forall_finsupp`).
@@ -111,7 +112,7 @@ private theorem l2Norm_ringConvolution_finsupp_le (h0 : ∀ g, 0 ≤ μ g) (hμ 
         simpa [b, one_mul] using sq_l2Norm_convPow_ringConvolution_le hμ hs f i) hn
     have hyoung : b n ≤ C * √(returnProb μ (2 * n)) := by
       rw [← l2Norm_convPow hμ hs]
-      exact l2Norm_ringConvolution_le' (hμ.convPow n).sq hf
+      exact l2Norm_ringConvolution_le_of_summable_right (hμ.convPow n).sq hf
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
     rw [div_pow, div_le_iff₀ (pow_pos hb0pos _)]
     calc b 1 ^ (k + 1) ≤ b 0 ^ k * b (k + 1) := by simpa using hlc

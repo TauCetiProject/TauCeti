@@ -55,8 +55,9 @@ hypotheses, and then transferred to real sums.
   `DiscreteConvolution.l2Norm_ringConvolution_le`: for real families on a group, with `μ`
   summable and `f` square summable, `μ ⋆ᵣ f` is square summable and
   `‖μ ⋆ᵣ f‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`; `DiscreteConvolution.l2Norm_ringConvolution_le_of_nonneg`
-  is the case of nonnegative `μ` with sum `m`; `DiscreteConvolution.l2Norm_ringConvolution_le'`
-  is the other orientation, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`.
+  is the case of nonnegative `μ` with sum `m`;
+  `DiscreteConvolution.l2Norm_ringConvolution_le_of_summable_right` is the other orientation,
+  `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`.
 * `DiscreteConvolution.l2Norm_ringConvolution_le_of_forall_finsupp`: a bound
   `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` on the finitely supported `f` extends to every square-summable `f`.
 * `DiscreteConvolution.tsum_ringConvolution_mul_eq_tsum_mul_tsum`: for summable `μ` and
@@ -391,7 +392,8 @@ theorem l2Norm_ringConvolution_le_of_nonneg {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (
 
 /-- **Young's inequality** in the other orientation, `‖f ⋆ μ‖₂ ≤ ‖μ‖₁ ‖f‖₂`, for real families on
 a group: for square-summable `f` and summable `μ`, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
-theorem l2Norm_ringConvolution_le' (hf : Summable fun x ↦ f x ^ 2) (hμ : Summable μ) :
+theorem l2Norm_ringConvolution_le_of_summable_right (hf : Summable fun x ↦ f x ^ 2)
+    (hμ : Summable μ) :
     l2Norm (f ⋆ᵣ μ) ≤ (∑' s, |μ s|) * l2Norm f :=
   l2Norm_le_of_tsum_ofReal_le <|
     calc ∑' x, ENNReal.ofReal ((f ⋆ᵣ μ) x ^ 2)

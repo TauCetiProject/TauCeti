@@ -32,7 +32,9 @@ For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^
 (`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
 return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
 satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
-(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`); conversely, a bound
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and the `limsup` of the
+even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
+(`TauCeti.limsup_returnProb_two_mul_rpow_le_walkSpectralRadius`); conversely, a bound
 `r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
 (`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). Moreover `p_j ^ n ≤ p_{j n}`
 (`TauCeti.pow_returnProb_le_returnProb_mul`), in particular `p_n^(1/n) ≤ p_{2n}^(1/(2n))`
@@ -241,6 +243,18 @@ theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g
       Real.rpow_nonneg (returnProb_nonneg h0 n) _)
     ((eventually_ne_atTop 0).mono fun _ hn ↦ returnProb_rpow_inv_le h0 hμ hn)
 
+/-- For nonnegative summable `μ`, the `limsup` of the even roots `p_{2n}^(1/(2n))` is at most
+`ρ(μ)`, since the even times are a subsequence. -/
+theorem limsup_returnProb_two_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) :
+    limsup (fun n : ℕ ↦ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ)⁻¹)) atTop ≤
+      walkSpectralRadius μ := by
+  rw [walkSpectralRadius_def]
+  exact Tendsto.limsup_comp_le_limsup (u := fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹)
+    (v := fun n : ℕ ↦ 2 * n) (tendsto_id.const_mul_atTop' two_pos)
+    (isCoboundedUnder_le_of_le _ fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _)
+    (isBoundedUnder_returnProb_rpow h0 hμ)
+
 /-- **Lower bounds on the spectral radius.** For nonnegative summable `μ` on a monoid, if
 `r^(2n) ≤ K p_{2n}` for all large `n`, then `r ≤ ρ(μ)`. -/
 theorem le_walkSpectralRadius_of_pow_le_mul_returnProb {μ : M → ℝ}
@@ -271,16 +285,11 @@ theorem le_walkSpectralRadius_of_pow_le_mul_returnProb {μ : M → ℝ}
             exact hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hp)
         _ = _ := Real.mul_rpow hK'.le hp
   -- `r` is at most the `limsup` along the even times, which is at most `ρ(μ)`
-  have hb : IsBoundedUnder (· ≤ ·) atTop u := isBoundedUnder_returnProb_rpow h0 hμ
-  have hcb (l : Filter ℕ) [l.NeBot] : IsCoboundedUnder (· ≤ ·) l u :=
-    isCoboundedUnder_le_of_le l fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _
-  have h2 : Tendsto (fun n : ℕ ↦ 2 * n) atTop atTop := tendsto_id.const_mul_atTop' two_pos
   calc r = limsup (fun n : ℕ ↦ K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r) atTop := hv.limsup_eq.symm
     _ ≤ limsup (fun n ↦ u (2 * n)) atTop :=
-        limsup_le_limsup hle hv.isCoboundedUnder_le (h2.isBoundedUnder_comp hb)
-    _ ≤ walkSpectralRadius μ := by
-        rw [walkSpectralRadius_def]
-        exact h2.limsup_comp_le_limsup (hcb _) hb
+        limsup_le_limsup hle hv.isCoboundedUnder_le ((tendsto_id.const_mul_atTop'
+          two_pos).isBoundedUnder_comp (isBoundedUnder_returnProb_rpow h0 hμ))
+    _ ≤ walkSpectralRadius μ := limsup_returnProb_two_mul_rpow_le_walkSpectralRadius h0 hμ
 
 end Monoid
 
