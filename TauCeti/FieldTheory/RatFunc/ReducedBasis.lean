@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
 # Reduced bases of lattices over `k[x]` and `𝒪_∞`
@@ -37,8 +39,8 @@ quantity `-deg (det T) - ∑ d` is nonnegative and drops at each step, so the pr
 * `TauCeti.exists_reducedBasis`: reduced bases exist, with exponents in decreasing order.
 * `TauCeti.ReducedBasis.X_zpow_smul_mem_iff`: `x ^ t • ∑ a i • v i ∈ N` exactly when
   `deg (a i) + t ≤ d i` for all `i` with `a i ≠ 0`.
-* `TauCeti.ReducedBasis.card_le_exponent`: the number of `d i ≥ t` is the `k(x)`-dimension of
-  the span of the `u ∈ M` with `x ^ t • u ∈ N`.
+* `TauCeti.ReducedBasis.card_le_exponent_eq_finrank_span`: the number of `d i ≥ t` is the
+  `k(x)`-dimension of the span of the `u ∈ M` with `x ^ t • u ∈ N`.
 * `TauCeti.ReducedBasis.exponent_eq_of_antitone`: decreasing exponents are unique.
 
 ## References
@@ -75,33 +77,15 @@ private lemma coe_det_of_mem_integers (A : Matrix ι ι (RatFunc k))
       (infty k).integers) : RatFunc k) = A.det :=
   RingHom.map_det (infty k).integers.subtype _
 
-omit [Fintype ι] [DecidableEq ι] in
-private lemma prod_X_zpow (s : Finset ι) (d : ι → ℤ) :
-    ∏ j ∈ s, (RatFunc.X : RatFunc k) ^ d j = RatFunc.X ^ ∑ j ∈ s, d j := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, ih, zpow_add₀ RatFunc.X_ne_zero]
-
 /-- If every entry of `T * diag(x ^ d)` is regular at infinity, then `deg (det T) + ∑ d ≤ 0`. -/
 private lemma intDegree_det_add_sum_le {T : Matrix ι ι (RatFunc k)} (hT : T.det ≠ 0) {d : ι → ℤ}
     (hS : ∀ i j, (T * diagonal fun j => (RatFunc.X : RatFunc k) ^ d j) i j ∈
       (infty k).integers) :
     T.det.intDegree + ∑ j, d j ≤ 0 := by
   have hmem := (Matrix.of fun i j => (⟨_, hS i j⟩ : (infty k).integers)).det.property
-  rw [coe_det_of_mem_integers, mem_integers_iff, det_mul, det_diagonal, prod_X_zpow, map_mul,
-    valuation_infty_X_zpow, valuation_infty_apply hT, ← WithZero.exp_add, ← WithZero.exp_zero,
-    WithZero.exp_le_exp] at hmem
-  exact hmem
-
-/-- The determinant of the identity matrix with column `j` replaced by `p` is `p j`. -/
-private lemma det_updateCol_one (j : ι) (p : ι → k[X]) : (updateCol 1 j p).det = p j := by
-  have h : updateRow (1 : Matrix ι ι k[X]) j p =
-      updateRow 1 j (∑ l, p l • (1 : Matrix ι ι k[X]) l) := by
-    congr 1
-    funext m
-    simp [Finset.sum_apply, Matrix.one_apply]
-  rw [← det_transpose, ← updateRow_transpose, transpose_one, h, det_updateRow_sum, det_one,
-    smul_eq_mul, mul_one]
+  rwa [coe_det_of_mem_integers, det_mul, det_diagonal,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (isUnit_iff_ne_zero.mpr RatFunc.X_ne_zero),
+    mul_X_zpow_mem_integers_infty_iff hT] at hmem
 
 /-- If the entries of `S = T * diag(x ^ d)` are regular at infinity but `det S` is not a unit
 there, then the reduction of `S` at infinity has a nonzero kernel vector `c` over `k`: every
@@ -194,7 +178,9 @@ private lemma exists_step {T : Matrix ι ι (RatFunc k)} {d : ι → ℤ}
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj₀ hmin
   -- replace column `j₀` by `∑ l, (c l / c j₀) x ^ (d l - d j₀) T_l`
   let p : ι → k[X] := fun l => C (c l / c j₀) * X ^ (d l - d j₀).toNat
-  refine ⟨updateCol 1 j₀ p, j₀, by simp [det_updateCol_one, p, div_self hj₀], fun i j => ?_⟩
+  have hdet : (updateCol (1 : Matrix ι ι k[X]) j₀ p).det = p j₀ := by
+    simpa [Matrix.one_apply] using det_updateCol_sum (1 : Matrix ι ι k[X]) j₀ p
+  refine ⟨updateCol 1 j₀ p, j₀, by simp [hdet, p, div_self hj₀], fun i j => ?_⟩
   rw [mul_map_mul_diagonal_apply]
   rcases eq_or_ne j j₀ with rfl | hj
   · simpa [p] using column_mem_integers hmin hrow i
@@ -262,8 +248,7 @@ theorem exists_det_eq_one_mul_diagonal_mem_integers_infty (T : Matrix ι ι (Rat
     rw [mul_diagonal]
     rcases eq_or_ne (T i j) 0 with h | h
     · simp [h]
-    rw [mem_integers_iff, map_mul, valuation_infty_X_zpow, valuation_infty_apply h,
-      ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+    rw [mul_X_zpow_mem_integers_infty_iff h]
     have := Finset.single_le_sum (f := fun i => |(T i j).intDegree|) (fun _ _ => abs_nonneg _)
       (Finset.mem_univ i)
     have := le_abs_self (T i j).intDegree
@@ -277,31 +262,6 @@ end Matrix
 namespace TauCeti
 
 variable {k : Type*} [Field k]
-
-section Lattice
-
-variable {V : Type*} [AddCommGroup V] [Module (RatFunc k) V]
-
-/-- A basis of an `R`-lattice in a `k(x)`-vector space, with `k(x)` the fraction field of `R`,
-is linearly independent over `k(x)`. -/
-private lemma linearIndependent_coe_basis {ι R : Type*} [CommRing R] [Algebra R (RatFunc k)]
-    [IsFractionRing R (RatFunc k)] [Module R V] [IsScalarTower R (RatFunc k) V]
-    {L : Submodule R V} (b : Module.Basis ι R L) :
-    LinearIndependent (RatFunc k) fun i => (b i : V) :=
-  (LinearIndependent.iff_fractionRing R (RatFunc k)).mp
-    (b.linearIndependent.map' L.subtype L.ker_subtype)
-
-/-- A basis of an `R`-lattice spans the same `k(x)`-subspace as the lattice. -/
-private lemma span_range_coe_basis {ι R : Type*} [CommRing R] [Algebra R (RatFunc k)]
-    [Module R V] [IsScalarTower R (RatFunc k) V] {L : Submodule R V} (b : Module.Basis ι R L) :
-    Submodule.span (RatFunc k) (Set.range fun i => (b i : V)) =
-      Submodule.span (RatFunc k) (L : Set V) := by
-  have hL : Submodule.span R (Set.range fun i => (b i : V)) = L := by
-    rw [show (Set.range fun i => (b i : V)) = L.subtype '' Set.range b from
-      Set.range_comp _ _, ← Submodule.map_span, b.span_eq, Submodule.map_subtype_top]
-  rw [← Submodule.span_span_of_tower R, hL]
-
-end Lattice
 
 section ReducedBasis
 
@@ -364,14 +324,12 @@ theorem reindex_exponent {ι' : Type*} (e : ι ≃ ι') :
 /-- The basis of `M` is linearly independent over `k(x)`. -/
 theorem linearIndependent_finiteBasis [IsScalarTower k[X] (RatFunc k) V] :
     LinearIndependent (RatFunc k) fun i => (r.finiteBasis i : V) :=
-  (LinearIndependent.iff_fractionRing k[X] (RatFunc k)).mp
-    (r.finiteBasis.linearIndependent.map' M.subtype M.ker_subtype)
+  r.finiteBasis.linearIndependent_coe_of_isFractionRing (RatFunc k)
 
 /-- The basis of `N` is linearly independent over `k(x)`. -/
 theorem linearIndependent_inftyBasis [IsScalarTower (infty k).integers (RatFunc k) V] :
     LinearIndependent (RatFunc k) fun i => (r.inftyBasis i : V) :=
-  (LinearIndependent.iff_fractionRing (infty k).integers (RatFunc k)).mp
-    (r.inftyBasis.linearIndependent.map' N.subtype N.ker_subtype)
+  r.inftyBasis.linearIndependent_coe_of_isFractionRing (RatFunc k)
 
 /-- A `k(x)`-linear combination of the basis of `N` lies in `N` exactly when all its
 coefficients lie in `𝒪_∞`. -/
@@ -396,8 +354,8 @@ theorem sum_smul_inftyBasis_mem_iff [IsScalarTower (infty k).integers (RatFunc k
     exact (β i).property
   · intro h
     refine N.sum_mem fun i _ => ?_
-    rw [show γ i = ((⟨γ i, h i⟩ : (infty k).integers) : RatFunc k) from rfl, hsmul]
-    exact N.smul_mem _ (r.inftyBasis i).property
+    have := N.smul_mem (⟨γ i, h i⟩ : (infty k).integers) (r.inftyBasis i).property
+    rwa [← hsmul] at this
 
 variable [IsScalarTower k[X] (RatFunc k) V] [IsScalarTower (infty k).integers (RatFunc k) V]
 
@@ -427,7 +385,7 @@ theorem X_zpow_smul_mem_iff [Finite ι] (u : M) (t : ℤ) :
 /-- **The exponents of a reduced basis are invariants.** The number of exponents `d i ≥ t` is
 the dimension over `k(x)` of the span of the `u ∈ M` with `x ^ t • u ∈ N`; this depends only
 on `M` and `N`. -/
-theorem card_le_exponent [Fintype ι] (t : ℤ) :
+theorem card_le_exponent_eq_finrank_span [Fintype ι] (t : ℤ) :
     Fintype.card {i // t ≤ r.exponent i} =
       Module.finrank (RatFunc k) (Submodule.span (RatFunc k)
         {u : V | u ∈ M ∧ (RatFunc.X : RatFunc k) ^ t • u ∈ N}) := by
@@ -463,31 +421,6 @@ theorem card_le_exponent [Fintype ι] (t : ℤ) :
 
 end ReducedBasis
 
-/-- For an antitone `d : Fin n → ℤ`, the indices with `t ≤ d i` form an initial segment. -/
-private lemma lt_card_le_iff {n : ℕ} {d : Fin n → ℤ} (hd : Antitone d) (t : ℤ) (i : Fin n) :
-    (i : ℕ) < Fintype.card {j // t ≤ d j} ↔ t ≤ d i := by
-  classical
-  rw [Fintype.card_subtype]
-  constructor
-  · intro h
-    by_contra hti
-    have hsub : (Finset.univ.filter fun j => t ≤ d j) ⊆ Finset.Iio i := by
-      intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio] at hj ⊢
-      by_contra hij
-      exact hti (hj.trans (hd (not_lt.mp hij)))
-    have := Finset.card_le_card hsub
-    rw [Fin.card_Iio] at this
-    omega
-  · intro hti
-    have hsub : Finset.Iic i ⊆ (Finset.univ.filter fun j => t ≤ d j) := by
-      intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iic] at hj ⊢
-      exact hti.trans (hd hj)
-    have := Finset.card_le_card hsub
-    rw [Fin.card_Iic] at this
-    omega
-
 /-- **Uniqueness of the invariants.** Two reduced bases of the same pair of lattices whose
 exponents are sorted in decreasing order have the same exponents. -/
 theorem ReducedBasis.exponent_eq_of_antitone [IsScalarTower k[X] (RatFunc k) V]
@@ -495,7 +428,11 @@ theorem ReducedBasis.exponent_eq_of_antitone [IsScalarTower k[X] (RatFunc k) V]
     {N : Submodule (infty k).integers V} (r r' : ReducedBasis (Fin n) M N)
     (hr : Antitone r.exponent) (hr' : Antitone r'.exponent) : r.exponent = r'.exponent := by
   have key : ∀ t i, t ≤ r.exponent i ↔ t ≤ r'.exponent i := fun t i => by
-    rw [← lt_card_le_iff hr, ← lt_card_le_iff hr', r.card_le_exponent, r'.card_le_exponent]
+    classical
+    rw [← Tuple.lt_card_ge_iff_apply_ge_of_antitone hr,
+      ← Tuple.lt_card_ge_iff_apply_ge_of_antitone hr', ← Fintype.card_subtype,
+      ← Fintype.card_subtype, r.card_le_exponent_eq_finrank_span,
+      r'.card_le_exponent_eq_finrank_span]
   funext i
   exact le_antisymm ((key _ i).mp le_rfl) ((key _ i).mpr le_rfl)
 
@@ -508,9 +445,9 @@ private lemma card_eq_of_span_eq {ι κ : Type*} [Fintype ι] [Fintype κ] {M : 
     (bN : Module.Basis κ (infty k).integers N)
     (h : Submodule.span (RatFunc k) (M : Set V) = Submodule.span (RatFunc k) (N : Set V)) :
     Fintype.card ι = Fintype.card κ := by
-  rw [← finrank_span_eq_card (linearIndependent_coe_basis (k := k) bM),
-    ← finrank_span_eq_card (linearIndependent_coe_basis (k := k) bN), span_range_coe_basis,
-    span_range_coe_basis, h]
+  rw [← finrank_span_eq_card (bM.linearIndependent_coe_of_isFractionRing (RatFunc k)),
+    ← finrank_span_eq_card (bN.linearIndependent_coe_of_isFractionRing (RatFunc k)),
+    bM.span_range_coe_eq_span (RatFunc k), bN.span_range_coe_eq_span (RatFunc k), h]
 
 /-- The transition matrix from a basis of `N` to a basis of `M` is invertible over `k(x)`. -/
 private lemma exists_transitionMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -519,15 +456,15 @@ private lemma exists_transitionMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : Submodule.span (RatFunc k) (M : Set V) = Submodule.span (RatFunc k) (N : Set V)) :
     ∃ T : Matrix ι ι (RatFunc k), T.det ≠ 0 ∧ ∀ i, (bM i : V) = ∑ j, T j i • (bN j : V) := by
   -- `bN` is a basis of `W = span_{k(x)} N`, and `bM` is another one
-  have hliN := linearIndependent_coe_basis (k := k) bN
+  have hliN := bN.linearIndependent_coe_of_isFractionRing (RatFunc k)
   let W := Submodule.span (RatFunc k) (Set.range fun i => (bN i : V))
   let eN : Module.Basis ι (RatFunc k) W := .span hliN
   have hmem : ∀ i, (bM i : V) ∈ W := fun i => by
-    rw [show W = Submodule.span (RatFunc k) (N : Set V) from span_range_coe_basis bN, ← h]
+    rw [show W = Submodule.span (RatFunc k) (N : Set V) from bN.span_range_coe_eq_span _, ← h]
     exact Submodule.subset_span (bM i).property
   let vM : ι → W := fun i => ⟨bM i, hmem i⟩
   have hliM : LinearIndependent (RatFunc k) vM :=
-    LinearIndependent.of_comp W.subtype (linearIndependent_coe_basis bM)
+    LinearIndependent.of_comp W.subtype (bM.linearIndependent_coe_of_isFractionRing _)
   have : FiniteDimensional (RatFunc k) W := Module.Finite.of_basis eN
   refine ⟨eN.toMatrix vM, ?_, fun i => ?_⟩
   · rw [← Module.Basis.det_apply]
@@ -570,7 +507,7 @@ private lemma nonempty_reducedBasis_of_basis {ι : Type*} [Finite ι]
       Submodule.coe_sum, Submodule.coe_smul]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [← algebraMap_smul (RatFunc k)]
-    rfl
+    simp [S']
   refine ⟨⟨fM, fN, d, fun i => ?_⟩⟩
   rw [hfN, hfM]
   simp only [hrel, S, mul_map_mul_diagonal_apply, Finset.smul_sum, Finset.sum_mul,

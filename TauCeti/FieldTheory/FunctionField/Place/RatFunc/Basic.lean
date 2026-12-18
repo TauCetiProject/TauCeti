@@ -163,6 +163,12 @@ theorem valuation_infty_X_zpow (m : ℤ) :
   classical
   rw [valuation_infty, RatFunc.inftyValuation.X_zpow]
 
+/-- A nonzero `f` times `x ^ m` is regular at infinity exactly when `deg f + m ≤ 0`. -/
+theorem mul_X_zpow_mem_integers_infty_iff {f : RatFunc k} (hf : f ≠ 0) (m : ℤ) :
+    f * RatFunc.X ^ m ∈ (infty k).integers ↔ f.intDegree + m ≤ 0 := by
+  rw [mem_integers_iff, map_mul, valuation_infty_X_zpow, valuation_infty_apply hf,
+    ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+
 /-- Multiplying a function that vanishes at infinity by `x` keeps it regular there: `x⁻¹` is a
 uniformizer at infinity. -/
 theorem X_mul_mem_integers_infty_of_valuation_lt_one {f : RatFunc k}
@@ -170,8 +176,7 @@ theorem X_mul_mem_integers_infty_of_valuation_lt_one {f : RatFunc k}
   rcases eq_or_ne f 0 with rfl | hf0
   · simp
   rw [valuation_infty_lt_one_iff hf0] at hf
-  rw [mem_integers_iff, map_mul, ← zpow_one (RatFunc.X : RatFunc k), valuation_infty_X_zpow,
-    valuation_infty_apply hf0, ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+  rw [mul_comm, ← zpow_one (RatFunc.X : RatFunc k), mul_X_zpow_mem_integers_infty_iff hf0]
   omega
 
 /-- A polynomial `a` times `x ^ m` is regular at infinity exactly when `deg a + m ≤ 0`, or
@@ -181,9 +186,7 @@ theorem algebraMap_mul_X_zpow_mem_integers_infty_iff (a : k[X]) (m : ℤ) :
       (a ≠ 0 → (a.natDegree : ℤ) + m ≤ 0) := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  have ha' : algebraMap k[X] (RatFunc k) a ≠ 0 := by simpa using ha
-  rw [mem_integers_iff, map_mul, valuation_infty_X_zpow, valuation_infty_apply ha',
-    RatFunc.intDegree_polynomial, ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+  rw [mul_X_zpow_mem_integers_infty_iff (by simpa using ha), RatFunc.intDegree_polynomial]
   simp [ha]
 
 /-! ### The residue field at infinity -/
