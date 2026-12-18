@@ -469,9 +469,10 @@ theorem apply_self_le_of_nonpos_on_ker {E : Type*} [NormedAddCommGroup E] [Norme
   set w := (η v)⁻¹ • v
   have hw1 : η w = 1 := by simp [w, hηv]
   have hw : ‖w‖ ≤ 2 / ‖η‖ := by
-    rw [norm_smul, norm_inv, le_div_iff₀ hη0, inv_mul_eq_div, div_mul_eq_mul_div,
-      div_le_iff₀ (by positivity)]
-    nlinarith [norm_nonneg v]
+    rw [norm_smul, norm_inv, le_div_iff₀ hη0]
+    calc ‖η v‖⁻¹ * ‖v‖ * ‖η‖ ≤ ‖η v‖⁻¹ * 1 * ‖η‖ := by gcongr
+      _ = ‖η‖ / ‖η v‖ := by ring
+      _ ≤ 2 := (div_le_iff₀ (norm_pos_iff.2 hηv)).2 (by linarith)
   set ξ' := ξ - η ξ • w
   have hξ' : η ξ' = 0 := by simp [ξ', hw1]
   have hd : ξ = ξ' + η ξ • w := by simp [ξ']

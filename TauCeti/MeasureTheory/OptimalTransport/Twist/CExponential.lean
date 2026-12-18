@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.JointImplicitFunction
+import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # The `c`-exponential, `c`-segments and `c`-convex sets
@@ -34,8 +36,8 @@ The *nondegeneracy condition* asks that the mixed derivative `D²ₓᵧ c (x, y)
 `det D²ₓᵧ c (x, y) ≠ 0`. By the inverse function theorem, if `Y` is a Banach space, the cost is
 twisted on `V`, and it is nondegenerate at an interior point `y` of `V`, then the `c`-exponential
 is strictly differentiable at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`. If the
-source space is a Banach space too, the cost is `C^(n + 1)` at `(x, y)` and it is twisted on `V` at
-every source point near `x`, the inverse function theorem applied to
+source space is a Banach space too, the cost is `C^(n + 1)` at `(x, y)` with `n ≠ 0`, and it is
+twisted on `V` at every source point near `x`, the inverse function theorem applied to
 `(x', y') ↦ (x', -Dₓ c (x', y'))` shows that `(x', p) ↦ cExp c V x' p` is `C^n` at
 `(x, -Dₓ c (x, y))`, and that it inverts the momentum map nearby.
 
@@ -62,10 +64,15 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
 * `TauCeti.hasStrictFDerivAt_cExp` — the derivative of the `c`-exponential of a twisted
   nondegenerate cost is minus the inverse of the mixed derivative;
 * `TauCeti.contDiffAt_cExp` and `TauCeti.eventually_cExp_mem_and_neg_fderiv_cExp` — the
-  `c`-exponential of a `C^(n + 1)` twisted nondegenerate cost is `C^n` jointly in the source point
-  and the momentum, and inverts the momentum map nearby;
-* `TauCeti.contDiffAt_cExp_of_contDiffOn` — joint smoothness and local momentum inversion when
-  the cost is smooth and nondegenerate on an open product contained in its twist domain;
+  `c`-exponential of a `C^(n + 1)` (`n ≠ 0`) twisted nondegenerate cost is `C^n` jointly in the
+  source point and the momentum, and inverts the momentum map nearby;
+* `TauCeti.fderiv_cExp_neg_fderiv_fderiv` — the derivative of the joint `c`-exponential at
+  `(x, -Dₓ c (x, y))` in the momentum direction `-D²ₓᵧ c (x, y) vy` is `vy`;
+* `TauCeti.contDiffAt_cExp_of_contDiffOn` — joint `C^n` smoothness (`n ≠ 0`) and local momentum
+  inversion when the cost is `C^(n + 1)` and nondegenerate on an open product contained in its
+  twist domain;
+* `TauCeti.contDiffAt_and_hasDerivAt_cExp_add_smul` — joint `C^n` smoothness (`2 ≤ n`), local
+  momentum inversion, and first two derivatives of the `c`-exponential along a momentum line;
 * `TauCeti.eq_cExp_of_mem_contactSet` — a contact partner `y ∈ V` of `x` is
   `cExp c V x (-D φ (x))`;
 * `TauCeti.IsDualCertificate.ae_eq_cExp` — a certified plan of a twisted cost is concentrated on
@@ -327,8 +334,7 @@ private theorem exists_eventuallyEq_cExp [CompleteSpace E] {n : WithTop ℕ∞} 
 /-- **Joint smoothness of the `c`-exponential.** Let `E` and `F` be Banach spaces, let the cost be
 twisted on `V` at every source point near `x`, and let `y` be an interior point of `V`. If the cost
 is `C^(n + 1)` (`n ≠ 0`) at `(x, y)` and nondegenerate there, then `(x', p) ↦ cExp c V x' p` is
-`C^n` at `(x, -Dₓ c (x, y))`. This is the inverse function theorem applied to
-`(x', y') ↦ (x', -Dₓ c (x', y'))`, whose derivative is invertible by nondegeneracy. -/
+`C^n` at `(x, -Dₓ c (x, y))`. -/
 theorem contDiffAt_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
     (hc : ContDiffAt ℝ (n + 1) c (x, y))
     (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
@@ -356,9 +362,47 @@ theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E]
   filter_upwards [hψ, hψf, hmem] with z hz hzf hzV
   exact ⟨hzV, by rw [hz]; exact hzf⟩
 
-/-- On an open product `U ×ˢ W` where a cost is `C^(n + 1)` and nondegenerate, the joint
-`c`-exponential for a larger twist set `V ⊇ W` is `C^n` at each corresponding momentum. Nearby
-source–momentum pairs have their `c`-exponential in `W` with the prescribed momentum. -/
+/-- **The velocity identity for the joint `c`-exponential.** For a `C²` cost on Banach spaces,
+twisted on `V` near `x` and nondegenerate at `(x, y)` with `y` in the interior of `V`, the
+derivative of `(x', p) ↦ cExp c V x' p` at `(x, -Dₓ c (x, y))` in the momentum direction
+`-D²ₓᵧ c (x, y) vy` is `vy`. -/
+theorem fderiv_cExp_neg_fderiv_fderiv [CompleteSpace E] (hc : ContDiffAt ℝ 2 c (x, y))
+    (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V)
+    (hV : V ∈ 𝓝 y) (vy : F) :
+    fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
+      (x, -fderiv ℝ (fun x' ↦ c (x', y)) x)
+      (0, -(fderiv ℝ (fderiv ℝ c) (x, y) (0, vy)).comp (.inl ℝ E F)) = vy := by
+  set k : F → E × StrongDual ℝ E := fun y' ↦ (x, -(fderiv ℝ c (x, y')).comp (.inl ℝ E F))
+  have hk : HasFDerivAt k (((0 : F →L[ℝ] E)).prod
+      (-((ContinuousLinearMap.compL ℝ E (E × F) ℝ).flip (.inl ℝ E F)).comp
+        ((fderiv ℝ (fderiv ℝ c) (x, y)).comp (.inr ℝ E F)))) y := by
+    refine (hasFDerivAt_const x y).prodMk (HasFDerivAt.neg ?_)
+    exact (((hc.hasFDerivAt_fderiv le_rfl).comp y
+      (hasFDerivAt_prodMk_right x y)).clm_comp (hasFDerivAt_const _ y)).congr_fderiv (by ext; simp)
+  have hky : k y = (x, -fderiv ℝ (fun x' ↦ c (x', y)) x) := by
+    simp [k, fderiv_slice_left (hc.differentiableAt two_ne_zero)]
+  have hc' : ContDiffAt ℝ ((1 : WithTop ℕ∞) + 1) c (x, y) := hc.of_le (by norm_num)
+  have hT := (contDiffAt_cExp one_ne_zero hc' hnd htw hV).differentiableAt one_ne_zero
+  rw [← hky] at hT
+  have hid : (fun y' ↦ cExp c V (k y').1 (k y').2) =ᶠ[𝓝 y] id := by
+    filter_upwards [hV, (continuousAt_const.prodMk continuousAt_id).eventually
+      (hc.eventually (by simp))] with y' hy' hcy'
+    have hfl := fderiv_slice_left ((show ContDiffAt ℝ 2 c (x, y') from hcy').differentiableAt
+      two_ne_zero)
+    simp only [k, id]
+    rw [← hfl]
+    exact cExp_neg_fderiv htw.self_of_nhds hy'
+  have h := ((hT.hasFDerivAt.comp y hk).congr_of_eventuallyEq hid.symm).unique (hasFDerivAt_id y)
+  have hvy := congrArg (· vy) h
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply] at hvy
+  rw [← hky]
+  simpa using hvy
+
+/-- On an open product `U ×ˢ W` of subsets of Banach spaces where a cost is `C^(n + 1)` (`n ≠ 0`)
+and nondegenerate, the joint `c`-exponential for a larger twist set `V ⊇ W` is `C^n` at each
+corresponding momentum. Nearby source–momentum pairs have their `c`-exponential in `W` with the
+prescribed momentum. -/
 theorem contDiffAt_cExp_of_contDiffOn [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
     {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W) (hWV : W ⊆ V)
     (hc : ContDiffOn ℝ (n + 1) c (U ×ˢ W))
@@ -383,6 +427,46 @@ theorem contDiffAt_cExp_of_contDiffOn [CompleteSpace E] {n : WithTop ℕ∞} (hn
   refine ⟨hT, ?_⟩
   filter_upwards [hψ, hψf, hmem] with z hz hzf hzW
   exact ⟨hzW, by rw [hz]; exact hzf⟩
+
+/-- **Smoothness and derivatives along a momentum line.** Let `E` and `F` be Banach spaces,
+`U ⊆ E` and `W ⊆ F` open sets with `W ⊆ V`, and `c` a `C^(n + 1)` cost (`2 ≤ n`) on `U × W`,
+twisted on `V` at every point of `U` and nondegenerate on `U × W`. If `p₀ + τ • Δp` is the
+momentum at `x ∈ U` of some point of `W`, then the joint `c`-exponential is `C^n` at
+`(x, p₀ + τ • Δp)`, stays in `W` and inverts the momentum map near `τ`, and the curve
+`τ' ↦ cExp c V x (p₀ + τ' • Δp)` has velocity and acceleration given by the first two derivatives
+of the joint `c`-exponential in the direction `(0, Δp)`. -/
+theorem contDiffAt_and_hasDerivAt_cExp_add_smul [CompleteSpace E] {n : WithTop ℕ∞} (hn : 2 ≤ n)
+    {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W) (hWV : W ⊆ V)
+    (hc : ContDiffOn ℝ (n + 1) c (U ×ˢ W))
+    (htw : ∀ a ∈ U, InjOn (fun b ↦ fderiv ℝ (fun a' ↦ c (a', b)) a) V)
+    (hnd : ∀ a ∈ U, ∀ b ∈ W,
+      (fderiv ℝ (fun b' ↦ fderiv ℝ (fun a' ↦ c (a', b')) a) b).IsInvertible)
+    (hx : x ∈ U) {p₀ Δp : StrongDual ℝ E} {τ : ℝ}
+    (hτ : p₀ + τ • Δp ∈ (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x) '' W) :
+    ContDiffAt ℝ n (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) (x, p₀ + τ • Δp) ∧
+    (∀ᶠ τ' in 𝓝 τ, (cExp c V x (p₀ + τ' • Δp) ∈ W ∧
+      -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p₀ + τ' • Δp))) x = p₀ + τ' • Δp) ∧
+      HasDerivAt (fun τ ↦ cExp c V x (p₀ + τ • Δp))
+        (fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
+          (x, p₀ + τ' • Δp) (0, Δp)) τ') ∧
+    HasDerivAt (fun τ ↦ fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
+        (x, p₀ + τ • Δp) (0, Δp))
+      (fderiv ℝ (fderiv ℝ fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
+        (x, p₀ + τ • Δp) (0, Δp) (0, Δp)) τ := by
+  obtain ⟨y, hy, hmom⟩ := hτ
+  dsimp only at hmom
+  have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by norm_num) hn)
+  obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn hn0 hU hW hWV hc htw hnd hx hy
+  have hpt (τ' : ℝ) : (x, p₀) + τ' • ((0 : E), Δp) = (x, p₀ + τ' • Δp) := by simp
+  rw [hmom] at hT hTev
+  obtain ⟨hj1, hj2⟩ := (show ContDiffAt ℝ 2 (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
+    ((x, p₀) + τ • ((0 : E), Δp)) by rw [hpt]; exact hT.of_le hn)
+      |>.hasDerivAt_comp_add_smul_and_fderiv_apply
+  simp only [hpt] at hj1 hj2
+  refine ⟨hT, ?_, hj2⟩
+  have hl : Continuous fun τ' : ℝ ↦ (x, p₀ + τ' • Δp) := by fun_prop
+  filter_upwards [hl.continuousAt.tendsto.eventually hTev, hj1] with τ' h1 h2
+  exact ⟨h1, h2⟩
 
 end Nondegenerate
 

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.ODE.Gronwall.Interior
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -73,8 +72,7 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- **A Grönwall barrier.** If `f'' ≤ K |f'|` on `[a, b]` and `f' a ≤ 0`, then `f' b ≤ 0`: the
-derivative `f'` stays below every barrier `ε e^{L (τ - a)}` with `L > K`. -/
+/-- **A Grönwall barrier.** If `f'' ≤ K |f'|` on `[a, b]` and `f' a ≤ 0`, then `f' b ≤ 0`. -/
 theorem le_zero_of_hasDerivAt_le_mul_abs {f' f'' : ℝ → ℝ} {K a b : ℝ} (hab : a ≤ b)
     (hf' : ∀ τ ∈ Icc a b, HasDerivAt f' (f'' τ) τ) (hK : ∀ τ ∈ Icc a b, f'' τ ≤ K * |f' τ|)
     (ha : f' a ≤ 0) : f' b ≤ 0 := by
@@ -100,8 +98,7 @@ theorem le_zero_of_hasDerivAt_le_mul_abs {f' f'' : ℝ → ℝ} {K a b : ℝ} (h
   linarith
 
 /-- **Quasi-concavity from a differential inequality.** A function with `f'' ≤ K |f'|` on `[a, b]`
-stays above the smaller of its values at the endpoints. Otherwise `f'` would be nonpositive at some
-point of `(a, t)` and positive at a later point, which the Grönwall barrier forbids. -/
+stays above the smaller of its values at the endpoints. -/
 theorem min_le_of_hasDerivAt_le_mul_abs {f f' f'' : ℝ → ℝ} {K a b : ℝ}
     (hf : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t)
     (hf' : ∀ t ∈ Icc a b, HasDerivAt f' (f'' t) t)

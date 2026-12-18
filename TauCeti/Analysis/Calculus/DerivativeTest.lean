@@ -291,9 +291,7 @@ theorem eventually_gt_of_deriv_deriv_neg {f : ℝ → ℝ} {x₀ : ℝ} (hf : de
   simpa using eventually_lt_of_deriv_deriv_pos (f := (-f ·)) (by simpa) (by simpa) hc.neg
 
 /-- If `min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀` near `x₀`, for functions that are
-`C²` at `x₀` with the same derivative there, then `min (a'' x₀) (b'' x₀) ≤ v'' x₀`. Otherwise
-`a - v` and `b - v` would
-both have a strict local minimum at `x₀`. -/
+`C²` at `x₀` with the same derivative there, then `min (a'' x₀) (b'' x₀) ≤ v'' x₀`. -/
 theorem min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} {x₀ : ℝ}
     (ha : ContDiffAt ℝ 2 a x₀)
     (hb : ContDiffAt ℝ 2 b x₀) (hv : ContDiffAt ℝ 2 v x₀)
@@ -345,12 +343,14 @@ theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} {x₀ : ℝ} (hg :
     rcases le_total 0 σ with h0 | h0
     · have := h σ h0 (lt_of_abs_lt hσ)
       simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
-      rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [right; left] <;>
-        [rw [← sub_eq_add_neg]; skip] <;> linarith
+      rcases min_le_iff.1 this with h' | h'
+      · exact min_le_of_right_le (by rw [← sub_eq_add_neg]; linarith)
+      · exact min_le_of_left_le (by linarith)
     · have := h (-σ) (neg_nonneg.2 h0) (by rw [abs_lt] at hσ; linarith)
       simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
-      rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [left; right] <;>
-        [rw [show x₀ + σ = x₀ - -σ by ring]; skip] <;> linarith
+      rcases min_le_iff.1 this with h' | h'
+      · exact min_le_of_left_le (by rw [show x₀ + σ = x₀ - -σ by ring]; linarith)
+      · exact min_le_of_right_le (by linarith)
   have hGc' : ContDiffAt ℝ 2 G (-0) := by rwa [neg_zero]
   have key := min_deriv_deriv_le_of_eventually (b := fun σ ↦ G (-σ)) (v := fun _ ↦ G 0) hGc
     (hGc'.comp (f := fun σ : ℝ ↦ -σ) 0 contDiff_neg.contDiffAt) contDiffAt_const

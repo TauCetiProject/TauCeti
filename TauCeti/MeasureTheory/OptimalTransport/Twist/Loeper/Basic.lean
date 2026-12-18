@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.MaTrudingerWang
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -246,7 +244,9 @@ theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
   rw [hG _ (by rwa [abs_neg, abs_of_nonneg hτ]), hG _ (by rwa [abs_of_nonneg hτ]),
     hG _ (by simpa using hδ)] at this
   simp only [zero_sub, zero_add, zero_mul, add_zero] at this ⊢
-  rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [left; right] <;> linarith
+  rcases min_le_iff.1 this with h' | h'
+  · exact min_le_of_left_le (by linarith)
+  · exact min_le_of_right_le (by linarith)
 
 end Necessity
 

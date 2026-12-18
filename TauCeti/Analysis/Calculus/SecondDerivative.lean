@@ -167,9 +167,8 @@ Morse-theoretic definitions that use them.
   quadratic curve with a fixed second coordinate.
 * `ContDiffAt.hasDerivAt_comp_and_fderiv_apply`,
   `ContDiffAt.fderiv_and_second_deriv_comp_of_eventuallyEq_affine`,
-  `ContDiffAt.hasDerivAt_comp_add_smul_and_fderiv_apply`,
-  `TauCeti.deriv_deriv_eq_of_hasDerivAt`: first and second derivatives along twice differentiable
-  curves and lines, and the affine-along-a-curve consequence.
+  `ContDiffAt.hasDerivAt_comp_add_smul_and_fderiv_apply`: first and second derivatives along twice
+  differentiable curves and lines, and the affine-along-a-curve consequence.
 * `TauCeti.fderiv_fderiv_apply_self_eq_zero_of_eventually_eq_add_smul`: a line along which a map
   is affine is isotropic for its second derivative.
 * `ContDiffAt.fderiv_fderiv_restrictScalars_apply`: the second derivative of a map which is `C²`
@@ -1157,14 +1156,6 @@ theorem _root_.ContDiffAt.fderiv_and_second_deriv_comp_of_eventuallyEq_affine {f
     exact hτ.unique (by
       simpa using (((hasDerivAt_id τ).smul_const β).const_add α).congr_of_eventuallyEq hτaff)
   exact ⟨hb.self_of_nhds, hφ'.unique ((hasDerivAt_const t β).congr_of_eventuallyEq hb)⟩
-
-/-- Identify the second derivative of `φ` at `t` from its derivative near `t` and the
-derivative of that function at `t`. -/
-theorem deriv_deriv_eq_of_hasDerivAt {φ φ' : 𝕜 → F} {t : 𝕜} {v : F}
-    (h : ∀ᶠ τ in 𝓝 t, HasDerivAt φ (φ' τ) τ) (h' : HasDerivAt φ' v t) : deriv (deriv φ) t = v := by
-  have hφ : deriv φ =ᶠ[𝓝 t] φ' := h.mono fun τ hτ ↦ hτ.deriv
-  rw [hφ.deriv_eq]
-  exact h'.deriv
 
 /-- The first and second derivatives along the line `τ ↦ w + τ • v` through a point at which
 `f` is twice continuously differentiable. The first derivative formula holds near `t`. -/
