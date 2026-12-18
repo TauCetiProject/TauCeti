@@ -26,6 +26,11 @@ This file defines the analytic cube root `E₄ / η⁸` of the normalized modula
 order-three eta-multiplier character.  The character is proved trivial on the principal
 congruence subgroup of level three; no equality with its kernel is asserted.
 
+The file also constructs its integral `q₃`-Laurent expansion, proves positivity and support in
+degrees `-1 + 3n` with initial coefficients `1, 248, 4124, 34752`, establishes meromorphy at every
+modular cusp, and characterizes the function by holomorphy, character equivariance, and its
+normalized principal part at infinity in `eq_cubeRootJ_of_character_and_principalPart`.
+
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
@@ -298,8 +303,7 @@ theorem summable_norm_formalEuler {q : ℂ} (hq : ‖q‖ < 1 / 2) :
   gcongr
   exact (formalEuler_coeff_norm_le n).trans (by exact_mod_cast partition_card_le_two_pow n)
 
-/-- Evaluating the formal Euler factor on the open unit disc gives its actual normally
-convergent infinite product. -/
+/-- Evaluating the formal Euler factor on the open unit disc gives Euler's infinite product. -/
 theorem evalAt_formalEuler_eq_tprod {q : ℂ} (hq : ‖q‖ < 1) :
     (TauCeti.formalQPochhammerTail (1 : ℂ)).evalAt q =
       ∏' n : ℕ, (1 - q ^ (n + 1)) := by
@@ -389,8 +393,8 @@ theorem cubeRootJ_eq_exp_mul_partitionSeriesAt (τ : ℍ)
   rw [cubeRootJ, heta, div_eq_mul_inv, mul_inv_rev, ← inv_pow, hPinv, hexpInv]
   ring
 
-/-- The actual function `E₄ / η⁸` is the leading cubic branch times the normally
-convergent series of its natural coefficients. -/
+/-- The actual function `E₄ / η⁸` is the leading cubic branch times the series of its natural
+coefficients. -/
 theorem cubeRootJ_eq_exp_mul_tsum (τ : ℍ)
     (hq : ‖cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ))‖ < 1 / 2) :
     cubeRootJ τ = cexp (-(2 * (Real.pi : ℂ) * I * (τ : ℂ) / 3)) *
@@ -399,7 +403,7 @@ theorem cubeRootJ_eq_exp_mul_tsum (τ : ℍ)
   rw [cubeRootJ_eq_exp_mul_partitionSeriesAt τ hq,
     (hasSum_cubeRootJCoeff_qParam τ hq).tsum_eq]
 
-/-- In the cubic local parameter, the actual function is the normally convergent series with
+/-- In the cubic local parameter, the actual function is the series with
 degrees `-1 + 3n`; `cubeRootJQ3Series_coeff` identifies its formal coefficients. -/
 theorem cubeRootJ_eq_tsum_qParam_three (τ : ℍ)
     (hq : ‖cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ))‖ < 1 / 2) :
@@ -800,12 +804,8 @@ private def cubeRootJDifferenceModularForm (G : ℍ → ℂ)
         simpa only [IsBoundedAtImInfty, Filter.BoundedAtFilter, Pi.smul_apply] using
           hGprincipal.const_smul_left (cubeRootJCharacter γ : ℂ) }
 
-/-- The normalized principal part determines the cubic-character function uniquely.
-
-The difference is a weight-zero modular form on `Γ(3)`: character equivariance makes it
-`Γ(3)`-invariant, and its one bounded principal part gives boundedness at every cusp because every
-slash translate is a constant multiple of the same difference.  Native weight-zero constancy then
-makes the difference constant; the nontrivial value of the character at `T` kills that constant. -/
+/-- A holomorphic function with the same `SL(2, ℤ)` character as `cubeRootJ` and whose difference
+from `cubeRootJ` is bounded at `i∞` is equal to `cubeRootJ`. -/
 theorem eq_cubeRootJ_of_character_and_principalPart (G : ℍ → ℂ)
     (hGhol : MDiff G)
     (hGsmul : ∀ (γ : SL(2, ℤ)) (τ : ℍ),
