@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Topology.UnitInterval
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Order.ProjIcc
 
 /-!
@@ -193,6 +194,54 @@ theorem coe_arcPoint {r i : ℕ} (hi : i < r) (a : I) : (arcPoint r i a : ℝ) =
   have hir : (i : ℝ) + 1 ≤ r := by exact_mod_cast hi
   rw [arcPoint, projIcc_of_mem]
   exact ⟨by have := a.property.1; positivity, (div_le_one hr).2 (by linarith [a.property.2])⟩
+
+/-- Distances within one subdivision arc scale by the reciprocal of the number of arcs. -/
+theorem dist_arcPoint {r i : ℕ} (hi : i < r) (a b : I) :
+    dist (arcPoint r i a) (arcPoint r i b) = dist a b / r := by
+  have hr : (0 : ℝ) < r := by exact_mod_cast (Nat.zero_le i).trans_lt hi
+  simp only [Subtype.dist_eq, Real.dist_eq, coe_arcPoint hi, ← sub_div, abs_div,
+    abs_of_pos hr]
+  congr 2
+  ring
+
+section Lipschitz
+
+open scoped NNReal ENNReal BigOperators
+
+/-- The image of a subdivision arc stays within `L / n` of its initial vertex. -/
+theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
+    {n j : ℕ} (hj : j < n) (a : unitInterval) :
+    dist (f (arcPoint n j 0)) (f (arcPoint n j a)) ≤ (L : ℝ) / n := by
+  calc
+    _ ≤ (L : ℝ) * dist (arcPoint n j 0) (arcPoint n j a) := hf.dist_le_mul _ _
+    _ = (L : ℝ) * (dist (0 : unitInterval) a / n) := by rw [unitInterval.dist_arcPoint hj]
+    _ ≤ (L : ℝ) * (1 / (n : ℝ)) := mul_le_mul_of_nonneg_left
+      (div_le_div_of_nonneg_right (by
+        simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg a.property.1] using a.property.2)
+        (Nat.cast_nonneg n)) L.property
+    _ = (L : ℝ) / n := by ring
+
+/-- The sum of the endpoint distances of an equal subdivision is bounded by the Lipschitz
+constant on the unit interval. -/
+theorem _root_.LipschitzWith.sum_edist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
+    (n : ℕ) :
+    (∑ j : Fin n, edist (f (arcPoint n j 0)) (f (arcPoint n j 1))) ≤ (L : ℝ≥0∞) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  calc
+    _ ≤ ∑ _j : Fin n, ENNReal.ofReal ((L : ℝ) / n) := by
+      refine Finset.sum_le_sum fun j _ ↦ ?_
+      rw [edist_dist]
+      exact ENNReal.ofReal_le_ofReal (hf.dist_arcPoint_le j.isLt 1)
+    _ = (L : ℝ≥0∞) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n),
+        mul_div_cancel₀ _ hnr.ne', ENNReal.ofReal_coe_nnreal]
+
+end Lipschitz
 
 @[fun_prop]
 theorem continuous_arcPoint (r i : ℕ) : Continuous (arcPoint r i) := by
