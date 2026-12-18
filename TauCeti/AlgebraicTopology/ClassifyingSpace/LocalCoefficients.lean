@@ -132,7 +132,8 @@ long exact sequences.
 
 ## Main results
 
-* `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
+* `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_def`,
+  `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
   `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_inv_naturality`: the isomorphism is
   natural in the coefficients.
 * `MonoidHom.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
@@ -229,6 +230,16 @@ def classifyingSpaceTwistedHomologyIsoGroupHomology (n : ℕ) :
   IsQuotientCoveringMap.twistedHomologyIsoGroupHomology (E := TopCat.of (universalGSpace G))
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k A n
+
+/-- `classifyingSpaceTwistedHomologyIsoGroupHomology` specializes
+`IsQuotientCoveringMap.twistedHomologyIsoGroupHomology` to
+`isQuotientCoveringMap_classifyingSpaceProj`. -/
+theorem classifyingSpaceTwistedHomologyIsoGroupHomology_def (n : ℕ) :
+    classifyingSpaceTwistedHomologyIsoGroupHomology k A n =
+      IsQuotientCoveringMap.twistedHomologyIsoGroupHomology (E := TopCat.of (universalGSpace G))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj G) k A n :=
+  (rfl)
 
 /-- **The cohomology of the classifying space with local coefficients in a representation is group
 cohomology**: for every group `G` and every representation `A` of `G` over a commutative ring `k`,
