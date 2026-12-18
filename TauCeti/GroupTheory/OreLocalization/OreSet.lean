@@ -76,7 +76,7 @@ noncomputable def oreSetOpOfInvMulMulMem
     (fun s ↦ (hunit (S.equivOp.symm s)).op) (fun s a ↦ by
       obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
       refine ⟨op b, unop_injective ?_⟩
-      rw [unop_mul, unop_mul, IsUnit.unop_coe_inv_op_unit,
+      rw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
         MonoidHom.unop_op_apply_submonoid]
       exact hb.trans (mul_assoc _ _ _))
 
@@ -101,7 +101,7 @@ theorem oreSetOpOfInvMulMulMem_map_unop_oreNum
     unfold oreSetOpOfInvMulMulMem
     apply oreSetOfMulMulInvMem_map_oreNum
   have h' := congrArg unop h
-  rw [unop_mul, unop_mul, IsUnit.unop_coe_inv_op_unit,
+  rw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
         MonoidHom.unop_op_apply_submonoid, ← mul_assoc] at h'
   exact h'
 
