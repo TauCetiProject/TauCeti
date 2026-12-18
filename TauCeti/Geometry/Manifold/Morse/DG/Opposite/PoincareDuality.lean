@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite
@@ -63,6 +63,8 @@ naturally in the DG local system
 * `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityIso_hom_naturality` and
   `TauCeti.IsAdaptedPseudoGradient.dgMorsePoincareDualityHomologyIso_hom_naturality`: the
   isomorphisms are natural in the DG local system.
+* `TauCeti.IsAdaptedPseudoGradient.homologyπ_dgMorsePoincareDualityHomologyIso_hom`: the
+  isomorphism on homology classes.
 
 ## References
 
@@ -170,6 +172,7 @@ theorem twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply
 /-- **Poincaré duality is natural in the coefficients.** For a morphism `φ : 𝓕 ⟶ 𝓖` of DG local
 systems, `dgMorsePoincareDualityIso` commutes with the action of `φ` on the DG Morse complexes of
 `-f` and on the shifted DG Morse cochain complexes of `f`. -/
+@[reassoc]
 theorem dgMorsePoincareDualityIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} (φ : 𝓕 ⟶ 𝓖) :
     ((hX.neg hf).dgMorseComplexFunctor hf.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
@@ -181,10 +184,24 @@ theorem dgMorsePoincareDualityIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y�
         (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓖).hom =
       (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕).hom ≫
         ((hX.dgMorseCochainComplexFunctor hf hdense hθ hc S).map φ)⟦(Module.finrank ℝ E : ℤ)⟧' := by
+  -- The hypotheses of the complex of `-f` are given explicitly: the stated types of the first two
+  -- agree with the expected ones only up to unfolding `Set.equivOfEq`, so `rw` cannot infer them.
+  rw [(hX.neg hf).dgMorseComplexFunctor_map hf.neg
+      (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+        (Set.equivOfEq criticalPoints_neg x) y :
+        Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+      (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+      (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S) φ,
+    dgMorseCochainComplexFunctor_map]
   refine HomologicalComplex.hom_ext _ _ fun k ↦ ModuleCat.hom_ext (LinearMap.ext fun g ↦ ?_)
-  -- Both sides are compared on the underlying families on the critical points of `f`. Each side
-  -- applies the two factors of its composite in turn, the form the component lemmas are stated
-  -- in, up to unfolding the two functors.
+  -- Both sides are compared on the underlying families on the critical points of `f`. The middle
+  -- objects of the two composites are the objects of the two functors, while the components of
+  -- `dgMorsePoincareDualityIso` are stated on `dgMorseComplex` and `dgMorseCochainComplex`. These
+  -- agree only up to unfolding the functors (`dgMorseComplexFunctor_obj`,
+  -- `dgMorseCochainComplexFunctor_obj`), so `rw` and `simp` cannot split the composites with
+  -- `HomologicalComplex.comp_f`. Each side is instead computed in term mode, its second factor
+  -- first, by the component lemmas of `dgMorsePoincareDualityIso` and of the morphisms of twisted
+  -- complexes `TwistingCocycle.twistedCochainComplexMap`.
   refine (twistedCochainComplexXEquiv _ _ 𝓖.isDGRightModule (k + Module.finrank ℝ E)).injective
     (Subtype.ext (((hX.twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_hom_f_apply hf hdense
       hθ hc S 𝓖 k _).trans ?_).trans
@@ -219,9 +236,26 @@ noncomputable def dgMorsePoincareDualityHomologyIso (𝓕 : DGLocalSystem Y y₀
     ((HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftIso
       (Module.finrank ℝ E : ℤ) k _ rfl).app _
 
+/-- **Poincaré duality on homology classes.** `dgMorsePoincareDualityHomologyIso` sends the class of
+a cycle in degree `k` of the DG Morse complex of `-f` to the class of its image under
+`dgMorsePoincareDualityIso`, read as a cycle in degree `n + k` of the DG Morse cochain complex of
+`f` (`CochainComplex.shiftCyclesIso`). -/
+@[reassoc (attr := simp)]
+theorem homologyπ_dgMorsePoincareDualityHomologyIso_hom (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
+    HomologicalComplex.homologyπ _ k ≫
+        (hX.dgMorsePoincareDualityHomologyIso hf hdense hθ hc S 𝓕 k).hom =
+      HomologicalComplex.cyclesMap (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕).hom k ≫
+        ((hX.dgMorseCochainComplex hf hdense hθ hc S 𝓕).shiftCyclesIso (Module.finrank ℝ E) k _
+          rfl).hom ≫
+        HomologicalComplex.homologyπ _ (Module.finrank ℝ E + k) := by
+  rw [dgMorsePoincareDualityHomologyIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyπ_naturality_assoc,
+    CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app]
+
 /-- **Poincaré duality on homology is natural in the coefficients.** For a morphism `φ : 𝓕 ⟶ 𝓖`
 of DG local systems, `dgMorsePoincareDualityHomologyIso` commutes with the maps that `φ` induces on
 the DG Morse homology of `-f` and on the DG Morse cohomology of `f`. -/
+@[reassoc]
 theorem dgMorsePoincareDualityHomologyIso_hom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R}
     (φ : 𝓕 ⟶ 𝓖) (k : ℤ) :
     HomologicalComplex.homologyMap (((hX.neg hf).dgMorseComplexFunctor hf.neg
@@ -237,14 +271,17 @@ theorem dgMorsePoincareDualityHomologyIso_hom_naturality {𝓕 𝓖 : DGLocalSys
           (Module.finrank ℝ E + k) := by
   simp only [dgMorsePoincareDualityHomologyIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
     HomologicalComplex.homologyFunctor_map]
-  -- The composites below are matched up to unfolding the two functors on objects.
+  -- The two composites pass through the DG Morse complexes and the DG Morse cochain complexes,
+  -- while the maps induced by `φ` and the naturality of `shiftIso` are stated at the objects of
+  -- the two functors. These agree only up to unfolding the functors (`dgMorseComplexFunctor_obj`,
+  -- `dgMorseCochainComplexFunctor_obj`), which `rw` and `simp` do not see inside the implicit
+  -- objects of a composite, so the composites are merged and split in term mode.
   refine (HomologicalComplex.homologyMap_comp_assoc _ _ _ _).symm.trans ?_
   rw [dgMorsePoincareDualityIso_hom_naturality]
   refine (HomologicalComplex.homologyMap_comp_assoc _ _ _ _).trans
-    ((congrArg _ ?_).trans (Category.assoc _ _ _).symm)
-  exact (((HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftIso
-    (Module.finrank ℝ E : ℤ) k _ rfl).hom.naturality
-      ((hX.dgMorseCochainComplexFunctor hf hdense hθ hc S).map φ))
+    ((whisker_eq _ ?_).trans (Category.assoc _ _ _).symm)
+  exact CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app _
+    ((hX.dgMorseCochainComplexFunctor hf hdense hθ hc S).map φ) _ k _ rfl
 
 end IsAdaptedPseudoGradient
 
