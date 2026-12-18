@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Branch.Basis
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.ArrowIdeal
-public import TauCeti.RingTheory.Ideal.Quotient.SMul
+public import TauCeti.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.SimpleModule.Socle
 
 /-!
