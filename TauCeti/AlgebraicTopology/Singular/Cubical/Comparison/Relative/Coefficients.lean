@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
-import TauCeti.Algebra.Homology.ModuleCat.Cokernel
 
 /-!
 # Change of coefficients in relative cubical homology
@@ -56,41 +55,6 @@ namespace TopPair
 
 variable {k k' k'' : Type u} [Ring k] [Ring k'] [Ring k''] {P : TopPair.{u}} {n : ℕ}
 
-/-! The lemmas `TopPair.IsCubicalRepresentative.add`, `.sub` and `.smul` are stated for elements
-of the terms of the normalized cubical chain complex; the forms below state them for normalized
-cubical chains, the same type up to unfolding, so that rewriting with the linearity of
-`NormalizedCubicalChain.mapRingHom` applies to their conclusions. -/
-
-private theorem isCubicalRepresentative_add {c c' : NormalizedCubicalChain P.fst k n}
-    {μ μ' : (P.cubicalChainComplex k).homology n} (h : P.IsCubicalRepresentative k c μ)
-    (h' : P.IsCubicalRepresentative k c' μ') : P.IsCubicalRepresentative k (c + c') (μ + μ') :=
-  h.add h'
-
-private theorem isCubicalRepresentative_sub {c c' : NormalizedCubicalChain P.fst k n}
-    {μ μ' : (P.cubicalChainComplex k).homology n} (h : P.IsCubicalRepresentative k c μ)
-    (h' : P.IsCubicalRepresentative k c' μ') : P.IsCubicalRepresentative k (c - c') (μ - μ') :=
-  h.sub h'
-
-private theorem isCubicalRepresentative_smul {c : NormalizedCubicalChain P.fst k n}
-    {μ : (P.cubicalChainComplex k).homology n} (h : P.IsCubicalRepresentative k c μ) (a : k) :
-    P.IsCubicalRepresentative k (a • c) (a • μ) :=
-  h.smul a
-
-/-- The boundary of a chain representing a relative class is a chain of the subspace. -/
-private theorem boundary_mem_range_of_isCubicalRepresentative
-    {c : NormalizedCubicalChain P.fst k (n + 1)} {μ : (P.cubicalChainComplex k).homology (n + 1)}
-    (h : P.IsCubicalRepresentative k c μ) :
-    ∃ a, NormalizedCubicalChain.map k P.map.hom n a =
-      NormalizedCubicalChain.boundary P.fst k n c := by
-  obtain ⟨r, hr, -⟩ := (isCubicalRepresentative_iff c μ).1 h
-  have hd := ConcreteCategory.congr_hom ((P.cubicalChainComplex k).iCycles_d (n + 1) n) r
-  simp only [ConcreteCategory.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at hd
-  have h0 := (HomologicalComplex.cokernel_d_π_f_apply_eq_zero_iff
-    ((normalizedCubicalChainComplex k).map P.map) (n + 1) n c).1 ((congrArg _ hr).trans hd)
-  obtain ⟨a, ha⟩ := h0
-  exact ⟨a, (normalizedCubicalChainComplex_map_f_apply ..).symm.trans
-    (ha.trans (normalizedCubicalChainComplex_obj_d_apply ..))⟩
-
 /-- Change of coefficients carries a chain representing a relative class to a chain representing
 some relative class. -/
 private theorem exists_isCubicalRepresentative_mapRingHom (φ : k →+* k')
@@ -100,38 +64,23 @@ private theorem exists_isCubicalRepresentative_mapRingHom (φ : k →+* k')
   cases n with
   | zero => exact exists_isCubicalRepresentative_of_dim_zero _
   | succ m =>
-    obtain ⟨a, ha⟩ := boundary_mem_range_of_isCubicalRepresentative h
-    refine exists_isCubicalRepresentative_of_d_mem _ ⟨NormalizedCubicalChain.mapRingHom _ φ m a, ?_⟩
-    -- The degree `m + 1 - 1` of the boundary is `m` by definition.
-    exact (normalizedCubicalChainComplex_map_f_apply ..).trans
-      (((NormalizedCubicalChain.mapRingHom_map φ P.map.hom a).symm.trans (congrArg _ ha)).trans
-        ((NormalizedCubicalChain.mapRingHom_boundary φ c).trans
-          (normalizedCubicalChainComplex_obj_d_apply ..).symm))
+    obtain ⟨a, ha⟩ := h.exists_map_eq_boundary
+    refine exists_isCubicalRepresentative_of_map_eq_boundary _
+      (NormalizedCubicalChain.mapRingHom _ φ m a) ?_
+    rw [← NormalizedCubicalChain.mapRingHom_map, ha, NormalizedCubicalChain.mapRingHom_boundary]
 
 /-- Change of coefficients carries a chain representing the zero class to a chain representing the
 zero class: relative boundaries go to relative boundaries. -/
 private theorem IsCubicalRepresentative.mapRingHom_zero (φ : k →+* k')
     {c : NormalizedCubicalChain P.fst k n} (h : P.IsCubicalRepresentative k c 0) :
     P.IsCubicalRepresentative k' (NormalizedCubicalChain.mapRingHom P.fst φ n c) 0 := by
-  obtain ⟨a, b, hb⟩ := h.eq_zero_iff.1 rfl
-  -- Read `a` and `b` as normalized cubical chains.
-  obtain ⟨a, b, hb'⟩ : ∃ (a : NormalizedCubicalChain P.fst k (n + 1))
-      (b : NormalizedCubicalChain P.snd k n),
-      NormalizedCubicalChain.map k P.map.hom n b =
-        c - NormalizedCubicalChain.boundary P.fst k n a :=
-    ⟨a, b, (normalizedCubicalChainComplex_map_f_apply ..).symm.trans
-      (hb.trans (congrArg (c - ·) (normalizedCubicalChainComplex_obj_d_apply ..)))⟩
+  obtain ⟨a, b, hb⟩ := h.eq_zero_iff_exists_map_eq.1 rfl
   obtain ⟨ν, hν⟩ := exists_isCubicalRepresentative_mapRingHom φ h
   -- `φ c` is the boundary of `φ a` up to the chain `φ b` of the subspace.
-  have hc : NormalizedCubicalChain.map k' P.map.hom n (NormalizedCubicalChain.mapRingHom _ φ n b) =
-      NormalizedCubicalChain.mapRingHom P.fst φ n c -
-        NormalizedCubicalChain.boundary P.fst k' n (NormalizedCubicalChain.mapRingHom _ φ (n + 1) a)
-      := by
-    rw [← NormalizedCubicalChain.mapRingHom_map, hb', map_sub,
-      NormalizedCubicalChain.mapRingHom_boundary]
-  obtain rfl := hν.eq_zero_iff.2 ⟨NormalizedCubicalChain.mapRingHom _ φ (n + 1) a,
-    NormalizedCubicalChain.mapRingHom _ φ n b, (normalizedCubicalChainComplex_map_f_apply ..).trans
-      (hc.trans (congrArg (_ - ·) (normalizedCubicalChainComplex_obj_d_apply ..).symm))⟩
+  obtain rfl := hν.eq_zero_iff_exists_map_eq.2 ⟨NormalizedCubicalChain.mapRingHom _ φ (n + 1) a,
+    NormalizedCubicalChain.mapRingHom _ φ n b, by
+      rw [← NormalizedCubicalChain.mapRingHom_map, hb, map_sub,
+        NormalizedCubicalChain.mapRingHom_boundary]⟩
   exact hν
 
 /-- Change of coefficients carries two representatives of the same relative class to
@@ -143,10 +92,9 @@ private theorem IsCubicalRepresentative.mapRingHom_unique (φ : k →+* k')
     (hν : P.IsCubicalRepresentative k' (NormalizedCubicalChain.mapRingHom P.fst φ n c) ν)
     (hν' : P.IsCubicalRepresentative k' (NormalizedCubicalChain.mapRingHom P.fst φ n c') ν') :
     ν = ν' := by
-  have h0 := IsCubicalRepresentative.mapRingHom_zero φ
-    (by simpa only [sub_self] using isCubicalRepresentative_sub h h')
-  rw [map_sub] at h0
-  exact (sub_eq_zero.1 ((isCubicalRepresentative_sub hν hν').unique h0))
+  have h0 := IsCubicalRepresentative.mapRingHom_zero φ (by simpa only [sub_self] using h.sub h')
+  exact sub_eq_zero.1 ((hν.sub hν').unique
+    (map_sub (NormalizedCubicalChain.mapRingHom P.fst φ n) c c' ▸ h0))
 
 variable (P) in
 /-- The value of change of coefficients on a class, through the representative chosen by
@@ -179,18 +127,15 @@ def cubicalHomologyMapRingHom (φ : k →+* k') (n : ℕ) :
   map_add' μ μ' := by
     obtain ⟨c, hc⟩ := exists_isCubicalRepresentative k P μ
     obtain ⟨c', hc'⟩ := exists_isCubicalRepresentative k P μ'
-    refine (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ
-      (isCubicalRepresentative_add hc hc')).unique ?_
-    rw [map_add]
-    exact isCubicalRepresentative_add (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ hc)
-      (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ hc')
+    refine (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ (hc.add hc')).unique ?_
+    exact (map_add (NormalizedCubicalChain.mapRingHom P.fst φ n) c c').symm ▸
+      (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ hc).add
+        (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ hc')
   map_smul' a μ := by
     obtain ⟨c, hc⟩ := exists_isCubicalRepresentative k P μ
-    refine (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ
-      (isCubicalRepresentative_smul hc a)).unique ?_
-    rw [map_smulₛₗ]
-    exact isCubicalRepresentative_smul (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ hc)
-      (φ a)
+    refine (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ (hc.smul a)).unique ?_
+    exact (map_smulₛₗ (NormalizedCubicalChain.mapRingHom P.fst φ n) a c).symm ▸
+      (isCubicalRepresentative_cubicalHomologyMapRingHomFun φ hc).smul (φ a)
 
 /-- **Change of coefficients on representatives.** If the chain `c` represents the relative class
 `μ`, then the chain `φ c`, with coefficients changed along `φ`, represents `φ_* μ`. -/

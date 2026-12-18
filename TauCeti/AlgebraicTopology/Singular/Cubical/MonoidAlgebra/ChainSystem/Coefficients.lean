@@ -29,7 +29,9 @@ with coefficients in `R` to one with coefficients in `R'`.
   (`TauCeti.TwistingChainSystem.mapRingHom`).
 * On `0`-chains, the formal combinations of points, it applies `φ` to the coefficient of each point
   (`TauCeti.NormalizedCubicalChain.zeroEquiv_mapRingHom`, in
-  `TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients`).
+  `TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients`), so the `0`-chains of
+  `S.mapRingHom φ` are those of `S` with coefficients changed along `φ`
+  (`TauCeti.TwistingChainSystem.zeroEquiv_mapRingHom_chain`).
 
 * A chain representing a relative class `μ` goes to a chain representing its image `φ_* μ` under
   change of coefficients in relative cubical homology
@@ -39,10 +41,12 @@ with coefficients in `R` to one with coefficients in `R'`.
 
 With `φ` the map `ℤ →+* R` this turns the twisting chain systems with integral coefficients of
 Morse theory, whose `0`-chains are the signed counts of the rigid trajectories, into chain systems
-over every commutative ring with the same signed counts. Over `𝔽₂` it forgets the signs. Since
-change of coefficients carries integral fundamental classes to fundamental classes
-(`TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`), an integral representing chain system
-of fundamental classes becomes one over every commutative ring.
+over every commutative ring with the same signed counts. Over `𝔽₂` it forgets the signs. Change of
+coefficients carries an integral fundamental class relative to a subspace `B` of a `T₁` space to a
+fundamental class, provided the complement of `B` lies in an open manifold
+(`TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`). So an integral chain system
+representing fundamental classes of such pairs, as the trajectory spaces relative to their
+boundaries, becomes one over every commutative ring.
 
 ## Main definitions
 
@@ -215,6 +219,15 @@ coefficients of its chains. -/
 theorem mapRingHom_chain (S : TwistingChainSystem ind ι R) (φ : R →+* R') (x y : P) :
     (S.mapRingHom φ).chain x y = cubicalChainSumMapRingHom (M x y) φ (S.chain x y) :=
   (rfl)
+
+/-- The `0`-chains of the change of coefficients of a twisting chain system, read as formal
+combinations of points, have the coefficients of those of `S` changed along `φ`. -/
+theorem zeroEquiv_mapRingHom_chain (S : TwistingChainSystem ind ι R) (φ : R →+* R') (x y : P)
+    (w : M x y) :
+    zeroEquiv (M x y) R' ((S.mapRingHom φ).chain x y 0) w =
+      φ (zeroEquiv (M x y) R (S.chain x y 0) w) := by
+  rw [mapRingHom_chain, cubicalChainSumMapRingHom_apply, zeroEquiv_mapRingHom,
+    Finsupp.mapRange_apply]
 
 /-- Change of coefficients along the identity is the identity. -/
 @[simp]

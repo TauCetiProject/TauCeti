@@ -57,6 +57,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`: fundamental classes relative to a
+  subspace, read in local cubical homology.
 * `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a
   subspace are fundamental classes.
 * `TauCeti.isFundamentalClassRel_compl_range_iff`: a fundamental class relative to the complement
@@ -371,6 +373,23 @@ theorem isFundamentalClassRel_iff {X : TopCat.{u}} {B : Set X} {n : ℕ}
       (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) (ModuleCat.of k k) n).hom
         ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤ :=
   Iff.rfl
+
+/-- **Fundamental classes in local cubical homology.** A class `ν` of `Hₙ(X, B; k)` is a
+fundamental class relative to `B` exactly when its image in the local cubical homology
+`Hₙ(X, X ∖ {r}; k)` generates it at every point `r ∉ B`. -/
+theorem isFundamentalClassRel_iff_span_homologyMap_eq_top {X : TopCat.{u}} {B : Set X} {n : ℕ}
+    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel ν ↔ ∀ r (hr : r ∉ B), (k ∙ (HomologicalComplex.homologyMap
+      (TopPair.cubicalChainComplexMap k
+        (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr))) n).hom ν) = ⊤ := by
+  rw [isFundamentalClassRel_iff]
+  refine forall₂_congr fun r hr ↦ ?_
+  -- The comparison isomorphism carries the cubical restriction to the singular one.
+  have e := congr(($(TopPair.singularCubicalHomologyIso_inv_naturality k
+    (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) n)).hom ν)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e
+  rw [← ModuleCat.span_singleton_apply_eq_top_iff
+    (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset ({r}ᶜ : Set X)) n).inv, e]
 
 /-- **Unit multiples of fundamental classes.** A unit multiple `a • ν` of a class `ν` of
 `Hₙ(X, B; k)` is a fundamental class relative to `B` exactly when `ν` is, since `a • ν` and `ν`

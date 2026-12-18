@@ -949,9 +949,8 @@ theorem exists_isRepresenting_of_morseOrientation [Fintype (criticalPoints 𝓘(
         fun _ ↦ by omega).some
     have hj := (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl
     exact (hμ x y hyx).cubicalHomologyMapRingHom finrank_euclideanSpace_fin
-      hj.isOpenEmbedding_subtypeVal Subtype.range_coe _
-  · rw [TwistingChainSystem.mapRingHom_chain, cubicalChainSumMapRingHom_apply,
-      NormalizedCubicalChain.zeroEquiv_mapRingHom, Finsupp.mapRange_apply, hsign, eq_intCast]
+      hj.isOpenEmbedding_subtypeVal Subtype.range_coe.superset _
+  · rw [S.zeroEquiv_mapRingHom_chain, hsign, eq_intCast]
 
 /-- **Twisting chain systems with the signed counts over every commutative ring, in index
 difference at most two.** Under the hypotheses of `exists_isRepresenting_of_morseOrientation`,
@@ -977,9 +976,7 @@ theorem exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign
             (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) := by
   obtain ⟨-, -, S, -, hS⟩ := h.exists_isRepresenting_of_morseOrientation hf hc hdense 𝔬 hind ℤ
   refine ⟨S.mapRingHom (Int.castRingHom R), fun x y hxy w ↦ ?_⟩
-  rw [TwistingChainSystem.mapRingHom_chain, cubicalChainSumMapRingHom_apply,
-    NormalizedCubicalChain.zeroEquiv_mapRingHom, Finsupp.mapRange_apply, hS, Int.cast_id,
-    eq_intCast]
+  rw [S.zeroEquiv_mapRingHom_chain, hS, Int.cast_id, eq_intCast]
 
 end Integral
 

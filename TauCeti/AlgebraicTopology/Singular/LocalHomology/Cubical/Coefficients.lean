@@ -15,11 +15,13 @@ import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 /-!
 # Fundamental classes under change of coefficients
 
-Let `X` be a space and `B ⊆ X` a subspace whose complement is an `n`-manifold. A class `ν` of the
-relative cubical homology `Hₙ(X, B; k)` is a fundamental class relative to `B`
-(`TauCeti.IsFundamentalClassRel`) when it generates the local homology `Hₙ(X, X ∖ {r}; k)` at
-every point `r ∉ B`. This file shows that a ring homomorphism `φ : k →+* k'` carries fundamental
-classes to fundamental classes (`TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`). With
+Let `X` be a `T₁` space and `B ⊆ X` a subspace whose complement is contained in an open
+`n`-manifold, the image of an open embedding into `X` of a space charted on a normed space of
+dimension `n`. A class `ν` of the relative cubical homology `Hₙ(X, B; k)` is a fundamental class
+relative to `B` (`TauCeti.IsFundamentalClassRel`) when it generates the local homology
+`Hₙ(X, X ∖ {r}; k)` at every point `r ∉ B`. This file shows that a ring homomorphism
+`φ : k →+* k'` then carries fundamental classes to fundamental classes
+(`TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`). With
 `φ = ℤ →+* R` this turns the integral fundamental classes of oriented manifolds, for instance of
 compactified trajectory spaces, into fundamental classes over every ring.
 
@@ -32,21 +34,21 @@ the cube off `r`. Its class generates the local homology at `r` over every ring
 (`TauCeti.exists_isCubicalRepresentative_ofCube_span_eq_top`): the chart identifies the local
 homology of `X` at `r` with that of `ℝⁿ` at `0`, where the affine cube represents a unit multiple
 of the generator selected by the standard orientation
-(`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle`). In dimension
+(`TauCeti.span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top`). In dimension
 zero the cube is the point `r`, which is open and closed.
 
 Since change of coefficients sends the class of the cube over `k` to its class over `k'`, and a
-fundamental class over `k` has the class of the cube among its multiples at `r`, the image of the
-fundamental class has the generator over `k'` among its multiples at `r`.
+fundamental class over `k` has the class of the cube among its multiples at `r`
+(`TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`), the image of the fundamental class
+has the generator over `k'` among its multiples at `r`.
 
 ## Main results
 
-* `TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`: fundamental classes relative to a
-  subspace, read in local cubical homology.
 * `TauCeti.exists_isCubicalRepresentative_ofCube_span_eq_top`: at a point of an open `n`-manifold,
   some singular `n`-cube generates the local cubical homology over every ring.
 * `TauCeti.IsFundamentalClassRel.cubicalHomologyMapRingHom`: change of coefficients carries
-  fundamental classes relative to a subspace to fundamental classes.
+  fundamental classes relative to a subspace of a `T₁` space whose complement lies in an open
+  manifold to fundamental classes.
 
 ## References
 
@@ -68,23 +70,6 @@ namespace TauCeti
 
 variable {k k' : Type u} [Ring k] [Ring k']
 
-/-- **Fundamental classes in local cubical homology.** A class `ν` of `Hₙ(X, B; k)` is a
-fundamental class relative to `B` exactly when its image in the local cubical homology
-`Hₙ(X, X ∖ {r}; k)` generates it at every point `r ∉ B`. -/
-theorem isFundamentalClassRel_iff_span_homologyMap_eq_top {X : TopCat.{u}} {B : Set X} {n : ℕ}
-    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
-    IsFundamentalClassRel ν ↔ ∀ r (hr : r ∉ B), (k ∙ (HomologicalComplex.homologyMap
-      (TopPair.cubicalChainComplexMap k
-        (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr))) n).hom ν) = ⊤ := by
-  rw [isFundamentalClassRel_iff]
-  refine forall₂_congr fun r hr ↦ ?_
-  -- The comparison isomorphism carries the cubical restriction to the singular one.
-  have e := congr(($(TopPair.singularCubicalHomologyIso_inv_naturality k
-    (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) n)).hom ν)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e
-  rw [← ModuleCat.span_singleton_apply_eq_top_iff
-    (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset ({r}ᶜ : Set X)) n).inv, e]
-
 /-! ### A cube generating the local homology -/
 
 /-- The affine map `y ↦ 2y - 1` of the cube sends the boundary of the cube off `0`. -/
@@ -95,19 +80,6 @@ private theorem cubeBoundaryPairToComplZero_ne_zero (n : ℕ) {y : ULift.{u} (I^
   have := TopPair.mapsTo_range_map_of_hom (cubeBoundaryPairToComplZero.{u} n)
   rw [TopPair.range_ofSubset_map] at this
   exact fun h ↦ this hy h.symm
-
-/-- The affine cube `y ↦ 2y - 1` of `ℝᵐ⁺¹`, the image of the identity cube of `Iᵐ⁺¹`, generates
-the local homology `Hₘ₊₁(ℝᵐ⁺¹, ℝᵐ⁺¹ ∖ {0}; k)`: it is a unit multiple of the generator selected by
-the standard orientation. -/
-private theorem span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top (m : ℕ) :
-    (k ∙ TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{u} (m + 1)) (ModuleCat.of k k)
-      (m + 1) ((TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} (m + 1)) (m + 1)).inv
-        (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-          (cubeBoundaryPairCycle k m)))) = ⊤ := by
-  rw [singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle,
-    Submodule.span_singleton_smul_eq (isUnit_neg_one.pow _), stdULiftGenerator,
-    ModuleCat.span_singleton_apply_eq_top_iff]
-  exact Ideal.span_singleton_one
 
 /-- **A cube through an open embedding of a neighbourhood of `0` in `ℝᵐ⁺¹` generates the local
 homology at the image of `0`.** Let `W ⊆ ℝᵐ⁺¹` be open, containing the image of the affine cube
@@ -148,38 +120,29 @@ private theorem span_homologyπ_cubicalCycleOfCube_eq_top {X : TopCat.{u}} [T1Sp
     rw [TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
     ext y
     exact (cubeBoundaryPairHom_fst_apply _ hc y).symm)
-  -- Both open embeddings induce isomorphisms of local homology, by excision.
+  -- Both open embeddings induce isomorphisms of local homology, by excision; `ι` and `η` are the
+  -- maps `TauCeti.localHomologyMap` of local homology at `x₀`.
+  let j : C(W, EuclideanSpace ℝ (ULift.{u} (Fin (m + 1)))) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hj : j ⁻¹' {0} ⊆ {x₀} := fun _ hw ↦ Subtype.ext hw
   have : IsIso (TopPair.singularHomologyMap ι (ModuleCat.of k k) (m + 1)) :=
-    TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding _
-      hW.isOpenEmbedding_subtypeVal hι
-      (fun w hw hwx ↦ hw (mem_singleton_iff.2 (congrArg Subtype.val (mem_singleton_iff.1 hwx))))
-      isClosed_singleton.isOpen_compl
-      (by rw [compl_compl, singleton_subset_iff]; exact ⟨x₀, rfl⟩) (m + 1)
+    localHomologyMap_def (ModuleCat.of k k) j hj (m + 1) ▸
+      isIso_localHomologyMap_singleton_of_isOpenEmbedding _ j hW.isOpenEmbedding_subtypeVal rfl hj _
+  have hg₀ : g ⁻¹' {g x₀} ⊆ {x₀} := fun _ hw ↦ hg.injective hw
   have : IsIso (TopPair.singularHomologyMap η (ModuleCat.of k k) (m + 1)) :=
-    TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding _ hg hη
-      (fun w hw hwx ↦ hw (mem_singleton_iff.2 (congrArg g (mem_singleton_iff.1 hwx))))
-      isClosed_singleton.isOpen_compl
-      (by rw [compl_compl, singleton_subset_iff]; exact ⟨x₀, rfl⟩) (m + 1)
-  have hV := span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top (k := k) m
-  rw [← hαι] at hV
-  rw [TopPair.singularHomologyMap_comp, ModuleCat.comp_apply,
+    localHomologyMap_def (ModuleCat.of k k) g hg₀ (m + 1) ▸
+      isIso_localHomologyMap_singleton_of_isOpenEmbedding _ g hg rfl hg₀ _
+  -- The identity cube generates the local homology of `W` at `x₀`: the isomorphism `ι` carries it
+  -- to the affine cube, which generates at `0`.
+  have hV := span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top k m
+  rw [← hαι, TopPair.singularHomologyMap_comp, ModuleCat.comp_apply,
     ModuleCat.span_singleton_apply_eq_top_iff] at hV
+  -- Read in singular homology, the class of the cube `g ∘ A` is the image of the class of the
+  -- identity cube under the isomorphism `η`.
   rw [← ModuleCat.span_singleton_apply_eq_top_iff
     (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset ({g x₀}ᶜ : Set X)) (m + 1)).inv,
     ← homologyMap_cubeBoundaryPairHom_cubeBoundaryPairCycle, ← ModuleCat.comp_apply,
-    TopPair.singularCubicalHomologyIso_inv_naturality, ModuleCat.comp_apply, ← hαη,
-    TopPair.singularHomologyMap_comp, ModuleCat.comp_apply,
-    ModuleCat.span_singleton_apply_eq_top_iff]
-  exact hV
-
-/-- A point of a space charted on a space of dimension zero is open. -/
-private theorem isOpen_singleton_of_finrank_eq_zero {M : Type u} [TopologicalSpace M]
-    {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [ChartedSpace E M] (hn : finrank ℝ E = 0) (q : M) : IsOpen ({q} : Set M) := by
-  have : Subsingleton E := Module.finrank_zero_iff.1 hn
-  convert (chartAt E q).open_source
-  refine Subset.antisymm (singleton_subset_iff.2 (mem_chart_source E q)) fun y hy ↦ ?_
-  exact (chartAt E q).injOn hy (mem_chart_source E q) (Subsingleton.elim _ _)
+    TopPair.singularCubicalHomologyIso_inv_naturality, ← hαη, TopPair.singularHomologyMap_comp]
+  simpa only [ModuleCat.comp_apply, ModuleCat.span_singleton_apply_eq_top_iff] using hV
 
 /-- A chart at `q`, read through a linear identification of the model space with `ℝᵐ⁺¹` and
 scaled, is an open embedding `g` of an open neighbourhood `W` of `0` in `ℝᵐ⁺¹` into `X`, with
@@ -253,8 +216,10 @@ private theorem exists_isCubicalRepresentative_ofCube_span_eq_top_succ {X : TopC
     have := hg.injective ((mem_singleton_iff.1 hyq).trans hg0.symm)
     exact cubeBoundaryPairToComplZero_ne_zero (m + 1) (y := ULift.up y) hy
       (congrArg Subtype.val this).symm
-  refine ⟨_, fun k _ ↦ ⟨_, (TopPair.isCubicalRepresentative_iff _ _).2
-    ⟨TopPair.cubicalCycleOfCube k _ hc, by
+  -- The class is `homologyπ` of the cycle of the cube; the last component of the representative
+  -- states this, with the two coercions of `homologyπ` to a function, so it holds by `rfl`.
+  refine ⟨(g.comp A).comp ⟨ULift.up, continuous_uliftUp⟩, fun k _ ↦ ⟨_,
+    (TopPair.isCubicalRepresentative_iff _ _).2 ⟨TopPair.cubicalCycleOfCube k _ hc, by
       rw [TopPair.iCycles_cubicalCycleOfCube, TopPair.cokernel_π_f_ofCube], rfl⟩,
     span_homologyπ_cubicalCycleOfCube_eq_top hW h0 A (fun _ ↦ rfl) g hg hg0 hc⟩⟩
 
@@ -273,9 +238,10 @@ theorem exists_isCubicalRepresentative_ofCube_span_eq_top {X : TopCat.{u}} [T1Sp
   cases n with
   | zero =>
     -- In dimension zero the point `ι q` is open and closed, and the point cube generates.
+    have : Subsingleton E := Module.finrank_zero_iff.1 hn
+    have : DiscreteTopology M := ChartedSpace.discreteTopology (H := E) M
     have hclopen : IsClopen ({ι q} : Set X) :=
-      ⟨isClosed_singleton, by
-        simpa using hι.isOpenMap _ (isOpen_singleton_of_finrank_eq_zero hn q)⟩
+      ⟨isClosed_singleton, by simpa using hι.isOpenMap _ (isOpen_discrete {q})⟩
     refine ⟨SingularCube.point (ι q), fun k _ ↦ ⟨_, isCubicalRepresentative_ofCube_point k _ _, ?_⟩⟩
     have := isIso_localHomologyPointClass_of_isClopen (ModuleCat.of k k) hclopen
     rw [ModuleCat.span_singleton_apply_eq_top_iff, ModuleCat.span_singleton_apply_eq_top_iff]
@@ -285,8 +251,8 @@ theorem exists_isCubicalRepresentative_ofCube_span_eq_top {X : TopCat.{u}} [T1Sp
 /-! ### Change of coefficients -/
 
 /-- **Change of coefficients carries fundamental classes to fundamental classes.** Let `X` be a
-`T₁` space and `B ⊆ X` a subspace whose complement is the image of an open embedding `ι : M → X`
-of a space charted on a normed space of dimension `n`. If `ν` is a fundamental class of
+`T₁` space and `B ⊆ X` a subspace whose complement is contained in the image of an open embedding
+`ι : M → X` of a space charted on a normed space of dimension `n`. If `ν` is a fundamental class of
 `Hₙ(X, B; k)` relative to `B`, then for every ring homomorphism `φ : k →+* k'` its image
 `φ_* ν` in `Hₙ(X, B; k')` is a fundamental class relative to `B`. For `φ = ℤ →+* R`, the
 integral fundamental class of an oriented manifold relative to its boundary gives its
@@ -294,12 +260,12 @@ fundamental class with coefficients in `R`. -/
 theorem IsFundamentalClassRel.cubicalHomologyMapRingHom {X : TopCat.{u}} [T1Space X]
     {M : Type u} [TopologicalSpace M] {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n) {ι : M → X}
-    (hι : IsOpenEmbedding ι) {B : Set X} (hιB : range ι = Bᶜ) (φ : k →+* k')
+    (hι : IsOpenEmbedding ι) {B : Set X} (hιB : Bᶜ ⊆ range ι) (φ : k →+* k')
     {ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n} (hν : IsFundamentalClassRel ν) :
     IsFundamentalClassRel ((TopPair.ofSubset B).cubicalHomologyMapRingHom φ n ν) := by
   rw [isFundamentalClassRel_iff_span_homologyMap_eq_top] at hν ⊢
   intro r hr
-  obtain ⟨q, rfl⟩ : r ∈ range ι := hιB ▸ hr
+  obtain ⟨q, rfl⟩ := hιB hr
   obtain ⟨c, hc⟩ := exists_isCubicalRepresentative_ofCube_span_eq_top hn hι q
   obtain ⟨γ, hγ, -⟩ := hc k
   obtain ⟨γ', hγ', hspan⟩ := hc k'
