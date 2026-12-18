@@ -351,14 +351,11 @@ private theorem exists_eventually_floerOperator_continuationNecks_preglueEnd_ae_
           funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2]⟩)
       hu huF ((max_le le_rfl (le_max_right R₁ 2)).trans hζ.1.out.le)
   -- For `s ≤ 0` the continuation cylinder solves the Floer equation of `G'_q(t) dt`.
-  have hvF' : EqOn (ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian G q p.2) v) 0 (Iic 0 ×ˢ Icc (0 : ℝ) 1) := fun ζ hζ ↦ by
-    rw [Pi.zero_apply, ← hvF ζ]
-    exact ω.floerOperator_congr_data v rfl rfl
-      (funext fun y ↦ (continuationHomotopy_of_nonpos hζ.1 y).symm)
   obtain ⟨c, hc⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q hG'
     hJe hx hxp (fun ζ hζ ↦ (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
-      (contDiff_positiveEndChart q 1).contDiffAt) hUF hv hvp hvF' hκ hux hdux hvx hdvx
+      (contDiff_positiveEndChart q 1).contDiffAt) hUF hv hvp
+    ((ω.eqOn_floerOperator_of_continuationHomotopy hvF).mono
+      (prod_mono subset_rfl (subset_univ _))) hκ hux hdux hvx hdvx
   refine ⟨c, ?_⟩
   filter_upwards [hc, eventually_ge_atTop (T + 2)] with R ⟨hcont, hbd⟩ hRT
   exact ⟨hcont, hbd, ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet

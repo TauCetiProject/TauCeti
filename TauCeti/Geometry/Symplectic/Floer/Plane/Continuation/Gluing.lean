@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
@@ -174,19 +175,6 @@ private theorem floerOperator_continuationHomotopy_preglueEnd_comp_eq_zero (ω :
     show ζ - (2 * R, 0) = (ζ.1 - 2 * R, ζ.2) by ext <;> simp, ← hvF (ζ.1 - 2 * R, ζ.2)]
   exact ω.floerOperator_congr_data v rfl rfl rfl
 
-/-- **Below the height `0` a continuation cylinder solves the equation of `G`.** A solution of the
-Floer equation of the continuation homotopy from `G` to `H` solves, at the points `ζ` with
-`ζ.1 ≤ 0`, the Floer equation of the cylindrical datum `G(t) dt`. -/
-private theorem eqOn_floerOperator_of_continuationHomotopy (ω : SymplecticForm V)
-    {v : ℝ × ℝ → V}
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy G H) v z = 0) :
-    EqOn (ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ G p.2) v) 0 (Iic 0 ×ˢ Icc (0 : ℝ) 1) := fun ζ hζ ↦ by
-  rw [Pi.zero_apply, ← hvF ζ]
-  exact ω.floerOperator_congr_data v rfl rfl
-    (funext fun y ↦ (continuationHomotopy_of_nonpos hζ.1 y).symm)
-
 /-- **The pre-gluing error with a continuation neck vanishes off the neck.** For
 `R ≥ max (r + 1) 2 + 2`, the Floer operator of the datum with the continuation neck at `2R` along
 the pre-glued plane vanishes at every point of the plane which is not the image under the end lift
@@ -214,16 +202,9 @@ private theorem floerOperator_continuationPerturbation_preglueEnd_eq_zero_of_not
   have hT₁ := le_max_left (r + 1) 2
   have hT₂ := le_max_right (r + 1) 2
   have hR1 : 1 ≤ R := by linarith
-  rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * (R - 1))) with h | h
+  refine eq_zero_of_notMem_image_of_det_mul_norm_sq_le_zero (by linarith) (fun z hlt ↦ ?_)
+    (fun ζ hζR _ ↦ ?_) hz
   · -- Below the neck `w_R` agrees with `u` near `z`, where the datum is the perturbation of `G`.
-    have hlog : Real.log ‖Complex.equivRealProdCLM.symm z‖ < 2 * π * (R - 1) := by
-      rcases (norm_nonneg (Complex.equivRealProdCLM.symm z)).eq_or_lt with h0 | h0
-      · rw [← h0, Real.log_zero]
-        nlinarith [Real.pi_pos]
-      · rwa [Real.log_lt_iff_lt_exp h0]
-    have hlt : (positive.endCoord (Complex.equivRealProdCLM.symm z)).re < R - 1 := by
-      rw [re_endCoord_positive, div_lt_iff₀ Real.two_pi_pos]
-      linarith
     have hle : positive.endSign * (positive.endCoord (Complex.equivRealProdCLM.symm z)).re ≤
         2 * R := by
       rw [endSign_positive, one_mul]
@@ -233,68 +214,19 @@ private theorem floerOperator_continuationPerturbation_preglueEnd_eq_zero_of_not
         (funext fun y ↦ by rw [continuationPerturbation_of_le hle y])
         (funext fun y ↦ by rw [continuationPerturbation_of_le hle y])]
     exact huF z
-  -- Beyond the neck `z = φ ζ` with `ζ.1 > R + 1`.
-  obtain ⟨ζ, hζ1, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (T := max (r + 1) 2)
-    ((Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])).trans_le h)
-  rw [endSign_positive, one_mul] at hζ1
-  have hζR : R + 1 < ζ.1 := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_le_exp] at h
-    have hR' : R - 1 ≤ ζ.1 := le_of_mul_le_mul_left h Real.two_pi_pos
-    exact lt_of_not_ge fun h' ↦ hz ⟨ζ, ⟨⟨hR', h'⟩, hζ2⟩, rfl⟩
-  -- There `w_R ∘ φ` is the translate of `v`, so the frozen datum has no error along it.
+  -- Beyond the neck `w_R ∘ φ` is the translate of `v`, so the frozen datum has no error along it,
+  -- and by the end law the Jacobian times `‖F(w_R)‖²` is at most `0`.
   have hF' := floerOperator_continuationHomotopy_preglueEnd_comp_eq_zero ω (u := u) hxp hvp hvF
     (by linarith) hζR
-  -- Inverting the end law, the Jacobian times `‖F(w_R)‖²` is at most `0`.
   have hKs : ContDiff ℝ 2 (uncurry fun t ↦ continuationHomotopy G H (ζ.1 - 2 * R, t)) :=
     (contDiff_uncurry_continuationHomotopy hGs hHs).comp
       ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)
-  have h := det_mul_norm_floerOperator_continuationPerturbation_sq_le ω (L := 2 * R)
+  refine (det_mul_norm_floerOperator_continuationPerturbation_sq_le ω (L := 2 * R)
     (fun t ↦ continuationHomotopy_add_one hG hH (ζ.1 - 2 * R) t) hKs (fun _ ↦ rfl)
     (by linarith) (hJeq ζ (by linarith))
     ((contDiff_preglueEnd hx hxp hu hv hvp hR1).differentiable one_ne_zero
-      (realChart positive.cylindricalEndLift ζ))
-  rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero] at h
-  have h₀ := le_of_mul_le_mul_left (h.trans_eq (mul_zero _).symm)
-    (det_fderiv_realChart_cylindricalEndLift_pos positive ζ)
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h₀ (sq_nonneg _)))
-
-/-- **The Floer operator of the datum with a continuation neck is continuous on the end.** On the
-part `‖w‖ > exp (2π r)` of the plane, where the structures are the continuous family `J_e(t)` read
-in the end lift, the Floer operator of a `C¹` map for the datum with the continuation neck at `L`,
-which is `C¹` on the whole plane, is continuous. -/
-private theorem continuousOn_floerOperator_continuationPerturbation (ω : SymplecticForm V)
-    (hG : Periodic G 1) (hH : Periodic H 1) (hGs : ContDiff ℝ 2 (uncurry G))
-    (hHs : ContDiff ℝ 2 (uncurry H))
-    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)) (L : ℝ)
-    {w : ℝ × ℝ → V} (hw : ContDiff ℝ 1 w) :
-    ContinuousOn (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ positive.continuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ positive.continuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y
-        Complex.I) w)
-      {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖} := by
-  set Ps : ℝ × ℝ → V → ℝ :=
-    fun z y ↦ positive.continuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y 1
-  set Pt : ℝ × ℝ → V → ℝ :=
-    fun z y ↦ positive.continuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y Complex.I
-  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
-  have hd := hw.continuous_fderiv one_ne_zero
-  have hXs := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (K := Ps)
-    (contDiff_uncurry_continuationPerturbation (p := positive) hG hH (hGs.of_le (by norm_num))
-      (hHs.of_le (by norm_num)) L 1)).continuous
-  have hXt := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (K := Pt)
-    (contDiff_uncurry_continuationPerturbation (p := positive) hG hH (hGs.of_le (by norm_num))
-      (hHs.of_le (by norm_num)) L Complex.I)).continuous
-  -- On the end, `J` is continuous jointly in the domain and the target point.
-  have hJz : ContinuousAt (fun z ↦ (J z (w z)).toLinearMap.toContinuousLinearMap) z :=
-    ((contDiffAt_of_comp_realChart_cylindricalEndLift_eq positive (n := 0)
-      (contDiff_zero.2 hJe) (fun ζ hζ ↦ hJeq ζ (by simpa using hζ)) hz (w z)).continuousAt).comp
-      (f := fun z ↦ (z, w z)) (continuous_id.prodMk hw.continuous).continuousAt
-  rw [funext (ω.floerOperator_def (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)]
-  exact ((hd.clm_apply continuous_const).sub
-    (hXs.comp (continuous_id.prodMk hw.continuous))).continuousAt.add
-    (hJz.clm_apply ((hd.clm_apply continuous_const).sub
-      (hXt.comp (continuous_id.prodMk hw.continuous))).continuousAt)
+      (realChart positive.cylindricalEndLift ζ))).trans_eq ?_
+  rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero]
 
 /-- **The pre-gluing error with a continuation neck on the neck, uniformly in `R`.** Under the
 hypotheses of
@@ -367,34 +299,30 @@ private theorem exists_eventually_floerOperator_continuationPerturbation_preglue
       ((hu.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).differentiable
         one_ne_zero) (s, t)) hux hdux hUF
     (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp
-    (eqOn_floerOperator_of_continuationHomotopy ω hvF)
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
-  refine ⟨(1 + max M 0) * C', ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (T + 2)] with R hR hMR hRT
-  rw [← preglueEnd_eq_preglueEndChart] at hR
+    ((ω.eqOn_floerOperator_of_continuationHomotopy hvF).mono
+      (prod_mono subset_rfl (subset_univ _)))
+  -- On the neck the datum is frozen at a height `ζ.1 - 2R ≤ 0`, where it is `G(t) dt`, so the end
+  -- law bounds the Jacobian of `φ` times `‖F(w_R) ∘ φ‖²`.
+  obtain ⟨c₀, hc₀⟩ := exists_eventually_det_mul_norm_sq_le_of_norm_le hJe hx₁.continuous hxp hvp hκ
+    hux hvx ((hC'.and (eventually_ge_atTop (T + 2))).mono fun R ⟨hR, hRT⟩ ζ hζ ↦ by
+      rw [← preglueEnd_eq_preglueEndChart] at hR
+      exact hR ζ ⟨show T < ζ.1 by linarith [hζ.1.1, hRT], hζ.2⟩
+        (by simp only [mem_Iic]; linarith [hζ.1.2, hRT]))
+    ((eventually_ge_atTop (T + 2)).mono fun R hRT ζ hζ ↦
+      det_mul_norm_floerOperator_continuationPerturbation_sq_le ω (H := H) (L := 2 * R) hG hGs
+        (congrFun (continuationHomotopy_eq_left_of_nonpos (by linarith [hζ.1.2])))
+        (by linarith [hζ.1.1]) (hJeq ζ (by linarith [hζ.1.1]))
+        ((contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)).differentiable one_ne_zero _))
+  refine ⟨c₀, ?_⟩
+  filter_upwards [hc₀, eventually_ge_atTop (T + 2)] with R ⟨hc0, hbd⟩ hRT
   have hw : ContDiff ℝ 1 (preglueEnd x u v R) := contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)
-  have hc0 : 0 ≤ (1 + max M 0) * C' * Real.exp (-(κ * R)) := by
-    have := (norm_nonneg _).trans (hR (R, 0) ⟨show T < R by linarith, by simp⟩
-      (by simp only [mem_Iic]; linarith))
-    rw [mul_assoc]
-    positivity
-  refine ⟨hc0, by linarith, by linarith,
-    continuousOn_floerOperator_continuationPerturbation ω hG hH hGs hHs hJeq hJe (2 * R) hw,
+  exact ⟨hc0, by linarith, by linarith, continuousOn_floerOperator_of_contDiff ω hJeq hJe
+    (contDiff_uncurry_continuationPerturbation (p := positive) hG hH (hGs.of_le (by norm_num))
+      (hHs.of_le (by norm_num)) (2 * R) 1)
+    (contDiff_uncurry_continuationPerturbation (p := positive) hG hH (hGs.of_le (by norm_num))
+      (hHs.of_le (by norm_num)) (2 * R) Complex.I) hw,
     fun z hz ↦ floerOperator_continuationPerturbation_preglueEnd_eq_zero_of_notMem ω hG hH hGs hHs
-      hJeq hx₁ hxp hu huF hv hvp hvF hRT hz, fun ζ hζ ↦ ?_⟩
-  -- On the neck the datum is frozen at a height `ζ.1 - 2R ≤ 0`, where it is `G(t) dt`.
-  have hζT : T < ζ.1 := by linarith [hζ.1.1]
-  have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
-  have hKC (t : ℝ) : continuationHomotopy G H (ζ.1 - 2 * R, t) = G t :=
-    funext fun y ↦ continuationHomotopy_of_nonpos (z := (ζ.1 - 2 * R, t))
-      (by dsimp only; linarith [hζ.1.2]) y
-  refine (det_mul_norm_floerOperator_continuationPerturbation_sq_le ω hG hGs hKC (by linarith)
-    (hJeq ζ (by linarith)) (hw.differentiable one_ne_zero (φ ζ))).trans
-    (pow_le_pow_left₀ (by positivity) ?_ 2)
-  rw [mul_assoc]
-  exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0))
-    (hR ζ ⟨hζT, hζI.2⟩ (by simp only [mem_Iic]; linarith [hζ.1.2])) (norm_nonneg _)
-    (by positivity)
+      hJeq hx₁ hxp hu huF hv hvp hvF hRT hz, hbd⟩
 
 /-- **The pre-gluing error of a PSS plane with a continuation neck, in `Lᵖ`.** Let `G` and `H` be
 jointly `C²` Hamiltonians of period one, and let the structures `J` on the positive PSS plane be,
@@ -466,7 +394,8 @@ metric `ρ |dw|²` and of `v` be bounded. Let `2 < p < ∞`, and let the data sa
 Newton iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` uniformly
 in the position of the neck: `J` is bounded, and the derivatives `J'` of `J` and `G'_R` of the
 zeroth-order term `ρ^(-1/2) G_R` of the datum `K_R` with the continuation neck at `2R` in the
-target point are bounded and Lipschitz in the target point, with constants independent of `R`.
+target point are bounded and Lipschitz in the target point, with constants independent of `R`;
+their continuity, which the Newton iteration also assumes, follows from the regularity of the data.
 Suppose that for every large `R` the linearized operator `D_{w_R} : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)`
 of `K_R` along the pre-glued plane `w_R = preglueEnd x u v R` has a right inverse of norm at most
 `C₁`. Then for every large `R` there is a map `w` of class `C^ℓ` on the plane which solves the
@@ -498,7 +427,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
     (hJℓ : ContDiff ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
-    (hJ'c : Continuous (uncurry J')) (hG'c : ∀ R, Continuous (uncurry (G' R)))
     {CJ : ℝ} {KJ LG MJ NG : ℝ≥0}
     (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
     (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
@@ -535,6 +463,22 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation
   -- For every position of the neck the datum is `C^(ℓ+1)` on the whole plane.
   have hK (R : ℝ) (e : ℂ) := contDiff_uncurry_continuationPerturbation (p := positive) hG hH hGs
     hHs (2 * R) e
+  -- The continuity of the derivatives `J'` and `G'_R` in the target point follows from the
+  -- regularity of the data: they are the derivatives of the `y`-slices of the `C¹` maps `J` and
+  -- `ρ^(-1/2) G_R`.
+  have hJ1 := hJℓ.of_le hℓ'
+  have hJ'c : Continuous (uncurry J') :=
+    (continuous_fderiv_slice_right (f := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      hJ1).congr fun q ↦ (hJ q.1 q.2).fderiv
+  have hG'c (R : ℝ) : Continuous (uncurry (G' R)) := by
+    have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 ((hK R 1).of_le h2)
+      ((hK R Complex.I).of_le h2)
+    exact (((continuous_cylindricalWeight.comp continuous_fst).sqrt.inv₀ fun q ↦
+      (sqrt_pos.2 (isWeight_cylindricalWeight.pos q.1 (mem_univ _))).ne').smul
+        (continuous_fderiv_slice_right hG1)).congr fun q ↦
+      ((ω.hasFDerivAt_floerConformalZerothOrder cylindricalWeight
+        (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique
+          (hG' R q.1 q.2))
   -- The orbit `x` is as regular as `G`, so `w_R` is `C^ℓ`.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hGs hx).of_le le_self_add

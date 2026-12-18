@@ -99,7 +99,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 exponentially as `s → ∞` and `v` as `s → -∞`, uniformly in `t ∈ [0, 1]`, then for every large `R`
 the pre-glued plane read in the end lift stays within `1` of `x` on the neck
 `[R - 1, R + 1] × [0, 1]`, where a continuous family `J_e` is bounded. -/
-theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
+private theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
     (hJe : Continuous (uncurry Je)) {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
     {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
@@ -189,11 +189,13 @@ private theorem memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ 
     ENNReal.toReal_le_of_le_ofReal (by linarith) hle⟩
 
 omit [FiniteDimensional ℝ V] in
-/-- **A function supported on the image of the neck, in `Lᵖ` of the cylindrical metric.** Under
-the hypotheses of the `L²` bound above, with `R ≥ 1`, for `2 ≤ p < ∞` the function `ρ^(-1/2) F`
-lies in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ` of the plane, with norm at most
-`(2 (2π²)^(1 - p/2))^(1/p) c`: on the neck the conformal scale `λ` of `φ` times `‖F ∘ φ‖` is at
-most `c`, and the area factor `λ² ρ ∘ φ` of the cylindrical metric in the end lift is at least
+/-- **A function supported on the image of the neck, in `Lᵖ` of the cylindrical metric.** Let
+`R ≥ 1`, `r < R - 1` and `c ≥ 0`, and let `F` be continuous on the part `‖w‖ > exp (2π r)` of the
+plane, vanish off the image under the end lift `φ` of the neck `[R - 1, R + 1] × [0, 1)`, and let
+the Jacobian of `φ` times `‖F ∘ φ‖²` be at most `c²` on the neck. Then for `2 ≤ p < ∞` the function
+`ρ^(-1/2) F` lies in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ` of the plane, with norm at
+most `(2 (2π²)^(1 - p/2))^(1/p) c`: on the neck the conformal scale `λ` of `φ` times `‖F ∘ φ‖` is
+at most `c`, and the area factor `λ² ρ ∘ φ` of the cylindrical metric in the end lift is at least
 `2π²` where `s ≥ 0`. -/
 theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ → V}
     {r R c : ℝ} (hc : 0 ≤ c) (hrR : r < R - 1) (hR1 : 1 ≤ R)
@@ -232,6 +234,108 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_eq_zero_of_notMem_image {F : ℝ �
     rw [endLiftBandChart_scale, endLiftBandChart_chart, sq_endLiftScale]
     exact (two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift positive
       (by rw [endSign_positive, one_mul]; linarith [hζ.1.1])).trans_eq (mul_comm _ _)
+
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- **A function vanishing below and beyond the neck vanishes off its image.** Let `R > 1`, let `F`
+vanish at the points of the plane of longitudinal coordinate less than `R - 1`, and let the
+Jacobian of the end lift `φ` at `ζ` times `‖F(φ ζ)‖²` be at most `0` whenever `ζ.1 > R + 1` and
+`ζ.2 ∈ [0, 1)`. Then `F` vanishes off the image under `φ` of the neck `[R - 1, R + 1] × [0, 1)`. -/
+theorem eq_zero_of_notMem_image_of_det_mul_norm_sq_le_zero {F : ℝ × ℝ → V} {R : ℝ} (hR : 1 < R)
+    (hlt : ∀ z, (positive.endCoord (Complex.equivRealProdCLM.symm z)).re < R - 1 → F z = 0)
+    (hgt : ∀ ζ : ℝ × ℝ, R + 1 < ζ.1 → ζ.2 ∈ Ico (0 : ℝ) 1 →
+      (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+        ‖F (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤ 0)
+    {z : ℝ × ℝ}
+    (hz : z ∉ realChart positive.cylindricalEndLift '' (Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1)) :
+    F z = 0 := by
+  rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * (R - 1))) with h | h
+  · -- Below the neck the longitudinal coordinate is less than `R - 1`.
+    refine hlt z ?_
+    have hlog : Real.log ‖Complex.equivRealProdCLM.symm z‖ < 2 * π * (R - 1) := by
+      rcases (norm_nonneg (Complex.equivRealProdCLM.symm z)).eq_or_lt with h0 | h0
+      · rw [← h0, Real.log_zero]
+        nlinarith [Real.pi_pos]
+      · rwa [Real.log_lt_iff_lt_exp h0]
+    rw [re_endCoord_positive, div_lt_iff₀ Real.two_pi_pos]
+    linarith
+  -- Beyond the neck `z = φ ζ` with `ζ.1 > R + 1`.
+  obtain ⟨ζ, -, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (T := R - 2)
+    ((Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])).trans_le h)
+  have hζR : R + 1 < ζ.1 := by
+    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_le_exp] at h
+    exact lt_of_not_ge fun h' ↦
+      hz ⟨ζ, ⟨⟨le_of_mul_le_mul_left h Real.two_pi_pos, h'⟩, hζ2⟩, rfl⟩
+  -- Since the Jacobian of `φ` is positive, `‖F(φ ζ)‖² ≤ 0`.
+  have h₀ := le_of_mul_le_mul_left ((hgt ζ hζR hζ2).trans_eq (mul_zero _).symm)
+    (det_fderiv_realChart_cylindricalEndLift_pos positive ζ)
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h₀ (sq_nonneg _)))
+
+/-- **The Floer operator is continuous on the end.** On the part `‖w‖ > exp (2π r)` of the plane,
+where the structures `J` are the continuous family `J_e(t)` read in the end lift, the Floer
+operator of a `C¹` map for perturbation data `(P_s, P_t)` which are `C¹` on the whole plane is
+continuous. -/
+theorem continuousOn_floerOperator_of_contDiff (ω : SymplecticForm V)
+    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    {Ps Pt : ℝ × ℝ → V → ℝ} (hPs : ContDiff ℝ 1 (uncurry Ps)) (hPt : ContDiff ℝ 1 (uncurry Pt))
+    {w : ℝ × ℝ → V} (hw : ContDiff ℝ 1 w) :
+    ContinuousOn (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)
+      {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖} := by
+  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
+  have hd := hw.continuous_fderiv one_ne_zero
+  have hXs := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hPs).continuous
+  have hXt := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hPt).continuous
+  -- On the end, `J` is continuous jointly in the domain and the target point.
+  have hJz : ContinuousAt (fun z ↦ (J z (w z)).toLinearMap.toContinuousLinearMap) z :=
+    ((contDiffAt_of_comp_realChart_cylindricalEndLift_eq positive (n := 0)
+      (contDiff_zero.2 hJe) (fun ζ hζ ↦ hJeq ζ (by simpa using hζ)) hz (w z)).continuousAt).comp
+      (f := fun z ↦ (z, w z)) (continuous_id.prodMk hw.continuous).continuousAt
+  rw [funext (ω.floerOperator_def (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)]
+  exact ((hd.clm_apply continuous_const).sub
+    (hXs.comp (continuous_id.prodMk hw.continuous))).continuousAt.add
+    (hJz.clm_apply ((hd.clm_apply continuous_const).sub
+      (hXt.comp (continuous_id.prodMk hw.continuous))).continuousAt)
+
+/-- **A bound on the neck from a bound by an operator of the end.** Let `u ∘ φ` converge to the
+orbit `x` exponentially as `s → ∞` and `v` as `s → -∞`, uniformly in `t ∈ [0, 1]`, and let `J_e`
+be a continuous family. Suppose that for every large `R`, at every point `ζ` of the neck
+`[R - 1, R + 1] × [0, 1]`, `‖E_R(ζ)‖ ≤ C' e^{-κ R}`, and the Jacobian of the end lift `φ` at `ζ`
+times `‖F_R(φ ζ)‖²` is at most `((1 + ‖J_e(ζ.2, w_R(φ ζ))‖) ‖E_R(ζ)‖)²` for the pre-glued plane
+`w_R = preglueEnd x u v R`. Then there is `c₀` such that for every large `R`, `c₀ e^{-κ R} ≥ 0`
+and the Jacobian of `φ` times `‖F_R ∘ φ‖²` is at most `(c₀ e^{-κ R})²` on
+`[R - 1, R + 1] × [0, 1)`. -/
+theorem exists_eventually_det_mul_norm_sq_le_of_norm_le {Je : ℝ → V → V →L[ℝ] V}
+    (hJe : Continuous (uncurry Je)) {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
+    {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    {F E : ℝ → ℝ × ℝ → V} {C' : ℝ}
+    (hE : ∀ᶠ R in atTop, ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
+      ‖E R ζ‖ ≤ C' * Real.exp (-(κ * R)))
+    (hF : ∀ᶠ R in atTop, ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
+      (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+          ‖F R (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤
+        ((1 + ‖Je ζ.2 (preglueEnd x u v R (realChart positive.cylindricalEndLift ζ))‖) *
+          ‖E R ζ‖) ^ 2) :
+    ∃ c₀, ∀ᶠ R in atTop, 0 ≤ c₀ * Real.exp (-(κ * R)) ∧
+      ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1,
+        (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+          ‖F R (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤
+            (c₀ * Real.exp (-(κ * R))) ^ 2 := by
+  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hxc hxp hvp hκ hux hvx
+  refine ⟨(1 + max M 0) * C', ?_⟩
+  filter_upwards [hE, hF, hM] with R hER hFR hMR
+  have hc0 : 0 ≤ (1 + max M 0) * C' * Real.exp (-(κ * R)) := by
+    have := (norm_nonneg _).trans (hER (R, 0) ⟨⟨by linarith, by linarith⟩, by simp⟩)
+    rw [mul_assoc]
+    positivity
+  refine ⟨hc0, fun ζ hζ ↦ ?_⟩
+  have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
+  refine (hFR ζ hζI).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
+  rw [mul_assoc]
+  exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hER ζ hζI)
+    (norm_nonneg _) (by positivity)
 
 /-! ### Floer data agreeing with the end data on the end
 
@@ -299,40 +403,25 @@ private theorem floerOperator_preglueEnd_eq_zero_of_notMem {x : ℝ → V} (hx :
       (preglueEnd x u v R) z = 0 := by
   have hT₂ := le_max_right (r + 1) 2
   have hR1 : 1 ≤ R := by linarith
-  rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * (R - 1))) with h | h
+  refine eq_zero_of_notMem_image_of_det_mul_norm_sq_le_zero (by linarith) (fun z hlt ↦ ?_)
+    (fun ζ hζR hζ2 ↦ ?_) hz
   · -- Below the neck `w_R` agrees with `u` near `z`, and `F(u) = 0`.
-    have hlog : Real.log ‖Complex.equivRealProdCLM.symm z‖ < 2 * π * (R - 1) := by
-      rcases (norm_nonneg (Complex.equivRealProdCLM.symm z)).eq_or_lt with h0 | h0
-      · rw [← h0, Real.log_zero]
-        nlinarith [Real.pi_pos]
-      · rwa [Real.log_lt_iff_lt_exp h0]
-    have hlt : (positive.endCoord (Complex.equivRealProdCLM.symm z)).re < R - 1 := by
-      rw [re_endCoord, endSign_positive, div_mul_eq_mul_div, one_mul,
-        div_lt_iff₀ Real.two_pi_pos]
-      linarith
     have hwu : preglueEnd x u v R =ᶠ[𝓝 z] u := preglueEnd_eventuallyEq_of_lt hlt
     have h := huF z
     rw [floerOperator_def] at h
     simpa only [floerOperator_def, hwu.fderiv_eq, hwu.eq_of_nhds] using h
-  -- Beyond the neck `z = φ ζ`, and the Floer operator of the end data along `w_R ∘ φ` vanishes
-  -- at `ζ`.
-  obtain ⟨ζ, hζ1, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (T := max (r + 1) 2)
-    ((Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])).trans_le h)
-  rw [endSign_positive, one_mul] at hζ1
-  have hN : ζ.1 ∉ Icc (R - 1) (R + 1) := fun hN ↦ hz ⟨ζ, ⟨hN, hζ2⟩, rfl⟩
+  -- Beyond the neck the Floer operator of the end data along `w_R ∘ φ` vanishes at `ζ`, so by the
+  -- inverted transformation law the Jacobian times `‖F(w_R)‖²` is at most `0`.
+  have hζT : max (r + 1) 2 ≤ ζ.1 := by linarith
   have hF' := ω.floerOperator_preglueEndChart_comp_eq_zero isEndChart_realChart_positive
     (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) H hR1 hxp hvp
     (fun _ hζ' _ ↦ floerOperator_comp_realChart_eq_zero_of_max_le ω hH hHs hJeq hK hζ'
-      (hu.differentiable one_ne_zero _) (huF _)) hvF hζ1.le (Ico_subset_Icc_self hζ2) hN
+      (hu.differentiable one_ne_zero _) (huF _)) hvF hζT (Ico_subset_Icc_self hζ2)
+    fun hN ↦ by linarith [hN.2]
   rw [← preglueEnd_eq_preglueEndChart] at hF'
-  -- Inverting the transformation law, the Jacobian times `‖F(w_R)‖²` is at most `0`.
-  have h := det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζ1.le
-    ((contDiff_preglueEnd hx hxp hu hv hvp hR1).differentiable one_ne_zero
-      (realChart positive.cylindricalEndLift ζ))
-  rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero] at h
-  have h₀ := le_of_mul_le_mul_left (h.trans_eq (mul_zero _).symm)
-    (det_fderiv_realChart_cylindricalEndLift_pos positive ζ)
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h₀ (sq_nonneg _)))
+  refine (det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζT
+    ((contDiff_preglueEnd hx hxp hu hv hvp hR1).differentiable one_ne_zero _)).trans_eq ?_
+  rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero]
 
 /-- **The Floer operator is continuous on the end.** On the part `‖w‖ > exp (2π r)` of the plane,
 where the structures are the continuous family `J_e(t)` read in the end lift and the data are the
@@ -353,23 +442,10 @@ private theorem continuousOn_floerOperator
     obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
     obtain ⟨hKs, hKt⟩ := hK ζ (by simpa using hζ)
     simp only [floerOperator_def, hKs, hKt, Ps, Pt]
-  refine ContinuousOn.congr (fun z hz ↦ ContinuousAt.continuousWithinAt ?_) hFG.symm
-  have hd := hw.continuous_fderiv one_ne_zero
-  have hXs := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (K := Ps)
-    (contDiff_uncurry_perturbation (p := positive) hH (hHs.of_le (by norm_num)) 1)).continuous
-  have hXt := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (K := Pt)
-    (contDiff_uncurry_perturbation (p := positive) hH (hHs.of_le (by norm_num))
-      Complex.I)).continuous
-  -- On the end, `J` is continuous jointly in the domain and the target point.
-  have hJz : ContinuousAt (fun z ↦ (J z (w z)).toLinearMap.toContinuousLinearMap) z :=
-    ((contDiffAt_of_comp_realChart_cylindricalEndLift_eq positive (n := 0)
-      (contDiff_zero.2 hJe) (fun ζ hζ ↦ hJeq ζ (by simpa using hζ)) hz (w z)).continuousAt).comp
-      (f := fun z ↦ (z, w z)) (continuous_id.prodMk hw.continuous).continuousAt
-  rw [funext (ω.floerOperator_def (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)]
-  exact ((hd.clm_apply continuous_const).sub
-    (hXs.comp (continuous_id.prodMk hw.continuous))).continuousAt.add
-    (hJz.clm_apply ((hd.clm_apply continuous_const).sub
-      (hXt.comp (continuous_id.prodMk hw.continuous))).continuousAt)
+  exact (continuousOn_floerOperator_of_contDiff ω hJeq hJe
+    (contDiff_uncurry_perturbation (p := positive) hH (hHs.of_le (by norm_num)) 1)
+    (contDiff_uncurry_perturbation (p := positive) hH (hHs.of_le (by norm_num)) Complex.I)
+    hw).congr hFG.symm
 
 /-- **The pre-gluing error on the neck, uniformly in `R`.** Under the hypotheses of
 `exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le`, there is `c₀` such that for every
@@ -426,25 +502,23 @@ private theorem exists_eventually_floerOperator_preglueEnd_bound
       ((hu.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).differentiable
         one_ne_zero) (s, t)) hux hdux hUF
     (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero (s, t)) hvx hdvx hvp fun z _ ↦ hvF z
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp hvp hκ hux hvx
-  refine ⟨(1 + max M 0) * C', ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (T + 2)] with R hR hMR hRT
+  -- On the neck the inverted transformation law bounds the Jacobian of `φ` times `‖F(w_R) ∘ φ‖²`.
+  obtain ⟨c₀, hc₀⟩ := exists_eventually_det_mul_norm_sq_le_of_norm_le hJe hx₁.continuous hxp hvp hκ
+    hux hvx (F := fun R ↦ ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      Ks Kt (preglueEnd x u v R))
+    (E := fun R ↦ ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+      (preglueEnd x u v R ∘ φ))
+    ((hC'.and (eventually_ge_atTop (T + 2))).mono fun R ⟨hR, hRT⟩ ζ hζ ↦
+      hR ζ ⟨show T < ζ.1 by linarith [hζ.1.1, hRT], hζ.2⟩)
+    ((eventually_ge_atTop (T + 2)).mono fun R hRT ζ hζ ↦
+      det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK (by linarith [hζ.1.1])
+        ((contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)).differentiable one_ne_zero _))
+  refine ⟨c₀, ?_⟩
+  filter_upwards [hc₀, eventually_ge_atTop (T + 2)] with R ⟨hc0, hbd⟩ hRT
   have hw : ContDiff ℝ 1 (preglueEnd x u v R) := contDiff_preglueEnd hx₁ hxp hu hv hvp (by linarith)
-  have hc0 : 0 ≤ (1 + max M 0) * C' * Real.exp (-(κ * R)) := by
-    have := (norm_nonneg _).trans (hR (R, 0) ⟨show T < R by linarith, by simp⟩)
-    rw [mul_assoc]
-    positivity
-  refine ⟨hc0, by linarith, continuousOn_floerOperator ω hH hHs hJeq hK hJe hw,
+  exact ⟨hc0, by linarith, continuousOn_floerOperator ω hH hHs hJeq hK hJe hw,
     fun z hz ↦ floerOperator_preglueEnd_eq_zero_of_notMem ω hH hHs hJeq hK hx₁ hxp hu huF hv hvp
-      hvF hRT hz, fun ζ hζ ↦ ?_⟩
-  -- On the neck, the Jacobian of `φ` times `‖F(w_R) ∘ φ‖²` is at most `c²`.
-  have hζT : T < ζ.1 := by linarith [hζ.1.1]
-  have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
-  refine (det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζT.le
-    (hw.differentiable one_ne_zero (φ ζ))).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
-  rw [mul_assoc]
-  exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hR ζ ⟨hζT, hζI.2⟩)
-    (norm_nonneg _) (by positivity)
+      hvF hRT hz, hbd⟩
 
 /-- **The pre-gluing error of a PSS plane in `L²`.** Let `H` be a jointly `C²` Hamiltonian of
 period one, and let `(J, K_s, K_t)` be Floer data on the positive PSS plane which, beyond the height
