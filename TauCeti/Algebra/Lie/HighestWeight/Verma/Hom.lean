@@ -73,7 +73,7 @@ omit [LieModule K L N] in
 which generates `M(lam)`. -/
 theorem hom_ext {φ ψ : VermaModule b lam →ₗ⁅K,L⁆ N}
     (h : φ (vermaGenerator b lam) = ψ (vermaGenerator b lam)) : φ = ψ :=
-  LieModuleHom.ext_of_lieSpan_eq_top (lieSpan_cyclicGenerator_eq_top _)
+  LieModuleHom.ext_of_lieSpan_eq_top (lieSpan_vermaGenerator_eq_top b lam)
     (Set.eqOn_singleton.mpr h)
 
 variable (b lam) in
@@ -94,7 +94,7 @@ theorem lift_apply_vermaGenerator (v : N) (hcartan : ∀ x : H, ⁅(x : L), v⁆
 theorem range_lift (v : N) (hcartan : ∀ x : H, ⁅(x : L), v⁆ = lam x • v)
     (hpos : ∀ x ∈ positiveNilradical H b, ⁅x, v⁆ = 0) :
     (lift b lam v hcartan hpos).range = LieSubmodule.lieSpan K L {v} := by
-  rw [← LieModuleHom.map_top, ← lieSpan_cyclicGenerator_eq_top (vermaIdeal b lam),
+  rw [← LieModuleHom.map_top, ← lieSpan_vermaGenerator_eq_top b lam,
     LieSubmodule.map_lieSpan, Set.image_singleton]
   simp
 
