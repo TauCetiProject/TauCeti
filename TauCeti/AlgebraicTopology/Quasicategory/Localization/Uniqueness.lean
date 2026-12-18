@@ -97,18 +97,11 @@ theorem isCategoricalEquivalence_of_isEquivalence [Quasicategory D] [Quasicatego
     QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨E, inferInstance⟩)
       (ObjectProperty.homMk g) := by
   obtain ⟨h, β, hβ⟩ := hf'.exists_factorization_up_to_equivalence f hf.isEquivalence_map
-  have hgh := nonempty_iso_comp_id_of_isEquivalence hf α hα β hβ
-  have hhg := nonempty_iso_comp_id_of_isEquivalence hf' β hβ α hα
-  let X : QCat := ⟨D, inferInstance⟩
-  let Y : QCat := ⟨E, inferInstance⟩
-  let g' : X ⟶ Y := ObjectProperty.homMk g
-  let h' : Y ⟶ X := ObjectProperty.homMk h
-  obtain ⟨η, hη⟩ := HomotopyCategory.nonempty_iso_mk_iff.1 hgh
-  obtain ⟨ε, hε⟩ := HomotopyCategory.nonempty_iso_mk_iff.1 hhg
-  have η' := QCat.nonempty_iso_of_isEquivalence (f := g' ≫ h') (g := 𝟙 X) (α := η) hη
-  have ε' := QCat.nonempty_iso_of_isEquivalence (f := h' ≫ g') (g := 𝟙 Y) (α := ε) hε
-  exact (QCat.isCategoricalEquivalence_iff_exists_equivalence _).2
-    ⟨.mkOfAdjointifyCounit η'.some.symm ε'.some, rfl⟩
+  obtain ⟨η, hη⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
+    (nonempty_iso_comp_id_of_isEquivalence hf α hα β hβ)
+  obtain ⟨ε, hε⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
+    (nonempty_iso_comp_id_of_isEquivalence hf' β hβ α hα)
+  exact QCat.isCategoricalEquivalence_of_isEquivalence_comp (ObjectProperty.homMk h) hη hε
 
 /-- Any two localizations of the same simplicial set at the same marking, with quasicategory
 targets, are related by a categorical equivalence compatible with the localization maps up to
