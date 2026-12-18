@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
@@ -16,6 +16,10 @@ on the values of the tests, precomposition by its inverse turns ordinary unit te
 unit tests for the comass. The transformed distribution has the same regional masses as
 the original distribution in that comass. When the distribution has locally finite mass,
 the ordinary mass measure of its transport agrees with the comass regional mass on open sets.
+
+Adapted from Riccardo Brasca's `VariableComassMeasure.lean` in ColdingMinicozziTheory
+at commit `ba6f65bfe13f`:
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 -/
 
 public section

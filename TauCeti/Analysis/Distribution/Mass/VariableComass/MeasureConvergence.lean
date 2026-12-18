@@ -22,8 +22,9 @@ factors tend to one,
 vague convergence of the reference mass measures implies vague convergence of the varying
 comass mass measures.
 
-Adapted from Riccardo Brasca's
-[ColdingMinicozziTheory varying-comass measure convergence formalization](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/ba6f65bfe13fcd3a36b3510892e53e6cead49d4f/ForTauCeti/Analysis/Distribution/Mass/VariableComassMeasureConvergence.lean).
+Adapted from Riccardo Brasca's `VariableComassMeasureConvergence.lean` in ColdingMinicozziTheory
+at commit `ba6f65bfe13f`:
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 -/
 
 public noncomputable section
@@ -45,9 +46,10 @@ private theorem restrict_massMeasures_le_smul_of_isOpen (T : Test →L[ℝ] ℝ)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {U : Set E} (hU : IsOpen U) {c : ℝ≥0} (hc : 0 < c)
     (hcomp : ∀ x ∈ U, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
-    let A : Set Ω := Subtype.val ⁻¹' U
-    (massMeasureOfLinearEquivField B hB' T).restrict A ≤ c • (massMeasure T).restrict A ∧
-      (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
+    (massMeasureOfLinearEquivField B hB' T).restrict (Subtype.val ⁻¹' U) ≤
+      c • (massMeasure T).restrict (Subtype.val ⁻¹' U) ∧
+    (massMeasure T).restrict (Subtype.val ⁻¹' U) ≤
+      c • (massMeasureOfLinearEquivField B hB' T).restrict (Subtype.val ⁻¹' U) := by
   by_cases hT : HasLocallyFiniteMass T
   swap
   · have hT' : ¬ HasLocallyFiniteMass (comapLinearEquivField B hB' T) :=

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
@@ -19,6 +19,10 @@ forms, a change-of-frame bound for the pulled-back operator norm can supply the 
 comparison needed by `Distribution.localMassWithComass_le_mul`. Smooth fields of linear
 equivalences also transport distributions so that reference local masses equal the original
 comass local masses; this transport preserves and reflects locally finite mass.
+
+The transport arguments are adapted from Riccardo Brasca's `VariableComassMeasure.lean`
+in ColdingMinicozziTheory at commit `ba6f65bfe13f`:
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 
 ## References
 
@@ -105,7 +109,7 @@ def comapLinearEquivField (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) :
     comapLinearEquivField (fun x ↦ (B x).symm)
-      (by simpa only [ContinuousLinearEquiv.symm_symm] using hB)
+      (TauCeti.contDiffOn_symm_symm_toContinuousLinearMap B hB)
       (comapLinearEquivField B hB' T) = T := by
   ext φ
   simp only [comapLinearEquivField_apply, ContinuousLinearEquiv.symm_symm,
@@ -184,6 +188,6 @@ theorem hasLocallyFiniteMass_comapLinearEquivField_iff [CompleteSpace F] [Comple
   have hB := TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
   simpa only [comapLinearEquivField_symm_comapLinearEquivField B hB hB' T] using
     h.comapLinearEquivField (fun x ↦ (B x).symm)
-      (by simpa only [ContinuousLinearEquiv.symm_symm] using hB)
+      (TauCeti.contDiffOn_symm_symm_toContinuousLinearMap B hB)
 
 end Distribution

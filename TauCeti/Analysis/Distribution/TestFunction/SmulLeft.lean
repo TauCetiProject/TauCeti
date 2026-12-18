@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 
@@ -353,7 +354,8 @@ theorem tsupport_applyFieldCLM_subset (A : E → F →L[ℝ] G) (hA : ContDiffOn
     applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB
       (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) = φ := by
   simpa only [ContinuousLinearEquiv.symm_symm] using
-    applyFieldCLM_symm_applyFieldCLM (fun x ↦ (B x).symm) hB' hB φ
+    applyFieldCLM_symm_applyFieldCLM (fun x ↦ (B x).symm) hB'
+      (TauCeti.contDiffOn_symm_symm_toContinuousLinearMap B hB) φ
 
 variable {f g : E → ℝ}
 
