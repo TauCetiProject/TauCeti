@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Basic
+import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
 
 /-!
 # Vector-valued noise on the Boolean cube
@@ -17,8 +18,11 @@ by scalar noise applied to the norms. Consequently it contracts every finite `L�
 with `p ≥ 1`, as well as the supremum norm. The real scalar action also covers complex
 normed spaces by restriction of scalars; completeness is unnecessary.
 
-These facts provide the vector-valued operator and pointwise domination used to transfer
-scalar hypercontractive estimates to vector-valued functions.
+The same domination transfers the scalar hypercontractive inequality: for `p ≤ q` with `1 < q`
+and `ρ ^ 2 * (q - 1) ≤ p - 1`, vector noise maps `Lᵖ` into `L^q` contractively
+(`cubeNorm_norm_cubeNoise_le_of_sq_mul_le`). Sums `∑ i, walsh {i} x • y i` of degree one are
+eigenfunctions with eigenvalue `ρ` (`cubeNoise_sum_walsh_singleton_smul`), which turns
+hypercontractivity into moment comparisons for Rademacher sums.
 
 ## References
 
@@ -126,6 +130,15 @@ theorem cubeNoise_neg_left (ρ : ℝ) (f : (ι → ZMod 2) → E) (x : ι → ZM
   ext S
   simp [S.eq_empty_of_isEmpty]
 
+/-- Sums of degree one are eigenfunctions of vector noise with eigenvalue `ρ`. -/
+@[simp] theorem cubeNoise_sum_walsh_singleton_smul (ρ : ℝ) (y : ι → E) :
+    cubeNoise ρ (fun x ↦ ∑ i, walsh {i} x • y i) = fun x ↦ ρ • ∑ i, walsh {i} x • y i := by
+  have h : (fun x ↦ ∑ i, walsh {i} x • y i) = ∑ i, fun x ↦ walsh {i} x • y i := by
+    ext x
+    simp [Finset.sum_apply]
+  ext x
+  simp [h, map_sum, Finset.sum_apply, smul_sum, smul_comm ρ]
+
 end Algebra
 
 section Norm
@@ -162,6 +175,21 @@ theorem cubeNorm_norm_cubeNoise_le {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 ≤ p
     (cubeNorm_noise_le_of_abs_le_one hρ hp (fun x ↦ ‖f x‖))
   exact (abs_of_nonneg (norm_nonneg _)).le.trans
     ((norm_cubeNoise_le hρ f x).trans (le_abs_self _))
+
+/-- **Hypercontractivity of vector-valued Boolean noise.** For `p ≤ q` with `1 < q` and
+`ρ ^ 2 * (q - 1) ≤ p - 1`, vector noise does not increase norms from `Lᵖ` to `L^q` for
+functions with values in any real seminormed space, with the same threshold as the scalar
+inequality `cubeNorm_noise_le`. -/
+theorem cubeNorm_norm_cubeNoise_le_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
+    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (f : (ι → ZMod 2) → E) :
+    cubeNorm q (fun x ↦ ‖cubeNoise ρ f x‖) ≤ cubeNorm p (fun x ↦ ‖f x‖) := by
+  have hρ₁ : |ρ| ≤ 1 := by
+    rw [← sq_le_one_iff_abs_le_one]
+    nlinarith
+  refine (cubeNorm_mono (by linarith) fun x ↦ ?_).trans
+    (cubeNorm_noise_le hpq hq hρ fun x ↦ ‖f x‖)
+  exact (abs_of_nonneg (norm_nonneg _)).le.trans
+    ((norm_cubeNoise_le hρ₁ f x).trans (le_abs_self _))
 
 end Norm
 
