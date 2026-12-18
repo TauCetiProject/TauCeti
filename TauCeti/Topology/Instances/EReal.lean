@@ -39,6 +39,8 @@ semicontinuity lemmas for `EReal`-valued families:
   limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `LowerSemicontinuousOn.exists_forall_coe_le`: an extended-real function lower semicontinuous on
+  a compact set and never `⊥` there has a real lower bound there.
 -/
 
 public section
@@ -234,3 +236,14 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
     simp [h] at hy
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
+
+/-- An extended-real function lower semicontinuous on a compact set and never `⊥` there is
+bounded below there by a real constant. -/
+theorem LowerSemicontinuousOn.exists_forall_coe_le {X : Type*} [TopologicalSpace X]
+    {f : X → EReal} {K : Set X} (hK : IsCompact K) (hf : LowerSemicontinuousOn f K)
+    (hbot : ∀ x ∈ K, f x ≠ ⊥) : ∃ c : ℝ, ∀ x ∈ K, (c : EReal) ≤ f x := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, fun _ hx ↦ hx.elim⟩
+  obtain ⟨a, ha, hmin⟩ := hf.exists_isMinOn hne hK
+  obtain ⟨c, -, hc⟩ := EReal.exists_between_coe_real (bot_lt_iff_ne_bot.2 (hbot a ha))
+  exact ⟨c, fun x hx ↦ hc.le.trans (hmin hx)⟩

@@ -27,6 +27,11 @@ point rules out entire components of poles.
 * `IsSuperharmonicOn.lscRegularization_iInf` gives the superharmonic lower envelope of a
   nonempty family locally uniformly bounded below. This is the operation used in balayage,
   where the raw infimum may fail to be lower semicontinuous.
+* `IsSuperharmonicOn.locallyIntegrableOn` and `IsSuperharmonicOn.ae_ne_top`: on an open set a
+  superharmonic function has locally integrable real part and its poles form a null set.
+  Consequently its ball means are ordinary Lebesgue averages
+  (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`), so it satisfies the super-mean-value
+  inequality for those averages (`IsSuperharmonicOn.setAverage_toReal_le`).
 
 The definition and the order operations make sense for general metric measure spaces.
 For lower envelopes we use translation invariance of Haar measure to move ball means
@@ -176,6 +181,103 @@ theorem IsSuperharmonicOn.of_tendsto_of_monotone {ι : Type*} [Preorder ι]
     exact ⟨y, hy, ne_of_eq_of_ne (heq (connectedComponentIn_subset Ω x hy)) h⟩
 
 end Metric
+
+section Integrability
+
+/-! ### Local integrability -/
+
+variable {E : Type*} [MetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] [ProperSpace E]
+  {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Set E} {s : E → EReal} {x : E} {r : ℝ}
+
+/-- On a ball whose closure lies in the domain and whose centre is not a pole, a superharmonic
+function is finite almost everywhere and has integrable real part. -/
+private theorem IsSuperharmonicOn.integrableOn_and_ae_ne_top_of_ne_top
+    (hs : IsSuperharmonicOn s Ω μ) (hr : 0 < r) (hsub : closedBall x r ⊆ Ω) (hx : s x ≠ ⊤) :
+    IntegrableOn (fun y ↦ (s y).toReal) (ball x r) μ ∧ ∀ᵐ y ∂μ.restrict (ball x r), s y ≠ ⊤ := by
+  have hlsc := hs.lowerSemicontinuousOn.mono hsub
+  have hbot y (hy : y ∈ closedBall x r) := hs.ne_bot y (hsub hy)
+  have hmean := ne_top_of_le_ne_top hx (hs.ballMean_le hr hsub)
+  exact ⟨hlsc.integrableOn_toReal_of_ballMean_ne_top hbot hmean,
+    hlsc.ae_ne_top_of_ballMean_ne_top hbot hmean⟩
+
+variable [μ.IsOpenPosMeasure]
+
+/-- Every point of an open domain lies in a ball whose closure lies in the domain and whose
+centre is not a pole of the superharmonic function. -/
+private theorem IsSuperharmonicOn.exists_mem_ball_ne_top (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : IsOpen Ω) (hx : x ∈ Ω) :
+    ∃ z ρ, 0 < ρ ∧ closedBall z ρ ⊆ Ω ∧ s z ≠ ⊤ ∧ x ∈ ball z ρ := by
+  -- The set of such points is open, and it is closed in each connected component of `Ω`,
+  -- because a ball around a point of it contains points that are not poles.
+  set G := {y | ∃ z ρ, 0 < ρ ∧ closedBall z ρ ⊆ Ω ∧ s z ≠ ⊤ ∧ y ∈ ball z ρ}
+  have hG : IsOpen G := isOpen_iff_mem_nhds.2 fun y ⟨z, ρ, hρ, hsub, hz, hy⟩ ↦
+    mem_of_superset (isOpen_ball.mem_nhds hy) fun w hw ↦ ⟨z, ρ, hρ, hsub, hz, hw⟩
+  have hball {y : E} (hy : y ∈ Ω) : ∃ ε > 0, closedBall y ε ⊆ Ω :=
+    nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hy)
+  obtain ⟨y, hyC, hy⟩ := hs.exists_ne_top x hx
+  obtain ⟨ρ, hρ, hρsub⟩ := hball (connectedComponentIn_subset Ω x hyC)
+  refine isPreconnected_connectedComponentIn.subset_of_closure_inter_subset hG
+    ⟨y, hyC, y, ρ, hρ, hρsub, hy, mem_ball_self hρ⟩ ?_ (mem_connectedComponentIn hx)
+  rintro w ⟨hwG, hwC⟩
+  obtain ⟨ε, hε, hεsub⟩ := hball (connectedComponentIn_subset Ω x hwC)
+  obtain ⟨v, ⟨z, ρ', hρ', hsub', hz, hvz⟩, hv⟩ :=
+    Metric.mem_closure_iff.1 hwG (ε / 2) (by positivity)
+  -- Some point of `ball z ρ' ∩ ball w (ε / 2)` is not a pole.
+  set V := ball z ρ' ∩ ball w (ε / 2)
+  have hV : μ.restrict V ≠ 0 := by
+    rw [Ne, Measure.restrict_eq_zero]
+    exact (isOpen_ball.inter isOpen_ball).measure_ne_zero μ ⟨v, hvz, mem_ball_comm.1 hv⟩
+  have := ae_neBot.2 hV
+  obtain ⟨u, hu, huV⟩ := ((ae_restrict_of_ae_restrict_of_subset (inter_subset_left : V ⊆ _)
+    (hs.integrableOn_and_ae_ne_top_of_ne_top hρ' hsub' hz).2).and
+      (ae_restrict_mem (measurableSet_ball.inter measurableSet_ball))).exists
+  have hwu : dist w u < ε / 2 := mem_ball.1 huV.2 |>.trans_eq' (dist_comm _ _)
+  refine ⟨u, ε / 2, by positivity, (closedBall_subset_closedBall' ?_).trans hεsub, hu, hwu⟩
+  rw [dist_comm]
+  linarith
+
+/-- **Local integrability.** A superharmonic function on an open set has locally integrable real
+part there. -/
+theorem IsSuperharmonicOn.locallyIntegrableOn (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω) :
+    LocallyIntegrableOn (fun y ↦ (s y).toReal) Ω μ := fun x hx ↦ by
+  obtain ⟨z, ρ, hρ, hsub, hz, hxz⟩ := hs.exists_mem_ball_ne_top hΩ hx
+  exact ⟨ball z ρ, nhdsWithin_le_nhds (isOpen_ball.mem_nhds hxz),
+    (hs.integrableOn_and_ae_ne_top_of_ne_top hρ hsub hz).1⟩
+
+/-- A superharmonic function on an open set is finite almost everywhere there. -/
+theorem IsSuperharmonicOn.ae_ne_top (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω) :
+    ∀ᵐ y ∂μ.restrict Ω, s y ≠ ⊤ := by
+  rw [ae_restrict_iff' hΩ.measurableSet, ae_iff]
+  refine measure_null_of_locally_null _ fun x hx ↦ ?_
+  obtain ⟨z, ρ, hρ, hsub, hz, hxz⟩ := hs.exists_mem_ball_ne_top hΩ (not_imp.1 hx).1
+  have hae := (hs.integrableOn_and_ae_ne_top_of_ne_top hρ hsub hz).2
+  rw [ae_restrict_iff' measurableSet_ball, ae_iff] at hae
+  refine ⟨_ ∩ ball z ρ, inter_mem_nhdsWithin _ (isOpen_ball.mem_nhds hxz), measure_mono_null ?_ hae⟩
+  rintro y ⟨hy, hyB⟩
+  exact fun h ↦ hy fun _ ↦ h hyB
+
+/-- On every closed ball in an open domain, the mean of a superharmonic function is the Lebesgue
+average of its real part over the open ball. -/
+theorem IsSuperharmonicOn.ballMean_eq_setAverage_toReal (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : IsOpen Ω) (hsub : closedBall x r ⊆ Ω) :
+    ballMean s x r μ = ((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) := by
+  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) μ :=
+    ((hs.locallyIntegrableOn hΩ).integrableOn_compact_subset hsub
+      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
+  have hae := ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
+    (hs.ae_ne_top hΩ)
+  exact (hs.lowerSemicontinuousOn.mono hsub).ballMean_eq_setAverage_toReal
+    (fun y hy ↦ hs.ne_bot y (hsub hy))
+    (ne_top_of_le_ne_top (EReal.coe_ne_top _) (ballMean_le_setAverage_toReal hint hae))
+
+/-- **Super-mean-value inequality for Lebesgue averages.** A superharmonic function on an open
+set dominates the average of its real part over every ball whose closure lies in the set. -/
+theorem IsSuperharmonicOn.setAverage_toReal_le (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω)
+    (hr : 0 < r) (hsub : closedBall x r ⊆ Ω) :
+    ((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) ≤ s x :=
+  (hs.ballMean_eq_setAverage_toReal hΩ hsub).symm.trans_le (hs.ballMean_le hr hsub)
+
+end Integrability
 
 /-- A harmonic function is superharmonic when regarded as extended-real valued. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.isSuperharmonicOn {E : Type*}
