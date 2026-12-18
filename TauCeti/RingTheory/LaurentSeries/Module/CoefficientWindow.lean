@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flags of finite Laurent coefficient windows
@@ -423,15 +424,6 @@ section BaseChange
 variable (R V A : Type*) [CommRing R] [AddCommGroup V] [Module R V]
   [Ring A] [Algebra R A]
 
-/-- Two `A`-linear maps out of a base change agree once they agree on pure tensors. The target
-need not carry a compatible `R`-module structure: one is induced through `algebraMap R A`. -/
-private theorem baseChange_hom_ext {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N]
-    [Module A N] {f g : A ⊗[R] M →ₗ[A] N} (h : ∀ x q, f (x ⊗ₜ[R] q) = g (x ⊗ₜ[R] q)) :
-    f = g := by
-  let : Module R N := Module.compHom _ (algebraMap R A)
-  have : IsScalarTower R A N := IsScalarTower.of_compHom R A _
-  exact TensorProduct.AlgebraTensorModule.ext h
-
 /-- Extension of coefficients on finite Laurent windows to an arbitrary, possibly
 noncommutative, coefficient algebra. No flatness is required. -/
 noncomputable def latticeQuotientBaseChange (a b : ℤ) :
@@ -468,8 +460,7 @@ theorem latticeQuotientBaseChange_comp_projection {a b b' : ℤ} (h : b ≤ b') 
         ((latticeQuotientProjection R V a h).baseChange A) =
       (latticeQuotientProjection A (A ⊗[R] V) a h).comp
         (latticeQuotientBaseChange R V A a b').toLinearMap := by
-  apply baseChange_hom_ext R A
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
   simp
@@ -489,8 +480,7 @@ theorem latticeQuotientBaseChange_comp_inclusion {a a' b : ℤ} (h : a' ≤ a) :
         ((latticeQuotientInclusion R V h b).baseChange A) =
       (latticeQuotientInclusion A (A ⊗[R] V) h b).comp
         (latticeQuotientBaseChange R V A a b).toLinearMap := by
-  apply baseChange_hom_ext R A
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a' b).injective
   ext k
   by_cases hk : a ≤ (k : ℤ) <;> simp [hk]
@@ -510,8 +500,7 @@ theorem latticeQuotientBaseChange_comp_shift (a b : ℤ) :
         ((latticeQuotientShift R V a b).baseChange A) =
       (latticeQuotientShift A (A ⊗[R] V) a b).comp
         (latticeQuotientBaseChange R V A a b).toLinearMap := by
-  apply baseChange_hom_ext R A
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
@@ -533,8 +522,7 @@ theorem latticeQuotientBaseChange_comp_split {a b c : ℤ} (hab : a ≤ b) (hbc 
         (latticeQuotientBaseChange R V A b c)).toLinearMap.comp
           ((TensorProduct.prodRight R A A _ _).toLinearMap.comp
             ((latticeQuotientSplit R V hab hbc).toLinearMap.baseChange A)) := by
-  apply baseChange_hom_ext R A
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply Prod.ext
   · apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
     ext k
