@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 
@@ -81,6 +81,23 @@ def curvatureOperatorForm (x : M) :
 def bivectorInner (x : M) : LinearMap.BilinForm ℝ (⋀[ℝ]^2 (TangentSpace I x)) :=
   letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   innerₗ (⋀[ℝ]^2 (TangentSpace I x))
+
+omit [T2Space M] in
+/-- The metric's bivector pairing is the inner product induced on exterior squares. -/
+theorem bivectorInner_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)) :
+    g.bivectorInner x a b =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      ⟪a, b⟫ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact innerₗ_apply_apply a b
+
+/-- The curvature form pairs the image of the first bivector with the second. -/
+theorem curvatureOperatorForm_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)) :
+    g.curvatureOperatorForm x a b =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      g.bivectorInner x ((leviCivitaConnection I M).curvatureEndomorphism
+        (isMetricCompatible_leviCivitaConnection I) x a) b := by
+  simp only [curvatureOperatorForm, LinearMap.comp_apply, bivectorInner]
 
 /-- Applying the curvature form to pure wedges gives the lowered curvature tensor. -/
 theorem curvatureOperatorForm_ιMulti (x : M) (u v : Fin 2 → TangentSpace I x) :

@@ -13,19 +13,24 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 Mathlib's `CategoryTheory.MonoidalCategory.prodMonoidal` makes the product `C₁ × C₂` of monoidal
 categories monoidal componentwise. This file adds the componentwise braiding
 `β_ X Y = (β_ X.1 Y.1).prod (β_ X.2 Y.2)` when `C₁` and `C₂` are braided, and observes that it is
-a symmetry when `C₁` and `C₂` are symmetric.
+a symmetry when `C₁` and `C₂` are symmetric. It also makes the section
+`CategoryTheory.Prod.sectL C₁ (𝟙_ C₂) : C₁ ⥤ C₁ × C₂`, `X ↦ (X, 𝟙_ C₂)`, a monoidal functor, which
+is braided when `C₁` and `C₂` are braided.
 
 ## Main definitions
 
 * `TauCeti.prodBraided`: the braided monoidal category `C₁ × C₂`.
 * `TauCeti.prodSymmetric`: the symmetric monoidal category `C₁ × C₂`.
+* `CategoryTheory.Prod.sectLMonoidal` and `CategoryTheory.Prod.sectLBraided`: the monoidal and
+  braided structures of the section `X ↦ (X, 𝟙_ C₂)`, whose tensorator is the left unitor of
+  `𝟙_ C₂` in the second factor.
 -/
 
 public section
 
 universe v₁ v₂ u₁ u₂
 
-open CategoryTheory MonoidalCategory BraidedCategory
+open CategoryTheory MonoidalCategory BraidedCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace TauCeti
 
@@ -52,3 +57,75 @@ instance prodSymmetric [SymmetricCategory C₁] [SymmetricCategory C₂] :
     (SymmetricCategory.symmetry X.2 Y.2)
 
 end TauCeti
+
+/-! ### The section `X ↦ (X, 𝟙_ C₂)` -/
+
+namespace CategoryTheory.Prod
+
+variable (C₁ : Type u₁) [Category.{v₁} C₁] [MonoidalCategory C₁]
+variable (C₂ : Type u₂) [Category.{v₂} C₂] [MonoidalCategory C₂]
+
+/-- The section `C₁ ⥤ C₁ × C₂`, `X ↦ (X, 𝟙_ C₂)`, is a monoidal functor. Its unit morphism is the
+identity, and its tensorator `(X, 𝟙_ C₂) ⊗ (Y, 𝟙_ C₂) ⟶ (X ⊗ Y, 𝟙_ C₂)` is the identity in the
+first factor and the left unitor of `𝟙_ C₂` in the second. -/
+instance sectLMonoidal : (Prod.sectL C₁ (𝟙_ C₂)).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := Iso.refl _
+      μIso X Y := Iso.prod (Iso.refl (X ⊗ Y)) (λ_ (𝟙_ C₂))
+      μIso_hom_natural_left f X' := by dsimp [Prod.sectL]; simp
+      μIso_hom_natural_right X' f := by dsimp [Prod.sectL]; simp
+      associativity X Y Z := by
+        ext
+        · dsimp [Prod.sectL]; simp
+        · dsimp [Prod.sectL]
+          simp only [Iso.prod_hom, Iso.refl_hom, whiskerRight_id, Category.comp_id,
+            Category.assoc, id_whiskerLeft, Iso.hom_inv_id]
+          monoidal
+      left_unitality X := by dsimp [Prod.sectL]; simp
+      right_unitality X := by
+        ext
+        · dsimp [Prod.sectL]; simp
+        · dsimp [Prod.sectL]
+          simp only [Iso.prod_hom, whiskerLeft_id, Iso.refl_hom, Category.comp_id,
+            Category.id_comp]
+          monoidal }
+
+/-- The unit morphism of the section `X ↦ (X, 𝟙_ C₂)` is the identity. -/
+@[simp]
+lemma sectL_ε : ε (Prod.sectL C₁ (𝟙_ C₂)) = 𝟙 _ :=
+  (rfl)
+
+/-- The tensorator of the section `X ↦ (X, 𝟙_ C₂)` is the identity in the first factor and the
+left unitor of `𝟙_ C₂` in the second. -/
+@[simp]
+lemma sectL_μ (X Y : C₁) :
+    μ (Prod.sectL C₁ (𝟙_ C₂)) X Y = Prod.mkHom (𝟙 (X ⊗ Y)) (λ_ (𝟙_ C₂)).hom :=
+  (rfl)
+
+/-- The inverse unit morphism of the section `X ↦ (X, 𝟙_ C₂)` is the identity. -/
+@[simp]
+lemma sectL_η : η (Prod.sectL C₁ (𝟙_ C₂)) = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse tensorator of the section `X ↦ (X, 𝟙_ C₂)` is the identity in the first factor
+and the inverse left unitor of `𝟙_ C₂` in the second. -/
+@[simp]
+lemma sectL_δ (X Y : C₁) :
+    δ (Prod.sectL C₁ (𝟙_ C₂)) X Y = Prod.mkHom (𝟙 (X ⊗ Y)) (λ_ (𝟙_ C₂)).inv :=
+  (rfl)
+
+/-- The section `C₁ ⥤ C₁ × C₂`, `X ↦ (X, 𝟙_ C₂)`, is a braided functor for the componentwise
+braiding (`TauCeti.prodBraided`): in the second factor this is the identity
+`β_ (𝟙_ C₂) (𝟙_ C₂) ≫ λ_ (𝟙_ C₂) = λ_ (𝟙_ C₂)`. -/
+instance sectLBraided [BraidedCategory C₁] [BraidedCategory C₂] :
+    (Prod.sectL C₁ (𝟙_ C₂)).Braided where
+  braided X Y := by
+    rw [sectL_μ, sectL_μ]
+    ext
+    · dsimp [Prod.sectL]; simp
+    · dsimp [Prod.sectL]
+      simp only [Category.comp_id, Iso.prod_hom, braiding_tensorUnit_right, Category.assoc,
+        Iso.inv_hom_id]
+      monoidal
+
+end CategoryTheory.Prod

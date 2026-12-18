@@ -115,12 +115,13 @@ numbered weight basis of the full-weight lattice by the value at `s` of its weig
 theorem coe_canonicalTorus (s : Fin d.dynkinType.rank → d.Closureˣ) :
     (d.canonicalTorus s : Matrix.GeneralLinearGroup
         (Fin (d.dynkinType.scWeightBasisCard d.dynkinType_valid)) d.Closure) =
-      diagGL fun j => torusCharacter s (d.dynkinType.scWeight d.dynkinType_valid j) := by
+      Matrix.GeneralLinearGroup.diagonal fun j => torusCharacter s
+          (d.dynkinType.scWeight d.dynkinType_valid j) := by
   have h := (d.dynkinType.scChevalleyDatum d.dynkinType_valid).coe_torusPoints d.Closure s
   rw [UniversalEnvelopingAlgebra.kostantTorusMatrix_apply] at h
   -- `canonicalTorus` is the datum torus, but its codomain is written as the canonical ambient
   -- group, so the datum lemma is applied to the unfolded map rather than rewritten into the goal.
-  refine h.trans (congrArg diagGL (funext fun j => ?_))
+  refine h.trans (congrArg Matrix.GeneralLinearGroup.diagonal (funext fun j => ?_))
   rw [scChevalleyDatum_coordinateWeight]
 
 /-- **Every canonical root subgroup is injective.** -/

@@ -65,7 +65,7 @@ variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 well defined as a coboundary takes at `g` a value in the range of `ρ g - 1`. -/
 noncomputable def H1Eval (g : G) : H1 A →ₗ[k] A ⧸ LinearMap.range (A.ρ g - 1) :=
   LinearMap.liftOfSurjective (f := (H1π A).hom)
-    ((ModuleCat.epi_iff_surjective (H1π A)).1 inferInstance)
+    (H1π_surjective A)
     ⟨(LinearMap.range (A.ρ g - 1)).mkQ ∘ₗ LinearMap.proj g ∘ₗ (cocycles₁ A).subtype,
       fun c hc ↦ by
         -- A coboundary `g ↦ ρ g v - v` takes at `g` the value `(ρ g - 1) v`.
@@ -94,6 +94,12 @@ theorem H1Eval_H1π_eq_zero_iff_of_eq_one {g : G} (hg : A.ρ g = 1) (c : cocycle
     H1Eval A g (H1π A c) = 0 ↔ c g = 0 := by
   rw [H1Eval_H1π_eq_zero_iff, hg]
   simp [eq_comm]
+
+/-- If `g` acts trivially, two one-cocycles of the same class take the same value at `g`. -/
+theorem apply_eq_apply_of_H1π_eq {g : G} (hg : A.ρ g = 1) {c c' : cocycles₁ A}
+    (h : H1π A c = H1π A c') : c g = c' g := by
+  exact sub_eq_zero.1 ((H1Eval_H1π_eq_zero_iff_of_eq_one hg (c - c')).1
+    (by rw [map_sub, h, sub_self, map_zero]))
 
 /-- **Evaluations of a class restricting to `0`.** If a class restricts to `0` on a subgroup `S`,
 its evaluation at every element of `S` is `0`. -/

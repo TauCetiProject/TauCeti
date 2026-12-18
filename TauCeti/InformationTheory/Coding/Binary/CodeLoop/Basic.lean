@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.FactorSet
+public import Mathlib.Algebra.Group.Center
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.Tactic.Abel
@@ -28,8 +29,10 @@ and `z` above the codewords `d`, `e` and `f`,
 * `x * y * z = (-1) ^ |d ∩ e ∩ f| * (x * (y * z))`.
 
 This file proves these three formulas, the loop axioms in the form of two-sided cancellation by
-inverses, and the Moufang identities. For the extended binary Golay code this is the Parker loop
-of order `2 ^ 13`, from which Conway builds the Monster.
+inverses, and the Moufang identities. An element of the code loop that commutes with every
+element also associates with every two elements, so it is central; the elements above the
+all-ones word are central. For the extended binary Golay code this is the Parker loop of order
+`2 ^ 13`, from which Conway builds the Monster.
 
 ## Main definitions
 
@@ -46,6 +49,11 @@ of order `2 ^ 13`, from which Conway builds the Monster.
   code loop a loop.
 * `TauCeti.BinaryCode.CodeLoop.mul_self`, `TauCeti.BinaryCode.CodeLoop.mul_eq_ofSign_mul_swap`,
   `TauCeti.BinaryCode.CodeLoop.mul_mul_eq_ofSign_mul`: squares, commutators and associators.
+* `TauCeti.BinaryCode.CodeLoop.isMulCentral_iff_forall_commute`,
+  `TauCeti.BinaryCode.CodeLoop.isMulCentral_of_coe_word_eq_one`,
+  `TauCeti.BinaryCode.CodeLoop.mul_self_eq_one_of_coe_word_eq_one`: an element commuting with every
+  element is central, the elements above the all-ones word are central, and they are involutions
+  when the length of the code is divisible by eight.
 * `TauCeti.BinaryCode.CodeLoop.moufang_left`, `TauCeti.BinaryCode.CodeLoop.moufang_right`,
   `TauCeti.BinaryCode.CodeLoop.moufang_middle`: the Moufang identities.
 
@@ -149,6 +157,10 @@ instance instHasDistribNeg : HasDistribNeg (CodeLoop θ) where
 instance instInvolutiveInv : InvolutiveInv (CodeLoop θ) where
   inv_inv x := by ext : 1 <;> simp [add_assoc, CharTwo.add_self_eq_zero]
 
+/-- The identity of a code loop is its own inverse. -/
+instance instInvOneClass : InvOneClass (CodeLoop θ) where
+  inv_one := by ext : 1 <;> simp
+
 /-- An element of a code loop times its inverse is the identity. -/
 @[simp]
 protected theorem mul_inv_cancel (x : CodeLoop θ) : x * x⁻¹ = 1 := by
@@ -207,6 +219,24 @@ instance instIsCancelMul : IsCancelMul (CodeLoop θ) where
   mul_right_cancel x y z h := by
     simpa [CodeLoop.mul_inv_cancel_right] using congrArg (· * x⁻¹) h
 
+/-- The product of two elements of a code loop is the identity exactly when the second is the
+inverse of the first. -/
+protected theorem mul_eq_one_iff_inv_eq {x y : CodeLoop θ} : x * y = 1 ↔ x⁻¹ = y := by
+  rw [← mul_right_inj x (b := x⁻¹), CodeLoop.mul_inv_cancel, eq_comm]
+
+/-- The negative of an element of a code loop is a different element. -/
+@[simp]
+theorem neg_ne_self (x : CodeLoop θ) : -x ≠ x := fun h ↦ by simpa using congrArg sign h
+
+/-- An element of a code loop is different from its negative. -/
+@[simp]
+theorem self_ne_neg (x : CodeLoop θ) : x ≠ -x := (neg_ne_self x).symm
+
+/-- Inversion in a code loop commutes with negation. -/
+@[simp]
+protected theorem inv_neg (x : CodeLoop θ) : (-x)⁻¹ = -x⁻¹ := by
+  ext : 1 <;> simp [add_right_comm]
+
 /-! ### The central signs -/
 
 /-- The central element `(-1) ^ a` of the code loop, for `a : 𝔽₂`: the element of sign `a` above
@@ -249,6 +279,24 @@ theorem ofSign_mul_eq_self_iff {a : ZMod 2} {x : CodeLoop θ} : ofSign a * x = x
   rw [ofSign_mul]
   exact ⟨fun h ↦ by simpa using congrArg sign h, fun h ↦ by ext : 1 <;> simp [h]⟩
 
+/-- The signs of a code loop are their own inverses. -/
+@[simp]
+theorem inv_ofSign (a : ZMod 2) : (ofSign a : CodeLoop θ)⁻¹ = ofSign a := by
+  ext : 1 <;> simp
+
+/-- A sign moves out of the right factor of a product in the code loop. -/
+theorem mul_ofSign_mul (a : ZMod 2) (x y : CodeLoop θ) :
+    x * (ofSign a * y) = ofSign a * (x * y) := by
+  ext : 1
+  · simp only [mul_sign, mul_word, ofSign_sign, ofSign_word, zero_add, θ.apply_zero_left]
+    grind
+  · simp
+
+/-- Two signs in front of an element of the code loop multiply by adding their exponents. -/
+theorem ofSign_mul_ofSign_mul (a b : ZMod 2) (x : CodeLoop θ) :
+    ofSign a * (ofSign b * x) = ofSign (a + b) * x := by
+  rw [ofSign_add, ofSign_mul_mul]
+
 /-- Two elements of the code loop lie above the same codeword exactly when they agree up to
 sign. -/
 theorem word_eq_word_iff {x y : CodeLoop θ} : x.word = y.word ↔ x = y ∨ x = -y := by
@@ -283,6 +331,22 @@ theorem mul_eq_ofSign_mul_swap (x y : CodeLoop θ) :
     grind
   · simp [add_comm]
 
+/-- **Conjugation in a code loop**: conjugating an element above the codeword `e` by an element
+above `d` multiplies it by the sign `(-1) ^ (|d ∩ e| / 2)`. -/
+theorem mul_mul_inv_eq_ofSign_mul (x y : CodeLoop θ) :
+    x * y * x⁻¹ =
+      ofSign ((#{i | (x.word : ι → ZMod 2) i ≠ 0 ∧ (y.word : ι → ZMod 2) i ≠ 0} / 2 : ℕ) :
+        ZMod 2) * y := by
+  rw [mul_eq_ofSign_mul_swap x y, ofSign_mul_mul, CodeLoop.mul_inv_cancel_right]
+
+/-- Conjugation in a code loop, by the inverse of an element: it multiplies an element above the
+codeword `e` by the same sign `(-1) ^ (|d ∩ e| / 2)` as conjugation by the element itself. -/
+theorem inv_mul_mul_eq_ofSign_mul (x y : CodeLoop θ) :
+    x⁻¹ * y * x =
+      ofSign ((#{i | (x.word : ι → ZMod 2) i ≠ 0 ∧ (y.word : ι → ZMod 2) i ≠ 0} / 2 : ℕ) :
+        ZMod 2) * y := by
+  simpa only [inv_inv, inv_word] using mul_mul_inv_eq_ofSign_mul x⁻¹ y
+
 /-- Two elements of a code loop above the codewords `d` and `e` commute exactly when
 `|d ∩ e| / 2` is even. -/
 theorem mul_eq_mul_swap_iff {x y : CodeLoop θ} : x * y = y * x ↔
@@ -305,6 +369,58 @@ theorem mul_mul_eq_mul_mul_iff {x y z : CodeLoop θ} :
     x * y * z = x * (y * z) ↔ (x.word * y.word : ι → ZMod 2) ⬝ᵥ z.word = 0 := by
   rw [mul_mul_eq_ofSign_mul x y z, ofSign_mul_eq_self_iff]
 
+/-! ### Central elements -/
+
+/-- **The centre of a code loop**: an element of a code loop is central as soon as it commutes
+with every element. It then also associates with every two elements, because the commutators of
+a code loop are additive in each variable up to the associators. -/
+theorem isMulCentral_iff_forall_commute {w : CodeLoop θ} :
+    IsMulCentral w ↔ ∀ x, Commute w x := by
+  refine ⟨fun h ↦ h.comm, fun h ↦ ?_⟩
+  have hθ (d : C) : θ d w.word + θ w.word d = 0 := by
+    have h₀ := mul_eq_mul_swap_iff.mp (h ⟨0, d⟩).eq
+    rw [add_comm, θ.apply_add_apply_swap]
+    exact h₀
+  -- The associator form vanishes on the codeword below `w`, by polarization of the commutator.
+  have hA (d e : C) : associatorForm C d e w.word = 0 := by
+    have h₁ := θ.apply_add_add_apply_add_swap d e w.word
+    rw [hθ, hθ, hθ, zero_add, zero_add] at h₁
+    exact h₁.symm
+  refine ⟨h, fun x y ↦ (mul_mul_eq_mul_mul_iff.mpr ?_).symm, fun x y ↦
+    mul_mul_eq_mul_mul_iff.mpr ?_⟩
+  · rw [← associatorForm_apply, associatorForm_apply_swap, associatorForm_comm, hA]
+  · rw [← associatorForm_apply, hA]
+
+/-- The elements of a code loop above the all-ones word are central: the weights of the codewords
+are divisible by four, so the element commutes with every element of the loop. -/
+theorem isMulCentral_of_coe_word_eq_one {w : CodeLoop θ} (hw : (w.word : ι → ZMod 2) = 1) :
+    IsMulCentral w := by
+  refine isMulCentral_iff_forall_commute.mpr fun x ↦ mul_eq_mul_swap_iff.mpr ?_
+  obtain ⟨k, hk⟩ := isDoublyEven_iff.mp θ.isDoublyEven x.word x.word.property
+  have hcard : #{i | (w.word : ι → ZMod 2) i ≠ 0 ∧ (x.word : ι → ZMod 2) i ≠ 0} = 4 * k := by
+    rw [← hk, hw]
+    simp [hammingNorm]
+  rw [hcard, ZMod.natCast_eq_zero_iff]
+  omega
+
+/-- An element of a code loop above the all-ones word does not lie above the zero codeword, when
+the code has positive length. -/
+theorem word_ne_zero_of_coe_word_eq_one [Nonempty ι] {w : CodeLoop θ}
+    (hw : (w.word : ι → ZMod 2) = 1) : w.word ≠ 0 := fun h ↦ by
+  rw [h, Submodule.coe_zero] at hw
+  exact zero_ne_one (congrFun hw (Classical.arbitrary ι))
+
+/-- The elements of a code loop above the all-ones word are involutions when the length of the
+code is divisible by eight. -/
+theorem mul_self_eq_one_of_coe_word_eq_one {w : CodeLoop θ} (hw : (w.word : ι → ZMod 2) = 1)
+    (hι : 8 ∣ Fintype.card ι) : w * w = 1 := by
+  obtain ⟨k, hk⟩ := hι
+  have hcard : hammingNorm (w.word : ι → ZMod 2) = 8 * k := by
+    rw [← hk, hw]
+    simp [hammingNorm]
+  rw [mul_self, hcard, ← ofSign_zero]
+  exact congrArg ofSign ((ZMod.natCast_eq_zero_iff _ _).mpr (by omega))
+
 /-! ### The Moufang identities -/
 
 variable (x y z : CodeLoop θ)
@@ -315,6 +431,12 @@ theorem left_alternative : x * x * y = x * (x * y) := by
   · simp only [mul_sign, mul_word, θ.apply_self_add, ZModModule.add_self, θ.apply_zero_left]
     grind
   · simp [add_assoc]
+
+/-- An element of a code loop whose square is the identity cancels from the left of a product:
+`x * (x * y) = y`. -/
+theorem mul_mul_cancel_left_of_mul_self_eq_one {x : CodeLoop θ} (hx : x * x = 1) (y : CodeLoop θ) :
+    x * (x * y) = y := by
+  rw [← left_alternative, hx, one_mul]
 
 /-- **The right alternative law** of a code loop. -/
 theorem right_alternative : x * y * y = x * (y * y) := by
@@ -331,6 +453,11 @@ theorem flexible : x * y * x = x * (y * x) := by
     simp only [mul_sign, mul_word]
     grind
   · simp [add_assoc]
+
+/-- The flexible law of a code loop for an element and its inverse: a conjugate needs no
+brackets. -/
+theorem flexible_inv : x * y * x⁻¹ = x * (y * x⁻¹) := by
+  simp [mul_mul_eq_ofSign_mul x y, mul_dotProduct_left, θ.dotProduct_eq_zero]
 
 /-- **The left Moufang identity** of a code loop: `(z * x * z) * y = z * (x * (z * y))`. -/
 theorem moufang_left : z * x * z * y = z * (x * (z * y)) := by
@@ -360,6 +487,15 @@ theorem moufang_middle : z * x * (y * z) = z * (x * y) * z := by
     _ = z * (x * z⁻¹ * (z * (y * z))) := moufang_left _ _ _
     _ = z * (x * y * z) := by rw [← flexible z y, moufang_right, hx]
     _ = z * (x * y) * z := (flexible _ _).symm
+
+/-! ### Homomorphisms -/
+
+/-- A homomorphism of code loops that preserves the identity preserves inverses. -/
+@[simp]
+protected theorem map_inv {κ : Type*} [Fintype κ] {D : LinearCode (ZMod 2) κ}
+    {θ' : LoopFactorSet D} {F : Type*} [FunLike F (CodeLoop θ) (CodeLoop θ')]
+    [MonoidHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F) (x : CodeLoop θ) : f x⁻¹ = (f x)⁻¹ :=
+  mul_right_cancel (b := f x) <| by simp [← map_mul]
 
 end CodeLoop
 

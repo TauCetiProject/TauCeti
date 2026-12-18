@@ -68,7 +68,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   `Representation.ker_le_stabilizer_ofLinearCharacter`: the stabilizer of `1` is the kernel of
   `χ`, which fixes every vector.
 * `Representation.mem_invariants_ofLinearCharacter`: a subgroup in the kernel of `χ` fixes every
-  vector of the line.
+  vector of the line, so its invariants are the whole line
+  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_top`).
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
 * `FDRep.finrank_ofLinearCharacter`: it is a line.
 * `FDRep.simple_ofLinearCharacter`: it is a simple object of `FDRep k G`, being a line.
@@ -271,6 +272,12 @@ theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* 
     {U : Subgroup G} (hU : U ≤ χ.ker) (x : k) :
     x ∈ invariants ((ofLinearCharacter χ).comp U.subtype) := fun u ↦
   mem_stabilizer.1 (ker_le_stabilizer_ofLinearCharacter χ x (hU u.property))
+
+/-- A subgroup in the kernel of a linear character `χ` fixes the whole line of `χ`. -/
+theorem invariants_ofLinearCharacter_comp_subtype_eq_top {k : Type u} [CommRing k]
+    (χ : G →* kˣ) {U : Subgroup G} (hU : U ≤ χ.ker) :
+    invariants ((ofLinearCharacter χ).comp U.subtype) = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ mem_invariants_ofLinearCharacter χ hU x
 
 end Stabilizer
 

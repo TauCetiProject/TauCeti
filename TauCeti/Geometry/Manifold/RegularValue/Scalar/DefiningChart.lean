@@ -72,20 +72,20 @@ theorem IsRegularPoint.exists_partialDiffeomorph_normalForm (hreg : IsRegularPoi
   have hqΦ : q ∈ Φ.source := by
     rw [OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_source]
     exact mem_scalarSubmersionChartAt_source hf1 hregf
-  obtain ⟨e, hpe, heU, heq, het, hesymm⟩ := Φ.exists_ambient_of_opens hqΦ
-  refine ⟨e, hpe, heU, ?_, fderiv ℝ (f ∘ (extChartAt I q).symm) (extChartAt I q q),
-    fun h ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [heq, OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply]
+  obtain ⟨e, hes, het, heq, hesymm⟩ := Φ.exists_ambient_of_opens ⟨q⟩
+  refine ⟨e, hes ▸ mem_image_of_mem _ hqΦ, hes ▸ Subtype.coe_image_subset (V : Set M) Φ.source, ?_,
+    fderiv ℝ (f ∘ (extChartAt I q).symm) (extChartAt I q q), fun h ↦ ?_, fun z hz ↦ ?_⟩
+  · rw [heq q, OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply]
     exact scalarSubmersionChartAt_extend_self hf1 hregf
   · obtain ⟨v, hv⟩ := hregf.surjective_fderiv_comp_extChartAt_symm 1
     rw [h, zero_apply] at hv
     exact zero_ne_one hv
   · -- In the chart, `f` is the affine map `ℓ + f q`.
     have hzΦ : z ∈ ((scalarSubmersionChartAt hf1 hregf).extend I).target := by
-      have h := het hz
+      have h : z ∈ Φ.target := het ▸ hz
       rw [OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_target] at h
       rwa [OpenPartialHomeomorph.extend_target, I.range_eq_univ, inter_univ]
-    rw [hesymm z hz, OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas_symm]
+    rw [hesymm z, OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas_symm]
     exact apply_scalarSubmersionChartAt_extend_symm hf1 hregf hzΦ
 
 /-- **Half-space charts from a local defining function.** Let `ρ` be `C^n`, `1 ≤ n`, on an open set

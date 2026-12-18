@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
+import TauCeti.NumberTheory.RamificationInertia.Galois
+
 /-!
 # Contraction of primes selected by a conjugate factor
 
@@ -23,6 +25,10 @@ This realizes the conjugate-pair selection used in `New.Data.isSplitLevel_piNPla
 and `New.Data.card_piNPlaces` in `grh/src/New/UpperBound/Objects/Columns.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`, by contraction
 rather than by counting pairs.
+
+Prime by prime, if `a · conj a = r · c` with `r ∤ c`, a prime of ramification index one above
+`r` contains `a` exactly when its complex conjugate does not
+(`Ideal.mem_complexConj_smul_iff_notMem_of_mul_eq`).
 -/
 
 public section
@@ -76,6 +82,22 @@ noncomputable def primesOverConjugateFactorEquiv (p : Ideal ℤ) (z : 𝓞 E)
         (he₁ S).symm.trans (congrArg Subtype.val hS)
       exact ⟨S, Subtype.ext ((under_smul R S.val.val (complexConj E)).symm.trans
         ((congrArg (under R) hmap).trans P.property.2.over.symm))⟩
+
+/-- In a CM field, let `a * conj a = r * c` with `r ≠ 0` and `r ∤ c`. A prime above `r` of
+ramification index one contains `a` exactly when its complex conjugate does not. -/
+theorem mem_complexConj_smul_iff_notMem_of_mul_eq {r c : ℤ} {a : 𝓞 E} (hr : r ≠ 0)
+    (hc : ¬r ∣ c) (ha : a * ringOfIntegersComplexConj E a = r * c)
+    (R : (span {r}).primesOver (𝓞 E)) (he : R.val.ramificationIdx ℤ = 1) :
+    a ∈ ((complexConj E).restrictScalars ℚ • R).val ↔ a ∉ R.val := by
+  have hR : ringOfIntegersComplexConj E a ∈ R.val ↔ a ∉ R.val :=
+    R.val.mem_iff_notMem_of_mul_eq_algebraMap (r := r) (c := c) (by simpa using hr)
+      (by rwa [mem_span_singleton]) he (by simpa [mul_comm] using ha)
+  have hσ : a ∈ R.val.map (ringOfIntegersComplexConj E) ↔
+      ringOfIntegersComplexConj E a ∈ R.val := by
+    rw [← (AlgEquiv.symm_apply_eq _).2 (ringOfIntegersComplexConj_apply_apply E a).symm]
+    exact (symm_apply_mem_of_equiv_iff (f := (ringOfIntegersComplexConj E).toRingEquiv)).symm
+  simpa only [TauCeti.coe_smul_primesOver_ringOfIntegers, AlgEquiv.restrictScalars_smul_ideal,
+    ← IsCMField.map_ringOfIntegersComplexConj_eq_smul, hσ] using hR
 
 /-- The reindexing of the chosen primes is contraction of the ideal. -/
 @[simp] theorem primesOverConjugateFactorEquiv_apply (p : Ideal ℤ) (z : 𝓞 E)

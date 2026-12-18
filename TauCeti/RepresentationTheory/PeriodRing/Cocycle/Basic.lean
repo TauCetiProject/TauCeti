@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
@@ -25,6 +26,9 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
+* `Representation.periodCocyclesQuot`: the quotient of `ρ.periodCocycles B` by coboundaries
+  (when `v ↦ 1 ⊗ v` is injective, the abstract non-continuous `B`-trivialized first cohomology
+  `H¹_B`, an abstract-cocycle analogue of Bloch–Kato's `H¹_f` when `B = B_cris`).
 * `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
   `Representation.mem_periodCocycles_comp_of_mem`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
@@ -84,6 +88,15 @@ def periodCocycles (ρ : Representation F G V) : Submodule F (G → V) where
     refine ⟨algebraMap F B r • y, fun g ↦ ?_⟩
     simp only [Pi.smul_apply, tmul_smul, ← algebraMap_smul B r, hy g, map_smulₛₗ,
       MulSemiringAction.toRingHom_apply, smul_algebraMap, smul_sub]
+
+/-- The quotient of `ρ.periodCocycles B` by the submodule of coboundaries. When
+`v ↦ (1 : B) ⊗ₜ[F] v` is injective, every element of `ρ.periodCocycles B` satisfies the
+`1`-cocycle law, so this quotient is the abstract (non-continuous) `B`-trivialized first
+cohomology `H¹_B(G, V)` (the kernel of `H¹(G, V) → H¹(G, B ⊗ V)` on abstract cocycles; no
+continuity is imposed), which for `B = B_cris` is the abstract-cocycle analogue of Bloch–Kato's
+`H¹_f(G, V)`. -/
+abbrev periodCocyclesQuot (ρ : Representation F G V) : Type _ :=
+  ρ.periodCocycles B ⧸ (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype
 
 variable {B}
 
@@ -228,7 +241,8 @@ theorem periodComparison_surjective_cocycleExtension {E : Type*} [CommSemiring E
         (ρ.cocycleExtension a).mem_periodInvariants_iff.mpr fun g ↦ by
           rw [hi, ρ.mem_periodInvariants_iff.mp d.property g]
       exact ⟨b ⊗ₜ ⟨i d.val, hd⟩, by simp only [periodComparison_tmul, map_smul]⟩
-  refine (ρ.cocycleExtension a).periodComparison_surjective_of_one_tmul_mem_range fun x ↦ ?_
+  refine LinearMap.surjective_of_one_tmul_mem_range
+    ((ρ.cocycleExtension a).periodComparison B E) fun x ↦ ?_
   obtain ⟨y, hy⟩ := (a x.snd).property
   have hfix : (1 : B) ⊗ₜ[F] ((0 : V), x.snd) - i y ∈
       (ρ.cocycleExtension a).periodInvariants B E :=

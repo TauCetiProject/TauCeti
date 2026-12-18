@@ -347,7 +347,7 @@ linear and is handled by non-stationary phase. -/
 theorem exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase {T : 𝓓'(Ω, ℂ)}
     {φ : 𝓓(Ω, ℂ)} {Γ : Set E}
     (hdecay : ∀ N : ℕ, ∃ C, ∀ ξ ∈ Γ, (1 + ‖ξ‖) ^ N * ‖T.localFourier φ ξ‖ ≤ C)
-    {U : Set E} (hU : IsOpen U) (hφU : tsupport φ ⊆ U) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω)
+    {U : Set E} (hU : U ∈ 𝓝ˢ (tsupport φ)) {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω)
     {Γ' : Set E'} {c : ℝ} (hc : 0 < c)
     (hΓ' : ∀ x ∈ U, ∀ η ∈ Γ', c * ‖η‖ ≤ ‖((fderiv ℝ Φ x)†) η‖ ∧
       closedBall (((fderiv ℝ Φ x)†) η) (c * ‖((fderiv ℝ Φ x)†) η‖) ⊆ Γ) (N : ℕ) :
@@ -356,7 +356,7 @@ theorem exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase {T : 𝓓'(�
   borelize E
   -- The Fourier expansion of smooth multiples of `φ` on a compact set around its support.
   obtain ⟨L, κ, χ, hL, hχ, hχc, hχUΩ, hsum⟩ :=
-    exists_forall_hasSum_localFourier_of_eq_mul T φ hU hφU
+    exists_forall_hasSum_localFourier_of_eq_mul T φ hU
   set r := Module.finrank ℤ L + 1
   have hr := ZLattice.summable_one_add_norm_pow_inv L (r := r) (Nat.lt_succ_self _)
   obtain ⟨C, hC⟩ :=
@@ -384,9 +384,6 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
       ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ V → ∀ N : ℕ, ∃ C, ∀ η' ∈ Γ', ∀ ψ : 𝓓(Ω, ℂ),
         (∀ y, ψ y = φ y * 𝐞 (-⟪Φ y, η'⟫)) → (1 + ‖η'‖) ^ N * ‖T.complexPairing ψ‖ ≤ C := by
   set ξ := ((fderiv ℝ Φ x)†) η
-  have hx : x ∈ Ω := by
-    obtain ⟨φ, hφ, -⟩ := isMicrolocallySmoothAt_iff.1 h
-    exact φ.tsupport_subset (subset_tsupport _ hφ)
   obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, hdec⟩ := h.exists_nhds_cone
   obtain ⟨Γ₁, hΓ₁, hξΓ₁, hcone₁, c₁, hc₁, hball⟩ := hΓ.exists_cone_closedBall_subset hcone hξΓ
   have hη : 0 < ‖η‖ := norm_pos_iff.2 fun h0 ↦ hξ (by simp [ξ, h0])
@@ -405,7 +402,8 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
     (hΓ₁.preimage continuous_fst).inter
       (isOpen_lt (continuous_const.mul continuous_snd.norm) continuous_fst.norm)
   have hmem : (x, η) ∈ (Ω ×ˢ univ : Set (E × E')) ∩ (fun p ↦ (G p, p.2)) ⁻¹' S := by
-    refine ⟨⟨hx, mem_univ _⟩, hξΓ₁, ?_⟩
+    obtain ⟨φ, hφ, -⟩ := isMicrolocallySmoothAt_iff.1 h
+    refine ⟨⟨φ.tsupport_subset (subset_tsupport _ hφ), mem_univ _⟩, hξΓ₁, ?_⟩
     simp only [c₂]
     rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
     nlinarith
@@ -419,16 +417,17 @@ theorem IsMicrolocallySmoothAt.exists_nhds_cone_forall_decay_fourierChar {T : �
     obtain ⟨t, ht, o, ho, rfl⟩ := by simpa [mem_iUnion₂, mem_smul_set] using hη'
     exact mem_iUnion₂.2 ⟨s * t, mul_pos hs ht, o, ho, by simp [smul_smul]⟩
   -- On `V × Γ'` the pulled-back covectors stay in `Γ₁` and are bounded below.
-  have hVΓ' : ∀ x' ∈ interior (u ∩ U), ∀ η' ∈ ⋃ t ∈ Ioi (0 : ℝ), t • interior v,
+  have hVΓ' : ∀ x' ∈ u ∩ U, ∀ η' ∈ ⋃ t ∈ Ioi (0 : ℝ), t • interior v,
       G (x', η') ∈ Γ₁ ∧ c₂ * ‖η'‖ < ‖G (x', η')‖ := by
     intro x' hx' η' hη'
     obtain ⟨t, ht, o, ho, rfl⟩ := by simpa [mem_iUnion₂, mem_smul_set] using hη'
-    obtain ⟨-, h1, h2⟩ := huv (mk_mem_prod (interior_subset hx').1 (interior_subset ho))
+    obtain ⟨-, h1, h2⟩ := huv (mk_mem_prod hx'.1 (interior_subset ho))
     simp only [G, map_smul, norm_smul, Real.norm_eq_abs, abs_of_pos ht] at h1 h2 ⊢
     exact ⟨hcone₁ t ht _ h1, by nlinarith⟩
   intro φ hφ N
   refine exists_one_add_norm_pow_mul_norm_complexPairing_le_of_phase
-    (hdec φ (hφ.trans (interior_subset.trans inter_subset_right))) isOpen_interior hφ hΦ
+    (hdec φ (hφ.trans (interior_subset.trans inter_subset_right)))
+    (subset_interior_iff_mem_nhdsSet.1 hφ) hΦ
     (lt_min hc₁ hc₂) (fun x' hx' η' hη' ↦ ⟨?_, ?_⟩) N
   · exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg _)).trans
       (hVΓ' x' hx' η' hη').2.le
@@ -487,7 +486,7 @@ theorem exists_isOpen_cone_forall_decay_fourierChar_of_isCompact {T : 𝓓'(Ω, 
     hΓt, hηΓt, hconet, fun φ hφ N ↦ ?_⟩
   -- Split `φ` into pieces supported in these neighbourhoods and one piece off the support of `T`.
   obtain ⟨φ₀, φs, hφ₀, hφs, hsum⟩ := φ.exists_add_sum_eq_of_tsupport_subset_biUnion_union
-    (fun _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hφ
+    (fun _ _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hφ
   choose C hC using fun x : t ↦ hdecay x (φs x) ((hφs x).trans interior_subset) N
   exact ⟨∑ x, C x, fun η' hη' ψ hψ ↦ one_add_pow_mul_norm_complexPairing_le_sum hΦ hsum
     (disjoint_left.2 fun _ hz ↦ hφ₀ hz) (fun x ↦ hC x η' (mem_iInter₂.1 hη' x x.property)) hψ⟩
@@ -535,14 +534,13 @@ theorem IsMicrolocallySmoothAt.cutoffPushforwardCLM {T : 𝓓'(Ω, ℂ)} {y η :
     (hD.diff hW).image_of_continuousOn (hΦ.continuousOn.mono (sdiff_subset.trans hDΩ))
   have hyC : y ∉ Φ '' (D \ W) := fun ⟨x, ⟨hxD, hxW⟩, hxy⟩ ↦ hxW (hKW ⟨hxD, hxy⟩)
   obtain ⟨f, hf, hfy⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (hC.isClosed.isOpen_compl.mem_nhds hyC) (Ω'.isOpen.mem_nhds hy))
-    inter_subset_right (1 : ℂ)
+    (hC.isClosed.isOpen_compl.mem_nhds hyC) hy (1 : ℂ)
   set ψ₀ := cutoffCompCLM χ Φ hΦ f
   have hψ₀ : tsupport ψ₀ ⊆ W ∪ (dsupport T)ᶜ := fun z hz ↦ by
     by_contra hzW
     simp only [mem_union, mem_compl_iff, not_or, not_not] at hzW
     obtain ⟨hzχ, hzf⟩ := tsupport_cutoffCompCLM_subset f hz
-    exact (hf hzf).1 ⟨z, ⟨⟨hzχ, hzW.2⟩, hzW.1⟩, rfl⟩
+    exact hf hzf ⟨z, ⟨⟨hzχ, hzW.2⟩, hzW.1⟩, rfl⟩
   refine isMicrolocallySmoothAt_iff.2 ⟨f, by simp [hfy], Γ', hΓ', hηΓ', hcone', fun N ↦ ?_⟩
   obtain ⟨C, hC⟩ := hdecay ψ₀ hψ₀ N
   refine ⟨C, fun η' hη' ↦ ?_⟩

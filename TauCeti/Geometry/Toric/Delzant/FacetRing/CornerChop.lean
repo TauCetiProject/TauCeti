@@ -434,6 +434,7 @@ private theorem mk_X_none_mul_cornerChopPullback_X_eq_zero {v : StrongDual ℝ V
       simp [ψ, Module.Basis.coord_apply]
     rw [this, Module.Basis.repr_self, Finsupp.single_apply]
     simp only [Subtype.mk.injEq, apply_ite (Int.cast : ℤ → k), Int.cast_one, Int.cast_zero]
+    exact if_congr eq_comm rfl rfl
   have hrel := sum_smul_mkₐ_X_mul_eq_zero i (cornerChopNormal u s) (cornerChopSupport c s ε) ψ
     (X none)
   rw [Fintype.sum_option, Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp)] at hrel

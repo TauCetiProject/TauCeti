@@ -20,7 +20,7 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import TauCeti.Algebra.Homology.Embedding.DownFin
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
@@ -174,7 +174,7 @@ theorem hasFlatDimensionLT_zero_iff_isZero (F : ModCat.{v} C) :
       imageSubobject_zero_arrow]
   let e : ((tor 0).obj (cokernel (coyonedaSpan β).arrow)).obj F ≅ F.obj.obj X :=
     ((tor 0).mapIso (cokernelIsoOfEq harrow ≪≫ cokernelZeroIsoTarget)).app F ≪≫
-      asIso ((fromTorZero.app _).app F) ≪≫ (yonedaTensorIso X.unop).app F
+      (yonedaTorZeroIso X.unop).app F
   have hz := (h.isZero_tor_cokernel_coyonedaSpan le_rfl β).of_iso e.symm
   exact hx ((AddCommGrpCat.subsingleton_of_isZero hz).elim x 0)
 

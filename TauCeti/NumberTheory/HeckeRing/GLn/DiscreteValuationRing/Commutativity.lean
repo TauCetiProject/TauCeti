@@ -83,14 +83,14 @@ theorem transposeAntiInvolutionIntegralGL_onHeckeCoset_eq_self
   | h g =>
     obtain ⟨a, -, hga⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow (K := K) hϖ
       (π := Units.mk0 _ hϖ0) rfl (g : GL (Fin n) K)
-    set d : GL (Fin n) K := diagGL fun i ↦ Units.mk0 _ hϖ0 ^ a i
+    set d : GL (Fin n) K := GeneralLinearGroup.diagonal fun i ↦ Units.mk0 _ hϖ0 ^ a i
     have hgd : HeckeCoset.mk (integralGL R K (Fin n)) (integralGL R K (Fin n)) g =
         HeckeCoset.mk _ _ ⟨d, Submonoid.mem_top _⟩ :=
       HeckeCoset.mk_eq_mk_of_mem hga
     rw [hgd, HeckeAntiInvolution.onHeckeCoset_mk]
     refine congrArg (HeckeCoset.mk _ _) (Subtype.ext ?_)
     exact (transposeAntiInvolutionIntegralGL_bar R K n _).trans
-      (Units.ext (by simp [d, diagGL_coe]))
+      (Units.ext (by simp [d, GeneralLinearGroup.coe_diagonal_apply]))
 
 /-- **The local Hecke ring of `GL_n` is commutative** over every commutative coefficient
 semiring. -/
