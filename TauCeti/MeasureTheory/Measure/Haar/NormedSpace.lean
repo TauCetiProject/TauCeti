@@ -242,6 +242,45 @@ theorem addHaar_real_ball_div_addHaar_real_ball
   rw [mu.addHaar_real_ball_of_pos y hs, mu.addHaar_real_ball_of_pos x hr,
     mul_div_mul_right _ _ (Metric.measureReal_ball_pos mu 0 one_pos).ne', div_pow]
 
+open Filter in
+open scoped ENNReal Topology in
+/-- Given a fixed nonnegative radius shift `B` and coefficients `0 ≤ m < c`, some positive
+radius `R` has weighted mass `m` times the measure of `ball x (R + B)` strictly below
+`c` times the measure of `ball x R`. The fixed shift becomes negligible in the ratio of
+the two radii. -/
+theorem exists_pos_mul_measure_ball_add_lt_mul_measure_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    (x : E) {m c B : ℝ} (hm₀ : 0 ≤ m) (hm : m < c) (hB : 0 ≤ B) :
+    ∃ R > 0, ENNReal.ofReal m * μ (ball x (R + B)) < ENNReal.ofReal c * μ (ball x R) := by
+  -- Pick a small positive reciprocal radius on which the normalized growth is below c.
+  have hc : Continuous fun t : ℝ ↦ m * (1 + B * t) ^ finrank ℝ E := by fun_prop
+  have he : ∀ᶠ t : ℝ in 𝓝 0, m * (1 + B * t) ^ finrank ℝ E < c :=
+    hc.continuousAt.eventually_lt continuousAt_const (by simpa using hm)
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp he
+  let t := ε / 2
+  have ht : 0 < t := by dsimp only [t]; positivity
+  have hsmall : m * (1 + B * t) ^ finrank ℝ E < c := by
+    apply hball
+    rw [mem_ball, dist_zero_right, Real.norm_of_nonneg ht.le]
+    dsimp only [t]
+    linarith
+  let R := t⁻¹
+  have hR : 0 < R := inv_pos.mpr ht
+  have hRB := add_pos_of_pos_of_nonneg hR hB
+  have hratio : (R + B) / R = 1 + B * t := by
+    rw [add_div, div_self hR.ne']
+    simp only [R, div_inv_eq_mul]
+  have hlt : m * μ.real (ball x (R + B)) < c * μ.real (ball x R) := by
+    apply (div_lt_iff₀ (Metric.measureReal_ball_pos μ x hR)).mp
+    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR hRB, hratio]
+    exact hsmall
+  refine ⟨R, hR, (ENNReal.toReal_lt_toReal ?_ ?_).mp ?_⟩
+  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+  · simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hm₀,
+      ENNReal.toReal_ofReal (hm₀.trans hm.le), ← measureReal_def] using hlt
+
 /-- Doubling the radius of a ball multiplies its measure by `2ⁿ`, in dimension `n`:
 `μ (B(x, 2r)) = 2ⁿ μ (B(x, r))`, for every radius `r`. -/
 theorem addHaar_ball_two_mul

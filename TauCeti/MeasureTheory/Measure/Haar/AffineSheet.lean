@@ -9,9 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.InnerProductSpace.Projection.Ball
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
-# Single-sheet rigidity for zero-tilt limits
+# Horizontal Haar marginals and one-sheet rigidity for plane-invariant measures
 
 A measure invariant under translations along a plane has Haar horizontal marginal
 on each compact normal strip. If the normal projection of a point lies in the
@@ -24,7 +25,7 @@ translation invariance and the two ball mass estimates.
 
 public noncomputable section
 
-open Filter MeasureTheory Metric Module Set
+open MeasureTheory Metric Set
 open scoped ENNReal NNReal Topology
 
 namespace Submodule
@@ -34,7 +35,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- The horizontal marginal of a measure restricted to a compact normal strip is a multiple of
 horizontal volume if the original measure is invariant under horizontal translations. -/
-theorem exists_map_restrict_normalStrip_eq_smul_volume (S : Submodule ℝ V)
+theorem exists_map_restrict_preimage_orthogonalProjectionOnto_eq_smul_volume (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D) :
     ∃ c : ℝ≥0∞,
@@ -77,7 +78,7 @@ theorem exists_map_restrict_normalStrip_eq_smul_volume (S : Submodule ℝ V)
 /-- If the normal projection of `x` lies in the interior of a compact normal strip, and
 `μ (ball x ε)` is at least the plane volume of a radius-`ε` ball for every `ε > 0`, then the
 horizontal marginal on that strip dominates the volume of the plane. -/
-theorem volume_le_map_restrict_normalStrip_of_ball_mass (S : Submodule ℝ V)
+theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D)
     {x : V} (hx : Sᗮ.orthogonalProjectionOnto x ∈ interior D)
@@ -86,18 +87,16 @@ theorem volume_le_map_restrict_normalStrip_of_ball_mass (S : Submodule ℝ V)
       S.orthogonalProjectionOnto := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
-  obtain ⟨c, hc⟩ := exists_map_restrict_normalStrip_eq_smul_volume S μ hμ hD
+  obtain ⟨c, hc⟩ := exists_map_restrict_preimage_orthogonalProjectionOnto_eq_smul_volume S μ hμ hD
   obtain ⟨ε, hε, hεD⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
+  have hproj (T : Submodule ℝ V) (z : V) :
+      dist (T.orthogonalProjectionOnto z) (T.orthogonalProjectionOnto x) ≤ dist z x := by
+    simpa only [NNReal.coe_one, one_mul] using
+      T.lipschitzWith_orthogonalProjectionOnto.dist_le_mul z x
   have hsub : ball x ε ⊆ p ⁻¹' ball (p x) ε ∩ q ⁻¹' D := by
     intro z hz
     have hz' := mem_ball.mp hz
-    have hpz : dist (p z) (p x) ≤ dist z x := by
-      simpa only [NNReal.coe_one, one_mul] using
-        S.lipschitzWith_orthogonalProjectionOnto.dist_le_mul z x
-    have hqz : dist (q z) (q x) ≤ dist z x := by
-      simpa only [NNReal.coe_one, one_mul] using
-        Sᗮ.lipschitzWith_orthogonalProjectionOnto.dist_le_mul z x
-    exact ⟨mem_ball.mpr (hpz.trans_lt hz'), hεD (mem_ball.mpr (hqz.trans_lt hz'))⟩
+    exact ⟨mem_ball.mpr ((hproj S z).trans_lt hz'), hεD (mem_ball.mpr ((hproj Sᗮ z).trans_lt hz'))⟩
   have hv : (volume : Measure S) (ball (p x) ε) ≤ c * volume (ball (p x) ε) := by
     calc
       _ = volume (ball (0 : S) ε) := Measure.addHaar_ball_center volume _ _
@@ -119,43 +118,7 @@ theorem volume_le_map_restrict_normalStrip_of_ball_mass (S : Submodule ℝ V)
     volume A = 1 * volume A := (one_mul _).symm
     _ ≤ c * volume A := by gcongr
 
--- Two disjoint strip marginals give a doubled ball bound. This contradicts a global
--- growth coefficient below two, since the fixed normal radius disappears at large scales.
-private theorem not_two_ball_growth (S : Submodule ℝ V) {m B : ℝ}
-    (hm₀ : 0 ≤ m) (hm : m < 2) (hB : 0 ≤ B)
-    (hvol : ∀ R > 0, 2 * volume (ball (0 : S) R) ≤
-      ENNReal.ofReal m * volume (ball (0 : S) (R + B))) : False := by
-  -- Choose a small reciprocal radius using continuity of the normalized growth factor.
-  have hc : Continuous fun t : ℝ ↦ m * (1 + B * t) ^ finrank ℝ S := by fun_prop
-  have he : ∀ᶠ t : ℝ in 𝓝 0, m * (1 + B * t) ^ finrank ℝ S < 2 :=
-    hc.continuousAt.eventually_lt continuousAt_const (by simpa using hm)
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp he
-  let t := ε / 2
-  have ht : 0 < t := by dsimp only [t]; positivity
-  have hsmall : m * (1 + B * t) ^ finrank ℝ S < 2 := by
-    apply hball
-    rw [mem_ball, dist_zero_right, Real.norm_of_nonneg ht.le]
-    dsimp only [t]
-    linarith
-  let R := t⁻¹
-  have hR : 0 < R := inv_pos.mpr ht
-  have hRB := add_pos_of_pos_of_nonneg hR hB
-  have hbound := hvol R hR
-  -- Cancel the finite positive unit-ball volume, then the positive power of R.
-  simp only [Measure.addHaar_ball_of_pos volume (0 : S) hR,
-    Measure.addHaar_ball_of_pos volume (0 : S) hRB, ← mul_assoc] at hbound
-  have hcancel := (ENNReal.mul_le_mul_iff_left (measure_ball_pos volume (0 : S) one_pos).ne'
-    measure_ball_lt_top.ne).mp hbound
-  rw [← ENNReal.ofReal_ofNat (n := 2), ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
-    ← ENNReal.ofReal_mul hm₀] at hcancel
-  have hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hcancel
-  have heq : R + B = R * (1 + B * t) := by dsimp only [R]; field_simp
-  rw [heq, mul_pow, mul_left_comm m] at hle
-  have hle' : R ^ finrank ℝ S * 2 ≤ R ^ finrank ℝ S * (m * (1 + B * t) ^ finrank ℝ S) := by
-    simpa only [mul_comm, mul_assoc, mul_left_comm] using hle
-  exact (not_le_of_gt hsmall) (le_of_mul_le_mul_left hle' (pow_pos hR _))
-
-private theorem not_disjoint_normalStrips (S : Submodule ℝ V) (μ : Measure V)
+private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : Measure V)
     {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B m : ℝ}
     (hB : 0 ≤ B) (hDB : D ⊆ closedBall 0 B) (hEB : E ⊆ closedBall 0 B)
     (hlowD : (volume : Measure S) ≤
@@ -167,8 +130,11 @@ private theorem not_disjoint_normalStrips (S : Submodule ℝ V) (μ : Measure V)
     False := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
-  apply not_two_ball_growth S hm₀ hm hB
-  intro R hR
+  obtain ⟨R, hR, hsmall⟩ := (volume : Measure S).exists_pos_mul_measure_ball_add_lt_mul_measure_ball
+    0 hm₀ hm hB
+  have hsmall' : ENNReal.ofReal m * volume (ball (0 : S) (R + B)) <
+      2 * volume (ball (0 : S) R) := by simpa only [ENNReal.ofReal_ofNat] using hsmall
+  apply not_le_of_gt hsmall'
   let A := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' D
   let C := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' E
   have hAC : Disjoint A C := (hdis.preimage q).mono inter_subset_right inter_subset_right
@@ -213,17 +179,15 @@ theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule
   let B := max ‖q x‖ ‖q y‖ + ε
   have hB : 0 ≤ B := add_nonneg ((norm_nonneg (q x)).trans (le_max_left ..)) hε.le
   -- Both compact normal strips fit in one bounded normal ball.
-  have hDB : D ⊆ closedBall 0 B := closedBall_subset_closedBall' (by
-    simpa only [B, dist_zero_right, add_comm] using
-      add_le_add_right (le_max_left ‖q x‖ ‖q y‖) ε)
-  have hEB : E ⊆ closedBall 0 B := closedBall_subset_closedBall' (by
-    simpa only [B, dist_zero_right, add_comm] using
-      add_le_add_right (le_max_right ‖q x‖ ‖q y‖) ε)
+  have hfit (z : Sᗮ) (hz : ‖z‖ ≤ max ‖q x‖ ‖q y‖) : closedBall z ε ⊆ closedBall 0 B :=
+    closedBall_subset_closedBall' (by
+      simpa only [B, dist_zero_right, add_comm] using add_le_add_right hz ε)
   -- The all-radius lower bounds supply one copy of horizontal volume in each strip.
   have hxD : q x ∈ interior D := ball_subset_interior_closedBall (mem_ball_self hε)
   have hyE : q y ∈ interior E := ball_subset_interior_closedBall (mem_ball_self hε)
-  have hlowD := S.volume_le_map_restrict_normalStrip_of_ball_mass μ hμ hD hxD hx
-  have hlowE := S.volume_le_map_restrict_normalStrip_of_ball_mass μ hμ hE hyE hy
-  exact not_disjoint_normalStrips S μ hE.measurableSet hdis hB hDB hEB hlowD hlowE hm₀ hm hupper
+  have hlowD := S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hD hxD hx
+  have hlowE := S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hE hyE hy
+  exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis hB
+    (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm₀ hm hupper
 
 end Submodule
