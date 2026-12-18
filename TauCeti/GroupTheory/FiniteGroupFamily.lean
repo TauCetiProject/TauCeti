@@ -31,7 +31,9 @@ private noncomputable instance finite_groupStructure (α : Type*) [Finite α] : 
 
 /-- A group multiplication table on a standard finite carrier of size at most `B`. -/
 structure GroupTable (B : ℕ) where
+  /-- The cardinality of the standard carrier, bounded by `B`. -/
   card : Fin (B + 1)
+  /-- The group structure on the universe-lifted standard finite carrier. -/
   group : Group (ULift (Fin card))
 
 /-- The standard carrier of a bounded group table.  The universe lift keeps the table's
