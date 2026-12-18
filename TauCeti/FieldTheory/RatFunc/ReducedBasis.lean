@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
@@ -445,9 +446,10 @@ private lemma card_eq_of_span_eq {ι κ : Type*} [Fintype ι] [Fintype κ] {M : 
     (bN : Module.Basis κ (infty k).integers N)
     (h : Submodule.span (RatFunc k) (M : Set V) = Submodule.span (RatFunc k) (N : Set V)) :
     Fintype.card ι = Fintype.card κ := by
+  rw [← bM.span_range_coe, ← bN.span_range_coe, Submodule.span_span_of_tower,
+    Submodule.span_span_of_tower] at h
   rw [← finrank_span_eq_card (bM.linearIndependent_coe_of_isFractionRing (RatFunc k)),
-    ← finrank_span_eq_card (bN.linearIndependent_coe_of_isFractionRing (RatFunc k)),
-    bM.span_range_coe_eq_span (RatFunc k), bN.span_range_coe_eq_span (RatFunc k), h]
+    ← finrank_span_eq_card (bN.linearIndependent_coe_of_isFractionRing (RatFunc k)), h]
 
 /-- The transition matrix from a basis of `N` to a basis of `M` is invertible over `k(x)`. -/
 private lemma exists_transitionMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -460,7 +462,8 @@ private lemma exists_transitionMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
   let W := Submodule.span (RatFunc k) (Set.range fun i => (bN i : V))
   let eN : Module.Basis ι (RatFunc k) W := .span hliN
   have hmem : ∀ i, (bM i : V) ∈ W := fun i => by
-    rw [show W = Submodule.span (RatFunc k) (N : Set V) from bN.span_range_coe_eq_span _, ← h]
+    rw [show W = Submodule.span (RatFunc k) (N : Set V) by
+      rw [← bN.span_range_coe, Submodule.span_span_of_tower], ← h]
     exact Submodule.subset_span (bM i).property
   let vM : ι → W := fun i => ⟨bM i, hmem i⟩
   have hliM : LinearIndependent (RatFunc k) vM :=

@@ -21,7 +21,7 @@ Mathlib's `Module.Basis.ofIsLocalizedModule` gives the same basis when `f` is kn
 localization map; here only injectivity and spanning are assumed.
 
 The same reasoning applies to a basis of an `R`-submodule `U` of `V`, an `R`-lattice: its vectors
-are linearly independent over `K`, and they span the same `K`-subspace as `U`.
+are linearly independent over `K`.
 
 ## Main definitions
 
@@ -34,7 +34,6 @@ are linearly independent over `K`, and they span the same `K`-subspace as `U`.
   those of `m`.
 * `Module.Basis.linearIndependent_coe_of_isFractionRing`: the vectors of a basis of an
   `R`-submodule are linearly independent over `K`.
-* `Module.Basis.span_range_coe_eq_span`: they span the same `K`-subspace as the submodule.
 -/
 
 public section
@@ -81,19 +80,5 @@ field of `R`, are linearly independent over `K`. -/
 theorem linearIndependent_coe_of_isFractionRing {U : Submodule R V} (b : Basis ι R U) :
     LinearIndependent K fun i ↦ (b i : V) :=
   (LinearIndependent.iff_fractionRing R K).mp b.linearIndependent_coe_basis
-
-end Module.Basis
-
-namespace Module.Basis
-
-variable {R S V ι : Type*} [Semiring R] [Semiring S] [AddCommMonoid V] [Module R V] [Module S V]
-  [SMul R S] [IsScalarTower R S V]
-
-variable (S) in
-/-- The vectors of a basis of an `R`-submodule `U` span the same `S`-submodule as `U`, for `S` a
-ring acting on the ambient module through `R`. -/
-theorem span_range_coe_eq_span {U : Submodule R V} (b : Basis ι R U) :
-    span S (Set.range fun i ↦ (b i : V)) = span S (U : Set V) := by
-  rw [← span_span_of_tower R, b.span_range_coe]
 
 end Module.Basis
