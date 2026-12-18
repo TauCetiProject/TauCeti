@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 
 /-!
@@ -193,27 +194,23 @@ theorem klDiv_tilted_log_one_add_mul_lt [IsProbabilityMeasure μ] [IsProbability
   obtain ⟨hac, -⟩ := klDiv_ne_top_iff.1 hμν
   have huμ : AEMeasurable u μ := hu.mono_ac hac
   have huCμ : ∀ᵐ x ∂μ, |u x| ≤ C := hac.ae_le huC
-  have hiν : Integrable u ν := .of_bound hu.aestronglyMeasurable C huC
-  have hiμ : Integrable u μ := .of_bound huμ.aestronglyMeasurable C huCμ
-  have hi2μ : Integrable (fun x ↦ u x ^ 2) μ := by
-    refine .of_bound (huμ.pow_const 2).aestronglyMeasurable (C ^ 2) ?_
-    filter_upwards [huCμ] with x hx
-    rw [norm_pow, norm_eq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2
-  -- For `|y| ≤ C`, the perturbation `t y` lies in `[-1/2, 1/2]`, where
-  -- `t y - 2 (t y)² ≤ log (1 + t y) ≤ t y`.
+  have hnν : ∀ᵐ x ∂ν, ‖u x‖ ≤ C := huC.mono fun _ hx ↦ (Real.norm_eq_abs _).trans_le hx
+  have hnμ : ∀ᵐ x ∂μ, ‖u x‖ ≤ C := hac.ae_le hnν
+  have hiν : Integrable u ν := .of_bound hu.aestronglyMeasurable C hnν
+  have hiμ : Integrable u μ := .of_bound huμ.aestronglyMeasurable C hnμ
+  have hi2μ : Integrable (fun x ↦ u x ^ 2) μ :=
+    .of_bound (huμ.pow_const 2).aestronglyMeasurable (C ^ 2) <| hnμ.mono fun _ hx ↦
+      (norm_pow _ _).trans_le (pow_le_pow_left₀ (norm_nonneg _) hx 2)
+  -- For `|y| ≤ C`, `|t y| ≤ 1/2`, so `t y - 2 (t y)² ≤ log (1 + t y) ≤ t y`.
   have hsmall {y : ℝ} (hy : |y| ≤ C) : |t * y| ≤ 1 / 2 := by
     rw [abs_mul, abs_of_pos ht]
     nlinarith [mul_le_mul_of_nonneg_left hy ht.le]
   have hlog {y : ℝ} (hy : |y| ≤ C) :
       t * y - 2 * (t * y) ^ 2 ≤ log (1 + t * y) ∧ log (1 + t * y) ≤ t * y := by
     obtain ⟨hy₁, -⟩ := abs_le.1 (hsmall hy)
-    have h1 : 0 < 1 + t * y := by linarith
-    refine ⟨le_trans ?_ (one_sub_inv_le_log_of_pos h1), log_one_add_le_self (by linarith)⟩
-    have : (1 + t * y)⁻¹ ≤ 1 - t * y + 2 * (t * y) ^ 2 := by
-      rw [inv_le_iff_one_le_mul₀ h1]
-      nlinarith [mul_nonneg (sq_nonneg (t * y)) (by linarith : (0 : ℝ) ≤ 1 + 2 * (t * y))]
-    linarith
+    have h := neg_log_one_sub_le_add_two_mul_sq (x := -(t * y)) (by linarith)
+    rw [sub_neg_eq_add, neg_sq] at h
+    exact ⟨by linarith, log_one_add_le_self (by linarith)⟩
   have hexp : (fun x ↦ exp (log (1 + t * u x))) =ᵐ[ν] fun x ↦ 1 + t * u x := by
     filter_upwards [huC] with x hx using exp_log (by linarith [(abs_le.1 (hsmall hx)).1])
   have hexpint : Integrable (fun x ↦ exp (log (1 + t * u x))) ν :=
@@ -227,17 +224,18 @@ theorem klDiv_tilted_log_one_add_mul_lt [IsProbabilityMeasure μ] [IsProbability
     constructor <;> nlinarith
   -- By the Gibbs variational identity, the change of relative entropy is
   -- `log (1 + t ∫ u dν) - ∫ log (1 + t u) dμ ≤ t ∫ u dν - t ∫ u dμ + 2 t² ∫ u² dμ < 0`.
-  have hupper := (hlog (by simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := u) huC)).2
+  have hupper := (hlog (by simpa using norm_integral_le_of_norm_le_const hnν)).2
   have hlower : t * ∫ x, u x ∂μ - 2 * t ^ 2 * ∫ x, u x ^ 2 ∂μ ≤ ∫ x, log (1 + t * u x) ∂μ := by
     rw [← integral_const_mul, ← integral_const_mul,
       ← integral_sub (hiμ.const_mul t) (hi2μ.const_mul _)]
     refine integral_mono_ae ((hiμ.const_mul t).sub (hi2μ.const_mul _)) hfμ ?_
     filter_upwards [huCμ] with x hx
     nlinarith [(hlog hx).1]
+  have hZ : ∫ x, exp (log (1 + t * u x)) ∂ν = 1 + t * ∫ x, u x ∂ν := by
+    rw [integral_congr_ae hexp, integral_add (integrable_const 1) (hiν.const_mul t)]
+    simp [integral_const_mul]
   rw [← ENNReal.toReal_lt_toReal (klDiv_tilted_right_ne_top hfμ hexpint hμν) hμν,
-    toReal_klDiv_tilted_right hfμ hexpint hμν, integral_congr_ae hexp,
-    integral_add (integrable_const 1) (hiν.const_mul t), integral_const, integral_const_mul,
-    probReal_univ, one_smul]
+    toReal_klDiv_tilted_right hfμ hexpint hμν, hZ]
   nlinarith
 
 /-- **Relative entropy decreases under a small reweighting towards a larger mean.** Let `μ` and
