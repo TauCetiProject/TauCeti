@@ -42,8 +42,8 @@ modules of principal parts.
 * `TauCeti.differentialOperators.extendOfIsLocalization_apply` and
   `TauCeti.differentialOperators.eq_extendOfIsLocalization`: the extension restricts to `D`, and
   it is the only operator of order at most `m` that does.
-* `TauCeti.differentialOperators.extendOfIsLocalization_zero_apply`: in order `0` the extension is
-  `IsLocalizedModule.lift`.
+* `TauCeti.differentialOperators.extendOfIsLocalization_apply_eq_lift`: in order `0` the extension
+  is `IsLocalizedModule.lift`.
 * `TauCeti.differentialOperators.coe_extendOfIsLocalization_derivation`: for a derivation the
   extension is `Derivation.extendOfIsLocalization`.
 * `TauCeti.differentialOperators.extendOfIsLocalization_id`: when `B = A`, the extension along the
@@ -389,7 +389,7 @@ theorem inclusion_extendOfIsLocalization {n : ℕ} (h : n ≤ m)
   eq_extendOfIsLocalization S fun x ↦ extendOfIsLocalization_apply S D x
 
 /-- In order `0`, the extension of an `A`-linear map is `IsLocalizedModule.lift`. -/
-theorem extendOfIsLocalization_zero_apply (D : differentialOperators R A M N 0)
+theorem extendOfIsLocalization_apply_eq_lift (D : differentialOperators R A M N 0)
     (h : ∀ s : S, IsUnit (algebraMap A (Module.End A N) s)) (y : M_S) :
     (extendOfIsLocalization S B fM D : M_S →ₗ[R] N) y =
       IsLocalizedModule.lift S fM (differentialOperatorsZeroEquiv R A M N D) h y := by
