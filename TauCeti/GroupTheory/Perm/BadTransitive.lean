@@ -61,7 +61,6 @@ alternating group nor the full symmetric group. -/
 def badTransitive : Set (Perm α) :=
   {σ | ∃ G : Subgroup (Perm α), IsPretransitive G α ∧ G ≠ alternatingGroup α ∧ G ≠ ⊤ ∧ σ ∈ G}
 
-@[simp]
 theorem mem_badTransitive :
     σ ∈ badTransitive α ↔
       ∃ G : Subgroup (Perm α), IsPretransitive G α ∧ G ≠ alternatingGroup α ∧ G ≠ ⊤ ∧ σ ∈ G :=
