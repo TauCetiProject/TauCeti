@@ -141,6 +141,7 @@ variable [Fintype κ]
 
 /-- **The free energy with one more hidden unit**: the new unit subtracts
 `log (1 + exp (c + ∑ j, w j * bit v j))`. -/
+@[simp]
 theorem freeEnergy_addHidden (θ : Params ι κ) (w : ι → ℝ) (c : ℝ) (v : ι → Bool) :
     freeEnergy (addHidden θ w c) v =
       freeEnergy θ v - log (1 + exp (c + ∑ j, w j * bit v j)) := by
@@ -310,6 +311,12 @@ unit `e i` of the new machine has the weights and the bias of hidden unit `i` of
 def reindexHidden (e : κ ≃ κ') : Params ι κ ≃ₗᵢ[ℝ] Params ι κ' :=
   LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
     ((e.prodCongr (Equiv.refl ι)).sumCongr ((Equiv.refl ι).sumCongr e))
+
+/-- The inverse of relabelling the hidden units along `e` is relabelling them along `e.symm`. -/
+@[simp]
+theorem reindexHidden_symm (e : κ ≃ κ') :
+    (reindexHidden e).symm = reindexHidden (ι := ι) e.symm :=
+  LinearIsometryEquiv.piLpCongrLeft_symm _
 
 /-- The weight between hidden unit `i` and visible unit `j` after relabelling is the weight
 between `e.symm i` and `j` before. -/
