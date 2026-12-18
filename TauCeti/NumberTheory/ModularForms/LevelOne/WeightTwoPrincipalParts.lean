@@ -21,6 +21,14 @@ This file proves the one-dimensional obstruction for principal parts of scalar w
 forms of weight two on the full modular group.  The basic weak form is
 `E₄² E₆ / Δ = -D j`; multiplying it by powers of `j` gives a unitriangular family whose
 constant Laurent coefficients vanish.
+
+The main results reconstruct and uniquely determine forms from finite negative principal parts in
+`eq_weightTwoPrincipalForm` and `existsUnique_isWeakForm_weightTwo_principalPart`. The
+constant-term obstruction is characterized by `exists_isWeakForm_weightTwo_principalPart_iff`.
+The equivalence `weightTwoPrincipalEquiv` identifies pole-order-at-most-`N` forms with `N`
+coefficients, yielding `finrank_weightTwoPoleSpace N = N`. Integral principal data give integral
+basis parameters and Laurent coefficients. Together these results classify finite principal parts
+of level-one weight-two weak forms.
 -/
 
 @[expose] public noncomputable section
@@ -283,7 +291,8 @@ theorem normalizedDerivOfComplex_j :
   field_simp [_root_.ModularForm.discriminant_ne_zero τ]
   linear_combination hDτ - EisensteinSeries.E2 τ * hjΔτ
 
-/-- The canonical family consists of normalized derivatives of powers of `j`. -/
+/-- The normalized derivative of `j ^ (r + 1)` is `-(r + 1)` times the `r`-th canonical basis
+element. -/
 theorem normalizedDerivOfComplex_j_pow (r : ℕ) :
     Derivative.normalizedDerivOfComplex (j ^ (r + 1)) =
       (-((r + 1 : ℕ) : ℂ)) • weightTwoBasis r := by
@@ -497,6 +506,7 @@ def weightTwoPrincipalMatrix (N : ℕ) : Matrix (Fin N) (Fin N) ℂ :=
   fun i r ↦ (TauCeti.UpperHalfPlane.laurentQExpansion 1
     (weightTwoBasis r)).coeff (-(i + 1 : ℕ))
 
+/-- The principal-coefficient matrix is upper triangular. -/
 theorem weightTwoPrincipalMatrix_isUpperTriangular (N : ℕ) :
     (weightTwoPrincipalMatrix N).IsUpperTriangular := by
   intro i r hri
@@ -514,7 +524,8 @@ theorem weightTwoPrincipalMatrix_isUpperTriangular (N : ℕ) :
   rw [Matrix.det_of_isUpperTriangular (weightTwoPrincipalMatrix_isUpperTriangular N)]
   simp
 
-/-- The invertibility instance for the unitriangular principal-coefficient matrix. -/
+/-- An `Invertible` structure on the unitriangular principal-coefficient matrix, built from its
+unit determinant. -/
 @[instance_reducible] noncomputable def weightTwoPrincipalMatrixInvertible (N : ℕ) :
     Invertible (weightTwoPrincipalMatrix N) :=
   Matrix.invertibleOfIsUnitDet (weightTwoPrincipalMatrix N) (by simp)
@@ -748,7 +759,7 @@ theorem exists_isWeakForm_weightTwo_principalPart_iff (N : ℕ) (c : Fin N → �
       laurentQExpansion_weightTwoPrincipalForm_coeff N c,
       laurentQExpansion_weightTwoPrincipalForm_coeff_zero N c⟩
 
-/-- At cutoff zero the unique actual weight-two weak form is zero. -/
+/-- At cutoff zero the principal-part construction is the zero function. -/
 @[simp] theorem weightTwoPrincipalForm_zero_cutoff (c : Fin 0 → ℂ) :
     weightTwoPrincipalForm 0 c = 0 := by
   simp [weightTwoPrincipalForm]
@@ -800,6 +811,8 @@ noncomputable def weightTwoPrincipalFormLinearMap (N : ℕ) :
 def WeightTwoPoleSpace (N : ℕ) : Submodule ℂ (ℍ → ℂ) :=
   LinearMap.range (weightTwoPrincipalFormLinearMap N)
 
+/-- A function lies in `WeightTwoPoleSpace N` iff it is a full-group weight-two weak form with
+Laurent order at least `-N`. -/
 theorem mem_weightTwoPoleSpace_iff (N : ℕ) (f : ℍ → ℂ) :
     f ∈ WeightTwoPoleSpace N ↔ IsWeakForm ⊤ 2 f ∧
       ((-N : ℤ) : WithTop ℤ) ≤
