@@ -222,6 +222,23 @@ namespace SymplecticForm
 
 open Floer
 
+/-- Turning `r (Re a v - Im a J v)` back through `a ≠ 0` with `|a|⁻¹ (Re a + Im a J)` gives
+`|a| r v`, since `(Re a + Im a J) (Re a - Im a J) = |a|²`. -/
+private theorem inv_norm_smul_smul_add_smul_apply_smul_smul_sub_smul
+    (J : AlmostComplexStructure V) {a : ℂ} (ha : a ≠ 0) (r : ℝ) (v : V) :
+    ‖a‖⁻¹ • (a.re • (r • (a.re • v - a.im • J v)) + a.im • J (r • (a.re • v - a.im • J v))) =
+      (‖a‖ * r) • v := by
+  have hna : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
+  have hn2 : a.re ^ 2 + a.im ^ 2 = ‖a‖ ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    ring
+  simp only [AlmostComplexStructure.apply_smul, AlmostComplexStructure.apply_sub,
+    AlmostComplexStructure.apply_apply]
+  match_scalars
+  · field_simp
+    linear_combination r * hn2
+  · ring
+
 variable [FiniteDimensional ℝ V]
 
 /-- The scaled end error `S` of the end data along `W` turned back through the scale `a` of a moved
@@ -305,16 +322,8 @@ private theorem smul_floerOperator_eq_movedEndError (ω : SymplecticForm V) {q :
   have hS := positiveEndChartScale_smul_eq_scaledEndError ω q (w := w ∘ realChart fun w ↦ c + a * w)
     hcyl
   -- Since `(Re a + Im a J) (Re a - Im a J) = |a|²`, the turned error is `|a| λ F`.
-  have hinv := Jz.smul_add_smul_apply_smul_sub_smul a.re a.im F
-  have hna : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
-  have hn2 : a.re ^ 2 + a.im ^ 2 = ‖a‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    ring
   rw [movedEndError, ← hS, Function.comp_apply, Function.comp_apply, hJz]
-  simp only [LinearMap.coe_toContinuousLinearMap', map_smul]
-  rw [smul_comm a.re, smul_comm a.im, ← smul_add, hinv, hn2, smul_smul, smul_smul]
-  congr 1
-  field_simp
+  exact (inv_norm_smul_smul_add_smul_apply_smul_smul_sub_smul Jz ha _ F).symm
 
 /-- **The pre-gluing error at a point of the moved end.** Let `u` be `C¹` on an open set `U` and
 solve there the Floer equation of `K`, whose moved datum is `H_q(t) dt` beyond the height `T₀` of
@@ -437,6 +446,34 @@ private theorem floerOperator_preglueAffineEnd_ae_eq_inv_smul_indicator_of_bandC
   rw [hz] at key
   rw [key, hΦs]
 
+/-- **The domain solution read in the moved end.** Under the hypotheses of
+`floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_affine` on `u`, at a point `ζ` beyond the
+height `T₀` whose image `A(φ'_q ζ)` under the moved chart lies in `U`, the map `u ∘ A` read in the
+chart `φ'_q` solves the cylindrical Floer equation of `(J_q, H'_q)`. -/
+private theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {q : Puncture} {c a : ℂ}
+    (ha : a ≠ 0) {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+    (hKH : ∀ w y, T₀ ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) y).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im y • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) = Jq ζ.2)
+    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u U)
+    (huF : ∀ z ∈ U, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (hζU : realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U) :
+    ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ positiveEndHamiltonian H q p.2)
+      ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) ζ = 0 := by
+  have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
+    (hHs.differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  exact ω.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero ha hKH hH hHd hζ
+    (hJq ζ hζ) ((hu.differentiableOn one_ne_zero _ hζU).differentiableAt (hU.mem_nhds hζU))
+    ((ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ hζU))
+
 /-- **The turned scaled end error on a set.** Where the map `W` is continuous, the scaled end error
 `S` of the end data along `W` is continuous and at most `c`, and the structures `J_e(t)` along `W`
 are bounded by `M`, the scaled end error turned back through a scale `a ≠ 0` is continuous and at
@@ -545,20 +582,12 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   have hU' (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : ContDiffAt ℝ 1 ((u ∘ A) ∘ positiveEndChart q) ζ :=
     ((hu.contDiffAt (hU.mem_nhds (hUq' ζ hζ))).comp _ hA.contDiffAt).comp ζ
       (contDiff_positiveEndChart q 1).contDiffAt
-  have hûF (ζ : ℝ × ℝ) (hζ : ζ ∈ Ioi (max T₀ 0) ×ˢ Icc (0 : ℝ) 1) :
-      ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) ((u ∘ A) ∘ positiveEndChart q) ζ = 0 := by
-    have hζ0 : 0 < ζ.1 := lt_of_le_of_lt (le_max_right T₀ 0) hζ.1
-    have hζT : T₀ ≤ ζ.1 := (le_max_left T₀ 0).trans hζ.1.out.le
-    have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
-      (hHs.differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
-    exact ω.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero ha hKH hH hHd hζT
-      (hJq ζ hζT) ((hu.differentiableOn one_ne_zero _ (hUq' ζ hζ0)).differentiableAt
-        (hU.mem_nhds (hUq' ζ hζ0)))
-      ((ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ (hUq' ζ hζ0)))
   obtain ⟨c', hc'⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q
     (u := u ∘ A) (T := max T₀ 0) (contDiff_uncurry_positiveEndHamiltonian hHs) hJc hx hxp hU'
-    hûF hv hvp (fun z _ ↦ hvF z) hκ hux hdux hvx hdvx
+    (fun ζ hζ ↦ floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le ω hU ha
+      hKH hH hHs hJq hu huF ((le_max_left T₀ 0).trans hζ.1.out.le)
+      (hUq' ζ ((le_max_right T₀ 0).trans_lt hζ.1)))
+    hv hvp (fun z _ ↦ hvF z) hκ hux hdux hvx hdvx
   -- Near the neck the pre-glued map stays close to `x`, where `J_q` is bounded by `M`.
   obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJc hx₁.continuous hxp hvp hκ
     (u := u ∘ A) hux hvx
@@ -575,11 +604,9 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
   -- Read in the end chart, the pre-glued map is continuous on the part `s > 0`.
   have hWc : ContinuousOn W {ζ | 0 < ζ.1} := fun ζ hζ ↦ by
     simp only [W, hWw]
-    rw [preglueEnd_comp_positiveEndChart hxp hvp hR1]
-    refine ((contDiffAt_preglue hx₁.contDiffAt ?_ hv.contDiffAt).comp ζ
-      (contDiffAt_id.sub contDiffAt_const)).continuousAt.continuousWithinAt
-    rw [sub_add_cancel]
-    exact hU' ζ hζ
+    exact ((contDiffAt_preglueEnd_positiveEndChart hx₁ hxp hvp hR1
+      ((hu.contDiffAt (hU.mem_nhds (hUq' ζ hζ))).comp _ hA.contDiffAt) hv.contDiffAt).comp ζ
+      (contDiff_positiveEndChart q 1).contDiffAt).continuousAt.continuousWithinAt
   -- The turned scaled end error is continuous on the neck and `O(e^{-κ R})` there.
   obtain ⟨hmc, hmb⟩ := continuousOn_and_norm_movedEndError_le ω q ha hJc
     (hWc.mono fun ζ hζ ↦ (by linarith [hζ.1.1, le_max_right T₀ 1] : (0 : ℝ) < ζ.1)) hcont hMR hbd
