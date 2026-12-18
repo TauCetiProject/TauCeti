@@ -284,9 +284,8 @@ theorem false_of_isLocalMin_of_parallel_normal
       V t - (ℝ ∙ TauCeti.Manifold.curveVelocity I γ t).starProjection (V t) = V t := by
     intro t ht
     rw [uIoo_of_le hab.le] at ht
-    rw [Submodule.starProjection_singleton,
-      real_inner_comm (V t) (TauCeti.Manifold.curveVelocity I γ t),
-      hVnormal t (Ioo_subset_Icc_self ht), zero_div, zero_smul, sub_zero]
+    simp [Submodule.starProjection_singleton, real_inner_comm,
+      hVnormal t (Ioo_subset_Icc_self ht)]
   have hγIoo : TauCeti.Manifold.IsGeodesicCurveOn I γ (Ioo a b) :=
     (TauCeti.Manifold.isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo).2
       ⟨hγ.contMDiff.contMDiffOn, fun t _ ↦ hγ.acceleration_eq_zero t⟩
@@ -451,10 +450,8 @@ theorem false_of_freeLoop_length_min
     hγ hvelne hVsmooth hVpar hVnormal hVne hK ?_
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1
       hVend hVsmooth hmin,
-    eventually_forall_unitInterval_smul_mem_expDomain (γ := γ) (V := V)
+    eventually_forall_smul_mem_expDomain (γ := γ) (V := V)
       (a := (0 : ℝ)) (b := 1) (hVsmooth.continuous.continuousOn)] with s hle hs
-  have hsmul : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
-    smul_mem_expDomain_of_forall_unitInterval hs
-  rwa [eVariationOn_exponentialVariation_eq_pathELength hVsmooth hsmul] at hle
+  rwa [eVariationOn_exponentialVariation_eq_pathELength hVsmooth hs] at hle
 
 end TauCeti.Manifold

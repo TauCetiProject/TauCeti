@@ -148,8 +148,9 @@ theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) 
     hγ.holonomy hper (P 0) = (hper ▸ P 1 : TangentSpace I (γ 0)) := by
   have hinner (i : Fin (Module.finrank ℝ E)) :
       inner ℝ (P 0) (hγ.parallelFrameAt 0 i) = inner ℝ (P 1) (hγ.parallelFrameAt 1 i) :=
-    (hγ.inner_eq_of_parallel_of_contMDiffAt (P := P)
-      (Q := fun t ↦ hγ.parallelFrameAt t i) hP
+    (inner_eq_of_parallel_of_contMDiffAt
+      (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
+      (P := P) (Q := fun t ↦ hγ.parallelFrameAt t i) hP
       (fun t ↦ ⟨hγ.parallelFrameAt_smooth i t, hγ.parallelFrameAt_parallel i t⟩) 1).symm
   let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I (γ 0)) :=
     (hper ▸ hγ.parallelFrameAt 1).toBasis
@@ -200,18 +201,18 @@ private abbrev holonomyLoopMap (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) : C
   ⟨fun t : unitInterval => γ (t : ℝ), hγ.contMDiff_infty.continuous.comp continuous_subtypeVal⟩
 
 omit [I.Boundaryless] [T2Space M] in
-@[simp] private theorem holonomyLoopMap_zero (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) :
+@[simp] private theorem holonomyLoopMap_zero (hγ : IsGeodesicCurve I γ) :
     holonomyLoopMap γ hγ 0 = γ 0 := by
   simp [holonomyLoopMap, Set.Icc.coe_zero]
 
 omit [I.Boundaryless] [T2Space M] in
-@[simp] private theorem holonomyLoopMap_one (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) :
+@[simp] private theorem holonomyLoopMap_one (hγ : IsGeodesicCurve I γ) :
     holonomyLoopMap γ hγ 1 = γ 1 := by
   simp [holonomyLoopMap, Set.Icc.coe_one]
 
 omit [I.Boundaryless] [T2Space M] in
-private theorem holonomyLoopMap_apply (γ : ℝ → M) (hγ : IsGeodesicCurve I γ)
-    (t : unitInterval) : holonomyLoopMap γ hγ t = γ (t : ℝ) := rfl
+private theorem holonomyLoopMap_apply (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
+    holonomyLoopMap γ hγ t = γ (t : ℝ) := rfl
 
 private noncomputable def holonomyFrame (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
     E ≃L[ℝ] TangentSpace I (γ (t : ℝ)) :=
@@ -291,42 +292,37 @@ theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
     0 < (hγ.holonomy hper).toLinearMap.det ↔
       TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
         (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 := by
-  -- `holonomyLoopMap` is a `C`-valued wrapper for `γ ∘ Subtype.val`; at `0` and `1` it
-  -- evaluates definitionally to `γ 0` and `γ 1` via the unit-interval coercion
-  -- (`holonomyLoopMap_zero`, `holonomyLoopMap_one`). The `simpa` steps below transport the
-  -- parallel frame across that definitional equality.
-  let loopMap := holonomyLoopMap γ hγ
-  have hloop : loopMap 0 = loopMap 1 := by
-    change holonomyLoopMap γ hγ 0 = holonomyLoopMap γ hγ 1
-    rw [holonomyLoopMap_zero, holonomyLoopMap_one]
+  have hloop : holonomyLoopMap γ hγ 0 = holonomyLoopMap γ hγ 1 := by
+    rw [holonomyLoopMap_zero hγ, holonomyLoopMap_one hγ]
     exact hper.symm
-  let φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (loopMap t) := holonomyFrame hγ
   have hφ : Continuous fun q : unitInterval × E =>
-      TotalSpace.mk' E (loopMap q.1) (φ q.1 q.2) := by
-    change Continuous fun q : unitInterval × E =>
-      TotalSpace.mk' E (holonomyLoopMap γ hγ q.1) (holonomyFrame hγ q.1 q.2)
-    simpa only [holonomyLoopMap_apply] using continuous_holonomyFrame hγ
+      TotalSpace.mk' E (holonomyLoopMap γ hγ q.1) (holonomyFrame hγ q.1 q.2) := by
+    simpa only [holonomyLoopMap_apply hγ] using continuous_holonomyFrame hγ
   have hφ0_basis (i : Fin (Module.finrank ℝ E)) :
-      φ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i := by
-    change holonomyFrame hγ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i
+      holonomyFrame hγ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i := by
     simpa only [Set.Icc.coe_zero] using holonomyFrame_basis hγ 0 i
   have hφ1_basis (i : Fin (Module.finrank ℝ E)) :
-      φ 1 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 1 i := by
-    change holonomyFrame hγ 1 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 1 i
+      holonomyFrame hγ 1 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 1 i := by
     simpa only [Set.Icc.coe_one] using holonomyFrame_basis hγ 1 i
-  -- The frame monodromy is the holonomy conjugated by the initial frame `φ 0`; after rewriting
-  -- the local loop path to `hγ.loopPath`, the positive orientation-character criterion applies.
-  have hdet := det_frameMonodromy_eq_det_holonomy hγ hper hloop φ hφ0_basis hφ1_basis
+  -- The frame monodromy is the holonomy conjugated by the initial frame `holonomyFrame hγ 0`;
+  -- after rewriting the local loop path to `hγ.loopPath`, the positive orientation-character
+  -- criterion applies.
+  have hdet := det_frameMonodromy_eq_det_holonomy hγ hper hloop (holonomyFrame hγ)
+    hφ0_basis hφ1_basis
   have hchar := TauCeti.orientationCharacter_eq_one_iff_det_frameMonodromy_pos
     (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
     (Fintype.card_fin (Module.finrank ℝ E)) hloop hφ
-  have hpath : (⟨loopMap, rfl, hloop.symm⟩ : Path (γ 0) (γ 0)) = hγ.loopPath hper := by
+  have hpath : (⟨holonomyLoopMap γ hγ, holonomyLoopMap_zero hγ,
+      hloop.symm.trans (holonomyLoopMap_zero hγ)⟩ : Path (γ 0) (γ 0)) =
+      hγ.loopPath hper := by
     ext t
+    change holonomyLoopMap γ hγ t = hγ.loopPath hper t
+    rw [holonomyLoopMap_apply hγ]
     exact (hγ.loopPath_apply hper t).symm
   have hchar' :
       TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
           (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 ↔
-        0 < ((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).det := by
+        0 < ((frameMonodromy hloop (holonomyFrame hγ) : E ≃L[ℝ] E) : E →L[ℝ] E).det := by
     rw [← hpath]
     exact hchar
   rw [hdet] at hchar'

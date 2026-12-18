@@ -46,7 +46,7 @@ inside the geodesic's parameter domain. Restarting at `τ` locally identifies th
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_inner_eq` and
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_orthonormalBasis`: the corresponding
   results on the whole real line for an all-time geodesic.
-* `TauCeti.Manifold.IsGeodesicCurve.inner_eq_of_parallel`: the inner product of two parallel fields
+* `TauCeti.Manifold.inner_eq_of_parallel`: the inner product of two parallel fields
   with differentiable lifts along an all-time geodesic is constant.
 * `TauCeti.Manifold.IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero`: the velocity
   field of a geodesic is smooth and parallel.
@@ -347,7 +347,7 @@ theorem IsGeodesicCurve.exists_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve 
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two parallel fields with differentiable lifts along `γ` is constant. -/
-theorem IsGeodesicCurve.inner_eq_of_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve I γ)
+theorem inner_eq_of_parallel {γ : ℝ → M} (hγ : ∀ t, MDifferentiableAt 𝓘(ℝ) I γ t)
     {P Q : ∀ t, TangentSpace I (γ t)}
     (hPsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
       (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
@@ -357,8 +357,6 @@ theorem IsGeodesicCurve.inner_eq_of_parallel {γ : ℝ → M} (hγ : IsGeodesicC
     (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
     (t : ℝ) :
     inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) := by
-  have hγd : ∀ s ∈ (univ : Set ℝ), MDifferentiableAt 𝓘(ℝ) I γ s :=
-    fun s _ ↦ hγ.contMDiff_infty.mdifferentiable (by simp) s
   have hPcoord : ∀ s, DifferentiableAt ℝ
       (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ s)) s :=
     fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
@@ -370,15 +368,15 @@ theorem IsGeodesicCurve.inner_eq_of_parallel {γ : ℝ → M} (hγ : IsGeodesicC
       (hQsmooth s)
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
   exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
-    (s := univ) isPreconnected_univ hγd
+    (s := univ) isPreconnected_univ (fun s _ ↦ hγ s)
     (fun s _ ↦ hPcoord s) (fun s _ ↦ hQcoord s)
     (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ t) (mem_univ 0)
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two smooth parallel fields along `γ` is constant, taking the conjunction
 hypotheses produced by `exists_parallel` and `contMDiffAt_curveVelocity_and_alongCurve_eq_zero`. -/
-theorem IsGeodesicCurve.inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
-    (hγ : IsGeodesicCurve I γ) {P Q : ∀ t, TangentSpace I (γ t)}
+theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
+    (hγ : ∀ t, MDifferentiableAt 𝓘(ℝ) I γ t) {P Q : ∀ t, TangentSpace I (γ t)}
     (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
         (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
       alongCurve (leviCivitaConnection I M) γ P t = 0)
@@ -386,7 +384,7 @@ theorem IsGeodesicCurve.inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
         (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
       alongCurve (leviCivitaConnection I M) γ Q t = 0) (t : ℝ) :
     inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) :=
-  hγ.inner_eq_of_parallel (P := P) (Q := Q)
+  inner_eq_of_parallel hγ (P := P) (Q := Q)
     (fun s ↦ (hP s).1.mdifferentiableAt (by simp))
     (fun s ↦ (hQ s).1.mdifferentiableAt (by simp))
     (fun s ↦ (hP s).2) (fun s ↦ (hQ s).2) t
@@ -416,8 +414,9 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
       ∀ t i j, ⟪P i t, P j t⟫_ℝ = ⟪e i, e j⟫_ℝ := by
   choose P hPa hP using fun i ↦ hγ.exists_parallel a (e i)
   refine ⟨P, hPa, hP, fun t i j ↦ ?_⟩
-  have h := hγ.inner_eq_of_parallel_of_contMDiffAt (P := fun u ↦ P i u)
-    (Q := fun u ↦ P j u) (hP i) (hP j)
+  have h := inner_eq_of_parallel_of_contMDiffAt
+    (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
+    (P := fun u ↦ P i u) (Q := fun u ↦ P j u) (hP i) (hP j)
   rw [h t, ← h a, hPa, hPa]
 
 /-- An orthonormal basis at one point of an all-time geodesic extends to smooth parallel fields
