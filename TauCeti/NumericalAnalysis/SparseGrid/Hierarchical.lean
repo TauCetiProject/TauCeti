@@ -36,9 +36,15 @@ cube that are in no coarser grid. For levels `lⱼ ≥ 1` the increment has dime
   otherwise.
 * `TauCeti.linearIndependent_tensorHat`: for a fixed level, the functions `φ_{l,i}`, over all
   index vectors `i`, are linearly independent.
+* `TauCeti.tensorHat_natCast_div_two_pow_eq_zero`: `φ_{l',i'}(x_{l,i}) = 0` if `l'ⱼ > lⱼ` and
+  `i'ⱼ` is odd for some `j`.
+* `TauCeti.linearIndependent_tensorHat_sigma`: the hierarchical hat functions of all levels
+  together are linearly independent.
 * `TauCeti.card_hierarchicalIndices`: `#I_l = ∏ⱼ 2^{lⱼ} / 2`.
 * `TauCeti.finrank_incrementSpace`: `dim W_l = 2^{|l|₁ − d}` if all `lⱼ ≥ 1`.
 * `TauCeti.incrementSpace_eq_bot`: `W_l = 0` if some `lⱼ = 0`.
+* `TauCeti.finrank_iSup_incrementSpace`: the sum of finitely many increments is direct, so its
+  dimension is the sum of their dimensions.
 
 ## References
 
@@ -181,5 +187,82 @@ is zero: the levels of the dimension formula `finrank_incrementSpace` are one-ba
 theorem incrementSpace_eq_bot {l : Fin d → ℕ} {j : Fin d} (hj : l j = 0) :
     incrementSpace l = ⊥ := by
   simp [incrementSpace_def, hierarchicalIndices_eq_empty hj]
+
+/-- At the grid point `x_{l,i} = (iⱼ 2^{-lⱼ})ⱼ`, the hat function `φ_{l',i'}` vanishes if some
+level `l'ⱼ` exceeds `lⱼ` with `i'ⱼ` odd: the coordinate `iⱼ 2^{-lⱼ}` is then a grid point of
+level `l'ⱼ` with an even index, different from `i'ⱼ`. -/
+theorem tensorHat_natCast_div_two_pow_eq_zero {l l' i i' : Fin d → ℕ} {j : Fin d}
+    (hj : l j < l' j) (hi' : Odd (i' j)) :
+    tensorHat l' i' (fun j ↦ (i j : ℝ) / 2 ^ l j) = 0 := by
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hj
+  have hval : (2 : ℝ) ^ l' j * ((i j : ℝ) / 2 ^ l j) - i' j =
+      ((i j * 2 ^ (k + 1) - i' j : ℤ) : ℝ) := by
+    rw [hk]
+    push_cast
+    field_simp
+    ring
+  refine prod_eq_zero (mem_univ j) ?_
+  rw [hval]
+  refine hatFunction_intCast_eq_zero (sub_ne_zero.2 fun h ↦ ?_)
+  have heven : Even ((i' j : ℕ) : ℤ) := by
+    rw [← h, pow_succ, ← mul_assoc]
+    exact even_two.mul_left _
+  exact (Int.not_even_iff_odd.2 (by exact_mod_cast hi')) heven
+
+/-- **Independence across levels**: the hierarchical hat functions `φ_{l,i}`, over all levels
+`l` and all `i ∈ I_l`, are linearly independent. Evaluation at the grid point `x_{l,i}` of a
+level with minimal `|l|₁` among the nonzero coefficients isolates the coefficient of
+`φ_{l,i}`. -/
+theorem linearIndependent_tensorHat_sigma :
+    LinearIndependent ℝ fun p : {p : (_ : Fin d → ℕ) × (Fin d → ℕ) //
+      p.snd ∈ hierarchicalIndices p.fst} ↦ tensorHat p.val.fst p.val.snd := by
+  classical
+  refine linearIndependent_iff'.2 fun s g hg p hp ↦ by_contra fun hgp ↦ ?_
+  obtain ⟨q, hq, hmin⟩ := (s.filter fun r ↦ g r ≠ 0).exists_min_image
+    (fun r ↦ ∑ j, r.val.fst j) ⟨p, mem_filter.2 ⟨hp, hgp⟩⟩
+  have hq' := mem_filter.1 hq
+  have hsum := congrFun hg fun j ↦ (q.val.snd j : ℝ) / 2 ^ q.val.fst j
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hsum
+  rw [sum_eq_single_of_mem q hq'.1 fun r hr hrq ↦ ?_] at hsum
+  · simp only [tensorHat_natCast_div_two_pow, ↓reduceIte, mul_one] at hsum
+    exact hq'.2 hsum
+  by_cases hgr : g r = 0
+  · simp [hgr]
+  by_cases hl : r.val.fst = q.val.fst
+  · have hi : r.val.snd ≠ q.val.snd := fun hi ↦ hrq (Subtype.ext (Sigma.ext hl (heq_of_eq hi)))
+    rw [← hl, tensorHat_natCast_div_two_pow]
+    simp [hi]
+  by_cases hlt : ∃ j, q.val.fst j < r.val.fst j
+  · obtain ⟨j, hj⟩ := hlt
+    rw [tensorHat_natCast_div_two_pow_eq_zero hj (mem_hierarchicalIndices.1 r.prop j).2,
+      mul_zero]
+  simp only [not_exists, not_lt] at hlt
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hl
+  have := hmin r (mem_filter.2 ⟨hr, hgr⟩)
+  have hlt' : ∑ j, r.val.fst j < ∑ j, q.val.fst j :=
+    sum_lt_sum (fun j _ ↦ hlt j) ⟨j, mem_univ j, lt_of_le_of_ne (hlt j) hj⟩
+  omega
+
+/-- **Dimension of a sum of increments**: for every finite set `L` of levels, the sum of the
+hierarchical increments `W_l`, `l ∈ L`, has the dimension `∑_{l ∈ L} dim W_l`; the sum is
+direct. -/
+theorem finrank_iSup_incrementSpace (L : Finset (Fin d → ℕ)) :
+    finrank ℝ ↥(⨆ l ∈ L, incrementSpace l) = ∑ l ∈ L, finrank ℝ (incrementSpace l) := by
+  classical
+  let e : L.sigma hierarchicalIndices → {p : (_ : Fin d → ℕ) × (Fin d → ℕ) //
+      p.snd ∈ hierarchicalIndices p.fst} := fun p ↦ ⟨p.val, (mem_sigma.1 p.prop).2⟩
+  have he : Function.Injective e := fun p q h ↦
+    Subtype.ext (by simpa [e] using congrArg Subtype.val h)
+  let w : L.sigma hierarchicalIndices → (Fin d → ℝ) → ℝ := fun p ↦ tensorHat p.val.fst p.val.snd
+  have hw : LinearIndependent ℝ w := linearIndependent_tensorHat_sigma.comp e he
+  have hspan : (⨆ l ∈ L, incrementSpace l) = Submodule.span ℝ (Set.range w) := by
+    refine le_antisymm (iSup₂_le fun l hl ↦ incrementSpace_le_iff.2 fun i hi ↦ ?_) ?_
+    · exact Submodule.subset_span ⟨⟨⟨l, i⟩, mem_sigma.2 ⟨hl, hi⟩⟩, rfl⟩
+    · refine Submodule.span_le.2 ?_
+      rintro _ ⟨p, rfl⟩
+      exact le_iSup₂ (f := fun l (_ : l ∈ L) ↦ incrementSpace l) p.val.fst
+        (mem_sigma.1 p.prop).1 (tensorHat_mem_incrementSpace (mem_sigma.1 p.prop).2)
+  rw [hspan, finrank_span_eq_card hw, Fintype.card_coe, card_sigma]
+  simp [finrank_incrementSpace_eq_prod]
 
 end TauCeti
