@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Multiset.Sort
+public import Mathlib.Order.Sum.Order
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -88,6 +89,10 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
   standard monomial; `TauCeti.mul_standardMonomial_eq_zero`: it is zero when the generator
   squares to zero and already occurs.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
+* `TauCeti.standardMonomial_add_of_le` and `TauCeti.standardMonomial_sumElim_ofLex`: the
+  standard monomial of `f + g`, every index of `f` preceding every index of `g`, is the product
+  of those of `f` and `g`; in particular a standard monomial over an ordered sum `ι ⊕ₗ κ` is that
+  of its restriction to `ι` followed by that of its restriction to `κ`.
 * `TauCeti.IsFreeGradedCommutative.span_standardMonomial_eq`: `Aᵖ` is spanned by the standard
   monomials of degree `p`; hence `Aᵖ = 0` for `p < 0`
   (`TauCeti.IsFreeGradedCommutative.eq_bot_of_neg`) and `A⁰ = K` when every generator has
@@ -180,6 +185,36 @@ theorem standardMonomial_mapDomain {κ : Type*} [LinearOrder κ]
   rw [standardMonomial_def, standardMonomial_def, ← Finsupp.toMultiset_map,
     ← Multiset.map_sort_of_imp (· ≤ ·) (· ≤ ·) v.toMultiset
       (fun _ _ _ _ h ↦ hf h), List.map_map]
+
+/-- If every index of `f` precedes every index of `g`, the standard monomial of `f + g` is the
+standard monomial of `f` followed by that of `g`. -/
+theorem standardMonomial_add_of_le {f g : ι →₀ ℕ}
+    (h : ∀ i ∈ f.support, ∀ j ∈ g.support, i ≤ j) :
+    standardMonomial x (f + g) = standardMonomial x f * standardMonomial x g := by
+  rw [standardMonomial_def, toMultiset_add,
+    Multiset.sort_add (· ≤ ·) fun i hi j hj ↦
+      h i ((mem_toMultiset _ _).1 hi) j ((mem_toMultiset _ _).1 hj),
+    List.map_append, List.prod_append, ← standardMonomial_def, ← standardMonomial_def]
+
+/-- A standard monomial in a family on `ι ⊕ₗ κ` splits as the standard monomial in its left part
+followed by the standard monomial in its right part. -/
+theorem standardMonomial_sumElim_ofLex {κ : Type*} [LinearOrder κ] (y : κ → R) (g : ι →₀ ℕ)
+    (h : κ →₀ ℕ) :
+    standardMonomial (Sum.elim x y ∘ ofLex) (g.mapDomain (toLex ∘ Sum.inl) +
+      h.mapDomain (toLex ∘ Sum.inr)) = standardMonomial x g * standardMonomial y h := by
+  classical
+  have hl : (Sum.elim x y ∘ ofLex) ∘ (toLex ∘ Sum.inl) = x := by
+    funext i
+    simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl]
+  have hr : (Sum.elim x y ∘ ofLex) ∘ (toLex ∘ Sum.inr) = y := by
+    funext j
+    simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inr]
+  rw [standardMonomial_add_of_le, ← standardMonomial_comp _ Sum.Lex.inl_strictMono,
+    ← standardMonomial_comp _ Sum.Lex.inr_strictMono, hl, hr]
+  intro a ha b hb
+  obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support ha)
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support hb)
+  exact Sum.Lex.inl_le_inr i j
 
 /-- A standard monomial in homogeneous elements `x i` of degrees `deg i` is homogeneous, of
 degree the weight `∑ᵢ f i • deg i` of its exponent vector. -/
