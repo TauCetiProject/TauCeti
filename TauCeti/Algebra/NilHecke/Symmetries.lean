@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Basic
+public import TauCeti.Algebra.NilHecke.Concatenation
 import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
 /-!
@@ -99,6 +99,28 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (a : NilHeckeAlgebra R n) :
   simpa only [reverseOpEquiv_symm_apply, unop_op] using
     (reverseOpEquiv R n).apply_symm_apply (op a)
 
+/-- Horizontal reflection commutes with placing an operator on a consecutive block. -/
+@[simp]
+theorem reverseOpEquiv_blockMap {m : ℕ} (a : ℕ) (h : a + n ≤ m)
+    (b : NilHeckeAlgebra R n) :
+    reverseOpEquiv R m (blockMap a n m h b) =
+      (blockMap a n m h).op (reverseOpEquiv R n b) := by
+  have he : (reverseOpEquiv R m).toAlgHom.comp (blockMap a n m h) =
+      (blockMap a n m h).op.comp (reverseOpEquiv R n).toAlgHom := by
+    apply hom_ext <;> intro i <;> simp [blockMap_x, blockMap_d]
+  exact AlgHom.congr_fun he b
+
+/-- Horizontal reflection reflects both factors of a concatenated pure tensor. -/
+theorem reverseOpEquiv_concat_tmul {m : ℕ} (a : NilHeckeAlgebra R n)
+    (b : NilHeckeAlgebra R m) :
+    reverseOpEquiv R (n + m) (concat n m (a ⊗ₜ[R] b)) =
+      op (concat n m (unop (reverseOpEquiv R n a) ⊗ₜ[R]
+        unop (reverseOpEquiv R m b))) := by
+  apply unop_injective
+  simp only [concat_tmul, map_mul, unop_mul, reverseOpEquiv_blockMap,
+    AlgHom.op_apply_apply, unop_op]
+  exact (commute_blockMap (by omega) (by omega) (by omega) _ _).symm.eq
+
 /-- Reversing the strands and negating crossings preserves the nilHecke relations. -/
 theorem Relations.strandRev {A : Type*} [Ring A] {X : Fin n → A} {D : Fin (n - 1) → A}
     (h : Relations X D) : Relations (fun i ↦ X i.rev) (fun r ↦ -D r.rev) := by
@@ -107,17 +129,15 @@ theorem Relations.strandRev {A : Type*} [Ring A] {X : Fin n → A} {D : Fin (n -
       (⟨r.rev, by simpa only [BraidGroup.val_strand] using (BraidGroup.strand r.rev).isLt⟩ :
         Fin n) = (⟨r + 1, by simpa only [BraidGroup.val_strandSucc] using
           (BraidGroup.strandSucc r).isLt⟩ : Fin n).rev := by
-    apply Fin.ext
-    simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
-      congrArg Fin.val (BraidGroup.strand_rev r)
+    simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] using
+      BraidGroup.strand_rev r
   have hstrandSucc (r : Fin (n - 1)) :
       (⟨(r.rev : ℕ) + 1, by simpa only [BraidGroup.val_strandSucc] using
         (BraidGroup.strandSucc r.rev).isLt⟩ : Fin n) =
       (⟨r, by simpa only [BraidGroup.val_strand] using
         (BraidGroup.strand r).isLt⟩ : Fin n).rev := by
-    apply Fin.ext
-    simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
-      congrArg Fin.val (BraidGroup.strandSucc_rev r)
+    simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] using
+      BraidGroup.strandSucc_rev r
   exact {
     dots i j := h.dots i.rev j.rev
     square r := by simpa using h.square r.rev

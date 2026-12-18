@@ -21,6 +21,11 @@ this applies the normed-field bound `norm_inv_one_sub_sub_one_le`.
 These estimates control finite Euler corrections uniformly in the character. The unweighted
 factor also has the exact logarithmic derivative `log q / (q ^ s - 1)`; at a real argument
 and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
+Multiplying a function by finitely many factors `1 - a p * p ^ (-z)` adds their logarithmic
+derivatives (`Complex.logDeriv_prod_one_sub_mul_cpow_neg_mul`). For `q ≥ 2` and `‖w‖ ≤ 1`, the
+tail `y ∑_{k ≥ n} (w / q) ^ k` of the geometric series that expands the logarithmic derivative
+at `1` of `1 - w q ^ (-s)`, divided by `log q`, is at most `2` in norm when `0 ≤ y ≤ q ^ n`
+(`Complex.norm_mul_pow_div_one_sub_le`).
 Finite products over nonzero natural bases of linear factors `1 - c p * p ^ e(z)` and of
 quadratic factors `1 - a p * p ^ e₁(z) + c p * p ^ e₂(z)` are differentiable when the exponents are.
 -/
@@ -62,6 +67,21 @@ theorem logDeriv_one_sub_cpow_neg (q s : ℂ) :
   by_cases hpow : q ^ s = 1
   · simp only [hpow, inv_one, sub_self, div_zero]
   · field_simp [cpow_ne_zero_iff.mpr (.inl hq), sub_ne_zero.mpr hpow]
+
+/-- Multiplying a function `f`, differentiable and nonzero at `s`, by finitely many Euler factors
+`1 - a p * p ^ (-z)` over nonzero natural bases `p`, none of which vanishes at `s`, adds their
+logarithmic derivatives at `s` to that of `f`. -/
+theorem logDeriv_prod_one_sub_mul_cpow_neg_mul {S : Finset ℕ} (hS : ∀ p ∈ S, p ≠ 0)
+    (a : ℕ → ℂ) {f : ℂ → ℂ} {s : ℂ} (hP : ∏ p ∈ S, (1 - a p * (p : ℂ) ^ (-s)) ≠ 0)
+    (hf : f s ≠ 0) (hdf : DifferentiableAt ℂ f s) :
+    logDeriv ((∏ p ∈ S, fun z : ℂ ↦ 1 - a p * (p : ℂ) ^ (-z)) * f) s =
+      ∑ p ∈ S, logDeriv (fun z : ℂ ↦ 1 - a p * (p : ℂ) ^ (-z)) s + logDeriv f s := by
+  have hdg (p : ℕ) (hp : p ∈ S) : Differentiable ℂ fun z : ℂ ↦ 1 - a p * (p : ℂ) ^ (-z) :=
+    differentiable_one_sub_mul_cpow_neg (Nat.cast_ne_zero.mpr (hS p hp)) _
+  have hP' : (∏ p ∈ S, fun z : ℂ ↦ 1 - a p * (p : ℂ) ^ (-z)) s ≠ 0 := by
+    rwa [Finset.prod_apply]
+  rw [logDeriv_mul s hP' hf ((Differentiable.finsetProd hdg) s) hdf,
+    logDeriv_prod (fun p hp ↦ Finset.prod_ne_zero_iff.mp hP p hp) fun p hp ↦ hdg p hp s]
 
 /-- At a real argument, an unweighted Euler factor with nonnegative real base has the real
 logarithmic derivative `log q / (q ^ σ - 1)`, with total division. -/
@@ -112,6 +132,28 @@ theorem norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le {q : ℝ} (hq : 2 ≤ q)
   have hlog0 : 0 ≤ Real.log q := Real.log_nonneg (by linarith)
   nlinarith [mul_le_mul_of_nonneg_right hterm hlog0,
     mul_le_mul_of_nonneg_left hden hlog0]
+
+/-- For a real `q ≥ 2`, `‖w‖ ≤ 1` and `0 ≤ y ≤ q ^ n`, the tail
+`y (w / q) ^ n / (1 - w / q)` of `y` times the geometric series of `w / q` is at most `2`
+in norm. -/
+theorem norm_mul_pow_div_one_sub_le {q : ℝ} (hq : 2 ≤ q) {w : ℂ} (hw : ‖w‖ ≤ 1) {y : ℝ}
+    (hy : 0 ≤ y) {n : ℕ} (hyn : y ≤ q ^ n) :
+    ‖(y : ℂ) * (w / q) ^ n / (1 - w / q)‖ ≤ 2 := by
+  have hq0 : 0 < q := by linarith
+  have hr : ‖w‖ / ‖(q : ℂ)‖ ≤ 1 / q := by
+    rw [Complex.norm_of_nonneg hq0.le]
+    exact div_le_div_of_nonneg_right hw hq0.le
+  have hinv : 1 / q ≤ 1 / 2 := one_div_le_one_div_of_le two_pos hq
+  have hden : 1 / 2 ≤ ‖1 - w / (q : ℂ)‖ := by
+    have := norm_sub_norm_le (1 : ℂ) (w / q)
+    rw [norm_one, norm_div] at this
+    linarith
+  simp only [norm_div, norm_mul, norm_pow, Complex.norm_of_nonneg hy]
+  refine div_le_of_le_mul₀ (by positivity) zero_le_two ?_
+  calc y * (‖w‖ / ‖(q : ℂ)‖) ^ n ≤ q ^ n * (1 / q) ^ n :=
+        mul_le_mul hyn (pow_le_pow_left₀ (by positivity) hr _) (by positivity) (by positivity)
+    _ = 1 := by rw [← mul_pow, mul_one_div_cancel hq0.ne', one_pow]
+    _ ≤ 2 * ‖1 - w / (q : ℂ)‖ := by linarith
 
 /-- For a natural base `N ≠ 1` and real part at least one, the reciprocal Euler factor
 `(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`. The base `N = 0` is allowed:

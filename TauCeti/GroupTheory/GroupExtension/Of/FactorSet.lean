@@ -58,6 +58,12 @@ group cohomology: `groupCohomology.cocyclesOfIsMulCocycle₂ α.isMulCocycle₂`
   coefficient modules.
 * `TauCeti.FactorSet.mapExtension`: the homomorphism of twisted products that this pushforward
   induces.
+* `TauCeti.FactorSet.comap`: the pullback of a factor set along a homomorphism `f : G' →* G`
+  compatible with the actions on `M`.
+* `TauCeti.FactorSet.comapExtension`: the homomorphism `⟨a, g'⟩ ↦ ⟨a, f g'⟩` from the twisted
+  product of the pullback to the twisted product of the factor set, over `f`.
+* `TauCeti.FactorSet.instMul`: the pointwise product of two factor sets with values in the same
+  module.
 * `TauCeti.FactorSet.ofBimultiplicative`: the factor set of a map `G →* G →* M`, for a trivial
   action.
 * `TauCeti.FactorSet.extendHom`: for a trivial action, the homomorphism `x ↦ χ x.left` attached to
@@ -223,6 +229,52 @@ theorem map_apply (p : G × G) : α.map f p = f (α p) :=
 
 end Map
 
+/-! ### Pullback along a homomorphism -/
+
+section Comap
+
+variable {G' : Type*} [Group G'] [MulDistribMulAction G' M] (f : G' →* G)
+  (hf : ∀ (g : G') (m : M), g • m = f g • m)
+
+/-- **The pullback of a factor set along a homomorphism** `f : G' →* G` compatible with the
+actions on `M`: the factor set `(g'₁, g'₂) ↦ α (f g'₁, f g'₂)` of `G'`. -/
+def comap (α : FactorSet G M) : FactorSet G' M where
+  toFun p := α (f p.1, f p.2)
+  isMulCocycle₂' g h j := by
+    simpa only [map_mul, hf] using α.isMulCocycle₂ (f g) (f h) (f j)
+  map_one_one' := by simp
+
+@[simp]
+theorem comap_apply (α : FactorSet G M) (p : G' × G') :
+    α.comap f hf p = α (f p.1, f p.2) :=
+  (rfl)
+
+end Comap
+
+/-! ### The product of two factor sets -/
+
+section Mul
+
+/-- **The product of two factor sets** with values in the same module: the pointwise product
+`(g, h) ↦ α (g, h) * β (g, h)`. It is again a factor set because `M` is commutative and `G` acts
+by group homomorphisms. Read additively it is the sum of the two `2`-cocycles, and the extension
+it builds is the Baer sum of the extensions built from `α` and `β`. -/
+instance instMul : Mul (FactorSet G M) where
+  mul α β :=
+    { toFun := fun p => α p * β p
+      isMulCocycle₂' := fun g h j => by
+        rw [mul_mul_mul_comm, α.isMulCocycle₂, β.isMulCocycle₂, mul_mul_mul_comm, smul_mul']
+      map_one_one' := by simp }
+
+@[simp]
+theorem mul_apply (α β : FactorSet G M) (p : G × G) : (α * β) p = α p * β p :=
+  (rfl)
+
+theorem coe_mul (α β : FactorSet G M) : ⇑(α * β) = ⇑α * ⇑β :=
+  (rfl)
+
+end Mul
+
 /-- The **twisted product** `M × G` attached to a factor set `α`: the underlying set of the group
 extension of `G` by `M` that `α` determines, with multiplication
 `⟨a, g⟩ * ⟨b, h⟩ = ⟨a * g • b * α (g, h), g * h⟩`. For the trivial factor set this is the
@@ -345,6 +397,32 @@ theorem mapExtension_right (α : FactorSet G M) (f : M →*[G] N) (x : α.Extens
 
 end MapExtension
 
+section ComapExtension
+
+variable {G' : Type*} [Group G'] [MulDistribMulAction G' M] (f : G' →* G)
+  (hf : ∀ (g : G') (m : M), g • m = f g • m)
+
+/-- **The homomorphism of twisted products over `f`**: `⟨a, g'⟩ ↦ ⟨a, f g'⟩`, from the twisted
+product of the pullback `α.comap f hf` to the twisted product of `α`. It is the identity on the
+kernels (`TauCeti.FactorSet.comapExtension_comp_inl`) and covers `f`
+(`TauCeti.FactorSet.rightHom_comp_comapExtension`). -/
+def comapExtension (α : FactorSet G M) : (α.comap f hf).Extension →* α.Extension where
+  toFun x := ⟨x.left, f x.right⟩
+  map_one' := by ext <;> simp
+  map_mul' x y := by ext <;> simp [hf]
+
+@[simp]
+theorem comapExtension_left (α : FactorSet G M) (x : (α.comap f hf).Extension) :
+    (α.comapExtension f hf x).left = x.left :=
+  (rfl)
+
+@[simp]
+theorem comapExtension_right (α : FactorSet G M) (x : (α.comap f hf).Extension) :
+    (α.comapExtension f hf x).right = f x.right :=
+  (rfl)
+
+end ComapExtension
+
 section
 
 variable (α : FactorSet G M)
@@ -385,6 +463,21 @@ theorem rightHom_comp_mapExtension {N : Type*} [CommGroup N] [MulDistribMulActio
     (rightHom (α.map f)).comp (α.mapExtension f) = rightHom α := by
   ext
   rfl
+
+/-- The homomorphism of twisted products over `f` is the identity on the kernels. -/
+@[simp]
+theorem comapExtension_comp_inl {G' : Type*} [Group G'] [MulDistribMulAction G' M] (f : G' →* G)
+    (hf : ∀ (g : G') (m : M), g • m = f g • m) :
+    (α.comapExtension f hf).comp (inl (α.comap f hf)) = inl α := by
+  ext a <;> simp
+
+/-- The homomorphism of twisted products over `f` covers `f`. -/
+@[simp]
+theorem rightHom_comp_comapExtension {G' : Type*} [Group G'] [MulDistribMulAction G' M]
+    (f : G' →* G) (hf : ∀ (g : G') (m : M), g • m = f g • m) :
+    (rightHom α).comp (α.comapExtension f hf) = f.comp (rightHom (α.comap f hf)) := by
+  ext x
+  simp
 
 theorem inl_injective : Function.Injective (inl α) := fun _ _ h => congrArg Extension.left h
 

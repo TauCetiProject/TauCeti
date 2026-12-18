@@ -43,6 +43,7 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
+
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 -/
 
@@ -163,6 +164,13 @@ subfunctor. -/
 lemma preimage_eq_subfunctor_preimage (A : X.Subcomplex) (p : Y ⟶ X) :
     A.preimage p = Subfunctor.preimage A p :=
   Subfunctor.ext (funext fun n ↦ by rw [preimage_obj, Subfunctor.preimage_obj])
+
+/-- `Subfunctor.fromPreimage A p` factors through `A.fromPreimage p` via `homOfLE`. -/
+@[simp]
+lemma homOfLE_fromPreimage (A : X.Subcomplex) (p : Y ⟶ X)
+    (h : Subfunctor.preimage A p ≤ A.preimage p) :
+    homOfLE h ≫ A.fromPreimage p = Subfunctor.fromPreimage A p :=
+  hom_ext (by simp [Subfunctor.fromPreimage_ι])
 
 /-- The empty subcomplex has no simplices: it has dimension `< 0`. -/
 @[simp]

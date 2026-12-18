@@ -14,6 +14,7 @@ public import Mathlib.NumberTheory.LSeries.Deriv
 public import TauCeti.NumberTheory.LSeries.Convergence
 public import TauCeti.NumberTheory.LSeries.EntireExtension
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.NumberTheory.LSeries.Deriv
 import TauCeti.NumberTheory.LSeries.Positivity
 
 /-!
@@ -82,17 +83,10 @@ variable {a : ℕ → ℂ}
 `Real.log n`. -/
 lemma term_logPowMul (f : ℕ → ℂ) (s : ℂ) (k n : ℕ) :
     LSeries.term (LSeries.logMul^[k] f) s n = (Real.log n : ℂ) ^ k * LSeries.term f s n := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h1 : LSeries.term (LSeries.logMul (LSeries.logMul^[k] f)) s n
-        = (Real.log n : ℂ) * LSeries.term (LSeries.logMul^[k] f) s n := by
-      rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn, LSeries.logMul,
-          Complex.natCast_log, mul_div_assoc]
-    rw [Function.iterate_succ_apply', h1, ih, pow_succ]
-    ring
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn, LSeries.logMul_iterate_apply,
+      Complex.natCast_log, mul_div_assoc]
 
 private lemma logPowMul_eq_alternating {s : ℂ}
     (hs : LSeries.abscissaOfAbsConv a < s.re) (k : ℕ) :

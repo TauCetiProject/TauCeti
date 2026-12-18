@@ -119,6 +119,10 @@ theorem isUnimodular_enriquesNumericalLattice : enriquesNumericalLattice.IsUnimo
   rw [enriquesNumericalLattice, isUnimodular_orthogonalSum_iff, isUnimodular_neg_iff]
   exact ⟨isUnimodular_hyperbolicPlane, isUnimodular_typeE₈RootLattice⟩
 
+/-- The lattice `U ⊕ E₈(-1)` is nondegenerate. -/
+instance instIsNondegenerateEnriquesNumericalLattice : enriquesNumericalLattice.IsNondegenerate :=
+  ⟨isUnimodular_enriquesNumericalLattice.nondegenerate⟩
+
 /-! ## The signature and the light cone -/
 
 /-- The lattice `U ⊕ E₈(-1)` has signature `(1, 0, 9)`. -/

@@ -118,6 +118,17 @@ theorem IsArborescence.apply_eq_self_iff (h : IsArborescence r p) {v : V} :
 theorem IsArborescence.ne_apply (h : IsArborescence r p) {v : V} (hv : v ≠ r) : v ≠ p v :=
   fun hvp ↦ hv (h.apply_eq_self_iff.1 hvp.symm)
 
+/-- No nonroot vertex of an arborescence returns to itself after two parent steps. -/
+theorem IsArborescence.apply_apply_ne (hp : IsArborescence r p) {v : V} (hv : v ≠ r) :
+    p (p v) ≠ v := by
+  intro heq
+  obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq hp.exists_iterate_eq
+  have hpr : p v ≠ r := fun h ↦ hv (by rw [← heq, h, hp.apply_root])
+  have hlt := hd v hv
+  have hlt' := hd (p v) hpr
+  rw [heq] at hlt'
+  omega
+
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/
 theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)

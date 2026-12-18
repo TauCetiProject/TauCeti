@@ -160,7 +160,7 @@ variable [CharP R 2] {dB : B →ₗ[R] B} {K K' : Type*} [DecidableEq K] {ιA : 
   [Fintype X] [DecidableEq X] {σ : X → K} {bM : Module.Basis X R M}
   {Mm : UngradedAInfinityRightModule d M}
   (hB : IsUngradedDGAlgebra dB) (hMu : Mm.IsStrictlyUnital ιA)
-  (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0) (hιA : ∀ s, d (ιA s) = 0)
+  (hbd : N.LTensorFinite hB Mm) (hιA : ∀ s, d (ιA s) = 0)
   (hidemB : ∀ t, IsIdempotentElem (ιB t)) (hιB : ∀ t, dB (ιB t) = 0)
   (hbM : ∀ x s, Mm.act 1 (fun _ => ιA s) (bM x) = if σ x = s then bM x else 0)
 

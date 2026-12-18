@@ -123,25 +123,6 @@ variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {w : Fin 2 → positiveHalfSpinors o ρ}
   (hw : cliffordProjection o ρ J.kahlerForm (w 0) = w 0) (hw₁ : ‖w 0‖ = 1)
 
-include hkl in
-/-- A solution of the flat limiting equations for a spinor `α' · 0 u₀ + α' · 1 u₁` whose
-coefficient of `u₁` vanishes is a flat pair for the canonical line alone. -/
-private theorem flat_of_flat_of_forall_apply_one_eq_zero {b' : V → V [⋀^Fin 1]→L[ℝ] ℝ}
-    {α' : V → Fin 2 → ℂ} (hα'1 : ∀ z, α' z 1 = 0) (y : V)
-    (hflat : ∑ i, ∑ j, covariantDeriv b' (fun z ↦ α' z j) y (e i) • ρ (ι Q (e i)) (w j : W) = 0 ∧
-      (alternatingFormEquiv V 2).symm (-extDeriv b' y) +
-          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b' y)) =
-        (8⁻¹ : ℝ) • J.kahlerForm -
-          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α' y j • w j) : ⋀[ℝ]^2 V)) :
-    ∑ k, covariantDeriv b' (fun z ↦ α' z 0) y (e k) • ρ (ι Q (e k)) (w 0 : W) = 0 ∧
-      (alternatingFormEquiv V 2).symm (-extDeriv b' y) +
-          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b' y)) =
-        (1 / 8 : ℝ) • J.kahlerForm -
-          (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl (α' y 0 • w 0) : ⋀[ℝ]^2 V) := by
-  obtain ⟨hD, hF⟩ := hflat
-  rw [Fin.sum_univ_two, hα'1, zero_smul, add_zero] at hF
-  exact ⟨by simpa [Fin.sum_univ_two, hα'1] using hD, by simpa only [one_div] using hF⟩
-
 include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ in
 /-- **Large-parameter solutions do not vanish in the limit away from their zeros.** Let `e` be a
 positively oriented unitary frame of `V`, `J e₀ = e₁` and `J e₂ = e₃`, and let `w 0 = u₀` be a unit
@@ -213,7 +194,8 @@ theorem not_tendsto_zero_of_forall_mem_ball_ne_zero [MeasurableSpace V] [BorelSp
     simpa only [Function.comp_apply, smul_zero, add_zero, norm_zero] using
       (hlim.comp hψ.tendsto_atTop).norm
   -- The limit is a flat pair for the canonical line alone.
-  have hflat' (y : V) := flat_of_flat_of_forall_apply_one_eq_zero hkl hα'1 y (hflat y)
+  have hflat' := sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
+    hkl hα'1 hflat
   -- The defect of the limit grows at most quadratically.
   have hCR (R : ℝ) (hR : 1 ≤ R) :
       ∫ z in ball (0 : V) R, (1 - ‖α' z 0‖ ^ 2) ∂μ ≤ 8 * C * (1 + 2 * c₀ ^ 2) * R ^ 2 :=
@@ -233,7 +215,7 @@ theorem not_tendsto_zero_of_forall_mem_ball_ne_zero [MeasurableSpace V] [BorelSp
   -- Hurwitz's theorem for flat pairs: the limit has no zeros on that ball.
   refine forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le hkl he h₀ h₂₃ hQ h₂
     hρ hw hw₁ (μ := μ) hb' (fun z ↦ differentiableAt_pi.1 (hα'.differentiable (by simp) z) 0)
-    (fun y ↦ (hflat' y).1) (fun y ↦ (hflat' y).2) hCR isOpen_ball (F := fun n z ↦ F n z 0) ?_
+    hflat'.1 hflat'.2 hCR isOpen_ball (F := fun n z ↦ F n z 0) ?_
     hFU 0 (mem_ball_self hϱ) hα'00
   exact ((Pi.uniformContinuous_proj _ 0).comp_tendstoLocallyUniformly hconv)
     |>.tendstoLocallyUniformlyOn

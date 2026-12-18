@@ -30,10 +30,18 @@ The number-field statements proved here are: membership in `LiesOver` only needs
 nonunit condition on the integers of `K` (`ValuationSubring.liesOver_iff`); a place of
 `Ω` lies over at most one `v` (`ValuationSubring.LiesOver.unique`); on `K`, the valuation
 of a place over `v` is equivalent to the `v`-adic valuation (`ValuationSubring.LiesOver.isEquiv`),
-so `A ∩ K` is the valuation ring of `v`; every `v` has a
+so `A ∩ K` is the valuation ring of `v` (`ValuationSubring.LiesOver.comap_eq`): an element of
+`K` lies in `A`, is a unit of `A`, or lies in the maximal ideal of `A` exactly when it does so
+at `v`
+(`ValuationSubring.LiesOver.algebraMap_mem_iff`,
+`ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff`,
+`ValuationSubring.LiesOver.algebraMap_mem_nonunits_iff`), and its uniformisers are those of `v`
+(`ValuationSubring.LiesOver.irreducible_iff`); every `v` has a
 place of `Ω` above it (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver`); a
 valuation subring whose valuation is nontrivial on `K` lies over some `v`
-(`ValuationSubring.exists_liesOver`); translating a place by an automorphism fixing `K`
+(`ValuationSubring.exists_liesOver`), so for `Ω` algebraic over `K` every valuation subring
+`A ≠ Ω`, that is every finite place of `Ω`, lies over some `v`
+(`ValuationSubring.exists_liesOver_of_ne_top`); translating a place by an automorphism fixing `K`
 keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); the centre of a
 place over `v` on the integral closure of `𝓞 K` in `Ω` contracts to `v`
 (`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`); and a place
@@ -94,6 +102,13 @@ theorem liesOver_iff :
 theorem LiesOver.unique (h : A.LiesOver v) (h' : A.LiesOver w) : v = w :=
   HeightOneSpectrum.ext (IsCenteredAt.unique h h')
 
+/-- **`A ∩ K` is the valuation ring of `v`.** If `A` lies over `v`, the valuation subring
+`A ∩ K` of `K` is the valuation ring of the `v`-adic valuation: both are centred at `v`, and
+`𝓞 K` localized at `v` is a valuation ring. -/
+theorem LiesOver.comap_eq [NumberField K] (h : A.LiesOver v) :
+    A.comap (algebraMap K Ω) = (v.valuation K).valuationSubring :=
+  h.comap.eq v.isCenteredAt_valuationSubring
+
 /-- **On `K`, a place over `v` is the `v`-adic place.** The valuation of `A`, restricted to
 `K`, is equivalent to the `v`-adic valuation: `A ∩ K` is the localization of `𝓞 K` at `v`, so
 an element of `K` lies in `A`, is a unit of `A`, or lies in its maximal ideal exactly when it
@@ -102,8 +117,35 @@ theorem LiesOver.isEquiv [NumberField K] (h : A.LiesOver v) :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
   rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
     valuationSubring_valuation]
-  -- Both are centred at `v`, and `𝓞 K` localized at `v` is a valuation ring.
-  exact h.comap.eq v.isCenteredAt_valuationSubring
+  exact h.comap_eq
+
+/-- **Integrality at a place over `v`.** If `A` lies over `v`, an element of `K` lies in `A`
+exactly when it is integral at `v`, that is `v x ≤ 1`. -/
+theorem LiesOver.algebraMap_mem_iff [NumberField K] (h : A.LiesOver v) (x : K) :
+    algebraMap K Ω x ∈ A ↔ v.valuation K x ≤ 1 := by
+  rw [← A.valuation_le_one_iff]
+  exact h.isEquiv.le_one_iff_le_one
+
+/-- **Units at a place over `v`.** If `A` lies over `v`, an element of `K` is a unit of `A`,
+that is has valuation `1`, exactly when it is a unit at `v`. -/
+theorem LiesOver.valuation_algebraMap_eq_one_iff [NumberField K] (h : A.LiesOver v) (x : K) :
+    A.valuation (algebraMap K Ω x) = 1 ↔ v.valuation K x = 1 :=
+  h.isEquiv.eq_one_iff_eq_one
+
+/-- **The maximal ideal at a place over `v`.** If `A` lies over `v`, an element of `K` is a
+nonunit of `A`, that is lies in the maximal ideal of `A`, exactly when `v x < 1`. -/
+theorem LiesOver.algebraMap_mem_nonunits_iff [NumberField K] (h : A.LiesOver v) (x : K) :
+    algebraMap K Ω x ∈ A.nonunits ↔ v.valuation K x < 1 := by
+  rw [A.mem_nonunits_iff]
+  exact h.isEquiv.lt_one_iff_lt_one
+
+/-- **Uniformisers at a place over `v`.** If `A` lies over `v`, an element `π` of `A ∩ K` is a
+uniformiser (an irreducible element) of the discrete valuation ring `A ∩ K` exactly when it is a
+uniformiser at `v`, that is `v π = exp (-1)`. -/
+theorem LiesOver.irreducible_iff [NumberField K] (h : A.LiesOver v) {π : K}
+    (hπ : π ∈ A.comap (algebraMap K Ω)) :
+    Irreducible (⟨π, hπ⟩ : A.comap (algebraMap K Ω)) ↔ v.valuation K π = WithZero.exp (-1) :=
+  v.irreducible_iff_valuation_eq_exp_neg_one_of_eq h.comap_eq _
 
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/
@@ -118,6 +160,23 @@ theorem exists_liesOver [NumberField K]
   refine ⟨Valuation.heightOneSpectrum (𝓞 K) _ hR, (A.liesOver_iff).mpr fun b ↦ ?_⟩
   rw [Valuation.asIdeal_heightOneSpectrum, ValuationSubring.mem_nonunits_iff,
     Valuation.mem_centerIdeal, Valuation.comap_apply, ← IsScalarTower.algebraMap_apply]
+
+/-- **Every finite place of an algebraic extension lies over a prime of `K`.** For `Ω` algebraic
+over the number field `K`, a valuation subring `A ≠ Ω` lies over some prime `v` of `𝓞 K`: its
+valuation is nontrivial on `K` by `ValuationSubring.eq_top_of_forall_algebraMap_mem`, so
+`exists_liesOver` applies. -/
+theorem exists_liesOver_of_ne_top [NumberField K] [Algebra.IsAlgebraic K Ω] (hA : A ≠ ⊤) :
+    ∃ v : HeightOneSpectrum (𝓞 K), A.LiesOver v := by
+  refine A.exists_liesOver (not_forall_not.1 fun hnt ↦
+    hA (A.eq_top_of_forall_algebraMap_mem (k := K) fun x ↦ ?_))
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [map_zero]
+    exact A.zero_mem
+  -- `x⁻¹` has valuation at least `1`, so `x` has valuation at most `1`.
+  have h1 : 1 ≤ A.valuation (algebraMap K Ω x⁻¹) :=
+    not_lt.1 fun hlt ↦ hnt x⁻¹ ⟨inv_ne_zero hx, hlt⟩
+  rw [map_inv₀, map_inv₀, one_le_inv₀ (A.valuation.pos_iff.2 ((map_ne_zero _).2 hx))] at h1
+  exact (A.valuation_le_one_iff _).1 h1
 
 /-- **Translates of a place over `v` by `K`-automorphisms of `Ω` lie over `v`.** An
 automorphism of `Ω` over `K` fixes the image of `K`, so `g • A` lies over the same prime

@@ -176,6 +176,14 @@ theorem centralForceEnergyMomentum_eq_iff {m : ℝ} {U : ℝ → ℝ} {x y : V �
         angularMomentum (b 0) (b 1) x = angularMomentum (b 0) (b 1) y := by
   simp [funext_iff, Fin.forall_fin_two]
 
+/-- A state has the value `c` under the energy–momentum map exactly when its energy is `c 0` and
+its angular momentum is `c 1`. -/
+theorem centralForceEnergyMomentum_eq_iff_apply {m : ℝ} {U : ℝ → ℝ} {x : V × V}
+    {c : Fin 2 → ℝ} :
+    centralForceEnergyMomentum b m U x = c ↔
+      centralForceHamiltonian m U x = c 0 ∧ angularMomentum (b 0) (b 1) x = c 1 := by
+  simp [funext_iff, Fin.forall_fin_two]
+
 /-- Away from the collision set, the derivative of the energy–momentum map has the two rows
 `dH = ((U'(‖q‖) / ‖q‖) q, p / m)` and `dL = (⟪p, b₁⟫ b₀ - ⟪p, b₀⟫ b₁, ⟪q, b₀⟫ b₁ - ⟪q, b₁⟫ b₀)`,
 written as pairs of partial gradients. -/

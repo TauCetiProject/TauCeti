@@ -48,11 +48,20 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 
 * `coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply`: the first
   component acts on `ℝⁿ` through `CliffordAlgebra.spinCGroup.toSpecialOrthogonal`.
+* `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth_ofCircle`: it sends the central circle
+  `[1, z]` to `(1, z²)`.
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth_eq_one_iff` and
   `CliffordAlgebra.spinCGroup.range_realToOrthogonalProdDetSmooth`: its kernel is `{1, [1, -1]}`
   and its image is `SO(n) × U(1)`.
 * `CliffordAlgebra.spinCGroup.isLocalDiffeomorph_realToOrthogonalProdDetSmooth`: it is a smooth
   local diffeomorphism.
+* `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp`:
+  the differential of the rotation part `Spinᶜ(n) → O(n)` is the first component of the
+  isomorphism of tangent Lie algebras.
+* `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_def`: the isomorphism of
+  tangent Lie algebras is the one induced by the local diffeomorphism
+  (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
+  connection form is built.
 
 ## References
 
@@ -103,6 +112,12 @@ theorem realToOrthogonalProdDetSmooth_apply (x : G) :
       (realCliffordSpecialOrthogonalToOrthogonal n (realToSpecialOrthogonalRange n hQ x),
         det (realCliffordForm n 0) hQ x) := by
   simp [realToOrthogonalProdDetSmooth]
+
+/-- The central circle `[1, z]` goes to `(1, z²)` under
+`[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
+theorem realToOrthogonalProdDetSmooth_ofCircle (z : Circle) :
+    realToOrthogonalProdDetSmooth n hQ (ofCircle (realCliffordForm n 0) hQ z) = (1, z ^ 2) := by
+  simp [det_ofCircle]
 
 /-- The map `Spinᶜ(n) → O(n) × U(1)` is the map `Spinᶜ(n) → SO(n) × U(1)` followed by the
 inclusion `SO(n) → O(n)` on the first factor. -/
@@ -170,6 +185,16 @@ def realToOrthogonalProdDetGroupLieAlgebraEquiv :
     |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
       (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp)
 
+/-- The isomorphism `spinᶜ(n) ≃ o(n) × u(1)` is the isomorphism of tangent Lie algebras induced by
+the local diffeomorphism `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`, in the form taken by the
+generic `Spinᶜ` connection form API. -/
+theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_def :
+    realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ =
+      MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+        (realToOrthogonalProdDetSmooth n hQ).toMonoidHom
+        (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp) :=
+  (rfl)
+
 /-- The linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
 theorem coe_realToOrthogonalProdDetGroupLieAlgebraEquiv :
@@ -177,5 +202,45 @@ theorem coe_realToOrthogonalProdDetGroupLieAlgebraEquiv :
         GroupLieAlgebra IC G →L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle)) =
       (realToOrthogonalProdDetSmooth n hQ : G →* _).groupLieAlgebraMap IC IO :=
   MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
+
+/-- **The rotation part is the first component.** The homomorphism `Spinᶜ(n) → O(n)`, the
+rotation part followed by the inclusion `SO(n) → O(n)`, is the first component of
+`[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
+theorem fst_comp_realToOrthogonalProdDetSmooth :
+    (MonoidHom.fst EuclideanOrthogonal(n) Circle).comp
+        (realToOrthogonalProdDetSmooth n hQ : G →* EuclideanOrthogonal(n) × Circle) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom :=
+  MonoidHom.ext fun g ↦ congrArg Prod.fst (realToOrthogonalProdDetSmooth_apply n hQ g)
+
+/-- The rotation part `Spinᶜ(n) → O(n)` is smooth. -/
+theorem contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange :
+    ContMDiff IC (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) ∞
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp (realToSpecialOrthogonalRange n hQ)) := by
+  refine (contMDiff_fst.comp (realToOrthogonalProdDetSmooth n hQ).contMDiff_toFun).congr fun g ↦ ?_
+  exact (congrArg Prod.fst (realToOrthogonalProdDetSmooth_apply n hQ g)).symm
+
+/-- **The differential of the rotation part.** The differential at the identity of the rotation
+part `Spinᶜ(n) → O(n)` is the first component of the isomorphism `spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) =
+      (ContinuousLinearMap.fst ℝ _ _).comp
+        (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ :
+          GroupLieAlgebra IC G →L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle)) := by
+  have hfst : MDifferentiableAt IO
+      (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+      (MonoidHom.fst EuclideanOrthogonal(n) Circle) 1 := by
+    rw [MonoidHom.coe_fst]
+    exact mdifferentiableAt_fst
+  have hφ : MDifferentiableAt IC IO
+      (realToOrthogonalProdDetSmooth n hQ : G →* EuclideanOrthogonal(n) × Circle) 1 :=
+    (realToOrthogonalProdDetSmooth n hQ).contMDiff_toFun.mdifferentiableAt (by simp)
+  rw [← fst_comp_realToOrthogonalProdDetSmooth, MonoidHom.groupLieAlgebraMap_comp _ _ hfst hφ,
+    MonoidHom.groupLieAlgebraMap_fst, coe_realToOrthogonalProdDetGroupLieAlgebraEquiv]
+  -- The two sides differ only in how the factors of the Lie algebra of `O(n) × U(1)` are written:
+  -- as Lie algebras of the factors, or as their model spaces, which they are by definition.
+  rfl
 
 end CliffordAlgebra.spinCGroup

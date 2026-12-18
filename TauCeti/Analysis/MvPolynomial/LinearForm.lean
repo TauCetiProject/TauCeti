@@ -46,4 +46,11 @@ theorem isHomogeneous_linearForm {ι : Type*} [Fintype ι] (η : EuclideanSpace 
   MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ ↦
     (MvPolynomial.isHomogeneous_C _ _).mul (MvPolynomial.isHomogeneous_X ℝ j)
 
+/-- The linear form of `a eᵢ` is `a Xᵢ`. -/
+@[simp]
+theorem linearForm_single {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (a : ℝ) :
+    linearForm (EuclideanSpace.single i a) = MvPolynomial.C a * MvPolynomial.X i := by
+  rw [linearForm_def, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp
+
 end TauCeti

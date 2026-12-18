@@ -5,22 +5,34 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import Mathlib.CategoryTheory.Yoneda
+public import TauCeti.CategoryTheory.Subfunctor.Image
+
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Representations of subfunctors
 
 This file records the compatibility of a representing equivalence with the underlying functor
-when the represented presheaf is a subfunctor. A subfunctor equal to the range of a monomorphism
-is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`). For subfunctors of a
-representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the
-points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization through `q`.
+when the represented presheaf is a subfunctor. For subfunctors of a representable presheaf
+`yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the points `A ⟶ B`, and
+membership in the range of `yoneda.map q.op` is factorization through `q`.
 
 For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
 `φ ⋙ H_b ≅ R.toFunctor`.
+
+It also gives a criterion for the inclusion of a subfunctor `U` of a functor `Y : C ⥤ Type` to be
+relatively representable with respect to `uliftCoyoneda`, that is, for its pull-back along every
+point `Hom(A, -) ⟶ Y` to be corepresentable over `Hom(A, -)`
+(`CategoryTheory.Subfunctor.relativelyRepresentable_ι_of_forall_exists_epi`): it suffices that for
+every point `y ∈ Y(A)` there is an epimorphism `φ : A ⟶ B` through which exactly the morphisms
+along which `y` lands in `U` factor. For functors on commutative rings, such inclusions are the
+affine ones; examples are the loci where given elements vanish (with `φ` a quotient map) or become
+units (with `φ` a localization).
 
 ## References
 
@@ -31,7 +43,7 @@ by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSi
 
 public section
 
-open CategoryTheory
+open CategoryTheory Opposite
 
 universe u v u' v' w
 
@@ -42,27 +54,6 @@ namespace CategoryTheory.Subfunctor
 theorem toFunctor_map_val {C : Type u} [Category.{v} C] {F : C ⥤ Type w}
     (G : Subfunctor F) {X Y : C} (f : X ⟶ Y) (x : G.toFunctor.obj X) :
     (G.toFunctor.map f x).val = F.map f x.val := rfl
-
-section Range
-
-variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}
-
-/-- A subfunctor which is the range of a monomorphism is isomorphic to its source. -/
-noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    F' ≅ G.toFunctor :=
-  asIso (toRange p) ≪≫
-    { hom := homOfLe h.le
-      inv := homOfLe h.ge
-      hom_inv_id := by rw [← cancel_mono (range p).ι]; simp [homOfLe_ι]
-      inv_hom_id := by rw [← cancel_mono G.ι]; simp [homOfLe_ι] }
-
-/-- The isomorphism `isoOfRangeEq` is compatible with the inclusion of the subfunctor. -/
-@[reassoc (attr := simp)]
-theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    (isoOfRangeEq p h).hom ≫ G.ι = p := by
-  simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
-
-end Range
 
 section Yoneda
 
@@ -94,12 +85,6 @@ theorem unop_yoneda_obj_op_map {B C : Dᵒᵖᵒᵖ} (i : B ⟶ C)
     (φ : (yoneda.obj (Opposite.op A)).obj B) :
     ((yoneda.obj (Opposite.op A)).map i φ).unop = φ.unop ≫ i.unop.unop := by
   simp only [yoneda_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, unop_comp]
-
-/-- On `yoneda.obj (op A)` over `Dᵒᵖ`, restricting the point `φ.op` along `ψ.op.op` gives
-`(φ ≫ ψ).op`. -/
-theorem yoneda_obj_op_map_op_op {B C : D} (φ : A ⟶ B) (ψ : B ⟶ C) :
-    (yoneda.obj (Opposite.op A)).map ψ.op.op φ.op = (φ ≫ ψ).op := by
-  simp [yoneda_obj_map]
 
 /-- Restricting the point `φ.op` of `yoneda.obj (op A)` along `v.op.op` gives `(φ ≫ v).op`. -/
 theorem yoneda_obj_map_op_op {B C : D} (φ : A ⟶ B) (v : B ⟶ C) :
@@ -261,6 +246,28 @@ theorem quotientSieveIso_inv_app_spec [φ.Full] [φ.Faithful]
   rw [← hpre, φ.map_preimage]
 
 end QuotientSieve
+
+/-- The inclusion of a subfunctor `U` of `Y : C ⥤ Type` is relatively representable with respect to
+`uliftCoyoneda` as soon as, for every point `y ∈ Y(A)`, there is an epimorphism `φ : A ⟶ B` such
+that `y` lands in `U` along a morphism `g : A ⟶ D` exactly when `g` factors through `φ`: the
+pull-back of `U` along the point `Hom(A, -) ⟶ Y` given by `y` is then `Hom(B, -)`. -/
+theorem relativelyRepresentable_ι_of_forall_exists_epi {C : Type u} [Category.{v} C]
+    {Y : C ⥤ Type (max w v)} (U : Subfunctor Y)
+    (h : ∀ (A : C) (y : Y.obj A), ∃ (B : C) (φ : A ⟶ B), Epi φ ∧
+      ∀ ⦃D : C⦄ (g : A ⟶ D), Y.map g y ∈ U.obj D ↔ ∃ g' : B ⟶ D, φ ≫ g' = g) :
+    (uliftCoyoneda.{w} : Cᵒᵖ ⥤ C ⥤ Type (max w v)).relativelyRepresentable U.ι := by
+  intro a p
+  obtain ⟨y, rfl⟩ := uliftCoyonedaEquiv.{w}.symm.surjective p
+  obtain ⟨B, φ, hφ, hU⟩ := h a.unop y
+  -- The point `Hom(B, -) ⟶ Y` given by the image of `y` in `Y(B)` lands in `U`.
+  have hrange : Subfunctor.range (uliftCoyoneda.{w}.map φ.op ≫ uliftCoyonedaEquiv.symm y) ≤ U := by
+    rintro D _ ⟨⟨k⟩, rfl⟩
+    simpa using (hU (φ ≫ k)).2 ⟨k, rfl⟩
+  refine ⟨op B, φ.op, Subfunctor.lift _ hrange, NatTrans.isPullback_of_preimage_range _ _ _ _
+    (Subfunctor.lift_ι _ hrange) ?_⟩
+  -- The pull-back of `U` along the point `y` consists of the morphisms that factor through `φ`.
+  ext D ⟨k⟩
+  simpa [Subfunctor.range_ι, ULift.ext_iff] using hU k
 
 end CategoryTheory.Subfunctor
 

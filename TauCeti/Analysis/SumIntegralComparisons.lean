@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
@@ -24,6 +25,9 @@ endpoints of the unit cells differs from its integral by at most `|f x₀ - f (x
 `AntitoneOn.sum_Ioc_le_integral` bounds the right-endpoint sum over `a < n ≤ b`
 by the integral over `[a, b]` for a decreasing function and natural endpoints.
 A nonnegative decreasing integrable function on the positive half-line vanishes at infinity.
+For an `ℝ≥0∞`-valued function decreasing on `(0, ∞)`, with no measurability or integrability
+hypothesis, every uniform-mesh right-endpoint sum is at most the Lebesgue integral over `(0, ∞)`
+(`AntitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi`).
 
 For `f` nonnegative and decreasing on `[a, ∞)`, with `a` a natural number, the differences
 `∑_{a < n ≤ N} f n - ∫_a^N f` decrease (`AntitoneOn.antitoneOn_sum_Ioc_sub_integral`), while
@@ -44,6 +48,9 @@ The proofs use Mathlib's integral test (`AntitoneOn.summable_of_integrableOn_Ioi
 `AntitoneOn.tsum_add_one_le_integral`, and `AntitoneOn.integral_le_tsum`) after dilation,
 and the finite comparisons `AntitoneOn.sum_le_integral`, `AntitoneOn.integral_le_sum`,
 `AntitoneOn.sum_le_integral_Ico` and `AntitoneOn.integral_le_sum_Ico`.
+The `ℝ≥0∞`-valued comparison extends `sum_le_lintegral_Ioc_of_antitoneOn` in
+`CKMA/Analysis/Inequalities/Basic.lean` of B. Braams, `lean-CKMA`
+(<https://github.com/bjbraams/lean-CKMA>), from unit mesh and finite sums.
 The half-line approximation is used in Feller, *An Introduction to Probability Theory and
 Its Applications*, vol. II, second edition, Chapter XI, in the key renewal theorem.
 -/
@@ -365,6 +372,35 @@ theorem abs_sum_Ioc_natFloor_sub_integral_sub_le (hf : AntitoneOn f (Ici (a : �
   constructor <;> linarith
 
 end IntegralTestConstant
+
+open scoped ENNReal in
+/-- A right-endpoint sum with mesh `h` of an `ℝ≥0∞`-valued function that is decreasing on
+`(0, ∞)` is at most its integral over `(0, ∞)`:
+`∑' n, h * ψ (h * (n + 1)) ≤ ∫⁻ x in Ioi 0, ψ x`. No measurability is needed, both sides may be
+infinite, and for `h ≤ 0` the left-hand side is `0`. -/
+theorem tsum_ofReal_mul_le_setLIntegral_Ioi {ψ : ℝ → ℝ≥0∞} (hψ : AntitoneOn ψ (Ioi 0)) (h : ℝ) :
+    ∑' n : ℕ, ENNReal.ofReal h * ψ (h * ((n : ℝ) + 1)) ≤ ∫⁻ x in Ioi 0, ψ x := by
+  rcases le_or_gt h 0 with hh | hh
+  · simp [ENNReal.ofReal_of_nonpos hh]
+  have hmono : Monotone fun n : ℕ ↦ h * (n : ℝ) := fun m n hmn ↦
+    mul_le_mul_of_nonneg_left (Nat.cast_le.2 hmn) hh.le
+  have hsucc (n : ℕ) : h * ((Order.succ n : ℕ) : ℝ) = h * ((n : ℝ) + 1) := by
+    rw [Nat.succ_eq_succ, Nat.cast_succ]
+  calc ∑' n : ℕ, ENNReal.ofReal h * ψ (h * ((n : ℝ) + 1))
+      ≤ ∑' n : ℕ, ∫⁻ x in Ioc (h * (n : ℝ)) (h * ((Order.succ n : ℕ) : ℝ)), ψ x := by
+        refine tsum_le_tsum fun n ↦ ?_
+        rw [hsucc]
+        calc ENNReal.ofReal h * ψ (h * ((n : ℝ) + 1))
+            = ∫⁻ _ in Ioc (h * (n : ℝ)) (h * ((n : ℝ) + 1)), ψ (h * ((n : ℝ) + 1)) := by
+              rw [setLIntegral_const, Real.volume_Ioc, mul_comm, mul_add, mul_one,
+                add_sub_cancel_left]
+          _ ≤ _ := setLIntegral_mono' measurableSet_Ioc fun x hx ↦
+              hψ (lt_of_le_of_lt (by positivity) hx.1) (by positivity : 0 < h * ((n : ℝ) + 1)) hx.2
+    _ = ∫⁻ x in ⋃ n : ℕ, Ioc (h * (n : ℝ)) (h * ((Order.succ n : ℕ) : ℝ)), ψ x :=
+        (lintegral_iUnion (fun _ ↦ measurableSet_Ioc)
+          (Monotone.pairwise_disjoint_on_Ioc_succ hmono) _).symm
+    _ ≤ _ := lintegral_mono_set (iUnion_subset fun n x hx ↦
+        lt_of_le_of_lt (by positivity : 0 ≤ h * (n : ℝ)) hx.1)
 
 end AntitoneOn
 

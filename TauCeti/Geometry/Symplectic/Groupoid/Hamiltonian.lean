@@ -40,7 +40,9 @@ of `-d⟨μ, θ⟩`.
 **The groupoid action.** The moment map, read in the coadjoint module, is an equivariant map
 `P →[G] 𝔤*` (`TauCeti.CotangentGroupoid.momentHom`), so the action groupoid `G ⋉ 𝔤*` acts on it
 (`TauCeti.GroupoidAction.instActionCategory`): the arrow `(g, μ(x))` sends `x` to `g • x`, and
-this action is smooth (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`). The
+this action is smooth (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`). Its
+anchor fibre over a covector `c` (`TauCeti.CotangentGroupoid.objOf`) is the level `μ⁻¹(c)`
+(`TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`). The
 action domain `{(a, x) | s(a) = μ(x)}` is diffeomorphic to `G × P` by `(a, x) ↦ (label a, x)`
 (`TauCeti.GroupoidAction.actionDomainEquiv`, `TauCeti.ActionGroupoid.contMDiff_actionDomainEquiv`),
 under which the action map becomes `A`, the projection to the arrows becomes `id × μ` read in
@@ -57,9 +59,12 @@ Neither connectedness of `G` nor compactness is used.
 
 * `TauCeti.CotangentGroupoid.momentHom`: an equivariant moment map as an equivariant map to the
   coadjoint module, the anchor of the cotangent groupoid action.
+* `TauCeti.CotangentGroupoid.objOf`: a covector `c ∈ 𝔤*` as an object of the cotangent groupoid.
 
 ## Main results
 
+* `TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`: the fibre of the anchor over `c` is the level
+  `μ⁻¹(c)`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_smul_eq_mpullback_prodMap_add`: the action
   map pulls `σ` back to `(id × μ)^* (-d⟨a, θ⟩) + pr_P^* σ`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`: the cotangent groupoid acts
@@ -121,6 +126,24 @@ theorem momentHom_apply
     momentHom μ hμ x = CoadjointModule.of (LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ) :=
   (rfl)
 
+variable (I G) in
+/-- A covector `c ∈ 𝔤*`, as an object of the cotangent groupoid `T*G ⇉ 𝔤*`, the action groupoid
+of the coadjoint action on the coadjoint module. -/
+abbrev objOf (c : Module.Dual ℝ (GroupLieAlgebra I G)) : ActionCategory G (CoadjointModule I G) :=
+  ActionCategory.objEquiv G (CoadjointModule I G)
+    (CoadjointModule.of (LinearMap.toContinuousLinearMap c : E →L[ℝ] ℝ))
+
+/-- **The fibres of the anchor are the levels of the moment map.** A point lies over the object
+`c` of the cotangent groupoid exactly when its moment is `c`. -/
+theorem anchor_eq_objOf_iff
+    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {x : P}
+    {c : Module.Dual ℝ (GroupLieAlgebra I G)} :
+    ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x) = objOf I G c ↔ μ x = c := by
+  rw [(ActionCategory.objEquiv G (CoadjointModule I G)).injective.eq_iff, momentHom_apply,
+    CoadjointModule.of.injective.eq_iff]
+  exact ⟨fun h ↦ (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).injective h,
+    fun h ↦ h ▸ rfl⟩
+
 end CotangentGroupoid
 
 variable {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [CompleteSpace EP]
@@ -158,49 +181,41 @@ theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap �
         SmoothForm.mpullback Prod.snd contMDiff_snd σ := by
   rw [SmoothBundleForm.ext_eval₂_iff]
   rintro ⟨g, x⟩ v w
-  -- `g` preserves `σ`, so `g_*` can be removed from both arguments.
-  have hinv (a b : TangentSpace IP x) :
-      SmoothBundleForm.eval₂ σ (g • x) (mfderiv IP IP (fun y : P ↦ g • y) x a)
-          (mfderiv IP IP (fun y : P ↦ g • y) x b) = SmoothBundleForm.eval₂ σ x a b := by
-    rw [← SmoothForm.eval₂_mpullback (fun y : P ↦ g • y)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g), hG g]
   set X : GroupLieAlgebra I G := mfderiv I I (g⁻¹ * ·) g v.1
   set Y : GroupLieAlgebra I G := mfderiv I I (g⁻¹ * ·) g w.1
-  -- The three identities of a Hamiltonian action: the moment equation for `ξ_P` and `η_P`, and
-  -- infinitesimal equivariance `σ(ξ_P, η_P) = μ(x) ⁅ξ, η⁆`.
-  have hXw := h.toIsMomentMap.eval₂_apply X x w.2
-  have hYv := h.toIsMomentMap.eval₂_apply Y x v.2
-  have hXY := (momentCocycle_eq_zero_iff.1 (h.momentCocycle_eq_zero x)) X Y
-  simp only [InfinitesimalAction.fundamental_apply] at hXw hYv hXY
   have hdμ (u : TangentSpace IP x) (Z : GroupLieAlgebra I G) :
       mvfderiv IP (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : E →L[ℝ] ℝ)) x u Z =
-        mvfderiv IP (fun y ↦ μ y Z) x u :=
+        h.toIsMomentMap.differential x u Z :=
     -- As in `CotangentGroupoid.momentHom`, `rw` cannot pass `toContinuousLinearMap_dual_apply`
     -- through the `Module.Dual ℝ 𝔤` versus `E →ₗ[ℝ] ℝ` mismatch, so the steps are chained as terms.
     (congrArg (fun φ : E →L[ℝ] ℝ ↦ φ Z)
       (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply x u)).trans
-      ((toContinuousLinearMap_dual_apply (h.toIsMomentMap.differential x u) Z).trans
-        (h.toIsMomentMap.differential_apply x u Z))
+      (toContinuousLinearMap_dual_apply (h.toIsMomentMap.differential x u) Z)
   rw [SmoothForm.eval₂_mpullback]
   dsimp only
-  -- The differential of the action map at `(g, x)` sends `(v, u)` to `g_* ξ_P(x) + g_* u`, where
-  -- `ξ = θ_g v` is the left translate of `v` to the Lie algebra.
-  rw [mfderiv_smul_apply, mfderiv_smul_apply, SmoothBundleForm.eval₂_add_left,
-    SmoothBundleForm.eval₂_add_right, SmoothBundleForm.eval₂_add_right, SmoothBundleForm.eval₂_add,
+  -- The differential of the action map at `(g, x)` sends `(v, u)` to `g_* (ξ_P(x) + u)`, where
+  -- `ξ = θ_g v` is the left translate of `v` to the Lie algebra. The pointwise shifting identity
+  -- then evaluates `σ` through the moment equation and infinitesimal equivariance. It is moved to
+  -- `g_* ξ_P(x) + g_* u` as a term, since rewriting with `map_add` there fails its motive check.
+  have key := (congrArg₂ (SmoothBundleForm.eval₂ σ (g • x))
+      (map_add (mfderiv IP IP (fun y : P ↦ g • y) x)
+        (fundamentalVectorField (I := I) (G := G) IP X x) v.2)
+      (map_add (mfderiv IP IP (fun y : P ↦ g • y) x)
+        (fundamentalVectorField (I := I) (G := G) IP Y x) w.2)).symm.trans
+    (h.toIsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g)
+      (h.momentCocycle_eq_zero x) X Y v.2 w.2)
+  rw [mfderiv_smul_apply, mfderiv_smul_apply, SmoothBundleForm.eval₂_add,
     CotangentBundle.eval₂_mpullback_prodMap_leftTrivialization_symplecticForm
       h.toIsMomentMap.contMDiff_toContinuousLinearMap,
     SmoothForm.eval₂_mpullback_snd, Manifold.tangentSpaceProdEquiv_apply,
     Manifold.tangentSpaceProdEquiv_apply]
-  set XP := fundamentalVectorField (I := I) (G := G) IP X x
-  set YP := fundamentalVectorField (I := I) (G := G) IP Y x
   have hk : Module.Dual.kirillovForm (L := GroupLieAlgebra I G)
       ((LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) X Y = μ x ⁅X, Y⁆ :=
     -- The middle step is `ContinuousLinearMap.coe_coe`, which holds by `rfl`: the linear map
     -- underlying a continuous linear map has the same values. It is left to unification, since
     -- `rw [Module.Dual.kirillovForm_apply]` fails on this form for the same reason as above.
     (Module.Dual.kirillovForm_apply _ X Y).trans (toContinuousLinearMap_dual_apply (μ x) _)
-  linear_combination hinv XP YP + hinv XP w.2 + hinv v.2 YP + hinv v.2 w.2 + hXY + hXw +
-    SmoothBundleForm.eval₂_swap σ x v.2 YP - hYv - hdμ w.2 X + hdμ v.2 Y - hk
+  linear_combination key - hdμ w.2 X + hdμ v.2 Y - hk
 
 /-! ### The cotangent groupoid action -/
 

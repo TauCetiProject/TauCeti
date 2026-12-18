@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.LinearAlgebra.Matrix.Permutation
 
@@ -68,6 +70,11 @@ relation.
   `g = u * t * σ * k`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular`: the same
   decomposition, with `u ∈ I₁` and `u⁻¹ * g` lower triangular when `g ∈ I₁`.
+* `TauCeti.exists_contracting_decomposition_iwahoriOne`: when `[MulArchimedean 𝒪.ValueGroupˣ]` and
+  `s` is strictly dominant, every `g ∈ GL_m(K)` factors as `g = u * t * w * k` with
+  `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually
+  `GeneralLinearGroup.diagonal s ^ n * u * (GeneralLinearGroup.diagonal s ^ n)⁻¹ ∈ I₁`,
+  and eventually `GeneralLinearGroup.diagonal s ^ n * t ∈ T⁺`.
 
 ## References
 
@@ -332,13 +339,13 @@ permutation matrix and `k` in the image of the pro-`p` Iwahori subgroup of `GL_m
 theorem exists_eq_mul_diagGL_mul_permutationGL_mul (g : GL m K) :
     ∃ u ∈ upperUnitriangularGroup m K, ∃ (t : m → Kˣ) (σ : Equiv.Perm m),
       ∃ k ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
-        g = u * diagGL t * permutationGL σ * k := by
+        g = u * GeneralLinearGroup.diagonal t * permutationGL σ * k := by
   obtain ⟨U, hU, q, hq, hpiv⟩ := exists_isUpperUnitriangular_isPivot_mul A g
   set Y : Matrix m m K := U * (g : Matrix m m K)
   -- The pivots of the rows of `Y` give the permutation, the pivot entries the diagonal factor.
   let π : Equiv.Perm m := Equiv.ofBijective q hq.bijective_of_finite
   let t : m → Kˣ := fun i ↦ Units.mk0 (Y i (q i)) (hpiv i).1
-  let k : GL m K := permutationGL π * (diagGL t)⁻¹ * hU.toGL * g
+  let k : GL m K := permutationGL π * (GeneralLinearGroup.diagonal t)⁻¹ * hU.toGL * g
   refine ⟨hU.toGL⁻¹, inv_mem (UpperUnitriangularGroup.toGL_mem_upperUnitriangularGroup hU), t,
     π⁻¹, k, ?_, by simp only [k, map_inv]; group⟩
   -- The row `π i = q i` of `k` is the row `i` of `Y` divided by its pivot entry.
@@ -346,7 +353,7 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul (g : GL m K) :
     -- Transport the bundled permutation to the existing rectangular matrix row-action API.
     simp only [k, mul_assoc, Units.val_mul, permutationGL_coe, ← Matrix.permMatrixHom_apply,
       permMatrixHom_mul_apply, Equiv.symm_apply_apply]
-    simp [← map_inv, diagGL_coe, diagonal_mul, t, Y]
+    simp [← map_inv, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul, t, Y]
   have hpos (i : m) : 0 < A.valuation (Y i (q i)) :=
     pos_iff_ne_zero.mpr ((A.valuation).ne_zero_iff.mpr (hpiv i).1)
   rw [mem_map_iwahoriOne_iff]
@@ -363,7 +370,7 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul (g : GL m K) :
 theorem exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular (g : GL m K) :
     ∃ u ∈ upperUnitriangularGroup m K, ∃ (t : m → Kˣ) (σ : Equiv.Perm m),
       ∃ k ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
-        g = u * diagGL t * permutationGL σ * k ∧
+        g = u * GeneralLinearGroup.diagonal t * permutationGL σ * k ∧
           (g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) →
             u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
               ((u⁻¹ * g : GL m K) : Matrix m m K).IsLowerTriangular) := by
@@ -373,5 +380,31 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular (g : GL
     exact ⟨u, hu, 1, 1, u⁻¹ * g, mul_mem (inv_mem hu1) hg, by simp, fun _ ↦ ⟨hu1, hl⟩⟩
   · obtain ⟨u, hu, t, σ, k, hk, h⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul A g
     exact ⟨u, hu, t, σ, k, hk, h, fun h' ↦ absurd h' hg⟩
+
+/-- For a valuation subring `A` of `K` with `[MulArchimedean A.ValueGroupˣ]` and a strictly
+dominant diagonal `s : m → Kˣ`, every `g : GL m K` admits a contracting Iwasawa–Bruhat
+decomposition `g = u * t * w * k` with `w ∈ Set.range permutationGL`, `k ∈ I₁`, eventually
+`GeneralLinearGroup.diagonal s ^ n * u * (GeneralLinearGroup.diagonal s ^ n)⁻¹ ∈ I₁`, and eventually
+`GeneralLinearGroup.diagonal s ^ n * t ∈ T⁺`. -/
+theorem exists_contracting_decomposition_iwahoriOne [MulArchimedean A.ValueGroupˣ]
+    {s : m → Kˣ} (hs : StrictMono fun i ↦ A.valuation (s i : K)) (g : GL m K) :
+    ∃ u t : GL m K, ∃ w ∈ Set.range (fun σ : Equiv.Perm m ↦ (permutationGL σ : GL m K)),
+      ∃ k ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)),
+        g = u * t * w * k ∧
+        (∀ᶠ n : ℕ in Filter.atTop, GeneralLinearGroup.diagonal s ^ n * u *
+            (GeneralLinearGroup.diagonal s ^ n)⁻¹ ∈
+          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) ∧
+        (∀ᶠ n : ℕ in Filter.atTop, GeneralLinearGroup.diagonal s ^ n *
+            t ∈ A.valuation.dominantDiagSubmonoid m) := by
+  obtain ⟨u, hu, t, σ, k, hk, rfl⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul A g
+  obtain ⟨hu_tri, hu_one⟩ := (Matrix.isUpperUnitriangular_iff _).mp
+    (UpperUnitriangularGroup.mem_iff.mp hu)
+  refine ⟨u, GeneralLinearGroup.diagonal t, permutationGL σ, ⟨σ, rfl⟩, k, hk, rfl, ?_, ?_⟩
+  · filter_upwards [A.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne hs hu_tri
+      (fun i ↦ by rw [hu_one i, sub_self, map_zero]; exact zero_lt_one)] with n hn
+    simpa only [map_pow] using hn
+  · filter_upwards [A.valuation.eventually_pow_mul_mem_dominantTorus hs t] with n hdom
+    rw [← map_pow, ← map_mul, Valuation.diagGL_mem_dominantDiagSubmonoid_iff]
+    exact (mem_dominantTorus_iff m A.valuation).mp hdom
 
 end TauCeti

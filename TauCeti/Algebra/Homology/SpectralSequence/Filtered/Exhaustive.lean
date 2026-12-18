@@ -211,6 +211,25 @@ noncomputable def filtrationSpectralSequencePageXIsoGradedOfExhaustive (r : ℤ)
       (isZero_homology_cokernel_arrow_of_exhaustive F hF hex h₃) ≪≫
     (spectralObject _).EInftyIsoCokernel _ _
 
+/-- The isomorphism `filtrationSpectralSequencePageXIsoGradedOfExhaustive` is the epimorphism
+`spectralSequencePageXToEInfty` from the object at `pq` onto `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`, which only
+needs the vanishing of `H^{n+1}(F_{q-r+2})`, followed by the identification of
+`E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` with the graded piece of the abutment. -/
+lemma filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ)
+    (hex : ∀ x : K.X (pq.1 + pq.2 - 1), ∃ i,
+      x ∈ LinearMap.range ((F i).arrow.f (pq.1 + pq.2 - 1)).hom)
+    (h₀ : IsZero ((F (pq.2 - r + 2) : CochainComplex (ModuleCat R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (h₃ : ∀ i, pq.2 + r - 1 ≤ i →
+      IsZero ((cokernel (Subobject.ofLE (F i) (F (i + 1)) (hF (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1))) :
+    (filtrationSpectralSequencePageXIsoGradedOfExhaustive F hF r hr pq hex h₀ h₃).hom =
+      (spectralObject (filtrationFunctor F hF)).spectralSequencePageXToEInfty r hr pq _ rfl
+          (isZero_spectralObject_H_bot F hF _ _ h₀) ≫
+        ((spectralObject (filtrationFunctor F hF)).EInftyIsoCokernel _ _).hom := by
+  rw [filtrationSpectralSequencePageXIsoGradedOfExhaustive, Iso.trans_hom,
+    filtrationSpectralSequencePageXIsoEInfty_hom]
+
 /-- **Strong convergence for exhaustive filtrations is natural.** Let `α` be a morphism between the
 functors of increasing filtrations `F` of `K` and `G` of `L`, both satisfying the hypotheses of
 `filtrationSpectralSequencePageXIsoGradedOfExhaustive` at `pq = (p, q)` on page `r ≥ 2`. Through

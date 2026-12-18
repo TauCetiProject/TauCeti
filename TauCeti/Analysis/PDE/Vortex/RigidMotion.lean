@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.Symmetry
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.RigidMotion
@@ -72,6 +73,11 @@ of the equivariance of orthogonal kernel projections and right inverses
 the laws are identities of operators, with no Fredholm hypothesis
 (`TauCeti.Vortex.orthogonalKerProjection_sobolevGaugeFixedOperator_coefficientMotion`,
 `TauCeti.Vortex.orthogonalRightInverse_sobolevGaugeFixedOperator_coefficientMotion`).
+
+Before the realization, the gauge-fixed kernel itself moves with the plane: translating or
+rotating a smooth `L²` kernel element of `L_x` gives a kernel element at the moved field
+(`TauCeti.Vortex.translateField_mem_gaugeFixedKernel`,
+`TauCeti.Vortex.rotateField_mem_gaugeFixedKernel`).
 
 **Changes of the line frame.** A constant gauge `c` on the unit circle acts on fields by the gauge
 frame `gaugeFrame c` at every point, fixing the connection coordinates and rotating the section
@@ -239,6 +245,39 @@ private def w1pMotionEquiv (R : EuclideanSpace ℝ (Fin 4) ≃ₗᵢ[ℝ] Euclid
 private theorem w1pMotionEquiv_apply
     (R : EuclideanSpace ℝ (Fin 4) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 4)) (g : ℂ ≃ᵃⁱ[ℝ] ℂ)
     (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) : w1pMotionEquiv R g y = w1pMotion R g y := (rfl)
+
+/-! ### The gauge-fixed kernel under rigid motions -/
+
+section Kernel
+
+variable {x y : ℂ → EuclideanSpace ℝ (Fin 4)}
+
+/-- **The gauge-fixed kernel moves with translations.** Translating a kernel element of `L_x`
+by `a` gives a kernel element of `L` at the translated field. -/
+theorem translateField_mem_gaugeFixedKernel (a : ℂ) (hy : y ∈ gaugeFixedKernel x) :
+    translateField a y ∈ gaugeFixedKernel (translateField a x) := by
+  obtain ⟨hy, hy₂, hyk⟩ := mem_gaugeFixedKernel.1 hy
+  have hT : translateField a y = y ∘ (· + a) := funext fun z ↦ translateField_apply a y z
+  exact mem_gaugeFixedKernel.2 ⟨contDiff_translateField a hy,
+    hT ▸ hy₂.comp_measurePreserving (measurePreserving_add_right volume a),
+    fun z ↦ by rw [gaugeFixedOperator_translateField, hyk]⟩
+
+/-- **The gauge-fixed kernel moves with rotations.** Rotating a kernel element of `L_x` by `u`
+gives a kernel element of `L` at the rotated field. -/
+theorem rotateField_mem_gaugeFixedKernel (u : Circle) (hy : y ∈ gaugeFixedKernel x) :
+    rotateField u y ∈ gaugeFixedKernel (rotateField u x) := by
+  obtain ⟨hy, hy₂, hyk⟩ := mem_gaugeFixedKernel.1 hy
+  have hc := contDiff_rotateField u hy
+  have hmp := (u.rigidMotion 0).measurePreserving_addHaar (volume : Measure ℂ)
+  refine mem_gaugeFixedKernel.2 ⟨hc, (hy₂.comp_measurePreserving hmp).of_le
+    hc.continuous.aestronglyMeasurable (Filter.Eventually.of_forall fun z ↦ ?_), fun z ↦ ?_⟩
+  · rw [rotateField_apply_eq_fieldRotation, LinearIsometryEquiv.norm_map, Function.comp_apply,
+      Circle.rigidMotion_apply, add_zero]
+  · rw [gaugeFixedOperator_rotateField (((contDiff_piLp _).1 hy 0).differentiable (by simp) _)
+      (((contDiff_piLp _).1 hy 1).differentiable (by simp) _),
+      rotateTarget_apply_eq_targetRotation, hyk, map_zero]
+
+end Kernel
 
 /-! ### The rigid motions of the plane on the Sobolev realization -/
 

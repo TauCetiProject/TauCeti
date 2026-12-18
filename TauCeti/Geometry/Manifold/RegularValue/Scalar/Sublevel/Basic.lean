@@ -74,6 +74,9 @@ as above.
 * `TauCeti.contMDiffWithinAt_subtypeVal_comp_scalarRegularSublevel_iff` and
   `TauCeti.contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff`: a map into the sublevel is
   smooth exactly when its composite with the inclusion into `M` is.
+* `TauCeti.scalarRegularSublevelDiffeomorphOfEq`: the atlas does not depend on the function
+  defining the sublevel. If `{f ≤ a} = {f' ≤ a'}` for regular values `a` of `f` and `a'` of `f'`,
+  the identity of points is a diffeomorphism between the two atlases.
 * `TauCeti.scalarRegularBandChartAt` and `TauCeti.scalarRegularBandChartedSpace`: the preferred
   charts and the atlas of a band between regular values, with the lower face equivalence
   `TauCeti.scalarRegularBandLowerFaceEquiv` and the face laws
@@ -752,6 +755,53 @@ theorem interior_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
   have hxa : f x ≤ a := x.property
   simp only [mem_compl_iff, mem_ofPred_eq]
   exact ⟨fun h ↦ hxa.lt_of_ne h, ne_of_lt⟩
+
+section OfEq
+
+variable {f' : M → ℝ} {a' : ℝ} (hreg' : IsRegularValue I 𝓘(ℝ) f' a') {m : ℕ∞ω}
+  [IsManifold I m M] (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) (hfm' : ContMDiff I 𝓘(ℝ) m f')
+  (h : {x | f x ≤ a} = {x | f' x ≤ a'})
+
+/-- **The sublevel structure does not depend on the defining function.** If `f` and `f'` are
+`C^m`, `m ≥ 1`, with regular values `a` and `a'`, and have the same sublevel
+`{f ≤ a} = {f' ≤ a'}`, then the identity of points is a `C^m` diffeomorphism from the sublevel
+with the preferred atlas built from `f` onto the sublevel with the preferred atlas built from
+`f'`. -/
+noncomputable def scalarRegularSublevelDiffeomorphOfEq :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+    {x | f x ≤ a} ≃ₘ^m⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ {x | f' x ≤ a'} :=
+  letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+  letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+  { toEquiv := Set.equivOfEq h
+    contMDiff_toFun := contMDiffOn_univ.1 <|
+      (contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff hreg' hn hm hfm' le_rfl).1 <|
+        contMDiffOn_univ.2 <| by
+          simpa [Function.comp_def] using contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm hfm
+    contMDiff_invFun := contMDiffOn_univ.1 <|
+      (contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff hreg hn hm hfm le_rfl).1 <|
+        contMDiffOn_univ.2 <| by
+          simpa [Function.comp_def] using
+            contMDiff_subtypeVal_scalarRegularSublevel hreg' hn hm hfm' }
+
+/-- The diffeomorphism `TauCeti.scalarRegularSublevelDiffeomorphOfEq` is the identity on
+points. -/
+@[simp]
+theorem coe_scalarRegularSublevelDiffeomorphOfEq_apply (x : {x | f x ≤ a}) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+    (scalarRegularSublevelDiffeomorphOfEq hreg hn hreg' hm hfm hfm' h x : M) = x :=
+  (rfl)
+
+/-- The inverse of `TauCeti.scalarRegularSublevelDiffeomorphOfEq` is the identity on points. -/
+@[simp]
+theorem coe_scalarRegularSublevelDiffeomorphOfEq_symm_apply (x : {x | f' x ≤ a'}) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+    ((scalarRegularSublevelDiffeomorphOfEq hreg hn hreg' hm hfm hfm' h).symm x : M) = x :=
+  (rfl)
+
+end OfEq
 
 end Sublevel
 

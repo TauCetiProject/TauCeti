@@ -135,7 +135,7 @@ theorem existsUnique_zpow_mul_mem_Ioc {r a : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (h
   -- multiplication by the powers of `r⁻¹`.
   let q : ℝ≥0ˣ := Units.mk0 r.toNNReal (Real.toNNReal_pos.mpr hr0).ne'
   let u : ℝ≥0ˣ := Units.mk0 a.toNNReal (Real.toNNReal_pos.mpr ha).ne'
-  have hq : 1 < q⁻¹ := one_lt_inv'.mpr <| by
+  have hq : 1 < q⁻¹ := one_lt_inv.mpr <| by
     simpa [← Units.val_lt_val, q, ← NNReal.coe_lt_coe, Real.coe_toNNReal _ hr0.le] using hr1
   convert existsUnique_sub_zpow_mem_Ioc hq u q using 2 with n
   simp [← Units.val_lt_val, ← Units.val_le_val, ← NNReal.coe_lt_coe, ← NNReal.coe_le_coe, q, u,

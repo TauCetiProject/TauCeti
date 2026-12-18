@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.EilenbergMacLane
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.LocalCoefficients
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Trivialization
+public import TauCeti.AlgebraicTopology.LocalCoefficient.Representation
 
 /-!
 # Monodromy of the local system on a classifying space
@@ -22,6 +23,14 @@ the two inversions cancel.
 as an equality of actual transport maps. It ensures that local-system-valued cochains
 on the classifying space use the prescribed coefficient representation, rather than
 its inverse or a dual.
+
+Since this transport determines the system, it is the local system of `A` viewed as a
+representation of `π₁(BG)` through that identification
+(`TauCeti.classifyingSpaceLocalSystemIsoOfRepresentation`), by an isomorphism which is the
+basepoint fibre identification at the basepoint. This identification is natural in `A`: it carries
+the morphism of local systems induced by a morphism of representations to the morphism which is
+that map on every fibre
+(`TauCeti.classifyingSpaceLocalSystemIsoOfRepresentation_hom_naturality`).
 
 ## References
 
@@ -99,5 +108,79 @@ theorem classifyingSpaceLocalSystemBasepointIso_hom_naturality {A A' : Rep.{u} k
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k f
     ⟨universalGSpaceBasepoint G, classifyingSpaceProj_universalGSpaceBasepoint G⟩
+
+open LocalCoefficientSystem in
+/-- **The local system of `A` on the classifying space is the local system of a representation of
+the fundamental group**: it is the local system of `A` viewed as a representation of
+`π₁(BG, b₀)` through `classifyingSpaceFundamentalGroupMulEquiv`, by the isomorphism which is
+`classifyingSpaceLocalSystemBasepointIso` at the basepoint
+(`classifyingSpaceLocalSystemIsoOfRepresentation_app_basepoint`). -/
+def classifyingSpaceLocalSystemIsoOfRepresentation :
+    classifyingSpaceLocalSystem k A ≅
+      ofRepresentation (X := TopCat.of (classifyingSpace G)) (classifyingSpaceBasepoint G)
+        (A.ρ.comp (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom) :=
+  Groupoid.natIsoOfEnd (FundamentalGroupoid.nonempty_hom (FundamentalGroupoid.mk _))
+    (classifyingSpaceLocalSystemBasepointIso k A) fun g ↦ by
+      ext a
+      -- Transport around the loop `g` acts on `A` through its image in `G` on both sides: by
+      -- `classifyingSpaceLocalSystem_map_comp_basepointIso` on the left, and on the right because
+      -- a loop acts on the fiber of `ofRepresentation` by the given representation.
+      exact (congrArg (fun φ ↦ φ.hom a) (classifyingSpaceLocalSystem_map_comp_basepointIso k A
+        (FundamentalGroup.fromArrow g))).trans
+        (ofRepresentation_map_asHom_apply (X := TopCat.of (classifyingSpace G)) _
+          (A.ρ.comp (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom)
+          (FundamentalGroup.fromArrow g) ((classifyingSpaceLocalSystemBasepointIso k A).hom a)).symm
+
+open LocalCoefficientSystem in
+/-- At the basepoint, `classifyingSpaceLocalSystemIsoOfRepresentation` is the basepoint fibre
+identification `classifyingSpaceLocalSystemBasepointIso`. -/
+@[simp]
+theorem classifyingSpaceLocalSystemIsoOfRepresentation_app_basepoint :
+    (classifyingSpaceLocalSystemIsoOfRepresentation k A).app
+        (FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) =
+      classifyingSpaceLocalSystemBasepointIso k A :=
+  Groupoid.natIsoOfEnd_app_self _ _ _
+
+open LocalCoefficientSystem in
+/-- **The identification of the local system of `A` with that of a representation of `π₁(BG)` is
+natural in `A`**: for a morphism of representations `f : A ⟶ A'`, the isomorphisms
+`classifyingSpaceLocalSystemIsoOfRepresentation` carry `classifyingSpaceLocalSystemMap f` to the
+morphism of local systems which is `f` on every fibre. -/
+@[reassoc]
+theorem classifyingSpaceLocalSystemIsoOfRepresentation_hom_naturality {A A' : Rep.{u} k G}
+    (f : A ⟶ A') :
+    classifyingSpaceLocalSystemMap f ≫ (classifyingSpaceLocalSystemIsoOfRepresentation k A').hom =
+      (classifyingSpaceLocalSystemIsoOfRepresentation k A).hom ≫
+        ofRepresentationMap (X := TopCat.of (classifyingSpace G)) (classifyingSpaceBasepoint G)
+          (Rep.resMap (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom f).hom := by
+  refine Groupoid.natTrans_ext (FundamentalGroupoid.nonempty_hom
+    (FundamentalGroupoid.mk (classifyingSpaceBasepoint G))) ?_
+  have h (B : Rep.{u} k G) :
+      (classifyingSpaceLocalSystemIsoOfRepresentation k B).hom.app
+          (FundamentalGroupoid.mk (classifyingSpaceBasepoint G)) =
+        (classifyingSpaceLocalSystemBasepointIso k B).hom := by
+    rw [← Iso.app_hom, classifyingSpaceLocalSystemIsoOfRepresentation_app_basepoint]
+  rw [NatTrans.comp_app, NatTrans.comp_app, h, h]
+  -- The fibres of `ofRepresentation` are the module of `A'` only by unfolding, so the basepoint
+  -- naturality is applied by `Eq.trans`; both second factors are the linear map of `f`.
+  refine (classifyingSpaceLocalSystemBasepointIso_hom_naturality k f).trans ?_
+  ext a
+  exact (ofRepresentationMap_app_apply (X := TopCat.of (classifyingSpace G))
+    (classifyingSpaceBasepoint G)
+    (Rep.resMap (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom f).hom _ _).symm
+
+open LocalCoefficientSystem in
+/-- The inverse identifications `classifyingSpaceLocalSystemIsoOfRepresentation` carry the
+morphism of local systems which is `f` on every fibre to `classifyingSpaceLocalSystemMap f`. -/
+@[reassoc]
+theorem classifyingSpaceLocalSystemIsoOfRepresentation_inv_naturality {A A' : Rep.{u} k G}
+    (f : A ⟶ A') :
+    ofRepresentationMap (X := TopCat.of (classifyingSpace G)) (classifyingSpaceBasepoint G)
+          (Rep.resMap (classifyingSpaceFundamentalGroupMulEquiv G).toMonoidHom f).hom ≫
+        (classifyingSpaceLocalSystemIsoOfRepresentation k A').inv =
+      (classifyingSpaceLocalSystemIsoOfRepresentation k A).inv ≫
+        classifyingSpaceLocalSystemMap f := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    classifyingSpaceLocalSystemIsoOfRepresentation_hom_naturality, Iso.inv_hom_id_assoc]
 
 end TauCeti

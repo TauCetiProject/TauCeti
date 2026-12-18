@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
+
+import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.CategoryTheory.Groupoid.Basic
 
 /-!
 # Cutoff functions for étale groupoids
@@ -24,8 +28,10 @@ objects such that
   `c` form a compact set.
 
 The second condition makes the source map proper on the support of `c` composed with the target
-(`TauCeti.Quiver.IsCutoff.isProperMap_left`). When the source is a local homeomorphism it also makes
-each of the sums above finite (`TauCeti.Quiver.IsCutoff.finite_preimage_left_singleton_inter`).
+(`TauCeti.Quiver.IsCutoff.isProperMap_left`), and makes `c • ω` compactly supported for every `ω`
+supported in the orbit of a compact set (`TauCeti.Quiver.IsCutoff.isCompact_tsupport_smul`). When
+the source is a local homeomorphism it also makes each of the sums above finite
+(`TauCeti.Quiver.IsCutoff.finite_preimage_left_singleton_inter`).
 Every arrow is counted, so isotropy arrows acting trivially near their object, and with them the
 ineffective isotropy of an orbifold presentation, are retained.
 
@@ -33,6 +39,9 @@ For a groupoid, dividing a nonnegative function `β` by its sums `x ↦ ∑ᶠ a
 arrows with source `x` gives a cutoff function, as soon as every orbit meets the locus where `β` is
 nonzero and `β` satisfies the compactness condition (`TauCeti.Quiver.isCutoff_div_finsum`). The
 sums are constant along orbits, by `Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`.
+In a groupoid, the values of a cutoff function on the isomorphism class of `x` sum to the inverse
+of the number of automorphisms of `x`
+(`TauCeti.Quiver.IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv`).
 
 Cutoff functions turn sums over the arrows of a proper groupoid into locally finite sums, as needed
 to average data along its orbits. Smooth cutoff functions of proper étale manifold groupoids are
@@ -145,6 +154,17 @@ theorem isProperMap_left [T2Space C] [CompactlyCoherentSpace C] (hc : IsCutoff c
   exact (isClosed_tsupport _).isClosedEmbedding_subtypeVal.isCompact_preimage
     (hc.isCompact_preimage_inter hK)
 
+/-- A cutoff function times a function whose support lies in the orbit of a compact set `K`, the
+set of targets of the arrows with source in `K`, has compact support. -/
+theorem isCompact_tsupport_smul {β : Type*} [Zero β] [SMulWithZero ℝ β] (hc : IsCutoff c)
+    (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {ω : C → β} {K : Set C}
+    (hK : IsCompact K) (hωK : tsupport ω ⊆ Quiver.Total.right '' (Quiver.Total.left ⁻¹' K)) :
+    IsCompact (tsupport fun x ↦ c x • ω x) := by
+  refine ((hc.isCompact_preimage_inter hK).image ht).of_isClosed_subset (isClosed_tsupport _)
+    fun x hx ↦ ?_
+  obtain ⟨a, haK, rfl⟩ := hωK (tsupport_smul_subset_right _ _ hx)
+  exact ⟨a, ⟨haK, tsupport_smul_subset_left _ _ hx⟩, rfl⟩
+
 end IsCutoff
 
 end TauCeti.Quiver
@@ -183,5 +203,31 @@ theorem isCutoff_div_finsum (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.
       ← finsum_mem_mul, mul_inv_cancel₀ (hsum x).ne']
   · rw [tsupport, hsupp]
     exact hfin hK
+
+/-- **A cutoff function sums to the inverse isotropy order on each orbit.** In a groupoid whose
+source map is a local homeomorphism, the values of a cutoff function at the objects isomorphic to
+`x` sum to the inverse of the number of automorphisms of `x`: each such object is the target of as
+many arrows out of `x` as `x` has automorphisms. -/
+theorem IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv {c : C → ℝ} (hc : IsCutoff c)
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) (x : C) :
+    ∑ᶠ y ∈ {y | Nonempty (x ⟶ y)}, c y = (Nat.card (Aut x) : ℝ)⁻¹ := by
+  have hfin : (Quiver.Total.left ⁻¹' {x} ∩ Quiver.Total.right ⁻¹' Function.support c).Finite :=
+    (hc.finite_preimage_left_singleton_inter hs x).subset
+      (inter_subset_inter_right _ (preimage_mono (subset_tsupport c)))
+  -- Each object isomorphic to `x` is the target of as many arrows out of `x` as `x` has
+  -- automorphisms, and the others of none.
+  have hcard (y : C) : Nat.card (x ⟶ y) • c y =
+      {y | Nonempty (x ⟶ y)}.indicator (fun y ↦ (Nat.card (Aut x) : ℝ) * c y) y := by
+    by_cases hy : Nonempty (x ⟶ y)
+    · obtain ⟨f⟩ := hy
+      rw [indicator_of_mem (show y ∈ {y | Nonempty (x ⟶ y)} from ⟨f⟩), nsmul_eq_mul,
+        Groupoid.natCard_hom_eq_natCard_aut f, (asIso f).natCard_aut_eq]
+    · have : IsEmpty (x ⟶ y) := not_nonempty_iff.1 hy
+      rw [indicator_of_notMem (show y ∉ {y | Nonempty (x ⟶ y)} from hy), Nat.card_of_isEmpty,
+        zero_smul]
+  have h := hc.finsum_eq_one x
+  rw [Quiver.Total.finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul c x hfin,
+    finsum_congr hcard, ← finsum_mem_def, ← mul_finsum_mem] at h
+  exact eq_inv_of_mul_eq_one_right h
 
 end TauCeti.Quiver

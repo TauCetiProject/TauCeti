@@ -53,6 +53,8 @@ two-form on the plane under pullback.
   linear equivalence or as a linear map, including when `V × W` has no finite basis.
 * `LinearMap.det_eq_one_of_add_smul_eq_of_involutive`: an endomorphism of `V × V` conjugate by a
   shear to a block triangular map with an involution on both diagonal blocks has determinant one.
+* `Module.End.det_blockTriangular`: the determinant of a block upper triangular endomorphism
+  `a.blockTriangular b x` is `det a * det b`.
 -/
 
 public section
@@ -329,3 +331,25 @@ theorem det_eq_one_of_add_smul_eq_of_involutive {R V : Type*} [CommRing R] [AddC
       (fun _ ↦ hV (.of_surjective _ (fst_surjective (M₂ := V)))) L
 
 end LinearMap
+
+namespace Module.End
+
+/-- The determinant of a block upper triangular endomorphism `(v, w) ↦ (a v + x w, b w)` is
+`det a * det b`, independent of the off-diagonal block `x`. -/
+@[simp]
+theorem det_blockTriangular {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] [Module.Free R V] [Module.Finite R V] [Module.Free R W]
+    [Module.Finite R W] (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V) :
+    LinearMap.det (a.blockTriangular b x) = LinearMap.det a * LinearMap.det b := by
+  let c : (W × V) ≃ₗ[R] (V × W) := LinearEquiv.prodComm R W V
+  let M : Module.End R (W × V) := c.symm.toLinearMap ∘ₗ a.blockTriangular b x ∘ₗ c.toLinearMap
+  rw [← LinearMap.det_conj (a.blockTriangular b x) c.symm, LinearEquiv.symm_symm]
+  have hfst : ∀ v : V, (M (0, v)).1 = 0 := fun v ↦ by simp [M, c]
+  rw [LinearMap.det_eq_det_mul_det_of_fst_apply_inr hfst, mul_comm]
+  have h1 : LinearMap.fst R W V ∘ₗ M ∘ₗ LinearMap.inl R W V = b :=
+    LinearMap.ext fun w ↦ by simp [M, c]
+  have h2 : LinearMap.snd R W V ∘ₗ M ∘ₗ LinearMap.inr R W V = a :=
+    LinearMap.ext fun v ↦ by simp [M, c]
+  rw [h1, h2]
+
+end Module.End

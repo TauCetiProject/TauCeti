@@ -19,7 +19,8 @@ An equivalence `e : α ≃ β` induces the group isomorphism `Equiv.permCongrHom
 group written in two numberings of the points. This file records that the invariants of a
 permutation group which do not depend on the numbering are unchanged: containment in the
 alternating group, transitivity, primitivity, and full cycle types.
-(The order is `Subgroup.card_map_of_injective`.)
+(The order is `Subgroup.card_map_of_injective`.) Transport along an order isomorphism also preserves
+being increasing on the fibers of a map.
 
 The same invariants may also be read off the image of a permutation representation instead of
 the acting group: an action of `G` on `α` and the action of the subgroup
@@ -27,6 +28,10 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 
 ## Main results
 
+* `Equiv.permCongr_inv`: transport commutes with inversion.
+* `OrderIso.permCongr_strictMonoOn_fibers_iff`: a permutation transported along an order isomorphism
+  `e` is increasing on the fibers of `f` exactly when the original one is increasing on the fibers
+  of `f ∘ e`.
 * `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness.
 * `Equiv.conj_eq_permCongrHom`: conjugation by a permutation is transport along that
   permutation.
@@ -51,6 +56,26 @@ open Equiv MulAction
 namespace Equiv
 
 variable {α β : Type*}
+
+/-- The inverse of a transported permutation, evaluated at a point. -/
+@[simp]
+theorem symm_permCongr_apply (e : α ≃ β) (p : Perm α) (x : β) :
+    (e.permCongr p).symm x = e (p.symm (e.symm x)) :=
+  (rfl)
+
+/-- Transport along an equivalence commutes with inversion. -/
+@[simp]
+theorem permCongr_inv (e : α ≃ β) (p : Perm α) : e.permCongr p⁻¹ = (e.permCongr p)⁻¹ := by
+  simp only [← permCongrHom_coe, map_inv]
+
+/-- **Transport along an order isomorphism `e` preserves being increasing on fibers**: the
+transported permutation `e ∘ w ∘ e⁻¹` is strictly increasing on every fiber of `f` exactly when `w`
+is strictly increasing on every fiber of `f ∘ e`. -/
+theorem _root_.OrderIso.permCongr_strictMonoOn_fibers_iff {ι : Type*} [Preorder α] [Preorder β]
+    (e : α ≃o β) {f : β → ι} {w : Perm α} :
+    (∀ ⦃a b⦄, a < b → f a = f b → e.toEquiv.permCongr w a < e.toEquiv.permCongr w b) ↔
+      ∀ ⦃a b⦄, a < b → (f ∘ e) a = (f ∘ e) b → w a < w b := by
+  simp [← e.toEquiv.forall_congr_right]
 
 /-- Conjugation by a permutation is the transport automorphism induced by that permutation. -/
 theorem conj_eq_permCongrHom (τ : Perm α) : MulAut.conj τ = τ.permCongrHom := by

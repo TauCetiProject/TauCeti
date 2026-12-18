@@ -22,7 +22,8 @@ Let `J` be an orthogonal almost complex structure on a finite-dimensional real i
 wedge powers `ContinuousAlternatingMap.wedgePow` in the determinant normalization.
 
 For a family `u` of `r` vectors, `TauCeti.AlmostComplexStructure.complexRealFrame J u` is the real
-frame `(u₀, J u₀, u₁, J u₁, …)`. It is orthonormal exactly when `u` is orthonormal for the
+frame `(u₀, J u₀, u₁, J u₁, …)`, defined for any almost complex structure on a real module. It is
+orthonormal exactly when `u` is orthonormal for the
 Hermitian metric of `J`: `u` is orthonormal and `⟪J uᵢ, uⱼ⟫ = 0` for all `i` and `j`. Such frames
 are positively oriented orthonormal frames of complex `r`-planes with their complex orientation
 (every complex `r`-plane has one), and `ω ^ r / r!` takes the value `1` on each of them.
@@ -49,7 +50,6 @@ line `span {x, J x}`.
 ## Main definitions
 
 * `TauCeti.AlmostComplexStructure.kahlerPowerForm J r`: the normalized Kähler power `ω ^ r / r!`.
-* `TauCeti.AlmostComplexStructure.complexRealFrame J u`: the real frame `(u₀, J u₀, u₁, J u₁, …)`.
 
 ## Main results
 
@@ -99,58 +99,7 @@ namespace TauCeti.AlmostComplexStructure
 
 section ComplexRealFrame
 
-variable (J : AlmostComplexStructure V) {r : ℕ}
-
-/-- The real frame `(u₀, J u₀, u₁, J u₁, …)` of `2r` vectors attached to a family `u` of `r`
-vectors. -/
-def complexRealFrame (u : Fin r → V) : Fin (2 * r) → V :=
-  fun k ↦ (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2)
-    (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k))
-
-/-- The frame of `u` is the family `(i, 0) ↦ u i`, `(i, 1) ↦ J (u i)` on `Fin r × Fin 2`,
-evaluated at `finProdFinEquiv.symm` of the index cast to `Fin (r * 2)`. -/
-theorem complexRealFrame_def (u : Fin r → V) :
-    J.complexRealFrame u = fun k ↦ (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2)
-      (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k)) :=
-  (rfl)
-
-/-- The frame of `u` is the family `(i, 0) ↦ u i`, `(i, 1) ↦ J (u i)` on `Fin r × Fin 2`,
-reindexed by `Fin (2 * r)` through `finProdFinEquiv`. -/
-theorem complexRealFrame_eq_comp (u : Fin r → V) :
-    J.complexRealFrame u = (fun p : Fin r × Fin 2 ↦ ![u p.1, J (u p.1)] p.2) ∘
-      (finCongr (Nat.mul_comm 2 r)).trans finProdFinEquiv.symm := by
-  funext k
-  simp [complexRealFrame, finCongr_apply]
-
-/-- The even-indexed vectors of the frame of `u` are the vectors of `u`. -/
-@[simp]
-theorem complexRealFrame_apply_two_mul (u : Fin r → V) (i : Fin r) :
-    J.complexRealFrame u ⟨2 * i, by omega⟩ = u i := by
-  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) ⟨2 * i, by omega⟩) = (i, 0) := by
-    rw [Equiv.symm_apply_eq]
-    ext
-    simp [mul_comm]
-  simp only [complexRealFrame, h, Matrix.cons_val_zero]
-
-/-- The odd-indexed vectors of the frame of `u` are their images under `J`. -/
-@[simp]
-theorem complexRealFrame_apply_two_mul_add_one (u : Fin r → V) (i : Fin r) :
-    J.complexRealFrame u ⟨2 * i + 1, by omega⟩ = J (u i) := by
-  have h : finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) ⟨2 * i + 1, by omega⟩) = (i, 1) := by
-    rw [Equiv.symm_apply_eq]
-    ext
-    simp [mul_comm, add_comm]
-  simp only [complexRealFrame, h, Matrix.cons_val_one, Matrix.cons_val_zero]
-
-/-- The frame of `u` lies in a submodule containing every `u i` and every `J (u i)`. -/
-theorem complexRealFrame_apply_mem {S : Submodule ℝ V} {u : Fin r → V}
-    (h : ∀ i, u i ∈ S ∧ J (u i) ∈ S) (k : Fin (2 * r)) : J.complexRealFrame u k ∈ S := by
-  simp only [complexRealFrame_def]
-  obtain ⟨i, j⟩ := finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 r) k)
-  fin_cases j
-  exacts [(h i).1, (h i).2]
-
-variable {J} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+variable {J : AlmostComplexStructure V} {r : ℕ} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
 include hJ
 
 /-- **Complex frames are orthonormal**: the frame `(u₀, J u₀, u₁, J u₁, …)` is orthonormal exactly

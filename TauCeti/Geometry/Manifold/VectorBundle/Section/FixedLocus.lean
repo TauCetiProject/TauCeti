@@ -40,6 +40,8 @@ are dense.
 * `ContMDiffSection.direction_fixedOn`: the direction of `fixedOn s₀ S` is `vanishingOn S`.
 * `ContMDiffSection.isClosed_vanishingOn`, `ContMDiffSection.isClosed_fixedOn`: both are
   closed in the compact derivative topology.
+* `ContMDiffSection.isClosed_supportedIn`: for closed `K`, the sections supported in `K`,
+  which are those vanishing on `Kᶜ`, form a closed subspace.
 * `ContMDiffSection.isComplete_fixedOn`: `fixedOn s₀ S` is complete for the uniform structure
   of the section space, over a base modelled on a locally compact space, with
   complete model fibre and finite or smooth regularity `n`.
@@ -171,6 +173,20 @@ theorem isClosed_fixedOn (hcover : ∀ x, ∃ i, x ∈ U i) (s₀ : Cₛ^n⟮I; 
   refine (AffineSubspace.isClosed_direction_iff _).1 ?_
   rw [direction_fixedOn]
   exact isClosed_vanishingOn e U hU hcover S
+
+/-- **The fixed-support stages are closed.** For the compact derivative topology of a covering
+frame system, the `C^n` sections whose closed support lies in a closed set `K` form a closed
+subspace: they are the sections vanishing at every point off `K`, and point evaluations are
+continuous. -/
+theorem isClosed_supportedIn (hcover : ∀ x, ∃ i, x ∈ U i) {K : Set M} (hK : IsClosed K) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    IsClosed (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) := by
+  let _ := frameTopology (I := I) (n := n) e U hU
+  have h : (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) = vanishingOn I F n V Kᶜ := by
+    ext s
+    simp [mem_vanishingOn, tsupport_subset_iff hK]
+  rw [h]
+  exact isClosed_vanishingOn e U hU hcover Kᶜ
 
 section Complete
 

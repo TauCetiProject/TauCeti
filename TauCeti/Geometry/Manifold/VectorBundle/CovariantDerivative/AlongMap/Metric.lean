@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Metric compatibility along a map
@@ -30,10 +31,16 @@ specialization to the inner product, using Mathlib's ambient product rule
 Differentiability of the pairing needs no covariant derivative and is proved in
 `SectionAlongMap/Pairing.lean`. The tangent bundle case is `B := TangentSpace I`.
 
+Without the ambient product rule, the same local-frame expansion still differentiates `b(V, W)`
+at a zero of `V`: there `v (b(V, W)) = b(∇_v V, W)` for any pairing `b`
+(`CovariantDerivative.mvfderiv_apply_alongMap_of_eq_zero`).
+
 ## Main results
 
 * `CovariantDerivative.mvfderiv_apply_alongMap`: the product rule along a map for a pointwise
   bilinear pairing satisfying the ambient product rule.
+* `CovariantDerivative.mvfderiv_apply_alongMap_of_eq_zero`: the product rule along a map at a zero
+  of the first field, for any pointwise bilinear pairing.
 * `CovariantDerivative.IsMetricCompatible.mvfderiv_inner_alongMap`: the metric product rule for
   two sections of a Riemannian bundle along a differentiable map with differentiable coordinate
   readings.
@@ -298,6 +305,56 @@ theorem mvfderiv_apply_alongMap
     mvfderiv J (fun y ↦ b (f y) (V y) (W y)) x v =
       b (f x) (cov.alongMap J f V x v) (W x) + b (f x) (V x) (cov.alongMap J f W x v) :=
   (hasPairingProductRuleAt hdiff hcompat hf hV hW).2 v
+
+/-- **The product rule at a zero of the first field.** Let `b` be a pointwise bilinear pairing of
+fibre vectors of `B` and `W` a field along `f` such that `y ↦ b(Y (f y), W y)` is differentiable
+at `x` for every section `Y` of `B` differentiable at `f x`. If a field `V` along `f` with
+differentiable coordinate reading vanishes at `x`, then `v (b(V, W)) = b(∇_v V, W)` for every
+`v ∈ T_x N`, with `∇_v` covariant differentiation along `f`. No compatibility of `b` with the
+covariant derivative is needed: the term `(∇_v b)(V, W)` of the general product rule vanishes with
+`V x`. -/
+theorem mvfderiv_apply_alongMap_of_eq_zero {V W : ∀ y, B (f y)}
+    (hdiff : ∀ ⦃Y : Π z : M, B z⦄, MDiffAt (T% Y) (f x) →
+      MDifferentiableAt J 𝓘(ℝ, ℝ) (fun y ↦ b (f y) (Y (f y)) (W y)) x)
+    (hf : MDifferentiableAt J I f x)
+    (hV : MDifferentiableAt J 𝓘(ℝ, F₀) (sectionCoord ℝ (F := F₀) f V (f x)) x) (hV₀ : V x = 0)
+    (v : TangentSpace J x) :
+    mvfderiv J (fun y ↦ b (f y) (V y) (W y)) x v = b (f x) (cov.alongMap J f V x v) (W x) := by
+  -- Expand `V = ∑ cᵢ eᵢ` in a smooth local frame around `f x`; the coefficients vanish at `x`.
+  let e := trivializationAt F₀ B (f x)
+  let β := Module.finBasis ℝ F₀
+  have hx : f x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F₀ B (f x)
+  let c (i : Fin (Module.finrank ℝ F₀)) (y : N) : ℝ :=
+    β.repr (sectionCoord ℝ (F := F₀) f V (f x) y) i
+  have hc (i) : MDifferentiableAt J 𝓘(ℝ, ℝ) (c i) x :=
+    mdifferentiableAt_repr_sectionCoord f V β hV i
+  have hc₀ (i) : c i x = 0 := by simp [c, sectionCoord_apply, hV₀]
+  have hframe (i) : MDiffAt (T% (e.localFrame β i)) (f x) :=
+    (contMDiffAt_localFrame_of_mem 1 _ β i hx).mdifferentiableAt one_ne_zero
+  have hcX (i) : MDifferentiableAt J 𝓘(ℝ, F₀)
+      (sectionCoord ℝ (F := F₀) f (fun y ↦ e.localFrame β i (f y)) (f x)) x :=
+    mdifferentiableAt_sectionCoord f (fun y ↦ e.localFrame β i (f y)) ((hframe i).comp x hf) hx
+  have hexp := eventually_eq_sum_repr_sectionCoord_smul_localFrame f V β hf.continuousAt hx
+  have hfun : (fun y ↦ b (f y) (V y) (W y)) =ᶠ[𝓝 x]
+      fun y ↦ ∑ i, c i y * b (f y) (e.localFrame β i (f y)) (W y) :=
+    hexp.mono fun y hy ↦ by
+      beta_reduce
+      rw [hy]
+      simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
+        c, e]
+  rw [hfun.mvfderiv_eq, TauCeti.mvfderiv_fun_sum
+      (f := fun i y ↦ c i y * b (f y) (e.localFrame β i (f y)) (W y))
+      fun i _ ↦ (hc i).mul (hdiff (hframe i)),
+    alongMap_congr cov f V hexp, alongMap_fun_sum cov f _ _ fun i _ ↦ ?_]
+  · simp only [FunLike.coe_sum, Finset.sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [mvfderiv_fun_mul (hc i) (hdiff (hframe i)),
+      alongMap_fun_smul cov f _ (c i) (hc i) (hcX i)]
+    simp only [hc₀, zero_smul, zero_add, smul_apply, ContinuousLinearMap.smulRight_apply,
+      map_smul, smul_eq_mul]
+    exact mul_comm _ _
+  · rw [sectionCoord_fun_smul]
+    exact (hc i).smul (hcX i)
 
 end Pairing
 

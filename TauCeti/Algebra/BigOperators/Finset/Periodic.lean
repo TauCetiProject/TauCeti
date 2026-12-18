@@ -37,6 +37,8 @@ particular, norms `∏ i ∈ range p, τ^[i] x` of periodic points and ring-endo
   sum of an `l`-periodic family over `range (n₁ * l + n₀)` in terms of one period and a remainder.
 * `Finset.prod_Ico_add_of_periodic`, `Finset.sum_Ico_add_of_periodic`: a product or sum of an
   `l`-periodic family over `Ico m (m + l)` equals that over `range l`.
+* `Finset.prod_range_add_mod`, `Finset.sum_range_add_mod`: a cyclic rotation of the first `l`
+  terms of a sequence has the same product or sum.
 * `Finset.prod_range_mul_eq_pow_of_periodic`, `Finset.sum_range_mul_eq_nsmul_of_periodic`: a
   product or sum of `k` full periods of an `l`-periodic family, starting at any index, is the
   `k`-th power or `k`-fold multiple of the product or sum over one period.
@@ -91,6 +93,18 @@ theorem prod_Ico_add_of_periodic {f : ℕ → M} {l : ℕ} (hf : Function.Period
     ∏ j ∈ Ico m (m + l), f j = ∏ j ∈ range l, f j := by
   rw [← Nat.image_Ico_mod m l, prod_image (Nat.mod_injOn_Ico m l)]
   exact prod_congr rfl fun j _ ↦ (hf.map_mod_nat j).symm
+
+/-- A cyclic rotation `f (r % l), f ((r + 1) % l), …, f ((r + l - 1) % l)` of the first `l` terms
+of a sequence has the same product. -/
+@[to_additive
+  /-- A cyclic rotation `f (r % l), f ((r + 1) % l), …, f ((r + l - 1) % l)` of the first `l` terms
+  of a sequence has the same sum. -/]
+theorem prod_range_add_mod (f : ℕ → M) (l r : ℕ) :
+    ∏ i ∈ range l, f ((r + i) % l) = ∏ i ∈ range l, f i := by
+  have h := prod_Ico_add_of_periodic (f := fun i ↦ f (i % l)) (l := l) (fun i ↦ by simp) r
+  rw [prod_Ico_eq_prod_range, Nat.add_sub_cancel_left] at h
+  rw [h]
+  exact prod_congr rfl fun i hi ↦ by rw [Nat.mod_eq_of_lt (mem_range.1 hi)]
 
 /-- A product over `range (l * k)` of an `l`-periodic family, read from any index `j` on, is the
 `k`-th power of its product over one period `range l`. -/

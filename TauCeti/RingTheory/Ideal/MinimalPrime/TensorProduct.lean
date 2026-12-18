@@ -49,14 +49,18 @@ variable {K : Type*} [CommRing K] {A : Type*} [CommRing A] [Algebra K A]
 /-- A minimal prime `Q` over the extension of an ideal of `A` to `E ⊗[K] A` is the extension
 of its contraction `P` from `A` to `E ⊗[K] A`, provided `E ⊗[K] (A ⧸ P)` is a domain. -/
 theorem eq_map_comap_includeRight_of_isDomain {E : Type*} [CommRing E] [Algebra K E]
-    (Q : Ideal (E ⊗[K] A)) {I : Ideal A} (hQ : Q ∈ (I.map includeRight).minimalPrimes)
-    (hdom : IsDomain (E ⊗[K] (A ⧸ Q.comap includeRight))) :
-    Q = (Q.comap includeRight).map includeRight := by
-  have hPQ : (Q.comap includeRight).map includeRight ≤ Q := Ideal.map_le_iff_le_comap.mpr le_rfl
-  refine Minimal.eq_of_ge (P := fun J : Ideal (E ⊗[K] A) ↦ J.IsPrime ∧ I.map includeRight ≤ J)
+    (Q : Ideal (E ⊗[K] A)) {I : Ideal A}
+    (hQ : Q ∈ (I.map (includeRight (R := K) (A := E) (B := A) : A →+* E ⊗[K] A)).minimalPrimes)
+    (hdom : IsDomain
+      (E ⊗[K] (A ⧸ Q.comap (includeRight (R := K) (A := E) (B := A) : A →+* E ⊗[K] A)))) :
+    Q = (Q.comap (includeRight (R := K) (A := E) (B := A) : A →+* E ⊗[K] A)).map
+      (includeRight (R := K) (A := E) (B := A) : A →+* E ⊗[K] A) := by
+  set ι := (includeRight (R := K) (A := E) (B := A) : A →+* E ⊗[K] A)
+  have hPQ : (Q.comap ι).map ι ≤ Q := Ideal.map_le_iff_le_comap.mpr le_rfl
+  refine Minimal.eq_of_ge (P := fun J : Ideal (E ⊗[K] A) ↦ J.IsPrime ∧ I.map ι ≤ J)
     hQ ⟨?_, ?_⟩ hPQ
   · -- `(E ⊗[K] A) ⧸ P.map includeRight` is `E ⊗[K] (A ⧸ P)`, a domain.
-    have := (Algebra.TensorProduct.tensorQuotientEquiv (R := K) K A E (Q.comap includeRight)).symm
+    have := (Algebra.TensorProduct.tensorQuotientEquiv (R := K) K A E (Q.comap ι)).symm
       |>.toMulEquiv.isDomain
     exact Ideal.Quotient.isDomain_iff_prime _ |>.mp this
   · exact Ideal.map_mono (Ideal.map_le_iff_le_comap.mp hQ.le)
@@ -73,8 +77,7 @@ theorem comap_includeRight_mem_minimalPrimes
   let := Algebra.TensorProduct.rightAlgebra (R := K) (A := L) (B := A)
   have : Module.Flat A (L ⊗[K] A) :=
     Module.Flat.of_linearEquiv (Algebra.TensorProduct.commRight K A L).symm.toLinearEquiv
-  simpa only [Ideal.under_def, Algebra.TensorProduct.algebraMap_eq_includeRight,
-    Ideal.comap_coe] using
+  simpa only [Ideal.under_def, Algebra.TensorProduct.algebraMap_eq_includeRight] using
     (Ideal.under_mem_minimalPrimes (R := A) hQ)
 
 /-- Minimal primes contract to minimal primes under a flat extension of the left tensor

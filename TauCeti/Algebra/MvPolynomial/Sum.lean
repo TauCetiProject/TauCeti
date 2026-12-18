@@ -16,6 +16,11 @@ This permits coefficient extraction with respect to one family while retaining p
 dependence on the other. `MvPolynomial.sumAlgEquiv_map` shows that this separation commutes with
 mapping coefficients along a ring homomorphism.
 
+For a decidable predicate `p` on the variables, `MvPolynomial.sumComplAlgEquiv` moves the
+variables not satisfying `p` into the coefficients, `R[σ] ≃ R[{x // ¬p x}][{x // p x}]`, and
+`MvPolynomial.sumComplAlgEquiv_rename_subtypeCongr` describes renaming by a permutation that
+preserves `p` on both sides.
+
 `TauCeti.exists_finite_coefficient_lift` lifts any finite family over an algebra to polynomials
 over the base semiring, using a finite additional family of variables for its coefficients.
 
@@ -81,6 +86,62 @@ theorem exists_eval_rename_sumMap_eq_zero_iff {τ' W : Type*} [Nonempty W] (c : 
     rw [eval_rename, Sum.elim_comp_map, Function.comp_id, Function.comp_assoc]
   simp only [key]
   exact (hf.surjective_comp_right.exists (p := fun z ↦ eval (Sum.elim x (c ∘ z)) q = 0)).symm
+
+section SumCompl
+
+variable (R) (p : σ → Prop) [DecidablePred p]
+
+/-- Moving the variables outside a predicate `p` into the coefficients:
+`R[σ] ≃ R[{x // ¬p x}][{x // p x}]`. -/
+noncomputable def sumComplAlgEquiv :
+    MvPolynomial σ R ≃ₐ[R] MvPolynomial {x // p x} (MvPolynomial {x // ¬p x} R) :=
+  (renameEquiv R (Equiv.sumCompl p).symm).trans (sumAlgEquiv R _ _)
+
+variable {R p}
+
+/-- A variable satisfying `p` stays a variable. -/
+@[simp]
+theorem sumComplAlgEquiv_X_of_pos {x : σ} (h : p x) :
+    sumComplAlgEquiv R p (X x) = X ⟨x, h⟩ := by
+  simp [sumComplAlgEquiv, h]
+
+/-- A variable not satisfying `p` becomes a constant coefficient. -/
+@[simp]
+theorem sumComplAlgEquiv_X_of_neg {x : σ} (h : ¬p x) :
+    sumComplAlgEquiv R p (X x) = C (X ⟨x, h⟩) := by
+  simp [sumComplAlgEquiv, h]
+
+/-- The inverse of `sumComplAlgEquiv` sends a variable satisfying `p` back to itself. -/
+@[simp]
+theorem sumComplAlgEquiv_symm_X (x : {x // p x}) :
+    (sumComplAlgEquiv R p).symm (X x) = X x.val := by
+  rw [AlgEquiv.symm_apply_eq, sumComplAlgEquiv_X_of_pos x.property]
+
+/-- The inverse of `sumComplAlgEquiv` sends a constant coefficient `X x`, for a variable `x` not
+satisfying `p`, back to that variable. -/
+@[simp]
+theorem sumComplAlgEquiv_symm_C_X (x : {x // ¬p x}) :
+    (sumComplAlgEquiv R p).symm (C (X x)) = X x.val := by
+  rw [AlgEquiv.symm_apply_eq, sumComplAlgEquiv_X_of_neg x.property]
+
+/-- Renaming by a permutation that preserves `p` renames the variables satisfying `p` and,
+in the coefficients, the variables not satisfying `p`. -/
+theorem sumComplAlgEquiv_rename_subtypeCongr (gA : Equiv.Perm {x // p x})
+    (gB : Equiv.Perm {x // ¬p x}) (q : MvPolynomial σ R) :
+    sumComplAlgEquiv R p (rename (gA.subtypeCongr gB) q) =
+      rename gA (mapAlgHom (rename gB) (sumComplAlgEquiv R p q)) := by
+  have : (sumComplAlgEquiv R p).toAlgHom.comp (rename (gA.subtypeCongr gB)) =
+      ((rename gA).restrictScalars R).comp
+        ((mapAlgHom (rename gB)).comp (sumComplAlgEquiv R p).toAlgHom) := by
+    refine algHom_ext fun x => ?_
+    by_cases h : p x
+    · simp [h, Equiv.Perm.subtypeCongr.left_apply gA gB h,
+        sumComplAlgEquiv_X_of_pos (gA ⟨x, h⟩).property]
+    · simp [h, Equiv.Perm.subtypeCongr.right_apply gA gB h,
+        sumComplAlgEquiv_X_of_neg (gB ⟨x, h⟩).property]
+  exact congr($this q)
+
+end SumCompl
 
 end MvPolynomial
 

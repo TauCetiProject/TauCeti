@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Module.Projective.Local
 public import TauCeti.RingTheory.Idempotents.Conjugate
 public import TauCeti.Algebra.Group.Idempotent
 
+import TauCeti.RingTheory.Idempotents.Product
+
 /-!
 # Semiperfect rings and local idempotents
 
@@ -44,6 +46,11 @@ of `A ⧸ J(A)` is conjugate by a unit to a partial sum of the `ēᵢ`
 (`TauCeti.Ring.isLocalHom_mk_jacobson`), which conjugates the corresponding partial sum of the `eᵢ`
 to an idempotent lifting `x`.
 
+**Examples.** In a local ring, `1` alone is such a decomposition. In a finite product of
+semiperfect rings, the decompositions of the factors, extended by zero, together decompose `1`
+(`CompleteOrthogonalIdempotents.sigma_single`), and the corners stay local
+(`IsIdempotentElem.isLocalRing_corner_pi_single`); so the product is semiperfect.
+
 ## Main results
 
 * `TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner`: **in a
@@ -57,6 +64,8 @@ to an idempotent lifting `x`.
   with local endomorphism rings, as a left module over itself.
 * `TauCeti.isSemiperfectRing_iff_exists_completeOrthogonalIdempotents_isLocalRing_corner`: Lam's
   characterization.
+* `TauCeti.IsSemiperfectRing.of_isLocalRing`: a local ring is semiperfect.
+* `TauCeti.IsSemiperfectRing.pi`: a finite product of semiperfect rings is semiperfect.
 
 ## References
 
@@ -318,6 +327,29 @@ theorem isSemiperfectRing_iff_exists_completeOrthogonalIdempotents_isLocalRing_c
   ⟨fun _ ↦ IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner,
     fun ⟨_, _, hf, hloc⟩ ↦ IsSemiperfectRing.of_isLocalRing_corner hf hloc⟩
 
+/-- **A local ring is semiperfect.** -/
+instance IsSemiperfectRing.of_isLocalRing [IsLocalRing A] : IsSemiperfectRing A :=
+  have he : CompleteOrthogonalIdempotents fun _ : Unit ↦ (1 : A) :=
+    CompleteOrthogonalIdempotents.unique_iff.2 rfl
+  .of_isLocalRing_corner he fun _ ↦
+    -- The corner of `1` is a nontrivial quotient of `A`, through the compression `x ↦ 1 * x * 1`.
+    have := IsIdempotentElem.Corner.nontrivial (he.idem ()) one_ne_zero
+    have hc : IsMulCentral (1 : A) := Set.mem_center_iff.1 (Set.one_mem_center)
+    .of_surjective' ((he.idem ()).compressAlgHom ℤ hc).toRingHom
+      ((he.idem ()).compressAlgHom_surjective ℤ hc)
+
+/-- **A finite product of semiperfect rings is semiperfect.** -/
+instance IsSemiperfectRing.pi {ι : Type*} [Finite ι] (L : ι → Type*) [∀ i, Ring (L i)]
+    [∀ i, IsSemiperfectRing (L i)] : IsSemiperfectRing (∀ i, L i) := by
+  classical
+  have := Fintype.ofFinite ι
+  choose n f hf hloc using fun i ↦
+    IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := L i)
+  have hg := CompleteOrthogonalIdempotents.sigma_single hf
+  exact .of_isLocalRing_corner hg fun k ↦
+    have := hloc k.1 k.2
+    ((hf k.1).idem k.2).isLocalRing_corner_pi_single (hg.idem k)
+
 end TauCeti
 
 /-- Semiperfectness is preserved by ring equivalences. -/
@@ -327,4 +359,4 @@ theorem RingEquiv.isSemiperfectRing {A B : Type*} [Ring A] [Ring B]
     TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
   refine TauCeti.IsSemiperfectRing.of_isLocalRing_corner (hf.map e) fun i ↦ ?_
   have := hloc i
-  exact ((hf.idem i).cornerEquiv e).isLocalRing
+  exact ((hf.idem i).cornerEquiv ((hf.idem i).map e) e rfl).isLocalRing

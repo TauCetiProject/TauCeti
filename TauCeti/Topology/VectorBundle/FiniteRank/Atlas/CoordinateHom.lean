@@ -87,6 +87,12 @@ def stratumFiberEquiv (A : FiniteRankAtlas 𝕜 X) {n : ℕ} {x : X} (hx : A.ran
     A.Fiber x ≃L[𝕜] (Fin n → 𝕜) :=
   ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin n ↦ 𝕜) (finCongr hx)
 
+/-- `A.stratumFiberEquiv hx` is the reindexing of coordinates along `finCongr hx`. -/
+theorem stratumFiberEquiv_def (A : FiniteRankAtlas 𝕜 X) {n : ℕ} {x : X} (hx : A.rank x = n) :
+    A.stratumFiberEquiv hx =
+      ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin n ↦ 𝕜) (finCongr hx) :=
+  (rfl)
+
 @[simp] theorem stratumFiberEquiv_apply (A : FiniteRankAtlas 𝕜 X) {n : ℕ} {x : X}
     (hx : A.rank x = n) (v : A.Fiber x) (i : Fin n) :
     A.stratumFiberEquiv hx v i = v (Fin.cast hx.symm i) :=
@@ -268,7 +274,9 @@ def coordinateHomAddEquiv (A D : FiniteRankAtlas 𝕜 X) :
 
 /-! ### Invertibility of atlas morphisms -/
 
-private theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
+/-- If an atlas morphism is bijective on every fibre, then the inverses of its fibre maps form a
+continuous map of total spaces. -/
+theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
     (f : A ⟶ D) (hf : ∀ x, Function.Bijective (f.fiberMap x)) :
     Continuous fun p : TotalSpace Unit D.Fiber ↦
       (⟨p.proj, (LinearEquiv.ofBijective (f.fiberMap p.proj) (hf p.proj)).symm p.snd⟩ :

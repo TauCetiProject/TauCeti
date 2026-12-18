@@ -39,6 +39,8 @@ their barcodes.
 * `TauCeti.lowerEnd I`, `TauCeti.upperEnd I`: the infimum and supremum of `I ⊆ ℝ` in `EReal`.
 * `TauCeti.OffDiag`: the points `(p, q)` of `EReal × EReal` with `p < q`.
 * `TauCeti.Diagram`: a persistence diagram, a function `OffDiag → ℕ∞`.
+* `TauCeti.Diagram.Pt D`: the points of `D` counted with multiplicity, the pairs of a point `x` and
+  an index below `D x`.
 * `TauCeti.rankE V s t`: the rank invariant at extended arguments, zero at `⊥` and `⊤`.
 * `TauCeti.rankDiagram V`: the persistence diagram of a persistence module.
 
@@ -46,6 +48,7 @@ their barcodes.
 
 * `CategoryTheory.Iso.rankE_congr`, `CategoryTheory.Iso.rankDiagram_congr`: the extended rank
   invariant and the diagram are invariant under isomorphism of persistence modules.
+* `TauCeti.Diagram.encard_setOf_point_eq`: a diagram has `D x` points over `x`.
 * `TauCeti.IsQTame.rankE_lt_top`: the extended rank invariant of a `q`-tame module is finite
   across a positive gap.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
@@ -113,6 +116,41 @@ abbrev OffDiag : Type := {x : EReal × EReal // x.1 < x.2}
 /-- A persistence diagram: a multiplicity in `ℕ∞` for each point strictly above the diagonal of
 the extended plane. -/
 abbrev Diagram : Type := OffDiag → ℕ∞
+
+/-- The points of a diagram `D` counted with multiplicity: the pairs `(x, k)` of a point `x` of the
+extended plane and an index `k < D x`. A point of multiplicity `n` contributes `n` points, and a
+point of multiplicity `⊤` contributes countably many, so matchings of diagrams are partial
+bijections of their points. -/
+@[ext]
+structure Diagram.Pt (D : Diagram) : Type where
+  /-- The underlying point of the extended plane. -/
+  point : OffDiag
+  /-- The index of the copy of `point`, below its multiplicity. -/
+  index : ℕ
+  index_lt : (index : ℕ∞) < D point
+
+/-- The empty diagram has no points. -/
+instance Diagram.Pt.instIsEmptyZero : IsEmpty (Diagram.Pt 0) :=
+  ⟨fun x ↦ by simpa using x.index_lt⟩
+
+/-- The number of points of `D` lying over `p` is the multiplicity of `p`. -/
+theorem Diagram.encard_setOf_point_eq (D : Diagram) (p : OffDiag) :
+    {x : D.Pt | x.point = p}.encard = D p := by
+  have hinj : Set.InjOn Diagram.Pt.index {x : D.Pt | x.point = p} := fun x hx y hy hxy ↦
+    Diagram.Pt.ext (hx.trans hy.symm) hxy
+  have himage : Diagram.Pt.index '' {x : D.Pt | x.point = p} = {k : ℕ | (k : ℕ∞) < D p} := by
+    ext k
+    refine ⟨?_, fun hk ↦ ⟨⟨p, k, hk⟩, rfl, rfl⟩⟩
+    rintro ⟨x, rfl, rfl⟩
+    exact x.index_lt
+  rw [← hinj.encard_image, himage]
+  induction D p using ENat.recTopCoe with
+  | top => simp [Set.encard_univ, ENat.card_eq_top_of_infinite]
+  | coe n =>
+    have hrange : {k : ℕ | (k : ℕ∞) < n} = ↑(Finset.range n) := by
+      ext k
+      simp
+    rw [hrange, Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
 
 section RankE
 

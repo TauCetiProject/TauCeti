@@ -222,4 +222,11 @@ instance {V : Category.{v} Obj}
     IsEmpty D.HorizontalRepresentation :=
   D.isEmpty_horizontalRepresentation_of_isEmpty_hom (Path.nil : Path Obj.plus Obj.plus)
 
+/-- No double category with the walking-adjunction horizontal quiver is horizontally
+representable: neither object has a generating endomorphism to represent its empty path. -/
+theorem not_horizontallyRepresentable {V : Category.{v} Obj}
+    (D : StrictDoubleCategory.{s} Obj (pathCategory Obj inferInstance) V) :
+    ¬ D.HorizontallyRepresentable :=
+  D.not_horizontallyRepresentable_of_isEmpty_hom (Path.nil : Path Obj.plus Obj.plus)
+
 end TauCeti.WalkingAdjunctionQuiver

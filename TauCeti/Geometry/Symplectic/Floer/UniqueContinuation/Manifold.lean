@@ -148,11 +148,10 @@ private theorem exists_ball_and_fderiv_extChartAt_comp_stdComplexLineImag_sub
       Ω ×ˢ (extChartAt I (u z₀)).target ∈ 𝓝 (z, (extChartAt I (u z₀) ∘ u) z) :=
     hT.mem_nhds ⟨hBΩ hz, (extChartAt I (u z₀)).map_source (huB hz)⟩
   refine ⟨r, hr, hBΩ, huB, hvB, fun z hz ↦ (hJ _).contDiffAt (hmem hz),
-    fun z hz ↦ ContinuousLinearMap.ext fun w ↦ ?_,
+    fun z hz ↦
+      Floer.almostComplexInChartAt_comp_self ((extChartAt I (u z₀)).map_source (huB hz)) z,
     fun z hz ↦ (contDiffOn_hamiltonianOneFormInChartAt (hXs _) (hXt _)).contDiffAt (hmem hz),
     hu', hv', hFu', hFv'⟩
-  simpa using Floer.almostComplexInChartAt_apply_apply (J := J)
-    ((extChartAt I (u z₀)).map_source (huB hz)) z w
 
 variable [T2Space M]
 

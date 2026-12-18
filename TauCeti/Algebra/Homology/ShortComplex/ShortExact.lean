@@ -48,8 +48,9 @@ simultaneously.
   that sequence.
 * `TauCeti.cokernelCompSequenceMap`: the morphism between two such sequences induced by a
   commutative ladder between the composable pairs.
-* `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation`: a short complex of functors is
-  short exact if it is short exact after evaluation at every object.
+* `CategoryTheory.ShortComplex.shortExact_iff_forall_evaluation`: a short complex of functors is
+  short exact if and only if it is short exact after evaluation at every object, with
+  `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation` the backward direction.
 * `CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`: an exact sequence
   `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` gives the short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0`.
 * `CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_π`: the sequence
@@ -359,6 +360,13 @@ lemma shortExact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComple
   have : Epi S.g := NatTrans.epi_of_epi_app S.g
   exact ShortExact.mk' (exact_of_forall_evaluation S fun j ↦ (h j).exact)
     inferInstance inferInstance
+
+/-- **Short exactness of functors is objectwise.** A short complex of functors with values in an
+abelian category is short exact if and only if it is short exact after evaluation at every
+object. -/
+lemma shortExact_iff_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C)) :
+    S.ShortExact ↔ ∀ j, (S.map ((evaluation J C).obj j)).ShortExact :=
+  ⟨fun h _ ↦ h.map_of_exact _, shortExact_of_forall_evaluation S⟩
 
 /-- If `X₁ ⟶ X₂ ⟶ X₃` is exact and `X₁ ⟶ X₂` is a monomorphism, then
 `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0` is short exact. -/

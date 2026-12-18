@@ -132,9 +132,9 @@ theorem continuous_algHom_quotient_of_isAffinoidAlgebra {S : Type*} [NormedCommR
     {I : Ideal (W σ)} (φ : (W σ ⧸ I) →ₐ[K] S) : Continuous φ := by
   obtain ⟨Φ, rfl, -⟩ := existsUnique_algHom_tateQuotient hS I φ
   have := ((isAffinoidAlgebra_tate (K := K) (σ := σ)).quotient
-    (I.map (toTate σ K))).isNoetherianRing
+    (I.map (toTate σ K : W σ →+* T σ))).isNoetherianRing
   rw [AlgHom.coe_comp]
-  exact (hS.continuous_algHom (B := T σ ⧸ I.map (toTate σ K)) Φ).comp
+  exact (hS.continuous_algHom (B := T σ ⧸ I.map (toTate σ K : W σ →+* T σ)) Φ).comp
     I.isometry_quotientMap_toTate.continuous
 
 /-- On a Monsky–Washnitzer presentation quotient `W_σ ⧸ I`, the supremum seminorm is bounded by the
@@ -167,14 +167,15 @@ local notation "T " α:max => IsRestricted.subring (R := K) (fun _ : α ↦ (1 :
 Monsky–Washnitzer presentation quotients is continuous for their quotient Gauss norms. -/
 theorem continuous_washnitzerAlgebra_quotient {I : Ideal (W σ)} {J : Ideal (W τ)}
     (φ : (W σ ⧸ I) →ₐ[K] (W τ ⧸ J)) : Continuous φ := by
-  let ιJ : (W τ ⧸ J) →ₐ[K] T τ ⧸ J.map (washnitzerAlgebra.toTate τ K) :=
-    Ideal.quotientMapₐ (J.map (washnitzerAlgebra.toTate τ K))
+  let ιJ : (W τ ⧸ J) →ₐ[K] T τ ⧸ J.map (washnitzerAlgebra.toTate τ K : W τ →+* T τ) :=
+    Ideal.quotientMapₐ (J.map (washnitzerAlgebra.toTate τ K : W τ →+* T τ))
       (washnitzerAlgebra.toTate τ K) Ideal.le_comap_map
   refine J.isometry_quotientMap_toTate.isEmbedding.isInducing.continuous_iff.mpr ?_
   rw [← AlgHom.coe_comp]
   exact washnitzerAlgebra.continuous_algHom_quotient_of_isAffinoidAlgebra (K := K) (σ := σ)
-    (S := T τ ⧸ J.map (washnitzerAlgebra.toTate τ K)) (I := I)
-    ((isAffinoidAlgebra_tate (K := K) (σ := τ)).quotient (J.map (washnitzerAlgebra.toTate τ K)))
+    (S := T τ ⧸ J.map (washnitzerAlgebra.toTate τ K : W τ →+* T τ)) (I := I)
+    ((isAffinoidAlgebra_tate (K := K) (σ := τ)).quotient
+      (J.map (washnitzerAlgebra.toTate τ K : W τ →+* T τ)))
     (ιJ.comp φ)
 
 /-- Every `K`-algebra homomorphism between Monsky–Washnitzer presentation quotients is bounded for
@@ -250,7 +251,7 @@ presentations is a homeomorphism. -/
 noncomputable def washnitzerPresentationContinuousAlgEquiv {C : Type*} [CommRing C] [Algebra K C]
     (π₁ : W σ →ₐ[K] C) (hπ₁ : Function.Surjective π₁)
     (π₂ : W τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂) :
-    (W σ ⧸ RingHom.ker π₁) ≃A[K] (W τ ⧸ RingHom.ker π₂) :=
+    (W σ ⧸ RingHom.ker (π₁ : W σ →+* C)) ≃A[K] (W τ ⧸ RingHom.ker (π₂ : W τ →+* C)) :=
   ((Ideal.quotientKerAlgEquivOfSurjective hπ₁).trans
     (Ideal.quotientKerAlgEquivOfSurjective hπ₂).symm).washnitzerQuotientContinuousAlgEquiv
 
@@ -269,7 +270,7 @@ theorem washnitzerPresentationContinuousAlgEquiv_mk {C : Type*} [CommRing C] [Al
 @[simp]
 theorem kerLiftAlg_washnitzerPresentationContinuousAlgEquiv {C : Type*} [CommRing C] [Algebra K C]
     (π₁ : W σ →ₐ[K] C) (hπ₁ : Function.Surjective π₁)
-    (π₂ : W τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂) (x : W σ ⧸ RingHom.ker π₁) :
+    (π₂ : W τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂) (x : W σ ⧸ RingHom.ker (π₁ : W σ →+* C)) :
     Ideal.kerLiftAlg π₂ (π₁.washnitzerPresentationContinuousAlgEquiv hπ₁ π₂ hπ₂ x) =
       Ideal.kerLiftAlg π₁ x := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -294,7 +295,7 @@ positive multiplicative constants. -/
 theorem exists_pos_forall_norm_washnitzerPresentationContinuousAlgEquiv {C : Type*} [CommRing C]
     [Algebra K C] (π₁ : W σ →ₐ[K] C) (hπ₁ : Function.Surjective π₁)
     (π₂ : W τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂) :
-    ∃ c > 0, ∃ C' > 0, ∀ x : W σ ⧸ RingHom.ker π₁,
+    ∃ c > 0, ∃ C' > 0, ∀ x : W σ ⧸ RingHom.ker (π₁ : W σ →+* C),
       c * ‖x‖ ≤ ‖π₁.washnitzerPresentationContinuousAlgEquiv hπ₁ π₂ hπ₂ x‖ ∧
         ‖π₁.washnitzerPresentationContinuousAlgEquiv hπ₁ π₂ hπ₂ x‖ ≤ C' * ‖x‖ := by
   let e := (Ideal.quotientKerAlgEquivOfSurjective hπ₁).trans
@@ -355,7 +356,7 @@ norm of `π` and `residueNormedCommRing K A`. -/
 noncomputable def daggerPresentationResidueContinuousAlgEquiv {σ : Type*} [_root_.Finite σ]
     (π : washnitzerAlgebra σ K →ₐ[K] A) (hπ : Function.Surjective π) :
     letI := residueNormedCommRing K A
-    (washnitzerAlgebra σ K ⧸ RingHom.ker π) ≃A[K] A :=
+    (washnitzerAlgebra σ K ⧸ RingHom.ker (π : washnitzerAlgebra σ K →+* A)) ≃A[K] A :=
   letI := residueNormedCommRing K A
   (π.washnitzerPresentationContinuousAlgEquiv hπ
     (presentation K A) (presentation_surjective K A)).trans
@@ -428,10 +429,11 @@ theorem isOpenQuotientMap_of_surjective_washnitzerAlgebra {σ : Type*} [_root_.F
   let := residueNormedCommRing K A
   let e := π.daggerPresentationResidueContinuousAlgEquiv hπ
   have he : IsOpenQuotientMap e := ⟨e.surjective, e.continuous, e.isOpenMap⟩
-  have hcomp : (e : _ → A) ∘ Ideal.Quotient.mk (RingHom.ker π) = π :=
+  have hcomp :
+      (e : _ → A) ∘ Ideal.Quotient.mk (RingHom.ker (π : washnitzerAlgebra σ K →+* A)) = π :=
     funext (π.daggerPresentationResidueContinuousAlgEquiv_mk hπ)
   rw [← hcomp]
-  exact he.comp (QuotientRing.isOpenQuotientMap_mk (RingHom.ker π))
+  exact he.comp (QuotientRing.isOpenQuotientMap_mk (RingHom.ker (π : washnitzerAlgebra σ K →+* A)))
 
 end DaggerTopology
 
@@ -520,9 +522,10 @@ theorem isClosed_of_isDaggerAlgebra (J : Ideal A) :
     letI := residueNormedCommRing K A
     IsClosed (J : Set A) := by
   let := residueNormedCommRing K A
-  have hc : IsClosed (J.map (toCompletion K A) : Set (completion K A)) :=
+  have hc : IsClosed (J.map (toCompletion K A : A →+* completion K A) : Set (completion K A)) :=
     IsAffinoidAlgebra.isClosed_ideal (K := K) (A := completion K A) isAffinoidAlgebra_completion _
-  have hpre : (toCompletion K A) ⁻¹' (J.map (toCompletion K A) : Set (completion K A)) = J := by
+  have hpre : (toCompletion K A : A →+* completion K A) ⁻¹'
+      (J.map (toCompletion K A : A →+* completion K A) : Set (completion K A)) = J := by
     rw [← Ideal.coe_comap, comap_map_toCompletion K J]
   exact hpre ▸ hc.preimage (isometry_toCompletion K A).continuous
 
@@ -559,21 +562,21 @@ noncomputable def quotientKerContinuousAlgEquivOfIsDaggerAlgebra
     (φ : A →ₐ[K] B) (hφ : Function.Surjective φ) :
     letI := residueNormedCommRing K A
     letI := residueNormedCommRing K B
-    (A ⧸ RingHom.ker φ) ≃A[K] B :=
+    (A ⧸ RingHom.ker (φ : A →+* B)) ≃A[K] B :=
   letI := residueNormedCommRing K A
   letI := residueNormedCommRing K B
   let e := Ideal.quotientKerAlgEquivOfSurjective hφ
-  have hmk : IsOpenQuotientMap (Ideal.Quotient.mk (RingHom.ker φ)) :=
-    QuotientRing.isOpenQuotientMap_mk (RingHom.ker φ)
+  have hmk : IsOpenQuotientMap (Ideal.Quotient.mk (RingHom.ker (φ : A →+* B))) :=
+    QuotientRing.isOpenQuotientMap_mk (RingHom.ker (φ : A →+* B))
   have hφo : IsOpenQuotientMap φ := φ.isOpenQuotientMap_of_isDaggerAlgebra hφ
   { e with
     continuous_toFun := hmk.continuous_comp_iff.mp <| by
-      have hcomp : e.toFun ∘ Ideal.Quotient.mk (RingHom.ker φ) = φ :=
+      have hcomp : e.toFun ∘ Ideal.Quotient.mk (RingHom.ker (φ : A →+* B)) = φ :=
         funext (Ideal.quotientKerAlgEquivOfSurjective_mk hφ)
       rw [hcomp]
       exact hφo.continuous
     continuous_invFun := hφo.continuous_comp_iff.mp <| by
-      have hcomp : e.invFun ∘ φ = Ideal.Quotient.mk (RingHom.ker φ) :=
+      have hcomp : e.invFun ∘ φ = Ideal.Quotient.mk (RingHom.ker (φ : A →+* B)) :=
         funext (Ideal.quotientKerAlgEquivOfSurjective_symm_apply hφ)
       rw [hcomp]
       exact continuous_quot_mk }
@@ -725,7 +728,7 @@ continuous. The target need not be commutative, Hausdorff, or complete. -/
 theorem continuous_algHom_of_finiteDimensional {E : Type*} [Ring E] [Algebra K E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul K E] [Module.Finite K E]
     (f : W σ →ₐ[K] E) : Continuous f := by
-  let I := RingHom.ker f
+  let I := RingHom.ker (f : W σ →+* E)
   have : Module.Finite K (W σ ⧸ I) :=
     Module.Finite.equiv (Ideal.quotientKerEquivRange f).symm.toLinearEquiv
   let g : W σ ⧸ I →ₐ[K] E := Ideal.kerLiftAlg f
@@ -780,30 +783,35 @@ variable {K σ : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Compl
 local notation "W " α:max => washnitzerAlgebra α K
 local notation "T " α:max => IsRestricted.subring (R := K) (fun _ : α ↦ (1 : ℝ))
 
+/-- The topological `K`-algebra isomorphism `T_σ ⧸ J ≃A[K] T_σ ⧸ J'` for equal ideals `J = J'`.
+Stated for arbitrary ideals, so that elaboration does not unfold concrete ideals when matching the
+quotient topology against the quotient norm topology. -/
+private noncomputable def quotientContinuousAlgEquivOfEq {J J' : Ideal (T σ)} (h : J = J') :
+    (T σ ⧸ J) ≃A[K] (T σ ⧸ J') :=
+  IsAffinoidAlgebra.toContinuousAlgEquiv (K := K) (A := T σ ⧸ J) (B := T σ ⧸ J')
+    ((isAffinoidAlgebra_tate (K := K) (σ := σ)).quotient _) (Ideal.quotientEquivAlgOfEq K h)
+
 /-- **The affinoid completion of a presentation quotient `W_σ ⧸ I` is `T_σ ⧸ I T_σ`**, compatibly
 with `toCompletion` and `toTate`. -/
 noncomputable def completionQuotientEquiv (I : Ideal (W σ)) :
-    completion K (W σ ⧸ I) ≃A[K] (T σ ⧸ I.map (washnitzerAlgebra.toTate σ K)) :=
+    completion K (W σ ⧸ I) ≃A[K] (T σ ⧸ I.map (washnitzerAlgebra.toTate σ K : W σ →+* T σ)) :=
   ((Ideal.Quotient.mkₐ K I).daggerPresentationCompletionContinuousAlgEquiv
     (Ideal.Quotient.mkₐ_surjective K I)).trans <|
-    IsAffinoidAlgebra.toContinuousAlgEquiv (K := K)
-      (A := T σ ⧸ (RingHom.ker (Ideal.Quotient.mkₐ K I)).map (washnitzerAlgebra.toTate σ K))
-      (B := T σ ⧸ I.map (washnitzerAlgebra.toTate σ K))
-      ((isAffinoidAlgebra_tate (K := K) (σ := σ)).quotient _)
-      (Ideal.quotientEquivAlgOfEq K
-        (congrArg (Ideal.map (washnitzerAlgebra.toTate σ K)) (Ideal.Quotient.mkₐ_ker K I)))
+    quotientContinuousAlgEquivOfEq
+      (congrArg (Ideal.map (washnitzerAlgebra.toTate σ K : W σ →+* T σ))
+        (Ideal.Quotient.mkₐ_ker K I))
 
 /-- `completionQuotientEquiv I` sends `toCompletion` of the class of `f` to the class of
 `toTate σ K f`. -/
 @[simp]
 theorem completionQuotientEquiv_toCompletion_mk (I : Ideal (W σ)) (f : W σ) :
     completionQuotientEquiv I (toCompletion K (W σ ⧸ I) (Ideal.Quotient.mk I f)) =
-      Ideal.Quotient.mk (I.map (washnitzerAlgebra.toTate σ K))
+      Ideal.Quotient.mk (I.map (washnitzerAlgebra.toTate σ K : W σ →+* T σ))
         (washnitzerAlgebra.toTate σ K f) := by
   have h := (Ideal.Quotient.mkₐ K I).daggerPresentationCompletionContinuousAlgEquiv_toCompletion
     (Ideal.Quotient.mkₐ_surjective K I) f
   rw [Ideal.Quotient.mkₐ_eq_mk] at h
-  rw [completionQuotientEquiv, ContinuousAlgEquiv.trans_apply, h,
+  rw [completionQuotientEquiv, ContinuousAlgEquiv.trans_apply, h, quotientContinuousAlgEquivOfEq,
     IsAffinoidAlgebra.coe_toContinuousAlgEquiv, Ideal.quotientEquivAlgOfEq_mk]
 
 /-- The inverse of `completionQuotientEquiv I` sends the class of `toTate σ K f` to
@@ -811,7 +819,7 @@ theorem completionQuotientEquiv_toCompletion_mk (I : Ideal (W σ)) (f : W σ) :
 @[simp]
 theorem completionQuotientEquiv_symm_mk_toTate (I : Ideal (W σ)) (f : W σ) :
     (completionQuotientEquiv I).symm
-        (Ideal.Quotient.mk (I.map (washnitzerAlgebra.toTate σ K))
+        (Ideal.Quotient.mk (I.map (washnitzerAlgebra.toTate σ K : W σ →+* T σ))
           (washnitzerAlgebra.toTate σ K f)) =
       toCompletion K (W σ ⧸ I) (Ideal.Quotient.mk I f) :=
   (completionQuotientEquiv I).symm_apply_eq.mpr
@@ -831,8 +839,8 @@ topological embedding. -/
 theorem isEmbedding_toCompletion_quotient (I : Ideal (W σ)) :
     Topology.IsEmbedding (toCompletion K (W σ ⧸ I)) := by
   let ιI : W σ ⧸ I →ₐ[K] _ :=
-    Ideal.quotientMapₐ (I.map (washnitzerAlgebra.toTate σ K)) (washnitzerAlgebra.toTate σ K)
-      Ideal.le_comap_map
+    Ideal.quotientMapₐ (I.map (washnitzerAlgebra.toTate σ K : W σ →+* T σ))
+      (washnitzerAlgebra.toTate σ K) Ideal.le_comap_map
   have hι : Isometry ιI := I.isometry_quotientMap_toTate
   have h : ⇑(completionQuotientEquiv I) ∘ ⇑(toCompletion K (W σ ⧸ I)) = ⇑ιI := by
     funext x

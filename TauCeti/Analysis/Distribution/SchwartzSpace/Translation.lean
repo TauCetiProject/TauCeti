@@ -29,12 +29,16 @@ given by applying the map to `-∂_v f`. This is how the convolution `x ↦ u (g
 tempered distribution `u` with a Schwartz function `g` is shown to be smooth of temperate growth
 (`TemperedDistribution.schwartzConvolution`).
 
+The same two estimates show that `f (· - h) - f` tends to `0` in every seminorm as `h → 0`:
+translation is continuous on Schwartz space.
+
 ## Main declarations
 
 * `SchwartzMap.seminorm_reflectTranslateCLM_le`: the bound for reflected translates.
 * `SchwartzMap.norm_iteratedFDeriv_compSubConstCLM_sub_add_lineDerivOp_le`,
   `SchwartzMap.seminorm_compSubConstCLM_sub_add_lineDerivOp_le`: the pointwise and seminorm bounds
   for the Taylor remainder of translation.
+* `SchwartzMap.continuous_compSubConstCLM`: translation is continuous on Schwartz space.
 * `SchwartzMap.lineDerivOp_reflectTranslateCLM`,
   `SchwartzMap.compSubConstCLM_reflectTranslateCLM`: directional derivatives and translates of
   reflected translates.
@@ -202,6 +206,37 @@ theorem seminorm_compSubConstCLM_sub_add_lineDerivOp_le (f : 𝓢(E, F)) (h : E)
         rw [le_div_iff₀ hy, mul_comm]
         exact hweight w hw
     _ = ‖h‖ ^ 2 * A := by field_simp
+
+open Filter Topology in
+/-- The translates `f (· - h)` tend to `f` in the Schwartz topology as `h → 0`: `f (· - h) - f`
+is the Taylor remainder minus `∂_h f`, and both have seminorms that are `O(‖h‖)`. -/
+private theorem tendsto_compSubConstCLM_zero (f : 𝓢(E, F)) :
+    Tendsto (fun h : E ↦ f.compSubConstCLM 𝕜 h) (𝓝 0) (𝓝 f) := by
+  rw [(schwartz_withSeminorms 𝕜 E F).tendsto_nhds _ f]
+  rintro ⟨k, n⟩ ε hε
+  set b : E → ℝ := fun h ↦ ‖h‖ ^ 2 * (2 ^ k * (SchwartzMap.seminorm 𝕜 k (n + 2) f +
+      ‖h‖ ^ k * SchwartzMap.seminorm 𝕜 0 (n + 2) f)) + ‖h‖ * SchwartzMap.seminorm 𝕜 k (n + 1) f
+  have hb : Tendsto b (𝓝 0) (𝓝 0) := by
+    have : Continuous b := by fun_prop
+    simpa [b] using this.tendsto 0
+  filter_upwards [hb.eventually (gt_mem_nhds hε)] with h hh
+  refine lt_of_le_of_lt ?_ hh
+  have hsplit : f.compSubConstCLM 𝕜 h - f =
+      (f.compSubConstCLM 𝕜 h - f + ∂_{h} f) - ∂_{h} f := by
+    abel
+  rw [schwartzSeminormFamily_apply, hsplit]
+  exact (map_sub_le_add _ _ _).trans (add_le_add
+    (seminorm_compSubConstCLM_sub_add_lineDerivOp_le f h k n) (seminorm_lineDerivOp_le h f k n))
+
+open Filter Topology in
+/-- **Translation is continuous on Schwartz space.** For a Schwartz function `f`, the map
+`a ↦ f (· - a)` is continuous into the Schwartz space. -/
+theorem continuous_compSubConstCLM (f : 𝓢(E, F)) :
+    Continuous fun a : E ↦ f.compSubConstCLM 𝕜 a := by
+  refine continuous_iff_continuousAt.2 fun a ↦ ?_
+  have h := (tendsto_compSubConstCLM_zero (𝕜 := 𝕜) (f.compSubConstCLM 𝕜 a)).comp
+    (tendsto_sub_nhds_zero_iff.2 (Filter.tendsto_id (x := 𝓝 a)))
+  simpa [ContinuousAt, Function.comp_def, compSubConstCLM_comp] using h
 
 end Seminorm
 

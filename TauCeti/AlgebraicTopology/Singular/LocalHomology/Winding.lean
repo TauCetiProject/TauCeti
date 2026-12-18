@@ -29,7 +29,7 @@ radius `r`. These agree (`TauCeti.HomologicalOrientation.localDegree_eq_degree_t
 
 So for maps of a closed disc whose boundary circle avoids `0`, extended radially to the plane, the
 degree defined by local homology is the winding number of the boundary loop. When that loop is
-piecewise `C¹`, its degree is also the contour winding number
+absolutely continuous, its degree is also the contour winding number
 (`TauCeti.Contour.windingNumber_eq_degree_of_eq_div_norm`). The local degree is the same for every
 orientation of `ℂ`, because the same orientation is used on source and target.
 

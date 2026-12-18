@@ -29,6 +29,8 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
 * `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
   field has a root in every finite field extension whose degree its degree divides.
+* `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
+  the root lies in `Lˣ`.
 * `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
   `AdjoinRoot p` is finite.
 
@@ -71,6 +73,18 @@ theorem Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [F
   obtain ⟨f⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := K) (K := AdjoinRoot p) (L := L)
     (dvd_trans (dvd_of_eq finrank_quotient_span_eq_natDegree) h)
   exact ⟨f (AdjoinRoot.root p), AdjoinRoot.aeval_algHom_eq_zero p f⟩
+
+/-- An irreducible polynomial over a field with nonzero constant term whose degree divides the
+degree `[L : K]` of a finite field extension `L` has a unit root in `Lˣ`. -/
+theorem Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [Field K]
+    {p : K[X]} (hp : Irreducible p) (h0 : p.coeff 0 ≠ 0) {L : Type*} [Field L] [Algebra K L]
+    [Finite L] (h : p.natDegree ∣ Module.finrank K L) : ∃ u : Lˣ, aeval (u : L) p = 0 := by
+  obtain ⟨x, hx⟩ := hp.exists_aeval_eq_zero_of_natDegree_dvd_finrank h
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hx
+    exact h0 ((algebraMap K L).injective (by simpa using hx))
+  exact ⟨Units.mk0 x hx0, hx⟩
 
 /-- For a nonzero polynomial `p` over a finite field `K`, the quotient `K[X] ⧸ (p)` is finite,
 being a finite-dimensional `K`-vector space. -/

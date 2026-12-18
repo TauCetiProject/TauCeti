@@ -15,6 +15,10 @@ The elements of an algebra killed by a regular scalar form an ideal. Its underly
 submodule is Mathlib's torsion submodule, and its quotient is torsion-free over a domain.
 This ideal is useful for constructing flat closures of affine group schemes over Dedekind domains.
 
+Over `ℤ`, the ideal `scalarTorsionIdeal ℤ A` of a ring `A` consists of the elements of finite
+additive order, and `A ⧸ scalarTorsionIdeal ℤ A` is the torsion-free quotient of `A`. It is
+additively torsion-free, and it is the zero ring exactly when `A` has positive characteristic.
+
 The construction uses `Submodule.torsion` and the quotient-torsion argument from
 `Mathlib.Algebra.Module.Torsion.Basic`.
 -/
@@ -62,5 +66,28 @@ instance isTorsionFree_quotient_scalarTorsionIdeal :
   let e := (Submodule.Quotient.restrictScalarsEquiv R (scalarTorsionIdeal R A)).trans
     (Submodule.quotEquivOfEq _ _ (restrictScalars_scalarTorsionIdeal R A))
   exact e.injective.moduleIsTorsionFree e e.map_smul
+
+section Int
+
+variable {A} in
+/-- Over `ℤ`, the scalar-torsion ideal consists of the elements of finite additive order. -/
+theorem mem_scalarTorsionIdeal_int_iff {x : A} :
+    x ∈ scalarTorsionIdeal ℤ A ↔ IsOfFinAddOrder x := by
+  simp [isOfFinAddOrder_iff_zsmul_eq_zero, mem_nonZeroDivisors_iff_ne_zero]
+
+/-- The torsion-free quotient `A ⧸ scalarTorsionIdeal ℤ A` is additively torsion-free. -/
+instance hasUniqueDiv_quotient_scalarTorsionIdeal_int :
+    HasUniqueDiv (A ⧸ scalarTorsionIdeal ℤ A) :=
+  .of_isTorsionFree ℤ _
+
+/-- The torsion-free quotient `A ⧸ scalarTorsionIdeal ℤ A` is the zero ring exactly when `A` has
+positive characteristic. -/
+theorem scalarTorsionIdeal_int_eq_top_iff : scalarTorsionIdeal ℤ A = ⊤ ↔ ringChar A ≠ 0 := by
+  -- `A` has characteristic `addOrderOf 1`, and `1` has finite order iff `addOrderOf 1 ≠ 0`.
+  rw [ringChar.eq_iff.mpr (CharP.addOrderOf_one A), Ideal.eq_top_iff_one,
+    mem_scalarTorsionIdeal_int_iff]
+  simp
+
+end Int
 
 end TauCeti

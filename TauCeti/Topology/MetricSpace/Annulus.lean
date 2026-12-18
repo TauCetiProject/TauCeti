@@ -8,13 +8,23 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.Algebra.Constructions
+import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Closed annuli in proper metric spaces
+# Closed and rescaled annuli
+
+In any metric space, `rescaledClosedAnnulus` selects points whose distance from the center,
+divided by a positive scale `L`, lies between the given radii. The metric on
+`RescaledClosedAnnulus` also divides the original distance by `L`
+(`dist_rescaledClosedAnnulus`). This is the source space in
+`TauCeti.Topology.MetricSpace.AsymptoticCone.Annulus`.
 
 The closed annulus `{z | a ≤ dist z c ∧ dist z c ≤ b}` about `c` is compact in a proper space
-(`Metric.isCompact_annulus`), and likewise when it is written with the norm. Shrinking the radii
+(`Metric.isCompact_annulus`), and likewise when it is written with the norm; in a proper normed
+division ring the units in a closed annulus `a ≤ ‖x‖ ≤ b` about `0` with `0 < a` are compact
+(`TauCeti.isCompact_setOf_le_norm_val_le`). Shrinking the radii
 gives a smaller annulus (`TauCeti.setOf_le_norm_sub_le_subset`); in particular
 `a ≤ ‖z - c‖ ≤ b` lies in `a / 2 ≤ ‖z - c‖ ≤ 3b / 2` for radii of any sign
 (`TauCeti.setOf_le_norm_sub_le_subset_half_three_halves`). An annulus of inner radius `a > 0`
@@ -53,10 +63,69 @@ end Metric
 
 namespace TauCeti
 
+section Rescaled
+
+variable {X : Type*} [MetricSpace X] {p : X}
+
+/-- The closed source annulus with radii `a, b` after rescaling distances by `1 / L`.
+For positive `L`, its radii in the original metric are `a * L` and `b * L`. -/
+def rescaledClosedAnnulus (p : X) (L a b : ℝ) : Set X :=
+  {x | a ≤ dist p x / L ∧ dist p x / L ≤ b}
+
+/-- Membership in the source annulus is determined by the rescaled radius. -/
+@[simp] theorem mem_rescaledClosedAnnulus {L a b : ℝ} {x : X} :
+    x ∈ rescaledClosedAnnulus p L a b ↔ a ≤ dist p x / L ∧ dist p x / L ≤ b := Iff.rfl
+
+/-- At positive scale, the zero-inner-radius annulus has the carrier of the source closed ball
+with radius `b * L`. -/
+theorem rescaledClosedAnnulus_zero_eq_closedBall {L : ℝ} (hL : 0 < L) (b : ℝ) :
+    rescaledClosedAnnulus p L 0 b = closedBall p (b * L) := by
+  ext x
+  rw [mem_rescaledClosedAnnulus, mem_closedBall, dist_comm x p,
+    and_iff_right (div_nonneg dist_nonneg hL.le), div_le_iff₀ hL]
+
+/-- The closed source annulus equipped with distances divided by the positive scale `L`. -/
+@[ext] structure RescaledClosedAnnulus (p : X) (L : ℝ) (_ : 0 < L) (a b : ℝ) where
+  /-- The underlying source point. -/
+  val : X
+  /-- The underlying point belongs to the closed annulus. -/
+  property : val ∈ rescaledClosedAnnulus p L a b
+
+noncomputable instance {L a b : ℝ} (hL : 0 < L) :
+    MetricSpace (RescaledClosedAnnulus p L hL a b) where
+  dist x y := dist x.val y.val / L
+  dist_self x := by rw [dist_self, zero_div]
+  dist_comm x y := by rw [dist_comm x.val y.val]
+  dist_triangle x y z := by
+    rw [← add_div]
+    exact div_le_div_of_nonneg_right (dist_triangle _ _ _) hL.le
+  eq_of_dist_eq_zero h := by
+    apply RescaledClosedAnnulus.ext
+    exact dist_eq_zero.mp ((div_eq_zero_iff.mp h).resolve_right hL.ne')
+
+/-- Distance on the rescaled source annulus is the original distance divided by the scale. -/
+@[simp] theorem dist_rescaledClosedAnnulus {L a b : ℝ} {hL : 0 < L}
+    (x y : RescaledClosedAnnulus p L hL a b) : dist x y = dist x.val y.val / L := rfl
+
+end Rescaled
+
 /-- A closed annulus written with the norm is compact in a proper seminormed group. -/
 theorem isCompact_setOf_le_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]
     (c : E) (a b : ℝ) : IsCompact {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
   simpa only [dist_eq_norm] using Metric.isCompact_annulus c a b
+
+/-- In a proper normed division ring, the units in a closed annulus `a ≤ ‖x‖ ≤ b` with `0 < a`
+form a compact set: the annulus is compact in `K` and avoids `0`. -/
+theorem isCompact_setOf_le_norm_val_le {K : Type*} [NormedDivisionRing K] [ProperSpace K] {a : ℝ}
+    (ha : 0 < a) (b : ℝ) :
+    IsCompact {x : Kˣ | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} := by
+  have h : ((↑) : Kˣ → K) '' {x | a ≤ ‖(x : K)‖ ∧ ‖(x : K)‖ ≤ b} = {w | a ≤ ‖w‖ ∧ ‖w‖ ≤ b} := by
+    ext w
+    refine ⟨?_, fun hw ↦ ⟨Units.mk0 w (norm_pos_iff.1 (ha.trans_le hw.1)), hw, rfl⟩⟩
+    rintro ⟨x, hx, rfl⟩
+    exact hx
+  rw [Units.isEmbedding_val₀.isCompact_iff, h]
+  simpa only [sub_zero] using isCompact_setOf_le_norm_sub_le (0 : K) a b
 
 /-- The closed annulus `r₁ ≤ ‖z - c‖ ≤ r₂` lies in `a ≤ ‖z - c‖ ≤ b` when `a ≤ r₁` and
 `r₂ ≤ b`. -/

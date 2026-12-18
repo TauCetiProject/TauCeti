@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
@@ -92,9 +93,9 @@ theorem exists_int_dual_coeffs_bideterminant (N : ℕ) {n : ℕ} (μ : YoungDiag
       Subtype.ext (by rw [Submodule.projectionOnto_apply_of_mem_left hQ hmem]; exact hιvU)
     simp [Ψ, hcod]
   rw [pi_eq_sum_univ' vU, map_sum] at hΨvU
-  have hT := congrArg (Finsupp.applyAddHom T) hΨvU
-  simp only [map_sum, map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul,
-    Finsupp.single_apply, eq_comm (a := U)] at hT
+  have hT := congrArg (FunLike.evalAddMonoidHom _ T) hΨvU
+  simp only [map_sum, map_smul, FunLike.evalAddMonoidHom_apply, smul_apply, smul_eq_mul,
+    Finsupp.single_apply] at hT
   exact (Finset.sum_attach S _).symm.trans <| (Finset.sum_congr rfl fun m _ => by
     simp [vU, m.property, mul_comm]).trans hT
 
@@ -108,22 +109,8 @@ theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem {R : T
     (T : BoundedSSYT N μ) : x T ∈ A := by
   classical
   obtain ⟨S, c, hc⟩ := exists_int_dual_coeffs_bideterminant N μ hμ
-  have hcoeff (m : Fin N × Fin n →₀ ℕ) :
-      (∑ U : BoundedSSYT N μ, x U • bideterminant R μ hμ (ssytFilling U)).coeff m =
-        ∑ U : BoundedSSYT N μ, (bideterminant ℤ μ hμ (ssytFilling U)).coeff m • x U := by
-    rw [coeff_sum]
-    refine Finset.sum_congr rfl fun U _ => ?_
-    rw [smul_eq_C_mul, coeff_C_mul,
-      ← map_bideterminant ℤ (Int.castRingHom R) μ hμ (ssytFilling U), coeff_map]
-    simp [mul_comm]
-  have hsum :
-      ∑ m ∈ S, c T m • (∑ U : BoundedSSYT N μ,
-        x U • bideterminant R μ hμ (ssytFilling U)).coeff m = x T := by
-    simp_rw [hcoeff, Finset.smul_sum]
-    rw [Finset.sum_comm]
-    simp_rw [← smul_assoc, smul_eq_mul, ← Finset.sum_smul, hc]
-    simp
-  rw [← hsum]
-  exact A.sum_mem fun m _ => A.zsmul_mem (hx m) (c T m)
+  exact A.mem_of_forall_coeff_sum_smul_map_intCast_mem
+    (fun U ↦ bideterminant ℤ μ hμ (ssytFilling U)) hc
+    (fun m ↦ by simpa only [map_bideterminant] using hx m) T
 
 end TauCeti.DualWeylModule

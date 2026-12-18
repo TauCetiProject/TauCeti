@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Order.Filter.Pi
 
 /-!
 # `GL_n` of the valuation subring of a valued field
@@ -37,6 +38,9 @@ is compact.
   open in `GL_m(K)`.
 * `TauCeti.isCompact_map_comap_residue`: when `𝒪` is compact, the preimage in `GL_m(𝒪)` of any
   subgroup `H ≤ GL_m(k)` is compact in `GL_m(K)`.
+* `TauCeti.exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one`: for every neighbourhood `U` of
+  `1` in `GL_m(K)` there is `γ : Γ₀ˣ` such that `U` contains every `g` whose entries of `g - 1`
+  and `g⁻¹ - 1` have valuation `< γ`.
 
 The residue-preimage results are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -132,5 +136,55 @@ theorem isCompact_map_comap_residue [CompactSpace (Valued.v (R := K)).valuationS
   exact ⟨g, congrArg (fun f ↦ GeneralLinearGroup.map f g) hmap.symm⟩
 
 end ResiduePreimage
+
+/-- For every neighbourhood `U` of `1` in `GL m K` there is `γ : Γ₀ˣ` such that `U` contains every
+`g : GL m K` for which all entries of `g - 1` and `g⁻¹ - 1` have valuation `< γ`. -/
+theorem exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one {K Γ₀ m : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] [Fintype m] [DecidableEq m]
+    {U : Set (GL m K)} (hU : U ∈ nhds (1 : GL m K)) :
+    ∃ γ : Γ₀ˣ, ∀ g : GL m K,
+      (∀ i j, Valued.v ((g : Matrix m m K) i j - (1 : Matrix m m K) i j) < γ) →
+      (∀ i j, Valued.v (((g⁻¹ : GL m K) : Matrix m m K) i j - (1 : Matrix m m K) i j) < γ) →
+      g ∈ U := by
+  classical
+  obtain ⟨S, hS, hSU⟩ := Filter.mem_comap.mp (by simpa [nhds_induced] using hU :
+    U ∈ Filter.comap (Units.embedProduct (Matrix m m K)) (nhds (1, MulOpposite.op 1)))
+  rw [nhds_prod_eq] at hS
+  obtain ⟨W₁, hW₁, W₂, hW₂, h12⟩ := Filter.mem_prod_iff.mp hS
+  have hW0 : {B : m → m → K | Matrix.of B + 1 ∈ W₁ ∧
+      Matrix.of B + 1 ∈ MulOpposite.op ⁻¹' W₂} ∈ nhds (0 : m → m → K) := by
+    have hW₂' := MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hW₂
+    have h1 : W₁ ∩ MulOpposite.op ⁻¹' W₂ ∈ nhds ((0 : Matrix m m K) + 1) := by
+      simpa [zero_add] using Filter.inter_mem hW₁ hW₂'
+    exact (continuous_id.add continuous_const : Continuous fun B : Matrix m m K ↦ B + 1)
+      |>.continuousAt.preimage_mem_nhds h1
+  have hbasis : (nhds (0 : m → m → K)).HasBasis (fun _ : (Valued.v (R := K)).ValueGroup₀ˣ ↦ True)
+      fun γ ↦ Set.univ.pi fun _ : m ↦ Set.univ.pi fun _ : m ↦
+        {x : K | (Valued.v (R := K)).restrict x < ↑γ} := by
+    have hb₁ : (nhds (0 : m → K)).HasBasis (fun _ : (Valued.v (R := K)).ValueGroup₀ˣ ↦ True)
+        fun γ ↦ Set.univ.pi fun _ : m ↦ {x : K | (Valued.v (R := K)).restrict x < ↑γ} := by
+      simpa only [nhds_pi, Pi.zero_apply] using
+        (Valued.hasBasis_nhds_zero K Γ₀).pi_self_of_finite (ι := m)
+    simpa only [nhds_pi, Pi.zero_apply] using hb₁.pi_self_of_finite (ι := m)
+  obtain ⟨γ, _, hγ⟩ := hbasis.mem_iff.mp hW0
+  let e : (Valued.v (R := K)).ValueGroup₀ →*₀ Γ₀ :=
+    MonoidWithZeroHom.ValueGroup₀.embedding (f := (Valued.v (R := K) : K →*₀ Γ₀))
+  refine ⟨Units.map e.toMonoidHom γ, fun g hg₁ hg₂ ↦ hSU (h12 ⟨?_, ?_⟩)⟩
+  · have hmem : (fun i j ↦ (g : Matrix m m K) i j - (1 : Matrix m m K) i j) ∈
+        Set.univ.pi fun _ : m ↦ Set.univ.pi fun _ : m ↦
+          {x : K | (Valued.v (R := K)).restrict x < ↑γ} :=
+      fun i _ j _ ↦ (Valuation.restrict_lt_iff_lt_embedding (Valued.v (R := K))).mpr
+        (by simpa [e] using hg₁ i j)
+    have hadd : Matrix.of (fun i j ↦ (g : Matrix m m K) i j - (1 : Matrix m m K) i j) + 1 =
+        (g : Matrix m m K) := by ext i j; simp
+    simpa [hadd] using (hγ hmem).left
+  · have hmem : (fun i j ↦ ((g⁻¹ : GL m K) : Matrix m m K) i j - (1 : Matrix m m K) i j) ∈
+        Set.univ.pi fun _ : m ↦ Set.univ.pi fun _ : m ↦
+          {x : K | (Valued.v (R := K)).restrict x < ↑γ} :=
+      fun i _ j _ ↦ (Valuation.restrict_lt_iff_lt_embedding (Valued.v (R := K))).mpr
+        (by simpa [e] using hg₂ i j)
+    have hadd : Matrix.of (fun i j ↦ ((g⁻¹ : GL m K) : Matrix m m K) i j - (1 : Matrix m m K) i j) +
+        1 = ((g⁻¹ : GL m K) : Matrix m m K) := by ext i j; simp
+    simpa only [Units.embedProduct_apply, Set.mem_preimage, hadd] using (hγ hmem).right
 
 end TauCeti

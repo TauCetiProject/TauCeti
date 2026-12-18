@@ -40,6 +40,11 @@ Grothendieck groups are not injective.
 * `TauCeti.mem_extEulerLeftRadical_iff` and
   `TauCeti.mem_extEulerRightRadical_iff` characterize the two radicals using the Ext-Euler
   pairing.
+* `TauCeti.extEulerLeftNumericalQuotientMk_injective_iff` and
+  `TauCeti.extEulerRightNumericalQuotientMk_injective_iff`: a numerical quotient map is injective
+  exactly when the Ext-Euler pairing is separating on that side, and
+  `TauCeti.extEulerLeftNumericalQuotientMk_bijective_of_isPerfPair` with its right analogue: both
+  maps are bijective when the Ext-Euler pairing is perfect.
 * `TauCeti.extEulerNumericalPairing_mk` computes the quotient pairing on representatives.
 * `TauCeti.extEulerNumericalPairing_unique` gives its universal characterization, and
   `TauCeti.extEulerNumericalPairing_nondegenerate` records the resulting two-sided
@@ -116,6 +121,44 @@ noncomputable def extEulerRightNumericalQuotientMk :
     ExactK0 ((ExactStructure.abelian C).fullSubcategory Q hQ) →ₗ[ℤ]
       ExtEulerRightNumericalQuotient hP hQ h :=
   rightNumericalQuotientMk (extEulerBilinear hP hQ h)
+
+/-- The quotient map onto the left Ext-Euler numerical group is surjective. -/
+theorem extEulerLeftNumericalQuotientMk_surjective :
+    Function.Surjective (extEulerLeftNumericalQuotientMk hP hQ h) :=
+  leftNumericalQuotientMk_surjective (extEulerBilinear hP hQ h)
+
+/-- The quotient map onto the right Ext-Euler numerical group is surjective. -/
+theorem extEulerRightNumericalQuotientMk_surjective :
+    Function.Surjective (extEulerRightNumericalQuotientMk hP hQ h) :=
+  rightNumericalQuotientMk_surjective (extEulerBilinear hP hQ h)
+
+/-- The quotient map onto the left Ext-Euler numerical group is injective exactly when the
+Ext-Euler pairing is left-separating. -/
+theorem extEulerLeftNumericalQuotientMk_injective_iff :
+    Function.Injective (extEulerLeftNumericalQuotientMk hP hQ h) ↔
+      (extEulerBilinear hP hQ h).SeparatingLeft :=
+  leftNumericalQuotientMk_injective_iff (extEulerBilinear hP hQ h)
+
+/-- The quotient map onto the right Ext-Euler numerical group is injective exactly when the
+Ext-Euler pairing is right-separating. -/
+theorem extEulerRightNumericalQuotientMk_injective_iff :
+    Function.Injective (extEulerRightNumericalQuotientMk hP hQ h) ↔
+      (extEulerBilinear hP hQ h).SeparatingRight :=
+  rightNumericalQuotientMk_injective_iff (extEulerBilinear hP hQ h)
+
+/-- The quotient map onto the left Ext-Euler numerical group is bijective when the Ext-Euler
+pairing is perfect. -/
+theorem extEulerLeftNumericalQuotientMk_bijective_of_isPerfPair
+    [(extEulerBilinear hP hQ h).IsPerfPair] :
+    Function.Bijective (extEulerLeftNumericalQuotientMk hP hQ h) :=
+  leftNumericalQuotientMk_bijective_of_isPerfPair (extEulerBilinear hP hQ h)
+
+/-- The quotient map onto the right Ext-Euler numerical group is bijective when the Ext-Euler
+pairing is perfect. -/
+theorem extEulerRightNumericalQuotientMk_bijective_of_isPerfPair
+    [(extEulerBilinear hP hQ h).IsPerfPair] :
+    Function.Bijective (extEulerRightNumericalQuotientMk hP hQ h) :=
+  rightNumericalQuotientMk_bijective_of_isPerfPair (extEulerBilinear hP hQ h)
 
 /-- The left radical of the Ext-Euler pairing, characterized by vanishing against every class on
 the right. -/

@@ -36,6 +36,10 @@ of the `μ`-eigenspace.
 * `Module.End.IsFinitelySemisimple.rootMultiplicity_charpoly`: for a semisimple endomorphism, the
   multiplicity of a root `μ` of the characteristic polynomial is the dimension of the
   `μ`-eigenspace.
+* `Module.End.aeval_eq_zero_iff_of_iSup_eigenspace_eq_top`: an endomorphism whose eigenspaces span
+  the space is killed by a polynomial exactly when the polynomial vanishes at its eigenvalues.
+* `Module.End.IsSemisimple.aeval_eq_zero_iff`: over an algebraically closed field, a semisimple
+  endomorphism is killed by a polynomial exactly when the polynomial vanishes at its eigenvalues.
 * `Module.End.IsSemisimple.aeval_apply_eq_zero_of_mem_maxGenEigenspace`: for a semisimple
   endomorphism `f` and a polynomial `p`, a vector killed by a power of `p(f)` is killed by `p(f)`.
 -/
@@ -109,6 +113,31 @@ end TauCeti
 
 namespace Module.End
 
+open Polynomial in
+/-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its
+eigenvalues**: `p(f)` acts on the `μ`-eigenspace by the scalar `p(μ)`, and the eigenspaces span.
+This holds over every domain, and neither algebraic closure nor finite dimension is needed. -/
+theorem aeval_eq_zero_iff_of_iSup_eigenspace_eq_top {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [IsTorsionFree R M] {f : End R M}
+    (hf : ⨆ μ : R, f.eigenspace μ = ⊤) {p : R[X]} :
+    aeval f p = 0 ↔ ∀ μ, f.HasEigenvalue μ → p.IsRoot μ := by
+  refine ⟨fun h μ hμ ↦ ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
+    have hpv := aeval_apply_of_hasEigenvector (p := p) hv
+    rw [h, LinearMap.zero_apply] at hpv
+    exact (smul_eq_zero.1 hpv.symm).resolve_right hv.2
+  have hv : v ∈ ⨆ μ, f.eigenspace μ := hf ▸ Submodule.mem_top
+  induction hv using Submodule.iSup_induction' with
+  | mem μ v hv =>
+    rw [mem_eigenspace_iff] at hv
+    rcases eq_or_ne v 0 with rfl | hv₀
+    · simp
+    rw [aeval_apply_of_mem_apply_eq_smul hv,
+      (h μ (hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr hv, hv₀⟩)).eq_zero,
+      zero_smul, LinearMap.zero_apply]
+  | zero => simp
+  | add v w _ _ hv hw => simp [hv, hw]
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 /-- For a semisimple endomorphism, the multiplicity of `μ` as a root of the characteristic
@@ -117,6 +146,14 @@ theorem IsFinitelySemisimple.rootMultiplicity_charpoly {f : End K V}
     (hf : f.IsFinitelySemisimple) (μ : K) :
     f.charpoly.rootMultiplicity μ = finrank K (f.eigenspace μ) := by
   rw [← LinearMap.finrank_maxGenEigenspace_eq, hf.maxGenEigenspace_eq_eigenspace]
+
+open Polynomial in
+/-- **A semisimple endomorphism is killed by exactly the polynomials vanishing at its
+eigenvalues**, over an algebraically closed field: such an endomorphism is diagonalizable, and
+`p(f)` acts on the `μ`-eigenspace by the scalar `p(μ)`. -/
+theorem IsSemisimple.aeval_eq_zero_iff [IsAlgClosed K] {f : End K V} (hf : f.IsSemisimple)
+    {p : K[X]} : aeval f p = 0 ↔ ∀ μ, f.HasEigenvalue μ → p.IsRoot μ :=
+  aeval_eq_zero_iff_of_iSup_eigenspace_eq_top hf.iSup_eigenspace_eq_top
 
 open Polynomial in
 /-- For a semisimple endomorphism `f` and a polynomial `p`, the endomorphism `p(f)` is semisimple,

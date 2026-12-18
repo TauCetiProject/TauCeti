@@ -158,8 +158,8 @@ private theorem exists_seifertCircle_mk_closure_eq (x : Fin (4 * w.length)) :
     rwa [smoothingChoice_seifertState_closure, crossing_closure, crossing_closure] at this
   have h0 := hsmooth 0
   have h3 := hsmooth 3
-  rw [show slotSmoothing true 0 = 1 by simp only [slotSmoothing_true]; decide] at h0
-  rw [show slotSmoothing true 3 = 2 by simp only [slotSmoothing_true]; decide] at h3
+  rw [slotSmoothing_true_zero] at h0
+  rw [slotSmoothing_true_three] at h3
   have hup := w.mem_crossingsAt_strandSucc j
   have hlow := w.mem_crossingsAt_strand j
   fin_cases slot

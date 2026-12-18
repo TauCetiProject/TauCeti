@@ -56,6 +56,8 @@ ring, for a reduced crystallographic pairing, this holds by
   sign-pattern cone of the coroot functionals of the roots `w(αᵢ)`.
 * `TauCeti.eq_of_mem_openWeylChamber_of_mem_weylChamber`: an open chamber meets the closed chamber
   of no other Weyl-group element; hence `TauCeti.pairwise_disjoint_openWeylChamber`.
+* `TauCeti.eq_of_smul_mem_dominantChamber_of_isRegularWeight`: at most one Weyl-group element
+  carries a regular weight into the closed dominant chamber.
 * `TauCeti.openWeylChamber_injective`, `TauCeti.stabilizer_openWeylChamber_eq_bot` and
   `TauCeti.openWeylChambers.stabilizer_eq_bot`: the Weyl group acts freely on the open chambers.
 * `TauCeti.exists_smul_eq_of_mem_openWeylChambers` and the `MulAction.IsPretransitive` instance on
@@ -242,6 +244,18 @@ theorem eq_of_mem_openWeylChamber_of_mem_weylChamber {v w : P.weylGroup} {x : M}
   have key : (w⁻¹ * v) • (v⁻¹ • x) ∈ dominantChamber P b := by
     rwa [mul_smul, smul_inv_smul]
   exact (inv_mul_eq_one.mp (eq_one_of_smul_mem_dominantChamber P b (w⁻¹ * v) hv key)).symm
+
+/-- **The Weyl group acts freely on regular weights, read through the closed dominant chamber**:
+if two Weyl-group elements carry a regular weight into the closed dominant chamber, they are
+equal. -/
+theorem eq_of_smul_mem_dominantChamber_of_isRegularWeight {u u' : P.weylGroup} {y : M}
+    (hy : IsRegularWeight P y) (hu : u • y ∈ dominantChamber P b)
+    (hu' : u' • y ∈ dominantChamber P b) : u = u' := by
+  have hopen : u • y ∈ openDominantChamber P b :=
+    mem_openDominantChamber_of_isRegularWeight P b hu ((isRegularWeight_smul P u y).mpr hy)
+  have h := eq_one_of_smul_mem_dominantChamber P b (u' * u⁻¹) hopen
+    (by rwa [mul_smul, inv_smul_smul])
+  rwa [mul_inv_eq_one, eq_comm] at h
 
 /-- **Distinct Weyl-group elements give disjoint open chambers.** -/
 theorem eq_of_mem_openWeylChamber {v w : P.weylGroup} {x : M}

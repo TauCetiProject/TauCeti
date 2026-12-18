@@ -25,16 +25,17 @@ regular-determinant matrix maps on finite product submodules `I^ι`.
 The file also describes two maps between submodule lattices: the inverse of the interval
 isomorphism `Submodule.mapIic` is the inverse image along the inclusion, and an injective map
 restricted to `B` carries the trace `A.comap B.subtype` of `A` in `B` onto the trace of `A.map f`
-in `B.map f`. The subquotient identifications in `TauCeti/Algebra/Module/Submodule/Quotient.lean`
-use both. An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
-lies in `p` (`Submodule.mem_submoduleOf`). For a surjective semilinear map, inverse image
-identifies the target's submodules with the source's submodules containing the kernel, including
-when the scalar homomorphism is a surjection rather than an isomorphism. For a scalar tower
-`k`-`A`-`M` and any `k`-submodule `I` of `A`, every `A`-linear map sends the scalar product `I • ⊤`
-into `I • ⊤` (`Submodule.map_mem_smul_top`).
+in `B.map f`. The subquotient identifications in
+`TauCeti/Algebra/Module/Submodule/Quotient/Basic.lean` use both. For a surjective semilinear map,
+inverse image identifies the target's submodules with the source's submodules containing the
+kernel, including when the scalar homomorphism is a surjection rather than an isomorphism. For a
+scalar tower `k`-`A`-`M` and any `k`-submodule `I` of `A`, every `A`-linear map sends the scalar
+product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
 
 ## Main results
 
+* `LinearMap.subtype_comp_submoduleMap`: the map to the image commutes with the inclusions
+  of the submodule and its image.
 * `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
 * `Submodule.comap_sup_eq_of_le_range`, `Submodule.comap_sup_of_surjective`: inverse image
   preserves binary suprema when one submodule lies in the range, in particular along a surjection.
@@ -53,8 +54,7 @@ into `I • ⊤` (`Submodule.map_mem_smul_top`).
   an eigenvector with a unit eigenvalue onto itself.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
-* `Submodule.mem_submoduleOf`: membership in the trace `p.submoduleOf q` is membership of the
-  underlying vector in `p`.
+* `Submodule.isAtom_map_subtype_iff`: the inclusion of a submodule preserves and reflects atoms.
 * `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
   maps a vector into `q` precisely when the vector lies in `p`.
 * `LinearEquiv.map_comap_subtype_ofSubmodules`: a semilinear equivalence restricted to `p` and
@@ -67,6 +67,7 @@ into `I • ⊤` (`Submodule.map_mem_smul_top`).
   submodule `W` over a larger ring of scalars.
 * `LinearMap.map_equivMapOfInjective_comap_subtype`: the restriction of an injective map to `B`
   carries the trace of `A` in `B` onto the trace of `A.map f` in `B.map f`.
+* `Submodule.comap_comap_of_leftInverse`: `(P.comap g).comap f = P` when `g ∘ f = id`.
 * `Submodule.map_comap_le_comap_of_intertwine`: if `g` carries `Q` into `Q'` and
   `g ∘ η = η' ∘ f`, then `f` maps `Q.comap η` into `Q'.comap η'`.
 -/
@@ -110,11 +111,12 @@ theorem mapIic_symm_apply (p : Submodule R M) (N : Set.Iic p) :
     p.mapIic.symm N = (N : Submodule R M).comap p.subtype :=
   rfl
 
-/-- Membership in the trace `p.submoduleOf q` of `p` in `q` is membership of the underlying vector
-in `p`. Mathlib's `Submodule.submoduleOf` is a comap along `q.subtype`, so this holds by
-definition. -/
-theorem mem_submoduleOf {p q : Submodule R M} {x : q} : x ∈ p.submoduleOf q ↔ (x : M) ∈ p :=
-  Iff.rfl
+/-- A submodule of `P` is an atom precisely when its image in the ambient module is an atom. -/
+@[simp]
+theorem isAtom_map_subtype_iff {P : Submodule R M} (W : Submodule R P) :
+    IsAtom (W.map P.subtype) ↔ IsAtom W := by
+  rw [← coe_mapIic_apply, ← P.mapIic.isAtom_iff W]
+  exact ⟨fun h ↦ h.Iic (P.mapIic W).property, IsAtom.of_isAtom_coe_Iic⟩
 
 section Equiv
 
@@ -171,6 +173,15 @@ theorem inf_restrictScalars_eq_map_comap {R S M : Type*} [Semiring R] [Semiring 
 end Submodule
 
 namespace LinearMap
+
+/-- For a semilinear map over a surjective scalar homomorphism, restricting to a submodule
+and then including its image in the target agrees with precomposing by the submodule inclusion. -/
+theorem subtype_comp_submoduleMap {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N]
+    {σ : R →+* S} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (p : Submodule R M) :
+    (p.map f).subtype.comp (f.submoduleMap p) = f.comp p.subtype := by
+  ext x
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.submoduleMap_coe_apply]
 
 section Correspondence
 
@@ -278,6 +289,16 @@ theorem map_span_singleton_of_apply_eq_smul (f : M →ₗ[R] M) {c : R} (hc : Is
 end LinearMap
 
 namespace Submodule
+
+/-- Pulling a submodule back along `g` and then along a right inverse `f` of `g` gives it back.
+The scalar homomorphisms of `f` and `g` need not form a `RingHomInvPair`, so `g ∘ f` need not be a
+semilinear map to which `Submodule.comap_comp` and `Submodule.comap_id` apply. -/
+theorem comap_comap_of_leftInverse {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂]
+    [AddCommMonoid M] [AddCommMonoid M₂] [Module R M] [Module R₂ M₂] {σ : R →+* R₂}
+    {τ : R₂ →+* R} {f : M →ₛₗ[σ] M₂} {g : M₂ →ₛₗ[τ] M} (h : Function.LeftInverse g f)
+    (P : Submodule R M) : (P.comap g).comap f = P := by
+  ext x
+  rw [mem_comap, mem_comap, h x]
 
 /-- Functoriality of `Submodule.comap` along intertwined semilinear maps: if `Q ≤ Q'.comap g` and
 `g` intertwines `η` with `η'` via `f`, then `f` maps `Q.comap η` into `Q'.comap η'`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RiemannFormula
 
@@ -27,8 +28,12 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 ## Main results
 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
+* `TauCeti.one_add_thetaComplModulus_ne_zero`: `1 + k′ ≠ 0` for every `τ`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
   `0 < τ.im`.
+
+* `TauCeti.thetaModulus_neg_inv`, `TauCeti.thetaComplModulus_neg_inv`: inversion interchanges
+  the modulus and complementary modulus.
 
 ## References
 
@@ -84,5 +89,28 @@ theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
   rw [thetaModulus_def, thetaComplModulus_def]
   field_simp
   linear_combination -(jacobiThetaThree_zero_pow_four τ)
+
+/-- `1 + k′ ≠ 0` for every `τ`: for `0 < τ.im`, `k′ = -1` would give `k² = 1 - k′² = 0`, and for
+`τ.im ≤ 0` one has `k′ = 0`. -/
+theorem one_add_thetaComplModulus_ne_zero (τ : ℂ) : 1 + thetaComplModulus τ ≠ 0 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [thetaComplModulus_undef hτ]
+  refine fun h ↦ thetaModulus_ne_zero hτ ((pow_eq_zero_iff two_ne_zero).mp ?_)
+  linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ + (1 - thetaComplModulus τ) * h
+
+/-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
+@[simp]
+theorem thetaModulus_neg_inv (τ : ℂ) : thetaModulus (-1 / τ) = thetaComplModulus τ := by
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simp [thetaModulus_undef, thetaComplModulus_undef]
+  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaTwo_zero_neg_inv,
+    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow,
+    mul_div_mul_left _ _ (pow_ne_zero 2 (neg_I_mul_cpow_half_ne_zero hτ))]
+
+/-- **The complementary modulus at `-1/τ`**: `k′(-1/τ) = k(τ)`, for every `τ`. It is the
+modulus law at `-1/τ`, since `τ ↦ -1/τ` is an involution. -/
+@[simp]
+theorem thetaComplModulus_neg_inv (τ : ℂ) : thetaComplModulus (-1 / τ) = thetaModulus τ := by
+  simpa [neg_div] using (thetaModulus_neg_inv (-1 / τ)).symm
 
 end TauCeti

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Continuity
 import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
 
 /-!
@@ -40,6 +42,18 @@ remainders of the expansion (`Continuous.symbol_sharpRemainder`). For a fixed ri
 symbols and as parameter-dependent symbols; this file lets them pass through the composition of
 pseudodifferential operators together with its expansion: every truncation of the expansion has
 a remainder of the claimed order depending continuously on the two factors.
+
+For classical symbols the same holds in the topology of the classical symbols
+(`TauCeti.ClassicalSymbol.instTopologicalSpace`), which also controls the homogeneous terms and the
+remainders of their classical expansions: the composition of two continuous families of classical
+symbols, the right factors vanishing outside one compact set, is a continuous family of classical
+symbols (`Continuous.classicalSymbol_sharp`), and for a fixed right factor `a ↦ a # b` is a
+continuous linear map (`TauCeti.ClassicalSymbol.sharpRightCLM`). Each term
+`((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w b` of the expansion is built from pointwise compositions
+and derivatives, which are continuous on the classical symbols
+(`Continuous.classicalSymbol_sharpTerm`), and `a # b` is their asymptotic sum with the remainders
+`R_N(a, b)` above, so it is continuous by
+`TauCeti.ClassicalSymbol.continuous_of_continuous_sub_sum`.
 
 ## Proof outline
 
@@ -275,5 +289,75 @@ theorem sharpRemainderRightCLM_apply (b : Symbol n V W m) (hb : b.HasCompactSpat
 end Continuity
 
 end Symbol
+
+/-! ### Classical symbols -/
+
+namespace ClassicalSymbol
+
+variable {n : ℕ} {m m' : ℝ} {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] [NormedAddCommGroup U] [NormedSpace ℂ U]
+  {X : Type*} [TopologicalSpace X]
+
+/-- **Continuity of the terms of the composition expansion of classical symbols.** If `t ↦ a t` and
+`t ↦ b t` are continuous families of classical symbols, then so is each term
+`((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w (a t) ∘ ∂_x^w (b t)` of their composition expansion, a classical
+symbol of order `m' + m - k`. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.classicalSymbol_sharpTerm {a : X → ClassicalSymbol n W U m'}
+    {b : X → ClassicalSymbol n V W m} (ha : Continuous a) (hb : Continuous b) (k : ℕ) :
+    Continuous fun t ↦ (a t).sharpTerm (b t) k := by
+  induction k generalizing m m' a b with
+  | zero =>
+    simp only [sharpTerm_zero]
+    exact (continuous_inclusion _ _).comp' (ha.classicalSymbol_comp hb)
+  | succ k ih =>
+    simp only [sharpTerm_succ]
+    have h : Continuous fun t ↦ ∑ j, (frequencyDeriv j (a t)).sharpTerm (spatialDeriv j (b t)) k :=
+      continuous_finsetSum _ fun j _ ↦
+        ih ((continuous_frequencyDeriv j).comp' ha) ((continuous_spatialDeriv j).comp' hb)
+    have h' : Continuous fun t ↦ (-Complex.I / (k + 1)) •
+        ∑ j, (frequencyDeriv j (a t)).sharpTerm (spatialDeriv j (b t)) k :=
+      (continuous_const_smul _).comp' h
+    exact (continuous_inclusion _ _).comp' h'
+
+variable [CompleteSpace W] [CompleteSpace U]
+
+/-- **Continuity of the composition of classical symbols.** If `t ↦ a t` and `t ↦ b t` are
+continuous families of classical symbols of orders `m'` and `m`, and all `b t` vanish at positions
+outside one compact set `K`, then `t ↦ a t # b t` is a continuous family of classical symbols of
+order `m' + m`: its homogeneous terms and its remainders after any number of terms depend
+continuously on `t`. -/
+theorem _root_.Continuous.classicalSymbol_sharp {a : X → ClassicalSymbol n W U m'}
+    {b : X → ClassicalSymbol n V W m} (ha : Continuous a) (hb : Continuous b)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K)
+    (hbK : ∀ t, ∀ x ∉ K, ∀ ξ, (b t).toSymbol.coefficient (x, ξ) = 0) :
+    Continuous fun t ↦ (a t).sharp (b t) (Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, hbK t⟩) :=
+  continuous_of_continuous_sub_sum (c := fun t k ↦ (a t).sharpTerm (b t) k)
+    (fun k ↦ ha.classicalSymbol_sharpTerm hb k)
+    (fun t j p ↦ by rw [term_sharp, coefficient_sharpTerms_eq_sum_term_sharpTerm])
+    (r := fun N t ↦ (a t).toSymbol.sharpRemainder (b t).toSymbol
+      (Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, hbK t⟩) N)
+    (fun N ↦ (continuous_toSymbol.comp' ha).symbol_sharpRemainder (continuous_toSymbol.comp' hb)
+      hK hbK N)
+    fun N t p ↦ by simp [Symbol.coefficient_sharpRemainder]
+
+/-- Composition with a fixed right factor `b` with compact spatial support, `a ↦ a # b`, as a
+continuous linear map from the classical symbols of order `m'` to those of order `m' + m`. -/
+def sharpRightCLM (b : ClassicalSymbol n V W m) (hb : b.toSymbol.HasCompactSpatialSupport) :
+    ClassicalSymbol n W U m' →L[ℂ] ClassicalSymbol n V U (m' + m) where
+  toFun a := a.sharp b hb
+  map_add' a₁ a₂ := add_sharp b hb a₁ a₂
+  map_smul' c a := smul_sharp a b hb c
+  cont := by
+    obtain ⟨K, hK, hbK⟩ := Symbol.hasCompactSpatialSupport_iff.1 hb
+    exact continuous_id.classicalSymbol_sharp continuous_const hK fun _ ↦ hbK
+
+@[simp]
+theorem sharpRightCLM_apply (b : ClassicalSymbol n V W m)
+    (hb : b.toSymbol.HasCompactSpatialSupport) (a : ClassicalSymbol n W U m') :
+    sharpRightCLM b hb a = a.sharp b hb :=
+  (rfl)
+
+end ClassicalSymbol
 
 end TauCeti

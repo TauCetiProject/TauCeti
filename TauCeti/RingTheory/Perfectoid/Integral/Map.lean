@@ -80,8 +80,8 @@ theorem TauCeti.Perfectoid.IsIntegralPerfectoid.of_ringEquiv [IsIntegralPerfecto
   exists_adic_element := by
     obtain ⟨π, hπ, hc⟩ := IsIntegralPerfectoid.exists_adic_element (p := p) (A := A)
     refine ⟨e π, by simpa using map_dvd e hπ, ?_⟩
-    rw [← Set.image_singleton, ← map_span]
-    exact (IsAdicComplete.congr_ringEquiv _ e).mpr hc
+    have := (IsAdicComplete.congr_ringEquiv _ e).mpr hc
+    rwa [map_span, Set.image_singleton] at this
   frobenius_surjective x := by
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨y, hy⟩ := IsIntegralPerfectoid.frobenius_surjective (p := p)

@@ -12,19 +12,18 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 # The integral continuation map on Morse cochains
 
 Let `f₀` and `f₁` be Morse functions on a compact boundaryless manifold `M`, with pseudo-gradients
-`X₀` and `X₁` adapted to them and orientation data `𝔬₀` and `𝔬₁`, and let `Φ` be a diffeomorphism
-of `M`. The integral continuation map along `Φ`
+`X₀` and `X₁` adapted to them and orientation data `𝔬₀` and `𝔬₁`, and let `Φ` be a diffeomorphism of
+`M`. The integral continuation map along `Φ`
 (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap`) goes from the Morse chains of `f₀` to
 those of `f₁`. Its transpose goes the other way on the integral Morse cochain complexes
 `C^n_M(f; R) = Hom_ℤ(CM_n(f; ℤ), R)`
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplex`): it sends a cochain `a` of `f₁` of
-degree `n` to `a ∘ Φ_*`, where `Φ_*` is the graded integral continuation map
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCochainComplex`): it sends a cochain `a`
+of `f₁` of degree `n` to `a ∘ Φ_*`, where `Φ_*` is the graded integral continuation map
 (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMapAt`). When the integral continuation map
 commutes with the integral Morse boundaries, these maps commute with the coboundaries and form the
 **integral continuation cochain map**
-(`TauCeti.IsAdaptedPseudoGradient.signedContinuationCochainMap`), which induces the continuation
-map `H^*(f₁, X₁; R) → H^*(f₀, X₀; R)` on Morse cohomology through
-`HomologicalComplex.homologyMap`.
+(`TauCeti.IsAdaptedPseudoGradient.signedContinuationCochainMap`), which induces the continuation map
+`H^*(f₁, X₁; R) → H^*(f₀, X₀; R)` on Morse cohomology through `HomologicalComplex.homologyMap`.
 
 * **The constant path.** Along a flow map of a Morse–Smale pseudo-gradient, with the same
   orientation data at both ends, it is the identity of the integral Morse cochain complex
@@ -90,8 +89,7 @@ section CochainMap
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁}
   {Φ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} {hf₀ : IsMorse 𝓘(ℝ, E) f₀} {hf₁ : IsMorse 𝓘(ℝ, E) f₁}
-  (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hcomm : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ =
     hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ)
   (R : Type v) [Ring R]
@@ -106,11 +104,11 @@ Morse–Smale pseudo-gradients
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseBoundary_comp_signedContinuationMap`).
 -/
 noncomputable def signedContinuationCochainMap :
-    hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁ ⟶ hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀ where
+    h₁.signedMorseCochainComplex 𝔬₁ hf₁ R ⟶ h₀.signedMorseCochainComplex 𝔬₀ hf₀ R where
   f n := ModuleCat.ofHom (LinearMap.lcomp R R (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ n))
   comm' := by
     rintro n _ rfl
-    rw [signedMorseCochainComplex_d, signedMorseCochainComplex_d]
+    rw [IsMorseSmale.signedMorseCochainComplex_d, IsMorseSmale.signedMorseCochainComplex_d]
     refine ModuleCat.hom_ext (LinearMap.ext fun (a : ({q : criticalPoints 𝓘(ℝ, E) f₁ //
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q = n} →₀ ℤ) →ₗ[ℤ] R) ↦ ?_)
     -- The terms of the cochain complexes are the modules of additive maps on the integral chains
@@ -125,7 +123,7 @@ noncomputable def signedContinuationCochainMap :
 /-- The component of the integral continuation cochain map in degree `n` is the transpose of the
 graded integral continuation map. -/
 theorem signedContinuationCochainMap_f (n : ℕ) :
-    (signedContinuationCochainMap hsq₀ hsq₁ hcomm R).f n =
+    (signedContinuationCochainMap h₀ h₁ hcomm R).f n =
       ModuleCat.ofHom (LinearMap.lcomp R R (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ n)) :=
   (rfl)
 
@@ -134,7 +132,7 @@ map. -/
 @[simp]
 theorem signedContinuationCochainMap_f_apply (n : ℕ)
     (a : ({q : criticalPoints 𝓘(ℝ, E) f₁ // manifoldMorseIndex 𝓘(ℝ, E) f₁ q = n} →₀ ℤ) →ₗ[ℤ] R) :
-    (signedContinuationCochainMap hsq₀ hsq₁ hcomm R).f n a =
+    (signedContinuationCochainMap h₀ h₁ hcomm R).f n a =
       a ∘ₗ hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ n :=
   (rfl)
 
@@ -146,8 +144,8 @@ theorem signedContinuationCochainMap_congr {Ψ : M ≃ₘ^∞⟮𝓘(ℝ, E), �
       hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Ψ hf₁ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ)
     (h : hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ =
       hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Ψ hf₁ ℤ) :
-    signedContinuationCochainMap hsq₀ hsq₁ hcomm R =
-      signedContinuationCochainMap hsq₀ hsq₁ hcomm' R := by
+    signedContinuationCochainMap h₀ h₁ hcomm R =
+      signedContinuationCochainMap h₀ h₁ hcomm' R := by
   ext n : 1
   rw [signedContinuationCochainMap_f, signedContinuationCochainMap_f,
     signedContinuationMapAt_congr hf₁ h]
@@ -160,7 +158,6 @@ namespace IsMorseSmale
 
 variable {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
   (h : hX.IsMorseSmale) {hf : IsMorse 𝓘(ℝ, E) f} {𝔬 : MorseOrientation f X} (R : Type v) [Ring R]
-  (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
 
 include h in
 /-- **The constant-path identity on cochains.** Along a flow map of a Morse–Smale pseudo-gradient,
@@ -170,7 +167,7 @@ theorem signedContinuationCochainMap_eq_id_of_coe_eq_flow
     {Ψ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} {t : ℝ} (hΨ : ⇑Ψ = hX.flow t)
     (hcomm : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedContinuationMap hX 𝔬 𝔬 Ψ hf ℤ =
       hX.signedContinuationMap hX 𝔬 𝔬 Ψ hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ) :
-    signedContinuationCochainMap hsq hsq hcomm R = 𝟙 (hX.signedMorseCochainComplex 𝔬 hf R hsq) := by
+    signedContinuationCochainMap h h hcomm R = 𝟙 (h.signedMorseCochainComplex 𝔬 hf R) := by
   ext n : 1
   rw [signedContinuationCochainMap_f, h.signedContinuationMapAt_eq_id_of_coe_eq_flow hf 𝔬 hΨ n]
   exact ModuleCat.hom_ext (LinearMap.ext LinearMap.comp_id)

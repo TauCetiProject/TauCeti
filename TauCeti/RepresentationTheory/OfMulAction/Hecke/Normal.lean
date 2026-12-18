@@ -108,11 +108,6 @@ private def toMonoidAlgebraLinearEquiv :
   right_inv f := MonoidAlgebra.coeff_injective (Finsupp.ext fun q ↦ by
     rw [LinearMap.toFun_eq_coe, coeff_toMonoidAlgebra, ofMonoidAlgebra_apply, inv_one, one_mul])
 
-private theorem toMonoidAlgebra_one : toMonoidAlgebra (1 : HeckeAlgebraLevel G U A) = 1 := by
-  classical
-  refine MonoidAlgebra.coeff_injective (Finsupp.ext fun q ↦ ?_)
-  simp [coeff_toMonoidAlgebra, MonoidAlgebra.one_def, Finsupp.single_apply, eq_comm]
-
 private theorem toMonoidAlgebra_mul (h₁ h₂ : HeckeAlgebraLevel G U A) :
     toMonoidAlgebra (h₁ * h₂) = toMonoidAlgebra h₁ * toMonoidAlgebra h₂ := by
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun z ↦ ?_)
@@ -174,7 +169,7 @@ theorem coe_rightAction_indicator_orbit {V : Type*} [AddCommGroup V] [Module A V
     -- Through `H(G, U; A) ≃ A[G ⧸ U]` the column entry at `t` is the coefficient of `t` in `gU`.
     rw [PermutationHecke.column_apply, apply_eq_apply_one_inv_mul,
       ← coeff_toMonoidAlgebraAlgEquiv_apply, toMonoidAlgebraAlgEquiv_indicator_orbit]
-    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv, eq_comm]
+    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv]
   rw [coe_rightAction_apply, hcol, Finsupp.sum_single_index (by rw [zero_smul]), one_smul]
   obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U g⁻¹
   rw [hu, map_mul, mul_apply_eq_comp]

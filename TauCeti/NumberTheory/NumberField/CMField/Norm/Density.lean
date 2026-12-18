@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele
+public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.NumberTheory.NumberField.Countable

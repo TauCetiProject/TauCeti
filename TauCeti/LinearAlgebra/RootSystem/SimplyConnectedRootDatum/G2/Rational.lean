@@ -69,6 +69,12 @@ theorem castAdd_g2PositiveRootEquiv (ht : G2.Valid)
     Fin.castAdd 6 (g2PositiveRootEquiv ht γ) = γ.val :=
   Fin.ext (g2PositiveRootEquiv_apply_val ht γ)
 
+/-- The positive G₂ root at a table index `k` is the root at index `k` of the full root table. -/
+@[simp]
+theorem g2PositiveRootEquiv_symm_apply_val (ht : G2.Valid) (k : Fin 6) :
+    ((g2PositiveRootEquiv ht).symm k).val = Fin.castAdd 6 k := by
+  rw [← castAdd_g2PositiveRootEquiv, Equiv.apply_symm_apply]
+
 /-- **Negative roots of `G₂`.** The root at index `6 + l` of the native root table is the negative
 of the root at index `l`, by `TauCeti.DynkinType.g2Root_addNat`. -/
 theorem root_natAdd_g2 (ht : G2.Valid) (l : Fin 6) :

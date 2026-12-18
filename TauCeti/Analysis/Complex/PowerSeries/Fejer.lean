@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Complex.Polynomial.Fejer

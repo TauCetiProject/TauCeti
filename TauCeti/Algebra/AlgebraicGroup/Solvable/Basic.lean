@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Solvable
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product
-public import TauCeti.GroupTheory.Solvable
+public import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # Geometric solvability of affine groups

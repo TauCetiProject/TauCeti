@@ -41,6 +41,8 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
   `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`;
   a positive Riemann form is nondegenerate
   (`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`).
+* `TauCeti.AppellHumbertData.IsPositive.torusChar_eq_one_iff`: for a positive datum the character
+  `TauCeti.AppellHumbertData.torusChar l` of `V ⧸ L` is trivial only for `l = 0`.
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
 * `TauCeti.AppellHumbertData.complexBilinearPart`, `TauCeti.AppellHumbertData.hermitianPart`: the
   complex bilinear part of `B` and the rest.
@@ -287,6 +289,23 @@ theorem IsAmpleType.sub {D D' : AppellHumbertData L} (hD : D.IsAmpleType) (hD' :
 theorem IsPositive.nondegenerate (hD : D.IsPositive) : D.riemannForm.Nondegenerate := by
   rw [riemannForm_eq_form_riemannForm]
   exact (isPositive_iff_hasPositiveRiemannForm.mp hD).nondegenerate
+
+/-- For a positive datum, the character `D.torusChar l` is trivial only for `l = 0`: otherwise it
+takes the value `-1` at a point `g` with `E (l, g) = 1 / 2`. -/
+theorem IsPositive.torusChar_eq_one_iff (hD : D.IsPositive) {l : L} :
+    D.torusChar l = 1 ↔ l = 0 := by
+  refine ⟨fun hl ↦ ?_, by rintro rfl; ext q; induction q using QuotientAddGroup.induction_on; simp⟩
+  by_contra hl0
+  obtain ⟨v, hv⟩ : ∃ v, D.riemannForm l v ≠ 0 := by
+    by_contra! hzero
+    exact hl0 (Subtype.ext (hD.nondegenerate.1 _ hzero))
+  have hg : 2 * π * D.riemannForm l ((2 * D.riemannForm l v)⁻¹ • v) = π := by
+    rw [map_smul, smul_eq_mul]
+    field_simp
+  have h1 := congrArg (fun χ : AddChar (V ⧸ L.toAddSubgroup) Circle ↦
+    (χ ((2 * D.riemannForm l v)⁻¹ • v : V) : ℂ)) hl
+  simp only [torusChar_mk, one_apply, Circle.coe_one, Circle.coe_exp, hg, exp_pi_mul_I] at h1
+  norm_num at h1
 
 /-! ### The parts of the form -/
 

@@ -227,11 +227,11 @@ variable (F : Type u) [Field F]
 @[simp]
 theorem ker_dualNumberProj :
     LinearMap.ker (dualNumberProj F).hom = IsLocalRing.maximalIdeal (DualNumber F) := by
-  have hmax : (RingHom.ker (fstHom F F F)).IsMaximal :=
+  have hmax : (RingHom.ker (fstHom F F F : DualNumber F →+* F)).IsMaximal :=
     RingHom.ker_isMaximal_of_surjective _ fun x ↦ ⟨inl x, fst_inl F x⟩
   rw [← IsLocalRing.eq_maximalIdeal hmax]
   ext x
-  rw [LinearMap.mem_ker, RingHom.mem_ker, dualNumberProj_apply, fstHom_apply]
+  rw [LinearMap.mem_ker, RingHom.mem_ker, dualNumberProj_apply, RingHom.coe_coe, fstHom_apply]
   -- the zero of `F[ε]/(ε)` is the zero of `F` only up to unfolding the restriction of scalars
   exact Iff.rfl
 
@@ -393,6 +393,16 @@ theorem dualNumberResidueToFree_injective :
     Function.Injective (dualNumberResidueToFree k) :=
   fun x y h ↦ (dualNumberResidueEquiv k).injective <| inr_injective <| by
     rwa [dualNumberResidueToFree_apply, dualNumberResidueToFree_apply] at h
+
+/-- The sequence `0 ⟶ k[ε]/(ε) --ε--> k[ε] ⟶ k[ε]/(ε) ⟶ 0` is exact in the middle. -/
+theorem exact_dualNumberResidueToFree_dualNumberProj :
+    Function.Exact (dualNumberResidueToFree k) (dualNumberProj k).hom := fun y ↦ by
+  rw [← LinearMap.mem_ker, mem_ker_dualNumberProj_iff]
+  refine ⟨fun hy ↦ ⟨(dualNumberResidueEquiv k).symm (snd y), ?_⟩, ?_⟩
+  · rw [dualNumberResidueToFree_apply, LinearEquiv.apply_symm_apply]
+    exact ext (by rw [fst_inr, hy]) (snd_inr k _)
+  · rintro ⟨x, rfl⟩
+    rw [dualNumberResidueToFree_apply, fst_inr]
 
 /-- A linear map from the residue module to the dual numbers takes values in `ε k[ε]`. -/
 theorem fst_homDualNumberResidue_eq_zero

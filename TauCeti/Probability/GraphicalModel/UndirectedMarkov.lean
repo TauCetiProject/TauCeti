@@ -105,6 +105,23 @@ theorem isLocalMarkov_def [DecidableRel G.Adj] : G.IsLocalMarkov p ↔
     ∀ v, CondIndep p {v} (insert v (G.neighborFinset v))ᶜ (G.neighborFinset v) :=
   Iff.rfl
 
+/-- The finite local Markov property as the margin identity
+`p(x_∂i) p(x) = p(x_{i ∪ ∂i}) p(x_{-i})`, including at zero margins. -/
+theorem isLocalMarkov_iff_margin [DecidableRel G.Adj] : G.IsLocalMarkov p ↔ ∀ i x,
+    margin p (G.neighborFinset i) x * p x =
+      margin p (insert i (G.neighborFinset i)) x * margin p (univ.erase i) x := by
+  have hsets (i : V) :
+      insert i (insert i (G.neighborFinset i))ᶜ ∪ G.neighborFinset i = univ ∧
+      (insert i (G.neighborFinset i))ᶜ ∪ G.neighborFinset i = univ.erase i := by
+    constructor <;> ext j <;> simp only [mem_union, mem_compl, mem_insert,
+      mem_univ, mem_erase, SimpleGraph.mem_neighborFinset]
+    · tauto
+    · by_cases hji : j = i
+      · subst j; simp
+      · tauto
+  simp only [isLocalMarkov_def, condIndep_iff, singleton_union, (hsets _).1, (hsets _).2,
+    margin_univ]
+
 theorem isGlobalMarkov_def : G.IsGlobalMarkov p ↔
     ∀ ⦃A B S : Finset V⦄, G.IsVertexSetSeparator S A B → CondIndep p A B S :=
   Iff.rfl

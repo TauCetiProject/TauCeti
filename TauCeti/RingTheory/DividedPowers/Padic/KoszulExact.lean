@@ -34,7 +34,7 @@ The argument has three parts:
 1. **Taylor expansion for divided powers** (`IsSMulRegular.exists_dividedPower_taylor`): since `p`
    and `t - v` lie in `TauCeti.factorialDvdPowIdeal`, the polynomial `((t - v) + p X) ^ (n + 1)` is
    divisible by `(n + 1)!` in `E[X]`. Evaluating the quotient polynomial at `0` and at `-q v / p`
-   via `Polynomial.binomExpansion` yields `γ (y (n + 1)) = y (n + 1) - q v (y n + p w)`.
+   via `Polynomial.binom_expansion` yields `γ (y (n + 1)) = y (n + 1) - q v (y n + p w)`.
 2. **Shift and homotopy operators** (`IsSMulRegular.exists_dividedPowerLine_operators`): extending
    linear maps from the free `B`-module `T` along the completion bijection `j : T →ₗ[B] E`
    constructs a retraction `κ : E →ₗ[B] B` and endomorphisms `S, W, G : Module.End B E` satisfying
@@ -117,7 +117,7 @@ theorem _root_.IsSMulRegular.exists_dividedPower_taylor {E : Type*} [CommRing E]
       simpa [hγx] using congrArg γ (hy (n + 1))
     apply hreg
     linear_combination h₂ - h₁
-  obtain ⟨k, hk⟩ := P.binomExpansion 0 ((p : E) ^ 2 * z)
+  obtain ⟨k, hk⟩ := P.binom_expansion 0 ((p : E) ^ 2 * z)
   rw [zero_add, h_eval_pt, h_eval_zero, h_deriv_zero] at hk
   refine ⟨z * k, ?_⟩
   simp only [z] at hk ⊢

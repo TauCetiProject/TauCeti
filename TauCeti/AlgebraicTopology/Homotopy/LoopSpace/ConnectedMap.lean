@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.ConnectedMap
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Loop
+public import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 
 /-!
@@ -23,7 +24,10 @@ connectivity. Hence, as for fixed-interval loops, Moore loop maps lower connecti
 the double Moore loop map of an `(n + 2)`-connected map is `n`-connected
 (`ContinuousMap.IsNConnected.mooreLoopSpaceMap_map`). In particular the Moore loop map of a weak
 homotopy equivalence is a weak homotopy equivalence
-(`ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`).
+(`ContinuousMap.IsWeakHomotopyEquivalence.mooreLoopSpaceMap`), and so is the Moore loop map of the
+inclusion of a subspace containing the path component of the base point
+(`TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal`), although that inclusion need
+not be a weak homotopy equivalence.
 
 Through the comparison of `n`-connected maps with singular homology, the double Moore loop map
 `ΩᴹΩᴹf` of an `(n + 2)`-connected map induces isomorphisms `H_m(ΩᴹΩᴹX; R) ≅ H_m(ΩᴹΩᴹY; R)` for
@@ -38,6 +42,10 @@ double loop spaces of the fibre and of the total space have the same homology be
 
 * `TauCeti.MooreLoopSpace.isNConnected_map`: the Moore loop map is `n`-connected when `f` induces
   injections on `π_(k+1)` at `x` for `k < n` and surjections for `k ≤ n`.
+* `TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal`,
+  `TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_pathComponent`: the Moore loop map of the
+  inclusion of a subspace containing the path component of the base point, for instance of that
+  path component, is a weak homotopy equivalence.
 * `ContinuousMap.IsNConnected.mooreLoopSpaceMap`,
   `ContinuousMap.IsNConnected.mooreLoopSpaceMap_map`: the Moore loop map of an
   `(n + 1)`-connected map, and the double Moore loop map of an `(n + 2)`-connected map, are
@@ -76,6 +84,28 @@ theorem isNConnected_map (f : C(X, Y)) (hf : f x = y) {n : ℕ}
   ((homotopyEquivPath x).isWeakHomotopyEquivalence.isNConnected_iff_of_comp_eq
     (homotopyEquivPath y).isWeakHomotopyEquivalence (homotopyEquivPath_comp_map f hf)).1
       (f.isNConnected_loopMap hf hinj hsurj)
+
+/-- **Moore loops in a subspace containing a path component.** If a subspace `S` contains the path
+component of a point `x ∈ S`, the Moore loop map `MooreLoopSpace S x → MooreLoopSpace X x` of the
+inclusion is a weak homotopy equivalence: the inclusion is bijective on every homotopy group
+`π_(k+1)` at `x` (`HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset`). -/
+theorem isWeakHomotopyEquivalence_map_subtypeVal {S : Set X} {x : S} {x' : X}
+    (hS : pathComponent (x : X) ⊆ S) (hx : (x : X) = x') :
+    (map ⟨Subtype.val, continuous_subtypeVal⟩ hx).toContinuousMap.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun _ ↦
+    isNConnected_map _ hx
+      (fun _ _ ↦ (HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset hS hx).1)
+      (fun _ _ ↦ (HomotopyGroup.bijective_map_subtypeVal_of_pathComponent_subset hS hx).2)
+
+variable (x) in
+/-- **Moore loops in the path component of the base point.** The Moore loop map of the inclusion
+`pathComponent x → X`, at `x`, is a weak homotopy equivalence, although the inclusion itself is not
+one when `X` is not path connected. -/
+theorem isWeakHomotopyEquivalence_map_pathComponent :
+    (map (x := ⟨x, mem_pathComponent_self x⟩)
+      (⟨Subtype.val, continuous_subtypeVal⟩ : C(pathComponent x, X))
+      rfl).toContinuousMap.IsWeakHomotopyEquivalence :=
+  isWeakHomotopyEquivalence_map_subtypeVal subset_rfl rfl
 
 end TauCeti.MooreLoopSpace
 

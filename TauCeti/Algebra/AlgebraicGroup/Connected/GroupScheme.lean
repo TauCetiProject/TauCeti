@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
-public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Connected
@@ -17,7 +17,7 @@ import Mathlib.RingTheory.LocalProperties.Reduced
 /-!
 # The identity-component affine group scheme
 
-Let `H` be a finite-type commutative Hopf algebra over an algebraically closed field.  The ideal
+Let `H` be a finite-type commutative Hopf algebra over a field.  The ideal
 cutting out the connected component of the counit point is a Hopf ideal.  This file takes its
 quotient Hopf algebra and packages the corresponding Hopf spectrum as the identity-component
 affine group scheme `G⁰`.
@@ -27,9 +27,9 @@ augmentation point in `Spec H`.  The morphism `G⁰ ⟶ G` is the closed immersi
 quotient coordinate map.  On rational points its image consists exactly of the points whose
 kernel belongs to the augmentation point's connected component.
 
-The identity component is geometrically connected: over the algebraically closed ground field,
-ordinary connectedness is already geometric connectedness. This provides the connectedness
-hypothesis used when testing identity components of closed subgroups against a geometric radical.
+The identity component is geometrically connected: its spectrum is connected and the counit is
+a rational point. This provides the connectedness hypothesis used when testing identity components
+of closed subgroups against a geometric radical.
 
 ## Main declarations
 
@@ -67,7 +67,7 @@ namespace TauCeti.FiniteTypeCommHopfAlgCat
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- The finite-type coordinate Hopf algebra of the identity component.
 
@@ -159,13 +159,12 @@ instance isReduced_identityComponent (H : FiniteTypeCommHopfAlgCat.{u, u} k) [Is
     (PrimeSpectrum.connectedComponentIdempotent (R := H) (Bialgebra.augmentationPoint k H)))
     (identityComponent H) ‹IsReduced H›
 
-/-- The identity component of a finite-type affine group over an algebraically closed field is
-geometrically connected, even when the group is not smooth. -/
+/-- The identity component of a finite-type affine group over a field is geometrically connected,
+even when the group is not smooth: the counit is a rational point of its connected spectrum. -/
 theorem geometricallyConnected_identityComponent
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     geometricallyConnectedCommHopfAlgProperty k (identityComponent H).obj :=
-  (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k
-    (identityComponent H).obj).mpr inferInstance
+  geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k (identityComponent H).obj
 
 /-- The identity-component affine group scheme represented by `identityComponent H`. -/
 noncomputable def identityComponentSpec

@@ -43,9 +43,16 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasWeakSheafify J (Type v)] [HasSheafify J AddCommGrpCat.{v}]
-  [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
-variable (S : J.MayerVietorisSquare) (F : Sheaf J AddCommGrpCat.{v})
+variable (S : J.MayerVietorisSquare)
+
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] (F : Sheaf J AddCommGrpCat.{v})
+
+/-- The Mayer–Vietoris connecting map precomposes with the extension class of the cover. -/
+lemma δ_apply (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (x : F.H' n₀ S.X₁) :
+    S.δ F n₀ n₁ h x = S.shortComplex_shortExact.extClass.comp x
+      ((Nat.add_comm 1 n₀).trans h) :=
+  (rfl)
 
 /-- If the degree `n₁` cohomology of `F` vanishes on `S.X₂` and on `S.X₃`, then the connecting map
 `Hⁿ⁰(S.X₁) ⟶ Hⁿ¹(S.X₄)` is an epimorphism. -/

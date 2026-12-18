@@ -1,0 +1,273 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.GCDMonoid.Finset
+public import Mathlib.Data.Nat.Factorization.Defs
+public import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.BigOperators.ModEq
+import Mathlib.Algebra.BigOperators.Ring.Nat
+import Mathlib.Data.Nat.Factorization.Induction
+import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.RingTheory.LocalRing.Basic
+
+/-!
+# Elements of `ZMod n` with prescribed orders and sum zero
+
+Let `n ≠ 0` and let `m : ι → ℕ` be a finite family with `lcm` equal to `M`. Elements `x_j` of
+`ZMod n` of additive orders `m_j` with `∑ x_j = 0` exist exactly when
+
+1. `M ∣ n`;
+2. the `lcm` of the `m_j` with any one index left out is still `M`;
+3. if `M` is even, the number of `m_j` divisible by the largest power of `2` that divides `M` is
+   even.
+
+This is the arithmetic content of Harvey's criterion for the signatures of cyclic group actions
+on compact Riemann surfaces: for an abelian group the product relation of a generating vector
+says that its branch entries sum to `0`.
+
+The second condition holds for any family with sum `0` in an additive commutative monoid
+(`TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`). For the third, multiply the
+relation by `M / 2`: the members whose order contains the full power of `2` in `M` go to the
+unique element of order `2`, and the others go to `0`. For the converse, write
+`x_j = (n / m_j) u_j` with `u_j` prime to `m_j`.
+The condition `M ∣ ∑ (M / m_j) u_j` is solved modulo each prime power dividing `M` in the local
+ring `ZMod (p ^ k)`, where at least two of the weights `M / m_j` are units, and the solutions are
+combined with the Chinese remainder theorem.
+
+## Main statements
+
+* `ZMod.exists_addOrderOf_eq_and_sum_eq_zero_iff`: the existence criterion above, for `n ≠ 0`.
+
+## References
+
+* W. J. Harvey, *Cyclic groups of automorphisms of a compact Riemann surface*, Quart. J. Math.
+  Oxford (2) 17 (1966), 86–97, Theorem 4.
+-/
+
+public section
+
+open Finset
+
+/-! ### Elements of `ZMod n` with prescribed orders and sum zero -/
+
+section Family
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ι → ℕ}
+
+omit [DecidableEq ι] in
+/-- If `p` divides `M = lcm m ≠ 0` and every member of `s` misses the full power of `p` in `M`,
+then the `lcm` over `s` is not `M`. -/
+private theorem lcm_ne_of_forall_not_ordProj_dvd {p : ℕ} (hp : p.Prime)
+    (hM : univ.lcm m ≠ 0) (hpM : p ∣ univ.lcm m) {s : Finset ι}
+    (hs : ∀ j ∈ s, ¬p ^ (univ.lcm m).factorization p ∣ m j) : s.lcm m ≠ univ.lcm m := by
+  intro h
+  have hdvd : s.lcm m ∣ univ.lcm m / p := Finset.lcm_dvd fun j hj =>
+    (hp.dvd_div_prime_iff_not_ordProj_dvd hM hpM (dvd_lcm (mem_univ j))).2 (hs j hj)
+  rw [h] at hdvd
+  have hpos : 0 < univ.lcm m / p := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hM) hpM) hp.pos
+  exact absurd (Nat.le_of_dvd hpos hdvd) (not_le.2 (Nat.div_lt_self (Nat.pos_of_ne_zero hM)
+    hp.one_lt))
+
+/-- If the `lcm` of the `m_j` with any one index left out is `M ≠ 0` and the prime `p` divides
+`M`, then at least two of the `m_j` contain the full power of `p` in `M`. -/
+private theorem exists_ne_ordProj_dvd (h2 : ∀ j, (univ.erase j).lcm m = univ.lcm m)
+    (hM : univ.lcm m ≠ 0) {p : ℕ} (hp : p.Prime) (hpM : p ∣ univ.lcm m) :
+    ∃ i j, i ≠ j ∧ p ^ (univ.lcm m).factorization p ∣ m i ∧
+      p ^ (univ.lcm m).factorization p ∣ m j := by
+  by_contra! H
+  obtain ⟨i, hi⟩ : ∃ i, p ^ (univ.lcm m).factorization p ∣ m i := by
+    by_contra! H'
+    exact lcm_ne_of_forall_not_ordProj_dvd hp hM hpM (fun j _ => H' j) rfl
+  refine lcm_ne_of_forall_not_ordProj_dvd hp hM hpM (fun j hj => ?_) (h2 i)
+  exact H i j (Ne.symm (mem_erase.1 hj).1) hi
+
+/-- The parity input for `p = 2`: if the number of `m_j` containing the full power of `2` in
+`M = lcm m` is even, then, leaving out two of them, the cofactors `M / m_j` have an even sum. -/
+private theorem even_sum_div_erase_erase (hM : univ.lcm m ≠ 0)
+    (h4 : Even #{j | 2 ^ (univ.lcm m).factorization 2 ∣ m j}) {i j : ι} (hij : i ≠ j)
+    (hi : 2 ^ (univ.lcm m).factorization 2 ∣ m i)
+    (hj : 2 ^ (univ.lcm m).factorization 2 ∣ m j) :
+    Even (∑ k ∈ (univ.erase i).erase j, univ.lcm m / m k) := by
+  have hodd : ∀ k, Odd (univ.lcm m / m k) ↔ 2 ^ (univ.lcm m).factorization 2 ∣ m k := fun k => by
+    rw [← Nat.not_even_iff_odd, even_iff_two_dvd]
+    exact (Nat.prime_two.dvd_div_iff_not_ordProj_dvd hM (dvd_lcm (mem_univ k))).not_left
+  rw [even_sum_iff_even_card_odd]
+  set T : Finset ι := {j | 2 ^ (univ.lcm m).factorization 2 ∣ m j}
+  have hiT : i ∈ T := by simpa [T] using hi
+  have hjT : j ∈ T.erase i := mem_erase.2 ⟨hij.symm, by simpa [T] using hj⟩
+  have hfilt : ({k ∈ (univ.erase i).erase j | Odd (univ.lcm m / m k)} : Finset ι) =
+      (T.erase i).erase j := by
+    ext k
+    simp only [mem_filter, mem_erase, mem_univ, hodd, T]
+    tauto
+  have h1 := card_pos.2 ⟨j, hjT⟩
+  rw [card_erase_of_mem hiT] at h1
+  rw [hfilt, card_erase_of_mem hjT, card_erase_of_mem hiT]
+  obtain ⟨t, ht⟩ := h4
+  exact ⟨t - 1, by omega⟩
+
+/-- The prime power step of the sufficiency: modulo a power `p ^ k` dividing `M = lcm m`,
+coefficients prime to `p` solve `∑ (M / m_j) u_j ≡ 0`. -/
+private theorem exists_coprime_prime_pow_dvd_sum (h2 : ∀ j, (univ.erase j).lcm m = univ.lcm m)
+    (h4 : 2 ∣ univ.lcm m → Even #{j | 2 ^ (univ.lcm m).factorization 2 ∣ m j})
+    (hM : univ.lcm m ≠ 0) {p k : ℕ} (hp : p.Prime) (hk : 0 < k) (hpk : p ^ k ∣ univ.lcm m) :
+    ∃ u : ι → ℕ, (∀ j, (u j).Coprime (p ^ k)) ∧ p ^ k ∣ ∑ j, univ.lcm m / m j * u j := by
+  have : Fact p.Prime := ⟨hp⟩
+  have : NeZero k := ⟨hk.ne'⟩
+  have hpM : p ∣ univ.lcm m := (dvd_pow_self p hk.ne').trans hpk
+  obtain ⟨i, j, hij, hi, hj⟩ := exists_ne_ordProj_dvd h2 hM hp hpM
+  have hunit : ∀ l, p ^ (univ.lcm m).factorization p ∣ m l →
+      IsUnit ((univ.lcm m / m l : ℕ) : ZMod (p ^ k)) := fun l hl =>
+    (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk).2
+      fun hd => (hp.dvd_div_iff_not_ordProj_dvd hM (dvd_lcm (mem_univ l))).1 hd hl
+  have h : IsUnit (2 : ZMod (p ^ k)) ∨
+      ¬IsUnit (∑ l ∈ (univ.erase i).erase j, ((univ.lcm m / m l : ℕ) : ZMod (p ^ k))) := by
+    by_cases hp2 : p = 2
+    · subst hp2
+      right
+      rw [← Nat.cast_sum, ZMod.isUnit_natCast_iff_not_dvd_pow hp hk, not_not, ← even_iff_two_dvd]
+      exact even_sum_div_erase_erase hM (h4 hpM) hij hi hj
+    · left
+      exact_mod_cast (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk (a := 2)).2 fun h =>
+        hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 h)
+  obtain ⟨u, hu, hsum⟩ :=
+    TauCeti.IsLocalRing.exists_isUnit_sum_mul_eq_zero _ hij (hunit i hi) (hunit j hj) h
+  refine ⟨fun l => (u l).val, fun l => ?_, ?_⟩
+  · rw [← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+    exact hu l
+  · rw [← ZMod.natCast_eq_zero_iff]
+    simpa only [Nat.cast_sum, Nat.cast_mul, ZMod.natCast_zmod_val] using hsum
+
+omit [DecidableEq ι] in
+/-- The Chinese remainder step of the sufficiency: solutions modulo coprime `a` and `b` combine to
+a solution modulo `a * b`. -/
+private theorem exists_coprime_mul_dvd_sum {w : ι → ℕ} {a b : ℕ} (hab : a.Coprime b)
+    (ha : ∃ u : ι → ℕ, (∀ j, (u j).Coprime (a.gcd (m j))) ∧ a ∣ ∑ j, w j * u j)
+    (hb : ∃ u : ι → ℕ, (∀ j, (u j).Coprime (b.gcd (m j))) ∧ b ∣ ∑ j, w j * u j) :
+    ∃ u : ι → ℕ, (∀ j, (u j).Coprime ((a * b).gcd (m j))) ∧ a * b ∣ ∑ j, w j * u j := by
+  obtain ⟨u, hu, hau⟩ := ha
+  obtain ⟨v, hv, hbv⟩ := hb
+  let x : ι → ℕ := fun j => Nat.chineseRemainder hab (u j) (v j)
+  have hx : ∀ j, x j ≡ u j [MOD a] ∧ x j ≡ v j [MOD b] := fun j =>
+    (Nat.chineseRemainder hab (u j) (v j)).property
+  refine ⟨x, fun j => ?_, hab.mul_dvd_of_dvd_of_dvd ?_ ?_⟩
+  · refine Nat.Coprime.coprime_dvd_right (m := a.gcd (m j) * b.gcd (m j)) ?_
+      (Nat.Coprime.mul_right ?_ ?_)
+    · rw [Nat.gcd_comm, Nat.gcd_comm a, Nat.gcd_comm b]
+      exact (hab.gcd_mul (m j)).dvd
+    · exact ((hx j).1.of_dvd (Nat.gcd_dvd_left _ _)).gcd_eq.trans (hu j)
+    · exact ((hx j).2.of_dvd (Nat.gcd_dvd_left _ _)).gcd_eq.trans (hv j)
+  · exact (Nat.modEq_zero_iff_dvd.1 ((Nat.ModEq.sum fun j _ =>
+      ((hx j).1.mul_left (w j))).trans (Nat.modEq_zero_iff_dvd.2 hau)))
+  · exact (Nat.modEq_zero_iff_dvd.1 ((Nat.ModEq.sum fun j _ =>
+      ((hx j).2.mul_left (w j))).trans (Nat.modEq_zero_iff_dvd.2 hbv)))
+
+/-- Under Harvey's conditions 2 and 4 there are coefficients `u_j` prime to `m_j` with
+`M ∣ ∑ (M / m_j) u_j`, where `M = lcm m ≠ 0`. -/
+private theorem exists_coprime_dvd_sum (h2 : ∀ j, (univ.erase j).lcm m = univ.lcm m)
+    (h4 : 2 ∣ univ.lcm m → Even #{j | 2 ^ (univ.lcm m).factorization 2 ∣ m j})
+    (hM : univ.lcm m ≠ 0) :
+    ∃ u : ι → ℕ, (∀ j, (u j).Coprime (m j)) ∧ univ.lcm m ∣ ∑ j, univ.lcm m / m j * u j := by
+  suffices H : ∀ K, K ∣ univ.lcm m → ∃ u : ι → ℕ, (∀ j, (u j).Coprime (K.gcd (m j))) ∧
+      K ∣ ∑ j, univ.lcm m / m j * u j by
+    obtain ⟨u, hu, hd⟩ := H _ dvd_rfl
+    refine ⟨u, fun j => ?_, hd⟩
+    have := hu j
+    rwa [Nat.gcd_eq_right (dvd_lcm (mem_univ j))] at this
+  intro K
+  induction K using Nat.recOnPosPrimePosCoprime with
+  | prime_pow p k hp hk =>
+    intro hK
+    obtain ⟨u, hu, hd⟩ := exists_coprime_prime_pow_dvd_sum h2 h4 hM hp hk hK
+    exact ⟨u, fun j => (hu j).coprime_dvd_right (Nat.gcd_dvd_left _ _), hd⟩
+  | zero => exact fun hK => absurd (Nat.eq_zero_of_zero_dvd hK) hM
+  | one => exact fun _ => ⟨0, by simp, one_dvd _⟩
+  | coprime a b _ _ hab iha ihb =>
+    exact fun hK => exists_coprime_mul_dvd_sum hab (iha (dvd_of_mul_right_dvd hK))
+      (ihb (dvd_of_mul_left_dvd hK))
+
+end Family
+
+namespace ZMod
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ} {m : ι → ℕ}
+
+omit [DecidableEq ι] in
+/-- Harvey's parity condition is necessary: if elements `x_j` of `ZMod n` of orders `m_j` sum to
+`0` and `M = lcm m` is even, then the number of `m_j` containing the full power of `2` in `M` is
+even. -/
+private theorem even_card_of_sum_eq_zero [NeZero n] {x : ι → ZMod n}
+    (hx : ∀ j, addOrderOf (x j) = m j) (hs : ∑ j, x j = 0) (hM : univ.lcm m ≠ 0)
+    (h2 : 2 ∣ univ.lcm m) : Even #{j | 2 ^ (univ.lcm m).factorization 2 ∣ m j} := by
+  set M := univ.lcm m
+  set T : Finset ι := {j | 2 ^ M.factorization 2 ∣ m j}
+  have hval : ∀ y : ZMod n, y ≠ 0 → 2 • y = 0 → 2 * y.val = n := fun y hy h =>
+    ((ZMod.neg_eq_self_iff y).1 (neg_eq_iff_add_eq_zero.2 (by rwa [two_nsmul] at h))).resolve_left
+      hy
+  have hy : ∀ j, (M / 2) • x j = 0 ↔ j ∉ T := fun j => by
+    rw [← addOrderOf_dvd_iff_nsmul_eq_zero, hx j]
+    simp only [T, mem_filter, mem_univ, true_and]
+    exact Nat.prime_two.dvd_div_prime_iff_not_ordProj_dvd hM h2 (dvd_lcm (mem_univ j))
+  have h2y : ∀ j, 2 • (M / 2) • x j = 0 := fun j => by
+    rw [smul_smul, Nat.mul_div_cancel' h2, ← addOrderOf_dvd_iff_nsmul_eq_zero, hx j]
+    exact dvd_lcm (mem_univ j)
+  have hsT : ∑ j ∈ T, (M / 2) • x j = 0 := by
+    rw [sum_subset (subset_univ T) fun j _ hj => (hy j).2 hj, ← smul_sum, hs, smul_zero]
+  rcases T.eq_empty_or_nonempty with hTe | ⟨i, hi⟩
+  · rw [hTe, card_empty]
+    exact ⟨0, rfl⟩
+  have hiy : (M / 2) • x i ≠ 0 := fun h => (hy i).1 h hi
+  have hconst : ∀ j ∈ T, (M / 2) • x j = (M / 2) • x i := fun j hj => by
+    refine ZMod.val_injective n (Nat.eq_of_mul_eq_mul_left two_pos ?_)
+    rw [hval _ (fun h => (hy j).1 h hj) (h2y j), hval _ hiy (h2y i)]
+  rw [sum_congr rfl hconst, sum_const] at hsT
+  rw [even_iff_two_dvd, ← addOrderOf_eq_prime (h2y i) hiy]
+  exact addOrderOf_dvd_of_nsmul_eq_zero hsT
+
+/-- For `n ≠ 0`, elements of `ZMod n` with prescribed orders `m_j` and sum `0` exist exactly when
+the `lcm` `M` of the `m_j` divides `n`, the `lcm` of the `m_j` with any one index left out is `M`,
+and, if `M` is even, the number of `m_j` divisible by the largest power of `2` that divides `M` is
+even. -/
+theorem exists_addOrderOf_eq_and_sum_eq_zero_iff [NeZero n] :
+    (∃ x : ι → ZMod n, (∀ j, addOrderOf (x j) = m j) ∧ ∑ j, x j = 0) ↔
+      univ.lcm m ∣ n ∧ (∀ j, (univ.erase j).lcm m = univ.lcm m) ∧
+        (2 ∣ univ.lcm m → Even #{j | 2 ^ (univ.lcm m).factorization 2 ∣ m j}) := by
+  constructor
+  · rintro ⟨x, hx, hs⟩
+    have hm : m = fun j => addOrderOf (x j) := funext fun j => (hx j).symm
+    have hMn : univ.lcm m ∣ n := Finset.lcm_dvd fun j _ => by
+      rw [← hx j]
+      exact (addOrderOf_dvd_natCard (x j)).trans (Nat.card_zmod n).dvd
+    refine ⟨hMn, fun k => ?_,
+      even_card_of_sum_eq_zero hx hs fun h => NeZero.ne n (Nat.eq_zero_of_zero_dvd (h ▸ hMn))⟩
+    rw [hm]
+    exact TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero hs k
+  · rintro ⟨hMn, h2, h4⟩
+    have hM : univ.lcm m ≠ 0 := fun h => NeZero.ne n (Nat.eq_zero_of_zero_dvd (h ▸ hMn))
+    obtain ⟨u, hu, hd⟩ := exists_coprime_dvd_sum h2 h4 hM
+    have hmn : ∀ j, m j ∣ n := fun j => (dvd_lcm (mem_univ j)).trans hMn
+    refine ⟨fun j => ((n / m j * u j : ℕ) : ZMod n), fun j => ?_, ?_⟩
+    · have hg : n.gcd (n / m j * u j) = n / m j := by
+        calc n.gcd (n / m j * u j) = (n / m j * m j).gcd (n / m j * u j) := by
+              rw [Nat.div_mul_cancel (hmn j)]
+          _ = n / m j := by rw [Nat.gcd_mul_left, (hu j).symm.gcd_eq_one, mul_one]
+      rw [ZMod.addOrderOf_coe _ (NeZero.ne n), hg, Nat.div_div_self (hmn j) (NeZero.ne n)]
+    · rw [← Nat.cast_sum, ZMod.natCast_eq_zero_iff]
+      have hsplit : ∀ j, n / m j * u j = n / univ.lcm m * (univ.lcm m / m j * u j) := fun j => by
+        have hprod : n / univ.lcm m * (univ.lcm m / m j) * m j = n := by
+          rw [mul_assoc, Nat.div_mul_cancel (dvd_lcm (mem_univ j)), Nat.div_mul_cancel hMn]
+        rw [← mul_assoc]
+        congr 1
+        nth_rw 1 [← hprod]
+        exact Nat.mul_div_cancel _ (Nat.pos_of_dvd_of_pos (hmn j) (NeZero.pos n))
+      simp_rw [hsplit, ← mul_sum]
+      conv_lhs => rw [← Nat.div_mul_cancel hMn]
+      exact Nat.mul_dvd_mul_left _ hd
+
+end ZMod

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.WholeSpace
 public import TauCeti.Analysis.Holder.Bilinear
@@ -349,6 +349,27 @@ theorem euclideanZerothOrderCoeff_sub
       euclideanZerothOrderCoeff c - euclideanZerothOrderCoeff c' :=
   HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun y ↦ by
     simp [HolderSpace.sub_apply, sub_mul]
+
+/-- The second-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanSecondOrderCoeff_zero :
+    euclideanSecondOrderCoeff
+      (0 : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ) = 0 :=
+  HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun H ↦ by simp
+
+/-- The first-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanFirstOrderCoeff_zero :
+    euclideanFirstOrderCoeff (0 : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ) =
+      0 :=
+  HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun v ↦ by simp
+
+omit [DecidableEq ι] in
+/-- The zeroth-order coefficient field of the zero coefficient vanishes. -/
+@[simp]
+theorem euclideanZerothOrderCoeff_zero :
+    euclideanZerothOrderCoeff (0 : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ) = 0 :=
+  HolderSpace.ext fun p ↦ ContinuousLinearMap.ext fun y ↦ by simp
 
 /-- The parabolic operator `P u = ∂ₜu - aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u` on `ℝⁿ = EuclideanSpace ℝ ι`
 with scalar coefficients `aⁱʲ`, `bⁱ`, `c` in `C_b^{α,α/2}`, as a continuous linear map from

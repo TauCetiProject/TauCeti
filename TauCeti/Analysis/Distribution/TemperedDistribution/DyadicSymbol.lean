@@ -84,7 +84,7 @@ private theorem hasTemperateGrowth_and_exists_norm_iteratedFDeriv_besselSymbol_l
       ∃ W, ∀ i ≤ finrank ℝ E + 1, ∀ ξ : E,
         ‖iteratedFDeriv ℝ i (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) ξ‖ ≤
           W * (1 + ‖ξ‖ ^ 2) ^ ((s - i) / 2) :=
-  ⟨Complex.ofRealCLM.hasTemperateGrowth.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _),
+  ⟨TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _,
     TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_one_add_norm_sq_rpow fun i _ ↦
       TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le s i⟩
 

@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
+import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Semisimple points of a Hopf algebra
@@ -33,6 +35,8 @@ invariant under conjugation.
   comodule.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_iff_forall_isSemisimple_endOfPoint`: the equivalent
   formulation using the underlying comodule action endomorphisms.
+* `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint`: over a projective Hopf
+  algebra, a semisimple point acts semisimply on the scalar extension of every comodule.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_basePointsRepresentation`: a semisimple
   base-valued point acts semisimply on every finite-dimensional comodule.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.inv`, `.mul_of_commute`, and `.zpow`: closure under
@@ -190,6 +194,18 @@ theorem isSemisimplePoint_iff_forall_isSemisimple_endOfPoint
   · intro h M
     exact (isSemisimple_pointAction_iff_endOfPoint g M).mpr (h M)
 
+/-- A semisimple point of a Hopf algebra that is projective as a module acts semisimply on the
+scalar extension of every comodule, not only of the finitely generated ones: the comodule is the
+union of its finitely generated subcomodules. -/
+theorem IsSemisimplePoint.isSemisimple_endOfPoint [Module.Projective k H]
+    {g : WithConv (H →ₐ[k] K)} (hg : IsSemisimplePoint g) (M : Type u) [AddCommMonoid M]
+    [Module k M] [Comodule k H M] :
+    Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) :=
+  Comodule.isSemisimple_endOfPoint_of_forall_finite g.ofConv fun N _ ↦
+    have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
+    (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
+      (FGComoduleCat.of (R := k) (C := H) N)
+
 /-- The action of a base-valued point on `k ⊗[k] M` is semisimple exactly when its action on the
 original comodule `M` is semisimple. -/
 theorem isSemisimple_endOfPoint_iff_basePointsRepresentation
@@ -249,12 +265,7 @@ theorem isSemisimplePoint_inv_iff (g : WithConv (H →ₐ[k] K)) :
 theorem IsSemisimplePoint.pow {g : WithConv (H →ₐ[k] K)}
     (hg : IsSemisimplePoint g) (n : ℕ) : IsSemisimplePoint (g ^ n) := by
   intro M
-  rw [map_pow]
-  have hpow :
-      LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g ^ n) =
-        LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g) ^ n :=
-    map_pow (LinearMap.GeneralLinearGroup.generalLinearEquiv K _).symm.toMonoidHom _ n
-  rw [hpow]
+  rw [map_pow, LinearMap.GeneralLinearGroup.ofLinearEquiv_pow]
   exact (hg M).pow n
 
 /-- Every integer power of a semisimple point is semisimple. -/

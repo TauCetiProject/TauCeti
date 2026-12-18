@@ -151,9 +151,8 @@ private theorem signedContinuationMapAt_zero_single_circleCosTwoMinCrit (hδ : 0
         a :=
   signedContinuationMapAt_single_of_signedContinuationMap_single (hmin i) a
 
-variable (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ R ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ R = 0)
+variable (h₀ : hX₀.IsMorseSmale)
+  (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
   {k k' m : Fin 2}
   (hΦmax : ∀ j, hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R
     (Finsupp.single (circleCosTwoMaxCrit δ r₀ j) 1) =
@@ -188,8 +187,8 @@ points by `k` from `f_{r₀}` to `f_{r₁}`, by `k'` from `f_{r₁}` to `f_{r₂
 `f_{r₀}` to `f_{r₂}`. Then the continuation morphism of `Θ` is the composite of those of `Φ` and
 `Ψ`. -/
 theorem signedContinuationHom_circleCosTwo_eq_comp (hδ : 0 < δ) (hm : m = k + k') :
-    signedContinuationHom hsq₀ hsq₂ hcommΘ =
-      signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ := by
+    signedContinuationHom h₀ h₂ hcommΘ =
+      signedContinuationHom h₀ h₁ hcommΦ ≫ signedContinuationHom h₁ h₂ hcommΨ := by
   subst hm
   refine signedMorseComplex_circleCosTwo_hom_ext hδ (fun i ↦ ?_) (fun j ↦ ?_)
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
@@ -215,9 +214,9 @@ theorem signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange (h�
     (hD₂ : ∀ i j : Fin 2, hX₂.signedMorseBoundaryCoeff 𝔬₂ (circleCosTwoMaxCrit δ r₂ j)
       (circleCosTwoMinCrit δ r₂ i) = if i = j then 1 else -1)
     (hm : m = k + k' + 1) :
-    signedContinuationHom hsq₀ hsq₂ hcommΘ =
-      signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ ≫
-        circleCosTwoExchange hδ hsq₂ hD₂ := by
+    signedContinuationHom h₀ h₂ hcommΘ =
+      signedContinuationHom h₀ h₁ hcommΦ ≫ signedContinuationHom h₁ h₂ hcommΨ ≫
+        circleCosTwoExchange R hf₂ hδ h₂ hD₂ := by
   subst hm
   refine signedMorseComplex_circleCosTwo_hom_ext hδ (fun i ↦ ?_) (fun j ↦ ?_)
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
@@ -243,8 +242,8 @@ not the composite of those of `Φ` and `Ψ`, which shifts them by `k + k'`: the 
 `p_0(r₀)` to different maxima of `f_{r₂}`. -/
 theorem signedContinuationHom_circleCosTwo_ne_comp [Nontrivial R] (hδ : 0 < δ)
     (hm : m = k + k' + 1) :
-    signedContinuationHom hsq₀ hsq₂ hcommΘ ≠
-      signedContinuationHom hsq₀ hsq₁ hcommΦ ≫ signedContinuationHom hsq₁ hsq₂ hcommΨ := by
+    signedContinuationHom h₀ h₂ hcommΘ ≠
+      signedContinuationHom h₀ h₁ hcommΦ ≫ signedContinuationHom h₁ h₂ hcommΨ := by
   subst hm
   intro h
   have h₁ := congrArg (fun F ↦ (F.f 1).hom (Finsupp.single
@@ -268,15 +267,15 @@ theorem homologyMap_signedContinuationHom_circleCosTwo_eq_comp (hδ : 0 < δ)
     (hD₂ : ∀ i j : Fin 2, hX₂.signedMorseBoundaryCoeff 𝔬₂ (circleCosTwoMaxCrit δ r₂ j)
       (circleCosTwoMinCrit δ r₂ i) = if i = j then 1 else -1)
     (n : ℕ) :
-    HomologicalComplex.homologyMap (signedContinuationHom hsq₀ hsq₂ hcommΘ) n =
-      HomologicalComplex.homologyMap (signedContinuationHom hsq₀ hsq₁ hcommΦ) n ≫
-        HomologicalComplex.homologyMap (signedContinuationHom hsq₁ hsq₂ hcommΨ) n := by
+    HomologicalComplex.homologyMap (signedContinuationHom h₀ h₂ hcommΘ) n =
+      HomologicalComplex.homologyMap (signedContinuationHom h₀ h₁ hcommΦ) n ≫
+        HomologicalComplex.homologyMap (signedContinuationHom h₁ h₂ hcommΨ) n := by
   rw [← HomologicalComplex.homologyMap_comp]
   have key : ∀ a b c : Fin 2, c = a + b ∨ c = a + b + 1 := by decide
   obtain hm | hm := key k k' m
-  · rw [signedContinuationHom_circleCosTwo_eq_comp hsq₀ hsq₁ hsq₂ hΦmax hΦmin hΨmax hΨmin hΘmax
+  · rw [signedContinuationHom_circleCosTwo_eq_comp h₀ h₁ h₂ hΦmax hΦmin hΨmax hΨmin hΘmax
       hΘmin hcommΦ hcommΨ hcommΘ hδ hm]
-  · rw [signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange hsq₀ hsq₁ hsq₂ hΦmax
+  · rw [signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange h₀ h₁ h₂ hΦmax
       hΦmin hΨmax hΨmin hΘmax hΘmin hcommΦ hcommΨ hcommΘ hδ hD₂ hm,
       HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp,
       homologyMap_circleCosTwoExchange, Category.comp_id, HomologicalComplex.homologyMap_comp]
@@ -400,16 +399,9 @@ theorem eventually_signedContinuationHom_concat_circleCosTwo {r₀ r₁ r₂ : �
       (circleCosTwoMaxCrit δ r₂ j) = 1)
     (hmin₂ : ∀ i, 𝔬₂.augmentationSign (circleCosTwoMinCrit δ r₂ i) = -1)
     {hf₀ : IsMorse 𝓘(ℝ) (circleCosTwo δ r₀)}
-    (hsq₀ : (hX.circleRotatedField_circleCosTwo r₀).signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ
-      (hX.circleRotatedField_circleCosTwo r₀).signedMorseBoundary 𝔬₀ hf₀ R = 0)
-    (hsq₁ : (hX.circleRotatedField_circleCosTwo r₁).signedMorseBoundary 𝔬₁
-        (isMorse_circleCosTwo hδ.ne' r₁) R ∘ₗ
-      (hX.circleRotatedField_circleCosTwo r₁).signedMorseBoundary 𝔬₁
-        (isMorse_circleCosTwo hδ.ne' r₁) R = 0)
-    (hsq₂ : (hX.circleRotatedField_circleCosTwo r₂).signedMorseBoundary 𝔬₂
-        (isMorse_circleCosTwo hδ.ne' r₂) R ∘ₗ
-      (hX.circleRotatedField_circleCosTwo r₂).signedMorseBoundary 𝔬₂
-        (isMorse_circleCosTwo hδ.ne' r₂) R = 0) :
+    (h₀ : (hX.circleRotatedField_circleCosTwo r₀).IsMorseSmale)
+    (h₁ : (hX.circleRotatedField_circleCosTwo r₁).IsMorseSmale)
+    (h₂ : (hX.circleRotatedField_circleCosTwo r₂).IsMorseSmale) :
     ∀ᶠ C in atTop, ∀ a₁ ≤ (intervalBaseTimeCoordinate (1 / 3) - 1) / C,
       ∀ b₁ ≥ (intervalBaseTimeCoordinate (2 / 3) + 1) / C,
       ∀ a₂ ≤ (intervalBaseTimeCoordinate (1 / 3) - 1) / C,
@@ -420,22 +412,24 @@ theorem eventually_signedContinuationHom_concat_circleCosTwo {r₀ r₁ r₂ : �
           signedContinuationHom (Φ := continuationTransition C
               (contMDiff_circleRotatingContinuationField hX.contMDiff
                 (by fun_prop : ContDiff ℝ ∞ fun t ↦
-                  r₀ + π / 3 * ρ (2 * t) + π / 3 * ρ (2 * t - 1)) C) a b) hsq₀ hsq₂ hcomm =
+                  r₀ + π / 3 * ρ (2 * t) + π / 3 * ρ (2 * t - 1)) C) a b)
+              (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₂) (hf₀ := hf₀) (hf₁ := isMorse_circleCosTwo hδ.ne' r₂) h₀ h₂
+              hcomm =
             signedContinuationHom (Φ := continuationTransition C
                 (contMDiff_circleRotatingContinuationField hX.contMDiff
                   (by fun_prop : ContDiff ℝ ∞ fun t ↦ r₀ + π / 3 * ρ t) C) a₁ b₁)
-                hsq₀ hsq₁ hcomm₁ ≫
+                (𝔬₁ := 𝔬₁) (hf₁ := isMorse_circleCosTwo hδ.ne' r₁) h₀ h₁ hcomm₁ ≫
               signedContinuationHom (Φ := continuationTransition C
                 (contMDiff_circleRotatingContinuationField hX.contMDiff
                   (by fun_prop : ContDiff ℝ ∞ fun t ↦ r₁ + π / 3 * ρ t) C) a₂ b₂)
-                hsq₁ hsq₂ hcomm₂ ≫
-              circleCosTwoExchange hδ hsq₂
+                h₁ h₂ hcomm₂ ≫
+              circleCosTwoExchange R (isMorse_circleCosTwo hδ.ne' r₂) hδ h₂
                 (signedMorseBoundaryCoeff_circleCosTwo_eq_ite hδ _ hmax₂ hmin₂) ∧
-          (Nontrivial R → signedContinuationHom hsq₀ hsq₂ hcomm ≠
-            signedContinuationHom hsq₀ hsq₁ hcomm₁ ≫ signedContinuationHom hsq₁ hsq₂ hcomm₂) ∧
-          ∀ n, HomologicalComplex.homologyMap (signedContinuationHom hsq₀ hsq₂ hcomm) n =
-            HomologicalComplex.homologyMap (signedContinuationHom hsq₀ hsq₁ hcomm₁) n ≫
-              HomologicalComplex.homologyMap (signedContinuationHom hsq₁ hsq₂ hcomm₂) n := by
+          (Nontrivial R → signedContinuationHom h₀ h₂ hcomm ≠
+            signedContinuationHom h₀ h₁ hcomm₁ ≫ signedContinuationHom h₁ h₂ hcomm₂) ∧
+          ∀ n, HomologicalComplex.homologyMap (signedContinuationHom h₀ h₂ hcomm) n =
+            HomologicalComplex.homologyMap (signedContinuationHom h₀ h₁ hcomm₁) n ≫
+              HomologicalComplex.homologyMap (signedContinuationHom h₁ h₂ hcomm₂) n := by
   have hD₀ := signedMorseBoundaryCoeff_circleCosTwo_eq_ite hδ _ hmax₀ hmin₀
   have hD₁ := signedMorseBoundaryCoeff_circleCosTwo_eq_ite hδ _ hmax₁ hmin₁
   have hD₂ := signedMorseBoundaryCoeff_circleCosTwo_eq_ite hδ _ hmax₂ hmin₂
@@ -456,11 +450,11 @@ theorem eventually_signedContinuationHom_concat_circleCosTwo {r₀ r₁ r₂ : �
   have hcomm := signedMorseBoundary_comp_signedContinuationMap_circleCosTwo (hf₀ := hf₀) hδ hD₀ hD₂
     hΘmax hΘmin
   exact ⟨hcomm₁, hcomm₂, hcomm,
-    signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange hsq₀ hsq₁ hsq₂ hΦmax hΦmin
+    signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange h₀ h₁ h₂ hΦmax hΦmin
       hΨmax hΨmin hΘmax hΘmin hcomm₁ hcomm₂ hcomm hδ hD₂ rfl,
-    fun _ ↦ signedContinuationHom_circleCosTwo_ne_comp hsq₀ hsq₁ hsq₂ hΦmax hΨmax hΘmax hcomm₁
+    fun _ ↦ signedContinuationHom_circleCosTwo_ne_comp h₀ h₁ h₂ hΦmax hΨmax hΘmax hcomm₁
       hcomm₂ hcomm hδ rfl,
-    homologyMap_signedContinuationHom_circleCosTwo_eq_comp hsq₀ hsq₁ hsq₂ hΦmax hΦmin hΨmax hΨmin
+    homologyMap_signedContinuationHom_circleCosTwo_eq_comp h₀ h₁ h₂ hΦmax hΦmin hΨmax hΨmin
       hΘmax hΘmin hcomm₁ hcomm₂ hcomm hδ hD₂⟩
 
 end ThirdTurns

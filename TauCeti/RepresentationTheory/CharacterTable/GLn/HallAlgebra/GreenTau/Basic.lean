@@ -151,21 +151,9 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
     rankPart n (greenCuspidal (k := k) K (T.thetaChar (Nat.card k ^ n - 1) (x ^ a))) =
       rankPart n (greenCuspidal (k := k) K
         fun z : K ↦ T.thetaChar (Nat.card k ^ n - 1) x (z ^ a)) := by
-  have := Fintype.ofFinite k
   have hQ : 2 ≤ Nat.card k ^ n := Nat.one_lt_pow hn Finite.one_lt_card
-  ext c
-  rw [← ofEnd_rep c, rankPart_apply, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
-  by_cases hc : c.dim = n
-  · simp only [hc, ↓reduceIte]
-    refine (greenCuspidal_ofEnd_eq_mul (a := 1) fun z _ hz_fix ↦ ?_).trans (one_mul _)
-    by_cases hz : z = 0
-    · simp [hz, zero_pow ha, MulChar.map_zero]
-    · have hz_fix' : z ^ Nat.card k ^ n = z := by
-        simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
-      have hz_pow : z ^ (Nat.card k ^ n - 1) = 1 :=
-        pow_sub_one_eq_one_of_pow_eq_self hz hz_fix'
-      rw [one_mul, T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a]
-  · simp only [hc, ↓reduceIte]
+  exact rankPart_greenCuspidal_congr (by simp [zero_pow ha, MulChar.map_zero]) fun z _ hz_pow ↦
+    T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a
 
 /-- For an irreducible polynomial `P ∈ k[X]`, any root `x ∈ K` of `P` may replace the chosen root
 in `TauCeti.HallAlgebra.greenTau T P`. -/
@@ -329,19 +317,11 @@ theorem mulAdjoint_greenTau_prod_eq_zero
     {s : Multiset k[X]}
     (hs : ∀ Q ∈ s, Irreducible Q ∧ Q.coeff 0 ≠ 0 ∧ normalize P ≠ normalize Q) :
     mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 := by
-  induction s using Multiset.induction with
-  | empty =>
-    rw [Multiset.map_zero, Multiset.prod_zero, mulAdjoint_one_of_ne_zero hP.natDegree_pos.ne']
-  | cons Q s ih =>
-    obtain ⟨hQ, hQ0, hPQ⟩ := hs Q (Multiset.mem_cons_self Q s)
-    have h_inner : rankInner P.natDegree (greenTau T P) (greenTau T Q) = 0 := by
-      rw [rankInner_greenTau_eq_ite_normalize hT hP hP0 hPK hQ hQ0, ite_eq_right hPQ]
-    have h_tail : mulAdjoint P.natDegree (greenTau T P) (s.map (greenTau T)).prod = 0 :=
-      ih fun R hR ↦ hs R (Multiset.mem_cons_of_mem hR)
-    rw [Multiset.map_cons, Multiset.prod_cons,
-      mulAdjoint_mul (isCuspidal_greenTau T P) hP.natDegree_pos.ne',
-      mulAdjoint_of_isCuspidal (isCuspidal_greenTau T Q) hP.natDegree_pos.ne']
-    simp [h_inner, h_tail]
+  refine mulAdjoint_multiset_prod_eq_zero ((isCuspidal_greenTau T P).rankPart _)
+    hP.natDegree_pos.ne' fun Q hQ ↦ ?_
+  obtain ⟨hQ_irr, hQ0, hPQ⟩ := hs Q hQ
+  rw [mulAdjoint_of_isCuspidal (isCuspidal_greenTau T Q) hP.natDegree_pos.ne',
+    rankInner_greenTau_eq_ite_normalize hT hP hP0 hPK hQ_irr hQ0, ite_eq_right hPQ, zero_smul]
 
 /-- **Orthonormality of parabolic products of Green's cuspidal functions.** For finite sets `s, t`
 of monic irreducibles over `k` with nonzero constant terms, such that every `P ∈ s` has a root in

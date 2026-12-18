@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.Knot.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.Knot.Homology
+public import TauCeti.LowDimTopology.Heegaard.Knot.SeifertClass
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Qify
@@ -115,6 +116,8 @@ with the absolute grading of `HF̂(S³)`, is not formalized here.
   `TauCeti.HeegaardRegionSystem.knotEpsilon_trefoil_zero_two_ne_zero`: in the knot complement the
   class of `x₀` and `x₂` is the meridian, which has infinite order
   (`TauCeti.HeegaardRegionSystem.not_isOfFinAddOrder_knotMeridian_trefoil`).
+* `TauCeti.HeegaardRegionSystem.existsUnique_isSeifertClass_trefoil`: the diagram has
+  `CurveHomology` zero, like `H₁(S³)`, and exactly one Seifert class.
 
 ## References
 
@@ -628,6 +631,36 @@ theorem knotEpsilon_trefoil_zero_two_ne_zero :
     (trefoil ![1, 2]).knotEpsilon 0 1 (trefoilGenerator _ 0) (trefoilGenerator _ 2) ≠ 0 := by
   rw [knotEpsilon_trefoil_zero_two]
   exact fun h => not_isOfFinAddOrder_knotMeridian_trefoil (h ▸ IsOfFinAddOrder.zero)
+
+/-! ### The Seifert class -/
+
+/-- The curve homology of the trefoil diagram vanishes, as `H₁(S³) = 0` does. -/
+instance : Subsingleton (trefoil b).CurveHomology := by
+  -- every cycle `(a, b)` of `α ∪ β` differs from the boundary of the domain with multiplicities
+  -- `0`, `a₁ - a₀`, `a₀ - a₂` by a combination of whole curves
+  refine subsingleton_of_forall_eq 0 fun x => ?_
+  obtain ⟨⟨c, hc⟩, rfl⟩ := CurveHomology.mk_surjective _ x
+  rw [CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
+  -- the cycle condition says that `a + b` is constant along the common cyclic order of the points
+  have hcyc (j : Fin 3) := congrFun (mem_arcCycles_iff.mp hc) j
+  simp only [Pi.add_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
+    trefoil_alphaNext_symm_apply, trefoil_betaNext_symm_apply, Pi.zero_apply] at hcyc
+  have h0 : c.1 2 - c.1 0 + (c.2 2 - c.2 0) = 0 := by simpa [neg_one_fin_three] using hcyc 0
+  have h1 : c.1 0 - c.1 1 + (c.2 0 - c.2 1) = 0 := by simpa using hcyc 1
+  refine ⟨![0, c.1 1 - c.1 0, c.1 0 - c.1 2], mem_curveCycles_iff_exists.mpr
+    ⟨⟨fun _ => c.1 0, fun p => ?_⟩, ⟨fun _ => c.2 0, fun p => ?_⟩⟩⟩ <;>
+  fin_cases p <;>
+  simp [trefoil_alphaLeft, trefoil_alphaRight, trefoil_betaLeft, trefoil_betaRight] <;>
+  omega
+
+/-- **The Seifert class of the trefoil.** The trefoil diagram has exactly one Seifert class. -/
+theorem existsUnique_isSeifertClass_trefoil :
+    ∃! φ, (trefoil ![1, 2]).IsSeifertClass 0 1 φ := by
+  -- one exists since the meridian has infinite order and `CurveHomology` vanishes, and it is
+  -- unique since `CurveHomology` is torsion
+  obtain ⟨φ, hφ⟩ := exists_isSeifertClass_iff.mpr not_isOfFinAddOrder_knotMeridian_trefoil
+  exact ⟨φ, hφ, fun φ' hφ' => (hφ.eq_of_isAddTorsion hφ' fun c =>
+    Subsingleton.elim c 0 ▸ IsOfFinAddOrder.zero).symm⟩
 
 end HeegaardRegionSystem
 

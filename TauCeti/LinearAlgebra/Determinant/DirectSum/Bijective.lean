@@ -23,7 +23,9 @@ summand can be dropped from a direct sum without changing orientations.
 
 The underlying fact on spaces is that for `U` of dimension zero, `TauCeti.detLineProdEquiv`
 sends `1 ⊗ b` to the image of `b` under any isomorphism `W ≃ U × W` with second component the
-identity (`TauCeti.detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul`).
+identity (`TauCeti.detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul`). In particular,
+if `W` has dimension zero too, it sends `1 ⊗ 1` to `1`
+(`TauCeti.detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul_symm_one`).
 
 This is the step that compares the determinant line of a block operator whose upper left block is
 invertible with the determinant line of its Schur complement
@@ -58,6 +60,20 @@ theorem detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul (h : finrank 
   rw [coe_detLineProdEquiv_tmul_eq_mul, LinearEquiv.coe_detLineCongr,
     detLineEquivOfFinrankEqZero_symm_one, exteriorPower.ιMulti_apply_coe,
     ExteriorAlgebra.ιMulti_of_eq_zero h, map_one, one_mul, hinr]
+
+/-- **Two zero-dimensional factors.** If `U` and `W` have dimension zero,
+`TauCeti.detLineProdEquiv` sends the tensor product of the generators `1` of `det U` and `det W`
+to the generator `1` of `det (U × W)`. -/
+theorem detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul_symm_one
+    (hU : finrank K U = 0) (hW : finrank K W = 0) (hUW : finrank K (U × W) = 0) :
+    detLineProdEquiv K U W ((detLineEquivOfFinrankEqZero hU).symm 1 ⊗ₜ
+        (detLineEquivOfFinrankEqZero hW).symm 1) =
+      (detLineEquivOfFinrankEqZero hUW).symm 1 := by
+  refine Subtype.ext ?_
+  rw [detLineEquivOfFinrankEqZero_symm_one, detLineEquivOfFinrankEqZero_symm_one,
+    detLineEquivOfFinrankEqZero_symm_one, coe_detLineProdEquiv_tmul,
+    exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_of_eq_zero hUW,
+    ExteriorAlgebra.ιMulti_of_eq_zero (by rw [hU, hW])]
 
 end TauCeti
 

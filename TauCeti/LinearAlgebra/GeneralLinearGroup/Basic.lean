@@ -18,6 +18,7 @@ Supplements to `Mathlib.LinearAlgebra.GeneralLinearGroup.Basic`.
   `ofLinearEquiv f` is `f`.
 * `LinearMap.GeneralLinearGroup.ofLinearEquiv_one`: `ofLinearEquiv` sends the identity equivalence
   to the identity.
+* `LinearMap.GeneralLinearGroup.ofLinearEquiv_pow`: `ofLinearEquiv` sends powers to powers.
 * `Module.End.units_inv_apply_apply`, `Module.End.units_apply_inv_apply`: a unit of `Module.End R M`
   and its inverse undo each other on vectors.
 -/
@@ -39,6 +40,13 @@ theorem val_ofLinearEquiv (f : M ≃ₗ[R] M) :
 @[simp]
 theorem ofLinearEquiv_one : ofLinearEquiv (1 : M ≃ₗ[R] M) = (1 : GeneralLinearGroup R M) :=
   Units.ext (LinearMap.ext fun _ ↦ rfl)
+
+/-- `ofLinearEquiv` sends powers to powers. -/
+theorem ofLinearEquiv_pow (f : M ≃ₗ[R] M) (n : ℕ) :
+    ofLinearEquiv (f ^ n) = (ofLinearEquiv f : GeneralLinearGroup R M) ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, ofLinearEquiv_one]
+  | succ n ih => rw [pow_succ, pow_succ, ofLinearEquiv_mul, ih]
 
 end LinearMap.GeneralLinearGroup
 

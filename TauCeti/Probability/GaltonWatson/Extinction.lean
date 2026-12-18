@@ -17,11 +17,13 @@ Let `ν` be an offspring law, a probability measure on `ℕ`, with generating fu
 `ν.extinctionProb` is the probability that the Galton–Watson chain started from one individual
 reaches `0`, computed under its path law on `ℕ → ℕ`.
 
-Since `0` is absorbing, almost every path that has reached `0` stays there, so the event of
-extinction is the increasing union of the events `{Z n = 0}` of extinction by generation `n`.
-These have probability `f^[n] 0`, so the extinction probability is the limit of the iterates
-`f^[n] 0`, and by the fixed-point analysis of `f` it is the least fixed point of `f` in `[0, 1]`;
-it is `1` exactly when `m ≤ 1` and `ν` is not the point mass at `1`. Started from `j`
+Since `0` is absorbing, almost every path that has reached `0` stays there
+(`ProbabilityTheory.Kernel.ae_markovChainLaw_eq_of_le` with
+`MeasureTheory.Measure.gwKernel_zero`), so up to null sets the events `{Z n = 0}` of extinction by
+generation `n` increase, and their union is the event of extinction. They have probability
+`f^[n] 0`, so the extinction probability is the limit of the iterates `f^[n] 0`, and by the
+fixed-point analysis of `f` it is the least fixed point of `f` in
+`[0, 1]`; it is `1` exactly when `m ≤ 1` and `ν` is not the point mass at `1`. Started from `j`
 individuals, the chain dies out with probability `q ^ j`, where `q` is the extinction probability.
 
 ## Main definitions
@@ -39,9 +41,15 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `extinctionProb_le_one`, `pgf_extinctionProb`).
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
+* `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
+  point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
-  `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: for a Galton–Watson process
-  `Z`, `P(Z n = 0) = f^[n] 0` and `P(∃ n, Z n = 0) = q`.
+  `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
+  `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
+  `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos_pos`: if `m ≠ 0`, then
+  `P(Z n > 0) > 0` for every `n`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: `P(∃ n, Z n = 0) = q`.
 
 ## References
 
@@ -56,7 +64,7 @@ public section
 noncomputable section
 
 open Filter Set ProbabilityTheory TauCeti.Probability
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace MeasureTheory.Measure
 
@@ -68,14 +76,8 @@ theorem gwKernel_pow_apply_real_singleton_zero (n j : ℕ) :
     ((ν.gwKernel ^ n) j).real {0} = (pgf id ν)^[n] 0 ^ j := by
   rw [← pgf_zero, pgf_gwKernel_pow_apply n j (by simp)]
 
-/-- Extinction is permanent: almost every path of a Galton–Watson chain that is at `0` at some
-time stays at `0` at every later time. This holds for every initial measure. -/
-theorem ae_markovChainLaw_gwKernel_eq_zero_of_le (ρ : Measure ℕ) :
-    ∀ᵐ x ∂markovChainLaw ρ ν.gwKernel, ∀ m n, m ≤ n → x m = 0 → x n = 0 :=
-  Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero ρ
-
-/-- The probabilities of extinction by generation `n` increase to the probability of extinction,
-for a Galton–Watson chain with an arbitrary initial measure. -/
+/-- For a Galton–Watson chain with an arbitrary initial measure, the measures of the events of
+extinction by generation `n` converge to the measure of the event of extinction. -/
 theorem tendsto_markovChainLaw_gwKernel_setOf_eq_zero (ρ : Measure ℕ) :
     Tendsto (fun n => markovChainLaw ρ ν.gwKernel {x | x n = 0}) atTop
       (𝓝 (markovChainLaw ρ ν.gwKernel {x | ∃ n, x n = 0})) :=
@@ -148,6 +150,18 @@ theorem extinctionProb_eq_one_iff : ν.extinctionProb = 1 ↔ ν.offspringMean �
   rw [← isLeast_pgf_eq_self_one_iff]
   exact ⟨fun h => h ▸ isLeast_extinctionProb, fun h => isLeast_extinctionProb.unique h⟩
 
+/-- If a critical or subcritical offspring law has nonzero mean and is not the point mass at `1`,
+the iterates of its generating function at zero tend to `1` from below. -/
+theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
+    (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝[<] 1) := by
+  have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hm, h1⟩
+  have hs_top : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝 1) := by
+    have ht := tendsto_iterate_pgf_zero ν
+    rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
+  exact tendsto_nhdsWithin_iff.2 ⟨hs_top,
+    .of_forall fun n ↦ (iterate_pgf_zero_mem_Ico hm0 n).2⟩
+
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=
@@ -170,6 +184,34 @@ theorem IsGaltonWatson.measureReal_eq_zero (h : IsGaltonWatson ν Z μ) (n : ℕ
     (measurableSet_eq_fun (measurable_pi_apply n) measurable_const),
     measureReal_markovChainLaw_dirac_gwKernel_eq_zero, pow_one]
 
+/-- A Galton–Watson process with offspring generating function `f` survives to generation `n`
+with probability `1 - f^[n] 0`. -/
+theorem IsGaltonWatson.measure_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
+    μ {ω | 0 < Z n ω} = ENNReal.ofReal (1 - (pgf id ν)^[n] 0) := by
+  have := h.isProbabilityMeasure
+  have hnull : NullMeasurableSet {ω | Z n ω = 0} μ :=
+    (h.hasLaw n).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0)
+  have hcompl : {ω | 0 < Z n ω} = {ω | Z n ω = 0}ᶜ := by
+    ext ω
+    simp [Nat.pos_iff_ne_zero]
+  rw [hcompl, prob_compl_eq_one_sub₀ hnull, ← ofReal_measureReal, h.measureReal_eq_zero,
+    ENNReal.ofReal_sub _ (iterate_pgf_zero_mem_Icc ν n).1, ENNReal.ofReal_one]
+
+/-- A Galton–Watson process with offspring generating function `f` survives to generation `n`
+with real-valued probability `1 - f^[n] 0`. -/
+theorem IsGaltonWatson.measureReal_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
+    μ.real {ω | 0 < Z n ω} = 1 - (pgf id ν)^[n] 0 := by
+  rw [measureReal_def, h.measure_pos,
+    ENNReal.toReal_ofReal (sub_nonneg.2 (iterate_pgf_zero_mem_Icc ν n).2)]
+
+/-- If the offspring mean is not zero, then for each generation `n`, a
+Bienaymé–Galton–Watson process survives to generation `n` with positive probability:
+`0 < P(Z n > 0)`. -/
+theorem IsGaltonWatson.measureReal_pos_pos (h : IsGaltonWatson ν Z μ)
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < μ.real {ω | 0 < Z n ω} := by
+  rw [h.measureReal_pos]
+  exact one_sub_iterate_pgf_zero_pos hm n
+
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
     μ.real {ω | ∃ n, Z n ω = 0} = ν.extinctionProb := by
@@ -179,7 +221,7 @@ theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
   rw [isGaltonWatson_iff.1 h |>.measureReal_eq (p := fun x => ∃ n, x n = 0)
     measurableSet_exists_apply_eq_zero, extinctionProb_def]
 
-/-- The probabilities that a Galton–Watson process has died out by generation `n` increase to its
+/-- The probabilities that a Galton–Watson process has died out by generation `n` converge to its
 extinction probability. -/
 theorem IsGaltonWatson.tendsto_measureReal_eq_zero (h : IsGaltonWatson ν Z μ) :
     Tendsto (fun n => μ.real {ω | Z n ω = 0}) atTop (𝓝 ν.extinctionProb) := by

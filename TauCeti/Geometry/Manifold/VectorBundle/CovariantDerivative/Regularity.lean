@@ -35,6 +35,8 @@ local frame.
   to a `C^(n + 1)` section along a `C^n` vector field produces a `C^n` section.
 * `CovariantDerivative.alongVectorField`: hence a smooth covariant derivative along a smooth vector
   field `X` is a linear operator `∇_X` on smooth sections.
+* `CovariantDerivative.smoothCovariantDerivative`: a smooth covariant derivative is a linear
+  operator `∇` from smooth sections to smooth `V`-valued one-forms.
 * `CovariantDerivative.apply_smul`: the Leibniz rule `∇(a σ) = a ∇σ + da ⊗ σ` for smooth sections.
 * `CovariantDerivative.apply_smul_smul_sub`: hence the double commutator of `∇` with
   multiplication by two smooth functions vanishes on smooth sections.
@@ -125,6 +127,34 @@ def alongVectorField (cov : CovariantDerivative I F V) [ContMDiffCovariantDeriva
 theorem alongVectorField_apply (cov : CovariantDerivative I F V)
     [ContMDiffCovariantDerivative cov ∞] (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (σ : Cₛ^∞⟮I; F, V⟯) (x : M) : cov.alongVectorField X σ x = cov σ x (X x) :=
+  (rfl)
+
+/-- The covariant derivative `σ ↦ ∇σ` of a smooth connection, as a linear operator from the smooth
+sections of `V` to the smooth sections of the bundle `Hom(TM, V)` of `V`-valued one-forms. Up to
+the identification of `Hom(TM, V)` with the one-argument multilinear maps, it is the first iterated
+covariant derivative `CovariantDerivative.iteratedCovariantDerivativeLinearMap` with `j = 1`
+(`CovariantDerivative.iteratedCovariantDerivativeLinearMap_one_apply`); the `Hom(TM, V)` form is
+the one on which the formal adjoint `CovariantDerivative.formalAdjoint` and the Hilbert–Schmidt
+pairing of one-forms act. Over `ℝ`, `CovariantDerivative.covariantOneForm` transports it along
+`SmoothBundleForm.degreeOneEquiv` to smooth bundle-valued one-forms. -/
+def smoothCovariantDerivative (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] :
+    Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; E →L[𝕜] F, fun x : M ↦ TangentSpace I x →L[𝕜] V x⟯ where
+  toFun σ := ⟨cov σ, cov.contMDiff_covariantDerivative (by simpa using σ.contMDiff)⟩
+  map_add' σ τ := ContMDiffSection.ext fun x ↦ by
+    simp [cov.isCovariantDerivativeOnUniv.add σ.mdifferentiableAt τ.mdifferentiableAt]
+  map_smul' c σ := ContMDiffSection.ext fun x ↦ by
+    simp [cov.isCovariantDerivativeOnUniv.smul_const c σ.mdifferentiableAt]
+
+@[simp]
+theorem coe_smoothCovariantDerivative (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) :
+    ⇑(cov.smoothCovariantDerivative σ) = cov σ :=
+  (rfl)
+
+theorem smoothCovariantDerivative_apply (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    cov.smoothCovariantDerivative σ x = cov σ x :=
   (rfl)
 
 omit [IsManifold I 1 M] in

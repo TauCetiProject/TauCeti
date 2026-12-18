@@ -163,7 +163,7 @@ noncomputable instance instConditionallyCompletePartialOrder :
     have := hd.isDirectedOrder
     have := hne.to_subtype
     obtain ⟨T, hT, -⟩ := exists_isLUB_tendsto_of_monotone (f := Subtype.val)
-      (Subtype.mono_coe _) (by rwa [Subtype.range_coe])
+      (Subtype.val_monotone _) (by rwa [Subtype.range_coe])
     have hex : ∃ T, IsLUB s T := ⟨T, by rwa [Subtype.range_coe] at hT⟩
     simpa [hex] using hex.choose_spec
   isGLB_csInf_of_directed s hd hne hbdd := by

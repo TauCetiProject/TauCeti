@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Center.OfHom
+public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Semisimple.DualBasis
 
@@ -121,6 +122,20 @@ theorem inductionMate_whiskerRight_evaluation {Y A B : C} (g : Y ⊗ B ⟶ A) :
       rw [← whisker_exchange]; monoidal
     _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
 
+/-- Inserting the coevaluation of `A` and applying the mate of `g : Y ⊗ B ⟶ A` to `Aᘁ ⊗ Y` is
+inserting the coevaluation of `B` and applying `g`. -/
+theorem coevaluation_whiskerRight_comp_whiskerLeft_inductionMate {Y A B : C}
+    (g : Y ⊗ B ⟶ A) :
+    η_ A Aᘁ ▷ Y ≫ (α_ _ _ _).hom ≫ A ◁ inductionMate k Y g =
+      (λ_ Y).hom ≫ (ρ_ Y).inv ≫ Y ◁ η_ B Bᘁ ≫ (α_ _ _ _).inv ≫ g ▷ Bᘁ := by
+  -- `inductionMate` is defined as `(tensorLeftHomEquiv ..).symm ∘ tensorRightHomEquiv ..`.
+  have h : tensorLeftHomEquiv Y A Aᘁ Bᘁ (inductionMate k Y g) =
+      tensorRightHomEquiv Y B Bᘁ A g := by
+    simp only [inductionMate, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+      tensorRightHomLinearEquiv_apply, tensorLeftHomLinearEquiv_symm_apply, Equiv.apply_symm_apply]
+  simp only [tensorLeftHomEquiv, tensorRightHomEquiv, Equiv.coe_fn_mk] at h
+  rw [← cancel_epi (λ_ Y).inv, Iso.inv_hom_id_assoc, h]
+
 /-- The mate of a composite `(Y ⊗ Z) ⊗ R ⟶ Y ⊗ T ⟶ S` is the composite of the mates. -/
 theorem inductionMate_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (g' : Z ⊗ R ⟶ T) :
     inductionMate k (Y ⊗ Z) ((α_ Y Z R).hom ≫ Y ◁ g' ≫ g) =
@@ -138,6 +153,14 @@ theorem inductionMate_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (g' : Z ⊗ R �
           (inductionMate k Y g ▷ T ≫ ε_ T Tᘁ) ▷ Rᘁ ⊗≫ 𝟙 _ := by
       rw [← whisker_exchange]; monoidal
     _ = _ := by rw [inductionMate_whiskerRight_evaluation, inductionMate_apply]; monoidal
+
+/-- The mate of the left unitor `𝟙_ C ⊗ A ⟶ A` is the right unitor of `Aᘁ`. -/
+@[simp]
+theorem inductionMate_leftUnitor (A : C) : inductionMate k (𝟙_ C) (λ_ A).hom = (ρ_ _).hom := by
+  rw [inductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ ((Aᘁ : C) ◁ η_ A Aᘁ ⊗≫ ε_ A Aᘁ ▷ Aᘁ) ⊗≫ 𝟙 _ := by monoidal
+    _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
 
 variable (X : C)
 
@@ -211,12 +234,7 @@ theorem inductionTerm_tensor {Y Z S T R : C} (g : Y ⊗ T ⟶ S) (f : S ⟶ Y �
 unitors. -/
 theorem inductionTerm_leftUnitor (A : C) :
     inductionTerm k X (λ_ A).hom (λ_ A).inv = (ρ_ _).hom ≫ (λ_ _).inv := by
-  have h : inductionMate k (𝟙_ C) (λ_ A).hom = (ρ_ _).hom := by
-    rw [inductionMate_apply]
-    calc
-      _ = 𝟙 _ ⊗≫ ((Aᘁ : C) ◁ η_ A Aᘁ ⊗≫ ε_ A Aᘁ ▷ Aᘁ) ⊗≫ 𝟙 _ := by monoidal
-      _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
-  rw [inductionTerm_apply, h]
+  rw [inductionTerm_apply, inductionMate_leftUnitor]
   monoidal
 
 end Term
@@ -265,27 +283,14 @@ theorem whiskerRight_comp_inductionβComponent {X' : C} (h : X ⟶ X') (Y : C)
 /-- At the unit object, the diagonal components of the half-braiding are the unitors. -/
 theorem inductionβComponent_tensorUnit_self (S : SimpleClasses C) :
     inductionβComponent k X (𝟙_ C) S S = (ρ_ _).hom ≫ (λ_ _).inv := by
-  -- Compute with the basis of `S ⟶ 𝟙 ⊗ S` formed by the inverse left unitor alone.
-  have hv : (λ_ S.repr).inv ≠ 0 := fun h ↦
-    id_ne_zero S.repr (by simpa [h] using (λ_ S.repr).inv_hom_id.symm)
-  let b : Basis (Fin 1) k (S.repr ⟶ 𝟙_ C ⊗ S.repr) :=
-    Basis.mk (v := fun _ ↦ (λ_ S.repr).inv) (linearIndependent_unique_iff.2 hv) <| by
-      rintro f -
-      obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (f ≫ (λ_ _).hom)
-      rw [Set.range_const, Submodule.mem_span_singleton]
-      exact ⟨c, by simpa using hc =≫ (λ_ _).inv⟩
-  have hd : b.homDual 0 = (λ_ S.repr).hom :=
-    ((b.eq_homDual_iff _ 0).2 fun i ↦ by simp [b, Fin.fin_one_eq_zero i]).symm
-  rw [inductionβComponent_eq k X _ S S b, Fin.sum_univ_one, hd, Basis.mk_apply,
-    inductionTerm_leftUnitor]
+  rw [inductionβComponent, Basis.sum_homDual_eq_of_iso _ (λ_ S.repr).symm,
+    Iso.symm_inv, Iso.symm_hom, inductionTerm_leftUnitor]
 
 /-- At the unit object, the off-diagonal components of the half-braiding vanish. -/
 theorem inductionβComponent_tensorUnit_of_ne {S T : SimpleClasses C} (h : S ≠ T) :
     inductionβComponent k X (𝟙_ C) S T = 0 := by
   have := SimpleClasses.homOrthogonal_repr (D := C) h
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [← Category.comp_id (Module.finBasis k _ i), ← (λ_ T.repr).hom_inv_id, ← Category.assoc,
-    Subsingleton.elim (_ ≫ (λ_ T.repr).hom) 0, zero_comp, map_zero]
+  exact Basis.sum_homDual_eq_zero_of_iso _ (λ_ T.repr) _
 
 variable [Fintype (SimpleClasses C)]
 
@@ -295,25 +300,11 @@ theorem inductionβComponent_tensor (Y Z : C) (S R : SimpleClasses C) :
     inductionβComponent k X (Y ⊗ Z) S R =
       ∑ T, (α_ _ _ _).inv ≫ inductionβComponent k X Y S T ▷ Z ≫ (α_ _ _ _).hom ≫
         Y ◁ inductionβComponent k X Z T R ≫ (α_ _ _ _).inv := by
-  -- Transport the basis of `S ⟶ (Y ⊗ Z) ⊗ R` to one of `S ⟶ Y ⊗ Z ⊗ R` along the associator.
-  set c' := Module.finBasis k (S.repr ⟶ Y ⊗ Z ⊗ R.repr)
-  have h₁ : inductionβComponent k X (Y ⊗ Z) S R = ∑ j, inductionTerm k X
-      ((α_ Y Z R.repr).hom ≫ c'.homDual j) (c' j ≫ (α_ Y Z R.repr).inv) := by
-    simpa [inductionβComponent] using
-      Basis.sum_homDual_comp (Module.finBasis k (S.repr ⟶ (Y ⊗ Z) ⊗ R.repr)) c'
-        (α_ Y Z R.repr).hom
-        ((inductionTerm k X).compl₂ (Linear.rightComp k S.repr (α_ Y Z R.repr).inv))
-  -- Compute the canonical element of `S ⟶ Y ⊗ Z ⊗ R` through the simple constituents of `Z ⊗ R`.
-  have h₂ := sum_homDual_eq_sum_map_homDual (tensorLeft Y) (Z ⊗ R.repr) S.repr c'
+  rw [inductionβComponent, sum_homDual_tensor_eq_sum_whiskerLeft_homDual Y Z R.repr _
     (fun T ↦ Module.finBasis k (T.repr ⟶ Z ⊗ R.repr))
-    (fun T ↦ Module.finBasis k (S.repr ⟶ Y ⊗ T.repr))
-    (((inductionTerm k X).comp (Linear.leftComp k S.repr (α_ Y Z R.repr).hom)).compl₂
-      (Linear.rightComp k S.repr (α_ Y Z R.repr).inv))
-  simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, Linear.leftComp_apply,
-    Linear.rightComp_apply, curriedTensor_obj_map, Category.assoc, inductionTerm_tensor] at h₂
-  rw [h₁, h₂]
-  simp only [inductionβComponent, sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum,
-    Preadditive.sum_comp]
+    (fun T ↦ Module.finBasis k (S.repr ⟶ Y ⊗ T.repr))]
+  simp only [inductionTerm_tensor, inductionβComponent, sum_whiskerRight, whiskerLeft_sum,
+    Preadditive.comp_sum, Preadditive.sum_comp]
 
 /-- The summand `S ⊗ X ⊗ Sᘁ` of `inductionObj X` indexed by the simple class `S`. -/
 abbrev inductionSummand (S : SimpleClasses C) : C :=
@@ -334,18 +325,8 @@ def inductionβHom (Y : C) : inductionObj X ⊗ Y ⟶ Y ⊗ inductionObj X :=
 @[reassoc (attr := simp)]
 theorem ι_whiskerRight_inductionβHom_whiskerLeft_π (Y : C) (S T : SimpleClasses C) :
     biproduct.ι (inductionSummand X) S ▷ Y ≫ inductionβHom k X Y ≫
-      Y ◁ biproduct.π (inductionSummand X) T = inductionβComponent k X Y S T := by
-  classical
-  simp only [inductionβHom, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc,
-    ← whiskerLeft_comp, ← comp_whiskerRight_assoc, biproduct.ι_π]
-  rw [Finset.sum_eq_single S, Finset.sum_eq_single T]
-  · simp
-  · intro T' _ hT'
-    simp [hT']
-  · simp
-  · intro S' _ hS'
-    simp [Ne.symm hS']
-  · simp
+      Y ◁ biproduct.π (inductionSummand X) T = inductionβComponent k X Y S T :=
+  biproduct.ι_whiskerRight_sum_sum_whiskerLeft_π _ S T
 
 omit [IsFiniteSemisimpleCategory C] in
 /-- Morphisms `inductionObj X ⊗ Y ⟶ Y' ⊗ inductionObj X'` are determined by their components. -/
@@ -353,22 +334,8 @@ theorem inductionObj_hom_ext {X' Y Y' : C} {f g : inductionObj X ⊗ Y ⟶ Y' �
     (h : ∀ S T, biproduct.ι (inductionSummand X) S ▷ Y ≫ f ≫
       Y' ◁ biproduct.π (inductionSummand X') T =
         biproduct.ι (inductionSummand X) S ▷ Y ≫ g ≫ Y' ◁ biproduct.π (inductionSummand X') T) :
-    f = g := by
-  have key (φ : inductionObj X ⊗ Y ⟶ Y' ⊗ inductionObj X') : φ = ∑ S, ∑ T,
-      biproduct.π (inductionSummand X) S ▷ Y ≫ (biproduct.ι (inductionSummand X) S ▷ Y ≫ φ ≫
-        Y' ◁ biproduct.π (inductionSummand X') T) ≫ Y' ◁ biproduct.ι (inductionSummand X') T := by
-    calc
-      φ = (∑ S, biproduct.π (inductionSummand X) S ≫ biproduct.ι (inductionSummand X) S) ▷ Y ≫
-          φ ≫ Y' ◁ ∑ T, biproduct.π (inductionSummand X') T ≫
-            biproduct.ι (inductionSummand X') T := by
-        simp only [biproduct.total, id_whiskerRight, whiskerLeft_id, Category.id_comp,
-          Category.comp_id]
-      _ = _ := by
-        simp only [sum_whiskerRight, whiskerLeft_sum, Preadditive.sum_comp,
-          Preadditive.comp_sum, comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-        exact Finset.sum_comm
-  rw [key f, key g]
-  simp only [h]
+    f = g :=
+  biproduct.hom_ext_whiskerRight_whiskerLeft h
 
 /-- The half-braiding of `inductionObj X` is natural in the object braided past. -/
 theorem inductionβHom_naturality {Y Y' : C} (f : Y ⟶ Y') :
@@ -384,24 +351,10 @@ theorem inductionβHom_tensor (Y Z : C) :
     inductionβHom k X (Y ⊗ Z) = (α_ _ _ _).inv ≫ inductionβHom k X Y ▷ Z ≫ (α_ _ _ _).hom ≫
       Y ◁ inductionβHom k X Z ≫ (α_ _ _ _).inv := by
   refine inductionObj_hom_ext X fun S R ↦ ?_
-  rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, inductionβComponent_tensor]
-  -- Insert the decomposition of the identity of `inductionObj X` between the two half-braidings.
-  calc
-    _ = ∑ T, (α_ _ _ _).inv ≫ (biproduct.ι (inductionSummand X) S ▷ Y ≫ inductionβHom k X Y ≫
-          Y ◁ biproduct.π (inductionSummand X) T) ▷ Z ≫ (α_ _ _ _).hom ≫
-            Y ◁ (biproduct.ι (inductionSummand X) T ▷ Z ≫ inductionβHom k X Z ≫
-              Z ◁ biproduct.π (inductionSummand X) R) ≫ (α_ _ _ _).inv := by
-      simp only [ι_whiskerRight_inductionβHom_whiskerLeft_π]
-    _ = (α_ _ _ _).inv ≫ (biproduct.ι (inductionSummand X) S ▷ Y ≫ inductionβHom k X Y ≫
-          Y ◁ ∑ T, biproduct.π (inductionSummand X) T ≫ biproduct.ι (inductionSummand X) T) ▷ Z ≫
-            (α_ _ _ _).hom ≫ Y ◁ (inductionβHom k X Z ≫
-              Z ◁ biproduct.π (inductionSummand X) R) ≫ (α_ _ _ _).inv := by
-      simp only [whiskerLeft_sum, Preadditive.comp_sum, sum_whiskerRight, Preadditive.sum_comp]
-      refine Finset.sum_congr rfl fun T _ ↦ ?_
-      monoidal
-    _ = _ := by
-      simp only [biproduct.total, whiskerLeft_id, Category.comp_id]
-      monoidal
+  simp only [Category.assoc]
+  rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, inductionβComponent_tensor,
+    biproduct.ι_whiskerRight_whiskerRight_whiskerLeft_whiskerLeft_π]
+  simp only [ι_whiskerRight_inductionβHom_whiskerLeft_π]
 
 /-- At the unit object, the half-braiding of `inductionObj X` is the composite of the unitors. -/
 theorem inductionβHom_tensorUnit : inductionβHom k X (𝟙_ C) = (ρ_ _).hom ≫ (λ_ _).inv := by

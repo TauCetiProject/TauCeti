@@ -35,7 +35,9 @@ sections of a tensor product there exactly when they do after pullback
 (`Scheme.Hom.surjective_sectionsFunctor_μ_iff_pullback`).
 A morphism out of a pullback is determined by its values on pulled-back sections
 (`Scheme.Modules.pullback_hom_ext`), even by its values on sections over affine opens
-(`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
+(`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), and along a composite `p ≫ g` even by
+the restrictions of these values to the preimages under `p` of affine opens
+(`Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
 `Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply` and composite morphisms out of
 iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
 An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections of `N` induces one
@@ -109,6 +111,20 @@ lemma pullbackObjUnitIso_hom_app_pullbackSections_ε (r : Γ(X, U)) :
     (Functor.LaxMonoidal.ε (Scheme.Modules.sectionsFunctor U) r))
   rw [pullback_η, pushforward_ε] at h
   simp only [Scheme.Modules.sectionsFunctor_ε] at h ⊢
+  exact h
+/-- The identification `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` on `U`, viewed as a
+section of `𝒪_X`, to the function `g^♯ r` on `g⁻¹ U`. -/
+-- Not `@[simp]`: simp first rewrites `(pullbackObjUnitIso g).hom` on the left-hand side by the simp
+-- lemma `pullbackObjUnitIso_hom`, so this lemma could never fire.
+lemma pullbackObjUnitIso_hom_app_pullbackSections (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).hom.app (g ⁻¹ᵁ U) (pullbackSections g (𝟙_ X.Modules) U r) =
+      g.app U r := by
+  have h := g.pullbackObjUnitIso_hom_app_pullbackSections_ε U r
+  rw [Scheme.Modules.sectionsFunctor_ε, Scheme.Modules.sectionsFunctor_ε] at h
+  -- `h` applies the identity of `ModuleCat.of Γ(X, U) Γ(X, U)` to `r`, and that of
+  -- `ModuleCat.of Γ(Y, g ⁻¹ᵁ U) Γ(Y, g ⁻¹ᵁ U)` to `g.app U r`; the carriers of these modules are
+  -- the rings only up to unfolding `ModuleCat.of`, so `ModuleCat.id_apply` does not rewrite them,
+  -- and the identities are removed by definitional unfolding in `exact`.
   exact h
 /-- The identity comparison `(𝟙 X)^* M ≅ M` carries the pullback of a section along the identity
 back to the section itself. -/
@@ -472,6 +488,27 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.pullback_hom_ext_of_isAffineOpen
     pullbackPushforwardAdjunction_homEquiv_app_apply]
   exact h U hU _
 
+/-- A morphism out of the pullback `(p ≫ g)^* M` along a composite is determined by its values on
+the pullbacks of the sections of `M` over affine opens `U`, restricted to the preimages under `p`
+of the affine opens `V ≤ g⁻¹ U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen
+    {X Y Z : Scheme.{u}} (p : Z ⟶ Y) (g : Y ⟶ X) {M : X.Modules} {N : Z.Modules}
+    {φ ψ : (pullback (p ≫ g)).obj M ⟶ N}
+    (h : ∀ U : X.Opens, IsAffineOpen U → ∀ V : Y.Opens, IsAffineOpen V → ∀ (hVU : V ≤ g ⁻¹ᵁ U)
+      (s : Γ(M, U)),
+      φ.app (p ⁻¹ᵁ V) ((p ≫ g).pullbackSectionsLE M U (p ⁻¹ᵁ V) (p.preimage_mono hVU) s) =
+        ψ.app (p ⁻¹ᵁ V) ((p ≫ g).pullbackSectionsLE M U (p ⁻¹ᵁ V) (p.preimage_mono hVU) s)) :
+    φ = ψ := by
+  refine Scheme.Modules.pullback_hom_ext_of_isAffineOpen fun U hU s ↦
+    Scheme.Modules.sections_ext_of_isAffineOpen (M := (pushforward p).obj N) (V := g ⁻¹ᵁ U)
+      fun V hV hVU ↦ ?_
+  -- restricting the value on the pullback of `s` is evaluating on the restricted pullback
+  have hφ := φ.naturality_apply (homOfLE (p.preimage_mono hVU)) ((p ≫ g).pullbackSections M U s)
+  have hψ := ψ.naturality_apply (homOfLE (p.preimage_mono hVU)) ((p ≫ g).pullbackSections M U s)
+  have hs := (congrArg _ (pullbackSectionsLE_apply _ _ _ _ _ s).symm).trans
+    ((h U hU V hV hVU s).trans (congrArg _ (pullbackSectionsLE_apply _ _ _ _ _ s)))
+  exact hφ.symm.trans (hs.trans hψ)
+
 /-- Evaluating a composite morphism `(f ≫ g)^* M ⟶ f^* g^* M ⟶ f^* N ⟶ P` on a pulled-back
 section computes the iterated pullback and application of `α` and `β`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections
@@ -540,5 +577,74 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
     ← pullbackSectionsLE_top l]
   exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M ⊤ ⊤ r.preimage_top.ge ⊤
     b.preimage_top.ge ⊤ t.preimage_top.ge l.preimage_top.ge s
+
+/-- In a commutative square, the composite of the inverse identification of the pullback
+with the square comparison carries a pulled-back section to its iterated pullback. -/
+theorem _root_.CategoryTheory.CommSq.pullbackCompIsoOfCommSq_mapIso_symm_hom_app_pullbackSectionsLE
+    {X₀ X₁ Y₀ Y₁ : Scheme.{u}} {l : X₀ ⟶ Y₀} {i : Y₀ ⟶ Y₁}
+    {j : X₀ ⟶ X₁} {a : X₁ ⟶ Y₁} (sq : CommSq l j i a)
+    (Q : Y₁.Modules) {N : Y₀.Modules} (d : (pullback i).obj Q ≅ N)
+    {U : Y₁.Opens} {V : X₁.Opens} {W : Y₀.Opens} {O : X₀.Opens}
+    (hi : W ≤ i ⁻¹ᵁ U) (ha : V ≤ a ⁻¹ᵁ U) (hl : O ≤ l ⁻¹ᵁ W) (hj : O ≤ j ⁻¹ᵁ V)
+    (x : Γ(Q, U)) (s : Γ(N, W))
+    (hd : d.hom.app W (i.pullbackSectionsLE Q U W hi x) = s) :
+    ((pullback l).mapIso d.symm ≪≫ (pullbackCompIsoOfCommSq sq).app Q).hom.app O
+        (l.pullbackSectionsLE N W O hl s) =
+      j.pullbackSectionsLE _ V O hj (a.pullbackSectionsLE Q U V ha x) := by
+  have hs : d.inv.app W s = i.pullbackSectionsLE Q U W hi x := by
+    rw [← hd, Iso.modules_hom_inv_id_app_apply]
+  rw [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_hom, Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, pullbackSectionsLE_naturality, hs]
+  exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq Q U W hi V ha O hl hj x
+
+/-- The restriction-pullback comparison sends a pulled-back section on the source open to the
+restriction of its ambient pullback. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictPullbackIso_inv_app_pullbackSectionsLE
+    {X X' : Scheme.{u}} (g' : X' ⟶ X) (M : X.Modules) (V : X.Opens)
+    {W : X'.Opens} (e : W ≤ g' ⁻¹ᵁ V) {A : V.toScheme.Opens} {B : W.toScheme.Opens}
+    (h : B ≤ (g'.resLE V W e) ⁻¹ᵁ A) (s : Γ(M.restrict V.ι, A)) :
+    let N := (pullback g').obj M
+    let j := W.ι
+    ((restrictPullbackIso g' V W e).inv.app M).app B
+        ((g'.resLE V W e).pullbackSectionsLE (M.restrict V.ι) A B h s) =
+      (N.restrictAppIso j B).inv
+        (g'.pullbackSectionsLE M (V.ι ''ᵁ A) (j ''ᵁ B)
+          ((g'.le_resLE_preimage_iff e A B).mp h) ((M.restrictAppIso V.ι A).hom s)) := by
+  dsimp only
+  let j := W.ι
+  let k := g'.resLE V W e
+  let u := (M.restrictAppIso V.ι A).hom s
+  let β := (restrictPullbackIso g' V W e).app M
+  -- Use the forward comparison, which is injective on sections.
+  apply (ConcreteCategory.bijective_of_isIso (β.hom.app B)).injective
+  refine (β.modules_inv_hom_id_app_apply B _).trans ?_
+  have hj : B ≤ j ⁻¹ᵁ (j ''ᵁ B) := (j.preimage_image_eq B).ge
+  have hg' : j ''ᵁ B ≤ g' ⁻¹ᵁ (V.ι ''ᵁ A) := (g'.le_resLE_preimage_iff e A B).mp h
+  have hA : A ≤ V.ι ⁻¹ᵁ (V.ι ''ᵁ A) := (V.ι.preimage_image_eq A).ge
+  have hu : (M.restrictAppIso V.ι A).inv u = s := Iso.hom_inv_id_apply _ s
+  -- The restricted square identifies the two composite pullbacks of the ambient section.
+  have hcomp :
+      ((pullbackComp k V.ι).inv.app M).app B
+        (((pullbackCongr (g'.resLE_comp_ι e).symm).hom.app M).app B
+          (((pullbackComp j g').hom.app M).app B
+            (j.pullbackSectionsLE ((pullback g').obj M) (j ''ᵁ B) B hj
+              (g'.pullbackSectionsLE M (V.ι ''ᵁ A) (j ''ᵁ B) hg' u)))) =
+        k.pullbackSectionsLE ((pullback V.ι).obj M) A B h
+          (V.ι.pullbackSectionsLE M (V.ι ''ᵁ A) A hA u) := by
+    let sq : CommSq j k g' V.ι := ⟨(g'.resLE_comp_ι e).symm⟩
+    simpa only [pullbackCompIsoOfCommSq_hom_app, Modules.Hom.comp_app,
+      ConcreteCategory.comp_apply] using
+      pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M (V.ι ''ᵁ A)
+        (j ''ᵁ B) hg' A hA B hj h u
+  symm
+  simp only [β, Iso.app_hom, restrictPullbackIso_hom_app, Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply]
+  rw [restrictFunctorIsoPullback_hom_app_restrictAppIso_inv]
+  -- Move the restriction isomorphism through section pullback and cancel its inverse.
+  have hcancel := ((restrictFunctorIsoPullback V.ι).app M).modules_hom_inv_id_app_apply A
+    ((M.restrictAppIso V.ι A).inv u)
+  simp only [Iso.app_hom, Iso.app_inv] at hcancel
+  rw [hcomp, Scheme.Hom.pullbackSectionsLE_naturality,
+    ← restrictFunctorIsoPullback_hom_app_restrictAppIso_inv, hcancel, hu]
 
 end AlgebraicGeometry.Scheme.Hom

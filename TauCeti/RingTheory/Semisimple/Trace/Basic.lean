@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Trace.Pi
 public import TauCeti.RingTheory.Semisimple.Burnside
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.SimpleModule.Basic
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -47,6 +48,8 @@ the traces on a spanning set of `A` determine the multiplicities cast into `k`
 
 * `IsSemisimpleModule.nonempty_linearEquiv_of_trace_eq`: **finite-dimensional semisimple
   modules over an algebra in characteristic zero with the same traces are isomorphic.**
+* `AlgHom.forall_trace_eq_iff`: in characteristic zero, two finite-dimensional representations of a
+  semisimple algebra have the same traces if and only if a linear equivalence intertwines them.
 * `IsSemisimpleModule.trace_lsmul_eq_sum`: the trace on a semisimple module, computed from the
   multiplicities of its simple constituents.
 * `IsSemisimpleModule.linearIndependent_trace_lsmul_of_surjective`: over any field, the trace
@@ -286,3 +289,33 @@ theorem natCast_jordanHolderMultiplicity_eq_of_trace_eq [Module.Finite A M] [Mod
 end Multiplicity
 
 end IsSemisimpleModule
+
+namespace AlgHom
+
+variable {k C : Type*} [Field k] [Ring C] [Algebra k C] [IsSemisimpleRing C]
+  {M N : Type*} [AddCommGroup M] [Module k M] [FiniteDimensional k M]
+  [AddCommGroup N] [Module k N] [FiniteDimensional k N]
+
+/-- **Traces classify representations of a semisimple algebra in characteristic zero.** Over a
+field `k` of characteristic zero, two finite-dimensional representations `φ` and `ψ` of a
+semisimple `k`-algebra have the same trace at every element if and only if some `k`-linear
+equivalence intertwines them. -/
+theorem forall_trace_eq_iff [CharZero k] (φ : C →ₐ[k] Module.End k M)
+    (ψ : C →ₐ[k] Module.End k N) :
+    (∀ a, LinearMap.trace k M (φ a) = LinearMap.trace k N (ψ a)) ↔
+      ∃ f : M ≃ₗ[k] N, ∀ a x, f (φ a x) = ψ a (f x) := by
+  refine ⟨fun h ↦ ?_, fun ⟨f, hf⟩ a ↦ ?_⟩
+  · let := Module.compHom M φ.toRingHom
+    let := Module.compHom N ψ.toRingHom
+    have := φ.isScalarTower_compHom (M := M)
+    have := ψ.isScalarTower_compHom (M := N)
+    rw [exists_linearEquiv_iff_nonempty_linearEquiv]
+    refine IsSemisimpleModule.nonempty_linearEquiv_of_trace_eq (k := k) (A := C) M N fun a ↦ ?_
+    rw [φ.lsmul_compHom, ψ.lsmul_compHom]
+    exact h a
+  · have : ψ a = f.conj (φ a) := by
+      ext x
+      simp [LinearEquiv.conj_apply, hf]
+    rw [this, LinearMap.trace_conj']
+
+end AlgHom

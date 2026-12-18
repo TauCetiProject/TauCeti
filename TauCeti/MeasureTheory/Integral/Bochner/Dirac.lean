@@ -8,7 +8,13 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
-# Moving the mass of a measure outside a set to a point
+# Integrals against Dirac measures
+
+A finite nonnegative combination `∑ i ∈ s, cᵢ δ_{xᵢ}` of Dirac measures integrates a strongly
+measurable function to the weighted sum `∑ i ∈ s, cᵢ f(xᵢ)` of its values at the atoms. Mathlib's
+`MeasureTheory.integral_sum_dirac` asks for measurable singletons (and a finite-dimensional
+target) instead, which fails for the coarse σ-algebras of a filtration on a finite probability
+space.
 
 For a measure `μ`, a set `s` and a point `a`, the measure `μ|_s + μ(sᶜ) δₐ` keeps `μ` on `s` and
 moves the mass of `μ` outside `s` to the point `a`. It vanishes outside every measurable set
@@ -19,6 +25,8 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 
 ## Main results
 
+* `MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac`:
+  `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)` for a strongly measurable `f`.
 * `TauCeti.restrict_add_smul_dirac_apply_compl_eq_zero`: `μ|_s + c δₐ` vanishes outside every
   measurable set containing `s` and `a`.
 * `TauCeti.measureReal_univ_restrict_add_smul_dirac`: `μ|_s + μ(sᶜ) δₐ` has the same total mass
@@ -29,6 +37,8 @@ origin in this way gives a measure carried by a disc, which is how the compact m
   and against `μ|_s + μ(sᶜ) δₐ` differ by at most `‖∫_{sᶜ} f dμ‖ + μ(sᶜ) ‖f(a)‖`.
 * `TauCeti.norm_integral_sub_integral_restrict_add_smul_dirac_le_of_norm_le`: for `‖f‖ ≤ C`, they
   differ by at most `2 C μ(sᶜ)`.
+* `TauCeti.integral_ofReal_smul_add_ofReal_smul_dirac`: integrals against the contamination
+  `(1 - ε) μ + ε δₐ` of `μ` at `a`, `0 ≤ ε ≤ 1`, are `(1 - ε) ∫ f dμ + ε f(a)`.
 -/
 
 public section
@@ -88,4 +98,26 @@ theorem norm_integral_sub_integral_restrict_add_smul_dirac_le_of_norm_le [IsFini
   exact add_le_add (norm_setIntegral_le_of_norm_le_const (measure_lt_top μ _) fun x _ => hfC x)
     ((mul_le_mul_of_nonneg_left (hfC a) measureReal_nonneg).trans_eq (mul_comm _ _))
 
+/-- Integrals against the contamination `(1 - ε) μ + ε δₐ` of `μ` at the point `a`, for
+`0 ≤ ε ≤ 1`: `∫ f d((1 - ε) μ + ε δₐ) = (1 - ε) ∫ f dμ + ε f(a)`. -/
+theorem integral_ofReal_smul_add_ofReal_smul_dirac (hf : Integrable f μ) {ε : ℝ} (hε₀ : 0 ≤ ε)
+    (hε₁ : ε ≤ 1) :
+    ∫ x, f x ∂(ENNReal.ofReal (1 - ε) • μ + ENNReal.ofReal ε • Measure.dirac a) =
+      (1 - ε) • ∫ x, f x ∂μ + ε • f a := by
+  rw [integral_add_measure (hf.smul_measure ENNReal.ofReal_ne_top)
+    ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)]
+  simp [integral_smul_measure, hε₀, sub_nonneg.2 hε₁]
+
 end TauCeti
+
+/-- Integrals against a finite nonnegative combination of Dirac measures are the weighted sums of
+the values at the atoms: `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)`. Unlike Mathlib's
+`MeasureTheory.integral_sum_dirac`, this needs no measurable singletons, only a strongly
+measurable `f`. -/
+theorem MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac {α E ι : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : α → E}
+    (hf : StronglyMeasurable f) (s : Finset ι) (c : ι → ℝ≥0) (x : ι → α) :
+    ∫ y, f y ∂(∑ i ∈ s, c i • Measure.dirac (x i)) = ∑ i ∈ s, (c i : ℝ) • f (x i) := by
+  rw [integral_finsetSum_measure fun i _ ↦
+    (integrable_dirac' hf eNorm_lt_top).smul_measure_nnreal]
+  simp [integral_smul_nnreal_measure, integral_dirac' _ _ hf, NNReal.smul_def]

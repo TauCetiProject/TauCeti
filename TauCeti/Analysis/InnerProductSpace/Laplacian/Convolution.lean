@@ -130,7 +130,7 @@ locally integrable and let `φ` be `C²` with compact support, with `∫ Δφ (x
 for every pole `t`, as when `-ΔK = δ` in the sense of distributions. Then for every integrable `f`
 with compact support, `∫ Δφ (K ⋆ f) = -∫ φ f`: tested against `φ`, `-Δ (K ⋆ f) = f`. -/
 theorem integral_laplacian_mul_convolution_of_forall_integral_laplacian_mul_sub
-    [μ.IsAddRightInvariant] [μ.IsNegInvariant] {K φ f : E → ℝ} (hK : LocallyIntegrable K μ)
+    [μ.IsNegInvariant] {K φ f : E → ℝ} (hK : LocallyIntegrable K μ)
     (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
     (hΔ : ∀ t, ∫ x, Δ φ x * K (x - t) ∂μ = -φ t) (hf : Integrable f μ)
     (hfc : HasCompactSupport f) :

@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Int.Interval
+public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.BilinearForm.Similitude
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Charpoly.Pairing
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -46,13 +49,22 @@ For a datum `D` of weight `(2d, q ^ d)` and complementary degrees `i + j = 2d`:
 * `TauCeti.GradedFrobeniusDuality.finrank_eq`: `b i = b j`.
 * `TauCeti.GradedFrobeniusDuality.C_det_mul_reverse_charpoly`: reciprocity of the Frobenius
   polynomials `P_i(t) = det (1 - t F_i)`, as the polynomial identity
-  `det F_i * P_j(t) = (-1) ^ (b i) * det (q ^ d t - F_i)`, that is,
-  `P_j(t) * det F_i = (-q ^ d t) ^ (b i) * P_i (1 / (q ^ d t))`.
+  `det F_i * P_j(t) = (-1) ^ (b i) * det (q ^ d t - F_i)`. In the field of rational functions
+  it reads `P_j(t) * det F_i = (-q ^ d t) ^ (b i) * P_i (1 / (q ^ d t))`
+  (`TauCeti.GradedFrobeniusDuality.algebraMap_reverse_charpoly_mul_C_det`).
 * `TauCeti.GradedFrobeniusDuality.det_mul_det`: `det F_i * det F_j = q ^ (d * b i)`.
 * `TauCeti.GradedFrobeniusDuality.isSymm_pairing_self`,
   `TauCeti.GradedFrobeniusDuality.isAlt_pairing_self`: the middle form on `H d` is symmetric for
   even `d` and alternating for odd `d` (in characteristic not `2`), so for odd `d` the middle
   Betti number is even (`TauCeti.GradedFrobeniusDuality.even_finrank_self`).
+* The middle determinant: for odd `d`, in characteristic not `2`, `det F_d = q ^ (d b_d / 2)`
+  (`TauCeti.GradedFrobeniusDuality.det_frob_self_eq_pow_of_odd`). For even `d`,
+  `det F_d = (-1) ^ m₋ * q ^ ((d / 2) b_d) = (-1) ^ (b_d - m₊) * q ^ ((d / 2) b_d)`, where `m₊`
+  and `m₋` are the algebraic multiplicities of `q ^ (d / 2)` and `-q ^ (d / 2)` as eigenvalues of
+  `F_d` (`TauCeti.GradedFrobeniusDuality.det_frob_self_eq_neg_one_pow_mul_pow_of_even`,
+  `TauCeti.GradedFrobeniusDuality.det_frob_self_eq_neg_one_pow_finrank_sub_mul_pow_of_even`).
+  The sign is not determined by the Betti numbers: Frobenius on `H²` of a smooth quadric surface
+  has `m₋ = 0` when the two rulings are defined over `𝔽_q` and `m₋ = 1` when it exchanges them.
 * `TauCeti.GradedFrobeniusDuality.gradedDelta_sq`: `Δ ^ 2 = q ^ (d χ)`.
 * `TauCeti.GradedFrobeniusDuality.even_mul_gradedEulerChar`: `d χ` is even, in characteristic
   not `2`.
@@ -200,6 +212,34 @@ theorem C_det_mul_reverse_charpoly {i j : ℤ} [FiniteDimensional E (H i)]
   exact LinearMap.C_det_mul_reverse_charpoly_of_compl₁₂_eq_smul _
     (D.isPerfPair i j hij).bijective_right (D.compl₁₂_pairing_frob_frob hij)
 
+/-- **Reciprocity of Frobenius polynomials, as rational functions.** In complementary degrees
+`i + j = 2d`, the Frobenius polynomials `P_i(t) = det (1 - t F_i)` satisfy
+`P_j(t) * det F_i = (-q ^ d t) ^ b_i * P_i (1 / (q ^ d t))` in the field of rational functions
+`RatFunc E`. -/
+theorem algebraMap_reverse_charpoly_mul_C_det {i j : ℤ} [FiniteDimensional E (H i)]
+    [FiniteDimensional E (H j)] (hij : i + j = 2 * (d : ℤ)) :
+    algebraMap E[X] (RatFunc E) (D.frob j).toLinearMap.charpoly.reverse *
+        RatFunc.C (LinearEquiv.det (D.frob i) : E) =
+      (-(RatFunc.C ((q : E) ^ d) * RatFunc.X)) ^ finrank E (H i) *
+        aeval (RatFunc.C ((q : E) ^ d) * RatFunc.X)⁻¹ (D.frob i).toLinearMap.charpoly.reverse := by
+  set t : RatFunc E := RatFunc.C ((q : E) ^ d) * RatFunc.X
+  have := invertibleOfNonzero (mul_ne_zero (by simp) RatFunc.X_ne_zero : t ≠ 0)
+  -- Substituting `q ^ d X` into a polynomial and passing to `RatFunc E` is evaluation at `t`.
+  have hcomp (p : E[X]) :
+      algebraMap E[X] (RatFunc E) (p.comp (C ((q : E) ^ d) * X)) = aeval t p := by
+    rw [← RatFunc.aeval_X_left_eq_algebraMap, aeval_comp]
+    simp [t]
+  -- Evaluating the reversed characteristic polynomial at `t⁻¹` recovers `P_i(t)` up to `t ^ b_i`.
+  have hrev : aeval t⁻¹ (D.frob i).toLinearMap.charpoly.reverse * t ^ finrank E (H i) =
+      aeval t (D.frob i).toLinearMap.charpoly := by
+    simpa [aeval_def, LinearMap.charpoly_natDegree] using
+      eval₂_reverse_mul_pow (algebraMap E (RatFunc E)) t (D.frob i).toLinearMap.charpoly
+  have h := congr(algebraMap E[X] (RatFunc E) $(D.C_det_mul_reverse_charpoly hij))
+  rw [map_mul, map_mul, hcomp, ← hrev] at h
+  simp only [map_pow, map_neg, map_one, RatFunc.algebraMap_C] at h
+  rw [mul_comm, h]
+  ring
+
 /-- The middle form on `H d` is `(-1) ^ d`-symmetric. -/
 theorem pairing_self_comm (x y : H d) :
     D.pairing d d (two_mul (d : ℤ)).symm x y =
@@ -225,6 +265,51 @@ theorem even_finrank_self (h2 : (2 : E) ≠ 0) (hd : Odd d) : Even (finrank E (H
   have := D.finiteDimensional d
   LinearMap.BilinForm.IsAlt.even_finrank (D.isAlt_pairing_self h2 hd)
     (D.isPerfPair d d _).nondegenerate
+
+/-- **The middle determinant in odd weight.** For odd `d`, in characteristic not `2`, the middle
+form is alternating, so `det F_d = q ^ (d b_d / 2)`. The exponent is exact, since `b_d` is
+even (`TauCeti.GradedFrobeniusDuality.even_finrank_self`). -/
+theorem det_frob_self_eq_pow_of_odd (h2 : (2 : E) ≠ 0) (hd : Odd d) :
+    LinearEquiv.det (D.frob d) = q ^ (d * finrank E (H d) / 2) := by
+  have := D.finiteDimensional d
+  have := D.isPerfPair d d (two_mul (d : ℤ)).symm
+  ext
+  rw [LinearEquiv.coe_det, LinearMap.BilinForm.det_eq_pow_of_isAlt_of_compl₁₂_self_eq_smul _
+    (D.isAlt_pairing_self h2 hd) (D.compl₁₂_pairing_frob_frob _), ← pow_mul,
+    ← Nat.mul_div_assoc _ (even_iff_two_dvd.1 (D.even_finrank_self h2 hd)),
+    Units.val_pow_eq_pow_val]
+
+/-- For even `d`, `q ^ (d / 2)` is a square root of the multiplier `q ^ d`. -/
+private theorem pow_div_two_mul_pow_div_two (q : Eˣ) (hd : Even d) :
+    (q : E) ^ (d / 2) * (q : E) ^ (d / 2) = (q : E) ^ d := by
+  rw [← pow_add, ← two_mul, Nat.two_mul_div_two_of_even hd]
+
+/-- **The middle determinant in even weight.** For even `d`, put `s = q ^ (d / 2)`, a square root
+of the multiplier `q ^ d`. Then `det F_d = (-1) ^ m₋ * q ^ ((d / 2) b_d)`, where `m₋` is the
+algebraic multiplicity of `-s` as an eigenvalue of `F_d`. Frobenius need not be semisimple. -/
+theorem det_frob_self_eq_neg_one_pow_mul_pow_of_even (hd : Even d) :
+    LinearMap.det (D.frob d).toLinearMap =
+      (-1) ^ finrank E (End.maxGenEigenspace (D.frob d).toLinearMap (-((q : E) ^ (d / 2)))) *
+        (q : E) ^ (d / 2 * finrank E (H d)) := by
+  have := D.finiteDimensional d
+  have := D.isPerfPair d d (two_mul (d : ℤ)).symm
+  rw [LinearMap.BilinForm.det_eq_neg_one_pow_mul_pow_of_compl₁₂_self_eq_smul _
+    (D.compl₁₂_pairing_frob_frob _) (s := (q : E) ^ (d / 2))
+    (pow_div_two_mul_pow_div_two q hd), pow_mul]
+
+/-- **The middle determinant in even weight, through the multiplicity of `q ^ (d / 2)`.** For
+even `d`, `det F_d = (-1) ^ (b_d - m₊) * q ^ ((d / 2) b_d)`, where `m₊` is the algebraic
+multiplicity of `q ^ (d / 2)` as an eigenvalue of `F_d`. -/
+theorem det_frob_self_eq_neg_one_pow_finrank_sub_mul_pow_of_even (hd : Even d) :
+    LinearMap.det (D.frob d).toLinearMap =
+      (-1) ^ (finrank E (H d) -
+          finrank E (End.maxGenEigenspace (D.frob d).toLinearMap ((q : E) ^ (d / 2)))) *
+        (q : E) ^ (d / 2 * finrank E (H d)) := by
+  have := D.finiteDimensional d
+  have := D.isPerfPair d d (two_mul (d : ℤ)).symm
+  rw [LinearMap.BilinForm.det_eq_neg_one_pow_finrank_sub_mul_pow_of_compl₁₂_self_eq_smul _
+    (D.compl₁₂_pairing_frob_frob _) (s := (q : E) ^ (d / 2))
+    (pow_div_two_mul_pow_div_two q hd), pow_mul]
 
 /-- **The determinant relation** `Δ ^ 2 = q ^ (d χ)`: pairing the degrees `i` and `2d - i`, which
 have the same sign, each pair contributes `(det F_i * det F_(2d - i)) ^ (-1) ^ i`, that is,

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
-public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The rank of a homomorphism of group schemes
@@ -64,12 +65,8 @@ the fibre of `H` over `s`. -/
 theorem finrank_left_apply (x : G.left) :
     f.left.finrank (f.left x) = f.left.finrank (η[H].left (G.hom x)) := by
   -- `f ▷ G : G ⊗ G ⟶ H ⊗ G` is the base change of `f` along the first projection of `H ⊗ G`
-  have hpb : IsPullback (fst G G).left (f ▷ G).left f.left (fst H G).left := by
-    have : IsPullback (fst G G) (f ▷ G) f (fst H G) :=
-      IsPullback.of_isLimit' ⟨by simp⟩ <|
-        PullbackCone.IsLimit.mk _ (fun c ↦ lift c.fst (c.snd ≫ snd H G)) (fun c ↦ by simp)
-          (fun c ↦ by ext <;> simp [← c.condition]) (fun c m h₁ h₂ ↦ by ext <;> simp [← h₁, ← h₂])
-    exact this.map (Over.forget S)
+  have hpb : IsPullback (fst G G).left (f ▷ G).left f.left (fst H G).left :=
+    Over.isPullback_whiskerRight f G
   have : IsFinite (f ▷ G).left := MorphismProperty.of_isPullback hpb ‹_›
   have : Flat (f ▷ G).left := MorphismProperty.of_isPullback hpb ‹_›
   -- translation by the tautological point on `G ⊗ G`, and by its image on `H ⊗ G`

@@ -52,6 +52,10 @@ determinant of an `A`-valued matrix coordinatewise.
 
 * `LinearMap.apply_sum_smul_mem_map_algebraMap_iff`: `φ (∑ j, x j • v j) ∈ J A` exactly when every
   row of the coefficient matrix applied to `x` lies in `J`.
+* `LinearMap.range_le_smul_top_iff_forall_toMatrix_mem`: a linear map between modules with finite
+  bases takes values in `J M` exactly when its coefficient matrix has entries in `J`.
+* `Module.Basis.notMem_span_algebraMap_of_repr_eq_one`: an element with a coordinate equal to `1`
+  is not a multiple of the image of a nonunit scalar.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
 * `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
   multiple of a basis vector, including in noncommutative algebras.
@@ -60,6 +64,8 @@ determinant of an `A`-valued matrix coordinatewise.
   `M ⧸ J M`.
 * `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
   `R ⧸ J`.
+* `Module.Free.quotientSMulTop`: hence `M ⧸ J M` is free over `R ⧸ J` when `M` is free over
+  `R`.
 * `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
   combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
   coefficients reduced modulo `J`.
@@ -94,6 +100,17 @@ theorem apply_sum_smul_mem_map_algebraMap_iff (v : Basis κ R V) (b : Basis ι R
     (φ : V →ₗ[R] A) (J : Ideal R) (x : κ → R) :
     φ (∑ j, x j • v j) ∈ J.map (algebraMap R A) ↔ ∀ i, (toMatrix v b φ *ᵥ x) i ∈ J := by
   rw [Ideal.mem_map_algebraMap_iff, b.mem_smul_top_iff, toMatrix_mulVec_eq_repr]
+
+/-- **Values in `J M` through the coefficient matrix.** For bases `v` of `V` and `b` of `M` and an
+ideal `J` of `R`, a linear map `φ : V →ₗ[R] M` takes values in `J M` exactly when every entry of
+its coefficient matrix `LinearMap.toMatrix v b φ` lies in `J`. -/
+theorem range_le_smul_top_iff_forall_toMatrix_mem {M : Type*} [AddCommMonoid M] [Module R M]
+    (v : Basis κ R V) (b : Basis ι R M) (φ : V →ₗ[R] M) (J : Ideal R) :
+    range φ ≤ J • (⊤ : Submodule R M) ↔ ∀ i j, toMatrix v b φ i j ∈ J := by
+  rw [range_eq_map, ← v.span_eq, Submodule.map_span, Submodule.span_le, ← Set.range_comp,
+    Set.range_subset_iff]
+  simp only [Function.comp_apply, SetLike.mem_coe, b.mem_smul_top_iff, toMatrix_apply]
+  exact forall_comm
 
 end Coordinates
 
@@ -149,6 +166,21 @@ theorem quotientEquiv_factor (b : Basis ι R A) {J K : Ideal R} (h : J ≤ K)
   simp only [Ideal.Quotient.factor_mk, quotientEquiv_mk]
 
 end QuotientEquiv
+
+section SpanSingleton
+
+variable [CommRing R] [Ring A] [Algebra R A]
+
+/-- A multiple of the image of a nonunit `r : R` has no coordinate equal to `1`: an element of `A`
+with a coordinate equal to `1` in an `R`-basis does not lie in the ideal `A r`. -/
+theorem notMem_span_algebraMap_of_repr_eq_one (b : Basis ι R A) {r : R} (hr : ¬IsUnit r) {x : A}
+    {i : ι} (hx : b.repr x i = 1) : x ∉ Ideal.span {algebraMap R A r} := by
+  intro hmem
+  obtain ⟨z, rfl⟩ := Ideal.mem_span_singleton'.1 hmem
+  rw [← Algebra.commutes, repr_smul'] at hx
+  exact hr (.of_mul_eq_one _ hx)
+
+end SpanSingleton
 
 section Quotient
 
@@ -216,6 +248,13 @@ theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
     simp [Function.comp_def, Submodule.mkQ_apply]
   rw [hrange, ← Submodule.map_span, b.span_eq, Submodule.map_top, Submodule.range_mkQ]
   trivial
+
+/-- The reduction `M ⧸ J M` of a free `R`-module is free over `R ⧸ J`, on the classes of any
+basis of `M`. -/
+instance _root_.Module.Free.quotientSMulTop [Module.Free R M] (J : Ideal R) [J.IsTwoSided] :
+    Module.Free (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M)) :=
+  let b := Module.Free.chooseBasis R M
+  .of_basis (Basis.mk (b.linearIndependent_mk_smul_top J) (b.span_mk_smul_top J).ge)
 
 end QuotientSMulTop
 

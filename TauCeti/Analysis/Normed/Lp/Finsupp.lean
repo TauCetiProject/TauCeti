@@ -47,6 +47,8 @@ elements of `ℓᵖ` as the nonnegative finitely supported sequences of sum `1`
   has finite support.
 * `Finsupp.norm_toLp_one`, `Finsupp.tsum_toLp`: the `ℓ¹` norm and series sum of `Finsupp.toLp`
   reduce to `Finsupp.sum`.
+* `lp.ext_continuousLinearMap_toLp`: for `p ≠ ∞`, continuous linear maps out of `ℓᵖ(α, E)` are
+  determined by their values on the finitely supported functions.
 * `Convexity.StdSimplex.norm_toLp_one`, `Convexity.StdSimplex.tsum_toLp`: a finitely supported
   probability has `ℓ¹` norm `1` and series sum `1`.
 * `Convexity.StdSimplex.range_toLp_eq_convexHull`: the finitely supported probabilities in `ℓᵖ`
@@ -161,6 +163,17 @@ theorem toLp_mapDomain_equiv (e : α ≃ β) (f : α →₀ E) :
   rw [← equivMapDomain_eq_mapDomain, toLp_equivMapDomain]
 
 end Finsupp
+
+/-- Two continuous linear maps out of `ℓᵖ(α, E)`, `p ≠ ∞`, that agree on the finitely supported
+functions are equal, since these are dense. -/
+theorem lp.ext_continuousLinearMap_toLp {α E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
+    [T2Space F] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    ⦃A B : lp (fun _ : α ↦ E) p →L[𝕜] F⦄
+    (h : ∀ f : α →₀ E, A (Finsupp.toLp p f) = B (Finsupp.toLp p f)) : A = B := by
+  classical
+  refine lp.ext_continuousLinearMap hp fun a ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  simpa using h (Finsupp.single a v)
 
 namespace Convexity.StdSimplex
 

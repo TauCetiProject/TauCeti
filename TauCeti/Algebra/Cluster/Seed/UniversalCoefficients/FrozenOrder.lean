@@ -1,0 +1,436 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.LaurentCoord
+
+import Mathlib.Algebra.Tropical.BigOperators
+import TauCeti.Algebra.Cluster.CoefficientSemifield.Order
+import TauCeti.Algebra.MvPolynomial.Laurent.Sum
+
+/-!
+# Frozen orders for universal polynomial cluster seeds
+
+For the classical polynomial seed over the universal coefficient ring
+`TauCeti.UniversalCoefficientRing`, every coordinate of every seed reached along a finite
+mutation word has a unique Laurent expansion in `LaurentRing (UniversalCoefficientRing r) I`.
+Each mutable coordinate has order zero in every frozen variable. Each frozen coordinate has
+order one in itself and zero in the other frozen variables. Thus every such Laurent expansion has
+only nonnegative frozen exponents (`laurentCoord_mem_partiallyLaurent`).
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
+  Invent. Math. 154 (2003), Proposition 11.2, for polynomial dependence on frozen variables.
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
+  §2, for subtraction-free universal expressions.
+* L. Chekhov and M. Shapiro, *Teichmüller spaces of Riemann surfaces with orbifold points of
+  arbitrary order and cluster variables*, Int. Math. Res. Not. 2014, §2, and T. Nakanishi,
+  *Structure of seeds in generalized cluster algebras*, Pacific J. Math. 277 (2015), §2, for
+  polynomial exchange patterns.
+* `YSeed.variableOrder_subtractionFreeCoordinate` and
+  `YSeed.mem_partiallyLaurent_of_eq_subtractionFreeCoordinate` for the geometric frozen-order
+  results in Tau Ceti.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.UniversalCoefficientRing
+
+open LaurentRing MinTropical
+
+section TotalLaurent
+
+variable {K I : Type*}
+
+private noncomputable def toTotalLaurent (r : K → ℕ) (I : Type*) :
+    LaurentRing (UniversalCoefficientRing r) I →+*
+      LaurentRing ℤ (I ⊕ Σ k : K, Fin (r k + 1)) :=
+  (partiallyLaurent ℤ
+    (Set.range (Sum.inl : I → I ⊕ _) ∪ Sum.inr '' endpoints r)).val.toRingHom.comp
+    (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.toRingEquiv.toRingHom
+
+private theorem toTotalLaurent_apply (r : K → ℕ) (p : LaurentRing (UniversalCoefficientRing r) I) :
+    toTotalLaurent r I p =
+      ((partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm p : LaurentRing ℤ _) :=
+  rfl
+
+private theorem toTotalLaurent_injective (r : K → ℕ) (I : Type*) :
+    Function.Injective (toTotalLaurent r I) := by
+  intro p q hpq
+  simp only [toTotalLaurent_apply] at hpq
+  exact (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.injective
+    (Subtype.val_injective hpq)
+
+private noncomputable def toTotalFractionRing (r : K → ℕ) (I : Type*) :
+    FractionRing (LaurentRing (UniversalCoefficientRing r) I) →+*
+      FractionRing (LaurentRing ℤ (I ⊕ Σ k : K, Fin (r k + 1))) :=
+  IsFractionRing.map (A := LaurentRing (UniversalCoefficientRing r) I)
+    (B := LaurentRing ℤ (I ⊕ Σ k : K, Fin (r k + 1)))
+    (K := FractionRing (LaurentRing (UniversalCoefficientRing r) I))
+    (L := FractionRing (LaurentRing ℤ (I ⊕ Σ k : K, Fin (r k + 1))))
+    (j := toTotalLaurent r I) (toTotalLaurent_injective r I)
+
+@[simp]
+private theorem toTotalFractionRing_algebraMap (r : K → ℕ) (I : Type*)
+    (p : LaurentRing (UniversalCoefficientRing r) I) :
+    toTotalFractionRing r I (algebraMap _ _ p) = algebraMap _ _ (toTotalLaurent r I p) := by
+  rw [toTotalFractionRing, IsFractionRing.map, IsLocalization.map_eq]
+
+end TotalLaurent
+
+section PositivePattern
+
+variable {K I : Type*} {row : K ↪ I}
+
+private abbrev PosIdx (K I : Type*) (r : K → ℕ) := I ⊕ Σ k : K, Fin (r k + 1)
+
+private noncomputable def posExchangeData (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) :
+    ExchangeData (QsfZero (PosIdx K I r)) row :=
+  ExchangeData.ofCoefficients B r hr hd (fun k l ↦ QsfZero.X (Sum.inr ⟨k, l⟩))
+    (fun _ ↦ by simp) (fun _ ↦ by simp)
+
+private noncomputable def posExchangeElement [Fintype I] {r : K → ℕ}
+    (d : ExchangeData (QsfZero (PosIdx K I r)) row) (x : I → Qsf (PosIdx K I r)) (k : K) :
+    QsfZero (PosIdx K I r) :=
+  (LaurentRing.aeval (R := QsfZero (PosIdx K I r)) x)
+    (rename Subtype.val (d.exchangeNumerator (CoefficientSystem.trivial _) k) *
+      Units.val ((unitX (R := QsfZero (PosIdx K I r)) (row k))⁻¹))
+
+private theorem posExchangeElement_eq_sum [Fintype I] {r : K → ℕ}
+    (d : ExchangeData (QsfZero (PosIdx K I r)) row) (x : I → Qsf (PosIdx K I r)) (k : K) :
+    posExchangeElement d x k =
+  ∑ l ∈ Finset.range ((d.polynomial k).degree + 1),
+    (d.polynomial k).coeff l *
+      ((∏ i : I, x i ^ d.exchangeExponent k l i : Qsf (PosIdx K I r)) :
+        QsfZero (PosIdx K I r)) := by
+  rw [posExchangeElement, ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum]
+  simp only [aeval_single, Finsupp.prod_zpow, Algebra.smul_def, Algebra.algebraMap_self,
+    RingHom.id_apply, CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply]
+
+private theorem isUnit_posExchangeElement [Fintype I] {r : K → ℕ}
+    (d : ExchangeData (QsfZero (PosIdx K I r)) row) (x : I → Qsf (PosIdx K I r)) (k : K) :
+    IsUnit (posExchangeElement d x k) := by
+  rw [isUnit_iff_ne_zero, posExchangeElement_eq_sum]
+  intro h
+  have h0 := (Finset.sum_eq_zero_iff.mp h) 0 (Finset.mem_range.mpr (Nat.zero_lt_succ _))
+  have hu := ((d.polynomial k).isUnit_coeff_zero).mul
+    (∏ i : I, x i ^ d.exchangeExponent k 0 i).isUnit
+  exact hu.ne_zero h0
+
+private noncomputable def posStep [Fintype I] [DecidableEq I] [DecidableEq K] {r : K → ℕ}
+    (st : ExchangeData (QsfZero (PosIdx K I r)) row × (I → Qsf (PosIdx K I r))) (k : K) :
+    ExchangeData (QsfZero (PosIdx K I r)) row × (I → Qsf (PosIdx K I r)) :=
+  (st.1.mutation (CoefficientSystem.trivial _) k,
+    Function.update st.2 (row k) (isUnit_posExchangeElement st.1 st.2 k).unit)
+
+private noncomputable def posWord [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) :
+    ExchangeData (QsfZero (PosIdx K I r)) row × (I → Qsf (PosIdx K I r)) :=
+  w.foldl posStep (posExchangeData B r hr hd, fun i ↦ Qsf.X (Sum.inl i))
+
+@[simp]
+private theorem posWord_fst [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) :
+    (posWord B r hr hd w).1 =
+      (posExchangeData B r hr hd).mutationWord (CoefficientSystem.trivial _) w := by
+  simpa [posWord, ExchangeData.mutationWord_eq_foldl] using
+    (List.foldl_hom Prod.fst (fun _ _ ↦ rfl)).symm
+
+@[simp]
+private theorem posWord_snd_append_singleton [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (k : K) :
+    (posWord B r hr hd (w ++ [k])).2 =
+      Function.update (posWord B r hr hd w).2 (row k)
+        (isUnit_posExchangeElement (posWord B r hr hd w).1 (posWord B r hr hd w).2 k).unit := by
+  simp [posWord, posStep]
+
+private theorem map_exchangeData_eq_map_posExchangeData (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) :
+    (exchangeData B r hr hd).map
+        ((algebraMap (LaurentRing ℤ (PosIdx K I r)) _).comp
+          ((toTotalLaurent r I).comp
+            (algebraMap (UniversalCoefficientRing r) _))).toMonoidWithZeroHom =
+      (posExchangeData B r hr hd).map QsfZero.toLaurentFractionRing.toMonoidWithZeroHom := by
+  ext : 1
+  · simp [posExchangeData]
+  · funext k
+    apply ExchangePolynomial.ext (by simp [posExchangeData])
+    intro l hl
+    have hl' : l ≤ r k := by simpa using hl
+    simp only [ExchangeData.map_polynomial, ExchangePolynomial.coeff_map, exchangeData_polynomial,
+      coeff_polynomial hr k ⟨l, Nat.lt_succ_of_le hl'⟩, posExchangeData,
+      ExchangeData.ofCoefficients_polynomial,
+      ExchangePolynomial.coeff_ofCoefficients _ _ _ _ (⟨l, Nat.lt_succ_of_le hl'⟩ : Fin (r k + 1)),
+      RingHom.coe_toMonoidWithZeroHom, RingHom.comp_apply,
+      QsfZero.toLaurentFractionRing_X]
+    let j : Σ k : K, Fin (r k + 1) := ⟨k, l, Nat.lt_succ_of_le hl'⟩
+    have hX : X j.1 j.2 = ⟨LaurentRing.X j, X_mem_partiallyLaurent j⟩ := Subtype.ext (coe_X j.1 j.2)
+    rw [hX, toTotalLaurent_apply]
+    exact congrArg (algebraMap (LaurentRing ℤ (PosIdx K I r)) _)
+      (partiallyLaurentSumAlgEquiv_symm_algebraMap_X (K := I) (S := endpoints r) j)
+
+private theorem toTotalFractionRing_seed_monomial [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (a : I →₀ ℤ)
+    (ih : ∀ i : I,
+      toTotalFractionRing r I
+        (((Seed.isTotal_admissible.mutationWord
+            ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val.chart.monomial (Finsupp.single i 1) :
+          FractionRing (LaurentRing (UniversalCoefficientRing r) I))) =
+        QsfZero.toLaurentFractionRing ((posWord B r hr hd w).2 i : QsfZero (PosIdx K I r))) :
+    toTotalFractionRing r I
+      (((Seed.isTotal_admissible.mutationWord
+          ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val.chart.monomial a :
+        FractionRing (LaurentRing (UniversalCoefficientRing r) I))) =
+      QsfZero.toLaurentFractionRing
+        ((∏ j : I, (posWord B r hr hd w).2 j ^ a j : Qsf (PosIdx K I r)) :
+          QsfZero (PosIdx K I r)) := by
+  rw [BasedChart.monomial_eq_prod_zpow _ (fun _ _ ↦ one_zpow _),
+    Units.coe_prod, map_prod, Units.coe_prod, map_prod]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [Units.val_zpow_eq_zpow_val, map_zpow₀, ih j, Units.val_zpow_eq_zpow_val, map_zpow₀]
+
+private theorem seed_coordinate_comparison_step [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (k : K)
+    (ih : ∀ i : I,
+      toTotalFractionRing r I
+        (((Seed.isTotal_admissible.mutationWord
+            ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val.chart.monomial (Finsupp.single i 1) :
+          FractionRing (LaurentRing (UniversalCoefficientRing r) I))) =
+        QsfZero.toLaurentFractionRing ((posWord B r hr hd w).2 i : QsfZero (PosIdx K I r))) :
+    let t' := (Seed.isTotal_admissible.mutationWord
+      ⟨seed B r hr hd, admissible_seed B hr hd⟩ (w ++ [k])).val
+    toTotalFractionRing r I (t'.chart.monomial (Finsupp.single (row k) 1) :
+        FractionRing (LaurentRing (UniversalCoefficientRing r) I)) =
+      QsfZero.toLaurentFractionRing
+        ((isUnit_posExchangeElement (posWord B r hr hd w).1 (posWord B r hr hd w).2 k).unit :
+          QsfZero (PosIdx K I r)) := by
+  let ιU : UniversalCoefficientRing r →*₀ FractionRing (LaurentRing ℤ (PosIdx K I r)) :=
+    ((algebraMap (LaurentRing ℤ (PosIdx K I r)) _).comp
+      ((toTotalLaurent r I).comp (algebraMap (UniversalCoefficientRing r) _))).toMonoidWithZeroHom
+  let ιQ : QsfZero (PosIdx K I r) →*₀ FractionRing (LaurentRing ℤ (PosIdx K I r)) :=
+    QsfZero.toLaurentFractionRing.toMonoidWithZeroHom
+  have hstate :
+      ((Seed.isTotal_admissible.mutationWord
+          ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val.state).map ιU =
+        (posWord B r hr hd w).1.map ιQ := by
+    rw [Seed.IsTotal.mutationWord_state, seed_state, posWord_fst,
+      ExchangeData.map_mutationWord_trivial, ExchangeData.map_mutationWord_trivial,
+      map_exchangeData_eq_map_posExchangeData]
+  have hmut := Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
+    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w k
+  dsimp only
+  rw [IsUnit.unit_spec, hmut.coordinate_eq, Seed.exchangeElement_def, map_sum,
+    posExchangeElement_eq_sum, map_sum]
+  rw [ExchangeData.degree_eq_of_map_eq hstate k]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  have hcoeff := ExchangeData.map_coeff_eq_of_map_eq hstate k l
+  have hexp := ExchangeData.exchangeExponent_eq_of_map_eq hstate k l
+  rw [Algebra.smul_def, map_mul, map_mul, toTotalFractionRing_seed_monomial B r hr hd w _ ih, hexp,
+    CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply,
+    IsScalarTower.algebraMap_apply (UniversalCoefficientRing r)
+      (LaurentRing (UniversalCoefficientRing r) I) _, toTotalFractionRing_algebraMap]
+  exact congrArg (· * _) hcoeff
+
+private theorem seed_coordinate_comparison [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) :
+    let t := (Seed.isTotal_admissible.mutationWord
+      ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val
+    ∀ i : I,
+      toTotalFractionRing r I (t.chart.monomial (Finsupp.single i 1) :
+        FractionRing (LaurentRing (UniversalCoefficientRing r) I)) =
+        QsfZero.toLaurentFractionRing ((posWord B r hr hd w).2 i : QsfZero (PosIdx K I r)) := by
+  induction w using List.reverseRecOn with
+  | nil =>
+    dsimp only
+    intro i
+    rw [Seed.IsTotal.mutationWord_nil]
+    simp only [posWord, List.foldl_nil, Qsf.val_X, QsfZero.toLaurentFractionRing_X,
+      val_seed_chart_monomial, toTotalFractionRing_algebraMap]
+    rw [← LaurentRing.X_def, toTotalLaurent_apply]
+    exact congrArg (algebraMap (LaurentRing ℤ (PosIdx K I r)) _)
+      (partiallyLaurentSumAlgEquiv_symm_X (S := endpoints r) i)
+  | append_singleton w k ih =>
+    dsimp only
+    intro i
+    rw [posWord_snd_append_singleton]
+    by_cases hi : i = row k
+    · subst hi
+      rw [Function.update_self]
+      exact seed_coordinate_comparison_step B r hr hd w k ih
+    · have hcoord :=
+        (Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
+    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w k).coordinate_eq_of_ne i hi
+      rw [Function.update_of_ne hi, congrArg Units.val hcoord]
+      exact ih i
+
+private theorem tropicalEvaluation_mutated_coeff [DecidableEq I] [DecidableEq K]
+    {r : K → ℕ} (j₀ : I) (d : ExchangeData (QsfZero (PosIdx K I r)) row) (k : K)
+    (ihc : ∀ j l, l ≤ (d.polynomial j).degree →
+      QsfZero.tropicalEvaluation (Sum.inl j₀) ((d.polynomial j).coeff l) = 1)
+    (j : K) (l : ℕ) (hl : l ≤ ((d.mutation (CoefficientSystem.trivial _) k).polynomial j).degree) :
+    QsfZero.tropicalEvaluation (Sum.inl j₀)
+      (((d.mutation (CoefficientSystem.trivial _) k).polynomial j).coeff l) = 1 := by
+  let ev := QsfZero.tropicalEvaluation (K := PosIdx K I r) (Sum.inl j₀)
+  rw [ExchangeData.mutation_polynomial, ExchangeData.degree_mutatedPolynomial] at hl
+  rw [ExchangeData.mutation_polynomial]
+  by_cases hj : j = k
+  · subst hj
+    rw [ExchangeData.coeff_mutatedPolynomial_self, ite_eq_left hl]
+    exact ihc j _ (Nat.sub_le _ _)
+  · rw [ExchangeData.coeff_mutatedPolynomial_of_ne _ _ hj]
+    simp only [CoefficientSystem.trivial_normalizer, Units.val_one, one_mul, map_mul]
+    have hdiv : ((d.polynomial k).map ev.toMonoidWithZeroHom).dilationFactor
+        (d.dividedColumn j (row k)) = 1 := by
+      apply ExchangePolynomial.dilationFactor_eq_one
+      · simpa only [ExchangePolynomial.coeff_map, RingHom.coe_toMonoidWithZeroHom] using
+          ihc k 0 (Nat.zero_le _)
+      · simpa only [ExchangePolynomial.coeff_map, ExchangePolynomial.degree_map,
+          RingHom.coe_toMonoidWithZeroHom] using ihc k _ le_rfl
+    rw [ExchangePolynomial.dilationFactor_map] at hdiv
+    have hdiv' : ev (↑((d.polynomial k).dilationFactor (d.dividedColumn j (row k))) :
+        QsfZero (PosIdx K I r)) = 1 := congrArg Units.val hdiv
+    rw [map_pow, hdiv', one_pow, ihc j l hl, one_mul]
+
+private theorem untrop_tropicalEvaluation_prod_coord_zpow [Fintype I]
+    {r : K → ℕ} {j₀ : I}
+    (d : ExchangeData (QsfZero (PosIdx K I r)) row) (x : I → Qsf (PosIdx K I r))
+    (ihx : ∀ i : I, QsfZero.tropicalEvaluation (Sum.inl j₀) (x i : QsfZero (PosIdx K I r)) =
+      trop (↑(Finsupp.single i (1 : ℤ) j₀)))
+    (k : K) (l : ℕ) :
+    untrop (QsfZero.tropicalEvaluation (Sum.inl j₀)
+      ((∏ j : I, x j ^ d.exchangeExponent k l j : Qsf (PosIdx K I r)) :
+        QsfZero (PosIdx K I r))) =
+      (d.exchangeExponent k l j₀ : WithTop ℤ) := by
+  classical
+  rw [Units.coe_prod, map_prod, untrop_prod]
+  trans ∑ j : I, if j = j₀ then (d.exchangeExponent k l j₀ : WithTop ℤ) else 0
+  · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [QsfZero.untrop_tropicalEvaluation_zpow (x j) (ihx j)]
+    by_cases hj : j = j₀
+    · subst hj
+      simp
+    · simp [hj, Finsupp.single_eq_of_ne (Ne.symm hj)]
+  · simp
+
+private theorem tropicalEvaluation_posExchangeElement [Fintype I]
+    {r : K → ℕ} {j₀ : I} (hj₀ : j₀ ∉ Set.range row)
+    (d : ExchangeData (QsfZero (PosIdx K I r)) row) (x : I → Qsf (PosIdx K I r))
+    (ihc : ∀ l ≤ (d.polynomial k).degree,
+      QsfZero.tropicalEvaluation (Sum.inl j₀) ((d.polynomial k).coeff l) = 1)
+    (ihx : ∀ i : I, QsfZero.tropicalEvaluation (Sum.inl j₀) (x i : QsfZero (PosIdx K I r)) =
+      trop (↑(Finsupp.single i (1 : ℤ) j₀))) :
+    QsfZero.tropicalEvaluation (Sum.inl j₀) (posExchangeElement d x k) = 1 := by
+  classical
+  let ev := QsfZero.tropicalEvaluation (K := PosIdx K I r) (Sum.inl j₀)
+  have hne (k' : K) : row k' ≠ j₀ := fun h ↦ hj₀ ⟨k', h⟩
+  have hterm (l : ℕ) (hl : l ≤ (d.polynomial k).degree) :
+      untrop (ev ((d.polynomial k).coeff l *
+        ((∏ j : I, x j ^ d.exchangeExponent k l j : Qsf (PosIdx K I r)) :
+          QsfZero (PosIdx K I r)))) = (d.exchangeExponent k l j₀ : WithTop ℤ) := by
+    rw [map_mul, ihc l hl, one_mul]
+    exact untrop_tropicalEvaluation_prod_coord_zpow d x ihx k l
+  apply MinTropical.untrop_injective
+  rw [posExchangeElement_eq_sum, map_sum, Finset.untrop_sum', untrop_one]
+  refine le_antisymm ?_ (Finset.le_inf fun l hl ↦ ?_)
+  · rcases le_total 0 (d.dividedColumn k j₀) with hcol | hcol
+    · refine (Finset.inf_le (Finset.mem_range.mpr (Nat.zero_lt_succ _))).trans ?_
+      dsimp only [Function.comp_apply]
+      rw [hterm 0 (Nat.zero_le _), ExchangeData.exchangeExponent_apply_of_ne _ _ _ (hne k).symm]
+      simp [negPart_eq_zero.mpr hcol]
+    · refine (Finset.inf_le (Finset.mem_range.mpr
+        (Nat.lt_succ_self (d.polynomial k).degree))).trans ?_
+      dsimp only [Function.comp_apply]
+      rw [hterm _ le_rfl, ExchangeData.exchangeExponent_apply_of_ne _ _ _ (hne k).symm]
+      simp [posPart_eq_zero.mpr hcol]
+  · dsimp only [Function.comp_apply]
+    rw [hterm l (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl))]
+    exact WithTop.coe_nonneg.mpr (d.exchangeExponent_nonneg_of_ne k l (hne k).symm)
+
+private theorem tropicalEvaluation_posWord_invariant [Fintype I] [DecidableEq I] [DecidableEq K]
+    (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) {j₀ : I} (hj₀ : j₀ ∉ Set.range row) (w : List K) :
+    (∀ k l, l ≤ ((posWord B r hr hd w).1.polynomial k).degree →
+      QsfZero.tropicalEvaluation (Sum.inl j₀) (((posWord B r hr hd w).1.polynomial k).coeff l) =
+        1) ∧
+    (∀ i : I, QsfZero.tropicalEvaluation (Sum.inl j₀)
+      ((posWord B r hr hd w).2 i : QsfZero (PosIdx K I r)) =
+        trop (↑(Finsupp.single i (1 : ℤ) j₀))) := by
+  induction w using List.reverseRecOn with
+  | nil =>
+    constructor
+    · intro k l hl
+      have hl' : l ≤ r k := by simpa [posWord, posExchangeData] using hl
+      simp only [posWord, List.foldl_nil, posExchangeData, ExchangeData.ofCoefficients_polynomial,
+        ExchangePolynomial.coeff_ofCoefficients _ _ _ _
+          (⟨l, Nat.lt_succ_of_le hl'⟩ : Fin (r k + 1)),
+        QsfZero.tropicalEvaluation_X, Finsupp.single_eq_of_ne Sum.inl_ne_inr, WithTop.coe_zero,
+        trop_zero]
+    · intro i
+      simp [posWord, Finsupp.single_apply]
+  | append_singleton w k ih =>
+    obtain ⟨ihc, ihx⟩ := ih
+    refine ⟨?_, fun i ↦ ?_⟩
+    · rw [posWord_fst, ExchangeData.mutationWord_append, ExchangeData.mutationWord_cons,
+        ExchangeData.mutationWord_nil, ← posWord_fst]
+      exact tropicalEvaluation_mutated_coeff j₀ _ k ihc
+    · rw [posWord_snd_append_singleton]
+      by_cases hi : i = row k
+      · subst hi
+        rw [Function.update_self, IsUnit.unit_spec,
+          Finsupp.single_eq_of_ne (fun h : j₀ = row k ↦ hj₀ ⟨k, h.symm⟩)]
+        simpa [← trop_zero] using tropicalEvaluation_posExchangeElement hj₀ _ _ (ihc k) ihx
+      · rw [Function.update_of_ne hi]
+        exact ihx i
+
+end PositivePattern
+
+section PublicAPI
+
+variable {K I : Type*} [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
+
+/-- Every universal polynomial Laurent coordinate has only nonnegative exponents in the frozen
+variables. -/
+theorem laurentCoord_mem_partiallyLaurent (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (i : I) :
+    laurentCoord B r hr hd w i ∈
+      partiallyLaurent (UniversalCoefficientRing r) (Set.range row) := by
+  apply mem_partiallyLaurent_partiallyLaurentSumAlgEquiv_symm_iff.mp
+  rw [mem_partiallyLaurent_iff_variableOrder_nonneg (FractionRing (LaurentRing ℤ (PosIdx K I r)))]
+  intro j hj
+  cases j with
+  | inl j₀ =>
+    have hj₀ : j₀ ∉ Set.range row := by simpa using hj
+    have hval : algebraMap (LaurentRing ℤ (PosIdx K I r))
+        (FractionRing (LaurentRing ℤ (PosIdx K I r)))
+        (toTotalLaurent r I (laurentCoord B r hr hd w i)) =
+        QsfZero.toLaurentFractionRing ((posWord B r hr hd w).2 i : QsfZero (PosIdx K I r)) := by
+      rw [← toTotalFractionRing_algebraMap, ← seed_coordinate_comparison B r hr hd w i]
+      congr 1
+      rw [← laurentChart_laurentCoord B r hr hd w i]
+      exact (DFunLike.congr_fun (laurentChart_seed B r hr hd) _).symm
+    rw [toTotalLaurent_apply] at hval
+    rw [hval, QsfZero.variableOrder_eq_tropicalEvaluation,
+      (tropicalEvaluation_posWord_invariant B r hr hd hj₀ w).2 i, untrop_trop]
+    exact WithTop.coe_nonneg.mpr (Finsupp.single_nonneg.mpr (zero_le_one : (0 : ℤ) ≤ 1) j₀)
+  | inr j =>
+    have hq := (mem_partiallyLaurent_iff_variableOrder_nonneg
+      (FractionRing (LaurentRing ℤ (PosIdx K I r))) _ _).mp
+      ((partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm (laurentCoord B r hr hd w i)).property
+    exact hq _ (by simpa using hj)
+
+end PublicAPI
+
+end TauCeti.UniversalCoefficientRing

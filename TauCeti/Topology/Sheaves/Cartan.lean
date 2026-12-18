@@ -222,8 +222,8 @@ intersection, is again a member. -/
 theorem prod_pi_mem_of_inf_mem {ι : Type u} {U : ι → Opens X} (hU : ∀ i, U i ∈ B) {Y : Opens X}
     (hY : Y ∈ B) (n : ℕ) (a : Fin (n + 1) → ι) : (Y ⨯ ∏ᶜ fun j ↦ U (a j)) ∈ B := by
   classical
-  rw [CompleteLattice.prod_eq_inf, CompleteLattice.finite_product_eq_finset_image_inf]
-  exact inf_finsetInf_mem hinf hU hY _
+  rw [CompleteLattice.prod_eq_inf, CompleteLattice.finite_product_eq_finset_univ_inf]
+  exact Finset.inf_image Finset.univ a U ▸ inf_finsetInf_mem hinf hU hY _
 
 include hcpt hbasis in
 /-- For `F` Čech acyclic on `B`, sections of the cokernel `Q` of the chosen embedding `F ⟶ I` into

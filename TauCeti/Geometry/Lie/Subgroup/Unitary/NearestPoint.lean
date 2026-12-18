@@ -178,15 +178,6 @@ private theorem contMDiff_coeUnits :
       G.toGL).toSubmodule) 𝓘(ℝ, Matrix n n 𝕜) ∞ G.coeUnits :=
   (Units.contMDiff_val (𝕜 := ℝ)).comp G.chartData.contMDiff_subtypeVal
 
-private theorem injective_mfderiv_coeUnits (k : G.toGL) :
-    Injective (mfderiv 𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜))
-      G.toGL).toSubmodule) 𝓘(ℝ, Matrix n n 𝕜) G.coeUnits k) := by
-  have hcomp : G.coeUnits = Units.val ∘ fun x : G.toGL ↦ (x : (Matrix n n 𝕜)ˣ) := rfl
-  rw [hcomp, mfderiv_comp k ((Units.contMDiff_val (𝕜 := ℝ) (n := ∞)).mdifferentiableAt (by simp))
-    (G.chartData.contMDiff_subtypeVal.mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp]
-  obtain ⟨L, hL⟩ := Units.isInvertible_mfderiv_val (𝕜 := ℝ) (k : (Matrix n n 𝕜)ˣ)
-  exact hL ▸ L.injective.comp (G.chartData.injective_mfderiv_subtypeVal k)
-
 /-- A vector orthogonal to the tangent space `g 𝔤` of `G` is normal to the inclusion of `G` at
 `g`: the differential of the inclusion takes values in the tangent cone of `G`, which is `g 𝔤`. -/
 private theorem mem_normalSubspace_of_mem_orthogonal (g : G) {v : Matrix n n 𝕜}
@@ -229,10 +220,11 @@ theorem exists_pos_contDiffOn_matrixNearestPoint :
       G.toGL).toSubmodule) (∞ + 1) G.toGL := IsManifold.of_le (n := ∞) (by simp)
   have hf := G.contMDiff_coeUnits
   obtain ⟨ε, hε, hemb⟩ := TauCeti.exists_isOpenEmbedding_normalTube (hf.of_le (by simp))
-    G.injective_mfderiv_coeUnits G.injective_coeUnits
+    G.chartData.injective_mfderiv_unitsVal_subtypeVal G.injective_coeUnits
   obtain ⟨δ, hδ, hδε, r, hr, -, hmin, huniq⟩ :=
     TauCeti.exists_contMDiffOn_nearestPoint_retraction (n := ∞) (hf.of_le (by simp)) (by simp)
-      G.injective_mfderiv_coeUnits hε (injOn_iff_injective.mpr hemb.injective)
+      G.chartData.injective_mfderiv_unitsVal_subtypeVal hε
+      (injOn_iff_injective.mpr hemb.injective)
   rw [← G.range_coeUnits]
   -- On the neighbourhood, every nearest point of `G` is the image of `r`.
   have hr' : ∀ M ∈ thickening δ (range G.coeUnits), ∀ A ∈ range G.coeUnits,

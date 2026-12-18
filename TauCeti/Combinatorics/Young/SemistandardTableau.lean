@@ -33,7 +33,9 @@ these basic order facts about tableaux do not oblige a consumer to import that t
   a given bound, that is, those written in a finite alphabet.
 * `TauCeti.finite_boundedSSYT`: the tableaux of a fixed shape written in a finite alphabet are
   finite.
-* `TauCeti.BoundedSSYT.isEmpty_of_lt_colLen`: a shape taller than its alphabet admits no tableau.
+* `TauCeti.BoundedSSYT.isEmpty_of_lt_colLen` and
+  `TauCeti.BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le`: a shape taller than its alphabet (or a
+  family with one such shape) admits no tableau.
 * `TauCeti.BoundedSSYT.highestWeight`: the canonical highest-weight tableau of shape `μ` in `n`
   letters.
 -/
@@ -124,6 +126,15 @@ column, so a column of more than `n` cells cannot be filled from an `n`-letter a
 theorem isEmpty_of_lt_colLen (h : n < μ.colLen 0) : IsEmpty (BoundedSSYT n μ) := by
   refine ⟨fun T => absurd (entry_lt T (YoungDiagram.mem_iff_lt_colLen.mpr h)) (not_lt.mpr ?_)⟩
   exact SemistandardYoungTableau.le_entry T.val (YoungDiagram.mem_iff_lt_colLen.mpr h)
+
+/-- If `(μ τ).colLen 0 > N τ` for some index `τ`, then the product tableau type
+`∀ τ, BoundedSSYT (N τ) (μ τ)` is empty. -/
+theorem isEmpty_pi_of_not_forall_colLen_le {Φ : Type*} {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (h : ¬ ∀ τ, (μ τ).colLen 0 ≤ N τ) :
+    IsEmpty (∀ τ, BoundedSSYT (N τ) (μ τ)) := by
+  push Not at h
+  obtain ⟨τ, hτ⟩ := h
+  exact ⟨fun p ↦ (isEmpty_of_lt_colLen hτ).elim (p τ)⟩
 
 /-- The empty shape has a unique tableau, the empty one. -/
 instance (n : ℕ) : Unique (BoundedSSYT n (⊥ : YoungDiagram)) where

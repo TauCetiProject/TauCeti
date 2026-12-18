@@ -30,6 +30,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
 * `mem_differentialOperators_iff_forall_list_prod`: order at most `m` means that every
   `(m + 1)`-fold iterated commutator vanishes; the commutators with different elements commute
   (`smulCommutator_comm`).
+* `sum_smulCommutator_smulCommutator_eq_add_sub`: for every finite family `aᵢ`, with
+  `h = ∑ᵢ aᵢ ^ 2`, `∑ᵢ [[D, aᵢ], aᵢ] = D (h • ·) + h • D - 2 • ∑ᵢ aᵢ • D (aᵢ • ·)`.
 * `sum_smulCommutator_smulCommutator_eq`: for `∑ᵢ aᵢ ^ 2 = 1`,
   `∑ᵢ [[D, aᵢ], aᵢ] = 2 • (D - ∑ᵢ aᵢ • D (aᵢ • ·))`, so localizing over a square partition of
   unity changes an operator only by double commutators. When `2` is invertible in `R`, `D` minus
@@ -208,6 +210,24 @@ theorem list_prod_smulCommutator_apply_smul {m : ℕ} (a : Fin m → A) (g : A) 
   | succ m ih =>
     simp only [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp, ih, smulCommutator_apply_smul]
 
+/-- **Double commutators along a finite family.** For every finite family `aᵢ`, with
+`h = ∑ᵢ aᵢ ^ 2`, `∑ᵢ [[D, aᵢ], aᵢ] = D h + h D - 2 ∑ᵢ aᵢ D aᵢ`. -/
+theorem sum_smulCommutator_smulCommutator_eq_add_sub {ι : Type*} (s : Finset ι) (a : ι → A)
+    (D : M →ₗ[R] N) :
+    ∑ i ∈ s, smulCommutator R (a i) (smulCommutator R (a i) D) =
+      D ∘ₗ Algebra.lsmul R R M (∑ i ∈ s, a i ^ 2) + (∑ i ∈ s, a i ^ 2) • D -
+        2 • ∑ i ∈ s, a i • D ∘ₗ Algebra.lsmul R R M (a i) := by
+  ext x
+  -- Pointwise, `[[D, a], a] x = D (a ^ 2 • x) - 2 • a • D (a • x) + a ^ 2 • D x`.
+  have hsq (b : A) : smulCommutator R b (smulCommutator R b D) x =
+      D (b ^ 2 • x) - 2 • b • D (b • x) + b ^ 2 • D x := by
+    simp only [smulCommutator_apply_apply, smul_sub, smul_smul, sq, two_nsmul]
+    abel
+  simp only [LinearMap.sum_apply, hsq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← map_sum,
+    ← Finset.sum_smul, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply,
+    LinearMap.comp_apply, Algebra.lsmul_coe, ← Finset.smul_sum]
+  abel
+
 /-- **Double commutators along a square partition of unity.** If `∑ᵢ aᵢ ^ 2 = 1`, then
 `∑ᵢ [[D, aᵢ], aᵢ] = 2 (D - ∑ᵢ aᵢ D aᵢ)`: the operator `x ↦ ∑ᵢ aᵢ • D (aᵢ • x)` differs from `D`
 by a sum of double commutators. -/
@@ -215,16 +235,8 @@ theorem sum_smulCommutator_smulCommutator_eq {ι : Type*} {s : Finset ι} {a : �
     (ha : ∑ i ∈ s, a i ^ 2 = 1) (D : M →ₗ[R] N) :
     ∑ i ∈ s, smulCommutator R (a i) (smulCommutator R (a i) D) =
       2 • (D - ∑ i ∈ s, a i • D ∘ₗ Algebra.lsmul R R M (a i)) := by
-  ext x
-  -- Pointwise, `[[D, a], a] x = D (a ^ 2 • x) - 2 • a • D (a • x) + a ^ 2 • D x`.
-  have hsq (b : A) : smulCommutator R b (smulCommutator R b D) x =
-      D (b ^ 2 • x) - 2 • b • D (b • x) + b ^ 2 • D x := by
-    simp only [smulCommutator_apply_apply, smul_sub, smul_smul, sq, two_nsmul]
-    abel
-  -- Summing, `∑ᵢ aᵢ ^ 2 = 1` turns the outer terms into `D x`.
-  simp only [LinearMap.sum_apply, hsq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← map_sum,
-    ← Finset.sum_smul, ha, one_smul, LinearMap.smul_apply, LinearMap.sub_apply,
-    LinearMap.comp_apply, Algebra.lsmul_coe, ← Finset.smul_sum]
+  rw [sum_smulCommutator_smulCommutator_eq_add_sub, ha, map_one, Module.End.one_eq_id,
+    LinearMap.comp_id, one_smul, smul_sub, two_nsmul]
   abel
 
 /-- **Square partitions reproduce an operator up to double commutators.** If `2` is invertible in
@@ -528,6 +540,23 @@ theorem mem_differentialOperators_of_intertwining {ι : Type*} {B M' N' : ι →
 
 end
 
+section Neg
+
+variable {R A M N : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The commutator with `-a` is the negative of the commutator with `a`. -/
+theorem smulCommutator_neg (a : A) :
+    smulCommutator R (-a) = -(smulCommutator R a : Module.End R (M →ₗ[R] N)) := by
+  ext D x
+  have h : D (-a • x) = -D (a • x) :=
+    eq_neg_of_add_eq_zero_left (by rw [← map_add, ← add_smul, neg_add_cancel, zero_smul, map_zero])
+  simp only [smulCommutator_apply_apply, LinearMap.neg_apply, h, neg_smul]
+  abel
+
+end Neg
+
 /-! ### Sandwiching between intertwining maps -/
 
 section Sandwich
@@ -647,10 +676,10 @@ every point `x`, it sends `ker (ev x) ^ (m + 1) • M` into `ker (ev x) • N`, 
 `D y` at `x` depends only on the `m`-jet of `y` at `x`. The forward implication is
 `TauCeti.apply_mem_smul_top_of_mem_pow_smul_top` and needs no points. -/
 theorem mem_differentialOperators_iff_forall_apply_mem_smul_top
-    (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N)) → y = 0)
+    (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N)) → y = 0)
     {D : M →ₗ[R] N} {m : ℕ} :
-    D ∈ differentialOperators R A M N m ↔ ∀ x, ∀ y ∈ RingHom.ker (ev x) ^ (m + 1) •
-      (⊤ : Submodule A M), D y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N) := by
+    D ∈ differentialOperators R A M N m ↔ ∀ x, ∀ y ∈ RingHom.ker (ev x : A →+* R) ^ (m + 1) •
+      (⊤ : Submodule A M), D y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N) := by
   refine ⟨fun hD x _ hy ↦ apply_mem_smul_top_of_mem_pow_smul_top hD _ hy, fun hD ↦ ?_⟩
   induction m generalizing D with
   | zero =>
@@ -664,7 +693,7 @@ theorem mem_differentialOperators_iff_forall_apply_mem_smul_top
     refine mem_differentialOperators_succ_iff.2 fun a ↦ ih fun x y hy ↦ ?_
     -- Replacing `a` by `a - ev x a`, which vanishes at `x`, does not change the commutator.
     set a' := a - algebraMap R A (ev x a)
-    have ha' : a' ∈ RingHom.ker (ev x) := (ev x).sub_algebraMap_apply_mem_ker a
+    have ha' : a' ∈ RingHom.ker (ev x : A →+* R) := (ev x).sub_algebraMap_apply_mem_ker a
     have hcomm : smulCommutator R a D y = D (a' • y) - a' • D y := by
       simp only [smulCommutator_apply_apply, a', sub_smul, algebraMap_smul, map_sub, map_smul]
       abel

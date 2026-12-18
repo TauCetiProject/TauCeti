@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Determinant.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Complex.Complement
 public import TauCeti.LinearAlgebra.Determinant.Complex.Prod
 public import TauCeti.LinearAlgebra.Determinant.Sign
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Geometry.Symplectic.Finrank
 
 /-!
@@ -72,13 +74,14 @@ spaces identifies the kernels and cokernels of an elliptic operator realized at 
 A complement `H` of the range of `F` stable under `J'` identifies the determinant line with
 `det (ker F) ⊗ (det H)^*` (`LinearMap.detLineEquivOfIsCompl`). The complex orientation is then the
 complex orientation of the kernel tensored with the dual of that of `H`
-(`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_iff_of_isCompl`). On a complex line the
-frame `(v, J v)` of a nonzero `v` is complex positive
-(`TauCeti.AlmostComplexStructure.isComplexPositive_ιMulti_self_apply`), so when the kernel and
-`H` are complex lines, frames `(a, J a)` and `(c, J' c)` orient the determinant line complexly
+(`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_iff_of_isCompl`). A real basis of the form
+`(v₀, J v₀, …, v_(n-1), J v_(n-1))`, the complex frame of `v`
+(`TauCeti.AlmostComplexStructure.complexRealFrame`), is complex positive
+(`TauCeti.AlmostComplexStructure.isComplexPositive_ιMulti_complexRealFrame`), so complex frames
+`(a₀, J a₀, …)` of the kernel and `(u₀, J' u₀, …)` of `H` orient the determinant line complexly
 (`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul`). This is
 how the complex orientation of an elliptic operator is read through harmonic representatives of
-its cokernel.
+its kernel and cokernel.
 
 ## References
 
@@ -619,32 +622,31 @@ section Complement
 variable {K' : Type*} [AddCommGroup K'] [Module ℂ K'] [Module ℝ K'] [IsScalarTower ℝ ℂ K']
   {H : Submodule ℝ W}
 
-/-- **A complex frame of a complex line is complex positive.** On a real plane with an almost
-complex structure `J`, for every nonzero `v` the frame `(v, J v)` is positive for the complex
-orientation: `v ∧ J v` is complex positive in the real determinant line of the complex line. -/
-theorem AlmostComplexStructure.isComplexPositive_ιMulti_self_apply (J : AlmostComplexStructure V)
-    (hV : Module.finrank ℝ V = 2) {v : V} (hv : v ≠ 0) :
+/-- **Complex frames are complex positive.** Let `J` be an almost complex structure on a real
+vector space `V` of dimension `2 n`. If the complex frame `(v₀, J v₀, …, v_(n-1), J v_(n-1))` of
+a family `v` of `n` vectors (`TauCeti.AlmostComplexStructure.complexRealFrame`) is linearly
+independent, so that it is a real basis of `V`, then it is positive for the complex orientation:
+its exterior product is complex positive in the real determinant line of `V`. -/
+theorem AlmostComplexStructure.isComplexPositive_ιMulti_complexRealFrame [FiniteDimensional ℝ V]
+    (J : AlmostComplexStructure V) {n : ℕ} (hV : Module.finrank ℝ V = 2 * n) {v : Fin n → V}
+    (hv : LinearIndependent ℝ (J.complexRealFrame v)) :
     letI := J.complexModule
     letI := J.complexModule_isScalarTower
-    IsComplexPositive (exteriorPower.ιMulti ℝ _ (![v, J v] ∘ Fin.cast hV)) := by
+    IsComplexPositive (exteriorPower.ιMulti ℝ _ (J.complexRealFrame v ∘ Fin.cast hV)) := by
   let := J.complexModule
   let := J.complexModule_isScalarTower
-  have h1 : Module.finrank ℂ V = 1 := by
+  have hn : Module.finrank ℂ V = n := by
     have h := J.finrank_real_eq_two_mul_complexFinrank
     rw [AlmostComplexStructure.complexFinrank, hV] at h
     omega
-  have hli : LinearIndependent ℂ ![v] := linearIndependent_unique_iff.2 hv
-  let b : Module.Basis (Fin 1) ℂ V := basisOfLinearIndependentOfCardEqFinrank hli (by simp [h1])
-  have hb : ⇑b = ![v] := by simp [b]
-  have h := isComplexPositive_ιMulti_complexToRealFamily b (hV.trans (by norm_num))
-  -- The real family underlying the complex basis `(v)` is `(v, i • v) = (v, J v)`.
-  have hk (k : Fin 2) : complexToRealFamily ![v] k = Complex.basisOneI k • v := by
-    have hkk : complexRealIndexEquiv 1 (0, k) = k :=
-      Fin.ext (by rw [complexRealIndexEquiv_apply_val]; simp)
-    simpa [hkk] using complexToRealFamily_complexRealIndexEquiv ![v] 0 k
-  convert h using 3
-  ext j
-  fin_cases j <;> simp [hb, hk, J.complexModule_I_smul]
+  -- The frame is a real basis, so `v` spans `V` over `ℂ` and is a complex basis.
+  have hspan : Submodule.span ℂ (Set.range v) = ⊤ := by
+    rw [← Submodule.restrictScalars_eq_top_iff ℝ, ← span_range_complexToRealFamily,
+      ← J.complexRealFrame_eq_complexToRealFamily]
+    exact hv.span_eq_top_of_card_eq_finrank' (by simp [hV])
+  let b : Module.Basis (Fin n) ℂ V := basisOfTopLeSpanOfCardEqFinrank v hspan.ge (by simp [hn])
+  simpa [b, J.complexRealFrame_eq_complexToRealFamily] using
+    isComplexPositive_ιMulti_complexToRealFamily b hV
 
 /-- **The complex orientation read through a complement of the range.** Let `F` intertwine the
 almost complex structures `J` and `J'`, let `H` be a complement of the range of `F` stable under
@@ -676,41 +678,56 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_of_isCompl
     (fun v w h ↦ hHe v w (h.trans (J'.complexModule_I_smul _))) z
 
 /-- **Complex frames of the kernel and of a complement orient the determinant line.** Let `F`
-intertwine the almost complex structures `J` and `J'`, with kernel a complex line, and let `H` be a
-complement of its range which is a complex line stable under `J'`. For nonzero `a` in the kernel
-and `c` in `H`, the element of the determinant line corresponding under
-`LinearMap.detLineEquivOfIsCompl` to `(a ∧ J a) ⊗ φ`, for a functional `φ` positive on
-`c ∧ J' c`, lies in the complex orientation of `F`: the frames `(a, J a)` of the kernel and
-`(c, J' c)` of the complement are complex positive. -/
+intertwine the almost complex structures `J` and `J'`, with kernel of dimension `2 n`, and let `H`
+be a complement of its range of dimension `2 c`, stable under `J'`. Let `a` be a family of `n`
+vectors of the kernel whose complex frame `(a₀, J a₀, …)` is linearly independent, and let `u` be a
+family of `c` vectors of `H`. Then the element of the determinant line corresponding under
+`LinearMap.detLineEquivOfIsCompl` to `(a₀ ∧ J a₀ ∧ ⋯) ⊗ φ`, for a functional `φ` positive on
+`u₀ ∧ J' u₀ ∧ ⋯`, lies in the complex orientation of `F`: complex frames of the kernel and of the
+complement are complex positive. For an elliptic operator on a closed manifold, with `H` the
+harmonic forms representing the cokernel, this reads the complex orientation in frames of harmonic
+forms. -/
 theorem IsComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul
+    [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ H]
     (hF : IsComplexLinearMap J J' F) (hH : IsCompl (LinearMap.range F) H)
-    (hHJ : ∀ y ∈ H, J' y ∈ H) (hK2 : Module.finrank ℝ (LinearMap.ker F) = 2)
-    (hH2 : Module.finrank ℝ H = 2) {a : LinearMap.ker F} (ha : a ≠ 0) {c : H} (hc : c ≠ 0)
-    {φ : Module.Dual ℝ (detLine ℝ H)}
-    (hφ : 0 < φ (exteriorPower.ιMulti ℝ _ (![c, J'.restrict H hHJ c] ∘ Fin.cast hH2))) :
+    (hHJ : ∀ y ∈ H, J' y ∈ H) {n c : ℕ} (hK : Module.finrank ℝ (LinearMap.ker F) = 2 * n)
+    (hHc : Module.finrank ℝ H = 2 * c) {a : Fin n → LinearMap.ker F}
+    (ha : LinearIndependent ℝ ((J.restrict (LinearMap.ker F)
+      (fun _ hx ↦ hF.apply_apply_eq_zero_of_apply_eq_zero hx)).complexRealFrame a))
+    {u : Fin c → H} {φ : Module.Dual ℝ (detLine ℝ H)}
+    (hφ : 0 < φ (exteriorPower.ιMulti ℝ _
+      ((J'.restrict H hHJ).complexRealFrame u ∘ Fin.cast hHc))) :
     hF.IsComplexPositiveDetLine ((F.detLineEquivOfIsCompl hH).symm
-      (exteriorPower.ιMulti ℝ _ (![a, J.restrict (LinearMap.ker F)
-        (fun _ hx ↦ hF.apply_apply_eq_zero_of_apply_eq_zero hx) a] ∘ Fin.cast hK2) ⊗ₜ φ)) := by
+      (exteriorPower.ιMulti ℝ _ ((J.restrict (LinearMap.ker F)
+        (fun _ hx ↦ hF.apply_apply_eq_zero_of_apply_eq_zero hx)).complexRealFrame a ∘
+          Fin.cast hK) ⊗ₜ φ)) := by
   set JK := J.restrict (LinearMap.ker F) fun _ hx ↦ hF.apply_apply_eq_zero_of_apply_eq_zero hx
   set JH := J'.restrict H hHJ
   let := JK.complexModule
   let := JK.complexModule_isScalarTower
   let := JH.complexModule
   let := JH.complexModule_isScalarTower
-  -- Read the kernel and `H` as complex lines for the restricted structures.
-  have hK (v w : LinearMap.ker F) (h : (w : V) = J v) : w = I • v := by
+  -- Read the kernel and `H` as complex vector spaces for the restricted structures.
+  have hK' (v w : LinearMap.ker F) (h : (w : V) = J v) : w = I • v := by
     rw [JK.complexModule_I_smul]
     exact Subtype.ext (h.trans (J.coe_restrict_apply _ _ v).symm)
   have hHe (v w : H) (h : (w : W) = J' v) : w = I • v := by
     rw [JH.complexModule_I_smul]
     exact Subtype.ext (h.trans (J'.coe_restrict_apply _ _ v).symm)
   rw [hF.isComplexPositiveDetLine_iff_of_isCompl hH hHJ (LinearEquiv.refl ℝ _)
-    (LinearEquiv.refl ℝ _) hK hHe]
+    (LinearEquiv.refl ℝ _) hK' hHe]
   simp only [LinearEquiv.apply_symm_apply, LinearEquiv.detLineCongr_refl, LinearEquiv.refl_symm,
     LinearEquiv.dualMap_refl, TensorProduct.congr_refl_refl, LinearEquiv.refl_apply]
-  have hcH := JH.isComplexPositive_ιMulti_self_apply hH2 hc
-  exact (JK.isComplexPositive_ιMulti_self_apply hK2 ha).isComplexPositiveTMulDual_tmul
-    ((hcH.isComplexPositiveDual_iff).2 hφ)
+  -- Since `φ` does not vanish on it, the frame of `H` is linearly independent.
+  have hu : LinearIndependent ℝ (JH.complexRealFrame u) := by
+    have h0 : exteriorPower.ιMulti ℝ _ (JH.complexRealFrame u ∘ Fin.cast hHc) ≠ 0 := by
+      rintro h
+      rw [h, map_zero] at hφ
+      exact hφ.false
+    simpa [Function.comp_def] using
+      ((exteriorPower.ιMulti_ne_zero_iff _).1 h0).comp _ (Fin.cast_injective hHc.symm)
+  exact (JK.isComplexPositive_ιMulti_complexRealFrame hK ha).isComplexPositiveTMulDual_tmul
+    ((JH.isComplexPositive_ιMulti_complexRealFrame hHc hu).isComplexPositiveDual_iff.2 hφ)
 
 end Complement
 

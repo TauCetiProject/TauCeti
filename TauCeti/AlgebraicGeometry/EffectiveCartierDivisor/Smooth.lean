@@ -7,8 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Multiplicities
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
@@ -110,3 +112,24 @@ theorem IsEffectiveCartier.smoothOfRelativeDimension_succ
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hq
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace TauCeti.AlgebraicGeometry.EffectiveCartierDivisor
+
+open _root_.AlgebraicGeometry Scheme.IdealSheafData
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
+
+/-- Prescribed codimension-one multiplicities on a smooth scheme over a field give an effective
+Cartier divisor. -/
+theorem isEffectiveCartier_idealSheafOfMultiplicities_of_smooth [hSmooth : Smooth f]
+    (D : CodimensionOnePoint X →₀ ℕ) :
+    (idealSheafOfMultiplicities D).IsEffectiveCartier := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x) := isRegularLocalRing_stalk_of_smooth f
+  have : ∀ x : X, IsDomain (X.presheaf.stalk x) := fun x ↦ inferInstance
+  have : ∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x) :=
+    fun x ↦ IsRegularLocalRing.uniqueFactorizationMonoid
+  exact isEffectiveCartier_idealSheafOfMultiplicities D fun x _ ↦
+    isEffectiveCartier_vanishingIdeal_closure_singleton x.property
+
+end TauCeti.AlgebraicGeometry.EffectiveCartierDivisor

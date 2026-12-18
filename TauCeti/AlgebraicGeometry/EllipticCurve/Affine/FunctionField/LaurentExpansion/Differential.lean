@@ -171,10 +171,10 @@ theorem transcendental_and_isSeparable_neg_genericX_div_genericY :
     let z : W.toAffine.FunctionField := -W.toAffine.genericX / W.toAffine.genericY
     Transcendental K z ∧ Algebra.IsSeparable K⟮z⟯ W.toAffine.FunctionField :=
   ⟨W.transcendental_neg_genericX_div_genericY,
-    (TauCeti.finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero
+    TauCeti.algebra_isSeparable_of_aeval_derivative_ne_zero
       W.adjoin_neg_inv_genericY_eq_top
       W.aeval_neg_inv_genericY_wEquationPoly
-      W.aeval_derivative_wEquationPoly_ne_zero).2⟩
+      W.aeval_derivative_wEquationPoly_ne_zero⟩
 
 /-- **Laurent expansion of Kähler differentials at infinity is injective**, over any field `K` and
 for any Weierstrass curve `W`. -/

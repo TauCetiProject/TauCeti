@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.FullColumns
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
@@ -23,6 +24,9 @@ deleting the full columns (`TauCeti.BoundedSSYT.fullColumnsEquiv`).
 
 * `TauCeti.DualWeylModule.bideterminant_ssytFilling_eq_pow_mul`: full columns split off as a power
   of the leading maximal minor.
+* `TauCeti.DualWeylModule.evalVector_eq_det_pow_mul_evalVector_fullColumnsEquiv`: evaluating that
+  identity at a matrix `y` factors `evalVector ν _ y T` as `det(y₀)^d` times
+  `evalVector μ _ y (BoundedSSYT.fullColumnsEquiv hμ hν h T)`.
 
 ## References
 
@@ -78,6 +82,20 @@ theorem bideterminant_ssytFilling_eq_pow_mul (hμ : μ.colLen 0 ≤ N) (hν : ν
       (by rw [add_comm]; exact YoungDiagram.colLen_add_of_rowLen_eq_add hμ hν h j)
       (fun a => Fin.ext ?_) _ _
     simp [add_comm]
+
+/-- **Full columns split off from an evaluation vector:** if `ν` is `μ` with `d` columns of full
+height `N` prepended and `N ≤ n`, then `evalVector ν _ y T` is `det(y₀)^d` times
+`evalVector μ _ y (BoundedSSYT.fullColumnsEquiv hμ hν h T)`, where `y₀` is the leading `N × N`
+block of `y`. -/
+theorem evalVector_eq_det_pow_mul_evalVector_fullColumnsEquiv
+    (hμ : μ.colLen 0 ≤ N) (hν : ν.colLen 0 ≤ N)
+    (h : ∀ i < N, ν.rowLen i = μ.rowLen i + d) (hN : N ≤ n)
+    (y : Matrix (Fin N) (Fin n) R) (T : BoundedSSYT N ν) :
+    evalVector ν (hν.trans hN) y T =
+      (y.submatrix id (Fin.castLE hN)).det ^ d *
+        evalVector μ (hμ.trans hN) y (BoundedSSYT.fullColumnsEquiv hμ hν h T) := by
+  rw [evalVector_apply, evalVector_apply, bideterminant_ssytFilling_eq_pow_mul hμ hν h hN T,
+    map_mul, map_pow, ← aeval_eq_eval, aeval_mvPolynomialMinor]
 
 end DualWeylModule
 

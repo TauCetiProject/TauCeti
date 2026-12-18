@@ -7,16 +7,25 @@ module
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Optimization.NonlinearProgramming.SecondOrderSufficient
 
 /-!
-# An example of the second-order sufficient condition
+# Examples of the second-order sufficient condition
 
 On the half-line `{y : ℝ | -y ≤ 0}`, the objective `f y = y - y ^ 2` at `0` has the multiplier
 `μ = 1` of the constraint `-y ≤ 0`, with Lagrangian `L y = f y - y = -y ^ 2`. The Hessian of `L`
 is negative, but the critical cone at `0` is `{0}`: the linearized cone is `{d | 0 ≤ d}` and
 `f` increases to first order along every positive direction. So the second-order condition holds
 vacuously, and `f` grows at least quadratically on the half-line near `0`.
+
+The second-order sufficient condition needs no constraint qualification. On
+`{y : ℝ | y ^ 2 ≤ 0} = {0}`, where LICQ and MFCQ fail at `0` since the derivative of the constraint
+vanishes there, the objective `-y ^ 2` has the multiplier `μ = 2`, whose Lagrangian `y ^ 2` has
+positive Hessian. So the condition of
+`TauCeti.NonlinearProgramming.exists_quadratic_growth_of_lagrangianHessian_pos` holds, although
+`0` is a strict local maximizer of `-y ^ 2` on `ℝ`.
 -/
 
 open Set Filter Topology TauCeti.NonlinearProgramming
@@ -60,3 +69,33 @@ example : criticalCone (fun y : ℝ ↦ y - y ^ 2) (fun _ : Unit ↦ fun y : ℝ
       rw [hC, Submodule.mem_bot] at hd
       exact absurd hd hd0
   exact ⟨σ, hσ, h.mono fun y hy ↦ by simpa using hy⟩
+
+/-- On `{y : ℝ | y ^ 2 ≤ 0}`, the objective `-y ^ 2` has the multiplier `μ = 2` at `0`, the Hessian
+of its Lagrangian `y ^ 2` is positive, and so `-y ^ 2` grows at least quadratically on the feasible
+set near `0`. -/
+example : ∃ σ > 0, ∀ᶠ y in 𝓝[feasibleSet (fun _ : Unit ↦ fun y : ℝ ↦ y ^ 2)
+    (Empty.elim : Empty → ℝ → ℝ)] 0, -(0 : ℝ) ^ 2 + σ * ‖y - 0‖ ^ 2 ≤ -y ^ 2 := by
+  have hsq : fderiv ℝ (fun y : ℝ ↦ y ^ 2) 0 = 0 := by
+    rw [(hasDerivAt_pow 2 (0 : ℝ)).hasFDerivAt.fderiv]
+    ext
+    simp
+  have hnsq : fderiv ℝ (fun y : ℝ ↦ -y ^ 2) 0 = 0 := by
+    rw [(hasDerivAt_pow 2 (0 : ℝ)).fun_neg.hasFDerivAt.fderiv]
+    ext
+    simp
+  have hkkt : IsKKTMultiplier (fun y : ℝ ↦ -y ^ 2) (fun _ : Unit ↦ fun y : ℝ ↦ y ^ 2)
+      (Empty.elim : Empty → ℝ → ℝ) 0 (fun _ ↦ 2) Empty.elim :=
+    ⟨fun _ ↦ by norm_num, fun _ ↦ by simp, by simp [hsq, hnsq]⟩
+  -- The Lagrangian is `y ↦ y ^ 2`.
+  have hL : lagrangian (fun y : ℝ ↦ -y ^ 2) (fun _ : Unit ↦ fun y : ℝ ↦ y ^ 2)
+      (Empty.elim : Empty → ℝ → ℝ) (fun _ ↦ 2) Empty.elim = fun y ↦ y ^ 2 := by
+    ext y
+    simp only [lagrangian_def, Finset.univ_unique, Finset.sum_singleton, Finset.univ_eq_empty,
+      Finset.sum_empty]
+    ring
+  refine exists_quadratic_growth_of_lagrangianHessian_pos hkkt (by fun_prop)
+    (fun _ _ ↦ by fun_prop) (fun j ↦ j.elim) fun d _ hd ↦ ?_
+  rw [← fderiv_fderiv_lagrangian_apply (by fun_prop) (fun _ _ ↦ by fun_prop) (fun j ↦ j.elim),
+    hL, TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_pow]
+  norm_num
+  positivity

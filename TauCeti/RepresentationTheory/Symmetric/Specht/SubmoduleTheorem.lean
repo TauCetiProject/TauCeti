@@ -129,13 +129,13 @@ theorem exists_eq_smul_polytabloid_single (t : YoungTableau μ)
           (MonoidAlgebra.single T 1) = κ • polytabloid (R := ℚ) t := by
   obtain ⟨s, rfl⟩ := tabloid_surjective T
   by_cases h : RowMeetsColumnTwice s t
-  · -- The transposition of the two shared labels is an odd element of the column group of `t`
-    -- fixing the tabloid of `s`, which is exactly the hypothesis of the general vanishing lemma.
+  · -- The transposition of the two shared labels is a nonidentity column permutation of `t`
+    -- fixing the tabloid of `s`.
     obtain ⟨x, y, hxy, hrow, hcol⟩ := (rowMeetsColumnTwice_def _ _).mp h
     exact ⟨0, Or.inl rfl, by
       rw [zero_smul]
       exact asAlgebraHom_columnAntisymmetrizer_single_eq_zero t (shapePartition μ) (tabloid s)
-        (swap_mem_colSubgroup hcol) (Equiv.Perm.sign_swap hxy)
+        (swap_mem_colSubgroup hcol) (Equiv.swap_eq_one_iff.not.mpr hxy)
         (smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hrow))⟩
   · obtain ⟨q, hq⟩ := exists_asAlgebraHom_columnAntisymmetrizer_single_eq_sign_smul s t h
     exact ⟨_, Or.inr (by rcases Int.units_eq_one_or (Equiv.Perm.sign q) with h | h <;> simp [h]),
@@ -259,7 +259,7 @@ theorem isAtom_spechtSubrepresentation (μ : YoungDiagram) :
   rcases spechtSubrepresentation_le_or_le_orthogonal μ U with hle | hle
   · exact absurd (le_antisymm hU.le hle) hU.ne
   · exact le_bot_iff.mp
-      ((isCompl_orthogonalSubrepresentation_permutationModule (shapePartition μ)
+      ((isCompl_orthogonalSubrepresentation
         (spechtSubrepresentation (R := ℚ) μ)).disjoint hU.le hle)
 
 /-- **The Specht module is irreducible.**  This is James's Corollary 4.9 over a field of

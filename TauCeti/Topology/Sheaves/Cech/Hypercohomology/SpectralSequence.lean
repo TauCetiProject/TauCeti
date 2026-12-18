@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Lattice
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.SpectralObject
-public import TauCeti.Topology.Sheaves.CoverSystems
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Concentrated
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.FirstPage
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.QuasiIso
+public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Algebra.Category.ModuleCat.AB
 
 /-!
@@ -35,10 +37,23 @@ The abutment is the total Čech cohomology of the piece at `⊤` of the filtrati
 (`TauCeti.CategoryTheory.cechTotalSpectralObjectAbutmentIso`, with
 `TauCeti.CategoryTheory.isZero_presheafStupidFiltration_obj_bot`), compatibly with refinements.
 
+When products of the Čech shapes and countable coproducts are exact as well, as for modules, the
+first page of the colimit is the Čech cohomology of the terms of `P`
+(`TauCeti.Topology.cechHypercohomologySpectralSequenceFirstPageXIso`): at `(p, q)` it is the Čech
+cohomology `H^t(X; P^s)` for the internal degree `s = -q-1` and the Čech degree `t` with
+`s + t = p + q`, that is `E₁^{s,t} = H^t(X; P^s)` in the classical indexing. The first page of
+the colimit is the Čech hypercohomology of the graded piece of the filtration at `q`
+(`TauCeti.CategoryTheory.cechTotalSpectralSequenceFirstPageXIso`), which is `P^s` placed in degree
+`s`, and whose Čech hypercohomology is therefore the Čech cohomology of `P^s` shifted by `s`
+(`TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero`). Below the internal degree, the
+first page vanishes (`TauCeti.Topology.isZero_cechHypercohomologySpectralSequence_page_two_X`).
+
 ## Main definitions
 
 * `TauCeti.Topology.cechHypercohomologySpectralSequence X A P`: the colimit over point-neighborhood
   covers of the spectral sequences of the internal-degree filtrations of total Čech complexes.
+* `TauCeti.Topology.cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht`: its first page
+  at `(p, q)` is the degree `t` Čech cohomology of the terms of `P` in the internal degree `-q-1`.
 
 ## References
 
@@ -77,5 +92,61 @@ presheaf of complexes of modules: filtered colimits of modules are exact. -/
 example (R : Type u) [Ring R] (P : (Opens X)ᵒᵖ ⥤ CochainComplex (ModuleCat.{u} R) ℤ) :
     E₂CohomologicalSpectralSequence (ModuleCat.{u} R) :=
   cechHypercohomologySpectralSequence X (ModuleCat.{u} R) P
+
+/-! ### The first page -/
+
+section FirstPage
+
+variable {X A} [AB4OfSize.{0} A] [∀ n : ℕ, HasExactLimitsOfShape (Discrete (Fin (n + 1) → X)) A]
+  (P : (Opens X)ᵒᵖ ⥤ CochainComplex A ℤ) (p q : ℤ)
+
+/-- **The first page of the internal-degree spectral sequence.** The object at `(p, q)` of the
+first page (page `2` in Mathlib's numbering) of the internal-degree spectral sequence of Čech
+hypercohomology of `P` is the Čech cohomology in degree `t` of the presheaf of terms of `P` in the
+internal degree `-q-1`, where `-q-1 + t = p + q`. In the classical indexing by the internal degree
+`s = -q-1` and the Čech degree `t`, this is `E₁^{s,t} = H^t(X; P^s)`, of total degree `s + t`. -/
+def cechHypercohomologySpectralSequenceFirstPageXIso (t : ℕ) (ht : -(q + 1) + t = p + q) :
+    ((cechHypercohomologySpectralSequence X A P).page 2).X (p, q) ≅
+      (cechCohomology (TopCat.of X) A t).obj (P ⋙ HomologicalComplex.eval A _ (-(q + 1))) :=
+  cechTotalSpectralSequenceFirstPageXIso (presheafStupidFiltration P)
+      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) p q (p + q) rfl ≪≫
+    cechHypercohomologyIsoOfIsZero PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) _ (-(q + 1))
+      (fun _ _ ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _) (p + q) t ht ≪≫
+    (cechCohomology (TopCat.of X) A t).mapIso (cokernelPresheafStupidFiltrationEvalIso P q)
+
+/-- The identification `cechHypercohomologySpectralSequenceFirstPageXIso` of the first page is the
+identification of the first page with the Čech hypercohomology of the graded piece, followed by the
+Čech hypercohomology of a complex concentrated in the degree `-q-1` and the identification of the
+degree `-q-1` terms of the graded piece with those of `P`. -/
+lemma cechHypercohomologySpectralSequenceFirstPageXIso_hom (t : ℕ) (ht : -(q + 1) + t = p + q) :
+    (cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht).hom =
+      (cechTotalSpectralSequenceFirstPageXIso (presheafStupidFiltration P)
+          PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) p q (p + q) rfl).hom ≫
+        (cechHypercohomologyIsoOfIsZero PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) _
+          (-(q + 1)) (fun _ _ ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _) (p + q) t
+          ht).hom ≫
+        (cechCohomology (TopCat.of X) A t).map (cokernelPresheafStupidFiltrationEvalIso P q).hom :=
+  (rfl)
+
+/-- The first page of the internal-degree spectral sequence of Čech hypercohomology vanishes at
+`(p, q)` when the total degree `p + q` is below the internal degree `-q-1`: there is no Čech
+cohomology in negative degrees. -/
+lemma isZero_cechHypercohomologySpectralSequence_page_two_X (h : p + q < -(q + 1)) :
+    IsZero (((cechHypercohomologySpectralSequence X A P).page 2).X (p, q)) :=
+  (isZero_cechHypercohomology_obj_of_lt PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) _
+    (-(q + 1)) (fun _ _ hi ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _ hi.ne)
+    (p + q) h).of_iso (cechTotalSpectralSequenceFirstPageXIso (presheafStupidFiltration P)
+      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) p q (p + q) rfl)
+
+/-- Over a ring, the first page of the internal-degree spectral sequence is identified for every
+presheaf of complexes of modules: products and coproducts of modules are exact. -/
+example (R : Type u) [Ring R] (P : (Opens X)ᵒᵖ ⥤ CochainComplex (ModuleCat.{u} R) ℤ) (t : ℕ)
+    (ht : -(q + 1) + t = p + q) :
+    ((cechHypercohomologySpectralSequence X (ModuleCat.{u} R) P).page 2).X (p, q) ≅
+      (cechCohomology (TopCat.of X) (ModuleCat.{u} R) t).obj
+        (P ⋙ HomologicalComplex.eval _ _ (-(q + 1))) :=
+  cechHypercohomologySpectralSequenceFirstPageXIso P p q t ht
+
+end FirstPage
 
 end TauCeti.Topology

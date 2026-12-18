@@ -77,7 +77,7 @@ private theorem upperLongRoot_mem (i : Fin m) (c : R) :
     cases a <;> cases b <;>
       simp [Matrix.transvection, Matrix.single, Matrix.fromBlocks, Matrix.one_apply]
   rw [hmatrix]
-  exact SymplecticGroup.fromBlocks_upper_mem (by simp)
+  exact SymplecticGroup.fromBlocks_upper_mem_iff.mpr (by simp)
 
 private theorem lowerLongRoot_mem (i : Fin m) (c : R) :
     transvectionUnit (Sum.inr_ne_inl : (Sum.inr i : Fin m ⊕ Fin m) ≠ Sum.inl i) c ∈
@@ -92,7 +92,7 @@ private theorem lowerLongRoot_mem (i : Fin m) (c : R) :
     cases a <;> cases b <;>
       simp [Matrix.transvection, Matrix.single, Matrix.fromBlocks, Matrix.one_apply]
   rw [hmatrix]
-  exact SymplecticGroup.fromBlocks_lower_mem (by simp)
+  exact SymplecticGroup.fromBlocks_lower_mem_iff.mpr (by simp)
 
 /-- The symplectic matrix `x_{2eᵢ}(c) = 1 + c E_{i,m+i}`, in `Fin (m + m)` coordinates. -/
 def positiveLongRootTransvectionUnit (i : Fin m) (c : R) : GLSymplecticFin m R :=

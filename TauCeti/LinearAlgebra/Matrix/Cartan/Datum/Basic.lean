@@ -118,6 +118,11 @@ lemma pairing_root_coroot (i j : ι) : D.pairing (D.root j) (D.coroot i) = D.car
 lemma cartan_apply_self (i : ι) : D.cartan i i = 2 := by
   rw [cartan_apply, D.pairing_root_coroot_self]
 
+/-- Adding the simple root `αᵢ` raises the pairing with `hᵢ` by `2`. -/
+lemma pairing_add_root_coroot_self (x : X) (i : ι) :
+    D.pairing (x + D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 := by
+  rw [map_add, LinearMap.add_apply, D.pairing_root_coroot_self]
+
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
   exact D.pairing_root_coroot_nonpos hij
@@ -161,6 +166,17 @@ lemma coreflection_apply (i : ι) (y : Y) :
 lemma reflection_apply (i : ι) (x : X) :
     D.reflection i x = x - D.pairing x (D.coroot i) • D.root i :=
   Module.reflection_apply _ _
+
+/-- The simple reflection of `Y` is Mathlib's `Module.reflection` along `hᵢ` for the form `αᵢ`. -/
+lemma coreflection_eq_reflection (i : ι) :
+    D.coreflection i = Module.reflection (D.pairing_root_coroot_self i) :=
+  (rfl)
+
+/-- The simple reflection of `X` is Mathlib's `Module.reflection` along `αᵢ` for the form `hᵢ`. -/
+lemma reflection_eq_reflection (i : ι) :
+    D.reflection i = Module.reflection (f := D.pairing.flip (D.coroot i)) (x := D.root i)
+      (by rw [LinearMap.flip_apply, D.pairing_root_coroot_self]) :=
+  (rfl)
 
 lemma coreflection_coroot (i j : ι) :
     D.coreflection i (D.coroot j) = D.coroot j - D.cartan j i • D.coroot i := by
@@ -216,6 +232,25 @@ lemma pairing_reflection (i : ι) (x : X) (y : Y) :
 lemma pairing_reflection_coreflection (i : ι) (x : X) (y : Y) :
     D.pairing (D.reflection i x) (D.coreflection i y) = D.pairing x y := by
   rw [pairing_reflection, coreflection_coreflection]
+
+/-! ### Integral combinations of simple roots -/
+
+/-- The pairing of an integral combination `Σⱼ cⱼ αⱼ` of simple roots with the coroot `hᵢ` is
+`Σⱼ cⱼ aᵢⱼ`. -/
+theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) =
+      Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
+  rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
+  simp only [Function.comp_def, LinearMap.flip_apply, pairing_root_coroot]
+
+/-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
+coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
+theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
+    D.reflection i (Finsupp.linearCombination ℤ D.root c) =
+      Finsupp.linearCombination ℤ D.root
+        (c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1) := by
+  rw [CartanDatum.reflection_apply, pairing_linearCombination_root_coroot, map_sub, map_zsmul,
+    Finsupp.linearCombination_single, one_smul]
 
 /-! ### Toral directions -/
 

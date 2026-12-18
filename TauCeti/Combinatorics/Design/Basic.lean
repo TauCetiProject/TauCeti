@@ -42,6 +42,10 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 
 ## Main results
 
+* `TauCeti.Design.IsTwoDesign.nontrivial_points`, `TauCeti.Design.IsTwoDesign.exists_inc_inc`,
+  `TauCeti.Design.IsTwoDesign.exists_inc`, `TauCeti.Design.IsTwoDesign.exists_not_inc`: a
+  `2`-design has at least two points, any two points lie on a common block, and every block
+  has a point and misses a point.
 * `TauCeti.Design.IsTwoDesign.card_blocks_through_eq_replication` and
   `TauCeti.Design.IsTwoDesign.replication_mul_sub_one`: every point lies on `r = replication v k ℓ`
   blocks and `r * (k - 1) = ℓ * (v - 1)`.
@@ -60,6 +64,8 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 * `TauCeti.Design.IsSymmetricDesign.replication_eq` and `TauCeti.Design.IsSymmetricDesign.lt`:
   a symmetric design has `r = k` and `ℓ < k`.
 * `TauCeti.Design.IsSymmetricDesign.add_mul_sub_one_eq_sq`: `k + ℓ (v - 1) = k²`.
+* `TauCeti.Design.IsSymmetricDesign.submatrix_mul_transpose`: the Gram identity
+  `N Nᵀ = (k - ℓ) • 1 + ℓ • J` of a square incidence matrix.
 * `TauCeti.Design.IsSymmetricDesign.flip`: the dual of a symmetric design is a symmetric design
   with the same parameters.
 * `TauCeti.Design.IsSymmetricDesign.incMatrix_transpose_mul`: `Nᵀ * N = (k - ℓ) • 1 + ℓ • J`.
@@ -127,6 +133,45 @@ theorem IsTwoDesign.finite_blocks (h : IsTwoDesign inc v k ℓ) : Finite L := by
     Σ x : {pq : P × P // pq.1 ≠ pq.2}, {l // inc x.val.1 l ∧ inc x.val.2 l}))
     fun l₁ l₂ heq ↦ ?_
   exact congrArg (fun x ↦ x.snd.val) heq
+
+/-- A `2`-design has at least two points. -/
+theorem IsTwoDesign.nontrivial_points (h : IsTwoDesign inc v k ℓ) : Nontrivial P := by
+  have := h.finite_points
+  rw [← Finite.one_lt_card_iff_nontrivial, h.card_points]
+  have := h.two_le
+  have := h.lt_card
+  omega
+
+/-- Any two points of a `2`-design have a common block. -/
+theorem IsTwoDesign.exists_inc_inc (h : IsTwoDesign inc v k ℓ) (p q : P) :
+    ∃ l, inc p l ∧ inc q l := by
+  wlog hpq : p ≠ q generalizing p q with H
+  · -- a point lies on the common block of itself and another point
+    obtain rfl := not_not.1 hpq
+    have := h.nontrivial_points
+    obtain ⟨q', hq'⟩ := exists_ne p
+    obtain ⟨l, hl, -⟩ := H p q' hq'.symm
+    exact ⟨l, hl, hl⟩
+  have hpos : 0 < Nat.card {l // inc p l ∧ inc q l} := h.card_pair p q hpq ▸ h.pos
+  obtain ⟨⟨l, hl⟩⟩ := (Nat.card_pos_iff.1 hpos).1
+  exact ⟨l, hl⟩
+
+/-- Every block of a `2`-design has a point. -/
+theorem IsTwoDesign.exists_inc (h : IsTwoDesign inc v k ℓ) (l : L) : ∃ p, inc p l := by
+  have hpos : 0 < Nat.card {p // inc p l} := by
+    rw [h.card_points_of_block l]
+    have := h.two_le
+    omega
+  obtain ⟨⟨p, hp⟩⟩ := (Nat.card_pos_iff.1 hpos).1
+  exact ⟨p, hp⟩
+
+/-- Every block of a `2`-design misses a point. -/
+theorem IsTwoDesign.exists_not_inc (h : IsTwoDesign inc v k ℓ) (l : L) :
+    ∃ p, ¬inc p l := by
+  by_contra! hall
+  have hk := h.card_points_of_block l
+  rw [Nat.card_congr (Equiv.subtypeUnivEquiv hall), h.card_points] at hk
+  exact h.lt_card.ne' hk
 
 open Finset in
 /-- If `2 k < v`, then for any two blocks of a `2`-`(v, k, ℓ)` design some point lies on
@@ -232,6 +277,13 @@ def incMatrix (R : Type*) [Zero R] [One R] (inc : P → L → Prop) [DecidableRe
 @[simp]
 theorem incMatrix_apply [Zero R] [One R] [DecidableRel inc] (p : P) (l : L) :
     incMatrix R inc p l = if inc p l then 1 else 0 := (rfl)
+
+/-- At each point, a weighted sum of incidence columns gives the total weight of the blocks
+through that point. -/
+theorem sum_smul_incMatrix_col_apply [Fintype L] [DecidableRel inc] {R : Type*}
+    [NonAssocSemiring R] (w : L → R) (p : P) :
+    (∑ l, w l • (incMatrix R inc).col l) p = ∑ l with inc p l, w l := by
+  simp [mul_ite, sum_filter]
 
 /-- Mapping entrywise preserves the incidence matrix. -/
 @[simp]
@@ -441,6 +493,21 @@ theorem IsSymmetricDesign.add_mul_sub_one_eq_sq (h : IsSymmetricDesign inc v k �
   rw [add_tsub_cancel_right]
   ring
 
+/-- **The Gram identity of a square incidence matrix.** For a symmetric `2`-`(v, k, ℓ)` design,
+ordering the points by `e₁` and the blocks by `e₂` gives a square incidence matrix `N` with
+`N Nᵀ = (k - ℓ) • 1 + ℓ • J`. -/
+theorem IsSymmetricDesign.submatrix_mul_transpose [DecidableRel inc]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [NonAssocRing R]
+    (h : IsSymmetricDesign inc v k ℓ) (e₁ : ι ≃ P) (e₂ : ι ≃ L) :
+    (incMatrix R inc).submatrix e₁ e₂ * ((incMatrix R inc).submatrix e₁ e₂)ᵀ =
+      ((k : R) - ℓ) • (1 : Matrix ι ι R) + (ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
+  classical
+  let := Fintype.ofEquiv ι e₂
+  rw [transpose_submatrix, submatrix_mul_equiv _ _ e₁ e₂ e₁,
+    h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq]
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
+
 /-- For a symmetric design over `ℚ`, `Nᵀ * N` equals `(k - ℓ) • 1 + ℓ • J`. -/
 private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [DecidableEq L]
     [DecidableRel inc] (h : IsSymmetricDesign inc v k ℓ) :
@@ -456,10 +523,8 @@ private theorem IsSymmetricDesign.incMatrix_transpose_mul_rat [Fintype P] [Decid
   let J : Matrix P P ℚ := Matrix.of fun _ _ ↦ 1
   have hsub : N'ᵀ = Nᵀ.submatrix e (Equiv.refl P) :=
     Matrix.transpose_submatrix N (Equiv.refl P) e
-  have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J := by
-    rw [hsub, submatrix_mul_equiv N Nᵀ (Equiv.refl P) e (Equiv.refl P), Equiv.coe_refl,
-      submatrix_id_id]
-    simpa only [hr] using h.toIsTwoDesign.incMatrix_mul_transpose (R := ℚ)
+  have hNN' : N' * N'ᵀ = ((k : ℚ) - ℓ) • (1 : Matrix P P ℚ) + (ℓ : ℚ) • J :=
+    h.submatrix_mul_transpose (Equiv.refl P) e
   have hunit : IsUnit N' := by
     rw [← Matrix.mulVec_injective_iff_isUnit, ← Matrix.rank_eq_card_iff_mulVec_injective,
       Matrix.rank_submatrix N (Equiv.refl P) e, h.toIsTwoDesign.rank_incMatrix,

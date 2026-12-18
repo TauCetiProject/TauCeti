@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.ExteriorPower
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 import Mathlib.Analysis.InnerProductSpace.Symmetric
 import TauCeti.LinearAlgebra.ExteriorPower.Bilinear
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Analysis.RCLike.SesquilinearForm
 
 /-!
 # Curvature as an endomorphism of the exterior square
@@ -21,6 +23,8 @@ For a metric-compatible torsion-free connection this endomorphism is symmetric. 
 curvature is its Rayleigh quotient on decomposable bivectors, not on arbitrary bivectors.
 Its operator norm controls every curvature pairing and the vector `R(u,v)w`, without a
 curvature-sign hypothesis.
+Positivity gives nonnegative sectional numerators and bounds each squared tensor coefficient by
+the product of its two sectional numerators.
 
 The construction is pointwise; it does not install a new exterior bundle or metric.
 The sign convention follows J. M. Lee, *Introduction to Riemannian Manifolds*, second edition,
@@ -79,6 +83,34 @@ theorem inner_curvatureEndomorphism_ιMulti (x : M) (u v : Fin 2 → TangentSpac
     LinearMap.exteriorSquareBilinear_ιMulti_ιMulti]
   rw [IsMetricCompatible.riemannCurvatureTensor_antisymm_last cov hcov,
     neg_neg, riemannCurvatureTensor_apply]
+
+private theorem inner_curvatureEndomorphism_wedge (x : M) (u v w z : TangentSpace I x) :
+    ⟪cov.curvatureEndomorphism hcov x (exteriorPower.ιMulti ℝ 2 ![u, v]),
+      exteriorPower.ιMulti ℝ 2 ![z, w]⟫ = cov.riemannCurvatureTensor x u v w z := by
+  simp only [cov.inner_curvatureEndomorphism_ιMulti, Matrix.cons_val_zero, Matrix.cons_val_one,
+    cov.riemannCurvatureTensor_apply]
+
+/-- A positive curvature endomorphism has nonnegative sectional numerators. -/
+theorem riemannCurvatureTensor_nonneg_of_isPositive (x : M)
+    (hpos : (cov.curvatureEndomorphism hcov x).IsPositive) (u v : TangentSpace I x) :
+    0 ≤ cov.riemannCurvatureTensor x u v v u := by
+  simpa only [cov.inner_curvatureEndomorphism_wedge] using
+    hpos.inner_nonneg_left (exteriorPower.ιMulti ℝ 2 ![u, v])
+
+/-- With positive curvature endomorphism at a point, the square of each Riemann
+coefficient is bounded by the product of the corresponding sectional numerators. -/
+theorem riemannCurvatureTensor_sq_le_mul (x : M)
+    (hpos : (cov.curvatureEndomorphism hcov x).IsPositive)
+    (u v w z : TangentSpace I x) :
+    cov.riemannCurvatureTensor x u v w z ^ 2 ≤
+      cov.riemannCurvatureTensor x u v v u * cov.riemannCurvatureTensor x z w w z := by
+  have hcs := LinearMap.norm_apply_sq_le_re_apply_self_mul
+    (a := (innerₛₗ ℝ).comp (cov.curvatureEndomorphism hcov x))
+    (fun a b ↦ by simp [hpos.isSymmetric a b, real_inner_comm])
+    (fun a ↦ hpos.re_inner_nonneg_left a)
+    (exteriorPower.ιMulti ℝ 2 ![u, v]) (exteriorPower.ιMulti ℝ 2 ![z, w])
+  simpa only [LinearMap.comp_apply, innerₛₗ_apply_apply, cov.inner_curvatureEndomorphism_wedge,
+    RCLike.re_to_real, Real.norm_eq_abs, sq_abs] using hcs
 
 /-- Every curvature pairing is bounded by the operator norm times the norms of its two pure
 bivectors. Metric compatibility suffices; no curvature sign is assumed. -/

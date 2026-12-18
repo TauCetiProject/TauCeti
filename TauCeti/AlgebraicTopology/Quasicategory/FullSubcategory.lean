@@ -27,6 +27,7 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 * `SSet.exists_lift_of_forall_boundary`: a map whose lifting problems against boundary inclusions,
   with bottom map in a full enhanced subcategory of the target, all have solutions, restricts over
   that full subcategory to a trivial fibration.
+* `SSet.preimage_fullEnhancedSubcategory`: preimages pull back the vertex predicate.
 * `SSet.fullEnhancedSubcategory.verticesEquiv`: its vertices are the vertices of `X` satisfying
   `P`.
 * `SSet.hasLiftingProperty_fullEnhancedSubcategory_ι`: the inclusion has the right lifting
@@ -127,6 +128,15 @@ sends every vertex to a vertex satisfying `P`. -/
 lemma range_le_fullEnhancedSubcategory_iff {Y : SSet.{u}} (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.fullEnhancedSubcategory P ↔ ∀ y : Y _⦋0⦌, P (f.app _ y) := by
   simp [le_fullEnhancedSubcategory_iff]
+
+/-- Taking the preimage of a full enhanced subcategory pulls back its vertex predicate. -/
+@[simp]
+lemma preimage_fullEnhancedSubcategory {Y : SSet.{u}} (f : Y ⟶ X) :
+    (X.fullEnhancedSubcategory P).preimage f =
+      Y.fullEnhancedSubcategory (fun y ↦ P (f.app _ y)) := by
+  ext n x
+  simp only [Subcomplex.preimage_obj, Set.mem_preimage, mem_fullEnhancedSubcategory_obj_iff]
+  simp only [NatTrans.naturality_apply]
 
 /-- **Lifting along monomorphisms from lifting along boundaries, over a full subcategory.** Let
 `ρ : A ⟶ B` be a map of simplicial sets and `P` a predicate on the vertices of `B`. Suppose that

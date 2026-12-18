@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Block
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Algebra.Hom
 
@@ -22,6 +24,12 @@ the `u x g - 1` in finitely many `u x (gen i) - 1` to elements of `R[G]`, and bu
 
 * `TauCeti.map_single_one_eq_mapMatrix`: such a `U x` sends `g` to the image of `u x g` under
   `(Algebra.ofId O R).mapMatrix`.
+* `TauCeti.map_aeval_single_one_eq_mapMatrix`: such a `U x` sends a polynomial over `O` in `g` to
+  the image of that polynomial in `u x g`.
+* `TauCeti.map_eq_reindex_fromBlocks`: if every `u x g` is the block sum of a representation and of
+  characters, `U x` is the block sum of their extensions.
+* `TauCeti.linearCombination_map_sub_one`: combinations of the `u x g - 1` commute with reading the
+  matrices over `R`.
 * `TauCeti.exists_mem_span_forall_map_eq_sub_augmentation`: given coordinates `z g` of every
   `u x g - 1` in the `u x (gen i) - 1`, every `v ∈ R[G]` acts under every `U x` as an element of
   the left ideal spanned by the `gen i - 1`, plus its augmentation.
@@ -62,6 +70,60 @@ theorem map_single_one_eq_mapMatrix
     (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O R)) (x : Y) (g : G) :
     U x (single g 1) = (Algebra.ofId O R).mapMatrix (u x g) := by
   rw [hU, AlgHom.mapMatrix_apply, Algebra.coe_ofId]
+
+/-- If `U x : R[G] → M_σR` extends the matrices `u x g` over `O`, read over `R`, then `U x` sends
+a polynomial over `O` in `g` to the image of that polynomial in `u x g`. -/
+theorem map_aeval_single_one_eq_mapMatrix
+    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O R)) (x : Y) (g : G)
+    (P : Polynomial O) :
+    U x (Polynomial.aeval (single g (1 : R)) P) =
+      (Algebra.ofId O R).mapMatrix (Polynomial.aeval (u x g) P) := by
+  rw [← AlgHom.restrictScalars_apply O (U x), ← Polynomial.aeval_algHom_apply,
+    AlgHom.restrictScalars_apply, map_single_one_eq_mapMatrix hU, Polynomial.aeval_algHom_apply]
+
+/-- **Block sums extend to block sums.** Let `U : R[G] → M_σR` extend the matrices `u g` over `O`,
+read over `R`, and let every `u g` be, after reindexing along `e`, the block sum of `ρ g` and of
+the scalars `ξ t g`. If `ψ` extends the `ρ g` and `η t` extends the `ξ t`, then every `U v` is the
+block sum of `ψ v` and of the `η t v`. -/
+theorem map_eq_reindex_fromBlocks {r T : Type*} [Fintype r] [DecidableEq r] [DecidableEq T]
+    {e : r ⊕ T ≃ σ} {u : G → Matrix σ σ O} {ρ : G → Matrix r r O} {ξ : T → G → O}
+    (hu : ∀ g, u g = reindex e e (fromBlocks (ρ g) 0 0 (diagonal fun t ↦ ξ t g)))
+    {U : R[G] →ₐ[R] Matrix σ σ R} {ψ : R[G] →ₐ[R] Matrix r r R} {η : T → R[G] →ₐ[R] R}
+    (hU : ∀ g, U (single g 1) = (u g).map (algebraMap O R))
+    (hψ : ∀ g, ψ (single g 1) = (ρ g).map (algebraMap O R))
+    (hη : ∀ t g, η t (single g 1) = algebraMap O R (ξ t g)) (v : R[G]) :
+    U v = reindex e e (fromBlocks (ψ v) 0 0 (diagonal fun t ↦ η t v)) := by
+  induction v using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add v w hv hw =>
+    rw [map_add, hv, hw]
+    ext i j
+    obtain ⟨i, rfl⟩ := e.surjective i
+    obtain ⟨j, rfl⟩ := e.surjective j
+    rcases i with i | i <;> rcases j with j | j <;> simp [diagonal_apply, ite_add_ite]
+  | single g c =>
+    have hc : single g c = c • single g (1 : R) := by
+      rw [MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
+    simp only [hc, map_smul, hU, hψ, hη]
+    ext i j
+    obtain ⟨i, rfl⟩ := e.surjective i
+    obtain ⟨j, rfl⟩ := e.surjective j
+    rcases i with i | i <;> rcases j with j | j
+    · simp [hu]
+    · simp [hu]
+    · simp [hu]
+    · by_cases hij : i = j <;> simp [hu, hij]
+
+omit [Monoid G] [Fintype σ] in
+/-- Combinations of the `u g - 1` commute with reading the matrices over `R`. -/
+theorem linearCombination_map_sub_one (u : G → Matrix σ σ O) (θ : G →₀ O) :
+    Finsupp.linearCombination O (fun g ↦ (u g).map (algebraMap O R) - 1) θ =
+      (Finsupp.linearCombination O (fun g ↦ u g - 1) θ).map (algebraMap O R) := by
+  rw [← Algebra.coe_linearMap, ← LinearMap.mapMatrix_apply, Finsupp.apply_linearCombination]
+  congr 2
+  funext g
+  rw [Function.comp_apply, LinearMap.mapMatrix_apply, Matrix.map_sub _ (map_sub _),
+    Matrix.map_one _ (map_zero _) (by simp)]
 
 /-- **Coordinates in the generators.** Let `U x : R[G] → M_σR` extend the matrices `u x g` over
 `O`, and let `z g` give coordinates of every `u x g - 1` in the `u x (gen i) - 1`, for all
@@ -106,17 +168,14 @@ theorem exists_mem_span_forall_map_eq_linearCombination [Fintype ι]
   have haug :
       augmentation R G (Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ) = 0 := by
     simp [Finsupp.linearCombination_apply, Finsupp.sum, ← algebraMap_smul R]
-  -- Both `U x` and the entrywise image over `R` are `O`-linear, so they commute with the
-  -- combination.
+  -- `U x` is `O`-linear, so it commutes with the combination.
   have hU' := Finsupp.apply_linearCombination O ((U x).restrictScalars O).toLinearMap
     (fun g ↦ single g (1 : R) - 1) θ
-  have hΨ' := Finsupp.apply_linearCombination O (Algebra.ofId O R).mapMatrix.toLinearMap
-    (fun g ↦ u x g - 1) θ
   simp only [AlgHom.toLinearMap_apply, AlgHom.restrictScalars_apply, Function.comp_def, map_sub,
-    map_one] at hU' hΨ'
-  rw [hUv x, haug, zero_smul, sub_zero]
-  rw [hU', ← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, hΨ']
-  simp only [hU, AlgHom.mapMatrix_apply, Algebra.coe_ofId]
+    map_one] at hU'
+  rw [hUv x, haug, zero_smul, sub_zero, hU']
+  simp only [hU]
+  exact linearCombination_map_sub_one (u x) θ
 
 /-- An element of `R[G]` that is `0` on every block `ψ x`, `x ∈ 𝓧` finite, and `1` on every
 character `η t`, when `γ x` acts on `ψ x` by a scalar `y x` with `y x - 1` a unit and trivially on

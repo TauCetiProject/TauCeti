@@ -240,14 +240,13 @@ private theorem separator_profile_of_not_dvd [NeZero v] {s t : ℕ} (hs : s ≠ 
   have hwp : t.factorization p ≤ w.factorization p := by
     have := congrArg (fun n ↦ n.factorization p) hw
     simp only [Nat.factorization_mul (mul_ne_zero hpp.ne_zero hD0) hw0,
-      Nat.factorization_mul hpp.ne_zero hD0, Finsupp.add_apply, hpp.factorization_self,
+      Nat.factorization_mul hpp.ne_zero hD0, add_apply, hpp.factorization_self,
       Nat.factorization_eq_zero_of_not_dvd hpD'] at this
     omega
   have hgcd : (t * v).gcd (v * w * p) = (t * v).gcd (v * w) := by
-    refine Nat.gcd_mul_prime_eq_of_factorization_le hpp (mul_ne_zero ht (NeZero.ne v))
-      (mul_ne_zero (NeZero.ne v) hw0) ?_
+    refine Nat.gcd_mul_prime_eq_of_factorization_le hpp (mul_ne_zero ht (NeZero.ne v)) ?_
     rw [Nat.factorization_mul ht (NeZero.ne v), Nat.factorization_mul (NeZero.ne v) hw0]
-    simp only [Finsupp.add_apply]
+    simp only [add_apply]
     omega
   rw [hw', hw'', ← mul_assoc, profile_mul ψ φ hgcd]
   ring

@@ -129,7 +129,7 @@ private theorem exists_mem_coe_eq_mul
   | mul f g _ _ hf hg =>
     obtain ⟨φ₁, h₁, e₁⟩ := hg hφ
     obtain ⟨φ₂, h₂, e₂⟩ := hf h₁
-    exact ⟨φ₂, h₂, by rw [e₂, e₁, LocallyConstant.coe_mul, mul_assoc]⟩
+    exact ⟨φ₂, h₂, by rw [e₂, e₁, FunLike.coe_mul, mul_assoc]⟩
 
 variable {hψ hB}
 
@@ -213,7 +213,7 @@ private theorem exists_indicator_mem_of_subset_biUnion
       · exact absurd hub hu.2
       · exact mem_iUnion₂.2 ⟨b, hb, hub⟩
     refine ⟨φ₁ + φ₂, M.toSubmodule.add_mem h₁ h₂, ?_⟩
-    rw [Submodule.coe_add, LocallyConstant.coe_add, e₁, e₂]
+    rw [Submodule.coe_add, FunLike.coe_add, e₁, e₂]
     ext u
     by_cases hu : u ∈ K <;> by_cases hua : u + a ∈ V <;> simp [hu, hua]
 

@@ -37,6 +37,8 @@ No inner product instance on the algebraic dual is installed.
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
+* `InnerProductSpace.inner_toDual_symm_comp_inr`: for a functional `φ` on `F × E`,
+  `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`.
 * `InnerProductSpace.toDual_self_symm_apply`: on the scalar field,
   `(toDual 𝕜 𝕜).symm q = conj (q 1)`.
 * `InnerProductSpace.reRiesz`, `InnerProductSpace.re_inner_reRiesz`: for a complex isomorphism
@@ -137,6 +139,13 @@ second slot, is the conjugate of `q`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q
 theorem inner_toDual_symm_right (x : E) (q : StrongDual 𝕜 E) :
     inner 𝕜 x ((toDual 𝕜 E).symm q) = starRingEnd 𝕜 (q x) := by
   rw [← inner_conj_symm, toDual_symm_apply]
+
+/-- The vector representing the restriction `φ ∘ inr` of a functional `φ` on `F × E` to the second
+factor represents `φ` on vectors `(0, w)`: `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`. -/
+theorem inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (φ : StrongDual 𝕜 (F × E)) (w : E) :
+    inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w = φ (0, w) := by
+  rw [toDual_symm_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
 
 /-- On the scalar field itself, the vector `(toDual 𝕜 𝕜).symm q` representing a functional `q` is
 the conjugate `conj (q 1)` of its value at `1`. -/

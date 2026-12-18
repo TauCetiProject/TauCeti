@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.Data.Int.ModEq
-public import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 
 /-!
 # Specialization of roots of unity at prime level
 
 If two integer polynomials agree at a `p`-th root of unity in characteristic zero, then their
-values at `1` are congruent modulo the prime `p`. The primitive-root case uses
-`Polynomial.cyclotomic_eq_minpoly` and `Polynomial.eval_one_cyclotomic_prime`.
+values at `1` are congruent modulo the prime `p`
+(`Polynomial.eval_one_modEq_of_aeval_eq_of_pow_eq_one`). The primitive-root case uses
+`Polynomial.cyclotomic_eq_minpoly` and `Polynomial.eval_one_cyclotomic_prime`. When `f : ℤ[X]`
+satisfies `f(ζ) = 0` for a root `ζ` of the `p ^ (r + 1)`-th cyclotomic polynomial in a
+characteristic-zero ring and `(f.comp (X + 1)).coeff m = 0` for all `m < k`, factoring
+`f = (X - 1)^k * q` in `ℤ[X]`, specializing `ℤ[X]` at a prime ideal containing `ker (aeval ζ)` and
+disjoint from `ℤ⁰`, and cancelling `(ξ - 1)^k` reduces the claim to evaluating the quotient `q` at
+`1` modulo `p` via `Polynomial.cyclotomic_eq_minpoly` and `Polynomial.eval_one_cyclotomic_prime_pow`
+(`Polynomial.natCast_dvd_coeff_comp_X_add_one_of_cyclotomic_of_forall_lt_eq_zero_of_aeval_eq_zero`).
 
 For an array of integer coefficients, if all but one row vanish under cyclotomic evaluation
 and the distinguished row has value `e * ζ ^ k`, the weighted sum of the ordinary row sums is
@@ -71,6 +75,55 @@ theorem eval_one_modEq_of_aeval_eq_of_pow_eq_one {A : Type*} [CommRing A] [CharZ
   apply eval_one_modEq_of_aeval_eq_of_pow_eq_one_field P Q hp (ζ := f ζ)
   · simpa only [map_pow, map_one] using congrArg f hζ
   · simpa only [aeval_def, algebraMap_int_eq, ringHom_eval₂_intCastRingHom] using congrArg f h
+
+/-- If `f : ℤ[X]` vanishes at a root `ζ` of the `p ^ (r + 1)`-th cyclotomic polynomial in a
+characteristic-zero ring `A` for a prime `p`, and `(f.comp (X + 1)).coeff m = 0` for all `m < k`,
+then `p` divides `(f.comp (X + 1)).coeff k`. -/
+theorem natCast_dvd_coeff_comp_X_add_one_of_cyclotomic_of_forall_lt_eq_zero_of_aeval_eq_zero
+    {A : Type*} [Ring A] [CharZero A] (f : ℤ[X]) {p r : ℕ} (hp : p.Prime) {ζ : A}
+    (hζ : (cyclotomic (p ^ (r + 1)) A).IsRoot ζ) (k : ℕ)
+    (hvan : ∀ m < k, (f.comp (X + 1)).coeff m = 0) (hzero : aeval ζ f = 0) :
+    (p : ℤ) ∣ (f.comp (X + 1)).coeff k := by
+  let J : Ideal ℤ[X] := RingHom.ker (aeval (R := ℤ) ζ).toRingHom
+  let S := (ℤ⁰).map (Int.castRingHom ℤ[X])
+  have hS : Disjoint (J : Set ℤ[X]) S := Set.disjoint_left.2 fun x hx ⟨m, hm, hmx⟩ ↦
+    (mem_nonZeroDivisors_iff_ne_zero.mp hm) (by simpa [J, ← hmx] using RingHom.mem_ker.mp hx)
+  obtain ⟨I, hI, hJI, hIS⟩ := J.exists_le_prime_disjoint S hS
+  have : CharZero (ℤ[X] ⧸ I) := charZero_of_inj_zero fun n hn ↦ by
+    by_contra hn'
+    exact Set.disjoint_left.mp hIS (Ideal.Quotient.eq_zero_iff_mem.mp hn)
+      ⟨n, mem_nonZeroDivisors_iff_ne_zero.mpr (Int.natCast_ne_zero.mpr hn'), by simp⟩
+  let K := FractionRing (ℤ[X] ⧸ I)
+  let φ : ℤ[X] →+* K := (algebraMap (ℤ[X] ⧸ I) K).comp (Ideal.Quotient.mk I)
+  have hφ0 (g : ℤ[X]) (hg : aeval ζ g = 0) : eval₂ (Int.castRingHom K) (φ X) g = 0 := by
+    rw [eval₂_intCastRingHom_X, RingHom.comp_apply,
+      Ideal.Quotient.eq_zero_iff_mem.mpr (hJI (RingHom.mem_ker.mpr hg)), map_zero]
+  suffices ∀ (L : Type) [Field L] [CharZero L] (ξ : L),
+      (∀ g : ℤ[X], aeval ζ g = 0 → eval₂ (Int.castRingHom L) ξ g = 0) →
+        (p : ℤ) ∣ (f.comp (X + 1)).coeff k from this K (φ X) hφ0
+  intro L _ _ ξ hξ0
+  have hζL : (cyclotomic (p ^ (r + 1)) L).IsRoot ξ := by
+    rw [IsRoot, ← map_cyclotomic_int (p ^ (r + 1)) L, eval_map]
+    exact hξ0 _ (by rwa [aeval_def, algebraMap_int_eq, ← eval_map, map_cyclotomic_int])
+  have : Fact p.Prime := ⟨hp⟩
+  have hprim : IsPrimitiveRoot ξ (p ^ (r + 1)) :=
+    (isRoot_cyclotomic_iff_charZero (pow_pos hp.pos _)).mp hζL
+  have hne : ξ - 1 ≠ 0 :=
+    sub_ne_zero.mpr (hprim.ne_one (one_lt_pow₀ hp.one_lt (Nat.succ_ne_zero r)))
+  obtain ⟨q, hf_eq⟩ : (X - 1) ^ k ∣ f := by
+    rw [← C_1, X_sub_C_pow_dvd_iff, C_1]
+    exact X_pow_dvd_iff.mpr hvan
+  have hq_root : aeval ξ q = 0 := by
+    have hf0 : aeval ξ f = 0 := by rw [aeval_def, algebraMap_int_eq]; exact hξ0 f hzero
+    simp only [hf_eq, map_mul, map_pow, map_sub, aeval_X, map_one] at hf0
+    exact (mul_eq_zero.mp hf0).resolve_left (pow_ne_zero k hne)
+  have hd : cyclotomic (p ^ (r + 1)) ℤ ∣ q := by
+    rw [cyclotomic_eq_minpoly hprim (pow_pos hp.pos _)]
+    exact minpoly.isIntegrallyClosed_dvd (hprim.isIntegral (pow_pos hp.pos _)) hq_root
+  have hq1 : (f.comp (X + 1)).coeff k = q.eval 1 := by
+    simp [hf_eq, mul_comp, pow_comp, coeff_X_pow_mul', coeff_zero_eq_eval_zero]
+  simpa only [hq1, coe_evalRingHom, eval_one_cyclotomic_prime_pow (R := ℤ) (p := p) r] using
+    _root_.map_dvd (evalRingHom (1 : ℤ)) hd
 
 end Polynomial
 

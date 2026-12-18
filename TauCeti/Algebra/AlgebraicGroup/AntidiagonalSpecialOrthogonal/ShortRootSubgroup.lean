@@ -462,7 +462,8 @@ theorem diagonalTorusPoints_mul_shortRootSubgroupPoints_mul_inv
   rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, pointsMulEquiv_diagonalTorusPoints,
     coe_shortRootPoints, coe_shortRootPoints]
   apply Units.ext
-  rw [Units.val_mul, Units.val_mul, ← map_inv, diagGL_coe, diagGL_coe, coe_shortRootHom,
+  rw [Units.val_mul, Units.val_mul, ← map_inv, GeneralLinearGroup.coe_diagonal_apply,
+      GeneralLinearGroup.coe_diagonal_apply, coe_shortRootHom,
     coe_shortRootHom, toAdd_ofAdd]
   exact diagonal_mul_shortRootMatrix_mul_diagonal_inv s _
     (fun k => by rw [diagonalTorusWeight_rev, torusCharacter_neg])

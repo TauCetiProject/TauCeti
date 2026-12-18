@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.GraphStep.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 
 /-!
 # Translation of first-order Sobolev fields on the whole space
@@ -18,7 +19,9 @@ vector `h` acts on the first-order weak-derivative graph
 `x ↦ u (x + h)` and its weak derivative `Du` to `x ↦ Du (x + h)`
 (`TauCeti.HasWeakFDerivOn.translateLp`). Since both components are translated by the same `Lᵖ`
 isometry, the result is a linear isometric equivalence of the graph space
-(`TauCeti.WeakDerivStep.translateLIE`), with inverse translation by `-h`.
+(`TauCeti.WeakDerivStep.translateLIE`), with inverse translation by `-h`. The field itself moves in
+`Lᵖ` by at most `‖h‖` times its Sobolev norm, `‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖u‖_{W^{1,p}}`
+(`TauCeti.WeakDerivStep.norm_translateLp_topBaseL_sub_le`).
 
 On the line, translation moves the coefficient of a first-order operator along with the field, so
 it identifies operators that agree after a shift of the variable, as in the splicing of operators
@@ -29,6 +32,12 @@ along a long neck.
 * `TauCeti.WeakDerivStep.translateLIE`: translation by `h` on `W^{1,p}(E, F)`.
 * `TauCeti.WeakDerivStep.prev_translateLIE`, `TauCeti.WeakDerivStep.weakFDeriv_translateLIE`:
   it translates the field and its weak derivative in `Lᵖ`.
+* `TauCeti.WeakDerivStep.topBaseL_translateLIE`,
+  `TauCeti.WeakDerivStep.topWeakFDerivL_translateLIE`: the same for the field and its weak
+  derivative as classes in `Lᵖ(mu)`.
+* `TauCeti.WeakDerivStep.norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL`,
+  `TauCeti.WeakDerivStep.norm_translateLp_topBaseL_sub_le`: the translation estimate in `W^{1,p}`,
+  by the `Lᵖ` norm of the weak derivative and by the Sobolev norm.
 
 ## References
 
@@ -160,6 +169,34 @@ theorem weakFDeriv_translateLIE_ae (h : E)
   rw [weakFDeriv_translateLIE]
   exact Measure.coeFn_translateLp h _
 
+/-- Translation translates the field as a class in `Lᵖ(mu)`. -/
+theorem topBaseL_translateLIE (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    topBaseL _ (translateLIE h u) = mu.translateLp p h (topBaseL _ u) := by
+  have hae : ae (mu.restrict ((⊤ : Opens E) : Set E)) = ae mu := by
+    rw [Measure.restrict_coe_opens_top]
+  refine Lp.ext ?_
+  filter_upwards [(prev_translateLIE_ae h u).filter_mono hae.ge,
+    Measure.coeFn_translateLp (mu := mu) h (topBaseL _ u)] with x hx₁ hx₂
+  rw [hx₂]
+  simp only [coeFn_topBaseL, ContinuousLinearMap.id_apply, Function.comp_apply]
+  exact hx₁
+
+/-- Translation translates the weak derivative as a class in `Lᵖ(mu)`. -/
+theorem topWeakFDerivL_translateLIE (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    topWeakFDerivL _ (translateLIE h u) = mu.translateLp p h (topWeakFDerivL _ u) := by
+  have hae : ae (mu.restrict ((⊤ : Opens E) : Set E)) = ae mu := by
+    rw [Measure.restrict_coe_opens_top]
+  refine Lp.ext ?_
+  filter_upwards [(weakFDeriv_translateLIE_ae h u).filter_mono hae.ge,
+    Measure.coeFn_translateLp (mu := mu) h (topWeakFDerivL _ u)] with x hx₁ hx₂
+  rw [hx₂]
+  simp only [coeFn_topWeakFDerivL, Function.comp_apply]
+  exact hx₁
+
 /-- The inverse of translation by `h` is translation by `-h`. -/
 @[simp]
 theorem translateLIE_symm (h : E) :
@@ -168,5 +205,37 @@ theorem translateLIE_symm (h : E) :
     refine (translateLIE (F := F) (mu := mu) (p := p) h).injective ?_
     rw [LinearIsometryEquiv.apply_symm_apply, translateLIE_apply, translateLIE_apply]
     simpa using (translateL_neg_translateL (-h) u).symm
+
+/-- **The translation estimate in `W^{1,p}`, by the weak derivative.** On the whole space,
+translating a first-order Sobolev field by `h` moves it in `Lᵖ` by at most `‖h‖` times the `Lᵖ`
+norm of its weak derivative: `‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖Du‖ₚ`, for every `1 ≤ p ≤ ∞` and every
+Banach space `F`. -/
+theorem norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ ≤ ‖h‖ * ‖topWeakFDerivL _ u‖ := by
+  set D := topWeakFDerivL _ u
+  have hD : AEStronglyMeasurable (fun x ↦ D x h) mu :=
+    (ContinuousLinearMap.apply ℝ F h).continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable D)
+  have key :
+      ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ₑ ≤ ENNReal.ofReal ‖h‖ * ‖D‖ₑ := by
+    rw [Measure.enorm_translateLp_sub, Lp.eNorm_def]
+    refine (((hasWeakFDerivOn_topBaseL _ u).hasWeakLineDerivOn h).eLpNorm_comp_add_sub_le
+      Fact.out).trans (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hD (ae_of_all _ fun x ↦ ?_) p)
+    rw [mul_comm]
+    exact (D x).le_opNorm h
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg h)] at key
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+
+/-- **The translation estimate in `W^{1,p}`.** On the whole space, translating a first-order Sobolev
+field by `h` moves it in `Lᵖ` by at most `‖h‖` times its Sobolev norm:
+`‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖u‖_{W^{1,p}}`, for every `1 ≤ p ≤ ∞` and every Banach space `F`. -/
+theorem norm_translateLp_topBaseL_sub_le (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ ≤ ‖h‖ * ‖u‖ :=
+  (norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL h u).trans (mul_le_mul_of_nonneg_left
+    ((norm_topWeakFDerivL _ u).trans_le (norm_weakFDeriv_le _ u)) (norm_nonneg h))
 
 end TauCeti.WeakDerivStep

@@ -73,7 +73,7 @@ Consequently:
   so its Green operator inverts it on the orthogonal complement of the harmonic sections.
 
 The smooth Hodge theory of the complex, for a smooth Hermitian metric on `F`, is in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge`.
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic`.
 
 **Weak solutions and other closed extensions.** The same analysis applies to sections that solve
 the equations only against smooth sections, and needs a smooth fibre metric on `F` alone. A section

@@ -80,7 +80,7 @@ theorem exists_orthogonal_isUpperTriangular_diag_iff {ι : Type*} [Fintype ι] [
     (∃ Q ∈ orthogonalGroup ι ℝ, (Qᵀ * A * Q).IsUpperTriangular ∧ (Qᵀ * A * Q).diag = d) ↔
       A.charpoly.IsRootEnumeration fun i ↦ (d i : ℂ) := by
   refine Iff.trans ?_ (A.charpoly_monic.isRootEnumeration_algebraMap_comp_iff
-    A.charpoly_natDegree_eq_dim (FaithfulSMul.algebraMap_injective ℝ ℂ)).symm
+    A.charpoly_natDegree_eq_dim.le (FaithfulSMul.algebraMap_injective ℝ ℂ)).symm
   rw [← exists_unitary_isUpperTriangular_diag_iff]
   simp only [Subtype.exists, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
     exists_prop]

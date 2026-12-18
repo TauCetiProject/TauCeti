@@ -68,11 +68,8 @@ isotropic basis `![1, 1]`, `![1, -1]`, which scales `![1, 1]` by `t` and `![1, -
 (`hyperbolicTorus_apply_one_one`, `hyperbolicTorus_apply_one_neg_one`). It is the torus
 `hyperbolicPairTorus` of the hyperbolic pair `![1, 1]`, `⅟4 • ![1, -1]`. -/
 noncomputable def hyperbolicTorus : Rˣ →* specialOrthogonalGroup (hyperbolicPlane R) :=
-  ((orthogonalGroup (hyperbolicPlane R)).subtype.comp
-      (hyperbolicPairTorus (hyperbolicPlane R) (hyperbolicPlane_one_one R)
-        (hyperbolicPlane_smul_one_neg_one R)
-        (polar_hyperbolicPlane_one_one_smul_one_neg_one R))).codRestrict _
-    fun t ↦ hyperbolicPairTorus_mem_specialOrthogonalGroup _ _ _ t
+  hyperbolicPairSpecialTorus (hyperbolicPlane R) (hyperbolicPlane_one_one R)
+    (hyperbolicPlane_smul_one_neg_one R) (polar_hyperbolicPlane_one_one_smul_one_neg_one R)
 
 variable {R}
 
@@ -83,7 +80,7 @@ private theorem coe_hyperbolicTorus (t : Rˣ) :
       hyperbolicPairTorus (hyperbolicPlane R) (hyperbolicPlane_one_one R)
         (hyperbolicPlane_smul_one_neg_one R)
         (polar_hyperbolicPlane_one_one_smul_one_neg_one R) t :=
-  rfl
+  coe_hyperbolicPairSpecialTorus _ _ _ t
 
 /-- The diagonal torus in the coordinates of the hyperbolic plane. -/
 theorem hyperbolicTorus_apply (t : Rˣ) (x : Fin 2 → R) :

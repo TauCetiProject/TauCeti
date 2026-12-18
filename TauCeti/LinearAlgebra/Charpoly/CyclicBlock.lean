@@ -44,6 +44,7 @@ For `f = 2` and a product `M₁ × M₂`, the endomorphism `(v₁, v₂) ↦ (B 
 
 * `Matrix.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the matrix form, for `M` mapping the block
   `b ⁻¹' {j}` into `b ⁻¹' {j + 1}`.
+* `Matrix.X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂`: the two-block matrix form.
 * `LinearMap.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the form for an internal direct sum.
 * `LinearMap.charpoly_eq_expand_charpoly_restrict_pow`: the equal-rank form.
 * `LinearMap.charpoly_restrict_pow_eq`: independence of the starting summand.
@@ -201,6 +202,43 @@ theorem X_pow_mul_charpoly_eq_X_pow_mul_expand [NeZero f]
       X ^ Fintype.card {r // b r ≠ a} * expand R f ((M ^ f).toSquareBlock b a).charpoly := by
   rw [mul_comm, charpoly, ← det_cyclicColumnOp hM a, ← det_mul,
     det_charmatrix_mul_cyclicColumnOp hM a]
+
+/-- **Two-block characteristic polynomial.** The characteristic polynomial of `[[0, B], [C, 0]]`
+is that of `B * C` with `X ^ 2` substituted for `X`, up to powers of `X` accounting for the block
+sizes. -/
+theorem X_pow_mul_charpoly_fromBlocks_zero₁₁_zero₂₂ {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (B : Matrix ι κ R) (C : Matrix κ ι R) :
+    X ^ Fintype.card ι * (fromBlocks 0 B C 0).charpoly =
+      X ^ Fintype.card κ * expand R 2 (B * C).charpoly := by
+  let A := fromBlocks 0 B C 0
+  let b : ι ⊕ κ → ZMod 2 := Sum.elim 0 1
+  have hM : ∀ r c, b r ≠ b c + 1 → A r c = 0 := by
+    -- On each diagonal block, `fromBlocks` reduces through `Matrix.of` to the zero entry.
+    -- Off the diagonal, `Sum.elim` reduces `b` to `0` and `1`; in `ZMod 2`, both
+    -- `0 = 1 + 1` and `1 = 0 + 1` hold definitionally, contradicting `h`.
+    rintro (p | l) (q | m) h
+    · rfl
+    · exact (h rfl).elim
+    · exact (h rfl).elim
+    · rfl
+  let e : ι ≃ {r // b r = 0} := Equiv.ofBijective (fun p ↦ ⟨.inl p, rfl⟩)
+    ⟨fun p p' h ↦ Sum.inl_injective (congrArg Subtype.val h), by
+      rintro ⟨p | l, h⟩
+      exacts [⟨p, rfl⟩, absurd h one_ne_zero]⟩
+  -- `e p` is `.inl p` by the definition of `e`.
+  have he (p : ι) : (e p : ι ⊕ κ) = .inl p := rfl
+  have hP : Fintype.card {r // b r = 0} = Fintype.card ι := (Fintype.card_congr e).symm
+  have hL : Fintype.card {r // b r ≠ 0} = Fintype.card κ := by
+    rw [Fintype.card_subtype_compl, hP, Fintype.card_sum, Nat.add_sub_cancel_left]
+  have hA2 : A ^ 2 = fromBlocks (B * C) 0 0 (C * B) := by
+    simp [A, sq, fromBlocks_multiply]
+  have hblock : ((A ^ 2).toSquareBlock b 0).charpoly = (B * C).charpoly := by
+    rw [← charpoly_reindex e.symm]
+    congr 1
+    ext p p'
+    simp [hA2, he, toSquareBlock_def]
+  simpa only [hP, hL, hblock, Nat.reduceSub, one_mul] using
+    X_pow_mul_charpoly_eq_X_pow_mul_expand (f := 2) hM 0
 
 end Matrix
 

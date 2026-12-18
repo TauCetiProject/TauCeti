@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Chain maps induced by simplicial maps
@@ -26,6 +27,10 @@ reverses the vertex order picks up the sign of the reordering. The map is functo
 simplicial maps that are not monotone, such as simplicial approximations, can be computed on
 ordered chains.
 
+The inclusion of a subcomplex is monotone, so it sends each cell to the cell with the same
+vertices, without a sign. Its chain map is therefore injective in every degree, and surjective in
+each degree in which the larger complex has no new face.
+
 ## Main definitions
 
 * `TauCeti.OrderedSimplicialChain.tupleChain`: the ordered chain of a vertex tuple.
@@ -36,8 +41,15 @@ ordered chains.
 
 * `TauCeti.OrderedSimplicialChain.tupleChain_comp_perm`: permuting a tuple multiplies its chain
   by the sign of the permutation.
+* `TauCeti.OrderedSimplicialChain.tupleChain_apply_eq_dite`: the coefficient of a cell in the
+  chain of a tuple is the sign of the permutation by which the tuple enumerates the cell, or `0`.
 * `TauCeti.OrderedSimplicialChain.boundary_tupleChain`: the boundary of the chain of a tuple is
   the alternating sum of the chains of its deleted-entry tuples.
+* `TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain`: the inclusion of a subcomplex
+  sends each cell to the cell with the same vertices.
+* `TauCeti.orderedSimplicialChainComplexMap_inclusion_f_injective`,
+  `TauCeti.orderedSimplicialChainComplexMap_inclusion_f_surjective`: the chain map of the
+  inclusion of a subcomplex is injective, and surjective in degrees without new faces.
 * `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
   functoriality of the induced chain maps, packaged as the functor
   `TauCeti.OrderedSimplicialComplexCat.chains` on `TauCeti.OrderedSimplicialComplexCat`.
@@ -146,7 +158,7 @@ theorem tupleChain_vertexEmbedding (c : RealizationCell K n) :
     tupleChain R c.vertexEmbedding = single c 1 := by
   ext d
   rw [tupleChain_apply, det_incidence_vertexEmbedding, single_apply]
-  split_ifs <;> simp
+  split_ifs <;> simp_all [eq_comm]
 
 /-- **Permuting a vertex tuple multiplies its chain by the sign of the permutation.** -/
 theorem tupleChain_comp_perm (g : Fin (n + 1) → ι) (σ : Equiv.Perm (Fin (n + 1))) :
@@ -166,7 +178,7 @@ theorem tupleChain_vertexEmbedding_comp (c : RealizationCell K n)
 theorem tupleChain_eq_zero_of_not_injective {g : Fin (n + 1) → ι} (hg : ¬Function.Injective g) :
     tupleChain (K := K) R g = 0 := by
   ext c
-  rw [tupleChain_apply, Finsupp.zero_apply]
+  rw [tupleChain_apply, zero_apply]
   by_contra h
   exact hg (injective_of_det_incidence_ne_zero fun h' ↦ h (by rw [h', Int.cast_zero]))
 
@@ -175,7 +187,7 @@ theorem tupleChain_eq_zero_of_not_injective {g : Fin (n + 1) → ι} (hg : ¬Fun
 theorem tupleChain_eq_zero_of_image_notMem {g : Fin (n + 1) → ι} (hg : Finset.univ.image g ∉ K) :
     tupleChain (K := K) R g = 0 := by
   ext c
-  rw [tupleChain_apply, Finsupp.zero_apply]
+  rw [tupleChain_apply, zero_apply]
   by_contra h
   exact hg ((image_eq_of_det_incidence_ne_zero fun h' ↦ h (by rw [h',
       Int.cast_zero])) ▸ c.val.property)
@@ -186,6 +198,22 @@ theorem val_eq_image_of_mem_support_tupleChain {g : Fin (n + 1) → ι} {c : Rea
     (hc : c ∈ (tupleChain R g).support) : c.val.val = Finset.univ.image g := by
   rw [Finsupp.mem_support_iff, tupleChain_apply] at hc
   exact (image_eq_of_det_incidence_ne_zero fun h ↦ hc (by rw [h, Int.cast_zero])).symm
+
+/-- **The coefficient of a cell in the chain of a vertex tuple.** It is `sign π` if the tuple `g`
+enumerates the vertices of the cell `c` as `g i = c (π i)` for a permutation `π`, and `0`
+otherwise. -/
+theorem tupleChain_apply_eq_dite (g : Fin (n + 1) → ι) (c : RealizationCell K n) :
+    tupleChain R g c =
+      if hπ : ∃ π : Equiv.Perm (Fin (n + 1)), ∀ i, g i = c.vertexEmbedding (π i) then
+        ((Equiv.Perm.sign hπ.choose : ℤ) : R) else 0 := by
+  split_ifs with hπ
+  · have hg : tupleChain (K := K) R g = tupleChain R (c.vertexEmbedding ∘ hπ.choose) :=
+      congrArg _ (funext hπ.choose_spec)
+    rw [hg, tupleChain_vertexEmbedding_comp, _root_.smul_apply, single_eq_same, Units.smul_def,
+      zsmul_one]
+  · by_contra hne
+    exact hπ (RealizationCell.exists_perm_of_image_eq
+      (val_eq_image_of_mem_support_tupleChain (Finsupp.mem_support_iff.2 hne)).symm)
 
 /-- The integer matrix obtained by adjoining a column of ones to the incidence matrix of a
 tuple of `n + 2` vertices against an `n`-cell. Its Laplace expansion along the column of ones
@@ -225,7 +253,7 @@ private theorem sum_tupleChain_comp_succAbove_apply (g : Fin (n + 2) → ι)
     (d : RealizationCell K n) :
     (∑ j : Fin (n + 2), (-1 : R) ^ (j : ℕ) • tupleChain R (g ∘ j.succAbove)) d =
       ((boundaryIncidence g d).det : R) := by
-  simp [det_boundaryIncidence, Finset.sum_apply', tupleChain_apply]
+  simp [det_boundaryIncidence, sum_apply, tupleChain_apply]
 
 /-- **The boundary of the chain of a vertex tuple.** For a tuple of vertices spanning a face,
 the boundary of its chain is the alternating sum of the chains of the tuples obtained by
@@ -243,13 +271,13 @@ theorem boundary_tupleChain {g : Fin (n + 2) → ι} (hg : Finset.univ.image g �
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [← RealizationCell.vertexEmbedding_face, tupleChain_vertexEmbedding]
     ext d
-    rw [tupleChain_vertexEmbedding_comp, Units.smul_def, map_zsmul, hc, Finsupp.smul_apply,
+    rw [tupleChain_vertexEmbedding_comp, Units.smul_def, map_zsmul, hc, smul_apply,
       sum_tupleChain_comp_succAbove_apply, sum_tupleChain_comp_succAbove_apply,
       det_boundaryIncidence_comp_perm]
     simp
   · ext d
-    simp [tupleChain_eq_zero_of_not_injective hinj, sum_tupleChain_comp_succAbove_apply,
-      det_boundaryIncidence_of_not_injective hinj]
+    rw [sum_tupleChain_comp_succAbove_apply]
+    simp [tupleChain_eq_zero_of_not_injective hinj, det_boundaryIncidence_of_not_injective hinj]
 
 end Tuple
 
@@ -364,6 +392,19 @@ theorem boundary_comp_map (n : ℕ) :
 
 end Map
 
+/-- The inclusion of a subcomplex sends each cell to the cell with the same vertices. -/
+theorem map_inclusion_eq_lmapDomain (R : Type v) [Ring R] {L : AbstractSimplicialComplex ι}
+    (h : K.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex) (n : ℕ) :
+    map R (PreAbstractSimplicialComplex.SimplicialMap.inclusion h) n =
+      lmapDomain R R fun c : RealizationCell K n ↦
+        c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
+          (PreAbstractSimplicialComplex.SimplicialMap.inclusion_injective h).injOn := by
+  refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
+  simp only [LinearMap.comp_apply, lsingle_apply, lmapDomain_apply, mapDomain_single]
+  refine map_single_of_strictMonoOn _ c ?_ 1
+  rw [PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion]
+  exact strictMono_id.strictMonoOn _
+
 end OrderedSimplicialChain
 
 variable {ι κ τ : Type u} [LinearOrder ι] [LinearOrder κ] [LinearOrder τ]
@@ -415,6 +456,37 @@ theorem orderedSimplicialChainComplexMap_comp
       orderedSimplicialChainComplexMap R f ≫ orderedSimplicialChainComplexMap R g := by
   simp only [orderedSimplicialChainComplexMap_def, orderedSimplicialChainComplexHomOfLinear_comp,
     ← OrderedSimplicialChain.map_comp]
+
+section Inclusion
+
+variable {K' : AbstractSimplicialComplex ι}
+  (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex)
+
+/-- The chain map induced by the inclusion of a subcomplex is injective in every degree. -/
+theorem orderedSimplicialChainComplexMap_inclusion_f_injective (n : ℕ) :
+    Function.Injective ((orderedSimplicialChainComplexMap R
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
+  rw [orderedSimplicialChainComplexMap_f]
+  refine (ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff _ _ _).2 ?_
+  rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
+  refine mapDomain_injective fun c d hcd ↦ RealizationCell.ext ?_
+  rw [← c.val_val_map_inclusion h, ← d.val_val_map_inclusion h,
+    hcd]
+
+/-- The chain map induced by the inclusion of a subcomplex is surjective in each degree `n` in
+which every face of the larger complex with `n + 1` vertices is a face of the subcomplex. -/
+theorem orderedSimplicialChainComplexMap_inclusion_f_surjective {n : ℕ}
+    (hn : ∀ σ ∈ K', σ.card = n + 1 → σ ∈ K) :
+    Function.Surjective ((orderedSimplicialChainComplexMap R
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
+  rw [orderedSimplicialChainComplexMap_f]
+  refine (ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff _ _ _).2 ?_
+  rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
+  refine mapDomain_surjective fun d ↦
+    ⟨⟨⟨d.val.val, hn _ d.val.property d.property⟩, d.property⟩, RealizationCell.ext ?_⟩
+  exact RealizationCell.val_val_map_inclusion _ h
+
+end Inclusion
 
 namespace OrderedSimplicialComplexCat
 

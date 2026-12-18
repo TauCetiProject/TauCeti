@@ -26,7 +26,8 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
 * `CommAlgCat.sqZeroExtMap`: functoriality in `M`, with `sqZeroExtMap_id` and
   `sqZeroExtMap_comp`.
 * `CommAlgCat.sqZeroExtMapₛₗ`: functoriality in the pair `(A, M)`, for an algebra map
-  `φ : A ⟶ A'` and an additive map `M → M'` compatible with `φ`.
+  `φ : A ⟶ A'` and a `φ`-semilinear map `M →ₛₗ[φ.hom.toRingHom] M'`
+  (via `AlgHom.trivSqZeroExtMapAlgHom`).
 * `CommAlgCat.dualNumberBaseChange`, `CommAlgCat.dualNumber₂BaseChange`: the induced morphisms
   `A[ε] ⟶ A'[ε]` and `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]`, with their commutation with the projections, the
   fold map and multiplication of `ε` by a scalar.
@@ -120,96 +121,60 @@ variable {A A' A'' : CommAlgCat.{u} R} {M M' M'' N N' : Type u}
   [AddCommGroup M''] [Module A'' M''] [Module A''ᵐᵒᵖ M''] [IsCentralScalar A'' M'']
   [Module R M''] [IsScalarTower R A'' M''] [IsScalarTower R A''ᵐᵒᵖ M'']
 
-/-- An additive map `g : M → M'` with `g (a • m) = φ a • g m` is `R`-linear. -/
-def sqZeroExtMapₛₗLinear (φ : A ⟶ A') (g : M →+ M')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) : M →ₗ[R] M' where
-  __ := g
-  map_smul' r m := by
-    simp only [AddMonoidHom.toFun_eq_coe, RingHom.id_apply]
-    rw [← algebraMap_smul A r m, hg, AlgHom.commutes, algebraMap_smul]
-
-omit [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [IsScalarTower R Aᵐᵒᵖ M] [Module A'ᵐᵒᵖ M']
-  [IsCentralScalar A' M'] [IsScalarTower R A'ᵐᵒᵖ M'] in
-/-- `sqZeroExtMapₛₗLinear φ g hg` is `g` on elements. -/
-@[simp]
-lemma sqZeroExtMapₛₗLinear_apply (φ : A ⟶ A') (g : M →+ M')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) (m : M) :
-    sqZeroExtMapₛₗLinear φ g hg m = g m :=
-  (rfl)
-
 /-- The morphism `A ⊕ M → A' ⊕ M'`, `(a, m) ↦ (φ a, g m)`, induced by an algebra map
-`φ : A ⟶ A'` and an additive map `g : M → M'` with `g (a • m) = φ a • g m`: Mathlib's
-`TrivSqZeroExt.lift` of `inl ∘ φ` and `inr ∘ g`. -/
-noncomputable def sqZeroExtMapₛₗ (φ : A ⟶ A') (g : M →+ M')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) : sqZeroExt A M ⟶ sqZeroExt A' M' :=
-  CommAlgCat.ofHom <| TrivSqZeroExt.lift ((inlAlgHom R A' M').comp φ.hom)
-    ((inrHom A' M').restrictScalars R ∘ₗ sqZeroExtMapₛₗLinear φ g hg)
-    (fun _ _ ↦ inr_mul_inr A' _ _)
-    (fun a m ↦ by simp [hg, inl_mul_inr])
-    (fun a m ↦ by simp [hg, inr_mul_inl, op_smul_eq_smul])
+`φ : A ⟶ A'` and a `φ`-semilinear map `g : M →ₛₗ[φ.hom.toRingHom] M'`. -/
+noncomputable def sqZeroExtMapₛₗ (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') :
+    sqZeroExt A M ⟶ sqZeroExt A' M' :=
+  CommAlgCat.ofHom (φ.hom.trivSqZeroExtMapAlgHom g)
 
--- `simp` does not fire this lemma in goals produced by `CommAlgCat.hom_ext`, where the argument
--- has type `↑(sqZeroExt A M)` and the morphism's domain is elaborated through a different path;
--- the lemmas below therefore rewrite with it explicitly before finishing with `ext <;> simp`.
 /-- The value of `sqZeroExtMapₛₗ` on an element: `(a, m) ↦ (φ a, g m)`. -/
 @[simp]
-lemma sqZeroExtMapₛₗ_apply (φ : A ⟶ A') (g : M →+ M')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) (z : sqZeroExt A M) :
-    (sqZeroExtMapₛₗ φ g hg).hom z = inl (φ.hom (fst z)) + inr (g (snd z)) := by
-  rw [sqZeroExtMapₛₗ, CommAlgCat.hom_ofHom]
-  exact lift_def _ _ _ _ _ z
+lemma sqZeroExtMapₛₗ_apply (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') (z : sqZeroExt A M) :
+    (sqZeroExtMapₛₗ φ g).hom z = inl (φ.hom (fst z)) + inr (g (snd z)) :=
+  AlgHom.trivSqZeroExtMapAlgHom_apply φ.hom g z
 
 /-- `sqZeroExtMapₛₗ φ g` lies over `φ`. -/
 @[simp]
-lemma sqZeroExtMapₛₗ_fst (φ : A ⟶ A') (g : M →+ M')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) :
-    sqZeroExtMapₛₗ φ g hg ≫ sqZeroExtFst A' M' = sqZeroExtFst A M ≫ φ := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp only [hom_comp, AlgHom.comp_apply]
-  rw [sqZeroExtMapₛₗ_apply]
-  simp
+lemma sqZeroExtMapₛₗ_fst (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') :
+    sqZeroExtMapₛₗ φ g ≫ sqZeroExtFst A' M' = sqZeroExtFst A M ≫ φ :=
+  CommAlgCat.hom_ext (AlgHom.fstHom_comp_trivSqZeroExtMapAlgHom φ.hom g)
 
 /-- `sqZeroExtMapₛₗ φ g` restricts to `φ` on the copies of `A` and `A'`. -/
 @[simp]
-lemma sqZeroExtInl_mapₛₗ (φ : A ⟶ A') (g : M →+ M')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m) :
-    sqZeroExtInl A M ≫ sqZeroExtMapₛₗ φ g hg = φ ≫ sqZeroExtInl A' M' := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp only [hom_comp, AlgHom.comp_apply]
-  rw [sqZeroExtMapₛₗ_apply]
-  ext <;> simp
+lemma sqZeroExtInl_mapₛₗ (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') :
+    sqZeroExtInl A M ≫ sqZeroExtMapₛₗ φ g = φ ≫ sqZeroExtInl A' M' :=
+  CommAlgCat.hom_ext (AlgHom.trivSqZeroExtMapAlgHom_comp_inlAlgHom φ.hom g)
 
 /-- `sqZeroExtMapₛₗ` commutes with the morphisms induced by compatible linear maps. -/
 lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' →ₗ[A'] N'}
-    (g : M →+ M') (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
-    (g' : N →+ N') (hg' : ∀ (a : A) (n : N), g' (a • n) = φ a • g' n)
+    (g : M →ₛₗ[φ.hom.toRingHom] M') (g' : N →ₛₗ[φ.hom.toRingHom] N')
     (h : ∀ m, g' (f m) = f' (g m)) :
-    sqZeroExtMap f ≫ sqZeroExtMapₛₗ φ g' hg' =
-      sqZeroExtMapₛₗ φ g hg ≫ sqZeroExtMap f' := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp only [hom_comp, AlgHom.comp_apply]
-  rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
-  ext <;> simp [h]
+    sqZeroExtMap f ≫ sqZeroExtMapₛₗ φ g' =
+      sqZeroExtMapₛₗ φ g ≫ sqZeroExtMap f' :=
+  CommAlgCat.hom_ext <| AlgHom.ext fun z ↦ by
+    simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, sqZeroExtMap, CommAlgCat.hom_ofHom]
+    -- `sqZeroExtMapₛₗ_apply` is applied via `rw` because `(map f) z` has type `TrivSqZeroExt A N`
+    -- rather than `sqZeroExt A N`.
+    rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
+    ext
+    · simp
+    · simpa using h _
 
 /-- `sqZeroExtMapₛₗ` along the identities is the identity. -/
+-- Uses the intended definitional equalities `(𝟙 A).hom = AlgHom.id R A` and `CommAlgCat.hom_ofHom`.
 @[simp]
 lemma sqZeroExtMapₛₗ_id :
-    sqZeroExtMapₛₗ (𝟙 A) (AddMonoidHom.id M) (fun _ _ ↦ by simp) = 𝟙 _ := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  rw [sqZeroExtMapₛₗ_apply]
-  ext <;> simp
+    sqZeroExtMapₛₗ (𝟙 A) (LinearMap.id : M →ₗ[A] M) = 𝟙 _ :=
+  CommAlgCat.hom_ext AlgHom.trivSqZeroExtMapAlgHom_id
 
 /-- `sqZeroExtMapₛₗ` is compatible with composition. -/
+-- Uses the intended definitional equalities `(φ ≫ ψ).hom = ψ.hom.comp φ.hom` and
+-- `CommAlgCat.hom_ofHom`.
 @[simp]
-lemma sqZeroExtMapₛₗ_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') (g : M →+ M') (g' : M' →+ M'')
-    (hg : ∀ (a : A) (m : M), g (a • m) = φ a • g m)
-    (hg' : ∀ (a : A') (m : M'), g' (a • m) = ψ a • g' m) :
-    sqZeroExtMapₛₗ φ g hg ≫ sqZeroExtMapₛₗ ψ g' hg' =
-      sqZeroExtMapₛₗ (φ ≫ ψ) (g'.comp g) (fun a m ↦ by simp [hg, hg']) := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  simp only [hom_comp, AlgHom.comp_apply]
-  rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
-  ext <;> simp
+lemma sqZeroExtMapₛₗ_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') (g : M →ₛₗ[φ.hom.toRingHom] M')
+    (g' : M' →ₛₗ[ψ.hom.toRingHom] M'') :
+    sqZeroExtMapₛₗ φ g ≫ sqZeroExtMapₛₗ ψ g' = sqZeroExtMapₛₗ (φ ≫ ψ) (g'.comp g) :=
+  CommAlgCat.hom_ext (AlgHom.trivSqZeroExtMapAlgHom_comp φ.hom ψ.hom g' g).symm
 
 end MapSemilinear
 
@@ -224,20 +189,26 @@ noncomputable abbrev dualNumberBaseChange (φ : A ⟶ A') : sqZeroExt A A ⟶ sq
 
 /-- `dualNumberBaseChange φ` is `sqZeroExtMapₛₗ` along `φ` on both components. -/
 lemma dualNumberBaseChange_eq_sqZeroExtMapₛₗ (φ : A ⟶ A') :
-    dualNumberBaseChange φ =
-      sqZeroExtMapₛₗ φ φ.hom.toRingHom.toAddMonoidHom fun a m ↦ by simp := by
-  refine CommAlgCat.hom_ext (AlgHom.ext fun z ↦ ?_)
-  rw [sqZeroExtMapₛₗ_apply]
-  refine TrivSqZeroExt.ext ?_ ?_
-  · simp [AlgHom.dualNumberMap_fst]
-  · simp [AlgHom.dualNumberMap_snd]
+    dualNumberBaseChange φ = sqZeroExtMapₛₗ φ φ.hom.toRingHom.toSemilinearMap :=
+  CommAlgCat.hom_ext (AlgHom.dualNumberMap_eq_trivSqZeroExtMapAlgHom φ.hom)
+
+/-- The diagonal `φ`-semilinear map `A × A →ₛₗ[φ] A' × A'` acting as `φ` on both coordinates. -/
+def dualNumber₂BaseChangeLinearMap (φ : A ⟶ A') :
+    A × A →ₛₗ[φ.hom.toRingHom] A' × A' where
+  toFun := Prod.map φ.hom φ.hom
+  map_add' _ _ := by ext <;> simp
+  map_smul' _ _ := by ext <;> simp
+
+/-- `dualNumber₂BaseChangeLinearMap φ` applies `φ.hom` to each coordinate. -/
+@[simp]
+lemma dualNumber₂BaseChangeLinearMap_apply (φ : A ⟶ A') (m : A × A) :
+    dualNumber₂BaseChangeLinearMap φ m = (φ.hom m.1, φ.hom m.2) :=
+  (rfl)
 
 /-- The morphism `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]` induced by `φ : A ⟶ A'`. -/
 noncomputable abbrev dualNumber₂BaseChange (φ : A ⟶ A') :
     sqZeroExt A (A × A) ⟶ sqZeroExt A' (A' × A') :=
-  sqZeroExtMapₛₗ φ
-    (φ.hom.toRingHom.toAddMonoidHom.prodMap φ.hom.toRingHom.toAddMonoidHom) fun a m ↦ by
-      ext <;> simp
+  sqZeroExtMapₛₗ φ (dualNumber₂BaseChangeLinearMap φ)
 
 /-- Base change of dual numbers along the identity is the identity. -/
 @[simp]
@@ -267,21 +238,26 @@ lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
     sqZeroExtMap (c • LinearMap.id : A →ₗ[A] A) ≫ dualNumberBaseChange φ =
       dualNumberBaseChange φ ≫ sqZeroExtMap (φ c • LinearMap.id : A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ _ _ fun m ↦ by simp
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    -- `simp` does not reduce `RingHom.toSemilinearMap` or `dualNumber₂BaseChangeLinearMap`
+    -- inside `LinearMap.comp`/coercions without explicit rewrites first.
+    rw [RingHom.coe_toSemilinearMap]; simp
 
 /-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
 lemma sqZeroExtMap_linearMapFst_dualNumberBaseChange (φ : A ⟶ A') :
     sqZeroExtMap (LinearMap.fst A A A) ≫ dualNumberBaseChange φ =
       dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.fst A' A' A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ _ _ fun _ ↦ rfl
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
 /-- Base change commutes with the second projection `A[ε₁, ε₂] → A[ε]`. -/
 lemma sqZeroExtMap_linearMapSnd_dualNumberBaseChange (φ : A ⟶ A') :
     sqZeroExtMap (LinearMap.snd A A A) ≫ dualNumberBaseChange φ =
       dualNumber₂BaseChange φ ≫ sqZeroExtMap (LinearMap.snd A' A' A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ _ _ fun _ ↦ rfl
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
 /-- Base change commutes with the fold map `A[ε₁, ε₂] → A[ε]`, `εᵢ ↦ ε`. -/
 lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
@@ -290,7 +266,8 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
       dualNumber₂BaseChange φ ≫
         sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ _ _ fun m ↦ by simp
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    rw [RingHom.coe_toSemilinearMap, dualNumber₂BaseChangeLinearMap_apply]; simp
 
 variable (R) in
 /-- The dual-number functor `A ↦ A[ε]` on commutative `R`-algebras. Exposed so that its values

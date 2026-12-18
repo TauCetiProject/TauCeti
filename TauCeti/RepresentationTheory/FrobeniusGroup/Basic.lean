@@ -160,8 +160,6 @@ private theorem eq_one_of_forall_indExtend_eq (hH : IsTISubgroup H) {h : H}
       (indExtend H (ofCharacter (irreducibleRepresentation ℂ j))).val (h : G) =
         (ofCharacter (irreducibleRepresentation ℂ j)).val 1) : h = 1 := by
   classical
-  let : Invertible (Nat.card H : ℂ) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   refine eq_one_of_forall_irreducibleCharacter_eq ℂ fun f hf => ?_
   obtain ⟨j, rfl⟩ := exists_irreducibleCharacter_eq (k := ℂ) hf
   have hφcoe : ((ofCharacter (irreducibleRepresentation ℂ j) : ClassFunction ℂ H) : H → ℂ) =
@@ -172,9 +170,7 @@ private theorem eq_one_of_forall_indExtend_eq (hH : IsTISubgroup H) {h : H}
       = (indExtend H (ofCharacter (irreducibleRepresentation ℂ j))).val (h : G) := by
         simpa only [comap_apply, Subgroup.coe_subtype] using
           (congrArg (fun F : ClassFunction ℂ H => F.val h)
-            (comap_subtype_indExtend hH
-              (isUnit_natCard_subgroup H (isUnit_of_invertible _))
-              (ofCharacter (irreducibleRepresentation ℂ j)))).symm
+            (comap_subtype_indExtend hH (ofCharacter (irreducibleRepresentation ℂ j)))).symm
     _ = _ := hh j
 
 /-- **Frobenius's theorem.**  For a trivial-intersection subgroup `H` of a finite group `G` — a

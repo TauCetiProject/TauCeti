@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Floer cylinders converging to a broken trajectory are glued solutions
@@ -118,7 +120,8 @@ theorem exists_tendsto_norm_and_eventually_ae_eq_jet_sub_preglue {ι : Type*} {l
     ∃ ξ : ι → CylinderSobolev.W1p V p, Tendsto (fun k ↦ ‖ξ k‖) l (𝓝 0) ∧
       ∀ᶠ k in l, (ξ k : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
         jet (w k - preglue x u v (R k)) := by
-  obtain ⟨hmem, hlim⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue p hκ hR
+  obtain ⟨hmem, hlim⟩ := eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue p
+    (zero_lt_one.trans_le Fact.out).ne' hκ hR
     (hx.of_le one_le_two) (hu.of_le one_le_two) (hv.of_le one_le_two)
     (fun k ↦ (hw k).of_le one_le_two) hwu hdwu hwv hdwv hux hum hvx hvp hwx hwm hwp
   -- The differences `w_k - w_{R_k}` are `C²` and of period one in `t`.
@@ -331,11 +334,9 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_preglue
   refine ⟨Q, hQR, hQn, ξ k, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
   · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
   · -- The kernel component is at most `(1 + ‖Q‖ b) ‖ξ_k‖ ≤ c δ ≤ ε`.
-    calc _ ≤ ‖ξ k‖ + ‖Q‖ * (b * ‖ξ k‖) := (norm_sub_le _ _).trans (add_le_add_right
-            ((le_opNorm _ _).trans (mul_le_mul_of_nonneg_left (hbk _) (norm_nonneg _))) _)
-      _ ≤ ‖ξ k‖ + 8 * (‖Qu‖ + ‖Qv‖) * (b * ‖ξ k‖) :=
-        add_le_add_right (mul_le_mul_of_nonneg_right hQn (mul_nonneg hb0 (norm_nonneg _))) _
-      _ = ‖ξ k‖ * c := by rw [hc]; ring
+    calc _ ≤ (1 + 8 * (‖Qu‖ + ‖Qv‖) * b) * ‖ξ k‖ :=
+          norm_sub_apply_le_of_opNorm_le_of_norm_le Q hQn (hbk _)
+      _ = ‖ξ k‖ * c := by rw [hc, mul_comm]
       _ ≤ δ * c := mul_le_mul_of_nonneg_right hk (by linarith)
       _ ≤ ε := hδc
   · -- Two solutions in the ball of radius `r` with equal kernel components agree.

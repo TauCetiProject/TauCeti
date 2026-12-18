@@ -30,7 +30,9 @@ For an arbitrary family of seminorms, a sequence is Cauchy if and only if it is 
 seminorm of the family (`WithSeminorms.cauchySeq_iff`). For a countable family the uniformity is
 countably generated, so the space is complete if and only if every sequence that is Cauchy for
 each seminorm converges (`WithSeminorms.completeSpace_iff`). Likewise, convergence is convergence
-to `0` of every seminorm of the difference (`WithSeminorms.tendsto_nhds_iff_tendsto_zero`).
+to `0` of every seminorm of the difference (`WithSeminorms.tendsto_nhds_iff_tendsto_zero`), so a
+family of points is continuous as soon as its seminorm differences are dominated by those of a
+continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`).
 -/
 
 public section
@@ -84,6 +86,23 @@ theorem tendsto_nhds_iff_tendsto_zero {𝕜 E ι F : Type*} [NormedField 𝕜] [
     Tendsto u f (𝓝 y₀) ↔ ∀ i, Tendsto (fun x ↦ p i (u x - y₀)) f (𝓝 0) := by
   simp only [hp.tendsto_nhds, Metric.tendsto_nhds, Real.dist_0_eq_abs,
     abs_of_nonneg (apply_nonneg _ _)]
+
+/-- **Continuity by seminorm domination.** A family `f : X → E` into a space whose topology is
+given by the seminorms `p` is continuous if every `p i (f t - f t₀)` is at most a constant times
+finitely many seminorms `q j (g t - g t₀)` of a continuous family `g` in a space whose topology is
+given by the seminorms `q`. -/
+theorem continuous_of_seminorm_sub_le {𝕜 𝕜' E F ι ι' X : Type*} [NormedField 𝕜] [NormedField 𝕜']
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [AddCommGroup F] [Module 𝕜' F]
+    [TopologicalSpace F] [TopologicalSpace X] {p : SeminormFamily 𝕜 E ι}
+    {q : SeminormFamily 𝕜' F ι'} (hp : WithSeminorms p) (hq : WithSeminorms q) {f : X → E}
+    {g : X → F} (hg : Continuous g)
+    (h : ∀ i, ∃ (s : Finset ι') (C : ℝ), ∀ t t₀, p i (f t - f t₀) ≤ C * ∑ j ∈ s, q j (g t - g t₀)) :
+    Continuous f := by
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ hp.tendsto_nhds_iff_tendsto_zero.2 fun i ↦ ?_
+  obtain ⟨s, C, hC⟩ := h i
+  have hg' := hq.tendsto_nhds_iff_tendsto_zero.1 (hg.tendsto t₀)
+  exact squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀)
+    (by simpa using (tendsto_finsetSum s fun j _ ↦ hg' j).const_mul C)
 
 variable {𝕜 E ι β : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [UniformSpace E] [IsUniformAddGroup E] {p : SeminormFamily 𝕜 E ι}

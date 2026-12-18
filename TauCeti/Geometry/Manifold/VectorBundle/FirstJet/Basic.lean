@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.Jet.FirstOrder
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -46,6 +47,8 @@ change of charts.
   (`TauCeti.FirstJetBundle.localRep_add_eventuallyEq`,
   `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`). The local representatives of a continuous
   section are continuous where they are defined (`Continuous.continuousOn_localRep`).
+  A section built from local coordinates and a cutoff recovers the coordinates where the cutoff
+  is one (`PartialEquiv.localRep_smul_symm_eq`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -573,6 +576,24 @@ theorem localRep_apply (s : ∀ x, V x) (i : M) (z : E) :
   (rfl)
 
 variable {I F} in
+/-- The local representative of a pulled-back section `s ∘ f` in the chart of `N` at `x₀` and the
+pulled-back trivialization is the reading of `s` in the trivialization of `V` at `f x₀`, at the
+image under `f` of the point with chart coordinate `z`. -/
+theorem localRep_pullback {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*}
+    [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H' N] [∀ y, Nonempty (V y)] {K : Type*} [FunLike K N M]
+    [ContinuousMapClass K N M] (f : K) (s : ∀ y, V y) (x₀ : N) (z : E') :
+    localRep J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x₀ z =
+      (trivializationAt F V (f x₀)
+        ⟨f ((extChartAt J x₀).symm z), s (f ((extChartAt J x₀).symm z))⟩).2 := by
+  -- The pulled-back section is a term of `(f*V) y`, which is `V (f y)` only after unfolding, so
+  -- the pullback chart lemma is applied as a term rather than rewritten.
+  have h := Pullback.trivializationAt_snd f x₀ (⟨(extChartAt J x₀).symm z,
+    s (f ((extChartAt J x₀).symm z))⟩ : TotalSpace F ((f : N → M) *ᵖ V))
+  rw [Pullback.lift_mk] at h
+  exact (localRep_apply J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x₀ z).trans h
+
+variable {I F} in
 /-- Restricting a section by pullback along an open inclusion preserves its local representative
 on the inherited extended chart target. To compare the local first jets, use this equality to
 identify the representatives on that target before taking derivatives. -/
@@ -584,14 +605,11 @@ theorem _root_.TopologicalSpace.Opens.localRep_restrict_eq_of_mem_extChartAt_tar
         (fun y : U ↦ s (y : M)) x z = localRep I F s (x : M) z := by
   let : ∀ y, Nonempty (V y) := fun y ↦ ⟨s y⟩
   let f : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let t : ∀ y : U, (f *ᵖ V) y := fun y ↦ s (y : M)
   let y := (extChartAt I x).symm z
-  have h := Pullback.trivializationAt_snd f x (⟨y, t y⟩ : TotalSpace F (f *ᵖ V))
-  rw [Pullback.lift_mk] at h
   calc
-    localRep I F t x z = (trivializationAt F (f *ᵖ V) x ⟨y, t y⟩).2 :=
-      localRep_apply I F t x z
-    _ = (trivializationAt F V (x : M) ⟨(y : M), s (y : M)⟩).2 := h
+    localRep I F (V := f *ᵖ V) (fun y ↦ s (f y)) x z =
+        (trivializationAt F V (x : M) ⟨(y : M), s (y : M)⟩).2 :=
+      localRep_pullback f s x z
     _ = localRep I F s (x : M) z :=
       (congrArg (fun w : M ↦ (trivializationAt F V (x : M) ⟨w, s w⟩).2)
         (U.coe_extChartAt_symm_apply x hz)).trans (localRep_apply I F s (x : M) z).symm
@@ -601,6 +619,20 @@ value of the section. -/
 theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i).source) :
     localRep I F s i (extChartAt I i y) = (trivializationAt F V i ⟨y, s y⟩).2 := by
   rw [localRep_apply, (extChartAt I i).left_inv (by rwa [extChartAt_source])]
+
+variable {I F} in
+/-- In a restriction `c` of the preferred chart, the local representative of a section built
+from coordinates `k` and a cutoff `ρ` recovers `k` wherever the cutoff equals one. -/
+theorem _root_.PartialEquiv.localRep_smul_symm_eq {R : Type*} [Monoid R] [∀ y, Nonempty (V y)]
+    [∀ y, MulAction R (V y)] {x : M} {ρ : M → R} {k : E → F} {z : E} (c : PartialEquiv M E)
+    (hs : c.source ⊆ (chartAt H x).source ∩ (trivializationAt F V x).baseSet)
+    (hc : ∀ y ∈ c.source, c y = extChartAt I x y) (hz : z ∈ c.target) (hρ : ρ (c.symm z) = 1) :
+    localRep I F (fun y ↦ ρ y • (trivializationAt F V x).symm y (k (c y))) x z = k z := by
+  have he := c.symm_eq_extChartAt_symm (by
+    rw [extChartAt_source]
+    exact hs.trans inter_subset_left) hc hz
+  rw [localRep_apply, ← he, hρ, one_smul,
+    (trivializationAt F V x).apply_mk_symm (hs (c.map_target hz)).2, c.right_inv hz]
 
 variable {F} in
 /-- The readings of a continuous section in the preferred charts are continuous where they are
@@ -903,7 +935,8 @@ theorem jet_snd_eq_mvfderiv (s : ∀ x, V x) (x : M) :
     (jet I F s x).2 = mvfderiv I (fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x := by
   ext v
   rw [jet_snd_eq_mfderiv]
-  exact (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+  exact (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply _ x v).trans
+    (NormedSpace.fromTangentSpace_symm_apply _ _)
 
 variable {I F} in
 /-- **The derivative of a section in the chart of the total space.** For a section `s`

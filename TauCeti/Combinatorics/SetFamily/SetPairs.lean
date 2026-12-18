@@ -7,10 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Rat.Cast.Order
+import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Data.Nat.Choose.Monotone
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Bollobás's set-pairs inequality
@@ -20,16 +25,40 @@ disjoint for every `i`, while `A i` meets `B j` whenever `i ≠ j`. Bollobás's 
 `∑ i, 1 / C(#(A i) + #(B i), #(A i)) ≤ 1`. In particular, if every `A i` has at most `a` elements
 and every `B i` has at most `b` elements, there are at most `C(a + b, a)` indices.
 
+The bound `C(a + b, a)` survives when the indices are linearly ordered and `A i` is only required
+to meet `B j` for `i < j`: this is Frankl's skew set-pairs theorem. Its proof is linear-algebraic,
+while Bollobás's inequality is proved by counting.
+
 ## Main results
 
 * `Finset.sum_inv_choose_le_one`: Bollobás's inequality for pairs indexed by a finset.
 * `Fintype.sum_inv_choose_le_one`: the same for pairs indexed by a finite type, such as `Fin m`.
 * `Finset.card_le_choose_of_card_le`: at most `C(a + b, a)` pairs when every `A i` has at most `a`
   and every `B i` at most `b` elements.
+* `Finset.card_le_choose_of_skew`: the skew set-pairs theorem, for pairs indexed by a finset of a
+  linearly ordered type.
+* `Fintype.card_le_choose_of_skew`: the same for pairs indexed by a finite linearly ordered type,
+  such as `Fin m`.
+
+## Implementation notes
+
+For the skew theorem we use the polynomial form of Lovász's general-position argument rather than
+exterior products. The elements of the sets are labelled by distinct nonzero rationals `t x`. To
+`A i` we attach the homogeneous polynomial `∏ x ∈ A i, ∑ r, t x ^ r • X r` of degree `#(A i)` in
+the `l + 1` variables `X 0, …, X l`, padded to degree `k`; to `B j` we attach the coefficient
+vector of `∏ b ∈ B j, (X - t b)`. The value of the first at the second vanishes exactly when
+`A i` meets `B j`, so the polynomials are linearly independent by a triangular argument, in the
+space of homogeneous polynomials of degree `k` in `l + 1` variables, of dimension `C(k + l, k)`.
 
 ## References
 
 * B. Bollobás, *On generalized graphs*, Acta Math. Acad. Sci. Hungar. 16 (1965), 447–452.
+* P. Frankl, *An extremal problem for two families of sets*, European J. Combin. 3 (1982),
+  125–127.
+* L. Lovász, *Flats in matroids and geometric graphs*, in *Combinatorial Surveys*, Academic Press
+  (1977), 45–86.
+* J. Matoušek, *Thirty-three Miniatures*, Student Mathematical Library 53, AMS (2010),
+  Miniature 33.
 * J. O'Neill and J. Verstraëte, *Bollobás-type inequalities on set k-tuples*, arXiv:1812.00537,
   Theorem 1.
 -/
@@ -159,5 +188,126 @@ theorem sum_inv_choose_le_one (A B : ι → Finset β) (hdisj : ∀ i, Disjoint 
     (hmeet : ∀ i j, i ≠ j → (A i ∩ B j).Nonempty) :
     ∑ i, ((#(A i) + #(B i)).choose #(A i) : 𝕜)⁻¹ ≤ 1 :=
   Finset.sum_inv_choose_le_one _ A B (fun i _ ↦ hdisj i) fun i _ j _ ↦ hmeet i j
+
+end Fintype
+
+/-! ### The skew set-pairs theorem -/
+
+namespace Finset
+
+open MvPolynomial
+
+variable {ι β : Type*}
+
+/-- The linear form `∑ r, c ^ r • X r` in the `l + 1` variables `X 0, …, X l`. Evaluated at the
+coefficient vector of a polynomial of degree at most `l`, it gives the value of that polynomial
+at `c`. -/
+private noncomputable def momentForm (l : ℕ) (c : ℚ) : MvPolynomial (Fin (l + 1)) ℚ :=
+  ∑ r : Fin (l + 1), C (c ^ (r : ℕ)) * X r
+
+private lemma isHomogeneous_momentForm (l : ℕ) (c : ℚ) : (momentForm l c).IsHomogeneous 1 :=
+  IsHomogeneous.sum _ _ _ fun r _ ↦ isHomogeneous_C_mul_X _ r
+
+private lemma aeval_momentForm {l : ℕ} {q : Polynomial ℚ} (hq : q.natDegree ≤ l) (c : ℚ) :
+    aeval (fun r : Fin (l + 1) ↦ q.coeff r) (momentForm l c) = q.eval c := by
+  rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hq), ← Fin.sum_univ_eq_sum_range]
+  simp [momentForm, mul_comm]
+
+/-- The homogeneous polynomial of degree `k` attached to a set `A` with at most `k` elements:
+the product of the moment forms of the labels `t x` of its elements, padded with the moment form
+of `0`. -/
+private noncomputable def skewPoly (l k : ℕ) (t : β → ℚ) (A : Finset β) :
+    MvPolynomial (Fin (l + 1)) ℚ :=
+  momentForm l 0 ^ (k - #A) * ∏ x ∈ A, momentForm l (t x)
+
+private lemma isHomogeneous_skewPoly {l k : ℕ} (t : β → ℚ) {A : Finset β} (hA : #A ≤ k) :
+    (skewPoly l k t A).IsHomogeneous k := by
+  have := ((isHomogeneous_momentForm l 0).pow (k - #A)).mul
+    (IsHomogeneous.prod A _ (fun _ ↦ 1) fun x _ ↦ isHomogeneous_momentForm l (t x))
+  simpa [skewPoly, Nat.sub_add_cancel hA] using this
+
+/-- Evaluated at the coefficients of `∏ b ∈ B, (X - t b)`, the polynomial of `A` vanishes exactly
+when `A` meets `B`, provided the labels are nonzero on `B` and separate `A` from `B`. -/
+private lemma aeval_skewPoly_eq_zero_iff [DecidableEq β] {l k : ℕ} {t : β → ℚ} {A B : Finset β}
+    (hB : #B ≤ l) (ht0 : ∀ b ∈ B, t b ≠ 0) (ht : ∀ x ∈ A, ∀ b ∈ B, t x = t b → x = b) :
+    aeval (fun r : Fin (l + 1) ↦ (∏ b ∈ B, (Polynomial.X - Polynomial.C (t b))).coeff r)
+      (skewPoly l k t A) = 0 ↔ (A ∩ B).Nonempty := by
+  have hq : (∏ b ∈ B, (Polynomial.X - Polynomial.C (t b))).natDegree ≤ l := by simpa using hB
+  have h0 : ∏ b ∈ B, (0 - t b) ≠ 0 := prod_ne_zero_iff.mpr fun b hb ↦ by simpa using ht0 b hb
+  simp only [skewPoly, map_mul, map_pow, map_prod, aeval_momentForm hq, Polynomial.eval_prod,
+    Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, mul_eq_zero, pow_eq_zero_iff',
+    h0, false_and, false_or, prod_eq_zero_iff, sub_eq_zero]
+  exact ⟨fun ⟨x, hx, b, hb, hxb⟩ ↦ ⟨x, mem_inter.mpr ⟨hx, ht x hx b hb hxb ▸ hb⟩⟩,
+    fun ⟨x, hx⟩ ↦ ⟨x, (mem_inter.mp hx).1, x, (mem_inter.mp hx).2, rfl⟩⟩
+
+/-- There are rational labels of the elements of a finite set that are nonzero and distinct. -/
+private lemma exists_injOn_ne_zero (U : Finset β) :
+    ∃ t : β → ℚ, (∀ x ∈ U, t x ≠ 0) ∧ ∀ x ∈ U, ∀ y ∈ U, t x = t y → x = y := by
+  classical
+  refine ⟨fun x ↦ if h : x ∈ U then ((U.equivFin ⟨x, h⟩ : ℕ) + 1 : ℚ) else 0,
+    fun x hx ↦ by simp only [hx, dite_true]; positivity, fun x hx y hy hxy ↦ ?_⟩
+  simpa [hx, hy, Fin.val_inj] using hxy
+
+/-- **The skew set-pairs theorem** (Frankl). Let `A i` and `B i`, for `i` in a finite set `s` of a
+linearly ordered type, be finite sets with at most `k` and at most `l` elements, such that `A i`
+and `B i` are disjoint for every `i ∈ s` and `A i` meets `B j` whenever `i < j`. Then `s` has at
+most `C(k + l, k)` elements.
+
+Unlike `Finset.card_le_choose_of_card_le`, the sets `A j` and `B i` may be disjoint for `i < j`.
+-/
+theorem card_le_choose_of_skew [DecidableEq β] [LinearOrder ι] (s : Finset ι)
+    (A B : ι → Finset β) {k l : ℕ} (hA : ∀ i ∈ s, #(A i) ≤ k) (hB : ∀ i ∈ s, #(B i) ≤ l)
+    (hdisj : ∀ i ∈ s, Disjoint (A i) (B i))
+    (hmeet : ∀ i ∈ s, ∀ j ∈ s, i < j → (A i ∩ B j).Nonempty) :
+    #s ≤ (k + l).choose k := by
+  -- Label the elements of all the sets by distinct nonzero rationals `t x`. The polynomial of
+  -- `A i`, a homogeneous polynomial of degree `k` in `l + 1` variables, evaluated at the
+  -- coefficients of `∏ b ∈ B j, (X - t b)`, vanishes exactly when `A i` meets `B j`.
+  let U := s.biUnion fun i ↦ A i ∪ B i
+  have hAU : ∀ i ∈ s, A i ⊆ U := fun i hi ↦
+    subset_union_left.trans (subset_biUnion_of_mem (fun i ↦ A i ∪ B i) hi)
+  have hBU : ∀ i ∈ s, B i ⊆ U := fun i hi ↦
+    subset_union_right.trans (subset_biUnion_of_mem (fun i ↦ A i ∪ B i) hi)
+  obtain ⟨t, ht0, ht⟩ := exists_injOn_ne_zero U
+  let v : s → homogeneousSubmodule (Fin (l + 1)) ℚ k := fun i ↦
+    ⟨skewPoly l k t (A i), isHomogeneous_skewPoly t (hA i i.property)⟩
+  let f : s → Module.Dual ℚ (homogeneousSubmodule (Fin (l + 1)) ℚ k) := fun j ↦
+    (aeval fun r : Fin (l + 1) ↦
+      (∏ b ∈ B j, (Polynomial.X - Polynomial.C (t b))).coeff r).toLinearMap ∘ₗ
+      Submodule.subtype _
+  have hf : ∀ i j : s, f j (v i) = 0 ↔ (A i ∩ B j).Nonempty := fun i j ↦ by
+    simpa [f, v] using aeval_skewPoly_eq_zero_iff (hB j j.property)
+      (fun b hb ↦ ht0 b (hBU j j.property hb))
+      fun x hx b hb ↦ ht x (hAU i i.property hx) b (hBU j j.property hb)
+  -- Ordering the indices backwards, the forms `f j` and the polynomials `v i` are triangular.
+  have hli : LinearIndependent ℚ v :=
+    LinearIndependent.of_dual_eq_zero_of_not_lt v f (fun i : s ↦ OrderDual.toDual i.val)
+      (fun j i hji hnlt ↦ (hf i j).mpr <| hmeet i i.property j j.property <|
+        lt_of_le_of_ne (not_lt.mp hnlt) (Subtype.coe_ne_coe.mpr hji.symm))
+      fun i ↦ by
+        rw [Ne, hf, not_nonempty_iff_eq_empty, ← disjoint_iff_inter_eq_empty]
+        exact hdisj i i.property
+  have := hli.fintype_card_le_finrank
+  rwa [Fintype.card_coe, TauCeti.finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin,
+    Nat.multichoose_eq, show l + 1 + k - 1 = k + l by omega] at this
+
+end Finset
+
+namespace Fintype
+
+open Finset
+
+variable {ι β : Type*} [DecidableEq β] [Fintype ι] [LinearOrder ι]
+
+/-- **The skew set-pairs theorem** (Frankl), for pairs indexed by a finite linearly ordered type
+such as `Fin m`. Let `A i` and `B i` be finite sets with at most `k` and at most `l` elements,
+such that `A i` and `B i` are disjoint for every `i` and `A i` meets `B j` whenever `i < j`. Then
+there are at most `C(k + l, k)` indices. -/
+theorem card_le_choose_of_skew (A B : ι → Finset β) {k l : ℕ} (hA : ∀ i, #(A i) ≤ k)
+    (hB : ∀ i, #(B i) ≤ l) (hdisj : ∀ i, Disjoint (A i) (B i))
+    (hmeet : ∀ i j, i < j → (A i ∩ B j).Nonempty) :
+    Fintype.card ι ≤ (k + l).choose k :=
+  Finset.card_le_choose_of_skew univ A B (fun i _ ↦ hA i) (fun i _ ↦ hB i) (fun i _ ↦ hdisj i)
+    fun i _ j _ ↦ hmeet i j
 
 end Fintype

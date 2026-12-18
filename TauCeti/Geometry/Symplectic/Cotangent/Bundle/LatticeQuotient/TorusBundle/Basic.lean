@@ -89,6 +89,9 @@ In general there is no such group action, and the quotient is built here from lo
   quotient map is a local diffeomorphism. Hence a map descended to `T*B/Λ` is continuous or smooth
   exactly when the map on `T*B` is (`TauCeti.CotangentBundle.TorusBundle.continuous_lift_iff`,
   `TauCeti.CotangentBundle.TorusBundle.contMDiff_lift_iff`).
+* `TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`: a one-form with
+  values in a closed lattice family is closed, being locally an integer combination of a lattice
+  frame of closed one-forms.
 * `TauCeti.CotangentBundle.TorusBundle.isSubmersionOfComplement_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isProperMap_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isCompact_proj_preimage_singleton`,
@@ -539,27 +542,24 @@ omit [FiniteDimensional ℝ E] in
 /-- The quotient map `T*B → T*B/Λ` has smooth local deck transformations: two covectors with the
 same class differ by an integer combination of a lattice frame near the first, and the translation
 by that combination is smooth and commutes with the quotient map nearby. -/
-private theorem exists_contMDiffAt_eq_and_eventuallyEq {z w : CotangentBundle I B}
-    (h : mk hΛ z = mk hΛ w) :
-    ∃ φ : CotangentBundle I B → CotangentBundle I B,
-      ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ φ z ∧ φ z = w ∧
-        mk hΛ ∘ φ =ᶠ[𝓝 z] mk hΛ := by
+private theorem contMDiffTransitions_mk :
+    ContMDiffTransitions (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (mk hΛ) := by
+  intro z w h
   have := Fintype.ofFinite ι
   obtain ⟨U, hU, hzU, α, hα⟩ := hΛ z.proj
   obtain ⟨k, hk⟩ := (mk_eq_mk_iff_exists_latticeTranslate hΛ hα hzU).mp h.symm
-  exact ⟨latticeTranslate α k, (latticeTranslate α k).contMDiff.contMDiffAt, hk.symm,
+  exact ⟨latticeTranslate α k, hk.symm, (latticeTranslate α k).contMDiff.contMDiffAt,
     mk_comp_latticeTranslate_eventuallyEq hΛ hα hU hzU k⟩
 
 /-- **`T*B/Λ` is a smooth manifold**, modelled on the model of `T*B`. -/
 instance : IsManifold (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (TorusBundle Λ hΛ) :=
-  (isLocalHomeomorph_mk hΛ).isManifold_chartedSpaceOfRightInverse (mk_out hΛ)
-    fun _ _ h ↦ exists_contMDiffAt_eq_and_eventuallyEq hΛ h
+  (isLocalHomeomorph_mk hΛ).isManifold_of_rightInverse (mk_out hΛ) (contMDiffTransitions_mk hΛ)
 
 /-- The quotient map `T*B → T*B/Λ` is a local diffeomorphism. -/
 theorem isLocalDiffeomorph_mk :
     IsLocalDiffeomorph (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (mk hΛ) :=
   (isLocalHomeomorph_mk hΛ).isLocalDiffeomorph_chartedSpaceOfRightInverse (mk_out hΛ)
-    fun _ _ h ↦ exists_contMDiffAt_eq_and_eventuallyEq hΛ h
+    (contMDiffTransitions_mk hΛ)
 
 /-- The quotient map `T*B → T*B/Λ` is smooth. -/
 theorem contMDiff_mk :
@@ -780,6 +780,62 @@ theorem isLagrangianMap_mk_comp_section_iff (hc : IsClosedLatticeFamily ι Λ)
 end Manifold
 
 end TorusBundle
+
+/-! ### One-forms with values in a closed lattice family -/
+
+section Closed
+
+variable [FiniteDimensional ℝ E]
+
+/-- **One-forms with values in a closed lattice family are closed.** If the covectors of a smooth
+one-form `γ` lie in a closed lattice family `Λ` near `b`, then `γ` is closed near `b`: its
+coordinates in a lattice frame of closed one-forms are continuous and integral, hence constant near
+`b`, so that near `b` the form `γ` is an integer combination of closed one-forms. -/
+theorem IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero (hΛ : IsClosedLatticeFamily ι Λ)
+    {γ : SmoothForm I B ℝ 1} {b : B}
+    (hγ : ∀ᶠ y in 𝓝 b, SmoothForm.degreeOneEquiv γ y ∈ Λ y) :
+    ∀ᶠ y in 𝓝 b, (mextDerivₗ I 1 γ).val y = 0 := by
+  have := Fintype.ofFinite ι
+  obtain ⟨U, hU, hbU, α, hα, hαc⟩ := hΛ b
+  -- The coordinates of `γ` in the frame `α` are continuous near `b`.
+  set c : B → ι → ℝ := fun y ↦ coord hα.isLocalFrameOn ⟨y, SmoothForm.degreeOneEquiv γ y⟩
+  have hcont : ContinuousAt c b :=
+    ((continuousOn_coord hα.isLocalFrameOn hU).continuousAt
+      ((hU.preimage (FiberBundle.continuous_proj _ _)).mem_nhds hbU)).comp
+      (SmoothForm.degreeOneEquiv γ).contMDiff.continuous.continuousAt
+  -- Where `γ` takes values in `Λ`, it is an integer combination of the frame, with integer
+  -- coordinates.
+  have hint : ∀ᶠ y in 𝓝 b, ∃ k : ι → ℤ, SmoothForm.degreeOneEquiv γ y =
+      SmoothForm.degreeOneEquiv (latticeForm α k) y ∧ c y = fun i ↦ (k i : ℝ) := by
+    filter_upwards [hγ, hU.mem_nhds hbU] with y hy hyU
+    obtain ⟨k, hk⟩ := (hα.mem_iff hyU).1 hy
+    refine ⟨k, hk.trans (degreeOneEquiv_latticeForm_apply α k y).symm, ?_⟩
+    have h0 : coord hα.isLocalFrameOn ⟨y, 0⟩ = 0 := funext fun i ↦ by simp
+    have hk' := coord_add_sum hα.isLocalFrameOn hyU 0 k
+    rw [zero_add, h0, zero_add] at hk'
+    simp only [c, hk]
+    exact hk'
+  obtain ⟨k₀, -, hk₀⟩ := hint.self_of_nhds
+  -- Near `b` the coordinates are integer vectors at distance less than one from `k₀`, so they are
+  -- `k₀`, and `γ` is the integer combination `latticeForm α k₀` of the frame.
+  have hloc : ∀ᶠ y in 𝓝 b,
+      SmoothForm.degreeOneEquiv γ y = SmoothForm.degreeOneEquiv (latticeForm α k₀) y := by
+    filter_upwards [hint, hcont (Metric.ball_mem_nhds _ one_pos)] with y ⟨k, hγk, hck⟩ hy
+    suffices k = k₀ by rw [hγk, this]
+    funext i
+    have h1 := (dist_le_pi_dist (c y) (c b) i).trans_lt hy
+    simp only [hck, hk₀, Real.dist_eq] at h1
+    have h2 : |k i - k₀ i| < 1 := by exact_mod_cast h1
+    rw [abs_lt] at h2
+    omega
+  -- An integer combination of one-forms closed on `U` is closed on `U`.
+  filter_upwards [eventually_eventually_nhds.2 hloc, hU.mem_nhds hbU] with y hy hyU
+  have hval := hy.mono fun _ hz ↦ SmoothForm.degreeOneEquiv_apply_inj.1 hz
+  have hz' (i : ι) : mextDeriv (α i).val y = 0 := by simpa using hαc i y hyU
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hval]
+  simpa [hz'] using congrArg (fun β : SmoothForm I B ℝ 2 ↦ β.val y) (mextDerivₗ_latticeForm α k₀)
+
+end Closed
 
 end Finite
 

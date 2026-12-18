@@ -293,38 +293,15 @@ theorem greenCuspidal_fun_mul_moebius_mem_virtualCharSubring (θ : MulChar K ℂ
 `virtualCharSubring k`. -/
 theorem greenCuspidal_mem_virtualCharSubring (θ : MulChar K ℂ) :
     (greenCuspidal K θ : HallAlgebra k) ∈ virtualCharSubring k := by
-  have hI := θ.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring (k := k)
-  have h_approx (N : ℕ) : ∃ J ∈ virtualCharSubring k,
-      ∀ c : SimilarityClass k, c.dim < N → (greenCuspidal K θ + J : HallAlgebra k) c = 0 := by
-    induction N with
-    | zero => exact ⟨constOne, constOne_mem_virtualCharSubring, nofun⟩
-    | succ N ih =>
-      obtain ⟨J, hJ, hJ_vanish⟩ := ih
-      let A : HallAlgebra k := fun c ↦ greenCuspidal K θ c * moebius c
-      let B : HallAlgebra k := fun c ↦ (J * constOne - J : HallAlgebra k) c * moebius c
-      let E : HallAlgebra k := fun c ↦ eigenvalueSum K θ c * moebius c
-      refine ⟨(A - B) * constOne, mul_mem (sub_mem hI (pointwiseMul_mem_virtualCharSubring
-        (sub_mem (mul_mem hJ constOne_mem_virtualCharSubring) hJ)
-        moebius_mem_virtualCharSubring)) constOne_mem_virtualCharSubring, fun c hc ↦ ?_⟩
-      have h_add : greenCuspidal K θ + (A - B) * constOne = (E + (A - B)) * constOne := by
-        rw [add_mul, ← greenCuspidal_eq_mul_constOne K θ (F := E) (fun _ ↦ rfl)]
-      rw [h_add]
-      refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_) nofun c hc
-      have h0 : ((greenCuspidal K θ + J) * (1 - constOne) ^ 1 : HallAlgebra k) a = 0 :=
-        mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) a ha
-      rw [pow_one, mul_sub, mul_one, add_mul, greenCuspidal_mul_constOne] at h0
-      simp only [sub_eq_add_neg, HallAlgebra.add_apply, HallAlgebra.neg_apply, A, B, E] at h0 ⊢
-      linear_combination moebius a * h0
   rw [mem_virtualCharSubring_iff]
   intro m
-  obtain ⟨J, hJ, hJ0⟩ := h_approx (m + 1)
-  have heq : ((greenCuspidal K θ : HallAlgebra k).toClassFunction (Fin m)).val =
-      ((-J).toClassFunction (Fin m)).val := by
-    funext g
-    have h0 := hJ0 (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k))) (by simp)
-    simp only [toClassFunction_apply, HallAlgebra.add_apply, HallAlgebra.neg_apply] at h0 ⊢
-    linear_combination h0
-  rw [heq]
+  obtain ⟨J, hJ, hJ0⟩ := exists_mem_add_apply_eq_zero_of_dim_lt (virtualCharSubring k)
+    constOne_mem_virtualCharSubring
+    (fun _ hG ↦ pointwiseMul_mem_virtualCharSubring hG moebius_mem_virtualCharSubring)
+    (greenCuspidal_mul_constOne K θ) (fun _ ↦ rfl)
+    (greenCuspidal_eq_mul_constOne K θ fun _ ↦ rfl)
+    (θ.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring (k := k)) (m + 1)
+  rw [congrArg Subtype.val (toClassFunction_eq_neg_of_add_apply_eq_zero hJ0)]
   exact mem_virtualCharSubring_iff.mp (neg_mem hJ) m
 
 /-- **Eigenvalue sums are virtual characters:** for a multiplicative character `θ : MulChar K ℂ`,

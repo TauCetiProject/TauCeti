@@ -25,10 +25,12 @@ particular for any finite extension `F / K`), multiplicity-weighted products ove
 values agree with products over the infinite places of `F` above `v`
 (`NumberField.InfinitePlace.prod_apply_pow_mult`).
 
-When `F` is a number field, evaluating these weighted products at an element of `K` gives the
-normalized base value raised to the degree `[F : K]`
-(`NumberField.FinitePlace.prod_algebraMap_pow_localDegree`,
-`NumberField.InfinitePlace.prod_algebraMap_pow_mult`). No Galois hypothesis is required.
+Evaluating these weighted products at an element of `K` gives the normalized base value raised to
+the degree `[F : K]` (`NumberField.FinitePlace.prod_algebraMap_pow_localDegree` for number fields,
+`NumberField.InfinitePlace.prod_algebraMap_pow_mult` for any finite extension `F / K`). At an
+infinite place, the weighted product at any `y : F` is the normalized base value of the norm
+`N_{F/K} y` (`NumberField.InfinitePlace.prod_apply_pow_mult_eq_apply_norm`). No Galois hypothesis
+is required.
 
 ## References
 
@@ -212,37 +214,32 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F] [Module.Finite K F]
 instance (v : InfinitePlace K) : Finite {w : AbsoluteValue F ℝ // w.LiesOver v.val} :=
   (NumberField.finite_setOf_liesOver_infinitePlace F v).to_subtype
 
-end Finite
+/-- **The norm at an infinite place, for absolute values.** For a finite field extension `F / K`
+and `y : F`, the product over all absolute values of `F` above an infinite place `v`, weighted by
+their multiplicities `w.mult`, equals `v (N_{F/K} y) ^ v.mult`. -/
+theorem prod_apply_pow_mult_eq_apply_norm (v : InfinitePlace K)
+    [Fintype {w : AbsoluteValue F ℝ // w.LiesOver v.val}] (y : F) :
+    (∏ w : {w : AbsoluteValue F ℝ // w.LiesOver v.val},
+      w.val y ^ ((placesOverEquivAbsValues F v).symm w).val.mult) =
+        v (Algebra.norm K y) ^ v.mult := by
+  have := Fintype.ofFinite (v.placesOver F)
+  rw [prod_apply_pow_mult, prod_placesOver_pow_mult_eq_apply_norm]
 
-section NumberField
-
-variable {K F : Type*} [Field K] [Field F] [NumberField F] [Algebra K F]
-
-open scoped Classical in
-/-- **The local extension formula at an infinite place.** For a number field `F` and a base-field
-element `x : K`, the product over all absolute values of `F` above an infinite place `v`, weighted
-by their multiplicities `w.mult`, equals the normalized base value `v x ^ v.mult` raised to
-`[F : K]`. -/
+/-- **The local extension formula at an infinite place.** For a finite field extension `F / K`
+and a base-field element `x : K`, the product over all absolute values of `F` above an infinite
+place `v`, weighted by their multiplicities `w.mult`, equals the normalized base value
+`v x ^ v.mult` raised to `[F : K]`. -/
 theorem prod_algebraMap_pow_mult (v : InfinitePlace K)
     [Fintype {w : AbsoluteValue F ℝ // w.LiesOver v.val}] (x : K) :
     (∏ w : {w : AbsoluteValue F ℝ // w.LiesOver v.val},
       w.val (algebraMap K F x) ^ ((placesOverEquivAbsValues F v).symm w).val.mult) =
         (v x ^ v.mult) ^ Module.finrank K F := by
-  rw [prod_apply_pow_mult]
-  calc
-    ∏ w ∈ (v.placesOver F).toFinset, w (algebraMap K F x) ^ w.mult =
-        ∏ w ∈ (v.placesOver F).toFinset, v x ^ w.mult := by
-      refine Finset.prod_congr rfl fun w hw ↦ ?_
-      have : w.LiesOver v := mem_placesOver.mp (Set.mem_toFinset.mp hw)
-      rw [← comap_apply, LiesOver.comap_eq w v]
-    _ = (v x ^ v.mult) ^ Module.finrank K F := by
-      rw [Finset.prod_pow_eq_pow_sum, sum_mult_eq_mult_mul_finrank F v, pow_mul]
+  rw [prod_apply_pow_mult_eq_apply_norm, Algebra.norm_algebraMap, map_pow, pow_right_comm]
 
 /-! At a ramified infinite place (`w` complex above `v` real), the normalized factor `w ^ w.mult`
 is the square of `v ^ v.mult` on the base, whereas `w` itself restricts to `v` without a power. -/
 
-example [NumberField K] (v : InfinitePlace K)
-    [Fintype {w : AbsoluteValue F ℝ // w.LiesOver v.val}] :
+example (v : InfinitePlace K) [Fintype {w : AbsoluteValue F ℝ // w.LiesOver v.val}] :
     (∏ w : {w : AbsoluteValue F ℝ // w.LiesOver v.val},
       w.val (algebraMap K F 0) ^
         ((placesOverEquivAbsValues F v).symm w).val.mult) = 0 := by
@@ -256,6 +253,6 @@ example (w : InfinitePlace F) (v : InfinitePlace K) [w.LiesOver v] (hw : w.IsRam
     hw.isComplex.mult_eq_two, hv.mult_eq_one]
   norm_num
 
-end NumberField
+end Finite
 
 end NumberField.InfinitePlace

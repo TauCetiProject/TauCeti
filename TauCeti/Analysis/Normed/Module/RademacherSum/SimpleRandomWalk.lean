@@ -80,7 +80,7 @@ theorem card_filter_sum_units_eq_card_sub_two_mul_eq_choose (k : ℕ) :
     ?_ ?_ ?_ ?_
   · intro ε hε
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
-      Int.sum_units_eq_card_sub_two_mul_card_filter] at hε
+      Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ] at hε
     simp only [mem_coe, mem_powersetCard, subset_univ, true_and]
     omega
   · intro s hs
@@ -89,7 +89,7 @@ theorem card_filter_sum_units_eq_card_sub_two_mul_eq_choose (k : ℕ) :
       ext i
       by_cases hi : i ∈ s <;> simp [hi]
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
-      Int.sum_units_eq_card_sub_two_mul_card_filter, hs', hs]
+      Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ, hs', hs]
   · intro ε _
     funext i
     rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
@@ -126,7 +126,7 @@ private theorem card_filter_sum_fin_two_mul_add_one_units_eq_zero (m : ℕ) :
     #{ε : Fin (2 * m + 1) → ℤˣ | ∑ i, (ε i : ℤ) = 0} = 0 := by
   rw [card_eq_zero, filter_eq_empty_iff]
   intro ε _ h
-  rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Fintype.card_fin] at h
+  rw [Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ, Fintype.card_fin] at h
   omega
 
 /-- The sum of `|S|` over the sign cube on `2m` and on `2m + 1` coordinates. -/

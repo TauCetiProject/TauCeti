@@ -351,8 +351,7 @@ private theorem contDiff_and_hasCompactSupport_defect (hx : ContDiff ℝ ∞ x) 
         (ρ w : ℂ) * starRingEnd ℂ (sectionValue x w) * (c * ψ w) / 4) ∧
       HasCompactSupport (fun w ↦ -Δ (fun w' ↦ ((1 - ρ w' : ℝ) : ℂ) * (c / (w' - a) ^ k)) w -
         (ρ w : ℂ) * starRingEnd ℂ (sectionValue x w) * (c * ψ w) / 4) := by
-  have hαs : ContDiff ℝ ∞ (sectionValue x) :=
-    contDiff_sectionValue (contDiff_euclidean.mp hx 2) (contDiff_euclidean.mp hx 3)
+  have hαs : ContDiff ℝ ∞ (sectionValue x) := contDiff_sectionValue_of_contDiff hx
   refine ⟨((contDiff_one_sub_mul_div_sub_pow hρ hρa c k).laplacian (by simp)).neg.sub
     ((((ofRealCLM.contDiff.comp hρ).mul (conjCLE.contDiff.comp hαs)).mul
       (contDiff_const.mul hψ)).div_const 4), hρc.mono' fun w hw ↦ ?_⟩

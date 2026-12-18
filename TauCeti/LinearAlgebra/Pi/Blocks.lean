@@ -21,7 +21,8 @@ from the blocks (`LinearMap.proj_comp_ofBlocks`), so its basic API is read off f
 equivalence. Its blocks are the `f i j` (`LinearMap.proj_comp_ofBlocks_comp_single`),
 every linear map between finite products is assembled from its blocks
 (`LinearMap.ofBlocks_proj_comp_comp_single`), and composites of assembled maps are computed by
-block multiplication (`LinearMap.ofBlocks_comp_ofBlocks`).
+block multiplication (`LinearMap.ofBlocks_comp_ofBlocks`), as are its composites with
+coordinatewise maps (`LinearMap.piMap_comp_ofBlocks`, `LinearMap.ofBlocks_comp_piMap`).
 -/
 
 public section
@@ -131,6 +132,22 @@ theorem ofBlocks_comp_ofBlocks [Fintype κ] (g : ∀ j k, ψ j →ₗ[R] χ k)
   refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
   simp only [coe_comp, Function.comp_apply, ofBlocks_apply, map_sum, LinearMap.sum_apply]
   exact Finset.sum_comm
+
+/-- Following an assembled map by a coordinatewise map `g` composes every block `f i j` with
+`g j`. -/
+theorem piMap_comp_ofBlocks {ψ' : κ → Type*} [∀ j, AddCommMonoid (ψ' j)] [∀ j, Module R (ψ' j)]
+    (g : ∀ j, ψ j →ₗ[R] ψ' j) (f : ∀ i j, φ i →ₗ[R] ψ j) :
+    piMap g ∘ₗ ofBlocks f = ofBlocks fun i j ↦ g j ∘ₗ f i j := by
+  ext
+  simp
+
+/-- Precomposing an assembled map with a coordinatewise map `g` precomposes every block `f i j`
+with `g i`. -/
+theorem ofBlocks_comp_piMap {φ' : ι → Type*} [∀ i, AddCommMonoid (φ' i)] [∀ i, Module R (φ' i)]
+    (f : ∀ i j, φ i →ₗ[R] ψ j) (g : ∀ i, φ' i →ₗ[R] φ i) :
+    ofBlocks f ∘ₗ piMap g = ofBlocks fun i j ↦ f i j ∘ₗ g i := by
+  ext
+  simp
 
 end OfBlocks
 

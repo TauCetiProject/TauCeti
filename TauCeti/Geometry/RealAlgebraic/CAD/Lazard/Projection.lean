@@ -42,13 +42,13 @@ variable {n : ℕ} [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)]
   {B : Finset (Polynomial (MvPolynomial (Fin n) ℝ))}
 
 /-- **CAD lifting from the Lazard projection.** An analytic CAD of the base on whose cells the
-Lazard projection of an irreducible basis is valuation-invariant lifts to an analytic,
+Lazard projection of a squarefree basis is valuation-invariant lifts to an analytic,
 sign-invariant CAD for the original family, with precisely the given base CAD as projection.
 The lifted cells also have constant Lazard valuation when the distinguished coordinate is read
 last. Ordinary fibers may be nullified, including over positive-dimensional base cells. -/
 theorem IsCAD.exists_isCAD_lazardValuation_eq_of_lazardProjection
     {𝓓 : Set (Set (Fin n → ℝ))} (h𝓓 : IsCAD n 𝓓)
-    (hB : (F.map (finSuccEquiv ℝ n).toEquiv.toEmbedding).IsIrreducibleBasis B)
+    (hB : (F.map (finSuccEquiv ℝ n).toEquiv.toEmbedding).IsSquarefreeBasis B)
     (hanalytic : ∀ C ∈ 𝓓, ∃ d, IsAnalyticSubmanifold d C)
     (hproj : ∀ q ∈ (F.map (finSuccEquiv ℝ n).toEquiv.toEmbedding).lazardProjection B,
       ∀ C ∈ 𝓓, ∀ x ∈ C, ∀ y ∈ C, q.lazardValuation x = q.lazardValuation y) :

@@ -63,8 +63,8 @@ instances of `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_iff_of_apply_mapRan
 `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_of_mapRange_constantCoeff_apply`.
 
 The maps of the sequences are also given as (semi)linear maps, the form consumed by the
-connecting maps of `TauCeti.Algebra.Homology.SquareZero.Bockstein`, together with their exactness
-and the fact that they are chain maps.
+connecting maps of `TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`, together with their
+exactness and the fact that they are chain maps.
 
 ## Main definitions
 
@@ -154,7 +154,7 @@ theorem exact_X_smul_reduceU :
   intro c
   refine ⟨fun hc => ⟨Finsupp.mapRange divX divX_zero c, Finsupp.ext fun x => ?_⟩, ?_⟩
   · have hx := Finsupp.ext_iff.mp hc x
-    simp only [reduceU_apply, Finsupp.mapRange_apply, Finsupp.coe_zero, Pi.zero_apply,
+    simp only [reduceU_apply, Finsupp.mapRange_apply, FunLike.coe_zero, Pi.zero_apply,
       constantCoeff_apply] at hx
     simpa [hx] using X_mul_divX_add (c x)
   · rintro ⟨d, rfl⟩
@@ -227,7 +227,7 @@ theorem X_smul_hatToPlus (c : H.Generator →₀ R) : (X : R[X]) • H.hatToPlus
   rw [hatToPlus_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
     mem_minusLattice_iff]
   intro x
-  rw [Finsupp.smul_apply, X_smul_eq_T_one_mul, Finsupp.mapRange_apply, ← mul_assoc,
+  rw [smul_apply, X_smul_eq_T_one_mul, Finsupp.mapRange_apply, ← mul_assoc,
     T_mul_mul_T_neg]
   exact ⟨Polynomial.C (c x), toLaurent_C _⟩
 
@@ -241,15 +241,15 @@ theorem exact_hatToPlus_X_smul :
   refine ⟨fun hy => ?_, fun ⟨c, hc⟩ => hc ▸ X_smul_hatToPlus c⟩
   obtain ⟨c, rfl⟩ := Submodule.mkQ_surjective _ y
   simp only [Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-    mem_minusLattice_iff, Finsupp.smul_apply, X_smul_eq_T_one_mul,
+    mem_minusLattice_iff, smul_apply, X_smul_eq_T_one_mul,
     T_one_mul_mem_range_toLaurent_iff] at hy
   refine ⟨Finsupp.mapRange (fun f => f.coeff (-1))
-    (by rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]) c, ?_⟩
+    (by rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]) c, ?_⟩
   rw [hatToPlus_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, mem_minusLattice_iff]
   intro x
   obtain ⟨p, hp⟩ := hy x
   refine ⟨-p, ?_⟩
-  rw [Finsupp.sub_apply, Finsupp.mapRange_apply, Finsupp.mapRange_apply, map_neg]
+  rw [sub_apply, Finsupp.mapRange_apply, Finsupp.mapRange_apply, map_neg]
   linear_combination -hp
 
 /-- On `CF⁺`, `U` is onto: the class of `c` is `U` times the class of `U⁻¹ c`. -/
@@ -264,7 +264,7 @@ theorem X_smul_plus_surjective :
   rw [← Submodule.Quotient.mk_smul, Submodule.mkQ_apply]
   congr 1
   ext x
-  rw [Finsupp.smul_apply, X_smul_eq_T_one_mul, Finsupp.smul_apply, smul_eq_mul,
+  rw [smul_apply, X_smul_eq_T_one_mul, smul_apply, smul_eq_mul,
     ← mul_assoc, ← T_add]
   simp
 
@@ -306,8 +306,8 @@ theorem hatToPlus_reduceU (c : H.Generator →₀ R[X]) :
   rw [hatToPlus_apply, Submodule.Quotient.eq, mem_minusLattice_iff]
   intro x
   refine ⟨-(c x).divX, ?_⟩
-  simp only [reduceU_apply, Finsupp.coe_sub, Pi.sub_apply, Finsupp.mapRange_apply,
-    Finsupp.smul_apply, smul_eq_mul, constantCoeff_apply, map_neg]
+  simp only [reduceU_apply, FunLike.coe_sub, Pi.sub_apply, Finsupp.mapRange_apply,
+    smul_apply, smul_eq_mul, constantCoeff_apply, map_neg]
   linear_combination toLaurent_mul_T_neg_one (c x)
 
 end HatToPlus
@@ -414,7 +414,7 @@ theorem isShortExactDifferential_X_smul_mapRange_constantCoeff
     refine ⟨fun hc => ⟨Finsupp.mapRange divX divX_zero c, Finsupp.ext fun x => ?_⟩, ?_⟩
     · have hx := Finsupp.ext_iff.mp hc x
       simp only [Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_apply,
-        RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Finsupp.coe_zero, Pi.zero_apply,
+        RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, FunLike.coe_zero, Pi.zero_apply,
         constantCoeff_apply] at hx
       simpa [hx] using X_mul_divX_add (c x)
     · rintro ⟨d, rfl⟩
@@ -463,8 +463,8 @@ theorem isShortExactDifferential_hatToPlus_X_smul
   comm_right c := (map_smul dp _ c).symm
 
 /-! The maps of the sequences as chain maps, in the (semi)linear form consumed by
-`TauCeti.Algebra.Homology.SquareZero.Bockstein`, and the transfers of `∂ ∘ ∂ = 0` to `CF^∞` and
-`CF⁺` regarded over smaller rings. -/
+`TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`, and the transfers of `∂ ∘ ∂ = 0` to
+`CF^∞` and `CF⁺` regarded over smaller rings. -/
 
 /-- The inclusion `CF⁻ → CF^∞` intertwines a linear map `dm` of `CF⁻` with a linear map `di` of
 `CF^∞` agreeing with it on `CF⁻`, as a composition of `R[X]`-linear maps. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DualNumber
+public import TauCeti.Algebra.TrivSqZeroExt.Semilinear
 
 /-!
 # Coefficient maps on dual numbers
@@ -59,6 +60,18 @@ theorem dualNumberMap_id : (AlgHom.id R A).dualNumberMap = AlgHom.id R A[ε] := 
 theorem dualNumberMap_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) :
     (g.comp f).dualNumberMap = g.dualNumberMap.comp f.dualNumberMap := by
   ext z <;> simp
+
+/-- For commutative algebras `A` and `B`, `f.dualNumberMap` agrees with the semilinear
+`TrivSqZeroExt` map `f.trivSqZeroExtMapAlgHom f.toRingHom.toSemilinearMap`. -/
+theorem dualNumberMap_eq_trivSqZeroExtMapAlgHom {A' B' : Type*} [CommSemiring A'] [CommSemiring B']
+    [Algebra R A'] [Algebra R B'] (f : A' →ₐ[R] B') :
+    f.dualNumberMap = f.trivSqZeroExtMapAlgHom f.toRingHom.toSemilinearMap :=
+  AlgHom.ext fun _ ↦ by
+    ext
+    · rw [AlgHom.trivSqZeroExtMapAlgHom_apply]; simp
+    -- `simp` rewrites `f.toRingHom` before `RingHom.coe_toSemilinearMap` fires, so use `rw`.
+    · rw [AlgHom.trivSqZeroExtMapAlgHom_apply, RingHom.coe_toSemilinearMap]
+      simp
 
 end AlgHom
 

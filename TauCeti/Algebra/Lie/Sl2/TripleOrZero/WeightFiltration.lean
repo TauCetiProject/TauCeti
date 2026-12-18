@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # The increasing weight filtration of a zero-inclusive triple
@@ -42,6 +44,7 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
 
 * `TauCeti.weightFiltration K h M i`: the sum of the eigenspaces of `h` on `M` at the integers
   `j ≤ i`.
+* `LieModuleHom.weightFiltrationMap`: the linear map induced on each filtration step.
 
 ## Main results
 
@@ -71,7 +74,11 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
   into the eigenspace at `j + k` moves the `i`-th step into the `(i + k)`-th.
 * `TauCeti.map_weightFiltration_le_of_intertwine`, `TauCeti.map_weightFiltration_eq_of_intertwine`,
   `TauCeti.finrank_weightFiltration_eq_of_intertwine` and `LieModuleHom.map_weightFiltration_le`:
-  functoriality.
+  functoriality, with identity and composition laws `LieModuleHom.weightFiltrationMap_id` and
+  `LieModuleHom.weightFiltrationMap_comp`, and preservation of injectivity
+  `LieModuleHom.injective_weightFiltrationMap`.
+* `LieSubmodule.map_weightFiltration_incl`: the filtration on a submodule is the intersection
+  with the ambient filtration.
 
 ## References
 
@@ -430,3 +437,82 @@ end Field
 end IsSl2TripleOrZero
 
 end TauCeti
+
+namespace LieSubmodule
+
+variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+
+/-- The filtration on a Lie submodule is the intersection with the ambient filtration.
+This holds for every element, without a triple or a dimension hypothesis. -/
+theorem map_weightFiltration_incl (N : LieSubmodule K L M) (h : L) (i : ℤ) :
+    (TauCeti.weightFiltration K h N i).map N.toSubmodule.subtype =
+      N.toSubmodule ⊓ TauCeti.weightFiltration K h M i := by
+  have hinf := N.toSubmodule.inf_iSup_iInf_eigenspace
+    (f := fun _ : Unit ↦ toEnd K L M h)
+    (fun _ _ hx ↦ N.lie_mem hx)
+    (fun j : {j : ℤ // j ≤ i} ↦ fun _ : Unit ↦ (j.val : K))
+  simp only [iInf_const] at hinf
+  rw [TauCeti.weightFiltration_def, Submodule.map_iSup]
+  simp_rw [Submodule.map_iSup]
+  simp only [iSup_subtype] at hinf
+  rw [TauCeti.weightFiltration_def, hinf]
+  refine iSup_congr fun j ↦ iSup_congr fun _ ↦ ?_
+  simpa only [Submodule.range_subtype] using
+    TauCeti.map_genEigenspace_eq_of_intertwine N.toSubmodule.injective_subtype
+      (f := toEnd K L N h) (g := toEnd K L M h) (fun _ ↦ rfl) (j : K) 1
+
+end LieSubmodule
+
+namespace LieModuleHom
+
+variable {K L M M' M'' : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup M'] [Module K M'] [LieRingModule L M'] [LieModule K L M']
+  [AddCommGroup M''] [Module K M''] [LieRingModule L M''] [LieModule K L M'']
+
+/-- The linear map induced by a Lie module map on a step of the weight filtration. -/
+noncomputable def weightFiltrationMap (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ) :
+    TauCeti.weightFiltration K h M i →ₗ[K] TauCeti.weightFiltration K h M' i :=
+  g.toLinearMap.restrict fun m hm ↦ g.map_weightFiltration_le h i ⟨m, hm, rfl⟩
+
+/-- The induced map agrees with the original module map on underlying vectors. -/
+@[simp]
+theorem coe_weightFiltrationMap_apply (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ)
+    (m : TauCeti.weightFiltration K h M i) : (g.weightFiltrationMap h i m : M') = g m :=
+  (rfl)
+
+/-- A vector is in the range of the induced map exactly when its underlying vector is in
+the image of the source filtration step. -/
+theorem mem_range_weightFiltrationMap_iff (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ)
+    (y : TauCeti.weightFiltration K h M' i) :
+    y ∈ LinearMap.range (g.weightFiltrationMap h i) ↔
+      (y : M') ∈ (TauCeti.weightFiltration K h M i).map (g : M →ₗ[K] M') := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, x.property, g.coe_weightFiltrationMap_apply h i x⟩
+  · rintro ⟨x, hx, hxy⟩
+    exact ⟨⟨x, hx⟩, Subtype.ext (by simpa using hxy)⟩
+
+/-- The identity module map induces the identity on every filtration step. -/
+@[simp]
+theorem weightFiltrationMap_id (h : L) (i : ℤ) :
+    (LieModuleHom.id : M →ₗ⁅K,L⁆ M).weightFiltrationMap h i = LinearMap.id := by
+  ext m
+  rfl
+
+/-- Passing to a filtration step preserves composition of module maps. -/
+@[simp]
+theorem weightFiltrationMap_comp (g' : M' →ₗ⁅K,L⁆ M'') (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ) :
+    (g'.comp g).weightFiltrationMap h i =
+      (g'.weightFiltrationMap h i).comp (g.weightFiltrationMap h i) := by
+  ext m
+  rfl
+
+/-- Injective module maps stay injective on every filtration step. -/
+theorem injective_weightFiltrationMap (g : M →ₗ⁅K,L⁆ M') (hg : Function.Injective g)
+    (h : L) (i : ℤ) : Function.Injective (g.weightFiltrationMap h i) := by
+  intro x y hxy
+  exact Subtype.ext (hg (by simpa using congrArg Subtype.val hxy))
+
+end LieModuleHom

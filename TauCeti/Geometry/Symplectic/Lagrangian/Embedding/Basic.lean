@@ -24,7 +24,8 @@ to an open subset of the source and nonzero rescaling of the form preserve Lagra
 and a map into an open submanifold is a Lagrangian embedding for the restricted form exactly when
 its composition with the inclusion is one. In finite dimension an embedding is Lagrangian if its
 tangent images are isotropic and its source has half the ambient dimension. For a nonempty source
-this condition is also necessary. No global dimension condition is imposed on an empty embedding.
+this condition is also necessary. In particular, every embedded curve in a surface is Lagrangian.
+No global dimension condition is imposed on an empty embedding.
 
 ## References
 
@@ -80,6 +81,15 @@ theorem IsIsotropicMap.isLagrangianEmbedding_of_finrank [FiniteDimensional ℝ E
     (hdim : 2 * finrank ℝ F = finrank ℝ E) : hσ.IsLagrangianEmbedding J f :=
   (isLagrangianEmbedding_iff_of_isSmoothEmbedding hf).mpr
     (h.isLagrangianMap_of_finrank (hf.isImmersion.mfderiv_injective (by simp)) hdim)
+
+/-- **Embedded curves in a surface are Lagrangian embeddings.** A smooth embedding of a
+one-dimensional manifold into a two-dimensional manifold with a nondegenerate two-form is a
+Lagrangian embedding. -/
+theorem isLagrangianEmbedding_of_finrank_eq_one (hf : Manifold.IsSmoothEmbedding J I ∞ f)
+    (hF : finrank ℝ F = 1) (hE : finrank ℝ E = 2) : hσ.IsLagrangianEmbedding J f :=
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
+  (isIsotropicMap_of_finrank_le_one hF.le).isLagrangianEmbedding_of_finrank hf (by omega)
 
 /-- On a nonempty source, an embedding is Lagrangian exactly when it is isotropic and has
 half the ambient dimension. -/

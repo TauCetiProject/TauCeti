@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
+import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -47,6 +48,8 @@ the case where its `Ext¹`-term vanishes.
 * `TopCat.isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map`,
   `TopCat.isIso_singularCohomologyMap_zero_of_pathConnectedSpace`: so a map inducing an
   isomorphism on `H₀`, for instance a map between path-connected spaces, induces one on `H⁰`.
+* `TopCat.surjective_singularCohomologyMap_zero_of_pathConnectedSpace`: a map out of a
+  path-connected space is onto on `H⁰`.
 * `TopCat.singularKronecker_constSingularCocycle`: the class of the constant `0`-cocycle with
   value `e : R ⟶ M` evaluates on zeroth homology as the augmentation followed by `e`.
 * `TopPair.singularKronecker`: the Kronecker map `Hⁿ(X, A; R, M) →ₗ[k] (Hₙ(X, A; R) ⟶ M)` of
@@ -244,6 +247,25 @@ theorem isIso_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}
     SSet.homologyMap_homology₀ε R (toSSet.map f)
   have : IsIso (((singularHomologyFunctor C 0).obj R).map f) := IsIso.of_isIso_fac_right e
   isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map f k
+
+/-- **A map out of a path-connected space induces a surjection on `H⁰`**, for every coefficient
+object and every target. -/
+theorem surjective_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}}
+    [PathConnectedSpace X] (f : X ⟶ Y) (k : Type*) [Ring k] [Linear k C] :
+    Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f 0) := by
+  -- The composite `pt ⟶ X ⟶ Y ⟶ pt` through a point of `X` is the identity, and `pt ⟶ X`
+  -- induces an isomorphism on `H⁰`.
+  let i : TopCat.of PUnit.{w + 1} ⟶ X := TopCat.ofHom (.const _ (Classical.arbitrary X))
+  let c : Y ⟶ TopCat.of PUnit.{w + 1} := TopCat.ofHom (.const _ PUnit.unit)
+  have : PathConnectedSpace (TopCat.of PUnit.{w + 1}) := inferInstanceAs (PathConnectedSpace PUnit)
+  have := isIso_singularCohomologyMap_zero_of_pathConnectedSpace (R := R) (M := M) i k
+  have hic : i ≫ f ≫ c = 𝟙 _ := TopCat.ext fun _ ↦ rfl
+  intro y
+  refine ⟨TopCat.singularCohomologyMap c 0 (TopCat.singularCohomologyMap i 0 y),
+    (ConcreteCategory.bijective_of_isIso (TopCat.singularCohomologyMap i 0)).1 ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    ← singularCohomologyMap_comp, ← singularCohomologyMap_comp, Category.assoc, hic,
+    singularCohomologyMap_id, ConcreteCategory.id_apply]
 
 end TopCat
 

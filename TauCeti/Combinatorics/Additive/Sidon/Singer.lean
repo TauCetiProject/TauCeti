@@ -14,7 +14,7 @@ import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Basic
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 
 /-!
 # Singer's perfect difference sets

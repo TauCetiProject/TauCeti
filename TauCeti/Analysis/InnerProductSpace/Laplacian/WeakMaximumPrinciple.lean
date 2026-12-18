@@ -11,9 +11,8 @@ public import TauCeti.Algebra.Order.Field.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.MaximumPrinciple
 public import Mathlib.Analysis.Complex.ReImTopology
-import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
+import TauCeti.Topology.Frontier.SuperlevelSet
 
 /-!
 # The weak maximum principle for subharmonic functions
@@ -38,10 +37,6 @@ actually uses is the **weak maximum principle**, which relaxes `0 < Δ f` to the
 * `TauCeti.le_of_laplacian_nonneg_of_lt_le_strip`: the bound above a level on the closed strip
   `ℝ × [0, 1]` of the complex plane, for a function bounded on the two boundary lines and on the
   two ends of the strip.
-* `TauCeti.le_of_laplacian_nonneg_of_lt_le_cylinder`: the bound above a level on the cylinder
-  `ℝ × (ℝ ⧸ ℤ)`, read as functions on the complex plane periodic of period `I`, for a function
-  bounded on the two ends of the cylinder. The proof adds the barrier `ε (ℜ w)²`, which is constant
-  along the circles of the cylinder and strictly subharmonic.
 * `TauCeti.exists_mem_frontier_isMaxOn_of_laplacian_nonneg` /
   `TauCeti.exists_mem_frontier_isMinOn_of_laplacian_nonpos`: on a nonempty compact set in a
   nontrivial finite-dimensional real inner product space, a subharmonic (resp. superharmonic)
@@ -52,6 +47,9 @@ actually uses is the **weak maximum principle**, which relaxes `0 < Δ f` to the
   `TauCeti.eq_zero_of_tendsto_cocompact_of_mul_laplacian_nonneg`: the same Liouville argument for
   a real `C²` function satisfying only the sign condition `0 ≤ f · Δ f`, as differences of
   solutions of monotone semilinear equations do.
+* `TauCeti.le_of_laplacian_nonneg_of_eventually_le_add_mul`: the weak maximum principle on a
+  closed set, compact or not, for functions dominated at infinity by every positive multiple of a
+  superharmonic barrier.
 -/
 
 public section
@@ -121,37 +119,11 @@ theorem le_of_laplacian_nonneg_of_lt_le_frontier {K : Set E} (hK : IsCompact K) 
     (hcd : ∀ ⦃x⦄, x ∈ interior K → m < f x → ContDiffAt ℝ 2 f x)
     (hlap : ∀ ⦃x⦄, x ∈ interior K → m < f x → 0 ≤ Δ f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  -- Apply the weak maximum principle to the compact superlevel set `K' = {f ≥ m + ε}`, on whose
-  -- interior `f > m`, and on whose frontier `f ≤ m + ε`.
-  intro x hx
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set K' := K ∩ f ⁻¹' Set.Ici (m + ε) with hK'
-  have hK'c : IsClosed K' := hcont.preimage_isClosed_of_isClosed hK.isClosed isClosed_Ici
-  by_cases hxK' : x ∈ K'
-  swap
-  · simp only [hK', Set.mem_inter_iff, hx, Set.mem_preimage, Set.mem_Ici, true_and,
-      not_le] at hxK'
-    exact hxK'.le
-  -- Interior points of `K'` are interior points of `K` where `f > m`.
-  have hint : ∀ ⦃y⦄, y ∈ interior K' → y ∈ interior K ∧ m < f y := fun y hy => by
-    have h : m + ε ≤ f y := (interior_subset hy).2
-    exact ⟨interior_mono Set.inter_subset_left hy, by linarith⟩
-  refine le_of_laplacian_nonneg_le_frontier (hK.of_isClosed_subset hK'c Set.inter_subset_left)
-    (hcont.mono Set.inter_subset_left) (fun y hy => hcd (hint hy).1 (hint hy).2)
-    (fun y hy => hlap (hint hy).1 (hint hy).2) (fun y hy => ?_) hxK'
-  have hyK' : y ∈ K' := hK'c.frontier_subset hy
-  by_contra hlt
-  rw [not_le] at hlt
-  by_cases hyK : y ∈ frontier K
-  · linarith [hbdry hyK]
-  -- Otherwise `y` is an interior point of `K` with `f y > m + ε`, hence interior to `K'`.
-  have hyint : y ∈ interior K := by
-    by_contra hy'
-    exact hyK (hK.isClosed.frontier_eq ▸ ⟨hyK'.1, hy'⟩)
-  have hKy : K ∈ 𝓝 y := mem_interior_iff_mem_nhds.mp hyint
-  exact hy.2 (mem_interior_iff_mem_nhds.mpr (Filter.inter_mem hKy
-    ((hcont.continuousAt hKy).preimage_mem_nhds (Ici_mem_nhds hlt))))
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  le_of_le_frontier_of_forall_inter_preimage_Ici hK.isClosed hcont hbdry fun _ _ hc hint hfr =>
+    le_of_laplacian_nonneg_le_frontier (hK.of_isClosed_subset hc Set.inter_subset_left)
+      (hcont.mono Set.inter_subset_left) (fun _ hy => hcd (hint hy).1 (hint hy).2)
+      (fun _ hy => hlap (hint hy).1 (hint hy).2) hfr
 
 /-- **Weak minimum principle for superharmonic functions.**
 
@@ -300,6 +272,99 @@ theorem eq_zero_of_tendsto_cocompact_of_mul_laplacian_nonneg {f : E → ℝ} (hf
     nlinarith) (by rw [← neg_zero]; exact h.neg) x
   simpa using hneg
 
+section Barrier
+
+open Filter Metric Set
+
+variable {K : Set E}
+
+/-- The case of a fixed multiple `ε h` of the barrier in
+`TauCeti.le_of_laplacian_nonneg_of_eventually_le_add_mul`, by the weak maximum principle on
+`K ∩ closedBall 0 R` for a large radius `R`. -/
+private theorem le_add_mul_of_laplacian_nonneg_of_eventually {u h : E → ℝ} {m ε : ℝ}
+    (hK : IsClosed K) (hu : ContinuousOn u K) (hh : ContinuousOn h K) (hε : 0 ≤ ε)
+    (hud : ∀ x ∈ interior K, m < u x → ContDiffAt ℝ 2 u x)
+    (huΔ : ∀ x ∈ interior K, m < u x → 0 ≤ Δ u x)
+    (hhd : ∀ x ∈ interior K, ContDiffAt ℝ 2 h x) (hhΔ : ∀ x ∈ interior K, Δ h x ≤ 0)
+    (hbdry : ∀ x ∈ frontier K, u x ≤ m) (hlt : ∀ x ∈ K, m < u x - ε * h x → m < u x)
+    (hinf : ∀ᶠ x in cocompact E, x ∈ K → u x ≤ m + ε * h x) {x : E} (hx : x ∈ K) :
+    u x ≤ m + ε * h x := by
+  rw [← cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at hinf
+  obtain ⟨R, -, hR⟩ := hinf
+  have hsub : K ∩ closedBall 0 (max R ‖x‖) ⊆ K := inter_subset_left
+  have := le_of_laplacian_nonneg_of_lt_le_frontier (f := u - ε • h) (m := m)
+    ((isCompact_closedBall 0 (max R ‖x‖)).inter_left hK)
+    ((hu.mono hsub).sub ((hh.mono hsub).const_smul ε))
+    (fun y hy hv ↦ ?_) (fun y hy hv ↦ ?_) (fun y hy ↦ ?_)
+    ⟨hx, mem_closedBall_zero_iff.2 (le_max_right _ _)⟩
+  · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at this
+    linarith
+  · have hyK := interior_mono hsub hy
+    exact (hud y hyK (hlt y (interior_subset hyK) hv)).sub ((hhd y hyK).const_smul ε)
+  · have hyK := interior_mono hsub hy
+    have hm := hlt y (interior_subset hyK) hv
+    have hεh : ContDiffAt ℝ 2 (ε • h) y := (hhd y hyK).const_smul ε
+    rw [(hud y hyK hm).laplacian_sub hεh, laplacian_smul ε (hhd y hyK)]
+    exact sub_nonneg.2 ((mul_nonpos_of_nonneg_of_nonpos hε (hhΔ y hyK)).trans (huΔ y hyK hm))
+  · by_contra! hv
+    have hyK : y ∈ K := (hK.inter isClosed_closedBall).frontier_subset hy |>.1
+    rcases frontier_inter_subset _ _ hy with hy | hy
+    · exact (hbdry y hy.1).not_gt (hlt y hyK hv)
+    · have hy₂ := mem_sphere_zero_iff_norm.1 (frontier_closedBall_subset_sphere hy.2)
+      have := hR (show R ≤ ‖y‖ from hy₂ ▸ le_max_left _ _) hyK
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hv
+      linarith
+
+/-- **The weak maximum principle on a closed set, with a barrier at infinity.** Let `K` be closed
+and let `u` be continuous on `K` and, at the points of `interior K` where `u > m`, `C²` and
+subharmonic. Let `h` be continuous on `K`, and `C²` and superharmonic on `interior K`. If `u ≤ m` on
+`frontier K` and, for every `ε > 0`, `u ≤ m + ε h` at the points of `K` near infinity, then `u ≤ m`
+on `K`. No sign condition on `h` is needed. -/
+theorem le_of_laplacian_nonneg_of_eventually_le_add_mul {u h : E → ℝ} {m : ℝ}
+    (hK : IsClosed K) (hu : ContinuousOn u K) (hh : ContinuousOn h K)
+    (hud : ∀ x ∈ interior K, m < u x → ContDiffAt ℝ 2 u x)
+    (huΔ : ∀ x ∈ interior K, m < u x → 0 ≤ Δ u x)
+    (hhd : ∀ x ∈ interior K, ContDiffAt ℝ 2 h x) (hhΔ : ∀ x ∈ interior K, Δ h x ≤ 0)
+    (hbdry : ∀ x ∈ frontier K, u x ≤ m)
+    (hinf : ∀ ε > 0, ∀ᶠ x in cocompact E ⊓ 𝓟 K, u x ≤ m + ε * h x) {x : E} (hx : x ∈ K) :
+    u x ≤ m := by
+  -- Near infinity `u ≤ m + h`; elsewhere `h` is bounded below by a constant `-C`.
+  have h₁ := eventually_inf_principal.1 (hinf 1 one_pos)
+  rw [← cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at h₁
+  obtain ⟨R, -, hR⟩ := h₁
+  obtain ⟨C₀, hC₀⟩ := ((isCompact_closedBall (0 : E) R).inter_left hK).exists_bound_of_continuousOn
+    (hh.mono inter_subset_left)
+  obtain ⟨C, hC, hC₀C⟩ : ∃ C, 0 ≤ C ∧ C₀ ≤ C := ⟨max 0 C₀, le_max_left _ _, le_max_right _ _⟩
+  have hhC (y : E) (hy : y ∈ K) : 0 ≤ h y + C ∨ u y ≤ m + h y := by
+    rcases le_or_gt R ‖y‖ with hRy | hRy
+    · exact .inr (by simpa using hR hRy hy)
+    · have := (hC₀ y ⟨hy, mem_closedBall_zero_iff.2 hRy.le⟩).trans hC₀C
+      exact .inl (by linarith [neg_le_of_abs_le this])
+  -- The bound for a fixed `ε`, with the barrier `h + C`.
+  have key {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) : u x ≤ m + ε * (h x + C) := by
+    refine le_add_mul_of_laplacian_nonneg_of_eventually (h := h + fun _ ↦ C) hK hu
+      (hh.add continuousOn_const) hε.le hud huΔ (fun y hy ↦ (hhd y hy).add contDiffAt_const)
+      (fun y hy ↦ ?_) hbdry (fun y hy hv ↦ ?_) ?_ hx
+    · rw [(hhd y hy).laplacian_add contDiffAt_const, laplacian_const]
+      simpa using hhΔ y hy
+    · simp only [Pi.add_apply] at hv
+      rcases hhC y hy with h₀ | h₀
+      · nlinarith [mul_nonneg hε.le h₀]
+      · by_contra! hm
+        nlinarith [mul_nonneg hε.le hC, mul_nonneg (sub_nonneg.2 hε₁) hC]
+    · filter_upwards [eventually_inf_principal.1 (hinf ε hε)] with y hy hyK
+      simp only [Pi.add_apply]
+      nlinarith [hy hyK, mul_nonneg hε.le hC]
+  have hlim : Tendsto (fun ε : ℝ ↦ m + ε * (h x + C)) (𝓝[>] 0) (𝓝 m) := by
+    have : Tendsto (fun ε : ℝ ↦ m + ε * (h x + C)) (𝓝 0) (𝓝 (m + 0 * (h x + C))) :=
+      (Continuous.tendsto (by fun_prop) 0)
+    rw [zero_mul, add_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioc_mem_nhdsGT one_pos] with ε hε using key hε.1 hε.2
+
+end Barrier
+
 end Nontrivial
 
 open Complex Set in
@@ -335,83 +400,6 @@ theorem le_of_laplacian_nonneg_of_lt_le_strip {f : ℂ → ℝ} {m T : ℝ}
     · exact h₁ w hw
     · refine hends w ?_ hw₀ hw₁
       rcases hw with hw | hw <;> rw [hw] <;> simp [S, abs_of_nonneg hS]
-
-open Complex Set in
-/-- A continuous function on the plane, periodic of period `I`, which on the two circles
-`|ℜ w| = S` is smaller than its value at a point `z` with `|ℜ z| ≤ S`, has a local maximum `z₁`
-with `|ℜ z₁| < S` and `g z ≤ g z₁`: it is maximized on the fundamental domain `[-S, S] × [0, 1]`,
-and by periodicity a maximizer off the two circles is a local maximum on the plane. -/
-private theorem exists_isLocalMax_of_periodic {g : ℂ → ℝ} (hgc : Continuous g)
-    (hper : Function.Periodic g I) {S : ℝ} {z : ℂ} (hz : |z.re| ≤ S)
-    (hS : ∀ w : ℂ, |w.re| = S → g w < g z) : ∃ z₁, g z ≤ g z₁ ∧ |z₁.re| < S ∧ IsLocalMax g z₁ := by
-  -- Every value of `g` on `|ℜ w| ≤ S` is taken on the fundamental domain `K = [-S, S] × [0, 1]`.
-  set K := Icc (-S) S ×ℂ Icc (0 : ℝ) 1
-  have hred (w : ℂ) (hw : |w.re| ≤ S) : ∃ w' ∈ K, g w' = g w := by
-    obtain ⟨w', hre, him, hw'⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq w
-    refine ⟨w', ⟨?_, Ico_subset_Icc_self him⟩, hw'⟩
-    rw [mem_preimage, hre]
-    exact abs_le.1 hw
-  obtain ⟨z', hz'K, hz'⟩ := hred z hz
-  obtain ⟨z₁, hz₁K, hmax⟩ :=
-    (isCompact_Icc.reProdIm isCompact_Icc).exists_isMaxOn ⟨z', hz'K⟩ hgc.continuousOn
-  have hgz : g z ≤ g z₁ := hz' ▸ hmax hz'K
-  have hz₁S : |z₁.re| < S :=
-    (abs_le.2 hz₁K.1).lt_of_ne fun h ↦ (hS z₁ h).not_ge hgz
-  refine ⟨z₁, hgz, hz₁S, ?_⟩
-  filter_upwards [(isOpen_lt (continuous_abs.comp continuous_re) continuous_const).mem_nhds
-    hz₁S] with w hw
-  obtain ⟨w', hw'K, hw'⟩ := hred w hw.le
-  exact hw' ▸ hmax hw'K
-
-open Complex Set in
-/-- **The weak maximum principle on a cylinder, above a level.** Let `f` be a continuous function
-on the complex plane, periodic of period `I`, that is a function on the cylinder `ℝ × (ℝ ⧸ ℤ)`, and
-let `f` be `C²` and subharmonic at the points where it exceeds `m`. If `f ≤ m` on the two ends
-`|ℜ z| ≥ T` of the cylinder, then `f ≤ m` everywhere. Unlike on a strip, no boundary line has to
-be controlled. -/
-theorem le_of_laplacian_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {m T : ℝ} (hcont : Continuous f)
-    (hper : Function.Periodic f I) (hcd : ∀ ⦃z : ℂ⦄, m < f z → ContDiffAt ℝ 2 f z)
-    (hlap : ∀ ⦃z : ℂ⦄, m < f z → 0 ≤ Δ f z) (hends : ∀ z : ℂ, T ≤ |z.re| → f z ≤ m) (z : ℂ) :
-    f z ≤ m := by
-  by_contra! hz
-  -- Add the barrier `ε (ℜ w)²`, constant along the circles `ℜ w = s` and with Laplacian `2 ε`,
-  -- with `ε` so small that it stays below `f z - m` on `|ℜ w| ≤ S`.
-  set S := max T |z.re|
-  set ε := (f z - m) / (2 * (S ^ 2 + 1)) with hε_def
-  have hε : 0 < ε := div_pos (sub_pos.2 hz) (by positivity)
-  have hεS : ε * S ^ 2 < f z - m := by
-    rw [hε_def, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith [sub_pos.2 hz, sq_nonneg S]
-  set g : ℂ → ℝ := fun w ↦ f w + ε * w.re ^ 2
-  have hgc : Continuous g := hcont.add (continuous_const.mul (continuous_re.pow 2))
-  have hgper : Function.Periodic g I := fun w ↦ by simp [g, hper w]
-  -- On the circles `|ℜ w| = S`, `g ≤ m + ε S² < f z ≤ g z`, so `g` has a local maximum
-  -- `z₁` with `|ℜ z₁| < S` and `g z ≤ g z₁`.
-  obtain ⟨z₁, hgz, hz₁S, hloc⟩ := exists_isLocalMax_of_periodic hgc hgper
-    (le_max_right T |z.re|) fun w hw ↦ by
-      have hf₁ : f w ≤ m := hends w (hw ▸ le_max_left _ _)
-      have : g w = f w + ε * S ^ 2 := by
-        simp only [g]
-        rw [← sq_abs w.re, hw]
-      have : f z ≤ g z := le_add_of_nonneg_right (by positivity)
-      linarith
-  have hgz : f z ≤ g z₁ := (le_add_of_nonneg_right (by positivity)).trans hgz
-  -- At `z₁` the function `f` exceeds `m`, so `Δ g z₁ = Δ f z₁ + 2 ε > 0`.
-  have hf₁ : m < f z₁ := by
-    have hre : z₁.re ^ 2 ≤ S ^ 2 := sq_le_sq' (abs_le.1 hz₁S.le).1 (abs_le.1 hz₁S.le).2
-    have : g z₁ = f z₁ + ε * z₁.re ^ 2 := rfl
-    nlinarith
-  -- The barrier is `ε ⟪1, w⟫²`, whose Laplacian is `2 ε ‖1‖² = 2 ε`.
-  have hgf : g = f + ε • fun w : ℂ ↦ ⟪(1 : ℂ), w⟫ ^ 2 := by
-    funext w
-    simp [g, Complex.inner]
-  have hb : ContDiffAt ℝ 2 (ε • fun w : ℂ ↦ ⟪(1 : ℂ), w⟫ ^ 2) z₁ :=
-    (contDiff_inner_sq 1).contDiffAt.const_smul ε
-  have hgd : ContDiffAt ℝ 2 g z₁ := hgf ▸ (hcd hf₁).add hb
-  refine not_isLocalMax_of_laplacian_pos hgd ?_ hloc
-  rw [hgf, (hcd hf₁).laplacian_add hb, laplacian_smul _ (contDiff_inner_sq 1).contDiffAt,
-    laplacian_inner_sq, smul_eq_mul, norm_one]
-  linarith [hlap hf₁]
 
 end TauCeti
 

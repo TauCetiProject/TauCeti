@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!
 # Endomorphisms of a free module of rank two
@@ -28,6 +29,10 @@ is how a characteristic polynomial is computed from a trace formula.
 * `LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two`: endomorphisms of free modules of rank
   two have the same characteristic polynomial exactly when they have the same trace and
   determinant.
+* `LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one`: an involution of a free module
+  of rank two has determinant `-1` exactly when it is traceless.
+* `LinearMap.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one`: an involution of a free module of
+  rank two has determinant `-1` exactly when its characteristic polynomial is `X ^ 2 - 1`.
 -/
 
 public section
@@ -83,5 +88,31 @@ theorem charpoly_eq_charpoly_iff_of_finrank_eq_two {N : Type*} [AddCommGroup N] 
     f.charpoly = g.charpoly ↔ trace R M f = trace R N g ∧ LinearMap.det f = LinearMap.det g := by
   refine ⟨fun h ↦ ⟨trace_eq_of_charpoly_eq h, det_eq_of_charpoly_eq h⟩, fun ⟨ht, hd⟩ ↦ ?_⟩
   rw [charpoly_of_finrank_eq_two hM, charpoly_of_finrank_eq_two hN, ht, hd]
+
+/-- **Involutions of determinant `-1` in rank two are the traceless ones.** For an involution `f`
+of a free module of rank two, Cayley–Hamilton reads `tr(f) f = (1 + det f) • 1`, so `det f = -1`
+exactly when `tr f = 0`. No hypothesis on `2` is needed. This is the basis-free form of
+`Matrix.trace_smul_eq_one_add_det_smul_of_mul_self_eq_one_fin_two`, read through a basis. -/
+theorem det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one (h : finrank R M = 2)
+    {f : M →ₗ[R] M} (hf : f * f = 1) : LinearMap.det f = -1 ↔ trace R M f = 0 := by
+  let b := Module.finBasisOfFinrankEq R M h
+  have hA : toMatrix b b f * toMatrix b b f = 1 := by
+    rw [← toMatrix_mul, hf, toMatrix_one]
+  rw [← det_toMatrix b, trace_eq_matrix_trace R b]
+  refine ⟨Matrix.trace_eq_zero_of_mul_self_eq_one_of_det_eq_neg_one_fin_two hA, fun htr ↦ ?_⟩
+  -- Cayley–Hamilton for the involution: `0 = (1 + det f) • 1`, read at the entry `(0, 0)`.
+  have key := Matrix.trace_smul_eq_one_add_det_smul_of_mul_self_eq_one_fin_two hA
+  rw [htr, zero_smul] at key
+  exact eq_neg_of_add_eq_zero_right (by simpa using (congrFun (congrFun key 0) 0).symm)
+
+/-- **Involutions of determinant `-1` in rank two are those with characteristic polynomial
+`X ^ 2 - 1`.** No hypothesis on `2` is needed. This is the basis-free form of
+`Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two`. -/
+theorem charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one (h : finrank R M = 2) {f : M →ₗ[R] M}
+    (hf : f * f = 1) : f.charpoly = X ^ 2 - 1 ↔ LinearMap.det f = -1 := by
+  let b := Module.finBasisOfFinrankEq R M h
+  rw [← charpoly_toMatrix f b, ← det_toMatrix b]
+  exact Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two
+    (by rw [← toMatrix_mul, hf, toMatrix_one])
 
 end LinearMap

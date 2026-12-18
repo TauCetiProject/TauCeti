@@ -150,7 +150,7 @@ private theorem coe_toRestrictedSubring (hr : |r| ≤ 1)
 
 private theorem toRestrictedSubring_injective (hr : |r| ≤ 1) :
     Function.Injective (toRestrictedSubring (R := R) hr) := by
-  rw [toRestrictedSubring, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [toRestrictedSubring, RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
   exact (Subring.inclusion_injective _).comp weightedRestrictedSubringOneEquiv.injective
 
 private theorem toRestrictedSubring_weightedC (hr : |r| ≤ 1) (a : R) :

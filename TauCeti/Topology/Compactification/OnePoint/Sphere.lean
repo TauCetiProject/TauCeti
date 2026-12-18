@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Category.TopCat.Sphere
 public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # The one-point compactification of `ℝ^k` as a sphere with a prescribed basepoint
@@ -28,6 +30,8 @@ compactification, becomes a homeomorphism of `S^k` fixing the basepoint
 * `TauCeti.onePointSphereChart`: the chart `ℝ^k → S^k` of the complement of the basepoint, an
   open embedding (`TauCeti.isOpenEmbedding_onePointSphereChart`) onto the complement of the
   basepoint (`TauCeti.range_onePointSphereChart`).
+* `TauCeti.onePointHomeomorphTopCatSphere`: the stereographic homeomorphism of the Riemann sphere
+  `OnePoint ℂ` with the standard `2`-sphere `TopCat.sphere 2`.
 * `ContinuousLinearEquiv.onePointSphereHomeomorph A s₀`: the homeomorphism of `S^k` induced by a
   linear automorphism `A` of `ℝ^k` through `OnePoint (Fin k → ℝ) ≃ₜ S^k`.
 -/
@@ -100,6 +104,30 @@ theorem range_onePointSphereChart (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k
 theorem onePointSphereChart_ne (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
     (v : Fin k → ℝ) : onePointSphereChart k s₀ v ≠ s₀ := by
   simpa using Set.mem_range_self (f := onePointSphereChart k s₀) v
+
+/-- The stereographic homeomorphism of the Riemann sphere with the standard `2`-sphere
+`TopCat.sphere 2`, the unit sphere of `ℝ³`. -/
+def onePointHomeomorphTopCatSphere : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
+  (onePointEquivSphereOfFinrankEq (by simp)).trans Homeomorph.ulift.symm
+
+/-- The point of the unit sphere of `ℝ³` underlying the image of `x` under the stereographic
+homeomorphism `S² ≃ₜ TopCat.sphere 2` is its image under Mathlib's
+`onePointEquivSphereOfFinrankEq`. -/
+@[simp]
+theorem onePointHomeomorphTopCatSphere_apply_down (x : OnePoint ℂ) :
+    ULift.down (α := Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
+        (onePointHomeomorphTopCatSphere x) =
+      onePointEquivSphereOfFinrankEq (by simp) x :=
+  (rfl)
+
+/-- The inverse of the stereographic homeomorphism `S² ≃ₜ TopCat.sphere 2` sends a point of the
+unit sphere of `ℝ³` to its preimage under Mathlib's `onePointEquivSphereOfFinrankEq`. -/
+@[simp]
+theorem onePointHomeomorphTopCatSphere_symm_apply_up
+    (y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+    onePointHomeomorphTopCatSphere.symm (ULift.up y) =
+      (onePointEquivSphereOfFinrankEq (by simp)).symm y :=
+  (rfl)
 
 end TauCeti
 

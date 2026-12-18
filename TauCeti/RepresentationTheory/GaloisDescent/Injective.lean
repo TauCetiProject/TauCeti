@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.FieldTheory.Galois.Trace
@@ -31,6 +31,8 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.GaloisDescent
+
+section Finite
 
 variable {k G L V W : Type*} [Field k] [Group G] [Field L] [Algebra k L]
 variable [MulSemiringAction G L] [IsGaloisGroup G k L] [Finite G]
@@ -72,5 +74,21 @@ theorem liftBaseChange_injective_of_invariant
   refine Function.Injective.of_comp (f := p) ?_
   rw [← LinearMap.coe_restrictScalars k (f.liftBaseChange L), ← LinearMap.coe_comp, hp]
   exact Module.Flat.lTensor_preserves_injective_linearMap f hf
+
+end Finite
+
+/-- The canonical scalar-extension map is bijective when the invariant vectors span and the
+injectivity criterion holds for scalar multiples of invariant vectors. -/
+theorem liftBaseChange_invariants_bijective_of_span_eq_top
+    {k G L V : Type*} [CommRing k] [Group G] [CommSemiring L] [Algebra k L] [SMul G L]
+    [AddCommGroup V] [Module k V] [Module L V] [IsScalarTower k L V] {ρ : Representation k G V}
+    (hsemi : ∀ (g : G) (a : L) (v : V), ρ g (a • v) = (g • a) • ρ g v)
+    (hinj : (∀ (g : G) (a : L) (v : ρ.invariants), ρ g (a • (v : V)) = (g • a) • (v : V)) →
+      Function.Injective (ρ.invariants.subtype.liftBaseChange L))
+    (hspan : Submodule.span L (ρ.invariants : Set V) = ⊤) :
+    Function.Bijective (ρ.invariants.subtype.liftBaseChange L) := by
+  refine ⟨hinj (fun g a v ↦ ?_), ?_⟩
+  · rw [hsemi, (ρ.mem_invariants v.val).mp v.property g]
+  · rwa [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, Submodule.range_subtype]
 
 end TauCeti.GaloisDescent
