@@ -7,8 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Action.Fiber
-import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
-import TauCeti.Topology.Algebra.Group.Conjugacy
+import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 
 /-!
 # Simultaneous returns along a normal subgroup
@@ -57,24 +56,12 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MulAction G X] {N : Subgroup G} [N.Normal]
   [MeasurableSpace N] [BorelSpace N] [LocallyCompactSpace N]
 
-private theorem affine_change (m : Measure N) [m.IsHaarMeasure] [m.Regular]
-    {c g : G} (h : c * g⁻¹ ∈ N) :
-    ∃ (θ : N → N) (q : ℝ≥0∞), (∀ v, (θ v).val = c * v.val * g⁻¹) ∧
-      ∀ S : Set N, m (θ ⁻¹' S) = q * m S := by
-  have hg : g ∈ Subgroup.normalizer (N : Set G) := by
-    rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]
-    exact Subgroup.mem_top _
-  let D := N.normalizerConj ⟨g, hg⟩
-  let a := (⟨_, h⟩ : N)
-  refine ⟨(a * ·) ∘ D, (mulEquivHaarChar D : ℝ≥0∞)⁻¹, fun v ↦ ?_, fun S ↦ ?_⟩
-  · simp only [Function.comp_apply, a, D, Subgroup.coe_mul, Subgroup.coe_normalizerConj_apply,
-      Subgroup.coe_inv]
-    group
-  · rw [Set.preimage_comp]
-    have he := mulEquivHaarChar_smul_preimage m (X := (a * ·) ⁻¹' S) D
-    rw [ENNReal.smul_def, smul_eq_mul, measure_preimage_mul] at he
-    rw [← he, ENNReal.inv_mul_cancel_left (by exact_mod_cast (mulEquivHaarChar_pos D).ne')
-      ENNReal.coe_ne_top]
+omit [N.Normal] [MeasurableSpace N] [BorelSpace N] [LocallyCompactSpace N] in
+private theorem affine_apply {c g : G} (h : c * g⁻¹ ∈ N)
+    (hg : g ∈ Subgroup.normalizer (N : Set G)) (v : N) :
+    (((⟨_, h⟩ : N) * N.normalizerConj ⟨g, hg⟩ v) : G) = c * v.val * g⁻¹ := by
+  simp only [Subgroup.coe_normalizerConj_apply, Subgroup.coe_inv]
+  group
 
 variable [MeasurableSpace X] {μ : Measure X}
 
@@ -134,7 +121,13 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) hq.compl hK.measurableSet
     ((mul_comm _ _).trans_lt hle)
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
-  obtain ⟨θ, q, ht, heq⟩ := affine_change m hcg
+  have hgN : g ∈ Subgroup.normalizer (N : Set G) := by
+    rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]
+    exact Subgroup.mem_top _
+  let a : N := ⟨_, hcg⟩
+  let θ := (a * ·) ∘ N.normalizerConj ⟨g, hgN⟩
+  have ht : ∀ v, (θ v).val = c * v.val * g⁻¹ := affine_apply hcg hgN
+  have heq := measure_preimage_mul_normalizerConj m a ⟨g, hgN⟩
   obtain ⟨hθ, hθ'⟩ := mapsTo_triple_product hg hc ht
   have hsmall : m B * m (K ∩ (· • x) ⁻¹' Qᶜ) + m K * m (K ∩ (· • g • x) ⁻¹' Qᶜ) <
       m B * m B := by
