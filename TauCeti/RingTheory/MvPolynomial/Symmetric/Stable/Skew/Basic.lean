@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 
 /-!
 # The adjoint of multiplication on the symmetric functions
@@ -24,7 +25,10 @@ Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)` for `Δ f = ∑ f₁ �
 multiplicative. For a primitive `f`, such as a power sum `p_n` with `n ≥ 1`, this makes `f^⊥` a
 derivation. For primitive `f` and `p`, moreover, `f^⊥ p = ⟨f, p⟩`, so the commutator of `f^⊥`
 with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`. Since the involution `ω` is
-a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
+a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`. Since `f^⊥` is the matrix
+coefficient map of `⟨f, ·⟩` for `Λ_R` as a comodule over itself, coassociativity gives
+`Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)`, and by cocommutativity also `(id ⊗ f^⊥)(Δ x)`, while
+`ε(f^⊥ x) = ⟨f, x⟩`.
 
 Since `Δ(h_n) = ∑_(a + b = n) h_a ⊗ h_b`, skewing `h_n` gives `f^⊥ h_n = ∑ ⟨f, h_a⟩ h_b`, and
 likewise for `e_n`. The `h_a` are orthonormal, as are the `e_a`, while `⟨e_a, h_b⟩ = δ_(ab)` for
@@ -68,6 +72,10 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`,
   `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: the coefficient of `s_μ ⊗ ·` in `Δ x` is
   `s_μ^⊥ x`, so `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
+* `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor`,
+  `TauCeti.SymmetricFunction.comul_skew_apply_eq_lTensor`: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)` and
+  `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`.
+* `TauCeti.SymmetricFunction.counit_skew_apply`: `ε(f^⊥ x) = ⟨f, x⟩`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
@@ -253,6 +261,38 @@ theorem comul_eq_sum_tmul_skew (x : SymmetricFunction R) {S : Finset (Σ n : ℕ
     equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum_of_support_subset _ hsupp _
       fun _ _ => tmul_zero _ _]
   simp only [equivFinsuppOfBasisLeft_comul]
+
+/-- The skewing operator `f^⊥` is the matrix coefficient map of `⟨f, ·⟩` for the regular comodule
+`Λ_R` over itself, whose coaction is `Δ`. -/
+private theorem skew_eq_matrixCoefficientLinear (f : SymmetricFunction R) :
+    skew R f = Comodule.matrixCoefficientLinear (C := SymmetricFunction R) (hallInner R f) :=
+  LinearMap.ext fun g => by
+    rw [skew_apply, Comodule.matrixCoefficientLinear_apply, Comodule.matrixCoefficient_def,
+      Comodule.instSelf_coact, LinearMap.rTensor_def]
+
+/-- **Skewing commutes with the coproduct, in the first factor**: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)`.
+This is coassociativity, in the form of the comultiplication formula
+`TauCeti.Comodule.comul_matrixCoefficient` for matrix coefficients of the regular comodule. -/
+theorem comul_skew_apply_eq_rTensor (f x : SymmetricFunction R) :
+    Coalgebra.comul (R := R) (skew R f x) = (skew R f).rTensor _ (Coalgebra.comul x) := by
+  rw [skew_eq_matrixCoefficientLinear, Comodule.matrixCoefficientLinear_apply,
+    Comodule.comul_matrixCoefficient, Comodule.instSelf_coact, LinearMap.rTensor_def]
+
+/-- **Skewing commutes with the coproduct, in the second factor**: `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`,
+which follows from `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor` since `Δ` is
+cocommutative. -/
+theorem comul_skew_apply_eq_lTensor (f x : SymmetricFunction R) :
+    Coalgebra.comul (R := R) (skew R f x) = (skew R f).lTensor _ (Coalgebra.comul x) := by
+  rw [← Coalgebra.comm_comul R (skew R f x), comul_skew_apply_eq_rTensor, ← LinearMap.lTensor_comm,
+    Coalgebra.comm_comul]
+
+/-- **The counit of a skewed symmetric function**: `ε(f^⊥ x) = ⟨f, x⟩`, the counit formula
+`TauCeti.Comodule.counit_matrixCoefficient` for matrix coefficients of the regular comodule. -/
+@[simp]
+theorem counit_skew_apply (f x : SymmetricFunction R) :
+    Coalgebra.counit (R := R) (skew R f x) = hallInner R f x := by
+  rw [skew_eq_matrixCoefficientLinear, Comodule.matrixCoefficientLinear_apply,
+    Comodule.counit_matrixCoefficient]
 
 /-- Pairing with `g ⊗ h` turns multiplication by `a ⊗ b` into skewing by `a` and `b`:
 `⟨g ⊗ h, (a ⊗ b) t⟩ = ⟨a^⊥ g ⊗ b^⊥ h, t⟩`. -/
