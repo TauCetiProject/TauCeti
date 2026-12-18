@@ -64,6 +64,13 @@ private theorem mixedWeight_empty (h : ℝ) (k : Fin n → ℤ) (s : Finset (Fin
   simp only [Finset.filter_mem_eq_inter, Finset.univ_inter,
     ← Finset.sdiff_eq_filter, ← Finset.compl_eq_univ_sdiff]
 
+private theorem interpCellPolynomial_eq_sum_mixedWeight (h : ℝ)
+    (v : (Fin n → ℤ) → E) (k : Fin n → ℤ) :
+    interpCellPolynomial h v k =
+      ∑ s : Finset (Fin n), fun x ↦ mixedWeight h k ∅ s x • v (k + latticeIndicator s) := by
+  ext x
+  simp [interpCellPolynomial_def, mixedWeight_empty]
+
 private theorem contDiff_mixedWeight (h : ℝ) (k : Fin n → ℤ) (A s : Finset (Fin n)) :
     ContDiff ℝ ∞ (mixedWeight h k A s) := by
   have hc (i : Fin n) : ContDiff ℝ ∞ (fun y : EuclideanSpace ℝ (Fin n) ↦ y i) :=
@@ -77,11 +84,8 @@ private theorem contDiff_mixedWeight (h : ℝ) (k : Fin n → ℤ) (A s : Finset
 /-- The polynomial attached to any fixed cell is smooth, even for zero mesh. -/
 private theorem contDiff_interpCellPolynomial (h : ℝ) (v : (Fin n → ℤ) → E) (k : Fin n → ℤ) :
     ContDiff ℝ ∞ (interpCellPolynomial h v k) := by
-  have hp : interpCellPolynomial h v k =
-      fun x ↦ ∑ s : Finset (Fin n), mixedWeight h k ∅ s x • v (k + latticeIndicator s) := by
-    ext x
-    simp [interpCellPolynomial_def, mixedWeight_empty]
-  rw [hp]
+  rw [interpCellPolynomial_eq_sum_mixedWeight]
+  rw [Finset.sum_fn]
   exact ContDiff.sum fun s _ ↦ (contDiff_mixedWeight h k ∅ s).smul contDiff_const
 
 /-- On its open cell, the interpolant equals the corresponding polynomial. -/
@@ -95,7 +99,7 @@ private theorem interp_eq_interpCellPolynomial (h : ℝ) (v : (Fin n → ℤ) �
     exact Int.floor_eq_iff.mpr ⟨(hx i).1.le, (hx i).2⟩
   have hθ : interpFrac h x = fun i ↦ x i / h - k i := by
     ext i
-    simp only [interpFrac_apply, Int.fract, ← interpIndex_apply, hk]
+    rw [interpFrac_apply, ← Int.self_sub_floor, ← interpIndex_apply, hk]
   rw [interp_def, hk, hθ, interpCellPolynomial_def]
 
 /-- Near any point of an open lattice cell the interpolant is its fixed-cell polynomial. -/
@@ -178,6 +182,18 @@ private theorem coordinateDeriv_mixedWeight (h : ℝ) (k : Fin n → ℤ)
     rw [coordinateDeriv_cons, heq, fderiv_mixedWeight h k _ _ hj]
     simp [Finset.insert_union]
 
+private theorem coordinateDeriv_mixedWeight_smul (h : ℝ) (k : Fin n → ℤ)
+    (A s : Finset (Fin n)) (α : List (Fin n)) (hα : α.Nodup)
+    (hA : ∀ j ∈ α, j ∉ A) (c : E) (x : EuclideanSpace ℝ (Fin n)) :
+    coordinateDeriv α (fun y ↦ mixedWeight h k A s y • c) x =
+      mixedWeight h k (α.toFinset ∪ A) s x • c := by
+  have hs :=
+    (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) c).coordinateDeriv_comp_left α
+      ((contDiff_mixedWeight h k A s).of_le (by simp)) x
+  simp only [Function.comp_def, ContinuousLinearMap.smulRight_apply,
+    ContinuousLinearMap.id_apply] at hs
+  rw [hs, coordinateDeriv_mixedWeight h k A s α hα hA]
+
 /-- Mixed coordinate derivatives of a multilinear interpolant on an open cell. Each
 coordinate is differentiated at most once; its corner weight is replaced by its signed
 slope, and all other coordinate weights remain unchanged. -/
@@ -191,21 +207,13 @@ theorem coordinateDeriv_interp (h : ℝ) (v : (Fin n → ℤ) → E) (k : Fin n 
             if i ∈ s then x i / h - k i else 1 - (x i / h - k i)) •
           v (k + latticeIndicator s) := by
   rw [((eventuallyEq_interpCellPolynomial h v k hx).coordinateDeriv α).eq_of_nhds]
-  have hp : interpCellPolynomial h v k =
-      ∑ s : Finset (Fin n), fun y ↦ mixedWeight h k ∅ s y • v (k + latticeIndicator s) := by
-    ext y
-    simp [interpCellPolynomial_def, mixedWeight_empty]
-  rw [hp, coordinateDeriv_sum α (f := fun s y ↦
+  rw [interpCellPolynomial_eq_sum_mixedWeight, coordinateDeriv_sum α (f := fun s y ↦
     mixedWeight h k ∅ s y • v (k + latticeIndicator s)) (fun s _ ↦
     ((contDiff_mixedWeight h k ∅ s).smul contDiff_const).of_le (by simp))]
   simp only [Finset.sum_apply]
   apply Finset.sum_congr rfl
   intro s _
-  have hs := (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ)
-    (v (k + latticeIndicator s))).coordinateDeriv_comp_left α
-    ((contDiff_mixedWeight h k ∅ s).of_le (by simp)) x
-  simpa only [Function.comp_def, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
-    coordinateDeriv_mixedWeight h k ∅ s α hα (by simp), Finset.union_empty,
-    mixedWeight] using hs
+  rw [coordinateDeriv_mixedWeight_smul h k ∅ s α hα (by simp), Finset.union_empty]
+  rfl
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid
