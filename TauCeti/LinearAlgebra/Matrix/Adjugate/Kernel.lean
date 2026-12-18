@@ -79,6 +79,7 @@ theorem exists_adjugate_col_mem_ker_ne_zero {M : Matrix n n K}
     omega
   refine ⟨k, hk, ?_⟩
   have hmul := congrArg (fun N : Matrix n n K => N.col k) (mul_adjugate M)
-  simpa [col_mul_eq_mulVec_col, hdet, Matrix.col_apply'] using hmul
+  rw [col_mul_eq_mulVec_col] at hmul
+  simpa [hdet, Matrix.col_apply'] using hmul
 
 end Matrix
