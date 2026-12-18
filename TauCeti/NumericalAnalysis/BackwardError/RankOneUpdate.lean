@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.BackwardError.InnerProduct
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Abs
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Rounding errors in rank-one updates and reflectors
@@ -166,47 +167,6 @@ theorem norm_sub_le (h : IsComputedRankOneUpdate rnd u a b x y)
 
 end IsComputedRankOneUpdate
 
-/-- The exact part of the reflector bound: for `vᵀ v = 2` and `|v' - v| ≤ η |v|` with `η ≥ 0`,
-`‖v'‖₂² ≤ 2 (1 + η)²`, and the exact updates `x - (v'ᵀ x) v'` and `x - (vᵀ x) v` differ by at
-most `2 η (2 + η) ‖x‖₂`. -/
-private theorem norm_sub_reflection_exact_le {η : ℝ} {v v' x : Fin m → ℝ} (hv : v ⬝ᵥ v = 2)
-    (hv' : ∀ i, |v' i - v i| ≤ η * |v i|) (hη : 0 ≤ η) :
-    ‖WithLp.toLp 2 v'‖ * ‖WithLp.toLp 2 v'‖ ≤ 2 * (1 + η) ^ 2 ∧
-      ‖WithLp.toLp 2 ((x - (v' ⬝ᵥ x) • v') - (x - (v ⬝ᵥ x) • v))‖ ≤
-        2 * η * (2 + η) * ‖WithLp.toLp 2 x‖ := by
-  set X := ‖WithLp.toLp 2 x‖
-  set N := ‖WithLp.toLp 2 v‖
-  have hN : N ^ 2 = 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, ← hv, dotProduct]
-    simp [sq]
-  -- `‖v' - v‖₂ ≤ η ‖v‖₂` and `‖v'‖₂ ≤ (1 + η) ‖v‖₂`.
-  have hd : ‖WithLp.toLp 2 (v' - v)‖ ≤ η * N := by
-    have : ‖WithLp.toLp 2 (v' - v)‖ ≤ ‖WithLp.toLp 2 (η • |v|)‖ :=
-      EuclideanSpace.norm_toLp_le_of_abs_le fun i ↦ by simpa [abs_mul, abs_of_nonneg hη] using hv' i
-    rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg hη, EuclideanSpace.norm_toLp_abs] at this
-    exact this
-  have hv'N : ‖WithLp.toLp 2 v'‖ ≤ (1 + η) * N := by
-    have := norm_add_le (WithLp.toLp 2 (v' - v)) (WithLp.toLp 2 v)
-    rw [← WithLp.toLp_add, sub_add_cancel] at this
-    linarith
-  refine ⟨by nlinarith [norm_nonneg (WithLp.toLp 2 v'), norm_nonneg (WithLp.toLp 2 v)], ?_⟩
-  have heq : (x - (v' ⬝ᵥ x) • v') - (x - (v ⬝ᵥ x) • v) =
-      -((v ⬝ᵥ x) • (v' - v) + ((v' - v) ⬝ᵥ x) • v') := by
-    rw [sub_dotProduct, smul_sub, sub_smul]
-    abel
-  rw [heq, WithLp.toLp_neg, norm_neg, WithLp.toLp_add, WithLp.toLp_smul, WithLp.toLp_smul]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-  calc _ ≤ N * X * (η * N) + η * N * X * ((1 + η) * N) :=
-        add_le_add
-          (mul_le_mul (EuclideanSpace.abs_dotProduct_le_norm_toLp_mul v x) hd (norm_nonneg _)
-            (by positivity))
-          (mul_le_mul ((EuclideanSpace.abs_dotProduct_le_norm_toLp_mul (v' - v) x).trans
-              (mul_le_mul_of_nonneg_right hd (by positivity)))
-            hv'N (norm_nonneg _) (by positivity))
-    _ = η * (2 + η) * X * N ^ 2 := by ring
-    _ = 2 * η * (2 + η) * X := by rw [hN]; ring
-
 /-- **A reflector applied with a computed vector.** Let `P = I - v vᵀ` be the reflector in `v`,
 normalised by `vᵀ v = 2`, and let `v'` satisfy `|v' - v| ≤ η |v|` entrywise. If `y` is a computed
 rank-one update `(I - v' v'ᵀ) x` and `(m + 2) u < 1`, then
@@ -231,7 +191,13 @@ theorem IsComputedRankOneUpdate.norm_sub_reflection_mulVec_le {η : ℝ} {v v' x
     by_contra! hη
     have := (abs_nonneg _).trans (hv' i₀)
     nlinarith [abs_pos.2 hi₀]
-  obtain ⟨hsq, hexact⟩ := norm_sub_reflection_exact_le (x := x) hv hv' hη
+  have hN : ‖WithLp.toLp 2 v‖ ^ 2 = 2 := by
+    rw [← EuclideanSpace.dotProduct_ofLp_self, WithLp.ofLp_toLp, hv]
+  have hsq : ‖WithLp.toLp 2 v'‖ * ‖WithLp.toLp 2 v'‖ ≤ 2 * (1 + η) ^ 2 := by
+    nlinarith [EuclideanSpace.norm_toLp_le_of_abs_sub_le hη hv', norm_nonneg (WithLp.toLp 2 v'),
+      norm_nonneg (WithLp.toLp 2 v)]
+  have hexact := EuclideanSpace.norm_toLp_sub_dotProduct_smul_sub_le hη hv' x
+  rw [hN] at hexact
   -- Split `y - P x` into the rounding error of the update with `v'` and the exact difference.
   have := norm_add_le (WithLp.toLp 2 (y - (x - (v' ⬝ᵥ x) • v')))
     (WithLp.toLp 2 ((x - (v' ⬝ᵥ x) • v') - (x - (v ⬝ᵥ x) • v)))
