@@ -207,12 +207,13 @@ theorem sizeUpTo_add_sub_le (c : Composition n) {a b : ℕ} (hab : a ≤ b) (hb 
   have h := c.sizeUpTo_add_le (i := a) (j := b - a) (by omega)
   rwa [Nat.add_sub_cancel' hab] at h
 
+/-- Every block is nonempty, so the first `b` blocks have total size at least `b`. -/
+theorem le_sizeUpTo (c : Composition n) {b : ℕ} (hb : b ≤ c.length) : b ≤ c.sizeUpTo b := by
+  simpa using c.sizeUpTo_add_le (i := 0) (j := b) (by omega)
+
 /-- The block index of a position is at most the position, since every earlier block is nonempty. -/
-theorem val_index_le (c : Composition n) (x : Fin n) : (c.index x : ℕ) ≤ x := by
-  have h₁ := c.sizeUpTo_add_le (i := 0) (j := c.index x) (by omega)
-  have h₂ := c.sizeUpTo_index_le x
-  rw [sizeUpTo_zero, zero_add] at h₁
-  omega
+theorem val_index_le (c : Composition n) (x : Fin n) : (c.index x : ℕ) ≤ x :=
+  (c.le_sizeUpTo (c.index x).isLt.le).trans (c.sizeUpTo_index_le x)
 
 /-- The `k`-th boundary of a composition is the total size of its first `k` blocks. -/
 @[simp]
