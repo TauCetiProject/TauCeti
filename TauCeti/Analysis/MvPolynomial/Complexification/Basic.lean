@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Basic.Complex.Basic
 
 /-!
@@ -15,7 +17,10 @@ This file collects the basic algebra of the complexification `p.map Complex.ofRe
 polynomial `p`. At real points it takes the real values of `p` (`MvPolynomial.eval_map_ofReal`),
 also on a real line at a complex parameter with zero imaginary part
 (`MvPolynomial.eval_map_ofReal_add_smul_of_im_eq_zero`), and it commutes with complex
-conjugation (`MvPolynomial.eval_map_ofReal_conj`).
+conjugation (`MvPolynomial.eval_map_ofReal_conj`). Conversely, a complex polynomial is a
+complexification exactly when it takes real values at real points
+(`MvPolynomial.exists_map_ofReal_eq_iff`): a complex polynomial is determined by its values on the
+real points, which form a box with infinite sides.
 -/
 
 public section
@@ -48,5 +53,33 @@ theorem eval_map_ofReal_conj (p : MvPolynomial σ ℝ) (v : σ → ℂ) :
   congr 1
   ext r
   simp
+
+/-- A complex polynomial is the complexification of a real polynomial exactly when it takes real
+values at real points. -/
+theorem exists_map_ofReal_eq_iff {q : MvPolynomial σ ℂ} :
+    (∃ p : MvPolynomial σ ℝ, p.map Complex.ofRealHom = q) ↔
+      ∀ x : σ → ℝ, (starRingEnd ℂ) (eval (fun j ↦ (x j : ℂ)) q) = eval (fun j ↦ (x j : ℂ)) q := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨p, rfl⟩ x
+    rw [eval_map_ofReal, Complex.conj_ofReal]
+  -- `q` and its conjugate agree at the real points, hence everywhere, so the coefficients of `q`
+  -- are real.
+  have hconj : map (starRingEnd ℂ) q = q := by
+    refine funext_set (fun _ ↦ Set.range ((↑) : ℝ → ℂ))
+      (fun _ ↦ Set.infinite_range_of_injective Complex.ofReal_injective) fun x hx ↦ ?_
+    choose y hy using Set.mem_univ_pi.1 hx
+    obtain rfl : x = fun j ↦ (y j : ℂ) := by
+      funext j
+      exact (hy j).symm
+    rw [eval_map, ← h y, eval₂_comp]
+    refine congrArg (fun g ↦ eval₂ _ g q) ?_
+    funext j
+    simp
+  refine mem_range_map_iff_coeffs_subset.2 fun a ha ↦ ?_
+  obtain ⟨n, -, rfl⟩ := mem_coeffs_iff.1 ha
+  have := congrArg (fun f ↦ f.coeff n) hconj
+  rw [coeff_map] at this
+  obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.1 this
+  exact ⟨r, hr.symm⟩
 
 end MvPolynomial
