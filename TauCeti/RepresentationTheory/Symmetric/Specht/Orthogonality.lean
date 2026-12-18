@@ -378,7 +378,7 @@ This is `TauCeti.sum_finrank_spechtModule_mul_spechtChar` at the identity. -/
 theorem sum_finrank_spechtModule_sq (n : ℕ) :
     ∑ μ : n.Partition, finrank R (spechtModule (R := R) μ) ^ 2 = n ! := by
   have h := sum_finrank_spechtModule_mul_spechtChar (R := R) (n := n) 1
-  rw [if_pos rfl] at h
+  rw [ite_eq_left rfl] at h
   apply Nat.cast_injective (R := ℤ)
   rw [Nat.cast_sum, ← h]
   exact Finset.sum_congr rfl fun μ _ ↦ by
