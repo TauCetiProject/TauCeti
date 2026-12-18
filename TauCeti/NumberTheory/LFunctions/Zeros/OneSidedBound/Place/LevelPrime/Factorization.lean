@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.DedekindDomain.Factorization

@@ -47,6 +47,10 @@ forcing `y = 0`.
   degree (`TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_le_intAddMulOrder_of_dvd`).
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_inj`: for `n ≥ 2`, the orders
   `ℤ + f 𝓞 K` are pairwise distinct.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.mem_intAddMulOrder_iff_exists_of_forall_exists`,
+  `TauCeti.GlobalNumberFields.NumberFieldOrder.toSubmodule_intAddMulOrder_eq_span_of_forall_exists`,
+  `TauCeti.GlobalNumberFields.NumberFieldOrder.intAddMulOrder_eq_adjoin_of_forall_exists`: if
+  `𝓞 K = ℤ + ℤ θ`, as in a quadratic field, then `ℤ + f 𝓞 K = ℤ + ℤ · f θ = ℤ[f θ]`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.map_mem_intAddMulOrder_iff`: an isomorphism of
   number fields `K ≃+* L` carries `ℤ + f 𝓞 K` onto `ℤ + f 𝓞 L`; conversely, for `n ≥ 2`, it
   carries `ℤ + f 𝓞 K` onto `ℤ + g 𝓞 L` only if `f = g`
@@ -306,6 +310,48 @@ theorem intAddMulOrder_inj (hK : 1 < Module.finrank ℚ K) {f g : ℕ} [NeZero f
   have hindex := congrArg index h
   rwa [index_intAddMulOrder, index_intAddMulOrder,
     Nat.pow_left_inj (by omega)] at hindex
+
+section Generator
+
+/-! ### Rings of integers of the form `ℤ + ℤ θ` -/
+
+variable {f} {θ : 𝓞 K} (hθ : ∀ y : 𝓞 K, ∃ m n : ℤ, y = m + n * θ)
+include hθ
+
+/-- **`ℤ + f 𝓞 K = ℤ + ℤ · f θ`.** If every algebraic integer of `K` is `m + n θ` with
+`m, n ∈ ℤ`, as in a quadratic field, then the elements of `ℤ + f 𝓞 K` are the `a + b f θ` with
+`a, b ∈ ℤ`. -/
+theorem mem_intAddMulOrder_iff_exists_of_forall_exists {x : K} :
+    x ∈ (intAddMulOrder K f).toSubalgebra ↔ ∃ a b : ℤ, x = a + b * (f * (θ : K)) := by
+  rw [mem_intAddMulOrder]
+  constructor
+  · rintro ⟨a, y, rfl⟩
+    obtain ⟨m, n, rfl⟩ := hθ y
+    exact ⟨a + f * m, n, by simp; ring⟩
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨a, b * θ, by simp; ring⟩
+
+/-- **`ℤ + f 𝓞 K = ℤ + ℤ · f θ`** as `ℤ`-modules, when every algebraic integer of `K` is
+`m + n θ` with `m, n ∈ ℤ`. -/
+theorem toSubmodule_intAddMulOrder_eq_span_of_forall_exists :
+    Subalgebra.toSubmodule (intAddMulOrder K f).toSubalgebra =
+      Submodule.span ℤ {1, (f : K) * θ} := by
+  ext x
+  rw [Subalgebra.mem_toSubmodule, mem_intAddMulOrder_iff_exists_of_forall_exists hθ,
+    Submodule.mem_span_pair]
+  simp only [zsmul_eq_mul, mul_one, eq_comm]
+
+/-- **`ℤ + f 𝓞 K = ℤ[f θ]`** when every algebraic integer of `K` is `m + n θ` with
+`m, n ∈ ℤ`. -/
+theorem intAddMulOrder_eq_adjoin_of_forall_exists :
+    (intAddMulOrder K f).toSubalgebra = Algebra.adjoin ℤ {(f : K) * θ} := by
+  refine le_antisymm (fun x hx ↦ ?_) (Algebra.adjoin_le (Set.singleton_subset_iff.mpr
+    ((mem_intAddMulOrder_iff_exists_of_forall_exists hθ).mpr ⟨0, 1, by simp⟩)))
+  obtain ⟨a, b, rfl⟩ := (mem_intAddMulOrder_iff_exists_of_forall_exists hθ).mp hx
+  exact add_mem (intCast_mem _ a)
+    (mul_mem (intCast_mem _ b) (Algebra.self_mem_adjoin_singleton _ _))
+
+end Generator
 
 section Map
 
