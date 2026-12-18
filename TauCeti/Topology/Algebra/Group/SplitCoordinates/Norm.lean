@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Growth
 /-!
 # Quantitative bounds in split coordinates
 
-On a compact set of representatives, left translation changes the
+Right translation by an element of a compact set changes the
 coordinates by at most a constant times the displacement. Conversely,
 a coordinate difference controls the relative group displacement.
 
@@ -82,17 +82,17 @@ theorem exists_iterate_div_mem_of_abs_coord_sub_lt {K U : Set G} (hK : IsCompact
       ∀ j < k, D^[j] (y / x) ∈ U := by
   obtain ⟨M, hM, hdiv⟩ := C.exists_norm_coord_div_le hK
   obtain ⟨δ, hδ, hball⟩ := C.exists_coord_ball hU
-  obtain ⟨b, hb⟩ := (finite_range C.scale).bddAbove
+  obtain ⟨b, hb⟩ := (finite_range (fun i ↦ |C.scale i|)).bddAbove
   obtain ⟨q, hq⟩ := exists_nat_gt (max 1 (max b (M / δ)))
   rw [max_lt_iff, max_lt_iff] at hq
   have hq1 : 1 < q := by exact_mod_cast hq.1
-  have hscale (i : ι) : C.scale i ≤ (q : ℝ) := (hb (mem_range_self i)).trans hq.2.1.le
+  have hscale (i : ι) : |C.scale i| ≤ (q : ℝ) := (hb (mem_range_self i)).trans hq.2.1.le
   have hMq : M < δ * q := by rw [mul_comm]; exact (div_lt_iff₀ hδ).mp hq.2.2
   refine ⟨q, hq1, fun x hx y k hxy j hj ↦ hball _ ?_⟩
   have hnorm : ‖C.coord y - C.coord x‖ ≤ ((q : ℝ) ^ k)⁻¹ := by
     rw [pi_norm_le_iff_of_nonneg (by positivity)]
     exact fun i ↦ (hxy i).le
-  refine (C.norm_iterate_le (by positivity) hscale _ _).trans_lt ?_
+  refine (C.norm_coord_iterate_le (by positivity) hscale _ _).trans_lt ?_
   have hpow : (q : ℝ) ^ (j + 1) ≤ (q : ℝ) ^ k := pow_le_pow_right₀ hq.1.le hj
   calc
     _ ≤ (q : ℝ) ^ j * (M * ((q : ℝ) ^ k)⁻¹) :=

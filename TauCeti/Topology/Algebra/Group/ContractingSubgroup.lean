@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Growth
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Contraction groups of continuous automorphisms
 
 The contraction group of `D` consists of the elements whose forward
-orbits converge to the identity. In split coordinates, it is the common
-zero set of the neutral and expanding coordinates.
+orbits converge to the identity.
 
 ## References
 
@@ -48,11 +46,6 @@ def contractingSubgroup (D : G ≃ₜ* G) : Subgroup G where
     g ∈ contractingSubgroup D ↔ Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) :=
   Iff.rfl
 
-theorem mem_contractingSubgroup_conj_iff (s g : G) :
-    g ∈ contractingSubgroup (conj s) ↔
-      Tendsto (fun n : ℕ ↦ s ^ n * g * (s ^ n)⁻¹) atTop (𝓝 1) := by
-  simp only [mem_contractingSubgroup, iterate_conj]
-
 /-- An automorphism preserves membership in its contraction group. -/
 theorem map_mem_contractingSubgroup_iff (D : G ≃ₜ* G) (g : G) :
     D g ∈ contractingSubgroup D ↔ g ∈ contractingSubgroup D := by
@@ -66,20 +59,5 @@ theorem mem_normalizer_contractingSubgroup (s : G) :
   intro g
   rw [← conj_apply]
   exact (map_mem_contractingSubgroup_iff (conj s) g).symm
-
-variable {E ι : Type*} [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι] {D : G ≃ₜ* G}
-  (C : SplitCoordinates D E ι)
-
-include C in
-/-- Split contraction groups are closed. -/
-theorem isClosed_contractingSubgroup : IsClosed (contractingSubgroup D : Set G) := by
-  have he : (contractingSubgroup D : Set G) =
-      ⋂ i : ι, ⋂ (_ : 1 ≤ C.scale i), {g | C.coord g i = 0} := by
-    ext g
-    simp only [SetLike.mem_coe, mem_contractingSubgroup, mem_iInter, mem_ofPred_eq]
-    exact C.tendsto_iterate_nhds_one_iff_coord_eq_zero g
-  rw [he]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
-    isClosed_eq ((continuous_apply i).comp C.continuous_coord) continuous_const
 
 end TauCeti

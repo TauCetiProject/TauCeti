@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Normed.Algebra.Basic
 # Real split coordinates for an automorphism of a linear group
 
 Embed the group in a normed algebra with finitely many real coordinates.
-The automorphism scales displacements in these coordinates by positive
+The automorphism scales displacements in these coordinates by nonzero
 factors. We define the displacement coordinates and the coordinates for
 the inverse automorphism. The formula for iterates gives the powers of
 the scales. Each identity neighborhood contains a coordinate ball.
@@ -45,12 +45,32 @@ structure SplitCoordinates (D : G ≃ₜ* G) (E ι : Type*) [NormedRing E] [Norm
   e : E ≃L[ℝ] (ι → ℝ)
   /-- The scale of each coordinate. -/
   scale : ι → ℝ
-  /-- Each scale is positive. -/
-  scale_pos : ∀ i, 0 < scale i
+  /-- Each scale is nonzero. -/
+  scale_ne : ∀ i, scale i ≠ 0
+  /-- Fix the scale on coordinates that vanish on every displacement. -/
+  scale_eq_one : ∀ i, (∀ g : G, e (ρ g - 1) i = 0) → scale i = 1
   /-- The displacement coordinates diagonalize the automorphism. -/
   diagonal : ∀ (g : G) (i : ι), e (ρ (D g) - 1) i = scale i * e (ρ g - 1) i
 
 namespace SplitCoordinates
+
+/-- The representation and coordinates determine all scales, including unused ones. -/
+@[ext] theorem ext {C B : SplitCoordinates D E ι} (hρ : C.ρ = B.ρ) (he : C.e = B.e) :
+    C = B := by
+  obtain ⟨ρ, _, e, s, _, hz, hd⟩ := C
+  obtain ⟨σ, _, f, t, _, hu, hf⟩ := B
+  dsimp only at hρ he
+  subst σ
+  subst f
+  have h : s = t := by
+    funext i
+    by_cases h0 : ∀ g : G, e (ρ g - 1) i = 0
+    · exact (hz i h0).trans (hu i h0).symm
+    push Not at h0
+    obtain ⟨g, hg⟩ := h0
+    exact mul_right_cancel₀ hg ((hd g i).symm.trans (hf g i))
+  subst t
+  rfl
 
 variable (C : SplitCoordinates D E ι)
 
@@ -73,11 +93,12 @@ noncomputable def symm : SplitCoordinates D.symm E ι where
   embedding := C.embedding
   e := C.e
   scale i := (C.scale i)⁻¹
-  scale_pos i := inv_pos.mpr (C.scale_pos i)
+  scale_ne i := inv_ne_zero (C.scale_ne i)
+  scale_eq_one i h := by rw [C.scale_eq_one i h, inv_one]
   diagonal g i := by
     have h := C.diagonal (D.symm g) i
     rw [D.apply_symm_apply] at h
-    rw [h, inv_mul_cancel_left₀ (C.scale_pos i).ne']
+    rw [h, inv_mul_cancel_left₀ (C.scale_ne i)]
 
 @[simp] theorem symm_ρ : C.symm.ρ = C.ρ := (rfl)
 
@@ -89,13 +110,15 @@ noncomputable def symm : SplitCoordinates D.symm E ι where
   funext g
   rw [coord_apply, coord_apply, symm_e, symm_ρ]
 
-theorem coord_iterate (n : ℕ) (g : G) (i : ι) :
+@[simp] theorem coord_map (g : G) (i : ι) :
+    C.coord (D g) i = C.scale i * C.coord g i := C.diagonal g i
+
+@[simp] theorem coord_iterate (n : ℕ) (g : G) (i : ι) :
     C.coord (D^[n] g) i = C.scale i ^ n * C.coord g i := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', pow_succ', mul_assoc, ← ih]
-    exact C.diagonal _ _
+    rw [Function.iterate_succ_apply', C.coord_map, ih, pow_succ', mul_assoc]
 
 /-- A small coordinate ball lies in any prescribed identity neighborhood. -/
 theorem exists_coord_ball {U : Set G} (hU : U ∈ 𝓝 1) :

@@ -130,7 +130,7 @@ theorem scalar_sub (i : ι) (x y : X) :
   simp [scalar]
 
 /-- The scalar coordinates control every displacement up to the mesh depth. -/
-theorem exists_scalar_mesh [ContinuousInv G] :
+theorem exists_iterate_div_lift_mem_of_abs_scalar_sub_lt [ContinuousInv G] :
     ∃ q : ℕ, 1 < q ∧ ∀ x y : X, ∀ k : ℕ,
       (∀ i, |C.scalar L i y - C.scalar L i x| < ((q : ℝ) ^ k)⁻¹) →
       ∀ j < k, D^[j] (L.lift y / L.lift x) ∈ L.U := by
