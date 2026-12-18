@@ -16,6 +16,13 @@ coefficient, and nonpositive values on the allowed inner products of distinct po
 the size of every spherical code. This is the linear programming bound of Delsarte, Goethals
 and Seidel, *Spherical codes and designs* (1977).
 See also Henry Cohn, *Packing, coding, and ground states*, Lecture 4, Theorem 4.1.
+
+For a code attaining the bound, `IsSphericalCode.eval_eq_zero_of_card_eq` shows that
+the inner products of distinct points are roots of the polynomial. In each positive degree
+with positive coefficient in the expansion, the zonal sum over the code vanishes at every
+unit vector, even one outside the code. More generally,
+`eval_eq_zero_of_offDiag_nonpos_of_card_eq` only requires nonpositivity at the inner
+products of distinct points of the given set of unit vectors.
 -/
 
 public section
@@ -48,6 +55,63 @@ theorem IsSphericalCode.card_le_eval_one_div (hS : IsSphericalCode S s)
     hc).trans (hS.sum_sum_inner_le (f := fun t ↦ h.eval t) hneg)
   apply le_of_mul_le_mul_left _ (Nat.cast_pos.mpr hne.card_pos : (0 : ℝ) < S.card)
   linear_combination hle
+
+/-- Let `S` be a finite set of unit vectors and let `h` have a zonal expansion through
+degree `d` with nonnegative coefficients in positive degrees. Suppose `h` is nonpositive
+at the inner products of distinct points of `S`. If `S` has `h(1) / c 0` points, then
+`h` vanishes at all these inner products and the zonal sum at every unit axis vanishes
+in each degree `1 ≤ k ≤ d` with `c k > 0`. -/
+theorem eval_eq_zero_of_offDiag_nonpos_of_card_eq (hunit : ∀ x ∈ S, ‖x‖ = 1)
+    (hh : h = ∑ k ∈ range (d + 1), C (c k) * zonalPolynomial n k)
+    (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k)
+    (hneg : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → h.eval ⟪x, y⟫_ℝ ≤ 0)
+    (hcard : (S.card : ℝ) = h.eval 1 / c 0) :
+    (∀ x ∈ S, ∀ y ∈ S, x ≠ y → h.eval ⟪x, y⟫_ℝ = 0) ∧
+      ∀ k, 1 ≤ k → k ≤ d → 0 < c k → ∀ z : EuclideanSpace ℝ (Fin n), ‖z‖ = 1 →
+        ∑ y ∈ S, (zonalPolynomial n k).eval ⟪z, y⟫_ℝ = 0 := by
+  -- The diagonal contribution cancels the degree-zero term.
+  have hdiag : ∑ p ∈ S.diag, h.eval ⟪p.1, p.2⟫_ℝ = c 0 * (S.card : ℝ) ^ 2 := by
+    rw [sum_diag, sum_eq_card_nsmul (b := h.eval 1) (fun x hx ↦ by simp [hunit x hx]),
+      nsmul_eq_mul]
+    by_cases hc0 : c 0 = 0
+    · simp [hcard, hc0]
+    · rw [hcard]
+      field_simp
+  have heq := sum_sum_eval_eq_of_zonalPolynomial (S := S) hh
+  have hsub : S.diag ⊆ S ×ˢ S := by grind
+  rw [← sum_product', ← sum_sdiff hsub, product_sdiff_diag, hdiag, add_left_inj] at heq
+  -- The remaining sums have opposite signs, so both vanish term by term.
+  have hoff (p) (hp : p ∈ S.offDiag) : h.eval ⟪p.1, p.2⟫_ℝ ≤ 0 := by
+    obtain ⟨hx, hy, hxy⟩ := mem_offDiag.mp hp
+    exact hneg _ hx _ hy hxy
+  have hdeg := mul_sum_sum_zonalPolynomial_nonneg hunit hc
+  have hzero := le_antisymm (sum_nonpos hoff) ((sum_nonneg hdeg).trans_eq heq.symm)
+  constructor
+  · exact fun x hx y hy hxy ↦ (sum_eq_zero_iff_of_nonpos hoff).mp hzero (x, y)
+      (mem_offDiag.mpr ⟨hx, hy, hxy⟩)
+  · intro k hk hkd hck z hz
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.one_le_iff_ne_zero.mp hk)
+    have hj := (sum_eq_zero_iff_of_nonneg hdeg).mp (heq.symm.trans hzero) j
+      (mem_range.mpr (Nat.add_one_le_iff.mp hkd))
+    exact sum_zonalPolynomial_eq_zero_of_sum_sum_eq_zero hunit
+      ((mul_eq_zero_iff_left hck.ne').mp hj) hz
+
+/-- **Equality in the linear programming bound.** Let `h` have a zonal expansion through
+degree `d` with coefficients `c k` nonnegative for `1 ≤ k ≤ d`, and suppose `h ≤ 0` on
+`[-1, s]`. If a spherical code with bound `s` has `h(1) / c 0` points, then `h` vanishes
+at all inner products of distinct code points. In every degree `1 ≤ k ≤ d` with `c k > 0`,
+the zonal sum over the code vanishes at every unit axis. The equality statement requires
+no sign assumption on `c 0`. -/
+theorem IsSphericalCode.eval_eq_zero_of_card_eq (hS : IsSphericalCode S s)
+    (hh : h = ∑ k ∈ range (d + 1), C (c k) * zonalPolynomial n k)
+    (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k)
+    (hneg : ∀ t ∈ Set.Icc (-1 : ℝ) s, h.eval t ≤ 0)
+    (hcard : (S.card : ℝ) = h.eval 1 / c 0) :
+    (∀ x ∈ S, ∀ y ∈ S, x ≠ y → h.eval ⟪x, y⟫_ℝ = 0) ∧
+      ∀ k, 1 ≤ k → k ≤ d → 0 < c k → ∀ z : EuclideanSpace ℝ (Fin n), ‖z‖ = 1 →
+        ∑ y ∈ S, (zonalPolynomial n k).eval ⟪z, y⟫_ℝ = 0 :=
+  eval_eq_zero_of_offDiag_nonpos_of_card_eq (fun _ ↦ hS.norm_eq_one) hh hc
+    (fun _ hx _ hy hxy ↦ hneg _ (hS.inner_mem_Icc hx hy hxy)) hcard
 
 /-- For a code with bound at most `1 / 2`, a zonal expansion of
 `(t + 1) g(t)² (t - 1 / 2)` with nonnegative coefficients and positive constant

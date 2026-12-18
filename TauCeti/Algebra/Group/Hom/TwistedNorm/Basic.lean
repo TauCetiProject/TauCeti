@@ -40,6 +40,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
 * `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
+* `MonoidHom.twistedNorm_mul_mul_inv_of_apply_eq_self`: conjugation by an element fixed by `τ`
+  commutes with the twisted norm.
 * `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
 * `MonoidHom.iterate_conj_comp_apply`: the iterates of the inner twist `v ↦ c * τ v * c⁻¹` are
   `v ↦ twistedNorm τ n c * τ^[n] v * (twistedNorm τ n c)⁻¹`.
@@ -158,6 +160,12 @@ theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n :
   | succ n ih =>
     simp only [twistedNorm_succ, ih, Function.iterate_succ_apply', map_mul, map_inv]
     simp [mul_assoc]
+
+/-- Conjugation by an element fixed by `τ` commutes with the twisted norm for `τ`. -/
+theorem twistedNorm_mul_mul_inv_of_apply_eq_self {G : Type*} [Group G] (τ : G →* G) {y : G}
+    (hy : τ y = y) (n : ℕ) (δ : G) :
+    τ.twistedNorm n (y * δ * y⁻¹) = y * τ.twistedNorm n δ * y⁻¹ := by
+  simpa only [hy, Function.iterate_fixed hy] using twistedNorm_mul_mul_inv_apply τ n y δ
 
 /-- The twisted norm of the left Lang defect `x⁻¹ * τ x` telescopes to the defect for `τ^[n]`. -/
 @[simp] theorem twistedNorm_inv_mul_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (x : G) :
