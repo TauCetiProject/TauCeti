@@ -97,7 +97,7 @@ theorem _root_.Subring.exists_eq_of_directed_of_iSup_eq {ι : Type*} (V : Subrin
     (hfg : ∃ s : Finset K, (s : Set K) ⊆ V ∧ B ≤ Subring.closure ((R i₀ : Set K) ∪ (s : Set K)))
     (hloc : ∀ x ∈ V, ∃ b ∈ B, ∃ t : V, (t : K) ∈ B ∧ IsUnit t ∧ x = b / t) :
     ∃ n, R n = V := by
-  letI : Nonempty ι := ⟨i₀⟩
+  have : Nonempty ι := ⟨i₀⟩
   obtain ⟨s, hsV, hsB⟩ := hfg
   obtain ⟨j, hj⟩ := Subring.exists_forall_mem_of_directed hdir
     (fun g : ↥s ↦ ⟨g.val, hsup.symm ▸ hsV g.property⟩)
