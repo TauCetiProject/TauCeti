@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.HomogeneousRelations
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Relations
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPolynomial.Relations
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
