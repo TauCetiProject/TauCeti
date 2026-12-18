@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 public import TauCeti.RingTheory.Kaehler.Hypersurface
 public import TauCeti.RingTheory.Regular.RegularSequence
 
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
@@ -34,14 +33,6 @@ open MvPolynomial RingTheory.Sequence
 namespace Ideal
 
 variable {A : Type*} [CommRing A] (S : Type*) [CommRing S]
-
-/-- The maximal minors of the scalar matrix `c • 1` generate the principal ideal `(c ^ m)`. -/
-private theorem minorsIdeal_range_smul_one {R : Type*} [CommRing R] (m : ℕ) (c : R) :
-    (LinearMap.range (c • 1 : Matrix (Fin m) (Fin m) R).mulVecLin).minorsIdeal m =
-      span {c ^ m} := by
-  nontriviality R
-  simpa [Matrix.det_mulVecLin, Matrix.det_smul] using
-    LinearMap.minorsIdeal_range_finrank_eq_span_det (c • 1 : Matrix (Fin m) (Fin m) R).mulVecLin
 
 /-- On the blowup chart of the first generator of a weakly regular sequence of length `m + 1`,
 the zeroth Fitting ideal of the relative differentials is the `m`-th power of the extension of
@@ -71,7 +62,7 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow
         (Fin (Fintype.card (Fin m) - 0) → Fin m) ↦ (M.submatrix rc.1 rc.2).det) =
       span {C a ^ m} := by
     rw [← Matrix.minorsIdeal_range_eq_span_det_submatrix, hM]
-    simpa using minorsIdeal_range_smul_one m (C a : MvPolynomial (Fin m) A)
+    simpa using Matrix.minorsIdeal_range_smul_one (ι := Fin m) (C a : MvPolynomial (Fin m) A)
   have hFitting : TauCeti.fittingIdeal (MvPolynomial (Fin m) A ⧸ span (Set.range f))
       Ω[(MvPolynomial (Fin m) A ⧸ span (Set.range f))⁄A] 0 =
       span {Quotient.mk (span (Set.range f)) (C a ^ m)} := by
