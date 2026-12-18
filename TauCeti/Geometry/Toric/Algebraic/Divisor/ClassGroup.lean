@@ -167,7 +167,8 @@ theorem ClassGroup.congr_divisorClass {ι' : Type*} {w : ι' → N} (e : ι ≃ 
     (h : ∀ j, w (e j) = v j) (a : ι → ℤ) :
     ClassGroup.congr e h (divisorClass v a) = divisorClass w (a ∘ e.symm) := by
   simp only [ClassGroup.congr, divisorClass_apply, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply]
+  exact congrArg Submodule.Quotient.mk (funext fun j ↦ LinearMap.funLeft_apply _ _ _ _ j)
 
 /-- The inverse identification of class groups along an equivalence of index sets reindexes the
 coefficients of a divisor back along `e`. -/

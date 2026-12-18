@@ -277,8 +277,8 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
 @[to_additive /-- Reversing the finite order interchanges the arguments of a sum over
 increasing pairs. -/]
 theorem prod_prod_Ioi_rev {n : ℕ} {M : Type*} [CommMonoid M] (f : Fin n → Fin n → M) :
-    (∏ i, ∏ j ∈ Ioi i, f i j) = ∏ i, ∏ j ∈ Ioi i, f j.rev i.rev := by
-  rw [← Finset.prod_prod_Iio_eq_prod_prod_Ioi (fun i j ↦ f j.rev i.rev)]
+    (∏ i, ∏ j ∈ Ioi i, f i j) = ∏ i : Fin n, ∏ j ∈ Ioi i, f (Fin.rev j) i.rev := by
+  rw [← Finset.prod_prod_Iio_eq_prod_prod_Ioi (fun i j : Fin n ↦ f j.rev i.rev)]
   refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
   simp only [Fin.revPerm_apply, Fin.rev_rev]
   refine Finset.prod_nbij' Fin.rev Fin.rev
