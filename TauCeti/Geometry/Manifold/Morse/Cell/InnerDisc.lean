@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.Annulus
 import TauCeti.AlgebraicTopology.Disk.Annulus
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Extending a homotopy of small Morse discs to the characteristic maps
@@ -231,9 +232,7 @@ private theorem exists_homotopyRel_of_band (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (hreg : ∀ x, c - ε ≤ f x → f x ≤ c - ε * (d : ℝ) ^ 2 → mfderiv Iₘ 𝓘(ℝ) f x ≠ 0) :
     ∃ (r : C({x : M | f x ≤ c - ε * (d : ℝ) ^ 2}, {x : M | f x ≤ c - ε * (d : ℝ) ^ 2}))
       (_ : (ContinuousMap.id _).HomotopyRel r {x | f x.val ≤ c - ε}), ∀ x, f (r x).val ≤ c - ε := by
-  have hab : c - ε ≤ c - ε * (d : ℝ) ^ 2 := by
-    have := pow_le_one₀ d.property.1 d.property.2 (n := 2)
-    nlinarith
+  have hab := sub_le_sub_left (unitInterval.mul_coe_pow_mem_Icc d hε 2).2 c
   obtain ⟨r, -, ⟨R⟩⟩ := exists_sublevelDeformation hf hab hcompact hreg
   refine ⟨_, R.symm, fun x ↦ ?_⟩
   rw [ContinuousMap.comp_apply, coe_sublevelInclusion_apply]

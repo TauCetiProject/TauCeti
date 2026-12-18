@@ -56,6 +56,7 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
 * `TauCeti.Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one`:
   `2 ∤ fundamentalDiscriminant d ↔ d ≡ 1 (mod 4)` (`2` is unramified exactly then).
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_ne_zero`: it is nonzero for nonzero `d`.
+* `TauCeti.Multiquadratic.fundamentalDiscriminant_pos_iff`: it is positive exactly when `d` is.
 * `TauCeti.Multiquadratic.abs_le_abs_fundamentalDiscriminant`: `|d| ≤ |fundamentalDiscriminant d|`.
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_primeDiscriminantRadicand`: a prime discriminant
   is the fundamental discriminant of its own radicand.
@@ -134,6 +135,13 @@ theorem fundamentalDiscriminant_ne_zero {d : ℤ} (hd : d ≠ 0) :
   obtain ⟨c, hc, hcd⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
   rw [← hcd]
   exact mul_ne_zero (pow_ne_zero 2 (by rcases hc with rfl | rfl <;> norm_num)) hd
+
+/-- **The fundamental discriminant of `d` has the sign of `d`**: it is positive exactly when `d`
+is, being `d` or `4 * d`. -/
+@[simp] theorem fundamentalDiscriminant_pos_iff {d : ℤ} :
+    0 < fundamentalDiscriminant d ↔ 0 < d := by
+  rw [fundamentalDiscriminant_def]
+  split_ifs <;> omega
 
 /-- **The fundamental discriminant of a squarefree integer is a fundamental discriminant.** When
 `d ≡ 1 (mod 4)` the value is `d` itself (`≡ 1 (mod 4)`, squarefree); otherwise `d ≡ 2` or

@@ -119,11 +119,29 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {
         (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
       (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   rw [floerSobolevOperator_def]
   exact ker_jetOperator_comp_comp hRot hFv
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
       (DFunLike.congr_fun (endRotation_neg_comp_endRotation _ ζ.2))) _
+
+/-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
+end lift. -/
+theorem finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry H))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) v).ker] :
+    FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+        (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
+  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB]
+  infer_instance
 
 /-- **The index along the pre-glued plane is additive.** Let `H` be a jointly `C²` Hamiltonian of
 period one, and let `J` be `C¹` structures on the positive PSS plane which beyond the height
@@ -201,22 +219,17 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH hHs hJe hJ hT₀ hJeq
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
-  have hGG' : ∀ᵐ ζ ∂stripMeasure, (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
-      (endRotation (-Je ζ.2 (v ζ)) ζ.2) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _
-  have hG'G : ∀ᵐ ζ ∂stripMeasure, (endRotation (-Je ζ.2 (v ζ)) ζ.2).comp
-      (endRotation (Je ζ.2 (v ζ)) ζ.2) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun _ ↦ endRotation_neg_comp_endRotation _ _
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
   -- The rotation of the end lift is invertible, so rotating `D_v` keeps it Fredholm of the same
   -- index.
-  have hindv := index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G
-    (CylinderSobolev.H1 V).subtypeL
+  obtain ⟨hDv', hindv⟩ := isFredholm_and_index_jetOperator_endRotation_comp
+    (L := fun ζ ↦ Je ζ.2 (v ζ)) hRot hRot' hFv hDv
   -- The index additivity of the linear gluing at the end of the plane.
   obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq hM
-    hN hMG hNG hDu (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
+    hN hMG hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   obtain ⟨hFw, hind⟩ := hglue R hR _ hM' hM'B hcore hend
   rw [hindv] at hind
@@ -409,7 +422,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH hHs hJe hJ hT₀ hJeq
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB
   -- The kernels of the pieces, read as kernels of first-order operators, are finite-dimensional.
   have : FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
@@ -528,7 +542,8 @@ theorem exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq
               (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
                 ((0, ()), (ξ, ()))).1 : ConformalSobolev.H1 V univ cylindricalWeight) := by
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
-  obtain ⟨-, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv1 hvB
+  obtain ⟨-, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv1 hvB
   -- The kernel of `D_v` is the line spanned by the class `ξ` of the jet of `∂s v`.
   obtain ⟨ξ, hξ0, hξ, hspan⟩ := exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one
     ω (q := 2) (by norm_num) (H := H) (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)

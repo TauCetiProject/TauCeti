@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Convex.ConvexSpace.SimplexHorn
+public import TauCeti.Topology.Homotopy.SerreFibration.Basic
+import TauCeti.Geometry.Convex.ConvexSpace.Cube
+import TauCeti.Topology.Homotopy.Lifting.Relative
+
+/-!
+# Lifting a simplex from a prescribed horn
+
+A Serre fibration lifts homotopies on any finite simplex and admits lifts
+relative to every horn. The horn is a zero-set strong deformation retract,
+so the relative lifting theorem applies to this pair.
+
+## References
+
+* J. Lurie, [*Kerodon*, Proposition 3.6.6.5](https://kerodon.net/tag/021V),
+  for the use of the minimum non-apex weight in lifting relative to a horn.
+  The retraction `hornRetraction` and the deformation `hornDeformationRetraction`
+  are from `TauCeti.Geometry.Convex.ConvexSpace.SimplexHorn`.
+-/
+
+public section
+
+open CategoryTheory Convexity Convexity.StdSimplex unitInterval
+
+universe u
+
+namespace TauCeti.TopCat
+
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B}
+
+/-- A Serre fibration lifts homotopies parametrized by any finite simplex. -/
+theorem hasHomotopyLiftingProperty_stdSimplex (hp : serreFibrations p) (ι : Type*) [Finite ι] :
+    HasHomotopyLiftingProperty p (StdSimplex ℝ ι) := by
+  cases isEmpty_or_nonempty ι with
+  | inl h =>
+    intro f H _
+    exact ⟨f.comp ContinuousMap.snd, funext fun z ↦ (not_nonempty_iff.mpr h z.2.nonempty).elim,
+      fun _ ↦ rfl⟩
+  | inr h =>
+    obtain ⟨a⟩ := h
+    let := Fintype.ofFinite ι
+    have hc := (mem_serreFibrations_iff_cube.mp hp (Fintype.card ι)).of_homeomorph
+      (Homeomorph.piCongrLeft (Y := fun _ ↦ I) (Fintype.equivFin ι))
+    exact hc.of_retract cubeCoordinates (cubeRetraction a) (cubeRetraction_cubeCoordinates a)
+
+/-- A Serre fibration admits lifts against the inclusion of any horn into a simplex. -/
+theorem exists_lift_horn_of_mem_serreFibrations (hp : serreFibrations p)
+    {ι : Type*} [Finite ι] [Nontrivial ι] (a : ι)
+    (f : C(horn a, E)) (g : C(StdSimplex ℝ ι, B))
+    (h : ∀ x : horn a, p (f x) = g x) :
+    ∃ F : C(StdSimplex ℝ ι, E), p ∘ F = g ∧ ∀ x : horn a, F x = f x := by
+  let := Fintype.ofFinite ι
+  exact (hasHomotopyLiftingProperty_stdSimplex hp ι).zeroSetSDR_liftingInclusion
+    (hornReturnTime a) (fun _ ↦ hornReturnTime_eq_zero_iff)
+    (hornRetraction a) ⟨hornDeformationRetraction a⟩ f g h
+
+end TauCeti.TopCat

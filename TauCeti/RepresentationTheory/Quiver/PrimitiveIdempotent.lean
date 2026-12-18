@@ -112,12 +112,12 @@ theorem isPrimitiveIdempotent_vertexIdempotent (hk : IsPrimitiveIdempotent (1 : 
   have hsq₂ : c₂ * c₂ = c₂ := by rw [hc₂def, ← pathAlgebraBasis_repr_mul_nil, h₂.eq]
   have hmul₁₂ : c₁ * c₂ = 0 := by
     rw [hc₁def, hc₂def, ← pathAlgebraBasis_repr_mul_nil, h₁₂, map_zero,
-      Finsupp.zero_apply]
+      zero_apply]
   have hmul₂₁ : c₂ * c₁ = 0 := by
     rw [hc₁def, hc₂def, ← pathAlgebraBasis_repr_mul_nil, h₂₁, map_zero,
-      Finsupp.zero_apply]
+      zero_apply]
   have hone : c₁ + c₂ = 1 := by
-    rw [hc₁def, hc₂def, ← Finsupp.add_apply, ← map_add, hsum, vertexIdempotent_eq_single,
+    rw [hc₁def, hc₂def, ← add_apply, ← map_add, hsum, vertexIdempotent_eq_single,
       pathAlgebraBasis_repr_single, Finsupp.single_eq_same]
   refine (hk.eq_zero_or_eq_zero_of_add hsq₁ hsq₂ hmul₁₂ hmul₂₁ hone).imp (fun hz => ?_) fun hz => ?_
   · exact eq_zero_of_isIdempotentElem_of_mem_pathSpan_one h₁

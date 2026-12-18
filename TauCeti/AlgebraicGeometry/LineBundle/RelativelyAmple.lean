@@ -66,6 +66,8 @@ preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affin
   relatively ample line bundle is quasi-compact and quasi-separated.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_pow`: if a positive power `aⁿ`
   is relatively ample, then so is `a`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pow`: positive powers of a
+  relatively ample class are relatively ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pullback`: the pullback of a
   `g`-ample class along an affine morphism `f` is `f ≫ g`-ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_of_isAffineHom`: every line-bundle
@@ -76,6 +78,9 @@ preimage of `W` is the base change of `f⁻¹ V ⟶ V` along a morphism of affin
   relative ampleness is ampleness.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_one_iff`: the trivial class is
   relatively ample exactly when the preimage of every affine open is quasi-affine.
+* `LineBundleClass.IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus`: the nonvanishing
+  locus of a global section of a positive power of a relatively ample class is
+  quasi-affine over the base.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.eventually_isAmple_mul_pullback_pow`:
   if `a` is relatively ample for `f : X ⟶ S` and `b` is ample on `S`, then `a * f^*b ^ n` is
   ample for all sufficiently large `n`.
@@ -137,6 +142,13 @@ theorem IsRelativelyAmple.of_pow {f : X ⟶ S} {a : LineBundleClass X} {n : ℕ}
     (h : (a ^ n).IsRelativelyAmple f) : a.IsRelativelyAmple f where
   isAmple_pullback V hV := IsAmple.of_pow hn (pullback_pow _ a n ▸ h.isAmple_pullback V hV)
 
+/-- Positive powers of a relatively ample class are relatively ample. -/
+theorem IsRelativelyAmple.pow {f : X ⟶ S} {a : LineBundleClass X} (h : a.IsRelativelyAmple f)
+    {n : ℕ} (hn : 0 < n) : (a ^ n).IsRelativelyAmple f where
+  isAmple_pullback V hV := by
+    rw [pullback_pow]
+    exact (h.isAmple_pullback V hV).pow hn
+
 /-- **Relative ampleness is preserved by affine pullback.** If `a` is relatively ample for
 `g : Y ⟶ S` and `f : X ⟶ Y` is an affine morphism, for instance a closed immersion, then the
 pullback of `a` to `X` is relatively ample for `f ≫ g`. -/
@@ -185,6 +197,20 @@ theorem isRelativelyAmple_one_iff {f : X ⟶ S} :
     (1 : LineBundleClass X).IsRelativelyAmple f ↔
       ∀ V : S.Opens, IsAffineOpen V → (f ⁻¹ᵁ V).toScheme.IsQuasiAffine := by
   simp only [isRelativelyAmple_iff, pullback_one, isAmple_one_iff]
+
+/-- **Nonvanishing loci of a relatively ample class are quasi-affine over the base.** If `a` is
+relatively ample for `f : X ⟶ S`, `n > 0` and `s` is a global section of a line bundle `L` of
+class `aⁿ`, then the trivial class is relatively ample for the restriction `X_s ⟶ S` of `f` to the
+nonvanishing locus `X_s`: the part of `X_s` over every affine open of `S` is quasi-affine
+(`LineBundleClass.isRelativelyAmple_one_iff`). The inclusion of `X_s` is affine, so the
+restriction of `a` to `X_s` is relatively ample, and its `n`-th power is trivial. -/
+theorem IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus {f : X ⟶ S}
+    {a : LineBundleClass X} (ha : a.IsRelativelyAmple f) {n : ℕ} (hn : 0 < n)
+    {L : InvertibleSheaf X} (hL : LineBundleClass.mk L = a ^ n) (s : Γ(L.obj, ⊤)) :
+    (1 : LineBundleClass (L.obj.nonvanishingLocus s)).IsRelativelyAmple
+      ((L.obj.nonvanishingLocus s).ι ≫ f) := by
+  rw [← pullback_nonvanishingLocus_ι_pow_eq_one hL s]
+  exact (ha.pullback _).pow hn
 
 private theorem exists_common_power_section_on_preimage {f : X ⟶ S} (A : InvertibleSheaf X)
     (ha : (mk A).IsRelativelyAmple f) {V : S.Opens} (hV : IsAffineOpen V) :

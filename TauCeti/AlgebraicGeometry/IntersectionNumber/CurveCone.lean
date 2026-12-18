@@ -150,6 +150,10 @@ instance (γ : RelCurve f) :
   rw [γ.over_eq]
   infer_instance
 
+/-- A curve over `S` is a proper integral curve over the residue field of its point. -/
+instance (γ : RelCurve f) : γ.ideal.subscheme.IsCurveOver (S.residueField γ.point) :=
+  Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, γ.dim_eq⟩
+
 /-- The **degree** `α ↦ (α · C)` of real relative numerical classes on a curve `C` over `S`: the
 real-linear extension of the intersection number over `κ(s)` with `C` of the restriction of a
 class to the fibre `X_s`. -/

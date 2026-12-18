@@ -49,6 +49,7 @@ projection (`TauCeti.hcProjection_injective`).
   Harish-Chandra projections of `Ω`.
 * `TauCeti.vermaCentralCharacter_slTwoOmegaCenter`: `χ_λ(Ω) = t² + 2t`, and
   `TauCeti.vermaCentralCharacter_slTwoWeight_natCast`: `χ_n(Ω) = n (n + 2)`.
+* `TauCeti.dotAction_ofIdx_slTwoWeight`: the dot action of the simple reflection is `t ↦ -t - 2`.
 * `TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`: linkage for `sl₂`.
 * `TauCeti.range_hcProjection_slTwoPositiveBase` and
   `TauCeti.range_hcProjectionLinear_slTwoPositiveBase`: the images `K[t² + 2t]` and `K[t²]`.
@@ -201,6 +202,16 @@ theorem dotAction_ofIdx_slTwoCartanGenerator (lam : Module.Dual K (slTwoDiagonal
         -lam (slTwoCartanGenerator K) - 2 := by
   rw [← coroot'_slTwoRootIndex, ← coroot'_slTwoRootIndex,
     coroot'_dotAction_ofIdx _ _ slTwoRootIndex_mem_support]
+
+/-- **The dot action of the simple reflection of `sl₂`** is `t ↦ -t - 2`: it carries the weight
+`t` to `s(t + 1) - 1 = -(t + 1) - 1`. -/
+theorem dotAction_ofIdx_slTwoWeight (t : K) :
+    dotAction (IsKilling.rootSystem (slTwoDiagonalCartan K)) (slTwoPositiveBase K)
+        (RootPairing.weylGroup.ofIdx _ (slTwoRootIndex K)) (slTwoWeight t) =
+      slTwoWeight (-t - 2) :=
+  dual_ext_slTwoCartanGenerator <| by
+    rw [dotAction_ofIdx_slTwoCartanGenerator, slTwoWeight_slTwoCartanGenerator,
+      slTwoWeight_slTwoCartanGenerator]
 
 /-- **Linkage for `sl₂`**: two central characters agree exactly when the values at `h` are equal or
 exchanged by `t ↦ -t - 2`. -/
