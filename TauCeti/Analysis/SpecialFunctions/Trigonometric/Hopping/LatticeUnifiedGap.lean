@@ -6,7 +6,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Hopping.ChainSpectralGap
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.DimRatio.Basic
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Hopping.DimRatio
 
 /-!
 # Dimensionless mass constant, unified lattice gap, and Mandelstam–Tamm ratio
@@ -18,7 +18,7 @@ unified lattice gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling t
 `chainSpectralGap` of `H = -t · A(P_N)` with `massConstantSq`.
 
 Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
-(`DimRatio.Basic`).
+(`DimRatio`).
 
 ## Main results
 
@@ -49,7 +49,7 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
   bound `mandelstamTammRatio ≤ 1` in `Current/MandelstamTamm.lean`. The elemental uncertainty
   behind `dimRatioSq` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
   statements concern the maximal-current state; here only the size-only closed form and its
-  values are proved, from `DimRatio.Basic`.
+  values are proved, from `DimRatio`.
 * `massConstantSq` and `latticeUnifiedGap` have no counterpart in physlib: they are new here,
   built from `dimRatioSq` and from `chainSpectralGap` (Brouwer–Haemers, see
   `ChainSpectralGap`).
