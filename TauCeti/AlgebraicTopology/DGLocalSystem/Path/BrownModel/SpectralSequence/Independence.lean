@@ -75,66 +75,59 @@ variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b :
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 include τ hC
 
-/-- The continuation cocycle from a Brown model `M` to Brown's model of a CW complex `C` of a
-homology between them induces isomorphisms of index spectral sequences, with coefficients in the
-chains on the fibre `F'_b` of the Moore-path replacement of `p`, on every page `r ≥ 3`. -/
-private theorem exists_isIso_indexSpectralSequenceMap_hom (p : C(E, B)) :
-    ∃ η : RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle
-        (brownModel H R τ hC).cocycle,
-      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso ((η.ν.indexSpectralSequenceMap
+/-- Composing the morphism induced by the continuation cocycle of a homology from a Brown model
+`M` to Brown's model of a CW complex `C` with an isomorphism out of the index spectral sequence of
+Brown's model gives a morphism out of the index spectral sequence of `M`, with coefficients in the
+chains on the fibre `F'_b` of the Moore-path replacement of `p`, which is an isomorphism on every
+page `r ≥ 3`. -/
+private theorem exists_forall_isIso_hom_of_iso (p : C(E, B))
+    {S : CohomologicalSpectralSequence (ModuleCat R) 2}
+    (e : (brownModel H R τ hC).cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h)
-        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h)
-        fun _ _ ↦ η.ν.ν_eq_zero_of_lt_of_nonpos
-          fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi).hom r) := by
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) ≅ S) :
+    ∃ φ : M.cocycle.indexSpectralSequence
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
+        (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h) ⟶ S,
+      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
+  have h𝒜 (n : ℤ) (hn : 0 < n) := cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hn
   obtain ⟨η, -⟩ := M.exists_rowFiniteHomologous_homotopy (brownModel H R τ hC)
-  exact ⟨η, fun r hr ↦ η.isIso_indexSpectralSequenceMap_hom _ _ _
-    (fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) r hr⟩
+  refine ⟨η.ν.indexSpectralSequenceMap _ _ _ (fun _ _ ↦ η.ν.ν_eq_zero_of_lt_of_nonpos h𝒜) ≫ e.hom,
+    fun r hr ↦ ?_⟩
+  have := η.isIso_indexSpectralSequenceMap_hom
+    (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
+    (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h)
+    (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) h𝒜 r hr
+  rw [SpectralSequence.comp_hom]
+  infer_instance
 
 /-- **The index spectral sequence of every Brown model is the Serre spectral sequence from `E₂`
 on.** Let `C ⊆ B` be a CW complex containing the path component of `b`, and `p : E → B` a map. For
 every Brown model `M` at `b`, there is a morphism from the index spectral sequence of the twisted
 complex of `M` with coefficients in the chains on the fibre `F'_b` of the Moore-path replacement
 of `p` to the Serre spectral sequence on cubical chains of the end point map `E' → B`, which is an
-isomorphism on every page `r ≥ 3`, that is from `E₂` on. One such morphism is constructed as the
-morphism induced by the continuation cocycle of a homology from `M` to Brown's model of `C`,
-followed by Brown's isomorphism `TauCeti.brownModelSerreSpectralSequenceIso`. -/
+isomorphism on every page `r ≥ 3`, that is from `E₂` on. -/
 theorem exists_forall_isIso_hom_cubicalSerreSpectralSequence (p : C(E, B)) :
     ∃ φ : M.cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h) ⟶
       TopCat.cubicalSerreSpectralSequence C (TopCat.ofHom (endpoint p)) R,
-      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
-  obtain ⟨η, hη⟩ := M.exists_isIso_indexSpectralSequenceMap_hom τ hC p
-  refine ⟨η.ν.indexSpectralSequenceMap _ _ _ (fun _ _ ↦ η.ν.ν_eq_zero_of_lt_of_nonpos
-      fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) ≫
-    (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).hom, fun r hr ↦ ?_⟩
-  have := hη r hr
-  rw [SpectralSequence.comp_hom]
-  infer_instance
+      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) :=
+  M.exists_forall_isIso_hom_of_iso τ hC p (brownModelSerreSpectralSequenceIso τ hC p)
 
 /-- **The index spectral sequence of every Brown model is the Serre spectral sequence of a Serre
 fibration from `E₂` on.** Let `C ⊆ B` be a CW complex containing the path component of `b`, and
 `p : E → B` a Serre fibration. For every Brown model `M` at `b`, there is a morphism from the index
 spectral sequence of the twisted complex of `M` with coefficients in the chains on the fibre `F'_b`
 of the Moore-path replacement of `p` to the Serre spectral sequence of `p` on singular chains,
-which is an isomorphism on every page `r ≥ 3`, that is from `E₂` on. One such morphism is
-constructed as the morphism induced by the continuation cocycle of a homology from `M` to Brown's
-model of `C`, followed by `TauCeti.brownModelFibrationSerreSpectralSequenceIso`. -/
+which is an isomorphism on every page `r ≥ 3`, that is from `E₂` on. -/
 theorem exists_forall_isIso_hom_serreSpectralSequence {p : C(E, B)}
     (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     ∃ φ : M.cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ h ↦ M.cocycle_m_eq_zero_of_le h) ⟶
       TopCat.serreSpectralSequence C (TopCat.ofHom p) R,
-      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
-  obtain ⟨η, hη⟩ := M.exists_isIso_indexSpectralSequenceMap_hom τ hC p
-  refine ⟨η.ν.indexSpectralSequenceMap _ _ _ (fun _ _ ↦ η.ν.ν_eq_zero_of_lt_of_nonpos
-      fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) ≫
-    (brownModelFibrationSerreSpectralSequenceIso (H := H) (R := R) τ hC hp).hom, fun r hr ↦ ?_⟩
-  have := hη r hr
-  rw [SpectralSequence.comp_hom]
-  infer_instance
+      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) :=
+  M.exists_forall_isIso_hom_of_iso τ hC p (brownModelFibrationSerreSpectralSequenceIso τ hC hp)
 
 end BrownModel
 
