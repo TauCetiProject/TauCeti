@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -35,6 +36,7 @@ theorem isoLocus_le_smoothLocus {Y Y' S : Scheme} [Y.Over S] [Y'.Over S]
   have : Smooth ((b ∣_ b.isoLocus) ≫ b.isoLocus.ι ≫ (Y' ↘ S)) :=
     hcomp ▸ inferInstance
   exact (MorphismProperty.cancel_left_of_respectsIso (P := @Smooth) (b ∣_ b.isoLocus) _).mp this
+
 /-- The projection from the smooth locus of `p ≫ f` to the source of `f` over `S` is an
 isomorphism after base change to an open where `p` is an isomorphism and `f` is smooth. -/
 theorem isIso_pullback_map_smoothLocus {η Y X S : Scheme} (p : Y ⟶ X) {f : X ⟶ S}
