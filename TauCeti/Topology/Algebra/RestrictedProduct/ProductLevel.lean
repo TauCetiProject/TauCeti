@@ -21,10 +21,9 @@ commutativity nor a local basis of compact open subgroups as an extra hypothesis
 
 Compactness makes integrality uniform outside a finite set. Openness supplies the reverse
 inclusion at almost every coordinate. A closed subgroup containing every single-coordinate
-part of a point contains that point, by convergence of finite truncations. These facts give
-both product comparisons and allow compact adelic levels to be compared with local levels.
-The operation `RestrictedProduct.truncation` retains a point on a finite set and takes
-value one elsewhere. Its empty-set and insertion formulas describe the finite truncations.
+part of a point contains that point, by convergence of finite multiplicative indicators.
+These facts give both product comparisons and allow compact adelic levels to be compared with
+local levels.
 
 ## References
 
@@ -35,51 +34,6 @@ public section
 
 open Filter Topology
 open scoped RestrictedProduct
-
-namespace RestrictedProduct
-
-variable {ι : Type*} [DecidableEq ι] {G A : ι → Type*}
-  [∀ i, SetLike (A i) (G i)] {B : ∀ i, A i}
-
-section One
-
-variable [∀ i, One (G i)] [∀ i, OneMemClass (A i) (G i)]
-
-/-- The truncation of a restricted-product element keeps the coordinates in `S`
-and takes value one elsewhere. -/
-def truncation (x : Πʳ i, [G i, B i]) (S : Finset ι) : Πʳ i, [G i, B i] :=
-  ⟨fun i ↦ if i ∈ S then x i else 1,
-    Filter.Eventually.mono S.finite_toSet.compl_mem_cofinite fun i hi ↦ by
-      dsimp only
-      split_ifs with hiS
-      · exact (hi hiS).elim
-      · exact one_mem (B i)⟩
-
-/-- The coordinates of a finite truncation are the original coordinates on its support. -/
-@[simp]
-theorem truncation_apply (x : Πʳ i, [G i, B i]) (S : Finset ι) (i : ι) :
-    x.truncation S i = if i ∈ S then x i else 1 := (rfl)
-
-/-- The truncation on the empty set is the identity element. -/
-@[simp]
-theorem truncation_empty (x : Πʳ i, [G i, B i]) : x.truncation ∅ = 1 := by
-  ext i
-  simp
-
-end One
-
-/-- Adding a new coordinate to the truncation multiplies it by the corresponding single element. -/
-theorem truncation_insert [∀ i, MulOneClass (G i)] [∀ i, SubmonoidClass (A i) (G i)]
-    (x : Πʳ i, [G i, B i]) {i : ι} {S : Finset ι} (hi : i ∉ S) :
-    x.truncation (insert i S) = mulSingle B i (x i) * x.truncation S := by
-  ext j
-  rw [mul_apply]
-  by_cases hji : j = i
-  · subst j
-    simp [hi]
-  · simp [hji, mulSingle_eq_of_ne _ _ hji]
-
-end RestrictedProduct
 
 namespace TauCeti
 
@@ -125,16 +79,16 @@ single-coordinate parts. -/
 theorem mem_of_forall_mulSingle_mem [DecidableEq ι]
     (U : Subgroup (Πʳ i, [G i, B i])) (hU : IsClosed (U : Set (Πʳ i, [G i, B i])))
     {x : Πʳ i, [G i, B i]} (hx : ∀ i, RestrictedProduct.mulSingle B i (x i) ∈ U) : x ∈ U := by
-  have hf (S : Finset ι) : x.truncation S ∈ U := by
+  have hf (S : Finset ι) : x.mulIndicator S ∈ U := by
     induction S using Finset.induction_on with
-    | empty => simpa only [RestrictedProduct.truncation_empty] using U.one_mem
+    | empty => simpa only [RestrictedProduct.mulIndicator_empty] using U.one_mem
     | @insert i S hi ih =>
-      rw [RestrictedProduct.truncation_insert x hi]
+      rw [RestrictedProduct.mulIndicator_insert x hi]
       exact U.mul_mem (hx i) ih
-  have ht : Tendsto (fun S : Finset ι ↦ x.truncation S) atTop (𝓝 x) := by
+  have ht : Tendsto (fun S : Finset ι ↦ x.mulIndicator S) atTop (𝓝 x) := by
     refine (tendsto_restrictedProduct_iff_of_eventually_mem
       (le_principal_iff.mpr x.eventually) (.of_forall fun S i hi ↦ ?_)).mpr ?_
-    · rw [RestrictedProduct.truncation_apply]
+    · rw [RestrictedProduct.mulIndicator_apply]
       split_ifs
       exacts [hi, (B i).one_mem]
     · intro i

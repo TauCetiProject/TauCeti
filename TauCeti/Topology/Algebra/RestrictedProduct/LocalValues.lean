@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 A continuous homomorphism on a restricted product of groups, with values in a
 T₁ commutative monoid, evaluates at an element as the product of its local values whenever
 only finitely many of them differ from one. The closed-kernel criterion for the restricted
-product proves the formula for a given finite support.
+product proves the formula for a given finite support via `RestrictedProduct.mulIndicator`.
 
 This applies to characters with p-adic values as well as complex-valued characters.
 
@@ -45,25 +45,21 @@ theorem restrictedProduct_apply_eq_prod (χ : (Πʳ i, [G i, B i]) →ₜ* H)
     (h : ∀ i ∉ S, χ (RestrictedProduct.mulSingle B i (x i)) = 1) :
     χ x = ∏ i ∈ S, χ (RestrictedProduct.mulSingle B i (x i)) := by
   have hf (T : Finset ι) :
-      χ (x.truncation T) = ∏ i ∈ T, χ (RestrictedProduct.mulSingle B i (x i)) := by
+      χ (x.mulIndicator T) = ∏ i ∈ T, χ (RestrictedProduct.mulSingle B i (x i)) := by
     induction T using Finset.induction_on with
     | empty => simp
     | @insert i T hi ih =>
-      rw [RestrictedProduct.truncation_insert x hi, map_mul, ih, Finset.prod_insert hi]
-  have hk : x / x.truncation S ∈ χ.ker := by
+      rw [RestrictedProduct.mulIndicator_insert x hi, map_mul, ih, Finset.prod_insert hi]
+  have hk : x / x.mulIndicator S ∈ χ.ker := by
     refine χ.ker.mem_of_forall_mulSingle_mem χ.isClosed_ker fun i ↦ ?_
-    refine MonoidHom.mem_ker.mpr ?_
-    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-      RestrictedProduct.div_apply, RestrictedProduct.truncation_apply]
     by_cases hi : i ∈ S
     · simp [hi]
-    · simpa only [hi, ite_false, div_one] using h i hi
-  have he : χ (x / x.truncation S) = 1 := by
-    simpa only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] using
-      MonoidHom.mem_ker.mp hk
+    · simpa [MonoidHom.mem_ker, hi] using h i hi
+  have he : χ (x / x.mulIndicator S) = 1 := by
+    simpa [MonoidHom.mem_ker] using hk
   calc
-    χ x = χ ((x / x.truncation S) * x.truncation S) := by rw [div_mul_cancel]
-    _ = χ (x / x.truncation S) * χ (x.truncation S) := map_mul χ _ _
+    χ x = χ ((x / x.mulIndicator S) * x.mulIndicator S) := by rw [div_mul_cancel]
+    _ = χ (x / x.mulIndicator S) * χ (x.mulIndicator S) := map_mul χ _ _
     _ = ∏ i ∈ S, χ (RestrictedProduct.mulSingle B i (x i)) := by rw [he, one_mul, hf]
 
 /-- If the local values have finite multiplicative support, the value of the homomorphism is
