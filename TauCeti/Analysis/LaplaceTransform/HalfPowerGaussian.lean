@@ -232,8 +232,8 @@ theorem hasLaplace_cpow_neg_half_mul_cexp {a s : ℂ} (ha : 0 ≤ (a ^ 2).re) (h
         nlinarith
       have ha0 : a = 0 := Complex.ext h0.symm him
       norm_num [ha0]
-    · have h := abs_lt.mp (abs_arg_lt_pi_div_two_iff.mpr (Or.inl ha'))
-      simpa using pow_cpow_nat_inv (x := a) (n := 2) (by simpa using h.1) (by simpa using h.2.le)
+    · rw [one_div]
+      exact sq_cpow_two_inv ha'
   have h := integral_integrand hs ha
   rw [hroot] at h
   exact HasLaplace.intro (integrable_integrand hs ha) h
