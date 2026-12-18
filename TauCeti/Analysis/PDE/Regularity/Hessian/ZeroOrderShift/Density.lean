@@ -105,11 +105,12 @@ private theorem continuous_lpNorm_contraction_sub_mul
       (add_le_add_right ((lpNorm_congr_ae hsub).trans_le (hF (w - w')).2) _)
   exact (LipschitzWith.of_le_add_mul' _ hlip).continuous
 
-/-- **Density.** A bound `μ ‖φ‖ ≤ K ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ‖` for `C²` functions with compact
-support extends to all of `W^{2,p}(ℝ^m)`, `p < ∞`, since both sides are continuous there. -/
+/-- **Density.** For `a` a.e. strongly measurable with `|aᵢⱼ| ≤ Λ` and `p < ∞`, a bound
+`μ ‖φ‖ ≤ K ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ‖` for `C²` functions with compact support extends to all of
+`W^{2,p}(ℝ^m)`. -/
 theorem mul_norm_value_le_of_forall_contDiff (hp_top : p ≠ ⊤)
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ} (ha : AEStronglyMeasurable a volume)
-    {Λ : ℝ} (hΛ0 : 0 ≤ Λ) (hΛ : ∀ x i j, |a x i j| ≤ Λ) {μ K : ℝ}
+    {Λ : ℝ} (hΛ : ∀ x i j, |a x i j| ≤ Λ) {μ K : ℝ}
     (hsmooth : ∀ {φ : EuclideanSpace ℝ (Fin m) → ℝ}, ContDiff ℝ 2 φ → HasCompactSupport φ →
       ∀ {g : EuclideanSpace ℝ (Fin m) → ℝ}, MemLp g p volume →
       (∀ x, g x = ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ φ) x
@@ -118,11 +119,12 @@ theorem mul_norm_value_le_of_forall_contDiff (hp_top : p ≠ ⊤)
     (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) ⊤ p 2) :
     μ * ‖Wkp.value 2 u‖ ≤ K * lpNorm (fun x => Matrix.contraction (a x)
       (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) p volume := by
+  have hΛ' : ∀ x i j, |a x i j| ≤ max Λ 0 := fun x i j => (hΛ x i j).trans (le_max_left _ _)
   set F := fun (w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) ⊤ p 2) x =>
     Matrix.contraction (a x) (Wkp.iteratedGradient 1 w x) - μ * Wkp.value 2 w x
   have hcont : Continuous fun w => lpNorm (F w) p volume := by
     simpa only [Measure.restrict_coe_opens_top] using
-      continuous_lpNorm_contraction_sub_mul (p := p) (Ω := ⊤) ha hΛ0 hΛ μ
+      continuous_lpNorm_contraction_sub_mul (p := p) (Ω := ⊤) ha (le_max_right Λ 0) hΛ' μ
   refine (Wkp.denseRange_ofTestFunctionₗ_top hp_top 2).induction_on u (isClosed_le ?_
     (continuous_const.mul hcont)) fun ψ => ?_
   · simp only [← Wkp.valueL_apply]
@@ -144,19 +146,18 @@ theorem mul_norm_value_le_of_forall_contDiff (hp_top : p ≠ ⊤)
     exact lpNorm_congr_ae hval
   have hFm : MemLp (F (Wkp.ofTestFunctionₗ 2 ψ)) p volume := by
     simpa only [Measure.restrict_coe_opens_top] using
-      (memLp_contraction_sub_mul_and_lpNorm_le (p := p) ha hΛ0 hΛ μ (Wkp.ofTestFunctionₗ 2 ψ)).1
+      (memLp_contraction_sub_mul_and_lpNorm_le (p := p) ha (le_max_right Λ 0) hΛ' μ
+        (Wkp.ofTestFunctionₗ 2 ψ)).1
   rw [hnorm, lpNorm_congr_ae hFg]
   exact hsmooth hψ ψ.hasCompactSupport (hFm.ae_eq hFg) fun x => rfl
 
-/-- **Density on a half-space.** Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, `p < ∞`. A bound
-`μ ‖φ‖ ≤ K ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ‖` on `H` for the `C²` functions `φ` with compact support that are
-odd with respect to the reflection `ρ` in `∂H` extends to every `u ∈ W^{2,p}(H)` vanishing on
-`∂H`. The odd part `T w = (w - w ∘ ρ)|_H` is continuous from `W^{2,p}(ℝ^m)` to `W^{2,p}(H)` and
-sends test functions to odd smooth functions, so the bound holds for every `T w`, and every such
-`u` is some `T w`. -/
+/-- **Density on a half-space.** Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, `p < ∞`, and let `a`
+be a.e. strongly measurable with `|aᵢⱼ| ≤ Λ`. A bound `μ ‖φ‖ ≤ K ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ‖` on `H`
+for the `C²` functions `φ` with compact support that are odd with respect to the reflection `ρ`
+in `∂H` extends to every `u ∈ W^{2,p}(H)` vanishing on `∂H`. -/
 theorem mul_norm_value_le_of_forall_contDiff_of_inner_lt (hp_top : p ≠ ⊤)
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ} (ha : AEStronglyMeasurable a volume)
-    {Λ : ℝ} (hΛ0 : 0 ≤ Λ) (hΛ : ∀ x i j, |a x i j| ≤ Λ) {μ K : ℝ}
+    {Λ : ℝ} (hΛ : ∀ x i j, |a x i j| ≤ Λ) {μ K : ℝ}
     {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin m))} {ν : EuclideanSpace ℝ (Fin m)}
     {c₀ : ℝ} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     (hsmooth : ∀ {φ : EuclideanSpace ℝ (Fin m) → ℝ}, ContDiff ℝ 2 φ → HasCompactSupport φ →
@@ -169,13 +170,14 @@ theorem mul_norm_value_le_of_forall_contDiff_of_inner_lt (hp_top : p ≠ ⊤)
     (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) :
     μ * ‖Wkp.value 2 u‖ ≤ K * lpNorm (fun x => Matrix.contraction (a x)
       (Wkp.iteratedGradient 1 u x) - μ * Wkp.value 2 u x) p (volume.restrict H) := by
+  have hΛ' : ∀ x i j, |a x i j| ≤ max Λ 0 := fun x i j => (hΛ x i j).trans (le_max_left _ _)
   set ρ := hyperplaneReflection ν c₀
   set T := Wkp.restrictSubCompHyperplaneReflectionL (p := p) 2 ν c₀ H
   set F := fun (v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin m))) H p 2) x =>
     Matrix.contraction (a x) (Wkp.iteratedGradient 1 v x) - μ * Wkp.value 2 v x
   obtain ⟨w, rfl⟩ := Wkp.exists_restrictSubCompHyperplaneReflectionL_eq hν hH u hu
   refine (Wkp.denseRange_ofTestFunctionₗ_top hp_top 2).induction_on w (isClosed_le ?_
-    (continuous_const.mul ((continuous_lpNorm_contraction_sub_mul ha hΛ0 hΛ μ).comp
+    (continuous_const.mul ((continuous_lpNorm_contraction_sub_mul ha (le_max_right Λ 0) hΛ' μ).comp
       T.continuous))) fun ψ => ?_
   · simp only [← Wkp.valueL_apply]
     exact continuous_const.mul ((Wkp.valueL 2).continuous.comp T.continuous).norm
@@ -205,7 +207,7 @@ theorem mul_norm_value_le_of_forall_contDiff_of_inner_lt (hp_top : p ≠ ⊤)
     simp only [F, Matrix.contraction_apply, EuclideanSpace.inner_single_right, one_mul,
       conj_trivial, hx, hv]
   rw [Lp.norm_eq_lpNorm_of_ae_eq hval, lpNorm_congr_ae hFg]
-  exact hsmooth hφ hφc hodd ((memLp_contraction_sub_mul_and_lpNorm_le ha hΛ0 hΛ μ
+  exact hsmooth hφ hφc hodd ((memLp_contraction_sub_mul_and_lpNorm_le ha (le_max_right Λ 0) hΛ' μ
     (T (Wkp.ofTestFunctionₗ 2 ψ))).1.ae_eq hFg) fun x _ => rfl
 
 

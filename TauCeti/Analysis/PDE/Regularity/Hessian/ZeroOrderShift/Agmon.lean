@@ -361,23 +361,6 @@ private def ExtCoeffEstimate (p : ℝ≥0∞) [Fact (1 ≤ p)]
     ‖Wkp.iteratedGradient 1 V‖ ≤ C * (‖F‖ + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 V‖)
 
 omit [Fact (1 ≤ p)] in
-/-- The second derivative of a `C²` function with compact support on `ℝ` is in every `Lᵖ`. -/
-private theorem memLp_iteratedDeriv_two {η : ℝ → ℝ} (hη : ContDiff ℝ 2 η)
-    (hηc : HasCompactSupport η) : MemLp (iteratedDeriv 2 η) p volume :=
-  hη.memLp_iteratedFDeriv_apply_of_hasCompactSupport le_rfl hηc fun _ => 1
-
-omit [Fact (1 ≤ p)] in
-/-- Multiplying by `cos (k t + θ)` keeps a function in `Lᵖ` and does not increase its `Lᵖ`
-norm. -/
-private theorem memLp_mul_cos_and_lpNorm_le {f : ℝ → ℝ} (hf : MemLp f p volume) (k θ : ℝ) :
-    MemLp (fun t => f t * Real.cos (k * t + θ)) p volume ∧
-      lpNorm (fun t => f t * Real.cos (k * t + θ)) p volume ≤ lpNorm f p volume := by
-  simpa only [smul_eq_mul, mul_comm (Real.cos _), one_mul] using
-    memLp_smul_and_lpNorm_smul_le_of_ae_le (c := 1) hf
-      ((by fun_prop : Continuous fun t => Real.cos (k * t + θ)).aestronglyMeasurable)
-      (.of_forall fun t => (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
-
-omit [Fact (1 ≤ p)] in
 /-- On the cylinder `S' = {y | x ∈ S}`, `y = (t, x)`, a function `g(x) h(t)` of separated
 variables with `g ∈ Lᵖ(S)` and `h ∈ Lᵖ(ℝ)` is in `Lᵖ(S')`, with norm `‖h‖ ‖g‖_{Lᵖ(S)}`. -/
 private theorem memLp_and_lpNorm_mul_comp_consEquivL_symm
@@ -421,7 +404,8 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le_norm_iteratedGradient
     simp
   have hφp : MemLp φ p (volume.restrict S) :=
     (hφ.continuous.memLp_of_hasCompactSupport hφc).restrict S
-  have hη2p : MemLp (iteratedDeriv 2 η) p volume := memLp_iteratedDeriv_two hη hηc
+  have hη2p : MemLp (iteratedDeriv 2 η) p volume :=
+    hη.memLp_iteratedFDeriv_apply_of_hasCompactSupport le_rfl hηc fun _ => 1
   obtain ⟨h3, h3n⟩ := memLp_and_lpNorm_mul_comp_consEquivL_symm hS hS' hφp hη2p
   have h := lpNorm_le_mul_lpNorm_of_ae_le_mul h3.aestronglyMeasurable
     (Lp.memLp (Wkp.iteratedGradient 1 V)) hae
@@ -466,7 +450,8 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
   have hφp : MemLp φ p (volume.restrict S) :=
     (hφ.continuous.memLp_of_hasCompactSupport hφc).restrict S
   have hηp : MemLp η p volume := hη.continuous.memLp_of_hasCompactSupport hηc
-  have hη2p : MemLp (iteratedDeriv 2 η) p volume := memLp_iteratedDeriv_two hη hηc
+  have hη2p : MemLp (iteratedDeriv 2 η) p volume :=
+    hη.memLp_iteratedFDeriv_apply_of_hasCompactSupport le_rfl hηc fun _ => 1
   have hρp : MemLp ρ p volume := hη2p.add (hηp.const_mul μ)
   -- Norms of functions of separated variables on `S'` factor.
   obtain ⟨h1, h1n⟩ := memLp_and_lpNorm_mul_comp_consEquivL_symm hS hS' hg hηp
@@ -492,11 +477,6 @@ private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0
 
 /-! ### The oscillating cutoffs -/
 
-/-- `t ↦ ζ(t) cos(k t + θ)` is `C²` when `ζ` is. -/
-private theorem contDiff_mul_cos {ζ : ℝ → ℝ} (hζ : ContDiff ℝ 2 ζ) (k θ : ℝ) :
-    ContDiff ℝ 2 fun t => ζ t * Real.cos (k * t + θ) :=
-  hζ.mul (Real.contDiff_cos.comp ((contDiff_const.mul contDiff_id).add contDiff_const))
-
 /-- The remainder `η'' + k² η = ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ)` of
 `η(t) = ζ(t) cos(k t + θ)` has `Lᵖ` norm at most `‖ζ''‖ + 2 |k| ‖ζ'‖`. -/
 private theorem lpNorm_iteratedDeriv_two_mul_cos_add_le {ζ : ℝ → ℝ} (hζ : ContDiff ℝ 2 ζ)
@@ -506,7 +486,15 @@ private theorem lpNorm_iteratedDeriv_two_mul_cos_add_le {ζ : ℝ → ℝ} (hζ 
       lpNorm (iteratedDeriv 2 ζ) p volume + 2 * |k| * lpNorm (deriv ζ) p volume := by
   have h1 : MemLp (deriv ζ) p volume :=
     (hζ.continuous_deriv one_le_two).memLp_of_hasCompactSupport hζc.deriv
-  obtain ⟨hc, hcn⟩ := memLp_mul_cos_and_lpNorm_le (memLp_iteratedDeriv_two (p := p) hζ hζc) k θ
+  have h2 : MemLp (iteratedDeriv 2 ζ) p volume :=
+    hζ.memLp_iteratedFDeriv_apply_of_hasCompactSupport le_rfl hζc fun _ => 1
+  obtain ⟨hc, hcn⟩ : MemLp (fun t => iteratedDeriv 2 ζ t * Real.cos (k * t + θ)) p volume ∧
+      lpNorm (fun t => iteratedDeriv 2 ζ t * Real.cos (k * t + θ)) p volume ≤
+        lpNorm (iteratedDeriv 2 ζ) p volume := by
+    simpa only [smul_eq_mul, mul_comm (Real.cos _), one_mul] using
+      memLp_smul_and_lpNorm_smul_le_of_ae_le (c := 1) h2
+        ((by fun_prop : Continuous fun t => Real.cos (k * t + θ)).aestronglyMeasurable)
+        (.of_forall fun t => (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
   have hsin : lpNorm (fun t => deriv ζ t * Real.sin (k * t + θ)) p volume ≤
       lpNorm (deriv ζ) p volume := by
     simpa only [smul_eq_mul, mul_comm (Real.sin _), one_mul] using
@@ -530,7 +518,11 @@ private theorem lpNorm_le_lpNorm_mul_cos_add_lpNorm_mul_cos {ζ : ℝ → ℝ} (
     (k : ℝ) :
     lpNorm ζ p volume ≤ lpNorm (fun t => ζ t * Real.cos (k * t + 0)) p volume +
       lpNorm (fun t => ζ t * Real.cos (k * t + -(Real.pi / 2))) p volume := by
-  have hm (θ : ℝ) := (memLp_mul_cos_and_lpNorm_le hζ k θ).1
+  have hm (θ : ℝ) : MemLp (fun t => ζ t * Real.cos (k * t + θ)) p volume := by
+    simpa only [smul_eq_mul, mul_comm (Real.cos _)] using
+      (memLp_smul_and_lpNorm_smul_le_of_ae_le (c := 1) hζ
+        ((by fun_prop : Continuous fun t => Real.cos (k * t + θ)).aestronglyMeasurable)
+        (.of_forall fun t => (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))).1
   have hsum := (hm 0).norm.add (hm (-(Real.pi / 2))).norm
   have h := lpNorm_le_mul_lpNorm_of_ae_le_mul (c := 1) hζ.aestronglyMeasurable hsum
     (.of_forall fun t => ?_)
@@ -567,14 +559,18 @@ private theorem sq_mul_lpNorm_mul_cos_mul_le {C r₀ k A G : ℝ} (hC : 0 ≤ C)
         (lpNorm (iteratedDeriv 2 ζ) p volume + 2 * |k| * lpNorm (deriv ζ) p volume) * A +
           (r₀ ^ 2)⁻¹ * (lpNorm ζ p volume * A)) +
         (lpNorm (iteratedDeriv 2 ζ) p volume + 2 * |k| * lpNorm (deriv ζ) p volume) * A := by
-  have hη := contDiff_mul_cos hζ k θ
+  have hη : ContDiff ℝ 2 fun t => ζ t * Real.cos (k * t + θ) :=
+    hζ.mul (Real.contDiff_cos.comp ((contDiff_const.mul contDiff_id).add contDiff_const))
   have hηc : HasCompactSupport fun t => ζ t * Real.cos (k * t + θ) := hζc.mul_right
   have hag := hag hη hηc
   have hρ := lpNorm_iteratedDeriv_two_mul_cos_add_le (p := p) hζ hζc k θ
   have hζp : MemLp ζ p volume := hζ.continuous.memLp_of_hasCompactSupport hζc
-  have hN := (memLp_mul_cos_and_lpNorm_le hζp k θ).2
+  have hN : lpNorm (fun t => ζ t * Real.cos (k * t + θ)) p volume ≤ lpNorm ζ p volume := by
+    simpa only [smul_eq_mul, mul_comm (Real.cos _), one_mul] using
+      lpNorm_smul_le_mul_lpNorm_of_ae_le (c := 1) hζp
+        (.of_forall fun t => (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
   have hη2 : MemLp (iteratedDeriv 2 fun t => ζ t * Real.cos (k * t + θ)) p volume :=
-    memLp_iteratedDeriv_two hη hηc
+    hη.memLp_iteratedFDeriv_apply_of_hasCompactSupport le_rfl hηc fun _ => 1
   have hlow : k ^ 2 * lpNorm (fun t => ζ t * Real.cos (k * t + θ)) p volume ≤
       lpNorm (iteratedDeriv 2 fun t => ζ t * Real.cos (k * t + θ)) p volume +
         lpNorm (fun t => iteratedDeriv 2 (fun t => ζ t * Real.cos (k * t + θ)) t +
@@ -751,7 +747,7 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ �
     (uniformlyEllipticOn_extCoeff hell) hr₀ (vmoModulus_extCoeff_le_ofReal hloc hη)
   have ha : AEStronglyMeasurable a volume :=
     aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable
-  have h := mul_norm_value_le_of_forall_contDiff hp_top ha hell.upper_nonneg
+  have h := mul_norm_value_le_of_forall_contDiff hp_top ha
     (fun x i j => hell.abs_apply_le (mem_univ x) i j) (hsmooth hr₀ hest μ hμ) u
   have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
       μ * Wkp.value 2 u x) =ᵐ[volume] f := by
@@ -858,7 +854,7 @@ theorem exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt (hp : 1 < p)
   have hηext := vmoModulus_extCoeff_le_ofReal hloc hη
   have ha : AEStronglyMeasurable a volume :=
     aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable
-  have h := mul_norm_value_le_of_forall_contDiff_of_inner_lt hp_top ha hell.upper_nonneg
+  have h := mul_norm_value_le_of_forall_contDiff_of_inner_lt hp_top ha
     (fun x i j => hell.abs_apply_le (mem_univ x) i j) hν hH
     (fun hφ hφc hodd g hg hgeq => hshift hr₀ μ hμ lpNorm_nonneg lpNorm_nonneg
       (agmonBound_of_inner_lt C.coe_nonneg hp_top
