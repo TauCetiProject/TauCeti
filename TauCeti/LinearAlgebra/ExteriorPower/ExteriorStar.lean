@@ -55,9 +55,9 @@ of Ichino–Prasanna, Lemma 5.4, on `⋀²` of a four-dimensional space. They ar
 
 * `LinearMap.isExteriorStar_iff`: the defining identity holds on pure wedges if and only if it
   holds on all of `⋀[R]^l M`.
-* `LinearMap.IsExteriorStar.map_similitude`: over a field, the exterior operator intertwines
-  the actions of a similitude up to the factor `ν ^ l / det g`. The determinant-cleared identity
-  `LinearMap.IsExteriorStar.det_smul_map_similitude` holds over commutative rings.
+* `LinearMap.IsExteriorStar.map_similitude`: the exterior operator intertwines the actions of a
+  similitude up to the factor `ν ^ l * (det g)⁻¹`. The determinant is a unit over any commutative
+  ring. See the determinant-cleared identity `LinearMap.IsExteriorStar.det_smul_map_similitude`.
 * `LinearMap.isExteriorStar_iff_eq` and `LinearMap.existsUnique_isExteriorStar`: the exterior
   operator exists and is unique.
 * `LinearMap.exteriorStar_zero`: the operator of the zero form vanishes in positive degree.
@@ -183,16 +183,14 @@ theorem IsExteriorStar.map_similitude_of_det_eq (hL : IsExteriorStar H vol hkl L
   rw [← g.isUnit_det'.smul_left_cancel, hL.det_smul_map_similitude g ν hg, hd]
 
 /-- **Equivariance under similitudes** (Ichino–Prasanna, equation (5.10) for `k = l = 2`).
-The scalar is `ν ^ l / det g` for every sesquilinear form, without any symmetry assumption. -/
-theorem IsExteriorStar.map_similitude {E U : Type*} [Field E] [AddCommGroup U] [Module E U]
-    [FiniteDimensional E U] {σ : E →+* E} {H : U →ₛₗ[σ] U →ₗ[E] E}
-    {vol : ⋀[E]^(finrank E U) U ≃ₗ[E] E} {hkl : k + l = finrank E U}
-    {L : ⋀[E]^l U →ₛₗ[σ] ⋀[E]^k U} (hL : IsExteriorStar H vol hkl L)
-    (g : U ≃ₗ[E] U) (ν : E) (hg : ∀ x y, H (g x) (g y) = ν * H x y) (x : ⋀[E]^l U) :
+The scalar is `ν ^ l` times the inverse determinant for every sesquilinear form, without any
+symmetry assumption. -/
+theorem IsExteriorStar.map_similitude (hL : IsExteriorStar H vol hkl L)
+    (g : M ≃ₗ[R] M) (ν : R) (hg : ∀ x y, H (g x) (g y) = ν * H x y) (x : ⋀[R]^l M) :
     L (exteriorPower.map l g.toLinearMap x) =
-      (ν ^ l / LinearMap.det g.toLinearMap) • exteriorPower.map k g.toLinearMap (L x) := by
+      (ν ^ l * ↑(LinearEquiv.det g)⁻¹) • exteriorPower.map k g.toLinearMap (L x) := by
   rw [← g.isUnit_det'.smul_left_cancel, hL.det_smul_map_similitude g ν hg, smul_smul,
-    mul_div_cancel₀ _ g.isUnit_det'.ne_zero]
+    ← LinearEquiv.coe_det, mul_left_comm, Units.mul_inv, mul_one]
 
 end Similitude
 
