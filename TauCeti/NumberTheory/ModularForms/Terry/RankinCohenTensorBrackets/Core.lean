@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.BigOperators.Finset.Range
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Rankin–Cohen brackets of vector-valued weak forms
@@ -156,6 +159,116 @@ theorem jet_differentiableOn [NormedAddCommGroup V] [NormedSpace ℂ V] [Complet
       rw [jet_succ]
       exact normalizedDeriv_differentiableOn ihr
 
+/-- Limits preserve the closed two-branch relation. -/
+private theorem closed_zero_or_eq [NormedAddCommGroup V] {α : Type*} {l : Filter α} [NeBot l]
+    {a b : α → V} {a₀ b₀ : V}
+    (ha : Tendsto a l (𝓝 a₀)) (hb : Tendsto b l (𝓝 b₀))
+    (hab : ∀ᶠ z in l, a z = 0 ∨ a z = b z) : a₀ = 0 ∨ a₀ = b₀ := by
+  have hc : IsClosed {p : V × V | p.1 = 0 ∨ p.1 = p.2} :=
+    (isClosed_eq continuous_fst continuous_const).union
+      (isClosed_eq continuous_fst continuous_snd)
+  exact hc.mem_of_tendsto (ha.prodMk_nhds hb) hab
+
+/-- At a common zero the slopes are themselves a two-branch selection. -/
+private theorem deriv_selection_of_zero [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {f g : ℂ → V} {f' g' : V} {x : ℂ}
+    (hf : HasDerivAt f f' x) (hg : HasDerivAt g g' x)
+    (hx : g x = 0) (hs : ∀ᶠ z in 𝓝 x, f z = 0 ∨ f z = g z) :
+    f' = 0 ∨ f' = g' := by
+  have hfx : f x = 0 := (mem_of_mem_nhds hs).elim id (·.trans hx)
+  apply closed_zero_or_eq hf.tendsto_slope hg.tendsto_slope
+  filter_upwards [hs.filter_mono nhdsWithin_le_nhds] with z hz
+  rcases hz with hz | hz
+  · left
+    simp [slope_def_module, hfx, hz]
+  · right
+    simp [slope_def_module, hfx, hx, hz]
+
+/-- A differentiable local selection has one of its two possible branch derivatives. -/
+theorem deriv_selection [NormedAddCommGroup V] [NormedSpace ℂ V] {f g : ℂ → V} {f' g' : V} {x : ℂ}
+    (hf : HasDerivAt f f' x) (hg : HasDerivAt g g' x)
+    (hs : ∀ᶠ z in 𝓝 x, f z = 0 ∨ f z = g z) : f' = 0 ∨ f' = g' := by
+  by_cases hx : g x = 0
+  · exact deriv_selection_of_zero hf hg hx hs
+  · rcases mem_of_mem_nhds hs with hfx | hfx
+    · have hne : f x ≠ g x := by simpa [hfx] using (Ne.symm hx)
+      have he : ∀ᶠ z in 𝓝 x, f z ≠ g z :=
+        (hf.continuousAt.ne_iff_eventually_ne hg.continuousAt).mp hne
+      have hz : f =ᶠ[𝓝 x] fun _ ↦ 0 := by
+        filter_upwards [hs, he] with z hz hne
+        exact hz.resolve_right hne
+      left
+      exact (hf.congr_of_eventuallyEq hz.symm).unique (hasDerivAt_const x (0 : V))
+    · have hne : f x ≠ 0 := hfx ▸ hx
+      have he : ∀ᶠ z in 𝓝 x, f z ≠ 0 := hf.continuousAt.eventually_ne hne
+      have hz : f =ᶠ[𝓝 x] g := by
+        filter_upwards [hs, he] with z hz hne
+        exact hz.resolve_left hne
+      right
+      exact (hf.congr_of_eventuallyEq hz.symm).unique hg
+
+/-- Totalized differentiation into an incomplete space selects a completion derivative or zero. -/
+private theorem completion_deriv_selection [NormedAddCommGroup V] [NormedSpace ℂ V] {f : ℂ → V}
+    {g : ℂ → UniformSpace.Completion V} {x : ℂ}
+    (hg : DifferentiableAt ℂ g x)
+    (hs : ∀ᶠ z in 𝓝 x,
+      (↑(f z) : UniformSpace.Completion V) = 0 ∨ (↑(f z) : UniformSpace.Completion V) = g z) :
+    (↑(deriv f x) : UniformSpace.Completion V) = 0 ∨
+      (↑(deriv f x) : UniformSpace.Completion V) = deriv g x := by
+  by_cases hf : DifferentiableAt ℂ f x
+  · let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
+    have he : HasDerivAt (e ∘ f) (e (deriv f x)) x :=
+      e.hasFDerivAt.comp_hasDerivAt x hf.hasDerivAt
+    exact deriv_selection he hg.hasDerivAt hs
+  · left
+    simp [deriv_zero_of_not_differentiableAt hf]
+
+/-- The normalized derivative retains the completion's zero-or-analytic-branch selection. -/
+private theorem completion_normalizedDeriv_selection
+    [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
+    {G : ℍ → UniformSpace.Completion V}
+    (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet)
+    (hs : ∀ τ, (↑(F τ) : UniformSpace.Completion V) = 0 ∨
+      (↑(F τ) : UniformSpace.Completion V) = G τ) (τ : ℍ) :
+    (↑(normalizedDeriv F τ) : UniformSpace.Completion V) = 0 ∨
+      (↑(normalizedDeriv F τ) : UniformSpace.Completion V) = normalizedDeriv G τ := by
+  have hd : DifferentiableAt ℂ (G ∘ ofComplex) (τ : ℂ) :=
+    (hG τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
+  have hsel := completion_deriv_selection (f := F ∘ ofComplex) hd
+    (Eventually.of_forall fun z ↦ hs (ofComplex z))
+  simp only [normalizedDeriv, fderiv_apply_one_eq_deriv, UniformSpace.Completion.coe_smul]
+  rcases hsel with h | h
+  · left
+    rw [h, smul_zero]
+  · right
+    rw [h]
+
+/-- Each actual jet into an incomplete target is zero or the corresponding Banach-valued jet. -/
+theorem completion_jet_selection [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
+    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) (r : ℕ) (τ : ℍ) :
+    (↑(jet r F τ) : UniformSpace.Completion V) = 0 ∨
+      (↑(jet r F τ) : UniformSpace.Completion V) =
+        jet r (fun z ↦ (↑(F z) : UniformSpace.Completion V)) τ := by
+  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
+  have hG : DifferentiableOn ℂ
+      ((fun z ↦ (↑(F z) : UniformSpace.Completion V)) ∘ ofComplex) upperHalfPlaneSet :=
+    e.comp_differentiableOn hF
+  induction r generalizing τ with
+  | zero => right; rfl
+  | succ r ih =>
+    simp only [jet_succ]
+    exact completion_normalizedDeriv_selection (jet_differentiableOn hG r) ih τ
+
+/-- Actual incomplete-space jets obey the Banach jet's pointwise norm estimate. -/
+theorem norm_jet_le_completion [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
+    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) (r : ℕ) (τ : ℍ) :
+    ‖jet r F τ‖ ≤ ‖jet r (fun z ↦ (↑(F z) : UniformSpace.Completion V)) τ‖ := by
+  rcases completion_jet_selection hF r τ with h | h
+  · have hn := congrArg norm h
+    simp only [UniformSpace.Completion.norm_coe, norm_zero] at hn
+    exact hn.le.trans (norm_nonneg _)
+  · simpa using (congrArg norm h).le
+
 private theorem norm_deriv_comp_le_exp_on_unit_sphere
     [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
@@ -235,7 +348,8 @@ theorem normalizedDeriv_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- Every ordinary jet of a holomorphic Banach-valued function with exponential growth again
 has exponential growth.  No finite-image or periodicity hypothesis is used. -/
-theorem jet_exists_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+private theorem jet_exists_isBigO_exp_of_complete
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) {C : ℝ}
     (hC : (fun τ ↦ ‖F τ‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im))
     (r : ℕ) : ∃ C' : ℝ, (fun τ ↦ ‖jet r F τ‖) =O[atImInfty]
@@ -246,6 +360,24 @@ theorem jet_exists_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V] [Comple
       obtain ⟨C', hC'⟩ := ih
       rw [jet_succ]
       exact normalizedDeriv_isBigO_exp (jet_differentiableOn hF r) hC'
+
+/-- Exponential jet growth does not require completeness of the original target. -/
+theorem jet_exists_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
+    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) {C : ℝ}
+    (hC : (fun τ ↦ ‖F τ‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im))
+    (r : ℕ) : ∃ C' : ℝ, (fun τ ↦ ‖jet r F τ‖) =O[atImInfty]
+      fun τ ↦ Real.exp (C' * τ.im) := by
+  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
+  have hG := e.comp_differentiableOn hF
+  have hCG : (fun τ ↦ ‖e (F τ)‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+    simpa only [e, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe] using hC
+  obtain ⟨C', hC'⟩ := jet_exists_isBigO_exp_of_complete hG hCG r
+  refine ⟨C', ?_⟩
+  have hj : (fun τ ↦ ‖jet r F τ‖) =O[atImInfty] fun τ ↦ ‖jet r (e ∘ F) τ‖ :=
+    IsBigO.of_bound' (Eventually.of_forall fun τ ↦ by
+      simpa only [norm_norm, e, Function.comp_def, UniformSpace.Completion.coe_toComplL]
+        using norm_jet_le_completion hF r τ)
+  exact hj.trans hC'
 
 /-- Banach-valued Cauchy estimate for the ordinary normalized derivative. -/
 private theorem norm_normalizedDeriv_le [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -294,7 +426,8 @@ theorem isZeroAtImInfty_normalizedDeriv [NormedAddCommGroup V] [NormedSpace ℂ 
   nlinarith [(div_le_iff₀ (show (0 : ℝ) < Real.pi * ε by positivity)).mp hzε]
 
 /-- Every ordinary jet of a bounded holomorphic Banach-valued function is bounded. -/
-theorem isBoundedAtImInfty_jet [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+private theorem isBoundedAtImInfty_jet_of_complete
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
     (hb : IsBoundedAtImInfty F) (r : ℕ) : IsBoundedAtImInfty (jet r F) := by
   induction r with
@@ -303,14 +436,42 @@ theorem isBoundedAtImInfty_jet [NormedAddCommGroup V] [NormedSpace ℂ V] [Compl
       rw [jet_succ]
       exact (isZeroAtImInfty_normalizedDeriv (jet_differentiableOn hF r) ih).isBoundedAtImInfty
 
+/-- Bounded jet growth does not require completeness of the original target. -/
+theorem isBoundedAtImInfty_jet [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
+    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
+    (hb : IsBoundedAtImInfty F) (r : ℕ) : IsBoundedAtImInfty (jet r F) := by
+  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
+  have hG := e.comp_differentiableOn hF
+  have hBG : IsBoundedAtImInfty (e ∘ F) := by
+    simpa only [isBoundedAtImInfty_iff, Function.comp_apply,
+      e, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe] using hb
+  obtain ⟨M, A, hMA⟩ := isBoundedAtImInfty_iff.mp (isBoundedAtImInfty_jet_of_complete hG hBG r)
+  exact isBoundedAtImInfty_iff.mpr ⟨M, A,
+    fun τ hτ ↦ (norm_jet_le_completion hF r τ).trans (hMA τ hτ)⟩
+
 /-- Every positive ordinary jet of a bounded holomorphic Banach-valued function vanishes at
 `i∞`. -/
-theorem isZeroAtImInfty_jet_succ [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+private theorem isZeroAtImInfty_jet_succ_of_complete
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
     (hb : IsBoundedAtImInfty F) (r : ℕ) : IsZeroAtImInfty (jet (r + 1) F) := by
   rw [jet_succ]
   exact isZeroAtImInfty_normalizedDeriv (jet_differentiableOn hF r)
-    (isBoundedAtImInfty_jet hF hb r)
+    (isBoundedAtImInfty_jet_of_complete hF hb r)
+
+/-- Every positive jet of bounded holomorphic input vanishes even in an incomplete target. -/
+theorem isZeroAtImInfty_jet_succ [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
+    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
+    (hb : IsBoundedAtImInfty F) (r : ℕ) : IsZeroAtImInfty (jet (r + 1) F) := by
+  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
+  have hG := e.comp_differentiableOn hF
+  have hBG : IsBoundedAtImInfty (e ∘ F) := by
+    simpa only [isBoundedAtImInfty_iff, Function.comp_apply,
+      e, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe] using hb
+  have hz := isZeroAtImInfty_iff.mp (isZeroAtImInfty_jet_succ_of_complete hG hBG r)
+  refine isZeroAtImInfty_iff.mpr fun ε hε ↦ ?_
+  obtain ⟨A, hA⟩ := hz ε hε
+  exact ⟨A, fun τ hτ ↦ (norm_jet_le_completion hF (r + 1) τ).trans (hA τ hτ)⟩
 
 /-- Every ordinary jet commutes with a continuous complex-linear map. -/
 theorem jet_comp_continuousLinearMap
@@ -350,18 +511,6 @@ theorem slash_comp_linearMap
     L ((denom (γ : GL (Fin 2) ℝ) τ ^ (-k) : ℂ) • F (γ • τ))
   exact (L.map_smul (denom (γ : GL (Fin 2) ℝ) τ ^ (-k)) (F (γ • τ))).symm
 
-/-- Vector slash commutes with a continuous complex-linear map. -/
-theorem slash_comp_continuousLinearMap
-    [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (L : V →L[ℂ] W) (k : ℤ) (γ : SL(2, ℤ)) (F : ℍ → V) :
-    slash k γ (fun τ ↦ L (F τ)) = fun τ ↦ L (slash k γ F τ) := by
-  funext τ
-  change (denom (γ : GL (Fin 2) ℝ) τ ^ (-k) : ℂ) •
-      L (F (γ • τ)) =
-    L ((denom (γ : GL (Fin 2) ℝ) τ ^ (-k) : ℂ) • F (γ • τ))
-  exact (L.map_smul (denom (γ : GL (Fin 2) ℝ) τ ^ (-k)) (F (γ • τ))).symm
-
 /-- Vector slash preserves complex differentiability on the upper half-plane. -/
 theorem slash_differentiableOn [NormedAddCommGroup V] [NormedSpace ℂ V]
     (k : ℤ) (γ : SL(2, ℤ)) {F : ℍ → V}
@@ -384,25 +533,6 @@ theorem slash_complex (k : ℤ) (γ : SL(2, ℤ)) (F : ℍ → ℂ) :
   rw [ModularForm.SL_slash_apply]
   simp only [slash, smul_eq_mul]
   ring
-
-/-- Scalar slash respects products, with the two weights added. -/
-theorem slash_mul_complex (k l : ℤ) (γ : SL(2, ℤ)) (F G : ℍ → ℂ) :
-    slash (k + l) γ (F * G) = slash k γ F * slash l γ G := by
-  rw [slash_complex, slash_complex, slash_complex]
-  exact ModularForm.mul_slash_SL2 k l γ F G
-
-/-- Scalar slash commutes with a constant complex scalar. -/
-theorem slash_smul_complex (k : ℤ) (γ : SL(2, ℤ)) (c : ℂ) (F : ℍ → ℂ) :
-    slash k γ (c • F) = c • slash k γ F := by
-  rw [slash_complex, slash_complex]
-  exact ModularForm.SL_smul_slash k γ F c
-
-/-- Scalar slash commutes with a finite sum. -/
-theorem slash_finset_sum_complex {ι : Type*} (k : ℤ) (γ : SL(2, ℤ)) (s : Finset ι)
-    (F : ι → ℍ → ℂ) :
-    slash k γ (∑ i ∈ s, F i) = ∑ i ∈ s, slash k γ (F i) := by
-  simpa only [slash_complex] using
-    (SlashAction.sum_slash (k := k) (g := γ) (a := F) (s := s))
 
 /-- Moving from the `r`-th to the `(r+1)`-st ordinary jet adds precisely one slash-anomaly
 correction.  This is the analytic recurrence from which the all-order jet formula is derived. -/
@@ -435,8 +565,6 @@ translate, and does not assume that the image of the representation is finite. -
 structure IsVectorValuedWeakForm [NormedAddCommGroup V] [NormedSpace ℂ V]
     (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (F : ℍ → V)
     (ρ : Representation ℂ Γ V) : Prop where
-  /-- The original Rankin–Cohen scope uses positive integral weights. -/
-  weight_pos : 0 < k
   /-- The underlying function is genuinely holomorphic. -/
   differentiable : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet
   /-- The vector-valued transformation law. -/
@@ -476,47 +604,6 @@ orders is fixed, the remaining anomaly coefficient has this universal kernel. -/
 def anomalyKernel (s q : ℕ) : ℂ :=
   (-1) ^ q * (s.choose q : ℂ)
 
-/-- Every positive-order slash anomaly cancels.  The `s = 0` value is retained because it is the
-unique covariant term.  This is the all-order cancellation step, not a first-order wrapper. -/
-theorem sum_anomalyKernel (s : ℕ) :
-    ∑ q ∈ Finset.range (s + 1), anomalyKernel s q = if s = 0 then 1 else 0 := by
-  have h := congrArg (Int.cast : ℤ → ℂ) (Int.alternating_sum_range_choose (n := s))
-  push_cast at h
-  simpa only [anomalyKernel] using h
-
-/-- In particular no strictly positive anomaly degree survives. -/
-theorem sum_anomalyKernel_of_pos {s : ℕ} (hs : 0 < s) :
-    ∑ q ∈ Finset.range (s + 1), anomalyKernel s q = 0 := by
-  simp [sum_anomalyKernel, hs.ne']
-
-/-- A binomial coefficient in `ℂ`, in the factorial form used to factor the raw jet anomaly
-coefficient. -/
-theorem cast_choose_eq_factorial_div {a b : ℕ} (hba : b ≤ a) :
-    (a.choose b : ℂ) = (a.factorial : ℂ) /
-      ((b.factorial : ℂ) * ((a - b).factorial : ℂ)) := by
-  have hb : (b.factorial : ℂ) ≠ 0 := by
-    exact_mod_cast Nat.factorial_ne_zero b
-  have hab : ((a - b).factorial : ℂ) ≠ 0 := by
-    exact_mod_cast Nat.factorial_ne_zero (a - b)
-  rw [eq_div_iff (mul_ne_zero hb hab)]
-  have hnat : a.choose b * (b.factorial * (a - b).factorial) = a.factorial := by
-    rw [← Nat.mul_assoc, Nat.choose_mul_factorial_mul_factorial hba]
-  exact_mod_cast hnat
-
-/-- The rising factorial occurring in an iterated derivative coefficient, expressed as a ratio
-of ordinary factorials in `ℂ`. -/
-theorem cast_ascFactorial_eq_factorial_div (k : ℕ) {r i : ℕ} (hk : 0 < k) (hir : i ≤ r) :
-    ((k + i).ascFactorial (r - i) : ℂ) =
-      ((k + r - 1).factorial : ℂ) / ((k + i - 1).factorial : ℂ) := by
-  have hki : 0 < k + i := by omega
-  have hindex : k + i + (r - i) - 1 = k + r - 1 := by omega
-  have hden : ((k + i - 1).factorial : ℂ) ≠ 0 := by
-    exact_mod_cast Nat.factorial_ne_zero (k + i - 1)
-  have hfac := Nat.factorial_mul_ascFactorial' (k + i) (r - i) hki
-  rw [hindex] at hfac
-  rw [eq_div_iff hden, mul_comm]
-  exact_mod_cast hfac
-
 /-- Coefficient of the surviving `i`-th jet in the transformation formula for the `r`-th
 ordinary derivative of a weight-`k` function.  Terms with `i > r` vanish definitionally through
 the binomial coefficient. -/
@@ -533,56 +620,51 @@ theorem jetAnomalyCoefficient_eq_zero_of_lt (k : ℕ) {r i : ℕ} (hri : r < i) 
 
 /-- Factorial normal form of the closed jet coefficient. -/
 theorem jetAnomalyCoefficient_eq_factorial_div (k : ℕ) {r i : ℕ}
-    (hk : 0 < k) (hir : i ≤ r) :
+    (hk : 0 < k + i) (hir : i ≤ r) :
     jetAnomalyCoefficient k r i =
       ((r.factorial : ℂ) * ((k + r - 1).factorial : ℂ)) /
         ((i.factorial : ℂ) * ((r - i).factorial : ℂ) *
           ((k + i - 1).factorial : ℂ)) := by
-  rw [jetAnomalyCoefficient, cast_choose_eq_factorial_div hir,
-    cast_ascFactorial_eq_factorial_div k hk hir]
+  have hindex : k + i + (r - i) - 1 = k + r - 1 := by omega
+  have hfac := Nat.factorial_mul_ascFactorial' (k + i) (r - i) hk
+  rw [hindex] at hfac
+  have hasc : ((k + i).ascFactorial (r - i) : ℂ) =
+      ((k + r - 1).factorial : ℂ) / ((k + i - 1).factorial : ℂ) := by
+    rw [eq_div_iff (by exact_mod_cast Nat.factorial_ne_zero (k + i - 1)), mul_comm]
+    exact_mod_cast hfac
+  rw [jetAnomalyCoefficient, Nat.cast_choose ℂ hir, hasc]
   field_simp [Nat.factorial_ne_zero]
 
 /-- Pascal recurrence for an interior jet coefficient. -/
-theorem jetAnomalyCoefficient_succ_succ (k : ℕ) {r i : ℕ}
-    (hk : 0 < k) (hir : i < r) :
+theorem jetAnomalyCoefficient_succ_succ (k : ℕ) {r i : ℕ} (hir : i < r) :
     jetAnomalyCoefficient k (r + 1) (i + 1) = jetAnomalyCoefficient k r i +
       (k + r + i + 1 : ℕ) * jetAnomalyCoefficient k r (i + 1) := by
-  rw [jetAnomalyCoefficient_eq_factorial_div k hk (by omega),
-    jetAnomalyCoefficient_eq_factorial_div k hk hir.le,
-    jetAnomalyCoefficient_eq_factorial_div k hk (by omega)]
-  have hrfac : (r + 1).factorial = (r + 1) * r.factorial := Nat.factorial_succ r
-  have hkrfac : (k + r).factorial = (k + r) * (k + r - 1).factorial := by
-    simpa only [show k + r - 1 + 1 = k + r by omega] using Nat.factorial_succ (k + r - 1)
-  have hifac : (i + 1).factorial = (i + 1) * i.factorial := Nat.factorial_succ i
-  have hrifac : (r - i).factorial = (r - i) * (r - i - 1).factorial := by
-    simpa only [show r - i - 1 + 1 = r - i by omega] using Nat.factorial_succ (r - i - 1)
-  have hkifac : (k + i).factorial = (k + i) * (k + i - 1).factorial := by
-    simpa only [show k + i - 1 + 1 = k + i by omega] using Nat.factorial_succ (k + i - 1)
-  simp only [Nat.succ_sub_succ_eq_sub]
-  rw [show k + (r + 1) - 1 = k + r by omega,
-    show k + (i + 1) - 1 = k + i by omega,
-    show r - (i + 1) = r - i - 1 by omega]
-  rw [hrfac, hkrfac, hifac, hrifac, hkifac]
+  let d := r - i - 1
+  have hri : r - i = d + 1 := by omega
+  have hri' : r - (i + 1) = d := by omega
+  have hfirst : (k + i).ascFactorial (d + 1) =
+      (k + i) * (k + i + 1).ascFactorial d := by
+    rw [Nat.ascFactorial_succ, ← Nat.succ_ascFactorial]
+  have hchoose := congrArg (fun n : ℕ ↦ (n : ℂ)) (Nat.add_one_mul_choose_eq r i)
+  simp only [Nat.choose_succ_succ, Nat.cast_add, Nat.cast_mul, Nat.cast_one] at hchoose
+  simp only [jetAnomalyCoefficient, Nat.choose_succ_succ, Nat.succ_sub_succ_eq_sub,
+    hri, hri', hfirst, Nat.ascFactorial_succ]
   push_cast
-  have hki : ((k + i : ℕ) : ℂ) ≠ 0 := by exact_mod_cast (show 0 < k + i by omega).ne'
-  have hri : (((r - i : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast (show 0 < r - i by omega).ne'
-  field_simp [Nat.factorial_ne_zero, hki, hri]
-  have hki' : (k : ℂ) + (i : ℂ) ≠ 0 := by exact_mod_cast (show 0 < k + i by omega).ne'
-  field_simp [hki']
-  have hsub : ((r - i : ℕ) : ℂ) = (r : ℂ) - (i : ℂ) := by
-    exact Nat.cast_sub hir.le
-  rw [hsub]
-  ring
+  have hindex : (i : ℂ) + (d : ℂ) + 1 = (r : ℂ) := by
+    exact_mod_cast (show i + d + 1 = r by omega)
+  linear_combination hchoose * (((k + i + 1).ascFactorial d : ℕ) : ℂ) +
+    hindex * (((r.choose i : ℕ) : ℂ) + ((r.choose (i + 1) : ℕ) : ℂ)) *
+      (((k + i + 1).ascFactorial d : ℕ) : ℂ)
 
 /-- Pascal recurrence including the top boundary. -/
 theorem jetAnomalyCoefficient_succ_succ_of_le (k : ℕ) {r i : ℕ}
-    (hk : 0 < k) (hir : i ≤ r) :
+    (hir : i ≤ r) :
     jetAnomalyCoefficient k (r + 1) (i + 1) = jetAnomalyCoefficient k r i +
       (k + r + i + 1 : ℕ) * jetAnomalyCoefficient k r (i + 1) := by
   rcases hir.eq_or_lt with h | h
   · subst i
     simp [jetAnomalyCoefficient]
-  · exact jetAnomalyCoefficient_succ_succ k hk h
+  · exact jetAnomalyCoefficient_succ_succ k h
 
 /-- Recurrence at the zeroth surviving jet. -/
 theorem jetAnomalyCoefficient_succ_zero (k r : ℕ) :
@@ -719,17 +801,15 @@ private theorem jetSlashExpansionTerm_succ_zero (k r : ℕ) (γ : SL(2, ℤ)) (F
   rw [jetSlashExpansionTerm, jetAnomalyCoefficient_succ_zero k r]
   simp only [Pi.smul_apply, smul_eq_mul, Nat.sub_zero]
   rw [jetSlashExpansionLow]
-  simp only [Pi.mul_apply, Pi.pow_apply, Nat.sub_zero, jet_zero]
-  rw [pow_succ']
-  ring
+  simp only [Pi.mul_apply, Pi.pow_apply, Nat.sub_zero, Nat.add_zero, jet_zero, mul_assoc]
 
-private theorem jetSlashExpansionTerm_succ_succ (k r i : ℕ) (hk : 0 < k)
+private theorem jetSlashExpansionTerm_succ_succ (k r i : ℕ)
     (hi : i < r + 1) (γ : SL(2, ℤ)) (F : ℍ → ℂ) :
     jetSlashExpansionTerm k (r + 1) (i + 1) γ F =
       jetSlashExpansionLow k r (i + 1) γ F + jetSlashExpansionHigh k r i γ F := by
   have hir : i ≤ r := by omega
   funext τ
-  rw [jetSlashExpansionTerm, jetAnomalyCoefficient_succ_succ_of_le k hk hir]
+  rw [jetSlashExpansionTerm, jetAnomalyCoefficient_succ_succ_of_le k hir]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   rw [jetSlashExpansionLow, jetSlashExpansionHigh]
   rw [show r + 1 - (i + 1) = r - i by omega]
@@ -746,7 +826,7 @@ private theorem jetSlashExpansionLow_top (k r : ℕ) (γ : SL(2, ℤ)) (F : ℍ 
 /-- The explicit finite jet expansion satisfies the same analytic recurrence as a slashed
 ordinary derivative.  The proof reindexes the raised-jet contribution rather than hiding it in
 an assumed all-order transformation law. -/
-theorem jetSlashExpansion_succ (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ))
+theorem jetSlashExpansion_succ (k r : ℕ) (γ : SL(2, ℤ))
     {F : ℍ → ℂ} (hF : MDiff F) :
     jetSlashExpansion k (r + 1) γ F =
       Derivative.normalizedDerivOfComplex (jetSlashExpansion k r γ F) +
@@ -757,7 +837,7 @@ theorem jetSlashExpansion_succ (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ))
     (g := fun i ↦ jetSlashExpansionLow k r i γ F)
     (h := fun i ↦ jetSlashExpansionHigh k r i γ F) (n := r + 1)
     (jetSlashExpansionTerm_succ_zero k r γ F)
-    (fun i hi ↦ jetSlashExpansionTerm_succ_succ k r i hk hi γ F)
+    (fun i hi ↦ jetSlashExpansionTerm_succ_succ k r i hi γ F)
   rw [jetSlashExpansionLow_top, add_zero] at hreindex
   rw [jetSlashExpansion, hreindex]
   rw [show jetSlashExpansion k r γ F =
@@ -784,7 +864,7 @@ theorem jetSlashExpansion_succ (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ))
 
 /-- All ordinary scalar jets transform by the explicit finite anomaly expansion, whose base
 function is the original slash. -/
-theorem slash_jet_eq_jetSlashExpansion_slash (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ))
+theorem slash_jet_eq_jetSlashExpansion_slash (k r : ℕ) (γ : SL(2, ℤ))
     {F : ℍ → ℂ} (hF : MDiff F) :
     slash ((k + 2 * r : ℕ) : ℤ) γ (jet r F) =
       jetSlashExpansion k r γ (slash (k : ℤ) γ F) := by
@@ -796,14 +876,14 @@ theorem slash_jet_eq_jetSlashExpansion_slash (k r : ℕ) (hk : 0 < k) (γ : SL(2
   | succ r ihr =>
       rw [slash_jet_succ_complex k r γ F hF, ihr]
       rw [normalizedDeriv_complex]
-      exact (jetSlashExpansion_succ k r hk γ hslash).symm
+      exact (jetSlashExpansion_succ k r γ hslash).symm
 
 /-- Finite-dimensional vector-valued ordinary jets obey the same explicit all-order slash
 expansion.  The proof separates vectors by continuous basis coordinates and uses the scalar
 identity above. -/
 theorem slash_jet_eq_vectorJetSlashExpansion_slash
     [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-    (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ)) {F : ℍ → V}
+    (k r : ℕ) (γ : SL(2, ℤ)) {F : ℍ → V}
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) :
     slash ((k + 2 * r : ℕ) : ℤ) γ (jet r F) =
       vectorJetSlashExpansion k r γ (slash (k : ℤ) γ F) := by
@@ -820,17 +900,19 @@ theorem slash_jet_eq_vectorJetSlashExpansion_slash
   calc
     L (slash ((k + 2 * r : ℕ) : ℤ) γ (jet r F) τ) =
         slash ((k + 2 * r : ℕ) : ℤ) γ (fun z ↦ L (jet r F z)) τ := by
-      exact (congrFun (slash_comp_continuousLinearMap L _ γ (jet r F)) τ).symm
+      exact (congrFun (slash_comp_linearMap L.toLinearMap _ γ (jet r F)) τ).symm
     _ = slash ((k + 2 * r : ℕ) : ℤ) γ (jet r (fun z ↦ L (F z))) τ := by
       rw [jet_comp_continuousLinearMap L hF r]
     _ = jetSlashExpansion k r γ (slash (k : ℤ) γ (fun z ↦ L (F z))) τ := by
-      exact congrFun (slash_jet_eq_jetSlashExpansion_slash k r hk γ hLF) τ
+      exact congrFun (slash_jet_eq_jetSlashExpansion_slash k r γ hLF) τ
     _ = vectorJetSlashExpansion k r γ
         (slash (k : ℤ) γ (fun z ↦ L (F z))) τ := by
       rw [vectorJetSlashExpansion_complex]
     _ = vectorJetSlashExpansion k r γ
         (fun z ↦ L (slash (k : ℤ) γ F z)) τ := by
-      rw [slash_comp_continuousLinearMap]
+      have hL : slash (k : ℤ) γ (fun z ↦ L (F z)) = fun z ↦ L (slash (k : ℤ) γ F z) :=
+        slash_comp_linearMap L.toLinearMap k γ F
+      rw [hL]
     _ = L (vectorJetSlashExpansion k r γ (slash (k : ℤ) γ F) τ) := by
       rw [vectorJetSlashExpansion_comp_continuousLinearMap L k r γ
         (slash_differentiableOn k γ hF)]

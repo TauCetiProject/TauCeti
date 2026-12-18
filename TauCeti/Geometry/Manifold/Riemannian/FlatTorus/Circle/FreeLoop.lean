@@ -116,7 +116,7 @@ private theorem exists_lift_path {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (p 
   obtain ⟨F, hF, -, hFg⟩ := isCoveringMap_circleMk.exists_continuousOn_lift_of_convex
     ((convex_Icc 0 1).prod (convex_Ici 0)) hg.continuousOn h0 (circleMk_surjective _).choose_spec
   have hmem (x : unitInterval × ℝ≥0) : ((x.1 : ℝ), (x.2 : ℝ)) ∈ Icc (0 : ℝ) 1 ×ˢ Ici (0 : ℝ) :=
-    ⟨x.1.property, mem_Ici.2 x.2.property⟩
+    ⟨x.1.property, mem_Ici.2 x.2.val_nonneg⟩
   refine ⟨⟨fun x ↦ F ((x.1 : ℝ), (x.2 : ℝ)), hF.comp_continuous (by fun_prop) hmem⟩,
     fun u t ↦ ?_⟩
   have h := hFg (hmem (u, t))

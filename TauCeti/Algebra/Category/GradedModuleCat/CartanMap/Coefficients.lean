@@ -70,7 +70,7 @@ theorem finrank_smul_simple_piece_zero_mul_coeff_repr
     GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc,
     ← smul_eq_C_mul] at h
   simpa only [GradedModuleCat.coeff_smulGradedDimension, AddMonoidAlgebra.coeff_smul,
-    Finsupp.smul_apply, smul_eq_mul] using h.symm
+    smul_apply, smul_eq_mul] using h.symm
 
 /-- All coefficients of an actual finite graded module in the simple-class basis are
 nonnegative. The field need not split the simple modules. -/

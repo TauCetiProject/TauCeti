@@ -33,6 +33,10 @@ The lemma `tensorBimoduleMap_op_smul_apply` is adapted from the unpublished
 `DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
 stage 05 (`05-mixed-double-orthogonality.patch`, Git tree
 `7ccad13929f67629b4b46b1d4aab9584addd5a91`).
+
+The right-dual reconstruction lemmas are adapted from stages 22 and 26 of the same
+formalisation (`22-external-right-dual.patch` and `26-dual-mixed-coordinates.patch`, final
+Git tree `6d0dc7a24351c35a40022ed385c50c9c9c1e0fd0`).
 -/
 
 public section
@@ -48,6 +52,26 @@ abbrev BimoduleRightDual (S V : Type*) [Semiring S] [AddCommMonoid V] [Module S�
   V →ₗ[Sᵐᵒᵖ] S
 
 namespace BimoduleRightDual
+
+/-- A finite projective right module admits vectors and base-valued functionals that reconstruct
+every vector by right scalar multiplication. -/
+theorem exists_sum_op_dual_smul_eq {S V : Type*} [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
+    [Module.Finite Sᵐᵒᵖ V] [Module.Projective Sᵐᵒᵖ V] :
+    ∃ (n : ℕ) (v : Fin n → V) (f : Fin n → BimoduleRightDual S V),
+      ∀ x : V, ∑ i, op (f i x) • v i = x := by
+  obtain ⟨n, v, f, h⟩ := exists_sum_dual_smul_eq (R := Sᵐᵒᵖ) (M := V)
+  exact ⟨n, v, fun i ↦ (opDualCodomainEquiv S V).symm (f i), fun x ↦ by
+    simpa only [opDualCodomainEquiv_symm_apply, op_unop] using h x⟩
+
+/-- A right-dual family that reconstructs vectors also reconstructs each right-linear functional
+by left multiplication with its values on the given vectors. -/
+theorem sum_apply_smul_eq_of_sum_op_smul_eq {S V : Type*} [Semiring S] [AddCommMonoid V]
+    [Module Sᵐᵒᵖ V] {ι : Type*} [Fintype ι] (v : ι → V) (f : ι → BimoduleRightDual S V)
+    (h : ∀ x : V, ∑ i, op (f i x) • v i = x) (g : BimoduleRightDual S V) :
+    ∑ i, g (v i) • f i = g := by
+  ext x
+  simpa only [map_sum, LinearMap.sum_apply, LinearMap.smul_apply, map_smul,
+    smul_eq_mul_unop, unop_op, smul_eq_mul] using congrArg g (h x)
 
 section Actions
 
@@ -74,6 +98,10 @@ theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
 
 /-- The left action on values commutes with the right action on arguments. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
+
+/-- Precomposition commutes with every pointwise scalar action on right-linear forms. -/
+theorem rightSMulCommClass (R : Type*) [DistribSMul R S] [SMulCommClass Sᵐᵒᵖ R S] :
+    SMulCommClass Sᵐᵒᵖ R (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
 
 end Actions
 
@@ -490,7 +518,7 @@ theorem tensorBimoduleEquiv_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
 end Tensor
 
 attribute [scoped instance 1100] rightModule rightSMul
-attribute [scoped instance] smulCommClass rightIsScalarTower
+attribute [scoped instance] smulCommClass rightSMulCommClass rightIsScalarTower
 
 end BimoduleRightDual
 

@@ -28,6 +28,11 @@ So `x` is a complete invariant of the elliptic orbit.
 
 Substituting `x ↦ -x` turns `x² - x + 1` into the polynomial `x² + x + 1` of the classical count.
 
+## Main definitions
+
+* `CongruenceSubgroup.gamma0EllipticTwo`, `CongruenceSubgroup.gamma0EllipticThree`: the closed
+  forms of `ε₂` and `ε₃` as rational numbers, the terms of the closed form of the genus of `X₀(N)`.
+
 ## Main results
 
 * `Matrix.SpecialLinearGroup.conj_S_mem_Gamma0_iff`,
@@ -44,6 +49,8 @@ Substituting `x ↦ -x` turns `x² - x + 1` into the polynomial `x² + x + 1` of
   `ε₃ = ∏_{p ∣ N} (1 + (p | 3))` unless `9 ∣ N`, in which cases the count is `0`. Here `χ₄` is
   the character of `ℤ/4ℤ`, so `χ₄(p) = (-1 | p)` for odd `p` and `χ₄(2) = 0`, and `(p | 3)` is the
   Kronecker symbol `(-3 | p)` at every prime `p`.
+* `CongruenceSubgroup.gamma0EllipticTwo_eq_card`, `CongruenceSubgroup.gamma0EllipticThree_eq_card`:
+  the rational closed forms are the counts `ε₂` and `ε₃`.
 
 ## References
 
@@ -327,3 +334,45 @@ example : (Nat.card {q : orbitRel.Quotient ((Gamma0 13).map sl2zToPSL2R) ℍ //
   norm_num
 
 end TauCeti
+
+namespace CongruenceSubgroup
+
+/-- The closed form of the number `ε₂` of elliptic points of order two of `Γ₀(N)`, as a rational
+number: `0` if `4 ∣ N`, and `∏_{p ∣ N} (1 + χ₄(p))` otherwise
+(`CongruenceSubgroup.gamma0EllipticTwo_eq_card`). -/
+def gamma0EllipticTwo (N : ℕ) : ℚ :=
+  if 4 ∣ N then 0 else ∏ p ∈ N.primeFactors, (1 + ZMod.χ₄ p : ℚ)
+
+theorem gamma0EllipticTwo_def (N : ℕ) :
+    gamma0EllipticTwo N = if 4 ∣ N then 0 else ∏ p ∈ N.primeFactors, (1 + ZMod.χ₄ p : ℚ) :=
+  (rfl)
+
+/-- The closed form of the number `ε₃` of elliptic points of order three of `Γ₀(N)`, as a
+rational number: `0` if `9 ∣ N`, and `∏_{p ∣ N} (1 + (p | 3))` otherwise
+(`CongruenceSubgroup.gamma0EllipticThree_eq_card`). -/
+def gamma0EllipticThree (N : ℕ) : ℚ :=
+  if 9 ∣ N then 0 else ∏ p ∈ N.primeFactors, (1 + legendreSym 3 p : ℚ)
+
+theorem gamma0EllipticThree_def (N : ℕ) :
+    gamma0EllipticThree N = if 9 ∣ N then 0 else ∏ p ∈ N.primeFactors, (1 + legendreSym 3 p : ℚ) :=
+  (rfl)
+
+variable (N : ℕ)
+
+/-- `gamma0EllipticTwo N` is the number `ε₂` of elliptic points of order two of `Γ₀(N)`: the orbits
+of its image in `PSL(2, ℝ)` on `ℍ` whose stabilizer has order two. -/
+theorem gamma0EllipticTwo_eq_card :
+    gamma0EllipticTwo N = Nat.card {q : orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ //
+      TauCeti.cardStabilizerOnOrbit q = 2} := by
+  rw [gamma0EllipticTwo_def]
+  exact_mod_cast (TauCeti.card_orderTwoElliptic_Gamma0_eq_prod N).symm
+
+/-- `gamma0EllipticThree N` is the number `ε₃` of elliptic points of order three of `Γ₀(N)`: the
+orbits of its image in `PSL(2, ℝ)` on `ℍ` whose stabilizer has order three. -/
+theorem gamma0EllipticThree_eq_card :
+    gamma0EllipticThree N = Nat.card {q : orbitRel.Quotient ((Gamma0 N).map sl2zToPSL2R) ℍ //
+      TauCeti.cardStabilizerOnOrbit q = 3} := by
+  rw [gamma0EllipticThree_def]
+  exact_mod_cast (TauCeti.card_orderThreeElliptic_Gamma0_eq_prod N).symm
+
+end CongruenceSubgroup

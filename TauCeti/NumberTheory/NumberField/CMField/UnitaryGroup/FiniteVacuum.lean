@@ -183,6 +183,12 @@ theorem finiteVacuum_of_notMem {z : n → 𝔸ᶠ[E]} (hz : z ∉ piIntegralAdel
     W.finiteVacuum n z = 0 :=
   Set.indicator_of_notMem hz _
 
+/-- The finite vacuum vanishes exactly off `Ôⁿ`. -/
+@[simp]
+theorem finiteVacuum_ne_zero_iff (z : n → 𝔸ᶠ[E]) :
+    W.finiteVacuum n z ≠ 0 ↔ z ∈ piIntegralAdeles (𝓞 E) E n := by
+  by_cases hz : z ∈ piIntegralAdeles (𝓞 E) E n <;> simp [hz]
+
 /-- The finite vacuum splits along a splitting of the coordinates. -/
 theorem finiteVacuum_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
     {e : n₁ ⊕ n₂ ≃ n} (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :

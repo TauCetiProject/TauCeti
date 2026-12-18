@@ -723,13 +723,13 @@ theorem isCycleOn_sumCongr_betaNext (j : Fin (g₁ + g₂)) :
   refine Fin.addCases (fun j => ?_) (fun j => ?_) j
   · convert (H₁.betaNext_isCycleOn j).sumCongr_inl H₂.betaNext using 1
     ext q
-    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_eq_castAdd_iff,
-      Set.mem_image]
+    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_apply,
+      BorderedHeegaardIntersectionSystem.glueBeta_eq_castAdd_iff, Set.mem_image]
     exact ⟨fun ⟨p, hq, hp⟩ => ⟨p, hp, hq.symm⟩, fun ⟨p, hp, hq⟩ => ⟨p, hq.symm, hp⟩⟩
   · convert (H₂.betaNext_isCycleOn j).sumCongr_inr H₁.betaNext using 1
     ext q
-    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_eq_natAdd_iff,
-      Set.mem_image]
+    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_apply,
+      BorderedHeegaardIntersectionSystem.glueBeta_eq_natAdd_iff, Set.mem_image]
     exact ⟨fun ⟨p, hq, hp⟩ => ⟨p, hp, hq.symm⟩, fun ⟨p, hp, hq⟩ => ⟨p, hq.symm, hp⟩⟩
 
 omit [Fintype Point₁] [Fintype Point₂] in

@@ -145,6 +145,10 @@ theorem dyadicFiltration_two_pow_eq_comap (k : ℕ) :
 `x`. -/
 def dyadicNum (k : ℕ) (x : I) : ℕ := 2 ^ k + cellIdx (2 ^ k) x
 
+/-- The breadth-first cell number is its level offset plus its index within that level. -/
+theorem dyadicNum_def (k : ℕ) (x : I) :
+    dyadicNum k x = 2 ^ k + cellIdx (2 ^ k) x := (rfl)
+
 /-- The cells of level `k` are numbered from `2 ^ k`. -/
 theorem two_pow_le_dyadicNum (k : ℕ) (x : I) : 2 ^ k ≤ dyadicNum k x :=
   Nat.le_add_right _ _
@@ -405,6 +409,21 @@ theorem dyadicAtom_eq_iff {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) {x : I} :
   rw [← ha] at hka
   rw [← hx] at hn
   rw [← ha, ← hx, eq_of_dyadicNum_mem_Ico hka hn]
+
+/-- A sum of functions supported on cells in one dyadic partition is its term at the
+atom containing the argument, or zero when that atom is outside the summation interval. -/
+theorem sum_Ico_eq_dyadicAtom {A : Type*} [AddCommMonoid A] {m n : ℕ}
+    (hm : 0 < m) (hn : n ≤ 2 * m) (f : ℕ → I → A)
+    (hf : ∀ j, m ≤ j → j < n → ∀ x, x ∉ dyadicCell j → f j x = 0) (x : I) :
+    (∑ j ∈ Finset.Ico m n, f j x) =
+      if dyadicAtom m x < n then f (dyadicAtom m x) x else 0 := by
+  have ha := dyadicAtom_mem_Ico hm x
+  have hz (j : ℕ) (hj : j ∈ Finset.Ico m n) (hne : j ≠ dyadicAtom m x) : f j x = 0 := by
+    have hj' := Finset.mem_Ico.mp hj
+    exact hf j hj'.1 hj'.2 x (fun hx ↦ hne
+      ((dyadicAtom_eq_iff ⟨hj'.1, hj'.2.trans_le hn⟩).2 hx).symm)
+  rw [Finset.sum_eq_ite (dyadicAtom m x) hz]
+  simp only [Finset.mem_Ico, ha.1, true_and]
 
 /-- For `N ≤ n < 2 * N`, the fibre of `dyadicAtom N` over `n` is the dyadic cell numbered `n`. -/
 theorem preimage_dyadicAtom_singleton_of_mem {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) :

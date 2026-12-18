@@ -7,15 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.Fiber.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import TauCeti.AlgebraicGeometry.Modules.BaseStalk
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.BaseStalk
 
 /-!
 # Local constancy of the degree in a family of curves
@@ -28,8 +23,8 @@ Let `R` be a Noetherian ring and `X` a proper smooth scheme of relative dimensio
 
 Both `L` and `𝒪_X` are flat over `R`, since `X` is, and they have finitely generated cohomology
 because `X` is proper. Their restrictions to the fibres, which are curves, have no cohomology in
-degrees at least two, so the fibrewise Euler characteristics are locally constant
-(`TauCeti.AlgebraicGeometry.isLocallyConstant_eulerCharBelow_fiber`), and so is their difference.
+degrees at least two, so the fibrewise Euler characteristics and their difference are locally
+constant.
 The fibres need not be connected or have rational points.
 
 This is the Noetherian case of the local constancy of the degree on the fibres of a family of
@@ -45,7 +40,7 @@ fixed degree.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Limits
 
 universe u
 
@@ -61,11 +56,6 @@ theorem isLocallyConstant_eulerDegree_fiber (a : LineBundleClass X) :
     IsLocallyConstant fun p : PrimeSpectrum R ↦ eulerDegree p.asIdeal.ResidueField
       (pullback (Limits.pullback.fst (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) a) := by
-  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have : IsSeparated (Limits.terminal.from X) := by
-    rw [← Limits.terminal.comp_from (X ↘ Spec (.of R))]
-    infer_instance
   -- A line bundle on `X` is flat over `R` and has finitely generated cohomology, and its
   -- restrictions to the fibres, which are curves, have no cohomology in degrees `≥ 2`.
   have key (b : LineBundleClass X) : IsLocallyConstant fun p : PrimeSpectrum R ↦
@@ -73,18 +63,9 @@ theorem isLocallyConstant_eulerDegree_fiber (a : LineBundleClass X) :
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) b) 2 := by
     obtain ⟨L, rfl⟩ := mk_surjective b
     simp only [pullback_mk, eulerCharBelow_mk, InvertibleSheaf.pullback_obj_obj]
-    exact isLocallyConstant_eulerCharBelow_fiber L.obj
-      (fun x ↦ Module.Flat.trans R (X.presheaf.stalk x) _)
-      (Scheme.Modules.finite_cohomology_of_isProper R L.obj) 2 fun p m hm ↦ by
-        let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-        have : IsProper
-            (Limits.pullback (X ↘ Spec (.of R)) ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
-          inferInstanceAs (IsProper (Limits.pullback.snd (X ↘ Spec (.of R)) ξ))
-        have : SmoothOfRelativeDimension 1
-            (Limits.pullback (X ↘ Spec (.of R)) ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
-          inferInstanceAs (SmoothOfRelativeDimension 1 (Limits.pullback.snd (X ↘ Spec (.of R)) ξ))
-        exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_smooth p.asIdeal.ResidueField
-          _ m hm
+    have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
+    exact L.obj.isLocallyConstant_eulerCharBelow_two_fiber_of_smoothOfRelativeDimension_one
+      (fun x ↦ L.obj.flat_stalk_over_base R x)
   simpa only [eulerDegree_eq_eulerCharBelow_sub, pullback_one, Pi.sub_def] using
     (key a).sub (key 1)
 

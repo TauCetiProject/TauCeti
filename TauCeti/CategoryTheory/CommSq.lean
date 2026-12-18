@@ -12,13 +12,27 @@ public import Mathlib.CategoryTheory.CommSq
 
 If the cospan `X ⟶ Z ⟵ Y` of a commutative square lies over a base object `S`, then the two
 projections out of the apex induce the same morphism to `S`.
+The boundary of two vertically stacked squares also commutes when their composite sides
+are given by equal morphisms.
 -/
 
 public section
 
 namespace CategoryTheory.CommSq
 
-variable {C : Type*} [Category* C] {P X Y Z S : C} {p₁ : P ⟶ X} {p₂ : P ⟶ Y} {g₁ : X ⟶ Z}
+variable {C : Type*} [Category* C]
+
+/-- The boundary equation of two stacked squares with prescribed composite sides. -/
+theorem vert_comp_w_of_eq {W W' Y Y' Z Z' : C}
+    {r : W' ⟶ W} {t : Y' ⟶ Y} {s : Z' ⟶ Z}
+    {a : W ⟶ Y} {d : Y ⟶ Z} {q : W ⟶ Z}
+    {a' : W' ⟶ Y'} {d' : Y' ⟶ Z'} {q' : W' ⟶ Z'}
+    (wa : r ≫ a = a' ≫ t) (wd : t ≫ d = d' ≫ s)
+    (ha : a ≫ d = q) (ha' : a' ≫ d' = q') : r ≫ q = q' ≫ s := by
+  rw [← ha, ← ha']
+  exact ((CommSq.mk wa).vert_comp (CommSq.mk wd)).w
+
+variable {P X Y Z S : C} {p₁ : P ⟶ X} {p₂ : P ⟶ Y} {g₁ : X ⟶ Z}
   {g₂ : Y ⟶ Z} {fX : X ⟶ S} {fY : Y ⟶ S} {fZ : Z ⟶ S} {fP : P ⟶ S}
 
 /-- In a commutative square over a cospan `X ⟶ Z ⟵ Y` lying over `S`, the second projection is a

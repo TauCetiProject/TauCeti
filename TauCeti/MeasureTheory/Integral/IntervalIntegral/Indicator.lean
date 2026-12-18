@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -21,6 +22,9 @@ Restricting the integrand to `Ici p` raises the lower limit to `max a p` when bo
 are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
 For Lebesgue measure, `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`
 uses this restriction and `integral_pow` to integrate factorial-normalized powers on a half-line.
+The identity `indicator_eq_sub_setIntegral_indicator_of_hasDerivAt` expresses an interval-localized
+Banach-valued function using its right endpoint value and shorter-interval indicators of its
+derivative.
 -/
 
 public section
@@ -114,5 +118,38 @@ theorem integral_indicator_Iio_const {E : Type*} [NormedAddCommGroup E] [NormedS
     sub_sub_sub_cancel_right]
 
 end intervalIntegral
+
+/-- A function localized to an open interval is its right endpoint value on that interval
+minus the integral of its derivative localized to shorter intervals. This formula includes
+both endpoints, where all terms vanish, and allows a prescribed derivative. -/
+theorem indicator_eq_sub_setIntegral_indicator_of_hasDerivAt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f d : ℝ → E} {a b : ℝ} (hf : ContinuousOn f (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, HasDerivAt f (d t) t)
+    (hi : IntervalIntegrable d volume a b) (ξ : ℝ) :
+    (Ioo a b).indicator f ξ = (Ioo a b).indicator (fun _ ↦ f b) ξ -
+      ∫ t in Icc a b, (Ioo a t).indicator (fun _ ↦ d t) ξ := by
+  by_cases hξ : a < ξ ∧ ξ < b
+  · have heq : (fun t ↦ (Ioo a t).indicator (fun _ ↦ d t) ξ) = (Ioi ξ).indicator d := by
+      ext t
+      simp [indicator, hξ.1]
+    have hinter : Icc a b ∩ Ioi ξ = Ioc ξ b := by
+      ext t
+      simp only [mem_inter_iff, mem_Icc, mem_Ioi, mem_Ioc]
+      grind
+    rw [indicator_of_mem hξ, indicator_of_mem hξ, heq,
+      setIntegral_indicator measurableSet_Ioi, hinter,
+      ← _root_.intervalIntegral.integral_of_le hξ.2.le]
+    have hsub : Icc ξ b ⊆ Icc a b := Icc_subset_Icc hξ.1.le le_rfl
+    rw [_root_.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hξ.2.le
+      (hf.mono hsub) (fun t ht ↦ hd t ⟨hξ.1.trans ht.1, ht.2⟩)
+      (hi.mono_set (by
+        rw [uIcc_of_le hξ.2.le, uIcc_of_le (hξ.1.trans hξ.2).le]
+        exact hsub)), sub_sub_cancel]
+  · rw [indicator_of_notMem hξ, indicator_of_notMem hξ, zero_sub,
+      eq_neg_iff_add_eq_zero, zero_add]
+    apply setIntegral_eq_zero_of_forall_eq_zero
+    intro t ht
+    exact indicator_of_notMem (by simp only [mem_Ioo] at *; grind) _
 
 end TauCeti

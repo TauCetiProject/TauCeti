@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -24,6 +25,13 @@ transported along them, as in the Krull-Schmidt theorem for quiver representatio
 Some hypothesis on the source is needed: an equivalence between one-object preadditive categories
 is an isomorphism of the multiplicative monoids of their endomorphism rings, which need not be
 additive.
+
+## Additive coyoneda
+
+For an additive adjunction `L ⊣ R` between preadditive categories with the same morphism
+universe, the additive Hom equivalence identifies `R ⋙ preadditiveCoyoneda.obj (op G)` with
+`preadditiveCoyoneda.obj (op (L.obj G))`, naturally in the target object. This is the covariant,
+single-object counterpart of Mathlib's `CategoryTheory.Adjunction.compPreadditiveYonedaIso`.
 -/
 
 public section
@@ -43,3 +51,41 @@ instance additive_of_isRightAdjoint [Preadditive C] [Preadditive D] [HasBinaryPr
   F.additive_of_preserves_binary_products
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Adjunction
+
+open Opposite
+
+universe v u u'
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+  {D : Type u'} [Category.{v} D] [Preadditive D] {L : C ⥤ D} {R : D ⥤ C}
+
+/-- The additive Hom equivalence of an adjunction, natural in the target object: additive Hom
+from `G` composed with the right adjoint is additive Hom from `L.obj G`. -/
+def compPreadditiveCoyonedaObjIso (adj : L ⊣ R) [L.Additive] (G : C) :
+    R ⋙ preadditiveCoyoneda.obj (op G) ≅ preadditiveCoyoneda.obj (op (L.obj G)) :=
+  NatIso.ofComponents
+    (fun X ↦ AddEquiv.toAddCommGrpIso
+      (X := (R ⋙ preadditiveCoyoneda.obj (op G)).obj X)
+      (Y := (preadditiveCoyoneda.obj (op (L.obj G))).obj X) (adj.homAddEquiv G X).symm)
+    (fun f ↦ AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun g ↦
+      adj.homEquiv_naturality_right_symm g f)
+
+/-- The comparison acts by the inverse adjunction equivalence on Hom groups. -/
+@[simp]
+theorem compPreadditiveCoyonedaObjIso_hom_app_apply (adj : L ⊣ R) [L.Additive] (G : C) (X : D)
+    (g : G ⟶ R.obj X) :
+    DFunLike.coe (F := (G ⟶ R.obj X) →+ (L.obj G ⟶ X))
+      ((adj.compPreadditiveCoyonedaObjIso G).hom.app X).hom g = (adj.homEquiv G X).symm g :=
+  (rfl)
+
+/-- The inverse comparison acts by the adjunction equivalence on Hom groups. -/
+@[simp]
+theorem compPreadditiveCoyonedaObjIso_inv_app_apply (adj : L ⊣ R) [L.Additive] (G : C) (X : D)
+    (f : L.obj G ⟶ X) :
+    DFunLike.coe (F := (L.obj G ⟶ X) →+ (G ⟶ R.obj X))
+      ((adj.compPreadditiveCoyonedaObjIso G).inv.app X).hom f = adj.homEquiv G X f :=
+  (rfl)
+
+end CategoryTheory.Adjunction

@@ -5,7 +5,7 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.Analysis.Distribution.Rectifiable.Mass
 public import TauCeti.Analysis.Distribution.TestFunction.Pullback
 public import TauCeti.Analysis.Distribution.Support

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Basic.Real.ConjExponents
 
 /-!
 # Real powers
@@ -106,6 +107,8 @@ A two-sided real exponential with positive decay rate is little-o of every real 
 `|x|` outside compact subsets of the real line.
 
 On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+On a normed group and for `x ≠ 0`, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is positive and
+continuous.
 
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
@@ -137,6 +140,9 @@ For nonnegative `a`, `C`, `I` and `q > 0`, a bound `a ≤ C * I ^ (1 / q)` is eq
 with the corresponding integral of `q`-th powers.
 
 ## Main results
+
+* `ENNReal.toReal_rpow_inv_toReal_pos`: positivity of `r ^ (1 / r)` for a nonzero exponent,
+  including the convention `∞ ^ (1 / ∞) = 1`.
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
@@ -254,6 +260,8 @@ with the corresponding integral of `q`-th powers.
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
+* `TauCeti.max_norm_rpow_pos`: for `x ≠ 0` the truncated power `max ‖x‖ ‖y‖ ^ p` is positive.
+* `TauCeti.continuous_max_norm_rpow`: for `x ≠ 0` the map `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous.
 * `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
   infimum `0` on `(0, ∞)`.
 * `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
@@ -263,6 +271,15 @@ with the corresponding integral of `q`-th powers.
 public section
 
 open Filter Topology Asymptotics
+
+open scoped ENNReal Real in
+/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
+`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
+theorem ENNReal.toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
+    0 < r.toReal ^ (r⁻¹).toReal := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp
+  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 namespace Real
 
@@ -1078,6 +1095,17 @@ theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a :
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
 
+/-- For `x ≠ 0` in a normed group, the truncated power `max ‖x‖ ‖y‖ ^ p` is positive. -/
+theorem max_norm_rpow_pos {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) (y : E) :
+    0 < max ‖x‖ ‖y‖ ^ p :=
+  Real.rpow_pos_of_pos ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)) p
+
+/-- For `x ≠ 0` in a normed group, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous. -/
+theorem continuous_max_norm_rpow {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) :
+    Continuous fun y : E ↦ max ‖x‖ ‖y‖ ^ p :=
+  (continuous_const.max continuous_norm).rpow_const fun _ ↦
+    Or.inl ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)).ne'
+
 /-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
 `c ↦ c ^ a` maps `(0, ∞)` onto itself. -/
 theorem isGLB_mul_rpow_of_ne_zero {P a : ℝ} (ha : a ≠ 0) (hP : 0 ≤ P) :
@@ -1109,5 +1137,19 @@ theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB
     rintro _ ⟨c, ⟨hc, hBc⟩, rfl⟩
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hc
       ((le_div_iff₀ hB).2 (by rwa [mul_comm])) hu.le) ha
+
+/-- Raising a base greater than one to the conjugate exponent of `r > 1`
+strictly increases it. -/
+theorem self_lt_rpow_div_sub_one {x r : ℝ} (hx : 1 < x) (hr : 1 < r) :
+    x < x ^ (r / (r - 1)) := by
+  exact Real.self_lt_rpow_of_one_lt hx (Real.HolderConjugate.conjExponent hr).symm.lt
+
+/-- The conjugate-power identity for a positive base, written as a product of powers.
+The identity holds for every real exponent other than one. -/
+theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
+    (x ^ (r / (r - 1))) ^ r = x ^ r * x ^ (r / (r - 1)) := by
+  rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
+  congr 1
+  rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]
 
 end TauCeti

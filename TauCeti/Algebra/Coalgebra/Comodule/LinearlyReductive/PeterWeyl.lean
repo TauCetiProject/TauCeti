@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cosemisimple
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.DirectSum
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Biregular
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.FiniteDimensional
 
@@ -33,10 +34,19 @@ right coideals; injectivity is `TauCeti.Comodule.directSumMatrixCoefficientTenso
 uses only that `k` is algebraically closed. In particular, a finite family gives
 `dim C = ∑ᵢ (dim Vᵢ)²` (`TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq`).
 
+Algebraic closure is used only to make the comodule endomorphisms of each `Vᵢ` scalars. Over any
+field, a family of simple comodules with scalar endomorphisms gives the same isomorphism
+(`TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquivOfForallExistsEqSmulId`); this covers a
+split group such as `SL₂` over a field of characteristic zero which is not algebraically closed.
+
 The coaction of `C` on itself by comultiplication corresponds to the coaction on the right
 factors `Vᵢ` (`TauCeti.Comodule.comul_matrixCoefficient`), and for a Hopf algebra the left regular
 coaction corresponds to the dual coaction on the left factors `Vᵢ*`
-(`TauCeti.Comodule.leftRegularCoact_matrixCoefficient`).
+(`TauCeti.Comodule.leftRegularCoact_matrixCoefficient`). Together: for a linearly reductive Hopf
+algebra `H = O(G)`, the Peter–Weyl isomorphism is an isomorphism of representations of `G × G`,
+for the two-sided regular action `((a, b) · f)(g) = f(a⁻¹ g b)` on `H` and the action on
+`⨁ᵢ Vᵢ* ⊗ Vᵢ` in which the first factor acts on the `Vᵢ*` and the second on the `Vᵢ`
+(`TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_peterWeylEquiv`).
 
 Over a field which is not algebraically closed the summand `Vᵢ* ⊗ Vᵢ` is larger than the
 coefficient space of `Vᵢ` as soon as `Vᵢ` has endomorphisms other than scalars. The assembled
@@ -61,16 +71,30 @@ two-dimensional summand, not a four-dimensional one. The decomposition into the 
 coefficient spaces is
 `TauCeti.Coalgebra.IsLinearlyReductive.isInternal_simpleCoefficientSubmodules`.
 
+For a linearly reductive Hopf algebra `H = O(G)` over any field, this isomorphism is again an
+isomorphism of representations of `G × G`. The balancing relations are stable under `G × G`, so
+`G × G` acts on each `Vᵢ* ⊗_{Eᵢ} Vᵢ`, the first factor on `Vᵢ*` and the second on `Vᵢ`
+(`TauCeti.Comodule.balancedDualTensor`), and the isomorphism intertwines the direct sum of these
+actions with the two-sided regular action
+(`TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_balancedPeterWeylEquiv`).
+
 ## Main declarations
 
 * `TauCeti.Coalgebra.IsLinearlyReductive.directSumMatrixCoefficientTensor_surjective`: the
   coefficient maps of a complete family of simple comodules are jointly surjective.
+* `TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquivOfForallExistsEqSmulId`: the algebraic
+  Peter–Weyl isomorphism over any field, for simple comodules with only scalar endomorphisms, and
+  `TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_peterWeylEquivOfForallExistsEqSmulId`, its
+  two-sided equivariance for a Hopf algebra.
 * `TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquiv`: the algebraic Peter–Weyl isomorphism.
 * `TauCeti.Coalgebra.IsLinearlyReductive.peterWeylEquiv_symm_matrixCoefficient`: its inverse on a
   matrix coefficient.
 * `TauCeti.Coalgebra.IsLinearlyReductive.exists_peterWeylEquiv`: such an isomorphism exists for
   some family of simple comodules.
 * `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq`: the dimension formula.
+* `TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_peterWeylEquiv`: for a Hopf algebra, the
+  Peter–Weyl isomorphism intertwines the two-sided regular coaction with the direct sum of the
+  external coactions of the dual comodules `Vᵢ*` and the `Vᵢ`.
 * `TauCeti.Coalgebra.IsLinearlyReductive.balancedPeterWeylEquiv`: the algebraic Peter–Weyl
   isomorphism over an arbitrary field, on the direct sum of the tensor products of `Vᵢ*` and `Vᵢ`
   balanced over the comodule endomorphisms of `Vᵢ`.
@@ -81,6 +105,10 @@ coefficient spaces is
 * `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_finrank_matrixCoefficientSubmodule` and
   `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq_div_finrank_hom`: the dimension
   formulas over an arbitrary field.
+* `TauCeti.Coalgebra.IsLinearlyReductive.biregularCoact_balancedPeterWeylEquiv`: for a Hopf
+  algebra over an arbitrary field, the Peter–Weyl isomorphism intertwines the two-sided regular
+  coaction with the direct sum of the coactions of `H ⊗ H` on the balanced tensor products of the
+  dual comodules `Vᵢ*` and the `Vᵢ`.
 
 ## References
 
@@ -116,6 +144,46 @@ theorem directSumMatrixCoefficientTensor_surjective (hC : IsLinearlyReductive.{u
   rw [Comodule.matrixCoefficientSubmodule_eq_of_ne_zero hf]
   exact le_iSup (fun i ↦ Comodule.matrixCoefficientSubmodule (R := k) (C := C) (M := V i)) i
 
+/-- **The algebraic Peter–Weyl theorem for simple comodules with scalar endomorphisms.** Over any
+field, a linearly reductive coalgebra `C` is the direct sum of the spaces `Vᵢ* ⊗ Vᵢ`, for any
+family `(Vᵢ)` of pairwise non-isomorphic simple comodules, each with only the scalars as comodule
+endomorphisms, to one of which every simple right coideal admits a nonzero morphism. The
+isomorphism sends `φ ⊗ v` in the summand of `Vᵢ` to the matrix coefficient `(φ ⊗ id) ρ(v)`. -/
+def peterWeylEquivOfForallExistsEqSmulId (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hend : ∀ i, ∀ f : Comodule.Hom k C (V i) (V i), ∃ c : k, f = c • Comodule.Hom.id k C (V i))
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    (⨁ i, Module.Dual k (V i) ⊗[k] V i) ≃ₗ[k] C :=
+  LinearEquiv.ofBijective (Comodule.directSumMatrixCoefficientTensor (R := k) (C := C) V)
+    ⟨Comodule.directSumMatrixCoefficientTensor_injective_of_forall_exists_eq_smul_id V hV hend,
+      directSumMatrixCoefficientTensor_surjective V hC hV'⟩
+
+/-- The Peter–Weyl isomorphism for simple comodules with scalar endomorphisms is the assembled
+coefficient map. -/
+@[simp]
+theorem coe_peterWeylEquivOfForallExistsEqSmulId (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hend : ∀ i, ∀ f : Comodule.Hom k C (V i) (V i), ∃ c : k, f = c • Comodule.Hom.id k C (V i))
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    ⇑(peterWeylEquivOfForallExistsEqSmulId V hC hV hend hV') =
+      Comodule.directSumMatrixCoefficientTensor (R := k) (C := C) V :=
+  (rfl)
+
+/-- The inverse Peter–Weyl isomorphism for simple comodules with scalar endomorphisms sends the
+matrix coefficient of `φ ⊗ v` to `φ ⊗ v` in the summand of `Vᵢ`. -/
+@[simp]
+theorem peterWeylEquivOfForallExistsEqSmulId_symm_matrixCoefficient
+    (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hend : ∀ i, ∀ f : Comodule.Hom k C (V i) (V i), ∃ c : k, f = c • Comodule.Hom.id k C (V i))
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0)
+    (i : ι) (φ : Module.Dual k (V i)) (v : V i) :
+    (peterWeylEquivOfForallExistsEqSmulId V hC hV hend hV').symm
+        (Comodule.matrixCoefficient (C := C) φ v) =
+      DirectSum.lof k ι (fun i ↦ Module.Dual k (V i) ⊗[k] V i) i (φ ⊗ₜ v) := by
+  rw [LinearEquiv.symm_apply_eq, coe_peterWeylEquivOfForallExistsEqSmulId,
+    Comodule.directSumMatrixCoefficientTensor_lof, Comodule.matrixCoefficientTensor_tmul]
+
 /-- **The algebraic Peter–Weyl theorem.** Over an algebraically closed field, a linearly reductive
 coalgebra `C` is the direct sum of the spaces `Vᵢ* ⊗ Vᵢ`, for any family `(Vᵢ)` of pairwise
 non-isomorphic simple comodules to one of which every simple right coideal admits a nonzero
@@ -125,9 +193,7 @@ def peterWeylEquiv [IsAlgClosed k] (hC : IsLinearlyReductive.{u, v, u} k C)
     (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
     (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
     (⨁ i, Module.Dual k (V i) ⊗[k] V i) ≃ₗ[k] C :=
-  LinearEquiv.ofBijective (Comodule.directSumMatrixCoefficientTensor (R := k) (C := C) V)
-    ⟨Comodule.directSumMatrixCoefficientTensor_injective V hV,
-      directSumMatrixCoefficientTensor_surjective V hC hV'⟩
+  peterWeylEquivOfForallExistsEqSmulId V hC hV (fun _ f ↦ f.exists_eq_smul_id) hV'
 
 /-- The Peter–Weyl isomorphism is the assembled coefficient map. -/
 @[simp]
@@ -146,9 +212,9 @@ theorem peterWeylEquiv_symm_matrixCoefficient [IsAlgClosed k]
     (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0)
     (i : ι) (φ : Module.Dual k (V i)) (v : V i) :
     (peterWeylEquiv V hC hV hV').symm (Comodule.matrixCoefficient (C := C) φ v) =
-      DirectSum.lof k ι (fun i ↦ Module.Dual k (V i) ⊗[k] V i) i (φ ⊗ₜ v) := by
-  rw [LinearEquiv.symm_apply_eq, coe_peterWeylEquiv,
-    Comodule.directSumMatrixCoefficientTensor_lof, Comodule.matrixCoefficientTensor_tmul]
+      DirectSum.lof k ι (fun i ↦ Module.Dual k (V i) ⊗[k] V i) i (φ ⊗ₜ v) :=
+  peterWeylEquivOfForallExistsEqSmulId_symm_matrixCoefficient V hC hV
+    (fun _ f ↦ f.exists_eq_smul_id) hV' i φ v
 
 omit [DecidableEq ι] in
 /-- **Dimension formula.** Over an algebraically closed field, the dimension of a linearly
@@ -271,5 +337,95 @@ theorem exists_balancedPeterWeylEquiv (hC : IsLinearlyReductive.{u, v, u} k C) :
     Comodule.exists_simple_family_pairwise_complete (k := k) (C := C)
   exact ⟨ι, inferInstance, V, hsimple, balancedPeterWeylEquiv _ hC hV hV',
     coe_balancedPeterWeylEquiv _ hC hV hV'⟩
+
+/-! ### Two-sided equivariance -/
+
+section Biregular
+
+variable {H : Type v} [Ring H] [HopfAlgebra k H]
+  (V : ι → Type*) [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+  [∀ i, Comodule k H (V i)] [∀ i, IsSimpleOrder (Subcomodule k H (V i))]
+
+/-- **Two-sided equivariance of the Peter–Weyl isomorphism for simple comodules with scalar
+endomorphisms.** For a linearly reductive Hopf algebra `H` over any field and simple comodules
+`Vᵢ` with only scalar endomorphisms, the Peter–Weyl isomorphism `⨁ᵢ Vᵢ* ⊗ Vᵢ ≃ H` intertwines the
+direct sum of the external coactions of the dual comodules `Vᵢ*` and the `Vᵢ` with the two-sided
+regular coaction of `H ⊗ H` on `H`. For `H = O(G)`, it is an isomorphism of representations of
+`G × G`, where `(a, b)` acts on a function `f` by `((a, b) · f)(g) = f(a⁻¹ g b)`, the first
+factor of `G × G` acts on the `Vᵢ*` and the second on the `Vᵢ`. -/
+theorem biregularCoact_peterWeylEquivOfForallExistsEqSmulId
+    (hH : IsLinearlyReductive.{u, v, u} k H)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k H (V i) (V j), f = 0)
+    (hend : ∀ i, ∀ f : Comodule.Hom k H (V i) (V i), ∃ c : k, f = c • Comodule.Hom.id k H (V i))
+    (hV' : ∀ S : Subcomodule k H H, IsAtom S → ∃ i, ∃ f : Comodule.Hom k H S (V i), f ≠ 0)
+    (x : ⨁ i, Module.Dual k (V i) ⊗[k] V i) :
+    haveI (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+    letI : ∀ i, Comodule k (H ⊗[k] H) (Module.Dual k (V i) ⊗[k] V i) := fun i ↦
+      letI := Comodule.dual k H (V i)
+      Comodule.externalTensor
+    Comodule.biregularCoact k H (peterWeylEquivOfForallExistsEqSmulId V hH hV hend hV' x) =
+      (peterWeylEquivOfForallExistsEqSmulId V hH hV hend hV').toLinearMap.rTensor (H ⊗[k] H)
+        (Comodule.directSumCoact (R := k) (C := H ⊗[k] H)
+          (fun i ↦ Module.Dual k (V i) ⊗[k] V i) x) := by
+  have (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+  have he : (peterWeylEquivOfForallExistsEqSmulId V hH hV hend hV').toLinearMap =
+      Comodule.directSumMatrixCoefficientTensor (R := k) (C := H) V :=
+    LinearMap.ext fun y ↦ by
+      rw [LinearEquiv.coe_toLinearMap, coe_peterWeylEquivOfForallExistsEqSmulId]
+  rw [he, coe_peterWeylEquivOfForallExistsEqSmulId]
+  exact Comodule.biregularCoact_directSumMatrixCoefficientTensor V x
+
+/-- **Two-sided equivariance of the Peter–Weyl isomorphism.** For a linearly reductive Hopf
+algebra `H` over an algebraically closed field, the Peter–Weyl isomorphism `⨁ᵢ Vᵢ* ⊗ Vᵢ ≃ H`
+intertwines the direct sum of the external coactions of the dual comodules `Vᵢ*` and the `Vᵢ`
+with the two-sided regular coaction of `H ⊗ H` on `H`. For `H = O(G)`, it is an isomorphism of
+representations of `G × G`, where `(a, b)` acts on a function `f` by
+`((a, b) · f)(g) = f(a⁻¹ g b)`, the first factor of `G × G` acts on the `Vᵢ*` and the second on
+the `Vᵢ`. -/
+theorem biregularCoact_peterWeylEquiv [IsAlgClosed k] (hH : IsLinearlyReductive.{u, v, u} k H)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k H (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k H H, IsAtom S → ∃ i, ∃ f : Comodule.Hom k H S (V i), f ≠ 0)
+    (x : ⨁ i, Module.Dual k (V i) ⊗[k] V i) :
+    haveI (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+    letI : ∀ i, Comodule k (H ⊗[k] H) (Module.Dual k (V i) ⊗[k] V i) := fun i ↦
+      letI := Comodule.dual k H (V i)
+      Comodule.externalTensor
+    Comodule.biregularCoact k H (peterWeylEquiv V hH hV hV' x) =
+      (peterWeylEquiv V hH hV hV').toLinearMap.rTensor (H ⊗[k] H)
+        (Comodule.directSumCoact (R := k) (C := H ⊗[k] H)
+          (fun i ↦ Module.Dual k (V i) ⊗[k] V i) x) :=
+  biregularCoact_peterWeylEquivOfForallExistsEqSmulId V hH hV (fun _ f ↦ f.exists_eq_smul_id)
+    hV' x
+
+/-- **Two-sided equivariance of the Peter–Weyl isomorphism over an arbitrary field.** For a
+linearly reductive Hopf algebra `H` over any field, the Peter–Weyl isomorphism
+`⨁ᵢ Vᵢ* ⊗_{Eᵢ} Vᵢ ≃ H`, on the tensor products balanced over the division algebras `Eᵢ` of
+comodule endomorphisms of the `Vᵢ`, intertwines the direct sum of the coactions of `H ⊗ H` on the
+`Vᵢ* ⊗_{Eᵢ} Vᵢ` with the two-sided regular coaction of `H ⊗ H` on `H`. For `H = O(G)`, it is an
+isomorphism of representations of `G × G`, where `(a, b)` acts on a function `f` by
+`((a, b) · f)(g) = f(a⁻¹ g b)`, the first factor of `G × G` acts on the `Vᵢ*` and the second on
+the `Vᵢ`. No simple comodule is assumed to have only scalar endomorphisms. -/
+theorem biregularCoact_balancedPeterWeylEquiv (hH : IsLinearlyReductive.{u, v, u} k H)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k H (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k H H, IsAtom S → ∃ i, ∃ f : Comodule.Hom k H S (V i), f ≠ 0)
+    (x : ⨁ i, BalancedTensorProduct k (Comodule.Hom k H (V i) (V i)) (Module.Dual k (V i))
+      (V i)) :
+    haveI (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+    letI : ∀ i, Comodule k (H ⊗[k] H)
+        (BalancedTensorProduct k (Comodule.Hom k H (V i) (V i)) (Module.Dual k (V i)) (V i)) :=
+      fun i ↦ Comodule.balancedDualTensor k H (V i)
+    Comodule.biregularCoact k H (balancedPeterWeylEquiv V hH hV hV' x) =
+      (balancedPeterWeylEquiv V hH hV hV').toLinearMap.rTensor (H ⊗[k] H)
+        (Comodule.directSumCoact (R := k) (C := H ⊗[k] H)
+          (fun i ↦ BalancedTensorProduct k (Comodule.Hom k H (V i) (V i)) (Module.Dual k (V i))
+            (V i)) x) := by
+  have (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := H)
+  have he : (balancedPeterWeylEquiv V hH hV hV').toLinearMap =
+      Comodule.directSumBalancedMatrixCoefficientTensor (R := k) (C := H) V :=
+    LinearMap.ext fun y ↦ by rw [LinearEquiv.coe_toLinearMap, coe_balancedPeterWeylEquiv]
+  rw [he, coe_balancedPeterWeylEquiv]
+  exact Comodule.biregularCoact_directSumBalancedMatrixCoefficientTensor V x
+
+end Biregular
 
 end TauCeti.Coalgebra.IsLinearlyReductive

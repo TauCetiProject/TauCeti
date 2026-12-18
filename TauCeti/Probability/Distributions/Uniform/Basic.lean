@@ -570,6 +570,14 @@ theorem cdf_volume_restrict_Ioo {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
     ← uniformMeasure_zero_one_eq_restrict_Ioc]
   simp [cdf_uniformMeasure zero_lt_one, hs.1.not_ge, hs.2.not_ge]
 
+/-- The distribution function of the uniform law on the closed unit interval is the identity
+there. -/
+theorem cdf_volume_restrict_Icc_zero_one {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    cdf (volume.restrict (Set.Icc (0 : ℝ) 1)) t = t := by
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm, ← uniformMeasure_zero_one_eq_restrict_Ioc,
+    cdf_uniformMeasure zero_lt_one]
+  split_ifs <;> linarith [ht.1, ht.2]
+
 /-- **Every uniform law is an affine image of the standard one.** -/
 theorem map_uniformMeasure_affine {a b : ℝ} (hab : a < b) :
     (uniformMeasure 0 1).map (fun x => a + (b - a) * x) = uniformMeasure a b := by

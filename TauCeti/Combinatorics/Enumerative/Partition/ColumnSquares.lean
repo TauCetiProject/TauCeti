@@ -5,25 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
-public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Data.Finset.Card
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 
 /-!
-# Pairwise row minima and column squares
+# Powers of column lengths of partitions
 
-For a finite family of row lengths, the sum of pairwise minima equals the sum of the
-squares of the column lengths. No ordering of the rows is required. In particular this
-converts blockwise centralizer dimensions into the usual formula in the conjugate partition.
+Applying `Nat.Partition.sum_sq_parts_eq_add_two_mul_sum_choose_two` to the conjugate `μ'` of a
+partition `μ` of `n` expresses `∑ⱼ (μ'ⱼ)²` as `n` plus twice the number of unordered pairs of
+distinct cells in a common column. The first `m` columns contain all such pairs exactly when
+at most one part exceeds `m`
+(`Nat.Partition.sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff`).
 
-For a partition `μ` of `n`, the sum of the squares of the parts of its conjugate `μ'` exceeds
-`n` by twice the number of pairs of cells in a common column. So it is at least `n` (as for
-any partition of `n`), with equality exactly for the one-row partition `(n)`. It never equals
-`n + 1`, and it equals `n + 2` exactly for the partition `(n - 1, 1)`. Since
-`∑ⱼ (μ'ⱼ)²` is the centralizer dimension of a nilpotent endomorphism of Jordan type `μ`, these
-are the two smallest centralizer dimensions, attained by the regular and subregular Jordan types.
+The power sums of the parts in `TauCeti.Combinatorics.Enumerative.Partition.Basic` give the
+following results for column lengths.
+
+* For `k ≠ 1`, `∑ⱼ (μ'ⱼ)ᵏ = n` holds exactly for the one-row partition `(n)`
+  (`Nat.Partition.sum_pow_conjugate_parts_eq_self_iff`).
+* For `k ≠ 0`, away from `(n)` we have `n + 2ᵏ ≤ ∑ⱼ (μ'ⱼ)ᵏ + 2`
+  (`Nat.Partition.add_two_pow_le_sum_pow_conjugate_parts_add_two`).
+* For `k ≠ 1`, `∑ⱼ (μ'ⱼ)ᵏ + 2 = n + 2ᵏ` holds exactly for `(n - 1, 1)`
+  (`Nat.Partition.sum_pow_conjugate_parts_add_two_eq_iff`).
+
+At `k = 2`, the column sum `∑ⱼ (μ'ⱼ)²` is the dimension of the centralizer of a nilpotent
+endomorphism of Jordan type `μ`. The regular type `(n)` gives the minimum dimension `n`.
+For `n ≥ 2`, the next dimension is `n + 2`, attained exactly at the subregular type `(n - 1, 1)`.
+For `n = 0` or `n = 1` there is only one partition and no subregular type.
 
 ## References
 
@@ -33,156 +39,57 @@ are the two smallest centralizer dimensions, attained by the regular and subregu
 
 public section
 
-namespace Finset
-
-/-- Double counting pairs of cells in the same column converts pairwise minima of
-row lengths into squares of column lengths. The bound may exceed every row length. -/
-theorem sum_sum_min_eq_sum_sq_card_filter {ι : Type*} (s : Finset ι) (len : ι → ℕ)
-    (n : ℕ) (hlen : ∀ i ∈ s, len i ≤ n) :
-    (∑ i ∈ s, ∑ j ∈ s, min (len i) (len j)) =
-      ∑ k ∈ range n, (s.filter fun i => k < len i).card ^ 2 := by
-  classical
-  have hmin (i : ι) (hi : i ∈ s) (j : ι) :
-      min (len i) (len j) =
-        ∑ k ∈ range n, (if k < len i then 1 else 0) * (if k < len j then 1 else 0) := by
-    have hf : ((range n).filter fun k => k < len i ∧ k < len j) =
-        range (min (len i) (len j)) := by
-      ext k
-      simp only [mem_filter, mem_range, lt_min_iff]
-      have := hlen i hi
-      omega
-    symm
-    calc
-      _ = ((range n).filter fun k => k < len i ∧ k < len j).card := by
-        simp [← ite_and, sum_boole, and_comm]
-      _ = _ := by rw [hf, card_range]
-  rw [sum_congr rfl fun i hi => sum_congr rfl fun j _ => hmin i hi j]
-  simp_rw [sum_comm (s := s) (t := range n)]
-  apply sum_congr rfl
-  intro k _
-  rw [← sum_mul_sum]
-  simp [sq]
-
-end Finset
-
 namespace Nat.Partition
 
 open Finset
 
 variable {n : ℕ} (μ : n.Partition)
 
-/-- **Column squares and pairs of cells.** The sum of the squares of the column lengths of a
-partition of `n` exceeds `n` by twice the number of pairs of cells in a common column, where
-column `k` has one cell for each part larger than `k`. -/
-theorem sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two :
+/-- **Column squares and pairs of cells.** The excess of the sum of squared column lengths over
+`n` is twice the number of pairs of cells in a common column. Counting only the first `m` columns
+gives the full count exactly when at most one row extends beyond them. -/
+theorem sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two_iff (m : ℕ) :
     (μ.conjugate.parts.map (· ^ 2)).sum =
-      n + 2 * ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 := by
-  -- Twice the number of pairs of cells in a column is the excess of its squared length.
-  have hsq (x : ℕ) : x ^ 2 = x + 2 * x.choose 2 := by
-    induction x with
-    | zero => rfl
-    | succ x ih => rw [Nat.choose_succ_succ, Nat.choose_one_right]; grind
-  rw [← μ.sum_map_conjugate_parts (·.choose 2) rfl fun _ => le_of_mem_parts,
-    ← Multiset.sum_map_mul_left]
-  calc _ = (μ.conjugate.parts.map fun x => x + 2 * x.choose 2).sum := by
-        rw [Multiset.map_congr rfl fun x _ => hsq x]
-    _ = _ := by rw [Multiset.sum_map_add, Multiset.map_id', parts_sum]
-
-/-- **The regular Jordan type.** The sum of the squares of the parts of the conjugate partition
-equals `n` exactly for the one-row partition `(n)`. -/
-theorem sum_sq_conjugate_parts_eq_self_iff :
-    (μ.conjugate.parts.map (· ^ 2)).sum = n ↔ μ = indiscrete n := by
-  rw [sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two, add_eq_left, mul_eq_zero,
-    sum_eq_zero_iff]
-  simp only [two_ne_zero, false_or, mem_range, Nat.choose_eq_zero_iff]
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact iff_of_true (by simp) (Subsingleton.elim _ _)
+        n + 2 * ∑ k ∈ range m, (μ.parts.filter (k < ·)).card.choose 2 ↔
+      (μ.parts.filter (m < ·)).card ≤ 1 := by
+  -- Count through a bound on all parts, then isolate the omitted columns.
+  have hbound : ∀ i ∈ μ.parts, i ≤ m + (n + 1) :=
+    fun _ hi => (le_of_mem_parts hi).trans (by omega)
+  have htail (a b : ℕ) : n + 2 * (a + b) = n + 2 * a ↔ b = 0 := by omega
+  rw [sum_sq_parts_eq_add_two_mul_sum_choose_two,
+    μ.sum_map_conjugate_parts (·.choose 2) rfl hbound, sum_range_add]
+  rw [htail, sum_eq_zero_iff]
   constructor
   · intro h
-    -- A first column of length at most one forces a single part.
-    have hcard : μ.parts.card ≤ 1 := by
-      have := h 0 (Nat.pos_of_ne_zero hn)
-      rw [filter_pos_parts] at this
-      omega
-    exact μ.card_parts_le_one_iff.mp hcard
-  · rintro rfl k -
-    rw [indiscrete_parts hn]
-    exact (Multiset.card_le_card (Multiset.filter_le _ _)).trans_lt (by simp)
+    have hzero := h 0 (mem_range.mpr (Nat.succ_pos n))
+    rw [Nat.add_zero, Nat.choose_eq_zero_iff] at hzero
+    exact Nat.le_of_lt_succ hzero
+  · intro h k _
+    apply Nat.choose_eq_zero_of_lt
+    exact Nat.lt_succ_of_le ((Multiset.card_le_card
+      (μ.parts.monotone_filter_right fun _ hi => lt_of_le_of_lt (Nat.le_add_right m k) hi)).trans h)
 
-/-- **The gap above the regular Jordan type.** Away from the one-row partition, the sum of the
-squares of the parts of the conjugate partition is at least `n + 2`. -/
-theorem add_two_le_sum_sq_conjugate_parts (h : μ ≠ indiscrete n) :
-    n + 2 ≤ (μ.conjugate.parts.map (· ^ 2)).sum := by
-  have h' := mt (sum_sq_conjugate_parts_eq_self_iff μ).mp h
-  rw [sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two] at h' ⊢
-  omega
+/-- **The regular Jordan type.** For every exponent `k ≠ 1`, the sum of the `k`-th powers of the
+parts of the conjugate partition equals `n` exactly for the one-row partition `(n)`. -/
+theorem sum_pow_conjugate_parts_eq_self_iff {k : ℕ} (hk : k ≠ 1) :
+    (μ.conjugate.parts.map (· ^ k)).sum = n ↔ μ = indiscrete n := by
+  rw [sum_pow_parts_eq_self_iff _ hk, Function.Involutive.eq_iff conjugate_conjugate,
+    TauCeti.Nat.Partition.conjugate_ones]
 
-/-- If exactly one pair of cells of `μ` lies in a common column, then `μ` has exactly two parts:
-the first column, of length `#μ.parts`, holds at most one pair, and it holds one as soon as some
-column does. -/
-private theorem card_parts_eq_two_of_sum_choose_two_eq_one
-    (h : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 1) : μ.parts.card = 2 := by
-  rcases lt_trichotomy μ.parts.card 2 with hlt | heq | hgt
-  · -- With at most one part, no column holds a pair.
-    have : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 0 :=
-      sum_eq_zero fun k _ => Nat.choose_eq_zero_of_lt
-        ((Multiset.card_le_card (Multiset.filter_le _ _)).trans_lt hlt)
-    omega
-  · exact heq
-  · -- With at least three parts, the first column alone holds three pairs.
-    have hn : 0 < n := Nat.pos_of_ne_zero fun hn => by subst hn; simp at h
-    have h0 : (μ.parts.filter (0 < ·)).card.choose 2 ≤ 1 :=
-      h ▸ single_le_sum (f := fun k => (μ.parts.filter (k < ·)).card.choose 2)
-        (fun _ _ => Nat.zero_le _) (mem_range.2 hn)
-    rw [filter_pos_parts] at h0
-    have := Nat.choose_le_choose 2 (show 3 ≤ μ.parts.card by omega)
-    simp [Nat.choose] at this
-    omega
+/-- **The gap above the regular Jordan type.** Away from the one-row partition, for every positive
+exponent `k`, the sum of the `k`-th powers of the parts of the conjugate partition satisfies
+`n + 2 ^ k ≤ ∑ⱼ (μ'ⱼ)ᵏ + 2`. -/
+theorem add_two_pow_le_sum_pow_conjugate_parts_add_two {k : ℕ} (hk : k ≠ 0)
+    (h : μ ≠ indiscrete n) :
+    n + 2 ^ k ≤ (μ.conjugate.parts.map (· ^ k)).sum + 2 :=
+  add_two_pow_le_sum_pow_parts_add_two μ.conjugate hk fun hc =>
+    h (by rw [← conjugate_conjugate μ, hc, TauCeti.Nat.Partition.conjugate_ones])
 
-/-- **The subregular Jordan type.** The sum of the squares of the parts of the conjugate
-partition equals `n + 2` exactly for the partition `(n - 1, 1)`. -/
-theorem sum_sq_conjugate_parts_eq_add_two_iff :
-    (μ.conjugate.parts.map (· ^ 2)).sum = n + 2 ↔ μ.parts = {n - 1, 1} := by
-  rw [sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two]
-  constructor
-  · intro h
-    replace h : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 1 := by omega
-    have hcard := card_parts_eq_two_of_sum_choose_two_eq_one μ h
-    obtain ⟨x, y, hxy⟩ := Multiset.card_eq_two.mp hcard
-    have hx : 0 < x := μ.parts_pos (by simp [hxy])
-    have hy : 0 < y := μ.parts_pos (by simp [hxy])
-    have hsum : x + y = n := by simpa [hxy] using μ.parts_sum
-    -- The second column has at most one cell, so one of the two parts is `1`.
-    have h01 : ∑ k ∈ {0, 1}, (μ.parts.filter (k < ·)).card.choose 2 ≤ 1 :=
-      h ▸ sum_le_sum_of_subset (by intro k; simp only [mem_insert, mem_singleton, mem_range]; omega)
-    rw [sum_pair zero_ne_one, filter_pos_parts, hcard, Nat.choose_self] at h01
-    have hxy1 : x = 1 ∨ y = 1 := by
-      by_contra! hne
-      have hfilter : μ.parts.filter (1 < ·) = μ.parts :=
-        Multiset.filter_eq_self.mpr fun a ha => by
-          rw [hxy] at ha
-          simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at ha
-          omega
-      rw [hfilter, hcard, Nat.choose_self] at h01
-      omega
-    rw [hxy]
-    rcases hxy1 with rfl | rfl
-    · rw [Multiset.pair_comm, show y = n - 1 by omega]
-    · rw [show x = n - 1 by omega]
-  · intro h
-    have hn : 2 ≤ n := by
-      have := μ.parts_pos (show n - 1 ∈ μ.parts by simp [h])
-      omega
-    suffices ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 1 by omega
-    rw [sum_eq_single 0]
-    · rw [filter_pos_parts, h]
-      simp
-    · intro k _ hk
-      apply Nat.choose_eq_zero_of_lt
-      rw [h, Multiset.insert_eq_cons, Multiset.filter_cons, Multiset.filter_singleton]
-      split_ifs <;> first | omega | simp
-    · intro h0
-      simp at h0
-      omega
+/-- **The subregular Jordan type.** For every exponent `k ≠ 1`, the sum of the `k`-th powers of
+the parts of the conjugate partition satisfies `∑ⱼ (μ'ⱼ)ᵏ + 2 = n + 2 ^ k` exactly for the
+partition `(n - 1, 1)`. Both sides are false for `n < 2`. -/
+theorem sum_pow_conjugate_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
+    (μ.conjugate.parts.map (· ^ k)).sum + 2 = n + 2 ^ k ↔ μ.parts = {n - 1, 1} := by
+  rw [sum_pow_parts_add_two_eq_iff _ hk, conjugate_parts_eq_cons_two_replicate_one_iff]
 
 end Nat.Partition

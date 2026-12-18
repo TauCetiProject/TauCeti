@@ -24,10 +24,10 @@ namespace TauCeti.RankinCohen
 variable {V W V' W' T : Type*}
 
 /-- In particular, invariant scalar inputs have expansions in their own ordinary jets. -/
-theorem slash_jet_eq_jetSlashExpansion (k r : ℕ) (hk : 0 < k) (γ : SL(2, ℤ))
+theorem slash_jet_eq_jetSlashExpansion (k r : ℕ) (γ : SL(2, ℤ))
     {F : ℍ → ℂ} (hF : MDiff F) (hslash : slash (k : ℤ) γ F = F) :
     slash ((k + 2 * r : ℕ) : ℤ) γ (jet r F) = jetSlashExpansion k r γ F := by
-  rw [slash_jet_eq_jetSlashExpansion_slash k r hk γ hF, hslash]
+  rw [slash_jet_eq_jetSlashExpansion_slash k r γ hF, hslash]
 
 /-- The raw coefficient of the tensor `D^i F ⊗ D^j G` contributed by the `r`-th bracket summand
 after both ordinary-derivative transformation formulas are expanded. -/
@@ -70,7 +70,7 @@ def commonAnomalyCoefficient (k l n i j : ℕ) : ℂ :=
 /-- Factorisation of each supported raw anomaly term into an index-independent factor and the
 universal alternating binomial kernel. -/
 theorem rawAnomalyCoefficient_eq_common_mul_kernel (k l n i j r : ℕ)
-    (hk : 0 < k) (hl : 0 < l) (hrn : r ≤ n) (hir : i ≤ r) (hrj : j ≤ n - r) :
+    (hk : 0 < k + i) (hl : 0 < l + j) (hrn : r ≤ n) (hir : i ≤ r) (hrj : j ≤ n - r) :
     rawAnomalyCoefficient k l n i j r =
       commonAnomalyCoefficient k l n i j * anomalyKernel (n - i - j) (r - i) := by
   have hij : i + j ≤ n := by omega
@@ -88,9 +88,9 @@ theorem rawAnomalyCoefficient_eq_common_mul_kernel (k l n i j r : ℕ)
   rw [rawAnomalyCoefficient, coefficient,
     jetAnomalyCoefficient_eq_factorial_div k hk hir,
     jetAnomalyCoefficient_eq_factorial_div l hl hrj,
-    cast_choose_eq_factorial_div hknr, cast_choose_eq_factorial_div hlr,
+    Nat.cast_choose ℂ hknr, Nat.cast_choose ℂ hlr,
     commonAnomalyCoefficient, anomalyKernel,
-    cast_choose_eq_factorial_div hsq, hkcomp, hlcomp, hlcomp', hscomp, hsign]
+    Nat.cast_choose ℂ hsq, hkcomp, hlcomp, hlcomp', hscomp, hsign]
   field_simp [Nat.factorial_ne_zero]
 
 theorem rawAnomalyCoefficient_eq_zero_of_lt_left (k l n j : ℕ) {i r : ℕ} (hri : r < i) :
@@ -109,7 +109,7 @@ def totalAnomalyCoefficient (k l n i j : ℕ) : ℂ :=
 /-- On its exact support interval, the total raw coefficient is the common factorial factor times
 the universal alternating kernel sum. -/
 theorem totalAnomalyCoefficient_eq_common_mul_sum (k l n i j : ℕ)
-    (hk : 0 < k) (hl : 0 < l) (hij : i + j ≤ n) :
+    (hk : 0 < k + i) (hl : 0 < l + j) (hij : i + j ≤ n) :
     totalAnomalyCoefficient k l n i j = commonAnomalyCoefficient k l n i j *
       ∑ q ∈ Finset.range (n - i - j + 1), anomalyKernel (n - i - j) q := by
   have hsplit₁ := Finset.sum_range_add
@@ -141,34 +141,57 @@ theorem totalAnomalyCoefficient_eq_common_mul_sum (k l n i j : ℕ)
       apply Finset.sum_congr rfl
       intro q hq
       have hqle : q ≤ n - i - j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hq)
-      rw [rawAnomalyCoefficient_eq_common_mul_kernel k l n i j (i + q) hk hl
+      rw [rawAnomalyCoefficient_eq_common_mul_kernel k l n i j (i + q) (by omega) (by omega)
         (by omega) (Nat.le_add_right i q) (by omega)]
       simp only [Nat.add_sub_cancel_left]
     _ = commonAnomalyCoefficient k l n i j *
         ∑ q ∈ Finset.range (n - i - j + 1), anomalyKernel (n - i - j) q := by
       rw [Finset.mul_sum]
 
+/-- Zero-weight raw anomaly vanishes in positive bracket order. -/
+theorem rawAnomalyCoefficient_zero_left {n : ℕ} (hn : 0 < n) (l j r : ℕ) :
+    rawAnomalyCoefficient 0 l n 0 j r = 0 := by
+  cases r with
+  | zero =>
+      have hchoose : (n - 1).choose n = 0 := Nat.choose_eq_zero_of_lt (by omega)
+      simp [rawAnomalyCoefficient, coefficient, hchoose]
+  | succ r => simp [rawAnomalyCoefficient, jetAnomalyCoefficient, Nat.zero_ascFactorial]
+
+/-- Zero-weight raw anomaly vanishes in positive bracket order. -/
+theorem rawAnomalyCoefficient_zero_right {n : ℕ} (hn : 0 < n) (k i r : ℕ) :
+    rawAnomalyCoefficient k 0 n i 0 r = 0 := by
+  by_cases hr : r < n
+  · have hjet : jetAnomalyCoefficient 0 (n - r) 0 = 0 := by
+      obtain ⟨q, hq⟩ := Nat.exists_eq_succ_of_ne_zero (show n - r ≠ 0 by omega)
+      rw [hq]
+      simp [jetAnomalyCoefficient, Nat.zero_ascFactorial]
+    simp [rawAnomalyCoefficient, hjet]
+  · have hchoose : (n - 1).choose r = 0 := Nat.choose_eq_zero_of_lt (by omega)
+    simp [rawAnomalyCoefficient, coefficient, hchoose]
+
 /-- All positive-degree anomalous slash terms cancel in the all-order bracket. -/
-theorem totalAnomalyCoefficient_eq_zero_of_lt_add (k l n i j : ℕ)
-    (hk : 0 < k) (hl : 0 < l) (hij : i + j < n) :
+theorem totalAnomalyCoefficient_eq_zero_of_lt_add (k l n i j : ℕ) (hij : i + j < n) :
     totalAnomalyCoefficient k l n i j = 0 := by
-  rw [totalAnomalyCoefficient_eq_common_mul_sum k l n i j hk hl hij.le,
-    sum_anomalyKernel_of_pos (by omega), mul_zero]
-
-theorem totalAnomalyCoefficient_eq_zero_of_lt_left (k l n j : ℕ) {i : ℕ} (hni : n < i) :
-    totalAnomalyCoefficient k l n i j = 0 := by
-  apply Finset.sum_eq_zero
-  intro r hr
-  apply rawAnomalyCoefficient_eq_zero_of_lt_left
-  have hrn : r ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-  omega
-
-theorem totalAnomalyCoefficient_eq_zero_of_lt_right (k l n i : ℕ) {j : ℕ} (hnj : n < j) :
-    totalAnomalyCoefficient k l n i j = 0 := by
-  apply Finset.sum_eq_zero
-  intro r _hr
-  apply rawAnomalyCoefficient_eq_zero_of_lt_right
-  omega
+  by_cases hk : 0 < k + i
+  · by_cases hl : 0 < l + j
+    · have hkernel : ∑ q ∈ Finset.range (n - i - j + 1), anomalyKernel (n - i - j) q = 0 := by
+        have h := congrArg (Int.cast : ℤ → ℂ)
+          (Int.alternating_sum_range_choose_of_ne (n := n - i - j) (by omega))
+        push_cast at h
+        simpa only [anomalyKernel] using h
+      rw [totalAnomalyCoefficient_eq_common_mul_sum k l n i j hk hl hij.le, hkernel, mul_zero]
+    · have hl0 : l = 0 := by omega
+      have hj0 : j = 0 := by omega
+      subst l j
+      apply Finset.sum_eq_zero
+      intro r hr
+      exact rawAnomalyCoefficient_zero_right (by omega) k i r
+  · have hk0 : k = 0 := by omega
+    have hi0 : i = 0 := by omega
+    subst k i
+    apply Finset.sum_eq_zero
+    intro r hr
+    exact rawAnomalyCoefficient_zero_left (by omega) l j r
 
 /-- No pair of surviving jet orders whose sum exceeds the bracket order has any supporting
 summation index. -/
@@ -510,7 +533,8 @@ theorem slash_scalarBracket_eq_sum (k l n : ℕ) (γ : SL(2, ℤ)) (F G : ℍ �
       ∑ r ∈ Finset.range (n + 1), coefficient k l n r •
         (slash ((k + 2 * r : ℕ) : ℤ) γ (jet r F) *
           slash ((l + 2 * (n - r) : ℕ) : ℤ) γ (jet (n - r) G)) := by
-  rw [scalarBracket_eq_sum, slash_finset_sum_complex]
+  simp only [slash_complex]
+  rw [scalarBracket_eq_sum, SlashAction.sum_slash]
   apply Finset.sum_congr rfl
   intro r hr
   have hrn : r ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
@@ -518,11 +542,11 @@ theorem slash_scalarBracket_eq_sum (k l n : ℕ) (γ : SL(2, ℤ)) (F G : ℍ �
       ((k + 2 * r : ℕ) : ℤ) + ((l + 2 * (n - r) : ℕ) : ℤ) := by
     push_cast
     omega
-  rw [slash_smul_complex, hweight, slash_mul_complex]
+  rw [ModularForm.SL_smul_slash, hweight, ModularForm.mul_slash_SL2]
 
 /-- Substituting the proved all-order jet transformations reduces scalar covariance to the
 finite anomaly-coefficient identity, with the two original slashes as base functions. -/
-theorem slash_scalarBracket_eq_expansions_slash (k l n : ℕ) (hk : 0 < k) (hl : 0 < l)
+theorem slash_scalarBracket_eq_expansions_slash (k l n : ℕ)
     (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
       ∑ r ∈ Finset.range (n + 1), coefficient k l n r •
@@ -531,22 +555,22 @@ theorem slash_scalarBracket_eq_expansions_slash (k l n : ℕ) (hk : 0 < k) (hl :
   rw [slash_scalarBracket_eq_sum]
   apply Finset.sum_congr rfl
   intro r _hr
-  rw [slash_jet_eq_jetSlashExpansion_slash k r hk γ hF,
-    slash_jet_eq_jetSlashExpansion_slash l (n - r) hl γ hG]
+  rw [slash_jet_eq_jetSlashExpansion_slash k r γ hF,
+    slash_jet_eq_jetSlashExpansion_slash l (n - r) γ hG]
 
 /-- Invariant scalar inputs give expansions in their own jets. -/
-theorem slash_scalarBracket_eq_expansions (k l n : ℕ) (hk : 0 < k) (hl : 0 < l)
+theorem slash_scalarBracket_eq_expansions (k l n : ℕ)
     (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
     (hslashF : slash (k : ℤ) γ F = F) (hslashG : slash (l : ℤ) γ G = G) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
       ∑ r ∈ Finset.range (n + 1), coefficient k l n r •
         (jetSlashExpansion k r γ F * jetSlashExpansion l (n - r) γ G) := by
-  rw [slash_scalarBracket_eq_expansions_slash k l n hk hl γ hF hG, hslashF, hslashG]
+  rw [slash_scalarBracket_eq_expansions_slash k l n γ hF hG, hslashF, hslashG]
 
 /-- The collected double sum has support only on `i+j=n`, where it is the original scalar
 Rankin–Cohen bracket. -/
 theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
-    (hk : 0 < k) (hl : 0 < l) (γ : SL(2, ℤ)) (F G : ℍ → ℂ) (τ : ℍ) :
+    (γ : SL(2, ℤ)) (F G : ℍ → ℂ) (τ : ℍ) :
     ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
         totalAnomalyCoefficient k l n i j * slashAnomaly γ τ ^ (n - i - j) *
           jet i F τ * jet j G τ = scalarBracket k l n F G τ := by
@@ -563,7 +587,7 @@ theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
       apply Finset.sum_eq_single (n - i)
       · intro j _hj hji
         by_cases hjlt : j < n - i
-        · rw [totalAnomalyCoefficient_eq_zero_of_lt_add k l n i j hk hl (by omega)]
+        · rw [totalAnomalyCoefficient_eq_zero_of_lt_add k l n i j (by omega)]
           simp
         · rw [totalAnomalyCoefficient_eq_zero_of_lt_sum k l n i j (by omega)]
           simp
@@ -574,12 +598,12 @@ theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
 
 /-- Scalar Rankin–Cohen covariance, proved from the all-order ordinary-derivative expansion and
 the cancellation of every positive anomaly degree. -/
-theorem slash_scalarBracket_eq_self (k l n : ℕ) (hk : 0 < k) (hl : 0 < l)
+theorem slash_scalarBracket_eq_self (k l n : ℕ) 
     (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
     (hslashF : slash (k : ℤ) γ F = F) (hslashG : slash (l : ℤ) γ G = G) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
       scalarBracket k l n F G := by
-  rw [slash_scalarBracket_eq_expansions k l n hk hl γ hF hG hslashF hslashG]
+  rw [slash_scalarBracket_eq_expansions k l n γ hF hG hslashF hslashG]
   funext τ
   simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
   calc
@@ -588,15 +612,15 @@ theorem slash_scalarBracket_eq_self (k l n : ℕ) (hk : 0 < k) (hl : 0 < l)
           jet i F τ * jet j G τ := by
       simpa only [mul_assoc] using sum_expansions_eq_sum_totalAnomalyCoefficient k l n γ F G τ
     _ = scalarBracket k l n F G τ :=
-      sum_totalAnomalyCoefficient_eq_scalarBracket_apply k l n hk hl γ F G τ
+      sum_totalAnomalyCoefficient_eq_scalarBracket_apply k l n γ F G τ
 
 /-- Scalar all-order covariance is natural: the bracket of the two original slashes is exactly
 the slash of the bracket. -/
-theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) (hk : 0 < k) (hl : 0 < l)
+theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) 
     (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
       scalarBracket k l n (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) := by
-  rw [slash_scalarBracket_eq_expansions_slash k l n hk hl γ hF hG]
+  rw [slash_scalarBracket_eq_expansions_slash k l n γ hF hG]
   funext τ
   simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
   calc
@@ -606,7 +630,7 @@ theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) (hk : 0 < k) (hl : 
       simpa only [mul_assoc] using sum_expansions_eq_sum_totalAnomalyCoefficient k l n γ
         (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) τ
     _ = scalarBracket k l n (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) τ :=
-      sum_totalAnomalyCoefficient_eq_scalarBracket_apply k l n hk hl γ
+      sum_totalAnomalyCoefficient_eq_scalarBracket_apply k l n γ
         (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) τ
 
 /-- Native tensor-valued all-order covariance: slashing the bracket is the bracket of the two
@@ -614,7 +638,7 @@ slashed inputs. -/
 theorem slash_bracket_eq_bracket_slashes
     [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-    (k l n : ℕ) (hk : 0 < k) (hl : 0 < l) (γ : SL(2, ℤ))
+    (k l n : ℕ) (γ : SL(2, ℤ))
     {F : ℍ → V} {G : ℍ → W}
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
     (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) :
@@ -647,20 +671,18 @@ theorem slash_bracket_eq_bracket_slashes
     _ = scalarBracket k l n
         (slash (k : ℤ) γ (fun z ↦ L (F z)))
         (slash (l : ℤ) γ (fun z ↦ M (G z))) τ := by
-      exact congrFun (slash_scalarBracket_eq_bracket_slashes k l n hk hl γ hLF hMG) τ
+      exact congrFun (slash_scalarBracket_eq_bracket_slashes k l n γ hLF hMG) τ
     _ = scalarBracket k l n
         (fun z ↦ L (slash (k : ℤ) γ F z))
         (fun z ↦ M (slash (l : ℤ) γ G z)) τ := by
-      rw [slash_comp_continuousLinearMap, slash_comp_continuousLinearMap]
+      have hL : slash (k : ℤ) γ (fun z ↦ L (F z)) = fun z ↦ L (slash (k : ℤ) γ F z) :=
+        slash_comp_linearMap L.toLinearMap k γ F
+      have hM : slash (l : ℤ) γ (fun z ↦ M (G z)) = fun z ↦ M (slash (l : ℤ) γ G z) :=
+        slash_comp_linearMap M.toLinearMap l γ G
+      rw [hL, hM]
     _ = T (bracket k l n (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) τ) := by
       exact (tensorProductBasis_coord_bracket b c i j k l n
         (slash_differentiableOn k γ hF) (slash_differentiableOn l γ hG) τ).symm
-
-@[simp]
-theorem scalarBracket_zero (k l : ℕ) (F G : ℍ → ℂ) :
-    scalarBracket k l 0 F G = F * G := by
-  funext τ
-  simp [scalarBracket]
 
 /-- The first bracket has the expected ordinary-derivative formula. -/
 theorem scalarBracket_one (k l : ℕ) (F G : ℍ → ℂ) :
@@ -699,12 +721,13 @@ theorem normalizedDeriv_add [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The ordinary normalized derivative commutes with constant complex scalar multiplication. -/
 theorem normalizedDeriv_const_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (c : ℂ) {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) :
-    normalizedDeriv (c • F) = c • normalizedDeriv F := by
-  let L : V →L[ℂ] V := c • ContinuousLinearMap.id ℂ V
-  change normalizedDeriv (fun τ ↦ c • F τ) = fun τ ↦ c • normalizedDeriv F τ
-  simpa [L] using normalizedDeriv_comp_continuousLinearMap L hF
+    (c : ℂ) (F : ℍ → V) : normalizedDeriv (c • F) = c • normalizedDeriv F := by
+  funext τ
+  have h := congrFun (fderiv_const_smul_field (𝕜 := ℂ) (f := F ∘ ofComplex) c) (τ : ℂ)
+  simp only [normalizedDeriv, Pi.smul_apply]
+  rw [show (c • F) ∘ ofComplex = c • (F ∘ ofComplex) by rfl, h]
+  simp [smul_smul, mul_comm]
+
 
 /-- Every actual holomorphic ordinary jet is additive. -/
 theorem jet_add [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
@@ -719,15 +742,11 @@ theorem jet_add [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
         normalizedDeriv_add (jet_differentiableOn hF r) (jet_differentiableOn hG r)]
 
 /-- Every ordinary jet commutes with constant complex scalar multiplication. -/
-theorem jet_const_smul [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
-    (c : ℂ) {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) (r : ℕ) :
-    jet r (c • F) = c • jet r F := by
+theorem jet_const_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
+    (c : ℂ) (F : ℍ → V) (r : ℕ) : jet r (c • F) = c • jet r F := by
   induction r with
   | zero => simp
-  | succ r ihr =>
-      rw [show r + 1 = Nat.succ r by omega, jet_succ, jet_succ, ihr,
-        normalizedDeriv_const_smul c (jet_differentiableOn hF r)]
+  | succ r ih => rw [jet_succ, jet_succ, ih, normalizedDeriv_const_smul]
 
 /-- Left additivity of the finite bracket sum, once ordinary jets commute with the given sum. -/
 theorem bracket_add_left_of_jet_add [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -751,33 +770,6 @@ theorem bracket_add_right_of_jet_add [NormedAddCommGroup V] [NormedSpace ℂ V]
   simp_rw [congrFun (hjet _) τ, Pi.add_apply, TensorProduct.tmul_add, smul_add,
     Finset.sum_add_distrib]
 
-/-- Left scalar compatibility of the finite bracket sum, once ordinary jets commute with the
-given scalar multiplication. -/
-theorem bracket_smul_left_of_jet_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W)
-    (hjet : ∀ r, jet r (c • F) = c • jet r F) :
-    bracket k l n (c • F) G = c • bracket k l n F G := by
-  funext τ
-  simp only [bracket, Pi.smul_apply, Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro r _hr
-  rw [congrFun (hjet r) τ]
-  simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
-
-/-- Right scalar compatibility of the finite bracket sum. -/
-theorem bracket_smul_right_of_jet_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W)
-    (hjet : ∀ r, jet r (c • G) = c • jet r G) :
-    bracket k l n F (c • G) = c • bracket k l n F G := by
-  funext τ
-  simp only [bracket, Pi.smul_apply, Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro r _hr
-  rw [congrFun (hjet (n - r)) τ]
-  simp [TensorProduct.tmul_smul, smul_smul, mul_comm]
-
 /-- Actual left additivity on holomorphic Banach-valued inputs. -/
 theorem bracket_add_left [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
@@ -796,21 +788,30 @@ theorem bracket_add_right [NormedAddCommGroup V] [NormedSpace ℂ V]
     bracket k l n F (G₁ + G₂) = bracket k l n F G₁ + bracket k l n F G₂ :=
   bracket_add_right_of_jet_add k l n F G₁ G₂ (jet_add hG₁ hG₂)
 
-/-- Actual left scalar compatibility, with no supplied jet identity. -/
-theorem bracket_smul_left [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+/-- Actual left scalar compatibility for every input, including nonholomorphic functions and
+incomplete target spaces. -/
+theorem bracket_smul_left [NormedAddCommGroup V] [NormedSpace ℂ V]
     [NormedAddCommGroup W] [NormedSpace ℂ W]
-    (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W)
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) :
-    bracket k l n (c • F) G = c • bracket k l n F G :=
-  bracket_smul_left_of_jet_smul k l n c F G (jet_const_smul c hF)
+    (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W) :
+    bracket k l n (c • F) G = c • bracket k l n F G := by
+  funext τ
+  simp only [bracket, Pi.smul_apply, Finset.smul_sum]
+  apply Finset.sum_congr rfl
+  intro r _hr
+  rw [congrFun (jet_const_smul c F r) τ]
+  simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
 
-/-- Actual right scalar compatibility, with no supplied jet identity. -/
+/-- Actual right scalar compatibility for every input, with no supplied jet identity. -/
 theorem bracket_smul_right [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
-    (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W)
-    (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) :
-    bracket k l n F (c • G) = c • bracket k l n F G :=
-  bracket_smul_right_of_jet_smul k l n c F G (jet_const_smul c hG)
+    [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W) :
+    bracket k l n F (c • G) = c • bracket k l n F G := by
+  funext τ
+  simp only [bracket, Pi.smul_apply, Finset.smul_sum]
+  apply Finset.sum_congr rfl
+  intro r _hr
+  rw [congrFun (jet_const_smul c G (n - r)) τ]
+  simp [TensorProduct.tmul_smul, smul_smul, mul_comm]
 
 /-- Apply arbitrary rectangular linear maps to every jet of the two inputs.  This formulation is
 the algebraic core of compatibility with rectangular intertwiners; holomorphy later supplies the
@@ -856,9 +857,7 @@ theorem bracket_slash_eq_tprod
     (hG : IsVectorValuedWeakForm Γ (l : ℤ) G σ) (γ : Γ) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (bracket k l n F G) =
       fun τ ↦ (ρ.tprod σ) γ (bracket k l n F G τ) := by
-  have hk : 0 < k := by exact_mod_cast hF.weight_pos
-  have hl : 0 < l := by exact_mod_cast hG.weight_pos
-  rw [slash_bracket_eq_bracket_slashes k l n hk hl γ hF.differentiable hG.differentiable,
+  rw [slash_bracket_eq_bracket_slashes k l n γ hF.differentiable hG.differentiable,
     hF.slash_eq γ, hG.slash_eq γ]
   let A : V →L[ℂ] V := LinearMap.toContinuousLinearMap (ρ γ)
   let B : W →L[ℂ] W := LinearMap.toContinuousLinearMap (σ γ)

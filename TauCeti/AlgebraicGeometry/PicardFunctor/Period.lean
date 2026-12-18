@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor
+public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 

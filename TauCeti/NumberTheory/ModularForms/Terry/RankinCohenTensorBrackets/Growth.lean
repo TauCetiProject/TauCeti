@@ -38,9 +38,7 @@ theorem bracket_coord_exists_isBigO_exp_at_all_cusps
     ∃ C : ℝ, (fun τ ↦ (b.tensorProduct c).coord (i, j)
       (slash ((k + l + 2 * n : ℕ) : ℤ) g (bracket k l n F G) τ))
       =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  have hk : 0 < k := by exact_mod_cast hF.weight_pos
-  have hl : 0 < l := by exact_mod_cast hG.weight_pos
-  rw [slash_bracket_eq_bracket_slashes k l n hk hl g hF.differentiable hG.differentiable]
+  rw [slash_bracket_eq_bracket_slashes k l n g hF.differentiable hG.differentiable]
   obtain ⟨CF, hCF⟩ := hF.exists_isBigO_exp g
   obtain ⟨CG, hCG⟩ := hG.exists_isBigO_exp g
   exact tensorProductBasis_coord_bracket_exists_isBigO_exp b c i j k l n
@@ -63,9 +61,7 @@ theorem bracket_coord_isBoundedAtImInfty_at_all_cusps
     (g : SL(2, ℤ)) (i : ι) (j : κ) :
     IsBoundedAtImInfty (fun τ ↦ (b.tensorProduct c).coord (i, j)
       (slash ((k + l + 2 * n : ℕ) : ℤ) g (bracket k l n F G) τ)) := by
-  have hk : 0 < k := by exact_mod_cast hF.weight_pos
-  have hl : 0 < l := by exact_mod_cast hG.weight_pos
-  rw [slash_bracket_eq_bracket_slashes k l n hk hl g hF.differentiable hG.differentiable]
+  rw [slash_bracket_eq_bracket_slashes k l n g hF.differentiable hG.differentiable]
   exact tensorProductBasis_coord_bracket_isBoundedAtImInfty b c i j k l n
     (slash_differentiableOn k g hF.differentiable)
     (slash_differentiableOn l g hG.differentiable) (hBF g) (hBG g)
@@ -88,9 +84,7 @@ theorem bracket_coord_isZeroAtImInfty_at_all_cusps
     (g : SL(2, ℤ)) (i : ι) (j : κ) :
     IsZeroAtImInfty (fun τ ↦ (b.tensorProduct c).coord (i, j)
       (slash ((k + l + 2 * n : ℕ) : ℤ) g (bracket k l n F G) τ)) := by
-  have hk : 0 < k := by exact_mod_cast hF.weight_pos
-  have hl : 0 < l := by exact_mod_cast hG.weight_pos
-  rw [slash_bracket_eq_bracket_slashes k l n hk hl g hF.differentiable hG.differentiable]
+  rw [slash_bracket_eq_bracket_slashes k l n g hF.differentiable hG.differentiable]
   exact tensorProductBasis_coord_bracket_isZeroAtImInfty b c i j k l n
     (slash_differentiableOn k g hF.differentiable)
     (slash_differentiableOn l g hG.differentiable) (hBF g) (hBG g)
