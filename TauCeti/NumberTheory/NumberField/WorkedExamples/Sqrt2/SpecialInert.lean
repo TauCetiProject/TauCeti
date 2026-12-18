@@ -13,12 +13,12 @@ import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Algebra.Polynomial.SpecificDegree
+import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.NumberTheory.NumberField.Ideal.KummerDedekind
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
 import TauCeti.NumberTheory.NumberField.Index.Exponent
 import TauCeti.NumberTheory.NumberField.Minpoly
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Ramification
-import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -128,29 +128,15 @@ in any characteristic-zero algebra. -/
 theorem minpoly_eq_of_sq_eq_sub_three {A B : Type*} [CommSemiring A] [Ring B] [Algebra A B]
     [CharZero B] {θ : A} {α : B} (hθ : θ ^ 2 = 2) (hα : α ^ 2 = algebraMap A B θ - 3) :
     minpoly ℤ α = X ^ 4 + 6 * X ^ 2 + 7 := by
-  have heval : aeval α (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]) = 0 := by
-    have h2 : (α ^ 2 + 3) ^ 2 = 2 := by rw [hα, sub_add_cancel, ← map_pow, hθ, map_ofNat]
-    simp only [map_add, map_pow, map_mul, aeval_X, map_ofNat]
-    calc
-      _ = (α ^ 2 + 3) ^ 2 - 2 := by
-        noncomm_ring
-        norm_num
-      _ = 0 := by rw [h2, sub_self]
   have hm : (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]).Monic := by monicity!
-  refine (minpoly.unique' ℤ α hm heval ?_).symm
-  intro q hq
-  by_cases hn : q = 0
-  · exact Or.inl hn
-  refine Or.inr fun hroot => hq.not_ge (degree_le_of_dvd ?_ hn)
-  -- Evaluating the Bézout identity at α kills the resultant even in a ring with zero
-  -- divisors. Characteristic zero then gives its vanishing in ℤ.
-  apply (hm.resultant_eq_zero_iff_dvd irreducible_quartic).mp
-  obtain ⟨p, r, _, _, h⟩ := exists_mul_add_mul_eq_C_resultant
-    (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]) q le_rfl le_rfl
-      (Or.inl (hm.natDegree_pos_of_not_isUnit irreducible_quartic.not_isUnit).ne')
-  apply_fun aeval α at h
-  simpa only [map_add, map_mul, heval, hroot, zero_mul, zero_add, aeval_C,
-    algebraMap_int_eq, Int.coe_castRingHom, Int.cast_eq_zero] using h.symm
+  refine (hm.eq_minpoly_of_irreducible_of_aeval_eq_zero irreducible_quartic ?_).symm
+  have h2 : (α ^ 2 + 3) ^ 2 = 2 := by rw [hα, sub_add_cancel, ← map_pow, hθ, map_ofNat]
+  simp only [map_add, map_pow, map_mul, aeval_X, map_ofNat]
+  calc
+    _ = (α ^ 2 + 3) ^ 2 - 2 := by
+      noncomm_ring
+      norm_num
+    _ = 0 := by rw [h2, sub_self]
 
 /-- If `F` is a quadratic extension of `ℚ(√2)` containing `α` with `α² = θ - 3`, then `α`
 generates `F` over `ℚ`. -/
