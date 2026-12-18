@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
@@ -142,9 +143,8 @@ theorem partitionGenFun_eq_zero_of_one_le_norm {q : ℂ} (hq : 1 ≤ ‖q‖) : 
 /-- On the real axis the partition generating function is the real sum `∑ p(n) xⁿ`. -/
 theorem partitionGenFun_ofReal_eq_tsum (x : ℝ) :
     partitionGenFun x = (∑' n : ℕ, (Fintype.card n.Partition : ℝ) * x ^ n : ℝ) := by
-  rw [partitionGenFun_def]
-  push_cast
-  rfl
+  rw [partitionGenFun_def, Complex.ofReal_tsum]
+  simp
 
 /-- For real `x` with `|x| < 1` the series `∑ p(n) xⁿ` converges to the real part of `P(x)`. -/
 theorem hasSum_partitionGenFun_ofReal {x : ℝ} (hx : |x| < 1) :
@@ -213,27 +213,29 @@ theorem norm_partitionGenFun_exp_neg_le (t : ℝ) :
   have hzeta : HasSum (fun k : ℕ ↦ 1 / ((k : ℝ) + 1) ^ 2 * t⁻¹) (π ^ 2 / (6 * t)) := by
     convert ((hasSum_nat_add_iff' 1).2 hasSum_zeta_two).mul_right t⁻¹ using 1
     · simp
-    · rw [sum_range_one, Nat.cast_zero, zero_pow two_ne_zero, div_zero, sub_zero, ← div_div,
-        div_eq_mul_inv _ t]
+    · field_simp
+      simp
   rw [partitionGenFun_eq_exp_tsum hq]
   refine (Complex.norm_exp_le_exp_norm _).trans
     (exp_le_exp.2 (tsum_of_norm_bounded hzeta fun k ↦ ?_))
   refine (norm_pow_div_mul_one_sub_pow_le hq k).trans ?_
-  have hkt : 0 < (k + 1) * t := by positivity
-  have hlt : exp (-((k + 1) * t)) < 1 := exp_lt_one_iff.2 (neg_lt_zero.2 hkt)
-  have hmain : (k + 1) * t * exp (-((k + 1) * t)) ≤ 1 - exp (-((k + 1) * t)) := by
-    have h := mul_le_mul_of_nonneg_right (add_one_le_exp ((k + 1) * t))
-      (exp_nonneg (-((k + 1) * t)))
-    rw [← exp_add, add_neg_cancel, exp_zero] at h
-    linarith
-  have hpow : exp (-t) ^ (k + 1) = exp (-((k + 1) * t)) := by
-    rw [← exp_natCast_mul]
+  -- With `a = (k + 1) t`, the term is `(a / (exp a - 1)) / ((k + 1)² t)` and `a ≤ exp a - 1`.
+  set a : ℝ := (k + 1) * t with ha
+  have hpow : exp (-t) ^ (k + 1) = exp (-a) := by
+    rw [← exp_natCast_mul, ha]
     push_cast
     ring_nf
-  have := sub_pos.2 hlt
-  rw [hnorm, hpow, one_div_mul_eq_div, inv_eq_one_div, div_div, div_le_div_iff₀ (by positivity)
-    (by positivity)]
-  nlinarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+  have hexp : exp a - 1 ≠ 0 := (sub_pos.2 (one_lt_exp_iff.2 (by positivity))).ne'
+  rw [hnorm]
+  calc exp (-t) ^ (k + 1) / ((k + 1) * (1 - exp (-t) ^ (k + 1)))
+      = a / (exp a - 1) * (1 / ((k : ℝ) + 1) ^ 2 * t⁻¹) := by
+        rw [hpow, exp_neg]
+        field_simp
+        exact ha.symm
+    _ ≤ 1 * (1 / ((k : ℝ) + 1) ^ 2 * t⁻¹) := by
+        gcongr
+        exact div_exp_sub_one_le_one (by positivity)
+    _ = 1 / ((k : ℝ) + 1) ^ 2 * t⁻¹ := one_mul _
 
 /-- **The saddle-point bound for the partition numbers**: `p(n) ≤ exp (π √(2n/3))` for every `n`,
 with equality at `n = 0`. -/
