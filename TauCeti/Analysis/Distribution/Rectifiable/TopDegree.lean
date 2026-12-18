@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.Perimeter.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Mass
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -75,6 +77,37 @@ theorem weightedIntegrationCurrent_smul (u : E → ℝ) (a : ℝ) :
       a • o.weightedIntegrationCurrent u := by
   simp [weightedIntegrationCurrent]
 
+/-- Reversing the orientation negates the weighted current, including its zero fallback. -/
+@[simp]
+theorem neg_weightedIntegrationCurrent (u : E → ℝ) :
+    (-o).weightedIntegrationCurrent (Ω := Ω) (n := n) u = -o.weightedIntegrationCurrent u := by
+  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
+  let b' := (-o).finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
+  have hd : b.toBasis.det b' = -1 :=
+    b.det_to_matrix_orthonormalBasis_of_opposite_orientation b' (by
+      rw [o.finOrthonormalBasis_orientation, (-o).finOrthonormalBasis_orientation]
+      exact Module.Ray.ne_neg_self o)
+  have hw : exteriorPower.ιMulti ℝ (k + 1) b' = -exteriorPower.ιMulti ℝ (k + 1) b := by
+    simpa [hd] using b.toBasis.exteriorPower_ιMulti_eq_det_smul b'
+  have hD : frameDensity u (fun _ ↦ b') = frameDensity (-u) (fun _ ↦ b) := by
+    funext x
+    simp [frameDensity_apply, hw]
+  rw [← o.weightedIntegrationCurrent_neg, weightedIntegrationCurrent,
+    weightedIntegrationCurrent, frameCurrent_def, frameCurrent_def, hD]
+
+/-- Almost everywhere equal weights on the open domain give the same current,
+including the zero fallback for nonintegrable densities. -/
+theorem weightedIntegrationCurrent_congr_ae {u v : E → ℝ}
+    (h : u =ᵐ[volume.restrict Ω] v) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) u = o.weightedIntegrationCurrent v := by
+  have hμ := (Fact.out : finrank ℝ E = k + 1) ▸
+    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent, o.weightedIntegrationCurrent_eq_frameCurrent,
+    frameCurrent_def, frameCurrent_def]
+  apply integralAgainstBilinCLM_congr_ae
+  rw [hμ]
+  exact h.mono fun x hx ↦ by simp only [frameDensity_apply, hx]
+
 /-- A locally integrable measurable integer weight defines an integer-rectifiable top current. -/
 theorem isIntegerRectifiable_weightedIntegrationCurrent {u : E → ℤ} (hum : Measurable u)
     (hu : LocallyIntegrableOn (fun x ↦ (u x : ℝ)) Ω volume) :
@@ -109,6 +142,17 @@ theorem weightedIntegrationCurrent_apply {u : E → ℝ} (hu : LocallyIntegrable
   rw [o.weightedIntegrationCurrent_eq_frameCurrent, frameCurrent_apply (hμ ▸ hu) measurable_const
     (fun _ _ ↦ OrthonormalBasis.orthonormal _), hμ]
 
+/-- A constant weight gives the corresponding scalar multiple of the integration current. -/
+@[simp]
+theorem weightedIntegrationCurrent_const (c : ℝ) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) (fun _ ↦ c) = c • o.integrationCurrent Ω := by
+  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ E = k + 1)
+  have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
+  ext ω : 1
+  rw [o.weightedIntegrationCurrent_apply ((locallyIntegrable_const c).locallyIntegrableOn _),
+    smul_apply, smul_eq_mul, o.integrationCurrent_apply_eq_integral_volume b hb,
+    integral_const_mul]
+
 /-- Scalar weighting is additive on locally integrable functions. -/
 theorem weightedIntegrationCurrent_add {u v : E → ℝ} (hu : LocallyIntegrableOn u Ω volume)
     (hv : LocallyIntegrableOn v Ω volume) :
@@ -131,6 +175,20 @@ theorem weightedIntegrationCurrent_sub {u v : E → ℝ} (hu : LocallyIntegrable
       o.weightedIntegrationCurrent v := by
   rw [sub_eq_add_neg, o.weightedIntegrationCurrent_add hu hv.neg,
     o.weightedIntegrationCurrent_neg, sub_eq_add_neg]
+
+/-- Locally integrable weights give equal currents exactly when they agree almost everywhere
+on the open domain. -/
+theorem weightedIntegrationCurrent_inj {u v : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω volume) (hv : LocallyIntegrableOn v Ω volume) :
+    o.weightedIntegrationCurrent (Ω := Ω) (n := n) u = o.weightedIntegrationCurrent v ↔
+      u =ᵐ[volume.restrict Ω] v := by
+  refine ⟨fun h ↦ ?_, o.weightedIntegrationCurrent_congr_ae⟩
+  have hz : mass (o.weightedIntegrationCurrent (Ω := Ω) (n := n) (u - v)) = 0 := by
+    rw [o.weightedIntegrationCurrent_sub hu hv, h, sub_self]
+    exact mass_zero
+  rw [o.mass_weightedIntegrationCurrent (hu.sub hv)] at hz
+  have hae := (lintegral_eq_zero_iff' (hu.sub hv).aestronglyMeasurable.aemeasurable.eNorm).1 hz
+  exact hae.mono fun x hx ↦ sub_eq_zero.mp (eNorm_eq_zero.mp hx)
 
 /-- Restricting a weighted current to tests on a smaller open set keeps its weight. -/
 @[simp]

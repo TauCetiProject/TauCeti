@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.Constancy.Current
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.Rectifiable.TopDegree
 
 /-!
@@ -21,9 +20,8 @@ integer-rectifiable, in particular if it is locally integral, then `c` is an int
 
 Represent `T` by a signed integer weight `m` in the fixed orientation using
 `Orientation.exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable`.
-Testing against the forms `g • det_b` for scalar tests `g` gives `∫ g (m - c) = 0` for every
-such test on `Ω`, so `m = c` almost everywhere on `Ω`; as `Ω` has positive measure, `c` is an
-integer.
+The injectivity of `Orientation.weightedIntegrationCurrent` gives `m = c` almost everywhere on
+`Ω`; as `Ω` has positive measure, `c` is an integer.
 
 ## Main results
 
@@ -61,38 +59,15 @@ private theorem exists_int_eq_of_isIntegerRectifiable_eq_smul
     ∃ n : ℤ, c = n := by
   obtain ⟨m, -, hm, hTm, -⟩ :=
     o.exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable hT
-  let b := o.finOrthonormalBasis k.succ_pos (Fact.out : finrank ℝ V = k + 1)
-  have hb : b.toBasis.orientation = o := o.finOrthonormalBasis_orientation _ _
-  have hμ := (Fact.out : finrank ℝ V = k + 1) ▸
-    (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := V))
-  have hf : LocallyIntegrableOn (fun x ↦ (m x : ℝ) - c) Ω volume :=
-    hm.sub ((locallyIntegrable_const c).locallyIntegrableOn _)
-  -- Testing against g • det_b compares the signed integer weight directly with c.
-  have hzero := Ω.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero hf
-    fun g hg hgc hgΩ ↦ by
-      set ω : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :=
-        b.toBasis.testTopFormEquiv.symm ⟨g, hg, hgc, hgΩ⟩
-      have hωb (x : V) : ω x b = g x := by
-        rw [← b.coe_toBasis]
-        exact Basis.testTopFormEquiv_symm_apply_self _ _ x
-      have h1 := congrArg (fun T ↦ T ω) h
-      rw [hTm, o.weightedIntegrationCurrent_apply hm, smul_apply, smul_eq_mul,
-        o.integrationCurrent_apply_eq_integral_volume b hb] at h1
-      have hint1 : Integrable (fun x ↦ (m x : ℝ) * ω x b) volume :=
-        hμ ▸ integrable_frameCurrent_integrand (hμ ▸ hm) measurable_const
-          (fun _ _ ↦ b.orthonormal) ω
-      have hint2 : Integrable (fun x ↦ ω x b) volume := by
-        simpa only [hωb] using hg.continuous.integrable_of_hasCompactSupport hgc
-      calc ∫ x, g x • ((m x : ℝ) - c) = ∫ x, ((m x : ℝ) * ω x b - c * ω x b) :=
-            integral_congr_ae (ae_of_all _ fun x ↦ by simp only [hωb, smul_eq_mul]; ring)
-        _ = 0 := by
-          rw [integral_sub hint1 (hint2.const_mul c), integral_const_mul, h1, sub_self]
+  have hmc := (o.weightedIntegrationCurrent_inj hm
+    ((locallyIntegrable_const c).locallyIntegrableOn _)).1
+      (hTm.symm.trans (h.trans (o.weightedIntegrationCurrent_const c).symm))
   have hpos : volume.restrict (Ω : Set V) ≠ 0 := by
     rw [Ne, Measure.restrict_eq_zero]
     exact (Ω.isOpen.measure_pos volume hΩ).ne'
   have : (ae (volume.restrict (Ω : Set V))).NeBot := ae_neBot.2 hpos
-  obtain ⟨x, hx⟩ := ((ae_restrict_iff' Ω.isOpen.measurableSet).2 hzero).exists
-  exact ⟨m x, (sub_eq_zero.1 hx).symm⟩
+  obtain ⟨x, hx⟩ := hmc.exists
+  exact ⟨m x, hx.symm⟩
 
 /-- **Integral constancy in top degree.** On a connected open subset `Ω` of a real inner product
 space of dimension `k + 1`, an integer-rectifiable top-degree current with zero boundary is an
