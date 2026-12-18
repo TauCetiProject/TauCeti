@@ -15,6 +15,7 @@ public import TauCeti.Combinatorics.Enumerative.Descent
 import TauCeti.Combinatorics.Enumerative.PPartition
 import TauCeti.Data.Fin.Tuple.Standardize
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Finsupp.Single
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.Prod
@@ -121,6 +122,8 @@ In particular, `c` is recovered from such an exponent vector `t` as the values o
 support, read in increasing order (`Composition.blocks_eq_map_sort_support`). Renaming the letters
 along a strictly increasing map does not change the composition of an exponent vector
 (`Composition.ofFinsupp_mapDomain`, `Composition.sigma_mk_ofFinsupp_mapDomain`).
+An ordered product of values `g a` over the parts `a` of the composition of `t` may be taken over
+all the letters when `g 0 = 1` (`Composition.prod_map_blocks_ofFinsupp`).
 
 ## Quasi-shuffles
 
@@ -1163,6 +1166,17 @@ theorem blocks_eq_map_sort_support (α : Composition n) {φ : Fin α.length → 
     α.blocks = t.support.sort.map t := by
   subst ht
   exact (congrArg blocks (α.ofFinsupp_sum_single hφ)).symm.trans (ofFinsupp_blocks _ _)
+
+/-- **Ordered products over the parts of an exponent vector.** If `g 0 = 1`, then the ordered
+product of the `g a` over the parts `a` of the composition of an exponent vector `t` on `Fin d` is
+the ordered product of all the `g (t i)`: the letters with exponent `0` contribute the factor
+`1`. -/
+theorem prod_map_blocks_ofFinsupp {M : Type*} [Monoid M] (g : ℕ → M) (hg : g 0 = 1) {d : ℕ}
+    (t : Fin d →₀ ℕ) (h : t.degree = n) :
+    ((ofFinsupp t h).blocks.map g).prod = (List.ofFn fun i => g (t i)).prod := by
+  rw [ofFinsupp_blocks, List.map_map, Finset.prod_map_sort_subset (Finset.subset_univ _) (g ∘ t)
+    fun i _ hi => by simp [Finsupp.notMem_support_iff.mp hi, hg], Fin.sort_univ, List.ofFn_eq_map,
+    Function.comp_def]
 
 end ofFinsupp
 
