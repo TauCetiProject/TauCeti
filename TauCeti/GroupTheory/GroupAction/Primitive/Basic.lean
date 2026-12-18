@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -30,6 +31,8 @@ The second is monotonicity in the acting subgroup.  A block for a subgroup is a 
 smaller subgroup, so primitivity passes from a subgroup to every larger one.  This is how
 primitivity of a transitive permutation group is inherited by the groups containing it.  (The
 corresponding statement for transitivity is Mathlib's `MulAction.IsPretransitive.of_compHom`.)
+A group acting primitively and freely on a nonempty set is cyclic, since a trivial
+stabilizer is then a maximal subgroup.
 
 The third is the transitivity of nontrivial normal subgroups.  A nontrivial subgroup that acts
 faithfully moves some point, so in a quasi-primitive action Mathlib's quasi-primitivity makes
@@ -91,6 +94,8 @@ classical group on its isotropic or singular points is proved.
   points.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
+* `MulAction.IsPreprimitive.isCyclic_of_isCancelSMul`: a group acting primitively and freely on
+  a nonempty set is cyclic.
 * `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a quasi-primitive
   action, every nontrivial normal subgroup that acts faithfully acts transitively.
 * `Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`,
@@ -314,6 +319,32 @@ theorem _root_.MulAction.IsPreprimitive.of_le (h : H ≤ K) [IsPreprimitive H X]
   IsPreprimitive.of_surjective (f := inclusionMulActionHom h) Function.surjective_id
 
 end Enlarge
+
+section Free
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- A group acting primitively and freely on a nonempty set is cyclic, so in particular
+commutative. When there are at least two points, the trivial point stabilizers are maximal
+subgroups, so every nonidentity element generates the group. On the empty type every group acts
+primitively and freely. -/
+theorem _root_.MulAction.IsPreprimitive.isCyclic_of_isCancelSMul [Nonempty X]
+    [IsPreprimitive G X] [IsCancelSMul G X] : IsCyclic G := by
+  obtain ⟨a⟩ := ‹Nonempty X›
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · -- On a single point, only the identity acts freely.
+    have : Subsingleton G :=
+      ⟨fun g h ↦ IsCancelSMul.right_cancel g h a (Subsingleton.elim _ _)⟩
+    infer_instance
+  rcases subsingleton_or_nontrivial G with hG | hG
+  · infer_instance
+  obtain ⟨g, hg⟩ := exists_ne (1 : G)
+  have hco := IsPreprimitive.isCoatom_stabilizer_of_isPreprimitive G a
+  rw [IsCancelSMul.stabilizer_eq_bot] at hco
+  exact isCyclic_iff_exists_zpowers_eq_top.mpr
+    ⟨g, hco.2 _ (bot_lt_iff_ne_bot.mpr (Subgroup.zpowers_ne_bot.mpr hg))⟩
+
+end Free
 
 section Normal
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Lie.CartanCriterion
+public import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.Abelian
 import TauCeti.Algebra.Lie.Killing.Perfect
 public import TauCeti.Algebra.Lie.NilpotentExtension

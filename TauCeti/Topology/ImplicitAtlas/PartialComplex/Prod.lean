@@ -66,6 +66,19 @@ of the invariant chains with coefficients in the dual orientation lines
 (`TauCeti.ImplicitAtlas.Core.partialVirtualShuffle`) is the chain map of Pardon's product of
 partial virtual complexes, before the chains are placed in cochain degrees.
 
+The shuffle product is natural in the structure maps of the partial virtual complexes. For
+`K₁ ⊆ L₁` and `K₂ ⊆ L₂` it commutes with the restrictions from `L₁`, `L₂` and `L₁ × L₂` to `K₁`,
+`K₂` and `K₁ × K₂` (`TauCeti.ImplicitAtlas.Core.partialVirtualShuffle_naturality_restriction`),
+all induced by identities of deformation spaces. For `I ⊆ I' ⊆ J' ⊆ J ⊆ B` it commutes with the
+comparisons `R_IJ ⟶ R_I'J'` of the factors and of the product atlas
+(`TauCeti.ImplicitAtlas.Core.partialVirtualShuffle_naturality_arrow`), because the comparison maps
+of the deformation spaces of the product atlas are the products of those of the factors
+(`TauCeti.ImplicitAtlas.Core.deformationSpaceProdHomeomorph_deformationMap`). Both are cases of
+the naturality of the shuffle product of invariant chains, for any coefficients, in equivariant
+maps of the deformation pairs compatible with the identifications
+(`TauCeti.ImplicitAtlas.Core.deformationInvariantShuffle_naturality`), which follows from the
+naturality of the shuffle map in maps of pairs (`TopPair.shufflePairMap_naturality`).
+
 ## Main definitions
 
 * `TauCeti.ImplicitAtlas.Core.deformationPairProd`: the identification of the product of the
@@ -86,6 +99,12 @@ partial virtual complexes, before the chains are placed in cochain degrees.
   orientation lines is equivariant.
 * `TauCeti.ImplicitAtlas.Core.partialVirtualShuffle_π`: the shuffle product with coefficients in
   the dual orientation lines, read in the relative chain complexes.
+* `TauCeti.ImplicitAtlas.Core.deformationInvariantShuffle_naturality`: the shuffle product of
+  invariant chains is natural in equivariant maps of the deformation pairs.
+* `TauCeti.ImplicitAtlas.Core.partialVirtualShuffle_naturality_restriction`: the shuffle product
+  commutes with restriction to smaller compact sets.
+* `TauCeti.ImplicitAtlas.Core.partialVirtualShuffle_naturality_arrow`: the shuffle product commutes
+  with the comparisons of the partial virtual complexes along intervals.
 
 ## References
 
@@ -446,6 +465,179 @@ theorem partialVirtualShuffle_π :
   𝒜₁.deformationInvariantShuffle_π 𝒜₂ I hJB K₁ K₂ _ _
 
 end PartialVirtual
+
+/-! ### Naturality of the shuffle product -/
+
+section Naturality
+
+variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [HasCoproducts.{u} C]
+  [∀ (T : C) (J : Type u), PreservesColimitsOfShape (Discrete J) (tensorLeft T)]
+  [∀ (T : C) (J : Type u), PreservesColimitsOfShape (Discrete J) (tensorRight T)]
+
+/-- **Naturality of the shuffle product of invariant chains** in equivariant maps of the deformation
+pairs: maps `τ₁`, `τ₂` and `τ` of the deformation pairs of the factors and of the product atlas,
+induced by continuous maps `f₁` and `f₂` of the factors and compatible with the identifications
+`TauCeti.ImplicitAtlas.Core.deformationPairProd`, intertwine the shuffle products. -/
+@[reassoc]
+theorem deformationInvariantShuffle_naturality {I' J' : Finset (A₁ ⊕ A₂)} (hJ'B : J' ⊆ B)
+    {K₁' : Set X₁} {K₂' : Set X₂}
+    {L₁ : SingleObj ((a : B.toLeft) → Γ₁ a) ⥤ C} {L₂ : SingleObj ((b : B.toRight) → Γ₂ b) ⥤ C}
+    (L : SingleObj ((α : B) → Sum.elim Γ₁ Γ₂ α) ⥤ C)
+    {c : L₁.obj (SingleObj.star _) ⊗ L₂.obj (SingleObj.star _) ⟶ L.obj (SingleObj.star _)}
+    (hc : ∀ g : (α : B) → Sum.elim Γ₁ Γ₂ α,
+      (L₁.map (X := SingleObj.star _) (Y := SingleObj.star _)
+          ((MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).1 ⊗ₘ
+        L₂.map (X := SingleObj.star _) (Y := SingleObj.star _)
+          ((MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).2) ≫ c =
+      c ≫ L.map (X := SingleObj.star _) (Y := SingleObj.star _) g)
+    [HasLimit (TopPair.diagonalChainAction L₁
+      (𝒜₁.deformationPairFunctor I.toLeft (toLeft_subset_toLeft hJB) K₁))]
+    [HasLimit (TopPair.diagonalChainAction L₂
+      (𝒜₂.deformationPairFunctor I.toRight (toRight_subset_toRight hJB) K₂))]
+    [HasLimit (TopPair.diagonalChainAction L
+      ((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂)))]
+    [HasLimit (TopPair.diagonalChainAction L₁
+      (𝒜₁.deformationPairFunctor I'.toLeft (toLeft_subset_toLeft hJ'B) K₁'))]
+    [HasLimit (TopPair.diagonalChainAction L₂
+      (𝒜₂.deformationPairFunctor I'.toRight (toRight_subset_toRight hJ'B) K₂'))]
+    [HasLimit (TopPair.diagonalChainAction L
+      ((𝒜₁.prod 𝒜₂).deformationPairFunctor I' hJ'B (K₁' ×ˢ K₂')))]
+    (τ₁ : 𝒜₁.deformationPairFunctor I.toLeft (toLeft_subset_toLeft hJB) K₁ ⟶
+      𝒜₁.deformationPairFunctor I'.toLeft (toLeft_subset_toLeft hJ'B) K₁')
+    (τ₂ : 𝒜₂.deformationPairFunctor I.toRight (toRight_subset_toRight hJB) K₂ ⟶
+      𝒜₂.deformationPairFunctor I'.toRight (toRight_subset_toRight hJ'B) K₂')
+    (τ : (𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂) ⟶
+      (𝒜₁.prod 𝒜₂).deformationPairFunctor I' hJ'B (K₁' ×ˢ K₂'))
+    (f₁ : TopCat.of (𝒜₁.deformationSpace I.toLeft (toLeft_subset_toLeft hJB)) ⟶
+      TopCat.of (𝒜₁.deformationSpace I'.toLeft (toLeft_subset_toLeft hJ'B)))
+    (hf₁ : Set.MapsTo f₁ (𝒜₁.deformationSupport I.toLeft (toLeft_subset_toLeft hJB) K₁)ᶜ
+      (𝒜₁.deformationSupport I'.toLeft (toLeft_subset_toLeft hJ'B) K₁')ᶜ)
+    (f₂ : TopCat.of (𝒜₂.deformationSpace I.toRight (toRight_subset_toRight hJB)) ⟶
+      TopCat.of (𝒜₂.deformationSpace I'.toRight (toRight_subset_toRight hJ'B)))
+    (hf₂ : Set.MapsTo f₂ (𝒜₂.deformationSupport I.toRight (toRight_subset_toRight hJB) K₂)ᶜ
+      (𝒜₂.deformationSupport I'.toRight (toRight_subset_toRight hJ'B) K₂')ᶜ)
+    (hτ₁ : τ₁.app (SingleObj.star _) = TopPair.ofSubsetMap f₁ hf₁)
+    (hτ₂ : τ₂.app (SingleObj.star _) = TopPair.ofSubsetMap f₂ hf₂)
+    (h : 𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂ ≫ τ.app (SingleObj.star _) =
+      TopPair.ofSubsetMap (f₁ ⊗ₘ f₂) (TopCat.mapsTo_tensorHom_preimage_union f₁ f₂ hf₁ hf₂) ≫
+        𝒜₁.deformationPairProd 𝒜₂ I' hJ'B K₁' K₂') :
+    (limMap (TopPair.diagonalChainActionMap L₁ τ₁) ⊗ₘ
+        limMap (TopPair.diagonalChainActionMap L₂ τ₂)) ≫
+        𝒜₁.deformationInvariantShuffle 𝒜₂ I' hJ'B K₁' K₂' L hc =
+      𝒜₁.deformationInvariantShuffle 𝒜₂ I hJB K₁ K₂ L hc ≫
+        limMap (TopPair.diagonalChainActionMap L τ) := by
+  refine limit.hom_ext fun j ↦ ?_
+  obtain rfl : j = SingleObj.star _ := rfl
+  rw [← cancel_mono (eqToHom (TopPair.diagonalChainAction_obj_eq L
+    (P := (𝒜₁.prod 𝒜₂).deformationPairFunctor I' hJ'B (K₁' ×ˢ K₂')) (SingleObj.star _)))]
+  -- Read in the relative chain complexes, each `limMap` is the inclusion of the invariant chains
+  -- followed by the chain map of the map of pairs
+  -- (`TopPair.limMap_diagonalChainActionMap_π_comp_eqToHom`), and the shuffle products are the
+  -- shuffle maps (`TauCeti.ImplicitAtlas.Core.deformationInvariantShuffle_π`).
+  simp only [Category.assoc]
+  conv_rhs => rw [TopPair.limMap_diagonalChainActionMap_π_comp_eqToHom L τ, ← Category.assoc,
+    deformationInvariantShuffle_π]
+  rw [deformationInvariantShuffle_π]
+  -- The intermediate complexes of these composites agree only up to unfolding, so `rw` cannot
+  -- reassociate them; `Category.assoc` is applied by unification instead.
+  refine (Category.assoc _ _ _).symm.trans ?_
+  conv_lhs => rw [HomologicalComplex.tensorHom_comp_tensorHom,
+    TopPair.limMap_diagonalChainActionMap_π_comp_eqToHom L₁ τ₁, hτ₁,
+    TopPair.limMap_diagonalChainActionMap_π_comp_eqToHom L₂ τ₂, hτ₂,
+    ← HomologicalComplex.tensorHom_comp_tensorHom]
+  -- The maps of pairs pass through the shuffle map (`TopPair.shufflePairMap_naturality`), again
+  -- substituted by unification.
+  refine (Category.assoc _ _ _).trans ?_
+  exact (congrArg (_ ≫ ·) (TopPair.shufflePairMap_naturality f₁ hf₁ f₂ hf₂ c _ _ _ h)).trans
+    (Category.assoc _ _ _).symm
+
+end Naturality
+
+section PartialVirtualNaturality
+
+variable (k : Type u) [CommRing k]
+
+variable {K₁ K₂} in
+/-- **The shuffle product of the chains of the partial virtual complexes commutes with
+restriction**: for `K₁ ⊆ L₁` and `K₂ ⊆ L₂`, the restrictions of the invariant chains of the
+deformation pairs of `L₁` and `L₂` to those of `K₁` and `K₂`, followed by the shuffle product
+`TauCeti.ImplicitAtlas.Core.partialVirtualShuffle` for `K₁` and `K₂`, are the shuffle product for
+`L₁` and `L₂` followed by the restriction of the invariant chains of the product atlas from
+`L₁ × L₂` to `K₁ × K₂`. All three restrictions are induced by identities of deformation spaces. -/
+@[reassoc]
+theorem partialVirtualShuffle_naturality_restriction {L₁ : Set X₁} {L₂ : Set X₂} (h₁ : K₁ ⊆ L₁)
+    (h₂ : K₂ ⊆ L₂) :
+    (lim.map (TopPair.diagonalChainActionMap (partialVirtualCoefficients ρ₁ k B.toLeft)
+          (𝒜₁.deformationPairRestriction I.toLeft (toLeft_subset_toLeft hJB) h₁)) ⊗ₘ
+        lim.map (TopPair.diagonalChainActionMap (partialVirtualCoefficients ρ₂ k B.toRight)
+          (𝒜₂.deformationPairRestriction I.toRight (toRight_subset_toRight hJB) h₂))) ≫
+        𝒜₁.partialVirtualShuffle 𝒜₂ I hJB K₁ K₂ k =
+      𝒜₁.partialVirtualShuffle 𝒜₂ I hJB L₁ L₂ k ≫
+        lim.map (TopPair.diagonalChainActionMap
+          (partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B)
+          ((𝒜₁.prod 𝒜₂).deformationPairRestriction I hJB (Set.prod_mono h₁ h₂))) := by
+  simp only [lim_map]
+  refine 𝒜₁.deformationInvariantShuffle_naturality 𝒜₂ I hJB L₁ L₂ hJB _
+    (partialVirtualCoefficientsCross_comm ρ₁ ρ₂ k B) _ _ _ _ _ _ _
+    (𝒜₁.deformationPairRestriction_app I.toLeft _ h₁ _)
+    (𝒜₂.deformationPairRestriction_app I.toRight _ h₂ _) ?_
+  -- The three restrictions are induced by identities, which commute with gluing the two parts.
+  rw [deformationPairRestriction_app, deformationPairProd, deformationPairProd]
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq
+    (h := by
+      rw [MonoidalCategory.id_tensorHom_id, Category.comp_id]
+      exact (Category.id_comp _).symm) ..
+
+/-- **The shuffle product of the chains of the partial virtual complexes commutes with the
+comparison maps** (Pardon, Definitions 4.2.6 and 6.3.2): for `I ⊆ I' ⊆ J' ⊆ J ⊆ B`, the
+comparisons of the invariant chains of the deformation pairs of the factors, along the left parts
+`I₁ ⊆ I'₁ ⊆ J'₁ ⊆ J₁` and the right parts `I₂ ⊆ I'₂ ⊆ J'₂ ⊆ J₂`, followed by the shuffle product
+`TauCeti.ImplicitAtlas.Core.partialVirtualShuffle` for `(I', J')`, are the shuffle product for
+`(I, J)` followed by the comparison of the invariant chains of the product atlas. The comparison
+maps of the product atlas are the products of those of the factors
+(`TauCeti.ImplicitAtlas.Core.deformationSpaceProdHomeomorph_deformationMap`). The interval arrows
+of the partial virtual complexes are these comparisons multiplied by `|Γ_(J ∖ J')|⁻¹`, and for the
+product atlas this weight is the product of the weights of the factors, since `J ∖ J'` is the
+disjoint union of its left and right parts. -/
+@[reassoc]
+theorem partialVirtualShuffle_naturality_arrow {I' J J' : Finset (A₁ ⊕ A₂)} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    (lim.map (TopPair.diagonalChainActionMap (partialVirtualCoefficients ρ₁ k B.toLeft)
+          (𝒜₁.deformationPairArrow (toLeft_subset_toLeft hII') (toLeft_subset_toLeft hI'J')
+            (toLeft_subset_toLeft hJ'J) (toLeft_subset_toLeft hJB) K₁)) ⊗ₘ
+        lim.map (TopPair.diagonalChainActionMap (partialVirtualCoefficients ρ₂ k B.toRight)
+          (𝒜₂.deformationPairArrow (toRight_subset_toRight hII') (toRight_subset_toRight hI'J')
+            (toRight_subset_toRight hJ'J) (toRight_subset_toRight hJB) K₂))) ≫
+        𝒜₁.partialVirtualShuffle 𝒜₂ I' (hJ'J.trans hJB) K₁ K₂ k =
+      𝒜₁.partialVirtualShuffle 𝒜₂ I hJB K₁ K₂ k ≫
+        lim.map (TopPair.diagonalChainActionMap
+          (partialVirtualCoefficients (sumElimRep ρ₁ ρ₂) k B)
+          ((𝒜₁.prod 𝒜₂).deformationPairArrow hII' hI'J' hJ'J hJB (K₁ ×ˢ K₂))) := by
+  simp only [lim_map]
+  refine 𝒜₁.deformationInvariantShuffle_naturality 𝒜₂ I hJB K₁ K₂ (hJ'J.trans hJB) _
+    (partialVirtualCoefficientsCross_comm ρ₁ ρ₂ k B) _ _ _ _ _ _ _
+    (𝒜₁.deformationPairArrow_app _ _ _ _ K₁ _) (𝒜₂.deformationPairArrow_app _ _ _ _ K₂ _) ?_
+  -- The comparison map of the product atlas, with no new obstruction coordinates, is the product
+  -- of the comparison maps of the factors.
+  rw [deformationPairArrow_app, deformationPairProd, deformationPairProd]
+  refine TopPair.ofSubsetMap_comp_ofSubsetMap_eq
+    (h := ConcreteCategory.hom_ext _ _ fun p ↦ ?_) ..
+  refine (𝒜₁.deformationSpaceProdHomeomorph 𝒜₂ I' (hJ'J.trans hJB)).injective ?_
+  -- There are no new obstruction coordinates: `E_(B ∖ B)` has only the point `0`.
+  have h₀ : (0 : (α : ↥(B \ B)) → Sum.elim E₁ E₂ α) = (Equiv.piFinsetSum (Sum.elim E₁ E₂) (B \ B)
+      (B.toLeft \ B.toLeft) (B.toRight \ B.toRight)).symm (0, 0) :=
+    funext fun α ↦ absurd α.property (by simp)
+  rw [h₀]
+  -- The goal is not type-correct after rewriting the comparison map of the product atlas inside
+  -- it, so `deformationSpaceProdHomeomorph_deformationMap` is applied as an equation instead.
+  have hprod := deformationSpaceProdHomeomorph_deformationMap (𝒜₁ := 𝒜₁) (𝒜₂ := 𝒜₂)
+    (hII' := hII') (hIJ' := hII'.trans hI'J') (hJ'J := hJ'J) (hBB' := subset_rfl)
+    ((𝒜₁.deformationSpaceProdHomeomorph 𝒜₂ I hJB).symm p) 0 0
+  rw [Homeomorph.apply_symm_apply] at hprod
+  exact hprod.trans (Homeomorph.apply_symm_apply _ _).symm
+
+end PartialVirtualNaturality
 
 end Core
 
