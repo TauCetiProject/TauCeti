@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Algebraic.Basic
+public import TauCeti.Algebra.Module.Submodule.Saturation
 -- Proof-only: the rank of the span of a linearly independent family.
 import Mathlib.LinearAlgebra.Dimension.Constructions
 -- Proof-only: products of linearly independent families in a tower, and powers below the degree.
@@ -48,6 +49,9 @@ root of a nonzero polynomial of degree at most `q ^ m - 1`.
 * `TauCeti.exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero`: a nontrivial linear
   relation among the powers `f ^ q ^ j`, `j ≤ m`, makes `f ≠ 0` a root of a nonzero polynomial of
   degree at most `q ^ m - 1`.
+* `TauCeti.adjoin_singleton_le_saturation_span_pow`: if `x` is a root of `P` and the leading
+  coefficient of `P` lies in a submonoid `M`, every element of `R[x]` has a multiple by an element
+  of `M` in the span of the powers `x ^ i`, `i < P.natDegree`.
 -/
 
 public section
@@ -147,5 +151,43 @@ theorem exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero [NoZeroDiv
   simp [Polynomial.aeval_monomial, ← Algebra.smul_def, ← pow_succ, Nat.sub_add_cancel (hqj j)]
 
 end Semiring
+
+section Saturation
+
+variable {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+
+/-- **The powers below the degree span `R[x]` up to torsion.** If `x` is a root of a polynomial
+`P` over `R` whose leading coefficient lies in a submonoid `M`, then every element of the
+subalgebra `R[x]` has a multiple by an element of `M` in the span of the powers `x ^ i`,
+`i < P.natDegree`. For `P` constant this says that `R[x]` is `M`-torsion. -/
+theorem adjoin_singleton_le_saturation_span_pow {x : A} {P : Polynomial R}
+    (hP : Polynomial.aeval x P = 0) {M : Submonoid R} (hM : P.leadingCoeff ∈ M) :
+    Subalgebra.toSubmodule (Algebra.adjoin R {x}) ≤ Submodule.saturation M
+      (Submodule.span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ))) := by
+  set d := P.natDegree
+  set S := Submodule.saturation M (Submodule.span R (Set.range fun i : Fin d ↦ x ^ (i : ℕ)))
+  -- `P(x) = 0` writes `lc(P) xᵈ` through the lower powers of `x`.
+  have hlead : P.leadingCoeff • x ^ d = ∑ k ∈ Finset.range d, (-P.coeff k) • x ^ k := by
+    rw [Polynomial.aeval_eq_sum_range, Finset.sum_range_succ, Polynomial.coeff_natDegree] at hP
+    have h : ∑ k ∈ Finset.range d, (-P.coeff k) • x ^ k +
+        ∑ k ∈ Finset.range d, P.coeff k • x ^ k = 0 := by
+      simp only [← Finset.sum_add_distrib, ← add_smul, neg_add_cancel, zero_smul,
+        Finset.sum_const_zero]
+    rw [← add_zero (∑ k ∈ Finset.range d, _), ← hP, ← add_assoc, h, zero_add]
+  have hpow (n : ℕ) : x ^ n ∈ S := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+    by_cases hn : n < d
+    · exact Submodule.mem_saturation_of_mem (Submodule.subset_span ⟨⟨n, hn⟩, rfl⟩)
+    refine Submodule.mem_saturation_of_smul_mem (dvd_refl _) hM ?_
+    rw [← Nat.sub_add_cancel (not_lt.mp hn), pow_add, ← mul_smul_comm, hlead, Finset.mul_sum]
+    refine S.sum_mem fun k hk ↦ ?_
+    rw [mul_smul_comm, ← pow_add]
+    exact S.smul_mem _ (ih _ (by rw [Finset.mem_range] at hk; omega))
+  rw [Algebra.adjoin_eq_span, Submodule.span_le, ← Submonoid.powers_eq_closure]
+  rintro _ ⟨n, rfl⟩
+  exact hpow n
+
+end Saturation
 
 end TauCeti
