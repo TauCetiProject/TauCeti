@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
 # The generalized hypergeometric differential equation
@@ -27,13 +28,13 @@ This covers the whole plane when `p ≤ q`, and also when the series terminates,
 `q`. For `p = q + 1` the equation extends from the unit disk to the cut plane by the identity
 theorem. No parameter needs to avoid the poles of `Γ`.
 
+The action of these operators on power series, their locality, their commuting with constants and
+their preservation of analyticity are in
+`TauCeti/Analysis/SpecialFunctions/GeneralizedHypergeometric/Derivative.lean`, next to
+`Complex.thetaShift`.
+
 ## Main results
 
-* `HasFPowerSeriesOnBall.thetaShift`, `HasFPowerSeriesOnBall.foldr_thetaShift`: the action of
-  `ϑ + c` and of `(ϑ + c₁) ⋯ (ϑ + c_k)` on a power series.
-* `Complex.foldr_thetaShift_eventuallyEq`, `Complex.foldr_thetaShift_const_mul`,
-  `AnalyticOnNhd.foldr_thetaShift`: these operators are local, commute with constants and preserve
-  analyticity.
 * `Complex.regularizedHGFun_equation`: the equation for Mathlib's series on its open disk of
   convergence.
 * `Complex.regularizedGeneralizedHypergeometric_equation`: the equation for `𝐅(𝐚; 𝐛; ·)` on its
@@ -55,80 +56,7 @@ theorem. No parameter needs to avoid the poles of `Γ`.
 public section
 
 open Complex Set
-open FormalMultilinearSeries (ofScalars ofScalars_apply_eq le_radius_ofScalars_of_summable)
 open scoped ENNReal Nat Topology
-
-/-! ### The operators `ϑ + c` on power series -/
-
-/-- The operator `ϑ + s` on a power series: if `f(z) = ∑ cₙ zⁿ` on the ball of radius `r` about
-`0`, then `(ϑ + s) f(z) = ∑ (s + n) cₙ zⁿ` there. -/
-theorem HasFPowerSeriesOnBall.thetaShift {f : ℂ → ℂ} {c : ℕ → ℂ} {r : ℝ≥0∞}
-    (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (s : ℂ) :
-    HasFPowerSeriesOnBall (Complex.thetaShift s f) (ofScalars ℂ fun n => (s + n) * c n) 0 r := by
-  have hs {y : ℂ} (hy : ‖y‖ₑ < r) :
-      HasSum (fun n : ℕ => (s + n) * c n * y ^ n) (Complex.thetaShift s f y) := by
-    rw [thetaShift_apply]
-    refine ((hf.hasSum_mul_deriv_ofScalars hy).add
-      ((hf.hasSum_ofScalars hy).mul_left s)).congr_fun fun n => ?_
-    ring
-  refine ⟨le_radius_ofScalars_of_summable _ fun z _ hz => (hs hz).summable, hf.r_pos, ?_⟩
-  intro y hy
-  simpa [ofScalars_apply_eq, mul_comm] using hs (mem_eball_zero_iff.1 hy)
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` on a power series: it multiplies the `n`-th coefficient by
-`(s₁ + n) ⋯ (s_k + n)`. -/
-theorem HasFPowerSeriesOnBall.foldr_thetaShift {f : ℂ → ℂ} {c : ℕ → ℂ} {r : ℝ≥0∞}
-    (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (l : List ℂ) :
-    HasFPowerSeriesOnBall (l.foldr Complex.thetaShift f)
-      (ofScalars ℂ fun n => (l.map (· + (n : ℂ))).prod * c n) 0 r := by
-  induction l with
-  | nil => simpa using hf
-  | cons s l ih => simpa only [List.foldr_cons, List.map_cons, List.prod_cons, mul_assoc] using
-      ih.thetaShift s
-
-namespace Complex
-
-/-- The operator `ϑ + s` depends only on the germ of the function. -/
-theorem thetaShift_eventuallyEq {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) (s : ℂ) :
-    thetaShift s f =ᶠ[𝓝 z] thetaShift s g := by
-  filter_upwards [h, h.deriv] with w hw hw'
-  rw [thetaShift_apply, thetaShift_apply, hw, hw']
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` depends only on the germ of the function. -/
-theorem foldr_thetaShift_eventuallyEq {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) (l : List ℂ) :
-    l.foldr thetaShift f =ᶠ[𝓝 z] l.foldr thetaShift g := by
-  induction l with
-  | nil => exact h
-  | cons s l ih => exact thetaShift_eventuallyEq ih s
-
-/-- The operator `ϑ + s` commutes with multiplication by constants. -/
-theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :
-    thetaShift s (fun z => k * f z) = fun z => k * thetaShift s f z := by
-  funext z
-  simp only [thetaShift_apply, deriv_const_mul_field]
-  ring
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` commutes with multiplication by constants. -/
-theorem foldr_thetaShift_const_mul (k : ℂ) (f : ℂ → ℂ) (l : List ℂ) :
-    l.foldr thetaShift (fun z => k * f z) = fun z => k * l.foldr thetaShift f z := by
-  induction l with
-  | nil => rfl
-  | cons s l ih => rw [List.foldr_cons, ih, thetaShift_const_mul, List.foldr_cons]
-
-end Complex
-
-/-- The operator `ϑ + s` preserves analyticity on a set. -/
-theorem AnalyticOnNhd.thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U) (s : ℂ) :
-    AnalyticOnNhd ℂ (Complex.thetaShift s f) U := by
-  rw [thetaShift_def]
-  exact (analyticOnNhd_id.mul hf.deriv).add (analyticOnNhd_const.mul hf)
-
-/-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` preserves analyticity on a set. -/
-theorem AnalyticOnNhd.foldr_thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U)
-    (l : List ℂ) : AnalyticOnNhd ℂ (l.foldr Complex.thetaShift f) U := by
-  induction l with
-  | nil => exact hf
-  | cons s l ih => exact ih.thetaShift s
 
 namespace Complex
 
@@ -143,9 +71,7 @@ theorem regularizedHGFun_equation (a b : List ℂ) {z : ℂ}
     (hz : ‖z‖ₑ < (regularizedHGFunSeries (a : Multiset ℂ) b).radius) :
     thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g) (regularizedHGFun a b)) z -
       z * a.foldr (fun c g => thetaShift c g) (regularizedHGFun a b) z = 0 := by
-  have h : HasFPowerSeriesOnBall (regularizedHGFun a b) (ofScalars ℂ (regularizedHGFunCoeff a b)) 0
-      (regularizedHGFunSeries (a : Multiset ℂ) b).radius :=
-    (regularizedHGFunSeries (a : Multiset ℂ) b).hasFPowerSeriesOnBall (bot_le.trans_lt hz)
+  have h := hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hz)
   have hl := ((h.foldr_thetaShift (b.map (· - 1))).thetaShift 0).hasSum_ofScalars hz
   have hr := ((h.foldr_thetaShift a).hasSum_ofScalars hz).mul_left z
   rw [List.foldr_map] at hl
