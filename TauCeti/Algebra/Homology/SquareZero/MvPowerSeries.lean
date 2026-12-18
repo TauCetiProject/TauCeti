@@ -53,18 +53,6 @@ variable {σ R : Type*} [Finite σ] [CommRing R] [IsNoetherianRing R] {ι : Type
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
-omit [IsNoetherianRing R] in
-/-- The identification of the completed chains with the adic completion of the polynomial chains
-intertwines the differentials. -/
-private theorem adicCompletionFinsuppEquiv_symm_comp_toMvPowerSeries :
-    (adicCompletionFinsuppEquiv σ R ι).symm.toLinearMap ∘ₛₗ d.toMvPowerSeries =
-      AdicCompletion.map (idealOfVars σ R) d ∘ₛₗ
-        (adicCompletionFinsuppEquiv σ R ι).symm.toLinearMap := by
-  ext c : 1
-  apply (adicCompletionFinsuppEquiv σ R ι).injective
-  rw [comp_apply, comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, adicCompletionFinsuppEquiv_map, LinearEquiv.apply_symm_apply]
-
 /-- **The homology of the completed complex is the completed homology.** For a square-zero
 endomorphism `d` of a finite free module over `R[X_i]`, with `R` Noetherian and finitely many
 variables, the homology of `d.toMvPowerSeries` over `R⟦X_i⟧` is the adic completion of the homology
@@ -77,7 +65,7 @@ noncomputable def toMvPowerSeriesHomologyEquiv (hd : d ∘ₗ d = 0) :
       AdicCompletion (idealOfVars σ R) (d.homology hd) :=
   ((adicCompletionFinsuppEquiv σ R ι).symm.homologyEquiv _
       (AdicCompletion.map_comp_map_eq_zero _ hd)
-      adicCompletionFinsuppEquiv_symm_comp_toMvPowerSeries).trans
+      (adicCompletionFinsuppEquiv_symm_comp_toMvPowerSeries d)).trans
     (homologyAdicCompletionEquiv (idealOfVars σ R) hd)
 
 /-- On the class of a polynomial cycle `z`, read as a function to power series, the isomorphism

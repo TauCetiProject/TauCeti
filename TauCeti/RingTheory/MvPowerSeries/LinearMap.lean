@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import TauCeti.RingTheory.MvPowerSeries.Basic
 
 /-!
 # Linear maps of finite free polynomial modules, read over power series
@@ -45,7 +46,8 @@ which is injective when no `m(x)` vanishes and the coefficients have no zero div
 
 **Continuity.** For a topological coefficient semiring, with the product topology on power series
 (`MvPowerSeries.WithPiTopology`), `f.toMvPowerSeries` is continuous
-(`LinearMap.continuous_toMvPowerSeries`). Since polynomial chains are dense, it is the only
+(`LinearMap.continuous_toMvPowerSeries`). Since polynomial chains are dense
+(`MvPowerSeries.WithPiTopology.denseRange_coe_finsupp`), it is the only
 continuous map that agrees with `f` on them when the coefficients are Hausdorff
 (`LinearMap.eq_toMvPowerSeries_of_continuous`): it is the extension of `f` by continuity.
 
@@ -66,6 +68,26 @@ continuous map that agrees with `f` on them when the coefficients are Hausdorff
 public section
 
 open MvPolynomial MvPowerSeries
+
+namespace MvPowerSeries.WithPiTopology
+
+open scoped MvPowerSeries.WithPiTopology
+
+variable {σ R ι : Type*} [CommSemiring R] [TopologicalSpace R]
+
+/-- **Polynomial chains are dense.** For finite `ι`, the finitely supported functions
+`ι →₀ R[X_i]`, read coordinatewise as power series, are dense in `ι → R⟦X_i⟧` with the product
+topology. -/
+theorem denseRange_coe_finsupp [Finite ι] :
+    DenseRange fun p : ι →₀ MvPolynomial σ R => fun x => (p x : MvPowerSeries σ R) := by
+  have h := DenseRange.piMap fun _ : ι => denseRange_toMvPowerSeries (σ := σ) (R := R)
+  have e : (fun p : ι →₀ MvPolynomial σ R => fun x => (p x : MvPowerSeries σ R)) =
+      Pi.map (fun _ => MvPolynomial.toMvPowerSeries) ∘ Finsupp.equivFunOnFinite :=
+    rfl
+  rw [DenseRange, e, Finsupp.equivFunOnFinite.surjective.range_comp]
+  exact h
+
+end MvPowerSeries.WithPiTopology
 
 namespace LinearMap
 
@@ -91,6 +113,7 @@ theorem toMvPowerSeries_apply (c : ι → MvPowerSeries σ R) (y : κ) :
 
 /-- **Reading over power series extends the polynomial map.** On a polynomial chain, read as a
 function to power series, `f.toMvPowerSeries` is `f`. -/
+@[simp]
 theorem toMvPowerSeries_coe (p : ι →₀ MvPolynomial σ R) :
     f.toMvPowerSeries (fun x => (p x : MvPowerSeries σ R)) =
       fun y => (f p y : MvPowerSeries σ R) := by
@@ -99,23 +122,12 @@ theorem toMvPowerSeries_coe (p : ι →₀ MvPolynomial σ R) :
   simp only [toMvPowerSeries_apply, map_sum, ← Finsupp.smul_single_one _ (p _), map_smul]
   simp [← coeToMvPowerSeries.ringHom_apply, mul_comm]
 
-omit [Fintype ι] in
-/-- The basis vector `Pi.single x 1` of the functions to power series is the basis vector
-`single x 1` of the polynomial chains, read as a function to power series. -/
-private theorem pi_single_eq_coe [DecidableEq ι] (x : ι) :
-    (Pi.single x 1 : ι → MvPowerSeries σ R) =
-      fun y => ((Finsupp.single x 1 : ι →₀ MvPolynomial σ R) y : MvPowerSeries σ R) := by
-  funext y
-  rcases eq_or_ne y x with rfl | hy
-  · simp
-  · simp [Pi.single_eq_of_ne hy, Finsupp.single_eq_of_ne hy]
-
 /-- `f.toMvPowerSeries` sends the basis vector at `x` to the column of the matrix of `f` at `x`. -/
 @[simp]
 theorem toMvPowerSeries_pi_single [DecidableEq ι] (x : ι) :
     f.toMvPowerSeries (Pi.single x 1) =
       fun y => (f (Finsupp.single x 1) y : MvPowerSeries σ R) := by
-  rw [pi_single_eq_coe, toMvPowerSeries_coe]
+  rw [← MvPolynomial.coe_one, ← coe_finsupp_single, toMvPowerSeries_coe]
 
 /-- **Reading over power series commutes with composition.** -/
 theorem toMvPowerSeries_comp [Fintype κ]
@@ -132,7 +144,8 @@ theorem toMvPowerSeries_id :
       id := by
   classical
   refine pi_ext' fun x => ext_ring ?_
-  simp only [comp_apply, coe_single, id_apply, pi_single_eq_coe, toMvPowerSeries_coe]
+  simp only [comp_apply, coe_single, id_apply, toMvPowerSeries_pi_single, coe_finsupp_single,
+    MvPolynomial.coe_one]
 
 /-- Reading over power series sends the zero map to the zero map. -/
 @[simp]
@@ -236,19 +249,6 @@ theorem continuous_toMvPowerSeries [IsTopologicalSemiring R] : Continuous f.toMv
   simp_rw [toMvPowerSeries_apply]
   exact continuous_finsetSum _ fun x _ => continuous_const.mul (continuous_apply x)
 
-omit [Fintype ι] in
-/-- The polynomial chains, read as functions to power series, are dense in the product
-topology. -/
-private theorem denseRange_coe_finsupp [Finite ι] :
-    DenseRange fun p : ι →₀ MvPolynomial σ R => fun x => (p x : MvPowerSeries σ R) := by
-  have h := DenseRange.piMap fun _ : ι =>
-    MvPowerSeries.WithPiTopology.denseRange_toMvPowerSeries (σ := σ) (R := R)
-  have e : (fun p : ι →₀ MvPolynomial σ R => fun x => (p x : MvPowerSeries σ R)) =
-      Pi.map (fun _ => MvPolynomial.toMvPowerSeries) ∘ Finsupp.equivFunOnFinite :=
-    rfl
-  rw [DenseRange, e, Finsupp.equivFunOnFinite.surjective.range_comp]
-  exact h
-
 /-- **Uniqueness of the continuous extension.** Over Hausdorff coefficients, a continuous map that
 agrees with `f` on the polynomial chains is `f.toMvPowerSeries`. -/
 theorem eq_toMvPowerSeries_of_continuous [IsTopologicalSemiring R] [T2Space R]
@@ -256,8 +256,9 @@ theorem eq_toMvPowerSeries_of_continuous [IsTopologicalSemiring R] [T2Space R]
     (h : ∀ p : ι →₀ MvPolynomial σ R,
       g (fun x => (p x : MvPowerSeries σ R)) = fun y => (f p y : MvPowerSeries σ R)) :
     g = f.toMvPowerSeries :=
-  denseRange_coe_finsupp.equalizer hg (f.continuous_toMvPowerSeries) <| funext fun p => by
-    rw [Function.comp_apply, Function.comp_apply, h, toMvPowerSeries_coe]
+  WithPiTopology.denseRange_coe_finsupp.equalizer hg (f.continuous_toMvPowerSeries) <|
+    funext fun p => by
+      rw [Function.comp_apply, Function.comp_apply, h, toMvPowerSeries_coe]
 
 end Topology
 

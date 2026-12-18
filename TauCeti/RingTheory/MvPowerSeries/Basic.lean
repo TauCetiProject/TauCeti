@@ -23,7 +23,9 @@ using Mathlib's `MvPolynomial.coeff_coe`, and `MvPolynomial.isUnit_coe_prod_X_po
 a monomial `∏ X_i ^ e_i` is a unit in `R⟦X_σ⟧` only when all its exponents vanish.
 `MvPolynomial.coe_map` moves a change of coefficients along a ring homomorphism through the
 coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
-combination of polynomial variables as a sum of constant multiples of power-series variables.
+combination of polynomial variables as a sum of constant multiples of power-series variables, and
+`MvPolynomial.coe_finsupp_single` reads a basis vector `single x p` of polynomial chains
+coordinatewise as the basis vector `Pi.single x p` of functions to power series.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -91,6 +93,14 @@ theorem coe_sum_smul_X {ι : Type*} (s : Finset ι) (c : ι → R) (v : ι → �
       ∑ i ∈ s, MvPowerSeries.C (c i) * MvPowerSeries.X (v i) := by
   rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
   simp only [coeToMvPowerSeries.ringHom_apply, coe_smul, coe_X, MvPowerSeries.smul_eq_C_mul]
+
+/-- The finitely supported function `single x p`, read coordinatewise as power series, is the
+function `Pi.single x p` with its value read as a power series. -/
+theorem coe_finsupp_single {ι : Type*} [DecidableEq ι] (x : ι) (p : MvPolynomial σ R) :
+    (fun y => ((Finsupp.single x p y : MvPolynomial σ R) : MvPowerSeries σ R)) =
+      Pi.single x (p : MvPowerSeries σ R) := by
+  funext y
+  rw [Finsupp.apply_single' _ coe_zero, Finsupp.coe_single]
 
 end MvPolynomial
 
