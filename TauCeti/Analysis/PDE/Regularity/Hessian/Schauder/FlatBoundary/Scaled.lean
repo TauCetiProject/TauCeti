@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.LowerOrder
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Holder.Interpolation
-import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.Holder.BoundaryInterpolation
+import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecificLimits.Absorption
 
@@ -59,14 +59,13 @@ is at most a constant times
 
 For `r ≤ s < t` with `t - s` small compared with `r`, put `δ = (t - s) / 2`. A point `z` of
 `closure H` is the end of a segment of length `2 ε` normal to `∂H` whose other end `z'` is the
-centre of a closed ball of radius `2 ε` in `closure H`. The local interpolation inequalities at
-`z'` (`HolderOnWith.norm_fderiv_le_of_contDiffOn`,
-`HolderOnWith.norm_iteratedFDeriv_two_le_of_contDiffOn`), together with the Hölder bound for
-`D²u` and the mean value inequality along the segment, give
-`‖Du(z)‖ ≤ 5 M_u / ε + 11 H ε^{1+α}` and `‖D²u(z)‖ ≤ 2 M_u / ε² + 5 H ε^α`, where `H` is the
+centre of a closed ball of radius `2 ε` in `closure H`. The interpolation inequalities up to a
+flat boundary (`HolderOnWith.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace`) give
+`‖Du(z)‖ ≤ 5 M_u / ε + 11 Ψ ε^{1+α}` and `‖D²u(z)‖ ≤ 2 M_u / ε² + 5 Ψ ε^α`, where `Ψ` is the
 Hölder constant of `D²u` on `closedBall x₀ t ∩ closure H`. At the scale `ε = κ δ`, with a small
 fixed `κ`, covering `closedBall x₀ s ∩ closure H` by the sets `closedBall y (δ / 2) ∩ closure H`
-(`HolderOnWith.of_dist_lt_of_dist_le`) gives
+(`HolderOnWith.of_dist_lt_of_dist_le`, with the arithmetic of
+`TauCeti.PDE.schauder_covering_step_le`) gives
 
 `Φ(s) ≤ Φ(t) / 2 + A (t - s)^{-2-α} + C [L u]_α`
 
@@ -95,27 +94,6 @@ namespace TauCeti.PDE
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- Under a dilation `e y = δ y`, the operator `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ + b · ∇ + c` at a point, applied to
-`u ∘ e` with the coefficients `a`, `δ b`, `δ² c`, is `δ²` times the operator applied to `u` at
-`e y`. -/
-private theorem operator_comp_dilation (e : E ≃L[ℝ] E) {δ : ℝ} (he : ∀ y, e y = δ • y)
-    (a : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (b : E) (c : ℝ) (u : E → ℝ) (y : E) :
-    ∑ i, ∑ j, a i j • fderiv ℝ (fderiv ℝ (u ∘ e)) y
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-      fderiv ℝ (u ∘ e) y (δ • b) + δ ^ 2 * c * (u ∘ e) y =
-      δ ^ 2 * (∑ i, ∑ j, a i j • fderiv ℝ (fderiv ℝ u) (e y)
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u (e y) b +
-          c * u (e y)) := by
-  rw [e.comp_right_fderiv]
-  simp only [e.fderiv_fderiv_comp_right_apply_apply, he, map_smul, smul_apply, smul_eq_mul,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
-    Finset.mul_sum, mul_add]
-  congr 1
-  · congr 1
-    · exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-    · ring
-  · ring
 
 /-- **The estimate on small half-balls at every radius.** Dilating the estimate on small
 half-balls with lower-order terms by `y ↦ δ y` gives a threshold `c₁` and a constant `C`,
@@ -174,15 +152,6 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
   have hδ' : (0 : ℝ) < δ := hδ
   set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 (δ : ℝ) hδ'.ne')
   have he : ∀ y, e y = (δ : ℝ) • y := fun y => by simp [e, Units.smul_def]
-  have hnorm : ‖(e : E →L[ℝ] E)‖ ≤ δ :=
-    ContinuousLinearMap.opNorm_le_bound _ δ.coe_nonneg fun y => by
-      rw [ContinuousLinearEquiv.coe_coe, he, norm_smul, Real.norm_of_nonneg δ.coe_nonneg]
-  have hnorms : ‖(e.symm : E →L[ℝ] E)‖₊ ≤ δ⁻¹ := by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_inv]
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y => ?_
-    rw [ContinuousLinearEquiv.coe_coe, show e.symm y = (δ : ℝ)⁻¹ • y by
-      rw [e.symm_apply_eq, he, smul_inv_smul₀ hδ'.ne'], norm_smul,
-      Real.norm_of_nonneg (by positivity)]
   set x₁ : E := (δ : ℝ)⁻¹ • x₀
   set c₂ : ℝ := c₀ / δ
   have hx₁ : e x₁ = x₀ := by rw [he, smul_inv_smul₀ hδ'.ne']
@@ -214,31 +183,8 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
     simp only [mem_preimage, mem_inter_iff, mem_closedBall, mem_ofPred_eq, ← hx₁, hdist, hle y]
     constructor <;> rintro ⟨h, h'⟩ <;> refine ⟨?_, h'⟩ <;> nlinarith
   -- The bounds for `v = u ∘ e`, which scale with `δ`.
-  set Nv : ℝ≥0 := N₀ + δ * N₁ + δ ^ 2 * N₂
-  have hNv : (N₀ : ℝ) ≤ Nv ∧ (δ : ℝ) * N₁ ≤ Nv ∧ (δ : ℝ) ^ 2 * N₂ ≤ Nv := by
-    have h0 : (0 : ℝ) ≤ δ * N₁ := by positivity
-    have h1 : (0 : ℝ) ≤ δ ^ 2 * N₂ := by positivity
-    simp only [Nv, NNReal.coe_add, NNReal.coe_mul, NNReal.coe_pow]
-    exact ⟨by linarith [N₀.coe_nonneg], by linarith [N₀.coe_nonneg], by linarith [N₀.coe_nonneg]⟩
-  have hb1 : ∀ y ∈ ball x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ}, ‖fderiv ℝ (u ∘ e) y‖ ≤ Nv := fun y hy => by
-    rw [← norm_iteratedFDeriv_one]
-    refine (e.norm_iteratedFDeriv_comp_right_le u y 1).trans ?_
-    rw [pow_one, norm_iteratedFDeriv_one]
-    exact (mul_le_mul hnorm (hN₁ _ (hmBle hy)) (norm_nonneg _) δ.coe_nonneg).trans hNv.2.1
-  have hb2 : ∀ y ∈ ball x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ}, ‖iteratedFDeriv ℝ 2 (u ∘ e) y‖ ≤ Nv :=
-    fun y hy => by
-      refine (e.norm_iteratedFDeriv_comp_right_le u y 2).trans ?_
-      exact (mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) hnorm 2) (hN₂ _ (hmBle hy))
-        (norm_nonneg _) (by positivity)).trans hNv.2.2
-  -- The Hessian of `v` is Hölder on `B(x₁, 1) ∩ {c₂ ≤ ⟪·, ν⟫}`, with some constant.
-  set Lm := ContinuousMultilinearMap.compContinuousLinearMapL (F := ℝ)
-    fun _ : Fin 2 => (e : E →L[ℝ] E)
-  have hVv := Lm.lipschitzWith.holderWith.comp_holderOnWith
-    (hV.comp (hlip.holderWith.holderOnWith (ball x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ})) hmBle)
-  rw [mul_one, one_mul] at hVv
-  have hD2 : iteratedFDeriv ℝ 2 (u ∘ e) = Lm ∘ iteratedFDeriv ℝ 2 u ∘ e := by
-    funext y
-    simpa [Lm] using e.iteratedFDeriv_comp_right u y 2
+  obtain ⟨hb0, hb1, hb2, hVv⟩ := hV.norm_le_and_iteratedFDeriv_two_comp_dilation he hmBle
+    (fun x hx => (Real.norm_eq_abs _).trans_le (hN₀ x hx)) hN₁ hN₂
   -- The dilated coefficients `b ∘ e` scaled by `δ` and `c ∘ e` scaled by `δ²`.
   have hδn : ‖(δ : ℝ)‖ = δ := Real.norm_of_nonneg δ.coe_nonneg
   have hδ2n : ‖(δ : ℝ) ^ 2‖ = (δ : ℝ) ^ 2 := Real.norm_of_nonneg (by positivity)
@@ -263,18 +209,7 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
     rw [Real.rpow_add hδ', Real.rpow_two] at hKcM'
     linarith [hKcM']
   -- The operator applied to `v` is `δ²` times the operator applied to `u`, at `e y`.
-  have hKv : HolderOnWith (δ ^ 2 * (K * δ ^ (α : ℝ))) α (fun y => ∑ i, ∑ j, a (e y) i j •
-      fderiv ℝ (fderiv ℝ (u ∘ e)) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
-        fderiv ℝ (u ∘ e) y ((δ : ℝ) • b (e y)) + (δ : ℝ) ^ 2 * c (e y) * (u ∘ e) y)
-      (ball x₁ 1 ∩ {y | c₂ < ⟪y, ν⟫_ℝ}) := by
-    refine HolderOnWith.of_dist_le fun y hy z hz => ?_
-    rw [operator_comp_dilation e he, operator_comp_dilation e he, Real.dist_eq, ← mul_sub,
-      abs_mul, abs_of_nonneg (by positivity), ← Real.dist_eq]
-    have h := hK.dist_le (hmBlt hy) (hmBlt hz)
-    rw [hdist, Real.mul_rpow δ.coe_nonneg dist_nonneg] at h
-    push_cast
-    calc (δ : ℝ) ^ 2 * dist _ _ ≤ δ ^ 2 * (K * (δ ^ (α : ℝ) * dist y z ^ (α : ℝ))) := by gcongr
-      _ = _ := by ring
+  have hKv := holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation he hmBlt hK
   have hres := hC₁ (a := fun y => a (e y)) (b := fun y => (δ : ℝ) • b (e y))
     (c := fun y => (δ : ℝ) ^ 2 * c (e y)) (x₀ := x₁) (ν := ν) (c₀ := c₂) hν
     (by rw [← hle, hx₁]; exact hx₀) (by simpa only [hx₁] using hlo) (by simpa only [hx₁] using hup)
@@ -295,134 +230,13 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
       calc (δ : ℝ) ^ 2 * |c (e y)| ≤ (δ : ℝ) ^ 2 * Mc := by gcongr; exact hcM _ (hmBlt hy)
         _ = Mc * (δ : ℝ) ^ 2 := mul_comm _ _
         _ ≤ (M : ℝ) := by exact_mod_cast hMcM)
-    (U := e ⁻¹' U) (u := u ∘ e) (N := Nv) (hU.preimage e.continuous)
+    (U := e ⁻¹' U) (u := u ∘ e) (hU.preimage e.continuous)
     (fun y hy => hBU (hmBle hy)) (hu.comp e.contDiff.contDiffOn (mapsTo_preimage e U))
     (fun y hy hyν => hu0 (e y) (by simpa using hmB hy)
       (by rw [hinner, hyν]; simp only [c₂]; field_simp))
-    (fun y hy => (hN₀ (e y) (hmBle hy)).trans hNv.1) hb1 hb2 (hD2 ▸ hVv) hKv
+    (fun y hy => (Real.norm_eq_abs _).symm.trans_le (hb0 y hy)) hb1 hb2 hVv hKv
   -- Back to `u`: precompose with `e⁻¹`, which costs `δ^{-2-α}`.
-  have hu' := e.holderOnWith_iteratedFDeriv_of_comp_right
-    (s := closedBall x₀ (δ / 2) ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) (by rw [hpre]; exact hres)
-  refine hu'.mono_const ?_
-  gcongr
-
-/-- **Interpolation near a flat boundary.** Let `u` be `C²` on an open set `U ⊇ T`, with `D²u`
-`α`-Hölder with constant `H` on `T` and `|u| ≤ M_u` there. If `z` lies on the sphere of radius
-`2 ε` about the centre `z'` of a closed ball of radius `2 ε` in `T`, then
-`‖Du(z)‖ ≤ 5 M_u / ε + 11 H ε^{1+α}` and `‖D²u(z)‖ ≤ 2 M_u / ε² + 5 H ε^α`. -/
-private theorem norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_closedBall_subset {U T : Set E}
-    {u : E → ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hTU : T ⊆ U) {H α : ℝ≥0}
-    (hα1 : α ≤ 1) (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 u) T) {Mu : ℝ}
-    (hMu : ∀ y ∈ T, |u y| ≤ Mu) {z z' : E} {ε : ℝ} (hε : 0 < ε)
-    (hT : closedBall z' (2 * ε) ⊆ T) (hz : dist z z' = 2 * ε) :
-    ‖fderiv ℝ u z‖ ≤ 5 * Mu / ε + 11 * H * ε ^ (1 + (α : ℝ)) ∧
-      ‖iteratedFDeriv ℝ 2 u z‖ ≤ 2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := by
-  have hM : ∀ y ∈ T, ‖u y‖ ≤ Mu := fun y hy => by rw [Real.norm_eq_abs]; exact hMu y hy
-  have hzB : z ∈ closedBall z' (2 * ε) := mem_closedBall.2 hz.le
-  have hseg : segment ℝ z z' ⊆ T :=
-    ((convex_closedBall z' _).segment_subset hzB (mem_closedBall_self (by positivity))).trans hT
-  have h2 := hH.norm_iteratedFDeriv_two_le_of_contDiffOn_of_mem hU hu hTU hM (hT hzB) hε hT
-  have h1 := hH.norm_fderiv_le_of_contDiffOn_of_segment_subset hU hu hTU hM hseg hε hT
-  -- `(2 ε)^α ≤ 2 ε^α` and `ε ε^α = ε^{1+α}`.
-  have hpow : (2 * ε) ^ (α : ℝ) ≤ 2 * ε ^ (α : ℝ) := by
-    rw [Real.mul_rpow (by norm_num) hε.le]
-    gcongr
-    simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hα1
-  have hpow1 : ε ^ (1 + (α : ℝ)) = ε * ε ^ (α : ℝ) := by
-    rw [Real.rpow_add hε, Real.rpow_one]
-  have hHp : (H : ℝ) * (2 * ε) ^ (α : ℝ) ≤ 2 * H * ε ^ (α : ℝ) := by
-    nlinarith [H.coe_nonneg]
-  rw [hz] at h1 h2
-  have hB : 2 * Mu / ε ^ 2 + 3 * H * ε ^ (α : ℝ) + H * (2 * ε) ^ (α : ℝ) ≤
-      2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := by linarith
-  refine ⟨h1.trans ?_, h2.trans hB⟩
-  have e : 2 * ε * (2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ)) =
-      4 * Mu / ε + 10 * H * (ε * ε ^ (α : ℝ)) := by
-    field_simp
-    ring
-  calc _ ≤ Mu / ε + H * ε ^ (1 + (α : ℝ)) +
-        2 * ε * (2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ)) := by gcongr
-    _ = _ := by
-        rw [e, hpow1]
-        field_simp
-        ring
-
-/-- **Interpolation up to a flat boundary.** Let `u` be `C²` on an open set `U ⊇ T`, with `D²u`
-`α`-Hölder with constant `H` on `T` and `|u| ≤ M_u` there. If `z ∈ closure H` and the part of the
-closed ball of radius `4 ε` about `z` in `closure H` lies in `T`, then
-`‖Du(z)‖ ≤ 5 M_u / ε + 11 H ε^{1+α}` and `‖D²u(z)‖ ≤ 2 M_u / ε² + 5 H ε^α`: the ball of radius
-`2 ε` about `z + (2 ε / ‖ν‖) ν` lies there. -/
-private theorem norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace {U T : Set E}
-    {u : E → ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hTU : T ⊆ U) {H α : ℝ≥0}
-    (hα1 : α ≤ 1) (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 u) T) {Mu : ℝ}
-    (hMu : ∀ y ∈ T, |u y| ≤ Mu) {ν z : E} {c₀ ε : ℝ} (hν : ν ≠ 0) (hzν : c₀ ≤ ⟪z, ν⟫_ℝ)
-    (hε : 0 < ε) (hT : closedBall z (4 * ε) ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ} ⊆ T) :
-    ‖fderiv ℝ u z‖ ≤ 5 * Mu / ε + 11 * H * ε ^ (1 + (α : ℝ)) ∧
-      ‖iteratedFDeriv ℝ 2 u z‖ ≤ 2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := by
-  have hνn : 0 < ‖ν‖ := norm_pos_iff.2 hν
-  set z' : E := z + (2 * ε / ‖ν‖) • ν
-  have hzz' : dist z z' = 2 * ε := by
-    rw [dist_eq_norm, show z - z' = -((2 * ε / ‖ν‖) • ν) by simp [z'], norm_neg, norm_smul,
-      Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hνn.ne']
-  have hz'ν : ⟪z', ν⟫_ℝ = ⟪z, ν⟫_ℝ + 2 * ε * ‖ν‖ := by
-    rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
-    field_simp
-  refine norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_closedBall_subset hU hu hTU hα1 hH hMu
-    hε (fun w hw => hT ⟨?_, ?_⟩) hzz'
-  · have hw' : dist w z' ≤ 2 * ε := mem_closedBall.1 hw
-    rw [mem_closedBall]
-    linarith [dist_triangle w z' z, dist_comm z z']
-  · have h := real_inner_le_norm (z' - w) ν
-    rw [inner_sub_left, ← dist_eq_norm, dist_comm] at h
-    have h' : dist w z' * ‖ν‖ ≤ 2 * ε * ‖ν‖ :=
-      mul_le_mul_of_nonneg_right (mem_closedBall.1 hw) hνn.le
-    exact mem_ofPred.2 (by linarith)
-
-/-- The arithmetic of one covering step: the constant of the estimate on a half-ball of radius
-`δ`, with `‖Du‖` and `‖D²u‖` interpolated near the boundary at scale `κ δ`, plus the contribution
-of points at distance at least `δ / 2`. -/
-private theorem covering_step_le {C₁ K Mu H δ κ α : ℝ} (hC₁ : 0 ≤ C₁)
-    (hMu : 0 ≤ Mu) (hH : 0 ≤ H) (hδ : 0 < δ) (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hα0 : 0 ≤ α)
-    (hα1 : α ≤ 1) :
-    C₁ * (δ ^ 2 * (K * δ ^ α) + (Mu + δ * (5 * Mu / (κ * δ) + 11 * H * (κ * δ) ^ (1 + α)) +
-        δ ^ 2 * (2 * Mu / (κ * δ) ^ 2 + 5 * H * (κ * δ) ^ α))) * δ⁻¹ ^ 2 * δ⁻¹ ^ α +
-      2 * (2 * Mu / (κ * δ) ^ 2 + 5 * H * (κ * δ) ^ α) * (δ / 2) ^ (-α) ≤
-    C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * δ ^ (-(2 + α)) * Mu + (16 * C₁ + 20) * κ ^ α * H := by
-  have hk0 : 0 ≤ κ ^ α := (Real.rpow_pos_of_pos hκ α).le
-  have h2α : (2 : ℝ) ^ α ≤ 2 := by
-    simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hα1
-  have hkδ : (κ * δ) ^ α = κ ^ α * δ ^ α := Real.mul_rpow hκ.le hδ.le
-  have hkδ1 : (κ * δ) ^ (1 + α) = κ * δ * (κ ^ α * δ ^ α) := by
-    rw [Real.rpow_add' (by positivity) (by linarith), Real.rpow_one, hkδ]
-  have hδinv : δ⁻¹ ^ α = (δ ^ α)⁻¹ := Real.inv_rpow hδ.le α
-  have hδneg : δ ^ (-(2 + α)) = (δ ^ 2 * δ ^ α)⁻¹ := by
-    rw [Real.rpow_neg hδ.le, Real.rpow_add hδ, Real.rpow_two]
-  have hhalf : (δ / 2) ^ (-α) = 2 ^ α * (δ ^ α)⁻¹ := by
-    rw [Real.rpow_neg (by positivity), Real.div_rpow hδ.le (by norm_num), inv_div,
-      div_eq_mul_inv]
-  rw [hkδ, hkδ1, hδinv, hδneg, hhalf]
-  -- With `Y = Mu / (κ² δ² δ^α)`, both sides are linear in `Y` and in `κ^α H`.
-  set Y := Mu / (κ ^ 2 * δ ^ 2 * δ ^ α)
-  have hY : 0 ≤ Y := by positivity
-  have e1 : C₁ * (δ ^ 2 * (K * δ ^ α) + (Mu + δ * (5 * Mu / (κ * δ) +
-        11 * H * (κ * δ * (κ ^ α * δ ^ α))) +
-        δ ^ 2 * (2 * Mu / (κ * δ) ^ 2 + 5 * H * (κ ^ α * δ ^ α)))) * δ⁻¹ ^ 2 * (δ ^ α)⁻¹ +
-      2 * (2 * Mu / (κ * δ) ^ 2 + 5 * H * (κ ^ α * δ ^ α)) * (2 ^ α * (δ ^ α)⁻¹) =
-      C₁ * K + C₁ * κ ^ 2 * Y + 5 * C₁ * κ * Y + 2 * C₁ * Y + 4 * 2 ^ α * Y +
-        11 * C₁ * κ * (κ ^ α * H) + 5 * C₁ * (κ ^ α * H) + 10 * 2 ^ α * (κ ^ α * H) := by
-    simp only [Y]
-    field_simp
-    ring
-  have e2 : C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * (δ ^ 2 * δ ^ α)⁻¹ * Mu +
-      (16 * C₁ + 20) * κ ^ α * H = C₁ * K + (8 * C₁ + 8) * Y + (16 * C₁ + 20) * (κ ^ α * H) := by
-    simp only [Y]
-    field_simp
-  rw [e1, e2]
-  have hkH : 0 ≤ κ ^ α * H := mul_nonneg hk0 hH
-  have hκ2 : κ ^ 2 ≤ 1 := pow_le_one₀ hκ.le hκ1
-  nlinarith [mul_nonneg (mul_nonneg hC₁ hY) (sub_nonneg.2 hκ2),
-    mul_nonneg (mul_nonneg hC₁ hY) (sub_nonneg.2 hκ1), mul_nonneg hY (sub_nonneg.2 h2α),
-    mul_nonneg (mul_nonneg hC₁ hkH) (sub_nonneg.2 hκ1), mul_nonneg hkH (sub_nonneg.2 h2α)]
+  exact HolderOnWith.iteratedFDeriv_of_comp_dilation hδ he (by rw [hpre]; exact hres)
 
 /-- **One covering step.** There are a threshold `c₁ > 0` and a constant `C₁`, depending only on
 `n`, `α`, `λ`, `Λ` and `M`, with the following property. Let `0 < κ ≤ 1 / 4` with
@@ -432,15 +246,15 @@ be bounded and `α`-Hölder on `S_R⁰`, and let `u` be `C²` near `S_R`, vanish
 `B(x₀, R) ∩ ∂H`, with `|u| ≤ M_u` on `S_R` and `[L u]_α ≤ K` on `S_R⁰`, where
 `L u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u`. Let `s < t < R` and `δ = (t - s) / 2`, with
 `[a]_α δ^α ≤ c₁` and with `δ ‖b‖`, `δ^{1+α} [b]_α`, `δ² ‖c‖` and `δ^{2+α} [c]_α` at most `M`. If
-`D²u` is `α`-Hölder on `closedBall x₀ t ∩ closure H` with constant `H`, then the Hölder constant
+`D²u` is `α`-Hölder on `closedBall x₀ t ∩ closure H` with constant `Ψ`, then the Hölder constant
 of `D²u` on `closedBall x₀ s ∩ closure H` is at most
-`H / 2 + (8 C₁ + 8) κ⁻² 2^{2+α} M_u (t - s)^{-2-α} + C₁ K`. -/
+`Ψ / 2 + (8 C₁ + 8) κ⁻² 2^{2+α} M_u (t - s)^{-2-α} + C₁ K`. -/
 private theorem exists_nnHolderNorm_closedBall_inter_le_of_lt
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) (M : ℝ≥0) :
     ∃ c₁ : ℝ≥0, 0 < c₁ ∧ ∃ C₁ : ℝ≥0, ∀ {κ : ℝ}, 0 < κ → 4 * κ ≤ 1 →
       (16 * C₁ + 20) * κ ^ (α : ℝ) ≤ 1 / 2 →
       ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ} {x₀ ν : E}
-        {c₀ R s t : ℝ} {Ka Kb Mb Kc Mc Mu K H : ℝ≥0} {U : Set E} {u : E → ℝ}, ν ≠ 0 →
+        {c₀ R s t : ℝ} {Ka Kb Mb Kc Mc Mu K Ψ : ℝ≥0} {U : Set E} {u : E → ℝ}, ν ≠ 0 →
       UniformlyEllipticOn (ball x₀ R ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) a lam Lam →
       (∀ i j, HolderOnWith Ka α (fun x => a x i j) (ball x₀ R ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ})) →
       HolderOnWith Kb α b (ball x₀ R ∩ {x | c₀ < ⟪x, ν⟫_ℝ}) →
@@ -456,16 +270,16 @@ private theorem exists_nnHolderNorm_closedBall_inter_le_of_lt
       s < t → t < R → Ka * ((t - s) / 2) ^ (α : ℝ) ≤ c₁ → Mb * ((t - s) / 2) ≤ M →
       Kb * ((t - s) / 2) ^ (1 + (α : ℝ)) ≤ M → Mc * ((t - s) / 2) ^ 2 ≤ M →
       Kc * ((t - s) / 2) ^ (2 + (α : ℝ)) ≤ M →
-      HolderOnWith H α (iteratedFDeriv ℝ 2 u) (closedBall x₀ t ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) →
+      HolderOnWith Ψ α (iteratedFDeriv ℝ 2 u) (closedBall x₀ t ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) →
       (nnHolderNorm α ((closedBall x₀ s ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}).domRestrict
           (iteratedFDeriv ℝ 2 u)) : ℝ) ≤
-        1 / 2 * H + (8 * C₁ + 8) * κ⁻¹ ^ 2 * 2 ^ (2 + (α : ℝ)) * Mu *
+        1 / 2 * Ψ + (8 * C₁ + 8) * κ⁻¹ ^ 2 * 2 ^ (2 + (α : ℝ)) * Mu *
           (t - s) ^ (-(2 + (α : ℝ))) + C₁ * K := by
   obtain ⟨c₁, hc₁, C₁, hC₁⟩ :=
     exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_mul_rpow_le hα hα1 hlam Lam M
       (n := n)
   refine ⟨c₁, hc₁, C₁, ?_⟩
-  intro κ hκ hκ4 hκα a b c x₀ ν c₀ R s t Ka Kb Mb Kc Mc Mu K H U u hν hA hKa hKb hMb hKc hMc hU
+  intro κ hκ hκ4 hκα a b c x₀ ν c₀ R s t Ka Kb Mb Kc Mc Mu K Ψ U u hν hA hKa hKb hMb hKc hMc hU
     hBU hu hu0 hMu hK hst ht hscale hMbs hKbs hMcs hKcs hH
   set δ : ℝ≥0 := ⟨(t - s) / 2, by linarith⟩
   have hδ : (δ : ℝ) = (t - s) / 2 := NNReal.coe_mk _ _
@@ -479,18 +293,19 @@ private theorem exists_nnHolderNorm_closedBall_inter_le_of_lt
   -- At every point of `closure H` within `s + δ` of `x₀`, the closed `4 ε`-ball meets
   -- `closure H` inside `T`, where the interpolation inequalities bound `‖Du‖` and `‖D²u‖`.
   have hint : ∀ z, c₀ ≤ ⟪z, ν⟫_ℝ → dist z x₀ ≤ s + δ →
-      ‖fderiv ℝ u z‖ ≤ 5 * Mu / ε + 11 * H * ε ^ (1 + (α : ℝ)) ∧
-        ‖iteratedFDeriv ℝ 2 u z‖ ≤ 2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := fun z hzν hz =>
-    norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace hU hu (hTR.trans hBU) hα1.le hH
-      (fun y hy => hMu y (hTR hy)) hν hzν hε (inter_subset_inter_left _ fun w hw => by
+      ‖fderiv ℝ u z‖ ≤ 5 * Mu / ε + 11 * Ψ * ε ^ (1 + (α : ℝ)) ∧
+        ‖iteratedFDeriv ℝ 2 u z‖ ≤ 2 * Mu / ε ^ 2 + 5 * Ψ * ε ^ (α : ℝ) := fun z hzν hz =>
+    hH.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace hU hu (hTR.trans hBU) hα1.le
+      (fun y hy => (Real.norm_eq_abs _).trans_le (hMu y (hTR hy))) hν hzν hε
+      (inter_subset_inter_left _ fun w hw => by
         rw [mem_closedBall] at hw ⊢
         have : 4 * ε ≤ δ := by simp only [ε]; nlinarith
         linarith [dist_triangle w z x₀])
-  set N₁ : ℝ≥0 := (5 * Mu / ε + 11 * H * ε ^ (1 + (α : ℝ))).toNNReal
-  set N₂ : ℝ≥0 := (2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ)).toNNReal
-  have hN₁ : (N₁ : ℝ) = 5 * Mu / ε + 11 * H * ε ^ (1 + (α : ℝ)) :=
+  set N₁ : ℝ≥0 := (5 * Mu / ε + 11 * Ψ * ε ^ (1 + (α : ℝ))).toNNReal
+  set N₂ : ℝ≥0 := (2 * Mu / ε ^ 2 + 5 * Ψ * ε ^ (α : ℝ)).toNNReal
+  have hN₁ : (N₁ : ℝ) = 5 * Mu / ε + 11 * Ψ * ε ^ (1 + (α : ℝ)) :=
     Real.coe_toNNReal _ (by positivity)
-  have hN₂ : (N₂ : ℝ) = 2 * Mu / ε ^ 2 + 5 * H * ε ^ (α : ℝ) :=
+  have hN₂ : (N₂ : ℝ) = 2 * Mu / ε ^ 2 + 5 * Ψ * ε ^ (α : ℝ) :=
     Real.coe_toNNReal _ (by positivity)
   have hscale' : Ka * δ ^ (α : ℝ) ≤ c₁ := by
     rw [← NNReal.coe_le_coe]
@@ -549,15 +364,16 @@ private theorem exists_nnHolderNorm_closedBall_inter_le_of_lt
   have hΦs := NNReal.coe_le_coe.2 hcov.holderWith.nnholderNorm_le
   push_cast at hΦs
   rw [hN₁, hN₂] at hΦs
-  have harith := covering_step_le (K := K) (H := H) C₁.coe_nonneg Mu.coe_nonneg H.coe_nonneg
-    hδ0' hκ (by linarith) α.coe_nonneg hα1.le
+  have harith := schauder_covering_step_le (K := K) (H := Ψ) (p₁ := 5) (p₂ := 11) (p₃ := 5)
+    C₁.coe_nonneg Mu.coe_nonneg Ψ.coe_nonneg hδ0' hκ (by linarith) α.coe_nonneg hα1.le
+    (by norm_num) (by norm_num) (by norm_num)
   -- `(16 C₁ + 20) κ^α ≤ 1 / 2` and `δ^{-2-α} = 2^{2+α} (t - s)^{-2-α}`.
   have hδp : (δ : ℝ) ^ (-(2 + (α : ℝ))) = 2 ^ (2 + (α : ℝ)) * (t - s) ^ (-(2 + (α : ℝ))) := by
     rw [hδ, Real.div_rpow (by linarith) (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2),
       div_inv_eq_mul, mul_comm]
   calc _ ≤ C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * δ ^ (-(2 + (α : ℝ))) * Mu +
-        (16 * C₁ + 20) * κ ^ (α : ℝ) * H := hΦs.trans harith
-    _ ≤ C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * δ ^ (-(2 + (α : ℝ))) * Mu + 1 / 2 * H := by
+        (16 * C₁ + 20) * κ ^ (α : ℝ) * Ψ := hΦs.trans (harith.trans_eq (by ring))
+    _ ≤ C₁ * K + (8 * C₁ + 8) * κ⁻¹ ^ 2 * δ ^ (-(2 + (α : ℝ))) * Mu + 1 / 2 * Ψ := by
         gcongr
     _ = _ := by
         rw [hδp]

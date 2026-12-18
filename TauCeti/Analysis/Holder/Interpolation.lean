@@ -110,6 +110,8 @@ linear approximation error by the difference of the Hessians.
 * `HolderOnWith.norm_iteratedFDeriv_two_le_of_contDiffOn_of_mem` and
   `HolderOnWith.norm_fderiv_le_of_contDiffOn_of_segment_subset`: the same at a point joined by a
   segment to the centre of such a ball, as needed up to the boundary of a domain.
+* `HolderOnWith.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_closedBall_subset`: both
+  bounds, with the constants simplified, at a point of the boundary sphere of such a ball.
 * `HolderOnWith.norm_le_of_hasDerivWithinAt_Icc`: the interpolation inequality for derivatives
   within a closed interval.
 * `TauCeti.holderOnWith_Icc_of_hasFDerivAt_of_hasDerivWithinAt`: the temporal
@@ -466,6 +468,46 @@ theorem norm_fderiv_le_of_contDiffOn_of_segment_subset {U s : Set E} {u : E → 
   have hdist := norm_le_norm_add_norm_sub' (fderiv ℝ u x) (fderiv ℝ u y)
   linarith [mul_comm (dist x y)
     (2 * M / ε ^ 2 + 3 * H * ε ^ (α : ℝ) + H * dist x y ^ (α : ℝ))]
+
+/-- **Interpolation on the boundary sphere of a ball.** Let `u` be `C²` on an open set `U ⊇ s`,
+with `D²u` `α`-Hölder with constant `H` on `s`, `α ≤ 1`, and `‖u‖ ≤ M` on `s`. If `x` lies on the
+sphere of radius `2 ε` about the centre `y` of a closed ball of radius `2 ε` in `s`, then
+`‖Du(x)‖ ≤ 5 M / ε + 11 H ε^(1 + α)` and `‖D²u(x)‖ ≤ 2 M / ε² + 5 H ε^α`. -/
+theorem norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_closedBall_subset {U s : Set E}
+    {u : E → F} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hsU : s ⊆ U) {H α : ℝ≥0}
+    (hα1 : α ≤ 1) (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 u) s) {M : ℝ}
+    (hM : ∀ y ∈ s, ‖u y‖ ≤ M) {x y : E} {ε : ℝ} (hε : 0 < ε)
+    (hys : Metric.closedBall y (2 * ε) ⊆ s) (hxy : dist x y = 2 * ε) :
+    ‖fderiv ℝ u x‖ ≤ 5 * M / ε + 11 * H * ε ^ (1 + (α : ℝ)) ∧
+      ‖iteratedFDeriv ℝ 2 u x‖ ≤ 2 * M / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := by
+  have hxB : x ∈ Metric.closedBall y (2 * ε) := Metric.mem_closedBall.2 hxy.le
+  have hseg : segment ℝ x y ⊆ s := ((convex_closedBall y _).segment_subset hxB
+    (Metric.mem_closedBall_self (by positivity))).trans hys
+  have h2 := hH.norm_iteratedFDeriv_two_le_of_contDiffOn_of_mem hU hu hsU hM (hys hxB) hε hys
+  have h1 := hH.norm_fderiv_le_of_contDiffOn_of_segment_subset hU hu hsU hM hseg hε hys
+  -- `(2 ε)^α ≤ 2 ε^α` and `ε ε^α = ε^(1 + α)`.
+  have hpow : (2 * ε) ^ (α : ℝ) ≤ 2 * ε ^ (α : ℝ) := by
+    rw [Real.mul_rpow (by norm_num) hε.le]
+    gcongr
+    simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hα1
+  have hpow1 : ε ^ (1 + (α : ℝ)) = ε * ε ^ (α : ℝ) := by
+    rw [Real.rpow_add hε, Real.rpow_one]
+  have hHp : (H : ℝ) * (2 * ε) ^ (α : ℝ) ≤ 2 * H * ε ^ (α : ℝ) := by
+    nlinarith [H.coe_nonneg]
+  rw [hxy] at h1 h2
+  have hB : 2 * M / ε ^ 2 + 3 * H * ε ^ (α : ℝ) + H * (2 * ε) ^ (α : ℝ) ≤
+      2 * M / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := by linarith
+  refine ⟨h1.trans ?_, h2.trans hB⟩
+  have e : 2 * ε * (2 * M / ε ^ 2 + 5 * H * ε ^ (α : ℝ)) =
+      4 * M / ε + 10 * H * (ε * ε ^ (α : ℝ)) := by
+    field_simp
+    ring
+  calc _ ≤ M / ε + H * ε ^ (1 + (α : ℝ)) +
+        2 * ε * (2 * M / ε ^ 2 + 5 * H * ε ^ (α : ℝ)) := by gcongr
+    _ = _ := by
+        rw [e, hpow1]
+        field_simp
+        ring
 
 end HolderOnWith
 

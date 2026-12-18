@@ -35,6 +35,12 @@ its norm is `‖a‖ ^ i` times that of the `i`-th derivative of `f` at `x + a �
 (`TauCeti.iteratedFDeriv_comp_const_sub`). A Hölder bound on a set `t` for the `i`-th
 derivative of `f` transfers to the rescaled map on any set that rescaling maps into `t`
 (`HolderOnWith.iteratedFDeriv_comp_const_smul`).
+
+For a dilation `e z = δ z` with `δ ≥ 0`, bounds on `‖f‖`, `‖Df‖` and `‖D²f‖` and a Hölder bound for
+`D²f` on a set `t` give bounds `N₀ + δ N₁ + δ² N₂` and a Hölder bound for `D²(f ∘ e)` on any set
+that `e` maps into `t` (`HolderOnWith.norm_le_and_iteratedFDeriv_two_comp_dilation`), and a Hölder
+bound for an iterated derivative of `f ∘ e` on `e ⁻¹' s` gives one for that of `f` on `s`, at the
+cost of `δ⁻ⁱ δ⁻ʳ` (`HolderOnWith.iteratedFDeriv_of_comp_dilation`).
 -/
 
 public section
@@ -226,6 +232,67 @@ theorem iteratedFDeriv_comp_const_smul {f : E → F} {i : ℕ} {C r : ℝ≥0}
 end HolderOnWith
 
 end Rescaling
+
+section Dilation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+open scoped NNReal
+
+namespace HolderOnWith
+
+/-- **Bounds under a dilation.** Let `e z = δ z` with `δ ≥ 0` map `s` into `t`. If `‖f‖ ≤ N₀`,
+`‖Df‖ ≤ N₁` and `‖D²f‖ ≤ N₂` on `t` and `D²f` is `r`-Hölder on `t` with constant `C`, then
+`‖f ∘ e‖`, `‖D(f ∘ e)‖` and `‖D²(f ∘ e)‖` are at most `N₀ + δ N₁ + δ² N₂` on `s`, and
+`D²(f ∘ e)` is `r`-Hölder on `s` with constant `δ² C δ^r`. No differentiability of `f` is
+needed. -/
+theorem norm_le_and_iteratedFDeriv_two_comp_dilation {f : E → F} {e : E → E} {δ : ℝ≥0}
+    (he : ∀ z, e z = (δ : ℝ) • z) {s t : Set E} (hst : Set.MapsTo e s t) {N₀ N₁ N₂ C r : ℝ≥0}
+    (hC : HolderOnWith C r (iteratedFDeriv ℝ 2 f) t) (hN₀ : ∀ x ∈ t, ‖f x‖ ≤ N₀)
+    (hN₁ : ∀ x ∈ t, ‖fderiv ℝ f x‖ ≤ N₁) (hN₂ : ∀ x ∈ t, ‖iteratedFDeriv ℝ 2 f x‖ ≤ N₂) :
+    (∀ z ∈ s, ‖(f ∘ e) z‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0)) ∧
+      (∀ z ∈ s, ‖fderiv ℝ (f ∘ e) z‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0)) ∧
+      (∀ z ∈ s, ‖iteratedFDeriv ℝ 2 (f ∘ e) z‖ ≤ (N₀ + δ * N₁ + δ ^ 2 * N₂ : ℝ≥0)) ∧
+      HolderOnWith (δ ^ 2 * (C * δ ^ (r : ℝ))) r (iteratedFDeriv ℝ 2 (f ∘ e)) s := by
+  have hfe : f ∘ e = fun z ↦ f ((δ : ℝ) • z) := funext fun z ↦ by simp [he]
+  have hst' : Set.MapsTo ((δ : ℝ) • ·) s t := fun z hz ↦ by simpa [he] using hst hz
+  have hδ : ‖(δ : ℝ)‖ = δ := Real.norm_of_nonneg δ.coe_nonneg
+  have h₀ : (0 : ℝ) ≤ N₀ := N₀.coe_nonneg
+  have h₁ : (0 : ℝ) ≤ δ * N₁ := by positivity
+  have h₂ : (0 : ℝ) ≤ δ ^ 2 * N₂ := by positivity
+  rw [hfe]
+  refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, ?_⟩
+  · push_cast
+    linarith [hN₀ _ (hst' hz)]
+  · rw [← norm_iteratedFDeriv_one, TauCeti.norm_iteratedFDeriv_comp_const_smul, pow_one,
+      norm_iteratedFDeriv_one, hδ]
+    push_cast
+    linarith [mul_le_mul_of_nonneg_left (hN₁ _ (hst' hz)) δ.coe_nonneg]
+  · rw [TauCeti.norm_iteratedFDeriv_comp_const_smul, hδ]
+    push_cast
+    linarith [mul_le_mul_of_nonneg_left (hN₂ _ (hst' hz)) (sq_nonneg (δ : ℝ))]
+  · simpa only [NNReal.nnNorm_eq] using hC.iteratedFDeriv_comp_const_smul (δ : ℝ) hst'
+
+/-- **Undoing a dilation.** Let `e z = δ z` with `δ > 0`. If the `i`-th derivative of `f ∘ e` is
+`r`-Hölder with constant `C` on `e ⁻¹' s`, then the `i`-th derivative of `f` is `r`-Hölder on `s`
+with constant `C δ⁻ⁱ δ⁻ʳ`. No differentiability of `f` is needed. -/
+theorem iteratedFDeriv_of_comp_dilation {f : E → F} {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
+    (he : ∀ z, e z = (δ : ℝ) • z) {s : Set E} {C r : ℝ≥0} {i : ℕ}
+    (h : HolderOnWith C r (iteratedFDeriv ℝ i (f ∘ e)) (e ⁻¹' s)) :
+    HolderOnWith (C * δ⁻¹ ^ i * δ⁻¹ ^ (r : ℝ)) r (iteratedFDeriv ℝ i f) s := by
+  have hδ' : (δ : ℝ) ≠ 0 := by exact_mod_cast hδ.ne'
+  have hfe : (fun z ↦ (f ∘ e) ((δ : ℝ)⁻¹ • z)) = f :=
+    funext fun z ↦ by simp [he, smul_inv_smul₀ hδ']
+  have hmaps : Set.MapsTo ((δ : ℝ)⁻¹ • ·) s (e ⁻¹' s) := fun z hz ↦ by
+    simpa [he, smul_inv_smul₀ hδ'] using hz
+  have h' := h.iteratedFDeriv_comp_const_smul ((δ : ℝ)⁻¹) hmaps
+  rw [hfe, ← NNReal.coe_inv, NNReal.nnNorm_eq] at h'
+  exact h'.mono_const (le_of_eq (by ring))
+
+end HolderOnWith
+
+end Dilation
 
 namespace LinearIsometryEquiv
 
