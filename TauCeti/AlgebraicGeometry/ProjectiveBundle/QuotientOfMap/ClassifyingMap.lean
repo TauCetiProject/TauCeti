@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Classifying
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TautologicalLine
+public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 
 /-!
 # Invertible quotients pulled back from a projective bundle
@@ -14,6 +16,13 @@ public import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Basic
 For a map to `P(E)` over a morphism `f`, the pullback of the tautological quotient
 is an invertible quotient of `f^* E`. The classifying map of a given quotient
 recovers that quotient with its map from `f^* E`.
+
+## Main results
+
+* `projectiveBundle.pullback_universalQuotient_classifyingMap`: the universal quotient recovers the
+  given quotient after pullback and the canonical comparison with base change.
+* `projectiveBundle.pullback_tautologicalLineInclusion_classifyingMap`: the corresponding equation
+  for the dual quotient and the tautological line inclusion.
 
 ## References
 
@@ -24,7 +33,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory MonoidalClosed
 
 universe u
 
@@ -117,6 +126,114 @@ theorem quotientOfMap_classifyingMap :
         (sectionOfQuotientTwistIso L q).hom := (reassoc_of% hφ.symm) _
     _ = _ := congrArg (φ ≫ ·) (pullback_universalQuotient_sectionOfQuotient L q)
 
+/-- Under the canonical source and twist identifications, the tautological quotient pulls
+back to the chosen quotient. -/
+theorem pullback_universalQuotient_classifyingMap :
+    (pullback (classifyingMap f E L q)).map (universalQuotient S E.obj) ≫
+        (classifyingMapTwistIso f E L q).hom =
+      ((pullbackComp (classifyingMap f E L q) (projection S E.obj)).app E.obj ≪≫
+        (pullbackCongr (classifyingMap_projection f E L q)).app E.obj).hom ≫
+        eqToHom (QuasicoherentSheaf.pullback_obj_obj f E).symm ≫ q := by
+  have h := quotientOfMap_classifyingMap f E L q
+  rw [quotientOfMap_def, QuasicoherentSheaf.pullbackCompιIso_inv_app] at h
+  simp only [Category.assoc] at h
+  rw [Iso.trans_hom, Category.assoc]
+  exact (Iso.inv_comp_eq
+      ((pullbackComp (classifyingMap f E L q) (projection S E.obj)).app E.obj)).mp
+    ((Iso.inv_comp_eq ((pullbackCongr (classifyingMap_projection f E L q)).app E.obj)).mp h)
+
 end ClassifyingMap
+
+section DualClassifyingMap
+
+open FiniteLocallyFreeSheaf
+
+variable (F : FiniteLocallyFreeSheaf S) (b : T ⟶ S) (N : InvertibleSheaf T)
+  (a : ((QuasicoherentSheaf.pullback b).obj ((toQuasicoherent S).obj F)).obj ⟶ N.obj) [Epi a]
+
+local notation "P" => projectiveBundle S F.obj
+local notation "π" => projection S F.obj
+local notation "𝒯" => twistingSheaf S F.obj 1
+local notation "Fqc" => Functor.obj (toQuasicoherent S) F
+local notation "g" => classifyingMap b (Functor.obj (toQuasicoherent S) F) N a
+local notation "G" => Scheme.Modules.pullback
+  (classifyingMap b (Functor.obj (toQuasicoherent S) F) N a)
+local notation "Gπ" => Scheme.Modules.pullback π
+
+local notation "s" => Iso.trans (Iso.app (Scheme.Modules.pullbackComp g π) F.obj)
+  (Iso.app (Scheme.Modules.pullbackCongr (classifyingMap_projection b Fqc N a)) F.obj)
+local notation "t" => classifyingMapTwistIso b (Functor.obj (toQuasicoherent S) F) N a
+
+/-- The inverse tautological line pulled back along the classifying map identifies with
+the internal dual of the chosen quotient line. -/
+def classifyingMapDualTwistIso :
+    (G).obj (𝒯).dual.obj ≅ (ihom N.obj).obj (𝟙_ T.Modules) :=
+  (G).mapIso (eqToIso (C := (P).Modules) (𝒯).dual_obj) ≪≫
+    @asIso T.Modules _ _ _ (Scheme.Hom.pullbackInternalDualComparison g (𝒯).obj)
+      (InvertibleSheaf.isIso_pullbackInternalDualComparison g (𝒯)) ≪≫
+    (t).ihomCongrLeft.app (𝟙_ T.Modules)
+
+/-- The pulled-back target of the tautological inclusion is the internal dual of the ambient
+bundle pulled back along the test map. -/
+def classifyingMapDualSourceIso :
+    (G).obj ((Scheme.Modules.pullback π).obj (dual F).obj) ≅
+      (ihom ((Scheme.Modules.pullback b).obj F.obj)).obj (𝟙_ T.Modules) :=
+  (G).mapIso (eqToIso (congrArg (Gπ).obj (dual_obj F)) ≪≫ pullbackInternalDualIso π F) ≪≫
+    asIso (Scheme.Hom.pullbackInternalDualComparison g ((Gπ).obj F.obj)) ≪≫
+    (s).ihomCongrLeft.app (𝟙_ T.Modules)
+
+/-- The classified target comparison pulls back the dual-pullback isomorphism for the projection
+along the classifying map. It then applies the internal dual comparison along the classifying
+map and precomposes with the inverse source identification. -/
+@[reassoc]
+theorem classifyingMapDualSourceIso_hom :
+    (classifyingMapDualSourceIso F b N a).hom =
+      (G).map (eqToHom (congrArg (Gπ).obj (dual_obj F)) ≫ (pullbackInternalDualIso π F).hom) ≫
+        Scheme.Hom.pullbackInternalDualComparison g
+          ((Scheme.Modules.pullback π).obj F.obj) ≫ (pre (s).inv).app (𝟙_ T.Modules) := by
+  simp only [classifyingMapDualSourceIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
+    asIso_hom, Iso.app_hom, Iso.ihomCongrLeft_hom]
+
+/-- The twist comparison pulls back internal duals and then precomposes with the inverse
+twist identification. -/
+@[reassoc]
+theorem classifyingMapDualTwistIso_hom :
+    (classifyingMapDualTwistIso F b N a).hom =
+      (G).map (eqToHom (C := (P).Modules) (𝒯).dual_obj) ≫
+        Scheme.Hom.pullbackInternalDualComparison g (𝒯).obj ≫
+          (pre (t).inv).app (𝟙_ T.Modules) := by
+  simp only [classifyingMapDualTwistIso, Iso.trans_hom, Iso.app_hom, Iso.ihomCongrLeft_hom]
+  -- The target of `dual_obj` is the sheaf dual, presented here as an internal Hom in `Modules`.
+  erw [Functor.mapIso_hom, eqToIso.hom, asIso_hom]
+
+/-- At the classifying map of an invertible quotient, the tautological inclusion is its dual. -/
+theorem pullback_tautologicalLineInclusion_classifyingMap :
+    (G).map (tautologicalLineInclusion F) ≫ (classifyingMapDualSourceIso F b N a).hom =
+      (classifyingMapDualTwistIso F b N a).hom ≫
+        (pre (C := T.Modules)
+          (eqToHom (QuasicoherentSheaf.pullback_obj_obj b Fqc).symm ≫ a)).app (𝟙_ T.Modules) := by
+  have hq : (G).map (universalQuotient S F.obj) ≫ (t).hom =
+      (s).hom ≫ eqToHom (QuasicoherentSheaf.pullback_obj_obj b Fqc).symm ≫ a :=
+    pullback_universalQuotient_classifyingMap b Fqc N a
+  have hpre := Scheme.Hom.pullback_map_pre_app_comp_pullbackInternalDualComparison
+    g (universalQuotient S F.obj) (s) (t)
+      (eqToHom (QuasicoherentSheaf.pullback_obj_obj b Fqc).symm ≫ a) hq
+  have hinc := congrArg (fun k ↦ (G).map k)
+    (tautologicalLineInclusion_comp_pullbackInternalDualIso_hom F)
+  rw [classifyingMapDualSourceIso_hom, classifyingMapDualTwistIso_hom_assoc]
+  rw [← Functor.map_comp_assoc]
+  refine (congrArg (fun k ↦ k ≫ _ ≫ _) hinc).trans ?_
+  let d : (𝒯).dual.obj ⟶ (ihom (𝒯).obj).obj (𝟙_ (P).Modules) := eqToHom (𝒯).dual_obj
+  let e := (pre (universalQuotient S F.obj)).app (𝟙_ (P).Modules)
+  let c := Scheme.Hom.pullbackInternalDualComparison g
+  let q := (pre (C := T.Modules)
+    (eqToHom (QuasicoherentSheaf.pullback_obj_obj b Fqc).symm ≫ a)).app (𝟙_ T.Modules)
+  -- `Functor.map_comp` does not match until the target of the dual transport is typed as an `ihom`.
+  change (G).map (d ≫ e) ≫ c ((Gπ).obj F.obj) ≫ (pre (s).inv).app (𝟙_ T.Modules) =
+    (G).map d ≫ (c (𝒯).obj ≫ (pre (t).inv).app (𝟙_ T.Modules)) ≫ q
+  rw [Functor.map_comp, Category.assoc, Category.assoc (c (𝒯).obj)]
+  exact congrArg ((G).map d ≫ ·) hpre
+
+end DualClassifyingMap
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Reading
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Elliptic
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequency
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -399,29 +400,10 @@ theorem bijective_smul_add_smul_of_dist_lt
     {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     (hξ : ξ ≠ 0) :
     Function.Bijective (((1 - τ : ℝ) : ℂ) • s x ξ + (τ : ℂ) • s' x ξ) := by
-  obtain ⟨i, hx, hxθ⟩ := exists_mem_tsupport_of_sum_cutoffPullback_eq_one hc (hθ x)
-  -- Write the point as `cᵢ⁻¹ y` for `y` in the support of `θᵢ`.
-  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ tsupport (θ i), (c i).symm y = x :=
-    ⟨c i x, hxθ, (c i).left_inv hx⟩
-  clear hxθ
-  have hc₁ : c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) (hc i)
+  obtain ⟨i, y, hy, rfl, u, hu, r, hr, hξξ₁⟩ :=
+    exists_mem_tsupport_eq_smul_innerSL_comp_mvfderiv hc (hθ x) hξ
   have hxT := hθT i (mem_image_of_mem _ hy)
-  -- Normalize the frequency of `ξ` in the chart to the unit sphere.
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)).inverse)
-  have hη : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
-  have hr : 0 < ‖η‖ := norm_pos_iff.2 hη
-  set u := ‖η‖⁻¹ • η
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hη
-  have hηu : η = ‖η‖ • u := (smul_inv_smul₀ hr.ne' η).symm
   set ξ₁ := (innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y))
-  have hξξ₁ : ξ = ‖η‖ • ξ₁ := by
-    have h0 : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) (c i) ((c i).symm y)) = ξ :=
-      innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ξ
-    rw [← h0]
-    conv_lhs => rw [hηu]
-    rw [map_smul, ContinuousLinearMap.smul_comp]
   -- The reading at the unit frequency is within `δᵢ` of that of `G`, hence invertible.
   have h₁ : dist ((T i).frameReading ℂ (T' i) _ (s _ ξ₁))
       (chartFrameReading (T i) (T' i) (c i) G (y, u)) < δ i := by
@@ -442,9 +424,9 @@ theorem bijective_smul_add_smul_of_dist_lt
     fun v ↦ by rw [Bundle.Trivialization.frameReading_apply, (T i).symmL_apply hxT.1]
   -- Back to the covector `ξ` by homogeneity.
   have hscale : ((1 - τ : ℝ) : ℂ) • s _ ξ + (τ : ℂ) • s' _ ξ =
-      ((‖η‖ ^ m : ℝ) : ℂ) • ((((1 - τ : ℝ) : ℂ)) • s _ ξ₁ + (τ : ℂ) • s' _ ξ₁) := by
-    rw [hξξ₁, hs _ ξ₁ _ hr, hs' _ ξ₁ _ hr, smul_add, smul_comm _ (((‖η‖ ^ m : ℝ) : ℂ)),
-      smul_comm (τ : ℂ) (((‖η‖ ^ m : ℝ) : ℂ))]
+      ((r ^ m : ℝ) : ℂ) • ((((1 - τ : ℝ) : ℂ)) • s _ ξ₁ + (τ : ℂ) • s' _ ξ₁) := by
+    rw [hξξ₁, hs _ ξ₁ _ hr, hs' _ ξ₁ _ hr, smul_add, smul_comm _ (((r ^ m : ℝ) : ℂ)),
+      smul_comm (τ : ℂ) (((r ^ m : ℝ) : ℂ))]
   rw [hscale, LinearMap.coe_smul]
   exact (MulAction.bijective₀ (by exact_mod_cast (Real.rpow_pos_of_pos hr m).ne')).comp hbij
 

@@ -74,7 +74,7 @@ private lemma eq_of_mem_of_isAtom {A B : Finset V}
 
 /-- **Mader's theorem** (Godsil–Royle, Theorem 3.3.2). In a finite preconnected vertex-transitive
 graph, every nonempty proper vertex set `S` has at least `deg v` boundary pairs, for any vertex
-`v`: the edge connectivity is at least the degree. -/
+`v`. -/
 theorem IsVertexTransitive.degree_le_card_edgeBoundary (hvt : G.IsVertexTransitive)
     (hG : G.Preconnected) {S : Finset V} (hS : S.Nonempty) (hS' : S ≠ univ) (v : V) :
     G.degree v ≤ #(G.edgeBoundary S) := by

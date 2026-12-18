@@ -40,6 +40,8 @@ cohomology of the comparison between differential graded algebras and `A∞` alg
   bijective cohomology map.
 * `TauCeti.bijective_cohomologyMap_dgAlgHomCohomologyOfZero`: the canonical morphism from a
   zero-differential algebra to its cohomology induces a bijective cohomology map.
+* `TauCeti.DGAlgHom.bijective_cohomologyMap_of_apply_eq_mk`: a DG morphism from `A` to its
+  cohomology with zero differential sending each cycle to its class is a quasi-isomorphism.
 
 * `TauCeti.DGAlgHom.cohomologyMap_mk`: the cohomology map sends the class of a cycle to the class
   of its image.
@@ -334,5 +336,18 @@ theorem bijective_cohomologyMap_dgAlgHomCohomologyOfZero :
   apply (dgAlgHomCohomologyOfZero 𝒜).bijective_cohomologyMap_of_bijective
   rw [coe_dgAlgHomCohomologyOfZero]
   exact (algEquivCohomologyOfZero 𝒜).bijective
+
+variable {hA : IsDGAlgebra 𝒜 dA} in
+/-- A DG morphism from `A` to its cohomology algebra with zero differential which sends every
+cycle to its own cohomology class induces a bijection on cohomology. -/
+theorem DGAlgHom.bijective_cohomologyMap_of_apply_eq_mk
+    (ψ : DGAlgHom hA (isDGAlgebra_zero hA.cohomologyGrading))
+    (hψ : ∀ z (hz : z ∈ hA.cycles), ψ z = Ideal.Quotient.mk hA.boundaries.asIdeal ⟨z, hz⟩) :
+    Function.Bijective ψ.cohomologyMap := by
+  refine ψ.bijective_cohomologyMap_iff_forall_cycles.2 ⟨fun y _ ↦ ?_, fun z hz hψz ↦ ?_⟩
+  · obtain ⟨⟨z, hz⟩, rfl⟩ := Ideal.Quotient.mk_surjective y
+    exact ⟨z, hz, by rw [hψ z hz, sub_self]; exact zero_mem _⟩
+  · rwa [LinearMap.range_zero, Submodule.mem_bot, hψ z hz, hA.quotientMk_eq_zero_iff,
+      hA.mem_boundaries] at hψz
 
 end TauCeti

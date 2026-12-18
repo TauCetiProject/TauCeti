@@ -36,7 +36,8 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   `Subgroup.index_eq_index_map_fst_mul_index_comap_inr`, with their additive forms: the index of a
   subgroup of a product `G × G'` is the index of its intersection with one factor times the index
   of its projection to the other.
-* `Subgroup.index_smul`: pointwise action by a group preserves subgroup index.
+* `Subgroup.index_smul`: pointwise action by a group preserves subgroup index, and
+  `Subgroup.finiteIndex_smul` the corresponding instance.
 * `Subgroup.relIndex_map_map_dvd` and its additive form `AddSubgroup.relIndex_map_map_dvd`:
   passing to images can only lower relative indices, `[f(K) : f(H)]` divides `[K : H]`.
 * `Subgroup.finiteIndex_normalizer_map_subtype`: the image of a normal subgroup of a
@@ -122,6 +123,12 @@ counterpart of `AddSubgroup.index_smul`). -/
 theorem index_smul {α : Type*} [Group α] [MulDistribMulAction α G] (a : α)
     (H : Subgroup G) : (a • H).index = H.index :=
   index_map_of_bijective (MulAction.bijective a) H
+
+/-- Pointwise action by a `MulDistribMulAction` preserves finite index; for instance a conjugate
+`MulAut.conj g • H` of a finite-index subgroup `H` has finite index. -/
+instance finiteIndex_smul {α : Type*} [Group α] [MulDistribMulAction α G] (a : α)
+    (H : Subgroup G) [H.FiniteIndex] : (a • H).FiniteIndex :=
+  ⟨by rw [index_smul]; exact FiniteIndex.index_ne_zero⟩
 
 /-- **Relative indices can only drop under a homomorphism**: `[f(K) : f(H)]` divides `[K : H]`. -/
 @[to_additive /-- **Relative indices can only drop under a homomorphism**: `[f(K) : f(H)]`

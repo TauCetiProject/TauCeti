@@ -46,7 +46,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 /-- Let `G` have even order, with every nonempty proper vertex set having at least `Δ(G)` boundary
 pairs. If the adjacent pairs of `G` that are not adjacent in `H` lie in a set `F` of fewer than
 `2 Δ(G)` pairs, then `H` satisfies Tutte's condition. -/
-lemma not_isTutteViolator_of_maxDegree_le_card_edgeBoundary
+private lemma not_isTutteViolator_of_maxDegree_le_card_edgeBoundary
     (hb : ∀ S : Finset V, S.Nonempty → S ≠ univ → G.maxDegree ≤ #(G.edgeBoundary S))
     (heven : Even (Fintype.card V)) {H : SimpleGraph V} (F : Finset (V × V))
     (hFcard : #F < 2 * G.maxDegree) (hF : ∀ x y, G.Adj x y → ¬H.Adj x y → (x, y) ∈ F)

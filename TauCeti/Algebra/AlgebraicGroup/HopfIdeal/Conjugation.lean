@@ -339,9 +339,8 @@ theorem quotientConjugationEquiv_symm_mk (I J : HopfIdeal R H)
     (I.quotientConjugationEquiv J g hJ).symm (Ideal.Quotient.mk I.toIdeal x) =
       Ideal.Quotient.mk J.toIdeal (HopfAlgebra.pointConjugationAlgHom g⁻¹ x) := by
   apply EquivLike.injective (I.quotientConjugationEquiv J g hJ)
-  rw [BialgEquiv.apply_symm_apply, quotientConjugationEquiv_mk]
-  have h := AlgHom.congr_fun (HopfAlgebra.pointConjugationAlgHom_mul g⁻¹ g) x
-  simpa using congrArg (Ideal.Quotient.mk I.toIdeal) h
+  rw [BialgEquiv.apply_symm_apply, quotientConjugationEquiv_mk,
+    HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv]
 
 /-- Conjugation by the identity induces the identity on the subgroup coordinate algebra. -/
 @[simp]
