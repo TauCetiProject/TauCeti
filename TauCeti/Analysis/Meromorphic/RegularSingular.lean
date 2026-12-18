@@ -102,6 +102,7 @@ theorem isRegularSingular_toFrobeniusModule_iff
         (GeneralLinearGroup.mem_range_map_iff_of_injective (g := (A.gauge G).matrix)
           (toMeromorphicGerms_injective 0)))
 
+-- Expose the size so that the matrix projection and gauge comparisons use `Fin n` directly.
 /-- The constant `q`-difference system with coefficient matrix `C ∈ GLₙ(ℂ)` over `ℂ({z})`. -/
 @[expose] def ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
     MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
