@@ -113,8 +113,7 @@ theorem normalCauchyRiemannOperator_eq_zero_of_variation (h2 : 2 ≤ n)
     simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, PartialEquiv.refl_symm,
       id_eq, Function.uncurry_apply_pair, congrFun hF₀ x] at h
     exact h
-  have hu₀ : u 0 = writtenInExtChartAt I I' x f := by
-    funext z
+  have hu₀ : u 0 = writtenInExtChartAt I I' x f := funext fun z ↦ by
     simp [hu_def, writtenInExtChartAt, hF₀, φ, ψ]
   -- Every map of the family solves the Cauchy–Riemann equation at the chart centre, so the
   -- linearization vanishes in the direction of the variation `ξ = ∂ₜ u`.
@@ -126,8 +125,7 @@ theorem normalCauchyRiemannOperator_eq_zero_of_variation (h2 : 2 ≤ n)
     filter_upwards [hFhol, hFc.self_of_nhds.preimage_mem_nhds (extChartAt_source_mem_nhds'
       (by simp [ψ, hF₀] : F 0 x ∈ ψ.source))] with t ht hts
     exact IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem (x := x)
-      (f x) (mem_extChartAt_target x) (by rwa [extChartAt_to_inv x])
-      (by rwa [extChartAt_to_inv x])
+      (f x) (mem_extChartAt_target x) (by rwa [extChartAt_to_inv x]) (by rwa [extChartAt_to_inv x])
   have hJd : DifferentiableAt ℝ (J.inChart (f x)) (u 0 c) := by
     rw [hu₀, writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
     exact ((J.contDiffOn_inChart (f x)).contDiffAt
