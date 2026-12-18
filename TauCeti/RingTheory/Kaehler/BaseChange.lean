@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
 public import Mathlib.RingTheory.Kaehler.TensorProduct
 public import Mathlib.RingTheory.Kaehler.Polynomial
+public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.Basic
+import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Base-change maps for Kähler differentials
@@ -154,6 +156,21 @@ theorem isBaseChange_map (R S A B : Type*) [CommRing R] [CommRing S] [CommRing A
         TensorProduct.mk A B Ω[A⁄R] 1 = map R S A B from LinearMap.congr_fun h ω
     ext a
     simp
+
+open TensorProduct in
+/-- In a tower `k → R → S` with `S` formally smooth over `R`, the base-change map
+`S ⊗[R] Ω[R⁄k] → Ω[S⁄k]` admits an `S`-linear retraction. -/
+theorem exists_retraction_mapBaseChange
+    (k R S : Type*) [CommRing k] [CommRing R] [CommRing S]
+    [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+    [Algebra.FormallySmooth R S] :
+    ∃ ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k],
+      ρ ∘ₗ KaehlerDifferential.mapBaseChange k R S = LinearMap.id := by
+  have hexact := KaehlerDifferential.exact_mapBaseChange_map k R S
+  have hinj := TauCeti.injective_mapBaseChange_of_subsingleton_h1Cotangent k R S
+  have hsurj := KaehlerDifferential.map_surjective k R S
+  exact ((hexact.split_tfae hinj hsurj).out 1 2).mp
+    (Module.projective_lifting_property (KaehlerDifferential.map k R S S) LinearMap.id hsurj)
 
 end KaehlerDifferential
 
