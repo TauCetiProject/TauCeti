@@ -31,9 +31,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G]
 
-local instance subgroupSecondCountable (H : Subgroup G) : SecondCountableTopology H :=
-  inferInstanceAs (SecondCountableTopology (H : Set G))
-
 variable {N : Subgroup G} [N.Normal]
 
 omit [LocallyCompactSpace G] in

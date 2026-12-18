@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.MeasureTheory.Group.RelativeInvariant.Left
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -49,8 +50,6 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
     (hd : Dense ((N ⊔ stabilizer G y : Subgroup G) : Set G)) :
     SMulInvariantMeasure G X μ := by
   borelize G
-  have : SecondCountableTopology (stabilizer G y) :=
-    inferInstanceAs (SecondCountableTopology (stabilizer G y : Set G))
   have : Countable (stabilizer G y) :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace G
