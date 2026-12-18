@@ -209,10 +209,10 @@ instance : weakHomotopyEquivalences.{u}.HasTwoOutOfThreeProperty where
 instance : weakHomotopyEquivalences.{u}.RespectsIso :=
   MorphismProperty.RespectsIso.mk _
     (fun i g hg ↦ by
-      have : IsWeakHomotopyEquivalence g := hg
+      rw [weakHomotopyEquivalences_iff] at hg ⊢
       exact IsWeakHomotopyEquivalence.comp i.hom g)
     (fun i g hg ↦ by
-      have : IsWeakHomotopyEquivalence g := hg
+      rw [weakHomotopyEquivalences_iff] at hg ⊢
       exact IsWeakHomotopyEquivalence.comp g i.hom)
 
 /-- The fibre map is a weak homotopy equivalence exactly when the pullback of the
