@@ -108,6 +108,34 @@ theorem isOver_blowupToBase_snoc {S : Scheme.{u}} [X.Over S] [Y.Over S]
     (h : (T.snoc I).toBase.IsOver S) : I.blowupToBase.IsOver S :=
   ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc, HomIsOver.comp_over (f := T.toBase)]⟩
 
+/-- Induction on towers over a fixed base. In the step, the intermediate scheme has the
+structure map induced by the preceding tower, and the blowup projection respects the base. -/
+@[elab_as_elim]
+theorem inductionOnOver {S : Scheme.{u}} [hX : X.Over S]
+    {motive : ∀ {n : ℕ} {Y : Scheme.{u}} (T : BlowupTower X n Y)
+      [Y.Over S] [T.toBase.IsOver S], Prop}
+    (T : BlowupTower X n Y) [hY : Y.Over S] [h : T.toBase.IsOver S]
+    (nil : haveI : (BlowupTower.nil (X := X)).toBase.IsOver S := ⟨by simp⟩
+           motive BlowupTower.nil)
+    (snoc : ∀ {m : ℕ} {Z : Scheme.{u}} (U : BlowupTower X m Z) (I : Z.IdealSheafData)
+      [I.blowup.Over S] [(U.snoc I).toBase.IsOver S],
+      letI : Z.Over S := ⟨U.toBase ≫ X ↘ S⟩
+      haveI : U.toBase.IsOver S := ⟨rfl⟩
+      I.blowupToBase.IsOver S → motive U → motive (U.snoc I)) :
+    motive T := by
+  revert hY h
+  induction T with
+  | nil =>
+    intro hY h
+    have hOver : hX = hY := over_eq_of_nil h.comp_over
+    subst hOver
+    exact nil
+  | snoc U I ih =>
+    intro _ h
+    let : _ := (⟨U.toBase ≫ X ↘ S⟩ : Scheme.Over _ S)
+    have : U.toBase.IsOver S := ⟨rfl⟩
+    exact snoc U I (U.isOver_blowupToBase_snoc I h) ih
+
 /-- Concatenate two towers: perform the blowups of the second tower, which is built on the top of
 the first, after those of the first. -/
 def append (T : BlowupTower X m Y) :

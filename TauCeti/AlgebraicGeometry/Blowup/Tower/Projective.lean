@@ -31,23 +31,11 @@ variable {X Y : Scheme.{u}} {n : ℕ}
 Noetherian base. -/
 theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
     [hX : X.Over (Spec (.of R))] [X.IsProjectiveOver R] {T : BlowupTower X n Y}
-    [hY : Y.Over (Spec (.of R))] [T.toBase.IsOver (Spec (.of R))] : Y.IsProjectiveOver R := by
-  revert hY ‹T.toBase.IsOver (Spec (.of R))›
-  induction T with
-  | nil =>
-    intro hY h
-    have hOver : hX = hY := over_eq_of_nil h.comp_over
-    subst hOver
-    infer_instance
-  | snoc T I ih =>
-    intro hY h
+    [hY : Y.Over (Spec (.of R))] [h : T.toBase.IsOver (Spec (.of R))] : Y.IsProjectiveOver R := by
+  induction T, hY, h using inductionOnOver with
+  | nil => infer_instance
+  | snoc T I _ _ hI ih =>
     have := T.isLocallyNoetherian
-    let : _ := (⟨T.toBase ≫ X ↘ Spec (.of R)⟩ : Scheme.Over _ (Spec (.of R)))
-    have : T.toBase.IsOver (Spec (.of R)) := ⟨rfl⟩
-    -- The intermediate structure map and its compatibility supply the instances for induction.
-    have := ih
-    have : I.blowupToBase.IsOver (Spec (.of R)) :=
-      T.isOver_blowupToBase_snoc I h
     exact I.isProjectiveOver_blowup R
 
 end TauCeti.AlgebraicGeometry.BlowupTower
