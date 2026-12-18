@@ -144,6 +144,16 @@ theorem conjointMap₂Equiv_symm_apply {a b : D} {f g : a ⟶ b} (F : Conjoint f
         (Globular.comp (rightUnitor F.loose) (Globular.comp φ (leftUnitorInv G.loose))) :=
   (rfl)
 
+/-- `conjointMap₂Equiv` sends the unit cell of `f` to `cellId F.loose`. -/
+@[simp]
+theorem conjointMap₂Equiv_unitCell {a b : D} {f : a ⟶ b} (F : Conjoint f) :
+    conjointMap₂Equiv F F (unitCell f) = cellId F.loose := by
+  rw [conjointMap₂Equiv_apply, slideConjointEquiv_unitCell, Conjoint.uniqueUpToIso_self,
+    CellIso.refl_hom, ← Globular.id_def, Globular.id_comp, Globular.comp_assoc,
+    ← Globular.comp_assoc (rightUnitorInv F.loose), Globular.comp_def (rightUnitorInv F.loose),
+    PseudoDoubleCategory.rightUnitorInv_vcomp, ← Globular.id_def, Globular.id_comp,
+    Globular.comp_def, PseudoDoubleCategory.leftUnitorInv_vcomp, Globular.id_def]
+
 /-- Characterize `companionMap₂Equiv F G α = φ` by pasting `φ` with `G.counit`. -/
 theorem companionMap₂Equiv_eq_iff {a b : D} {f g : a ⟶ b} (F : Companion f) (G : Companion g)
     (α : Cell (looseId a) (looseId b) g f) (φ : Globular F.loose G.loose) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.UnitPure
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.UnitPure
 
 /-!
 # The double category of spans is unit-pure
