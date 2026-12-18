@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Compactness.Paracompact
 public import TauCeti.Topology.Sheaves.Cech.OpenSubspace
 public import TauCeti.Topology.Sheaves.ExtensionByZero
-import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.Compactness.Paracompact
 import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Sheaves.Cech.Supports.Shrinking
 
@@ -229,14 +229,6 @@ section ModuleCat
 
 variable {R : Type u} [Ring R]
 
-/-- On a locally compact Hausdorff space, every compact set has a paracompact open neighborhood:
-a σ-compact one. -/
-private theorem exists_paracompactSpace_of_locallyCompactSpace [LocallyCompactSpace X]
-    (K : Compacts X) : ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W := by
-  obtain ⟨V, hV, hσ, hKV⟩ := K.isCompact.exists_isOpen_isSigmaCompact_superset
-  have : SigmaCompactSpace (⟨V, hV⟩ : Opens X) := isSigmaCompact_iff_sigmaCompactSpace.1 hσ
-  exact ⟨⟨V, hV⟩, hKV, inferInstance⟩
-
 omit [T2Space X] in
 /-- On a paracompact space, the whole space is a paracompact open neighborhood of every set. -/
 private theorem exists_paracompactSpace_of_paracompactSpace [ParacompactSpace X] (K : Compacts X) :
@@ -359,8 +351,9 @@ Hausdorff space `X` whose stalks vanish outside an open set `U`. Then extension 
 `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism in every degree. -/
 theorem isIso_compactSupportCechCohomologyExtend [LocallyCompactSpace X] :
     IsIso (U.compactSupportCechCohomologyExtend n P) :=
-  U.isIso_compactSupportCechCohomologyExtend_of_forall n P hP hU
-    exists_paracompactSpace_of_locallyCompactSpace
+  U.isIso_compactSupportCechCohomologyExtend_of_forall n P hP hU fun K ↦
+    let ⟨V, hV, hKV, hpc⟩ := K.isCompact.exists_isOpen_paracompactSpace_superset
+    ⟨⟨V, hV⟩, hKV, hpc⟩
 
 /-- **Extension by zero on Čech cohomology with compact supports is an isomorphism** for a sheaf
 vanishing off an open set, on a paracompact Hausdorff space `X`: for a sheaf of modules `P` on `X`
