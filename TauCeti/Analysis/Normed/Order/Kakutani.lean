@@ -21,7 +21,8 @@ real-valued functions on that space.
 
 ## Main declarations
 
-* `TauCeti.IsOrderUnitNorm.map_sup_of_mem_extremePoints_stateSpace`: extreme states preserve suprema.
+* `TauCeti.IsOrderUnitNorm.map_sup_of_mem_extremePoints_stateSpace`:
+  extreme states preserve suprema.
 * `TauCeti.OrderUnit.latticeStateSpace`: the set of states that preserve suprema.
 * `TauCeti.IsOrderUnitNorm.exists_linearIsometryEquiv_continuousMap`: representation for an
   order-unit norm.

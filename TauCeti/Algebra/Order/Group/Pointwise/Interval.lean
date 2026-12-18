@@ -30,7 +30,8 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
 
 `TauCeti.eq_zero_of_le_nsmul_of_le_disjoint` shows that a nonnegative vector below both
-`n • p` and `q` is zero when `p ⊓ q = 0`. This disjointness bound enters the supremum formula for extreme states.
+`n • p` and `q` is zero when `p ⊓ q = 0`. This bound enters the supremum
+formula for extreme states.
 -/
 
 public section
