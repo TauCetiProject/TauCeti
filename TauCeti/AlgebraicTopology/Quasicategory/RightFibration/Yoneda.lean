@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
-import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.HomotopyPresheaf
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
@@ -81,8 +80,7 @@ theorem exists_homotopy_of_edge {u : (sliceModel X y : SSet.{u}) ⟶ B}
         (ihomObj₀Equiv _ _).symm (φ ≫ p) := by
     rw [Equiv.eq_symm_apply, ihomObj₀Equiv_ihom_map_app, Equiv.apply_symm_apply]
   have hu : p.app _ (a.app _ (sliceModelVertex y)) = u.app _ (sliceModelVertex y) := by
-    rw [← ha]
-    rfl
+    rw [← ha, NatTrans.comp_app_apply]
   -- The edge `e`, as a homotopy between constant maps.
   let He : Homotopy (const (a.app _ (sliceModelVertex y)) : (sliceModel X y : SSet.{u}) ⟶ E)
       (const (b.app _ (sliceModelVertex y))) :=

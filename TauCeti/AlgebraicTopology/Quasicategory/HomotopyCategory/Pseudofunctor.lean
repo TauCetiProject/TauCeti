@@ -305,6 +305,7 @@ lemma exists_homotopy_app_eq_homMk {f f' : X ⟶ Y} (α : f ⟶ f') :
     (evalAt_app_ihomObj₀Equiv_symm x f'.hom)
   have he' : e'.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ (ihomEdgeEquiv _ _ e).h) := by
     rw [← ihomEdgeEquiv_symm_map_evalAt_edge, Equiv.symm_apply_apply]
+    -- `Edge.ofEq` and `Edge.map` leave the underlying `1`-simplex unchanged.
     rfl
   refine ⟨e', he', ?_⟩
   rw [homotopyCategoryMap₂_toNatTrans, homotopyCategoryFunctor_map, hα]
@@ -316,12 +317,15 @@ lemma exists_homotopy_app_eq_homMk {f f' : X ⟶ Y} (α : f ⟶ f') :
   refine (HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom _ e' ?_ _ _ rfl rfl).trans
     (by simp)
   have hc : (const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge = X.obj.σ 0 x := by
-    rw [const_app, SimplicialObject.σ, SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)]
-    rfl
+    rw [const_app_one, Edge.id_edge]
+  -- The edge from `ihomHoFunctor_map_homMk_app` is the evaluation of the pair `(σ 0 x, e)`:
+  -- `Edge.mk` and `Edge.map` only wrap that `1`-simplex.
   calc _ = ((ihom.ev X.obj).app Y.obj).app _ (X.obj.σ 0 x, e.edge) := rfl
     _ = ((ihom.ev X.obj).app Y.obj).app _
         ((const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge, e.edge) := by rw [hc]
+    -- Simplices of a product are pairs, and `lift` is the pairing of its components.
     _ = (lift (const x) (𝟙 _) ≫ (ihom.ev X.obj).app Y.obj).app _ e.edge := rfl
+    -- `Edge.ofEq` and `Edge.map` leave the underlying `1`-simplex unchanged.
     _ = e'.edge := by rw [← evalAt_eq]; rfl
 
 /-- The `2`-morphisms whose image under `homotopyCategoryFunctor` is an identity. -/
