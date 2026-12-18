@@ -63,6 +63,36 @@ theorem isFourierSymbol_iff : IsFourierSymbol μ m ↔
     (∃ B : ℝ, ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B) ∧
       ∀ x, AEStronglyMeasurable (fun ξ ↦ m ξ x) μ := (Iff.rfl)
 
+/-- A scalar symbol on a nonzero normed fibre is a symbol on every complex normed fibre,
+including the zero fibre. -/
+theorem IsFourierSymbol.smul_id [Nontrivial X] {m : V → ℂ}
+    (hm : IsFourierSymbol μ (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X)) :
+    IsFourierSymbol μ (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ Y) := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : X)
+  have hmeas : AEStronglyMeasurable m μ := by
+    apply (aestronglyMeasurable_smul_const_iff hx).mp
+    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+      (isFourierSymbol_iff.mp hm).2 x
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  have hb : ∀ᵐ ξ ∂μ, ‖m ξ‖ ≤ B := by
+    simpa only [norm_smul, ContinuousLinearMap.norm_id, mul_one] using hB
+  refine isFourierSymbol_iff.mpr ⟨⟨B, ?_⟩, fun y ↦ by simpa using hmeas.smul_const y⟩
+  filter_upwards [hb] with ξ hξ
+  calc
+    ‖m ξ • ContinuousLinearMap.id ℂ Y‖ ≤ ‖m ξ‖ * 1 := by
+      rw [norm_smul]
+      exact mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)
+    _ ≤ B := by simpa only [mul_one] using hξ
+
+/-- Precomposition by a quasi-measure-preserving map preserves the essential bound and
+almost-everywhere strongly measurable fixed-vector orbits of a Fourier symbol. -/
+theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace W]
+    {ν : Measure W} {f : W → V} (hm : IsFourierSymbol μ m)
+    (hf : QuasiMeasurePreserving f ν μ) : IsFourierSymbol ν (m ∘ f) := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
+  exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
+    ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
+
 /-- Multiplication by a symbol preserves Bochner integrability of frequency data. -/
 theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → X}
     (ha : Integrable a μ) : Integrable (fun ξ ↦ m ξ (a ξ)) μ := by
@@ -169,6 +199,18 @@ theorem fourierMultiplierBound_iff : FourierMultiplierBound p m C ↔
   · rintro ⟨hm, h⟩
     exact ⟨hm, fun ha hap ↦ h _ ha hap⟩
 
+/-- For a nonzero exponent, an estimate on the full inverse Fourier core implies a
+multiplier bound: finiteness of the output seminorm supplies its `MemLp` condition. -/
+theorem FourierMultiplierBound.of_eLpNorm_le (hp : p ≠ 0)
+    (hm : IsFourierSymbol volume m)
+    (h : ∀ a : V → X, Integrable a → MemLp (𝓕⁻ a) p volume →
+      eLpNorm (𝓕⁻ fun ξ ↦ m ξ (a ξ)) p volume ≤ C * eLpNorm (𝓕⁻ a) p volume) :
+    FourierMultiplierBound p m C := by
+  refine ⟨hm, fun {a} ha hap ↦ ?_⟩
+  have hle := h a ha hap
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hap.eLpNorm_lt_top)), hle⟩
+
 /-- Enlarging the constant preserves a multiplier bound. -/
 theorem FourierMultiplierBound.mono (h : FourierMultiplierBound p m C) (hCD : C ≤ D) :
     FourierMultiplierBound p m D := by
@@ -244,6 +286,32 @@ theorem _root_.ContinuousLinearMap.fourierMultiplierBound_const
   have heq : 𝓕⁻ (fun ξ ↦ A (a ξ)) = fun x ↦ A (𝓕⁻ a x) := funext (A.fourierInv_comp ha)
   rw [heq]
   exact ⟨A.comp_memLp' hap, by simpa only [eNorm_eq_nnNorm] using A.eLpNorm_comp_le⟩
+
+/-- The identity symbol has Fourier multiplier bound one, including on the zero fibre. -/
+theorem fourierMultiplierBound_id :
+    FourierMultiplierBound p (fun _ : V ↦ ContinuousLinearMap.id ℂ X) 1 := by
+  have hnorm : ‖ContinuousLinearMap.id ℂ X‖₊ ≤ 1 := by
+    exact_mod_cast (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := X))
+  exact ((ContinuousLinearMap.id ℂ X).fourierMultiplierBound_const).mono hnorm
+
+/-- Finite products of scalar Fourier multiplier symbols have the product bound.
+No restriction on the exponent is needed. -/
+theorem fourierMultiplierBound_finsetProd {ι : Type*} {s : Finset ι} {m : ι → V → ℂ} {C : ι → ℝ≥0}
+    (h : ∀ i ∈ s, FourierMultiplierBound p
+      (fun ξ ↦ m i ξ • ContinuousLinearMap.id ℂ X) (C i)) :
+    FourierMultiplierBound p
+      (fun ξ ↦ (∏ i ∈ s, m i ξ) • ContinuousLinearMap.id ℂ X) (∏ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa only [Finset.prod_empty, one_smul] using
+      (fourierMultiplierBound_id (V := V) (X := X) (p := p))
+  | @insert i s hi ih =>
+    have hs := ih (fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    have hb := (h i (Finset.mem_insert_self i s)).comp hs
+    simpa only [Finset.prod_insert hi, ContinuousLinearMap.smul_comp,
+      ContinuousLinearMap.comp_smul, ContinuousLinearMap.id_comp, smul_smul,
+      mul_comm] using hb
 
 /-- Every nonnegative constant bounds the zero multiplier. -/
 @[simp]

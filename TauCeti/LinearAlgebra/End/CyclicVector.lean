@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # Endomorphisms commuting with a family that has a cyclic vector
@@ -18,17 +24,28 @@ vectors `f i v` span `M`. An endomorphism commuting with every `f i` is determin
 `v`. If moreover `ι` is finite and the `f i` commute with each other, every endomorphism commuting
 with every `f i` is a linear combination of the `f i`.
 
+For the iterates of a single endomorphism `T`, evaluation at a cyclic vector gives a linear
+equivalence between the centralizer of `T` and the module. The centralizer units act simply
+transitively on the cyclic vectors.
+
 ## Main results
 
 * `Module.End.eq_of_commute_of_span_eq_top`: two endomorphisms commuting with every `f i` that agree
   at `v` are equal.
 * `Module.End.exists_eq_sum_smul_of_commute`: for a finite commuting family, the endomorphisms
   commuting with every `f i` are the linear combinations of the `f i`.
+* `Module.End.centralizerEvalEquiv`: evaluation at a cyclic vector is an equivalence.
+* `Module.End.existsUnique_unit_smul_eq_of_span_pow_eq_top`: exactly one centralizer unit carries
+  a specified cyclic vector to another.
+* `Module.End.span_pow_eq_top_of_finrank_eq_two`: a vector independent of its image is cyclic
+  on a plane.
 -/
 
 public section
 
 namespace Module.End
+
+section Family
 
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   {f : ι → Module.End R M} {v : M}
@@ -53,5 +70,101 @@ theorem exists_eq_sum_smul_of_commute [Fintype ι]
     (fun i ↦ Commute.sum_right _ _ _ fun j _ ↦ (hf i j).smul_right _) ?_⟩
   rw [← hc, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply]
+
+end Family
+
+open Submodule
+
+section Cyclic
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {T : End R M} {x y : M}
+
+local notation "Z" => Subalgebra.centralizer R (singleton T)
+
+/-- Evaluation at a cyclic vector identifies the centralizer with the module. -/
+noncomputable def centralizerEvalEquiv
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) : Z ≃ₗ[R] M :=
+  LinearEquiv.ofBijective ((LinearMap.applyₗ x).comp (Z).val.toLinearMap)
+    ⟨fun f g h ↦ Subtype.ext (eq_of_commute_of_span_eq_top (f := fun n : ℕ ↦ T ^ n) (v := x) hx
+      (Subalgebra.mem_centralizer_singleton_iff.mp f.property).pow_left
+      (Subalgebra.mem_centralizer_singleton_iff.mp g.property).pow_left h), by
+      rw [← LinearMap.range_eq_top, eq_top_iff, ← hx]
+      refine span_le.mpr ?_
+      rintro _ ⟨n, rfl⟩
+      exact ⟨⟨T ^ n, Subalgebra.mem_centralizer_singleton_iff.mpr (Commute.self_pow T n)⟩, rfl⟩⟩
+
+/-- The centralizer equivalence sends a commuting endomorphism to its value at `x`. -/
+@[simp]
+theorem centralizerEvalEquiv_apply
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) (f : Z) :
+    centralizerEvalEquiv (T := T) (x := x) hx f = f.val x := by
+  -- `LinearEquiv.ofBijective` keeps the given forward map. The composite sends `f`
+  -- through the centralizer inclusion to `f.val`, then `LinearMap.applyₗ x` evaluates it at `x`.
+  rfl
+
+/-- The inverse equivalence sends `y` to the commuting endomorphism carrying `x` to `y`. -/
+@[simp]
+theorem centralizerEvalEquiv_symm_apply_apply
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) (y : M) :
+    ((centralizerEvalEquiv (T := T) (x := x) hx).symm y).val x = y := by
+  rw [← centralizerEvalEquiv_apply hx, LinearEquiv.apply_symm_apply]
+
+/-- The units of the centralizer act simply transitively on cyclic vectors. -/
+theorem existsUnique_unit_smul_eq_of_span_pow_eq_top
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤)
+    (hy : span R (Set.range fun n : ℕ ↦ (T ^ n) y) = ⊤) :
+    ∃! u : (Z)ˣ, u • x = y := by
+  let ex := centralizerEvalEquiv (T := T) (x := x) hx
+  let ey := centralizerEvalEquiv (T := T) (x := y) hy
+  let f := ex.symm y
+  let g := ey.symm x
+  have hf : f.val x = y := centralizerEvalEquiv_symm_apply_apply hx y
+  have hg : g.val y = x := centralizerEvalEquiv_symm_apply_apply hy x
+  have hfg : f * g = 1 := by
+    apply ey.injective
+    simp [ey, hf, hg]
+  have hgf : g * f = 1 := by
+    apply ex.injective
+    simp [ex, hf, hg]
+  refine ⟨⟨f, g, hfg, hgf⟩, ?_, ?_⟩
+  · simpa only [centralizer_unit_smul_apply] using hf
+  · intro u hu
+    rw [centralizer_unit_smul_apply] at hu
+    apply Units.ext
+    apply ex.injective
+    simp [ex, hu, hf]
+
+/-- A centralizer orbit containing a cyclic vector consists of all cyclic vectors. -/
+theorem orbit_eq_setOf_span_pow_eq_top
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) :
+    MulAction.orbit (Z)ˣ x = {z | span R (Set.range fun n : ℕ ↦ (T ^ n) z) = ⊤} := by
+  ext z
+  constructor
+  · rintro ⟨u, rfl⟩
+    let e := DistribMulAction.toLinearEquiv R M u
+    have h : (fun n : ℕ ↦ (T ^ n) (u • x)) = e.toLinearMap ∘ (fun n : ℕ ↦ (T ^ n) x) := by
+      funext n
+      simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, e,
+        DistribMulAction.toLinearEquiv_apply, centralizer_unit_smul_apply]
+      exact ((commute_centralizer_unit u).pow_left n).apply_apply x
+    rw [Set.mem_ofPred_eq, h, Set.range_comp, ← map_span, hx, Submodule.map_top, e.range]
+  · intro hz
+    exact (existsUnique_unit_smul_eq_of_span_pow_eq_top
+      (T := T) (x := x) (y := z) hx hz).exists
+
+end Cyclic
+
+/-- A vector independent of its image generates the whole plane by iteration. -/
+theorem span_pow_eq_top_of_finrank_eq_two {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] {T : End K V} (hV : finrank K V = 2)
+    {x : V} (hx : LinearIndependent K ![x, T x]) :
+    span K (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤ := by
+  have h := hx.span_eq_top_of_card_eq_finrank (by simp [hV])
+  rw [Matrix.range_cons_cons_empty] at h
+  rw [eq_top_iff, ← h]
+  refine span_mono (Set.insert_subset ?_ (Set.singleton_subset_iff.mpr ?_))
+  · exact ⟨0, by simp⟩
+  · exact ⟨1, by simp⟩
 
 end Module.End

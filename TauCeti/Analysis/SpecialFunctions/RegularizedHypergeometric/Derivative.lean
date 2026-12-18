@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
 # The lowering relation of the entire regularized hypergeometric series
@@ -32,6 +33,8 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
+* `Complex.hasSum_mul_deriv_regularizedHGFun`: inside the disk of convergence, `z 𝐅′(𝐚; 𝐛; z)` is
+  the series `∑ₙ n cₙ zⁿ`.
 
 ## References
 
@@ -44,6 +47,15 @@ noncomputable section
 
 namespace Complex
 
+/-- Inside the disk of convergence of Mathlib's series `regularizedHGFun a b`, `z` times its
+derivative is the sum of the series `∑ₙ n cₙ zⁿ`, where `cₙ` are its coefficients. -/
+theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
+    (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
+    HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
+      (z * deriv (regularizedHGFun a b) z) := by
+  exact HasFPowerSeriesOnBall.hasSum_mul_deriv_ofScalars
+    ((regularizedHGFunSeries a b).hasFPowerSeriesOnBall (bot_le.trans_lt hz)) hz
+
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all
 parameters and every `z`, when there are at most as many upper as lower parameters. -/
@@ -53,15 +65,8 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
       regularizedHGFun a ((u - 1) ::ₘ b.erase u) z := by
   have hcard : a.card ≤ ((u - 1) ::ₘ b.erase u).card := by
     rwa [Multiset.card_cons, ← Multiset.card_cons u, Multiset.cons_erase hu]
-  -- `z 𝐅′(z)` is the series `∑ₙ n cₙ zⁿ`
-  have hd : HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
-      (z * deriv (regularizedHGFun a b) z) := by
-    refine (hasSum_nat_add_iff' 1).mp ?_
-    simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
-    refine ((hasSum_deriv_regularizedHGFun h z).mul_left z).congr_fun fun n => ?_
-    push_cast
-    ring
-  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add hd).unique
+  refine (((hasSum_regularizedHGFun h z).mul_left (u - 1)).add
+    (hasSum_mul_deriv_regularizedHGFun (by simp [radius_regularizedHGFunSeries_eq_top h]))).unique
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
   ring

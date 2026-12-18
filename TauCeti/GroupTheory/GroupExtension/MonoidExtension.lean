@@ -15,7 +15,7 @@ import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.GroupTheory.GroupAction.Quotient
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Nonnegative monoid extensions of groups over `ℤ`

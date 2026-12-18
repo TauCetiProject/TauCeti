@@ -21,7 +21,7 @@ in terms of the fixed-character prime number theorem.
 public section
 
 open Asymptotics Filter Finset Real
-open scoped ArithmeticFunction.vonMangoldt Nat
+open scoped ArithmeticFunction.vonMangoldt Nat Topology
 
 namespace Chebyshev
 
@@ -96,5 +96,21 @@ theorem isBigO_psiAP_sub_div_totient_div_log_rpow {q : ℕ} {a : ZMod q} (ha : I
   exact mul_le_mul_of_nonneg_left
     (div_le_div_of_nonneg_left hx₀ (rpow_pos_of_pos (by linarith) p)
       (rpow_le_rpow_of_exponent_le hl (Nat.le_ceil p))) hC.le
+
+/-- **The prime number theorem in a fixed arithmetic progression.** In a reduced residue class
+modulo `q`, `ψ(x; q, a) / x` tends to `1 / φ(q)`. -/
+theorem tendsto_psiAP_div_atTop {q : ℕ} {a : ZMod q} (ha : IsUnit a) :
+    Tendsto (fun x ↦ psiAP q a x / x) atTop (𝓝 (q.totient : ℝ)⁻¹) := by
+  obtain ⟨C, -, hC⟩ := exists_abs_psiAP_sub_div_totient_le_div_log_pow q 1
+  refine tendsto_iff_norm_sub_tendsto_zero.mpr <|
+    squeeze_zero_norm' ?_ ((tendsto_const_nhds (x := C)).div_atTop tendsto_log_atTop)
+  filter_upwards [eventually_ge_atTop 3] with x hx
+  have hx₀ : 0 < x := by linarith
+  have hsub : psiAP q a x / x - (q.totient : ℝ)⁻¹ = (psiAP q a x - x / q.totient) / x := by
+    field_simp
+  rw [norm_norm, Real.norm_eq_abs, hsub, abs_div, abs_of_pos hx₀, div_le_iff₀ hx₀]
+  calc
+    _ ≤ C * x / log x ^ 1 := hC a ha x hx
+    _ = C / log x * x := by ring
 
 end Chebyshev

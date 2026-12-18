@@ -5,21 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.VectorBundle.Basic
-public import Mathlib.Geometry.Manifold.ChartedSpace
+public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
-# A section read in the preferred charts
+# A section read in base charts and bundle trivializations
 
-For a fibre bundle `V` with fibre `F` over a manifold `M` modelled on `E`, a section `s` is read at
-a point `c` in the preferred manifold chart `φ_c = chartAt E c` and the preferred trivialization
-`e_c = trivializationAt F V c` as the function `y ↦ (e_c (s (φ_c⁻¹ y))).2` on the model space.
+For a section `s`, a base chart `φ` and a bundle trivialization `e`, the function
+`y ↦ (e (s (φ⁻¹ y))).2` gives its fibre coordinate. On a chart overlap the base transition
+changes the argument and the fibre transition changes the value. The preferred reading at
+a point `c` takes `φ = chartAt E c` and `e = trivializationAt F V c`.
 
 ## Main definitions and results
 
+* `OpenPartialHomeomorph.vectorSectionChartReading`: the fibre coordinate in a base chart and
+  bundle trivialization.
+* `OpenPartialHomeomorph.vectorSectionChartReading_eventuallyEq_coordChangeL_apply`: on an
+  overlap, the readings are related by the base chart transition and the fibre coordinate change
+  `coordChangeL`.
 * `TauCeti.preferredChartReading`: the reading of a section in the preferred charts at a point.
 * `TauCeti.preferredChartReading_chartAt`: at the chart coordinate of a point `z` of the chart
   source, the reading is `s z` read in the preferred trivialization.
+* `TauCeti.contMDiffAt_section_iff_contDiffAt_preferredChartReading`: over a normed model space,
+  local regularity of a section is equivalent to regularity of its chart reading.
 * `TauCeti.preferredChartReading_chartAt_self`: for a vector bundle, the reading of a section
   vanishing at `c` vanishes at the chart coordinate of `c`.
 -/
@@ -29,6 +37,54 @@ a point `c` in the preferred manifold chart `φ_c = chartAt E c` and the preferr
 noncomputable section
 
 open Bundle
+open scoped ContDiff Manifold
+
+section ChartReading
+
+variable {X K F : Type*} [TopologicalSpace X] [TopologicalSpace K] [TopologicalSpace F]
+  {E : X → Type*} [TopologicalSpace (TotalSpace F E)]
+
+namespace OpenPartialHomeomorph
+
+/-- The fibre coordinate of a section in a base chart and a bundle trivialization. -/
+def vectorSectionChartReading (c : OpenPartialHomeomorph X K) (t : Trivialization F (π F E))
+    (σ : ∀ x, E x) (z : K) : F :=
+  (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2
+
+/-- The chart reading is the fibre coordinate at the inverse chart point. -/
+theorem vectorSectionChartReading_apply (c : OpenPartialHomeomorph X K)
+    (t : Trivialization F (π F E)) (σ : ∀ x, E x) (z : K) :
+    c.vectorSectionChartReading t σ z = (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2 :=
+  rfl
+
+/-- Evaluating the chart reading at a chart coordinate gives the section in the chosen frame. -/
+@[simp]
+theorem vectorSectionChartReading_apply_chart (c : OpenPartialHomeomorph X K)
+    (t : Trivialization F (π F E)) (σ : ∀ x, E x) {y : X} (hy : y ∈ c.source) :
+    c.vectorSectionChartReading t σ (c y) = (t (TotalSpace.mk' F y (σ y))).2 := by
+  rw [c.vectorSectionChartReading_apply, c.left_inv hy]
+
+open Filter Topology
+
+/-- On a chart overlap the second reading is obtained by applying the fibre coordinate
+change to the first reading in the new base coordinate. -/
+theorem vectorSectionChartReading_eventuallyEq_coordChangeL_apply {H : Type*} [TopologicalSpace H]
+    (c' : OpenPartialHomeomorph X H) {c : OpenPartialHomeomorph X K} (R : Type*) [Semiring R]
+    [AddCommMonoid F] [Module R F] [∀ z, AddCommMonoid (E z)] [∀ z, Module R (E z)]
+    {t t' : Trivialization F (π F E)} [t.IsLinear R] [t'.IsLinear R] {x : X} (hx : x ∈ c.source)
+    (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet) (hxt' : x ∈ t'.baseSet) (σ : ∀ x, E x) :
+    c'.vectorSectionChartReading t' σ =ᶠ[𝓝 (c' x)] fun z ↦ t.coordChangeL R t' (c'.symm z)
+      (c.vectorSectionChartReading t σ (c (c'.symm z))) := by
+  filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
+    t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
+  rw [c'.vectorSectionChartReading_apply, c.vectorSectionChartReading_apply_chart t σ hz.1.1,
+    t.coordChangeL_apply' t' ⟨hz.1.2, hz.2⟩]
+  -- `coordChange` is by definition `t' (t.symm _)`, which is the form `coordChangeL_apply'` gives.
+  exact (t.coordChange_apply_snd t' (p := ⟨_, σ (c'.symm z)⟩) hz.1.2).symm
+
+end OpenPartialHomeomorph
+
+end ChartReading
 
 namespace TauCeti
 
@@ -43,7 +99,14 @@ variable (E F) in
 at `c`: the function `y ↦ (e_c (s (φ_c⁻¹ y))).2` on the model space, where `φ_c = chartAt E c` and
 `e_c = trivializationAt F V c`. -/
 def preferredChartReading (s : ∀ x, V x) (c : M) (y : E) : F :=
-  (trivializationAt F V c (TotalSpace.mk' F ((chartAt E c).symm y) (s ((chartAt E c).symm y)))).2
+  (chartAt E c).vectorSectionChartReading (trivializationAt F V c) s y
+
+variable (E F) in
+/-- The preferred chart reading uses the preferred base chart and bundle trivialization. -/
+theorem preferredChartReading_eq_vectorSectionChartReading (s : ∀ x, V x) (c : M) :
+    preferredChartReading E F s c =
+      (chartAt E c).vectorSectionChartReading (trivializationAt F V c) s :=
+  rfl
 
 variable (E F) in
 theorem preferredChartReading_apply (s : ∀ x, V x) (c : M) (y : E) :
@@ -68,6 +131,22 @@ theorem preferredChartReading_chartAt (s : ∀ x, V x) {c z : M} (hz : z ∈ (ch
   rw [preferredChartReading_apply, (chartAt E c).left_inv hz]
 
 end FiberBundle
+
+section Smoothness
+
+variable {𝕜 E F M : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace M] [ChartedSpace E M] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+
+/-- A section is `C^n` at a point exactly when its preferred chart reading is `C^n` at the
+corresponding chart coordinate. -/
+theorem contMDiffAt_section_iff_contDiffAt_preferredChartReading {n : ℕ∞ω} {s : ∀ y, V y} {x : M} :
+    ContMDiffAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y)) x ↔
+      ContDiffAt 𝕜 n (preferredChartReading E F s x) (chartAt E x x) :=
+  (Bundle.contMDiffAt_section_iff x).trans contMDiffAt_iff_contDiffAt_comp_extChartAt_symm
+
+end Smoothness
 
 section VectorBundle
 

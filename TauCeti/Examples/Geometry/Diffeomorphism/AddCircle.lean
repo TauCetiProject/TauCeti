@@ -86,15 +86,15 @@ theorem deriv_sinPerturbationLift_pos (k : ℕ) (x : ℝ) : 0 < deriv (sinPertur
   linarith
 
 /-- The `k`-th perturbation `θ ↦ θ + sin ((k + 2) θ) / (k + 2) ^ 2` of the identity of the circle
-`ℝ / 2πℤ`, as a `C^n` diffeomorphism, `n ≠ 0`. -/
-def sinPerturbation {n : ℕ∞ω} (hn : n ≠ 0) (k : ℕ) : Diff 𝓘(ℝ) (AddCircle (2 * π)) n :=
-  (AddCircle.diffeotopyOfLift (contDiff_sinPerturbationLift k) hn
+`ℝ / 2πℤ`, as a `C^n` diffeomorphism. -/
+def sinPerturbation {n : ℕ∞ω} (k : ℕ) : Diff 𝓘(ℝ) (AddCircle (2 * π)) n :=
+  (AddCircle.diffeotopyOfLift (contDiff_sinPerturbationLift k)
     (sinPerturbationLift_add_two_pi k) (deriv_sinPerturbationLift_pos k)).final
 
 @[simp]
-theorem sinPerturbation_apply_coe {n : ℕ∞ω} (hn : n ≠ 0) (k : ℕ) (x : ℝ) :
-    sinPerturbation hn k x = (sinPerturbationLift k x : AddCircle (2 * π)) :=
-  AddCircle.diffeotopyOfLift_final_apply_coe _ _ _ _ x
+theorem sinPerturbation_apply_coe {n : ℕ∞ω} (k : ℕ) (x : ℝ) :
+    sinPerturbation (n := n) k x = (sinPerturbationLift k x : AddCircle (2 * π)) :=
+  AddCircle.diffeotopyOfLift_final_apply_coe _ _ _ x
 
 /-- The lift minus the identity, `x ↦ sin ((k + 2) x) / (k + 2) ^ 2`, has `m`-th derivative
 `(k + 2) ^ m sin⁽ᵐ⁾ ((k + 2) x) / (k + 2) ^ 2`. -/
@@ -133,14 +133,14 @@ private theorem dist_iteratedFDeriv_two_sinPerturbationLift (k : ℕ) (x : ℝ) 
   simp
 
 /-- The values at `0` of the perturbations are `0`. -/
-private theorem sinPerturbation_apply_zero {n : ℕ∞ω} (hn : n ≠ 0) (k : ℕ) :
-    sinPerturbation hn k 0 = 0 := by
+private theorem sinPerturbation_apply_zero {n : ℕ∞ω} (k : ℕ) :
+    sinPerturbation (n := n) k 0 = 0 := by
   rw [← AddCircle.coe_zero, sinPerturbation_apply_coe, sinPerturbationLift_zero]
 
 /-- **Convergence in `C¹`.** The perturbations `θ ↦ θ + sin ((k + 2) θ) / (k + 2) ^ 2` tend to the
 identity in the `C¹` weak Whitney topology on the `C¹` diffeomorphisms of the circle. -/
 theorem tendsto_sinPerturbation_one :
-    Tendsto (sinPerturbation (n := 1) one_ne_zero) atTop (𝓝 1) := by
+    Tendsto (sinPerturbation (n := 1)) atTop (𝓝 1) := by
   -- Convergence of the underlying `C¹` maps, read through their lifts; the underlying map of
   -- `Diffeomorph.toContMDiffMap` is the diffeomorphism itself.
   rw [Diffeomorph.isEmbedding_toContMDiffMap.isInducing.tendsto_nhds_iff]
@@ -176,7 +176,7 @@ theorem tendsto_sinPerturbation_one :
 topology on the `C^n` diffeomorphisms of the circle for any `n ≥ 2`, in particular not in
 `Diff(S¹)` with its `C^∞` topology: their second derivatives have supremum `1`. -/
 theorem not_tendsto_sinPerturbation_one {n : ℕ∞ω} (hn : 2 ≤ n) :
-    ¬ Tendsto (sinPerturbation (zero_lt_two.trans_le hn).ne') atTop (𝓝 1) := by
+    ¬ Tendsto (sinPerturbation (n := n)) atTop (𝓝 1) := by
   intro h
   -- Read the convergence through the lifts, as in `tendsto_sinPerturbation_one`.
   rw [Diffeomorph.isEmbedding_toContMDiffMap.isInducing.tendsto_nhds_iff] at h

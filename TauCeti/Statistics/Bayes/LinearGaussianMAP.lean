@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InverseProblems.Tikhonov
+public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.EuclideanLin

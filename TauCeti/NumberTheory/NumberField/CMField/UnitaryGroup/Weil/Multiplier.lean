@@ -40,6 +40,8 @@ Fock multipliers and `Δ_f` do not vanish, neither does `Δ`
 * `TauCeti.WeilData.weilMultiplier_one`, `TauCeti.WeilData.weilMultiplier_inv`,
   `TauCeti.WeilData.weilMultiplier_ne_zero`, `TauCeti.WeilData.continuous_weilMultiplier`:
   `Δ(1) = 1`, `Δ(g⁻¹) = conj Δ(g)`, `Δ(g) ≠ 0`, and `Δ` is continuous.
+* `TauCeti.WeilData.norm_weilMultiplier_le`: the bound
+  `|Δ(g)| ≤ ∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`.
 * `TauCeti.WeilData.weilMultiplier_ofFinite`, `TauCeti.WeilData.weilMultiplier_ofInfinite`: the
   restrictions of `Δ` to `G_f` and to `G_∞(s)`.
 
@@ -125,6 +127,21 @@ theorem continuous_weilMultiplier : Continuous (W.weilMultiplier (s := s)) := by
     (Fock.multiplier s).continuous.comp ((continuous_fockUnitaryAt Φ w s).comp
       (adelicUnitaryGroup.continuous_infinitePart s))
   exact (continuous_finsetProd _ fun w _ ↦ hw w).mul hf
+
+open scoped Matrix.Norms.L2Operator in
+/-- **The bound on the adelic multiplier**:
+`|Δ(g)| ≤ ∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`, with `‖Φ_w g_w‖` the operator norm
+for the standard hermitian norm on `ℂ^ι`. -/
+theorem norm_weilMultiplier_le (g : adelicUnitaryGroup E s) :
+    ‖W.weilMultiplier g‖ ≤
+      (∏ w : InfinitePlace E, ‖((Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g) :
+        GL ι ℂ) : Matrix ι ι ℂ)‖ ^ Fintype.card ι) *
+        √(finiteAdelicUnitaryGroup.relIndexLattice (adelicUnitaryGroup.finitePart E s g)) := by
+  rw [weilMultiplier, norm_mul, norm_prod, ← Real.sqrt_sq (norm_nonneg (W.finMultiplier _)),
+    norm_finMultiplier_sq_eq_relIndexLattice]
+  gcongr with w
+  simpa using
+    Fock.norm_multiplier_le (fockUnitaryAt Φ w s (adelicUnitaryGroup.infinitePart E s g))
 
 /-- On `G_f`, the adelic multiplier is the finite multiplier: `Δ(1, g) = Δ_f(g)`. -/
 @[simp]
