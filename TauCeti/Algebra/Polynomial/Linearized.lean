@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Linearized polynomials
@@ -35,7 +36,8 @@ characteristic `p` as the linear combinations of the `X ^ (p ^ i)`, the case whe
   homogeneity.
 * `Polynomial.IsLinearized.exists_submodule_eq_rootSet`: the roots form a `K`-subspace.
 * `Polynomial.IsLinearized.rootMultiplicity_eq_natTrailingDegree`: the multiplicity of each root is
-  the trailing degree, which is a power of `q`.
+  the trailing degree, which is a power of `q` when `L ≠ 0`
+  (`Polynomial.IsLinearized.exists_natTrailingDegree_eq_pow`).
 * `Polynomial.IsLinearized.natTrailingDegree_mul_ncard_rootSet`: the number of roots.
 * `Polynomial.IsLinearized.isPermutationPolynomial_iff`: the permutation criterion.
 
@@ -105,19 +107,16 @@ theorem IsLinearized.exists_natTrailingDegree_eq_pow (hL : IsLinearized q L) (hL
     ∃ i : ℕ, L.natTrailingDegree = q ^ i :=
   hL _ (natTrailingDegree_mem_support_of_ne_zero hL0)
 
-/-- The trailing degree of a `q`-polynomial is `1` exactly when the coefficient of `X` is not
-zero. -/
+/-- For `q ≠ 0`, the trailing degree of a `q`-polynomial is `1` exactly when the coefficient of
+`X` is not zero. -/
 theorem IsLinearized.natTrailingDegree_eq_one_iff (hL : IsLinearized q L) (hq : q ≠ 0) :
     L.natTrailingDegree = 1 ↔ L.coeff 1 ≠ 0 := by
-  refine ⟨fun h h1 ↦ ?_, fun h ↦ ?_⟩
-  · have h0 : L ≠ 0 := by
-      rintro rfl
-      simp at h
-    exact mem_support_iff.mp (natTrailingDegree_mem_support_of_ne_zero h0) (by rwa [h])
-  · obtain ⟨i, hi⟩ := hL.exists_natTrailingDegree_eq_pow fun h0 ↦ h (by simp [h0])
-    have := Nat.pos_of_ne_zero (hi ▸ pow_ne_zero i hq)
-    have := natTrailingDegree_le_of_ne_zero h
-    omega
+  -- the exponent `0` is not a power of `q ≠ 0`, so the constant coefficient vanishes
+  have h0 : L.coeff 0 = 0 := by
+    by_contra h
+    obtain ⟨i, hi⟩ := hL 0 (mem_support_iff.2 h)
+    exact pow_ne_zero i hq hi.symm
+  simpa [h0] using Polynomial.natTrailingDegree_eq_one_iff (p := L)
 
 end Semiring
 
