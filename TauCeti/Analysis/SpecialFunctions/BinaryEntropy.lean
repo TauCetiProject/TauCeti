@@ -108,14 +108,13 @@ theorem choose_le_exp_mul_binEntropy (n k : ℕ) :
 theorem exp_mul_binEntropy_div_le_choose {n k : ℕ} (hk : k ≤ n) :
     exp (n * binEntropy ((k : ℝ) / n)) / (n + 1) ≤ n.choose k := by
   -- the rate `k / n` has the mode `k`, whose binomial probability is at least `1 / (n + 1)`
-  have hmode : ((n : ℝ) + 1) * ((k : ℝ) / n) ∈ Set.Icc (k : ℝ) (k + 1) := by
+  have hmean : (n : ℝ) * ((k : ℝ) / n) = k := by
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · obtain rfl := Nat.le_zero.1 hk
       simp
-    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    rw [add_mul, one_mul, ← mul_div_assoc, mul_div_cancel_left₀ _ hn'.ne']
-    exact Set.mem_Icc.mpr ⟨by linarith [(by positivity : (0 : ℝ) ≤ k / n)],
-      by linarith [div_le_one_of_le₀ (by exact_mod_cast hk : (k : ℝ) ≤ n) hn'.le]⟩
+    exact mul_div_cancel₀ _ (by exact_mod_cast hn.ne')
+  have hmode := add_one_mul_mem_Icc_of_mul_eq hmean (by positivity)
+    (div_le_one_of_le₀ (by exact_mod_cast hk) n.cast_nonneg)
   have hsum : 1 ≤ (n + 1) * (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k) := by
     rw [← pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hk]
     exact one_le_add_one_mul_binomial_of_mem_Icc hk hmode

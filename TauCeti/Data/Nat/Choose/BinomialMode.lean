@@ -37,6 +37,7 @@ conditioning independent sampling at rate `p` on having `s` elements costs at mo
 
 * `TauCeti.binomial_le_binomial_of_mem_Icc`: if `s ≤ n` and `(n + 1) p` lies between `s` and
   `s + 1`, the binomial probability is largest at `s`.
+* `TauCeti.add_one_mul_mem_Icc_of_mul_eq`: an integral mean `n p = s` is a mode.
 * `TauCeti.one_le_add_one_mul_binomial_of_mem_Icc`: if `s ≤ n` and `(n + 1) p` lies between `s`
   and `s + 1`, the binomial probability at `s` is at least `1 / (n + 1)`.
 -/
@@ -58,7 +59,7 @@ theorem binomial_le_binomial_of_mem_Icc {n s : ℕ} {p : R} (hsn : s ≤ n)
   have hsn' : (s : R) ≤ n := by exact_mod_cast hsn
   have hp : 0 ≤ p := by nlinarith [(Nat.cast_nonneg s : (0 : R) ≤ s)]
   have hp1 : p ≤ 1 := by nlinarith
-  set T : ℕ → R := fun j => p ^ j * (1 - p) ^ (n - j) * n.choose j with hT
+  set T : ℕ → R := fun j => p ^ j * (1 - p) ^ (n - j) * n.choose j
   -- from the mode upward the weights decrease, since `(n + 1) p ≤ s + 1 ≤ a + 1`
   have hanti : AntitoneOn T (Set.Ici s) :=
     antitoneOn_of_succ_le Set.ordConnected_Ici fun a _ ha _ => by
@@ -82,6 +83,13 @@ theorem binomial_le_binomial_of_mem_Icc {n s : ℕ} {p : R} (hsn : s ≤ n)
     rcases hjs.lt_or_eq with hjs | rfl
     · simp [zero_pow (Nat.sub_ne_zero_of_lt hjs)]
     · exact le_rfl
+
+/-- **An integral mean is a mode.** If `n p = s` for a rate `p` in `[0, 1]`, then `(n + 1) p`
+lies between `s` and `s + 1`. -/
+theorem add_one_mul_mem_Icc_of_mul_eq {n s : ℕ} {p : R} (h : (n : R) * p = s) (hp : 0 ≤ p)
+    (hp1 : p ≤ 1) : ((n : R) + 1) * p ∈ Set.Icc (s : R) (s + 1) := by
+  rw [add_mul, one_mul, h]
+  exact Set.mem_Icc.2 ⟨by linarith, by linarith⟩
 
 /-- **The binomial probability at a mode.** If `(n + 1) p` lies between `s` and `s + 1`, for
 `s ≤ n`, the probability `p ^ s (1 - p) ^ (n - s) C(n, s)` of `s` successes is at least
