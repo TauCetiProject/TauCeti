@@ -21,6 +21,11 @@ In rank one, the fixed-space condition in Lawrence–Venkatesh, Lemma 2.12, suff
 two unipotents with unequal fixed-space dimensions consist of the identity and a
 noncentral element. This argument concerns abstract groups of points and requires no
 Zariski-closedness assumption.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.7, Lemma 2.12.
 -/
 
 public section
