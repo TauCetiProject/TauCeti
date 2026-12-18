@@ -170,14 +170,14 @@ theorem inner_self_eq_zero_iff {x : H} : P.inner x x = 0 ↔ x = 0 :=
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
 @[simp]
 theorem tensorInner_tmul (x y x' y' : H) :
-    P.tensorInner (x ⊗ₜ y) (x' ⊗ₜ y') = P.inner y y' * P.inner x x' :=
-  LinearMap.BilinForm.tensorDistrib_tmul ℤ ℤ _ _ x y x' y'
+    P.tensorInner (x ⊗ₜ y) (x' ⊗ₜ y') = P.inner y y' * P.inner x x' := by
+  rw [tensorInner, LinearMap.BilinForm.tmul, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul]
 
 /-- The form on `H ⊗[ℤ] H` is symmetric. -/
-theorem tensorInner_comm (w w' : H ⊗[ℤ] H) : P.tensorInner w w' = P.tensorInner w' w :=
-  letI := Classical.decEq Ω
-  have hP := LinearMap.BilinForm.isSymm_iff.1 P.basis.isSymm_toDual
-  (hP.tmul hP).eq w w'
+theorem tensorInner_comm (w w' : H ⊗[ℤ] H) : P.tensorInner w w' = P.tensorInner w' w := by
+  have hP := LinearMap.BilinForm.isSymm_iff.1 (LinearMap.BilinForm.isSymm_def.mpr P.inner_comm)
+  rw [tensorInner]
+  exact (hP.tmul hP).eq w w'
 
 /-- Pairing with a tensor-product basis element extracts a coordinate. -/
 @[simp]
