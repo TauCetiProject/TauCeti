@@ -313,10 +313,11 @@ theorem exists_toBundleDistribution_eq {T : BundleDistribution 𝓘(ℝ, E) M F 
     have hcα : ∀ x ∈ (A.dualDensityCenterChart i).source,
         A.dualDensityCenterChart i x = extChartAt 𝓘(ℝ, E) (A.center i) x :=
       fun x _ ↦ A.dualDensityCenterChart_apply i x
+    have ht := baseSetChart_target_dualDensity (I := 𝓘(ℝ, E)) (G := F) (W := V) (A.center i)
     have hf : LocallyIntegrableOn (fun y ↦ ℓ (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y))
         (A.dualDensityCenterChart i).target volume :=
-      (ℓ.locallyIntegrableOn_comp (hs.locallyIntegrableOn_target _
-        (baseSetChart_source_subset _ _) hcα)).of_isAddHaarMeasure volume
+      (ℓ.locallyIntegrableOn_comp ((hs.locallyIntegrableOn _).mono_set ht.le)).of_isAddHaarMeasure
+        volume
     -- The component is `H^{k,p}` near every point of the compact closure of the chart image.
     obtain ⟨U, hKU, -, u, hu⟩ := (Distribution.forall_isLocallyMemSobolevAt_ofFun_iff_exists_wkp
       hp hp_top k hf (A.isCompact_closure_image i)).1 fun y hy ↦ by
