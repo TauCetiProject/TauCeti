@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.MaurerCartanLift
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 
@@ -19,9 +18,10 @@ Let `G` be an affine group over a commutative ring `R` with commutative coordina
 `H`, whose augmentation cotangent space is finite projective, so that its Lie algebra is
 `𝔤 = Module.Dual R (Bialgebra.CotangentSpace R H)`. A loop `g ∈ G(R⸨t⸩)`, a point
 `H →ₐ[R] R⸨t⸩`, acts on the formal currents `𝔤⸨t⸩ = R⸨t⸩ ⊗[R] 𝔤` by its adjoint action
-(`TauCeti.CurrentAlgebra.loopAdjoint`): the currents are the tangent vectors of `G` with values in
-`R⸨t⸩` (`Derivation.tangentScalarExtensionLieEquiv`), on which `g` acts by convolution
-conjugation (`Derivation.adDerivation`). Its logarithmic derivative `dlog g = (dg/dt) g⁻¹`
+(`TauCeti.CurrentAlgebra.loopAdjoint`, the Lie automorphism `Derivation.adjointLieEquiv`): the
+currents are the tangent vectors of `G` with values in `R⸨t⸩`
+(`Derivation.tangentScalarExtensionLieEquiv`), on which `g` acts by convolution conjugation
+(`Derivation.adDerivation`). Its logarithmic derivative `dlog g = (dg/dt) g⁻¹`
 (`Derivation.pointRightLogDeriv`) is a current (`TauCeti.CurrentAlgebra.loopLogDeriv`), and the
 two satisfy the Maurer–Cartan equation
 
@@ -99,53 +99,28 @@ variable (R H : Type*) [CommRing R] [CommRing H] [HopfAlgebra R H]
 
 local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
 local notation "C" => currentAlgebra R 𝔤
-local notation "eL" => Derivation.tangentScalarExtensionLieEquiv (R := R) (H := H) (B := R⸨X⸩)
 local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)
 
 /-! ### The adjoint action and the logarithmic derivative of a loop -/
 
-/-- The adjoint action of a single loop on currents; bundled into a group homomorphism by
-`TauCeti.CurrentAlgebra.loopAdjoint`. -/
-private def loopAdjointAux (g : WithConv (H →ₐ[R] R⸨X⸩)) : C ≃ₗ⁅R⁆ C :=
-  { ((eL).symm.conj (Derivation.adDerivationLieEquiv R⸨X⸩
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g))).toLinearEquiv.restrictScalars R
-    with
-    map_lie' := fun {u v} ↦ ((eL).symm.conj (Derivation.adDerivationLieEquiv R⸨X⸩
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g))).map_lie u v }
-
-private theorem loopAdjointAux_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
-    loopAdjointAux R H g u = (e).symm (Derivation.adDerivation R⸨X⸩
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g) (e u)) := by
-  have h : loopAdjointAux R H g u = (eL).symm.conj (Derivation.adDerivationLieEquiv R⸨X⸩
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g)) u :=
-    rfl
-  rw [h, LieEquiv.conj_apply, LieEquiv.symm_symm, Derivation.adDerivationLieEquiv_apply,
-    Derivation.tangentScalarExtensionLieEquiv_apply,
-    Derivation.tangentScalarExtensionLieEquiv_symm_apply]
-
 /-- **The adjoint action of the formal loop group** `G(R⸨t⸩)` on the formal currents `𝔤⸨t⸩` of
-the Lie algebra of `G`: the convolution conjugation of `Derivation.adDerivation`, read on the
-currents through `Derivation.tangentScalarExtensionLieEquiv`. -/
+the Lie algebra of `G`: the Lie automorphism `Derivation.adjointLieEquiv` of `R⸨t⸩`-valued points,
+with its scalars restricted to `R`. -/
 def loopAdjoint : WithConv (H →ₐ[R] R⸨X⸩) →* (C ≃ₗ⁅R⁆ C) where
-  toFun := loopAdjointAux R H
-  map_one' := LieEquiv.ext fun u ↦ by
-    rw [loopAdjointAux_apply, map_one, ← Derivation.adRepresentation_apply, map_one,
-      one_apply_eq_self, LinearEquiv.symm_apply_apply, LieEquiv.one_eq_refl,
-      LieEquiv.refl_apply]
-  map_mul' g h := LieEquiv.ext fun u ↦ by
-    rw [mul_apply_eq_comp, loopAdjointAux_apply, loopAdjointAux_apply, loopAdjointAux_apply,
-      LinearEquiv.apply_symm_apply, map_mul, ← Derivation.adRepresentation_apply,
-      ← Derivation.adRepresentation_apply, ← Derivation.adRepresentation_apply, map_mul,
-      mul_apply_eq_comp]
+  toFun g :=
+    { (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.restrictScalars R with
+      map_lie' := (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).map_lie _ _ }
+  map_one' := LieEquiv.ext fun u ↦
+    congrArg (· u) (Derivation.adjointLieEquiv_one (H := H) (CommAlgCat.of R R⸨X⸩))
+  map_mul' g h := LieEquiv.ext fun u ↦
+    congrArg (· u) (Derivation.adjointLieEquiv_mul (CommAlgCat.of R R⸨X⸩) g h)
 
 variable {R H}
 
-/-- The adjoint action of a loop on currents is the adjoint action on Laurent-valued tangent
-vectors. -/
+/-- The adjoint action of a loop on currents is its adjoint Lie automorphism over `R⸨t⸩`. -/
 theorem loopAdjoint_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
-    loopAdjoint R H g u = (e).symm (Derivation.adDerivation R⸨X⸩
-      ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g) (e u)) :=
-  loopAdjointAux_apply R H g u
+    loopAdjoint R H g u = Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g u :=
+  (rfl)
 
 /-- `Derivation.tangentScalarExtensionEquiv` intertwines the adjoint actions of a loop. -/
 @[simp]
@@ -153,22 +128,40 @@ theorem tangentScalarExtensionEquiv_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X
     e (loopAdjoint R H g u) =
       Derivation.adDerivation R⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g)
         (e u) := by
-  rw [loopAdjoint_apply, LinearEquiv.apply_symm_apply]
+  rw [loopAdjoint_apply, Derivation.adjointLieEquiv_apply]
+  exact (Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R R⸨X⸩) g u).trans
+    (by rw [Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm])
 
 /-- The adjoint action of a loop is linear over the Laurent series. -/
 theorem loopAdjoint_smul (g : WithConv (H →ₐ[R] R⸨X⸩)) (f : R⸨X⸩) (u : C) :
-    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u := by
-  apply (e).injective
-  rw [tangentScalarExtensionEquiv_loopAdjoint, map_smul, map_smul,
-    tangentScalarExtensionEquiv_loopAdjoint, ← Derivation.adRepresentation_apply, map_smul,
-    Derivation.adRepresentation_apply]
+    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u :=
+  map_smul (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g) f u
+
+/-- The identity loop acts trivially on currents. -/
+theorem loopAdjoint_one_apply (u : C) : loopAdjoint R H 1 u = u := by
+  rw [map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
+
+/-- The adjoint action of a product of loops is the composite of the adjoint actions. -/
+theorem loopAdjoint_mul_apply (g h : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H (g * h) u = loopAdjoint R H g (loopAdjoint R H h u) := by
+  rw [map_mul, mul_apply_eq_comp]
+
+/-- The inverse loop undoes the adjoint action of a loop. -/
+theorem loopAdjoint_inv_apply_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H g⁻¹ (loopAdjoint R H g u) = u := by
+  rw [← loopAdjoint_mul_apply, inv_mul_cancel, loopAdjoint_one_apply]
+
+/-- A loop undoes the adjoint action of its inverse. -/
+theorem loopAdjoint_loopAdjoint_inv_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H g (loopAdjoint R H g⁻¹ u) = u := by
+  rw [← loopAdjoint_mul_apply, mul_inv_cancel, loopAdjoint_one_apply]
 
 /-- For a commutative group the adjoint action is trivial. -/
 theorem loopAdjoint_eq_one [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R⸨X⸩)) :
     loopAdjoint R H g = 1 :=
-  LieEquiv.ext fun u ↦ by
-    rw [loopAdjoint_apply, Derivation.adDerivation_eq_self_of_isCocomm,
-      LinearEquiv.symm_apply_apply, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
+  LieEquiv.ext fun u ↦ (e).injective <| by
+    rw [tangentScalarExtensionEquiv_loopAdjoint, Derivation.adDerivation_eq_self_of_isCocomm,
+      LieEquiv.one_eq_refl, LieEquiv.refl_apply]
 
 variable (R H) in
 /-- **The logarithmic derivative of a loop** `dlog g = (dg/dt) g⁻¹`, the right logarithmic
@@ -233,11 +226,8 @@ theorem vectorFieldDerivation_one_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X�
       loopAdjoint R H g (vectorFieldDerivation R 𝔤 1 u) +
         ⁅loopLogDeriv R H g, loopAdjoint R H g u⁆ := by
   apply (e).injective
-  have hlie (u v : C) : e ⁅u, v⁆ = ⁅e u, e v⁆ := by
-    rw [← Derivation.tangentScalarExtensionLieEquiv_apply, LieEquiv.map_lie,
-      Derivation.tangentScalarExtensionLieEquiv_apply,
-      Derivation.tangentScalarExtensionLieEquiv_apply]
-  rw [tangentScalarExtensionEquiv_vectorFieldDerivation_one, map_add, hlie,
+  rw [tangentScalarExtensionEquiv_vectorFieldDerivation_one, map_add,
+    Derivation.tangentScalarExtensionEquiv_bracket,
     tangentScalarExtensionEquiv_loopAdjoint, tangentScalarExtensionEquiv_loopAdjoint,
     tangentScalarExtensionEquiv_loopLogDeriv,
     tangentScalarExtensionEquiv_vectorFieldDerivation_one, Derivation.tangentDeriv_adDerivation]
@@ -249,14 +239,13 @@ variable (R H) in
 bilinear form `Φ` on `𝔤`. -/
 def loopFormStabilizer (Φ : LinearMap.BilinForm R 𝔤) : Subgroup (WithConv (H →ₐ[R] R⸨X⸩)) where
   carrier := {g | (LinearMap.BilinForm.baseChange R⸨X⸩ Φ).IsOrthogonal (loopAdjoint R H g)}
-  one_mem' u v := by rw [map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply, LieEquiv.refl_apply]
+  one_mem' u v := by rw [loopAdjoint_one_apply, loopAdjoint_one_apply]
   mul_mem' {g h} hg hh u v := by
-    rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
+    rw [loopAdjoint_mul_apply, loopAdjoint_mul_apply]
     exact (hg _ _).trans (hh u v)
   inv_mem' {g} hg u v := by
     have h := hg (loopAdjoint R H g⁻¹ u) (loopAdjoint R H g⁻¹ v)
-    rwa [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one,
-      LieEquiv.one_eq_refl, LieEquiv.refl_apply, LieEquiv.refl_apply, eq_comm] at h
+    rwa [loopAdjoint_loopAdjoint_inv_apply, loopAdjoint_loopAdjoint_inv_apply, eq_comm] at h
 
 -- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
@@ -296,8 +285,7 @@ theorem residueProductPairing_loopLogDeriv_loopAdjoint {g : WithConv (H →ₐ[R
     residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u) =
       residueProductPairing R 𝔤 Φ (-loopLogDeriv R H g⁻¹) u := by
   rw [loopLogDeriv_inv, neg_neg, ← residueProductPairing_loopAdjoint (inv_mem hg),
-    ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, LieEquiv.one_eq_refl,
-    LieEquiv.refl_apply]
+    loopAdjoint_inv_apply_loopAdjoint]
 
 /-! ### The affine action on the residue central extension -/
 
