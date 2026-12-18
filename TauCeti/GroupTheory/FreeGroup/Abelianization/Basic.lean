@@ -33,6 +33,8 @@ free group for some `n ≠ 0`, then so does `g`.
 * `FreeGroup.lift_apply_eq_prod_zpow`: a homomorphism from `F_ι` to a commutative group sends `w`
   to the product of the images of the generators raised to their exponent sums in `w`.
 * `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
+* `FreeGroup.liftOfKerEqCommutator`: pairwise commuting images of the generators descend along any
+  surjection out of `F_ι` with kernel the commutator subgroup, such as `expSum` for finite `ι`.
 * `TauCeti.instModuleFreeAbelianization`: the abelianization of a free group is a free
   `ℤ`-module.
 * `IsFreeGroup.instHasUniqueRootsAbelianization`: the abelianization of a free group has unique
@@ -117,6 +119,23 @@ theorem commutator_le_ker_of_commute {ι K : Type*} [Group K] (φ : FreeGroup ι
   exact (MonoidHom.ker_rangeRestrict φ).symm ▸
     Group.Abelianization.commutator_le_ker φ.rangeRestrict
 
+/-- Pairwise commuting elements `f i` of a group `K` define a homomorphism out of any quotient
+`q : FreeGroup ι →* G` by the commutator subgroup, sending `q (of i)` to `f i`. For pairwise
+commuting permutations `f i` of a type `X`, `MulAction.compHom X` turns it into an action of `G`
+on `X`. -/
+noncomputable def liftOfKerEqCommutator {ι G K : Type*} [Group G] [Group K]
+    (q : FreeGroup ι →* G) (hq : Function.Surjective q) (hker : q.ker = commutator (FreeGroup ι))
+    (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) : G →* K :=
+  q.liftOfSurjective hq
+    ⟨lift f, hker ▸ commutator_le_ker_of_commute (lift f) (by simpa only [lift_apply_of])⟩
+
+@[simp]
+theorem liftOfKerEqCommutator_apply {ι G K : Type*} [Group G] [Group K]
+    (q : FreeGroup ι →* G) (hq : Function.Surjective q) (hker : q.ker = commutator (FreeGroup ι))
+    (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) (w : FreeGroup ι) :
+    liftOfKerEqCommutator q hq hker f hf (q w) = lift f w :=
+  q.liftOfRightInverse_comp_apply _ _ _ w
+
 variable {ι : Type*} [DecidableEq ι]
 
 /-- The **exponent-sum homomorphism** `F_ι →* ℤ^ι`, sending the generator `g_j` to the `j`-th
@@ -169,5 +188,14 @@ theorem ker_expSum : (expSum (ι := ι)).ker = commutator (FreeGroup ι) := by
   ext w
   rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of, MonoidHom.mem_ker, ← toAdd_eq_zero,
     expSum_eq_repr, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
+
+/-- Pairwise commuting elements `f i` define a homomorphism `Multiplicative (ι → ℤ) →* K`, for
+finite `ι`, sending the `i`-th standard basis vector to `f i`. -/
+@[simp]
+theorem liftOfKerEqCommutator_expSum_single [Finite ι] {K : Type*} [Group K] (f : ι → K)
+    (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
+    liftOfKerEqCommutator expSum expSum_surjective ker_expSum f hf
+      (Multiplicative.ofAdd (Pi.single i 1)) = f i := by
+  rw [← expSum_of, liftOfKerEqCommutator_apply, lift_apply_of]
 
 end FreeGroup

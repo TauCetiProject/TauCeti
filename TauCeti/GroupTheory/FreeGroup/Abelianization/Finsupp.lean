@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
 public import Mathlib.GroupTheory.FreeGroup.Basic
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 /-!
 # Finitely supported abelianization coordinates for free groups
 
 This file identifies `FreeCommGroup ι` with `Multiplicative (ι →₀ ℤ)` (`freeCommEquivFinsupp`),
 defines the abelianized word-displacement homomorphism `wordDisp : FreeGroup ι →* Multiplicative
-(ι →₀ ℤ)` with kernel `commutator (FreeGroup ι)` (`wordDisp_ker`).
+(ι →₀ ℤ)` with kernel `commutator (FreeGroup ι)` (`wordDisp_ker`), and evaluates the descent
+`FreeGroup.liftOfKerEqCommutator` of pairwise commuting generator images along `wordDisp`.
 -/
 
 public section
@@ -47,5 +49,14 @@ theorem wordDisp_surjective {ι : Type*} : Function.Surjective (wordDisp (ι := 
 theorem wordDisp_ker {ι : Type*} : (wordDisp (ι := ι)).ker = commutator (FreeGroup ι) :=
   (MonoidHom.ker_mulEquiv_comp Group.Abelianization.of (freeCommEquivFinsupp ι)).trans
     (Group.Abelianization.ker_of (FreeGroup ι))
+
+/-- Pairwise commuting elements `f i` define a homomorphism `Multiplicative (ι →₀ ℤ) →* K`
+sending `single i 1` to `f i`. -/
+@[simp]
+theorem liftOfKerEqCommutator_wordDisp_single {ι K : Type*} [Group K] (f : ι → K)
+    (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
+    FreeGroup.liftOfKerEqCommutator wordDisp wordDisp_surjective wordDisp_ker f hf
+      (Multiplicative.ofAdd (Finsupp.single i 1)) = f i := by
+  rw [← wordDisp_of, FreeGroup.liftOfKerEqCommutator_apply, FreeGroup.lift_apply_of]
 
 end TauCeti

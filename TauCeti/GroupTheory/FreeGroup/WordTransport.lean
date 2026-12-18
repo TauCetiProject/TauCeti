@@ -7,16 +7,18 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.Group.Action.TransportSquare
+public import TauCeti.GroupTheory.FreeGroup.Abelianization.Finsupp
 public import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Algebra.Group.Action.End
-import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 
 /-!
 # Group-valued transport along free words
 
 Transport along words in a family of permutations factors through
-`(X → H) ⋊[mulAutArrow] Equiv.Perm X`. Its kernel detects trivial transport
-and is controlled by the transport square for commuting generator permutations.
+`(X → H) ⋊[mulAutArrow] Equiv.Perm X`. Two words have equal images there exactly when
+they induce the same permutation and transport (`generatorSemidirectHom_eq_iff`). The kernel is
+controlled by the transport square for commuting generator permutations, which therefore gives word
+independence for words with the same displacement (`freeWordTransport_eq_of_commute`).
 -/
 
 public section
@@ -63,14 +65,6 @@ theorem freeWordTransport_of (i : ι) (x : X) :
   rw [freeWordTransport_def, generatorSemidirectHom_of, FreeGroup.lift_apply_of]
   simp
 
-@[simp]
-theorem freeWordTransport_of_inv (i : ι) (x : X) :
-    freeWordTransport T B (FreeGroup.of i)⁻¹ x = (B i ((T i)⁻¹ x))⁻¹ := by
-  rw [freeWordTransport_def, map_inv, map_inv, generatorSemidirectHom_of,
-    FreeGroup.lift_apply_of, SemidirectProduct.inv_left,
-    mulAutArrow_apply_apply_eq_apply_inv_smul, Equiv.Perm.smul_def, inv_inv, Pi.inv_apply]
-  simp
-
 /-- Concatenation rule for free-group word transport. -/
 theorem freeWordTransport_mul (w₁ w₂ : FreeGroup ι) (x : X) :
     freeWordTransport T B (w₁ * w₂) x =
@@ -88,6 +82,24 @@ theorem freeWordTransport_inv (w : FreeGroup ι) (x : X) :
   rw [mul_inv_cancel, freeWordTransport_one, map_inv] at h
   exact h.symm
 
+@[simp]
+theorem freeWordTransport_of_inv (i : ι) (x : X) :
+    freeWordTransport T B (FreeGroup.of i)⁻¹ x = (B i ((T i)⁻¹ x))⁻¹ := by
+  rw [freeWordTransport_inv, FreeGroup.lift_apply_of, freeWordTransport_of]
+
+/-- Two words have the same image under `generatorSemidirectHom T B` exactly when they induce the
+same permutation and the same transport from every point. -/
+theorem generatorSemidirectHom_eq_iff (w₁ w₂ : FreeGroup ι) :
+    generatorSemidirectHom T B w₁ = generatorSemidirectHom T B w₂ ↔
+      FreeGroup.lift T w₁ = FreeGroup.lift T w₂ ∧
+        ∀ x, freeWordTransport T B w₁ x = freeWordTransport T B w₂ x := by
+  rw [SemidirectProduct.ext_iff, generatorSemidirectHom_right, generatorSemidirectHom_right]
+  refine ⟨fun ⟨hl, hr⟩ ↦ ⟨hr, fun x ↦ by rw [freeWordTransport_def, freeWordTransport_def, hl, hr]⟩,
+    fun ⟨hr, hB⟩ ↦ ⟨funext fun y ↦ ?_, hr⟩⟩
+  have h := hB ((FreeGroup.lift T w₁)⁻¹ y)
+  rw [freeWordTransport_def, freeWordTransport_def, ← hr] at h
+  simpa using h
+
 end FreeWord
 
 variable {ι X H : Type*} [Group H]
@@ -98,49 +110,43 @@ theorem mem_ker_generatorSemidirectHom_iff (T : ι → Equiv.Perm X) (B : ι →
     (r : FreeGroup ι) :
     r ∈ (generatorSemidirectHom T B).ker ↔
       FreeGroup.lift T r = 1 ∧ ∀ x : X, freeWordTransport T B r x = 1 := by
-  rw [MonoidHom.mem_ker, SemidirectProduct.ext_iff]
-  refine ⟨fun ⟨hl, hr⟩ ↦ ?_, fun ⟨hT, hB⟩ ↦ ⟨funext fun x ↦ ?_, ?_⟩⟩
-  · have hT := (generatorSemidirectHom_right T B r).symm.trans hr
-    exact ⟨hT, fun x ↦ by simp [freeWordTransport_def, hT, hl]⟩
-  · simpa [freeWordTransport_def, hT] using hB x
-  · exact (generatorSemidirectHom_right T B r).trans hT
+  rw [MonoidHom.mem_ker, ← map_one (generatorSemidirectHom T B), generatorSemidirectHom_eq_iff,
+    map_one]
+  simp only [freeWordTransport_one]
 
 /-- For commuting generator permutations `T`, the commutator subgroup of `FreeGroup ι` lies in
 the kernel of `generatorSemidirectHom T B` iff `B` satisfies the commuting transport square
 condition for all generator pairs. -/
 theorem commutator_le_ker_generatorSemidirectHom_iff
-    (T : ι → Equiv.Perm X) (hT : ∀ i j, T i * T j = T j * T i)
+    (T : ι → Equiv.Perm X) (hT : ∀ i j, Commute (T i) (T j))
     (B : ι → X → H) :
     commutator (FreeGroup ι) ≤ (generatorSemidirectHom T B).ker ↔
       ∀ i j x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
-  simp_rw [timeSquare_iff]
   let φ := generatorSemidirectHom T B
-  refine ⟨fun h i j x ↦ ?_, fun hB ↦ FreeGroup.commutator_le_ker_of_commute φ fun i j ↦ ?_⟩
-  · have hmem : FreeGroup.of i * FreeGroup.of j * (FreeGroup.of i)⁻¹ * (FreeGroup.of j)⁻¹ ∈ φ.ker :=
-      h (commutator_eq_closure (FreeGroup ι) ▸ Subgroup.subset_closure ⟨_, _, rfl⟩)
-    rw [MonoidHom.mem_ker, map_mul, map_mul, map_mul, map_inv, map_inv,
-      mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hmem
-    have hleft := congrArg (fun p : (X → H) ⋊[mulAutArrow] Equiv.Perm X ↦ p.left (T i (T j x))) hmem
-    simp only [φ, generatorSemidirectHom_of, SemidirectProduct.mul_left,
-      Pi.mul_apply, mulAutArrow_apply_apply_eq_apply_inv_smul, Equiv.Perm.smul_def] at hleft
-    have hTx : T i (T j x) = T j (T i x) := congrArg (fun p : Equiv.Perm X ↦ p x) (hT i j)
-    conv at hleft =>
-      rhs
-      rw [hTx]
-    simpa using hleft.symm
-  · ext x
-    · simp only [φ, generatorSemidirectHom_of, SemidirectProduct.mul_left,
-        Pi.mul_apply, mulAutArrow_apply_apply_eq_apply_inv_smul, Equiv.Perm.smul_def]
-      have hcomm : (T j)⁻¹ ((T i)⁻¹ x) = (T i)⁻¹ ((T j)⁻¹ x) := by
-        simpa [mul_inv_rev] using congrArg (fun p : Equiv.Perm X ↦ (p⁻¹ : Equiv.Perm X) x) (hT i j)
-      have hsq := hB i j ((T j)⁻¹ ((T i)⁻¹ x))
-      have hid : T i ((T j)⁻¹ ((T i)⁻¹ x)) = (T j)⁻¹ x := by
-        rw [hcomm]
-        simp
-      rw [hid] at hsq
-      rw [← hcomm]
-      simpa using hsq.symm
-    · exact congrArg (· x) (hT i j)
+  -- Two generator images commute exactly when both orders of the two steps transport alike.
+  have hcomm (i j : ι) : Commute (φ (.of i)) (φ (.of j)) ↔
+      ∀ x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)) := by
+    rw [Commute, SemiconjBy, ← map_mul, ← map_mul, generatorSemidirectHom_eq_iff]
+    simp only [map_mul, FreeGroup.lift_apply_of, freeWordTransport_mul, freeWordTransport_of,
+      (hT i j).eq, true_and, timeSquare_iff]
+    exact forall_congr' fun _ ↦ eq_comm
+  refine ⟨fun h i j ↦ (hcomm i j).mp ?_,
+    fun h ↦ FreeGroup.commutator_le_ker_of_commute φ fun i j ↦ (hcomm i j).mpr (h i j)⟩
+  rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker]
+  exact h (commutator_eq_closure (FreeGroup ι) ▸
+    Subgroup.subset_closure (commutator_mem_commutatorSet _ _))
+
+/-- **Word independence** for pairwise commuting generator permutations: under the transport
+squares, words with the same displacement in `ι →₀ ℤ` have the same transport. -/
+theorem freeWordTransport_eq_of_commute (T : ι → Equiv.Perm X)
+    (hT : ∀ i j, Commute (T i) (T j)) (B : ι → X → H)
+    (hsq : ∀ i j x, TimeSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
+    {w₁ w₂ : FreeGroup ι} (hw : wordDisp w₁ = wordDisp w₂) (x : X) :
+    freeWordTransport T B w₁ x = freeWordTransport T B w₂ x := by
+  refine ((generatorSemidirectHom_eq_iff T B w₁ w₂).mp ?_).2 x
+  rw [MonoidHom.eq_iff]
+  apply (commutator_le_ker_generatorSemidirectHom_iff T hT B).mpr hsq
+  rw [← wordDisp_ker, MonoidHom.mem_ker, map_mul, map_inv, hw, inv_mul_cancel]
 
 /-- For a quotient by the commutator subgroup, the semidirect transport kernel contains the
 quotient kernel exactly when the generator transport squares hold. -/
@@ -151,12 +157,12 @@ theorem ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator {G : Type*} [Grou
       ∀ i j x, TimeSquare (B i x) (B j x)
         (B j (q (FreeGroup.of i) • x)) (B i (q (FreeGroup.of j) • x)) := by
   let T (i : ι) : Equiv.Perm X := MulAction.toPerm (q (FreeGroup.of i))
-  have hT (i j : ι) : T i * T j = T j * T i := by
+  have hT (i j : ι) : Commute (T i) (T j) := by
     have hc : Commute (q (FreeGroup.of i)) (q (FreeGroup.of j)) := by
       apply commutatorElement_eq_one_iff_commute.mp
       rw [← map_commutatorElement, ← MonoidHom.mem_ker, hker, commutator_eq_closure]
       exact Subgroup.subset_closure (commutator_mem_commutatorSet _ _)
-    simpa only [T, MulAction.toPermHom_apply] using (hc.map (MulAction.toPermHom G X)).eq
+    simpa only [T, MulAction.toPermHom_apply] using hc.map (MulAction.toPermHom G X)
   rw [hker]
   simpa only [T, MulAction.toPerm_apply] using commutator_le_ker_generatorSemidirectHom_iff T hT B
 

@@ -24,6 +24,10 @@ For commuting time generators indexed by `ι` (`Multiplicative (ι →₀ ℤ)` 
 `Multiplicative (ι → ℤ)`), extending generator transport matrices `Bᵢ(t)` to a global
 time-transport cocycle is equivalent to the generator `q`-Lax equations together with the
 `q`-zero-curvature square condition `TimeSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
+Pairwise commuting bijections `Tᵢ : Equiv.Perm τ` give such an action through `MulAction.compHom`
+of `FreeGroup.liftOfKerEqCommutator wordDisp wordDisp_surjective wordDisp_ker T hT`, with
+`single i 1` acting by `Tᵢ` (`liftOfKerEqCommutator_wordDisp_single`; for `ι → ℤ`, use
+`FreeGroup.expSum` and `FreeGroup.liftOfKerEqCommutator_expSum_single`).
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
 formulations, time-dependent gauges, and compatibility with spatial reversal `A(z) ↦ A(q⁻¹ z)⁻¹`.
 
@@ -240,19 +244,20 @@ theorem partialWordTransport_horizontal_on_commonPathDomain {ι τ : Type*} [Top
   ⟨isOpen_commonPathDomain T S, nonempty_commonPathDomain T hTne S, fun w hw _ ht ↦
     partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp ht w hw)⟩
 
-/-- On an irreducible space, under generator `q`-Lax equations on `(T i).source`, pairwise
-commutation, and `TimeSquare` on each overlap `((T i).trans (T j)).source ∩
-((T j).trans (T i)).source`, every finite family of path words admits a nonempty open common
-domain supporting both horizontality and word independence. -/
+/-- On an irreducible space, under generator `q`-Lax equations on `(T i).source`, and pairwise
+commutation and `TimeSquare` on a nonempty open subset of each overlap `((T i).trans (T j)).source ∩
+((T j).trans (T i)).source` (on the whole overlap, use `exists_isOpen_subset_overlap_timeSquare`),
+every finite family of path words admits a nonempty open common domain supporting both
+horizontality and word independence. -/
 theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace τ]
     [IrreducibleSpace τ] {n : ℕ} (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ)
     (hTne : ∀ i, (T i).source.Nonempty) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
     (hhor : ∀ i, ∀ t ∈ (T i).source,
       (B i t).val.map σ * (A t).val = (A (T i t)).val * (B i t).val)
-    (hcomm : ∀ i j, ∀ t ∈ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source,
-      T j (T i t) = T i (T j t))
-    (hsq : ∀ i j, ∀ t ∈ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source,
-      TimeSquare (B i t) (B j t) (B j (T i t)) (B i (T j t)))
+    (hloc : ∀ i j, ∃ U : Set τ, IsOpen U ∧ U.Nonempty ∧
+      U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
+      ∀ t ∈ U, T j (T i t) = T i (T j t) ∧
+        TimeSquare (B i t) (B j t) (B j (T i t)) (B i (T j t)))
     (S : Finset (List (ι × Bool))) :
     ∃ U : Set τ, IsOpen U ∧ U.Nonempty ∧ U ⊆ commonPathDomain T S ∧
       (∀ w ∈ S, ∀ t ∈ U,
@@ -263,7 +268,7 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
         ∀ t ∈ U, pathOpenPartialHomeomorph T w₁ t = pathOpenPartialHomeomorph T w₂ t ∧
           partialWordTransport T B w₁ t = partialWordTransport T B w₂ t) := by
   obtain ⟨U, hUo, hUne, hUsub, hUeq⟩ :=
-    exists_commonPathDomain_wordDisp_eq T hTne B hcomm hsq S
+    exists_commonPathDomain_wordDisp_eq T hTne B hloc S
   exact ⟨U, hUo, hUne, hUsub, fun w hw _ ht ↦
     partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp (hUsub ht) w hw),
     hUeq⟩
@@ -359,6 +364,26 @@ def IsTimeTransport.gaugeNatIso {G τ : Type*} [Monoid G] [MulAction G τ] {n : 
         (B.changeFrame γ f.hom a.back * γ a.back).val
       exact congrArg Units.val (by
         rw [AutomorphyFactor.changeFrame_apply, hf, mul_assoc, mul_assoc, inv_mul_cancel, mul_one])
+
+/-- The component of `IsTimeTransport.gaugeNatIso` at `a` is the gauge matrix `γ a.back`. -/
+@[simp]
+theorem IsTimeTransport.gaugeNatIso_hom_app_val {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
+    {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
+    (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
+    ((hB.gaugeNatIso γ).hom.app a).val = (γ a.back).val :=
+  -- The component is `gaugeIso (γ a.back)` at the rank-`n` system of `a.back`, by definition of
+  -- `NatIso.ofComponents`; rewriting with `NatIso.ofComponents_hom_app` fails because the objects
+  -- are not syntactically in `toFunctor_obj` form.
+  gaugeIso_hom_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
+
+/-- The inverse component of `IsTimeTransport.gaugeNatIso` at `a` is `(γ a.back)⁻¹`. -/
+@[simp]
+theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
+    {σ : R →+* R} {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
+    (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) (a : ActionCategory G τ) :
+    ((hB.gaugeNatIso γ).inv.app a).val = ((γ a.back)⁻¹).val :=
+  -- The component is the inverse of `gaugeIso (γ a.back)`, as above.
+  gaugeIso_inv_val (⟨n, A a.back⟩ : MatrixDifferenceSystem σ) (γ a.back)
 
 /-- Over `RatFunc K` with `q`-rescaling, `reverseFamily` sends `A(t)` to `A(q⁻¹ z, t)⁻¹`. -/
 theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}

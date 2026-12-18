@@ -144,13 +144,17 @@ theorem nonempty_commonPathDomain [IrreducibleSpace X]
     (T : ι → OpenPartialHomeomorph X X) (hT : ∀ i, (T i).source.Nonempty)
     (S : Finset (List (ι × Bool))) : (commonPathDomain T S).Nonempty := by
   classical
-  induction S using Finset.induction_on with
-  | empty => simp [commonPathDomain]
-  | insert w S _ ih =>
-    obtain ⟨x, hx⟩ := nonempty_preirreducible_inter (pathOpenPartialHomeomorph T w).open_source
-      (isOpen_commonPathDomain T S) (nonempty_pathOpenPartialHomeomorph_source T hT w) ih
-    exact ⟨x, mem_commonPathDomain.mpr fun v hv ↦ by
-      rcases Finset.mem_insert.mp hv with rfl | hvS <;>
-        [exact hx.1; exact mem_commonPathDomain.mp hx.2 v hvS]⟩
+  have h := isIrreducible_iff_sInter.mp (IrreducibleSpace.isIrreducible_univ X)
+    (S.image fun w ↦ (pathOpenPartialHomeomorph T w).source)
+    (by
+      simp only [Finset.mem_image]
+      rintro _ ⟨w, -, rfl⟩
+      exact (pathOpenPartialHomeomorph T w).open_source)
+    (by
+      simp only [Finset.mem_image, Set.univ_inter]
+      rintro _ ⟨w, -, rfl⟩
+      exact nonempty_pathOpenPartialHomeomorph_source T hT w)
+  simpa only [Set.univ_inter, Finset.coe_image, Set.sInter_image, Finset.mem_coe,
+    commonPathDomain] using h
 
 end TauCeti

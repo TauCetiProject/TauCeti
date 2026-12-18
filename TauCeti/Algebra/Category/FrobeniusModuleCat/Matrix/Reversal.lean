@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.RatFunc.Mobius
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Spatial reversal of matrix difference systems
@@ -42,17 +43,13 @@ theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R
       (Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom A)⁻¹ := by
   rfl
 
-private theorem units_map_matrix_symm_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
-    Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom
-      (Units.map (RingHom.mapMatrix (σ : R →+* R)).toMonoidHom A) = A := by
-  ext i j
-  simp
-
 /-- Applying spatial reversal twice to a matrix returns the original matrix. -/
 @[simp]
 theorem reverseMatrix_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
     reverseMatrix σ.symm (reverseMatrix σ A) = A := by
-  rw [reverseMatrix_eq, reverseMatrix_eq, map_inv, inv_inv, units_map_matrix_symm_apply]
+  rw [reverseMatrix_eq, reverseMatrix_eq, map_inv, inv_inv]
+  simp only [RingHom.toMonoidHom_eq_coe,
+    GeneralLinearGroup.unitsMap_mapMatrix_symm_unitsMap_mapMatrix]
 
 private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (A : GL ι R) (B : GL κ R) (H : Matrix κ ι R)
@@ -118,10 +115,10 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
     reverseMatrix σ (Units.map (RingHom.mapMatrix (σ : R →+* R)).toMonoidHom G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (σ.symm : R →+* R)).toMonoidHom G *
         reverseMatrix σ A * G⁻¹ := by
-  rw [reverseMatrix_eq, reverseMatrix_eq]
-  rw [map_mul, map_mul, units_map_matrix_symm_apply, map_inv, _root_.mul_inv_rev,
-    _root_.mul_inv_rev, inv_inv,
-    ← mul_assoc]
+  rw [reverseMatrix_eq, reverseMatrix_eq, map_mul, map_mul]
+  simp only [RingHom.toMonoidHom_eq_coe,
+    GeneralLinearGroup.unitsMap_mapMatrix_symm_unitsMap_mapMatrix]
+  rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
 
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/
@@ -140,10 +137,10 @@ theorem reverseMatrix_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL
     reverseMatrix (TauCeti.RatFunc.rescale q).toRingEquiv A =
       (GeneralLinearGroup.map
         ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) A)⁻¹ := by
-  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv]
-  apply congrArg Inv.inv
-  ext i j
-  simp
+  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv,
+    GeneralLinearGroup.map_eq_unitsMap]
+  -- `MonoidHom.ofClass` and `RingHom.toMonoidHom` build the same bundled monoid hom.
+  rfl
 
 /-- Over `RatFunc K` with `q`-rescaling, spatial reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹`. -/
 theorem reverse_obj_rescale

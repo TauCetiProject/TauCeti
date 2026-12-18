@@ -67,15 +67,15 @@ theorem existsUnique_automorphyFactor_of_surjective (q : FreeGroup ι →* G)
   · let ψ := q.liftOfSurjective hq ⟨generatorSemidirectHom T B, hker⟩
     have hψ (w : FreeGroup ι) : ψ (q w) = generatorSemidirectHom T B w :=
       q.liftOfRightInverse_comp_apply _ _ _ w
+    have hlift (w : FreeGroup ι) (x : X) : FreeGroup.lift T w x = q w • x :=
+      FreeGroup.lift_toPerm_apply q w x
     have hword (w : FreeGroup ι) (x : X) :
         (ψ (q w)).left (q w • x) = freeWordTransport T B w x := by
-      rw [hψ, freeWordTransport_def, show FreeGroup.lift T w x = q w • x from
-        FreeGroup.lift_toPerm_apply q w x]
+      rw [hψ, freeWordTransport_def, hlift]
     let C : AutomorphyFactor G X H :=
       ⟨fun g x ↦ (ψ g).left (g • x), fun x ↦ by simp, fun g₁ g₂ x ↦ by
         rcases hq g₁ with ⟨w₁, rfl⟩; rcases hq g₂ with ⟨w₂, rfl⟩
-        simp only [← map_mul, hword, freeWordTransport_mul]
-        rw [show FreeGroup.lift T w₂ x = q w₂ • x from FreeGroup.lift_toPerm_apply q w₂ x]⟩
+        simp only [← map_mul, hword, freeWordTransport_mul, hlift]⟩
     refine ⟨C, fun i x ↦ ?_, fun C' hgen ↦ ?_⟩
     · simp only [C, AutomorphyFactor.coe_mk, hword, freeWordTransport_of]
     · apply AutomorphyFactor.ext
@@ -128,9 +128,11 @@ theorem freeWordTransport_eq_of_timeSquare {τ : Type*} [MulAction (Multiplicati
     freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
         B w₁ t =
       freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
-        B w₂ t := by
-  obtain ⟨C, hgen, _⟩ := (existsUnique_automorphyFactor_finsupp_iff B).mpr hsq
-  simpa only [wordDisp_of] using freeWordTransport_eq_of_eq_on_quotient (wordDisp (ι := ι))
-    C (fun i x ↦ by simpa only [wordDisp_of] using hgen i x) hw t
+        B w₂ t :=
+  freeWordTransport_eq_of_commute _
+    (fun _ _ ↦ by
+      simpa only [MulAction.toPermHom_apply] using
+        (Commute.all _ _).map (MulAction.toPermHom (Multiplicative (ι →₀ ℤ)) τ)) B
+    (by simpa only [MulAction.toPerm_apply] using hsq) hw t
 
 end TauCeti
