@@ -16,6 +16,10 @@ adaptedness test over any ring with labelled covers. When each standard kernel h
 coatomic submodule lattice, it suffices to check its simple quotients. Both tests apply
 to Artin algebras without any splitting assumption.
 
+Every refinement of an adapted preorder stays adapted. If strict comparisons remain
+strict, the standard kernels are unchanged and the canonical isomorphisms between
+standard quotients commute with the projections.
+
 ## References
 
 * T. Conde,

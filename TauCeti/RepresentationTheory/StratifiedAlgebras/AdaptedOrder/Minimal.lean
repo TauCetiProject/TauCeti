@@ -140,8 +140,10 @@ private theorem isAdapted_of_standardKernel_eq_of_minimalPreorder_le
   rw [he i] at hh
   exact hh f hf
 
-/-- **Universal property.** The partial orders containing the minimal preorder
-are precisely the adapted partial orders with the original labelled standards. -/
+/-- **Universal property.** Suppose the starting relation is reflexive and the submodule
+lattice of each standard kernel is coatomic. The partial orders containing the minimal
+preorder are precisely the adapted partial orders whose standards are isomorphic to
+the original ones at each label. -/
 theorem minimalPreorder_le_iff_isAdapted_and_nonempty_iso_standardQuotient [Std.Refl r.le]
     [∀ i, IsCoatomic (Submodule R (standardKernel D.P i))] (s : PartialOrder I) :
     (minimalPreorder D).le ≤ s.le ↔ @IsAdapted R _ I D s.toPreorder ∧
