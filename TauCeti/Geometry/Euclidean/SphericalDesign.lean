@@ -122,7 +122,7 @@ private theorem map_restrictTotalDegree_le {ι : Type*} [Fintype ι] (b : Orthon
     map_restrictTotalDegree_sphereEval_le (σ := ι) t (Submodule.mem_map_of_mem hp)
   refine ⟨q, hq, ?_⟩
   ext x
-  have hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1 := x.2
+  have hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1 := by simp
   rw [← sphereEval_repr_eq_sphereEvalₗ b q x hx, ← sphereEval_repr_eq_sphereEvalₗ b p x hx]
   exact congrArg (fun f : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) ↦ f ⟨b.repr x, hx⟩) hpq
 
@@ -134,8 +134,8 @@ private theorem eq_zero_of_sphereEvalₗ_eq_zero {ι : Type*} [Fintype ι] [None
     (h : sphereEvalₗ b p = 0) : p = 0 := by
   refine eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero hp
     (ContinuousMap.ext fun u ↦ ?_)
-  have hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := u.2
-  rw [ContinuousMap.zero_apply, ← sphereEvalₗ_repr_symm_eq_sphereEval b p u hu, h]
+  have hu : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simp
+  rw [zero_apply, ← sphereEvalₗ_repr_symm_eq_sphereEval b p u hu, h]
   rfl
 
 
