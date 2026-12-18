@@ -35,6 +35,9 @@ those of a unipotent group.
 
 * `IsLocallyInjective.isDiscrete_stabilizer`: the stabilizer of `x` is discrete when the orbit
   map of `x` is locally injective.
+* `TauCeti.isLocallyInjective_smul_const` gives the converse for a topological group.
+* `IsOpenMap.exists_uniform_injOn_smul_const` gives a common neighborhood of injectivity
+  for nearby base points when the orbit map is open.
 * `Topology.IsQuotientMap.isQuotientCoveringMap_smul_const`: an orbit map that is a quotient map and
   has discrete stabilizer is a quotient covering map for the right action of the stabilizer.
 * `IsLocalHomeomorph.isCoveringMap_smul_const`: a transitive orbit map that is a local
@@ -62,6 +65,45 @@ theorem IsLocallyInjective.isDiscrete_stabilizer (h : IsLocallyInjective fun g :
     IsDiscrete (stabilizer G x : Set G) := by
   have hfibre : (stabilizer G x : Set G) = (fun g : G ↦ g • x) ⁻¹' {x} := by ext; simp
   exact hfibre ▸ h.isDiscrete_preimage_singleton x
+
+namespace TauCeti
+
+open Set Filter
+
+section
+
+variable {H X : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [MulAction H X] {y : X}
+
+/-- An orbit map with discrete stabilizer is locally injective,
+without a topology on the orbit. -/
+theorem isLocallyInjective_smul_const [DiscreteTopology (stabilizer H y)] :
+    IsLocallyInjective (fun g : H ↦ g • y) := by
+  have h := (stabilizer H y).isQuotientCoveringMap
+    (isDiscrete_iff_discreteTopology.mpr inferInstance)
+  simpa only [Function.comp_def, ofQuotientStabilizer_mk] using
+    h.isLocalHomeomorph.isLocallyInjective.comp_left (injective_ofQuotientStabilizer H y)
+
+variable [TopologicalSpace X]
+
+/-- When the orbit map is open, one group neighborhood works for all
+base points in some neighborhood of the specified point. -/
+theorem _root_.IsOpenMap.exists_uniform_injOn_smul_const [DiscreteTopology (stabilizer H y)]
+    (ho : IsOpenMap (fun g : H ↦ g • y)) :
+    ∃ V ∈ 𝓝 (1 : H), ∃ W ∈ 𝓝 y, ∀ x ∈ W, InjOn (fun g : H ↦ g • x) V := by
+  obtain ⟨V, hv, hi⟩ := isLocallyInjective_iff_nhds.mp
+    (isLocallyInjective_smul_const (y := y)) (1 : H)
+  obtain ⟨A, ha, hmul⟩ := exists_nhds_one_split hv
+  have hn := ho.image_mem_nhds ha
+  rw [one_smul] at hn
+  refine ⟨A, ha, _, hn, ?_⟩
+  rintro _ ⟨b, hb', rfl⟩ a ha' c hc' he
+  apply mul_right_cancel (b := b)
+  exact hi (hmul a ha' b hb') (hmul c hc' b hb') (by simpa only [mul_smul] using he)
+
+end
+
+end TauCeti
 
 variable [TopologicalSpace X] [IsTopologicalGroup G]
 

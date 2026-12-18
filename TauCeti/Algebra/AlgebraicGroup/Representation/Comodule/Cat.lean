@@ -59,6 +59,10 @@ instance (V : PointRepresentationCat.{u, v, w} R H) : AddCommMonoid V :=
 instance (V : PointRepresentationCat.{u, v, w} R H) : Module R V :=
   V.isModule
 
+/-- The underlying module of a point representation over a ring is an additive group. -/
+instance (V : PointRepresentationCat.{u, v, w} R H) : AddCommGroup V :=
+  Module.addCommMonoidToAddCommGroup R
+
 /-- Bundle a natural point representation on an `R`-module. -/
 abbrev of (V : Type w) [AddCommMonoid V] [Module R V]
     (Theta : HopfAlgebra.PointRepresentation (R := R) (H := H) (V := V)) :

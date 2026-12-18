@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Measure.Interval
 import Mathlib.Order.Interval.Set.Union
 import Mathlib.Order.SuccPred.IntervalSucc
@@ -86,6 +87,14 @@ theorem cutPoint_def (k : ℕ) :
 /-- The `k`-th piece is the half-open interval between the `k`-th and `(k + 1)`-th cut points. -/
 theorem piece_def (k : Fin m) : piece x k = Ico (cutPoint x k) (cutPoint x ((k : ℕ) + 1)) :=
   (rfl)
+
+/-- Prepending a piece shifts every subsequent cut point by its length. At a finite index `↑k + 1`
+the simplifier prefers `cutPoint_succ`. -/
+@[simp low]
+theorem cutPoint_cons_succ (y : ℝ) (k : ℕ) :
+    cutPoint (Fin.cons y x : Fin (m + 1) → ℝ) (k + 1) = y + cutPoint x k := by
+  simp only [cutPoint_def, Fin.sum_filter_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    Fin.val_zero, Fin.val_succ, Nat.zero_lt_succ, ite_true, Nat.add_lt_add_iff_right]
 
 /-- The first cut point is `0`. -/
 @[simp]
