@@ -250,6 +250,15 @@ theorem relRegularCongr_symm {C D : Submodule R (M × M)} (h : C = D) :
   apply (relRegularCongr h).injective
   rw [LinearEquiv.apply_symm_apply, relRegularCongr_apply_mk, relRegularCongr_apply_mk]
 
+/-- Transport along consecutive equalities agrees with transport along their composite. -/
+@[simp]
+theorem relRegularCongr_trans {C D E : Submodule R (M × M)} (h : C = D) (h' : D = E) :
+    (relRegularCongr h).trans (relRegularCongr h') = relRegularCongr (h.trans h') := by
+  ext z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  rw [LinearEquiv.trans_apply, relRegularCongr_apply_mk, relRegularCongr_apply_mk,
+    relRegularCongr_apply_mk]
+
 section Shift
 
 variable {N : Type*} [AddCommGroup N] [Module R N]

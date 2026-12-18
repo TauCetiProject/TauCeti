@@ -10,18 +10,16 @@ public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Map
 /-!
 # Cyclic shifts of linear relations
 
-Cut a periodic word into two pieces, acting by relations A from M to N and B from N to M.
-Moving the cut past A exchanges the composites AB and BA (written in traversal order).
-The relation A gives a canonical linear equivalence of their regular quotients. Moving
-the cut past B as well acts by the original monodromy.
+The equivalence `Submodule.relRegularShift` defined in
+`TauCeti.LinearAlgebra.Submodule.Relation.Regular.Basic` moves the cut of a periodic
+word past its first piece. Moving it past both pieces gives the original monodromy.
 
-The argument applies to arbitrary modules. The rolling rules for least and greatest
-fixed points transport the two chain spaces. On bi-infinite chains a single step
-then preserves and reflects membership in the denominator of the regular quotient.
+The shift intertwines the regular automorphisms and is natural in maps of relations.
+Shifting past consecutive pieces agrees with shifting past their composite, and
+inverting the relations reverses the shift.
 
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional string
-algebras*, §§4, 6–7. The two projections defining the shift are in
-`TauCeti.LinearAlgebra.Submodule.Relation.Regular.Basic`.
+algebras*, §§4, 6–7.
 -/
 
 public section
