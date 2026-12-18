@@ -70,7 +70,7 @@ the segment `D_τ` stays nondegenerate: the constant loop `w ↦ 2 (a w + c conj
 `2 √(a² - c²) d ≤ 2 a d < π`, and `det (1 + P) ≥ 4` otherwise.
 
 **Every constant loop.** For all real `a` and `c`, every twisted sign of `∂bar + a + c conj` is the
-sign prescribed by the return map of the constant loop `S(t) = 2 (a + c conj)`
+sign prescribed by the return map of the constant loop `S(t) = 2 (a + c conj)`, `TauCeti.constLoop`
 (`TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`). The return map of a constant loop only
 depends on `a² - c²`: `det (1 - P) = 2 - 2 cos (2 √(a² - c²) d)` when `c² < a²`, so elliptic loops
 of every rotation number occur, with resonances at which the twisted operators degenerate. Where
@@ -89,7 +89,8 @@ the prescribed sign vanishes, so does the twisted sign
   and `-c` prescribe the same signs.
 
 **Models in rotating frames.** For an integer `k`, read in the frame rotating by `e^(k π i t / d)`,
-the constant loop becomes `S_k(t) w = 2 ((a + k π / (2 d)) w + b e^(2 k π i t / d) conj w)`, with
+the constant loop becomes `S_k(t) w = 2 ((a + k π / (2 d)) w + b e^(2 k π i t / d) conj w)`
+(`TauCeti.rotatingLoop`), with
 normal operator `∂bar + (a + k π / (2 d)) + μ conj`, `μ(z) = b e^(2 k π i Im z / d)`. The
 propagator of `S_k` is the propagator of the constant loop followed by the rotation, which is
 `(-1) ^ k` at `t = d`, so the return map of `S_k` is `(-1) ^ k P`: positive hyperbolic for even `k`
@@ -146,10 +147,10 @@ namespace TauCeti
 section ConstantLoop
 
 /-- The constant loop `w ↦ 2 (a w + c conj w)` of symmetric real-linear maps of `ℂ`. -/
-private def constLoop (a c : ℝ) : ℂ →L[ℝ] ℂ :=
+def constLoop (a c : ℝ) : ℂ →L[ℝ] ℂ :=
   (2 * a) • ContinuousLinearMap.id ℝ ℂ + (2 * c) • (Complex.conjCLE : ℂ →L[ℝ] ℂ)
 
-private theorem constLoop_apply (a c : ℝ) (w : ℂ) :
+theorem constLoop_apply (a c : ℝ) (w : ℂ) :
     constLoop a c w = 2 * ((a : ℂ) * w + (c : ℂ) * conj w) := by
   simp only [constLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
     ContinuousLinearEquiv.coe_coe, Pi.add_apply, Pi.smul_apply, id_eq, Complex.real_smul,
@@ -493,11 +494,11 @@ section RotatingLoop
 
 /-- The loop `w ↦ 2 ((a + k π / (2 d)) w + c e^(2 k π i t / d) conj w)`: the constant loop
 `w ↦ 2 (a w + c conj w)` read in the frame rotating by `e^(k π i t / d)`. -/
-private def rotatingLoop (k : ℤ) (a c d t : ℝ) : ℂ →L[ℝ] ℂ :=
+def rotatingLoop (k : ℤ) (a c d t : ℝ) : ℂ →L[ℝ] ℂ :=
   (2 * a + k * Real.pi / d) • ContinuousLinearMap.id ℝ ℂ +
     (2 * c * cexp (2 * k * Real.pi * I * t / d)) • (Complex.conjCLE : ℂ →L[ℝ] ℂ)
 
-private theorem rotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
+theorem rotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
     rotatingLoop k a c d t w = 2 * (((a + k * Real.pi / (2 * d) : ℝ) : ℂ) * w +
       c * cexp (2 * k * Real.pi * I * t / d) * conj w) := by
   simp only [rotatingLoop, FunLike.coe_add, FunLike.coe_smul, ContinuousLinearMap.coe_id',
@@ -506,7 +507,7 @@ private theorem rotatingLoop_apply (k : ℤ) (a c d t : ℝ) (w : ℂ) :
   push_cast
   ring
 
-private theorem continuous_rotatingLoop (k : ℤ) (a c d : ℝ) :
+theorem continuous_rotatingLoop (k : ℤ) (a c d : ℝ) :
     Continuous (rotatingLoop k a c d) := by
   have hf : Continuous fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) := by
     fun_prop
