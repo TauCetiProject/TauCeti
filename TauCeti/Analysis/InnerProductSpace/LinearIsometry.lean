@@ -489,6 +489,22 @@ theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
   obtain ⟨⟨t, y⟩⟩ := z
   rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
 
+/-- In codimension one, a unit normal and a horizontal subspace give product coordinates
+whose first coordinate is the signed height and whose second coordinate is the orthogonal
+projection. -/
+theorem exists_normalGraphCoordinates (S : Submodule ℝ E) [S.HasOrthogonalProjection]
+    (hS : Module.finrank ℝ Sᗮ = 1) (ν : Sᗮ) (hν : ‖ν‖ = 1) :
+    ∃ e : WithLp 2 (ℝ × S) ≃ₗᵢ[ℝ] E,
+      ∀ z, (e.symm z).fst = ⟪(ν : E), z⟫ ∧ (e.symm z).snd = S.orthogonalProjectionOnto z := by
+  obtain ⟨ν, hνS⟩ := ν
+  change ‖ν‖ = 1 at hν
+  have hspan : Sᗮ = ℝ ∙ ν :=
+    eq_span_singleton_of_mem_of_finrank_eq_one hS hνS (norm_ne_zero_iff.mp (by simp [hν]))
+  have h : S = (ℝ ∙ ν)ᗮ := by rw [← hspan, S.orthogonal_orthogonal]
+  subst S
+  exact ⟨lineOrthogonalIsometry ν hν, fun z ↦
+    ⟨lineOrthogonalIsometry_symm_fst ν hν z, (ℝ ∙ ν).snd_orthogonalDecomposition_apply z⟩⟩
+
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/
 theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
