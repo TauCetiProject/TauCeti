@@ -187,13 +187,13 @@ lemma freeι_comp_freeTensorFreeNatIso_zero_inv_app (n : ℕ) (K L : PointedSSet
       freeι n K ▷ L ≫ tensorFreeZeroι ((free n).obj K) L n := by
   rw [freeTensorFreeNatIso_inv_app, tensorFreeZeroι_def]
   refine (freeι_comp_freeTensorFreeIso_inv n 0 K L).trans ?_
-  -- By mk_tensor_mk the degree on the left is mk (n + 0), hence mk n.
   let F := ((free n).obj K ⊗ (free 0).obj L).functor
   have hρ : F.map (ρ_ (FiniteBijection.mk n)).hom = 𝟙 (F.obj (FiniteBijection.mk n)) :=
-    (congrArg F.map (FiniteBijection.rightUnitor_hom_mk n)).trans (F.map_id _)
+    (congrArg F.map (FiniteBijection.rightUnitor_hom _)).trans (F.map_id _)
   rw [freeTensorι_def, MonoidalCategory.tensorHom_def, hρ]
-  refine (Category.assoc _ _ _).trans ?_
-  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (Category.comp_id _).symm)
+  rw [Category.assoc]
+  -- The identity lives over degree n, definitionally the tensor degree n + 0.
+  erw [Category.comp_id]
 
 end SymmetricSequence
 

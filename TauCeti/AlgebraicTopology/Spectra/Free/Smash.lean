@@ -46,9 +46,9 @@ noncomputable def isColimitFreeLevelTensor (n m : ℕ) (K L : PointedSSet.{0})
       ((freeι n K ≫ ((free n).obj K).functor.map σ) ⊗ₘ
         (freeι m L ≫ ((free m).obj L).functor.map τ)) ≫ desc s = s.inj (σ, τ) := by
     rw [MonoidalCategory.tensorHom_def', Category.assoc]
-    exact (congrArg (_ ≫ ·) (Cofan.IsColimit.fac c
-      (fun a ↦ Cofan.IsColimit.desc d (fun b ↦ s.inj (a, b))) σ)).trans
-      (Cofan.IsColimit.fac d (fun b ↦ s.inj (σ, b)) τ)
+    refine Eq.trans ?_ (Cofan.IsColimit.fac d (fun b ↦ s.inj (σ, b)) τ)
+    exact congrArg (_ ≫ ·) (Cofan.IsColimit.fac c
+      (fun a ↦ Cofan.IsColimit.desc d (fun b ↦ s.inj (a, b))) σ)
   refine Cofan.IsColimit.mk _ desc (fun s στ ↦ fac s στ.1 στ.2) ?_
   intro s f h
   refine Cofan.IsColimit.hom_ext c _ _ fun σ ↦ Cofan.IsColimit.hom_ext d _ _ fun τ ↦ ?_
@@ -92,14 +92,25 @@ private noncomputable def freePairDesc
 noncomputable def freeTensorι (n m : ℕ) (K L : PointedSSet.{0}) :
     K ⊗ L ⟶ (((free n).obj K ⊗ (free m).obj L).functor.obj
       (FiniteBijection.mk (n + m))) :=
-  -- The target of the Day map has index mk n ⊗ mk m, equal by mk_tensor_mk.
+  -- The target of the Day map has index mk n ⊗ mk m, whose length is n + m by definition.
   (freeι n K ⊗ₘ freeι m L) ≫ (DayFunctor.η _ _).app (FiniteBijection.mk n, FiniteBijection.mk m)
 
 /-- The generating tensor is the pair of generators followed by the Day structure map. -/
 lemma freeTensorι_def (n m : ℕ) (K L : PointedSSet.{0}) :
     freeTensorι n m K L = (freeι n K ⊗ₘ freeι m L) ≫
-      (DayFunctor.η _ _).app (FiniteBijection.mk n, FiniteBijection.mk m) :=
+      (DayFunctor.η ((free n).obj K) ((free m).obj L)).app
+        (FiniteBijection.mk n, FiniteBijection.mk m) :=
   (rfl)
+
+/-- Evaluating a transformation on the bilinear generator uses the Day component
+at the tensor of the two generating indices. -/
+lemma freeTensorι_comp_app (α : ((free n).obj K ⊗ (free m).obj L) ⟶ Z) :
+    freeTensorι n m K L ≫ α.natTrans.app (FiniteBijection.mk (n + m)) =
+      (freeι n K ⊗ₘ freeι m L) ≫
+        (DayFunctor.η ((free n).obj K) ((free m).obj L)).app
+          (FiniteBijection.mk n, FiniteBijection.mk m) ≫
+          α.natTrans.app (FiniteBijection.mk n ⊗ FiniteBijection.mk m) :=
+  Category.assoc _ _ _
 
 /-- The generating tensor commutes with maps in both input variables. -/
 @[reassoc (attr := simp)]
@@ -107,38 +118,33 @@ lemma freeTensorι_naturality (n m : ℕ) {K' L' : PointedSSet.{0}} (f : K ⟶ K
     (f ⊗ₘ g) ≫ freeTensorι n m K' L' =
       freeTensorι n m K L ≫ ((free n).map f ⊗ₘ (free m).map g).natTrans.app
         (FiniteBijection.mk (n + m)) := by
-  -- The Day map uses the tensor index, definitionally the sum by mk_tensor_mk.
-  erw [freeTensorι_def, freeTensorι_def, Category.assoc,
-    DayFunctor.η_app_comp_tensorHom_natTrans_app]
-  erw [← Category.assoc (f ⊗ₘ g), ← Category.assoc (freeι n K ⊗ₘ freeι m L),
+  rw [freeTensorι_comp_app, freeTensorι_def, DayFunctor.η_app_comp_tensorHom_natTrans_app,
+    ← Category.assoc (f ⊗ₘ g), ← Category.assoc (freeι n K ⊗ₘ freeι m L),
     tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, freeι_naturality, freeι_naturality]
-  -- Both Day maps are now applied to the same free sequences.
-  rfl
 
 private lemma freeTensorι_desc
     (f : K ⊗ L ⟶ Z.functor.obj (FiniteBijection.mk (n + m))) :
     freeTensorι n m K L ≫
       (DayFunctor.tensorDesc (freePairDesc (Z := Z) (n := n) (m := m) f)).natTrans.app
       (FiniteBijection.mk (n + m)) = f := by
-  -- The input to freePairDesc uses mk n ⊗ mk m, the same object by mk_tensor_mk.
-  erw [freeTensorι_def, Category.assoc, DayFunctor.η_comp_tensorDesc_app]
+  rw [freeTensorι_comp_app, DayFunctor.η_comp_tensorDesc_app]
   have h := tensorHom_comp_isColimitFreeLevelTensor_desc (n := n) (m := m) (K := K) (L := L)
     (p := FiniteBijection.mk n) (q := FiniteBijection.mk m)
     (fun στ ↦ f ≫ Z.functor.map (στ.1 ⊗ₘ στ.2)) (𝟙 _) (𝟙 _)
   simp only [CategoryTheory.Functor.map_id, Category.comp_id, id_tensorHom_id] at h
-  exact h.trans ((congrArg (f ≫ ·) (Z.functor.map_id _)).trans (Category.comp_id _))
+  refine h.trans ?_
+  erw [Z.functor.map_id, Category.comp_id]
 
 private lemma pair_fac (α : ((free n).obj K ⊗ (free m).obj L) ⟶ Z)
     {p q : FiniteBijection} (σ : FiniteBijection.mk n ⟶ p) (τ : FiniteBijection.mk m ⟶ q) :
     ((freeι n K ≫ ((free n).obj K).functor.map σ) ⊗ₘ
       (freeι m L ≫ ((free m).obj L).functor.map τ)) ≫
-      (DayFunctor.η _ _).app (p, q) ≫ α.natTrans.app (p ⊗ q) =
+      (DayFunctor.η ((free n).obj K) ((free m).obj L)).app (p, q) ≫ α.natTrans.app (p ⊗ q) =
       (freeTensorι n m K L ≫ α.natTrans.app (FiniteBijection.mk (n + m))) ≫
         Z.functor.map (σ ⊗ₘ τ) := by
-  -- Naturality of the Day map uses the tensor index before mk_tensor_mk.
-  erw [← tensorHom_comp_tensorHom, Category.assoc,
-    DayFunctor.tensorHom_comp_η_app_comp_natTrans_app, freeTensorι_def]
-  exact ((Category.assoc _ _ _).trans (Category.assoc _ _ _)).symm
+  rw [← tensorHom_comp_tensorHom, Category.assoc,
+    DayFunctor.tensorHom_comp_η_app_comp_natTrans_app, freeTensorι_comp_app]
+  simp only [Category.assoc]
 
 /-- A map out of the product of two free sequences is determined on one generator. -/
 @[ext]
