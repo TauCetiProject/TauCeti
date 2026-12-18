@@ -9,10 +9,12 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.Topology.Separation.PerfectlyNormal
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.Topology.Order.IsLUB
 import TauCeti.Topology.Order.SigmaCompact
 
@@ -29,6 +31,14 @@ measurable for every set of times `J`; conditionally complete orders use `sSup �
 or one unbounded above (zero in the real case). Evaluation and left limits need no separability or
 completeness of the state space.
 
+For a pseudo-emetric Borel state space, without separability, evaluations at any dense set of
+times generate the same σ-algebra as evaluations at all times. With second countability, this is
+the Borel σ-algebra, the corresponding finite-dimensional cylinders form a π-system generating it,
+finite-dimensional laws determine a finite measure, and a map into path space is measurable exactly
+when all its evaluations are measurable. No completeness is assumed; second countability enters
+only through the Borel σ-algebras of finite products, and measure uniqueness assumes finiteness only
+of the first measure.
+
 ## Main declarations
 
 * `TauCeti.Cadlag.measurable_eval`: measurability of evaluation at a fixed time.
@@ -36,6 +46,15 @@ completeness of the state space.
 * `TauCeti.Cadlag.measurable_leftLim₂`: joint measurability of the left limit in path and time.
 * `TauCeti.Cadlag.measurable_leftLim`: measurability of the left-limit functional at a fixed time.
 * `TauCeti.Cadlag.measurable_sSup_image`: measurability of arbitrary suprema of ordered paths.
+* `TauCeti.Cadlag.iSup_comap_eval_eq_iSup_of_dense`: dense-time evaluations generate the same
+  σ-algebra as evaluations at all times, without second countability.
+* `TauCeti.Cadlag.measurableSpace_eq_iSup_comap_eval`: evaluations on a dense set generate the
+  Borel σ-algebra.
+* `TauCeti.Cadlag.measure_ext_of_eval`: finite-dimensional laws at a dense set of times determine
+  a finite law.
+* `TauCeti.Cadlag.isPiSystem_eval`, `TauCeti.Cadlag.generateFrom_eval`: the separating π-system of
+  finite-dimensional cylinders and its generation theorem.
+* `TauCeti.Cadlag.measurable_iff_eval`: a map into path space is measurable iff every evaluation is.
 
 ## Implementation notes
 
@@ -53,12 +72,24 @@ contains every time in `J`, and Tau Ceti's `csSup_eq_of_subset_of_subset_closure
 suprema. Second countability is derived locally from the ordered pseudo-emetric space's
 σ-compactness, proved in `TauCeti.Topology.Order.SigmaCompact`.
 
+For dense-time generation, right-continuity along a decreasing sequence from the dense set makes
+every fixed-time evaluation measurable for the supremum σ-algebra. The grid step paths, continuous
+in their finite-dimensional values and converging in J1, then approximate the identity on path
+space; limits of measurable maps finish the generation argument. Second countability of `E` is
+used only through `Pi.opensMeasurableSpace`: open sets of the finite products of copies of `E` are
+measurable for the product σ-algebra, so the continuous step-path map is measurable. Uniqueness
+applies Mathlib's `MeasureTheory.ext_of_generate_finite` directly to finite-dimensional cylinders,
+with the empty marginal identifying total masses.
+
 ## References
 
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
-  1986, Chapter 3, (7.2), p. 127.
+  1986, Chapter 3, (7.2) and Proposition 7.1 with (7.1), (7.4)–(7.6), pp. 127–128.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, p. 134,
-  and Theorem 16.6, p. 172.
+  and Theorem 16.6(ii)–(iii), p. 172, for the case `E = ℝ`.
+
+The all-times reduction adapts `ContinuousMap.borel_eq_iSup_comap_eval_of_dense`; uniqueness uses
+Mathlib's `MeasureTheory.ext_of_generate_finite`.
 -/
 
 public section
@@ -201,5 +232,145 @@ theorem measurable_sSup_image [PseudoEMetricSpace E] [ConditionallyCompleteLinea
     TauCeti.csSup_eq_of_subset_of_subset_closure (image_mono hDJ) (hclosure x)
   simp_rw [heq]
   exact Measurable.sSup hDc fun s _ ↦ measurable_eval s
+
+section EvalGeneration
+
+private theorem measurable_eval_iSup_of_dense [TopologicalSpace E] [PseudoMetrizableSpace E]
+    [MeasurableSpace E] [BorelSpace E] {S : Set ℝ≥0} (hS : Dense S) (t : ℝ≥0) :
+    @Measurable (Cadlag E) E
+      (⨆ s ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x s) ‹MeasurableSpace E›)
+      ‹MeasurableSpace E› (fun x ↦ x t) := by
+  let _ : MeasurableSpace (Cadlag E) :=
+    ⨆ s ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x s) ‹MeasurableSpace E›
+  obtain ⟨s, -, hsS, hs⟩ := hS.exists_seq_strictAnti_tendsto t
+  apply measurable_of_tendsto_metrizable (f := fun n x ↦ x (s n))
+  · intro n
+    exact (comap_measurable _).mono
+      (le_iSup₂_of_le (s n) (hsS n).2 le_rfl) le_rfl
+  · rw [tendsto_pi_nhds]
+    intro x
+    have hright : Tendsto (fun n ↦ s n) atTop (𝓝[>] t) := by
+      rw [tendsto_nhdsWithin_iff]
+      exact ⟨hs, Eventually.of_forall fun n ↦ (hsS n).1⟩
+    exact (x.isCadlag.isRightContinuous t).tendsto.comp hright
+
+/-- Evaluations on a dense set generate the same σ-algebra as evaluations at all times. -/
+theorem iSup_comap_eval_eq_iSup_of_dense [TopologicalSpace E] [PseudoMetrizableSpace E]
+    [MeasurableSpace E] [BorelSpace E] {S : Set ℝ≥0} (hS : Dense S) :
+    (⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E›) =
+      ⨆ t : ℝ≥0, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E› := by
+  apply le_antisymm
+  · exact iSup₂_le_iSup (fun t ↦ t ∈ S) _
+  · exact iSup_le fun t ↦ (measurable_eval_iSup_of_dense hS t).comap_le
+
+/-- **The Borel σ-algebra is generated by the evaluations** at the times of any dense set. -/
+theorem measurableSpace_eq_iSup_comap_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {S : Set ℝ≥0} (hS : Dense S) :
+    (inferInstance : MeasurableSpace (Cadlag E)) =
+      ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E› := by
+  refine le_antisymm ?_ (iSup₂_le fun t _ ↦ (measurable_eval t).comap_le)
+  have hcontm (m : ℕ) : Measurable[MeasurableSpace.pi, instMeasurableSpace]
+      (fun a : Fin ((m + 1) ^ 2 + 1) → E ↦ finStepPath
+        (fun j : Fin ((m + 1) ^ 2) ↦
+          ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0)) a) := by
+    exact (continuous_finStepPath (E := E)
+      (fun j : Fin ((m + 1) ^ 2) ↦
+        ((j.val + 1 : ℕ) : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0))).measurable
+  set mS : MeasurableSpace (Cadlag E) :=
+    ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E›
+  have hm : Measurable[mS, instMeasurableSpace] (fun x : Cadlag E ↦ x) := by
+    refine @measurable_of_tendsto_metrizable (Cadlag E) (Cadlag E) mS _ _
+      instMeasurableSpace instBorelSpace (fun n (x : Cadlag E) ↦ gridStepPath n x)
+      (fun x ↦ x) ?_ ?_
+    · intro m
+      have hvals : Measurable[mS, MeasurableSpace.pi]
+          (fun (x : Cadlag E) (i : Fin ((m + 1) ^ 2 + 1)) ↦
+            x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0))) := by
+        let _ : MeasurableSpace (Cadlag E) := mS
+        exact Measurable.of_eval fun i ↦ measurable_eval_iSup_of_dense hS _
+      simp_rw [gridStepPath_def]
+      exact (hcontm m).comp hvals
+    · rw [tendsto_pi_nhds]
+      exact fun x ↦ tendsto_gridStepPath x
+  rw [← MeasurableSpace.comap_id (m := instMeasurableSpace)]
+  exact hm.comap_le
+
+/-- The finite-dimensional cylinder sets based on a prescribed set of times form a π-system. -/
+theorem isPiSystem_eval [TopologicalSpace E] [MeasurableSpace E] (S : Set ℝ≥0) :
+    IsPiSystem {A : Set (Cadlag E) |
+      ∃ (J : Finset ℝ≥0) (B : Set (J → E)), ↑J ⊆ S ∧ MeasurableSet B ∧
+        (fun x (t : J) ↦ x t) ⁻¹' B = A} := by
+  classical
+  rintro A ⟨J, B, hJS, hB, rfl⟩ C ⟨K, D, hKS, hD, rfl⟩ _
+  let left : ((J ∪ K : Finset ℝ≥0) → E) → (J → E) :=
+    Finset.restrict₂ (π := fun _ : ℝ≥0 ↦ E) Finset.subset_union_left
+  let right : ((J ∪ K : Finset ℝ≥0) → E) → (K → E) :=
+    Finset.restrict₂ (π := fun _ : ℝ≥0 ↦ E) Finset.subset_union_right
+  have hleft : Measurable left := Finset.measurable_restrict₂ _
+  have hright : Measurable right := Finset.measurable_restrict₂ _
+  refine ⟨J ∪ K, left ⁻¹' B ∩ right ⁻¹' D,
+    by simpa only [Finset.coe_union] using Set.union_subset hJS hKS,
+    (hB.preimage hleft).inter (hD.preimage hright), ?_⟩
+  ext x
+  simp only [Set.mem_preimage, Set.mem_inter_iff, left, right, Finset.restrict₂_def]
+
+/-- The finite-dimensional cylinder sets based on a dense set of times generate the Borel
+σ-algebra. -/
+theorem generateFrom_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {S : Set ℝ≥0} (hS : Dense S) :
+    MeasurableSpace.generateFrom {A : Set (Cadlag E) |
+      ∃ (J : Finset ℝ≥0) (B : Set (J → E)), ↑J ⊆ S ∧ MeasurableSet B ∧
+        (fun x (t : J) ↦ x t) ⁻¹' B = A} =
+      (inferInstance : MeasurableSpace (Cadlag E)) := by
+  refine Eq.trans (b := ⨆ t ∈ S,
+    MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E›)
+    ?_ (measurableSpace_eq_iSup_comap_eval hS).symm
+  apply le_antisymm
+  · apply MeasurableSpace.generateFrom_le
+    rintro A ⟨J, B, _hJS, hB, rfl⟩
+    let _ : MeasurableSpace (Cadlag E) := ⨆ u ∈ S,
+      MeasurableSpace.comap (fun x : Cadlag E ↦ x u) ‹MeasurableSpace E›
+    have hm : Measurable (fun (x : Cadlag E) (t : J) ↦ x t) :=
+      Measurable.of_eval fun _ ↦ measurable_eval_iSup_of_dense hS _
+    exact hm hB
+  · refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
+    intro B hB
+    obtain ⟨D, hD, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hB
+    apply MeasurableSpace.GenerateMeasurable.basic
+    let B' : Set (({t} : Finset ℝ≥0) → E) := (fun v ↦ v ⟨t, by simp⟩) ⁻¹' D
+    have hB' : MeasurableSet B' := hD.preimage (measurable_pi_apply _)
+    exact ⟨{t}, B', by simpa, hB', rfl⟩
+
+/-- **Finite-dimensional laws determine a law** on half-line càdlàg paths, already on a dense
+set of times. The empty marginal forces equality of total masses. -/
+theorem measure_ext_of_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {P Q : Measure (Cadlag E)} [IsFiniteMeasure P]
+    {S : Set ℝ≥0} (hS : Dense S)
+    (h : ∀ J : Finset ℝ≥0, ↑J ⊆ S →
+      P.map (fun x (t : J) ↦ x t) = Q.map (fun x (t : J) ↦ x t)) :
+    P = Q := by
+  refine MeasureTheory.ext_of_generate_finite _ (generateFrom_eval hS).symm
+    (isPiSystem_eval S) ?_ ?_
+  · rintro A ⟨J, B, hJS, hB, rfl⟩
+    have hm : Measurable (fun (x : Cadlag E) (t : J) ↦ x t) :=
+      Measurable.of_eval fun t ↦ measurable_eval t
+    have hh := congrArg (fun R : Measure (J → E) ↦ R B) (h J hJS)
+    simpa only [Measure.map_apply hm hB] using hh
+  · have hm : Measurable (fun (x : Cadlag E) (t : (∅ : Finset ℝ≥0)) ↦ x (t : ℝ≥0)) :=
+      Measurable.of_eval fun t ↦ measurable_eval t
+    have hh := congrArg (fun R : Measure ((∅ : Finset ℝ≥0) → E) ↦ R Set.univ)
+      (h ∅ (by simp))
+    simpa only [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ] using hh
+
+/-- A map into càdlàg path space is measurable exactly when every fixed-time evaluation is. -/
+theorem measurable_iff_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω] {f : Ω → Cadlag E} :
+    Measurable f ↔ ∀ t, Measurable (fun ω ↦ f ω t) := by
+  apply TauCeti.measurable_iff_forall_measurable_comp_of_eq_iSup_comap
+    (f := fun t : ℝ≥0 ↦ fun x : Cadlag E ↦ x t)
+  simpa only [Set.mem_univ, iSup_true] using
+    (measurableSpace_eq_iSup_comap_eval (E := E) dense_univ)
+
+end EvalGeneration
 
 end TauCeti.Cadlag
