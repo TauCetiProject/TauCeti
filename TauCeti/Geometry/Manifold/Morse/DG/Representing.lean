@@ -344,8 +344,7 @@ theorem nonempty_homotopy_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E) f)
   have hcol' (x y : criticalPoints 𝓘(ℝ, E) f) :
       IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
         hX.morseBrokenTrajectorySpace c x y) :=
-    if hxy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x then hcol x y hxy
-    else h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (by omega)
+    h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y)
   refine hS.nonempty_homotopy ((TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦ ?_)
     (hX.morseBrokenTrajectorySpaceComp_assoc hc)
     (hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense)

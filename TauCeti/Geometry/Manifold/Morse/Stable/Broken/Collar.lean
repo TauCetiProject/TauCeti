@@ -64,6 +64,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   trajectory space is collared.
 * `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`: in index difference at most one,
   the boundary is empty and collared.
+* `isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp`: the boundary is collared if
+  it is collared in every index difference at least two.
 * `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_two`: in index difference at most two,
   the boundary is collared.
 
@@ -327,6 +329,19 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMo
     rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hind]
     infer_instance
   exact isCollared_of_isEmpty _
+
+/-- **The boundary of a trajectory space is collared once it is collared where trajectories
+break.** If the boundary of `L(p, r)` is collared whenever `ind r + 1 < ind p`, it is collared:
+otherwise it is empty (`isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`). -/
+theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f)
+    (hcol : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p →
+      IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+        hX.morseBrokenTrajectorySpace c p r)) :
+    IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+      hX.morseBrokenTrajectorySpace c p r) :=
+  if hind : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p then hcol hind
+  else h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (by omega)
 
 /-- **The boundary of a trajectory space of index difference at most two is collared.** For
 critical points `p` and `r` with `ind p ≤ ind r + 2`, the boundary of `L(p, r)` is empty when

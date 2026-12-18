@@ -80,12 +80,12 @@ index-two spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpace
 index difference three, need the gluing of trajectories broken several times, which is not treated
 here; they are the hypotheses of `exists_isRepresenting_of_isCollared`.
 
-In the same range the representing chain systems are **unique up to homotopy** (Proposition 5.2.8
-of Barraud, Damian, Humilière and Oancea, which asks this in every index difference). The
-fundamental class relative to the boundary is the only class generating the local homology at
-every unbroken trajectory (`IsMorseSmale.existsUnique_isFundamentalClassRel`), so any two twisting
-chain systems representing the fundamental classes represent the same classes, and are therefore
-joined by a homotopy and give isomorphic DG Morse complexes
+In index differences at most two the representing chain systems are **unique up to homotopy**
+(Proposition 5.2.8 of Barraud, Damian, Humilière and Oancea, which asks this in every index
+difference). The fundamental class relative to the boundary is the only class generating the local
+homology at every unbroken trajectory (`IsMorseSmale.existsUnique_isFundamentalClassRel`), so any
+two twisting chain systems representing the fundamental classes represent the same classes, and are
+therefore joined by a homotopy and give isomorphic DG Morse complexes
 (`TauCeti.Geometry.Manifold.Morse.DG.Representing`).
 
 The same argument works in every index difference once the boundary is collared
@@ -366,8 +366,7 @@ private theorem exists_isFundamentalClassRel_compl_range (k : Type) [CommRing k]
   by_cases hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x
   · obtain ⟨μ, hμ, -⟩ :=
       h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k rfl hyx
-        (if hxy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x then hcol hxy
-          else h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (by omega))
+        (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf hcol)
     exact ⟨μ, fun _ ↦ hμ⟩
   · exact ⟨0, fun h ↦ absurd h hyx⟩
 
