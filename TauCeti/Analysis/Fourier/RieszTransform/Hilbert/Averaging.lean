@@ -23,9 +23,9 @@ can be derivatives of scalar cutoffs, and the intervals can depend on the integr
 parameter and the frequency band. Independent uniform phases give contraction with constant
 one, while Minkowski's inequality passes the estimate to the averaged symbols.
 
-Independently translated, dilated and reflected copies of a differentiable scalar cutoff
-therefore have one randomized bound, with cost equal to the endpoint modulus plus the
-integral of the derivative modulus on the reference interval.
+Independently translated, dilated and reflected copies of a continuous scalar cutoff that is
+differentiable outside a countable set therefore have one randomized bound, with cost equal
+to the endpoint modulus plus the integral of the derivative modulus on the reference interval.
 
 ## References
 
@@ -110,13 +110,13 @@ theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
   rw [lintegral_mul_const'' _ hmeas]
   ac_rfl
 
-variable {a b : ℝ} {φ : ℝ → ℂ}
+variable {a b : ℝ} {s : Set ℝ} {φ : ℝ → ℂ}
 
 private theorem fourierInv_affine_cutoff_eq
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
-    (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
-    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hp : 1 ≤ p) (hs : s.Countable) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ φ t)
     (hi : IntegrableOn (deriv φ) (Icc a b))
     {c : ℝ} (hc : c ≠ 0) (d : ℝ) {g : ℝ → X} (hg : Integrable g) :
     𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator
@@ -128,14 +128,14 @@ private theorem fourierInv_affine_cutoff_eq
   have hA (ξ : ℝ) : A ξ = c * ξ := by simp [A]
   have hP := (h.intervalProjection_of_hilbert hp a b).comp_affine A d
   have hL := (FourierMultiplierBound.localized
-    (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hφ hd hi).comp_affine A d
+    (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hs hφ hd hi).comp_affine A d
   simp only [hA] at hP hL
   have hidentity (ξ : ℝ) :
       (Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) (c * ξ + d) =
         φ b • intervalProjectionSymbol X a b (c * ξ + d) -
           ∫ t in Icc a b, deriv φ t • intervalProjectionSymbol X a t (c * ξ + d) := by
     by_cases hab : a ≤ b
-    · exact indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol hφ hd
+    · exact indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol hs hφ hd
         ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hi) _
     · rw [intervalProjectionSymbol_eq_zero (le_of_not_ge hab)]
       simp [Ioo_eq_empty_of_le (le_of_not_ge hab), Icc_eq_empty_of_lt (lt_of_not_ge hab)]
@@ -160,14 +160,15 @@ private theorem fourierInv_affine_cutoff_eq
 /-- Independently translated, dilated and reflected copies of a scalar cutoff obey one
 randomized multiplier estimate. Its constant is the Hilbert bound multiplied by the sum of
 the endpoint modulus and the integral of the derivative modulus. No separation or
-disjointness of the frequency bands is required. -/
+disjointness of the frequency bands is required. The cutoff may fail to be differentiable
+on a countable set, but remains continuous there. -/
 theorem FourierMultiplierBound.randomized_affine_cutoff_le
     {ι : Type*} [Fintype ι]
     {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
-    (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
-    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hp : 1 ≤ p) (hs : s.Countable) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ φ t)
     (hi : IntegrableOn (deriv φ) (Icc a b))
     (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
     (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
@@ -213,7 +214,7 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
         intervalProjectionSymbol X (l i b) (u i b) ξ (g i ξ)) z.1) -
       (∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ (∫ t in Icc a b,
         deriv φ t • intervalProjectionSymbol X (l i t) (u i t) ξ) (g i ξ)) z.1) := by
-    simp only [fourierInv_affine_cutoff_eq h hp hφ hd hi (hc _) (d _) (hg _),
+    simp only [fourierInv_affine_cutoff_eq h hp hs hφ hd hi (hc _) (d _) (hg _),
       Pi.sub_apply, Pi.smul_apply, htransport, smul_sub, Finset.sum_sub_distrib,
       Finset.smul_sum, smul_comm _ (φ b)]
   simp_rw [heq]
@@ -222,15 +223,16 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
   exact (add_le_add (mul_le_mul_right hproj _) havg).trans_eq (hconst _)
 
 /-- A uniform derivative bound controls randomized affine copies of a scalar cutoff by
-its endpoint bound plus the reference interval length times its derivative bound. -/
+its endpoint bound plus the reference interval length times its derivative bound.
+Countably many nondifferentiability points are allowed; the bound on the derivative is a.e. -/
 theorem FourierMultiplierBound.randomized_affine_cutoff_le_of_deriv_le
     {ι : Type*} [Fintype ι]
     {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
-    (hp : 1 ≤ p) (hab : a ≤ b) (hφ : ContinuousOn φ (Icc a b))
-    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
-    {M K : ℝ≥0} (hM : ‖φ b‖ ≤ M) (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K)
+    (hp : 1 ≤ p) (hab : a ≤ b) (hs : s.Countable) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b \ s, DifferentiableAt ℝ φ t)
+    {M K : ℝ≥0} (hM : ‖φ b‖ ≤ M) (hK : ∀ᵐ t ∂volume.restrict (Icc a b), ‖deriv φ t‖ ≤ K)
     (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
     (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
     (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
@@ -243,15 +245,12 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le_of_deriv_le
           ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
   have hi : IntegrableOn (deriv φ) (Icc a b) :=
-    Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
-      (ae_restrict_of_forall_mem measurableSet_Icc hK)
+    Integrable.of_bound (aestronglyMeasurable_deriv φ _) K hK
   have hD : (∫ t in Icc a b, ‖deriv φ t‖) ≤ (b - a) * K := by
-    have hb := (le_abs_self (∫ t in Icc a b, ‖deriv φ t‖)).trans
-      (norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
-        (measure_Icc_lt_top (μ := volume))
-        (fun t ht ↦ by simpa using hK t ht))
-    simpa [Real.volume_real_Icc, max_eq_left (sub_nonneg.mpr hab), mul_comm] using hb
-  refine (h.randomized_affine_cutoff_le hp hφ hd hi c d hc g hg hgp).trans
+    simpa only [setIntegral_const, Measure.real, Real.volume_Icc,
+      ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul] using
+      integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
+  refine (h.randomized_affine_cutoff_le hp hs hφ hd hi c d hc g hg hgp).trans
     (mul_le_mul' ?_ le_rfl)
   exact_mod_cast mul_le_mul'
     (add_le_add (by exact_mod_cast hM) (by exact_mod_cast hD)) (le_refl C)
