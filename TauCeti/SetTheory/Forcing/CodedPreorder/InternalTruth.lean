@@ -35,8 +35,8 @@ So it is an element of the ground-internal completion `RO(P)^M`
   (`TauCeti.Forcing.CodedPreorder.regularCompletionOrderIso_internalTruth`). Both are corollaries
   of the comparison `p ⊩ φ ↔ e p ≤ ⟦φ⟧` between forcing and Boolean values
   (`TauCeti.Forcing.CompletionMap.forces_iff_le_truth`): an element `b` of `RO(P)` is the set of
-  the conditions `p` whose image lies below `b`. The algebra `RO(P)^M` is not externally
-  complete, and none of this uses its joins.
+  the conditions `p` whose image lies below `b`. The algebra `RO(P)^M` need not be
+  externally complete, and none of this uses its joins.
 * **The recursive equations.** The Boolean value of `⊥` is `⊥`, an implication has the Heyting
   implication of the values, and so on for the other connectives
   (`TauCeti.Forcing.CodedPreorder.internalTruth_imp` and its neighbours). The value of `∀ x, φ` is
@@ -122,26 +122,6 @@ theorem internalCompletionMap_le_internalTruth_iff :
   rw [← Subtype.coe_le_coe, coe_internalCompletionMap_apply, regularCondition_le_iff,
     mem_internalTruth_iff]
 
-/-- **The ground-internal Boolean value is the external Boolean value.** Under the inclusion of the
-ground-internal completion into the regular completion `RO(P)` of the decoded preorder, the
-ground-internal Boolean value of `φ` is the Boolean value of `φ` in the Boolean-valued universe
-over `RO(P)`, the quantifiers ranging over the relabellings of the ground names and the variables
-being assigned the relabellings of `v` and `xs`. -/
-theorem coe_internalTruth (φ : Language.set.BoundedFormula α n) (v : α → P.groundNames)
-    (xs : Fin n → P.groundNames) :
-    (P.internalTruth hM φ v xs : RegularCompletion P.Cond) =
-      BName.truth (PName.relabel regularCompletionMap '' P.groundNames) φ
-        (imageFactorization (PName.relabel regularCompletionMap) _ ∘ v)
-        (imageFactorization (PName.relabel regularCompletionMap) _ ∘ xs) := by
-  -- Both sides contain a condition exactly when it forces `φ`.
-  have h (p : P.Cond) : regularCompletionMap p ≤ (P.internalTruth hM φ v xs : _) ↔
-      PName.Forces P.groundNames φ v xs p := by
-    rw [coe_regularCompletionMap, regularCondition_le_iff, mem_internalTruth_iff]
-  refine le_antisymm (regularCompletionMap.le_of_forall_le_imp_le fun p hp ↦ ?_)
-    (regularCompletionMap.le_of_forall_le_imp_le fun p hp ↦ ?_)
-  · exact (regularCompletionMap.forces_iff_le_truth φ v xs).1 ((h p).1 hp)
-  · exact (h p).2 ((regularCompletionMap.forces_iff_le_truth φ v xs).2 hp)
-
 /-- **The ground-internal Boolean value in any completion.** Let `e` be a completion map of the
 decoded preorder into a complete Boolean algebra `B`. The isomorphism `RO(P) ≃o B` induced by `e`
 sends the ground-internal Boolean value of `φ` to the Boolean value of `φ` in the Boolean-valued
@@ -163,6 +143,21 @@ theorem regularCompletionOrderIso_internalTruth {B : Type v} [CompleteBooleanAlg
     (e.le_of_forall_le_imp_le fun p hp ↦ ?_)
   · exact (e.forces_iff_le_truth φ v xs).1 ((h p).1 hp)
   · exact (h p).2 ((e.forces_iff_le_truth φ v xs).2 hp)
+
+/-- **The ground-internal Boolean value is the external Boolean value.** Under the inclusion of the
+ground-internal completion into the regular completion `RO(P)` of the decoded preorder, the
+ground-internal Boolean value of `φ` is the Boolean value of `φ` in the Boolean-valued universe
+over `RO(P)`, the quantifiers ranging over the relabellings of the ground names and the variables
+being assigned the relabellings of `v` and `xs`. -/
+theorem coe_internalTruth (φ : Language.set.BoundedFormula α n) (v : α → P.groundNames)
+    (xs : Fin n → P.groundNames) :
+    (P.internalTruth hM φ v xs : RegularCompletion P.Cond) =
+      BName.truth (PName.relabel regularCompletionMap '' P.groundNames) φ
+        (imageFactorization (PName.relabel regularCompletionMap) _ ∘ v)
+        (imageFactorization (PName.relabel regularCompletionMap) _ ∘ xs) := by
+  rw [← regularCompletionOrderIso_internalTruth hM regularCompletionMap,
+    ← regularCompletionMap.eq_regularCompletionOrderIso (φ := OrderIso.refl _) fun _ ↦ by
+      rw [OrderIso.refl_apply, coe_regularCompletionMap], OrderIso.refl_apply]
 
 /-! ### The recursive equations -/
 
@@ -216,6 +211,7 @@ theorem internalTruth_iff (φ ψ : Language.set.BoundedFormula α n) :
 
 /-- In `RO(P)`, the Boolean value of a universal formula is the meet of the Boolean values of its
 instances at the ground names. -/
+@[simp]
 theorem coe_internalTruth_all (φ : Language.set.BoundedFormula α (n + 1)) :
     (P.internalTruth hM φ.all v xs : RegularCompletion P.Cond) =
       ⨅ σ, (P.internalTruth hM φ v (Fin.snoc xs σ) : RegularCompletion P.Cond) := by
@@ -225,6 +221,7 @@ theorem coe_internalTruth_all (φ : Language.set.BoundedFormula α (n + 1)) :
 
 /-- In `RO(P)`, the Boolean value of an existential formula is the join of the Boolean values of
 its instances at the ground names. -/
+@[simp]
 theorem coe_internalTruth_ex (φ : Language.set.BoundedFormula α (n + 1)) :
     (P.internalTruth hM φ.ex v xs : RegularCompletion P.Cond) =
       ⨆ σ, (P.internalTruth hM φ v (Fin.snoc xs σ) : RegularCompletion P.Cond) := by
@@ -289,8 +286,7 @@ theorem exists_decodeFamily_eq_range_internalTruth (φ : Language.set.BoundedFor
     rintro ⟨X, ⟨-, x, hx, hX⟩, hXb⟩
     refine ⟨⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩,
       Heyting.Regular.coe_injective (SetLike.coe_injective (Set.ext fun p ↦ ?_))⟩
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_internalTruth_iff, ← SetLike.mem_coe, ← hXb,
-      mem_decode, hX ⟨p.val, p.val_mem hM⟩]
+    rw [← hXb, mem_decode, hX ⟨p.val, p.val_mem hM⟩]
     exact ⟨fun h ↦ ⟨p.mem_carrier, hx, h⟩, fun ⟨_, _, h⟩ ↦ h⟩
   · -- The value at a ground name coded by `x` is decoded from a regular cut of the ground, which
     -- has `x` as a witness.
@@ -298,17 +294,14 @@ theorem exists_decodeFamily_eq_range_internalTruth (φ : Language.set.BoundedFor
     obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hσ
     set Y := (P.regularCodeEquiv hM).symm
       (P.internalTruth hM φ v (Fin.snoc xs ⟨P.decodeName x, hσ⟩))
-    have hY := decode_regularCodeEquiv_symm_apply hM
-      (P.internalTruth hM φ v (Fin.snoc xs ⟨P.decodeName x, hσ⟩))
-    refine ⟨Y.val, ⟨Y.prop, ⟨x, hxM⟩, hx, fun q ↦ ⟨fun hq ↦ ?_, fun ⟨hc, _, hF⟩ ↦ ?_⟩⟩, hY⟩
-    · have hc := ((mem_regularCuts hM).1 Y.prop).1 hq
-      have hqY : (⟨q, hc⟩ : P.Cond) ∈ P.decode (Y : M) := mem_decode.2 hq
-      rw [hY, SetLike.mem_coe, mem_internalTruth_iff] at hqY
-      exact ⟨hc, hx, hqY⟩
-    · have hqY : (⟨q, hc⟩ : P.Cond) ∈ P.decode (Y : M) := by
-        rw [hY, SetLike.mem_coe, mem_internalTruth_iff]
-        exact hF
-      exact mem_decode.1 hqY
+    -- A condition lies in `Y` exactly when it forces `φ` at the name coded by `x`.
+    have hY (q : P.Cond) : q.val ∈ (Y : ZFSet.{u}) ↔
+        PName.Forces P.groundNames φ v (Fin.snoc xs ⟨P.decodeName x, hσ⟩) q := by
+      rw [← mem_decode, decode_regularCodeEquiv_symm_apply, SetLike.mem_coe, mem_internalTruth_iff]
+    refine ⟨Y.val, ⟨Y.prop, ⟨x, hxM⟩, hx, fun q ↦ ⟨fun hq ↦ ?_, fun ⟨hc, _, hF⟩ ↦
+      (hY ⟨q, hc⟩).2 hF⟩⟩, decode_regularCodeEquiv_symm_apply hM _⟩
+    have hc := ((mem_regularCuts hM).1 Y.prop).1 hq
+    exact ⟨hc, hx, (hY ⟨q, hc⟩).1 hq⟩
 
 end Ground
 
