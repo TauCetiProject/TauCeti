@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Orientation.Prod
+import TauCeti.LinearAlgebra.Orientation.MoveLast
 
 /-!
 # Collars and orientations
@@ -27,6 +28,8 @@ negated depth vector first.
 
 ## Main results
 
+* `TauCeti.SmoothCollar.isOrientationPreservingAt_boundaryOrientation_prod_sign`: a collar
+  preserves orientations from `∂M × [0, 1)` to `(-1) ^ (n + 1)` times the orientation of `M`.
 * `TauCeti.SmoothCollar.isOrientationPreservingAt_boundaryOrientation_prod`: for `n` odd, a
   collar preserves orientations from `∂M × [0, 1)` to `M`.
 * `TauCeti.SmoothCollar.isOrientationReversingAt_boundaryOrientation_prod`: for `n` even, a
@@ -47,7 +50,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-open _root_.TauCeti.EuclideanHalfSpace Manifold.Orientation
+open _root_.TauCeti.EuclideanHalfSpace Manifold.Orientation _root_.Orientation
 
 /-- The standard orientation of the depth parameter `[0, 1)` of a collar, in which the unit
 vector of `EuclideanSpace ℝ (Fin 1)`, pointing into the half-space, is positive. -/
@@ -61,6 +64,7 @@ theorem orientationAt_normalIioOrientation (t : normalIioOpens 1) :
     normalIioOrientation.orientationAt t =
       (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation := by
   simp only [normalIioOrientation, orientationAt_restrict, orientationAt_model]
+  -- Both sides are the same orientation, read in `TangentSpace (𝓡∂ 1) t` and in the model space.
   rfl
 
 variable {n : ℕ} {k : WithTop ℕ∞} {M : Type*} [TopologicalSpace M]
@@ -100,6 +104,8 @@ private theorem continuousLinearMap_eq_zero_of_apply_inl {E : Type*} [NormedAddC
     ext i
     · simp
     · simp [Subsingleton.elim i 0]
+  -- The pattern `⟨v, t⟩` leaves the goal as `L ⟨v, t⟩ = 0 ⟨v, t⟩`; restate it so `rw [ht]`
+  -- only rewrites the argument of `L`.
   change L (v, t) = 0
   rw [ht, map_add, map_smul, hl, hr, smul_zero, add_zero]
 
@@ -195,37 +201,6 @@ private theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
   obtain ⟨u, rfl⟩ := ((c.isLocalDiffeomorph p₀).isInvertible_mfderiv hk0).surjective w
   exact DFunLike.congr_fun hL u
 
-/-- Moving the last vector of a basis to the front and negating it multiplies the orientation by
-`-(-1) ^ n`. -/
-private theorem exists_basis_cons_neg_last {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (B : Module.Basis (Fin (n + 1)) ℝ V) :
-    ∃ B'' : Module.Basis (Fin (n + 1)) ℝ V,
-      ⇑B'' = Fin.cons (-B (Fin.last n)) (B ∘ Fin.castSucc) ∧
-        B''.orientation = -((-1 : ℝˣ) ^ n • B.orientation) := by
-  classical
-  refine ⟨(B.reindex (Fin.last n).cycleRange).unitsSMul (Function.update 1 0 (-1)), ?_, ?_⟩
-  · funext j
-    refine Fin.cases ?_ (fun i ↦ ?_) j
-    · simp only [Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply,
-        Fin.cycleRange_symm_zero, Function.update_self, Units.neg_smul, one_smul, Fin.cons_zero]
-    · simp only [Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply,
-        Fin.cycleRange_symm_succ, Fin.succAbove_last, Function.update_of_ne (Fin.succ_ne_zero i),
-        Pi.one_apply, one_smul, Fin.cons_succ, Function.comp_apply]
-  · rw [Module.Basis.orientation_neg_single, Module.Basis.orientation_reindex_cycleRange,
-      Fin.val_last]
-
-/-- The sign `-(-1) ^ n` relating two orientations, as a case split on the parity of `n`. -/
-private theorem neg_neg_one_pow_smul_eq_iff {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (X Y : _root_.Orientation ℝ V (Fin (n + 1))) :
-    -((-1 : ℝˣ) ^ n • X) = Y ↔ X = if Even n then -Y else Y := by
-  rcases Nat.even_or_odd n with hn | hn
-  · rw [hn.neg_one_pow, one_smul]
-    simp only [hn, ↓reduceIte]
-    exact neg_eq_iff_eq_neg (G := _root_.Orientation ℝ V (Fin (n + 1)))
-  · rw [hn.neg_one_pow, Module.Ray.units_smul_of_neg _ (by simp)]
-    simp only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte]
-    exact Iff.of_eq (congrArg (· = Y) (neg_neg X))
-
 /-- At a point `(x, 0)` of the zero slice, the collar preserves orientations from the product of
 the induced boundary orientation and the standard orientation of `[0, 1)` to `(-1) ^ (n + 1) o`,
 that is, to `o` for `n` odd and to `-o` for `n` even. -/
@@ -255,7 +230,7 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
   have hw : IsOutwardPointing (x : M) (-w) := by
     have h := c.isOutwardPointing_neg_mfderiv_apply_inr hk x
     rwa [← hD] at h
-  obtain ⟨B₀, hB₀, hor⟩ := exists_basis_cons_neg_last B'
+  obtain ⟨B₀, hB₀, hor⟩ := B'.exists_coe_eq_cons_neg_last
   let B'' : Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) := B₀
   have hB'' : ⇑B'' = Fin.cons (-w) fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1))
       (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) := by
@@ -275,13 +250,13 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
       erw [Function.comp_apply, Module.Basis.map_apply, Module.Basis.reindex_apply,
         finSumFinEquiv_symm_apply_castSucc, h]
       rfl
+  -- `B''` is `B₀` read at `x = c p₀`; `orientationAt` has point-dependent type, hence `eq_of_heq`.
   have hO (o' : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
       o'.orientationAt (c p₀) = o'.orientationAt (x : M) := eq_of_heq (by rw [hcx])
-  -- `B''` is `B₀` read in the tangent space at `x = c p₀`.
   rw [boundaryOrientation_spec o x hw b B'' hB'',
     show B''.orientation = -((-1 : ℝˣ) ^ n • B'.orientation) from hor]
-  refine (neg_neg_one_pow_smul_eq_iff (V := TangentSpace (𝓡∂ (n + 1)) (x : M)) _ _).trans ?_
-  split_ifs <;> simp only [orientationAt_neg, hO] <;> exact Iff.rfl
+  refine (neg_neg_one_pow_smul_eq_iff (E := TangentSpace (𝓡∂ (n + 1)) (x : M)) _ _).trans ?_
+  split_ifs with hn <;> simp only [orientationAt_neg, hO, hn, ↓reduceIte] <;> exact Iff.rfl
 
 /-- Orientation preservation by a collar is constant along each depth segment `{x} × [0, 1)`. -/
 private theorem isOrientationPreservingAt_iff_zero (hk : 1 ≤ k)
@@ -298,15 +273,25 @@ private theorem isOrientationPreservingAt_iff_zero (hk : 1 ≤ k)
     ⟨rfl, trivial⟩ ⟨rfl, trivial⟩
 
 include hk in
+/-- **A collar carries the product orientation to `(-1) ^ (n + 1) o`.** For an orientation `o` of
+`M`, a collar `c : ∂M × [0, 1) → M` preserves orientations from the product of the induced
+boundary orientation and the standard orientation of `[0, 1)` to `o` if `n` is odd and to `-o`
+if `n` is even. -/
+theorem isOrientationPreservingAt_boundaryOrientation_prod_sign
+    (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
+    IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation)
+      (if Even n then -o else o) c p :=
+  (c.isOrientationPreservingAt_iff_zero o hk _ p).2 (c.isOrientationPreservingAt_zero o hk p.1)
+
+include hk in
 /-- **A collar preserves orientations in odd boundary dimension.** For an orientation `o` of `M`
 and `n` odd, a collar `c : ∂M × [0, 1) → M` preserves orientations from the product of the
 induced boundary orientation and the standard orientation of `[0, 1)` to `o`. -/
 theorem isOrientationPreservingAt_boundaryOrientation_prod (hn : Odd n)
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation) o c p := by
-  have h := c.isOrientationPreservingAt_zero o hk p.1
-  simp only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte] at h
-  exact (c.isOrientationPreservingAt_iff_zero o hk o p).2 h
+  simpa only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte] using
+    c.isOrientationPreservingAt_boundaryOrientation_prod_sign hk o p
 
 include hk in
 /-- **A collar reverses orientations in even boundary dimension.** For an orientation `o` of `M`
@@ -315,10 +300,9 @@ induced boundary orientation and the standard orientation of `[0, 1)` to `o`. -/
 theorem isOrientationReversingAt_boundaryOrientation_prod (hn : Even n)
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationReversingAt ((boundaryOrientation o).prod normalIioOrientation) o c p := by
-  have h := c.isOrientationPreservingAt_zero o hk p.1
+  have h := c.isOrientationPreservingAt_boundaryOrientation_prod_sign hk o p
   simp only [hn, ↓reduceIte] at h
-  exact (isOrientationPreservingAt_neg_right _ _ _ _).1
-    ((c.isOrientationPreservingAt_iff_zero o hk (-o) p).2 h)
+  exact (isOrientationPreservingAt_neg_right _ _ _ _).1 h
 
 end SmoothCollar
 
