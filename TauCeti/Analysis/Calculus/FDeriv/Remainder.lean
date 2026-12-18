@@ -314,6 +314,29 @@ section LipschitzDerivative
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {g : E → F} {L : ℝ≥0}
 
+/-- If the derivative differs from its value at the centre by at most `M` times the
+distance to the centre throughout a closed ball, the affine remainder is bounded by
+`M` times the square of that distance. -/
+theorem TauCeti.norm_sub_sub_fderiv_le_mul_norm_sub_sq {c x : E} {r M : ℝ}
+    (hg : ∀ y ∈ closedBall c r, DifferentiableAt ℝ g y)
+    (hD : ∀ y ∈ closedBall c r, ‖fderiv ℝ g y - fderiv ℝ g c‖ ≤ M * ‖y - c‖)
+    (hx : x ∈ closedBall c r) :
+    ‖g x - g c - fderiv ℝ g c (x - c)‖ ≤ M * ‖x - c‖ ^ 2 := by
+  by_cases hxc : x = c
+  · simp [hxc]
+  have hM := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hD x hx))
+    (norm_pos_iff.mpr (sub_ne_zero.mpr hxc))
+  have hsub : closedBall c ‖x - c‖ ⊆ closedBall c r :=
+    closedBall_subset_closedBall (by simpa only [mem_closedBall, dist_eq_norm] using hx)
+  have hbound (y : E) (hy : y ∈ closedBall c ‖x - c‖) :
+      ‖fderiv ℝ g y - fderiv ℝ g c‖ ≤ M * ‖x - c‖ :=
+    (hD y (hsub hy)).trans (mul_le_mul_of_nonneg_left (by
+      simpa only [mem_closedBall, dist_eq_norm] using hy) hM)
+  simpa only [pow_two, mul_assoc] using
+    (convex_closedBall c ‖x - c‖).norm_image_sub_le_of_norm_fderiv_le'
+      (fun y hy ↦ hg y (hsub hy)) hbound (mem_closedBall_self (norm_nonneg _))
+      (mem_closedBall.mpr (dist_eq_norm x c).le)
+
 /-- **First-order Taylor bound for a Hölder derivative.** If `g` has derivative `g'` within `s`
 and `g'` is `α`-Hölder with constant `H` on `s`, then for a segment from `x` to `x + w` contained
 in `s`, the error of the linear approximation is at most `H ‖w‖^(1 + α)`. -/
