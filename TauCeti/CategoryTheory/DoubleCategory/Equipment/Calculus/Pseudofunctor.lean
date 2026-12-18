@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Fiber
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Functor
+public import TauCeti.CategoryTheory.Iso.HEq
 public import TauCeti.CategoryTheory.FiberedCategory.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 
@@ -65,30 +65,200 @@ theorem extendPseudofunctor_obj (p : LocallyDiscrete (D × D)) :
 theorem restrictPseudofunctor_map_toFunctor {p q : LocallyDiscrete (D × D)ᵒᵖ}
     (f : p ⟶ q) :
     (restrictPseudofunctor.map f).toFunctor = restrictFunctor f.as.unop.1 f.as.unop.2 := by
-  unfold restrictPseudofunctor
-  -- The equivalences have fiber endpoints; matching transport reduces the fiber pseudofunctor.
-  erw [Pseudofunctor.transport_map_toFunctor]
-  simp only [Pseudofunctor.transport.equivalence]
-  erw [fiberEquivLooseHom_inverse, fiberEquivLooseHom_functor]
-  refine Functor.hext (fun n ↦ ?_) (fun n n' α ↦ ?_)
-  · exact fiberToLooseHom_obj_mk (restrict f.as.unop.1 n f.as.unop.2)
-  · erw [Functor.comp_map, Functor.comp_map, looseHomToFiber_map,
-      srcTgtCleavage_pullback_map]
-    exact (fiberToLooseHom_map_heq _).trans (by rfl)
+  have h := looseHomToFiber_comp_pullback_comp_fiberToLooseHom f.as.unop.1 f.as.unop.2
+  rw [← fiberEquivLooseHom_inverse, ← fiberEquivLooseHom_functor] at h
+  -- Transport's map is this conjugation; the cleavage pseudofunctor's map is its pullback.
+  exact h
 
 /-- The transported pushforward functor is extension along the two tight frames. -/
 @[simp]
 theorem extendPseudofunctor_map_toFunctor {p q : LocallyDiscrete (D × D)} (f : p ⟶ q) :
     (extendPseudofunctor.map f).toFunctor = extendFunctor f.as.1 f.as.2 := by
-  unfold extendPseudofunctor
-  -- The equivalences have fiber endpoints; matching transport reduces the fiber pseudofunctor.
-  erw [Pseudofunctor.transport_map_toFunctor]
+  have h := looseHomToFiber_comp_pushforward_comp_fiberToLooseHom f.as.1 f.as.2
+  rw [← fiberEquivLooseHom_inverse, ← fiberEquivLooseHom_functor] at h
+  -- Transport's map is this conjugation; the cocleavage pseudofunctor's map is its pushforward.
+  exact h
+
+/-- Composition in the restriction pseudofunctor is the canonical restriction comparison,
+with its endpoints transported by the arrow-functor identifications. -/
+@[simp]
+theorem restrictPseudofunctor_mapComp_hom_app {p q r : LocallyDiscrete (D × D)ᵒᵖ}
+    (f : p ⟶ q) (g : q ⟶ r) (n : LooseHom p.as.unop.1 p.as.unop.2) :
+    (restrictPseudofunctor.mapComp f g).hom.toNatTrans.app n =
+      eqToHom (by simp; rfl) ≫
+        (restrictCompIso g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2).hom ≫
+          eqToHom (by simp; rfl) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  unfold restrictPseudofunctor
+  -- The flexible transport formula reduces the fiber categories when matching its equivalences.
+  erw [← Pseudofunctor.mapComp'_eq_mapComp,
+    Pseudofunctor.transport_mapComp'_hom_toNatTrans_app]
   simp only [Pseudofunctor.transport.equivalence]
-  erw [fiberEquivLooseHom_inverse, fiberEquivLooseHom_functor]
-  refine Functor.hext (fun m ↦ ?_) (fun m m' α ↦ ?_)
-  · exact fiberToLooseHom_obj_mk (extend f.as.1 m f.as.2)
-  · erw [Functor.comp_map, Functor.comp_map, looseHomToFiber_map,
-      srcTgtCocleavage_pushforward_map]
-    exact (fiberToLooseHom_map_heq _).trans (by rfl)
+  -- The middle unit contributes only endpoint transport, which does not change the cell.
+  erw [fiberEquivLooseHom_unit_app]
+  erw [Functor.map_comp, eqToHom_map, eqToHom_map]
+  refine (comp_eqToHom_heq _ _).trans ?_
+  refine (Functor.hcongr_hom (fiberEquivLooseHom_functor _ _) _).trans ?_
+  refine (fiberToLooseHom_map_heq _).trans ?_
+  -- On canonical fiber objects, project the chosen comparison to its underlying globular cell.
+  erw [fiberEquivLooseHom_inverse,
+    Functor.Cleavage.pseudofunctor_mapComp'_hom_toNatTrans_app]
+  have h := congrArg (fun i ↦ i.hom)
+    (srcTgtCleavage_pullbackComp_app g.as.unop.1 f.as.unop.1 n
+      g.as.unop.2 f.as.unop.2)
+  simp only [Iso.app_hom, Functor.mapIso_hom, GlobularIso.toIso_hom, looseHomToFiber_map] at h
+  exact congr_arg_heq (fun φ ↦ φ.val.cell) h
+
+/-- The inverse restriction composition comparison, with endpoints transported. -/
+@[simp]
+theorem restrictPseudofunctor_mapComp_inv_app {p q r : LocallyDiscrete (D × D)ᵒᵖ}
+    (f : p ⟶ q) (g : q ⟶ r) (n : LooseHom p.as.unop.1 p.as.unop.2) :
+    (restrictPseudofunctor.mapComp f g).inv.toNatTrans.app n =
+      eqToHom (by simp; rfl) ≫
+        (restrictCompIso g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2).inv ≫
+          eqToHom (by simp; rfl) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  simp only [← GlobularIso.toIso_inv]
+  refine Iso.inv_heq_of_hom_heq
+    (i := ()) (j := ()) (D := fun _ : Unit ↦ LooseHom r.as.unop.1 r.as.unop.2)
+    ((Cat.Hom.toNatIso (restrictPseudofunctor.mapComp f g)).app n)
+    (restrictCompIso g.as.unop.1 f.as.unop.1 n g.as.unop.2 f.as.unop.2).toIso rfl
+    (heq_of_eq (by simp)) (heq_of_eq (by simp; rfl)) ?_
+  have h := (conj_eqToHom_iff_heq' _ _ _ _).mp
+    (restrictPseudofunctor_mapComp_hom_app f g n)
+  simp only [GlobularIso.toIso_hom]
+  exact h
+
+/-- Composition in the extension pseudofunctor is the canonical extension comparison,
+with its endpoints transported by the arrow-functor identifications. -/
+@[simp]
+theorem extendPseudofunctor_mapComp_hom_app {p q r : LocallyDiscrete (D × D)}
+    (f : p ⟶ q) (g : q ⟶ r) (n : LooseHom p.as.1 p.as.2) :
+    (extendPseudofunctor.mapComp f g).hom.toNatTrans.app n =
+      eqToHom (by simp; rfl) ≫
+        (extendCompIso f.as.1 g.as.1 n f.as.2 g.as.2).hom ≫
+          eqToHom (by simp; rfl) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  unfold extendPseudofunctor
+  -- The flexible transport formula reduces the fiber categories when matching its equivalences.
+  erw [← Pseudofunctor.mapComp'_eq_mapComp,
+    Pseudofunctor.transport_mapComp'_hom_toNatTrans_app]
+  simp only [Pseudofunctor.transport.equivalence]
+  -- The middle unit contributes only endpoint transport, which does not change the cell.
+  erw [fiberEquivLooseHom_unit_app]
+  erw [Functor.map_comp, eqToHom_map, eqToHom_map]
+  refine (comp_eqToHom_heq _ _).trans ?_
+  refine (Functor.hcongr_hom (fiberEquivLooseHom_functor _ _) _).trans ?_
+  refine (fiberToLooseHom_map_heq _).trans ?_
+  -- On canonical fiber objects, project the chosen comparison to its underlying globular cell.
+  erw [fiberEquivLooseHom_inverse,
+    Functor.Cocleavage.pseudofunctor_mapComp'_hom_toNatTrans_app]
+  have h := congrArg (fun i ↦ i.hom)
+    (srcTgtCocleavage_pushforwardComp_app f.as.1 g.as.1 n
+      f.as.2 g.as.2)
+  simp only [Iso.app_hom, Functor.mapIso_hom, GlobularIso.toIso_hom, looseHomToFiber_map] at h
+  exact congr_arg_heq (fun φ ↦ φ.val.cell) h
+
+/-- The inverse extension composition comparison, with endpoints transported. -/
+@[simp]
+theorem extendPseudofunctor_mapComp_inv_app {p q r : LocallyDiscrete (D × D)}
+    (f : p ⟶ q) (g : q ⟶ r) (n : LooseHom p.as.1 p.as.2) :
+    (extendPseudofunctor.mapComp f g).inv.toNatTrans.app n =
+      eqToHom (by simp; rfl) ≫
+        (extendCompIso f.as.1 g.as.1 n f.as.2 g.as.2).inv ≫
+          eqToHom (by simp; rfl) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  simp only [← GlobularIso.toIso_inv]
+  refine Iso.inv_heq_of_hom_heq
+    (i := ()) (j := ()) (D := fun _ : Unit ↦ LooseHom r.as.1 r.as.2)
+    ((Cat.Hom.toNatIso (extendPseudofunctor.mapComp f g)).app n)
+    (extendCompIso f.as.1 g.as.1 n f.as.2 g.as.2).toIso rfl
+    (heq_of_eq (by simp)) (heq_of_eq (by simp; rfl)) ?_
+  have h := (conj_eqToHom_iff_heq' _ _ _ _).mp
+    (extendPseudofunctor_mapComp_hom_app f g n)
+  simp only [GlobularIso.toIso_hom]
+  exact h
+
+/-- The restriction unit comparison is the canonical identity-restriction comparison. -/
+@[simp]
+theorem restrictPseudofunctor_mapId_hom_app (p : LocallyDiscrete (D × D)ᵒᵖ)
+    (n : LooseHom p.as.unop.1 p.as.unop.2) :
+    (restrictPseudofunctor.mapId p).hom.toNatTrans.app n =
+      eqToHom (by simp) ≫
+        (restrictFunctorIdIso p.as.unop.1 p.as.unop.2).hom.app n ≫
+          eqToHom (by rfl) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  unfold restrictPseudofunctor
+  -- As for composition, the transport formula needs the concrete fiber categories.
+  erw [Pseudofunctor.transport_mapId_hom_toNatTrans_app]
+  simp only [Pseudofunctor.transport.equivalence]
+  erw [fiberEquivLooseHom_counit_app]
+  refine (comp_eqToHom_heq _ _).trans ?_
+  refine (Functor.hcongr_hom (fiberEquivLooseHom_functor _ _) _).trans ?_
+  refine (fiberToLooseHom_map_heq _).trans ?_
+  -- On canonical fiber objects, project the chosen comparison to its underlying globular cell.
+  erw [fiberEquivLooseHom_inverse, Functor.Cleavage.pseudofunctor_mapId]
+  have h := congrArg (fun i ↦ i.hom)
+    (srcTgtCleavage_pullbackId_app p.as.unop.1 p.as.unop.2 n)
+  simp only [Iso.app_hom, Functor.mapIso_hom, looseHomToFiber_map] at h
+  exact congr_arg_heq (fun φ ↦ φ.val.cell) h
+
+/-- The extension unit comparison is inverse to the identity-extension comparison. -/
+@[simp]
+theorem extendPseudofunctor_mapId_hom_app (p : LocallyDiscrete (D × D))
+    (n : LooseHom p.as.1 p.as.2) :
+    (extendPseudofunctor.mapId p).hom.toNatTrans.app n =
+      eqToHom (by simp) ≫
+        (extendFunctorIdIso p.as.1 p.as.2).inv.app n ≫
+          eqToHom (by rfl) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  unfold extendPseudofunctor
+  -- As for composition, the transport formula needs the concrete fiber categories.
+  erw [Pseudofunctor.transport_mapId_hom_toNatTrans_app]
+  simp only [Pseudofunctor.transport.equivalence]
+  erw [fiberEquivLooseHom_counit_app]
+  refine (comp_eqToHom_heq _ _).trans ?_
+  refine (Functor.hcongr_hom (fiberEquivLooseHom_functor _ _) _).trans ?_
+  refine (fiberToLooseHom_map_heq _).trans ?_
+  -- On canonical fiber objects, project the chosen comparison to its underlying globular cell.
+  erw [fiberEquivLooseHom_inverse, Functor.Cocleavage.pseudofunctor_mapId]
+  have h := congrArg (fun i ↦ i.hom)
+    (srcTgtCocleavage_pushforwardId_app p.as.1 p.as.2 n)
+  simp only [Iso.app_hom, Iso.symm_hom, Functor.mapIso_inv, Iso.app_inv, looseHomToFiber_map] at h
+  exact congr_arg_heq (fun φ ↦ φ.val.cell) h
+
+/-- The inverse restriction unit comparison is the inverse identity-restriction comparison. -/
+@[simp]
+theorem restrictPseudofunctor_mapId_inv_app (p : LocallyDiscrete (D × D)ᵒᵖ)
+    (n : LooseHom p.as.unop.1 p.as.unop.2) :
+    (restrictPseudofunctor.mapId p).inv.toNatTrans.app n =
+      eqToHom (by rfl) ≫
+        (restrictFunctorIdIso p.as.unop.1 p.as.unop.2).inv.app n ≫
+          eqToHom (by simp) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  refine Iso.inv_heq_of_hom_heq (i := ()) (j := ())
+    (D := fun _ : Unit ↦ LooseHom p.as.unop.1 p.as.unop.2)
+    ((Cat.Hom.toNatIso (restrictPseudofunctor.mapId p)).app n)
+    ((restrictFunctorIdIso p.as.unop.1 p.as.unop.2).app n) rfl
+    (heq_of_eq (by simp)) (heq_of_eq (by rfl)) ?_
+  simp only [Iso.app_hom]
+  exact (conj_eqToHom_iff_heq' _ _ _ _).mp (restrictPseudofunctor_mapId_hom_app p n)
+
+/-- The inverse extension unit comparison is the identity-extension comparison. -/
+@[simp]
+theorem extendPseudofunctor_mapId_inv_app (p : LocallyDiscrete (D × D))
+    (n : LooseHom p.as.1 p.as.2) :
+    (extendPseudofunctor.mapId p).inv.toNatTrans.app n =
+      eqToHom (by rfl) ≫
+        (extendFunctorIdIso p.as.1 p.as.2).hom.app n ≫
+          eqToHom (by simp) := by
+  apply (conj_eqToHom_iff_heq' _ _ _ _).mpr
+  refine Iso.inv_heq_of_hom_heq (i := ()) (j := ())
+    (D := fun _ : Unit ↦ LooseHom p.as.1 p.as.2)
+    ((Cat.Hom.toNatIso (extendPseudofunctor.mapId p)).app n)
+    ((extendFunctorIdIso p.as.1 p.as.2).app n).symm rfl
+    (heq_of_eq (by simp)) (heq_of_eq (by rfl)) ?_
+  simp only [Iso.symm_hom, Iso.app_inv]
+  exact (conj_eqToHom_iff_heq' _ _ _ _).mp (extendPseudofunctor_mapId_hom_app p n)
 
 end TauCeti.IsEquipment

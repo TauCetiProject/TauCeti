@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Functor
 public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 
 /-!
@@ -144,6 +145,51 @@ theorem srcTgtCocleavage_pushforward_map {a b c d : D} (f : a ⟶ c) (g : b ⟶ 
   exact ((mk_comp_mk_eq_mk_iff (Category.id_comp f) (Category.id_comp g)).mpr rfl).trans
     ((mk_comp_mk_eq_mk_iff (Category.comp_id f) (Category.comp_id g)).mpr
       (extendCell_vcomp_extendMap f g α)).symm
+
+/-- Conjugating the chosen pullback by the fiber equivalence gives restriction. -/
+theorem looseHomToFiber_comp_pullback_comp_fiberToLooseHom {a b c d : D}
+    (f : a ⟶ c) (g : b ⟶ d) :
+    looseHomToFiber c d ⋙ srcTgtCleavage.pullback (CategoryTheory.Prod.mkHom f g) ⋙
+        fiberToLooseHom a b = restrictFunctor f g := by
+  have h : looseHomToFiber c d ⋙ srcTgtCleavage.pullback (CategoryTheory.Prod.mkHom f g) =
+      restrictFunctor f g ⋙ looseHomToFiber a b :=
+    Functor.hext (fun _ ↦ rfl) (fun _ _ α ↦ heq_of_eq (srcTgtCleavage_pullback_map f g α))
+  have hc := congrArg (fun F ↦ F ⋙ fiberToLooseHom a b) h
+  simpa only [Functor.assoc, looseHomToFiber_comp_fiberToLooseHom, Functor.comp_id] using hc
+
+/-- Conjugating the chosen pushforward by the fiber equivalence gives extension. -/
+theorem looseHomToFiber_comp_pushforward_comp_fiberToLooseHom {a b c d : D}
+    (f : a ⟶ c) (g : b ⟶ d) :
+    looseHomToFiber a b ⋙ srcTgtCocleavage.pushforward (CategoryTheory.Prod.mkHom f g) ⋙
+        fiberToLooseHom c d = extendFunctor f g := by
+  have h : looseHomToFiber a b ⋙ srcTgtCocleavage.pushforward (CategoryTheory.Prod.mkHom f g) =
+      extendFunctor f g ⋙ looseHomToFiber c d :=
+    Functor.hext (fun _ ↦ rfl) (fun _ _ α ↦ heq_of_eq (srcTgtCocleavage_pushforward_map f g α))
+  have hc := congrArg (fun F ↦ F ⋙ fiberToLooseHom c d) h
+  simpa only [Functor.assoc, looseHomToFiber_comp_fiberToLooseHom, Functor.comp_id] using hc
+
+/-- Pullback along identity frames agrees with the restriction identity comparison. -/
+@[simp]
+theorem srcTgtCleavage_pullbackId_app (a b : D) (n : LooseHom a b) :
+    (srcTgtCleavage.pullbackId (a, b)).app ((looseHomToFiber a b).obj n) =
+      (looseHomToFiber a b).mapIso ((restrictFunctorIdIso a b).app n) := by
+  apply Iso.ext
+  apply Functor.Fiber.hom_ext
+  rw [Iso.app_hom, Functor.Cleavage.fiberInclusion_map_pullbackId_hom_app]
+  simp only [Functor.mapIso_hom, Iso.app_hom, restrictFunctorIdIso_hom_app]
+  exact srcTgtCleavage_hom (𝟙 a) (𝟙 b) n
+
+/-- Pushforward along identity frames agrees with the inverse extension identity comparison. -/
+@[simp]
+theorem srcTgtCocleavage_pushforwardId_app (a b : D) (m : LooseHom a b) :
+    (srcTgtCocleavage.pushforwardId (a, b)).app ((looseHomToFiber a b).obj m) =
+      ((looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).app m)).symm := by
+  apply Iso.ext
+  apply (Iso.inv_eq_inv _ _).mp
+  apply Functor.Fiber.hom_ext
+  rw [Iso.app_inv, Functor.Cocleavage.fiberInclusion_map_pushforwardId_inv_app]
+  simp only [Iso.symm_inv, Functor.mapIso_hom, Iso.app_hom, extendFunctorIdIso_hom_app]
+  exact srcTgtCocleavage_hom (𝟙 a) (𝟙 b) m
 
 /-- The composition comparison of the restriction cleavage is the canonical comparison
 between composite and iterated restriction. -/

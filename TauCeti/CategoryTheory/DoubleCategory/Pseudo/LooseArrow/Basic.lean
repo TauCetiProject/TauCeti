@@ -1444,6 +1444,29 @@ theorem fiberEquivLooseHom_functor (a b : D) :
 theorem fiberEquivLooseHom_inverse (a b : D) :
     (fiberEquivLooseHom a b).inverse = looseHomToFiber a b := (rfl)
 
+/-- The counit of the fiber equivalence is transport along its strict inverse equation. -/
+@[simp]
+theorem fiberEquivLooseHom_counit_app (a b : D) (m : LooseHom a b) :
+    (fiberEquivLooseHom a b).counit.app m =
+      eqToHom (by
+        rw [fiberEquivLooseHom_inverse, fiberEquivLooseHom_functor]
+        exact Functor.congr_obj (looseHomToFiber_comp_fiberToLooseHom a b) m) := by
+  simp [fiberEquivLooseHom, CategoryTheory.Equivalence.mk]
+
+/-- The unit of the fiber equivalence is transport along its strict inverse equation. -/
+@[simp]
+theorem fiberEquivLooseHom_unit_app (a b : D)
+    (X : Functor.Fiber (PseudoDoubleCategory.srcTgt.{u, v, w, x} D) (a, b)) :
+    (fiberEquivLooseHom a b).unit.app X =
+      eqToHom (by
+        rw [fiberEquivLooseHom_inverse, fiberEquivLooseHom_functor]
+        exact Functor.congr_obj (fiberToLooseHom_comp_looseHomToFiber a b).symm X) := by
+  apply (fiberEquivLooseHom a b).functor.map_injective
+  rw [← cancel_mono ((fiberEquivLooseHom a b).counit.app _)]
+  exact ((fiberEquivLooseHom a b).functor_unit_comp X).trans (by
+    simp only [fiberEquivLooseHom_counit_app, eqToHom_map, eqToHom_trans, eqToHom_refl,
+      Functor.id_obj])
+
 end Fiber
 
 
