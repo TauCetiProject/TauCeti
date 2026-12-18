@@ -179,7 +179,7 @@ private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] 
       (Equiv.prodAssoc _ _ _).symm
   have he (a : Additive (LineBundleClass X)) (c : Fin (n + 1) → ℤ) :
       e (a, c) = ((a, c ∘ Fin.castSucc), c (Fin.last n)) := by
-    simp [e, Function.comp_def, Fin.init]
+    ext <;> simp [e, Fin.init]
   have hcomp : ⇑(T.snoc (Y.fromSpecResidueField p).ker).picardHom =
       ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ e := by
     ext ⟨a, c⟩; apply Additive.toMul.injective
@@ -263,9 +263,9 @@ theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : Blowup
 section Intersection
 
 private theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
-    (h : @CategoryTheory.over _ _ X S hY =
-      @CategoryTheory.over _ _ X S hX) : hX = hY :=
-  OverClass.ext h.symm
+    (h : (nil (X := X)).toBase ≫ @CategoryTheory.over _ _ X S hX =
+      @CategoryTheory.over _ _ X S hY) : hX = hY :=
+  OverClass.ext (by simpa [toBase_nil] using h)
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
@@ -297,7 +297,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
   induction hT with
   | nil =>
     intro hY h
-    have hOver : hX = hY := over_eq_of_nil (by simpa [toBase_nil] using h.comp_over.symm)
+    have hOver : hX = hY := over_eq_of_nil h.comp_over
     subst hOver; simp
   | @snoc n Y T hT p hp hreg hdim ih =>
     intro _ h
@@ -376,7 +376,7 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
   induction hT with
   | nil =>
     intro hY h
-    have hOver : hX = hY := over_eq_of_nil (by simpa [toBase_nil] using h.comp_over.symm)
+    have hOver : hX = hY := over_eq_of_nil h.comp_over
     subst hOver; infer_instance
   | @snoc n Y T hT p hp hreg hdim ih =>
     intro hY h
@@ -406,7 +406,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
   induction hT with
   | nil =>
     intro hY h
-    have hOver : hX = hY := over_eq_of_nil (by simpa [toBase_nil] using h.comp_over.symm)
+    have hOver : hX = hY := over_eq_of_nil h.comp_over
     subst hOver
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]

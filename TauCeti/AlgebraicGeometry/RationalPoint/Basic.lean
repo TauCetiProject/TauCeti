@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.ResidueDegree
-import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Rational points of a scheme over a base
