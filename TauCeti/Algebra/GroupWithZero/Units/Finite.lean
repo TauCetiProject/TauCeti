@@ -25,7 +25,7 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
 ## Main results
 
 * `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`.
-* `TauCeti.pow_bijective_of_coprime`: in a group with zero, `x ↦ x ^ n` is bijective when
+* `TauCeti.pow_left_bijective_of_coprime`: in a group with zero, `x ↦ x ^ n` is bijective when
   `n ≠ 0` and `(Nat.card G₀ - 1).Coprime n`.
 * `TauCeti.pow_three_bijective_of_card_mod_three_eq_two`: cubing is bijective when
   `Nat.card G₀ ≡ 2 (mod 3)`.
@@ -55,7 +55,7 @@ theorem pow_natCard {G₀ : Type*} [GroupWithZero G₀] [Finite G₀] (a : G₀)
 /-- In a group with zero `G₀`, for instance a finite field, `x ↦ x ^ n` is bijective when
 `n ≠ 0` is coprime to `Nat.card G₀ - 1`, the order of the unit group if `G₀` is finite. If `G₀`
 is infinite, then `Nat.card G₀ = 0` and the coprimality forces `n = 1`. -/
-theorem pow_bijective_of_coprime {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} (hn0 : n ≠ 0)
+theorem pow_left_bijective_of_coprime {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} (hn0 : n ≠ 0)
     (hn : (Nat.card G₀ - 1).Coprime n) : Function.Bijective (fun x : G₀ ↦ x ^ n) := by
   rcases finite_or_infinite G₀ with hfin | hinf
   swap
@@ -82,7 +82,7 @@ theorem pow_bijective_of_coprime {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} (
 cubing is a bijection. -/
 theorem pow_three_bijective_of_card_mod_three_eq_two {G₀ : Type*} [GroupWithZero G₀]
     (hq : Nat.card G₀ % 3 = 2) : Function.Bijective (fun x : G₀ ↦ x ^ 3) := by
-  refine pow_bijective_of_coprime three_ne_zero ?_
+  refine pow_left_bijective_of_coprime three_ne_zero ?_
   rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_three]
   omega
 
