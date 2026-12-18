@@ -180,15 +180,8 @@ theorem loopPoint_cocharacter_mul (ψ ψ' : M →* Multiplicative ℤ) :
 
 /-- The loop of the trivial cocharacter is `1`. -/
 @[simp]
-theorem loopPoint_cocharacter_one : loopPoint R (π.cocharacter 1) = 1 := by
-  rw [loopPoint, pointsHom_cocharacter]
-  -- The trivial cocharacter of `D(M)` sends every point of `𝔾ₘ` to the identity of `D(M)`.
-  have h1 (f : WithConv (MonoidAlgebra k (Multiplicative ℤ) →ₐ[k] R⸨X⸩)) :
-      DiagonalizableGroup.cocharPoints (1 : M →* Multiplicative ℤ) f = 1 :=
-    DiagonalizableGroup.pointsMulEquiv.injective <| MonoidHom.ext fun m ↦ by
-      rw [DiagonalizableGroup.pointsMulEquiv_cocharPoints, MonoidHom.one_apply, toAdd_one,
-        zpow_zero, map_one DiagonalizableGroup.pointsMulEquiv, MonoidHom.one_apply]
-  rw [h1, map_one]
+theorem loopPoint_cocharacter_one : loopPoint R (π.cocharacter 1) = 1 :=
+  pointsHom_cocharacter_one π _
 
 /-- The homomorphism `ψ ↦ t^(π ∘ ψ)` from the cocharacters of the diagonalizable group `D(M)` to
 the loops `G(R⸨t⸩)`, where `π` presents a group morphism `D(M) → G`. -/
@@ -226,8 +219,8 @@ theorem pointsMulEquiv_loopPoint (ψ : M →* Multiplicative ℤ) (m : M) :
     pointsMulEquiv (loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ)) m =
       LaurentSeries.unitX ^ pairing m ψ := by
   rw [loopPoint, BialgHom.pointsHom_cocharacter, BialgHom.mapDomain_id, MonoidHom.id_apply,
-    pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply, zpowersHom_apply, toAdd_ofAdd,
-    zpow_one, pairing_def]
+    pointsMulEquiv_cocharPoints]
+  simp [pairing_def]
 
 /-- Over a nontrivial ring `R`, the loop `t^ψ` of `D(M)` determines the cocharacter `ψ`. -/
 theorem loopPoint_injective [Nontrivial R] :
