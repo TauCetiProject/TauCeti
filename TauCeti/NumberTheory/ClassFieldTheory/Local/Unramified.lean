@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Cyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.UnitsLayer
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Finite unramified local reciprocity
@@ -53,6 +54,10 @@ Artin map, hence all of `G_K^ab`; the unramified coordinate recovers `n` from su
   Artin symbol of a uniformizer is an arithmetic Frobenius lift.
 * `TauCeti.ClassFieldTheory.map_artinMap_unitFiltration_zero`: the Artin symbols of the units of
   `𝒪[K]` are exactly the image of inertia in `G_K^ab`.
+* `ContinuousMonoidHom.map_unitFiltration_zero_comp_artinMap`: a continuous abelian character
+  takes the same values on inertia as its Artin pullback takes on the units.
+* `ContinuousMonoidHom.finite_map_inertiaSubgroup_iff`: finite image on inertia is equivalent to
+  the Artin pullback being trivial on an open subgroup of the units.
 
 ## References
 
@@ -506,3 +511,41 @@ theorem map_artinMap_unitFiltration_zero :
     exact ⟨u, hu, by simp [hz]⟩
 
 end TauCeti.ClassFieldTheory
+
+open TauCeti TauCeti.ClassFieldTheory
+
+namespace ContinuousMonoidHom
+
+variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K]
+
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] [T1Space A]
+  (ρ : Field.absoluteGaloisGroup K →ₜ* A)
+
+/-- A continuous abelian character takes the same values on inertia as its local Artin
+pullback takes on the units. -/
+theorem map_unitFiltration_zero_comp_artinMap :
+    (unitFiltration K 0).map ((TopologicalAbelianization.lift ρ).toMonoidHom.comp (artinMap K)) =
+      (inertiaSubgroup K).map ρ.toMonoidHom := by
+  rw [← Subgroup.map_map, map_artinMap_unitFiltration_zero, Subgroup.map_map]
+  exact congrArg (fun f ↦ (inertiaSubgroup K).map f) (TopologicalAbelianization.coe_lift_comp_mk' ρ)
+
+/-- A continuous abelian character has finite image on inertia exactly when its pullback
+by local reciprocity is trivial on an open subgroup of the units. -/
+theorem finite_map_inertiaSubgroup_iff :
+    ((inertiaSubgroup K).map ρ.toMonoidHom : Set A).Finite ↔
+      ∃ U : OpenSubgroup (unitFiltration K 0),
+        ∀ u ∈ U, TopologicalAbelianization.lift ρ (artinMap K u.val) = 1 := by
+  let f := ((TopologicalAbelianization.lift ρ).toMonoidHom.comp (artinMap K)).comp
+    (unitFiltration K 0).subtype
+  have hc : Continuous f :=
+    (TopologicalAbelianization.lift ρ).continuous.comp
+      ((continuous_artinMap K).comp continuous_subtypeVal)
+  have he := f.isOpen_ker_iff_finite_range hc
+  rw [← MonoidHom.coe_range, MonoidHom.range_comp, Subgroup.range_subtype,
+    ρ.map_unitFiltration_zero_comp_artinMap] at he
+  refine he.symm.trans ⟨fun ho ↦ ⟨⟨f.ker, ho⟩, fun _ hu ↦ MonoidHom.mem_ker.mp hu⟩, ?_⟩
+  rintro ⟨U, hU⟩
+  exact f.ker.isOpen_of_openSubgroup (U := U) fun u hu ↦ MonoidHom.mem_ker.mpr (hU u hu)
+
+end ContinuousMonoidHom

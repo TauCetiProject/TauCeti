@@ -15,6 +15,10 @@ We use `TauCeti.ElectricalNetwork` and its Laplacian from the electrical network
 A constant reweighting gives an approximation when its factor differs from one by at most
 the tolerance (`isApprox_reweight_const`).
 `TauCeti.SpectralSparsification.IsApprox` compares the Laplacians in Mathlib's Loewner order.
+Since the quadratic form of a Laplacian is the Dirichlet energy, `H` is an `ε`-approximation of
+`N` exactly when every potential has `H`-energy between `1 - ε` and `1 + ε` times its `N`-energy
+(`isApprox_iff_dirichletEnergy`); this is the form in which approximation is applied to cuts and
+effective resistances.
 -/
 
 public section
@@ -54,5 +58,19 @@ theorem isApprox_reweight_const [Fintype V] (N : ElectricalNetwork V) {ε : ℝ}
     exact N.posSemidef_laplacian.smul (by linarith)
   · rw [Matrix.le_iff, ← sub_smul]
     exact N.posSemidef_laplacian.smul (by linarith)
+
+/-- The network `H` is an `ε`-spectral approximation of `N` exactly when every potential has
+`H`-energy between `1 - ε` and `1 + ε` times its `N`-energy. -/
+theorem isApprox_iff_dirichletEnergy [Fintype V] {ε : ℝ} {N H : ElectricalNetwork V} :
+    IsApprox ε N H ↔ ∀ f, (1 - ε) * N.dirichletEnergy f ≤ H.dirichletEnergy f ∧
+      H.dirichletEnergy f ≤ (1 + ε) * N.dirichletEnergy f := by
+  classical
+  have hN := N.posSemidef_laplacian.isHermitian
+  have hH := H.posSemidef_laplacian.isHermitian
+  rw [isApprox_iff, Matrix.le_iff, Matrix.le_iff, Matrix.posSemidef_iff_dotProduct_mulVec,
+    Matrix.posSemidef_iff_dotProduct_mulVec, and_iff_right (hH.sub (hN.smul (.all _))),
+    and_iff_right ((hN.smul (.all _)).sub hH), ← forall_and]
+  refine forall_congr' fun f => ?_
+  simp [Matrix.sub_mulVec, Matrix.smul_mulVec, ElectricalNetwork.dirichletEnergy_eq_dotProduct]
 
 end TauCeti.SpectralSparsification
