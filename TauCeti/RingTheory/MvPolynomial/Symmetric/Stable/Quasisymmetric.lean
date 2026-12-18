@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
-public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.GradedBialgebra
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.GradedBialgebra
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra
 
 /-!
 # The specializations of the symmetric functions as maps to quasisymmetric polynomials
@@ -24,6 +24,11 @@ For each `d` this map is the specialization `Λ_R → R[x_0, …, x_(d-1)]`, `f 
 (`TauCeti.SymmetricFunction.toQuasisymmetricPolynomial_eval_one`). The proof is by uniqueness,
 since the specializations preserve degree and split along the alphabet
 (`TauCeti.SymmetricFunction.toConv_specialization_add`).
+
+Assembled over all `d`, these maps form the algebra map `Λ_R → QSym_R` of
+`AlgHom.toQuasisymmetricFunction` defined by the character `f ↦ f(1)`, and it is the inclusion
+`ι` of the symmetric functions into the quasisymmetric functions
+(`TauCeti.SymmetricFunction.toQuasisymmetricFunction_eval_one`).
 
 ## References
 
@@ -52,5 +57,14 @@ theorem toQuasisymmetricPolynomial_eval_one (d : ℕ) :
   obtain ⟨f, rfl⟩ := mem_summand.mp hx
   rw [specialization_of]
   exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).property).2
+
+/-- **The map to the quasisymmetric functions attached to the character `f ↦ f(1)` of the
+symmetric functions is the inclusion `ι : Λ_R → QSym_R`.** -/
+theorem toQuasisymmetricFunction_eval_one :
+    (eval R (1 : Fin 1 → R)).toQuasisymmetricFunction (isHomogeneous_comul R)
+      (algebraMap_summand_zero_surjective R) = toQuasisymmetricFunction R :=
+  AlgHom.ext fun x => QuasisymmetricFunction.ext_specialization fun d => by
+    rw [AlgHom.specialization_toQuasisymmetricFunction, toQuasisymmetricPolynomial_eval_one,
+      specialization_toQuasisymmetricFunction]
 
 end TauCeti.SymmetricFunction
