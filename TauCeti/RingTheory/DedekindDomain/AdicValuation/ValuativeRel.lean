@@ -310,8 +310,8 @@ theorem isUniformizer_unitsMap_adicCompletionCongr_iff
     TauCeti.IsUniformizer (w.adicCompletion K')
         (Units.map (adicCompletionCongr v w σ hσ).toMonoidHom π) ↔
       TauCeti.IsUniformizer (v.adicCompletion K) π := by
-  simp only [isUniformizer_iff_valued_eq_exp_neg_one, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    RingEquiv.toRingHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_coe, valued_adicCompletionCongr]
+  rw [isUniformizer_iff_valued_eq_exp_neg_one, isUniformizer_iff_valued_eq_exp_neg_one]
+  simp [valued_adicCompletionCongr]
 
 /-- **The fractional ideals of `K_v` in terms of the adic valuation.** In the completion `K_v`
 with finite residue field, `x` lies in the fractional ideal `𝓂 ^ m`, the closed ball of radius

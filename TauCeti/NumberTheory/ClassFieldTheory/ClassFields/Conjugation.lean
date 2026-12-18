@@ -69,23 +69,17 @@ private theorem apply_mem_hilbertClassField_of_mem (ρ : SeparableClosure K ≃+
       ρ (algebraMap K (SeparableClosure K) x) = algebraMap K (SeparableClosure K) (σ x))
     {x : SeparableClosure K} (hx : x ∈ hilbertClassField K) : ρ x ∈ hilbertClassField K := by
   let H := hilbertClassField K
-  -- The image of `H` under `ρ`, an intermediate field over `K` because `σ` is onto.
-  let M : IntermediateField K (SeparableClosure K) :=
-    { H.toSubfield.map (ρ : SeparableClosure K →+* SeparableClosure K) with
-      algebraMap_mem' := fun c ↦
-        ⟨algebraMap K _ (σ.symm c), H.algebraMap_mem _, by
-          rw [RingHom.coe_coe, hρ, RingEquiv.apply_symm_apply]⟩ }
-  let g : H ≃+* M := ρ.restrict H M fun y ↦
-    ⟨fun hy ↦ ⟨y, hy, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ ρ.injective hzy ▸ hz⟩
+  let M : IntermediateField K (SeparableClosure K) := σ.mapIntermediateField ρ hρ H
+  let g : H ≃+* M := σ.mapIntermediateFieldEquiv ρ hρ H
   have hcomp : (algebraMap K M).comp (σ : K →+* K) = (g : H →+* M).comp (algebraMap K H) :=
-    RingHom.ext fun c ↦ Subtype.ext (hρ c).symm
+    RingHom.ext fun c ↦ (σ.mapIntermediateFieldEquiv_algebraMap ρ hρ H c).symm
   have : NumberField M := .of_ringEquiv _ _ g
-  have : IsAbelianGalois K M := IsAbelianGalois.of_equiv_equiv σ g hcomp
+  have : IsAbelianGalois K M := σ.isAbelianGalois_mapIntermediateField ρ hρ H
   have hle := (fieldRange_le_hilbertClassField_iff M.val).2
     ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff σ g hcomp).1
         (isUnramifiedAt_hilbertClassField K),
       IsUnramifiedAtInfinitePlaces.of_equiv_equiv σ g hcomp⟩
-  exact hle ⟨g ⟨x, hx⟩, rfl⟩
+  exact hle ⟨g ⟨x, hx⟩, σ.coe_mapIntermediateFieldEquiv ρ hρ H ⟨x, hx⟩⟩
 
 /-- **The Hilbert class field is stable under automorphisms of `Kˢ` preserving `K`.** If a ring
 automorphism `ρ` of `Kˢ` restricts on `K` to a ring automorphism `σ` of `K`, then `ρ` maps the

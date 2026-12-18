@@ -389,9 +389,7 @@ theorem unitsMap_finiteAdeleEquiv_unitEmbedding (e : K ≃+* L) (x : Kˣ) :
     Units.map (finiteAdeleEquiv K L e).toMonoidHom (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) =
       FiniteAdeleRing.unitEmbedding (𝓞 L) L (Units.map e.toMonoidHom x) := by
   apply Units.ext
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
-    MonoidHom.coe_ofClass, RingHom.coe_coe, FiniteAdeleRing.unitEmbedding_apply,
-    finiteAdeleEquiv_algebraMap]
+  simp [FiniteAdeleRing.unitEmbedding_apply, finiteAdeleEquiv_algebraMap]
 
 variable {K L} in
 /-- **Transport of single-place finite ideles.** If `e : K ≃+* L` carries the `v`-adic valuation
@@ -412,18 +410,14 @@ theorem unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion (e : K ≃+* L)
   refine FiniteAdeleRing.ext L fun w' ↦ ?_
   obtain ⟨v', rfl⟩ :=
     (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).surjective w'
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
-    MonoidHom.coe_ofClass, RingHom.coe_coe]
-  rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v')]
   rcases eq_or_ne v' v with rfl | hne
-  · simp
+  · simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v')]
   · have hne' : HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v' ≠
         HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
       (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).injective.ne hne
-    rw [FiniteAdeleRing.coe_unitsOfAdicCompletion_apply,
-      FiniteAdeleRing.coe_unitsOfAdicCompletion_apply,
+    simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v'),
       FiniteAdeleRing.ofAdicCompletion_apply_of_ne K hne,
-      FiniteAdeleRing.ofAdicCompletion_apply_of_ne L hne', map_one]
+      FiniteAdeleRing.ofAdicCompletion_apply_of_ne L hne']
 
 /-- The ring equivalence of full adele rings induced by a field isomorphism. -/
 noncomputable def adeleEquiv (e : K ≃+* L) : AdeleRing (𝓞 K) K ≃+* AdeleRing (𝓞 L) L :=

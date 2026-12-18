@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import TauCeti.FieldTheory.Galois.Abelian.Equiv
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
-import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
@@ -126,58 +125,6 @@ private theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
     (RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g)).trans hL).trans
     (by rw [hL₀, Group.abelianizationCongr_of])
 
-/-- Pulling a finite abelian Galois extension `L/K` back along `ρ⁻¹` yields a finite abelian Galois
-subextension `L₀ ⊆ AlgebraicClosure K` together with a ring isomorphism `eL : L₀ ≃+* L` compatible
-with `σ` and `ρ`. -/
-private theorem exists_pullback_abelian_layer
-    (σ : K ≃+* K) (ρ : AlgebraicClosure K ≃+* AlgebraicClosure K)
-    (hρ : ∀ x : K, ρ (algebraMap K (AlgebraicClosure K) x) =
-      algebraMap K (AlgebraicClosure K) (σ x))
-    (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L] [IsAbelianGalois K L]
-    (j : L →ₐ[K] AlgebraicClosure K) :
-    ∃ (L₀ : IntermediateField K (AlgebraicClosure K)) (eL : L₀ ≃+* L),
-      NumberField L₀ ∧ IsAbelianGalois K L₀ ∧ FiniteDimensional K L₀ ∧
-      (∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c)) ∧
-      (∀ x : L₀, j (eL x) = ρ x.val) := by
-  have : NumberField L := NumberField.of_module_finite K L
-  have hρ' (c : K) : ρ.symm (algebraMap K (AlgebraicClosure K) c) =
-      algebraMap K (AlgebraicClosure K) (σ.symm c) :=
-    ρ.symm_apply_eq.2 (by rw [hρ, σ.apply_symm_apply])
-  let L₀ : IntermediateField K (AlgebraicClosure K) :=
-    { (j.fieldRange).toSubfield.map (ρ.symm : AlgebraicClosure K →+* AlgebraicClosure K) with
-      algebraMap_mem' := fun c ↦
-        ⟨algebraMap K (AlgebraicClosure K) (σ c), ⟨algebraMap K L (σ c), j.commutes _⟩, by
-          rw [RingHom.coe_coe, hρ', σ.symm_apply_apply]⟩ }
-  let e₁ : L₀ ≃+* j.fieldRange :=
-    ρ.restrict L₀ j.fieldRange fun x ↦ by
-      refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-      · obtain ⟨y, hy, hxy⟩ := hx
-        simpa [← hxy] using hy
-      · exact ⟨ρ x, hx, ρ.symm_apply_apply x⟩
-  let eL : L₀ ≃+* L := e₁.trans (AlgEquiv.ofInjectiveField j).symm.toRingEquiv
-  have hj (x : L₀) : j (eL x) = ρ x.val := by
-    simp only [eL]
-    exact congrArg Subtype.val ((AlgEquiv.ofInjectiveField j).apply_symm_apply (e₁ x))
-  have heL (c : K) : eL (algebraMap K L₀ c) = algebraMap K L (σ c) :=
-    j.injective ((hj (algebraMap K L₀ c)).trans ((hρ c).trans (j.commutes (σ c)).symm))
-  have hNF : NumberField L₀ := NumberField.of_ringEquiv L L₀ eL.symm
-  have hAb : IsAbelianGalois K L₀ :=
-    IsAbelianGalois.of_equiv_equiv σ.symm eL.symm (RingHom.ext fun c ↦ by
-      apply eL.injective
-      simp only [RingHom.comp_apply, RingHom.coe_coe, heL, σ.apply_symm_apply, eL.apply_symm_apply])
-  have hFD : FiniteDimensional K L₀ := Module.Finite.of_restrictScalars_finite ℚ K L₀
-  exact ⟨L₀, eL, hNF, hAb, hFD, heL, hj⟩
-
-/-- On any finite normal layer `L/K` equipped with any topology on `Gal(L/K)^ab`, the composite
-`decompositionRestrict K K L ∘ finiteIdeleArtinMap K` is continuous. -/
-private theorem continuous_decompositionRestrict_comp_finiteIdeleArtinMap
-    (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L] [Normal K L]
-    [TopologicalSpace (Group.Abelianization Gal(L/K))] :
-    Continuous ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) :=
-  ((decompositionRestrict K K L).continuous_of_isOpen_ker
-    (isOpen_ker_decompositionRestrict (K := K) (F := K) (L := L))).comp
-    (continuous_finiteIdeleArtinMap K)
-
 /-- At a finite place `v` unramified in `L₀` whose `σ`-image is unramified in `L`, the two
 restrictions of the Artin map agree on every uniformizer `π` concentrated at `v`. -/
 private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_equiv
@@ -226,6 +173,57 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_
     (isUniformizer_def _).mp hπw, (isUniformizer_def π).mp hπ]
   simp [Group.abelianizationCongr_of]
 
+/-- Layerwise conjugation equivariance of `finiteIdeleArtinMap` for two finite Galois extensions
+`L₀, L` related by a compatible ring equivalence `eL : L₀ ≃+* L`. -/
+private theorem decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq
+    (σ : K ≃+* K) (L₀ L : Type) [Field L₀] [Field L] [Algebra K L₀] [Algebra K L]
+    [NumberField L₀] [NumberField L] [FiniteDimensional K L₀] [FiniteDimensional K L]
+    [IsGalois K L₀] [IsGalois K L]
+    (eL : L₀ ≃+* L) (heL : ∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c))
+    (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
+    decompositionRestrict K K L
+        (finiteIdeleArtinMap K (Units.map (finiteAdeleEquiv K K σ).toMonoidHom a)) =
+      (RingEquiv.algAutCongr σ eL heL).abelianizationCongr
+        (decompositionRestrict K K L₀ (finiteIdeleArtinMap K a)) := by
+  classical
+  let φ₁ := ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)).comp
+    (Units.map (finiteAdeleEquiv K K σ).toMonoidHom)
+  let φ₂ := (RingEquiv.algAutCongr σ eL heL).abelianizationCongr.toMonoidHom.comp
+    ((decompositionRestrict K K L₀).comp (finiteIdeleArtinMap K))
+  let ψ := φ₁ * φ₂⁻¹
+  have hψ (x : (FiniteAdeleRing (𝓞 K) K)ˣ) : x ∈ ψ.ker ↔ φ₁ x = φ₂ x := by
+    simp [ψ, mul_inv_eq_one]
+  have hψ_open : IsOpen (ψ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
+    let _ : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
+    have _ : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
+    let _ : TopologicalSpace (Group.Abelianization Gal(L₀/K)) := ⊥
+    have _ : DiscreteTopology (Group.Abelianization Gal(L₀/K)) := ⟨rfl⟩
+    exact (isOpen_discrete ({1} : Set (Group.Abelianization Gal(L/K)))).preimage <|
+      ((continuous_decompositionRestrict_comp_finiteIdeleArtinMap K L).comp
+        (Continuous.units_map _ (continuous_finiteAdeleEquiv K K σ))).mul
+      ((continuous_of_discreteTopology (α := Group.Abelianization Gal(L₀/K))).comp
+        (continuous_decompositionRestrict_comp_finiteIdeleArtinMap K L₀)).inv
+  have hψ_pos : totallyPositiveUnits ≤ ψ.ker.comap (unitEmbedding (𝓞 K) K) := fun x hx ↦ by
+    have hσx : IsTotallyPositive ((Units.map σ.toMonoidHom x : Kˣ) : K) := by
+      simpa using IsTotallyPositive.map σ.toRingHom (mem_totallyPositiveUnits.mp hx)
+    rw [Subgroup.mem_comap, hψ]
+    simp only [φ₁, φ₂, MonoidHom.comp_apply, unitsMap_finiteAdeleEquiv_unitEmbedding,
+      finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive hσx,
+      finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive (mem_totallyPositiveUnits.mp hx),
+      map_one]
+  have hfin₀ := Filter.eventually_cofinite.mp (eventually_isUnramifiedAt_liesOver K L₀)
+  have hfin₁ := Filter.eventually_cofinite.mp (eventually_isUnramifiedAt_liesOver K L)
+  let S : Finset (HeightOneSpectrum (𝓞 K)) :=
+    hfin₀.toFinset ∪ hfin₁.toFinset.image (equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ)).symm
+  have hψ_top : ψ.ker = ⊤ :=
+    eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer hψ_open hψ_pos S
+      fun v hv π hπ ↦ (hψ _).mpr <|
+        decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_equiv σ L₀ L eL heL v
+          (by simpa using fun h ↦ hv (Finset.mem_union_left _ h))
+          (by simpa using fun h ↦ hv (Finset.mem_union_right _
+            (Finset.mem_image.mpr ⟨_, h, Equiv.symm_apply_apply _ v⟩))) hπ
+  exact (hψ a).mp (hψ_top.symm ▸ Subgroup.mem_top a)
+
 /-- **Conjugation equivariance of `finiteIdeleArtinMap`.** Let `K` be a number field, `σ : K ≃+* K`
 a ring automorphism, and `ρ : AlgebraicClosure K ≃+* AlgebraicClosure K` extending `σ`. Then
 `finiteIdeleArtinMap K` intertwines the action of `σ` on finite ideles with conjugation by `ρ` on
@@ -238,54 +236,33 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
     finiteIdeleArtinMap K (Units.map (finiteAdeleEquiv K K σ).toMonoidHom a) =
       (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
         (finiteIdeleArtinMap K a) := by
-  classical
   refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
   have : NumberField L := NumberField.of_module_finite K L
   let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
-  obtain ⟨L₀, eL, _, _, _, heL, hj⟩ := exists_pullback_abelian_layer σ ρ hρ L j
+  have hρ' (c : K) : ρ.symm (algebraMap K (AlgebraicClosure K) c) =
+      algebraMap K (AlgebraicClosure K) (σ.symm c) :=
+    ρ.symm_apply_eq.2 (by rw [hρ, σ.apply_symm_apply])
+  have : IsAbelianGalois K j.fieldRange := IsAbelianGalois.of_equiv_equiv (RingEquiv.refl K)
+    (AlgEquiv.ofInjectiveField j).toRingEquiv
+    (RingHom.ext fun c ↦ ((AlgEquiv.ofInjectiveField j).commutes c).symm)
+  have : FiniteDimensional K j.fieldRange :=
+    Module.Finite.equiv (AlgEquiv.ofInjectiveField j).toLinearEquiv
+  let L₀ := σ.symm.mapIntermediateField ρ.symm hρ' j.fieldRange
+  have : IsAbelianGalois K L₀ := σ.symm.isAbelianGalois_mapIntermediateField ρ.symm hρ' j.fieldRange
+  have : FiniteDimensional K L₀ :=
+    σ.symm.finiteDimensional_mapIntermediateField ρ.symm hρ' j.fieldRange
+  let eL : L₀ ≃+* L := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm.trans
+    (AlgEquiv.ofInjectiveField j).symm.toRingEquiv
+  have : NumberField L₀ := NumberField.of_ringEquiv L L₀ eL.symm
+  have hj (x : L₀) : j (eL x) = ρ x.val := by
+    let y := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm x
+    have hy : y.val = ρ x.val := by simp [y]
+    exact (congrArg Subtype.val ((AlgEquiv.ofInjectiveField j).apply_symm_apply y)).trans hy
+  have heL (c : K) : eL (algebraMap K L₀ c) = algebraMap K L (σ c) :=
+    j.injective ((hj (algebraMap K L₀ c)).trans ((hρ c).trans (j.commutes (σ c)).symm))
   rw [decompositionRestrict_topologicalAbelianizationCongr_algAutCongr σ ρ hρ L₀ L L₀.val j eL heL
     hj]
-  let φ₁ := ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)).comp
-    (Units.map (finiteAdeleEquiv K K σ).toMonoidHom)
-  let φ₂ := (RingEquiv.algAutCongr σ eL heL).abelianizationCongr.toMonoidHom.comp
-    ((decompositionRestrict K K L₀).comp (finiteIdeleArtinMap K))
-  let ψ := φ₁ * φ₂⁻¹
-  have hψ_open : IsOpen (ψ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
-    let _ : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
-    have _ : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
-    let _ : TopologicalSpace (Group.Abelianization Gal(L₀/K)) := ⊥
-    have _ : DiscreteTopology (Group.Abelianization Gal(L₀/K)) := ⟨rfl⟩
-    exact (isOpen_discrete ({1} : Set (Group.Abelianization Gal(L/K)))).preimage <|
-      ((continuous_decompositionRestrict_comp_finiteIdeleArtinMap L).comp
-        (Continuous.units_map _ (continuous_finiteAdeleEquiv K K σ))).mul
-      ((continuous_of_discreteTopology (α := Group.Abelianization Gal(L₀/K))).comp
-        (continuous_decompositionRestrict_comp_finiteIdeleArtinMap L₀)).inv
-  have hψ_pos : totallyPositiveUnits ≤ ψ.ker.comap (unitEmbedding (𝓞 K) K) := fun x hx ↦ by
-    have hσx : IsTotallyPositive ((Units.map σ.toMonoidHom x : Kˣ) : K) := by
-      simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
-        MonoidHom.coe_ofClass, RingHom.coe_coe] using
-        IsTotallyPositive.map σ.toRingHom (mem_totallyPositiveUnits.mp hx)
-    simp only [Subgroup.mem_comap, MonoidHom.mem_ker, MonoidHom.mul_apply, MonoidHom.inv_apply,
-      ψ, φ₁, φ₂, MonoidHom.comp_apply, unitsMap_finiteAdeleEquiv_unitEmbedding,
-      finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive hσx,
-      finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive (mem_totallyPositiveUnits.mp hx),
-      map_one, inv_one, mul_one]
-  have hfin₀ := Filter.eventually_cofinite.mp (eventually_isUnramifiedAt_liesOver K L₀)
-  have hfin₁ := Filter.eventually_cofinite.mp (eventually_isUnramifiedAt_liesOver K L)
-  let S : Finset (HeightOneSpectrum (𝓞 K)) :=
-    hfin₀.toFinset ∪ hfin₁.toFinset.image (equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ)).symm
-  have hψ_top : ψ.ker = ⊤ :=
-    eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer hψ_open hψ_pos S
-      fun v hv π hπ ↦ by
-        simp only [MonoidHom.mem_ker, MonoidHom.mul_apply, MonoidHom.inv_apply, mul_inv_eq_one,
-          ψ, φ₁, φ₂, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-        exact decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_equiv σ L₀ L eL heL v
-          (by simpa using fun h ↦ hv (Finset.mem_union_left _ h))
-          (by simpa using fun h ↦ hv (Finset.mem_union_right _
-            (Finset.mem_image.mpr ⟨_, h, Equiv.symm_apply_apply _ v⟩))) hπ
-  have ha_ker : a ∈ ψ.ker := hψ_top.symm ▸ Subgroup.mem_top a
-  simpa only [MonoidHom.mem_ker, MonoidHom.mul_apply, MonoidHom.inv_apply, mul_inv_eq_one,
-    ψ, φ₁, φ₂, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom] using ha_ker
+  exact decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq σ L₀ L eL heL a
 
 /-- **Representative form of conjugation equivariance for `finiteIdeleArtinMap`.** If `g ∈ G_K`
 represents `Art_K(a)`, then `g^ρ = ρ ∘ g ∘ ρ⁻¹` represents `Art_K(σ(a))`. -/
