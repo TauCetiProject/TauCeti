@@ -153,9 +153,9 @@ theorem isQuotientMap_sumElim_apex_mk :
       (fun qr : X × NNReal ↦ mk X qr.1 qr.2)) :=
   { isCoinducing := ⟨rfl⟩
     surjective := fun x ↦ by
-      rcases eq_apex_or_exists_pos X x with rfl | ⟨q, r, _, rfl⟩
-      · exact ⟨Sum.inl PUnit.unit, rfl⟩
-      · exact ⟨Sum.inr (q, r), rfl⟩ }
+      induction x using ind X with
+      | ha => exact ⟨Sum.inl PUnit.unit, rfl⟩
+      | hm q r => exact ⟨Sum.inr (q, r), rfl⟩ }
 
 /-- A map out of `OpenCone X` is continuous iff `q, r ↦ f (mk q r)` is continuous. -/
 theorem continuous_iff {Z : Type*} [TopologicalSpace Z] {f : OpenCone X → Z} :
