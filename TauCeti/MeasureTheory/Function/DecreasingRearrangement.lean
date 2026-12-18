@@ -295,6 +295,12 @@ theorem decreasingRearrangement_le_essSup (f : α → ℝ≥0∞) (s : ℝ) :
   · exact (μ.decreasingRearrangement_of_nonpos f hs).le
   · exact (μ.antitone_decreasingRearrangement f hs).trans (μ.decreasingRearrangement_zero f).le
 
+/-- The decreasing rearrangement vanishes at every argument at least the total mass. -/
+theorem decreasingRearrangement_eq_zero_of_measure_univ_le (f : α → ℝ≥0∞)
+    (h : μ univ ≤ ENNReal.ofReal s) : μ.decreasingRearrangement f s = 0 :=
+  nonpos_iff_eq_zero.mp <| μ.decreasingRearrangement_le_iff.mpr <|
+    (measure_mono (subset_univ _)).trans h
+
 /-! ### Dependence on the function -/
 
 theorem decreasingRearrangement_mono_ae (h : f ≤ᵐ[μ] g) :

@@ -287,6 +287,20 @@ theorem eLorentzNorm_eNorm_rpow {ε' : Type*} [TopologicalSpace ε'] [Continuous
   exact (eLpNorm_congr_ae hae).trans <|
     eLpNorm_eNorm_rpow g (μ.measurable_rpow_mul_decreasingRearrangement _ _).aestronglyMeasurable hr
 
+/-- At secondary exponent `1` the Lorentz gauge is a weighted integral of the decreasing
+rearrangement: `‖f‖_{p, 1} = ∫_{(0, ∞)} t ^ (1 / p - 1) f*(t) dt` for `p ≠ 0` and `μ`-a.e.
+strongly measurable `f`. -/
+theorem eLorentzNorm_one_eq_lintegral_decreasingRearrangement (hf : AEStronglyMeasurable f μ)
+    (hp : p ≠ 0) :
+    eLorentzNorm f p 1 μ = ∫⁻ t in Ioi 0,
+      ENNReal.ofReal (t ^ ((p⁻¹).toReal - 1)) * μ.decreasingRearrangement (‖f ·‖ₑ) t := by
+  have hm := μ.measurable_rpow_mul_decreasingRearrangement (‖f ·‖ₑ) (p⁻¹).toReal
+  rw [eLorentzNorm_eq_eLpNorm hf hp, eLpNorm_one_eq_lintegral_eNorm hm.aestronglyMeasurable,
+    multHaar_def, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hm.eNorm]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [Pi.mul_apply, eNorm_eq_self, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ht.le),
+    Real.rpow_sub_one ht.ne', div_eq_inv_mul]
+
 /-! ### Weak `L^p` (`q = ∞`) and Chebyshev's inequality -/
 
 /-- For `p ≠ 0` and an a.e. strongly measurable `f`, `‖f‖_{p, ∞}` is the pointwise supremum of

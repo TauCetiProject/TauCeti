@@ -41,9 +41,10 @@ theorem lorentzEmbeddingConstant_def (q r : ℝ) :
 /-- At `q = 1`, the normalized Lorentz gauge is the `L¹` norm and the embedding
 constant is one. -/
 @[simp]
-theorem lorentzEmbeddingConstant_one {r : ℝ} (hr : 1 < r) :
-    lorentzEmbeddingConstant 1 r = 1 := by
-  simp [lorentzEmbeddingConstant, ne_of_gt (sub_pos.mpr hr)]
+theorem lorentzEmbeddingConstant_one (r : ℝ) : lorentzEmbeddingConstant 1 r = 1 := by
+  rcases eq_or_ne r 1 with rfl | hr
+  · simp [lorentzEmbeddingConstant]
+  · simp [lorentzEmbeddingConstant, sub_ne_zero.mpr hr]
 
 /-- The embedding constant is positive in its admissible range. -/
 theorem lorentzEmbeddingConstant_pos {q r : ℝ} (hq : 0 < q) (hqr : q < r) (hr : 1 < r) :
@@ -69,16 +70,14 @@ theorem lorentzEmbeddingConstant_le {q r : ℝ} (hq : 1 ≤ q) (hqr : q < r) :
 variable {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
   {μ : Measure α} {f : α → ε}
 
-/-- At secondary exponent one the Lorentz gauge is the weighted integral of the
-decreasing rearrangement. -/
-theorem eLorentzNorm_one_eq_lintegral_rearrangement [ENorm ε] {p : ℝ≥0∞}
-    (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0) :
-    eLorentzNorm f p 1 μ =
-      ∫⁻ t in Ioi 0, μ.decreasingRearrangement (‖f ·‖ₑ) t *
-        ENNReal.ofReal (t ^ ((p⁻¹).toReal - 1)) := by
-  rw [eLorentzNorm_eq_eLpNorm hf hp]
-  simpa using eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral one_pos (p⁻¹).toReal
-    (μ.measurable_decreasingRearrangement _).aemeasurable
+private theorem setLIntegral_Ioo_zero_one_ofReal_rpow_rpow {b p : ℝ} (h : 0 < b * p + 1) :
+    ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ b) ^ p = ENNReal.ofReal (1 / (b * p + 1)) := by
+  calc _ = ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ (b * p)) := by
+        apply setLIntegral_congr_fun measurableSet_Ioo
+        intro t ht
+        dsimp only
+        rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht.1 _), ← Real.rpow_mul ht.1.le]
+    _ = _ := by rw [lintegral_ofReal_rpow_Ioo (by linarith) zero_le_one, Real.one_rpow]
 
 private theorem weight_integral {q r : ℝ} (hq : 0 < q) (hqr : q < r) (hr : 1 < r) :
     (∫⁻ t in Ioo (0 : ℝ) 1, (ENNReal.ofReal (t ^ (1 / q - 1))) ^ (r / (r - 1))) ^
@@ -90,20 +89,8 @@ private theorem weight_integral {q r : ℝ} (hq : 0 < q) (hqr : q < r) (hr : 1 <
     field_simp
     ring
   have hden : 0 < (1 / q - 1) * (r / (r - 1)) + 1 := by rw [hexp]; positivity
-  have hint : (∫⁻ t in Ioo (0 : ℝ) 1,
-      (ENNReal.ofReal (t ^ (1 / q - 1))) ^ (r / (r - 1))) =
-      ENNReal.ofReal (q * (r - 1) / (r - q)) := by
-    calc _ = ∫⁻ t in Ioo (0 : ℝ) 1,
-          ENNReal.ofReal (t ^ ((1 / q - 1) * (r / (r - 1)))) := by
-            apply setLIntegral_congr_fun measurableSet_Ioo
-            intro t ht
-            dsimp only
-            rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht.1 _),
-              ← Real.rpow_mul ht.1.le]
-      _ = _ := by
-        rw [lintegral_ofReal_rpow_Ioo (by linarith :
-          -1 < (1 / q - 1) * (r / (r - 1))) zero_le_one, Real.one_rpow, hexp, one_div_div]
-  rw [hint, ENNReal.ofReal_rpow_of_pos (by positivity)]
+  rw [setLIntegral_Ioo_zero_one_ofReal_rpow_rpow hden, hexp, one_div_div,
+    ENNReal.ofReal_rpow_of_pos (by positivity)]
   congr 1
   rw [lorentzEmbeddingConstant, mul_div_cancel₀ _ hq0]
   congr 1
@@ -122,12 +109,8 @@ theorem eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm
       ENNReal.mul_top (ENNReal.ofReal_pos.mpr (lorentzEmbeddingConstant_pos hq hqr hr)).ne']
     exact le_top
   have hr0 : 0 < r := zero_lt_one.trans hr
-  have hzero (t : ℝ) (ht : 1 ≤ t) : μ.decreasingRearrangement (‖f ·‖ₑ) t = 0 := by
-    apply le_antisymm ?_ zero_le
-    apply μ.decreasingRearrangement_le_iff.mpr
-    exact (measure_mono (subset_univ _)).trans (by simpa using ENNReal.ofReal_le_ofReal ht)
-  have hcut : (∫⁻ t in Ioi (0 : ℝ), μ.decreasingRearrangement (‖f ·‖ₑ) t *
-      ENNReal.ofReal (t ^ (1 / q - 1))) =
+  have hcut : (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (1 / q - 1)) *
+      μ.decreasingRearrangement (‖f ·‖ₑ) t) =
       ∫⁻ t in Ioo (0 : ℝ) 1, μ.decreasingRearrangement (‖f ·‖ₑ) t *
         ENNReal.ofReal (t ^ (1 / q - 1)) := by
     rw [← lintegral_indicator (μ := volume) measurableSet_Ioo]
@@ -137,8 +120,9 @@ theorem eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm
     intro t ht
     dsimp only
     by_cases ht1 : t < 1
-    · rw [indicator_of_mem (mem_Ioo.mpr ⟨ht, ht1⟩)]
-    · simp [ht1, hzero t (not_lt.mp ht1)]
+    · rw [indicator_of_mem (mem_Ioo.mpr ⟨ht, ht1⟩), mul_comm]
+    · simp [ht1, μ.decreasingRearrangement_eq_zero_of_measure_univ_le _
+        (by simpa using not_lt.mp ht1 : μ univ ≤ ENNReal.ofReal t)]
   have hR : (∫⁻ t in Ioo (0 : ℝ) 1, μ.decreasingRearrangement (‖f ·‖ₑ) t ^ r) ^ (1 / r) ≤
       eLpNorm f (ENNReal.ofReal r) μ := by
     calc _ ≤ (∫⁻ t in Ioi (0 : ℝ), μ.decreasingRearrangement (‖f ·‖ₑ) t ^ r) ^ (1 / r) :=
@@ -151,7 +135,7 @@ theorem eLorentzNorm_div_le_lorentzEmbeddingConstant_mul_eLpNorm
     (Real.HolderConjugate.conjExponent hr)
     (μ.measurable_decreasingRearrangement (‖f ·‖ₑ)).aemeasurable
     ((measurable_id.pow_const (1 / q - 1)).ennreal_ofReal.aemeasurable)
-  rw [eLorentzNorm_one_eq_lintegral_rearrangement hf (by positivity),
+  rw [eLorentzNorm_one_eq_lintegral_decreasingRearrangement hf (by positivity),
     ENNReal.toReal_inv, ENNReal.toReal_ofReal hq.le, ← one_div, hcut]
   apply (ENNReal.div_le_iff (by positivity) ENNReal.ofReal_ne_top).mpr
   calc _ ≤ eLpNorm f (ENNReal.ofReal r) μ * ENNReal.ofReal (q * lorentzEmbeddingConstant q r) :=
@@ -183,15 +167,11 @@ theorem eLorentzNorm_div_le_eLpNorm_top [ContinuousENorm ε] [IsProbabilityMeasu
   refine (eLorentzNorm_mono_eNorm_ae (g := fun _ ↦ eLpNorm f ∞ μ) hf ?_).trans_eq hconst
   simpa only [eLpNorm_exponent_top hf, eNorm_eq_self] using eNorm_ae_le_eLpNormEssSup f μ
 
-private theorem extremizer_rearrangement {q r : ℝ} (hq : 1 ≤ q) (hr : 1 < r)
-    {s : ℝ} (hs : 0 < s) :
+private theorem extremizer_rearrangement {a : ℝ} (ha : a ≤ 0) {s : ℝ} (hs : 0 < s) :
     (volume.restrict (Ioo (0 : ℝ) 1)).decreasingRearrangement
-      (fun t ↦ ENNReal.ofReal (t ^ (-(q - 1) / (q * (r - 1))))) s =
-      (Iio (1 : ℝ)).indicator
-        (fun t ↦ ENNReal.ofReal (t ^ (-(q - 1) / (q * (r - 1))))) s := by
-  let a := -(q - 1) / (q * (r - 1))
+      (fun t ↦ ENNReal.ofReal (t ^ a)) s =
+      (Iio (1 : ℝ)).indicator (fun t ↦ ENNReal.ofReal (t ^ a)) s := by
   let φ : ℝ → ℝ≥0∞ := (Iio 1).indicator fun t ↦ ENNReal.ofReal (t ^ a)
-  have ha : a ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
   have hanti : AntitoneOn φ (Ioi 0) := by
     intro x hx y _ hxy
     by_cases hy1 : y < 1
@@ -232,6 +212,7 @@ private theorem extremizer_lorentz {q r : ℝ} (hq : 1 ≤ q) (hqr : q < r) :
   have hq0 : 0 < q := zero_lt_one.trans_le hq
   have hr : 1 < r := hq.trans_lt hqr
   let a := -(q - 1) / (q * (r - 1))
+  have ha : a ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
   have he : a + (1 / q - 1) = (r - q) / (q * (r - 1)) - 1 := by
     dsimp [a]
     field_simp
@@ -246,10 +227,10 @@ private theorem extremizer_lorentz {q r : ℝ} (hq : 1 ≤ q) (hqr : q < r) :
     exact Real.eNorm_of_nonneg (Real.rpow_nonneg ht.1.le _)
   have hf : AEStronglyMeasurable (fun t : ℝ ↦ t ^ a)
       (volume.restrict (Ioo (0 : ℝ) 1)) := by fun_prop
-  rw [eLorentzNorm_one_eq_lintegral_rearrangement hf (by positivity),
+  rw [eLorentzNorm_one_eq_lintegral_decreasingRearrangement hf (by positivity),
     ENNReal.toReal_inv, ENNReal.toReal_ofReal hq0.le]
   simp_rw [Measure.decreasingRearrangement_congr_ae _ hnorm]
-  have hrearr := fun t ht ↦ extremizer_rearrangement hq hr (s := t) ht
+  have hrearr := fun t ht ↦ extremizer_rearrangement ha (s := t) ht
   calc
     _ = ∫⁻ t in Ioi (0 : ℝ), (Iio (1 : ℝ)).indicator
         (fun t ↦ ENNReal.ofReal (t ^ (a + (1 / q - 1)))) t := by
@@ -259,21 +240,28 @@ private theorem extremizer_lorentz {q r : ℝ} (hq : 1 ≤ q) (hqr : q < r) :
       rw [hrearr t ht]
       by_cases ht1 : t < 1
       · simp only [indicator_of_mem (mem_Iio.mpr ht1)]
-        rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le a), ← Real.rpow_add ht, one_div]
+        rw [mul_comm, ← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le a), ← Real.rpow_add ht,
+          one_div]
       · simp [ht1]
     _ = _ := by
       rw [lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
         Iio_inter_Ioi, lintegral_ofReal_rpow_Ioo hepos zero_le_one, Real.one_rpow, he]
       simp only [sub_add_cancel, one_div_div]
 
-/-- The sharp finite-exponent constant is attained by a nonzero `L^r` function on the
-Lebesgue unit interval. An extremizer is `t ↦ t ^ (-(q - 1) / (q * (r - 1)))`. -/
-theorem exists_eq_lorentzEmbeddingConstant_mul_eLpNorm {q r : ℝ} (hq : 1 ≤ q) (hqr : q < r) :
-    ∃ f : ℝ → ℝ, MemLp f (ENNReal.ofReal r) (volume.restrict (Ioo (0 : ℝ) 1)) ∧
-      eLpNorm f (ENNReal.ofReal r) (volume.restrict (Ioo (0 : ℝ) 1)) ≠ 0 ∧
-      eLorentzNorm f (ENNReal.ofReal q) 1 (volume.restrict (Ioo (0 : ℝ) 1)) /
-          ENNReal.ofReal q = ENNReal.ofReal (lorentzEmbeddingConstant q r) *
-            eLpNorm f (ENNReal.ofReal r) (volume.restrict (Ioo (0 : ℝ) 1)) := by
+/-- The sharp finite-exponent constant is attained on the Lebesgue unit interval by the
+power `t ↦ t ^ (-(q - 1) / (q * (r - 1)))`: its `L^r` norm `N` is positive and finite, and its
+normalized Lorentz gauge `‖·‖_{q,1} / q` equals `lorentzEmbeddingConstant q r * N`. -/
+theorem eLorentzNorm_rpow_div_eq_lorentzEmbeddingConstant_mul_eLpNorm {q r : ℝ} (hq : 1 ≤ q)
+    (hqr : q < r) :
+    0 < eLpNorm (fun t : ℝ ↦ t ^ (-(q - 1) / (q * (r - 1)))) (ENNReal.ofReal r)
+        (volume.restrict (Ioo (0 : ℝ) 1)) ∧
+      eLpNorm (fun t : ℝ ↦ t ^ (-(q - 1) / (q * (r - 1)))) (ENNReal.ofReal r)
+        (volume.restrict (Ioo (0 : ℝ) 1)) < ∞ ∧
+      eLorentzNorm (fun t : ℝ ↦ t ^ (-(q - 1) / (q * (r - 1)))) (ENNReal.ofReal q) 1
+          (volume.restrict (Ioo (0 : ℝ) 1)) / ENNReal.ofReal q =
+        ENNReal.ofReal (lorentzEmbeddingConstant q r) *
+          eLpNorm (fun t : ℝ ↦ t ^ (-(q - 1) / (q * (r - 1)))) (ENNReal.ofReal r)
+            (volume.restrict (Ioo (0 : ℝ) 1)) := by
   have hq0 : 0 < q := zero_lt_one.trans_le hq
   have hr : 1 < r := hq.trans_lt hqr
   have hr0 : 0 < r := zero_lt_one.trans hr
@@ -281,9 +269,6 @@ theorem exists_eq_lorentzEmbeddingConstant_mul_eLpNorm {q r : ℝ} (hq : 1 ≤ q
   let B := q * (r - 1) / (r - q)
   have hB : 0 < B := by dsimp [B]; positivity
   have he : a * r + 1 = (r - q) / (q * (r - 1)) := by dsimp [a]; field_simp; ring
-  have hepos : -1 < a * r := by
-    have : 0 < a * r + 1 := by rw [he]; positivity
-    linarith
   have hf : AEStronglyMeasurable (fun t : ℝ ↦ t ^ a)
       (volume.restrict (Ioo (0 : ℝ) 1)) := by fun_prop
   have hLp : eLpNorm (fun t : ℝ ↦ t ^ a) (ENNReal.ofReal r)
@@ -291,19 +276,18 @@ theorem exists_eq_lorentzEmbeddingConstant_mul_eLpNorm {q r : ℝ} (hq : 1 ≤ q
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hf,
       ENNReal.toReal_ofReal hr0.le]
     have hint : (∫⁻ t in Ioo (0 : ℝ) 1, ‖t ^ a‖ₑ ^ r) = ENNReal.ofReal B := by
-      calc _ = ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ (a * r)) := by
-              apply setLIntegral_congr_fun measurableSet_Ioo
-              intro t ht
-              dsimp only
-              rw [Real.eNorm_of_nonneg (Real.rpow_nonneg ht.1.le _),
-                ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht.1 _), ← Real.rpow_mul ht.1.le]
+      calc _ = ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal (t ^ a) ^ r := by
+            apply setLIntegral_congr_fun measurableSet_Ioo
+            intro t ht
+            dsimp only
+            rw [Real.eNorm_of_nonneg (Real.rpow_nonneg ht.1.le _)]
         _ = _ := by
-          rw [lintegral_ofReal_rpow_Ioo hepos zero_le_one, Real.one_rpow, he]
-          rw [one_div_div]
+          rw [setLIntegral_Ioo_zero_one_ofReal_rpow_rpow (by rw [he]; positivity), he,
+            one_div_div]
     rw [hint, ENNReal.ofReal_rpow_of_pos hB]
-  refine ⟨fun t ↦ t ^ a, (memLp_iff_eLpNorm_of_ne_zero (by positivity)).mpr ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hLp]; exact ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos hB _)
   · rw [hLp]; exact ENNReal.ofReal_lt_top
-  · rw [hLp]; exact (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos hB _)).ne'
   · rw [extremizer_lorentz hq hqr, hLp, ← ENNReal.ofReal_mul
       (lorentzEmbeddingConstant_pos hq0 hqr hr).le, lorentzEmbeddingConstant_def]
     rw [div_mul_eq_mul_div, ← Real.rpow_add hB]
