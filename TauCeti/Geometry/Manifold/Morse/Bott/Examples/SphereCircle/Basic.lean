@@ -148,6 +148,14 @@ theorem sphereHeight_one_snd_sphereCircleReflection (x : sphere (0 : E) 1 × sph
       (sphereHeight (1 : sphere (0 : ℂ) 1) ∘ Prod.snd) x := by
   simp [sphereHeight_apply, Complex.inner, coe_sphereCircleReflection_apply_snd]
 
+/-- The height `⟪p, u⟫` of the sphere factor is invariant under `τ` when `u` is orthogonal to `v`:
+the reflection across `v^⊥` fixes `u`. -/
+theorem sphereHeight_fst_sphereCircleReflection (huv : ⟪v, (u : E)⟫_ℝ = 0)
+    (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
+    (sphereHeight u ∘ Prod.fst) (sphereCircleReflection v x) = (sphereHeight u ∘ Prod.fst) x := by
+  rw [comp_apply, comp_apply, coe_sphereCircleReflection, Prod.map_fst]
+  exact sphereHeight_unitSphereEquiv (reflection_orthogonal_singleton_eq_self_iff.2 huv) x.1
+
 /-- A space of dimension `2 + 1` is finite-dimensional, so its unit sphere is compact. -/
 local instance instFiniteDimensionalOfFinrankEqThree : FiniteDimensional ℝ E :=
   .of_fact_finrank_eq_succ 2
