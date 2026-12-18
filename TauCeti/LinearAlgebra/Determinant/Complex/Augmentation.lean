@@ -8,8 +8,10 @@ module
 public import Mathlib.Basic.Sign.Basic
 public import TauCeti.LinearAlgebra.Determinant.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Complex.Orientation
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Pi.Augmentation
 import TauCeti.LinearAlgebra.Determinant.Complex.Pi
+import TauCeti.LinearAlgebra.Determinant.Complex.Prod
 import TauCeti.LinearAlgebra.Ray
 
 /-!
@@ -34,7 +36,11 @@ the orientation of `det (piMap f)` given by orientations of the `det (f i)` thro
 `det (piMap f) ≃ ⨂ᵢ det (f i)`, relative to the conditions `piMap g`, is the product of their signs
 (`Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapOrderedEquiv_symm_tprod`). For maps of
 even index the splitting needs no order of the family
-(`Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod`).
+(`Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod`). The same holds for
+the direct sum of two augmented maps, read through the direct sum isomorphism
+`det (f.prodMap f') ≃ det f ⊗ det f'`
+(`Module.Ray.complexAugmentationSign_rayOfNeZero_detLineProdMapEquiv_symm_tmul`), the form in which
+canonical orientations of direct sums of Fredholm operators are compared.
 
 These results are motivated by Taubes's count of curves through finitely many points, where the
 sign of a configuration of disjoint curves should be the product of the signs of its components,
@@ -68,6 +74,8 @@ orientations; this file proves only the linear algebra.
 * `Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapOrderedEquiv_symm_tprod`,
   `Module.Ray.complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod`: the signs multiply
   over coordinatewise augmented maps.
+* `Module.Ray.complexAugmentationSign_rayOfNeZero_detLineProdMapEquiv_symm_tmul`: the signs
+  multiply over direct sums of two augmented maps.
 
 ## References
 
@@ -376,5 +384,54 @@ theorem complexAugmentationSign_rayOfNeZero_detLinePiMapEquiv_symm_tprod
   exact complexAugmentationSign_rayOfNeZero_detLinePiMapOrderedEquiv_symm_tprod f g _ hx
 
 end Pi
+
+/-! ### Direct sums of two augmented maps -/
+
+section DirectSum
+
+variable [IsScalarTower ℝ ℂ V] {M' N' V' : Type*} [AddCommGroup M'] [Module ℝ M'] [AddCommGroup N']
+  [Module ℝ N'] [AddCommGroup V'] [Module ℝ V'] [Module ℂ V'] [IsScalarTower ℝ ℂ V']
+  [FiniteDimensional ℝ V'] {f' : M' →ₗ[ℝ] N'} {g : M →ₗ[ℝ] V} {g' : M' →ₗ[ℝ] V'}
+  [FiniteDimensional ℝ (LinearMap.ker f)] [FiniteDimensional ℝ (N ⧸ LinearMap.range f)]
+  [FiniteDimensional ℝ (LinearMap.ker f')] [FiniteDimensional ℝ (N' ⧸ LinearMap.range f')]
+
+/-- **Complex signs multiply over direct sums.** Let `f` and `f'` be maps augmented by conditions
+`g` and `g'` with values in complex spaces `V` and `V'`. For nonzero `x ∈ det f` and
+`x' ∈ det f'`, the complex sign of the orientation of their direct sum in `det (f.prodMap f')`
+(`LinearMap.detLineProdMapEquiv`), relative to the conditions `g.prodMap g'` with values in
+`V × V'`, is the product of the complex signs of the orientations of `x` and `x'` relative to `g`
+and `g'`. -/
+theorem complexAugmentationSign_rayOfNeZero_detLineProdMapEquiv_symm_tmul {x : f.detLine}
+    {x' : f'.detLine} (hx : x ≠ 0) (hx' : x' ≠ 0) :
+    complexAugmentationSign
+        (rayOfNeZero ℝ _ (LinearMap.detLineProdMapEquiv_symm_tmul_ne_zero f f' hx hx'))
+        (g.prodMap g') =
+      (rayOfNeZero ℝ x hx).complexAugmentationSign g *
+        (rayOfNeZero ℝ x' hx').complexAugmentationSign g' := by
+  by_cases hb : Function.Bijective (f.prod g) ∧ Function.Bijective (f'.prod g')
+  · -- `x` and `x'` map to their signs times complex positive elements of `det V` and `det V'`, and
+    -- the identification of the direct sum is the product of the two identifications.
+    obtain ⟨h, h'⟩ := hb
+    set s := (rayOfNeZero ℝ x hx).complexAugmentationSign g
+    set s' := (rayOfNeZero ℝ x' hx').complexAugmentationSign g'
+    have hs : s ≠ 0 := (complexAugmentationSign_eq_zero_iff _).not.2 (not_not.2 h)
+    have hs' : s' ≠ 0 := (complexAugmentationSign_eq_zero_iff _).not.2 (not_not.2 h')
+    have hprod := isComplexPositive_detLineProdEquiv_tmul
+      ((complexAugmentationSign_rayOfNeZero_eq_iff h hx hs).1 rfl)
+      ((complexAugmentationSign_rayOfNeZero_eq_iff h' hx' hs').1 rfl)
+    rw [TensorProduct.smul_tmul_smul, map_smul,
+      ← LinearMap.detLineEquivOfBijectiveProd_prodMap_detLineProdMapEquiv_symm_tmul h h' x x']
+      at hprod
+    refine (complexAugmentationSign_rayOfNeZero_eq_iff
+      ((LinearMap.bijective_prod_prodMap_iff f f' g g').2 ⟨h, h'⟩) _ (mul_ne_zero hs hs')).2 ?_
+    rwa [SignType.coe_mul]
+  · -- Some augmented map is not bijective, so neither is the direct sum, and both sides vanish.
+    rw [complexAugmentationSign_of_not_bijective
+      (mt (LinearMap.bijective_prod_prodMap_iff f f' g g').1 hb)]
+    rcases not_and_or.1 hb with h | h
+    · rw [complexAugmentationSign_of_not_bijective h, zero_mul]
+    · rw [complexAugmentationSign_of_not_bijective h, mul_zero]
+
+end DirectSum
 
 end Module.Ray

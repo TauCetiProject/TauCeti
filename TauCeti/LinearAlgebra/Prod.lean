@@ -65,6 +65,8 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
+* `LinearMap.bijective_prod_prodMap_iff`: the direct sum of two augmented maps is bijective
+  exactly when both are.
 * `LinearMap.surjective_of_surjective_prod_right`: the second component of a surjective map
   `(f, g)` to a product is surjective.
 * `LinearMap.prodMap_comp_append`: `f.prodMap g` sends an appended family of vectors of the two
@@ -408,6 +410,18 @@ theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (h
 `f.prodMap g`. -/
 theorem surjective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Surjective f)
     (hg : Function.Surjective g) : Function.Surjective (f.prodMap g) := hf.prodMap hg
+
+/-- **Augmented direct sums.** The direct sum `f.prodMap f'`, augmented by the direct sum of the
+conditions `g.prodMap g'`, is bijective exactly when both augmented maps `f.prod g` and
+`f'.prod g'` are. This is the binary form of `LinearMap.bijective_prod_piMap_iff`. -/
+theorem bijective_prod_prodMap_iff {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module R V₁]
+    [AddCommMonoid V₂] [Module R V₂] (f : M₁ →ₗ[R] M₃) (f' : M₂ →ₗ[R] M₄) (g : M₁ →ₗ[R] V₁)
+    (g' : M₂ →ₗ[R] V₂) :
+    Function.Bijective ((f.prodMap f').prod (g.prodMap g')) ↔
+      Function.Bijective (f.prod g) ∧ Function.Bijective (f'.prod g') := by
+  have h : ⇑((f.prodMap f').prod (g.prodMap g')) =
+      Equiv.prodProdProdComm M₃ V₁ M₄ V₂ ∘ Prod.map ⇑(f.prod g) ⇑(f'.prod g') := rfl
+  rw [h, Equiv.comp_bijective, Prod.map_bijective]
 
 /-- If `(f, g) : M₁ → M₂ × M₃` is surjective, then so is its second component `g`. -/
 theorem surjective_of_surjective_prod_right {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}

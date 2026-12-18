@@ -362,7 +362,7 @@ theorem typeABoxTypeDMapOfHom_mem_morphisms {f : UngradedAInfinityRightModuleHom
     (fun _ hψ => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf hψ) hMm hMm' hιA hιB
 
 omit [DecidableEq X] [DecidableEq X'] in
-include hN hMm hMm' hιA hidemB hιB hbM hbM' in
+include hN hMm hMm' hιA hιB hbM hbM' in
 /-- **The action of `M ⊠ f` on induced modules is `T_{B ⊗ f}`**: for a function `φ` on the
 generators of `M ⊠ N` fixed by their `B`-idempotents, the row vector of `φ ⬝ (M ⊠ f)` is
 `T_{B ⊗ f}` of the row vector of `φ`. -/
@@ -371,7 +371,7 @@ theorem toBoxRow_continuationMap_typeABoxTypeDMapOfHom {f : UngradedAInfinityRig
     (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
     N.toBoxRow σ' bM' (continuationMap R B (typeABoxTypeDMapOfHom hB N σ bM σ' bM' f) φ) =
       N.typeABoxMapOfHom (f.lTensor hB) (N.toBoxRow σ bM φ) :=
-  toBoxRow_continuationMap_boxRowMatrix hB hidemB hbM hbM'
+  toBoxRow_continuationMap_boxRowMatrix hB hbM hbM'
     (typeABoxMapOfHom_lTensor_smul_of_isBounded hB N hN f)
     (fun _ hψ => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf hψ) hφ
 
@@ -421,8 +421,9 @@ theorem typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom {σ'' : X'' → S}
     (hf : f.IsStrictlyUnital ιA) (g : UngradedAInfinityRightModuleHom Mm' Mm'') :
     typeABoxTypeDMapOfHom hB N σ bM σ' bM' f * typeABoxTypeDMapOfHom hB N σ' bM' σ'' bM'' g =
       typeABoxTypeDMapOfHom hB N σ bM σ'' bM'' (g.comp f) := by
-  rw [typeABoxTypeDMapOfHom, typeABoxTypeDMapOfHom, boxRowMatrix_mul_boxRowMatrix hB hidemB hbM hbM'
-    (fun _ hψ => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf hψ)
+  rw [typeABoxTypeDMapOfHom, typeABoxTypeDMapOfHom, boxRowMatrix_mul_boxRowMatrix hB hbM'
+    (fun p => typeABoxMapOfHom_lTensor_mem hB hMm hMm' hιA hιB hf
+      (single_mem_typeABoxTensor hB hidemB hbM p))
     (typeABoxMapOfHom_lTensor_smul_of_isBounded hB N hN g), typeABoxTypeDMapOfHom, lTensor_comp,
     N.typeABoxMapOfHom_comp_of_isBounded _ _ hN]
 
