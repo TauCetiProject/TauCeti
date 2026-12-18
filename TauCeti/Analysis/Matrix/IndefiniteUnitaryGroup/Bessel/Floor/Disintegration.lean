@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Volume
-import TauCeti.Data.Matrix.Mul
-import TauCeti.Logic.Function.Extend
-import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -20,12 +17,11 @@ Let `A` be a place (`TauCeti.HermitianPlace`), `h = splitGram ϱ T` the split fo
 measure `TauCeti.floorVolume A ϱ μ b`. For a hyperbolic basis `F` of the middle block the quadric
 measures `TauCeti.HyperbolicBasis.floorQuadricMeasure` of floor `b ≤ ϱ` disintegrate this Haar
 measure along `h`. As disintegrations are unique, a matrix that preserves `h` and the Haar measure
-of `V_b` preserves each of the quadric measures of floor `b`.
+of `V_b` preserves each of the quadric measures of floor `b`; such matrices are given by
+`TauCeti.HermitianPlace.map_mulVec_floorVolume`.
 
 ## Main results
 
-* `TauCeti.HermitianPlace.map_mulVec_floorVolume`: a matrix that maps `V_l` to itself preserves its
-  Haar measure, if its block on `V_l` has determinant of modulus `1`.
 * `TauCeti.HyperbolicBasis.isDisintegration_floorQuadricMeasure`: the quadric measures of floor `b`
   disintegrate the Haar measure of `V_b`.
 * `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: a left-invertible matrix that preserves
@@ -52,39 +48,6 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
   [LocallyCompactSpace A] [MeasureSpace A] (P : HermitianPlace A) {μ : Type*} [Fintype μ]
   [DecidableEq μ] {ϱ : ℕ} [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
   [BorelSpace A]
-
-include P in
-/-- Let the matrix `M` map the span `V_l` of the basis vectors of floor at least `l` to itself. If
-the block of `M` on `V_l` has determinant a unit of modulus `1`, then `M` preserves the Haar measure
-of `V_l`. -/
-theorem HermitianPlace.map_mulVec_floorVolume {M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) A}
-    {l : ℕ} (hM : ∀ i j, ¬ l ≤ splitFloor i → l ≤ splitFloor j → M i j = 0) {u : Aˣ}
-    (hu : (M.toBlock (l ≤ splitFloor ·) (l ≤ splitFloor ·)).det = u)
-    (h_mod : distribHaarChar A u = 1) :
-    (floorVolume A ϱ μ l).map (M *ᵥ ·) = floorVolume A ϱ μ l := by
-  have := P.isAddHaarMeasure_volume
-  let B := M.toBlock (l ≤ splitFloor ·) (l ≤ splitFloor ·)
-  have hB : Measurable (B *ᵥ ·) := (continuous_const.matrix_mulVec continuous_id).measurable
-  let E (v : {i : SplitIndex ϱ μ // l ≤ splitFloor i} → A) : SplitIndex ϱ μ → A :=
-    Function.extend Subtype.val v 0
-  have hE : Measurable E := TauCeti.MeasureTheory.measurable_extend _ _
-  have hM_meas : Measurable (M *ᵥ ·) := (continuous_const.matrix_mulVec continuous_id).measurable
-  -- extension by zero intertwines `M` and its block
-  have h_comm : (M *ᵥ ·) ∘ E = E ∘ (B *ᵥ ·) := by
-    funext v
-    change M *ᵥ Function.extend Subtype.val v 0 = Function.extend Subtype.val (B *ᵥ v) 0
-    rw [mulVec_extend_zero Subtype.val_injective]
-    refine (Function.extend_comp_eq_of_forall_notMem_range
-      (v := M.submatrix id Subtype.val *ᵥ v) fun i hi ↦ ?_).symm
-    have hni : ¬ l ≤ splitFloor i := fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
-    rw [mulVec_apply_eq_sum]
-    exact Finset.sum_eq_zero fun j _ ↦ by
-      rw [submatrix_apply, id_eq, hM i j hni j.property, zero_mul]
-  have h_vol : (volume : Measure ({i : SplitIndex ϱ μ // l ≤ splitFloor i} → A)).map (B *ᵥ ·) =
-      volume := by rw [P.map_mulVec_volume B u hu, h_mod, inv_one, one_smul]
-  rw [floorVolume_def]
-  change (volume.map E).map (M *ᵥ ·) = volume.map E
-  rw [Measure.map_map hM_meas hE, h_comm, ← Measure.map_map hE hB, h_vol]
 
 namespace HyperbolicBasis
 
