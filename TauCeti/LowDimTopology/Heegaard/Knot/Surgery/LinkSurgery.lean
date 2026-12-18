@@ -118,11 +118,8 @@ private theorem range_mapRange_comp_knotSurgeryVerticalMap (A : H.Generator → 
       LinearMap.range ((H.linkSurgeryVerticalMap (fun _ : Unit => A) (fun _ => s)).restrictScalars
         (ZMod 2)) := by
   ext d
-  rw [LinearMap.range_comp, Submodule.mem_map_equiv, range_knotSurgeryVerticalMap,
-    LinearMap.range_restrictScalars, Submodule.restrictScalars_mem, Submodule.restrictScalars_mem,
-    mem_range_linkSurgeryVerticalMap_unit_iff]
-  simp only [AlgEquiv.toLinearEquiv_symm, Finsupp.mapRange.linearEquiv_symm, LinearEquiv.symm_symm,
-    Finsupp.mapRange.linearEquiv_apply, AlgEquiv.coe_toLinearEquiv]
+  rw [LinearMap.range_comp, range_knotSurgeryVerticalMap, Submodule.mem_map_equiv]
+  simpa using mem_range_linkSurgeryVerticalMap_unit_iff.symm
 
 variable (H) in
 /-- The identification of the subcomplex `A_s = C{max(i, j - s) ≤ 0}` of `CFK^∞` with the chains of
@@ -155,11 +152,11 @@ theorem linkSurgeryVerticalMap_knotSurgeryEquivLinkSurgery
         (H.knotSurgeryEquivLinkSurgery A s c) =
       Finsupp.mapRange (MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit).symm (map_zero _)
         (H.knotSurgeryVerticalMap A s c) := by
-  rw [knotSurgeryEquivLinkSurgery, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    ← LinearMap.restrictScalars_apply (R := ZMod 2), LinearEquiv.ofInjective_symm_apply,
-    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Finsupp.mapRange.linearEquiv_apply]
-  simp only [AlgEquiv.coe_toLinearEquiv]
+  rw [← LinearMap.restrictScalars_apply (R := ZMod 2)]
+  -- The last factor of the composite is the inverse of the vertical map of `A⁻(H, s)`, and the
+  -- first two only record `v_s` followed by `ι` as an element of its range.
+  apply LinearEquiv.ofInjective_symm_apply
+  exact linkSurgeryVerticalMap_injective
 
 /-- The coefficient of `x` in the identification of `c` is the polynomial whose coefficient of
 `U^k` is the coefficient of `c` at the cell `[x, -a(x) - k, A(x) - a(x) - k]`, with
