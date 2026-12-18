@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.SphericalCode.LinearProgramming
 import Mathlib.Data.List.GetD
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Geometry.Euclidean.SphericalCode.MinimalVectors
 import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.MinimalVectors
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Roots
@@ -18,6 +19,12 @@ Levenshtein and, independently, Odlyzko and Sloane determined the kissing number
 in these dimensions. The linear programming polynomials are those of Henry Cohn,
 *Packing, coding, and ground states*, Lecture 4, §4. The matching configurations come
 from the minimal vectors of the E₈ and Leech lattices.
+
+For any 240-point spherical code in ℝ⁸ with bound `1 / 2`,
+`IsSphericalCode.inner_of_card_eq_240` determines the inner products of distinct
+points and their multiplicities at each point. We use the equality case
+(`IsSphericalCode.eval_eq_zero_of_card_eq`) of the linear programming bound of
+Delsarte, Goethals and Seidel, *Spherical codes and designs* (1977).
 -/
 
 public section
@@ -88,6 +95,68 @@ theorem isGreatest_card_kissingConfiguration_eight :
   · exact fun k _ hk ↦ (zonalCoeffEight_pos hk).le
   · exact zonalCoeffEight_pos (Nat.zero_le _)
   · norm_num
+
+-- Group the diagonal with the four possible off-diagonal values. Degree four
+-- gives a fifth equation, so we can solve for all multiplicities at once.
+private theorem multiplicities_of_sum_zonalPolynomial_eight {a : ℝ → ℕ}
+    (h : ∀ k ≤ 4, ∑ t ∈ ({1, -1, -1 / 2, 0, 1 / 2} : Finset ℝ),
+      (a t : ℝ) * (zonalPolynomial 8 k).eval t = if k = 0 then 240 else 0) :
+    a (-1) = 1 ∧ a (-1 / 2) = 56 ∧ a 0 = 126 ∧ a (1 / 2) = 56 := by
+  have h₀ := h 0 (by decide)
+  have h₁ := h 1 (by decide)
+  have h₂ := h 2 (by decide)
+  have h₃ := h 3 (by decide)
+  have h₄ := h 4 (by decide)
+  rw [zonalPolynomial_zero_right] at h₀
+  rw [zonalPolynomial_one_right (by decide : 2 ≤ 8)] at h₁
+  norm_num only [sum_insert, sum_singleton, mem_insert, mem_singleton, or_self, ite_true, ite_false,
+    zonalPolynomial_def, sum_range_succ, sum_range_zero, eval_add, eval_zero, eval_mul, eval_C,
+    eval_pow, eval_sub, eval_one, eval_X, ascPochhammer_zero, Nat.factorial_zero,
+    ascPochhammer_succ_eval, Nat.factorial_succ] at h₀ h₁ h₂ h₃ h₄
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> apply Nat.cast_injective (R := ℝ) <;>
+    norm_num only [neg_div, Nat.cast_one, Nat.cast_ofNat] <;> linarith only [h₀, h₁, h₂, h₃, h₄]
+
+open scoped InnerProductSpace in
+/-- In a 240-point spherical code in ℝ⁸ with bound `1 / 2`, the inner products between
+distinct points are `-1`, `-1 / 2`, `0` and `1 / 2`. At each point their respective
+multiplicities are `1`, `56`, `126` and `56`. -/
+theorem IsSphericalCode.inner_of_card_eq_240 {C : Finset (EuclideanSpace ℝ (Fin 8))}
+    (hC : IsSphericalCode C (1 / 2)) (hcard : C.card = 240) :
+    (∀ x ∈ C, ∀ y ∈ C, x ≠ y →
+      ⟪x, y⟫_ℝ = -1 ∨ ⟪x, y⟫_ℝ = -1 / 2 ∨ ⟪x, y⟫_ℝ = 0 ∨ ⟪x, y⟫_ℝ = 1 / 2) ∧
+      ∀ x ∈ C, (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1).card = 1 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1 / 2).card = 56 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = 0).card = 126 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = 1 / 2).card = 56 := by
+  let p := ∑ k ∈ range (6 + 1), Polynomial.C (zonalCoeffEight k) * zonalPolynomial 8 k
+  have he (t : ℝ) : p.eval t = (t + 1) * ((t + 1 / 2) * t) ^ 2 * (t - 1 / 2) := by
+    simp only [p, eval_finsetSum, eval_mul, eval_C, sum_zonalCoeffEight_mul_eval_zonalPolynomial]
+  have hneg (t : ℝ) (ht : t ∈ Set.Icc (-1 : ℝ) (1 / 2)) : p.eval t ≤ 0 := by
+    rw [he, mul_right_comm, ← sub_neg_eq_add]
+    exact mul_nonpos_of_nonpos_of_nonneg
+      ((sub_mul_sub_nonpos_iff t (by norm_num)).mpr (Set.mem_Icc.mp ht)) (sq_nonneg _)
+  obtain ⟨hroot, hsum⟩ := hC.eval_eq_zero_of_card_eq (h := p) (d := 6)
+    (c := zonalCoeffEight) rfl (fun _ _ hk ↦ (zonalCoeffEight_pos hk).le) hneg
+    (by norm_num [he, hcard])
+  simp only [he, mul_eq_zero, sq_eq_zero_iff, add_eq_zero_iff_eq_neg, sub_eq_zero,
+    ← neg_div, or_assoc] at hroot
+  refine ⟨hroot, ?_⟩
+  intro x hx
+  have hmap (y) (hy : y ∈ C) : ⟪x, y⟫_ℝ ∈ ({1, -1, -1 / 2, 0, 1 / 2} : Finset ℝ) := by
+    by_cases hxy : x = y
+    · subst y
+      simp [hC.norm_eq_one hx]
+    · simp only [mem_insert, mem_singleton]
+      exact Or.inr (hroot x hx y hy hxy)
+  apply multiplicities_of_sum_zonalPolynomial_eight
+    (a := fun t ↦ (C.filter fun y ↦ ⟪x, y⟫_ℝ = t).card)
+  intro k hk
+  simp_rw [← nsmul_eq_mul, sum_card_filter_nsmul_eq_sum_comp hmap]
+  split
+  · subst k
+    simp [hcard]
+  · have hk6 : k ≤ 6 := by omega
+    exact hsum k (by omega) hk6 (zonalCoeffEight_pos hk6) x (hC.norm_eq_one hx)
 
 /-- The zonal coefficients of the linear programming polynomial
 `(t + 1) (t + 1 / 2) ^ 2 (t + 1 / 4) ^ 2 t ^ 2 (t - 1 / 4) ^ 2 (t - 1 / 2)` in dimension
