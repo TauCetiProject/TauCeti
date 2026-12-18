@@ -588,15 +588,14 @@ theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
         LinearMap.zero_apply]
   · rfl
 
-/-- **Twisting the matrix module preserves the summands of the units.** For a strictly unital
-module over a ring of characteristic two, let the unit `ι s` be a cycle and a right unit for the
-column `z` of `β`, `β y z * ι s = β y z`. If `m₂(φ z, ι s) = φ z`, then also the `z`-component of
-`∂^β φ` is fixed by `m₂(·, ι s)`: the term of length zero commutes with `m₂(·, ι s)` by
-`TauCeti.UngradedAInfinityRightModule.act_one_act_zero`, and along every path ending at `z` the
-others are fixed by `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_act`. -/
-theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply [CharP R 2]
-    (hMm : Mm.IsStrictlyUnital ι) {s : S} (hs : d (ι s) = 0) {β : Matrix X X A} {z : X}
-    (hβ : ∀ y, β y z * ι s = β y z) {φ : X → M} (hφ : Mm.act 1 (fun _ => ι s) (φ z) = φ z) :
+/-- Suppose the operations of `M` with algebra inputs agree with those of a strictly unital
+module for which `ι s` is a cycle. If `ι s` fixes the column `z` on the right and fixes the
+length-zero contribution at `z`, it fixes the whole twisted differential there. -/
+theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply_of_act_succ_eq [CharP R 2]
+    {d' : A →ₗ[R] A} {Mm' : UngradedAInfinityRightModule d' M} (hMm' : Mm'.IsStrictlyUnital ι)
+    (hact : ∀ n, Mm.act (n + 1) = Mm'.act (n + 1)) {s : S} (hs : d' (ι s) = 0)
+    {β : Matrix X X A} {z : X} (hβ : ∀ y, β y z * ι s = β y z) {φ : X → M}
+    (hφ : ∀ a, Mm.act 1 (fun _ => ι s) (Mm.act 0 a (φ z)) = Mm.act 0 a (φ z)) :
     Mm.act 1 (fun _ => ι s) ((Mm.matrix X).twistedDifferential β φ z) =
       (Mm.matrix X).twistedDifferential β φ z := by
   rw [twistedDifferential_def]
@@ -610,13 +609,23 @@ theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply [CharP R 2]
       | zero =>
         rw [Fin.last_zero] at hx
         subst hx
-        rw [Mm.act_one_act_zero hs, hφ]
+        exact hφ _
       | succ n =>
         have h := hβ (x (Fin.last n).castSucc)
         rw [← hx, ← Fin.succ_last] at h
-        rw [hMm.act_one_act hs, h, Function.update_eq_self]
+        rw [hact 0, hact n, hMm'.act_one_act hs, h, Function.update_eq_self]
     · exact map_zero _
   · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply, Pi.zero_apply, map_zero]
+
+/-- For a strictly unital module in characteristic two, if a cycle `ι s` fixes the column
+`z` of `β` on the right and fixes `φ z`, it also fixes the `z`-component of `∂^β φ`. -/
+theorem IsStrictlyUnital.act_one_matrix_twistedDifferential_apply [CharP R 2]
+    (hMm : Mm.IsStrictlyUnital ι) {s : S} (hs : d (ι s) = 0) {β : Matrix X X A} {z : X}
+    (hβ : ∀ y, β y z * ι s = β y z) {φ : X → M} (hφ : Mm.act 1 (fun _ => ι s) (φ z) = φ z) :
+    Mm.act 1 (fun _ => ι s) ((Mm.matrix X).twistedDifferential β φ z) =
+      (Mm.matrix X).twistedDifferential β φ z :=
+  hMm.act_one_matrix_twistedDifferential_apply_of_act_succ_eq X (fun _ => rfl) hs hβ
+    fun a => by rw [Mm.act_one_act_zero hs, hφ]
 
 end Matrix
 

@@ -28,9 +28,12 @@ domain `D`, the operator `D_A u = (ι ∘ u)' + A u` from `L²(ℝ, D) ∩ W^{1,
 and Salamon identifies its index with the spectral flow `TauCeti.domainSpectralFlow ι A a b` of `A`
 over any interval `[a, b]` outside which `A` is invertible. In the convention of the operator
 `d/ds - A`, whose coefficient is `-A`, this is the formula `ind (∂ₛ - A) = -SF(A)` for the
-linearized Floer operator. This file does not prove the general formula. It proves, for the paths
-whose crossings stay in a finite-dimensional block, that the index is the spectral flow over
-`[a, b]` for every `a` far enough to the left and every `b` far enough to the right.
+linearized Floer operator. This file proves, for the paths whose crossings stay in a
+finite-dimensional block, that the index is the spectral flow over `[a, b]` for every `a` far
+enough to the left and every `b` far enough to the right. The general formula, for every
+continuous path, is
+`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_domainSpectralFlow`, in
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ContinuousPath`.
 
 * **Finite-dimensional paths.** For a continuous path of symmetric operators on a
   finite-dimensional real inner product space `E` with invertible limits, the index of `D_A` over
