@@ -9,8 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Bialgebra.Basic
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Tactic.Linarith
+import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
 # Positive self-adjoint Hopf algebras
@@ -144,17 +143,25 @@ theorem inner_basis_right (x : H) (α : Ω) : P.inner x (P.basis α) = P.basis.r
   convert P.basis.toDual_apply_left x α
 
 /-- The form `⟪-, -⟫` is symmetric. -/
-theorem inner_comm (x y : H) : P.inner x y = P.inner y x := by
-  classical
-  have : P.inner = P.inner.flip :=
-    LinearMap.ext_basis P.basis P.basis fun α β => by simp [Finsupp.single_apply, eq_comm]
-  exact congr($this x y)
+theorem inner_comm (x y : H) : P.inner x y = P.inner y x :=
+  letI := Classical.decEq Ω
+  P.basis.toDual_comm x y
 
 /-- `⟪x, y⟫` is the dot product of the coordinate vectors of `x` and `y`. -/
 theorem inner_apply (x y : H) :
-    P.inner x y = (P.basis.repr x).sum fun α c => c * P.basis.repr y α := by
-  conv_lhs => rw [← P.basis.linearCombination_repr x]
-  simp [Finsupp.linearCombination_apply, map_finsuppSum, LinearMap.finsupp_sum_apply]
+    P.inner x y = (P.basis.repr x).sum fun α c => c * P.basis.repr y α :=
+  letI := Classical.decEq Ω
+  P.basis.toDual_apply_eq_finsuppSum x y
+
+/-- The form `⟪-, -⟫` is positive semidefinite: `⟪x, x⟫` is a sum of squares. -/
+theorem inner_self_nonneg (x : H) : 0 ≤ P.inner x x :=
+  letI := Classical.decEq Ω
+  P.basis.posDef_toQuadraticMap_toDual.nonneg x
+
+/-- The form `⟪-, -⟫` is positive definite: `⟪x, x⟫ = 0` only for `x = 0`. -/
+theorem inner_self_eq_zero_iff {x : H} : P.inner x x = 0 ↔ x = 0 :=
+  letI := Classical.decEq Ω
+  ⟨P.basis.posDef_toQuadraticMap_toDual.anisotropic x, fun h => by simp [h]⟩
 
 /-- Pairing with a tensor-product basis element extracts a coordinate. -/
 @[simp]
@@ -164,13 +171,15 @@ theorem tensorInner_basis_tmul_left (α β : Ω) (w : H ⊗[ℤ] H) :
   simp only [tensorInner, ← Module.Basis.tensorProduct_apply]
   convert (P.basis.tensorProduct P.basis).toDual_apply_right (α, β) w
 
-/-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. -/
+/-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
+of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
+@[simp]
 theorem tensorInner_tmul (x y x' y' : H) :
-    P.tensorInner (x ⊗ₜ y) (x' ⊗ₜ y') = P.inner x x' * P.inner y y' := by
+    P.tensorInner (x ⊗ₜ y) (x' ⊗ₜ y') = P.inner y y' * P.inner x x' := by
   have : (TensorProduct.mk ℤ H H).compr₂ (P.tensorInner.flip (x' ⊗ₜ y')) =
       (LinearMap.mul ℤ ℤ).compl₁₂ (P.inner.flip x') (P.inner.flip y') :=
     LinearMap.ext_basis P.basis P.basis fun α β => by simp [mul_comm]
-  exact congr($this x y)
+  exact congr($this x y).trans (mul_comm _ _)
 
 /-- Self-adjointness of multiplication and comultiplication: `⟪x * y, z⟫ = ⟪x ⊗ y, Δ z⟫`. -/
 theorem inner_mul (x y z : H) :
@@ -218,29 +227,16 @@ private theorem tensorInner_basis_mul_comm_of_lt {N : ℕ}
   exact congr($this X Y)
 
 /-- If `x` and `y` pair with themselves and each other in the same way, they are equal: this is
-the positive definiteness of `⟪-, -⟫` applied to `x - y`. -/
+the positive definiteness of `⟪-, -⟫` applied to `x - y = x + (-1) • y`. -/
 private theorem eq_of_inner_eq {x y : H} (hx : P.inner x x = P.inner y x)
     (hy : P.inner x y = P.inner y y) : x = y := by
-  classical
-  let s := (P.basis.repr x).support ∪ (P.basis.repr y).support
-  have hsum (u v : H) (hu : (P.basis.repr u).support ⊆ s) :
-      P.inner u v = ∑ α ∈ s, P.basis.repr u α * P.basis.repr v α := by
-    rw [inner_apply, Finsupp.sum_of_support_subset _ hu _ (by simp)]
-  have hx' : (P.basis.repr x).support ⊆ s := Finset.subset_union_left
-  have hy' : (P.basis.repr y).support ⊆ s := Finset.subset_union_right
-  -- `⟪x - y, x - y⟫ = 0`, written out in coordinates.
-  have hzero : ∑ α ∈ s, (P.basis.repr x α - P.basis.repr y α) *
-      (P.basis.repr x α - P.basis.repr y α) = 0 := by
-    have hcomm : ∑ α ∈ s, P.basis.repr y α * P.basis.repr x α =
-        ∑ α ∈ s, P.basis.repr x α * P.basis.repr y α :=
-      Finset.sum_congr rfl fun _ _ => mul_comm _ _
-    simp only [sub_mul, mul_sub, Finset.sum_sub_distrib]
-    linarith [hsum x x hx', hsum y x hy', hsum x y hx', hsum y y hy', hcomm]
-  refine P.basis.repr.injective (Finsupp.ext fun α => ?_)
-  by_cases hα : α ∈ s
-  · exact sub_eq_zero.1 ((Finset.sum_mul_self_eq_zero_iff _ _).1 hzero α hα)
-  · simp only [s, Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hα
-    rw [hα.1, hα.2]
+  have hz : P.inner (x + (-1 : ℤ) • y) (x + (-1 : ℤ) • y) = 0 := by
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hx, hy]
+    ring
+  have hy' : (-1 : ℤ) • y + y = 0 := by
+    rw [← one_smul ℤ y, smul_smul, ← add_smul]
+    simp
+  rw [← add_zero x, ← hy', ← add_assoc, P.inner_self_eq_zero_iff.1 hz, zero_add]
 
 /-- The product of two basis elements does not depend on their order. -/
 private theorem basis_mul_comm (α β : Ω) : P.basis α * P.basis β = P.basis β * P.basis α := by
@@ -283,10 +279,10 @@ theorem isCocomm (P : PSHAlgebra H Ω) : Coalgebra.IsCocomm ℤ H := by
   -- Swapping the tensor factors of `Δ (basis γ)` swaps the pairing basis element.
   have hcomm : (P.tensorInner (P.basis α ⊗ₜ P.basis β)).comp
       (TensorProduct.comm ℤ H H).toLinearMap = P.tensorInner (P.basis β ⊗ₜ P.basis α) :=
-    TensorProduct.ext' fun x y => by simp [tensorInner_tmul, mul_comm]
-  rw [LinearMap.comp_apply, ← tensorInner_basis_tmul_left, ← tensorInner_basis_tmul_left,
-    ← LinearMap.comp_apply (P.tensorInner _), hcomm,
-    ← inner_mul, ← inner_mul, P.basis_mul_comm]
+    TensorProduct.ext' fun x y => by simp [mul_comm]
+  have h := congr($hcomm (Coalgebra.comul (R := ℤ) (P.basis γ)))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorInner_basis_tmul_left] at h ⊢
+  rw [h, P.comul_repr, P.comul_repr, P.basis_mul_comm]
 
 end PSHAlgebra
 
