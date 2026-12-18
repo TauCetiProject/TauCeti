@@ -104,6 +104,25 @@ theorem universalSeminorm_le_iff {x : A} {c : ℝ} :
   exact Seminorm.sSup_apply_le hA hc
     fun _ ⟨H, _, _, _, ρ, hp⟩ => hp ▸ h H ρ
 
+/-- The universal seminorm of the unit is at most one, even for a trivial source algebra. -/
+theorem universalSeminorm_one_le : universalSeminorm A 1 ≤ 1 :=
+  (universalSeminorm_le_iff hA).2 fun H _ _ _ ρ => by
+    rw [map_one]
+    exact CStarRing.norm_le_one_of_mem_unitary (one_mem (unitary (H →L[ℂ] H)))
+
+/-- A representation into a nontrivial C*-algebra ensures that the unit has seminorm one. -/
+theorem universalSeminorm_one {B : Type*} [CStarAlgebra B] [Nontrivial B]
+    (φ : A →⋆ₐ[ℂ] B) : universalSeminorm A 1 = 1 :=
+  le_antisymm (universalSeminorm_one_le hA) (by
+    simpa only [map_one, norm_one] using norm_apply_le_universalSeminorm hA φ 1)
+
+/-- In the presence of a nontrivial representation, the universal seminorm of a scalar
+is its usual absolute value. -/
+theorem universalSeminorm_algebraMap {B : Type*} [CStarAlgebra B] [Nontrivial B]
+    (φ : A →⋆ₐ[ℂ] B) (z : ℂ) :
+    universalSeminorm A (algebraMap ℂ A z) = ‖z‖ := by
+  rw [Algebra.algebraMap_eq_smul_one, map_smul_eq_mul, universalSeminorm_one hA φ, mul_one]
+
 /-- The universal seminorm is submultiplicative. -/
 theorem universalSeminorm_mul_le (x y : A) :
     universalSeminorm A (x * y) ≤ universalSeminorm A x * universalSeminorm A y :=

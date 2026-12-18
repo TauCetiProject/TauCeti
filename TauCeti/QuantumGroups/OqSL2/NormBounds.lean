@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.OqSL2.Star
 public import TauCeti.QuantumGroups.OqSL2.Basis
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 
 /-!
@@ -46,18 +47,11 @@ theorem norm_oqSL2_generator_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (g : Generat
   -- These order instances supply the C*-norm on matrices over B.
   let := CStarAlgebra.spectralOrder B
   let := CStarAlgebra.spectralOrderedRing B
-  let ψ : Matrix (Fin 2) (Fin 2) (OqSL2 q) →⋆* Matrix (Fin 2) (Fin 2) B :=
-    { φ.toRingHom.mapMatrix.toMonoidHom with
-      map_star' := fun M => by ext i j; exact map_star φ (M j i) }
-  -- The bundled matrix homomorphism acts entrywise.
-  have hψ (M : Matrix (Fin 2) (Fin 2) (OqSL2 q)) : ψ M = M.map φ :=
-    RingHom.mapMatrix_apply φ.toRingHom M
   let u : CStarMatrix (Fin 2) (Fin 2) B := CStarMatrix.ofMatrixStarAlgEquiv
     ((fundamentalMatrix q).map φ)
   have hu : u ∈ unitary (CStarMatrix (Fin 2) (Fin 2) B) := by
     apply Unitary.map_mem CStarMatrix.ofMatrixStarAlgEquiv
-    rw [← hψ]
-    exact Unitary.map_mem ψ (fundamentalMatrix_mem_unitary q)
+    exact Matrix.map_mem_unitary φ.toRingHom (map_star φ) (fundamentalMatrix_mem_unitary q)
   have h (i j : Fin 2) : ‖u i j‖ ≤ 1 :=
     CStarMatrix.norm_entry_le_norm.trans (CStarRing.norm_le_one_of_mem_unitary hu)
   simpa only [u, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv,

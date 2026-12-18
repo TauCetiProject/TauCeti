@@ -107,7 +107,7 @@ def universalSeminorm : Seminorm ℂ (MonoidAlgebra ℂ (FreeGroup ι)) :=
   CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι))
 
 /-- The free-group seminorm is the shared universal representation seminorm. -/
-theorem universalSeminorm_eq :
+theorem universalSeminorm_def :
     universalSeminorm ι = CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι)) := (rfl)
 
 /-- **The universal seminorm bounds every unital ⋆-homomorphism** from `ℂ[F_ι]` into a unital
@@ -125,6 +125,18 @@ theorem universalSeminorm_le_iff {x : MonoidAlgebra ℂ (FreeGroup ι)} {c : ℝ
       ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
         (ρ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] (H →L[ℂ] H)), ‖ρ x‖ ≤ c :=
   CStarAlgebra.universalSeminorm_le_iff bddAbove_representationSeminorms
+
+/-- The trivial character ensures that the unit has universal seminorm one. -/
+@[simp]
+theorem universalSeminorm_one : universalSeminorm ι 1 = 1 :=
+  CStarAlgebra.universalSeminorm_one bddAbove_representationSeminorms
+    (starLift ℂ (FreeGroup ι) ℂ (1 : FreeGroup ι →* unitary ℂ))
+
+/-- The universal seminorm restricts to the usual absolute value on complex scalars. -/
+theorem universalSeminorm_algebraMap (z : ℂ) :
+    universalSeminorm ι (algebraMap ℂ (MonoidAlgebra ℂ (FreeGroup ι)) z) = ‖z‖ :=
+  CStarAlgebra.universalSeminorm_algebraMap bddAbove_representationSeminorms
+    (starLift ℂ (FreeGroup ι) ℂ (1 : FreeGroup ι →* unitary ℂ)) z
 
 /-- The universal seminorm is bounded by the `ℓ¹` norm of the coefficients. -/
 theorem universalSeminorm_le_sum_norm_coeff (x : MonoidAlgebra ℂ (FreeGroup ι)) :

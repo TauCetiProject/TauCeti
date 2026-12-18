@@ -23,7 +23,6 @@ Gelfand–Naimark representation then handles arbitrary C*-algebra targets. Thes
 are supplied by `TauCeti.Analysis.CStarAlgebra.UniversalSeminorm`.
 
 This constructs a seminorm; it does not assert faithfulness on the coordinate algebra.
-The separated completion and its universal extension property remain to be constructed.
 
 ## References
 
@@ -50,7 +49,7 @@ def universalSeminorm : Seminorm ℂ (OqSL2 q) :=
   CStarAlgebra.universalSeminorm (OqSL2 q)
 
 /-- The coordinate-algebra seminorm is the shared universal representation seminorm. -/
-theorem universalSeminorm_eq :
+theorem universalSeminorm_def :
     universalSeminorm q = CStarAlgebra.universalSeminorm (OqSL2 q) := (rfl)
 
 end TauCeti.OqSL2
@@ -82,14 +81,9 @@ theorem universalSeminorm_le_iff {x : OqSL2 q} {c : ℝ} :
 
 /-- The unit has universal seminorm one, so the universal seminorm is nonzero. -/
 @[simp]
-theorem universalSeminorm_one : universalSeminorm q 1 = 1 := by
-  apply le_antisymm
-  · exact universalSeminorm_le_iff.2 fun H _ _ _ ρ => by
-      rw [map_one]
-      exact CStarRing.norm_le_one_of_mem_unitary (one_mem (unitary (H →L[ℂ] H)))
-  · let φ : OqSL2 q →⋆ₐ[ℂ] ℂ :=
-      starLift (α := 1) (γ := 0) ⟨by simp, by simp, by simp, by simp, by simp⟩
-    simpa only [map_one, norm_one] using StarAlgHom.norm_oqSL2_apply_le_universalSeminorm φ 1
+theorem universalSeminorm_one : universalSeminorm q 1 = 1 :=
+  CStarAlgebra.universalSeminorm_one (bddAbove_representationSeminorms q)
+    (starLift (α := (1 : ℂ)) (γ := 0) ⟨by simp, by simp, by simp, by simp, by simp⟩)
 
 /-- The universal seminorm restricts to the usual absolute value on complex scalars. -/
 @[simp]
