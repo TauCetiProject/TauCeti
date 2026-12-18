@@ -178,9 +178,9 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
   rw [hpull, hpull, Chow.classIntersectionNumber_pullback_of_isIso k φ.hom,
     Chow.classIntersectionNumber_pointBlowup k hx hdim]
 
-omit hSmY in
 variable [IsLocallyNoetherian Y'] [CompactSpace Y']
 
+omit hSmY in
 include hOverB hc hfib in
 /-- The exceptional coefficient of a Picard class weighted by the residue degree
 is minus the degree of its restriction to the contracted curve. -/
