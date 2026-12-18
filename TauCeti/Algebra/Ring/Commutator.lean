@@ -325,9 +325,10 @@ theorem iterate_commutator_pow_mul
     (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
     (hxs : Commute x s) (hys : Commute y s) (hyb : Commute y b)
     (hs : s * b = 0) (n : ℕ) :
-    let D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
-    D^[n] (x ^ n * b) = n.factorial • (z ^ n * b) ∧ D^[n + 1] (x ^ n * b) = 0 := by
-  intro D
+    (AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y)^[n] (x ^ n * b) =
+        n.factorial • (z ^ n * b) ∧
+      (AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y)^[n + 1] (x ^ n * b) = 0 := by
+  set D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
   have prod (a c : A) : D (a * c) = a * D c + D a * c := by
     simp only [D, AddMonoidHom.sub_apply, AddMonoidHom.mulRight_apply,
       AddMonoidHom.coe_mulLeft, mul_sub, sub_mul, mul_assoc]

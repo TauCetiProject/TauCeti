@@ -6,6 +6,7 @@ Authors: Claude, The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.Basic
+import Mathlib.GroupTheory.GroupAction.Ring
 
 /-!
 # Normal ordering divided powers for the short pair in type `G₂`
@@ -58,16 +59,12 @@ open Finset
 
 section Commutators
 
--- The usual module tower for naturals assumes a unit. Right multiplication
--- preserves natural multiples already in a non-unital semiring.
-local instance {B : Type*} [NonUnitalNonAssocSemiring B] : IsScalarTower ℕ B B :=
-  ⟨fun a b c ↦ map_nsmul (AddMonoidHom.mulRight c) a b⟩
+variable {B : Type*} [NonUnitalRing B]
 
 /-- In the G₂ short-pair relations the three correction terms commute pairwise.
 The second input also commutes with the first cubic correction. Both normalizations
 `(m, n, k) = (2, 3, 3)` and `(1, 2, 2)` work whenever the first two multipliers act injectively. -/
-theorem commute_of_g2_short_pair {B : Type*} [NonUnitalRing B]
-    {x y z w s : B} {m n k : ℕ}
+theorem commute_of_g2_short_pair {x y z w s : B} {m n k : ℕ}
     (hxy : x * y = y * x + m • z)
     (hxz : x * z = z * x + n • w) (hzy : z * y = y * z + k • s)
     (hxw : Commute x w) (hxs : Commute x s) (hys : Commute y s)
@@ -85,7 +82,7 @@ theorem commute_of_g2_short_pair {B : Type*} [NonUnitalRing B]
 
 /-- The four G₂ root-string brackets and the two end commutations force the remaining
 commutations when multiplication by two and three is injective. -/
-theorem commute_of_g2_root_string {B : Type*} [NonUnitalRing B] {x y z w v s : B}
+theorem commute_of_g2_root_string {x y z w v s : B}
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
     (hxv : Commute x v) (hyz : Commute y z)
