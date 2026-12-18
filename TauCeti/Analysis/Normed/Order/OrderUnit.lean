@@ -551,7 +551,7 @@ namespace TauCeti
 open Metric Set
 open scoped Pointwise
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
   [PosSMulMono ℝ E] {e : E}
 
 /-- A closed unit ball that is a symmetric order interval determines every closed ball
