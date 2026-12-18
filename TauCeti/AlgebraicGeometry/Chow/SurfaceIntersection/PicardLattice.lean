@@ -37,7 +37,7 @@ surface intersection pairing defines the **Picard lattice** `picardLattice k hdi
 * `TauCeti.AlgebraicGeometry.Chow.picardLatticeBlowupTowerRationalIsometry`,
   `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_iff_of_isRegularPointTower`,
   `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_of_isRegularPointTower`:
-  rational-centre point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity (for `rank Pic + K²`
+  rational point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity. For `rank Pic + K²`
   invariance, see
   `IsRegularPointTower.finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one`).
 
@@ -212,7 +212,8 @@ theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeOfTower (k := k) hT hdimY).IsUnimodular ↔ (picardLattice k hdimX).IsUnimodular := by
+    (picardLatticeOfTower (k := k) hT hdimY).IsUnimodular ↔
+      (picardLattice k hdimX).IsUnimodular := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have := T.isProjectiveOver k; have := hT.isIntegral; have := hT.isRegular

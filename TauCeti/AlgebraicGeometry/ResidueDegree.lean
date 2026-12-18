@@ -113,7 +113,8 @@ theorem residueDegree_eq_one_iff (f : X ⟶ Y) (x : X) :
 
 /-- The spectrum of a field `k` is identified with the spectrum of its residue field at its unique
 point: `Spec κ(s) ⟶ Spec k` is an isomorphism, as `κ(s) = k`. -/
-instance _root_.AlgebraicGeometry.Spec.isIso_fromSpecResidueField {k : Type u} [Field k] (s : Spec (.of k)) :
+instance _root_.AlgebraicGeometry.Spec.isIso_fromSpecResidueField {k : Type u} [Field k]
+    (s : Spec (.of k)) :
     IsIso ((Spec (.of k)).fromSpecResidueField s) := by
   have := s.isPrime
   have h : (Ideal.algEquivResidueFieldOfField s.asIdeal).toRingEquiv.toCommRingCatIso.hom =
