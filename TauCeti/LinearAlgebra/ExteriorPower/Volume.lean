@@ -30,7 +30,9 @@ so for a basis `b` indexed by `Fin n`, with `c = d (b₀ ∧ ⋯ ∧ b_{n-1})`, 
 determinant divided by the norm `σ c * c`. It therefore vanishes exactly when the Gram
 determinant does, and its class modulo norms `σ x * x` is that of the Gram determinant.
 Rescaling the trivialisation by `α` divides the volume by `σ α * α`, and for involutive `σ` a
-Hermitian form has a volume fixed by `σ`.
+Hermitian form has a volume fixed by `σ`. Comparing the volumes of `B` and of
+`B (g ·) (g ·) = ν • B` shows that a similitude `g` with multiplier `ν` of a form whose volume is a
+non-zero-divisor, on a free module of rank `n`, satisfies `σ (det g) * det g = ν ^ n`.
 
 This is the volume `vol(H, d_U)` of Ichino–Prasanna. For a Hermitian form on a four-dimensional
 space over a quadratic extension `E`, it is the parameter `J` of the quaternion algebra
@@ -55,8 +57,12 @@ operator.
 * `LinearMap.mul_sesqVolume_eq_prod`, `LinearMap.sesqVolume_eq_prod_div`: the diagonal formula
   for an orthogonal basis.
 * `LinearMap.mul_sesqVolume_of_apply_eq_mul`: the rescaling law.
-* `LinearMap.sesqVolume_compl₂`: precomposing the second argument with an endomorphism `f`
-  multiplies the volume by `det f`.
+* `LinearMap.sesqVolume_smul`: scaling the form by `c` multiplies the volume by `c ^ n`.
+* `LinearMap.sesqVolume_compl₂`, `LinearMap.sesqVolume_comp`: precomposing the second, resp.
+  first, argument with an endomorphism `f` multiplies the volume by `det f`, resp. `σ (det f)`.
+* `LinearMap.apply_det_mul_det_mul_sesqVolume_of_apply_eq_mul`,
+  `LinearMap.apply_det_mul_det_of_apply_eq_mul`: for a similitude `g` with multiplier `ν`,
+  `σ (det g) * det g = ν ^ n` once the volume is cancelled.
 * `LinearMap.isUnit_sesqVolume_iff`, `LinearMap.sesqVolume_ne_zero_iff`: the volume is
   invertible exactly when the Gram matrix of a basis is.
 * `LinearMap.IsSymm.apply_sesqVolume`: the volume of a Hermitian form is fixed by `σ`.
@@ -130,6 +136,14 @@ theorem sesqVolume_zero [NeZero n] (d : ⋀[R]^n M ≃ₗ[R] R) :
     (0 : M →ₛₗ[σ] M →ₗ[R] R).sesqVolume d = 0 := by
   simp [sesqVolume_def]
 
+/-- Scaling the form by `c` multiplies its volume relative to a trivialisation of the degree-`n`
+exterior power by `c ^ n`. -/
+@[simp]
+theorem sesqVolume_smul (c : R) (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n M ≃ₗ[R] R) :
+    (c • B).sesqVolume d = c ^ n * B.sesqVolume d := by
+  rw [sesqVolume_def, sesqExteriorPower_smul, LinearMap.smul_apply, LinearMap.smul_apply,
+    smul_eq_mul, sesqVolume_def]
+
 /-- **Rescaling law.** If the trivialisation `d'` is `α` times the trivialisation `d`, then
 `σ α * α * B.sesqVolume d' = B.sesqVolume d`: rescaling the trivialisation by `α` divides the
 volume by the norm `σ α * α`. -/
@@ -173,6 +187,44 @@ theorem sesqVolume_compl₂ [Module.Free R M] (B : M →ₛₗ[σ] M →ₗ[R] R
     (B.compl₂ f).sesqVolume d = LinearMap.det f * B.sesqVolume d := by
   rw [sesqVolume_def, sesqExteriorPower_compl₂_apply, f.map_exteriorPower_finrank_eq_det_smul,
     LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul, sesqVolume_def]
+
+/-- Precomposing the first argument of `B` with an endomorphism `f` of a finite free module
+multiplies the volume relative to a trivialisation of the top exterior power by `σ (det f)`. -/
+@[simp]
+theorem sesqVolume_comp [Module.Free R M] (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M)
+    (d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R) :
+    (B.comp f).sesqVolume d = σ (LinearMap.det f) * B.sesqVolume d := by
+  rw [sesqVolume_def, sesqExteriorPower_comp_apply, f.map_exteriorPower_finrank_eq_det_smul,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul,
+    sesqVolume_def]
+
+/-- **The determinant of a similitude times the volume.** If the endomorphism `g` of a finite free
+module multiplies `B` by `ν`, `B (g x) (g y) = ν * B x y`, then
+`σ (det g) * det g * B.sesqVolume d = ν ^ finrank R M * B.sesqVolume d`. No invertibility of `g`
+or nondegeneracy of `B` is needed; cancelling the volume gives the norm identity
+`LinearMap.apply_det_mul_det_of_apply_eq_mul`. -/
+theorem apply_det_mul_det_mul_sesqVolume_of_apply_eq_mul [Module.Free R M]
+    {B : M →ₛₗ[σ] M →ₗ[R] R} {g : M →ₗ[R] M} {ν : R} (hg : ∀ x y, B (g x) (g y) = ν * B x y)
+    (d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R) :
+    σ (LinearMap.det g) * LinearMap.det g * B.sesqVolume d =
+      ν ^ Module.finrank R M * B.sesqVolume d := by
+  have h : (B.comp g).compl₂ g = ν • B := LinearMap.ext₂ fun x y ↦ by simp [hg]
+  rw [← sesqVolume_smul, ← h, sesqVolume_compl₂, sesqVolume_comp]
+  ring
+
+/-- **The determinant norm identity for similitudes.** If the endomorphism `g` of a finite free
+module multiplies `B` by `ν` and the volume of `B` relative to some trivialisation of the top
+exterior power is a non-zero-divisor, then `σ (det g) * det g = ν ^ finrank R M`. The volume is a
+non-zero-divisor when it is a unit, and over a field exactly when `B` is nondegenerate
+(`LinearMap.sesqVolume_ne_zero_iff`). For a quadratic extension `E/F` with conjugation `σ` and a
+nondegenerate Hermitian form, this says that the norm `N_{E/F}` of the determinant of a unitary
+similitude is the `n`-th power of its multiplier. -/
+theorem apply_det_mul_det_of_apply_eq_mul [Module.Free R M] {B : M →ₛₗ[σ] M →ₗ[R] R}
+    {g : M →ₗ[R] M} {ν : R} (hg : ∀ x y, B (g x) (g y) = ν * B x y)
+    {d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R} (hB : B.sesqVolume d ∈ nonZeroDivisors R) :
+    σ (LinearMap.det g) * LinearMap.det g = ν ^ Module.finrank R M :=
+  (mul_cancel_right_mem_nonZeroDivisors hB).1
+    (apply_det_mul_det_mul_sesqVolume_of_apply_eq_mul hg d)
 
 section Field
 
