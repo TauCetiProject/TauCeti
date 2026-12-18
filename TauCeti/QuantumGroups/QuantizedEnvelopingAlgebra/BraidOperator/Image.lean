@@ -20,8 +20,10 @@ operator `Tᵢ` on the generators of `QuantizedEnvelopingAlgebra D q`: `Tᵢ(E�
 
 (divided powers in `qᵢ = q^(dᵢ)`), and proves that they satisfy the torus relations, the toral
 conjugation relations, both commutator relations, and the quantum Serre relations for the pairs
-`(i, j)`. Not proved here are the quantum Serre relations for the pairs `(j, i)` and `(j, l)` with
-`j, l ≠ i`, among the `Tᵢ(Eₗ)` and among the `Tᵢ(Fₗ)`.
+`(i, j)`. The quantum Serre relations for the pairs `(j, i)` and `(j, l)` with `j, l ≠ i` are
+proved, when all quantum factorials are nonzero, in
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Serre`, and the automorphism `Tᵢ`
+is `TauCeti.QuantizedEnvelopingAlgebra.braidOperator`.
 These are the operators fixed among the variants of Lusztig1993 §37.1.3 by the values on `Eᵢ`,
 `Fᵢ` and the coefficient `qᵢ^(-r)` on the term with `Eᵢ^(r)` on the right
 (`braidImage_e_of_cartan_eq_neg_one`). The relations need `[1 - aᵢⱼ]ᵢ! ≠ 0`, that is, the
@@ -36,6 +38,9 @@ quantum factorials up to the Serre length are nonzero.
 * `braidImage_k_mul_k`, `braidImage_conjugate_e`, `braidImage_conjugate_f`,
   `braidImage_commutator_self`, `braidImage_commutator_ne`, `serreSum_braidImage_e_eq_zero`,
   `serreSum_braidImage_f_eq_zero`: the relations.
+* `braidImage_f_eq_smul_chevalleyInvolution`: each `Tᵢ(Fₗ)` is a multiple of the Chevalley image of
+  `Tᵢ(Eₗ)`.
+* `braidTuple`: the braid images as a generator tuple for the algebra without Serre relations.
 
 ## References
 
@@ -349,20 +354,54 @@ theorem serreSum_braidImage_e_eq_zero {i j : ι} (hij : i ≠ j)
   simp only [↓reduceIte, Ne.symm hij, hm]
   rw [h, smul_zero]
 
+/-- Each `Tᵢ(Fₗ)` is a nonzero multiple of the Chevalley image of `Tᵢ(Eₗ)`. -/
+theorem braidImage_f_eq_smul_chevalleyInvolution {i : ι} (hq : q ^ D.symmetrizer i ≠ 0) (l : ι) :
+    braidImage D q i (.f l) =
+      (if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
+        (-q ^ D.symmetrizer i) ^ (-D.cartan i l).toNat) •
+        chevalleyInvolution D q (braidImage D q i (.e l)) := by
+  rcases eq_or_ne l i with rfl | hli
+  · simp only [braidImage_f_self, braidImage_e_self, ↓reduceIte, map_neg, map_mul,
+      chevalleyInvolution_f, simpleK_def, chevalleyInvolution_k, smul_neg, ← simpleKInv_def]
+    rw [e_mul_simpleKInv, D.cartan_apply_self, smul_smul, ← zpow_add₀ hq]
+    norm_num
+  · simp [hli, braidImage_e_of_ne D q hli.symm, braidImage_f_of_ne D q hli.symm]
+
 /-- `Tᵢ` respects the quantum Serre relation for the pair `(i, j)` among the `Fₗ`. -/
 theorem serreSum_braidImage_f_eq_zero {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (fun l => braidImage D q i (.f l)) i j = 0 := by
-  have h := congrArg (chevalleyInvolution D q)
-    (serreSum_braidImage_e_eq_zero (D := D) (q := q) hij hfac)
-  rw [map_serreSum, map_zero] at h
-  rw [serreSum_congr D q (y := fun l => (if l = i then (q ^ D.symmetrizer i) ^ (-2 : ℤ) else
-      (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat) •
-        chevalleyInvolution D q (braidImage D q i (.e l))) ?_ ?_, serreSum_smul, h, smul_zero]
-  · simp only [braidImage_f_self, braidImage_e_self, ↓reduceIte, map_neg, map_mul,
-      chevalleyInvolution_f, simpleK_def, chevalleyInvolution_k, smul_neg, ← simpleKInv_def]
-    rw [simpleKInv_mul_e, D.cartan_apply_self, zpow_neg]
-  · simp [Ne.symm hij, braidImage_e_of_ne D q hij, braidImage_f_of_ne D q hij]
+  simp_rw [braidImage_f_eq_smul_chevalleyInvolution
+    (ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac)]
+  rw [serreSum_smul, ← map_serreSum, serreSum_braidImage_e_eq_zero hij hfac, map_zero, smul_zero]
+
+/-! ### The braid images as a tuple of the algebra without Serre relations -/
+
+variable (D q) in
+/-- The braid images `Tᵢ(Eⱼ)`, `Tᵢ(Fⱼ)`, `Tᵢ(K_y)` satisfy the torus and mixed relations, so they
+define an algebra map from the algebra without Serre relations. -/
+noncomputable def braidTuple (i : ι)
+    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    WithoutSerre.GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
+  e j := braidImage D q i (.e j)
+  f j := braidImage D q i (.f j)
+  k y := braidImage D q i (.k y)
+  k_zero := braidImage_k_zero D q i
+  k_mul_k := braidImage_k_mul_k D q i
+  conjugate_e := braidImage_conjugate_e i
+  conjugate_f := braidImage_conjugate_f i
+  commutator_self j := braidImage_commutator_self i j (hfac j)
+  commutator_ne hjl := braidImage_commutator_ne i hjl (hfac _) (hfac _)
+
+@[simp] theorem braidTuple_e (i : ι)
+    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (j : ι) :
+    (braidTuple D q i hfac).e j = braidImage D q i (.e j) := (rfl)
+@[simp] theorem braidTuple_f (i : ι)
+    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (j : ι) :
+    (braidTuple D q i hfac).f j = braidImage D q i (.f j) := (rfl)
+@[simp] theorem braidTuple_k (i : ι)
+    (hfac : ∀ j, quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) (y : Y) :
+    (braidTuple D q i hfac).k y = braidImage D q i (.k y) := (rfl)
 
 /-! ### Examples -/
 
