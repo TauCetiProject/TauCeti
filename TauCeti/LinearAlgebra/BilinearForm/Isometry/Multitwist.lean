@@ -147,10 +147,15 @@ theorem multitwist_inv : (hB.multitwist u hu c)⁻¹ = hB.multitwist u hu (-c) :
   rw [multitwist, multitwist, ofAdd_neg, map_inv]
 
 /-- Twists with the same directions compose by adding their multiplicities. -/
-@[simp]
 theorem multitwist_add (d : ι → R) :
     hB.multitwist u hu (c + d) = hB.multitwist u hu c * hB.multitwist u hu d := by
   rw [multitwist, multitwist, multitwist, ofAdd_add, map_mul]
+
+/-- Products of multitwists with the same directions combine into one multitwist. -/
+@[simp]
+theorem multitwist_mul (d : ι → R) :
+    hB.multitwist u hu c * hB.multitwist u hu d = hB.multitwist u hu (c + d) :=
+  (hB.multitwist_add u hu c d).symm
 
 /-- An integral power multiplies all multiplicities by the exponent. -/
 @[simp]
