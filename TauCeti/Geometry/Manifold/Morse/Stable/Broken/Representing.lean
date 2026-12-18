@@ -80,17 +80,18 @@ index-two spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpace
 index difference three, need the gluing of trajectories broken several times, which is not treated
 here; they are the hypotheses of `exists_isRepresenting_of_isCollared`.
 
-In index differences at most two the representing chain systems are **unique up to homotopy**
-(Proposition 5.2.8 of Barraud, Damian, Humilière and Oancea, which asks this in every index
-difference). The fundamental class relative to the boundary is the only class generating the local
-homology at every unbroken trajectory (`IsMorseSmale.existsUnique_isFundamentalClassRel`), so any
-two twisting chain systems representing the fundamental classes represent the same classes, and are
+The representing chain systems are **unique up to homotopy** in every index difference once the
+boundaries are collared (Proposition 5.2.8 of Barraud, Damian, Humilière and Oancea, given the
+collars), and so with no hypothesis in index differences at most two. With a collared boundary the
+fundamental class relative to the boundary is the only class generating the local homology at
+every unbroken trajectory (`IsMorseSmale.existsUnique_isFundamentalClassRel_of_isCollared`, and
+`IsMorseSmale.existsUnique_isFundamentalClassRel` in index differences one and two), so any two
+twisting chain systems representing the fundamental classes represent the same classes, and are
 therefore joined by a homotopy and give isomorphic DG Morse complexes
-(`TauCeti.Geometry.Manifold.Morse.DG.Representing`).
-
-The same argument works in every index difference once the boundary is collared
-(`IsMorseSmale.existsUnique_isFundamentalClassRel_of_isCollared`), in particular when it is empty:
-a trajectory space with no broken trajectory has a unique fundamental class
+(`IsMorseSmale.nonempty_homotopy_of_isCollared` and
+`IsMorseSmale.nonempty_dgMorseComplex_iso_of_isCollared`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Representing`). In particular a trajectory space with no broken
+trajectory has a unique fundamental class
 (`IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty`), the mod `2` fundamental class of a
 closed manifold when `k = ZMod 2`.
 
