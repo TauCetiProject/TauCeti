@@ -308,10 +308,10 @@ private theorem encard_isNondegenerateSolution_le_sup_zpowers {ι : Type*} [Fint
     (Γ : Subgroup (ι → Kˣ)) (u : ι → Kˣ) :
     {x | x ∈ Γ ∧ IsNondegenerateSolution (fun i ↦ (u i : K)) fun i ↦ (x i : K)}.encard ≤
       {y | y ∈ Γ ⊔ Subgroup.zpowers u ∧ IsNondegenerateSolution 1 fun i ↦ (y i : K)}.encard := by
-  refine Set.encard_le_encard_of_injOn (f := (u * ·)) (fun x hx ↦ ⟨?_, ?_⟩)
+  exact Set.encard_le_encard_of_injOn
+    (mapsTo_mul_of_isNondegenerateSolution le_sup_left
+      (Subgroup.mem_sup_right (Subgroup.mem_zpowers u)))
     (mul_right_injective u).injOn
-  · exact mul_mem (Subgroup.mem_sup_right (Subgroup.mem_zpowers u)) (Subgroup.mem_sup_left hx.1)
-  · simpa [isNondegenerateSolution_iff] using hx.2
 
 /-- A subspace-cover bound for subgroups of `Fin m → Kˣ` transfers to subgroups of `ι → Kˣ` for
 every finite index type `ι` with `m ≥ 2` elements: if `IsUnitEquationCoverBound K N`, the
@@ -330,8 +330,8 @@ theorem IsUnitEquationCoverBound.exists_subspaceCover {N : ℕ → ℕ → ℕ}
     Pi.evalMonoidHom (fun _ ↦ Kˣ) (e j)
   have hφ (y : ι → Kˣ) (j : Fin (Fintype.card ι)) : φ y j = y (e j) := by simp [φ]
   have hrank : Module.rank ℤ (Additive (Γ.map φ)) ≤ s :=
-    Cardinal.lift_le_nat_iff.mp <| (Γ.lift_rank_additive_map_le φ).trans
-      (Cardinal.lift_le_nat_iff.mpr hΓ)
+    Cardinal.lift_le_natCast_iff.mp <| (Γ.lift_rank_additive_map_le φ).trans
+      (Cardinal.lift_le_natCast_iff.mpr hΓ)
   obtain ⟨𝒲, h𝒲N, h𝒲, hcov⟩ := isUnitEquationCoverBound_iff.mp hN _ hι s _ hrank
   let L := LinearEquiv.funCongrLeft K K e
   refine ⟨𝒲.image (Submodule.comap L.toLinearMap), card_image_le.trans h𝒲N, ?_, ?_⟩

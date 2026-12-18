@@ -89,7 +89,7 @@ namespace TauCeti
 
 /-- The invertible matrix `diag(2, 1)`. -/
 private noncomputable def diagTwoOne : Matrix.GeneralLinearGroup (Fin 2) ℝ :=
-  diagGL ![Units.mk0 2 two_ne_zero, 1]
+  Matrix.GeneralLinearGroup.diagonal ![Units.mk0 2 two_ne_zero, 1]
 
 /-- Conjugation by `D = diag(2, 1)` in the Pauli model of `Cliff(2, 0)`, transported back to
 `Cliff(2, 0)`. It fixes `e₂ ↦ Z` but moves `e₁ ↦ X` out of the vectors. -/
@@ -104,7 +104,8 @@ theorem realCliffordTwoZeroEquivPauli_realCliffordTwoZeroDiagConj
     realCliffordTwoZeroEquivPauli (realCliffordTwoZeroDiagConj x) =
       !![2, 0; 0, 1] * realCliffordTwoZeroEquivPauli x * !![1 / 2, 0; 0, 1] := by
   simp only [realCliffordTwoZeroDiagConj, AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply,
-    Matrix.GeneralLinearGroup.innerAut_apply, diagTwoOne, ← map_inv, diagGL_coe]
+    Matrix.GeneralLinearGroup.innerAut_apply, diagTwoOne, ← map_inv,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
   congr 2 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
 
 /-- The automorphism sends the generator `e₁`, the matrix `X`, to `!![0, 2; 1/2, 0]`. -/

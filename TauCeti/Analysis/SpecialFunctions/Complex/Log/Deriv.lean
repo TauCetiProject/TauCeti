@@ -16,6 +16,7 @@ import TauCeti.Analysis.Complex.IteratedDeriv
 # Derivatives of the complex logarithm
 
 This file records the derivative of a logarithm with a scaled argument on its slit domain, the
+holomorphy of the branch `log z₀ + log (t / z₀)` of the logarithm at `z₀ ≠ 0`, the
 first two derivatives of `u * log` on `Complex.slitPlane`, and the smoothness and higher
 derivatives along the real parameter `t : ℝ` of the shifted principal complex logarithm
 `t ↦ Complex.log ((t : ℂ) + z)` whenever `(u : ℂ) + z` lies in `Complex.slitPlane`.
@@ -24,6 +25,8 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
 
 * `Complex.hasDerivAt_log_div_const`: the derivative of `w ↦ log (w / c)` is `z⁻¹` on the
   resulting slit domain.
+* `Complex.contDiffAt_log_add_log_div`: the branch `t ↦ log z₀ + log (t / z₀)` of the logarithm
+  is holomorphic at `z₀ ≠ 0`.
 * `Complex.deriv_mul_log`, `Complex.deriv_deriv_mul_log`: at a point of `Complex.slitPlane`, the
   first two derivatives of `u * log` are `u' log + u / z` and `u'' log + 2 u' / z - u / z²`.
 * `Complex.contDiffAt_log_ofReal_add`: arbitrary-order real smoothness of `t ↦ Complex.log (t + z)`
@@ -47,6 +50,14 @@ theorem hasDerivAt_log_div_const (z : ℂ) {c : ℂ} (hz : z / c ∈ slitPlane) 
     (hasDerivAt_id z).div_const c
   convert h.clog hz using 1
   field_simp [hc, hz0]
+
+/-- The branch `t ↦ log z₀ + log (t / z₀)` of the logarithm is holomorphic, of every order, at
+`z₀ ≠ 0`, even when `z₀` lies on the branch cut of the principal logarithm. It is a logarithm of
+every `t ≠ 0` (`Complex.exp_log_add_log_div`). -/
+theorem contDiffAt_log_add_log_div {z₀ : ℂ} (hz₀ : z₀ ≠ 0) {n : WithTop ℕ∞} :
+    ContDiffAt ℂ n (fun t ↦ log z₀ + log (t / z₀)) z₀ :=
+  contDiffAt_const.add <| (contDiffAt_log (by simp [hz₀])).comp z₀
+    (contDiff_id.div_const z₀).contDiffAt
 
 /-- At a point `z` of the slit plane at which `u` is differentiable, the derivative of `u * log`
 is `u' log + u / z`. -/

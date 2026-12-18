@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Adjoint.Kernel
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
@@ -86,9 +86,6 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
         ((ofComplexManifold ℂ X).contMDiffCovariantDerivativeOn_dbarFunction le_rfl)
           volume p).range) =
       finrank ℝ S := by
-  let := A.compactSpace
-  let : MeasurableSpace X := borel X
-  let : BorelSpace X := ⟨rfl⟩
   let j := ofComplexManifold ℂ X
   let : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨g.toRiemannianMetric⟩
   let := Bundle.instIsContMDiffRiemannianBundle g

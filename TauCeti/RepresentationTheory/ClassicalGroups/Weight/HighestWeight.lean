@@ -133,7 +133,7 @@ theorem apply_mem_weightSpace_of_forall_transvectionUnit_eq_sum_smul
     rw [hA e, LinearMap.sum_apply]
     exact Finset.sum_congr rfl fun m' _ ↦ rfl
   refine eq_of_forall_sum_range_pow_smul_eq (R := K)
-    (u := fun m' ↦ ρ (diagGL t) (A m' w))
+    (u := fun m' ↦ ρ (GeneralLinearGroup.diagonal t) (A m' w))
     (v := fun m' ↦ ((weightChar K (l + m' • (Pi.single i 1 - Pi.single j 1)) t : Kˣ) : K) •
       A m' w) (fun c ↦ ?_) hm
   -- `diagGL_mul_transvectionUnit_mul_inv` rescales the parameter to `tᵢ * c * tⱼ⁻¹`, with each
@@ -142,11 +142,11 @@ theorem apply_mem_weightSpace_of_forall_transvectionUnit_eq_sum_smul
   have hparam : ((t i * (t j)⁻¹ : Kˣ) : K) * c = (t i : K) * c * (((t j)⁻¹ : Kˣ) : K) := by
     push_cast
     ring
-  have hconj : (diagGL t : GL (Fin n) K) * transvectionUnit hij c
-      = transvectionUnit hij (((t i * (t j)⁻¹ : Kˣ) : K) * c) * diagGL t := by
+  have hconj : (GeneralLinearGroup.diagonal t : GL (Fin n) K) * transvectionUnit hij c
+      = transvectionUnit hij (((t i * (t j)⁻¹ : Kˣ) : K) * c) * GeneralLinearGroup.diagonal t := by
     rw [hparam, ← diagGL_mul_transvectionUnit_mul_inv hij t c]
     group
-  have hlhs : ∑ m' ∈ Finset.range d, c ^ m' • ρ (diagGL t) (A m' w)
+  have hlhs : ∑ m' ∈ Finset.range d, c ^ m' • ρ (GeneralLinearGroup.diagonal t) (A m' w)
       = ((weightChar K l t : Kˣ) : K) •
         ∑ m' ∈ Finset.range d, (((t i * (t j)⁻¹ : Kˣ) : K) * c) ^ m' • A m' w := by
     rw [← hexpand, ← map_smul, ← apply_of_mem_weightSpace hw t, ← mul_apply_eq_comp,

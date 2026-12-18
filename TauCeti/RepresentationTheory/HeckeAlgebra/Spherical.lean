@@ -68,7 +68,7 @@ theorem exists_spherical_lift_of_translate {R G : Type*} [CommSemiring R] [Group
   · intro z hz
     by_contra hnot
     apply Finsupp.mem_support_iff.mp (Finset.mem_coe.mp hz)
-    simp only [a, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_single, Finsupp.finsetSum_apply]
+    simp only [a, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_single, sum_apply]
     refine Finset.sum_eq_zero fun q _ ↦ Finsupp.single_eq_of_ne fun he ↦ hnot ?_
     subst z
     exact DoubleCoset.mem_doubleCoset.mpr ⟨q.out, q.out.property, 1, K.one_mem, by simp⟩

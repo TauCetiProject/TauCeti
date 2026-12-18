@@ -65,6 +65,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
   affine map `y ↦ c + r • y`, on the preimage of any set.
+* `MeasureTheory.Measure.lintegral_comp_mul_add`: the `ℝ` specialization for `t ↦ a * t + b`,
+  `a ≠ 0`, with factor `|a⁻¹|`.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
@@ -75,6 +77,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
 * `TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul`: for `ε > 0` the dilation `k_ε` has the
   same integral as `k`.
+* `TauCeti.setIntegral_inv_pow_finrank_smul_comp_inv_smul`: the integral of `k_ε` over a set `s`
+  is the integral of `k` over `ε⁻¹ • s`.
 * `TauCeti.integral_comp_inv_smul_smul`: the average of a function against the dilation
   `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel is the average of its rescaling `g (ε • ·)` against `k`.
 * `MeasureTheory.Integrable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of an
@@ -170,6 +174,16 @@ theorem setLIntegral_comp_add_smul (g : E → ℝ≥0∞) (c : E) {r : ℝ} (hr 
             map_add_left_eq_self]
   rw [← he.lintegral_map, ← he.restrict_map, hmap, Measure.restrict_smul, lintegral_smul_measure,
     smul_eq_mul]
+
+/-- **Affine scaling of the lower Lebesgue integral on `ℝ`.** Precomposing with `t ↦ a * t + b`,
+`a ≠ 0`, rescales a lower Lebesgue integral against an additive Haar measure on `ℝ` by `|a⁻¹|`.
+No measurability hypothesis on `g` is needed. -/
+theorem lintegral_comp_mul_add (μ : Measure ℝ) [μ.IsAddHaarMeasure] (g : ℝ → ℝ≥0∞)
+    {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    ∫⁻ t, g (a * t + b) ∂μ = ENNReal.ofReal |a⁻¹| * ∫⁻ r, g r ∂μ := by
+  have h := setLIntegral_comp_add_smul μ g b ha Set.univ
+  simpa only [Set.preimage_univ, Measure.restrict_univ, finrank_self, pow_one, smul_eq_mul,
+    add_comm b] using h
 
 /-- **Affine scaling of a set lower Lebesgue integral, subtraction form.** Precomposing with
 `y ↦ x - r • y`, `r ≠ 0`, and integrating over a set `s` gives `|(r ^ n)⁻¹|` times the integral
@@ -308,6 +322,16 @@ function `g` has the same integral as `g`. -/
 theorem integral_inv_pow_finrank_smul_comp_inv_smul {ε : ℝ} (hε : 0 < ε) (g : E → V) :
     ∫ y, (ε ^ finrank ℝ E)⁻¹ • g (ε⁻¹ • y) ∂μ = ∫ y, g y ∂μ := by
   rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg μ g hε.le,
+    inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
+
+omit [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+open scoped Pointwise in
+/-- **Dilations of set integrals.** For `ε > 0`, the integral over a set `s` of the dilation
+`y ↦ ε⁻ᵈ • g (ε⁻¹ • y)` of a function `g` is the integral of `g` over `ε⁻¹ • s`. -/
+theorem setIntegral_inv_pow_finrank_smul_comp_inv_smul {ε : ℝ} (hε : 0 < ε) (g : E → V)
+    (s : Set E) :
+    ∫ y in s, (ε ^ finrank ℝ E)⁻¹ • g (ε⁻¹ • y) ∂μ = ∫ y in ε⁻¹ • s, g y ∂μ := by
+  rw [integral_smul, Measure.setIntegral_comp_smul_of_pos μ g s (inv_pos.2 hε), inv_pow, inv_inv,
     inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
 
 /-- **Rescaling an average against a dilated kernel.** For `ε > 0`, the average of `g` against

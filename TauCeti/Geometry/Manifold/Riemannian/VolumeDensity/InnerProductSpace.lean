@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -77,6 +78,17 @@ private theorem chartGramMatrix_innerProductSpace (α z : E) :
     chartAt_self_eq, OpenPartialHomeomorph.refl_source, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, PartialEquiv.refl_source, image_id, setLIntegral_const,
     smul_apply, smul_eq_mul]
+
+/-- Changing the declared regularity of the Euclidean metric keeps its volume measure. -/
+theorem riemannianVolume_riemannianMetricVectorSpace_ofLE {k : ℕ∞ω} (hk : k ≤ ω) :
+    let g := (riemannianMetricVectorSpace E).ofLE hk
+    letI : RiemannianBundle (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+    letI : IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
+      instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+    riemannianVolume 𝓘(ℝ, E) E = (volume : Measure E) := by
+  -- The bundle built from `(riemannianMetricVectorSpace E).toRiemannianMetric` unfolds to
+  -- the default Euclidean tangent bundle instance used by `riemannianVolume_eq_volume`.
+  exact ((riemannianMetricVectorSpace E).riemannianVolume_ofLE hk).trans riemannianVolume_eq_volume
 
 /-- An intrinsic open ball on the standard real line has volume twice its radius. -/
 theorem riemannianVolume_riemannianEDist_lt_real (a r : ℝ) :

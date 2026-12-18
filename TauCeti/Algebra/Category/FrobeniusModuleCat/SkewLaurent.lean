@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Algebra.GroupWithZero.Action.Prod
@@ -22,7 +24,9 @@ Conversely, restriction to the coefficients recovers the underlying module and t
 action of the shift unit recovers the semilinear equivalence.
 
 The comparison uses `TauCeti.EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra`
-for the action of the infinite cyclic group.
+for the action of the infinite cyclic group. Restricting the skew Laurent module back to the
+coefficients gives `TauCeti.FrobeniusModuleCat.skewLaurentRestrictScalarsIso`, an isomorphism of
+`R`-modules with the underlying module, natural in the difference module.
 
 ## References
 
@@ -271,6 +275,16 @@ followed by multiplication by the coefficient. -/
   rw [coe_shiftUnit, skewLaurentObjAddEquiv_symm_single_smul, toAdd_ofAdd, one_zsmul, one_smul]
   exact M.frobeniusEquiv_apply (M.skewLaurentObjAddEquiv.symm x)
 
+/-- The inverse shift unit acts by the inverse Frobenius operator under the forward equivalence. -/
+@[simp↓] theorem skewLaurentObjAddEquiv_symm_shiftUnit_inv_smul (M : Diff)
+    (x : (skewLaurentEquivalence R).functor.obj M) :
+    M.skewLaurentObjAddEquiv.symm ((↑((shiftUnit R)⁻¹) : Operators) • x) =
+      M.frobeniusEquiv.symm (M.skewLaurentObjAddEquiv.symm x) := by
+  rw [coe_shiftUnit_inv, skewLaurentObjAddEquiv_symm_single_smul, toAdd_ofAdd, neg_one_zsmul,
+    one_smul, AddAut.neg_apply]
+  -- The inverse of `toAddEquiv` is the inverse linear equivalence on elements.
+  rfl
+
 /-- A coefficient acts by scalar multiplication under the forward equivalence. -/
 @[simp high] theorem skewLaurentObjAddEquiv_symm_single_one_smul (M : Diff)
     (a : R) (x : (skewLaurentEquivalence R).functor.obj M) :
@@ -377,5 +391,53 @@ the semilinear operator as multiplication by the shift unit. -/
   rw [SkewMonoidAlgebra.of_apply, ← coe_shiftUnit] at h
   exact (congrArg (EquivariantModuleCat.ofModuleAddEquiv (A := R) (Γ := Multiplicative ℤ) (M := M))
     (ofEquivariantObj_frobenius (EquivariantModuleCat.ofModule R (Multiplicative ℤ) M) x)).trans h
+
+/-- The forward skew Laurent functor is additive. -/
+instance skewLaurentEquivalence_functor_additive : (skewLaurentEquivalence R).functor.Additive :=
+  (skewLaurentEquivalence R).functor.additive_of_preserves_binary_products
+
+section RestrictScalars
+
+/-- Isomorphism of `R`-modules between `M.carrier` and the `R`-module underlying
+`(skewLaurentEquivalence R).functor.obj M`. -/
+def skewLaurentRestrictScalarsIso (M : Diff) :
+    M.carrier ≅ (ModuleCat.restrictScalars (singleOneRingHom : R →+* Operators)).obj
+      ((skewLaurentEquivalence R).functor.obj M) :=
+  (RingHom.restrictScalarsIsoOfAddEquiv (singleOneRingHom : R →+* Operators)
+    M.skewLaurentObjAddEquiv.symm
+    (fun a x ↦ M.skewLaurentObjAddEquiv_symm_single_one_smul a x)).symm
+
+@[simp]
+theorem skewLaurentRestrictScalarsIso_hom_apply (M : Diff) (m : M.carrier) :
+    (skewLaurentRestrictScalarsIso M).hom m = M.skewLaurentObjAddEquiv m :=
+  RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ m
+
+@[simp]
+theorem skewLaurentRestrictScalarsIso_inv_apply (M : Diff)
+    (x : (ModuleCat.restrictScalars (singleOneRingHom : R →+* Operators)).obj
+      ((skewLaurentEquivalence R).functor.obj M)) :
+    (skewLaurentRestrictScalarsIso M).inv x = M.skewLaurentObjAddEquiv.symm x :=
+  RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ x
+
+/-- `skewLaurentRestrictScalarsIso` is natural in morphisms of difference modules. -/
+theorem skewLaurentRestrictScalarsIso_naturality {M N : Diff} (f : M ⟶ N) :
+    f.hom.f ≫ (skewLaurentRestrictScalarsIso N).hom =
+      (skewLaurentRestrictScalarsIso M).hom ≫
+        (ModuleCat.restrictScalars (singleOneRingHom : R →+* Operators)).map
+          ((skewLaurentEquivalence R).functor.map f) := by
+  ext m
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, skewLaurentRestrictScalarsIso_hom_apply,
+    ModuleCat.hom_comp, LinearMap.comp_apply, skewLaurentRestrictScalarsIso_hom_apply]
+  exact (M.skewLaurentObjAddEquiv_map f m).symm
+
+/-- If `M.carrier` is projective over `R`, so is the `R`-module underlying
+`(skewLaurentEquivalence R).functor.obj M`. -/
+instance projective_restrictScalars_skewLaurent (M : Diff) [Module.Projective R M.carrier] :
+    Module.Projective R
+      ((ModuleCat.restrictScalars (singleOneRingHom : R →+* Operators)).obj
+        ((skewLaurentEquivalence R).functor.obj M)) :=
+  Module.Projective.of_equiv (skewLaurentRestrictScalarsIso M).toLinearEquiv
+
+end RestrictScalars
 
 end TauCeti.FrobeniusModuleCat

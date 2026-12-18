@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.AlgebraMap
 
@@ -58,6 +60,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
   coefficient is nonzero, the root is a `(q ^ r! - 1)`-th root of unity. So the roots of such a
   polynomial in an algebraic closure of `K` lie in the field with `q ^ r!` elements, and those of
   a polynomial with nonzero constant term in its multiplicative group.
+* `TauCeti.FiniteField.exists_ne_zero_forall_pow_natCard_pow_eq_self`: finitely many algebraic
+  elements of a reduced `K`-algebra are all fixed by one positive iterate of the `q`-power map.
 * `TauCeti.FiniteField.pow_natCard_pow_natCard`: its case `n = 2`, that in a reduced `K`-algebra
   of dimension at most two, such as a quadratic extension, the `q`-power map is an involution.
   `TauCeti.FiniteField.pow_natCard_ne` and
@@ -311,6 +315,17 @@ theorem pow_natCard_pow_factorial_sub_one_eq_one {p : K[X]} (hp0 : p.coeff 0 ≠
   rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos)]
   exact pow_natCard_pow_factorial_eq_self hp ha hr
 
+/-- **Finitely many algebraic elements of a reduced algebra over a field with `q` elements are
+all fixed by one positive iterate of the `q`-power map**: for some `n ≠ 0` each of them satisfies
+`a ^ q ^ n = a`. So a finite subset of an algebraic closure of `K` lies in one of its finite
+subfields. -/
+theorem exists_ne_zero_forall_pow_natCard_pow_eq_self {s : Finset L}
+    (hs : ∀ a ∈ s, IsAlgebraic K a) : ∃ n ≠ 0, ∀ a ∈ s, a ^ Nat.card K ^ n = a := by
+  choose! p hp0 hp using hs
+  exact ⟨(s.sup fun a ↦ (p a).natDegree).factorial, Nat.factorial_ne_zero _, fun a ha ↦
+    pow_natCard_pow_factorial_eq_self (hp0 a ha) (hp a ha)
+      (Finset.le_sup (f := fun a ↦ (p a).natDegree) ha)⟩
+
 end Ring
 
 section Semiring
@@ -413,6 +428,23 @@ theorem pow_card_eq_neg_sub_of_not_exists_root {K L : Type*} [Field K] [Fintype 
   simp only [_root_.map_add, _root_.map_mul, _root_.map_pow, _root_.map_zero]
   exact hα
 
+/-- If a root of `X² - t X + 1` lies outside the finite base field, Frobenius sends it
+to its inverse and the discriminant is nonzero. -/
+theorem frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap
+    {K L : Type*} [Field K] [Fintype K] [Field L] [Algebra K L] {t : K} {μ : L}
+    (hμ : μ ^ 2 - algebraMap K L t * μ + 1 = 0)
+    (hns : μ ∉ Set.range (algebraMap K L)) :
+    _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ ∧ t ^ 2 ≠ 4 := by
+  have hf : _root_.FiniteField.frobeniusAlgHom K L μ = μ⁻¹ := by
+    rw [_root_.FiniteField.frobeniusAlgHom_apply,
+      pow_card_eq_neg_sub_of_notMem_range_algebraMap
+        (b := -t) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
+      _root_.map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
+  refine ⟨hf, fun h ↦ ?_⟩
+  have he := sq_sub_four_eq_sub_inv_sq hμ
+  rw [← _root_.map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
+  exact hns ((pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
+
 end FiniteField
 
 /-- **A domain over `K` all of whose elements satisfy `x ^ |K| = x` is `K` itself.** Every element
@@ -436,6 +468,17 @@ theorem FiniteField.exists_natCast_eq_of_pow_eq_self {L : Type*} [CommRing L] [I
       (by rwa [Nat.card_zmod])
   refine ⟨m.val, m.val_lt, ?_⟩
   rw [← map_natCast (algebraMap (ZMod p) L), ZMod.natCast_zmod_val, hm]
+
+/-- In a field of prime order, every element can be cancelled by adding fewer than
+the field order many copies of any chosen nonzero element. -/
+theorem FiniteField.exists_lt_add_mul_eq_zero {F : Type*} [Field F] [Fintype F]
+    (hp : (Fintype.card F).Prime) (x : F)
+    {a : F} (ha : a ≠ 0) : ∃ m < Fintype.card F, x + (m : F) * a = 0 := by
+  let : Fact (Fintype.card F).Prime := ⟨hp⟩
+  let : CharP F (Fintype.card F) := charP_of_card_eq_prime rfl
+  obtain ⟨m, hlt, hm⟩ := FiniteField.exists_natCast_eq_of_pow_eq_self hp.ne_zero
+    (_root_.FiniteField.pow_card (-x / a))
+  exact ⟨m, hlt, by rw [hm, div_mul_cancel₀ _ ha, add_neg_cancel]⟩
 
 /-- **The roots of `X ^ p - X` modulo a prime ideal are the integers.** If `I` is a prime ideal
 of `R` such that `R ⧸ I` has characteristic `p` and `x ^ p - x ∈ I`, then `x` is congruent

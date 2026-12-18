@@ -309,13 +309,15 @@ theorem norm_sub_le_mul_exp_of_forall_mem_Icc_eq_picard_of_lipschitzWith (ht₀ 
   norm_sub_le_mul_exp_of_forall_mem_Icc_eq_picard_of_dist_le hL ht₀ hm hFm
     (hLip.mono fun _ hr y ↦ hr.dist_le_mul y x₀) hx h ht
 
-/-- **Continuous dependence on the initial value.** Under the hypotheses of
-`TauCeti.exists_continuousOn_forall_mem_Icc_eq_picard_of_lipschitzWith`, solutions `x` and `y` on
-`[a, b]` of the integral equation with initial values `x₀` and `y₀` at `t₀` satisfy
-`‖x t - y t‖ ≤ ‖x₀ - y₀‖ exp |∫ s in t₀..t, L s|` for every `t ∈ [a, b]`. -/
-theorem dist_le_mul_exp_of_forall_mem_Icc_eq_picard_of_lipschitzWith (ht₀ : t₀ ∈ Icc a b)
+omit hF in
+/-- Two Picard solutions on `[a, b]` satisfy
+`dist (x t) (y t) ≤ dist x₀ y₀ * exp |∫ s in t₀..t, L s|`. Only integrability of the vector
+field along these two solutions is required, not along other curves or constant sections. -/
+theorem dist_le_mul_exp_of_forall_mem_Icc_eq_picard_of_integrableOn (ht₀ : t₀ ∈ Icc a b)
     {y₀ : E}
     {x y : ℝ → E} (hx : ContinuousOn x (Icc a b)) (hy : ContinuousOn y (Icc a b))
+    (hFx : IntegrableOn (fun r ↦ F r (x r)) (Icc a b))
+    (hFy : IntegrableOn (fun r ↦ F r (y r)) (Icc a b))
     (hxe : ∀ t ∈ Icc a b, x t = ODE.picard F t₀ x₀ x t)
     (hye : ∀ t ∈ Icc a b, y t = ODE.picard F t₀ y₀ y t) {t : ℝ} (ht : t ∈ Icc a b) :
     dist (x t) (y t) ≤ dist x₀ y₀ * exp |∫ s in t₀..t, (L s : ℝ)| := by
@@ -327,18 +329,29 @@ theorem dist_le_mul_exp_of_forall_mem_Icc_eq_picard_of_lipschitzWith (ht₀ : t�
       isCompact_uIcc) (fun _ _ ↦ norm_nonneg _) fun s hs ↦ ?_
   have hs' : s ∈ Icc a b := hsub hs
   have hsub' : uIcc t₀ s ⊆ Icc a b := uIcc_subset_Icc ht₀ hs'
-  have hint {z : ℝ → E} (hz : ContinuousOn z (Icc a b)) :
-      IntervalIntegrable (fun r ↦ F r (z r)) volume t₀ s :=
-    ((integrableOn_apply_of_lipschitzWith hF hL hLip hz).mono_set hsub').intervalIntegrable
   have hLu : IntervalIntegrable (fun r ↦ (L r : ℝ) * ‖x r - y r‖) volume t₀ s :=
     ((hL.mono_set hsub').mul_continuousOn ((hx.mono hsub').sub (hy.mono hsub')).norm
       isCompact_uIcc).intervalIntegrable
   rw [hxe s hs', hye s hs', ODE.picard_apply, ODE.picard_apply, add_sub_add_comm,
-    ← integral_sub (hint hx) (hint hy)]
+    ← integral_sub (hFx.mono_set hsub').intervalIntegrable (hFy.mono_set hsub').intervalIntegrable]
   refine (norm_add_le _ _).trans (add_le_add le_rfl (norm_integral_le_abs_of_norm_le ?_ hLu))
   filter_upwards [ae_restrict_of_ae_restrict_of_subset (uIoc_subset_uIcc.trans hsub') hLip]
     with r hr
   rw [← dist_eq_norm, ← dist_eq_norm]
   exact hr.dist_le_mul _ _
+
+/-- **Continuous dependence on the initial value.** Under the hypotheses of
+`TauCeti.exists_continuousOn_forall_mem_Icc_eq_picard_of_lipschitzWith`, solutions `x` and `y` on
+`[a, b]` of the integral equation with initial values `x₀` and `y₀` at `t₀` satisfy
+`‖x t - y t‖ ≤ ‖x₀ - y₀‖ exp |∫ s in t₀..t, L s|` for every `t ∈ [a, b]`. -/
+theorem dist_le_mul_exp_of_forall_mem_Icc_eq_picard_of_lipschitzWith (ht₀ : t₀ ∈ Icc a b)
+    {y₀ : E}
+    {x y : ℝ → E} (hx : ContinuousOn x (Icc a b)) (hy : ContinuousOn y (Icc a b))
+    (hxe : ∀ t ∈ Icc a b, x t = ODE.picard F t₀ x₀ x t)
+    (hye : ∀ t ∈ Icc a b, y t = ODE.picard F t₀ y₀ y t) {t : ℝ} (ht : t ∈ Icc a b) :
+    dist (x t) (y t) ≤ dist x₀ y₀ * exp |∫ s in t₀..t, (L s : ℝ)| :=
+  dist_le_mul_exp_of_forall_mem_Icc_eq_picard_of_integrableOn hL hLip ht₀ hx hy
+    (integrableOn_apply_of_lipschitzWith hF hL hLip hx)
+    (integrableOn_apply_of_lipschitzWith hF hL hLip hy) hxe hye ht
 
 end TauCeti

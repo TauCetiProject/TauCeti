@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
-import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant
+import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant.Basic
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.FourierChar
 

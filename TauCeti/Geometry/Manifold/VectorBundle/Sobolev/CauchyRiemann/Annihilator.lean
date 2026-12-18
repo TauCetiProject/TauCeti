@@ -268,20 +268,6 @@ section Bound
 
 variable {i : Fin A.n} {Q' : Opens ℂ}
 
-omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
-/-- A subset of the image of chart `i` of `A` lies in the image of chart `i` of the atlas
-`A.tangentHom` of `V`-valued one-forms: the two chart images agree. -/
-private theorem subset_image_tangentHom {s : Set ℂ} (h : s ⊆ A.image i) :
-    s ⊆ A.tangentHom.image i := by
-  rwa [A.image_tangentHom]
-
-omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
-/-- A subset of the image of chart `i` of `A` lies in the image of chart `i` of the section chart
-data of `V`-valued one-forms. -/
-private theorem subset_sectionChartData_image_tangentHom {s : Set ℂ} (h : s ⊆ A.image i) :
-    s ⊆ A.tangentHom.sectionChartData.image i := by
-  rwa [sectionChartData_image_tangentHom]
-
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
 /-- Chart-`i` data of one-forms built from `g ∈ Lᵖ(Q')` and `v : F`: the components, in
 `Module.finBasis ℝ (ℂ →L[ℝ] F)`, of `g₀ • antilinearOfOneL v`, where `g₀` is `g` extended by zero to
@@ -375,9 +361,9 @@ private theorem apply_antilinearExtL_eq {Q : Opens ℂ} (hQi : (Q : Set ℂ) ⊆
           ((w : SobolevSection A.tangentHom volume p 0) :
             A.tangentHom.sectionChartData.SobolevData volume p 0) z 1))
     (v : F) (g : Lp ℝ p (volume.restrict (Q' : Set ℂ))) :
-    Λ (antilinearExtL A (subset_image_tangentHom A (hQ'.trans hQi)) v g) =
+    Λ (antilinearExtL A ((hQ'.trans hQi).trans (A.image_tangentHom i).ge) v g) =
       ∫ z in Q', g z * θ z v := by
-  have hQ'' := subset_image_tangentHom A (hQ'.trans hQi)
+  have hQ'' := (hQ'.trans hQi).trans (A.image_tangentHom i).ge
   -- `antilinearExtL v g` vanishes off the points read in chart `i` inside `closure Q' ⊆ Q`. The
   -- charts of `A.tangentHom` are those of `A` by definition.
   have hmem : (antilinearExtL A hQ'' v g : SobolevSection A.tangentHom volume p 0) ∈
@@ -390,9 +376,11 @@ private theorem apply_antilinearExtL_eq {Q : Opens ℂ} (hQi : (Q : Set ℂ) ⊆
     (by rw [inter_eq_right.2 (subset_closure.trans hQ')]))
   refine integral_congr_ae ?_
   filter_upwards [ae_restrict_of_ae_restrict_of_subset
-      (subset_sectionChartData_image_tangentHom A hQi) (chartValueL_antilinearExtL_ae A hQ'' v g),
-    ae_restrict_of_ae_restrict_of_subset (subset_image_tangentHom A hQi) (coeFn_extendByZeroLpₗᵢ ℝ
-      Q'.isOpen.measurableSet.nullMeasurableSet (subset_closure.trans hQ'') g)] with z h₁ h₂
+      (hQi.trans (sectionChartData_image_tangentHom A i).ge)
+      (chartValueL_antilinearExtL_ae A hQ'' v g),
+    ae_restrict_of_ae_restrict_of_subset (hQi.trans (A.image_tangentHom i).ge)
+      (coeFn_extendByZeroLpₗᵢ ℝ Q'.isOpen.measurableSet.nullMeasurableSet
+        (subset_closure.trans hQ'') g)] with z h₁ h₂
   rw [h₁, map_smul, smul_eq_mul, h₂, Set.indicator_mul_left]
 
 omit hq₁ in
@@ -412,9 +400,9 @@ private theorem eLpNorm_apply_le {Q : Opens ℂ} (hQi : (Q : Set ℂ) ⊆ A.imag
             A.tangentHom.sectionChartData.SobolevData volume p 0) z 1))
     (v : F) :
     (eLpNorm (fun z ↦ θ z v) q (volume.restrict Q')).toReal ≤
-      ‖antilinearExtL (p := p) A (subset_image_tangentHom A (hQ'.trans hQi)) v‖ * ‖Λ‖ := by
+      ‖antilinearExtL (p := p) A ((hQ'.trans hQi).trans (A.image_tangentHom i).ge) v‖ * ‖Λ‖ := by
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  have hQ'' := subset_image_tangentHom A (hQ'.trans hQi)
+  have hQ'' := (hQ'.trans hQi).trans (A.image_tangentHom i).ge
   have hθv : MemLp (fun z ↦ θ z v) q (volume.restrict (Q' : Set ℂ)) :=
     hθ.continuousLinearMap_comp (ContinuousLinearMap.apply ℝ ℝ v)
   rw [← Lp.norm_toLp _ hθv, ← (Lp.toDual ℝ (volume.restrict (Q' : Set ℂ)) q p).norm_map]
@@ -451,7 +439,7 @@ theorem exists_eLpNorm_le_of_forall_eq_setIntegral (i : Fin A.n) {Q Q' : Opens �
               A.tangentHom.sectionChartData.SobolevData volume p 0) z 1)) →
       (eLpNorm θ q (volume.restrict Q')).toReal ≤ C * ‖Λ‖ := by
   have hq₁ : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  have hQ'' := subset_image_tangentHom A (hQ'.trans hQi)
+  have hQ'' := (hQ'.trans hQi).trans (A.image_tangentHom i).ge
   let b := finBasis ℝ F
   -- `κ c` is the `c`-th coordinate functional of `b`.
   let κ (c : Fin (finrank ℝ F)) : F →L[ℝ] ℝ := (b.coord c).toContinuousLinearMap

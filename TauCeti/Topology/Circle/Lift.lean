@@ -26,7 +26,7 @@ A full turn of the argument moves any such lift by `2π` times the degree of `f`
 strictly increasing (`Circle.strictMono_lift`, transported from
 `AddCircle.strictMono_or_strictAnti_of_lift`), and conversely a circle map with a continuous
 strictly increasing lift that moves by `2π` under a full turn is bijective
-(`Circle.bijective_of_strictMono_lift`, transported from `AddCircle.bijective_of_lift`).
+(`Circle.bijective_of_strictMono_lift`, via `AddCircle.homeomorphOfLift`).
 
 ## Main results
 
@@ -76,7 +76,7 @@ theorem lift_add_two_pi (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp �
 /-- A lift of `f` moves by `2πn · deg f` under `n` full turns. -/
 theorem lift_add_int_mul_two_pi (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp θ)) (θ : ℝ)
     (n : ℤ) : F (θ + n * (2 * π)) = F θ + n * (f.circleDegree * (2 * π)) :=
-  AddCircle.lift_add_int_mul_of_degree (lift_add_two_pi hF hFf) θ n
+  AddCircle.lift_add_int_mul (lift_add_two_pi hF hFf) θ n
 
 /-- A lift of a circle map of degree `1` moves by `2π` under a full turn. -/
 theorem lift_add_two_pi_of_circleDegree_eq_one (hd : f.circleDegree = 1) (hF : Continuous F)
@@ -161,7 +161,7 @@ theorem strictMono_lift {f : Circle ≃ₜ Circle} (hd : f.toContinuousMap.circl
 open AddCircle in
 /-- **A circle map with a strictly increasing lift of degree one is bijective.** If `G` is a
 continuous strictly increasing lift of `g` through `Circle.exp` with `G (θ + 2π) = G θ + 2π`, then
-`g` is bijective. This is `AddCircle.bijective_of_lift`, transported along
+`g` is bijective. Transport the bijectivity of `AddCircle.homeomorphOfLift` along
 `AddCircle.homeomorphCircle'`. -/
 theorem bijective_of_strictMono_lift {g : Circle → Circle} {G : ℝ → ℝ} (hG : StrictMono G)
     (hGc : Continuous G) (hper : ∀ θ, G (θ + 2 * π) = G θ + 2 * π)
@@ -170,8 +170,8 @@ theorem bijective_of_strictMono_lift {g : Circle → Circle} {G : ℝ → ℝ} (
   have hφ : ∀ θ : ℝ, (homeomorphCircle'.symm ∘ g ∘ homeomorphCircle') θ = G θ := fun θ ↦ by
     rw [comp_apply, comp_apply, homeomorphCircle'_apply_mk, ← hGg, ← homeomorphCircle'_apply_mk,
       Homeomorph.symm_apply_apply]
-  have := AddCircle.bijective_of_lift hG hGc hper hφ
-  rwa [homeomorphCircle'.symm.bijective.of_comp_iff',
-    homeomorphCircle'.bijective.of_comp_iff] at this
+  have hbij := (homeomorphOfLift _ two_pi_pos.ne' hG.injective hGc hper hφ).bijective
+  rwa [coe_homeomorphOfLift, homeomorphCircle'.symm.bijective.of_comp_iff',
+    homeomorphCircle'.bijective.of_comp_iff] at hbij
 
 end Circle

@@ -15,6 +15,7 @@ import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Algebra.AddCircle
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Instances.AddCircle.Lift
@@ -26,10 +27,10 @@ Every `C^n` diffeomorphism `φ` of the circle `AddCircle T`, `n ≠ 0`, has a `C
 `F : ℝ → ℝ`, `φ x = F x`, with either `F (x + T) = F x + T` and `F' > 0` (the
 orientation-preserving case) or `F (x + T) = F x - T` and `F' < 0` (the orientation-reversing
 case). A continuous lift exists by `AddCircle.exists_continuous_lift`, and it is `C^n` by
-`AddCircle.contDiff_of_comp_coe_eq`. A lift `G` of `φ⁻¹` satisfies `G ∘ F = id + c`
-(`Homeomorph.exists_addCircle_lift_symm_comp_eq_add`), so `G' (F x) F' x = 1` and `F'` never
-vanishes, while the lift of a homeomorphism is monotone of degree one or antitone of degree `-1`
-(`AddCircle.strictMono_or_strictAnti_of_lift`).
+`AddCircle.contDiff_of_comp_coe_eq`. There is a continuous lift `G` of `φ⁻¹` with `G ∘ F = id`
+(`Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse`), so `G' (F x) F' x = 1` and `F'`
+never vanishes, while the lift of a homeomorphism is monotone of degree one or antitone of degree
+`-1` (`AddCircle.strictMono_or_strictAnti_of_lift`).
 
 The projection `ℝ → AddCircle T` is a covering map and a smooth local diffeomorphism, so smooth
 circle-valued homotopies lift smoothly as well. A `C^n` map `g : [0, 1] × M → AddCircle T` whose
@@ -45,6 +46,14 @@ Near `0` the projection `ℝ → AddCircle T` also has a smooth section defined 
 (`AddCircle.exists_contMDiff_coe_eq_of_norm_lt`): the chart at `0`, cut off by a smooth bump
 function.
 
+On a simply connected manifold `M`, every `C^n` map `g : M → AddCircle T` has, for each base
+point `x₀`, a unique `C^n` **angle lift** `θ : M → ℝ` with `θ x₀ = 0` and `[θ x] = g x - g x₀`
+(`ContMDiffMap.addCircleLift`, characterized by `ContMDiffMap.eq_addCircleLift_iff`), by the
+lifting criterion through the covering map and `C^n` local diffeomorphism `ℝ → AddCircle T`
+(`IsCoveringMap.exists_contMDiff_lift`).
+If `g` vanishes near a preconnected set containing `x₀`, so does its angle lift
+(`ContMDiffMap.addCircleLift_eventually_eq_zero`).
+
 ## Main declarations
 
 * `AddCircle.deriv_pos_or_deriv_neg_of_lift`: a continuous lift of a `C^n` diffeomorphism of the
@@ -57,13 +66,17 @@ function.
   simply connected manifold lift to `ι → ℝ`.
 * `AddCircle.exists_contMDiff_coe_eq_of_norm_lt`: a smooth real function on the circle which is
   a section of the projection `ℝ → AddCircle T` near `0`.
+* `ContMDiffMap.addCircleLift`: the angle lift of a `C^n` map into `AddCircle T` relative to a
+  base point; `ContMDiffMap.eq_addCircleLift_iff` characterizes it.
+* `ContMDiffMap.addCircleLift_eventually_eq_zero`: a map vanishing near a preconnected set
+  containing the base point has an angle lift vanishing near that set.
 
 ## References
 
 * B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 2.1, for lifts of circle
   homeomorphisms.
 * A. Hatcher, *Algebraic Topology*, Proposition 1.30, for the homotopy lifting property of
-  covering maps.
+  covering maps, and Proposition 1.33, for the lifting criterion.
 -/
 
 public section
@@ -83,18 +96,16 @@ theorem deriv_pos_or_deriv_neg_of_lift {φ : AddCircle T ≃ₘ^n⟮𝓘(ℝ), �
     ((∀ x, F (x + T) = F x + T) ∧ ∀ x, 0 < deriv F x) ∨
       ((∀ x, F (x + T) = F x - T) ∧ ∀ x, deriv F x < 0) := by
   have hFs : ContDiff ℝ n F := contDiff_of_comp_coe_eq (funext hφ) hF φ.contMDiff
-  obtain ⟨G, c, hG, hψ, hc⟩ := φ.toHomeomorph.exists_addCircle_lift_symm_comp_eq_add hF hφ
+  obtain ⟨G, hG, hψ, hGF, hFG⟩ :=
+    φ.toHomeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse hF hφ
   have hGs : ContDiff ℝ n G := contDiff_of_comp_coe_eq (funext hψ) hG φ.symm.contMDiff
-  -- `G ∘ F` is a translation, so `G' (F x) * F' x = 1`
-  have hne (x : ℝ) : deriv F x ≠ 0 := fun h ↦ by
-    have h₁ : HasDerivAt (G ∘ F) (deriv G (F x) * deriv F x) x :=
-      ((hGs.differentiable hn) (F x)).hasDerivAt.comp x ((hFs.differentiable hn) x).hasDerivAt
-    have h₂ : HasDerivAt (G ∘ F) 1 x := by
-      rw [show G ∘ F = fun y ↦ y + c from funext hc]
-      exact (hasDerivAt_id x).add_const c
-    have := h₁.unique h₂
-    rw [h, mul_zero] at this
-    exact zero_ne_one this
+  have hne (x : ℝ) : deriv F x ≠ 0 := by
+    intro h
+    have hzero : HasDerivAt F 0 (G (F x)) := by
+      rw [hGF x, ← h]
+      exact ((hFs.differentiable hn) x).hasDerivAt
+    exact not_differentiableAt_of_local_left_inverse_hasDerivAt_zero hzero
+      (Filter.Eventually.of_forall hFG) (hGs.differentiable hn (F x))
   rcases strictMono_or_strictAnti_of_lift (φ := φ.toHomeomorph) hF hφ with ⟨hm, hper⟩ | ⟨ha, hper⟩
   · exact .inl ⟨hper, fun x ↦ hm.monotone.deriv_nonneg.lt_of_ne' (hne x)⟩
   · exact .inr ⟨hper, fun x ↦ ha.antitone.deriv_nonpos.lt_of_ne (hne x)⟩
@@ -187,3 +198,80 @@ theorem exists_addCircle_lift_degree (φ : AddCircle T ≃ₘ^n⟮𝓘(ℝ), �
   · exact ⟨-1, rfl, fun x ↦ by simp [hper, sub_eq_add_neg], fun x ↦ by simpa using hneg x⟩
 
 end Diffeomorph
+
+namespace ContMDiffMap
+
+open Set Filter
+
+/-! ### Angle lifts of circle-valued maps on simply connected manifolds -/
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [SimplyConnectedSpace M]
+  {T : ℝ} [Fact (0 < T)] {n : ℕ∞ω}
+
+/-- **Angle lifts exist.** On a simply connected manifold, every `C^n` map `g` into `AddCircle T`
+has, for each base point `x₀`, a `C^n` real function `θ` with `θ x₀ = 0` and
+`[θ x] = g x - g x₀`. -/
+theorem exists_addCircleLift (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x₀ : M) :
+    ∃ θ : C^n⟮I, M; 𝓘(ℝ), ℝ⟯, θ x₀ = 0 ∧ ∀ x, (θ x : AddCircle T) = g x - g x₀ := by
+  have := I.locallyPathConnectedSpace_of_chartedSpace M
+  obtain ⟨θ, hθ, hθg, h₀⟩ := (AddCircle.isCoveringMap_coe T).exists_contMDiff_lift
+    (AddCircle.isLocalDiffeomorph_coe T n) (f := fun x ↦ g x - g x₀)
+    (g.contMDiff.sub contMDiff_const) x₀ (x₀ := (0 : ℝ)) (by simp)
+  exact ⟨⟨θ, hθ⟩, h₀, fun x ↦ congrFun hθg x⟩
+
+/-- The **angle lift** of a `C^n` map `g` from a simply connected manifold to `AddCircle T`,
+relative to a base point `x₀`: the unique `C^n` real function `θ` with `θ x₀ = 0` and
+`[θ x] = g x - g x₀` for every `x` (`ContMDiffMap.eq_addCircleLift_iff`). -/
+noncomputable def addCircleLift (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x₀ : M) : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ :=
+  (g.exists_addCircleLift x₀).choose
+
+variable (g : C^n⟮I, M; 𝓘(ℝ), AddCircle T⟯) (x₀ : M)
+
+/-- The angle lift vanishes at its base point. -/
+@[simp]
+theorem addCircleLift_apply_self : g.addCircleLift x₀ x₀ = 0 :=
+  (g.exists_addCircleLift x₀).choose_spec.1
+
+/-- The angle lift relative to `x₀` represents `g - g x₀`. -/
+@[simp]
+theorem coe_addCircleLift_apply (x : M) :
+    (g.addCircleLift x₀ x : AddCircle T) = g x - g x₀ :=
+  (g.exists_addCircleLift x₀).choose_spec.2 x
+
+/-- **Characterization of the angle lift.** A `C^n` real function is the angle lift of `g`
+relative to `x₀` exactly when it vanishes at `x₀` and represents `g - g x₀`. -/
+theorem eq_addCircleLift_iff {θ : C^n⟮I, M; 𝓘(ℝ), ℝ⟯} :
+    θ = g.addCircleLift x₀ ↔ θ x₀ = 0 ∧ ∀ x, (θ x : AddCircle T) = g x - g x₀ := by
+  refine ⟨?_, fun ⟨h₀, h⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨addCircleLift_apply_self g x₀, coe_addCircleLift_apply g x₀⟩
+  -- Continuous lifts through a covering map agreeing at one point of a connected space agree.
+  refine ContMDiffMap.ext fun x ↦ congrFun ((AddCircle.isCoveringMap_coe T).eq_of_comp_eq
+    θ.contMDiff.continuous (g.addCircleLift x₀).contMDiff.continuous (funext fun y ↦ ?_) x₀ ?_) x
+  · simp [h]
+  · simp [h₀]
+
+variable {g x₀} {K : Set M}
+
+/-- **Angle lifts of maps vanishing near a set.** If `g` vanishes on a neighbourhood of a
+preconnected set `K` containing the base point `x₀`, then so does its angle lift relative to
+`x₀`. -/
+theorem addCircleLift_eventually_eq_zero (hK : IsPreconnected K) (hx₀ : x₀ ∈ K)
+    (hg : ∀ᶠ x in 𝓝ˢ K, g x = 0) : ∀ᶠ x in 𝓝ˢ K, g.addCircleLift x₀ x = 0 := by
+  have hg₀ : g x₀ = 0 := hg.self_of_nhdsSet x₀ hx₀
+  have hθ := (g.addCircleLift x₀).contMDiff.continuous
+  -- On `K` the angle lift and `0` lift the same map, so they agree.
+  have hK₀ : EqOn (g.addCircleLift x₀) 0 K :=
+    (AddCircle.isCoveringMap_coe T).eqOn_of_comp_eqOn hK hθ.continuousOn continuousOn_const
+      (fun x hx ↦ by simp [hg₀, hg.self_of_nhdsSet x hx]) hx₀ (by simp)
+  -- Near `K`, the angle lift is a multiple of `T` of absolute value less than `T`.
+  have hsmall : ∀ᶠ x in 𝓝ˢ K, |g.addCircleLift x₀ x| < T :=
+    ((isOpen_lt (continuous_abs.comp hθ) continuous_const).mem_nhdsSet).2 fun x hx ↦ by
+      simp [hK₀ hx, (Fact.out : 0 < T)]
+  filter_upwards [hg, hsmall] with x hx hxT
+  -- A real number closer to `0` than `T` and representing `0` in `AddCircle T` is `0`.
+  exact AddCircle.eq_of_coe_eq_of_abs_sub_lt (p := T) (b := 0) (by simp [hg₀, hx])
+    (by simpa using hxT)
+
+end ContMDiffMap

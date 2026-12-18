@@ -49,9 +49,9 @@ theorem basis_repr_mkQ (b : Basis ι ℤ G) (v : G) (i : ι) :
     (basis b).repr (mkQ n v) i = (b.repr v i : ZMod n) := by
   -- Both sides are additive in `v` and agree on the vectors of `b`, by `basis_apply_eq_mkQ`.
   let f : G →+ ZMod n :=
-    (Finsupp.applyAddHom i).comp ((basis b).repr.toAddMonoidHom.comp (mkQ n))
+    (FunLike.evalAddMonoidHom _ i).comp ((basis b).repr.toAddMonoidHom.comp (mkQ n))
   let g : G →+ ZMod n :=
-    (Int.castAddHom _).comp ((Finsupp.applyAddHom i).comp b.repr.toAddMonoidHom)
+    (Int.castAddHom _).comp ((FunLike.evalAddMonoidHom _ i).comp b.repr.toAddMonoidHom)
   refine DFunLike.congr_fun (AddMonoidHom.toIntLinearMap_injective
     (b.ext (f₁ := f.toIntLinearMap) (f₂ := g.toIntLinearMap) fun j ↦ ?_)) v
   obtain rfl | hji := eq_or_ne j i <;> simp [f, g, ← basis_apply_eq_mkQ, *]
@@ -83,6 +83,21 @@ theorem range_lsmul_toAddSubgroup_eq_range_nsmulAddMonoidHom (G : Type*) [AddCom
 end LinearMap
 
 namespace ModN
+
+/-- Every class modulo `n` has a representative in `G`. -/
+theorem mkQ_surjective {G : Type*} [AddCommGroup G] (n : ℕ) :
+    Function.Surjective (mkQ (G := G) n) :=
+  -- `mkQ` is the additive homomorphism underlying the submodule quotient map.
+  Submodule.mkQ_surjective _
+
+/-- The lift of a homomorphism with `n`-torsion values computes on representatives. -/
+@[simp]
+theorem liftEquiv_symm_mkQ {G M : Type*} [AddCommGroup G] [AddMonoid M] {n : ℕ}
+    (φ : {f : G →+ M // ∀ x, n • f x = 0}) (x : G) :
+    ModN.liftEquiv.symm φ (mkQ n x) = φ.val x :=
+  -- The submodule class `mkQ n x` is definitionally the additive quotient class
+  -- on which the `QuotientAddGroup.lift` in `liftEquiv.symm` evaluates.
+  (rfl)
 
 /-- Canonical additive equivalence identifying `ModN G n` with
 `G ⧸ (nsmulAddMonoidHom (α := G) n).range`. -/
