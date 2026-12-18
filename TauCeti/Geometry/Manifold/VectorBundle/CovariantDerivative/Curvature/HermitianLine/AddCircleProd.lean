@@ -213,6 +213,6 @@ theorem
   rw [TopCat.integralCohomologyEquiv_naturality, LinearEquiv.apply_symm_apply]
   refine hb.trans ?_
   -- The two identifications `ULift ℤ ≅ ℤ` of the values agree.
-  rw [TopCat.uliftIntegralCohomologyEquiv_apply, integralCoeffIso_hom_eq_uliftIntIso_hom]
+  rw [TopCat.uliftIntegralCohomologyEquiv_apply, ← uliftIntIso_hom_eq_integralCoeffIso_hom]
 
 end CovariantDerivative.IsHermitianLine

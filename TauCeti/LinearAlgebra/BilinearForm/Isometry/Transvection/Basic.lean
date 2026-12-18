@@ -183,6 +183,13 @@ theorem symplecticTransvectionHom_apply (v : M) (r : Multiplicative R) :
     hω.symplecticTransvectionHom v r = hω.symplecticTransvection v r.toAdd :=
   (rfl)
 
+/-- An integral power multiplies the parameter by the exponent. -/
+@[simp]
+theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
+    hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
+  have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n
+  simpa only [symplecticTransvectionHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using h.symm
+
 /-- **Conjugating a symplectic transvection** by an isometry `g` of `ω` moves its vector by `g`:
 `g T_v^r g⁻¹ = T_{gv}^r`. -/
 theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R) :

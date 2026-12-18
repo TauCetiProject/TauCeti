@@ -98,6 +98,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   `det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`; hence
   `Matrix.det_sq_sub_smul_one_fin_two_of_det_eq`: for `det A = q s` this is
   `s ((q + 1) ^ 2 s - (trace A) ^ 2)`.
+* `Matrix.det_one_add_sq_of_det_one_add_eq_zero`: `det (1 + A ^ 2) = 2 + 2 (det A) ^ 2` for a
+  matrix `A` with eigenvalue `-1`, that is with `det (1 + A) = 0`.
 * `Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two`:
   over a field, for `det A = q s` with `q ≠ 0` and `s ≠ 0`, the characteristic polynomial of `A` is
   `(X - a) (X - q a)` for some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square.
@@ -330,6 +332,16 @@ theorem det_sq_sub_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R) (s : R) :
     (A ^ 2 - s • 1).det = (A.det + s) ^ 2 - s * A.trace ^ 2 := by
   rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_sub, ← add_smul,
     TauCeti.Matrix.det_smul_sub_smul_one_fin_two]
+  ring
+
+/-- For a `2 × 2` matrix `A` with eigenvalue `-1`, that is with `det (1 + A) = 0`,
+`det (1 + A ^ 2) = 2 + 2 (det A) ^ 2`: the trace of `A` is `-1 - det A`. -/
+theorem det_one_add_sq_of_det_one_add_eq_zero {A : Matrix (Fin 2) (Fin 2) R}
+    (h : (1 + A).det = 0) : (1 + A ^ 2).det = 2 + 2 * A.det ^ 2 := by
+  have e := det_sq_sub_smul_one_fin_two A (-1)
+  rw [neg_smul, one_smul, sub_neg_eq_add, add_comm] at e
+  rw [det_one_add_fin_two] at h
+  rw [e, show A.trace = -1 - A.det by linear_combination h]
   ring
 
 /-- For a `2 × 2` matrix `A` of determinant `q s`,

@@ -65,8 +65,6 @@ A basis or a cup product computed with unit coefficients can thus be read in int
 * `TauCeti.integralCoeffIso`: the isomorphism `ULift ℤ ≅ ℤ` of chain coefficients, through which
   the diagonal and the multiplication are the inverse left unitor and the left unitor of `ℤ`
   (`TauCeti.integralCoeffComul_comp_tensorHom`, `TauCeti.integralCoeffMul_eq_leftUnitor_hom`).
-  Its map forgets the lift, like `TauCeti.uliftIntIso`
-  (`TauCeti.integralCoeffIso_hom_eq_uliftIntIso_hom`).
 
 ## Main results
 
@@ -173,11 +171,11 @@ theorem integralCoeffIso_inv_apply (n : 𝟙_ (ModuleCat.{0} ℤ)) :
     integralCoeffIso.inv n = (⟨n⟩ : ULift ℤ) :=
   (rfl)
 
-/-- The two identifications `ULift ℤ ≅ ℤ` of chain coefficients, `integralCoeffIso` and
-`uliftIntIso`, have the same underlying map: both forget the lift. -/
-theorem integralCoeffIso_hom_eq_uliftIntIso_hom : integralCoeffIso.hom = uliftIntIso.hom := by
-  ext x
-  rw [integralCoeffIso_hom_apply, uliftIntIso_hom_apply]
+/-- The coefficient change `TauCeti.integralCoeffIso` to the unit object forgets the lift, like
+`TauCeti.uliftIntIso`, the coefficient change of singular homology from `ULift ℤ` to `ℤ`. -/
+theorem uliftIntIso_hom_eq_integralCoeffIso_hom : uliftIntIso.hom = integralCoeffIso.hom := by
+  ext n
+  rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
 
 /-- Through `integralCoeffIso`, the diagonal `n ↦ n (1 ⊗ 1)` of `ULift ℤ` is the inverse of the left
 unitor of `ℤ`. -/

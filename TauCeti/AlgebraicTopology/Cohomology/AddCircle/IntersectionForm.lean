@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Cap
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
@@ -12,6 +13,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Inters
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.AddCircle
 
 import TauCeti.Geometry.Sphere.Circle
+import TauCeti.LinearAlgebra.BilinearForm.HyperbolicPair
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # The intersection form of `(ℝ / Tℤ) × M`
@@ -60,6 +63,18 @@ Poincaré dual, and pairing it with a second cross class `[ℝ / Tℤ] × c'` ev
 `[ℝ / Tℤ] × H₁(N; ℤ)` of `H₂(X; ℤ)` is isotropic for the intersection form
 (`TauCeti.HomologicalOrientation.`
 `intersectionForm_eq_zero_of_eq_singularHomologyCrossBilinear_addCircle_prod`).
+
+**Nondegeneracy.** Let `N` be a closed oriented three-manifold whose first integral homology
+`H₁(N; ℤ)` is finitely generated. Poincaré duality and the universal coefficient theorem in degree
+one give classes `bᵢ ∈ H²(N; ℤ)` and `cᵢ ∈ H¹(N; ℤ)` with `⟨bᵢ ⌣ cⱼ, [N]_ℤ⟩ = δᵢⱼ`, spanning both
+groups modulo torsion
+(`TauCeti.HomologicalOrientation.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum`).
+The classes `pr₂^* bᵢ` and `θ_T ⌣ pr₂^* cᵢ` are then hyperbolic pairs spanning
+`H²((ℝ / Tℤ) × N; ℤ)` modulo torsion, so for every field `𝕜` of characteristic zero the scalar
+extension `𝕜 ⊗[ℤ] H²((ℝ / Tℤ) × N; ℤ)` is finite dimensional
+(`TauCeti.HomologicalOrientation.finite_tensorProduct_singularCohomology_addCircle`) and the cup
+pairing against `[ℝ / Tℤ] × [N]_ℤ` is nondegenerate on it (`TauCeti.HomologicalOrientation.`
+`nondegenerate_toQuadraticMap_baseChange_singularCupPairing_addCircle`), whatever `b₁(N)`.
 
 ## References
 
@@ -279,5 +294,69 @@ theorem intersectionForm_eq_zero_of_eq_singularHomologyCrossBilinear_addCircle_p
     (n := 2) rfl one_ne_zero ψ _ c'
 
 end Cross
+
+/-! ### The real intersection form is nondegenerate -/
+
+section Nondegenerate
+
+open AlgebraicTopology
+open scoped TensorProduct
+
+-- The cohomology of `ModuleCat ℤ` carries two `ℤ`-linear structures, that of a category of modules
+-- and that of a preadditive category; the cap and cup products use the first.
+attribute [local instance 1100] ModuleCat.instLinear
+
+variable (T : ℝ) [Fact (0 < T)] {N F : Type} [TopologicalSpace N] [T2Space N] [CompactSpace N]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N]
+  (oN : HomologicalOrientation N F 3) (hN : finrank ℝ F = 3)
+
+variable [Module.Finite ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj
+  (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of N))]
+
+/-- **The real intersection form of `(ℝ / Tℤ) × N` is nondegenerate.** Let `N` be a closed
+oriented three-manifold whose first integral homology `H₁(N; ℤ)` is finitely generated. Then over
+every field `𝕜` of characteristic zero, such as `ℝ`, the scalar extension to
+`𝕜 ⊗[ℤ] H²((ℝ / Tℤ) × N; ℤ)` of the cup pairing against `[ℝ / Tℤ] × [N]_ℤ` is nondegenerate,
+whatever `b₁(N)`. -/
+theorem nondegenerate_toQuadraticMap_baseChange_singularCupPairing_addCircle
+    (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
+    (LinearMap.BilinMap.toQuadraticMap (LinearMap.BilinForm.baseChange 𝕜
+      ((TopCat.of (AddCircle T) ⊗ TopCat.of N).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle T) ⊗ TopCat.of N)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle T)) (TopCat.of N)
+            (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl
+            (AddCircle.fundamentalClass T ⊗ₜ oN.intFundamentalClass hN)))))).Nondegenerate := by
+  obtain ⟨n, b, c, hbc, hb, hc⟩ :=
+    oN.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum hN rfl
+  refine LinearMap.BilinForm.nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_sum
+    (v := fun i ↦ TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 2 (b i))
+    (t := fun i ↦ (TopCat.of (AddCircle T) ⊗ TopCat.of N).singularCup ℤ
+      (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 1 2 rfl
+      (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ _) 1
+        (AddCircle.angularClass T))
+      (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 1 (c i)))
+    (fun i j ↦ ?_) (fun i j ↦ ?_) (fun i j ↦ ?_)
+    (TopCat.exists_isOfFinAddOrder_sub_sum_addCircle (p := T) _ _ (n := 1) hb hc)
+  · exact TopCat.singularCupPairing_fst_snd_fst_snd_addCircle_singularHomologyCross _ _ _
+  · rw [TopCat.singularCupPairing_snd_fst_snd_addCircle_singularHomologyCross, hbc]
+  · rw [TopCat.singularCupPairing_fst_snd_snd_addCircle_singularHomologyCross, hbc]
+    simp only [eq_comm]
+
+include oN hN in
+/-- **The scalar extension of `H²((ℝ / Tℤ) × N; ℤ)` is finite dimensional.** For a closed oriented
+three-manifold `N` whose first integral homology is finitely generated, and every field `𝕜` of
+characteristic zero, `𝕜 ⊗[ℤ] H²((ℝ / Tℤ) × N; ℤ)` is a finite dimensional `𝕜`-vector space. -/
+theorem finite_tensorProduct_singularCohomology_addCircle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
+    Module.Finite 𝕜 (𝕜 ⊗[ℤ] (TopCat.of (AddCircle T) ⊗ TopCat.of N).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) := by
+  obtain ⟨n, b, c, -, hb, hc⟩ :=
+    oN.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum hN rfl
+  -- `𝕜 ⊗[ℤ] H²` is the sum of the spans of the `1 ⊗ pr₂^* bᵢ` and of the `1 ⊗ (θ_T ⌣ pr₂^* cᵢ)`.
+  have h := TauCeti.span_range_one_tmul_sup_span_range_one_tmul_eq_top_of_isOfFinAddOrder (A := 𝕜)
+    (TopCat.exists_isOfFinAddOrder_sub_sum_addCircle (p := T) _ _ (n := 1) hb hc)
+  exact ⟨h ▸ (Submodule.fg_span (Set.finite_range _)).sup (Submodule.fg_span (Set.finite_range _))⟩
+
+end Nondegenerate
 
 end TauCeti.HomologicalOrientation
