@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Ising.Basic
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Probability.Gibbs.Ising.HighTemperature
 import TauCeti.Probability.Gibbs.Ising.OneDimension
 
@@ -94,8 +94,7 @@ theorem isingCriticalBeta_pos : 0 < isingCriticalBeta d := by
   -- The lower bound applies at `β = 1 / (2 d + 1)`, since `tanh β ≤ β`.
   have hβ : (0 : ℝ) < (2 * d + 1 : ℝ)⁻¹ := by positivity
   refine (ENNReal.ofReal_pos.2 hβ).trans_le (le_isingCriticalBeta ?_)
-  have htanh : Real.tanh (2 * d + 1 : ℝ)⁻¹ ≤ (2 * d + 1 : ℝ)⁻¹ := by
-    simpa [abs_of_pos hβ] using (le_abs_self _).trans (Real.abs_tanh_sub_tanh_le (2 * d + 1)⁻¹ 0)
+  have htanh := Real.tanh_le_self hβ.le
   calc 2 * d * Real.tanh (2 * d + 1 : ℝ)⁻¹ ≤ 2 * d * (2 * d + 1 : ℝ)⁻¹ := by gcongr
     _ < 1 := by
       rw [← div_eq_mul_inv, div_lt_one (by positivity)]
