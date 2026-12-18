@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
-public import TauCeti.Analysis.SpecialFunctions.Exp.Pade
-import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
@@ -35,10 +33,9 @@ polynomials `p`, `q` of degrees at most `k` and `m` with `p(z) - e^z q(z) = O(z^
 
 ## Main results
 
-* `TauCeti.natDegree_padeNum`, `TauCeti.natDegree_padeDen`: the degrees.
 * `TauCeti.coeff_padeDen_mul_exp`: the coefficient of `X^(k+m+1)` in `Q · exp` is `C`.
 * `TauCeti.expPade_degrees_and_error`: the degrees and the leading error term.
-* `Polynomial.eq_C_mul_padeNum_and_eq_C_mul_padeDen`: uniqueness up to a factor, for the formal
+* `TauCeti.eq_C_mul_padeNum_and_eq_C_mul_padeDen`: uniqueness up to a factor, for the formal
   order condition.
 * `TauCeti.eq_smul_expPade_of_isBigO`: uniqueness up to a factor, for the analytic order condition.
 
@@ -56,34 +53,6 @@ noncomputable section
 open Complex Polynomial Asymptotics Topology
 
 namespace TauCeti
-
-/-! ### The degrees -/
-
-/-- The coefficient of `X^k` in `p_km` is `m! / (k + m)!`. -/
-theorem coeff_padeNum_self (k m : ℕ) :
-    (padeNum k m).coeff k = (m.factorial : ℂ) / (k + m).factorial := by
-  have hk : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-  simp [coeff_padeNum, mul_div_mul_right _ _ hk]
-
-/-- The coefficient of `X^m` in `q_km` is `(-1)^m k! / (k + m)!`. -/
-theorem coeff_padeDen_self (k m : ℕ) :
-    (padeDen k m).coeff m = (-1) ^ m * k.factorial / (k + m).factorial := by
-  have hm : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
-  simp only [coeff_padeDen, le_refl, ite_true, Nat.add_sub_cancel, Nat.sub_self,
-    Nat.factorial_zero, Nat.cast_one, mul_one]
-  rw [mul_div_mul_right _ _ hm, div_mul_eq_mul_div, mul_comm]
-
-/-- The numerator `p_km` has degree exactly `k`. -/
-@[simp]
-theorem natDegree_padeNum (k m : ℕ) : (padeNum k m).natDegree = k :=
-  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_padeNum_le k m)
-    (by simp [coeff_padeNum_self, Nat.factorial_ne_zero])
-
-/-- The denominator `q_km` has degree exactly `m`. -/
-@[simp]
-theorem natDegree_padeDen (k m : ℕ) : (padeDen k m).natDegree = m :=
-  natDegree_eq_of_le_of_coeff_ne_zero (natDegree_padeDen_le k m)
-    (by simp [coeff_padeDen_self, Nat.factorial_ne_zero])
 
 /-! ### The leading error term -/
 
@@ -124,9 +93,7 @@ theorem coeff_padeDen_mul_exp (k m : ℕ) :
       (by rw [PowerSeries.derivative_exp, map_one, one_mul]) (padeDen k m) (k + 1))
   have hrhs : PowerSeries.coeff m (((C a * X ^ m : ℂ[X]) : PowerSeries ℂ) * PowerSeries.exp ℂ) =
       a := by
-    rw [Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow, Polynomial.coe_X, mul_assoc,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul']
-    simp
+    simp [mul_assoc, PowerSeries.coeff_X_pow_mul']
   rw [ha, hrhs, ham, coeff_padeDen_self, PowerSeries.coeff_iterate_derivative_eq_descFactorial,
     ← add_assoc, add_comm m k] at hd
   have hfac : (m.factorial : ℂ) * (k + m + 1).descFactorial (k + 1) = (k + m + 1).factorial := by
@@ -138,12 +105,6 @@ theorem coeff_padeDen_mul_exp (k m : ℕ) :
   rw [eq_div_iff hN] at hd
   rw [expPadeErrorConst_def, eq_div_iff (mul_ne_zero hN hN1), ← hfac]
   linear_combination (m.factorial : ℂ) * hd
-
-/-- The function `q(z) e^z - p(z)` is analytic at `0`. -/
-private theorem analyticAt_eval_mul_exp_sub_eval (p q : ℂ[X]) :
-    AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) 0 :=
-  ((AnalyticOnNhd.eval_polynomial q 0 trivial).mul analyticAt_cexp).sub
-    (AnalyticOnNhd.eval_polynomial p 0 trivial)
 
 /-- **Degrees and leading error term of the Padé approximants of the exponential.** The numerator
 `p_km` has degree `k`, the denominator `q_km` has degree `m` and the value `1` at `0`, and
@@ -177,7 +138,7 @@ theorem expPade_degrees_and_error (k m : ℕ) :
 
 /-- **Uniqueness up to a factor, formally**: if `deg p ≤ k`, `deg q ≤ m` and `X^(k+m+1)` divides
 `p - exp · q`, then `p = q(0) p_km` and `q = q(0) q_km`. -/
-theorem _root_.Polynomial.eq_C_mul_padeNum_and_eq_C_mul_padeDen {k m : ℕ} {p q : ℂ[X]}
+theorem eq_C_mul_padeNum_and_eq_C_mul_padeDen {k m : ℕ} {p q : ℂ[X]}
     (hp : p.natDegree ≤ k) (hq : q.natDegree ≤ m)
     (h : PowerSeries.X ^ (k + m + 1) ∣
       (p : PowerSeries ℂ) - PowerSeries.exp ℂ * (q : PowerSeries ℂ)) :
