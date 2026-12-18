@@ -91,7 +91,7 @@ structure NullCycle (L : IntegralLattice V) (n : ℕ) [NeZero n] where
   /-- The underlying indexed family of cycle classes in `L`. -/
   toFun : ZMod n → L
   /-- The cycle pairing formula `Dᵢ · Dⱼ = -2[i = j] + [j = i + 1] + [j = i - 1]`. -/
-  integralForm_apply : ∀ i j : ZMod n,
+  integralForm_toFun : ∀ i j : ZMod n,
     L.integralForm (toFun i) (toFun j) =
       -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0)
   /-- Primitivity of the cycle sum `δ = ∑ i, Dᵢ` in `L`. -/
@@ -113,6 +113,12 @@ instance : FunLike (NullCycle L n) (ZMod n) L where
 @[ext]
 theorem ext {C D : NullCycle L n} (h : ∀ i, C i = D i) : C = D := DFunLike.ext _ _ h
 
+/-- Pairing of two cycle components, in function notation. -/
+theorem integralForm_apply (C : NullCycle L n) (i j : ZMod n) :
+    L.integralForm (C i) (C j) =
+      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0) :=
+  C.integralForm_toFun i j
+
 @[simp]
 theorem coe_mk (f : ZMod n → L) (hf hprim) : (mk f hf hprim : ZMod n → L) = f := rfl
 
@@ -123,7 +129,7 @@ noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMo
       (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0))
     (hprim : ∀ (k : ℤ) (y : L), (∑ i, D i) = k • y → IsUnit k) : NullCycle L n where
   toFun := D
-  integralForm_apply i j := by
+  integralForm_toFun i j := by
     apply Int.cast_injective (α := ℚ)
     rw [L.integralForm_cast, hD i j]
     push_cast; split_ifs <;> norm_num
