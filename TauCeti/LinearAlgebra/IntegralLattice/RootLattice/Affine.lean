@@ -575,7 +575,11 @@ acts by `typeAIsometryZeroSumLattice`. -/
 @[simp]
 theorem finiteTypeAIsometryZeroSum_apply (m : ℕ) (x : Fin m → ℚ) :
     finiteTypeAIsometryZeroSum m x = typeAIsometryZeroSumLattice m x :=
-  by rfl
+  by
+    -- Fix the intermediate isometry explicitly because its source uses the Dynkin rank.
+    let h := DynkinType.rootLattice_A m (A m).isSimplyLaced_finiteType
+    exact (Isometry.trans_apply (Isometry.ofEq h) (typeAIsometryZeroSumLattice m) x).trans
+      (congrArg (typeAIsometryZeroSumLattice m) (Isometry.ofEq_apply h x))
 
 /-- The negated affine type-A quotient followed by the zero-sum isometry sends affine node
 `i.succ` to the simple root `eᵢ - eᵢ₊₁`. -/
