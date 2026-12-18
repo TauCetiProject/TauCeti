@@ -7,8 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.SpecialFunctions.Integrals.TruncatedParabola
 
 /-!
 # The Hodges–Lehmann bound
@@ -32,6 +31,7 @@ The variance is written as `∫ x² f - (∫ x f)²`, with two separate integral
 ## Main results
 
 * `TauCeti.le_twelve_mul_variance_mul_sq_integral_sq`: the Hodges–Lehmann bound.
+* `TauCeti.integral_parabola_eq_one`: the parabolic densities have integral `1`.
 * `TauCeti.twelve_mul_variance_mul_sq_integral_sq_parabola`: equality for parabolic densities.
 
 ## References
@@ -46,36 +46,6 @@ public section
 open MeasureTheory Set
 
 namespace TauCeti
-
-/-- The integral over `ℝ` of a function of `x - m` and of the truncated parabola
-`(a² - (x - m)²)⁺` that vanishes where the parabola does is an integral over `[-a, a]`. -/
-private theorem integral_comp_max_parabola (m : ℝ) {a : ℝ} (ha : 0 ≤ a) (F : ℝ → ℝ → ℝ)
-    (h0 : ∀ u, F u 0 = 0) :
-    ∫ x, F (x - m) (max (a ^ 2 - (x - m) ^ 2) 0) = ∫ u in (-a)..a, F u (a ^ 2 - u ^ 2) := by
-  rw [integral_sub_right_eq_self (fun u ↦ F u (max (a ^ 2 - u ^ 2) 0)) m,
-    intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc,
-    ← integral_indicator measurableSet_Icc]
-  refine integral_congr_ae (.of_forall fun u ↦ ?_)
-  dsimp only
-  by_cases hu : u ∈ Icc (-a) a
-  · rw [indicator_of_mem hu, max_eq_left (by nlinarith [hu.1, hu.2])]
-  · rw [indicator_of_notMem hu, max_eq_right, h0]
-    simp only [mem_Icc, ← abs_le, not_le] at hu
-    nlinarith [sq_abs u]
-
-/-- The integral of the square of a truncated parabola. -/
-private theorem integral_sq_max_parabola (m : ℝ) {a : ℝ} (ha : 0 ≤ a) :
-    ∫ x, (max (a ^ 2 - (x - m) ^ 2) 0) ^ 2 = 16 / 15 * a ^ 5 := by
-  rw [integral_comp_max_parabola m ha (fun _ y ↦ y ^ 2) (by simp)]
-  have h (u : ℝ) : (a ^ 2 - u ^ 2) ^ 2 = a ^ 4 - 2 * a ^ 2 * u ^ 2 + u ^ 4 := by ring
-  have hc {g : ℝ → ℝ} (hg : Continuous g) : IntervalIntegrable g volume (-a) a :=
-    hg.intervalIntegrable _ _
-  simp only [h]
-  rw [intervalIntegral.integral_add (hc (by fun_prop)) (hc (by fun_prop)),
-    intervalIntegral.integral_sub (hc (by fun_prop)) (hc (by fun_prop))]
-  simp only [intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_pow,
-    smul_eq_mul]
-  ring
 
 /-- The Hodges–Lehmann bound before optimization: comparison of a density `f` with the parabolic
 density of the same mean and half-width `a`. -/
@@ -148,45 +118,34 @@ theorem le_twelve_mul_variance_mul_sq_integral_sq {f : ℝ → ℝ} (hf0 : 0 ≤
         rw [div_pow, mul_pow, ha2]; field_simp; norm_num
     _ ≤ 12 * V * I ^ 2 := by gcongr
 
-/-- The integral of a quadratic polynomial in `x - m` against a truncated parabola centred
-at `m`. -/
-private theorem integral_mul_max_parabola (m : ℝ) {a : ℝ} (ha : 0 ≤ a) (q r s : ℝ) :
-    ∫ x, (q + r * (x - m) + s * (x - m) ^ 2) * max (a ^ 2 - (x - m) ^ 2) 0 =
-      4 / 3 * q * a ^ 3 + 4 / 15 * s * a ^ 5 := by
-  rw [integral_comp_max_parabola m ha (fun u y ↦ (q + r * u + s * u ^ 2) * y) (by simp)]
-  have h (u : ℝ) : (q + r * u + s * u ^ 2) * (a ^ 2 - u ^ 2) =
-      q * a ^ 2 + r * a ^ 2 * u ^ 1 + (s * a ^ 2 - q) * u ^ 2 - r * u ^ 3 - s * u ^ 4 := by ring
-  have hc {g : ℝ → ℝ} (hg : Continuous g) : IntervalIntegrable g volume (-a) a :=
-    hg.intervalIntegrable _ _
-  simp only [h]
-  rw [intervalIntegral.integral_sub (hc (by fun_prop)) (hc (by fun_prop)),
-    intervalIntegral.integral_sub (hc (by fun_prop)) (hc (by fun_prop)),
-    intervalIntegral.integral_add (hc (by fun_prop)) (hc (by fun_prop)),
-    intervalIntegral.integral_add (hc (by fun_prop)) (hc (by fun_prop))]
-  simp only [intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_pow,
-    smul_eq_mul]
-  ring
+/-- The parabolic density `f(x) = 3 / (4 a³) (a² - (x - m)²)⁺` with centre `m` and half-width
+`a > 0` has integral `1`. -/
+theorem integral_parabola_eq_one (m : ℝ) {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
+    (hf : f = fun x ↦ 3 / (4 * a ^ 3) * max (a ^ 2 - (x - m) ^ 2) 0) :
+    ∫ x, f x = 1 := by
+  have h := integral_mul_max_parabola m ha.le 1 0 0
+  simp only [zero_mul, add_zero, one_mul] at h
+  rw [hf, integral_const_mul, h]
+  field_simp
+  norm_num
 
-/-- **Equality in the Hodges–Lehmann bound.** The parabolic function with centre `m` and half-width
-`a > 0`, `f(x) = 3 / (4 a³) (a² - (x - m)²)⁺`, has integral `1`, and its variance `σ²` satisfies
+/-- **Equality in the Hodges–Lehmann bound.** The parabolic density with centre `m` and
+half-width `a > 0`, `f(x) = 3 / (4 a³) (a² - (x - m)²)⁺`, has a variance `σ²` with
 `12 σ² (∫ f²)² = 108 / 125`. -/
-theorem twelve_mul_variance_mul_sq_integral_sq_parabola (m : ℝ) {a : ℝ} (ha : 0 < a) :
-    let f : ℝ → ℝ := fun x ↦ 3 / (4 * a ^ 3) * max (a ^ 2 - (x - m) ^ 2) 0
-    (∫ x, f x = 1) ∧
-      12 * ((∫ x, x ^ 2 * f x) - (∫ x, x * f x) ^ 2) * (∫ x, f x ^ 2) ^ 2 = 108 / 125 := by
+theorem twelve_mul_variance_mul_sq_integral_sq_parabola (m : ℝ) {a : ℝ} (ha : 0 < a)
+    {f : ℝ → ℝ} (hf : f = fun x ↦ 3 / (4 * a ^ 3) * max (a ^ 2 - (x - m) ^ 2) 0) :
+    12 * ((∫ x, x ^ 2 * f x) - (∫ x, x * f x) ^ 2) * (∫ x, f x ^ 2) ^ 2 = 108 / 125 := by
   set c := 3 / (4 * a ^ 3) with hc
-  intro f
   have hmom (g : ℝ → ℝ) (q r s : ℝ) (hg : ∀ x, g x = q + r * (x - m) + s * (x - m) ^ 2) :
       ∫ x, g x * f x = c * (4 / 3 * q * a ^ 3 + 4 / 15 * s * a ^ 5) := by
     rw [← integral_mul_max_parabola m ha.le q r s, ← integral_const_mul]
-    simp only [hg, f, mul_left_comm]
-  have h0 := hmom (fun _ ↦ 1) 1 0 0 (fun x ↦ by ring)
+    simp only [hg, hf, mul_left_comm]
   have h1 := hmom (fun x ↦ x) m 1 0 (fun x ↦ by ring)
   have h2 := hmom (fun x ↦ x ^ 2) (m ^ 2) (2 * m) 1 (fun x ↦ by ring)
   have h3 : ∫ x, f x ^ 2 = c ^ 2 * (16 / 15 * a ^ 5) := by
-    simp only [f, mul_pow, integral_const_mul, integral_sq_max_parabola m ha.le]
-  simp only [one_mul] at h0
-  rw [h0, h1, h2, h3, hc]
-  constructor <;> field_simp <;> ring
+    simp only [hf, mul_pow, integral_const_mul, integral_sq_max_parabola m ha.le]
+  rw [h1, h2, h3, hc]
+  field_simp
+  ring
 
 end TauCeti
