@@ -238,6 +238,16 @@ private theorem norm_pow_apply_sub_le (τ : Ω ≃ₐ[ℚ_[p]] Ω) (N : ℕ) (x 
   exact IsUltrametricDist.norm_iterate_sub_le τ.toAddEquiv.toAddMonoidHom
     (fun v ↦ (AlgEquiv.norm_apply τ v).le) N x
 
+/-- A cyclotomic automorphism fixing the root at level `n` preserves the normalized
+trace to that level. -/
+theorem normalizedTrace_apply_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n) (x : Ω) :
+    normalizedTrace (K n) Ω (σ x) = normalizedTrace (K n) Ω x := by
+  let σ' : Ω →ₐ[K n] Ω :=
+    { toRingHom := σ.toRingHom
+      commutes' := fun a ↦ apply_eq_self_of_mem p Ω hfix a.property }
+  exact normalizedTrace_map (K n) Ω σ' x
+
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
 `ℚ_p(ρ (m + 1))` the sum of its first `p` powers is `p` times the normalized trace to
 `ℚ_p(ρ m)`: `τ` generates `Gal(ℚ_p(ρ (m + 1)) / ℚ_p(ρ m))`, a group of order `p`. -/
@@ -380,6 +390,20 @@ private theorem norm_le_of_mem_succ_of_forall_mem {n m : ℕ} (hnm : n ≤ m)
     _ ≤ c * (C * ‖z‖) := max_le (hy'.trans (by gcongr)) hw'
     _ = C * c * ‖z‖ := by ring
 
+/-- The successive-generator condition: each `p ^ k` power of `σ` fixes the current
+level and moves the root of the next level. -/
+abbrev IsSuccessiveGenerator (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) : Prop :=
+  ∀ k, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
+      compatibleCyclotomicRoot p Ω (n + k) ∧
+    (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
+      compatibleCyclotomicRoot p Ω (n + k + 1)
+
+/-- A successive generator at level `n` fixes the root of that level. -/
+theorem IsSuccessiveGenerator.fix_root {n : ℕ} {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hσ : IsSuccessiveGenerator p n σ) :
+    σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n := by
+  simpa using (hσ 0).1
+
 /-- **Tate's bounded inverse of `γ - 1` on the trace kernel.** Let `σ` be a `ℚ_p`-automorphism of
 `Ω` such that, for every `k`, the power `σ ^ p ^ k` fixes `ρ (n + k)` but not `ρ (n + k + 1)`, so
 that it generates `Gal(ℚ_p(ρ (n + k + 1)) / ℚ_p(ρ (n + k)))`. Then every `x ∈ ℚ_p(μ_{p^∞})` with
@@ -387,10 +411,7 @@ that it generates `Gal(ℚ_p(ρ (n + k + 1)) / ℚ_p(ρ (n + k)))`. Then every `
 is injective on the kernel of `R_n`, with inverse bounded by `p ^ 2` independently of `n`. (For
 `p = 2` and `n = 0` no such `σ` exists: `Gal(ℚ_2(μ_{2^∞}) / ℚ_2)` is not procyclic.) -/
 theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
-    (hσ : ∀ k, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
-        compatibleCyclotomicRoot p Ω (n + k) ∧
-      (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
-        compatibleCyclotomicRoot p Ω (n + k + 1))
+    (hσ : IsSuccessiveGenerator p n σ)
     {x : Ω} (hx : x ∈ cyclotomicTower p ℚ_[p] Ω) (h0 : normalizedTrace (K n) Ω x = 0) :
     ‖x‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖σ x - x‖ := by
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
@@ -404,7 +425,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
     induction k with
     | zero =>
       intro y hy hy0
-      have := norm_le_mul_norm_apply_sub_of_mem_succ p n (by simpa using (hσ 0).1)
+      have := norm_le_mul_norm_apply_sub_of_mem_succ p n (IsSuccessiveGenerator.fix_root p hσ)
         (by simpa using (hσ 0).2) hy hy0
       simpa using this
     | succ k ih =>

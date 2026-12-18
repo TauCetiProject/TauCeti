@@ -13,7 +13,8 @@ public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois
 
 Tate's completed trace is invariant under every completed automorphism of the full cyclotomic
 tower, including its finite torsion action. This specializes the invariance of bounded completed
-normalized traces over a complete ultrametric base.
+normalized traces over a complete ultrametric base. At every finite level the corresponding
+normalized trace is invariant under the automorphisms fixing the root of that level.
 -/
 
 public section
@@ -41,5 +42,27 @@ theorem cyclotomicCompletionNormalizedTrace_completion_eq_self
       (cyclotomicCompletionNormalizedTrace_coe p)
   simpa only [htrace] using normalizedTraceCompletion_completion_eq_self ℚ_[p] F p
     (norm_normalizedTrace_cyclotomicTower_le p) σ x
+
+namespace padicCyclotomicField
+
+local notation "Ω" => PadicAlgCl p
+local notation "K" => padicCyclotomicField p Ω
+
+/-- A cyclotomic automorphism fixing the root at level `n` preserves the
+completed normalized trace to that level. -/
+theorem normalizedTraceCompletionToLevel_completion_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n)
+    (x : UniformSpace.Completion F) :
+    normalizedTraceCompletionToLevel p n ((σ.restrictNormal F).completion x) =
+      normalizedTraceCompletionToLevel p n x := by
+  induction x using UniformSpace.Completion.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih x =>
+    rw [AlgEquiv.completion_coe, normalizedTraceCompletionToLevel_coe,
+      normalizedTraceCompletionToLevel_coe]
+    rw [AlgEquiv.restrictNormal_apply]
+    exact normalizedTrace_apply_eq_of_fix_root p n hfix x
+
+end padicCyclotomicField
 
 end TauCeti
