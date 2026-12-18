@@ -39,6 +39,7 @@ variable {G E : Type*} [Group G] [AddGroup E] [MulAction G E]
 
 /-- The unoriented translates of `p` above the subset `A` of `G ⧸ Γ`. In the
 exterior power representation, `p` is a unit wedge for the Lie algebra of a subgroup. -/
+@[expose]
 def homogeneousWedgeRepresentatives (Γ : Subgroup G) (p : E) (A : Set (G ⧸ Γ)) :
     Set (orbitRel.Quotient ℤˣ E) :=
   {z | ∃ g : G, (g : G ⧸ Γ) ∈ A ∧ Quotient.mk (orbitRel ℤˣ E) (g • p) = z}
