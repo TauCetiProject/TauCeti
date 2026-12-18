@@ -153,19 +153,6 @@ theorem isPerfect_iff (E : DerivedCategory X.Modules) :
         Nonempty (Q.obj P ≅ U.ι.derivedRestrict.obj E) :=
   Iff.rfl
 
-/-- For open immersions `g : V ⟶ X` and `φ : W ⟶ V`, an isomorphism of `P` with the derived
-restriction of `E` along `g` restricts along `φ` to an isomorphism of `P|_W` with the derived
-restriction of `E` along `φ ≫ g`. -/
-private noncomputable def restrictIsoDerivedRestrict {V W : Scheme.{u}}
-    [HasDerivedCategory.{w'} V.Modules] [HasDerivedCategory.{w''} W.Modules] (g : V ⟶ X)
-    [IsOpenImmersion g] (φ : W ⟶ V) [IsOpenImmersion φ] (k : W ⟶ X) [IsOpenImmersion k]
-    (hk : φ ≫ g = k) {E : DerivedCategory X.Modules} {P : CochainComplex V.Modules ℤ}
-    (e : Q.obj P ≅ g.derivedRestrict.obj E) :
-    Q.obj (((restrictFunctor φ).mapHomologicalComplex (.up ℤ)).obj P) ≅
-      k.derivedRestrict.obj E :=
-  ((restrictFunctor φ).mapDerivedCategoryFactors.app P).symm ≪≫
-    φ.derivedRestrict.mapIso e ≪≫ (Scheme.Hom.derivedRestrictComp φ g k hk).app E
-
 /-- The perfectness of an object of `D(𝒪_X)` may be tested on open immersions into `X`. -/
 theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     isPerfect X E ↔ ∀ x : X, ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j),
@@ -179,7 +166,7 @@ theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     let := HasDerivedCategory.standard V.Modules
     let := HasDerivedCategory.standard j.opensRange.toScheme.Modules
     exact ⟨j.opensRange, hx, _, isStrictlyPerfect_restrict _ hP,
-      ⟨restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
+      ⟨Scheme.Hom.restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
 
 /-- Perfectness is invariant under isomorphism in `D(𝒪_X)`. -/
 instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
@@ -199,7 +186,7 @@ theorem isPerfect_derivedRestrict [HasDerivedCategory.{w'} Y.Modules] (f : Y ⟶
   let := HasDerivedCategory.standard (f ⁻¹ᵁ U).toScheme.Modules
   -- Both restrictions of `E` to `f ⁻¹ᵁ U` factor through `U`, along `f ∣_ U`.
   exact ⟨f ⁻¹ᵁ U, hy, _, isStrictlyPerfect_restrict _ hP,
-    ⟨restrictIsoDerivedRestrict U.ι (f ∣_ U) _ (morphismRestrict_ι f U) e ≪≫
+    ⟨Scheme.Hom.restrictIsoDerivedRestrict U.ι (f ∣_ U) _ (morphismRestrict_ι f U) e ≪≫
       ((Scheme.Hom.derivedRestrictComp (f ⁻¹ᵁ U).ι f _ rfl).app E).symm⟩⟩
 
 /-- Perfectness is local: for an open cover `U` of `X`, an object of `D(𝒪_X)` is perfect exactly
@@ -218,6 +205,7 @@ theorem isPerfect_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
 
 /-- **Perfect complexes represent perfect objects.** A complex `K` is perfect exactly when its
 image in `D(𝒪_X)` is perfect. -/
+@[simp]
 theorem isPerfect_Q_obj_iff (K : CochainComplex X.Modules ℤ) :
     isPerfect X (Q.obj K) ↔ isPerfectComplex X K := by
   refine ⟨fun h ↦ (isPerfectComplex_iff_exists_isOpenImmersion K).2 fun x ↦ ?_, fun h x ↦ ?_⟩
@@ -274,7 +262,7 @@ theorem isPerfect_iff_exists_free (E : DerivedCategory X.Modules) :
     let := HasDerivedCategory.standard W.toScheme.Modules
     exact ⟨W, W.ι ≫ U.ι, inferInstance, ⟨⟨_, hW⟩, rfl⟩, _,
       (restrictFunctor W.ι).bounded_mapHomologicalComplex ((isStrictlyPerfect_iff P).1 hP).1,
-      hfree, ⟨restrictIsoDerivedRestrict U.ι W.ι _ rfl e⟩⟩
+      hfree, ⟨Scheme.Hom.restrictIsoDerivedRestrict U.ι W.ι _ rfl e⟩⟩
   · obtain ⟨V, j, _, hx, P, hP, hfree, he⟩ := h x
     refine ⟨V, j, inferInstance, hx, P, (isStrictlyPerfect_iff P).2 ⟨hP, fun i ↦ ?_⟩, he⟩
     obtain ⟨I, _, ⟨e⟩⟩ := hfree i
@@ -317,9 +305,9 @@ private theorem exists_common {E₁ E₂ : DerivedCategory X.Modules} (h₁ : is
   let := HasDerivedCategory.standard (U₁ ⊓ U₂).toScheme.Modules
   exact ⟨U₁ ⊓ U₂, ⟨hx₁, hx₂⟩, _, _, isStrictlyPerfect_restrict _ hP₁,
     isStrictlyPerfect_restrict _ hP₂,
-    ⟨restrictIsoDerivedRestrict U₁.ι (X.homOfLE (inf_le_left : U₁ ⊓ U₂ ≤ U₁)) _
+    ⟨Scheme.Hom.restrictIsoDerivedRestrict U₁.ι (X.homOfLE (inf_le_left : U₁ ⊓ U₂ ≤ U₁)) _
       (X.homOfLE_ι _) e₁⟩,
-    ⟨restrictIsoDerivedRestrict U₂.ι (X.homOfLE (inf_le_right : U₁ ⊓ U₂ ≤ U₂)) _
+    ⟨Scheme.Hom.restrictIsoDerivedRestrict U₂.ι (X.homOfLE (inf_le_right : U₁ ⊓ U₂ ≤ U₂)) _
       (X.homOfLE_ι _) e₂⟩⟩
 
 /-- In a distinguished triangle of `D(𝒪_X)` whose first two vertices are perfect, the third
@@ -454,7 +442,7 @@ theorem exists_isPerfect_iso_derivedRestrict_fromSpec {X : Scheme.{u}}
   let := HasDerivedCategory.standard W.toScheme.Modules
   -- Transport the strictly perfect complex along the isomorphism `Spec Γ(X, W) ≅ W`.
   exact exists_isPerfect_mapDerivedCategory_tilde_obj_iso (isStrictlyPerfect_restrict _ hP)
-    (restrictIsoDerivedRestrict W.ι hW.isoSpec.inv _ hW.isoSpec_inv_ι e)
+    (Scheme.Hom.restrictIsoDerivedRestrict W.ι hW.isoSpec.inv _ hW.isoSpec_inv_ι e)
 
 end AlgebraicGeometry.IsAffineOpen
 
