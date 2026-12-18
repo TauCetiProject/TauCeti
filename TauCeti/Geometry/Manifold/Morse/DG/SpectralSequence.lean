@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.Independence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ZeroCell
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
 
@@ -46,6 +47,17 @@ quasi-isomorphism on every stage of the filtrations (`TauCeti.BrownModel.IsStage
   theorem for the Morse fibration comparison (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
   `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq`).
 
+For every Morse function, with no condition on the indices of its critical points, and every CW
+complex `W ⊆ Y` containing the path component of `y₀`, the index spectral sequence of the DG Morse
+complex is isomorphic to the Serre spectral sequence of `Z' → Y` from the second page `E₂` on,
+and to the Serre spectral sequence of `p` on singular chains when `p` is a Serre fibration (in the
+namespace `TauCeti.IsAdaptedPseudoGradient`,
+`exists_forall_isIso_hom_cubicalSerreSpectralSequence_morseBrownModel` and
+`exists_forall_isIso_hom_serreSpectralSequence_morseBrownModel`).
+This is the case of the Brown model of the Morse function in
+`TauCeti.BrownModel.exists_forall_isIso_hom_cubicalSerreSpectralSequence`: the isomorphism goes
+through Brown's model of `W`, and is not claimed to be induced by the fibration comparison.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -54,6 +66,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   skeleta of `W`.
 * `isIso_serreSpectralSequenceMap_morseBrownModel`: the index spectral sequence of the DG Morse
   complex with coefficients in the chains on the fibre is the Serre spectral sequence.
+* `exists_forall_isIso_hom_cubicalSerreSpectralSequence_morseBrownModel`,
+  `exists_forall_isIso_hom_serreSpectralSequence_morseBrownModel`: for every Morse function, the
+  same from `E₂` on.
 
 ## References
 
@@ -323,6 +338,46 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel (hq : ∀ y, f q ≤ f y)
     rcases lt_or_ge s n with hsn | hns
     · exact hX.isStageBoundary_of_lt h hf hc hdense hθ K Γ hε p hq hq₀ hind hskel hΓ hs₀ hsn
     · exact hX.isStageBoundary_of_le h hf hc hdense hθ K Γ hε p τ (fun x ↦ (hbound x).2) hWn hns
+
+/-! ### Every Morse function, from `E₂` on -/
+
+/-- **The index spectral sequence of the DG Morse complex is the Serre spectral sequence from `E₂`
+on** (Barraud, Damian, Humilière and Oancea, Theorem 7.2.1, the comparison of spectral sequences),
+for every Morse function. If the path-loop fibration has the homology of a point, then for every CW
+complex `W ⊆ Y` containing the path component of `y₀` and every map `p : Z → Y`, there is a
+morphism from the index spectral sequence of the DG Morse complex with coefficients in the chains
+on the fibre `F'_{y₀}` of the Moore-path replacement of `p` to the Serre spectral sequence on
+cubical chains of `Z' → Y`, which is an isomorphism on every page `r ≥ 3`, that is from `E₂` on.
+Unlike `TauCeti.IsAdaptedPseudoGradient.isIso_serreSpectralSequenceMap_morseBrownModel`, nothing is
+asked of the indices of the critical points or of the skeleta of `W`, and the first pages need not
+be isomorphic. -/
+theorem exists_forall_isIso_hom_cubicalSerreSpectralSequence_morseBrownModel
+    (τ : ∀ (k : ℕ) (j : cell W k), MoorePathBetween Y y₀ (map k j 0))
+    (hW : pathComponent y₀ ⊆ W) :
+    ∃ φ : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.indexSpectralSequence
+        (cubicalChainModule_isDGRightModule (Fiber p y₀) (MooreLoopSpace Y y₀) R)
+        (fun _ _ hle ↦ (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle_m_eq_zero_of_le hle) ⟶
+      TopCat.cubicalSerreSpectralSequence W (TopCat.ofHom (endpoint p)) R,
+      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) :=
+  (hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_cubicalSerreSpectralSequence
+    τ hW p
+
+/-- **The index spectral sequence of the DG Morse complex is the Serre spectral sequence of a Serre
+fibration from `E₂` on**, for every Morse function. If the path-loop fibration has the homology of
+a point, then for every CW complex `W ⊆ Y` containing the path component of `y₀` and every Serre
+fibration `p : Z → Y`, there is a morphism from the index spectral sequence of the DG Morse complex
+with coefficients in the chains on the fibre `F'_{y₀}` of the Moore-path replacement of `p` to the
+Serre spectral sequence of `p` on singular chains, which is an isomorphism on every page `r ≥ 3`. -/
+theorem exists_forall_isIso_hom_serreSpectralSequence_morseBrownModel
+    (τ : ∀ (k : ℕ) (j : cell W k), MoorePathBetween Y y₀ (map k j 0))
+    (hW : pathComponent y₀ ⊆ W) (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
+    ∃ φ : (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle.indexSpectralSequence
+        (cubicalChainModule_isDGRightModule (Fiber p y₀) (MooreLoopSpace Y y₀) R)
+        (fun _ _ hle ↦ (hX.morseBrownModel h hf hc hdense hθ K Γ hε).cocycle_m_eq_zero_of_le hle) ⟶
+      TopCat.serreSpectralSequence W (TopCat.ofHom p) R,
+      ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) :=
+  (hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_serreSpectralSequence
+    τ hW hp
 
 end IsAdaptedPseudoGradient
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Equivalence
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence
 public import TauCeti.Algebra.Homology.ModuleCat.Subobject
 public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Homotopy
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
 
 /-!
@@ -29,6 +30,20 @@ row-finite index spectral sequences (`RowFiniteTwistingCocycle.indexSpectralSequ
 with the identity cocycle and with composition of continuation cocycles. This extends
 `TauCeti.ContinuationCocycle.indexSpectralSequenceMap` from finite to arbitrary generator sets.
 
+Continuation cocycles joined by a row-finite parametrized cocycle `η` give chain homotopic
+continuation maps (`TauCeti.RowFiniteParametrizedCocycle.homotopy`). Over an algebra concentrated
+in degrees `≤ 0` the entry `η.h x y`, of degree `indQ y - indP x - 1`, vanishes as soon as
+`indP x + 1 < indQ y` (`TauCeti.RowFiniteParametrizedCocycle.h_eq_zero_of_add_one_lt_of_nonpos`),
+so the homotopy raises the index filtration by at most one
+(`TauCeti.RowFiniteParametrizedCocycle.isFiltered_homotopy`) and the two continuation cocycles
+induce the same maps of index spectral sequences from the second page `E₂` on, page `3` in
+Mathlib's numbering (`TauCeti.RowFiniteParametrizedCocycle.indexSpectralSequenceMap_hom_eq`). Hence
+homologous cocycles (`TauCeti.RowFiniteHomologous`) have isomorphic index spectral sequences from
+`E₂` on: the continuation cocycle of a homology induces an isomorphism on every page `r ≥ 3`, with
+inverse induced by the continuation cocycle in the other direction
+(`TauCeti.RowFiniteHomologous.isIso_indexSpectralSequenceMap_hom`). On the first page they may
+differ, since the first page is a sum over the generators.
+
 ## Main definitions
 
 * `TauCeti.RowFiniteContinuationCocycle.indexFiltrationMap`: the morphism of filtered complexes
@@ -40,6 +55,13 @@ with the identity cocycle and with composition of continuation cocycles. This ex
 
 * `TauCeti.RowFiniteContinuationCocycle.indexSpectralSequenceMap_refl`,
   `TauCeti.RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp`: functoriality.
+* `TauCeti.RowFiniteParametrizedCocycle.isFiltered_homotopy`: the homotopy of a parametrized
+  cocycle without entries raising the index by more than one raises the index filtration by at most
+  one.
+* `TauCeti.RowFiniteParametrizedCocycle.indexSpectralSequenceMap_hom_eq`: continuation cocycles
+  joined by such a parametrized cocycle induce the same morphisms on the pages `r ≥ 3`.
+* `TauCeti.RowFiniteHomologous.isIso_indexSpectralSequenceMap_hom`: over an algebra concentrated in
+  degrees `≤ 0`, homologous cocycles have isomorphic index spectral sequences from `E₂` on.
 
 ## References
 
@@ -172,5 +194,101 @@ theorem indexSpectralSequenceMap_comp (ν : RowFiniteContinuationCocycle mP mQ)
   rfl
 
 end RowFiniteContinuationCocycle
+
+namespace RowFiniteParametrizedCocycle
+
+variable {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R] [Ring A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {hA : IsDGAlgebra 𝒜 d}
+  {P Q : Type uP} {indP : P → ℤ} {indQ : Q → ℤ}
+  {mP : RowFiniteTwistingCocycle 𝒜 d P indP} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+  {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
+  (hM : IsDGRightModule hA ℳ dM) (hmP : ∀ x y, indP x ≤ indP y → mP.m x y = 0)
+  (hmQ : ∀ x y, indQ x ≤ indQ y → mQ.m x y = 0)
+  {ν₀ ν₁ : RowFiniteContinuationCocycle mP mQ}
+
+/-- **The homotopy of a row-finite parametrized cocycle raises the index filtration by at most
+one** when the parametrized cocycle has no entries raising the index by more than one: it sends
+the stage `F_n` of the index filtration into the stage `F_(n + 1)`. -/
+theorem isFiltered_homotopy (η : RowFiniteParametrizedCocycle ν₀ ν₁)
+    (hη : ∀ x y, indP x + 1 < indQ y → η.h x y = 0) :
+    (η.homotopy hM).IsFiltered (mP.indexSubobject hM hmP)
+      fun n ↦ mQ.indexSubobject hM hmQ (n + 1) := by
+  refine Homotopy.isFiltered_iff.2 fun n i j ↦ ?_
+  by_cases hij : j + 1 = i
+  · subst hij
+    refine Subobject.exists_comp_arrow_f_eq_of_forall_mem_range _ _ fun x ↦ ?_
+    rw [mQ.mem_range_indexSubobject_arrow_f_iff hM hmQ, ModuleCat.hom_comp, LinearMap.comp_apply,
+      homotopy_hom_apply]
+    exact (mem_rowFiniteIndexFiltration_iff _).1
+      (η.coefficientHomotopy_mem_rowFiniteIndexFiltration hη
+        ((mem_rowFiniteIndexFiltration_iff _).2
+          ((mP.mem_range_indexSubobject_arrow_f_iff hM hmP n _ _).1 ⟨x, rfl⟩)))
+  · exact ⟨0, by rw [(η.homotopy hM).zero i j hij, Limits.comp_zero, Limits.zero_comp]⟩
+
+/-- **Homotopic row-finite continuation cocycles induce the same maps of index spectral sequences
+from the second page on.** If the parametrized cocycle `η` joining `ν₀` to `ν₁` has no entries
+raising the index by more than one, as over an algebra concentrated in degrees `≤ 0`
+(`TauCeti.RowFiniteParametrizedCocycle.h_eq_zero_of_add_one_lt_of_nonpos`), then `ν₀` and `ν₁`
+induce the same morphism on every page `r ≥ 3`, that is from `E₂` on. -/
+theorem indexSpectralSequenceMap_hom_eq (η : RowFiniteParametrizedCocycle ν₀ ν₁)
+    (hν₀ : ∀ x y, indP x < indQ y → ν₀.ν x y = 0) (hν₁ : ∀ x y, indP x < indQ y → ν₁.ν x y = 0)
+    (hη : ∀ x y, indP x + 1 < indQ y → η.h x y = 0) (r : ℤ) (hr : 3 ≤ r) :
+    (ν₀.indexSpectralSequenceMap hM hmP hmQ hν₀).hom r =
+      (ν₁.indexSpectralSequenceMap hM hmP hmQ hν₁).hom r := by
+  rw [RowFiniteContinuationCocycle.indexSpectralSequenceMap_eq,
+    RowFiniteContinuationCocycle.indexSpectralSequenceMap_eq,
+    RowFiniteContinuationCocycle.indexFiltrationMap,
+    RowFiniteContinuationCocycle.indexFiltrationMap]
+  exact (CochainComplex.spectralSequenceMap_filtrationFunctorMap_hom_eq_of_homotopy
+    (η.homotopy hM) 1 (η.isFiltered_homotopy hM hmP hmQ hη) r (by lia) (by lia)).symm
+
+end RowFiniteParametrizedCocycle
+
+namespace RowFiniteHomologous
+
+variable {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R] [Ring A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {hA : IsDGAlgebra 𝒜 d}
+  {P Q : Type uP} {indP : P → ℤ} {indQ : Q → ℤ}
+  {mP : RowFiniteTwistingCocycle 𝒜 d P indP} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+  {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
+  (hM : IsDGRightModule hA ℳ dM) (hmP : ∀ x y, indP x ≤ indP y → mP.m x y = 0)
+  (hmQ : ∀ x y, indQ x ≤ indQ y → mQ.m x y = 0)
+
+/-- **Homologous cocycles have isomorphic index spectral sequences from `E₂` on.** Over an algebra
+concentrated in cohomological degrees `≤ 0`, the continuation cocycle `ν` of a homology between
+one-sided row-finite twisting cocycles induces an isomorphism of index spectral sequences on every
+page `r ≥ 3`, that is from `E₂` on, with inverse induced by `ν'`: the composites `ν ν'` and `ν' ν`
+are joined to the identity cocycles by parametrized cocycles, which do not change the induced maps
+from `E₂` on. On the first page `ν` need not induce an isomorphism. -/
+theorem isIso_indexSpectralSequenceMap_hom (H : RowFiniteHomologous hA mP mQ)
+    (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (r : ℤ) (hr : 3 ≤ r) :
+    IsIso ((H.ν.indexSpectralSequenceMap hM hmP hmQ
+      fun _ _ ↦ H.ν.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r) := by
+  have hrefl {S : Type uP} {indS : S → ℤ} {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
+      (hmS : ∀ x y, indS x ≤ indS y → mS.m x y = 0) :
+      ((RowFiniteContinuationCocycle.refl mS hA).indexSpectralSequenceMap hM hmS hmS
+        fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜).hom r = 𝟙 _ := by
+    rw [RowFiniteContinuationCocycle.indexSpectralSequenceMap_refl]
+    rfl
+  refine ⟨(H.ν'.indexSpectralSequenceMap hM hmQ hmP
+    fun _ _ ↦ H.ν'.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r, ?_, ?_⟩
+  · rw [← SpectralSequence.comp_hom, ← RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp
+      hM hmP hmQ hmP _ _ _ _ fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜,
+      ← H.homP.indexSpectralSequenceMap_hom_eq hM hmP hmP
+        (fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _
+        (fun _ _ ↦ H.homP.h_eq_zero_of_add_one_lt_of_nonpos h𝒜) r hr, hrefl hmP]
+    lia
+  · rw [← SpectralSequence.comp_hom, ← RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp
+      hM hmQ hmP hmQ _ _ _ _ fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜,
+      ← H.homQ.indexSpectralSequenceMap_hom_eq hM hmQ hmQ
+        (fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _
+        (fun _ _ ↦ H.homQ.h_eq_zero_of_add_one_lt_of_nonpos h𝒜) r hr, hrefl hmQ]
+    lia
+
+end RowFiniteHomologous
 
 end TauCeti
