@@ -186,4 +186,3 @@ theorem freeWordTransport_eq_of_transportSquare {τ : Type*} [MulAction (Multipl
     (by simpa only [MulAction.toPerm_apply] using hsq) hw t
 
 end TauCeti
-
