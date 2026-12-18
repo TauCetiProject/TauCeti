@@ -27,11 +27,12 @@ The mean `a(k) = E ‖g‖` of the chi law with `k ≥ 1` degrees of freedom lie
 
 For a subspace `L`, the supremum of `⟪g, u⟫` over the unit sphere of `L` is the length of the
 orthogonal projection of `g` onto `L` (`Submodule.iSup_inner_inter_sphere`), a standard Gaussian
-vector of `L`, so the width is `a(dim L)`. For a finite set in the unit ball, `g` is a
-sub-Gaussian vector with variance proxy `1`
-(`ProbabilityTheory.HasLaw.isSubgaussianVector_stdGaussian`), so each `⟪g, u⟫` has variance proxy
-`‖u‖² ≤ 1`, and the maximal inequality for sub-Gaussian variables
-(`TauCeti.integral_sup'_le_of_hasSubgaussianMGF`) bounds the width by `√(2 log #K)`.
+vector of `L`, so the width is `a(dim L)`. For a finite set in the closed ball of radius `R`,
+`g` is a sub-Gaussian vector with variance proxy `1`
+(`ProbabilityTheory.HasLaw.isSubgaussianVector_stdGaussian`), so each `⟪g, u⟫` is centred with
+variance proxy `‖u‖² ≤ R²`, and the maximal inequality for sub-Gaussian variables
+(`TauCeti.integral_sup'_le_of_hasSubgaussianMGF`), which needs no independence, bounds the width
+by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
 
 ## Main results
 
@@ -125,8 +126,7 @@ theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
     integral_norm_stdGaussian, finrank_euclideanSpace_fin]
 
 /-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
-width at most `R √(2 log #K)`. Each `⟪u, g⟫` is centred Gaussian with variance `‖u‖² ≤ R²`, and
-the bound is the maximal inequality for sub-Gaussian variables; no independence is needed. -/
+width at most `R √(2 log #K)`. -/
 theorem Finset.gaussianWidth_le_mul_sqrt_two_log_card (K : Finset E) {R : ℝ}
     (hR : ∀ u ∈ K, ‖u‖ ≤ R) :
     (K : Set E).gaussianWidth ≤ R * √(2 * Real.log K.card) := by

@@ -151,15 +151,8 @@ theorem integral_norm_stdGaussian_mem_Ioo {E : Type*} [NormedAddCommGroup E]
 theorem sqrt_sub_one_le_integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     √(Module.finrank ℝ E : ℝ) - 1 ≤ ∫ x, ‖x‖ ∂stdGaussian E := by
-  rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hE | hE
-  · rw [hE, Nat.cast_zero, Real.sqrt_zero, zero_sub]
-    linarith [integral_nonneg (μ := stdGaussian E) (f := fun x : E ↦ ‖x‖) fun x ↦ norm_nonneg x]
-  refine le_of_lt (lt_of_le_of_lt ?_ (integral_norm_stdGaussian_mem_Ioo hE).1)
-  have hk : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hE
-  -- `√k ≤ √(k - 1) + 1`, since `(√(k - 1) + 1) ^ 2 = k + 2 √(k - 1)`.
-  have hs := Real.sq_sqrt (by linarith : (0 : ℝ) ≤ Module.finrank ℝ E - 1)
-  rw [sub_le_iff_le_add, Real.sqrt_le_left (by positivity)]
-  nlinarith [Real.sqrt_nonneg ((Module.finrank ℝ E : ℝ) - 1)]
+  rw [integral_norm_stdGaussian]
+  simpa using mul_sqrt_sub_one_le_integral_id_chiMeasure (k := Module.finrank ℝ E) zero_le_one
 
 /-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
 @[simp]
