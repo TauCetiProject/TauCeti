@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Pro-zero diagrams and pro-isomorphisms
@@ -53,12 +54,25 @@ the error terms that derived limits of towers cannot see.
   quotients (`CategoryTheory.Functor.IsProTorsionBy.of_mono`,
   `CategoryTheory.Functor.IsProTorsionBy.of_epi`) and, in an abelian category, under extensions
   (`CategoryTheory.Functor.IsProTorsionBy.of_shortExact`).
+* `CategoryTheory.Functor.IsProZero.comp`, `CategoryTheory.Functor.IsProTorsionBy.comp`: applying a
+  functor that preserves zero morphisms, respectively an `R`-linear functor, termwise preserves
+  pro-zero, respectively pro-`r`-torsion, diagrams; the functor need not be exact.
 * `CategoryTheory.Functor.isSerreClass_isProZero`: in an abelian category, pro-zero diagrams form a
   Serre class.
 * `CategoryTheory.Functor.proIsomorphisms`: the pro-isomorphisms of diagrams.
 * `CategoryTheory.Functor.proIsomorphisms_kernel_ι_smul_id_iff`: in an `R`-linear abelian
   category, the inclusion of the kernel of `r • 𝟙 F` (for a tower of modules, the subtower of
   `r`-torsion) is a pro-isomorphism exactly when `F` is pro-`r`-torsion.
+* `CategoryTheory.Functor.exists_comp_eq_smul_of_isProTorsionBy`: if the kernel of `f : X ⟶ Y` is
+  pro-`b`-torsion and its cokernel pro-`a`-torsion, then `f` has an `(a * b)`-scaled pro-inverse,
+  morphisms `g : Y i ⟶ X j` with `f i ≫ g = (a * b) • X.map u` and `g ≫ f j = (a * b) • Y.map u`;
+  conversely an `r`-scaled pro-inverse makes the kernel and the cokernel pro-`r`-torsion
+  (`CategoryTheory.Functor.isProTorsionBy_kernel_of_forall_exists_comp_eq_smul`,
+  `CategoryTheory.Functor.isProTorsionBy_cokernel_of_forall_exists_comp_eq_smul`), and `R`-linear
+  functors preserve scaled pro-inverses
+  (`CategoryTheory.Functor.forall_exists_comp_eq_smul_whiskerRight`).
+* `CategoryTheory.Functor.proIsomorphisms_whiskerRight`: applying any functor between abelian
+  categories termwise preserves pro-isomorphisms.
 
 ## References
 
@@ -179,6 +193,13 @@ lemma IsProZero.of_epi {X Y : J ⥤ C} (f : X ⟶ Y) [∀ j, Epi (f.app j)] (hX 
   have ⟨i, g, hg⟩ := hX j
   ⟨i, g, zero_of_epi_comp (f.app i) (by rw [← f.naturality, hg, zero_comp])⟩
 
+/-- Applying a functor that preserves zero morphisms termwise to a pro-zero diagram gives a pro-zero
+diagram. -/
+lemma IsProZero.comp {D : Type u₃} [Category.{v₃} D] [HasZeroMorphisms D] {F : J ⥤ C}
+    (hF : F.IsProZero) (G : C ⥤ D) [G.PreservesZeroMorphisms] : (F ⋙ G).IsProZero := fun j ↦
+  have ⟨i, f, hf⟩ := hF j
+  ⟨i, f, by rw [comp_map, hf, G.map_zero]⟩
+
 /-- **Cofinal reindexing.** For an initial functor `G : I ⥤ J` out of a cofiltered category, a
 diagram `F : J ⥤ C` is pro-zero exactly when `G ⋙ F` is. -/
 theorem isProZero_comp_iff {I : Type u₃} [Category.{v₃} I] [IsCofilteredOrEmpty I]
@@ -202,7 +223,7 @@ end HasZeroMorphisms
 
 section Linear
 
-variable [Preadditive C] {R : Type w} [Semiring R] [Linear R C]
+variable [Preadditive C] {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
 
 /-- A diagram `F : J ⥤ C` in an `R`-linear category is *pro-`r`-torsion* if `r` kills, for every
 `j`, some map `F.map f : F i ⟶ F j` of the diagram. For a cofiltered `J` this says that `r` kills
@@ -245,6 +266,17 @@ lemma IsProTorsionBy.mul_right {F : J ⥤ C} {r : R} (s : R) (h : F.IsProTorsion
     (r * s) • F.map f = (r • F.map f) ≫ (s • 𝟙 (F.obj j)) := by
       rw [Linear.smul_comp, Linear.comp_smul, Category.comp_id, mul_smul]
     _ = 0 := by rw [hf, zero_comp]⟩
+
+/-- Applying an `R`-linear functor termwise to a pro-`r`-torsion diagram gives a pro-`r`-torsion
+diagram: if `r • F.map f = 0` then `r • G.map (F.map f) = G.map (r • F.map f) = 0`. The functor
+need not be exact. -/
+lemma IsProTorsionBy.comp {D : Type u₃} [Category.{v₃} D] [Preadditive D]
+    [CategoryTheory.Linear R D] {F : J ⥤ C} {r : R} (hF : F.IsProTorsionBy r) (G : C ⥤ D)
+    [G.Linear R] : (F ⋙ G).IsProTorsionBy r := fun j ↦
+  have ⟨i, f, hf⟩ := hF j
+  -- `G` is not assumed additive; it sends `0 = 0 • 0` to `0 • G.map 0 = 0` by linearity.
+  ⟨i, f, by rw [comp_map, ← G.map_smul, hf, ← zero_smul R (0 : F.obj i ⟶ F.obj j), G.map_smul,
+    zero_smul]⟩
 
 /-- A diagram indexed by the opposite of a preorder is pro-`r`-torsion exactly when `r` kills, for
 every `i`, the transition into `F i` from some later term. -/
@@ -310,7 +342,7 @@ variable [Abelian C]
 
 section Linear
 
-variable {R : Type w} [Semiring R] [Linear R C]
+variable {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
 
 /-- In a short exact sequence of diagrams, if `b` kills the subdiagram and `a` kills the quotient
 as pro-objects, then `a * b` kills the middle term as a pro-object. -/
@@ -364,7 +396,7 @@ example : (proIsomorphisms J C).HasTwoOutOfThreeProperty := inferInstance
 
 section Linear
 
-variable {R : Type w} [Semiring R] [Linear R C]
+variable {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
 
 /-- **Torsion subdiagrams.** In an `R`-linear abelian category, the inclusion of the kernel of
 `r • 𝟙 F` (for a tower of modules, the subtower of `r`-torsion elements) is a pro-isomorphism
@@ -390,6 +422,134 @@ theorem proIsomorphisms_kernel_ι_smul_id_iff (r : R) (F : J ⥤ C) :
   exact forall_congr' fun j ↦ exists_congr fun i ↦ exists_congr fun f ↦ key f
 
 end Linear
+
+/-! ### Scaled pro-inverses
+
+A morphism of diagrams `f : X ⟶ Y` has an `r`-scaled pro-inverse if for every `j` there are
+`u : i ⟶ j` and `g : Y i ⟶ X j` with `f i ≫ g = r • X.map u` and `g ≫ f j = r • Y.map u`. Such
+data kill the kernel and the cokernel of `f` as pro-objects, are produced by kernels and cokernels
+that are killed as pro-objects, and are preserved by every `R`-linear functor applied termwise,
+whether or not it is exact. For a single linear map of modules this is `LinearMap.scaledInverse`. -/
+
+section Linear
+
+variable {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
+
+/-- An `R`-linear functor `G` carries an `r`-scaled pro-inverse of `f` to one of
+`whiskerRight f G`. -/
+lemma forall_exists_comp_eq_smul_whiskerRight {D : Type u₃} [Category.{v₃} D] [Preadditive D]
+    [CategoryTheory.Linear R D] {X Y : J ⥤ C} (f : X ⟶ Y) {r : R} (G : C ⥤ D) [G.Linear R]
+    (h : ∀ j, ∃ (i : J) (u : i ⟶ j) (g : Y.obj i ⟶ X.obj j),
+      f.app i ≫ g = r • X.map u ∧ g ≫ f.app j = r • Y.map u) (j : J) :
+    ∃ (i : J) (u : i ⟶ j) (g : (Y ⋙ G).obj i ⟶ (X ⋙ G).obj j),
+      (whiskerRight f G).app i ≫ g = r • (X ⋙ G).map u ∧
+        g ≫ (whiskerRight f G).app j = r • (Y ⋙ G).map u := by
+  obtain ⟨i, u, g, h₁, h₂⟩ := h j
+  exact ⟨i, u, G.map g, by rw [whiskerRight_app, ← G.map_comp, h₁, G.map_smul, comp_map],
+    by rw [whiskerRight_app, ← G.map_comp, h₂, G.map_smul, comp_map]⟩
+
+/-- If `f : X ⟶ Y` has an `r`-scaled pro-inverse, its kernel is pro-`r`-torsion. Only the left
+inverse half of the condition is needed. -/
+lemma isProTorsionBy_kernel_of_forall_exists_comp_eq_smul {X Y : J ⥤ C} (f : X ⟶ Y) {r : R}
+    (h : ∀ j, ∃ (i : J) (u : i ⟶ j) (g : Y.obj i ⟶ X.obj j), f.app i ≫ g = r • X.map u) :
+    (Limits.kernel f).IsProTorsionBy r := fun j ↦ by
+  obtain ⟨i, u, g, h₁⟩ := h j
+  refine ⟨i, u, (cancel_mono ((Limits.kernel.ι f).app j)).mp ?_⟩
+  rw [Linear.smul_comp, NatTrans.naturality, ← Linear.comp_smul, ← h₁, ← Category.assoc,
+    ← NatTrans.comp_app, kernel.condition]
+  simp
+
+/-- If `f : X ⟶ Y` has an `r`-scaled pro-inverse, its cokernel is pro-`r`-torsion. Only the right
+inverse half of the condition is needed. -/
+lemma isProTorsionBy_cokernel_of_forall_exists_comp_eq_smul {X Y : J ⥤ C} (f : X ⟶ Y) {r : R}
+    (h : ∀ j, ∃ (i : J) (u : i ⟶ j) (g : Y.obj i ⟶ X.obj j), g ≫ f.app j = r • Y.map u) :
+    (Limits.cokernel f).IsProTorsionBy r := fun j ↦ by
+  obtain ⟨i, u, g, h₂⟩ := h j
+  refine ⟨i, u, (cancel_epi ((Limits.cokernel.π f).app i)).mp ?_⟩
+  rw [Linear.comp_smul, ← NatTrans.naturality, ← Linear.smul_comp, ← h₂, Category.assoc,
+    ← NatTrans.comp_app, cokernel.condition]
+  simp
+
+end Linear
+
+section CommSemiring
+
+variable {R : Type w} [CommSemiring R] [CategoryTheory.Linear R C]
+
+/-- If the kernel of `f : X ⟶ Y` is pro-`b`-torsion and its cokernel is pro-`a`-torsion, then `f`
+has an `(a * b)`-scaled pro-inverse: for every `j` there are `u : i ⟶ j` and `g : Y i ⟶ X j` with
+`f i ≫ g = (a * b) • X.map u` and `g ≫ f j = (a * b) • Y.map u`. -/
+lemma exists_comp_eq_smul_of_isProTorsionBy {X Y : J ⥤ C} (f : X ⟶ Y) {a b : R}
+    (hK : (Limits.kernel f).IsProTorsionBy b) (hQ : (Limits.cokernel f).IsProTorsionBy a)
+    (j : J) : ∃ (i : J) (u : i ⟶ j) (g : Y.obj i ⟶ X.obj j),
+      f.app i ≫ g = (a * b) • X.map u ∧ g ≫ f.app j = (a * b) • Y.map u := by
+  -- Choose `u₁ : i₁ ⟶ j` with `b • (kernel f).map u₁ = 0` and `u₂ : i₂ ⟶ i₁` with
+  -- `a • (cokernel f).map u₂ = 0`, and write `φ = f.app i₁`. Then `b • X.map u₁` descends to the
+  -- coimage of `φ`, `a • Y.map u₂` lifts to the image of `φ`, and `g` is the composite of the lift,
+  -- the inverse of the comparison from coimage to image, and the descent.
+  obtain ⟨i₁, u₁, hu₁⟩ := hK j
+  obtain ⟨i₂, u₂, hu₂⟩ := hQ i₁
+  set φ := f.app i₁
+  have hk : kernel.ι φ ≫ (b • X.map u₁) = 0 := by
+    have e : kernel.ι φ = CategoryTheory.inv (kernelComparison f ((evaluation J C).obj i₁)) ≫
+        (Limits.kernel.ι f).app i₁ := by
+      rw [IsIso.eq_inv_comp]
+      exact kernelComparison_comp_ι _ _
+    rw [e, Category.assoc, Linear.comp_smul, ← NatTrans.naturality, ← Linear.smul_comp, hu₁]
+    simp
+  have hc : (a • Y.map u₂) ≫ cokernel.π φ = 0 := by
+    have e : cokernel.π φ = (Limits.cokernel.π f).app i₁ ≫
+        CategoryTheory.inv (cokernelComparison f ((evaluation J C).obj i₁)) := by
+      rw [IsIso.eq_comp_inv]
+      exact π_comp_cokernelComparison f ((evaluation J C).obj i₁)
+    rw [e, Linear.smul_comp, ← Category.assoc, NatTrans.naturality, Category.assoc,
+      ← Linear.comp_smul, ← Linear.smul_comp, hu₂]
+    simp
+  let D : Abelian.coimage φ ⟶ X.obj j := cokernel.desc _ _ hk
+  let L : Y.obj i₂ ⟶ Abelian.image φ := kernel.lift _ _ hc
+  refine ⟨i₂, u₂ ≫ u₁, L ≫ CategoryTheory.inv (Abelian.coimageImageComparison φ) ≫ D, ?_, ?_⟩
+  · -- Both sides of `hL` agree after the monomorphism `image.ι φ`, by naturality of `f` and the
+    -- factorisation of `φ` through its coimage and image.
+    have hL : f.app i₂ ≫ L =
+        (a • X.map u₂) ≫ Abelian.coimage.π φ ≫ Abelian.coimageImageComparison φ := by
+      refine (cancel_mono (Abelian.image.ι φ)).mp ?_
+      simp only [Category.assoc, Abelian.coimage_image_factorisation, L, Abelian.image.ι,
+        kernel.lift_ι, Linear.comp_smul, Linear.smul_comp, φ, NatTrans.naturality]
+    rw [reassoc_of% hL, IsIso.hom_inv_id_assoc, cokernel.π_desc, map_comp, Linear.smul_comp,
+      Linear.comp_smul, smul_smul]
+  · -- Both sides of `hD` agree after the epimorphism `coimage.π φ`, by naturality of `f` and the
+    -- factorisation of `φ` through its coimage and image.
+    have hD : D ≫ f.app j =
+        Abelian.coimageImageComparison φ ≫ Abelian.image.ι φ ≫ (b • Y.map u₁) := by
+      refine (cancel_epi (Abelian.coimage.π φ)).mp ?_
+      rw [Linear.comp_smul, Linear.comp_smul, Linear.comp_smul,
+        reassoc_of% (Abelian.coimage_image_factorisation φ), Abelian.coimage.π,
+        cokernel.π_desc_assoc, Linear.smul_comp, NatTrans.naturality]
+    rw [Category.assoc, Category.assoc, hD, IsIso.inv_hom_id_assoc]
+    simp only [L, Abelian.image.ι, kernel.lift_ι_assoc, Linear.smul_comp, Linear.comp_smul,
+      map_comp, smul_smul, mul_comm a b]
+
+end CommSemiring
+
+/-- **Functors preserve pro-isomorphisms.** If `f` is a pro-isomorphism of diagrams in an abelian
+category, then so is the morphism obtained by applying any functor `G` to an abelian category
+termwise, whether or not `G` is additive or exact: `f` has a pro-inverse (a `1`-scaled
+pro-inverse), and `G` carries it to one of `whiskerRight f G`. -/
+theorem proIsomorphisms_whiskerRight {D : Type u₃} [Category.{v₃} D] [Abelian D] {X Y : J ⥤ C}
+    {f : X ⟶ Y} (hf : proIsomorphisms J C f) (G : C ⥤ D) :
+    proIsomorphisms J D (whiskerRight f G) := by
+  have h (j : J) : ∃ (i : J) (u : i ⟶ j) (g : (Y ⋙ G).obj i ⟶ (X ⋙ G).obj j),
+      (whiskerRight f G).app i ≫ g = (1 : ℕ) • (X ⋙ G).map u ∧
+        g ≫ (whiskerRight f G).app j = (1 : ℕ) • (Y ⋙ G).map u := by
+    obtain ⟨i, u, g, h₁, h₂⟩ := exists_comp_eq_smul_of_isProTorsionBy f
+      ((isProTorsionBy_one_iff (R := ℕ)).mpr hf.1) ((isProTorsionBy_one_iff (R := ℕ)).mpr hf.2) j
+    rw [mul_one, one_smul] at h₁ h₂
+    exact ⟨i, u, G.map g, by rw [one_smul, whiskerRight_app, ← G.map_comp, h₁, comp_map],
+      by rw [one_smul, whiskerRight_app, ← G.map_comp, h₂, comp_map]⟩
+  exact ⟨isProTorsionBy_one_iff.mp (isProTorsionBy_kernel_of_forall_exists_comp_eq_smul _
+      fun j ↦ (h j).imp fun _ ⟨u, g, h₁, _⟩ ↦ ⟨u, g, h₁⟩),
+    isProTorsionBy_one_iff.mp (isProTorsionBy_cokernel_of_forall_exists_comp_eq_smul _
+      fun j ↦ (h j).imp fun _ ⟨u, g, _, h₂⟩ ↦ ⟨u, g, h₂⟩)⟩
 
 end Abelian
 
