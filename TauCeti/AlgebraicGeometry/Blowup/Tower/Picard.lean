@@ -184,6 +184,7 @@ theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : Blowup
     (hT : IsRegularPointTower X T) [Module.Finite ℤ (Additive (LineBundleClass X))] :
     Module.finrank ℤ (Additive (LineBundleClass Y)) =
       Module.finrank ℤ (Additive (LineBundleClass X)) + n := by
+  -- ULift aligns the two universes for finrank_prod_of_hasRankNullity.
   let e : ULift.{u + 1} (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) := ULift.moduleEquiv
   rw [← hT.picardEquiv.toIntLinearEquiv.finrank_eq,
     ← ((LinearEquiv.refl ℤ (Additive (LineBundleClass X))).prodCongr e).finrank_eq,
