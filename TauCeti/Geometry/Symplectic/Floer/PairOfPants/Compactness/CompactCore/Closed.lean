@@ -106,7 +106,7 @@ open Floer
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup P] [NormedSpace ℝ P] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
@@ -257,7 +257,7 @@ theorem
   exact hconv hΩ hΩD hpA (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
     (fun k ↦ (hE k).1.mono_set hΩS) fun k ↦ ((hE k).2 Ω hΩS).trans (by linarith [htop k])
 
-omit [TopologicalSpace M] [IsManifold I ⊤ M] [CompactSpace M] [I.Boundaryless] in
+omit [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [I.Boundaryless] in
 /-- The core-perturbed datum `K + δ_s ds + δ_t dt`, as a one-form on `ℂ`, has first component
 `K_s + δ_s`. -/
 private theorem coreOneForm_apply_one {δs δt : ℝ × ℝ → M → ℝ} (z : ℝ × ℝ) (y : M) :
@@ -267,7 +267,7 @@ private theorem coreOneForm_apply_one {δs δt : ℝ × ℝ → M → ℝ} (z : 
       pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1 + δs z y := by
   simp
 
-omit [TopologicalSpace M] [IsManifold I ⊤ M] [CompactSpace M] [I.Boundaryless] in
+omit [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [I.Boundaryless] in
 /-- The core-perturbed datum `K + δ_s ds + δ_t dt`, as a one-form on `ℂ`, has second component
 `K_t + δ_t`. -/
 private theorem coreOneForm_apply_I {δs δt : ℝ × ℝ → M → ℝ} (z : ℝ × ℝ) (y : M) :

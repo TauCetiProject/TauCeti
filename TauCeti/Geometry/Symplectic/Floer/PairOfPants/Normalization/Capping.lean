@@ -339,7 +339,7 @@ namespace SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {Hb : Puncture → ℝ → M → ℝ} {d : Puncture → ℝ → ℝ} {L a b : ℝ}
 
 /-- **Normalizing the Hamiltonians of the capped cylinder does not change the Floer equation.**
@@ -378,7 +378,7 @@ theorem hamiltonianCurvature_cappedCylinderComponent_const_target (ω : SmoothTw
     cappedCylinderComponent_const_target_fun d L Complex.I x, hamiltonianCurvature_const,
     hamiltonianCurvature_const]
 
-omit [IsManifold I ⊤ M] in
+omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- The components of the capped datum are differentiable in the cylinder point. -/
 private theorem differentiableAt_cappedCylinderComponent (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L) (v : ℂ)
@@ -584,7 +584,7 @@ theorem hamiltonianCurvature_cappedExchangePerturbation_const_target (ω : Smoot
     cappedExchangePerturbation_const_target_fun d L c Complex.I x, hamiltonianCurvature_const,
     hamiltonianCurvature_const]
 
-omit [IsManifold I ⊤ M] in
+omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- The components of the capped family are differentiable at the points of `S`. -/
 private theorem differentiableAt_cappedExchangePerturbation (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hL : 4 < L) (c : ℝ)
