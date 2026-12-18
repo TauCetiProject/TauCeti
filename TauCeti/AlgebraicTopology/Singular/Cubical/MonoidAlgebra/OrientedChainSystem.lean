@@ -60,6 +60,13 @@ end and the boundary orientation on the second
 (`TauCeti.HomologicalOrientation.end_eq_negOnePow_smul_boundary`,
 `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_boundaryOrientation`).
 
+The same discharge gives a single fundamental chain glued from product faces: if the signed sum of
+the cross products of fundamental chains of the faces of a compact space `X`, with an oriented
+open manifold and collared complement, is a cycle, it bounds a chain representing `[X, ∂X]`
+(`TauCeti.HomologicalOrientation.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces`).
+There the hypothesis that each face map carries the boundary of its source off the interior of its
+face is proved rather than assumed (`TauCeti.mapsTo_prodSubspace_compl_preimage_range`).
+
 ## Main results
 
 * `TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary`: the face condition at an
@@ -78,6 +85,12 @@ end and the boundary orientation on the second
   `TauCeti.CellChainSystem.exists_isRepresenting_of_boundaryOrientation`: so do integral
   representing continuation, parametrized and cell chain systems, under the corresponding
   comparisons of the face orientations with the boundary orientations.
+* `TauCeti.mapsTo_prodSubspace_compl_preimage_range`: a face map which is an open embedding on the
+  product of the interiors carries the boundary of the product off the interior of its face.
+* `TauCeti.HomologicalOrientation.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces`:
+  a cycle glued from the signed cross products of fundamental chains of product faces, whose
+  product orientations are the boundary orientation up to the same signs, bounds a chain
+  representing the relative fundamental class.
 
 ## References
 
@@ -534,6 +547,156 @@ theorem end_eq_boundary (X : Type) [TopologicalSpace X] [T2Space X]
 end Face
 
 end HomologicalOrientation
+
+/-- **A face map carries the boundary of its source off the interior of its face.** Let `X₁` and
+`X₂` be Hausdorff spaces containing manifolds `N₁` and `N₂` as open subsets `ι₁(N₁)` and `ι₂(N₂)`
+with collared complements, and let `f : X₁ × X₂ → X` land in a set `B` and be an open embedding
+into `B` on `N₁ × N₂`. Then `f` carries the boundary `∂X₁ × X₂ ∪ X₁ × ∂X₂` of the product off the
+interior `f(ι₁(N₁) × ι₂(N₂))` of its face: the interiors of `X₁` and `X₂` are dense, since their
+complements are collared, and locally compact, since they are manifolds
+(`TauCeti.mapsTo_prodSubspace_compl_range`). This is the hypothesis `h` of
+`TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary` at every interior point of the
+face. -/
+theorem mapsTo_prodSubspace_compl_preimage_range {X₁ X₂ N₁ N₂ F₁ F₂ X : Type}
+    [TopologicalSpace X₁] [TopologicalSpace X₂] [T2Space X₁] [T2Space X₂] [TopologicalSpace N₁]
+    [TopologicalSpace N₂] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂] [ChartedSpace F₁ N₁]
+    [ChartedSpace F₂ N₂] [TopologicalSpace X] {ι₁ : N₁ → X₁} {ι₂ : N₂ → X₂}
+    (hι₁ : IsOpenEmbedding ι₁) (hι₂ : IsOpenEmbedding ι₂)
+    (hcol₁ : IsCollared (Subtype.val : ↥(range ι₁)ᶜ → X₁))
+    (hcol₂ : IsCollared (Subtype.val : ↥(range ι₂)ᶜ → X₂)) {B : Set X} (f : C(X₁ × X₂, X))
+    (hf : ∀ r, f r ∈ B)
+    (hφ : IsOpenEmbedding fun r : N₁ × N₂ ↦ f.codRestrict B hf (ι₁ r.1, ι₂ r.2)) :
+    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁))).fst ⊗
+        (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂))).fst)) (f.codRestrict B hf))
+      ((TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁))).prodSubspace
+        (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂))))
+      (Subtype.val ⁻¹' range fun r : N₁ × N₂ ↦ f (ι₁ r.1, ι₂ r.2))ᶜ := by
+  have := ChartedSpace.locallyCompactSpace F₁ N₁
+  have := ChartedSpace.locallyCompactSpace F₂ N₂
+  have hd₁ := hcol₁.dense_compl_range
+  have hd₂ := hcol₂.dense_compl_range
+  rw [Subtype.range_coe, compl_compl] at hd₁ hd₂
+  refine (mapsTo_prodSubspace_compl_range (X₁ := TopCat.of X₁) (X₂ := TopCat.of X₂)
+    hι₁.continuous hι₂.continuous hd₁ hd₂ _ hφ).mono_right (compl_subset_compl.2 ?_)
+  rintro z ⟨r, hr⟩
+  exact ⟨r, Subtype.ext ((ContinuousMap.coe_codRestrict_apply _ _ _ _).trans hr)⟩
+
+/-- **Oriented fundamental chains glued from product faces** (the inductive step of Barraud and
+Cornea, Lemma 2.2, with the orientations of Barraud, Damian, Humilière and Oancea, Proposition
+5.2.6). Let `X` be a compact Hausdorff space containing an oriented manifold `N` of dimension
+`n + 1` as an open subset `j(N)`, whose complement `∂X` is collared and is a manifold modelled on
+`E` of dimension `n`, oriented by the boundary orientation of `o`
+(`TauCeti.HomologicalOrientation.boundary`), and let `[X, ∂X]` be the integral relative fundamental
+class of `o` in normalized cubical homology
+(`TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`).
+
+Let the faces of `X`, indexed by a finite type, be the images of maps `gᵢ : X₁ᵢ × X₂ᵢ → ∂X`, where
+each `Xⱼᵢ` is a compact Hausdorff space containing an open copy `jⱼᵢ(Nⱼᵢ)` of an oriented manifold,
+of dimensions `pᵢ` and `qᵢ` with `pᵢ + qᵢ = n`, whose complement `∂Xⱼᵢ` is collared. Suppose that:
+
+* `gᵢ` is an open embedding into `∂X` on `N₁ᵢ × N₂ᵢ`, the interior of the face, along which the
+  product orientation is `(-1) ^ eᵢ` times the boundary orientation;
+* the interiors of the faces are together dense in `∂X`, and every other face misses the interior
+  of the face `i`;
+* `s₁ᵢ` and `s₂ᵢ` are chains representing the relative fundamental classes of `X₁ᵢ` and `X₂ᵢ`, and
+  the signed sum `∑ᵢ (-1) ^ eᵢ gᵢ*(s₁ᵢ × s₂ᵢ)` of their cross products, pushed forward to `X`, is a
+  cycle.
+
+Then some chain of `X` represents `[X, ∂X]` and has differential that signed sum. Nothing is
+checked at the corners, where several faces meet. -/
+theorem HomologicalOrientation.exists_isRepresentingChain_cubicalFundamentalClassRel_of_faces
+    {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X] {N : Type} [TopologicalSpace N]
+    [T2Space N] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [ChartedSpace F N] {n : ℕ} (o : HomologicalOrientation N F (n + 1)) (hn : finrank ℝ F = n + 1)
+    {j : N → X} (hj : IsOpenEmbedding j) (hcol : IsCollared (Subtype.val : ↥(range j)ᶜ → X))
+    {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E ↥(range j)ᶜ] (hE : finrank ℝ E = n)
+    {ι : Type*} [Fintype ι] {p q : ι → ℕ} (hpq : ∀ i, p i + q i = n)
+    {X₁ X₂ N₁ N₂ : ι → Type} [∀ i, TopologicalSpace (X₁ i)] [∀ i, TopologicalSpace (X₂ i)]
+    [∀ i, T2Space (X₁ i)] [∀ i, T2Space (X₂ i)] [∀ i, CompactSpace (X₁ i)]
+    [∀ i, CompactSpace (X₂ i)] [∀ i, TopologicalSpace (N₁ i)] [∀ i, TopologicalSpace (N₂ i)]
+    [∀ i, T2Space (N₁ i)] [∀ i, T2Space (N₂ i)] {F₁ F₂ : ι → Type}
+    [∀ i, NormedAddCommGroup (F₁ i)] [∀ i, NormedSpace ℝ (F₁ i)] [∀ i, FiniteDimensional ℝ (F₁ i)]
+    [∀ i, NormedAddCommGroup (F₂ i)] [∀ i, NormedSpace ℝ (F₂ i)] [∀ i, FiniteDimensional ℝ (F₂ i)]
+    [∀ i, ChartedSpace (F₁ i) (N₁ i)] [∀ i, ChartedSpace (F₂ i) (N₂ i)]
+    (o₁ : ∀ i, HomologicalOrientation (N₁ i) (F₁ i) (p i))
+    (o₂ : ∀ i, HomologicalOrientation (N₂ i) (F₂ i) (q i))
+    (hp : ∀ i, finrank ℝ (F₁ i) = p i) (hq : ∀ i, finrank ℝ (F₂ i) = q i)
+    {j₁ : ∀ i, N₁ i → X₁ i} {j₂ : ∀ i, N₂ i → X₂ i} (hj₁ : ∀ i, IsOpenEmbedding (j₁ i))
+    (hj₂ : ∀ i, IsOpenEmbedding (j₂ i))
+    (hcol₁ : ∀ i, IsCollared (Subtype.val : ↥(range (j₁ i))ᶜ → X₁ i))
+    (hcol₂ : ∀ i, IsCollared (Subtype.val : ↥(range (j₂ i))ᶜ → X₂ i))
+    (g : ∀ i, C(X₁ i × X₂ i, X)) (hg : ∀ i r, g i r ∈ (range j)ᶜ)
+    (hgj : ∀ i, IsOpenEmbedding fun r : N₁ i × N₂ i ↦
+      (g i).codRestrict _ (hg i) (j₁ i r.1, j₂ i r.2))
+    (e : ι → ℤ)
+    (hor : ∀ i (r : N₁ i × N₂ i),
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) (hgj i) r
+          (p i + q i)).hom (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+            singleton_prod_singleton.ge (p i + q i)
+            (localHomologyCross {r.1} {r.2} (p i) (q i) ((o₁ i r.1).val ⊗ₜ (o₂ i r.2).val))) =
+        (e i).negOnePow • (o.boundary hn hj (by rw [Subtype.range_coe, compl_compl]) hcol
+          (m := p i + q i) (by rw [hpq i]) (F := E)
+          ((g i).codRestrict _ (hg i) (j₁ i r.1, j₂ i r.2))).val)
+    (hU : Dense {a : ↥(range j)ᶜ |
+      ∃ i, (a : X) ∈ range fun r : N₁ i × N₂ i ↦ g i (j₁ i r.1, j₂ i r.2)})
+    (hUg : ∀ i i', i' ≠ i →
+      Disjoint (range (g i')) (range fun r : N₁ i × N₂ i ↦ g i (j₁ i r.1, j₂ i r.2)))
+    {s₁ : ∀ i, normalizedCubicalChainAlgebra (X₁ i) ℤ}
+    {s₂ : ∀ i, normalizedCubicalChainAlgebra (X₂ i) ℤ}
+    (hs₁ : ∀ i, IsRepresentingChain (X := TopCat.of (X₁ i)) (s₁ i)
+      ((o₁ i).cubicalFundamentalClassRel (hp i) (hj₁ i) (by rw [Subtype.range_coe, compl_compl])
+        (hcol₁ i)))
+    (hs₂ : ∀ i, IsRepresentingChain (X := TopCat.of (X₂ i)) (s₂ i)
+      ((o₂ i).cubicalFundamentalClassRel (hq i) (hj₂ i) (by rw [Subtype.range_coe, compl_compl])
+        (hcol₂ i)))
+    (hcyc : cubicalChainDifferential (TopCat.of X) ℤ
+      (∑ i, (e i).negOnePow • cubicalChainSumPairing ℤ (g i) (s₁ i) (s₂ i)) = 0) :
+    ∃ s : normalizedCubicalChainAlgebra (TopCat.of X) ℤ,
+      IsRepresentingChain s
+        (o.cubicalFundamentalClassRel hn hj (by rw [Subtype.range_coe, compl_compl]) hcol) ∧
+      cubicalChainDifferential (TopCat.of X) ℤ s =
+        ∑ i, (e i).negOnePow • cubicalChainSumPairing ℤ (g i) (s₁ i) (s₂ i) := by
+  have : CompactSpace ↥(range j)ᶜ :=
+    isCompact_iff_compactSpace.1 hj.isOpen_range.isClosed_compl.isCompact
+  -- Relative cycles representing the classes of the two factors of each face.
+  choose a ha ha' using fun i ↦ (isRepresentingChain_iff _ _).1 (hs₁ i)
+  choose b hb hb' using fun i ↦ (isRepresentingChain_iff _ _).1 (hs₂ i)
+  -- The face chains: the signed cross products of the representatives, carried to `∂X`.
+  let c (i : ι) : NormalizedCubicalChain ↥(range j)ᶜ ℤ n :=
+    (e i).negOnePow • NormalizedCubicalChain.map ℤ ((g i).codRestrict _ (hg i)) n
+      (NormalizedCubicalChain.cast ℤ (hpq i)
+        (NormalizedCubicalChain.crossProduct _ _ ℤ _ _ (a i) (b i)))
+  -- The signed sum of the pairings is the sum of the face chains, pushed forward from `∂X`.
+  have hsum : ∑ i, (e i).negOnePow • cubicalChainSumPairing ℤ (g i) (s₁ i) (s₂ i) =
+      cubicalChainLof _ ℤ n (NormalizedCubicalChain.map ℤ (ContinuousMap.subtypeVal _) n
+        (∑ i, c i)) := by
+    rw [map_sum, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← ha i, ← hb i, cubicalChainSumPairing_lof_lof_eq_subtypeVal _ _ (hg i) (hpq i),
+      map_zsmul_unit, map_zsmul_unit]
+  rw [hsum] at hcyc ⊢
+  refine (isRepresentingCycle_map_sum (X := TopCat.of X) (A := (range j)ᶜ) (E := E) hE c hcyc
+    (F := fun i ↦ range ((g i).codRestrict _ (hg i)))
+    (U := fun i ↦ Subtype.val ⁻¹' range fun r : N₁ i × N₂ i ↦ g i (j₁ i r.1, j₂ i r.2))
+    (fun i ↦ ?_) (fun i i' hi ↦ Set.disjoint_left.2 ?_) (Dense.mono ?_ hU)
+    (fun i z hz ↦ ?_)).exists_isRepresentingChain rfl
+  · simp only [c, Units.smul_def]
+    exact zsmul_mem (NormalizedCubicalChain.map_mem_supportedIn_range ℤ _ _) _
+  · rintro _ ⟨r, rfl⟩ hr
+    exact Set.disjoint_left.1 (hUg i i' hi) ⟨r, rfl⟩ (by simpa using hr)
+  · rintro z ⟨i, hz⟩
+    exact Set.mem_iUnion.2 ⟨i, hz⟩
+  · -- On the interior of the face, the cross product of the fundamental classes of the factors is
+    -- `(-1) ^ eᵢ` times the image of `∂[X, ∂X]`, since the product orientation is `(-1) ^ eᵢ` times
+    -- the boundary orientation; the sign of the face chain cancels that sign.
+    have hm := (mapsTo_prodSubspace_compl_preimage_range (F₁ := F₁ i) (F₂ := F₂ i) (hj₁ i)
+      (hj₂ i) (hcol₁ i) (hcol₂ i) (g i) (hg i) (hgj i)).mono_right
+        (compl_subset_compl.2 (singleton_subset_iff.2 hz))
+    exact isCubicalRepresentative_zsmul_map_crossProduct (hpq i) (ha' i) (hb' i) _ hm _
+      (face_eq_negOnePow_smul_boundary (o₁ i) (o₂ i) (hp i) (hq i) (hj₁ i) (hj₂ i) (hcol₁ i)
+        (hcol₂ i) X o hn hj hcol rfl (hpq i) (g i) (hg i) (hgj i) (e i) (hor i) hz hm)
 
 /-- **Representing chain systems of oriented fundamental classes.** Suppose that:
 
