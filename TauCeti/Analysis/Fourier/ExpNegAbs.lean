@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.Basic.Real.Sign
 public import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Exp.Oscillation
@@ -26,7 +27,11 @@ resulting complex exponential integrals with `integral_exp_mul_complex_Iic` and
 ## Main results
 
 * `TauCeti.integral_exp_mul_I_mul_exp_neg_mul_abs`: the Lorentzian pairing;
-* `TauCeti.fourier_exp_neg_mul_abs`: the Fourier transform itself.
+* `TauCeti.fourier_exp_neg_mul_abs`: the Fourier transform itself;
+* `TauCeti.integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs` and
+  `TauCeti.fourierInv_sign_mul_exp_neg_mul_abs`: the same for the odd function
+  `x ↦ sign x * exp (-(a * |x|))`, whose pairing with `exp (b * x * I)` is
+  `2 i b / (a ^ 2 + b ^ 2)`.
 -/
 
 public section
@@ -98,5 +103,61 @@ theorem fourier_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
     _ = _ := by
       rw [integral_exp_mul_I_mul_exp_neg_mul_abs ha]
       norm_num
+
+/-- **The exponentially damped sign function is integrable.** -/
+theorem integrable_sign_mul_exp_neg_mul_abs (ha : 0 < a) :
+    Integrable fun x : ℝ ↦ (Real.sign x : ℂ) * (Real.exp (-(a * |x|)) : ℂ) := by
+  refine (integrable_exp_neg_mul_abs ha).ofReal.bdd_mul (c := 1) ?_
+    (.of_forall fun x ↦ ?_)
+  · exact (Complex.measurable_ofReal.comp (measurable_const.ite measurableSet_Iio
+      (measurable_const.ite measurableSet_Ioi measurable_const))).aestronglyMeasurable
+  · rcases Real.sign_apply_eq x with hx | hx | hx <;> simp [hx]
+
+/-- **The pairing of the damped sign function with a complex oscillation**:
+`∫ exp (b x i) sign x exp (-a |x|) dx = 2 i b / (a ^ 2 + b ^ 2)`. -/
+theorem integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
+    (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) *
+      ((Real.sign x : ℂ) * (Real.exp (-(a * |x|)) : ℂ))) =
+        2 * Complex.I * b / ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) := by
+  set G : ℝ → ℂ := fun x ↦ Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ)
+  have hG : Integrable G := integrable_exp_mul_I_mul_exp_neg_mul_abs ha b
+  -- Off the origin the integrand is `2 · 1_{(0, ∞)} G - G`.
+  have he : (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) *
+      ((Real.sign x : ℂ) * (Real.exp (-(a * |x|)) : ℂ))) =ᵐ[volume]
+      fun x ↦ 2 * (Ioi (0 : ℝ)).indicator G x - G x := by
+    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with x hx
+    rcases hx.lt_or_gt with hx | hx
+    · simp [G, Real.sign_of_neg hx, not_lt.mpr hx.le]
+    · simp [G, hx, Real.sign_of_pos hx]
+      ring
+  have hp : EqOn G (fun x : ℝ ↦ Complex.exp ((-(a : ℂ) + b * Complex.I) * x)) (Ioi 0) := by
+    intro x hx
+    simp only [G]
+    rw [abs_of_pos hx, show -(a * x) = -a * x by ring]
+    simpa only [Complex.ofReal_neg] using exp_mul_I_mul_ofReal_exp_mul b (-a) x
+  have hne : -(a : ℂ) + b * Complex.I ≠ 0 := by
+    simpa using Complex.ofReal_add_mul_I_ne_zero (neg_ne_zero.2 ha.ne') b
+  have hden : (a : ℂ) ^ 2 + (b : ℂ) ^ 2 ≠ 0 := by
+    exact_mod_cast (show 0 < a ^ 2 + b ^ 2 by positivity).ne'
+  rw [integral_congr_ae he, integral_sub ((hG.indicator measurableSet_Ioi).const_mul 2) hG,
+    integral_const_mul, integral_indicator measurableSet_Ioi,
+    setIntegral_congr_fun measurableSet_Ioi hp,
+    integral_exp_mul_complex_Ioi (by simpa using ha), integral_exp_mul_I_mul_exp_neg_mul_abs ha b]
+  push_cast
+  simp only [mul_zero, Complex.exp_zero]
+  field_simp
+  linear_combination -((b : ℂ) ^ 2) * Complex.I_sq
+
+/-- **The inverse Fourier transform of the damped sign function**:
+`𝓕⁻ (sign x exp (-a |x|)) ξ = 2 i (2πξ) / (a ^ 2 + (2πξ) ^ 2)`. -/
+theorem fourierInv_sign_mul_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
+    𝓕⁻ (fun x : ℝ ↦ (Real.sign x : ℂ) * (Real.exp (-(a * |x|)) : ℂ)) ξ =
+      2 * Complex.I * (2 * π * ξ : ℝ) / ((a : ℂ) ^ 2 + ((2 * π * ξ : ℝ) : ℂ) ^ 2) := by
+  rw [Real.fourierInv_eq', ← integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs ha]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [smul_eq_mul, Real.inner_apply]
+  congr 2
+  push_cast
+  ring
 
 end TauCeti
