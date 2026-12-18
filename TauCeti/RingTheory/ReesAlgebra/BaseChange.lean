@@ -315,9 +315,9 @@ private theorem coeff_idealOfVarsTruncPow {A σ : Type*} [CommRing A] (n : ℕ)
     (idealOfVarsTruncPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
   have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := rfl
   rw [hcoeff, hcoeff p]
-  simp only [idealOfVarsTruncPow, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [idealOfVarsTruncPow, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
-    Finsupp.filter_apply, Set.mem_setOf_eq]
+    Finsupp.filter_apply, Set.mem_ofPred_eq]
 
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n =
