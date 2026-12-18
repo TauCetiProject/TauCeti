@@ -13,10 +13,11 @@ import TauCeti.RingTheory.Idempotents.Primitive.Basic
 /-!
 # The finite Hecke function algebra as a group-algebra corner
 
-When the subgroup order is nonzero in the coefficient field, the Hecke function algebra
-is isomorphic to the subgroup-average corner, with coefficients given by the Hecke
-function divided by the subgroup order. If the group order is nonzero, this is also
-the normalized function divided by the group order.
+When the subgroup order is a unit of the commutative coefficient semiring, the Hecke function
+algebra is isomorphic to the subgroup-average corner, with coefficients given by the Hecke
+function divided by the subgroup order. This covers a `p`-group `K` and every coefficient ring in
+which `p` is invertible, such as `ℤ[1/p]`. Over a semifield in which the group order is nonzero,
+the coefficients are also the normalized function divided by the group order.
 
 The group-algebra convention is that of I. G. Macdonald, *Symmetric Functions and Hall
 Polynomials*, second edition, Chapter VII, §1.
@@ -28,9 +29,9 @@ open scoped MonoidAlgebra
 open TauCeti
 
 /-- The subgroup-average corner in the group algebra consists of elements with bi-invariant
-coefficients, provided the subgroup order is nonzero. -/
-theorem TauCeti.mem_corner_groupAlgebraSubgroupAverage_iff {A G : Type*} [Field A] [Group G]
-    {K : Subgroup G} [Fintype K] {a : A[G]} (hK : (Nat.card K : A) ≠ 0) :
+coefficients, provided the subgroup order is a unit. -/
+theorem TauCeti.mem_corner_groupAlgebraSubgroupAverage_iff {A G : Type*} [CommSemiring A]
+    [Group G] {K : Subgroup G} [Fintype K] {a : A[G]} (hK : IsUnit (Nat.card K : A)) :
     a ∈ Subsemigroup.corner (groupAlgebraSubgroupAverage A K) ↔ K.IsHeckeFunction a.coeff := by
   classical
   let e := groupAlgebraSubgroupAverage A K
@@ -63,13 +64,15 @@ theorem TauCeti.mem_corner_groupAlgebraSubgroupAverage_iff {A G : Type*} [Field 
 
 namespace Subgroup.HeckeFunctionAlgebra
 
-variable {A G : Type*} [Field A] [Group G] {K : Subgroup G}
+section CommSemiring
 
-private theorem coeff_mul_eq_inv_card_mul_countingConvolution [Fintype G]
+variable {A G : Type*} [CommSemiring A] [Group G] {K : Subgroup G}
+
+private theorem coeff_mul_eq_ringInverse_card_mul_countingConvolution [Fintype G]
     (a : A[G]) {b : A[G]} (f : K.HeckeFunctionAlgebra A)
-    (hb : (b.coeff : G → A) = (Nat.card K : A)⁻¹ • ⇑f) (x : G) :
+    (hb : (b.coeff : G → A) = Ring.inverse (Nat.card K : A) • ⇑f) (x : G) :
     (a * b).coeff x =
-      (Nat.card K : A)⁻¹ * countingConvolution a.coeff f x := by
+      Ring.inverse (Nat.card K : A) * countingConvolution a.coeff f x := by
   rw [MonoidAlgebra.coeff_mul_eq_countingConvolution, hb,
     countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul]
 
@@ -79,41 +82,39 @@ section Finite
 
 variable [Finite G]
 
-private noncomputable def cornerOfHeckeFunction (hK : (Nat.card K : A) ≠ 0)
+private noncomputable def cornerOfHeckeFunction (hK : IsUnit (Nat.card K : A))
     (f : K.HeckeFunctionAlgebra A) :
     (isIdempotentElem_groupAlgebraSubgroupAverage A K).Corner :=
   ⟨MonoidAlgebra.ofCoeff
-    ((Finsupp.linearEquivFunOnFinite A A G).symm ((Nat.card K : A)⁻¹ • ⇑f)),
+    ((Finsupp.linearEquivFunOnFinite A A G).symm (Ring.inverse (Nat.card K : A) • ⇑f)),
     (mem_corner_groupAlgebraSubgroupAverage_iff hK).mpr <| by
       simpa only [MonoidAlgebra.coeff_ofCoeff, Finsupp.linearEquivFunOnFinite_symm_apply]
-        using f.isHeckeFunction.smul (Nat.card K : A)⁻¹⟩
+        using f.isHeckeFunction.smul (Ring.inverse (Nat.card K : A))⟩
 
-private theorem cornerOfHeckeFunction_coeff (hK : (Nat.card K : A) ≠ 0)
+private theorem cornerOfHeckeFunction_coeff (hK : IsUnit (Nat.card K : A))
     (f : K.HeckeFunctionAlgebra A) :
-    (cornerOfHeckeFunction hK f).val.coeff = (Nat.card K : A)⁻¹ • ⇑f := by
+    (cornerOfHeckeFunction hK f).val.coeff = Ring.inverse (Nat.card K : A) • ⇑f := by
   simp only [cornerOfHeckeFunction, MonoidAlgebra.coeff_ofCoeff,
     Finsupp.linearEquivFunOnFinite_symm_apply]
 
-/-- When the subgroup order is nonzero in `A`, the Hecke function algebra is
+/-- When the subgroup order is a unit of `A`, the Hecke function algebra is
 `A`-algebra isomorphic to the subgroup-average corner `e_K A[G] e_K`.
 A Hecke function `f` maps to the corner element with coefficients `|K|⁻¹ f x`. -/
-noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
+noncomputable def toGroupAlgebraCornerAlgEquiv (hK : IsUnit (Nat.card K : A)) :
     K.HeckeFunctionAlgebra A ≃ₐ[A]
       (isIdempotentElem_groupAlgebraSubgroupAverage A K).Corner := by
-  let d : A := (Nat.card K : A)
-  have hd : d ≠ 0 := hK
   have hto (f : K.HeckeFunctionAlgebra A) (x : G) :
-      (cornerOfHeckeFunction hK f).val.coeff x = d⁻¹ * f x :=
+      (cornerOfHeckeFunction hK f).val.coeff x = Ring.inverse (Nat.card K : A) * f x :=
     congrFun (cornerOfHeckeFunction_coeff hK f) x
   refine
     { toFun := cornerOfHeckeFunction hK
-      invFun := fun a ↦ ⟨d • (a.val : A[G]).coeff,
-        ((mem_corner_groupAlgebraSubgroupAverage_iff hK).mp a.property).smul d⟩
+      invFun := fun a ↦ ⟨(Nat.card K : A) • (a.val : A[G]).coeff,
+        ((mem_corner_groupAlgebraSubgroupAverage_iff hK).mp a.property).smul _⟩
       left_inv := fun f ↦ ext fun x ↦ by
-        simp only [coe_mk, Pi.smul_apply, smul_eq_mul, hto, mul_inv_cancel_left₀ hd]
+        simp only [coe_mk, Pi.smul_apply, smul_eq_mul, hto, Ring.mul_inverse_cancel_left _ _ hK]
       right_inv := fun a ↦ Subtype.ext <| by
         ext x
-        simp only [hto, coe_mk, Pi.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hd]
+        simp only [hto, coe_mk, Pi.smul_apply, smul_eq_mul, Ring.inverse_mul_cancel_left _ _ hK]
       map_add' := fun f g ↦ Subtype.ext <| by
         rw [IsIdempotentElem.Corner.val_add]
         ext x
@@ -127,50 +128,50 @@ noncomputable def toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0) :
   let : Fintype G := Fintype.ofFinite G
   refine Subtype.ext (MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_)
   rw [IsIdempotentElem.Corner.val_mul, hto,
-    coeff_mul_eq_inv_card_mul_countingConvolution _ g (cornerOfHeckeFunction_coeff hK g),
+    coeff_mul_eq_ringInverse_card_mul_countingConvolution _ g (cornerOfHeckeFunction_coeff hK g),
     cornerOfHeckeFunction_coeff, countingConvolution_smul_left,
     f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction]
-  simp only [Pi.smul_apply, smul_eq_mul, coe_mul]
-  field_simp [d]
-  ring
+  simp only [Pi.smul_apply, smul_eq_mul, coe_mul, Ring.inverse_mul_cancel_left _ _ hK]
 
-/-- The coefficient in the corner is the value of the Hecke function divided by the
-subgroup order. -/
-@[simp] theorem coeff_toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0)
+/-- The coefficient in the corner is the value of the Hecke function scaled by `Ring.inverse` of
+the subgroup order. -/
+@[simp] theorem coeff_toGroupAlgebraCornerAlgEquiv (hK : IsUnit (Nat.card K : A))
     (f : K.HeckeFunctionAlgebra A) (x : G) :
-    (toGroupAlgebraCornerAlgEquiv hK f).val.coeff x = (Nat.card K : A)⁻¹ * f x := by
+    (toGroupAlgebraCornerAlgEquiv hK f).val.coeff x = Ring.inverse (Nat.card K : A) * f x := by
   simp [toGroupAlgebraCornerAlgEquiv, cornerOfHeckeFunction_coeff]
 
 /-- Recover the value of the Hecke function by multiplying a corner coefficient by the
 subgroup order. -/
-@[simp] theorem toGroupAlgebraCornerAlgEquiv_symm_apply (hK : (Nat.card K : A) ≠ 0)
+@[simp] theorem toGroupAlgebraCornerAlgEquiv_symm_apply (hK : IsUnit (Nat.card K : A))
     (a : (isIdempotentElem_groupAlgebraSubgroupAverage A K).Corner) (x : G) :
     (toGroupAlgebraCornerAlgEquiv hK).symm a x = (Nat.card K : A) * a.val.coeff x := by
   obtain ⟨f, rfl⟩ := (toGroupAlgebraCornerAlgEquiv hK).surjective a
-  rw [AlgEquiv.symm_apply_apply, coeff_toGroupAlgebraCornerAlgEquiv, mul_inv_cancel_left₀ hK]
+  rw [AlgEquiv.symm_apply_apply, coeff_toGroupAlgebraCornerAlgEquiv,
+    Ring.mul_inverse_cancel_left _ _ hK]
 
 end Finite
 
-variable [Fintype G]
-
 /-- The coefficient of right multiplication by a Hecke corner element is counting
-convolution scaled by the inverse of the subgroup order. -/
-theorem coeff_mul_toGroupAlgebraCornerAlgEquiv (hK : (Nat.card K : A) ≠ 0)
+convolution scaled by `Ring.inverse` of the subgroup order. -/
+theorem coeff_mul_toGroupAlgebraCornerAlgEquiv [Fintype G] (hK : IsUnit (Nat.card K : A))
     (a : A[G]) (f : K.HeckeFunctionAlgebra A) (x : G) :
     (a * (toGroupAlgebraCornerAlgEquiv hK f).val).coeff x =
-      (Nat.card K : A)⁻¹ * countingConvolution a.coeff f x := by
-  exact coeff_mul_eq_inv_card_mul_countingConvolution a f
+      Ring.inverse (Nat.card K : A) * countingConvolution a.coeff f x := by
+  exact coeff_mul_eq_ringInverse_card_mul_countingConvolution a f
     (funext (coeff_toGroupAlgebraCornerAlgEquiv hK f)) x
 
-/-- When the group order is nonzero in the coefficient field, the corner coefficient
+end CommSemiring
+
+/-- When the group order is nonzero in the coefficient semifield, the corner coefficient
 is the normalized function value divided by the group order. -/
 theorem coeff_toGroupAlgebraCornerAlgEquiv_eq_inv_card_mul_toNormalizedFunction
+    {A G : Type*} [Semifield A] [Group G] {K : Subgroup G} [Fintype K] [Fintype G]
     (hG : (Fintype.card G : A) ≠ 0)
     (f : K.HeckeFunctionAlgebra A) (x : G) :
     (toGroupAlgebraCornerAlgEquiv
-        (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG) f).val.coeff x =
+        (K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG).isUnit f).val.coeff x =
       (Fintype.card G : A)⁻¹ * f.toNormalizedFunction x := by
-  simp only [coeff_toGroupAlgebraCornerAlgEquiv, toNormalizedFunction_apply, div_eq_mul_inv,
-    mul_assoc, inv_mul_cancel_left₀ hG]
+  simp only [coeff_toGroupAlgebraCornerAlgEquiv, Ring.inverse_eq_inv, toNormalizedFunction_apply,
+    div_eq_mul_inv, mul_assoc, inv_mul_cancel_left₀ hG]
 
 end Subgroup.HeckeFunctionAlgebra

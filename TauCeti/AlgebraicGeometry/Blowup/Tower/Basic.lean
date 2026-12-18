@@ -43,6 +43,8 @@ sheaf (`TauCeti.AlgebraicGeometry.BlowupTower.exists_iso_blowup`).
   composite of the projections.
 * `TauCeti.AlgebraicGeometry.BlowupTower.isProper_toBase`: over a locally Noetherian base the
   projection is proper.
+* `TauCeti.AlgebraicGeometry.BlowupTower.isEffectiveCartier_comap_toBase`: the total transform of
+  an effective Cartier divisor along a tower is an effective Cartier divisor.
 * `TauCeti.AlgebraicGeometry.BlowupTower.exists_iso_blowup`: over a quasi-compact locally
   Noetherian base a tower is a single blowup.
 
@@ -138,6 +140,17 @@ theorem toBase_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z) :
   induction U with
   | nil => simp
   | snoc U I ih => simp [ih]
+
+/-- **Total transforms of effective Cartier divisors along a tower.** The inverse image of an
+effective Cartier divisor under the projection of a tower of blowups is an effective Cartier
+divisor. -/
+theorem isEffectiveCartier_comap_toBase (T : BlowupTower X n Y) {D : X.IdealSheafData}
+    (hD : D.IsEffectiveCartier) : (D.comap T.toBase).IsEffectiveCartier := by
+  induction T with
+  | nil => simpa only [toBase_nil, Scheme.IdealSheafData.comap_id] using hD
+  | snoc T I ih =>
+    rw [toBase_snoc, Scheme.IdealSheafData.comap_comp]
+    exact ih.comap_blowupToBase I
 
 section Rebase
 

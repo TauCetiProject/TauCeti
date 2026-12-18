@@ -686,14 +686,12 @@ theorem tendsto_ae_condExp_iSup_int {ℱ : Filtration ℤ mΩ} (n : ℤ) [SigmaF
   have hτ : Monotone (fun k : ℕ => (k : ℤ) + n) := Nat.mono_cast.add_const n
   have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
     fun k => le_add_of_nonneg_left (Nat.cast_nonneg k)
-  have h : ⨆ k, ℱ.comp hτ k = ⨆ i, ℱ i := by
-    simpa only [Filtration.comp_apply] using ℱ.mono'.iSup_comp_tendsto_atTop
-      (tendsto_atTop_add_const_right _ n tendsto_natCast_atTop_atTop)
   have hlim := tendsto_ae_condExp_iSup (ℱ := ℱ.comp hτ) (μ := μ) f
-  rw [h] at hlim
+  rw [ℱ.iSup_comp_of_tendsto_atTop hτ
+    (tendsto_atTop_add_const_right _ n tendsto_natCast_atTop_atTop)] at hlim
   filter_upwards [hlim] with ω hω
-  rw [← map_add_atTop_eq n, ← Nat.map_cast_int_atTop, map_map, tendsto_map'_iff]
-  simpa only [Function.comp_def, Filtration.comp_apply] using hω
+  simp only [Filtration.comp_apply] at hω
+  exact (TauCeti.tendsto_natCast_add_atTop_iff n).1 hω
 
 /-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** On a finite measure
 space, for a filtration `ℱ` indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a
@@ -703,11 +701,8 @@ theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration
     {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
     Tendsto (fun j => eLpNorm (μ[f | ℱ j] - μ[f | ⨆ j, ℱ j]) p μ) atTop (𝓝 0) := by
   -- Sample `ℱ` at the natural numbers, which are cofinal in `ℤ`.
-  have h : ⨆ k, ℱ.comp Nat.mono_cast k = ⨆ i, ℱ i := by
-    simpa only [Filtration.comp_apply] using
-      ℱ.mono'.iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
   have hlim := hf.tendsto_eLpNorm_condExp (ℱ := ℱ.comp Nat.mono_cast) hp
-  rw [h] at hlim
+  rw [ℱ.iSup_comp_of_tendsto_atTop Nat.mono_cast tendsto_natCast_atTop_atTop] at hlim
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
   simpa only [Function.comp_def, Filtration.comp_apply] using hlim
 

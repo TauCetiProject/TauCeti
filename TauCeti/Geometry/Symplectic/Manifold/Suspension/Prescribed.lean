@@ -70,6 +70,8 @@ No `φ`-invariant structure is needed, and the prescribed family need not extend
 * `TauCeti.SmoothMappingTorus.exists_verticalFamily_eq_of_invariant_cutoff`: a periodic,
   seam-compatible, `σ`-compatible smooth family equal to the prescribed one where a given
   deck-invariant cutoff on `Λ × ((ℝ × ℝ) × M)` is one and to the background where it vanishes.
+  `TauCeti.SmoothMappingTorus.exists_verticalFamily_eq_of_invariant_cutoff_of_contMDiffOn` is
+  its form for data that are jointly smooth only on an open set, such as a slab of times.
 * `TauCeti.SmoothMappingTorus.exists_verticalFamily_eq_of_cutoff`: a periodic, seam-compatible,
   `σ`-compatible smooth family equal to the prescribed one where a given cutoff is one and to the
   background where it vanishes.
@@ -213,22 +215,87 @@ private theorem mfderiv_symm_cutoffFamily
 variable {EΛ HΛ : Type*} [NormedAddCommGroup EΛ] [NormedSpace ℝ EΛ] [TopologicalSpace HΛ]
   {IΛ : ModelWithCorners ℝ EΛ HΛ} [TopologicalSpace Λ] [ChartedSpace HΛ Λ]
 
-/-- The cutoff family is jointly smooth in the parameter and the point. -/
-private theorem contMDiff_cutoffFamily (hV : IsOpen V)
-    (hK₀ : ContMDiff (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+/-- The cutoff family is jointly smooth in the parameter and the point on every open set `S` where
+the background is, and where the prescribed family is over `V`. -/
+private theorem contMDiffOn_cutoffFamily (hV : IsOpen V) {S : Set (Λ × ((ℝ × ℝ) × M))}
+    (hS : IsOpen S)
+    (hK₀ : ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        r.2.2 (K₀ r.1 r.2).toLinearMap.toContinuousLinearMap))
+        r.2.2 (K₀ r.1 r.2).toLinearMap.toContinuousLinearMap) S)
     (hK₁ : ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        r.2.2 (K₁ r.1 r.2).toLinearMap.toContinuousLinearMap) V)
+        r.2.2 (K₁ r.1 r.2).toLinearMap.toContinuousLinearMap) (V ∩ S))
     (hsρ : ContMDiff (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) 𝓘(ℝ) ∞ ρ) (hsupp : tsupport ρ ⊆ V) :
-    ContMDiff (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+    ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        r.2.2 (cutoffFamily hσn hK₀c hK₁c ρ hρ r.1 r.2).toLinearMap.toContinuousLinearMap) :=
-  hσn.contMDiff_cutoffInterp _ _ _ _ (contMDiff_snd.comp contMDiff_snd) hV hK₀ hK₁ hsρ hsupp
+        r.2.2 (cutoffFamily hσn hK₀c hK₁c ρ hρ r.1 r.2).toLinearMap.toContinuousLinearMap) S :=
+  fun r hr ↦ (hσn.contMDiffAt_cutoffInterp _ _ _ _ ((contMDiff_snd.comp contMDiff_snd) r) hV
+    ((hK₀ r hr).contMDiffAt (hS.mem_nhds hr))
+    (fun hrV ↦ (hK₁ r ⟨hrV, hr⟩).contMDiffAt ((hV.inter hS).mem_nhds ⟨hrV, hr⟩))
+    (hsρ r) hsupp).contMDiffWithinAt
+
+include hK₀c hK₁c hρ in
+/-- **Relative seam-compatible families from an invariant cutoff, smooth on an open set.** Let
+`Φ λ` be diffeomorphisms of `M`. Let `K₀ λ` be a background family of vertical structures,
+periodic in `s`, satisfying the seam identity of `Φ λ` and `σ`-compatible, and let `K₁ λ` be a
+prescribed family with these properties over an open set `V ⊆ Λ × ((ℝ × ℝ) × M)` invariant under
+the deck transformations `((s, t), x) ↦ ((s + 1, t), x)` and
+`((s, t), x) ↦ ((s, t + 1), (Φ λ)⁻¹ x)`. Let `S` be an open set on which `K₀` is jointly smooth
+in `(λ, ((s, t), x))`, and over whose intersection with `V` the prescribed family is. For a
+smooth cutoff `ρ` with values in `[0, 1]`, invariant under the same deck transformations and with
+topological support in `V`, there is a family `K λ`, periodic, seam-compatible and
+`σ`-compatible everywhere and jointly smooth on `S`, equal to `K₁` where `ρ` is one and to `K₀`
+where `ρ` vanishes, and equal to `K₀` wherever `K₁` already is. The set `S` need not be
+invariant: for a diffeomorphism `Φ λ` varying with the parameter, the background may be jointly
+smooth only on a slab of times. -/
+theorem exists_verticalFamily_eq_of_invariant_cutoff_of_contMDiffOn
+    {S : Set (Λ × ((ℝ × ℝ) × M))} (hS : IsOpen S)
+    (hK₀ : ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        r.2.2 (K₀ r.1 r.2).toLinearMap.toContinuousLinearMap) S)
+    (hs₀ : ∀ l (p : (ℝ × ℝ) × M), K₀ l (p.1 + (1, 0), p.2) = K₀ l p)
+    (ht₀ : ∀ l (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+      mfderiv I I (Φ l).symm p.2 (K₀ l p v) =
+        K₀ l (p.1 + (0, 1), (Φ l).symm p.2) (mfderiv I I (Φ l).symm p.2 v))
+    (hV : IsOpen V)
+    (hVs : ∀ l (p : (ℝ × ℝ) × M), (l, (p.1 + (1, 0), p.2)) ∈ V ↔ (l, p) ∈ V)
+    (hVt : ∀ l (p : (ℝ × ℝ) × M), (l, (p.1 + (0, 1), (Φ l).symm p.2)) ∈ V ↔ (l, p) ∈ V)
+    (hK₁ : ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        r.2.2 (K₁ r.1 r.2).toLinearMap.toContinuousLinearMap) (V ∩ S))
+    (hs₁ : ∀ l (p : (ℝ × ℝ) × M), (l, p) ∈ V → K₁ l (p.1 + (1, 0), p.2) = K₁ l p)
+    (ht₁ : ∀ l (p : (ℝ × ℝ) × M), (l, p) ∈ V →
+      ∀ v : TangentSpace I p.2, mfderiv I I (Φ l).symm p.2 (K₁ l p v) =
+        K₁ l (p.1 + (0, 1), (Φ l).symm p.2) (mfderiv I I (Φ l).symm p.2 v))
+    (hsρ : ContMDiff (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) 𝓘(ℝ) ∞ ρ) (hsupp : tsupport ρ ⊆ V)
+    (hρs : ∀ l (p : (ℝ × ℝ) × M), ρ (l, (p.1 + (1, 0), p.2)) = ρ (l, p))
+    (hρt : ∀ l (p : (ℝ × ℝ) × M), ρ (l, (p.1 + (0, 1), (Φ l).symm p.2)) = ρ (l, p)) :
+    ∃ K : Λ → ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace I p.2),
+      ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+        (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+          r.2.2 (K r.1 r.2).toLinearMap.toContinuousLinearMap) S ∧
+      (∀ l (p : (ℝ × ℝ) × M), K l (p.1 + (1, 0), p.2) = K l p) ∧
+      (∀ l (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+        mfderiv I I (Φ l).symm p.2 (K l p v) =
+          K l (p.1 + (0, 1), (Φ l).symm p.2) (mfderiv I I (Φ l).symm p.2 v)) ∧
+      (∀ l p, (hσn.symplecticFormAt p.2).Compatible (K l p)) ∧
+      (∀ l p, ρ (l, p) = 1 → K l p = K₁ l p) ∧
+      (∀ l p, ρ (l, p) = 0 → K l p = K₀ l p) ∧
+      (∀ l p, ((l, p) ∈ V → K₁ l p = K₀ l p) → K l p = K₀ l p) :=
+  ⟨cutoffFamily hσn hK₀c hK₁c ρ hρ,
+    contMDiffOn_cutoffFamily hσn hK₀c hK₁c ρ hρ hV hS hK₀ hK₁ hsρ hsupp,
+    cutoffFamily_add_fst hσn hK₀c hK₁c ρ hρ hVs hρs hs₀ hs₁,
+    mfderiv_symm_cutoffFamily hσn hK₀c hK₁c ρ hρ hVt hρt ht₀ ht₁,
+    compatible_cutoffFamily hσn hK₀c hK₁c ρ hρ,
+    fun _ _ ↦ cutoffFamily_of_eq_one hσn hK₀c hK₁c ρ hρ hsupp,
+    fun _ _ ↦ cutoffFamily_of_eq_zero hσn hK₀c hK₁c ρ hρ,
+    fun _ _ ↦ cutoffFamily_of_eq hσn hK₀c hK₁c ρ hρ⟩
 
 include hK₀c hK₁c hρ in
 /-- **Relative seam-compatible families from an invariant cutoff.** Let `Φ λ` be diffeomorphisms
@@ -276,15 +343,11 @@ theorem exists_verticalFamily_eq_of_invariant_cutoff
       (∀ l p, (hσn.symplecticFormAt p.2).Compatible (K l p)) ∧
       (∀ l p, ρ (l, p) = 1 → K l p = K₁ l p) ∧
       (∀ l p, ρ (l, p) = 0 → K l p = K₀ l p) ∧
-      (∀ l p, ((l, p) ∈ V → K₁ l p = K₀ l p) → K l p = K₀ l p) :=
-  ⟨cutoffFamily hσn hK₀c hK₁c ρ hρ,
-    contMDiff_cutoffFamily hσn hK₀c hK₁c ρ hρ hV hK₀ hK₁ hsρ hsupp,
-    cutoffFamily_add_fst hσn hK₀c hK₁c ρ hρ hVs hρs hs₀ hs₁,
-    mfderiv_symm_cutoffFamily hσn hK₀c hK₁c ρ hρ hVt hρt ht₀ ht₁,
-    compatible_cutoffFamily hσn hK₀c hK₁c ρ hρ,
-    fun _ _ ↦ cutoffFamily_of_eq_one hσn hK₀c hK₁c ρ hρ hsupp,
-    fun _ _ ↦ cutoffFamily_of_eq_zero hσn hK₀c hK₁c ρ hρ,
-    fun _ _ ↦ cutoffFamily_of_eq hσn hK₀c hK₁c ρ hρ⟩
+      (∀ l p, ((l, p) ∈ V → K₁ l p = K₀ l p) → K l p = K₀ l p) := by
+  obtain ⟨K, hKs, hrest⟩ := exists_verticalFamily_eq_of_invariant_cutoff_of_contMDiffOn hσn hK₀c
+    hK₁c ρ hρ isOpen_univ hK₀.contMDiffOn hs₀ ht₀ hV hVs hVt (hK₁.mono inter_subset_left) hs₁ ht₁
+    hsρ hsupp hρs hρt
+  exact ⟨K, contMDiffOn_univ.1 hKs, hrest⟩
 
 end Cutoff
 

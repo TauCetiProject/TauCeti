@@ -19,7 +19,8 @@ one event; no ordering of the wall indices is chosen. Every wall in an event has
 the same affine span, and a wall occurs at at most one time on a segment.
 
 Signs are the exponents for left wall actions: positive normal velocity gives
-`-1`, and negative normal velocity gives `1`. Reversal reverses the event list
+`-1`, and negative normal velocity gives `1`, so at a nonzero normal velocity the exponent is
+the negative sign (`WallComplement.crossingExponent_eq_neg_sign`). Reversal reverses the event list
 and negates every sign. Polygonal paths concatenate the lists, retaining separate
 visits, so these events can be used to form products of commuting coplanar labels.
 
@@ -133,6 +134,13 @@ theorem orderedCrossingTimes_reverse (e : x ⟶ y) :
 /-- The exponent for a left wall action: invert the label at positive normal velocity. -/
 abbrev crossingExponent (normalVelocity : ℝ) : ℤ :=
   if 0 < normalVelocity then -1 else 1
+
+/-- At a nonzero normal velocity, the crossing exponent is the negative sign of the velocity. -/
+theorem crossingExponent_eq_neg_sign {r : ℝ} (hr : r ≠ 0) :
+    crossingExponent r = -(SignType.sign r : ℤ) := by
+  rcases lt_or_gt_of_ne hr with hlt | hgt
+  · simp [crossingExponent, hlt.not_gt, sign_neg hlt]
+  · simp [crossingExponent, hgt, sign_pos hgt]
 
 variable (ν : ι → V →ₗ[ℝ] ℝ)
 

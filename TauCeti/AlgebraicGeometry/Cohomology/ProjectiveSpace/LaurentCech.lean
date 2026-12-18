@@ -424,7 +424,7 @@ private lemma negEmb_mem_supported (f : negativeExponents κ m →₀ R) :
 private lemma negPart_eq_zero {S : Finset κ} (hS : S ≠ Finset.univ) {w : (κ → ℤ) →₀ R}
     (hw : w ∈ Finsupp.supported R R (chartExponents m S)) : negPart m w = 0 := by
   ext ⟨e, he⟩
-  rw [Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply, FunLike.coe_zero, Pi.zero_apply]
   exact Finsupp.notMem_support_iff.1 fun h ↦
     notMem_negativeExponents m hS ((Finsupp.mem_supported R w).1 hw h) he
 

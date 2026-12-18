@@ -27,7 +27,7 @@ theorem unitAtOrigin_def (n : ℕ) : unitAtOrigin n = Finsupp.single 0 fun _ ↦
 /-- `unitAtOrigin n` is `1` at the origin and `0` elsewhere. -/
 @[simp] theorem unitAtOrigin_apply (n : ℕ) (j : Fin n → ℤ) :
     unitAtOrigin n j = if j = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
-  simp [unitAtOrigin_def, Finsupp.single_apply, eq_comm]
+  simp [unitAtOrigin_def, Finsupp.single_apply]
 
 /-- The unit state `unitAtOrigin n` is supported at the origin. -/
 @[simp] theorem support_unitAtOrigin (n : ℕ) : (unitAtOrigin n).support = {0} := by

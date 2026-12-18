@@ -64,6 +64,9 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   `f` of the factor set of the section.
 * `TauCeti.GroupExtension.section_mul`: `σ g * σ h = inl (α (g, h)) * σ (g * h)`, the defining
   property of the factor set.
+* `GroupExtension.Section.inl_mul_section_mul_inl_mul_section`: the multiplication of an
+  extension with an arbitrary kernel in the coordinates `inl m * σ g` of a section, twisted by
+  conjugation by the section and by its factor set.
 * `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`: the extension is equivalent to the
   twisted product built from its factor set, and `TauCeti.GroupExtension.exists_factorSet` is the
   resulting existence statement for an arbitrary extension with abelian kernel.
@@ -181,6 +184,16 @@ theorem section_mul (σ : S.Section) (g h : G) :
     (σ g : E) * σ h = S.inl (factorSetFun σ (g, h)) * σ (g * h) := by
   rw [inl_factorSetFun, inv_mul_cancel_right]
 
+/-- **Multiplication in the coordinates of a section.** Writing the elements of an extension as
+`S.inl m * σ g`, the product of two of them has kernel coordinate twisted by conjugation by the
+section and by its factor set. No abelian-kernel hypothesis is required. -/
+theorem _root_.GroupExtension.Section.inl_mul_section_mul_inl_mul_section (σ : S.Section)
+    (m n : M) (g h : G) :
+    S.inl m * σ g * (S.inl n * σ h) =
+      S.inl (m * S.conjAct (σ g) n * factorSetFun σ (g, h)) * σ (g * h) := by
+  simp only [map_mul, GroupExtension.inl_conjAct_comm, inl_factorSetFun]
+  group
+
 /-- A normalized section has trivial factor whenever its first argument is the identity. -/
 @[simp]
 theorem _root_.GroupExtension.Section.factorSetFun_one_left (σ : S.Section)
@@ -296,6 +309,27 @@ theorem factorSetToGroupExtensionEquiv_apply (x : (factorSet σ hσ hact).Extens
     factorSetToGroupExtensionEquiv σ hσ hact x = S.inl x.left * σ x.right :=
   (rfl)
 
+/-- The `G`-coordinate of the twisted-product form of `x : E` is its image in `G`. -/
+@[simp]
+theorem factorSetToGroupExtensionEquiv_symm_apply_right (x : E) :
+    ((factorSetToGroupExtensionEquiv σ hσ hact).symm x).right = S.rightHom x := by
+  simpa using
+    GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm x
+
+/-- The twisted-product form of `inl a * σ g` is `⟨a, g⟩`. -/
+@[simp]
+theorem factorSetToGroupExtensionEquiv_symm_inl_mul (a : M) (g : G) :
+    (factorSetToGroupExtensionEquiv σ hσ hact).symm (S.inl a * σ g) = ⟨a, g⟩ := by
+  rw [← factorSetToGroupExtensionEquiv_apply σ hσ hact ⟨a, g⟩,
+    GroupExtension.Equiv.symm_apply_apply]
+
+/-- Every `x : E` is `inl a * σ (rightHom x)`, with `a` the `M`-coordinate of its twisted-product
+form. -/
+theorem inl_factorSetToGroupExtensionEquiv_symm_left_mul (x : E) :
+    S.inl ((factorSetToGroupExtensionEquiv σ hσ hact).symm x).left * σ (S.rightHom x) = x := by
+  rw [← factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact x,
+    ← factorSetToGroupExtensionEquiv_apply, GroupExtension.Equiv.apply_symm_apply]
+
 section Map
 
 variable {N : Type*} [CommGroup N] [MulDistribMulAction G N] (f : M →*[G] N)
@@ -332,9 +366,9 @@ theorem rightHom_comp_toFactorSetMapHom :
       S.rightHom := by
   refine MonoidHom.ext fun x => ?_
   rw [MonoidHom.comp_apply, coe_toFactorSetMapHom, Function.comp_apply,
-    ← GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm x,
-    FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+    ← factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact x]
+  exact (DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _).trans
+    (FactorSet.rightHom_apply _ _)
 
 end Map
 

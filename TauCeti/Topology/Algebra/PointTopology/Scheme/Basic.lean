@@ -157,6 +157,14 @@ theorem mapAlgHom_mapAlgHom {R'' : Type u} [CommRing R''] [Algebra k R''] (ψ : 
     simp only [mapAlgHom_val, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
       AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom])
 
+/-- **Change of coefficient algebra.** At the image under `ψ : R →ₐ[k] R'` of a point `x` that
+factors through `U`, a regular function on `U` takes the image under `ψ` of its value at `x`. -/
+theorem sectionValue_mapAlgHom (ψ : R →ₐ[k] R') (x : Points (R := R) f) {U : X.Opens}
+    (hx : x.val ⁻¹ᵁ U = ⊤) (s : Γ(X, U)) :
+    (mapAlgHom ψ x).val.sectionValue s = ψ (x.val.sectionValue s) := by
+  rw [mapAlgHom_val, Scheme.Hom.sectionValue_specMap_comp _ _ hx]
+  rfl
+
 end MapAlgHom
 
 section OverHom

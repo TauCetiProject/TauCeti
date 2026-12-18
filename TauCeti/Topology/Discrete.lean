@@ -38,10 +38,15 @@ nonidentity values accumulate at the identity. In the other direction, a family 
 point of a discrete subset and eventually contained in it is eventually equal to its limit
 (`Filter.Tendsto.eventually_eq_of_isDiscrete`); for a map continuous at a point and taking values
 near it in a discrete subgroup, such as a lattice, this says the map is constant near the point.
-Similarly, a real family converging along a filter and eventually in the discrete lattice `c ℤ`,
-`c > 0`, is eventually constant
+Similarly, a real family converging along a filter and eventually in the lattice `c ℤ` is
+eventually constant
 (`Filter.Tendsto.exists_eventually_eq_mul_intCast`); this is how convergent integer-valued
 charges stabilize.
+
+For a map `ℓ` into a discrete space continuous on a closed set `s`, the set
+`{x | x ∈ s → ℓ x = y}`, of the points that are not points of `s` with value other than `y`, is
+open (`ContinuousOn.isOpen_setOf_mem_imp_eq`). So it is an open neighbourhood of `ℓ ⁻¹' {y} ∩ s`
+that contains no other points of `s`.
 -/
 
 public section
@@ -125,20 +130,25 @@ theorem Tendsto.not_isDiscrete {X Y : Type*} [TopologicalSpace Y] {f : X → Y} 
     (hs : ∀ᶠ x in l, f x ∈ s) (hne : ∃ᶠ x in l, f x ≠ a) : ¬ IsDiscrete s := fun hD ↦
   hne ((hf.eventually_eq_of_isDiscrete ha hs hD).mono fun _ h hne ↦ hne h)
 
-/-- A real family that converges along `l` and eventually lies in the lattice `c ℤ`, `c > 0`, is
-eventually equal to one fixed multiple of `c`. -/
-theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l : Filter X} [l.NeBot]
-    {c L : ℝ} (hc : 0 < c) (hf : Tendsto f l (𝓝 L)) (h : ∀ᶠ x in l, ∃ n : ℤ, f x = c * n) :
+/-- A real family that converges along `l` and eventually lies in the lattice `c ℤ` is eventually
+equal to one fixed multiple of `c`. -/
+theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l : Filter X}
+    {c L : ℝ} (hf : Tendsto f l (𝓝 L)) (h : ∀ᶠ x in l, ∃ n : ℤ, f x = c * n) :
     ∃ n₀ : ℤ, ∀ᶠ x in l, f x = c * n₀ := by
-  -- Two multiples of `c` within `c / 2` of the limit are equal.
+  rcases l.eq_or_neBot with rfl | _
+  · exact ⟨0, eventually_bot⟩
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact ⟨0, h.mono fun x ⟨n, hn⟩ ↦ by rw [hn, zero_mul, zero_mul]⟩
+  replace hc : 0 < |c| := abs_pos.2 hc
+  -- Two multiples of `c` within `|c| / 2` of the limit are equal.
   have hev := h.and (hf.eventually (Metric.ball_mem_nhds _ (half_pos hc)))
   obtain ⟨x₀, ⟨n₀, hn₀⟩, hx₀⟩ := hev.exists
   refine ⟨n₀, hev.mono fun x ⟨⟨n, hn⟩, hx⟩ ↦ ?_⟩
-  have hd : |c * (n - n₀)| < c := by
+  have hd : |c * (n - n₀)| < |c| := by
     have := (dist_triangle_right (f x) (f x₀) L).trans_lt
       (add_lt_add (Metric.mem_ball.1 hx) (Metric.mem_ball.1 hx₀))
     rwa [Real.dist_eq, hn, hn₀, ← mul_sub, add_halves] at this
-  rw [abs_mul, abs_of_pos hc] at hd
+  rw [abs_mul] at hd
   have h1 : |((n - n₀ : ℤ) : ℝ)| < 1 := by
     push_cast
     exact (mul_lt_iff_lt_one_right hc).1 hd
@@ -146,3 +156,17 @@ theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l 
   rw [hn, sub_eq_zero.1 (Int.abs_lt_one_iff.1 h2)]
 
 end Filter
+
+namespace ContinuousOn
+
+/-- Let `ℓ` be a map into a discrete space, continuous on a closed set `s`. The points `x` with
+`x ∈ s → ℓ x = y`, that is, all points except the points of `s` with value other than `y`, form an
+open set. -/
+theorem isOpen_setOf_mem_imp_eq {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [DiscreteTopology Y] {s : Set X} {ℓ : X → Y} (hℓ : ContinuousOn ℓ s) (hs : IsClosed s)
+    (y : Y) : IsOpen {x | x ∈ s → ℓ x = y} := by
+  convert (hℓ.preimage_isClosed_of_isClosed hs (isClosed_discrete {y}ᶜ)).isOpen_compl using 1
+  ext x
+  simp [imp_iff_not_or]
+
+end ContinuousOn

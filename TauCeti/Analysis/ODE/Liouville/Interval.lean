@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.Liouville.Green
 import TauCeti.Analysis.ODE.Liouville.Transformation
 import TauCeti.Order.Monotone.Basic
+import TauCeti.Topology.Order.OpenInterval
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -302,15 +303,7 @@ private lemma liouvilleGreenRight_univ : LiouvilleGreenRight univ :=
 private lemma liouvilleGreenRight_of_not_bddAbove {I : Set ℝ} (hI : IsOpen I)
     (hIc : I.OrdConnected) (hb : ¬BddAbove I) : LiouvilleGreenRight I := by
   by_cases hbb : BddBelow I
-  · have : I = Ioi (sInf I) := by
-      refine subset_antisymm (fun x hx ↦ ?_) (hIc.isPreconnected.Ioi_csInf_subset hbb hb)
-      obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hI x hx
-      have hm : x - ε / 2 ∈ I := by
-        refine hball ?_
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> linarith
-      exact (csInf_le hbb hm).trans_lt (by linarith)
-    rw [this]
+  · rw [hIc.isPreconnected.eq_Ioi_csInf_of_isOpen hI hbb hb]
     exact liouvilleGreenRight_Ioi _
   · rw [hIc.isPreconnected.eq_univ_of_unbounded hbb hb]
     exact liouvilleGreenRight_univ
@@ -319,13 +312,8 @@ private lemma liouvilleGreenRight_of_not_bddAbove {I : Set ℝ} (hI : IsOpen I)
 private lemma liouvilleGreenRight_of_bddAbove {I : Set ℝ} (hI : IsOpen I) (hIc : I.OrdConnected)
     (hne : I.Nonempty) (hb : BddAbove I) : LiouvilleGreenRight I := by
   set b := sSup I
-  have hIb (x : ℝ) (hx : x ∈ I) : x < b := by
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hI x hx
-    have hm : x + ε / 2 ∈ I := by
-      refine hball ?_
-      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-      constructor <;> linarith
-    exact lt_of_lt_of_le (by linarith) (le_csSup hb hm)
+  have hIb (x : ℝ) (hx : x ∈ I) : x < b :=
+    ((interior_maximal (fun _ hy ↦ le_csSup hb hy) hI).trans_eq interior_Iic) hx
   set φ : ℝ → ℝ := fun t ↦ b - t⁻¹
   set ψ : ℝ → ℝ := fun x ↦ (b - x)⁻¹
   set J := Ioi 0 ∩ φ ⁻¹' I

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
@@ -177,7 +178,6 @@ theorem isClosed_singleton_of_mem_support_sup [IsLocallyNoetherian X]
     (hJdim : topologicalKrullDim J.subscheme ≤ 1) (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
     {x : X} (hx : x ∈ (I ⊔ J).support) : IsClosed ({x} : Set X) := by
   let ι := (I.comap J.subschemeι).subschemeι ≫ J.subschemeι
-  have : IsLocallyNoetherian J.subscheme := LocallyOfFiniteType.isLocallyNoetherian J.subschemeι
   have := hIJ.isLocallyArtinian_subscheme hJdim
   have hker : ι.ker = I ⊔ J := by
     rw [← map, map_comap_of_isClosedImmersion, J.ker_subschemeι]

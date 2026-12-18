@@ -416,19 +416,21 @@ theorem dieudonneDet_transvectionUnit {i j : n} (hij : i ≠ j) (a : D) :
 is the class of `d`. -/
 @[simp]
 theorem dieudonneDet_diagGL_mulSingle (i : n) (d : Dˣ) :
-    dieudonneDet n D (diagGL (Pi.mulSingle i d)) = Group.Abelianization.of d := by
+    dieudonneDet n D (GeneralLinearGroup.diagonal (Pi.mulSingle i d)) =
+        Group.Abelianization.of d := by
   have hk : 1 ≤ Fintype.card n := Fintype.card_pos_iff.mpr ⟨i⟩
   let e : n ≃ Fin (Fintype.card n) :=
     (Fintype.equivFin n).trans (Equiv.swap (Fintype.equivFin n i) ⟨0, hk⟩)
   have he : e i = ⟨0, hk⟩ := by simp [e]
-  have hdiag : e.reindexGL D (diagGL (Pi.mulSingle i d)) =
+  have hdiag : e.reindexGL D (GeneralLinearGroup.diagonal (Pi.mulSingle i d)) =
       stabilizeGL D hk (Matrix.GeneralLinearGroup.scalar (Fin 1) d) := by
     ext a b
     obtain ⟨a, rfl⟩ := e.surjective a
     obtain ⟨b, rfl⟩ := e.surjective b
     have key : ∀ c : n, (e c : ℕ) < 1 ↔ c = i := fun c ↦ by
       rw [Nat.lt_one_iff, ← e.injective.eq_iff, he, Fin.ext_iff]
-    simp only [Equiv.coe_reindexGL, submatrix_apply, Equiv.symm_apply_apply, diagGL_coe,
+    simp only [Equiv.coe_reindexGL, submatrix_apply, Equiv.symm_apply_apply,
+        GeneralLinearGroup.coe_diagonal_apply,
       diagonal_apply, coe_stabilizeGL_apply, key, e.apply_eq_iff_eq, Matrix.one_apply]
     by_cases ha : a = i <;> by_cases hb : b = i <;> simp [ha, hb, Ne.symm]
   rw [← dieudonneDet_reindexGL e, hdiag, dieudonneDet_fin_apply, AlgebraicK1.mk_stabilizeGL,
@@ -437,10 +439,11 @@ theorem dieudonneDet_diagGL_mulSingle (i : n) (d : Dˣ) :
 /-- The Dieudonné determinant of an invertible diagonal matrix is the product of the classes of its
 diagonal entries. -/
 theorem dieudonneDet_diagGL (t : n → Dˣ) :
-    dieudonneDet n D (diagGL t) = ∏ i, Group.Abelianization.of (t i) := by
+    dieudonneDet n D (GeneralLinearGroup.diagonal t) = ∏ i, Group.Abelianization.of (t i) := by
   -- `Dˣ` need not be commutative, so decompose `t` with a noncommutative product
   have h := Finset.univ.map_noncommProd (fun i ↦ Pi.mulSingle i (t i))
-    (fun i _ j _ _ ↦ Pi.mulSingle_apply_commute t i j) ((dieudonneDet n D).comp diagGL)
+    (fun i _ j _ _ ↦ Pi.mulSingle_apply_commute t i j) ((dieudonneDet n D).comp
+        GeneralLinearGroup.diagonal)
   rw [Finset.noncommProd_mulSingle, Finset.noncommProd_eq_prod] at h
   simpa using h
 
@@ -474,8 +477,8 @@ theorem dieudonne_determinant (D : Type*) [DivisionRing D] (n : Type*) [Fintype 
           φ g = Group.Abelianization.of d := by
   have : Nonempty n := Fintype.card_pos_iff.mp (by omega)
   refine ⟨dieudonneDet n D, dieudonneDet_surjective, ker_dieudonneDet hn, fun g i d hg ↦ ?_⟩
-  obtain rfl : g = diagGL (Pi.mulSingle i d) := Units.ext <| by
-    rw [hg, diagGL_coe]
+  obtain rfl : g = GeneralLinearGroup.diagonal (Pi.mulSingle i d) := Units.ext <| by
+    rw [hg, GeneralLinearGroup.coe_diagonal_apply]
     congr 1
     funext j
     by_cases h : j = i <;> simp [h]
@@ -498,11 +501,13 @@ theorem elementarySubgroup_le_ker_dieudonneDet :
 /-- Over a division ring, every invertible matrix is an elementary matrix times the diagonal
 matrix with a chosen diagonal entry `d` and all others `1`. -/
 theorem exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle (i : n) (g : GL n D) :
-    ∃ e ∈ elementarySubgroup n D, ∃ d : Dˣ, g = e * diagGL (Pi.mulSingle i d) := by
+    ∃ e ∈ elementarySubgroup n D, ∃ d : Dˣ, g = e * GeneralLinearGroup.diagonal
+        (Pi.mulSingle i d) := by
   rcases le_or_gt 2 (Fintype.card n) with hn | hn
   · -- with two indices, divide by a diagonal matrix of the same determinant
     obtain ⟨d, hd⟩ := Group.Abelianization.surjective_of _ (dieudonneDet n D g)
-    refine ⟨g * (diagGL (Pi.mulSingle i d))⁻¹, ?_, d, by rw [inv_mul_cancel_right]⟩
+    refine ⟨g * (GeneralLinearGroup.diagonal (Pi.mulSingle i d))⁻¹, ?_, d,
+        by rw [inv_mul_cancel_right]⟩
     rw [← ker_dieudonneDet hn, MonoidHom.mem_ker, map_mul, map_inv, dieudonneDet_diagGL_mulSingle,
       hd, mul_inv_cancel]
   · -- with a single index, `g` is the diagonal matrix of its only entry
@@ -520,7 +525,8 @@ theorem exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle (i : n) (g : GL n 
 they agree on the diagonal matrices with a chosen diagonal entry `d` and all others `1`. -/
 theorem hom_ext_of_elementarySubgroup_le_ker {G : Type*} [MulOneClass G] {φ ψ : GL n D →* G} (i : n)
     (hφ : elementarySubgroup n D ≤ φ.ker) (hψ : elementarySubgroup n D ≤ ψ.ker)
-    (h : ∀ d : Dˣ, φ (diagGL (Pi.mulSingle i d)) = ψ (diagGL (Pi.mulSingle i d))) : φ = ψ := by
+    (h : ∀ d : Dˣ, φ (GeneralLinearGroup.diagonal (Pi.mulSingle i d)) =
+        ψ (GeneralLinearGroup.diagonal (Pi.mulSingle i d))) : φ = ψ := by
   ext1 g
   obtain ⟨e, he, d, rfl⟩ := exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle i g
   rw [map_mul, map_mul, MonoidHom.mem_ker.1 (hφ he), MonoidHom.mem_ker.1 (hψ he), h]
@@ -553,7 +559,7 @@ other than `0` and `1`, these lie in the commutator subgroup by
 `Dˣ/[Dˣ, Dˣ]` is trivial. Commutativity of the target alone would not suffice: the sign of
 `GL₂(𝔽₂) ≅ S₃` is nontrivial on `E₂(𝔽₂) = GL₂(𝔽₂)`. -/
 theorem eq_dieudonneDet {φ : GL n D →* Group.Abelianization Dˣ} (i : n)
-    (h : ∀ d : Dˣ, φ (diagGL (Pi.mulSingle i d)) = Group.Abelianization.of d) :
+    (h : ∀ d : Dˣ, φ (GeneralLinearGroup.diagonal (Pi.mulSingle i d)) = Group.Abelianization.of d) :
     φ = dieudonneDet n D := by
   refine hom_ext_of_elementarySubgroup_le_ker i ?_ elementarySubgroup_le_ker_dieudonneDet
     fun d ↦ by rw [h, dieudonneDet_diagGL_mulSingle]

@@ -165,7 +165,9 @@ theorem tateRes_eq_res (T : LayerRestriction small big) (F : Formation G) (r : �
       have hm : (T.tateRangeIso F ((n + 1 : ℕ) : ℤ)).hom ≫ k.hom = j.hom ≫ f := by
         rw [tateRangeIso_hom]
         exact TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom
-          (T.isIntertwiningMap_repIso_range F) (n + 1)
+          (T.isIntertwiningMap_repIso_range F).toRes
+          (Representation.IsIntertwiningMap.ofRes (T.isIntertwiningMap_repIso_range F)) (by simp)
+          (n + 1)
       have hr : TauCeti.TateCohomology.res A T.galHom.range ((n + 1 : ℕ) : ℤ) =
           TauCeti.TateCohomology.posRes A T.galHom.range n := by
         simpa only [Int.natCast_add, Int.cast_ofNat_Int] using
@@ -247,7 +249,7 @@ degree `-1` restriction is this map (`tateRes_neg_one_HNegOneπ`); it is the wro
 def kerNormTransfer (T : LayerRestriction small big) (F : Formation G) :
     LinearMap.ker (big.rep F).ρ.norm →ₗ[ℤ] LinearMap.ker (small.rep F).ρ.norm :=
   (TauCeti.TateCohomology.mapKerNorm
-      (Representation.IsIntertwiningMap.symm (T.isIntertwiningMap_repIso_range F))).comp
+      (Representation.IsIntertwiningMap.symm (T.isIntertwiningMap_repIso_range F)).toRes).comp
     (Representation.relTransferKerNorm (big.rep F).ρ T.galHom.range)
 
 -- `dsimp% only` on the left-hand side: see the implementation notes of `Formation/Basic.lean`.
@@ -259,7 +261,7 @@ theorem kerNormTransfer_apply (T : LayerRestriction small big) (F : Formation G)
     (dsimp% only (T.kerNormTransfer F x : F.level small.top)) =
       (T.repIso F).inv.hom (Representation.relTransfer (big.rep F).ρ T.galHom.range x) := by
   rw [kerNormTransfer, LinearMap.comp_apply, TauCeti.TateCohomology.mapKerNorm_apply_coe,
-    Representation.coe_relTransferKerNorm]
+    IsIntertwiningMap.toRes_hom_toLinearMap, Representation.coe_relTransferKerNorm]
   -- The linear part of `IsIntertwiningMap.symm (T.isIntertwiningMap_repIso_range F)` is
   -- `(T.repIso F).inv.hom` by definition of `Representation.equivOfIso`.
   rfl
@@ -357,17 +359,24 @@ private theorem tateRes_negSucc_succ_trans (T : LayerRestriction a b) (T' : Laye
   refine congrArg (_ ≫ ·) ((Iso.eq_inv_comp _).2 ?_)
   -- ...and compatible with the identification of the middle Galois group with its image.
   simp only [tateRangeIso_hom, TauCeti.TateCohomology.map_comp_negSuccRes_assoc (b.rep F)
-    (MonoidHom.ofInjective T'.galHom_injective) (isIntertwiningMap_repIso_range T' F)
+    (MonoidHom.ofInjective T'.galHom_injective) (isIntertwiningMap_repIso_range T' F).toRes
     (galHom_range_map_ofInjective T T') (n + 1)]
   refine congrArg (_ ≫ ·) ?_
   -- It remains to compose the identifications of Galois groups and coefficients along the tower.
-  rw [TauCeti.TateCohomology.map_comp_assoc, Iso.comp_inv_eq, Iso.eq_inv_comp]
+  rw [← Category.assoc, ← TateCohomology.map_comp, Iso.comp_inv_eq, Iso.eq_inv_comp]
   -- `rw [tateRangeIso_hom]` would be far slower here than `simp only`.
-  simp only [tateRangeIso_hom, TauCeti.TateCohomology.map_comp]
-  refine TauCeti.TateCohomology.map_congr (MulEquiv.ext fun γ ↦ Subtype.ext ?_)
-    (LinearMap.ext fun x ↦ Subtype.ext ?_) _
+  simp only [tateRangeIso_hom, ← TateCohomology.map_comp]
+  refine TateCohomology.map_congr (MulEquiv.ext fun γ ↦ Subtype.ext ?_) ?_ _
   · simp [TauCeti.Subgroup.coe_congrOfMapEq_apply, MonoidHom.ofInjective_apply, galHom_trans T T']
-  · exact (T'.repIso_hom_apply_coe F _).trans
+  · -- The composite acts as the composite of the linear parts of its factors.
+    -- The middle objects of the composite are restrictions along `↑e` and along `e.toMonoidHom`,
+    -- equal only up to unfolding, so `erw` is needed to split the composite.
+    erw [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_comp_toLinearMap,
+      Rep.resMap_hom_toLinearMap, Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap]
+    simp only [Rep.resMap_hom_toLinearMap, IsIntertwiningMap.toRes_hom_toLinearMap,
+      LinearMap.id_comp]
+    refine LinearMap.ext fun x ↦ Subtype.ext ?_
+    exact (T'.repIso_hom_apply_coe F _).trans
       ((T.repIso_hom_apply_coe F x).trans ((T.trans T').repIso_hom_apply_coe F x).symm)
 
 /-- **Tate restriction is functorial along a tower, in every integer degree**, as an identity of

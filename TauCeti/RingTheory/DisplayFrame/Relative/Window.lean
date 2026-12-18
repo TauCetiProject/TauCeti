@@ -45,6 +45,8 @@ the formal multiplicative group.
 
 * `TauCeti.RelativeDisplayFrame.Window.frobenius_eq_constant_smul`: `F x = θ • F₁ x` for `x ∈ Q`.
 * `TauCeti.RelativeDisplayFrame.Window.ext`: a window is determined by `Q` and `F₁`.
+* `TauCeti.RelativeDisplayFrame.Window.linearMap_ext_divFrobenius`: a linear map out of `P` is
+  determined by its values on the image of `F₁`.
 * `TauCeti.RelativeDisplayFrame.Window.Hom.map_frobenius`: homomorphisms of windows commute with
   the Frobenius.
 
@@ -130,6 +132,12 @@ theorem ext {W W' : F.Window P} (hQ : W.submodule = W'.submodule)
       hQd.some.smul_top_le (Submodule.smul_mem_smul a.property Submodule.mem_top)
     rw [← hFr a x hx, ← hFr' a x hx]
   rfl
+
+/-- Linear maps out of `P` agreeing on the image of the divided Frobenius are equal, since this
+image generates `P`. -/
+theorem linearMap_ext_divFrobenius {M : Type*} [AddCommMonoid M] [Module S M] {g g' : P →ₗ[S] M}
+    (h : ∀ x, g (W.divFrobenius x) = g' (W.divFrobenius x)) : g = g' :=
+  LinearMap.ext_on_range W.span_range_divFrobenius h
 
 /-- A *homomorphism of windows* `(P, Q, F, F₁) → (P', Q', F', F₁')`: an `S`-linear map `g : P → P'`
 with `g Q ⊆ Q'` and `F₁' ∘ g = g ∘ F₁` on `Q`. It then commutes with the Frobenius

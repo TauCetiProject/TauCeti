@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Manifold
 public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import Mathlib.Analysis.Complex.CoveringMap
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.Topology.Homeomorph.Quotient
 

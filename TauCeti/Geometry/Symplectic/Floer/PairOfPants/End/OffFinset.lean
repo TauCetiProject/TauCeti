@@ -48,6 +48,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart`: structures uniformly tame on compact
   subsets of `S` and cylindrical on an end have uniformly tame end structures.
+* `contDiffOn_and_tames_and_periodic_of_endChart_add`: structures `C³` and tamed over a set
+  containing one circle of a translated end, and cylindrical on it, have `C³`, tamed, one-periodic
+  end structures.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`: a finite-energy Floer
   solution on `S` minus a finite set breaks off an orbit at each end.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation`: a
@@ -226,6 +229,31 @@ theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart (hω : ω.IsNondeg
   refine ⟨c, hc, fun t x v ↦ ?_⟩
   rw [← hJe _ t x (le_max_left T₀ 0)]
   exact h _ ⟨t, rfl⟩ x v
+
+omit [FiniteDimensional ℝ F] in
+/-- **The end structures of structures cylindrical on a translated end.** Let `J(z, x)` be
+structures on the tangent spaces of `M` which are `C³` in the charts of `M` over a set
+`D₀ ⊆ ℝ × ℝ` and tamed by `ω` on `D₀`. If beyond `T₀` on the end `q` translated by `o` they are end
+structures `J_q(t, x)`, and the circle of that end at some height `s₀ ≥ T₀` lies in `D₀`, then the
+end structures are those of that circle. So they are `C³` in the charts of `M`, both as a family
+over the line and read as a family over the strip, they are tamed by `ω`, and they have period
+one. -/
+theorem contDiffOn_and_tames_and_periodic_of_endChart_add (hω : ω.IsNondegenerate)
+    {D₀ : Set (ℝ × ℝ)} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J) (D₀ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ D₀, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (q : Puncture) (o : ℝ × ℝ) {s₀ : ℝ} (hs₀ : T₀ ≤ s₀)
+    (hD₀ : ∀ t, endChart q (q.endSign * s₀, t) + o ∈ D₀)
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) :
+    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
+      (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
+  have hJs (α : M) := contDiffOn_almostComplexInChartAt_of_endChart_add hJ q o hs₀ hD₀ hJe α
+  refine ⟨hJs, contDiffOn_almostComplexInChartAt_of_snd (J := fun z ↦ Jq z.2) (a := 0) hJs,
+    fun t x ↦ hJe s₀ t x hs₀ ▸ hJt _ (hD₀ t) x, fun t ↦ funext fun x ↦ ?_⟩
+  rw [← hJe s₀ (t + 1) x hs₀, ← hJe s₀ t x hs₀, endChart_add_one]
 
 /-- **A finite-energy Floer solution off finitely many points breaks off an orbit at each end.** Let
 `ω` be a nondegenerate two-form on a manifold `M`, let `K` be equal to `H_q(t) dt` beyond `T₀` on

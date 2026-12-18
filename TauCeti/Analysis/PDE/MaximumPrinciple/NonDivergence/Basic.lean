@@ -817,7 +817,7 @@ private theorem sum_mul_fderiv_fderiv_add_fderiv_sub_mul_const_sub_smul_exp_inne
     mul_exp_le_sum_mul_fderiv_fderiv_add_fderiv_exp_inner hlam hA he hb y
   have hcg : 0 ≤ c * g y := mul_nonneg hc hgy
   rw [hgdef, sum_mul_fderiv_fderiv_add_fderiv_add_smul contDiffAt_const hwcd.contDiffAt]
-  simp only [fderiv_fun_const, fderiv_zero, Pi.zero_apply, _root_.zero_apply, mul_zero,
+  simp only [fderiv_fun_const, _root_.zero_apply, mul_zero,
     Finset.sum_const_zero, zero_add, neg_mul]
   -- `r L w ≥ α λ (r w) ≥ α λ (F / λ) = α F ≥ F`.
   have h1 : r * (α * lam * w y) = α * lam * (r * w y) := by ring

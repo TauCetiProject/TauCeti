@@ -68,7 +68,8 @@ theorem isLocalDiffeomorph_val {n : ℕ∞ω} :
 theorem mvfderiv_val (u : Rˣ) :
     mvfderiv 𝓘(𝕜, R) (val : Rˣ → R) u = ContinuousLinearMap.id 𝕜 R := by
   ext v
-  rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_extChartAt (𝕜 := 𝕜) u, mfderiv_extChartAt_self]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, ← coe_extChartAt (𝕜 := 𝕜) u, mfderiv_extChartAt_self]
   exact ContinuousLinearMap.id_apply v
 
 /-- The units inclusion has the identity as derivative at every unit. -/
@@ -77,7 +78,7 @@ theorem hasMFDerivAt_val (u : Rˣ) :
   refine ((contMDiff_val (n := 1)).mdifferentiableAt one_ne_zero (x := u)).hasMFDerivAt
     |>.congr_mfderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   -- The tangent space `TangentSpace 𝓘(𝕜, R) u` is `R`, so both sides are `v`.
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_val]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, mvfderiv_val]
   rfl
 
 /-- The derivative of the units inclusion is invertible at every unit. -/
