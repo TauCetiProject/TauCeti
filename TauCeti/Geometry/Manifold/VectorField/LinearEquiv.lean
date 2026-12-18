@@ -88,10 +88,8 @@ theorem vectorFieldChartDerivative_transContinuousLinearEquiv (e : E ≃L[𝕜] 
   have key (f : E → E) (x : E) :
       ((fderiv 𝕜 (e ∘ f ∘ e.symm) (e x) : F →L[𝕜] F) : F →ₗ[𝕜] F) =
         (e : E →ₗ[𝕜] F) ∘ₗ (fderiv 𝕜 f x : E →ₗ[𝕜] E) ∘ₗ (e.symm : F →ₗ[𝕜] E) := by
-    rw [e.comp_fderiv, e.symm.comp_right_fderiv, e.symm_apply_apply,
-      ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
-      ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-      ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
+    rw [e.comp_fderiv, e.symm.comp_right_fderiv, e.symm_apply_apply]
+    simp
   rw [h, I.coe_extChartAt_transContinuousLinearEquiv, Function.comp_apply,
     vectorFieldChartDerivative_def]
   exact key _ _
