@@ -51,6 +51,12 @@ def orderedFrameRightAction [AddCommMonoid R] [Mul R] {n : ℕ} {X : Type*}
 def orderedProductSolutions [Mul R] {X : Type*} (f g : Fin 2 → X → R) : Fin 4 → X → R :=
   ![f 0 * g 0, f 1 * g 0, f 0 * g 1, f 1 * g 1]
 
+/-- Equal factor functions give identical mixed scalar products in the fixed ordering. -/
+theorem orderedProductSolutions_self_mixed {X : Type*} (f : Fin 2 → X → ℂ) :
+    orderedProductSolutions f f 1 = orderedProductSolutions f f 2 := by
+  funext x
+  simp [orderedProductSolutions, mul_comm]
+
 /-- The actual four product functions transform by the tensor matrix whenever the two supplied
 rank-two frames transform on the right.  This is the function-level continuation action, not merely
 the abstract matrix monoid homomorphism. -/
@@ -113,6 +119,50 @@ variable (k l : ℂ) (f g : Fin 2 → ℍ → ℂ) (a₁ a₀ b₁ b₀ da₁ da
       Derivative.serreDerivative l (g 0) z, Derivative.serreDerivative l (g 1) z])
     (hFdet : (F (UpperHalfPlane.ofComplex z₀)).det ≠ 0)
     (hGdet : (G (UpperHalfPlane.ofComplex z₀)).det ≠ 0)
+
+/-- Invertible factor frames preserve the three-dimensional equal-equation observation. -/
+theorem rank_cyclicMatrix_mul_tensorJetFrame_equal_factors (a₁ a₀ da₁ da₀ : ℂ)
+    (F G : Matrix (Fin 2) (Fin 2) ℂ) (hF : F.det ≠ 0) (hG : G.det ≠ 0) :
+    (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F G).rank = 3 := by
+  rw [Matrix.rank_mul_eq_left_of_det_ne_zero]
+  · exact cyclicMatrix_equal_factors_rank_three _ _ _ _
+  · rw [det_tensorJetFrame]
+    exact mul_ne_zero (pow_ne_zero _ hF) (pow_ne_zero _ hG)
+
+/-- The actual equal-factor product-jet frame has identical mixed columns. -/
+theorem cyclicMatrix_tensorJetFrame_self_mixed_columns (a₁ a₀ da₁ da₀ : ℂ)
+    (F : Matrix (Fin 2) (Fin 2) ℂ) :
+    (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F).col 1 =
+      (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F).col 2 := by
+  ext i
+  fin_cases i <;>
+    (simp [cyclicMatrix, cyclicRowZero, cyclicRowOne, cyclicRowTwo, cyclicRowThree,
+      tensorJetFrame, Matrix.col]; ring)
+
+/-- Three actual product-jet columns span the image of every equal-factor observation. -/
+theorem range_cyclicMatrix_tensorJetFrame_equal_factors (a₁ a₀ da₁ da₀ : ℂ)
+    (F : Matrix (Fin 2) (Fin 2) ℂ) :
+    LinearMap.range (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F).mulVecLin =
+      Submodule.span ℂ {
+        (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F).col 0,
+        (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F).col 1,
+        (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F).col 3} := by
+  let M := cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ * tensorJetFrame F F
+  have hc : M.col 1 = M.col 2 :=
+    cyclicMatrix_tensorJetFrame_self_mixed_columns a₁ a₀ da₁ da₀ F
+  have hs : Set.range M.col = {M.col 0, M.col 1, M.col 3} := by
+    ext v
+    constructor
+    · rintro ⟨i, rfl⟩
+      fin_cases i <;> simp [← hc]
+    · intro hv
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
+      rcases hv with hv | hv | hv
+      · exact ⟨0, hv.symm⟩
+      · exact ⟨1, hv.symm⟩
+      · exact ⟨3, hv.symm⟩
+  rw [Matrix.range_mulVecLin]
+  exact congrArg (Submodule.span ℂ) hs
 
 include k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ F
     G hf hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ in

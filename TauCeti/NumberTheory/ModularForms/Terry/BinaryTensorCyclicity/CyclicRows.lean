@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
@@ -810,5 +811,39 @@ theorem cyclicMatrix_self_col_one_eq_col_two [CommRing R] (a₁ a₀ da₁ da₀
     simp [cyclicMatrix, Matrix.of_apply, cyclicRowZero, cyclicRowOne,
       cyclicRowTwo, cyclicRowThree]
   ring
+
+/-- The three distinct columns in the equal-factor tensor convention. -/
+@[expose] def symmetricTensorColumnIndex : Fin 3 → Fin 4 := ![0, 1, 3]
+
+/-- Symmetric product coordinates add the two mixed tensor coordinates. -/
+@[expose] def symmetricTensorProjection : Matrix (Fin 3) (Fin 4) ℂ :=
+  !![1, 0, 0, 0; 0, 1, 1, 0; 0, 0, 0, 1]
+
+/-- Equal-factor cyclic observations factor through three symmetric coordinates. -/
+theorem cyclicMatrix_equal_factors_factorization (a₁ a₀ da₁ da₀ : ℂ) :
+    cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀ =
+      (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀).submatrix id symmetricTensorColumnIndex *
+        symmetricTensorProjection := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [symmetricTensorColumnIndex, symmetricTensorProjection, Matrix.mul_apply,
+      Fin.sum_univ_three, cyclicMatrix, cyclicRowZero, cyclicRowOne, cyclicRowTwo,
+      cyclicRowThree]; ring
+
+/-- Equal equations have exactly three cyclic observations for all complex coefficients. -/
+theorem cyclicMatrix_equal_factors_rank_three (a₁ a₀ da₁ da₀ : ℂ) :
+    (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀).rank = 3 := by
+  have hu : (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀).rank ≤ 3 := by
+    conv_lhs => rw [cyclicMatrix_equal_factors_factorization]
+    exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_le_width _)
+  apply le_antisymm hu
+  have hd : ((cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀).submatrix
+      (fun i : Fin 3 ↦ i.castSucc) symmetricTensorColumnIndex).det ≠ 0 := by
+    simp [symmetricTensorColumnIndex, Matrix.det_fin_three, cyclicMatrix,
+      cyclicRowZero, cyclicRowOne, cyclicRowTwo]
+  have hr := Matrix.rank_of_det_ne_zero hd
+  have hm := Matrix.rank_submatrix_le (cyclicMatrix a₁ a₀ a₁ a₀ da₁ da₀ da₁ da₀)
+    (fun i : Fin 3 ↦ i.castSucc) symmetricTensorColumnIndex
+  simpa [hr] using hm
 
 end TauCeti.BinaryTensorCyclicity
