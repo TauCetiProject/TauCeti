@@ -155,10 +155,7 @@ theorem rieszSymbol_one_pow_of_odd {k : ℕ} (hk : Odd k) (t : ℝ) :
   rw [show (2 * j + 1) / 2 = j by omega, pow_succ, pow_mul, sq, rieszSymbol_mul_rieszSymbol]
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  · congr 2
-    have h1 : ⟪t, (1 : ℝ)⟫ = t := by simp
-    rw [hessianSymbol_apply, h1, Real.norm_eq_abs, sq_abs, ← sq, div_self (pow_ne_zero 2 ht),
-      Complex.ofReal_one]
+  · simp [hessianSymbol_apply, ← sq, ht]
 
 /-- For an orthonormal basis `eⱼ`, the squares of the symbols `-i ξⱼ / ‖ξ‖` sum to `-1` away
 from the origin. -/

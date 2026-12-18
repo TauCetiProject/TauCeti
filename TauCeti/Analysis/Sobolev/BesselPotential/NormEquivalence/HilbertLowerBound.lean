@@ -100,9 +100,11 @@ private theorem exists_schwartzMap_iteratedLineDerivOp_eq (v : V) (k : ℕ) (s :
       (fun ξ : V ↦ (((1 + ‖ξ‖ ^ 2) ^ (-(k : ℝ) / 2) : ℝ) : ℂ)) (𝓕⁻ s))
     have hF (ξ : V) : 𝓕 ψ ξ =
         ((-(2 * Real.pi) : ℂ) ^ k * NNReal.regularizedRieszSymbol 1 v ξ ^ k) • s ξ := by
-      rw [fourier_iteratedLineDerivOp_apply, fourier_fourierMultiplierCLM_apply (by fun_prop),
-        fourier_fourierInv_eq, smul_smul, Finset.prod_const, Finset.card_univ,
-        Fintype.card_fin, two_pi_I_inner_pow_mul_one_add_norm_sq_rpow]
+      simp only [ψ, fourier_iteratedLineDerivOp_apply,
+        fourier_fourierMultiplierCLM_apply (by fun_prop : Function.HasTemperateGrowth
+          fun ξ : V ↦ (((1 + ‖ξ‖ ^ 2) ^ (-(k : ℝ) / 2) : ℝ) : ℂ)),
+        fourier_fourierInv_eq, smul_smul, Finset.prod_const, Finset.card_fin,
+        two_pi_I_inner_pow_mul_one_add_norm_sq_rpow]
     have hinv : 𝓕⁻ (𝓕 ψ) = ψ := fourierInv_fourier_eq ψ
     rw [← hinv, fourierInv_coe, ← Real.fourierInv_const_smul]
     congr 1
@@ -144,14 +146,12 @@ theorem fourierMultiplierBound_regularizedRieszSymbol_pow_of_eLpNorm_iteratedLin
   have hH : ‖toBesselPotentialSpaceCLM (k : ℝ) p φ‖ₑ = eLpNorm (𝓕⁻ (s : V → X)) p volume := by
     rw [eNorm_eq_iff_norm_eq.2 (BesselPotentialSpace.norm_toLp_eq _).symm, Lp.eNorm_def,
       eLpNorm_congr_ae (coeFn_toLp_toBesselPotentialSpaceCLM φ), hJ]
-  have h2π : ‖(2 * Real.pi : ℂ)‖₊ = 2 * NNReal.pi := by
-    ext
-    simp
-  rw [hH, eNorm_pow, eNorm_neg, eNorm_eq_nnNorm, h2π, ← ENNReal.coe_pow] at hφ
+  have h2π : ‖(-(2 * Real.pi) : ℂ) ^ k‖ₑ = ((2 * NNReal.pi) ^ k : ℝ≥0) := by
+    simp [eNorm_eq_nnNorm, ← NNReal.coe_real_pi]
+  rw [hH, h2π] at hφ
   simp only [m, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply]
-  rw [← ENNReal.mul_le_mul_iff_right (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top, ← mul_assoc,
-    ← ENNReal.coe_mul, mul_div_cancel₀ _ hc]
-  exact hφ
+  refine (ENNReal.mul_le_mul_iff_right (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top).1 ?_
+  rwa [← mul_assoc, ← ENNReal.coe_mul, mul_div_cancel₀ _ hc]
 
 /-- **Sobolev estimates force a Hilbert transform bound.** Let `1 ≤ p < ∞`, let `v` be a unit
 vector and `k` odd. If `‖∂_v^k φ‖_p ≤ A ‖φ‖_{H^{k,p}}` for every Schwartz function `φ : V → X`,

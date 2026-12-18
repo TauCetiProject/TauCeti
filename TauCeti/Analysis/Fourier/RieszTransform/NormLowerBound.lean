@@ -180,8 +180,7 @@ theorem FourierMultiplierBound.directionalHilbert_of_riesz_pow (hp : p ≠ 0) {v
   have h' := (h.directionalHilbert_pow_of_riesz_pow hp hv k).smul ((-1 : ℂ) ^ (k / 2))
   rw [hc, one_mul] at h'
   refine h'.congr (.of_forall fun ξ ↦ ?_)
-  rw [Pi.smul_apply, smul_smul, rieszSymbol_one_pow_of_odd hk, ← mul_assoc, ← pow_add,
-    ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+  simp [smul_smul, rieszSymbol_one_pow_of_odd hk, ← mul_assoc, ← mul_pow]
 
 /-- The directional Hilbert multiplier norm is no larger than the Riesz multiplier norm
 in the same unit direction, allowing infinite norms. -/
