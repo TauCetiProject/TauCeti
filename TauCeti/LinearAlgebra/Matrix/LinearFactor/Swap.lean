@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Solution
-import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -87,6 +85,12 @@ noncomputable def factorSwap (X Y : Matrix n n K) : Matrix n n K × Matrix n n K
 theorem factorSwap_def (X Y : Matrix n n K) :
     factorSwap X Y = (X + (sylvesterSol Y X)⁻¹, Y - (sylvesterSol Y X)⁻¹) := by rfl
 
+@[simp] theorem factorSwap_fst (X Y : Matrix n n K) :
+    (factorSwap X Y).1 = X + (sylvesterSol Y X)⁻¹ := (rfl)
+
+@[simp] theorem factorSwap_snd (X Y : Matrix n n K) :
+    (factorSwap X Y).2 = Y - (sylvesterSol Y X)⁻¹ := (rfl)
+
 private noncomputable def swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) : (Matrix n n K)ˣ :=
   nonsingInvUnit (sylvesterSol Y X) (isUnit_iff_ne_zero.2 h.det_sylvesterSol_ne_zero)
 
@@ -106,20 +110,20 @@ private theorem swapUnit_spec {X Y : Matrix n n K} (h : CanSwap X Y) :
 theorem charmatrix_mul_charmatrix_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
     X.charmatrix * Y.charmatrix =
       (factorSwap X Y).1.charmatrix * (factorSwap X Y).2.charmatrix := by
-  simpa only [factorSwap_def, coe_swapUnit_inv] using
+  simpa only [factorSwap_fst, factorSwap_snd, coe_swapUnit_inv] using
     charmatrix_mul_charmatrix_eq_add_inv (swapUnit_spec h)
 
 /-- Under `CanSwap X Y`, the first output of `factorSwap X Y` has the characteristic polynomial
 of `Y`. -/
 theorem charpoly_factorSwap_fst {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).1.charpoly = Y.charpoly := by
-  simpa only [factorSwap_def, coe_swapUnit_inv] using charpoly_add_inv (swapUnit_spec h)
+  simpa only [factorSwap_fst, coe_swapUnit_inv] using charpoly_add_inv (swapUnit_spec h)
 
 /-- Under `CanSwap X Y`, the second output of `factorSwap X Y` has the characteristic polynomial
 of `X`. -/
 theorem charpoly_factorSwap_snd {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).2.charpoly = X.charpoly := by
-  simpa only [factorSwap_def, coe_swapUnit_inv] using charpoly_sub_inv (swapUnit_spec h)
+  simpa only [factorSwap_snd, coe_swapUnit_inv] using charpoly_sub_inv (swapUnit_spec h)
 
 /-- With disjoint spectra, a second factor with the prescribed characteristic polynomial
 determines the whole reordered pair. -/
@@ -143,14 +147,14 @@ theorem factorSwap_eq_iff {X Y S T : Matrix n n K} (h : CanSwap X Y)
 `Λ = sylvesterSol Y X`. -/
 theorem factorSwap_fst_eq_conj {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).1 = (sylvesterSol Y X)⁻¹ * Y * sylvesterSol Y X := by
-  simpa only [factorSwap_def, coe_swapUnit, coe_swapUnit_inv] using
+  simpa only [factorSwap_fst, coe_swapUnit, coe_swapUnit_inv] using
     ((swapUnit h).inv_mul_mul_eq_add_inv (swapUnit_spec h)).symm
 
 /-- Under `CanSwap X Y`, the second output of `factorSwap X Y` equals `Λ * X * Λ⁻¹` for
 `Λ = sylvesterSol Y X`. -/
 theorem factorSwap_snd_eq_conj {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).2 = sylvesterSol Y X * X * (sylvesterSol Y X)⁻¹ := by
-  simpa only [factorSwap_def, coe_swapUnit, coe_swapUnit_inv] using
+  simpa only [factorSwap_snd, coe_swapUnit, coe_swapUnit_inv] using
     ((swapUnit h).mul_mul_inv_eq_sub_inv (swapUnit_spec h)).symm
 
 private theorem sylvesterDet_factorSwap_ne_zero {X Y : Matrix n n K} (h : CanSwap X Y) :
@@ -166,7 +170,7 @@ Sylvester solution. -/
 theorem sylvesterSol_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
     sylvesterSol (factorSwap X Y).2 (factorSwap X Y).1 = -sylvesterSol Y X :=
   (eq_sylvesterSol_of_mul_sub_mul_eq (sylvesterDet_factorSwap_ne_zero h) (by
-    simpa only [factorSwap_def, Units.val_neg, coe_swapUnit, coe_swapUnit_inv] using
+    simpa only [factorSwap_fst, factorSwap_snd, Units.val_neg, coe_swapUnit, coe_swapUnit_inv] using
       (swapUnit h).mul_neg_sub_neg_mul_eq_one (swapUnit_spec h))).symm
 
 /-- `CanSwap` is preserved by `factorSwap`, allowing the inverse swap to be applied. -/
@@ -183,7 +187,7 @@ theorem factorSwap_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
     rw [sylvesterSol_factorSwap h, ← neg_one_smul K (sylvesterSol Y X), nonsing_inv_smul,
       inv_neg, inv_one, neg_one_smul]
   rw [factorSwap_def, hsol]
-  simp [factorSwap_def]
+  simp
 
 /-- Simultaneous conjugation preserves and reflects membership in the swap domain. -/
 theorem canSwap_conj_iff (G : (Matrix n n K)ˣ) (X Y : Matrix n n K) :
@@ -207,7 +211,7 @@ theorem factorSwap_conj (G : (Matrix n n K)ˣ) (X Y : Matrix n n K) :
   have hinv : ((G : Matrix n n K) * sylvesterSol Y X * (↑G⁻¹ : Matrix n n K))⁻¹ =
       (G : Matrix n n K) * (sylvesterSol Y X)⁻¹ * (↑G⁻¹ : Matrix n n K) := by
     rw [mul_inv_rev, mul_inv_rev, ← coe_units_inv G⁻¹, inv_inv, ← coe_units_inv G, mul_assoc]
-  dsimp [factorSwap]; rw [sylvesterSol_conj G Y X, hinv]
+  rw [factorSwap_def, sylvesterSol_conj G Y X, hinv]
   exact Prod.ext (by simp [mul_add, add_mul, mul_assoc]) (by simp [mul_sub, sub_mul, mul_assoc])
 
 section Blocks
@@ -238,7 +242,7 @@ theorem factorSwap_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m
     simpa using inv_fromBlocks_zero₂₁_of_isUnit_iff
       (sylvesterSol Y₁ X₁) 0 (sylvesterSol Y₂ X₂) (iff_of_true hu₁ hu₂)
   refine Prod.ext ?_ ?_ <;> (ext (i | i) (j | j) <;>
-    simp [factorSwap, sylvesterSol_fromBlocks h.sylvesterDet_ne_zero, hinv])
+    simp [sylvesterSol_fromBlocks h.sylvesterDet_ne_zero, hinv])
 end Blocks
 
 section Diagonal
@@ -258,7 +262,7 @@ theorem factorSwap_diagonal {a b : n → K} (h : ∀ i j, a i ≠ b j) :
     rw [inv_diagonal_of_ne_zero fun i ↦ inv_ne_zero (sub_ne_zero.2 (h i i).symm)]
     ext i; simp [Pi.inv_def]
   refine Prod.ext ?_ ?_ <;> (ext i j; by_cases hij : i = j <;>
-    simp [factorSwap, sylvesterSol_diagonal h, hinv, hij, diagonal_apply_ne])
+    simp [sylvesterSol_diagonal h, hinv, hij, diagonal_apply_ne])
 
 end Diagonal
 end Field

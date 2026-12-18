@@ -10,13 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -123,9 +119,16 @@ theorem mul_sylvesterAdj_sub_sylvesterAdj_mul (Y X : Matrix n n R) :
     Function.uncurry_curry, sylvesterDet] using
     mulVec_cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))
 
+/-- On square matrices the Sylvester map is the difference of the two regular actions. -/
+theorem sylvesterMap_eq_mulLeft_sub_mulRight (Y X : Matrix n n R) :
+    sylvesterMap Y X = LinearMap.mulLeft R Y - LinearMap.mulRight R X := by
+  ext
+  rfl
+
 /-- The Kronecker determinant is the determinant of the Sylvester operator. -/
 theorem sylvesterDet_eq_det (Y X : Matrix n n R) :
-    sylvesterDet Y X = LinearMap.det (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
+    sylvesterDet Y X = LinearMap.det (sylvesterMap Y X) := by
+  rw [sylvesterMap_eq_mulLeft_sub_mulRight]
   have hY := toMatrix_stdBasis_mulLeft_comp_mulRight Y 1
   have hX := toMatrix_stdBasis_mulLeft_comp_mulRight 1 X
   simp only [LinearMap.mulLeft_one, LinearMap.mulRight_one,
@@ -138,7 +141,8 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
     sylvesterDet ((P : Matrix n n R) * Y * (↑P⁻¹ : Matrix n n R))
       ((Q : Matrix n n R) * X * (↑Q⁻¹ : Matrix n n R)) = sylvesterDet Y X := by
   let L := (P.mulLeftLinearEquiv R (Matrix n n R)).trans (Q⁻¹.mulRightLinearEquiv R)
-  rw [sylvesterDet_eq_det, sylvesterDet_eq_det, ← LinearMap.det_conj
+  rw [sylvesterDet_eq_det, sylvesterDet_eq_det, sylvesterMap_eq_mulLeft_sub_mulRight,
+    sylvesterMap_eq_mulLeft_sub_mulRight, ← LinearMap.det_conj
     (LinearMap.mulLeft R Y - LinearMap.mulRight R X) L]
   congr 1
   ext A i j
@@ -149,7 +153,7 @@ theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
 /-- The Sylvester determinant is a unit exactly when the Sylvester operator is invertible. -/
 theorem isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight (Y X : Matrix n n R) :
     IsUnit (sylvesterDet Y X) ↔ IsUnit (LinearMap.mulLeft R Y - LinearMap.mulRight R X) := by
-  rw [sylvesterDet_eq_det, LinearMap.isUnit_iff_isUnit_det]
+  rw [sylvesterDet_eq_det, sylvesterMap_eq_mulLeft_sub_mulRight, LinearMap.isUnit_iff_isUnit_det]
 
 /-- Coprime characteristic polynomials make the Sylvester determinant a unit. -/
 theorem isUnit_sylvesterDet_of_isCoprime {X Y : Matrix n n R}
@@ -167,13 +171,32 @@ theorem sylvesterDet_eq_neg_one_pow_mul (X Y : Matrix n n R) :
   rw [sylvesterDet, hmat, det_neg, det_submatrix_equiv_self (Equiv.prodComm n n), det_transpose,
     sylvesterDet]
 
+/-- The Sylvester determinant of a diagonal pair is the product of all cross differences
+of diagonal entries. -/
+@[simp]
+theorem sylvesterDet_diagonal (b a : n → R) :
+    sylvesterDet (diagonal b) (diagonal a) = ∏ p : n × n, (b p.1 - a p.2) := by
+  have hmat : sylvesterOpMatrix (diagonal b) (diagonal a) =
+      diagonal fun p : n × n ↦ b p.1 - a p.2 := by
+    simp [sylvesterOpMatrix, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal,
+      ← diagonal_sub]
+  rw [sylvesterDet, hmat, det_diagonal]
+
+/-- The diagonal Sylvester determinant is nonzero exactly for disjoint spectra. -/
+theorem sylvesterDet_diagonal_ne_zero_iff [IsDomain R] {a b : n → R} :
+    sylvesterDet (diagonal b) (diagonal a) ≠ 0 ↔ ∀ i j, a i ≠ b j := by
+  rw [sylvesterDet_diagonal, Finset.prod_ne_zero_iff]
+  exact ⟨fun h i j ↦ (sub_ne_zero.mp (h (j, i) (Finset.mem_univ _))).symm,
+    fun h p _ ↦ sub_ne_zero.mpr (h p.2 p.1).symm⟩
+
 end CommRing
 
 section Field
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
 theorem sylvesterDet_ne_zero_iff_bijective (Y X : Matrix n n K) :
-    sylvesterDet Y X ≠ 0 ↔ Function.Bijective (LinearMap.mulLeft K Y - LinearMap.mulRight K X) := by
+    sylvesterDet Y X ≠ 0 ↔ Function.Bijective (sylvesterMap Y X) := by
+  rw [sylvesterMap_eq_mulLeft_sub_mulRight]
   rw [← isUnit_iff_ne_zero, isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight,
     Module.End.isUnit_iff]
 
@@ -267,23 +290,6 @@ theorem sylvesterSol_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m
 end Blocks
 
 section Diagonal
-
-/-- The Sylvester determinant of a diagonal pair is the product of all cross differences
-of diagonal entries. -/
-theorem sylvesterDet_diagonal (b a : n → K) :
-    sylvesterDet (diagonal b) (diagonal a) = ∏ p : n × n, (b p.1 - a p.2) := by
-  have hmat : sylvesterOpMatrix (diagonal b) (diagonal a) =
-      diagonal fun p : n × n ↦ b p.1 - a p.2 := by
-    simp [sylvesterOpMatrix, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal,
-      ← diagonal_sub]
-  rw [sylvesterDet, hmat, det_diagonal]
-
-/-- The diagonal Sylvester determinant is nonzero exactly for disjoint spectra. -/
-theorem sylvesterDet_diagonal_ne_zero_iff {a b : n → K} :
-    sylvesterDet (diagonal b) (diagonal a) ≠ 0 ↔ ∀ i j, a i ≠ b j := by
-  rw [sylvesterDet_diagonal, Finset.prod_ne_zero_iff]
-  exact ⟨fun h i j ↦ (sub_ne_zero.mp (h (j, i) (Finset.mem_univ _))).symm,
-    fun h p _ ↦ sub_ne_zero.mpr (h p.2 p.1).symm⟩
 
 /-- For a diagonal pair with disjoint spectra, the Sylvester solution has diagonal entries
 given by the reciprocals of the differences at matching indices. -/
