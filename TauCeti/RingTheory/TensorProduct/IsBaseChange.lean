@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Localization.BaseChange
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+public import TauCeti.RingTheory.TensorProduct.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Module.LinearMap.CompHom
 
@@ -46,6 +48,11 @@ in particular, extension preserves injectivity of `f` without requiring its imag
 
 The image of a base change map spans its target over the extended scalars, and for any `R'`-module
 `P` the tensors `p ⊗ f m` generate `P ⊗[R'] M'` additively.
+
+Cancellation across a tensor pushout is natural in the module. The intermediate-base
+linear comparison composes two such cancellations and transports the tensor scalar action.
+Power annihilation of a universal multiplication kernel then descends to membership in
+extended ideals after changing the intermediate base.
 
 ## Main results
 
@@ -476,3 +483,245 @@ theorem eq_liftₛₗ_iff (f : M →ₛₗ[γ] N) (g : M' →ₛₗ[γ'] N) :
 end LiftSemilinear
 
 end IsBaseChange
+
+open TensorProduct
+
+namespace Algebra.TensorProduct
+
+attribute [local instance] rightAlgebra
+
+variable {R₀ R₁ S₀ : Type*} [CommRing R₀] [CommRing R₁] [CommRing S₀] [Algebra R₀ R₁]
+  [Algebra R₀ S₀]
+
+variable (M : Type*) [AddCommGroup M] [Module R₀ M]
+    [Module R₁ M] [IsScalarTower R₀ R₁ M]
+
+/-- Restricting pushout cancellation to the ground ring gives left tensor cancellation. -/
+lemma _root_.Algebra.IsPushout.cancelBaseChange_restrictScalars :
+    (Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) M).restrictScalars R₀ =
+      _root_.TensorProduct.cancelBaseChangeLeft R₀ R₁ S₀ M := by
+  let e := Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) M
+  let e' := _root_.TensorProduct.cancelBaseChangeLeft R₀ R₁ S₀ M
+  have hs : (e.restrictScalars R₀).symm = e'.symm := by
+    apply LinearEquiv.toLinearMap_injective
+    apply _root_.TensorProduct.ext'
+    intro s x
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_symm_apply]
+    rw [Algebra.IsPushout.cancelBaseChange_symm_tmul, right_algebraMap_apply,
+      _root_.TensorProduct.cancelBaseChangeLeft_symm_tmul]
+  exact congrArg LinearEquiv.symm hs
+
+/-- Cancellation across a pushout sends a pure tensor to scalar multiplication. -/
+@[simp]
+lemma _root_.Algebra.IsPushout.cancelBaseChange_tmul_tmul (r : R₁) (s : S₀)
+    (x : M) :
+    Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) M
+      ((r ⊗ₜ[R₀] s) ⊗ₜ[R₁] x) = s ⊗ₜ (r • x) := by
+  rw [← LinearEquiv.restrictScalars_apply R₀, Algebra.IsPushout.cancelBaseChange_restrictScalars,
+    _root_.TensorProduct.cancelBaseChangeLeft_tmul]
+
+/-- Cancellation across a pushout is natural in the module. -/
+lemma _root_.Algebra.IsPushout.cancelBaseChange_lTensor {N' : Type*}
+    [AddCommGroup N'] [Module R₀ N'] [Module R₁ N']
+    [IsScalarTower R₀ R₁ N'] (f : N' →ₗ[R₁] M)
+    (y : (R₁ ⊗[R₀] S₀) ⊗[R₁] N') :
+    Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) M
+      (f.lTensor _ y) =
+      (f.restrictScalars R₀).lTensor S₀
+        (Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) N' y) := by
+  simpa only [← Algebra.IsPushout.cancelBaseChange_restrictScalars,
+    LinearEquiv.restrictScalars_apply] using
+    (_root_.TensorProduct.cancelBaseChangeLeft_lTensor (P := S₀) f y)
+
+end Algebra.TensorProduct
+
+namespace Algebra.TensorProduct
+
+attribute [local instance] rightAlgebra
+
+variable {R₀ R₁ S₀ : Type*} [CommRing R₀] [CommRing R₁] [CommRing S₀] [Algebra R₀ R₁]
+  [Algebra R₀ S₀]
+variable (M : Type*) [AddCommGroup M] [Module R₀ M]
+  [Module R₁ M] [IsScalarTower R₀ R₁ M]
+
+/-- Cancellation intertwines the tensor-product scalar action. -/
+@[simp]
+lemma _root_.Algebra.IsPushout.cancelBaseChange_tmul_smul (r : R₁) (s : S₀)
+    (y : (R₁ ⊗[R₀] S₀) ⊗[R₁] M) :
+    Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) M
+      ((r ⊗ₜ[R₀] s : R₁ ⊗[R₀] S₀) • y) =
+      s • (DistribSMul.toLinearMap R₀ M r).lTensor S₀
+        (Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁ (R₁ ⊗[R₀] S₀) M y) := by
+  have hmul : algebraMap S₀ (R₁ ⊗[R₀] S₀) s * algebraMap R₁ (R₁ ⊗[R₀] S₀) r =
+      r ⊗ₜ[R₀] s := by
+    rw [right_algebraMap_apply, algebraMap_apply, tmul_mul_tmul, one_mul, mul_one,
+      Algebra.algebraMap_self, RingHom.id_apply]
+  rw [← hmul, mul_smul, algebraMap_smul, map_smul, algebraMap_smul]
+  congr 1
+  have h := Algebra.IsPushout.cancelBaseChange_lTensor M (DistribSMul.toLinearMap R₁ M r) y
+  have hscalar : (DistribSMul.toLinearMap R₁ M r).restrictScalars R₀ =
+      DistribSMul.toLinearMap R₀ M r := LinearMap.ext fun _ ↦ rfl
+  rwa [LinearMap.lTensor_smul_action, DistribSMul.toLinearMap_apply, hscalar] at h
+
+variable {A : Type*} [CommRing A] [Algebra R₀ A]
+
+/-- The `S₀`-linear comparison of `(R₁ ⊗[R₀] S₀) ⊗[R₁] M` and
+`(A ⊗[R₀] S₀) ⊗[A] M` through `S₀ ⊗[R₀] M`. The comparison uses only the two
+algebra structures over `R₀` and the corresponding module structures on `M`. -/
+noncomputable def baseChangeTensorEquiv (M : Type*)
+    [AddCommGroup M] [Module R₀ M]
+    [Module R₁ M] [Module A M] [IsScalarTower R₀ R₁
+      M] [IsScalarTower R₀ A M] :
+    (R₁ ⊗[R₀] S₀) ⊗[R₁] M ≃ₗ[S₀] (A ⊗[R₀] S₀) ⊗[A]
+      M :=
+  (Algebra.IsPushout.cancelBaseChange R₀ S₀ R₁
+    (R₁ ⊗[R₀] S₀) M).trans
+      (Algebra.IsPushout.cancelBaseChange R₀ S₀ A
+        (A ⊗[R₀] S₀) M).symm
+
+/-- The intermediate-base comparison on a pure tensor. -/
+@[simp]
+lemma baseChangeTensorEquiv_tmul_tmul (M : Type*) [AddCommGroup M] [Module R₀ M]
+    [Module R₁ M] [Module A M] [IsScalarTower R₀ R₁ M] [IsScalarTower R₀ A M]
+    (r : R₁) (s : S₀) (x : M) :
+    baseChangeTensorEquiv (A := A) M ((r ⊗ₜ[R₀] s) ⊗ₜ[R₁] x) =
+      ((1 : A) ⊗ₜ[R₀] s) ⊗ₜ[A] (r • x) := by
+  simp only [baseChangeTensorEquiv, LinearEquiv.trans_apply,
+    Algebra.IsPushout.cancelBaseChange_tmul_tmul, Algebra.IsPushout.cancelBaseChange_symm_tmul,
+    right_algebraMap_apply]
+
+/-- The inverse intermediate-base comparison on a pure tensor. -/
+@[simp]
+lemma baseChangeTensorEquiv_symm_tmul_tmul (M : Type*) [AddCommGroup M] [Module R₀ M]
+    [Module R₁ M] [Module A M] [IsScalarTower R₀ R₁ M] [IsScalarTower R₀ A M]
+    (a : A) (s : S₀) (x : M) :
+    (baseChangeTensorEquiv (A := A) M).symm ((a ⊗ₜ[R₀] s) ⊗ₜ[A] x) =
+      ((1 : R₁) ⊗ₜ[R₀] s) ⊗ₜ[R₁] (a • x) := by
+  apply (baseChangeTensorEquiv (A := A) M).symm_apply_eq.mpr
+  rw [baseChangeTensorEquiv_tmul_tmul, one_smul]
+  apply (Algebra.IsPushout.cancelBaseChange R₀ S₀ A (A ⊗[R₀] S₀) M).injective
+  simp only [Algebra.IsPushout.cancelBaseChange_tmul_tmul, one_smul]
+
+variable [Algebra R₁ A]
+
+/-- The intermediate-base comparison commutes with tensoring a linear map over the larger
+base and its restriction to the smaller base. -/
+theorem _root_.LinearMap.baseChangeTensorEquiv_lTensor {M N : Type*}
+    [AddCommGroup M] [AddCommGroup N]
+    [Module R₀ M] [Module R₀ N] [Module R₁ M] [Module R₁ N] [Module A M] [Module A N]
+    [IsScalarTower R₀ R₁ M] [IsScalarTower R₀ R₁ N] [IsScalarTower R₀ A M] [IsScalarTower R₀ A N]
+    [IsScalarTower R₁ A M] [IsScalarTower R₁ A N]
+    (f : M →ₗ[A] N) (y : (R₁ ⊗[R₀] S₀) ⊗[R₁] M) :
+    baseChangeTensorEquiv (A := A) N ((f.restrictScalars R₁).lTensor _ y) =
+      f.lTensor _ (baseChangeTensorEquiv (A := A) M y) := by
+  apply (Algebra.IsPushout.cancelBaseChange R₀ S₀ A (A ⊗[R₀] S₀) N).injective
+  simp only [baseChangeTensorEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+    Algebra.IsPushout.cancelBaseChange_lTensor, LinearMap.restrictScalars_trans]
+
+variable [IsScalarTower R₀ R₁ A]
+
+/-- Changing the intermediate base intertwines the two tensor-product scalar actions. -/
+@[simp]
+lemma baseChangeTensorEquiv_smul (M : Type*) [AddCommGroup M]
+    [Module R₀ M]
+    [Module R₁ M] [Module A M] [IsScalarTower R₀ R₁
+      M] [IsScalarTower R₀ A M]
+    [IsScalarTower R₁ A M] (s : R₁ ⊗[R₀] S₀) (y : (R₁ ⊗[R₀]
+      S₀) ⊗[R₁] M) :
+    baseChangeTensorEquiv M (s • y) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A) (AlgHom.id R₀ S₀) s
+        •
+        baseChangeTensorEquiv (A := A) M y := by
+  apply (Algebra.IsPushout.cancelBaseChange R₀ S₀ A
+    (A ⊗[R₀] S₀) M).injective
+  simp only [baseChangeTensorEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply]
+  induction s with
+  | add z y hx hy => simp only [add_smul, map_add, hx, hy]
+  | tmul r s =>
+    rw [Algebra.IsPushout.cancelBaseChange_tmul_smul, Algebra.TensorProduct.map_tmul,
+      Algebra.IsPushout.cancelBaseChange_tmul_smul,
+      LinearEquiv.apply_symm_apply]
+    congr 2
+    ext x
+    simp [IsScalarTower.toAlgHom_apply]
+
+end Algebra.TensorProduct
+
+namespace Algebra.TensorProduct
+
+attribute [local instance] rightAlgebra
+
+/-- If powers of `g` kill the kernel of multiplication by `f` after tensoring with every
+module over `R₁`, the same implication holds for their images modulo each extended ideal
+after changing the intermediate base from `R₁` to `A`. -/
+theorem exists_pow_map_mul_mem_map_of_universal_kernel
+    {R₀ R₁ S₀ : Type*} {A : Type u} [CommRing R₀] [CommRing R₁]
+    [CommRing A] [CommRing S₀] [Algebra R₀ R₁] [Algebra R₀ A]
+    [Algebra R₁ A] [IsScalarTower R₀ R₁ A] [Algebra R₀ S₀]
+    (f g : R₁ ⊗[R₀] S₀)
+    (h : ∀ (N : Type u) [AddCommGroup N] [Module R₁ N]
+      (x : (R₁ ⊗[R₀] S₀) ⊗[R₁] N), f • x = 0 → ∃ n : ℕ, g ^ n • x = 0)
+    (I : Ideal A) (x : A ⊗[R₀] S₀) :
+    let ι := Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A) (AlgHom.id R₀ S₀)
+    ι f * x ∈ I.map (algebraMap A _) → ∃ n : ℕ, (ι g) ^ n * x ∈ I.map (algebraMap A _) := by
+  dsimp only
+  let e := baseChangeTensorEquiv (R₀ := R₀) (A := A) (S₀ := S₀) (R₁ := R₁) (A ⧸ I)
+  set y := e.symm (x ⊗ₜ[A] (1 : A ⧸ I))
+  intro hx
+  have hy : f • y = 0 := by
+    apply e.injective
+    rw [baseChangeTensorEquiv_smul, LinearEquiv.apply_symm_apply, LinearEquiv.map_zero,
+      smul_tmul', smul_eq_mul, Ideal.tmul_one_eq_zero_iff_mem_map]
+    exact hx
+  obtain ⟨n, hn⟩ := h (A ⧸ I) y hy
+  refine ⟨n, (I.tmul_one_eq_zero_iff_mem_map _).mp ?_⟩
+  have hpow := congr(e $hn)
+  rw [baseChangeTensorEquiv_smul, LinearEquiv.apply_symm_apply, LinearEquiv.map_zero, map_pow,
+    smul_tmul', smul_eq_mul] at hpow
+  exact hpow
+
+/-- A containment of scalar kernels is preserved when changing the intermediate base ring. -/
+lemma smul_eq_zero_imp_of_baseChange {R₀ R₁ A S₀ : Type*}
+    [CommRing R₀] [CommRing R₁] [CommRing A] [CommRing S₀]
+    [Algebra R₀ R₁] [Algebra R₀ A] [Algebra R₁ A] [Algebra R₀ S₀] [IsScalarTower R₀ R₁ A]
+    (M : Type*) [AddCommGroup M] [Module R₀ M] [Module R₁ M] [Module A M]
+    [IsScalarTower R₀ R₁ M] [IsScalarTower R₀ A M] [IsScalarTower R₁ A M]
+    (f t : R₁ ⊗[R₀] S₀)
+    (h : ∀ x : (A ⊗[R₀] S₀) ⊗[A] M,
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A)
+        (AlgHom.id R₀ S₀) f • x = 0 →
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom R₀ R₁ A)
+        (AlgHom.id R₀ S₀) t • x = 0) :
+    ∀ x : (R₁ ⊗[R₀] S₀) ⊗[R₁] M,
+      f • x = 0 → t • x = 0 := by
+  intro x hv
+  apply (Algebra.TensorProduct.baseChangeTensorEquiv (A := A) M).injective
+  rw [Algebra.TensorProduct.baseChangeTensorEquiv_smul, LinearEquiv.map_zero]
+  apply h
+  rw [← Algebra.TensorProduct.baseChangeTensorEquiv_smul, hv, LinearEquiv.map_zero]
+
+end Algebra.TensorProduct
+
+/-- A scalar-kernel description over an algebra restricts to each intermediate subalgebra
+through the corresponding map of tensor products. -/
+lemma Subalgebra.ker_algebraMap_eq_comap_comap_tensorProductMap_val
+    {R₀ A S₀ K : Type*} [CommRing R₀] [CommRing A]
+    [CommRing S₀] [CommRing K] [Algebra R₀ A] [Algebra R₀ S₀]
+    [Algebra A K] (R₁ : Subalgebra R₀ A)
+    (prime : Ideal (A ⊗[R₀] S₀))
+    (hK : RingHom.ker (algebraMap A K) =
+      prime.comap (algebraMap A (A ⊗[R₀] S₀))) :
+    RingHom.ker (algebraMap R₁ K) =
+      (prime.comap (Algebra.TensorProduct.map R₁.val (AlgHom.id R₀ S₀)).toRingHom).comap
+        (algebraMap R₁ (R₁ ⊗[R₀] S₀)) := by
+  let ι := (Algebra.TensorProduct.map R₁.val (AlgHom.id R₀ S₀)).toRingHom
+  -- Express the scalar maps as inclusions so tensor-map naturality can rewrite them.
+  change RingHom.ker ((algebraMap A K).comp R₁.val.toRingHom) =
+    (prime.comap ι).comap Algebra.TensorProduct.includeLeftRingHom
+  have h := congrArg (Ideal.comap R₁.val.toRingHom) hK
+  -- Use the same explicit inclusion to normalize the contracted kernel equality.
+  change (RingHom.ker (algebraMap A K)).comap R₁.val.toRingHom =
+    (prime.comap Algebra.TensorProduct.includeLeftRingHom).comap R₁.val.toRingHom at h
+  simpa only [RingHom.comap_ker, Ideal.comap_comap, ι, AlgHom.toRingHom_eq_coe,
+    Algebra.TensorProduct.map_comp_includeLeftRingHom] using h

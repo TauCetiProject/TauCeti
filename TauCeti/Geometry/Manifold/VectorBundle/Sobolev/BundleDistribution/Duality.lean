@@ -208,7 +208,8 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
   have hloc : LocallyIntegrableOn (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F φ α y) : ℂ))
       ((𝒫).chartData i).chart.target (finBasis ℝ E).addHaar :=
     (Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (hφ.locallyIntegrableOn_target _ hct hcα)
+      (hφ.locallyIntegrableOn_target ((𝒫).chartData i).chart.toPartialEquiv
+        (hct.trans (baseSet_trivializationAt_dualDensity _).le) hcα)
   have hμ : (finBasis ℝ E).addHaar =
       Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) •
         (volume : Measure E) :=
@@ -318,7 +319,8 @@ private theorem ofSection_chartTest (i : Fin A.n) (g : Fin (finrank ℝ (F →L[
     rw [← A.dualDensityCenterChart_apply_eq_chart,
       SquareChartPartition.chartCutoff_apply_of_mem _
         (by simpa using (A.dualDensityCenterChart i).map_source hx)]
-    simp [(A.dualDensityCenterChart i).left_inv hx]
+    simp only [squareChartPartition_chartData_chart, squareChartPartition_cutoff,
+      (A.dualDensityCenterChart i).left_inv hx]
   have h0 (x : M) (hx : x ∉ A.dom i) : A.chartTest ρ hρ i g x = 0 := by
     by_cases hxs : x ∈ (A.dualDensityCenterChart i).source
     · have hρx : ρ.sqrtNormalized i x = 0 :=
