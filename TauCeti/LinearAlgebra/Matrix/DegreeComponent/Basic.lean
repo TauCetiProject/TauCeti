@@ -24,6 +24,11 @@ and exchanges the source and target degree functions and keeps the component deg
 part of `G⁻¹` between opposite weights inverts that of `G`
 (`Matrix.degreeComponent_nonsing_inv_mul_degreeComponent`).
 
+A degree component commutes with the grade projections, carrying the part of a vector in source
+grade `p` to the part of its image in target grade `p + d`
+(`Matrix.degreeComponent_mulVec_indicator`), and with zero-preserving maps applied to the entries
+(`Matrix.degreeComponent_map`).
+
 ## Attribution
 
 The degree-component preservation argument follows `New.Grading.mulVec_mem_of_homogeneous`
@@ -35,6 +40,11 @@ in `New/UpperBound/Seesaw/Frequency.lean` of [lsernau/grh-lean][short-proof].
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `grh/src/Lib/Weil/Periods/GradedLattice.lean`,
 declarations `New.degreeZeroPart_one`, `New.degreeZeroPart_mul`,
 `New.degreeZeroPart_conjTranspose`.
+
+`Matrix.degreeComponent_mulVec_indicator` is adapted from leanprover-community/riemann-hypothesis
+(at commit bc0e48a9c6, Apache 2.0, descending from grh-lean), file
+`src/Lib/Weil/Periods/GradedLattice.lean`, declaration
+`New.Grading.degreeZeroPart_mulVec_gradeProj`.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Seesaw/Frequency.lean
 -/
@@ -75,6 +85,13 @@ def degreeComponent [Zero A] (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ �
 @[simp] theorem degreeComponent_smul {R : Type*} [Zero A] [SMulZeroClass R A] (r : R)
     (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ → ℤ) (d : ℤ) :
     (r • M).degreeComponent src dst d = r • M.degreeComponent src dst d := by
+  ext i j
+  by_cases h : dst i = src j + d <;> simp [h]
+
+/-- Taking a degree component commutes with applying a zero-preserving map to the entries. -/
+@[simp] theorem degreeComponent_map [Zero A] {B F : Type*} [Zero B] [FunLike F A B]
+    [ZeroHomClass F A B] (f : F) (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ → ℤ) (d : ℤ) :
+    (M.map f).degreeComponent src dst d = (M.degreeComponent src dst d).map f := by
   ext i j
   by_cases h : dst i = src j + d <;> simp [h]
 
@@ -178,6 +195,26 @@ theorem degreeComponent_mulVec [NonUnitalNonAssocSemiring A] [Fintype ι]
       · intro p _ hp
         simp [Ne.symm hp]
       · exact fun hp ↦ (hp (Finset.mem_image_of_mem src (Finset.mem_univ j))).elim
+
+/-- A degree component carries the part of `v` in source grade `p` to the part in target grade
+`p + d` of its image of `v`. -/
+theorem degreeComponent_mulVec_indicator [NonUnitalNonAssocSemiring A] [Fintype ι]
+    (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ → ℤ) (d p : ℤ) (v : ι → A) :
+    M.degreeComponent src dst d *ᵥ (src ⁻¹' {p}).indicator v =
+      (dst ⁻¹' {p + d}).indicator (M.degreeComponent src dst d *ᵥ v) := by
+  ext i
+  by_cases hi : dst i = p + d
+  · rw [indicator_of_mem (by simpa using hi)]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    by_cases hj : src j = p
+    · rw [indicator_of_mem (by simpa using hj)]
+    · simp [indicator_of_notMem (by simpa using hj : j ∉ src ⁻¹' {p}),
+        show dst i ≠ src j + d by omega]
+  · rw [indicator_of_notMem (by simpa using hi), mulVec, dotProduct]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    by_cases hj : src j = p
+    · simp [show dst i ≠ src j + d by omega]
+    · rw [indicator_of_notMem (by simpa using hj), mul_zero]
 
 /-- If a matrix carries `L` into `L'` and both are closed under projection onto each grade, then
 so does each degree component of the matrix. -/
