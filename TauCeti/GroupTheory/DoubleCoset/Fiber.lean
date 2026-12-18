@@ -98,6 +98,16 @@ theorem preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate {H K : Subgroup G} 
     have := (cosetToOrbitRelMapFiber h x c).property
     rwa [cosetToOrbitRelMapFiber_apply] at this
 
+/-- A point belongs to the larger orbit if and only if its smaller orbit
+is the orbit of a coset translate. -/
+theorem mem_orbit_iff_exists_orbitOfCosetTranslate_eq {H K : Subgroup G} (h : H ≤ K)
+    (x z : X) : z ∈ orbit K x ↔
+      ∃ c : K ⧸ H.subgroupOf K, orbitOfCosetTranslate x c = Quotient.mk'' z := by
+  simpa only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_range, TauCeti.Setoid.map_of_le_mk,
+    Quotient.eq'', orbitRel_apply] using
+    Set.ext_iff.mp (preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate h x)
+      (Quotient.mk'' z : orbitRel.Quotient H X)
+
 /-- Every fibre of the orbit map for a finite-index subgroup inclusion is finite. -/
 theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
     (h : H ≤ K) [H.IsFiniteRelIndex K] (p : orbitRel.Quotient K X) :
@@ -299,19 +309,11 @@ theorem Subgroup.exists_orbit_eq_iUnion_orbit_map {G X : Type*} [Group G] [MulAc
       orbit H y = ⋃ c, orbit L (x c) by
     rw [he] at this
     exact this
-  let F := TauCeti.cosetToOrbitRelMapFiber h y
-  have hf (z : X) : z ∈ orbit H y ↔ ∃ c, Quotient.mk'' z = (F c).val := by
-    rw [← orbitRel_apply, ← Quotient.eq'',
-      ← TauCeti.Setoid.map_of_le_mk (TauCeti.MulAction.orbitRel_le_of_subgroup_le h) z]
-    constructor
-    · intro hz
-      obtain ⟨c, hc⟩ := TauCeti.cosetToOrbitRelMapFiber_surjective h y ⟨_, hz⟩
-      exact ⟨c, congrArg Subtype.val hc.symm⟩
-    · rintro ⟨c, hc⟩
-      rw [hc]
-      exact (F c).property
-  refine ⟨fun c ↦ (F c).val.out, fun c ↦ (hf _).mpr ⟨c, Quotient.out_eq _⟩, ?_⟩
+  let F : H ⧸ L.subgroupOf H → orbitRel.Quotient L X := TauCeti.orbitOfCosetTranslate y
+  have hf := TauCeti.mem_orbit_iff_exists_orbitOfCosetTranslate_eq h y
+  refine ⟨fun c ↦ (F c).out, fun c ↦ (hf _).mpr ⟨c, (Quotient.out_eq (F c)).symm⟩, ?_⟩
   ext z
-  simp only [mem_iUnion, ← orbitRel.Quotient.orbit_eq_orbit_out _ Quotient.out_eq',
-    orbitRel.Quotient.mem_orbit]
-  exact hf z
+  rw [hf, mem_iUnion]
+  refine exists_congr fun c ↦ ?_
+  rw [← orbitRel.Quotient.orbit_eq_orbit_out (F c) Quotient.out_eq']
+  exact eq_comm.trans orbitRel.Quotient.mem_orbit.symm
