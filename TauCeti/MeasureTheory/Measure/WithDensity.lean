@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -48,6 +49,10 @@ continuous nonnegative real densities presenting the same weighted measure again
 measure that is positive on nonempty open sets are equal. Two densities presenting the same
 sigma-finite weighted measure agree almost everywhere against the reference measure, without
 requiring the reference measure itself to be sigma-finite.
+
+A countable family of finite measures can be rescaled by positive constants so that the rescaled
+measures have measurable `[0, 1]`-valued densities with respect to one finite measure
+(`MeasureTheory.exists_unitInterval_density`).
 
 ## Main statements
 
@@ -117,6 +122,8 @@ requiring the reference measure itself to be sigma-finite.
   along a map injective and differentiable on a measurable set.
 * `TauCeti.MeasureTheory.map_sq_withDensity_restrict_Ioi`: its instance for squaring on the
   positive half-line.
+* `MeasureTheory.exists_unitInterval_density`: positive multiples of countably many finite measures
+  have measurable `[0, 1]`-valued densities with respect to one finite measure.
 
 -/
 public section
@@ -703,3 +710,30 @@ theorem map_sq_withDensity_restrict_Ioi (f : ℝ → ℝ≥0∞) :
     (fun t _ ↦ (hderiv t).hasDerivWithinAt) hinj, himage]
 
 end TauCeti.MeasureTheory
+
+open Set in
+/-- A countable family of finite measures can be rescaled by positive constants so that the rescaled
+measures have `[0, 1]`-valued measurable densities with respect to one finite measure. -/
+theorem MeasureTheory.exists_unitInterval_density {Θ X : Type*} [Countable Θ] [MeasurableSpace X]
+    (P : Θ → Measure X) [∀ θ, IsFiniteMeasure (P θ)] :
+    ∃ (μ : Measure X) (c : Θ → ℝ≥0) (u : X → Θ → unitInterval), IsFiniteMeasure μ ∧
+      (∀ θ, 0 < c θ) ∧ Measurable u ∧
+      ∀ θ, c θ • P θ = μ.withDensity fun x ↦ ENNReal.ofReal (u x θ) := by
+  obtain ⟨c, hc, hsum⟩ := ENNReal.exists_pos_tsum_mul_lt_of_countable one_ne_zero
+    (fun θ ↦ P θ univ) fun θ ↦ measure_ne_top (P θ) univ
+  let μ := Measure.sum fun θ ↦ c θ • P θ
+  have hμ : IsFiniteMeasure μ := by
+    refine ⟨(lt_of_eq_of_lt ?_ hsum).trans ENNReal.one_lt_top⟩
+    simp only [μ, Measure.sum_apply _ MeasurableSet.univ, smul_apply, ENNReal.smul_def,
+      smul_eq_mul, mul_comm]
+  have hle (θ : Θ) : c θ • P θ ≤ μ := Measure.le_sum (fun θ ↦ c θ • P θ) θ
+  refine ⟨μ, c, fun x θ ↦ projIcc 0 1 zero_le_one ((c θ • P θ).rnDeriv μ x).toReal, hμ, hc,
+    Measurable.of_eval fun θ ↦ continuous_projIcc.measurable.comp
+      (Measure.measurable_rnDeriv _ _).ennreal_toReal, fun θ ↦ ?_⟩
+  conv_lhs =>
+    rw [← Measure.withDensity_rnDeriv_eq _ _ (Measure.absolutelyContinuous_of_le (hle θ))]
+  refine withDensity_congr_ae ?_
+  filter_upwards [Measure.rnDeriv_le_one_of_le (hle θ)] with x hx
+  rw [Pi.one_apply] at hx
+  rw [projIcc_of_mem zero_le_one ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one
+    (by simpa using hx)⟩, ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hx)]
