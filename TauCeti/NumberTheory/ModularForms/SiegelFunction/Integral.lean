@@ -238,8 +238,8 @@ private theorem exists_aeval_j_eq_coeff_siegelPolynomial (k : ℕ) :
         ∏ b : Fin 2 → ZMod N,
           (X - C (TauCeti.UpperHalfPlane.laurentQExpansion N fun τ ↦ siegelPow N b τ)) := by
       simp [Polynomial.map_prod]
-    rw [← hmap, coeff_map]
-    exact Subtype.property _
+    rw [← hmap, coeff_map, Subring.coe_subtype]
+    exact SetLike.coe_mem _
   -- descend to period `1`
   set d : ℕ+ := ⟨N, NeZero.pos N⟩
   have hd : ((d : ℕ) : ℝ) * 1 = N := by simp [d]
@@ -306,7 +306,7 @@ private theorem isIntegral_map_siegelFunction_div {R A : Type*} [CommRing R] [Co
     -- the coefficients of `P` are algebraic integers
     exact hj.aeval fun i ↦ by
       rw [coeff_map]
-      exact (P.coeff i).property.algebraMap.tower_top
+      exact (integralClosure.isIntegral (P.coeff i)).algebraMap.algebraMap.tower_top
 
 /-- **Siegel functions are integral over `ℤ[j]`** (Kubert–Lang; Shin, Proposition 2.3(vi)). For
 every level `N` and every integral vector `a`, the Siegel function `g_{a/N}` is integral over
