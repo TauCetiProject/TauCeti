@@ -286,12 +286,10 @@ theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCom
     exists_isFreelyIndependentElements_law_eq (fun _ : Unit => μ) fun _ => hμ
   have hc : IsSelfAdjoint (algebraMap ℝ A c) := IsSelfAdjoint.algebraMap A (IsSelfAdjoint.all c)
   -- A scalar is free from any element.
-  have hfree : IsFreelyIndependentElements φ.toLinearMap ![a (), algebraMap ℝ A c] := by
-    refine (isFreelyIndependentElements_domRestrict_iff (s := {0}) hφ fun i hi => ?_).1
-      (isFreelyIndependentElements_of_subsingleton _ _)
-    fin_cases i
-    · exact absurd rfl hi
-    · exact ⟨c, by simp [IsScalarTower.algebraMap_apply ℝ ℂ A, Complex.coe_algebraMap]⟩
+  have hfree : IsFreelyIndependentElements φ.toLinearMap ![a (), algebraMap ℝ A c] :=
+    isFreelyIndependentElements_of_forall_ne_eq_algebraMap hφ 0 fun i hi => ⟨c, by
+      fin_cases i
+      exacts [absurd rfl hi, rfl]⟩
   have htrans : law φ (a () + algebraMap ℝ A c) = μ.map (· + c) := by
     simpa [hlaw] using law_smul_add_algebraMap φ (ha ()) 1 c
   simpa [hlaw, law_algebraMap φ hφ, htrans] using
@@ -329,9 +327,7 @@ theorem map_freeConv_const_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [
   have hsmul (i : Fin 2) : law φ (r • a i) = (law φ (a i)).map (r * ·) := law_smul φ (ha i) r
   have hra (i : Fin 2) : IsSelfAdjoint (r • a i) := (IsSelfAdjoint.all r).smul (ha i)
   have hrfree : IsFreelyIndependentElements φ.toLinearMap fun i => r • a i :=
-    (isFreelyIndependentElements_iff.1 hfree).isFreelyIndependentElements_of_mem fun i => by
-      rw [← Complex.coe_smul]
-      exact Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton ℂ (a i)) _
+    hfree.smul fun _ => r
   rw [← hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha 0) (ha 1), ← hsmul, ← hsmul,
     ← hrfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (hra 0) (hra 1), ← smul_add]
   exact (law_smul φ ((ha 0).add (ha 1)) r).symm
