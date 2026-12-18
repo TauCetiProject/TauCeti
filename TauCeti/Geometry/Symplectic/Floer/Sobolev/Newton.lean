@@ -82,9 +82,10 @@ which gives the same three statements for Floer strips
 For closed `F₀`, `F₁`, the increment `ξ` takes values in `F₀` on `ℝ × {0}` and in `F₁` on
 `ℝ × {1}` (`TauCeti.StripSobolev.continuousValueIccExtend_apply_zero_mem`,
 `TauCeti.StripSobolev.continuousValueIccExtend_apply_one_mem`), so when `w` has boundary values
-in `F₀` and `F₁`, for instance two Lagrangian subspaces, so do the solutions `w + ξ`. In the
-interior of the strip such a weak solution is as
-regular as the data (`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`).
+in `F₀` and `F₁`, for instance two Lagrangian subspaces, so do the solutions `w + ξ`. When `w`
+and `J` are `C^ℓ` and `Ks`, `Kt` are `C^(ℓ+1)` on the open strip `ℝ × (0, 1)`, and
+`J(z, w + ξ)² = -1` almost everywhere on the strip, such a weak solution `w + ξ` is `C^ℓ` on the
+open strip (`TauCeti.SymplecticForm.contDiffOn_add_continuousValueIccExtend_of_ae_floer`).
 
 ## References
 
