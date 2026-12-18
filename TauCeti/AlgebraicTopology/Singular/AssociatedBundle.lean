@@ -63,8 +63,9 @@ theorem simplexMap_singularMk_apply
     (t : SimplexCategory.toTop.{u}.obj n.unop) :
     simplexMap ((singularMk G P F).app n (x, v)) t =
       TotalSpace.mk' F (simplexMap x t).proj (mk G (simplexMap x t).snd (simplexMap v t)) :=
-  congrArg (fun z : TotalSpace G P × F ↦ TotalSpace.mk' F z.1.proj (mk G z.1.snd z.2))
-    (simplexMap_μ_apply x v t)
+  simplexMap_μ_comp_apply (TopCat.ofHom ⟨_, continuous_totalSpaceMk_mk G P F⟩ :
+    TopCat.of (TotalSpace G P) ⊗ TopCat.of F ⟶
+      TopCat.of (TotalSpace F (AssociatedBundle G P F))) x v t
 
 /-- In a prescribed frame the representing simplex is unique. -/
 theorem singularMk_injective
@@ -95,7 +96,7 @@ theorem singularMk_naturality {F' : Type u} [TopologicalSpace F'] [MulAction G F
   ext t : 1
   rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply]
   -- On simplicial sets the whisker acts by the component map on the second factor.
-  erw [SSet.whiskerLeft_app_apply, simplexMap_singularMk_apply]
+  rw [Functor.Monoidal.whiskerLeft_app_apply, simplexMap_singularMk_apply]
   simp only [simplexMap_app, ContinuousMap.comp_apply, TopCat.hom_ofHom, ContinuousMap.coe_mk]
   rw [simplexMap_singularMk_apply G P F x v t, totalSpaceMap_mk]
 
@@ -140,19 +141,19 @@ theorem isPullback_singularMk :
       (TopCat.toSSet.map (TopCat.ofHom ⟨TotalSpace.proj,
         FiberBundle.continuous_proj F (AssociatedBundle G P F)⟩ :
         TopCat.of (TotalSpace F (AssociatedBundle G P F)) ⟶ TopCat.of B)) := by
-  refine IsPullback.of_forall_isPullback_app fun m ↦ (Types.isPullback_iff _ _ _ _).mpr
-    ⟨?_, ?_, ?_⟩
-  · ext z
-    obtain ⟨x, v⟩ := z
+  refine SSet.isPullback_of_jointlyInjective_of_exists ?_ ?_ ?_
+  · ext m : 1
+    apply ConcreteCategory.hom_ext
+    rintro ⟨x, v⟩
     apply simplexMap_injective
     ext t
     have he := congrArg (π F (AssociatedBundle G P F)) (simplexMap_singularMk_apply G P F x v t)
     exact he.symm
-  · rintro ⟨x, v⟩ ⟨y, w⟩ ⟨hxy, he⟩
+  · rintro m ⟨x, v⟩ ⟨y, w⟩ hxy he
     simp only [Functor.Monoidal.fst_app_apply] at hxy
     subst y
     exact Prod.ext rfl (singularMk_injective G P F x he)
-  · intro x y he
+  · intro m x y he
     obtain ⟨v, hv⟩ := exists_singularMk_eq_of_proj_eq G P F x y
       (fun t ↦ DFunLike.congr_fun (congrArg simplexMap he) t)
     exact ⟨(x, v), rfl, hv⟩
@@ -178,14 +179,12 @@ theorem singularAction_fst :
       _ ◁ fst _ _ ≫ PrincipalBundle.singularAction G P :=
   lift_fst _ _
 
-/-- The diagonal action applies the principal action to frames and the given action
-to the second coordinate. -/
-lemma singularAction_app_apply
+/-- Projection of the diagonal action to the frame is the principal action. -/
+lemma singularAction_app_fst
     (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
     (y : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P)) ⊗ TopCat.toSSet.obj (TopCat.of F)).obj n) :
-    (singularAction G P F).app n (g, y) =
-      ((PrincipalBundle.singularAction G P).app n (g, y.1),
-        ((singularAction G P F).app n (g, y)).2) := (rfl)
+    ((singularAction G P F).app n (g, y)).1 =
+      (PrincipalBundle.singularAction G P).app n (g, y.1) := (rfl)
 
 /-- The diagonal action is the given pointwise left action on its second factor. -/
 @[simp↓]
@@ -195,7 +194,9 @@ theorem simplexMap_singularAction_snd_apply
     (t : SimplexCategory.toTop.{u}.obj n.unop) :
     simplexMap ((singularAction G P F).app n (g, y)).2 t =
       (simplexMap g t : G) • simplexMap y.2 t := by
-  exact congrArg (fun z : G × F ↦ z.1 • z.2) (simplexMap_μ_apply g y.2 t)
+  exact simplexMap_μ_comp_apply
+    (TopCat.ofHom ⟨fun z : G × F ↦ z.1 • z.2, continuous_smul⟩ :
+      TopCat.of G ⊗ TopCat.of F ⟶ TopCat.of F) g y.2 t
 
 /-- The constant unit simplex fixes both coordinates of the diagonal action. -/
 theorem one_singularAction
@@ -235,7 +236,8 @@ theorem singularAction_singularMk :
   apply simplexMap_injective
   ext t : 1
   rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, Functor.Monoidal.snd_app_apply,
-    singularAction_app_apply,
+    ← Prod.eta ((singularAction G P F).app m (g, x, v)),
+    singularAction_app_fst,
     simplexMap_singularMk_apply, simplexMap_singularMk_apply,
     PrincipalBundle.simplexMap_singularAction_apply, simplexMap_singularAction_snd_apply]
   simp only [TotalSpace.proj_smul, TotalSpace.snd_smul, mk_smul, inv_smul_smul]
