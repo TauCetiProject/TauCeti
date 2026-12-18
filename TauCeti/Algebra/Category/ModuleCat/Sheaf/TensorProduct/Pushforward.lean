@@ -541,10 +541,10 @@ theorem isIso_pushforward_μ_of_surjective [F.IsCocontinuous J K]
   have hi : IsIso (μ P M.val N.val) := by
     rw [presheafPushforward_μ φ]
     exact hc
-  have hη : IsIso (L.map (P.map
+  have hη : IsIso (L.map ((presheafPushforward φ).map
       ((sheafificationForgetAdjunction R).unit.app (M.val ⊗ N.val)))) := by
-    rw [sheafificationForgetAdjunction_unit_app R (M.val ⊗ N.val)]
-    -- P is `PresheafOfModules.pushforward φ.hom` by definition of `presheafPushforward`.
+    rw [presheafPushforward_eq (F := F) (S := S) (R := R) φ,
+      sheafificationForgetAdjunction_unit_app R (M.val ⊗ N.val)]
     exact isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
       (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom _
   have h : IsIso (L.map (μ P M.val N.val ≫

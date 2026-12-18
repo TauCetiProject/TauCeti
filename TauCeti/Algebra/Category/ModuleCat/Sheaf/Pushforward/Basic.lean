@@ -81,6 +81,12 @@ def presheafPushforward :
     PresheafOfModules.{u} (ringCatSheaf R).obj ⥤ PresheafOfModules.{u} (ringCatSheaf S).obj :=
   PresheafOfModules.pushforward φ.hom
 
+/-- The underlying presheaf pushforward uses the coefficient map of presheaves of rings
+obtained by forgetting the sheaf condition. -/
+lemma presheafPushforward_eq :
+    presheafPushforward φ = PresheafOfModules.pushforward φ.hom :=
+  (rfl)
+
 /-- On underlying presheaves of modules, the pushforward of a morphism of sheaves of modules is
 the pushforward of the underlying morphism of presheaves. -/
 lemma forget_map_pushforward_map {M N : _root_.SheafOfModules.{u} (ringCatSheaf R)} (f : M ⟶ N) :
