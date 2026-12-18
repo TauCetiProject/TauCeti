@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Projection
+import TauCeti.Statistics.LinearModel.ResidualVariance
 
 /-!
 # Akaike's and Schwarz's information criteria
@@ -132,12 +133,15 @@ theorem aic_optimism (S : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (f : Eucli
         gaussLogLik σ (S.starProjection (f + σ • q.1)) (f + σ • q.2))
       ∂((stdGaussian (EuclideanSpace ℝ (Fin n))).prod (stdGaussian (EuclideanSpace ℝ (Fin n)))) =
       Module.finrank ℝ S := by
+  have hres := ((HasLaw.id (μ := stdGaussian _)).isCenteredWithCovariance_smul_stdGaussian
+    σ).integral_norm_sub_starProjection_sq S f
+  simp only [Pi.smul_apply, id_eq] at hres
   simp only [gaussLogLik_def, sub_sub_sub_cancel_left, ← sub_div]
   rw [integral_div, integral_sub (S.integrable_norm_sub_starProjection_sq_stdGaussian_prod f σ)
       ((S.integrable_norm_sub_starProjection_sq_stdGaussian f σ).comp_fst _),
     S.integral_norm_sub_starProjection_sq_stdGaussian_prod,
     integral_fun_fst fun ξ ↦ ‖f + σ • ξ - S.starProjection (f + σ • ξ)‖ ^ 2,
-    S.integral_norm_sub_starProjection_sq_stdGaussian, probReal_univ, one_smul]
+    hres, probReal_univ, one_smul]
   field
 
 end Submodule

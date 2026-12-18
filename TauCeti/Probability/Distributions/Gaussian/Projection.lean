@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
 import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
-import TauCeti.Probability.Moments.SecondOrder
+import TauCeti.Statistics.LinearModel.ResidualVariance
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
@@ -46,10 +46,8 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
 * `Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian`: the exponential moment
   `E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)` for `t < 1 / 2`;
 * `Submodule.integral_norm_starProjection_sq_stdGaussian`: `E ‖P_K ξ‖² = dim K`;
-* `Submodule.integral_norm_sub_starProjection_sq_stdGaussian`,
-  `Submodule.integral_norm_sub_starProjection_sq_stdGaussian_prod`: for the observation
-  `Y = f + σ ξ` and an independent copy `Y' = f + σ ξ'`, the expected residual
-  `E ‖Y - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E - dim K)` and the expected prediction error
+* `Submodule.integral_norm_sub_starProjection_sq_stdGaussian_prod`: for the observation
+  `Y = f + σ ξ` and an independent copy `Y' = f + σ ξ'`, the expected prediction error
   `E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`;
 * `TauCeti.Probability.iIndepFun_orthogonalProjectionOnto_stdGaussian`: independence of the
   projections onto mutually orthogonal subspaces;
@@ -166,19 +164,6 @@ theorem integrable_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule �
     (K.starProjection.comp_memLp' ((memLp_const f).add (h1.const_smul σ)))).integrable_norm_pow
       two_ne_zero
 
-/-- **Expected residual of a projection estimator**: for the observation `Y = f + σ ξ` with `ξ`
-standard Gaussian, `E ‖Y - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E - dim K)`. -/
-theorem integral_norm_sub_starProjection_sq_stdGaussian (K : Submodule ℝ E) (f : E) (σ : ℝ) :
-    ∫ ξ, ‖f + σ • ξ - K.starProjection (f + σ • ξ)‖ ^ 2 ∂stdGaussian E =
-      ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * (Module.finrank ℝ E - Module.finrank ℝ K) := by
-  -- `σ ξ` is white noise of variance `σ²`; the residual is the projection onto `Kᗮ`.
-  have hw := (HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian σ
-  have h := hw.integral_norm_starProjection_add_sq Kᗮ f
-  simp only [Pi.smul_apply, id_eq, starProjection_orthogonal_val] at h
-  rw [h, ← K.finrank_add_finrank_orthogonal]
-  push_cast
-  ring
-
 /-- **Expected prediction error of a projection estimator**: for the observation `Y = f + σ ξ` and
 an independent copy `Y' = f + σ ξ'`, with `ξ` and `ξ'` independent standard Gaussian vectors,
 `E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`. -/
@@ -186,13 +171,14 @@ theorem integral_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule ℝ 
     ∫ q, ‖f + σ • q.2 - K.starProjection (f + σ • q.1)‖ ^ 2
         ∂(stdGaussian E).prod (stdGaussian E) =
       ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * (Module.finrank ℝ E + Module.finrank ℝ K) := by
-  -- For fixed `ξ` the integral over `ξ'` is the case `K = ⊥` of the expected residual.
+  -- For fixed `ξ` the integral over `ξ'` is the case `L = ⊥` of the expected residual of the
+  -- white noise `σ ξ'`.
   have hin (ξ : E) : ∫ ξ', ‖f + σ • ξ' - K.starProjection (f + σ • ξ)‖ ^ 2 ∂stdGaussian E =
       ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 +
         σ ^ 2 * Module.finrank ℝ E := by
-    have h := integral_norm_sub_starProjection_sq_stdGaussian (⊥ : Submodule ℝ E)
-      (f - K.starProjection (f + σ • ξ)) σ
-    simp only [starProjection_bot, zero_apply, sub_zero, finrank_bot,
+    have h := ((HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian
+      σ).integral_norm_sub_starProjection_sq ⊥ (f - K.starProjection (f + σ • ξ))
+    simp only [Pi.smul_apply, id_eq, starProjection_bot, zero_apply, sub_zero, finrank_bot,
       Nat.cast_zero] at h
     simp only [add_sub_right_comm, h]
     rw [norm_sub_rev f (K.starProjection (f + σ • ξ)), norm_starProjection_add_sub_sq, map_smul,
