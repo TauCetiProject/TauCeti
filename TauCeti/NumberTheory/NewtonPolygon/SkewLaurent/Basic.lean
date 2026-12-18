@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Algebra.SkewMonoidAlgebra.Valuation
@@ -679,19 +680,6 @@ theorem newtonSlopeMultiplicity_mul_of_exists_ne_top
   omega
 
 end Mul
-
-/-- A unit has multiplicity zero at every geometric slope. -/
-@[simp]
-theorem newtonSlopeMultiplicity_eq_zero_of_isUnit_of_noZeroDivisors
-   [NoZeroDivisors K]
-    [MulSemiringAction (Multiplicative ℤ) K] {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
-    {v : AddValuation K (WithTop ℝ)} {σ : ℝ} (hP : IsUnit P) :
-    P.newtonSlopeMultiplicity v σ = 0 := by
-  by_cases hP0 : P = 0
-  · simp [hP0]
-  obtain ⟨a, c, -, rfl⟩ :=
-    (supportWidth_eq_zero_iff_exists_single hP0).mp (supportWidth_eq_zero_of_isUnit hP)
-  exact newtonSlopeMultiplicity_single a c
 
 /-- An operator whose coefficients all have infinite valuation has zero multiplicity at every
 geometric slope. -/
