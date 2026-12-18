@@ -86,6 +86,19 @@ order of discriminant `-d` of `ℚ(√-d)` over `ℤ` (`TauCeti.cmOmega_eq_compl
 ring of integers when `d` is squarefree. -/
 def cmOmega (d : ℕ) : ℂ := (1 + (√(d : ℝ) : ℂ) * I) / 2
 
+/-- The complex embedding used for the CM lattice of discriminant `-d`. -/
+noncomputable def cmEmbedding (d : ℕ) : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0 →+* ℂ :=
+  (QuadraticAlgebra.complexEmbedding
+    (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
+
+/-- Evaluation of the CM embedding agrees with the standard quadratic embedding.
+Use this explicitly since `Rat.intCast_neg` changes the domain in simp normal form. -/
+theorem cmEmbedding_apply (d : ℕ) (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
+    cmEmbedding d x =
+      QuadraticAlgebra.complexEmbedding
+        (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))) x :=
+  (rfl)
+
 variable {d : ℕ}
 
 /-- The defining complex expression for `ω`. -/

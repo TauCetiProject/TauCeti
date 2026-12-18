@@ -24,8 +24,9 @@ segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`
 (`Fin.card_filter_univ_castSucc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
 index `0` (`Finset.card_filter_eq_ite_add_card_filter_succ`).
 
-It also records that the cardinality of a nonempty `Fin n`, cast into a group with zero, is a unit
-as soon as `n` is invertible whenever it is nonzero (`TauCeti.isUnit_card_fin`).
+If the cast of `n` is a unit, so is the cast of the cardinality of `Fin n`
+(`TauCeti.isUnit_card_fin_of_isUnit`). In a group with zero, for nonempty `Fin n`, it suffices
+that the cast of `n` is nonzero whenever `n` is nonzero (`TauCeti.isUnit_card_fin`).
 The nonzero cast condition for the cardinality follows from that for `n`
 (`TauCeti.neZero_card_fin`). This also gives invertibility in a group with zero
 (`TauCeti.invertibleCardFin`).
@@ -87,6 +88,11 @@ theorem _root_.Finset.card_filter_eq_ite_add_card_filter_succ {n : ℕ} (S : Fin
 end Fin
 
 namespace TauCeti
+
+/-- A unit cast of `n` gives a unit cast of the cardinality of `Fin n`. -/
+theorem isUnit_card_fin_of_isUnit {R : Type*} [Monoid R] [NatCast R] {n : ℕ}
+    (h : IsUnit (n : R)) : IsUnit (Fintype.card (Fin n) : R) := by
+  simpa only [Fintype.card_fin] using h
 
 /-- If the rank is invertible whenever it is nonzero, then the cardinality of a nonempty `Fin n`
 is a unit. -/

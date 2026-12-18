@@ -31,6 +31,9 @@ with functions on its reflection.
   `x ↦ g - x`.
 * `MeasureTheory.Measure.reflectLp_reflectLp`, `MeasureTheory.Measure.reflectLp_symm`: the
   reflection from `Lᵖ(t, F)` back to `Lᵖ(s, F)` is its inverse.
+* `MeasureTheory.Measure.negLp`: the reflection `f ↦ f (-·)` of `Lᵖ(E, F)` for a
+  negation-invariant measure on the whole space, an involution
+  (`MeasureTheory.Measure.negLp_negLp`).
 -/
 
 public section
@@ -74,5 +77,39 @@ theorem reflectLp_symm (hs : ∀ x, g - x ∈ s ↔ x ∈ t) :
 theorem reflectLp_reflectLp (hs : ∀ x, g - x ∈ s ↔ x ∈ t) (f : Lp F p (μ.restrict s)) :
     reflectLp μ p g (TauCeti.sub_mem_iff_symm hs) (reflectLp μ p g hs f) = f := by
   simpa only [reflectLp_symm hs] using (reflectLp μ p g hs).symm_apply_apply f
+
+section Neg
+
+variable {E F : Type*} [MeasurableSpace E] [InvolutiveNeg E] [MeasurableNeg E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] (μ : Measure E) [μ.IsNegInvariant] (p : ℝ≥0∞)
+  [Fact (1 ≤ p)]
+
+/-- The reflection `f ↦ f (-·)` of `Lᵖ(E, F)` for a negation-invariant measure `μ` on the whole
+space, as a linear isometric equivalence. It is an involution
+(`MeasureTheory.Measure.negLp_symm`, `MeasureTheory.Measure.negLp_negLp`). -/
+def negLp : Lp F p μ ≃ₗᵢ[ℝ] Lp F p μ :=
+  Lp.compMeasurePreservingₗᵢEquiv ℝ (μ.measurePreserving_neg) (μ.measurePreserving_neg)
+    (.of_forall fun x ↦ neg_neg x)
+
+/-- The reflection of an `Lᵖ` class is precomposition with `x ↦ -x`. -/
+theorem negLp_apply (f : Lp F p μ) :
+    negLp μ p f = Lp.compMeasurePreserving Neg.neg μ.measurePreserving_neg f :=
+  Lp.compMeasurePreservingₗᵢEquiv_apply ℝ _ _ _ f
+
+/-- The reflection of an `Lᵖ` class is represented by the reflection of its representative. -/
+theorem coeFn_negLp (f : Lp F p μ) : negLp μ p f =ᵐ[μ] fun x ↦ f (-x) :=
+  Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
+
+/-- The reflection of `Lᵖ(E, F)` is its own inverse. -/
+@[simp]
+theorem negLp_symm : (negLp (F := F) μ p).symm = negLp μ p :=
+  Lp.compMeasurePreservingₗᵢEquiv_symm ℝ _ _ _ _ _ (.of_forall fun x ↦ neg_neg x) .rfl
+
+/-- Reflecting an `Lᵖ` class twice gives the class back. -/
+@[simp]
+theorem negLp_negLp (f : Lp F p μ) : negLp μ p (negLp μ p f) = f := by
+  simpa only [negLp_symm] using (negLp μ p).symm_apply_apply f
+
+end Neg
 
 end MeasureTheory.Measure

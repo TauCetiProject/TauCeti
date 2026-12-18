@@ -221,8 +221,8 @@ theorem simpleRootQuotientEquiv_mk (A : Type v) [CommRing A] (i : Fin t.rank)
 
 /-- The simple-root coordinate recovers its chosen parameter. -/
 @[simp]
-theorem simpleRootCoordinate_simpleIndex (A : Type v) [CommRing A] (i : Fin t.rank)
-    (u : Multiplicative A) :
+theorem simpleRootCoordinate_rootSubgroupPoints_simpleIndex (A : Type v) [CommRing A]
+    (i : Fin t.rank) (u : Multiplicative A) :
     D.simpleRootCoordinate A i
       ⟨D.rootSubgroupPoints (t.simpleIndex ht i) A u,
         D.rootSubgroupPoints_mem_positivePoints A (simpleIndex_mem_posRoots i) u⟩ = u := by
@@ -254,7 +254,7 @@ theorem simpleRootCoordinate_mul_rootSubgroupPoints_simpleIndex
       (v * ⟨D.rootSubgroupPoints (t.simpleIndex ht i) A u,
         D.rootSubgroupPoints_mem_positivePoints A (simpleIndex_mem_posRoots i) u⟩) = u := by
   rw [map_mul, (D.simpleRootCoordinate_eq_one_iff A i v).mpr hv, one_mul]
-  exact D.simpleRootCoordinate_simpleIndex A i u
+  exact D.simpleRootCoordinate_rootSubgroupPoints_simpleIndex A i u
 
 private theorem simpleRootCoordinate_of_factorization (A : Type v) [CommRing A]
     (i : Fin t.rank) (g : D.positivePoints A) (v : D.points A)
@@ -275,14 +275,14 @@ theorem simpleRootCoordinate_rootSubgroupPoints (A : Type v) [CommRing A] (i : F
   classical
   split_ifs with h
   · subst γ
-    exact D.simpleRootCoordinate_simpleIndex A i u
+    exact D.simpleRootCoordinate_rootSubgroupPoints_simpleIndex A i u
   · exact (D.simpleRootCoordinate_eq_one_iff A i _).mpr
       (D.rootSubgroupPoints_mem_puncturedPositivePoints A ⟨hγ, h⟩ u)
 
 /-- Each simple-root coordinate is surjective, including over rings with nilpotents. -/
 theorem simpleRootCoordinate_surjective (A : Type v) [CommRing A] (i : Fin t.rank) :
     Function.Surjective (D.simpleRootCoordinate A i) := fun u =>
-  ⟨_, D.simpleRootCoordinate_simpleIndex A i u⟩
+  ⟨_, D.simpleRootCoordinate_rootSubgroupPoints_simpleIndex A i u⟩
 
 /-- In any ordered product, the simple coordinate is the sum of the parameters at that root. -/
 theorem simpleRootCoordinate_positiveRootProduct (A : Type v) [CommRing A] (i : Fin t.rank)

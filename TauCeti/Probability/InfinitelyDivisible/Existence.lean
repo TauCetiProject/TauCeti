@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
-import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 import TauCeti.Probability.InfinitelyDivisible.Root
@@ -68,19 +67,10 @@ theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet
     HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar ∗
       compoundPoissonMeasure (T.levyMeasure univ).toNNReal (cond T.levyMeasure univ)) T := by
   refine hasLevyTriplet_iff.2 fun t => ?_
-  have hint : Integrable (fun x => (Real.truncate 1 x : ℂ)) T.levyMeasure :=
-    (memLp_one_iff_integrable.mp (aemeasurable_id.memLp_truncate_comp 1 1)).ofReal
-  have hsplit : (fun x : ℝ => cexp (inner ℝ x t * I) - 1) =
-      fun x => levyIntegrand t x + t * I * (Real.truncate 1 x : ℂ) := by
-    ext x
-    rw [levyIntegrand_def]
-    simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
-    ring
   rw [charFun_conv, charFun_gaussianReal, charFun_compoundPoissonMeasure_cond,
-    ← Complex.exp_add, hsplit, integral_add (T.integrable_levyIntegrand t) (hint.const_mul _),
-    integral_const_mul, integral_complex_ofReal, LevyTriplet.exponent_def]
+    ← Complex.exp_add, T.exponent_eq_of_isFiniteMeasure]
+  simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
   congr 1
-  push_cast
   ring
 
 /-- The exponents of the triplets `(b, σ², ν|_{|x| ≥ 1 / (k + 1)})` converge to the exponent of

@@ -56,7 +56,10 @@ adjacency spectrum with multiplicities.
   characteristic polynomial.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
-  `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
+  `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`; as multisets
+  (`SimpleGraph.IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum`,
+  `SimpleGraph.IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum`), the Laplacian and
+  signless Laplacian spectra are the values `k - θ` and `k + θ` over the adjacency spectrum.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
   triangles.
@@ -80,7 +83,11 @@ adjacency spectrum with multiplicities.
 The definitions and proofs are adapted from `ASGT/GraphSpectra/Basic.lean` and
 `ASGT/GraphSpectra/SpectralTheory.lean` of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT), where the Laplacian eigenvalues are listed in increasing
-order.
+order. The multiset forms of the regular-graph Laplacian and signless Laplacian spectra,
+`SimpleGraph.IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum` and
+`SimpleGraph.IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum`, are adapted from
+`IsRegularOfDegree.lapSpectrum` and `IsRegularOfDegree.signlessLapSpectrum` in
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the same project.
 -/
 
 public section
@@ -171,6 +178,26 @@ theorem IsRegularOfDegree.lapEigenvalues_eq {k : ℕ} (hG : G.IsRegularOfDegree 
       hA.eigenvalues₀_neg_add_smul_one _ hL', adjEigenvalues_def]
   · rw [signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_congr hQ _ hQ',
       hA.eigenvalues₀_add_smul_one _ hQ', Pi.add_apply, add_comm, adjEigenvalues_def]
+
+variable {G} in
+/-- For a `k`-regular graph the Laplacian spectrum consists of the values `k - θ` for `θ` in the
+adjacency spectrum. -/
+theorem IsRegularOfDegree.lapSpectrum_eq_map_adjSpectrum {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    G.lapSpectrum = G.adjSpectrum.map fun θ ↦ (k : ℝ) - θ := by
+  have h : G.lapEigenvalues = (fun θ ↦ (k : ℝ) - θ) ∘ G.adjEigenvalues ∘ Fin.revPerm :=
+    funext fun i ↦ by
+      simp only [Function.comp_apply, Fin.revPerm_apply, (hG.lapEigenvalues_eq G i).1]
+  rw [lapSpectrum_eq_map_lapEigenvalues, h, ← Multiset.map_map, ← Multiset.map_map,
+    Multiset.map_univ_val_equiv, adjSpectrum_def]
+
+variable {G} in
+/-- For a `k`-regular graph the signless Laplacian spectrum consists of the values `k + θ` for `θ`
+in the adjacency spectrum. -/
+theorem IsRegularOfDegree.signlessLapSpectrum_eq_map_adjSpectrum {k : ℕ}
+    (hG : G.IsRegularOfDegree k) :
+    G.signlessLapSpectrum = G.adjSpectrum.map fun θ ↦ (k : ℝ) + θ := by
+  rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, adjSpectrum_def, Multiset.map_map]
+  exact Multiset.map_congr rfl fun i _ ↦ (hG.lapEigenvalues_eq G i).2
 
 /-! ### Second and third spectral moments -/
 

@@ -37,8 +37,9 @@ angle gauge of a function of the actions. No section of `F` is chosen, and the t
 systems need not come from the same section.
 
 The proof restricts both coordinate systems to the open submanifold `F⁻¹(U)`, where they become
-global action–angle coordinates of the regular Lagrangian torus fibration `F⁻¹(U) → U`, and
-applies the uniqueness of global action–angle coordinates over a ball of actions
+action–angle charts for the regular Lagrangian torus fibration `F⁻¹(U) → U`, and
+applies the uniqueness theorem over a ball of actions. Only `Φ'` needs to be injective
+on the whole neighbourhood. The first chart need only be injective on each fibre
 (`exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex` in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 
@@ -72,11 +73,11 @@ open CotangentBundle Matrix
 variable {E H M : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
+  [T2Space M] [I.Boundaryless]
   {σ : SmoothTwoForm I M} {ι : Type*} [Fintype ι] {F : M → ι → ℝ}
   (p : ℝ) [Fact (0 < p)]
 
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
 /-- Action–angle coordinates on the open set `V ⊆ M`, given pointwise on `V`, restrict to the open
 submanifold `V` as a local diffeomorphism pulling the canonical form back to the restriction of
 `σ`. -/
@@ -113,8 +114,9 @@ private theorem mpullback_comp_subtype_val_symplecticForm {V : Opens M}
 /-- **Uniqueness of action–angle coordinates on a saturated neighbourhood.** Let `F` be an
 integrable system for a nondegenerate form `σ`, and let `U` be an open set of regular values of `F`
 with connected fibres, over which `F` is proper. Let `Φ` and `Φ'` be action–angle coordinates with
-period `p` on `F⁻¹(U)`: on `F⁻¹(U)` they are injective local diffeomorphisms into `T*(ι → ℝ/pℤ)`
-pulling the canonical form back to `σ`, with actions `a ∘ F` and `a' ∘ F`. If the set of actions
+period `p` on `F⁻¹(U)`, local diffeomorphisms into `T*(ι → ℝ/pℤ)` pulling the canonical form back
+to `σ`, with actions `a ∘ F` and `a' ∘ F`. Assume `Φ` is injective on each fibre over `U` and
+`Φ'` is injective on `F⁻¹(U)`. If the set of actions
 `a'(U)` is star-convex, for instance a ball, then there are `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and a
 function `S`, smooth on `a'(U)`, such that `a' = P a + b₀` on `U` and, at every point `y ∈ F⁻¹(U)`
 with coordinates `Φ y = κ(θ, a(F y))`,
@@ -139,7 +141,8 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
           (mfderiv I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) Φ y v)
           (mfderiv I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) Φ y w) =
         SmoothBundleForm.eval₂ σ y v w)
-    (hΦa : ∀ y ∈ F ⁻¹' U, torusActions p (Φ y) = a (F y)) (hΦi : InjOn Φ (F ⁻¹' U))
+    (hΦa : ∀ y ∈ F ⁻¹' U, torusActions p (Φ y) = a (F y))
+    (hΦi : ∀ c ∈ U, InjOn Φ (F ⁻¹' {c}))
     (hΦ' : ∀ y ∈ F ⁻¹' U, IsLocalDiffeomorphAt I
       ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ' y)
     (hΦ'σ : ∀ y ∈ F ⁻¹' U, ∀ v w : TangentSpace I y,
@@ -170,7 +173,8 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
     hfib.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex
       p (a := fun c : U ↦ a c) (a' := fun c : U ↦ a' c) hΦV hΦVσ (fun y ↦ hΦa y y.property)
       hΦ'V hΦ'Vσ (fun y ↦ hΦ'a y y.property) (hrange ▸ hst)
-      hΦi.injective hΦ'i.injective
+      (fun c _ hx _ hy hxy ↦ Subtype.ext (hΦi c c.property (congrArg Subtype.val hx)
+        (congrArg Subtype.val hy) hxy)) hΦ'i.injective
   exact ⟨P, b₀, S, fun c hc ↦ hP ⟨c, hc⟩, hrange ▸ hS, fun y hy θ hθ ↦ hΦ'x ⟨y, hy⟩ θ hθ⟩
 
 end TauCeti.SmoothTwoForm.IsIntegrableSystem
