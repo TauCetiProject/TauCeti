@@ -216,7 +216,7 @@ theorem IsDimensionSequence.mem_or_neg_mem_of_sinkReflection_mem
 
 /-- Pulling a branch back across a reflection gives a branch up to sign.
 The new source simple pulls back to the negative of the old sink simple. -/
-theorem IsDimensionSequence.signed_mem_of_sinkReflection {w : List ℕ}
+theorem IsDimensionSequence.mem_or_neg_mem_of_sinkReflection_mem_or_neg_mem {w : List ℕ}
     (h : IsDimensionSequence w)
     {v : ℤ × ℤ} (hv : sinkReflection (w.headD 0) v ∈ branchSystem (w.rotate 1) ∨
       -sinkReflection (w.headD 0) v ∈ branchSystem (w.rotate 1)) :

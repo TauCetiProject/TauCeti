@@ -90,7 +90,7 @@ theorem reflection_rankTwo (x : Bool → ℤ) :
     Finset.sum_singleton]
   simp [sinkReflection, sub_eq_add_neg, add_comm]
 
-private theorem signed_mem_of_simple (x : Bool → ℤ) (l : List Bool)
+private theorem mem_or_neg_mem_of_reflectionList_eq_single (x : Bool → ℤ) (l : List Bool)
     (hl : Quiver.IsSinkAdmissible (rankTwo i h).toQuiver l)
     (he : ∃ j, (rankTwo i h).reflectionList l x = Pi.single j 1) :
     (x (!i), x i) ∈ DimensionSequence.branchSystem w ∨
@@ -120,7 +120,7 @@ private theorem signed_mem_of_simple (x : Bool → ℤ) (l : List Bool)
     rw [hg, reflectionList_cons, reflectAt_rankTwo] at he
     have hs := ih (!j) (h.rotate 1) ((rankTwo j h).reflection j x) hl he
     rw [Bool.not_not, reflection_rankTwo] at hs
-    have hv := h.signed_mem_of_sinkReflection hs
+    have hv := h.mem_or_neg_mem_of_sinkReflection_mem_or_neg_mem hs
     exact hv.imp (transport x) (transport (-x))
 
 private theorem exists_reflectionList_of_prefix (x : Bool → ℤ) (s : List ℕ)
@@ -150,7 +150,7 @@ theorem mem_branchSystem_rankTwo_iff (x : Bool → ℤ) :
   rw [mem_branchSystem_iff]
   constructor
   · rintro ⟨hx, l, hl, he⟩
-    rcases signed_mem_of_simple i h x l hl he with hv | hv
+    rcases mem_or_neg_mem_of_reflectionList_eq_single i h x l hl he with hv | hv
     · exact hv
     · obtain ⟨hp, hn⟩ := h.nonneg_and_ne_zero_of_mem hv
       have hle : -(x (!i), x i) ≤ (0 : ℤ × ℤ) :=
