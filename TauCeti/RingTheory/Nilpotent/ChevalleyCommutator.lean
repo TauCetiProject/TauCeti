@@ -126,10 +126,12 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq
   by_cases hy : IsNilpotent y
   swap
   · simp [baseChangeExp_eq_zero_of_not_isNilpotent hy M hMy]
-  obtain ⟨kz, hkz⟩ := Associative.isNilpotent_of_commutator_eq hxy hxz hyz hx
+  let : HasUniqueDiv A := .of_module_rat A
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
-  set N := kx + ky + kz with _
+  have hkz := Associative.pow_eq_zero_of_commutator_eq hxy hyz hkx
+    (.nat_of_hasUniqueDiv kx.factorial_ne_zero)
+  set N := 2 * kx + ky
   have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
   have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
   have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz
