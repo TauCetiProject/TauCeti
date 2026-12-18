@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Boundary.BicollarSide
 public import TauCeti.Geometry.Manifold.Instances.Torus
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 
 /-!
@@ -270,14 +271,12 @@ private theorem norm_sigmoidPolar (q : Circle × ℝ) : ‖sigmoidPolar q‖ = R
     Real.norm_of_nonneg (Real.sigmoid_pos _).le]
 
 private theorem isOpenEmbedding_sigmoidPolar : IsOpenEmbedding sigmoidPolar := by
-  have hσ : IsOpenEmbedding Real.sigmoid :=
-    ⟨IsEmbedding.subtypeVal.comp Topology.isEmbedding_sigmoid, Real.range_sigmoid ▸ isOpen_Ioo⟩
   have hpolar : sigmoidPolar = (fun q : sphere (0 : ℂ) 1 × ℝ => Real.sigmoid q.2 • (q.1 : ℂ)) ∘
       Prod.map Circle.homeomorphSphere id := by
     funext q
     simp [sigmoidPolar]
   rw [hpolar]
-  exact (hσ.smul_coe_sphere Real.sigmoid_pos).comp
+  exact (Real.isOpenEmbedding_sigmoid.smul_coe_sphere Real.sigmoid_pos).comp
     (Circle.homeomorphSphere.isOpenEmbedding.prodMap IsOpenEmbedding.id)
 
 /-- The bicollar of the boundary torus of the half-radius solid torus inside a solid torus

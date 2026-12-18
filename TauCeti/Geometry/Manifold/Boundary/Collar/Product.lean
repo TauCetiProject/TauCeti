@@ -30,6 +30,8 @@ boundary in `TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Bounda
 
 ## Main definitions
 
+* `TauCeti.IsCollar.sigmoidDepth`, `TauCeti.IsCollar.rayDepth`: the depths `Real.sigmoid s` of the
+  normal coordinate `s` of the product chart and `(1 - τ) / 2` of the collar ray at time `τ`.
 * `TauCeti.IsCollar.productChart`: the open embedding `ℝ × ∂M → M°` of the interior part of a
   collar.
 * `TauCeti.IsCollar.rayHomotopy`: the homotopy along the collar from the slice of the product chart
@@ -56,24 +58,35 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {c : I.boundary M × Ico (0 : ℝ) 1 → M}
 
-/-- The depth `Real.sigmoid s ∈ (0, 1)` of the normal coordinate `s` of the product chart. -/
-private def depth (s : ℝ) : Ico (0 : ℝ) 1 :=
+/-- The depth `Real.sigmoid s ∈ (0, 1)` of the normal coordinate `s` of the product chart of a
+collar (`TauCeti.IsCollar.productChart`). -/
+def sigmoidDepth (s : ℝ) : Ico (0 : ℝ) 1 :=
   ⟨Real.sigmoid s, (Real.sigmoid_pos s).le, Real.sigmoid_lt_one s⟩
 
-private lemma isOpenEmbedding_depth : IsOpenEmbedding depth := by
+/-- The depth of the normal coordinate `s` is `Real.sigmoid s`. -/
+@[simp]
+theorem coe_sigmoidDepth (s : ℝ) : (sigmoidDepth s : ℝ) = Real.sigmoid s :=
+  (rfl)
+
+private lemma isOpenEmbedding_sigmoidDepth : IsOpenEmbedding sigmoidDepth := by
   have hg := Real.isOpenEmbedding_sigmoid
-  refine ⟨hg.isEmbedding.codRestrict (Ico 0 1) fun s ↦ (depth s).property, ?_⟩
-  have : range depth = Subtype.val ⁻¹' range Real.sigmoid := by
+  refine ⟨hg.isEmbedding.codRestrict (Ico 0 1) fun s ↦ (sigmoidDepth s).property, ?_⟩
+  have : range sigmoidDepth = Subtype.val ⁻¹' range Real.sigmoid := by
     ext ⟨t, ht⟩
     exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, congrArg Subtype.val hs⟩, fun ⟨s, hs⟩ ↦ ⟨s, Subtype.ext hs⟩⟩
   exact this ▸ hg.isOpen_range.preimage continuous_subtypeVal
 
-/-- The depth `(1 - τ) / 2` at time `τ` of the collar ray, from the depth `Real.sigmoid 0 = 1 / 2`
-of the slice of the product chart down to the boundary. -/
-private def rayDepth (τ : unitInterval) : Ico (0 : ℝ) 1 :=
+/-- The depth `(1 - τ) / 2` at time `τ` of the collar ray (`TauCeti.IsCollar.collarRay`), from the
+depth `Real.sigmoid 0 = 1 / 2` of the slice of the product chart down to the boundary. -/
+def rayDepth (τ : unitInterval) : Ico (0 : ℝ) 1 :=
   ⟨(1 - τ) * 2⁻¹, by
     have h₀ := τ.property
     constructor <;> linarith [h₀.1, h₀.2]⟩
+
+/-- The depth of the collar ray at time `τ` is `(1 - τ) / 2`. -/
+@[simp]
+theorem coe_rayDepth (τ : unitInterval) : (rayDepth τ : ℝ) = (1 - τ) * 2⁻¹ :=
+  (rfl)
 
 private lemma continuous_rayDepth : Continuous rayDepth :=
   (by fun_prop : Continuous fun τ : unitInterval ↦ (1 - (τ : ℝ)) * 2⁻¹).subtype_mk _
@@ -85,15 +98,15 @@ include hc
 the map `ℝ × ∂M → M°`, `(s, y) ↦ c (y, Real.sigmoid s)`, whose normal coordinate `s` increases with
 the depth. It is an open embedding (`TauCeti.IsCollar.isOpenEmbedding_productChart`). -/
 def productChart : C(ℝ × I.boundary M, I.interior M) where
-  toFun p := ⟨c (p.2, depth p.1), (hc.apply_mem_interior_iff _).2 (Real.sigmoid_pos p.1).ne'⟩
-  continuous_toFun := (hc.isOpenEmbedding.continuous.comp
-    (continuous_snd.prodMk (isOpenEmbedding_depth.continuous.comp continuous_fst))).subtype_mk _
+  toFun p := ⟨c (p.2, sigmoidDepth p.1), (hc.apply_mem_interior_iff _).2 (Real.sigmoid_pos p.1).ne'⟩
+  continuous_toFun := (hc.isOpenEmbedding.continuous.comp (continuous_snd.prodMk
+    (isOpenEmbedding_sigmoidDepth.continuous.comp continuous_fst))).subtype_mk _
 
-/-- The product chart sends `(s, y)` to the point `c (y, Real.sigmoid s)` of the collar. -/
+/-- The product chart sends `(s, y)` to the point `c (y, Real.sigmoid s)` of the collar, at depth
+`TauCeti.IsCollar.sigmoidDepth s`. -/
 @[simp]
 theorem coe_productChart_apply (p : ℝ × I.boundary M) :
-    (hc.productChart p : M) =
-      c (p.2, ⟨Real.sigmoid p.1, (Real.sigmoid_pos p.1).le, Real.sigmoid_lt_one p.1⟩) :=
+    (hc.productChart p : M) = c (p.2, sigmoidDepth p.1) :=
   (rfl)
 
 /-- The product chart of a collar is an open embedding. -/
@@ -101,7 +114,7 @@ theorem isOpenEmbedding_productChart [FiniteDimensional ℝ E] :
     IsOpenEmbedding hc.productChart := by
   refine (IsOpenEmbedding.of_comp_iff _
     (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal).1 ?_
-  exact hc.isOpenEmbedding.comp ((IsOpenEmbedding.id.prodMap isOpenEmbedding_depth).comp
+  exact hc.isOpenEmbedding.comp ((IsOpenEmbedding.id.prodMap isOpenEmbedding_sigmoidDepth).comp
     (Homeomorph.prodComm ℝ _).isOpenEmbedding)
 
 /-- **The homotopy along the collar rays.** The homotopy `(τ, y) ↦ c (y, (1 - τ) / 2)` from the
@@ -114,16 +127,15 @@ def rayHomotopy : ContinuousMap.Homotopy
   toFun q := c (q.2, rayDepth q.1)
   continuous_toFun := hc.isOpenEmbedding.continuous.comp
     (continuous_snd.prodMk (continuous_rayDepth.comp continuous_fst))
-  map_zero_left y := congrArg (fun t ↦ c (y, t)) (Subtype.ext (by simp [rayDepth, depth]))
+  map_zero_left y := congrArg (fun t ↦ c (y, t)) (Subtype.ext (by simp [rayDepth, sigmoidDepth]))
   map_one_left y := (congrArg (fun t ↦ c (y, t)) (Subtype.ext (by simp [rayDepth]))).trans
     (hc.apply_zero y)
 
 /-- At time `τ` the homotopy along the collar rays is at the point `c (y, (1 - τ) / 2)` of the
-collar. -/
+collar, at depth `TauCeti.IsCollar.rayDepth τ`. -/
 @[simp]
 theorem rayHomotopy_apply (q : unitInterval × I.boundary M) :
-    hc.rayHomotopy q =
-      c (q.2, ⟨(1 - q.1) * 2⁻¹, by constructor <;> linarith [q.1.property.1, q.1.property.2]⟩) :=
+    hc.rayHomotopy q = c (q.2, rayDepth q.1) :=
   (rfl)
 
 /-- **The collar ray.** The path `t ↦ c (y, (1 - t) / 2)` along the collar from the point of the
@@ -135,11 +147,11 @@ def collarRay (y : I.boundary M) : Path (hc.productChart ((0 : ℝ), y) : M) y :
 theorem evalAt_rayHomotopy (y : I.boundary M) : hc.rayHomotopy.evalAt y = hc.collarRay y :=
   (rfl)
 
-/-- At time `t` the collar ray over `y` is at the point `c (y, (1 - t) / 2)` of the collar. -/
+/-- At time `t` the collar ray over `y` is at the point `c (y, (1 - t) / 2)` of the collar, at
+depth `TauCeti.IsCollar.rayDepth t`. -/
 @[simp]
 theorem collarRay_apply (y : I.boundary M) (t : unitInterval) :
-    hc.collarRay y t =
-      c (y, ⟨(1 - t) * 2⁻¹, by constructor <;> linarith [t.property.1, t.property.2]⟩) :=
+    hc.collarRay y t = c (y, rayDepth t) :=
   (rfl)
 
 end IsCollar
