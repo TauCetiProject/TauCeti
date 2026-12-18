@@ -253,7 +253,7 @@ theorem deltaOrth_def : C.deltaOrth = L.integralForm.orthogonal (ℤ ∙ C.delta
 theorem mem_orth_iff {x : L} : x ∈ C.orth ↔ ∀ i : ZMod n, L.integralForm (C i) x = 0 := by
   simp [orth, span, LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span]
 
-@[simp]
+@[simp↓]
 theorem mem_deltaOrth_iff {x : L} : x ∈ C.deltaOrth ↔ L.integralForm C.delta x = 0 := by
   simp [deltaOrth, LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton]
 
