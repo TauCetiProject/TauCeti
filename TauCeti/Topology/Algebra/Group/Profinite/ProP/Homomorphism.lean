@@ -55,7 +55,8 @@ theorem isOpen_ker_of_coprime [IsTopologicalGroup G] [CompactSpace G] [TotallyDi
   have hle : V ≤ χ.ker := by
     intro g hg
     have hg' := (hG.subgroup V).map_eq_one_of_coprime hP hpq ψ ⟨g, hg⟩
-    exact MonoidHom.mem_ker.mpr (congrArg Subtype.val hg')
+    apply MonoidHom.mem_ker.mpr
+    simpa [ψ, MonoidHom.codRestrict_apply] using congrArg Subtype.val hg'
   exact Subgroup.isOpen_mono hle hV
 
 end TauCeti.IsProP
