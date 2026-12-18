@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Composition
 public import TauCeti.Analysis.Fourier.ZMod.Product
+public import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Algebra.Group.AddChar.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Circulant
@@ -18,13 +19,15 @@ A circular convolution layer acts on images on the discrete torus `ZMod n × ZMo
 channels: output channel `o` at the point `(r, t)` is the sum over input channels `c` and offsets
 `(p, q)` of `K o c p q` times the input of channel `c` at `(r + p, t + q)`. This is the
 multi-channel cross-correlation with a kernel `K` that wraps around the torus. This file computes
-the singular values of such a layer from the Fourier transform of its kernel.
+the singular values and the `ℓ²` operator norm of such a layer from the Fourier transform of its
+kernel.
 
 The two-dimensional Fourier basis diagonalizes every channel block of the layer at once. Its
 matrix is therefore block diagonal in the Fourier basis, with one `O × C` block for each of the
 `n n'` frequencies: the symbol `P(u, v)` of the kernel, its Fourier transform at `(u, v)`. Because
 the Fourier basis is orthogonal, `Mᵀ M` for the layer matrix `M` is similar to the block-diagonal
-matrix of the `P(u, v)ᴴ P(u, v)`, so the squared singular values of `M` are those of the symbols.
+matrix of the `P(u, v)ᴴ P(u, v)`, so the squared singular values of `M` are those of the symbols,
+and the `ℓ²` operator norm of `M` is the largest `ℓ²` operator norm of a symbol.
 
 ## Main definitions
 
@@ -43,6 +46,8 @@ matrix of the `P(u, v)ᴴ P(u, v)`, so the squared singular values of `M` are th
   `1 ⊗ F` gives `n n' • diag(P(u, v)ᴴ P(u, v))`.
 * `TauCeti.charpoly_transpose_mul_circularConvMatrix`: the characteristic polynomial of `Mᵀ M` is
   the product over all frequencies of the characteristic polynomials of `P(u, v)ᴴ P(u, v)`.
+* `TauCeti.l2_opNorm_circularConvMatrix`: the `ℓ²` operator norm of `M` is the largest `ℓ²`
+  operator norm of the symbols `P(u, v)`.
 
 ## References
 
@@ -50,7 +55,8 @@ matrix of the `P(u, v)ᴴ P(u, v)`, so the squared singular values of `M` are th
   arXiv:1805.10408v2: Eq. (5) (p. 5) for the matrix of the layer; Theorems 2 and 5 (p. 4) for the
   eigenvectors and eigenvalues of a doubly circulant block, Theorem 6 (p. 5) for the singular
   values, stated there for `O = C` on a square torus, and Theorem 8 (p. 6) for the regrouping of
-  the diagonal entries by frequency. Their Fourier matrix carries a normalization `1 / n` that
+  the diagonal entries by frequency; §2.1 (p. 5), after the proof of Theorem 5, for the operator
+  norm as the largest singular value. Their Fourier matrix carries a normalization `1 / n` that
   `TauCeti.fourierMatrix2` omits.
 
 ## Prior formalizations
@@ -65,7 +71,7 @@ matrix of the `P(u, v)ᴴ P(u, v)`, so the squared singular values of `M` are th
 public section
 
 open Finset Matrix
-open scoped Kronecker
+open scoped Kronecker Matrix.Norms.L2Operator
 
 namespace TauCeti
 
@@ -240,6 +246,18 @@ theorem charpoly_transpose_mul_circularConvMatrix (K : Fin O → Fin C → ZMod 
     _ = ∏ f : ZMod n × ZMod n', ((convSymbol K f.1 f.2)ᴴ * convSymbol K f.1 f.2).charpoly := by
         rw [conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier, inv_smul_smul₀ hN,
           charpoly_blockDiagonal]
+
+/-- **The operator norm of the circular convolution** (Sedghi, Gupta and Long, §2.1 with
+Theorem 6). The `ℓ²` operator norm of the circular convolution matrix `M` of a real kernel `K` is
+the largest `ℓ²` operator norm of the complex symbols `P(u, v) = convSymbol K u v` over the `n n'`
+frequencies `(u, v)`: the right side is the sup norm of the family of symbols. -/
+theorem l2_opNorm_circularConvMatrix (K : Fin O → Fin C → ZMod n → ZMod n' → ℝ) :
+    ‖circularConvMatrix K‖ = ‖fun f : ZMod n × ZMod n' ↦ convSymbol K f.1 f.2‖ := by
+  rw [← l2_opNorm_map_ofReal, ← Complex.coe_algebraMap, ← l2_opNorm_blockDiagonal]
+  exact l2_opNorm_eq_of_mul_eq_mul (NeZero.natCast_ne (n * n') ℂ)
+    (one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2 _)
+    (conjTranspose_one_kronecker_fourierMatrix2_mul_one_kronecker_fourierMatrix2 _)
+    (circularConvMatrix_mul_kronecker_fourier K)
 
 end Spectrum
 
