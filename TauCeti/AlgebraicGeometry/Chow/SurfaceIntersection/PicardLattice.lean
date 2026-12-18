@@ -150,6 +150,8 @@ theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
   simp [picardLatticeProjectivePlaneIsometry, picardLatticeProjectivePlane,
     picardLatticeProjectivePlaneCarrierEquiv,
     projectivePlaneData]
+  rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+  simp
 
 /-- The projective plane isometry sends `𝒪(m)` to the integer coordinate `m`. -/
 @[simp]
@@ -260,9 +262,9 @@ theorem picardLatticeBlowupTowerRationalIsometry_apply
   rw [← hT.coe_picardEquiv]
   simp only [picardLatticeBlowupTowerRationalIsometry, picardLatticeTower,
     picardLatticeTowerCarrierEquiv, towerData,
-    IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
-    LinearEquiv.prodCongr_apply]
+    IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv]
+  rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+  simp
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
 theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
