@@ -39,8 +39,11 @@ so the homotopy raises the index filtration by at most one
 induce the same maps of index spectral sequences from the second page `E₂` on, page `3` in
 Mathlib's numbering (`TauCeti.RowFiniteParametrizedCocycle.indexSpectralSequenceMap_hom_eq`). Hence
 homologous cocycles (`TauCeti.RowFiniteHomologous`) have isomorphic index spectral sequences from
-`E₂` on: the continuation cocycle of a homology induces an isomorphism on every page `r ≥ 3`, with
-inverse induced by the continuation cocycle in the other direction
+`E₂` on: the composites of the two continuation cocycles of a homology are joined to the identity
+cocycles, so induce the identity on every page `r ≥ 3`
+(`TauCeti.RowFiniteParametrizedCocycle.indexSpectralSequenceMap_comp_hom_eq_id`), and the
+continuation cocycle of a homology induces an isomorphism on every page `r ≥ 3`, with inverse
+induced by the continuation cocycle in the other direction
 (`TauCeti.RowFiniteHomologous.isIso_indexSpectralSequenceMap_hom`). On the first page they may
 differ, since the first page is a sum over the generators.
 
@@ -60,6 +63,9 @@ differ, since the first page is a sum over the generators.
   one.
 * `TauCeti.RowFiniteParametrizedCocycle.indexSpectralSequenceMap_hom_eq`: continuation cocycles
   joined by such a parametrized cocycle induce the same morphisms on the pages `r ≥ 3`.
+* `TauCeti.RowFiniteParametrizedCocycle.indexSpectralSequenceMap_comp_hom_eq_id`: over an algebra
+  concentrated in degrees `≤ 0`, a composite of continuation cocycles joined to an identity cocycle
+  induces the identity on the pages `r ≥ 3`.
 * `TauCeti.RowFiniteHomologous.isIso_indexSpectralSequenceMap_hom`: over an algebra concentrated in
   degrees `≤ 0`, homologous cocycles have isomorphic index spectral sequences from `E₂` on.
 
@@ -244,6 +250,26 @@ theorem indexSpectralSequenceMap_hom_eq (η : RowFiniteParametrizedCocycle ν₀
   exact (CochainComplex.spectralSequenceMap_filtrationFunctorMap_hom_eq_of_homotopy
     (η.homotopy hM) 1 (η.isFiltered_homotopy hM hmP hmQ hη) r (by lia) (by lia)).symm
 
+/-- **A composite of continuation cocycles homotopic to the identity cocycle induces the identity
+from `E₂` on.** Over an algebra concentrated in cohomological degrees `≤ 0`, if a
+parametrized cocycle joins the identity cocycle of `mP` to the composite of `ν` from `mP` to `mQ`
+with `ν'` back to `mP`, then the maps induced by `ν` and `ν'` compose to the identity on every
+page `r ≥ 3`. -/
+theorem indexSpectralSequenceMap_comp_hom_eq_id {ν : RowFiniteContinuationCocycle mP mQ}
+    {ν' : RowFiniteContinuationCocycle mQ mP}
+    (η : RowFiniteParametrizedCocycle (RowFiniteContinuationCocycle.refl mP hA) (ν.comp ν' hA))
+    (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (r : ℤ) (hr : 3 ≤ r) :
+    (ν.indexSpectralSequenceMap hM hmP hmQ fun _ _ ↦ ν.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r ≫
+      (ν'.indexSpectralSequenceMap hM hmQ hmP fun _ _ ↦ ν'.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r =
+      𝟙 _ := by
+  rw [← SpectralSequence.comp_hom _ _ r (by lia),
+    ← RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp hM hmP hmQ hmP _ _ _ _
+      fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜,
+    ← η.indexSpectralSequenceMap_hom_eq hM hmP hmP
+      (fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _
+      (fun _ _ ↦ η.h_eq_zero_of_add_one_lt_of_nonpos h𝒜) r hr,
+    RowFiniteContinuationCocycle.indexSpectralSequenceMap_refl, SpectralSequence.id_hom]
+
 end RowFiniteParametrizedCocycle
 
 namespace RowFiniteHomologous
@@ -261,33 +287,13 @@ variable {R : Type uR} {A : Type uA} {M : Type uM} [CommRing R] [Ring A] [Algebr
 /-- **Homologous cocycles have isomorphic index spectral sequences from `E₂` on.** Over an algebra
 concentrated in cohomological degrees `≤ 0`, the continuation cocycle `ν` of a homology between
 one-sided row-finite twisting cocycles induces an isomorphism of index spectral sequences on every
-page `r ≥ 3`, that is from `E₂` on, with inverse induced by `ν'`: the composites `ν ν'` and `ν' ν`
-are joined to the identity cocycles by parametrized cocycles, which do not change the induced maps
-from `E₂` on. On the first page `ν` need not induce an isomorphism. -/
+page `r ≥ 3`, that is from `E₂` on. On the first page `ν` need not induce an isomorphism. -/
 theorem isIso_indexSpectralSequenceMap_hom (H : RowFiniteHomologous hA mP mQ)
     (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (r : ℤ) (hr : 3 ≤ r) :
     IsIso ((H.ν.indexSpectralSequenceMap hM hmP hmQ
-      fun _ _ ↦ H.ν.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r) := by
-  have hrefl {S : Type uP} {indS : S → ℤ} {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
-      (hmS : ∀ x y, indS x ≤ indS y → mS.m x y = 0) :
-      ((RowFiniteContinuationCocycle.refl mS hA).indexSpectralSequenceMap hM hmS hmS
-        fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜).hom r = 𝟙 _ := by
-    rw [RowFiniteContinuationCocycle.indexSpectralSequenceMap_refl]
-    rfl
-  refine ⟨(H.ν'.indexSpectralSequenceMap hM hmQ hmP
-    fun _ _ ↦ H.ν'.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r, ?_, ?_⟩
-  · rw [← SpectralSequence.comp_hom, ← RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp
-      hM hmP hmQ hmP _ _ _ _ fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜,
-      ← H.homP.indexSpectralSequenceMap_hom_eq hM hmP hmP
-        (fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _
-        (fun _ _ ↦ H.homP.h_eq_zero_of_add_one_lt_of_nonpos h𝒜) r hr, hrefl hmP]
-    lia
-  · rw [← SpectralSequence.comp_hom, ← RowFiniteContinuationCocycle.indexSpectralSequenceMap_comp
-      hM hmQ hmP hmQ _ _ _ _ fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜,
-      ← H.homQ.indexSpectralSequenceMap_hom_eq hM hmQ hmQ
-        (fun _ _ ↦ RowFiniteContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ h𝒜) _
-        (fun _ _ ↦ H.homQ.h_eq_zero_of_add_one_lt_of_nonpos h𝒜) r hr, hrefl hmQ]
-    lia
+      fun _ _ ↦ H.ν.ν_eq_zero_of_lt_of_nonpos h𝒜).hom r) :=
+  ⟨_, H.homP.indexSpectralSequenceMap_comp_hom_eq_id hM hmP hmQ h𝒜 r hr,
+    H.homQ.indexSpectralSequenceMap_comp_hom_eq_id hM hmQ hmP h𝒜 r hr⟩
 
 end RowFiniteHomologous
 

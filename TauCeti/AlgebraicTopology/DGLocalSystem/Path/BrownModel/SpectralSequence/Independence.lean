@@ -36,7 +36,11 @@ in general, since the first page of the index spectral sequence is a sum over th
 
 This is the comparison of spectral sequences in the fibration theorem of Barraud, Damian,
 Humilière and Oancea (BDHO Theorem 7.2.1) for every Brown model. The isomorphism is not claimed to
-be induced by the fibration comparison of `M` itself.
+be induced by the fibration comparison of `M` itself. For the DG Morse complex of any Morse
+function, with no condition on the indices of its critical points, apply these results to its
+Brown model `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the dot-notation term
+`(hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_serreSpectralSequence`
+applied to `τ hW hp`, and likewise for the cubical version.
 
 ## Main results
 
@@ -92,9 +96,9 @@ on.** Let `C ⊆ B` be a CW complex containing the path component of `b`, and `p
 every Brown model `M` at `b`, there is a morphism from the index spectral sequence of the twisted
 complex of `M` with coefficients in the chains on the fibre `F'_b` of the Moore-path replacement
 of `p` to the Serre spectral sequence on cubical chains of the end point map `E' → B`, which is an
-isomorphism on every page `r ≥ 3`, that is from `E₂` on. It is the morphism induced by the
-continuation cocycle of a homology from `M` to Brown's model of `C`, followed by Brown's
-isomorphism `TauCeti.brownModelSerreSpectralSequenceIso`. -/
+isomorphism on every page `r ≥ 3`, that is from `E₂` on. One such morphism is constructed as the
+morphism induced by the continuation cocycle of a homology from `M` to Brown's model of `C`,
+followed by Brown's isomorphism `TauCeti.brownModelSerreSpectralSequenceIso`. -/
 theorem exists_forall_isIso_hom_cubicalSerreSpectralSequence (p : C(E, B)) :
     ∃ φ : M.cocycle.indexSpectralSequence
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
@@ -114,9 +118,9 @@ fibration from `E₂` on.** Let `C ⊆ B` be a CW complex containing the path co
 `p : E → B` a Serre fibration. For every Brown model `M` at `b`, there is a morphism from the index
 spectral sequence of the twisted complex of `M` with coefficients in the chains on the fibre `F'_b`
 of the Moore-path replacement of `p` to the Serre spectral sequence of `p` on singular chains,
-which is an isomorphism on every page `r ≥ 3`, that is from `E₂` on. It is the morphism induced
-by the continuation cocycle of a homology from `M` to Brown's model of `C`, followed by
-`TauCeti.brownModelFibrationSerreSpectralSequenceIso`. -/
+which is an isomorphism on every page `r ≥ 3`, that is from `E₂` on. One such morphism is
+constructed as the morphism induced by the continuation cocycle of a homology from `M` to Brown's
+model of `C`, followed by `TauCeti.brownModelFibrationSerreSpectralSequenceIso`. -/
 theorem exists_forall_isIso_hom_serreSpectralSequence {p : C(E, B)}
     (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     ∃ φ : M.cocycle.indexSpectralSequence
