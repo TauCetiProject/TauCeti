@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.Basic
-public import Mathlib.CategoryTheory.MorphismProperty.RetractArgument
-public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
 # Recognition of cofibrantly generated model categories
@@ -24,12 +22,12 @@ model structure, whose trivial cofibrations are `J.rlp.llp` and whose trivial fi
 ## Main definitions and results
 
 * `HomotopicalAlgebra.ModelCategory.ofGenerators`: the model structure with the given classes.
-* `HomotopicalAlgebra.trivialCofibrations_eq_llp_rlp` and
-  `HomotopicalAlgebra.trivialFibrations_eq_rlp`: in a model category with fibrations
-  `J.rlp`, the trivial cofibrations are `J.rlp.llp`; in a model category with cofibrations
-  `I.rlp.llp`, the trivial fibrations are `I.rlp`.
 * `HomotopicalAlgebra.exists_modelCategory_of_generators`: the recognition theorem for a category
-  without given classes, as an existence statement.
+  without given classes, as an existence statement that also identifies the trivial cofibrations
+  and the trivial fibrations.
+* `CategoryTheory.MorphismProperty.isWeakFactorizationSystem_llp_rlp`: if every morphism factors
+  as a morphism in `T.rlp.llp` followed by one in `T.rlp`, these classes form a weak factorization
+  system.
 * `CategoryTheory.MorphismProperty.inf_rlp_le_rlp_of_inf_llp_rlp_le_llp_rlp` and
   `CategoryTheory.MorphismProperty.inf_llp_rlp_le_llp_rlp_of_inf_rlp_le_rlp`: the two directions of
   the retract argument.
@@ -49,6 +47,12 @@ universe v u
 namespace CategoryTheory.MorphismProperty
 
 variable {C : Type u} [Category.{v} C]
+
+/-- If every morphism factors as a morphism in `T.rlp.llp` followed by one in `T.rlp`, then these
+two classes form a weak factorization system. -/
+lemma isWeakFactorizationSystem_llp_rlp (T : MorphismProperty C)
+    [HasFactorization T.rlp.llp T.rlp] : IsWeakFactorizationSystem T.rlp.llp T.rlp :=
+  { rlp := rlp_llp_rlp T, llp := rfl }
 
 /-- The first retract argument in the recognition theorem for cofibrantly generated model
 categories. Suppose that `I.rlp ≤ W`, that `W` contains `i` whenever it contains `p` and `i ≫ p`,
@@ -92,22 +96,6 @@ namespace HomotopicalAlgebra
 
 variable {C : Type u} [Category.{v} C]
 
-/-- If the trivial cofibrations and the fibrations form a weak factorization system, as they do in
-a model category, and the fibrations are `J.rlp`, then the trivial cofibrations are `J.rlp.llp`. -/
-lemma trivialCofibrations_eq_llp_rlp [CategoryWithWeakEquivalences C] [CategoryWithCofibrations C]
-    [CategoryWithFibrations C] [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)]
-    (J : MorphismProperty C) (hfib : fibrations C = J.rlp) :
-    trivialCofibrations C = J.rlp.llp := by
-  rw [← hfib, fibrations_llp]
-
-/-- If the cofibrations and the trivial fibrations form a weak factorization system, as they do in
-a model category, and the cofibrations are `I.rlp.llp`, then the trivial fibrations are `I.rlp`. -/
-lemma trivialFibrations_eq_rlp [CategoryWithWeakEquivalences C] [CategoryWithCofibrations C]
-    [CategoryWithFibrations C] [IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)]
-    (I : MorphismProperty C) (hcof : cofibrations C = I.rlp.llp) :
-    trivialFibrations C = I.rlp := by
-  rw [← cofibrations_rlp, hcof, rlp_llp_rlp]
-
 /-- Hovey's recognition theorem for cofibrantly generated model categories. Let `C` have finite
 limits and colimits, and classes of weak equivalences with two out of three, of cofibrations
 `I.rlp.llp` and of fibrations `J.rlp`. Suppose that the factorizations into `I.rlp.llp` and `I.rlp`
@@ -135,18 +123,19 @@ def ModelCategory.ofGenerators [HasFiniteLimits C] [HasFiniteColimits C]
     have hW : weakEquivalences C ⊓ J.rlp = I.rlp := le_antisymm
       (h.elim (inf_rlp_le_rlp_of_inf_llp_rlp_le_llp_rlp _ I J hI) id) (le_inf hI hIJ)
     rw [trivialFibrations, hcof, hfib, inf_comm, hW]
-    exact .mk' _ _ fun _ _ hi hp ↦ hi _ hp
+    exact isWeakFactorizationSystem_llp_rlp I
   have : IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C) := by
     have hW : weakEquivalences C ⊓ I.rlp.llp = J.rlp.llp := le_antisymm
       (h.elim id (inf_llp_rlp_le_llp_rlp_of_inf_rlp_le_rlp _ I J (hJ.trans inf_le_left))) hJ
     rw [trivialCofibrations, hcof, hfib, inf_comm, hW]
-    exact .mk' _ _ fun _ _ hi hp ↦ hi _ hp
+    exact isWeakFactorizationSystem_llp_rlp J
   .mk' C
 
 /-- Hovey's recognition theorem for cofibrantly generated model categories, as an existence
 statement for a class `W` with two out of three: under the hypotheses of
 `ModelCategory.ofGenerators`, there is a model structure with weak equivalences `W`, cofibrations
-`I.rlp.llp`, fibrations `J.rlp` and trivial cofibrations `J.rlp.llp`. -/
+`I.rlp.llp`, fibrations `J.rlp`, trivial cofibrations `J.rlp.llp` and trivial fibrations
+`I.rlp`. -/
 theorem exists_modelCategory_of_generators [HasFiniteLimits C] [HasFiniteColimits C]
     (W I J : MorphismProperty C) [W.HasTwoOutOfThreeProperty]
     [HasFactorization I.rlp.llp I.rlp] [HasFactorization J.rlp.llp J.rlp]
@@ -157,12 +146,13 @@ theorem exists_modelCategory_of_generators [HasFiniteLimits C] [HasFiniteColimit
         @cofibrations _ _ M.categoryWithCofibrations = I.rlp.llp ∧
         @fibrations _ _ M.categoryWithFibrations = J.rlp ∧
         @trivialCofibrations _ _ M.categoryWithCofibrations M.categoryWithWeakEquivalences =
-          J.rlp.llp :=
+          J.rlp.llp ∧
+        @trivialFibrations _ _ M.categoryWithFibrations M.categoryWithWeakEquivalences = I.rlp :=
   let _ : CategoryWithWeakEquivalences C := ⟨W⟩
   let _ : CategoryWithCofibrations C := ⟨I.rlp.llp⟩
   let _ : CategoryWithFibrations C := ⟨J.rlp⟩
   have : (weakEquivalences C).HasTwoOutOfThreeProperty := ‹W.HasTwoOutOfThreeProperty›
   let M : ModelCategory C := .ofGenerators I J rfl rfl hJ hI h
-  ⟨M, rfl, rfl, rfl, trivialCofibrations_eq_llp_rlp J rfl⟩
+  ⟨M, rfl, rfl, rfl, (fibrations_llp C).symm, (cofibrations_rlp C).symm.trans (rlp_llp_rlp I)⟩
 
 end HomotopicalAlgebra
