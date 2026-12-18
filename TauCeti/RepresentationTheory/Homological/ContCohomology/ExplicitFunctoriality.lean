@@ -825,6 +825,14 @@ theorem explicitCoeff1_id :
     explicitCoeff1 G M (DistribMulActionHom.id G) continuous_id = AddMonoidHom.id _ :=
   explicitMap1_id G M fun _ _ => rfl
 
+/-- Equal continuous equivariant coefficient maps induce equal maps on first cohomology. -/
+theorem explicitCoeff1_congr {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f q : M →+[G] N) (hf : Continuous f) (hq : Continuous q) (h : f = q) :
+    explicitCoeff1 G M f hf = explicitCoeff1 G M q hq := by
+  subst q
+  rfl
+
 /-- A coefficient map which is multiplication by `k` on `M` induces multiplication by `k` on
 explicit `H¹`: the class of a `1`-cocycle `c` goes to the class of `k • c`. -/
 theorem explicitCoeff1_eq_nsmul (f : M →+[G] M) (hf : Continuous f) {k : ℕ}
