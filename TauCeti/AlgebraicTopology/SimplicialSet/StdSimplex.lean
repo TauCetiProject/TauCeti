@@ -13,7 +13,6 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
-public import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import TauCeti.Order.Fin.Basic
 
@@ -313,24 +312,6 @@ lemma yonedaEquiv_comp_apply {d a k : ℕ} (F : Δ[d] ⟶ (Δ[a] : SSet.{u}))
 lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 1)) :
     yonedaEquiv.{u} (stdSimplex.map g) j = g.toOrderHom j := by
   rw [yonedaEquiv_map, objEquiv_symm_apply]
-
-/-- The subinterval inclusion of standard simplices is split by the ordinal retraction. -/
-@[reassoc (attr := simp)]
-lemma map_subinterval_comp_map_subintervalRetraction {n : ℕ} (j l : ℕ) (h : j + l ≤ n) :
-    stdSimplex.{u}.map (SimplexCategory.subinterval j l h) ≫
-      stdSimplex.map (SimplexCategory.subintervalRetraction n j l) = 𝟙 _ := by
-  rw [← Functor.map_comp, SimplexCategory.subinterval_comp_subintervalRetraction,
-    CategoryTheory.Functor.map_id]
-
-/-- The subinterval of length zero at the last vertex is the constant map at that vertex. -/
-@[simp]
-lemma map_subinterval_last (m : ℕ) :
-    stdSimplex.{u}.map (SimplexCategory.subinterval (n := m) m 0 le_rfl) =
-      SSet.const (obj₀Equiv.symm (Fin.last m)) := by
-  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun k ↦ ?_)
-  rw [Fin.eq_zero k, stdSimplex.yonedaEquiv_map_apply, yonedaEquiv_const, Fin.ext_iff,
-    SimplexCategory.val_subinterval_toOrderHom_apply]
-  simp
 
 /-- The constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex `x` of `Δ[n]`. -/
 lemma map_const_zero (n : ℕ) (x : Fin (n + 1)) :

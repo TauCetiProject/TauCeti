@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 
 /-!
@@ -112,7 +113,8 @@ private lemma pieceData_piece (d : JoinData Z (X ⊗ Δ[i]) (Y ⊗ Δ[j])) :
   rw [pieceData, Category.assoc, piece_fst, homEquiv_comp_map, Equiv.apply_symm_apply,
     JoinData.postcomp_mk, addTimes]
   dsimp only at hl hr
-  simp [reassoc_of% hl, reassoc_of% hr]
+  simp [reassoc_of% hl, reassoc_of% hr, ← Functor.map_comp,
+    SimplexCategory.subinterval_comp_subintervalRetraction]
 
 instance mono_piece : Mono (piece X Y i j) where
   right_cancellation {T} f g h := by
@@ -501,7 +503,12 @@ lemma inr_piece_last (X Y : SSet.{u}) (m : ℕ) :
   apply CartesianMonoidalCategory.hom_ext
   · rw [Category.assoc, piece_fst X Y m 0]
     simp
-  · rw [Category.assoc, inr_piece_snd X Y m 0, stdSimplex.map_subinterval_last m]
+  · have h : SimplexCategory.subinterval (n := m) m 0 le_rfl =
+        SimplexCategory.const ⦋0⦌ ⦋m⦌ (Fin.last m) := by
+      ext k
+      rw [Fin.eq_zero k]
+      simp [SimplexCategory.val_subinterval_toOrderHom_apply]
+    rw [Category.assoc, inr_piece_snd X Y m 0, h, stdSimplex.map_const_zero]
     simp
 
 /-- Placing the left factor at `Fin.last m` in the last piece restricts the whole
