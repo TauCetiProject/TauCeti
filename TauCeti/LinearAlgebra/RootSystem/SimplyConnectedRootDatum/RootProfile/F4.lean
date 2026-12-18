@@ -13,9 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Coeff
 
 The forty-eight roots of the pinned F₄ datum, given by the positive coefficient table and its
 negative in the Bourbaki-numbered simple-root basis, compute the adjoint profile of any integral
-labelled F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram;
-indeed, its coefficients in degrees zero through eight suffice. This separates all such
-diagrams, without imposing the necessary inequalities on the graded multiplicities of a triple.
+labelled F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram,
+without imposing the necessary inequalities on the graded multiplicities of a triple.
 
 ## References
 
