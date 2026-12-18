@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.Topology.Algebra.GroupAction.OpenPartialHomeomorph
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.IsEmbedding
 
@@ -28,8 +29,9 @@ of the origin in `μ_V⁻¹(0) / K`, where `V` is the symplectic slice at `p` an
 moment map of the linear action of `K` on it
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`).
 The homeomorphism sends `G · p` to `K · 0` and preserves orbit types: if `G · x` goes to `K · v`,
-then the stabilizer `G_x` is conjugate to the stabilizer `K_v`, so the chart carries the orbit-type
-strata of the reduced space to those of the model.
+then the stabilizer `G_x` is conjugate in `G` to the stabilizer `K_v`. So `G_x` and `K_v` have the
+same conjugacy class in `G`, and a `G`-orbit-type stratum of the reduced space is carried into a
+union of `K`-orbit-type strata of the model.
 
 **The model.** By the Marle–Guillemin–Sternberg normal form
 (`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), a
@@ -52,7 +54,7 @@ second with the first gives the chart.
 
 **Orbit types.** `Φ` is injective and equivariant on `U`, so it preserves stabilizers
 (`TauCeti.MulAction.stabilizer_eq_of_injective`), and the stabilizer of `[1, 0, v]` in `G` is that
-of `(0, v)`, hence of `v`, in `K` (`TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`).
+of `(0, v)`, hence of `v`, in `K` (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`).
 
 ## Main results
 
@@ -93,6 +95,11 @@ private def zeroProdInclusion (L : SubMulAction K V) : L →[K] StrongDual ℝ �
   toFun v := (0, v)
   map_smul' k v := by rw [Prod.smul_mk, smul_zero, SubMulAction.val_smul, id_eq]
 
+omit [TopologicalSpace G] in
+private theorem zeroProdInclusion_apply (L : SubMulAction K V) (v : L) :
+    zeroProdInclusion (𝔪 := 𝔪) L v = ((0 : StrongDual ℝ 𝔪), (v : V)) :=
+  (rfl)
+
 /-- For a `K`-invariant subset `L` of the slice, the map `L / K → (G ×_K (𝔪* × V)) / G`,
 `K · v ↦ G · [1, 0, v]`. -/
 private def orbitRelQuotientZeroProd (L : SubMulAction K V) :
@@ -106,8 +113,7 @@ private theorem orbitRelQuotientZeroProd_mk (L : SubMulAction K V) (v : L) :
       Quotient.mk (orbitRel G (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)))
         (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) := by
   rw [orbitRelQuotientZeroProd, comp_apply, MulActionHom.orbitRelQuotientMap_mk,
-    BalancedProduct.orbitRelQuotientHomeomorphRightTranslation_symm_mk]
-  rfl
+    BalancedProduct.orbitRelQuotientHomeomorphRightTranslation_symm_mk, zeroProdInclusion_apply]
 
 /-- `K · v ↦ G · [1, 0, v]` is a topological embedding of `L / K` into the orbit space of the
 local model. -/
@@ -117,23 +123,6 @@ private theorem isEmbedding_orbitRelQuotientZeroProd
   refine (Homeomorph.isEmbedding _).comp
     ((zeroProdInclusion (𝔪 := 𝔪) L).isEmbedding_orbitRelQuotientMap ?_ surjective_id)
   exact (isEmbedding_prodMkRight _).comp IsEmbedding.subtypeVal
-
-omit [TopologicalSpace G] in
-/-- The stabilizer of `[1, z]` in `G` is the stabilizer of `z` in `K`. -/
-private theorem stabilizer_mk_toRightTranslation_one (z : StrongDual ℝ 𝔪 × V) :
-    stabilizer G (BalancedProduct.mk K (K.toRightTranslation 1) z) =
-      (stabilizer K z).map K.subtype := by
-  -- `[1, z]` is the image of `z` under the `K`-equivariant map `ι = [1, ·]`, whose action map
-  -- `[g, z] ↦ g • ι z = [g, z]` is the identity.
-  let ι : StrongDual ℝ 𝔪 × V →ₑ[((↑) : K → G)]
-      BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) :=
-    ⟨BalancedProduct.mk K (K.toRightTranslation 1), BalancedProduct.mk_toRightTranslation_one_smul⟩
-  have hι (z : StrongDual ℝ 𝔪 × V) : ι z = BalancedProduct.mk K (K.toRightTranslation 1) z := rfl
-  refine BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι (W := univ) ?_ (mem_univ z)
-  intro y _ y' _ h
-  induction y using BalancedProduct.induction_on_toRightTranslation with | h g z =>
-  induction y' using BalancedProduct.induction_on_toRightTranslation with | h g' z' =>
-  simpa [hι, BalancedProduct.liftRightTranslation_mk] using h
 
 end Model
 
@@ -146,34 +135,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {K : Subgroup G}
   [DistribMulAction K V] [DistribMulAction K (StrongDual ℝ 𝔪)]
   {M : Type*} [TopologicalSpace M] [MulAction G M]
   {Φ : OpenPartialHomeomorph M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V))}
-  (hΦG : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
-
-/-- The invariant source of `Φ`, as a `G`-invariant subset of `M`. -/
-private def sourceSubMulAction : SubMulAction G M where
-  carrier := Φ.source
-  smul_mem' g _ hx := (hΦG g _ hx).1
-
-/-- `Φ` on a `G`-invariant subset of its source, as a `G`-equivariant map. -/
-private def restrictSourceHom (S : SubMulAction G M) (hS : (S : Set M) ⊆ Φ.source) :
-    S →[G] BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V) where
-  toFun x := Φ x
-  map_smul' g x := (hΦG g x (hS x.property)).2
-
-private theorem isEmbedding_restrictSourceHom (S : SubMulAction G M)
-    (hS : (S : Set M) ⊆ Φ.source) : IsEmbedding (restrictSourceHom hΦG S hS) :=
-  Φ.isOpenEmbedding_restrict.isEmbedding.comp (IsEmbedding.inclusion hS)
-
-/-- The orbits of the part of `Z` in the source of `Φ` form an open subset of `Z / G`. -/
-private theorem isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE_inf [ContinuousConstSMul G M]
-    (Z : SubMulAction G M) :
-    IsOpenEmbedding (SubMulAction.inclusionOfLE
-      (inf_le_left : Z ⊓ sourceSubMulAction hΦG ≤ Z)).orbitRelQuotientMap := by
-  refine MulActionHom.isOpenEmbedding_orbitRelQuotientMap _ ?_ surjective_id
-  rw [SubMulAction.coe_inclusionOfLE]
-  refine IsOpenEmbedding.inclusion inf_le_left ?_
-  convert Φ.open_source.preimage continuous_subtypeVal using 1
-  ext x
-  exact and_iff_right x.property
+  (hΦs : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source)
+  (hΦe : ∀ g : G, ∀ x ∈ Φ.source, Φ (g • x) = g • Φ x)
 
 variable {Z : SubMulAction G M} {L : SubMulAction K V}
   (hZ : ∀ x ∈ Φ.source, x ∈ Z ↔
@@ -182,8 +145,9 @@ variable {Z : SubMulAction G M} {L : SubMulAction K V}
 include hZ in
 /-- The orbits of the part of `Z` in the source of `Φ` are carried to the orbits of the model
 which come from `L` and meet the target of `Φ`. -/
-private theorem range_orbitRelQuotientMap_restrictSourceHom :
-    range (restrictSourceHom hΦG (Z ⊓ sourceSubMulAction hΦG) inf_le_right).orbitRelQuotientMap =
+private theorem range_orbitRelQuotientMap_restrictMulActionHom :
+    range ((Z ⊓ Φ.sourceSubMulAction hΦs).restrictMulActionHom Φ
+      fun g x hx ↦ hΦe g x (Φ.mem_sourceSubMulAction.1 hx.2)).orbitRelQuotientMap =
       range (orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L) ∩
         Quotient.mk (orbitRel G _) '' Φ.target := by
   ext q
@@ -191,8 +155,10 @@ private theorem range_orbitRelQuotientMap_restrictSourceHom :
   constructor
   · rintro ⟨q', hq'⟩
     induction q' using Quotient.inductionOn with | h x =>
-    rw [MulActionHom.orbitRelQuotientMap_mk] at hq'
+    rw [MulActionHom.orbitRelQuotientMap_mk,
+      SubMulAction.restrictMulActionHom_apply] at hq'
     obtain ⟨hxZ, hxU⟩ := x.property
+    replace hxU := Φ.mem_sourceSubMulAction.1 hxU
     obtain ⟨g, v, hv, hx⟩ := (hZ x hxU).1 hxZ
     refine ⟨⟨Quotient.mk _ ⟨v, hv⟩, ?_⟩, Φ x, Φ.map_source hxU, hq'⟩
     rw [orbitRelQuotientZeroProd_mk, ← hq']
@@ -206,16 +172,17 @@ private theorem range_orbitRelQuotientMap_restrictSourceHom :
     obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hq'))
     have hT : BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (v : V)) ∈
         Φ.target := by
-      rw [← hg, ← Φ.right_inv hy', ← (hΦG g _ (Φ.map_target hy')).2]
-      exact Φ.map_source (hΦG g _ (Φ.map_target hy')).1
+      rw [← hg, ← Φ.right_inv hy', ← hΦe g _ (Φ.map_target hy')]
+      exact Φ.map_source (hΦs g _ (Φ.map_target hy'))
     have hx := Φ.map_target hT
     have hxZ : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) (0, (v : V))) ∈ Z :=
       (hZ _ hx).2 ⟨1, v, v.property, Φ.right_inv hT⟩
-    refine ⟨Quotient.mk _ ⟨_, hxZ, hx⟩, ?_⟩
-    rw [MulActionHom.orbitRelQuotientMap_mk, ← hyy', ← hq']
+    refine ⟨Quotient.mk _ ⟨_, hxZ, Φ.mem_sourceSubMulAction.2 hx⟩, ?_⟩
+    rw [MulActionHom.orbitRelQuotientMap_mk, SubMulAction.restrictMulActionHom_apply, ← hyy',
+      ← hq']
     exact congrArg (Quotient.mk _) (Φ.right_inv hT)
 
-include hΦG in
+include hΦs hΦe in
 /-- **Orbit types along `Φ`.** If the orbit of a point `x` of the source of `Φ` is the image of
 `K · v`, that is, `Φ x` is a translate of `[1, 0, v]`, then `G_x` is conjugate to `K_v`. -/
 private theorem exists_stabilizer_eq_map_conj {x : M} (hx : x ∈ Φ.source) {v : L}
@@ -226,18 +193,21 @@ private theorem exists_stabilizer_eq_map_conj {x : M} (hx : x ∈ Φ.source) {v 
   obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact h.symm))
   refine ⟨g, ?_⟩
   -- `Φ` is injective and equivariant on its invariant source, so it preserves stabilizers.
-  have hstab : stabilizer G (Φ x) = stabilizer G x :=
-    (TauCeti.MulAction.stabilizer_eq_of_injective _
-      (isEmbedding_restrictSourceHom hΦG (sourceSubMulAction hΦG) fun _ ↦ id).injective
-      (x := (⟨x, hx⟩ : sourceSubMulAction hΦG)) fun g ↦ map_smul _ g _).trans
-      (SubMulAction.stabilizer_of_subMul (⟨x, hx⟩ : sourceSubMulAction hΦG))
-  rw [← hstab, ← hg, stabilizer_smul_eq_stabilizer_map_conj, stabilizer_mk_toRightTranslation_one]
+  have hxS : x ∈ Φ.sourceSubMulAction hΦs := Φ.mem_sourceSubMulAction.2 hx
+  have hstab := (TauCeti.MulAction.stabilizer_eq_of_injective _
+    (Φ.isEmbedding_restrictMulActionHom (S := Φ.sourceSubMulAction hΦs)
+      (fun _ ↦ Φ.mem_sourceSubMulAction.1) fun g x hx ↦ hΦe g x (Φ.mem_sourceSubMulAction.1 hx)
+      ).injective (x := ⟨x, hxS⟩) fun g ↦ map_smul _ g _).trans
+    (SubMulAction.stabilizer_of_subMul (⟨x, hxS⟩ : Φ.sourceSubMulAction hΦs))
+  rw [SubMulAction.restrictMulActionHom_apply] at hstab
+  rw [← hstab, ← hg, BalancedProduct.smul_mk_toRightTranslation, mul_one,
+    BalancedProduct.stabilizer_mk_toRightTranslation]
   -- `K_(0, v) = K_v`.
   congr 2
   ext k
   simp [mem_stabilizer_iff]
 
-include hΦG hZ in
+include hΦs hΦe hZ in
 /-- **Charts from an equivariant partial homeomorphism into the model.** If `Φ` carries the points
 of `Z` in its source onto the classes `[g, 0, v]` with `v ∈ L`, and `p ∈ Z` to `[1, 0, 0]`, then
 `Z / G` has a chart at `G · p` with values in `L / K`, sending `G · p` to `K · 0` and preserving
@@ -252,25 +222,27 @@ private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGro
         χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
           ∃ g : G, stabilizer G x =
             ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
-  have hZU : Z ⊓ sourceSubMulAction hΦG ≤ Z := inf_le_left
-  set ψ := restrictSourceHom hΦG (Z ⊓ sourceSubMulAction hΦG) inf_le_right
+  have hZU : Z ⊓ Φ.sourceSubMulAction hΦs ≤ Z := inf_le_left
+  set ψ := (Z ⊓ Φ.sourceSubMulAction hΦs).restrictMulActionHom Φ
+    (fun g x hx ↦ hΦe g x (Φ.mem_sourceSubMulAction.1 hx.2)) with hψ
   set a := orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L with ha_def
-  have hpU : p ∈ Z ⊓ sourceSubMulAction hΦG := ⟨hpZ, hp⟩
-  have : Nonempty (orbitRel.Quotient G ↥(Z ⊓ sourceSubMulAction hΦG)) :=
-    ⟨Quotient.mk _ ⟨p, hpU⟩⟩
+  have hpU : p ∈ Z ⊓ Φ.sourceSubMulAction hΦs := ⟨hpZ, Φ.mem_sourceSubMulAction.2 hp⟩
+  have : Nonempty (orbitRel.Quotient G ↥(Z ⊓ Φ.sourceSubMulAction hΦs)) := ⟨Quotient.mk _ ⟨p, hpU⟩⟩
   have : Nonempty (orbitRel.Quotient K L) := ⟨Quotient.mk _ ⟨0, h0⟩⟩
   have ha := isEmbedding_orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L
-  have hrange := range_orbitRelQuotientMap_restrictSourceHom hΦG hZ
-  have he₁ := isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE_inf hΦG Z
+  have hrange := range_orbitRelQuotientMap_restrictMulActionHom hΦs hΦe hZ
+  have he₁ :=
+    Z.isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE_inf (Φ.isOpen_sourceSubMulAction hΦs)
   -- `(Z ⊓ source) / G` and `L / K` embed in the orbit space of the model, with images differing
   -- by the open set of orbits meeting the target of `Φ`; so the first is open in the second.
   have he₂ : IsOpenEmbedding (invFun a ∘ ψ.orbitRelQuotientMap) :=
     ha.isOpenEmbedding_invFun_comp (ψ.isEmbedding_orbitRelQuotientMap
-      (isEmbedding_restrictSourceHom hΦG _ _) surjective_id)
+      (Φ.isEmbedding_restrictMulActionHom (S := Z ⊓ Φ.sourceSubMulAction hΦs)
+        (fun _ hx ↦ Φ.mem_sourceSubMulAction.1 hx.2) _) surjective_id)
       (isOpenMap_quotient_mk'_mul _ Φ.open_target) hrange
   have hab (q) : a (invFun a (ψ.orbitRelQuotientMap q)) = ψ.orbitRelQuotientMap q :=
-    invFun_eq (hrange.le (mem_range_self q)).1
-  have he₁_mk (y : M) (hy : y ∈ Z ⊓ sourceSubMulAction hΦG) :
+    congrFun (comp_invFun_comp_of_range_subset (hrange.trans_le inter_subset_left)) q
+  have he₁_mk (y : M) (hy : y ∈ Z ⊓ Φ.sourceSubMulAction hΦs) :
       (SubMulAction.inclusionOfLE hZU).orbitRelQuotientMap (Quotient.mk _ ⟨y, hy⟩) =
         Quotient.mk _ ⟨y, hy.1⟩ := by
     rw [MulActionHom.orbitRelQuotientMap_mk, SubMulAction.coe_inclusionOfLE]
@@ -283,7 +255,8 @@ private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGro
   refine ⟨χ, ⟨hsrc ▸ ⟨Quotient.mk _ ⟨p, hpU⟩, he₁_mk p hpU⟩, ?_⟩, fun x hx v hv hxχ hxv ↦ ?_⟩
   · -- `Φ p = [1, 0, 0]` is the image of `K · 0`.
     have hpa : ψ.orbitRelQuotientMap (Quotient.mk _ ⟨p, hpU⟩) = a (Quotient.mk _ ⟨0, h0⟩) := by
-      rw [MulActionHom.orbitRelQuotientMap_mk, ha_def, orbitRelQuotientZeroProd_mk]
+      rw [MulActionHom.orbitRelQuotientMap_mk, hψ, SubMulAction.restrictMulActionHom_apply, ha_def,
+        orbitRelQuotientZeroProd_mk]
       exact congrArg (Quotient.mk _) (hΦp.trans (by rw [Prod.zero_eq_mk]))
     rw [← he₁_mk p hpU, hχ, hpa, leftInverse_invFun ha.injective]
   · -- `x` lies in the source of `Φ`, which is invariant.
@@ -292,14 +265,13 @@ private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGro
     rw [MulActionHom.orbitRelQuotientMap_mk, SubMulAction.coe_inclusionOfLE] at hq
     obtain ⟨g₁, hg₁⟩ := orbitRel_apply.1 (Quotient.exact hq.symm)
     have hxg : g₁ • (x' : M) = x := congrArg Subtype.val hg₁
-    have hxU : x ∈ Φ.source := hxg ▸ (hΦG g₁ _ x'.property.2).1
-    have hx' : x ∈ Z ⊓ sourceSubMulAction hΦG := ⟨hx, hxU⟩
+    have hxU : x ∈ Φ.source := hxg ▸ hΦs g₁ _ (Φ.mem_sourceSubMulAction.1 x'.property.2)
+    have hx' : x ∈ Z ⊓ Φ.sourceSubMulAction hΦs := ⟨hx, Φ.mem_sourceSubMulAction.2 hxU⟩
     -- `G · Φ x` is the image of `K · v`.
-    have h := hχ (Quotient.mk _ ⟨x, hx'⟩)
-    rw [he₁_mk] at h
-    have hv' := congrArg a (h.symm.trans hxv)
-    rw [hab, MulActionHom.orbitRelQuotientMap_mk] at hv'
-    exact exists_stabilizer_eq_map_conj hΦG hxU (v := ⟨v, hv⟩) hv'.symm
+    have hv' := congrArg a (((congrArg χ (he₁_mk x hx')).symm.trans (hχ _)).symm.trans hxv)
+    rw [hab, MulActionHom.orbitRelQuotientMap_mk, hψ,
+      SubMulAction.restrictMulActionHom_apply] at hv'
+    exact exists_stabilizer_eq_map_conj hΦs hΦe hxU (v := ⟨v, hv⟩) hv'.symm
 
 end Transport
 
@@ -416,7 +388,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
     rw [hZ, ← hΦμ x hx, balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
     simp only [hL]
   obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
-    (Φ := Φ.toOpenPartialHomeomorph) hΦG hlev hp ((hZ p).2 hνp) hΦp
+    (Φ := Φ.toOpenPartialHomeomorph) (fun g x hx ↦ (hΦG g x hx).1) (fun g x hx ↦ (hΦG g x hx).2)
+    hlev hp ((hZ p).2 hνp) hΦp
     ((hL 0).2 (SymplecticForm.linearActionMomentMap_zero _))
   exact ⟨χ, fun _ _ ↦ hχp, hχ⟩
 

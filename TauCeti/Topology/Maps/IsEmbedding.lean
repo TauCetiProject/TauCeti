@@ -22,15 +22,39 @@ contains the values of `g` near `a` is a neighbourhood of `g a` within the range
 how a face of a compactified moduli space is seen to contain a neighbourhood of a point in it.
 
 Two embeddings `a : A → C` and `b : B → C` whose ranges agree inside an open set `W`,
-`range b = range a ∩ W`, compare by an open embedding: `b` factors through `a` as `a ∘ e = b` with
-`e = invFun a ∘ b` an open embedding of `B` into `A` with range `a⁻¹(W)`
-(`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`). This is how a neighbourhood in one space is
-identified with an open subset of a model space when both embed in a common third space.
+`range b = range a ∩ W`, compare by an open embedding: `b` factors through `a` as `a ∘ e = b`
+(`Function.comp_invFun_comp_of_range_subset`) with `e = invFun a ∘ b` an open embedding of `B` into
+`A` (`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`) with range `a⁻¹(W)`
+(`Function.Injective.range_invFun_comp`). This is how a neighbourhood in one space is identified
+with an open subset of a model space when both embed in a common third space. The factorisation
+and the range only use that `range b ⊆ range a` and that `a` is injective.
 -/
 
 public section
 
 open Set
+
+namespace Function
+
+variable {A B C : Type*} [Nonempty A] {a : A → C} {b : B → C}
+
+/-- If the range of `b` lies in the range of `a`, then `b` factors through `a` as
+`a ∘ (invFun a ∘ b) = b`. -/
+theorem comp_invFun_comp_of_range_subset (h : range b ⊆ range a) : a ∘ (invFun a ∘ b) = b :=
+  funext fun y ↦ invFun_eq (h (mem_range_self y))
+
+/-- If `a` is injective and `range b = range a ∩ W`, then `invFun a ∘ b` has range `a⁻¹(W)`. -/
+theorem Injective.range_invFun_comp (ha : Injective a) {W : Set C} (h : range b = range a ∩ W) :
+    range (invFun a ∘ b) = a ⁻¹' W := by
+  have hab := comp_invFun_comp_of_range_subset (h.trans_le inter_subset_left)
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ((congrFun hab y).symm ▸ h.le (mem_range_self y)).2
+  · obtain ⟨y, hy⟩ := h.ge ⟨mem_range_self x, hx⟩
+    exact ⟨y, by rw [comp_apply, hy, leftInverse_invFun ha]⟩
+
+end Function
 
 namespace Topology.IsEmbedding
 
@@ -60,20 +84,15 @@ theorem mem_nhdsWithin_of_image_subset (hg : IsEmbedding g) (hS : ∀ a, g a ∈
   exact hp
 
 /-- **Comparing two embeddings with the same range inside an open set.** Let `a : A → C` and
-`b : B → C` be embeddings with `range b = range a ∩ W` for an open set `W`. Then `b` factors through
-`a` by the open embedding `invFun a ∘ b`, whose range is `a⁻¹(W)`. -/
+`b : B → C` be embeddings with `range b = range a ∩ W` for an open set `W`. Then the map
+`invFun a ∘ b`, through which `b` factors (`Function.comp_invFun_comp_of_range_subset`) and whose
+range is `a⁻¹(W)` (`Function.Injective.range_invFun_comp`), is an open embedding. -/
 theorem isOpenEmbedding_invFun_comp {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
     [Nonempty A] {a : A → C} {b : B → C} (ha : IsEmbedding a) (hb : IsEmbedding b) {W : Set C}
     (hW : IsOpen W) (h : range b = range a ∩ W) : IsOpenEmbedding (Function.invFun a ∘ b) := by
-  have hab : a ∘ (Function.invFun a ∘ b) = b :=
-    funext fun y ↦ Function.invFun_eq ((h.le (mem_range_self y)).1)
+  have hab := Function.comp_invFun_comp_of_range_subset (h.trans_le inter_subset_left)
   refine ⟨ha.of_comp_iff.1 (by rw [hab]; exact hb), ?_⟩
-  convert hW.preimage ha.continuous using 1
-  ext x
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨y, rfl⟩
-    exact ((congrFun hab y).symm ▸ h.le (mem_range_self y)).2
-  · obtain ⟨y, hy⟩ := h.ge ⟨mem_range_self x, hx⟩
-    exact ⟨y, by rw [Function.comp_apply, hy, Function.leftInverse_invFun ha.injective]⟩
+  rw [ha.injective.range_invFun_comp h]
+  exact hW.preimage ha.continuous
 
 end Topology.IsEmbedding
