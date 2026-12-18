@@ -50,7 +50,7 @@ namespace `TauCeti.SymplecticForm`).
   conformal Floer section of the perturbed data
   (`TauCeti.SymplecticForm.fderiv_perturbedFloerConformalSection_comp_inl`); it depends
   continuously on the increment and the weights, so it stays Fredholm of index at most `0` near
-  `Z × {0}` (`TauCeti.eventually_nhdsSet_isFredholm_and_index_le`). There the Sard–Smale theorem
+  `Z × {0}` (`TauCeti.eventually_nhdsSet_isFredholm_and_index`). There the Sard–Smale theorem
   for the perturbed section
   (`TauCeti.SymplecticForm.mem_residual_setOf_forall_surjective_fderiv_floerConformalSection`)
   makes every zero regular for residually many weights, and a surjective operator of index at most
@@ -161,7 +161,7 @@ theorem exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerConformalSe
     simp
   -- So near `Z × {0}` it is Fredholm of index at most `0`.
   have hFred : ∀ᶠ xc in 𝓝ˢ (Z ×ˢ {0}), (D xc).IsFredholm ∧ (D xc).index ≤ 0 :=
-    eventually_nhdsSet_isFredholm_and_index_le (fun _ _ ↦ hDcont.continuousAt) <| by
+    eventually_nhdsSet_isFredholm_and_index (P := (· ≤ 0)) (fun _ _ ↦ hDcont.continuousAt) <| by
       rintro ⟨x, c⟩ ⟨hxZ, rfl : c = 0⟩
       rw [hDf, h0]
       exact hD x hxZ
