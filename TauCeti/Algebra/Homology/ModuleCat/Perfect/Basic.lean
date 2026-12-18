@@ -11,6 +11,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
+public import Mathlib.RingTheory.Noetherian.Defs
+import TauCeti.Algebra.Homology.ModuleCat.Exact
 
 /-!
 # Perfect complexes of modules
@@ -25,6 +28,9 @@ distinguished triangles. To construct the third finite model, a derived morphism
 bounded projective models is represented by a chain map, whose mapping cone again has finite
 projective terms. This is the elementary finite-model input to lifting and inverse-system
 arguments for perfect complexes.
+
+Over a Noetherian ring, the cohomology modules of a perfect object are finitely generated
+(`TauCeti.DerivedDeRham.IsPerfect.moduleFinite_homology`).
 
 ## References
 
@@ -149,6 +155,19 @@ theorem shift {K : DerivedCategory (ModuleCat.{v} A)} (hK : IsPerfect A K) (n : 
     have := hp (i + n)
     exact Module.Projective.of_equiv
       (P.shiftFunctorObjXIso n i (i + n) rfl).toLinearEquiv.symm
+
+/-- Over a Noetherian ring, every cohomology module of a perfect object is finitely
+generated. -/
+theorem moduleFinite_homology [IsNoetherianRing A] {K : DerivedCategory (ModuleCat.{v} A)}
+    (hK : IsPerfect A K) (n : ℤ) :
+    Module.Finite A ((homologyFunctor (ModuleCat.{v} A) n).obj K) := by
+  obtain ⟨P, -, hf, -, ⟨e⟩⟩ := hK
+  have := hf n
+  -- `homologyFunctorFactors` lands in `(HomologicalComplex.homologyFunctor _ _ n).obj P`, which
+  -- is `P.homology n` by definition.
+  exact Module.Finite.equiv (M := P.homology n)
+    (((homologyFunctorFactors (ModuleCat.{v} A) n).app P).symm ≪≫
+      (homologyFunctor (ModuleCat.{v} A) n).mapIso e).toLinearEquiv
 
 end TauCeti.DerivedDeRham.IsPerfect
 
