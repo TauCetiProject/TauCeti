@@ -176,7 +176,7 @@ private theorem rademacherMoment_block_le [DecidableEq ι] (x : ι → E) (n : �
   refine (rademacherSecondMoment_map_le (gaussianSumCLM x)
     (gaussianSumCLM x).le_opNorm _).trans ?_
   gcongr
-  rw [rademacherSecondMoment_def, expect_norm_sum_units_smul_sq ℝ]
+  rw [rademacherSecondMoment_eq_norm_toLp_two ℝ, PiLp.norm_eq_of_L2]
   refine Real.sqrt_le_sqrt ?_
   simp only [norm_smul, (EuclideanSpace.basisFun ι ℝ).orthonormal.1, mul_one, norm_inv,
     Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt (Nat.cast_nonneg n),
