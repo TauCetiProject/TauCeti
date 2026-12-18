@@ -71,11 +71,11 @@ private theorem div_mem_of_addVal_eq (V : ValuationSubring K) [IsDiscreteValuati
       simpa [div_div_div_cancel_right₀ ht0 a b] using ih m' (by omega) (n + 1) (a / t) hat (b / t)
         hbt (div_ne_zero hb0 ht0) ((div_div_div_cancel_right₀ ht0 a b).symm ▸ hab) hm'.symm
 
-/-- **Blowup chain exhaustion.** An increasing local chain `R : ℕ → Subring K` in a DVR `V`
+/-- **Blowup chain exhaustion.** A local sequence `R : ℕ → Subring K` in a DVR `V`
 satisfying blowup division has `⨆ n, R n = V` if every element of `V` is a quotient of two elements
 of `R 0` with nonzero denominator. -/
 theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteValuationRing V]
-    (R : ℕ → Subring K) (hmono : Monotone R) (hle : ∀ n, R n ≤ V.toSubring)
+    (R : ℕ → Subring K) (hle : ∀ n, R n ≤ V.toSubring)
     (hfrac : ∀ x ∈ V, ∃ a ∈ R 0, ∃ b ∈ R 0, b ≠ 0 ∧ x = a / b)
     (hlocal : ∀ n, ∀ x (hx : x ∈ R n), IsUnit (⟨x, hle n hx⟩ : V) → x⁻¹ ∈ R n)
     (hstep : ∀ n, ∃ (t : K) (ht : t ∈ R n), t ≠ 0 ∧ ¬ IsUnit (⟨t, hle n ht⟩ : V) ∧
@@ -86,25 +86,26 @@ theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteVa
   have hb_ne : (⟨b, hle 0 hb⟩ : V) ≠ 0 := fun h ↦ hb0 (congrArg Subtype.val h)
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (mt addVal_eq_top_iff.mp hb_ne)
   obtain ⟨m, hm⟩ := div_mem_of_addVal_eq V R hle hlocal hstep k 0 a ha b hb hb0 hx hk.symm
-  exact (Subring.mem_iSup_of_directed hmono.directed_le).mpr ⟨m, hm⟩
+  exact (le_iSup R m) hm
 
-/-- **Finite stabilization of an exhausting local chain.** If an increasing local chain
-`R : ℕ → Subring K` inside `V` satisfies `⨆ n, R n = V.toSubring` and `V` is a localization of
-a subring `B ≤ V` finitely generated over `R 0`, then `R n = V.toSubring` for some `n`. -/
-theorem exists_eq_toSubring_of_iSup_eq (V : ValuationSubring K) (R : ℕ → Subring K)
-    (hmono : Monotone R) (hsup : ⨆ n, R n = V.toSubring)
+/-- A directed family of local subrings exhausting a localization of a finitely generated
+extension of one member contains its supremum. -/
+theorem _root_.Subring.exists_eq_of_directed_of_iSup_eq {ι : Type*} (V : Subring K)
+    (R : ι → Subring K) (i₀ : ι) (hdir : Directed (· ≤ ·) R) (hsup : ⨆ n, R n = V)
     (hlocal : ∀ n, ∀ x : V, (x : K) ∈ R n → IsUnit x → (x : K)⁻¹ ∈ R n)
     {B : Subring K}
-    (hfg : ∃ s : Finset K, (s : Set K) ⊆ V ∧ B ≤ Subring.closure ((R 0 : Set K) ∪ (s : Set K)))
+    (hfg : ∃ s : Finset K, (s : Set K) ⊆ V ∧ B ≤ Subring.closure ((R i₀ : Set K) ∪ (s : Set K)))
     (hloc : ∀ x ∈ V, ∃ b ∈ B, ∃ t : V, (t : K) ∈ B ∧ IsUnit t ∧ x = b / t) :
-    ∃ n, R n = V.toSubring := by
+    ∃ n, R n = V := by
+  letI : Nonempty ι := ⟨i₀⟩
   obtain ⟨s, hsV, hsB⟩ := hfg
-  obtain ⟨N, hN⟩ := Subring.exists_forall_mem_of_directed hmono.directed_le
+  obtain ⟨j, hj⟩ := Subring.exists_forall_mem_of_directed hdir
     (fun g : ↥s ↦ ⟨g.val, hsup.symm ▸ hsV g.property⟩)
+  obtain ⟨N, h₀, hN⟩ := hdir i₀ j
   have hBR : B ≤ R N := hsB.trans <| Subring.closure_le.mpr <| by
     rintro x (hx | hx)
-    · exact hmono (Nat.zero_le N) hx
-    · exact hN ⟨x, hx⟩
+    · exact h₀ hx
+    · exact hN (hj ⟨x, hx⟩)
   exact ⟨N, le_antisymm ((le_iSup R N).trans hsup.le) fun x hx ↦
     let ⟨b, hb, t, ht, ht_unit, hbt⟩ := hloc x hx
     hbt ▸ div_eq_mul_inv b t ▸ (R N).mul_mem (hBR hb) (hlocal N t (hBR ht) ht_unit)⟩

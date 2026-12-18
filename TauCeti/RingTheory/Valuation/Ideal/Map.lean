@@ -75,7 +75,7 @@ theorem mem_map_iff_exists_dvd {R S : Type*} [CommSemiring R] [CommSemiring S]
 
 /-- **Minimal generator in a valuation ring.** A finitely generated ideal `I` mapped into a
 prevaluation ring admits an element `a ∈ I` whose image divides `φ x` for all `x ∈ I`. -/
-theorem exists_mem_forall_dvd_map_of_fg {A V : Type*} [CommSemiring A] [CommSemiring V]
+theorem exists_mem_forall_dvd_map_of_fg {A V : Type*} [Semiring A] [CommSemiring V]
     [PreValuationRing V] (φ : A →+* V) {I : Ideal A} (hfg : I.FG) :
     ∃ a ∈ I, ∀ x ∈ I, φ a ∣ φ x := by
   obtain ⟨s, hs⟩ := hfg

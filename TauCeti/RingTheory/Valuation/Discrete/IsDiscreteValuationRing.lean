@@ -169,6 +169,11 @@ end Valuation
 
 namespace ValuationSubring
 
+/-- A discrete valuation subring is proper because it is not a field. -/
+theorem ne_top_of_isDiscreteValuationRing {K : Type*} [Field K] {V : ValuationSubring K}
+    [IsDiscreteValuationRing V] : V ≠ ⊤ :=
+  fun h ↦ IsDiscreteValuationRing.not_isField V (h ▸ Field.toIsField (⊤ : ValuationSubring K))
+
 /-- **A valuation subring whose restriction is a discrete valuation ring is proper.** If the
 pullback of `A` along a ring homomorphism `f : K →+* Ω` of fields is a discrete valuation ring,
 then `A` is not all of `Ω`. This applies to the place of a henselian local field datum

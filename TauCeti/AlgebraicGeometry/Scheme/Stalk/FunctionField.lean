@@ -86,13 +86,13 @@ section ValuativeLift
 variable [IsIntegral X]
 
 variable [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
-  {V : ValuationSubring X.functionField} (l : Spec (.of V) ⟶ Y)
+  {V : Subring X.functionField} [IsLocalRing V] (l : Spec (.of V) ⟶ Y)
   (hl : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ l = fromBaseFunctionField p)
 
 include hl in
 /-- Along a valuative lift `l : Spec V ⟶ Y`, the stalk at the center maps into `V`. -/
 theorem stalkSubringOver_le_of_lift :
-    stalkSubringOver p (l (closedPoint (CommRingCat.of V))) ≤ V.toSubring := by
+    stalkSubringOver p (l (closedPoint (CommRingCat.of V))) ≤ V := by
   rintro _ ⟨a, rfl⟩
   obtain ⟨v, hv⟩ := p.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq
     (algebraMap V X.functionField) l hl a
@@ -135,7 +135,7 @@ theorem ringKrullDim_pos_of_lift (hV : V ≠ ⊤) :
 at the image of the closed point. -/
 theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [IrreducibleSpace Y']
     (p' : Y' ⟶ X) [IsDominant p'] [IsIso p'.functionFieldMap]
-    {V : ValuationSubring X.functionField} {B : Type u} [CommRing B]
+    {V : Subring X.functionField} [IsLocalRing V] {B : Type u} [CommRing B]
     (c : Spec (.of B) ⟶ Y') [IsOpenImmersion c] (ψ : B →+* V)
     (hl' : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫
       (Spec.map (CommRingCat.ofHom ψ) ≫ c) = fromBaseFunctionField p') (z : B) :
