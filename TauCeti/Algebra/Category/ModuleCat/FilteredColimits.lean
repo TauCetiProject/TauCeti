@@ -124,9 +124,10 @@ theorem colimit_exists_rep [IsFiltered J] [HasColimit F] (x : ↑(colimit F)) :
   exact ⟨j, y, hy⟩
 
 /-- **An element vanishing in a filtered colimit of modules vanishes further along the diagram.**
-Unlike `CategoryTheory.Limits.Concrete.colimit_rep_eq_zero`, there is no bound of the universe of
-the index category by that of the modules; it is replaced by the assumption that the forgetful
-functor preserves the colimit. -/
+Like `CategoryTheory.Limits.Concrete.colimit_rep_eq_zero`, this assumes that the forgetful functor
+preserves the colimit. The only difference is that the universe bound is dropped: for `J : Type w`
+Mathlib's lemma needs modules in `ModuleCat.{max t w} R`, while here the universes of the index
+category and of the modules are independent. -/
 theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
     [PreservesColimit F (forget (_root_.ModuleCat.{v} R))] {i : J} (x : F.obj i)
     (hx : (colimit.ι F i).hom x = 0) : ∃ (j : J) (f : i ⟶ j), (F.map f).hom x = 0 := by

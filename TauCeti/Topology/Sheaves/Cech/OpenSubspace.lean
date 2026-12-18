@@ -44,7 +44,7 @@ the structure map of the colimit defining compact supports, over all compact `K 
 (`TopologicalSpace.Opens.compactSupportCechCohomologyExtend`). In Pardon's theory of virtual
 fundamental cycles it is the comparison `Hⁿ_c(W; F) ⟶ Hⁿ_c(X; j_! F)` for a sheaf `F` on `W`, read
 through `(j_! F)|_W ≅ F`, and Pardon's Lemma A.4.7 says that it is then an isomorphism; on a
-paracompact Hausdorff space it is, for every sheaf of modules whose stalks vanish outside `W`
+locally compact Hausdorff space it is, for every sheaf of modules whose stalks vanish outside `W`
 (`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`). It is not an isomorphism for
 an arbitrary presheaf `P`: the compact subsets of `X` meeting `X ∖ W` contribute to `Hⁿ_c(X; P)`
 and not to `Hⁿ_c(W; P|_W)`. For the constant sheaf `ℤ` on `X = [0, 1]` and `W = (0, 1)`, the

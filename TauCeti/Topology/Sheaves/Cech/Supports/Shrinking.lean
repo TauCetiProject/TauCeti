@@ -10,7 +10,9 @@ public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.Topology.Sheaves.Cech.Supports
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import Mathlib.Geometry.RingedSpace.Stalks
 import TauCeti.Topology.Sheaves.Cech.LocallyZero
+import TauCeti.Topology.Sheaves.Cech.OpenSubspace
 import TauCeti.Topology.Sheaves.Stalks
 
 /-!
@@ -49,12 +51,23 @@ isomorphism (`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`, 
 `F` on `W` this is Pardon's comparison `Hⁿ_c(W; F) ≅ Hⁿ_c(X; j_! F)`
 (`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`).
 
+**Near the supports.** By excision only a neighborhood of the supports matters, so the shrinking
+also holds on a Hausdorff space that is not paracompact, as long as the supports lie in a
+paracompact open set `W`
+(`TauCeti.Topology.exists_supportedCechCohomology_map_app_apply_eq_of_subset` and
+`TauCeti.Topology.exists_supportedCechCohomology_map_app_apply_eq_zero_of_subset`). On a locally
+compact Hausdorff space every compact set has such a neighborhood, a σ-compact one, which is how
+Lemma A.4.7 holds on every locally compact Hausdorff space.
+
 ## Main results
 
 * `TauCeti.Topology.exists_supportedCechCohomology_map_app_apply_eq`: the supports of Čech classes
   shrink away from the points where the stalks vanish.
 * `TauCeti.Topology.exists_supportedCechCohomology_map_app_apply_eq_zero`: the same for the
   vanishing of a Čech class after enlarging its support.
+* `TauCeti.Topology.exists_supportedCechCohomology_map_app_apply_eq_of_subset` and
+  `TauCeti.Topology.exists_supportedCechCohomology_map_app_apply_eq_zero_of_subset`: the same on a
+  Hausdorff space, for supports in a paracompact open set.
 
 ## References
 
@@ -358,5 +371,103 @@ theorem exists_supportedCechCohomology_map_app_apply_eq_zero {S S₂ : Closeds X
     hb'
 
 end Shrinking
+
+section Local
+
+/-! ### Shrinking within a paracompact open neighborhood
+
+The supports of a class and of its vanishings only matter near the supports: by excision
+(`TopologicalSpace.Opens.supportedCechCohomologyRestrictIso`), the shrinking lemmas above apply on
+any space where the supports lie in a paracompact open subset `W`. On a locally compact Hausdorff
+space every compact set has such a neighborhood. -/
+
+variable [T2Space X] (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)
+  (hP : Presheaf.IsSheaf (Opens.grothendieckTopology X) P) (Z : Set X)
+  (hZ : ∀ x ∈ Z, IsZero (TopCat.Presheaf.stalk P x)) (W : Opens X) [ParacompactSpace W]
+
+include hP hZ
+
+/-- **Shrinking the support of a Čech class, near the support.** Let `P` be a sheaf of modules on
+a Hausdorff space whose stalks vanish at the points of a set `Z`, and let `x` be a Čech class with
+supports in a closed set `S` contained in a paracompact open set `W`. Then there is an open
+neighborhood `N` of `Z` such that `x` comes from a class with supports in any closed `S' ⊆ S`
+containing `S ∖ N`. -/
+theorem exists_supportedCechCohomology_map_app_apply_eq_of_subset (S : Closeds X)
+    (hSW : (S : Set X) ⊆ W) (n : ℕ)
+    (x : ((supportedCechCohomology X (ModuleCat.{u} R) n).obj S).obj P) :
+    ∃ N : Opens X, Z ⊆ N ∧ ∀ (S' : Closeds X) (hS' : S' ≤ S), S ⊓ N.compl ≤ S' →
+      ∃ x' : ((supportedCechCohomology X (ModuleCat.{u} R) n).obj S').obj P,
+        ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE hS')).app P x' = x := by
+  let tr (S : Closeds X) : Closeds ((Opens.toTopCat X).obj W) :=
+    ⟨W.inclusion' ⁻¹' S, S.isClosed.preimage (map_continuous _)⟩
+  have : ParacompactSpace ((Opens.toTopCat X).obj W) := ‹ParacompactSpace W›
+  -- the restriction of `P` to `W` is a sheaf whose stalks vanish at the points of `Z ∩ W`
+  have hPW := TopCat.Presheaf.isSheaf_of_isOpenEmbedding W.isOpenEmbedding hP
+  have hZW (x) (hx : x ∈ W.inclusion' ⁻¹' Z) := (hZ _ hx).of_iso
+    (AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, P⟩ W.isOpenEmbedding x)
+  -- shrink the restricted class on `W`
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq _ hPW _ hZW (tr S) n
+    (W.supportedCechCohomologyRestrict n S (tr S) rfl P x)
+  refine ⟨W.isOpenEmbedding.isOpenMap.functor.obj N ⊔ S.compl, fun z hz ↦ ?_, fun S' hS' hS ↦ ?_⟩
+  · by_cases hzS : z ∈ S
+    · exact Or.inl ⟨⟨z, hSW hzS⟩, hZN hz, rfl⟩
+    · exact Or.inr hzS
+  obtain ⟨y, hy⟩ := hN (tr S') (fun w hw ↦ hS' hw) fun w ⟨hwS, hwN⟩ ↦
+    hS ⟨hwS, fun h ↦ h.elim (fun ⟨v, hv, hvw⟩ ↦ hwN (Subtype.ext hvw ▸ hv)) (· hwS)⟩
+  -- by excision, restriction to `W` is bijective
+  obtain ⟨x', he⟩ := ((ConcreteCategory.isIso_iff_bijective _).1
+    (W.isIso_supportedCechCohomologyRestrict n S' (tr S') rfl P fun _ hz ↦ hSW (hS' hz))).2 y
+  refine ⟨x', ?_⟩
+  apply ((ConcreteCategory.isIso_iff_bijective _).1
+    (W.isIso_supportedCechCohomologyRestrict n S (tr S) rfl P hSW)).1
+  rw [← ConcreteCategory.comp_apply,
+    W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S' (tr S') rfl P rfl
+      (homOfLE hS') (homOfLE fun w hw ↦ hS' hw), ConcreteCategory.comp_apply, he, hy]
+
+/-- **Shrinking the support of a vanishing, near the supports.** Let `P` be a sheaf of modules on
+a Hausdorff space whose stalks vanish at the points of a set `Z`. If a Čech class with supports in
+a closed set `S` vanishes once its support is enlarged to a closed set `S₂ ⊇ S` contained in a
+paracompact open set `W`, then for some open neighborhood `N` of `Z` it already vanishes with
+supports in any closed set containing `S` and `S₂ ∖ N`. -/
+theorem exists_supportedCechCohomology_map_app_apply_eq_zero_of_subset {S S₂ : Closeds X}
+    (h : S ≤ S₂) (hSW : (S₂ : Set X) ⊆ W) (n : ℕ)
+    (x : ((supportedCechCohomology X (ModuleCat.{u} R) n).obj S).obj P)
+    (hx : ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE h)).app P x = 0) :
+    ∃ N : Opens X, Z ⊆ N ∧ ∀ (S₃ : Closeds X) (hS₃ : S ≤ S₃), S₂ ⊓ N.compl ≤ S₃ →
+      ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE hS₃)).app P x = 0 := by
+  let tr (S : Closeds X) : Closeds ((Opens.toTopCat X).obj W) :=
+    ⟨W.inclusion' ⁻¹' S, S.isClosed.preimage (map_continuous _)⟩
+  have htr {S S' : Closeds X} (h : S ≤ S') : tr S ≤ tr S' := fun w hw ↦ h hw
+  have : ParacompactSpace ((Opens.toTopCat X).obj W) := ‹ParacompactSpace W›
+  -- the restriction of `P` to `W` is a sheaf whose stalks vanish at the points of `Z ∩ W`
+  have hPW := TopCat.Presheaf.isSheaf_of_isOpenEmbedding W.isOpenEmbedding hP
+  have hZW (x) (hx : x ∈ W.inclusion' ⁻¹' Z) := (hZ _ hx).of_iso
+    (AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, P⟩ W.isOpenEmbedding x)
+  -- restricted to `W`, the class still vanishes with supports in `S₂`
+  have hxW : ((supportedCechCohomology _ (ModuleCat.{u} R) n).map (homOfLE (htr h))).app _
+      (W.supportedCechCohomologyRestrict n S (tr S) rfl P x) = 0 := by
+    rw [← ConcreteCategory.comp_apply,
+      ← W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S (tr S) rfl P rfl
+        (homOfLE h), ConcreteCategory.comp_apply, hx, map_zero]
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq_zero _ hPW _ hZW
+    (htr h) n _ hxW
+  refine ⟨W.isOpenEmbedding.isOpenMap.functor.obj N ⊔ S₂.compl, fun z hz ↦ ?_, fun S₃ hS₃ hS ↦ ?_⟩
+  · by_cases hzS : z ∈ S₂
+    · exact Or.inl ⟨⟨z, hSW hzS⟩, hZN hz, rfl⟩
+    · exact Or.inr hzS
+  -- the class vanishes with supports in `S₄ = S₃ ∩ S₂ ⊆ W`, hence in `S₃`
+  have h₄ : S ≤ S₃ ⊓ S₂ := le_inf hS₃ h
+  have hx₄ : ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE h₄)).app P x = 0 := by
+    apply ((ConcreteCategory.isIso_iff_bijective _).1 (W.isIso_supportedCechCohomologyRestrict n
+      (S₃ ⊓ S₂) (tr (S₃ ⊓ S₂)) rfl P fun _ hz ↦ hSW hz.2)).1
+    rw [← ConcreteCategory.comp_apply,
+      W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S (tr S) rfl P rfl
+        (homOfLE h₄) (homOfLE (htr h₄)), ConcreteCategory.comp_apply, map_zero]
+    exact hN (tr (S₃ ⊓ S₂)) (htr h₄) fun w ⟨hwS, hwN⟩ ↦ ⟨hS ⟨hwS, fun h ↦ h.elim
+      (fun ⟨v, hv, hvw⟩ ↦ hwN (Subtype.ext hvw ▸ hv)) (· hwS)⟩, hwS⟩
+  have hcomp : homOfLE hS₃ = homOfLE h₄ ≫ homOfLE (inf_le_left : S₃ ⊓ S₂ ≤ S₃) := rfl
+  rw [hcomp, Functor.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply, hx₄, map_zero]
+
+end Local
 
 end TauCeti.Topology

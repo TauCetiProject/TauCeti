@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Compactness.Paracompact
 public import TauCeti.Topology.Sheaves.Cech.OpenSubspace
 public import TauCeti.Topology.Sheaves.ExtensionByZero
+import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Sheaves.Cech.Supports.Shrinking
 
 /-!
@@ -34,12 +36,15 @@ map
 (`TopologicalSpace.Opens.compactSupportCechCohomologyExtendByZero`). On the classes supported in a
 compact subset `K` of `U` it is the inverse of the isomorphism `Hⁿ_K(X; j_! F) ≅ Hⁿ_K(U; F)`
 followed by the structure map of `K`. By Pardon's Lemma A.4.7 it is an isomorphism, for sheaves of
-modules on a paracompact Hausdorff space
+modules on a locally compact Hausdorff space
 (`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`): the colimit defining the
 target also runs over the compact subsets of `X` that are not contained in `U`, but since the
 stalks of `j_! F` vanish outside `U`, the classes supported in such a compact subset, and their
 vanishing, already live on a compact subset of `U`
-(`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`).
+(`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`). The shrinking argument behind
+this runs in a paracompact open neighborhood of the compact subset, here a σ-compact one; on a
+paracompact Hausdorff space it runs in `X` itself
+(`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero_of_paracompactSpace`).
 
 ## Main definitions
 
@@ -51,12 +56,16 @@ vanishing, already live on a compact subset of `U`
 
 ## Main results
 
-* `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`: on a paracompact Hausdorff
-  space, extension by zero `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism for every sheaf of
-  modules `P` whose stalks vanish outside `U`.
+* `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`: on a locally compact
+  Hausdorff space, extension by zero `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism for every
+  sheaf of modules `P` whose stalks vanish outside `U`;
+  `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend_of_paracompactSpace` is the same
+  on a paracompact Hausdorff space.
 * `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`: Pardon's Lemma A.4.7,
-  `Hⁿ_c(U; F) ≅ Hⁿ_c(X; j_! F)` for a sheaf of modules `F` on an open subset `U` of a paracompact
-  Hausdorff space `X`.
+  `Hⁿ_c(U; F) ≅ Hⁿ_c(X; j_! F)` for a sheaf of modules `F` on an open subset `U` of a locally
+  compact Hausdorff space `X`;
+  `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero_of_paracompactSpace` is
+  the same on a paracompact Hausdorff space.
 
 ## References
 
@@ -218,7 +227,22 @@ theorem compactSupportCechCohomologyExtendByZero_naturality
 
 section ModuleCat
 
-variable [ParacompactSpace X] {R : Type u} [Ring R]
+variable {R : Type u} [Ring R]
+
+/-- On a locally compact Hausdorff space, every compact set has a paracompact open neighborhood:
+a σ-compact one. -/
+private theorem exists_paracompactSpace_of_locallyCompactSpace [LocallyCompactSpace X]
+    (K : Compacts X) : ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W := by
+  obtain ⟨V, hV, hσ, hKV⟩ := K.isCompact.exists_isOpen_isSigmaCompact_superset
+  have : SigmaCompactSpace (⟨V, hV⟩ : Opens X) := isSigmaCompact_iff_sigmaCompactSpace.1 hσ
+  exact ⟨⟨V, hV⟩, hKV, inferInstance⟩
+
+omit [T2Space X] in
+/-- On a paracompact space, the whole space is a paracompact open neighborhood of every set. -/
+private theorem exists_paracompactSpace_of_paracompactSpace [ParacompactSpace X] (K : Compacts X) :
+    ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W :=
+  ⟨⊤, fun _ _ ↦ trivial,
+    (isClosed_univ (X := X)).isClosedEmbedding_subtypeVal.paracompactSpace⟩
 
 section Extend
 
@@ -232,7 +256,8 @@ include hP hU
 stalks vanish off `U`: a class with supports in a compact `K` of `U` whose extension by zero
 vanishes already vanishes with supports in some compact `K₂` of `X`, hence, shrinking the
 vanishing away from `X ∖ U`, with supports in a compact of `U`. -/
-private theorem compactSupportCechCohomologyExtend_injective :
+private theorem compactSupportCechCohomologyExtend_injective
+    (hX : ∀ K : Compacts X, ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W) :
     Function.Injective (U.compactSupportCechCohomologyExtend n P) := by
   refine (injective_iff_map_eq_zero (U.compactSupportCechCohomologyExtend n P).hom).2 fun z hz ↦ ?_
   let ρ (K : Compacts ((Opens.toTopCat X).obj U)) :=
@@ -254,9 +279,11 @@ private theorem compactSupportCechCohomologyExtend_injective :
     hz.trans (map_zero _).symm
   obtain ⟨K₂, f, g, hfg⟩ := (Concrete.isColimit_rep_eq_iff_exists _
     (isColimitCompactSupportCechCohomologyCocone X (ModuleCat.{u} R) n P) _ _).1 h0
-  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq_zero P hP (U : Set X)ᶜ
-    (fun x hx ↦ hU x hx) (leOfHom ((Compacts.toClosedsFunctor X).map f)) n ((ρ K).inv w)
-    (hfg.trans (map_zero _))
+  -- shrink the vanishing within a paracompact open neighborhood `W` of `K₂`
+  obtain ⟨W, hK₂W, _⟩ := hX K₂
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq_zero_of_subset P hP
+    (U : Set X)ᶜ (fun x hx ↦ hU x hx) W (leOfHom ((Compacts.toClosedsFunctor X).map f)) hK₂W n
+    ((ρ K).inv w) (hfg.trans (map_zero _))
   -- the vanishing shrinks to the compact `K ⊔ K₄` of `U`, where `K₄` is `K₂ ∖ N` read in `U`
   obtain ⟨K₄, hK₄⟩ := Opens.exists_compacts_map_inclusion'_eq_sdiff K₂ hZN
   have hv := hN (((K ⊔ K₄).map U.inclusion' (map_continuous _)).toCloseds)
@@ -286,13 +313,16 @@ private theorem compactSupportCechCohomologyExtend_injective :
 /-- Extension by zero is surjective on Čech cohomology with compact supports, for a sheaf whose
 stalks vanish off `U`: shrinking a class with supports in a compact `K` of `X` away from `X ∖ U`
 gives a class with supports in a compact of `U`. -/
-private theorem compactSupportCechCohomologyExtend_surjective :
+private theorem compactSupportCechCohomologyExtend_surjective
+    (hX : ∀ K : Compacts X, ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W) :
     Function.Surjective (U.compactSupportCechCohomologyExtend n P) := by
   intro y
   obtain ⟨K, x, rfl⟩ := Concrete.isColimit_exists_rep _
     (isColimitCompactSupportCechCohomologyCocone X (ModuleCat.{u} R) n P) y
-  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq P hP (U : Set X)ᶜ
-    (fun x hx ↦ hU x hx) K.toCloseds n x
+  -- shrink the class within a paracompact open neighborhood `W` of `K`
+  obtain ⟨W, hKW, _⟩ := hX K
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq_of_subset P hP
+    (U : Set X)ᶜ (fun x hx ↦ hU x hx) W K.toCloseds hKW n x
   obtain ⟨K', hK'⟩ := Opens.exists_compacts_map_inclusion'_eq_sdiff K hZN
   have h₁ : (K'.map U.inclusion' (map_continuous _)).toCloseds ≤ K.toCloseds := fun p hp ↦ by
     rw [← SetLike.mem_coe, Compacts.coe_toCloseds, hK'] at hp
@@ -314,27 +344,41 @@ private theorem compactSupportCechCohomologyExtend_surjective :
   -- `homOfLE` under `Compacts.toClosedsFunctor`
   exact congrArg _ hx'
 
-/-- **Extension by zero on Čech cohomology with compact supports is an isomorphism** for a sheaf
-vanishing off an open set (Pardon, Lemma A.4.7). Let `P` be a sheaf of modules on a paracompact
-Hausdorff space `X` whose stalks vanish outside an open set `U`. Then extension by zero
-`Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism in every degree. -/
-theorem isIso_compactSupportCechCohomologyExtend :
+/-- Extension by zero is bijective on Čech cohomology with compact supports, for a sheaf whose
+stalks vanish off `U`, when every compact set has a paracompact open neighborhood. -/
+private theorem isIso_compactSupportCechCohomologyExtend_of_forall
+    (hX : ∀ K : Compacts X, ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W) :
     IsIso (U.compactSupportCechCohomologyExtend n P) :=
   (ConcreteCategory.isIso_iff_bijective _).2
-    ⟨U.compactSupportCechCohomologyExtend_injective n P hP hU,
-      U.compactSupportCechCohomologyExtend_surjective n P hP hU⟩
+    ⟨U.compactSupportCechCohomologyExtend_injective n P hP hU hX,
+      U.compactSupportCechCohomologyExtend_surjective n P hP hU hX⟩
+
+/-- **Extension by zero on Čech cohomology with compact supports is an isomorphism** for a sheaf
+vanishing off an open set (Pardon, Lemma A.4.7). Let `P` be a sheaf of modules on a locally compact
+Hausdorff space `X` whose stalks vanish outside an open set `U`. Then extension by zero
+`Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism in every degree. -/
+theorem isIso_compactSupportCechCohomologyExtend [LocallyCompactSpace X] :
+    IsIso (U.compactSupportCechCohomologyExtend n P) :=
+  U.isIso_compactSupportCechCohomologyExtend_of_forall n P hP hU
+    exists_paracompactSpace_of_locallyCompactSpace
+
+/-- **Extension by zero on Čech cohomology with compact supports is an isomorphism** for a sheaf
+vanishing off an open set, on a paracompact Hausdorff space `X`: for a sheaf of modules `P` on `X`
+whose stalks vanish outside an open set `U`, extension by zero `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an
+isomorphism in every degree. -/
+theorem isIso_compactSupportCechCohomologyExtend_of_paracompactSpace [ParacompactSpace X] :
+    IsIso (U.compactSupportCechCohomologyExtend n P) :=
+  U.isIso_compactSupportCechCohomologyExtend_of_forall n P hP hU
+    exists_paracompactSpace_of_paracompactSpace
 
 end Extend
 
-/-- **Pardon's Lemma A.4.7.** On a paracompact Hausdorff space `X`, for an open subset `U` and a
-sheaf of modules `F` on `U`, the map `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)` is an isomorphism in every
-degree. -/
-theorem isIso_compactSupportCechCohomologyExtendByZero
-    (F : Sheaf (Opens.grothendieckTopology U) (ModuleCat.{u} R)) :
+/-- Extension by zero `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)` is an isomorphism as soon as extension by zero
+`Hⁿ_c(U; (j_! F)|_U) ⟶ Hⁿ_c(X; j_! F)` is one. -/
+private theorem isIso_compactSupportCechCohomologyExtendByZero_of_isIso
+    (F : Sheaf (Opens.grothendieckTopology U) (ModuleCat.{u} R))
+    (hext : IsIso (U.compactSupportCechCohomologyExtend n ((U.extendByZero _).obj F).obj)) :
     IsIso (U.compactSupportCechCohomologyExtendByZero n F) := by
-  -- the stalks of `j_! F` vanish outside `U`
-  have hext := U.isIso_compactSupportCechCohomologyExtend n ((U.extendByZero _).obj F).obj
-    ((U.extendByZero _).obj F).property fun _ hx ↦ U.isZero_stalk_extendByZero_obj F hx
   -- the unit `F ≅ (j_! F)|_U` is an isomorphism, and so is its image in compact supports. Instance
   -- search does not see this through `compactSupportCechCohomology`, whose site is that of
   -- `(Opens.toTopCat X).obj U` rather than of `U`, so the isomorphism is built explicitly
@@ -344,6 +388,28 @@ theorem isIso_compactSupportCechCohomologyExtendByZero
         ((U.extendByZeroCompSheafRestrictIso (ModuleCat.{u} R)).app F).symm)).isIso_hom
   rw [compactSupportCechCohomologyExtendByZero]
   exact IsIso.comp_isIso' hunit hext
+
+/-- **Pardon's Lemma A.4.7.** On a locally compact Hausdorff space `X`, for an open subset `U` and
+a sheaf of modules `F` on `U`, the map `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)` is an isomorphism in every
+degree. -/
+theorem isIso_compactSupportCechCohomologyExtendByZero [LocallyCompactSpace X]
+    (F : Sheaf (Opens.grothendieckTopology U) (ModuleCat.{u} R)) :
+    IsIso (U.compactSupportCechCohomologyExtendByZero n F) :=
+  -- the stalks of `j_! F` vanish outside `U`
+  U.isIso_compactSupportCechCohomologyExtendByZero_of_isIso n F
+    (U.isIso_compactSupportCechCohomologyExtend n ((U.extendByZero _).obj F).obj
+      ((U.extendByZero _).obj F).property fun _ hx ↦ U.isZero_stalk_extendByZero_obj F hx)
+
+/-- **Pardon's Lemma A.4.7 on a paracompact space.** On a paracompact Hausdorff space `X`, for an
+open subset `U` and a sheaf of modules `F` on `U`, the map `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)` is an
+isomorphism in every degree. -/
+theorem isIso_compactSupportCechCohomologyExtendByZero_of_paracompactSpace [ParacompactSpace X]
+    (F : Sheaf (Opens.grothendieckTopology U) (ModuleCat.{u} R)) :
+    IsIso (U.compactSupportCechCohomologyExtendByZero n F) :=
+  -- the stalks of `j_! F` vanish outside `U`
+  U.isIso_compactSupportCechCohomologyExtendByZero_of_isIso n F
+    (U.isIso_compactSupportCechCohomologyExtend_of_paracompactSpace n ((U.extendByZero _).obj F).obj
+      ((U.extendByZero _).obj F).property fun _ hx ↦ U.isZero_stalk_extendByZero_obj F hx)
 
 end ModuleCat
 
