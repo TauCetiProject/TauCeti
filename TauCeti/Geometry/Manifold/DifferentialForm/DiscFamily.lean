@@ -59,8 +59,8 @@ of discs in a vector space.
   supported vector fields spanning the tangent spaces along `σ (supp ψ)` move `σ` through a
   family `(t, z) ↦ φ^V_t (σ z)` that is a submersion near `{0} × supp ψ`
   (`TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`). So there are such fields
-  and a neighbourhood `S` of the times `0` for which, whenever the smoothed pairings of the moved
-  discs `φ^V_t ∘ σ`, `t ∈ S`, eventually take one quantized value `cₖ`, these values stabilize
+  for which, whatever the neighbourhood `S` of the times `0`, whenever the smoothed pairings of the
+  moved discs `φ^V_t ∘ σ`, `t ∈ S`, eventually take one quantized value `cₖ`, these values stabilize
   (`TauCeti.exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf`).
 
 This is the fibre-integration step in the stabilization of the integer charges
@@ -230,7 +230,7 @@ omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
 /-- **Stabilization of quantized pairings of a disc moved by flows.** Let `σ` be a smooth disc in a
 finite-dimensional boundaryless Hausdorff manifold `Y` and `ψ` a smooth compactly supported cutoff
 on `ℂ`. There are finitely many smooth vector fields `V`, all vanishing outside one compact set,
-and a neighbourhood `S` of `0` in their times, such that the discs `σ_t = φ^V_t ∘ σ` obtained by
+such that for every neighbourhood `S` of `0` in their times the discs `σ_t = φ^V_t ∘ σ` obtained by
 flowing `σ` along them (`TauCeti.orderedFlowOf`), `t ∈ S`, have the following property. Let `Θₖ`
 be continuous two-forms on `Y` whose readings in every preferred chart converge as distributions on
 the chart target. If, eventually along `l`, the smoothed pairings
@@ -241,9 +241,9 @@ multiple of a fixed `a`, then `cₖ` is eventually one fixed multiple of `a`. He
 theorem exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf [T2Space Y] {σ : ℂ → Y}
     (hσ : ContMDiff 𝓘(ℝ, ℂ) I ∞ σ) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψc : HasCompactSupport ψ) :
-    ∃ (d : ℕ) (V : Fin d → (y : Y) → TangentSpace I y) (C : Set Y) (S : Set (Fin d → ℝ)),
+    ∃ (d : ℕ) (V : Fin d → (y : Y) → TangentSpace I y) (C : Set Y),
       IsCompact C ∧ (∀ i, ContMDiff I I.tangent ∞ fun y ↦ (⟨y, V i y⟩ : TangentBundle I Y)) ∧
-      (∀ i, ∀ y ∉ C, V i y = 0) ∧ S ∈ 𝓝 0 ∧
+      (∀ i, ∀ y ∉ C, V i y = 0) ∧ ∀ S ∈ 𝓝 (0 : Fin d → ℝ),
       ∀ {ι : Type*} {l : Filter ι} {ν : Measure E} [ν.IsAddHaarMeasure]
         {Θ : ι → RoughForm I Y ℝ 2}, (∀ k, IsSmoothForm I 0 (Θ k)) →
         (∀ (y : Y) (φ : E → ℝ), ContDiff ℝ ∞ φ → HasCompactSupport φ →
@@ -280,17 +280,18 @@ theorem exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf [T2Space Y] 
     rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
   obtain ⟨U, O, hU, hO, h0U, hψO, hUO⟩ :=
     generalized_tube_lemma isCompact_singleton hψc.isCompact Ω.isOpen hΩ
-  -- A weight of integral one supported in `U`.
+  refine ⟨d, V, C, hC, hV, hVC, fun S hS ι l ν _ Θ hΘ hlim c a hcS hint ↦ ?_⟩
+  -- A weight of integral one supported in `U ∩ S`.
   obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1
-    (hU.mem_nhds (h0U (mem_singleton 0)))
+    (inter_mem (hU.mem_nhds (h0U (mem_singleton 0))) (interior_mem_nhds.2 hS))
   let β : ContDiffBump (0 : Fin d → ℝ) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  let ρ : 𝓓(⟨U, hU⟩, ℝ) := ⟨β.normed volume, β.contDiff_normed, β.hasCompactSupport_normed,
-    by rw [β.tsupport_normed_eq]; exact hrU⟩
+  let ρ : 𝓓(⟨U ∩ interior S, hU.inter isOpen_interior⟩, ℝ) :=
+    ⟨β.normed volume, β.contDiff_normed, β.hasCompactSupport_normed,
+      by rw [β.tsupport_normed_eq]; exact hrU⟩
   let ψ' : 𝓓(⟨O, hO⟩, ℝ) := ⟨ψ, hψ, hψc, hψO⟩
-  refine ⟨d, V, C, U, hC, hV, hVC, hU.mem_nhds (h0U (mem_singleton 0)), ?_⟩
-  intro ι l ν _ Θ hΘ hlim c a hcS hint
   exact exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv (μX := volume) (ν := ν)
-    (hF.contMDiffOn (s := Ω)) hsurj hΘ hlim hUO ρ ψ' β.integral_normed
-    (hcS.mono fun k hk p hp ↦ hk p (ρ.tsupport_subset hp)) hint
+    (hF.contMDiffOn (s := Ω)) hsurj hΘ hlim (U := ⟨U ∩ interior S, hU.inter isOpen_interior⟩)
+    (fun x hx ↦ hUO ⟨(mem_inter_iff _ _ _ |>.1 hx.1).1, hx.2⟩) ρ ψ' β.integral_normed
+    (hcS.mono fun k hk p hp ↦ hk p (interior_subset (ρ.tsupport_subset hp).2)) hint
 
 end TauCeti
