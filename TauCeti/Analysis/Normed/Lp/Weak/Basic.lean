@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # Weak `Lᵖ` norms of finite families
@@ -32,7 +33,10 @@ bound, invariance under reindexing, the
 bounded-operator estimate, the exact value on scalar multiples of one vector, its agreement
 with the strong norm at exponent `∞`, and Hölder's inequality for scalar weights:
 the weak `p`-norm of `(cᵢ xᵢ)ᵢ` is at most `‖c‖ₛ` times the weak `q`-norm of `x` when
-`1 / p = 1 / s + 1 / q`.
+`1 / p = 1 / s + 1 / q`. Dually, `‖∑ i, c i • x i‖` is at most the weak `L²` norm of `x` times
+the Euclidean norm of `c`. In a normed space the supremum defining the weak norm is attained:
+the dual unit ball of the finite-dimensional span of the family is compact, and Hahn–Banach
+extends a maximizer.
 These are the finite-family estimates used for absolutely summing operators.
 
 The weak norm is continuous, being dominated by the strong norm. At exponent `1` it is the least
@@ -289,6 +293,23 @@ theorem weakLpNorm_one_le_iff (x : ι → E) {C : ℝ} :
     _ ≤ ‖f‖ * C := sum_norm_apply_le_of_forall_norm_sum_smul_le h f
     _ ≤ C := mul_le_of_le_one_left hC hf
 
+/-- **Cauchy–Schwarz for weak `L²` norms.** A combination of a finite family has norm at most the
+weak `L²` norm of the family times the Euclidean norm of the coefficients. -/
+theorem norm_sum_smul_le_weakLpNorm_two_mul (x : ι → E) (c : ι → 𝕜) :
+    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ := by
+  refine norm_le_dual_bound (𝕜 := 𝕜) _ (by positivity) fun f ↦ ?_
+  calc
+    ‖f (∑ i, c i • x i)‖ ≤ ∑ i, ‖c i‖ * ‖f (x i)‖ := by
+      simpa only [map_sum, map_smul, smul_eq_mul, norm_mul] using
+        norm_sum_le Finset.univ fun i ↦ c i * f (x i)
+    _ ≤ ‖WithLp.toLp 2 c‖ * ‖WithLp.toLp 2 (fun i ↦ f (x i))‖ := by
+      simpa only [PiLp.norm_eq_of_L2, PiLp.toLp_apply] using
+        Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun i ↦ ‖c i‖) fun i ↦ ‖f (x i)‖
+    _ ≤ ‖WithLp.toLp 2 c‖ * (weakLpNorm (𝕜 := 𝕜) 2 x * ‖f‖) := by
+      gcongr
+      exact norm_eval_le_weakLpNorm 2 x f
+    _ = weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ * ‖f‖ := by ring
+
 end RCLike
 
 section Summable
@@ -368,6 +389,42 @@ theorem hasSum_elim_neg_zero_of_summable_weakLpNorm {κ : Type*} {β : κ → Ty
   simpa only [Function.comp_def, Sum.elim_inr, map_neg] using hz.hasSum.neg
 
 end Summable
+
+/-- **The weak `Lᵖ` norm is attained.** In a normed space over real or complex scalars, some
+functional in the closed dual unit ball has scalar evaluations on a finite family whose `Lᵖ`
+norm equals the weak `Lᵖ` norm of the family. -/
+theorem exists_norm_le_one_norm_eval_eq_weakLpNorm {𝕜 E ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (x : ι → E) :
+    ∃ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 ∧
+      ‖WithLp.toLp p (fun i ↦ f (x i))‖ = weakLpNorm (𝕜 := 𝕜) p x := by
+  -- Maximize over the compact dual unit ball of the finite-dimensional span, then extend by
+  -- Hahn–Banach; every functional on `E` restricts to that ball.
+  let V : Submodule 𝕜 E := Submodule.span 𝕜 (Set.range x)
+  have : FiniteDimensional 𝕜 V := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range x)
+  have : ProperSpace (StrongDual 𝕜 V) := FiniteDimensional.proper_rclike 𝕜 (StrongDual 𝕜 V)
+  let v : ι → V := fun i ↦ ⟨x i, Submodule.subset_span ⟨i, rfl⟩⟩
+  let Ψ : StrongDual 𝕜 V → ℝ := fun g ↦ ‖WithLp.toLp p (fun i ↦ g (v i))‖
+  have hΨ : Continuous Ψ := by
+    unfold Ψ
+    fun_prop
+  obtain ⟨g, hg, hmax⟩ := (isCompact_closedBall (0 : StrongDual 𝕜 V) 1).exists_isMaxOn
+    (Metric.nonempty_closedBall.2 zero_le_one) hΨ.continuousOn
+  obtain ⟨f, hfg, hfn⟩ := exists_extension_norm_eq V g
+  have hg1 : ‖g‖ ≤ 1 := by simpa using hg
+  have hfx : (fun i ↦ f (x i)) = fun i ↦ g (v i) := funext fun i ↦ hfg (v i)
+  refine ⟨f, hfn ▸ hg1, le_antisymm ?_ ?_⟩
+  · exact (norm_eval_le_weakLpNorm p x f).trans
+      (mul_le_of_le_one_right (by positivity) (hfn ▸ hg1))
+  · rw [hfx]
+    refine (weakLpNorm_le_iff_unitBall p x).2 fun f' hf' ↦ ?_
+    have hmem : f'.comp V.subtypeL ∈ Metric.closedBall (0 : StrongDual 𝕜 V) 1 := by
+      rw [mem_closedBall_zero_iff]
+      calc ‖f'.comp V.subtypeL‖ ≤ ‖f'‖ * ‖V.subtypeL‖ := f'.opNorm_comp_le _
+        _ ≤ 1 * 1 := mul_le_mul hf' (Submodule.norm_subtypeL_le V) (norm_nonneg _) zero_le_one
+        _ = 1 := one_mul 1
+    have h : Ψ (f'.comp V.subtypeL) ≤ Ψ g := hmax hmem
+    simpa only [Ψ, v, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using h
 
 /-- The weak `Lᵖ` seminorm separates finite families over real or complex scalars. -/
 @[simp]

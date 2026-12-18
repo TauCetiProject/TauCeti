@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Moments.Pi
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Squares of Gaussian variables
@@ -49,6 +50,9 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
 * `TauCeti.Probability.mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff` and
   `TauCeti.Probability.mgf_sum_mul_sq_pi_gaussianReal` — the same for a weighted sum of squares of
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
+* `TauCeti.Probability.mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff` — the exponential
+  moments of the square of a linear form `∑ j, b j * c j` are finite exactly when
+  `2 * t * ∑ j, b j ^ 2 < 1`.
 * `TauCeti.Probability.variance_sq_gaussianReal_zero_one` and
   `TauCeti.Probability.variance_sum_mul_sq_pi_gaussianReal` — the square of a standard Gaussian
   variable has variance `2`, and the weighted sum of squares has variance `2 * ∑ j, w j ^ 2`.
@@ -192,6 +196,29 @@ theorem mem_integrableExpSet_sum_mul_sq_pi_gaussianReal_iff (w : ι → ℝ) (t 
       ∀ j, 2 * t * w j < 1 := by
   rw [integrableExpSet_sum_pi fun j (u : ℝ) ↦ w j * u ^ 2, Set.mem_iInter]
   simp only [mem_integrableExpSet_mul_sq_gaussianReal_iff]
+
+/-- The exponential moment of order `t` of the squared linear form `(∑ j, b j * c j) ^ 2` of
+independent standard Gaussian coordinates is finite exactly when `2 * t * ∑ j, b j ^ 2 < 1`: the
+linear form is a centered Gaussian of variance `∑ j, b j ^ 2`. -/
+@[simp]
+theorem mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff (b : ι → ℝ) (t : ℝ) :
+    t ∈ integrableExpSet (fun c : ι → ℝ ↦ (∑ j, b j * c j) ^ 2)
+        (Measure.pi fun _ : ι ↦ gaussianReal 0 1) ↔
+      2 * t * ∑ j, b j ^ 2 < 1 := by
+  have hb : 0 ≤ ∑ j, b j ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have key : t ∈ integrableExpSet (fun c : ι → ℝ ↦ (∑ j, b j * c j) ^ 2)
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) ↔
+      t ∈ integrableExpSet (fun z ↦ (∑ j, b j ^ 2) * z ^ 2) (gaussianReal 0 1) := by
+    simp only [integrableExpSet, Set.mem_ofPred_eq]
+    have h₁ := integrable_map_measure (f := fun c : ι → ℝ ↦ ∑ j, b j * c j)
+      (g := fun y ↦ exp (t * y ^ 2)) (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 1)
+      (by fun_prop) (by fun_prop : Continuous fun c : ι → ℝ ↦ ∑ j, b j * c j).aemeasurable
+    have h₂ := integrable_map_measure (f := fun z : ℝ ↦ √(∑ j, ‖b j‖ ^ 2) * z)
+      (g := fun y ↦ exp (t * y ^ 2)) (μ := gaussianReal 0 1) (by fun_prop) (by fun_prop)
+    rw [map_sum_mul_pi_gaussianReal] at h₁
+    refine h₁.symm.trans (h₂.trans ?_)
+    simp only [Function.comp_def, mul_pow, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hb]
+  rw [key, mem_integrableExpSet_mul_sq_gaussianReal_iff]
 
 /-- The moment-generating function of the weighted sum of squares `∑ j, w j * c j ^ 2` of
 independent standard Gaussian coordinates is `∏ j, (1 - 2 * t * w j) ^ (-1 / 2)` on its
