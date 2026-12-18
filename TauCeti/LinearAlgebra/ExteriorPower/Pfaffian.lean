@@ -252,7 +252,7 @@ theorem nondegenerate_toDualBilin_iff_pfaffian_ne_zero [IsDomain R] [Module.Free
 
 /-- In even rank `r`, if `(r/2)!` is a non-zero-divisor, the `(r/2)`-fold wedge power
 is nonzero exactly when the Pfaffian is nonzero. -/
-theorem pow_coe_ne_zero_iff [Module.Free R M] [Module.Finite R M]
+theorem pow_coe_ne_zero_iff_pfaffian_ne_zero [Module.Free R M] [Module.Finite R M]
     (heven : Even (Module.finrank R M))
     (hfac : IsRegular ((Module.finrank R M / 2).factorial : R)) (ω : ⋀[R]^2 M) :
     (ω : ExteriorAlgebra R M) ^ (Module.finrank R M / 2) ≠ 0 ↔ pfaffian ω ≠ 0 := by
@@ -266,7 +266,7 @@ theorem pow_coe_ne_zero_iff_nondegenerate [IsDomain R] [Module.Free R M] [Module
     (heven : Even (Module.finrank R M))
     (hfac : ((Module.finrank R M / 2).factorial : R) ≠ 0) (ω : ⋀[R]^2 M) :
     (ω : ExteriorAlgebra R M) ^ (Module.finrank R M / 2) ≠ 0 ↔ (toDualBilin ω).Nondegenerate :=
-  (pow_coe_ne_zero_iff heven (IsRegular.of_ne_zero hfac) ω).trans
+  (pow_coe_ne_zero_iff_pfaffian_ne_zero heven (IsRegular.of_ne_zero hfac) ω).trans
     (nondegenerate_toDualBilin_iff_pfaffian_ne_zero ω).symm
 
 /-- Over a nontrivial ring of characteristic two there exists a rank-four bivector whose induced

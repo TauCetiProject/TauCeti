@@ -424,8 +424,7 @@ theorem JFin_mul_self : JFin m R * JFin m R = -1 := by
 through the reindexing. -/
 @[simp]
 theorem JFin_transpose : (JFin m R)ᵀ = -JFin m R := by
-  rw [JFin, Matrix.transpose_submatrix, Matrix.J_transpose, Matrix.submatrix_neg, Pi.neg_apply,
-    Pi.neg_apply]
+  exact transpose_submatrix_of_transpose_eq_neg (Matrix.J_transpose (Fin m) R) _
 
 /-- The transported alternating form is orthogonal: `J Jᵀ = -J J = 1`. -/
 theorem JFin_mem_orthogonalGroup : JFin m R ∈ orthogonalGroup (Fin (m + m)) R := by

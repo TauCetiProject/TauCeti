@@ -60,8 +60,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-! ### Skew-symmetric matrices -/
 
 /-- **The determinant of a skew-symmetric matrix with zero diagonal is a square.** Over any
-commutative ring it is the square of the Pfaffian (`Matrix.pfaffian_sq`), after ordering the
-indices. -/
+commutative ring it is the square of the Pfaffian (`Matrix.pfaffian_sq`). -/
 theorem isSquare_det_of_transpose_eq_neg_of_diag_eq_zero {R : Type*} [CommRing R]
     {M : Matrix ι ι R} (hM : Mᵀ = -M) (hd : ∀ i, M i i = 0) : IsSquare M.det := by
   let e := Fintype.equivFin ι
