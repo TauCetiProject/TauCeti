@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.CartesianMonoidal
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
+public import TauCeti.Algebra.Category.Grp.Functor
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functor
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
@@ -157,80 +158,85 @@ end BaseChange
 
 universe u v w
 
-/-- Identify two group functors objectwise with the same points. If each arrow
-preserves the matching of points, the identifications give a natural isomorphism. -/
-private def isoOfPoints {C : Type*} [Category* C] {F G : C ⥤ GrpCat.{v}}
-    (P : C → Type*) [∀ X, Mul (P X)]
-    (e : ∀ X, F.obj X ≃* P X) (d : ∀ X, G.obj X ≃* P X)
-    (h : ∀ {X Y} (f : X ⟶ Y) (x : F.obj X) (y : G.obj X),
-      e X x = d X y → e Y (F.map f x) = d Y (G.map f y)) :
-    F ≅ G :=
-  NatIso.ofComponents (fun X ↦ ((e X).trans (d X).symm).toGrpIso)
-    fun {X Y} f ↦ by
-      apply GrpCat.ext
-      intro x
-      rw [GrpCat.comp_apply, GrpCat.comp_apply]
-      apply (d Y).injective
-      -- The hom of toGrpIso applies its multiplicative equivalence on elements,
-      -- here the composite of the first point map with the inverse second one.
-      refine ((d Y).apply_symm_apply (e Y (F.map f x))).trans ?_
-      exact h f x _ ((d X).apply_symm_apply _).symm
-
 variable (R : Type u) (A B : Type v) [CommRing R] [Semiring A] [Semiring B]
     [Algebra R A] [Algebra R B]
 
+-- The pointwise monoidal product in `GrpCat` has the product group as its object.
+private def prodFunctorPointEquiv (S : CommAlgCat.{w} R) :
+    (functor R A ⊗ functor R B).obj S ≃* (A ⊗[R] S)ˣ × (B ⊗[R] S)ˣ :=
+  MulEquiv.prodCongr (functorObjEquiv R A S) (functorObjEquiv R B S)
+
+private theorem prodFunctorPointEquiv_compatible {S T : CommAlgCat.{w} R} (g : S ⟶ T)
+    (x : (functor R (A × B)).obj S) (y : (functor R A ⊗ functor R B).obj S)
+    (h : (functorObjEquiv R (A × B) S).trans (prodMulEquiv R A B S) x =
+      prodFunctorPointEquiv R A B S y) :
+    (functorObjEquiv R (A × B) T).trans (prodMulEquiv R A B T)
+        ((functor R (A × B)).map g x) =
+      prodFunctorPointEquiv R A B T ((functor R A ⊗ functor R B).map g y) := by
+  -- On a pointwise product of group functors the two components are mapped
+  -- independently. This is the product of the two naturality identities.
+  have hy : prodFunctorPointEquiv R A B T ((functor R A ⊗ functor R B).map g y) =
+      Prod.map (Units.map
+        (Algebra.TensorProduct.map (AlgHom.id R A) g.hom : _ →* A ⊗[R] T))
+        (Units.map (Algebra.TensorProduct.map (AlgHom.id R B) g.hom : _ →* B ⊗[R] T))
+        (prodFunctorPointEquiv R A B S y) :=
+    Prod.ext (functorObjEquiv_map R A g y.1) (functorObjEquiv_map R B g y.2)
+  rw [MulEquiv.trans_apply] at h
+  rw [MulEquiv.trans_apply, functorObjEquiv_map, prodMulEquiv_map, h]
+  exact hy.symm
+
 /-- The unit group functor of a product is the pointwise product of the two functors. -/
 def prodFunctorIso : functor.{u,v,w} R (A × B) ≅ functor R A ⊗ functor R B :=
-  isoOfPoints (fun S ↦ (A ⊗[R] S)ˣ × (B ⊗[R] S)ˣ)
+  GrpCat.isoOfPoints (fun S ↦ (A ⊗[R] S)ˣ × (B ⊗[R] S)ˣ)
     (fun S ↦ (functorObjEquiv R (A × B) S).trans (prodMulEquiv R A B S))
-    (fun S ↦ MulEquiv.prodCongr (functorObjEquiv R A S) (functorObjEquiv R B S))
-    fun {S T} g x y h ↦ by
-      let c (U : CommAlgCat.{w} R) :=
-        MulEquiv.prodCongr (functorObjEquiv R A U) (functorObjEquiv R B U)
-      -- On a pointwise product of group functors the two components are mapped
-      -- independently. This is the product of the two naturality identities.
-      have hy : c T (((functor R A ⊗ functor R B).map g) y) =
-          Prod.map (Units.map
-            (Algebra.TensorProduct.map (AlgHom.id R A) g.hom : _ →* A ⊗[R] T))
-            (Units.map (Algebra.TensorProduct.map (AlgHom.id R B) g.hom : _ →* B ⊗[R] T))
-            (c S y) :=
-        Prod.ext (functorObjEquiv_map R A g y.1) (functorObjEquiv_map R B g y.2)
-      rw [MulEquiv.trans_apply] at h
-      rw [MulEquiv.trans_apply, functorObjEquiv_map, prodMulEquiv_map, h]
-      exact hy.symm
+    (prodFunctorPointEquiv R A B) (fun g x y h ↦ prodFunctorPointEquiv_compatible R A B g x y h)
 
 /-- On components the comparison is the multiplicative equivalence on points. -/
 theorem prodFunctorIso_hom_app (S : CommAlgCat.{w} R) (x : (functor R (A × B)).obj S) :
     MulEquiv.prodCongr (functorObjEquiv R A S) (functorObjEquiv R B S)
       ((prodFunctorIso R A B).hom.app S x) =
-      prodMulEquiv R A B S (functorObjEquiv R (A × B) S x) := by
-  -- The component of isoOfPoints is the first point map followed by the
-  -- inverse of the second, by NatIso.ofComponents and toGrpIso.
-  exact MulEquiv.apply_symm_apply _ _
+      prodMulEquiv R A B S (functorObjEquiv R (A × B) S x) :=
+  GrpCat.isoOfPoints_hom_app (fun S : CommAlgCat.{w} R ↦ (A ⊗[R] S)ˣ × (B ⊗[R] S)ˣ)
+    (fun S ↦ (functorObjEquiv R (A × B) S).trans (prodMulEquiv R A B S))
+    (prodFunctorPointEquiv R A B) (fun g x y h ↦ prodFunctorPointEquiv_compatible R A B g x y h)
+    S x
+
+private def baseChangeFunctorPointEquiv (S : Type v) [CommRing S] [Algebra R S]
+    (T : CommAlgCat.{w} S) :
+    (CommAlgCat.restrictScalars (algebraMap R S) ⋙ functor R A).obj T ≃*
+      ((S ⊗[R] A) ⊗[S] T)ˣ := by
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := .of_algebraMap_eq' rfl
+  exact (functorObjEquiv R A (CommAlgCat.restrictScalarsObj (algebraMap R S) T)).trans
+    (baseChangeMulEquiv R S A T)
+
+private theorem baseChangeFunctorPointEquiv_compatible (S : Type v) [CommRing S] [Algebra R S]
+    {T U : CommAlgCat.{w} S} (g : T ⟶ U)
+    (x : (CommAlgCat.restrictScalars (algebraMap R S) ⋙ functor R A).obj T)
+    (y : (functor S (S ⊗[R] A)).obj T)
+    (h : baseChangeFunctorPointEquiv R A S T x = functorObjEquiv S (S ⊗[R] A) T y) :
+    baseChangeFunctorPointEquiv R A S U
+        ((CommAlgCat.restrictScalars (algebraMap R S) ⋙ functor R A).map g x) =
+      functorObjEquiv S (S ⊗[R] A) U ((functor S (S ⊗[R] A)).map g y) := by
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := .of_algebraMap_eq' rfl
+  let : Algebra R U := Algebra.compHom U (algebraMap R S)
+  have : IsScalarTower R S U := .of_algebraMap_eq' rfl
+  let r := CommAlgCat.restrictScalarsMap (algebraMap R S) g
+  -- Restricting g uses exactly the two composite algebra structures above,
+  -- so its underlying map is g.hom.restrictScalars R definitionally.
+  have hx := congrArg (baseChangeMulEquiv R S A U) (functorObjEquiv_map R A r x)
+  refine hx.trans ?_
+  refine (baseChangeMulEquiv_map (R := R) (A := A) g.hom _).trans ?_
+  exact (congrArg (Units.map _) h).trans (functorObjEquiv_map S _ g y).symm
 
 /-- Formation of the unit group commutes with extension of scalars. -/
 def baseChangeFunctorIso (S : Type v) [CommRing S] [Algebra R S] :
     CommAlgCat.restrictScalars (algebraMap R S) ⋙ functor.{u,v,w} R A ≅
       functor S (S ⊗[R] A) :=
-  isoOfPoints (fun T ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
-    (fun T ↦ by
-      let : Algebra R T := Algebra.compHom T (algebraMap R S)
-      have : IsScalarTower R S T := .of_algebraMap_eq' rfl
-      exact (functorObjEquiv R A (CommAlgCat.restrictScalarsObj (algebraMap R S) T)).trans
-        (baseChangeMulEquiv R S A T))
-    (fun T ↦ functorObjEquiv S (S ⊗[R] A) T)
-    fun {T U} g x y h ↦ by
-      let : Algebra R T := Algebra.compHom T (algebraMap R S)
-      have : IsScalarTower R S T := .of_algebraMap_eq' rfl
-      let : Algebra R U := Algebra.compHom U (algebraMap R S)
-      have : IsScalarTower R S U := .of_algebraMap_eq' rfl
-      let r := CommAlgCat.restrictScalarsMap (algebraMap R S) g
-      -- Restricting g uses exactly the two composite algebra structures above,
-      -- so its underlying map is g.hom.restrictScalars R definitionally.
-      have hx := congrArg (baseChangeMulEquiv R S A U) (functorObjEquiv_map R A r x)
-      refine hx.trans ?_
-      refine (baseChangeMulEquiv_map (R := R) (A := A) g.hom _).trans ?_
-      exact (congrArg (Units.map _) h).trans (functorObjEquiv_map S _ g y).symm
+  GrpCat.isoOfPoints (fun T ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
+    (baseChangeFunctorPointEquiv R A S) (fun T ↦ functorObjEquiv S (S ⊗[R] A) T)
+    (fun g x y h ↦ baseChangeFunctorPointEquiv_compatible R A S g x y h)
 
 /-- On points the component is induced by insertion of the intermediate scalar one. -/
 theorem baseChangeFunctorIso_hom_app (S : Type v) [CommRing S] [Algebra R S]
@@ -240,10 +246,10 @@ theorem baseChangeFunctorIso_hom_app (S : Type v) [CommRing S] [Algebra R S]
     letI : IsScalarTower R S T := .of_algebraMap_eq' rfl
     functorObjEquiv S (S ⊗[R] A) T ((baseChangeFunctorIso R A S).hom.app T x) =
       baseChangeMulEquiv R S A T
-        (functorObjEquiv R A (CommAlgCat.restrictScalarsObj (algebraMap R S) T) x) := by
-  -- The component of isoOfPoints is the first point map followed by the
-  -- inverse of the second, by NatIso.ofComponents and toGrpIso.
-  exact MulEquiv.apply_symm_apply _ _
+        (functorObjEquiv R A (CommAlgCat.restrictScalarsObj (algebraMap R S) T) x) :=
+  GrpCat.isoOfPoints_hom_app (fun T : CommAlgCat.{w} S ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
+    (baseChangeFunctorPointEquiv R A S) (fun T ↦ functorObjEquiv S (S ⊗[R] A) T)
+    (fun g x y h ↦ baseChangeFunctorPointEquiv_compatible R A S g x y h) T x
 
 section Coordinates
 

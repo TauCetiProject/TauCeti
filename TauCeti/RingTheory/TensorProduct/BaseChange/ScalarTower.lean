@@ -33,7 +33,7 @@ noncomputable def insertBaseChange : T ⊗[R] A ≃ₐ[S] T ⊗[S] (S ⊗[R] A) 
     (_root_.TensorProduct.AlgebraTensorModule.cancelBaseChange R S S T A).symm
     (fun _ _ _ _ ↦ by simp) (by
       rw [_root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul]
-      rfl)
+      simp only [Algebra.TensorProduct.one_def])
 
 variable {R S A T}
 
@@ -42,6 +42,12 @@ variable {R S A T}
 theorem insertBaseChange_tmul (t : T) (a : A) :
     insertBaseChange R S A T (t ⊗ₜ[R] a) = t ⊗ₜ[S] ((1 : S) ⊗ₜ[R] a) :=
   _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul R S S t a
+
+/-- The inverse moves the middle scalar to the first tensor factor. -/
+@[simp]
+theorem insertBaseChange_symm_tmul (t : T) (s : S) (a : A) :
+    (insertBaseChange R S A T).symm (t ⊗ₜ[S] (s ⊗ₜ[R] a)) = (s • t) ⊗ₜ[R] a :=
+  _root_.TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul R S S t a s
 
 variable (R S A T)
 

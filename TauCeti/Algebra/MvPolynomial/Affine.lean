@@ -35,8 +35,15 @@ def affinePointsEquiv [Finite ι] : (MvPolynomial ι R →ₐ[R] S) ≃ S ⊗[R]
 variable {S}
 
 /-- Evaluating the variables gives the coordinates of the corresponding tensor. -/
+@[simp]
 theorem affinePointsEquiv_apply [Fintype ι] (f : MvPolynomial ι R →ₐ[R] S) :
     affinePointsEquiv b S f = ∑ i, f (X i) ⊗ₜ[R] b i := by
   simp [affinePointsEquiv, Module.Basis.equivFun_symm_apply, TensorProduct.smul_tmul']
+
+/-- The inverse point map evaluates the variables at the basis coefficients of the tensor. -/
+@[simp]
+theorem affinePointsEquiv_symm_apply_X [Finite ι] (x : S ⊗[R] A) (i : ι) :
+    (b.affinePointsEquiv S).symm x (X i) = (Algebra.TensorProduct.basis S b).repr x i := by
+  simp [affinePointsEquiv, Module.Basis.equivFun_apply]
 
 end Module.Basis

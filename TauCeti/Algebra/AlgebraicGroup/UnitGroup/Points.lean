@@ -87,11 +87,13 @@ theorem pointsEquiv_symm_apply_X (u : (A ⊗[R] S)ˣ) (i : ι) :
     (pointsEquiv b S).symm u (algebraMap _ (CoordinateRing b) (X i : MvPolynomial ι R)) =
       (Algebra.TensorProduct.basis S b).repr
         (Algebra.TensorProduct.comm R A S (u : A ⊗[R] S)) i := by
-  let := Fintype.ofFinite ι
-  obtain ⟨f, rfl⟩ := (pointsEquiv b S).surjective u
-  rw [Equiv.symm_apply_apply, coe_pointsEquiv]
-  classical
-  simp [Algebra.TensorProduct.basis_repr_tmul, Module.Basis.repr_self, Finsupp.single_apply]
+  have h := coe_pointsEquiv_eq_comm_affinePointsEquiv b ((pointsEquiv b S).symm u)
+  rw [Equiv.apply_symm_apply] at h
+  have he := (Algebra.TensorProduct.comm R S A).symm_apply_eq.mpr h
+  rw [Algebra.TensorProduct.comm_symm] at he
+  have he' := congrArg (fun x ↦ (b.affinePointsEquiv S).symm x (X i)) he
+  simpa only [Equiv.symm_apply_apply, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    b.affinePointsEquiv_symm_apply_X] using he'.symm
 
 /-- The identification with units is natural for every map of scalar algebras. -/
 theorem pointsEquiv_comp {T : Type*} [CommRing T] [Algebra R T]
@@ -123,10 +125,7 @@ basis coefficient of the unit. -/
 theorem basePointsEquiv_symm_apply_X [Finite ι] (u : Aˣ) (i : ι) :
     (basePointsEquiv b).symm u (algebraMap _ (CoordinateRing b) (X i : MvPolynomial ι R)) =
       b.repr (u : A) i := by
-  let := Fintype.ofFinite ι
-  obtain ⟨f, rfl⟩ := (basePointsEquiv b).surjective u
-  rw [Equiv.symm_apply_apply, coe_basePointsEquiv]
-  classical
-  simp [Module.Basis.repr_self, Finsupp.single_apply]
+  rw [basePointsEquiv, Equiv.symm_trans_apply, pointsEquiv_symm_apply_X]
+  simp [Units.mapEquiv_symm]
 
 end TauCeti.UnitGroup

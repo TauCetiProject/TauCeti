@@ -129,13 +129,18 @@ noncomputable def multiplicativeGroupUnitEquiv :
     rw [coordinatePoints_comp, show coordinatePoints b D u = _ from
       (coordinatePoints b D).apply_symm_apply _, AlgHom.comp_id]
 
+private theorem multiplicativeGroupUnitEquiv_toAlgHom :
+    (multiplicativeGroupUnitEquiv b).toAlgHom =
+      (coordinatePoints b _).symm (AlgHom.id _ _) := by
+  rw [multiplicativeGroupUnitEquiv, AlgEquiv.toAlgHom_ofAlgHom]
+
 /-- Pullback along the coordinate comparison preserves the unit classified by a point. -/
 theorem multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv
     {R : Type*} [CommRing R] [Algebra A R] (f : CoordinateRing b →ₐ[A] R) :
     multiplicativeGroupPoints A B R
       (toConv (f.comp (multiplicativeGroupUnitEquiv b).toAlgHom)) = pointsEquiv b R f := by
-  rw [← pointsEquiv_coordinatePoints b, coordinatePoints_comp, multiplicativeGroupUnitEquiv,
-    AlgEquiv.toAlgHom_ofAlgHom, Equiv.apply_symm_apply, AlgHom.comp_id]
+  rw [← pointsEquiv_coordinatePoints b, coordinatePoints_comp,
+    multiplicativeGroupUnitEquiv_toAlgHom, Equiv.apply_symm_apply, AlgHom.comp_id]
 
 end UnitGroup
 
@@ -162,6 +167,11 @@ variable (L : Type*) [CommRing L] [Algebra A L] [Algebra (MvPolynomial ι A) L]
   [IsLocalization.Away
     (Algebra.norm (MvPolynomial ι A) (∑ i, (X i : MvPolynomial ι A) ⊗ₜ[A] b i)) L]
 
+omit [Module.Free A B] [Module.Finite A B] [Algebra A L] [IsScalarTower A (MvPolynomial ι A) L] in
+private theorem normForm_isLocalizationAway : IsLocalization.Away b.normForm L := by
+  rw [b.normForm_def]
+  infer_instance
+
 variable (A B)
 
 /-- **The Weil restriction of `𝔾ₘ` in coordinates.** For a commutative `A`-algebra `B` with a finite
@@ -170,18 +180,30 @@ basis `b`, `Res_{B/A} 𝔾ₘ` is the open subscheme `Spec A[X][1 / N]` of the a
 `A[X]` away from `N`. The isomorphism sends the `i`-th universal coefficient of the universal point
 to `Xᵢ` (`multiplicativeGroupAlgEquiv_universalCoefficient`). -/
 noncomputable def multiplicativeGroupAlgEquiv : WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] L := by
-  letI : IsLocalization.Away b.normForm L := by rw [b.normForm_def]; infer_instance
+  letI := normForm_isLocalizationAway b L
   exact (multiplicativeGroupUnitEquiv b).trans
     ((IsLocalization.algEquiv (Submonoid.powers b.normForm)
         (UnitGroup.CoordinateRing b) L).restrictScalars A)
+
+private theorem multiplicativeGroupAlgEquiv_toAlgHom :
+    let := normForm_isLocalizationAway b L
+    (multiplicativeGroupAlgEquiv A B b L).toAlgHom =
+      ((IsLocalization.algEquiv (Submonoid.powers b.normForm)
+        (UnitGroup.CoordinateRing b) L).restrictScalars A).toAlgHom.comp
+        (multiplicativeGroupUnitEquiv b).toAlgHom := by
+  rw [multiplicativeGroupAlgEquiv]
+  apply AlgHom.ext
+  intro x
+  simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply, AlgHom.comp_apply]
 
 /-- The point of `Res_{B/A} 𝔾ₘ` over `A[X][1 / N]` classified by `multiplicativeGroupAlgEquiv` is
 the unit `∑ᵢ bᵢ ⊗ Xᵢ`. -/
 theorem multiplicativeGroupPoints_multiplicativeGroupAlgEquiv :
     (multiplicativeGroupPoints A B L (toConv (multiplicativeGroupAlgEquiv A B b L).toAlgHom) :
       B ⊗[A] L) = ∑ i, b i ⊗ₜ[A] algebraMap (MvPolynomial ι A) L (X i) := by
-  let : IsLocalization.Away b.normForm L := by rw [b.normForm_def]; infer_instance
+  let := normForm_isLocalizationAway b L
   let e := IsLocalization.algEquiv (Submonoid.powers b.normForm) (UnitGroup.CoordinateRing b) L
+  rw [multiplicativeGroupAlgEquiv_toAlgHom]
   refine (congrArg Units.val (multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv b
     (e.restrictScalars A).toAlgHom)).trans ?_
   rw [UnitGroup.coe_pointsEquiv]
