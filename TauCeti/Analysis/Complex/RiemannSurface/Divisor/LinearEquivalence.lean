@@ -287,8 +287,7 @@ theorem finrank_divisorSheaf_globalSections_eq_of_linearlyEquivalent {D E : Weil
     (h : (MeromorphicFunction.orderSystem X).LinearlyEquivalent D E) :
     Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) =
       Module.finrank ℂ ((divisorSheaf E).obj.obj (op ⊤)) :=
-  (((sheafToPresheaf _ _).mapIso (divisorSheafIsoOfLinearlyEquivalent h)).app
-    (op ⊤)).toLinearEquiv.finrank_eq
+  finrank_obj_top_eq_of_iso (divisorSheafIsoOfLinearlyEquivalent h)
 
 end Sheaf
 

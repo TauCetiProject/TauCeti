@@ -53,9 +53,6 @@ theorem for `h¹` is needed for this.
 * `TauCeti.RiemannSurface.analyticGenus`: the analytic genus `dim H¹(X, 𝒪)`;
 * `TauCeti.RiemannSurface.analyticGenus_eq_finrank_divisorCechCohomology`: it is also the
   dimension of `H¹(X, 𝒪(0))`;
-* `TauCeti.RiemannSurface.finrank_obj_top_eq_of_iso` and
-  `TauCeti.RiemannSurface.finrank_cechCohomology_eq_of_iso`: isomorphic sheaves of complex vector
-  spaces have global sections and Čech cohomology of the same dimensions;
 * `TauCeti.RiemannSurface.finrank_divisorSheaf_euler_characteristic`: Riemann–Roch for divisor
   sheaves;
 * `TauCeti.RiemannSurface.degree_eq_of_divisorSheaf_iso`: isomorphic divisor sheaves have divisors
@@ -86,27 +83,6 @@ namespace TauCeti.RiemannSurface
 variable {X : Type}
 
 variable [TopologicalSpace X] [ChartedSpace ℂ X]
-
-section SheafIso
-
-omit [ChartedSpace ℂ X]
-
-variable {F G : TopCat.Sheaf (ModuleCat.{0} ℂ) (TopCat.of X)}
-
-/-- Isomorphic sheaves of complex vector spaces have global sections of the same dimension. -/
-theorem finrank_obj_top_eq_of_iso (e : F ≅ G) :
-    Module.finrank ℂ (F.obj.obj (op ⊤)) = Module.finrank ℂ (G.obj.obj (op ⊤)) :=
-  (((sheafToPresheaf _ _).mapIso e).app (op ⊤)).toLinearEquiv.finrank_eq
-
-/-- Isomorphic sheaves of complex vector spaces have Čech cohomology of the same dimension in
-every degree. -/
-theorem finrank_cechCohomology_eq_of_iso (e : F ≅ G) (n : ℕ) :
-    Module.finrank ℂ ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).obj F.obj) =
-      Module.finrank ℂ ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).obj G.obj) :=
-  ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).mapIso
-    ((sheafToPresheaf _ _).mapIso e)).toLinearEquiv.finrank_eq
-
-end SheafIso
 
 variable (X) in
 /-- The **analytic genus** `g_an = dim H¹(X, 𝒪)` of a Riemann surface: the dimension of the first
