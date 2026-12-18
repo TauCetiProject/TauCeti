@@ -114,14 +114,18 @@ theorem widePullbackMapOfFun_comp (g : J' → J) (h : J'' → J')
   · rw [Category.assoc, widePullbackMapOfFun_base, widePullbackMapOfFun_base]
     exact (widePullbackMapOfFun_base f (g ∘ h)).symm
 
+/-- The limit cone of the wide pullback of `f`, reindexed along `e : J' ≃ J`, is a limit cone
+for the reindexed family. -/
+private noncomputable def isLimitReindexCone (e : J' ≃ J) [HasWidePullback X Y f] :
+    IsLimit (WidePullbackCone.reindex (limit.cone (WidePullbackShape.wideCospan X Y f)) e) :=
+  (WidePullbackCone.reindexIsLimitEquiv
+    (limit.cone (WidePullbackShape.wideCospan X Y f)) e).symm (limit.isLimit _)
+
 /-- Reindexing the factors of a wide pullback along an equivalence `e : J' ≃ J`. -/
 noncomputable def widePullbackIsoOfEquiv (e : J' ≃ J)
     [HasWidePullback X Y f] [HasWidePullback X (fun j' ↦ Y (e j')) (fun j' ↦ f (e j'))] :
     widePullback X Y f ≅ widePullback X (fun j' ↦ Y (e j')) (fun j' ↦ f (e j')) :=
-  IsLimit.conePointUniqueUpToIso
-    ((WidePullbackCone.reindexIsLimitEquiv
-      (limit.cone (WidePullbackShape.wideCospan X Y f)) e).symm (limit.isLimit _))
-    (limit.isLimit _)
+  IsLimit.conePointUniqueUpToIso (isLimitReindexCone f e) (limit.isLimit _)
 
 @[simp]
 theorem widePullbackIsoOfEquiv_hom (e : J' ≃ J)
@@ -129,41 +133,25 @@ theorem widePullbackIsoOfEquiv_hom (e : J' ≃ J)
     (widePullbackIsoOfEquiv f e).hom = widePullbackMapOfFun f e := by
   ext1
   · rename_i j'
-    have h := IsLimit.conePointUniqueUpToIso_hom_comp
-      ((WidePullbackCone.reindexIsLimitEquiv
-        (limit.cone (WidePullbackShape.wideCospan X Y f)) e).symm (limit.isLimit _))
-      (limit.isLimit _) (some j')
     rw [widePullbackMapOfFun_π]
-    exact h
-  · have h := IsLimit.conePointUniqueUpToIso_hom_comp
-      ((WidePullbackCone.reindexIsLimitEquiv
-        (limit.cone (WidePullbackShape.wideCospan X Y f)) e).symm (limit.isLimit _))
-      (limit.isLimit _) none
-    rw [widePullbackMapOfFun_base]
-    exact h
+    exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimitReindexCone f e) _ (some j')
+  · rw [widePullbackMapOfFun_base]
+    exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimitReindexCone f e) _ none
 
 @[reassoc (attr := simp)]
 theorem widePullbackIsoOfEquiv_inv_base (e : J' ≃ J)
     [HasWidePullback X Y f] [HasWidePullback X (fun j' ↦ Y (e j')) (fun j' ↦ f (e j'))] :
     (widePullbackIsoOfEquiv f e).inv ≫ WidePullback.base f =
-      WidePullback.base (fun j' ↦ f (e j')) := by
-  have h := IsLimit.conePointUniqueUpToIso_inv_comp
-    ((WidePullbackCone.reindexIsLimitEquiv
-      (limit.cone (WidePullbackShape.wideCospan X Y f)) e).symm (limit.isLimit _))
-    (limit.isLimit _) none
-  exact h
+      WidePullback.base (fun j' ↦ f (e j')) :=
+  IsLimit.conePointUniqueUpToIso_inv_comp (isLimitReindexCone f e) _ none
 
 @[reassoc (attr := simp)]
 theorem widePullbackIsoOfEquiv_inv_π (e : J' ≃ J)
     [HasWidePullback X Y f] [HasWidePullback X (fun j' ↦ Y (e j')) (fun j' ↦ f (e j'))]
     (j' : J') :
     (widePullbackIsoOfEquiv f e).inv ≫ WidePullback.π f (e j') =
-      WidePullback.π (fun k ↦ f (e k)) j' := by
-  have h := IsLimit.conePointUniqueUpToIso_inv_comp
-    ((WidePullbackCone.reindexIsLimitEquiv
-      (limit.cone (WidePullbackShape.wideCospan X Y f)) e).symm (limit.isLimit _))
-    (limit.isLimit _) (some j')
-  exact h
+      WidePullback.π (fun k ↦ f (e k)) j' :=
+  IsLimit.conePointUniqueUpToIso_inv_comp (isLimitReindexCone f e) _ (some j')
 
 end Reindex
 

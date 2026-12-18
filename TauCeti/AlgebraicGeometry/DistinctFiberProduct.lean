@@ -278,12 +278,6 @@ theorem isEmpty_distinctFiberProduct_of_isEmpty [IsEmpty Y] [Nonempty J] :
 
 end DistinctLocus
 
-/-- A non-identity permutation moves some point under its inverse. -/
-private theorem exists_symm_apply_ne {J : Type} {σ : Equiv.Perm J} (hσ : σ ≠ 1) :
-    ∃ j, σ.symm j ≠ j := by
-  obtain ⟨j, hj⟩ := not_forall.mp (mt Equiv.Perm.ext_iff.mpr (inv_ne_one.mpr hσ))
-  exact ⟨j, by rwa [Equiv.Perm.inv_def, Equiv.Perm.one_apply] at hj⟩
-
 section Functoriality
 
 variable {X Y : Scheme.{u}} (ν : Y ⟶ X) {J J' J'' : Type} [Finite J] [Finite J'] [Finite J'']
@@ -295,18 +289,14 @@ noncomputable def distinctFiberProduct.map (e : J' ↪ J) :
     distinctFiberProduct ν J ⟶ distinctFiberProduct ν J' :=
   IsOpenImmersion.lift (distinctLocus ν J').ι
     (distinctFiberProduct.toTuple ν J ≫ sectionTupleMapOfFun ν e) (by
-      rw [Scheme.Opens.range_ι]; rintro _ ⟨x, rfl⟩
-      rw [SetLike.mem_coe, mem_distinctLocus_iff]; intro i j hij hmem
-      rw [mem_partialDiagonalSet_iff] at hmem
-      have hcomp : (distinctFiberProduct.toTuple ν J ≫ sectionTupleMapOfFun ν e) ≫
-          sectionTuplePair ν J' i j =
-          distinctFiberProduct.toTuple ν J ≫ sectionTuplePair ν J (e i) (e j) := by
+      have h : distinctFiberProduct.toTuple ν J ≫ sectionTupleMapOfFun ν e =
+          WidePullback.lift (distinctFiberProduct.base ν J)
+            (fun j' ↦ distinctFiberProduct.π ν J (e j'))
+            (fun j' ↦ distinctFiberProduct.π_comp ν J (e j')) := by
         ext1 <;> simp
-      have hpt := congrArg (fun k ↦ k x) hcomp
-      simp only [Scheme.Hom.comp_apply] at hpt hmem
-      rw [hpt] at hmem
-      exact (mem_distinctLocus_iff ν J _).mp (toTuple_apply_mem_distinctLocus ν J x)
-        (e i) (e j) (e.injective.ne hij) hmem)
+      rw [Scheme.Opens.range_ι, h, range_lift_subset_distinctLocus_iff]
+      exact fun i j hij ↦ distinctFiberProduct.isEmpty_of_comp_π_eq ν J (equalizer.ι _ _)
+        (e.injective.ne hij) (equalizer.condition _ _))
 
 @[reassoc (attr := simp)]
 theorem distinctFiberProduct.map_toTuple (e : J' ↪ J) :
@@ -407,11 +397,11 @@ theorem distinctFiberProductPermIso_mul (σ τ : Equiv.Perm J) :
 theorem isEmpty_equalizer_distinctFiberProductPermIso {σ : Equiv.Perm J} (hσ : σ ≠ 1) :
     IsEmpty ↑(equalizer (distinctFiberProductPermIso ν σ).hom
       (𝟙 (distinctFiberProduct ν J))) := by
-  obtain ⟨j, hj⟩ := exists_symm_apply_ne hσ
+  obtain ⟨j, hj⟩ : ∃ j, σ j ≠ j := by simpa [Equiv.Perm.ext_iff] using hσ
   refine distinctFiberProduct.isEmpty_of_comp_π_eq ν J
     (equalizer.ι (distinctFiberProductPermIso ν σ).hom (𝟙 _)) hj ?_
-  rw [← distinctFiberProductPermIso_hom_π, ← Category.assoc, equalizer.condition, Category.assoc,
-    Category.id_comp]
+  simpa using (equalizer.condition (distinctFiberProductPermIso ν σ).hom (𝟙 _) =≫
+    distinctFiberProduct.π ν J (σ j)).symm
 
 /-- No `T`-point of `distinctFiberProduct ν J` with nonempty `T` is fixed by `σ ≠ 1`. -/
 theorem eq_one_of_comp_distinctFiberProductPermIso_eq {T : Scheme.{u}} [Nonempty T]
@@ -489,25 +479,13 @@ variable [∀ a : ι, IsSeparated (f a)]
 
 private theorem range_branchSummandToTuple_subset_distinctLocus (c : J ↪ ι) :
     Set.range (branchSummandToTuple D f J c) ⊆ (distinctLocus (desc D f) J : Set _) := by
-  rintro _ ⟨w, rfl⟩; rw [SetLike.mem_coe, mem_distinctLocus_iff]; intro i j hij hmem
-  rw [mem_partialDiagonalSet_iff] at hmem; obtain ⟨y, hy⟩ := hmem
-  have hcomp (k : J) (p : pullback (desc D f) (desc D f) ⟶ ∐ D)
-      (hp : pullback.diagonal (desc D f) ≫ p = 𝟙 _)
-      (hp2 : sectionTuplePair (desc D f) J i j ≫ p = WidePullback.π _ k) :
-      y = Sigma.ι D (c k) (WidePullback.π (fun j ↦ f (c j)) k w) := by
-    have h1 : y = (pullback.diagonal (desc D f) ≫ p) y := by simp [hp]
-    have h2 : (pullback.diagonal (desc D f) ≫ p) y =
-        (branchSummandToTuple D f J c ≫ sectionTuplePair (desc D f) J i j ≫ p) w := by
-      rw [Scheme.Hom.comp_apply, hy, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
-    have h3 : branchSummandToTuple D f J c ≫ sectionTuplePair (desc D f) J i j ≫ p =
-        WidePullback.π (fun j ↦ f (c j)) k ≫ Sigma.ι D (c k) := by
-      rw [hp2, widePullbackMap_π]
-    rw [h1, h2, h3, Scheme.Hom.comp_apply]
-  exact (disjoint_opensRange_sigmaι D (c i) (c j) (c.injective.ne hij)).le_bot
-    ⟨⟨_, (hcomp i (pullback.fst _ _) (pullback.diagonal_fst _)
-        (sectionTuplePair_fst _ _ _ _)).symm⟩,
-     ⟨_, (hcomp j (pullback.snd _ _) (pullback.diagonal_snd _)
-        (sectionTuplePair_snd _ _ _ _)).symm⟩⟩
+  have h : branchSummandToTuple D f J c = WidePullback.lift (WidePullback.base _)
+      (fun j ↦ WidePullback.π _ j ≫ Sigma.ι D (c j)) (fun j ↦ by simp [WidePullback.π_arrow]) := by
+    ext1 <;> simp
+  rw [h, range_lift_subset_distinctLocus_iff]
+  exact fun i j hij ↦ isEmpty_of_commSq_sigmaι_of_ne
+    (a := equalizer.ι _ _ ≫ WidePullback.π _ i) (b := equalizer.ι _ _ ≫ WidePullback.π _ j)
+    ⟨by simpa only [Category.assoc] using equalizer.condition _ _⟩ (c.injective.ne hij)
 
 private noncomputable def branchSummandToDistinct (c : J ↪ ι) :
     widePullback X (fun j ↦ D (c j)) (fun j ↦ f (c j)) ⟶ distinctFiberProduct (desc D f) J :=
@@ -549,8 +527,8 @@ private theorem mem_range_branchSummandToDistinct_iff (c : J ↪ ι)
       Set.range (branchSummandToTuple D f J c) ↔
       distinctFiberProduct.toTuple (desc D f) J z ∈
         widePullbackOpensRange (fun _ : J ↦ desc D f) (fun j ↦ Sigma.ι D (c j)) := by
-    rw [← opensRange_widePullbackMap (fun j ↦ f (c j)) _ _ (fun j ↦ Sigma.ι_comp_desc f (c j))]
-    rfl
+    rw [← opensRange_widePullbackMap (fun j ↦ f (c j)) _ _ (fun j ↦ Sigma.ι_comp_desc f (c j)),
+      ← SetLike.mem_coe, Scheme.Hom.coe_opensRange]
   rw [mem_widePullbackOpensRange_iff, ← branchSummandToDistinct_toTuple,
     Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
     (distinctFiberProduct.toTuple (desc D f) J).isOpenEmbedding.injective.mem_set_image]
@@ -658,15 +636,15 @@ theorem distinctFiberProductPermIso_ne_self {σ : Equiv.Perm J} (hσ : σ ≠ 1)
     (x : distinctFiberProduct (Sigma.desc f : (∐ D) ⟶ X) J) :
     (distinctFiberProductPermIso (Sigma.desc f : (∐ D) ⟶ X) σ).hom x ≠ x := by
   intro hx
-  obtain ⟨j, hj⟩ := exists_symm_apply_ne hσ
+  obtain ⟨j, hj⟩ : ∃ j, σ j ≠ j := by simpa [Equiv.Perm.ext_iff] using hσ
   obtain ⟨c, w, hπ⟩ := exists_distinctFiberProduct_π_eq_sigmaι D f J x
-  have hcomp := congrArg (fun k ↦ k x) (distinctFiberProductPermIso_hom_π (desc D f) σ j)
-  rw [Scheme.Hom.comp_apply] at hcomp
-  have hπj := congrArg (distinctFiberProduct.π (desc D f) J j) hx
-  have h : Sigma.ι D (c (σ.symm j)) (WidePullback.π (fun k ↦ f (c k)) (σ.symm j) w) =
-      Sigma.ι D (c j) (WidePullback.π (fun k ↦ f (c k)) j w) := by
-    rw [← hπ (σ.symm j), ← hcomp, hπj, hπ j]
-  exact c.injective.ne hj (Sigma.mk.inj_iff.mp ((sigmaι_eq_iff ..).mp h)).1
+  have hcomp := congrArg (fun k ↦ k x) (distinctFiberProductPermIso_hom_π (desc D f) σ (σ j))
+  rw [Scheme.Hom.comp_apply, Equiv.symm_apply_apply] at hcomp
+  have hπj := congrArg (distinctFiberProduct.π (desc D f) J (σ j)) hx
+  have h : Sigma.ι D (c j) (WidePullback.π (fun k ↦ f (c k)) j w) =
+      Sigma.ι D (c (σ j)) (WidePullback.π (fun k ↦ f (c k)) (σ j) w) := by
+    rw [← hπ j, ← hcomp, hπj, hπ (σ j)]
+  exact c.injective.ne hj.symm (Sigma.mk.inj_iff.mp ((sigmaι_eq_iff ..).mp h)).1
 
 /-- When `ι` is finite with `#ι < #J`, there are no `J`-tuples of distinct branches. -/
 theorem isEmpty_distinctFiberProduct_sigmaDesc_of_card_lt [Finite ι]
