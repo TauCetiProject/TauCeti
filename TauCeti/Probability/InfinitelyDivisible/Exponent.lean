@@ -41,9 +41,10 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   `TauCeti.LevyTriplet.continuous_exponent`: `ψ(0) = 0`, `ψ(-t) = conj ψ(t)`, and `ψ` is
   continuous.
 * `TauCeti.LevyTriplet.exponent_smul`: the exponent of `c • T` is `c` times the exponent of `T`.
-* `TauCeti.LevyTriplet.re_exponent`, `TauCeti.HasLevyTriplet.norm_charFun`: the real part of the
-  exponent is `-(σ² t² / 2 + ∫ (1 - cos (t x)) dν(x))`, which gives the modulus of the
-  characteristic function.
+* `TauCeti.LevyTriplet.re_exponent`, `TauCeti.HasLevyTriplet.norm_charFun`,
+  `TauCeti.HasLevyTriplet.norm_charFun_sq`: the real part of the exponent is
+  `-(σ² t² / 2 + ∫ (1 - cos (t x)) dν(x))`, which gives the modulus of the characteristic function
+  and its square.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
@@ -330,6 +331,16 @@ theorem HasLevyTriplet.norm_charFun {μ : Measure ℝ} {T : LevyTriplet} (h : Ha
     (t : ℝ) : ‖charFun μ t‖ =
       Real.exp (-(T.gaussVar * t ^ 2 / 2 + ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure)) := by
   rw [h.charFun_eq, norm_exp, T.re_exponent]
+
+/-- The squared modulus of the characteristic function of a law with triplet `(b, σ², ν)` is
+`exp (-(σ² t² + 2 ∫ (1 - cos (t x)) dν(x)))`. -/
+theorem HasLevyTriplet.norm_charFun_sq {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
+    (t : ℝ) : ‖charFun μ t‖ ^ 2 =
+      Real.exp (-(T.gaussVar * t ^ 2 + 2 * ∫ x, (1 - Real.cos (t * x)) ∂T.levyMeasure)) := by
+  rw [h.norm_charFun, ← Real.exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
 
 /-- **Uniqueness.** A Lévy–Khintchine triplet determines its law: two measures with the same
 triplet have the same characteristic function `exp ∘ ψ`, hence are equal. -/

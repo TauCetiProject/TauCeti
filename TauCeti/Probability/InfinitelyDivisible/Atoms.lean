@@ -154,10 +154,9 @@ theorem measure_singleton_eq_zero_of_gaussVar_pos (h : HasLevyTriplet μ T) (hσ
         ≤ ∫ t in (0 : ℝ)..R, Real.exp (-T.gaussVar * t ^ 2) := by
           refine intervalIntegral.integral_mono_on hR.le
             (Continuous.intervalIntegrable (by fun_prop) _ _) hint.intervalIntegrable fun t _ ↦ ?_
-          rw [h.norm_charFun, ← Real.exp_natCast_mul, Real.exp_le_exp]
+          rw [h.norm_charFun_sq, Real.exp_le_exp]
           have := integral_nonneg (μ := T.levyMeasure) fun x ↦
             sub_nonneg.2 (Real.cos_le_one (t * x))
-          push_cast
           linarith
       _ ≤ ∫ t : ℝ, Real.exp (-T.gaussVar * t ^ 2) := by
           rw [intervalIntegral.integral_of_le hR.le]
@@ -176,10 +175,9 @@ private theorem norm_charFun_sq_le_integral_cond (h : HasLevyTriplet μ T) {A : 
   have hA₁ : ν.real A ≠ 0 := (measureReal_ne_zero_iff hA).2 hA₀
   have := cond_isProbabilityMeasure_of_finite hA₀ hA
   have hexp : ‖charFun μ t‖ ^ 2 ≤ Real.exp (-(2 * ∫ x in A, (1 - Real.cos (t * x)) ∂ν)) := by
-    rw [h.norm_charFun, ← Real.exp_natCast_mul, Real.exp_le_exp]
+    rw [h.norm_charFun_sq, Real.exp_le_exp]
     have := setIntegral_le_integral (s := A) hcos (ae_of_all _ hnonneg)
-    have hσ : 0 ≤ T.gaussVar * t ^ 2 / 2 := by positivity
-    push_cast
+    have hσ : 0 ≤ T.gaussVar * t ^ 2 := by positivity
     linarith
   have hcond : ∫ x, -(2 * ν.real A * (1 - Real.cos (t * x))) ∂(cond ν A) =
       -(2 * ∫ x in A, (1 - Real.cos (t * x)) ∂ν) := by
