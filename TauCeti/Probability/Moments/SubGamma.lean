@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Moments.Bernstein.Basic
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Pi
+import TauCeti.Probability.Moments.Variance.Bounded
 
 /-!
 # Sub-gamma random variables
@@ -35,12 +37,20 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `TauCeti.HasSubgammaMGF.measureReal_ge_le`: `P(X ≥ ε) ≤ exp (-ε² / (2 (v + c ε)))` for `ε ≥ 0`;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: a finite sum of independent sub-gamma variables is
   sub-gamma, with the sum of the variance factors and any common bound of the scale parameters;
+* `TauCeti.HasSubgammaMGF.sum_pi`: the sum `∑ᵢ X (z i)` of a sub-gamma variable over the `n`
+  coordinates of `Measure.pi fun _ ↦ μ` (for a probability measure, `n` independent draws) is
+  sub-gamma, with `n` times the variance factor and the same scale;
 * `TauCeti.HasSubgammaMGF.integral_sup'_le`: the expected maximum of `N ≥ 1` sub-gamma variables
   with common parameters under a zero or probability measure, without any independence, is at
   most `√(2 v log N) + c log N`;
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
+* `MeasureTheory.Measure.hasSubgammaMGF_sub_integral`: for a probability measure `μ` and a.e.
+  measurable `g` with `0 ≤ g ≤ b` a.e. and `∫ g dμ ≤ m`, the centred variables
+  `± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`;
+* `TauCeti.HasSubgammaMGF.const_mul`: scaling by `r ≥ 0` multiplies the variance factor by `r²`
+  and the scale by `r`;
 * `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and
   its negative are sub-gamma with scale parameter `0`;
 * `TauCeti.hasSubgammaMGF_zero_measure` and `TauCeti.hasSubgammaMGF_zero_iff`: `@[simp]` normal
@@ -123,6 +133,19 @@ lemma congr (h : HasSubgammaMGF X v c μ) (h' : X =ᵐ[μ] Y) : HasSubgammaMGF Y
 lemma _root_.TauCeti.hasSubgammaMGF_congr (h' : X =ᵐ[μ] Y) :
     HasSubgammaMGF X v c μ ↔ HasSubgammaMGF Y v c μ :=
   ⟨fun h ↦ h.congr h', fun h ↦ h.congr h'.symm⟩
+
+/-- Multiplication by a nonnegative constant scales the variance factor quadratically and
+the scale parameter linearly. -/
+lemma const_mul (h : HasSubgammaMGF X v c μ) (r : ℝ≥0) :
+    HasSubgammaMGF (fun ω ↦ r * X ω) (r ^ 2 * v) (r * c) μ := by
+  refine hasSubgammaMGF_iff.mpr fun t ht hct ↦ ?_
+  rw [NNReal.coe_mul, mul_comm (r : ℝ), mul_assoc] at hct
+  obtain ⟨hi, hm⟩ := hasSubgammaMGF_iff.mp h _ (mul_nonneg r.coe_nonneg ht) hct
+  refine ⟨?_, ?_⟩
+  · simpa only [mul_comm (r : ℝ) t, mul_assoc] using hi
+  · rw [mgf_const_mul]
+    push_cast
+    exact hm.trans_eq (by ring_nf)
 
 /-- The sub-gamma condition is monotone in both parameters. -/
 lemma mono {v' c' : ℝ≥0} (h : HasSubgammaMGF X v c μ) (hv : v ≤ v') (hc : c ≤ c') :
@@ -284,6 +307,29 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
   rw [Finset.sum_coe_sort] at this
   exact this.congr (ae_of_all _ fun ω ↦ Finset.sum_coe_sort s fun i ↦ X i ω)
 
+/-- For a variable `X` that is sub-gamma under `μ` with variance factor `v` and scale `c`, the sum
+`∑ᵢ X (z i)` over a finite index type `ι` is sub-gamma under the product measure
+`Measure.pi fun _ ↦ μ` with variance factor `Fintype.card ι * v` and scale `c`. For a probability
+measure `μ` this is the sum over independent draws `z i` from `μ`; no normalization is needed. -/
+theorem sum_pi {ι : Type*} [Fintype ι] (h : HasSubgammaMGF X v c μ) :
+    HasSubgammaMGF (fun z : ι → Ω ↦ ∑ i, X (z i)) (Fintype.card ι * v) c
+      (Measure.pi fun _ ↦ μ) := by
+  have := h.isFiniteMeasure
+  have hexp (t : ℝ) (z : ι → Ω) : exp (t * ∑ i, X (z i)) = ∏ i, exp (t * X (z i)) := by
+    rw [Finset.mul_sum, Real.exp_sum]
+  refine hasSubgammaMGF_iff.mpr fun t ht hct ↦ ⟨?_, ?_⟩
+  · simp only [hexp]
+    exact Integrable.fintype_prod fun _ ↦ h.integrable_exp_mul ht hct
+  · calc mgf (fun z : ι → Ω ↦ ∑ i, X (z i)) (Measure.pi fun _ ↦ μ) t
+        = mgf X μ t ^ Fintype.card ι := by
+          simpa using mgf_sum_pi (μ := fun _ : ι ↦ μ) (fun _ ↦ X) t
+      _ ≤ exp (v * t ^ 2 / (2 * (1 - c * t))) ^ Fintype.card ι :=
+          pow_le_pow_left₀ mgf_nonneg (h.mgf_le ht hct) _
+      _ = exp ((Fintype.card ι * v : ℝ≥0) * t ^ 2 / (2 * (1 - c * t))) := by
+          rw [← Real.exp_natCast_mul]
+          push_cast
+          ring_nf
+
 /-- The expected maximum of sub-gamma variables, at a fixed admissible `l`:
 `E maxᵢ Zᵢ ≤ (log #s + v l² / (2 (1 - c l))) / l`. -/
 private lemma integral_sup'_le_div [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
@@ -406,6 +452,39 @@ theorem _root_.MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le [IsProbabilityMeasure
   push_cast
   rw [show (b : ℝ) / 3 * t = t * b / 3 by ring]
   gcongr
+
+variable (μ) in
+/-- **Bernstein's condition for a bounded function.** If `g` is a.e. strongly measurable,
+`0 ≤ g ≤ b` almost everywhere and `∫ g dμ ≤ m` for a probability law `μ`, then the centred variables
+`± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`. -/
+theorem _root_.MeasureTheory.Measure.hasSubgammaMGF_sub_integral [IsProbabilityMeasure μ]
+    {g : Ω → ℝ} {b : ℝ} (hgm : AEStronglyMeasurable g μ) (hg : ∀ᵐ u ∂μ, g u ∈ Set.Icc 0 b)
+    {m : ℝ} (hm : ∫ u, g u ∂μ ≤ m) :
+    HasSubgammaMGF (fun u ↦ g u - ∫ u, g u ∂μ) (b * m).toNNReal (b.toNNReal / 3) μ ∧
+      HasSubgammaMGF (fun u ↦ ∫ u, g u ∂μ - g u) (b * m).toNNReal (b.toNNReal / 3) μ := by
+  set μg := ∫ u, g u ∂μ
+  have hb : 0 ≤ b := by obtain ⟨u, hu⟩ := hg.exists; exact hu.1.trans hu.2
+  have hμ0 : 0 ≤ μg := integral_nonneg_of_ae (hg.mono fun _ hu ↦ hu.1)
+  have hL2 : MemLp g 2 μ := memLp_of_bounded hg hgm 2
+  have hgint : Integrable g μ := hL2.integrable one_le_two
+  have hμb : μg ≤ b := (integral_mono_ae hgint (integrable_const b) (hg.mono fun _ hu ↦ hu.2)).trans
+    (by simp)
+  have hvar : ∫ u, (g u - μg) ^ 2 ∂μ ≤ (b * m).toNNReal := by
+    rw [← variance_eq_integral hgm.aemeasurable]
+    exact (variance_le_mul_integral_of_ae_mem_Icc hg hgm.aemeasurable).trans
+      ((mul_le_mul_of_nonneg_left hm hb).trans (Real.le_coe_toNNReal _))
+  have hX : MemLp (fun u ↦ g u - μg) 2 μ := hL2.sub (memLp_const μg)
+  have hX' : MemLp (fun u ↦ μg - g u) 2 μ := (memLp_const μg).sub hL2
+  constructor
+  · refine hX.hasSubgammaMGF_of_ae_le ?_ (hg.mono fun u hu ↦ ?_) hvar
+    · rw [integral_sub hgint (integrable_const _)]
+      simp [μg]
+    · exact (sub_le_self _ hμ0).trans (hu.2.trans (Real.le_coe_toNNReal _))
+  · refine hX'.hasSubgammaMGF_of_ae_le ?_ (hg.mono fun u hu ↦ ?_) ?_
+    · rw [integral_sub (integrable_const _) hgint]
+      simp [μg]
+    · exact (sub_le_self _ hu.1).trans (hμb.trans (Real.le_coe_toNNReal _))
+    · simpa only [← neg_sub (g _) μg, neg_sq] using hvar
 
 /-- Any real random variable is sub-gamma on the right under the zero measure. -/
 @[simp]

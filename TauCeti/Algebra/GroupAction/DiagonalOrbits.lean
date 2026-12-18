@@ -135,6 +135,24 @@ theorem orbitRelQuotientEquivProdQuotient_symm_mk (K : Subgroup G) (x : X) (g : 
   rw [Equiv.symm_apply_eq, orbitRelQuotientEquivProdQuotient_mk]
   exact Quotient.sound' ⟨g, by simp⟩
 
+/-- A pair above `g • x` is in the diagonal orbit if and only if translating the second
+coordinate back by `g⁻¹` gives a point in the stabilizer orbit. -/
+theorem mem_orbit_prod_iff (x : X) (y z : Y) (g : G) :
+    (g • x, z) ∈ MulAction.orbit G (x, y) ↔
+      g⁻¹ • z ∈ MulAction.orbit (MulAction.stabilizer G x) y := by
+  constructor
+  · rintro ⟨b, hb⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq] at hb
+    have hm : g⁻¹ * b ∈ MulAction.stabilizer G x := by
+      rw [MulAction.mem_stabilizer_iff, mul_smul, hb.1, inv_smul_smul]
+    refine ⟨⟨g⁻¹ * b, hm⟩, ?_⟩
+    simp only [Subgroup.mk_smul, mul_smul, hb.2]
+  · rintro ⟨b, hb⟩
+    refine ⟨g * b.val, ?_⟩
+    simp only [Prod.smul_mk, Prod.mk.injEq]
+    have he : b.val • y = g⁻¹ • z := (Subgroup.smul_def b y).symm.trans hb
+    simp only [mul_smul, MulAction.mem_stabilizer_iff.mp b.property, he, smul_inv_smul, and_self]
+
 /-- Swapping the coordinates maps diagonal orbits of `X × Y` to diagonal orbits of `Y × X`. -/
 @[simp]
 theorem swap_mem_orbit_swap_iff {p q : X × Y} :
