@@ -322,20 +322,20 @@ theorem reindexHidden_symm (e : κ ≃ κ') :
 between `e.symm i` and `j` before. -/
 @[simp]
 theorem reindexHidden_inl (e : κ ≃ κ') (θ : Params ι κ) (i : κ') (j : ι) :
-    reindexHidden e θ (Sum.inl (i, j)) = θ (Sum.inl (e.symm i, j)) :=
-  (rfl)
+    reindexHidden e θ (Sum.inl (i, j)) = θ (Sum.inl (e.symm i, j)) := by
+  simp [reindexHidden, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 /-- Relabelling the hidden units does not change the visible biases. -/
 @[simp]
 theorem reindexHidden_inr_inl (e : κ ≃ κ') (θ : Params ι κ) (j : ι) :
-    reindexHidden e θ (Sum.inr (Sum.inl j)) = θ (Sum.inr (Sum.inl j)) :=
-  (rfl)
+    reindexHidden e θ (Sum.inr (Sum.inl j)) = θ (Sum.inr (Sum.inl j)) := by
+  simp [reindexHidden, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 /-- The bias of hidden unit `i` after relabelling is the bias of `e.symm i` before. -/
 @[simp]
 theorem reindexHidden_inr_inr (e : κ ≃ κ') (θ : Params ι κ) (i : κ') :
-    reindexHidden e θ (Sum.inr (Sum.inr i)) = θ (Sum.inr (Sum.inr (e.symm i))) :=
-  (rfl)
+    reindexHidden e θ (Sum.inr (Sum.inr i)) = θ (Sum.inr (Sum.inr (e.symm i))) := by
+  simp [reindexHidden, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 /-- The input of hidden unit `i` after relabelling is the input of `e.symm i` before. -/
 @[simp]
