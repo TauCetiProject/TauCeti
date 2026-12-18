@@ -406,3 +406,14 @@ theorem map_toMatrix_exteriorPower (φ : R →+* S) (n : ℕ) (A : Matrix J I R)
   simp
 
 end RingHom
+
+/-- A change of tangent frame contributes one determinant to the transported wedge. -/
+theorem Module.Basis.map_ιMulti_eq_det_smul_of_comp_eq {k : ℕ} {S V R : Type*}
+    [CommRing S] [AddCommGroup V] [Module S V] [AddCommGroup R] [Module S R]
+    (b : Module.Basis (Fin k) S V)
+    (A : R →ₗ[S] R) (B D : V →ₗ[S] R) (T : V →ₗ[S] V) (h : A.comp B = D.comp T) :
+    exteriorPower.map k A (exteriorPower.ιMulti S k (B ∘ b)) =
+      LinearMap.det T • exteriorPower.ιMulti S k (D ∘ b) := by
+  rw [← exteriorPower.map_apply_ιMulti, ← LinearMap.comp_apply, ← exteriorPower.map_comp,
+    h, exteriorPower.map_comp, LinearMap.comp_apply, b.map_exteriorPower_top_eq_det_smul,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smul, exteriorPower.map_apply_ιMulti]

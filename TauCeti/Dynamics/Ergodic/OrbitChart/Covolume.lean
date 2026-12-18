@@ -11,9 +11,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.ChartCovolume
 /-!
 # Bounds for the covolume of an orbit chart
 
-The two patch estimates give bounds independent of the shape of the patch.
-If a chart has positive mass and the measure is finite, the chart covolume
-is finite and strictly positive. The proof does not require a smooth density.
+Assume that the translations preserve the measure and that the chart is
+injective on `closedBall 0 (K * (K * r))`. The chart covolume is positive if
+the image of `closedBall 0 (K * r)` has finite mass. It is finite if the
+image of `closedBall 0 r` has positive mass.
 
 ## References
 
@@ -37,16 +38,26 @@ variable {k : ℕ} {G X : Type*} [Group G] [TopologicalSpace G]
   (hi : InjOn (fun z ↦ f z • y) (closedBall 0 (K * (K * r))))
   (hm : 0 < μ ((fun z ↦ f z • y) '' closedBall 0 r))
 
+include h in
+/-- The distortion bound is positive. -/
+theorem K_pos : 0 < K := zero_lt_one.trans_le h.one_le
+
+private theorem div_le_div_of_mul_le_mul {a b c d : ℝ≥0∞} (hb : b ≠ 0) (hb' : b ≠ ∞)
+    (hd : d ≠ 0) (hd' : d ≠ ∞) (h : a * d ≤ c * b) : a / b ≤ c / d := by
+  rw [ENNReal.div_le_iff_le_mul (.inl hb) (.inl hb'),
+    mul_comm (_ / _), ← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hd) (.inl hd')]
+  exact h.trans_eq (mul_comm _ _)
+
 include h hi hμ
 
 include hm in
-/-- Each compact neighborhood inside the chart has positive mass. -/
+/-- Each measurable neighborhood inside the chart has positive mass. -/
 theorem measure_image_pos_of_mem_nhds {s : Set (Fin k → ℝ)}
-    (hs : s ⊆ closedBall 0 r) (hc : IsCompact s) (hn : s ∈ 𝓝 0) :
+    (hs : s ⊆ closedBall 0 r) (hc : MeasurableSet s) (hn : s ∈ 𝓝 0) :
     0 < μ ((fun z ↦ f z • y) '' s) := by
   by_contra! he
   have hp := (ENNReal.mul_pos (volume.measure_pos_of_mem_nhds hn).ne' hm.ne').trans_le
-    (h.volume_mul_measure_image_closedBall_le hμ hi hc.measurableSet hs)
+    (h.volume_mul_measure_image_closedBall_le hμ hi hc hs)
   rw [nonpos_iff_eq_zero.mp he, zero_mul, mul_zero] at hp
   exact lt_irrefl _ hp
 
@@ -55,7 +66,8 @@ theorem le_chartCovolume :
     volume (closedBall (0 : Fin k → ℝ) r) /
       ((K : ℝ≥0∞) ^ k * μ ((fun z ↦ f z • y) '' closedBall 0 (K * r))) ≤
     volume.chartCovolume μ (fun z ↦ f z • y) 0 := by
-  have hK : (0 : ℝ≥0∞) < K := by exact_mod_cast zero_lt_one.trans_le h.one_le
+  rw [Measure.chartCovolume_def]
+  have hK : (0 : ℝ≥0∞) < K := by exact_mod_cast h.K_pos
   by_cases ht : μ ((fun z ↦ f z • y) '' closedBall 0 (K * r)) = ∞
   · rw [ht, ENNReal.mul_top (pow_ne_zero _ hK.ne'), ENNReal.div_top]
     exact bot_le
@@ -70,29 +82,28 @@ theorem le_chartCovolume :
     (hs.trans (closedBall_subset_closedBall
       (le_mul_of_one_le_left h.pos.le (by exact_mod_cast h.one_le) : r ≤ K * r))))
   have hp := (pos_iff_ne_zero.mpr hz).trans_le hd
-  rw [ENNReal.le_div_iff_mul_le (.inl hz) (.inl (ne_top_of_le_ne_top ht hd)),
-    mul_comm (_ / _), ← mul_div_assoc,
-    ENNReal.div_le_iff_le_mul (.inl (mul_ne_zero (pow_ne_zero _ hK.ne') hp.ne'))
-      (.inl (ENNReal.mul_ne_top (by finiteness) ht))]
-  rw [mul_left_comm (volume s), ← mul_assoc]
-  exact h.measure_image_mul_volume_closedBall_le hμ hi hc.measurableSet hs
+  apply div_le_div_of_mul_le_mul (mul_ne_zero (pow_ne_zero _ hK.ne') hp.ne')
+    (ENNReal.mul_ne_top (by finiteness) ht) hz (ne_top_of_le_ne_top ht hd)
+  exact le_trans (le_of_eq (mul_comm _ _))
+    ((h.measure_image_mul_volume_closedBall_le hμ hi hc.measurableSet hs).trans_eq (by ac_rfl))
 
 /-- An upper bound in terms of the mass of the original chart. -/
 theorem chartCovolume_le :
     volume.chartCovolume μ (fun z ↦ f z • y) 0 ≤
       (K : ℝ≥0∞) ^ k * volume (closedBall (0 : Fin k → ℝ) (K * r)) /
         μ ((fun z ↦ f z • y) '' closedBall 0 r) := by
-  have hK : (0 : ℝ≥0∞) < K := by exact_mod_cast zero_lt_one.trans_le h.one_le
+  rw [Measure.chartCovolume_def]
+  have hK : (0 : ℝ≥0∞) < K := by exact_mod_cast h.K_pos
   have hD : 0 < volume (closedBall (0 : Fin k → ℝ) (K * r)) :=
     volume.measure_pos_of_mem_nhds (closedBall_mem_nhds _
-      (mul_pos (by exact_mod_cast zero_lt_one.trans_le h.one_le) h.pos))
+      (mul_pos (by exact_mod_cast h.K_pos) h.pos))
   by_cases hz : μ ((fun z ↦ f z • y) '' closedBall 0 r) = 0
   · rw [hz, ENNReal.div_zero (mul_ne_zero (pow_ne_zero _ hK.ne') hD.ne')]
     exact le_top
   refine limsup_le_of_le (by isBoundedDefault) ?_
   refine eventually_shrinkingCompactNhds.mpr
     ⟨closedBall 0 r, closedBall_mem_nhds _ h.pos, fun s hs hc hn ↦ ?_⟩
-  have hp := h.measure_image_pos_of_mem_nhds hμ hi (pos_iff_ne_zero.mpr hz) hs hc hn
+  have hp := h.measure_image_pos_of_mem_nhds hμ hi (pos_iff_ne_zero.mpr hz) hs hc.measurableSet hn
   by_cases ht : μ ((fun z ↦ f z • y) '' s) = ∞
   · rw [ht, ENNReal.div_top]
     exact bot_le
@@ -102,11 +113,8 @@ theorem chartCovolume_le :
     rw [he, ENNReal.mul_top (volume.measure_pos_of_mem_nhds hn).ne'] at hb
     exact ENNReal.mul_ne_top (by finiteness)
       (ENNReal.mul_ne_top ht (isCompact_closedBall _ _).measure_lt_top.ne) (top_unique hb)
-  rw [ENNReal.div_le_iff_le_mul (.inl hp.ne') (.inl ht),
-    mul_comm (_ / _), ← mul_div_assoc,
-    ENNReal.le_div_iff_mul_le (.inl hz) (.inl hfin),
-    mul_left_comm]
-  exact h.volume_mul_measure_image_closedBall_le hμ hi hc.measurableSet hs
+  apply div_le_div_of_mul_le_mul hp.ne' ht hz hfin
+  exact (h.volume_mul_measure_image_closedBall_le hμ hi hc.measurableSet hs).trans_eq (by ac_rfl)
 
 /-- The covolume of the orbit chart is positive. -/
 theorem chartCovolume_pos

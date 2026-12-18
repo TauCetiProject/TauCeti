@@ -25,24 +25,14 @@ the local probability density in the chart.
 
 ## References
 
-* N. A. Shah, *Unipotent flows on homogeneous spaces*, Notation 2.15.
+* N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
+  Tata Institute of Fundamental Research, 1994, Notations 2.15 and 2.17.
 -/
 
 public section
 
 open MeasureTheory
 open scoped ENNReal
-
-/-- A change of tangent frame contributes one determinant to the transported wedge. -/
-theorem Module.Basis.map_wedge_of_comp_eq {k : ℕ} {S V R : Type*}
-    [CommRing S] [AddCommGroup V] [Module S V] [AddCommGroup R] [Module S R]
-    (b : Module.Basis (Fin k) S V)
-    (A : R →ₗ[S] R) (B D : V →ₗ[S] R) (T : V →ₗ[S] V) (h : A.comp B = D.comp T) :
-    exteriorPower.map k A (exteriorPower.ιMulti S k (B ∘ b)) =
-      LinearMap.det T • exteriorPower.ιMulti S k (D ∘ b) := by
-  rw [← exteriorPower.map_apply_ιMulti, ← LinearMap.comp_apply, ← exteriorPower.map_comp,
-    h, exteriorPower.map_comp, LinearMap.comp_apply, b.map_exteriorPower_top_eq_det_smul,
-    LinearMap.smul_apply, LinearMap.id_apply, map_smul, exteriorPower.map_apply_ιMulti]
 
 namespace MeasureTheory.Measure
 
@@ -58,36 +48,36 @@ variable [MeasurableSpace V] [BorelSpace V]
 
 /-- The covolume and the norm of the wedge have inverse factors under a
 change of parameters. Only the action of `A` on the original wedge remains. -/
-theorem chartCovolume_mul_norm_wedge_map
+theorem chartCovolume_mul_ofReal_norm_ιMulti_map
     (hφ : ∀ v, ψ (T v) = e (φ v)) (hB : A.comp B = D.comp T.toLinearMap) :
     m.chartCovolume (μ.map e) ψ 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (D ∘ b))‖ =
       m.chartCovolume μ φ 0 *
         ENNReal.ofReal ‖L (exteriorPower.map k A (exteriorPower.ιMulti ℝ k (B ∘ b)))‖ := by
   let := Module.Finite.of_basis b
-  rw [m.chartCovolume_map μ e T φ ψ hφ, b.map_wedge_of_comp_eq A B D _ hB, map_smul,
+  rw [m.chartCovolume_map μ e T φ ψ hφ, b.map_ιMulti_eq_det_smul_of_comp_eq A B D _ hB, map_smul,
     norm_smul, Real.norm_eq_abs, ENNReal.ofReal_mul (abs_nonneg _), ← mul_assoc,
     mul_comm (m.chartCovolume μ φ 0)]
 
 /-- The product does not depend on a linear reparametrization of the chart. -/
-theorem chartCovolume_mul_norm_wedge_eq {ψ' : V → X}
+theorem chartCovolume_mul_ofReal_norm_ιMulti_eq {ψ' : V → X}
     (hφ : ∀ v, ψ' (T v) = φ v) (hB : B = D.comp T.toLinearMap) :
     m.chartCovolume μ ψ' 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (D ∘ b))‖ =
       m.chartCovolume μ φ 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (B ∘ b))‖ := by
   have hid : ⇑(MeasurableEquiv.refl X) = id := rfl
   simpa only [hid, Measure.map_id, exteriorPower.map_id,
-    LinearMap.id_apply] using m.chartCovolume_mul_norm_wedge_map μ b L
+    LinearMap.id_apply] using m.chartCovolume_mul_ofReal_norm_ιMulti_map μ b L
       (MeasurableEquiv.refl X) T φ ψ' LinearMap.id B D hφ hB
 
 /-- For a unit initial wedge, the ratio of the two products is exactly
 the norm of the transported wedge. -/
-theorem chartCovolume_mul_norm_wedge_div
+theorem chartCovolume_mul_ofReal_norm_ιMulti_div
     (hφ : ∀ v, ψ (T v) = e (φ v)) (hB : A.comp B = D.comp T.toLinearMap)
     (hu : ‖L (exteriorPower.ιMulti ℝ k (B ∘ b))‖ = 1)
     (hp : m.chartCovolume μ φ 0 ≠ 0) (hf : m.chartCovolume μ φ 0 ≠ ∞) :
     m.chartCovolume (μ.map e) ψ 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (D ∘ b))‖ /
       (m.chartCovolume μ φ 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (B ∘ b))‖) =
         ENNReal.ofReal ‖L (exteriorPower.map k A (exteriorPower.ιMulti ℝ k (B ∘ b)))‖ := by
-  rw [m.chartCovolume_mul_norm_wedge_map μ b L e T φ ψ A B D hφ hB, hu,
+  rw [m.chartCovolume_mul_ofReal_norm_ιMulti_map μ b L e T φ ψ A B D hφ hB, hu,
     ENNReal.ofReal_one, mul_one, mul_comm, ENNReal.mul_div_cancel_right hp hf]
 
 end MeasureTheory.Measure
