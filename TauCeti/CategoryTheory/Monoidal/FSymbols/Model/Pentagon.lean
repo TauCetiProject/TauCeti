@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.InversePentagon
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.ModelPentagonCoefficients
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.PentagonCoefficients
 
 /-!
 # The pentagon for the F-symbol model
@@ -180,15 +180,7 @@ private theorem pentagon_long_sum_first
             f ⟨q, D, (⟨A, t, w, u, b⟩ : (W ⊗ (X ⊗ Y)).basis q), z₀, j₀⟩ := by
   rw [Fintype.sum_eq_single q]
   · rw [Fintype.sum_eq_single D]
-    · conv_lhs =>
-        change (∑ j : Σ a b, W.basis a × (X ⊗ Y).basis b × Fin (N.N a b q), _)
-        rw [Fintype.sum_sigma]
-        arg 2; ext a
-        rw [Fintype.sum_sigma]
-        arg 2; ext b
-        rw [Fintype.sum_prod_type]
-        arg 2; ext x
-        rw [Fintype.sum_prod_type]
+    · conv_lhs => rw [sum_tensorObj_basis]
       rw [Fintype.sum_eq_single A]
       · apply Finset.sum_congr rfl; intro t _
         exact pentagon_long_sum_w W X Y Z A B C D E p q t w x y z i₁ i₂ i₃ f
@@ -201,26 +193,6 @@ private theorem pentagon_long_sum_first
   · intro q₀ hq
     exact pentagon_long_sum_q_ne W X Y Z A B C D E p q q₀
       w x y z i₁ i₂ i₃ f hq
-
-/-- Contract the spectator basis and channel in a right-whiskering product sum. -/
-public theorem sum_whiskerRight_mul {U V : Model P}
-    (g : U ⟶ V) (Z : Model P) (q D E : ι)
-    (u : U.basis q) (v : V.basis q) (z : Z.basis D) (i : Fin (N.N q D E))
-    (f : (V ⊗ Z).basis E → R) :
-    (∑ z₀ : Z.basis D, ∑ j : Fin (N.N q D E),
-      (g ▷ Z) E ⟨q, D, u, z, i⟩ ⟨q, D, v, z₀, j⟩ *
-        f ⟨q, D, v, z₀, j⟩) = g q u v * f ⟨q, D, v, z, i⟩ := by
-  rw [Fintype.sum_eq_single z]
-  · rw [Fintype.sum_eq_single i]
-    · rw [whiskerRight_entry_delta]
-      simp only [and_self, dite_true, ite_true]
-    · intro j hj
-      rw [whiskerRight_entry_delta]
-      simp only [and_self, dite_true, Ne.symm hj, and_false, ite_false, zero_mul]
-  · intro z₀ hz
-    apply Finset.sum_eq_zero; intro j _
-    rw [whiskerRight_entry_delta]
-    simp only [and_self, dite_true, Ne.symm hz, false_and, ite_false, zero_mul]
 
 /-- A different X-grade kills the first associator product sum. -/
 private theorem pentagon_long_sum_B_ne
@@ -318,15 +290,7 @@ private theorem pentagon_long_sum_xy
         ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩ ⟨A, t, w, u, b⟩ * f u b) =
     ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
       P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ * f ⟨B, C, x, y, a⟩ b := by
-  conv_lhs =>
-    change (∑ j : Σ a b, X.basis a × Y.basis b × Fin (N.N a b t), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
+  conv_lhs => rw [sum_tensorObj_basis]
   rw [Fintype.sum_eq_single B]
   · rw [Fintype.sum_eq_single C]
     · rw [pentagon_long_sum_x, pentagon_long_sum_y]
@@ -348,15 +312,7 @@ private theorem pentagon_long_contract_first
     ∑ t : ι, ∑ a : Fin (N.N B C t), ∑ b : Fin (N.N A t q),
       P.Finv A B C q ⟨t, a, b⟩ ⟨p, i₁, i₂⟩ *
         f ⟨q, D, ⟨A, t, w, ⟨B, C, x, y, a⟩, b⟩, z, i₃⟩ := by
-  conv_lhs =>
-    change (∑ j : Σ a b, (W ⊗ (X ⊗ Y)).basis a × Z.basis b × Fin (N.N a b E), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
+  conv_lhs => rw [sum_tensorObj_basis]
   rw [pentagon_long_sum_first]
   apply Finset.sum_congr rfl; intro t _
   conv_lhs =>
@@ -365,45 +321,6 @@ private theorem pentagon_long_contract_first
     rw [sum_whiskerRight_mul]
   exact pentagon_long_sum_xy W X Y A B C p q t w x y i₁ i₂
     (fun u b => f ⟨q, D, ⟨A, t, w, u, b⟩, z, i₃⟩)
-
-/-- Contract a left-whiskered target while keeping the preceding factor opaque. -/
-public theorem sum_mul_whiskerLeft (W : Model P)
-    {U V : Model P} (g : U ⟶ V) (A s E : ι)
-    (w : W.basis A) (y : V.basis s) (n : Fin (N.N A s E))
-    (f : (W ⊗ U).basis E → R) :
-    (∑ v : (W ⊗ U).basis E, f v * (W ◁ g) E v ⟨A, s, w, y, n⟩) =
-    ∑ u : U.basis s, f ⟨A, s, w, u, n⟩ * g s u y := by
-  conv_lhs =>
-    change (∑ j : Σ a b, W.basis a × U.basis b × Fin (N.N a b E), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
-  rw [Fintype.sum_eq_single A]
-  · rw [Fintype.sum_eq_single s]
-    · rw [Fintype.sum_eq_single w]
-      · apply Finset.sum_congr rfl; intro u _
-        rw [Fintype.sum_eq_single n]
-        · rw [whiskerLeft_entry_delta]
-          simp only [and_self, dite_true, ite_true]
-        · intro n₀ hn
-          rw [whiskerLeft_entry_delta]
-          simp only [and_self, dite_true, hn, and_false, ite_false, mul_zero]
-      · intro w₀ hw
-        repeat' (apply Finset.sum_eq_zero; intro _ _)
-        rw [whiskerLeft_entry_delta]
-        simp only [and_self, dite_true, hw, false_and, ite_false, mul_zero]
-    · intro s₀ hs
-      repeat' (apply Finset.sum_eq_zero; intro _ _)
-      rw [whiskerLeft_entry_delta]
-      simp only [hs, and_false, dite_false, mul_zero]
-  · intro A₀ hA
-    repeat' (apply Finset.sum_eq_zero; intro _ _)
-    rw [whiskerLeft_entry_delta]
-    simp only [hA, false_and, dite_false, mul_zero]
 
 /-- Contract an associator target with fixed W-basis and final channel, retaining c. -/
 private theorem associator_sum_fixed_W
@@ -416,15 +333,7 @@ private theorem associator_sum_fixed_W
         ⟨A, s, w, v, n⟩ * f v) =
     ∑ c : Fin (N.N t D s),
       P.Finv A t D E ⟨s, c, n⟩ ⟨q, b, j⟩ * f ⟨t, D, u, z, c⟩ := by
-  conv_lhs =>
-    change (∑ j : Σ a b, U.basis a × Z.basis b × Fin (N.N a b s), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
+  conv_lhs => rw [sum_tensorObj_basis]
   rw [Fintype.sum_eq_single t]
   · rw [Fintype.sum_eq_single D]
     · rw [Fintype.sum_eq_single u]
@@ -482,15 +391,7 @@ private theorem associator_sum_fixed_W_of_ne
     (∑ v : (U ⊗ Z).basis s,
       (α_ W U Z).hom E ⟨q, D, (⟨A, t, w, u, b⟩ : (W ⊗ U).basis q), z, j⟩
         ⟨A, s, w', v, n⟩ * f v) = 0 := by
-  conv_lhs =>
-    change (∑ j : Σ a b, U.basis a × Z.basis b × Fin (N.N a b s), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
+  conv_lhs => rw [sum_tensorObj_basis]
   apply Finset.sum_eq_zero; intro t₀ _
   apply Finset.sum_eq_zero; intro D₀ _
   apply Finset.sum_eq_zero; intro u₀ _

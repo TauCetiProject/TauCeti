@@ -92,64 +92,6 @@ public theorem associator_hom_entry_delta (X Y Z : Model P)
       (Or.inl ha)]
     simp [ha]
 
-/-- The short pentagon path vanishes if one of the four unchanged basis vectors differs. -/
-private theorem pentagon_short_apply_of_basis_ne
-    (W X Y Z : Model P) (A B C D E p q r s : ι)
-    (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
-    (w' : W.basis A) (x' : X.basis B) (y' : Y.basis C) (z' : Z.basis D)
-    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
-    (k : Fin (N.N C D r)) (m : Fin (N.N B r s)) (n : Fin (N.N A s E))
-    (h : ¬ (w = w' ∧ x = x' ∧ y = y' ∧ z = z')) :
-    ((α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom) E
-        ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
-        ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩ = 0 := by
-  rw [comp_apply, Matrix.mul_apply]
-  conv_lhs =>
-    change (∑ j : Σ a b, (W ⊗ X).basis a × (Y ⊗ Z).basis b × Fin (N.N a b E), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
-  apply Finset.sum_eq_zero; intro a _
-  apply Finset.sum_eq_zero; intro b _
-  apply Finset.sum_eq_zero; intro xx _
-  apply Finset.sum_eq_zero; intro yy _
-  apply Finset.sum_eq_zero; intro l _
-  rcases xx with ⟨A₀, B₀, w₀, x₀, j₀⟩
-  rcases yy with ⟨C₀, D₀, y₀, z₀, k₀⟩
-  by_cases hL : p = a ∧ C = C₀ ∧ D = D₀
-  · rcases hL with ⟨hp, hC, hD⟩
-    subst a
-    subst C₀
-    subst D₀
-    by_cases hR : A₀ = A ∧ B₀ = B ∧ b = r
-    · rcases hR with ⟨hA, hB, hr⟩
-      subst A₀
-      subst B₀
-      subst b
-      rw [associator_hom_entry, associator_hom_entry]
-      split_ifs with h₁ h₂
-      · exfalso
-        apply h
-        have hwx := (tensorObj_mk_eq_mk_iff w x i₁ w₀ x₀ j₀).mp h₁.1
-        have hyz := (tensorObj_mk_eq_mk_iff y₀ z₀ k₀ y' z' k).mp h₂.2.2
-        exact ⟨(eq_of_heq hwx.2.2.1).trans h₂.1,
-          (eq_of_heq hwx.2.2.2.1).trans h₂.2.1,
-          h₁.2.1.trans (eq_of_heq hyz.2.2.1),
-          h₁.2.2.trans (eq_of_heq hyz.2.2.2.1)⟩
-      all_goals first | exact mul_zero _ | exact zero_mul _
-    · simp [associator_hom_entry_delta, hR]
-  · by_cases hR : A₀ = A ∧ B₀ = B ∧ b = r
-    · rcases hR with ⟨hA, hB, hr⟩
-      subst A₀
-      subst B₀
-      subst b
-      simp [associator_hom_entry_delta, hL]
-    · simp [associator_hom_entry_delta, hL]
-
 /-- Exclude an intermediate left tensor basis vector not carried by the short path. -/
 private theorem short_first_basis_support
     (W X Y Z : Model P) (A B C D E p q r : ι)
@@ -189,37 +131,106 @@ private theorem short_second_basis_support
 private theorem short_sum_grade_support
     (W X Y Z : Model P) (A B C D E p q r s : ι)
     (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
+    (w' : W.basis A) (x' : X.basis B) (y' : Y.basis C) (z' : Z.basis D)
     (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
     (k : Fin (N.N C D r)) (m : Fin (N.N B r s)) (n : Fin (N.N A s E)) :
     (∑ a : ι, ∑ b : ι, ∑ xx : (W ⊗ X).basis a, ∑ yy : (Y ⊗ Z).basis b,
       ∑ l : Fin (N.N a b E),
         (α_ (W ⊗ X) Y Z).hom E ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩ ⟨a, b, xx, yy, l⟩ *
-          (α_ W X (Y ⊗ Z)).hom E ⟨a, b, xx, yy, l⟩ ⟨A, s, w, ⟨B, r, x, ⟨C, D, y, z, k⟩, m⟩, n⟩) =
+          (α_ W X (Y ⊗ Z)).hom E ⟨a, b, xx, yy, l⟩
+            ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩) =
       ∑ xx : (W ⊗ X).basis p, ∑ yy : (Y ⊗ Z).basis r,
         ∑ l : Fin (N.N p r E),
           (α_ (W ⊗ X) Y Z).hom E
             ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩ ⟨p, r, xx, yy, l⟩ *
             (α_ W X (Y ⊗ Z)).hom E ⟨p, r, xx, yy, l⟩
-              ⟨A, s, w, ⟨B, r, x, ⟨C, D, y, z, k⟩, m⟩, n⟩ := by
+              ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩ := by
   rw [Fintype.sum_eq_single p]
   · rw [Fintype.sum_eq_single r]
     intro b hb
     apply Finset.sum_eq_zero; intro xx _
     apply Finset.sum_eq_zero; intro yy _
     apply Finset.sum_eq_zero; intro l _
-    rcases xx with ⟨A', B', w', x', j'⟩
+    rcases xx with ⟨A₀, B₀, w₀, x₀, j'⟩
     rw [associator_hom_entry_of_grade_ne W X (Y ⊗ Z)
-      A' B' b A B r E p s w' w x' x yy ⟨C, D, y, z, k⟩ j' l m n
+      A₀ B₀ b A B r E p s w₀ w' x₀ x' yy ⟨C, D, y', z', k⟩ j' l m n
       (Or.inr (Or.inr hb)), mul_zero]
   · intro a ha
     apply Finset.sum_eq_zero; intro b _
     apply Finset.sum_eq_zero; intro xx _
     apply Finset.sum_eq_zero; intro yy _
     apply Finset.sum_eq_zero; intro l _
-    rcases yy with ⟨C', D', y', z', k'⟩
+    rcases yy with ⟨C₀, D₀, y₀, z₀, k'⟩
     rw [associator_hom_entry_of_grade_ne (W ⊗ X) Y Z
-      p C D a C' D' E q b ⟨A, B, w, x, i₁⟩ xx y y' z z' i₂ i₃ k' l
+      p C D a C₀ D₀ E q b ⟨A, B, w, x, i₁⟩ xx y y₀ z z₀ i₂ i₃ k' l
       (Or.inl (Ne.symm ha)), zero_mul]
+
+/-- Collapse the two intermediate native bases using the existing spectator support lemmas. -/
+private theorem short_sum_basis_support
+    (W X Y Z : Model P) (A B C D E p q r s : ι)
+    (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
+    (w' : W.basis A) (x' : X.basis B) (y' : Y.basis C) (z' : Z.basis D)
+    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
+    (k : Fin (N.N C D r)) (m : Fin (N.N B r s)) (n : Fin (N.N A s E)) :
+    (∑ xx : (W ⊗ X).basis p, ∑ yy : (Y ⊗ Z).basis r,
+      ∑ l : Fin (N.N p r E),
+        (α_ (W ⊗ X) Y Z).hom E ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩ ⟨p, r, xx, yy, l⟩ *
+          (α_ W X (Y ⊗ Z)).hom E ⟨p, r, xx, yy, l⟩
+            ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩) =
+      ∑ l : Fin (N.N p r E),
+        (α_ (W ⊗ X) Y Z).hom E
+          ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
+          ⟨p, r, ⟨A, B, w, x, i₁⟩, ⟨C, D, y', z', k⟩, l⟩ *
+        (α_ W X (Y ⊗ Z)).hom E
+          ⟨p, r, ⟨A, B, w, x, i₁⟩, ⟨C, D, y', z', k⟩, l⟩
+          ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩ := by
+  let f (xx : (W ⊗ X).basis p) (yy : (Y ⊗ Z).basis r)
+      (l : Fin (N.N p r E)) : R :=
+    (α_ (W ⊗ X) Y Z).hom E
+      ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩ ⟨p, r, xx, yy, l⟩ *
+      (α_ W X (Y ⊗ Z)).hom E ⟨p, r, xx, yy, l⟩
+        ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩
+  -- Folding into the typed summand keeps the native dependent basis carriers intact.
+  change (∑ xx, ∑ yy, ∑ l, f xx yy l) = _
+  calc
+    (∑ xx, ∑ yy, ∑ l, f xx yy l) =
+        ∑ yy, ∑ l, f ⟨A, B, w, x, i₁⟩ yy l :=
+      Fintype.sum_eq_single _ fun xx hxx ↦ by
+        apply Finset.sum_eq_zero; intro yy _
+        apply Finset.sum_eq_zero; intro l _
+        dsimp only [f]
+        rw [short_first_basis_support W X Y Z A B C D E p q r
+          w x y z i₁ i₂ i₃ xx yy l hxx, zero_mul]
+    _ = ∑ l, f ⟨A, B, w, x, i₁⟩ ⟨C, D, y', z', k⟩ l :=
+      Fintype.sum_eq_single _ fun yy hyy ↦ by
+        apply Finset.sum_eq_zero; intro l _
+        dsimp only [f]
+        rw [short_second_basis_support W X Y Z A B C D E p r s
+          w' x' y' z' k m n _ yy l hyy, mul_zero]
+    _ = _ := rfl
+
+/-- The short pentagon path vanishes if one of the four unchanged basis vectors differs. -/
+private theorem pentagon_short_apply_of_basis_ne
+    (W X Y Z : Model P) (A B C D E p q r s : ι)
+    (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
+    (w' : W.basis A) (x' : X.basis B) (y' : Y.basis C) (z' : Z.basis D)
+    (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
+    (k : Fin (N.N C D r)) (m : Fin (N.N B r s)) (n : Fin (N.N A s E))
+    (h : ¬ (w = w' ∧ x = x' ∧ y = y' ∧ z = z')) :
+    ((α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom) E
+        ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩
+        ⟨A, s, w', ⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩, n⟩ = 0 := by
+  rw [comp_apply, Matrix.mul_apply, sum_tensorObj_basis,
+    short_sum_grade_support W X Y Z A B C D E p q r s
+      w x y z w' x' y' z' i₁ i₂ i₃ k m n,
+    short_sum_basis_support W X Y Z A B C D E p q r s
+      w x y z w' x' y' z' i₁ i₂ i₃ k m n]
+  apply Finset.sum_eq_zero; intro l _
+  rw [associator_hom_entry, associator_hom_entry]
+  simp only [true_and, and_true]
+  split_ifs with h₁ h₂
+  · exact False.elim (h ⟨h₂.1, h₂.2, h₁.1, h₁.2⟩)
+  all_goals simp only [zero_mul, mul_zero]
 
 /-- Contract the two actual spectator bases, leaving only the shared fusion channel. -/
 private theorem short_sum_basis_contract
@@ -234,33 +245,11 @@ private theorem short_sum_basis_contract
       ∑ l : Fin (N.N p r E),
         P.Finv A B r E ⟨s, m, n⟩ ⟨p, i₁, l⟩ *
           P.Finv p C D E ⟨r, k, l⟩ ⟨q, i₂, i₃⟩ := by
-  let f (xx : (W ⊗ X).basis p) (yy : (Y ⊗ Z).basis r)
-      (l : Fin (N.N p r E)) : R :=
-    (α_ (W ⊗ X) Y Z).hom E
-      ⟨q, D, ⟨p, C, ⟨A, B, w, x, i₁⟩, y, i₂⟩, z, i₃⟩ ⟨p, r, xx, yy, l⟩ *
-        (α_ W X (Y ⊗ Z)).hom E ⟨p, r, xx, yy, l⟩
-          ⟨A, s, w, ⟨B, r, x, ⟨C, D, y, z, k⟩, m⟩, n⟩
-  change (∑ xx, ∑ yy, ∑ l, f xx yy l) = _
-  calc
-    (∑ xx, ∑ yy, ∑ l, f xx yy l) =
-        ∑ yy, ∑ l, f ⟨A, B, w, x, i₁⟩ yy l :=
-      Fintype.sum_eq_single _ fun xx hxx ↦ by
-        apply Finset.sum_eq_zero; intro yy _
-        apply Finset.sum_eq_zero; intro l _
-        dsimp only [f]
-        rw [short_first_basis_support W X Y Z A B C D E p q r
-          w x y z i₁ i₂ i₃ xx yy l hxx, zero_mul]
-    _ = ∑ l, f ⟨A, B, w, x, i₁⟩ ⟨C, D, y, z, k⟩ l :=
-      Fintype.sum_eq_single _ fun yy hyy ↦ by
-        apply Finset.sum_eq_zero; intro l _
-        dsimp only [f]
-        rw [short_second_basis_support W X Y Z A B C D E p r s
-          w x y z k m n _ yy l hyy, mul_zero]
-    _ = _ := by
-      apply Finset.sum_congr rfl; intro l _
-      dsimp only [f]
-      rw [associator_hom_entry, associator_hom_entry]
-      simp only [and_self, ite_true, mul_comm]
+  rw [short_sum_basis_support W X Y Z A B C D E p q r s
+    w x y z w x y z i₁ i₂ i₃ k m n]
+  apply Finset.sum_congr rfl; intro l _
+  rw [associator_hom_entry, associator_hom_entry]
+  simp only [and_self, ite_true, mul_comm]
 
 /-- The short pentagon path on equal outer basis vectors. -/
 private theorem pentagon_short_apply_eq_basis
@@ -274,16 +263,9 @@ private theorem pentagon_short_apply_eq_basis
       ∑ l : Fin (N.N p r E),
         P.Finv A B r E ⟨s, m, n⟩ ⟨p, i₁, l⟩ * P.Finv p C D E ⟨r, k, l⟩ ⟨q, i₂, i₃⟩ := by
   rw [comp_apply, Matrix.mul_apply]
-  conv_lhs =>
-    change (∑ j : Σ a b, (W ⊗ X).basis a × (Y ⊗ Z).basis b × Fin (N.N a b E), _)
-    rw [Fintype.sum_sigma]
-    arg 2; ext a
-    rw [Fintype.sum_sigma]
-    arg 2; ext b
-    rw [Fintype.sum_prod_type]
-    arg 2; ext x
-    rw [Fintype.sum_prod_type]
-  rw [short_sum_grade_support W X Y Z A B C D E p q r s w x y z i₁ i₂ i₃ k m n]
+  conv_lhs => rw [sum_tensorObj_basis]
+  rw [short_sum_grade_support W X Y Z A B C D E p q r s
+    w x y z w x y z i₁ i₂ i₃ k m n]
   exact short_sum_basis_contract W X Y Z A B C D E p q r s w x y z i₁ i₂ i₃ k m n
 
 /-- The entry of the short path around the model pentagon. -/
@@ -314,44 +296,6 @@ public theorem pentagon_short_apply (W X Y Z : Model P) (A B C D E p q r s : ι)
     simp only [h, ↓reduceIte]
     exact pentagon_short_apply_of_basis_ne W X Y Z A B C D E p q r s
       w x y z w' x' y' z' i₁ i₂ i₃ k m n h
-
-/-- A right-whiskering entry keeps the spectator basis vector and fusion channel fixed. -/
-public theorem whiskerRight_entry_delta {U V : Model P}
-    (f : U ⟶ V) (Y : Model P) (a b a' b' d : ι)
-    (x : U.basis a) (x' : V.basis a') (y : Y.basis b) (y' : Y.basis b')
-    (i : Fin (N.N a b d)) (i' : Fin (N.N a' b' d)) :
-    (f ▷ Y) d ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
-      dite (a = a' ∧ b = b')
-        (fun h => match h with
-          | ⟨rfl, rfl⟩ => if y = y' ∧ i = i' then f a x x' else 0)
-        (fun _ => 0) := by
-  by_cases ha : a = a'
-  · subst a'
-    by_cases hb : b = b'
-    · subst b'
-      by_cases hy : y = y' <;> by_cases hi : i = i' <;>
-        simp [whiskerRight_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, hy, hi]
-    · simp [whiskerRight_apply, Matrix.blockDiagonal'_apply, hb]
-  · simp [whiskerRight_apply, Matrix.blockDiagonal'_apply, ha]
-
-/-- A left-whiskering entry keeps the spectator basis vector and fusion channel fixed. -/
-public theorem whiskerLeft_entry_delta (X : Model P)
-    {U V : Model P} (g : U ⟶ V) (a b a' b' d : ι)
-    (x : X.basis a) (x' : X.basis a') (y : U.basis b) (y' : V.basis b')
-    (i : Fin (N.N a b d)) (i' : Fin (N.N a' b' d)) :
-    (X ◁ g) d ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
-      dite (a = a' ∧ b = b')
-        (fun h => match h with
-          | ⟨rfl, rfl⟩ => if x = x' ∧ i = i' then g b y y' else 0)
-        (fun _ => 0) := by
-  by_cases ha : a = a'
-  · subst a'
-    by_cases hb : b = b'
-    · subst b'
-      by_cases hx : x = x' <;> by_cases hi : i = i' <;>
-        simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, hx, hi]
-    · simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply, hb]
-  · simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply, ha]
 
 end Model
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.ModelPentagon
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon
 public import Mathlib.CategoryTheory.Monoidal.Linear
 
 /-!
