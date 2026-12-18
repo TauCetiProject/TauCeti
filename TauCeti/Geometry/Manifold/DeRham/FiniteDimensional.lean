@@ -201,6 +201,7 @@ theorem homologyPeriod_periodDualBasis_periodHomologyClass
     homologyPeriod (periodDualBasis I M i) (periodHomologyClass I M j) =
       if i = j then 1 else 0 := by
   rw [← periodDualBasis_repr_apply, Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 variable (I M) in
 /-- Closed representatives `θ₁, …, θ_b` of the period-dual basis: closed one-forms whose

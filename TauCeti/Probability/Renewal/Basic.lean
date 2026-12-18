@@ -154,12 +154,21 @@ def renewalCount (t : ℝ≥0) (ω : Ω) : ℝ≥0∞ :=
 lemma renewalCount_def (t : ℝ≥0) (ω : Ω) :
     renewalCount T t ω = ∑' n : ℕ, if arrival T (n + 1) ω ≤ t then 1 else 0 := (rfl)
 
+/-- The count is jointly measurable in the time and the sample point. -/
+@[fun_prop]
+lemma measurable_uncurry_renewalCount [MeasurableSpace Ω] {T : ℕ → Ω → ℝ≥0}
+    (hT : ∀ n, Measurable (T n)) : Measurable (Function.uncurry (renewalCount T)) := by
+  have h : Function.uncurry (renewalCount T) =
+      fun p : ℝ≥0 × Ω ↦ ∑' n : ℕ, if arrival T (n + 1) p.2 ≤ p.1 then (1 : ℝ≥0∞) else 0 :=
+    funext fun p ↦ renewalCount_def T p.1 p.2
+  rw [h]
+  refine Measurable.tsum fun n ↦ Measurable.ite ?_ measurable_const measurable_const
+  exact measurableSet_le ((measurable_arrival hT _).comp measurable_snd) measurable_fst
+
 @[fun_prop]
 lemma measurable_renewalCount [MeasurableSpace Ω] {T : ℕ → Ω → ℝ≥0}
-    (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) : Measurable (renewalCount T t) := by
-  simp only [funext (renewalCount_def T t)]
-  refine Measurable.tsum fun n ↦ Measurable.ite ?_ measurable_const measurable_const
-  exact measurableSet_le (measurable_arrival hT _) measurable_const
+    (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) : Measurable (renewalCount T t) :=
+  (measurable_uncurry_renewalCount hT).comp measurable_prodMk_left
 
 variable {T}
 

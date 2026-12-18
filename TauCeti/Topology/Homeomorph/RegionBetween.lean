@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.PartialHomeomorph.Basic
 public import TauCeti.Topology.Order.RegionBetween
 
 /-!
-# Homeomorphisms of closed bands
+# Homeomorphisms of bands
 
 Affine interpolation lifts a homeomorphism of bases to a homeomorphism of closed bands
 when their collapse loci match. No compactness or strict endpoint separation is required.
@@ -19,6 +20,14 @@ actual base.
 The underlying map is `TauCeti.regionBetweenMap`. Its continuity at collapsed fibres and
 its inverse, identity and composition laws are supplied by the closed-band calculus.
 Here we bundle the result as `Homeomorph.closedRegionBetween` and prove its functorial laws.
+
+The same interpolation trivializes an open band: if `φ < φ'` on `s`, with both continuous on `s`,
+the relative height `(t - φ x) / (φ' x - φ x)` identifies `regionBetween φ φ' s` with the prism
+`s ×ˢ Ioo 0 1` (`TauCeti.regionBetweenHomeomorph`). It is the band partial homeomorphism
+`PartialHomeomorph.regionBetween` over the identity of `s`, restricted to its source and target,
+so no openness of `s` is needed. This is how the
+open regions bounded by two graphs, such as the complementary regions of curves drawn as graphs
+on a surface, are recognized as discs or annuli.
 
 ## References
 
@@ -115,3 +124,64 @@ theorem closedRegionBetween_trans (f : Y ≃ₜ Z) (u v : Z → ℝ)
   exact regionBetweenMap_comp e f a b c d u v p (hcollapse' _).mp
 
 end Homeomorph
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X] {s : Set X} {φ φ' : X → ℝ}
+
+/-- **An open band is a prism.** If `φ < φ'` on `s` and both are continuous on `s`, the open band
+`regionBetween φ φ' s` is homeomorphic to `s ×ˢ Ioo 0 1` by the relative height
+`(t - φ x) / (φ' x - φ x)` in each fibre. The inverse interpolates affinely,
+`t ↦ φ x + t (φ' x - φ x)` (`TauCeti.coe_regionBetweenHomeomorph_apply`,
+`TauCeti.coe_regionBetweenHomeomorph_symm_apply`). -/
+noncomputable def regionBetweenHomeomorph (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
+    (h : ∀ x ∈ s, φ x < φ' x) : regionBetween φ φ' s ≃ₜ s ×ˢ Ioo (0 : ℝ) 1 :=
+  let e := ((Homeomorph.refl X).toPartialHomeomorphOfImageEq s s (image_id s)).regionBetween φ φ'
+    (Function.const X 0) (Function.const X 1) hφ hφ' continuousOn_const continuousOn_const h
+    fun _ _ ↦ zero_lt_one
+  (Homeomorph.setCongr (PartialHomeomorph.regionBetween_source ..).symm).trans <|
+    e.toHomeomorphSourceTarget.trans <| Homeomorph.setCongr <|
+      (PartialHomeomorph.regionBetween_target ..).trans (regionBetween_const s 0 1)
+
+/- The two lemmas below identify `regionBetweenHomeomorph` and its inverse with the band
+interpolation maps of `PartialHomeomorph.coe_regionBetween` and
+`PartialHomeomorph.coe_regionBetween_symm`. The remaining wrappers in its definition act by their
+underlying maps by definition, as Mathlib records with `rfl` lemmas: `Homeomorph.setCongr` moves
+no point, `PartialHomeomorph.toHomeomorphSourceTarget` restricts the partial homeomorphism, and
+`Homeomorph.toPartialHomeomorphOfImageEq` of `Homeomorph.refl` is `id`. A rewrite chain through
+those lemmas is not available, since the definition passes `ContinuousOn φ s` where continuity on
+the source of the partial homeomorphism is expected, which also holds only by unfolding. -/
+
+private theorem coe_regionBetweenHomeomorph_apply_eq (hφ : ContinuousOn φ s)
+    (hφ' : ContinuousOn φ' s) (h : ∀ x ∈ s, φ x < φ' x) (p : regionBetween φ φ' s) :
+    (regionBetweenHomeomorph hφ hφ' h p : X × ℝ) =
+      regionBetweenMap id φ φ' (Function.const X 0) (Function.const X 1) p :=
+  congrFun (PartialHomeomorph.coe_regionBetween ..) _
+
+private theorem coe_regionBetweenHomeomorph_symm_apply_eq (hφ : ContinuousOn φ s)
+    (hφ' : ContinuousOn φ' s) (h : ∀ x ∈ s, φ x < φ' x) (q : s ×ˢ Ioo (0 : ℝ) 1) :
+    ((regionBetweenHomeomorph hφ hφ' h).symm q : X × ℝ) =
+      regionBetweenMap id (Function.const X 0) (Function.const X 1) φ φ' q :=
+  congrFun (PartialHomeomorph.coe_regionBetween_symm ..) _
+
+/-- The band homeomorphism keeps the base point and records the relative height in the fibre. -/
+@[simp]
+theorem coe_regionBetweenHomeomorph_apply (hφ : ContinuousOn φ s) (hφ' : ContinuousOn φ' s)
+    (h : ∀ x ∈ s, φ x < φ' x) (p : regionBetween φ φ' s) :
+    (regionBetweenHomeomorph hφ hφ' h p : X × ℝ) =
+      ((p : X × ℝ).1,
+        ((p : X × ℝ).2 - φ (p : X × ℝ).1) / (φ' (p : X × ℝ).1 - φ (p : X × ℝ).1)) := by
+  rw [coe_regionBetweenHomeomorph_apply_eq]
+  ext <;> simp
+
+/-- The inverse of the band homeomorphism interpolates affinely between the endpoints. -/
+@[simp]
+theorem coe_regionBetweenHomeomorph_symm_apply (hφ : ContinuousOn φ s)
+    (hφ' : ContinuousOn φ' s) (h : ∀ x ∈ s, φ x < φ' x) (q : s ×ˢ Ioo (0 : ℝ) 1) :
+    ((regionBetweenHomeomorph hφ hφ' h).symm q : X × ℝ) =
+      ((q : X × ℝ).1,
+        φ (q : X × ℝ).1 + (q : X × ℝ).2 * (φ' (q : X × ℝ).1 - φ (q : X × ℝ).1)) := by
+  rw [coe_regionBetweenHomeomorph_symm_apply_eq]
+  ext <;> simp
+
+end TauCeti

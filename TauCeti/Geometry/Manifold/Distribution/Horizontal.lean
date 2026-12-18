@@ -32,6 +32,8 @@ differentiable, so the predicate is meaningful for differentiable maps.
 * `TauCeti.IsHorizontalMap.eventually_sub_mem`: coordinates whose differential takes the
   distribution into a closed subspace are locally constant modulo that subspace along
   horizontal differentiable maps.
+* `TauCeti.IsHorizontalMap.apply_eq_of_mfderiv_apply_eq_zero`: maps whose differential vanishes on
+  the distribution are constant along horizontal differentiable maps from a preconnected manifold.
 * `TauCeti.isHorizontalMap_comp_diffeomorph_iff`, `TauCeti.isHorizontalMap_diffeomorph_comp_iff`:
   independence of the parametrization and transport by diffeomorphisms preserving the
   distributions.
@@ -197,6 +199,20 @@ theorem IsHorizontalMap.eventually_sub_mem {V : Type*} [NormedAddCommGroup V]
   apply (Submodule.Quotient.mk_eq_zero W).1
   rw [← Submodule.mkQ_apply, ← Submodule.mkQL_apply, map_sub, sub_eq_zero]
   exact hy
+
+/-- **Maps killing a distribution are constant along horizontal maps.** If the differential of a
+differentiable map `g : M → M'` vanishes on the distribution `D`, then `g ∘ f` is constant for
+every differentiable map `f`, horizontal for `D`, from a preconnected manifold. -/
+theorem IsHorizontalMap.apply_eq_of_mfderiv_apply_eq_zero [PreconnectedSpace N]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H'' : Type*} [TopologicalSpace H''] {I' : ModelWithCorners ℝ E' H''}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H'' M'] [IsManifold I' 1 M'] {g : M → M'}
+    (hf : IsHorizontalMap J D f) (hfd : MDifferentiable J I f) (hg : MDifferentiable I I' g)
+    (hgD : ∀ z, ∀ v ∈ D z, mfderiv I I' g z v = 0) (y y' : N) : g (f y) = g (f y') := by
+  refine (hg.comp hfd).apply_eq_of_mfderiv_eq_zero (fun z ↦ ?_) y y'
+  ext w
+  rw [mfderiv_comp z (hg (f z)) (hfd z), ContinuousLinearMap.comp_apply, zero_apply]
+  exact hgD _ _ (hf.mfderiv_mem z w)
 
 end Real
 

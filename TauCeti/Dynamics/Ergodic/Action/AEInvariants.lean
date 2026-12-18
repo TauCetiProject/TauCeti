@@ -192,3 +192,19 @@ theorem invariants_le_aeSMulInvariants_iterateMulAct (T : X → X) :
   simpa only [IterateMulAct.mk_smul] using (Function.IsFixedPt.preimage_iterate hs.2 n).eq
 
 end TauCeti
+
+open Filter MeasureTheory Set
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- An almost invariant event of positive measure has full measure for an ergodic action. -/
+@[to_additive
+  /-- An almost invariant event of positive measure
+has full measure for an ergodic additive action. -/]
+theorem MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
+    {M : Type*} [SMul M X]
+    [ErgodicSMul M X μ] {s : Set X} (hs : NullMeasurableSet s μ)
+    (hi : ∀ g : M, (g • ·) ⁻¹' s =ᵐ[μ] s) (hμ : μ s ≠ 0) : ∀ᵐ x ∂μ, x ∈ s :=
+  (eventuallyEmptyOrUniv_iff.mp
+    (MeasureTheory.aeconst_of_forall_preimage_smul_ae_eq M hs hi)).resolve_right
+    fun h ↦ hμ (measure_eq_zero_iff_ae_notMem.mpr h)

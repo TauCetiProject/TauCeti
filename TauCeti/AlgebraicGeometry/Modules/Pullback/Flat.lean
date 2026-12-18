@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import Mathlib.AlgebraicGeometry.Fiber
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 
 /-!
 # Exactness of flat pullback
@@ -22,6 +24,7 @@ As a morphism of ringed spaces, `f` has the stalk maps `Scheme.Hom.stalkMap`
 (`AlgebraicGeometry.Scheme.Hom.ringStalkMap_toRingCatSheafHom`), and these are flat
 (`AlgebraicGeometry.Flat.iff_flat_stalkMap`). So the results for flat morphisms of ringed spaces
 of `TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat` apply.
+Consequently its right adjoint, direct image, preserves injective module sheaves.
 
 ## Main declarations
 
@@ -31,6 +34,8 @@ of `TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat` apply.
   that pullback along a flat morphism of schemes is exact.
 * `AlgebraicGeometry.Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange`: pullbacks
   along an open cover are jointly faithful.
+* `CategoryTheory.IsPullback.mono_fiber_pullback`: fibrewise injectivity of a functional
+  into the structure sheaf is preserved by base change.
 
 ## References
 
@@ -72,6 +77,11 @@ private lemma flat_ringStalkMap (x : X) :
 instance preservesMonomorphisms_pullback_of_flat : (pullback f).PreservesMonomorphisms :=
   TauCeti.SheafOfModules.preservesMonomorphisms_pullback_of_flat _ (flat_ringStalkMap f)
 
+/-- Direct image along a flat morphism preserves injective module sheaves. -/
+instance pushforwardPreservesInjectiveObjects : (pushforward f).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (pullbackPushforwardAdjunction f)
+
 /-- Pullback along a flat morphism of schemes preserves homology: it is an exact functor on
 sheaves of modules. -/
 instance preservesHomology_pullback_of_flat : (pullback f).PreservesHomology :=
@@ -97,3 +107,39 @@ theorem jointlyFaithful_pullback_of_isOpenCover_opensRange {ι : Type*} {U : ι 
 end Scheme.Modules
 
 end AlgebraicGeometry
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry Scheme.Modules MonoidalCategory
+
+variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
+  {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- A functional that is injective on every residue-field fibre stays fibrewise injective
+after base change of the family. -/
+theorem mono_fiber_pullback (H : IsPullback g' f' f g)
+    {M : X.Modules} (φ : M ⟶ 𝟙_ X.Modules)
+    (hφ : ∀ s : S, Mono ((Scheme.Modules.pullback (f.fiberι s)).map φ ≫
+      (pullbackObjUnitIso (f.fiberι s)).hom)) (s' : S') :
+    Mono ((Scheme.Modules.pullback (f'.fiberι s')).map ((Scheme.Modules.pullback g').map φ ≫
+      (pullbackObjUnitIso g').hom) ≫ (pullbackObjUnitIso (f'.fiberι s')).hom) := by
+  let a := H.toCommSq.fiberBaseChangeMap s'
+  have hflat : Flat (Spec.map (g.residueFieldMap s')) := by
+    rw [Flat.SpecMap_iff, RingHom.Flat]
+    infer_instance
+  have : Flat a :=
+    MorphismProperty.of_isPullback (H.isPullback_fiberBaseChangeMap s').flip hflat
+  have := hφ (g s')
+  have : Mono ((Scheme.Modules.pullback (f.fiberι (g s'))).map φ) :=
+    mono_of_mono _ (pullbackObjUnitIso (f.fiberι (g s'))).hom
+  have : Mono ((Scheme.Modules.pullback (f.fiberι (g s')) ⋙ Scheme.Modules.pullback a).map φ) :=
+    inferInstanceAs (Mono ((Scheme.Modules.pullback a).map
+      ((Scheme.Modules.pullback (f.fiberι (g s'))).map φ)))
+  let e := pullbackCompIsoOfCommSq
+    (CommSq.mk (H.toCommSq.fiberBaseChangeMap_comp_fiberι s'))
+  have : Mono ((Scheme.Modules.pullback g' ⋙ Scheme.Modules.pullback (f'.fiberι s')).map φ) :=
+    mono_of_mono_fac (e.inv.naturality φ)
+  rw [Functor.map_comp, ← Functor.comp_map]
+  infer_instance
+
+end CategoryTheory.IsPullback

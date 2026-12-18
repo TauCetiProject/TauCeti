@@ -45,7 +45,8 @@ sphere-mean representation is in `TauCeti.Analysis.SpecialFunctions.Bessel.Zonal
 * `TauCeti.hasDerivAt_besselZonal`: the first derivative
   `Ω'(r) = -(λ²r/2) Γ(n/2) F(n/2 + 1; -(λr)²/4)`, so `Ω'(0) = 0`
   (`TauCeti.deriv_besselZonal_zero`) and `Ω''(0) = -λ²/n` (`TauCeti.deriv_deriv_besselZonal_zero`;
-  both sides are `0` for `n = 0`).
+  both sides are `0` for `n = 0`). Thus for `n ≥ 1`, `Ω_n(λ, ·) = Ω_n(μ, ·)` exactly when
+  `λ² = μ²` (`TauCeti.besselZonal_eq_besselZonal_iff`).
 * `TauCeti.besselZonal_ode_mul`: the radial equation `r Ω'' + (n - 1) Ω' = -λ² r Ω`, for every
   `r`; `TauCeti.besselZonal_ode`: the same divided by `r ≠ 0`.
 * `TauCeti.besselZonal_zero_right`, `TauCeti.besselZonal_zero_left`, `TauCeti.besselZonal_zero`,
@@ -53,12 +54,17 @@ sphere-mean representation is in `TauCeti.Analysis.SpecialFunctions.Bessel.Zonal
   `Ω₁(λ, r) = cos(λr)`.
 * `TauCeti.besselZonal_neg_right`, `TauCeti.besselZonal_congr_sq`,
   `TauCeti.besselZonal_neg_left`: evenness in `r`, and dependence on `λ` through `λ²` only.
+* `TauCeti.besselZonal_abs` and `TauCeti.besselZonal_mul_right` give `Ω_n(λ, |r|) = Ω_n(λ, r)` and
+  `Ω_n(λ, rs) = Ω_n(λr, s)`.
 
 The definition and the proofs are adapted from lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>): `SFVK/MotionGroups/Basic/Zonal.lean`
 (`SFVK.MotionGroups.besselZonal`) and `SFVK/MotionGroups/Spherical.lean`
 (`besselZonal_eq_besselJ`, here `besselZonal_eq_gamma_mul_cpow_mul_besselJ_of_mem_slitPlane_of_pos`,
 `besselZonal_zero_right`, `contDiff_besselZonal`, `besselZonal_ode`).
+
+The parameter comparison and scaling lemmas are adapted from the Tau Ceti contributors,
+<https://github.com/TauCetiProject/TauCeti/pull/54071>.
 -/
 
 public section
@@ -276,6 +282,17 @@ theorem deriv_deriv_besselZonal_zero (n : ℕ) (lam : ℂ) :
   field_simp
   ring
 
+/-- For `n ≥ 1` the zonal Bessel function determines its parameter up to sign.
+`Ω_n(λ, ·) = Ω_n(μ, ·)` exactly when `λ² = μ²`. -/
+@[simp]
+theorem besselZonal_eq_besselZonal_iff {n : ℕ} (hn : 1 ≤ n) {lam mu : ℂ} :
+    besselZonal n lam = besselZonal n mu ↔ lam ^ 2 = mu ^ 2 := by
+  refine ⟨fun h => ?_, besselZonal_congr_sq n⟩
+  -- the second derivatives at `0` are `-λ²/n` and `-μ²/n`
+  have h2 := congrArg (fun f : ℝ → ℂ => deriv (deriv f) 0) h
+  simp only [deriv_deriv_besselZonal_zero] at h2
+  rwa [div_left_inj₀ (Nat.cast_ne_zero.2 (by omega)), neg_inj] at h2
+
 /-- **Radial equation**, without denominators: `r Ω'' + (n - 1) Ω' = -λ² r Ω` for every real
 `r`. -/
 theorem besselZonal_ode_mul (n : ℕ) (lam : ℂ) (r : ℝ) :
@@ -295,5 +312,18 @@ theorem besselZonal_ode (n : ℕ) (lam : ℂ) {r : ℝ} (hr : r ≠ 0) :
   have h := besselZonal_ode_mul n lam r
   field_simp
   linear_combination h
+
+/-- The zonal Bessel function depends only on the absolute value of the radius. -/
+@[simp]
+theorem besselZonal_abs (n : ℕ) (lam : ℂ) (r : ℝ) :
+    besselZonal n lam |r| = besselZonal n lam r := by
+  rcases abs_choice r with h | h <;> simp [h]
+
+/-- The zonal Bessel function depends on the frequency and the radius only through their product.
+`Ω_n(λ, rs) = Ω_n(λr, s)`. -/
+theorem besselZonal_mul_right (n : ℕ) (lam : ℂ) (r s : ℝ) :
+    besselZonal n lam (r * s) = besselZonal n (lam * r) s := by
+  rw [besselZonal_eq_gamma_mul_regularizedHGFun, besselZonal_eq_gamma_mul_regularizedHGFun,
+    ofReal_mul, mul_assoc]
 
 end TauCeti

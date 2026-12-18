@@ -30,7 +30,7 @@ public section
 noncomputable section
 
 open Real Set MeasureTheory
-open scoped Convolution
+open scoped Convolution ENNReal
 
 namespace TauCeti
 
@@ -43,6 +43,11 @@ theorem odlyzkoKernel_def (x : ℝ) :
     odlyzkoKernel x =
       if |x| ≤ 1 then (1 - |x|) * cos (π * x) + sin (π * |x|) / π else 0 :=
   (rfl)
+
+/-- The defining formula of the Odlyzko kernel on `[-1, 1]`. -/
+theorem odlyzkoKernel_of_abs_le {x : ℝ} (hx : |x| ≤ 1) :
+    odlyzkoKernel x = (1 - |x|) * cos (π * x) + sin (π * |x|) / π :=
+  ite_eq_left hx
 
 /-- On the positive half of its support the kernel has a single trigonometric formula. -/
 theorem odlyzkoKernel_of_mem_Icc {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
@@ -121,6 +126,10 @@ theorem hasDerivAt_odlyzkoKernel (x : ℝ) :
     simpa [Iic_union_Ici] using hl.union hr
   · exact hasDerivAt_odlyzkoKernel_of_pos h
 
+/-- The Odlyzko kernel is differentiable on the whole line. -/
+theorem differentiable_odlyzkoKernel : Differentiable ℝ odlyzkoKernel :=
+  fun x ↦ (hasDerivAt_odlyzkoKernel x).differentiableAt
+
 /-- A continuous formula for the derivative on the whole line. -/
 theorem deriv_odlyzkoKernel (x : ℝ) :
     deriv odlyzkoKernel x = -π * max (1 - |x|) 0 * sin (π * x) :=
@@ -157,6 +166,10 @@ theorem odlyzkoKernel_pos_iff {x : ℝ} : 0 < odlyzkoKernel x ↔ |x| < 1 := by
     simpa using
       strictAntiOn_odlyzkoKernel ⟨abs_nonneg x, hx.le⟩ ⟨zero_le_one, le_rfl⟩ hx
 
+/-- The Odlyzko kernel is positive on `(-1, 1)`. -/
+theorem odlyzkoKernel_pos {x : ℝ} (hx : |x| < 1) : 0 < odlyzkoKernel x :=
+  odlyzkoKernel_pos_iff.mpr hx
+
 /-- The kernel is nonnegative everywhere. -/
 theorem odlyzkoKernel_nonneg (x : ℝ) : 0 ≤ odlyzkoKernel x := by
   rcases lt_or_ge |x| 1 with h | h
@@ -182,6 +195,10 @@ theorem tsupport_odlyzkoKernel : tsupport odlyzkoKernel = Icc (-1) 1 := by
 theorem hasCompactSupport_odlyzkoKernel : HasCompactSupport odlyzkoKernel := by
   rw [HasCompactSupport, tsupport_odlyzkoKernel]
   exact isCompact_Icc
+
+/-- The Odlyzko kernel is integrable on the real line. -/
+theorem integrable_odlyzkoKernel : Integrable odlyzkoKernel :=
+  continuous_odlyzkoKernel.integrable_of_hasCompactSupport hasCompactSupport_odlyzkoKernel
 
 /-- The integral of the kernel on the positive half-line gives the normalization of the pole
 term in the discriminant bound. -/
@@ -244,10 +261,37 @@ theorem odlyzkoCosine_def :
 theorem odlyzkoCosine_neg (t : ℝ) : odlyzkoCosine (-t) = odlyzkoCosine t := by
   simp only [odlyzkoCosine_def, indicator, mem_Icc, ← abs_le, abs_neg, mul_neg, cos_neg]
 
-/-- The truncated cosine is square-integrable on the real line. -/
-theorem memLp_odlyzkoCosine : MemLp odlyzkoCosine 2 volume := by
+/-- The truncated cosine is `cos (π x)` on `[-1/2, 1/2]`. -/
+theorem odlyzkoCosine_of_abs_le {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    odlyzkoCosine x = cos (π * x) :=
+  indicator_of_mem (mem_Icc.2 (abs_le.1 hx)) _
+
+/-- The truncated cosine vanishes for `|x| > 1/2`. -/
+theorem odlyzkoCosine_of_one_half_lt_abs {x : ℝ} (hx : 1 / 2 < |x|) :
+    odlyzkoCosine x = 0 :=
+  indicator_of_notMem (fun h ↦ hx.not_ge (abs_le.2 h)) _
+
+/-- The truncated cosine is nonzero exactly on `(-1/2, 1/2)`; at `±1/2` the cosine vanishes. -/
+theorem support_odlyzkoCosine :
+    Function.support odlyzkoCosine = Ioo (-(1 / 2)) (1 / 2) := by
+  ext x
+  rw [Function.mem_support, mem_Ioo, ← abs_lt]
+  rcases lt_or_ge (1 / 2) |x| with hx | hx
+  · simpa [odlyzkoCosine_of_one_half_lt_abs hx] using hx.le
+  rw [odlyzkoCosine_of_abs_le hx, ← cos_abs, abs_mul, abs_of_pos pi_pos]
+  refine ⟨fun h ↦ hx.lt_of_ne fun hx' ↦ h ?_, fun h ↦ (cos_pos_of_mem_Ioo ⟨?_, ?_⟩).ne'⟩
+  · rw [hx', mul_one_div, cos_pi_div_two]
+  · nlinarith [abs_nonneg x, pi_pos]
+  · nlinarith [pi_pos]
+
+/-- The topological support of the truncated cosine is `[-1/2, 1/2]`. -/
+theorem tsupport_odlyzkoCosine : tsupport odlyzkoCosine = Icc (-(1 / 2)) (1 / 2) := by
+  rw [tsupport, support_odlyzkoCosine, closure_Ioo (by norm_num)]
+
+/-- The truncated cosine is bounded with compact support, so it lies in every `Lᵖ`. -/
+theorem memLp_odlyzkoCosine (p : ℝ≥0∞) : MemLp odlyzkoCosine p volume := by
   rw [odlyzkoCosine_def, memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet]
-  exact memLp_of_bounded (ae_of_all _ fun t ↦ cos_mem_Icc (π * t)) (by fun_prop) 2
+  exact memLp_of_bounded (ae_of_all _ fun t ↦ cos_mem_Icc (π * t)) (by fun_prop) p
 
 private theorem odlyzkoKernel_eq_two_mul_convolution_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
     odlyzkoKernel x = 2 * (odlyzkoCosine ⋆ odlyzkoCosine) x := by
@@ -278,7 +322,7 @@ theorem odlyzkoKernel_eq_two_mul_convolution (x : ℝ) :
 with the critical-strip positivity criterion. -/
 theorem isPositiveDefiniteSub_odlyzkoKernel :
     IsPositiveDefiniteSub fun x ↦ (odlyzkoKernel x : ℂ) := by
-  have hp := memLp_odlyzkoCosine.isPositiveDefiniteSub_convolution_neg
+  have hp := (memLp_odlyzkoCosine 2).isPositiveDefiniteSub_convolution_neg
   rw [funext odlyzkoCosine_neg] at hp
   have heq : (fun x ↦ (odlyzkoKernel x : ℂ)) =
       fun x ↦ (2 : ℝ) • ((odlyzkoCosine ⋆ odlyzkoCosine) x : ℂ) := by

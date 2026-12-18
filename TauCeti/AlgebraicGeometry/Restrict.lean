@@ -156,6 +156,13 @@ theorem IsZariskiLocalAtTarget.restrict_iSup (P : MorphismProperty Scheme.{u})
   obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp x.property
   exact ⟨_, hi, (P.arrow_mk_iso_iff (morphismRestrictRestrictOfLE f (le_iSup U i))).mpr (h i)⟩
 
+/-- A property local on the source passes from an open to any smaller open. -/
+theorem IsZariskiLocalAtSource.ι_comp_of_le {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtSource P] {f : X ⟶ Y} {U V : X.Opens} (h : P (U.ι ≫ f)) (hVU : V ≤ U) :
+    P (V.ι ≫ f) := by
+  rw [← X.homOfLE_ι hVU, Category.assoc]
+  exact IsZariskiLocalAtSource.comp h _
+
 /-- A property local on the source holds for a morphism if every point of its source has an
 open neighbourhood on which it holds. -/
 theorem IsZariskiLocalAtSource.of_forall_exists_ι_comp {P : MorphismProperty Scheme.{u}}
@@ -188,6 +195,22 @@ theorem Scheme.Hom.isPullback_resLE_of_eq (U : Y.Opens) {V : X.Opens} (h : V = f
     IsPullback (f.resLE U V h.le) V.ι U.ι f := by
   subst h
   simpa [Scheme.Hom.resLE_eq_morphismRestrict] using isPullback_morphismRestrict f U
+
+/-- Restricting the source of a commutative square to an open and its preimage gives
+another commutative square. -/
+theorem _root_.CategoryTheory.CommSq.restrictSource
+    {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S}
+    {g' : X' ⟶ X} (H : CommSq g' f' f g) (V : X.Opens) :
+    CommSq (g'.resLE V (g' ⁻¹ᵁ V) le_rfl) ((g' ⁻¹ᵁ V).ι ≫ f') (V.ι ≫ f) g :=
+  (g'.isPullback_resLE_of_eq V rfl).toCommSq.vert_comp H
+
+/-- A Cartesian square remains Cartesian after restricting its source to an open and
+its preimage. -/
+theorem _root_.CategoryTheory.IsPullback.restrictSource
+    {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S}
+    {g' : X' ⟶ X} (H : IsPullback g' f' f g) (V : X.Opens) :
+    IsPullback (g'.resLE V (g' ⁻¹ᵁ V) le_rfl) ((g' ⁻¹ᵁ V).ι ≫ f') (V.ι ≫ f) g :=
+  (g'.isPullback_resLE_of_eq V rfl).paste_vert H
 
 /-- Let `U` be an open of the target of `f : X ⟶ Y` and `r : T ⟶ U` a morphism. The base change
 of `r` along the restriction `f ⁻¹ᵁ U ⟶ U` of `f` maps into `T` with image the part of `T` over
