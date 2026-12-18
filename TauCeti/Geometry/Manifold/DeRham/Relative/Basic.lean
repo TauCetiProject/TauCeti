@@ -432,15 +432,15 @@ theorem deRhamRestriction_naturality (hf : ContMDiff I I' ∞ f) (hg : ContMDiff
 components. -/
 def map (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
     relativeDeRhamComplex I' W' ⟶ relativeDeRhamComplex I W :=
-  (CochainComplex.mappingCone.map _ _ _ _
-    (deRhamRestriction_naturality I W hf (hf.restrict_of_val_eq hfg) hfg))⟦(-1 : ℤ)⟧'
+  CochainComplex.mappingCocone.map _ _ _ _
+    (deRhamRestriction_naturality I W hf (hf.restrict_of_val_eq hfg) hfg)
 
-/-- The induced cochain map is the shift by `-1` of the map of mapping cones induced by pullback
-along `f` and along its restriction `g`. -/
+/-- The induced cochain map is the map of mapping cocones induced by pullback along `f` and along
+its restriction `g`. -/
 theorem map_def (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
     (hfg : ∀ x, (g x : M') = f x) :
-    map I W hf hfg = (CochainComplex.mappingCone.map _ _ _ _
-      (deRhamRestriction_naturality I W hf hg hfg))⟦(-1 : ℤ)⟧' :=
+    map I W hf hfg = CochainComplex.mappingCocone.map _ _ _ _
+      (deRhamRestriction_naturality I W hf hg hfg) :=
   (rfl)
 
 /-- In relative coordinates the induced map acts by pullback on both components. -/
@@ -452,8 +452,6 @@ private theorem relativeCoordinates_map_f (hf : ContMDiff I I' ∞ f)
           (relativeCoordinates (deRhamRestriction I' W') p q hpq x).1,
         (extendMap (deRhamComplex.map g (hf.restrict_of_val_eq hfg)) _).f q
           (relativeCoordinates (deRhamRestriction I' W') p q hpq x).2) :=
-  -- `map` is typed between the mapping cocones, while `relativeCoordinates_map` is stated for the
-  -- shifted cone map; the two hom types agree only after unfolding `mappingCocone`.
   relativeCoordinates_map _ _ _ _ _ p q hpq x
 
 /-- The induced map sends `inl α` to `inl (f^* α)`. -/
@@ -482,7 +480,7 @@ theorem map_fst (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
     map I W hf hfg ≫ CochainComplex.mappingCocone.fst (deRhamRestriction I W) =
       CochainComplex.mappingCocone.fst (deRhamRestriction I' W') ≫
         extendMap (deRhamComplex.map f hf) ComplexShape.embeddingUpNat :=
-  shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  CochainComplex.mappingCocone.map_fst _ _ _ _ _
 
 /-- The induced cochain map depends only on `f`, which determines its restriction `g`. -/
 private theorem map_congr_restrict (hf : ContMDiff I I' ∞ f) {g₁ g₂ : W → W'}
@@ -505,11 +503,7 @@ theorem coord_map_f_coord_symm (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' 
 @[simp]
 theorem map_id :
     map I W (I' := I) (W' := W) (f := id) (g := id) contMDiff_id (fun _ ↦ rfl) = 𝟙 _ := by
-  -- `map` is the `⟦-1⟧` shift of `mappingCone.map`, between the cocones
-  -- `mappingCocone _ = (mappingCone _)⟦-1⟧`.
-  unfold map relativeDeRhamComplex CochainComplex.mappingCocone
-  simp only [deRhamComplex.map_id, extendMap_id, CochainComplex.mappingCone.map_id,
-    CategoryTheory.Functor.map_id]
+  simp only [map, deRhamComplex.map_id, extendMap_id, CochainComplex.mappingCocone.map_id]
 
 variable {E'' : Type u} {H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} {M'' : Type v} [TopologicalSpace M'']
@@ -522,9 +516,8 @@ theorem map_comp (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x)
     map I W (f := f' ∘ f) (g := g' ∘ g) (hf'.comp hf)
         (fun x ↦ (hfg' (g x)).trans (congrArg f' (hfg x))) =
       map I' W' hf' hfg' ≫ map I W hf hfg := by
-  -- As in `map_id`, unfold `map` to the shift of `mappingCone.map` between mapping cones.
-  unfold map relativeDeRhamComplex CochainComplex.mappingCocone
-  rw [← CategoryTheory.Functor.map_comp, ← CochainComplex.mappingCone.map_comp]
+  unfold map
+  rw [← CochainComplex.mappingCocone.map_comp]
   -- Fold the composite pullbacks back into pullbacks along the composites on both sides.
   simp only [← extendMap_comp, ← deRhamComplex.map_comp]
 

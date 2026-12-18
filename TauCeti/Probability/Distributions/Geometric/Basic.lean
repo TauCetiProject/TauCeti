@@ -238,6 +238,19 @@ theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
   rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
   ring
 
+/-- For nonzero success probability, the number of trials up to and including the first
+success exceeds `k` exactly when the first `k` trials fail. -/
+theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
+    (geometricMeasure p).map (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) (Ioi (k : ℕ∞)) =
+      (1 - ENNReal.ofReal p) ^ k := by
+  have hpre : (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) ⁻¹' Ioi (k : ℕ∞) = {n | k ≤ n} := by
+    ext
+    simp only [mem_preimage, mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, mem_ofPred_eq]
+  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre,
+    ← ofReal_measureReal, geometricMeasure_real_Ici hp,
+    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
+    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/
 theorem geometricMeasure_memoryless (p : unitInterval) (n m : ℕ) :
