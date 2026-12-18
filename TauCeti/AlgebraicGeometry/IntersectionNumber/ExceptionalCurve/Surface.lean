@@ -486,7 +486,7 @@ theorem exists_contraction_of_minusOneCurve
         Chow.classIntersectionNumber k Y (LineBundleClass.mk (Y.canonicalBundle k 2))
             (LineBundleClass.mk (Y.canonicalBundle k 2)) + 1 =
           Chow.classIntersectionNumber k Y' (LineBundleClass.mk (Y'.canonicalBundle k 2))
-            (LineBundleClass.mk (Y'.canonicalBundle k 2)) := by
+            (LineBundleClass.mk (Y'.canonicalBundle k 2))) := by
   have hE := (isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one hI e).mpr hself
   obtain ⟨L, hL⟩ := Scheme.IsProjectiveOver.exists_isAmple k Y
   obtain ⟨Y', b, g, x, hcon, hproj, hcomp, hx, hc, hfib, -, -⟩ :=
