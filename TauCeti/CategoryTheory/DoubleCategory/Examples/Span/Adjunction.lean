@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Relation
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.OfRelation
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.OplaxLax
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Adjunction.Doctrinal
 
 /-!
 # The span–relation adjunction
@@ -89,82 +89,66 @@ noncomputable def relationPrelaxAdjunction :
 
 @[simp]
 theorem relationPrelaxAdjunction_adj₀_unit :
-    relationPrelaxAdjunction.{u}.adj₀.unit = relationUnit.{u}.toNatTrans := by
-  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₀_unit toRelPrelax.{u} RelDbl.toSpanPrelax
-    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    relation_left_triangle_appLoose relation_right_triangle_appLoose
+    relationPrelaxAdjunction.{u}.adj₀.unit = relationUnit.{u}.toNatTrans :=
+  PrelaxAdjunction.ofPrelaxTightTrans_adj₀_unit ..
 
 @[simp]
 theorem relationPrelaxAdjunction_adj₀_counit :
-    relationPrelaxAdjunction.{u}.adj₀.counit = relationCounit.toNatTrans := by
-  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₀_counit toRelPrelax.{u} RelDbl.toSpanPrelax
-    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    relation_left_triangle_appLoose relation_right_triangle_appLoose
+    relationPrelaxAdjunction.{u}.adj₀.counit = relationCounit.toNatTrans :=
+  PrelaxAdjunction.ofPrelaxTightTrans_adj₀_counit ..
 
 @[simp]
 theorem relationPrelaxAdjunction_adj₁_unit :
-    relationPrelaxAdjunction.{u}.adj₁.unit = relationUnit.{u}.toLooseArrowNatTrans := by
-  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₁_unit toRelPrelax.{u} RelDbl.toSpanPrelax
-    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    relation_left_triangle_appLoose relation_right_triangle_appLoose
+    relationPrelaxAdjunction.{u}.adj₁.unit = relationUnit.{u}.toLooseArrowNatTrans :=
+  PrelaxAdjunction.ofPrelaxTightTrans_adj₁_unit ..
 
 @[simp]
 theorem relationPrelaxAdjunction_adj₁_counit :
-    relationPrelaxAdjunction.{u}.adj₁.counit = relationCounit.toLooseArrowNatTrans := by
-  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₁_counit toRelPrelax.{u} RelDbl.toSpanPrelax
-    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    relation_left_triangle_appLoose relation_right_triangle_appLoose
+    relationPrelaxAdjunction.{u}.adj₁.counit = relationCounit.toLooseArrowNatTrans :=
+  PrelaxAdjunction.ofPrelaxTightTrans_adj₁_counit ..
 
 @[simp]
 theorem relationPrelaxAdjunction_unit :
-    relationPrelaxAdjunction.{u}.unit = relationUnit := by
-  exact PrelaxAdjunction.ofPrelaxTightTrans_unit toRelPrelax.{u} RelDbl.toSpanPrelax
-    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    relation_left_triangle_appLoose relation_right_triangle_appLoose
+    relationPrelaxAdjunction.{u}.unit = relationUnit :=
+  PrelaxAdjunction.ofPrelaxTightTrans_unit ..
 
 @[simp]
 theorem relationPrelaxAdjunction_counit :
-    relationPrelaxAdjunction.{u}.counit = relationCounit := by
-  exact PrelaxAdjunction.ofPrelaxTightTrans_counit toRelPrelax.{u} RelDbl.toSpanPrelax
-    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    relation_left_triangle_appLoose relation_right_triangle_appLoose
+    relationPrelaxAdjunction.{u}.counit = relationCounit :=
+  PrelaxAdjunction.ofPrelaxTightTrans_counit ..
 
 /-- Taking the represented relation is oplax left adjoint to taking the span of related
 pairs. The comparisons correspond under mates on the loose-arrow categories. -/
 noncomputable def relationAdjunction :
     OplaxLaxAdjunction toRel.{u}.toOplax RelDbl.toSpanLax where
   toPrelaxAdjunction := relationPrelaxAdjunction
+  -- Inverse mates land in the flat RelDbl; the doctrinal lemmas compute their frames.
   mateEquiv_mapUnitNatTrans := by
+    symm
+    apply (mateEquiv relationPrelaxAdjunction.{u}.adj₀
+      relationPrelaxAdjunction.{u}.adj₁).symm_apply_eq.mp
     apply NatTrans.ext
     funext X
+    rw [OplaxDoubleFunctor.mapUnitNatTrans_app]
     refine LooseArrow.Hom.ext ?_ ?_ ?_
-    -- Normalize tight frames before expanding the entire loose unit transformation.
-    · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_left,
-        -relationPrelaxAdjunction_adj₁_unit]
-      -- Unit comparison frames and tight maps reduce to identity functions.
-      rfl
-    · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_right,
-        -relationPrelaxAdjunction_adj₁_unit]
-      -- Unit comparison frames and tight maps reduce to identity functions.
-      rfl
-    · exact (RelDbl.subsingleton_spanCell _ _ _ _).elim _ _
+    · exact mateEquiv_symm_mapUnitNatTrans_app_left_eq_id RelDbl.toSpanLax
+        relationPrelaxAdjunction X
+    · exact mateEquiv_symm_mapUnitNatTrans_app_right_eq_id RelDbl.toSpanLax
+        relationPrelaxAdjunction X
+    · exact @Subsingleton.elim _ (IsFlat.instSubsingletonCell (D := RelDbl.{u})) _ _
   mateEquiv_mapCompNatTrans := by
-    -- Normalize the inherited prelax functors before simplifying the dependent pair frames.
-    change mateEquiv relationPrelaxAdjunction.{u}.adjPair relationPrelaxAdjunction.{u}.adj₁
-      toRel.{u}.toOplax.mapCompNatTrans = RelDbl.toSpanLax.{u}.mapCompNatTrans
+    symm
+    apply (mateEquiv relationPrelaxAdjunction.{u}.adjPair
+      relationPrelaxAdjunction.{u}.adj₁).symm_apply_eq.mp
     apply NatTrans.ext
     funext X
+    rw [OplaxDoubleFunctor.mapCompNatTrans_app]
     refine LooseArrow.Hom.ext ?_ ?_ ?_
-    -- Normalize tight frames before expanding the entire loose unit transformation.
-    · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_left,
-        -relationPrelaxAdjunction_adj₁_unit]
-      -- Composition endpoints are the outer pair endpoints; tight maps are identity functions.
-      rfl
-    · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_right,
-        -relationPrelaxAdjunction_adj₁_unit]
-      -- Composition endpoints are the outer pair endpoints; tight maps are identity functions.
-      rfl
-    · exact (RelDbl.subsingleton_spanCell _ _ _ _).elim _ _
+    · exact mateEquiv_symm_mapCompNatTrans_app_left_eq_id RelDbl.toSpanLax
+        relationPrelaxAdjunction X
+    · exact mateEquiv_symm_mapCompNatTrans_app_right_eq_id RelDbl.toSpanLax
+        relationPrelaxAdjunction X
+    · exact @Subsingleton.elim _ (IsFlat.instSubsingletonCell (D := RelDbl.{u})) _ _
 
 @[simp]
 theorem relationAdjunction_toPrelaxAdjunction :
