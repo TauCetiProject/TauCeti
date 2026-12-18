@@ -160,12 +160,14 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
       ext j
       rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec]
       congr 2
+      -- On each block, `π ∘ Sum.elim …` and `Sum.elim (π ∘ …) …` reduce to the same coordinate.
       ext ((i | i) | i) <;> rfl
     have h_char : (W.selfDualAddChar (indicatorOne A * (star x ⬝ᵥ b)) : ℂ) =
         ∏ i, (ψ (π (star (x i)) * π (b i)) : ℂ) := by
       simp only [dotProduct, Finset.mul_sum, AddChar.map_sum_eq_prod, Circle.coe_prod, ψ,
         ← map_mul, h.addChar_apply_map, Pi.star_apply]
     rw [h_frame, h_char]
+    -- The two sides agree by unfolding the local definition `G`.
     rfl
   -- `G` factors over the coordinates by `h_prod`.
   have h_factor (w : p → F) : G w = (∏ i, (O : Set F).indicator
