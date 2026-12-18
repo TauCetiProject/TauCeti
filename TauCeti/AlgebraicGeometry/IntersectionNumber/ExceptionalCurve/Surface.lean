@@ -95,6 +95,7 @@ theorem smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
+  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
   have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   have : IsLocallyNoetherian (Spec (.of k)) := inferInstance
@@ -157,6 +158,7 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
         m₁ * m₂ * ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) := by
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
+  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
   have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
@@ -178,7 +180,7 @@ theorem picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNum
     ((picardContractionEquiv hE b hc hfib).symm a).2 *
         ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
       -LineBundleClass.intersectionNumber k I.subschemeι a.toMul := by
-  haveI := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
+  have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   have := isProjectiveOver_of_isContraction k hE b hc hfib
   have := hE.isIntegral_subscheme
   obtain ⟨⟨c, m⟩, rfl⟩ := (picardContractionEquiv hE b hc hfib).surjective a
@@ -304,7 +306,7 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
     picardContractionMulEquiv k hE b hc hfib (a, Multiplicative.ofAdd m) =
       LineBundleClass.pullback b a *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
-  haveI := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
+  have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
   -- The product equivalences here only retag the point and the integer.
   exact picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
@@ -318,7 +320,7 @@ private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
     (picardContractionEquiv hE b hc hfib a).toMul ∈
         LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k)) ↔
       a.1.toMul ∈ LineBundleClass.numericallyTrivialClasses k (Y' ↘ Spec (.of k)) ∧ a.2 = 0 := by
-  haveI := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
+  have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   have := isProjectiveOver_of_isContraction k hE b hc hfib
   have := hE.isIntegral_subscheme
   have hp : IsProper (b ≫ (Y' ↘ Spec (.of k))) := inferInstance
@@ -361,7 +363,7 @@ private theorem map_numericallyTrivialClasses_prod_bot
   induction m using Multiplicative.rec with | ofAdd m =>
   rw [MulEquiv.symm_apply_apply, picardContractionMulEquiv_apply, Subgroup.mem_prod,
     Subgroup.mem_bot]
-  haveI := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
+  have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   have hmem := mem_numericallyTrivialClasses_picardContractionEquiv_iff k hE b hc hfib
     (Additive.ofMul a, m)
   simp only [picardContractionEquiv_apply_toMul, toMul_ofMul] at hmem
