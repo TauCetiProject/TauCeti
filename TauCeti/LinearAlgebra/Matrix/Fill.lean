@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Chordal.FilledGraph
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 public import TauCeti.LinearAlgebra.Matrix.SparsityGraph
+import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
@@ -26,7 +27,11 @@ reduced matrices: a stage with a zero pivot changes nothing.
 
 The inclusion is not an equality for every matrix, since terms may cancel: the matrix
 `[[1, 1, 1], [1, 2, 1], [1, 1, 2]]` has a complete filled graph while its LU factor has
-`L 2 1 = 0`.
+`L 2 1 = 0`. It is an equality when the entries off the diagonal are nonpositive and the pivots
+positive, as for `I + L(G)` with `L(G)` the Laplacian of a graph `G`: every entry created by
+elimination is then a sum of terms of one sign. Hence every graph is the graph of a positive
+definite matrix whose Cholesky factor has a nonzero below the diagonal exactly at the edges of
+the filled graph.
 
 ## Main results
 
@@ -45,10 +50,18 @@ The inclusion is not an equality for every matrix, since terms may cancel: the m
   separate `i` from `j` in `G`, then the Cholesky factor of `A` vanishes at `(j, i)`.
 * `TauCeti.cholesky_eq_zero_of_bandwidth`: **the Cholesky factor keeps the bandwidth** of a
   positive definite matrix.
+* `Matrix.gaussReduced_apply_nonpos_and_ne_zero_iff`: with nonpositive entries off the diagonal
+  and positive pivots, elimination never cancels: after `k` stages the entries off the diagonal
+  are nonpositive, and nonzero exactly at the edges of the `k`-th elimination graph.
+* `Matrix.PosDef.gaussLower_eq_and_gaussReduced_eq`, `Matrix.PosDef.gaussPivot_pos`: on a
+  positive-definite matrix, elimination computes the LDL decomposition, with positive pivots.
+* `TauCeti.exists_posDefMatrix_cholesky_pattern`: **the filled graph is attained** by the
+  Cholesky pattern of a positive-definite matrix with the given graph.
 
 For the Cholesky factor `L` of the precision matrix `Q` of a Gaussian vector, the zeros of `L`
-are conditional independences (`TauCeti.Probability.cholesky_eq_zero_iff_condIndepFun`); the last
-two results find zeros of `L` from the graph of `Q` alone, without computing `L`.
+are conditional independences (`TauCeti.Probability.cholesky_eq_zero_iff_condIndepFun`); the
+separation and bandwidth results find zeros of `L` from the graph of `Q` alone, without computing
+`L`.
 
 ## References
 
@@ -125,7 +138,74 @@ theorem IsLU.adj_filledGraph [CommRing K] [IsDomain K] {A L U : Matrix (Fin n) (
     exact (map_ne_zero_iff f hf).2 (hA k hk)
   · simpa only [map_apply, map_ne_zero_iff f hf] using hLU
 
+/-- **No cancellation under nonpositive off-diagonal entries.** Let the entries of `A` off the
+diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, and let the pivots of the
+first `k` stages of elimination be positive. Then after `k` stages, the entries `(i, j)`, `i ≠ j`,
+in the rows not yet eliminated are nonpositive, and nonzero exactly at the edges of the `k`-th
+elimination graph of `G`. -/
+theorem gaussReduced_apply_nonpos_and_ne_zero_iff [DivisionRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)}
+    (hA : ∀ i j, i ≠ j → A i j ≤ 0) (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
+    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
+    (hi : k ≤ i) :
+    gaussReduced A k i j ≤ 0 ∧ (gaussReduced A k i j ≠ 0 ↔ (G.eliminationGraph k).Adj i j) := by
+  induction k generalizing i j with
+  | zero =>
+    rw [gaussReduced_zero, eliminationGraph_zero]
+    exact ⟨hA i j hij, hG i j hij⟩
+  | succ k ih =>
+    have hk : k < n := by have := i.isLt; omega
+    have hp' (w : Fin n) (hw : (w : ℕ) < k) : 0 < gaussPivot A w := hp w (by omega)
+    rcases Nat.lt_or_ge (j : ℕ) (k + 1) with hj | hj
+    · -- the column `j` is cleared below the diagonal, and `j` is isolated after its elimination
+      rw [gaussReduced_apply_eq_zero A (Fin.lt_def.2 (by omega)) hj (hp j hj).ne']
+      exact ⟨le_rfl, iff_of_false (not_not.2 rfl)
+        fun h ↦ (le_of_eliminationGraph_adj h.symm).not_gt hj⟩
+    set v : Fin n := ⟨k, hk⟩
+    have hvi : v < i := Fin.lt_def.2 (by simp only [v]; omega)
+    have hvj : v < j := Fin.lt_def.2 (by simp only [v]; omega)
+    obtain ⟨hij₀, hij₁⟩ := ih hp' hij (by omega)
+    obtain ⟨hiv₀, hiv₁⟩ := ih hp' hvi.ne' (by omega)
+    obtain ⟨hvj₀, hvj₁⟩ := ih hp' hvj.ne le_rfl
+    have hpv : 0 < gaussReduced A k v v := by
+      simpa only [gaussPivot_def, v] using hp v (by simp only [v]; omega)
+    rw [gaussReduced_succ A hk, gaussStep_apply_of_lt_of_le _ hvi hvj.le,
+      eliminationGraph_succ_of_lt _ hk, eliminateVertex_adj, ← hij₁, ← hiv₁, ← hvj₁]
+    -- the subtracted term is a product of two nonpositive entries divided by a positive pivot
+    have ht : 0 ≤ gaussReduced A k i v / gaussReduced A k v v * gaussReduced A k v j :=
+      mul_nonneg_of_nonpos_of_nonpos (div_nonpos_of_nonpos_of_nonneg hiv₀ hpv.le) hvj₀
+    refine ⟨sub_nonpos_of_le (hij₀.trans ht), ?_⟩
+    -- an entry `≤ 0` equals a term `≥ 0` only when both vanish
+    have hat {a t : K} (ha : a ≤ 0) (ht : 0 ≤ t) : a = t ↔ a = 0 ∧ t = 0 :=
+      ⟨fun h ↦ ⟨le_antisymm ha (h ▸ ht), le_antisymm (h ▸ ha) ht⟩, fun h ↦ h.1.trans h.2.symm⟩
+    simp only [ne_eq, sub_eq_zero, hat hij₀ ht, mul_eq_zero, div_eq_zero_iff, hpv.ne', or_false,
+      hij, not_false_eq_true, true_and]
+    exact ⟨fun h ↦ ⟨hvi.ne', hvj.ne', by tauto⟩, fun h ↦ by tauto⟩
+
 end Matrix
+
+namespace Matrix.PosDef
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜}
+
+open scoped ComplexOrder
+
+/-- For a positive-definite matrix, elimination without pivoting computes the LDL decomposition
+`A = L D Lᴴ`: the multipliers are `L`, and the reduced matrix is `D Lᴴ`. -/
+theorem gaussLower_eq_and_gaussReduced_eq (hA : A.PosDef) :
+    gaussLower A = LDL.lower hA ∧ gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ := by
+  have hmin (k : ℕ) (hk : k < n) : (A.leadingBlock k hk.le).det ≠ 0 :=
+    ((posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).1 hA k hk.le).ne'
+  exact (isLU_gaussLower_gaussReduced A ((gaussPivot_ne_zero_iff A).2 hmin)).unique
+    hA.isLU_ldl hmin
+
+/-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
+theorem gaussPivot_pos (hA : A.PosDef) (k : Fin n) : 0 < gaussPivot A k := by
+  rw [← gaussReduced_apply_self A k.isLt.le, (gaussLower_eq_and_gaussReduced_eq hA).2, LDL.diag,
+    diagonal_mul, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
+  exact LDL.diagEntries_pos hA k
+
+end Matrix.PosDef
 
 namespace TauCeti
 
@@ -180,5 +260,37 @@ theorem cholesky_eq_zero_of_bandwidth {n p : ℕ} (A : PosDefMatrix n)
   have := val_le_add_of_filledGraph_adj hband
     (cholesky_ne_zero_adj_filledGraph A (Fin.lt_def.2 (by lia)) h)
   lia
+
+/-- **The filled graph is attained.** Every graph `G` on `Fin n` is the graph of a positive
+definite real matrix whose Cholesky factor has a nonzero entry `(i, j)`, `j < i`, exactly at the
+edges of the filled graph of `G`. The matrix `I + L(G)`, with `L(G)` the Laplacian, will do: its
+entries off the diagonal are nonpositive, so elimination never cancels. -/
+theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n)) :
+    ∃ A : PosDefMatrix n, Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ) = G ∧
+      ∀ i j, j < i → ((cholesky A).val i j ≠ 0 ↔ G.filledGraph.Adj i j) := by
+  classical
+  have hpos : (1 + G.lapMatrix ℝ).PosDef :=
+    Matrix.PosDef.one.add_posSemidef (posSemidef_lapMatrix (R := ℝ) G)
+  -- off the diagonal, `I + L(G)` is minus the adjacency matrix
+  have hoff (i j : Fin n) (hij : i ≠ j) : (1 + G.lapMatrix ℝ) i j = -G.adjMatrix ℝ i j := by
+    simp [lapMatrix, degMatrix, Matrix.one_apply_ne hij, Matrix.diagonal_apply_ne _ hij]
+  have hG (i j : Fin n) (hij : i ≠ j) : (1 + G.lapMatrix ℝ) i j ≠ 0 ↔ G.Adj i j := by
+    simp [hoff i j hij]
+  refine ⟨⟨⟨1 + G.lapMatrix ℝ, Matrix.isHermitian_iff_isSelfAdjoint.1 hpos.isHermitian⟩, hpos⟩,
+    ?_, fun i j hji ↦ ?_⟩
+  · ext i j
+    rw [Matrix.matrixGraph_adj]
+    exact ⟨fun ⟨hij, h⟩ ↦ h.elim (hG i j hij).1 fun h ↦ ((hG j i hij.symm).1 h).symm,
+      fun h ↦ ⟨h.ne, Or.inl ((hG i j h.ne).2 h)⟩⟩
+  -- the Cholesky entry is the multiplier `gaussReduced A j i j / gaussPivot A j`, scaled
+  have hpiv := Matrix.PosDef.gaussPivot_pos hpos
+  rw [filledGraph_adj_iff_eliminationGraph_adj hji.le, cholesky_coe, Matrix.mul_diagonal,
+    mul_ne_zero_iff, ← (Matrix.PosDef.gaussLower_eq_and_gaussReduced_eq hpos).1,
+    Matrix.gaussLower_apply_of_lt _ hji, div_ne_zero_iff]
+  simp only [(hpiv j).ne', ne_eq, not_false_eq_true, and_true,
+    Real.sqrt_ne_zero'.2 (LDL.diagEntries_pos _ j)]
+  exact (Matrix.gaussReduced_apply_nonpos_and_ne_zero_iff
+    (fun i j hij ↦ by rw [hoff i j hij, adjMatrix_apply]; split_ifs <;> norm_num) hG
+    (fun v _ ↦ hpiv v) hji.ne' (Fin.le_def.1 hji.le)).2
 
 end TauCeti
