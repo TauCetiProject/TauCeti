@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Scheme.HomExt
 import TauCeti.AlgebraicGeometry.Sites.Big.Module
 import TauCeti.RingTheory.Flat.IsBaseChange
 
