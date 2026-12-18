@@ -77,7 +77,7 @@ theorem hasDerivAt_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
 
 /-- A holomorphic upper-half-plane function has a differentiable cusp pullback on the slit
 punctured unit disc. -/
-theorem cuspPullback_differentiableAt {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
+theorem differentiableAt_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) : DifferentiableAt ℂ (cuspPullback F) q :=
   (hasDerivAt_cuspPullback hF hq hq1).differentiableAt
 
@@ -213,7 +213,9 @@ theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ 
   · change DifferentiableAt ℂ ((fun z : ℂ ↦ z) * deriv y) q
     exact differentiableAt_id.mul hy'
 
-/-- The indicial polynomial read from the modular Euler operator. -/
+/-- The modular indicial polynomial at exponent `ρ`. The parameters `e₀`, `θe₀`,
+`b₁₀` and `b₀₀` are the constant terms at `q = 0` of `e`, `eulerDeriv e`,
+`b₁` and `b₀`, respectively. -/
 def modularIndicialPolynomial (k e₀ θe₀ b₁₀ b₀₀ ρ : ℂ) : ℂ :=
   ρ ^ 2 + (b₁₀ - (k + 1) / 6 * e₀) * ρ +
     b₀₀ - k / 12 * b₁₀ * e₀ + k * (k + 2) / 144 * e₀ ^ 2 - k / 12 * θe₀
@@ -238,9 +240,9 @@ second-order modular equation. -/
 def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ :=
   secondOrderZeroCoeff k e2CuspSeries (cuspPullback B₁) (cuspPullback B₀) q / q ^ 2
 
-/-- An ordinary solution on the slit unit disc solves the original native second-order Serre
-equation at the logarithmic lift.  Holomorphy supplies the two derivatives
-needed to expand the Euler operator into the ordinary equation. -/
+/-- If the associated ordinary equation holds at a point `q` in the slit unit disc,
+then the native second-order Serre operator vanishes at
+`UpperHalfPlane.ofComplex (cuspLogLift q)`. -/
 theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     (hF : MDiff F) {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1)
     (hode : deriv (deriv (cuspPullback F)) q +
@@ -250,13 +252,13 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
         (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
   have hd : DifferentiableOn ℂ (cuspPullback F)
       (slitPlane ∩ Metric.ball (0 : ℂ) 1) := fun z hz ↦
-    (cuspPullback_differentiableAt hF hz.1 (by simpa using hz.2)).differentiableWithinAt
+    (differentiableAt_cuspPullback hF hz.1 (by simpa using hz.2)).differentiableWithinAt
   have hy' : DifferentiableAt ℂ (deriv (cuspPullback F)) q :=
     ((hd.analyticOnNhd (isOpen_slitPlane.inter Metric.isOpen_ball))
       q ⟨hq, by simpa using hq1⟩).deriv.differentiableAt
   have he : DifferentiableAt ℂ e2CuspSeries q :=
-    cuspPullback_differentiableAt E2_mdifferentiable hq hq1
-  have hy := cuspPullback_differentiableAt hF hq hq1
+    differentiableAt_cuspPullback E2_mdifferentiable hq hq1
+  have hy := differentiableAt_cuspPullback hF hq hq1
   rw [← secondOrderSerreEuler_cuspPullback k hF hq hq1,
     secondOrderSerreEuler_eq_sq_mul_ordinary k (slitPlane_ne_zero hq) he hy hy']
   change q ^ 2 * (deriv (deriv (cuspPullback F)) q +
@@ -264,8 +266,10 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
     modularOrdinaryZeroCoeff k B₁ B₀ q * cuspPullback F q) = 0
   rw [hode, mul_zero]
 
-/-- A scalar Frobenius series for the actual modular ordinary coefficients converges and gives
-a solution of the original native second-order modular equation. -/
+/-- If the cusp pullback of a given holomorphic `F` agrees with the Frobenius series
+on the slit disc of radius `min r 1`, then the coefficient series is summable
+for `‖q‖ < r` and `F` satisfies the Serre equation at the corresponding lifts
+near the cusp. -/
 theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ} {r : ℝ}
     {fs gs a : ℕ → ℂ} (hF : MDiff F)
     (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
@@ -290,7 +294,7 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
     hρ ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
   refine ⟨by simpa using hreg.1, ?_, ?_⟩
   · intro q hq
-    exact (cuspPullback_differentiableAt hF hq.1 hq.2.2).differentiableWithinAt
+    exact (differentiableAt_cuspPullback hF hq.1 hq.2.2).differentiableWithinAt
   · intro q hq hqr hq1
     apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
     have heq : cuspPullback F =ᶠ[𝓝 q] (fun z ↦ z ^ ρ * ∑' s, a s * z ^ s) := by
@@ -302,8 +306,10 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
     rw [heq.deriv.deriv_eq, heq.deriv_eq, heq.eq_of_nhds]
     simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
 
-/-- The resonant scalar Frobenius recursion, including its logarithmic term, converges and gives
-a solution of the original native second-order modular equation. -/
+/-- If the cusp pullback of a given holomorphic `F` agrees with the resonant
+Frobenius expression on the slit disc of radius `min r 1`, then the `b` coefficient
+series is summable for `‖q‖ < r` and `F` satisfies the Serre equation at the
+corresponding lifts near the cusp. -/
 theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
     {B₁ B₀ F : ℍ → ℂ} {r : ℝ} {fs gs a b : ℕ → ℂ} (hF : MDiff F)
     (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
@@ -337,7 +343,7 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
   refine ⟨by simpa using hreg.1, ?_, ?_⟩
   · intro q hq
-    exact (cuspPullback_differentiableAt hF hq.1 hq.2.2).differentiableWithinAt
+    exact (differentiableAt_cuspPullback hF hq.1 hq.2.2).differentiableWithinAt
   · intro q hq hqr hq1
     apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
     have heq : cuspPullback F =ᶠ[𝓝 q]
