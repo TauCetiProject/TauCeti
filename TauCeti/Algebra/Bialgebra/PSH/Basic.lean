@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Bilinear
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Bialgebra.Basic
@@ -110,9 +111,11 @@ theorem deg_one : P.deg P.one = 0 := by
   simp at this
 
 /-- Connectedness: a basis element has degree `0` exactly when it is `1`. -/
+@[simp]
 theorem deg_eq_zero_iff {α : Ω} : P.deg α = 0 ↔ α = P.one :=
   ⟨P.eq_one_of_deg_eq_zero, fun h => h ▸ P.deg_one⟩
 
+@[simp]
 theorem deg_pos_iff {α : Ω} : 0 < P.deg α ↔ α ≠ P.one := by
   rw [Nat.pos_iff_ne_zero, Ne, P.deg_eq_zero_iff]
 
@@ -124,10 +127,9 @@ noncomputable def inner : H →ₗ[ℤ] H →ₗ[ℤ] ℤ :=
   P.basis.toDual
 
 /-- The symmetric bilinear form on `H ⊗[ℤ] H` making `P.basis.tensorProduct P.basis`
-orthonormal. -/
+orthonormal: the tensor square of `inner`. -/
 noncomputable def tensorInner : H ⊗[ℤ] H →ₗ[ℤ] H ⊗[ℤ] H →ₗ[ℤ] ℤ :=
-  letI := Classical.decEq Ω
-  (P.basis.tensorProduct P.basis).toDual
+  LinearMap.BilinForm.tmul P.inner P.inner
 
 /-- Pairing with a basis element extracts a coordinate. -/
 @[simp]
@@ -159,27 +161,37 @@ theorem inner_self_nonneg (x : H) : 0 ≤ P.inner x x :=
   P.basis.posDef_toQuadraticMap_toDual.nonneg x
 
 /-- The form `⟪-, -⟫` is positive definite: `⟪x, x⟫ = 0` only for `x = 0`. -/
+@[simp]
 theorem inner_self_eq_zero_iff {x : H} : P.inner x x = 0 ↔ x = 0 :=
   letI := Classical.decEq Ω
   ⟨P.basis.posDef_toQuadraticMap_toDual.anisotropic x, fun h => by simp [h]⟩
-
-/-- Pairing with a tensor-product basis element extracts a coordinate. -/
-@[simp]
-theorem tensorInner_basis_tmul_left (α β : Ω) (w : H ⊗[ℤ] H) :
-    P.tensorInner (P.basis α ⊗ₜ P.basis β) w = (P.basis.tensorProduct P.basis).repr w (α, β) := by
-  classical
-  simp only [tensorInner, ← Module.Basis.tensorProduct_apply]
-  convert (P.basis.tensorProduct P.basis).toDual_apply_right (α, β) w
 
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
 @[simp]
 theorem tensorInner_tmul (x y x' y' : H) :
-    P.tensorInner (x ⊗ₜ y) (x' ⊗ₜ y') = P.inner y y' * P.inner x x' := by
-  have : (TensorProduct.mk ℤ H H).compr₂ (P.tensorInner.flip (x' ⊗ₜ y')) =
-      (LinearMap.mul ℤ ℤ).compl₁₂ (P.inner.flip x') (P.inner.flip y') :=
-    LinearMap.ext_basis P.basis P.basis fun α β => by simp [mul_comm]
-  exact congr($this x y).trans (mul_comm _ _)
+    P.tensorInner (x ⊗ₜ y) (x' ⊗ₜ y') = P.inner y y' * P.inner x x' :=
+  LinearMap.BilinForm.tensorDistrib_tmul ℤ ℤ _ _ x y x' y'
+
+/-- The form on `H ⊗[ℤ] H` is symmetric. -/
+theorem tensorInner_comm (w w' : H ⊗[ℤ] H) : P.tensorInner w w' = P.tensorInner w' w :=
+  letI := Classical.decEq Ω
+  have hP := LinearMap.BilinForm.isSymm_iff.1 P.basis.isSymm_toDual
+  (hP.tmul hP).eq w w'
+
+/-- Pairing with a tensor-product basis element extracts a coordinate. -/
+@[simp]
+theorem tensorInner_basis_tmul_left (α β : Ω) (w : H ⊗[ℤ] H) :
+    P.tensorInner (P.basis α ⊗ₜ P.basis β) w = (P.basis.tensorProduct P.basis).repr w (α, β) := by
+  induction w using TensorProduct.inductionOn with
+  | tmul x y => simp [Module.Basis.tensorProduct_repr_tmul_apply]
+  | add w w' hw hw' => simp [hw, hw']
+
+/-- Pairing against a tensor-product basis element on the right extracts a coordinate. -/
+@[simp]
+theorem tensorInner_basis_tmul_right (w : H ⊗[ℤ] H) (α β : Ω) :
+    P.tensorInner w (P.basis α ⊗ₜ P.basis β) = (P.basis.tensorProduct P.basis).repr w (α, β) := by
+  rw [tensorInner_comm, tensorInner_basis_tmul_left]
 
 /-- Self-adjointness of multiplication and comultiplication: `⟪x * y, z⟫ = ⟪x ⊗ y, Δ z⟫`. -/
 theorem inner_mul (x y z : H) :
