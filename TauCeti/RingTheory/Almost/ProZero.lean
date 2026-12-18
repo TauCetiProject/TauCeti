@@ -61,7 +61,7 @@ terms of Bhatt's quantitative Riemann extension theorem, which compares a perfec
 * `TauCeti.Almost.BasicSetup.almostProIsomorphisms_whiskerRight`: applying a `V`-linear functor
   termwise, exact or not, preserves almost-pro-isomorphisms: for `a, b ∈ m` an
   almost-pro-isomorphism has an `(a * b)`-scaled pro-inverse
-  (`CategoryTheory.Functor.exists_comp_eq_smul_of_isProTorsionBy`), which the functor preserves.
+  (`CategoryTheory.Functor.hasScaledProInverse_of_isProTorsionBy`), which the functor preserves.
 
 ## References
 
@@ -277,14 +277,11 @@ theorem almostProIsomorphisms_whiskerRight {D : Type u₃} [Category.{v₃} D] [
   -- `H` carries to one of `whiskerRight f H`. Such products generate `m` because `m * m = m`, and
   -- the scalars killing a diagram as a pro-object are closed under addition.
   have h (a : V) (ha : a ∈ S.ideal) (b : V) (hb : b ∈ S.ideal) :=
-    Functor.forall_exists_comp_eq_smul_whiskerRight f H
-      (Functor.exists_comp_eq_smul_of_isProTorsionBy f (hf.1 b hb) (hf.2 a ha))
-  exact ⟨fun ε hε ↦ S.mul_induction_on hε
-      (fun a ha b hb ↦ Functor.isProTorsionBy_kernel_of_forall_exists_comp_eq_smul _ fun j ↦
-        (h a ha b hb j).imp fun _ ⟨u, g, h₁, _⟩ ↦ ⟨u, g, h₁⟩) fun _ _ hx hy ↦ hx.add hy,
-    fun ε hε ↦ S.mul_induction_on hε
-      (fun a ha b hb ↦ Functor.isProTorsionBy_cokernel_of_forall_exists_comp_eq_smul _ fun j ↦
-        (h a ha b hb j).imp fun _ ⟨u, g, _, h₂⟩ ↦ ⟨u, g, h₂⟩) fun _ _ hx hy ↦ hx.add hy⟩
+    (Functor.hasScaledProInverse_of_isProTorsionBy f (hf.1 b hb) (hf.2 a ha)).whiskerRight H
+  exact ⟨fun ε hε ↦ S.mul_induction_on hε (fun a ha b hb ↦ (h a ha b hb).isProTorsionBy_kernel)
+      fun _ _ hx hy ↦ hx.add hy,
+    fun ε hε ↦ S.mul_induction_on hε (fun a ha b hb ↦ (h a ha b hb).isProTorsionBy_cokernel)
+      fun _ _ hx hy ↦ hx.add hy⟩
 
 /-- Every pro-isomorphism is an almost-pro-isomorphism. -/
 theorem proIsomorphisms_le_almostProIsomorphisms :

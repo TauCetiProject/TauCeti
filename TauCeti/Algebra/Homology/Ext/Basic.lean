@@ -31,7 +31,7 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
 * the functor `Extⁿ(X, -)` of `CategoryTheory.Abelian.linearExtFunctorObj` is `R`-linear
-  (`CategoryTheory.Abelian.linear_linearExtFunctorObj`), so that results about linear functors,
+  (`CategoryTheory.Abelian.linearExtFunctorObj_linear`), so that results about linear functors,
   such as their preservation of almost-pro-zero diagrams, apply to it;
 * in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
   `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
@@ -486,7 +486,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 
 /-- The functor `Extⁿ(X, -)` is `R`-linear: postcomposition with the class of `r • f` is `r` times
 postcomposition with the class of `f`. -/
-instance linear_linearExtFunctorObj (R : Type t) [CommRing R] [Linear R C] (X : C) (n : ℕ) :
+instance linearExtFunctorObj_linear (R : Type t) [CommRing R] [Linear R C] (X : C) (n : ℕ) :
     (linearExtFunctorObj R X n).Linear R where
   map_smul f r := by
     ext1
