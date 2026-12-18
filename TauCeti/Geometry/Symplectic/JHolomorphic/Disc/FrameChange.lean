@@ -36,7 +36,9 @@ differently. Then:
 * `e_g` has the source of `e` (`TauCeti.normalRotation_trans_source`), and two such charts differ
   by the rotation by `g⁻¹ g'`: `e_{g'} (p, w) = e_g (p, g(p)⁻¹ g'(p) w)`
   (`TauCeti.normalRotation_trans_apply_eq`), so `R_{g'} = R_g ∘ R_{g⁻¹ g'}` describes every change
-  of unitary normal frame;
+  of unitary normal frame; at the level of rotations, `R_g` followed by `R_{g'}` is `R_{g' g}`
+  (`TauCeti.normalRotation_trans_normalRotation`) and the inverse of `R_g` is `R_{g⁻¹}`
+  (`TauCeti.normalRotation_symm`);
 * if `g` is `C^n` on `s`, then `e_g` and its inverse are `C^n` whenever `e` and its inverse are
   (`TauCeti.contDiffOn_normalRotation_trans`, `TauCeti.contDiffOn_normalRotation_trans_symm`);
 * along the zero section, where `e` has the derivative `(v, ζ) ↦ ι v + ζ ξ₀`, the chart `e_g` has
@@ -120,7 +122,26 @@ theorem normalRotation_target : (normalRotation g hs hg ε).target = s ×ˢ ball
 variable {F : Type*} [TopologicalSpace F] {g' : E → Circle}
   (hg' : ContinuousOn (fun p ↦ (g' p : ℂ)) s) {e : OpenPartialHomeomorph (E × ℂ) F}
 
-@[simp]
+/-- The normal rotation by `g` followed by the normal rotation by `g'` is the normal rotation by
+`g' g`. -/
+theorem normalRotation_trans_normalRotation :
+    (normalRotation g hs hg ε).trans (normalRotation g' hs hg' ε) =
+      normalRotation (g' * g) hs
+        (by simp only [Pi.mul_apply, Circle.coe_mul]; exact hg'.mul hg) ε := by
+  refine OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp [mul_assoc])
+    (fun q ↦ by simp [← mul_assoc]) ?_
+  rw [OpenPartialHomeomorph.trans_source, normalRotation_source, normalRotation_source,
+    normalRotation_source]
+  exact inter_eq_left.2 fun q hq ↦ (normalRotation g hs hg ε).map_source hq
+
+/-- The inverse of the normal rotation by `g` is the normal rotation by `g⁻¹`. -/
+theorem normalRotation_symm :
+    (normalRotation g hs hg ε).symm =
+      normalRotation g⁻¹ hs
+        (by simp only [Pi.inv_apply, Circle.coe_inv]; exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _)
+        ε :=
+  OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp) (fun q ↦ by simp) rfl
+
 theorem normalRotation_trans_apply (q : E × ℂ) :
     (normalRotation g hs hg ε).trans e q = e (q.1, g q.1 * q.2) :=
   (rfl)
@@ -160,8 +181,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : E → Circl
 /-- The normal rotation is `C^n` on the tube when `g` is `C^n` on `s`. -/
 theorem contDiffOn_normalRotation {n : WithTop ℕ∞} (hgn : ContDiffOn ℝ n (fun p ↦ (g p : ℂ)) s) :
     ContDiffOn ℝ n (normalRotation g hs hg ε) (s ×ˢ ball 0 ε) :=
-  contDiffOn_fst.prodMk ((hgn.comp contDiffOn_fst
-    fun (q : E × ℂ) (hq : q ∈ s ×ˢ ball (0 : ℂ) ε) ↦ hq.1).mul contDiffOn_snd)
+  (contDiffOn_fst.prodMk ((hgn.comp contDiffOn_fst
+    fun (q : E × ℂ) (hq : q ∈ s ×ˢ ball (0 : ℂ) ε) ↦ hq.1).mul contDiffOn_snd)).congr
+    fun q _ ↦ normalRotation_apply hs hg ε q
 
 /-- The inverse of the normal rotation is `C^n` on the tube when `g` is `C^n` on `s`. -/
 theorem contDiffOn_normalRotation_symm {n : WithTop ℕ∞}
@@ -181,7 +203,7 @@ theorem contDiffOn_normalRotation_trans {n : WithTop ℕ∞} (he : e.source = s 
     (hen : ContDiffOn ℝ n e e.source) (hgn : ContDiffOn ℝ n (fun p ↦ (g p : ℂ)) s) :
     ContDiffOn ℝ n ((normalRotation g hs hg ε).trans e)
       ((normalRotation g hs hg ε).trans e).source := by
-  rw [normalRotation_trans_source hs hg he]
+  rw [normalRotation_trans_source hs hg he, OpenPartialHomeomorph.coe_trans]
   have hmaps : MapsTo (normalRotation g hs hg ε) (s ×ˢ ball 0 ε) e.source := by
     rw [he]
     exact (normalRotation g hs hg ε).mapsTo
@@ -193,7 +215,7 @@ theorem contDiffOn_normalRotation_trans_symm {n : WithTop ℕ∞} (he : e.source
     (hes : ContDiffOn ℝ n e.symm e.target) (hgn : ContDiffOn ℝ n (fun p ↦ (g p : ℂ)) s) :
     ContDiffOn ℝ n ((normalRotation g hs hg ε).trans e).symm
       ((normalRotation g hs hg ε).trans e).target := by
-  rw [normalRotation_trans_target hs hg he]
+  rw [normalRotation_trans_target hs hg he, OpenPartialHomeomorph.coe_trans_symm]
   have hmaps : MapsTo e.symm e.target (s ×ˢ ball 0 ε) := by
     rw [← he]
     exact e.symm.mapsTo
@@ -210,15 +232,16 @@ theorem hasFDerivAt_normalRotation_trans_mk_zero {ι : E →L[ℝ] F} {ξ₀ : F
       (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight (g p • ξ₀))) (p, 0) := by
   -- The rotation `q ↦ (q.1, g(q.1) q.2)` has the derivative `(v, ζ) ↦ (v, g(p) ζ)` at `(p, 0)`.
   have hR : HasFDerivAt (fun q : E × ℂ ↦ (q.1, (g q.1 : ℂ) * q.2))
-      ((ContinuousLinearMap.fst ℝ E ℂ).prod
-        ((g p : ℂ) • ContinuousLinearMap.snd ℝ E ℂ +
-          (0 : ℂ) • (fderiv ℝ (fun p ↦ (g p : ℂ)) p).comp (ContinuousLinearMap.fst ℝ E ℂ)))
-      (p, 0) :=
-    hasFDerivAt_fst.prodMk ((hgp.hasFDerivAt.comp (p, (0 : ℂ)) hasFDerivAt_fst).mul hasFDerivAt_snd)
+      ((ContinuousLinearMap.fst ℝ E ℂ).prod ((g p : ℂ) • ContinuousLinearMap.snd ℝ E ℂ)) (p, 0) :=
+    (hasFDerivAt_fst.prodMk ((hgp.hasFDerivAt.comp (p, (0 : ℂ)) hasFDerivAt_fst).mul
+      hasFDerivAt_snd)).congr_fderiv (by ext <;> simp)
   have he' : HasFDerivAt e (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))
       (p, (g p : ℂ) * 0) := by
     simpa using he
-  refine (he'.comp (p, (0 : ℂ)) hR).congr_fderiv (ContinuousLinearMap.ext fun q ↦ ?_)
+  rw [OpenPartialHomeomorph.coe_trans]
+  refine ((he'.comp (p, (0 : ℂ)) hR).congr_of_eventuallyEq
+    (.of_forall fun q ↦ congrArg e (normalRotation_apply hs hg ε q))).congr_fderiv
+    (ContinuousLinearMap.ext fun q ↦ ?_)
   simp [Circle.smul_def, smul_smul, mul_comm]
 
 /-- **Rotated normal discs are pseudoholomorphic.** If the vertical slice of `e` through
@@ -240,8 +263,11 @@ theorem cauchyRiemann_normalRotation_trans {J : F → F →L[ℝ] F} {q : E × �
   have hslice : HasFDerivAt (fun w ↦ e (q.1, w)) D (c * q.2) :=
     (hd.comp (c * q.2) ((differentiableAt_const q.1).prodMk differentiableAt_id)).hasFDerivAt
   have hcomp : fderiv ℝ (fun w ↦ (normalRotation g hs hg ε).trans e (q.1, w)) q.2 =
-      D.comp (ContinuousLinearMap.mul ℝ ℂ c) :=
-    (hslice.comp q.2 (ContinuousLinearMap.mul ℝ ℂ c).hasFDerivAt).fderiv
+      D.comp (ContinuousLinearMap.mul ℝ ℂ c) := by
+    simp only [normalRotation_trans_apply]
+    -- The slice `w ↦ e (q.1, c * w)` is `(fun w ↦ e (q.1, w)) ∘ ContinuousLinearMap.mul ℝ ℂ c`,
+    -- because `ContinuousLinearMap.mul ℝ ℂ c w` is `c * w` by definition.
+    exact (hslice.comp q.2 (ContinuousLinearMap.mul ℝ ℂ c).hasFDerivAt).fderiv
   -- The slice derivative of `e` commutes with `i` and `J`, hence so does its rotation.
   have hD : ∀ z, D (I * z) = A (D z) := ((D : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hsq).2 hCR
   have hDc : ∀ z, (D.comp (ContinuousLinearMap.mul ℝ ℂ c)) (I * z) =
@@ -303,8 +329,9 @@ theorem exists_pos_exists_openPartialHomeomorph_forall_normalRotation_trans
     contDiffOn_normalRotation_trans_symm isOpen_ball hg.continuousOn hes hC1s hg
   -- The rotation sends the tube into the source of `e`.
   have hRq (q : E × ℂ) (hq : q ∈ ball p₀ δ ×ˢ ball (0 : ℂ) ε) :
-      (q.1, (g q.1 : ℂ) * q.2) ∈ e.source :=
-    hes ▸ R.map_source hq
+      (q.1, (g q.1 : ℂ) * q.2) ∈ e.source := by
+    rw [hes, ← normalRotation_apply isOpen_ball hg.continuousOn ε q]
+    exact R.map_source hq
   have hdiff (q : E × ℂ) (hq : q ∈ e.source) : DifferentiableAt ℝ e q :=
     (hC1.differentiableOn one_ne_zero q hq).differentiableAt (e.open_source.mem_nhds hq)
   have hCR (q : E × ℂ) (hq : q ∈ ball p₀ δ ×ˢ ball (0 : ℂ) ε) :
