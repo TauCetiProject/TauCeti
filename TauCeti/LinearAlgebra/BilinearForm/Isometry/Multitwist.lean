@@ -161,6 +161,7 @@ theorem multitwist_add (d : ι → R) :
   rw [multitwist, multitwist, multitwist, ofAdd_add, map_mul]
 
 /-- An integral power multiplies all multiplicities by the exponent. -/
+@[simp]
 theorem multitwist_zpow (m : ℤ) :
     hB.multitwist u hu c ^ m = hB.multitwist u hu (fun i ↦ (m : R) * c i) := by
   rw [multitwist, multitwist, ← map_zpow, ← ofAdd_zsmul]
@@ -170,6 +171,7 @@ theorem multitwist_zpow (m : ℤ) :
   rw [hmul]
 
 /-- A natural power multiplies all multiplicities by the exponent. -/
+@[simp]
 theorem multitwist_pow (m : ℕ) :
     hB.multitwist u hu c ^ m = hB.multitwist u hu (fun i ↦ (m : R) * c i) := by
   rw [multitwist, multitwist, ← map_pow, ← ofAdd_nsmul]
