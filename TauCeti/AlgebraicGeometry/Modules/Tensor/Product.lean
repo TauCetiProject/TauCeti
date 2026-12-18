@@ -134,7 +134,7 @@ instance AlgebraicGeometry.isFiniteType_unit :
     (𝟙_ X.Modules).IsFiniteType :=
   haveI : (𝟙_ X.Modules).IsFinitePresentation :=
     (SheafOfModules.isMonoidal_isFinitePresentation (R := X.sheaf)).prop_unit
-  SheafOfModules.instIsFiniteTypeOfIsFinitePresentation (𝟙_ X.Modules)
+  inferInstance
 
 variable {X} in
 /-- The tensor powers of a quasi-coherent `𝒪_X`-module are quasi-coherent. -/

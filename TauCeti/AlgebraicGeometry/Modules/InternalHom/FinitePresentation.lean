@@ -52,17 +52,9 @@ noncomputable section
 variable {X : Scheme.{u}}
 
 private theorem isFinitePresentation_ihom_of_presentation [IsLocallyNoetherian X]
-    (M N : _root_.SheafOfModules.{u} X.ringCatSheaf) (P : M.Presentation) [P.IsFinite]
+    (M N : X.Modules) (P : M.Presentation) [P.IsFinite]
     [N.IsQuasicoherent] [N.IsFiniteType] :
-    letI : MonoidalCategory (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalCategory X
-    letI : MonoidalClosed (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalClosed X
     ((ihom M).obj N).IsFinitePresentation := by
-  let : Preadditive (_root_.SheafOfModules.{u} X.ringCatSheaf) :=
-    inferInstanceAs (Preadditive X.Modules)
-  let : MonoidalCategory (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalCategory X
-  let : BraidedCategory (_root_.SheafOfModules.{u} X.ringCatSheaf) :=
-    (TauCeti.SheafOfModules.symmetricCategory X.sheaf).toBraidedCategory
-  let : MonoidalClosed (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalClosed X
   let f := P.relations.π ≫ kernel.ι P.generators.π
   have : P.generators.IsFiniteType := SheafOfModules.Presentation.IsFinite.isFiniteType_generators
   have : P.relations.IsFiniteType := SheafOfModules.Presentation.IsFinite.isFiniteType_relations
@@ -76,7 +68,6 @@ private theorem isFinitePresentation_ihom_of_presentation [IsLocallyNoetherian X
     isQuasicoherent_ihom_of_isLocallyFree (X := X) R N
   have eG : (ihom G).obj N ≅ G ⊗ N :=
     TauCeti.SheafOfModules.ihomFreeIso (R := X.sheaf) P.generators.I N
-  have : G.IsFiniteType := inferInstance
   have : ((ihom G).obj N).IsFiniteType :=
     SheafOfModules.IsFiniteType.of_iso eG.symm (M := G ⊗ N)
   have e := TauCeti.ihomIsoKernelOfIsColimit f P.generators.π
