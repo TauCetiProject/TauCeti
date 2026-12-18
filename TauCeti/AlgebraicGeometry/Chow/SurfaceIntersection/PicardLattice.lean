@@ -116,7 +116,7 @@ private theorem projectivePlane_picard_facts (hV : Module.finrank k V = 3) :
     moduleFinite_picard_proj (k := k) (V := V) (by omega)⟩
 
 /-- The projective plane Picard lattice with its finiteness and regularity instances. -/
-noncomputable abbrev picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
+noncomputable def picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) := by
   obtain ⟨_, _, _, _, _⟩ := projectivePlane_picard_facts hV
   exact picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
@@ -179,7 +179,7 @@ private theorem tower_picard_facts
     hT.moduleFree_picard, hT.moduleFinite_picard⟩
 
 /-- The Picard lattice at the top of a regular point tower, with instances from its base. -/
-noncomputable abbrev picardLatticeOfTower
+noncomputable def picardLatticeOfTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimY : topologicalKrullDim Y ≤ 2) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)) := by
