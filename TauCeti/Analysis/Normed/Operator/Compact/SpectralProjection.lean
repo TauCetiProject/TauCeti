@@ -104,37 +104,8 @@ theorem range_rieszIdempotent_eq_maxGenEigenspace (hT : IsCompactOperator T) {μ
     (hμ : μ ≠ 0) {K : Clopens (spectrum ℂ T)} (hK : ∀ x : spectrum ℂ T, x ∈ K ↔ (x : ℂ) = μ) :
     (rieszIdempotent T K).range = Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ := by
   obtain ⟨p, hp⟩ := hT.exists_forall_range_rieszIdempotent_eq_ker_pow hμ hK
-  have hg : ((T - μ • 1 : E →L[ℂ] E) : E →ₗ[ℂ] E) = (T : E →ₗ[ℂ] E) - μ • 1 := by
-    ext; simp
-  ext x
-  rw [Module.End.mem_maxGenEigenspace, ← hg]
-  constructor
-  · intro hx
-    rw [(hp p le_rfl).1] at hx
-    exact ⟨p, hx⟩
-  · rintro ⟨k, hk⟩
-    rw [(hp (max k p) (le_max_right k p)).1, LinearMap.mem_ker, ← Nat.sub_add_cancel
-      (le_max_left k p), pow_add, mul_apply_eq_comp, hk, map_zero]
-
-
-omit [CompleteSpace E] in
-open Metric Set in
-/-- If `μ` is the only point of the spectrum in `closedBall μ r` with `0 < r`, the circle
-`sphere μ r` misses the spectrum and the part of the spectrum inside it is `{μ}`. -/
-private theorem disjoint_sphere_and_mem_spectrumBallClopens_iff {μ : ℂ} {r : ℝ} (hr : 0 < r)
-    (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
-    Disjoint (sphere μ r) (spectrum ℂ T) ∧
-      ∀ x : spectrum ℂ T, x ∈ spectrumBallClopens T μ r ↔ (x : ℂ) = μ := by
-  have hball : ∀ z ∈ spectrum ℂ T, dist z μ ≤ r → z = μ := fun z hz hzr ↦ by
-    have : z ∈ spectrum ℂ T ∩ closedBall μ r := ⟨hz, mem_closedBall.2 hzr⟩
-    rwa [hiso, mem_singleton_iff] at this
-  have h : Disjoint (sphere μ r) (spectrum ℂ T) := Set.disjoint_left.2 fun z hz hσ ↦ by
-    have hz' := mem_sphere.1 hz
-    rw [hball z hσ hz'.le, dist_self] at hz'
-    exact hr.ne hz'
-  refine ⟨h, fun x ↦ ?_⟩
-  rw [mem_spectrumBallClopens h]
-  exact ⟨fun hx ↦ hball x x.property hx.le, fun hx ↦ by rwa [hx, dist_self]⟩
+  obtain ⟨q, hq⟩ := hT.exists_forall_maxGenEigenspace_eq_ker_pow hμ
+  exact (hp _ (le_max_left p q)).1.trans (hq _ (le_max_right p q)).symm
 
 open Metric Set in
 /-- **Conservation of the rank of the spectral projection.** Let `μ ≠ 0` be the only point of the
@@ -170,12 +141,7 @@ theorem eventually_sum_finrank_maxGenEigenspace_eq (hT : IsCompactOperator T) {�
     hT.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace hμ
       hr hiso] with S hS ⟨e⟩ hrank
   have := e.toLinearEquiv.finiteDimensional
-  -- The part of the spectrum of `S` inside the circle is its intersection with the disc.
-  have hpart : ((↑) '' (spectrumBallClopens S μ r : Set (spectrum ℂ S)) : Set ℂ) =
-      spectrum ℂ S ∩ ball μ r := by
-    ext z
-    simp [mem_spectrumBallClopens hS, and_comm]
-  rw [← hpart,
+  rw [← image_coe_spectrumBallClopens hS,
     ← ContinuousLinearMap.finrank_range_rieszIdempotent_eq_finsum_finrank_maxGenEigenspace, hrank]
   exact ⟨(ContinuousLinearMap.finite_of_finiteDimensional_range_rieszIdempotent S _).image _, rfl⟩
 

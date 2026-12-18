@@ -81,13 +81,12 @@ theorem maxGenEigenspace_le_range_rieszIdempotent {ν : ℂ}
   intro x hx
   obtain ⟨k, hk⟩ := (mem_maxGenEigenspace _ _ _).1 hx
   have hgk : (g ^ k) x = 0 := by
-    have hg : ((g : E →L[ℂ] E) : E →ₗ[ℂ] E) = (T : E →ₗ[ℂ] E) - ν • 1 := by
-      ext; simp [g]
-    rwa [← hg, ← toLinearMap_pow] at hk
+    rw [← coe_coe, toLinearMap_pow]
+    exact hk
   -- `(1 - P) x` is killed by the unit `U ^ k`, hence vanishes.
   have h0 : (U ^ k) ((1 - P) x) = 0 := by
-    rw [← mul_apply_eq_comp, hpow, (hgP.pow_left k).eq, mul_apply_eq_comp, neg_pow,
-      mul_apply_eq_comp, hgk, map_zero, map_zero]
+    rw [← mul_apply_eq_comp, hpow, (hgP.pow_left k).eq, neg_pow]
+    simp [hgk]
   have h1 : (1 - P) x = 0 :=
     (isUnit_iff_bijective.mp (hU.pow k)).1 (h0.trans (map_zero _).symm)
   rw [_root_.sub_apply, one_apply_eq_self, sub_eq_zero] at h1
@@ -135,7 +134,7 @@ private theorem hasEigenvalue_restrict_range_rieszIdempotent {x : spectrum ℂ T
   refine isUnit_iff_bijective.mpr ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun y ↦ ?_⟩
   · rw [hU] at hz
     have h1 := congrArg P hz
-    rw [map_add, map_sub, map_sub, map_smul, hPP, hPT, hPP, sub_self, add_zero, map_zero] at h1
+    simp only [map_add, map_sub, map_smul, hPP, hPT, sub_self, add_zero, map_zero] at h1
     have hw : (algebraMap ℂ (End ℂ (rieszIdempotent T K).range) (x : ℂ) - f)
         ⟨P z, LinearMap.mem_range_self _ z⟩ = 0 :=
       Subtype.ext (by rw [hf]; exact h1)
@@ -148,7 +147,8 @@ private theorem hasEigenvalue_restrict_range_rieszIdempotent {x : spectrum ℂ T
     refine ⟨v + (y - P y), ?_⟩
     have hv' := congrArg Subtype.val hv
     rw [hf] at hv'
-    rw [hU, map_add, map_sub, hPP, hPv, sub_self, add_zero, hv']
+    rw [hU]
+    simp only [map_add, map_sub, hPP, hPv, sub_self, add_zero, hv']
     abel
 
 /-- **A part of the spectrum with a finite-rank Riesz idempotent is finite.** If the Riesz

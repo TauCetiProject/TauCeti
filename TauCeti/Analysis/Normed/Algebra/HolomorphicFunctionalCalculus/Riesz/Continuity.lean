@@ -34,6 +34,10 @@ this corollary is proved in `TauCeti.Analysis.Normed.Operator.Compact.SpectralPr
 ## Main results
 
 * `TauCeti.spectrumBallClopens`: the part of the spectrum inside a circle missing it.
+* `TauCeti.image_coe_spectrumBallClopens`: as a subset of `ℂ`, this part is the set of spectral
+  values in the open disc.
+* `TauCeti.disjoint_sphere_and_mem_spectrumBallClopens_iff`: if `μ` is the only spectral value in
+  the closed disc, the circle misses the spectrum and the part inside it is `{μ}`.
 * `TauCeti.rieszIdempotent_spectrumBallClopens`: its Riesz idempotent is a circle integral of the
   resolvent.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumBallClopens`: continuity of the Riesz idempotent
@@ -83,6 +87,32 @@ theorem mem_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
 theorem spectrumBallClopens_eq_bot_of_not_disjoint {a : A} {μ : ℂ} {r : ℝ}
     (h : ¬Disjoint (sphere μ r) (spectrum ℂ a)) : spectrumBallClopens a μ r = ⊥ := by
   rw [spectrumBallClopens, dite_eq_right h]
+
+/-- When the circle `sphere μ r` misses the spectrum of `a`, the part of the spectrum inside it,
+viewed in `ℂ`, is the set of spectral values in the open disc `ball μ r`. -/
+theorem image_coe_spectrumBallClopens {a : A} {μ : ℂ} {r : ℝ}
+    (h : Disjoint (sphere μ r) (spectrum ℂ a)) :
+    ((↑) '' (spectrumBallClopens a μ r : Set (spectrum ℂ a)) : Set ℂ) =
+      spectrum ℂ a ∩ ball μ r := by
+  ext z
+  simp [mem_spectrumBallClopens h, and_comm]
+
+/-- If `μ` is the only spectral value of `a` in the closed disc `closedBall μ r` with `0 < r`, the
+circle `sphere μ r` misses the spectrum and the part of the spectrum inside it is `{μ}`. -/
+theorem disjoint_sphere_and_mem_spectrumBallClopens_iff {a : A} {μ : ℂ} {r : ℝ} (hr : 0 < r)
+    (hiso : spectrum ℂ a ∩ closedBall μ r = {μ}) :
+    Disjoint (sphere μ r) (spectrum ℂ a) ∧
+      ∀ x : spectrum ℂ a, x ∈ spectrumBallClopens a μ r ↔ (x : ℂ) = μ := by
+  have hball : ∀ z ∈ spectrum ℂ a, dist z μ ≤ r → z = μ := fun z hz hzr ↦ by
+    have : z ∈ spectrum ℂ a ∩ closedBall μ r := ⟨hz, mem_closedBall.2 hzr⟩
+    rwa [hiso, mem_singleton_iff] at this
+  have h : Disjoint (sphere μ r) (spectrum ℂ a) := Set.disjoint_left.2 fun z hz hσ ↦ by
+    have hz' := mem_sphere.1 hz
+    rw [hball z hσ hz'.le, dist_self] at hz'
+    exact hr.ne hz'
+  refine ⟨h, fun x ↦ ?_⟩
+  rw [mem_spectrumBallClopens h]
+  exact ⟨fun hx ↦ hball x x.property hx.le, fun hx ↦ by rwa [hx, dist_self]⟩
 
 end Clopens
 
