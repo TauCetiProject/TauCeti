@@ -527,6 +527,11 @@ namespace GLSymplecticFin
 
 variable {m R}
 
+/-- The symplectic group in rank zero is trivial over every commutative ring. -/
+theorem subsingleton_zero (R : Type u) [CommRing R] : Subsingleton (GLSymplecticFin 0 R) := by
+  have : Subsingleton (Matrix.GeneralLinearGroup (Fin 0) R) := Units.val_injective.subsingleton
+  exact Subtype.val_injective.subsingleton (α := GLSymplecticFin 0 R)
+
 /-- Membership in the `Fin`-indexed symplectic subgroup is membership of the reindexed matrix in
 `GLSymplectic`. -/
 theorem mem_iff_reindexGL {M : GL (Fin (m + m)) R} :
