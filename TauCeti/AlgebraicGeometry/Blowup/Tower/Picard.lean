@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!

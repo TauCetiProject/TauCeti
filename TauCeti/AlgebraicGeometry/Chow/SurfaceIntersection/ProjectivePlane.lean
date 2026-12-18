@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTr
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveSpace
 
@@ -183,7 +184,7 @@ theorem classIntersectionNumber_canonicalBundle_projectivePlane (hV : Module.fin
   rw [Scheme.canonicalBundle_obj] at hinv
   have hobj : LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2) =
       LineBundleClass.mk ⟨_, hinv⟩ :=
-    LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso ((Proj _).canonicalBundle_obj k 2)⟩
+    LineBundleClass.mk_eq_mk_iff.mpr ⟨CategoryTheory.eqToIso ((Proj _).canonicalBundle_obj k 2)⟩
   rw [hobj, b.lineBundleClassMk_differentialForms (n := 2) hinv, classIntersectionNumber_mk_mk]
   have hdeg : -((2 : ℕ) + 1 : ℤ) = -3 := by norm_num
   simp only [hdeg, intersectionNumber_twistingSheaf hV (-3) (-3)]; norm_num
