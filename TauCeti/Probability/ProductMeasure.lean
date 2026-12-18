@@ -8,8 +8,10 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Topology.Instances.CantorSpace
--- Non-public: independence of disjoint coordinate blocks is used only inside the proofs.
+-- Non-public: independence of disjoint coordinate blocks and absolute continuity of finite
+-- products are used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -53,6 +55,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
+* `TauCeti.infinitePi_absolutelyContinuous_infinitePi`: infinite products whose factors agree
+  outside a finite set and are absolutely continuous on it are absolutely continuous.
 * `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
 * `TauCeti.infinitePi_wordCylinder`: under the product of copies of `P` on `ℕ → α`, the sequences
   beginning with a word `w` have mass `(w.map fun a ↦ P {a}).prod`, the product of `P {a}` over
@@ -199,6 +203,29 @@ theorem infinitePi_pi' (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure 
   rw [← hmp.map_eq, MeasurableEquiv.map_apply, hpre, prod_prod, measure_univ, mul_one,
     infinitePi_eq_pi, pi_pi, Finset.univ_eq_attach,
     Finset.prod_attach s fun i ↦ μ i (t i)]
+
+/-- Infinite products whose factors agree outside a finite set `S` of coordinates, and are
+absolutely continuous on `S`, are absolutely continuous. -/
+theorem infinitePi_absolutelyContinuous_infinitePi (μ ν : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (ν i)] (S : Finset ι) (hS : ∀ i ∉ S, μ i = ν i)
+    (hac : ∀ i ∈ S, μ i ≪ ν i) : infinitePi μ ≪ infinitePi ν := by
+  classical
+  by_cases hμ : ∀ i, IsProbabilityMeasure (μ i)
+  swap
+  · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hμ]
+    exact AbsolutelyContinuous.zero _
+  let e := MeasurableEquiv.piEquivPiSubtypeProd X (· ∈ S)
+  have hmap (R : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (R i)] :=
+    (measurePreserving_piEquivPiSubtypeProd_infinitePi R (· ∈ S)).map_eq
+  have hcompl : (fun i : {i // i ∉ S} ↦ μ i) = fun i : {i // i ∉ S} ↦ ν i :=
+    funext fun i ↦ hS i i.property
+  -- Split both products into the block over `S` and the block over its complement.
+  have h : (infinitePi μ).map e ≪ (infinitePi ν).map e := by
+    rw [hmap μ, hmap ν, hcompl]
+    refine AbsolutelyContinuous.prod ?_ AbsolutelyContinuous.rfl
+    rw [infinitePi_eq_pi, infinitePi_eq_pi]
+    exact AbsolutelyContinuous.pi fun i ↦ hac i i.property
+  simpa only [MeasurableEquiv.map_symm_map] using h.map e.symm.measurable
 
 end SplitAndCylinder
 
