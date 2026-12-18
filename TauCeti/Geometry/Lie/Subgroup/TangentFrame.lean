@@ -169,4 +169,31 @@ theorem eventually_forall_mem_of_map_eq_expUnit {V : Set G} (hv : V ∈ 𝓝 1) 
   filter_upwards [ht hu] with v hh
   exact fun g hg ↦ huv (show ρ g ∈ U by rwa [hg])
 
+variable {N : Subgroup G} (hN : IsClosed (N : Set G))
+  (π : R →ₗ[ℝ] linearTangent ρ N)
+  (hπ : π.comp (linearTangent ρ N).subtype = LinearMap.id)
+
+include hN hπ in
+/-- Choose a finite coordinate frame for the given tangent projection. -/
+theorem exists_frame_of_projection :
+    ∃ (k : ℕ) (B : (Fin k → ℝ) →L[ℝ] R) (P : R →L[ℝ] (Fin k → ℝ)),
+      IsTangentFrame ρ N B P ∧ ∀ z, P z = 0 ↔ π z = 0 := by
+  let T := linearTangent ρ N
+  let k := Module.finrank ℝ T
+  let e := LinearEquiv.ofFinrankEq (R := ℝ) (Fin k → ℝ) T
+    (by rw [Module.finrank_pi, Fintype.card_fin])
+  let B := T.subtype ∘ₗ e.toLinearMap
+  let P := e.symm.toLinearMap ∘ₗ π
+  refine ⟨k, B.toContinuousLinearMap, P.toContinuousLinearMap, ⟨hN, ?_, ?_⟩, ?_⟩
+  · simp only [LinearMap.coe_toContinuousLinearMap, B]
+    rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective),
+      Submodule.range_subtype]
+  · intro z
+    simp only [LinearMap.coe_toContinuousLinearMap', P, B, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap]
+    rw [← LinearMap.comp_apply π (linearTangent ρ N).subtype]
+    rw [hπ, LinearMap.id_apply, LinearEquiv.symm_apply_apply]
+  intro z
+  exact e.symm.map_eq_zero_iff (x := π z)
+
 end TauCeti

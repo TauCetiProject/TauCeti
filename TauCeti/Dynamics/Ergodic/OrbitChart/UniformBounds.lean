@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
 public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume
-import TauCeti.Analysis.Normed.Algebra.BCH.Local
 
 /-!
 # Uniform bounds on exponential charts
@@ -41,7 +40,6 @@ private theorem logProduct_projection_estimates
     {B : (Fin k → ℝ) →L[ℝ] R} {P : R →L[ℝ] (Fin k → ℝ)}
     {N L : ℝ≥0} {r d : ℝ} (hr : 0 ≤ r) (hb : ‖B‖ ≤ N) (hp : ‖P‖ ≤ N)
     (hL : LipschitzOnWith L (fun p : R × R ↦ log (exp p.1 * exp p.2)) (closedBall 0 r))
-    (h0 : log (exp (0 : R) * exp 0) = 0)
     (hm : ∀ {z w}, ‖z‖ ≤ d → ‖w‖ ≤ d → (B z, B w) ∈ closedBall (0 : R × R) r) :
     (∀ {v w}, ‖v‖ ≤ d → ‖w‖ ≤ d →
       ‖P (log (exp (B v) * exp (B w)))‖ ≤ (↑(N * (L * N)) : ℝ) * max ‖v‖ ‖w‖) ∧
@@ -54,7 +52,7 @@ private theorem logProduct_projection_estimates
       rw [Prod.norm_def, mul_max_of_nonneg _ _ N.coe_nonneg]
       exact max_le_max (B.le_of_opNorm_le hb _) (B.le_of_opNorm_le hb _)
     have hh := hL.norm_sub_le (hm hv hw) (mem_closedBall_self hr)
-    simp only [Prod.fst_zero, Prod.snd_zero, h0, sub_zero] at hh
+    simp only [Prod.fst_zero, Prod.snd_zero, exp_zero, mul_one, log_one, sub_zero] at hh
     refine (P.le_of_opNorm_le hp _).trans ((mul_le_mul_of_nonneg_left
       (hh.trans (mul_le_mul_of_nonneg_left hbv L.coe_nonneg)) N.coe_nonneg).trans_eq ?_)
     simp [mul_assoc]
@@ -104,9 +102,7 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
   have hm {z w} (hz : ‖z‖ ≤ K * s) (hw : ‖w‖ ≤ K * s) :
       (B z, B w) ∈ closedBall (0 : R × R) r :=
     mem_closedBall_zero_iff.mpr (max_le (hb'' hz) (hb'' hw))
-  have h0 := localBCH_value R
-  rw [localBCH_def] at h0
-  obtain ⟨bound, lip⟩ := logProduct_projection_estimates hr.le hb hp hL h0 hm
+  obtain ⟨bound, lip⟩ := logProduct_projection_estimates hr.le hb hp hL hm
   refine ⟨⟨fun z w ↦ P (log (exp (B z) * exp (B w))),
     le_mul_of_one_le_left hs.le kn, fun {v} _ ↦ h.linearExp_neg hρ v, ?_,
     fun {_ _} hv hw ↦ bound (mem_closedBall_zero_iff.mp hv) (mem_closedBall_zero_iff.mp hw),

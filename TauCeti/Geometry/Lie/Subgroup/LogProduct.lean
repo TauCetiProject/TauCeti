@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 import TauCeti.Analysis.Normed.Algebra.BCH.Local
-import TauCeti.Geometry.Lie.Exponential.Generation
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Group.Quotient
 
@@ -61,8 +60,8 @@ theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
     (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
     [FiniteDimensional ℝ R] :
     ∀ᶠ p : R × R in 𝓝 0, ∀ K : Subgroup Rˣ, IsClosed (K : Set Rˣ) →
-      p.1 ∈ K.linearLieSubalgebra.toSubmodule → p.2 ∈ K.linearLieSubalgebra.toSubmodule →
-      log (exp p.1 * exp p.2) ∈ K.linearLieSubalgebra.toSubmodule := by
+      p.1 ∈ K.linearLieSubalgebra → p.2 ∈ K.linearLieSubalgebra →
+      log (exp p.1 * exp p.2) ∈ K.linearLieSubalgebra := by
   obtain ⟨r, hr, ha⟩ := Metric.eventually_nhds_iff.mp
     (analyticAt_localBCH_representative R ℝ).eventually_analyticAt
   filter_upwards [Metric.ball_mem_nhds (0 : R × R) hr] with p hp
@@ -100,8 +99,8 @@ theorem exists_log_exp_mul_exp_bounds (R : Type*) [NormedRing R] [NormedAlgebra 
         (Metric.closedBall 0 r) ∧
       ∀ p : R × R, ‖p‖ ≤ r → exp (log (exp p.1 * exp p.2)) = exp p.1 * exp p.2 ∧
         ∀ K : Subgroup Rˣ, IsClosed (K : Set Rˣ) →
-        p.1 ∈ K.linearLieSubalgebra.toSubmodule → p.2 ∈ K.linearLieSubalgebra.toSubmodule →
-          log (exp p.1 * exp p.2) ∈ K.linearLieSubalgebra.toSubmodule := by
+        p.1 ∈ K.linearLieSubalgebra → p.2 ∈ K.linearLieSubalgebra →
+          log (exp p.1 * exp p.2) ∈ K.linearLieSubalgebra := by
   let L := ‖fderiv ℝ (fun p : R × R ↦ log (exp p.1 * exp p.2)) 0‖₊ + 1
   obtain ⟨S, hs, hl⟩ := (analyticAt_localBCH_representative R ℝ).hasStrictFDerivAt
     |>.exists_lipschitzOnWith_of_nnNorm_lt L (lt_add_one _)
