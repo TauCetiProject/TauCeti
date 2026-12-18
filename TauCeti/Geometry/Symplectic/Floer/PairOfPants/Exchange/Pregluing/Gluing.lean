@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error
@@ -59,10 +60,17 @@ recentred output end, uniformly in `R`, and the resulting gluing theorems.
   `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add` and
   `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`.
 
-The target is a symplectic vector space. The uniformly bounded right inverses on
-`W^{1,p}_0(S)`, `p > 2`, are a hypothesis: on `W^{1,2}_0(S)` they are, in the namespace
-`TauCeti.SymplecticForm`,
-`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueAffineEnd`.
+**Regular pieces.** The uniformly bounded right inverses on `W^{1,p}_0(S)`, `p > 2`, hold when `u`
+and `v` are regular: if `D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have
+bounded right inverses, then so does `D_{w_R}` for every large `R`, with a bound independent of `R`
+(in the namespace `TauCeti.SymplecticForm`,
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd`). So gluing a
+Floer cylinder at the output end of a regular member of the input-exchange family gives classical
+solutions near the pre-glued maps
+(`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange_of_regular`, in the
+same namespace).
+
+The target is a symplectic vector space.
 
 ## Main results
 
@@ -80,6 +88,9 @@ In the namespace `TauCeti.SymplecticForm`:
   uniformly bounded right inverses, it is within `C' e^{-κ R}` of a weak solution.
 * `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange`: for `C^ℓ` data,
   it is within `C' e^{-κ R}` of a classical `C^ℓ` solution.
+* `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange_of_regular`: the
+  same conclusion when `u` and `v` are regular, their linearized operators on `W^{1,p}` having
+  bounded right inverses.
 
 ## References
 
@@ -451,6 +462,132 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_excha
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueAffineEnd_inf one_ne_zero hxℓ hxp hv hvp hR1
     isOpen_thricePuncturedSphereReal hu
+
+
+/-- **Gluing a Floer cylinder at the output end of the input-exchange family from regular pieces.**
+Under the hypotheses of
+`exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange`, with the end
+structures `J_e(t)` of class `C¹` and of period one, and essentially bounded coefficients of the
+linearized operators along `u` and `v`, suppose instead of uniformly bounded right inverses along
+the pre-glued maps that `u` and `v` are regular: the linearized operators
+`D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ`
+have bounded right inverses. Then for every large `R` there is a map `w`, of class `C^ℓ` on `S`,
+which solves the Floer equation of the member `c` of the input-exchange family at every point of
+`S` and lies within `C' e^{-κ R}` of the map `w_R = preglueAffineEnd c 1 ∞ x u v R` pre-glued at the
+recentred output end at every point of the plane. The right inverses along `w_R` are those of
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd`. This is the
+counterpart at the recentred output end of the input-exchange family of
+`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`. -/
+theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange_of_regular
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ (ℓ + 1) (uncurry (H q))) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJep : Periodic Je 1)
+    (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Je ζ.2)
+    {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ ℓ u thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
+          0)
+    (hv : ContDiff ℝ ℓ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (positiveEndChart inf (s, t) + (c, 0)) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (fun ζ ↦ u (positiveEndChart inf ζ + (c, 0))) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z ∈ thricePuncturedSphereReal,
+      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
+    (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∞
+        (volume.restrict thricePuncturedSphereReal))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJℓ : ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
+    (hG'c : ContinuousOn (uncurry G') (thricePuncturedSphereReal ×ˢ univ))
+    {CJ : ℝ} {K L M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
+      (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
+    {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
+      W1p V thricePuncturedSphereReal cylindricalWeight p}
+    (hQu : (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u).comp
+        Qu = ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v).comp Qv =
+        ContinuousLinearMap.id ℝ _) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V, ContDiffOn ℝ ℓ w thricePuncturedSphereReal ∧
+      (∀ z ∈ thricePuncturedSphereReal,
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) w z =
+            0) ∧
+      ∀ z, ‖w z - preglueAffineEnd c 1 inf x u v R z‖ ≤ C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ℓ + 1 := by
+    have : (2 : ℕ∞) ≤ ℓ + 1 := by
+      calc (2 : ℕ∞) = 1 + 1 := by norm_num
+        _ ≤ ℓ + 1 := by gcongr
+    exact_mod_cast this
+  have hS (z) (hz : z ∈ thricePuncturedSphereReal) (y : V) :
+      thricePuncturedSphereReal ×ˢ univ ∈ 𝓝 (z, y) :=
+    prod_mem_nhds (isOpen_thricePuncturedSphereReal.mem_nhds hz) univ_mem
+  have hKℓ (w : ℂ) : ContDiffOn ℝ (ℓ + 1)
+      (uncurry fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x w)
+      (thricePuncturedSphereReal ×ˢ univ) :=
+    contDiffOn_uncurry_exchangePerturbation (n := ℓ + 1) hH hHs c w
+  -- Beyond the height `max R₁ 2` of the recentred output end, the recentred chart stays in `S`,
+  -- where `u` solves the Floer equation, and the data are the translated pair-of-pants data.
+  have hmem {ζ : ℝ × ℝ} (hζ : max R₁ 2 ≤ ζ.1) :
+      positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le hc₁)
+      (by linarith [le_max_right R₁ 2])
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
+  obtain ⟨C₁, hQ⟩ :=
+    exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd ω hH
+      ((hHs inf).of_le h2) hc₀ hc₁ hJe hJep
+      (fun z hz y ↦ (hJℓ.contDiffAt (hS z hz y)).of_le hℓ') (le_max_right R₁ 2)
+      (fun ζ hζ ↦ hJeq ζ ((le_max_left R₁ 2).trans hζ))
+      (fun z hz y ↦ ((hKℓ 1).contDiffAt (hS z hz y)).of_le h2)
+      (fun z hz y ↦ ((hKℓ Complex.I).contDiffAt (hS z hz y)).of_le h2)
+      (fun ζ hζ ↦ exchangePerturbation_add_components_eq_of_one_lt_fst_positiveEndCoord hc₀ hc₁
+        (by rw [fst_positiveEndCoord_positiveEndChart]; linarith [le_max_right R₁ 2]))
+      hx hxp (hu.of_le hℓ')
+      (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ (hmem hζ))) (hv.of_le hℓ')
+      hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
+  exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange ω hℓ hH hHs
+    hc₀ hc₁ hJe.continuous hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 end SymplecticForm
 
