@@ -111,26 +111,32 @@ noncomputable def planeMarkingCoordsEquiv (r : ℕ) :
     (LinearEquiv.ofEq _ (rankOne 1).carrier (by
       ext x
       rw [LinearMap.mem_range, mem_rankOne_carrier_iff]
-      rfl))
+      simp [Algebra.linearMap_apply]))
   (e.prodCongr (unitLatticeBasis (Fin r)).equivFun.symm).trans
     (orthogonalSumCarrierEquiv (rankOne 1) (-unitLattice (Fin r))).symm
 
-theorem coe_planeMarkingCoordsEquiv_fst (r : ℕ) (p : ℤ × (Fin r → ℤ)) :
-    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).1 = (p.1 : ℚ) := by
+/-- The ambient rational coordinates are obtained by casting the integral coordinates. -/
+theorem coe_planeMarkingCoordsEquiv_apply (r : ℕ) (p : ℤ × (Fin r → ℤ)) :
+    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)) =
+      (p.1, fun i ↦ p.2 i) := by
   unfold planeMarkingCoordsEquiv
-  -- The carrier coercion is written for `P_r`; the equivalence lands in the orthogonal sum.
+  -- The carrier coercion uses the named lattice, while the equivalence targets its defining sum.
   erw [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
     coe_orthogonalSumCarrierEquiv_symm_apply]
-  simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  exact LinearEquiv.ofInjective_apply (Algebra.linearMap ℤ ℚ) p.1
+  refine Prod.ext ?_ ?_
+  · simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+    exact LinearEquiv.ofInjective_apply (Algebra.linearMap ℤ ℚ) p.1
+  · funext i
+    simp [Pi.basisFun_apply, Pi.single_apply]
+
+theorem coe_planeMarkingCoordsEquiv_fst (r : ℕ) (p : ℤ × (Fin r → ℤ)) :
+    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).1 = (p.1 : ℚ) := by
+  simp [coe_planeMarkingCoordsEquiv_apply]
 
 theorem coe_planeMarkingCoordsEquiv_snd (r : ℕ) (p : ℤ × (Fin r → ℤ)) (i : Fin r) :
     ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).2 i =
       (p.2 i : ℚ) := by
-  unfold planeMarkingCoordsEquiv
-  erw [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
-    coe_orthogonalSumCarrierEquiv_symm_apply]
-  simp [Pi.basisFun_apply, Pi.single_apply]
+  simp [coe_planeMarkingCoordsEquiv_apply]
 
 /-- The `h`-coordinate functional on `P_r`. -/
 noncomputable def planeMarkingHCoeff (r : ℕ) : planeMarkingLattice r →ₗ[ℤ] ℤ :=
@@ -461,7 +467,7 @@ theorem coe_planeMarkingRootsEquiv_apply (r : ℕ) (α : planeMarkingRoots r) :
       1 ⊗ₜ[ℤ] (⟨α.val, ((mem_planeMarkingRoots_iff r _).mp α.property).1⟩ :
         planeMarkingOrthogonalSubmodule r) := by
   unfold planeMarkingRootsEquiv
-  -- The composition uses the subtype given by the two root conditions.
+  -- Matching the intersection subtype requires unfolding the named root set in the coercion.
   erw [Equiv.trans_apply]
   simp only [Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv,
     coe_planeMarkingOrthogonalCarrierEquiv_apply]
@@ -475,6 +481,8 @@ theorem coe_planeMarkingRootsEquiv_symm_apply (r : ℕ)
     ((planeMarkingRootsEquiv r).symm s : planeMarkingLattice r) =
       ((planeMarkingOrthogonalCarrierEquiv r).symm s.val).val := by
   unfold planeMarkingRootsEquiv
+  -- Both rewrites match the root subtype through its defining intersection and the inverse
+  -- equivalence through its underlying subtype map, which ordinary rewriting leaves opaque.
   erw [Equiv.symm_trans_apply]
   simp only [Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, LinearEquiv.coe_symm_toEquiv]
   erw [Equiv.symm_symm, Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe]
