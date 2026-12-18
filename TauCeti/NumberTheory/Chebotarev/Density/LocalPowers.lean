@@ -16,8 +16,8 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
-import TauCeti.NumberTheory.NumberField.ResidueDegree
 
 /-!
 # Local non-`p`-th power places via Chebotarev density
@@ -89,18 +89,6 @@ private theorem exists_isPrimitiveRoot_of_splits_X_pow_sub_one {M : Type*} [Fiel
   exact ⟨ζ, IsPrimitiveRoot.iff_orderOf.mpr
     (orderOf_eq_prime hζ_pow fun h ↦ hζ_ne (Finset.mem_singleton.mpr h))⟩
 
-omit [NumberField K] in
-/-- Restricting scalars of a Galois automorphism `τ : Gal(M/L)` to `Gal(M/K)` acts identically on
-ideals of `𝓞 M`. -/
-private theorem restrictScalars_smul_ideal {L M : Type*} [Field L] [Field M]
-    [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
-    (τ : M ≃ₐ[L] M) (I : Ideal (𝓞 M)) :
-    (τ.restrictScalars K : M ≃ₐ[K] M) • I = τ • I := by
-  ext y
-  simp only [Ideal.mem_pointwise_smul_iff_inv_smul_mem]
-  have hinv : ((τ.restrictScalars K)⁻¹ • y : 𝓞 M) = τ⁻¹ • y := Subtype.ext rfl
-  rw [hinv]
-
 /-- For a finite Galois extension `M / K`, a conjugacy class `[g]` in `Gal(M/K)`, and a finite set
 `T` of finite places of `K`, there exists a prime `w ∉ T` of prime absolute norm whose Frobenius
 class is `[g]`. -/
@@ -144,7 +132,7 @@ private theorem notMem_range_pow_adicCompletion_of_isArithFrobAt
   have : QL.asIdeal.LiesOver w.asIdeal :=
     ⟨by simpa only [QL, Ideal.under_under (A := 𝓞 K) (B := 𝓞 L) Qideal] using hQ_over.over⟩
   have hτ_stab : τ ∈ MulAction.stabilizer (M ≃ₐ[L] M) Q.asIdeal := by
-    rw [MulAction.mem_stabilizer_iff, ← restrictScalars_smul_ideal (K := K) τ Q.asIdeal]
+    rw [MulAction.mem_stabilizer_iff, ← AlgEquiv.restrictScalars_smul_ideal (R := K) τ Q.asIdeal]
     exact IsArithFrobAt.mem_stabilizer hg_frob
   let cL : QL.adicCompletion L :=
     algebraMap (w.adicCompletion K) (QL.adicCompletion L) (c : w.adicCompletion K)
