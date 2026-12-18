@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.End.DiagonalAction
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -34,6 +35,9 @@ characteristic (equivalently minimal) polynomial of the endomorphism splits over
   set `s` is an eigenvalue of the endomorphism lying in `s`.
 * `Module.End.isInternal_maxGenEigenspace`: over an algebraically closed field, the generalized
   eigenspaces form an internal direct sum.
+* `Module.End.finsum_finrank_maxGenEigenspace`: over an algebraically closed field, the algebraic
+  multiplicities of the eigenvalues of an endomorphism of a finite-dimensional space add up to the
+  dimension.
 * `Module.End.scalarOn`: when the generalized eigenspaces of `F` span, the endomorphism acting on
   the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with
   `Module.End.scalarOn_of_iSup_eq_top`, `Module.End.scalarOn_apply`, `Module.End.scalarOn_one`,
@@ -82,6 +86,16 @@ theorem isInternal_maxGenEigenspace [IsAlgClosed K] [FiniteDimensional K V] [Dec
     (F : End K V) : DirectSum.IsInternal fun μ ↦ F.maxGenEigenspace μ :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top F.independent_maxGenEigenspace
     (iSup_maxGenEigenspace_eq_top F)
+
+/-- **The algebraic multiplicities add up to the dimension.** For an endomorphism of a
+finite-dimensional vector space over an algebraically closed field, the dimensions of the
+generalized eigenspaces, nonzero for finitely many scalars, add up to the dimension of the
+space. -/
+theorem finsum_finrank_maxGenEigenspace [IsAlgClosed K] [FiniteDimensional K V] (F : End K V) :
+    ∑ᶠ μ, Module.finrank K (F.maxGenEigenspace μ) = Module.finrank K V := by
+  classical
+  exact TauCeti.finsum_finrank_eq_finrank_of_isInternal F.isInternal_maxGenEigenspace
+    (Submodule.finite_ne_bot_of_iSupIndep F.independent_maxGenEigenspace)
 
 open scoped Classical in
 /-- The endomorphism acting on the generalized `μ`-eigenspace of `F` by the scalar `s μ`, when the
