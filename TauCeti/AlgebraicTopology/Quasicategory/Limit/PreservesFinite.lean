@@ -10,9 +10,8 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
 public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 public import TauCeti.AlgebraicTopology.Quasicategory.VertexContraction
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
 public import TauCeti.AlgebraicTopology.SimplicialSet.FiniteInduction
-import Mathlib.AlgebraicTopology.SimplicialSet.NonDegenerateSimplices
 
 /-!
 # Preservation of finite limits and finite colimits in quasicategories
@@ -33,7 +32,7 @@ vertices and pullback squares (`SSet.preservesFiniteLimits_iff_of_exists_isLimit
 The criterion uses three classes of indexing shapes.
 * Empty diagrams reduce to initial vertices (`SSet.coslice.isColimit_iff_isInitialVertex_π`).
 * Standard simplices `Δ[n]` are handled unconditionally: the inclusion of the last vertex into
-  `Δ[n]` is right anodyne (`SSet.stdSimplex.rightAnodyneExtensions_const_last`), so restriction of
+  `Δ[n]` is right anodyne (`SSet.rightAnodyneExtensions_const_last`), so restriction of
   cocones to `Δ[0]` is a trivial fibration, reducing colimits of `Δ[n]`-diagrams to equivalences in
   a coslice under a vertex, which every map of quasicategories preserves
   (`SSet.coslice.isColimit_map_stdSimplex`).
@@ -56,6 +55,10 @@ open CategoryTheory Limits MorphismProperty MonoidalCategory CartesianMonoidalCa
 namespace SSet
 
 variable {C D E : SSet.{u}}
+
+private lemma exists_vertex_of_iso {X : SSet.{u}} (p : X ⟶ C) [IsIso p] (x : C _⦋0⦌) :
+    ∃ c : X _⦋0⦌, p.app _ c = x :=
+  ⟨(inv p).app _ x, ConcreteCategory.congr_hom (congr_app (IsIso.inv_hom_id p) _) x⟩
 
 /-! ### Preservation of finite limits and colimits -/
 
@@ -104,16 +107,13 @@ lemma isTerminalVertex_map (F : C ⟶ D) [PreservesFiniteLimits F] {x : C _⦋0�
   have : K.Finite := finite_of_mono (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι
   let p : K ⟶ C := (isInitialOfNotNonempty hK).to C
   have := slice.isIso_π p hK
-  let c : (slice p) _⦋0⦌ := (asIso (slice.π p)).inv.app _ x
-  have hcx : (slice.π p).app _ c = x := ConcreteCategory.congr_hom
-    (congr_app (asIso (slice.π p)).inv_hom_id _) x
+  obtain ⟨c, hcx⟩ := exists_vertex_of_iso (slice.π p) x
   have hc := isLimit_map (F := F) (Category.id_comp _)
     ((slice.isLimit_iff_isTerminalVertex_π p hK c).2 (hcx.symm ▸ hx))
   rw [slice.isLimit_iff_isTerminalVertex_π _ hK] at hc
   have hπ : (slice.π (p ≫ F)).app _ ((slice.map (𝟙 K) F (Category.id_comp _)).app _ c) =
       F.app _ x := by
-    rw [← ConcreteCategory.comp_apply, ← comp_app, slice.map_π, comp_app,
-      ConcreteCategory.comp_apply, hcx]
+    rw [slice.map_π_apply, hcx]
   rwa [hπ] at hc
 
 /-- A map preserving finite limits sends pullback squares to pullback squares. -/
@@ -162,16 +162,13 @@ lemma isInitialVertex_map (F : C ⟶ D) [PreservesFiniteColimits F] {x : C _⦋0
   have : K.Finite := finite_of_mono (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι
   let p : K ⟶ C := (isInitialOfNotNonempty hK).to C
   have := coslice.isIso_π p hK
-  let c : (coslice p) _⦋0⦌ := (asIso (coslice.π p)).inv.app _ x
-  have hcx : (coslice.π p).app _ c = x := ConcreteCategory.congr_hom
-    (congr_app (asIso (coslice.π p)).inv_hom_id _) x
+  obtain ⟨c, hcx⟩ := exists_vertex_of_iso (coslice.π p) x
   have hc := isColimit_map (F := F) (Category.id_comp _)
     ((coslice.isColimit_iff_isInitialVertex_π p hK c).2 (hcx.symm ▸ hx))
   rw [coslice.isColimit_iff_isInitialVertex_π _ hK] at hc
   have hπ : (coslice.π (p ≫ F)).app _ ((coslice.map (𝟙 K) F (Category.id_comp _)).app _ c) =
       F.app _ x := by
-    rw [← ConcreteCategory.comp_apply, ← comp_app, coslice.map_π, comp_app,
-      ConcreteCategory.comp_apply, hcx]
+    rw [coslice.map_π_apply, hcx]
   rwa [hπ] at hc
 
 /-- A map preserving finite colimits sends pushout squares to pushout squares. -/
@@ -195,13 +192,11 @@ theorem preservesFiniteLimits_op_iff (F : C ⟶ D) :
   constructor
   · intro _
     refine ⟨fun K _ p q h c hc ↦ ?_⟩
-    have : K.op.Finite := ⟨Finite.of_equiv K.N N.opEquiv.symm.toEquiv⟩
     rw [coslice.isColimit_map_iff_isLimit_op (𝟙 K) F h (opFunctor.map_id K) rfl c]
     exact PreservesFiniteLimits.isLimit_map (F := opFunctor.map F) _
       ((coslice.isColimit_iff_isLimit_op (p := p) c).1 hc)
   · intro _
     refine ⟨fun K _ p q h c hc ↦ ?_⟩
-    have : K.op.Finite := ⟨Finite.of_equiv K.N N.opEquiv.symm.toEquiv⟩
     let eK : K.op.op ≅ K := opFunctorCompOpFunctorIso.app K
     let p₀ : K.op ⟶ C := opFunctor.preimage (eK.hom ≫ p)
     have hp₀ : eK.hom ≫ p ≫ 𝟙 C.op = opFunctor.map p₀ := by
@@ -267,7 +262,7 @@ lemma isColimit_map_stdSimplex [C.Quasicategory] [D.Quasicategory] (F : C ⟶ D)
     {p : Δ[n] ⟶ C} {q : Δ[n] ⟶ D} (h : 𝟙 Δ[n] ≫ p ≫ F = q) {c : (coslice p) _⦋0⦌}
     (hc : IsColimit p c) : IsColimit q ((map (𝟙 Δ[n]) F h).app _ c) := by
   let i : (Δ[0] : SSet.{u}) ⟶ Δ[n] := const (stdSimplex.obj₀Equiv.symm (Fin.last n))
-  have hi : rightAnodyneExtensions i := stdSimplex.rightAnodyneExtensions_const_last n
+  have hi : rightAnodyneExtensions i := rightAnodyneExtensions_const_last n
   have hrlpC : (monomorphisms SSet.{u}).rlp (map (p := p) (q := i ≫ p) i (𝟙 C) (by simp)) :=
     rlp_map_of_rightAnodyneExtensions p hi
   have hrlpD : (monomorphisms SSet.{u}).rlp (map (p := q) (q := i ≫ q) i (𝟙 D) (by simp)) :=
@@ -417,8 +412,7 @@ theorem preservesFiniteColimits_iff_of_exists_isColimit [Quasicategory C] [Quasi
     obtain rfl : q = p ≫ F := by simpa using h.symm
     rw [coslice.isColimit_iff_isInitialVertex_π p hK] at hc
     rw [coslice.isColimit_iff_isInitialVertex_π (p ≫ F) hK,
-      ← ConcreteCategory.comp_apply, ← comp_app, coslice.map_π, comp_app,
-      ConcreteCategory.comp_apply]
+      coslice.map_π_apply]
     exact hinit _ hc
   exact ⟨fun K _ p _ h _ hc ↦ Finite.induction_of_isPushout (P := MapsColimitsOfShape F)
     hempty (mapsColimitsOfShape_of_isPushout F hcolim hpush)
@@ -492,6 +486,8 @@ private lemma isPushoutSquare_map_op_of_isPullbackSquare_map (F : C ⟶ D)
   convert hback using 1
   dsimp only [c₂, c₁]
   simp only [← ConcreteCategory.comp_apply, ← comp_app, slice.map_comp]
+  -- Both vertices apply a composite slice map to the same cone. Its indexing map
+  -- and ambient map determine it since the commuting triangles are propositions.
   congr 3
   simp only [Category.id_comp, Iso.hom_inv_id, Category.assoc, hnatF]
 
@@ -508,7 +504,6 @@ theorem preservesFiniteLimits_iff_of_exists_isLimit [Quasicategory C] [Quasicate
   rw [← preservesFiniteColimits_op_iff]
   have hcolim_op : ∀ (K : SSet.{u}) [K.Finite] (p : K ⟶ C.op), ∃ c, coslice.IsColimit p c := by
     intro K _ p
-    have : K.op.Finite := ⟨Finite.of_equiv K.N N.opEquiv.symm.toEquiv⟩
     let φC : C.op.op ≅ C := opFunctorCompOpFunctorIso.{u}.app C
     obtain ⟨c, hc⟩ := hlim K.op (opFunctor.{u}.map p ≫ φC.hom)
     have hc' : slice.IsLimit (opFunctor.{u}.map p)

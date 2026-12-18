@@ -31,9 +31,6 @@ against the pushout-product of `i` with `Λ[1, k] ⟶ Δ[1]`, the inclusion of
 in Tau Ceti), following the proof by Joël Riou and Jack McKoen in Mathlib that it is anodyne
 (`SSet.anodyneExtensions_pushoutObjObjι`).
 
-The last vertex of a standard simplex is right anodyne
-(`SSet.stdSimplex.rightAnodyneExtensions_const_last`).
-
 Consequently, a monomorphism `i : A ⟶ B` is right anodyne as soon as there is a homotopy from the
 identity of `B` to a map into `A` which preserves `A` throughout
 (`SSet.rightAnodyneExtensions.of_homotopy`): lifting such a homotopy backwards along a right
@@ -223,25 +220,5 @@ lemma rightAnodyneExtensions.of_homotopy {A B : SSet.{u}} {i : A ⟶ B} [Mono i]
   refine ⟨⟨ι₀ ≫ L, ?_, ?_⟩⟩
   · rw [← ι₀_comp_assoc, hL, reassoc_of% hk₀]
   · rw [Category.assoc, hLp, reassoc_of% h₀]
-
-namespace stdSimplex
-
-/-- The inclusion of the last vertex `Δ[0] ⟶ Δ[n]` is a right anodyne extension since
-`contractionLast` preserves this vertex throughout. -/
-lemma rightAnodyneExtensions_const_last (n : ℕ) :
-    rightAnodyneExtensions
-      (SSet.const (obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) := by
-  let i : (Δ[0] : SSet.{u}) ⟶ Δ[n] := SSet.const (obj₀Equiv.symm (Fin.last n))
-  have : Mono i := mono_of_mono_fac (stdSimplex.isTerminalObj₀.hom_ext
-    (i ≫ stdSimplex.isTerminalObj₀.from Δ[n]) (𝟙 Δ[0]))
-  refine rightAnodyneExtensions.of_homotopy (contractionLast n).h (contractionLast n).h₀
-    (stdSimplex.isTerminalObj₀.from Δ[n]) ?_ (fst Δ[0] Δ[1]) ?_
-  · rw [comp_const]
-    exact (contractionLast n).h₁
-  · have h : i ▷ Δ[1] = lift (SSet.const (obj₀Equiv.symm (Fin.last n))) (snd Δ[0] Δ[1]) := by
-      ext : 1 <;> simp [i, comp_const]
-    rw [h, lift_const_last_contractionLast_h, comp_const]
-
-end stdSimplex
 
 end SSet

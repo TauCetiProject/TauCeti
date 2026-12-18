@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
 public import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import Mathlib.AlgebraicTopology.SimplicialSet.NonDegenerateSimplices
 import Mathlib.Data.Fintype.Option
 
 /-!
@@ -26,6 +27,9 @@ public section
 open CategoryTheory Limits Simplicial
 
 universe u
+
+instance (K : SSet.{u}) [K.Finite] : K.op.Finite :=
+  ⟨Finite.of_equiv K.N SSet.N.opEquiv.symm.toEquiv⟩
 
 namespace SSet.Finite
 
