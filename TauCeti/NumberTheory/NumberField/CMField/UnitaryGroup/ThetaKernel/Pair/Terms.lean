@@ -9,7 +9,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.Data.Matrix.Countable
 public import TauCeti.NumberTheory.NumberField.Countable
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RationalInvariance
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Rational
 
 /-!
@@ -30,7 +33,9 @@ the theta value of the matrix slice (`TauCeti.IsotropicSplitting.homSlice`) at `
 `∫ ∑_ξ |θ_ξ(f; g, h) y(h)| dν(h) < ∞`; then the integral of the kernel against `y` is the sum of
 the integrals of the terms. Rational points `γ ∈ U(J_T)(E)` of the target group permute the
 terms: `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)`, by the Levi law of the matrix slices at `m(1, 1)`
-(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi`).
+(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi`). Moving `h` to such a rational
+translate where `ω_{a,b}(g, γh)` is bounded by a power of `ht_T(h)`, Wiener's bound for the
+slices gives `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h) ^ B`.
 
 ## Main definitions
 
@@ -44,11 +49,13 @@ terms: `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)`, by the Levi law of the matrix sl
   `∫ θ(ω_{a,b}(g, h) f) y(h) dν(h) = ∑_ξ ∫ θ_ξ(f; g, h) y(h) dν(h)` for data with integrable terms.
 * `TauCeti.IsotropicSplitting.thetaTerm_mul_rationalEmbedding_mul`:
   `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)` for `γ ∈ U(J_T)(E)`.
+* `TauCeti.IsotropicSplitting.exists_tsum_enorm_thetaTerm_le`:
+  `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h) ^ B` for fixed `g`.
 
 ## Attribution
 
 Ported from `New.Space.Splitting.thetaTerm`, `New.Space.Splitting.HasIntegrableTerms` and
-`New.Space.Splitting.thetaTerm_ratEmbed_mul` in
+`New.Space.Splitting.thetaTerm_ratEmbed_mul` and `New.Space.Splitting.exists_tsum_thetaTerm_le` in
 `src/Lib/Weil/DualPair/ThetaIntegrals.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
 from https://github.com/lsernau/grh-lean). There `θ` and `θ₀` are the theta functionals and the
@@ -221,6 +228,68 @@ theorem thetaTerm_mul_rationalEmbedding_mul (γ : unitaryGroupOf T.gram)
     ← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply]
   simp only [← Matrix.mul_assoc, ← Units.val_mul, _root_.mul_inv_rev, inv_inv, mul_assoc,
     mul_inv_cancel_left, inv_mul_cancel, mul_one]
+
+include hθ hθ₀ in
+/-- **The terms have moderate growth in the target variable**: for each `g ∈ G(s)` there are
+`C ≥ 0` and `B` with `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h) ^ B` for all data `f` and all
+`h ∈ G(s′)`, the sum running over the rational `n′ × p` matrices `ξ`. Here `E` contains primitive
+fourth and seventh roots of unity, `θ` is invariant under the rational vectors of `Hom(V, T)`, `θ₀`
+is a theta functional of `Hom(V₀, T)` for a finite right-invariant measure on its core quotient,
+and the slices are taken against a right-invariant measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. -/
+theorem exists_tsum_enorm_thetaTerm_le (g : adelicUnitaryGroup E s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ B : ℕ, ∀ (f : W.spaceOfData (pairSigns s' s))
+      (h : adelicUnitaryGroup E s'), ∑' ξ : Matrix n' p E,
+        ‖D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h‖ₑ ≤
+          ENNReal.ofReal (C * ‖f‖ * T.height h ^ B) := by
+  -- A rational translate `δ h` where `ω_{a,b}(g, δ h)` is bounded by a power of `ht_T(h)`, and
+  -- Wiener's bound for the slices of the induced splitting.
+  obtain ⟨A, hA⟩ :=
+    (T.eventually_exists_norm_le_two_pow_mul_height_pow (W.pairWeilRep s s' a b h₄ h₇) g).exists
+  obtain ⟨M, hM⟩ :=
+    ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).exists_tsum_enorm_rationalVectors_le W h₄ h₇
+  refine ⟨‖θ₀‖ * M * 2 ^ A, by positivity, A, fun f h ↦ ?_⟩
+  obtain ⟨γ, hγ, hδ⟩ := hA h
+  rw [FramedHermitianSpace.rationalPoints_def] at hγ
+  obtain ⟨δ, rfl⟩ := MonoidHom.mem_range.1 hγ
+  set F := W.pairWeilRep s s' a b h₄ h₇ (g, T.rationalEmbedding δ * h) f
+  set v : Matrix n' p E → n' × p → E :=
+    fun ξ ↦ vec (((δ : GL n' E) : Matrix n' n' E) * ξ)ᵀ
+  have hv : Function.Injective v :=
+    vec_bijective.injective.comp ((transposeAddEquiv n' p E).injective.comp
+      (Matrix.mul_right_injective_of_invertible _))
+  have hF : ‖F‖ₑ ≤ ENNReal.ofReal (2 ^ A * T.height h ^ A) * ‖f‖ₑ := by
+    have h_op := ((W.pairWeilRep s s' a b h₄ h₇).toContRepresentation
+      (g, T.rationalEmbedding δ * h)).le_opENorm f
+    rw [ContinuousRep.toContRepresentation_apply] at h_op
+    refine h_op.trans ?_
+    gcongr
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hδ
+  -- `δ` permutes the terms, and each term is `θ₀` of a slice of `F` at a rational vector.
+  calc ∑' ξ : Matrix n' p E, ‖D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h‖ₑ
+      = ∑' ξ : Matrix n' p E, ‖θ₀ ((D.homSource T).slice W μ θ θ₀
+          ((FramedHermitianSpace.standard E (n' × p)).rationalVectors (v ξ)) F)‖ₑ := by
+        refine tsum_congr fun ξ ↦ ?_
+        rw [← D.thetaTerm_mul_rationalEmbedding_mul T W μ a b h₄ h₇ hθ hθ₀ δ, thetaTerm_def,
+          homSlice_inv_frame_mul_map]
+    _ ≤ ∑' ξ : Matrix n' p E, ‖θ₀‖ₑ * ‖(D.homSource T).slice W μ θ θ₀
+          ((FramedHermitianSpace.standard E (n' × p)).rationalVectors (v ξ)) F‖ₑ :=
+        tsum_le_tsum fun _ ↦ θ₀.le_opENorm _
+    _ ≤ ‖θ₀‖ₑ * ∑' η : n' × p → E, ‖(D.homSource T).slice W μ θ θ₀
+          ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) F‖ₑ := by
+        rw [ENNReal.tsum_mul_left]
+        gcongr
+        exact tsum_comp_le_tsum_of_injective hv fun η ↦ ‖(D.homSource T).slice W μ θ θ₀
+          ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) F‖ₑ
+    _ ≤ ‖θ₀‖ₑ * (M * (ENNReal.ofReal (2 ^ A * T.height h ^ A) * ‖f‖ₑ)) := by
+        grw [hM F, hF]
+    _ = ENNReal.ofReal (‖θ₀‖ * M * 2 ^ A * ‖f‖ * T.height h ^ A) := by
+        have hh := (T.height_pos h).le
+        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul,
+          ← ENNReal.ofReal_mul, ← ENNReal.ofReal_mul]
+        · congr 1
+          ring
+        all_goals positivity
 
 end Invariance
 
