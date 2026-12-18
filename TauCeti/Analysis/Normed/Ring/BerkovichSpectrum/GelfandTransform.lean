@@ -24,8 +24,9 @@ transform of `a` is the spectral seminorm of `a` (`TauCeti.Spectrum.norm_gelfand
 its kernel consists of the elements of spectral seminorm zero, and it is an isometry exactly when
 the norm of `A` is power-multiplicative (`TauCeti.Spectrum.isometry_gelfandTransform_iff`): the
 two definitions of a *uniform* Banach ring, by an isometric Gelfand transform and by a
-power-multiplicative norm, agree. For such a nonzero ring the norm of every element
-is attained at a point of the spectrum (`TauCeti.Spectrum.exists_apply_eq_norm_of_isPowMul`).
+power-multiplicative norm, agree. For such a ring with nonempty spectrum (equivalently
+`‖1‖ ≠ 0`, by `TauCeti.Spectrum.nonempty_iff_norm_one_ne_zero`) the norm of every element is
+attained at a point of the spectrum (`TauCeti.Spectrum.exists_apply_eq_norm_of_isPowMul`).
 
 The coordinate projections of a bounded product of rings with multiplicative norm and `‖1‖ = 1`,
 followed by the norm, are points of its spectrum (`TauCeti.Spectrum.lpEval`). The coordinate point
