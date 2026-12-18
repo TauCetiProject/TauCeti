@@ -237,7 +237,8 @@ private theorem IsSuperharmonicOn.exists_mem_ball_ne_top (hs : IsSuperharmonicOn
   linarith
 
 /-- **Local integrability.** A superharmonic function on an open set has locally integrable real
-part there. -/
+part there. See Demailly, *Complex Analytic and Differential Geometry*, Chapter I, Theorem 4.17,
+for subharmonic functions. -/
 theorem IsSuperharmonicOn.locallyIntegrableOn (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω) :
     LocallyIntegrableOn (fun y ↦ (s y).toReal) Ω μ := fun x hx ↦ by
   obtain ⟨z, ρ, hρ, hsub, hz, hxz⟩ := hs.exists_mem_ball_ne_top hΩ hx
