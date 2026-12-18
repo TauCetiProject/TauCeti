@@ -308,16 +308,7 @@ theorem mulPairing_oneEquiv (t : DiagonalTensorPower G M h) (y : M) :
 /-- **Appending a factor is equivariant** for the diagonal actions. -/
 theorem smul_snocPairing (g : G) (t : DiagonalTensorPower G M h) (y : M) :
     snocPairing G M h (g • t) (g • y) = g • snocPairing G M h t y := by
-  -- both sides are additive in `t`, so it suffices to compare them on pure tensors
-  have hmaps : ((snocPairing G M h).flip (g • y)).comp (DistribSMul.toAddMonoidHom _ g) =
-      (DistribSMul.toAddMonoidHom _ g).comp ((snocPairing G M h).flip y) := by
-    refine addMonoidHom_ext fun x ↦ ?_
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.flip_apply,
-      DistribSMul.toAddMonoidHom_apply, smul_tprod, snocPairing_tprod]
-    congr 1
-    ext i
-    induction i using Fin.lastCases <;> simp
-  exact DFunLike.congr_fun hmaps t
+  rw [← mulPairing_oneEquiv, oneEquiv_smul, smul_mulPairing, mulPairing_oneEquiv]
 
 variable (G M) in
 /-- **The tensor product of two factors**, `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
