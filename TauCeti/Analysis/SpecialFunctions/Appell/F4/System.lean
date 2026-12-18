@@ -34,6 +34,12 @@ B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 `DLMFMathlib/Analysis/Complex/BivariateDerivatives.lean`, are applied to the coefficient
 recurrence `Complex.appellF4Coeff_recurrence_left`.
 
+The system and the route of its proof (the coefficient recurrence of `F₄` fed into Euler
+operators on double power series) are adapted from B. Braams, `lean-DLMF`,
+`DLMF/GeneralizedHypergeometric/Appell/Series.lean` (`DLMF.Hypergeometric.appellF4_pde`, with the
+recurrence `DLMF.Hypergeometric.appellF4Coeff_recurrence_left`), where they are stated for the
+classical `F₄` with both lower parameters regular.
+
 ## Main results
 
 * `Complex.regularizedAppellF4_pde_fst`, `Complex.regularizedAppellF4_pde_snd`: the system of
