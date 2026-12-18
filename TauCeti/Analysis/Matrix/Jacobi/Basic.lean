@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
@@ -463,12 +465,6 @@ private theorem mulVec_jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b : Fin
   simpa only [jacobiEigenvectorBasis, OrthonormalBasis.reindex_apply, finCongr_symm,
     finCongr_apply, jacobiEigenvalues, RCLike.ofReal_real_eq_id, id_eq] using h
 
-private theorem mulVec_pow_jacobiEigenvectorBasis (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
-    (k : Fin (n + 1)) (r : ℕ) :
-    (symmJacobi a b ^ r) *ᵥ ⇑(jacobiEigenvectorBasis a b k) =
-      jacobiEigenvalues a b k ^ r • ⇑(jacobiEigenvectorBasis a b k) := by
-  exact Matrix.pow_mulVec_eq_pow_smul (mulVec_jacobiEigenvectorBasis a b k) r
-
 /-- Each ordered Jacobi eigenvalue has a unit eigenvector. -/
 theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) (k : Fin (n + 1)) :
@@ -519,27 +515,10 @@ theorem jacobiEigenvalues_eq_of_charpoly_eq {a : Fin (n + 1) → ℝ} {b : Fin n
 /-- Scaling a Jacobi matrix by a nonnegative scalar `s` scales its ordered eigenvalues by `s`. -/
 theorem jacobiEigenvalues_smul {s : ℝ} (hs : 0 ≤ s) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     jacobiEigenvalues (s • a) (s • b) = s • jacobiEigenvalues a b := by
-  let hJ := isHermitian_symmJacobi a b
   have hchar : (symmJacobi (s • a) (s • b)).charpoly =
       ∏ k, (Polynomial.X - Polynomial.C (s * jacobiEigenvalues a b k)) := by
     rw [symmJacobi_smul]
-    have hdiag : s • symmJacobi a b =
-        (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
-          diagonal (s • hJ.eigenvalues) *
-          star (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
-      conv_lhs => rw [hJ.spectral_theorem, Unitary.conjStarAlgAut_apply]
-      simp only [RCLike.ofReal_real_eq_id, Function.id_comp]
-      rw [← smul_mul_assoc, ← mul_smul_comm]
-      congr 2
-      ext i j
-      simp
-    rw [hdiag, Matrix.charpoly_mul_comm, ← mul_assoc, Unitary.coe_star_mul_self, one_mul,
-      Matrix.charpoly_diagonal]
-    let e : Fin (n + 1) ≃ Fin (n + 1) :=
-      (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin (n + 1))))).symm.trans
-        (finCongr (Fintype.card_fin (n + 1)))
-    refine Fintype.prod_equiv e _ _ fun i => ?_
-    simp [Matrix.IsHermitian.eigenvalues, jacobiEigenvalues, e]
+    exact Matrix.charpoly_smul_eq_prod_X_sub_C (charpoly_symmJacobi a b) s
   ext k
   simpa [Pi.smul_apply, smul_eq_mul] using
     congrFun (jacobiEigenvalues_eq_of_charpoly_eq
@@ -584,29 +563,8 @@ private theorem aeval_symmJacobi_zero_zero (a : Fin (n + 1) → ℝ) (b : Fin n 
 eigenvalues. On the nonvanishing-subdiagonal locus it equals `(v k 0) ^ 2` for every unit
 eigenvector `v k` of the `k`-th eigenvalue. -/
 def jacobiSpectralWeight (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin (n + 1)) : ℝ :=
-  let J := symmJacobi a b
-  let lam := jacobiEigenvalues a b
-  ((((List.finRange (n + 1)).filter (· ≠ k)).map
-      fun j => J - lam j • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
-    ∏ j ∈ Finset.univ.erase k, (lam k - lam j)
-
-/-- The unconditional Lagrange interpolation ratio defining `jacobiSpectralWeight`. -/
-private theorem jacobiSpectralWeight_apply_aux (a : Fin (n + 1) → ℝ)
-    (b : Fin n → ℝ) (k : Fin (n + 1)) :
-    jacobiSpectralWeight a b k =
-      ((((List.finRange (n + 1)).filter (· ≠ k)).map
-          fun j => symmJacobi a b - jacobiEigenvalues a b j •
-            (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
-        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := rfl
-
-theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
-    (k : Fin (n + 1)) :
-    jacobiSpectralWeight a b k =
-      ((((List.finRange (n + 1)).filter (· ≠ k)).map
-          fun j => symmJacobi a b - jacobiEigenvalues a b j •
-            (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
-        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) :=
-  jacobiSpectralWeight_apply_aux a b k
+  (Polynomial.aeval (symmJacobi a b)
+    (Lagrange.basis Finset.univ (jacobiEigenvalues a b) k)) 0 0
 
 private theorem list_prod_sub_smul_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
@@ -639,27 +597,50 @@ theorem jacobiSpectralWeight_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → �
         (∏ j ∈ Finset.univ.erase k,
           (Polynomial.X - Polynomial.C (jacobiEigenvalues a b j)))) 0 0 /
         ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := by
-  simp only [jacobiSpectralWeight, list_prod_sub_smul_eq_aeval]
+  let lam := jacobiEigenvalues a b
+  let s := Finset.univ.erase k
+  have hk : k ∈ Finset.univ := Finset.mem_univ k
+  have hweight : Lagrange.nodalWeight Finset.univ lam k =
+      (∏ j ∈ s, (lam k - lam j))⁻¹ := by
+    rw [Lagrange.nodalWeight, Finset.prod_inv_distrib]
+  have hbasis : Lagrange.basis Finset.univ lam k =
+      Polynomial.C ((∏ j ∈ s, (lam k - lam j))⁻¹) *
+        ∏ j ∈ s, (Polynomial.X - Polynomial.C (lam j)) := by
+    rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div hk, hweight,
+      ← Lagrange.nodal_erase_eq_nodal_div hk, Lagrange.nodal_eq]
+  rw [jacobiSpectralWeight, hbasis]
+  simp [lam, s, Algebra.algebraMap_eq_smul_one, Matrix.smul_apply, div_eq_mul_inv, mul_comm]
+
+/-- The spectral weight as its unconditional matrix-product ratio. -/
+theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+    (k : Fin (n + 1)) :
+    jacobiSpectralWeight a b k =
+      ((((List.finRange (n + 1)).filter (· ≠ k)).map
+          fun j => symmJacobi a b - jacobiEigenvalues a b j •
+            (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
+        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := by
+  rw [jacobiSpectralWeight_eq_aeval, ← list_prod_sub_smul_eq_aeval]
 
 private theorem jacobiSpectralWeight_eq_sq_basis {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ}
     (hb : ∀ j, b j ≠ 0) (k : Fin (n + 1)) :
     jacobiSpectralWeight a b k = (jacobiEigenvectorBasis a b k 0) ^ 2 := by
   let lam := jacobiEigenvalues a b
   have hstrict : StrictAnti lam := strictAnti_jacobiEigenvalues hb
-  have hden : ∏ j ∈ Finset.univ.erase k, (lam k - lam j) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun j hj =>
-      sub_ne_zero.mpr (hstrict.injective.ne (Finset.ne_of_mem_erase hj).symm)
-  unfold jacobiSpectralWeight
-  dsimp only
-  rw [list_prod_sub_smul_eq_aeval, aeval_symmJacobi_zero_zero, Finset.sum_eq_single k]
-  · simp [Polynomial.eval_prod, lam, mul_div_cancel_right₀ _ hden]
+  have hInjective : Set.InjOn lam (↑(Finset.univ : Finset (Fin (n + 1)))) :=
+    fun i _ j _ hij => hstrict.injective hij
+  rw [jacobiSpectralWeight, aeval_symmJacobi_zero_zero, Finset.sum_eq_single k]
+  · change (jacobiEigenvectorBasis a b k).ofLp 0 ^ 2 *
+      (Lagrange.basis Finset.univ lam k).eval (lam k) =
+        (jacobiEigenvectorBasis a b k).ofLp 0 ^ 2
+    rw [Lagrange.eval_basis_self hInjective (Finset.mem_univ k)]
+    simp
   · intro m _ hmk
-    have hzero : (∏ j ∈ Finset.univ.erase k, (Polynomial.X - Polynomial.C (lam j))).eval
-        (lam m) = 0 := by
-      rw [Polynomial.eval_prod]
-      exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hmk, Finset.mem_univ m⟩) (by simp)
-    rw [hzero, mul_zero]
-  · intro h; exact absurd (Finset.mem_univ k) h
+    change (jacobiEigenvectorBasis a b m).ofLp 0 ^ 2 *
+      (Lagrange.basis Finset.univ lam k).eval (lam m) = 0
+    rw [Lagrange.eval_basis_of_ne hmk.symm (Finset.mem_univ m)]
+    simp
+  · intro h
+    exact (h (Finset.mem_univ k)).elim
 
 /-- On the nonvanishing-subdiagonal locus, `jacobiSpectralWeight a b k` equals `(v 0) ^ 2` for
 every unit eigenvector `v` of `symmJacobi a b` with eigenvalue `jacobiEigenvalues a b k`. -/
@@ -769,6 +750,16 @@ private theorem continuous_jacobiSpectralWeight_den (k : Fin (n + 1)) :
 theorem measurable_jacobiSpectralWeight :
     Measurable fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiSpectralWeight p.1 p.2 := by
   refine measurable_pi_iff.mpr fun k => ?_
+  have heq : (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
+      jacobiSpectralWeight p.1 p.2 k) =
+      fun p => ((((List.finRange (n + 1)).filter (· ≠ k)).map
+        fun j => symmJacobi p.1 p.2 - jacobiEigenvalues p.1 p.2 j •
+          (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
+        ∏ j ∈ Finset.univ.erase k,
+          (jacobiEigenvalues p.1 p.2 k - jacobiEigenvalues p.1 p.2 j) := by
+    funext p
+    exact jacobiSpectralWeight_apply p.1 p.2 k
+  rw [heq]
   exact (continuous_jacobiSpectralWeight_num k).measurable.div
     (continuous_jacobiSpectralWeight_den k).measurable
 
@@ -777,11 +768,21 @@ theorem continuousOn_jacobiSpectralWeight :
     ContinuousOn (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiSpectralWeight p.1 p.2)
       {p | ∀ j, p.2 j ≠ 0} := by
   refine continuousOn_pi.mpr fun k => ?_
-  refine (continuous_jacobiSpectralWeight_num k).continuousOn.div
-    (continuous_jacobiSpectralWeight_den k).continuousOn fun p hp => ?_
-  exact Finset.prod_ne_zero_iff.mpr fun j hj =>
-    sub_ne_zero.mpr ((strictAnti_jacobiEigenvalues hp).injective.ne
-      (Finset.ne_of_mem_erase hj).symm)
+  have heq : (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
+      jacobiSpectralWeight p.1 p.2 k) =
+      fun p => ((((List.finRange (n + 1)).filter (· ≠ k)).map
+        fun j => symmJacobi p.1 p.2 - jacobiEigenvalues p.1 p.2 j •
+          (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
+        ∏ j ∈ Finset.univ.erase k,
+          (jacobiEigenvalues p.1 p.2 k - jacobiEigenvalues p.1 p.2 j) := by
+    funext p
+    exact jacobiSpectralWeight_apply p.1 p.2 k
+  rw [heq]
+  exact (continuous_jacobiSpectralWeight_num k).continuousOn.div
+    (continuous_jacobiSpectralWeight_den k).continuousOn fun p hp =>
+      Finset.prod_ne_zero_iff.mpr fun j hj =>
+        sub_ne_zero.mpr ((strictAnti_jacobiEigenvalues hp).injective.ne
+          (Finset.ne_of_mem_erase hj).symm)
 
 /-! ### The Dumitriu–Edelman Vandermonde–weight identity -/
 
@@ -795,7 +796,8 @@ private theorem eigenvectorMatrix_transpose_mul_krylov (a : Fin (n + 1) → ℝ)
   rw [Matrix.mul_apply, Matrix.diagonal_mul, Matrix.vandermonde_apply]
   have hJm : ∀ r : ℕ, ∑ i, v k i * (symmJacobi a b ^ r) i 0 = lam k ^ r * v k 0 := by
     intro r
-    have hp := congrFun (mulVec_pow_jacobiEigenvectorBasis a b k r) 0
+    have hp := congrFun
+      (Matrix.pow_mulVec_eq_pow_smul (mulVec_jacobiEigenvectorBasis a b k) r) 0
     simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hp
     calc
       ∑ i, v k i * (symmJacobi a b ^ r) i 0 =

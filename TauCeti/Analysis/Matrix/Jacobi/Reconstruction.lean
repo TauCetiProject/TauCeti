@@ -142,7 +142,10 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
       rw [map_sub, diagMul_spectralVandermondeVec]
     have h0 : ⟪e k.succ, w k.succ - T (gramSchmidt ℝ w k.castSucc)⟫ = 0 := by
       rw [hdiff]
-      exact gramSchmidtNormed_ortho_span_Iio (𝕜 := ℝ) w k.succ hTrem
+      change ⟪gramSchmidtNormed ℝ w k.succ, _⟫ = 0
+      rw [gramSchmidtNormed, inner_smul_left,
+        Submodule.inner_left_of_mem_orthogonal hTrem
+          (gramSchmidt_mem_orthogonal_span_Iio w k.succ), mul_zero]
     linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (T (gramSchmidt ℝ w k.castSucc))]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
     exact InnerProductSpace.inner_gramSchmidtNormed_eq_norm (𝕜 := ℝ) w k.succ
@@ -197,8 +200,11 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
           have hsub : Set.Iic i'.succ ⊆ Set.Iio j := fun x hx => by
             simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, i'] at hx ⊢
             omega
-          exact gramSchmidtNormed_ortho_span_Iio ℝ (spectralVandermondeVec lam q) j
-            (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q i' hei))
+          change ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) j, _⟫ = 0
+          rw [gramSchmidtNormed, inner_smul_left,
+            Submodule.inner_left_of_mem_orthogonal
+              (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q i' hei))
+              (gramSchmidt_mem_orthogonal_span_Iio _ j), mul_zero]
         · rw [symmJacobi_apply_of_add_one_lt_left _ _ (by omega)]
           let j' : Fin n := ⟨j.val, by omega⟩
           have hj_eq : j = j'.castSucc := Fin.ext rfl
@@ -208,8 +214,11 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
           have hsub : Set.Iic j'.succ ⊆ Set.Iio i := fun x hx => by
             simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, j'] at hx ⊢
             omega
-          exact gramSchmidtNormed_ortho_span_Iio ℝ (spectralVandermondeVec lam q) i
-            (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q j' hej))
+          change ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) i, _⟫ = 0
+          rw [gramSchmidtNormed, inner_smul_left,
+            Submodule.inner_left_of_mem_orthogonal
+              (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q j' hej))
+              (gramSchmidt_mem_orthogonal_span_Iio _ i), mul_zero]
 
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
 `lam` and positive spectral weight vector `q` summing to `1` are realized by a Jacobi matrix with
@@ -265,10 +274,10 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     have hQvk : Q *ᵥ ⇑vk = Pi.single k 1 := by
-      ext r
-      have hr := congrFun (congrFun hQQT r) k
-      simpa [Q, vk, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply, Pi.single_apply,
-        eq_comm] using hr
+      change Q *ᵥ (Qᵀ).col k = Pi.single k 1
+      rw [← Matrix.col_mul_eq_mulVec_col, hQQT]
+      ext i
+      simp [Matrix.col_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]
     ext i
     simp [Q, vk, mulVec, dotProduct, Pi.single_apply, mul_comm]

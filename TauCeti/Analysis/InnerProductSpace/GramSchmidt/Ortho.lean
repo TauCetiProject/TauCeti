@@ -51,8 +51,6 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
 * `InnerProductSpace.gramSchmidt_eq_self_of_inner_eq_zero`,
   `InnerProductSpace.gramSchmidtNormed_eq_self_of_inner_eq_zero` — the process fixes an input
   (unit) vector orthogonal to all earlier inputs, so it fixes an orthonormal initial segment.
-* `InnerProductSpace.gramSchmidtNormed_ortho_span_Iio` — the normalized vector is orthogonal to the
-  span of earlier inputs.
 * `ContinuousWithinAt.gramSchmidt`, `ContinuousWithinAt.gramSchmidtNormed` — Gram-Schmidt applied to
   a family of vectors depending continuously on a parameter, up to the index, is continuous at
   every parameter where the relevant initial segment of the family is linearly independent, with
@@ -170,13 +168,6 @@ theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFinite
     congr 1
     exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
       rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
-
-/-- A normalized Gram–Schmidt vector is orthogonal to the span of earlier input vectors. -/
-theorem gramSchmidtNormed_ortho_span_Iio (𝕜 : Type*) [RCLike 𝕜] [InnerProductSpace 𝕜 E]
-    (w : ι → E) (i : ι) {u : E} (hu : u ∈ Submodule.span 𝕜 (w '' Set.Iio i)) :
-    ⟪gramSchmidtNormed 𝕜 w i, u⟫_𝕜 = 0 := by
-  rw [gramSchmidtNormed, inner_smul_left,
-    Submodule.inner_left_of_mem_orthogonal hu (gramSchmidt_mem_orthogonal_span_Iio w i), mul_zero]
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]

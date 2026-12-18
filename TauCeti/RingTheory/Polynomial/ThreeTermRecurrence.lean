@@ -330,18 +330,19 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- The truncated Jacobi (tridiagonal) matrix `J_n` with diagonal `b₀, …, b_{n-1}`, entries `a_i`
 at `(i, i + 1)` above the diagonal and `c_i` at `(i, i - 1)` below it (DLMF 18.2.18). -/
-noncomputable def jacobiMatrix (a b c : ℕ → R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+def jacobiMatrix {T : Type*} [Zero T] (a b c : ℕ → T) (n : ℕ) :
+    Matrix (Fin n) (Fin n) T :=
   Matrix.of fun i j ↦
     if (j : ℕ) = i then b i else if (j : ℕ) = i + 1 then a i else if (i : ℕ) = j + 1 then c i
     else 0
 
-variable (a b c : ℕ → R)
-
-theorem jacobiMatrix_apply {n : ℕ} (i j : Fin n) :
+theorem jacobiMatrix_apply {T : Type*} [Zero T] {n : ℕ} (a b c : ℕ → T) (i j : Fin n) :
     jacobiMatrix a b c n i j =
       if (j : ℕ) = i then b i else if (j : ℕ) = i + 1 then a i else if (i : ℕ) = j + 1 then c i
       else 0 :=
   (rfl)
+
+variable (a b c : ℕ → R)
 
 @[simp]
 theorem jacobiMatrix_apply_self {n : ℕ} (i : Fin n) : jacobiMatrix a b c n i i = b i := by

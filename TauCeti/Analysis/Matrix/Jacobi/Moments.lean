@@ -682,29 +682,6 @@ theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMom
   intro r
   exact differentiable_symmJacobi_pow_entry n (r.val + 1) 0 0
 
-private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
-    (b : Fin n → M) :
-    (∏ k : Fin (n + 1), (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
-      (∏ k : Fin n,
-        c * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
-      c ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
-  have hsplit : ∏ k : Fin n,
-      (c * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
-      c ^ n * (∏ k : Fin n, (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
-        ∏ k : Fin n, b k := by
-    simp_rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  rw [hsplit, Fin.prod_prefix_pow_succ b 2, Fin.prod_prefix_pow b 2]
-  calc (∏ j : Fin n, b j ^ (2 * (n - j.val))) *
-        (c ^ n * (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j)
-      = c ^ n * ((∏ j : Fin n, b j ^ (2 * (n - j.val))) *
-          (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j) := by ac_rfl
-    _ = c ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
-        congr 1
-        rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun j _ => ?_
-        rw [← pow_add, ← pow_succ]
-        congr 1; omega
-
 /-- The derivative matrix of the Jacobi moment map at `jacobiCoordEquiv n (a, b)` is lower
 triangular. -/
 theorem jacobiMomentMap_fderiv_isLowerTriangular (n : ℕ) (a : Fin (n + 1) → ℝ)
@@ -835,7 +812,7 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
       finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
   simp only [heven, hodd, hdiag_even, hdiag_odd]
-  exact prod_prefix_sq_mul n 2 b
+  exact Fin.prod_prefix_sq_mul n 2 b
 
 /-! ### Bijectivity of the spectral chart and injectivity of the spectral moment map -/
 

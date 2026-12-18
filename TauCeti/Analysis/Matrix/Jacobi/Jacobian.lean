@@ -31,6 +31,8 @@ restricted to `TauCeti.spectralDomain n`.
 ## Main results
 
 * `TauCeti.differentiable_spectralMomentMap`: global differentiability of the spectral moment map.
+* `TauCeti.fderiv_spectralMomentMap_lam_entry`,
+  `TauCeti.fderiv_spectralMomentMap_weight_entry`: entries of its derivative matrix.
 * `TauCeti.abs_det_fderiv_spectralMomentMap`:
   `|(fderiv ℝ (spectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`.
 * `TauCeti.lintegral_jacobi_eq_lintegral_spectral`: Lebesgue integral change-of-variables identity
@@ -217,11 +219,34 @@ theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
       ∑ j ∈ Finset.univ.erase j₀, q' j * lam j.val ^ (r.val + 1))
   rw [hd.deriv, mul_one]
 
+/-- The derivative-matrix entry of `spectralMomentMap` in an eigenvalue column. -/
+theorem fderiv_spectralMomentMap_lam_entry (n : ℕ) (lam : Fin (n + 1) → ℝ)
+    (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1))
+    (hc : c.val < n + 1) :
+    LinearMap.toMatrix' (fderiv ℝ (spectralMomentMap n)
+      (spectralCoordEquiv n (lam, q'))) r c =
+      dirichletChart (Fin.last n) q' ⟨c.val, hc⟩ * ((r.val + 1 : ℕ) : ℝ) *
+        lam ⟨c.val, hc⟩ ^ r.val := by
+  rw [toMatrix'_fderiv_apply
+    (differentiable_spectralMomentMap n (spectralCoordEquiv n (lam, q'))) r c]
+  exact deriv_spectralMomentMap_lam n lam q' r c hc
+
+/-- The derivative-matrix entry of `spectralMomentMap` in a weight column. -/
+theorem fderiv_spectralMomentMap_weight_entry (n : ℕ) (lam : Fin (n + 1) → ℝ)
+    (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1))
+    (hc : ¬c.val < n + 1) :
+    LinearMap.toMatrix' (fderiv ℝ (spectralMomentMap n)
+      (spectralCoordEquiv n (lam, q'))) r c =
+      lam ⟨c.val - (n + 1), by omega⟩ ^ (r.val + 1) - lam (Fin.last n) ^ (r.val + 1) := by
+  rw [toMatrix'_fderiv_apply
+    (differentiable_spectralMomentMap n (spectralCoordEquiv n (lam, q'))) r c]
+  exact deriv_spectralMomentMap_weight n lam q' r c hc
+
 /-- Splitting `Fin (2 * n + 2)` into jet pairs `(k, 1)` for `c < n + 1` and `(k, 0)` for
 `c ≥ n + 1`. -/
 private def splitHalfEquiv (n : ℕ) : Fin (2 * n + 2) ≃ (_ : Fin (n + 1)) × Fin 2 :=
-  (finCongr (show 2 * n + 2 = (n + 1) + (n + 1) by omega)).trans
-    ((finSumFinEquiv : Fin (n + 1) ⊕ Fin (n + 1) ≃ Fin ((n + 1) + (n + 1))).symm.trans
+  (finCongr (show 2 * n + 2 = 2 * (n + 1) by omega)).trans
+    ((finSumFinEquivTwoMul (n + 1)).symm.trans
       ((Equiv.sumComm _ _).trans
         ((sumEquivProdFinTwo _).trans (Equiv.sigmaEquivProd _ _).symm)))
 
@@ -229,16 +254,16 @@ private theorem splitHalfEquiv_apply (n : ℕ) (c : Fin (2 * n + 2)) :
     splitHalfEquiv n c =
       if h : c.val < n + 1 then ⟨⟨c.val, h⟩, (1 : Fin 2)⟩
       else ⟨⟨c.val - (n + 1), by omega⟩, (0 : Fin 2)⟩ := by
+  have hcCast : (finCongr (show 2 * n + 2 = 2 * (n + 1) by omega) c) =
+      (⟨c.val, by omega⟩ : Fin (2 * (n + 1))) := Fin.ext rfl
   by_cases h : c.val < n + 1
-  · have hc : (finCongr (show 2 * n + 2 = (n + 1) + (n + 1) by omega) c) =
-        Fin.castAdd (n + 1) ⟨c.val, h⟩ := Fin.ext rfl
-    rw [dite_eq_left h]
-    simp only [splitHalfEquiv, Equiv.trans_apply, hc, finSumFinEquiv_symm_apply_castAdd]
+  · rw [dite_eq_left h]
+    simp only [splitHalfEquiv, Equiv.trans_apply, hcCast]
+    rw [finSumFinEquivTwoMul_symm_apply_of_lt _ (by simpa using h)]
     simp
-  · have hc : (finCongr (show 2 * n + 2 = (n + 1) + (n + 1) by omega) c) =
-        Fin.natAdd (n + 1) ⟨c.val - (n + 1), by omega⟩ := Fin.ext (by simp; omega)
-    rw [dite_eq_right h]
-    simp only [splitHalfEquiv, Equiv.trans_apply, hc, finSumFinEquiv_symm_apply_natAdd]
+  · rw [dite_eq_right h]
+    simp only [splitHalfEquiv, Equiv.trans_apply, hcCast]
+    rw [finSumFinEquivTwoMul_symm_apply_of_le _ (Nat.le_of_not_gt h)]
     simp
 
 /-- Column permutation sending derivative columns `0, …, n` to jets `⟨k, 1⟩` and value columns
@@ -314,15 +339,13 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
     exact det_eq_of_forall_row_eq_smul_add_const (fun j => if j ∈ colRange then 1 else 0)
       (Fin.last _) (by simp [hlast]) (by intro i j; simp [B, colRange]; split_ifs <;> ring)
   let e : Fin (∑ _ : Fin (n + 1), (2 : ℕ)) ≃ Fin (2 * n + 2) := finCongr (by simp; omega)
-  let σ : Equiv.Perm (Fin (2 * n + 2)) := (confluentColEquiv n).trans e
   let w : Fin (2 * n + 2) → ℝ := fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1
   have hBfac : B =
-      (((Matrix.confluentVandermonde lam (fun _ => 2))ᵀ.submatrix e.symm e.symm).submatrix id σ) *
+      ((Matrix.confluentVandermonde lam (fun _ => 2))ᵀ).submatrix e.symm
+          (confluentColEquiv n) *
         Matrix.diagonal w := by
     ext m c
-    rw [Matrix.mul_diagonal, Matrix.submatrix_apply, Matrix.submatrix_apply, transpose_apply, id_eq]
-    have hσc : e.symm (σ c) = confluentColEquiv n c := by simp [σ]
-    rw [hσc]
+    rw [Matrix.mul_diagonal, Matrix.submatrix_apply, transpose_apply]
     have hem : (e.symm m).val = m.val := rfl
     by_cases h1 : c.val < n + 1
     · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
@@ -360,8 +383,6 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       (fun k _ => ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩,
         Fin.ext rfl⟩)
       (fun c hc => by dsimp only [w]; rw [dite_eq_left (Finset.mem_filter.mp hc).2])
-  have hsign : |((Equiv.Perm.sign σ : ℤ) : ℝ)| = 1 := by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
   have hcv : |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
       ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
     rw [Matrix.det_confluentVandermonde]
@@ -377,9 +398,9 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
   -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _
-  rw [← hAdet, ← hBdet, hBfac, Matrix.det_mul, Matrix.det_permute',
-    Matrix.det_submatrix_equiv_self, Matrix.det_transpose, Matrix.det_diagonal, hprodw, abs_mul,
-    abs_mul, hsign, one_mul, hcv, mul_comm]
+  rw [← hAdet, ← hBdet, hBfac, Matrix.det_mul, abs_mul,
+    Matrix.abs_det_submatrix_equiv_equiv, Matrix.det_transpose,
+    Matrix.det_diagonal, hprodw, hcv, mul_comm]
 
 /-! ### Change-of-variables measure theorem -/
 
