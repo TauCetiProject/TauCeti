@@ -14,7 +14,8 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.ModelPentagonCoefficients
 An F-symbol system equips its model category with a monoidal category structure.  The only
 coherence axiom not proved in
 `TauCeti.CategoryTheory.Monoidal.FSymbols.Tensor` is the pentagon.  On basis vectors, its short
-path is the sum of two inverse F-matrix coefficients and its long path is the sum of three.
+path is a sum over one fusion channel of products of two inverse F-matrix entries.
+The long path is a sum over t, a, b and c of products of three inverse F-matrix entries.
 Their equality is exactly `TauCeti.FSymbols.pentagon_inv`.
 
 ## Main result
