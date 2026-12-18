@@ -152,11 +152,7 @@ instance instActionCategorySliceBundleMap :
     exact ActionCategory.back_coe a₂
   act_unit q := Prod.ext rfl (by simp only [ActionCategory.id_hom, inv_one, mul_one])
   act_comp a b q _ hab := by
-    -- The label of a composite is the product of the labels, in the order of the action.
-    have hcomp : (a.comp b hab).hom.hom = b.hom.hom * a.hom.hom := by
-      rw [Quiver.Total.comp_def]
-      simp
-    simp only [hcomp, mul_inv_rev, mul_assoc]
+    simp only [ActionCategory.comp_hom_hom, mul_inv_rev, mul_assoc]
 
 /-- The arrow of `G ⋉ M` labelled `g` sends `(x, t)` to `(x, t g⁻¹)`. -/
 @[simp]
@@ -274,13 +270,7 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
   refine (hs.contMDiff_chartedSpaceComap_iff (I := J)).2 ⟨?_, ?_⟩
   · -- The division map is continuous, read through the fibre product.
     rw [funext hdiv]
-    refine e.symm.continuous.comp (Continuous.subtype_mk ?_ _)
-    have h₁ := continuous_fst.comp (continuous_subtypeVal (p := fun z : (X × G) × (X × G) ↦
-      sliceBundleMap σ z.1 = sliceBundleMap σ z.2))
-    have h₂ := continuous_snd.comp (continuous_subtypeVal (p := fun z : (X × G) × (X × G) ↦
-      sliceBundleMap σ z.1 = sliceBundleMap σ z.2))
-    exact (((continuous_snd.comp h₁).mul (continuous_snd.comp h₂).inv).prodMk
-      (continuous_fst.comp h₂)).prodMk (continuous_fst.comp h₁)
+    exact e.symm.continuous.comp (Continuous.subtype_mk (by fun_prop) _)
   · -- The source of the division map from `(x, t)` is `x`.
     refine (contMDiff_fst.comp hemb.fst).congr fun z ↦ ?_
     exact GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left z.property
