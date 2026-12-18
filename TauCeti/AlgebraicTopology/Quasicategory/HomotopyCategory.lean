@@ -195,7 +195,12 @@ open MonoidalCategory in
 /-- In the homotopy category, the image under a map `φ : X ⊗ Y ⟶ Z` of an edge `(a, b)` of a
 product is invertible as soon as the images of `(a, σ₀ y₀)` and `(σ₀ x₁, b)` are, where `y₀` is the
 source of `b` and `x₁` the target of `a`: the `2`-simplex `(σ₁ a, σ₀ b)` exhibits `(a, b)` as the
-composite of these two edges. -/
+composite of these two edges.
+
+The decomposition follows Mathlib's
+`SSet.Truncated.HomotopyCategory.BinaryProduct.inverse_map_mkHom_homMk_homMk` for `2`-truncated
+simplicial sets, which composes the same two edges through `SSet.Truncated.Edge.CompStruct.tensor`
+of `CompStruct.compId` and `CompStruct.idComp`. -/
 lemma isIso_homotopyCategoryHomMk_map_mk'_tensor {X Y Z : SSet.{u}} (φ : X ⊗ Y ⟶ Z)
     (a : X _⦋1⦌) (b : Y _⦋1⦌)
     (h₁ : IsIso (HomotopyCategory.homMk
@@ -203,26 +208,16 @@ lemma isIso_homotopyCategoryHomMk_map_mk'_tensor {X Y Z : SSet.{u}} (φ : X ⊗ 
     (h₂ : IsIso (HomotopyCategory.homMk
       ((Edge.mk' ((X.σ 0 (X.δ 0 a), b) : (X ⊗ Y) _⦋1⦌)).map φ))) :
     IsIso (HomotopyCategory.homMk ((Edge.mk' ((a, b) : (X ⊗ Y) _⦋1⦌)).map φ)) := by
-  -- The simplices of `X ⊗ Y` are pairs of simplices, so edges and `2`-simplices of the product
-  -- are formed componentwise.
-  let tensor {x₀ x₁ : X _⦋0⦌} {y₀ y₁ : Y _⦋0⦌} (e : Edge x₀ x₁) (e' : Edge y₀ y₁) :
-      Edge (X := X ⊗ Y) (x₀, y₀) (x₁, y₁) :=
-    Edge.mk (X := X ⊗ Y) (e.edge, e'.edge) (Prod.ext e.src_eq e'.src_eq)
-      (Prod.ext e.tgt_eq e'.tgt_eq)
-  let hX := CompStruct.compId (Edge.mk' a)
-  let hY := CompStruct.idComp (Edge.mk' b)
-  let h : CompStruct (tensor (Edge.mk' a) (.id _)) (tensor (.id _) (Edge.mk' b))
-      (tensor (Edge.mk' a) (Edge.mk' b)) :=
-    CompStruct.mk (X := X ⊗ Y) (hX.simplex, hY.simplex) (Prod.ext hX.d₂ hY.d₂)
-      (Prod.ext hX.d₀ hY.d₀) (Prod.ext hX.d₁ hY.d₁)
-  -- The edges `tensor e e'` have the underlying `1`-simplex `(e.edge, e'.edge)` by definition of
-  -- `Edge.mk`, so they agree with the edges of the statement.
-  have : IsIso (HomotopyCategory.homMk ((tensor (Edge.mk' a) (.id (Y.δ 1 b))).map φ)) :=
-    (isIso_homotopyCategoryHomMk_iff_of_edge_eq (by rfl)).1 h₁
-  have : IsIso (HomotopyCategory.homMk ((tensor (.id (X.δ 0 a)) (Edge.mk' b)).map φ)) :=
-    (isIso_homotopyCategoryHomMk_iff_of_edge_eq (by rfl)).1 h₂
+  have h := (CompStruct.compId (Edge.mk' a)).tensor (CompStruct.idComp (Edge.mk' b))
+  have : IsIso (HomotopyCategory.homMk (((Edge.mk' a).tensor (.id (Y.δ 1 b))).map φ)) :=
+    (isIso_homotopyCategoryHomMk_iff_of_edge_eq (by simp only [Edge.map_edge, Edge.tensor_edge,
+      Edge.mk'_edge, Edge.id_edge])).1 h₁
+  have : IsIso (HomotopyCategory.homMk (((Edge.id (X.δ 0 a)).tensor (Edge.mk' b)).map φ)) :=
+    (isIso_homotopyCategoryHomMk_iff_of_edge_eq (by simp only [Edge.map_edge, Edge.tensor_edge,
+      Edge.mk'_edge, Edge.id_edge])).1 h₂
   refine (isIso_homotopyCategoryHomMk_iff_of_edge_eq
-    (e' := (tensor (Edge.mk' a) (Edge.mk' b)).map φ) rfl).2 ?_
+    (e' := ((Edge.mk' a).tensor (Edge.mk' b)).map φ)
+    (by simp only [Edge.map_edge, Edge.tensor_edge, Edge.mk'_edge])).2 ?_
   rw [← HomotopyCategory.homMk_comp_homMk (h.map φ)]
   infer_instance
 

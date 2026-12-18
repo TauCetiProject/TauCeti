@@ -50,6 +50,8 @@ isomorphisms of functors `ho D ⥤ A` and reaches every functor `ho C ⥤ A` inv
 * `SSet.IsLocalization.of_isEquivalence`: transport localization along an equivalence edge.
 * `SSet.IsLocalization.iff_of_isEquivalence`: naturally equivalent maps localize together.
 * `SSet.IsLocalization.of_iso`: transport localization and its marked edges along isomorphisms.
+* `SSet.IsLocalization.of_iso_preimage`: the same, with the transported marked edges written as a
+  preimage under the inverse of the source isomorphism.
 * `SSet.IsLocalization.of_functorCategoryIso`: transport the functor-space universal property
   through compatible isomorphisms of the functor quasicategories.
 * `SSet.IsLocalization.comp_iff`: the property is invariant under categorical equivalences of
@@ -433,6 +435,18 @@ theorem of_iso {f : C ⟶ D} (hf : IsLocalization f W) {C' D' : SSet.{u}}
         simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply])
     rw [Set.forall_mem_image]
     exact forall₂_congr fun w _ ↦ key w
+
+/-- Localization is invariant under isomorphisms of the source and target, with the marked edges
+of the new source described as a preimage: if `g` is a localization of `C` at `W` and
+`i.inv ≫ g ≫ j.hom = f`, then `f` is a localization of `C'` at the edges that `i.inv` sends into
+`W`. -/
+theorem of_iso_preimage {g : C ⟶ D} (hg : IsLocalization g W) {C' D' : SSet.{u}}
+    (i : C ≅ C') (j : D ≅ D') {f : C' ⟶ D'} (hf : i.inv ≫ g ≫ j.hom = f) :
+    IsLocalization f (i.inv.app _ ⁻¹' W) := by
+  subst hf
+  rw [← Set.image_eq_preimage_of_inverse (Iso.hom_inv_id_app_apply i _)
+    (Iso.inv_hom_id_app_apply i _)]
+  exact hg.of_iso i j
 
 /-- **Invariance under categorical equivalences of the target**: for a categorical equivalence
 `g : D ⟶ D'` of quasicategories, `f ≫ g` is a localization of `C` at `W` exactly when `f` is. -/

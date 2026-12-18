@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Localization.Composition
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pi
 
 /-!
 # Products of localizations of simplicial sets
@@ -210,10 +211,9 @@ private lemma piMap_pempty {C D : PEmpty.{w + 1} → SSet.{u}} (W : ∀ i, Set (
       IsIso (HomotopyCategory.homMk (Edge.mk' w)) := by
     have hw : w = (∏ᶜ C).σ 0 ((∏ᶜ C).δ 1 w) :=
       yonedaEquiv.symm.injective (Pi.hom_ext _ _ fun i ↦ i.elim)
-    rw [Edge.isIso_homotopyCategoryHomMk_iff_of_edge_eq (e := Edge.mk' w)
-      (e' := Edge.id ((∏ᶜ C).δ 1 w)) (by rw [Edge.mk'_edge, Edge.id_edge]; exact hw),
-      HomotopyCategory.homMk_id]
-    infer_instance
+    refine (Edge.isIso_homotopyCategoryHomMk_iff_of_edge_eq ?_).1
+      (Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero (𝟙 _) ((∏ᶜ C).δ 1 w))
+    rw [Edge.map_edge, Edge.mk'_edge, Edge.mk'_edge, NatTrans.id_app, types_id_apply, ← hw]
   have : ∀ i, IsIso (f i) := fun i ↦ i.elim
   simpa using (isLocalization_id _ hW).of_iso (Iso.refl _) (asIso (Limits.Pi.map f))
 
@@ -225,15 +225,12 @@ private lemma piMap_of_equiv {α β : Type*} [Finite α] [Finite β] (e : α ≃
       {x | ∀ a, (Pi.π (C ∘ e) a).app _ x ∈ W (e a) ∪ Set.range ((C (e a)).σ 0)}) :
     IsLocalization (Limits.Pi.map f)
       {x | ∀ b, (Pi.π C b).app _ x ∈ W b ∪ Set.range ((C b).σ 0)} := by
-  have h' := h.of_iso (Pi.reindex e C) (Pi.reindex e D)
   have hmap : (Pi.reindex e C).inv ≫
       Limits.Pi.map (f := C ∘ e) (g := D ∘ e) (fun a ↦ f (e a)) ≫ (Pi.reindex e D).hom =
       Limits.Pi.map f := Pi.hom_ext _ _ fun b ↦ by
     obtain ⟨a, rfl⟩ := e.surjective b
     simp
-  rw [hmap, Set.image_eq_preimage_of_inverse (Iso.hom_inv_id_app_apply (Pi.reindex e C) _)
-    (Iso.inv_hom_id_app_apply (Pi.reindex e C) _)] at h'
-  convert h' using 1
+  convert h.of_iso_preimage (Pi.reindex e C) (Pi.reindex e D) hmap using 1
   refine Set.ext fun x ↦ ?_
   simp only [Set.mem_ofPred_eq, Set.mem_preimage, ← NatTrans.comp_app_apply, Pi.reindex_inv_π]
   exact e.forall_congr_right.symm
@@ -248,31 +245,22 @@ private lemma piMap_option {α : Type*} [Finite α]
         Set.range ((C (some a)).σ 0)}) :
     IsLocalization (Limits.Pi.map f)
       {x | ∀ o, (Pi.π C o).app _ x ∈ W o ∪ Set.range ((C o).σ 0)} := by
-  let I (X : Option α → SSet.{u}) : X none ⊗ ∏ᶜ (fun a ↦ X (some a)) ≅ ∏ᶜ X :=
-    { hom := Pi.lift fun o ↦ match o with
-        | none => fst _ _
-        | some a => snd _ _ ≫ Pi.π _ a
-      inv := lift (Pi.π X none) (Pi.lift fun a ↦ Pi.π X (some a))
-      hom_inv_id := by ext1 <;> [simp; exact Pi.hom_ext _ _ fun a ↦ by simp]
-      inv_hom_id := Pi.hom_ext _ _ fun o ↦ by cases o <;> simp }
-  have h' := (hnone.tensorHom_prod hsome).of_iso (I C) (I D)
-  have hmap : (I C).inv ≫ (f none ⊗ₘ Limits.Pi.map fun a ↦ f (some a)) ≫ (I D).hom =
-      Limits.Pi.map f :=
-    Pi.hom_ext _ _ fun o ↦ by cases o <;> simp [I]
-  rw [hmap, pi_union_range_σ_zero, Set.image_eq_preimage_of_inverse
-    (Iso.hom_inv_id_app_apply (I C) _) (Iso.inv_hom_id_app_apply (I C) _)] at h'
+  have hmap : (piOptionIso C).symm.inv ≫ (f none ⊗ₘ Limits.Pi.map fun a ↦ f (some a)) ≫
+      (piOptionIso D).symm.hom = Limits.Pi.map f :=
+    Pi.hom_ext _ _ fun o ↦ by cases o <;> simp
+  have h' := (hnone.tensorHom_prod hsome).of_iso_preimage _ _ hmap
+  rw [pi_union_range_σ_zero] at h'
   convert h' using 1
   refine Set.ext fun x ↦ ?_
-  -- The components of `(I C).inv x` are the component of `x` at `none` and the family of its
-  -- components at the `some a`.
-  have h₁ : ((I C).inv.app _ x).1 = (Pi.π C none).app _ x := by
-    rw [← Functor.Monoidal.fst_app_apply, ← NatTrans.comp_app_apply]
-    simp [I]
-  have h₂ (a : α) :
-      (Pi.π (fun a ↦ C (some a)) a).app _ ((I C).inv.app _ x).2 = (Pi.π C (some a)).app _ x := by
-    rw [← Functor.Monoidal.snd_app_apply, ← NatTrans.comp_app_apply, ← NatTrans.comp_app_apply]
-    simp [I]
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Option.forall]
+  -- The components of `(piOptionIso C).hom x` are the component of `x` at `none` and the family
+  -- of its components at the `some a`.
+  have h₁ : ((piOptionIso C).hom.app _ x).1 = (Pi.π C none).app _ x := by
+    rw [← Functor.Monoidal.fst_app_apply, ← NatTrans.comp_app_apply, piOptionIso_hom_fst]
+  have h₂ (a : α) : (Pi.π (fun a ↦ C (some a)) a).app _ ((piOptionIso C).hom.app _ x).2 =
+      (Pi.π C (some a)).app _ x := by
+    rw [← Functor.Monoidal.snd_app_apply, ← NatTrans.comp_app_apply, ← NatTrans.comp_app_apply,
+      piOptionIso_hom_snd_π]
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Iso.symm_inv, Option.forall]
   exact and_congr (by rw [h₁]) (forall_congr' fun a ↦ by rw [h₂ a])
 
 /-- **Finite products of localizations.** If `f i : C i ⟶ D i` is a localization at `W i` for
