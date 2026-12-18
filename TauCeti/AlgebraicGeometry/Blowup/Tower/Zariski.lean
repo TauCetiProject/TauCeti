@@ -177,7 +177,8 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
     have := hU.isLocalization_stalk ⟨_, hyU⟩
     have hci : S.centerIdeal.ideal ⟨U, hU⟩ = (hU.primeIdealOf ⟨_, hyU⟩).asIdeal :=
       S.centerIdeal_ideal ⟨U, hU⟩ hyU
-    rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk (S.lift (closedPoint (CommRingCat.of V))))
+    rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal
+      (S.scheme.presheaf.stalk (S.lift (closedPoint (CommRingCat.of V))))
         (hU.primeIdealOf ⟨_, hyU⟩).asIdeal]
     dsimp only [φ]
     rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
@@ -553,7 +554,8 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
     (fun n x hx hunit ↦
       inv_mem_stalkSubringOver_of_isUnit (V := V.toSubring) _ _
         (zariskiStage X V hV l₀ hl₀ n).lift_fromBase hx hunit)
-    ⟨s, hsV.trans (Set.range_subset_iff.mpr hB_le_fun), hsB.trans (Subring.closure_mono (Set.union_subset_union_left _ hle0))⟩
+    ⟨s, hsV.trans (Set.range_subset_iff.mpr hB_le_fun),
+      hsB.trans (Subring.closure_mono (Set.union_subset_union_left _ hle0))⟩
     (exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring f hW hηW)
 
 /-- **Zariski's lemma (Kollár–Mori, Lemma 2.45).** For a dominant locally of finite type birational
@@ -588,7 +590,8 @@ theorem zariskis_lemma [IsLocallyNoetherian X] [LocallyOfFiniteType f]
   let eS : Sn.scheme.presheaf.stalk Sn.center ≃+* V := RingEquiv.ofBijective φ hbij
   have hDVR := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eS.symm
   have hcoS := Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := Sn.center)
-  exact ⟨n, hn, hDVR, hcoS, ord_eq_of_stalkEquivDivisorialValuationSubring f η Sn.tower.toBase eS (fun a ↦ by
+  exact ⟨n, hn, hDVR, hcoS,
+    ord_eq_of_stalkEquivDivisorialValuationSubring f η Sn.tower.toBase eS (fun a ↦ by
     dsimp only [eS, φ]
     rw [RingEquiv.ofBijective_apply, RingHom.codRestrict_apply])⟩
 
