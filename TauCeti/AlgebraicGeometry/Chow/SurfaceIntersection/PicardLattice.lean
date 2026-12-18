@@ -101,6 +101,10 @@ section ProjectivePlane
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
   [Module.Finite k V] [Nontrivial V]
 
+-- The lattice and its carrier equivalence unpack the same conjunction below. And-eta
+-- identifies it with the tuple of its projections even when the proof is opaque. All
+-- three fields are propositions, so proof irrelevance makes the resulting lattice
+-- definitionally equal to the one built from the instances in picardLatticeProjectivePlane_eq.
 omit [Nontrivial V] in
 private theorem projectivePlaneInstances (hV : Module.finrank k V = 3) :
     IsRegular (Proj (homogeneousSubmodule k V)) ∧
@@ -207,6 +211,10 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
 variable [Module.Free ℤ (Additive (LineBundleClass X))]
   [Module.Finite ℤ (Additive (LineBundleClass X))]
 
+-- As for the plane, And-eta lets both constructions unpack this opaque conjunction.
+-- Projectivity, integrality, regularity, freeness and finiteness are all propositions.
+-- By proof irrelevance the same carrier and pairing formulas therefore apply with
+-- any proofs of these properties, as in picardLatticeTower_eq.
 private theorem towerInstances (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) :
