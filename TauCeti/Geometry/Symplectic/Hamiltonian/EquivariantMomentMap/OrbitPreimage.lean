@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Level
 public import TauCeti.Topology.Algebra.GroupAction.OrbitFiber
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.OrbitSpace
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The reduced space at a value as the orbit space of the preimage of its coadjoint orbit
@@ -211,13 +210,8 @@ theorem isEmbedding_orbitRelQuotientMap_levelSubMulAction_of_compactSpace [Compa
   -- The statement does not involve a topology on `𝔤*`; use its module topology.
   let := moduleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
   have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
-    ModuleTopology.t2Space (Module.finBasis ℝ _)
-  refine h.isEmbedding_orbitRelQuotientMap_levelSubMulAction
-    (IsClosed.isLocallyClosed (IsCompact.isClosed ?_))
-  rw [Representation.range_orbitMap]
-  exact isCompact_range (Lie.continuous_coadjointRepresentation_apply.comp
-    (continuous_id.prodMk continuous_const))
+  exact h.isEmbedding_orbitRelQuotientMap_levelSubMulAction
+    (Module.Dual.isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace c).isLocallyClosed
 
 end IsEquivariantMomentMap
 
