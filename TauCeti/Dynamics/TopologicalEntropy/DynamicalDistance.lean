@@ -44,7 +44,7 @@ theorem dynamicalDistance_def (T : X → X) (n : ℕ) (x y : X) :
 
 /-- The dynamical distance over zero iterates is `0`. -/
 @[simp] theorem dynamicalDistance_zero (T : X → X) (x y : X) : dynamicalDistance T 0 x y = 0 := by
-  rw [dynamicalDistance_def, Finset.range_zero, Finset.sup_empty, NNReal.bot_eq_zero,
+  rw [dynamicalDistance_def, Finset.range_zero, Finset.sup_empty, bot_eq_zero,
     NNReal.coe_zero]
 
 /-- The dynamical distance is nonnegative, including at a horizon of zero. -/
