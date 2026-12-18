@@ -13,15 +13,16 @@ import TauCeti.Combinatorics.SimpleGraph.Spectrum.BoxProd
 /-!
 # The adjacency spectra of the Hamming graphs and the hypercubes
 
-For a nonempty alphabet `Q` with `q` letters, the Hamming graph `H(d, q)` has the eigenvalue
-`d (q - 1) - q i` with multiplicity `C(d, i) (q - 1)^i`, for `i = 0, …, d`. At `Q = Bool` this is
+For a nonempty alphabet `Q` with `q` letters, the adjacency spectrum of the Hamming graph
+`H(d, q)` is the multiset containing `d (q - 1) - q i` with multiplicity `C(d, i) (q - 1)^i`,
+for `i = 0, …, d` (the eigenvalues being the terms with positive multiplicity). At `Q = Bool` this is
 the spectrum of the hypercube `Q_d`: the eigenvalue `d - 2 i` with multiplicity `C(d, i)`.
 
 The proof is by induction on `d`. The graph `H(0, q)` has a single vertex. Splitting off the first
 coordinate gives `H(d + 1, q) ≅ H(d, q) □ K_q` (`SimpleGraph.hammingGraphSuccIso`), and the
 spectrum of a box product with `K_q`, whose spectrum is `q - 1, (-1)^(q - 1)`, is the spectrum of
 the first factor shifted by `q - 1`, together with `q - 1` copies of it shifted by `-1`
-(`SimpleGraph.adjSpectrum_boxProd_top`). The eigenvalue `d (q - 1) - q i` of `H(d, q)` thus
+(`SimpleGraph.adjSpectrum_boxProd_top`). Each term `d (q - 1) - q i` in the spectrum of `H(d, q)` thus
 contributes `(d + 1)(q - 1) - q i` and `(d + 1)(q - 1) - q (i + 1)`, and Pascal's rule
 `C(d + 1, i + 1) = C(d, i) + C(d, i + 1)` collects the multiplicities.
 
@@ -90,8 +91,9 @@ private theorem hamming_step (d k : ℕ) :
       ring
 
 /-- **The adjacency spectrum of the Hamming graph.** For a nonempty alphabet `Q` with `q`
-letters, `H(d, q)` has the eigenvalue `d (q - 1) - q i` with multiplicity `C(d, i) (q - 1)^i`,
-for `i = 0, …, d`. -/
+letters, the adjacency spectrum of `H(d, q)` is the multiset containing `d (q - 1) - q i` with
+multiplicity `C(d, i) (q - 1)^i`, for `i = 0, …, d` (positive multiplicity when `q > 1` or
+`i = 0`). -/
 theorem adjSpectrum_hammingGraph (d : ℕ) (Q : Type*) [Fintype Q] [DecidableEq Q] [Nonempty Q] :
     (hammingGraph d Q).adjSpectrum =
       ∑ i ∈ Finset.range (d + 1), Multiset.replicate (d.choose i * (Fintype.card Q - 1) ^ i)
@@ -101,9 +103,7 @@ theorem adjSpectrum_hammingGraph (d : ℕ) (Q : Type*) [Fintype Q] [DecidableEq 
   | zero =>
     -- `H(0, q)` has a single vertex, so it is the empty graph; `convert` closes the graph
     -- equation with `h` and leaves the comparison of the two multisets.
-    have h : hammingGraph 0 Q = ⊥ := by
-      ext x y
-      simp [Subsingleton.elim x y]
+    have h : hammingGraph 0 Q = ⊥ := Subsingleton.elim _ _
     convert adjSpectrum_bot (V := Fin 0 → Q)
     simp
   | succ d ih =>

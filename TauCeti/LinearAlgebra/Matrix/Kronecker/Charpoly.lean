@@ -65,8 +65,8 @@ namespace Matrix
 
 /-- The Kronecker product of two upper triangular matrices is upper triangular for the
 lexicographic order on pairs of indices. -/
-theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [LinearOrder m]
-    [LinearOrder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
+theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [Preorder m]
+    [Preorder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
     (hB : B.IsUpperTriangular) : (reindex toLex toLex (A ⊗ₖ B)).IsUpperTriangular := by
   intro i j (hji : j < i)
   rw [reindex_apply, submatrix_apply, kroneckerMap_apply]

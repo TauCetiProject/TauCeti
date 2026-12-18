@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Triangularization
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
 
 /-!
 # The characteristic polynomial of a Kronecker sum
@@ -55,15 +56,12 @@ namespace Matrix
 /-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
 the lexicographic order on pairs of indices. -/
 theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*} [NonAssocSemiring α]
-    [LinearOrder m] [LinearOrder n] [DecidableEq m] [DecidableEq n] {A : Matrix m m α}
+    [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n] {A : Matrix m m α}
     {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
     (reindex toLex toLex
       (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
-  intro i j (hji : j < i)
-  simp only [reindex_apply, submatrix_apply, Matrix.add_apply, kroneckerMap_apply, toLex_symm_eq]
-  rcases Prod.Lex.lt_iff.mp hji with h | ⟨-, h'⟩
-  · simp [hA h, one_apply_ne h.ne']
-  · simp [one_apply_ne h'.ne', hB h']
+  rw [map_add]
+  exact (hA.kronecker blockTriangular_one).add (IsUpperTriangular.kronecker blockTriangular_one hB)
 
 variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
   [DecidableEq n]

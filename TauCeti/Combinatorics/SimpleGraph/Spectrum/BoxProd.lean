@@ -22,7 +22,8 @@ and an adjacency eigenvalue `η` of `H`, counted with multiplicity
 `G □ H` is the multiset of these pairwise sums. This is the additive counterpart of
 `SimpleGraph.adjSpectrum_tensorProd`; it computes the spectra of graphs built from box products,
 such as the Hamming graphs, the rook's graphs and the grids. For a box product with the complete
-graph `K_q`, whose spectrum is `q - 1, (-1)^(q - 1)` (`SimpleGraph.adjSpectrum_top`), this is the
+graph `K_q` (`q ≥ 1`), whose spectrum is `q - 1, (-1)^(q - 1)` (`SimpleGraph.adjSpectrum_top`),
+this is the
 spectrum of `G` shifted by `q - 1` together with `q - 1` copies of it shifted by `-1`.
 
 The statements take an arbitrary decidability instance for the adjacency relation of `G □ H`, so
