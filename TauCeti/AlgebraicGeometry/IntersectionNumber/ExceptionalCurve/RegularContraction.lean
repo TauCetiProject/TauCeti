@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Castelnuovo
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
@@ -40,6 +41,14 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
 
 section RegularContraction
 
+/-- The closed center of an exceptional contraction has local dimension two. -/
+theorem ringKrullDim_stalk_of_isContraction {Y Y' : Scheme.{u}} [IsRegular Y]
+    [IsLocallyNoetherian Y'] {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
+    (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hc : b.centre = {x})
+    (hfib : (Y'.fromSpecResidueField x).ker.comap b = I) :
+    ringKrullDim (Y'.presheaf.stalk x) = 2 :=
+  (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).2.2
+
 variable {Y Y' : Scheme.{u}} [IsRegular Y] [IsIntegral Y] [IsLocallyNoetherian Y']
   {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
   (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hc : b.centre = {x})
@@ -50,7 +59,7 @@ include hc in
 blow-up of the locally Noetherian target at the contracted point. -/
 theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     IsIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier)) := by
-  obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
+  have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular (Y'.fromSpecResidueField x).ker.blowup :=
@@ -94,6 +103,18 @@ theorem pullback_isoBlowupOfIsContraction_exceptionalClass :
   exact (hcart.pullback_mk_toInvertibleSheaf (hcomap.symm ▸ hE.isEffectiveCartier)).trans
     (LineBundleClass.mk_toInvertibleSheaf_congr _ hE.isEffectiveCartier hcomap)
 
+/-- The pullback of a point-blowup class is expressed by the corresponding contraction
+coordinates on the original scheme. -/
+theorem pullback_isoBlowupOfIsContraction_mul_zpow (a : LineBundleClass Y') (m : ℤ) :
+    LineBundleClass.pullback (isoBlowupOfIsContraction hE b hc hfib).hom
+        (LineBundleClass.pullback (Y'.fromSpecResidueField x).ker.blowupToBase a *
+          (Y'.fromSpecResidueField x).ker.blowupExceptionalClass ^ m) =
+      LineBundleClass.pullback b a *
+        (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
+  rw [LineBundleClass.pullback_mul, LineBundleClass.pullback_zpow,
+    LineBundleClass.pullback_comp, isoBlowupOfIsContraction_hom_comp,
+    pullback_isoBlowupOfIsContraction_exceptionalClass]
+
 /-- **Picard group of a contracted scheme.** `Pic(Y) ≃+ Pic(Y') × ℤ` via pullback and the class
 of the contracted curve. -/
 noncomputable def picardContractionEquiv [CompactSpace Y'] :
@@ -113,20 +134,15 @@ theorem picardContractionEquiv_apply_toMul [CompactSpace Y']
     (picardContractionEquiv hE b hc hfib a).toMul =
       LineBundleClass.pullback b a.1.toMul *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ a.2 := by
-  obtain ⟨_, _, _⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
-  have hmul := pullback_isoBlowupOfIsContraction_exceptionalClass hE b hc hfib
   rw [picardContractionEquiv, AddEquiv.trans_apply, MulEquiv.toAdditive_apply_apply,
     toMul_ofMul, LineBundleClass.pullbackEquiv_apply,
-    Scheme.picardPointBlowupEquiv_apply_toMul, LineBundleClass.pullback_mul,
-    LineBundleClass.pullback_zpow, LineBundleClass.pullback_comp, hφ, hmul]
+    Scheme.picardPointBlowupEquiv_apply_toMul, pullback_isoBlowupOfIsContraction_mul_zpow]
 
 include hE hc hfib in
 /-- Higher direct images of `𝒪_Y` along a contraction of an exceptional curve vanish. -/
 theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
     IsZero ((b.higherDirectImage (q + 1)).obj (SheafOfModules.unit Y.ringCatSheaf)) := by
-  obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
+  have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
@@ -217,5 +233,41 @@ theorem cohomologyTrivialLinearEquivOfIsContraction_apply [IsRegular Y] [IsLocal
     cohomologyBaseLinearEquivOfIso_apply, Iso.trans_hom, eqToIso.hom]
 
 end OverBase
+
+section Ramification
+
+variable (R : Type u) [CommRing R] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of R))]
+  [hOverY' : Y'.Over (Spec (.of R))] [IsIntegral Y]
+  {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
+  (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of R))] [IsContraction b]
+  {x : Y'} (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
+
+include hOverB hE hc hfib in
+/-- The ramification ideal of a contraction of an exceptional curve over `R` is the ideal of the
+contracted curve. -/
+theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
+    [IsRegular Y] [IsLocallyNoetherian Y'] :
+    ramificationIdealSheaf R b = I := by
+  have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
+  let I_x := (Y'.fromSpecResidueField x).ker
+  let φ := isoBlowupOfIsContraction hE b hc hfib
+  have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
+  let : I_x.blowup.Over (Spec (.of R)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of R))⟩
+  have : I_x.blowupToBase.IsOver (Spec (.of R)) := ⟨rfl⟩
+  have hφ_over := isoBlowupOfIsContraction_hom_isOver R hE b hc hfib
+  -- Generalize the ideal before rewriting because both the blowup scheme and its
+  -- structure morphism depend on the chosen ideal.
+  have hram_eq : ∀ (J : Y'.IdealSheafData)
+      (_ : J = vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
+      [J.blowup.Over (Spec (.of R))] [J.blowupToBase.IsOver (Spec (.of R))],
+      ramificationIdealSheaf R J.blowupToBase = J.comap J.blowupToBase := by
+    rintro J rfl _ _
+    exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton R hx hdim
+  have hram := hram_eq I_x (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal x)
+  have hbc := comap_ramificationIdealSheaf_of_comp_eq (R := R) φ.hom I_x.blowupToBase b hφ
+  rw [← hbc, hram, ← comap_comp, hφ, hfib]
+
+end Ramification
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind

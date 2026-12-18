@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Blow
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Cohomology
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.GradedSections
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.LocalRing
-public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Centre
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.IsoLocus
 import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
