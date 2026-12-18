@@ -287,6 +287,18 @@ lemma rlp_markedAnodyneExtensions_toUnit_sharp_obj (K : SSet.{u}) [K.KanComplex]
 
 end lifting
 
+/-- A composite of two marked edges is marked if its image is marked and the
+map lifts against marked anodyne extensions. -/
+lemma mem_marked_of_compStruct_of_map {X Y : MarkedSSet.{u}} {p : X ⟶ Y}
+    (hp : markedAnodyneExtensions.rlp p) {x₀ x₁ x₂ : X.toSSet _⦋0⦌}
+    {e₀₁ : SSet.Edge x₀ x₁} {e₁₂ : SSet.Edge x₁ x₂} {e₀₂ : SSet.Edge x₀ x₂}
+    (h : e₀₁.CompStruct e₁₂ e₀₂) (h₀₁ : e₀₁.edge ∈ X.marked) (h₁₂ : e₁₂.edge ∈ X.marked)
+    (hm : p.hom.app _ e₀₂.edge ∈ Y.marked) : e₀₂.edge ∈ X.marked := by
+  have H := (hasLiftingProperty_spineMarkedToSharp_iff p).1
+    (hp _ (markedAnodyneGenerators_le _ .spine)) h.simplex
+  rw [h.d₂, h.d₀, h.d₁] at H
+  exact H h₀₁ h₁₂ hm
+
 section fibrant
 
 variable {X : MarkedSSet.{u}}
@@ -323,10 +335,7 @@ lemma mem_marked_of_compStruct (hX : markedAnodyneExtensions.rlp (toUnit X))
     {x₀ x₁ x₂ : X.toSSet _⦋0⦌} {e₀₁ : SSet.Edge x₀ x₁} {e₁₂ : SSet.Edge x₁ x₂}
     {e₀₂ : SSet.Edge x₀ x₂} (h : e₀₁.CompStruct e₁₂ e₀₂) (h₀₁ : e₀₁.edge ∈ X.marked)
     (h₁₂ : e₁₂.edge ∈ X.marked) : e₀₂.edge ∈ X.marked := by
-  have H := (hasLiftingProperty_spineMarkedToSharp_iff (toUnit X)).1
-    (hX _ (markedAnodyneGenerators_le _ .spine)) h.simplex
-  rw [h.d₂, h.d₀, h.d₁] at H
-  exact H h₀₁ h₁₂ (mem_tensorUnit_marked _)
+  exact mem_marked_of_compStruct_of_map hX h h₀₁ h₁₂ (mem_tensorUnit_marked _)
 
 end fibrant
 

@@ -156,7 +156,8 @@ theorem hasLiftingProperty_lastEdgeHornι_zero_iff (p : X ⟶ Y) :
       rw [← cancel_epi (SSet.horn.ι 1 0 (by decide)), SSet.horn.ι_ι_assoc,
         SSet.stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]
       exact SSet.yonedaEquiv.symm_apply_apply _
-    · have hmap : p.hom.app _ f.edge = SSet.yonedaEquiv b.hom := he
+    · have hmap : p.hom.app _ f.edge = SSet.yonedaEquiv b.hom := by
+        exact he
       simp only [hom_comp, l, ofEdgesHom_hom, SSet.yonedaEquiv_symm_comp, hmap,
         Equiv.symm_apply_apply]
 
@@ -227,10 +228,8 @@ theorem mem_marked_iff_isCartesian_and_map (hp : markedAnodyneExtensions.rlp p)
     rw [show Edge.opEquiv g' = u from (@Edge.opEquiv _ x x').apply_symm_apply u]
     exact c
   let σ : g'.CompStruct f e := Edge.CompStruct.opEquiv.symm hc
-  have H := (hasLiftingProperty_spineMarkedToSharp_iff p).1
-    (hp _ (markedAnodyneGenerators_le _ .spine)) σ.simplex
-  rw [σ.d₂, σ.d₀, σ.d₁] at H
-  exact H (by rw [show g'.edge = X.toSSet.opObjEquiv g.edge.val from
+  exact mem_marked_of_compStruct_of_map hp σ
+    (by rw [show g'.edge = X.toSSet.opObjEquiv g.edge.val from
     Edge.opEquiv_symm_edge _]; exact mem_marked_of_isEquivalence_op_fiber hp hg) hf hm
 
 /-- Over a sharply marked base, marked anodyne lifting marks precisely the Cartesian edges. -/
