@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
 public import TauCeti.Logic.Function.Extend
 
@@ -164,6 +165,12 @@ def cohomologyPullback (n : ℕ) : cohomology L n ⟶ cohomology ((pullback f.ho
 lemma cohomologyPullback_eq (n : ℕ) :
     cohomologyPullback f L n =
       HomologicalComplex.homologyMap (cochainComplexPullback f L) n := (rfl)
+
+/-- Cochain pullback is a quasi-isomorphism once cohomology pullback is an isomorphism in every
+degree. -/
+lemma quasiIso_cochainComplexPullback_of_isIso (h : ∀ n, IsIso (cohomologyPullback f L n)) :
+    QuasiIso (cochainComplexPullback f L) :=
+  (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2 (h n)
 
 /-- Pullback on cohomology is natural in the local coefficient system. -/
 @[reassoc]

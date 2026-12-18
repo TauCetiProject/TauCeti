@@ -18,7 +18,7 @@ isomorphisms `Hⁿ(Y, B; L) ≅ Hⁿ(X, A; f*L)` on relative cohomology in every
 (`TopPair.isIso_directCohomologyMap_of_homotopyEquiv`). The two homotopy inverses need not commute
 with the inclusions. In particular a homotopy inverse in the category of pairs suffices
 (`TopPair.isIso_directCohomologyMap_of_homotopyInverse`), and an isomorphism of pairs induces
-isomorphisms on relative cohomology (`TopPair.isIso_directCohomologyMap_of_isIso_hom`). Neither
+isomorphisms on relative cohomology (`TopPair.isIso_directCohomologyMap`). Neither
 pair needs to be a cofibration or to have the homotopy type of a CW pair, and no hypothesis is
 made on the fibres of `L`.
 
@@ -43,7 +43,7 @@ In the namespace `TopPair`:
 * `isIso_directCohomologyMap_of_homotopyEquiv`: the same on relative cohomology.
 * `isIso_directCohomologyMap_of_homotopyInverse`: a homotopy inverse in the category of pairs
   suffices.
-* `isIso_directCohomologyMap_of_isIso_hom`: an isomorphism of pairs induces isomorphisms on
+* `isIso_directCohomologyMap`: an isomorphism of pairs induces isomorphisms on
   relative cohomology.
 
 ## References
@@ -73,14 +73,10 @@ theorem quasiIso_directCochainComplexMap_of_homotopyEquiv
     (e : ContinuousMap.HomotopyEquiv P.fst Q.fst) (eSub : ContinuousMap.HomotopyEquiv P.snd Q.snd)
     (he : e.toFun = (Hom.fst f).hom) (heSub : eSub.toFun = (Hom.snd f).hom) :
     QuasiIso (directCochainComplexMap f L) := by
-  have : QuasiIso (cochainComplexPullback (Hom.fst f) L) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2 (by
-      have h := e.isIso_cohomologyPullback L n
-      rwa [he, TopCat.ofHom_hom, cohomologyPullback_eq] at h)
-  have : QuasiIso (cochainComplexPullback (Hom.snd f) (Q.subspaceSystem L)) :=
-    (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2 (by
-      have h := eSub.isIso_cohomologyPullback (Q.subspaceSystem L) n
-      rwa [heSub, TopCat.ofHom_hom, cohomologyPullback_eq] at h)
+  have h := e.quasiIso_cochainComplexPullback L
+  have hSub := eSub.quasiIso_cochainComplexPullback (Q.subspaceSystem L)
+  rw [he, TopCat.ofHom_hom] at h
+  rw [heSub, TopCat.ofHom_hom] at hSub
   exact quasiIso_directCochainComplexMap_of_quasiIso f L
 
 /-- **Relative cohomology with values in a local system is invariant under homotopy equivalences
@@ -111,7 +107,7 @@ theorem isIso_directCohomologyMap_of_homotopyInverse (g : Q ⟶ P)
 
 /-- An isomorphism of pairs induces isomorphisms on relative cohomology with values in a local
 system, with the source system pulled back along its ambient component. -/
-instance isIso_directCohomologyMap_of_isIso_hom [IsIso f] (n : ℕ) :
+instance isIso_directCohomologyMap [IsIso f] (n : ℕ) :
     IsIso (directCohomologyMap f L n) :=
   isIso_directCohomologyMap_of_homotopyInverse f L (inv f)
     ⟨IsIso.hom_inv_id f ▸ TopPair.Homotopy.refl _⟩ ⟨IsIso.inv_hom_id f ▸ TopPair.Homotopy.refl _⟩ n
