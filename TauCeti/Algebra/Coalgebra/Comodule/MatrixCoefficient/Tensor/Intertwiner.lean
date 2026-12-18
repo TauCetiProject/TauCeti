@@ -61,6 +61,27 @@ private theorem map_coact_tensor_of_matrixCoefficient
     LinearEquiv.coe_toLinearMap] using
     (matrixCoefficient_tensor (C := B) α β m n).trans (h m n α β).symm
 
+/-- A colinear equivalence out of the native diagonal tensor comodule multiplies pure matrix
+coefficients: the target coefficient of each pure dual precomposed with `e.symm`, evaluated at
+`e (m ⊗ₜ n)`, is the product of the corresponding factor coefficients. This direction needs no
+projectivity. -/
+theorem matrixCoefficient_of_map_coact_tensor (e : M ⊗[R] N ≃ₗ[R] P)
+    (h : TensorProduct.map e.toLinearMap LinearMap.id ∘ₗ coact (R := R) (C := B) =
+      coact (R := R) (C := B) ∘ₗ e.toLinearMap) (m : M) (n : N) (α : Dual R M)
+    (β : Dual R N) :
+    matrixCoefficient (C := B)
+        ((TensorProduct.dualDistrib R M N (α ⊗ₜ[R] β)).comp e.symm.toLinearMap)
+        (e (m ⊗ₜ[R] n)) =
+      matrixCoefficient (C := B) α m * matrixCoefficient (C := B) β n :=
+  calc
+    _ = matrixCoefficient (C := B)
+        (((TensorProduct.dualDistrib R M N (α ⊗ₜ[R] β)).comp e.symm.toLinearMap).comp
+          e.toLinearMap) (m ⊗ₜ[R] n) :=
+      matrixCoefficient_map (⟨e.toLinearMap, h⟩ : Comodule.Hom R B (M ⊗[R] N) P) _ _
+    _ = _ := by
+      simpa only [LinearMap.comp_assoc, e.symm_comp, LinearMap.comp_id] using
+        matrixCoefficient_tensor (C := B) α β m n
+
 /-- An equivalence out of the native diagonal tensor comodule is colinear if and only if
 the target coefficient of each pure dual precomposed with `e.symm`, evaluated at
 `e (m ⊗ₜ n)`, is the product of the corresponding factor coefficients. Only projectivity
@@ -73,18 +94,8 @@ theorem map_coact_tensor_iff_matrixCoefficient [Module.Projective R M] [Module.P
         matrixCoefficient (C := B)
             ((TensorProduct.dualDistrib R M N (α ⊗ₜ[R] β)).comp e.symm.toLinearMap)
             (e (m ⊗ₜ[R] n)) =
-          matrixCoefficient (C := B) α m * matrixCoefficient (C := B) β n := by
-  constructor
-  · intro h m n α β
-    calc
-      _ = matrixCoefficient (C := B)
-          (((TensorProduct.dualDistrib R M N (α ⊗ₜ[R] β)).comp e.symm.toLinearMap).comp
-            e.toLinearMap) (m ⊗ₜ[R] n) :=
-        matrixCoefficient_map (⟨e.toLinearMap, h⟩ : Comodule.Hom R B (M ⊗[R] N) P) _ _
-      _ = _ := by
-        simpa only [LinearMap.comp_assoc, e.symm_comp, LinearMap.comp_id] using
-          matrixCoefficient_tensor (C := B) α β m n
-  · exact map_coact_tensor_of_matrixCoefficient e
+          matrixCoefficient (C := B) α m * matrixCoefficient (C := B) β n :=
+  ⟨e.matrixCoefficient_of_map_coact_tensor, map_coact_tensor_of_matrixCoefficient e⟩
 
 end Criterion
 

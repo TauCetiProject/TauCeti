@@ -651,6 +651,25 @@ theorem iSup_range_colimMap_indexAbutmentFiltrationι (n : ℤ) :
   exact hle.trans
     (le_iSup (fun q ↦ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom) b)
 
+/-- **The filtration of the direct limit is increasing**: the image in the direct limit of the
+cohomology of the direct limit of the pieces `F_q H^n` grows with `q`. -/
+theorem monotone_range_colimMap_indexAbutmentFiltrationι (n : ℤ) :
+    Monotone fun q ↦ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom :=
+  monotone_int_of_le_succ fun q ↦ by
+    rw [← S.colimMap_indexAbutmentFiltrationMap_comp_colimMap_indexAbutmentFiltrationι hM h𝒜,
+      ModuleCat.hom_comp]
+    exact LinearMap.range_comp_le_range _ _
+
+/-- **Every class of the direct limit lies in a piece of its filtration**: since the filtration of
+the direct limit of the cohomology of the system is increasing and exhaustive, every class is the
+image of a class of the direct limit of the pieces `F_q H^n` for some `q`. -/
+theorem exists_mem_range_colimMap_indexAbutmentFiltrationι (n : ℤ)
+    (x : ↑(colimit (S.homologyFunctor hM n))) :
+    ∃ q, x ∈ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom :=
+  (Submodule.mem_iSup_of_directed _
+    (S.monotone_range_colimMap_indexAbutmentFiltrationι hM h𝒜 n).directed_le).1
+    ((S.iSup_range_colimMap_indexAbutmentFiltrationι hM h𝒜 n).symm ▸ Submodule.mem_top)
+
 /-- **The filtration of the direct limit for coefficients cohomologically bounded below is bounded
 below.** If the cohomology of the coefficients vanishes in degrees `< k₀`, the direct limit of the
 pieces `F_q H^n` vanishes for `n + q < k₀`, whatever the indices of the generators: the stage `F_q`

@@ -57,6 +57,16 @@ theorem periodicHilbertSymbol_of_neg {n : ℤ} (hn : n < 0) :
     periodicHilbertSymbol n = Complex.I := by
   simp [periodicHilbertSymbol, hn]
 
+/-- Multiplying an integer frequency multiplies its Hilbert symbol by the multiplier's sign. -/
+@[simp]
+theorem periodicHilbertSymbol_mul (n r : ℤ) :
+    periodicHilbertSymbol (n * r) = (r.sign : ℂ) * periodicHilbertSymbol n := by
+  have h (k : ℤ) : periodicHilbertSymbol k = -Complex.I * (k.sign : ℂ) := by
+    rcases lt_trichotomy k 0 with hk | rfl | hk <;>
+      simp [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, *]
+  simp only [h, Int.sign_mul, Int.cast_mul]
+  ring
+
 end Int
 
 open Int (periodicHilbertSymbol periodicHilbertSymbol_zero periodicHilbertSymbol_of_pos

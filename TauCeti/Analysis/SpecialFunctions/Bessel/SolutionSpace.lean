@@ -24,6 +24,11 @@ the Wronskian of `J_ν`, `Y_ν` is always `2 / (π * z)` on the slit plane.
 The span argument uses `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`
 with the Wronskian `Complex.besselJ_mul_deriv_besselY_sub`.
 
+Bessel's equation is also used in the normalized form `w′′ + w′/z + (1 − ν²/z²) w = 0`, with the
+same span (`IsOpen.exists_eq_mul_besselJ_add_mul_besselY_of_normalized_bessel_ode`). For `z ≠ 0`
+the two forms are equivalent (`Ne.add_div_add_sub_div_sq_mul_eq_zero_iff`, for the equation
+`w′′ + w′/z + (σ − ν²/z²) w = 0` with any `σ`).
+
 ## References
 
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
@@ -35,6 +40,16 @@ with the Wronskian `Complex.besselJ_mul_deriv_besselY_sub`.
 public section
 
 open Set Filter Topology
+
+/-- Multiplying the Bessel-type equation `a + b/z + (σ − ν²/z²) c = 0` by `z²`, in any field. -/
+theorem Ne.add_div_add_sub_div_sq_mul_eq_zero_iff {K : Type*} [Field K]
+    {σ ν z a b c : K} (hz : z ≠ 0) :
+    a + b / z + (σ - ν ^ 2 / z ^ 2) * c = 0 ↔ z ^ 2 * a + z * b + (σ * z ^ 2 - ν ^ 2) * c = 0 := by
+  constructor <;> intro h
+  · field_simp at h
+    linear_combination h
+  · field_simp
+    linear_combination h
 
 /-- The Bessel functions `J_ν`, `Y_ν` span the holomorphic solutions of Bessel's equation on
 every preconnected open subset of the slit plane, for every complex order `ν`. -/
@@ -55,6 +70,20 @@ theorem IsOpen.exists_eq_mul_besselJ_add_mul_besselY_of_bessel_ode {U : Set ℂ}
     (fun z hz => Complex.besselY_ode ν (hUs hz.1))
     (fun z hz => hode z hz.1) hz₀
     (Complex.besselJ_mul_deriv_besselY_sub_ne_zero ν (hUs hz₀))
+
+/-- `J_ν`, `Y_ν` span the solutions of `w′′ + w′/z + (1 − ν²/z²) w = 0` on any preconnected
+open subset of the slit plane. -/
+theorem IsOpen.exists_eq_mul_besselJ_add_mul_besselY_of_normalized_bessel_ode {U : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hUs : U ⊆ Complex.slitPlane)
+    (ν : ℂ) (u : ℂ → ℂ) (hu : DifferentiableOn ℂ u U)
+    (h : ∀ z ∈ U, deriv^[2] u z + deriv u z / z + (1 - ν ^ 2 / z ^ 2) * u z = 0) :
+    ∃ A B : ℂ, ∀ z ∈ U, u z = A * Complex.besselJ ν z + B * Complex.besselY ν z :=
+  hU.exists_eq_mul_besselJ_add_mul_besselY_of_bessel_ode
+    hUc hUs ν hu fun z hz ↦ by
+      have hz₀ := Complex.slitPlane_ne_zero (hUs hz)
+      have h' := hz₀.add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
+      rw [Function.iterate_succ_apply', Function.iterate_one] at h'
+      linear_combination h'
 
 /-- On a nonempty preconnected open subset of the slit plane, a holomorphic solution of
 Bessel's equation has unique constant coefficients in the fundamental pair `J_ν`, `Y_ν`. -/

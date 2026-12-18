@@ -34,7 +34,8 @@ quotient map. When `V` has real dimension greater than one, its nonzero vectors 
 path-connected space, so `ℙ K V` is path-connected; over `ℝ` or `ℂ` the only other nonzero case is
 a real line, whose projectivization is a point. Hence `ℙ 𝕜 V` is path-connected, and in particular
 connected, for every nonzero normed space `V` over a normed field `𝕜` that is a normed
-`ℝ`-algebra, such as `ℝ` or `ℂ`.
+`ℝ`-algebra, such as `ℝ` or `ℂ`. Relatedly, the classes of the points of a real segment between
+representatives of two distinct points avoid `0` and join the two points by a preconnected set.
 
 Finally, over a field with continuous multiplication and inversion, the standard affine charts
 `Projectivization.affineChart i` of `ℙ K (Fin (n + 1) → K)` are homeomorphisms from the open sets
@@ -69,6 +70,8 @@ of projective space.
   real dimension greater than one, for any division ring `K`.
 * `Projectivization.instPathConnectedSpace`: `ℙ 𝕜 V` is path-connected for a nonzero normed space
   `V` over a normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`.
+* `Projectivization.exists_isPreconnected_of_forall_mk_mem`: a set containing the classes of the
+  nonzero points of a real segment `[u, w]` contains a preconnected set through `[u]` and `[w]`.
 * `Projectivization.isOpen_affineOpen`: the standard affine opens are open, and
   `Projectivization.isPreconnected_affineOpen`: over a preconnected field they are preconnected.
 * `Projectivization.affineOpenPartialHomeomorph`: the standard affine chart as an open partial
@@ -370,6 +373,37 @@ theorem pathConnectedSpace_of_one_lt_rank {K V : Type*} [DivisionRing K] [AddCom
     (f := fun v : ({0}ᶜ : Set V) ↦ mk K (v : V) (mem_compl_singleton_iff.1 v.property))
     (fun x ↦ ⟨⟨x.rep, mem_compl_singleton_iff.2 x.rep_ne_zero⟩, x.mk_rep⟩)
     (continuous_mk continuous_subtypeVal _)
+
+/-- **Segments between representatives.** Let `u` and `w` be nonzero vectors of a real
+topological vector space `V` that is also a module over a real algebra `K`, and let `S ⊆ ℙ K V`
+contain the class of every nonzero point of the segment `[u, w]`. Then `[u]` and `[w]` lie in a
+preconnected subset of `S`: the point `[u]` if `[u] = [w]`, and otherwise the classes of the
+points of the segment, which then avoids `0`. -/
+theorem exists_isPreconnected_of_forall_mk_mem {K V : Type*} [DivisionRing K] [Algebra ℝ K]
+    [AddCommGroup V] [Module K V] [Module ℝ V] [IsScalarTower ℝ K V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousSMul ℝ V] {u w : V} (hu : u ≠ 0) (hw : w ≠ 0) {S : Set (ℙ K V)}
+    (hS : ∀ x ∈ segment ℝ u w, ∀ hx : x ≠ 0, mk K x hx ∈ S) :
+    ∃ C ⊆ S, IsPreconnected C ∧ mk K u hu ∈ C ∧ mk K w hw ∈ C := by
+  have h₀ : mk K u hu ∈ S := hS u (left_mem_segment ℝ u w) hu
+  by_cases huw : mk K u hu = mk K w hw
+  · exact ⟨{mk K u hu}, singleton_subset_iff.2 h₀, isPreconnected_singleton, rfl, huw.symm⟩
+  -- Between representatives of distinct points the line avoids `0`.
+  have hne (t : ℝ) : (1 - t) • u + t • w ≠ 0 := by
+    intro h
+    have ht : 1 - t ≠ 0 := by
+      intro ht
+      obtain rfl : t = 1 := (sub_eq_zero.1 ht).symm
+      simp [hw] at h
+    refine huw ((mk_eq_mk_iff' K _ _ _ _).2 ⟨algebraMap ℝ K (-(t / (1 - t))), ?_⟩)
+    rw [algebraMap_smul]
+    refine smul_right_injective V ht ?_
+    beta_reduce
+    rw [smul_smul, eq_neg_of_add_eq_zero_left h, ← neg_smul, mul_neg, mul_div_cancel₀ _ ht]
+  refine ⟨(fun t : ℝ ↦ mk K _ (hne t)) '' Icc 0 1, ?_, isPreconnected_Icc.image _ ?_,
+    ⟨0, by simp, by simp⟩, ⟨1, by simp, by simp⟩⟩
+  · rintro _ ⟨t, ht, rfl⟩
+    exact hS _ (segment_eq_image ℝ u w ▸ mem_image_of_mem _ ht) (hne t)
+  · exact (continuous_mk (by fun_prop) hne).continuousOn
 
 variable {𝕜 V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup V]
   [NormedSpace 𝕜 V]

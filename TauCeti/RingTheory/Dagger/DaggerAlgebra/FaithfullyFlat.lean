@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Affinoid.MaximalSpectrum
 import TauCeti.RingTheory.Dagger.NoetherNormalization
 import TauCeti.RingTheory.Dagger.Noetherian
 import TauCeti.RingTheory.Flat.IntegrallyClosed
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.RegularLocalRing.Flat
 import TauCeti.RingTheory.RegularLocalRing.Maximal
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -189,16 +190,6 @@ theorem quotientMap_map_toCompletion_bijective (J : Ideal A) [Module.Finite K (A
   simpa using hx
 
 variable (K) in
-/-- The bijection `A ⧸ J → Â ⧸ J Â` of `quotientMap_map_toCompletion_bijective`, for any ideal of
-`Â` equal to `J Â`. -/
-private theorem quotientMap_toCompletion_bijective_of_eq {J : Ideal A} [Module.Finite K (A ⧸ J)]
-    {J' : Ideal (completion K A)} (h : J' = J.map τₙ)
-    (H : J ≤ J'.comap (toCompletion K A).toRingHom) :
-    Function.Bijective (Ideal.quotientMap J' (toCompletion K A).toRingHom H) := by
-  subst h
-  exact quotientMap_map_toCompletion_bijective K J
-
-variable (K) in
 /-- **Maximal ideals extend to maximal ideals of the completion.** For a maximal ideal `m` of a
 dagger algebra `A`, the ideal `m Â` of the completion is maximal. -/
 theorem isMaximal_map_toCompletion (m : Ideal A) [hm : m.IsMaximal] :
@@ -223,8 +214,8 @@ theorem quotientMap_toCompletion_bijective (m : Ideal (completion K A)) [m.IsMax
   have : (m.comap τₙ).IsMaximal := isAffinoidAlgebra_completion.comap_isMaximal _ m
   have := IsDaggerAlgebra.finite_quotient_of_isMaximal K (m.comap τₙ)
   -- `m = (m ∩ A) Â`, so this is the bijection `A ⧸ (m ∩ A) → Â ⧸ (m ∩ A) Â`.
-  exact quotientMap_toCompletion_bijective_of_eq K (map_comap_toCompletion_of_isMaximal m).symm
-    le_rfl
+  exact Ideal.quotientMap_bijective_of_eq (map_comap_toCompletion_of_isMaximal m)
+    (h₁ := Ideal.le_comap_map) (h₂ := le_rfl) (quotientMap_map_toCompletion_bijective K _)
 
 variable (K) in
 /-- **Completed local rings of a dagger algebra and of its completion agree.** For an ideal `J` of
@@ -236,7 +227,8 @@ noncomputable def adicCompletionAlgEquiv (J : Ideal A) [J.radical.IsMaximal] :
     AdicCompletion.mapₐ_bijective _ _ fun n ↦ by
       have := IsDaggerAlgebra.finite_quotient_pow_of_isMaximal_radical K J n
       -- `(J Â) ^ n = J ^ n Â`, so this is the bijection `A ⧸ J ^ n → Â ⧸ J ^ n Â`.
-      exact quotientMap_toCompletion_bijective_of_eq K (Ideal.map_pow τₙ J n).symm _
+      exact Ideal.quotientMap_bijective_of_eq (Ideal.map_pow τₙ J n) (h₁ := Ideal.le_comap_map)
+        (quotientMap_map_toCompletion_bijective K _)
 
 /-- The comparison of completed local rings is the map of adic completions induced by `τ`. -/
 @[simp]

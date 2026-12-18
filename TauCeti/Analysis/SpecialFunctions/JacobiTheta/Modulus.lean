@@ -28,6 +28,7 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 ## Main results
 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
+* `TauCeti.one_add_thetaComplModulus_ne_zero`: `1 + k′ ≠ 0` for every `τ`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
   `0 < τ.im`.
 
@@ -88,6 +89,14 @@ theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
   rw [thetaModulus_def, thetaComplModulus_def]
   field_simp
   linear_combination -(jacobiThetaThree_zero_pow_four τ)
+
+/-- `1 + k′ ≠ 0` for every `τ`: for `0 < τ.im`, `k′ = -1` would give `k² = 1 - k′² = 0`, and for
+`τ.im ≤ 0` one has `k′ = 0`. -/
+theorem one_add_thetaComplModulus_ne_zero (τ : ℂ) : 1 + thetaComplModulus τ ≠ 0 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [thetaComplModulus_undef hτ]
+  refine fun h ↦ thetaModulus_ne_zero hτ ((pow_eq_zero_iff two_ne_zero).mp ?_)
+  linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ + (1 - thetaComplModulus τ) * h
 
 /-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
 @[simp]

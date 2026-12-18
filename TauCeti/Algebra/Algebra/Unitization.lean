@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.Logic.Small.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Tactic.NoncommRing
+import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Finiteness.Prod
 
@@ -45,6 +47,7 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.inr_snd_of_fst_eq_zero`: an element with scalar part `0` lies in `A`.
 * `Unitization.instSmall`: the unitization of `w`-small types is `w`-small.
 * `Unitization.instModuleFinite`: the unitization of finite modules is a finite module.
+* `Unitization.instModuleFree`: the unitization of free modules is free.
 * `Unitization.instModuleMulOpposite`: `A` is a right `Unitization R A`-module, by
   `a • x = x.fst • a + a * x.snd` (`Unitization.inr_op_smul`).
 * `Unitization.conjStar`: the element `u * x * star u` of `A`, for `u` in the unitization and
@@ -126,6 +129,12 @@ instance instModuleFinite {S R A : Type*} [Semiring S] [AddCommMonoid R] [AddCom
     [Module S R] [Module S A] [Module.Finite S R] [Module.Finite S A] :
     Module.Finite S (Unitization R A) :=
   .equiv (linearEquiv S R A).symm
+
+/-- The unitization is free over `S` when both summands are free over `S`. -/
+instance instModuleFree {S R A : Type*} [Semiring S] [AddCommMonoid R] [AddCommMonoid A]
+    [Module S R] [Module S A] [Module.Free S R] [Module.Free S A] :
+    Module.Free S (Unitization R A) :=
+  .of_equiv (linearEquiv S R A).symm
 
 section RightModule
 

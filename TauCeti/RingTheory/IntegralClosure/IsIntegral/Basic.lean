@@ -39,6 +39,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   `P` after multiplication by a power of `r`.
 * `RingHom.IsIntegralElem.isIntegral_of_range_le`: an element integral over an algebra map
   `ψ : R →ₐ[k] K` is integral over every subalgebra containing the range of `ψ`.
+* `RingHom.IsIntegralElem.of_range_le`: integrality along a ring homomorphism `f` implies
+  integrality along every ring homomorphism whose range contains that of `f`.
 * `AlgHom.finite_of_adjoin_eq_top`: an `R`-algebra morphism `f : B →ₐ[R] A` is module-finite when
   `A` is generated as an `R`-algebra by a finite set of elements integral over `B` via `f`.
 * `IsIntegral.natCast_pow_mul_pow`: if `b x` is integral over `R` for a natural number
@@ -46,6 +48,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
   integral.
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
+* `IsOfFinOrder.isAlgebraic`: a finite-order element of an algebra over a nontrivial commutative
+  ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
   `n ≠ 1` is integral over `R`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
@@ -229,6 +233,17 @@ theorem RingHom.IsIntegralElem.isIntegral_of_range_le {k R K : Type*} [CommRing 
   RingHom.IsIntegralElem.of_comp (f := (ψ.codRestrict S fun p ↦ hS (ψ.mem_range_self p)).toRingHom)
     hz
 
+open Polynomial in
+/-- Integrality along a ring homomorphism depends only on its range: an element integral along
+`f` is integral along every `g` whose range contains that of `f`. -/
+theorem RingHom.IsIntegralElem.of_range_le {R S T : Type*} [CommRing R] [CommRing S] [Ring T]
+    {f : R →+* T} {g : S →+* T} {x : T} (hx : f.IsIntegralElem x) (h : f.range ≤ g.range) :
+    g.IsIntegralElem x := by
+  obtain ⟨p, hp, hpx⟩ := hx
+  obtain ⟨q, hq, -, hqm⟩ := lifts_and_natDegree_eq_and_monic (f := g) (p := p.map f)
+    ((lifts_iff_coeff_lifts _).mpr fun n ↦ h ⟨p.coeff n, by simp [coeff_map]⟩) (hp.map f)
+  exact ⟨q, hqm, by rw [eval₂_eq_eval_map, hq, ← eval₂_eq_eval_map, hpx]⟩
+
 /-- If a finite set `s ⊆ A` generates `A` as an `R`-algebra and every element of `s` is integral
 over `B` along `f : B →ₐ[R] A`, then `f` is module-finite. -/
 theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B] [CommRing A]
@@ -282,6 +297,12 @@ polynomial `X ^ orderOf x - 1`. -/
 theorem IsOfFinOrder.isIntegral {A : Type*} [Ring A] {x : A} (hx : IsOfFinOrder x) :
     IsIntegral ℤ x :=
   .of_pow hx.orderOf_pos (by simpa [pow_orderOf_eq_one] using isIntegral_one)
+
+/-- Every finite-order element of an algebra over a nontrivial commutative ring `R` is algebraic
+over `R`, being integral over `ℤ`. -/
+theorem IsOfFinOrder.isAlgebraic (R : Type*) {A : Type*} [CommRing R] [Nontrivial R] [Ring A]
+    [Algebra R A] {x : A} (hx : IsOfFinOrder x) : IsAlgebraic R x :=
+  hx.isIntegral.tower_top.isAlgebraic
 
 /-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
 `n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of

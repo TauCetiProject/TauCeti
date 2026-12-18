@@ -124,6 +124,13 @@ theorem cast_comp_cast {n' m' p' : ℕ} (hn : n = n') (hm : m = m') (hp : p = p'
   subst hn hm hp
   simp
 
+/-- A transport of the top boundary of the lower diagram of a composite moves to the bottom
+boundary of the upper diagram. -/
+theorem cast_comp_eq_comp_cast {m' : ℕ} (f : TLDiagram n m) (g : TLDiagram m' p) (h : m = m') :
+    (cast rfl h f).comp g = f.comp (cast h.symm rfl g) := by
+  subst h
+  simp
+
 /-- Composing with a transported identity diagram on the right transports the diagram. -/
 theorem comp_cast_id {m' : ℕ} (f : TLDiagram n m) (h : m = m') :
     f.comp (cast rfl h (id m)) = cast rfl h f := by

@@ -46,6 +46,8 @@ disjoint block sums.
   a nonnegative sum stays nonnegative when it drops terms that are at most each kept term.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
+* `Fintype.exists_eq_ite_of_sum_eq_one`: a family of natural numbers summing to `1` is the
+  indicator of a single index.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
@@ -184,6 +186,21 @@ theorem prod_univ_sup' (t : ∀ i, Finset (κ i)) (ht : ∀ i, (t i).Nonempty) (
 end ProdSup
 
 end Finset
+
+namespace Fintype
+
+/-- A family of natural numbers summing to `1` is `1` at one index and `0` elsewhere. -/
+theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → ℕ}
+    (h : ∑ i, f i = 1) : ∃ k, ∀ i, f i = if i = k then 1 else 0 := by
+  obtain ⟨k, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h.symm ▸ one_ne_zero)
+  have hrest := Finset.add_sum_erase _ f hk.1
+  refine ⟨k, fun i ↦ ?_⟩
+  split_ifs with hik
+  · subst hik
+    omega
+  · exact Finset.sum_eq_zero_iff.mp (by omega) i (Finset.mem_erase.mpr ⟨hik, Finset.mem_univ i⟩)
+
+end Fintype
 
 namespace TauCeti
 

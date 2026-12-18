@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
 import TauCeti.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -79,25 +77,8 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   `eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq`). The statements for the
   datum `K = H_t dt` are the case of constant data. From this comparison,
   `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic` deduces right inverses of
-  `D_{w_R}` bounded independently of `R` and the additivity of the Fredholm index.
-* **The kernel along the pre-glued map.** On `W^{1,q}`, for every finite exponent `1 ≤ q`,
-  stabilize `D_u` and `D_v` by maps `ιᵢ : Sᵢ → L^q` whose sections vanish for `s > T` and for
-  `s < -T` respectively, so that `(ξ, σ) ↦ D_u ξ + ι₁ σ` and `(ξ, σ) ↦ D_v ξ + ι₂ σ` have bounded
-  linear right inverses, and let `A'_R (ξ, σ₁, σ₂) = D_{w_R} ξ + j_R (σ₁, σ₂)` be the stabilized
-  operator along `w_R`, with the stabilizers translated to the two ends of the neck. Suppose
-  moreover that the stabilized operators of `D_u` and `D_v` have finite-dimensional kernels `E₁`
-  and `E₂`; for regular
-  trajectories the stabilizers can be the zero maps on the zero space (`Sᵢ = Unit`), and `Eᵢ` is
-  then a copy of the kernel of `D_u` or `D_v`. For every large `R` the kernel of `A'_R` is a copy
-  of `E₁ × E₂`: the gluing map
-  `TauCeti.StripSobolev.gluingKerMap` of the glued coefficient field, followed by the
-  projection `ξ ↦ ξ - Q' (A'_R ξ)` along the range of a right inverse `Q'` of `A'_R`, is a linear
-  bijection from `E₁ × E₂` onto the kernel of `A'_R`, for all right inverses of norm at most a
-  given bound (`eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue`). So the
-  kernel directions along `w_R` are the pre-glued kernel directions of the two pieces, corrected
-  twice along ranges of right inverses. The projection step is the comparison of the kernels of two
-  nearby operators with bounded right inverses
-  (`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`).
+  `D_{w_R}` bounded independently of `R`, the additivity of the Fredholm index, and the
+  identification of the kernel of `D_{w_R}` with the product of the kernels of `D_u` and `D_v`.
 
 ## References
 
@@ -367,25 +348,28 @@ theorem tendstoUniformlyOn_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
     ((hBst t ht).trans (le_abs_self Bst))
   linarith
 
-/-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
-bounded by `B_v`, the structure `J_t(v(ζ))` is bounded by `B_v`: it is the leading coefficient. -/
+/-- At a point `ζ` where the coefficient field on jets of the datum `Hv(s, t) dt` along a map `v`
+is bounded by `B_v`, for any Hamiltonian field `Hv`, the structure `J_t(v(ζ))` is bounded by
+`B_v`: it is the leading coefficient. -/
 theorem norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (ω : SymplecticForm V)
-    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ} {ζ : ℝ × ℝ}
+    {Jq : ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {Bv : ℝ} {ζ : ℝ × ℝ}
     (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     ‖(Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
   (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB)
 
-/-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
-bounded by `B_v`, its composite with the rotation of `J_t(v(ζ))` by a unit vector `c`
-(`TauCeti.AlmostComplexStructure.rotation`) is bounded by `(1 + B_v) B_v`. -/
+/-- At a point `ζ` where the coefficient field on jets of the datum `Hv(s, t) dt` along a map `v`
+is bounded by `B_v`, for any Hamiltonian field `Hv`, its composite with the rotation of
+`J_t(v(ζ))` by a unit vector `c` (`TauCeti.AlmostComplexStructure.rotation`) is bounded by
+`(1 + B_v) B_v`. -/
 theorem norm_rotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
-    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ} {ζ c : ℝ × ℝ} (hc : c.1 ^ 2 + c.2 ^ 2 = 1)
+    {Jq : ℝ → V → AlmostComplexStructure V} {Hv : ℝ × ℝ → V → ℝ} {Bv : ℝ} {ζ c : ℝ × ℝ}
+    (hc : c.1 ^ 2 + c.2 ^ 2 = 1)
     (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     ‖((Jq ζ.2 (v ζ)).rotation c).comp
       (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
+        (fun _ _ ↦ 0) Hv v ζ)‖ ≤ (1 + Bv) * Bv := by
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans hvB
   have hJb := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le hvB
   exact (opNorm_comp_le _ _).trans (mul_le_mul (((Jq ζ.2 (v ζ)).norm_rotation_le hc).trans
@@ -621,8 +605,7 @@ section RightInverse
 
 open MeasureTheory CylinderSobolev
 open StripSobolev (stripMeasure memLp_uncurry_gluedCoeff aestronglyMeasurable_uncurry_gluedCoeff
-  uncurry_gluedCoeff_of_neg uncurry_gluedCoeff_of_nonneg gluedStabilizer gluingKerMap
-  exists_forall_ge_forall_gluingKerMap_bijective)
+  uncurry_gluedCoeff_of_neg uncurry_gluedCoeff_of_nonneg gluedStabilizer)
 open scoped ENNReal Topology
 
 variable {Ju Jv : ℝ × ℝ → V → V →L[ℝ] V} {Ksu Ktu Ksv Ktv : ℝ × ℝ → V → ℝ}
@@ -820,21 +803,21 @@ private theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
     (fun _ ↦ (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hw
 
 /-- **The rotated coefficient field is essentially bounded.** Let `c` be a continuous field of unit
-vectors on the cylinder. Along a `C¹` map `v` along which the coefficient field `D_v` on jets of the
-datum `H_t dt` is bounded, the rotations of `J_t(v)` and of `-J_t(v)` by `c`
-(`TauCeti.AlmostComplexStructure.rotation`), inverse to each other, and the coefficient field of
-`D_v` are essentially bounded on the cylinder. -/
-theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) (hHs : ContDiff ℝ 2 (uncurry H))
-    {Jq : ℝ → V → AlmostComplexStructure V}
+vectors on the cylinder and `Hv` a `C²` Hamiltonian field on it. Along a `C¹` map `v` along which
+the coefficient field `D_v` on jets of the datum `Hv(s, t) dt` is bounded, the rotations of
+`J_t(v)` and of `-J_t(v)` by `c` (`TauCeti.AlmostComplexStructure.rotation`), inverse to each
+other, and the coefficient field of `D_v` are essentially bounded on the cylinder. -/
+theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
+    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hv : ContDiff ℝ 1 v) {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c)
     (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1) {Bv : ℝ}
     (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     MemLp (fun ζ ↦ (Jq ζ.2 (v ζ)).rotation (c ζ)) ∞ stripMeasure ∧
       MemLp (fun ζ ↦ (-Jq ζ.2 (v ζ)).rotation (c ζ)) ∞ stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞ stripMeasure := by
+        (fun _ _ ↦ 0) Hv v) ∞ stripMeasure := by
   have hJv : Continuous fun ζ : ℝ × ℝ ↦ (Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap :=
     hJq.continuous.comp (continuous_snd.prodMk hv.continuous)
   have hJb ζ := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (hvB ζ)
@@ -845,9 +828,13 @@ theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) (hHs : ContDiff
     refine memLp_top_of_bound ?_ (1 + Bv)
       (.of_forall fun ζ ↦ ((K ζ).norm_rotation_le (hc ζ)).trans (by linarith [hKb ζ]))
     exact (AlmostComplexStructure.continuous_rotation hK hcc).aestronglyMeasurable
-  refine ⟨hR hJv hJb, hR ?_ ?_, memLp_top_of_bound
-    (continuous_floerJetCoeff_snd ω (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-      hJq hHs hv).aestronglyMeasurable Bv (.of_forall hvB)⟩ <;>
+  have hFc : Continuous (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v) :=
+    ω.continuous_floerJetCoeff
+      (fun _ ↦ (hJq.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
+      (fun _ ↦ contDiffAt_const) (fun _ ↦ hHv.contDiffAt) hv
+  refine ⟨hR hJv hJb, hR ?_ ?_, memLp_top_of_bound hFc.aestronglyMeasurable Bv
+    (.of_forall hvB)⟩ <;>
     simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
   exacts [hJv.neg, hJb]
 
@@ -1212,110 +1199,6 @@ theorem eventually_norm_floerSobolevOperator_preglue_le (ω : SymplecticForm V)
       (norm_jetOperator_apply_le hG hGB)) (Submodule.norm_subtypeL_le _) (by positivity)
       hB).trans_eq (mul_one _)
   exact (norm_le_norm_add_norm_sub' _ G).trans (add_le_add hGn hR)
-
-section Kernel
-
-variable {S₁ S₂ : Type*} [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂]
-  [NormedSpace ℝ S₂]
-
-/-- **The kernel along the pre-glued map.** Under the hypotheses of
-`TauCeti.SymplecticForm.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue` on
-`W^{1,q}`, for a finite exponent `1 ≤ q`, suppose that the stabilized operators
-`(ξ, σ) ↦ D_u ξ + ι₁ σ` and `(ξ, σ) ↦ D_v ξ + ι₂ σ` have finite-dimensional kernels `E₁` and
-`E₂`; for regular trajectories the stabilizers can be the zero maps on the zero space
-(`Sᵢ = Unit`), and then `Eᵢ` is a copy of the kernel of `D_u` or `D_v`. Let `A_R` be the
-stabilized operator of the glued coefficient field and
-`A'_R (ξ, σ₁, σ₂) = D_{w_R} ξ + j_R (σ₁, σ₂)` the stabilized operator along the pre-glued map
-`w_R`. Then for every bound `C` and every large gluing parameter `R`, the kernel of `A'_R` is a
-copy of `E₁ × E₂`: for right inverses `Q` of `A_R` and `Q'` of `A'_R`, both of norm at most `C`,
-the linear map sending `k ∈ E₁ × E₂` to `p - Q' (A'_R p)`, where `p` is the element of the kernel
-of `A_R` that the gluing map `TauCeti.StripSobolev.gluingKerMap` attaches to `k`, is a
-bijection onto the kernel of `A'_R`.
-Right inverses of `A_R` and `A'_R` with norms bounded independently of `R` exist
-(`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`,
-`TauCeti.SymplecticForm.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue`).
-
-The gluing map is a bijection onto the kernel of `A_R` for long necks
-(`TauCeti.StripSobolev.exists_forall_ge_forall_gluingKerMap_bijective`). The operators `A_R`
-and `A'_R` are close for long necks, so each kernel embeds into the other along the range of a right
-inverse (`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`). -/
-theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
-    (ω : SymplecticForm V) (hq : q ≠ ∞)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
-    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
-    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
-    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
-      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
-    (hMu : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞
-      stripMeasure)
-    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
-      stripMeasure)
-    {ι₁ : S₁ →L[ℝ] Lp V q stripMeasure} {ι₂ : S₂ →L[ℝ] Lp V q stripMeasure} {T : ℝ}
-    (hι₁ : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι₁ σ z = 0)
-    (hι₂ : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι₂ σ z = 0)
-    {Q₁ : Lp V q stripMeasure →L[ℝ] W1p V q × S₁} {Q₂ : Lp V q stripMeasure →L[ℝ] W1p V q × S₂}
-    (hQ₁ : ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).coprod
-      ι₁).comp Q₁ = ContinuousLinearMap.id ℝ _)
-    (hQ₂ : ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).coprod
-      ι₂).comp Q₂ = ContinuousLinearMap.id ℝ _)
-    [FiniteDimensional ℝ
-      ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).coprod ι₁).ker]
-    [FiniteDimensional ℝ
-      ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).coprod ι₂).ker]
-    (C : ℝ) :
-    ∀ᶠ R in atTop,
-      ∀ (Q : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂))
-        (hQ : Function.RightInverse Q (((jetOperator q stripMeasure (uncurry (gluedCoeff
-          (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
-          (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp
-            (W1p V q).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
-        (Q' : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂))
-        (hQ' : Function.RightInverse Q' ((ω.floerSobolevOperator q (fun p ↦ J p.2)
-          (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R))),
-        ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
-        Function.Bijective fun k ↦ ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R)).projKerOfRightInverse
-            Q' hQ' (gluingKerMap hQ k : W1p V q × (S₁ × S₂)) := by
-  -- For long necks the gluing map of the glued coefficient field is a bijection.
-  have : FiniteDimensional ℝ (((jetOperator q stripMeasure
-      (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u)).comp
-        (W1p V q).subtypeL).coprod ι₁).ker := by
-    rw [← floerSobolevOperator_def ω q]
-    infer_instance
-  have : FiniteDimensional ℝ (((jetOperator q stripMeasure
-      (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)).comp
-        (W1p V q).subtypeL).coprod ι₂).ker := by
-    rw [← floerSobolevOperator_def ω q]
-    infer_instance
-  obtain ⟨R₀, hR₀⟩ := exists_forall_ge_forall_gluingKerMap_bijective
-    hq hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hux hdux)
-    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hvx hdvx) hι₁ hι₂
-    (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
-    (by rw [← floerSobolevOperator_def ω q]; exact hQ₂) C
-  -- The stabilized operators along `w_R` and of the glued coefficient field are within
-  -- `1 / (2 (|C| + 1))`, which is small against the bound `C` on the right inverses.
-  filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
-    (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv
-    (by positivity : 0 < 1 / (2 * (|C| + 1)))] with R hR hS Q hQ Q' hQ' hQn hQ'n
-  have hδ := (norm_sub_rev (E := W1p V q × (S₁ × S₂) →L[ℝ] Lp V q stripMeasure) _ _).trans_le
-    ((opNorm_coprod_sub_coprod_le _ _ (gluedStabilizer ι₁ ι₂ R)).trans hS)
-  have hsmall {c δ : ℝ} (hc : c ≤ C) (hδ0 : 0 ≤ δ) (hδC : δ ≤ 1 / (2 * (|C| + 1))) :
-      c * δ < 1 :=
-    (mul_le_mul (hc.trans (le_abs_self C)) hδC hδ0 (abs_nonneg C)).trans_lt (by
-      rw [mul_one_div, div_lt_one (by positivity)]
-      linarith [abs_nonneg C])
-  -- The kernel of the stabilized glued operator is finite-dimensional, as the image of `E₁ × E₂`.
-  have hg := (hR₀ R hR).2 Q hQ hQn
-  have := Module.Finite.of_surjective (gluingKerMap hQ).toLinearMap hg.2
-  exact (projKerOfRightInverse_comp_ker_subtypeL_bijective hQ' hQ
-    (hsmall hQ'n (norm_nonneg _) hδ) (hsmall hQn (norm_nonneg _) hδ)).comp hg
-
-end Kernel
 
 end Exponent
 

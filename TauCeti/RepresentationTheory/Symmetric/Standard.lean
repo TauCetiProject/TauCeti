@@ -12,13 +12,14 @@ import TauCeti.RepresentationTheory.Induction.Permutation
 /-!
 # The standard representation of the symmetric group
 
-Over a field `k`, the symmetric group on a finite type `α` acts on `k[α]` by permuting the
-standard basis. Its **standard representation** is the subrepresentation of dimension `|α| - 1`
-on which the coefficients sum to zero. For nonempty `α`, the sum of the basis spans an invariant
-line carrying the trivial representation. When `|α|` is invertible in `k`, this line and the
-standard subrepresentation are complementary, so the permutation representation splits as their
-direct sum. This file proves that the standard representation is irreducible whenever `|α| ≥ 2`
-and either `|α| = 2` or `|α|` is invertible in `k`.
+The symmetric group on a finite type `α` acts on `k[α]` by permuting the standard basis. Its
+**standard representation** is the subrepresentation on which the coefficients sum to zero.
+For nonempty `α` over a commutative ring `k`, the quotient is the trivial representation on `k`,
+so the standard character is the permutation character minus `1`. When `|α|` is a unit in `k`,
+the sum of the basis spans a complementary invariant line.
+
+Over a field, the standard representation has dimension `|α| - 1`. This file proves that it is
+irreducible whenever `|α| ≥ 2` and either `|α| = 2` or `|α|` is invertible in `k`.
 
 The hypothesis `2 ≤ |α|` is needed: for `|α| ≤ 1` the standard representation is zero, and the zero
 representation is not irreducible.  Given `2 ≤ |α|`, the disjunction is sharp.  Invertibility of
@@ -50,21 +51,21 @@ arbitrary `z` produces all the others, and those differences span.
 * `TauCeti.isAtom_augmentationSubrepresentation`: the standard subrepresentation is an atom of the
   lattice of subrepresentations of `k[α]` over any division ring.
 * `TauCeti.isIrreducible_standardRepresentation`: over a field, the standard representation is
-  irreducible.
-* `TauCeti.char_standardRepresentation`: its character is the character of `k[α]` less `1`, the
-  `1` being the character of the trivial quotient of `k[α]` by the standard subrepresentation.
+  irreducible under the cardinality and characteristic hypotheses above.
+* `TauCeti.char_standardRepresentation`: for nonempty `α` over any commutative ring, its character
+  is the character of `k[α]` less `1`.
 * `TauCeti.char_standardRepresentation_fin_three`: for `α = Fin 3` the character is `2` at the
-  identity, `0` at the transpositions and `-1` at the three-cycles, over every field.
-* `TauCeti.not_nonempty_equiv_trivial_standardRepresentation`: unless `|α| = 2`, the standard
-  representation is not equivalent to the trivial line.
+  identity, `0` at the transpositions and `-1` at the three-cycles, over every commutative ring.
+* `TauCeti.not_nonempty_equiv_trivial_standardRepresentation`: over a nontrivial commutative ring,
+  the standard representation is not equivalent to the trivial line unless `|α| = 2`.
 * `TauCeti.standardRepresentation_injective`: over a nontrivial ring, the standard representation
   is faithful when `|α| ≥ 3`.
 
-The two remaining halves of the picture hold for an arbitrary permutation representation and are
-proved there, in `TauCeti.RepresentationTheory.Augmentation.Basic`: that `k[α]` is the direct sum of
-the invariant line and the standard subrepresentation, again under `|α| ≠ 0` in `k` (or `α` empty),
-is `TauCeti.isCompl_invariantLine_augmentationSubrepresentation`, and that the standard
-subrepresentation has dimension `|α| - 1` is `TauCeti.finrank_augmentationSubrepresentation`.
+Two general results on permutation representations come from
+`TauCeti.RepresentationTheory.Augmentation.Basic`. Over a nontrivial commutative ring the standard
+representation has rank `|α| - 1` (`TauCeti.finrank_augmentationSubrepresentation`). The invariant
+line complements it exactly when `α` is empty or `|α|` is a unit in `k`
+(`TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`).
 
 ## References
 
@@ -112,9 +113,9 @@ the vectors of `k[α]` whose coefficients sum to zero, for any semiring `k` and 
 When `k` is a ring, `α` is finite, and `(Fintype.card α : k)` is a unit, it is a complement of
 the invariant line in the permutation representation `k[α]`, by
 `isCompl_invariantLine_augmentationSubrepresentation`, whereas when `(Fintype.card α : k) = 0` the
-invariant line lies inside it instead.  Over `ℚ` and on the labels `α = Fin μ.card` of a Young
-diagram `μ` whose second row is a single cell and which has no third row -- a shape `(m, 1)` -- it
-is the Specht module `S^μ`, by
+invariant line lies inside it instead.  Over any commutative ring `k`, on the labels
+`α = Fin μ.card` of a Young diagram `μ` whose second row is a single cell and which has no third
+row -- a shape `(m, 1)` -- it is the Specht module `S^μ`, by
 `TauCeti.standardRepresentationEquivSpechtSubrepresentation` of
 `TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow`; for the partition `(n+1, 1)`
 of `n+2` that reads, on `α = Fin (n+2)`, as `S^{(n+1,1)} = standard`. -/
@@ -150,28 +151,21 @@ end Defn
 
 section Character
 
-variable {k : Type*} [Field k] {α : Type*} [Finite α] [Nonempty α]
+variable {k : Type*} [CommRing k]
 
 /-- **The character of the standard representation** is the character of the permutation
-representation `k[α]` less `1`.  The subtracted `1` is the character of the one-dimensional
-quotient of `k[α]` by the standard subrepresentation, which is trivial in every characteristic --
-the quotient map is the augmentation `k[α] → k` -- so no hypothesis on `|α|` in `k` is needed.
-Only when
-`(Fintype.card α : k) ≠ 0` is that quotient realised inside `k[α]`, as the invariant line
-complementing the standard subrepresentation and splitting a trivial constituent off it; when
-`(Fintype.card α : k) = 0` and `3 ≤ |α|` the invariant line lies *inside* the standard
-subrepresentation instead. -/
+representation `k[α]` less `1`. For nonempty `α` the coefficient sum maps `k[α]` onto the
+trivial representation on `k`, whose character is `1`. Additivity of trace gives the formula
+even when `|α|` is not a unit in `k` and the invariant line does not complement the kernel. -/
 @[simp]
-theorem char_standardRepresentation (g : Equiv.Perm α) :
+theorem char_standardRepresentation {α : Type*} [Finite α] [Nonempty α] (g : Equiv.Perm α) :
     (standardRepresentation k α).character g =
       (Representation.ofMulAction k (Equiv.Perm α) α).character g - 1 :=
   character_augmentationSubrepresentation g
 
-end Character
-
-/-- **The character of the standard representation of `S₃`**, over every field: it is `2` at the
-identity, `0` at the transpositions (the odd permutations) and `-1` at the three-cycles. -/
-theorem char_standardRepresentation_fin_three {k : Type*} [Field k] (σ : Equiv.Perm (Fin 3)) :
+/-- **The character of the standard representation of `S₃`** over any commutative ring is `2` at
+the identity, `0` at the transpositions (the odd permutations) and `-1` at the three-cycles. -/
+theorem char_standardRepresentation_fin_three (σ : Equiv.Perm (Fin 3)) :
     (standardRepresentation k (Fin 3)).character σ =
       if σ = 1 then 2 else if Equiv.Perm.sign σ = -1 then 0 else -1 := by
   have hc : Nat.card {x : Fin 3 // σ • x = x} =
@@ -181,6 +175,8 @@ theorem char_standardRepresentation_fin_three {k : Type*} [Field k] (σ : Equiv.
     decide
   rw [char_standardRepresentation, char_ofMulAction, hc]
   split_ifs <;> norm_num
+
+end Character
 
 section Ring
 

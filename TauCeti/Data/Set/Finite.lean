@@ -30,8 +30,9 @@ A map from a finite type with the same range as an injective map is injective
 (`Function.Injective.of_range_eq`).
 
 If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
-below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`). If this holds for every cutoff and
-for two functions `f` and `g`, it also holds for `f x + g y` on pairs
+below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement bounds `f` above
+(`Set.Finite.bddAbove_image_of_setOf_gt`). If this holds for every cutoff and for two functions
+`f` and `g`, it also holds for `f x + g y` on pairs
 (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
@@ -91,6 +92,8 @@ variable {β γ : Type*}
 
 /-- If only finitely many points `x` with `p x` have `f x` below a cutoff `C`, then `f` is bounded
 below on these points. -/
+@[to_dual bddAbove_image_of_setOf_gt /-- If only finitely many points `x` with `p x`
+have `f x` above a cutoff `C`, then `f` is bounded above on these points. -/]
 theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α → γ} {C : γ}
     (hf : {x | p x ∧ f x < C}.Finite) : BddBelow (f '' {x | p x}) := by
   have : Nonempty γ := ⟨C⟩

@@ -25,8 +25,6 @@ computes integrals over unbounded domains by exhausting them with bounded pieces
 
 public section
 
-open scoped ENNReal
-
 namespace TauCeti
 
 open MeasureTheory Filter Topology

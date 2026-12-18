@@ -310,7 +310,7 @@ theorem morseBoundary_morseFundamentalChain :
   classical
   have := hf.finite_criticalPoints.fintype
   ext q
-  rw [morseBoundary_apply, Finsupp.zero_apply, Finsupp.sum_fintype _ _ (by simp)]
+  rw [morseBoundary_apply, zero_apply, Finsupp.sum_fintype _ _ (by simp)]
   simp only [morseFundamentalChain_apply, ite_mul, one_mul, zero_mul, ← Finset.sum_filter,
     sum_morseBoundaryCoeff_of_eq_finrank h hf q]
 

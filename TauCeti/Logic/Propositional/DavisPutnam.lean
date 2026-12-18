@@ -50,8 +50,6 @@ contains the empty clause.
 
 public section
 
-open Std.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V] {F : CNF V} {v : V} {τ : V → Bool} {C D E : Clause V}

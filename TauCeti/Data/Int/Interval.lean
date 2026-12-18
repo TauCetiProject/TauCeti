@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Lattice.Nat
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
@@ -22,17 +23,21 @@ import Mathlib.Tactic.Positivity
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
-The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), so
+there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
+(`TauCeti.forall_mem_Ioc_sub_one`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
 predicate `P`, some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P`
 holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
 with that greatest index is the least element of the set in its residue class modulo `d`
-(`Int.isLeast_sub_sSup_mul_mem`).
+(`Int.isLeast_sub_sSup_mul_mem`). Every integer `r ≥ m` is `n + m` for some `n : ℕ`
+(`Int.natCast_add_surjective`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -97,6 +102,11 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
 theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
   rw [card_Icc]
   omega
+
+/-- There are `2 n + 1` integers of absolute value at most `n`. -/
+theorem natCard_abs_le (n : ℕ) : Nat.card {a : ℤ // |a| ≤ n} = 2 * n + 1 := by
+  rw [← card_Icc_neg_natCast_natCast, ← Nat.card_eq_finsetCard]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by rw [abs_le, Finset.mem_Icc])
 
 /-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
 theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
@@ -179,6 +189,12 @@ theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n)
       · exact hP
     · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
 
+/-- Every integer `r ≥ m` is `n + m` for some `n : ℕ`: the map `n ↦ n + m` from `ℕ` to the
+integers at least `m` is surjective. -/
+theorem natCast_add_surjective (m : ℤ) :
+    Function.Surjective fun n : ℕ ↦ (⟨n + m, by lia⟩ : {r : ℤ // m ≤ r}) :=
+  fun r ↦ ⟨(r.val - m).toNat, Subtype.ext (by have := r.property; lia)⟩
+
 end Int
 
 /-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
@@ -242,6 +258,23 @@ theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearO
     _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
 
 namespace TauCeti
+
+/-- The predecessor of an integer in `(a, n]` lies in `[a, n]`. -/
+theorem sub_one_mem_Icc_of_mem_Ioc {a n j : ℤ} (hj : j ∈ Ioc a n) :
+    j - 1 ∈ Icc a n :=
+  mem_Icc.2 ⟨Int.le_sub_one_of_lt (mem_Ioc.1 hj).1,
+    (Order.sub_one_wcovBy j).le.trans (mem_Ioc.1 hj).2⟩
+
+/-- If `P` holds at `a` and at every `j ∈ (a, n]`, then it holds at `j - 1` for every
+`j ∈ (a, n]`. -/
+theorem forall_mem_Ioc_sub_one {P : ℤ → Prop} {a n : ℤ} (ha : P a) (h : ∀ j ∈ Ioc a n, P j) :
+    ∀ j ∈ Ioc a n, P (j - 1) := by
+  intro j hj
+  have hP : ∀ k ∈ Icc a n, P k := by
+    rw [← Ioc_sub_one_left_eq_Icc, ← insert_Ioc_left_eq_Ioc_sub_one
+      ((mem_Ioc.1 hj).1.le.trans (mem_Ioc.1 hj).2)]
+    simpa only [forall_mem_insert] using And.intro ha h
+  exact hP _ (sub_one_mem_Icc_of_mem_Ioc hj)
 
 /-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
 window `[lo, hi]` is constant on that window. -/

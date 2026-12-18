@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import Mathlib.LinearAlgebra.Matrix.Trace
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
@@ -39,6 +40,8 @@ fppf quotient of `GLₙ` by its center.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
+* `Matrix.GeneralLinearGroup.trace_innerAut`, `Matrix.GeneralLinearGroup.map_innerAut_apply`:
+  conjugation preserves the trace and commutes with entrywise ring homomorphisms.
 * `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
   for `Λ = M_n(S)`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
@@ -92,6 +95,23 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
+/-- Conjugating by `g` and then by `g⁻¹` is the identity. This is not a simp lemma: simp
+rewrites both inner automorphisms with `innerAut_apply` first. -/
+theorem innerAut_inv_apply_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    innerAut g⁻¹ (innerAut g x) = x := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+
+/-- Conjugating by `g⁻¹` and then by `g` is the identity. This is not a simp lemma: simp
+rewrites both inner automorphisms with `innerAut_apply` first. -/
+theorem innerAut_apply_innerAut_inv [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    innerAut g (innerAut g⁻¹ x) = x := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+
+/-- Conjugation by an invertible matrix preserves the trace. -/
+theorem trace_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    (innerAut g x).trace = x.trace := by
+  rw [innerAut_apply, trace_units_conj]
+
 /-- An element lies in the conjugate `g Λ g⁻¹` of a subalgebra `Λ` of the matrix algebra exactly
 when its conjugate `g⁻¹ x g` lies in `Λ`. -/
 theorem mem_map_innerAut_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
@@ -118,6 +138,13 @@ theorem map_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra 
   simp only [mem_map_innerAut_iff, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
 
 variable [CommRing R]
+
+/-- Applying a ring homomorphism entrywise commutes with conjugation:
+`f(g x g⁻¹) = f(g) f(x) f(g)⁻¹`. -/
+theorem map_innerAut_apply {S : Type*} [CommRing S] (f : R →+* S) (g : GL n R)
+    (x : Matrix n n R) : (innerAut g x).map f = innerAut (map f g) (x.map f) := by
+  rw [innerAut_apply, innerAut_apply, Matrix.map_mul, Matrix.map_mul, ← map_inv, val_map_apply,
+    val_map_apply]
 
 /-- **An inner automorphism of a matrix algebra is trivial exactly when the conjugating matrix is
 central**, that is, an invertible scalar matrix. -/
