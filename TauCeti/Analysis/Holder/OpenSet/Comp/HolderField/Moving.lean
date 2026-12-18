@@ -30,7 +30,7 @@ variable {X E V F : Type*} [MetricSpace X] [NormedAddCommGroup E] [NormedSpace �
 
 /-- Restriction of a coefficient to the displaced graph `p + j ∘ u`. The value is zero if any
 point of the displaced graph lies outside the coordinate domain. -/
-def restrictGraphL (hk : 1 ≤ k) (u : HolderSpace α X V) :
+def compDisplacedFieldL (hk : 1 ≤ k) (u : HolderSpace α X V) :
     CkHolderSpaceOn k β Ω F →L[ℝ] HolderSpace α X F := by
   classical
   let q := p + HolderSpace.compLeftL j u
@@ -38,36 +38,36 @@ def restrictGraphL (hk : 1 ≤ k) (u : HolderSpace α X V) :
 
 /-- On a graph contained in the coordinate domain, the graph restriction is the fixed-field
 restriction operator. -/
-@[simp] theorem restrictGraphL_of_forall_mem (hk : 1 ≤ k) (u : HolderSpace α X V)
+@[simp] theorem compDisplacedFieldL_of_forall_mem (hk : 1 ≤ k) (u : HolderSpace α X V)
     (hu : ∀ x, p x + j (u x) ∈ Ω) :
-    restrictGraphL (β := β) (F := F) hΩ p j hk u =
+    compDisplacedFieldL (β := β) (F := F) hΩ p j hk u =
       compHolderFieldL hΩ (p + HolderSpace.compLeftL j u) (fun x ↦ by simpa using hu x) hk := by
   have h : ∀ x, (p + HolderSpace.compLeftL j u) x ∈ Ω := fun x ↦ by simpa using hu x
-  rw [restrictGraphL, dite_eq_left h]
+  rw [compDisplacedFieldL, dite_eq_left h]
 
 /-- The graph restriction is zero when the graph is not contained in the coordinate domain. -/
-@[simp] theorem restrictGraphL_of_not_forall_mem (hk : 1 ≤ k) (u : HolderSpace α X V)
+@[simp] theorem compDisplacedFieldL_of_not_forall_mem (hk : 1 ≤ k) (u : HolderSpace α X V)
     (hu : ¬ ∀ x, p x + j (u x) ∈ Ω) :
-    restrictGraphL (β := β) (F := F) hΩ p j hk u = 0 := by
+    compDisplacedFieldL (β := β) (F := F) hΩ p j hk u = 0 := by
   have h : ¬ ∀ x, (p + HolderSpace.compLeftL j u) x ∈ Ω := by simpa using hu
-  rw [restrictGraphL, dite_eq_right h]
+  rw [compDisplacedFieldL, dite_eq_right h]
 
 /-- On graphs contained in the coordinate domain, restriction is pointwise evaluation along
 the graph. -/
-theorem restrictGraphL_apply (hk : 1 ≤ k) (u : HolderSpace α X V)
+theorem compDisplacedFieldL_apply (hk : 1 ≤ k) (u : HolderSpace α X V)
     (hu : ∀ x, p x + j (u x) ∈ Ω) (a : CkHolderSpaceOn k β Ω F) (x : X) :
-    restrictGraphL hΩ p j hk u a x = a.extend (p x + j (u x)) := by
-  rw [restrictGraphL_of_forall_mem hΩ p j hk u hu, compHolderFieldL_apply,
+    compDisplacedFieldL hΩ p j hk u a x = a.extend (p x + j (u x)) := by
+  rw [compDisplacedFieldL_of_forall_mem hΩ p j hk u hu, compHolderFieldL_apply,
     extend_apply_of_mem _ (hu x)]
   simp
 
 /-- On a directional tube, moving the graph changes the restriction operator by a quantity
 linear in the Hölder norm of the displacement. -/
-theorem norm_restrictGraphL_sub_le (hk : 2 ≤ k) {r : ℝ}
+theorem norm_compDisplacedFieldL_sub_le (hk : 2 ≤ k) {r : ℝ}
     (htube : ∀ (x : X) (t : V), ‖t‖ < r → p x + j t ∈ Ω) {u v : HolderSpace α X V}
     (huv : ‖u‖ + ‖v - u‖ < r) :
-    ‖restrictGraphL (β := β) (F := F) hΩ p j (by omega : 1 ≤ k) v -
-      restrictGraphL hΩ p j (by omega : 1 ≤ k) u‖ ≤
+    ‖compDisplacedFieldL (β := β) (F := F) hΩ p j (by omega : 1 ≤ k) v -
+      compDisplacedFieldL hΩ p j (by omega : 1 ≤ k) u‖ ≤
       ((2 + ‖p + HolderSpace.compLeftL j u‖) * ‖j‖) * ‖v - u‖ := by
   classical
   let J := HolderSpace.compLeftL (α := α) (X := X) j
@@ -88,23 +88,23 @@ theorem norm_restrictGraphL_sub_le (hk : 2 ≤ k) {r : ℝ}
       (norm_nonneg _))
   have hv' : ∀ x, p x + j (v x) ∈ Ω := fun x ↦ by
     simpa only [← heq, J, HolderSpace.add_apply, HolderSpace.compLeftL_apply] using hv x
-  rw [restrictGraphL_of_forall_mem hΩ p j _ v hv',
-    restrictGraphL_of_forall_mem hΩ p j _ u (fun x ↦ (he x) ▸ hu x)]
+  rw [compDisplacedFieldL_of_forall_mem hΩ p j _ v hv',
+    compDisplacedFieldL_of_forall_mem hΩ p j _ u (fun x ↦ (he x) ▸ hu x)]
   simpa only [← heq, mul_assoc] using
     (norm_compHolderFieldL_add_sub_compHolderFieldL_le hΩ q hu hk w hm).trans
       (mul_le_mul_of_nonneg_left hnorm (by positivity))
 
 /-- The family of restriction operators is continuous in the moving graph on a directional tube
 of a convex open coordinate domain. -/
-theorem continuousAt_restrictGraphL (hk : 2 ≤ k) {r : ℝ}
+theorem continuousAt_compDisplacedFieldL (hk : 2 ≤ k) {r : ℝ}
     (htube : ∀ (x : X) (t : V), ‖t‖ < r → p x + j t ∈ Ω)
     {u : HolderSpace α X V} (hu : ‖u‖ < r) :
-    ContinuousAt (restrictGraphL (β := β) (F := F) hΩ p j (by omega : 1 ≤ k)) u := by
+    ContinuousAt (compDisplacedFieldL (β := β) (F := F) hΩ p j (by omega : 1 ≤ k)) u := by
   apply continuousAt_of_locally_lipschitz (sub_pos.mpr hu)
     ((2 + ‖p + HolderSpace.compLeftL j u‖) * ‖j‖)
   intro v hv
   rw [dist_eq_norm] at hv
   rw [dist_eq_norm, dist_eq_norm]
-  exact norm_restrictGraphL_sub_le hΩ p j hk htube (by linarith)
+  exact norm_compDisplacedFieldL_sub_le hΩ p j hk htube (by linarith)
 
 end TauCeti.CkHolderSpaceOn

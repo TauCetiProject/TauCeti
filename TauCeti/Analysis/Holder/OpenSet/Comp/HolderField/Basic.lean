@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Closure
-import TauCeti.Analysis.Holder.OpenSet.FDeriv
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -32,7 +31,7 @@ variable {X E F : Type*} [MetricSpace X] [NormedAddCommGroup E] [NormedSpace ℝ
 variable (hΩ : Convex ℝ (Ω : Set E)) (p : HolderSpace α X E) (hp : ∀ x, p x ∈ Ω)
 
 private def compHolderField (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) : HolderSpace α X F := by
-  have ha := a.lipschitzWith_coe_of_convex hΩ hk
+  have ha := a.lipschitzWith hΩ hk
   let v : X → Ω := fun x ↦ ⟨p x, hp x⟩
   have hv : HolderWith (nnHolderNorm α (p : X → E)) α v :=
     (isometry_subtypeVal (s := (Ω : Set E))).holderWith_comp_iff.mp (by
@@ -46,11 +45,11 @@ private def compHolderField (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) : Hol
 
 private theorem compHolderField_apply (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) (x : X) :
     compHolderField hΩ p hp hk a x = a ⟨p x, hp x⟩ := by
-  simp [compHolderField, BoundedContinuousFunction.ofNormedAddCommGroup]
+  simp [compHolderField, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
 private theorem norm_compHolderField_le (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) :
     ‖compHolderField hΩ p hp hk a‖ ≤ (1 + ‖p‖) * ‖a‖ := by
-  have ha := a.lipschitzWith_coe_of_convex hΩ hk
+  have ha := a.lipschitzWith hΩ hk
   have hdiff (x y : X) : ‖compHolderField hΩ p hp hk a x - compHolderField hΩ p hp hk a y‖ ≤
       (‖a‖ * ‖p‖) * dist x y ^ (α : ℝ) := by
     rw [compHolderField_apply, compHolderField_apply, ← dist_eq_norm, mul_assoc]
@@ -88,11 +87,6 @@ theorem norm_compHolderFieldL_add_sub_compHolderFieldL_le (hk : 2 ≤ k) (v : Ho
   have hk₁ : 1 ≤ l + 2 := by omega
   apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
   intro a
-  have hnorm : ‖fderivL (l + 1) β Ω F a‖ ≤ ‖a‖ := by
-    simpa only [one_mul] using
-      (fderivL (l + 1) β Ω F).le_of_opNorm_le norm_fderivL_le_one a
-  have hderiv (z : E) (hz : z ∈ Ω) : ‖fderiv ℝ a.extend z‖ ≤ ‖a‖ := by
-    simpa only [norm_iteratedFDeriv_one] using a.norm_iteratedFDeriv_extend_le hk₁ ⟨z, hz⟩
   let d : HolderSpace α X F := compHolderFieldL hΩ (p + v) (fun x ↦ by simpa using hdom x x)
     hk₁ a - compHolderFieldL hΩ p hp hk₁ a
   have hd (x : X) : d x = a.extend (p x + v x) - a.extend (p x) := by
@@ -101,7 +95,7 @@ theorem norm_compHolderFieldL_add_sub_compHolderFieldL_le (hk : 2 ≤ k) (v : Ho
     rw [hd]
     have h := hΩ.norm_image_sub_le_of_norm_fderiv_le
       (fun z hz ↦ a.differentiableAt_extend hz)
-      hderiv (hp x) (hdom x x)
+      (fun z hz ↦ a.norm_fderiv_extend_le hk₁ hz) (hp x) (hdom x x)
     simpa only [add_sub_cancel_left] using h.trans (by
       rw [add_sub_cancel_left]
       exact mul_le_mul_of_nonneg_left (v.norm_apply_le x) (norm_nonneg _))
@@ -110,12 +104,10 @@ theorem norm_compHolderFieldL_add_sub_compHolderFieldL_le (hk : 2 ≤ k) (v : Ho
     rw [hd, hd]
     have h := hΩ.norm_image_sub_sub_sub_le_of_norm_fderiv_le
       (fun z hz ↦ a.differentiableAt_extend hz)
-      hderiv
+      (fun z hz ↦ a.norm_fderiv_extend_le hk₁ hz)
       (fun z hz w hw ↦ by
-        have h := ((fderivL (l + 1) β Ω F a).lipschitzOnWith_extend hΩ).dist_le_mul z hz w hw
-        rw [dist_eq_norm, dist_eq_norm, extend_apply_of_mem _ hz,
-          extend_apply_of_mem _ hw, fderivL_apply, fderivL_apply] at h
-        exact h.trans (mul_le_mul_of_nonneg_right hnorm (norm_nonneg _)))
+        simpa only [dist_eq_norm, coe_nnNorm] using
+          (a.lipschitzOnWith_fderiv_extend hΩ).dist_le_mul z hz w hw)
       (hp x) (hp y) (hdom x x) (hdom x y) (hdom y y)
     have hfv : ‖v x - v y‖ ≤ ‖v‖ * dist x y ^ (α : ℝ) := by
       simpa only [dist_eq_norm, coe_nnNorm] using v.holderWith_nnnorm.dist_le x y
