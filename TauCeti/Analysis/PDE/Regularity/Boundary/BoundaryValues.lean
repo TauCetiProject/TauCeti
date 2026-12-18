@@ -151,7 +151,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   set N₀ := (eLpNorm F q (mu.restrict Omega)).toReal
   set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ ((Fintype.card ι : ℝ)⁻¹ - (q : ℝ)⁻¹)
   set Q := R ^ (1 - (Fintype.card ι : ℝ) / q)
-  set M := Cb * N₀ / lam * P
+  set M := Cb * N₀ / lam * P with hM
   set N := Cd * (M + Q * N₀ / lam) with hN
   have hM0 : 0 ≤ M := by positivity
   have hN0 : 0 ≤ N := by positivity
@@ -179,8 +179,15 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_add_add_le_mul_one_add_mul_one_add hC.le (Real.rpow_nonneg hR.le _)
-    ENNReal.toReal_nonneg hlam.le hCb.le (by linarith) (by positivity) (by positivity) rfl hN
+  calc C * R ^ (-(α : ℝ)) * (M + N + Q * N₀ / lam)
+      = C * R ^ (-(α : ℝ)) * (Cb * (N₀ / lam) * P +
+          Cd * (Cb * (N₀ / lam) * P + Q * (N₀ / lam)) + Q * (N₀ / lam)) := by
+        rw [hN, hM]; ring
+    _ ≤ C * R ^ (-(α : ℝ)) * (1 + Cd) * (1 + Cb) * (P + Q) * (N₀ / lam) :=
+      mul_add_add_le_mul_one_add_mul_one_add (mul_nonneg hC.le (Real.rpow_nonneg hR.le _))
+        (div_nonneg ENNReal.toReal_nonneg hlam.le) hCb.le (by linarith) (by positivity)
+        (by positivity)
+    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-(α : ℝ)) * (P + Q) * N₀ / lam := by ring
 
 /-- The energy form against boundary values `g` whose value is `K₁`-Lipschitz on `Ω`: there is a
 field `D`, namely `a ∇g`, with `|D| ≤ Λ K₁` on `Ω` and `a(g, v) = ∫_Ω D · ∇v` for every

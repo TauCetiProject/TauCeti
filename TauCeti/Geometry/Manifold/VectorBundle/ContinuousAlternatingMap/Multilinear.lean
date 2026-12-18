@@ -26,7 +26,7 @@ differentiable or `C^n` multilinear section (`MDifferentiableAt.toContinuousMult
 multilinear map (`ContinuousMultilinearMap.alternatizationL`) multiplies an alternating map by
 `(card ι)!`, so when `(card ι)!` is invertible in `𝕜`, as in characteristic zero, dividing it by
 `(card ι)!` recovers the alternating map
-(`ContinuousAlternatingMap.inv_factorial_smul_alternatizationL`).
+(`ContinuousAlternatingMap.inv_factorial_smul_alternatization`).
 The coordinates of the alternating section are then recovered linearly from those of the
 multilinear one, and the two are differentiable and `C^n` at the same points
 (`TauCeti.mdifferentiableAt_toContinuousMultilinearMap_bundle_iff`,
@@ -124,8 +124,9 @@ theorem mdifferentiableAt_toContinuousMultilinearMap_bundle_iff
     ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
       |>.mdifferentiable one_ne_zero _ |>.comp x h.2).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun y ↦ ?_)
-  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationL _).symm
+  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousMultilinearMap.alternatizationL_eq_alternatization,
+    ContinuousAlternatingMap.inv_factorial_smul_alternatization]
 
 /-- When `(card ι)!` is invertible in `𝕜`, a section of the bundle of continuous alternating maps
 is `C^n` at a point exactly when it is `C^n` there as a section of the bundle of continuous
@@ -149,7 +150,8 @@ theorem contMDiffAt_toContinuousMultilinearMap_bundle_iff
   refine ((((Fintype.card ι).factorial : 𝕜)⁻¹ •
     ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
       |>.contMDiffAt.comp x h.2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
-  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationL _).symm
+  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousMultilinearMap.alternatizationL_eq_alternatization,
+    ContinuousAlternatingMap.inv_factorial_smul_alternatization]
 
 end TauCeti

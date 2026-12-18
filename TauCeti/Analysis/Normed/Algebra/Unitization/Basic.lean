@@ -31,7 +31,7 @@ The ℓ¹ unitization of a commutative normed algebra is moreover a commutative 
 The canonical inclusion and nonunital coordinate projection of the ℓ¹ unitization are
 also bundled as bounded linear maps, the scalar augmentation is bundled as a continuous unital
 algebra homomorphism (`WithLp.unitizationFstA`), and the spectrum in the ℓ¹ unitization is
-identified with the quasispectrum (`WithLp.spectrum_unitizationInrL`).
+identified with the quasispectrum (`TauCeti.spectrum_unitization_toLp_inr`).
 
 No normalization of the norm of the identity is assumed. The forward map is bounded by
 `max ‖(1 : A)‖ 1`, so the results apply to any complete nontrivially normed scalar field.
@@ -237,21 +237,6 @@ theorem mem_range_unitizationInrL_iff {u : WithLp 1 (Unitization 𝕜 A)} :
   · intro h
     rw [unitizationFstA_apply] at h
     exact ⟨unitizationSndL 𝕜 A u, unitizationInrL_unitizationSndL_of_fst_eq_zero h⟩
-
-/-- The spectrum of an element embedded into the ℓ¹ unitization is its quasispectrum. -/
-theorem spectrum_unitizationInrL (a : A) :
-    spectrum 𝕜 (unitizationInrL 𝕜 A a) = quasispectrum 𝕜 a := by
-  let e : WithLp 1 (Unitization 𝕜 A) ≃ₐ[𝕜] Unitization 𝕜 A := unitizationAlgEquiv 𝕜
-  rw [unitizationInrL_apply, ← AlgEquiv.spectrum_eq e]
-  dsimp only [e]
-  rw [unitizationAlgEquiv_apply, ofLp_toLp, Unitization.quasispectrum_eq_spectrum_inr]
-
-/-- Zero belongs to the spectrum of any element embedded into the ℓ¹ unitization. -/
-theorem zero_mem_spectrum_unitizationInrL {𝕜 A : Type*} [NormedField 𝕜] [NonUnitalNormedRing A]
-    [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A] (a : A) :
-    (0 : 𝕜) ∈ spectrum 𝕜 (unitizationInrL 𝕜 A a) := by
-  rw [spectrum_unitizationInrL]
-  exact quasispectrum.zero_mem 𝕜 a
 
 variable {𝕜 A : Type*} [NormedField 𝕜] [NonUnitalNormedCommRing A] [NormedSpace 𝕜 A]
   [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]

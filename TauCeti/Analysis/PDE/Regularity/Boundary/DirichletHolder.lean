@@ -143,7 +143,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   set F := (eLpNorm f r (mu.restrict Omega)).toReal
   set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
   set Q := R ^ (2 - (Fintype.card ι : ℝ) / r)
-  set M := Cb * F / lam * P
+  set M := Cb * F / lam * P with hM
   set N := Cd * (M + Q * F / lam) with hN
   obtain ⟨hM0, hN0⟩ : 0 ≤ M ∧ 0 ≤ N := ⟨by positivity, by positivity⟩
   -- Stampacchia's global bound `|u| ≤ M`.
@@ -169,8 +169,15 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_add_add_le_mul_one_add_mul_one_add hC.le (Real.rpow_nonneg hR.le _)
-    ENNReal.toReal_nonneg hlam.le hCb.le (by linarith) (by positivity) (by positivity) rfl hN
+  calc C * R ^ (-(α : ℝ)) * (M + N + Q * F / lam)
+      = C * R ^ (-(α : ℝ)) * (Cb * (F / lam) * P +
+          Cd * (Cb * (F / lam) * P + Q * (F / lam)) + Q * (F / lam)) := by
+        rw [hN, hM]; ring
+    _ ≤ C * R ^ (-(α : ℝ)) * (1 + Cd) * (1 + Cb) * (P + Q) * (F / lam) :=
+      mul_add_add_le_mul_one_add_mul_one_add (mul_nonneg hC.le (Real.rpow_nonneg hR.le _))
+        (div_nonneg ENNReal.toReal_nonneg hlam.le) hCb.le (by linarith) (by positivity)
+        (by positivity)
+    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-(α : ℝ)) * (P + Q) * F / lam := by ring
 
 end PDE
 

@@ -236,21 +236,20 @@ private theorem two_mul_rpow_add_div_le {α C R D : ℝ} {M N : ℝ≥0} (hα : 
     mul_nonneg hC (add_nonneg hM hN), Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 5) α]
 
 /-- The bookkeeping of the constant in the global Hölder estimates under an exterior density
-condition: for nonnegative scales `C S` and `F`, `λ ≥ 0` (in the applications `C S = C R^(-α)`
-and `F` is the norm of the data) and nonnegative `C_b`, `P` and `Q`, and for `C_d ≥ -1`, with the
-global bound `M = C_b F P / λ` and the decay constant `N = C_d (M + Q F / λ)`, the constant
-`C S (M + N + Q F / λ)` of the covering step is at most
-`C (1 + C_d) (1 + C_b) S (P + Q) F / λ`. -/
-theorem mul_add_add_le_mul_one_add_mul_one_add {C S F lam Cb Cd P Q M N : ℝ} (hC : 0 ≤ C)
-    (hS : 0 ≤ S) (hF : 0 ≤ F) (hlam : 0 ≤ lam) (hCb : 0 ≤ Cb) (hCd : -1 ≤ Cd) (hP : 0 ≤ P)
-    (hQ : 0 ≤ Q) (hM : M = Cb * F / lam * P) (hN : N = Cd * (M + Q * F / lam)) :
-    C * S * (M + N + Q * F / lam) ≤ C * (1 + Cd) * (1 + Cb) * S * (P + Q) * F / lam := by
+condition: for nonnegative scales `K` and `T` (in the applications `K = C R^(-α)` and
+`T = F / λ`), nonnegative `Cb`, `P` and `Q`, and `Cd ≥ -1`, the constant
+`K * (Cb * T * P + Cd * (Cb * T * P + Q * T) + Q * T)` of the covering step is at most
+`K * (1 + Cd) * (1 + Cb) * (P + Q) * T`. -/
+theorem mul_add_add_le_mul_one_add_mul_one_add {K T Cb Cd P Q : ℝ} (hK : 0 ≤ K) (hT : 0 ≤ T)
+    (hCb : 0 ≤ Cb) (hCd : -1 ≤ Cd) (hP : 0 ≤ P) (hQ : 0 ≤ Q) :
+    K * (Cb * T * P + Cd * (Cb * T * P + Q * T) + Q * T) ≤
+      K * (1 + Cd) * (1 + Cb) * (P + Q) * T := by
   have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
-  calc C * S * (M + N + Q * F / lam)
-      = C * S * (1 + Cd) * ((Cb * P + Q) * (F / lam)) := by rw [hN, hM]; ring
-    _ ≤ C * S * (1 + Cd) * ((1 + Cb) * (P + Q) * (F / lam)) :=
-      mul_le_mul_of_nonneg_left (by gcongr) (mul_nonneg (mul_nonneg hC hS) (by linarith))
-    _ = C * (1 + Cd) * (1 + Cb) * S * (P + Q) * F / lam := by ring
+  calc K * (Cb * T * P + Cd * (Cb * T * P + Q * T) + Q * T)
+      = K * (1 + Cd) * ((Cb * P + Q) * T) := by ring
+    _ ≤ K * (1 + Cd) * ((1 + Cb) * (P + Q) * T) :=
+      mul_le_mul_of_nonneg_left (by gcongr) (mul_nonneg hK (by linarith))
+    _ = K * (1 + Cd) * (1 + Cb) * (P + Q) * T := by ring
 
 /-- **The global Hölder estimate from decay at the boundary.** Let `n ≥ 1` be the dimension. There
 is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the

@@ -12,9 +12,11 @@ public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 
 Mathlib's `ContinuousMultilinearMap.alternatization` is the signed permutation sum, bundled as a
 continuous linear map in `ContinuousMultilinearMap.alternatizationL`. Here it gets its factorial
-norm bound (`ContinuousMultilinearMap.norm_alternatization_le`). Its normalization by the
-factorial is `ContinuousAlternatingMap.inv_factorial_smul_alternatizationL` in
-`TauCeti.Topology.Algebra.Module.Alternating.Basic`.
+norm bound (`ContinuousMultilinearMap.norm_alternatization_le`). Dividing the alternatization
+of an alternating map's underlying multilinear map by the arity factorial recovers the original
+map when that factorial is nonzero in the scalar field
+(`ContinuousAlternatingMap.inv_factorial_smul_alternatization` in
+`TauCeti.Topology.Algebra.Module.Alternating.Basic`).
 
 The construction uses Yury Kudryashov's alternatization in
 `Mathlib.Topology.Algebra.Module.Alternating.Basic`.
