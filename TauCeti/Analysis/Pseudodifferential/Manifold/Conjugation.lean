@@ -161,8 +161,7 @@ theorem classicalPrincipalSymbol_intrinsicConj (x : M)
     IsManifold.chart_mem_maximalAtlas x
   have hx : x ∈ e.source := mem_chart_source _ x
   obtain ⟨χ, -, hχ⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (e.open_target.mem_nhds (e.map_source hx))
-    subset_rfl (1 : ℝ)
+    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) Filter.univ_mem (e.map_source hx) (1 : ℝ)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he χ χ
   obtain ⟨b, hb⟩ := (mem_classicalPseudodifferentialOperators_iff.1
     (intrinsicConj_mem_classicalPseudodifferentialOperators hP)).2 e he χ χ

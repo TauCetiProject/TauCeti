@@ -44,7 +44,8 @@ of full measure for a measure that is positive on open sets is dense.
 Sums, differences and finite sums of Hölder functions, also with natural multiplicities, are
 Hölder, with the sum of the constants, so a sum over a finite type with a common constant `C` is
 Hölder with constant `card ι * C`; a scalar multiple `a • f` is Hölder with the constant
-multiplied by `‖a‖₊`; the reciprocal of a Hölder function bounded away from zero is Hölder; the
+multiplied by `‖a‖₊`, so dividing by `λ > 0` turns a bound `X s ≤ M λ` on the constant into
+the bound `M`; the reciprocal of a Hölder function bounded away from zero is Hölder; the
 second differences `f (x + h) + f (x - h) - 2 f x` of a Hölder function on a normed group are
 bounded by twice its constant times `‖h‖ ^ r`; and a pointwise limit of Hölder functions with a
 common constant is Hölder with that constant.
@@ -575,6 +576,12 @@ theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoMetricSpace X] [SeminormedAd
     [SeminormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 Y] [IsBoundedSMul 𝕜 Y] {C r : ℝ≥0} {f : X → Y}
     {s : Set X} (a : 𝕜) (hf : HolderOnWith C r f s) : HolderOnWith (C * ‖a‖₊) r (a • f) s :=
   HolderWith.restrict_iff.1 (hf.holderWith.smul a)
+
+/-- Dividing a function by `λ > 0` multiplies its constant `X` by `‖λ⁻¹‖₊` (`HolderOnWith.smul`),
+so a bound `X s ≤ M λ` on a quantity `X s` becomes the bound `M` for the new constant. -/
+theorem TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul {X : ℝ≥0} {s M lam : ℝ} (hlam : 0 < lam)
+    (h : X * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
+  simpa [abs_of_pos hlam, mul_right_comm _ lam⁻¹, mul_inv_le_iff₀ hlam] using h
 
 /-- The product `fun x ↦ f x • v` of a scalar function that is Hölder on `s` with a fixed vector `v`
 is Hölder on `s`, with the constant multiplied by `‖v‖₊`. -/

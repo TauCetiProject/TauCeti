@@ -350,8 +350,9 @@ theorem coeff_unique_of_eventually {F : ℍ → (ι → ℂ)} (j : ι)
       (UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmero hk) ?_ m
     filter_upwards [hsum] with τ hs
     have hs' := (hasSum_int_iff_natCast_sub fun n hn ↦ by rw [hc n hn, zero_mul]).mp hs
-    exact (hasSum_mul_zpow_natCast_sub_iff
-      (Function.Periodic.qParam_ne_zero τ) (k : ℤ)).mp hs'
+    simpa only [smul_eq_mul, zpow_natCast, mul_comm] using
+      (hasSum_mul_zpow_natCast_sub_iff
+        (Function.Periodic.qParam_ne_zero τ) (k : ℤ)).mp hs'
 
 /-- **Uniqueness of the actual coefficients.** The everywhere-convergent form is a convenience
 specialization of high-half-plane uniqueness. -/

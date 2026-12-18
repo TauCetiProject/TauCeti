@@ -404,7 +404,7 @@ theorem spinWeightSpace_spinWeight (s : Finset ι) :
       intro t ht
       obtain ⟨i, hi⟩ := exists_spinWeight_sub_eq_one_or_neg_one (K := K) ht
       have hcoord := repr_spinAction_diagonalBivector P b i t x
-      rw [hx i, map_smul, Finsupp.smul_apply, smul_eq_mul] at hcoord
+      rw [hx i, map_smul, smul_apply, smul_eq_mul] at hcoord
       have hsub : (spinWeight K t i - spinWeight K s i) * b.ExteriorAlgebra.repr x t = 0 := by
         rw [sub_mul, ← hcoord, sub_self]
       rcases hi with hi | hi
@@ -416,9 +416,8 @@ theorem spinWeightSpace_spinWeight (s : Finset ι) :
       by_cases hts : t = s
       · rw [hts]
         simp
-      · have hst : ¬ s = t := fun h => hts h.symm
-        rw [hzero t hts, Finsupp.single_apply]
-        simp [hst]
+      · rw [hzero t hts, Finsupp.single_apply]
+        simp [hts]
     have hxeq : x = b.ExteriorAlgebra.repr x s • b.ExteriorAlgebra s := by
       apply b.ExteriorAlgebra.repr.injective
       rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one]
