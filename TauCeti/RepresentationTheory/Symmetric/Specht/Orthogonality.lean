@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Specification
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
-import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
 # The character table of `Sₙ` is a character table, and its orthogonality relations
@@ -362,26 +361,20 @@ theorem eq_sum_spechtChar (f : ClassFunction ℚ (Equiv.Perm (Fin n))) (σ : Equ
 variable {R : Type*} [CommRing R] [Nontrivial R]
 
 /-- **The regular character of `Sₙ`**: `∑_{μ ⊢ n} f^μ χ^μ(σ)` is `n !` when `σ = 1` and `0`
-otherwise. The rank `f^μ` of `S^μ` over `R` equals the ordinary degree `χ^μ(1)`: by
-`TauCeti.finrank_spechtModule` both count the standard tableaux of shape `μ`. -/
+otherwise. The rank `f^μ` of `S^μ` over `R` equals the ordinary degree `χ^μ(1)` by
+`TauCeti.spechtChar_one_eq_finrank`. -/
 theorem sum_finrank_spechtModule_mul_spechtChar (σ : Equiv.Perm (Fin n)) :
     ∑ μ : n.Partition, (finrank R (spechtModule (R := R) μ) : ℤ) * spechtChar μ σ =
       if σ = 1 then (n ! : ℤ) else 0 := by
-  have hcol := sum_spechtChar_mul_spechtChar 1 σ
-  simp only [isConj_one_right, zPart_partition_one, Fintype.card_fin] at hcol
-  rw [← hcol]
-  exact Finset.sum_congr rfl fun μ _ ↦ by
-    rw [spechtChar_one, finrank_spechtModule, finrank_spechtModule]
+  simpa only [spechtChar_one_eq_finrank R, isConj_one_right, zPart_partition_one,
+    Fintype.card_fin] using sum_spechtChar_mul_spechtChar 1 σ
 
 /-- **The squares of the Specht ranks over a nontrivial commutative ring sum to `n !`.**
 This is `TauCeti.sum_finrank_spechtModule_mul_spechtChar` at the identity. -/
 theorem sum_finrank_spechtModule_sq (n : ℕ) :
     ∑ μ : n.Partition, finrank R (spechtModule (R := R) μ) ^ 2 = n ! := by
   have h := sum_finrank_spechtModule_mul_spechtChar (R := R) (n := n) 1
-  rw [ite_eq_left rfl] at h
-  apply Nat.cast_injective (R := ℤ)
-  rw [Nat.cast_sum, ← h]
-  exact Finset.sum_congr rfl fun μ _ ↦ by
-    rw [Nat.cast_pow, sq, spechtChar_one, finrank_spechtModule, finrank_spechtModule]
+  simp only [spechtChar_one_eq_finrank R, ite_true] at h
+  exact_mod_cast (Finset.sum_congr rfl fun μ _ ↦ sq _).trans h
 
 end TauCeti
