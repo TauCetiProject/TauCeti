@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import TauCeti.AlgebraicGeometry.Blowup.Tower.Projective
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal

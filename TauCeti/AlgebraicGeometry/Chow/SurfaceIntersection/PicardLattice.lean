@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Picard
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
@@ -101,35 +99,14 @@ section ProjectivePlane
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
   [Module.Finite k V] [Nontrivial V]
 
-private noncomputable def projectivePlaneData (hV : Module.finrank k V = 3) :
-    Σ L : IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))),
-      Additive (LineBundleClass (Proj (homogeneousSubmodule k V))) ≃ₗ[ℤ] L :=
-  haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-  haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
-  let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
-  ⟨picardLattice k hdim, picardLatticeCarrierEquiv k hdim⟩
-
-/-- Picard lattice of the projective plane on a three-dimensional space. -/
-noncomputable def picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
-    IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
-  (projectivePlaneData hV).1
-
-/-- Identify line-bundle classes on the plane with its Picard lattice. -/
-noncomputable def picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finrank k V = 3) :
-    Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))
-      ≃ₗ[ℤ] picardLatticeProjectivePlane hV :=
-  (projectivePlaneData hV).2
+variable [IsRegular (Proj (homogeneousSubmodule k V))]
+  [Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
+  [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
-    (picardLatticeProjectivePlane hV).Isometry
+    (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).Isometry
       (IntegralLattice.rankOne 1) :=
-  haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-  haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
   let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
   let e : picardLattice k hdim ≃ₗ[ℤ] IntegralLattice.rankOne 1 :=
     (picardLatticeCarrierEquiv k hdim).symm.trans
@@ -145,21 +122,15 @@ noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V 
 theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
     (a : Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :
     (picardLatticeProjectivePlaneIsometry hV).carrierEquiv
-      (picardLatticeProjectivePlaneCarrierEquiv hV a) =
+      (picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a) =
       IntegralLattice.rankOneCarrierEquiv 1 (picardTwistEquiv (by omega) a) := by
-  simp only [IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv,
-    picardLatticeProjectivePlaneIsometry, picardLatticeProjectivePlane,
-    picardLatticeProjectivePlaneCarrierEquiv,
-    projectivePlaneData]
-  -- The packaged carrier and the underlying Picard lattice are definitionally equal.
-  erw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  simp
+  simp [picardLatticeProjectivePlaneIsometry]
 
 /-- The projective plane isometry sends `𝒪(m)` to the integer coordinate `m`. -/
 theorem picardLatticeProjectivePlaneIsometry_apply_twistingSheaf
     (hV : Module.finrank k V = 3) (m : ℤ) :
     (picardLatticeProjectivePlaneIsometry hV).carrierEquiv
-      (picardLatticeProjectivePlaneCarrierEquiv hV
+      (picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
         (Additive.ofMul (LineBundleClass.mk
           ⟨Proj.twistingSheaf (homogeneousSubmodule k V) m, inferInstance⟩))) =
       IntegralLattice.rankOneCarrierEquiv 1 m := by
@@ -167,13 +138,13 @@ theorem picardLatticeProjectivePlaneIsometry_apply_twistingSheaf
 
 /-- The Picard lattice of `ℙ²` is unimodular. -/
 theorem isUnimodular_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
-    (picardLatticeProjectivePlane hV).IsUnimodular :=
+    (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).IsUnimodular :=
   (picardLatticeProjectivePlaneIsometry hV).isUnimodular_iff.mpr
     ((IntegralLattice.isUnimodular_rankOne_iff 1).mpr isUnit_one)
 
 /-- The Picard lattice of `ℙ²` has signature `(1, 0, 0)`. -/
 theorem signature_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
-    (picardLatticeProjectivePlane hV).signature =
+    (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).signature =
       (1, 0, 0) :=
   ((picardLatticeProjectivePlaneIsometry hV).signature_eq).trans
     (IntegralLattice.rankOne_signature_of_pos zero_lt_one)
@@ -190,46 +161,18 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
 variable [Module.Free ℤ (Additive (LineBundleClass X))]
   [Module.Finite ℤ (Additive (LineBundleClass X))]
 
-private noncomputable def towerData (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
-    Σ L : IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)),
-      Additive (LineBundleClass Y) ≃ₗ[ℤ] L :=
-  haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  haveI := T.isProjectiveOver k
-  haveI := hT.isIntegral
-  haveI := hT.isRegular
-  haveI := hT.moduleFree_picard
-  haveI := hT.moduleFinite_picard
-  ⟨picardLattice k hdimY, picardLatticeCarrierEquiv k hdimY⟩
-
-/-- Picard lattice on the top surface of a regular point tower. -/
-noncomputable def picardLatticeTower (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
-    IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)) :=
-  (towerData k hT hdimY).1
-
-/-- Identify line-bundle classes on the top surface with its Picard lattice. -/
-noncomputable def picardLatticeTowerCarrierEquiv (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
-    Additive (LineBundleClass Y) ≃ₗ[ℤ] picardLatticeTower k hT hdimY :=
-  (towerData k hT hdimY).2
+variable [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
+  [Module.Free ℤ (Additive (LineBundleClass Y))]
+  [Module.Finite ℤ (Additive (LineBundleClass Y))]
 
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
 noncomputable def picardLatticeBlowupTowerRationalIsometry
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeTower k hT hdimY).Isometry
+    (picardLattice k hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  haveI := T.isProjectiveOver k
-  haveI := hT.isIntegral
-  haveI := hT.isRegular
-  haveI := hT.moduleFree_picard
-  haveI := hT.moduleFinite_picard
   let eL : picardLattice k hdimY ≃ₗ[ℤ]
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
     (picardLatticeCarrierEquiv k hdimY).symm.trans (hT.picardEquiv.symm.toIntLinearEquiv.trans
@@ -255,25 +198,19 @@ theorem picardLatticeBlowupTowerRationalIsometry_apply
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1)
     (a : Additive (LineBundleClass X)) (c : Fin n → ℤ) :
     (picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).carrierEquiv
-      (picardLatticeTowerCarrierEquiv k hT hdimY (T.picardHom (a, c))) =
+      (picardLatticeCarrierEquiv k hdimY (T.picardHom (a, c))) =
       (IntegralLattice.orthogonalSumCarrierEquiv (picardLattice k hdimX)
         (-IntegralLattice.unitLattice (Fin n))).symm
         (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [← hT.coe_picardEquiv]
-  simp only [picardLatticeBlowupTowerRationalIsometry, picardLatticeTower,
-    picardLatticeTowerCarrierEquiv, towerData,
-    IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv]
-  -- The packaged carrier and the underlying Picard lattice are definitionally equal.
-  erw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  simp only [LinearEquiv.trans_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
-    LinearEquiv.prodCongr_apply]
+  simp [picardLatticeBlowupTowerRationalIsometry]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
 theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeTower k hT hdimY).IsUnimodular ↔
+    (picardLattice k hdimY).IsUnimodular ↔
       (picardLattice k hdimX).IsUnimodular := by
   rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).isUnimodular_iff,
     IntegralLattice.isUnimodular_orthogonalSum_iff, IntegralLattice.isUnimodular_neg_iff]
@@ -283,7 +220,7 @@ theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
 theorem signature_picardLattice_of_isRegularPointTower
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeTower k hT hdimY).signature = ((picardLattice k hdimX).sigPos,
+    (picardLattice k hdimY).signature = ((picardLattice k hdimX).sigPos,
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
   rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).signature_eq,
     IntegralLattice.signature_orthogonalSum, IntegralLattice.sigPos_neg,
