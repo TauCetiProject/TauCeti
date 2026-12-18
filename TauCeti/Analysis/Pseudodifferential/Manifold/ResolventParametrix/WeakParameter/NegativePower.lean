@@ -149,31 +149,22 @@ private theorem exists_chartSobolevQuantization_eq
             (toChartSobolevSpace he φ 0 u) =
           toChartSobolevSpace he φ (0 - (0 + 0 - d))
             (z⁻¹ • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz u) := by
-  choose b hb using fun i ↦ WeakParameterSymbol.hasParameterDecay_iff.1
+  choose b hbA hb using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
+    (φ i) (θ i)
     ((WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix (hp i) N).comp_right
       (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
         (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))))
   refine ⟨b, fun i x hx ξ r ↦ ?_, fun z hz hbc u ↦ ?_⟩
-  · rw [hb]
-    by_cases hr : r ∈ R i
-    · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr, smul_zero]
-  rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
+  · by_cases hr : r ∈ R i
+    · rw [← WeakParameterSymbol.coefficient_toSymbol _ hr, hbA i ⟨r, hr⟩, Pi.smul_apply,
+        WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+          (ψ₁ i).contDiff _ hr hx, smul_zero]
+    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr]
+  rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ, patchedSymbolQuantization_apply,
     patchedRightNormalizedResolventParametrix_apply, Finset.smul_sum]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [← map_smul]
-  refine congrArg _ (ContMDiffMap.ext fun y ↦ ?_)
-  -- The symbol `bᵢ(z⁻¹)` is `z⁻¹` times the symbol `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` of the parametrix.
-  have hcoef : ((b i).eval z⁻¹).coefficient =
-      z⁻¹ • (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-        (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
-          (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
-            (hz i)).coefficient :=
-    funext fun q ↦ by
-      rw [WeakParameterSymbol.coefficient_eval, hb, Pi.smul_apply,
-        WeakParameterSymbol.coefficient_toSymbol]
-  rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
-    hcoef, quantizeSchwartzValue_smul_left, smul_eq_mul]
+  rw [WeakParameterSymbol.eval_eq_toSymbol _ (hz i)]
+  exact (hb i ⟨z⁻¹, hz i⟩ u).symm
 
 /-- **The resolvent parametrix on smooth functions.** For a spectral parameter `z` whose reciprocal
 `r = z⁻¹` lies in every parameter set, the resolvent parametrix on the Sobolev scale sends a smooth

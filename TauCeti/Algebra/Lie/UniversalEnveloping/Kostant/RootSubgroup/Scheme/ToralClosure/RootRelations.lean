@@ -182,9 +182,7 @@ theorem kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul
     (hik : c • ⁅e i, e k⁆ = (2 * d) • e l)
     (hil : d • ⁅e i, e l⁆ = (3 * a) • e m)
     (hlk : (d * c) • ⁅e l, e k⁆ = (3 * b') • e o)
-    (him : ⁅e i, e m⁆ = 0) (hio : ⁅e i, e o⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
-    (hlm : ⁅e l, e m⁆ = 0) (hko : ⁅e k, e o⁆ = 0) (hlo : ⁅e l, e o⁆ = 0)
-    (hmo : ⁅e m, e o⁆ = 0)
+    (him : ⁅e i, e m⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
     (f g p q r s : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
       (AdditiveGroup.groupScheme ℤ).X)
     (hp : Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A p) =
@@ -212,7 +210,7 @@ theorem kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul
       (kostantGeneratedToToral e h ρ M hM hnil b wt).hom.hom
       ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ))))
     (kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul
-      e h ρ M hM b hnil A hij hik hil hlk him hio hjk hlm hko hlo hmo
+      e h ρ M hM b hnil A hij hik hil hlk him hjk
         f g p q r s hp hq hr hs)
   simpa only [map_mul, IsMonHom.monoidHom_apply, Category.assoc, ← Grp.comp_hom_hom,
     kostantRootSubgroupToGenerated_comp_kostantGeneratedToToral] using hrel

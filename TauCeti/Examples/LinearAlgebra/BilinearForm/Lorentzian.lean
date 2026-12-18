@@ -65,9 +65,8 @@ theorem minkowskiForm_two_one : minkowskiForm _ ((2, x₁) : ℝ × _) (2, x₁)
 noncomputable abbrev b₀ : LinearMap.BilinForm ℝ ℝ := -LinearMap.mul ℝ ℝ
 
 /-- On `ℝ`, the form `-x y` is Lorentzian. -/
-theorem isLorentzian_b₀ : b₀.IsLorentzian := by
-  refine isLorentzian_iff_exists_apply_self_neg.mpr ⟨⟨fun x y ↦ by simp [mul_comm]⟩, 1, by simp,
-    fun w hw hw0 ↦ absurd (by simpa using hw) hw0⟩
+theorem isLorentzian_b₀ : b₀.IsLorentzian :=
+  isLorentzian_neg_mul
 
 /-- On `ℝ`, the Lorentzian form `-x y` has no nonzero isotropic vector. -/
 theorem eq_zero_of_b₀_apply_self_eq_zero {x : ℝ} (hx : b₀ x x = 0) : x = 0 := by

@@ -72,6 +72,8 @@ action on a finite extension, and its behaviour under a field embedding.
   `TauCeti.hasBasis_nhds_one_unitFiltration`: every `U(K,i)` is an open compact subgroup of
   `Kˣ`, and the family is a neighbourhood basis of `1`.
 * `TauCeti.isClopen_image_val_unitFiltration`: the image of every `U(K,i)` in `K` is clopen.
+* `TauCeti.unitFiltration_le_sup_of_le_sup`: successive one-step approximations by a subgroup
+  `S` give `U(K,i) ≤ S ⊔ U(K,j)`.
 * `TauCeti.unitFiltration_le_of_isClosed_of_le_sup`: successive one-step approximations by a
   closed subgroup imply containment of the entire filtration step.
 
@@ -482,6 +484,17 @@ theorem relIndex_unitFiltration_one_zero :
   simpa only [UnitFiltrationGraded, zero_add] using
     natCard_unitFiltrationGraded_zero (K := K)
 
+/-- Successive one-step approximations by a subgroup `S`: if `U(K,n) ≤ S ⊔ U(K,n+1)` for every
+`i ≤ n < j`, then `U(K,i) ≤ S ⊔ U(K,j)`. -/
+theorem unitFiltration_le_sup_of_le_sup {S : Subgroup Kˣ} {i j : ℕ} (hij : i ≤ j)
+    (hstep : ∀ n, i ≤ n → n < j → unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1)) :
+    unitFiltration K i ≤ S ⊔ unitFiltration K j := by
+  induction j, hij using Nat.le_induction with
+  | base => exact le_sup_right
+  | succ n hin ih =>
+    exact (ih fun m him hmn ↦ hstep m him (by omega)).trans
+      (sup_le le_sup_left (hstep n hin (Nat.lt_succ_self n)))
+
 section Topology
 
 /-- Each step of the unit filtration is a neighbourhood of `1` in `Kˣ`. -/
@@ -577,17 +590,13 @@ theorem unitFiltration_le_of_isClosed_of_le_sup {S : Subgroup Kˣ} {i : ℕ}
     (hS : IsClosed (S : Set Kˣ))
     (hstep : ∀ n, i ≤ n → unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1)) :
     unitFiltration K i ≤ S := by
-  have happrox (n : ℕ) : unitFiltration K i ≤ S ⊔ unitFiltration K (i + n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      exact ih.trans <| sup_le le_sup_left (by simpa [Nat.add_assoc] using hstep (i + n) (by omega))
   intro x hx
   rw [← SetLike.mem_coe, ← hS.closure_eq,
     ← hasBasis_nhds_one_unitFiltration.iInter_mul_right_eq_closure, Set.mem_iInter₂]
   intro n _
   rw [← Subgroup.mul_normal]
-  exact sup_le_sup_left (unitFiltration_antitone (Nat.le_add_left n i)) _ (happrox n hx)
+  exact sup_le_sup_left (unitFiltration_antitone (Nat.le_add_left n i)) _
+    (unitFiltration_le_sup_of_le_sup (Nat.le_add_right i n) (fun m hm _ ↦ hstep m hm) hx)
 
 end Topology
 

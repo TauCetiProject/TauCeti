@@ -174,8 +174,8 @@ variable [FiniteDimensional ℝ V]
 /-- **The pre-gluing error at the recentred output end of the capped input-exchange family in `Lᵖ`
 of the cylindrical metric.** For `L ≥ 2` and `0 ≤ c ≤ 1`, let `H_∞` be a `C²` Hamiltonian of
 period one, and let `J` be almost complex structures equal to a continuous family `J_∞(t)` beyond
-the height `2` of the output end recentred at `c`, read in the chart `ζ ↦ φ'_∞(ζ) + (c, 0)`. Let `u`
-be `C¹` on the capped surface `ℂ ∖ {1}` and solve there the Floer equation of the capped
+some height `R₁` of the output end recentred at `c`, read in the chart `ζ ↦ φ'_∞(ζ) + (c, 0)`. Let
+`u` be `C¹` on the capped surface `ℂ ∖ {1}` and solve there the Floer equation of the capped
 input-exchange datum `TauCeti.Floer.cappedExchangePerturbation H L c`, with `u` read in the
 recentred chart converging to a one-periodic orbit `x` of the end Hamiltonian `H'_∞` in `C¹` at the
 exponential rate `κ > 0`, and let `v` be a `C¹` Floer cylinder of period one in `t` for
@@ -188,8 +188,8 @@ theorem
 exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_cappedDomain
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H inf) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {L c : ℝ} (hL : 2 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ∀ ζ : ℝ × ℝ, 2 ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Jq ζ.2)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ + (c, 0)) = Jq ζ.2)
     (hJc : Continuous (uncurry fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap))
     {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
@@ -235,9 +235,11 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
     (cappedOutputBandChart c) (cappedOutputBandChart_chart c) (cappedOutputBandChart_scale c)
     (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) Real.pi_pos
     (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
-    (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ)
-    (cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁) hH hHs hJq hJc
-    hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
+    (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ) (T₀ := max R₁ 2)
+    (fun w y hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁ w
+      y ((le_max_right R₁ 2).trans hw))
+    hH hHs (fun ζ hζ ↦ hJq ζ ((le_max_left R₁ 2).trans hζ)) hJc hx hxp hu huF hv hvp hvF hκ hux
+    hdux hvx hdvx p
 
 end SymplecticForm
 

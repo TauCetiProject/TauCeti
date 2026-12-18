@@ -46,6 +46,8 @@ is bounded by its degree.
   nonzero valuations, distinct for different members, is linearly independent.
 * `Valuation.map_smul_ne_of_quotient_valueGroup`: nonzero scalar multiples of elements with
   valuations in distinct cosets of the base value group have distinct valuations.
+* `Valuation.exists_map_eq_map_smul_of_quotient_valueGroup`: conversely, elements with
+  valuations in the same coset of the base value group differ in valuation by a scalar.
 * `Valuation.linearIndependent_of_quotient_valueGroup` and
   `Valuation.exists_linearIndependent_quotient_valueGroup`: elements with valuations in distinct
   cosets of the base value group are linearly independent, and on a division ring a family
@@ -166,6 +168,23 @@ theorem map_smul_ne_of_quotient_valueGroup {ι : Type*} {e : ι → L} {g : ι �
       mul_inv_cancel, one_mul]
   exact hij (hinj (QuotientGroup.eq.mpr
     (by simpa [Subgroup.mem_subgroupOf, hrel] using mul_mem (hmem a ha) (inv_mem (hmem b hb)))))
+
+/-- **Elements with valuations in the same coset differ by the valuation of a scalar.** If
+`x y ∈ L` have nonzero valuations `g` and `h` with the same class modulo
+`(w.comap (algebraMap K L)).valueGroup`, then `w x = w (a • y)` for some `a : K`. This is the
+converse of `Valuation.map_smul_ne_of_quotient_valueGroup`. -/
+theorem exists_map_eq_map_smul_of_quotient_valueGroup {x y : L} {g h : w.valueGroup}
+    (hx : w x = ((g : Γˣ) : Γ)) (hy : w y = ((h : Γˣ) : Γ))
+    (hgh : QuotientGroup.mk
+        (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g =
+      QuotientGroup.mk h) :
+    ∃ a : K, w x = w (a • y) := by
+  obtain ⟨a, ha⟩ :=
+    mem_valueGroup_iff.1 (Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hgh.symm))
+  refine ⟨a, ?_⟩
+  rw [coe_toMonoidWithZeroHom, comap_apply] at ha
+  rw [Algebra.smul_def, map_mul, ha, hx, hy, ← Units.val_mul]
+  simp
 
 /-- **Elements with valuations in distinct cosets of the base value group are linearly
 independent.** If `e i ∈ L` has nonzero valuation `g i` and the classes of `g i` modulo
