@@ -128,10 +128,12 @@ theorem exists_arrowSum_vertexMengerCapacity_lt (c : V → ℕ) (hst : s ≠ t)
     (by simpa using not_reachableAvoiding_nonterminals hst hadj)
   exact ⟨S, hs, ht, h.trans_lt (sum_lt_vertexMengerBound c _)⟩
 
-/-- **Maximum flows give minimum vertex separators.** For distinct nonadjacent terminals, the
+/-- **Maximum flows give vertex separators.** For distinct nonadjacent terminals, the
 value of a maximum flow of the split network is the weight of a terminal-excluding vertex
-separator. With `TauCeti.PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger`, a maximum
-flow thus gives a packing and a separator of equal size. -/
+separator. This theorem does not state minimality of that separator; it follows from
+`exists_arrowSum_vertexMengerCapacity_le_of_vertexSeparator` and `Flow.val_le_arrowSum`. With
+`TauCeti.PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger`, a maximum flow thus gives
+a packing and a separator of equal size. -/
 theorem Flow.IsMaximum.exists_vertexSeparator_sum_eq_val (hst : s ≠ t) (hadj : IsEmpty (Q s t))
     {f : Flow (vertexMengerCapacity (Q := Q) c s t) (s, true) (t, false)} (hf : f.IsMaximum) :
     ∃ X : Finset V, s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧
