@@ -15,6 +15,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
 public import TauCeti.AlgebraicGeometry.RationalPoint.Fibre
 
+import TauCeti.AlgebraicGeometry.Blowup.Ample
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Isomorphism
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
@@ -126,6 +129,20 @@ theorem smoothOfRelativeDimension_two_of_isContraction_minusOneCurve
     Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b (hc ▸ b.isClosed_centre) hfib e
   exact smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve k hE b hc hfib hσ hσx
 
+omit hSmY in
+include hOverB hE hc hfib in
+/-- A regular source of a contraction to a projective target is projective. -/
+theorem isProjectiveOver_of_isContraction [IsRegular Y] [Y'.IsProjectiveOver k] :
+    Y.IsProjectiveOver k := by
+  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+  let J := (Y'.fromSpecResidueField x).ker
+  let : J.blowup.Over (Spec (.of k)) := ⟨J.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
+  have : J.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : J.blowup.IsProjectiveOver k := J.isProjectiveOver_blowup k
+  have := isoBlowupOfIsContraction_hom_isOver k hE b hc hfib
+  exact Scheme.IsProjectiveOver.of_isClosedImmersion k (isoBlowupOfIsContraction hE b hc hfib).hom
+
+omit hSmY in
 include hOverB hc hfib in
 /-- **Intersection pairing in contraction coordinates.**
 `(b^* a₁ + m₁ C) · (b^* a₂ + m₂ C) = a₁ · a₂ - m₁ m₂ [κ(x) : k]`. -/
@@ -159,6 +176,32 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
   rw [hpull, hpull, Chow.classIntersectionNumber_pullback_of_isIso k φ.hom,
     Chow.classIntersectionNumber_pointBlowup k hx hdim]
 
+omit hSmY in
+include hOverB hc hfib in
+/-- The exceptional coefficient of a Picard class weighted by the residue degree
+is minus the degree of its restriction to the contracted curve. -/
+theorem picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
+    [IsRegular Y] [Y'.IsProjectiveOver k]
+    (a : Additive (LineBundleClass Y)) :
+    haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+    haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
+    ((picardContractionEquiv hE b hc hfib).symm a).2 *
+        ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
+      -LineBundleClass.intersectionNumber k I.subschemeι a.toMul := by
+  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
+  have := isProjectiveOver_of_isContraction k hE b hc hfib
+  have := hE.isIntegral_subscheme
+  obtain ⟨⟨c, m⟩, rfl⟩ := (picardContractionEquiv hE b hc hfib).surjective a
+  rw [AddEquiv.symm_apply_apply, ← Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf
+    k I hE.isEffectiveCartier hE.topologicalKrullDim_subscheme.le,
+    picardContractionEquiv_apply_toMul]
+  have h := classIntersectionNumber_contraction k hE b hc hfib 1 c.toMul 1 m
+  simpa only [LineBundleClass.pullback_one, zpow_one, one_mul,
+    Chow.classIntersectionNumber_one_left, zero_sub, neg_neg]
+    using congrArg Neg.neg h.symm
+
+omit hSmY in
 include hOverB hc hfib in
 /-- The exceptional coefficient of a Picard class under a contraction to a rational point
 is minus the degree of its restriction to the contracted curve. -/
@@ -169,17 +212,8 @@ theorem picardContractionEquiv_symm_snd_eq_neg_intersectionNumber
     haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
     ((picardContractionEquiv hE b hc hfib).symm a).2 =
       -LineBundleClass.intersectionNumber k I.subschemeι a.toMul := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
-  have := hE.isIntegral_subscheme
-  obtain ⟨⟨c, m⟩, rfl⟩ := (picardContractionEquiv hE b hc hfib).surjective a
-  rw [AddEquiv.symm_apply_apply, ← Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf
-    k I hE.isEffectiveCartier hE.topologicalKrullDim_subscheme.le,
-    picardContractionEquiv_apply_toMul]
-  have h := classIntersectionNumber_contraction k hE b hc hfib 1 c.toMul 1 m
-  simpa only [LineBundleClass.pullback_one, zpow_one, one_mul,
-    Chow.classIntersectionNumber_one_left, hd, Nat.cast_one, mul_one, zero_sub, neg_neg]
-    using congrArg Neg.neg h.symm
+  simpa only [hd, Nat.cast_one, mul_one] using
+    picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber k hE b hc hfib a
 
 end ContractionProperties
 
@@ -234,6 +268,8 @@ noncomputable def canonicalBundleIsoPullbackTensorDualOfIsContraction
       (InvertibleSheaf.tensorProduct ((InvertibleSheaf.pullback b).obj (Y'.canonicalBundle k 2))
         hE.isEffectiveCartier.toInvertibleSheaf.dual).obj := by
   have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
+  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
+  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
   exact canonicalBundleIsoPullbackTensorDualRamificationIdeal k b 2
     (hram.symm ▸ hE.isEffectiveCartier) ≪≫
@@ -251,10 +287,13 @@ theorem mk_canonicalBundle_of_isContraction_exceptionalCurve
     LineBundleClass.mk (Y.canonicalBundle k 2) =
       LineBundleClass.pullback b (LineBundleClass.mk (Y'.canonicalBundle k 2)) *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ := by
-  have h := LineBundleClass.mk_eq_mk_iff.mpr
-    ⟨canonicalBundleIsoPullbackTensorDualOfIsContraction k hE b hc hfib⟩
-  simpa only [LineBundleClass.mk_tensorProduct, ← LineBundleClass.pullback_mk,
-    ← LineBundleClass.inv_mk] using h
+  have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
+  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
+  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
+  have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
+  have h := mk_canonicalBundle_eq_pullback_mul_inv_ramification k b 2
+  rw [hram] at h
+  exact h hE.isEffectiveCartier
 
 include hSmY hOverB hE hc hfib in
 /-- The increase in the canonical self-intersection is the residue degree of the contracted
@@ -267,6 +306,7 @@ theorem classIntersectionNumber_canonical_of_isContraction_exceptionalCurve
       Chow.classIntersectionNumber k Y' (LineBundleClass.mk (Y'.canonicalBundle k 2))
         (LineBundleClass.mk (Y'.canonicalBundle k 2)) := by
   have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
+  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   rw [mk_canonicalBundle_of_isContraction_exceptionalCurve k hE b hc hfib]
   have h := classIntersectionNumber_contraction k hE b hc hfib
     (LineBundleClass.mk (Y'.canonicalBundle k 2)) (LineBundleClass.mk (Y'.canonicalBundle k 2)) 1 1
