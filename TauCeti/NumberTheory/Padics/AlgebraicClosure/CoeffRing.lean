@@ -158,20 +158,16 @@ theorem exists_mem_iff (O : CoeffRing p) :
   exact ⟨K, fun _ ↦ mem_ofField_iff⟩
 
 open Filter Topology in
-/-- Every coefficient ring is fixed by the image of an open neighborhood of the identity
-under a Galois homomorphism continuous at the identity. -/
-theorem eventually_fixed (O : CoeffRing p)
-    {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : ContinuousAt j 1) :
-    ∀ᶠ g : Γ in 𝓝 1, ∀ o : O.val, j g (o : PadicAlgCl p) = o := by
+/-- The elements of every coefficient ring are fixed on a neighborhood of the identity in the
+absolute Galois group. -/
+theorem eventually_fixed (O : CoeffRing p) :
+    ∀ᶠ s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p in 𝓝 1,
+      ∀ o : O.val, s (o : PadicAlgCl p) = o := by
   obtain ⟨K, hK⟩ := O.exists_mem_iff
-  have h₁ := (IntermediateField.fixingSubgroup_isOpen K.toIntermediateField).mem_nhds
+  have h := (IntermediateField.fixingSubgroup_isOpen K.toIntermediateField).mem_nhds
     K.toIntermediateField.fixingSubgroup.one_mem
-  have hnhds : j ⁻¹' (K.toIntermediateField.fixingSubgroup :
-      Set (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ∈ 𝓝 (1 : Γ) :=
-    hj.preimage_mem_nhds (by simpa only [map_one] using h₁)
-  exact Filter.mem_of_superset hnhds fun g hg o ↦
-    (K.toIntermediateField.mem_fixingSubgroup_iff (j g)).mp hg _ ((hK o).mp o.property).2
+  exact Filter.mem_of_superset h fun s hs o ↦
+    (K.toIntermediateField.mem_fixingSubgroup_iff s).mp hs _ ((hK o).mp o.property).2
 
 /-- Elements of a coefficient ring have norm at most `1`. -/
 @[simp]
