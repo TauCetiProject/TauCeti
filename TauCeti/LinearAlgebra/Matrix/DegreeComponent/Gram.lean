@@ -29,6 +29,13 @@ of the part `b₀` of `b` between equal grades (by `Matrix.degreeComponent_mul`)
 
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_degreeComponent_of_add_star_eq_one`: the
   congruence `nᴴ * G * n = G₀` with `n - 1` raising the weights by at least `1`.
+* `Matrix.RaisesDegree.degreeComponent_conjTranspose_mul_mul`: when `J` pairs only opposite
+  weights and `b` raises the weights by at least `0`, the part of `bᴴ * J * b` between opposite
+  weights is the Gram matrix of the part `b₀` of `b` between equal weights.
+* `Matrix.RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree`: if `b` raises the weights by at
+  least `0` and has a right inverse `b'`, and `n`, with `n - 1` raising them by at least `1`, gives
+  `b * n` the Gram matrix of `b₀`, then `b * n * b'₀` is an isometry of `J` differing from `1` by
+  a matrix raising the weights by at least `1`.
 
 ## Method
 
@@ -48,12 +55,144 @@ ring with an element `a` such that `a + star a = 1`. The proof is not grh-lean's
 self-adjoint error `T`, instead of orthonormal frames and Witt's theorem, follows a suggestion
 of the Tau Ceti contributor `witeg4`.
 
+`Matrix.RaisesDegree.sub_degreeComponent`,
+`Matrix.RaisesDegree.degreeComponent_conjTranspose_mul_mul` and
+`Matrix.RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree` are adapted from
+leanprover-community/riemann-hypothesis (at commit bc0e48a9c6, Apache 2.0, descending from
+grh-lean), file `src/Lib/Weil/Periods/GradedLattice.lean`, declarations
+`New.HasDegreeGe.sub_degreeZeroPart`, `New.Grading.exists_gram_mul_eq_gram_degreeZeroPart` and
+`New.Grading.exists_mem_unipotent_lattice_iff`.
+
 ## References
 
 * J. Tits, *Reductive groups over local fields*, Proc. Sympos. Pure Math. 33 (1979), 3.3.2.
 -/
 
 public section
+
+namespace Matrix
+
+variable {ι A : Type*}
+
+/-- The part of a matrix between equal weights raises the weights by at least `0`. -/
+theorem raisesDegree_degreeComponent [Zero A] (M : Matrix ι ι A) (w : ι → ℤ) :
+    RaisesDegree w 0 (M.degreeComponent w w 0) := raisesDegree_iff.2 fun r s h ↦ by
+  simp only [degreeComponent_apply, add_zero, ne_eq, ite_eq_right_iff, Classical.not_imp] at h
+  omega
+
+/-- Removing from a matrix raising the weights by at least `0` its part between equal weights
+leaves a matrix raising them by at least `1`. -/
+theorem RaisesDegree.sub_degreeComponent [AddGroup A] {w : ι → ℤ} {b : Matrix ι ι A}
+    (hb : RaisesDegree w 0 b) : RaisesDegree w 1 (b - b.degreeComponent w w 0) := by
+  refine raisesDegree_iff.2 fun r s h ↦ ?_
+  by_cases hrs : w r = w s + 0
+  · simp [hrs] at h
+  · have := raisesDegree_iff.1 hb r s fun h0 ↦ h (by simp [h0])
+    omega
+
+variable [Fintype ι] [CommRing A] [StarRing A] {w : ι → ℤ}
+
+/-- Let `b` raise the weights `w` by at least `0` and let `J` pair only opposite weights. Then the
+entries of `bᴴ * J` vanish where `w i + w j > 0`. -/
+theorem RaisesDegree.conjTranspose_mul_apply_eq_zero {b J : Matrix ι ι A}
+    (hb : RaisesDegree w 0 b) (hJ : ∀ i j, w i + w j ≠ 0 → J i j = 0) {i j : ι}
+    (h : 0 < w i + w j) : (bᴴ * J) i j = 0 := by
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  by_cases hk : b k i = 0
+  · simp [hk]
+  have := raisesDegree_iff.1 hb k i hk
+  simp [hJ k j (by omega)]
+
+/-- Let `b` raise the weights `w` by at least `0` and let `J` pair only opposite weights. Then the
+entries of the Gram matrix `bᴴ * J * b` vanish where `w i + w j > 0`. -/
+theorem RaisesDegree.conjTranspose_mul_mul_apply_eq_zero {b J : Matrix ι ι A}
+    (hb : RaisesDegree w 0 b) (hJ : ∀ i j, w i + w j ≠ 0 → J i j = 0) {i j : ι}
+    (h : 0 < w i + w j) : (bᴴ * J * b) i j = 0 := by
+  refine Finset.sum_eq_zero fun l _ ↦ ?_
+  by_cases hl : b l j = 0
+  · simp [hl]
+  have := raisesDegree_iff.1 hb l j hl
+  simp [hb.conjTranspose_mul_apply_eq_zero hJ (i := i) (j := l) (by omega)]
+
+/-- Let `c` raise the weights `w` by at least `0` and let `K` pair only opposite weights. Then the
+entries of `c * K * cᴴ` vanish where `w i + w j < 0`. -/
+theorem RaisesDegree.mul_mul_conjTranspose_apply_eq_zero {c K : Matrix ι ι A}
+    (hc : RaisesDegree w 0 c) (hK : ∀ i j, w i + w j ≠ 0 → K i j = 0) {i j : ι}
+    (h : w i + w j < 0) : (c * K * cᴴ) i j = 0 := by
+  refine Finset.sum_eq_zero fun l _ ↦ ?_
+  by_cases hl : c j l = 0
+  · simp [hl]
+  have := raisesDegree_iff.1 hc j l hl
+  have hcK : (c * K) i l = 0 := Finset.sum_eq_zero fun k _ ↦ by
+    by_cases hk : c i k = 0
+    · simp [hk]
+    have := raisesDegree_iff.1 hc i k hk
+    simp [hK k l (by omega)]
+  simp [hcK]
+
+/-- Let `b` raise the weights `w` by at least `0` and let `J` pair only opposite weights. Then the
+part of the Gram matrix `bᴴ * J * b` between opposite weights is the Gram matrix of the part `b₀`
+of `b` between equal weights. -/
+theorem RaisesDegree.degreeComponent_conjTranspose_mul_mul {b J : Matrix ι ι A}
+    (hb : RaisesDegree w 0 b) (hJ : ∀ i j, w i + w j ≠ 0 → J i j = 0) :
+    (bᴴ * J * b).degreeComponent w (-w) 0 =
+      (b.degreeComponent w w 0)ᴴ * J * b.degreeComponent w w 0 := by
+  have h₁ := degreeComponent_mul (d := 0) (d' := 0) (src := w) (mid := w) (dst := -w)
+    (M := bᴴ * J) (N := b)
+    (fun i l h ↦ hb.conjTranspose_mul_apply_eq_zero hJ (by simp at h; omega))
+    (fun l j h ↦ hb.apply_eq_zero (by omega))
+  have h₂ := degreeComponent_mul (d := 0) (d' := 0) (src := w) (mid := -w) (dst := -w)
+    (M := bᴴ) (N := J)
+    (fun i l h ↦ by
+      simp only [Pi.neg_apply] at h
+      simpa using hb.apply_eq_zero (r := l) (s := i) (by omega))
+    (fun l j h ↦ hJ l j (by simp at h; omega))
+  have hJ₀ : J.degreeComponent w (-w) 0 = J := by
+    ext i j
+    by_cases hij : w i + w j = 0
+    · simp [show -w i = w j + 0 by omega]
+    · simp [hJ i j hij]
+  rw [add_zero] at h₁ h₂
+  rw [h₁, h₂, hJ₀, ← degreeComponent_conjTranspose]
+
+variable [DecidableEq ι]
+
+/-- **A unipotent isometry from a corrected basis.** Let `b` raise the weights by at least `0` and
+have a right inverse `b'`, and let `n`, with `n - 1` raising the weights by at least `1`,
+give `b * n` the Gram matrix for `J` of the part `b₀` of `b` between equal weights. Then
+`v = b * n * b'₀`, where `b'₀` is the part of `b'` between equal weights, is an isometry of `J`
+and `v - 1` raises the weights by at least `1`. -/
+theorem RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree {b b' J n : Matrix ι ι A}
+    (hb : RaisesDegree w 0 b) (hbb' : b * b' = 1) (hn : RaisesDegree w 1 (n - 1))
+    (hbn : (b * n)ᴴ * J * (b * n) = (b.degreeComponent w w 0)ᴴ * J * b.degreeComponent w w 0) :
+    (b * n * b'.degreeComponent w w 0)ᴴ * J * (b * n * b'.degreeComponent w w 0) = J ∧
+      RaisesDegree w 1 (b * n * b'.degreeComponent w w 0 - 1) := by
+  set d := b.degreeComponent w w 0
+  set d' := b'.degreeComponent w w 0
+  have hb' : RaisesDegree w 0 b' := by
+    rw [← inv_eq_right_inv hbb']
+    exact hb.inv
+  -- the parts of `b` and `b'` between equal weights are inverse to each other
+  have hdd' : d * d' = 1 := by
+    have := degreeComponent_mul (d := 0) (d' := 0) (src := w) (mid := w) (dst := w)
+      (fun i l h ↦ hb.apply_eq_zero h) (fun l j h ↦ hb'.apply_eq_zero h)
+    rw [add_zero, hbb', degreeComponent_one] at this
+    exact this.symm
+  refine ⟨?_, ?_⟩
+  · have : (b * n * d')ᴴ * J * (b * n * d') = d'ᴴ * ((b * n)ᴴ * J * (b * n)) * d' := by
+      simp only [conjTranspose_mul, Matrix.mul_assoc]
+    rw [this, hbn, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← conjTranspose_mul, Matrix.mul_assoc,
+      hdd', conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+  · have : b * n * d' - 1 = (b - d) * n * d' + d * (n - 1) * d' := by
+      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_one, hdd']
+      abel
+    rw [this]
+    have hn₀ : RaisesDegree w 0 n := (hn.mono zero_le_one).of_sub_one
+    exact ((hb.sub_degreeComponent.mul hn₀).mul (raisesDegree_degreeComponent _ w)).add
+      ((((raisesDegree_degreeComponent _ w).mul hn).mul
+        (raisesDegree_degreeComponent _ w)).mono (by omega))
+
+end Matrix
 
 namespace Matrix.IsHermitian
 
