@@ -76,6 +76,17 @@ theorem relFiniteChain_relInv_graph_eq_bot_iff :
     apply relFiniteChain_le
     rw [relImage_relInv_graph, Submodule.comap_bot, h]
 
+/-- A surjective endomorphism has bi-infinite trajectories through all points. -/
+theorem relSharp_graph_eq_top_of_surjective (hf : Function.Surjective f) :
+    f.graph.relSharp = ⊤ := by
+  rw [relSharp_graph, f.relInfiniteChain_graph_eq_top_iff.mpr hf]
+
+/-- An injective endomorphism has zero denominator. -/
+theorem relFlat_graph_eq_bot_of_injective (hf : Function.Injective f) :
+    f.graph.relFlat = ⊥ := by
+  rw [relFlat_graph, f.relFiniteChain_relInv_graph_eq_bot_iff.mpr
+    (LinearMap.ker_eq_bot_of_injective hf), inf_bot_eq]
+
 end LinearMap
 
 namespace LinearEquiv
@@ -85,16 +96,19 @@ open Submodule
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   (e : M ≃ₗ[R] M)
 
+/-- Every element admits an infinite backward trajectory under an automorphism. -/
+@[simp]
+theorem relInfiniteChain_graph : e.toLinearMap.graph.relInfiniteChain = ⊤ :=
+  e.toLinearMap.relInfiniteChain_graph_eq_top_iff.mpr e.surjective
+
 /-- Every element lies on a bi-infinite trajectory of an automorphism. -/
 theorem relSharp_graph : e.toLinearMap.graph.relSharp = ⊤ := by
-  rw [LinearMap.relSharp_graph, LinearMap.relInfiniteChain_graph_eq_top_iff]
-  exact e.surjective
+  rw [LinearMap.relSharp_graph, relInfiniteChain_graph]
 
 /-- Neither forward nor backward iteration of an automorphism kills a nonzero point. -/
 @[simp]
 theorem relFlat_graph : e.toLinearMap.graph.relFlat = ⊥ := by
-  rw [LinearMap.relFlat_graph, e.toLinearMap.relFiniteChain_relInv_graph_eq_bot_iff.mpr
-    (LinearMap.ker_eq_bot_of_injective e.injective), inf_bot_eq]
+  exact e.toLinearMap.relFlat_graph_eq_bot_of_injective e.injective
 
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] (e : M ≃ₗ[R] M)
@@ -103,7 +117,7 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
 with the underlying module. -/
 noncomputable def graphRelRegularEquiv : e.toLinearMap.graph.RelRegular ≃ₗ[R] M :=
   (Submodule.quotEquivOfEqBot _ (by simp [submoduleOf])).trans
-    (LinearEquiv.ofTop _ e.relSharp_graph)
+    (LinearEquiv.ofTop _ (e.toLinearMap.relSharp_graph_eq_top_of_surjective e.surjective))
 
 /-- The identification sends a class to its underlying vector. -/
 @[simp]
@@ -123,10 +137,11 @@ theorem graphRelRegularEquiv_symm_apply (x : M) :
 theorem graphRelRegularEquiv_relRegularEquiv (z : e.toLinearMap.graph.RelRegular) :
     e.graphRelRegularEquiv (e.toLinearMap.graph.relRegularEquiv z) =
       e (e.graphRelRegularEquiv z) := by
-  obtain ⟨p, rfl⟩ := e.toLinearMap.graph.relRegularFst_surjective z
-  rw [relRegularEquiv_apply_relRegularFst, relRegularFst_apply, relRegularSnd_apply,
-    graphRelRegularEquiv_apply_mk, graphRelRegularEquiv_apply_mk]
-  exact (e.toLinearMap.mem_graph_iff _).mp ((mem_relSharpRestrict _).mp p.property)
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  have hx : e x ∈ e.toLinearMap.graph.relSharp := e.relSharp_graph.ge mem_top
+  rw [relRegularEquiv_apply_mk _ (y := ⟨e x, hx⟩)
+    ((e.toLinearMap.mem_graph_iff _).mpr rfl), graphRelRegularEquiv_apply_mk,
+    graphRelRegularEquiv_apply_mk]
 
 /-- The identification recovers intertwining maps as well as objects. -/
 theorem graphRelRegularEquiv_relRegularMap (d : N ≃ₗ[R] N) (f : M →ₗ[R] N)

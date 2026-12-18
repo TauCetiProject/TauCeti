@@ -90,7 +90,7 @@ theorem relComp {A : Submodule R (N × P)} {B : Submodule R (N' × P')}
 
 /-- If the input map takes one submodule into another, the output map takes
 their respective relational images into one another. -/
-theorem relImage {U : Submodule R M} {V : Submodule R M'}
+theorem relImage_le_comap {U : Submodule R M} {V : Submodule R M'}
     (h : C.RelMapsTo D f g) (hUV : U ≤ V.comap f) :
     C.relImage U ≤ (D.relImage V).comap g := by
   intro y hy
@@ -125,7 +125,7 @@ variable {R M N : Type*} [Semiring R]
 theorem mem_relFiniteChain (h : C.RelMapsTo D f f) {x : M}
     (hx : x ∈ C.relFiniteChain) : f x ∈ D.relFiniteChain := by
   apply C.relFiniteChain_le (U := D.relFiniteChain.comap f) _ hx
-  simpa only [relImage_relFiniteChain] using h.relImage (V := D.relFiniteChain) le_rfl
+  simpa only [relImage_relFiniteChain] using h.relImage_le_comap (V := D.relFiniteChain) le_rfl
 
 /-- Applying the map termwise preserves an infinite backward chain. -/
 theorem mem_relInfiniteChain (h : C.RelMapsTo D f f) {x : M}
@@ -199,7 +199,9 @@ theorem relRegularMap_add {C : Submodule R (M × M)} {D : Submodule R (N × N)}
   ext x
   simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, LinearMap.add_apply,
     ← Quotient.mk_add]
-  rfl
+  apply congrArg Quotient.mk
+  apply Subtype.ext
+  rw [Submodule.coe_add]
 
 /-- The regular quotient map respects scalar multiplication when the scalar
 action on the target is linear. -/
@@ -208,7 +210,9 @@ theorem relRegularMap_smul [SMulCommClass R R N] (r : R) :
   ext x
   simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, LinearMap.smul_apply,
     ← Quotient.mk_smul]
-  rfl
+  apply congrArg Quotient.mk
+  apply Subtype.ext
+  rw [Submodule.coe_smul]
 
 /-- Two maps induce the same map precisely when their difference sends C♯ into D♭. -/
 theorem relRegularMap_eq_iff {C : Submodule R (M × M)} {D : Submodule R (N × N)}
@@ -218,11 +222,13 @@ theorem relRegularMap_eq_iff {C : Submodule R (M × M)} {D : Submodule R (N × N
   constructor
   · intro he x hx
     have e := DFunLike.congr_fun he (Quotient.mk (⟨x, hx⟩ : C.relSharp))
-    rw [relRegularMap_apply_mk, relRegularMap_apply_mk, Quotient.eq] at e
+    rw [relRegularMap_apply_mk, relRegularMap_apply_mk, Quotient.eq, mem_submoduleOf,
+      Submodule.coe_sub] at e
     exact e
   · intro he
     ext x
-    simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, Quotient.eq]
+    simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, Quotient.eq,
+      mem_submoduleOf, Submodule.coe_sub]
     exact he x x.property
 
 /-- A map induces zero precisely when it takes C♯ into D♭. -/
@@ -236,10 +242,11 @@ theorem relRegularMap_eq_zero_iff :
 theorem relRegularMap_relRegularEquiv (z : C.RelRegular) :
     C.relRegularMap D f h (C.relRegularEquiv z) =
       D.relRegularEquiv (C.relRegularMap D f h z) := by
-  obtain ⟨p, rfl⟩ := C.relRegularFst_surjective z
-  rw [relRegularEquiv_apply_relRegularFst, relRegularFst_apply, relRegularSnd_apply,
-    relRegularMap_apply_mk, relRegularMap_apply_mk]
-  exact (D.relRegularEquiv_apply_mk (h (C.mem_relSharpRestrict.mp p.property))).symm
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  obtain ⟨y, hy, hxy⟩ := C.exists_relSharp_succ x.property
+  rw [C.relRegularEquiv_apply_mk (y := ⟨y, hy⟩) hxy, relRegularMap_apply_mk,
+    relRegularMap_apply_mk]
+  exact (D.relRegularEquiv_apply_mk (h hxy)).symm
 
 /-- The comparison with the inverse relation is natural in maps of relations. -/
 theorem relInvRegularEquiv_relRegularMap (z : C.relInv.RelRegular) :

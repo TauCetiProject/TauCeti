@@ -164,4 +164,19 @@ theorem relInfiniteChain_eq_iInf [IsArtinian R M] :
     rw [← Function.iterate_succ_apply' C.relImage]
     exact (hn _ (Nat.le_succ n)).le
 
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+  (A : Submodule R (M × N)) (B : Submodule R (N × M))
+
+/-- Moving a cut past A transports the submodule reachable from zero. -/
+theorem relImage_relFiniteChain_relComp :
+    A.relImage (A.relComp B).relFiniteChain = (B.relComp A).relFiniteChain := by
+  rw [relFiniteChain_eq_lfp, relFiniteChain_eq_lfp, relImageHom_relComp,
+    relImageHom_relComp, ← relImageHom_apply, OrderHom.map_lfp_comp]
+
+/-- Moving a cut past A transports the submodule admitting infinite backward chains. -/
+theorem relImage_relInfiniteChain_relComp :
+    A.relImage (A.relComp B).relInfiniteChain = (B.relComp A).relInfiniteChain := by
+  rw [relInfiniteChain_eq_gfp, relInfiniteChain_eq_gfp, relImageHom_relComp,
+    relImageHom_relComp, ← relImageHom_apply, OrderHom.map_gfp_comp]
+
 end Submodule
