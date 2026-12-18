@@ -32,6 +32,10 @@ forces constancy of each summand.
 If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
 (`IsCompact.eventually_forall_mul_add_pos`).
+
+If `f` is upper semicontinuous at `x` and the sets `s i` shrink to `x`, eventually containing it,
+then the suprema of `f` over the `s i` tend to `f x`
+(`UpperSemicontinuousAt.tendsto_iSup_of_tendsto_smallSets`).
 -/
 
 public section
@@ -151,3 +155,43 @@ theorem isLocallyConstant_of_isLocallyConstant_add (hu : UpperSemicontinuous u)
   omega
 
 end UpperSemicontinuous
+
+namespace UpperSemicontinuousAt
+
+open Filter
+
+variable {X β ι : Type*} [TopologicalSpace X] [ConditionallyCompleteLinearOrder β]
+  [TopologicalSpace β] [OrderTopology β]
+
+/-- **Suprema over shrinking sets.** Let `f` be upper semicontinuous at `x`, and let the sets
+`s i` shrink to `x` along `l`: eventually inside every neighbourhood of `x`, and eventually
+containing `x`. Then the suprema of `f` over the `s i` tend to `f x`. The supremum is the
+conditionally complete one over the subtype `s i`; its junk value for a set on which `f` is
+unbounded above does not occur eventually. -/
+theorem tendsto_iSup_of_tendsto_smallSets {f : X → β} {x : X} (hf : UpperSemicontinuousAt f x)
+    {l : Filter ι} {s : ι → Set X} (hs : Tendsto s l (𝓝 x).smallSets)
+    (hx : ∀ᶠ i in l, x ∈ s i) : Tendsto (fun i ↦ ⨆ y : s i, f y) l (𝓝 (f x)) := by
+  have hlt (b : β) (hb : f x < b) : ∀ᶠ i in l, ∀ y ∈ s i, f y < b :=
+    tendsto_smallSets_iff.1 hs _ (hf b hb)
+  have hbdd : ∀ᶠ i in l, BddAbove (Set.range fun y : s i ↦ f y) := by
+    by_cases htop : ∃ b, f x < b
+    · obtain ⟨b, hb⟩ := htop
+      filter_upwards [hlt b hb] with i hi
+      exact ⟨b, by rintro _ ⟨y, rfl⟩; exact (hi y y.property).le⟩
+    · push Not at htop
+      exact Eventually.of_forall fun i ↦ ⟨f x, by rintro _ ⟨y, rfl⟩; exact htop _⟩
+  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
+  · filter_upwards [hbdd, hx] with i hi hxi
+    exact hb.trans_le (le_ciSup (f := fun y : s i ↦ f y) hi ⟨x, hxi⟩)
+  -- Above `f x`, either some `c` lies strictly between, or `f y < b` already forces `f y ≤ f x`.
+  by_cases hc : ∃ c, f x < c ∧ c < b
+  · obtain ⟨c, hxc, hcb⟩ := hc
+    filter_upwards [hlt c hxc, hx] with i hi hxi
+    have : Nonempty (s i) := ⟨⟨x, hxi⟩⟩
+    exact (ciSup_le (f := fun y : s i ↦ f y) fun y ↦ (hi y y.property).le).trans_lt hcb
+  · filter_upwards [hlt b hb, hx] with i hi hxi
+    have : Nonempty (s i) := ⟨⟨x, hxi⟩⟩
+    exact (ciSup_le (f := fun y : s i ↦ f y) fun y ↦
+      not_lt.1 fun h ↦ hc ⟨f y, h, hi y y.property⟩).trans_lt hb
+
+end UpperSemicontinuousAt
