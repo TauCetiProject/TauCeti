@@ -159,28 +159,27 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       ∀ r, r ∈ S.centerIdeal.ideal ⟨U, hU⟩ ↔ ¬ IsUnit (φ r) := by
   obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := S.center) (U := ⊤) trivial
   have : Nonempty U := ⟨⟨S.center, hyU⟩⟩
+  rw [S.center_eq] at hyU
   let φ : Γ(S.scheme, U) →+* V :=
-    (S.scheme.presheaf.germ U S.center hyU ≫ Scheme.stalkClosedPointTo S.lift).hom
+    (S.scheme.presheaf.germ U _ hyU ≫ Scheme.stalkClosedPointTo S.lift).hom
   have hspec : Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec = S.lift := by
-    -- The germ at S.center and the stalk map at the image of the closed point compose
-    -- after reducing the dependent stalk index to the image of the closed point.
-    dsimp only [φ, ZariskiStage.center]
+    dsimp only [φ]
     rw [CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
       hU.fromSpecStalk_eq_fromSpecStalk hyU, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
   have hcoe (r : Γ(S.scheme, U)) : (φ r : X.functionField) =
       stalkToBaseFunctionField S.tower.toBase S.center
-        (S.scheme.presheaf.germ U S.center hyU r) := by
+        (S.scheme.presheaf.germ U _ hyU r) := by
     rw [stalkToBaseFunctionField_apply]
     exact S.tower.toBase.stalkClosedPointTo_comp_of_specMap_eq_apply
-      (algebraMap V X.functionField) S.lift S.lift_fromBase (S.scheme.presheaf.germ U S.center hyU r)
+      (algebraMap V X.functionField) S.lift S.lift_fromBase (S.scheme.presheaf.germ U _ hyU r)
   have hcomap : (maximalIdeal V).comap φ = S.centerIdeal.ideal ⟨U, hU⟩ := by
-    let _ := (S.scheme.presheaf.germ U S.center hyU).hom.toAlgebra
-    have := hU.isLocalization_stalk ⟨S.center, hyU⟩
-    have hci : S.centerIdeal.ideal ⟨U, hU⟩ = (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal :=
+    let _ := (S.scheme.presheaf.germ U _ hyU).hom.toAlgebra
+    have := hU.isLocalization_stalk ⟨_, hyU⟩
+    have hci : S.centerIdeal.ideal ⟨U, hU⟩ = (hU.primeIdealOf ⟨_, hyU⟩).asIdeal :=
       S.centerIdeal_ideal ⟨U, hU⟩ hyU
-    rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk S.center)
-        (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal]
-    dsimp only [φ, ZariskiStage.center]
+    rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk (S.lift (closedPoint (CommRingCat.of V))))
+        (hU.primeIdealOf ⟨_, hyU⟩).asIdeal]
+    dsimp only [φ]
     rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
       Ideal.under_def, RingHom.algebraMap_toAlgebra]
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
