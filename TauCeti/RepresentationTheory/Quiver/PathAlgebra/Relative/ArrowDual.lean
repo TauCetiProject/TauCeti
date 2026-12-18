@@ -83,8 +83,7 @@ theorem dualArrow_apply [d : DecidableEq Q] (a : J) (x : V) :
     op s • dualArrow k Q a = s a.2.1 • dualArrow k Q a := by
   apply LinearMap.ext
   intro x
-  rw [OppositeDual.rightDualModule_smul_apply, LinearMap.smul_apply, dualArrow_apply,
-    dualArrow_apply]
+  rw [BimoduleRightDual.op_smul_apply, LinearMap.smul_apply, dualArrow_apply, dualArrow_apply]
   rw [coord_smul, mul_smul]
 
 /-- The coefficient of a right form on an arrow is its value at the original source vertex. -/
@@ -185,8 +184,8 @@ def dualCoordEquiv : D ≃ₗ[k] V where
     dualCoordEquiv k Q (op s • f) = s • dualCoordEquiv k Q f := by
   apply ArrowBimodule.ext
   intro a
-  simp only [coord_smul, coord_dualCoordEquiv, dualCoord_apply,
-    OppositeDual.rightDualModule_smul_apply, smul_arrow]
+  simp only [coord_smul, coord_dualCoordEquiv, dualCoord_apply, BimoduleRightDual.op_smul_apply,
+    smul_arrow]
   exact congrFun (f.map_smul_of_tower (s a.2.1) (vOf a)) a.1
 
 /-- The inverse coordinate equivalence turns the arrow's left action into the dual right action. -/

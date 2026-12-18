@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Dual.BimoduleBidual
 import TauCeti.Algebra.TensorProduct.Module
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Uncurry
 
 /-!
 # The ordered tensor pairing for left bimodule duals
@@ -55,7 +54,7 @@ local notation "E" => S ⊗[k] Sᵐᵒᵖ
 
 /-- The ordered evaluation pairing on the two left-dual factors. -/
 def tensorMap : U →ₗ[k] L T :=
-  (BalancedTensorProduct.uncurryEquiv k S S V W S).toLinearMap ∘ₗ balancedDualTensorHom k S W (L V)
+  (uncurryEquiv k S V W).toLinearMap ∘ₗ balancedDualTensorHom k S W (L V)
 
 /-- Ordered evaluation contracts the left form on the second original factor first. -/
 @[simp]
@@ -67,7 +66,7 @@ private theorem tensorMap_op_smul (b : Sᵐᵒᵖ) (z : U) :
     tensorMap k S V W (b • z) = b • tensorMap k S V W z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht f g =>
-    apply (BalancedTensorProduct.uncurryEquiv k S S V W S).symm.injective
+    apply (uncurryEquiv k S V W).symm.injective
     ext w v
     simp [LinearMap.smul_apply]
   | ha x y hx hy => simp [smul_add, hx, hy]
@@ -78,7 +77,7 @@ private theorem tensorMap_smul (s : S) (z : U) :
     tensorMap k S V W (s • z) = s • tensorMap k S V W z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht f g =>
-    apply (BalancedTensorProduct.uncurryEquiv k S S V W S).symm.injective
+    apply (uncurryEquiv k S V W).symm.injective
     ext w v
     simp
   | ha x y hx hy => simp [smul_add, hx, hy]
@@ -111,8 +110,8 @@ values on the right. -/
 theorem tensorBimoduleMap_smul_tmul_apply (s b : S) (z : U) (x : T) :
     tensorBimoduleMap k S V W ((s ⊗ₜ[k] op b) • z) x =
       tensorBimoduleMap k S V W z (op s • x) * b := by
-  rw [map_smul, TensorProduct.Algebra.smul_def, OppositeDual.homModule_smul_apply,
-    LinearMap.smul_apply, MulOpposite.smul_eq_mul_unop, unop_op]
+  rw [map_smul, TensorProduct.Algebra.smul_def, smul_apply, LinearMap.smul_apply,
+    MulOpposite.smul_eq_mul_unop, unop_op]
 
 variable [Module.Finite S W] [Module.Projective S W]
 
@@ -121,7 +120,7 @@ finiteness and projectivity on the left. -/
 def tensorBimoduleEquiv : U ≃ₗ[E] L T := by
   apply LinearEquiv.ofBijective (tensorBimoduleMap k S V W)
   rw [funext (tensorBimoduleMap_apply k S V W)]
-  exact (BalancedTensorProduct.uncurryEquiv k S S V W S).bijective.comp
+  exact (uncurryEquiv k S V W).bijective.comp
     (balancedDualTensorHom_bijective (P := W) (N := L V) k S)
 
 /-- Forgetting the inverse gives the ordered pairing over the enveloping algebra. -/
@@ -187,7 +186,7 @@ theorem leftPair_mixed (p : T) (z : U) :
     | ht f g =>
       rw [mixedBidualTensorEquiv_tmul, BimoduleLeftDual.tensorBimoduleMap_tmul_tmul,
         LinearEquiv.restrictScalars_apply, LinearEquiv.restrictScalars_apply,
-        unopDualEvalEquiv_apply, unopDualEvalEquiv_apply, OppositeDual.rightDualModule_smul_apply,
+        unopDualEvalEquiv_apply, unopDualEvalEquiv_apply, op_smul_apply,
         tensorBimoduleMap_tmul_tmul]
     | ha z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz']
   | ha x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Uncurry
 
 /-!
 # Evaluation in the mixed bimodule bidual
@@ -40,7 +41,7 @@ variable (S : Type*) (M : Type*) [Semiring S] [AddCommMonoid M] [Module S M]
   [Module Sᵐᵒᵖ M] [SMulCommClass S Sᵐᵒᵖ M]
 
 /-- The left action on the dual acts on arguments through the right action on the bimodule. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def leftModule : Module S (Module.Dual S M) :=
   OppositeDual.homModule S S M S
 
@@ -49,6 +50,12 @@ codomain action on the same space of linear maps. -/
 abbrev leftSMul : SMul S (Module.Dual S M) := (leftModule S M).toDistribMulAction.toSMul
 
 attribute [local instance] leftModule
+
+/-- Left scalar multiplication of a functional precomposes by the right action. -/
+@[simp high]
+theorem smul_apply (s : S) (f : Module.Dual S M) (m : M) :
+    (s • f) m = f (op s • m) :=
+  OppositeDual.homModule_smul_apply S S M S s f m
 
 /-- The left action on arguments commutes with the right action on values. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (Module.Dual S M) :=
@@ -62,6 +69,40 @@ theorem leftIsScalarTower (k : Type*) [SMul k M] [DistribSMul k S] [SMulCommClas
 
 attribute [scoped instance 1100] leftModule leftSMul
 attribute [scoped instance] smulCommClass leftIsScalarTower
+
+section
+
+variable (k R V W : Type*) [CommRing k] [Semiring R] [Module k R] [SMulCommClass R k R]
+  [AddCommGroup V] [Module k V] [Module R V] [Module Rᵐᵒᵖ V]
+  [IsScalarTower k Rᵐᵒᵖ V] [SMulCommClass R Rᵐᵒᵖ V]
+  [AddCommGroup W] [Module k W] [Module R W] [IsScalarTower k R W]
+
+attribute [local instance 100] BalancedTensorProduct.leftModule
+
+/-- Ground scalars on values commute with precomposition on arguments. -/
+local instance : SMulCommClass R k (Module.Dual R V) := OppositeDual.homModule_comm R R V R k
+
+/-- The balanced tensor–Hom adjunction for the left dual with its precomposition action. -/
+def uncurryEquiv :
+    let _ : SMulCommClass R k V := smulCommClass_of_isScalarTower Rᵐᵒᵖ
+    (W →ₗ[R] Module.Dual R V) ≃ₗ[k] Module.Dual R (BalancedTensorProduct k R V W) :=
+  BalancedTensorProduct.uncurryEquiv k R R V W R
+
+/-- The functional on a pure tensor evaluates the family at the second factor. -/
+@[simp]
+theorem uncurryEquiv_tmul (f : W →ₗ[R] Module.Dual R V) (v : V) (w : W) :
+    uncurryEquiv k R V W f (BalancedTensorProduct.tmul k R v w) = f w v :=
+  BalancedTensorProduct.uncurryEquiv_tmul k R R V W R f v w
+
+/-- The family associated with a functional evaluates it on pure tensors. -/
+@[simp]
+theorem uncurryEquiv_symm_apply
+    (f : letI : SMulCommClass R k V := smulCommClass_of_isScalarTower Rᵐᵒᵖ
+         Module.Dual R (BalancedTensorProduct k R V W)) (w : W) (v : V) :
+    (uncurryEquiv k R V W).symm f w v = f (BalancedTensorProduct.tmul k R v w) :=
+  BalancedTensorProduct.uncurryEquiv_symm_apply k R R V W R f w v
+
+end
 
 end BimoduleLeftDual
 
@@ -83,8 +124,8 @@ attribute [local instance] BimoduleRightDual.rightModule BimoduleRightDual.smulC
 theorem unopDualEvalEquiv_smul_left (s : S) (m : M) :
     unopDualEvalEquiv S M (s • m) = s • unopDualEvalEquiv S M m := by
   ext f
-  rw [OppositeDual.homModule_smul_apply, unopDualEvalEquiv_apply,
-    unopDualEvalEquiv_apply, OppositeDual.rightDualModule_smul_apply]
+  rw [BimoduleLeftDual.smul_apply, unopDualEvalEquiv_apply, unopDualEvalEquiv_apply,
+    BimoduleRightDual.op_smul_apply]
 
 variable (k : Type*) [CommSemiring k] [Algebra k S] [Module k M]
   [IsScalarTower k S M] [IsScalarTower k Sᵐᵒᵖ M]

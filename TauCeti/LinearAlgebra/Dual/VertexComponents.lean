@@ -158,7 +158,7 @@ private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent
     by_cases hl : l = j <;> simp [fromVertexDual, LinearMap.smul_apply, hl]
   · apply LinearMap.ext
     intro x
-    rw [OppositeDual.rightDualModule_smul_apply]
+    rw [op_smul_apply]
     have hp : projectVertex k I M i j (ε i • x) = projectVertex k I M i j x := by
       apply Subtype.ext
       rw [coe_projectVertex, coe_projectVertex, ← smul_comm (ε i) (op (ε j)), ← mul_smul,
@@ -178,8 +178,7 @@ def vertexDualEquiv (i j : I) :
     intro x
     have hval := LinearMap.congr_fun f.property.1 x
     have harg (y : M) : f.val (ε i • y) = f.val y :=
-      (OppositeDual.rightDualModule_smul_apply S S M (ε i) f.val y).symm.trans
-        (LinearMap.congr_fun f.property.2 y)
+      (op_smul_apply S M (ε i) f.val y).symm.trans (LinearMap.congr_fun f.property.2 y)
     ext l
     simp only [fromVertexDual, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
       LinearMap.proj_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype,

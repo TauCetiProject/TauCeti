@@ -118,8 +118,8 @@ variable [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 theorem leftDualEquiv_op_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (op s • f) = op s • leftDualEquiv k S V f := by
   refine LinearMap.ext fun x ↦ ?_
-  simp only [OppositeDual.rightDualModule_smul_apply, leftDualEquiv_apply_underlying,
-    carrierAddEquiv_opOp_smul, carrierAddEquiv_op_smul, OppositeDual.homModule_smul_apply,
+  simp only [BimoduleRightDual.op_smul_apply, leftDualEquiv_apply_underlying,
+    carrierAddEquiv_opOp_smul, carrierAddEquiv_op_smul, BimoduleLeftDual.smul_apply,
     unop_op, op_unop]
 
 end Dual

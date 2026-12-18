@@ -80,7 +80,7 @@ variable (S V : Type*) [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
   [Module S V] [SMulCommClass S Sᵐᵒᵖ V]
 
 /-- The right action on the dual acts on arguments through the left action on the bimodule. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def rightModule : Module Sᵐᵒᵖ (BimoduleRightDual S V) :=
   OppositeDual.rightDualModule S S V
 
@@ -90,6 +90,12 @@ abbrev rightSMul : SMul Sᵐᵒᵖ (BimoduleRightDual S V) :=
   (rightModule S V).toDistribMulAction.toSMul
 
 attribute [local instance] rightModule
+
+/-- Right scalar multiplication of a functional precomposes by the left action. -/
+@[simp high]
+theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
+    (op s • f) v = f (s • v) :=
+  OppositeDual.rightDualModule_smul_apply S S V s f v
 
 /-- The left action on values commutes with the right action on arguments. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) :=
@@ -208,7 +214,7 @@ variable [Module k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
 /-- Evaluation of a right-linear functional on its input, balanced over the base. -/
 def evaluation : BalancedTensorProduct k S (D V) V →ₗ[k] S :=
   BalancedTensorProduct.lift (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k)
-    (OppositeDual.rightDualModule_smul_apply S S V)
+    (op_smul_apply S V)
 
 omit [IsScalarTower k S V] in
 /-- Evaluation of a pure tensor applies its functional to its vector. -/
@@ -216,7 +222,7 @@ omit [IsScalarTower k S V] in
 theorem evaluation_tmul (f : D V) (v : V) :
     evaluation k S V (BalancedTensorProduct.tmul k S f v) = f v := by
   exact BalancedTensorProduct.lift_tmul (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ V S k)
-    (OppositeDual.rightDualModule_smul_apply S S V) f v
+    (op_smul_apply S V) f v
 
 attribute [local instance] smulCommClass rightIsScalarTower
 attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
@@ -354,7 +360,7 @@ private def uncurry (F : V →ₗ[Sᵐᵒᵖ] D W) : D T := by
   let B := (LinearMap.restrictScalarsₗ k Sᵐᵒᵖ W S k).comp (F.restrictScalars k)
   have hb (s : S) (v : V) (w : W) : B (op s • v) w = B v (s • w) :=
     (LinearMap.congr_fun (F.map_smul (op s) v) w).trans
-      (OppositeDual.rightDualModule_smul_apply S S W s (F v) w)
+      (op_smul_apply S W s (F v) w)
   exact
     { __ := (BalancedTensorProduct.lift B hb).toAddHom
       map_smul' := fun s z ↦ BalancedTensorProduct.lift_smul_right Sᵐᵒᵖ B hb
@@ -379,8 +385,7 @@ private def curry (F : D T) : V →ₗ[Sᵐᵒᵖ] D W where
     simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk,
       BalancedTensorProduct.add_tmul, map_add]
   map_smul' := MulOpposite.rec' fun s v ↦ LinearMap.ext fun w ↦ by
-    simpa only [RingHom.id_apply, OppositeDual.rightDualModule_smul_apply, LinearMap.coe_mk,
-      AddHom.coe_mk] using
+    simpa only [RingHom.id_apply, op_smul_apply, LinearMap.coe_mk, AddHom.coe_mk] using
       congrArg F (BalancedTensorProduct.balance k S s v w)
 
 private def uncurryEquiv : (V →ₗ[Sᵐᵒᵖ] D W) ≃ₗ[k] D T where
@@ -400,7 +405,7 @@ def tensorMap : U →ₗ[k] D T :=
 theorem tensorMap_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
     tensorMap k S V W (tm f g) (tm v w) = f (g v • w) := by
   exact (uncurry_tmul k S V W (tensorHomMap k S V (D W) (tm f g)) v w).trans
-    (by rw [tensorHomMap_tmul, OppositeDual.rightDualModule_smul_apply])
+    (by rw [tensorHomMap_tmul, op_smul_apply])
 
 /-- The comparison preserves the outer left action. -/
 theorem tensorMap_smul (s : S) (z : U) :
@@ -476,8 +481,7 @@ theorem tensorBimoduleMap_apply (z : U) :
 /-- The right action on a dual tensor evaluates by left scaling the original tensor. -/
 theorem tensorBimoduleMap_op_smul_apply (s : S) (z : U) (x : T) :
     tensorBimoduleMap k S V W (op s • z) x = tensorBimoduleMap k S V W z (s • x) := by
-  rw [tensorBimoduleMap_apply, tensorBimoduleMap_apply, tensorMap_op_smul,
-    OppositeDual.rightDualModule_smul_apply]
+  rw [tensorBimoduleMap_apply, tensorBimoduleMap_apply, tensorMap_op_smul, op_smul_apply]
 
 /-- The enveloping-algebra map computes by ordered evaluation on pure tensors. -/
 @[simp]
