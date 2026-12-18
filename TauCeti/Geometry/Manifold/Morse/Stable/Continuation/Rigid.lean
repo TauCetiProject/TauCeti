@@ -84,8 +84,10 @@ is the geometric input to the comparison of the components at the maximum of two
 with a unique maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`) under continuation.
 Since the tangent space of the point `r` is zero, the Morse–Smale condition at a point of the fibre
 says that the derivative of `φ` is onto there, so `r` is a regular value of `φ`
-(`IsMorseSmaleMap.isRegularValue_of_manifoldMorseIndex_eq_finrank`), and the number of points of
-`N(p, r)` is the degree of `φ` modulo two.
+(`IsMorseSmaleMap.isRegularValue_of_manifoldMorseIndex_eq_finrank`). For `φ` of class `C¹` and
+`M'` connected, the number of points of `N(p, r)` is then the degree of `φ` modulo two
+(`IsMorseSmaleMap.singularHomologyMap_eq_augmentation_smul` in
+`TauCeti/Geometry/Manifold/Morse/DG/TopColumn/Degree.lean`).
 
 The emptiness and finiteness results hold one dimension up for the parametrized spaces along a
 homotopy `Φ : [0, 1] × M → M'` (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpace`), when `Φ`

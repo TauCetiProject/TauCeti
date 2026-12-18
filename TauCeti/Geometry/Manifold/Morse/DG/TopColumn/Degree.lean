@@ -207,9 +207,10 @@ degree.** Under the hypotheses of `IsMorseSmaleMap.singularHomologyMap_eq_augmen
 `𝓕` be a DG local system on whose homology the fundamental group acts trivially, as it does when
 `Y` is simply connected, and let `d` be the degree of `φ` with coefficients in `K`,
 `φ_* μ = d • ν`. Then the continuation map along `φ` sends a class `α` whose component at the
-maximum is `m` to one whose component at the maximum is `d • m`, the component of `d • α`. Over
-`ZMod 2` this is the Morse form of the identity `i_! φ_* = deg₂(φ) · i_!` for the shriek map `i_!`
-of the inclusion of a point. -/
+maximum is `m` to one whose component at the maximum is `d • m`, the component of `d • α`.
+Reading the component at the maximum as the shriek map `i_!` of the inclusion of a point (an
+identification not formalized here), over `ZMod 2` this is the Morse form of the identity
+`i_! φ_* = deg₂(φ) · i_!`. -/
 theorem coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_smul
     (𝓕 : DGLocalSystem Y y₀ K) [𝓕.isDGRightModule.cohomologyRepresentation.IsTrivial] {d : K}
     (hd : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat K) (finrank ℝ E)).obj
