@@ -58,13 +58,28 @@ theorem isSink_rankTwo_iff (j : Bool) :
   rw [isSink_iff]
   cases i <;> cases j <;> simp
 
+/-- The graph with two isolated vertices is independent of the chosen sink. -/
+theorem rankTwo_base_eq_rankTwo (j : Bool) (hb : IsDimensionSequence [0, 0]) :
+    rankTwo i hb = rankTwo j hb := by
+  ext a b : 3
+  simp
+
+/-- Starting with the designated sink leaves the tail in the reflected orientation. -/
+theorem isSinkAdmissible_rankTwo_cons_self (l : List Bool) :
+    Quiver.IsSinkAdmissible (rankTwo i h).toQuiver (i :: l) ↔
+      Quiver.IsSinkAdmissible (rankTwo (!i) (h.rotate 1)).toQuiver l := by
+  rw [Quiver.isSinkAdmissible_cons, isSink_rankTwo_iff, ← toQuiver_reflectAt,
+    reflectAt_rankTwo, and_iff_right (.inl rfl)]
+
 /-- On a nontrivial edge each admissible step must use the current sink.
 The tail starts with the opposite orientation. -/
 theorem isSinkAdmissible_rankTwo_cons_iff (hw : w ≠ [0, 0]) (j : Bool) (l : List Bool) :
     Quiver.IsSinkAdmissible (rankTwo i h).toQuiver (j :: l) ↔
       j = i ∧ Quiver.IsSinkAdmissible (rankTwo (!i) (h.rotate 1)).toQuiver l := by
-  rw [Quiver.isSinkAdmissible_cons, isSink_rankTwo_iff, or_iff_left hw]
-  exact and_congr_right fun e => by rw [e, ← toQuiver_reflectAt, reflectAt_rankTwo]
+  by_cases e : j = i
+  · subst j
+    rw [isSinkAdmissible_rankTwo_cons_self, and_iff_right rfl]
+  · simp [Quiver.isSinkAdmissible_cons, isSink_rankTwo_iff, e, hw]
 
 /-- In source–sink coordinates the graph reflection acts by the rank-two recurrence. -/
 theorem reflection_rankTwo (x : Bool → ℤ) :
@@ -88,25 +103,22 @@ private theorem signed_mem_of_simple (x : Bool → ℤ) (l : List Bool)
     left
     cases i <;> cases j <;> simp [h.simple_mem.1, h.simple_mem.2]
   | cons j l ih =>
-    rw [Quiver.isSinkAdmissible_cons, isSink_rankTwo_iff, ← toQuiver_reflectAt] at hl
+    have hj := (isSink_rankTwo_iff i h j).mp ((Quiver.isSinkAdmissible_cons.mp hl).1)
     obtain ⟨hg, transport⟩ : rankTwo i h = rankTwo j h ∧
         ∀ y : Bool → ℤ, (y (!j), y j) ∈ DimensionSequence.branchSystem w →
           (y (!i), y i) ∈ DimensionSequence.branchSystem w := by
       by_cases hij : i = j
       · subst i
         exact ⟨rfl, fun _ => id⟩
-      have hw := hl.1.resolve_left (Ne.symm hij)
+      have hw := hj.resolve_left (Ne.symm hij)
       subst w
-      refine ⟨?_, ?_⟩
-      · ext a b : 3
-        simp
-      · intro y hy
-        rw [Bool.eq_not_iff.mpr hij, Bool.not_not]
-        exact (swap_mem_branchSystem_base (y (!j), y j)).mpr hy
-    have ht := hl.2
-    rw [hg, reflectAt_rankTwo] at ht
+      refine ⟨rankTwo_base_eq_rankTwo i j h, ?_⟩
+      intro y hy
+      rw [Bool.eq_not_iff.mpr hij, Bool.not_not]
+      exact (swap_mem_branchSystem_base (y (!j), y j)).mpr hy
+    rw [hg, isSinkAdmissible_rankTwo_cons_self] at hl
     rw [hg, reflectionList_cons, reflectAt_rankTwo] at he
-    have hs := ih (!j) (h.rotate 1) ((rankTwo j h).reflection j x) ht he
+    have hs := ih (!j) (h.rotate 1) ((rankTwo j h).reflection j x) hl he
     rw [Bool.not_not, reflection_rankTwo] at hs
     have hv := h.signed_mem_of_sinkReflection hs
     exact hv.imp (transport x) (transport (-x))
@@ -128,9 +140,7 @@ private theorem exists_reflectionList_of_prefix (x : Bool → ℤ) (s : List ℕ
       rw [Bool.not_not, reflection_rankTwo]
       exact hx)
     refine ⟨i :: l, ?_, j, ?_⟩
-    · rw [Quiver.isSinkAdmissible_cons, isSink_rankTwo_iff, ← toQuiver_reflectAt,
-        reflectAt_rankTwo]
-      exact ⟨.inl rfl, hl⟩
+    · exact (isSinkAdmissible_rankTwo_cons_self _ _ _).mpr hl
     · rw [reflectionList_cons, reflectAt_rankTwo]
       exact hj
 
@@ -181,23 +191,20 @@ theorem ncard_branchSystem_rankTwo : (rankTwo i h).branchSystem.ncard = w.length
 
 example (x : Bool → ℤ) : x ∈ (rankTwo true typeA₂.1).branchSystem ↔
     (x false, x true) ∈ [(0, 1), (1, 1), (1, 0)] := by
-  rw [mem_branchSystem_rankTwo_iff, DimensionSequence.mem_branchSystem, typeA₂.2]
-  rfl
+  rw [mem_branchSystem_rankTwo_iff, Bool.not_true, DimensionSequence.mem_branchSystem, typeA₂.2]
 
 example (x : Bool → ℤ) : x ∈ (rankTwo true typeB₂.1).branchSystem ↔
     (x false, x true) ∈ [(0, 1), (1, 1), (2, 1), (1, 0)] := by
-  rw [mem_branchSystem_rankTwo_iff, DimensionSequence.mem_branchSystem, typeB₂.2]
-  rfl
+  rw [mem_branchSystem_rankTwo_iff, Bool.not_true, DimensionSequence.mem_branchSystem, typeB₂.2]
 
 example (x : Bool → ℤ) : x ∈ (rankTwo true typeG₂.1).branchSystem ↔
     (x false, x true) ∈ [(0, 1), (1, 1), (3, 2), (2, 1), (3, 1), (1, 0)] := by
-  rw [mem_branchSystem_rankTwo_iff, DimensionSequence.mem_branchSystem, typeG₂.2]
-  rfl
+  rw [mem_branchSystem_rankTwo_iff, Bool.not_true, DimensionSequence.mem_branchSystem, typeG₂.2]
 
 example (x : Bool → ℤ) : x ∈ (rankTwo true schofield_dimensionSequence).branchSystem ↔
     (x false, x true) ∈ [(0, 1), (1, 1), (2, 1), (3, 1), (1, 0)] := by
-  rw [mem_branchSystem_rankTwo_iff, DimensionSequence.mem_branchSystem, schofield_branches]
-  rfl
+  rw [mem_branchSystem_rankTwo_iff, Bool.not_true, DimensionSequence.mem_branchSystem,
+    schofield_branches]
 
 -- The original orientation returns after two sinks, but the incoming coefficient
 -- for the third step has changed from one to two.
