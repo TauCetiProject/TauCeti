@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Strict.Extreme
 public import Mathlib.Analysis.InnerProductSpace.Convex
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Dual
+public import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Extreme points of the dual unit ball of `C(X, 𝕜)`
@@ -160,7 +161,7 @@ theorem smul_evalCLM_mem_extremePoints_closedBall {c : 𝕜} (hc : ‖c‖ = 1) 
     rw [measure_compl (measurableSet_singleton x) (measure_ne_top _ _), h2]
     exact tsub_eq_zero_of_le h1
   refine ⟨mem_closedBall_zero_iff.2 ?_, fun φ₁ hφ₁ φ₂ hφ₂ ⟨a, b, ha, hb, hab, hφ⟩ ↦ ?_⟩
-  · rw [norm_smul, hc, one_mul, ← toDual_dirac, norm_toDual_dirac]
+  · rw [norm_smul, hc, one_mul, ContinuousMap.norm_evalCLM]
   -- Evaluating the representing measures at `{x}` gives `a μ₁{x} + b μ₂{x} = c`.
   set u := ((dualEquiv X 𝕜).symm φ₁ : VectorMeasure X 𝕜) {x}
   set v := ((dualEquiv X 𝕜).symm φ₂ : VectorMeasure X 𝕜) {x}
@@ -189,7 +190,7 @@ theorem exists_smul_evalCLM_eq_of_mem_extremePoints_closedBall [Nonempty X]
   borelize X
   obtain ⟨x₀⟩ := ‹Nonempty X›
   have : Nontrivial (StrongDual 𝕜 C(X, 𝕜)) := ⟨⟨ContinuousMap.evalCLM 𝕜 x₀, 0, fun h ↦ by
-    simpa [toDual_dirac, h] using norm_toDual_dirac (𝕜 := 𝕜) x₀⟩⟩
+    simpa [h] using ContinuousMap.norm_evalCLM (𝕜 := 𝕜) (E := 𝕜) x₀⟩⟩
   have hφ1 : ‖φ‖ = 1 := mem_sphere_zero_iff_norm.1
     (extremePoints_closedBall_subset_sphere (A := StrongDual 𝕜 C(X, 𝕜)) hφ)
   set ν := ((dualEquiv X 𝕜).symm φ : VectorMeasure X 𝕜).variation
@@ -217,7 +218,7 @@ theorem exists_smul_evalCLM_eq_of_mem_extremePoints_closedBall [Nonempty X]
     measure_mono_null (compl_subset_compl.2 hsupp) Measure.measure_compl_support_of_regular
   have hφx := eq_smul_evalCLM_of_variation_compl_singleton_eq_zero h0
   refine ⟨x, _, ?_, hφx.symm⟩
-  rw [hφx, norm_smul, ← toDual_dirac, norm_toDual_dirac, mul_one] at hφ1
+  rw [hφx, norm_smul, ContinuousMap.norm_evalCLM, mul_one] at hφ1
   exact hφ1
 
 /-- **Arens–Kelley.** For a nonempty compact Hausdorff space `X`, the extreme points of the closed
