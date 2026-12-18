@@ -275,13 +275,13 @@ theorem tensorCoaction_comparison_obj_tmul (M : ModuleCat.{u₁} R) (s : S) (m :
         res ((ModuleCat.extendScalars (algebraMap R S)).obj M)) := by
   apply (ConcreteCategory.bijective_of_isIso (ModuleCat.extendScalarsAlgebraMapIso (S := S)
     (res ((ModuleCat.extendScalars (algebraMap R S)).obj M))).inv).1
+  -- The comparison coaction is the extension of scalars of the unit of the adjunction.
   refine (extendScalarsAlgebraMapIso_inv_tensorCoaction
     ((Comonad.comparison (ModuleCat.extendRestrictScalarsAdj (algebraMap R S))).obj M)
     (s ⊗ₜ[R, algebraMap R S] m)).trans ?_
-  -- The comparison coaction is the extension of scalars of the unit of the adjunction.
-  refine ((ModuleCat.ExtendScalars.map_tmul _ _ s m).trans ?_).trans
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ s _).symm
-  exact congrArg (s ⊗ₜ[R, algebraMap R S] ·)
-    (ModuleCat.extendRestrictScalarsAdj_unit_app_apply _ M m)
+  rw [Comonad.comparison_obj_a]
+  exact ((ModuleCat.ExtendScalars.map_tmul _ _ s m).trans (congrArg (s ⊗ₜ[R, algebraMap R S] ·)
+    (ModuleCat.extendRestrictScalarsAdj_unit_app_apply _ M m))).trans
+      (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ s _).symm
 
 end CategoryTheory.Comonad.Coalgebra

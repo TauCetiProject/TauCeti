@@ -438,16 +438,16 @@ theorem canonical_obj_θ_tmul (M : ModuleCat.{u} R) (s t : S) (m : M) :
     ((canonical R S).obj M).θ
         ((s ⊗ₜ[R, algebraMap R S] m : res ((canonical R S).obj M).N) ⊗ₜ t) =
       s ⊗ₜ[R] (t ⊗ₜ[R, algebraMap R S] m : res ((canonical R S).obj M).N) := by
-  set C := (Comonad.comparison 𝒜).obj M
   -- The overlap isomorphism is the transition map `n ⊗ t ↦ (1 ⊗ t) • d n` of the comparison
   -- coaction `d`, and `d (s ⊗ m) = s ⊗ (1 ⊗ m)`.
-  refine (TensorOverlap.transitionEquiv_apply C.liftBaseChange_tensorCoaction
-    C.baseChange_tensorCoaction_tensorCoaction _).trans ?_
-  refine (TensorOverlap.transition_tmul _ _ _).trans ?_
-  refine (congrArg _ (Comonad.Coalgebra.tensorCoaction_comparison_obj_tmul M s m)).trans ?_
-  refine (LinearMap.baseChange_tmul _ _ _).trans (congrArg (s ⊗ₜ ·) ?_)
-  exact (ModuleCat.ExtendScalars.smul_tmul _ t 1 m).trans
-    (congrArg (· ⊗ₜ[R, algebraMap R S] m) (mul_one t))
+  simp only [canonical, Functor.comp_obj]
+  refine ((TensorOverlap.transitionEquiv_apply _ _ _).trans
+    (TensorOverlap.transition_tmul _ _ _)).trans ?_
+  rw [Comonad.Coalgebra.tensorCoaction_comparison_obj_tmul]
+  -- `(1 ⊗ t) • (s ⊗ (1 ⊗ m)) = s ⊗ (t ⊗ m)`.
+  exact (LinearMap.baseChange_tmul _ _ _).trans (congrArg (s ⊗ₜ ·)
+    ((ModuleCat.ExtendScalars.smul_tmul _ t 1 m).trans
+      (congrArg (· ⊗ₜ[R, algebraMap R S] m) (mul_one t))))
 
 /-- The inverse of the overlap isomorphism of the canonical datum of `M` sends `s ⊗ (t ⊗ m)` to
 `(s ⊗ m) ⊗ t`. -/
