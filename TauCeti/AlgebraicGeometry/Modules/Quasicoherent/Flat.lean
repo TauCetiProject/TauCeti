@@ -18,7 +18,9 @@ For a quasi-coherent module on a scheme over `Spec R`, flatness over `R` of the
 sections on an affine open is equivalent to flatness over `R` of all stalks on that
 open. In particular, a sheaf flat over the base has flat modules of sections on
 affine opens. No flatness of the scheme over the base, finiteness, or Noetherian
-hypothesis is needed.
+hypothesis is needed. Conversely, over a flat family, sections on an affine open that are flat
+over the ring of the open, such as the sections of a finite locally free sheaf, are flat over
+the base (`AlgebraicGeometry.Scheme.Modules.flat_sectionsBase_of_flat`).
 
 This is the geometric input for constructing flat Čech complexes used in cohomology
 and base change. The base action on a stalk is through the canonical map
@@ -97,5 +99,21 @@ over the base ring. -/
 theorem flat_sections_iff [M.IsQuasicoherent] (hU : IsAffineOpen U) :
     Module.Flat R Γ(M, U) ↔ ∀ x : U, Module.Flat R (M.presheaf.stalk x) :=
   ⟨fun _ x ↦ flat_stalk_of_flat_sections R M hU x, flat_sections_of_flat_stalk R M hU⟩
+
+/-- **Sections over an affine open of a flat family.** If `X` is flat over `R` and the sections
+of `M` over an affine open `U` are flat over `Γ(X, U)`, as for a finite locally free sheaf, then
+they are flat over `R`. -/
+theorem flat_sectionsBase_of_flat [Flat (X ↘ Spec (.of R))] (hU : IsAffineOpen U)
+    [Module.Flat Γ(X, U) Γ(M, U)] :
+    Module.Flat R (((sectionsBasePresheafFunctor R).obj M).obj (op U)) := by
+  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
+  have : Module.Flat R Γ(X, U) := by
+    rw [← RingHom.flat_algebraMap_iff, RingHom.algebraMap_toAlgebra,
+      Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.hom_comp]
+    exact (RingHom.Flat.of_bijective
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).inv)).comp
+      ((X ↘ Spec (.of R)).flat_appLE (isAffineOpen_top _) hU _)
+  have : IsScalarTower R Γ(X, U) Γ(M, U) := IsScalarTower.of_compHom _ _ _
+  exact Module.Flat.trans R Γ(X, U) Γ(M, U)
 
 end AlgebraicGeometry.Scheme.Modules

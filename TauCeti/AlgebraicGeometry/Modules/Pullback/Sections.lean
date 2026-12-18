@@ -14,7 +14,8 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 The unit of pullback and pushforward gives a semilinear map on sections over every open.
 These maps commute with coefficient maps, restriction, the identity and composition of scheme
-morphisms.
+morphisms, and they carry a relation `r • t = s|_V` to the same relation between pullbacks
+(`Scheme.Hom.pullbackSections_smul_eq_map`).
 `Scheme.Hom.pullbackSectionsLE` also restricts the pullback to any smaller open in the source.
 The composition equation identifies direct and iterated pullback through the canonical
 pullback-composition isomorphism, so sections can be compared across successive morphisms.
@@ -89,6 +90,15 @@ lemma pullbackSections_restrict {V : X.Opens} (i : V ⟶ U) (s : Γ(M, U)) :
       (pullbackSections g M U s) = pullbackSections g M V (M.presheaf.map i.op s) := by
   exact (PresheafOfModules.naturality_apply
     ((pullbackPushforwardAdjunction g).unit.app M).val i.op s).symm
+/-- A relation `r • t = s|_V` between sections pulls back along `g`: the pullback of `r` times the
+pullback of `t` is the restriction of the pullback of `s` to `g⁻¹ V`. -/
+lemma pullbackSections_smul_eq_map {V : X.Opens} (i : V ⟶ U) {s : Γ(M, U)} {t : Γ(M, V)}
+    {r : Γ(X, V)} (h : r • t = M.presheaf.map i.op s) :
+    g.app V r • pullbackSections g M V t =
+      ((pullback g).obj M).presheaf.map ((TopologicalSpace.Opens.map g.base).map i).op
+        (pullbackSections g M U s) := by
+  rw [pullbackSections_restrict, ← h]
+  exact ((pullbackSections g M V).map_smulₛₗ r t).symm
 /-- The tensor comparison `g^* (M ⊗ N) ⟶ g^* M ⊗ g^* N` of pullback sends the pullback of the
 image of `x ⊗ y` in the sections of `M ⊗ N` to the image of the tensor product of the pullbacks of
 `x` and `y`. -/
