@@ -184,7 +184,7 @@ theorem range_mapQ_subtype_orthogonal_orthogonal (L : IntegralLattice V) [L.IsNo
     · rintro ⟨⟨k, hk⟩, hx⟩
       rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul] at hx
       exact ⟨k, nonZeroDivisors.ne_zero hk, (Submodule.Quotient.mk_eq_zero _).mp hx⟩
-  rw [Submodule.range_mapQ, Submodule.range_subtype, heq,
+  erw [Submodule.range_mapQ, Submodule.range_subtype, heq,
     Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective S)]
 
 /-- The saturation index `[S^⊥⊥ : S]` equals `#Tor(L / S)`. -/
