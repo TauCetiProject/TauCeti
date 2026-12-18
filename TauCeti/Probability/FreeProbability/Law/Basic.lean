@@ -67,6 +67,8 @@ probability measures on `ℝ`.
   pushforward of `ν` along `g`.
 * `PositiveLinearMap.law_integralPositiveLinearMap_comap_restrict_id`: every finite measure on
   `ℝ` concentrated on a compact set `K` is the law of the coordinate `x ↦ x` in `C(K, ℂ)`.
+* `IsSelfAdjoint.nonneg_of_spectrum_subset_support`: a selfadjoint element whose spectrum lies
+  in the support of a measure on `[0, ∞)` is positive.
 
 ## Implementation notes
 
@@ -367,3 +369,12 @@ theorem law_integralPositiveLinearMap_comap_restrict_id {K : Set ℝ} [CompactSp
 end Realization
 
 end PositiveLinearMap
+
+/-- A selfadjoint element whose spectrum lies in the support of a measure concentrated on
+`[0, ∞)` is positive. With the law of the element in place of the measure, this is a converse to
+`PositiveLinearMap.ae_nonneg_law`. -/
+theorem IsSelfAdjoint.nonneg_of_spectrum_subset_support {A : Type*} [TopologicalSpace A] [Ring A]
+    [StarRing A] [PartialOrder A] [StarOrderedRing A] [Algebra ℝ A]
+    [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] {a : A} (ha : IsSelfAdjoint a)
+    {ν : Measure ℝ} (hs : spectrum ℝ a ⊆ ν.support) (hν₀ : ∀ᵐ x ∂ν, 0 ≤ x) : 0 ≤ a :=
+  cfc_id ℝ a ha ▸ cfc_nonneg fun _ hx => Measure.support_subset_of_isClosed isClosed_Ici hν₀ (hs hx)

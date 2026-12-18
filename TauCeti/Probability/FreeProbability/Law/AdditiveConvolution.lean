@@ -257,8 +257,7 @@ theorem freeConv_assoc (μ ν ρ : Measure ℝ) :
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw, -⟩ :=
     exists_isFreelyIndependentElements_law_eq ![μ, ν, ρ] (by intro i; fin_cases i <;> assumption)
   -- Grouping the three free elements as `{0, 1}, {2}` and as `{0}, {1, 2}` gives free pairs.
-  have hmem (g : Fin 3 → Fin 2) (i : Fin 3) : a i ∈ Algebra.adjoin ℂ (a '' (g ⁻¹' {g i})) :=
-    Algebra.subset_adjoin ⟨i, rfl, rfl⟩
+  have hmem (g : Fin 3 → Fin 2) := mem_adjoin_image_fiber ℂ a g
   have hl : IsFreelyIndependentElements φ.toLinearMap ![a 0 + a 1, a 2] := by
     refine hfree.of_mem_adjoin_image_fiber hφ ![0, 0, 1] fun k => ?_
     fin_cases k
