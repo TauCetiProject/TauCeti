@@ -154,10 +154,8 @@ theorem topologicalKrullDim_blowupComponent_le_one
     (v : irreducibleComponents (X.singularLocus K).blowup) :
     topologicalKrullDim (X.blowupComponent v) ≤ 1 := by
   have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
-  have hX : topologicalKrullDim X ≤ 1 :=
-    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
-  exact
-    ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans hX
+  exact ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans
+    (X.topologicalKrullDim_le_one_of_atWorstNodal (atWorstNodal K X))
 
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/

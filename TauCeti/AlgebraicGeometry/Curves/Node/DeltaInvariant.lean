@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 
 /-!
 # The `δ`-invariant of a nodal curve
@@ -40,11 +39,10 @@ out the branch scheme of `X`, which is finite étale of rank two over `Σ`
 the number of nodes
 (`AlgebraicGeometry.Scheme.finrank_globalSections_cokernel_blowupToBase_singularLocus_eq_natCard`).
 
-The file also packages the setup shared with the genus formula: a nodal curve over a field has
-dimension at most one (`AlgebraicGeometry.Scheme.topologicalKrullDim_le_one_of_atWorstNodal`), and
-the blowup `X^ν`, made a scheme over `K` through `ν`
-(`AlgebraicGeometry.Scheme.singularLocusBlowupOver`), is proper over `K` when `X` is
-(`AlgebraicGeometry.Scheme.isProper_blowup_singularLocus`).
+The proof uses that a nodal curve over a field has dimension at most one
+(`AlgebraicGeometry.Scheme.topologicalKrullDim_le_one_of_atWorstNodal`), and that the blowup
+`X^ν`, made a scheme over `K` through `ν` (`AlgebraicGeometry.Scheme.singularLocusBlowupOver`), is
+proper over `K` when `X` is (`AlgebraicGeometry.Scheme.isProper_blowup_singularLocus`).
 
 ## References
 
@@ -66,54 +64,7 @@ namespace AlgebraicGeometry.Scheme
 
 variable {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
 
-/-- A nodal curve over a field has Krull dimension at most one. -/
-theorem topologicalKrullDim_le_one_of_atWorstNodal
-    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
-    topologicalKrullDim X ≤ 1 := by
-  have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
-  exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1) (X ↘ Spec (.of K))).mp inferInstance
-
-section Blowup
-
-variable [Flat (X ↘ Spec (.of K))] [LocallyOfFinitePresentation (X ↘ Spec (.of K))]
-  [PureRelativeDimension 1 (X ↘ Spec (.of K))]
-
-variable (K) in
-/-- The blowup `X^ν` of a curve `X` along its singular subscheme, as a scheme over `K` through the
-blowup morphism `X^ν ⟶ X`. -/
-abbrev singularLocusBlowupOver : (X.singularLocus K).blowup.Over (Spec (.of K)) :=
-  ⟨(X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)⟩
-
-/-- With the structure `AlgebraicGeometry.Scheme.singularLocusBlowupOver` of a scheme over `K`
-on the blowup, the blowup morphism is a morphism over `K`. -/
-theorem isOver_blowupToBase_singularLocus :
-    letI := X.singularLocusBlowupOver K
-    (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) :=
-  letI := X.singularLocusBlowupOver K
-  ⟨rfl⟩
-
-/-- The blowup of a proper nodal curve along its singular subscheme is proper over `K`, being
-finite over `X`. -/
-theorem isProper_blowup_singularLocus [IsProper (X ↘ Spec (.of K))]
-    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)))
-    [(X.singularLocus K).blowup.Over (Spec (.of K))]
-    [(X.singularLocus K).blowupToBase.IsOver (Spec (.of K))] :
-    IsProper ((X.singularLocus K).blowup ↘ Spec (.of K)) := by
-  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
-  rw [← comp_over (X.singularLocus K).blowupToBase (Spec (.of K))]
-  infer_instance
-
-end Blowup
-
 variable [IsProper (X ↘ Spec (.of K))]
-
-/-- The singular subscheme of a proper nodal curve is finite étale over `K`. -/
-private theorem isFinite_and_etale_singularLocus_subschemeι_comp
-    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) :
-    letI := hnodal.syntomic
-    IsFinite ((X.singularLocus K).subschemeι ≫ X ↘ Spec (.of K)) ∧
-      Etale ((X.singularLocus K).subschemeι ≫ X ↘ Spec (.of K)) :=
-  ⟨X.isFinite_singularLocus_subschemeι_comp hnodal, X.etale_singularLocus_subschemeι_comp hnodal⟩
 
 /-- **The `δ`-invariant of a proper nodal curve is the degree of its singular subscheme.** Let `X`
 be a proper nodal curve over a field `K`, with singular subscheme `Σ`, and let `Q` be the
@@ -141,7 +92,8 @@ theorem finrank_globalSections_cokernel_blowupToBase_singularLocus
   -- The inverse image of `Σ` in the blowup is the branch scheme, of rank two over `Σ`.
   have : IsFinite (X.branchSchemeToSingularLocus K) := X.isFinite_branchSchemeToSingularLocus hnodal
   have : Etale (X.branchSchemeToSingularLocus K) := X.etale_branchSchemeToSingularLocus hnodal
-  obtain ⟨_, _⟩ := X.isFinite_and_etale_singularLocus_subschemeι_comp hnodal
+  have := X.isFinite_singularLocus_subschemeι_comp hnodal
+  have := X.etale_singularLocus_subschemeι_comp hnodal
   have hcomp : ((X.singularLocus K).comap (X.singularLocus K).blowupToBase).subschemeι ≫
         (X.singularLocus K).blowup ↘ Spec (.of K) =
       ((X.singularLocus K).comapIso (X.singularLocus K).blowupToBase ≪≫
@@ -170,7 +122,8 @@ theorem finrank_globalSections_cokernel_blowupToBase_singularLocus_eq_natCard [I
       Nat.card ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ) := by
   have : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of K)) := hnodal.syntomic
   let s : Spec (.of K) := IsLocalRing.closedPoint K
-  obtain ⟨_, _⟩ := X.isFinite_and_etale_singularLocus_subschemeι_comp hnodal
+  have := X.isFinite_singularLocus_subschemeι_comp hnodal
+  have := X.etale_singularLocus_subschemeι_comp hnodal
   -- the points of the singular subscheme are the nodes of `X`
   rw [X.finrank_globalSections_cokernel_blowupToBase_singularLocus hnodal s,
     ← Scheme.Hom.natCard_source_eq_finrank_of_etale

@@ -81,12 +81,17 @@ private theorem sheafι_app_conductorSheafToPushforward_app (U : Y.Opens)
     (t : Γ(f.conductor.sheaf, U)) :
     Scheme.Modules.Hom.app (f.conductor.comap f).sheafι (f ⁻¹ᵁ U)
         (Scheme.Modules.Hom.app (conductorSheafToPushforward f) U t) =
-      f.app U (Scheme.Modules.Hom.app f.conductor.sheafι U t) :=
+      f.app U (Scheme.Modules.Hom.app f.conductor.sheafι U t) := by
   -- On sections over `U`, the map is `pullbackSheafHom` applied to the image of `t` under the
   -- unit of the adjunction.
-  (congrArg (fun x ↦ Scheme.Modules.Hom.app (f.conductor.comap f).sheafι (f ⁻¹ᵁ U) x)
-    (f.conductor.pullbackSheafHom_app_unit_app f U t)).trans
-      ((f.conductor.comap f).sheafι_app_sectionMk _ _)
+  simp only [conductorSheafToPushforward, Scheme.Modules.Hom.comp_app,
+    Scheme.Modules.pushforward_map_app]
+  -- The sections of `f_* M` over `U` are those of `M` over `f⁻¹ U` only by `rfl`
+  -- (`Scheme.Modules.pushforward_obj_obj`), so `rw` cannot match `ConcreteCategory.comp_apply`
+  -- or `pullbackSheafHom_app_unit_app` here; they are applied by unification instead.
+  refine (congrArg _ (ConcreteCategory.comp_apply _ _ t)).trans ?_
+  exact (congrArg _ (f.conductor.pullbackSheafHom_app_unit_app f U t)).trans
+    ((f.conductor.comap f).sheafι_app_sectionMk _ _)
 
 /-- Over an affine open `U`, the map `I ⟶ f_* J` is bijective on sections: `f.app U` is
 injective, and carries the conductor `I(U)` onto the ambient conductor `J(f⁻¹ U)` of its
@@ -131,9 +136,16 @@ theorem conductorSheafIso_hom_comp [IsSchemeTheoreticallyDominant f] :
     f.conductorSheafIso.hom ≫
         (Scheme.Modules.pushforward f).map (f.conductor.comap f).sheafι =
       f.conductor.sheafι ≫ SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom :=
-  Scheme.Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun t ↦
-    -- the components of composites are computed sectionwise
-    sheafι_app_conductorSheafToPushforward_app f U t
+  Scheme.Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun t ↦ by
+    simp only [conductorSheafIso, asIso_hom, Scheme.Modules.Hom.comp_app,
+      ConcreteCategory.comp_apply]
+    -- The left side is `sheafι_app_conductorSheafToPushforward_app` up to the `rfl` lemma
+    -- `Scheme.Modules.pushforward_map_app`, which `simp` cannot use for the same reason as above.
+    -- The right side is a composite in `SheafOfModules`, not in `Y.Modules`, so
+    -- `Scheme.Modules.Hom.comp_app` does not apply; its sections map is `f.app U` after the
+    -- inclusion, by `SheafOfModules.unitToPushforwardObjUnit_val_app_apply`.
+    refine (sheafι_app_conductorSheafToPushforward_app f U t).trans ?_
+    exact (SheafOfModules.unitToPushforwardObjUnit_val_app_apply f.toRingCatSheafHom _).symm
 
 end Hom
 
