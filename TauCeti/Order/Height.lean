@@ -12,8 +12,7 @@ public import Mathlib.Data.Finset.Card
 /-!
 # Bounds on the height of a relation
 
-Finite chains suffice to test a finite bound. For a partial order, a strictly
-increasing map into a finite set bounds the height by the size of that set.
+A bound on the size of each finite chain bounds the height of a relation.
 -/
 
 public section
@@ -41,18 +40,5 @@ theorem chainHeight_le_natCast_iff {α : Type*} {s : Set α} {r : α → α → 
   rw [encard_coe_eq_coe_finsetCard, Nat.cast_inj] at ht
   have hb := h C hs hc
   omega
-
-/-- A strictly increasing map to a finite set bounds the size of every chain. -/
-theorem chainHeight_le_card_of_strictMonoOn {A β : Type*} [PartialOrder A] [Preorder β] {P : Set A}
-    (r : A → β) (h : StrictMonoOn r P) {s : Finset β} (hs : MapsTo r P s) :
-    P.chainHeight (· ≤ ·) ≤ s.card := by
-  apply chainHeight_le_natCast_iff.mpr
-  intro C hC hc
-  refine Finset.card_le_card_of_injOn r (fun _ hi ↦ hs (hC hi)) ?_
-  intro i hi j hj he
-  by_contra hne
-  rcases hc.total hi hj with hle | hle
-  · exact (h (hC hi) (hC hj) (lt_of_le_of_ne hle hne)).ne he
-  · exact (h (hC hj) (hC hi) (lt_of_le_of_ne hle (Ne.symm hne))).ne he.symm
 
 end Set

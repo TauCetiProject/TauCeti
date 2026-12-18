@@ -10,10 +10,8 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.RingTheory.LocalRing.Basic
 
-import Mathlib.Data.Set.Card
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.RingTheory.Trace.Basic
 import TauCeti.Algebra.CharP.Two
+import TauCeti.FieldTheory.Finite.ArtinSchreier
 
 /-!
 # The Artin–Schreier map `t ↦ t² + t` on a finite ring
@@ -26,10 +24,9 @@ On a finite commutative local ring of characteristic two the map is additive wit
 Over the residue field, this makes the unramified quadratic class of a dyadic local field unique.
 
 On a finite field `k` of characteristic two the range is exactly the kernel of the absolute trace
-`Algebra.trace (ZMod 2) k`: the trace is invariant under the Frobenius, so it kills every
-`t² + t`, and its kernel also has index two. This is the finite-field case of Artin–Schreier
-theory (the additive Hilbert theorem 90 for `k / ZMod 2`); it decides when a binary quadratic form
-`a x² + x y + b y²` over `k` is isotropic.
+`Algebra.trace (ZMod 2) k`. This is the case of the relative Artin–Schreier equation over
+`ZMod 2`, since subtraction and addition agree in `k`. The criterion decides when a binary
+quadratic form `a x² + x y + b y²` over `k` is isotropic.
 
 ## References
 
@@ -83,28 +80,7 @@ theorem exists_sq_add_self_eq_iff_trace_eq_zero {k : Type*} [Field k] [Finite k]
     [Algebra (ZMod 2) k] {s : k} :
     (∃ t : k, t ^ 2 + t = s) ↔ Algebra.trace (ZMod 2) k s = 0 := by
   have := charP_two_of_algebra_zmod_two k
-  set φ := (frobenius k 2).toAddMonoidHom + AddMonoidHom.id k
-  have hφ (t : k) : φ t = t ^ 2 + t := by simp [φ, frobenius_def]
-  let T := (Algebra.trace (ZMod 2) k).toAddMonoidHom
-  have hT (x : k) : T x = Algebra.trace (ZMod 2) k x := rfl
-  -- The trace kills `t ^ 2 + t`, because it is invariant under the Frobenius.
-  have hle : φ.range ≤ T.ker := by
-    rintro _ ⟨t, rfl⟩
-    have hfr := Algebra.trace_eq_of_algEquiv (FiniteField.frobeniusAlgEquiv (ZMod 2) k 2) t
-    rw [FiniteField.frobeniusAlgEquiv_apply, ZMod.card] at hfr
-    rw [AddMonoidHom.mem_ker, hφ, hT, map_add, hfr, CharTwo.add_self_eq_zero]
-  -- The trace is onto `ZMod 2`, so its kernel has index two, like the range of `φ`.
-  have hTindex : T.ker.index = 2 := by
-    rw [AddSubgroup.index_ker, AddMonoidHom.range_eq_top.mpr (Algebra.trace_surjective (ZMod 2) k),
-      AddSubgroup.card_top, Nat.card_zmod]
-  have heq : φ.range = T.ker := by
-    refine AddSubgroup.eq_of_le_of_card_ge hle ?_
-    have h₁ := φ.range.card_mul_index
-    have h₂ := T.ker.card_mul_index
-    rw [index_range_frobenius_two_add_id] at h₁
-    rw [hTindex] at h₂
-    omega
-  rw [← hT, ← AddMonoidHom.mem_ker, ← heq, AddMonoidHom.mem_range]
-  simp only [hφ]
+  simpa only [ZMod.card, CharTwo.sub_eq_add] using
+    FiniteField.exists_pow_card_sub_eq_iff_trace_eq_zero (F := ZMod 2) s
 
 end TauCeti

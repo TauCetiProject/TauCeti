@@ -64,8 +64,8 @@ monoid on `ℕ` with compositions.
 
 A composition also splits after any number `i` of its blocks, into the composition
 `Composition.take c i` of the first `i` blocks and the composition `Composition.drop c i` of
-the remaining ones. These are the two halves in the deconcatenation coproduct of the
-quasisymmetric functions.
+the remaining ones, whose concatenation is `c` again (`Composition.take_append_drop`). These are the
+two halves in the deconcatenation coproduct of the quasisymmetric functions.
 
 ## Concatenation and near-concatenation
 
@@ -79,7 +79,9 @@ and `δ` coarser than `β` (`Composition.sum_boundaries_subset_append`), and tho
 `α.nearAppend β` are the `γ.nearAppend δ` (`Composition.sum_boundaries_subset_nearAppend`). These
 are the combinatorics of the product of ribbon functions. Both decompositions cut a composition of
 `m + n` at `m` into `Composition.restrictLeft` and `Composition.restrictRight`, which recover `γ`
-and `δ` from `γ.append δ` and from `γ.nearAppend δ`.
+and `δ` from `γ.append δ` and from `γ.nearAppend δ`. In the other direction, the refinements of `α`
+that have the boundary `m` are the `γ.append δ` for `γ` refining the left piece of `α` and `δ`
+refining its right piece (`Composition.sum_subset_boundaries_and_mem`).
 
 ## Reversal and block sizes
 
@@ -111,7 +113,9 @@ composition of `∑ᵢ single (φ i) (cᵢ)` is `c` for every strictly increasin
 (`Composition.ofFinsupp_sum_single`), so a monomial of this shape determines its composition.
 These are the monomials whose coefficients make up a quasisymmetric polynomial.
 In particular, `c` is recovered from such an exponent vector `t` as the values of `t` on its
-support, read in increasing order (`Composition.blocks_eq_map_sort_support`).
+support, read in increasing order (`Composition.blocks_eq_map_sort_support`). Renaming the letters
+along a strictly increasing map does not change the composition of an exponent vector
+(`Composition.ofFinsupp_mapDomain`, `Composition.sigma_mk_ofFinsupp_mapDomain`).
 
 ## Quasi-shuffles
 
@@ -522,6 +526,12 @@ theorem drop_blocksFun (c : Composition n) (i : ℕ) (j : Fin (c.drop i).length)
       c.blocksFun ⟨i + j, Nat.lt_sub_iff_add_lt'.mp (c.length_drop i ▸ j.isLt)⟩ := by
   simp [blocksFun]
 
+/-- Cutting a composition after its first `i` blocks and concatenating the two pieces gives it
+back. The cast is along `c.sizeUpTo i + (n - c.sizeUpTo i) = n`. -/
+theorem take_append_drop (c : Composition n) (i : ℕ) :
+    (c.take i).append (c.drop i) = c.cast (Nat.add_sub_of_le (c.sizeUpTo_le i)).symm :=
+  Composition.ext (by simp)
+
 /-! ### Boundaries of concatenations -/
 
 section Append
@@ -896,6 +906,34 @@ theorem sum_boundaries_subset_nearAppend {M : Type*} [AddCommMonoid M] (α : Com
       Finset.subset_erase] at hε
     rw [restrictLeft_nearAppend_restrictRight ε hm hn hε.2]
 
+/-- **The refinements of `α` with the boundary `m`** are the concatenations of a refinement of the
+left piece of `α` with a refinement of its right piece: a sum over the compositions `β` refining
+`α` that have the boundary `m` is a double sum over the `γ` refining `α.restrictLeft` and the `δ`
+refining `α.restrictRight`. -/
+theorem sum_subset_boundaries_and_mem {M : Type*} [AddCommMonoid M] (α : Composition (m + n))
+    (f : Composition (m + n) → M) :
+    ∑ β : Composition (m + n) with
+        α.boundaries ⊆ β.boundaries ∧ (⟨m, by omega⟩ : Fin (m + n + 1)) ∈ β.boundaries, f β =
+      ∑ γ : Composition m with (restrictLeft α).boundaries ⊆ γ.boundaries,
+        ∑ δ : Composition n with (restrictRight α).boundaries ⊆ δ.boundaries,
+          f (γ.append δ) := by
+  rw [← Finset.sum_product']
+  refine Finset.sum_nbij' (fun β => (restrictLeft β, restrictRight β))
+    (fun p => p.1.append p.2) (fun β hβ => ?_) (fun p hp => ?_) (fun β hβ => ?_)
+    (fun p _ => ?_) (fun β hβ => ?_)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hβ ⊢
+    exact ⟨fun i hi => mem_boundaries_restrictLeft_iff.2 <|
+        (mem_boundaries_restrictLeft_iff.1 hi).imp_right fun h => hβ.1 h,
+      fun i hi => mem_boundaries_restrictRight_iff.2 <|
+        (mem_boundaries_restrictRight_iff.1 hi).imp_right fun h => hβ.1 h⟩
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hp ⊢
+    exact ⟨fun j hj => boundaries_append_subset_boundaries_append hp.1 hp.2 <|
+      (mem_boundaries_restrictLeft_append_restrictRight_iff α).2 (Or.inl hj),
+      mk_mem_boundaries_append _ _⟩
+  · exact restrictLeft_append_restrictRight β (Finset.mem_filter.1 hβ).2.2
+  · rw [restrictLeft_append, restrictRight_append]
+  · rw [restrictLeft_append_restrictRight β (Finset.mem_filter.1 hβ).2.2]
+
 /-- **The coarsenings of a concatenation** of two nonempty compositions: a composition coarser
 than `α.append β` is either `γ.append δ` or `γ.nearAppend δ`, for `γ` coarser than `α` and `δ`
 coarser than `β`, according to whether it has the boundary `m`. -/
@@ -1045,6 +1083,16 @@ theorem sum_single_ofFinsupp_blocksFun (t : σ →₀ ℕ) (h : t.degree = n) :
         exact Finset.sum_congr rfl fun i _ => congrArg _ (ofFinsupp_blocksFun t h i)
     _ = t := by rw [Finset.map_orderEmbOfFin_univ]; exact t.sum_single
 
+/-- Renaming the letters of an exponent vector `t` along a map `f`: if the letters of the support of
+`t` are, in increasing order, `φ 0, …, φ (k-1)`, then `t.mapDomain f = ∑ᵢ single (f (φ i)) (aᵢ)` for
+the composition `(a_0, …, a_(k-1))` of `t`. -/
+theorem mapDomain_eq_sum_single_ofFinsupp_blocksFun {τ : Type*} (f : σ → τ) (t : σ →₀ ℕ)
+    (h : t.degree = n) :
+    t.mapDomain f = ∑ i, Finsupp.single (f (t.support.orderEmbOfFin (ofFinsupp_length t h).symm i))
+      ((ofFinsupp t h).blocksFun i) := by
+  conv_lhs => rw [← sum_single_ofFinsupp_blocksFun t h]
+  simp only [mapDomain_finsetSum, mapDomain_single]
+
 /-- **The composition of the monomial of a composition**: for a strictly increasing `φ`, the
 composition of the exponent vector `∑ᵢ single (φ i) (cᵢ)` of `∏ᵢ x_(φ i)^(cᵢ)` is `c`. -/
 theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ : StrictMono φ) :
@@ -1066,6 +1114,31 @@ theorem ofFinsupp_sum_single (c : Composition n) {φ : Fin c.length → σ} (hφ
     ← c.ofFn_blocksFun]
   simp only [List.map_map, List.ofFn_eq_map]
   exact List.map_congr_left fun i _ => ht i
+
+/-- **Moving an exponent vector along the alphabet keeps its composition**: renaming the letters
+along a strictly increasing map does not change the composition of an exponent vector. -/
+@[simp]
+theorem ofFinsupp_mapDomain {τ : Type*} [LinearOrder τ] {f : σ → τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) (h : (t.mapDomain f).degree = n) :
+    ofFinsupp (t.mapDomain f) h = ofFinsupp t ((degree_mapDomain f t).symm.trans h) := by
+  simp only [mapDomain_eq_sum_single_ofFinsupp_blocksFun f t ((degree_mapDomain f t).symm.trans h)]
+  exact ofFinsupp_sum_single _ (hf.comp (OrderEmbedding.strictMono _))
+
+/-- **Renaming the letters along a strictly increasing map does not change the index of a
+monomial** in `Σ n, Composition n`. -/
+theorem sigma_mk_ofFinsupp_mapDomain {τ : Type*} [LinearOrder τ] {f : σ → τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) :
+    (⟨(t.mapDomain f).degree, ofFinsupp (t.mapDomain f) rfl⟩ : Σ n : ℕ, Composition n) =
+      ⟨t.degree, ofFinsupp t rfl⟩ := by
+  rw [sigma_eq_iff_blocks_eq, ofFinsupp_mapDomain hf, ofFinsupp_blocks, ofFinsupp_blocks]
+
+/-- **Extending by zero along a strictly increasing embedding does not change the index of a
+monomial** in `Σ n, Composition n`. -/
+theorem sigma_mk_ofFinsupp_embDomain {τ : Type*} [LinearOrder τ] {f : σ ↪ τ} (hf : StrictMono f)
+    (t : σ →₀ ℕ) :
+    (⟨(t.embDomain f).degree, ofFinsupp (t.embDomain f) rfl⟩ : Σ n : ℕ, Composition n) =
+      ⟨t.degree, ofFinsupp t rfl⟩ := by
+  rw [embDomain_eq_mapDomain, sigma_mk_ofFinsupp_mapDomain hf]
 
 /-- **A composition is recovered from an exponent vector of its shape.** If
 `t = ∑ᵢ single (φ i) (aᵢ)` for a composition `α = (a_0, …, a_(k-1))` and a strictly increasing map

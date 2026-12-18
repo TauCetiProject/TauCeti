@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.MarkedFlag
+import TauCeti.Topology.Instances.Real.FirstCrossing
 public import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
 /-!
@@ -51,7 +52,7 @@ at most a fraction `k * ε` of `[a, b]`.
 The two sublevel estimates concern individual functions. The result
 controls the whole family, even if infinitely many are small at once. -/
 theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i ∈ S, Continuous (F i))
-    (hε : 0 < ε) (hδ : δ < r) {θ : ℝ} (hθ : θ < 1 / 2)
+    (hε : 0 ≤ ε) (hδ : δ ≤ r) {θ : ℝ} (hθ : θ < 1 / 2)
     (hhalf : HasSublevelBound S F r ρ θ)
     (hsmall : HasSublevelBound S F δ r ε) (hab : a < b)
     (hreach : ∀ i ∈ S, ∃ t ∈ Icc a b, r ≤ F i t) :
@@ -70,7 +71,7 @@ theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i �
     · intro t ht
       obtain ⟨i, hi, hsmall'⟩ := exists_lt_of_not_isMarked hk ht
       obtain ⟨η, hη, hlen⟩ :=
-        (hc i hi).continuousAt.exists_pos_le_sub_of_lt (hsmall'.trans hδ)
+        (hc i hi).continuousAt.exists_pos_le_sub_of_lt (hsmall'.trans_le hδ)
       exact ⟨η, hη, fun c d _ hp ht' ↦ hlen c d ht' (hp i hi)⟩
     -- If a function stays below ρ, remove its index and use the lower height bound.
     intro c d hcd hp hv
@@ -113,8 +114,10 @@ structure UniformSublevelBounds (P : (ℝ → ℝ) → Prop) : Prop where
 
 variable {P : (ℝ → ℝ) → Prop}
 
-/-- The threshold for marking is uniform over all posets of bounded height
-and all functions in the given class. -/
+/-- For each height bound `k` and positive `ε` and `ρ`, choose `0 < δ < ρ`.
+Let `S` be a set in a preorder with chain height at most `k`. If each function in the
+family belongs to the class and reaches `ρ` on `[a,b]`, the volume of the unmarked
+times at thresholds `δ` and `ρ` is at most `ε * (b - a)`. -/
 theorem UniformSublevelBounds.exists_unmarked_bound (h : UniformSublevelBounds P)
     (k : ℕ) (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ δ ∈ Ioo 0 ρ, ∀ {J : Type*} [Preorder J] (S : Set J) (F : J → ℝ → ℝ),
@@ -126,7 +129,7 @@ theorem UniformSublevelBounds.exists_unmarked_bound (h : UniformSublevelBounds P
   obtain ⟨δ, hδ, hsmall⟩ := h.sublevel he hr.1
   refine ⟨δ, ⟨hδ.1, hδ.2.trans hr.2⟩, ?_⟩
   intro J _ S F hk hF a b hab hreach
-  apply (volume_unmarked_le hk (fun i hi ↦ h.continuous _ (hF i hi)) he hδ.2
+  apply (volume_unmarked_le hk (fun i hi ↦ h.continuous _ (hF i hi)) he.le hδ.2.le
     (ρ := ρ) (by norm_num : (1 : ℝ) / 4 < 1 / 2) (fun i hi ↦ hhalf _ (hF i hi))
     (fun i hi ↦ hsmall _ (hF i hi)) hab
     (fun i hi ↦ (hreach i hi).imp fun _ ht ↦ ⟨ht.1, hr.2.le.trans ht.2⟩)).trans
@@ -137,10 +140,12 @@ theorem UniformSublevelBounds.exists_unmarked_bound (h : UniformSublevelBounds P
       mul_le_mul_of_nonneg_right (by linarith) he.le
     _ = ε := mul_div_cancel₀ _ (by positivity)
 
-/-- Suppose `j ∈ D` and `i ∈ S` have values at most `ρ` and `¬j ≤ i`.
-Assume their join belongs to `S` and its value is at most the product of their values.
-Then some uniform threshold bounds the fraction of times when any member of `D`
-falls below that threshold by `ε`. -/
+/-- For the given class, choose `0 < α < ρ` using only `k`, `ε` and `ρ`.
+Suppose `D ⊆ S`, the chain height of `S` is at most `k`, and each function indexed by
+`S` belongs to the class and reaches `ρ` on `[a,b]`. At each time in this interval,
+if `j ∈ D` and `i ∈ S` both have values at most `ρ` and `¬j ≤ i`, their join must
+belong to `S` and have value at most the product of their values. Then the times
+when some function indexed by `D` falls below `α` have volume at most `ε * (b - a)`. -/
 theorem UniformSublevelBounds.exists_sublevel_bound_of_sup (h : UniformSublevelBounds P)
     (k : ℕ) (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ α ∈ Ioo 0 ρ, ∀ {J : Type*} [SemilatticeSup J] (S D : Set J) (F : J → ℝ → ℝ),
