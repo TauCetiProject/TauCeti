@@ -41,7 +41,7 @@ noncomputable def whiskerRight
     rw [← J.map_comp, ← J.map_comp]
     simpa only [Category.assoc] using h
 
-/-- Postcomposition maps the unit-shaped component by the enriched hom map. -/
+/-- Postcomposition maps the graded component by the enriched hom map. -/
 @[simp]
 theorem whiskerRight_app
     {A : Center V} {F G : EnrichedFunctor V C D} (α : GradedNatTrans A F G)
