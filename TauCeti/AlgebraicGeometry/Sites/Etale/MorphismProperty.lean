@@ -15,6 +15,7 @@ import Mathlib.Tactic.Algebraize
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 
 /-!
 # Properties of morphisms étale local on the source and the target
@@ -72,6 +73,13 @@ fibres of bounded cardinality. By induction on that bound, factor `e` through it
 `h ≫ e'` along `e'` is checked on the open and closed diagonal of `V ×_O V`, where it is a base
 change of `h`, and on its complement, over which the bound drops by one.
 
+This bounded-geometric-fibres induction and the statements of
+`CategoryTheory.MorphismProperty.respects_etale_of_isLocal`,
+`CategoryTheory.MorphismProperty.of_etale_commSq` and
+`CategoryTheory.MorphismProperty.iff_of_etale_surjective_commSq` are adapted from the closed
+Tau Ceti GitHub PR #42682 (branch `roadmap/isalgebraicspace-pullback-worker-60` of
+`mo271/TauCeti`, commit `198e214`), by another Tau Ceti contributor.
+
 ## References
 
 * [Stacks Project, Definition 35.32.3](https://stacks.math.columbia.edu/tag/04QZ)
@@ -84,15 +92,6 @@ public section
 universe u
 
 open CategoryTheory Limits AlgebraicGeometry
-
-namespace AlgebraicGeometry.Scheme
-
-/-- Every Zariski covering family is an étale covering family. -/
-theorem zariskiPrecoverage_le_etalePrecoverage :
-    zariskiPrecoverage.{u} ≤ etalePrecoverage.{u} :=
-  precoverage_mono fun _ _ _ _ ↦ inferInstance
-
-end AlgebraicGeometry.Scheme
 
 namespace CategoryTheory.MorphismProperty
 
@@ -171,7 +170,8 @@ private lemma boundedGeometricFibers_of_isStandardEtale {R S : Type u} [CommRing
   classical
   obtain ⟨φ, rfl⟩ := Spec.map_surjective y
   algebraize [φ.hom]
-  have hφ : Spec.map φ = Spec.algebraMap R Ω := rfl
+  have hφ : Spec.map φ = Spec.algebraMap R Ω := by
+    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
   rw [hφ]
   let p : Polynomial Ω := Q.P.f.map φ.hom
   have hp : p ≠ 0 := (Q.P.monic_f.map φ.hom).ne_zero
@@ -251,7 +251,7 @@ private lemma exists_etale_surjective_factorization {V Y : Scheme.{u}} (e : V �
     obtain ⟨v, hv⟩ : y.val ∈ Set.range e := y.property
     refine ⟨v, O.ι.isOpenEmbedding.injective ?_⟩
     rw [← Scheme.Hom.comp_apply, he', hv]
-    rfl⟩
+    exact (O.ι_apply y).symm⟩
   refine ⟨O, e', Etale.of_comp e' O.ι, IsSeparated.of_comp e' O.ι, hsurj, he', fun Ω _ y ↦ ?_⟩
   obtain ⟨hfin, hcard⟩ := hb Ω (y ≫ O.ι)
   let ψ : {v : Spec (.of Ω) ⟶ V // v ≫ e' = y} → {v : Spec (.of Ω) ⟶ V // v ≫ e = y ≫ O.ι} :=
@@ -353,8 +353,12 @@ private lemma exists_standardEtale_open_nhds {V Y : Scheme.{u}} (e : V ⟶ Y) [E
   have hcomm : jV ≫ e = e₀ ≫ hUY.fromSpec := by
     rw [Category.assoc, ← IsAffineOpen.SpecMap_appLE_fromSpec e hUY hUV hle, ← Category.assoc]
     congr 1
-    rw [← Spec.map_comp]
-    congr 1
+    -- `algebraMap Γ(Y, U_Y) (Localization.Away g)` factors through `Γ(V, U_V)` by the scalar tower.
+    dsimp only [jg, e₀]
+    rw [← Spec.map_comp, Spec.algebraMap,
+      IsScalarTower.algebraMap_eq Γ(Y, U_Y) Γ(V, U_V) (Localization.Away g),
+      CommRingCat.ofHom_comp (algebraMap Γ(Y, U_Y) Γ(V, U_V)), RingHom.algebraMap_toAlgebra,
+      CommRingCat.ofHom_hom]
   exact ⟨_, _, jV, inferInstance, hUY.fromSpec, e₀, d, inferInstance, he₀, inferInstance,
     hjV_mem, hcomm, hd⟩
 
@@ -447,14 +451,6 @@ private theorem isLocalAtSource_etalePrecoverage_of_comp_surjective
   have : P.RespectsLeft E := ⟨fun g hg f hf ↦ P.comp_mem g f (hP _ _ g hg) hf⟩
   isLocalAtSource_precoverage_of_comp_surjective (Q := E) H
 
-/-- Stability under postcomposition with open immersions of a property which holds for open
-immersions and is stable under composition. -/
-private theorem respectsRight_isOpenImmersion_of_le (P : MorphismProperty Scheme.{u})
-    [P.IsStableUnderComposition]
-    (hP : (@IsOpenImmersion : MorphismProperty Scheme.{u}) ≤ P) :
-    P.RespectsRight @IsOpenImmersion :=
-  ⟨fun i hi f hf ↦ P.comp_mem f i hf (hP i hi)⟩
-
 /-- Smoothness is local at the source for the étale precoverage: it descends along étale
 surjections of the source, through local finite presentation. -/
 instance Smooth.isLocalAtSource_etalePrecoverage :
@@ -478,8 +474,7 @@ instance Smooth.isLocalAtTarget_etalePrecoverage :
 /-- Smoothness is stable under postcomposition with open immersions. -/
 instance Smooth.respectsRight_isOpenImmersion :
     RespectsRight @Smooth.{u} @IsOpenImmersion :=
-  respectsRight_isOpenImmersion_of_le (@Smooth : MorphismProperty Scheme.{u})
-    fun _ _ f (_ : IsOpenImmersion f) ↦ inferInstance
+  Respects.toRespectsRight
 
 /-- Étaleness is local at the source for the étale precoverage: it descends along étale surjections
 of the source, through local finite presentation. -/
@@ -504,11 +499,8 @@ instance Etale.isLocalAtTarget_etalePrecoverage :
 
 /-- Étaleness is stable under postcomposition with open immersions. -/
 instance Etale.respectsRight_isOpenImmersion :
-    RespectsRight @Etale.{u} @IsOpenImmersion :=
-  have : IsStableUnderComposition (@Etale : MorphismProperty Scheme.{u}) :=
-    IsMultiplicative.toIsStableUnderComposition
-  respectsRight_isOpenImmersion_of_le (@Etale : MorphismProperty Scheme.{u})
-    fun _ _ f (_ : IsOpenImmersion f) ↦ inferInstance
+    RespectsRight @Etale.{u} @IsOpenImmersion where
+  postcomp _ _ _ _ := inferInstance
 
 /-- Flatness is local at the source for the étale precoverage: it descends along flat surjections
 of the source. -/
@@ -531,8 +523,7 @@ instance Flat.isLocalAtTarget_etalePrecoverage :
 /-- Flatness is stable under postcomposition with open immersions. -/
 instance Flat.respectsRight_isOpenImmersion :
     RespectsRight @Flat.{u} @IsOpenImmersion :=
-  respectsRight_isOpenImmersion_of_le (@Flat : MorphismProperty Scheme.{u})
-    fun _ _ f (_ : IsOpenImmersion f) ↦ inferInstance
+  Respects.toRespectsRight
 
 /-- Being locally of finite presentation is local at the source for the étale precoverage: it
 descends along smooth surjections of the source. -/
@@ -556,9 +547,8 @@ instance LocallyOfFinitePresentation.isLocalAtTarget_etalePrecoverage :
 
 /-- Being locally of finite presentation is stable under postcomposition with open immersions. -/
 instance LocallyOfFinitePresentation.respectsRight_isOpenImmersion :
-    RespectsRight @LocallyOfFinitePresentation.{u} @IsOpenImmersion :=
-  respectsRight_isOpenImmersion_of_le (@LocallyOfFinitePresentation : MorphismProperty Scheme.{u})
-    fun _ _ f (_ : IsOpenImmersion f) ↦ inferInstance
+    RespectsRight @LocallyOfFinitePresentation.{u} @IsOpenImmersion where
+  postcomp _ _ _ _ := inferInstance
 
 /-- Being locally of finite type is local at the target for the étale precoverage, by fpqc
 descent. -/
@@ -572,8 +562,7 @@ instance LocallyOfFiniteType.isLocalAtTarget_etalePrecoverage :
 
 /-- Being locally of finite type is stable under postcomposition with open immersions. -/
 instance LocallyOfFiniteType.respectsRight_isOpenImmersion :
-    RespectsRight @LocallyOfFiniteType.{u} @IsOpenImmersion :=
-  respectsRight_isOpenImmersion_of_le (@LocallyOfFiniteType : MorphismProperty Scheme.{u})
-    fun _ _ f (_ : IsOpenImmersion f) ↦ inferInstance
+    RespectsRight @LocallyOfFiniteType.{u} @IsOpenImmersion where
+  postcomp _ _ _ _ := inferInstance
 
 end AlgebraicGeometry

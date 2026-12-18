@@ -35,6 +35,12 @@ at the target is stable under base change along them, although `e` need not be s
   to which the source maps.
 * `CategoryTheory.MorphismProperty.isLocalAtSource_precoverage_of_comp_surjective`: source locality
   for `Scheme.precoverage Q` from descent along a single surjective morphism with `Q`.
+
+## Implementation notes
+
+These precoverage lemmas are adapted from the file `Sites/MorphismProperty.lean` of the closed Tau
+Ceti GitHub PR #42682 (branch `roadmap/isalgebraicspace-pullback-worker-60` of `mo271/TauCeti`,
+commit `198e214`), by another Tau Ceti contributor.
 -/
 
 public section
