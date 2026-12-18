@@ -7,20 +7,21 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
 
+import TauCeti.Analysis.Complex.IPow
+
 /-!
-# The Euler angles of Vilenkin and Klimyk on `SU(2)`
+# Matrix elements of `SU(2)` in the Euler angles of Vilenkin and Klimyk
 
-Vilenkin and Klimyk parametrize `SU(2)` by
-
-`eulerX φ θ ψ = g_φ a_θ g_ψ`, `g_φ = diag(e^{iφ/2}, e^{-iφ/2})`,
-`a_θ = [[cos(θ/2), i sin(θ/2)], [i sin(θ/2), cos(θ/2)]]`,
-
-the spin-one-half value of `exp(iφJ_z) exp(iθJ_x) exp(iψJ_z)`, where Edmonds's Euler element
-`TauCeti.SU2.euler` has middle factor `b_θ = TauCeti.SU2.eulerMiddle θ`,
-`b_θ = [[cos(θ/2), sin(θ/2)], [-sin(θ/2), cos(θ/2)]]`.
-As `a_θ = g_{π/2} b_θ g_{-π/2}`, the
-two parametrizations differ by a quarter turn of the outer angles,
-`eulerX φ θ ψ = euler (φ + π/2) θ (ψ - π/2)`, and the matrix elements in the new angles are
+This file computes the matrix elements `D^j_{m'm}` of `SU(2)` at the Euler element of Vilenkin
+and Klimyk. That element and its conversion to Edmonds's Euler angles are in
+`TauCeti.RepresentationTheory.SU2.Euler`: `TauCeti.SU2.eulerX φ θ ψ = g_φ a_θ g_ψ`, with
+`g_φ = diag(e^{iφ/2}, e^{-iφ/2})` and `a_θ = [[cos(θ/2), i sin(θ/2)], [i sin(θ/2), cos(θ/2)]]`,
+is the spin-one-half value of `exp(iφJ_z) exp(iθJ_x) exp(iψJ_z)`. Edmonds's Euler element
+`TauCeti.SU2.euler` has instead the middle factor `b_θ = TauCeti.SU2.eulerMiddle θ`,
+`b_θ = [[cos(θ/2), sin(θ/2)], [-sin(θ/2), cos(θ/2)]]`. As `a_θ = g_{π/2} b_θ g_{-π/2}`, the two
+parametrizations differ by a quarter turn of the outer angles,
+`eulerX φ θ ψ = euler (φ + π/2) θ (ψ - π/2)` (`TauCeti.SU2.eulerX_eq_euler`). The matrix elements
+in the angles of Vilenkin and Klimyk are therefore
 
 `D^j_{m'm}(eulerX φ θ ψ) = i^{m - m'} e^{i(m'φ + mψ)} d^j_{-m',-m}(θ)`
 
@@ -59,8 +60,8 @@ open scoped Real
 
 namespace TauCeti.SU2
 
-/-- **The conversion to the convention of Vilenkin and Klimyk.** In their Euler angles the matrix
-elements of spin `j = d / 2` are `D_{m'm}(eulerX φ θ ψ) = i^{m - m'} e^{i(m'φ + mψ)} d_{-m',-m}(θ)`,
+/-- **The matrix elements in the Euler angles of Vilenkin and Klimyk.** The matrix elements of
+spin `j = d / 2` are `D_{m'm}(eulerX φ θ ψ) = i^{m - m'} e^{i(m'φ + mψ)} d_{-m',-m}(θ)`,
 with `m' = i - d / 2`, `m = k - d / 2`, so that `m - m' = k - i`. -/
 @[simp]
 theorem matrixElement_eulerX (d : ℕ) (i k : Fin (d + 1)) (φ θ ψ : ℝ) :
@@ -80,12 +81,10 @@ theorem matrixElement_eulerX (d : ℕ) (i k : Fin (d + 1)) (φ θ ψ : ℝ) :
     push_cast
     ring
   -- the reflection of the weights contributes `(-1)^{m' - m}`
-  have hsign : I ^ ((i : ℤ) - k) * (-1) ^ ((i : ℕ) + k) = I ^ ((k : ℤ) - i) := by
-    simp only [zpow_sub₀ I_ne_zero, zpow_natCast, div_eq_mul_inv, ← inv_pow, inv_I,
-      neg_eq_neg_one_mul I, mul_pow, pow_add]
-    ring_nf
-    rw [(even_two.mul_left (k : ℕ)).neg_one_pow, mul_one]
-  rw [eulerX_eq_euler, matrixElement_euler, wignerSmallD_reflect d i k hi hk, ← hsign]
+  -- the reflection of the weights contributes `(-1)^{m' - m}`, and
+  -- `i^{m' - m} (-1)^{m' - m} = i^{m - m'}`
+  rw [eulerX_eq_euler, matrixElement_euler, wignerSmallD_reflect d i k hi hk,
+    ← I_zpow_sub_mul_neg_one_pow i k]
   push_cast at hphase ⊢
   linear_combination (-1 : ℂ) ^ ((i : ℕ) + k) * (wignerSmallD d (d - i) (d - k) θ : ℂ) * hphase
 
