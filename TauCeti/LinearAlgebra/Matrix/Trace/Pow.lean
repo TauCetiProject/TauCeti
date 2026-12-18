@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
+import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
@@ -37,6 +39,8 @@ indexed by closed walks, which are then analysed combinatorially.
 * `Matrix.trace_mul_pow_eq_sum_prod`: the analogous expansion for a rectangular product.
 * `Matrix.trace_mul_conjTranspose_pow_eq_sum_prod`: the trace of `(X * Xᴴ) ^ k` for a rectangular
   matrix `X`, `k ≠ 0`, as a sum over closed walks alternating between row and column indices.
+* `Matrix.star_trace_list_ofFn_prod_of_isHermitian`: the conjugate of the trace of a product of
+  Hermitian matrices is the trace of the reversed product.
 * `Matrix.list_ofFn_prod_apply`, `Matrix.trace_list_ofFn_prod`: entries and trace of a product of
   indexed matrices along `List.ofFn` as sums over walks and closed cyclic walks.
 * `Matrix.sum_prod_apply_perm_eq_prod_trace_list_ofFn_orbit`: splits the cyclic coordinate sum of
@@ -145,6 +149,22 @@ theorem trace_list_ofFn_prod {κ R : Type*} [Fintype κ] [DecidableEq κ] [CommS
   rw [Fin.consEquiv_apply]
   refine congrArg (A t (@Fin.cons m (fun _ ↦ κ) i d t)) ?_
   refine Fin.lastCases ?_ (fun s ↦ ?_) t <;> simp
+
+/-- The conjugate of the trace of a product of Hermitian matrices is the trace of their product in
+the reverse order. -/
+theorem star_trace_list_ofFn_prod_of_isHermitian {κ R : Type*} [Fintype κ] [DecidableEq κ]
+    [CommSemiring R] [StarRing R] {k : ℕ} {A : Fin k → Matrix κ κ R}
+    (hA : ∀ t, IsHermitian (A t)) :
+    star (List.ofFn A).prod.trace = (List.ofFn fun t ↦ A (Fin.rev t)).prod.trace := by
+  rw [← trace_conjTranspose, ← star_eq_conjTranspose, TauCeti.star_list_prod]
+  congr 2
+  refine List.ext_getElem (by simp) fun t h₁ h₂ ↦ ?_
+  simp only [List.length_reverse, List.length_map, List.length_ofFn] at h₁
+  simp only [List.getElem_reverse, List.getElem_map, List.getElem_ofFn, List.length_map,
+    List.length_ofFn, star_eq_conjTranspose, (hA _).eq]
+  congr 2
+  dsimp only
+  omega
 
 open scoped Classical in
 /-- Splits a cyclic coordinate sum of matrix products over the orbits of a permutation into a

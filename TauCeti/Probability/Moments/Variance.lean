@@ -57,7 +57,9 @@ everywhere strongly measurable, almost everywhere nonnegative real function, and
 functions on finite measure spaces, the deviation of each from its own integral (its mean when the
 measure is a probability measure) tends to zero in measure when the variances tend to zero
 (Chebyshev), and almost everywhere on a fixed finite measure space when the variances are summable
-(Borel--Cantelli); the integrals themselves may vary and need not converge.
+(Borel--Cantelli); the integrals themselves may vary and need not converge. More generally,
+square-integrable functions with values in a normed group and summable second moments tend to zero
+almost everywhere, for any measure.
 
 On a probability space, the standardized variable `(X - E[X]) / √Var[X]` has mean `0`, and second
 moment `1` when the variance is nonzero: these are the normalizations under which central and
@@ -133,6 +135,8 @@ deviation `√Var[X]`.
 * `TauCeti.Probability.ae_tendsto_sub_integral_of_summable_variance`: on a finite measure space,
   summable variances imply that the deviations of square-integrable functions from their own
   integrals (their means when the measure is a probability measure) tend to zero almost everywhere.
+* `TauCeti.Probability.ae_tendsto_zero_of_summable_integral_norm_sq`: square-integrable functions
+  with values in a normed group and summable second moments tend to zero almost everywhere.
 * `MeasureTheory.AEStronglyMeasurable.integral_pos_of_nonneg_ae_of_variance_ne_zero`: on a finite
   measure space, an almost everywhere strongly measurable, almost everywhere nonnegative real
   function with nonzero variance has strictly positive integral.
@@ -666,6 +670,36 @@ theorem ae_tendsto_sub_integral_of_summable_variance {Ω : Type*} [MeasurableSpa
   refine ne_top_of_le_ne_top (hvar.div_const (ε ^ 2)).tsum_ofReal_ne_top
     (tsum_le_tsum fun n ↦ ?_)
   simpa only [Pi.zero_apply, Real.dist_eq, sub_zero] using meas_ge_le_variance_div_sq (hX n) hε
+
+/-- **Borel--Cantelli almost-everywhere convergence from summable second moments.** If
+square-integrable functions with values in a normed group have summable second moments
+`∫ ‖f n‖ ^ 2`, then they converge to zero almost everywhere. The measure need not be finite. -/
+theorem ae_tendsto_zero_of_summable_integral_norm_sq {Ω E : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [NormedAddCommGroup E] {f : ℕ → Ω → E} (hf : ∀ n, MemLp (f n) 2 P)
+    (hsum : Summable fun n ↦ ∫ ω, ‖f n ω‖ ^ 2 ∂P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ f n ω) atTop (𝓝 0) := by
+  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top (g := 0) fun ε hε ↦ ?_
+  have hε2 : ENNReal.ofReal (ε ^ 2) ≠ 0 := by simpa using hε.ne'
+  have hlin (n : ℕ) : ∫⁻ ω, ‖f n ω‖ₑ ^ 2 ∂P = ENNReal.ofReal (∫ ω, ‖f n ω‖ ^ 2 ∂P) := by
+    rw [ofReal_integral_eq_lintegral_ofReal ((hf n).integrable_norm_pow two_ne_zero)
+      (.of_forall fun _ ↦ by positivity)]
+    simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hsum.tsum_ofReal_ne_top
+    (ENNReal.inv_ne_top.mpr hε2)) ?_
+  rw [← ENNReal.tsum_mul_right]
+  refine tsum_le_tsum fun n ↦ ?_
+  calc
+    P {ω | ε ≤ dist (f n ω) ((0 : Ω → E) ω)} ≤
+        P {ω | ENNReal.ofReal (ε ^ 2) ≤ ‖f n ω‖ₑ ^ 2} := by
+      refine measure_mono fun ω hω ↦ ?_
+      simp only [Set.mem_ofPred_eq, Pi.zero_apply, dist_zero_right] at hω ⊢
+      rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hε.le hω 2)
+    _ ≤ (∫⁻ ω, ‖f n ω‖ₑ ^ 2 ∂P) / ENNReal.ofReal (ε ^ 2) :=
+      meas_ge_le_lintegral_div ((hf n).aestronglyMeasurable.eNorm.pow_const 2) hε2
+        ENNReal.ofReal_ne_top
+    _ = ENNReal.ofReal (∫ ω, ‖f n ω‖ ^ 2 ∂P) * (ENNReal.ofReal (ε ^ 2))⁻¹ := by
+      rw [hlin, div_eq_mul_inv]
 
 section ProdSections
 
