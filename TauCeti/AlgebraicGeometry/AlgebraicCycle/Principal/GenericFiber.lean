@@ -68,6 +68,19 @@ lemma ord_functionFieldMap_fiberι_genericPoint (f : X ⟶ Y) [IsDominant f]
 
 variable (k : Type u) [Field k] [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
 
+omit [IsIntegral X] [IsIntegral Y] in
+/-- To prove a statement not involving a structure of `X` over `k`, one may give `X` the structure
+over `k` induced by `f`, for which `f` lies over `k` and `X` is locally of finite type over `k`
+when `f` is. -/
+private lemma induced_over (f : X ⟶ Y) [LocallyOfFiniteType f] {P : Prop}
+    (h : ∀ [X.Over (Spec (.of k))] [f.IsOver (Spec (.of k))]
+      [LocallyOfFiniteType (X ↘ Spec (.of k))], P) : P :=
+  letI : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
+  haveI : f.IsOver (Spec (.of k)) := ⟨rfl⟩
+  haveI : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
+    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)))
+  h
+
 /-- **The pushforward of a principal cycle at the generic point.** Let `f : X ⟶ Y` be a
 quasi-compact dominant morphism locally of finite type of integral schemes, with `Y` locally of
 finite type over a field. The coefficient at the generic point `η` of `Y` of the pushforward of
@@ -82,10 +95,7 @@ theorem map_height_div_apply_genericPoint (f : X ⟶ Y) [QuasiCompact f] [Locall
         (div (Units.map (f.fiberι (genericPoint Y)).functionFieldMap.hom.toMonoidHom r)) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField (genericPoint Y))
-  let _ : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
-  have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)))
+  refine induced_over k f fun {_ _ _} ↦ ?_
   rw [_root_.AlgebraicGeometry.AlgebraicCycle.map_height_apply k,
     _root_.AlgebraicGeometry.AlgebraicCycle.degree_apply,
     ← finsum_set_coe_eq_finsum_mem, ← finsum_comp_equiv (f.fiberHomeo (genericPoint Y)).toEquiv]
@@ -98,26 +108,6 @@ theorem map_height_div_apply_genericPoint (f : X ⟶ Y) [QuasiCompact f] [Locall
     RingHom.coe_toMonoidHom, nsmul_eq_mul]
   rw [ord_functionFieldMap_fiberι_genericPoint, hdeg, mul_comm]
 
-include k in
-/-- **Dimension of the generic fibre.** For a dominant morphism `f : X ⟶ Y` locally of finite type
-of integral schemes, with `Y` locally of finite type over a field, the dimension of `X` is that of
-`Y` plus that of the fibre of `f` over the generic point of `Y`. -/
-theorem topologicalKrullDim_eq_add_topologicalKrullDim_fiber_genericPoint (f : X ⟶ Y)
-    [LocallyOfFiniteType f] [IsDominant f] :
-    topologicalKrullDim X =
-      topologicalKrullDim Y + topologicalKrullDim (f.fiber (genericPoint Y)) := by
-  let _ : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
-  have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)))
-  -- The generic point of the fibre lies over the generic point of `X`.
-  have h := height_fiberι_eq_height_add_height k f (genericPoint (f.fiber (genericPoint Y)))
-  rw [genericPoint_eq_of_isDominant] at h
-  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim,
-    ← (genericPoint_spec Y).height_eq_topologicalKrullDim,
-    ← (genericPoint_spec (f.fiber (genericPoint Y))).height_eq_topologicalKrullDim, h]
-  rfl
-
 /-- Away from the case of a relative curve, the coefficient at a point `y` of the pushforward of a
 principal cycle along a morphism to a scheme of smaller dimension vanishes: a point `x` over `y`
 contributing to it has codimension one and the dimension of `y`, which forces `y` to be the
@@ -128,19 +118,16 @@ private lemma map_height_div_apply_eq_zero (f : X ⟶ Y) [QuasiCompact f] [Local
     haveI := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
     _root_.AlgebraicGeometry.AlgebraicCycle.map f height height (div r) y = 0 := by
   have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
-  let _ : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
-  have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)))
+  refine induced_over k f fun {_ _ _} ↦ ?_
   -- `X` and `Y` have finite dimensions `m` and `n`, the heights of their generic points.
   have hY : topologicalKrullDim Y = (height (genericPoint Y)).toNat := by
     rw [← (genericPoint_spec Y).height_eq_topologicalKrullDim,
-      height_eq_toNat_trdeg_residueField k]
-    rfl
+      height_eq_toNat_trdeg_residueField k, ENat.toNat_natCast]
+    norm_cast
   have hX : topologicalKrullDim X = (height (genericPoint X)).toNat := by
     rw [← (genericPoint_spec X).height_eq_topologicalKrullDim,
-      height_eq_toNat_trdeg_residueField k]
-    rfl
+      height_eq_toNat_trdeg_residueField k, ENat.toNat_natCast]
+    norm_cast
   rw [hY, hX] at hdim hy
   have hnm := (WithBot.coe_lt_coe.mp hdim)
   norm_cast at hnm hy
@@ -161,8 +148,8 @@ private lemma map_height_div_apply_eq_zero (f : X ⟶ Y) [QuasiCompact f] [Local
   obtain rfl : d' = d := by exact_mod_cast hd'.symm.trans (hxy.trans hd)
   obtain rfl : c' = 0 := by omega
   refine hy ⟨?_, by omega⟩
-  rw [← TauCeti.AlgebraicGeometry.Scheme.isMax_iff_eq_genericPoint, ← coheight_eq_zero, hc']
-  rfl
+  rw [← TauCeti.AlgebraicGeometry.Scheme.isMax_iff_eq_genericPoint, ← coheight_eq_zero, hc',
+    Nat.cast_zero]
 
 /-- **Pushforward of a principal cycle along a morphism with positive-dimensional fibres**
 (Fulton, *Intersection Theory*, Proposition 1.4(a)). Let `f : X ⟶ Y` be a proper dominant morphism

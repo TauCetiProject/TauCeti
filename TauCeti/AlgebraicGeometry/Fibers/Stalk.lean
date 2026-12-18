@@ -56,7 +56,7 @@ theorem isIso_stalkMap_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.s
   set x₀ := f.fiberι y x
   have hx₀ : f x₀ = y := by
     have h : x₀ ∈ f ⁻¹' {y} := f.range_fiberι y ▸ ⟨x, rfl⟩
-    exact h
+    rwa [Set.mem_preimage, Set.mem_singleton_iff] at h
   -- As `𝒪_{Y,y} ⟶ κ(y)` is an isomorphism, `Spec 𝒪_{Y,y} ⟶ Y` factors through `Spec κ(y)`.
   have := isIso_residue_of_isField hy
   let e := Spec.map (inv (Y.residue y))
@@ -74,9 +74,10 @@ theorem isIso_stalkMap_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.s
   have hg : g ≫ f.fiberι y = X.fromSpecStalk x₀ := pullback.lift_fst _ _ _
   have hgx : g (closedPoint _) = x := by
     apply (f.fiberι y).isEmbedding.injective
-    have h := Scheme.fromSpecStalk_closedPoint (x := x₀)
-    rw [← hg] at h
-    exact h
+    -- `closedPoint _` is a point of `Spec`, so `Scheme.Hom.comp_apply` is applied as a term.
+    refine (Scheme.Hom.comp_apply g (f.fiberι y) _).symm.trans ?_
+    rw [hg]
+    exact Scheme.fromSpecStalk_closedPoint
   rw [← hgx]
   exact isIso_stalkMap_of_mono (f.fiberι y) g hg
 

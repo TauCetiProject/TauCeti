@@ -47,9 +47,10 @@ theorem Hom.isIso_stalkMap_of_mono (i : Z ⟶ X) [Mono i] {x : X}
     (g : Spec (X.presheaf.stalk x) ⟶ Z) (hg : g ≫ i = X.fromSpecStalk x) :
     IsIso (i.stalkMap (g (closedPoint _))) := by
   have hz : i (g (closedPoint _)) = x := by
-    have h := Scheme.fromSpecStalk_closedPoint (x := x)
-    rw [← hg] at h
-    exact h
+    -- `closedPoint _` is a point of `Spec`, so `Scheme.Hom.comp_apply` is applied as a term.
+    refine (Scheme.Hom.comp_apply g i _).symm.trans ?_
+    rw [hg]
+    exact Scheme.fromSpecStalk_closedPoint
   -- `s : 𝒪_{Z,z} ⟶ 𝒪_{X,x}` is the map of local rings of `g`, where `z` is the image of the closed
   -- point, and `c : 𝒪_{X,x} ⟶ 𝒪_{X,i z}` identifies the local rings at the equal points `i z`
   -- and `x`.
