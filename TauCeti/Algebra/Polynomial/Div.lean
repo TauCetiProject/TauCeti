@@ -246,67 +246,62 @@ theorem opRingEquiv_op_modByMonicRight (p q : R[X]) :
     opRingEquiv R (op (p.modByMonicRight q)) = opRingEquiv R (op p) %ₘ opRingEquiv R (op q) := by
   simp [modByMonicRight]
 
+private theorem opRingEquiv_op_injective :
+    Function.Injective (fun p : R[X] ↦ opRingEquiv R (op p)) :=
+  (opRingEquiv R).injective.comp op_injective
+
 /-- Right division by a non-monic polynomial returns `0`. -/
 theorem divByMonicRight_eq_of_not_monic (p : R[X]) {q : R[X]} (hq : ¬q.Monic) :
     p.divByMonicRight q = 0 := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp [divByMonic_eq_of_not_monic _ (mt (monic_opRingEquiv_iff (op q)).mp hq)]
 
 /-- Right remainder modulo a non-monic polynomial returns `p`. -/
 theorem modByMonicRight_eq_of_not_monic (p : R[X]) {q : R[X]} (hq : ¬q.Monic) :
     p.modByMonicRight q = p := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp [modByMonic_eq_of_not_monic _ (mt (monic_opRingEquiv_iff (op q)).mp hq)]
 
 /-- Right division of `0` yields `0`. -/
 @[simp]
 theorem zero_divByMonicRight (q : R[X]) : (0 : R[X]).divByMonicRight q = 0 := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp
 
 /-- Right remainder of `0` yields `0`. -/
 @[simp]
 theorem zero_modByMonicRight (q : R[X]) : (0 : R[X]).modByMonicRight q = 0 := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp
 
 /-- Right division by `0` yields `0`. -/
 @[simp]
 theorem divByMonicRight_zero (p : R[X]) : p.divByMonicRight 0 = 0 := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp
 
 /-- Right remainder modulo `0` yields `p`. -/
 @[simp]
 theorem modByMonicRight_zero (p : R[X]) : p.modByMonicRight 0 = p := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp
 
 /-- Right division by `1` yields `p`. -/
 @[simp]
 theorem divByMonicRight_one (p : R[X]) : p.divByMonicRight 1 = p := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp
 
 /-- Right remainder modulo `1` yields `0`. -/
 @[simp]
 theorem modByMonicRight_one (p : R[X]) : p.modByMonicRight 1 = 0 := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp
 
 /-- Right Euclidean division identity: `p.modByMonicRight q + p.divByMonicRight q * q = p`. -/
 theorem modByMonicRight_add_div (p q : R[X]) :
     p.modByMonicRight q + p.divByMonicRight q * q = p := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   simp [modByMonic_add_div]
 
 /-- The right remainder equals `p - p.divByMonicRight q * q`. -/
@@ -325,7 +320,7 @@ theorem degree_modByMonicRight_lt [Nontrivial R] (p : R[X]) {q : R[X]} (hq : q.M
 dividend has strictly smaller degree than the divisor. -/
 theorem divByMonicRight_eq_zero_iff [Nontrivial R] {p q : R[X]} (hq : q.Monic) :
     p.divByMonicRight q = 0 ↔ p.degree < q.degree := by
-  rw [← ((opRingEquiv R).injective.comp op_injective).eq_iff]
+  rw [← (opRingEquiv_op_injective (R := R)).eq_iff]
   simpa only [Function.comp_apply, opRingEquiv_op_divByMonicRight, op_zero, map_zero,
     degree_opRingEquiv, unop_op] using
     (divByMonic_eq_zero_iff (p := opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq))
@@ -334,7 +329,7 @@ theorem divByMonicRight_eq_zero_iff [Nontrivial R] {p q : R[X]} (hq : q.Monic) :
 exactly when the dividend has strictly smaller degree than the divisor. -/
 theorem modByMonicRight_eq_self_iff [Nontrivial R] {p q : R[X]} (hq : q.Monic) :
     p.modByMonicRight q = p ↔ p.degree < q.degree := by
-  rw [← ((opRingEquiv R).injective.comp op_injective).eq_iff]
+  rw [← (opRingEquiv_op_injective (R := R)).eq_iff]
   simpa only [Function.comp_apply, opRingEquiv_op_modByMonicRight, degree_opRingEquiv, unop_op]
     using modByMonic_eq_self_iff (p := opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq)
 
@@ -346,7 +341,7 @@ theorem div_modByMonicRight_unique {p q : R[X]} (Q r : R[X]) (hq : q.Monic)
     ((monic_opRingEquiv_iff (op q)).mpr hq) ⟨by
       rw [← map_mul, ← op_mul, ← map_add, ← op_add, h.1], by
       simpa using h.2⟩
-  refine ⟨op_injective ((opRingEquiv R).injective ?_), op_injective ((opRingEquiv R).injective ?_)⟩
+  refine ⟨opRingEquiv_op_injective ?_, opRingEquiv_op_injective ?_⟩
   · simpa using hu.1.symm
   · simpa using hu.2.symm
 
@@ -354,8 +349,7 @@ theorem div_modByMonicRight_unique {p q : R[X]} (Q r : R[X]) (hq : q.Monic)
 @[simp]
 theorem mul_divByMonicRight_cancel_right (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).divByMonicRight q = p := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   rw [opRingEquiv_op_divByMonicRight, op_mul, map_mul,
     mul_divByMonic_cancel_left _ ((monic_opRingEquiv_iff (op q)).mpr hq)]
 
@@ -363,8 +357,7 @@ theorem mul_divByMonicRight_cancel_right (p : R[X]) {q : R[X]} (hq : q.Monic) :
 @[simp]
 theorem mul_self_modByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).modByMonicRight q = 0 := by
-  apply op_injective
-  apply (opRingEquiv R).injective
+  apply opRingEquiv_op_injective
   rw [opRingEquiv_op_modByMonicRight, op_mul, map_mul,
     self_mul_modByMonic ((monic_opRingEquiv_iff (op q)).mpr hq), op_zero, map_zero]
 

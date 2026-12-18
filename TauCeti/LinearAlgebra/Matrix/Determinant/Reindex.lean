@@ -142,6 +142,10 @@ theorem exists_det_submatrix_succAbove_eq_units_smul {m : ℕ}
       (fun k ↦ (finSuccAboveEquiv i k : Fin (m + 1))))ᵀ = M.submatrix i.succAbove j.succAbove := by
     ext a b
     simp [finSuccAboveEquiv_apply]
-  rw [hcol, hs₁, hrow, det_transpose, hs₂, smul_smul, mul_comm s₁ s₂, ← det_transpose, hfin]
+  calc
+    _ = s₁ • ((Mᵀ.submatrix j.succAbove id).submatrix id r)ᵀ.det := by rw [hcol, hs₁, hrow]
+    _ = s₁ • (s₂ • (M.submatrix i.succAbove j.succAbove).det) := by
+      rw [det_transpose, hs₂, ← det_transpose, hfin]
+    _ = _ := by rw [smul_smul, mul_comm]
 
 end Matrix
