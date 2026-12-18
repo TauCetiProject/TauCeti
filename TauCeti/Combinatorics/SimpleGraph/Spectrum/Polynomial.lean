@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
-import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Algebra.Polynomial.Star
-import TauCeti.Analysis.Matrix.Hermitian.Aeval
+import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -56,7 +55,10 @@ theorem trace_aeval_adjMatrix (p : ℝ[X]) :
 spectrum. -/
 theorem aeval_adjMatrix_eq_zero_iff (p : ℝ[X]) :
     aeval (G.adjMatrix ℝ) p = 0 ↔ ∀ θ ∈ G.adjSpectrum, p.eval θ = 0 := by
-  rw [adjSpectrum_eq_roots_charpoly, (G.isHermitian_adjMatrix ℝ).aeval_eq_zero_iff]
+  -- continuous functional calculus: `p(A) = 0` iff `p` vanishes on `spectrum ℝ A`
+  rw [← cfc_polynomial p (G.adjMatrix ℝ), ← cfc_zero ℝ (G.adjMatrix ℝ),
+    cfc_eq_cfc_iff_eqOn]
+  simp only [Set.EqOn, Pi.zero_apply, mem_adjSpectrum_iff]
 
 variable {G}
 
