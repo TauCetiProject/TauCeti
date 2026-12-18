@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.Polynomial
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.Algebra.MvPolynomial.Degrees
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
@@ -141,6 +142,43 @@ theorem det_mem_polynomialsDegLEVia {K : Type*} [CommRing K] {c : G → I → K}
   congr 1
   ext i j
   rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, he]
+
+section Adjugate
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommRing K]
+
+/-- Each adjugate entry of `g` is a polynomial of degree at most `Fintype.card ι` in the
+entries of `g`. -/
+theorem adjugate_apply_mem_polynomialsDegLEVia
+    (M : G → Matrix ι ι K) (i j : ι) :
+    (fun g ↦ (M g).adjugate i j) ∈
+      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (Fintype.card ι) := by
+  simp only [Matrix.adjugate_apply]
+  rw [← Nat.mul_one (Fintype.card ι)]
+  apply det_mem_polynomialsDegLEVia
+  intro a b
+  by_cases ha : a = j
+  · simp only [Matrix.updateRow_apply, ha]
+    exact const_mem_polynomialsDegLEVia _
+  · simp only [Matrix.updateRow_apply, ha]
+    exact coord_mem_polynomialsDegLEVia (c := (fun g ↦ Function.uncurry (M g))) (a, b)
+
+/-- The entries of `M A adjugate(M)` have degree at most the matrix size plus one
+in the entries of `M`, even when `M` is singular. -/
+theorem mul_mul_adjugate_apply_mem_polynomialsDegLEVia
+    (M : G → Matrix ι ι K) (A : Matrix ι ι K) (i j : ι) :
+    (fun g ↦ (M g * A * (M g).adjugate) i j) ∈
+      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (1 + Fintype.card ι) := by
+  simp only [Matrix.mul_apply]
+  refine sum_mem_polynomialsDegLEVia _ fun k _ ↦ ?_
+  rw [← Pi.mul_def]
+  refine mul_mem_polynomialsDegLEVia ?_ (adjugate_apply_mem_polynomialsDegLEVia M k j)
+  refine sum_mem_polynomialsDegLEVia _ fun l _ ↦ ?_
+  simp_rw [mul_comm _ (A l k)]
+  exact Submodule.smul_mem _ (A l k)
+    (coord_mem_polynomialsDegLEVia (c := fun g ↦ Function.uncurry (M g)) (i, l))
+
+end Adjugate
 
 /-- A linear functional preserves a common degree bound on the basis coordinates. -/
 theorem linearMap_apply_mem_polynomialsDegLEVia_of_basis {M : Type*} [AddCommMonoid M]

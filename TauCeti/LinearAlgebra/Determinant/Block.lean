@@ -27,13 +27,6 @@ namespace LinearMap
 variable {E 𝕜 : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
   {D : Submodule 𝕜 E} (π : E →ₗ[𝕜] D) (hπ : π.comp D.subtype = LinearMap.id)
 
-/-- In the absence of a finite basis the determinant is one by definition. -/
-theorem det_eq_one_of_not_exists_basis
-    (h : ¬ ∃ s : Finset E, Nonempty (Module.Basis s 𝕜 E)) (A : Module.End 𝕜 E) :
-    A.det = 1 := by
-  classical
-  rw [LinearMap.coe_det, dite_eq_right h, MonoidHom.one_apply]
-
 /-- The determinant of the endomorphism of `D` obtained by projection along `π`. -/
 noncomputable def blockDet (A : Module.End 𝕜 E) : 𝕜 :=
   LinearMap.det (π.comp (A.comp D.subtype))

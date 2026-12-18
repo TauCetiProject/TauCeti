@@ -44,7 +44,8 @@ theorem blockDet_mem_polynomialsDegLEVia {D : Submodule 𝕜 E} (π : E →ₗ[�
     simpa only [LinearMap.toMatrix_apply, Basis.coord_apply, LinearMap.comp_apply,
       Submodule.subtype_apply] using
       h _ (b j).property (b.coord i)
-  · simp only [LinearMap.blockDet_def, det_eq_one_of_not_exists_basis hb]
+  · simp only [LinearMap.blockDet_def, LinearMap.coe_det, dite_eq_right hb,
+      MonoidHom.one_apply]
     exact const_mem_polynomialsDegLEVia 1
 
 end LinearMap

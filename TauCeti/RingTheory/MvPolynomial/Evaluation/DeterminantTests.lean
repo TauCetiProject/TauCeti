@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.MvPolynomial.Evaluation.BlockDet
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetConjLinear
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.LinearAlgebra.Matrix.StdBasis
 
 /-!
@@ -60,37 +59,6 @@ theorem det_mem_polynomialsDegLEVia_entries : (fun g : GeneralLinearGroup ι K �
   rw [mul_one]
   rw [determinantTestDegree_def]
   exact Nat.le_add_right _ _
-
-/-- Each adjugate entry of `g` is a polynomial of degree at most `Fintype.card ι` in the
-entries of `g`. -/
-theorem adjugate_apply_mem_polynomialsDegLEVia {G : Type*}
-    (M : G → Matrix ι ι K) (i j : ι) :
-    (fun g ↦ (M g).adjugate i j) ∈
-      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (Fintype.card ι) := by
-  simp only [Matrix.adjugate_apply]
-  rw [← Nat.mul_one (Fintype.card ι)]
-  apply det_mem_polynomialsDegLEVia
-  intro a b
-  by_cases ha : a = j
-  · simp only [Matrix.updateRow_apply, ha]
-    exact const_mem_polynomialsDegLEVia _
-  · simp only [Matrix.updateRow_apply, ha]
-    exact coord_mem_polynomialsDegLEVia (c := (fun g ↦ Function.uncurry (M g))) (a, b)
-
-/-- The entries of `M A adjugate(M)` have degree at most the matrix size plus one
-in the entries of `M`, even when `M` is singular. -/
-theorem mul_mul_adjugate_apply_mem_polynomialsDegLEVia {G : Type*}
-    (M : G → Matrix ι ι K) (A : Matrix ι ι K) (i j : ι) :
-    (fun g ↦ (M g * A * (M g).adjugate) i j) ∈
-      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (1 + Fintype.card ι) := by
-  simp only [Matrix.mul_apply]
-  refine sum_mem_polynomialsDegLEVia _ fun k _ ↦ ?_
-  rw [← Pi.mul_def]
-  refine mul_mem_polynomialsDegLEVia ?_ (adjugate_apply_mem_polynomialsDegLEVia M k j)
-  refine sum_mem_polynomialsDegLEVia _ fun l _ ↦ ?_
-  simp_rw [mul_comm _ (A l k)]
-  exact Submodule.smul_mem _ (A l k)
-    (coord_mem_polynomialsDegLEVia (c := fun g ↦ Function.uncurry (M g)) (i, l))
 
 /-- Every linear measurement of the scaled conjugate satisfies the entry bound. -/
 theorem linearMap_apply_detConjLinear_mem_polynomialsDegLEVia (A : Matrix ι ι K)
