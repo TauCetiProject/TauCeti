@@ -169,6 +169,14 @@ theorem congr (hv : IsHighestWeightVector b lam v) (e : M ≃ₗ⁅K,L⁆ N) :
   hv.map (e : M →ₗ⁅K,L⁆ N) fun h =>
     hv.ne_zero (e.injective (h.trans (map_zero e).symm))
 
+/-- An injective morphism of Lie modules reflects highest weight vectors and their weights. -/
+theorem of_map {f : M →ₗ⁅K,L⁆ N} (hv : IsHighestWeightVector b lam (f v))
+    (hf : Function.Injective f) : IsHighestWeightVector b lam v := by
+  refine isHighestWeightVector_iff.mpr ⟨fun h => hv.ne_zero (by rw [h, map_zero]), fun x => ?_,
+    fun x hx => ?_⟩
+  · exact hf (by rw [f.map_lie, hv.lie_eq_smul x, map_smul])
+  · exact hf (by rw [f.map_lie, hv.lie_eq_zero_of_mem_positiveNilradical hx, map_zero])
+
 /-- **Highest weight vectors lift along a surjection out of a completely reducible module.** If
 the Lie submodules of `M` form a complemented lattice, every highest weight vector of `N` is the
 image, under a surjective morphism `f : M → N`, of a highest weight vector of `M` of the same
@@ -215,15 +223,9 @@ end IsHighestWeightVector
 of the ambient module: both defining conditions are read off the ambient bracket. -/
 @[simp]
 theorem isHighestWeightVector_coe_iff {lam : Dual K H} {P : LieSubmodule K L M} {w : P} :
-    IsHighestWeightVector b lam (w : M) ↔ IsHighestWeightVector b lam w := by
-  constructor
-  · intro h
-    refine isHighestWeightVector_iff.mpr ⟨fun h0 => h.ne_zero (by simp [h0]), fun x => ?_,
-      fun x hx => ?_⟩
-    · exact Subtype.ext (by simpa using h.lie_eq_smul x)
-    · exact Subtype.ext (by simpa using h.lie_eq_zero_of_mem_positiveNilradical hx)
-  · intro h
-    exact h.map P.incl (by simpa using h.ne_zero)
+    IsHighestWeightVector b lam (w : M) ↔ IsHighestWeightVector b lam w :=
+  ⟨fun h => IsHighestWeightVector.of_map (f := P.incl) h P.injective_incl,
+    fun h => h.map P.incl (by simpa using h.ne_zero)⟩
 
 /-- The generator of the Lie submodule spanned by a highest weight vector is a highest weight
 vector of that submodule, of the same weight. -/
