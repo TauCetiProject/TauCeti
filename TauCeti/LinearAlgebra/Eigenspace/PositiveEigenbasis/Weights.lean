@@ -36,22 +36,24 @@ variable (ht : T ≤ S) (hf : ∀ v ∈ T, A v = v) (hr : r ≠ 1)
 include ht hf hr
 
 /-- A fixed subspace lies in the part away from a weight different from one. -/
-theorem le_part_ne : T ≤ A.eigenPart S (· ≠ r) := by
+theorem le_eigenPart_ne : T ≤ A.eigenPart S (· ≠ r) := by
   intro x hx
   exact mem_eigenPart_of_mem_eigenspace (ht hx)
     (mem_eigenspace_iff.mpr ((hf x hx).trans (one_smul K x).symm)) hr.symm
 
+omit ht in
 /-- A fixed subspace is disjoint from the part of weight `r ≠ 1`. -/
-theorem disjoint_part_eq : Disjoint T (A.eigenPart S (· = r)) :=
-  Disjoint.mono_left (le_part_ne ht hf hr)
-    (A.disjoint_part _ fun _ h ↦ h)
+theorem disjoint_eigenPart_eq : Disjoint T (A.eigenPart S (· = r)) :=
+  (A.eigenspaces_iSupIndep.pairwiseDisjoint hr.symm).mono
+    (fun x hx ↦ mem_eigenspace_iff.mpr ((hf x hx).trans (one_smul K x).symm))
+    ((A.eigenPart_eq_inf_eigenspace S r).le.trans inf_le_right)
 
 /-- The sum and the part with the other weights intersect in the fixed subspace. -/
-theorem sup_part_inf_part_eq :
+theorem sup_eigenPart_inf_eigenPart_eq :
     (T ⊔ A.eigenPart S (· = r)) ⊓ A.eigenPart S (· ≠ r) = T := by
-  have he := le_part_ne ht hf hr
+  have he := le_eigenPart_ne ht hf hr
   rw [sup_inf_assoc_of_le _ he,
-    (A.disjoint_part S (p := (· = r)) (q := (· ≠ r)) fun _ hp hq ↦ hq hp).eq_bot,
+    (A.disjoint_eigenPart S (p := (· = r)) (q := (· ≠ r)) fun _ hp hq ↦ hq hp).eq_bot,
     sup_bot_eq]
 
 variable {u : End K E} (hu : ∀ v ∈ S, u v ∈ S) (hut : ∀ v ∈ T, u v ∈ T)
@@ -59,18 +61,18 @@ variable {u : End K E} (hu : ∀ v ∈ S, u v ∈ S) (hut : ∀ v ∈ T, u v ∈
 
 include hu hut hcomm in
 /-- A map that commutes modulo `T` and preserves the flag preserves the sum. -/
-theorem apply_mem_sup_part :
+theorem apply_mem_sup_eigenPart :
     ∀ v ∈ T ⊔ A.eigenPart S (· = r), u v ∈ T ⊔ A.eigenPart S (· = r) := by
   intro v hv
   obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hv
   rw [map_add]
   apply Submodule.add_mem _ (Submodule.mem_sup_left (hut _ hx))
-  rw [part_eq_inf_eigenspace, Submodule.mem_inf] at hy
+  rw [eigenPart_eq_inf_eigenspace, Submodule.mem_inf] at hy
   have h := hcomm y hy.1
   rw [mem_eigenspace_iff.mp hy.2, map_smul] at h
   let z := (1 - r)⁻¹ • (A (u y) - r • u y)
   have hz : z ∈ T := T.smul_mem _ h
-  rw [part_eq_inf_eigenspace]
+  rw [eigenPart_eq_inf_eigenspace]
   refine Submodule.mem_sup.mpr ⟨z, hz, u y - z,
     ⟨S.sub_mem (hu _ hy.1) (ht hz), mem_eigenspace_iff.mpr ?_⟩, add_sub_cancel _ _⟩
   have he : (1 - r) • z = A (u y) - r • u y :=
@@ -81,30 +83,30 @@ theorem apply_mem_sup_part :
 
 include hu hcomm in
 /-- Commutation modulo the fixed subspace preserves the other weight spaces together. -/
-theorem apply_mem_part_ne [FiniteDimensional K E] (h : (⨆ a : K, A.eigenspace a) = ⊤)
+theorem apply_mem_eigenPart_ne [FiniteDimensional K E] (h : (⨆ a : K, A.eigenspace a) = ⊤)
     (hs : ∀ v ∈ S, A v ∈ S) :
     ∀ v ∈ A.eigenPart S (· ≠ r), u v ∈ A.eigenPart S (· ≠ r) := by
   let W := A.eigenPart S (· ≠ r)
-  have hw := part_invariant hs (· ≠ r)
+  have hw := eigenPart_mem_invtSubmodule hs (· ≠ r)
   suffices W ≤ W.comap u from fun _ hv ↦ this hv
   apply le_of_eigenvectors h hw
   intro a x hx he
   rw [Submodule.mem_comap]
   by_cases ha : a = r
-  · rw [eq_zero_of_mem_eigenPart_of_not hx he (not_not.mpr ha), map_zero]
+  · rw [eq_zero_of_mem_eigenPart_of_mem_eigenspace hx he (not_not.mpr ha), map_zero]
     exact W.zero_mem
   have hxs := A.eigenPart_le S _ hx
   have hu' := hu x hxs
   have hc : A (u x) - a • u x ∈ W := by
-    have hc := le_part_ne ht hf hr (hcomm x hxs)
+    have hc := le_eigenPart_ne ht hf hr (hcomm x hxs)
     rwa [mem_eigenspace_iff.mp he, map_smul] at hc
-  have hd := part_sup_part_eq h hs (p := (· = r)) (q := (· ≠ r)) (fun b ↦ eq_or_ne b r)
-  rw [part_eq_inf_eigenspace] at hd
+  have hd := eigenPart_sup_eigenPart_eq h hs (p := (· = r)) (q := (· ≠ r)) (fun b ↦ eq_or_ne b r)
+  rw [eigenPart_eq_inf_eigenspace] at hd
   obtain ⟨y, hy, z, hz, hu''⟩ := Submodule.mem_sup.mp (hd.ge hu')
   have hy' : (r - a) • y ∈ W := by
     rw [← hu'', map_add, mem_eigenspace_iff.mp hy.2, smul_add, add_sub_add_comm] at hc
     rw [sub_smul]
-    exact (W.add_mem_iff_left (W.sub_mem (hw z hz) (W.smul_mem a hz))).mp hc
+    exact (W.add_mem_iff_left (W.sub_mem (hw hz) (W.smul_mem a hz))).mp hc
   rw [← hu'']
   exact W.add_mem ((W.smul_mem_iff (sub_ne_zero.mpr (Ne.symm ha))).mp hy') hz
 

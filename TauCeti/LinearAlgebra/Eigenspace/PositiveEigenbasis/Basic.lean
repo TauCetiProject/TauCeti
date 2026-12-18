@@ -42,6 +42,11 @@ def eigenPart (F : End K V) (D : Submodule K V) (p : K → Prop) : Submodule K V
 theorem eigenPart_def (F : End K V) (D : Submodule K V) (p : K → Prop) :
     F.eigenPart D p = D ⊓ ⨆ (r : K) (_ : p r), F.eigenspace r := (rfl)
 
+/-- Membership requires both the subspace condition and the eigenspace sum condition. -/
+@[simp] theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
+    x ∈ F.eigenPart D p ↔ x ∈ D ∧ x ∈ ⨆ (r : K) (_ : p r), F.eigenspace r :=
+  Submodule.mem_inf
+
 /-- Every part of a subspace lies in that subspace. -/
 theorem eigenPart_le (F : End K V) (D : Submodule K V) (p : K → Prop) :
     F.eigenPart D p ≤ D := inf_le_left
@@ -52,13 +57,13 @@ theorem mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V} (hx : x
   ⟨hx, Submodule.mem_iSup_of_mem r (Submodule.mem_iSup_of_mem hr he)⟩
 
 /-- The part for one weight is the intersection with its eigenspace. -/
-theorem part_eq_inf_eigenspace (F : End K V) (D : Submodule K V) (r : K) :
+@[simp] theorem eigenPart_eq_inf_eigenspace (F : End K V) (D : Submodule K V) (r : K) :
     F.eigenPart D (· = r) = D ⊓ F.eigenspace r := by
   simp [eigenPart]
 
 /-- Each part of an invariant subspace is invariant. -/
-theorem part_invariant (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
-    ∀ x ∈ F.eigenPart D p, F x ∈ F.eigenPart D p := by
+theorem eigenPart_mem_invtSubmodule (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
+    F.eigenPart D p ∈ F.invtSubmodule := by
   let W := ⨆ (r : K) (_ : p r), F.eigenspace r
   have hw : W ≤ W.comap F := by
     refine iSup₂_le fun r hr x hx ↦ ?_
@@ -67,13 +72,13 @@ theorem part_invariant (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
   exact fun x hx ↦ ⟨hd x hx.1, hw hx.2⟩
 
 /-- Disjoint sets of weights give disjoint parts. -/
-theorem disjoint_part (F : End K V) (D : Submodule K V) {p q : K → Prop}
+theorem disjoint_eigenPart (F : End K V) (D : Submodule K V) {p q : K → Prop}
     (h : ∀ r, p r → ¬q r) : Disjoint (F.eigenPart D p) (F.eigenPart D q) := by
   have hpq : Disjoint {r | p r} {r | q r} := Set.disjoint_left.mpr fun _ ↦ h _
   exact (F.eigenspaces_iSupIndep.disjoint_biSup_biSup hpq).mono inf_le_right inf_le_right
 
 /-- If a part excludes a weight, it has zero intersection with that eigenspace. -/
-theorem eq_zero_of_mem_eigenPart_of_not {p : K → Prop} {r : K} {x : V}
+theorem eq_zero_of_mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V}
     (hx : x ∈ F.eigenPart D p) (he : x ∈ F.eigenspace r) (hr : ¬p r) : x = 0 :=
   Submodule.disjoint_def.mp (F.eigenspaces_iSupIndep.disjoint_biSup
     (y := {a | p a}) hr) x he hx.2
@@ -91,7 +96,7 @@ theorem le_of_eigenvectors (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
   exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
 
 /-- If the two predicates cover the field, their parts span the invariant subspace. -/
-theorem part_sup_part_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
+theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
     (hc : ∀ r, p r ∨ q r) : F.eigenPart D p ⊔ F.eigenPart D q = D := by
   refine le_antisymm (sup_le inf_le_left inf_le_left) (le_of_eigenvectors h hd ?_)
   intro r x hx he
@@ -126,12 +131,12 @@ theorem isSemisimple : F.IsSemisimple :=
   TauCeti.isSemisimple_of_iSup_eigenspace_eq_top C.iSup_eigenspace_eq_top
 
 /-- A vector lies in a part if it lies in `D` and its other coordinates vanish. -/
-theorem mem_part {p : K → Prop} {x : V} :
+theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
     x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (C.scale i) → C.b.repr x i = 0 := by
   have hu : (⋃ r : K, ⋃ _ : p r, {i | C.scale i = r}) = {i | p (C.scale i)} := by
     ext i
     simp
-  rw [eigenPart, Submodule.mem_inf]
+  rw [Module.End.mem_eigenPart_iff]
   simp_rw [C.b.eigenspace_eq_span_image C.apply_basis, ← Submodule.span_iUnion,
     ← Set.image_iUnion]
   rw [hu, C.b.mem_span_image]
@@ -142,8 +147,8 @@ theorem mem_part {p : K → Prop} {x : V} :
 /-- A vector belongs to a single eigenspace if all other coordinates vanish. -/
 theorem mem_eigenspace_iff {r : K} {x : V} :
     x ∈ F.eigenspace r ↔ ∀ i, C.scale i ≠ r → C.b.repr x i = 0 := by
-  simpa only [part_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
-    C.mem_part (D := ⊤) (p := (· = r)) (x := x)
+  simpa only [eigenPart_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
+    C.mem_eigenPart_iff (D := ⊤) (p := (· = r)) (x := x)
 
 /-- The coordinate test for containment of an invariant subspace. -/
 theorem le_of_weight_vectors [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
@@ -166,15 +171,14 @@ variable [LinearOrder K] (C : PositiveEigenbasis F ι)
 
 include C in
 /-- A weight of a nonzero part is positive. -/
-theorem pos_of_part_ne_bot {r : K} (hne : F.eigenPart D (· = r) ≠ ⊥) : 0 < r := by
+theorem pos_of_eigenPart_ne_bot {r : K} (hne : F.eigenPart D (· = r) ≠ ⊥) : 0 < r := by
   by_contra! h
   apply hne
   refine eq_bot_iff.mpr fun x hx ↦ ?_
   rw [Submodule.mem_bot]
-  apply C.b.repr.injective
-  ext i
-  rw [map_zero, zero_apply]
-  exact (C.mem_part.mp hx).2 i (ne_of_gt (h.trans_lt (C.scale_pos i)))
+  apply C.b.forall_coord_eq_zero_iff.mp
+  intro i
+  exact (C.mem_eigenPart_iff.mp hx).2 i (ne_of_gt (h.trans_lt (C.scale_pos i)))
 
 end PositiveEigenbasis
 
