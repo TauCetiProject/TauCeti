@@ -132,8 +132,8 @@ theorem _root_.TauCeti.MultiplicativeGroup.pointsMulEquiv_loopPoint_powCocharact
     MultiplicativeGroup.pointsMulEquiv
         (loopPoint R ((BialgHom.id k k[T;T⁻¹]).powCocharacter n)) =
       LaurentSeries.unitX ^ n := by
-  rw [loopPoint, BialgHom.pointsHom_powCocharacter, pointsHom_apply, BialgHom.mapDomain_id,
-    MonoidHom.id_apply, ← MultiplicativeGroup.pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
+  rw [loopPoint, BialgHom.pointsHom_powCocharacter, pointsHom_apply, BialgHom.mapDomain_id]
+  simp
 
 end Bialgebra
 
@@ -295,8 +295,8 @@ theorem loopPoint_mul_eq_loopPoint_mul_iff [Nontrivial R]
       have hi := congrFun (congrArg pointsMulEquiv h) i
       simp only [map_mul, Pi.mul_apply, pointsMulEquiv_loopPoint,
         pointsMulEquiv_mapValue_ofPowerSeriesAlg] at hi
-      rw [zpow_sub, map_div, mul_inv_eq_iff_eq_mul, div_mul_eq_mul_div, eq_div_iff_mul_eq', hi,
-        mul_comm]
+      rw [zpow_sub, map_div, ← div_eq_mul_inv, div_eq_div_iff_mul_eq_mul]
+      exact hi.trans (mul_comm _ _)
   refine ⟨cocharEquiv.injective (funext fun i ↦ sub_eq_zero.1 (key i).1), ?_⟩
   exact pointsMulEquiv.injective (funext fun i ↦ (div_eq_one.1 (key i).2).symm)
 
@@ -317,17 +317,15 @@ noncomputable def cocharacterLoopCosetEquiv (R : CommAlgCat.{w} k) [IsDomain R] 
       have hp' : AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p =
           (loopPoint R ((BialgHom.id k _).cocharacter ψ))⁻¹ *
             loopPoint R ((BialgHom.id k _).cocharacter ψ') :=
-        (DFunLike.congr_fun (positiveLoopToLoop_app_hom k _ R) p).symm.trans hp
+        (positiveLoopToLoop_app_apply k _ R p).symm.trans hp
       refine ((loopPoint_mul_eq_loopPoint_mul_iff (R := R) (p := p) (p' := 1)).1 ?_).1
       rw [hp', map_one, mul_one]
-      exact mul_inv_cancel_left
-        (G := WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] R⸨X⸩)) _ _
+      exact mul_inv_cancel_left (loopPoint R ((BialgHom.id k _).cocharacter ψ)) _
     · -- Every coset contains the loop of a cocharacter, by `exists_eq_loopPoint_mul`.
       induction q using QuotientGroup.induction_on with | H g =>
       obtain ⟨ψ, p, rfl⟩ := exists_eq_loopPoint_mul R g
       exact ⟨ψ, QuotientGroup.eq.2 ⟨p,
-        (DFunLike.congr_fun (positiveLoopToLoop_app_hom k _ R) p).trans
-          (inv_mul_cancel_left _ _).symm⟩⟩
+        (positiveLoopToLoop_app_apply k _ R p).trans (inv_mul_cancel_left _ _).symm⟩⟩
 
 open _root_.TauCeti.HopfAlgebra in
 /-- `cocharacterLoopCosetEquiv` sends a cocharacter `ψ` to the left coset of its loop `t^ψ`. -/
