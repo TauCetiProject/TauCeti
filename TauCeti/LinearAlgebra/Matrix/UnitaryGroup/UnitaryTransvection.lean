@@ -380,6 +380,26 @@ theorem reflection_mul_reflection (hA : A.IsHermitian) (v : n → K) :
     reflection hA v * reflection hA v = 1 := by
   simpa only [inv_reflection] using inv_mul_cancel (reflection hA v)
 
+/-- For the identity Gram matrix, the matrix of a reflection is unitary. -/
+theorem val_reflection_one_mem_unitary (v : n → K) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) ∈
+      unitary (Matrix n n K) := by
+  have h : ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *
+      ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) = 1 := by
+    rw [← Units.val_mul, ← Subgroup.coe_mul, reflection_mul_reflection]
+    rfl
+  rw [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_val_reflection_one]
+  exact ⟨h, h⟩
+
+/-- For the identity Gram matrix, the reflection in `v` fixes every vector `w` whose support is
+disjoint from that of `v`. -/
+theorem reflection_one_mulVec_of_forall_eq_zero_or {v w : n → K} (h : ∀ i, v i = 0 ∨ w i = 0) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *ᵥ w = w := by
+  refine reflection_mulVec_of_dotProduct_eq_zero _ v ?_
+  rw [one_mulVec]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rcases h i with h | h <;> simp [h]
+
 /-- In characteristic two every bundled reflection is the identity. -/
 @[simp]
 theorem reflection_eq_one_of_char_two [CharP K 2] (hA : A.IsHermitian) (v : n → K) :
