@@ -91,7 +91,7 @@ theorem phase_le_phase_iff_slope_le_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ 
     Z.phase X ≤ Z.phase Y ↔
       Z.toWeakStabilityFunction.slope X ≤ Z.toWeakStabilityFunction.slope Y := by
   rw [Z.phase_eq_phaseOfSlope hX, Z.phase_eq_phaseOfSlope hY,
-    WeakStabilityFunction.strictMono_phaseOfSlope.le_iff_le]
+    WeakStabilityFunction.phaseOfSlope_strictMono.le_iff_le]
 
 /-- **Semistable objects agree**: an object is semistable for `Z` as a weak stability function,
 in the sense of slopes, exactly when it is semistable for `Z`, in the sense of phases. -/

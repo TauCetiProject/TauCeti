@@ -25,7 +25,7 @@ slope of `z` to `arg z / π`.
 ## Main results
 
 * `CategoryTheory.WeakStabilityFunction.phaseOfSlope_mem_Ioc`: `φ` takes values in `(0, 1]`.
-* `CategoryTheory.WeakStabilityFunction.strictMono_phaseOfSlope`: `φ` is strictly monotone.
+* `CategoryTheory.WeakStabilityFunction.phaseOfSlope_strictMono`: `φ` is strictly monotone.
 * `CategoryTheory.WeakStabilityFunction.phaseOfSlope_chargeSlope`: for `z` in the semi-closed
   upper half-plane, `φ(μ(z)) = arg z / π`.
 
@@ -73,7 +73,7 @@ theorem phaseOfSlope_mem_Ioc (μ : WithTop ℝ) : phaseOfSlope μ ∈ Set.Ioc (0
   | coe μ => exact Set.Ioo_subset_Ioc_self (phaseOfSlope_coe_mem_Ioo μ)
 
 /-- The phase of a slope is strictly monotone in the slope. -/
-theorem strictMono_phaseOfSlope : StrictMono phaseOfSlope := by
+theorem phaseOfSlope_strictMono : StrictMono phaseOfSlope := by
   intro a b hab
   induction a with
   | top => exact absurd hab not_top_lt
