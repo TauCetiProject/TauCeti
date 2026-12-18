@@ -69,6 +69,11 @@ theorem lineGraphTopIsoJohnsonGraph_apply_mk {x y : α} (hxy : x ≠ y) :
     lineGraphTopIsoJohnsonGraph α ⟨s(x, y), hxy⟩ = ⟨{x, y}, card_pair hxy⟩ :=
   _root_.SimpleGraph.topEdgeSetEquivFinsetCardTwo_apply_mk hxy
 
+@[simp]
+theorem lineGraphTopIsoJohnsonGraph_symm_apply_pair {x y : α} (hxy : x ≠ y) :
+    (lineGraphTopIsoJohnsonGraph α).symm ⟨{x, y}, card_pair hxy⟩ = ⟨s(x, y), hxy⟩ :=
+  _root_.SimpleGraph.topEdgeSetEquivFinsetCardTwo_symm_apply_pair hxy
+
 /-- `J(|α|, 2)` is isomorphic to the line graph of the complete graph on `α`; for `α = Fin n`
 this is `J(n, 2) ≅ L(Kₙ)`. -/
 theorem nonempty_iso_johnsonGraph_two_lineGraph :
