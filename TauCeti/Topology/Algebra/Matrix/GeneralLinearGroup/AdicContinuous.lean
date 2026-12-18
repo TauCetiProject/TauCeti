@@ -63,8 +63,8 @@ to the residue field), and by twisting by an adically continuous character.
   under restriction, conjugation, local change of coefficients and twisting.
 * `MonoidHom.isAdicallyContinuous_upperRightHom`,
   `MonoidHom.isAdicallyContinuous_upperRightHom_iff_discreteTopology`: the unipotent
-  representation of an adic local ring is adically continuous, while over a topological field it
-  is adically continuous exactly when the field is discrete.
+  representation of an adic local ring is adically continuous, while over a topological Artinian
+  local ring, in particular a field, it is adically continuous exactly when the ring is discrete.
 
 ## References
 
@@ -245,12 +245,13 @@ theorem isAdicallyContinuous_upperRightHom [TopologicalSpace A] (hA : IsAdic (ma
   fin_cases i <;> fin_cases j <;>
     simp [GeneralLinearGroup.upperRightHom, continuous_const, continuous_toAdd]
 
-/-- **Adic continuity over a field is discrete continuity.** The unipotent representation
-`x ↦ !![1, x; 0, 1]` of the additive group of a topological field `k` is adically continuous
-exactly when `k` is discrete. So over a non-discrete field such as `ℚ_p` it is not adically
-continuous, although its entries depend continuously on `x` in the topology of the field. -/
-theorem isAdicallyContinuous_upperRightHom_iff_discreteTopology {k : Type*} [Field k]
-    [TopologicalSpace k] [SeparatelyContinuousAdd k] :
+/-- **Adic continuity over an Artinian local ring is discrete continuity.** The unipotent
+representation `x ↦ !![1, x; 0, 1]` of the additive group of a topological Artinian local ring
+`k`, in particular of a topological field, is adically continuous exactly when `k` is discrete.
+So over a non-discrete field such as `ℚ_p` it is not adically continuous, although its entries
+depend continuously on `x` in the topology of the field. -/
+theorem isAdicallyContinuous_upperRightHom_iff_discreteTopology {k : Type*} [CommRing k]
+    [IsLocalRing k] [IsArtinianRing k] [TopologicalSpace k] [SeparatelyContinuousAdd k] :
     (GeneralLinearGroup.upperRightHom (R := k)).toMonoidHom.IsAdicallyContinuous ↔
       DiscreteTopology k := by
   have hinj : Function.Injective (GeneralLinearGroup.upperRightHom (R := k)).toMonoidHom :=
