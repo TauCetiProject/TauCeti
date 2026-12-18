@@ -35,13 +35,6 @@ namespace Matrix
 
 variable {α R : Type*} [CommRing R] [LinearOrder α] [Fintype α]
 
-private lemma det_fromBlocks_one_one_one_neg_one (m : ℕ) :
-    (fromBlocks 1 1 1 (-1) : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R).det = (-2 : R) ^ m := by
-  have hblock : (1 : Matrix (Fin m) (Fin m) R) * (-1) - 1 * 1 = (-2 : R) • 1 := by
-    rw [Matrix.one_mul, Matrix.one_mul, neg_smul, two_smul, neg_add_rev, sub_eq_add_neg]
-  rw [det_fromBlocks_of_commute (Commute.refl _), hblock, det_smul, det_one, Fintype.card_fin,
-    mul_one]
-
 private lemma transpose_fromBlocks_one_one_one_neg_one_mul_mul {m : ℕ}
     (A : Matrix (Fin m) (Fin m) R) (hAs : Aᵀ = -A) :
     (fromBlocks 1 1 1 (-1) : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R)ᵀ * fromBlocks A 0 0 (-A) *
@@ -69,7 +62,8 @@ private theorem pfaffian_sq_even_generic (k : ℕ) :
     rcases i with i | i <;>
       simp only [D, fromBlocks_apply₁₁, fromBlocks_apply₂₂, Matrix.neg_apply, A₀,
         genericAlternating, ofStrictUpper_apply_diag, neg_zero]
-  have hQdet : Q.det = (-2 : S) ^ (2 * k) := det_fromBlocks_one_one_one_neg_one _
+  have hQdet : Q.det = (-2 : S) ^ (2 * k) := by
+    rw [det_fromBlocks_one_one_one_neg_one, Fintype.card_fin]
   have hQDQ : Qᵀ * D * Q = fromBlocks 0 ((2 : S) • A₀) (-((2 : S) • A₀)ᵀ) 0 :=
     transpose_fromBlocks_one_one_one_neg_one_mul_mul A₀ hAs
   have hhalf : (2 * k) / 2 = k := by omega

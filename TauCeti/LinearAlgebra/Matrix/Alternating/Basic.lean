@@ -243,10 +243,11 @@ theorem ofStrictUpper_apply_of_lt [LinearOrder n] [AddGroup S]
     ofStrictUpper b p.val.1 p.val.2 = b p := by
   simp [ofStrictUpper, p.property]
 
-/-- A ring homomorphism sends a strict-upper completion to an alternating matrix if it agrees
-with that matrix on the strict upper triangle. -/
-theorem map_ofStrictUpper_eq [LinearOrder n] [NonAssocRing R] [NonAssocRing S]
-    (f : R →+* S) (b : {p : n × n // p.1 < p.2} → R) {A : Matrix n n S}
+/-- An additive homomorphism sends a strict-upper completion to an alternating matrix if it
+agrees with that matrix on the strict upper triangle. -/
+theorem map_ofStrictUpper_eq [LinearOrder n] [AddGroup S] [AddGroup T] {F : Type*}
+    [FunLike F S T] [AddMonoidHomClass F S T] (f : F) (b : {p : n × n // p.1 < p.2} → S)
+    {A : Matrix n n T}
     (hA : Aᵀ = -A) (hd : ∀ i, A i i = 0) (h : ∀ p, f (b p) = A p.val.1 p.val.2) :
     (ofStrictUpper b).map f = A :=
   ext_of_lt_of_transpose_eq_neg
