@@ -45,6 +45,12 @@ are special. The componentwise structure on a product of rings (`TauCeti.PreLamb
 is special exactly when every factor is; hence the pointwise structure on locally constant
 functions with values in a special λ-ring is special.
 
+A ring homomorphism between special λ-rings is a morphism as soon as it commutes with the
+operations on a set `s` of λ-generators of the source, that is, a set for which the elements `λᵐ x`,
+`x ∈ s`, generate the ring: by the two identities, the operations on sums and products of such
+elements are integral polynomials in them. Likewise a special structure is determined by its
+operations on such a set.
+
 In terms of the total operation `λ_t x = ∑ₙ λⁿ x tⁿ`, specialness says that `λ_t` carries products
 and the operations `λᵐ` to the universal operations `PowerSeries.lambdaProduct` and
 `PowerSeries.lambdaIteration` on power series with constant coefficient `1`. Since `λ_t` turns sums
@@ -73,6 +79,8 @@ special as well, by Elliott's theorem; that case is not treated here.)
 ## Main definitions
 
 * `TauCeti.PreLambdaStructure.IsSpecial`: special pre-λ structures.
+* `TauCeti.PreLambdaStructure.IsSpecial.homOfClosureLambda`: a ring homomorphism between special
+  λ-rings that commutes with the operations on λ-generators, as a morphism.
 * `TauCeti.PreLambdaStructure.IsSpecial.adamsRingHom`: an Adams operation of a special λ-ring as a
   ring endomorphism.
 * `TauCeti.PreLambdaStructure.IsSpecial.lineSubmonoid`: the line elements of a special λ-ring.
@@ -85,6 +93,9 @@ special as well, by Elliott's theorem; that case is not treated here.)
   `TauCeti.PreLambdaStructure.IsSpecial.of_surjective`: transport of specialness along morphisms;
   `TauCeti.PreLambdaStructure.IsSpecial.restrict` and
   `TauCeti.PreLambdaStructure.IsSpecial.quotient`: λ-subrings and quotients by λ-ideals.
+* `TauCeti.PreLambdaStructure.isSpecial_map_iff`: specialness is invariant under isomorphism.
+* `TauCeti.PreLambdaStructure.IsSpecial.eq_of_closure_lambda`: a special structure is determined by
+  its operations on λ-generators.
 * `TauCeti.PreLambdaStructure.isSpecial_pi_iff`: a product is special exactly when every factor is.
 * `TauCeti.PreLambdaStructure.IsSpecial.locallyConstant`: pointwise structures on locally constant
   functions with values in a special λ-ring are special.
@@ -224,6 +235,65 @@ theorem IsSpecial.quotient (h : Λ.IsSpecial) {I : Ideal R} (hI : Λ.IsLambdaIde
   h.of_surjective (Λ.quotientMk I hI) <| by
     rw [coe_quotientMk]
     exact Ideal.Quotient.mk_surjective
+
+variable (Λ) in
+/-- Specialness is invariant under transport along a ring isomorphism. -/
+@[simp]
+theorem isSpecial_map_iff (e : R ≃+* S) : (Λ.map e).IsSpecial ↔ Λ.IsSpecial :=
+  ⟨fun h => h.of_injective (Λ.mapHom e) <| by rw [coe_mapHom]; exact e.injective,
+    fun h => h.of_surjective (Λ.mapHom e) <| by rw [coe_mapHom]; exact e.surjective⟩
+
+/-! ### Morphisms out of a special λ-ring -/
+
+/-- If a ring homomorphism between special λ-rings commutes with the operations on a set `s`, then
+it commutes with the operations on the products of the elements `λᵐ x`, `x ∈ s`. -/
+private theorem map_lambda_of_mem_closure_lambda (h : Λ.IsSpecial) (h' : Λ'.IsSpecial)
+    (f : R →+* S) {s : Set R} (hf : ∀ n, ∀ x ∈ s, f (Λ.lambda n x) = Λ'.lambda n (f x)) {y : R}
+    (hy : y ∈ Submonoid.closure (⋃ n, Λ.lambda n '' s)) (n : ℕ) :
+    f (Λ.lambda n y) = Λ'.lambda n (f y) := by
+  induction hy using Submonoid.closure_induction generalizing n with
+  | mem y hy =>
+    obtain ⟨m, x, hx, rfl⟩ := Set.mem_iUnion.1 hy
+    rw [h.lambda_lambda, hf m x hx, h'.lambda_lambda, ← RingHom.toIntAlgHom_coe, comp_aeval_apply]
+    simp only [RingHom.toIntAlgHom_coe, hf _ x hx]
+  | one =>
+    rw [← coeff_totalSeries, ← coeff_totalSeries, map_one, h.isLine_one.totalSeries_eq,
+      h'.isLine_one.totalSeries_eq, ← PowerSeries.coeff_map]
+    simp
+  | mul x y _ _ hx hy =>
+    rw [h.lambda_mul, map_mul, h'.lambda_mul, ← RingHom.toIntAlgHom_coe, comp_aeval_apply]
+    congr 2
+    ext (r | r) <;> simp [hx, hy]
+
+/-- **Morphisms between special λ-rings are detected on λ-generators**: let `s` be a subset of a
+special λ-ring `R` such that the elements `λᵐ x`, for `x ∈ s`, generate `R` as a ring. A ring
+homomorphism from `R` to a special λ-ring that commutes with the λ-operations on the elements of
+`s` is a morphism of pre-λ structures. -/
+def IsSpecial.homOfClosureLambda (h : Λ.IsSpecial) (h' : Λ'.IsSpecial) (f : R →+* S) {s : Set R}
+    (hs : Subring.closure (⋃ n, Λ.lambda n '' s) = ⊤)
+    (hf : ∀ n, ∀ x ∈ s, f (Λ.lambda n x) = Λ'.lambda n (f x)) : PreLambdaHom Λ Λ' :=
+  PreLambdaHom.ofClosure f (s := Submonoid.closure (⋃ n, Λ.lambda n '' s))
+    (eq_top_iff.2 fun x _ => Subring.mem_closure_iff.1 (hs ▸ Subring.mem_top x))
+    fun _ hy => PowerSeries.ext fun n => by
+      simpa using map_lambda_of_mem_closure_lambda h h' f hf hy n
+
+@[simp]
+theorem IsSpecial.coe_homOfClosureLambda (h : Λ.IsSpecial) (h' : Λ'.IsSpecial) (f : R →+* S)
+    {s : Set R} (hs : Subring.closure (⋃ n, Λ.lambda n '' s) = ⊤)
+    (hf : ∀ n, ∀ x ∈ s, f (Λ.lambda n x) = Λ'.lambda n (f x)) :
+    ⇑(h.homOfClosureLambda h' f hs hf) = f :=
+  PreLambdaHom.coe_ofClosure _ _ _
+
+/-- **A special structure is determined on λ-generators**: two special structures on `R` whose
+operations agree on a set `s` are equal, if the elements `λᵐ x`, for `x ∈ s`, generate `R` as a
+ring. -/
+theorem IsSpecial.eq_of_closure_lambda {Λ₁ Λ₂ : PreLambdaStructure R} (h₁ : Λ₁.IsSpecial)
+    (h₂ : Λ₂.IsSpecial) {s : Set R} (hs : Subring.closure (⋃ n, Λ₁.lambda n '' s) = ⊤)
+    (h : ∀ n, ∀ x ∈ s, Λ₁.lambda n x = Λ₂.lambda n x) : Λ₁ = Λ₂ := by
+  ext n x
+  -- the identity is a morphism from `Λ₁` to `Λ₂`
+  simpa only [coe_homOfClosureLambda, RingHom.id_apply] using
+    (h₁.homOfClosureLambda h₂ (RingHom.id R) hs h).map_lambda n x
 
 /-! ### Products -/
 

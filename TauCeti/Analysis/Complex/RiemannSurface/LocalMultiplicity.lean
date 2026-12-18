@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import Mathlib.Data.ENat.Monoid
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
@@ -270,6 +271,26 @@ theorem natCast_localMultiplicity (hf : ContinuousAt f x)
   rw [localMultiplicity_def]
   exact Nat.cast_analyticOrderNatAt fun htop ↦
     hne (eventuallyConst_of_analyticOrderAt_eq_top hf htop)
+
+open scoped ContDiff in
+/-- Pulling back a holomorphic germ by a holomorphic map of complex curves that is
+nonconstant near the point multiplies its analytic order by the local multiplicity. -/
+theorem analyticOrderAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {F : Y → E} (hF : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ, E) ω F (f x))
+    (hf : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω f x) (hne : ¬ EventuallyConst f (𝓝 x)) :
+    analyticOrderAt ((F ∘ f) ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) =
+      analyticOrderAt (F ∘ (chartAt ℂ (f x)).symm) (chartAt ℂ (f x) (f x)) *
+        localMultiplicity f x := by
+  let g := fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z))
+  have hg : AnalyticAt ℂ g (chartAt ℂ x x) :=
+    analyticAt_chartAt_comp_comp_chartAt_symm
+      ((contMDiffAt_iff_eventually_mdifferentiableAt (by simp)).mp hf)
+  have hx : g (chartAt ℂ x x) = chartAt ℂ (f x) (f x) := by
+    simp only [g, (chartAt ℂ x).left_inv (mem_chart_source ℂ x)]
+  have h := hF.analyticAt_comp_chartAt_symm
+  rw [← hx] at h
+  rw [analyticOrderAt_congr (comp_comp_chartAt_symm_eventuallyEq (H := ℂ) (H' := ℂ) F
+    hf.continuousAt), h.analyticOrderAt_comp hg, hx, natCast_localMultiplicity hf.continuousAt hne]
 
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
 /-- The preferred-chart representative of a holomorphic, locally nonconstant map is itself

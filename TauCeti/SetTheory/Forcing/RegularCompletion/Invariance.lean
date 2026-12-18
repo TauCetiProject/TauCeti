@@ -101,7 +101,7 @@ theorem isSigmaCentered_subtypeNeBot_iff (e : CompletionMap P B) :
 algebra it has a completion map into. No separativity is needed. -/
 theorem isLtDistributive_subtypeNeBot (e : CompletionMap P B) (h : IsLtDistributive κ P) :
     IsLtDistributive κ {b : B // b ≠ ⊥} :=
-  h.of_isCoinitial_range e.toSubtypeNeBot.monotone e.exists_le_toSubtypeNeBot_le
+  h.of_isCoinitial_range ⟨e.toSubtypeNeBot.monotone, e.exists_le_toSubtypeNeBot_le⟩
     e.isCoinitial_range_toSubtypeNeBot
 
 /-- A separative preorder of conditions is `<κ`-distributive exactly when the nonzero elements of a
