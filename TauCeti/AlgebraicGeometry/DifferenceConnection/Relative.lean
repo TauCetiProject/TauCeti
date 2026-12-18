@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.CartierComplement
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.NatTrans
 
@@ -187,8 +186,7 @@ private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
   have := preservesBinaryBiproducts_of_preservesBiproducts (σp ⋙ Uj)
   let P : RelativeDifferenceConnection σ I :=
     mk (E.sheaf ⊞ F.sheaf) (Uj.mapBiprod E.sheaf F.sheaf ≪≫ biprod.mapIso E.iso F.iso ≪≫
-      (Uj.mapBiprod (σp.obj E.sheaf) (σp.obj F.sheaf)).symm ≪≫
-      Uj.mapIso (σp.mapBiprod E.sheaf F.sheaf).symm)
+      ((σp ⋙ Uj).mapBiprod E.sheaf F.sheaf).symm)
   have hfst : P.iso.hom ≫ Uj.map (σp.map biprod.fst) = Uj.map biprod.fst ≫ E.iso.hom := by
     simp [P, Uj, σp, ← CategoryTheory.Functor.map_comp]
   have hsnd : P.iso.hom ≫ Uj.map (σp.map biprod.snd) = Uj.map biprod.snd ≫ F.iso.hom := by
