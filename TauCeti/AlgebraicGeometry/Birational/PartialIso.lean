@@ -30,6 +30,10 @@ A partial isomorphism `φ`, an isomorphism between dense opens of `X` and `Y` (M
   the rational map of `φ` is the rational map of `φ.symm`.
 * `AlgebraicGeometry.Scheme.PartialIso.IsOver.toRationalMap`: the rational map of a partial
   isomorphism over `S` is an `S`-rational map.
+* `AlgebraicGeometry.Scheme.PartialIso.toPartialMap_refl` and
+  `AlgebraicGeometry.Scheme.PartialIso.toPartialMap_ofIso`: the identity partial isomorphism and
+  the partial isomorphism of an isomorphism of schemes have the partial maps of the corresponding
+  morphisms.
 -/
 
 public section
@@ -93,6 +97,17 @@ theorem toRationalMap_symm_comp_comp [IrreducibleSpace X] [IrreducibleSpace Y] {
 /-- The inverse of the inverse of a partial isomorphism is the partial isomorphism itself. -/
 @[simp]
 theorem symm_symm (φ : X.PartialIso Y) : φ.symm.symm = φ := rfl
+
+/-- The partial map of the identity partial isomorphism is that of the identity morphism. -/
+@[simp]
+theorem toPartialMap_refl (X : Scheme.{u}) : (refl X).toPartialMap = Hom.toPartialMap (𝟙 X) :=
+  PartialMap.ext _ _ rfl (by simp)
+
+/-- The partial map of the partial isomorphism given by an isomorphism `e` of schemes is that of
+the morphism `e.hom`. -/
+@[simp]
+theorem toPartialMap_ofIso (e : X ≅ Y) : (ofIso e).toPartialMap = e.hom.toPartialMap :=
+  PartialMap.ext _ _ rfl (by simp)
 
 /-- The rational map of a partial isomorphism over `S` is an `S`-rational map. -/
 theorem IsOver.toRationalMap {S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} {φ : X.PartialIso Y}
