@@ -175,6 +175,17 @@ theorem lie_single_self_lie_single_eq_smul {mu : n → R} {v : M}
 
 end Raising
 
+/-- A matrix unit shifts the diagonal weight of a vector in a representation. -/
+theorem map_single_self_map_single_eq_smul {M : Type*} [AddCommGroup M] [Module R M]
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {mu : n → R} {v : M}
+    (hv : ∀ i, ρ (single i i 1) v = mu i • v) (p q i : n) :
+    ρ (single i i 1) (ρ (single p q 1) v) =
+      (mu + (Pi.single p 1 - Pi.single q 1) : n → R) i • ρ (single p q 1) v := by
+  -- The bracket for the pulled-back module is definitionally evaluation of ρ.
+  let _ := LieRingModule.compLieHom M ρ
+  let _ := LieModule.compLieHom M ρ
+  exact lie_single_self_lie_single_eq_smul (mu := mu) (v := v) hv p q i
+
 /-! ### Self-normalizing, and the Cartan subalgebra instance -/
 
 variable (R n)

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.InvariantForm
+public import Mathlib.Algebra.Lie.TensorProduct
+public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Lie.Schur
+import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -25,6 +28,10 @@ for one element passes
 to the dual, which is how polynomial functions on a module inherit a grading from such an
 element. Over an integral domain, eigenvectors of an element on a module and its dual pair to
 zero unless their weights sum to zero.
+
+Contraction of `Module.Dual R V ⊗[R] M` against `V` intertwines the
+diagonal tensor action with the commutator action on linear maps from `V` to
+`M`. This gives equivariance of evaluation in iterated dual tensor powers.
 
 The first is that irreducibility passes to the dual in finite dimensions. If `N ≤ M*` is stable
 under the action then so is the set of vectors every functional in `N` kills, because `⁅x, f⁆`
@@ -425,3 +432,30 @@ theorem apply_eq_zero_of_mem_eigenspace (φ : Dual K M) {x : L} {μ ν : K} {m :
   exact (mul_eq_zero.mp hprod).resolve_left hμν
 
 end Module.Dual
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+variable {R L V M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+
+/-- Contraction intertwines the diagonal and contragredient actions. -/
+theorem dualTensorHom_lie_apply (a : L) (u : Module.Dual R V ⊗[R] M) (X : V) :
+    dualTensorHom R V M ⁅a, u⁆ X =
+      ⁅a, dualTensorHom R V M u X⁆ - dualTensorHom R V M u ⁅a, X⁆ := by
+  induction u using TensorProduct.inductionOn with
+  | tmul f m =>
+    rw [TensorProduct.LieModule.lie_tmul_right]
+    simp only [map_add, LinearMap.add_apply, dualTensorHom_apply, Module.Dual.lie_apply,
+      neg_smul, lie_smul, sub_eq_add_neg, add_comm]
+  | add u v hu hv =>
+    -- Pin the tensor bracket rather than letting rewriting infer the instance.
+    have h : ⁅a, u + v⁆ = ⁅a, u⁆ + ⁅a, v⁆ :=
+      (TensorProduct.LieModule.hasBracketAux (R := R) a).map_add u v
+    rw [h, map_add, LinearMap.add_apply, hu, hv]
+    simp only [map_add, LinearMap.add_apply, lie_add]
+    abel
+
+end TauCeti

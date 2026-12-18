@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Quadratic Casimir lower bound for `K`-highest vectors in discrete series
@@ -187,14 +188,9 @@ theorem DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg {gap : ℕ} {s : n → 
       (fun a ↦ ((lowestKType s l a + ν a : ℤ) : ℂ)) x)
     (hx_ne : x ≠ 0) :
     0 ≤ ∑ a : n, ((Fintype.card n : ℤ) ^ 2 + ν a * (ν a + l a)) := by
-  have hrel : ∀ i j : n, (decide (s i = 1) = decide (s j = 1)) ↔ s i = s j := fun i j ↦ by
-    rcases Int.units_eq_one_or (s i) with hi | hi <;>
-      rcases Int.units_eq_one_or (s j) with hj | hj <;> simp [hi, hj]
-  have htwoRho : ∀ a : n,
-      twoRhoOn l (fun i j ↦ decide (s i = 1) = decide (s j = 1)) a =
-        twoRhoOn l (fun i j ↦ s i = s j) a := fun a ↦ by
-    simp only [twoRhoOn_def, hrel]
   exact hx.sum_card_sq_add_mul_nonneg hg.injective
-    (fun a ↦ by rw [htwoRho a]; exact hg.two_mul_lowestKType a) hbound hx_ne
+    (fun a ↦ by
+      rw [twoRhoOn_congr l (fun i j ↦ Int.decide_units_eq_one_eq_iff (s i) (s j))]
+      exact hg.two_mul_lowestKType a) hbound hx_ne
 
 end TauCeti

@@ -102,6 +102,15 @@ theorem _root_.LieHom.map_single_mul_sub_mul {K : Type*} [CommRing K] {n : Type*
   rw [← LieRing.of_associative_ring_bracket, ← f.map_lie, Matrix.lie_single_single, map_sub]
   simp only [apply_ite f, map_zero, mul_one]
 
+/-- The matrix-unit commutator evaluated on a vector. -/
+theorem _root_.LieHom.map_single_mul_sub_mul_apply {R n M : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] [AddCommGroup M] [Module R M] (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M)
+    (a b c d : n) (v : M) :
+    ρ (single a b 1) (ρ (single c d 1) v) - ρ (single c d 1) (ρ (single a b 1) v) =
+      (if b = c then ρ (single a d 1) v else 0) - (if d = a then ρ (single c b 1) v else 0) := by
+  simpa only [LinearMap.sub_apply, mul_apply_eq_comp, apply_ite (fun T : Module.End R M ↦ T v),
+    LinearMap.zero_apply] using LinearMap.congr_fun (ρ.map_single_mul_sub_mul a b c d) v
+
 /-- In any associative `K`-algebra `A`, the image `f (Eᵢⱼ)` of a matrix unit with `i, j ∈ S`
 commutes with the block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)`. -/
 theorem _root_.LieHom.commute_map_single_sum_mul_single {K : Type*} [CommRing K] {n : Type*}

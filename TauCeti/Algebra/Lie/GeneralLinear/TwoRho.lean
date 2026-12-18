@@ -31,6 +31,7 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.twoRhoOn`: the signed root-count weight
   `#{b | r a b ∧ l b < l a} - #{b | r a b ∧ l a < l b}`.
 * `TauCeti.twoRhoOn_def`: unfolding lemma for `twoRhoOn`.
+* `TauCeti.twoRhoOn_congr`: pointwise equivalent relations give the same signed root-count weight.
 * `TauCeti.twoRhoOn_eq_of_lt_iff`: orderings agreeing on `r a`-related strict comparisons give the
   same `twoRhoOn` at `a`.
 * `TauCeti.twoRhoOn_neg`: negating `l` negates `twoRhoOn l r`.
@@ -89,6 +90,13 @@ theorem twoRhoOn_def {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n
       ((Finset.univ.filter fun b ↦ r a b ∧ l b < l a).card : ℤ) -
         (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card :=
   (rfl)
+
+/-- Pointwise equivalent relations give the same signed root-count weight. -/
+theorem twoRhoOn_congr {α : Type*} [LT α] [DecidableLT α] (l : n → α)
+    {r r' : n → n → Prop} [DecidableRel r] [DecidableRel r']
+    (h : ∀ i j, r i j ↔ r' i j) : twoRhoOn l r = twoRhoOn l r' := by
+  funext a
+  simp only [twoRhoOn_def, h]
 
 /-- If two ordering maps `l₁` and `l₂` induce the same strict inequalities with `a` on all
 `r a`-related indices, then `twoRhoOn l₁ r a = twoRhoOn l₂ r a`. -/

@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
@@ -614,6 +615,14 @@ theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 
     #{ω | P ω} = ∑ a, #{ω' : ∀ i : Fin n, α i.succ | P (Fin.cons a ω')} := by
   simp only [card_filter]
   exact sum_piFinSucc _
+
+/-- Sum over finite tuples by fixing all entries except one. -/
+theorem sum_fin_tuple_insertNth {J A : Type*} [Fintype J] [AddCommMonoid A]
+    {s : ℕ} (i : Fin (s + 1)) (f : (Fin (s + 1) → J) → A) :
+    (∑ w, f w) = ∑ w : Fin s → J, ∑ j : J, f (i.insertNth j w) := by
+  classical
+  rw [← (Fin.insertNthEquiv (fun _ ↦ J) i).sum_comp f, Fintype.sum_prod_type]
+  exact Finset.sum_comm
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 
 import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Algebra.Lie.Matrix.Single
 import TauCeti.LinearAlgebra.End.Adjoin
 
@@ -59,6 +60,34 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [Module R M]
+
+section MatrixWord
+
+variable {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+
+/-- The ordered product of matrix-unit actions in a word. -/
+def matrixWordAction (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M)
+    (w : List (n × n)) : Module.End R M :=
+  w.foldr (fun p T ↦ ρ (single p.1 p.2 1) * T) 1
+
+/-- The empty word acts as the identity. -/
+@[simp]
+theorem matrixWordAction_nil (y : M) : matrixWordAction ρ [] y = y := (rfl)
+
+/-- Prepending a letter composes its action on the left. -/
+@[simp]
+theorem matrixWordAction_cons (a : n × n) (w : List (n × n)) (y : M) :
+    matrixWordAction ρ (a :: w) y = ρ (single a.1 a.2 1) (matrixWordAction ρ w y) := by
+  simp only [matrixWordAction, List.foldr_cons, mul_apply_eq_comp]
+
+/-- Concatenation composes the actions in word order. -/
+theorem matrixWordAction_append (w u : List (n × n)) (y : M) :
+    matrixWordAction ρ (w ++ u) y = matrixWordAction ρ w (matrixWordAction ρ u y) := by
+  induction w with
+  | nil => rfl
+  | cons p w ih => rw [List.cons_append, matrixWordAction_cons, matrixWordAction_cons, ih]
+
+end MatrixWord
 
 /-- The set of compact matrix-unit operators `{ρ (E a b) | ε a = ε b}` generating the `K`-action
 on `M`. -/
@@ -206,15 +235,7 @@ theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module
       · rw [Submodule.mem_comap]
         exact glBlockFiltration_mono ρ ε x (Nat.le_succ s) (ih hz)
       · rw [Submodule.mem_comap]
-        have hcomm : ρ (single a b (1 : R)) (ρ (single c d (1 : R)) z) =
-            ρ (single c d (1 : R)) (ρ (single a b (1 : R)) z) +
-              ((if b = c then ρ (single a d (1 : R)) z else 0) -
-                (if d = a then ρ (single c b (1 : R)) z else 0)) := by
-          have h := LinearMap.congr_fun (ρ.map_single_mul_sub_mul a b c d) z
-          simp only [LinearMap.sub_apply, mul_apply_eq_comp,
-            apply_ite (fun T : Module.End R M ↦ T z), LinearMap.zero_apply] at h
-          exact sub_eq_iff_eq_add'.mp h
-        rw [hcomm]
+        rw [sub_eq_iff_eq_add'.mp (ρ.map_single_mul_sub_mul_apply a b c d z)]
         refine Submodule.add_mem _ (map_single_mem_glBlockFiltration_succ (ih hz) c d)
           (Submodule.sub_mem _ ?_ ?_)
         · split_ifs
@@ -224,5 +245,33 @@ theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module
           · exact map_single_mem_glBlockFiltration_succ hz c b
           · exact zero_mem _
     exact Submodule.mem_comap.mp (hle hy)
+
+/-- Finite generation of the compact cyclic span implies finite generation at every step,
+over any commutative scalar ring. -/
+theorem fg_glBlockFiltration_of_fg_span {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {x : M} (h₀ : (glBlockSpan ρ ε x).FG) (s : ℕ) :
+    (glBlockFiltration ρ ε x s).FG := by
+  induction s with
+  | zero => simpa only [glBlockFiltration_zero] using h₀
+  | succ s ih =>
+    rw [glBlockFiltration_succ]
+    exact ih.sup (Submodule.fg_iSup _ fun a ↦ Submodule.fg_iSup _ fun b ↦ ih.map _)
+
+/-- The compact Casimir preserves a submodule stable under the compact matrix units. -/
+theorem glBlockCasimir_mem_of_compact_stable {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {S : Submodule R M}
+    (hstable : ∀ a b, ε a = ε b → ∀ v ∈ S, ρ (single a b 1) v ∈ S)
+    {v : M} (hv : v ∈ S) : glBlockCasimir ρ ε v ∈ S := by
+  rw [glBlockCasimir_def, glRelationCasimir_apply]
+  refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  exact hstable a b hab _ (hstable b a hab.symm v hv)
+
+/-- The compact Casimir preserves each step of the block filtration. -/
+theorem glBlockCasimir_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {x v : M} {s : ℕ} (hv : v ∈ glBlockFiltration ρ ε x s) :
+    glBlockCasimir ρ ε v ∈ glBlockFiltration ρ ε x s :=
+  glBlockCasimir_mem_of_compact_stable (fun _ _ hab _ hw ↦
+    map_single_mem_glBlockFiltration hab hw) hv
 
 end TauCeti

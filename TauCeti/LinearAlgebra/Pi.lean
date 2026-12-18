@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Group.Pi.Finset
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.Logic.Equiv.Pi
+import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Permutation
@@ -992,5 +993,29 @@ theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
 end IcoSplit
 
 end
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+variable {R : Type*} [CommRing R]
+
+variable (R) in
+/-- Uncurry along the splitting of a tuple into its head and tail. -/
+public def finTupleUncurry (J N : Type*) [AddCommGroup N] [Module R N] (t : ℕ) :
+    (J → (Fin t → J) → N) ≃ₗ[R] ((Fin (t + 1) → J) → N) :=
+  (LinearEquiv.curry R N J (Fin t → J)).symm ≪≫ₗ
+    LinearEquiv.funCongrLeft R N (Fin.consEquiv (fun _ : Fin (t + 1) ↦ J)).symm
+
+@[simp]
+public theorem finTupleUncurry_apply {N J : Type*} [AddCommGroup N] [Module R N]
+    {t : ℕ} (f : J → (Fin t → J) → N) (w : Fin (t + 1) → J) :
+    finTupleUncurry R J N t f w = f (w 0) (Fin.tail w) := (rfl)
+
+/-- The inverse splitting evaluates at the tuple built from its head and tail. -/
+@[simp]
+public theorem finTupleUncurry_symm_apply {N J : Type*} [AddCommGroup N] [Module R N]
+    {t : ℕ} (g : (Fin (t + 1) → J) → N) (j : J) (w : Fin t → J) :
+    (finTupleUncurry R J N t).symm g j w = g (Fin.cons j w) := (rfl)
 
 end LinearEquiv
