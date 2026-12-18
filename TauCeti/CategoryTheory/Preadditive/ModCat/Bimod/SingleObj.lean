@@ -38,6 +38,10 @@ over `R`; at `R = ℤ` this describes all bimodules (`TauCeti.ModCat.Bimod`).
   module `M` with commuting actions of `A` and `Bᵐᵒᵖ`, both compatible with the same `R`-module
   structure on `M`, the corresponding bimodule over the one-object categories lets
   `(LinearTensor.tmul (MulOpposite.op a) (Quiver.Hom.op b)).op` act by `m ↦ a • b • m`.
+* `TauCeti.ModCat.Bimod.singleObjOf`: the bimodule over `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ`
+  given by an `(A, B)`-bimodule `M`, whose left and right slices are the left `A`-module `M`
+  (`TauCeti.ModCat.Bimod.singleObjOfSliceLeftIso`) and the right `B`-module `M`
+  (`TauCeti.ModCat.Bimod.singleObjOfSliceRightIso`).
 
 ## References
 
@@ -174,3 +178,93 @@ theorem singleObjEquiv_inverse_obj_obj_map_tmul_apply_eq_smul_smul (M : Type w) 
   exact TensorProduct.Algebra.smul_def a b m
 
 end TauCeti.ModCat.LinearBimod
+
+namespace TauCeti.ModCat.Bimod
+
+universe u t v
+
+variable (A : Type u) [Ring A] (B : Type t) [Ring B] (M : Type v) [AddCommGroup M] [Module A M]
+  [Module Bᵐᵒᵖ M] [SMulCommClass A Bᵐᵒᵖ M]
+
+-- Exposed, as `TauCeti.ModCat.LinearBimod.singleObjEquiv` is, so that the values of the bimodule
+-- are `M` definitionally.
+/-- The bimodule over `SingleObj Aᵐᵒᵖ` and `SingleObj Bᵐᵒᵖ` given by an `(A, B)`-bimodule `M`, a
+module with commuting left actions of `A` and `Bᵐᵒᵖ`. Its value at the unique pair of objects is
+`M`, on which `A` acts through the left variable and `Bᵐᵒᵖ` through the right variable
+(`TauCeti.ModCat.Bimod.singleObjOf_sliceLeft_obj_map_apply`,
+`TauCeti.ModCat.Bimod.singleObjOf_sliceRight_obj_map_apply`). -/
+@[expose] noncomputable def singleObjOf : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ) :=
+  letI : Module (A ⊗[ℤ] Bᵐᵒᵖ) M := TensorProduct.Algebra.module
+  (LinearBimod.singleObjEquiv ℤ A B).inverse.obj (ModuleCat.of (A ⊗[ℤ] Bᵐᵒᵖ) M)
+
+/-- In the left slices of `singleObjOf A B M`, a morphism `f` of `(SingleObj Aᵐᵒᵖ)ᵒᵖ` acts on `M`
+by the element `MulOpposite.unop f.unop` of `A`. -/
+theorem singleObjOf_sliceLeft_obj_map_apply (c : SingleObj Bᵐᵒᵖ) {d d' : (SingleObj Aᵐᵒᵖ)ᵒᵖ}
+    (f : d ⟶ d') (m : M) :
+    ((singleObjOf A B M).sliceLeft c).obj.map f m = (MulOpposite.unop f.unop : A) • m := by
+  rw [LinearBimod.sliceLeft_obj_map]
+  -- The morphism is the pure tensor of `f.unop` with the identity `1` of `SingleObj Bᵐᵒᵖ`.
+  exact (LinearBimod.singleObjEquiv_inverse_obj_obj_map_tmul_apply_eq_smul_smul (R := ℤ) (A := A)
+    (B := B) M (MulOpposite.unop f.unop) 1 m).trans (by rw [one_smul])
+
+/-- In the right slices of `singleObjOf A B M`, a morphism `g` of `(SingleObj Bᵐᵒᵖ)ᵒᵖᵒᵖ` acts on
+`M` by the element `g.unop.unop` of `Bᵐᵒᵖ`. -/
+theorem singleObjOf_sliceRight_obj_map_apply (d : SingleObj Aᵐᵒᵖ) {c c' : (SingleObj Bᵐᵒᵖ)ᵒᵖᵒᵖ}
+    (g : c ⟶ c') (m : M) :
+    ((singleObjOf A B M).sliceRight d).obj.map g m =
+      (Quiver.Hom.unop (X := op (SingleObj.star Bᵐᵒᵖ)) (Y := op (SingleObj.star Bᵐᵒᵖ)) g.unop :
+        Bᵐᵒᵖ) • m := by
+  rw [LinearBimod.sliceRight_obj_map]
+  -- The morphism is the pure tensor of the identity `1` of `SingleObj Aᵐᵒᵖ` with `g.unop`.
+  exact (LinearBimod.singleObjEquiv_inverse_obj_obj_map_tmul_apply_eq_smul_smul (R := ℤ) (A := A)
+    (B := B) M 1 (Quiver.Hom.unop (X := op (SingleObj.star Bᵐᵒᵖ)) (Y := op (SingleObj.star Bᵐᵒᵖ))
+      g.unop) m).trans (by rw [one_smul])
+
+/-- The left slices of `singleObjOf A B M` are the left `A`-module `M`. -/
+noncomputable def singleObjOfSliceLeftIso (c : SingleObj Bᵐᵒᵖ) :
+    (singleObjOf A B M).sliceLeft c ≅ (moduleCatEquivModCat A).functor.obj (ModuleCat.of A M) :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
+    ext m
+    exact (singleObjOf_sliceLeft_obj_map_apply A B M c f m).trans
+      (ConcreteCategory.congr_hom
+        (moduleCatEquivModCat_functor_obj_obj_map A (ModuleCat.of A M) f) m).symm)
+
+/-- The left slice isomorphism is the identity of `M`. -/
+@[simp]
+theorem singleObjOfSliceLeftIso_hom_hom_app_apply (c : SingleObj Bᵐᵒᵖ) (d : (SingleObj Aᵐᵒᵖ)ᵒᵖ)
+    (m : M) :
+    dsimp% only [moduleCatEquivModCat_functor_obj_obj_obj]
+      ((singleObjOfSliceLeftIso A B M c).hom.hom.app d m = m) :=
+  (rfl)
+
+/-- The inverse left slice isomorphism is the identity of `M`. -/
+@[simp]
+theorem singleObjOfSliceLeftIso_inv_hom_app_apply (c : SingleObj Bᵐᵒᵖ) (d : (SingleObj Aᵐᵒᵖ)ᵒᵖ)
+    (m : M) :
+    dsimp% only [moduleCatEquivModCat_functor_obj_obj_obj]
+      ((singleObjOfSliceLeftIso A B M c).inv.hom.app d m = m) :=
+  (rfl)
+
+/-- The right slices of `singleObjOf A B M` are the right `B`-module `M`. -/
+noncomputable def singleObjOfSliceRightIso (d : SingleObj Aᵐᵒᵖ) :
+    (singleObjOf A B M).sliceRight d ≅
+      (moduleCatMulOppositeEquivModCatOp B).functor.obj (ModuleCat.of Bᵐᵒᵖ M) :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun g ↦ by
+    ext m
+    exact (singleObjOf_sliceRight_obj_map_apply A B M d g m).trans
+      (ConcreteCategory.congr_hom
+        (moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map B (ModuleCat.of Bᵐᵒᵖ M) g) m).symm)
+
+/-- The right slice isomorphism is the identity of `M`. -/
+@[simp]
+theorem singleObjOfSliceRightIso_hom_hom_app_apply (d : SingleObj Aᵐᵒᵖ)
+    (c : (SingleObj Bᵐᵒᵖ)ᵒᵖᵒᵖ) (m : M) : (singleObjOfSliceRightIso A B M d).hom.hom.app c m = m :=
+  (rfl)
+
+/-- The inverse right slice isomorphism is the identity of `M`. -/
+@[simp]
+theorem singleObjOfSliceRightIso_inv_hom_app_apply (d : SingleObj Aᵐᵒᵖ)
+    (c : (SingleObj Bᵐᵒᵖ)ᵒᵖᵒᵖ) (m : M) : (singleObjOfSliceRightIso A B M d).inv.hom.app c m = m :=
+  (rfl)
+
+end TauCeti.ModCat.Bimod
