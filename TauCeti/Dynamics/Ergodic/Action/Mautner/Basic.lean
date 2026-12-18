@@ -35,6 +35,16 @@ variable {G X : Type*} [Group G] [MeasurableSpace X] [MulAction G X] {μ : Measu
 variable {A : Subgroup G} [SMulInvariantMeasure A X μ]
   [TopologicalSpace G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X] [IsFiniteMeasure μ]
 
+/-- If conjugation by a sequence in `A` contracts each element of `U`, then `U` preserves
+almost every component for `A`. The sequence can depend on the element. -/
+theorem ae_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj
+    [StandardBorelSpace X] [HasOuterApproxClosed X] {U : Subgroup G} [SMulInvariantMeasure U X μ]
+    [FirstCountableTopology U] [TopologicalSpace.SeparableSpace U]
+    (h : ∀ u : U, ∃ a : ℕ → A,
+      Tendsto (fun n ↦ (a n : G) * (u : G) * (a n : G)⁻¹) atTop (𝓝 1)) :
+    ∀ᵐ x ∂μ, SMulInvariantMeasure U X (actionComponentKernel A μ x) :=
+  ae_smulInvariantMeasure_actionComponentKernel_of_le (aeSMulInvariants_le_of_tendsto_conj h)
+
 /-- **Mautner invariance of ergodic components.** Suppose `A` and `U` preserve a finite
 measure. If elements of `A` contract each element of `U` by conjugation, almost every
 component for `A` is both `A`-ergodic and `U`-invariant. For the expanding subgroup
@@ -48,7 +58,7 @@ theorem ae_ergodicSMul_and_smulInvariantMeasure_actionComponentKernel_of_tendsto
     ∀ᵐ x ∂μ, ErgodicSMul A X (actionComponentKernel A μ x) ∧
       SMulInvariantMeasure U X (actionComponentKernel A μ x) := by
   exact ae_ergodicSMul_actionComponentKernel_of_continuousSMul.and
-    (ae_smulInvariantMeasure_actionComponentKernel_of_le (aeSMulInvariants_le_of_tendsto_conj h))
+    (ae_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj h)
 
 /-- Suppose that `b` and a first countable separable subgroup `U` preserve `μ`.
 For each element of `U`, assume that conjugation by some sequence of integer
@@ -66,11 +76,10 @@ theorem ae_ergodic_and_smulInvariantMeasure_actionComponentKernel_of_tendsto_zpo
       SMulInvariantMeasure U X (actionComponentKernel (Subgroup.zpowers b) μ x) := by
   have : SMulInvariantMeasure (Subgroup.zpowers b) X μ :=
     Measure.le_smulStabilizer_iff.mp (Subgroup.zpowers_le.mpr (Measure.mem_smulStabilizer.mpr hb))
-  have hi := ae_smulInvariantMeasure_actionComponentKernel_of_le
-    (aeSMulInvariants_le_of_tendsto_conj (μ := μ) (A := Subgroup.zpowers b) (U := U)
-      fun u ↦ by
-        obtain ⟨k, hk⟩ := h u
-        exact ⟨fun n ↦ ⟨b ^ k n, Subgroup.zpow_mem_zpowers b (k n)⟩, hk⟩)
+  have hi := ae_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj
+    (μ := μ) (A := Subgroup.zpowers b) (U := U) fun u ↦ by
+      obtain ⟨k, hk⟩ := h u
+      exact ⟨fun n ↦ ⟨b ^ k n, Subgroup.zpow_mem_zpowers b (k n)⟩, hk⟩
   filter_upwards [ae_ergodicSMul_actionComponentKernel (G := Subgroup.zpowers b) (μ := μ), hi]
     with x he hU
   exact ⟨ErgodicSMul.ergodic_of_zpowers, hU⟩

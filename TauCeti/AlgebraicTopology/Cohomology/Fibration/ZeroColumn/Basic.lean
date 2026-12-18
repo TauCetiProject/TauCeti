@@ -37,8 +37,13 @@ as the kernel itself:
 This kernel consists of the families of fibre classes over the `0`-cells that are compatible with
 the transport along the `1`-cells
 (`TauCeti.TopCat.comp_oneCellCohomologyTransportDifference_eq_zero_iff`), the classical description
-of the zeroth cohomology of `(C, D)` with coefficients in the fibre cohomology; that identification
-is not made here. This is the cohomological counterpart of
+of the zeroth cohomology of `(C, D)` with coefficients in the fibre cohomology. Over a CW complex
+`B`, the identification of the kernel with `H⁰(B; Hq(F; M))` is
+`TauCeti.TopCat.serreFiberCohomology₀IsoKernel`, giving
+`E₂^{0,q} ≅ H⁰(B; Hq(F; M))` as
+`TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology`, both in
+`TauCeti.AlgebraicTopology.Cohomology.Fibration.ZeroColumn.LocalCoefficients`; their relative form
+is not made. This is the cohomological counterpart of
 `TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCokernel`, where the homological column
 `p = 0` is a cokernel.
 
@@ -62,12 +67,17 @@ restrictions from `Pⱼ` to these fibres differ by the transport `τⱼ`, so tha
 
 * `TauCeti.TopCat.preimageSkeletonZeroCohomologyToFiber`: the restriction
   `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M) ⟶ Hq(p⁻¹(b); M)` to the fibre over a point `b` of the `0`-skeleton.
+* `TauCeti.TopCat.isLimitFanPreimageSkeletonZeroCohomologyToFiber`: these restrictions, over the
+  centres of the `0`-cells, exhibit `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)` as a product.
 * `TauCeti.TopCat.oneCellCohomologyTransportDifference`: the map
   `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M) ⟶ ∏ⱼ Hq(p⁻¹(χⱼ(1)); M)`, `x ↦ (x|χⱼ(1) - τⱼ (x|χⱼ(-1)))ⱼ`.
 * `TauCeti.TopCat.comp_oneCellCohomologyTransportDifference_eq_zero_iff`: a morphism is killed by
   it exactly when its restrictions to the end fibres of every `1`-cell agree through `τⱼ`.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXZeroIso`:
   `E₁^{0,q} ≅ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`.
+* `TauCeti.TopCat.kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ`: its
+  kernel is killed by the first differential, the connecting map of the triple
+  `(p⁻¹(X¹), p⁻¹(X⁰), p⁻¹(X⁻¹))`.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXZeroIsoKernel`: `E₂^{0,q}` is its
   kernel.
 * `TauCeti.TopCat.homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoKernel_hom_comp_ι`
@@ -172,6 +182,56 @@ lemma comp_oneCellCohomologyTransportDifference_eq_zero_iff (q : ℕ) {Z : Modul
     exact h j
 
 end Endpoints
+
+/-! ### The cohomology over the `0`-skeleton is a product over the `0`-cells -/
+
+section FiberFan
+
+variable (p) in
+/-- The identification `Hq(Pᵢ, ∂Pᵢ; M) ≅ Hq(p⁻¹(χᵢ(0)); M)` over a `0`-cell `i`: the pullback `Pᵢ`
+of `p` along the characteristic map is the fibre over the centre of the cell, and its part `∂Pᵢ`
+over the boundary is empty. -/
+private def cellZeroFiberCohomologyIso (q : ℕ) (i : cell C 0) :
+    (cellDiskPullbackPair p C 0 i).singularCohomology (ModuleCat.of R R) k M q ≅
+      (p.fiber (zeroCellCenter C i)).singularCohomology (ModuleCat.of R R) k M q :=
+  asIso ((cellDiskPullbackPair p C 0 i).singularCohomologyπ (ModuleCat.of R R) k M q) ≪≫
+    asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+      (_root_.TopCat.isoOfHomeo (cellZeroPullbackHomeomorph p i)).hom q)
+
+/-- Read through `Hq(Pᵢ, ∂Pᵢ) ≅ Hq(p⁻¹(χᵢ(0)))`, the restriction from the skeletal filtration to the
+pullback over a `0`-cell is the restriction to the fibre over its centre. -/
+private lemma singularCohomologyMap_comp_cellZeroFiberCohomologyIso_hom (q : ℕ) (i : cell C 0) :
+    TopPair.singularCohomologyMap (cellDiskPullbackPairMap p C 0 i) q ≫
+        (cellZeroFiberCohomologyIso p R k M q i).hom =
+      preimageSkeletonZeroCohomologyToFiber p C R k M q (zeroCellCenter C i).property := by
+  rw [cellZeroFiberCohomologyIso, Iso.trans_hom, asIso_hom, asIso_hom,
+    preimageSkeletonZeroCohomologyToFiber_def,
+    ← isoOfHomeo_cellZeroPullbackHomeomorph_hom_comp_fst, _root_.TopCat.singularCohomologyMap_comp]
+  -- The relative-to-absolute maps are natural in the pair, up to unfolding the pairs.
+  exact (TopPair.singularCohomologyπ_naturality_assoc (cellDiskPullbackPairMap p C 0 i) q _).symm
+
+variable (C) (hp : serreFibrations p) in
+/-- **The fibre cohomology over the `0`-skeleton is the product of the fibre cohomology over the
+`0`-cells.** The restrictions to the fibres over the centres of the `0`-cells exhibit
+`Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)` as the product of the `Hq(p⁻¹(χᵢ(0)); M)`. -/
+def isLimitFanPreimageSkeletonZeroCohomologyToFiber (q : ℕ) :
+    IsLimit (Fan.mk ((preimageSkeletonPair p C 0).singularCohomology (ModuleCat.of R R) k M q)
+      fun i : cell C 0 ↦
+        preimageSkeletonZeroCohomologyToFiber p C R k M q (zeroCellCenter C i).property) :=
+  -- The product over the pullbacks to the `0`-cells, read through their identifications with the
+  -- fibres over the centres.
+  let e : Discrete.functor (fun i : cell C 0 ↦
+      (cellDiskPullbackPair p C 0 i).singularCohomology (ModuleCat.of R R) k M q) ≅
+      Discrete.functor (fun i : cell C 0 ↦
+        (p.fiber (zeroCellCenter C i)).singularCohomology (ModuleCat.of R R) k M q) :=
+    Discrete.natIso fun i ↦ cellZeroFiberCohomologyIso p R k M q i.as
+  ((IsLimit.postcomposeHomEquiv e _).symm
+      (isLimitFanSingularCohomologyPreimageSkeletonPair C hp R k M 0 q)).ofIsoLimit
+    (Fan.ext (Iso.refl _) fun i ↦
+      (singularCohomologyMap_comp_cellZeroFiberCohomologyIso_hom R k M q i).trans
+        (Category.id_comp _).symm)
+
+end FiberFan
 
 /-! ### The pullback of `p` along a `1`-cell -/
 
@@ -348,9 +408,15 @@ private lemma kernel_ι_skeletonδ_comp_oneCellCohomologyTransportDifference (q 
   rw [hres 1 (by norm_num), ← Category.assoc, hres (-1) (by norm_num), Category.assoc,
     singularCohomologyMap_cellBoundaryFiberι_comp_map_comp_fiberCohomologyTransport]
 
-/-- **The kernel of the transport differences consists of cycles of the first differential.** -/
-private lemma kernel_ι_oneCellCohomologyTransportDifference_comp_skeletonδ (q : ℕ) :
-    kernel.ι (oneCellCohomologyTransportDifference C R k M hp q) ≫ skeletonδ p C R k M q = 0 := by
+/-- **The kernel of the transport differences consists of cycles of the first differential**, the
+connecting map `Hq(p⁻¹(X⁰), p⁻¹(X⁻¹)) ⟶ Hq+1(p⁻¹(X¹), p⁻¹(X⁰))` of the triple of the first three
+stages of the skeletal filtration. -/
+@[reassoc (attr := simp)]
+lemma kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ (q : ℕ) :
+    kernel.ι (oneCellCohomologyTransportDifference C R k M hp q) ≫
+      (preimageSkeletonTriple p C 0).singularCohomologyδ (ModuleCat.of R R) k M q (q + 1) = 0 := by
+  -- The connecting map of the triple is `skeletonδ` by definition.
+  change kernel.ι _ ≫ skeletonδ p C R k M q = 0
   refine (isLimitFanSingularCohomologyPreimageSkeletonPair C hp R k M 1 (q + 1)).hom_ext
     fun ⟨j⟩ ↦ ?_
   simp only [Fan.mk_π_app, zero_comp, Category.assoc]
@@ -406,7 +472,7 @@ private lemma comp_singularCohomologyδ_eq_zero_iff {s t w : Set E} (h₁ : s �
     -- composite is reassociated by unification rather than by rewriting.
     exact (congrArg (· ≫ _) (kernel.lift_ι _ x hx).symm).trans ((Category.assoc _ _ _).trans
       ((congrArg (_ ≫ ·)
-        (kernel_ι_oneCellCohomologyTransportDifference_comp_skeletonδ R k M hp q)).trans
+        (kernel_ι_oneCellCohomologyTransportDifference_comp_singularCohomologyδ R k M hp q)).trans
           comp_zero))
 
 variable (C) in

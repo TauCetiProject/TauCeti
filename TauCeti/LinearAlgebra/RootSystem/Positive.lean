@@ -62,9 +62,11 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `TauCeti.bijOn_reflectionPerm_posRoots_diff_singleton` says a simple reflection permutes the
   positive roots other than its own simple root, and
   `TauCeti.sum_posRootsFinset_erase_comp_reflectionPerm` is the resulting reindexing rule for sums
-  over those roots; `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says it also preserves
-  the negative roots other than the negative of its simple root. For a simple root `αᵢ`, a
-  positive root `γ ≠ αᵢ` and `n > 0`,
+  over those roots; `TauCeti.ncard_setOf_isPos_and_coroot'_reflection_add_one` compares the
+  numbers of positive roots whose pairing with a weight, and with its reflection, satisfies a
+  predicate. `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says a simple reflection
+  also preserves the negative roots other than the negative of its simple root. For a simple root
+  `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`,
   `TauCeti.mem_posRoots_of_root_eq_nsmul_reflectionPerm_self_add` and
   `TauCeti.ne_of_root_eq_nsmul_reflectionPerm_self_add` say a root `m(-αᵢ) + nγ` is positive and
   different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent, and
@@ -1012,6 +1014,33 @@ lemma sum_posRootsFinset_erase_comp_reflectionPerm [DecidableEq ι] {A : Type*} 
       = ∑ j ∈ (posRootsFinset P b).erase i, f j :=
   Finset.sum_equiv (P.reflectionPerm i)
     (fun j ↦ (reflectionPerm_mem_posRootsFinset_erase_iff P b hi j).symm) fun _ _ ↦ rfl
+
+variable {P b} in
+/-- **Reflecting a weight in a simple root moves only that root across a predicate.** If the
+pairing of `x` with `αᵢ^∨` satisfies `p` and that of `sᵢ x` does not, then one positive root fewer
+pairs with `sᵢ x` inside `p` than with `x`: `sᵢ` matches up the other positive roots, since
+`⟨sᵢ x, γ^∨⟩ = ⟨x, (sᵢ γ)^∨⟩`. -/
+theorem ncard_setOf_isPos_and_coroot'_reflection_add_one {p : R → Prop} {i : ι}
+    (hi : i ∈ b.support) {x : M} (hx : p (P.coroot' i x))
+    (hix : ¬ p (P.coroot' i (P.reflection i x))) :
+    {j | b.IsPos j ∧ p (P.coroot' j (P.reflection i x))}.ncard + 1 =
+      {j | b.IsPos j ∧ p (P.coroot' j x)}.ncard := by
+  have hmem : i ∈ {j | b.IsPos j ∧ p (P.coroot' j x)} := ⟨support_subset_posRoots P b hi, hx⟩
+  rw [← Set.ncard_sdiff_singleton_add_one hmem]
+  congr 1
+  refine Set.ncard_congr (fun j _ ↦ P.reflectionPerm i j) (fun j hj ↦ ?_)
+    (fun _ _ _ _ h ↦ (P.reflectionPerm i).injective h) (fun k hk ↦ ?_)
+  · have hji : j ≠ i := by
+      rintro rfl
+      exact hix hj.2
+    obtain ⟨hpos, hne⟩ :=
+      (reflectionPerm_mem_posRoots_diff_singleton_iff P b hi j).mpr ⟨hj.1, hji⟩
+    exact ⟨⟨hpos, by rw [← P.coroot'_reflection]; exact hj.2⟩, hne⟩
+  · obtain ⟨hpos, -⟩ :=
+      (reflectionPerm_mem_posRoots_diff_singleton_iff P b hi k).mpr ⟨hk.1.1, hk.2⟩
+    refine ⟨P.reflectionPerm i k, ⟨hpos, ?_⟩, P.reflectionPerm_self i k⟩
+    rw [P.coroot'_reflection, P.reflectionPerm_self]
+    exact hk.1.2
 
 section
 
