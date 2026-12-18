@@ -92,9 +92,7 @@ namespace Floer
 private theorem cappedBandChart_chart_eq_comp :
     cappedBandChart.chart =
       TauCeti.Complex.realChart (fun w ↦ 0 + 1 * w) ∘ positiveEndChart one := by
-  rw [cappedBandChart_chart]
-  funext ζ
-  exact (TauCeti.Complex.realChart_zero_add_one_mul _).symm
+  rw [cappedBandChart_chart, TauCeti.Complex.realChart_zero_add_one_mul_eq_id, id_comp]
 
 /-- **The `t`-derivative of the pre-glued map at the input end of the capped surface is bounded
 uniformly in the gluing parameter.** Let `u` be differentiable on the capped surface `ℂ ∖ {1}` with
@@ -119,8 +117,6 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s)) :
     ∃ B', ∀ᶠ R in atTop, ∀ z ∈ cappedDomain,
       ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd one x u v R) z (0, 1)‖ ≤ B' := by
-  have hid : TauCeti.Complex.realChart (fun w ↦ 0 + 1 * w) = id :=
-    funext TauCeti.Complex.realChart_zero_add_one_mul
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
     isOpen_cappedDomain one_ne_zero cappedBandChart cappedBandChart_chart_eq_comp
@@ -129,7 +125,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
     (fun ζ _ ↦ two_pi_le_cappedBandChart_scale_mul_sqrt ζ)
     (fun ζ _ ↦ cappedBandChart_scale_mul_sqrt_le ζ) hx hxp hu hv hvp hκ huB hvB
     (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul] using hux)
-    (by simpa only [hid, id_comp] using hdux) hvx
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, id_comp] using hdux) hvx
   simpa only [preglueAffineEnd_zero_one] using h
 
 /-- **The `t`-derivative of the pre-glued map at the recentred output end of the capped surface is

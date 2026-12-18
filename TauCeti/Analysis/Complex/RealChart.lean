@@ -67,7 +67,8 @@ when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
 (`TauCeti.Complex.fderiv_realChart_add_mul_comp_apply`). The translation `w ↦ c + 1 w` by a real
 number `c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
 inverse `w ↦ (w - c) / 1` subtracts `(c, 0)` (`TauCeti.Complex.realChart_sub_ofReal_div_one`), and
-`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
+`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`,
+`TauCeti.Complex.realChart_zero_add_one_mul_eq_id`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
 `TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), so the translation `w ↦ c + w` is
@@ -433,6 +434,11 @@ theorem realChart_sub_ofReal_div_one (c : ℝ) (z : ℝ × ℝ) :
 /-- The identity written as the affine map `w ↦ 0 + 1 w` is the identity in real coordinates. -/
 theorem realChart_zero_add_one_mul (z : ℝ × ℝ) : realChart (fun w ↦ 0 + 1 * w) z = z := by
   simp [realChart_apply]
+
+/-- The identity written as the affine map `w ↦ 0 + 1 w` is, as a map, the identity in real
+coordinates. -/
+theorem realChart_zero_add_one_mul_eq_id : realChart (fun w ↦ 0 + 1 * w) = id :=
+  funext realChart_zero_add_one_mul
 
 /-- An affine map `w ↦ c + a w` with `a ≠ 0` is an open map in real coordinates. -/
 theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :

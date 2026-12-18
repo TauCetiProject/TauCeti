@@ -161,12 +161,11 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
   -- The end `q` is the end moved by the identity `w ↦ 0 + 1 w`, with the band chart of `φ'_q`.
-  have hid : TauCeti.Complex.realChart (fun w ↦ 0 + 1 * w) = id :=
-    funext TauCeti.Complex.realChart_zero_add_one_mul
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
     isOpen_thricePuncturedSphereReal (q := q) one_ne_zero (positiveEndBandChart q)
-    (by rw [positiveEndBandChart_chart, hid, Function.id_comp])
+    (by rw [positiveEndBandChart_chart, TauCeti.Complex.realChart_zero_add_one_mul_eq_id,
+      Function.id_comp])
     (fun _ hζ ↦ by
       simpa only [positiveEndBandChart_chart] using
         positiveEndChart_mem_thricePuncturedSphereReal hζ)
@@ -174,8 +173,11 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     (by positivity)
     (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
     (fun ζ hζ ↦ positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ)
-    hx hxp hu hv hvp hκ huB hvB (by simpa only [hid, id_eq, Function.comp_apply] using hux)
-    (by simpa only [hid, Function.id_comp] using hdux) hvx
+    hx hxp hu hv hvp hκ huB hvB
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, id_eq, Function.comp_apply]
+      using hux)
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, Function.id_comp] using hdux)
+    hvx
   simpa only [preglueAffineEnd_zero_one] using h
 
 /-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
