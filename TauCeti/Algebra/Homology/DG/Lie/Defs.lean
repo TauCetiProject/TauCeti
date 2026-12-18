@@ -27,9 +27,6 @@ is an example. We retain its bilinear bracket rather than asserting an ordinary
 hypothesis; even self-brackets vanish when `2` is invertible, and odd triple
 self-brackets vanish when `3` is invertible.
 
-This supplies the signed carrier, morphisms and sign laws of RationalHomotopyModels §5.1.
-Homology, free signed Lie algebras and Quillen's functors are subsequent work.
-
 ## References
 
 * D. Quillen, *Rational homotopy theory*, Part I.
