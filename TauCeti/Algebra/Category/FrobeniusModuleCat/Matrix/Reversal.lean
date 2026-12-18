@@ -169,16 +169,14 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
     (fun {A B} f ↦ hom_ext (by
       erw [comp_val, comp_val, Functor.comp_map, reverse_reverse_map_val, Functor.id_map]
-      change (1 : Matrix (Fin B.size) (Fin B.size) R) * f.val = f.val * 1
-      simp))
+      exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
   counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
     (fun {A B} f ↦ hom_ext (by
       erw [comp_val, comp_val, Functor.comp_map, reverse_reverse_map_val, Functor.id_map]
-      change (1 : Matrix (Fin B.size) (Fin B.size) R) * f.val = f.val * 1
-      simp))
+      exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
   functor_unitIso_comp A := hom_ext (by
-    change (1 : Matrix (Fin A.size) (Fin A.size) R) * 1 = 1
-    simp)
+    erw [comp_val, reverse_map_val, id_val]
+    exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
