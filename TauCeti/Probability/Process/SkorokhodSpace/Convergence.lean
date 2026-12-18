@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
 
@@ -92,6 +93,10 @@ theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
 private noncomputable def ceilGrid (m : ℕ) (t : ℝ≥0) : ℝ≥0 :=
   (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)
 
+/-- The private ceiling-grid abbreviation is the explicit ceiling expression. -/
+private theorem ceilGrid_eq_natCeil_mul_div (m : ℕ) :
+    ceilGrid m = fun t ↦ (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0) := rfl
+
 /-- Multiplication by the mesh denominator recovers the ceiling-grid numerator. -/
 private theorem mul_ceilGrid (m : ℕ) (t : ℝ≥0) :
     ((m + 1 : ℕ) : ℝ≥0) * ceilGrid m t = (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) := by
@@ -112,29 +117,6 @@ private theorem ceilGrid_le {m : ℕ} {t : ℝ≥0} (ht : t ≤ ((m + 1 : ℕ) :
         rw [pow_two, Nat.cast_mul]
         gcongr)
     _ = ((m + 1 : ℕ) : ℝ≥0) * ((m + 1 : ℕ) : ℝ≥0) := by rw [Nat.cast_pow, pow_two]
-
-/-- The ceiling-grid targets converge to their argument. -/
-private theorem tendsto_ceilGrid (t : ℝ≥0) :
-    Tendsto (fun m ↦ ceilGrid m t) atTop (𝓝 t) := by
-  -- Here `ℝ≥0` is `Nonneg ℝ` and its coercion to `ℝ` is `Subtype.val`.
-  have ceil_cast (a : ℝ≥0) : ⌈(a : ℝ)⌉₊ = ⌈a⌉₊ := Nonneg.nat_ceil_coe a
-  apply NNReal.tendsto_coe.1
-  simp only [ceilGrid, NNReal.coe_div, NNReal.coe_natCast, ← ceil_cast]
-  have h := (tendsto_nat_ceil_mul_div_atTop (R := ℝ) (a := (t : ℝ)) t.coe_nonneg).comp
-    ((tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_add_atTop_nat 1))
-  push_cast
-  simp only [Function.comp_def] at h
-  apply h.congr'
-  filter_upwards with m
-  rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
-
-/-- On each finite set of times, the ceiling grid is eventually strictly increasing. -/
-private theorem eventually_strictMonoOn_ceilGrid (I : Finset ℝ≥0) :
-    ∀ᶠ m in atTop, StrictMonoOn (ceilGrid m) I := by
-  filter_upwards [(eventually_all_finset I).2 fun a _ ↦ (eventually_all_finset I).2 fun b _ ↦
-    Filter.eventually_imp_distrib_left.2 fun hab ↦
-      (tendsto_ceilGrid a).eventually_lt (tendsto_ceilGrid b) hab] with m hm
-  exact fun a ha b hb hab ↦ hm a ha b hb hab
 
 section GridCell
 
@@ -214,7 +196,9 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
   -- The fallback gives every index the interpolation lemma's `StrictMonoOn` and `f m 0 = 0`,
   -- and agrees with the ceiling-grid targets eventually.
   let f (m : ℕ) (t : ℝ≥0) := if good m then ceilGrid m t else t
-  have hgood : ∀ᶠ m in atTop, good m := eventually_strictMonoOn_ceilGrid I
+  have hgood : ∀ᶠ m in atTop, good m := by
+    simpa only [good, ceilGrid_eq_natCeil_mul_div] using
+      Finset.eventually_strictMonoOn_natCeil_mul_div I
   have hf (m : ℕ) : StrictMonoOn (f m) (insert 0 (F : Set ℝ≥0)) :=
     fun a ha b hb hab ↦ by
       by_cases h : good m
@@ -222,9 +206,9 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
         exact h (by simpa [I] using ha) (by simpa [I] using hb) hab
       · simpa only [f, ite_eq_right h] using hab
   have hflim (t : ℝ≥0) : Tendsto (fun m ↦ f m t) atTop (𝓝 t) := by
-    apply (tendsto_ceilGrid t).congr'
+    apply (NNReal.tendsto_natCeil_mul_div_atTop t).congr'
     filter_upwards [hgood] with m hm
-    simp only [f, ite_eq_left hm]
+    simp only [f, ite_eq_left hm, ceilGrid_eq_natCeil_mul_div]
   obtain ⟨r, hr, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := f) hf
     (fun m ↦ by simp [f, ceilGrid]) fun t _ ↦ hflim t
   filter_upwards [hr.eventually_lt_const hε, hgood, ((tendsto_natCast_atTop_atTop
