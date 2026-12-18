@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
@@ -155,6 +156,22 @@ theorem exists_mem_iff (O : CoeffRing p) :
       ∀ x : PadicAlgCl p, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField := by
   obtain ⟨K, rfl⟩ := ofField_surjective O
   exact ⟨K, fun _ ↦ mem_ofField_iff⟩
+
+open Filter Topology in
+/-- Every coefficient ring is fixed by the image of an open neighborhood of the identity
+under a Galois homomorphism continuous at the identity. -/
+theorem eventually_fixed (O : CoeffRing p)
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : ContinuousAt j 1) :
+    ∀ᶠ g : Γ in 𝓝 1, ∀ o : O.val, j g (o : PadicAlgCl p) = o := by
+  obtain ⟨K, hK⟩ := O.exists_mem_iff
+  have h₁ := (IntermediateField.fixingSubgroup_isOpen K.toIntermediateField).mem_nhds
+    K.toIntermediateField.fixingSubgroup.one_mem
+  have hnhds : j ⁻¹' (K.toIntermediateField.fixingSubgroup :
+      Set (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ∈ 𝓝 (1 : Γ) :=
+    hj.preimage_mem_nhds (by simpa only [map_one] using h₁)
+  exact Filter.mem_of_superset hnhds fun g hg o ↦
+    (K.toIntermediateField.mem_fixingSubgroup_iff (j g)).mp hg _ ((hK o).mp o.property).2
 
 /-- Elements of a coefficient ring have norm at most `1`. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod
+public import TauCeti.NumberTheory.Padics.Complex.CharacterPeriod.Basic
 public import TauCeti.NumberTheory.Padics.Complex.FontaineTheta
 
 /-!
@@ -17,7 +17,15 @@ fixing the coefficient ring, the tensor Galois action on the Witt-vector factor 
 theta with the usual Galois action on the p-adic complex numbers.
 
 This provides the period existence direction of the local character criterion near the
-identity, using the existing construction of unramified Witt-vector periods.
+identity, using the existing construction of unramified Witt-vector periods in
+`TauCeti.NumberTheory.Padics.Complex.CharacterPeriod.Basic`.
+
+## References
+
+* B. Conrad, *Lifting global representations with local properties* (preprint, 2011), Appendix B.
+* J.-P. Serre, *Abelian `ℓ`-adic representations and elliptic curves* (1968), III, Appendix.
+* O. Brinon and B. Conrad, *CMI Summer School notes on p-adic Hodge theory*, Theorem 2.2.7
+  and §14.
 -/
 
 public section
@@ -44,25 +52,10 @@ theorem fontaineThetaTensor_mapTensor_eq_smul_of_fixed_coeffRing
     rw [fontaineThetaTensor_mapTensor_tmul, fontaineThetaTensor_tmul,
       PadicComplex.algEquiv_smul_mul]
     congr 1
-    change ((o : PadicAlgCl p) : ℂ_[p]) = s • ((o : PadicAlgCl p) : ℂ_[p])
-    rw [UniformSpace.Completion.algEquiv_smul_coe, hs o]
+    rw [UniformSpace.Completion.algebraMap_def, Algebra.algebraMap_self_apply,
+      UniformSpace.Completion.algEquiv_smul_coe, hs o]
   | add x y hx hy =>
     simp only [map_add, PadicComplex.algEquiv_smul_add, hx, hy]
-
-/-- Every coefficient ring is fixed by the image of an open neighborhood of the identity
-under a continuous Galois homomorphism. -/
-theorem eventually_fixed_coeffRing
-    {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} (hj : Continuous j)
-    (O : PadicAlgCl.CoeffRing p) : ∀ᶠ g : Γ in 𝓝 1, ∀ o : O.val, j g (o : PadicAlgCl p) = o := by
-  obtain ⟨K, hK⟩ := O.exists_mem_iff
-  have h₁ := (IntermediateField.fixingSubgroup_isOpen K.toIntermediateField).mem_nhds
-    K.toIntermediateField.fixingSubgroup.one_mem
-  have hnhds : j ⁻¹' (K.toIntermediateField.fixingSubgroup :
-      Set (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ∈ 𝓝 (1 : Γ) :=
-    hj.continuousAt.preimage_mem_nhds (by simpa only [map_one] using h₁)
-  exact Filter.mem_of_superset hnhds fun g hg o ↦
-    (K.toIntermediateField.mem_fixingSubgroup_iff (j g)).mp hg _ ((hK o).mp o.property).2
 
 /-- A continuous character trivial on inertia near the identity has a nonzero period in
 the p-adic complex numbers, transforming by the inverse character near the identity. -/
@@ -79,7 +72,7 @@ theorem exists_nonzero_period_of_character
   obtain ⟨O, z, hz, -, hrel⟩ := exists_period_of_character hj hν hν_inertia
   let y := fontaineThetaTensor O z
   refine ⟨y, (hz.map (fontaineThetaTensor O)).ne_zero, ?_⟩
-  refine ((eventually_fixed_coeffRing hj.continuous O).and hrel).mono ?_
+  refine ((O.eventually_fixed hj.continuous.continuousAt).and hrel).mono ?_
   rintro g ⟨hfix, o, ho, ho'⟩
   calc
     j g • y = fontaineThetaTensor O
@@ -87,7 +80,6 @@ theorem exists_nonzero_period_of_character
       (fontaineThetaTensor_mapTensor_eq_smul_of_fixed_coeffRing O (j g) hfix z).symm
     _ = _ := by
       rw [ho, map_mul, fontaineThetaTensor_one_tmul, ho']
-
 
 /-- A continuous character with finite image on inertia has a nonzero period in the p-adic
 complex numbers near the identity. -/
