@@ -287,6 +287,20 @@ theorem eLorentzNorm_eNorm_rpow {ε' : Type*} [TopologicalSpace ε'] [Continuous
   exact (eLpNorm_congr_ae hae).trans <|
     eLpNorm_eNorm_rpow g (μ.measurable_rpow_mul_decreasingRearrangement _ _).aestronglyMeasurable hr
 
+/-- At secondary exponent `1` the Lorentz gauge is a weighted integral of the decreasing
+rearrangement: `‖f‖_{p, 1} = ∫_{(0, ∞)} t ^ (1 / p - 1) f*(t) dt` for `p ≠ 0` and `μ`-a.e.
+strongly measurable `f`. -/
+theorem eLorentzNorm_one_eq_lintegral_decreasingRearrangement (hf : AEStronglyMeasurable f μ)
+    (hp : p ≠ 0) :
+    eLorentzNorm f p 1 μ = ∫⁻ t in Ioi 0,
+      ENNReal.ofReal (t ^ ((p⁻¹).toReal - 1)) * μ.decreasingRearrangement (‖f ·‖ₑ) t := by
+  have hm := μ.measurable_rpow_mul_decreasingRearrangement (‖f ·‖ₑ) (p⁻¹).toReal
+  rw [eLorentzNorm_eq_eLpNorm hf hp, eLpNorm_one_eq_lintegral_eNorm hm.aestronglyMeasurable,
+    multHaar_def, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hm.eNorm]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [Pi.mul_apply, eNorm_eq_self, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ht.le),
+    Real.rpow_sub_one ht.ne', div_eq_inv_mul]
+
 /-! ### Weak `L^p` (`q = ∞`) and Chebyshev's inequality -/
 
 /-- For `p ≠ 0` and an a.e. strongly measurable `f`, `‖f‖_{p, ∞}` is the pointwise supremum of
@@ -1063,22 +1077,11 @@ theorem eLorentzNorm_rpow_neg_inv_Ioi {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : 
   have hr : 0 < r := ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hptop) (ENNReal.inv_ne_top.2 hp0)
   have hf : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (-r)) (volume.restrict (Ioi 0)) :=
     (measurable_id.pow_const (-r)).aestronglyMeasurable
-  have hae : (fun t : ℝ ↦ ‖t ^ (-r)‖ₑ) =ᵐ[volume.restrict (Ioi 0)]
-      fun t : ℝ ↦ ENNReal.ofReal (t ^ (-r)) :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun t (ht : 0 < t) ↦
-      Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _)
-  have hanti : AntitoneOn (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-r))) (Ioi 0) :=
-    fun t₁ (ht₁ : 0 < t₁) _ _ hle ↦
-      ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos ht₁ hle (neg_nonpos.2 hr.le))
-  have hcont : ∀ t > 0, ContinuousWithinAt (fun s : ℝ ↦ ENNReal.ofReal (s ^ (-r))) (Ici t) t :=
-    fun t ht ↦ (ENNReal.continuous_ofReal.continuousAt.comp
-      (Real.continuousAt_rpow_const t (-r) (Or.inl ht.ne'))).continuousWithinAt
   rw [eLorentzNorm_top_eq_iSup_Ioi hf hp0]
   have hterm (s : ℝ) (hs : 0 < s) :
       ENNReal.ofReal (s ^ r) *
         (volume.restrict (Ioi 0)).decreasingRearrangement (fun t : ℝ ↦ ‖t ^ (-r)‖ₑ) s = 1 := by
-    rw [Measure.decreasingRearrangement_congr_ae _ hae,
-      Measure.decreasingRearrangement_eq_of_antitoneOn hanti hcont hs,
+    rw [Measure.decreasingRearrangement_eNorm_rpow_Ioi (neg_nonpos.mpr hr.le) hs,
       ← ENNReal.ofReal_mul (Real.rpow_nonneg hs.le r), ← Real.rpow_add hs, add_neg_cancel,
       Real.rpow_zero, ENNReal.ofReal_one]
   exact le_antisymm (iSup₂_le fun s hs ↦ (hterm s hs).le)
