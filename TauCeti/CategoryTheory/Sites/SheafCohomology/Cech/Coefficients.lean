@@ -17,9 +17,10 @@ import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 Let `F : A ⥤ B` be an additive functor between preadditive categories with products, and let
 `U : ι → C` be a family in a category with finite products. The degree `n` term of the Čech
-complex `Č(U, P)` of a presheaf `P : Cᵒᵖ ⥤ A` is a product indexed by `Fin (n + 1) → ι`. If `F`
-preserves these products, then applying `F` termwise to `Č(U, P)` gives the Čech complex
-`Č(U, P ⋙ F)`, naturally in `P` (`TauCeti.CategoryTheory.cechComplexFunctorMapIso`).
+complex `Č(U, P)` of a presheaf `P : Cᵒᵖ ⥤ A` is a product indexed by `Fin (n + 1) → ι`.
+The product comparisons give a natural map from applying `F` termwise to `Č(U, P)` to the
+Čech complex `Č(U, P ⋙ F)` (`TauCeti.CategoryTheory.cechComplexFunctorMap`). This is an
+isomorphism if `F` preserves these products (`TauCeti.CategoryTheory.cechComplexFunctorMapIso`).
 
 Typical uses are the forgetful functor from modules over a ring to abelian groups, which preserves
 all products, and an additive functor such as extension of scalars, which preserves finite products,
@@ -38,6 +39,7 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 
 ## Main definitions
 
+* `TauCeti.CategoryTheory.cechComplexFunctorMap`: the natural coefficient comparison.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapIso`: the natural isomorphism between `F` applied
   to the Čech complex of `P` and the Čech complex of `P ⋙ F`.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapHomologyIso`: the isomorphism between `F` applied
@@ -45,7 +47,7 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.cechComplexFunctorMapIso_hom_app_f_π`: its factors are the images
+* `TauCeti.CategoryTheory.cechComplexFunctorMap_app_f_π`: its factors are the images
   under `F` of the projections of the products.
 * `TauCeti.CategoryTheory.map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso`:
   it carries the image of the ordinary Čech augmentation to the augmentation for `P ⋙ F`.
@@ -74,81 +76,103 @@ variable {C : Type u} [Category.{v} C] [HasFiniteProducts C]
   {A : Type u'} [Category.{v'} A] [Preadditive A] [HasProducts.{w} A]
   {B : Type u''} [Category.{v''} B] [Preadditive B] [HasProducts.{w} B]
   {ι : Type w} (U : ι → C) (F : A ⥤ B)
-  [∀ n : ℕ, PreservesLimitsOfShape (Discrete (Fin (n + 1) → ι)) F]
 
-/-- The degree `n` component of `cechComplexFunctorMapIso`: `F` preserves the product indexed by
-`Fin (n + 1) → ι` which is the degree `n` term of the Čech complex. -/
-private def cechComplexFunctorMapXIso (P : Cᵒᵖ ⥤ A) (n : ℕ) :
-    F.obj (((cechComplexFunctor U).obj P).X n) ≅ ((cechComplexFunctor U).obj (P ⋙ F)).X n :=
-  F.mapIso (cechXIso U P n) ≪≫
-    PreservesProduct.iso F (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) ≪≫
-    (cechXIso U (P ⋙ F) n).symm
+/-- The comparison on the product in degree `n`. -/
+private def cechComplexFunctorMapX (P : Cᵒᵖ ⥤ A) (n : ℕ) :
+    F.obj (((cechComplexFunctor U).obj P).X n) ⟶ ((cechComplexFunctor U).obj (P ⋙ F)).X n :=
+  F.map (cechXIso U P n).hom ≫
+    piComparison F (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) ≫
+    (cechXIso U (P ⋙ F) n).inv
 
-/-- The factors of `cechComplexFunctorMapXIso` are the images of the projections. -/
+/-- The factors of the coefficient comparison are the images of the projections. -/
 @[reassoc]
-private lemma cechComplexFunctorMapXIso_hom_π (P : Cᵒᵖ ⥤ A) (n : ℕ) (a : Fin (n + 1) → ι) :
-    (cechComplexFunctorMapXIso U F P n).hom ≫ (cechXIso U (P ⋙ F) n).hom ≫ Pi.π _ a =
+private lemma cechComplexFunctorMapX_π (P : Cᵒᵖ ⥤ A) (n : ℕ) (a : Fin (n + 1) → ι) :
+    cechComplexFunctorMapX U F P n ≫ (cechXIso U (P ⋙ F) n).hom ≫ Pi.π _ a =
       F.map ((cechXIso U P n).hom ≫ Pi.π _ a) := by
-  simp [cechComplexFunctorMapXIso]
+  simp [cechComplexFunctorMapX, piComparison_comp_π]
 
-/-- The components `cechComplexFunctorMapXIso` are natural in the presheaf. -/
-private lemma cechComplexFunctorMapXIso_hom_naturality {P Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) :
-    F.map (((cechComplexFunctor U).map α).f n) ≫ (cechComplexFunctorMapXIso U F Q n).hom =
-      (cechComplexFunctorMapXIso U F P n).hom ≫
+/-- The components are natural in the presheaf. -/
+private lemma cechComplexFunctorMapX_naturality {P Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) :
+    F.map (((cechComplexFunctor U).map α).f n) ≫ cechComplexFunctorMapX U F Q n =
+      cechComplexFunctorMapX U F P n ≫
         ((cechComplexFunctor U).map (Functor.whiskerRight α F)).f n := by
   rw [← cancel_mono (cechXIso U (Q ⋙ F) n).hom]
   refine Pi.hom_ext _ _ fun a ↦ ?_
   simp only [Category.assoc]
-  rw [cechComplexFunctorMapXIso_hom_π, ← F.map_comp, cechComplexFunctor_map_f_comp_cechXIso_hom_π,
+  rw [cechComplexFunctorMapX_π, ← F.map_comp, cechComplexFunctor_map_f_comp_cechXIso_hom_π,
     cechComplexFunctor_map_f_comp_cechXIso_hom_π]
   dsimp only [Functor.comp_obj, Functor.whiskerRight_app]
-  rw [cechComplexFunctorMapXIso_hom_π_assoc]
+  rw [cechComplexFunctorMapX_π_assoc]
   simp only [Functor.map_comp, Category.assoc]
 
 variable [F.Additive]
 
-/-- The components `cechComplexFunctorMapXIso` commute with the differentials. -/
-private lemma cechComplexFunctorMapXIso_hom_comp_d (P : Cᵒᵖ ⥤ A) (n : ℕ) :
-    (cechComplexFunctorMapXIso U F P n).hom ≫ ((cechComplexFunctor U).obj (P ⋙ F)).d n (n + 1) =
+/-- The components commute with the differentials. -/
+private lemma cechComplexFunctorMapX_comp_d (P : Cᵒᵖ ⥤ A) (n : ℕ) :
+    cechComplexFunctorMapX U F P n ≫ ((cechComplexFunctor U).obj (P ⋙ F)).d n (n + 1) =
       F.map (((cechComplexFunctor U).obj P).d n (n + 1)) ≫
-        (cechComplexFunctorMapXIso U F P (n + 1)).hom := by
+        cechComplexFunctorMapX U F P (n + 1) := by
   rw [← cancel_mono (cechXIso U (P ⋙ F) (n + 1)).hom]
   refine Pi.hom_ext _ _ fun k ↦ ?_
   simp only [Category.assoc]
-  rw [cechComplexFunctor_obj_d_comp_cechXIso_hom_π, cechComplexFunctorMapXIso_hom_π,
+  rw [cechComplexFunctor_obj_d_comp_cechXIso_hom_π, cechComplexFunctorMapX_π,
     ← F.map_comp, cechComplexFunctor_obj_d_comp_cechXIso_hom_π, F.map_sum, Preadditive.comp_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [Preadditive.comp_zsmul, F.map_zsmul]
   dsimp only [Functor.comp_obj, Functor.comp_map]
-  rw [cechComplexFunctorMapXIso_hom_π_assoc]
+  rw [cechComplexFunctorMapX_π_assoc]
   simp only [Functor.map_comp, Category.assoc]
+
+/-- Applying an additive functor termwise to a Čech complex maps to the Čech complex of the
+mapped presheaf. Each component is the comparison for the corresponding product. -/
+def cechComplexFunctorMap :
+    cechComplexFunctor U ⋙ F.mapHomologicalComplex (ComplexShape.up ℕ) ⟶
+      (Functor.whiskeringRight Cᵒᵖ A B).obj F ⋙ cechComplexFunctor U where
+  app P :=
+    { f := cechComplexFunctorMapX U F P
+      comm' := fun n _ h ↦ by
+        obtain rfl : n + 1 = _ := h
+        exact cechComplexFunctorMapX_comp_d U F P n }
+  naturality _ _ α := by
+    ext n : 2
+    exact cechComplexFunctorMapX_naturality U F α n
+
+/-- The projection of the coefficient comparison is the mapped original projection. -/
+@[reassoc]
+theorem cechComplexFunctorMap_app_f_π (P : Cᵒᵖ ⥤ A) (n : ℕ) (a : Fin (n + 1) → ι) :
+    ((cechComplexFunctorMap U F).app P).f n ≫ Pi.π _ a =
+      F.map (Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a) :=
+  (_ ≫= (cechXIso_hom_π U (P ⋙ F) n a).symm).trans <|
+    (cechComplexFunctorMapX_π U F P n a).trans
+      (congrArg F.map (cechXIso_hom_π U P n a))
+
+variable [∀ n : ℕ, PreservesLimitsOfShape (Discrete (Fin (n + 1) → ι)) F]
+
+/-- The coefficient comparison is invertible when the functor preserves the chart products. -/
+theorem isIso_cechComplexFunctorMap_app (P : Cᵒᵖ ⥤ A) :
+    IsIso ((cechComplexFunctorMap U F).app P) := by
+  have (n : ℕ) : IsIso (((cechComplexFunctorMap U F).app P).f n) := by
+    dsimp only [cechComplexFunctorMap, cechComplexFunctorMapX]
+    infer_instance
+  exact HomologicalComplex.Hom.isIso_of_components _
 
 /-- **Čech complexes under a change of coefficients.** For an additive functor `F : A ⥤ B`
 preserving the products indexed by `Fin (n + 1) → ι` for every `n`, applying `F` to the Čech
 complex of a presheaf `P` for the family `U` gives the Čech complex of `P ⋙ F`, naturally in `P`.
 Its factors are the images under `F` of the projections of the products
-(`cechComplexFunctorMapIso_hom_app_f_π`). -/
+(`cechComplexFunctorMap_app_f_π`). -/
 def cechComplexFunctorMapIso :
     cechComplexFunctor U ⋙ F.mapHomologicalComplex (ComplexShape.up ℕ) ≅
       (Functor.whiskeringRight Cᵒᵖ A B).obj F ⋙ cechComplexFunctor U :=
-  NatIso.ofComponents
-    (fun P ↦ HomologicalComplex.Hom.isoOfComponents (cechComplexFunctorMapXIso U F P)
-      fun n _ h ↦ by
-        obtain rfl : n + 1 = _ := h
-        exact cechComplexFunctorMapXIso_hom_comp_d U F P n)
-    fun α ↦ by
-      ext n : 2
-      exact cechComplexFunctorMapXIso_hom_naturality U F α n
+  letI (P : Cᵒᵖ ⥤ A) := isIso_cechComplexFunctorMap_app U F P
+  letI := NatIso.isIso_of_isIso_app (cechComplexFunctorMap U F)
+  asIso (cechComplexFunctorMap U F)
 
-/-- The factor indexed by `a` of the degree `n` component of `cechComplexFunctorMapIso` is the
-image under `F` of the projection onto the factor indexed by `a`. -/
-@[reassoc]
-theorem cechComplexFunctorMapIso_hom_app_f_π (P : Cᵒᵖ ⥤ A) (n : ℕ) (a : Fin (n + 1) → ι) :
-    ((cechComplexFunctorMapIso U F).hom.app P).f n ≫ Pi.π _ a =
-      F.map (Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a) :=
-  (_ ≫= (cechXIso_hom_π U (P ⋙ F) n a).symm).trans <|
-    (cechComplexFunctorMapXIso_hom_π U F P n a).trans
-      (congrArg F.map (cechXIso_hom_π U P n a))
+/-- The forward map of the coefficient isomorphism is the termwise coefficient comparison. -/
+@[simp]
+theorem cechComplexFunctorMapIso_hom :
+    (cechComplexFunctorMapIso U F).hom = cechComplexFunctorMap U F := by
+  simp only [cechComplexFunctorMapIso, asIso_hom]
 
 /-- Applying the coefficient functor to the degree-zero Čech augmentation and then the
 coefficient comparison is the degree-zero augmentation for the mapped presheaf. This equation
@@ -161,7 +185,8 @@ theorem map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso
         ((cechComplexFunctorMapIso U F).hom.app P).f 0 =
       (cechAugmentation U hT (P ⋙ F)).f 0 := by
   refine Pi.hom_ext _ _ fun a ↦ ?_
-  have h₁ := cechComplexFunctorMapIso_hom_app_f_π U F P 0 a
+  rw [cechComplexFunctorMapIso_hom]
+  have h₁ := cechComplexFunctorMap_app_f_π U F P 0 a
   have h₂ := congrArg F.map (cechAugmentation_f_zero_comp_π U hT P a)
   have h₃ := cechAugmentation_f_zero_comp_π U hT (P ⋙ F) a
   exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <|
@@ -180,10 +205,11 @@ theorem cechComplexFunctorMapIso_hom_app_comp_cechComplexMap {κ : Type w} {V : 
       (cechComplexFunctorMapIso V F).hom.app P ≫ cechComplexMap (P ⋙ F) φ := by
   ext n : 1
   refine Pi.hom_ext _ _ fun a ↦ ?_
-  simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f]
-  have h₁ := cechComplexFunctorMapIso_hom_app_f_π U F P n a
+  simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
+    cechComplexFunctorMapIso_hom]
+  have h₁ := cechComplexFunctorMap_app_f_π U F P n a
   have h₂ := cechComplexMap_f_π (P ⋙ F) φ n a
-  have h₃ := cechComplexFunctorMapIso_hom_app_f_π V F P n (φ.f ∘ a)
+  have h₃ := cechComplexFunctorMap_app_f_π V F P n (φ.f ∘ a)
   have h₄ := (F.map_comp _ _).symm.trans
     ((congrArg F.map (cechComplexMap_f_π P φ n a)).trans (F.map_comp _ _))
   -- the factors of the Čech terms are only defeq to the products they are projected from, so the

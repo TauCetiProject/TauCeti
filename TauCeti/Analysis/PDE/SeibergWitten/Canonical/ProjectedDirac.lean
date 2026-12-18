@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
+import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
@@ -56,8 +57,11 @@ statements on the fibres of the canonical `Spinᶜ` structure are in
 
 **The Dirac equation.** If `∑ᵢ c(bᵢ) (L(bᵢ) u₀ + wᵢ) = 0`, then
 `2 ‖∂bar L‖ ‖u₀‖ = ‖∑ᵢ c(bᵢ) wᵢ‖`
-(`TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`). For the
-Dirac equation of `ψ = α u₀ + β` in a unitary frame `(e₀, e₁, e₂, e₃)`, `J e₀ = e₁` and
+(`TauCeti.SeibergWitten.two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero`).
+Cauchy–Schwarz gives `‖∂bar L‖ ‖u₀‖ ≤ √(∑ᵢ ‖wᵢ‖²)` in any orthonormal basis
+(`TauCeti.SeibergWitten.norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`).
+
+For the Dirac equation of `ψ = α u₀ + β` in a unitary frame `(e₀, e₁, e₂, e₃)`, `J e₀ = e₁` and
 `J e₂ = e₃`, one has `wₖ = α ∇_{eₖ} u₀ + ∇_{eₖ} β`, where `∇_{eₖ} u₀` is the derivative of `u₀` for
 the canonical connection, normalized as in `TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac`.
 There `‖D_{A₀} u₀‖ = ‖dω‖ ‖u₀‖ / 2`, so for a unit spinor `u₀`
@@ -157,6 +161,25 @@ theorem two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero
     eq_neg_of_add_eq_zero_left hdirac, norm_neg]
 
 include hQ hJ in
+/-- **The projected Dirac bound in any orthonormal basis.** If `P_α ψ = ψ` and
+`∑ᵢ c(bᵢ) (L(bᵢ) ψ + wᵢ) = 0`, the complex-antilinear part `D` of `L` satisfies
+`‖D‖ ‖ψ‖ ≤ √(∑ᵢ ‖wᵢ‖²)`. For a constant canonical spinor `ψ`, one can take `L = ∇_a α` and
+`wᵢ = ∇_{bᵢ} β` directly, without differentiating the canonical projection. -/
+theorem norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {ψ : positiveHalfSpinors o ρ}
+    (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ) (L : V →L[ℝ] ℂ)
+    (hD : ∀ v, D v = (L v + Complex.I * L (J v)) / 2) {w : κ → W}
+    (hdirac : ∑ i, ρ (ι Q (b i)) (L (b i) • (ψ : W) + w i) = 0) :
+    ‖D‖ * ‖ψ‖ ≤ √(∑ i, ‖w i‖ ^ 2) := by
+  obtain ⟨g, p, hre, him⟩ := b.exists_inner_eq_re_and_inner_eq_im L
+  have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ b hre him
+    hρ hψ hD hdirac
+  have hcard : Fintype.card κ = 4 := (finrank_eq_card_basis b.toBasis).symm.trans Fact.out
+  have h := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ b w)
+  norm_num [hcard, Submodule.norm_coe, mul_assoc] at h
+  exact h
+
+include hQ hJ in
 /-- If `P_α ψ = ψ` and `v` is dual to the real part of `2 ∂bar L`, then the Dirac symbol
 `∑ᵢ L(bᵢ) c(bᵢ) ψ` is `c(v) ψ` in every orthonormal basis. -/
 theorem sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re {ψ : positiveHalfSpinors o ρ}
@@ -214,12 +237,11 @@ theorem norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero
   have hA₀ : ‖∑ k, ρ (ι Q (e k)) (u (e k))‖ = √S / 2 := by
     rw [← Real.sqrt_sq (norm_nonneg _), norm_sum_ι_apply_sq_of_cliffordProjection_apply_eq_zero
       hQ h₀ h₂ hρ hu₀ hθ hu hL, hu₀₁, one_pow, mul_one,
-      Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4), show (4 : ℝ) = 2 ^ 2 by norm_num,
-      Real.sqrt_sq two_pos.le]
+      Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4)]
+    norm_num [S]
   -- Each `c(eₖ)` is an isometry, and Cauchy–Schwarz bounds `∑ₖ ‖yₖ‖` by `2 |∇β|`.
   have hy := norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e y
-  rw [Fintype.card_fin, Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
-    Real.sqrt_sq two_pos.le] at hy
+  norm_num at hy
   have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hg₁ hp hρ
     hu₀ hD hdirac
   simp only [map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hu₀₁, mul_one] at heq
