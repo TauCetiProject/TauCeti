@@ -402,7 +402,7 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
       stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
-  simpa only [next, BlowupTower.toBase_snoc] using!
+  simpa only [next_tower, BlowupTower.toBase_snoc, center, next_lift, nextLift] using!
     stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
@@ -415,7 +415,7 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
           b / t ∈ stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
-  simpa only [next, BlowupTower.toBase_snoc] using!
+  simpa only [next_tower, BlowupTower.toBase_snoc, center, next_lift, nextLift] using!
     (exists_next_lift hV S).choose_spec.2.2
 
 end ZariskiStage
@@ -533,9 +533,7 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
   obtain ⟨U, hU, hηU, -⟩ := exists_isAffineOpen_mem_and_subset (x := f η) (U := ⊤) trivial
   obtain ⟨W, hW, hηW, hWU⟩ := exists_isAffineOpen_mem_and_subset (x := η) (U := f ⁻¹ᵁ U) hηU
   have : Nonempty W := ⟨⟨η, hηW⟩⟩
-  let ιW : Γ(Y, W) →+* X.functionField :=
-    f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
-  have hB_le_fun (r : Γ(Y, W)) : ιW r ∈ V :=
+  have hB_le_fun (r : Γ(Y, W)) : f.sectionToBaseFunctionField W r ∈ V :=
     (f.coe_stalkEquivDivisorialValuationSubring_germ hηW r) ▸ Subtype.property _
   have hle0 : stalkSubringOver (𝟙 X) (f η) ≤ stalkSubringOver
       (zariskiStage X V hV l₀ hl₀ 0).tower.toBase

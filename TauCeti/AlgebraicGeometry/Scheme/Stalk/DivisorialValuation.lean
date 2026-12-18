@@ -129,9 +129,10 @@ theorem coe_stalkEquivDivisorialValuationSubring_germ {η : Y}
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] {W : Y.Opens} (hηW : η ∈ W) (r : Γ(Y, W)) :
     have : Nonempty W := ⟨⟨η, hηW⟩⟩
     (f.stalkEquivDivisorialValuationSubring η (Y.presheaf.germ W η hηW r) : X.functionField) =
-      (f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom) r := by
+      f.sectionToBaseFunctionField W r := by
   intro
-  simp [coe_stalkEquivDivisorialValuationSubring, Y.algebraMap_germ_eq_germToFunctionField hηW]
+  rw [coe_stalkEquivDivisorialValuationSubring, ← stalkToBaseFunctionField_apply,
+    stalkToBaseFunctionField_germ]
 
 /-- The divisorial valuation ring is a localization of any affine chart around its center. -/
 theorem exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring {η : Y}
@@ -139,16 +140,15 @@ theorem exists_div_mem_range_of_isAffineOpen_divisorialValuationSubring {η : Y}
     (hηW : η ∈ W) :
     let V := divisorialValuationSubring f η
     have : Nonempty W := ⟨⟨η, hηW⟩⟩
-    let ιW : Γ(Y, W) →+* X.functionField :=
-      f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
-    ∀ x ∈ V, ∃ b ∈ ιW.range, ∃ t : V, (t : X.functionField) ∈ ιW.range ∧ IsUnit t ∧ x = b / t := by
-  intro V _ ιW x hx
+    ∀ x ∈ V, ∃ b ∈ (f.sectionToBaseFunctionField W).range, ∃ t : V,
+      (t : X.functionField) ∈ (f.sectionToBaseFunctionField W).range ∧ IsUnit t ∧ x = b / t := by
+  intro V _ x hx
   obtain ⟨a, ha⟩ := (stalkEquivDivisorialValuationSubring f η).surjective ⟨x, hx⟩
   obtain ⟨num, den, _, hden_u, hnum⟩ := hW.exists_mul_germ_eq_germ hηW a
   let t : V := stalkEquivDivisorialValuationSubring f η (Y.presheaf.germ W η hηW den)
-  have ht_eq : (t : X.functionField) = ιW den :=
+  have ht_eq : (t : X.functionField) = f.sectionToBaseFunctionField W den :=
     f.coe_stalkEquivDivisorialValuationSubring_germ hηW den
-  refine ⟨ιW num, ⟨num, rfl⟩, t, ⟨den, ht_eq.symm⟩,
+  refine ⟨f.sectionToBaseFunctionField W num, ⟨num, rfl⟩, t, ⟨den, ht_eq.symm⟩,
     hden_u.map (stalkEquivDivisorialValuationSubring f η).toRingHom, ?_⟩
   have hn := congrArg (stalkEquivDivisorialValuationSubring f η) hnum
   rw [map_mul, ha] at hn

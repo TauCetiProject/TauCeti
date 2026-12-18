@@ -170,6 +170,23 @@ section FiniteType
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
 
+/-- Transport sections on a nonempty open to the base function field. -/
+noncomputable def sectionToBaseFunctionField (W : Y.Opens) [Nonempty W] :
+    Γ(Y, W) →+* X.functionField :=
+  f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
+
+theorem sectionToBaseFunctionField_apply (W : Y.Opens) [Nonempty W] (r : Γ(Y, W)) :
+    f.sectionToBaseFunctionField W r = f.functionFieldEquiv.symm (Y.germToFunctionField W r) :=
+  rfl
+
+@[simp]
+theorem stalkToBaseFunctionField_germ {η : Y} {W : Y.Opens} [Nonempty W]
+    (hηW : η ∈ W) (r : Γ(Y, W)) :
+    f.stalkToBaseFunctionField η (Y.presheaf.germ W η hηW r) =
+      f.sectionToBaseFunctionField W r := by
+  rw [stalkToBaseFunctionField_apply, Y.algebraMap_germ_eq_germToFunctionField hηW,
+    sectionToBaseFunctionField_apply, functionFieldEquiv_symm_apply]
+
 /-- Images of an affine chart over an affine open are generated over the base stalk
 by finitely many elements of the chart image. -/
 theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
@@ -177,13 +194,12 @@ theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
     (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) :
     have : Nonempty U := ⟨⟨f η, hηU⟩⟩
     have : Nonempty W := ⟨⟨η, hηW⟩⟩
-    let ιW : Γ(Y, W) →+* X.functionField :=
-      f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
-    ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ Set.range ιW ∧
-      ιW.range ≤ Subring.closure
+    ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ Set.range (f.sectionToBaseFunctionField W) ∧
+      (f.sectionToBaseFunctionField W).range ≤ Subring.closure
         ((stalkSubringOver (𝟙 X) (f η) : Set X.functionField) ∪ (s' : Set X.functionField)) := by
   classical
-  intro _ _ ιW
+  intro _ _
+  let ιW := f.sectionToBaseFunctionField W
   let _ := (f.appLE U W hWU).hom.toAlgebra
   obtain ⟨s, hs⟩ := (f.finiteType_appLE hU hW hWU).out
   refine ⟨s.image ιW, fun x hx ↦ ?_, ?_⟩
@@ -196,7 +212,7 @@ theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
         rw [reassoc_of% (f.appLE_germToFunctionField U W hWU)]
         simp
       have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
-        simpa [ιW, RingHom.algebraMap_toAlgebra] using
+        simpa [ιW, sectionToBaseFunctionField, RingHom.algebraMap_toAlgebra] using
           congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r) hcomp
       simp [h1, X.algebraMap_germ_eq_germToFunctionField hηU]
     rintro _ ⟨y, rfl⟩
