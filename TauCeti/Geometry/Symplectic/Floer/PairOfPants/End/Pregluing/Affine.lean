@@ -181,7 +181,7 @@ theorem preglueAffineEnd_of_le (ha : a ≠ 0)
 
 /-- Away from the moved centre `c + a e_q` of the end `q`, the inverse `w ↦ (w - c) / a` of the
 affine map avoids the centre `e_q`. -/
-private theorem equivRealProdCLM_symm_realChart_sub_div_ne (ha : a ≠ 0)
+theorem equivRealProdCLM_symm_realChart_sub_div_ne (ha : a ≠ 0)
     (hz : Complex.equivRealProdCLM.symm z ≠ c + a * q.endCenter) :
     Complex.equivRealProdCLM.symm (realChart (fun w ↦ (w - c) / a) z) ≠ q.endCenter := by
   rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
