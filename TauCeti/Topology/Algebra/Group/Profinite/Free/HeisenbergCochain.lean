@@ -130,8 +130,9 @@ omit [Finite X] [DistribMulAction (freeProP p X) (ZMod p)] in
 /-- The product of two Kronecker deltas. -/
 private theorem single_mul_single (i j k l : X) :
     (Pi.single i 1 : X → ZMod p) k * (Pi.single j 1 : X → ZMod p) l =
-      if k = i ∧ l = j then 1 else 0 := by
+      if i = k ∧ j = l then 1 else 0 := by
   rw [Pi.single_apply, Pi.single_apply, ite_zero_mul_ite_zero, one_mul]
+  exact if_congr (and_congr eq_comm eq_comm) rfl rfl
 
 include hh htriv
 
@@ -180,11 +181,11 @@ theorem apply_eq_repr_degreeOneBasis_inr_of_lt (hij : i < j)
   rw [← Module.Basis.coord_apply]
   refine hh.apply_eq_of_forall_degreeOneBasis htriv _ (fun k ↦ ?_) (fun ij ↦ ?_) n
   · rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-      ite_eq_right (Sum.inl_ne_inr), ha, hb, single_mul_single,
-      ite_eq_right fun hk ↦ hij.ne (hk.1.symm.trans hk.2), smul_zero]
+      ite_eq_right (Sum.inr_ne_inl), ha, hb, single_mul_single,
+      ite_eq_right fun hk ↦ hij.ne (hk.1.trans hk.2.symm), smul_zero]
   · obtain ⟨⟨k, l⟩, hkl⟩ := ij
     -- The bracket `[ξ_k, ξ_l]` with `k < l` cannot be `[ξ_j, ξ_i]`, since `i < j`.
-    have hne : ¬ (l = i ∧ k = j) := fun hlk ↦ by
+    have hne : ¬ (i = l ∧ j = k) := fun hlk ↦ by
       obtain ⟨rfl, rfl⟩ := hlk
       exact lt_asymm hij hkl
     rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, ha, ha, hb, hb,
@@ -201,11 +202,11 @@ theorem apply_eq_neg_repr_degreeOneBasis_inr_of_gt (hji : j < i)
   rw [← Module.Basis.coord_apply, ← LinearMap.neg_apply]
   refine hh.apply_eq_of_forall_degreeOneBasis htriv _ (fun k ↦ ?_) (fun ij ↦ ?_) n
   · rw [LinearMap.neg_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_apply, ite_eq_right (Sum.inl_ne_inr), neg_zero, ha, hb, single_mul_single,
-      ite_eq_right fun hk ↦ hji.ne (hk.2.symm.trans hk.1), smul_zero]
+      Finsupp.single_apply, ite_eq_right (Sum.inr_ne_inl), neg_zero, ha, hb, single_mul_single,
+      ite_eq_right fun hk ↦ hji.ne (hk.2.trans hk.1.symm), smul_zero]
   · obtain ⟨⟨k, l⟩, hkl⟩ := ij
     -- The bracket `[ξ_k, ξ_l]` with `k < l` cannot be `[ξ_i, ξ_j]`, since `j < i`.
-    have hne : ¬ (k = i ∧ l = j) := fun hkl' ↦ by
+    have hne : ¬ (i = k ∧ j = l) := fun hkl' ↦ by
       obtain ⟨rfl, rfl⟩ := hkl'
       exact lt_asymm hji hkl
     rw [LinearMap.neg_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
@@ -227,7 +228,7 @@ theorem apply_eq_choose_two_mul_repr_degreeOneBasis_inl
     simp only [and_self, Sum.inl.injEq, nsmul_eq_mul, smul_eq_mul]
   · obtain ⟨⟨k, l⟩, hkl⟩ := ij
     rw [LinearMap.smul_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_apply, ite_eq_right (Sum.inr_ne_inl), smul_zero, ha, ha, hb, hb,
+      Finsupp.single_apply, ite_eq_right (Sum.inl_ne_inr), smul_zero, ha, ha, hb, hb,
       single_mul_single, single_mul_single]
     simp only [and_comm, sub_self]
 

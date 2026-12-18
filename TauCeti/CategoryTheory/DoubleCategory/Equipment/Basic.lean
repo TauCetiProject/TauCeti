@@ -153,6 +153,19 @@ theorem Restriction.ofCompanionLeft_lift {a c d a' b' : D} {f : a ⟶ c} (F : Co
         (hcomp (vcomp (unitCell h) F.unit (Category.comp_id h) hf) θ)
         (Category.id_comp h) (by rw [Category.id_comp, ← hg, Category.comp_id]) := (rfl)
 
+/-- Composing `leftUnitorInv` with `hcomp F.unit (Restriction.ofCompanionLeft F n).cell` gives the
+identity globular cell on `(Restriction.ofCompanionLeft F n).loose`. -/
+theorem Restriction.ofCompanionLeft_leftUnitorInv_vcomp_hcomp_unit_cell {a c d : D} {f : a ⟶ c}
+    (F : Companion f) (n : Loose c d) :
+    vcomp (leftUnitorInv (Restriction.ofCompanionLeft F n).loose)
+        (hcomp F.unit (Restriction.ofCompanionLeft F n).cell)
+        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)) =
+      cellId (Restriction.ofCompanionLeft F n).loose := by
+  have h := (Restriction.ofCompanionLeft F n).lift_self
+  simp only [Restriction.ofCompanionLeft_lift, PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.id_vcomp] at h
+  exact h
+
 /-- The left-companion restriction cell on a loose identity absorbs the right unitor. -/
 theorem Restriction.ofCompanionLeft_looseId_cell {a b : D} {g : a ⟶ b} (G : Companion g) :
     (Restriction.ofCompanionLeft G (looseId b)).cell =
@@ -294,6 +307,19 @@ theorem Restriction.ofConjointRight_lift {a b d a' b' : D} {g : b ⟶ d} (m : Lo
       vcomp (rightUnitorInv p)
         (hcomp θ (vcomp (unitCell k) G.unit hg (Category.comp_id k)))
         (by rw [Category.id_comp, ← hf, Category.comp_id]) (Category.id_comp k) := (rfl)
+
+/-- Composing `rightUnitorInv` with `hcomp (Restriction.ofConjointRight m G).cell G.unit` gives
+the identity globular cell on `(Restriction.ofConjointRight m G).loose`. -/
+theorem Restriction.ofConjointRight_rightUnitorInv_vcomp_hcomp_cell_unit {a b d : D} {g : b ⟶ d}
+    (m : Loose a d) (G : Conjoint g) :
+    vcomp (rightUnitorInv (Restriction.ofConjointRight m G).loose)
+        (hcomp (Restriction.ofConjointRight m G).cell G.unit)
+        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) =
+      cellId (Restriction.ofConjointRight m G).loose := by
+  have h := (Restriction.ofConjointRight m G).lift_self
+  simp only [Restriction.ofConjointRight_lift, PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.id_vcomp] at h
+  exact h
 
 /-- Sliding a globular cell `β : Globular m m'` past the right-conjoint restriction cell
 `(Restriction.ofConjointRight _ G).cell`. -/
@@ -492,6 +518,19 @@ theorem Extension.ofConjointLeft_desc {a b c c' d' : D} {f : a ⟶ c} (F : Conjo
     Quiver.Hom.unop_op, unop_op] at h0
   exact h0
 
+/-- Composing `hcomp F.counit (Extension.ofConjointLeft F m).cell` with `leftUnitor` gives the
+identity globular cell on `(Extension.ofConjointLeft F m).loose`. -/
+theorem Extension.ofConjointLeft_hcomp_counit_cell_vcomp_leftUnitor {a b c : D} {f : a ⟶ c}
+    (F : Conjoint f) (m : Loose a b) :
+    vcomp (hcomp F.counit (Extension.ofConjointLeft F m).cell)
+        (leftUnitor (Extension.ofConjointLeft F m).loose)
+        (Category.comp_id (𝟙 c)) (Category.comp_id (𝟙 b)) =
+      cellId (Extension.ofConjointLeft F m).loose := by
+  have h := (Extension.ofConjointLeft F m).desc_self
+  simp only [Extension.ofConjointLeft_desc, PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.vcomp_id] at h
+  exact h
+
 /-- The left-conjoint extension cell followed by `hcomp F'.counit α` and
 `leftUnitor n` recovers `α` exactly. -/
 theorem Extension.ofConjointLeft_cell_vcomp_hcomp_counit {a b c d : D}
@@ -556,6 +595,19 @@ theorem Extension.ofCompanionRight_desc {a b d c' d' : D} {g : b ⟶ d} (m : Loo
     TightOp.unop_unitCell, Conjoint.tightOpEquivCompanion_symm_unit,
     Quiver.Hom.unop_op, unop_op] at h0
   exact h0
+
+/-- Composing `hcomp (Extension.ofCompanionRight m G).cell G.counit` with `rightUnitor` gives
+the identity globular cell on `(Extension.ofCompanionRight m G).loose`. -/
+theorem Extension.ofCompanionRight_hcomp_cell_counit_vcomp_rightUnitor {a b d : D} {g : b ⟶ d}
+    (m : Loose a b) (G : Companion g) :
+    vcomp (hcomp (Extension.ofCompanionRight m G).cell G.counit)
+        (rightUnitor (Extension.ofCompanionRight m G).loose)
+        (Category.comp_id (𝟙 a)) (Category.comp_id (𝟙 d)) =
+      cellId (Extension.ofCompanionRight m G).loose := by
+  have h := (Extension.ofCompanionRight m G).desc_self
+  simp only [Extension.ofCompanionRight_desc, PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.vcomp_id] at h
+  exact h
 
 /-- The right-companion extension cell followed by `hcomp α G.counit` and
 `rightUnitor n` recovers `α` exactly. -/
@@ -1222,6 +1274,29 @@ theorem restrictIsoExtendConjoint_inv {a c : D} (f : a ⟶ c) :
       Globular.comp (conjointIsoExtend f).inv (conjointIsoRestrict f).hom := by
   unfold restrictIsoExtendConjoint
   rw [GlobularIso.trans_inv (conjointIsoRestrict f).symm (conjointIsoExtend f), CellIso.symm_inv]
+
+/-- Precomposing `restrictCell f₂ n g₂` with the globular `eqToIso` induced by equal tight frames
+`f₁ = f₂` and `g₁ = g₂` gives `restrictCell f₁ n g₁`. -/
+theorem eqToIso_restrict_hom_vcomp_restrictCell {a b c d : D}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} (hf : f₁ = f₂) (hg : g₁ = g₂) (n : Loose c d) :
+    vcomp (GlobularIso.eqToIso (by rw [hf, hg])).hom (IsEquipment.restrictCell f₂ n g₂)
+        (by rw [Iso.refl_hom, Category.id_comp, hf])
+        (by rw [Iso.refl_hom, Category.id_comp, hg]) =
+      IsEquipment.restrictCell f₁ n g₁ := by
+  subst hf hg
+  simp [GlobularIso.eqToIso_rfl]
+
+/-- Postcomposing `extendCell f₁ m g₁` with the globular `eqToIso` induced by equal tight frames
+`f₁ = f₂` and `g₁ = g₂` gives `extendCell f₂ m g₂`. -/
+theorem extendCell_vcomp_eqToIso_extend_hom {a b c d : D}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} (hf : f₁ = f₂) (hg : g₁ = g₂) (m : Loose a b) :
+    vcomp (IsEquipment.extendCell f₁ m g₁)
+        (GlobularIso.eqToIso (by rw [hf, hg])).hom
+        (by rw [Iso.refl_hom, Category.comp_id, hf])
+        (by rw [Iso.refl_hom, Category.comp_id, hg]) =
+      IsEquipment.extendCell f₂ m g₂ := by
+  subst hf hg
+  simp [GlobularIso.eqToIso_rfl]
 
 end IsEquipment
 

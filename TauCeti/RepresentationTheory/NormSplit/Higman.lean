@@ -37,6 +37,8 @@ acts through a quotient `R → k`, satisfies Higman's criterion exactly when it 
 ## Main definitions
 
 * `TauCeti.IsHigmanProjective`: an `R[Δ]`-module satisfies Higman's criterion.
+* `TauCeti.zmodGroupAlgebraModule`: the `ZMod ℓ[Δ]`-module structure on an `R[Δ]`-module that is
+  a `ZMod ℓ`-module, through the action of `Δ` alone (`TauCeti.zmodRepresentation`).
 
 ## Main results
 
@@ -186,5 +188,53 @@ theorem isHigmanProjective_iff_moduleProjective_of_smul_eq {R : Type*} [Semiring
   (isHigmanProjective_iff_of_smul_eq h).trans isHigmanProjective_iff_moduleProjective_of_finite
 
 end FiniteField
+
+section ZModGroupAlgebra
+
+variable (R Δ P : Type*) [Semiring R] [Monoid Δ] [AddCommGroup P] [Module R[Δ] P]
+  (ℓ : ℕ) [Module (ZMod ℓ) P]
+
+/-- The representation of `Δ` over `ZMod ℓ` on an `R[Δ]`-module that is a `ZMod ℓ`-module: `g`
+acts as `MonoidAlgebra.of R Δ g`, which is `ZMod ℓ`-linear. -/
+noncomputable def zmodRepresentation : Representation (ZMod ℓ) Δ P :=
+  (Module.toModuleEnd (ZMod ℓ) (S := R[Δ]) P).toMonoidHom.comp (MonoidAlgebra.of R Δ)
+
+/-- In `TauCeti.zmodRepresentation`, `g` acts as `MonoidAlgebra.of R Δ g`. -/
+@[simp]
+theorem zmodRepresentation_apply (g : Δ) (x : P) :
+    zmodRepresentation R Δ P ℓ g x = MonoidAlgebra.of R Δ g • x := by
+  simp [zmodRepresentation]
+
+/-- The `ZMod ℓ[Δ]`-module structure on an `R[Δ]`-module that is a `ZMod ℓ`-module, through the
+action of `Δ` alone. It is not an instance: it would make a second `Module` structure on `P` over
+the group algebra. -/
+noncomputable abbrev zmodGroupAlgebraModule : Module (ZMod ℓ)[Δ] P :=
+  Module.compHom P (zmodRepresentation R Δ P ℓ).asAlgebraHom.toRingHom
+
+/-- In `TauCeti.zmodGroupAlgebraModule`, an element `a` of `ZMod ℓ[Δ]` acts through the algebra
+map of `TauCeti.zmodRepresentation`. -/
+theorem zmodGroupAlgebraModule_smul_def (a : (ZMod ℓ)[Δ]) (x : P) :
+    letI := zmodGroupAlgebraModule R Δ P ℓ
+    a • x = (zmodRepresentation R Δ P ℓ).asAlgebraHom a x :=
+  -- `Module.compHom` acts through the given ring map; Mathlib states no lemma for it.
+  (rfl)
+
+/-- In `TauCeti.zmodGroupAlgebraModule`, an element of `Δ` acts as in the `R[Δ]`-module
+structure. -/
+theorem zmodGroupAlgebraModule_of_smul (g : Δ) (x : P) :
+    letI := zmodGroupAlgebraModule R Δ P ℓ
+    MonoidAlgebra.of (ZMod ℓ) Δ g • x = MonoidAlgebra.of R Δ g • x := by
+  simp only [zmodGroupAlgebraModule_smul_def, Representation.asAlgebraHom_of,
+    zmodRepresentation_apply]
+
+/-- The scalars of `ZMod ℓ` act on `P` through `TauCeti.zmodGroupAlgebraModule` as through the
+given `ZMod ℓ`-module structure. -/
+theorem isScalarTower_zmodGroupAlgebraModule :
+    letI := zmodGroupAlgebraModule R Δ P ℓ
+    IsScalarTower (ZMod ℓ) (ZMod ℓ)[Δ] P :=
+  letI := zmodGroupAlgebraModule R Δ P ℓ
+  ⟨fun c a x ↦ by simp only [zmodGroupAlgebraModule_smul_def, map_smul, LinearMap.smul_apply]⟩
+
+end ZModGroupAlgebra
 
 end TauCeti

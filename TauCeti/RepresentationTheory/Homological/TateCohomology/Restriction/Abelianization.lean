@@ -142,7 +142,7 @@ isomorphism `Gᵃᵇ ≃ Hᵃᵇ` induced by `e` in degree `-2`. -/
 theorem HNegTwoAddEquivAbelianization_map {H : Type} [Group H] [Fintype H] (e : G ≃* H)
     (x : tateCohomology (Rep.trivial ℤ G ℤ) (-2)) :
     HNegTwoAddEquivAbelianization
-        (map (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)) (-2) x) =
+        (TateCohomology.map _ (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)).toRes (-2) x) =
       e.abelianizationCongr.toAdditive (HNegTwoAddEquivAbelianization x) := by
   have hφ : Representation.IsIntertwiningMap.toRes
       (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)) =
@@ -150,12 +150,12 @@ theorem HNegTwoAddEquivAbelianization_map {H : Type} [Group H] [Fintype H] (e : 
     ext
     simp only [Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
     rfl
-  have hm : map (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)) (-2) =
+  have hm : TateCohomology.map _ (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)).toRes (-2) =
       HNegTwoCor (Rep.trivial ℤ H ℤ) (e : G →* H) := by
     -- The sources agree definitionally, but rewriting cannot unfold the restricted trivial
     -- representation inside `tateCohomologyFunctor`; compose the comparison squares as terms.
     exact (cancel_mono (negSuccIso (Rep.trivial ℤ H ℤ) 1).hom).1 <|
-      (map_comp_negSuccIso_hom (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)) 1).trans
+      (map_comp_negSuccIso_hom (Rep.isIntertwiningMap_trivial ℤ (e : G →* H)).toRes 1).trans
         (by
           rw [hφ]
           simpa only [HNegTwoCor_eq_negSuccCor, Rep.res, Rep.resFunctor, Rep.trivial,

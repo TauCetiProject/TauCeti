@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.BilinearMap
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Weak solutions of finite energy in `D^{1,2}_0(Ω)`
@@ -272,8 +273,7 @@ private theorem mul_norm_mul_norm_le_energyFormD1p0 (hell : UniformlyEllipticOn 
   have hsq : Integrable (fun x => ‖U x‖ ^ 2) (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     hU.integrable_norm_pow two_ne_zero
   have hnorm : ‖u‖ * ‖u‖ = ∫ x in Omega, ‖U x‖ ^ 2 := by
-    rw [← sq, ← real_inner_self_eq_norm_sq, D1p0.inner_def]
-    simp only [real_inner_self_eq_norm_sq, U]
+    rw [← sq, ← Submodule.norm_coe, ← Lp.integral_norm_sq_eq_norm_sq]
   have hint : Integrable (fun x => matrixBilinearForm (a x) (U x) (U x))
       (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     (memLp_top_matrixBilinearForm ha (ae_restrict_of_forall_mem Omega.isOpen.measurableSet

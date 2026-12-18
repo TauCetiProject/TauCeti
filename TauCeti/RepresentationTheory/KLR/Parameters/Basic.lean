@@ -47,7 +47,7 @@ theorem edgeDegree_def (A : SymmetrizableDatum I) (i j : I) :
 theorem natCast_edgeDegree (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j) :
     (edgeDegree A i j : ℤ) = -A.cartan i j := by
   rw [edgeDegree_def]
-  exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.offDiag_nonpos i j h))
+  exact Int.toNat_of_nonneg (neg_nonneg.mpr (A.isGeneralizedCartan.offDiag_nonpos i j h))
 
 /-- For distinct colours, the crossing degree is the symmetrizer times the edge degree. -/
 theorem crossingDegree_eq_symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) {i j : I}
@@ -158,8 +158,9 @@ theorem rename_swap_Q (i j : I) : rename (Equiv.swap (0 : Fin 2) 1) (P.Q i j) = 
     simp
   by_cases hz : A.cartan i j = 0
   · simp [Q_of_cartan_eq_zero P h hz,
-      Q_of_cartan_eq_zero P (Ne.symm h) ((A.zero_comm i j).mp hz), P.t_symm i j h hz]
-  have hz' : A.cartan j i ≠ 0 := fun hj => hz ((A.zero_comm i j).mpr hj)
+      Q_of_cartan_eq_zero P (Ne.symm h) ((A.isGeneralizedCartan.zero_comm i j).mp hz),
+      P.t_symm i j h hz]
+  have hz' : A.cartan j i ≠ 0 := fun hj => hz ((A.isGeneralizedCartan.zero_comm i j).mpr hj)
   rw [Q_of_cartan_ne_zero P h hz, Q_of_cartan_ne_zero P (Ne.symm h) hz']
   simp only [map_add, map_mul, map_pow, rename_C, rename_X, map_sum,
     Equiv.swap_apply_left, Equiv.swap_apply_right]
@@ -201,8 +202,7 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
     simp at he0
     omega
   rw [Q_of_cartan_ne_zero P h hz]
-  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    Ne.symm (hleft _ _), Ne.symm hright]
+  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial, hleft, hright]
 
 /-- Extracting a lower coefficient recovers the recorded parameter without interference
 from the two leading terms. -/
@@ -221,7 +221,7 @@ theorem coeff_Q_lower {i j : I} (h : i ≠ j)
   have hp : (p : ℕ) ≠ edgeDegree A i j := Nat.ne_of_lt p.isLt
   have hq : (q : ℕ) ≠ edgeDegree A j i := Nat.ne_of_lt q.isLt
   simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp.symm, hq.symm]
+    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp, hq]
 
 /-- A parameter polynomial for distinct colours cannot vanish over a nonzero ring. -/
 theorem Q_ne_zero [Nontrivial k] {i j : I} (h : i ≠ j) : P.Q i j ≠ 0 := by

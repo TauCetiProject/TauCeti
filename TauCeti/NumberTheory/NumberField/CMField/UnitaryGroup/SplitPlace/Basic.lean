@@ -42,6 +42,8 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace E ι w hw`: the homomorphism
   `j_w = ι_w ∘ θ : GL_n(E_w) → G_f` for the inverse transpose `θ(h) = (hᵀ)⁻¹`, whose value at `h`
   has component `(hᵀ)⁻¹` at `w`, the conjugate `σ(h)` at `conj w` and `1` elsewhere.
+* `TauCeti.integralAdelicUnitaryGroup.ofSplitPlace E ι w hw`: the restriction of `ι_w`
+  to `GL_n(𝒪_w)`, with codomain the integral adelic unitary group `K₀`.
 
 ## Main results
 
@@ -59,8 +61,14 @@ Hecke eigenforms on unitary groups are read at split places.
   `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_integralAdelicUnitaryGroup_iff`:
   `ι_w(g) ∈ K₀` exactly when `g ∈ GL_n(𝒪_w)`.
+* `TauCeti.integralAdelicUnitaryGroup.integralProj_ofSplitPlace_self`,
+  `TauCeti.integralAdelicUnitaryGroup.integralProj_ofSplitPlace_of_ne`: the integral embedding
+  recovers its input at `w` and has component `1` away from `w` and `conj w`.
+* `TauCeti.integralAdelicUnitaryGroup.ofSplitPlace_injective`: the integral embedding is injective.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
   commute with the image of `ι_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.isLocalRetraction_ofSplitPlace`: `(ι_w, proj_w)` is a local
+  retraction at `{w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_ne`: embeddings at distinct,
   non-conjugate split places commute.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_pair_eq_ofSplitPlace`: cutting `g ∈ G_f` along
@@ -94,8 +102,9 @@ lift `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`
 `New.exists_reduceFamily_eq` in `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of grh-lean; the
 formalization here, through the factorisation `ι_w(g) = y (y*)⁻¹`, is independent of that code.
 
-`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` is adapted
-from `New.isLocalRetraction_ofSplitPlace` in
+`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` and
+`TauCeti.finiteAdelicUnitaryGroup.isLocalRetraction_ofSplitPlace` are adapted from
+`New.isLocalRetraction_ofSplitPlace` in
 `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -223,17 +232,23 @@ theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.co
   obtain ⟨huw, huwc⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
   exact proj_ofSplitPlace_of_ne hw huw huwc g
 
+/-- At a split place `w`, `(ofSplitPlace E ι w hw, proj E ι w)` is a local retraction at `{w}`:
+`ofSplitPlace` lands in elements supported on `{w, w.conjPlace}`, `proj` is a left inverse, and
+`ker (proj E ι w)` consists of elements trivial on `{w, w.conjPlace}`. -/
+theorem isLocalRetraction_ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    IsLocalRetraction (ofSplitPlace E ι w hw) (proj E ι w) {w} := by
+  refine ⟨fun g ↦ ?_, fun g ↦ proj_ofSplitPlace_self hw g, ?_⟩
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ofSplitPlace_mem_supportedOn hw g
+  · rw [Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+    exact ker_proj_eq_supportedOn_compl_pair w
+
 /-- **The image of `ι_w`** is `supportedOn E ι {w, w.conjPlace}`: the subgroup of elements of `G_f`
 whose component at every place other than `w` and `conj w` is `1`. -/
 theorem range_ofSplitPlace_eq_supportedOn :
     (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨proj E ι w x, ?_⟩
-  · rintro _ ⟨g, rfl⟩
-    exact ofSplitPlace_mem_supportedOn hw g
-  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w) ?_ ?_
-    fun _ ↦ proj_ofSplitPlace_self hw _
-  all_goals rw [Set.iUnion_const]
-  exacts [ofSplitPlace_mem_supportedOn hw _, hx]
+  rw [← Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+  exact (isLocalRetraction_ofSplitPlace w hw).range_eq_supportedOn
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
 theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
@@ -290,12 +305,8 @@ theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPl
     (g : finiteAdelicUnitaryGroup E ι) :
     cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) (preimage_conjPlace_pair w) g =
       ofSplitPlace E ι w hw (proj E ι w g) := by
-  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w) ?_ ?_ fun _ ↦ ?_
-  · rw [Set.iUnion_const]
-    exact cut_mem_supportedOn _ g
-  · rw [Set.iUnion_const]
-    exact ofSplitPlace_mem_supportedOn hw _
-  · rw [proj_cut_of_mem _ g (Set.mem_insert w _), proj_ofSplitPlace_self]
+  simp only [← Function.Involutive.singleton_union_preimage conjPlace_conjPlace w]
+  exact (DFunLike.congr_fun (isLocalRetraction_ofSplitPlace w hw).comp_eq_cut g).symm
 
 /-- Every element `g ∈ G_f` factors at a split place `w` as the product of its split-place
 component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
@@ -375,6 +386,40 @@ end finiteAdelicUnitaryGroup
 namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
+
+variable (E ι) in
+/-- Embed `GL_n(𝒪_w)` into the integral adelic unitary group at the split pair `w, conj w`. -/
+def ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    GL ι (w.adicCompletionIntegers E) →* integralAdelicUnitaryGroup E ι :=
+  ((finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw).comp
+    (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype)).codRestrict _ fun g ↦
+      (ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 ⟨g, rfl⟩
+
+/-- The integral split embedding is the finite adelic split embedding after extending scalars. -/
+@[simp] theorem coe_ofSplitPlace (w : HeightOneSpectrum (𝓞 E))
+    (hw : w.conjPlace ≠ w) (g : GL ι (w.adicCompletionIntegers E)) :
+    (ofSplitPlace E ι w hw g : finiteAdelicUnitaryGroup E ι) =
+      finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw
+        (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype g) := (rfl)
+
+/-- The integral component at the chosen split place recovers the input matrix. -/
+@[simp]
+theorem integralProj_ofSplitPlace_self {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (g : GL ι (w.adicCompletionIntegers E)) :
+    integralProj E ι w (ofSplitPlace E ι w hw g) = g := by
+  rw [integralProj_eq_iff, coe_ofSplitPlace, proj_ofSplitPlace_self]
+
+/-- The integral component away from the split place and its conjugate is `1`. -/
+@[simp]
+theorem integralProj_ofSplitPlace_of_ne {w u : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (hu : u ≠ w) (hu' : u ≠ w.conjPlace) (g : GL ι (w.adicCompletionIntegers E)) :
+    integralProj E ι u (ofSplitPlace E ι w hw g) = 1 := by
+  rw [integralProj_eq_iff, coe_ofSplitPlace, proj_ofSplitPlace_of_ne hw hu hu', map_one]
+
+/-- The integral split-place embedding is injective. -/
+theorem ofSplitPlace_injective (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    Function.Injective (ofSplitPlace E ι w hw) :=
+  (Function.LeftInverse.injective (integralProj_ofSplitPlace_self hw))
 
 /-- **Prescribing integral components at places pairwise distinct and non-conjugate.** For any
 family `w` of finite places with `wᵢ ≠ wⱼ` for `i ≠ j` and `conj wᵢ ≠ wⱼ` for all `i, j` (so

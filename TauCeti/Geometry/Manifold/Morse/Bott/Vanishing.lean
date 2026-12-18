@@ -65,7 +65,7 @@ public section
 noncomputable section
 
 open AlgebraicTopology Bundle CategoryTheory Limits Module Set
-open TauCeti.LocalCoefficientSystem TauCeti.VectorBundleOrientationCover
+open TauCeti.LocalCoefficientSystem
 open scoped ContDiff Manifold
 
 namespace TauCeti.IsMorseBottFamily
@@ -108,30 +108,9 @@ piece with values in `(a q, a q']` and of index `|κ j| ≤ n`, then
 `Hₙ({f ≤ a q'}, {f ≤ a q}; K) = 0`. No orientation of the bundles `ν⁻ j` is assumed. -/
 theorem isZero_singularHomology_sublevelPair_of_forall_isZero_twistedHomology {a : ℤ → ℝ}
     (ha : IsCriticalBandCut I f a) {q q' : ℤ} (hqq' : q ≤ q') (n : ℕ)
-    (hz : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j, (∀ s, f (i j s) ∈ Ioc (a q) (a q')) → Fintype.card (κ j) ≤ n →
-        IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n - Fintype.card (κ j)))) :
+    (hz : ∀ j, (∀ s, f (i j s) ∈ Ioc (a q) (a q')) → Fintype.card (κ j) ≤ n →
+      IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+        (n - Fintype.card (κ j)))) :
     IsZero ((sublevelPair f (ha.monotone hqq')).singularHomology (ModuleCat.of K K) n) := by
   -- Add the critical bands `f⁻¹[a p, a (p + 1)]`, `q ≤ p < q'`, one at a time.
   refine Monotone.isZero_singularHomology_ofInclusion_of_forall_mem_Ico (Y := TopCat.of M)
@@ -160,30 +139,9 @@ frames indexed by a finite type `κ j`, so that they form the negative normal bu
 `H_{n - |κ j|}(S j; o(ν⁻ j) ⊗ K) = 0` for every piece of index `|κ j| ≤ n`, then `Hₙ(M; K) = 0`.
 No orientation of the bundles `ν⁻ j` is assumed. -/
 theorem isZero_singularHomology_of_forall_isZero_twistedHomology [CompactSpace M] (n : ℕ)
-    (hz : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-      letI : ∀ j, TopologicalSpace (TotalSpace (κ j → ℝ)
-          fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) :=
-        fun j ↦ subbundleTopology (P j)
-          ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric)
-      letI : ∀ j, FiberBundle (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).fiberBundle
-      haveI : ∀ j, VectorBundle ℝ (κ j → ℝ) fun s ↦
-          (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s :=
-        fun j ↦ (hV j).vectorBundle
-      ∀ j, Fintype.card (κ j) ≤ n →
-        IsZero (twistedHomology (signLocalSystem (κ j → ℝ)
-          (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
-            (g j).toRiemannianMetric s) K
-          ((Fintype.card_fin _).trans (finrank_fintype_fun_eq_card ℝ).symm))
-          (n - Fintype.card (κ j)))) :
+    (hz : ∀ j, Fintype.card (κ j) ≤ n →
+      IsZero (twistedHomology (h.negativeNormalOrientationSystem hn hdim g hV K j)
+        (n - Fintype.card (κ j)))) :
     IsZero (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (TopCat.of M)) := by
   -- Cut the finitely many critical values of `f` by a critical-band cut running from below to

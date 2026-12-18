@@ -439,11 +439,11 @@ theorem exists_sectionPatchedQuantization_sub_mem_sectionClassicalPseudodifferen
   -- locally finite preimages, and cutoffs `φᵢ = 1` near `supp ρᵢ`, supported in `Uᵢ`.
   obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
     exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source e he hx
-  choose φ _ hφ hφU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
-    (hU i).2.1 (hU i).2.2
+  choose φ _ hφ hφU using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hU i).1.mem_nhdsSet.2 (hU i).2.1)
   have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i)) :=
-    hUf.subset fun i ↦ image_mono (union_subset (hφU i) (hφU i))
+    hUf.subset fun i ↦ image_mono
+      (union_subset (subset_of_mem_nhdsSet (hφU i)) (subset_of_mem_nhdsSet (hφU i)))
   have hφρ (i : ι) : ∀ y ∈ tsupport (ρ i), φ i y = 1 := fun y hy ↦ (hφ i).self_of_nhdsSet y hy
   -- The pullbacks of the `ρᵢ`, read as complex functions, have squares adding up to `1`.
   have hρ' (x : M) : ∑ᶠ i, (e (c i)).complexCutoffPullback (he (c i)) (ρ i) 1 x ^ 2 = 1 := by
@@ -499,9 +499,7 @@ theorem exists_sum_sectionChartQuantization_sub_mem_sectionClassicalPseudodiffer
   -- Cutoffs `ρ x` in the charts `e x` at the finitely many `x ∈ s` whose squares add up to `1`,
   -- and cutoffs `φ x` equal to `1` near their supports.
   obtain ⟨s, ρ, hρ⟩ := exists_sum_sq_complexCutoffPullback_eq_one e he hx
-  choose φ hφ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
-  have hφρ (x : M) : ∀ y ∈ tsupport (ρ x), φ x y = 1 := fun y hy ↦ (hφ x).1.self_of_nhdsSet y hy
+  obtain ⟨φ, hφρ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ρ
   refine ⟨s, e, he, hE, hF, ρ, φ, hρ, hφρ, fun m P hP ↦ ?_⟩
   choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
     (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (ρ x)

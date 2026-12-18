@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+public import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
+
+import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.Algebra.GroupWithZero.Range.Comp
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The value group of a composite valuation subring
@@ -25,7 +30,17 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
 
 * `ValuationSubring.unitsMapOfLE`: `mapOfLE` on the groups of units, as an ordered group
   homomorphism; `ValuationSubring.unitsMapOfLE_surjective`: it is surjective.
-* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup.
+* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup, containing the value of a
+  nonzero `x` exactly when `x, x⁻¹ ∈ S` (`ValuationSubring.mk0_valuation_mem_convexKerMapOfLE_iff`);
+  `ValuationSubring.convexKerMapOfLE_eq_bot_iff`, `ValuationSubring.convexKerMapOfLE_eq_top_iff`:
+  it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`;
+  `ValuationSubring.convexKerMapOfLE_le_convexKerMapOfLE_iff`: these kernels are ordered like the
+  coarsenings;
+  `ValuationSubring.toSubgroup_convexKerMapOfLE`: as a subgroup it is the kernel of
+  `ValuationSubring.unitsMapOfLE`.
+* `ValuationSubring.valueGroup_comap_valuation_eq_map_unitsMapOfLE`: for a ring homomorphism
+  `f : T →+* K`, the value group of `S` restricted along `f` is the image under `Γ_R → Γ_S` of the
+  value group of `R` restricted along `f`.
 * `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
   with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
 * `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
@@ -34,11 +49,18 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
   of `Γ_C → Γ_A` exactly when it comes from `Γ_U`.
 * `ValuationSubring.unitsValueGroupEquivConvexKer`: `Γ_U` is isomorphic, as an ordered group, to
   that kernel.
+* `ValuationSubring.valueGroup_comap_residueFieldMapComap`: for a homomorphism of fields
+  `f : k →+* K`, the value group of `U` restricted along `κ(A.comap f) → κ(A)` is the pullback
+  along `Γ_U → Γ_C` of the value group of `C` restricted along `f`.
+* `ValuationSubring.bijOn_valueGroupToComapResidue_Ico`: the embedding identifies the intervals
+  below one starting at the values of a unit of `A` and its residue.
 
 ## References
 
 * M. Temkin, *Tame distillation and desingularization by p-alterations*, Ann. of Math. 186
   (2017), §2.6.1.
+* A. Prestel and P. Roquette, *Formally p-adic Fields*, Lecture Notes in Mathematics 1050,
+  Springer, 1984, pp. 25–27.
 -/
 
 public section
@@ -67,10 +89,8 @@ theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
 /-- Every element of `Γ_S` is the image of an element of `Γ_R` along a coarsening `R ≤ S`. -/
 theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
   intro γ
-  obtain ⟨x, hx⟩ := S.valuation_surjective γ
-  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-  refine ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext ?_⟩
-  simp [hx]
+  obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+  exact ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext (by simp)⟩
 
 /-- The kernel of the map `Γ_R → Γ_S` of groups of units of value groups along a coarsening
 `R ≤ S`, as a convex subgroup of `Γ_R`. -/
@@ -82,6 +102,85 @@ variable {R S h} in
 theorem mem_convexKerMapOfLE {γ : R.ValueGroupˣ} :
     γ ∈ convexKerMapOfLE R S h ↔ R.mapOfLE S h γ = 1 := by
   simp [convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff]
+
+variable {R S} in
+/-- The value of a unit `x` of `K` lies in the kernel of `Γ_R → Γ_S` exactly when `x` is a unit of
+the coarsening `S`. -/
+theorem units_mk0_valuation_mem_convexKerMapOfLE_iff (x : Kˣ) :
+    Units.mk0 (R.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) ∈
+      convexKerMapOfLE R S h ↔ x ∈ S.unitGroup := by
+  rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply, mem_unitGroup_iff]
+
+/-- The kernel of `Γ_R → Γ_S` along a coarsening `R ≤ S`, viewed as a subgroup, is the kernel of
+the group homomorphism `ValuationSubring.unitsMapOfLE`. -/
+theorem toSubgroup_convexKerMapOfLE :
+    (convexKerMapOfLE R S h).toSubgroup =
+      (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ).ker := by
+  ext γ
+  simp [ConvexSubgroup.mem_toSubgroup, Units.ext_iff]
+
+/-- Along a coarsening `R ≤ S`, the map `Γ_R → Γ_S` sends the value group of `R` restricted along a
+ring homomorphism `f : T →+* K` onto the value group of `S` restricted along `f`. -/
+theorem valueGroup_comap_valuation_eq_map_unitsMapOfLE {T : Type*} [Ring T] (f : T →+* K) :
+    (S.valuation.comap f).valueGroup =
+      (R.valuation.comap f).valueGroup.map
+        (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ) := by
+  have hcomp : ((S.valuation.comap f : Valuation T S.ValueGroup) : T →*₀ S.ValueGroup) =
+      (R.mapOfLE S h).comp (R.valuation.comap f) :=
+    MonoidWithZeroHom.ext fun t ↦ by simp [mapOfLE_valuation_apply]
+  rw [hcomp, MonoidWithZeroHom.valueGroup_comp]
+  exact congrArg (Subgroup.map · _) (MonoidHom.ext fun γ ↦ Units.ext (by simp))
+
+variable {R S h}
+
+/-- A nonzero `x` has its valuation `|x|` in the kernel of `Γ_R → Γ_S` exactly when `x` and `x⁻¹`
+both lie in `S`. -/
+theorem mk0_valuation_mem_convexKerMapOfLE_iff {x : K} (hx : x ≠ 0) :
+    Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h ↔
+      x ∈ S ∧ x⁻¹ ∈ S := by
+  rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply,
+    S.valuation_eq_one_iff_mem_and_inv_mem hx]
+
+/-- The kernel of `Γ_R → Γ_S` is trivial exactly when the coarsening `R ≤ S` is an equality. -/
+theorem convexKerMapOfLE_eq_bot_iff : convexKerMapOfLE R S h = ⊥ ↔ R = S := by
+  refine ⟨fun hker ↦ le_antisymm h fun x hxS ↦ ?_, ?_⟩
+  · by_contra hxR
+    have hx : x ≠ 0 := by rintro rfl; exact hxR R.zero_mem
+    have hγ : Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h :=
+      (mk0_valuation_mem_convexKerMapOfLE_iff hx).mpr
+        ⟨hxS, h ((R.mem_or_inv_mem x).resolve_left hxR)⟩
+    simp [hker, ConvexSubgroup.mem_bot, Units.ext_iff,
+      R.valuation_eq_one_iff_mem_and_inv_mem hx, hxR] at hγ
+  · rintro rfl
+    ext γ
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0, ConvexSubgroup.mem_bot, Units.ext_iff,
+      R.valuation_eq_one_iff_mem_and_inv_mem hx0]
+
+/-- The kernel of `Γ_R → Γ_S` is all of `Γ_R` exactly when `S` is the trivial valuation subring
+`⊤`, that is, when `Γ_S` is trivial. -/
+theorem convexKerMapOfLE_eq_top_iff : convexKerMapOfLE R S h = ⊤ ↔ S = ⊤ := by
+  refine ⟨fun hker ↦ top_unique fun x _ ↦ ?_, ?_⟩
+  · rcases eq_or_ne x 0 with rfl | hx
+    · exact S.zero_mem
+    have hγ : Units.mk0 (R.valuation x) (by simpa using hx) ∈ convexKerMapOfLE R S h :=
+      hker ▸ ConvexSubgroup.mem_top
+    exact ((mk0_valuation_mem_convexKerMapOfLE_iff hx).mp hγ).1
+  · rintro rfl
+    ext γ
+    obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    simp [mk0_valuation_mem_convexKerMapOfLE_iff hx0]
+
+/-- The kernels of `Γ_R → Γ_S` and `Γ_R → Γ_T` are ordered like the coarsenings `S` and `T`. -/
+theorem convexKerMapOfLE_le_convexKerMapOfLE_iff {T : ValuationSubring K} (hS : R ≤ S)
+    (hT : R ≤ T) : convexKerMapOfLE R S hS ≤ convexKerMapOfLE R T hT ↔ S ≤ T := by
+  rw [← unitGroup_le_unitGroup]
+  refine ⟨fun h x hx ↦ ?_, fun h γ hγ ↦ ?_⟩
+  · exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT x).mp
+      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS x).mpr hx))
+  · obtain ⟨x, hx0, rfl⟩ := exists_mk0_valuation_eq γ
+    exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT (Units.mk0 x hx0)).mpr
+      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS (Units.mk0 x hx0)).mp hγ))
 
 end MapOfLE
 
@@ -261,5 +360,85 @@ theorem coe_unitsValueGroupEquivConvexKer_apply (δ : U.ValueGroupˣ) :
     ((unitsValueGroupEquivConvexKer U δ : (A.comapResidue U).ValueGroupˣ) :
       (A.comapResidue U).ValueGroup) = valueGroupToComapResidue U δ :=
   (rfl)
+
+/-- Let `U` be a valuation subring of the residue field `κ(A)`, with composite
+`C = A.comapResidue U`, and `f : k →+* K` a homomorphism of fields. The value group of `U`
+restricted along `κ(A.comap f) → κ(A)` (`ValuationSubring.residueFieldMapComap`) is the pullback,
+along the embedding `Γ_U → Γ_C` (`ValuationSubring.valueGroupToComapResidue`), of the value group
+of `C` restricted along `f`: the values of `κ(A.comap f)` are the values of `k` lying in the kernel
+of `Γ_C → Γ_A`. -/
+theorem valueGroup_comap_residueFieldMapComap {k : Type*} [Field k] (f : k →+* K) :
+    (U.valuation.comap (A.residueFieldMapComap f)).valueGroup =
+      ((A.comapResidue U).valuation.comap f).valueGroup.comap
+        (Units.map
+          (valueGroupToComapResidue U : U.ValueGroup →* (A.comapResidue U).ValueGroup)) := by
+  ext δ
+  simp only [Subgroup.mem_comap, MonoidWithZeroHom.mem_valueGroup_iff,
+    Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    rw [residueFieldMapComap_residue] at hy
+    have h0 : residue A ⟨f a, mem_comap.mp a.property⟩ ≠ 0 := by
+      rintro h0
+      rw [h0, map_zero] at hy
+      exact δ.ne_zero hy.symm
+    refine ⟨a, ?_⟩
+    rw [← comapResidueValuation_residue U h0, ← valueGroupToComapResidue_valuation, hy]
+  · rintro ⟨x, hx⟩
+    have hker := (unitsValueGroupEquivConvexKer U δ).property
+    rw [mem_convexKerMapOfLE, coe_unitsValueGroupEquivConvexKer_apply, ← hx,
+      mapOfLE_valuation_apply] at hker
+    have hb : f x ∈ A := A.mem_of_valuation_le_one _ hker.le
+    have h0 : residue A ⟨f x, hb⟩ ≠ 0 :=
+      (residue_ne_zero_iff_isUnit _).mpr ((valuation_eq_one_iff A _).mpr hker)
+    refine ⟨residue (A.comap f) ⟨x, mem_comap.mpr hb⟩,
+      (strictMono_valueGroupToComapResidue U).injective ?_⟩
+    rw [residueFieldMapComap_residue, valueGroupToComapResidue_valuation,
+      comapResidueValuation_residue U h0]
+    exact hx
+
+open Set
+
+/-- The embedding of value groups for a composite identifies the intervals below one
+starting at the values of a unit of the coarser ring and its residue. -/
+theorem bijOn_valueGroupToComapResidue_Ico
+    {a : A} (ha : IsUnit a) :
+    BijOn (valueGroupToComapResidue U) (Ico (U.valuation (residue A a)) 1)
+      (Ico ((A.comapResidue U).valuation a) 1) := by
+  have hmono := strictMono_valueGroupToComapResidue U
+  have hval : valueGroupToComapResidue U (U.valuation (residue A a)) =
+      (A.comapResidue U).valuation a := by
+    rw [valueGroupToComapResidue_valuation,
+      comapResidueValuation_residue U ((residue_ne_zero_iff_isUnit a).mpr ha)]
+  refine ⟨?_, hmono.injective.injOn, ?_⟩
+  · simpa only [hval, map_one] using hmono.mapsTo_Ico (a := U.valuation (residue A a)) (b := 1)
+  · intro γ hγ
+    -- The coarse value is trapped between the coarse values of a and 1.
+    have hker : (A.comapResidue U).mapOfLE A comapResidue_le γ = 1 := by
+      have hm := (A.comapResidue U).monotone_mapOfLE A comapResidue_le
+      have h₁ := (mapOfLE_valuation_apply (A.comapResidue U) A comapResidue_le a).trans
+        ((A.valuation_eq_one_iff a).mp ha)
+      exact (hm.eq_of_ge_of_le (h₁.trans (map_one _).symm) hγ.1 hγ.2.le).trans h₁
+    let u := Units.mk0 γ (ne_zero_of_map (hker.trans_ne one_ne_zero))
+    obtain ⟨δ, he⟩ := (mem_convexKerMapOfLE_comapResidue_iff U (γ := u)).mp
+      (mem_convexKerMapOfLE.mpr hker)
+    refine ⟨δ, ⟨hmono.le_iff_le.mp ?_, hmono.lt_iff_lt.mp ?_⟩, he⟩
+    · rw [he, hval]
+      exact hγ.1
+    · rw [he, map_one]
+      exact hγ.2
+
+variable (A) {V : ValuationSubring K} (h : V ≤ A)
+
+/-- Coarsening by a valuation for which `a` is a unit preserves the number of values
+between the value of `a` (inclusive) and one (exclusive) in the induced valuation. -/
+theorem encard_Ico_mapResidue {a : A} (ha : IsUnit a) :
+    (Ico ((A.mapResidue h).valuation (residue A a)) 1).encard =
+      (Ico (V.valuation a) 1).encard := by
+  obtain ⟨U, rfl⟩ := exists_comapResidue_eq h
+  rw [mapResidue_comapResidue]
+  have hb := bijOn_valueGroupToComapResidue_Ico U ha
+  rw [← hb.image_eq, hb.injOn.encard_image]
 
 end ValuationSubring

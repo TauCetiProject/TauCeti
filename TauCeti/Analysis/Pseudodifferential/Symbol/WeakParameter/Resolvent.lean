@@ -224,7 +224,7 @@ private theorem exists_norm_iteratedFDeriv_dilate_inverse_le (hp : p.IsParameter
   obtain ⟨S, hS0, hS⟩ := exists_norm_iteratedFDeriv_dilate_le p hK k
   obtain ⟨B, hB⟩ := hp K hK
   obtain ⟨c, hc⟩ := exists_norm_iteratedFDeriv_clm_inverse_le
-    (E := CoordinateSpace n × CoordinateSpace n) (V := V) (W := V) k (1 + S) B
+    (𝕜 := ℂ) (E := CoordinateSpace n × CoordinateSpace n) (V := V) (W := V) k (1 + S) B
   refine ⟨|c|, abs_nonneg c, fun x hx ξ r hr i hi => ?_⟩
   set T : ℝ := (1 + ‖ξ‖ ^ 2) ^ (d / 2)
   set s : ℝ := 1 + ‖r‖ * T
@@ -236,8 +236,10 @@ private theorem exists_norm_iteratedFDeriv_dilate_inverse_le (hp : p.IsParameter
   have hFinvb : ‖(1 - r • P 0).inverse‖ ≤ B / s := by
     rw [le_div_iff₀ (by positivity), mul_comm, hF0]
     exact (hB x hx ξ r hr).2
-  have h := hc (fun q => 1 - r • P q) univ 0 s (by positivity) isOpen_univ (mem_univ _)
-    (contDiff_const.sub (hP.const_smul r)).contDiffOn (fun q _ => hp.isInvertible hr _)
+  have hP' : ContDiffAt ℝ (k : ℕ∞ω) (fun q => (1 : V →L[ℂ] V) - r • P q) 0 :=
+    ((contDiff_const.sub (hP.const_smul r)).of_le (by exact_mod_cast le_top)).contDiffAt
+  have h := hc (fun q => 1 - r • P q) 0 s (by positivity) hP'
+    (by rw [hF0]; exact hp.isInvertible hr _)
     (norm_iteratedFDeriv_one_sub_smul_le hP hS0 (by positivity) (hS x hx ξ) r) hFinvb i hi
   exact h.trans (div_le_div_of_nonneg_right (le_abs_self c) (by positivity))
 

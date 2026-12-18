@@ -432,7 +432,8 @@ theorem hasDerivAt_mvfderiv_metric_apply_apply_comp {c : ℝ → P} {t : ℝ} {x
       hslice.mdifferentiableAt (by simp [minSmoothness_of_isRCLikeNormedField])
     have hcomp := (hasDerivAt_comp_curve hp (hasMFDerivAt_curveVelocity hc)).unique
       (g.hasDerivAt_apply_apply_comp hc y (V y) (W y))
-    rw [curveVelocity_apply, mvfderiv_apply_eq_mfderiv_apply] at hcomp
+    rw [curveVelocity_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] at hcomp
     exact hcomp
   simp only [metric_apply]
   exact hmix.congr_deriv (congrArg (fun L : E →L[ℝ] ℝ ↦ L u) heq.mvfderiv_eq)

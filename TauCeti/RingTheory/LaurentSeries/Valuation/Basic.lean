@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.HahnSeries.Valuation
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.Valuation.AddValuation
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
 # The real order valuation on Laurent series
@@ -30,6 +33,8 @@ coefficient heights, so this lets it apply to polynomials over `R⸨X⸩`.
   valuation by `k`.
 * `LaurentSeries.realAddVal_expand`: the ramification `X ↦ X ^ d` multiplies the valuation by
   `d`.
+* `LaurentSeries.isSeqComplete_realAddVal`: sequential completeness of `k⸨X⸩` with respect to
+  `realAddVal k`.
 
 The valuation can also be read in the Hahn series with real exponents, through the embedding
 `LaurentSeries.embReal R`, which is `HahnSeries.embDomainRingHom` along `ℤ → ℝ`:
@@ -155,5 +160,33 @@ theorem realAddVal_expand {R : Type*} [CommRing R] [IsDomain R] (d : ℕ+) (f : 
   rw [realAddVal_of_ne_zero hf, realAddVal_of_ne_zero
     ((map_ne_zero_iff _ (expand_injective d)).mpr hf), order_expand, WithTop.map_coe]
   norm_cast
+
+/-- Formal Laurent series over a field are sequentially complete with respect to
+`LaurentSeries.realAddVal`. -/
+theorem isSeqComplete_realAddVal (k : Type*) [Field k] :
+    (realAddVal k).IsSeqComplete := by
+  rw [AddValuation.isSeqComplete_iff]
+  intro u hu
+  have hdiff : Filter.Tendsto (fun n ↦ u (n + 1) - u n) Filter.atTop (nhds 0) :=
+    (TauCeti.tendsto_laurentSeries_iff_orderTop_sub _ 0).mpr fun D ↦ by
+      obtain ⟨N, hN⟩ := hu D
+      refine Filter.eventually_atTop.mpr ⟨N, fun n hn ↦ ?_⟩
+      rw [sub_zero]
+      by_cases h0 : u (n + 1) - u n = 0
+      · simp [h0]
+      simpa [realAddVal_of_ne_zero h0, ← order_eq_orderTop_of_ne_zero h0] using hN n hn
+  have hcauchy : CauchySeq u := NonarchimedeanAddGroup.cauchySeq_of_tendsto_sub_nhds_zero hdiff
+  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcauchy
+  refine ⟨x, fun M ↦ ?_⟩
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
+    ((TauCeti.tendsto_laurentSeries_iff_orderTop_sub u x).mp hx ⌈M⌉)
+  refine ⟨N, fun n hn ↦ ?_⟩
+  by_cases h0 : x - u n = 0
+  · simp [h0]
+  have h := hN n hn
+  rw [← neg_sub x (u n), orderTop_neg, ← order_eq_orderTop_of_ne_zero h0,
+    WithTop.coe_le_coe] at h
+  rw [realAddVal_of_ne_zero h0, WithTop.coe_le_coe]
+  exact le_trans (Int.le_ceil M) (Int.cast_le.mpr h)
 
 end LaurentSeries

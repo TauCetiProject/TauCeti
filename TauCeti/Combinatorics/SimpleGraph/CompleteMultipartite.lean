@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
 /-!
-# Common neighbours in complete multipartite graphs
+# Common neighbours and adjacency matrices of complete multipartite graphs
 
 For a map `f : V → ι`, the graph `SimpleGraph.comap f ⊤` is the complete multipartite graph whose
 parts are the fibres of `f`: two vertices are adjacent when `f` takes different values on them.
@@ -18,6 +20,8 @@ Its complement is the disjoint union of the complete graphs on the fibres. This 
 the common neighbours in both graphs and the degrees of the complement. Mathlib's complete
 equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is the case
 `f = Prod.fst` on `Fin m × Fin a`, and its complement `m K_a` is regular of degree `a - 1`.
+The adjacency matrix of `K_{m × a}` is the Kronecker product of the adjacency matrix of `K_m` with
+the all-ones matrix of size `a`.
 
 ## Main results
 
@@ -28,6 +32,14 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 * `TauCeti.degree_compl_comap_top`: the degree of `v` in the complement is the size of the part
   of `v` minus one.
 * `TauCeti.degree_compl_completeEquipartiteGraph`: every vertex of `m K_a` has degree `a - 1`.
+* `TauCeti.adjMatrix_completeEquipartiteGraph`: the adjacency matrix of `K_{m × a}` is
+  `A(K_m) ⊗ₖ J_a`, with `J_a` the all-ones matrix.
+* `SimpleGraph.degree_completeMultipartiteGraph`: in Mathlib's `completeMultipartiteGraph P`, a
+  vertex of part `i` has degree `n - |Pᵢ|`, with `n` the number of vertices.
+
+The degree formula for `completeMultipartiteGraph` is adapted from
+`ASGT/GraphSpectra/Families.lean` (`degree_completeMultipartiteGraph`) of B. Braams, `lean-ASGT`
+(<https://github.com/bjbraams/lean-ASGT>).
 -/
 
 public section
@@ -67,4 +79,28 @@ theorem degree_compl_completeEquipartiteGraph {m a : ℕ} (v : Fin m × Fin a) :
   rw [degree_compl_comap_top, Set.ncard_preimage_fst]
   simp
 
+open scoped Kronecker in
+/-- The adjacency matrix of `K_{m × a}` is the Kronecker product of the adjacency matrix of the
+complete graph `K_m` and the all-ones matrix of size `a`. -/
+theorem adjMatrix_completeEquipartiteGraph (R : Type*) [MulZeroOneClass R] (m a : ℕ) :
+    (completeEquipartiteGraph m a).adjMatrix R =
+      (⊤ : SimpleGraph (Fin m)).adjMatrix R ⊗ₖ Matrix.of fun _ _ ↦ (1 : R) := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  simp [adjMatrix_apply]
+
 end TauCeti
+
+namespace SimpleGraph
+
+/-- In the complete multipartite graph with parts `P i`, a vertex `x` of part `x.1` is adjacent
+exactly to the vertices outside its own part, so its degree is `n - |P x.1|`, with `n` the
+number of vertices. -/
+theorem degree_completeMultipartiteGraph {ι : Type*} [Fintype ι] (P : ι → Type*)
+    [∀ i, Fintype (P i)] [DecidableRel (completeMultipartiteGraph P).Adj] (x : Σ i, P i) :
+    (completeMultipartiteGraph P).degree x =
+      Fintype.card (Σ i, P i) - Fintype.card (P x.1) := by
+  rw [← ncard_neighborSet, neighborSet_comap, neighborSet_top, Set.preimage_compl,
+    ← Set.range_sigmaMk, Set.ncard_compl, Set.ncard_range_of_injective sigma_mk_injective,
+    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+
+end SimpleGraph

@@ -16,8 +16,9 @@ additive group topologies, while `RingTopology` bundles `CompleteLattice` operat
 unital associative rings. This file supplies the direct `IsTopologicalRing` counterparts for
 not-necessarily-unital, not-necessarily-associative rings:
 
-* `Topology.IsInducing.isTopologicalRing` and `TauCeti.isTopologicalRing_induced`: pulling back a
-  ring topology along a ring homomorphism yields a ring topology.
+* `Topology.IsInducing.isTopologicalSemiring`, `Topology.IsInducing.isTopologicalRing`, and
+  `TauCeti.isTopologicalRing_induced`: pulling back a (semi)ring topology along a ring homomorphism
+  yields a (semi)ring topology.
 * `TauCeti.isTopologicalRing_sInf`, `TauCeti.isTopologicalRing_iInf`, and
   `TauCeti.isTopologicalRing_inf`: infima of ring topologies are ring topologies.
 
@@ -27,6 +28,15 @@ homomorphism is an argument.
 -/
 
 public section
+
+/-- A ring homomorphism that is a topological inducing map pulls back a topological semiring
+structure from its codomain to its domain. -/
+theorem Topology.IsInducing.isTopologicalSemiring {R S F : Type*} [NonUnitalNonAssocSemiring R]
+    [NonUnitalNonAssocSemiring S] [TopologicalSpace R] [TopologicalSpace S]
+    [IsTopologicalSemiring S] [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F)
+    (hf : Topology.IsInducing f) : IsTopologicalSemiring R where
+  toContinuousAdd := hf.continuousAdd f
+  toContinuousMul := hf.continuousMul f
 
 /-- A ring homomorphism that is a topological inducing map pulls back a topological ring structure
 from its codomain to its domain. -/

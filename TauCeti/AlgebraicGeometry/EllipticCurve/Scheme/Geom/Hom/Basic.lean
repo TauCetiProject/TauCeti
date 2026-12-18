@@ -204,7 +204,6 @@ theorem intCast_hom_hom_hom (n : ℤ) :
   rw [← homMk_mulBy, CommGrp.homMk_hom_hom_hom]
 
 /-- The natural number `n` of the endomorphism ring of `E` is multiplication by `n`. -/
-@[simp high]
 theorem natCast_hom_hom_hom (n : ℕ) :
     (n : End E.toCommGrp).asHom.hom.hom.hom = E.mulBy n := by
   rw [← Int.cast_natCast, intCast_hom_hom_hom]
