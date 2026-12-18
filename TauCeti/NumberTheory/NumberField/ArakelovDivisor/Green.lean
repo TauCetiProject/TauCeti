@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FractionalIdealDivisor.Basic
 import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.NumberTheory.NumberField.ArakelovDivisor.Basic
+import TauCeti.RingTheory.FractionalIdeal.Norm
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # Green functions on the spectrum of the ring of integers
@@ -93,9 +95,7 @@ def arithmeticPrincipal : Additive Kˣ →+
 @[simp] theorem arithmeticPrincipal_apply (f : Additive Kˣ) :
     arithmeticPrincipal K f = ((OrderSystem.ofDedekindDomain (𝓞 K) K).principalDivisor f,
       fun v ↦ -Real.log ((v (f.toMul : K)) ^ 2)) := by
-  simp only [arithmeticPrincipal, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    greenEquiv_apply, finitePart_principal, fractionalIdealDivisor_toPrincipalIdeal,
-    ofMul_toMul, infinitePart_principal_div_mult, Real.log_pow, Nat.cast_ofNat, mul_neg]
+  simp [arithmeticPrincipal, -infinitePart_principal, infinitePart_principal_div_mult, Real.log_pow]
 
 /-- The degree in Weil and Green coordinates, with each complex place counted twice
 in the sum over embeddings. -/
@@ -104,21 +104,15 @@ theorem degree_greenEquiv_symm (D : WeilDivisor (HeightOneSpectrum (𝓞 K)))
     degree K ((greenEquiv K).symm (D, g)) =
       D.sum (fun v n ↦ (n : ℝ) * Real.log (Ideal.absNorm v.asIdeal)) +
         (∑ σ : K →+* ℂ, g (InfinitePlace.mk σ)) / 2 := by
-  classical
   rw [degree_apply]
   congr 1
-  · simp only [finitePart_greenEquiv_symm, fractionalIdealDivisorAddEquiv_symm_apply,
-      toMul_ofMul, Units.val_mk0, Finsupp.prod, map_prod, Rat.cast_prod, map_zpow₀,
-      FractionalIdeal.coeIdeal_absNorm, Rat.cast_zpow, Rat.cast_natCast]
-    rw [Real.log_prod]
-    · simp [Real.log_zpow, Finsupp.sum]
-    · intro v _
-      exact zpow_ne_zero _ (Nat.cast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr v.ne_bot))
-  · rw [← Finset.sum_fiberwise Finset.univ InfinitePlace.mk, Finset.sum_div]
-    refine Finset.sum_congr rfl fun v _ ↦ ?_
-    rw [Finset.sum_congr rfl fun σ hσ ↦ by rw [(Finset.mem_filter.mp hσ).2],
-      Finset.sum_const, InfinitePlace.card_filter_mk_eq, nsmul_eq_mul,
-      infinitePart_greenEquiv_symm]
+  · rw [finitePart_greenEquiv_symm, fractionalIdealDivisorAddEquiv_symm_apply,
+      toMul_ofMul, Units.val_mk0, Finsupp.prod, FractionalIdeal.log_absNorm_prod_zpow]
+    · simp [Finsupp.sum, FractionalIdeal.coeIdeal_absNorm]
+    · intro v _ _
+      simpa using v.ne_bot
+  · rw [InfinitePlace.sum_comp_mk, Finset.sum_div]
+    simp [nsmul_eq_mul]
 
 end ArakelovDivisor
 
