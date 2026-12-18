@@ -107,9 +107,8 @@ theorem linearMap_apply_toLin'_mem_polynomialsDegLEVia (v : ι → K) (l : (ι �
     (fun g ↦ l (Matrix.toLin' g.val v)) ∈ polynomialsDegLEVia coordGL 1 := by
   refine linearMap_apply_mem_polynomialsDegLEVia_of_basis (Pi.basisFun K ι) ?_ l
   intro i
-  simp only [Pi.basisFun_repr]
-  change (fun g ↦ g.val.mulVec v i) ∈ polynomialsDegLEVia coordGL 1
-  simp only [Matrix.mulVec, dotProduct]
+  simp only [Pi.basisFun_repr, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+    Matrix.mulVec, dotProduct]
   refine sum_mem_polynomialsDegLEVia _ fun j _ ↦ ?_
   simp_rw [mul_comm _ (v j)]
   exact Submodule.smul_mem _ (v j) (coord_mem_polynomialsDegLEVia (c := coordGL) (i, j))
