@@ -152,25 +152,18 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
     exact LinearMap.toMatrixAlgEquiv'_apply (u x).val.toLinearMap i j
   have hA : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ A x i j) :=
     contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 (he i)
-  have hdet : ContMDiff 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜) n
-      (fun a : ι → ι → 𝕜 ↦ (Matrix.of a).det) :=
-    contMDiff_iff_contDiff.2 <|
-      ContDiff.matrix_det (M := fun a : ι → ι → 𝕜 ↦ Matrix.of a)
-        (fun i j ↦ contDiff_apply_apply 𝕜 i j)
-  have hd : ContMDiff I 𝓘(𝕜) n fun x ↦ (A x).det⁻¹ :=
-    (hdet.comp hA).inv₀ fun x ↦ (Matrix.isUnits_det_units (U x)).ne_zero
-  have hadj : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ (A x).adjugate i j) := by
-    have hadjMap : ContMDiff 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜, ι → ι → 𝕜) n
-        (fun a : ι → ι → 𝕜 ↦ fun i j ↦ (Matrix.of a).adjugate i j) :=
-      contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦
-        contMDiff_iff_contDiff.2 <|
-          ContDiff.matrix_adjugate (M := fun a : ι → ι → 𝕜 ↦ Matrix.of a)
-            (fun k l ↦ contDiff_apply_apply 𝕜 k l) i j
-    exact hadjMap.comp hA
+  have hinv : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ (A x)⁻¹ i j) := by
+    refine contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ ?_
+    have h : ContMDiffOn 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜) n
+        (fun a : ι → ι → 𝕜 ↦ (Matrix.of a)⁻¹ i j) {a | (Matrix.of a).det ≠ 0} :=
+      contMDiffOn_iff_contDiffOn.2 <| ContDiffOn.matrix_inv_apply
+        (M := fun a : ι → ι → 𝕜 ↦ Matrix.of a)
+        (fun k l ↦ (contDiff_apply_apply 𝕜 k l).contDiffOn) (fun _ ha ↦ ha) i j
+    exact h.comp_contMDiff hA fun x ↦ (Matrix.isUnits_det_units (U x)).ne_zero
   let hmul := Matrix.isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝕜) (m := ι) (n := ι)
   let L := hmul.toContinuousLinearMap
-  refine ((L.comp C.toContinuousLinearMap).contMDiff.comp (hd.smul hadj)).congr fun x ↦ ?_
-  -- Coercion from matrix units identifies the adjugate formula with inversion of operators.
+  refine ((L.comp C.toContinuousLinearMap).contMDiff.comp hinv).congr fun x ↦ ?_
+  -- Coercion from matrix units identifies matrix inversion with inversion of operators.
   have hU : ((A x)⁻¹ : Matrix ι ι 𝕜) = T (u x)⁻¹.val := by
     rw [← Matrix.coe_units_inv (U x)]
     exact (congrArg Units.val (map_inv (Units.map T.toMonoidHom) (u x))).symm
@@ -179,8 +172,8 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     L, IsBoundedBilinearMap.toContinuousLinearMap_apply, C, Matrix.coe_ofContinuousLinearEquiv]
   -- The bounded bilinear map is matrix-vector multiplication on the underlying functions.
-  change ((A x).det⁻¹ • (A x).adjugate) *ᵥ v = (u x)⁻¹.val v
-  rw [← Ring.inverse_eq_inv, ← Matrix.inv_def, hU]
+  change (A x)⁻¹ *ᵥ v = (u x)⁻¹.val v
+  rw [hU]
   exact LinearMap.toMatrix'_mulVec _ _
 
 end FiniteCoordinates

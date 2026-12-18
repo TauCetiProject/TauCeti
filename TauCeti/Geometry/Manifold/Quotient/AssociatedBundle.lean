@@ -264,16 +264,12 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
-  let J : AutomorphyFactor G E (F →L[𝕜] F)ˣ := AutomorphyFactor.ofMonoidHom ρ
-  let hJ : ∀ g, Continuous fun y ↦ (J g y).val :=
-    fun g ↦ continuous_const (y := (ρ g).val)
-  have : (hp.automorphyCore J hJ).IsContMDiff IB m := hp.isContMDiff_associatedCore ρ
-  have heq : (hp.associatedSectionEquiv ρ σ : E → F) = hp.automorphySectionEquiv J hJ σ := by
-    funext z
-    exact (hp.associatedSectionEquiv_apply_coe ρ σ z).trans
-      (hp.automorphySectionEquiv_apply_coe J hJ σ z).symm
-  rw [heq]
-  exact hp.contMDiffAt_section_automorphyCore_iff J hJ hpd hm
+  have : (hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_ofMonoidHom ρ)).IsContMDiff IB m := by
+    rw [← hp.associatedCore_eq_automorphyCore ρ]
+    infer_instance
+  rw [hp.associatedSectionEquiv_coe ρ σ]
+  exact hp.contMDiffAt_section_automorphyCore_iff _ _ hpd hm
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the associated bundle is
 `C^m` exactly when the corresponding equivariant function is `C^m`. -/

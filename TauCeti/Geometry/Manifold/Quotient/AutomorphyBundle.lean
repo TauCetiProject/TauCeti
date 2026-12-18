@@ -284,9 +284,7 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
       K (fun g ↦ (hK g).continuous)).left_inv a.toHom)
   right_inv H := Subtype.ext <| by
     let e := hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous) K (fun g ↦ (hK g).continuous)
-    have h := e.apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩
-    have hv := congrArg Subtype.val h
-    exact hv
+    exact congrArg Subtype.val (e.apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩)
 
 /-- The smooth and continuous morphism correspondences give the same upstairs operator. -/
 @[simp] theorem automorphyContMDiffHomEquiv_apply_coe {r s : ℕ}
@@ -300,9 +298,7 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
       hp.automorphyContMDiffCore IB n K hp_diff hK) :
     (hp.automorphyContMDiffHomEquiv IB n J K hp_diff hJ hK a).val =
       (hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
-        K (fun g ↦ (hK g).continuous) a.toHom).val := by
-  unfold automorphyContMDiffHomEquiv
-  rfl
+        K (fun g ↦ (hK g).continuous) a.toHom).val := rfl
 
 /-- Forgetting smoothness commutes with descent of an equivariant operator family. -/
 @[simp] theorem automorphyContMDiffHomEquiv_symm_apply_toHom {r s : ℕ}
@@ -317,9 +313,7 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
           (H (g • y)).comp (J g y).val = (K g y).val.comp (H y)}) :
     ((hp.automorphyContMDiffHomEquiv IB n J K hp_diff hJ hK).symm H).toHom =
       (hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous) K (fun g ↦ (hK g).continuous)).symm
-        ⟨H.val, H.property.1.continuous, H.property.2⟩ := by
-  unfold automorphyContMDiffHomEquiv
-  rfl
+        ⟨H.val, H.property.1.continuous, H.property.2⟩ := rfl
 
 private theorem automorphyContMDiffHomEquiv_comp_eq_id {r s : ℕ}
     (IB : ModelWithCorners 𝕜 EB HB) (n : ℕ∞ω)
