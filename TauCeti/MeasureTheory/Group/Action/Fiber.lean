@@ -41,8 +41,8 @@ theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [Measurab
   · simpa [hz, Set.preimage] using (hμ z).measure_preimage hs.nullMeasurableSet
   · simp [hz]
 
-/-- If the mean measure of the parameters that send a point into `S` is below `δ`,
-the measure of these parameters is at most `δ` on a set of positive measure. -/
+/-- Suppose `μ S * ν D < δ * μ univ`. On a measurable set of positive `μ`-measure,
+the parameters in `D` that send `x` into `S` have `ν`-measure at most `δ`. -/
 theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})

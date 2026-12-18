@@ -32,6 +32,18 @@ open scoped ENNReal Topology Pointwise
 
 namespace MeasureTheory
 
+private theorem measure_visit_pair_lt {M Y : Type*} [MeasurableSpace M] [SMul M Y]
+    {m : Measure M} {B K : Set M} {x y : Y} {S : Set Y} {δ : ℝ≥0∞}
+    (hs : δ * (m B + m K) < m B * m B)
+    (hx : m {z ∈ K | id z • x ∈ S} ≤ δ) (hy : m {z ∈ K | id z • y ∈ S} ≤ δ) :
+    m B * m (K ∩ (· • x) ⁻¹' S) + m K * m (K ∩ (· • y) ⁻¹' S) < m B * m B := by
+  have he (a : Y) : K ∩ (· • a) ⁻¹' S = {z ∈ K | id z • a ∈ S} := by
+    ext z
+    simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, id_eq]
+  refine lt_of_le_of_lt ?_ hs
+  rw [he x, he y, mul_comm δ, add_mul]
+  gcongr
+
 private theorem exists_mem_notMem_and_notMem {N : Type*} [MeasurableSpace N] {m : Measure N}
     {B K A A' : Set N} (hbk : B ⊆ K) {θ : N → N} (ht : MapsTo θ B K)
     (ht' : θ ⁻¹' B ⊆ K) {q : ℝ≥0∞} (he : ∀ S : Set N, m (θ ⁻¹' S) = q * m S)
@@ -129,13 +141,9 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
   have ht : ∀ v, (θ v).val = c * v.val * g⁻¹ := affine_apply hcg hgN
   have heq := measure_preimage_mul_normalizerConj m a ⟨g, hgN⟩
   obtain ⟨hθ, hθ'⟩ := mapsTo_triple_product hg hc ht
-  have hsmall : m B * m (K ∩ (· • x) ⁻¹' Qᶜ) + m K * m (K ∩ (· • g • x) ⁻¹' Qᶜ) <
-      m B * m B := by
-    refine lt_of_le_of_lt ?_ hs
-    calc
-      _ ≤ m B * δ + m K * δ := by gcongr <;> [exact he _ hx; exact he _ hy]
-      _ = _ := by rw [← add_mul, mul_comm]
+  have hsmall := measure_visit_pair_lt hs (he _ hx) (he _ hy)
   obtain ⟨u, -, hu, hu'⟩ := exists_mem_notMem_and_notMem hkb hθ hθ' heq hsmall
+  simp only [mem_preimage] at hu hu'
   refine ⟨u • x, notMem_compl_iff.mp hu, ?_⟩
   have hx' : θ u • g • x = c • u • x := by
     simp [Subgroup.smul_def, ht, mul_smul]

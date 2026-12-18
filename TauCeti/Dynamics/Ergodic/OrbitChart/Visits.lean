@@ -64,7 +64,7 @@ theorem exists_pos_measure_set_simultaneous_visits
   obtain ⟨ε, hε, hscale⟩ := ENNReal.exists_pos_mul_lt (a := volume K)
     hK.measure_lt_top.ne hδ.ne'
   refine ⟨ε, hε, fun Q hq hq' ↦ ?_⟩
-  let E (x : X) := {z ∈ K | f z • x ∉ Q}
+  let E (x : X) := {z ∈ K | f z • x ∈ Qᶜ}
   obtain ⟨A, hm, hA, ha⟩ := exists_measure_visits_le volume (f := f) (hg hq.compl) hμ
     hq.compl hK.measurableSet (δ := δ) (by
       rw [measure_univ, mul_one]
@@ -76,8 +76,8 @@ theorem exists_pos_measure_set_simultaneous_visits
     filter_upwards [hp] with u hu hud
     by_cases hx' : f u • x ∈ Q
     · exact Or.inr ⟨hud, closedBall_subset_closedBall (le_max_right ..) (ht hud),
-        hh u hud hu hx'⟩
-    exact Or.inl ⟨closedBall_subset_closedBall (le_max_left ..) hud, hx'⟩
+        (mem_compl_iff Q _).mpr (hh u hud hu hx')⟩
+    exact Or.inl ⟨closedBall_subset_closedBall (le_max_left ..) hud, (mem_compl_iff Q _).mpr hx'⟩
   have hl := hb.volume_inter_preimage_le (E y)
   rw [Fintype.card_fin] at hl
   have hxδ : volume (E x) ≤ δ := ha x hx

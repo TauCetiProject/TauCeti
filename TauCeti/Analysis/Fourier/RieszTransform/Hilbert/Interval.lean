@@ -68,6 +68,25 @@ theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
   funext ξ
   simp [intervalProjectionSymbol, Ioo_eq_empty_of_le hab]
 
+/-- Pulling an interval symbol back by an invertible affine map transports its endpoints.
+A negative slope reverses their order. -/
+theorem intervalProjectionSymbol_comp_affine (a b c d ξ : ℝ) (hc : c ≠ 0) :
+    intervalProjectionSymbol X a b (c * ξ + d) =
+      intervalProjectionSymbol X
+        (if 0 < c then (a - d) / c else (b - d) / c)
+        (if 0 < c then (b - d) / c else (a - d) / c) ξ := by
+  rcases hc.lt_or_gt with hc | hc
+  · simp only [intervalProjectionSymbol_apply, hc.not_gt, ↓reduceIte,
+      div_lt_iff_of_neg hc, lt_div_iff_of_neg hc]
+    congr 1
+    simp only [mul_comm ξ c]
+    grind
+  · simp only [intervalProjectionSymbol_apply, hc, ↓reduceIte,
+      div_lt_iff₀ hc, lt_div_iff₀ hc]
+    congr 1
+    simp only [mul_comm ξ c]
+    grind
+
 /-- The interval symbol is strongly measurable in operator norm. -/
 @[fun_prop]
 theorem stronglyMeasurable_intervalProjectionSymbol (a b : ℝ) :

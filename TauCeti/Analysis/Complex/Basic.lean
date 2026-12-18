@@ -111,6 +111,8 @@ The imaginary parts of a point in a ball of radius `r` around `z` have absolute 
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
 A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
 (`Complex.abs_im_div_le_one_of_norm_le`).
+If `s |m|² ≤ M Im m` with `s > 0` and `M ≥ 0`, then `Im m ≤ M / s`
+(`Complex.im_le_div_of_mul_sq_norm_le_mul_im`).
 
 The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increase distances, so they map the
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
@@ -191,6 +193,16 @@ theorem Complex.abs_im_sub_lt_abs_im_of_mem_ball {z w : ℂ} {r : ℝ}
     simpa [abs_sub_comm] using hdist
   have htri := abs_sub_abs_le_abs_sub z.im w.im
   linarith
+
+/-- If `s |m|² ≤ M Im m` for some `s > 0` and `M ≥ 0`, then `Im m ≤ M / s`. -/
+theorem Complex.im_le_div_of_mul_sq_norm_le_mul_im {m : ℂ} {s M : ℝ} (hs : 0 < s) (hM : 0 ≤ M)
+    (hP : s * ‖m‖ ^ 2 ≤ M * m.im) : m.im ≤ M / s := by
+  rw [le_div_iff₀ hs]
+  rcases le_or_gt m.im 0 with hm | hm
+  · nlinarith
+  have h : s * m.im ^ 2 ≤ M * m.im :=
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le (Complex.im_le_norm m) 2) hs.le).trans hP
+  nlinarith
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
