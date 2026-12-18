@@ -106,13 +106,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace Floer
 
-/-- The end chart `φ'_q` moved by the real translation `w ↦ c + 1 w` is `ζ ↦ φ'_q(ζ) + (c, 0)`: the
-translated ends of the band-chart estimates are moved ends. -/
-theorem realChart_ofReal_add_one_mul_comp_positiveEndChart (q : Puncture) (c : ℝ) :
-    realChart (fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart q =
-      fun ζ ↦ positiveEndChart q ζ + (c, 0) :=
-  funext fun _ ↦ TauCeti.Complex.realChart_ofReal_add_one_mul c _
-
 /-- **The `t`-derivative of the pre-glued map beyond the neck.** At a point `z` other than the
 moved centre `c + a e_q` of the end, beyond the height `R - 1` of the end moved by
 `A(w) = c + a w`, the `t`-derivative of `w_R = preglueAffineEnd c a q x u v R` in the metric is at
@@ -288,14 +281,11 @@ private theorem smul_floerOperator_eq_movedEndError (ω : SymplecticForm V) {q :
     (fderiv_realChart_add_mul_comp_positiveEndChart_ne_zero q c ha ζ) hJq hKs hKt hw
   rw [stdComplexLineReal_eq, fderiv_realChart_add_mul_comp_positiveEndChart_one_zero,
     Function.comp_apply, hJq] at h
-  obtain ⟨F, hF⟩ : ∃ F, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+  generalize ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
       (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) w
-      (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) = F := ⟨_, rfl⟩
-  obtain ⟨Jz, hJz⟩ : ∃ Jz, Jq ζ.2 (w (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))) = Jz :=
-    ⟨_, rfl⟩
-  rw [hF, hJz] at h
-  rw [hF]
+      (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) = F at h ⊢
+  generalize hJz : Jq ζ.2 (w (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))) = Jz at h
   -- Read through `φ'_q`, the operator in the chart is `α X - β J X` for `(α, β) = dφ'_q (1, 0)` and
   -- `X = Re a F - Im a J F`: the derivative of the moved chart is `a (α + β i)`.
   have hcyl : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
@@ -324,8 +314,7 @@ private theorem smul_floerOperator_eq_movedEndError (ω : SymplecticForm V) {q :
   simp only [LinearMap.coe_toContinuousLinearMap', map_smul]
   rw [smul_comm a.re, smul_comm a.im, ← smul_add, hinv, hn2, smul_smul, smul_smul]
   congr 1
-  rw [inv_mul_eq_div, div_mul_eq_mul_div, eq_div_iff hna]
-  ring
+  field_simp
 
 /-- **The pre-gluing error at a point of the moved end.** Let `u` be `C¹` on an open set `U` and
 solve there the Floer equation of `K`, whose moved datum is `H_q(t) dt` beyond the height `T₀` of

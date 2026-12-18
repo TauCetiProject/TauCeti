@@ -343,19 +343,14 @@ theorem movingEndsInputBandChart_chart_eq_comp (ha : a i ≠ 0) :
   rw [movingEndsInputBandChart_chart, movingEndChart_some,
     realChart_add_mul_comp_positiveEndChart_zero]
 
-omit [Fintype ι] in
-/-- Beyond the height `0` of the input end `i`, its chart stays within `|a i| / 2` of the center
-`c i`. -/
-theorem norm_equivRealProdCLM_symm_movingEndChart_some_sub_le {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    ‖Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) - c i‖ ≤ ‖a i‖ / 2 := by
-  have h := norm_cylindricalEndLift_sub_endCenter zero (Complex.equivRealProdCLM.symm ζ)
-  rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero,
-    Complex.equivRealProdCLM_symm_apply_re] at h
-  have he : Real.exp (-(2 * π * ζ.1)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
-  have h2 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
-  rw [movingEndChart_some, TauCeti.Complex.equivRealProdCLM_symm_realChart, add_sub_cancel_left,
-    norm_mul, h, h2]
-  nlinarith [norm_nonneg (a i)]
+/-- Beyond the height `0` of the input end `i`, its chart avoids every center `c j`, when the discs
+`|w - c j| < |a j| / 2` of the input ends are pairwise disjoint. -/
+theorem equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha : a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
+    (j : ι) :
+    Complex.equivRealProdCLM.symm ((movingEndsInputBandChart c a i ha).chart ζ) ≠ c j := by
+  rw [movingEndsInputBandChart_chart, movingEndChart_some]
+  exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep ha hζ j
 
 /-- Beyond the height `0` of the input end `i`, the conformal factor `r √ρ` of the cylindrical
 weight `ρ` read in its chart is at least `1`. -/

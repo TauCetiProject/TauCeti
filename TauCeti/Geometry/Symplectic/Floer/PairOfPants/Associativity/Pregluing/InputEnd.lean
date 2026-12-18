@@ -53,8 +53,9 @@ theorems.
   sphere with moving input ends with disjoint input discs (in the namespace `TauCeti.Floer`,
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds`).
 * **A small defect**: `ρ^(-1/2) F(w_R)` is `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)` for every `p`, by
-  the theorem in the namespace `TauCeti.SymplecticForm`
-  `exists_eventually_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity`.
+  the theorem in the namespace `TauCeti.SymplecticForm` (`
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
+  `).
 * **Gluing.** Given right inverses of the linearized operator
   `D_{w_R} : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`)
   of norm at most `C₁` for every large `R`, some `ξ ∈ W^{1,p}_0(U)` of norm at most `C' e^{-κ R}`
@@ -82,9 +83,9 @@ vector space.
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds`:
   the `t`-derivative of the map pre-glued at an input end of a sphere with moving input ends is
   bounded in the cylindrical metric, uniformly in `R`.
-* `TauCeti.SymplecticForm.`
-  `exists_eventually_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity`:
-  the pre-gluing error at an input end of the associativity family is `O(e^{-κ R})` in `Lᵖ`.
+* `TauCeti.SymplecticForm.` (`
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
+  `): the pre-gluing error at an input end of the associativity family is `O(e^{-κ R})` in `Lᵖ`.
 * `TauCeti.SymplecticForm.`
   `exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_of_associativity` and
   `TauCeti.SymplecticForm.`
@@ -115,6 +116,14 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 namespace Floer
 
 open Real
+
+/-- A point of the plane minus the centers is not the moved centre `c i + a i e_0` of the input
+end `i`. -/
+private theorem ne_add_mul_endCenter_zero_of_mem {ι : Type*} {c a : ι → ℂ} (i : ι) :
+    ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j},
+      Complex.equivRealProdCLM.symm z ≠ c i + a i * zero.endCenter := fun _ hz ↦ by
+  rw [endCenter_zero, mul_zero, add_zero]
+  exact hz i
 
 /-- **The `t`-derivative of the map pre-glued at an input end of a sphere with moving input ends is
 bounded uniformly in the gluing parameter.** Let the discs `|w - c j| < |a j| / 2` of the input
@@ -149,10 +158,8 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_appl
   exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
     (isWeight_movingEndsWeight c).isOpen (ha i) (movingEndsInputBandChart c a i (ha i))
     (movingEndsInputBandChart_chart_eq_comp (ha i))
-    (fun _ hζ j ↦ by
-      rw [movingEndsInputBandChart_chart, movingEndChart_some]
-      exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hζ j)
-    (Or.inr fun _ hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) one_pos
+    (fun _ ↦ equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha i) hsep)
+    (Or.inr (ne_add_mul_endCenter_zero_of_mem i)) one_pos
     (fun _ hζ ↦ one_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) hζ)
     (fun _ hζ ↦ movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le ha hsep hζ)
     hx hxp hu hv hvp hκ huB hvB
@@ -182,7 +189,8 @@ same rate as `s → -∞`. Then for every exponent `p` and every large `R` the F
 map `w_R = preglueAffineEnd c_i a_i 0 x u v R` pre-glued at the input end `i`, measured in the
 cylindrical metric `ρ (ds² + dt²)` of `ρ = TauCeti.Floer.movingEndsWeight c`, is exponentially
 small: `ρ^(-1/2) F(w_R)` lies in `Lᵖ(U, ρ ds dt)` with norm at most `C' e^{-κ R}`. -/
-theorem exists_eventually_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
+theorem
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
     (ω : SymplecticForm V) (hL : 2 < L) (τ : ℝ) (i : Fin 3) (hH : Periodic (H i) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H i)))
     (hJi : Continuous (uncurry fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap))
@@ -259,9 +267,7 @@ theorem exists_eventually_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_l
       (isWeight_movingEndsWeight c).isOpen.measurableSet)
     (ha i) (movingEndsInputBandChart c a i (ha i)) (movingEndsInputBandChart_chart_eq_comp (ha i))
     (funext (movingEndsInputBandChart_scale (ha i)))
-    (fun _ hζ j ↦ by
-      rw [movingEndsInputBandChart_chart, movingEndChart_some]
-      exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i) hζ j) one_pos
+    (fun _ ↦ equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha i) hsep) one_pos
     (fun _ hζ ↦ one_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) hζ)
     (fun _ hζ ↦ movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le ha hsep hζ)
     (K := associativityPerturbation H Hout G G' L τ) (H := fun _ ↦ H i) (T₀ := max R₁ 2)
@@ -426,9 +432,9 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
       hsep i hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le
       huB hvB hux hdux hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-      ω hL τ i hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
+  obtain ⟨CF, hCF⟩ := (
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
+      ω hL τ i hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p)
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G'')
     (hasBoundedGeometry_movingEndsWeight _) (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _)
@@ -437,7 +443,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueAffineEnd (n := 0) (ha i) (contDiff_zero.2 hxc) hxp
     (hv.of_le (by norm_num)) hvp hR1 (isWeight_movingEndsWeight _).isOpen
-    (fun _ hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i)
+    (ne_add_mul_endCenter_zero_of_mem i)
     (hu.of_le (by norm_num))).continuousOn
 
 /-- **Gluing a Floer cylinder into an input end of the associativity family gives classical
@@ -569,10 +575,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
       hsep i hx hxp ((hu.of_le hℓ').differentiableOn one_ne_zero)
       ((hv.of_le hℓ').differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
+  obtain ⟨CF, hCF⟩ := (
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
       ω (by linarith) τ i (hH i) ((hHs i).of_le (WithTop.coe_le_coe.2 h2)) hJi hJiq hx hxp
-      (hu.of_le hℓ') huF (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx p
+      (hu.of_le hℓ') huF (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx p)
   -- The orbit `x` is as regular as the end Hamiltonian, so `w_R` is `C^ℓ` off the centers.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (hHs i) hx).of_le le_self_add
@@ -582,7 +588,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
     hJ hJ'K hJ'L (fun _ ↦ hGd) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueAffineEnd (ha i) hxℓ hxp hv hvp hR1 (isWeight_movingEndsWeight _).isOpen
-    (fun _ hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
+    (ne_add_mul_endCenter_zero_of_mem i) hu
 
 end SymplecticForm
 
