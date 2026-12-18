@@ -24,14 +24,15 @@ reconstruct. This file relates the first Chern class `c₁(L) ∈ H²(Y; ℤ)`
 instance any open neighbourhood of `Z` in a compact `Y`.
 
 * **Vacuum off `S`.** The sections eventually vanish nowhere off `S`
-  (`TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero`).
+  (`TauCeti.IsSectionZeroChargeLimit.eventually_forall_ne_zero`, in
+  `TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge`).
 * **The first Chern class is supported near `Z`.** Hence `c₁(L)` is the image of a class of
   `H²(Y, Y ∖ S; ℤ)`, the relative Euler class `s_k^* U` of one of the sections, the pull-back of
   the Thom class `U` of `L`
   (`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_mem_range_singularCohomologyπ`).
 * **A limit with empty support forces the line to be trivial.** On a compact space, if `Z` is
   empty, the sections eventually vanish nowhere, so `L` has a linear trivialization over all of
-  `Y` (`TauCeti.IsSectionZeroChargeLimit.exists_trivialization`) and `c₁(L) = 0`
+  `Y` (`TauCeti.IsSectionZeroChargeLimit.exists_trivialization_baseSet_eq_univ`) and `c₁(L) = 0`
   (`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_zero`). Every class is kept, torsion
   included: if `c₁(L) ≠ 0`, for instance if it is a nonzero torsion class, the support of every
   such limit is nonempty
@@ -53,7 +54,7 @@ Only the vacuum half of the definition of a zero-charge limit enters the first t
 
 * `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_mem_range_singularCohomologyπ`: `c₁(L)`
   lifts to `H²(Y, Y ∖ S; ℤ)`.
-* `TauCeti.IsSectionZeroChargeLimit.exists_trivialization`,
+* `TauCeti.IsSectionZeroChargeLimit.exists_trivialization_baseSet_eq_univ`,
   `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_zero`: with empty support on a compact
   space, `L` is trivial.
 * `TauCeti.IsSectionZeroChargeLimit.exists_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq`:
@@ -80,25 +81,15 @@ variable {ι : Type*} {l : Filter ι} {Y : Type} [TopologicalSpace Y]
   [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
   {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)} {Z S : Set Y}
 
-/-- **Vacuum off a neighbourhood of the support.** If the sections `s k` form a section zero-charge
-limit with support `Z`, and `S ⊇ Z` has compact complement, the sections eventually vanish nowhere
-off `S`. -/
-theorem eventually_forall_ne_zero
-    (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
-    (hS : IsCompact Sᶜ) (hZS : Z ⊆ S) :
-    ∀ᶠ k in l, ∀ y ∉ S, s k y ≠ 0 :=
-  h.eventually_ne_zero hS (disjoint_compl_left_iff_subset.2 hZS)
-
 /-- **A limit with empty support forces the line to be trivial.** On a compact space, if the
 sections `s k` form a section zero-charge limit with empty support, then `L` has a linear
 trivialization over the whole space: eventually the sections vanish nowhere. -/
-theorem exists_trivialization [CompactSpace Y] [l.NeBot]
+theorem exists_trivialization_baseSet_eq_univ [CompactSpace Y] [l.NeBot]
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) ∅) :
     ∃ e : Trivialization ℂ (π ℂ L), e.IsLinear ℂ ∧ e.baseSet = univ := by
-  obtain ⟨k, hk⟩ :=
-    (h.eventually_forall_ne_zero (S := ∅) (by simpa using isCompact_univ) subset_rfl).exists
+  obtain ⟨k, hk⟩ := (h.eventually_forall_ne_zero_of_eq_empty rfl).exists
   exact VectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero.2
-    ⟨s k, hs k, fun y ↦ hk y (notMem_empty y)⟩
+    ⟨s k, hs k, hk⟩
 
 variable [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
 
@@ -124,11 +115,9 @@ integral class, torsion included. -/
 theorem lineFirstChernClass_eq_zero [CompactSpace Y] [l.NeBot]
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) ∅) :
     lineFirstChernClass ℂ L (finrank_self ℂ) = 0 := by
-  obtain ⟨k, hk⟩ :=
-    (h.eventually_forall_ne_zero (S := ∅) (by simpa using isCompact_univ) subset_rfl).exists
+  obtain ⟨k, hk⟩ := (h.eventually_forall_ne_zero_of_eq_empty rfl).exists
   rw [lineFirstChernClass_def]
-  exact complexEulerClass_eq_zero_of_forall_ne_zero ℂ L (finrank_self ℂ) (hs k)
-    fun y ↦ hk y (notMem_empty y)
+  exact complexEulerClass_eq_zero_of_forall_ne_zero ℂ L (finrank_self ℂ) (hs k) hk
 
 /-- **A line with nonzero first Chern class gives limits with nonempty support.** On a compact
 space, if `c₁(L) ≠ 0`, for instance if `c₁(L)` is a nonzero torsion class, every section

@@ -497,19 +497,14 @@ theorem sectionZeroCharge_eq_relativeCharge_of_ne_zero (α : C(Y, TotalSpace ℂ
           (VectorBundleOrientation.complex ℂ E)).thomClass Complex.finrank_real_complex)) σ h := by
   have hZS : {y | (α y).snd = 0} ⊆ S := fun y hy ↦ by_contra fun hyS ↦ hS y hyS hy
   -- The zeros of `α ∘ σ` form a closed subset of the compact set `σ⁻¹(S)`.
-  have hcl : IsClosed {y | (α y).snd = 0} := by
-    have hc : {y | (α y).snd = 0}ᶜ = α ⁻¹' zeroSectionCompl ℂ E := by
-      ext y
-      simp [mem_zeroSectionCompl]
-    rw [← isOpen_compl_iff, hc]
-    exact (isOpen_zeroSectionCompl ℂ E).preimage α.continuous
   have hZ : IsCompact (σ ⁻¹' {y | (α y).snd = 0}) :=
-    h.of_isClosed_subset (hcl.preimage σ.continuous) (preimage_mono hZS)
+    h.of_isClosed_subset (α.continuous.isClosed_setOf_snd_eq_zero.preimage σ.continuous)
+      (preimage_mono hZS)
   rw [α.sectionZeroCharge_eq_relativeCharge hZ,
     ← relativeCharge_singularCohomologyMap_ofSubsetMap _ hZS hZ h,
     ← TopPair.singularCohomologyMap_comp_apply]
   -- Both classes pull back the Thom class; it remains to compare the maps of pairs.
-  congr 4
-  exact ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq α _ (ContinuousMap.id Y) _ α.comp_id hS
+  exact congrArg (fun g ↦ relativeCharge (TopPair.singularCohomologyMap g 2 _) σ h)
+    (ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq α _ (ContinuousMap.id Y) _ α.comp_id hS)
 
 end ContinuousMap
