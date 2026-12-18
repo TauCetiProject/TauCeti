@@ -61,8 +61,8 @@ theorem toMatrix_dualBasis_toDualBilin [Fintype ι] [DecidableEq ι] (b : Module
     (ω : ⋀[R]^2 M) :
     LinearMap.BilinForm.toMatrix b.dualBasis (exteriorPower.toDualBilin ω) =
       b.toAlternatingMatrix ω := by
-  rw [← LinearMap.BilinForm.toMatrixAux_eq, Module.Basis.coe_dualBasis]
-  rfl
+  ext i j
+  simp [LinearMap.BilinForm.toMatrix_apply, Module.Basis.coe_dualBasis]
 
 /-- Expanding an exterior two-form `ω` in the basis `b i ∧ b j` (`i < j`). -/
 theorem sum_toAlternatingMatrix_smul_ιMulti [LinearOrder ι] [Fintype ι]
@@ -91,9 +91,11 @@ theorem sum_toAlternatingMatrix_smul_ιMulti [LinearOrder ι] [Fintype ι]
     have hvec : b ∘ e s = ![b (e s 0), b (e s 1)] := (FinVec.etaExpand_eq _).symm
     have hcoord : b.coord ∘ e s = ![b.coord (e s 0), b.coord (e s 1)] :=
       (FinVec.etaExpand_eq _).symm
-    rw [exteriorPower.basis_repr_apply, exteriorPower.basis_apply, exteriorPower.ιMultiDual,
-      exteriorPower.ιMulti_family, exteriorPower.ιMulti_family]
-    rw [hvec, hcoord, toAlternatingMatrix_apply, exteriorPower.toDualBilin_apply]
+    rw [← Module.Basis.dualBasis_apply,
+      ← exteriorPower.pairingDual_apply_dualBasis_exteriorPower, exteriorPower.basis_apply,
+      exteriorPower.basis_apply, exteriorPower.ιMulti_family, exteriorPower.ιMulti_family,
+      Module.Basis.coe_dualBasis, hvec, hcoord, toAlternatingMatrix_apply,
+      exteriorPower.toDualBilin_apply]
 
 /-- Transformation of `toAlternatingMatrix` under a linear map `f`. -/
 theorem toAlternatingMatrix_map [Fintype ι]

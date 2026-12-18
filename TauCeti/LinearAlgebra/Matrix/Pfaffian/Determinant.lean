@@ -58,21 +58,13 @@ private noncomputable def genericAlternating (m : ℕ) :
 private theorem pfaffian_sq_even_generic (k : ℕ) :
     (genericAlternating (2 * k)).pfaffian ^ 2 = (genericAlternating (2 * k)).det := by
   let S := MvPolynomial {p : Fin (2 * k) × Fin (2 * k) // p.1 < p.2} ℤ
-  let A₀ : Matrix (Fin (2 * k)) (Fin (2 * k)) S := genericAlternating (2 * k)
-  change A₀.pfaffian ^ 2 = A₀.det
+  set A₀ : Matrix (Fin (2 * k)) (Fin (2 * k)) S := genericAlternating (2 * k)
   let Q : Matrix (Fin (2 * k) ⊕ Fin (2 * k)) (Fin (2 * k) ⊕ Fin (2 * k)) S :=
     fromBlocks 1 1 1 (-1)
   let D : Matrix (Fin (2 * k) ⊕ Fin (2 * k)) (Fin (2 * k) ⊕ Fin (2 * k)) S :=
     fromBlocks A₀ 0 0 (-A₀)
   have hAs : A₀ᵀ = -A₀ := transpose_ofStrictUpper _
-  have hAs' (i j : Fin (2 * k)) : A₀ j i = -A₀ i j := by
-    simpa using congrArg (fun M : Matrix _ _ S ↦ M i j) hAs
-  have hDs : Dᵀ = -D := Matrix.ext fun i j ↦ by
-    rcases i with i | i <;> rcases j with j | j
-    · simpa [D] using hAs' i j
-    · simp [D]
-    · simp [D]
-    · simpa [D] using congrArg Neg.neg (hAs' i j)
+  have hDs : Dᵀ = -D := by simp [D, fromBlocks_transpose, hAs, fromBlocks_neg]
   have hDd : ∀ i, D i i = 0 := fun i ↦ by
     rcases i with i | i <;>
       simp only [D, fromBlocks_apply₁₁, fromBlocks_apply₂₂, Matrix.neg_apply, A₀,
@@ -93,8 +85,7 @@ private theorem pfaffian_sq_even_generic (k : ℕ) :
   -- Apply congruence with the transpose of the block change-of-basis matrix.
   have hcong := pfaffian_mul_mul_transpose (Q.submatrix ofLex ofLex)ᵀ (D.submatrix ofLex ofLex)
     (transpose_submatrix_of_transpose_eq_neg hDs _) (fun i ↦ hDd (ofLex i))
-  have hsign : (-2 : S) ^ (2 * k) = (2 : S) ^ (2 * k) := by
-    rw [neg_pow, pow_mul (-1 : S), neg_one_sq, one_pow, one_mul]
+  have hsign : (-2 : S) ^ (2 * k) = (2 : S) ^ (2 * k) := (even_two_mul k).neg_pow 2
   simp only [transpose_transpose, det_transpose, transpose_submatrix, submatrix_mul_equiv,
     det_submatrix_equiv_self] at hcong
   rw [hQDQ, hQdet, hoff, hdiag, hsign] at hcong
