@@ -49,10 +49,10 @@ Across a critical band, on a manifold that need not be compact, the relative hom
 coproduct of the shifted twisted groups of the pieces in the band
 (`nonempty_singularHomology_sublevelPair_iso_sigma_twistedHomology_of_isCriticalBand`). So over a
 commutative noetherian ring `K` with the rank-nullity property (`HasRankNullity`), such as a field
-or `ℤ`, it is finitely generated and its rank is the sum of their twisted Betti numbers. For this
-computation the manifolds, pieces, model space `E` and coefficient ring share a universe.
-Relabelling frames by `ULift (Fin (r j))` puts the model fibre in that universe, without changing
-the orientation local system or its homology.
+or `ℤ`, its rank is the sum of their twisted Betti numbers. For this computation the manifolds,
+pieces, model space `E` and coefficient ring share a universe. Relabelling frames by
+`ULift (Fin (r j))` puts the model fibre in that universe, without changing the orientation local
+system or its homology.
 
 ## Main results
 

@@ -382,12 +382,8 @@ private theorem finite_and_sum_range_le {a b : ℝ} (hab : a ≤ b)
       Finset.sum_const_zero, le_refl]
   · -- Across a critical band the ranks are the counts.
     intro s t hst n
-    obtain ⟨c, ⟨hsc, hct⟩, hcrit⟩ := hst.exists_mem_Ioo_forall_eq
-    have hreg {u : ℝ} (hu : u ≠ c) (hu' : u ∈ Icc s t) : IsRegularValue I 𝓘(ℝ) f u :=
-      isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hxu⟩ ↦
-        hu (hxu ▸ hcrit x hx (hxu.symm ▸ hu'))
     refine ⟨h.finite_singularHomology_sublevelPair K hst.lt.le hst.isCompact
-      (hreg hsc.ne (left_mem_Icc.2 hst.lt.le)) (hreg hct.ne' (right_mem_Icc.2 hst.lt.le)) n,
+      hst.isRegularValue_left hst.isRegularValue_right n,
       le_of_eq (Finset.sum_congr rfl fun k _ ↦ ?_)⟩
     rw [h.finrank_singularHomology_sublevelPair_eq_finsum_twistedBettiNumber_of_isCriticalBand
       hn hdim g hV K hst k]
