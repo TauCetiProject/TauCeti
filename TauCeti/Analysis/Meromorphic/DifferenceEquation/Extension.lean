@@ -187,8 +187,9 @@ theorem horizontalAtInfty_restrictRatFuncComplZero {ι κ : Type*} [Fintype ι] 
   rwa [Matrix.map_map, Matrix.map_map, ← AlgHom.coe_comp,
     germAtInfty_comp_restrictRatFuncComplZero]
 
-private theorem map_mul_intertwiner {R ι κ μ : Type*} [CommRing R]
-    [Fintype ι] [Fintype κ] [Fintype μ] (σ : R ≃+* R)
+/-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
+theorem _root_.Matrix.map_mul_intertwiner {R ι κ μ : Type*} [CommRing R]
+    [Fintype ι] [Fintype κ] [Fintype μ] (σ : R →+* R)
     {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
     {X : Matrix κ ι R} {Y : Matrix μ κ R}
     (h₁ : X.map σ * A = B * X) (h₂ : Y.map σ * B = C * Y) :
@@ -277,7 +278,7 @@ theorem extendHorizontalFromZero_mul [Fintype μ] [DecidableEq κ] [DecidableEq 
     (h₁ : H₁.map (meromorphicGerms.rescale q) * A.map germAtZero = B.map germAtZero * H₁)
     (h₂ : H₂.map (meromorphicGerms.rescale q) * B.map germAtZero = C.map germAtZero * H₂) :
     extendHorizontalFromZero hq A C hC (H₂ * H₁)
-        (map_mul_intertwiner _ h₁ h₂) =
+        (Matrix.map_mul_intertwiner (meromorphicGerms.rescale q).toRingEquiv.toRingHom h₁ h₂) =
       extendHorizontalFromZero hq B C hC H₂ h₂ * extendHorizontalFromZero hq A B hB H₁ h₁ :=
   (eq_extendHorizontalFromZero_of_map_germAtZero hq hC _
     (by rw [Matrix.map_mul, map_germAtZero_extendHorizontalFromZero,
@@ -430,7 +431,7 @@ theorem extendHorizontalFromInfty_mul [Fintype μ] [DecidableEq ι] [DecidableEq
     (h₁ : H₁.map (meromorphicGerms.rescale q⁻¹) * A.map germAtInfty = B.map germAtInfty * H₁)
     (h₂ : H₂.map (meromorphicGerms.rescale q⁻¹) * B.map germAtInfty = C.map germAtInfty * H₂) :
     extendHorizontalFromInfty hq A hA C (H₂ * H₁)
-        (map_mul_intertwiner _ h₁ h₂) =
+        (Matrix.map_mul_intertwiner (meromorphicGerms.rescale q⁻¹).toRingEquiv.toRingHom h₁ h₂) =
       extendHorizontalFromInfty hq B hB C H₂ h₂ * extendHorizontalFromInfty hq A hA B H₁ h₁ :=
   (eq_extendHorizontalFromInfty_of_map_germAtInfty hq hA _
     (by rw [Matrix.map_mul, map_germAtInfty_extendHorizontalFromInfty,
