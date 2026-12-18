@@ -126,12 +126,12 @@ precomposition with morphisms with `Q`. If `P f` follows from `P (g ≫ f)` for 
 `g` with `Q`, then `P` is local at the source for `Scheme.precoverage Q`: the members of a covering
 family assemble into a single surjective morphism with `Q` out of their coproduct. -/
 theorem isLocalAtSource_precoverage_of_comp_surjective [IsZariskiLocalAtSource P]
-    [IsZariskiLocalAtSource Q] [P.RespectsLeft Q]
-    (H : ∀ ⦃X' X Y : Scheme.{u}⦄ (g : X' ⟶ X) (f : X ⟶ Y), Surjective g → Q g → P (g ≫ f) → P f) :
+    [IsZariskiLocalAtSource Q] [P.RespectsLeft Q] [P.HasOfPrecompProperty (@Surjective ⊓ Q)] :
     P.IsLocalAtSource (Scheme.precoverage Q) := by
   refine IsLocalAtSource.mk_of_small.{u}
     (fun 𝒰 hf i ↦ RespectsLeft.precomp _ (Scheme.Cover.map_prop 𝒰 i) _ hf) fun {X _ f} 𝒰 h ↦
-      H (Sigma.desc 𝒰.f) f ?_ (IsZariskiLocalAtSource.sigmaDesc (Scheme.Cover.map_prop 𝒰)) ?_
+      HasOfPrecompProperty.of_precomp (W' := @Surjective ⊓ Q) (Sigma.desc 𝒰.f) f
+        ⟨?_, IsZariskiLocalAtSource.sigmaDesc (Scheme.Cover.map_prop 𝒰)⟩ ?_
   · exact Surjective.sigmaDesc_of_union_range_eq_univ (Scheme.Cover.iUnion_range 𝒰)
   · have hdesc : Sigma.desc 𝒰.f ≫ f = Sigma.desc fun i ↦ 𝒰.f i ≫ f := by ext; simp
     exact hdesc ▸ IsZariskiLocalAtSource.sigmaDesc h
