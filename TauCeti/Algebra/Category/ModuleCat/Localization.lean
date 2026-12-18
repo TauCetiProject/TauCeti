@@ -37,6 +37,13 @@ open scoped TensorProduct ChangeOfRings
 
 variable {R : Type u} [CommRing R]
 
+/-- The localized module is zero exactly when its underlying localization is subsingleton. -/
+theorem isZero_localizedModuleFunctor_obj_iff [Small.{v} R] (T : Submonoid R)
+    (M : ModuleCat.{v} R) :
+    IsZero ((localizedModuleFunctor.{v} T).obj M) ↔ Subsingleton (LocalizedModule T M) :=
+  isZero_iff_subsingleton.trans
+    (IsLocalizedModule.iso T (M.localizedModuleMkLinearMap T)).toEquiv.subsingleton_congr.symm
+
 /-- For `M : ModuleCat.{max u v} R`, unshrinking identifies `M.localizedModule T` with
 `LocalizedModule T M` as `Localization T`-modules. -/
 noncomputable def localizedModuleIso (M : ModuleCat.{max u v} R) (T : Submonoid R) :

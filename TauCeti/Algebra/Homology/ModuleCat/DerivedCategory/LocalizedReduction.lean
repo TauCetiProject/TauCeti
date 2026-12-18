@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Localization
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Linear
+import TauCeti.Algebra.Category.ModuleCat.Localization
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -56,8 +57,10 @@ theorem hasZeroLocalizedReduction_of_isIso (_ : IsIso (a • 𝟙 M)) :
 omit [HasDerivedCategory (ModuleCat.{u} A)] in
 private theorem isZero_localize_obj_iff (N : ModuleCat.{u} A) :
     IsZero ((localize S).obj N) ↔ Subsingleton (LocalizedModule S N) := by
-  -- Restriction of scalars preserves the carrier, which localizedModule shrinks to universe u.
-  exact ModuleCat.isZero_iff_subsingleton.trans (equivShrink.{u} _).subsingleton_congr.symm
+  -- Restriction of scalars leaves the carrier unchanged.
+  rw [← ModuleCat.isZero_localizedModuleFunctor_obj_iff, ModuleCat.isZero_iff_subsingleton,
+    ModuleCat.isZero_iff_subsingleton]
+  rfl
 
 /-- The test can be computed on the cohomology of any distinguished cone of `a`. -/
 theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{u} A)}
