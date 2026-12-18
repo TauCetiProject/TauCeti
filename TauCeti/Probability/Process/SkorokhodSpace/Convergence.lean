@@ -92,32 +92,49 @@ theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
 private noncomputable def ceilGrid (m : ℕ) (t : ℝ≥0) : ℝ≥0 :=
   (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)
 
-/-- Positivity of the grid mesh denominator. -/
-private theorem natCast_succ_pos (m : ℕ) :
-    (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) :=
-  Nat.cast_pos.2 (Nat.succ_pos m)
-
 /-- Multiplication by the mesh denominator recovers the ceiling-grid numerator. -/
 private theorem mul_ceilGrid (m : ℕ) (t : ℝ≥0) :
     ((m + 1 : ℕ) : ℝ≥0) * ceilGrid m t = (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) := by
-  rw [ceilGrid, mul_div_cancel₀ _ (natCast_succ_pos m).ne']
+  rw [ceilGrid, mul_div_cancel₀ _ (by positivity : 0 < ((m + 1 : ℕ) : ℝ≥0)).ne']
 
 /-- The ceiling grid point follows its argument. -/
 private theorem le_ceilGrid (m : ℕ) (t : ℝ≥0) : t ≤ ceilGrid m t := by
-  rw [ceilGrid, le_div_iff₀ (natCast_succ_pos m)]
-  rw [mul_comm t ((m + 1 : ℕ) : ℝ≥0)]
+  rw [ceilGrid, le_div_iff₀' (by positivity)]
   exact Nat.le_ceil (((m + 1 : ℕ) : ℝ≥0) * t)
 
 /-- The ceiling-grid target does not cross the grid horizon before the time `m + 1`. -/
 private theorem ceilGrid_le {m : ℕ} {t : ℝ≥0} (ht : t ≤ ((m + 1 : ℕ) : ℝ≥0)) :
     ceilGrid m t ≤ ((m + 1 : ℕ) : ℝ≥0) := by
-  rw [ceilGrid, div_le_iff₀ (natCast_succ_pos m)]
+  rw [ceilGrid, div_le_iff₀' (by positivity)]
   calc
     (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) ≤ (((m + 1) ^ 2 : ℕ) : ℝ≥0) := by
       exact_mod_cast Nat.ceil_le.2 (by
-        rw [pow_two, Nat.cast_mul, mul_comm (((m + 1 : ℕ) : ℝ≥0)) t]
-        exact mul_le_mul_of_nonneg_right ht (natCast_succ_pos m).le)
+        rw [pow_two, Nat.cast_mul]
+        gcongr)
     _ = ((m + 1 : ℕ) : ℝ≥0) * ((m + 1 : ℕ) : ℝ≥0) := by rw [Nat.cast_pow, pow_two]
+
+/-- The ceiling-grid targets converge to their argument. -/
+private theorem tendsto_ceilGrid (t : ℝ≥0) :
+    Tendsto (fun m ↦ ceilGrid m t) atTop (𝓝 t) := by
+  -- Here `ℝ≥0` is `Nonneg ℝ` and its coercion to `ℝ` is `Subtype.val`.
+  have ceil_cast (a : ℝ≥0) : ⌈(a : ℝ)⌉₊ = ⌈a⌉₊ := Nonneg.nat_ceil_coe a
+  apply NNReal.tendsto_coe.1
+  simp only [ceilGrid, NNReal.coe_div, NNReal.coe_natCast, ← ceil_cast]
+  have h := (tendsto_nat_ceil_mul_div_atTop (R := ℝ) (a := (t : ℝ)) t.coe_nonneg).comp
+    ((tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_add_atTop_nat 1))
+  push_cast
+  simp only [Function.comp_def] at h
+  apply h.congr'
+  filter_upwards with m
+  rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
+
+/-- On each finite set of times, the ceiling grid is eventually strictly increasing. -/
+private theorem eventually_strictMonoOn_ceilGrid (I : Finset ℝ≥0) :
+    ∀ᶠ m in atTop, StrictMonoOn (ceilGrid m) I := by
+  filter_upwards [(eventually_all_finset I).2 fun a _ ↦ (eventually_all_finset I).2 fun b _ ↦
+    Filter.eventually_imp_distrib_left.2 fun hab ↦
+      (tendsto_ceilGrid a).eventually_lt (tendsto_ceilGrid b) hab] with m hm
+  exact fun a ha b hb hab ↦ hm a ha b hb hab
 
 section GridCell
 
@@ -131,7 +148,6 @@ private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ�
     (hu : r u = ceilGrid m u) (hv : r v = ceilGrid m v)
     (hut : u ≤ t) (htv : t < v) :
     ∃ s ∈ Ico u v, gridStepPath m x (r t) = x s := by
-  have hn := natCast_succ_pos m
   refine ⟨((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)), ?_, ?_⟩
   · constructor
     · have hnat : ⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ ≤
@@ -140,24 +156,22 @@ private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ�
         calc
           (⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ : ℕ) = ((m + 1 : ℕ) : ℝ≥0) * r u := by
             rw [hu, mul_ceilGrid]
-          _ ≤ ((m + 1 : ℕ) : ℝ≥0) * r t :=
-            mul_le_mul_of_nonneg_left (r.monotone hut) hn.le
+          _ ≤ ((m + 1 : ℕ) : ℝ≥0) * r t := by gcongr
       calc
         u ≤ ceilGrid m u := le_ceilGrid m u
         _ ≤ ((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) /
             ((m + 1 : ℕ) : ℝ≥0)) := by
-          rw [ceilGrid, div_le_div_iff_of_pos_right hn]
-          exact_mod_cast hnat
-    · rw [div_lt_iff₀ hn]
+          rw [ceilGrid]
+          gcongr
+    · rw [div_lt_iff₀' (by positivity)]
       have hfloor : ⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ <
           ⌈((m + 1 : ℕ) : ℝ≥0) * v⌉₊ := by
         rw [Nat.floor_lt (by positivity)]
         calc
-          ((m + 1 : ℕ) : ℝ≥0) * r t < ((m + 1 : ℕ) : ℝ≥0) * r v :=
-            mul_lt_mul_of_pos_left (r.strictMono htv) hn
+          ((m + 1 : ℕ) : ℝ≥0) * r t < ((m + 1 : ℕ) : ℝ≥0) * r v := by gcongr
           _ = (⌈((m + 1 : ℕ) : ℝ≥0) * v⌉₊ : ℕ) := by
             rw [hv, mul_ceilGrid]
-      exact (Nat.lt_ceil.1 hfloor).trans_eq (mul_comm _ _)
+      exact Nat.lt_ceil.1 hfloor
   · rw [gridStepPath_apply_of_lt m x ht]
 
 omit [PseudoEMetricSpace E] in
@@ -196,37 +210,19 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
     x.isCadlag.exists_partition_edist_lt hδ (T + 1)
   rw [bot_eq_zero'] at hp0
   let F := Finset.univ.image p; let I := insert 0 F
-  let good (m : ℕ) := ∀ a ∈ I, ∀ b ∈ I, a < b → ceilGrid m a < ceilGrid m b
+  let good (m : ℕ) := StrictMonoOn (ceilGrid m) I
   -- The fallback gives every index the interpolation lemma's `StrictMonoOn` and `f m 0 = 0`,
   -- and agrees with the ceiling-grid targets eventually.
   let f (m : ℕ) (t : ℝ≥0) := if good m then ceilGrid m t else t
-  -- Here `ℝ≥0` is `Nonneg ℝ` and its coercion to `ℝ` is `Subtype.val`.
-  have ceil_cast (a : ℝ≥0) : ⌈(a : ℝ)⌉₊ = ⌈a⌉₊ := Nonneg.nat_ceil_coe a
-  have hce (t : ℝ≥0) : Tendsto (fun m ↦ ceilGrid m t) atTop (𝓝 t) := by
-    apply NNReal.tendsto_coe.1
-    simp only [ceilGrid, NNReal.coe_div, NNReal.coe_natCast, ← ceil_cast]
-    have h := (tendsto_nat_ceil_mul_div_atTop (R := ℝ) (a := (t : ℝ)) t.coe_nonneg).comp
-      ((tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_add_atTop_nat 1))
-    push_cast
-    simp only [Function.comp_def] at h
-    apply h.congr'
-    filter_upwards with m
-    rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
-  have hgood : ∀ᶠ m in atTop, good m := by
-    let P := I.product I |>.filter fun q ↦ q.1 < q.2
-    have hP : ∀ᶠ m in atTop, ∀ q ∈ P, ceilGrid m q.1 < ceilGrid m q.2 :=
-      (eventually_all_finset P).2 fun q hq ↦
-        (hce _).eventually_lt (hce _) (Finset.mem_filter.1 hq).2
-    filter_upwards [hP] with m hm a ha b hb hab
-    exact hm (a, b) (by simp [P, ha, hb, hab])
+  have hgood : ∀ᶠ m in atTop, good m := eventually_strictMonoOn_ceilGrid I
   have hf (m : ℕ) : StrictMonoOn (f m) (insert 0 (F : Set ℝ≥0)) :=
     fun a ha b hb hab ↦ by
       by_cases h : good m
       · simp only [f, ite_eq_left h]
-        exact h a (by simpa [I] using ha) b (by simpa [I] using hb) hab
+        exact h (by simpa [I] using ha) (by simpa [I] using hb) hab
       · simpa only [f, ite_eq_right h] using hab
   have hflim (t : ℝ≥0) : Tendsto (fun m ↦ f m t) atTop (𝓝 t) := by
-    apply (hce t).congr'
+    apply (tendsto_ceilGrid t).congr'
     filter_upwards [hgood] with m hm
     simp only [f, ite_eq_left hm]
   obtain ⟨r, hr, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := f) hf

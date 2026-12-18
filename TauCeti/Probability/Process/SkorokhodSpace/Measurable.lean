@@ -43,7 +43,8 @@ of the first measure.
 
 * `TauCeti.Cadlag.measurable_eval`: measurability of evaluation at a fixed time.
 * `TauCeti.Cadlag.measurable_finsetRestrict_eval`: measurability of evaluation at finitely many
-  times.
+  times, from the J1 Borel σ-algebra to `MeasurableSpace.pi`, which can differ from
+  `borel (J → E)` without second countability.
 * `TauCeti.Cadlag.measurable_eval₂`: joint measurability of path and time evaluation.
 * `TauCeti.Cadlag.measurable_leftLim₂`: joint measurability of the left limit in path and time.
 * `TauCeti.Cadlag.measurable_leftLim`: measurability of the left-limit functional at a fixed time.
@@ -161,7 +162,8 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
   rw [hC, ← hfg]
   exact hm (measurableSet_singleton 0)
 
-/-- Evaluation at a finite set of times is Borel measurable for the J1 topology. -/
+/-- Finite evaluation is measurable from the J1 Borel σ-algebra to the product σ-algebra
+`MeasurableSpace.pi`, which can differ from `borel (J → E)` without second countability. -/
 theorem measurable_finsetRestrict_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E]
     (J : Finset ℝ≥0) : Measurable fun (x : Cadlag E) (t : J) ↦ x t :=
   Measurable.of_eval fun _ ↦ measurable_eval _
@@ -267,18 +269,16 @@ private theorem measurable_eval_iSup_of_dense [TopologicalSpace E] [PseudoMetriz
   exact measurable_eval_of_dense (mΩ := mS) hS (fun s hs ↦
     (comap_measurable _).mono (le_iSup₂_of_le s hs le_rfl) le_rfl) t
 
-private theorem measurable_of_forall_mem_measurable_eval [PseudoEMetricSpace E]
+private theorem measurable_of_forall_measurable_eval [PseudoEMetricSpace E]
     [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
-    {Ω : Type*} {mΩ : MeasurableSpace Ω} {S : Set ℝ≥0} (hS : Dense S) {f : Ω → Cadlag E}
-    (hf : ∀ t ∈ S, Measurable[mΩ, inferInstance] fun ω ↦ f ω t) :
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {f : Ω → Cadlag E}
+    (hf : ∀ t, Measurable[mΩ, inferInstance] fun ω ↦ f ω t) :
     Measurable[mΩ, inferInstance] f := by
-  have heval (t : ℝ≥0) : Measurable[mΩ, inferInstance] fun ω ↦ f ω t :=
-    measurable_eval_of_dense hS hf t
   apply measurable_of_tendsto_metrizable (f := fun n ω ↦ gridStepPath n (f ω))
   · intro m
     rw [gridStepPath_eq_comp]
     exact (continuous_finStepPath (gridTimes m)).measurable.comp
-      (Measurable.of_eval fun _ ↦ heval _)
+      (Measurable.of_eval fun _ ↦ hf _)
   · rw [tendsto_pi_nhds]
     exact fun ω ↦ tendsto_gridStepPath (f ω)
 
@@ -308,14 +308,10 @@ theorem measurableSpace_eq_iSup_comap_eval [PseudoEMetricSpace E] [SecondCountab
     (inferInstance : MeasurableSpace (Cadlag E)) =
       ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E› := by
   refine le_antisymm ?_ (iSup₂_le fun t _ ↦ (measurable_eval t).comap_le)
-  let mS : MeasurableSpace (Cadlag E) :=
-    ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) ‹MeasurableSpace E›
-  have hm : Measurable[mS, borel _] (id : Cadlag E → Cadlag E) :=
-    measurable_of_forall_mem_measurable_eval (mΩ := mS) hS fun t ht ↦
-      (comap_measurable _).mono (le_iSup₂_of_le t ht le_rfl) le_rfl
-  have hle := hm.comap_le
-  rw [MeasurableSpace.comap_id] at hle
-  exact hle
+  simpa only [MeasurableSpace.comap_id] using
+    (measurable_of_forall_measurable_eval
+      (mΩ := ⨆ t ∈ S, MeasurableSpace.comap (fun x : Cadlag E ↦ x t) _)
+      (f := id) (measurable_eval_iSup_of_dense hS)).comap_le
 
 /-- The finite-dimensional cylinder sets based on a prescribed set of times form a π-system. -/
 theorem isPiSystem_eval [TopologicalSpace E] [MeasurableSpace E] (S : Set ℝ≥0) :
@@ -350,13 +346,11 @@ theorem generateFrom_eval [PseudoEMetricSpace E] [SecondCountableTopology E]
   apply le_antisymm
   · apply MeasurableSpace.generateFrom_le
     rintro A ⟨J, B, _hJS, hB, rfl⟩
-    let _ : MeasurableSpace (Cadlag E) := ⨆ u ∈ S,
-      MeasurableSpace.comap (fun x : Cadlag E ↦ x u) ‹MeasurableSpace E›
     exact measurable_finsetRestrict_eval_iSup_of_dense hS J hB
   · refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
     intro B hB
     obtain ⟨D, hD, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hB
-    apply MeasurableSpace.GenerateMeasurable.basic
+    apply MeasurableSpace.measurableSet_generateFrom
     let B' : Set (({t} : Finset ℝ≥0) → E) := (fun v ↦ v ⟨t, by simp⟩) ⁻¹' D
     have hB' : MeasurableSet B' := hD.preimage (measurable_pi_apply _)
     exact ⟨{t}, B', by simpa, hB', rfl⟩
