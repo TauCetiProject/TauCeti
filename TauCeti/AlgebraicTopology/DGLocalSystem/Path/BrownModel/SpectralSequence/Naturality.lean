@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.Fibration
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.SecondPage
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Cubical.Serre
 
 /-!
@@ -31,10 +32,23 @@ Brown's comparison of spectral sequences intertwines the two actions:
   (`TauCeti.brownModelFibrationSerreSpectralSequenceIso_hom_naturality`).
 
 So the action of a map over `B` on the Serre spectral sequence, on every page from the first one
-on, is read off from its action on the DG local systems of fibre chains. On the second page this
-is the step towards identifying the action of `h` with the change of coefficients
-`H_n(C; H_q(F)) → H_n(C; H_q(F''))` in every row `q`, which for the row `q = 0` is
-`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality`.
+on, is read off from its action on the DG local systems of fibre chains. On the second page:
+
+* the identification of the second page of the Serre spectral sequence on cubical chains of the
+  Moore-path replacement with the homology of the classical complex of Brown's cocycle
+  (`TauCeti.brownModelSerreSecondPageXIso`) carries the action of `h` to the map induced by the
+  morphism of DG local systems of fibre chains on the classical complexes
+  (`TauCeti.brownModelSerreSecondPageXIso_hom_naturality`);
+* with the naturality of the cellular comparison in the coefficients
+  (`TauCeti.brownModelTwistedCellularHomologyIso_hom_naturality`), the identification
+  `E²_{n,q} ≅ H_n(C; L|_C)` of `TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology`
+  carries the action of `h` to the change of coefficients along any morphism `η : L ⟶ L''` of
+  local systems that is the map `H_q(F'_b) → H_q(F''_b)` induced by `h` on the fibres at `b`
+  (`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality`), in every
+  column `n ≥ 0` and every row `q`.
+
+For the row `q = 0` and the Serre spectral sequence on singular chains, the corresponding statement
+is `TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality`.
 
 ## References
 
@@ -149,6 +163,91 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_naturality {p : C(E, B)}
     brownModelFibrationSerreSpectralSequenceIso_hom_comp,
     ← filteredSpaceCubicalSpectralSequenceIso_hom_naturality,
     BrownModel.serreSpectralSequenceMap_comp_cubicalSerreSpectralSequenceMapOver_assoc]
+
+/-- **The second page of the Serre spectral sequence through Brown's model is natural in maps over
+`B`.** Let `h : E → E''` be a map over `B`, from `p` to `p''`. The identifications
+`TauCeti.brownModelSerreSecondPageXIso` of the second pages of the Serre spectral sequences on
+cubical chains of the Moore-path replacements with the homology of the classical complexes of
+Brown's cocycle carry the morphism of Serre spectral sequences induced by
+`TauCeti.MooreReplacement.mapOver h hh` to the map induced on homology by the morphism of classical
+complexes of `TauCeti.fibrationLocalSystemMap`, which applies the map
+`H^{i + 2j + 1}(C_*(F'_b)) → H^{i + 2j + 1}(C_*(F''_b))` of fibre chains to every value of a
+family. -/
+@[reassoc]
+theorem brownModelSerreSecondPageXIso_hom_naturality {p : C(E, B)} {p'' : C(E'', B)}
+    (h : C(E, E'')) (hh : p''.comp h = p) (i j : ℤ) :
+    ((TopCat.cubicalSerreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
+          (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
+          (TopCat.hom_ext (endpoint_comp_mapOver h hh))).hom 3).f (i, j) ≫
+        (brownModelSerreSecondPageXIso (H := H) τ hC p'' i j).hom =
+      (brownModelSerreSecondPageXIso (H := H) τ hC p i j).hom ≫
+        HomologicalComplex.homologyMap ((brownModel H R τ hC).cocycle.indexCohomologyComplexMap _ _
+          (fun _ _ hle ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le hle) (i + 2 * j + 1)
+          (fibrationLocalSystemMap R h hh)) (j + 1) := by
+  have hsq := BrownModel.serreSpectralSequenceMap_comp_cubicalSerreSpectralSequenceMapOver
+    (brownModel H R τ hC) (brownModel_comparison_mem_pathFromChainSkeleton τ hC)
+    (fun _ _ hle ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le hle) h hh
+  rw [← brownModelSerreSpectralSequenceIso_hom, ← brownModelSerreSpectralSequenceIso_hom] at hsq
+  have hsq' : TopCat.cubicalSerreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
+        (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
+        (TopCat.hom_ext (endpoint_comp_mapOver h hh)) ≫
+        (brownModelSerreSpectralSequenceIso (H := H) τ hC p'').inv =
+      (brownModelSerreSpectralSequenceIso (H := H) τ hC p).inv ≫
+        (brownModel H R τ hC).cocycle.indexSpectralSequenceCoefficientMap _ _
+          (fun _ _ hle ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le hle)
+          (fibrationLocalSystemMap R h hh) := by
+    rw [Iso.comp_inv_eq, Category.assoc, ← hsq, Iso.inv_hom_id_assoc]
+  have hsq₃ := congrArg (fun φ ↦ (φ.hom 3).f (i, j)) hsq'
+  simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f] at hsq₃
+  simp only [brownModelSerreSecondPageXIso_eq, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
+    Functor.comp_map, SpectralSequence.pageFunctor_map, HomologicalComplex.eval_map]
+  rw [reassoc_of% hsq₃, Category.assoc]
+  open RowFiniteTwistingCocycle in
+  rw [indexSpectralSequenceCoefficientMap_hom_three_f_comp_secondPageXIsoCohomology_hom]
+
+/-- **The second page of the Serre spectral sequence with local coefficients is natural in maps
+over `B`.** Let `h : E → E''` be a map over `B`, from `p` to `p''`, and let `L` and `L''` be local
+systems on `B` whose fibres at `b` are identified, by `e` and `e''`, with the homology
+`H_q(F'_b)` and `H_q(F''_b)` of the fibres of the Moore-path replacements, as representations of
+the fundamental group. Let `η : L ⟶ L''` intertwine `e` and `e''` with the map
+`H_q(F'_b) → H_q(F''_b)` induced by `h`. Then the identifications
+`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology` of the second pages
+`E²_{n,q}` of the Serre spectral sequences on cubical chains of the Moore-path replacements with
+`H_n(C; L|_C)` and `H_n(C; L''|_C)` carry the morphism of Serre spectral sequences induced by
+`TauCeti.MooreReplacement.mapOver h hh` to the change of coefficients along the restriction of
+`η` to `C`, in every column `n ≥ 0` and every row. -/
+@[reassoc]
+theorem cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
+    {L L'' : LocalCoefficientSystem.{0, 0, 0} R (TopCat.of B)} {p : C(E, B)} {p'' : C(E'', B)}
+    (h : C(E, E'')) (hh : p''.comp h = p) (i j : ℤ) (n : ℕ) (hn : (n : ℤ) = j + 1)
+    (e : (L.monodromyRepresentation b).Equiv
+      ((cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b)
+        R).cohomologyGradingRepresentation (i + 2 * j + 1)))
+    (e'' : (L''.monodromyRepresentation b).Equiv
+      ((cubicalChainModule_isDGRightModule (Fiber p'' b) (MooreLoopSpace B b)
+        R).cohomologyGradingRepresentation (i + 2 * j + 1)))
+    (η : L ⟶ L'')
+    (hη : ∀ x, e'' (η.app (FundamentalGroupoid.mk b) x) =
+      DGRightModuleHom.cohomologyGradingMap
+        (hM := cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
+        (hN := cubicalChainModule_isDGRightModule (Fiber p'' b) (MooreLoopSpace B b) R)
+        (fibrationLocalSystemMap R h hh) (i + 2 * j + 1) (e x)) :
+    -- The default proof of the page bound `2 ≤ 3` by `lia` times out in this context, so the
+    -- bound is proved directly.
+    ((TopCat.cubicalSerreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
+          (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
+          (TopCat.hom_ext (endpoint_comp_mapOver h hh))).hom 3 (by decide)).f (i, j) ≫
+        (cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p'' i j n hn e'').hom =
+      (cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p i j n hn e).hom ≫
+        (complexBasePair C).twistedHomologyCoefficientMap
+          ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map
+            η) n := by
+  simp only [cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology_eq, Iso.trans_hom,
+    Category.assoc]
+  rw [brownModelSerreSecondPageXIso_hom_naturality_assoc,
+    brownModelTwistedCellularHomologyIso_hom_naturality_assoc (X := TopCat.of B) τ PUnit.{1} hC _
+      _ e e'' _ η hη,
+    twistedCellularSingularHomologyIso_hom_naturality_coefficient]
 
 end Brown
 
