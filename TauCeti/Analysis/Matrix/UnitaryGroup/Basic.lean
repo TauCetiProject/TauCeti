@@ -281,6 +281,16 @@ theorem detCircle_sum (p : unitaryGroup n ℂ × unitaryGroup m ℂ) :
   rw [Circle.coe_mul, coe_detCircle, coe_detCircle, coe_detCircle, coe_sum]
   exact det_fromBlocks_zero₂₁ _ _ _
 
+/-- The block-diagonal embedding of a family of unitary matrices depends continuously on the
+blocks. -/
+theorem continuous_blockDiagonal {α : Type*} [CommRing α] [StarRing α] [TopologicalSpace α]
+    {o : Type*} [Fintype o] [DecidableEq o] :
+    Continuous (blockDiagonal : (o → unitaryGroup n α) →* unitaryGroup (n × o) α) := by
+  refine continuous_induced_rng.2 ?_
+  simpa only [Function.comp_def, coe_blockDiagonal_apply] using
+    Continuous.matrix_blockDiagonal <| continuous_pi fun k ↦
+      continuous_subtypeVal.comp (continuous_apply k)
+
 end Sum
 
 /-! ### Complex conjugation -/

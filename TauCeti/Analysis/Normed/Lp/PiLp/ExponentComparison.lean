@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Finite-product norms at two exponents
@@ -44,27 +45,17 @@ theorem norm_toLp_ofLp_le_of_le [∀ i, SeminormedAddGroup (E i)] {q : ℝ≥0�
 
 /-- Changing the exponent of a finite product costs at most the cardinality raised to
 the positive part of the difference of reciprocal exponents. This includes both
-orders of the exponents and the exponent infinity. -/
+orders of the nonzero exponents, including exponents below one and infinity. -/
 theorem norm_toLp_ofLp_le_card_rpow_max [∀ i, SeminormedAddGroup (E i)]
-    {q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (x : PiLp q E) :
+    {q : ℝ≥0∞} (x : PiLp q E) (hp₀ : p ≠ 0) (hq₀ : q ≠ 0) :
     ‖WithLp.toLp p (WithLp.ofLp x)‖ ≤
       (Fintype.card ι : ℝ) ^ max (1 / p.toReal - 1 / q.toReal) 0 * ‖x‖ := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · have hx : ‖x‖ = 0 := norm_eq_zero_of_forall_norm_eq_zero fun i ↦ isEmptyElim i
-    have hy : ‖WithLp.toLp p (WithLp.ofLp x)‖ = 0 :=
-      norm_eq_zero_of_forall_norm_eq_zero fun i ↦ isEmptyElim i
-    simp [hx, hy]
-  have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  by_cases hpq : p ≤ q
-  · apply (norm_toLp_ofLp_le_card_rpow_mul_norm x
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hpq (fun i ↦ norm_nonneg _)).trans
-    gcongr
-    · exact PiLp.norm_nonneg' x
-    · exact le_max_left _ _
-  · have hqp : q ≤ p := le_of_not_ge hpq
-    exact (norm_toLp_ofLp_le_of_le x
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' hqp).trans
-      (le_mul_of_one_le_left (PiLp.norm_nonneg' x)
-        (Real.one_le_rpow hcard (le_max_right _ _)))
+  rcases le_total p q with hpq | hqp
+  · rw [max_eq_left (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp₀ hpq)]
+    exact x.norm_toLp_ofLp_le_card_rpow_mul_norm hp₀ hpq (fun i ↦ norm_nonneg (x i))
+  · rw [max_eq_right (sub_nonpos.mpr (sub_nonneg.mp
+      (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hq₀ hqp))),
+      Real.rpow_zero, one_mul]
+    exact norm_toLp_ofLp_le_of_le x hq₀ hqp
 
 end PiLp
