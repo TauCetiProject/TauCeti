@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Givens
 
 /-!
 # Rounding errors in plane rotations
@@ -29,8 +30,6 @@ sequence of steps.
 
 ## Main results
 
-* `TauCeti.givens_mulVec_apply_left`, `TauCeti.givens_mulVec_apply_right`,
-  `TauCeti.givens_mulVec_apply_of_ne`: the action of a plane rotation.
 * `TauCeti.IsComputedRotation.norm_sub_givens_mulVec_le`: a rotation applied with computed `c`
   and `s`.
 
@@ -47,60 +46,7 @@ open Matrix
 
 namespace TauCeti
 
-variable {ι R : Type*}
-
-section Givens
-
-variable [DecidableEq ι]
-
-/-- The plane (Givens) rotation in the coordinates `p ≠ q`: the identity matrix except for the
-`(p, p)` and `(q, q)` entries `c`, the `(p, q)` entry `s` and the `(q, p)` entry `-s`. -/
-def givens [Ring R] (p q : ι) (c s : R) : Matrix ι ι R :=
-  Matrix.of fun i j ↦
-    if i = p ∧ j = p ∨ i = q ∧ j = q then c
-    else if i = p ∧ j = q then s
-    else if i = q ∧ j = p then -s
-    else if i = j then 1 else 0
-
-/-- The entries of `givens p q c s`. -/
-theorem givens_apply [Ring R] (p q : ι) (c s : R) (i j : ι) :
-    givens p q c s i j =
-      if i = p ∧ j = p ∨ i = q ∧ j = q then c
-      else if i = p ∧ j = q then s
-      else if i = q ∧ j = p then -s
-      else if i = j then 1 else 0 := (rfl)
-
-section MulVec
-
-variable [Fintype ι] [Ring R] {p q : ι} (c s : R) (x : ι → R)
-
-/-- A plane rotation replaces the entry `p` by `c x_p + s x_q`. -/
-@[simp]
-theorem givens_mulVec_apply_left (hpq : p ≠ q) :
-    (givens p q c s *ᵥ x) p = c * x p + s * x q := by
-  rw [mulVec, dotProduct, Fintype.sum_eq_add p q hpq fun j hj ↦ ?_]
-  · simp [givens_apply, hpq, Ne.symm hpq]
-  · simp [givens_apply, hpq, hj.1, hj.2, Ne.symm hj.1]
-
-/-- A plane rotation replaces the entry `q` by `-s x_p + c x_q`. -/
-@[simp]
-theorem givens_mulVec_apply_right (hpq : p ≠ q) :
-    (givens p q c s *ᵥ x) q = -(s * x p) + c * x q := by
-  rw [mulVec, dotProduct, Fintype.sum_eq_add p q hpq fun j hj ↦ ?_]
-  · simp [givens_apply, hpq, Ne.symm hpq]
-  · simp [givens_apply, Ne.symm hpq, hj.1, hj.2, Ne.symm hj.2]
-
-/-- A plane rotation fixes the entries other than `p` and `q`. -/
-@[simp]
-theorem givens_mulVec_apply_of_ne {i : ι} (hp : i ≠ p) (hq : i ≠ q) :
-    (givens p q c s *ᵥ x) i = x i := by
-  rw [mulVec, dotProduct, Fintype.sum_eq_single i fun j hj ↦ ?_]
-  · simp [givens_apply, hp, hq]
-  · simp [givens_apply, hp, hq, Ne.symm hj]
-
-end MulVec
-
-end Givens
+variable {ι : Type*}
 
 /-- `y` is a computed value of the rotation of `x` in the plane `(p, q)` with the computed `c`,
 `s`, under the standard model with unit roundoff `u`: the entries `p` and `q` are the rounded
@@ -122,26 +68,6 @@ theorem isComputedRotation_iff {u : ℝ} {p q : ι} {c s : ℝ} {x y : ι → �
           HasRelativeError u (α + β) (y q)) ∧
         ∀ i, i ≠ p → i ≠ q → y i = x i := Iff.rfl
 
-/-- A coefficient `a'` within `η |a|` of `a`, multiplied by two rounding factors, is within
-`((1 + η)(1 + γ₂) - 1) |a|` of `a`. -/
-private theorem abs_mul_one_add_mul_one_add_sub_le {u η a a' δ₁ δ₂ : ℝ} (h2 : 2 * u < 1)
-    (ha : |a' - a| ≤ η * |a|) (hδ₁ : |δ₁| ≤ u) (hδ₂ : |δ₂| ≤ u) :
-    |a' * (1 + δ₁) * (1 + δ₂) - a| ≤ ((1 + η) * (1 + roundingGamma u 2) - 1) * |a| := by
-  have hu1 : u ≤ roundingGamma u 1 := le_roundingGamma_one (by linarith [abs_nonneg δ₁])
-  have hγ : |(1 + δ₁) * (1 + δ₂) - 1| ≤ roundingGamma u 2 :=
-    abs_one_add_mul_one_add_sub_one_le (k := 1) (j := 1) (by norm_num; linarith)
-      (hδ₁.trans hu1) (hδ₂.trans hu1)
-  have hγ' : |(1 + δ₁) * (1 + δ₂)| ≤ 1 + roundingGamma u 2 := by
-    have := abs_add_le ((1 + δ₁) * (1 + δ₂) - 1) 1
-    rw [sub_add_cancel, abs_one] at this
-    linarith
-  rw [show a' * (1 + δ₁) * (1 + δ₂) - a =
-      (a' - a) * ((1 + δ₁) * (1 + δ₂)) + a * ((1 + δ₁) * (1 + δ₂) - 1) by ring]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul (a' - a), abs_mul a]
-  nlinarith [mul_le_mul ha hγ' (abs_nonneg _) ((abs_nonneg _).trans ha),
-    mul_le_mul_of_nonneg_left hγ (abs_nonneg a)]
-
 /-- One rotated entry: the rounded sum `r` of rounded products `a' w` and `b' z`, with `a'`, `b'`
 within `η |a|`, `η |b|` of `a`, `b`, is within `((1 + η)(1 + γ₂) - 1) (|a| |w| + |b| |z|)` of
 `a w + b z`. -/
@@ -152,10 +78,15 @@ private theorem abs_sub_add_le {u η a a' b b' w z α β r : ℝ} (h2 : 2 * u < 
   obtain ⟨δ₁, hδ₁, rfl⟩ := hα
   obtain ⟨δ₂, hδ₂, rfl⟩ := hβ
   obtain ⟨δ₃, hδ₃, rfl⟩ := hr
-  have h₁ := abs_mul_one_add_mul_one_add_sub_le h2 ha hδ₁ hδ₃
-  have h₂ := abs_mul_one_add_mul_one_add_sub_le h2 hb hδ₂ hδ₃
+  have hu1 : u ≤ roundingGamma u 1 := le_roundingGamma_one (by linarith [abs_nonneg δ₁])
+  have hγ {δ : ℝ} (hδ : |δ| ≤ u) : |(1 + δ) * (1 + δ₃) - 1| ≤ roundingGamma u 2 :=
+    abs_one_add_mul_one_add_sub_one_le (k := 1) (j := 1) (by norm_num; linarith)
+      (hδ.trans hu1) (hδ₃.trans hu1)
+  have h₁ := abs_mul_one_add_sub_le_of_abs_sub_le ha le_rfl (hγ hδ₁)
+  have h₂ := abs_mul_one_add_sub_le_of_abs_sub_le hb le_rfl (hγ hδ₂)
   rw [show (a' * w * (1 + δ₁) + b' * z * (1 + δ₂)) * (1 + δ₃) - (a * w + b * z) =
-      (a' * (1 + δ₁) * (1 + δ₃) - a) * w + (b' * (1 + δ₂) * (1 + δ₃) - b) * z by ring]
+      (a' * (1 + ((1 + δ₁) * (1 + δ₃) - 1)) - a) * w +
+        (b' * (1 + ((1 + δ₂) * (1 + δ₃) - 1)) - b) * z by ring]
   refine (abs_add_le _ _).trans ?_
   rw [abs_mul, abs_mul]
   exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (abs_nonneg w))
