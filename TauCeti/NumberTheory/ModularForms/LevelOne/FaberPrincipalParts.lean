@@ -245,6 +245,12 @@ theorem meromorphicOrderAt_faberFunction (n : ℕ) :
     faberSeries_orderTop]
   norm_num
 
+end TauCeti.ModularForm
+
+namespace Polynomial
+
+open TauCeti TauCeti.ModularForm
+
 /-- Every polynomial in `j` is an actual level-one weak form of weight zero. -/
 theorem isWeakForm_aeval_j (P : ℂ[X]) :
     IsWeakForm (⊤ : Subgroup (SL(2, ℤ))) 0 (fun τ : ℍ ↦ aeval (j τ) P) := by
@@ -274,10 +280,14 @@ theorem isWeakForm_aeval_j (P : ℂ[X]) :
       convert Polynomial.meromorphicAt_cuspFunction_aeval_j P using 1
       norm_num [f]
 
+end Polynomial
+
+namespace TauCeti.ModularForm
+
 /-- Each actual Faber function is a native level-one weak form of weight zero. -/
 theorem faberFunction_isWeakForm (n : ℕ) :
     IsWeakForm (⊤ : Subgroup (SL(2, ℤ))) 0 (faberFunction n) :=
-  isWeakForm_aeval_j (complexFaberPolynomial n)
+  (complexFaberPolynomial n).isWeakForm_aeval_j
 
 /-- The polynomial that realizes prescribed coefficients from `q⁻ᴺ` through `q⁰`. -/
 noncomputable def principalPolynomial (N : ℕ) (c : Fin (N + 1) → ℂ) : ℂ[X] :=
@@ -427,7 +437,7 @@ theorem principalReconstruction_unique {f : ℍ → ℂ} (N : ℕ) (c : Fin (N +
 /-- Every reconstructed function is an actual native level-one weak form of weight zero. -/
 theorem principalReconstruction_isWeakForm (N : ℕ) (c : Fin (N + 1) → ℂ) :
     IsWeakForm (⊤ : Subgroup (SL(2, ℤ))) 0 (principalReconstruction N c) :=
-  isWeakForm_aeval_j (principalPolynomial N c)
+  (principalPolynomial N c).isWeakForm_aeval_j
 
 /-- Principal-part reconstruction as a complex-linear map to actual functions. -/
 noncomputable def principalReconstructionLinear (N : ℕ) :
