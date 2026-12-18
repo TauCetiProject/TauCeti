@@ -174,21 +174,22 @@ theorem integrable_unitDiscAut_smul_circle (e : unitDiscAut) (μ : Measure Circl
     (integrable_circleBarycenter_integrand μ ((unitDiscAutEquivProd e).2 : ℂ)).const_mul
       ((unitDiscAutEquivProd e).1 : ℂ)
 
-/-- If a standard disc automorphism with rotation parameter one preserves the mean of the
-boundary values of a disc automorphism, it fixes those boundary values almost everywhere. -/
-theorem ae_unitDiscStandardAutomorphismBoundary_smul_eq_of_integral_eq
+/-- If the composite `unitDiscAutEquivProd.symm (1, c) * e` and `e` have the same boundary
+mean for a finite circle measure, their boundary actions agree almost everywhere. -/
+theorem ae_unitDiscAutEquivProd_symm_mul_smul_eq_of_integral_eq
     (c : Complex.UnitDisc) (e : unitDiscAut) (μ : Measure Circle) [IsFiniteMeasure μ]
-    (hmean : ∫ ζ : Circle, (unitDiscStandardAutomorphismBoundary 1 c (e • ζ) : ℂ) ∂μ =
+    (hmean : ∫ ζ : Circle, (((unitDiscAutEquivProd.symm (1, c) * e) • ζ : Circle) : ℂ) ∂μ =
       ∫ ζ : Circle, ((e • ζ : Circle) : ℂ) ∂μ) :
-    ∀ᵐ ζ : Circle ∂μ, unitDiscStandardAutomorphismBoundary 1 c (e • ζ) = e • ζ := by
+    ∀ᵐ ζ : Circle ∂μ, (unitDiscAutEquivProd.symm (1, c) * e) • ζ = e • ζ := by
   let f := unitDiscAutEquivProd.symm (1, c)
   let d (ζ : Circle) : ℂ := ((e • ζ : Circle) : ℂ) - (((f * e) • ζ : Circle) : ℂ)
   have hdint : Integrable d μ :=
     (integrable_unitDiscAut_smul_circle e μ).sub (integrable_unitDiscAut_smul_circle (f * e) μ)
   have hd : ∫ ζ, d ζ ∂μ = 0 := by
+    dsimp only [d]
     rw [integral_sub (integrable_unitDiscAut_smul_circle e μ)
       (integrable_unitDiscAut_smul_circle (f * e) μ)]
-    simp only [mul_smul, f, unitDiscAutEquivProd_symm_smul_circle, hmean, sub_self]
+    exact sub_eq_zero.2 hmean.symm
   have hid (ζ : Circle) : ‖d ζ‖ ^ 2 = 2 * (conj (c : ℂ) * d ζ).re := by
     simpa only [d, mul_smul, f, unitDiscAutEquivProd_symm_smul_circle] using
       norm_sub_unitDiscStandardAutomorphismBoundary_sq c (e • ζ)
@@ -206,8 +207,7 @@ theorem ae_unitDiscStandardAutomorphismBoundary_smul_eq_of_integral_eq
       _ = 0 := by rw [hd, mul_zero, Complex.zero_re, mul_zero]
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hisq).1 hsq] with ζ hζ
   have heq := (sub_eq_zero.1 (norm_eq_zero.1 (sq_eq_zero_iff.1 hζ))).symm
-  apply Circle.coe_injective
-  simpa only [d, mul_smul, f, unitDiscAutEquivProd_symm_smul_circle] using heq
+  exact Circle.coe_injective heq
 
 /-- Two interior zeros of the conformal-barycenter field of a nonzero finite circle measure
 with null singletons coincide. -/
@@ -231,11 +231,8 @@ theorem circleBarycenterField_eq_zero_unique (μ : Measure Circle) [IsFiniteMeas
   have hfe : ∫ ζ : Circle, (((f * e) • ζ : Circle) : ℂ) ∂μ = 0 := by
     rw [integral_unitDiscAut_smul_circle, hcenter]
     simp only [b', Complex.UnitDisc.coe_mk, hzb, mul_zero]
-  have heq : ∀ᵐ ζ : Circle ∂μ, (f * e) • ζ = e • ζ := by
-    apply (ae_unitDiscStandardAutomorphismBoundary_smul_eq_of_integral_eq c e μ ?_).mono
-    · intro ζ hζ
-      simpa only [mul_smul, f, unitDiscAutEquivProd_symm_smul_circle] using hζ
-    · simpa only [mul_smul, f, unitDiscAutEquivProd_symm_smul_circle] using hfe.trans he.symm
+  have heq : ∀ᵐ ζ : Circle ∂μ, (f * e) • ζ = e • ζ :=
+    ae_unitDiscAutEquivProd_symm_mul_smul_eq_of_integral_eq c e μ (hfe.trans he.symm)
   have hconj : e⁻¹ * f * e = 1 :=
     eq_one_of_ae_unitDiscAut_smul_circle_eq (e⁻¹ * f * e) μ (heq.mono fun ζ hζ ↦ by
       rw [mul_assoc, mul_smul, hζ, inv_smul_smul])
@@ -257,9 +254,12 @@ theorem exists_circleBarycenterField_eq_zero (μ : Measure Circle) [NullSingleto
     ∃ w : ℂ, ‖w‖ < 1 ∧ circleBarycenterField μ w = 0 := by
   by_contra! hno
   have hmass : 0 < μ.real univ :=
-    (norm_pos_iff.mpr (hno 0 (by simp))).trans_le (by
-      simpa [circleBarycenterField_def] using
-        (norm_integral_le_integral_norm (μ := μ) (fun ζ : Circle ↦ (ζ : ℂ))))
+    (norm_pos_iff.mpr (hno 0 (by simp only [norm_zero, zero_lt_one]))).trans_le <| calc
+      ‖circleBarycenterField μ 0‖ = ‖∫ ζ : Circle, (ζ : ℂ) ∂μ‖ := by
+        simp only [circleBarycenterField_def, map_zero, zero_mul, sub_zero, div_one]
+      _ ≤ ∫ ζ : Circle, ‖(ζ : ℂ)‖ ∂μ := norm_integral_le_integral_norm _
+      _ = μ.real univ := by
+        simp only [Circle.norm_coe, integral_const, smul_eq_mul, mul_one]
   -- State the boundary value in ℂ, independently of the proof used to lift `w` to `Circle`.
   have hboundary (w : ℂ) (hw : ‖w‖ = 1) :
       circleBarycenterField μ w = μ.real univ • (-w) :=
