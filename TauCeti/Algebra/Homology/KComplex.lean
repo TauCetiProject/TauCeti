@@ -54,7 +54,8 @@ the internal grading.
 * `TauCeti.kComplex_d_eq_zero`: when every `r g` acts by zero, as on `k` through an augmentation,
   every differential vanishes.
 * `TauCeti.kComplexMap`: an `A`-linear map induces a chain map, functorially
-  (`TauCeti.kComplexMap_id`, `TauCeti.kComplexMap_comp`).
+  (`TauCeti.kComplexMap_id`, `TauCeti.kComplexMap_comp`) and additively
+  (`TauCeti.kComplexMap_add`, `TauCeti.kComplexMap_zero`).
 * `TauCeti.kComplexMulRight`: right multiplication of the coefficients of the K-complex of an
   algebra, as a left module over itself, by an element; these chain maps make it a complex of right
   modules (`TauCeti.kComplexMulRight_one`, `TauCeti.kComplexMulRight_mul`,
@@ -355,6 +356,25 @@ theorem kComplexMap_comp (f : M →ₗ[A] N) (g : N →ₗ[A] P) :
   ext q : 1
   simp [LinearMap.restrictScalars_comp, Finsupp.mapRange.linearMap_comp, ModuleCat.ofHom_comp]
 
+/-- The chain map induced by a sum of linear maps is the sum of the induced chain maps. -/
+@[simp]
+theorem kComplexMap_add (f g : M →ₗ[A] N) :
+    kComplexMap (k := k) (r := r) (hr := hr) (f + g) =
+      kComplexMap (k := k) (r := r) (hr := hr) f + kComplexMap g := by
+  ext q : 1
+  rw [HomologicalComplex.add_f_apply, kComplexMap_f, kComplexMap_f, kComplexMap_f]
+  -- `ModuleCat.ofHom_add` is stated between `ModuleCat.of` objects; the terms of the complex are
+  -- these by definition (`kComplex_X`), which `exact` unfolds and `rw` does not.
+  exact (congrArg ModuleCat.ofHom (Finsupp.lhom_ext fun w z ↦ by simp)).trans
+    (ModuleCat.ofHom_add _ _)
+
+/-- The zero linear map induces the zero chain map. -/
+@[simp]
+theorem kComplexMap_zero : kComplexMap (k := k) (r := r) (hr := hr) (0 : M →ₗ[A] N) = 0 :=
+  left_eq_add.1 (by rw [← kComplexMap_add, add_zero] :
+    kComplexMap (k := k) (r := r) (hr := hr) (0 : M →ₗ[A] N) =
+      kComplexMap (k := k) (r := r) (hr := hr) 0 + kComplexMap 0)
+
 section MulRight
 
 variable (k) {R : Type*} [Ring R] [Algebra k R] (s : c.carrier → R) (hs : IsHurwitzFamily s)
@@ -398,18 +418,13 @@ theorem kComplexMulRight_mul (x y : R) :
 @[simp]
 theorem kComplexMulRight_add (x y : R) :
     kComplexMulRight k s hs (x + y) = kComplexMulRight k s hs x + kComplexMulRight k s hs y := by
-  ext q : 1
-  rw [HomologicalComplex.add_f_apply, kComplexMulRight_f, kComplexMulRight_f, kComplexMulRight_f]
-  -- `ModuleCat.ofHom_add` is stated between `ModuleCat.of` objects; the terms of the complex are
-  -- these by definition (`kComplex_X`), which `exact` unfolds and `rw` does not.
-  exact (congrArg ModuleCat.ofHom (Finsupp.lhom_ext fun w z ↦ by simp [mul_add])).trans
-    (ModuleCat.ofHom_add _ _)
+  rw [kComplexMulRight, kComplexMulRight, kComplexMulRight, LinearMap.toSpanSingleton_add,
+    kComplexMap_add]
 
 /-- Right multiplication by `0` is zero. -/
 @[simp]
-theorem kComplexMulRight_zero : kComplexMulRight k s hs 0 = 0 :=
-  left_eq_add.1 (by rw [← kComplexMulRight_add, add_zero] :
-    kComplexMulRight k s hs 0 = kComplexMulRight k s hs 0 + kComplexMulRight k s hs 0)
+theorem kComplexMulRight_zero : kComplexMulRight k s hs 0 = 0 := by
+  rw [kComplexMulRight, LinearMap.toSpanSingleton_zero, kComplexMap_zero]
 
 end MulRight
 

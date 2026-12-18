@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Homotopy
 public import TauCeti.GroupTheory.BranchTuple.ComponentRing.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -192,53 +193,29 @@ theorem d_comp_kComplexHomotopy_zero_eq_mapRange (g : c.carrier) :
       d_kComplexHomotopy_first]
     simp
 
-/-- The components of the null-homotopy, `S_g : K(R)_i → K(R)_(i+1)`, indexed by the pairs of
-degrees related by the complex shape. -/
-private def homotopyHom (g : c.carrier) (i j : ℕ) (hij : (ComplexShape.down ℕ).Rel j i) :
-    (kComplex k (gen k) (isHurwitzFamily_gen c) (ComponentRing k c.carrier)).X i ⟶
-      (kComplex k (gen k) (isHurwitzFamily_gen c) (ComponentRing k c.carrier)).X j :=
-  ModuleCat.ofHom (kComplexHomotopy k c g i) ≫
-    eqToHom (congrArg (kComplex k (gen k) (isHurwitzFamily_gen c) _).X hij)
-
-private theorem homotopyHom_succ (g : c.carrier) (i : ℕ) :
-    homotopyHom (k := k) g i (i + 1) rfl = ModuleCat.ofHom (kComplexHomotopy k c g i) := by
-  simp [homotopyHom]
-
-/-- Right multiplication by `r_g` is the null-homotopic map of the homotopy `S_g`. -/
-private theorem kComplexMulRight_gen_eq_nullHomotopicMap' (g : c.carrier) :
-    kComplexMulRight k (gen k) (isHurwitzFamily_gen c) (gen k g) =
-      Homotopy.nullHomotopicMap' (homotopyHom g) := by
-  -- In both cases the right side is a composite or sum of `ModuleCat.ofHom`s between the terms
-  -- of the complex, which `rw` cannot fold because those terms are not syntactically
-  -- `ModuleCat.of`; it is by definition `ModuleCat.ofHom` of the corresponding linear map.
-  ext q : 1
-  cases q with
-  | zero =>
-    rw [Homotopy.nullHomotopicMap'_f_of_not_rel_left (k₁ := 0 + 1) rfl
-      (fun l hl ↦ by simp at hl), homotopyHom_succ, kComplex_d, kComplexMulRight_f]
-    exact congrArg ModuleCat.ofHom (d_comp_kComplexHomotopy_zero_eq_mapRange g).symm
-  | succ q =>
-    rw [Homotopy.nullHomotopicMap'_f (k₂ := q + 1 + 1) (k₀ := q) rfl rfl, homotopyHom_succ,
-      homotopyHom_succ, kComplex_d, kComplex_d, kComplexMulRight_f]
-    exact congrArg ModuleCat.ofHom
-      ((add_comm _ _).trans (d_comp_kComplexHomotopy_add_kComplexHomotopy_comp_d g q)).symm
-
 variable (k) in
 /-- **Right multiplication by a generator is null-homotopic.** The maps `S_g` of
 `TauCeti.ComponentRing.kComplexHomotopy` form a homotopy from right multiplication by `r_g` on the
 K-complex of the component ring to zero. -/
 def kComplexMulRightGenHomotopy (g : c.carrier) :
     Homotopy (kComplexMulRight k (gen k) (isHurwitzFamily_gen c) (gen k g)) 0 :=
-  (Homotopy.ofEq (kComplexMulRight_gen_eq_nullHomotopicMap' g)).trans (Homotopy.nullHomotopy' _)
+  -- The sides are composites or sums of `ModuleCat.ofHom`s between the terms of the complex,
+  -- which are by definition `ModuleCat.of` (`kComplex_X`), so `exact` folds them.
+  Homotopy.mkChainComplex _ (fun i ↦ ModuleCat.ofHom (kComplexHomotopy k c g i))
+    (by
+      rw [kComplex_d, kComplexMulRight_f]
+      exact congrArg ModuleCat.ofHom (d_comp_kComplexHomotopy_zero_eq_mapRange g).symm)
+    fun q ↦ by
+      rw [kComplex_d, kComplex_d, kComplexMulRight_f]
+      exact congrArg ModuleCat.ofHom
+        ((add_comm _ _).trans (d_comp_kComplexHomotopy_add_kComplexHomotopy_comp_d g q)).symm
 
 /-- The homotopy `kComplexMulRightGenHomotopy` is `S_g` from degree `i` to degree `i + 1`. -/
 @[simp]
 theorem kComplexMulRightGenHomotopy_hom (g : c.carrier) (i : ℕ) :
     (kComplexMulRightGenHomotopy k g).hom i (i + 1) =
-      ModuleCat.ofHom (kComplexHomotopy k c g i) := by
-  rw [kComplexMulRightGenHomotopy, Homotopy.trans_hom, Homotopy.ofEq_hom, Pi.zero_apply,
-    Pi.zero_apply, zero_add]
-  simp [Homotopy.nullHomotopy'_hom, homotopyHom_succ]
+      ModuleCat.ofHom (kComplexHomotopy k c g i) :=
+  Homotopy.mkChainComplex_hom_succ _ _ _ _ i
 
 /-- Right multiplication by a generator `r_g` induces zero on the homology of the K-complex of the
 component ring. -/
