@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.EssImage
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import TauCeti.CategoryTheory.Functor.EpiMono
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Surjective
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
 
 /-!
 # Detecting coalgebra inclusions by corestriction
@@ -46,22 +47,19 @@ theorem injective_of_subobject_closed (f : C →ₗc[k] D)
   -- Work in the specified universe of finite comodules, independently of the size of C.
   apply (injective_iff_map_eq_zero f).2
   intro c hc
-  obtain ⟨M, ψ, m, rfl⟩ := exists_matrixCoefficient_eq (K := k) c
+  obtain ⟨M, hM⟩ := exists_matrixCoefficient_eq (K := k) c
   let a : M ≃ₗ[k] ULift.{x} (Fin (Module.finrank k M) → k) :=
     (Module.finBasis k M).equivFun.trans ULift.moduleEquiv.symm
   let _ := Comodule.Transport (C := C) a
   let X := of (R := k) (C := C) (ULift.{x} (Fin (Module.finrank k M) → k))
-  let φ : Module.Dual k X := ψ ∘ₗ a.symm.toLinearMap
-  have hφ : Comodule.matrixCoefficient (C := C) φ (a m) =
-      Comodule.matrixCoefficient (C := C) ψ m := by
-    rw [← Comodule.transportToHom_apply (C := C) a, Comodule.matrixCoefficient_map]
-    simp only [φ, Comodule.transportToHom_toLinearMap, LinearMap.comp_assoc,
-      LinearEquiv.symm_comp, LinearMap.comp_id]
-  rw [← hφ] at hc ⊢
+  have hcM : c ∈ Comodule.matrixCoefficientSet (R := k) (M := M) :=
+    (Comodule.mem_matrixCoefficientSet_iff c).2 hM
+  rw [← Comodule.matrixCoefficientSet_transport a] at hcM
+  obtain ⟨φ, m, rfl⟩ := (Comodule.mem_matrixCoefficientSet_iff c).1 hcM
   -- Lift the kernel of the coefficient map on the corestricted comodule.
   let _ : Comodule k D X := Comodule.Corestrict f
   let p := Comodule.matrixCoefficientHom (C := D) (M := X) φ
-  have hp : p (a m) = 0 := by
+  have hp : p m = 0 := by
     rw [Comodule.matrixCoefficientHom_apply, f.matrixCoefficient_corestrict, hc]
   have : Module.Finite k p.ker := p.ker.finite
   let Y := of (R := k) (C := D) p.ker
@@ -77,8 +75,8 @@ theorem injective_of_subobject_closed (f : C →ₗc[k] D)
     rw [Comodule.matrixCoefficientHom_apply] at hzero
     exact (Comodule.counit_matrixCoefficient (C := D) φ (j z)).symm.trans
       ((congrArg (Coalgebra.counit (R := k) (A := D)) hzero).trans (map_zero _))
-  let y : p.ker := ⟨a m, Comodule.Hom.mem_ker.mpr hp⟩
-  have hy : j (e.inv y) = a m := by
+  let y : p.ker := ⟨m, Comodule.Hom.mem_ker.mpr hp⟩
+  have hy : j (e.inv y) = m := by
     rw [← hj, ← ConcreteCategory.comp_apply, e.inv_hom_id, ConcreteCategory.id_apply]
     exact p.ker.subtype_apply y
   rw [← hy]

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # Linearity and exactness of corestriction of finite comodules
@@ -44,10 +45,6 @@ instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Additive where
 /-- Corestriction is linear over the base ring. -/
 instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Linear R where
   map_smul _ _ := rfl
-
-/-- Corestriction preserves binary direct sums. -/
-instance (f : C →ₗc[R] D) : PreservesBinaryBiproducts (corestrict.{u, v, w, x} f) :=
-  preservesBinaryBiproducts_of_preservesBiproducts _
 
 /-- Corestriction followed by the forgetful functor to modules is the forgetful functor, with
 identity components. -/
