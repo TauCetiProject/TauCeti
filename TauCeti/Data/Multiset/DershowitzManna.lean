@@ -35,7 +35,10 @@ whose well-foundedness is proved by an accessibility argument that does not use 
   well-founded.
 
 The proofs reduce to Mathlib's accessibility results for `Relation.CutExpand`
-(`Acc.cutExpand`, `Relation.acc_of_singleton`), the multiset form of the hydra game.
+(`Acc.cutExpand`, `Relation.acc_of_singleton`), the multiset form of the hydra game, through two
+general facts proved here: `Relation.reflTransGen_cutExpand_add`, which replaces the members of a
+multiset one at a time by members below them, and `Acc.not_rel_self`, that an accessible element
+is not related to itself.
 -/
 
 public section
@@ -45,6 +48,11 @@ open Relation
 namespace Multiset
 
 variable {α : Type*} {r s : α → α → Prop} {M N : Multiset α}
+
+/-- An element accessible for `r` is not related to itself. -/
+theorem _root_.Acc.not_rel_self {a : α} (h : Acc r a) : ¬ r a a := by
+  induction h with
+  | intro a _ ih => exact fun hr ↦ ih a hr hr
 
 /-- The Dershowitz–Manna extension of a relation `r` on `α` to multisets over `α`: `M` lies below
 `N` when `M = X + Y` and `N = X + Z` for multisets `X`, `Y`, `Z` with `Z ≠ 0` and every member of
@@ -83,23 +91,21 @@ private theorem exists_cutExpand_add_cons (a : α) (X Y Z : Multiset α)
     · exact absurd hyz hy.2
     · exact ⟨z, hz, hyz⟩
   · have : CutExpand r (Y.filter (r · a)) {a} := cutExpand_singleton fun y hy ↦ (mem_filter.1 hy).2
-    have h := (cutExpand_add_left (X + Z)).2 this
-    rwa [add_right_comm X Z, add_assoc X Z, add_comm Z, singleton_add] at h
+    rw [← singleton_add]
+    convert (cutExpand_add_left (X + Z)).2 this using 1 <;> ac_rfl
 
-/-- Replacing the members of `Z` one at a time by members of `Y` below them leads from `X + Z` to
-`X + Y`; with `Z = 0` this takes no step. -/
-private theorem reflTransGen_cutExpand_add (Z : Multiset α) :
-    ∀ X Y : Multiset α, (∀ y ∈ Y, ∃ z ∈ Z, r y z) →
-      ReflTransGen (CutExpand r) (X + Y) (X + Z) := by
-  induction Z using Multiset.induction with
+/-- If every member of `Y` lies below some member of `Z`, replacing the members of `Z` one at a
+time by members of `Y` below them leads from `X + Z` to `X + Y`; with `Z = 0` this takes no
+step. -/
+theorem _root_.Relation.reflTransGen_cutExpand_add {X Y Z : Multiset α}
+    (h : ∀ y ∈ Y, ∃ z ∈ Z, r y z) : ReflTransGen (CutExpand r) (X + Y) (X + Z) := by
+  induction Z using Multiset.induction generalizing X Y with
   | empty =>
-    intro X Y hY
-    obtain rfl : Y = 0 := eq_zero_of_forall_notMem fun y hy ↦ by simpa using hY y hy
+    obtain rfl : Y = 0 := eq_zero_of_forall_notMem fun y hy ↦ by simpa using h y hy
     exact .refl
   | cons a Z ih =>
-    intro X Y hY
-    obtain ⟨Y₁, Y₂, rfl, hY₂, step⟩ := exists_cutExpand_add_cons a X Y Z hY
-    exact .tail (by simpa [add_assoc] using ih (X + Y₁) Y₂ hY₂) step
+    obtain ⟨Y₁, Y₂, rfl, hY₂, step⟩ := exists_cutExpand_add_cons a X Y Z h
+    exact .tail (by simpa [add_assoc] using ih (X := X + Y₁) hY₂) step
 
 /-- A Dershowitz–Manna step is a chain of `CutExpand` steps, each replacing one member of the
 larger multiset by members below it. No hypothesis on `r` is needed. -/
@@ -109,7 +115,7 @@ theorem DershowitzManna.transGen_cutExpand (h : DershowitzManna r M N) :
   obtain ⟨a, ha⟩ := exists_mem_of_ne_zero hZ
   obtain ⟨Z, rfl⟩ := exists_cons_of_mem ha
   obtain ⟨Y₁, Y₂, rfl, hY₂, step⟩ := exists_cutExpand_add_cons a X Y Z hYZ
-  exact .tail' (by simpa [add_assoc] using reflTransGen_cutExpand_add Z (X + Y₁) Y₂ hY₂) step
+  exact .tail' (by simpa [add_assoc] using reflTransGen_cutExpand_add (X := X + Y₁) hY₂) step
 
 /-- For an irreflexive relation, a `CutExpand` step is a Dershowitz–Manna step, replacing a single
 member. -/
@@ -133,10 +139,7 @@ theorem acc_dershowitzManna (h : ∀ x ∈ N, Acc r x) : Acc (DershowitzManna r)
   -- Restricted to pairs with an accessible upper member, `r` becomes irreflexive, so Mathlib's
   -- accessibility results for `CutExpand` apply to it.
   let r' : α → α → Prop := fun a b ↦ r a b ∧ Acc r b
-  have hirr (a : α) (hacc : Acc r a) : ¬ r a a := by
-    induction hacc with
-    | intro a _ ih => exact fun hr ↦ ih a hr hr
-  have : Std.Irrefl r' := ⟨fun a ha ↦ hirr a ha.2 ha.1⟩
+  have : Std.Irrefl r' := ⟨fun a ha ↦ ha.2.not_rel_self ha.1⟩
   have hN : Acc (TransGen (CutExpand r')) N :=
     (acc_of_singleton fun a ha ↦ (Subrelation.accessible (fun h ↦ h.1) (h a ha)).cutExpand).transGen
   induction hN with
