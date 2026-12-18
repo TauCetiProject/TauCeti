@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 
 /-!
 # Pulling operator fields through conditional expectations
@@ -86,6 +87,17 @@ variable {α E F : Type*} {m m0 : MeasurableSpace α} {μ : Measure α}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 section Bounded
+
+/-- Orbitwise essentially bounded operator fields preserve sigma-integrability on the
+same conditioning cover. Only the fixed-vector evaluations must be measurable. -/
+theorem SigmaIntegrable.clm_apply_of_forall {f : α → E} (hf : SigmaIntegrable m f μ)
+    {A : α → E →L[ℝ] F} (hA : ∀ x, AEStronglyMeasurable (fun ω ↦ A ω x) μ)
+    {C : ℝ} (hC : ∀ x, ∀ᵐ ω ∂μ, ‖A ω x‖ ≤ C * ‖x‖) :
+    SigmaIntegrable m (fun ω ↦ A ω (f ω)) μ := by
+  obtain ⟨s, hs, hsu, hfs⟩ := sigmaIntegrable_def.mp hf
+  refine sigmaIntegrable_def.mpr ⟨s, hs, hsu, fun n ↦ ?_⟩
+  exact memLp_one_iff_integrable.mp <| (memLp_one_iff_integrable.mpr (hfs n)).clm_apply_of_forall
+    (fun x ↦ (hA x).restrict) (fun x ↦ ae_restrict_of_ae (hC x))
 
 variable [CompleteSpace E] [CompleteSpace F]
 
