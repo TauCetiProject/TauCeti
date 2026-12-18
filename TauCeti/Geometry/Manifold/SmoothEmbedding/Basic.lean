@@ -132,9 +132,9 @@ theorem mdifferentiable_iff_comp {f : M → N} {φ : N → N'}
     ⟨hf.continuousAt, h x⟩
 
 /-- A function with image in the range of an injection factors uniquely through it. -/
-private theorem existsUnique_factorization_of_range_subset {φ : N → N'} {h : M → N'}
+private theorem existsUnique_factorization_of_range_subset {X Y Z : Type*} {φ : Y → Z} {h : X → Z}
     (hφ : Function.Injective φ) (hrange : Set.range h ⊆ Set.range φ) :
-    ∃! f : M → N, φ ∘ f = h := by
+    ∃! f : X → Y, φ ∘ f = h := by
   obtain ⟨f, hf⟩ := Set.range_subset_range_iff_exists_comp.mp hrange
   exact ⟨f, hf.symm, fun g hg ↦ hφ.comp_left (hg.trans hf)⟩
 
