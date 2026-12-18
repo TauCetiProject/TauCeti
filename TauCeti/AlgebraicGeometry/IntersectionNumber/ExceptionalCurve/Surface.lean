@@ -349,7 +349,7 @@ private noncomputable def picardContractionMulEquiv [Y'.IsProjectiveOver k] :
       (MulEquiv.refl _))).symm.trans
     (AddEquiv.toMultiplicativeLeft (picardContractionEquiv hE b hc hfib))
 
-omit hOverB in
+omit hOverB hOverY in
 private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
     (a : LineBundleClass Y') (m : ℤ) :
     picardContractionMulEquiv k hE b hc hfib (a, Multiplicative.ofAdd m) =
@@ -386,7 +386,7 @@ private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
   simp only [LineBundleClass.mem_numericallyTrivialClasses]
   constructor
   · intro h
-    have hz := h.intersectionNumber_eq_zero I.subschemeι (HomIsOver.comp_over _).symm
+    have hz := h.intersectionNumber_eq_zero I.subschemeι (HomIsOver.comp_over (f := I.subschemeι)).symm
       hE.topologicalKrullDim_subscheme
     have hm := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
       k hE b hc hfib (picardContractionEquiv hE b hc hfib a)
