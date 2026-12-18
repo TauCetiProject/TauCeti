@@ -19,6 +19,10 @@ its component in the target fiber is an isomorphism.
 
 ## References
 
+* The construction of strongly cocartesian lifts and the identification of the fiber via
+  `Fiber.inducedFunctor` follow the dual Cartesian construction in Mathlib's
+  `Mathlib/CategoryTheory/FiberedCategory/Grothendieck.lean`.
+
 * J. Lurie, *Kerodon*, [§5.6.1](https://kerodon.net/tag/01R1), Remark 5.6.1.13,
   Proposition 5.6.1.16 and Corollary 5.6.1.17.
 -/
