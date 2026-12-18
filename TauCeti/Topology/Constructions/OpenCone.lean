@@ -101,11 +101,9 @@ theorem mk_eq_mk_iff (q q' : X) (r r' : NNReal) :
 theorem hom_ext {Z : Sort*} {f g : OpenCone X → Z}
     (ha : f (apex X) = g (apex X)) (hm : ∀ q r, f (mk X q r) = g (mk X q r)) : f = g := by
   funext x
-  induction x using Quot.ind with
-  | mk y =>
-    cases y with
-    | inl qr => exact hm qr.1 qr.2
-    | inr _ => exact ha
+  rcases eq_apex_or_exists_pos X x with rfl | ⟨q, r, _, rfl⟩
+  · exact ha
+  · exact hm q r
 
 variable [TopologicalSpace X]
 
@@ -120,11 +118,9 @@ theorem isQuotientMap_sumElim_apex_mk :
       (fun qr : X × NNReal ↦ mk X qr.1 qr.2)) :=
   { isCoinducing := ⟨rfl⟩
     surjective := fun x ↦ by
-      induction x using Quot.ind with
-      | mk y =>
-        cases y with
-        | inl qr => exact ⟨Sum.inr qr, rfl⟩
-        | inr u => exact ⟨Sum.inl u, rfl⟩ }
+      rcases eq_apex_or_exists_pos X x with rfl | ⟨q, r, _, rfl⟩
+      · exact ⟨Sum.inl PUnit.unit, rfl⟩
+      · exact ⟨Sum.inr (q, r), rfl⟩ }
 
 /-- A map out of `OpenCone X` is continuous iff `q, r ↦ f (mk q r)` is continuous. -/
 theorem continuous_iff {Z : Type*} [TopologicalSpace Z] {f : OpenCone X → Z} :
