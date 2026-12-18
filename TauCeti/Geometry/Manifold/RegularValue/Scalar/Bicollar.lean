@@ -121,15 +121,9 @@ theorem exists_isBicollar_coe_regularLevel [T2Space M] (hm : 1 ≤ m)
     exact x.property.le
   have hclB : range (Subtype.val : {x : M // f x = a} → M) ⊆ closure {x | a < f x} := by
     rintro _ ⟨x, rfl⟩
-    have hregneg : IsRegularValue I 𝓘(ℝ) (-f) (-a) := by
-      rw [isRegularValue_neg_iff]
-      simpa using hreg
-    have hfneg : ContMDiff I 𝓘(ℝ) m (-f) := hf.neg
-    have hmem : (x : M) ∈ closure {y | (-f) y < -a} := by
-      rw [hregneg.closure_setOfPred_lt (isClosed_le hfneg.continuous continuous_const)
-        (fun _ _ => BoundarylessManifold.isInteriorPoint)]
-      simp [x.property]
-    simpa [neg_lt_neg_iff] using hmem
+    rw [hreg.closure_setOfPred_gt (isClosed_le continuous_const hf.continuous)
+      (fun _ _ => BoundarylessManifold.isInteriorPoint)]
+    exact x.property.ge
   have htwo : IsLocallyBicollaredWithSides (Subtype.val : {x : M // f x = a} → M)
       {x | f x < a} {x | a < f x} :=
     hloc.isLocallyBicollaredWithSides_of_range_subset_closure IsEmbedding.subtypeVal hA hB hAB

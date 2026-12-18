@@ -221,7 +221,8 @@ theorem isManifold_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)
     ((mem_extChartPartialDiffeomorph_source J m c).2 hc) hreg).1
 
 omit [IsManifold I m M] in
-/-- The preferred regular-fibre atlas makes a regular fibre locally connected. -/
+/-- A regular fibre over an interior value of a `C^m` map (`1 ≤ m`) is locally connected in the
+subspace topology. -/
 theorem locallyConnectedSpace_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)
     (hc : J.IsInteriorPoint c) (hreg : IsRegularValue I J f c) :
     LocallyConnectedSpace {x : M // f x = c} := by
