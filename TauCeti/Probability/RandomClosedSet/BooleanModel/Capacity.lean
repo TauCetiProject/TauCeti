@@ -25,7 +25,8 @@ law of the centred grain `K − c(K)`, for every measurable centre map `c` with
 translated grains, the image of `γ λ_d ⊗ Q` under the shift map
 `TopologicalSpace.NonemptyCompacts.shift`, `(x, K) ↦ K + x`, gives to the grains hitting `C`. These
 masses determine that measure, and the centre map `K ↦ (c(K), K − c(K))` carries it to the product
-of `γ λ_d` and the law of the centred grain (`MeasureTheory.Measure.map_center_map_prod`).
+of `γ λ_d` and the law of the centred grain `TopologicalSpace.NonemptyCompacts.center c K`
+(`MeasureTheory.Measure.map_center_map_prod`).
 
 ## Main results
 
@@ -155,8 +156,7 @@ theorem identifiable {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     (fun C hC ↦ h.map_prod_setOf_inter_nonempty hC ▸ ENNReal.ofReal_ne_top)
     fun C hC ↦ by
       rw [h.map_prod_setOf_inter_nonempty hC, h'.map_prod_setOf_inter_nonempty hC, hT C hC]
-  have hprod := congrArg
-    (Measure.map fun K ↦ (c K, K.map (· - c K) (continuous_sub_right (c K)))) hν
+  have hprod := congrArg (Measure.map fun K ↦ (c K, NonemptyCompacts.center c K)) hν
   rw [Measure.map_center_map_prod _ _ hcm hc, Measure.map_center_map_prod _ _ hcm hc] at hprod
   -- Evaluate both products on `B × A` with `B` the unit ball.
   have hB : volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) ≠ 0 :=
@@ -168,6 +168,7 @@ theorem identifiable {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     exact (ENNReal.ofReal_eq_ofReal_iff h.intensity_pos.le h'.intensity_pos.le).1
       ((ENNReal.mul_left_inj hB hB').1 this)
   refine ⟨hγ, ?_⟩
+  simp only [← NonemptyCompacts.center_def]
   ext A -
   have := congrArg (· (Metric.ball 0 1 ×ˢ A)) hprod
   simp only [Measure.prod_prod, smul_apply, smul_eq_mul, ← hγ] at this

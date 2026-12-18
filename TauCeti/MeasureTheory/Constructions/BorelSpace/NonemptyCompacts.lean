@@ -28,6 +28,7 @@ counted by a random measure evaluated at that set.
 * `TauCeti.compactsMeasurableSpace X`: the Borel σ-algebra of `TopologicalSpace.NonemptyCompacts X`,
   an abbreviation meant to be used as a local instance.
 * `TopologicalSpace.NonemptyCompacts.shift`: the shift map `(x, K) ↦ K + x`.
+* `TopologicalSpace.NonemptyCompacts.center c`: the centring map `K ↦ K - c K` of a centre map `c`.
 
 ## Main results
 
@@ -47,6 +48,8 @@ counted by a random measure evaluated at that set.
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
 * `TopologicalSpace.NonemptyCompacts.shift`, `TopologicalSpace.NonemptyCompacts.measurable_shift`:
   the shift map `(x, K) ↦ K + x` and its measurability.
+* `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
+  the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
   `c (K + x) = c K + x`, the map `K ↦ (c K, K - c K)` carries the image of `μ ⊗ Q` under the shift
   map to the product of the left-invariant measure `μ` and the law of `K - c K` under `Q`.
@@ -136,6 +139,35 @@ theorem measurable_shift [MeasurableSpace E] [OpensMeasurableSpace E]
     Measurable (shift : E × NonemptyCompacts E → NonemptyCompacts E) :=
   measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
 
+section Center
+
+variable {E : Type*} [Sub E] [TopologicalSpace E] [ContinuousSub E]
+
+/-- The centring map of a centre map `c`: a nonempty compact set `K` goes to its translate
+`K - c K`. -/
+def center (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) : NonemptyCompacts E :=
+  K.map (· - c K) (continuous_sub_right (c K))
+
+/-- The defining formula of `NonemptyCompacts.center`. -/
+theorem center_def (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
+    center c K = K.map (· - c K) (continuous_sub_right (c K)) :=
+  (rfl)
+
+/-- The carrier of `center c K` is the image of `K` under `y ↦ y - c K`. -/
+@[simp]
+theorem coe_center (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
+    (center c K : Set E) = (· - c K) '' (K : Set E) := by
+  rw [center_def, coe_map]
+
+/-- The centring map of a measurable centre map is measurable when `E` has measurable open sets
+and `E` or the space of nonempty compact sets is second countable. -/
+theorem measurable_center [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SecondCountableTopologyEither E (NonemptyCompacts E)] {c : NonemptyCompacts E → E}
+    (hcm : Measurable c) : Measurable (center c) :=
+  measurable_id.nonemptyCompacts_map (f := fun x y ↦ y - x) hcm (by fun_prop)
+
+end Center
+
 end TopologicalSpace.NonemptyCompacts
 
 namespace TauCeti
@@ -206,29 +238,26 @@ theorem MeasureTheory.Measure.map_center_map_prod {E : Type*} [AddGroup E] [Topo
     (μ : Measure E) [SFinite μ] [μ.IsAddLeftInvariant] (Q : Measure (NonemptyCompacts E))
     [SFinite Q] {c : NonemptyCompacts E → E} (hcm : Measurable c)
     (hc : ∀ K x, c (K.map (· + x) (continuous_add_const x)) = c K + x) :
-    ((μ.prod Q).map NonemptyCompacts.shift).map
-        (fun K ↦ (c K, K.map (· - c K) (continuous_sub_right (c K)))) =
-      μ.prod (Q.map fun K ↦ K.map (· - c K) (continuous_sub_right (c K))) := by
-  have hcent : Measurable fun K : NonemptyCompacts E ↦
-      K.map (· - c K) (continuous_sub_right (c K)) :=
-    measurable_id.nonemptyCompacts_map (f := fun x y ↦ y - x) hcm (by fun_prop)
-  have hcomp : (fun K ↦ (c K, K.map (· - c K) (continuous_sub_right (c K)))) ∘
-      NonemptyCompacts.shift =
-      fun p ↦ (c p.2 + p.1, p.2.map (· - c p.2) (continuous_sub_right (c p.2))) := by
+    ((μ.prod Q).map NonemptyCompacts.shift).map (fun K ↦ (c K, NonemptyCompacts.center c K)) =
+      μ.prod (Q.map (NonemptyCompacts.center c)) := by
+  have hcent := NonemptyCompacts.measurable_center hcm
+  have hcomp : (fun K ↦ (c K, NonemptyCompacts.center c K)) ∘ NonemptyCompacts.shift =
+      fun p ↦ (c p.2 + p.1, NonemptyCompacts.center c p.2) := by
     funext p
     simp only [Function.comp_apply, NonemptyCompacts.shift_def, hc]
     refine congrArg _ (NonemptyCompacts.ext ?_)
-    simp only [NonemptyCompacts.coe_map, image_image, add_sub_add_right_eq_sub]
+    simp only [NonemptyCompacts.coe_center, NonemptyCompacts.coe_map, hc, image_image,
+      add_sub_add_right_eq_sub]
   rw [Measure.map_map (hcm.prodMk hcent) NonemptyCompacts.measurable_shift, hcomp]
   ext S hS
   have hmeas : Measurable fun p : E × NonemptyCompacts E ↦
-      (c p.2 + p.1, p.2.map (· - c p.2) (continuous_sub_right (c p.2))) :=
+      (c p.2 + p.1, NonemptyCompacts.center c p.2) :=
     ((hcm.comp measurable_snd).add measurable_fst).prodMk (hcent.comp measurable_snd)
   rw [Measure.map_apply hmeas hS, Measure.prod_apply_symm (hmeas hS),
     Measure.prod_apply_symm hS, lintegral_map (measurable_measure_prodMk_right hS) hcent]
   -- The section at `K` is the translate by `c K` of a section of `S`.
   refine lintegral_congr fun K ↦ ?_
-  exact measure_preimage_add μ (c K) ((·, K.map (· - c K) (continuous_sub_right (c K))) ⁻¹' S)
+  exact measure_preimage_add μ (c K) ((·, NonemptyCompacts.center c K) ⁻¹' S)
 
 /-- For a negation-invariant s-finite measure `μ` on an additive group and a set `F` whose
 hitting set of pairs `(x, K)` with `x +ᵥ K` hitting `F` is measurable, the measure `μ(K - F)`
