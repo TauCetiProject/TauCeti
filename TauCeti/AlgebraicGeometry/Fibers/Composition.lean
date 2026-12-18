@@ -201,20 +201,3 @@ theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
   exact P.of_isPullback (houter.of_right' hbase) h
 
 end CategoryTheory.Over.Hom
-
-open CategoryTheory TopologicalSpace
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-/-- An isomorphism identifying two morphisms sends the first marked point to the second
-when they have the same nonempty fibre. -/
-theorem iso_hom_apply_eq_of_comp_eq {X Y₁ Y₂ : Scheme.{u}} (c₁ : X ⟶ Y₁) (c₂ : X ⟶ Y₂)
-    {q₁ : Y₁} {q₂ : Y₂} (hfib : c₁ ⁻¹' {q₁} = c₂ ⁻¹' {q₂})
-    (hne : (c₁ ⁻¹' {q₁}).Nonempty) (e : Y₁ ≅ Y₂) (he : c₁ ≫ e.hom = c₂) :
-    e.hom q₁ = q₂ := by
-  obtain ⟨x, hx⟩ := hne
-  have hy : x ∈ c₂ ⁻¹' {q₂} := hfib ▸ hx
-  rw [Set.mem_preimage, Set.mem_singleton_iff] at hx hy
-  rw [← hx, ← Scheme.Hom.comp_apply, he, hy]
-
-end AlgebraicGeometry.Scheme.Hom

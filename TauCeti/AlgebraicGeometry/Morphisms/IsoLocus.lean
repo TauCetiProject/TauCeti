@@ -185,6 +185,10 @@ theorem mem_centre_iff (f : X ⟶ Y) {y : Y} :
 theorem isClosed_centre (f : X ⟶ Y) : IsClosed f.centre :=
   f.isoLocus.isOpen.isClosed_compl
 
+/-- A singleton center of a morphism is a closed point. -/
+theorem isClosed_singleton_of_centre_eq_singleton (f : X ⟶ Y) {y : Y} (h : f.centre = {y}) :
+    IsClosed ({y} : Set Y) := h ▸ f.isClosed_centre
+
 /-- `f` is an isomorphism over the complement of its centre. -/
 @[simp]
 theorem compl_centre (f : X ⟶ Y) : f.centreᶜ = f.isoLocus :=

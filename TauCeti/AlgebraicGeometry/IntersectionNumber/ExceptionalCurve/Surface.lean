@@ -19,8 +19,6 @@ import TauCeti.AlgebraicGeometry.Blowup.Ample
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Isomorphism
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
@@ -77,6 +75,18 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
 
+section ProjectiveInstances
+
+variable (k : Type u) [Field k] {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
+
+local instance [Z.IsProjectiveOver k] : IsLocallyNoetherian Z :=
+  LocallyOfFiniteType.isLocallyNoetherian (Z ↘ Spec (.of k))
+
+local instance [Z.IsProjectiveOver k] : CompactSpace Z :=
+  QuasiCompact.compactSpace_of_compactSpace (Z ↘ Spec (.of k))
+
+end ProjectiveInstances
+
 section ContractionProperties
 
 variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of k))]
@@ -98,7 +108,7 @@ theorem smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   have : IsLocallyNoetherian (Spec (.of k)) := inferInstance
   have : IsRegularLocalRing ((Spec (.of k)).presheaf.stalk (IsLocalRing.closedPoint k)) :=
     isRegularLocalRing_stalk_Spec (.of k) _
@@ -130,7 +140,7 @@ theorem smoothOfRelativeDimension_two_of_isContraction_minusOneCurve
     (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))] :
     SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k)) := by
   obtain ⟨σ, hσ, hσx⟩ :=
-    Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b (hc ▸ b.isClosed_centre) hfib e
+    Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b (b.isClosed_singleton_of_centre_eq_singleton hc) hfib e
   exact smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve k hE b hc hfib hσ hσx
 
 omit hSmY in
@@ -162,7 +172,7 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
@@ -187,8 +197,6 @@ is minus the degree of its restriction to the contracted curve. -/
 theorem picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
     [IsRegular Y] [Y'.IsProjectiveOver k]
     (a : Additive (LineBundleClass Y)) :
-    haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-    haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
     ((picardContractionEquiv hE b hc hfib).symm a).2 *
         ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
       -LineBundleClass.intersectionNumber k I.subschemeι a.toMul := by
@@ -212,8 +220,6 @@ is minus the degree of its restriction to the contracted curve. -/
 theorem picardContractionEquiv_symm_snd_eq_neg_intersectionNumber
     [IsRegular Y] [Y'.IsProjectiveOver k]
     (hd : (Y' ↘ Spec (.of k)).residueDegree x = 1) (a : Additive (LineBundleClass Y)) :
-    haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-    haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
     ((picardContractionEquiv hE b hc hfib).symm a).2 =
       -LineBundleClass.intersectionNumber k I.subschemeι a.toMul := by
   simpa only [hd, Nat.cast_one, mul_one] using
@@ -236,13 +242,15 @@ theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
     [IsRegular Y] [IsLocallyNoetherian Y'] :
     ramificationIdealSheaf R b = I := by
   obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
   let : I_x.blowup.Over (Spec (.of R)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of R))⟩
   have : I_x.blowupToBase.IsOver (Spec (.of R)) := ⟨rfl⟩
   have hφ_over := isoBlowupOfIsContraction_hom_isOver R hE b hc hfib
+  -- Generalize the ideal before rewriting because both the blowup scheme and its
+  -- structure morphism depend on the chosen ideal.
   have hram_eq : ∀ (J : Y'.IdealSheafData)
       (_ : J = vanishingIdeal ⟨closure {x}, isClosed_closure⟩)
       [J.blowup.Over (Spec (.of R))] [J.blowupToBase.IsOver (Spec (.of R))],
@@ -278,12 +286,8 @@ noncomputable def canonicalBundleIsoPullbackTensorDualOfIsContraction
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
   exact canonicalBundleIsoPullbackTensorDualRamificationIdeal k b 2
     (hram.symm ▸ hE.isEffectiveCartier) ≪≫
-      eqToIso (by
-        have hI : (hram.symm ▸ hE.isEffectiveCartier).toInvertibleSheaf =
-            hE.isEffectiveCartier.toInvertibleSheaf := by
-          apply ObjectProperty.FullSubcategory.ext
-          simp only [IsEffectiveCartier.toInvertibleSheaf_obj, hram]
-        rw [hI])
+      InvertibleSheaf.tensorProductCongrRightIso
+        (InvertibleSheaf.dualCongr (toInvertibleSheafCongr _ _ hram))
 
 include hOverY hOverY' hSmY hE hOverB hc hfib in
 /-- In the Picard group, `K_Y = b^* K_{Y'} + C`. -/
@@ -331,7 +335,7 @@ theorem classIntersectionNumber_canonical_of_isContraction_minusOneCurve
       Chow.classIntersectionNumber k Y' (LineBundleClass.mk (Y'.canonicalBundle k 2))
         (LineBundleClass.mk (Y'.canonicalBundle k 2)) := by
   simpa only [Scheme.Hom.residueDegree_eq_one_of_fibre_iso_projectiveLine b
-    (hc ▸ b.isClosed_centre) hfib e, Nat.cast_one] using
+    (b.isClosed_singleton_of_centre_eq_singleton hc) hfib e, Nat.cast_one] using
     classIntersectionNumber_canonical_of_isContraction_exceptionalCurve k hE b hc hfib
 
 end SurfaceContractionProperties
@@ -346,8 +350,6 @@ variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of 
 
 private noncomputable def picardContractionMulEquiv [Y'.IsProjectiveOver k] :
     LineBundleClass Y' × Multiplicative ℤ ≃* LineBundleClass Y :=
-  haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   ((MulEquiv.prodMultiplicative (Additive (LineBundleClass Y')) ℤ).trans
     (MulEquiv.prodCongr (MulEquiv.multiplicativeAdditive (LineBundleClass Y'))
       (MulEquiv.refl _))).symm.trans
@@ -369,8 +371,6 @@ include hOverY hOverY' hE hOverB hc hfib in
 private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
     [Y'.IsProjectiveOver k]
     (a : Additive (LineBundleClass Y') × ℤ) :
-    haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-    haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
     haveI := isProjectiveOver_of_isContraction k hE b hc hfib
     (picardContractionEquiv hE b hc hfib a).toMul ∈
         LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k)) ↔
@@ -396,7 +396,7 @@ private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
     have hm := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
       k hE b hc hfib (picardContractionEquiv hE b hc hfib a)
     rw [AddEquiv.symm_apply_apply, hz, neg_zero] at hm
-    have hd := (Y' ↘ Spec (.of k)).residueDegree_ne_zero_of_isClosed (hc ▸ b.isClosed_centre)
+    have hd := (Y' ↘ Spec (.of k)).residueDegree_ne_zero_of_isClosed (b.isClosed_singleton_of_centre_eq_singleton hc)
     have hzero := (mul_eq_zero.mp hm).resolve_right (Int.natCast_ne_zero.mpr hd)
     rw [picardContractionEquiv_apply_toMul, hzero, zpow_zero, mul_one] at h
     exact ⟨(hpb _).mp h, hzero⟩

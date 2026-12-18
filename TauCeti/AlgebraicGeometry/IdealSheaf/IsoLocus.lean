@@ -160,11 +160,11 @@ open CategoryTheory TopologicalSpace
 namespace AlgebraicGeometry.Scheme.Hom
 
 /-- The complement of the point ideal of a singleton centre is the isomorphism locus. -/
-theorem support_compl_ker_fromSpecResidueField_le_isoLocus {X Y : Scheme.{u}}
+theorem support_compl_ker_fromSpecResidueField_eq_isoLocus {X Y : Scheme.{u}}
     (c : X ⟶ Y) {q : Y} (hc : c.centre = {q}) :
-    (Y.fromSpecResidueField q).ker.support.compl ≤ c.isoLocus := by
-  have hq : IsClosed ({q} : Set Y) := hc ▸ c.isClosed_centre
-  rw [← SetLike.coe_subset_coe, Closeds.coe_compl, ← c.compl_centre, hc,
+    (Y.fromSpecResidueField q).ker.support.compl = c.isoLocus := by
+  have hq : IsClosed ({q} : Set Y) := c.isClosed_singleton_of_centre_eq_singleton hc
+  rw [← SetLike.coe_set_eq, Closeds.coe_compl, ← c.compl_centre, hc,
     Scheme.support_ker_fromSpecResidueField_of_isClosed hq]
 
 end AlgebraicGeometry.Scheme.Hom

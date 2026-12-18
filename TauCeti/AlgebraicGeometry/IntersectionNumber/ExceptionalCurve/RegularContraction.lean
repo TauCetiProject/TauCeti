@@ -51,12 +51,12 @@ blow-up of the locally Noetherian target at the contracted point. -/
 theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     IsIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier)) := by
   obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular (Y'.fromSpecResidueField x).ker.blowup :=
     Y'.isRegular_blowup_ker_fromSpecResidueField hx hdim
   have : IsNormalScheme (Y'.fromSpecResidueField x).ker.blowup := IsRegular.isNormal
-  have hU := b.support_compl_ker_fromSpecResidueField_le_isoLocus hc
+  have hU := ((b).support_compl_ker_fromSpecResidueField_eq_isoLocus hc).le
   have hdense : Dense (b ⁻¹' (b.isoLocus : Set Y')) := by
     refine hE.isEffectiveCartier.dense_support_compl.mono fun y hy ↦ ?_
     rw [Closeds.coe_compl, Set.mem_compl_iff, ← hfib,
@@ -73,7 +73,7 @@ noncomputable def isoBlowupOfIsContraction :
   have := isIso_blowupLift_of_isContraction_exceptionalCurve hE b hc hfib
   asIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier))
 
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem isoBlowupOfIsContraction_hom_comp :
     (isoBlowupOfIsContraction hE b hc hfib).hom ≫
         (Y'.fromSpecResidueField x).ker.blowupToBase = b :=
@@ -101,7 +101,7 @@ noncomputable def picardContractionEquiv [CompactSpace Y'] :
   let hfacts := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   letI : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   letI : IsRegular Y' := hfacts.1
-  have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   letI : IsNoetherian Y' := ⟨⟩
   let φ := isoBlowupOfIsContraction hE b hc hfib
   (Y'.picardPointBlowupEquiv hx hfacts.2.2).trans (LineBundleClass.pullbackEquiv φ).toAdditive
@@ -127,7 +127,7 @@ include hE hc hfib in
 theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
     IsZero ((b.higherDirectImage (q + 1)).obj (SheafOfModules.unit Y.ringCatSheaf)) := by
   obtain ⟨_, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have hx : IsClosed ({x} : Set Y') := hc ▸ b.isClosed_centre
+  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib

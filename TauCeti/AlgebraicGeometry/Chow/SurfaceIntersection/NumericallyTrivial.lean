@@ -200,15 +200,4 @@ theorem numericallyEquivalent_iff_numericallyTrivial_of_smooth
   exact numericallyEquivalent_iff_numericallyTrivial k
     (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)))
 
-omit [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] in
-/-- On a smooth projective integral surface, numerical triviality is equivalent to pairing
-to zero with every line-bundle class. -/
-theorem numericallyTrivial_iff_classIntersectionNumber_eq_zero_of_smooth
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] (a : LineBundleClass X) :
-    LineBundleClass.NumericallyTrivial k (X ↘ Spec (.of k)) a ↔
-      ∀ c, classIntersectionNumber k X a c = 0 := by
-  simpa only [inv_one, one_mul] using
-    (numericallyEquivalent_iff_numericallyTrivial_of_smooth (k := k) (a := 1) (b := a)).symm.trans
-      numericallyEquivalent_one_left
-
 end TauCeti.AlgebraicGeometry.Chow

@@ -151,7 +151,7 @@ theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R] [
   have : IsLocallyNoetherian g.normalization :=
     LocallyOfFiniteType.isLocallyNoetherian (g.fromNormalization ≫ Proj.toSpecCoeff _)
   have hreg := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two g.toNormalization hqc hq
-    (g.toNormalization.support_compl_ker_fromSpecResidueField_le_isoLocus hc)
+    (((g.toNormalization).support_compl_ker_fromSpecResidueField_eq_isoLocus hc).le)
   have hproj : letI : g.normalization.Over (Spec (.of R)) :=
       ⟨g.fromNormalization ≫ Proj.toSpecCoeff _⟩
       g.normalization.IsProjectiveOver R := by
