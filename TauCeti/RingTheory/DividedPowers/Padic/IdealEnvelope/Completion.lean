@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
-import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Completion of the Fontaine envelope of an ideal
@@ -57,13 +56,8 @@ instance : IsAdicComplete (span {(p : Dhat)}) Dhat :=
     (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
 
 /-- The completed ideal envelope has no `p`-torsion. -/
-theorem isSMulRegular_natCast : IsSMulRegular Dhat (p : Dhat) := by
-  unfold Completion
-  generalize periodPDEnvelopeOfIdeal p I = S
-  have h : IsRegular (p : S) :=
-    (Commute.isRegular_iff fun _ ↦ Commute.all _ _).mpr
-      (Subalgebra.isSMulRegular_natCast_localizationAway p S)
-  simpa only [map_natCast] using h.adicCompletion.left.isSMulRegular
+theorem isSMulRegular_natCast : IsSMulRegular Dhat (p : Dhat) :=
+  Subalgebra.isSMulRegular_natCast_adicCompletion_localizationAway p D
 
 /-- The extension of the base-compatible divided-power ideal to the completion. -/
 def pdIdeal : Ideal Dhat := (periodPDEnvelopeOfIdeal.pdIdeal p I).map ι
