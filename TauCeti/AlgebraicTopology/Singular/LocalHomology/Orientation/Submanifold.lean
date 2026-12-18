@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalHomeomorph
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners.Basic
 
 /-!
 # The orientation local system of a codimension-zero submanifold
