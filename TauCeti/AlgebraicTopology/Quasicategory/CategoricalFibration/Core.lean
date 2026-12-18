@@ -126,10 +126,10 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
     have hε : Subcomplex.range (ihomSwapEquiv K Δ[1] E ε) ≤ isom E := by
       rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
       exact (Edge.isEquivalence_mk'_edge_iff e).2 he
-    have := isom.rlp_evalAt (C := E) 0 i (monomorphisms.infer_property i)
+    have := isom.rlp_endpoint (C := E) 0 i (monomorphisms.infer_property i)
     have sq : CommSq (Subcomplex.lift _ hε) i
-        ((isom E).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) E) (ihomObj₀Equiv L E x₀) := ⟨by
-      rw [← Category.assoc, Subcomplex.lift_ι, ihomSwapEquiv_evalAt,
+        (isom.endpoint E 0) (ihomObj₀Equiv L E x₀) := ⟨by
+      rw [isom.endpoint_def, ← Category.assoc, Subcomplex.lift_ι, ihomSwapEquiv_evalAt,
         e.yonedaEquiv_symm_edge_app_zero]
       obtain ⟨g, rfl⟩ := (ihomObj₀Equiv L E).symm.surjective x₀
       simp⟩
@@ -141,7 +141,7 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
     have hH₀ : H.app _ (stdSimplex.obj₀Equiv.symm 0) = x₀ := by
       apply (ihomObj₀Equiv L E).injective
       rw [← ihomSwapEquiv_evalAt]
-      simpa only [H, Equiv.apply_symm_apply, Category.assoc] using sq.fac_right
+      simpa only [H, Equiv.apply_symm_apply, Category.assoc, isom.endpoint_def] using sq.fac_right
     have hH₁ : ((ihom L).obj E).δ 1 (yonedaEquiv H) = x₀ := by
       rw [← hH₀, ← (Edge.mk' (yonedaEquiv H)).yonedaEquiv_symm_edge_app_zero, Edge.mk'_edge,
         Equiv.symm_apply_apply]

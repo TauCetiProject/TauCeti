@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.PushoutP
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Groupoid
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.SingleObj
@@ -176,6 +177,45 @@ variable {K} in
 lemma ihomSwapEquiv_evalAt {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) (y : Y _⦋0⦌) :
     ihomSwapEquiv K Y Z g ≫ evalAt y Z = ihomObj₀Equiv K Z (g.app _ y) := by
   rw [← ihomObj₀Equiv_ihomSwapEquiv_app, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+
+/-- If the interval boundary lifts against `(pre i).app Y`, a family of edges on the
+source of `i` extends along `i` with prescribed endpoints `f` and `g`. -/
+theorem exists_lift_evalAt {A B Y : SSet.{u}} {i : A ⟶ B}
+    [HasLiftingProperty ∂Δ[1].ι ((pre i).app Y)]
+    (a : A ⟶ (ihom Δ[1]).obj Y) (f g : B ⟶ Y)
+    (hf : a ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) Y = i ≫ f)
+    (hg : a ≫ evalAt (stdSimplex.obj₀Equiv.symm 1) Y = i ≫ g) :
+    ∃ b : B ⟶ (ihom Δ[1]).obj Y, i ≫ b = a ∧
+      b ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) Y = f ∧
+      b ≫ evalAt (stdSimplex.obj₀Equiv.symm 1) Y = g := by
+  let v := (ihomObj₀Equiv B Y).symm
+  let u := ihomSwapEquiv Δ[1] A Y a
+  let t := boundary.descOne (v f) (v g)
+  have ht (j : Fin 2) : boundary.ι j ≫ t = const (v (![f, g] j.rev)) := by
+    rw [boundary.ι_descOne]
+    fin_cases j <;> rfl
+  have sq : CommSq t ∂Δ[1].ι ((pre i).app Y) u := by
+    refine ⟨boundary.hom_ext fun j ↦ ?_⟩
+    rw [boundary.ι_ι_assoc, stdSimplex.δ_eq_const_rev, ← Category.assoc, ht, const_comp, const_comp,
+      pre_app_app_ihomObj₀Equiv_symm]
+    congr 1
+    apply (ihomObj₀Equiv A Y).injective
+    rw [Equiv.apply_symm_apply, ihomObj₀Equiv_ihomSwapEquiv_app]
+    generalize j.rev = k
+    fin_cases k
+    · exact hf.symm
+    · exact hg.symm
+  have hend (j : Fin 2) : sq.lift.app _ (stdSimplex.obj₀Equiv.symm j) = v (![f, g] j) := by
+    have h := congrArg (fun z ↦ yonedaEquiv (boundary.ι j.rev ≫ z)) sq.fac_left
+    simpa only [boundary.ι_ι_assoc, ht, stdSimplex.δ_eq_const_rev, Fin.rev_rev,
+      const_comp, yonedaEquiv_const] using h
+  refine ⟨ihomSwapEquiv B Δ[1] Y sq.lift, ?_, ?_, ?_⟩
+  · rw [← ihomSwapEquiv_comp_pre_app, sq.fac_right, ← ihomSwapEquiv_symm]
+    exact Equiv.symm_apply_apply _ _
+  · rw [ihomSwapEquiv_evalAt, hend]
+    exact Equiv.apply_symm_apply _ _
+  · rw [ihomSwapEquiv_evalAt, hend]
+    exact Equiv.apply_symm_apply _ _
 
 /-- Evaluating a constant map at a vertex returns its value. -/
 @[reassoc (attr := simp)]
