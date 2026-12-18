@@ -45,6 +45,8 @@ isomorphisms of functors `ho D ⥤ A` and reaches every functor `ho C ⥤ A` inv
 * `SSet.IsLocalization f W`: `f` is a localization of `C` at `W`.
 * `SSet.IsLocalization.exists_factorization_up_to_equivalence`: maps inverting the marked edges
   factor through a localization up to an equivalence edge.
+* `SSet.IsLocalization.of_subset`: a localization at `W` is a localization at every larger set of
+  edges that it inverts.
 * `SSet.IsLocalization.of_isEquivalence`: transport localization along an equivalence edge.
 * `SSet.IsLocalization.iff_of_isEquivalence`: naturally equivalent maps localize together.
 * `SSet.IsLocalization.of_iso`: transport localization and its marked edges along isomorphisms.
@@ -513,6 +515,24 @@ theorem exists_factorization_up_to_equivalence {f : C ⟶ D} (hf : IsLocalizatio
     simp [v, Subfunctor.ι_app]
   exact ⟨h, (e.map (functorsInverting W E).ι).ofEq hsrc htgt,
     (Edge.isEquivalence_ofEq_iff _ _).2 (he.map _)⟩
+
+/-- **Enlarging the marked edges.** A localization `f` of `C` at `W` is also a localization of `C`
+at every larger set `W'` of edges that `f` sends to isomorphisms of `ho D`: a map to a
+quasicategory inverting `W` factors through `f` up to an equivalence edge, so it inverts `W'`
+too. -/
+theorem of_subset {f : C ⟶ D} (hf : IsLocalization f W) {W' : Set (C _⦋1⦌)} (hWW' : W ⊆ W')
+    (hW' : ∀ w ∈ W', IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f))) :
+    IsLocalization f W' := by
+  refine hf.of_functorCategoryIso (fun E ↦ E) (fun _ h ↦ h) hW' (fun E ↦ Iso.refl _)
+    (fun E ↦ Iso.refl _) (fun E _ ↦ by simp) fun E _ v ↦ ?_
+  obtain ⟨g, rfl⟩ := (ihomObj₀Equiv _ E).symm.surjective v
+  simp only [Iso.refl_hom, NatTrans.id_app, types_id_apply]
+  rw [Equiv.apply_symm_apply]
+  refine ⟨fun hg w hw ↦ hg w (hWW' hw), fun hg w hw ↦ ?_⟩
+  obtain ⟨k, α, hα⟩ := hf.exists_factorization_up_to_equivalence g hg
+  rw [Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk]
+  exact (hα.isIso_homotopyCategoryHomMk_map_iff w).1
+    (isIso_homotopyCategoryHomMk_map_comp W' hW' k w hw)
 
 section HomotopyCategory
 
