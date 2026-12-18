@@ -15,6 +15,7 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.LogLinear
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.SqrtLog
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.PosSemidef
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
@@ -178,13 +179,6 @@ for a measurable diagonal. -/
     Measurable (poissonLogLikelihood μ W ρ ϑ) :=
   (measurable_sum_config (by fun_prop)).sub_const _
 
-/-- Integrating the intensity minus one subtracts the mass of the window. -/
-private theorem setIntegral_sub_one {f : S → ℝ} (hW : μ W ≠ ∞)
-    (hf : Integrable f (μ.restrict W)) :
-    ∫ u in W, (f u - 1) ∂μ = (∫ u in W, f u ∂μ) - (μ W).toReal := by
-  rw [integral_sub hf (integrableOn_const hW), setIntegral_const, smul_eq_mul, mul_one,
-    measureReal_def]
-
 /-- **The Poisson density is the exponential of the log-likelihood.** On a window of finite
 measure, for an a.e. measurable intensity function with finite integral over `W` that is positive
 at the points of `x`, `poissonConfigDensity μ W (ρ ϑ) x = exp (poissonLogLikelihood μ W ρ ϑ x)`. -/
@@ -201,7 +195,7 @@ theorem poissonConfigDensity_eq_exp_poissonLogLikelihood (hW : μ W ≠ ∞)
   have hI : ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ = (∫⁻ u in W, ρ ϑ u ∂μ).toReal - (μ W).toReal := by
     have h := integral_toReal hm (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)
     simp only [ENNReal.coe_toReal] at h
-    rw [setIntegral_sub_one hW hint, h]
+    rw [setIntegral_sub_const hW hint, smul_eq_mul, mul_one, measureReal_def, h]
   have hprod : ∏ u ∈ x, (ρ ϑ u : ℝ≥0∞) =
       ENNReal.ofReal (Real.exp (∑ u ∈ x, Real.log (ρ ϑ u))) := by
     rw [Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
@@ -355,7 +349,7 @@ theorem poissonLogLikelihood_logLinear (μ : Measure S) {W : Set S} (hW : μ W �
       logLinearLogLik μ W C x θ := by
   simp only [poissonLogLikelihood_def, logLinearLogLik_def, Real.coe_toNNReal _ (Real.exp_pos _).le,
     Real.log_exp]
-  rw [setIntegral_sub_one hW hi]
+  rw [setIntegral_sub_const hW hi, smul_eq_mul, mul_one, measureReal_def]
   ring
 
 omit [MeasurableSpace S] in
