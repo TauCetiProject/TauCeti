@@ -13,7 +13,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.Analysis.SumIntegralComparisons.Antitone
+import TauCeti.Analysis.SumIntegralComparisons
 
 /-!
 # Lorentz domination and mixed domination of operators on `C(K)`
@@ -254,9 +254,9 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
           exact sum_le_tsum _
     _ ≤ _ := by
         gcongr
+        simp_rw [mul_comm _ (h : ℝ)]
         refine AntitoneOn.tsum_ofReal_mul_le_setLIntegral_Ioi
-          (φ := fun t ↦ μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q)) (fun s _ t _ hst ↦ ?_)
-          (NNReal.coe_nonneg h)
+          (ψ := fun t ↦ μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q)) (fun s _ t _ hst ↦ ?_) h
         exact ENNReal.rpow_le_rpow (measure_mono fun x hx ↦
           (ENNReal.ofReal_le_ofReal hst).trans_lt hx) (by positivity)
 
