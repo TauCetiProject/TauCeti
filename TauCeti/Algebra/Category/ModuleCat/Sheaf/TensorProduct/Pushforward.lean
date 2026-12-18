@@ -534,7 +534,9 @@ theorem isIso_pushforward_μ_of_surjective [F.IsCocontinuous J K]
   let P := presheafPushforward.{u} φ
   let L := PresheafOfModules.sheafification.{u} (𝟙 (ringCatSheaf S).obj)
   let α : S.obj ⟶ F.op ⋙ R.obj := commRingCatHom (F := F) (R := R) (S := S) φ
-  have hα (U : Cᵒᵖ) : Function.Surjective (α.app U) := fun x ↦ hφ U x
+  have hα (U : Cᵒᵖ) : Function.Surjective (α.app U) := by
+    rw [commRingCatHom_app φ]
+    exact hφ U
   have hc := TauCeti.PresheafOfModules.isIso_pushforward_μ_of_surjective F α hα M.val N.val
   have hi : IsIso (μ P M.val N.val) := by
     rw [presheafPushforward_μ φ]
@@ -542,6 +544,7 @@ theorem isIso_pushforward_μ_of_surjective [F.IsCocontinuous J K]
   have hη : IsIso (L.map (P.map
       ((sheafificationForgetAdjunction R).unit.app (M.val ⊗ N.val)))) := by
     rw [sheafificationForgetAdjunction_unit_app R (M.val ⊗ N.val)]
+    -- P is `PresheafOfModules.pushforward φ.hom` by definition of `presheafPushforward`.
     exact isIso_sheafification_map_pushforward_map_unit_app
       (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom _
   have h : IsIso (L.map (μ P M.val N.val ≫
@@ -549,6 +552,7 @@ theorem isIso_pushforward_μ_of_surjective [F.IsCocontinuous J K]
     rw [forget_μ R M N, L.map_comp, P.map_comp, L.map_comp]
     infer_instance
   rw [pushforward_μ φ, isIso_comp_left_iff]
+  -- The underlying presheaf of a pushforward is P applied to the underlying presheaf.
   exact IsIso.comp_isIso' h (Iso.isIso_hom _)
 
 end TauCeti.SheafOfModules

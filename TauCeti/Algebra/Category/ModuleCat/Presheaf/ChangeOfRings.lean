@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.PushforwardZeroMonoidal
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
 # Monoidal change of rings for presheaves of modules
@@ -171,32 +172,14 @@ theorem isIso_pushforward_μ_of_surjective (F : C ⥤ D) {R : Dᵒᵖ ⥤ CommRi
     IsIso (Functor.LaxMonoidal.μ (PresheafOfModulesOfCommRing.pushforward α) M N) := by
   let P := PresheafOfModulesOfCommRing.pushforward.{u} α
   have hμ (U : Cᵒᵖ) : IsIso ((Functor.LaxMonoidal.μ P M N).app U) := by
-    let f : S.obj U →+* R.obj (F.op.obj U) := (α.app U).hom
-    let := f.toAlgebra
-    let X := M.obj (F.op.obj U)
-    let Y := N.obj (F.op.obj U)
-    -- The actions by S on the two factors are defined by composition with f.
-    let : Module (S.obj U) X := Module.compHom X f
-    let : Module (S.obj U) Y := Module.compHom Y f
-    have : IsScalarTower (S.obj U) (R.obj (F.op.obj U)) X :=
-      IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-    have : IsScalarTower (S.obj U) (R.obj (F.op.obj U)) Y :=
-      IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-    have : TensorProduct.CompatibleSMul (S.obj U) (R.obj (F.op.obj U)) X Y :=
-      .of_algebraMap_surjective X Y (hα U)
-    let e := TensorProduct.equivOfCompatibleSMul (S.obj U) (R.obj (F.op.obj U))
-      (S.obj U) X Y
-    -- On pure tensors the inverse equivalence and the comparison both keep the two factors.
-    have h : ((Functor.LaxMonoidal.μ P M N).app U).hom = e.symm.toLinearMap := by
-      refine TensorProduct.ext' (h := e.symm.toLinearMap) ?_
-      intro x y
-      exact pushforward_μ_app_tmul F α M N U x y
-    apply (ConcreteCategory.isIso_iff_bijective _).mpr
-    -- Expose the linear map behind the concrete morphism to apply the equality above.
-    change Function.Bijective ((Functor.LaxMonoidal.μ P M N).app U).hom
-    rw [h]
-    exact e.symm.bijective
-  exact (_root_.PresheafOfModules.isoMk (fun U ↦ asIso ((Functor.LaxMonoidal.μ P M N).app U))
+    have : (ModuleCat.restrictScalars.{u} (α.app U).hom).Full :=
+      (α.app U).hom.full_restrictScalars (hα U)
+    -- Precomposition has identity tensor maps, so the component is the comparison
+    -- for restriction of scalars in `restrictScalarsTensor`.
+    exact ModuleCat.isIso_laxMonoidal_μ_restrictScalars (α.app U).hom
+      (M.obj (F.op.obj U)) (N.obj (F.op.obj U))
+  exact (PresheafOfModulesOfCommRing.isoMk
+    (fun U ↦ asIso ((Functor.LaxMonoidal.μ P M N).app U))
     (fun _ _ f ↦ (Functor.LaxMonoidal.μ P M N).naturality f)).isIso_hom
 
 /-- Precomposition of module presheaves preserves pure tensors on sections. -/

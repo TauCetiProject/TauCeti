@@ -41,40 +41,9 @@ open SheafOfModules (pushforward pushforwardCompHom pushforwardIdHom pushforward
   pushforward_μ_app_tmul)
 open TauCeti.SheafOfModules (ringCatSheaf tensor_hom_ext isIso_pushforward_μ_of_surjective)
 
-universe u v₁ v₂ u₁ u₂
+universe u
 
 namespace CategoryTheory.Adjunction
-
-section Coefficients
-
-variable {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
-  {J : GrothendieckTopology C} {K : GrothendieckTopology D}
-  {F : C ⥤ D} {G : D ⥤ C} [F.IsContinuous J K] [G.IsContinuous K J] (adj : F ⊣ G)
-  {S : Sheaf J RingCat.{u}} {R : Sheaf K RingCat.{u}}
-  (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
-  (ψ : R ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj S)
-
-variable (H₁ : haveI := Functor.isContinuous_comp G F K J K
-    pushforwardIdHom R ≫
-        (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app R =
-      pushforwardCompHom ψ φ)
-
-include H₁ in
-/-- The counit identity on coefficient maps makes the transpose of `ψ` a section of `φ`. -/
-theorem sheafPushforwardContinuous_homEquiv_symm_comp_eq_id :
-    ((adj.sheafPushforwardContinuous (E := RingCat.{u}) J K).homEquiv _ _).symm ψ ≫ φ = 𝟙 _ := by
-  apply ((adj.sheafPushforwardContinuous (E := RingCat.{u}) J K).homEquiv _ _).injective
-  rw [homEquiv_naturality_right, Equiv.apply_symm_apply, homEquiv_id]
-  exact H₁.symm
-
-include H₁ in
-/-- The counit identity on coefficient maps makes `φ` surjective on each object. -/
-theorem surjective_app_of_pushforwardCompHom (U : Cᵒᵖ) :
-    Function.Surjective (φ.hom.app U) := by
-  have h := adj.sheafPushforwardContinuous_homEquiv_symm_comp_eq_id φ ψ H₁
-  exact fun x ↦ ⟨_, ConcreteCategory.congr_hom (congrArg (fun f ↦ f.hom.app U) h) x⟩
-
-end Coefficients
 
 variable {C D : Type u} [SmallCategory C] [SmallCategory D]
   {J : GrothendieckTopology C} {K : GrothendieckTopology D}
@@ -95,7 +64,8 @@ theorem isIso_pushforward_μ (M N : SheafOfModules.{u} (ringCatSheaf R)) :
     IsIso (μ (pushforward φ) M N) := by
   have : F.IsCocontinuous J K :=
     (adj.isCocontinuous_iff_coverPreserving J K).2 (.of_isContinuous G K J)
-  exact isIso_pushforward_μ_of_surjective φ (adj.surjective_app_of_pushforwardCompHom φ ψ H₁) M N
+  exact isIso_pushforward_μ_of_surjective φ
+    (adj.app_surjective_of_counit_eq_pushforwardCompHom φ ψ H₁) M N
 
 variable (H₂ : haveI := Functor.isContinuous_comp F G J K J
     pushforwardCompHom φ ψ ≫

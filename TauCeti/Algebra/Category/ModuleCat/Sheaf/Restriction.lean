@@ -218,6 +218,8 @@ theorem toPresheaf_map_pushforward_map_sheafification_unit (P : PresheafOfModule
     (PresheafOfModules.toPresheaf _).map ((PresheafOfModules.pushforward α).map
         ((PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)).unit.app P)) =
       Functor.whiskerLeft F.op (CategoryTheory.toSheafify K P.presheaf) :=
+  -- Forgetting the module structure removes restriction of scalars along α.
+  -- The remaining pushforward is precomposition by F.op.
   congrArg (Functor.whiskerLeft F.op)
     (PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app (𝟙 R.obj) P)
 
@@ -266,6 +268,8 @@ theorem pushforwardToSheafify_naturality {P Q : PresheafOfModules.{v} R.obj} (f 
           ((PresheafOfModules.sheafification (R := R) (𝟙 R.obj)).map f)).val := by
   let G := presheafPushforward.{u, v} (J := J) F R
   let a := PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)
+  -- By definition, `pushforwardToSheafify` applies G.map to the unit, and the
+  -- underlying map of the sheaf pushforward applies G.map to the underlying map.
   exact (G.map_comp f (a.unit.app Q)).symm.trans
     ((congrArg G.map (a.unit.naturality f)).trans (G.map_comp _ _))
 
@@ -276,6 +280,7 @@ theorem toPresheaf_map_pushforwardToSheafify
     (PresheafOfModules.toPresheaf _).map
         (pushforwardToSheafify (J := J) (K := K) F R P) =
       Functor.whiskerLeft F.op (CategoryTheory.toSheafify K P.presheaf) :=
+  -- Unfolding `pushforwardToSheafify` gives pushforward along the inverse ring comparison.
   toPresheaf_map_pushforward_map_sheafification_unit (R := R) (pushforwardRingIso F R).inv P
 
 variable [F.IsCocontinuous J K] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
@@ -291,6 +296,7 @@ def pushforwardSheafificationIso (P : PresheafOfModules.{v} R.obj) :
         (𝟙 ((F.sheafPushforwardContinuous RingCat.{u} J K).obj R).obj)).obj
           ((PresheafOfModules.pushforward (F := F)
             (pushforwardRingIso (J := J) (K := K) F R).inv).obj P) :=
+  -- The coefficient map in `pushforwardToSheafify` is `(pushforwardRingIso F R).inv`.
   have : IsIso ((PresheafOfModules.sheafification
       (𝟙 (pushedRing (J := J) (K := K) F R).obj)).map
         (pushforwardToSheafify (J := J) (K := K) F R P)) :=

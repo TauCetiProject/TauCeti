@@ -226,6 +226,7 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   let P := PR.obj M.val
   let η := (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app P
   let L := PresheafOfModules.sheafification (𝟙 (ringCatSheaf S).obj)
+  -- `presheafPushforward φ` is defined as `PresheafOfModules.pushforward φ.hom`.
   have hη : IsIso (L.map ((presheafPushforward φ).map η)) :=
     isIso_sheafification_map_pushforward_map_unit_app
       (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom P
@@ -236,6 +237,8 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   dsimp only [η, P] at hη
   have hmap : IsIso (L.map (sheafifyPushforwardPresheafMap φ eR c M)) := by
     dsimp only [sheafifyPushforwardPresheafMap]
+    -- The comparison c is over commutative rings, while sheafification uses the
+    -- underlying rings. Expand these wrappers to distribute the functors over composition.
     erw [Functor.map_comp, Functor.map_comp, Functor.map_comp]
     exact IsIso.comp_isIso' hc (IsIso.comp_isIso' hη he)
   dsimp only [L] at hmap
@@ -243,6 +246,7 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   change IsIso ((eS _).hom ≫
     ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf S).obj)).homEquiv _ _).symm
       (sheafifyPushforwardPresheafMap φ eR c M))
+  -- The right adjoint includes restriction of scalars along the identity.
   erw [Adjunction.homEquiv_counit]
   have hi : IsIso ((eS ((_root_.SheafOfModules.pushforward φ).obj M)).hom) := by infer_instance
   have hj : IsIso ((PresheafOfModules.sheafificationAdjunction
