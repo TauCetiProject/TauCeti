@@ -38,9 +38,12 @@ right derivative at zero is used.
 * `TauCeti.HasPathwiseDerivative.efficientInfluence_eq_sum_inv_smul_efficientScore` and
   `TauCeti.HasPathwiseDerivative.efficientCovariance_eq_inv_efficientInformationMatrix`:
   the efficient influence function is `J⁻¹ s`, and the efficient covariance matrix is `J⁻¹`.
-* `TauCeti.exists_hasPathwiseDerivative_semiparametric`: the parameter is pathwise differentiable.
+* `TauCeti.exists_hasPathwiseDerivative_semiparametric`: the parameter is pathwise differentiable,
+  with an explicit derivative.
 * `TauCeti.efficientInfluence_semiparametric`: the last statements combined, when the tangent space
   of the paths contains the scores `ℓ j` and the nuisance scores.
+* `TauCeti.HasPathwiseDerivative.efficientInfluence_parametric`: with no nuisance scores, the
+  efficient influence function is the parametric `I⁻¹ ℓ`.
 
 ## References
 
@@ -149,27 +152,30 @@ theorem HasPathwiseDerivative.efficientCovariance_eq_inv_efficientInformationMat
   rw [hI.isHermitian.inv.isSymm.eq, hmap,
     Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).mp hI.isUnit), one_mul]
 
-omit [DecidableEq κ] in
 /-- Suppose that each path `i` has score `∑ j, dir i j • ℓ j + nuis i`, with `nuis i` in the
 nuisance tangent space, and moves the parameter with velocity `dir i` at zero. If the efficient
-information matrix is positive definite, then the parameter is pathwise differentiable. -/
+information matrix `J` is positive definite, then the parameter is pathwise differentiable, with the
+derivative sending `h` to `J⁻¹ (⟪s l, h⟫)_l`, where `s l` is the efficient score of `ℓ l`. -/
 theorem exists_hasPathwiseDerivative_semiparametric
     (hvalue : ∀ i, HasDerivWithinAt (value i) (dir i) (Ici 0) 0)
     (hnuis : ∀ i, nuis i ∈ P.tangentSpace N)
     (hscore : ∀ i, F.score i = ∑ j, dir i j • ℓ j + nuis i)
     (hI : (efficientInformationMatrix P N ℓ).PosDef) :
-    ∃ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ, HasPathwiseDerivative F value ψ' := by
-  classical
-  obtain ⟨φ, hφ⟩ : ∃ φ : κ → Lp ℝ 2 P, ∀ i j, ⟪φ j, F.score i⟫_ℝ = dir i j :=
-    ⟨fun j ↦ ∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l),
-      fun i j ↦ by
-        rw [hscore i]
-        exact inner_sum_inv_smul_efficientScore hI (dir i) (hnuis i) j⟩
+    ∃ ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ κ, HasPathwiseDerivative F value ψ' ∧
+      ∀ h j, ψ' h j = ∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l *
+        ⟪efficientScore P N (ℓ l), h⟫_ℝ := by
+  let φ : κ → Lp ℝ 2 P := fun j ↦
+    ∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l)
+  have hφ (i : ι) (j : κ) : ⟪φ j, F.score i⟫_ℝ = dir i j := by
+    rw [hscore i]
+    exact inner_sum_inv_smul_efficientScore hI (dir i) (hnuis i) j
   refine ⟨(PiLp.continuousLinearEquiv 2 ℝ fun _ : κ ↦ ℝ).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun j ↦ innerSL ℝ (φ j), hasPathwiseDerivative_iff.mpr fun i ↦ ?_⟩
-  convert hvalue i using 1
-  ext j
-  simp [hφ]
+    ContinuousLinearMap.pi fun j ↦ innerSL ℝ (φ j), hasPathwiseDerivative_iff.mpr fun i ↦ ?_,
+    fun h j ↦ ?_⟩
+  · convert hvalue i using 1
+    ext j
+    simp [hφ]
+  · simp [φ]
 
 /-- **Efficient influence function of a semiparametric model** (van der Vaart, Lemma 25.25).
 Suppose that each path `i` has score `∑ j, dir i j • ℓ j + nuis i`, with `nuis i` in the nuisance
@@ -187,8 +193,22 @@ theorem efficientInfluence_semiparametric (F : PathFamily 𝓜 P ν ι)
       ∀ j, efficientInfluence F ψ' j =
         ∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l) := by
   obtain ⟨hℓ, hN⟩ := union_subset_iff.mp (tangentSpace_le_iff.mp hT)
-  obtain ⟨ψ', h⟩ := exists_hasPathwiseDerivative_semiparametric hvalue hnuis hscore hI
+  obtain ⟨ψ', h, -⟩ := exists_hasPathwiseDerivative_semiparametric hvalue hnuis hscore hI
   exact ⟨ψ', h, congr_fun (h.efficientInfluence_eq_sum_inv_smul_efficientScore hvalue hnuis hscore
     hI fun l ↦ efficientScore_mem hN (hℓ (mem_range_self l)))⟩
+
+/-- **Parametric efficient influence function.** With no nuisance scores, suppose that each path `i`
+has score `∑ j, dir i j • ℓ j` and moves the parameter with velocity `dir i` at zero. If the
+tangent space of the paths contains the scores `ℓ j` and the information matrix `I` is positive
+definite, then the efficient influence function of every pathwise derivative is `I⁻¹ ℓ`. -/
+theorem HasPathwiseDerivative.efficientInfluence_parametric (h : HasPathwiseDerivative F value ψ')
+    (hvalue : ∀ i, HasDerivWithinAt (value i) (dir i) (Ici 0) 0)
+    (hscore : ∀ i, F.score i = ∑ j, dir i j • ℓ j) (hmem : ∀ l, ℓ l ∈ F.tangentSpace)
+    (hI : (informationMatrix P ℓ).PosDef) :
+    efficientInfluence F ψ' = fun j ↦ ∑ l, (informationMatrix P ℓ)⁻¹ j l • ℓ l := by
+  rw [← efficientInformationMatrix_empty] at hI ⊢
+  rw [h.efficientInfluence_eq_sum_inv_smul_efficientScore (N := ∅) (nuis := 0) hvalue
+    (fun _ ↦ zero_mem _) (by simpa using hscore) hI (by simpa using hmem)]
+  simp
 
 end TauCeti
