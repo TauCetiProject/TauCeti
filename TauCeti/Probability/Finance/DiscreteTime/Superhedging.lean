@@ -57,7 +57,7 @@ def superhedgingPrices (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : ℕ → 
     (T : ℕ) (f : Ω → ℝ) : Set ℝ :=
   {a | ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧ f ≤ᵐ[P] fun ω ↦ a + gains X H T ω}
 
-theorem mem_superhedgingPrices :
+theorem mem_superhedgingPrices_iff :
     a ∈ superhedgingPrices P ℱ X T f ↔
       ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
         f ≤ᵐ[P] fun ω ↦ a + gains X H T ω := Iff.rfl
@@ -108,7 +108,7 @@ def americanSuperhedgingPrices (P : Measure Ω) (ℱ : Filtration ℕ mΩ) (X : 
   {a | ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
     ∀ t ≤ T, Z t ≤ᵐ[P] fun ω ↦ a + gains X H t ω}
 
-theorem mem_americanSuperhedgingPrices {Z : ℕ → Ω → ℝ} :
+theorem mem_americanSuperhedgingPrices_iff {Z : ℕ → Ω → ℝ} :
     a ∈ americanSuperhedgingPrices P ℱ X T Z ↔
       ∃ H : ℕ → Ω → Fin d → ℝ, StronglyAdapted ℱ H ∧
         ∀ t ≤ T, Z t ≤ᵐ[P] fun ω ↦ a + gains X H t ω := Iff.rfl

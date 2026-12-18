@@ -101,7 +101,7 @@ theorem superhedgingPrices_trinomial_call {P : Measure (Fin 3)}
   constructor
   · -- The outer states force `a + h ≥ 1` and `a - h ≥ 0`.
     intro ha
-    obtain ⟨H, hH, hf⟩ := mem_superhedgingPrices.1 ha
+    obtain ⟨H, hH, hf⟩ := mem_superhedgingPrices_iff.1 ha
     have hm := hH 0
     rw [hℱ, stronglyMeasurable_bot_iff] at hm
     obtain ⟨c, hc⟩ := hm
@@ -111,7 +111,7 @@ theorem superhedgingPrices_trinomial_call {P : Measure (Fin 3)}
     linarith
   · -- Holding `1/2` attains `1/2`.
     intro ha
-    refine mem_superhedgingPrices.2
+    refine mem_superhedgingPrices_iff.2
       ⟨fun _ _ _ ↦ 1 / 2, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
     fin_cases ω <;> simp [gains_one] <;> linarith
 
@@ -124,7 +124,7 @@ theorem superhedgingPrices_two_point_positive (P : Measure Bool)
   refine Set.eq_univ_of_forall fun a ↦ ?_
   -- A large enough long position covers both states.
   set h := |f true - a| + |f false - a|
-  refine mem_superhedgingPrices.2
+  refine mem_superhedgingPrices_iff.2
     ⟨fun _ _ _ ↦ h, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
   have h1 := le_abs_self (f true - a)
   have h2 := le_abs_self (f false - a)
