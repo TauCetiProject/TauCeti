@@ -421,13 +421,15 @@ def Fintype.kerLinearCombinationCompEquiv (R : Type*) [Semiring R] {ι κ M : Ty
 theorem Fintype.coe_kerLinearCombinationCompEquiv_apply (e : κ ≃ ι) (v : ι → M)
     (x : LinearMap.ker (Fintype.linearCombination R (v ∘ e))) :
     (Fintype.kerLinearCombinationCompEquiv R e v x : ι → R) = x.val ∘ e.symm := by
-  simp [kerLinearCombinationCompEquiv]; rfl
+  ext i
+  simp [kerLinearCombinationCompEquiv, LinearEquiv.ofSubmodules_apply]
 
 @[simp]
 theorem Fintype.coe_kerLinearCombinationCompEquiv_symm_apply (e : κ ≃ ι) (v : ι → M)
     (y : LinearMap.ker (Fintype.linearCombination R v)) :
     ((Fintype.kerLinearCombinationCompEquiv R e v).symm y : κ → R) = y.val ∘ e := by
-  simp [kerLinearCombinationCompEquiv]; rfl
+  ext i
+  simp [kerLinearCombinationCompEquiv, LinearEquiv.ofSubmodules_apply]
 
 end Reindex
 

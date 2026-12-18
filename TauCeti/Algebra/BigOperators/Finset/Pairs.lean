@@ -756,9 +756,6 @@ theorem sum_mul_sum_eq_sum_add_sum_filter_lt {ι R : Type*} [LinearOrder ι]
   rw [sum_mul_sum, ← sum_product', ← diag_union_offDiag, sum_union (disjoint_diag_offDiag s),
     sum_diag, TauCeti.sum_offDiag_eq_sum_lt_add_swap]
   congr 1
-  rw [sum_filter, sum_product]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← sum_filter]
-  rfl
+  simp [Finset.sum_filter, Finset.sum_product]
 
 end Finset

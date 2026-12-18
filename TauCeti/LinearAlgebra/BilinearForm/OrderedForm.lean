@@ -272,8 +272,7 @@ theorem orderedForm_comp_orderIso_dual {ι κ : Type*} [Fintype ι] [Fintype κ]
       (f := fun i l ↦ if i < l then y i * x l * ω.flip (v i) (v l) else 0)]
     refine Fintype.sum_equiv f _ _ fun i ↦ Fintype.sum_equiv f _ _ fun l ↦ ?_
     have hlt : i < l ↔ f l < f i := e.lt_iff_lt.symm
-    simp only [← hlt, mul_comm (x (f i))]
-    rfl
+    simp only [← hlt, mul_comm (x (f i)), LinearMap.flip_apply]
 
 end Reindex
 
@@ -356,6 +355,13 @@ private theorem sum_upper_succ {n : ℕ} (ω : LinearMap.BilinForm R N)
       ext l; cases l using Fin.cases <;> simp [Fin.succ_lt_succ_iff]
     rw [hfilt, Finset.sum_image (fun a _ b _ hab ↦ Fin.succ_injective n hab)]
 
+private theorem sum_succ_eq_neg_of_mem_ker {n : ℕ} {v : Fin (n + 1) → N}
+    {x : Fin (n + 1) → R} (hx : x ∈ LinearMap.ker (Fintype.linearCombination R v)) :
+    ∑ i : Fin n, x i.succ • v i.succ = -(x 0 • v 0) := by
+  have h := LinearMap.mem_ker.mp hx
+  rw [Fintype.linearCombination_apply, Fin.sum_univ_succ] at h
+  exact eq_neg_of_add_eq_zero_right h
+
 /-- Cyclic rotation by one step (`finRotate m`) preserves `orderedForm` on `ker V`, without
 even requiring `ω` to be alternating. -/
 theorem orderedForm_comp_finRotate_of_mem_ker {m : ℕ} (ω : LinearMap.BilinForm R N)
@@ -370,14 +376,8 @@ theorem orderedForm_comp_finRotate_of_mem_ker {m : ℕ} (ω : LinearMap.BilinFor
     rw [orderedForm_apply, orderedForm_apply]
     congr 1
     · exact Equiv.sum_comp (finRotate (n + 1)) (fun i ↦ x i * y i)
-    · have hker_x : ∑ i : Fin n, x i.succ • v i.succ = -(x 0 • v 0) := by
-        have h := LinearMap.mem_ker.mp hx
-        rw [Fintype.linearCombination_apply, Fin.sum_univ_succ] at h
-        exact eq_neg_of_add_eq_zero_right h
-      have hker_y : ∑ l : Fin n, y l.succ • v l.succ = -(y 0 • v 0) := by
-        have h := LinearMap.mem_ker.mp hy
-        rw [Fintype.linearCombination_apply, Fin.sum_univ_succ] at h
-        exact eq_neg_of_add_eq_zero_right h
+    · have hker_x := sum_succ_eq_neg_of_mem_ker hx
+      have hker_y := sum_succ_eq_neg_of_mem_ker hy
       simp_rw [Function.comp_apply]
       rw [sum_upper_finRotate_succ ω v x y hker_x, sum_upper_succ ω v x y hker_y]
       simp [map_neg, add_comm]

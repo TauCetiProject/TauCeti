@@ -57,11 +57,9 @@ theorem finrank_ker_linearCombination {v : ι → N}
     (hspan : Submodule.span R (Set.range v) = ⊤) :
     Module.finrank R (LinearMap.ker (Fintype.linearCombination R v)) =
       Fintype.card ι - Module.finrank R N := by
-  have hrange : LinearMap.range (Fintype.linearCombination R v) = ⊤ := by
-    rw [Fintype.range_linearCombination, hspan]
-  have h := (Fintype.linearCombination R v).finrank_range_add_finrank_ker
-  rw [hrange, finrank_top, Module.finrank_pi] at h
-  omega
+  rw [(Fintype.linearCombination R v).finrank_ker_eq_sub_of_surjective
+    (LinearMap.range_eq_top.mp (by rw [Fintype.range_linearCombination, hspan])),
+    Module.finrank_fintype_fun_eq_card]
 
 end Ring
 
