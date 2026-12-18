@@ -69,6 +69,8 @@ reflection `w ↦ -w` up to sign.
   representation of the right side `w f_h(w) + h(w) - ∫ h dγ` of the Stein equation.
 * `TauCeti.Probability.steinSolution_eq_neg_integral_Ioi`: the form
   `f_h(w) = -e^{w²/2} ∫_{t > w} (h(t) - ∫ h dγ) e^{-t²/2} dt`.
+* `TauCeti.Probability.tendsto_steinSolution_mul_exp_neg_sq_div_two`: the Gaussian-weighted
+  solution tends to zero at both ends of the line.
 * `TauCeti.Probability.hasCompactSupport_steinSolution`: if `h` has compact support and
   `∫ h dγ = 0`, then `f_h` has compact support.
 * `TauCeti.Probability.forall_hasDerivAt_iff_eq_steinSolution_add`: the solutions of the Stein
@@ -108,16 +110,9 @@ theorem steinSolution_eq_integral_gaussianReal (h : ℝ → ℝ) (w : ℝ) :
     steinSolution h w =
       (∫ t in Iic w, h t - ∫ x, h x ∂gaussianReal 0 1 ∂gaussianReal 0 1) /
         gaussianPDFReal 0 1 w := by
-  have hI (g : ℝ → ℝ) :
-      (∫ t in Iic w, g t ∂gaussianReal 0 1) =
-        ∫ t in Iic w, gaussianPDFReal 0 1 t * g t := by
-    rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
-      setIntegral_withDensity_eq_setIntegral_toReal_smul
-        (measurable_gaussianPDF 0 1) (ae_of_all _ fun _ => gaussianPDF_lt_top)
-        g measurableSet_Iic]
-    simp only [toReal_gaussianPDF, smul_eq_mul]
-  rw [hI, steinSolution_def]
-  simp_rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
+  rw [setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Iic,
+    steinSolution_def]
+  simp_rw [smul_eq_mul, exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
   rw [integral_const_mul]
   rw [div_eq_mul_inv (∫ t in Iic w, _),
     ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]
@@ -269,6 +264,20 @@ theorem steinSolution_eq_neg_integral_Ioi {h : ℝ → ℝ} (hh : Integrable h (
   have hsum := intervalIntegral.integral_Iic_add_Ioi (b := w) hg.integrableOn hg.integrableOn
   rw [integral_steinSolution_integrand hh, add_eq_zero_iff_eq_neg] at hsum
   rw [steinSolution_def, hsum, mul_neg]
+
+/-- The Stein solution times the Gaussian weight tends to zero at both ends of the line. -/
+theorem tendsto_steinSolution_mul_exp_neg_sq_div_two {h : ℝ → ℝ}
+    (hi : Integrable h (gaussianReal 0 1)) :
+    Tendsto (fun x ↦ steinSolution h x * exp (-(x ^ 2 / 2))) (cocompact ℝ) (𝓝 0) := by
+  rw [cocompact_eq_atBot_atTop, tendsto_sup]
+  constructor
+  · simp_rw [steinSolution_def, mul_right_comm (exp _) _ (exp _), ← exp_add,
+      add_neg_cancel, exp_zero, one_mul]
+    exact tendsto_integral_Iic_zero tendsto_id
+  · simp_rw [steinSolution_eq_neg_integral_Ioi hi, neg_mul, mul_right_comm (exp _) _ (exp _),
+      ← exp_add, add_neg_cancel, exp_zero, one_mul]
+    rw [← neg_zero]
+    exact (tendsto_integral_Ioi_zero tendsto_id).neg
 
 /-- **Reflection.** The Stein solution of `h(-·)` at `w` is `-f_h(-w)`, by the symmetry of the
 standard normal law. -/

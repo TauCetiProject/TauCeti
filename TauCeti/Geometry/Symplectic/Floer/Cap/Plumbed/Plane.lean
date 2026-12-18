@@ -115,7 +115,7 @@ noncomputable section
 
 open Filter Set Topology CategoryTheory AlgebraicTopology
   TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open TauCeti.Complex (equivRealProdCLM_symm_realChart realChart realChart_apply)
+open TauCeti.Complex (equivRealProdCLM_symm_realChart realChart)
 open scoped Real unitInterval Topology.Homotopy
 
 namespace TauCeti.Floer
@@ -150,18 +150,6 @@ theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ)
     ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
   hu.mono fun _ hz ↦ Puncture.ne_endCenter hz.1 r
-
-/-- The real chart of the clamped plumbing map of the inserted half is continuous. -/
-private theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
-    Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
-      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) := by
-  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
-  have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
-  have hψ : Continuous (q.plumbingMap L) :=
-    ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
-  -- the real chart of the clamped plumbing map is a composition of continuous maps
-  exact (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
-    Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦ (realChart_apply _ z).symm
 
 /-- The clamped plumbing map of the inserted half lands in the cylinder `ℂ ∖ {c_r}`. -/
 private theorem realChart_radialClamp_plumbingMap_mem (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
@@ -292,21 +280,14 @@ theorem exists_continuous_plumbedPlaneCap_family (hq : q ≠ inf) (hr : r ≠ in
   have hS := continuousOn_plumbedSphere_family q L hU
   have hSμ (μ : Λ) := continuousOn_plumbedSphere q L (hu μ)
   have hI := continuous_plumbedInsertedMap_family hq hr hrq hL hU
-  -- Each cap is the trivial cap at the image of the pole transported along the end loops.
-  obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
-    (fun μ ↦ Path.refl (Path.refl (plumbedInsertedMap q L (u μ) 0)))
-    ((hI.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
-      fun _ ↦ by simp)
-    (fun μ ↦ PSSPlane.negative.endLoopHomotopy (continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
-      (tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL))
-    (PSSPlane.negative.continuous_endLoopHomotopy_family
-      (u := fun μ ↦ plumbedInsertedMap q L (u μ)) hI
-      (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
-      (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq hL) (continuous_plumbedNeckLoop_family hS hSμ hq hL)
-      (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL)
-      (tendsto_endLoopMap_negative_plumbedInsertedMap_family hS hSμ hq hL))
-  refine ⟨e, he.comp (f := fun x : Λ × I × I ↦ ((x.1, x.2.1), x.2.2)) (by fun_prop), fun μ ↦ ?_⟩
-  rw [plumbedPlaneCap_def, PSSPlane.rawCap_def]
+  obtain ⟨e, he, hE⟩ := PSSPlane.negative.exists_continuous_rawCap_family
+    (u := fun μ ↦ plumbedInsertedMap q L (u μ)) hI
+    (fun μ ↦ continuous_plumbedInsertedMap hq hr hrq hL (hu μ))
+    (γ := fun μ ↦ plumbedNeckLoop (hSμ μ) hq hL) (continuous_plumbedNeckLoop_family hS hSμ hq hL)
+    (fun μ ↦ tendsto_endLoopMap_negative_plumbedInsertedMap (hSμ μ) hq hL)
+    (tendsto_endLoopMap_negative_plumbedInsertedMap_family hS hSμ hq hL)
+  refine ⟨e, he, fun μ ↦ ?_⟩
+  rw [plumbedPlaneCap_def]
   exact hE μ
 
 end PlaneFamily
@@ -559,8 +540,8 @@ private theorem glue_plumbedPlaneHomLeft_eq_transportAlong {u : ℝ × ℝ → X
                 (by linarith)) (q := one) (by decide)
               fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
                 (by decide) (by decide) (hγ₁ t)) q₁)) := by
-  rw [glue_plumbedPlaneHomLeft, plumbedReceivingHomLeft_def]
-  exact pantsGlue_pairOfPantsHom _ _ _ _ _ _
+  rw [glue_plumbedPlaneHomLeft]
+  exact pantsGlue_plumbedReceivingHomLeft ..
 
 /-- **The class of a map capped by a plane at the input `0` is constant along a continuous family
 of maps** with fixed asymptotic loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the cylinder
@@ -660,8 +641,8 @@ private theorem glue_plumbedPlaneHomRight_eq_transportAlong {u : ℝ × ℝ → 
                 (by decide) (by linarith)))
             (mk ω c (plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide)
               (by linarith))))) := by
-  rw [glue_plumbedPlaneHomRight, plumbedReceivingHomRight_def]
-  exact pantsGlue_pairOfPantsHom _ _ _ _ _ _
+  rw [glue_plumbedPlaneHomRight]
+  exact pantsGlue_plumbedReceivingHomRight ..
 
 /-- **The class of a map capped by a plane at the input `1` is constant along a continuous family
 of maps** with fixed asymptotic loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the cylinder

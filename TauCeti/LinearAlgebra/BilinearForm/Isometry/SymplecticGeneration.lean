@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Transvection
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis

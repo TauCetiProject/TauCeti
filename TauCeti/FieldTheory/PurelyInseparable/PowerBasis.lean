@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Polynomial.Basic
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.FieldTheory.Minpoly.Finite
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Power bases for prime-degree purely inseparable adjunctions
@@ -19,7 +22,7 @@ In prime characteristic `p`, an element `x ∉ Set.range (algebraMap E k)` of a 
 `k / E` whose `p`-th power lies in `Set.range (algebraMap E k)` has `X ^ p - C (x ^ p)` irreducible
 over `E` (via Mathlib's `irreducible_X_pow_sub_C_of_prime` in
 `Mathlib.FieldTheory.KummerPolynomial`), so `1, x, …, x ^ (p - 1)` are linearly independent
-over `E`.
+over `E`. In particular, if `k` has rank at most `p` over `E`, then `x` generates `k` over `E`.
 
 ## Main results
 
@@ -29,6 +32,8 @@ over `E`.
 * `TauCeti.linearIndependent_pow_of_notMem_range`: in a field extension `k / E` where `k` has
   characteristic `p` for a prime `p`, an element `x ∉ Set.range (algebraMap E k)` with
   `x ^ p ∈ Set.range (algebraMap E k)` has `1, x, …, x ^ (p - 1)` linearly independent over `E`.
+* `TauCeti.adjoin_simple_eq_top_of_rank_le`: if moreover `k` has rank at most `p` over `E`, then
+  `E⟮x⟯ = k`.
 -/
 
 public section
@@ -71,5 +76,29 @@ theorem linearIndependent_pow_of_notMem_range {p : ℕ} [Fact p.Prime] {E k : Ty
     funext fun n ↦ by simp only [Function.comp_apply, finCongr_apply_coe]
   rw [hcomp, linearIndependent_equiv]
   exact linearIndependent_pow (K := E) x
+
+open scoped IntermediateField in
+/-- In a field extension `k / E` of rank at most `p`, where `k` has characteristic `p` for a prime
+`p`, an element `x ∉ Set.range (algebraMap E k)` with `x ^ p ∈ Set.range (algebraMap E k)`
+generates `k` over `E`. -/
+theorem adjoin_simple_eq_top_of_rank_le {p : ℕ} [Fact p.Prime] {E k : Type*}
+    [Field E] [Field k] [Algebra E k] [ExpChar k p] {x : k}
+    (hx : x ∉ Set.range (algebraMap E k)) (hxp : x ^ p ∈ Set.range (algebraMap E k))
+    (hrank : Module.rank E k ≤ p) : E⟮x⟯ = ⊤ := by
+  have hli := linearIndependent_pow_of_notMem_range hx hxp
+  have hp : Module.rank E k = p :=
+    le_antisymm hrank (by simpa using hli.cardinal_lift_le_rank)
+  have : FiniteDimensional E k :=
+    Module.rank_lt_aleph0_iff.mp (hp ▸ Cardinal.natCast_lt_aleph0)
+  -- The `p` powers `1, x, …, x ^ (p - 1)` of `x` are a basis of `k` over `E`.
+  have hspan := hli.span_eq_top_of_card_eq_finrank
+    (by rw [Fintype.card_fin, Module.finrank_eq_of_rank_eq hp])
+  rw [eq_top_iff]
+  intro y _
+  have hy : y ∈ Submodule.span E (Set.range fun n : Fin p ↦ x ^ (n : ℕ)) :=
+    hspan ▸ Submodule.mem_top
+  refine Submodule.span_le (p := E⟮x⟯.toSubalgebra.toSubmodule) |>.2 ?_ hy
+  rintro _ ⟨n, rfl⟩
+  exact pow_mem (IntermediateField.mem_adjoin_simple_self E x) _
 
 end TauCeti

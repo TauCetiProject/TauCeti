@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The depth of a smooth collar and its global cut-off
@@ -104,6 +105,11 @@ theorem depthProfile_le_half (t : ℝ) : depthProfile t ≤ 1 / 2 := by
       (mem_Iic.2 ht.le) (mem_Iic.2 le_rfl)
       ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
 
+/-- The cut-off profile stays above any `a ≤ 1 / 2` from `a` on. -/
+theorem le_depthProfile {a t : ℝ} (ha : a ≤ 1 / 2) (ht : a ≤ t) : a ≤ depthProfile t := by
+  simpa only [depthProfile, mem_Ici, smul_eq_mul] using (convex_Ici a).add_smul_sub_mem
+    (mem_Ici.2 ht) (mem_Ici.2 ha) ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+
 /-- The cut-off profile vanishes at `0`. -/
 @[simp]
 theorem depthProfile_zero : depthProfile 0 = 0 := depthProfile_eq_self_of_le (by norm_num)
@@ -190,21 +196,14 @@ variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
 
 /-- **The global depth of a `C^k` collar is `C^k`**, for `k ≤ ∞`, when the boundary is compact
 and `M` is Hausdorff. -/
-theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth := by
-  intro x
-  by_cases hx : x ∈ c.opensRange
-  · have h : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k fun y : c.opensRange ↦ depthProfile (c.depth y) :=
-      (contDiff_depthProfile.of_le hk).contMDiff.comp c.contMDiff_depth
-    have h' : ContMDiffAt (𝓡∂ (n + 1)) 𝓘(ℝ) k (fun y : c.opensRange ↦ c.globalDepth y) ⟨x, hx⟩ :=
-      (h _).congr_of_eventuallyEq
-        (Eventually.of_forall fun y ↦ c.globalDepth_eq_depthProfile_of_mem y.property)
-    exact contMDiffAt_subtype_iff.1 h'
-  · have hK := c.isClosed_image_depth_le (t := 1 / 2) (by norm_num)
-    have hxK : x ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 2} :=
-      fun ⟨p, _, hp⟩ ↦ hx (c.mem_opensRange.2 ⟨p, hp⟩)
-    refine (contMDiffAt_const (c := (1 / 2 : ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [hK.isOpen_compl.mem_nhds hxK] with y hy
-    exact c.globalDepth_eq_half fun ⟨p, hp, hpy⟩ ↦ hy ⟨p, le_of_lt (α := ℝ) hp, hpy⟩
+theorem contMDiff_globalDepth (hk : k ≤ ∞) : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth :=
+  ContMDiff.of_comp_subtypeVal_of_eqOn_compl (U := c.opensRange)
+    (c.isClosed_image_depth_le (t := 1 / 2) (by norm_num))
+    (image_subset_iff.2 fun p _ ↦ c.apply_mem_opensRange p)
+    (fun y ↦ ((contDiff_depthProfile.of_le hk).contMDiff.comp c.contMDiff_depth y)
+      |>.congr_of_eventuallyEq
+        (Eventually.of_forall fun y ↦ c.globalDepth_eq_depthProfile_of_mem y.property))
+    fun _ hx ↦ c.globalDepth_eq_half fun ⟨p, hp, hpx⟩ ↦ hx ⟨p, le_of_lt (α := ℝ) hp, hpx⟩
 
 /-- **The global depth of a smooth collar is a global boundary defining function**, when the
 boundary is compact and `M` is Hausdorff: it is smooth, vanishes exactly on the boundary, and its
