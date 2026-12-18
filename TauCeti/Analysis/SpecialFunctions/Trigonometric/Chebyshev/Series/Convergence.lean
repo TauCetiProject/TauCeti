@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
-import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
+import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Fourier.Monomial
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
@@ -28,7 +29,6 @@ errors are at most `∑_{k > n} ‖a_k‖` and `2 ∑_{k > n} ‖a_k‖`.
 ## Main results
 
 * `TauCeti.hasSum_chebyshevCoeff_of_summable_norm`: the series converges to `f` on `[-1, 1]`.
-* `TauCeti.chebyshevInterp_T`: the interpolant of `T_k` is `T_m`, `m = chebyshevAlias n k`.
 * `TauCeti.hasSum_sub_chebyshevProj`, `TauCeti.hasSum_sub_chebyshevInterp`: the two error
   expansions.
 * `TauCeti.norm_sub_chebyshevProj_le_tsum`, `TauCeti.norm_sub_chebyshevInterp_le_tsum`: the two
@@ -48,109 +48,53 @@ open Polynomial Real MeasureTheory Set
 
 namespace TauCeti
 
-/-- The circle `ℝ / 2πℤ` has positive length. -/
-local instance factTwoPiPosChebyshev : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
-
-/-- The Fourier coefficients of `θ ↦ f (cos θ)`, a function on the circle `ℝ / 2πℤ`, are the cosine
-integrals of `f` on `[0, π]`. -/
-private theorem fourierCoeff_of_eq_comp_cos {f : ℝ → ℝ} (hf : Continuous f)
-    {h : AddCircle (2 * π) → ℂ} (hh : ∀ θ : ℝ, h θ = f (Real.cos θ)) (n : ℤ) :
-    AddCircle.fourierCoeff h n =
-      ((π⁻¹ * ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) * f (Real.cos θ) : ℝ) : ℂ) := by
-  set G : ℝ → ℂ := fun θ ↦ Complex.exp (-(n * θ) * Complex.I) * f (Real.cos θ) with hG
-  have hGc : Continuous G := by fun_prop
-  have hGn : Continuous fun θ ↦ G (-θ) := hGc.comp continuous_neg
-  have hint : ∫ θ in (-π)..π, G θ =
-      ((2 * ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) * f (Real.cos θ) : ℝ) : ℂ) := by
-    have hneg : ∫ θ in (-π)..0, G θ = ∫ θ in (0 : ℝ)..π, G (-θ) := by
-      rw [intervalIntegral.integral_comp_neg, neg_zero]
-    rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-      (hGc.intervalIntegrable _ _) (hGc.intervalIntegrable _ _), hneg,
-      ← intervalIntegral.integral_add (hGn.intervalIntegrable _ _) (hGc.intervalIntegrable _ _),
-      ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_ofReal]
-    refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-    simp only [hG, Real.cos_neg, Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat,
-      Complex.ofReal_cos, Complex.ofReal_intCast]
-    rw [← mul_assoc, Complex.two_cos, ← add_mul]
-    ring_nf
-  have hcongr (θ : ℝ) : AddCircle.fourier (-n) (θ : AddCircle (2 * π)) • h θ = G θ := by
-    rw [AddCircle.fourier_coe_apply, smul_eq_mul, hG, hh]
-    congr 2
-    push_cast
-    field_simp
-  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ _ (-π), show -π + 2 * π = π by ring]
-  simp only [hcongr, hint]
-  rw [Complex.real_smul, ← Complex.ofReal_mul]
-  congr 1
-  field_simp
-
 /-- The case of a real-valued function continuous on `ℝ` of
 `TauCeti.hasSum_chebyshevCoeff_of_summable_norm`, by Fourier series. -/
 private theorem hasSum_chebyshevCoeff_real {f : ℝ → ℝ} (hf : Continuous f)
     (hs : Summable fun k ↦ ‖chebyshevCoeff f k‖) (θ : ℝ) :
     HasSum (fun k : ℕ ↦ Real.cos (k * θ) * chebyshevCoeff f k) (f (Real.cos θ)) := by
-  -- `h` is the function `θ ↦ f (cos θ)` on the circle, where `cos θ` is the real part of `e^{iθ}`.
-  let h : C(AddCircle (2 * π), ℂ) :=
-    ⟨fun t ↦ (f (AddCircle.fourier 1 t).re : ℂ), by fun_prop⟩
-  have hfour (n : ℤ) (θ : ℝ) :
-      AddCircle.fourier n (θ : AddCircle (2 * π)) = Complex.exp ((n * θ : ℝ) * Complex.I) := by
-    rw [AddCircle.fourier_coe_apply]
-    congr 1
-    push_cast
-    field_simp
-  have hh (θ : ℝ) : h θ = f (Real.cos θ) := by
-    simp only [h, ContinuousMap.coe_mk, hfour, Complex.exp_ofReal_mul_I_re, Int.cast_one, one_mul]
-  have h₀ : AddCircle.fourierCoeff h 0 = chebyshevCoeff f 0 := by
-    simp [fourierCoeff_of_eq_comp_cos hf hh, chebyshevCoeff_zero]
-  have hcoe {k : ℕ} (hk : k ≠ 0) : AddCircle.fourierCoeff h k = (2⁻¹ * chebyshevCoeff f k : ℝ) ∧
-      AddCircle.fourierCoeff h (-k) = (2⁻¹ * chebyshevCoeff f k : ℝ) := by
-    rw [fourierCoeff_of_eq_comp_cos hf hh, fourierCoeff_of_eq_comp_cos hf hh,
-      chebyshevCoeff_of_ne_zero f hk]
+  let g (t : ℝ) : ℂ := f (Real.cos t)
+  let c := AddCircle.fourierCoeffOn Real.two_pi_pos g
+  have hg : Continuous g := by fun_prop
+  have hc (n : ℤ) : c n =
+      ((π⁻¹ * ∫ t in (0 : ℝ)..π, Real.cos (n * t) * f (Real.cos t) : ℝ) : ℂ) := by
+    rw [Complex.ofReal_mul, ← intervalIntegral.integral_ofReal]
+    simp only [Complex.ofReal_mul, ← Complex.real_smul]
+    exact fourierCoeffOn_comp_cos (g := fun x ↦ (f x : ℂ)) (hg.intervalIntegrable _ _) n
+  have h₀ : c 0 = chebyshevCoeff f 0 := by
+    simp [hc, chebyshevCoeff_zero]
+  have hcoe {k : ℕ} (hk : k ≠ 0) : c k = (2⁻¹ * chebyshevCoeff f k : ℝ) ∧
+      c (-k) = (2⁻¹ * chebyshevCoeff f k : ℝ) := by
+    rw [hc, hc, chebyshevCoeff_of_ne_zero f hk]
     simp only [Int.cast_neg, Int.cast_natCast, neg_mul, Real.cos_neg, smul_eq_mul, and_self]
     congr 1
     ring
-  have hsum : Summable (AddCircle.fourierCoeff h) := by
-    have hle (k : ℕ) : ‖AddCircle.fourierCoeff h k‖ ≤ ‖chebyshevCoeff f k‖ ∧
-        ‖AddCircle.fourierCoeff h (-k)‖ ≤ ‖chebyshevCoeff f k‖ := by
+  have hsum : Summable fun n ↦ ‖c n‖ := by
+    have hle (k : ℕ) : ‖c k‖ ≤ ‖chebyshevCoeff f k‖ ∧ ‖c (-k)‖ ≤ ‖chebyshevCoeff f k‖ := by
       rcases eq_or_ne k 0 with rfl | hk
       · simp [h₀]
       · rw [(hcoe hk).1, (hcoe hk).2, Complex.norm_real, norm_mul, and_self]
         exact mul_le_of_le_one_left (norm_nonneg _) (by norm_num)
-    exact .of_nat_of_neg (.of_norm_bounded hs fun k ↦ (hle k).1)
-      (.of_norm_bounded hs fun k ↦ (hle k).2)
-  -- Add the terms of degrees `k` and `-k` of the Fourier series of `h`.
-  have hF := (AddCircle.hasSum_fourier_series_apply_of_summable hsum
-    (θ : AddCircle (2 * π))).nat_add_neg
-  rw [hh] at hF
-  have := hF.sub (hasSum_ite_eq (0 : ℕ) ((chebyshevCoeff f 0 : ℝ) : ℂ))
+    exact .of_nat_of_neg (.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hle k).1) hs)
+      (.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ (hle k).2) hs)
+  have hp : Function.Periodic g (2 * π - 0) := by
+    intro t
+    simp [g]
+  unfold c at h₀ hcoe
+  have hF := hp.hasSum_fourier_smul_fourierCoeffOn Real.two_pi_pos hg.continuousOn hsum θ
+  have h := hF.nat_add_neg.sub (hasSum_ite_eq (0 : ℕ) ((chebyshevCoeff f 0 : ℝ) : ℂ))
   rw [← Complex.hasSum_ofReal]
-  convert this using 1
+  convert h using 1
   · funext k
     rcases eq_or_ne k 0 with rfl | hk
     · simp [h₀]
-    · rw [(hcoe hk).1, (hcoe hk).2, hfour, hfour]
-      have hc := Complex.two_cos ((k : ℂ) * θ)
-      simp only [hk, ite_false, sub_zero, smul_eq_mul]
+    · rw [(hcoe hk).1, (hcoe hk).2, ← add_smul, sub_zero, fourier_add_neg_two_pi]
+      simp only [hk, ite_false, sub_zero, smul_eq_mul, Int.cast_natCast]
       push_cast
-      rw [← mul_add, mul_comm (2⁻¹ : ℂ), mul_assoc, mul_comm (Complex.cos _)]
-      congr 1
-      rw [eq_inv_mul_iff_mul_eq₀ two_ne_zero, hc]
-      simp only [neg_mul]
-  · simp [h₀]
+      ring
+  · simp [h₀, g]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A continuous linear map sends the Chebyshev coefficients of `f` to those of its composition
-with `f`, if `f ∘ cos` is integrable on `[0, π]`. -/
-theorem map_chebyshevCoeff [CompleteSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] (φ : E →L[ℝ] F) {f : ℝ → E}
-    (hf : IntervalIntegrable (fun θ ↦ f (Real.cos θ)) volume 0 π) (k : ℕ) :
-    φ (chebyshevCoeff f k) = chebyshevCoeff (fun x ↦ φ (f x)) k := by
-  have hint : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π :=
-    hf.continuousOn_smul (by fun_prop)
-  simp only [chebyshevCoeff_def, map_smul]
-  rw [← φ.intervalIntegral_comp_comm hint]
-  simp only [map_smul]
 
 variable [CompleteSpace E] {f : ℝ → E}
 

@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 import Mathlib.Analysis.Normed.Module.Completion
-import TauCeti.Analysis.Complex.Approximation.ChebyshevCoeff
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.SeriesConvergence
+import TauCeti.Analysis.Complex.Approximation.Chebyshev.Coeff
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Convergence
 
 /-!
 # Geometric convergence of Chebyshev projections and interpolants
