@@ -11,7 +11,7 @@ import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Projection
 
 /-!
-# Diagonalizable endomorphisms are semisimple
+# Semisimple endomorphisms, diagonalization and invariant submodules
 
 Mathlib records that a semisimple endomorphism of a finite-dimensional vector space over an
 algebraically closed field is diagonalizable
@@ -26,8 +26,12 @@ For a semisimple endomorphism of a finite-dimensional space, each generalized ei
 eigenspace, so the multiplicity of `μ` as a root of the characteristic polynomial is the dimension
 of the `μ`-eigenspace.
 
+For each invariant submodule of a semisimple endomorphism there is a retraction
+onto the submodule that commutes with the endomorphism.
+
 ## Main results
 
+* `Module.End.IsSemisimple.exists_equivariant_retraction` gives this retraction.
 * `TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`: an endomorphism of a semisimple module whose
   eigenspaces span the module is semisimple.
 * `TauCeti.isSemisimple_lmul`: multiplication by a fixed vector on `ι → K`, a diagonal operator,

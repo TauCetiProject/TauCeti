@@ -26,10 +26,10 @@ public section
 
 open Module
 
-namespace LinearMap.PositiveEigenbasis
+namespace Module.End.DiagonalBasis
 
-variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Fintype ι]
-  {A : End ℝ E} (C : PositiveEigenbasis A ι) {S T : Submodule ℝ E} {r : ℝ}
+variable {K E ι : Type*} [Field K] [AddCommGroup E] [Module K E] [Finite ι]
+  {A : End K E} (C : DiagonalBasis A ι) {S T : Submodule K E} {r : K}
 
 variable (ht : T ≤ S) (hf : ∀ v ∈ T, A v = v) (hr : r ≠ 1)
 
@@ -40,7 +40,7 @@ theorem le_part_ne : T ≤ C.part S (· ≠ r) := by
   intro x hx
   rw [C.mem_part]
   refine ⟨ht hx, fun i hi ↦ ?_⟩
-  exact C.coord_eq_zero_of_apply_eq_smul ((hf x hx).trans (one_smul ℝ x).symm) i
+  exact C.coord_eq_zero_of_apply_eq_smul ((hf x hx).trans (one_smul K x).symm) i
     ((not_not.mp hi).trans_ne hr)
 
 /-- A fixed subspace is disjoint from the part of weight `r ≠ 1`. -/
@@ -56,7 +56,7 @@ theorem sup_part_inf_part_eq :
     (C.disjoint_part S (p := (· = r)) (q := (· ≠ r)) fun _ hp hq ↦ hq hp).eq_bot,
     sup_bot_eq]
 
-variable {u : End ℝ E} (hu : ∀ v ∈ S, u v ∈ S) (hut : ∀ v ∈ T, u v ∈ T)
+variable {u : End K E} (hu : ∀ v ∈ S, u v ∈ S) (hut : ∀ v ∈ T, u v ∈ T)
   (hcomm : ∀ v ∈ S, A (u v) - u (A v) ∈ T)
 
 include hu hut hcomm in
@@ -100,8 +100,8 @@ theorem apply_mem_part_ne (hs : ∀ v ∈ S, A v ∈ S) :
     exact Submodule.zero_mem _
   refine C.mem_part.mpr ⟨hu x hm, fun i hi ↦ ?_⟩
   have h := (C.mem_part.mp (C.le_part_ne ht hf hr (hcomm x hm))).2 i hi
-  rw [map_sub, Pi.sub_apply, C.diagonal, C.apply_eq_smul_of_coord_eq_zero hxa, map_smul, map_smul,
-    Pi.smul_apply, smul_eq_mul, not_not.mp hi, sub_eq_zero] at h
-  exact (mul_eq_mul_right_iff.mp h).resolve_left (Ne.symm ha)
+  rw [C.apply_eq_smul_of_coord_eq_zero hxa] at h
+  simp [C.diagonal, not_not.mp hi, sub_eq_zero] at h
+  exact h.resolve_left (Ne.symm ha)
 
-end LinearMap.PositiveEigenbasis
+end Module.End.DiagonalBasis

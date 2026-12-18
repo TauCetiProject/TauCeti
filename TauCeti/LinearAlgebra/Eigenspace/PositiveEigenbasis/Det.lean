@@ -27,15 +27,17 @@ one on the sum of `T` and the part of `S` of weight `r` forces that part to vani
 
 public section
 
-open Module
+open Module LinearMap
 
-namespace LinearMap.PositiveEigenbasis
+namespace Module.End.DiagonalBasis
 
-variable {V ι : Type*} [AddCommGroup V] [Module ℝ V] [Fintype ι]
-  {F : Module.End ℝ V} {D : Submodule ℝ V} (C : PositiveEigenbasis F ι)
+variable {K V ι : Type*} [Field K] [LinearOrder K]
+  [AddCommGroup V] [Module K V] [Finite ι]
+  {F : Module.End K V} {D : Submodule K V} (C : DiagonalBasis F ι)
 
+omit [LinearOrder K] in
 private theorem det_eq_mul_of_parts (hd : ∀ x ∈ D, F x ∈ D)
-    (p q : ℝ → Prop) (hi : ∀ i, p (C.scale i) → ¬q (C.scale i))
+    (p q : K → Prop) (hi : ∀ i, p (C.scale i) → ¬q (C.scale i))
     (hs : ∀ i, p (C.scale i) ∨ q (C.scale i)) :
     LinearMap.det (F.restrict hd) =
       LinearMap.det (F.restrict (C.part_invariant hd p)) *
@@ -68,6 +70,13 @@ theorem det_restrict_eq_mul_part (hd : ∀ x ∈ D, F x ∈ D) :
   rw [C.det_eq_mul_of_parts hd (· < 1) (1 ≤ ·) (fun _ h ↦ h.not_ge) (fun _ ↦ lt_or_ge _ _),
     C.det_eq_mul_of_parts hw (· ≤ 1) (1 < ·) (fun _ h ↦ h.not_gt) (fun _ ↦ le_or_gt _ _),
     hf, map_one, one_mul, det_restrict_congr _ (C.part_invariant hd (1 < ·)) he]
+
+end Module.End.DiagonalBasis
+
+namespace Module.End.PositiveEigenbasis
+
+variable {V ι : Type*} [AddCommGroup V] [Module ℝ V] [Finite ι]
+  {F : Module.End ℝ V} {D : Submodule ℝ V} (C : PositiveEigenbasis F ι)
 
 include C in
 private theorem det_nonneg (hd : ∀ x ∈ D, F x ∈ D) :
@@ -105,11 +114,11 @@ theorem det_restrict_pos (hd : ∀ x ∈ D, F x ∈ D) : 0 < LinearMap.det (F.re
   exact lt_of_le_of_ne (C.det_nonneg hd) fun h ↦
     (LinearMap.det_eq_zero_iff_ker_ne_bot.mp h.symm) (LinearMap.ker_eq_bot.mpr hi)
 
-end LinearMap.PositiveEigenbasis
+end Module.End.PositiveEigenbasis
 
-namespace LinearMap.PositiveEigenbasis
+namespace Module.End.PositiveEigenbasis
 
-variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Fintype ι]
+variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Finite ι]
   {A : End ℝ E} (C : PositiveEigenbasis A ι) {S T : Submodule ℝ E} {r : ℝ}
 
 variable (ht : T ≤ S) (hf : ∀ v ∈ T, A v = v) (hr : r ≠ 1)
@@ -138,4 +147,4 @@ theorem part_eq_bot_of_det_restrict_eq_one
   have hrp := C.pos_of_part_ne_bot hne
   exact hr ((pow_eq_one_iff_of_nonneg hrp.le finrank_pos.ne').mp he)
 
-end LinearMap.PositiveEigenbasis
+end Module.End.PositiveEigenbasis
