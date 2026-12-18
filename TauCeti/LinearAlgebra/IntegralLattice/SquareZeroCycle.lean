@@ -657,7 +657,7 @@ private theorem map_spanSubmodule_toSaturatedCycleQuotient :
       ((C.cycleQuotientLattice.transport C.cycleToSaturatedIsometry.toLinearEquiv).carrier
         ).submoduleOf C.saturatedCycleQuotientLattice.carrier := by
   ext ⟨z, hz⟩
-  rw [Submodule.mem_map, Submodule.submoduleOf, Submodule.mem_comap,
+  simp only [Submodule.mem_map, Submodule.submoduleOf, Submodule.mem_comap,
     Submodule.coe_subtype, C.mem_transport_cycleQuotient_iff]
   constructor
   · rintro ⟨⟨x, hx⟩, hxs, hxz⟩
