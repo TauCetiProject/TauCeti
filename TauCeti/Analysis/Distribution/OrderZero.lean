@@ -127,12 +127,6 @@ private lemma IsApprox.smul {f : C_c(Ω, ℝ)} {φ : ℕ → 𝓓(Ω, ℝ)} {ε 
   · simpa [← mul_sub, abs_mul] using
       mul_le_mul_of_nonneg_left (hφε n x) (abs_nonneg c)
 
-/-- In an infinite-dimensional space every test function vanishes. -/
-private lemma eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) (φ : 𝓓(Ω, ℝ)) :
-    φ = 0 :=
-  TestFunction.ext <| congrFun <|
-    (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
-
 variable [LinearMapClass 𝓕 ℝ 𝓓(Ω, ℝ) ℝ] {T : 𝓕} (hT : HasLocallyFiniteMass (T : 𝓓(Ω, ℝ) → ℝ))
 include hT
 
@@ -229,6 +223,9 @@ private def extendₗ : C_c(Ω, ℝ) →ₗ[ℝ] ℝ where
     exact tendsto_nhds_unique hcf (((hf.tendsto_extend hT h₀).const_mul c).congr fun n => by
       rw [Pi.smul_apply, map_smul, smul_eq_mul])
 
+private lemma extendₗ_apply (f : C_c(Ω, ℝ)) : extendₗ hT f = extend T f :=
+  rfl
+
 private lemma extendₗ_toCompactlySupportedContinuousMap (φ : 𝓓(Ω, ℝ)) :
     extendₗ hT φ.toCompactlySupportedContinuousMap = T φ :=
   tendsto_nhds_unique
@@ -290,7 +287,8 @@ theorem hasLocallyFiniteMass_iff_exists_regular [MeasurableSpace E] [BorelSpace 
       ∀ φ : 𝓓(Ω, ℝ), T φ = ∫ x, φ x ∂ν₁ - ∫ x, φ x ∂ν₂ := by
   by_cases hE : FiniteDimensional ℝ E
   swap
-  · have h0 := eq_zero_of_not_finiteDimensional (Ω := Ω) hE
+  · -- In an infinite-dimensional space every test function vanishes.
+    have h0 (φ : 𝓓(Ω, ℝ)) := TestFunction.eq_zero_of_not_finiteDimensional φ hE
     exact iff_of_true
       (hasLocallyFiniteMass_def.2 fun K _ _ => ⟨0, le_rfl, fun φ _ => by simp [h0 φ]⟩)
       ⟨0, 0, inferInstance, inferInstance, fun φ => by simp [h0 φ]⟩
@@ -325,15 +323,13 @@ variable [NormedSpace ℝ E] {𝓕 : Type*} [FunLike 𝓕 𝓓(Ω, ℝ) ℝ]
   [LinearMapClass 𝓕 ℝ 𝓓(Ω, ℝ) ℝ] {T : 𝓕}
 
 /-- **Positive distributions have order zero.** A linear functional on the test functions of `Ω`
-that is nonnegative on nonnegative test functions has locally finite mass: on a compact `K ⊆ Ω`,
-`|T φ| ≤ T χ ‖φ‖_∞` for every test function `φ` supported in `K`, where `χ` is a cutoff with
-values in `[0, 1]` equal to one on `K`. -/
+that is nonnegative on nonnegative test functions has locally finite mass. -/
 theorem hasLocallyFiniteMass_of_forall_nonneg (hT : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) :
     HasLocallyFiniteMass (T : 𝓓(Ω, ℝ) → ℝ) := by
   refine hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_
   by_cases hE : FiniteDimensional ℝ E
   swap
-  · exact ⟨0, le_rfl, fun φ _ => by simp [eq_zero_of_not_finiteDimensional hE φ]⟩
+  · exact ⟨0, le_rfl, fun φ _ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]⟩
   obtain ⟨χ, hχ01, hχ1, -⟩ :=
     TestFunction.exists_cutoff_tsupport_subset (n := ⊤) hK univ_mem hKΩ
   refine ⟨T χ, hT χ fun x => (hχ01 x).1, fun φ hφ => ?_⟩
@@ -365,11 +361,8 @@ private lemma IsApprox.tendsto_integral [MeasurableSpace E] [BorelSpace E] {f : 
     (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK
       (by simpa using hKΩ)).union f.hasCompactSupport.isCompact
   have hbound (n : ℕ) : ‖∫ x, φ n x ∂ν - ∫ x, f x ∂ν‖ ≤ ε n * ν.real S := by
-    have hi : Integrable (fun x : Ω => φ n x) ν := by
-      rw [← funext (TestFunction.toCompactlySupportedContinuousMap_apply (φ n))]
-      exact (φ n).toCompactlySupportedContinuousMap.integrable
-    rw [← integral_sub hi f.integrable, ← setIntegral_eq_integral_of_forall_compl_eq_zero
-      fun x hx => ?_]
+    rw [← integral_sub (φ n).integrable_subtype f.integrable,
+      ← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_]
     · refine norm_setIntegral_le_of_norm_le_const hS.measure_lt_top fun x _ => ?_
       simpa [extendZero_apply] using hφε n x
     · rw [mem_union, not_or] at hx
@@ -396,6 +389,7 @@ nonnegative on nonnegative test functions is again nonnegative on nonnegative fu
 private lemma extendₗ_nonneg [FiniteDimensional ℝ E] (hT : HasLocallyFiniteMass (T : 𝓓(Ω, ℝ) → ℝ))
     (hpos : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) {f : C_c(Ω, ℝ)} (hf : 0 ≤ f) :
     0 ≤ extendₗ hT f := by
+  rw [extendₗ_apply]
   obtain ⟨φ, hφ⟩ := exists_isApprox f
   obtain ⟨⟨K, hK, hKΩ, hφK⟩, hφε⟩ := id hφ
   obtain ⟨χ, hχ01, hχ1, -⟩ :=
@@ -435,7 +429,8 @@ theorem forall_nonneg_iff_exists_regular [MeasurableSpace E] [BorelSpace E] (T :
   refine ⟨fun hpos => ?_, ?_⟩
   · by_cases hE : FiniteDimensional ℝ E
     swap
-    · exact ⟨0, inferInstance, fun φ => by simp [eq_zero_of_not_finiteDimensional hE φ]⟩
+    · exact ⟨0, inferInstance, fun φ => by
+        simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]⟩
     have := Ω.isOpen.locallyCompactSpace
     have hT := hasLocallyFiniteMass_of_forall_nonneg hpos
     -- The extension of `T` to `C_c(Ω, ℝ)` is positive, so Riesz–Markov–Kakutani applies.

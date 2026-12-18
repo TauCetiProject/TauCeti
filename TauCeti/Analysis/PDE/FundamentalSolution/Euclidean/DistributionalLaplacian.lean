@@ -222,7 +222,7 @@ theorem integral_laplacian_mul_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0
   rw [← h, ← integral_add_right_eq_self _ a]
   simp
 
-/-- **The Riesz measure of the reversed Newtonian kernel is a Dirac mass.** For `n = 1` or
+/-- **The Riesz measure of the negated Newtonian kernel is a Dirac mass.** For `n = 1` or
 `n ≥ 3`, the distributional Laplacian of `x ↦ -Gₙ(x - a)` on `ℝⁿ` is the Dirac mass at `a`:
 `∫ Δφ * (-Gₙ(· - a)) = ∫ φ dδₐ` for every test function `φ`. -/
 theorem integral_laplacian_mul_neg_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0)
@@ -234,7 +234,7 @@ theorem integral_laplacian_mul_neg_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n �
   exact integral_laplacian_mul_newtonianKernel_sub hn hn0 (φ.contDiff.of_le (by simp))
     φ.hasCompactSupport a
 
-/-- **The reversed Newtonian kernel is weakly subharmonic.** For every `n` and every `a ∈ ℝⁿ`,
+/-- **The negated Newtonian kernel is weakly subharmonic.** For every `n` and every `a ∈ ℝⁿ`,
 `x ↦ -Gₙ(x - a)` is weakly subharmonic on `ℝⁿ`. For `n = 1` or `n ≥ 3` its Riesz measure is the
 Dirac mass at `a` (`TauCeti.integral_laplacian_mul_neg_newtonianKernel_sub`); in dimensions zero
 and two the kernel vanishes identically. -/

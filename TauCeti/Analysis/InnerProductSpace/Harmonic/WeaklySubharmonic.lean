@@ -38,9 +38,9 @@ the Riesz measure on a compact set by an `L¹` norm of `u`: if `0 ≤ ψ`, `ψ �
 `L¹_loc` bounds on families of subharmonic functions become bounds on their Riesz measures.
 
 For a function of class `C²` on `Ω`, weak subharmonicity is the classical condition `0 ≤ Δu` on
-`Ω` (`TauCeti.weaklySubharmonicOn_iff_laplacian_nonneg`), and its Riesz measure has density
-`Δu`. Every weakly harmonic function is weakly subharmonic, and weakly subharmonic functions form
-a convex cone.
+`Ω` (`TauCeti.weaklySubharmonicOn_iff_laplacian_nonneg`). Weak subharmonicity depends only on
+the almost-everywhere class of `u` on `Ω`. Every weakly harmonic function is weakly subharmonic,
+and weakly subharmonic functions form a convex cone.
 
 ## References
 
@@ -93,6 +93,18 @@ theorem WeaklySubharmonicOn.mono {Ω' : Opens E} (h : WeaklySubharmonicOn μ Ω 
   ⟨h.locallyIntegrableOn.mono_set hΩ, fun φ hφ ↦ h.integral_laplacian_mul_nonneg
     (φ := ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hΩ⟩) hφ⟩
 
+/-- Replacing `u` by a function agreeing with it almost everywhere on `Ω` preserves weak
+subharmonicity: only the restriction of `u` to `Ω` is seen. -/
+theorem WeaklySubharmonicOn.congr_ae (h : WeaklySubharmonicOn μ Ω u)
+    (hu : u =ᵐ[μ.restrict Ω] v) : WeaklySubharmonicOn μ Ω v := by
+  refine ⟨h.locallyIntegrableOn.congr hu, fun φ hφ ↦ ?_⟩
+  refine (h.integral_laplacian_mul_nonneg hφ).trans_eq (integral_congr_ae ?_)
+  filter_upwards [ae_imp_of_ae_restrict hu] with x hx
+  by_cases hxΩ : x ∈ (Ω : Set E)
+  · rw [hx hxΩ]
+  · rw [image_eq_zero_of_notMem_tsupport fun h' ↦
+      hxΩ (φ.tsupport_subset (tsupport_laplacian_subset _ h')), zero_mul, zero_mul]
+
 /-- A weakly harmonic function is weakly subharmonic. -/
 theorem WeaklyHarmonicOn.weaklySubharmonicOn (h : WeaklyHarmonicOn μ Ω u) :
     WeaklySubharmonicOn μ Ω u :=
@@ -122,30 +134,15 @@ theorem WeaklySubharmonicOn.add (hu : WeaklySubharmonicOn μ Ω u)
   exact add_nonneg (hu.integral_laplacian_mul_nonneg hφ) (hv.integral_laplacian_mul_nonneg hφ)
 
 /-- **The mass of a measure representing a distributional Laplacian.** Let `ν` be a measure on
-`Ω`, finite on compact sets, with `∫ Δφ * u ∂μ = ∫ φ dν` for every test function `φ` (for
-instance the Riesz measure of a weakly subharmonic `u`). If the test function `ψ` is nonnegative
-and at least one on `K`, then `ν(K) ≤ ∫ Δψ * u ∂μ`. -/
+`Ω`, finite on compact sets, and let `ψ` be a test function with `∫ Δψ * u ∂μ = ∫ ψ dν` (for
+instance when `ν` is the Riesz measure of a weakly subharmonic `u`). If `ψ` is nonnegative and at
+least one on `K`, then `ν(K) ≤ ∫ Δψ * u ∂μ`. -/
 theorem measureReal_le_integral_laplacian_mul {ν : Measure Ω} [IsFiniteMeasureOnCompacts ν]
-    (hν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x * u x ∂μ = ∫ x, φ x ∂ν) {ψ : 𝓓(Ω, ℝ)}
-    (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
+    {ψ : 𝓓(Ω, ℝ)} (hν : ∫ x, Δ (ψ : E → ℝ) x * u x ∂μ = ∫ x, ψ x ∂ν) (hψ : ∀ x, 0 ≤ ψ x)
+    {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
     ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, Δ (ψ : E → ℝ) x * u x ∂μ := by
-  have := Ω.isOpen.locallyCompactSpace
-  have hi : Integrable (fun x : Ω ↦ ψ x) ν := by
-    rw [← funext (TestFunction.toCompactlySupportedContinuousMap_apply ψ)]
-    exact ψ.toCompactlySupportedContinuousMap.integrable
-  -- The set where `ψ ≥ 1` lies in the compact set `tsupport ψ`, so it has finite measure.
-  have hfin : ν {x : Ω | 1 ≤ ψ x} ≠ ⊤ := by
-    have hc : IsCompact (((↑) : Ω → E) ⁻¹' tsupport ψ) :=
-      Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' ψ.hasCompactSupport
-        (by simpa using ψ.tsupport_subset)
-    refine measure_ne_top_of_subset (fun x (hx : 1 ≤ ψ x) ↦ ?_) hc.measure_ne_top
-    exact subset_tsupport _ (one_pos.trans_le hx).ne'
   rw [hν]
-  calc ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ν.real {x : Ω | 1 ≤ ψ x} :=
-        measureReal_mono (fun x hx ↦ hK x hx) hfin
-    _ ≤ ∫ x, ψ x ∂ν := by
-        simpa using mul_meas_ge_le_integral_of_nonneg (f := fun x : Ω ↦ ψ x)
-          (ae_of_all _ fun x ↦ hψ x) hi 1
+  exact ψ.measureReal_le_integral ν hψ hK
 
 /-- **The `L¹` bound for a pairing with a Laplacian.** If `u` is locally integrable on `Ω` and
 `|Δψ| ≤ C` for a test function `ψ` on `Ω`, then `∫ Δψ * u ∂μ ≤ C ∫_{tsupport ψ} |u| ∂μ`. Together
