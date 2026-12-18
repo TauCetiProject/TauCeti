@@ -113,9 +113,8 @@ theorem mass_eq_sum_factor (F : HNFiltration σ.slicing.P E) :
   have hn := σ.slicing.n_eq_n F (σ.slicing.hnFiltration E) (Iso.refl E)
   rw [mass_def]
   refine (Fintype.sum_equiv (finCongr hn) _ _ fun i ↦ ?_).symm
-  obtain ⟨e⟩ := σ.slicing.nonempty_iso_factor F (σ.slicing.hnFiltration E) (Iso.refl E) (i := i)
-    (j := finCongr hn i) (by simp)
-  rw [TriangulatedK0.of_congr e, Slicing.hnFactor_def]
+  obtain ⟨e⟩ := σ.slicing.nonempty_iso_hnFactor F (i := i) (j := finCongr hn i) (by simp)
+  rw [TriangulatedK0.of_congr e]
 
 /-- Isomorphic objects have the same mass. -/
 theorem mass_congr (e : E ≅ E') : σ.mass E = σ.mass E' :=
@@ -165,13 +164,8 @@ theorem mass_eq_norm_Z_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
     σ.mass E = ‖σ.Z (v (TriangulatedK0.of E))‖ := by
   by_cases hE' : IsZero E
   · simp [hE']
-  · rw [σ.mass_eq_sum_factor (HNFiltration.single hE hE'),
-      Fintype.sum_equiv (finCongr (HNFiltration.single_n hE hE')) _
-        (fun _ ↦ ‖σ.Z (v (TriangulatedK0.of E))‖) fun i ↦ by
-          -- `single` has `n := 1`, so `i : Fin (single hE hE').n` is an index of `Fin 1`, where
-          -- `single_factor` is stated
-          rw [HNFiltration.single_factor hE hE' i],
-      Fin.sum_univ_one]
+  · rw [σ.mass_eq_sum_factor (HNFiltration.single hE hE')]
+    simp
 
 /-- An object and its shift by any integer have the same mass. -/
 @[simp]
