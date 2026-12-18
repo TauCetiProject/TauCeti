@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 public import TauCeti.Topology.Semicontinuity.Sequences
+public import TauCeti.Analysis.Variational.BoundedSublevels
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
+import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 
 /-!
@@ -25,12 +25,14 @@ On a real or complex Hilbert space `E`, consider the functional `I h = ‖h‖ ^
 `M - ε * ‖h‖ ^ 2 ≤ Ψ h` for some `ε < 1 / 2`. Then `I` attains its infimum, and every minimizing
 sequence has a subsequence that converges in norm to a minimizer.
 
-The hypothesis on `Ψ` holds for `Ψ = Φ ∘ J` with `J` a compact operator into a seminormed space
-and `Φ` lower semicontinuous, since `J` maps weakly convergent sequences to convergent ones. This
-case contains the functional whose minimizers are the maximum a posteriori (MAP) estimators of a
-Bayesian inverse problem with a Gaussian prior and potential `Φ`: there `E` is the Cameron–Martin
-space of the prior and `J` its compact embedding or, for a centred Gaussian prior with covariance
-`C` on a Hilbert space `H`, `E = H` and `J` is the square root of `C`.
+For `Ψ = Φ ∘ J` with `J` a compact operator into a seminormed space and `Φ` lower semicontinuous,
+`Ψ` is weakly sequentially lower semicontinuous, since `J` maps weakly convergent sequences to
+convergent ones. The lower bound on `Ψ` follows from `M - ε * ‖x‖ ^ 2 ≤ Φ x` with
+`ε * ‖J‖ ^ 2 < 1 / 2`. This case contains the functional whose minimizers are the maximum a
+posteriori (MAP) estimators of a Bayesian inverse problem with a Gaussian prior and potential `Φ`:
+there `E` is the Cameron–Martin space of the prior and `J` its compact embedding or, for a centred
+Gaussian prior with covariance `C` on a Hilbert space `H`, `E = H` and `J` is the square root of
+`C`.
 
 The minimizer need not be unique, and the limit of a minimizing subsequence need not be a
 minimizer given in advance.
@@ -39,6 +41,10 @@ minimizer given in advance.
 
 * `TauCeti.tendsto_of_tendsto_toWeakSpace_of_tendsto_norm_sq_div_two_add`: weak convergence
   together with convergence of the values of `I` implies convergence in norm.
+* `TauCeti.seqLowerSemicontinuous_norm_sq_div_two_add`,
+  `TauCeti.hasBoundedSublevelsOn_norm_sq_div_two_add`: `I` is weakly sequentially lower
+  semicontinuous and has bounded sublevels, so main's direct method
+  (`TauCeti.exists_isMinOn_of_isSeqClosed`) applies to it.
 * `TauCeti.exists_subseq_tendsto_norm_sq_div_two_add_eq`: a minimizing sequence of `I` has a
   subsequence converging in norm to a minimizer.
 * `TauCeti.exists_forall_norm_sq_div_two_add_le`: `I` attains its infimum.
@@ -84,9 +90,32 @@ theorem tendsto_of_tendsto_toWeakSpace_of_tendsto_norm_sq_div_two_add
   rw [dist_eq_norm, norm_sub_sq (𝕜 := 𝕜), inner_re_symm]
   linarith
 
+/-- If `M - ε * ‖h‖ ^ 2 ≤ Ψ h` with `ε < 1 / 2`, then `‖h‖ ^ 2 / 2 + Ψ h` has bounded sublevels:
+it is at least `M + (1 / 2 - ε) * ‖h‖ ^ 2`. -/
+theorem hasBoundedSublevelsOn_norm_sq_div_two_add [SeminormedAddCommGroup E] {Ψ : E → ℝ}
+    {ε M : ℝ} (hε : ε < 1 / 2) (hlow : ∀ h, M - ε * ‖h‖ ^ 2 ≤ Ψ h) (S : Set E) :
+    HasBoundedSublevelsOn (fun h ↦ ‖h‖ ^ 2 / 2 + Ψ h) S := by
+  refine hasBoundedSublevelsOn_iff.2 fun b ↦ ?_
+  refine (isBounded_iff_forall_norm_le).2 ⟨√((b - M) / (1 / 2 - ε)), fun h hh ↦ ?_⟩
+  refine Real.le_sqrt_of_sq_le ((le_div_iff₀ (by linarith)).2 ?_)
+  linarith [hh.2, hlow h]
+
 section Hilbert
 
 variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+
+omit [CompleteSpace E] in
+/-- If `Ψ` is weakly sequentially lower semicontinuous, then so is `‖h‖ ^ 2 / 2 + Ψ h`. -/
+theorem seqLowerSemicontinuous_norm_sq_div_two_add {Ψ : E → ℝ}
+    (hΨ : SeqLowerSemicontinuous fun w : WeakSpace 𝕜 E ↦ Ψ ((toWeakSpace 𝕜 E).symm w)) :
+    SeqLowerSemicontinuous fun w : WeakSpace 𝕜 E ↦
+      ‖(toWeakSpace 𝕜 E).symm w‖ ^ 2 / 2 + Ψ ((toWeakSpace 𝕜 E).symm w) := by
+  -- `w ↦ ‖w‖ ^ 2 / 2` is weakly lower semicontinuous: `r ↦ r ^ 2 / 2` is monotone on `[0, ∞)`
+  have hnorm := (ContinuousLinearMap.id 𝕜 E).lowerSemicontinuous_comp_norm_comp_toWeakSpace_symm
+    (g := fun r ↦ r ^ 2 / 2) (fun a ha b _ hab ↦
+      div_le_div_of_nonneg_right (pow_le_pow_left₀ ha hab 2) zero_le_two)
+    (by fun_prop : Continuous fun r : ℝ ↦ r ^ 2 / 2).lowerSemicontinuous
+  exact hnorm.seqLowerSemicontinuous.add hΨ
 
 /-- **Minimizing sequences subconverge in norm.** Let `Ψ` be a function on a Hilbert space that is
 weakly sequentially lower semicontinuous, with `M - ε * ‖h‖ ^ 2 ≤ Ψ h` for some `ε < 1 / 2`. If
@@ -99,25 +128,23 @@ theorem exists_subseq_tendsto_norm_sq_div_two_add_eq {Ψ : E → ℝ}
     (hv : Tendsto (fun n ↦ ‖v n‖ ^ 2 / 2 + Ψ (v n)) atTop (𝓝 m)) :
     ∃ (φ : ℕ → ℕ) (h : E), StrictMono φ ∧ Tendsto (v ∘ φ) atTop (𝓝 h) ∧
       ‖h‖ ^ 2 / 2 + Ψ h = m := by
-  -- The lower bound on `Ψ` makes `v` bounded, so a subsequence converges weakly.
-  have hbdd : Bornology.IsBounded (Set.range v) := by
-    obtain ⟨B, hB⟩ := hv.bddAbove_range
-    refine (isBounded_iff_forall_norm_le).2 ⟨√((B - M) / (1 / 2 - ε)), ?_⟩
-    rintro _ ⟨n, rfl⟩
-    refine Real.le_sqrt_of_sq_le ((le_div_iff₀ (by linarith)).2 ?_)
-    linarith [hB ⟨n, rfl⟩, hlow (v n)]
-  obtain ⟨h, φ, hφ, hlim⟩ := tendsto_subseq_toWeakSpace_of_isBounded
-    (surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := 𝕜)) hbdd
+  -- `m` is the infimum, so `v` is a minimizing sequence of main's direct method.
+  have hinf : sInf ((fun h ↦ ‖h‖ ^ 2 / 2 + Ψ h) '' Set.univ) = m := by
+    refine IsGLB.sInf_eq ⟨?_, fun b hb ↦ ge_of_tendsto' hv fun n ↦ hb ⟨v n, trivial, rfl⟩⟩
+    rintro _ ⟨h, -, rfl⟩
+    exact hm h
+  obtain ⟨h, -, φ, hφ, hlim, -, heq⟩ :=
+    exists_subseq_tendsto_toWeakSpace_isMinOn_of_hasBoundedSublevelsOn
+      (E := fun h ↦ ‖h‖ ^ 2 / 2 + Ψ h) (S := Set.univ)
+      (surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := 𝕜))
+      (by simpa using isClosed_univ.isSeqClosed)
+      ((seqLowerSemicontinuous_norm_sq_div_two_add hΨ).seqLowerSemicontinuousOn _)
+      (hasBoundedSublevelsOn_norm_sq_div_two_add hε hlow _) (fun _ ↦ trivial)
+      (hinf ▸ hv)
+  rw [hinf] at heq
   have hval := hv.comp hφ.tendsto_atTop
-  -- The functional is weakly sequentially lower semicontinuous, so the weak limit attains `m`.
-  have hlsc := ((ContinuousLinearMap.id 𝕜 E).lowerSemicontinuous_comp_norm_comp_toWeakSpace_symm
-    (g := fun r ↦ r ^ 2 / 2) (fun a ha b _ hab ↦
-      div_le_div_of_nonneg_right (pow_le_pow_left₀ ha hab 2) zero_le_two)
-    (by fun_prop : Continuous fun r : ℝ ↦ r ^ 2 / 2).lowerSemicontinuous).seqLowerSemicontinuous
-  have heq : ‖h‖ ^ 2 / 2 + Ψ h = m := by
-    refine le_antisymm ?_ (hm h)
-    simpa using (hlsc.add hΨ).le_of_tendsto hlim (by simpa [Function.comp_def] using hval)
   refine ⟨φ, h, hφ, ?_, heq⟩
+  -- the weak limit has the limit value, so the convergence is in norm
   refine tendsto_of_tendsto_toWeakSpace_of_tendsto_norm_sq_div_two_add (𝕜 := 𝕜) (Ψ := Ψ) hlim
     (fun c hc ↦ ?_) (heq ▸ hval)
   simpa using hΨ.eventually_lt hlim (y := c) (by simpa using hc)
@@ -129,16 +156,13 @@ theorem exists_forall_norm_sq_div_two_add_le {Ψ : E → ℝ}
     (hΨ : SeqLowerSemicontinuous fun w : WeakSpace 𝕜 E ↦ Ψ ((toWeakSpace 𝕜 E).symm w))
     {ε M : ℝ} (hε : ε < 1 / 2) (hlow : ∀ h, M - ε * ‖h‖ ^ 2 ≤ Ψ h) :
     ∃ h, ∀ k, ‖h‖ ^ 2 / 2 + Ψ h ≤ ‖k‖ ^ 2 / 2 + Ψ k := by
-  have hbdd : BddBelow (Set.range fun h ↦ ‖h‖ ^ 2 / 2 + Ψ h) := by
-    refine ⟨M, ?_⟩
-    rintro _ ⟨h, rfl⟩
-    have := mul_nonneg (sub_nonneg.2 hε.le) (sq_nonneg ‖h‖)
-    linarith [hlow h]
-  obtain ⟨a, -, ha, hmem⟩ := exists_seq_tendsto_sInf (Set.range_nonempty _) hbdd
-  choose v hv using hmem
-  obtain ⟨-, h, -, -, heq⟩ := exists_subseq_tendsto_norm_sq_div_two_add_eq hΨ hε hlow
-    (fun h ↦ csInf_le hbdd ⟨h, rfl⟩) (v := v) (by simpa only [hv] using ha)
-  exact ⟨h, fun k ↦ heq.trans_le (csInf_le hbdd ⟨k, rfl⟩)⟩
+  obtain ⟨h, -, hmin⟩ := exists_isMinOn_of_isSeqClosed (E := fun h ↦ ‖h‖ ^ 2 / 2 + Ψ h)
+    (S := Set.univ)
+    (surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := 𝕜)) Set.univ_nonempty
+    (by simpa using isClosed_univ.isSeqClosed)
+    ((seqLowerSemicontinuous_norm_sq_div_two_add hΨ).seqLowerSemicontinuousOn _)
+    (hasBoundedSublevelsOn_norm_sq_div_two_add hε hlow _)
+  exact ⟨h, isMinOn_univ_iff.1 hmin⟩
 
 /-- **The MAP functional has a minimizer, and minimizing sequences subconverge.** Let `J` be a
 compact operator from a Hilbert space to a seminormed space and `Φ` a lower semicontinuous function
