@@ -84,16 +84,10 @@ private theorem exists_lagrangianPoint_mem_iff {K : Type u} [Field K] [Algebra k
   have hi (i : Fin r) : (P i).toSubmodule ≤ (B.baseChange K).orthogonal (P i).toSubmodule := by
     simpa only [hP i] using (hT i).le
   obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r P hi
-  refine ⟨x, (mem_lagrangianHalfDimensionLocus_iff x hx P hp).trans ?_⟩
-  constructor
-  · rintro ⟨W, hw, hi, hW⟩
-    refine ⟨W, hw, hi, fun i ↦ ?_⟩
-    rw [← hP i]
-    exact hW i
-  · rintro ⟨W, hw, hi, hW⟩
-    refine ⟨W, hw, hi, fun i ↦ ?_⟩
-    rw [hP i]
-    exact hW i
+  have hQ := congrArg (fun S : Fin r → Submodule K (K ⊗[k] V) ↦
+    ∃ W : Submodule K (K ⊗[k] V), W ≠ ⊥ ∧ W ≤ (B.baseChange K).orthogonal W ∧
+      ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ S i)) (funext hP)
+  exact ⟨x, (mem_lagrangianHalfDimensionLocus_iff x hx P hp).trans (Iff.of_eq hQ)⟩
 
 /-- For at least four Lagrangians there is a tuple outside the half-dimension locus. -/
 theorem lagrangianHalfDimensionLocus_ne_univ (hB : B.IsAlt) (hnd : B.Nondegenerate)
@@ -129,7 +123,8 @@ theorem lagrangianHalfDimensionLocus_eq_empty_iff (hB : B.IsAlt) (hnd : B.Nondeg
     let K := AlgebraicClosure k
     have ha : (B.baseChange K).IsAlt := hB.baseChange
     have hn := hnd.baseChange K
-    obtain ⟨_, _, L, _, hL, _, _⟩ := ha.exists_four_lagrangians hn
+    obtain ⟨L, _, hL⟩ := ha.exists_le_eq_orthogonal
+      (bot_le : (⊥ : Submodule K (K ⊗[k] V)) ≤ _)
     have hdim := hd.trans (Module.finrank_baseChange (R := K)).symm
     have hl := (LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hn hL hdim).1
     obtain ⟨x, hx⟩ := exists_lagrangianPoint_mem_iff hn hdim (fun _ : Fin r ↦ L) (fun _ ↦ hL)
