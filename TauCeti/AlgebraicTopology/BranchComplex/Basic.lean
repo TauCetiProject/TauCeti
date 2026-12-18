@@ -99,7 +99,6 @@ theorem smul_def {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n) :
     σ • c = B.restrict (σ⁻¹).toEmbedding c := rfl
 
 /-- Membership in the stabilizer of a cell means fixing that cell under restriction. -/
-@[simp]
 theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ MulAction.stabilizer (Equiv.Perm (Fin n)) c ↔ B.restrict σ.toEmbedding c = c := by
   rw [← inv_mem_iff, MulAction.mem_stabilizer_iff, smul_def, inv_inv]
