@@ -231,26 +231,6 @@ theorem _root_.Matrix.inv_mulVec_mulVec_comp {ι K : Type*} [Fintype ι] [Decida
   rw [hmap, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hinv, Units.inv_mul,
     Matrix.one_mulVec]
 
-/-- Change of scalars along a ring equivalence `e` of semirings and then along `e.symm` is the
-identity on invertible matrices. -/
-@[simp]
-theorem unitsMap_mapMatrix_symm_unitsMap_mapMatrix {ι K L : Type*} [Fintype ι] [DecidableEq ι]
-    [Semiring K] [Semiring L] (e : K ≃+* L) (A : GL ι K) :
-    Units.map (RingHom.mapMatrix (m := ι) (e.symm : L →+* K) : Matrix ι ι L →* Matrix ι ι K)
-      (Units.map (RingHom.mapMatrix (m := ι) (e : K →+* L) : Matrix ι ι K →* Matrix ι ι L) A) =
-      A := by
-  ext i j
-  simp
-/-- Restricting along the inverse equivalence and then the original equivalence fixes a matrix. -/
-@[simp]
-theorem unitsMap_mapMatrix_unitsMap_mapMatrix_symm {ι K L : Type*} [Fintype ι] [DecidableEq ι]
-    [Semiring K] [Semiring L] (e : K ≃+* L) (A : GL ι L) :
-    Units.map (RingHom.mapMatrix (m := ι) (e : K →+* L) : Matrix ι ι K →* Matrix ι ι L)
-      (Units.map (RingHom.mapMatrix (m := ι) (e.symm : L →+* K) : Matrix ι ι L →* Matrix ι ι K) A) =
-      A :=
-  unitsMap_mapMatrix_symm_unitsMap_mapMatrix e.symm A
-
-
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
 theorem mem_ker_map_quotientMk_iff (I : Ideal R) {g : GL n R} :

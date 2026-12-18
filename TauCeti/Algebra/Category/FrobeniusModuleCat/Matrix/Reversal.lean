@@ -35,7 +35,7 @@ variable {R : Type u} [Semiring R] (σ : R ≃+* R)
 
 /-- The reversed coefficient matrix `σ⁻¹(A)⁻¹` of a matrix difference system `σ(Y) = A Y`. -/
 def reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) : GL ι R :=
-  (Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) A)⁻¹
+  (Units.mapEquiv (σ.symm.mapMatrix (m := ι)).toMulEquiv A)⁻¹
 
 /-- Evaluation formula for `reverseMatrix`. -/
 theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
@@ -48,9 +48,10 @@ theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R
 @[simp]
 theorem reverseMatrix_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
     reverseMatrix σ.symm (reverseMatrix σ A) = A := by
-  rw [reverseMatrix_eq, reverseMatrix_eq, map_inv, inv_inv]
-  simp only [
-    GeneralLinearGroup.unitsMap_mapMatrix_symm_unitsMap_mapMatrix]
+  let e := Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv
+  change (e (e.symm A)⁻¹)⁻¹ = A
+  rw [map_inv, inv_inv, MulEquiv.apply_symm_apply]
+
 /-- Reversal for the inverse automorphism is also a right inverse. -/
 @[simp]
 theorem reverseMatrix_symm_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
@@ -142,7 +143,7 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := (rfl)
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
-@[expose] def reverseEquivalence :
+def reverseEquivalence :
     MatrixDifferenceSystem (σ : R →+* R) ≌ MatrixDifferenceSystem (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
@@ -196,9 +197,9 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
         reverseMatrix σ A * G⁻¹ := by
-  rw [reverseMatrix_eq, reverseMatrix_eq, map_mul, map_mul]
-  simp only [
-    GeneralLinearGroup.unitsMap_mapMatrix_symm_unitsMap_mapMatrix]
+  let e := Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv
+  change (e.symm (e G * A * G⁻¹))⁻¹ = e.symm G * (e.symm A)⁻¹ * G⁻¹
+  rw [map_mul, map_mul, MulEquiv.symm_apply_apply]
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
 
 /-- Reversal commutes with gauge transformations:

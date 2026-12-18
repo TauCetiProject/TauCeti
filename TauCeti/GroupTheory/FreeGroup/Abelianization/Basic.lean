@@ -128,16 +128,16 @@ theorem commutator_le_ker_of_commute {ι K : Type*} [Group K] (φ : FreeGroup ι
 commuting permutations `f i` of a type `X`, `MulAction.compHom X` turns it into an action of `G`
 on `X`. -/
 noncomputable def liftOfKerEqCommutator {ι G K : Type*} [Group G] [Group K]
-    (q : FreeGroup ι →* G) (hq : Function.Surjective q) (hker : q.ker = commutator (FreeGroup ι))
+    (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) : G →* K :=
-  q.liftOfSurjective hq
-    ⟨lift f, hker ▸ commutator_le_ker_of_commute (lift f) (by simpa only [lift_apply_of])⟩
+  q.liftOfSurjective hq.surjective
+    ⟨lift f, hq.ker_eq ▸ commutator_le_ker_of_commute (lift f) (by simpa only [lift_apply_of])⟩
 
 @[simp]
 theorem liftOfKerEqCommutator_apply {ι G K : Type*} [Group G] [Group K]
-    (q : FreeGroup ι →* G) (hq : Function.Surjective q) (hker : q.ker = commutator (FreeGroup ι))
+    (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) (w : FreeGroup ι) :
-    liftOfKerEqCommutator q hq hker f hf (q w) = lift f w :=
+    liftOfKerEqCommutator q hq f hf (q w) = lift f w :=
   q.liftOfRightInverse_comp_apply _ _ _ w
 
 variable {ι : Type*} [DecidableEq ι]

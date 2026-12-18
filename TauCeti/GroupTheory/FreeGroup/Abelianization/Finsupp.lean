@@ -35,20 +35,23 @@ theorem wordDisp_of {ι : Type*} (i : ι) :
     wordDisp (of i) = Multiplicative.ofAdd (Finsupp.single i 1) :=
   freeCommEquivFinsupp_of i
 
+/-- Displacement realizes the abelianization of the free group. -/
+theorem isAbelianization_wordDisp {ι : Type*} : Group.IsAbelianization (wordDisp (ι := ι)) :=
+  (Group.Abelianization.isAbelianization_of _).mulEquiv_comp (freeCommEquivFinsupp ι)
+
 /-- The displacement homomorphism `wordDisp` is surjective. -/
 theorem wordDisp_surjective {ι : Type*} : Function.Surjective (wordDisp (ι := ι)) :=
-  (freeCommEquivFinsupp ι).surjective.comp (QuotientGroup.mk'_surjective (commutator (FreeGroup ι)))
+  isAbelianization_wordDisp.surjective
 
 /-- The kernel of `wordDisp` is the commutator subgroup of `FreeGroup ι`. -/
 theorem ker_wordDisp {ι : Type*} : (wordDisp (ι := ι)).ker = commutator (FreeGroup ι) :=
-  (MonoidHom.ker_mulEquiv_comp Group.Abelianization.of (freeCommEquivFinsupp ι)).trans
-    (Group.Abelianization.ker_of (FreeGroup ι))
+  isAbelianization_wordDisp.ker_eq
 
 /-- `liftOfKerEqCommutator` along `wordDisp` sends `ofAdd (single i 1)` to `f i`. -/
 @[simp]
 theorem liftOfKerEqCommutator_wordDisp_single {ι K : Type*} [Group K] (f : ι → K)
     (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
-    liftOfKerEqCommutator wordDisp wordDisp_surjective ker_wordDisp f hf
+    liftOfKerEqCommutator wordDisp isAbelianization_wordDisp f hf
       (Multiplicative.ofAdd (Finsupp.single i 1)) = f i := by
   rw [← wordDisp_of, liftOfKerEqCommutator_apply, lift_apply_of]
 
