@@ -11,6 +11,9 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTr
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
+import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveSpace
+
 /-!
 # The intersection form of the projective plane
 
@@ -166,5 +169,34 @@ theorem Num.intersectionNumber_projectivePlane (hV : Module.finrank k V = 3)
   obtain ⟨b, rfl⟩ := Num.mk_surjective y
   rw [Num.intersectionNumber_mk_mk, numProjectivePlaneEquiv_mk, numProjectivePlaneEquiv_mk,
     classIntersectionNumber_projectivePlane hV]
+
+/-- **Self-intersection of the canonical class on `ℙ²`.** `K_{ℙ²}² = 9`. -/
+theorem classIntersectionNumber_canonicalBundle_projectivePlane (hV : Module.finrank k V = 3) :
+    haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
+    classIntersectionNumber k (Proj (homogeneousSubmodule k V))
+      (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
+      (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2)) = 9 := by
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
+  let b : Module.Basis (Fin 3) k V := Module.finBasisOfFinrankEq k V hV
+  have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
+  have hinv := ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2).property
+  rw [Scheme.canonicalBundle_obj] at hinv
+  have hobj : LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2) =
+      LineBundleClass.mk ⟨_, hinv⟩ :=
+    LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso ((Proj _).canonicalBundle_obj k 2)⟩
+  rw [hobj, b.lineBundleClassMk_differentialForms (n := 2) hinv, classIntersectionNumber_mk_mk]
+  have hdeg : -((2 : ℕ) + 1 : ℤ) = -3 := by norm_num
+  simp only [hdeg, intersectionNumber_twistingSheaf hV (-3) (-3)]; norm_num
+
+/-- Noether's relation on `ℙ²`: `rank Pic(ℙ²) + K_{ℙ²}² = 10`. -/
+theorem finrank_picard_add_canonical_self_projectivePlane (hV : Module.finrank k V = 3) :
+    haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
+    (Module.finrank ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) : ℤ) +
+      classIntersectionNumber k (Proj (homogeneousSubmodule k V))
+        (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
+        (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2)) = 10 := by
+  have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
+  rw [finrank_picard_proj (by omega),
+    classIntersectionNumber_canonicalBundle_projectivePlane hV]; norm_num
 
 end TauCeti.AlgebraicGeometry.Chow

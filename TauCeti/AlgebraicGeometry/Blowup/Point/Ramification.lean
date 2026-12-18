@@ -22,7 +22,8 @@ ring is the exceptional ideal. The ideal of such a point is regular of codimensi
 (`Scheme.IdealSheafData.isLocallyRegular_vanishingIdeal_closure_singleton`), so this is a case of
 `Scheme.IdealSheafData.ramificationIdealSheaf_blowupToBase_of_isLocallyRegular`. This computes
 the ideal that contributes the exceptional term to the canonical bundle formula on smooth
-surfaces.
+surfaces. For a closed point blowup with smooth source and target surfaces, the canonical
+class is the pullback of the canonical class of the target plus the exceptional divisor.
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve]. See also
 [P. Hacking, *583C Lecture notes*, Proposition 7.2][Hacking].

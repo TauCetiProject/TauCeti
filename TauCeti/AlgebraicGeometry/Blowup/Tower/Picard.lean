@@ -14,12 +14,8 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Smooth
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
-import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
-import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.CategoryTheory.Comma.Over.OverClass
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -39,6 +35,10 @@ For a regular point tower `T : BlowupTower X n Y`:
   algebraically closed), `Y` stays smooth of relative dimension two,
   `K_Y = T.toBase^* K_X + ∑ i, Eᵢ`, `K_Y² = K_X² - n`, and
   `rank Pic(Y) + K_Y² = rank Pic(X) + K_X²`.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Chapter V, Propositions 3.2 and 3.3.
 -/
 
 public section
@@ -215,26 +215,6 @@ def picardEquiv [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :
     ⇑hT.picardEquiv = T.picardHom := (rfl)
 
-@[simp]
-theorem picardEquiv_apply_toMul [IsIntegral X] [IsNoetherian X] [IsRegular X]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    (a : Additive (LineBundleClass X) × (Fin n → ℤ)) :
-    (hT.picardEquiv a).toMul =
-      LineBundleClass.pullback T.toBase a.1.toMul * ∏ i, T.exceptionalClass i ^ a.2 i :=
-  T.picardHom_apply_toMul a
-
-@[simp]
-theorem picardEquiv_apply_zero_right [IsIntegral X] [IsNoetherian X] [IsRegular X]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) (a : Additive (LineBundleClass X)) :
-    hT.picardEquiv (a, 0) = Additive.ofMul (LineBundleClass.pullback T.toBase a.toMul) :=
-  T.picardHom_apply_zero_right a
-
-@[simp]
-theorem picardEquiv_apply_single [IsIntegral X] [IsNoetherian X] [IsRegular X]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) (i : Fin n) :
-    hT.picardEquiv (0, Pi.single i 1) = Additive.ofMul (T.exceptionalClass i) :=
-  T.picardHom_apply_single i
-
 /-- A regular point tower preserves freeness of the Picard group. -/
 theorem moduleFree_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
     (hT : IsRegularPointTower X T) [Module.Free ℤ (Additive (LineBundleClass X))] :
@@ -261,11 +241,6 @@ theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : Blowup
     e.finrank_eq, Module.finrank_fin_fun]
 
 section Intersection
-
-private theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
-    (h : (BlowupTower.nil (X := X)).toBase ≫ @CategoryTheory.over _ _ X S hX =
-      @CategoryTheory.over _ _ X S hY) : hX = hY :=
-  OverClass.ext (by simpa [toBase_nil] using h)
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
@@ -306,7 +281,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
     let : Y.Over (Spec (.of k)) := ⟨T.toBase ≫ X ↘ Spec (.of k)⟩
     have : T.toBase.IsOver (Spec (.of k)) := ⟨rfl⟩; have := T.isProjectiveOver k
     have hcomp : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase.IsOver
-        (Spec (.of k)) := ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
+        (Spec (.of k)) := T.isOver_blowupToBase_snoc _ h
     have hstep := classIntersectionNumber_snoc_of_ker k hp hdim _
       (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
       (T.picardHom (a.1, a.2 ∘ Fin.castSucc)).toMul
@@ -316,18 +291,6 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
       centreResidueDegree_snoc_last k hT hp hreg hdim]
     simp only [centreResidueDegree_snoc_castSucc k hT hp hreg hdim, Function.comp_apply]
     exact (sub_add_eq_sub_sub _ _ _).symm
-
-/-- The truncated Euler-characteristic expression on `Y` read through `hT.picardEquiv`.
-In dimension at most two this is the orthogonal sum formula for the intersection forms. -/
-theorem classIntersectionNumber_picardEquiv [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    (a b : Additive (LineBundleClass X) × (Fin n → ℤ)) :
-    haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-    Chow.classIntersectionNumber k Y (hT.picardEquiv a).toMul (hT.picardEquiv b).toMul =
-      Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
-        ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ) :=
-  hT.classIntersectionNumber_picardHom k a b
 
 /-- Every total exceptional class of a regular point tower is orthogonal to pullbacks from the
 base. -/
@@ -387,7 +350,8 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
       -- Unfold `Y ↘ Spec k` in `snoc` to match `centreResidueDegree_snoc_last`.
       change (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p = 1
       rw [← centreResidueDegree_snoc_last k hT hp hreg hdim]; exact hdeg (Fin.last n)
-    have hsm := Scheme.Hom.smoothOfRelativeDimension_blowup_of_residueDegree_eq_one k (Y ↘ Spec (.of k)) hp hlast _
+    have hsm := Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
+      (Y ↘ Spec (.of k)) hp hlast _
       (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
     have heq := h.comp_over; rw [toBase_snoc, Category.assoc] at heq
     rw [← heq]; exact hsm
@@ -418,7 +382,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
       rw [← centreResidueDegree_snoc_castSucc k hT hp hreg hdim i]; exact hdeg i.castSucc
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
     have : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of k)) :=
-      ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
+      T.isOver_blowupToBase_snoc _ h
     have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     have hstep := mk_canonicalBundle_blowup_of_smooth k hp
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩) rfl

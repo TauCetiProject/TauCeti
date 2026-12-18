@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Ample
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Basic
-import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Projectivity along blowup towers
@@ -37,7 +36,7 @@ theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
   induction T with
   | nil =>
     intro hY h
-    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
+    have hOver : hX = hY := over_eq_of_nil h.comp_over
     subst hOver
     infer_instance
   | snoc T I ih =>
@@ -45,9 +44,10 @@ theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
     have := T.isLocallyNoetherian
     let : _ := (⟨T.toBase ≫ X ↘ Spec (.of R)⟩ : Scheme.Over _ (Spec (.of R)))
     have : T.toBase.IsOver (Spec (.of R)) := ⟨rfl⟩
+    -- The intermediate structure map and its compatibility supply the instances for induction.
     have := ih
     have : I.blowupToBase.IsOver (Spec (.of R)) :=
-      ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
+      T.isOver_blowupToBase_snoc I h
     exact I.isProjectiveOver_blowup R
 
 end TauCeti.AlgebraicGeometry.BlowupTower

@@ -16,7 +16,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
-import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveSpace
 
 /-!
 # Picard lattices of the projective plane and point blow-up towers
@@ -38,9 +37,14 @@ surface intersection pairing defines the **Picard lattice** `picardLattice k hdi
 * `TauCeti.AlgebraicGeometry.Chow.picardLatticeBlowupTowerRationalIsometry`,
   `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_iff_of_isRegularPointTower`,
   `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_of_isRegularPointTower`:
-  point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity (for `rank Pic + K²`
+  rational-centre point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity (for `rank Pic + K²`
   invariance, see
   `IsRegularPointTower.finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one`).
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Chapter V, Example 1.4.1 and Propositions 3.2 and 3.3.
+* J. Milnor and D. Husemoller, *Symmetric Bilinear Forms*, Chapter I.
 -/
 
 public section
@@ -73,6 +77,12 @@ noncomputable def picardLatticeCarrierEquiv (hdim : topologicalKrullDim X ≤ 2)
     (classIntersectionForm k hdim) (classIntersectionForm_isSymm k hdim)
 
 @[simp]
+theorem coe_picardLatticeCarrierEquiv_apply (hdim : topologicalKrullDim X ≤ 2)
+    (a : Additive (LineBundleClass X)) :
+    (picardLatticeCarrierEquiv k hdim a : ℚ ⊗[ℤ] Additive (LineBundleClass X)) = 1 ⊗ₜ[ℤ] a :=
+  IntegralLattice.ofIntegralForm.coe_carrierEquiv_apply _ _ a
+
+@[simp]
 theorem integralForm_picardLatticeCarrierEquiv (hdim : topologicalKrullDim X ≤ 2)
     (a b : Additive (LineBundleClass X)) :
     (picardLattice k hdim).integralForm
@@ -92,24 +102,6 @@ end PicardLattice
 section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
-
-/-- **Self-intersection of the canonical class on `ℙ²`.** `K_{ℙ²}² = 9`. -/
-theorem classIntersectionNumber_canonicalBundle_projectivePlane (hV : Module.finrank k V = 3) :
-    haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-    classIntersectionNumber k (Proj (homogeneousSubmodule k V))
-      (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
-      (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2)) = 9 := by
-  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  let b : Module.Basis (Fin 3) k V := Module.finBasisOfFinrankEq k V hV
-  have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  have hinv := ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2).property
-  rw [Scheme.canonicalBundle_obj] at hinv
-  have hobj : LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2) =
-      LineBundleClass.mk ⟨_, hinv⟩ :=
-    LineBundleClass.mk_eq_mk_iff.mpr ⟨eqToIso ((Proj _).canonicalBundle_obj k 2)⟩
-  rw [hobj, b.lineBundleClassMk_differentialForms (n := 2) hinv, classIntersectionNumber_mk_mk]
-  have hdeg : -((2 : ℕ) + 1 : ℤ) = -3 := by norm_num
-  simp only [hdeg, intersectionNumber_twistingSheaf hV (-3) (-3)]; norm_num
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
@@ -153,17 +145,6 @@ theorem signature_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
     (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).signature = (1, 0, 0) :=
   ((picardLatticeProjectivePlaneIsometry hV).signature_eq).trans
     (IntegralLattice.rankOne_signature_of_pos zero_lt_one)
-
-/-- Noether's relation on `ℙ²`: `rank Pic(ℙ²) + K_{ℙ²}² = 10`. -/
-theorem finrank_picard_add_canonical_self_projectivePlane (hV : Module.finrank k V = 3) :
-    haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-    (Module.finrank ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) : ℤ) +
-      classIntersectionNumber k (Proj (homogeneousSubmodule k V))
-        (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
-        (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2)) = 10 := by
-  have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  rw [finrank_picard_proj (by omega),
-    classIntersectionNumber_canonicalBundle_projectivePlane hV]; norm_num
 
 end ProjectivePlane
 
@@ -217,7 +198,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
     IntegralLattice.orthogonalSumFst_apply, IntegralLattice.orthogonalSumSnd_apply,
     LinearEquiv.apply_symm_apply, integralForm_picardLatticeCarrierEquiv,
-    hU, hT.classIntersectionNumber_picardEquiv k, hdeg, Nat.cast_one,
+    hU, BlowupTower.IsRegularPointTower.coe_picardEquiv, hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one,
     mul_one, sub_eq_add_neg]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/

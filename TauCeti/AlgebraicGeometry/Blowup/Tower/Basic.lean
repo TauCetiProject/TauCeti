@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Composition
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+public import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Towers of blowups
@@ -94,6 +95,18 @@ theorem toBase_nil : (nil (X := X)).toBase = 𝟙 X := (rfl)
 @[simp]
 theorem toBase_snoc (T : BlowupTower X n Y) (I : Y.IdealSheafData) :
     (T.snoc I).toBase = I.blowupToBase ≫ T.toBase := (rfl)
+
+/-- The empty tower is over the base exactly when its two structure maps agree. -/
+theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
+    (h : (BlowupTower.nil (X := X)).toBase ≫ @CategoryTheory.over _ _ X S hX =
+      @CategoryTheory.over _ _ X S hY) : hX = hY :=
+  OverClass.ext (by simpa [toBase_nil] using h)
+
+/-- If a tower and its extension respect the base, the final blowup does too. -/
+theorem isOver_blowupToBase_snoc {S : Scheme.{u}} [X.Over S] [Y.Over S]
+    (T : BlowupTower X n Y) (I : Y.IdealSheafData) [I.blowup.Over S] [T.toBase.IsOver S]
+    (h : (T.snoc I).toBase.IsOver S) : I.blowupToBase.IsOver S :=
+  ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc, HomIsOver.comp_over]⟩
 
 /-- Concatenate two towers: perform the blowups of the second tower, which is built on the top of
 the first, after those of the first. -/

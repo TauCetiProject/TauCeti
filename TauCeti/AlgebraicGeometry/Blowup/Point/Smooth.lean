@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
-public import TauCeti.AlgebraicGeometry.ResidueField
+public import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Smooth
@@ -69,7 +69,8 @@ theorem smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint
   exact I.isEffectiveCartier_comap_blowupToBase.smoothOfRelativeDimension_succ (n := 1) (π ≫ f)
 
 /-- Blowing up the ideal of a closed point of residue degree one preserves smooth surfaces. -/
-theorem smoothOfRelativeDimension_blowup_of_residueDegree_eq_one (k : Type u) [Field k] {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k))
+theorem smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
+    {k : Type u} [Field k] {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k))
     [SmoothOfRelativeDimension 2 f] {p : Z} (hp : IsClosed ({p} : Set Z))
     (hdeg : f.residueDegree p = 1) (I : Z.IdealSheafData)
     (hI : (Z.fromSpecResidueField p).ker = I) :
