@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
 
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
+
 /-!
 # The symplectic class of a Delzant quotient by facet curvature classes
 
@@ -54,6 +56,16 @@ curvature form of a connection of the `j`-th facet.
   relations `Σ_j m(u_j) D_j = 0` between the integral facet classes
   (`TauCeti.Toric.IsDelzant.sum_zsmul_facetClass_eq_zero`).
 
+The argument is the Delzant-quotient, facet-by-facet case of
+`TauCeti.SmoothTwoForm.deRhamCohomology_mk_eq_of_mextDeriv_eq` and
+`TauCeti.SmoothTwoForm.exists_eq_add_mextDerivₗ_of_mextDeriv_eq`, which are stated for the orbit
+space `MulAction.orbitRel.Quotient`: an invariant primitive plus connection-type forms descends to
+a one-form `γ`, giving `ω = F + dγ` and then the class. The descent steps are the instances for
+`π : Z → M_Δ` of the descent lemmas along submersions whose fibres are orbits
+(`Manifold.IsSubmersion.existsUnique_mpullback_eq` and its companions), the general form of
+`ProperSMul.existsUnique_mpullback_quotientMk_eq`; the descent of `ω_Δ` itself is
+`TauCeti.Toric.IsDelzant.isBasic_mpullback_coe_delzantLevel`.
+
 The form `F_j` is the curvature of the connection that `a` defines on the facet line
 `L_j = Z ×_{χ_j} ℂ`, whose first Chern class is the facet class `D_j`
 (`TauCeti.Toric.IsDelzant.facetClass`). Combined with the Chern–Weil comparison `[F_j] = 2π D_j`
@@ -68,8 +80,6 @@ where the coordinate `z_2` vanishes at the single fixed point over the vertex `a
 
 ## Main results
 
-* `TauCeti.Toric.IsDelzant.existsUnique_mpullback_delzantQuotientMk_eq`: invariant forms on the
-  level vanishing on the orbit directions descend to `M_Δ`.
 * `TauCeti.Toric.IsDelzant.exists_isFacetConnectionForm`: facet connection forms exist.
 * `TauCeti.Toric.IsDelzant.exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ`:
   `ω_Δ = -Σ_j c_j F_j + dγ`.
@@ -111,156 +121,24 @@ namespace IsDelzant
 variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 include hΔ hi
 
-/-! ### Descent of basic forms -/
+/-! ### The projection onto the Delzant quotient -/
 
-/-- **Descent of basic forms to the Delzant quotient.** A smooth form on the level `Z` that is
-invariant under the kernel torus `N_Δ` and vanishes as soon as one of its arguments is an orbit
-direction of `N_Δ` is the pullback along the projection `π : Z → M_Δ` of a unique smooth form on
-the Delzant quotient `M_Δ`. -/
-theorem existsUnique_mpullback_delzantQuotientMk_eq {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {k : ℕ}
-    {α : letI := hΔ.delzantLevelChartedSpace hi
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      SmoothForm 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c) F k}
-    (hinv : letI := hΔ.delzantLevelChartedSpace hi
-      letI := (kernelTorusData i u hi).chartedSpace
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      haveI := hΔ.contMDiffSMul_kernelTorus hi
-      ∀ g : kernelTorus i u, SmoothForm.mpullback (fun z : delzantLevel i u c ↦ g • z)
-        (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) g) α = α)
-    (hvert : letI := hΔ.delzantLevelChartedSpace hi
-      letI := (kernelTorusData i u hi).chartedSpace
-      haveI := (kernelTorusData i u hi).lieGroup
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      haveI := hΔ.contMDiffSMul_kernelTorus hi
-      ∀ z (v : Fin k → TangentSpace 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) z) j,
-        v j ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)
-          𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c)).orbitTangent z →
-        α.val z v = 0) :
-    letI := hΔ.delzantLevelChartedSpace hi
-    letI := hΔ.delzantQuotientChartedSpace hi
-    haveI := hΔ.isManifold_delzantLevel hi ∞
-    haveI := hΔ.isManifold_delzantQuotient hi
-    ∃! β : SmoothForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
-        (Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (DelzantQuotient i u c) F k,
-      SmoothForm.mpullback (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c)
-        (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff β = α := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := hΔ.delzantQuotientChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.isManifold_delzantQuotient hi
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  have hπ := hΔ.isSubmersion_delzantQuotientMk hi
-  -- The form is basic: the kernel torus acts by maps over `π`, transitively on its fibres.
-  have hbasic : RoughForm.IsBasic (V := F) 𝓘(ℝ, ProperSMul.QuotientModelSpace
-      (kernelTorusLieAlgebra i u) (Fin (Fintype.card ι + finrank ℝ V) → ℝ))
-      (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c) α.val :=
-    RoughForm.isBasic_of_mpullback_eq (σ := fun (g : kernelTorus i u) z ↦ g • z)
-      (hπ.contMDiff.mdifferentiable (by simp))
-      (fun g ↦ (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) g
-        (n := ∞)).mdifferentiable (by simp))
-      (fun g ↦ funext fun z ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.2 ⟨g, rfl⟩)
-      (fun z z' h ↦ .inr (DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm))
-      (fun z v j hj ↦ hvert z v j (by rwa [← hΔ.ker_mfderiv_delzantQuotientMk hi]))
-      fun g ↦ by simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val (hinv g)
-  exact ⟨SmoothForm.descendedForm hπ DelzantQuotient.mk_surjective α hbasic,
-    SmoothForm.mpullback_descendedForm, fun β hβ ↦ SmoothForm.eq_descendedForm_iff.2 hβ⟩
+omit [FiniteDimensional ℝ V] hΔ hi in
+/-- The projection onto the Delzant quotient is constant on the orbits of the kernel torus. -/
+private theorem delzantQuotientMk_smul (g : kernelTorus i u) (z : delzantLevel i u c) :
+    (DelzantQuotient.mk (g • z) : DelzantQuotient i u c) = DelzantQuotient.mk z :=
+  DelzantQuotient.mk_eq_mk_iff_exists_smul.2 ⟨g, rfl⟩
 
-/-- **Descent of basic one-forms to the Delzant quotient.** A one-form on the level that is
-invariant under the kernel torus and vanishes on its fundamental vector fields is the pullback
-along `π : Z → M_Δ` of a unique one-form on `M_Δ`. -/
-theorem existsUnique_mpullback_delzantQuotientMk_eq_of_apply_fundamentalVectorField
-    {α : letI := hΔ.delzantLevelChartedSpace hi
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      SmoothForm 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c) ℝ 1}
-    (hinv : letI := hΔ.delzantLevelChartedSpace hi
-      letI := (kernelTorusData i u hi).chartedSpace
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      haveI := hΔ.contMDiffSMul_kernelTorus hi
-      ∀ g : kernelTorus i u, SmoothForm.mpullback (fun z : delzantLevel i u c ↦ g • z)
-        (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) g) α = α)
-    (hα : letI := hΔ.delzantLevelChartedSpace hi
-      letI := (kernelTorusData i u hi).chartedSpace
-      haveI := (kernelTorusData i u hi).lieGroup
-      haveI := hΔ.contMDiffSMul_kernelTorus hi
-      ∀ z ξ, α.val z ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] = 0) :
-    letI := hΔ.delzantLevelChartedSpace hi
-    letI := hΔ.delzantQuotientChartedSpace hi
-    haveI := hΔ.isManifold_delzantLevel hi ∞
-    haveI := hΔ.isManifold_delzantQuotient hi
-    ∃! β : SmoothForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
-        (Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (DelzantQuotient i u c) ℝ 1,
-      SmoothForm.mpullback (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c)
-        (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff β = α := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  refine hΔ.existsUnique_mpullback_delzantQuotientMk_eq hi hinv fun z v j hj ↦ ?_
-  -- The only argument `v 0` is a fundamental vector field.
-  obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hj
-  rw [InfinitesimalAction.fundamental_apply] at hξ
-  obtain rfl : j = 0 := Subsingleton.elim j 0
-  have hv : v = ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-      (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] := by
-    ext k
-    simp [Subsingleton.elim k 0, ← hξ]
-  rw [hv, hα]
+omit [FiniteDimensional ℝ V] hΔ hi in
+/-- The fibres of the projection onto the Delzant quotient are the orbits of the kernel torus. -/
+private theorem exists_smul_eq_of_delzantQuotientMk_eq (z z' : delzantLevel i u c)
+    (h : (DelzantQuotient.mk z : DelzantQuotient i u c) = DelzantQuotient.mk z') :
+    ∃ g : kernelTorus i u, g • z = z' :=
+  DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm
 
-/-- **Descent of the exterior derivative of an invariant one-form.** If a one-form `α` on the level
-is invariant under the kernel torus and pairs every fundamental vector field `ξ_Z` of the kernel
-torus with a constant `ν(ξ)`, then `dα` is the pullback along `π : Z → M_Δ` of a unique two-form
-on `M_Δ`. -/
-theorem existsUnique_mpullback_delzantQuotientMk_eq_mextDerivₗ
-    {α : letI := hΔ.delzantLevelChartedSpace hi
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      SmoothForm 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) (delzantLevel i u c) ℝ 1}
-    {ν : letI := (kernelTorusData i u hi).chartedSpace
-      Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u))}
-    (hinv : letI := hΔ.delzantLevelChartedSpace hi
-      letI := (kernelTorusData i u hi).chartedSpace
-      haveI := hΔ.isManifold_delzantLevel hi ∞
-      haveI := hΔ.contMDiffSMul_kernelTorus hi
-      ∀ g : kernelTorus i u, SmoothForm.mpullback (fun z : delzantLevel i u c ↦ g • z)
-        (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) g) α = α)
-    (hα : letI := hΔ.delzantLevelChartedSpace hi
-      letI := (kernelTorusData i u hi).chartedSpace
-      haveI := (kernelTorusData i u hi).lieGroup
-      haveI := hΔ.contMDiffSMul_kernelTorus hi
-      ∀ z ξ, α.val z ![fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u) ξ z] = ν ξ) :
-    letI := hΔ.delzantLevelChartedSpace hi
-    letI := hΔ.delzantQuotientChartedSpace hi
-    haveI := hΔ.isManifold_delzantLevel hi ∞
-    haveI := hΔ.isManifold_delzantQuotient hi
-    ∃! β : SmoothForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
-        (Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (DelzantQuotient i u c) ℝ 2,
-      SmoothForm.mpullback (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c)
-        (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff β =
-        mextDerivₗ 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) 1 α := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  refine hΔ.existsUnique_mpullback_delzantQuotientMk_eq hi (fun g ↦ ?_) fun z v j hj ↦ ?_
-  · rw [← SmoothForm.mextDerivₗ_mpullback, hinv]
-  -- `dα(ξ_Z, w) = 0` by Cartan's formula, since `α(ξ_Z)` is constant.
-  obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hj
-  rw [InfinitesimalAction.fundamental_apply] at hξ
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ← SmoothBundleForm.eval₂_apply]
-  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-  · rw [← hξ, SmoothBundleForm.eval₂_apply]
-    exact mextDerivₗ_apply_fundamentalVectorField_eq_zero hinv hα ξ z (v 1)
-  · rw [SmoothBundleForm.eval₂_swap, ← hξ, SmoothBundleForm.eval₂_apply,
-      mextDerivₗ_apply_fundamentalVectorField_eq_zero hinv hα ξ z (v 0), neg_zero]
-
-/-- A two-form on `M_Δ` whose pullback along `π : Z → M_Δ` is exact is closed. -/
+/-- A two-form on `M_Δ` whose pullback along `π : Z → M_Δ` is exact is closed: the instance of
+`Manifold.IsSubmersion.isClosed_of_mpullback_eq_mextDerivₗ` for the atlases of the level and of
+the Delzant quotient, which are not global instances. -/
 theorem mem_closedForms_of_mpullback_delzantQuotientMk_eq_mextDerivₗ
     {α : letI := hΔ.delzantLevelChartedSpace hi
       haveI := hΔ.isManifold_delzantLevel hi ∞
@@ -284,10 +162,8 @@ theorem mem_closedForms_of_mpullback_delzantQuotientMk_eq_mextDerivₗ
   let _ := hΔ.delzantQuotientChartedSpace hi
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ.isManifold_delzantQuotient hi
-  rw [SmoothForm.mem_closedForms_iff_isClosed,
-    ← (hΔ.isSubmersion_delzantQuotientMk hi).isClosed_mpullback_iff
-    DelzantQuotient.mk_surjective, hβ]
-  exact SmoothForm.isClosed_mextDerivₗ α
+  exact ((hΔ.isSubmersion_delzantQuotientMk hi).isClosed_of_mpullback_eq_mextDerivₗ
+    DelzantQuotient.mk_surjective hβ).mem_closedForms
 
 /-! ### Facet connection forms -/
 
@@ -365,10 +241,18 @@ theorem IsFacetConnectionForm.existsUnique_mpullback_delzantQuotientMk_eq_mextDe
         (Fin (Fintype.card ι + finrank ℝ V) → ℝ)) (DelzantQuotient i u c) ℝ 2,
       SmoothForm.mpullback (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c)
         (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff F =
-        mextDerivₗ 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) 1 a :=
+        mextDerivₗ 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) 1 a := by
+  let _ := hΔ.delzantLevelChartedSpace hi
+  let _ := hΔ.delzantQuotientChartedSpace hi
   let _ := (kernelTorusData i u hi).chartedSpace
-  hΔ.existsUnique_mpullback_delzantQuotientMk_eq_mextDerivₗ hi
-    (ν := -(LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+  have := (kernelTorusData i u hi).lieGroup
+  have := hΔ.isManifold_delzantLevel hi ∞
+  have := hΔ.isManifold_delzantQuotient hi
+  have := hΔ.contMDiffSMul_kernelTorus hi
+  exact (hΔ.isSubmersion_delzantQuotientMk hi).existsUnique_mpullback_eq_mextDerivₗ
+    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
+    (c := -(LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
       (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap)
     ha.mpullback_smul fun z ξ ↦ ha.apply_fundamentalVectorField z ξ
@@ -387,9 +271,10 @@ private theorem two_inv_mul_stdSymplecticForm_weightGenerator_neg (z : delzantLe
   rw [delzantMomentMap_apply] at hz
   simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
     weightGenerator_apply_fst, weightGenerator_apply_snd, Pi.neg_apply] at hz ⊢
-  rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← sub_eq_zero, ← Finset.sum_sub_distrib,
-    ← neg_eq_zero, ← hz, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun j _ ↦ by ring
+  -- The identity holds termwise, against minus the vanishing moment map `hz`.
+  linear_combination (norm := skip) -hz
+  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, add_zero]
+  exact Finset.sum_eq_zero fun j _ ↦ by ring
 
 /-- The Liouville form of the level is invariant under the kernel torus, which acts on `ℂ^ι` by
 rotations, linear symplectic maps. -/
@@ -477,9 +362,9 @@ theorem exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ
     ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.radialPrimitive with hθ
   -- `λ + Σ_j c_j a_j` is invariant and kills the orbit directions, so it descends to `γ`.
-  obtain ⟨γ, hγ, -⟩ :=
-    hΔ.existsUnique_mpullback_delzantQuotientMk_eq_of_apply_fundamentalVectorField hi
-    (α := θ + ∑ j, c j • a j)
+  obtain ⟨γ, hγ, -⟩ := hπ.existsUnique_mpullback_eq_of_apply_fundamentalVectorField
+    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := θ + ∑ j, c j • a j)
     (fun g ↦ by
       simp only [map_add, map_sum, map_smul, (ha _).mpullback_smul g,
         hΔ.mpullback_smul_mpullback_coe_radialPrimitive hi g, θ])
@@ -487,8 +372,7 @@ theorem exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ
       have hθξ := hΔ.mpullback_coe_radialPrimitive_apply_fundamentalVectorField hi z ξ
       rw [← hθ] at hθξ
       simp [hθξ, (ha _).apply_fundamentalVectorField]
-  refine ⟨γ, SmoothForm.mpullback_injective_of_surjective hπ.contMDiff
-    DelzantQuotient.mk_surjective (hπ.surjective_mfderiv (by simp)) ?_⟩
+  refine ⟨γ, hπ.mpullback_injective DelzantQuotient.mk_surjective ?_⟩
   -- Both sides pull back to `dλ`, the restriction of `ω` to the level.
   rw [hΔ.mpullback_delzantQuotientMk_delzantQuotientSymplecticForm hi, map_add, map_neg, map_sum,
     ← SmoothForm.mextDerivₗ_mpullback, hγ, map_add, map_sum]
@@ -561,9 +445,8 @@ theorem deRhamCohomology_mk_delzantQuotientSymplecticForm
   obtain ⟨γ, hγ⟩ := hΔ.exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ hi ha hF
   -- `ω_Δ` and `-Σ_j c_j F_j` differ by the exact form `dγ`.
   have hFc := fun j ↦ hΔ.mem_closedForms_of_mpullback_delzantQuotientMk_eq_mextDerivₗ hi (hF j)
-  rw [← hΔ.deRhamCohomology_mk_neg_sum_smul hi c hFc, deRhamCohomology.mk_eq_mk_iff]
-  simp only [hγ, add_sub_cancel_left, exactForms_succ]
-  exact LinearMap.mem_range_self _ γ
+  rw [← hΔ.deRhamCohomology_mk_neg_sum_smul hi c hFc]
+  exact deRhamCohomology.mk_eq_mk_of_eq_add_mextDerivₗ _ γ hγ
 
 /-! ### Independence of the connection and linear relations -/
 
@@ -610,15 +493,14 @@ theorem IsFacetConnectionForm.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ {j
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffSMul_kernelTorus hi
-  have hπ := hΔ.isSubmersion_delzantQuotientMk hi
-  -- `a' - a` is invariant and kills the orbit directions, so it descends to `γ`.
-  obtain ⟨γ, hγ, -⟩ :=
-    hΔ.existsUnique_mpullback_delzantQuotientMk_eq_of_apply_fundamentalVectorField hi
-    (α := a' - a) (fun g ↦ by rw [map_sub, ha.mpullback_smul g, ha'.mpullback_smul g])
-    fun z ξ ↦ by simp [ha.apply_fundamentalVectorField, ha'.apply_fundamentalVectorField]
-  refine ⟨γ, hγ, SmoothForm.mpullback_injective_of_surjective hπ.contMDiff
-    DelzantQuotient.mk_surjective (hπ.surjective_mfderiv (by simp)) ?_⟩
-  rw [map_add, hF, hF', ← SmoothForm.mextDerivₗ_mpullback, hγ, map_sub, add_sub_cancel]
+  exact (hΔ.isSubmersion_delzantQuotientMk hi).exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
+    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
+    (c := -(LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap)
+    ha.mpullback_smul ha'.mpullback_smul (fun z ξ ↦ ha.apply_fundamentalVectorField z ξ)
+    (fun z ξ ↦ ha'.apply_fundamentalVectorField z ξ) hF hF'
 
 omit [FiniteDimensional ℝ V] hΔ hi in
 /-- A linear functional `ℓ` on `V` takes the facet normals to the coefficients of a linear
@@ -664,15 +546,14 @@ theorem exists_sum_smul_eq_mextDerivₗ (ℓ : Module.Dual ℝ V)
   have := hΔ.contMDiffSMul_kernelTorus hi
   have hπ := hΔ.isSubmersion_delzantQuotientMk hi
   -- `Σ_j ℓ(i(u_j)) a_j` is invariant and kills the orbit directions, so it descends to `b`.
-  obtain ⟨b, hb, -⟩ :=
-    hΔ.existsUnique_mpullback_delzantQuotientMk_eq_of_apply_fundamentalVectorField hi
-    (α := ∑ j, ℓ (i (u j)) • a j)
+  obtain ⟨b, hb, -⟩ := hπ.existsUnique_mpullback_eq_of_apply_fundamentalVectorField
+    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := ∑ j, ℓ (i (u j)) • a j)
     (fun g ↦ by simp only [map_sum, map_smul, (ha _).mpullback_smul g])
     fun z ξ ↦ by
       simpa [(ha _).apply_fundamentalVectorField] using
         sum_mul_eq_zero_of_mem_ker ℓ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
-  refine ⟨b, SmoothForm.mpullback_injective_of_surjective hπ.contMDiff
-    DelzantQuotient.mk_surjective (hπ.surjective_mfderiv (by simp)) ?_⟩
+  refine ⟨b, hπ.mpullback_injective DelzantQuotient.mk_surjective ?_⟩
   rw [map_sum, ← SmoothForm.mextDerivₗ_mpullback, hb, map_sum]
   simp only [map_smul, hF]
 
@@ -741,9 +622,7 @@ theorem IsFacetConnectionForm.deRhamCohomology_mk_eq {j : ι}
   let _ := hΔ.delzantQuotientChartedSpace hi
   have := hΔ.isManifold_delzantQuotient hi
   obtain ⟨γ, -, hγ⟩ := ha.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ hΔ hi ha' hF hF'
-  rw [deRhamCohomology.mk_eq_mk_iff]
-  simp only [hγ, add_sub_cancel_left, exactForms_succ]
-  exact LinearMap.mem_range_self _ γ
+  exact deRhamCohomology.mk_eq_mk_of_eq_add_mextDerivₗ _ γ hγ
 
 end IsDelzant
 
