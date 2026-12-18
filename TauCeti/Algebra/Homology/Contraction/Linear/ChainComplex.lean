@@ -115,21 +115,6 @@ namespace LinearMap
 
 variable {R : Type u} {ι : Type v} [Ring R] {d : Module.End R (ι →₀ R)} {deg : ι → ℕ} {x y : ι}
 
-/-- If `d` lowers the degree of the generators by one and the cancelled pair has
-`deg x = deg y + 1`, then the reduced differential of Gaussian elimination also lowers the degree
-by one. -/
-theorem eq_add_one_of_gaussianElimination_single_apply_ne_zero
-    (hdeg : ∀ i j a, d (Finsupp.single i a) j ≠ 0 → deg i = deg j + 1)
-    (hxy : deg x = deg y + 1) {i j : ({x, y}ᶜ : Set ι)} {a : R}
-    (h : d.gaussianElimination x y (Finsupp.single i a) j ≠ 0) : deg i = deg j + 1 := by
-  by_cases hij : d (Finsupp.single i a) j = 0
-  · by_cases hy : d (Finsupp.single i a) y = 0
-    · exact absurd (gaussianElimination_single_apply_eq_zero hij (.inl hy)) h
-    by_cases hj : d (Finsupp.single x 1) j = 0
-    · exact absurd (gaussianElimination_single_apply_eq_zero hij (.inr hj)) h
-    rw [hdeg _ _ _ hy, ← hxy, hdeg _ _ _ hj]
-  · exact hdeg _ _ _ hij
-
 variable (hdeg : ∀ i j a, d (Finsupp.single i a) j ≠ 0 → deg i = deg j + 1) (hd : d ∘ₗ d = 0)
   (hxy : deg x = deg y + 1) (hu : IsUnit (d (Finsupp.single x 1) y))
 
@@ -178,7 +163,8 @@ degree. -/
 noncomputable def gaussianEliminationHomotopyEquiv :
     HomotopyEquiv (finsuppChainComplex d deg hdeg hd)
       (finsuppChainComplex (d.gaussianElimination x y) (fun i ↦ deg i)
-        (fun _ _ _ ↦ eq_add_one_of_gaussianElimination_single_apply_ne_zero hdeg hxy)
+        (fun _ _ _ h ↦ eq_add_of_gaussianElimination_single_apply_ne_zero hdeg
+          (haveI : Nontrivial R := ⟨⟨_, 0, h⟩⟩; hu.ne_zero) h)
         (gaussianElimination_comp_self hd (by rintro rfl; omega) hu)) :=
   (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).toLinearContraction
     |>.finsuppChainComplexHomotopyEquiv _ _ _ _

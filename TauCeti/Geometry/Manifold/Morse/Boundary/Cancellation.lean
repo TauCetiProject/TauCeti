@@ -163,8 +163,9 @@ than `p` and `q`. For a single trajectory, its boundary coefficients are compute
 noncomputable def signedMorseCancellationComplex : ChainComplex (ModuleCat R) ℕ :=
   LinearMap.finsuppChainComplex ((hX.signedMorseBoundary 𝔬 hf R).gaussianElimination p q)
     (fun i ↦ manifoldMorseIndex 𝓘(ℝ, E) f (i : criticalPoints 𝓘(ℝ, E) f))
-    (fun _ _ _ ↦ LinearMap.eq_add_one_of_gaussianElimination_single_apply_ne_zero
-      (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero) hpq)
+    (fun _ _ _ h ↦ LinearMap.eq_add_of_gaussianElimination_single_apply_ne_zero
+      (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
+      (haveI : Nontrivial R := ⟨⟨_, 0, h⟩⟩; hu.ne_zero) h)
     (LinearMap.gaussianElimination_comp_self (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬)
       (by rintro rfl; omega) hu)
 
