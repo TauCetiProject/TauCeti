@@ -19,8 +19,10 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
-using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_map` moves a change of coefficients
-along a ring homomorphism through the coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+using Mathlib's `MvPolynomial.coeff_coe`, and `MvPolynomial.isUnit_coe_prod_X_pow_iff` shows that
+a monomial `∏ X_i ^ e_i` is a unit in `R⟦X_σ⟧` only when all its exponents vanish.
+`MvPolynomial.coe_map` moves a change of coefficients along a ring homomorphism through the
+coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
 combination of polynomial variables as a sum of constant multiples of power-series variables.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
@@ -54,6 +56,18 @@ coefficient as a polynomial. -/
 theorem constantCoeff_coe (p : MvPolynomial σ R) :
     MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p := by
   rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, constantCoeff_eq]
+
+/-- A product of powers of the variables is a unit as a power series exactly when all the exponents
+vanish, that is, when it is `1`. -/
+theorem isUnit_coe_prod_X_pow_iff [Nontrivial R] [Fintype σ] {e : σ → ℕ} :
+    IsUnit ((∏ i, X i ^ e i : MvPolynomial σ R) : MvPowerSeries σ R) ↔ ∀ i, e i = 0 := by
+  refine ⟨fun h i => ?_, fun h => by simp [h]⟩
+  have hc := MvPowerSeries.isUnit_constantCoeff _ h
+  rw [constantCoeff_coe, map_prod] at hc
+  by_contra hi
+  rw [Finset.prod_eq_zero (Finset.mem_univ i) (by rw [map_pow, constantCoeff_X, zero_pow hi])]
+    at hc
+  exact not_isUnit_zero hc
 
 /-- The coercion of polynomials to power series commutes with changing the coefficients along a ring
 homomorphism. -/
