@@ -45,14 +45,12 @@ noncomputable def isLimitWidePullbackCone : IsLimit (widePullbackCone I) :=
   WidePullbackCone.IsLimit.mk (widePullbackCone I) liftCone
     (fun s ↦ IsClosedImmersion.lift_fac (⨆ j : J, I j).subschemeι s.base _)
     (fun s j ↦ by
-      dsimp only [widePullbackCone, WidePullbackCone.mk, WidePullbackShape.mkCone,
-        WidePullbackCone.π]
+      simp only [widePullbackCone, WidePullbackCone.mk_π]
       rw [← cancel_mono (I j).subschemeι, Category.assoc, inclusion_subschemeι]
       exact (IsClosedImmersion.lift_fac (⨆ j : J, I j).subschemeι s.base _).trans
         (s.condition j).symm)
     (fun s m hm _ ↦ by
-      dsimp only [widePullbackCone, WidePullbackCone.mk, WidePullbackShape.mkCone,
-        WidePullbackCone.π] at m hm ⊢
+      simp only [widePullbackCone, WidePullbackCone.mk_base] at hm
       rw [← cancel_mono (⨆ j : J, I j).subschemeι]
       exact hm.trans (IsClosedImmersion.lift_fac (⨆ j : J, I j).subschemeι s.base _).symm)
 

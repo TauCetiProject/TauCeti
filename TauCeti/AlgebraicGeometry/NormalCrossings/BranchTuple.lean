@@ -122,17 +122,14 @@ theorem sigmaι_branchTupleIso_hom_π {J : Type} [Fintype J] (c : J ↪ C.ι) (j
 theorem sigmaι_branchTupleIso_hom_map {J J' : Type} [Fintype J] [Fintype J']
     (e : J' ↪ J) (c : J ↪ C.ι) :
     Sigma.ι _ c ≫ (C.branchTupleIso J).hom ≫ distinctFiberProduct.map C.componentUnionToBase e =
-      IdealSheafData.inclusion (C.stratum_mono (by
-        rw [← Finset.map_map]; exact Finset.map_subset_map.mpr (Finset.subset_univ _))) ≫
+      IdealSheafData.inclusion (C.stratum_univ_map_trans_le e c) ≫
         Sigma.ι (fun c' : J' ↪ C.ι ↦ (C.stratum (Finset.univ.map c')).subscheme) (e.trans c) ≫
         (C.branchTupleIso J').hom := by
   ext1
   · simp
   · simp only [Category.assoc, distinctFiberProduct.map_π, sigmaι_branchTupleIso_hom_π]
     rename_i j'
-    have hle : C.stratum (Finset.univ.map (e.trans c)) ≤ C.stratum (Finset.univ.map c) :=
-      C.stratum_mono
-        (by rw [← Finset.map_map]; exact Finset.map_subset_map.mpr (Finset.subset_univ _))
+    have hle := C.stratum_univ_map_trans_le e c
     have hcomp : C.comp (c (e j')) ≤ C.stratum (Finset.univ.map (e.trans c)) :=
       C.comp_le_stratum (Finset.mem_map.mpr ⟨j', Finset.mem_univ _, rfl⟩)
     exact (IdealSheafData.inclusion_comp_assoc hcomp hle

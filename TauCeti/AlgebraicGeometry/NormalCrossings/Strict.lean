@@ -128,6 +128,13 @@ theorem stratum_pair [DecidableEq C.ι] (i j : C.ι) : C.stratum {i, j} = C.comp
 theorem stratum_mono : Monotone C.stratum :=
   fun _ _ hJ ↦ biSup_mono fun _ hj ↦ hJ hj
 
+/-- Restricting an enumeration of branches gives a smaller stratum ideal. -/
+theorem stratum_univ_map_trans_le {J J' : Type*} [Fintype J] [Fintype J']
+    (e : J' ↪ J) (c : J ↪ C.ι) :
+    C.stratum (Finset.univ.map (e.trans c)) ≤ C.stratum (Finset.univ.map c) := by
+  rw [← Finset.map_map]
+  exact C.stratum_mono (Finset.map_subset_map.mpr (Finset.subset_univ _))
+
 /-- The ideal of a component indexed by `J` is contained in the ideal of the stratum `J`. -/
 theorem comp_le_stratum {J : Finset C.ι} {i : C.ι} (h : i ∈ J) : C.comp i ≤ C.stratum J :=
   le_iSup₂_of_le i h le_rfl
