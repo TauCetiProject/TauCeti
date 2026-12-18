@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -226,19 +225,21 @@ theorem IsReduced.le_map_of_mem_span (h : IsReduced v₁ v₂ (x / y)) (h₁ : 0
     (hlt : v₁ m < v₁ x) : v₂ y ≤ v₂ m := by
   obtain ⟨hyx, _, hxy⟩ := h.map_lt_map h₁ h₂
   obtain ⟨a, b, rfl⟩ := mem_span_pair.1 hm
+  -- `m / y = b + a (x / y)` is positive at both embeddings, so `1 ≤ b + a`.
+  have hdiv : (b : F) + a * (x / y) = (a • x + b • y) / y := by
+    rw [zsmul_eq_mul, zsmul_eq_mul, add_div, mul_div_assoc,
+      mul_div_cancel_right₀ _ (fun hy ↦ by simp [hy] at h₁), add_comm]
+  have hb : 1 ≤ b + a := h.one_le_add (by rw [hdiv, map_div₀]; exact div_pos hm₁ h₁)
+    (by rw [hdiv, map_div₀]; exact div_pos hm₂ h₂)
   simp only [zsmul_eq_mul, map_add, map_mul, map_intCast] at hm₁ hm₂ hlt ⊢
   by_contra! hcon
-  -- The integer `b` is squeezed strictly between `-a` and `1 - a`.
+  -- On the other hand `b < 1 - a`.
   have ha : (a : ℝ) ≤ 0 ∨ (1 : ℝ) ≤ a := by
     rcases le_or_gt a 0 with ha | ha
     · exact .inl (by exact_mod_cast ha)
     · exact .inr (by exact_mod_cast ha)
-  have hb₁ : b < 1 - a := by
-    have : (b : ℝ) < 1 - a := by rcases ha with ha | ha <;> nlinarith
-    exact_mod_cast this
-  have hb₂ : -a < b := by
-    have : (-a : ℝ) < b := by rcases ha with ha | ha <;> nlinarith
-    exact_mod_cast this
+  have : (b : ℝ) < 1 - a := by rcases ha with ha | ha <;> nlinarith
+  have : b < 1 - a := by exact_mod_cast this
   omega
 
 /-- Two reduced bases `(x, y)` and `(x', y')` of the same subgroup agree if `v₁ y'` is at most
