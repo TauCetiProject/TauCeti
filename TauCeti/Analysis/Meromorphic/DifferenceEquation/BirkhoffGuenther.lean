@@ -375,6 +375,14 @@ theorem blockBirkhoffGuentherSplitting_symm_apply [CompleteSpace 𝕜] (q : 𝕜
 
 end BlockSplitting
 
+private theorem slope_gap_step {d : ℤ} {n : ℕ} (h : d ≤ ((n + 1 : ℕ) : ℤ)) :
+    d ≤ n ∨ d = (n : ℤ) + 1 := by omega
+
+private theorem exists_slope_gap_bound {ι : Type*} [Finite ι] (μ : ι → ℤ) :
+    ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
+  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
+  exact ⟨N, fun i j ↦ (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))⟩
+
 section NormalForm
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
@@ -565,9 +573,7 @@ private theorem step_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq
     · dsimp only [ΔU]
       rw [ofGradeBlocks_apply_of_ne μ μ (N + 1) _ hgap, map_zero, HahnSeries.coeff_zero]
   · intro i j hij
-    rw [Nat.cast_add_one, ← Order.succ_eq_add_one, Order.le_succ_iff_eq_or_le,
-      Order.succ_eq_add_one, or_comm] at hij
-    rcases hij with hle | heq
+    rcases slope_gap_step hij with hle | heq
     · exact bg_step_le_eq q hC hA_tri hG_uni hU_tri
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h)
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h) hle (h_eq i j hle)
@@ -678,9 +684,7 @@ private theorem eq_of_birkhoffGuenther_upto (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
       · rw [hA₁.apply_of_eq (by omega), hA₂.apply_of_eq (by omega)]
   | succ N ih =>
     intro i j hij
-    rw [Nat.cast_add_one, ← Order.succ_eq_add_one, Order.le_succ_iff_eq_or_le,
-      Order.succ_eq_add_one, or_comm] at hij
-    rcases hij with hle | heq
+    rcases slope_gap_step hij with hle | heq
     · exact ih i j hle
     · exact eq_of_birkhoffGuenther_step q hq hC hA_tri hA_diag hA₁ heq₁ hG₂ hA₂ heq₂ N ih heq
 
@@ -696,9 +700,7 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
     ∃! p : Matrix ι ι K × Matrix ι ι K,
       p.1.BlockUnitriangular μ ∧ IsBirkhoffGuenther μ C.val p.2 ∧
         p.1.map (rescale q) * A = p.2 * p.1 := by
-  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
-  have hN (i j : ι) : μ j - μ i ≤ N :=
-    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))
+  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
   obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ :=
     exists_birkhoffGuenther_upto q hq hC hA_tri hA_diag N
   obtain ⟨hAU_tri, hAU_diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
@@ -723,9 +725,7 @@ theorem eq_one_and_eq_of_isBirkhoffGuenther (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hA₁ : IsBirkhoffGuenther μ C.val A₁) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (hG : G.BlockUnitriangular μ) (heq : G.map (rescale q) * A₁ = A₂ * G) :
     G = 1 ∧ A₁ = A₂ := by
-  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
-  have hN (i j : ι) : μ j - μ i ≤ N :=
-    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))
+  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
   have heq₁ : (1 : Matrix ι ι K).map (rescale q) * A₁ = A₁ * 1 := by
     simp [Matrix.map_one _ (map_zero _) (map_one _)]
   have he := eq_of_birkhoffGuenther_upto q hq hC hA₁.blockTriangular
@@ -756,9 +756,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
-  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
-  have hN (i j : ι) : μ j - μ i ≤ N :=
-    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))
+  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
   suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
     Matrix.ext fun i j ↦ h N i j (hN i j)
   intro n
@@ -769,9 +767,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
       (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]
   | succ n ih =>
     intro i j h
-    rw [Nat.cast_add_one, ← Order.succ_eq_add_one, Order.le_succ_iff_eq_or_le,
-      Order.succ_eq_add_one, or_comm] at h
-    rcases h with hl | he
+    rcases slope_gap_step h with hl | he
     · exact ih i j hl
     · let m := μ i
       have hgap : m < m + (n + 1 : ℤ) := by omega
