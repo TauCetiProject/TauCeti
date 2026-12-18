@@ -29,6 +29,8 @@ alphabet with `sup_i ∑_j c_{ij} < 1` has exactly one Gibbs probability measure
   specification.
 * `Specification.siteOscillation_integral_kernel_singleton_le`: integrating against the
   single-site kernel at `i` moves oscillation from `i` to the other sites with weights `c_{ij}`.
+* `ofReal_abs_sub_piecewise_le_sum_siteOscillation`: changing the coordinates in a finite set
+  `F` changes `h` by at most `∑_{j ∈ F} δ_j(h)`.
 * `ofReal_abs_sub_le_tsum_siteOscillation` and
   `ofReal_abs_integral_sub_integral_le_tsum_siteOscillation`: `|h ω - h ω'|` and
   `|∫ h dμ - ∫ h dν|` are at most `∑_j δ_j(h)`.
@@ -90,6 +92,22 @@ theorem siteOscillation_le {h : X → ℝ} {j : I} {a : ℝ≥0∞}
     siteOscillation h j ≤ a :=
   iSup₂_le fun ω ω' ↦ iSup_le (ha ω ω')
 
+/-- **Changing finitely many coordinates.** Replacing the coordinates of `ω` in a finite set `F`
+by those of `ω'`, one coordinate at a time, changes `h` by at most `∑_{j ∈ F} δ_j(h)`. -/
+theorem ofReal_abs_sub_piecewise_le_sum_siteOscillation [DecidableEq I]
+    (h : (⊤ : Subshift Γ I S) → ℝ) (ω ω' : (⊤ : Subshift Γ I S)) (F : Finset I) :
+    ENNReal.ofReal |h ω - h ⟨F.piecewise ω'.val ω.val, Subshift.mem_top _⟩| ≤
+      ∑ j ∈ F, siteOscillation h j := by
+  induction F using Finset.induction_on with
+  | empty => simp
+  | insert a F ha ih =>
+    rw [Finset.sum_insert ha, add_comm]
+    refine (ENNReal.ofReal_le_ofReal
+      (abs_sub_le _ (h ⟨F.piecewise ω'.val ω.val, Subshift.mem_top _⟩) _)).trans ?_
+    rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+    refine add_le_add ih (ofReal_abs_sub_le_siteOscillation h fun k hk ↦ ?_)
+    simp [Finset.piecewise_insert, Function.update_of_ne hk]
+
 /-- **Oscillation bound on the full shift.** For a continuous function `h` on the full shift,
 `|h ω - h ω'| ≤ ∑_j δ_j(h)` for all configurations `ω, ω'`: change the coordinates of `ω` to those
 of `ω'` on larger and larger finite sets, one coordinate at a time. -/
@@ -98,16 +116,8 @@ theorem ofReal_abs_sub_le_tsum_siteOscillation {h : (⊤ : Subshift Γ I S) → 
     ENNReal.ofReal |h ω - h ω'| ≤ ∑' j, siteOscillation h j := by
   classical
   let ωF : Finset I → (⊤ : Subshift Γ I S) := fun F ↦ ⟨F.piecewise ω'.val ω.val, Subshift.mem_top _⟩
-  -- Changing the coordinates in `F` one at a time costs at most `∑_{j ∈ F} δ_j(h)`.
-  have hF (F : Finset I) : ENNReal.ofReal |h ω - h (ωF F)| ≤ ∑ j ∈ F, siteOscillation h j := by
-    induction F using Finset.induction_on with
-    | empty => simp [ωF]
-    | insert a F ha ih =>
-      rw [Finset.sum_insert ha, add_comm]
-      refine (ENNReal.ofReal_le_ofReal (abs_sub_le _ (h (ωF F)) _)).trans ?_
-      rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
-      refine add_le_add ih (ofReal_abs_sub_le_siteOscillation h fun k hk ↦ ?_)
-      simp [ωF, Finset.piecewise_insert, Function.update_of_ne hk]
+  have hF (F : Finset I) : ENNReal.ofReal |h ω - h (ωF F)| ≤ ∑ j ∈ F, siteOscillation h j :=
+    ofReal_abs_sub_piecewise_le_sum_siteOscillation h ω ω' F
   have hlim : Tendsto ωF atTop (𝓝 ω') := by
     refine tendsto_subtype_rng.2 (tendsto_pi_nhds.2 fun j ↦ ?_)
     refine tendsto_const_nhds.congr' ?_
