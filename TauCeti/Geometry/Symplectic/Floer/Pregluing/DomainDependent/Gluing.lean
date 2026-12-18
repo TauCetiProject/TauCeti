@@ -521,18 +521,19 @@ private theorem glued_pointwise (ω : SymplecticForm V) {R C₀ : ℝ} {K M L N 
 
 omit [FiniteDimensional ℝ V] in
 /-- The cylindrical data `(J_t, 0, H_t)` are the data of `u` for `s` eventually along a nontrivial
-filter, such as `s` large or `-s` large, so they are as smooth as those, and of period one in `t`
-when those are. -/
+filter, such as `s` large or `-s` large, so they are as smooth as those, of period one in `t` when
+those are, and the `J_t` square to `-1` when those of `u` do. -/
 private theorem cylindrical_data_of_eventually_eq {l : Filter ℝ} [l.NeBot]
     (hdu : ∀ᶠ s in l, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t) :
     (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ju) → ContDiff ℝ n (uncurry J)) ∧
       (∀ {n : WithTop ℕ∞}, ContDiff ℝ n (uncurry Ktu) → ContDiff ℝ n (uncurry H)) ∧
       ((∀ s t, Ju (s, t + 1) = Ju (s, t)) → Periodic J 1) ∧
-      ((∀ s t, Ktu (s, t + 1) = Ktu (s, t)) → Periodic H 1) := by
+      ((∀ s t, Ktu (s, t + 1) = Ktu (s, t)) → Periodic H 1) ∧
+      ((∀ z y, Ju z y * Ju z y = -1) → ∀ t y, J t y * J t y = -1) := by
   obtain ⟨S, hS⟩ := hdu.exists
   have hsl : ContDiff ℝ ⊤ fun q : ℝ × V ↦ ((S, q.1), q.2) :=
     (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
-  refine ⟨fun hJu ↦ ?_, fun hKtu ↦ ?_, fun hJup t ↦ ?_, fun hKtup t ↦ ?_⟩
+  refine ⟨fun hJu ↦ ?_, fun hKtu ↦ ?_, fun hJup t ↦ ?_, fun hKtup t ↦ ?_, fun hJu2 t y ↦ ?_⟩
   · rw [show uncurry J = fun q : ℝ × V ↦ Ju (S, q.1) q.2 from
       funext fun q ↦ (congrFun (hS q.1).1 q.2).symm]
     exact hJu.comp (hsl.of_le le_top)
@@ -541,6 +542,8 @@ private theorem cylindrical_data_of_eventually_eq {l : Filter ℝ} [l.NeBot]
     exact hKtu.comp (hsl.of_le le_top)
   · rw [← (hS (t + 1)).1, ← (hS t).1, hJup]
   · rw [← (hS (t + 1)).2.2, ← (hS t).2.2, hKtup]
+  · rw [← (hS t).1]
+    exact hJu2 _ y
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -587,7 +590,7 @@ private theorem exists_eventually_rightInverse_and_memLp_floerOperator_preglue_o
         ∀ z : ℝ × ℝ, -1 < z.1 →
           Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)) := by
   -- The cylindrical data are as smooth as the data of `u`, which they are for large `s`.
-  obtain ⟨hJ', hH', -, -⟩ := cylindrical_data_of_eventually_eq hdu
+  obtain ⟨hJ', hH', -, -, -⟩ := cylindrical_data_of_eventually_eq hdu
   have hJ : ContDiff ℝ 1 (uncurry J) := hJ' hJu
   have hH : ContDiff ℝ 2 (uncurry H) := hH' hKtu
   obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
@@ -754,7 +757,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
     calc (2 : ℕ∞) = 1 + 1 := by norm_num
       _ ≤ ℓ + 1 := by gcongr
   -- The cylindrical data are the data of `u` for large `s`: smooth and of period one in `t`.
-  obtain ⟨-, hH', hJp, hHp⟩ := cylindrical_data_of_eventually_eq hdu
+  obtain ⟨-, hH', hJp, hHp, -⟩ := cylindrical_data_of_eventually_eq hdu
   have hH : ContDiff ℝ (ℓ + 1) (uncurry H) := hH' hKtu
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add_of_eventually_eq hp
     hpt (hJp hJup) (hHp hKtup) hx hxp (hu.of_le hℓ') (hv.of_le hℓ') hκ hux hdux hvx hdvx
@@ -823,9 +826,8 @@ private theorem cylindrical_bounds_of_eventually_eq (ω : SymplecticForm V)
   have hGS (z : ℝ × ℝ) : ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z =
       ω.floerZerothOrder Jv Ksv Ktv (S, z.2) := by
     obtain ⟨a, b, c⟩ := hS S le_rfl z.2
-    have b' : Ksv (S, z.2) = fun _ ↦ 0 := b
     funext y
-    simp only [floerZerothOrder_def, a, b', c]
+    simp only [floerZerothOrder_def, a, b, c, Pi.zero_def]
   exact ⟨fun z y ↦ by rw [hJS z.2]; exact hJvC _ y,
     fun z y ↦ by rw [hJS z.2, hJvf]; exact hJ'vK _ y, fun z y ↦ by rw [hJvf]; exact hJ'vK z y,
     fun z ↦ by rw [hJS z.2, hJvf]; exact hJ'vL _, fun z ↦ by rw [hJvf]; exact hJ'vL z,
@@ -883,11 +885,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_sub
       (∀ z, ω.floerOperator (fun z ↦ Jv (z - (R, 0))) (fun z ↦ Ksv (z - (R, 0)))
         (fun z ↦ Ktv (z - (R, 0))) w z = 0) ∧
       ∀ z, ‖w z - preglue x u v R z‖ ≤ C' * Real.exp (-(κ * R)) := by
-  -- The cylindrical data `(J_t, 0, H_t)` are the data `D` at a large negative `s = S`, so the
+  -- The cylindrical data `(J_t, 0, H_t)` are the data `D` at a large negative `s`, so the
   -- hypotheses on the data of `u` follow from those on `D`.
-  obtain ⟨S, hS⟩ := eventually_atBot.1 hdv
-  have hJS (t : ℝ) : J t = Jv (S, t) := (hS S le_rfl t).1.symm
-  obtain ⟨hJ, hH, hJp, hHp⟩ := cylindrical_data_of_eventually_eq hdv
+  obtain ⟨hJ, hH, hJp, hHp, hJ2⟩ := cylindrical_data_of_eventually_eq hdv
   obtain ⟨hJuC, hJu'K, hJv'K, hJu'L, hJv'L, hGu'K, hGv'K, hGu'L, hGv'L⟩ :=
     cylindrical_bounds_of_eventually_eq ω hdv hJvC hJv' hJ'vK hJ'vL hGv' hG'vK hG'vL
   -- Along `w_R` the translated data `D(s - R, t)` are the cylindrical data on `s < 0`.
@@ -898,7 +898,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_comp_sub
     (hJ hJvs).uncurry_comp_snd contDiff_const (hH hKtv).uncurry_comp_snd hJvs hKsv hKtv
     (fun _ t ↦ hJp (fun s t ↦ (hDvp s t).1) t) (fun _ _ ↦ rfl)
     (fun _ t ↦ hHp (fun s t ↦ (hDvp s t).2.2) t) (fun s t ↦ (hDvp s t).1) (fun s t ↦ (hDvp s t).2.1)
-    (fun s t ↦ (hDvp s t).2.2) (fun z y ↦ by rw [hJS z.2]; exact hJv2 _ y) hJv2
+    (fun s t ↦ (hDvp s t).2.2) (fun z ↦ hJ2 hJv2 z.2) hJv2
     (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv (eventually_forall_lt_zero_comp_sub_eq hdv)
     (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) huF hvF hQu hQv huB hvB hJuC hJvC hJu'K hJv'K
     hJu'L hJv'L hGu'K hGv'K hGu'L hGv'L
@@ -1296,7 +1296,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection
                 ω.hamiltonianVectorField (Ktv (z - (R, 0)))
                   (preglue x u v R z + continuousValue p ξ z)) =
             0 := by
-  obtain ⟨hJ, hH, -, -⟩ := cylindrical_data_of_eventually_eq hdv
+  obtain ⟨hJ, hH, -, -, -⟩ := cylindrical_data_of_eventually_eq hdv
   obtain ⟨hJuC, hJu'K, hJv'K, hJu'L, hJv'L, hGu'K, hGv'K, hGu'L, hGv'L⟩ :=
     cylindrical_bounds_of_eventually_eq ω hdv hJvC hJv' hJ'vK hJ'vL hGv' hG'vK hG'vL
   -- Along `w_R` the translated data `D(s - R, t)` are the cylindrical data on `s < 0`.
@@ -1368,7 +1368,7 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
           ξ₂ - Q (ω.floerSobolevOperator p (fun z ↦ Jv (z - (R, 0))) (fun z ↦ Ksv (z - (R, 0)))
             (fun z ↦ Ktv (z - (R, 0))) (preglue x u v R) ξ₂) →
         u₁ = u₂ := by
-  obtain ⟨hJ, hH, -, -⟩ := cylindrical_data_of_eventually_eq hdv
+  obtain ⟨hJ, hH, -, -, -⟩ := cylindrical_data_of_eventually_eq hdv
   obtain ⟨hJuC, hJu'K, hJv'K, hJu'L, hJv'L, hGu'K, hGv'K, hGu'L, hGv'L⟩ :=
     cylindrical_bounds_of_eventually_eq ω hdv hJvC hJv' hJ'vK hJ'vL hGv' hG'vK hG'vL
   -- Along `w_R` the translated data `D(s - R, t)` are the cylindrical data on `s < 0`.

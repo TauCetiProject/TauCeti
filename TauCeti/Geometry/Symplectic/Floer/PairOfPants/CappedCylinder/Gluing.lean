@@ -40,7 +40,8 @@ right inverses `Q_u` and `Q_v`. For a gluing parameter `R` the pre-glued map `w_
   `exists_eventually_rightInverse_fderiv_floerSection_preglue_cappedCylinderComponent`):
   there is `r > 0`, independent of `R`, such that the derivative of the Floer section of the
   translated capped data around `w_R` has a right inverse of norm at most `16 (‖Q_u‖ + ‖Q_v‖)` at
-  every point of the ball of radius `r` of `W^{1,p}`, and the glued solution lies in that ball.
+  every point of the ball of radius `r` of `W^{1,p}`, and some correction `ξ` with `w_R + ξ` a weak
+  solution lies in that ball.
 * **Local uniqueness** (`TauCeti.SymplecticForm.`
   `exists_eventually_rightInverse_eq_of_floerOperator_eq_zero_preglue_cappedCylinderComponent`):
   two cylinders of period one in `t` solving the Floer equation of the translated capped data,
@@ -53,7 +54,7 @@ such as `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_p
 for the capped data, which are smooth jointly in the cylinder point and the target point for
 neck lengths `L > 4` (`TauCeti.Floer.contDiff_uncurry_cappedCylinderComponent`), of period one in
 `t` (`TauCeti.Floer.periodic_cappedCylinderComponent`) and cylindrical for `s ≤ -3`
-(`TauCeti.SymplecticForm.eventually_cappedCylinderComponent_eq`). The bounds in the target point
+(`TauCeti.Floer.eventually_cappedCylinderComponent_eq`). The bounds in the target point
 on `J` and on the derivatives of `J` and of the zeroth-order term of the capped data are
 hypotheses, as for the general theorems. The surjectivity of the gluing map, the input end of the
 cylinder and the transfer to a closed symplectic manifold are not treated here.
