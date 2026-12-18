@@ -54,7 +54,8 @@ variable (M N : SheafOfModules.{u} (ringCatSheaf 𝒪X))
 sends the pullback of their tensor to the tensor of their pullbacks. -/
 private lemma pullback_δ_stalk_one_tmul_germ (y : Y) (U : Opens X) (hy : f y ∈ U)
     (m : M.val.obj (op U)) (n : N.val.obj (op U)) :
-    letI := stalkAlgebra φ y
+    dsimp% only [PresheafOfModules.presheaf_obj_coe]
+    (letI := stalkAlgebra φ y
     let x := germ M.val.presheaf U (f y) hy m
     let z := germ N.val.presheaf U (f y) hy n
     PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
@@ -62,27 +63,32 @@ private lemma pullback_δ_stalk_one_tmul_germ (y : Y) (U : Opens X) (hy : f y �
       (pullbackStalkEquiv φ (M ⊗ N) y
         (1 ⊗ₜ (tensorStalkEquivMonoidal 𝒪X M N (f y)).symm (x ⊗ₜ z))) =
       (tensorStalkEquivMonoidal 𝒪Y ((pullback φ).obj M) ((pullback φ).obj N) y).symm
-        (pullbackStalkEquiv φ M y (1 ⊗ₜ x) ⊗ₜ pullbackStalkEquiv φ N y (1 ⊗ₜ z)) := by
+        (pullbackStalkEquiv φ M y (1 ⊗ₜ x) ⊗ₜ pullbackStalkEquiv φ N y (1 ⊗ₜ z))) := by
   let := stalkAlgebra φ y
   let B : Type u := ↑(stalk 𝒪Y.obj y)
   let V := (Opens.map f).obj U
   let d := Functor.OplaxMonoidal.δ (pullback φ) M N
   let t := (Functor.LaxMonoidal.μ (SheafOfModules.forget (ringCatSheaf 𝒪X)) M N).app
     (op U) (m ⊗ₜ[𝒪X.obj.obj (op U)] n)
+  -- Like the statement above, the pullback formula uses `presheaf_obj_coe` to identify
+  -- `G.val.presheaf.obj` with `G.val.obj`. Its target germ carries the action of B.
   have h (G : SheafOfModules.{u} (ringCatSheaf 𝒪X)) (g : G.val.obj (op U)) :=
     (pullbackStalkEquiv_tmul_germ φ G y 1 U hy g).trans (one_smul B _)
-  -- First pull back the germ of the tensor of sections.
+  -- The two germ formulas now share the section t of `(M ⊗ N).val.obj (op U)`.
   have ht := congrArg (fun z ↦ pullbackStalkEquiv φ (M ⊗ N) y (1 ⊗ₜ z))
     (tensorStalkEquivMonoidal_symm_tmul_germ 𝒪X M N (f y) U hy m n)
   refine (congrArg (PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y d.val)
     (ht.trans (h (M ⊗ N) t))).trans ?_
-  -- Apply the comparison on sections, then separate the two germs.
+  -- Apply the comparison to the germ of the adjunction unit evaluated at t.
   refine (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪Y.obj) y d.val V hy
     (pullbackUnitApp φ (M ⊗ N) U t)).trans ?_
   let P := (pullback φ).obj M
   let Q := (pullback φ).obj N
-  refine (congrArg (germ (P ⊗ Q).val.presheaf V y hy)
-    (pullback_δ_app_unit_tmul φ M N (op U) m n)).trans ?_
+  -- Use the same section types as the stalk map. Unfolding `pullbackUnitApp` identifies
+  -- all three unit images with the components in the section formula.
+  let germV := dsimp% only [PresheafOfModules.presheaf_obj_coe]
+    (⇑(germ (P ⊗ Q).val.presheaf V y hy))
+  refine (congrArg germV (pullback_δ_app_unit_tmul φ M N (op U) m n)).trans ?_
   refine (tensorStalkEquivMonoidal_symm_tmul_germ 𝒪Y P Q y V hy
     (pullbackUnitApp φ M U m) (pullbackUnitApp φ N U n)).symm.trans ?_
   exact congrArg (tensorStalkEquivMonoidal 𝒪Y P Q y).symm
@@ -115,8 +121,16 @@ theorem pullback_δ_stalk (y : Y) :
   obtain ⟨U, hy, m, rfl⟩ := exists_germ_eq M.val.presheaf m
   obtain ⟨V, hVU, hyV, n, rfl⟩ := exists_le_germ_eq N.val.presheaf n hy
   rw [← germ_res_apply M.val.presheaf (homOfLE hVU) (f y) hyV m]
-  let x := germ M.val.presheaf V (f y) hyV (M.val.map (homOfLE hVU).op m)
-  let z := germ N.val.presheaf V (f y) hyV n
+  -- The restriction in `germ_res_apply` uses the concrete map of additive groups.
+  have hm : M.val.presheaf.map (homOfLE hVU).op m = M.val.map (homOfLE hVU).op m :=
+    M.val.presheaf_map_apply_coe (homOfLE hVU).op m
+  rw [hm]
+  -- Normalize the representatives from the underlying additive presheaves to module
+  -- sections, as in the statement of the germ lemma.
+  dsimp only [PresheafOfModules.presheaf_obj_coe] at m n ⊢
+  let x := dsimp% only [PresheafOfModules.presheaf_obj_coe]
+    (germ M.val.presheaf V (f y) hyV (M.val.map (homOfLE hVU).op m))
+  let z := dsimp% only [PresheafOfModules.presheaf_obj_coe] (germ N.val.presheaf V (f y) hyV n)
   let e := (tensorStalkEquivMonoidal 𝒪X M N (f y)).symm
   let d := PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
     (Functor.OplaxMonoidal.δ (pullback φ) M N).val
@@ -131,6 +145,8 @@ theorem pullback_δ_stalk (y : Y) :
   let p := pullbackStalkEquiv φ M y
   let q := pullbackStalkEquiv φ N y
   have h := TensorProduct.AlgebraTensorModule.distribBaseChange_tmul A B x z 1
+  -- The normalized germs x and z match the module sections in the germ lemma, so
+  -- distributing base change and then applying p and q gives the same pure tensor.
   exact congrArg β ((congrArg (TensorProduct.congr p q) h).trans
     (TensorProduct.congr_tmul p q _ _)).symm
 
