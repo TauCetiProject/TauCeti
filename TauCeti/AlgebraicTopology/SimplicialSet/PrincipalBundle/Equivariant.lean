@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrincipalBundle.FreeCells
+public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
@@ -100,6 +101,8 @@ lemma liftToRestriction_restrictionι {W : Mod SSet G} (f : W.X ⟶ (S.preimage 
   Mod.hom_ext _ _ fac
 
 /-- The pullbacks of the relative skeleta form a sequence of simplicial `G`-sets. -/
+-- The stage-zero transport uses the carrier of this stage in its type.
+@[expose]
 def equivariantFiltration : ℕ ⥤ Mod SSet G where
   obj n := restriction X p w (skeletonOfMono S.ι n)
   map {n m} f := liftToRestriction X p w (skeletonOfMono S.ι m)
@@ -135,22 +138,13 @@ lemma equivariantFiltration_map_hom {n m : ℕ} (f : n ⟶ m) :
 def equivariantIsoBot : (equivariantFiltration X p w S).obj ⊥ ≅ restriction X p w S :=
   eqToIso (congrArg (restriction X p w) (skeletonOfMono_ι_zero S))
 
-private lemma restriction_eqToHom_hom {S T : Y.Subcomplex} (e : S = T) :
-    (eqToHom (congrArg (restriction X p w) e)).hom =
-      eqToHom (congrArg (fun U ↦ (restriction X p w U).X) e) := by
-  subst T
-  simp [Mod.id_hom']
-
 /-- Forgetting the stage-zero isomorphism transports the underlying subcomplex along the
 identification of the zeroth relative skeleton with `S`. -/
 @[simp]
 lemma equivariantIsoBot_hom_hom :
     (equivariantIsoBot X p w S).hom.hom =
-      eqToHom (congrArg Mod.X (equivariantFiltration_obj X p w S 0)) ≫
-        eqToHom (congrArg (fun U ↦ (restriction X p w U).X)
-          (skeletonOfMono_ι_zero S)) := by
-  refine Eq.trans ?_ (Category.id_comp _).symm
-  exact restriction_eqToHom_hom X p w (skeletonOfMono_ι_zero S)
+      eqToHom (congrArg (fun U ↦ (restriction X p w U).X) (skeletonOfMono_ι_zero S)) := by
+  exact Mod.eqToHom_hom (congrArg (restriction X p w) (skeletonOfMono_ι_zero S))
 
 variable (d : ℕ) [Epi p]
 
@@ -177,7 +171,8 @@ def equivariantAttaching :
       change attaching p γ[G,X.X] S.ι d h ≫ (filtration p S.ι d).ι = _
       rw [← Subcomplex.homOfLE_ι ((filtration p S.ι).monotone (Nat.le_succ d)), ← Category.assoc]
       rw [attaching_inclusion, Category.assoc, characteristic_ι, Mod.comp_hom',
-        freeModDesc_hom, freeMod_map_hom])
+        freeModDesc_hom]
+      simp only [Mod.Hom.mk'_hom])
 
 /-- The equivariant boundary map forgets to the simplicial attaching map. -/
 @[simp]
@@ -224,6 +219,11 @@ def equivariantAttachCells :
   g₂ := equivariantCharacteristic X p h S d
   isPushout := isPushout_equivariantAttachment X p h S d
 
+/-- The characteristic map of a free summand in the equivariant attachment. -/
+lemma equivariantAttachCells_cell (c : Cell S.ι d) :
+    (equivariantAttachCells X p h S d).cell c =
+      (freeMod G).map c.ιSigmaStdSimplex ≫ equivariantCharacteristic X p h S d := (rfl)
+
 omit [Epi p] in
 /-- Transport along an equality of base subcomplexes commutes with the inclusion. -/
 lemma restrictionι_eqToHom {S T : Y.Subcomplex} (e : S = T) :
@@ -265,7 +265,9 @@ def equivariantRelativeCellComplex :
   isoBot := equivariantIsoBot X p h.w.symm S
   incl := equivariantFiltrationι X p h.w.symm S
   isColimit := isColimitEquivariantFiltration X p h S
-  -- The inverse of the stage-zero isomorphism transports along the reverse equality.
+  -- The filtration at zero is the restriction to skeletonOfMono S.ι 0.
+  -- Unfolding the component avoids a transport across equivariantFiltration_obj
+  -- whose two sides coincide by the definition of the filtration.
   fac := by
     have e := skeletonOfMono_ι_zero S
     suffices (eqToIso (congrArg (restriction X p h.w.symm) e)).inv ≫
@@ -276,6 +278,8 @@ def equivariantRelativeCellComplex :
 
 /-- The equivariant presentation has exactly the cells of the underlying free-cell
 presentation, in the same dimensions. -/
+-- The characteristic map is indexed by the dimension of the corresponding cell.
+@[expose]
 def equivariantCellsEquiv :
     (equivariantRelativeCellComplex X p h S).Cells ≃
       (relativeCellComplex p γ[G,X.X] h S).Cells where
@@ -296,15 +300,15 @@ lemma equivariantCellsEquiv_symm_apply (c : (relativeCellComplex p γ[G,X.X] h S
 
 /-- The underlying characteristic map is that of the corresponding free cell. -/
 lemma equivariantCell_ι_hom (c : (equivariantRelativeCellComplex X p h S).Cells) :
-    c.ι.hom = (show (relativeCellComplex p γ[G,X.X] h S).Cells from ⟨c.j, c.hj, c.k⟩).ι := by
-  -- Both cell maps use the same coproduct injection and characteristic lift,
-  -- followed by the inclusion of the same preimage subcomplex.
-  rfl
+    c.ι.hom = (equivariantCellsEquiv X p h S c).ι := by
+  rw [relativeCellComplex_cell_ι]
+  -- The equivariant cell inclusion is the attached summand followed by the stage inclusion.
+  exact attachCells_cell_ι p γ[G,X.X] S.ι c.j h c.k
 
 /-- Each equivariant cell inclusion exhibits a trivialization over its base simplex. -/
 lemma isPullback_equivariantCell (c : (equivariantRelativeCellComplex X p h S).Cells) :
     IsPullback c.ι.hom (snd G Δ[c.j]) p
-      ((cellsEquiv p γ[G,X.X] h S ⟨c.j, c.hj, c.k⟩).ι) := by
+      ((cellsEquiv p γ[G,X.X] h S (equivariantCellsEquiv X p h S c)).ι) := by
   rw [equivariantCell_ι_hom]
   exact isPullback_cell p γ[G,X.X] h S (equivariantCellsEquiv X p h S c)
 
@@ -325,7 +329,9 @@ theorem hasLiftingProperty_restrictionι {E B : Mod SSet G} (q : E ⟶ B)
 omit [Epi p] in
 /-- The restriction over the empty subcomplex is initial as a simplicial `G`-set. -/
 def isInitialRestrictionBot : IsInitial (restriction X p w ⊥) := by
-  let init : IsInitial (restriction X p w ⊥).X := Subcomplex.isInitialBot (X := X.X)
+  let init : IsInitial (restriction X p w ⊥).X :=
+    (Subcomplex.isInitialBot (X := X.X)).ofIso
+      (eqToIso (congrArg Subcomplex.toSSet (Subcomplex.preimage_bot p).symm))
   let init' := IsInitial.isInitialObj (tensorLeft G) _ init
   exact IsInitial.ofUniqueHom (fun W ↦ Mod.Hom.mk' (init.to W.X) (init'.hom_ext _ _))
     (fun _ _ ↦ Mod.hom_ext _ _ (init.hom_ext _ _))

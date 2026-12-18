@@ -75,7 +75,14 @@ lemma isPullback_stage :
 /-- The two successive inclusions and projections form a pullback. -/
 lemma isPullback_inclusion :
     IsPullback (inclusion p i d) (projection p i d) (projection p i (d + 1)) (r i d) :=
-  IsPullback.of_right (isPullback_stage p i d) rfl (isPullback_stage p i (d + 1))
+  by
+    refine IsPullback.of_right ?_ ?_ (isPullback_stage p i (d + 1))
+    · rw [inclusion, Subcomplex.homOfLE_ι]
+      exact isPullback_stage p i d
+    · -- Each leg takes a simplex of the preimage to its image under p.
+      -- The two membership proofs in the successor skeleton are irrelevant.
+      ext n x
+      rfl
 
 variable [Epi p]
 

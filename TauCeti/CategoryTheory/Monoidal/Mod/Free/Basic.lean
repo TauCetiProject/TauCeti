@@ -63,10 +63,6 @@ abbrev freeMod : C ⥤ Mod C A where
 lemma freeMod_smul (X : C) :
     ((freeMod A).obj X).mod.smul = (α_ A A X).inv ≫ μ[A] ▷ X := (rfl)
 
-/-- On underlying objects the free module functor tensors a map on the left by the monoid. -/
-lemma freeMod_map_hom {X Y : C} (f : X ⟶ Y) :
-    ((freeMod A).map f).hom = A ◁ f := (rfl)
-
 /-- Tensoring a map of generators on the left by the monoid respects the free actions. -/
 @[reassoc]
 lemma freeMod_map_smul {X Y : C} (f : X ⟶ Y) :
