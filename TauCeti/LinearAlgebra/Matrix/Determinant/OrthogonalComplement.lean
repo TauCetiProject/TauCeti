@@ -141,13 +141,13 @@ variable {m p : Type*} [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
 /-- **Jacobi's identity for a frame and its annihilator.** Let `S W = 1`, let the number of columns
 of `N` (and of rows of `L`) be complementary to that of `X` (and of `Y`), along `e : m ⊕ p ≃ ν`,
 and let `L X = 0` and `Y N = 0`. Then
-`det (L S N) * det (Y X) = det S * (det (L N) * det (Y W X))`. Neither `S` nor the two products
-`L N`, `Y X` need be symmetric or invertible: with `V = (L; Y)` and `U = (N | W X)`, the matrices
-`V S U` and `V U` are block triangular. -/
+`det (L S N) * det (Y X) = det S * (det (L N) * det (Y W X))`. The matrix `S` need not be
+symmetric, and the products `L N`, `Y X` need be neither symmetric nor invertible. -/
 theorem det_mul_mul_mul_det_mul_eq {S W : Matrix ν ν A} (hSW : S * W = 1) (e : m ⊕ p ≃ ν)
     {L : Matrix m ν A} {N : Matrix ν m A} {Y : Matrix p ν A} {X : Matrix ν p A}
     (hLX : L * X = 0) (hYN : Y * N = 0) :
     (L * S * N).det * (Y * X).det = S.det * ((L * N).det * (Y * W * X).det) := by
+  -- with `V = (L; Y)` and `U = (N | W X)`, the matrices `V S U` and `V U` are block triangular
   set V := fromRows L Y
   set U := fromCols N (W * X)
   -- determinants of the square reindexings of `V` and `U`

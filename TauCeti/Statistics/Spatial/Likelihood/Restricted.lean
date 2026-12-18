@@ -265,8 +265,8 @@ theorem remlLogLik_iid_lt (y : ι → ℝ) (hy : ∃ i j, y i ≠ y j) {s : ℝ}
       (residual_one_one_dotProduct y) hQ0 hs
       (by simpa only [Fintype.card_fin, Nat.cast_one] using hne)
 
-/-- **Constant data**: for at least two equal observations, the restricted log-likelihood of `s I`
-with a constant mean tends to `+∞` as `s ↓ 0`. -/
+/-- **Constant data**: for constant data with at least two observations, the restricted
+log-likelihood of `s I` with a constant mean tends to `+∞` as `s ↓ 0`. -/
 theorem tendsto_remlLogLik_iid_const [Nontrivial ι] (a : ℝ) :
     Tendsto (fun s : ℝ ↦ remlLogLik (s • (1 : Matrix ι ι ℝ))
       (Matrix.of fun _ (_ : Fin 1) ↦ 1) (fun _ ↦ a)) (𝓝[>] 0) atTop := by
