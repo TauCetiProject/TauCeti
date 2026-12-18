@@ -122,6 +122,9 @@ theorem integralForm_apply (C : NullCycle L n) (i j : ZMod n) :
 @[simp]
 theorem coe_mk (f : ZMod n → L) (hf hprim) : (mk f hf hprim : ZMod n → L) = f := rfl
 
+@[simp]
+theorem toFun_eq_coe (C : NullCycle L n) : C.toFun = ⇑C := (rfl)
+
 /-- Construct a `NullCycle` from the pairing condition on `L.form` and non-divisibility of the
 cycle sum. -/
 noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMod n → L)
@@ -558,21 +561,7 @@ noncomputable def spanQuotIsometryNegTypeA :
     haveI : Subsingleton (Fin (n - 1) → ℚ) := by
       have : n - 1 = 0 := by omega
       rw [this]; infer_instance
-    { toLinearEquiv :=
-        { toFun := 0, invFun := 0
-          left_inv x := Subsingleton.elim _ _
-          right_inv y := Subsingleton.elim _ _
-          map_add' _ _ := Subsingleton.elim _ _
-          map_smul' _ _ := Subsingleton.elim _ _ }
-      map_app' x y := by
-        have hx : x = 0 := Subsingleton.elim x 0
-        have hy : y = 0 := Subsingleton.elim y 0
-        subst hx; subst hy
-        simp
-      map_carrier := Submodule.ext fun y ↦ by
-        simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
-        exact ⟨fun _ ↦ by rw [Subsingleton.elim y 0]; exact zero_mem _,
-          fun _ ↦ ⟨0, zero_mem _, Subsingleton.elim _ _⟩⟩ }
+    Isometry.ofSubsingleton _ _
 
 /-- Evaluation of `spanQuotIsometryNegTypeA` on the quotient class of a cycle component `C k`
 for `k : Fin (n - 1)`. -/
@@ -606,8 +595,7 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
       LinearEquiv.coe_ofEq_apply, AffineDynkinType.coe_simpleRootBasis] at hbas
   rw [hcoe]
   simp only [spanQuotIsometryNegTypeA, hn, ↓reduceDIte, spanQuotIsometryNegTypeAAux]
-  -- The quotient carrier must reduce the affine node count and the type-A rank together.
-  erw [Isometry.trans_apply, Isometry.ofEq_apply, Isometry.trans_apply, Isometry.radicalQuotient_mk,
+  rw [Isometry.trans_apply, Isometry.ofEq_apply, Isometry.trans_apply, Isometry.radicalQuotient_mk,
     he, AffineDynkinType.negRadicalQuotientIsometry_mk]
   refine funext fun (j : Fin (n - 1)) ↦ ?_
   have hvalid : (AffineDynkinType.A (n - 1)).Valid := AffineDynkinType.valid_A.mpr (by omega)

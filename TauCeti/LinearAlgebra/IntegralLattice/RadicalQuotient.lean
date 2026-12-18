@@ -325,6 +325,7 @@ theorem integralForm_restrictRadicalQuotientMap (x y : S) :
 
 /-- The kernel of `restrictRadicalQuotientMap` consists of the vectors of `S` orthogonal to all
 of `S`. -/
+@[simp]
 theorem restrictRadicalQuotientMap_eq_zero_iff (x : S) :
     L.restrictRadicalQuotientMap S x = 0 ↔ ∀ y : S, L.integralForm x y = 0 := by
   rw [restrictRadicalQuotientMap_apply, radicalQuotientMap_eq_zero_iff,

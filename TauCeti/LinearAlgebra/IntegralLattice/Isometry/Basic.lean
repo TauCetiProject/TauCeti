@@ -87,6 +87,19 @@ namespace Isometry
 
 variable {L : IntegralLattice V} {M : IntegralLattice W} {N : IntegralLattice U}
 
+/-- Two lattices on subsingleton ambient spaces are canonically isometric. -/
+def ofSubsingleton (L : IntegralLattice V) (M : IntegralLattice W)
+    [Subsingleton V] [Subsingleton W] : Isometry L M where
+  toLinearEquiv := LinearEquiv.ofSubsingleton _ _
+  map_app' x y := by rw [Subsingleton.elim x 0]; simp
+  map_carrier := Submodule.ext fun y ↦ by
+    exact ⟨fun _ ↦ by rw [Subsingleton.elim y 0]; exact zero_mem _,
+      fun _ ↦ ⟨0, zero_mem _, Subsingleton.elim _ _⟩⟩
+
+@[simp]
+theorem ofSubsingleton_apply [Subsingleton V] [Subsingleton W] (x : V) :
+    ofSubsingleton L M x = 0 := Subsingleton.elim _ _
+
 /-- An integral-lattice isometry coerces to its ambient rational linear equivalence. -/
 instance : CoeOut (Isometry L M) (V ≃ₗ[ℚ] W) := ⟨fun e ↦ e.toIsometryEquiv.toLinearEquiv⟩
 

@@ -189,31 +189,34 @@ private theorem mem_span_delta_iff_of_mem_span_pair {z : L}
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hzd
     simp [← ha]
 
+private noncomputable def planeDeltaMap : Submodule.span ℤ {C.delta, S.e} →ₗ[ℤ] ℤ :=
+  (L.integralForm C.delta).comp (Submodule.span ℤ {C.delta, S.e}).subtype
+
+private theorem planeDeltaMap_apply (z : Submodule.span ℤ {C.delta, S.e}) :
+    S.planeDeltaMap z = L.integralForm C.delta z := rfl
+
 private noncomputable def planeDeltaEquiv :
     (Submodule.span ℤ {C.delta, S.e} ⧸
       (ℤ ∙ (⟨C.delta, subset_span (by simp)⟩ : Submodule.span ℤ {C.delta, S.e}))) ≃ₗ[ℤ] ℤ :=
   let P := Submodule.span ℤ {C.delta, S.e}
   let d : P := ⟨C.delta, subset_span (by simp)⟩
-  let fP : P →ₗ[ℤ] ℤ := (L.integralForm C.delta).comp P.subtype
-  have hker : LinearMap.ker fP = ℤ ∙ d := by
+  have hker : LinearMap.ker S.planeDeltaMap = ℤ ∙ d := by
     ext ⟨z, hz⟩
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
+    rw [LinearMap.mem_ker, S.planeDeltaMap_apply,
       S.mem_span_delta_iff_of_mem_span_pair hz]
     simp only [Submodule.mem_span_singleton, Subtype.ext_iff, Submodule.coe_smul]
     -- The subtype element d has underlying vector C.delta by construction.
     rfl
-  have hsurj : Function.Surjective fP := fun a ↦
-    ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [fP]⟩
-  (Submodule.quotEquivOfEq (ℤ ∙ d) (LinearMap.ker fP) hker.symm).trans
-    (fP.quotKerEquivOfSurjective hsurj)
+  have hsurj : Function.Surjective S.planeDeltaMap := fun a ↦
+    ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [planeDeltaMap_apply]⟩
+  (Submodule.quotEquivOfEq (ℤ ∙ d) (LinearMap.ker S.planeDeltaMap) hker.symm).trans
+    (S.planeDeltaMap.quotKerEquivOfSurjective hsurj)
 
 private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.delta, S.e}) :
     S.planeDeltaEquiv (Submodule.Quotient.mk z) = L.integralForm C.delta z := by
   dsimp only [planeDeltaEquiv]
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
-  -- The local map fP is the restriction of the pairing with δ to the plane.
-  -- Unfolding its composition with the subtype map identifies evaluation with the pairing.
-  erw [LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [LinearMap.quotKerEquivOfSurjective_apply_mk, planeDeltaMap_apply]
 
 private theorem span_map_prodEquivOfIsCompl_symm :
     let P := Submodule.span ℤ {C.delta, S.e}
