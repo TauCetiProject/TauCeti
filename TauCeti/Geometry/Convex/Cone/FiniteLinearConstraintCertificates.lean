@@ -23,9 +23,6 @@ This file provides exact finite validators and the transport lemmas used to turn
 rational bounds into an exhaustive integer search.  The final orbit statement is deliberately
 conditional on independently verified actual lifts, stability, equivariance, and injectivity;
 it does not construct any of those application-specific inputs.
-
-The declarations implement the acceptance interfaces in
-`FiniteLinearConstraintCertificates` of the Tau Ceti roadmap.
 -/
 
 public section
