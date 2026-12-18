@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Root.BaseChange
-public import TauCeti.RingTheory.Perfectoid.PreTilt.Descent
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
+public import TauCeti.RingTheory.RingHom.Pure
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Perfectoid.Integral.CommonTarget
 
 /-!
@@ -47,8 +49,10 @@ theorem surjective_perfectoidization_of_root_cover (p : ℕ) [Fact p.Prime]
   suffices Function.Surjective b from fun c ↦ by
     obtain ⟨x, hx⟩ := this c
     exact ⟨Ideal.Quotient.mk I x, hx⟩
-  apply RingHom.surjective_of_isPure_modP p b (ModP D p) ha
-  let := (ModP.map p b).toAlgebra
+  have hpb : (span {(p : R)}).map b = span {(p : C)} := by
+    rw [Ideal.map_span, Set.image_singleton, map_natCast]
+  apply RingHom.surjective_of_isPure_quotient b _ _ hpb (ModP D p) ha
+  let := (Ideal.quotientMap _ b (Ideal.map_le_iff_le_comap.mp hpb.le)).toAlgebra
   let T := ModP C p ⊗[ModP R p] ModP D p
   let k : C →+* T := (Algebra.TensorProduct.includeLeftRingHom).comp (Ideal.Quotient.mk _)
   let l : D →+* T := (Algebra.TensorProduct.includeRight.toRingHom).comp (Ideal.Quotient.mk _)
@@ -58,7 +62,8 @@ theorem surjective_perfectoidization_of_root_cover (p : ℕ) [Fact p.Prime]
     simp [l]
   have he : k.comp b = l.comp a := by
     ext x
-    rw [RingHom.comp_apply k, RingHom.comp_apply l, hk, hl, ← ModP.map_mk p b, ← ModP.map_mk p a]
+    rw [RingHom.comp_apply k, RingHom.comp_apply l, hk, hl, ← ModP.map_mk p a,
+      ← Ideal.quotientMap_mk (J := span {(p : R)}) (H := Ideal.map_le_iff_le_comap.mp hpb.le)]
     exact Algebra.TensorProduct.algebraMap_apply' (R := ModP R p)
       (A := ModP C p) (B := ModP D p) (Ideal.Quotient.mk _ x)
   have : IsAdicComplete (span {(p : T)}) T := by

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+public import TauCeti.RingTheory.RingHom.Pure
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
@@ -33,10 +34,16 @@ and `I` generates `𝔪` modulo `𝔪 ^ 2`. For a homomorphism of local rings wi
 ideal, this is the statement that `φ` is surjective exactly when the relative cotangent space
 `𝔪 / (𝔪 ^ 2 + 𝔪_A B)` vanishes, given surjectivity on residue fields.
 
+After a pure base change `R ⧸ I → D`, surjectivity modulo `I` can be tested on the tensor product
+with `D`: purity detects vanishing in the cokernel modulo `I`
+(`RingHom.surjective_of_isPure_quotient`).
+
 ## Main results
 
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
+* `RingHom.surjective_of_isPure_quotient`: descending surjectivity along a pure base change
+  modulo `I`.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
 * `IsLocalRing.surjective_iff_maximalIdeal_le_sup_map`: for a homomorphism from a local ring that
@@ -125,6 +132,36 @@ theorem surjective_of_isPrecomplete_of_lifts_generators {A B R : Type*} [CommRin
   exact ⟨x, by simpa [q, ψA] using hx⟩
 
 end TauCeti
+
+open TensorProduct in
+/-- Let `i : R →+* C` carry an ideal `I` onto `J`, with `R` precomplete for `I` and `C`
+separated for `J`. If, after a pure base change `R ⧸ I → D`, every element of `C ⧸ J` comes
+from `D`, then `i` is surjective. -/
+theorem RingHom.surjective_of_isPure_quotient {R C : Type*} [CommRing R] [CommRing C]
+    (i : R →+* C) (I : Ideal R) (J : Ideal C) (hIJ : I.map i = J) [IsPrecomplete I R]
+    [IsHausdorff J C] (D : Type*) [CommRing D] [Algebra (R ⧸ I) D]
+    (hD : (algebraMap (R ⧸ I) D).IsPure)
+    (h : letI := (Ideal.quotientMap J i (Ideal.map_le_iff_le_comap.mp hIJ.le)).toAlgebra
+         ∀ c : C, ∃ d : D, Ideal.Quotient.mk J c ⊗ₜ[R ⧸ I] (1 : D) = (1 : C ⧸ J) ⊗ₜ[R ⧸ I] d) :
+    Function.Surjective i := by
+  subst hIJ
+  let := (Ideal.quotientMap (I.map i) i Ideal.le_comap_map).toAlgebra
+  refine surjective_of_mk_map_comp_surjective (I := I) i fun y ↦ ?_
+  obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective y
+  obtain ⟨d, hd⟩ := h c
+  let U : Submodule (R ⧸ I) (C ⧸ I.map i) := 1
+  have h1 : U.mkQ 1 = 0 := by
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.mem_one.mpr ⟨1, map_one _⟩
+  have hc : U.mkQ (Ideal.Quotient.mk _ c) = 0 := by
+    apply hD.injective_tensorProduct_mk
+    apply (TensorProduct.comm _ _ _).injective
+    simpa only [mk_apply, comm_tmul, LinearMap.rTensor_tmul, h1, zero_tmul] using
+      congrArg (U.mkQ.rTensor D) hd
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hc
+  obtain ⟨r, hr⟩ := Submodule.mem_one.mp hc
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
+  exact ⟨r, (Ideal.quotientMap_mk ..).symm.trans hr⟩
 
 namespace IsLocalRing
 
