@@ -167,7 +167,7 @@ end RegularContraction
 
 section OverBase
 
-scoped instance blowupOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
+scoped noncomputable instance blowupOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
     J.blowup.Over S := ⟨J.blowupToBase ≫ (X ↘ S)⟩
 
 scoped instance blowupToBaseIsOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
