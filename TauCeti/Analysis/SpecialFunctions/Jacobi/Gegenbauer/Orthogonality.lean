@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Gegenbauer.Norm
 public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
-import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Jacobi.HilbertBasis
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -23,8 +23,8 @@ weight `(1 - x²)^(λ - 1/2)`. The squared norm in degree `n` is
 `Polynomial.gegenbauer_eq_smul_jacobi` (DLMF 18.7.1) transfers Jacobi orthogonality to
 this normalization via `TauCeti.jacobiNormSq_mul_sq_ascPochhammer_div`. For `-1/2 < λ < 0`,
 the scale is negative in every positive degree. To preserve the signs of the basis vectors,
-we follow `Polynomial.exists_hilbertBasis_jacobiMeasure` and apply
-`TauCeti.hilbertBasisOfWeightedMeasure` directly to the Gegenbauer family.
+we apply `Polynomial.exists_hilbertBasis_jacobiMeasure_of_orthogonal` directly to the
+Gegenbauer family.
 -/
 
 public section
@@ -74,28 +74,9 @@ theorem exists_hilbertBasis_gegenbauer {𝕜 : Type*} [RCLike 𝕜] {lam : ℝ} 
       ⇑(b n) =ᵐ[jacobiMeasure (lam - 1 / 2) (lam - 1 / 2)] fun x =>
         algebraMap ℝ 𝕜 ((gegenbauer lam n).eval x / sqrt (Real.pi * 2 ^ (1 - 2 * lam) *
           Gamma (n + 2 * lam) / (n.factorial * (n + lam) * Gamma lam ^ 2))) := by
-  let a := lam - 1 / 2
-  have ha : -1 < a := by unfold a; linarith
-  let w (x : ℝ) := (1 - x) ^ a * (1 + x) ^ a
-  let c (n : ℕ) := Real.pi * 2 ^ (1 - 2 * lam) * Gamma (n + 2 * lam) /
-    (n.factorial * (n + lam) * Gamma lam ^ 2)
-  have hc : ∀ n, 0 < c n := gegenbauer_normSq_pos hlam h0
-  have hexp : ∃ r : ℝ, 0 < r ∧ Integrable (fun x : ℝ => exp (r * |x|)) (jacobiMeasure a a) :=
-    ⟨1, zero_lt_one, integrable_exp_mul_abs_jacobiMeasure ha ha 1⟩
-  have horth (m n : ℕ) :
-      (∫ x in Set.Ioo (-1 : ℝ) 1, (gegenbauer lam m).eval x * (gegenbauer lam n).eval x * w x) =
-        if m = n then c n else 0 := by
-    rw [← integral_gegenbauer_mul_gegenbauer hlam h0 m n, integral_jacobiMeasure]
-    simp only [smul_eq_mul]
-    exact integral_congr_ae (Filter.Eventually.of_forall fun x => mul_comm _ (w x))
-  rw [jacobiMeasure_def] at hexp ⊢
-  have hmem := memLp_two_bareNormalized (𝕜 := 𝕜) hexp (gegenbauer lam) c
-  have hcomplete := orthogonal_span_range_bareNormalizedLp_eq_bot (gegenbauer lam) w c
-    (degree_gegenbauer_real (by linarith) h0) hc hexp hmem
-  have hw := (ae_pos_jacobiWeight a a).mono fun _ hx => hx.le
-  refine ⟨hilbertBasisOfWeightedMeasure _ w c hw (aemeasurable_jacobiWeight a a)
-    hc horth hmem hcomplete, fun n => ?_⟩
-  rw [coe_hilbertBasisOfWeightedMeasure]
-  exact coeFn_bareNormalizedLp _ _ _ hmem n
+  have ha : -1 < lam - 1 / 2 := by linarith
+  exact exists_hilbertBasis_jacobiMeasure_of_orthogonal ha ha (gegenbauer lam)
+    (degree_gegenbauer_real (by linarith) h0) (gegenbauer_normSq_pos hlam h0)
+    (integral_gegenbauer_mul_gegenbauer hlam h0)
 
 end Polynomial

@@ -37,44 +37,54 @@ namespace Polynomial
 
 variable {α β : ℝ} {𝕜 : Type*} [RCLike 𝕜]
 
-private theorem jacobi_basis_hypotheses (hα : -1 < α) (hβ : -1 < β) :
+private theorem jacobi_basis_hypotheses (hα : -1 < α) (hβ : -1 < β)
+    (p : ℕ → ℝ[X]) {c : ℕ → ℝ} (hdeg : ∀ n, (p n).degree = n) (hc : ∀ n, 0 < c n)
+    (horth : ∀ m n, (∫ x, (p m).eval x * (p n).eval x ∂jacobiMeasure α β) =
+      if m = n then c n else 0) :
     let w (x : ℝ) := (1 - x) ^ α * (1 + x) ^ β
-    let c := jacobiNormSq α β
-    let f (n : ℕ) (x : ℝ) := (jacobi α β n).eval x
+    let f (n : ℕ) (x : ℝ) := (p n).eval x
     let μ : Measure ℝ := volume.restrict (Ioo (-1) 1)
     ∃ hmem : ∀ n, MemLp (fun x => algebraMap ℝ 𝕜 (f n x / sqrt (c n))) 2
         (μ.withDensity (fun x => ENNReal.ofReal (w x))),
-      (∀ n, 0 < c n) ∧
       (∀ m n, (∫ x, f m x * f n x * w x ∂μ) = if m = n then c n else 0) ∧
       (Submodule.span 𝕜 (range (bareNormalizedLp f w c hmem)))ᗮ = ⊥ := by
-  intro w c f μ
+  intro w f μ
   have hexp : ∃ a : ℝ, 0 < a ∧
       Integrable (fun x : ℝ => exp (a * |x|)) (jacobiMeasure α β) :=
     ⟨1, zero_lt_one, integrable_exp_mul_abs_jacobiMeasure hα hβ 1⟩
   rw [jacobiMeasure_def] at hexp
-  have hc : ∀ n, 0 < c n := jacobiNormSq_pos hα hβ
-  have horth (m n : ℕ) :
-      (∫ x, f m x * f n x * w x ∂μ) = if m = n then c n else 0 := by
-    simpa only [f, w, c, μ, integral_jacobiMeasure, smul_eq_mul,
-      mul_comm ((_ - _) ^ α * (_ + _) ^ β)] using
-      integral_jacobi_mul_jacobi_jacobiMeasure hα hβ m n
-  have hmem := memLp_two_bareNormalized (𝕜 := 𝕜) hexp (jacobi α β) c
-  exact ⟨hmem, hc, horth, orthogonal_span_range_bareNormalizedLp_eq_bot (jacobi α β) w c
-    (degree_jacobi_real (by linarith)) hc hexp hmem⟩
+  have hmem := memLp_two_bareNormalized (𝕜 := 𝕜) hexp p c
+  refine ⟨hmem, ?_, orthogonal_span_range_bareNormalizedLp_eq_bot p w c hdeg hc hexp hmem⟩
+  intro m n
+  simpa only [f, w, μ, integral_jacobiMeasure, smul_eq_mul,
+    mul_comm ((_ - _) ^ α * (_ + _) ^ β)] using horth m n
+
+/-- An orthogonal family of real polynomials of degree `n` in index `n`, with positive
+squared norms `c n` for the Jacobi measure, gives a Hilbert basis after normalization. -/
+theorem exists_hilbertBasis_jacobiMeasure_of_orthogonal (hα : -1 < α) (hβ : -1 < β)
+    (p : ℕ → ℝ[X]) {c : ℕ → ℝ} (hdeg : ∀ n, (p n).degree = n) (hc : ∀ n, 0 < c n)
+    (horth : ∀ m n, (∫ x, (p m).eval x * (p n).eval x ∂jacobiMeasure α β) =
+      if m = n then c n else 0) :
+    ∃ b : HilbertBasis ℕ 𝕜 (Lp 𝕜 2 (jacobiMeasure α β)), ∀ n,
+      ⇑(b n) =ᵐ[jacobiMeasure α β] fun x => algebraMap ℝ 𝕜 ((p n).eval x / sqrt (c n)) := by
+  rw [jacobiMeasure_def]
+  obtain ⟨hmem, horth', hcomplete⟩ :=
+    jacobi_basis_hypotheses (𝕜 := 𝕜) hα hβ p hdeg hc horth
+  have hw := (ae_pos_jacobiWeight α β).mono fun _ hx => hx.le
+  have hm := aemeasurable_jacobiWeight α β
+  refine ⟨hilbertBasisOfWeightedMeasure _ _ _ hw hm hc horth' hmem hcomplete, fun n => ?_⟩
+  rw [coe_hilbertBasisOfWeightedMeasure]
+  exact coeFn_bareNormalizedLp _ _ _ hmem n
 
 /-- For `-1 < α` and `-1 < β`, the Jacobi polynomials divided by the square roots of their
 squared norms form a Hilbert basis of `L²` for the Jacobi measure. -/
 theorem exists_hilbertBasis_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) :
     ∃ b : HilbertBasis ℕ 𝕜 (Lp 𝕜 2 (jacobiMeasure α β)), ∀ n,
       ⇑(b n) =ᵐ[jacobiMeasure α β] fun x =>
-        algebraMap ℝ 𝕜 ((jacobi α β n).eval x / sqrt (jacobiNormSq α β n)) := by
-  rw [jacobiMeasure_def]
-  obtain ⟨hmem, hc, horth, hcomplete⟩ := jacobi_basis_hypotheses (𝕜 := 𝕜) hα hβ
-  have hw := (ae_pos_jacobiWeight α β).mono fun _ hx => hx.le
-  have hm := aemeasurable_jacobiWeight α β
-  refine ⟨hilbertBasisOfWeightedMeasure _ _ _ hw hm hc horth hmem hcomplete, fun n => ?_⟩
-  rw [coe_hilbertBasisOfWeightedMeasure]
-  exact coeFn_bareNormalizedLp _ _ _ hmem n
+        algebraMap ℝ 𝕜 ((jacobi α β n).eval x / sqrt (jacobiNormSq α β n)) :=
+  exists_hilbertBasis_jacobiMeasure_of_orthogonal hα hβ (jacobi α β)
+    (degree_jacobi_real (by linarith)) (jacobiNormSq_pos hα hβ)
+    (integral_jacobi_mul_jacobi_jacobiMeasure hα hβ)
 
 /-- For `-1 < α` and `-1 < β`, multiplying each normalized Jacobi polynomial by the square
 root of the Jacobi weight gives a Hilbert basis of `L²((-1, 1))` for Lebesgue measure. -/
@@ -83,7 +93,9 @@ theorem exists_hilbertBasis_jacobiFunction (hα : -1 < α) (hβ : -1 < β) :
       ⇑(b n) =ᵐ[volume.restrict (Ioo (-1 : ℝ) 1)] fun x =>
         algebraMap ℝ 𝕜 ((jacobi α β n).eval x * sqrt ((1 - x) ^ α * (1 + x) ^ β) /
           sqrt (jacobiNormSq α β n)) := by
-  obtain ⟨hmem, hc, horth, hcomplete⟩ := jacobi_basis_hypotheses (𝕜 := 𝕜) hα hβ
+  have hc := jacobiNormSq_pos hα hβ
+  obtain ⟨hmem, horth, hcomplete⟩ := jacobi_basis_hypotheses (𝕜 := 𝕜) hα hβ (jacobi α β)
+    (degree_jacobi_real (by linarith)) hc (integral_jacobi_mul_jacobi_jacobiMeasure hα hβ)
   have hw := ae_pos_jacobiWeight α β
   have hm := aemeasurable_jacobiWeight α β
   exact ⟨hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete,
