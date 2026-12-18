@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic

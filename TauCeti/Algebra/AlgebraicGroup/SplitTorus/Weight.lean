@@ -97,7 +97,7 @@ theorem toMultiplicative_domCongr_weightCharacter {τ : Type*} [Fintype τ] (e :
 /-- The character of an exponent vector is trivial exactly when the exponent vector is zero. -/
 @[simp]
 theorem weightCharacter_eq_one_iff {μ : σ → ℤ} : weightCharacter μ = 1 ↔ μ = 0 := by
-  rw [weightCharacter, ofAdd_eq_one, ← Finsupp.equivFunOnFinite_symm_coe 0, Finsupp.coe_zero,
+  rw [weightCharacter, ofAdd_eq_one, ← Finsupp.equivFunOnFinite_symm_coe 0, FunLike.coe_zero,
     Equiv.apply_eq_iff_eq]
 
 /-- The weight character of the negative of an exponent vector is the inverse character. -/

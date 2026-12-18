@@ -159,8 +159,8 @@ private lemma commute_tmul_one_of_repr_eq_one {ι : Type*} (𝓑 : Basis ι K B)
   have hsupp : ((Algebra.TensorProduct.basis A 𝓑).repr
       ((a ⊗ₜ[K] (1 : B)) * y - y * (a ⊗ₜ[K] (1 : B)))).support ⊆ S.erase i₀ := by
     intro j hj
-    simp only [Finsupp.mem_support_iff, map_sub, Finsupp.sub_apply,
-      Algebra.TensorProduct.tmul_one_mul_eq_smul, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    simp only [Finsupp.mem_support_iff, map_sub, sub_apply,
+      Algebra.TensorProduct.tmul_one_mul_eq_smul, map_smul, smul_apply, smul_eq_mul,
       Algebra.TensorProduct.basis_repr_mul_tmul_one] at hj
     by_cases hjS : j ∈ S
     · exact Finset.mem_erase.mpr ⟨by rintro rfl; simp [hy1] at hj, hjS⟩
@@ -201,7 +201,7 @@ instance tensorProduct [Algebra.IsCentral K A] [IsSimpleRing A] [IsSimpleRing B]
     (fun j hj => Finsupp.notMem_support_iff.mp hj) (Finsupp.mem_support_iff.mp hi₀)
   have hy0 : y ≠ 0 := by
     rintro rfl
-    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply] at hy1
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply] at hy1
     exact zero_ne_one hy1
   -- Every coordinate of `y` commutes with `A`, so `y = 1 ⊗ₜ b`.
   have hcomm := commute_tmul_one_of_repr_eq_one 𝓑 hi₀ hyI hyS hy1

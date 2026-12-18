@@ -123,7 +123,7 @@ theorem HasEulerPowerSeries.add {P Q : PowerSeries (LaurentPolynomial R)}
     simp [hP.coeff_eq_zero_of_neg n ha, hQ.coeff_eq_zero_of_neg n ha]
   finite_support a :=
     ((hP.finite_support a).union (hQ.finite_support a)).subset fun n hn ↦ by
-      simp only [Set.mem_ofPred_eq, map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hn
+      simp only [Set.mem_ofPred_eq, map_add, AddMonoidAlgebra.coeff_add, add_apply] at hn
       by_contra hmem
       simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hmem
       exact hn (by simp [hmem.1, hmem.2])

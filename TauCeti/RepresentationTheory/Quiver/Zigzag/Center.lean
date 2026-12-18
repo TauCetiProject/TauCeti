@@ -409,14 +409,14 @@ theorem linearIndependent_zigzagCenterFun [Nonempty V] (hns : ∀ i : V, ∃ j, 
     rw [one_eq_sum_zigzagMk_vertexIdempotent k G]
     exact Finset.sum_congr rfl fun i _ => by rw [hB, zigzagBasisFun_inl]
   have h1l : B.repr 1 (Sum.inl i₀) = 1 := by
-    rw [hone, map_sum, Finset.sum_apply', Finset.sum_eq_single i₀]
+    rw [hone, map_sum, sum_apply, Finset.sum_eq_single i₀]
     · rw [Module.Basis.repr_self, Finsupp.single_eq_same]
     · intro i _ hi
       rw [Module.Basis.repr_self, Finsupp.single_eq_of_ne (by simpa using hi.symm)]
     · intro hi
       exact absurd (Finset.mem_univ i₀) hi
   have h1r : ∀ j : V, B.repr 1 (Sum.inr (Sum.inr j)) = 0 := fun j => by
-    rw [hone, map_sum, Finset.sum_apply']
+    rw [hone, map_sum, sum_apply]
     exact Finset.sum_eq_zero fun i _ => by
       rw [Module.Basis.repr_self, Finsupp.single_eq_of_ne (by simp)]
   have hvol_eq (i : V) : zigzagVolume k G i = B (Sum.inr (Sum.inr i)) := by
@@ -424,6 +424,7 @@ theorem linearIndependent_zigzagCenterFun [Nonempty V] (hns : ∀ i : V, ∃ j, 
   have hvol : ∀ (i : V) (b : ZigzagBasisIndex G), B.repr (zigzagVolume k G i) b
       = if (Sum.inr (Sum.inr i) : ZigzagBasisIndex G) = b then (1 : k) else 0 := fun i b => by
     rw [hvol_eq, Module.Basis.repr_self, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   refine LinearIndependent.of_comp (LinearMap.pi fun o : Option V =>
     B.coord (Option.elim o (Sum.inl i₀) fun i => Sum.inr (Sum.inr i))) ?_
   have hfun : ⇑(LinearMap.pi fun o : Option V =>

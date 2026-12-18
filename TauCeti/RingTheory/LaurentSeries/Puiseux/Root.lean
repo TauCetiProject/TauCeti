@@ -27,15 +27,13 @@ This file develops the purely algebraic theory of `d`-th roots in the Puiseux fi
   characteristic-`p` coefficient formula (`coeff_pow_charP`) and the tame case `(p : K) ≠ 0`, which
   uses Hensel's lemma and descent of roots of unity (`TauCeti.rootsOfUnityMulEquiv`).
 * **Rootability of the unit group**: `(puiseuxField K)ˣ` is `ℕ`-rootable if and only if `Kˣ` is
-  `ℕ`-rootable (`nonempty_rootableBy_units_nat_iff`), with `instRootableByUnitsNat` registered when
-  `[RootableBy Kˣ ℕ]`.
-
-## Main definitions
-
-* `TauCeti.puiseuxField.instRootableByUnitsNat`: `(puiseuxField K)ˣ` is `ℕ`-rootable whenever `Kˣ`
-  is `ℕ`-rootable.
+  `ℕ`-rootable (`isRootableBy_units_nat_iff`), with `instIsRootableByUnitsNat` registered when
+  `[IsRootableBy Kˣ ℕ]`.
 
 ## Main results
+
+* `TauCeti.puiseuxField.instIsRootableByUnitsNat`: `(puiseuxField K)ˣ` is `ℕ`-rootable whenever
+  `Kˣ` is `ℕ`-rootable.
 
 * `TauCeti.puiseuxField.coeff_pow_charP`: in characteristic `p`,
   `(y ^ p).coeff (p * q) = (y.coeff q) ^ p`.
@@ -46,10 +44,10 @@ This file develops the purely algebraic theory of `d`-th roots in the Puiseux fi
 * `TauCeti.puiseuxField.mem_range_levelEmbedding_of_pow_mem_range`,
   `TauCeti.puiseuxField.mem_range_levelEmbedding_of_pow_eq_algebraMap`: if `y ^ d` lies in level
   `m` (or `K⸨X⸩`), then `y` lies in level `m * d` (or level `d`).
-* `TauCeti.puiseuxField.exists_pow_eq`: over a field `K` with `[RootableBy Kˣ ℕ]`, every Puiseux
+* `TauCeti.puiseuxField.exists_pow_eq`: over a field `K` with `[IsRootableBy Kˣ ℕ]`, every Puiseux
   series has a `d`-th root in `puiseuxField K`.
-* `TauCeti.puiseuxField.nonempty_rootableBy_units_nat_iff`: `(puiseuxField K)ˣ` is `ℕ`-rootable if
-  and only if `Kˣ` is `ℕ`-rootable.
+* `TauCeti.puiseuxField.isRootableBy_units_nat_iff`: `(puiseuxField K)ˣ` is `ℕ`-rootable if and
+  only if `Kˣ` is `ℕ`-rootable.
 -/
 
 public section
@@ -229,7 +227,7 @@ theorem mem_range_levelEmbedding_of_pow_eq_algebraMap {d : ℕ+} {y : puiseuxFie
 
 /-- Over a field `K` with `ℕ`-rootable unit group, every Puiseux series has a `d`-th root in
 `puiseuxField K`, in arbitrary characteristic. -/
-theorem exists_pow_eq [RootableBy Kˣ ℕ] (d : ℕ+) (x : puiseuxField K) :
+theorem exists_pow_eq [IsRootableBy Kˣ ℕ] (d : ℕ+) (x : puiseuxField K) :
     ∃ y : puiseuxField K, y ^ (d : ℕ) = x := by
   obtain ⟨n, hn⟩ := exists_mem_range_levelEmbedding x
   obtain ⟨f, rfl⟩ := (AlgHom.mem_range _).mp hn
@@ -237,9 +235,9 @@ theorem exists_pow_eq [RootableBy Kˣ ℕ] (d : ℕ+) (x : puiseuxField K) :
   exact ⟨levelEmbedding K (n * d) g, by rw [← map_pow, hg, levelEmbedding_expand]⟩
 
 /-- When `Kˣ` is `ℕ`-rootable, the unit group `(puiseuxField K)ˣ` is `ℕ`-rootable. -/
-noncomputable instance instRootableByUnitsNat [RootableBy Kˣ ℕ] :
-    RootableBy (puiseuxField K)ˣ ℕ :=
-  rootableByOfPowLeftSurj _ _ fun {n} hn u ↦ by
+instance instIsRootableByUnitsNat [IsRootableBy Kˣ ℕ] :
+    IsRootableBy (puiseuxField K)ˣ ℕ :=
+  (isRootableBy_iff_pow_surjective _ _).2 fun {n} hn u ↦ by
     let d : ℕ+ := ⟨n, Nat.pos_of_ne_zero hn⟩
     obtain ⟨y, hy⟩ := exists_pow_eq d u.val
     have hy' : y ^ n = u.val := hy
@@ -247,12 +245,12 @@ noncomputable instance instRootableByUnitsNat [RootableBy Kˣ ℕ] :
     exact ⟨Units.mk0 y hy0, Units.ext hy'⟩
 
 /-- The unit group `(puiseuxField K)ˣ` is `ℕ`-rootable if and only if `Kˣ` is `ℕ`-rootable. -/
-theorem nonempty_rootableBy_units_nat_iff :
-    Nonempty (RootableBy (puiseuxField K)ˣ ℕ) ↔ Nonempty (RootableBy Kˣ ℕ) := by
-  refine ⟨fun ⟨_⟩ ↦ ⟨rootableByOfPowLeftSurj _ _ fun {n} hn u ↦ ?_⟩,
-    fun ⟨_⟩ ↦ ⟨inferInstance⟩⟩
+theorem isRootableBy_units_nat_iff :
+    IsRootableBy (puiseuxField K)ˣ ℕ ↔ IsRootableBy Kˣ ℕ := by
+  refine ⟨fun _ ↦ (isRootableBy_iff_pow_surjective _ _).2 fun {n} hn u ↦ ?_,
+    fun _ ↦ inferInstance⟩
   let u' : (puiseuxField K)ˣ := Units.map (algebraMap K (puiseuxField K)).toMonoidHom u
-  obtain ⟨y, hy⟩ := RootableBy.surjective_pow (puiseuxField K)ˣ ℕ hn u'
+  obtain ⟨y, hy⟩ := IsRootableBy.surjective_pow (puiseuxField K)ˣ ℕ hn u'
   have hy_val : (y : puiseuxField K) ^ n = algebraMap K (puiseuxField K) u := by
     simpa [u'] using congrArg Units.val hy
   have hy_int : IsIntegral K (y : puiseuxField K) :=

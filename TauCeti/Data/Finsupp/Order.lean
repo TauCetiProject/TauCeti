@@ -60,7 +60,7 @@ theorem sum_single_le_iff_of_injective {ι σ M : Type*} [Fintype ι] [AddCommMo
     (∑ i, single (e i) (a i)) ≤ l ↔ ∀ i, a i ≤ l (e i) := by
   classical
   have hAt (i : ι) : (∑ j, single (e j) (a j)) (e i) = a i := by
-    rw [Finset.sum_apply', Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+    rw [sum_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
     · exact single_eq_same
     · exact fun j _ hji ↦ single_eq_of_ne (fun h ↦ hji (he h.symm))
   constructor
@@ -70,7 +70,7 @@ theorem sum_single_le_iff_of_injective {ι σ M : Type*} [Fintype ι] [AddCommMo
     by_cases hx : x ∈ Set.range e
     · obtain ⟨i, rfl⟩ := hx
       simpa only [hAt] using h i
-    · rw [Finset.sum_apply', Finset.sum_eq_zero]
+    · rw [sum_apply, Finset.sum_eq_zero]
       · exact hl x
       · exact fun i _ ↦ single_eq_of_ne (fun h ↦ hx ⟨i, h.symm⟩)
 
@@ -93,7 +93,7 @@ nonnegativity. -/
 @[simp]
 theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ κ) {f : ι →₀ M} :
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
-  simp only [le_def, coe_zero, Pi.zero_apply, equivMapDomain_apply]
+  simp only [le_def, FunLike.coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
@@ -128,7 +128,7 @@ theorem sum_add_index_le {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [P
     Finsupp.sum_of_support_subset g Finset.subset_union_right _ fun a _ ↦ h_zero a,
     ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun a _ ↦ ?_
-  rw [Finsupp.add_apply]
+  rw [add_apply]
   exact h_add a (f a) (g a)
 
 /-- Subadditivity of `Finsupp.sum` under a finite sum `∑ j ∈ s, f j` for an index-dependent map

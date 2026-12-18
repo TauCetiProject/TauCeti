@@ -210,7 +210,7 @@ theorem gradedIdempotentCoordinate_eq_mul_gradedSimpleClassBasisOfNeZero_repr
   split_ifs with hji
   · subst hji
     exact (mul_one _).symm
-  · exact (hne (Ne.symm hji)).trans (mul_zero _).symm
+  · exact (hne hji).trans (mul_zero _).symm
 
 include he he₀ hne hself hS in
 /-- Over a finite-dimensional graded algebra, an exhaustive simple family cut out by degree-zero

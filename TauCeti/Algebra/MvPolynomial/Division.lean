@@ -96,8 +96,8 @@ theorem prod_X_dvd_iff {t : Finset σ} {p : MvPolynomial σ R} :
     simp only [monomial_sum_one, X]
   rw [hprod, monomial_one_dvd_iff]
   intro d hd l
-  rw [Finsupp.finsetSum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
+  rw [sum_apply]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hl
   · exact Nat.one_le_iff_ne_zero.2 (X_dvd_iff.1 (h l hl) d hd)
   · exact Nat.zero_le _
@@ -133,7 +133,7 @@ theorem exists_eq_monomial_mul_and_forall_not_X_dvd {p : MvPolynomial σ R} (hp 
         exact mem_support_iff.mp hs
       have hne : (s - k) i ≠ 0 := X_dvd_iff.mp hXi (s - k) hts
       intro j
-      simp only [Finsupp.add_apply]
+      simp only [add_apply]
       by_cases hij : i = j
       · subst hij
         simp only [Finsupp.single_eq_same]
@@ -141,7 +141,7 @@ theorem exists_eq_monomial_mul_and_forall_not_X_dvd {p : MvPolynomial σ R} (hp 
         omega
       · simpa [Finsupp.single_apply, hij] using hks j
     have hi := hle i
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hi
+    simp only [add_apply, Finsupp.single_eq_same] at hi
     omega
 
 /-- **A power of a variable divides a polynomial times a power of another variable iff it divides
