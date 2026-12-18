@@ -176,8 +176,12 @@ def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
       map_target' := ?_
       left_inv' := ?_
       right_inv' := ?_
-      open_source := (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ j).open_source
-      open_target := (φ j).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ i).open_source
+      open_source := by
+        simpa only [(φ i).toOpenPartialHomeomorph_source, (φ i).toFun'_toOpenPartialHomeomorph]
+          using (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ j).open_source
+      open_target := by
+        simpa only [(φ j).toOpenPartialHomeomorph_source, (φ j).toFun'_toOpenPartialHomeomorph]
+          using (φ j).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ i).open_source
       contMDiffOn_toFun := hf.2
       contMDiffOn_invFun := hg.2 }
   · rintro _ ⟨x, hx, rfl⟩
@@ -239,7 +243,7 @@ theorem transition_comp_eventuallyEq {i j l : α} {x : M}
     h.transition j l ∘ h.transition i j =ᶠ[𝓝 (φ i x).2] h.transition i l := by
   have hopen := (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter
     ((φ j).open_source.inter (φ l).open_source)
-  rw [PartialDiffeomorph.toOpenPartialHomeomorph_source] at hopen
+  rw [(φ i).toOpenPartialHomeomorph_source, (φ i).toFun'_toOpenPartialHomeomorph] at hopen
   filter_upwards [hopen.mem_nhds (x := (φ i x).2) ⟨x, ⟨hi, hj, hl⟩, rfl⟩]
   rintro _ ⟨y, ⟨hyi, hyj, hyl⟩, rfl⟩
   simp [hyi, hyj, hyl]
