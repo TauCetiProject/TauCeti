@@ -94,4 +94,27 @@ theorem mapOfLE_comp {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U
     simp only [Submonoid.coe_inclusion])
   rw [hs]
 
+@[simp]
+theorem mapOfLE_mapOfLE {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U)
+    (x : OreLocalization S M) :
+    mapOfLE hTU (mapOfLE hST x) = mapOfLE (hST.trans hTU) x :=
+  DFunLike.congr_fun (mapOfLE_comp hST hTU) x
+
+@[simp]
+theorem mapOfLE_comp_numeratorHom (hST : S ≤ T) :
+    (mapOfLE hST).comp numeratorHom = numeratorHom := by
+  ext r
+  exact universalMulHom_commutes _ _ _
+
+/-- Restricting a universal lift along an inclusion restricts its denominator map. -/
+theorem universalMulHom_comp_mapOfLE (hST : S ≤ T) (f : M →* N) (fT : T →* Nˣ)
+    (hfT : ∀ t : T, f t = fT t) :
+    (universalMulHom f fT hfT).comp (mapOfLE hST) =
+      universalMulHom f (fT.comp (Submonoid.inclusion hST))
+        (fun s ↦ hfT ⟨s.val, hST s.property⟩) := by
+  apply universalMulHom_unique
+  intro r
+  rw [← MonoidHom.comp_apply, MonoidHom.comp_assoc, mapOfLE_comp_numeratorHom]
+  exact universalMulHom_commutes _ _ _
+
 end OreLocalization
