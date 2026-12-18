@@ -742,6 +742,44 @@ theorem
   gcongr
   exact le_self_add
 
+/-- **Dividing the coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ` on
+`closure Ω` and entries `α`-Hölder with constant `L λ` and bounded by `M λ` there, and `b` and `c`
+are `α`-Hölder with constant `B λ` and bounded by `B λ` on `Ω`, then `λ⁻¹ • a`, `λ⁻¹ • b` and
+`λ⁻¹ • c` satisfy the same bounds with `λ = 1`. -/
+theorem inv_smul_coefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio : ℝ}
+    {L M B lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c : E → ℝ}
+    (hlam : 0 < lam)
+    (hEll : ∀ z ∈ closure Ω, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
+    (hEll' : ∀ z ∈ closure Ω, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2)
+    (hL : ∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) (closure Ω))
+    (hM : ∀ z ∈ closure Ω, ∀ i j, |a z i j| ≤ M * lam)
+    (hHb : HolderOnWith (B * lam) α b Ω) (hb : ∀ z ∈ Ω, ‖b z‖ ≤ B * lam)
+    (hHc : HolderOnWith (B * lam) α c Ω) (hc : ∀ z ∈ Ω, |c z| ≤ B * lam) :
+    (∀ z ∈ closure Ω, ∀ ξ : E, 1 * ‖ξ‖ ^ 2 ≤ (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ) ∧
+      (∀ z ∈ closure Ω, ∀ ξ : E, (((lam : ℝ)⁻¹ • a) z).toQuadraticForm' ξ ≤ ratio * ‖ξ‖ ^ 2) ∧
+      (∀ i j, HolderOnWith L α (fun z => ((lam : ℝ)⁻¹ • a) z i j) (closure Ω)) ∧
+      (∀ z ∈ closure Ω, ∀ i j, |((lam : ℝ)⁻¹ • a) z i j| ≤ M) ∧
+      HolderOnWith B α ((lam : ℝ)⁻¹ • b) Ω ∧ (∀ z ∈ Ω, ‖((lam : ℝ)⁻¹ • b) z‖ ≤ B) ∧
+      HolderOnWith B α ((lam : ℝ)⁻¹ • c) Ω ∧ ∀ z ∈ Ω, |((lam : ℝ)⁻¹ • c) z| ≤ B := by
+  have hlamR : (0 : ℝ) < lam := hlam
+  have ht : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
+  have hcancel : ∀ P : ℝ≥0, P * lam * ‖(lam : ℝ)⁻¹‖₊ = P := fun P => by
+    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
+  refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
+    (hcancel L).le, fun z hz i j => ?_, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
+    (hHc.smul _).mono_const (hcancel B).le, fun z hz => ?_⟩
+  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
+      one_mul]
+    exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)
+  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
+    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring))
+  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
+    exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j)
+  · simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
+    exact (inv_mul_le_iff₀' hlamR).2 (hb z hz)
+  · simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
+    exact (inv_mul_le_iff₀' hlamR).2 (hc z hz)
+
 /-- **The global Schauder estimate for a nonpositive potential, normalized by the ellipticity
 constant.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded set with `C^{2,α}` boundary
 (`Set.HasC2HolderBoundary`). Let `ratio`, `L`, `M` and `B` be given. Then there is a constant `C`,
@@ -791,38 +829,18 @@ exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closure_of_add_fderiv_add_mul_
       hα1 hΩ hbdry ratio L M B one_pos
   refine ⟨C, fun {a b c lam} hlam hEll hEll' hL hM hHb hb hHc hc hc0 {U u K F V} hU hΩU hu hu0 hV
     hK hF => ?_⟩
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ :=
+    inv_smul_coefficients_of_le_mul hlam hEll hEll' hL hM hHb hb hHc hc
   -- Divide the coefficients by `λ`, that is, multiply them by `t = λ⁻¹`.
   have hlamR : (0 : ℝ) < lam := hlam
   set t : ℝ := (lam : ℝ)⁻¹ with ht_def
   have ht : 0 < t := inv_pos.2 hlamR
   have htnorm : ‖t‖₊ = lam⁻¹ := by rw [ht_def, ← NNReal.coe_inv, NNReal.nnNorm_eq]
-  have hcancel : ∀ P : ℝ≥0, P * lam * ‖t‖₊ = P := fun P => by
-    rw [htnorm, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
   have hdiv : ∀ P : ℝ≥0, ((P * ‖t‖₊ : ℝ≥0) : ℝ) = P / lam := fun P => by
     rw [NNReal.coe_mul, htnorm, NNReal.coe_inv, div_eq_mul_inv]
   have hK₁ := hK.smul t
   rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK₁
-  obtain ⟨h0, h2, h1, h2'⟩ := hC (a := t • a) (b := t • b) (c := t • c) (K := K * ‖t‖₊)
-    (F := F * ‖t‖₊)
-    (fun z hz ξ => by
-      simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
-        one_mul]
-      exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ))
-    (fun z hz ξ => by
-      simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
-      exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring)))
-    (fun i j => ((hL i j).smul t).mono_const (hcancel L).le)
-    (fun z hz i j => by
-      simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-      exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j))
-    ((hHb.smul t).mono_const (hcancel B).le)
-    (fun z hz => by
-      simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
-      exact (inv_mul_le_iff₀' hlamR).2 (hb z hz))
-    ((hHc.smul t).mono_const (hcancel B).le)
-    (fun z hz => by
-      simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-      exact (inv_mul_le_iff₀' hlamR).2 (hc z hz))
+  obtain ⟨h0, h2, h1, h2'⟩ := hC (K := K * ‖t‖₊) (F := F * ‖t‖₊) e1 e2 e3 e4 e5 e6 e7 e8
     (fun z hz => mul_nonpos_of_nonneg_of_nonpos ht.le (hc0 z hz)) hU hΩU hu hu0 hV hK₁
     (fun z hz => by
       rw [congrFun (sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients t a b c u) z]
