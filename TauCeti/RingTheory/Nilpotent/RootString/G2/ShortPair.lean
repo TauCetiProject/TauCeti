@@ -201,26 +201,15 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
   case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
   by_cases hy : IsNilpotent y
   case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
-  obtain ⟨_, hzw, hzs, _⟩ := Associative.commute_of_g2_short_pair hxy hxz hzy hxw hxs hys
-    (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
-  obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide) hxz hxw hzw hx
-  have hyz : y * z = z * y + 3 • (-s) := by rw [hzy, smul_neg, add_neg_cancel_right]
-  obtain ⟨ks, hks⟩ : IsNilpotent s := by
-    simpa only [neg_neg] using (Associative.isNilpotent_of_commutator_eq_nsmul
-      (by decide) hyz hys.neg_right hzs.neg_right hy).neg
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
-  let kz := ks * (kx + 1)
-  have hkz : z ^ kz = 0 := by
-    have h : 2 • z * y = y * (2 • z) + 2 • (3 • s) := by
-      rw [smul_mul_assoc, hzy, smul_add, mul_smul_comm]
-    have hs : (2 • (3 • s)) ^ ks = 0 := by rw [smul_pow, smul_pow, hks, smul_zero, smul_zero]
-    have hz := Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq hxy h
-      ((hxs.smul_right 3).smul_right 2) ((hys.smul_right 3).smul_right 2) hkx hs
+  obtain ⟨hkz, hkw, hks⟩ :=
+    Associative.pow_eq_zero_of_g2_short_pair hxy hxz hzy hxw hxs hys hkx hky
+      (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
       (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
-    rw [smul_pow] at hz
-    exact (nsmul_eq_zero_iff_right (pow_ne_zero _ (by decide))).mp hz
-  let N := kx + ky + kz + 2 * kw + 2 * ks
+      (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
+  let kz := ky * (kx + 1)
+  let N := kx + ky + kz + 2 * kx + 2 * ky
   rw [baseChangeExp_of_pow_eq_zero x M hMx (k := N) (pow_eq_zero_of_le (by omega) hkx),
     baseChangeExp_of_pow_eq_zero y M hMy (k := N) (pow_eq_zero_of_le (by omega) hky),
     baseChangeExp_of_pow_eq_zero z M hMz (k := N) (pow_eq_zero_of_le (by omega) hkz),
@@ -240,7 +229,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
     exact h
   · intro a b c d q h
     -- If every exponent is below its nilpotency bound, both weights are below `N`.
-    have hv : ky ≤ a ∨ kz ≤ b ∨ kw ≤ c ∨ ks ≤ d ∨ kx ≤ q := by omega
+    have hv : ky ≤ a ∨ kz ≤ b ∨ kx ≤ c ∨ ky ≤ d ∨ kx ≤ q := by omega
     rcases hv with ha | hb | hc | hd | hq
     · simp [baseChange_integralDividedPower_eq_zero_of_le y M (hMy a) hky ha]
     · simp [baseChange_integralDividedPower_eq_zero_of_le z M (hMz b) hkz hb]

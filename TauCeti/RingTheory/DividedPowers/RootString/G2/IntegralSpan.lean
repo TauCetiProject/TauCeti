@@ -207,7 +207,7 @@ theorem toAddSubgroup_closure_positiveGenerators {x y z w v s : A}
     rintro _ ((((⟨k, rfl⟩ | ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩) m
     · exact dividedPower_mul_mem_extensionSpan_of_commute T hxs (hd s (by tauto)) m k
     · rw [dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
-        hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs]
+        hxy hxz hxw hwz hxv hyz]
       apply sum_mem
       intro p _
       exact mul_dividedPower_mem_extensionSpan T x

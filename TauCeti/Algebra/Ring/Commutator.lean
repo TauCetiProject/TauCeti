@@ -60,6 +60,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   commutator is a nonzero natural multiple of the element.
 * `TauCeti.Associative.iterate_commutator_pow_mul`: the factorial term and next vanishing
   iterate of a repeated right commutator.
+* `TauCeti.Associative.pow_eq_zero_of_commutator_eq`: the same power kills the first argument
+  and the commutator when the second argument commutes with the commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
   when the second commutator is central and nilpotent.
 * `Commute.of_commutator_eq_smul`: commutation after cancelling a regular scalar.
@@ -373,6 +375,16 @@ theorem pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
   have h := (iterate_commutator_pow_mul hxy hzy hxs hys hyb hs k).1
   apply hreg
   simpa only [hk, iterate_map_zero, smul_zero] using h.symm
+
+/-- If `[x,y] = z` commutes with `y`, then any power killing `x` also kills `z`
+provided its factorial acts injectively. No commutation of `x` with `z` is required. -/
+theorem pow_eq_zero_of_commutator_eq (hxy : x * y = y * x + z)
+    (hyz : Commute y z) {k : ℕ} (hk : x ^ k = 0) (hreg : IsSMulRegular A k.factorial) :
+    z ^ k = 0 := by
+  have hzy : z * y = y * z + 0 := by rw [add_zero, hyz.eq]
+  simpa only [mul_one] using pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
+    hxy hzy (Commute.zero_right _) (Commute.zero_right _) (Commute.one_right _)
+    (zero_mul _) (by rw [hk, zero_mul]) hreg
 
 /-- If `[x,y] = z` and `[z,y] = s` with `s` commuting with `x` and `y`, nilpotency bounds
 `k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z` if `k!` acts injectively. -/

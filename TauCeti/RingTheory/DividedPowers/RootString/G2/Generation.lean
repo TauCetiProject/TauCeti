@@ -82,8 +82,7 @@ variable {A : Type*} [Ring A] [Algebra ℚ A] {x y z w v s : A}
 private theorem g2_term_mem (S : Subring A)
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hx : ∀ k, dividedPower k x ∈ S) (hy : ∀ k, dividedPower k y ∈ S)
     (m n : ℕ) (p : ℕ × ℕ × ℕ × ℕ) (hp : p ∈ chainG2Index m n)
     (hz : ∀ k, 2 * k < m + n → dividedPower k z ∈ S)
@@ -103,7 +102,7 @@ private theorem g2_term_mem (S : Subring A)
       dividedPower (m - q.1 - 2 * q.2.1 - 3 * q.2.2.1 - 3 * q.2.2.2) x
   have hsum : ∑ q ∈ chainG2Index m n, f q ∈ S := by
     rw [← dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
-      hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs]
+      hxy hxz hxw hwz hxv hyz]
     exact S.mul_mem (hx m) (hy n)
   have hrest : ∑ q ∈ (chainG2Index m n).erase p, f q ∈ S := by
     apply sum_mem
@@ -121,8 +120,7 @@ coefficient-one normalization of the G₂ straightening formula. -/
 theorem g2_dividedPower_mem_of_forall_dividedPower_mem (S : Subring A)
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hx : ∀ k, dividedPower k x ∈ S) (hy : ∀ k, dividedPower k y ∈ S) (k : ℕ) :
     dividedPower k z ∈ S ∧ dividedPower k w ∈ S ∧
       dividedPower k v ∈ S ∧ dividedPower k s ∈ S := by
@@ -140,7 +138,7 @@ theorem g2_dividedPower_mem_of_forall_dividedPower_mem (S : Subring A)
           (hlt : ∀ q ∈ chainG2Index m n, q ≠ p →
             2 * q.1 < m + n ∧ 3 * q.2.1 < m + n ∧
               4 * q.2.2.1 < m + n ∧ 5 * q.2.2.2 < m + n) :=
-        g2_term_mem S hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs hx hy m n p hp
+        g2_term_mem S hxy hxz hxw hwz hxv hyz hx hy m n p hp
           (fun j hj => (ih (2 * j) (hmn ▸ hj)).1 j rfl)
           (fun j hj => (ih (3 * j) (hmn ▸ hj)).2.1 j rfl)
           (fun j hj => (ih (4 * j) (hmn ▸ hj)).2.2.1 j rfl)
@@ -182,8 +180,7 @@ root vectors; adjoining the four nonsimple divided-power families does not enlar
 theorem closure_rootDividedPowers_eq_closure_simpleRootDividedPowers
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s) :
+    (hxv : Commute x v) (hyz : Commute y z) :
     closure (G2.rootDividedPowers x y z w v s) =
       closure (G2.simpleRootDividedPowers x y) := by
   let S := closure (G2.simpleRootDividedPowers x y)
@@ -192,7 +189,7 @@ theorem closure_rootDividedPowers_eq_closure_simpleRootDividedPowers
   have hy k : dividedPower k y ∈ S :=
     subset_closure (G2.mem_simpleRootDividedPowers_iff.mpr (Or.inr ⟨k, rfl⟩))
   have h := S.g2_dividedPower_mem_of_forall_dividedPower_mem
-    hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs hx hy
+    hxy hxz hxw hwz hxv hyz hx hy
   apply le_antisymm
   · apply closure_le.mpr
     intro a ha

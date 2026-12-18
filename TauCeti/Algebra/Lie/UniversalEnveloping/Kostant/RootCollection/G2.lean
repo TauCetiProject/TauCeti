@@ -59,17 +59,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 local notation "e" => (fun i : ι ↦ _root_.UniversalEnvelopingAlgebra.ι ℚ
   ((1 : ℚ) ⊗ₜ[ℤ] root c i))
 
-private theorem commute_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
-    (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root α + P.root δ)
-    (hζ : P.root ζ = P.root δ + P.root γ) :
-    Commute (e α) (e ε) ∧ Commute (e α) (e ζ) ∧ Commute (e β) (e γ) ∧ Commute (e δ) (e ε) ∧
-      Commute (e γ) (e ζ) ∧ Commute (e δ) (e ζ) ∧ Commute (e ε) (e ζ) := by
-  have hcomm {i j : ι} := commute_ι_root_ι_root c (α := i) (β := j)
-  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
-    root_add_root_notMem_range_root_and_ne_zero_of_triple_chain hγ hδ hε hζ
-  exact ⟨hcomm h₁.1 h₁.2, hcomm h₂.1 h₂.2, hcomm h₃.1 h₃.2, hcomm h₄.1 h₄.2, hcomm h₅.1 h₅.2,
-    hcomm h₆.1 h₆.2, hcomm h₇.1 h₇.2⟩
-
 private theorem commute_ι_root_of_g2_short_pair (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root γ + P.root β) :
     Commute (e α) (e δ) ∧ Commute (e α) (e ε) ∧ Commute (e β) (e ε) := by
@@ -78,15 +67,19 @@ private theorem commute_ι_root_of_g2_short_pair (hγ : P.root γ = P.root α + 
     root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hγ hδ hε
   exact ⟨hcomm hαδ.1 hαδ.2, hcomm hαε.1 hαε.2, hcomm hβε.1 hβε.2⟩
 
-private theorem ι_root_mul_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
+private theorem ι_root_relations_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root α + P.root δ)
     (hζ : P.root ζ = P.root δ + P.root γ) :
     (e α * e γ = e γ * e α + 2 • ((c.structConst α γ).sign • e δ)) ∧
       (e α * e δ = e δ * e α + 3 • ((c.structConst α δ).sign • e ε)) ∧
-      (e δ * e γ = e γ * e δ + 3 • ((c.structConst δ γ).sign • e ζ)) := by
+      (e δ * e γ = e γ * e δ + 3 • ((c.structConst δ γ).sign • e ζ)) ∧
+      Commute (e α) (e ε) ∧ Commute (e β) (e γ) := by
   obtain ⟨_, h₂, h₃, h₄⟩ := natAbs_of_triple_chain c.natAbs_structConst hγ hδ hε
+  obtain ⟨hαε, _, hβγ, _⟩ :=
+    root_add_root_notMem_range_root_and_ne_zero_of_triple_chain hγ hδ hε hζ
   exact ⟨ι_root_mul_ι_root_of_natAbs_eq c hδ h₂, ι_root_mul_ι_root_of_natAbs_eq c hε h₃,
-    ι_root_mul_ι_root_of_natAbs_eq c hζ h₄⟩
+    ι_root_mul_ι_root_of_natAbs_eq c hζ h₄, commute_ι_root_ι_root c hαε.1 hαε.2,
+    commute_ι_root_ι_root c hβγ.1 hβγ.2⟩
 
 /-- Collection along the triple string `β, α + β, 2α + β, 3α + β`. The correction factors are at
 `α + β`, `2α + β`, `3α + β` and `3α + 2β`, and the coefficient at `3α + 2β` uses the sign of the
@@ -106,10 +99,9 @@ theorem dividedPower_root_mul_dividedPower_root_of_triple_chain
             dividedPower p.1 (e γ) * dividedPower p.2.1 (e δ) *
             dividedPower p.2.2.1 (e ε) * dividedPower p.2.2.2 (e ζ) *
             dividedPower (m - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2) (e α)) := by
-  obtain ⟨h₂, h₃, h₄⟩ := ι_root_mul_ι_root_of_triple_chain c hγ hδ hε hζ
-  obtain ⟨h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := commute_ι_root_of_triple_chain c hγ hδ hε hζ
+  obtain ⟨h₂, h₃, h₄, hαε, hβγ⟩ := ι_root_relations_of_triple_chain c hγ hδ hε hζ
   exact dividedPower_mul_dividedPower_of_g2_zsmul _ _ _ _
-    (ι_root_mul_ι_root_of_root_eq_add c hγ) h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ h₁₀ h₁₁ m n
+    (ι_root_mul_ι_root_of_root_eq_add c hγ) h₂ h₃ h₄ hαε hβγ m n
 
 /-- Isolate the swapped leading product in triple-string collection.
 The corrections' degree decrease is given by `TauCeti.Associative.chainG2Index_degree_lt`. -/
@@ -153,8 +145,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_reverse_triple_chain
             dividedPower p.2.2.2 (e ζ) * dividedPower p.2.2.1 (e ε) *
             dividedPower p.2.1 (e δ) * dividedPower p.1 (e γ) *
             dividedPower (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) (e β)) := by
-  obtain ⟨h₂, h₃, h₄⟩ := ι_root_mul_ι_root_of_triple_chain c hγ hδ hε hζ
-  obtain ⟨h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁⟩ := commute_ι_root_of_triple_chain c hγ hδ hε hζ
+  obtain ⟨h₂, h₃, h₄, hαε, hβγ⟩ := ι_root_relations_of_triple_chain c hγ hδ hε hζ
   -- The four relations in the opposite ring, in the shape `x * y = y * x + n • (a • z)` of
   -- `dividedPower_mul_dividedPower_of_g2_zsmul`, with each negation in the integer coefficient.
   have h₁' : MulOpposite.op (e α) * MulOpposite.op (e β) =
@@ -180,7 +171,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_reverse_triple_chain
   have h := dividedPower_mul_dividedPower_of_g2_zsmul
     (-c.structConst α β) (-(c.structConst α γ).sign)
     (-(c.structConst α δ).sign) (-(c.structConst δ γ).sign)
-    h₁' h₂' h₃' h₄' h₅.op h₆.op h₇.op h₈.op h₉.op h₁₀.op h₁₁.op m n
+    h₁' h₂' h₃' h₄' hαε.op hβγ.op m n
   -- Opposite multiplication reverses every factor; its powers and scalar action are unchanged.
   simpa only [MulOpposite.unop_mul, Finset.unop_sum, MulOpposite.unop_smul,
     MulOpposite.unop_op, MulOpposite.unop_dividedPower, mul_assoc, neg_mul_neg, mul_neg,

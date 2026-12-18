@@ -163,7 +163,7 @@ theorem dividedPower_mul_orderedMonomial
   simp only [orderedMonomial_def]
   rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
     dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
-      hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs]
+      hxy hxz hxw hwz hxv hyz]
   simp only [sum_mul]
   refine sum_congr rfl fun p _ => ?_
   -- Cross z and w with the residual x, then collect the resulting tail.
