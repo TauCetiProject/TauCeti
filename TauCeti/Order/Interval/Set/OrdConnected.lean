@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.CompleteLattice.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
+public import Mathlib.Order.Interval.Set.OrdConnectedComponent
 
 import Mathlib.Order.Lattice.Nat
 
@@ -40,6 +41,8 @@ a persistence module counts the bars crossing a rectangle.
   that meet, and of a finite sequence of them each meeting the next, is order-connected.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
+* `Set.pairwiseDisjoint_range_ordConnectedComponent`: distinct order-connected components of a set
+  are disjoint.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
@@ -137,6 +140,14 @@ theorem encard_mem_mem_notMem_notMem_add {ι α : Type*} [Preorder α] {J : ι �
       (hJ j).out h.1 h.2 ⟨hab, hbc.trans hcd⟩, h.2⟩⟩
   rw [← encard_union_add_encard_inter, hinter, ← add_assoc, ← hdiff,
     encard_sdiff_add_encard_of_subset hsub]
+
+/-- Distinct order-connected components of a set `s` are disjoint: two that meet coincide. -/
+theorem pairwiseDisjoint_range_ordConnectedComponent (s : Set α) :
+    (range fun x ↦ ordConnectedComponent s x).PairwiseDisjoint id := by
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hxy
+  refine disjoint_left.2 fun z hzx hzy ↦ hxy ?_
+  exact (ordConnectedComponent_eq (mem_ordConnectedComponent.1 hzx)).trans
+    (ordConnectedComponent_eq (mem_ordConnectedComponent.1 hzy)).symm
 
 end Set
 
