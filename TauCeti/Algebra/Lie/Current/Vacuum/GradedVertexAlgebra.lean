@@ -79,18 +79,6 @@ local notation "J" => currentField (envelopingAction (M := VacuumModule Φ hΦ h
 /-- The eigenspaces of the degree operator `L₀`, indexed by integers. -/
 local notation "G" => fun q : ℤ ↦ Module.End.eigenspace (vacuumDegreeOperator Φ hΦ hΦs a) (q : K)
 
-/-- The integer eigenspaces of the degree operator form the complete grading underlying the
-canonical natural PBW grading. -/
-theorem isInternal_integer_eigenspaces_vacuumDegreeOperator : DirectSum.IsInternal G := by
-  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-  · exact (Module.End.eigenspaces_iSupIndep (vacuumDegreeOperator Φ hΦ hΦs a)).comp
-      (Int.cast_injective (α := K))
-  · have hle : (⨆ n : ℕ, vacuumDegreePiece Φ hΦ hΦs a n) ≤ ⨆ q : ℤ, G q := by
-      refine iSup_le fun n ↦ (vacuumDegreePiece_le_eigenspace Φ hΦ hΦs a n).trans ?_
-      simpa only [Int.cast_natCast] using (le_iSup G (n : ℤ))
-    rw [(isInternal_vacuumDegreePiece Φ hΦ hΦs a).submodule_iSup_eq_top] at hle
-    exact top_unique hle
-
 /-- The states whose field has weight `p` for the eigenspace grading of `L₀`. -/
 private def weightSubmodule (p : ℤ) : Submodule K (VacuumModule Φ hΦ hΦs a) where
   carrier := {v | HasWeight G p ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)}

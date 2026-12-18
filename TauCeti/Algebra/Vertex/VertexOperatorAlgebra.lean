@@ -53,7 +53,7 @@ structure VertexOperatorAlgebraAxioms extends FormalVertexAxioms K V where
   /-- The conformal state. -/
   conformalVector : V
   /-- The conformal state has weight two. -/
-  conformal_mem_grading_two : conformalVector ∈ grading 2
+  conformalVector_mem_grading_two : conformalVector ∈ grading 2
   /-- The Virasoro central charge. -/
   centralCharge : K
   /-- All integer Virasoro commutators, including their central term. -/
@@ -80,7 +80,7 @@ structure CFTTypeVertexOperatorAlgebraAxioms extends VertexOperatorAlgebraAxioms
   grading_bounded_below := ⟨0, grading_eq_bot_of_neg⟩
 
 attribute [simp] VertexOperatorAlgebraAxioms.vacuum_mem_grading_zero
-  VertexOperatorAlgebraAxioms.conformal_mem_grading_two
+  VertexOperatorAlgebraAxioms.conformalVector_mem_grading_two
 
 omit [CharZero K]
 
@@ -219,9 +219,9 @@ private theorem conformal_eigenvalue_of_virasoro {R W : Type*} [CommRing R]
     (hmode : ⁅(B.field ω)[[1]], (B.field ω)[[-1]]⁆ = (2 : R) • (B.field ω)[[-1]]) :
     ((B.field ω)[[1]]) ω = ((2 : ℤ) : R) • ω := by
   have h := LinearMap.congr_fun hmode B.vacuum
-  simpa [Ring.lie_def, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.add_apply, B.ncoeff_field_apply_vacuum_of_nonneg,
-    B.ncoeff_neg_one_field_apply_vacuum] using h
+  simpa only [Ring.lie_def, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
+    B.ncoeff_field_apply_vacuum_of_nonneg ω 1 (by norm_num),
+    B.ncoeff_neg_one_field_apply_vacuum, map_zero, sub_zero, Int.cast_ofNat] using h
 
 /-- Build a CFT-type VOA from its natural graded vertex algebra and a compatible integer grading.
 The vacuum weight and all field weights come from the graded parent. Characteristic zero
@@ -249,20 +249,24 @@ def ofGraded (B : GradedFormalVertexAxioms K V)
   hasWeight_field := B.hasWeight_field_of_naturalPieces G hGnat
     (grading_eq_bot_of_neg_of_naturalPieces B G hGnat _ hLzero)
   conformalVector := conformalVector
-  conformal_mem_grading_two := by
+  conformalVector_mem_grading_two := by
     rw [← ((B.field conformalVector)[[1]]).genEigenspace_eq_of_iSup_eq_top (n := 1)
       (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (hLzero hv))
       (isInternal_of_naturalPieces B G hGnat _ hLzero).submodule_iSup_eq_top
       Int.cast_injective (2 : ℤ)]
     exact Module.End.mem_eigenspace_iff.mpr
       (conformal_eigenvalue_of_virasoro B.toFormalVertexAxioms conformalVector
-        (by simpa using virasoro 0 (-2)))
+        (by
+          have h := virasoro 0 (-2)
+          norm_num only [Int.reduceAdd, Int.cast_zero, Int.cast_neg, Int.cast_ofNat,
+            zero_sub, neg_neg, ite_false, add_zero] at h
+          exact h))
   centralCharge := centralCharge
   virasoro := virasoro
   ncoeff_one_field_conformalVector_apply := hLzero
   field_ncoeff_zero_field_conformalVector_apply := by
     intro v
-    rw [B.ncoeff_zero_eq_translation_of_Lzero conformalVector (by
+    rw [B.ncoeff_zero_field_eq_translation_of_ncoeff_one_field_apply conformalVector (by
       intro d w hw
       convert hLzero (d := (d : ℤ)) ((hGnat d) ▸ hw) using 1
       norm_cast)]
