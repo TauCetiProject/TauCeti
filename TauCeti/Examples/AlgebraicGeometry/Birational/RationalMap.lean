@@ -57,7 +57,7 @@ theorem coheight_eq_one_and_notMem_domain_affineLine_to_gm (k : Type u) [Field k
     rw [(PartialMap.isOver_toRationalMap_iff_of_isSeparated.mp this).over, Category.comp_id,
       Opens.ι_apply]
   unfold ιB at hg
-  rw [Scheme.Hom.comp_apply, Spec.map_apply] at hg
+  erw [Scheme.Hom.comp_apply, Spec.map_apply] at hg
   have hrange : origin ∈ Set.range (PrimeSpectrum.comap (algebraMap A B)) :=
     ⟨g.hom ⟨origin, horg⟩, hg⟩
   rw [PrimeSpectrum.localization_away_comap_range
