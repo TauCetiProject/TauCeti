@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -35,7 +36,9 @@ to the form of the image matrix at the image vectors. Over a commutative semirin
 the trace of the rank-one matrix `vecMulVec w v` times `A`, so for vectors `vᵢ` in isotropic
 position, `∑ᵢ vᵢ vᵢᵀ = I`, the forms `vᵢ ⬝ᵥ X *ᵥ vᵢ` of a square matrix `X` sum to its trace.
 
-The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
+The dot product of a vector with the characteristic vector of a finset is its sum over the finset,
+and the dot product of the multiplicity vector of a multiset with a vector is its sum over the
+multiset.
 
 Relabelling the row and column indices of a rectangular matrix `M` along equivalences `e₁`, `e₂`
 preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
@@ -130,6 +133,10 @@ the same affine change of the bilinear form of `A`.
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
   product with each of finitely many nonzero vectors.
+* `Multiset.natCast_count_dotProduct`: the multiplicity vector `a ↦ count a s` of a multiset `s`
+  pairs with `v` to the sum of `v` over `s`.
+* `Multiset.natCast_count_div_dotProduct`: over a division semiring, the vector `a ↦ count a s / k`
+  pairs with `v` to the sum of `v` over `s`, divided by `k`.
 -/
 
 public section
@@ -606,3 +613,23 @@ theorem exists_forall_dotProduct_ne_zero {ι R : Type*} [Fintype ι] [CommRing R
   exact ⟨fun i => M ^ (e i : ℕ), fun v hv => by rw [← hP]; exact hM v hv⟩
 
 end Finset
+
+namespace Multiset
+
+/-- The multiplicity vector `a ↦ count a s` of a multiset `s` pairs with `v` to the sum of `v`
+over `s`. -/
+theorem natCast_count_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [NonAssocSemiring R]
+    (s : Multiset ι) (v : ι → R) : (fun a ↦ (s.count a : R)) ⬝ᵥ v = (s.map v).sum := by
+  simpa only [dotProduct, nsmul_eq_mul, finsum_eq_sum_of_fintype] using
+    s.finsum_count_nsmul_eq_sum_map v
+
+/-- Over a division semiring, the vector `a ↦ count a s / k` pairs with `v` to the sum of `v` over
+the multiset `s`, divided by `k`. -/
+theorem natCast_count_div_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [DivisionSemiring R]
+    (s : Multiset ι) (k : ℕ) (v : ι → R) :
+    (fun a ↦ (s.count a : R) / k) ⬝ᵥ v = (s.map v).sum / k := by
+  rw [← natCast_count_dotProduct, dotProduct, dotProduct, div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [div_eq_mul_inv, mul_assoc, mul_assoc, ((Nat.cast_commute k (v a)).inv_left₀).eq]
+
+end Multiset
