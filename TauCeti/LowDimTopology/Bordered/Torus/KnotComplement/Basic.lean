@@ -62,7 +62,8 @@ defined by holomorphic curves is not part of this file.
   arrows, a change of basis between the two bases and an integer parameter `τ`, of the shape of a
   knot Floer complex in simplified bases.
 * `TauCeti.SimplifiedKnotComplex.typeD`: the type `D` structure with framing `n` built from these
-  data, on the generators `TauCeti.SimplifiedKnotComplex.Gen`.
+  data, on the generators `TauCeti.SimplifiedKnotComplex.Gen`, the basis of the knot complex
+  together with the generators `TauCeti.SimplifiedKnotComplex.ChainGen` of the chains.
 * `TauCeti.SimplifiedKnotComplex.unknot`: the data of the knot Floer complex of the unknot.
 
 ## Main results
@@ -144,11 +145,17 @@ namespace SimplifiedKnotComplex
 variable {R : Type*} [CommRing R] {G V H : Type*} [Fintype G] [DecidableEq G] [Fintype V]
   [DecidableEq V] [Fintype H] [DecidableEq H] (C : SimplifiedKnotComplex R G V H) (n : ℤ)
 
+/-- The generators of the chains of the type `D` structure of the complement with framing `n`,
+those at the idempotent `ι₁`: the chains `κ₀, …, κ_{ℓ-1}` of the vertical arrows and
+`λ₀, …, λ_{ℓ-1}` of the horizontal arrows, and the unstable chain `μ₀, …, μ_{m-1}`,
+`m = |n - 2τ|`. -/
+abbrev ChainGen : Type _ :=
+  (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs
+
 /-- The generators of the type `D` structure of the complement with framing `n`: the basis `ξ` of
-the knot complex, the chains `κ₀, …, κ_{ℓ-1}` of the vertical arrows and `λ₀, …, λ_{ℓ-1}` of the
-horizontal arrows, and the unstable chain `μ₀, …, μ_{m-1}`, `m = |n - 2τ|`. -/
+the knot complex, at the idempotent `ι₀`, and the generators `C.ChainGen n` of the chains. -/
 abbrev Gen : Type _ :=
-  G ⊕ (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs
+  G ⊕ C.ChainGen n
 
 /-- The coefficients of `ρ₁`. -/
 private def mat₁ : Matrix (C.Gen n) (C.Gen n) R := Matrix.of fun
@@ -317,8 +324,7 @@ theorem typeD_idem_inl (a : G) :
   (rfl)
 
 @[simp]
-theorem typeD_idem_inr (x : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-    Fin (n - 2 * C.tau).natAbs) :
+theorem typeD_idem_inr (x : C.ChainGen n) :
     (C.typeD n).idem (.inr x) = Set.rangeFactorization genusOne.pair 1 :=
   (rfl)
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -54,6 +55,15 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn`: the same for functions
   converging uniformly on a compact set `K` to a function continuous on `K`, against measures
   carried by `K`.
+
+## Bounded convergence on a set of finite measure
+
+A function bounded by a constant `c` and vanishing outside a set `S` of finite measure is
+dominated by the integrable function equal to `c` on `S`, so dominated convergence applies with the
+constant bound alone.
+
+* `tendsto_integral_of_norm_le_of_support_subset`: bounded convergence for functions that are
+  uniformly bounded and vanish outside a fixed set of finite measure.
 -/
 
 public section
@@ -329,5 +339,35 @@ theorem norm_integral_smul_sub_le {X 𝕜 F : Type*} [TopologicalSpace X] [Measu
   · exact (norm_smul_le (f x - g x) (w x)).trans
       (mul_le_mul_of_nonneg_right (by simpa only [dist_eq_norm] using hfg x hxK) (norm_nonneg _))
   · rw [hvan x hxK, norm_zero]; positivity
+
+section BoundedSupport
+
+open Function
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {S : Set X} {c : ℝ}
+
+/-- **Bounded convergence on a set of finite measure.** If functions `F i`, uniformly bounded by
+`c` and vanishing outside a set `S` of finite measure, converge almost everywhere to `f`, then
+their integrals converge to that of `f`. -/
+theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {F : ι → X → E}
+    {f : X → E} (hF : ∀ i, AEStronglyMeasurable (F i) μ) (hμS : μ S < ∞)
+    (hFc : ∀ i x, ‖F i x‖ ≤ c) (hFS : ∀ i, support (F i) ⊆ S)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ F i x) l (𝓝 (f x))) :
+    Tendsto (fun i ↦ ∫ x, F i x ∂μ) l (𝓝 (∫ x, f x ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have := isFiniteMeasure_restrict.mpr hμS.ne
+  have hF0 (i : ι) {x : X} (hx : x ∉ S) : F i x = 0 := notMem_support.mp fun h ↦ hx (hFS i h)
+  have hf : ∀ᵐ x ∂μ, x ∉ S → f x = 0 := by
+    filter_upwards [hlim] with x hx hxS
+    exact tendsto_nhds_unique hx (tendsto_const_nhds.congr fun i ↦ (hF0 i hxS).symm)
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hf]
+  exact (tendsto_integral_filter_of_dominated_convergence (fun _ ↦ c)
+    (.of_forall fun i ↦ (hF i).restrict) (.of_forall fun i ↦ .of_forall (hFc i))
+    (integrable_const c) (ae_restrict_of_ae hlim)).congr
+    fun i ↦ setIntegral_eq_integral_of_forall_compl_eq_zero fun _ ↦ hF0 i
+
+end BoundedSupport
 
 end TauCeti.MeasureTheory

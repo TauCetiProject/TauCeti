@@ -30,10 +30,13 @@ absolute value, so `|⟪a_j, a_k⟫| ≤ ‖G - 1‖`; taking `S = {j, k}` gives
 * `Matrix.norm_inner_designCol_le_restrictedGramDeviation`: `|⟪a_j, a_k⟫|` is at most the Gram
   deviation of any set containing the distinct columns `j` and `k`.
 * `Matrix.coherence_le_restrictedIsometryConstant_two`: `μ ≤ δ₂`, for every matrix.
+* `Matrix.coherence_le_restrictedIsometryConstant`: `μ ≤ δₛ` for every `s ≥ 2`, for every matrix.
 * `Matrix.restrictedGramDeviation_le_coherenceFunction`: for unit columns, the Gram deviation of
   `S` is at most `μ₁(|S| - 1)`.
 * `Matrix.restrictedIsometryConstant_le_coherenceFunction_sub_one`: for unit columns,
   `δₛ ≤ μ₁(s - 1)`.
+* `Matrix.hasRIP_coherenceFunction`: for unit columns, `A` has the restricted isometry property
+  of order `s` with constant `μ₁(s - 1)`.
 * `Matrix.restrictedIsometryConstant_one`, `Matrix.restrictedIsometryConstant_two`: for unit
   columns, `δ₁ = 0` and `δ₂ = μ`.
 * `Matrix.restrictedIsometryConstant_le_coherenceFunction`: the three statements together
@@ -94,6 +97,12 @@ theorem coherence_le_restrictedIsometryConstant_two (A : Matrix m ι ℝ) :
     (mem_insert_of_mem (mem_singleton_self k)) hjk).trans ?_
   exact A.restrictedGramDeviation_le_restrictedIsometryConstant (card_le_two)
 
+/-- The coherence is at most the restricted isometry constant `δₛ` of every order `s ≥ 2`, since
+`μ ≤ δ₂` and `δₛ` is monotone in `s`. No normalization of the columns is needed. -/
+theorem coherence_le_restrictedIsometryConstant (A : Matrix m ι ℝ) {s : ℕ} (hs : 2 ≤ s) :
+    A.coherence ≤ A.restrictedIsometryConstant s :=
+  A.coherence_le_restrictedIsometryConstant_two.trans (A.restrictedIsometryConstant_mono hs)
+
 /-- If the columns of `A` indexed by `S` are unit vectors, their Gram deviation satisfies
 `‖A_Sᵀ A_S - 1‖ ≤ μ₁(|S| - 1)`. -/
 theorem restrictedGramDeviation_le_coherenceFunction {A : Matrix m ι ℝ} (S : Finset ι)
@@ -127,6 +136,14 @@ theorem restrictedIsometryConstant_le_coherenceFunction_sub_one {A : Matrix m ι
   restrictedIsometryConstant_le_iff.2 fun S hS ↦
     (restrictedGramDeviation_le_coherenceFunction S fun j _ ↦ hcol j).trans
       (A.coherenceFunction_mono (Nat.sub_le_sub_right hS 1))
+
+/-- For unit columns, `A` has the restricted isometry property of order `s` with constant
+`μ₁(s - 1)`: `(1 - μ₁(s - 1)) ‖x‖² ≤ ‖A x‖² ≤ (1 + μ₁(s - 1)) ‖x‖²` for every `s`-sparse `x`
+(Foucart–Rauhut, Theorem 5.3). -/
+theorem hasRIP_coherenceFunction {A : Matrix m ι ℝ} (hcol : ∀ j, ‖A.designCol j‖ = 1) (s : ℕ) :
+    A.HasRIP s (A.coherenceFunction (s - 1)) :=
+  (A.hasRIP_restrictedIsometryConstant s).mono le_rfl
+    (restrictedIsometryConstant_le_coherenceFunction_sub_one hcol s)
 
 /-- For unit columns, `δ₁ = 0`: a single unit column is an isometry. -/
 theorem restrictedIsometryConstant_one {A : Matrix m ι ℝ} (hcol : ∀ j, ‖A.designCol j‖ = 1) :
