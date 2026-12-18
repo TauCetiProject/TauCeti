@@ -55,6 +55,9 @@ of Ichino–Prasanna, Lemma 5.4, on `⋀²` of a four-dimensional space. They ar
 
 * `LinearMap.isExteriorStar_iff`: the defining identity holds on pure wedges if and only if it
   holds on all of `⋀[R]^l M`.
+* `LinearMap.IsExteriorStar.map_similitude`: over a field, the exterior operator intertwines
+  the actions of a similitude up to the factor `ν ^ l / det g`. The determinant-cleared identity
+  `LinearMap.IsExteriorStar.det_smul_map_similitude` holds over commutative rings.
 * `LinearMap.isExteriorStar_iff_eq` and `LinearMap.existsUnique_isExteriorStar`: the exterior
   operator exists and is unique.
 * `LinearMap.exteriorStar_zero`: the operator of the zero form vanishes in positive degree.
@@ -98,7 +101,7 @@ an instance of `LinearMap.IsOrthoᵢ.exteriorStar_exteriorStar`, together with
 ## References
 
 * A. Ichino and K. Prasanna, *Hodge classes and the Jacquet–Langlands correspondence*,
-  §5.2 (pp. 27–30), Proposition 5.3, Lemma 5.4 and Remark 5.5.
+  §5.2 (pp. 27–31), Proposition 5.3, Lemma 5.4, Remark 5.5 and Proposition 5.6, (5.7)–(5.10).
 -/
 
 public section
@@ -147,6 +150,51 @@ theorem isExteriorStar_iff {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(fi
     ext_on_range (ιMulti_span R l M) fun u ↦ LinearMap.ext fun y ↦ by
       rw [comp_apply, h, sesqExteriorPower_ιMulti_eq_pairingDual H]
   exact congr_fun₂ hcomp x y
+
+section Similitude
+
+variable [Module.Free R M] {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
+variable [Module.Finite R M] {hkl : k + l = finrank R M}
+  {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M}
+
+/-- **Equivariance of the exterior operator**, with the determinant cleared.
+The multiplier occurs to the power of the input degree. -/
+theorem IsExteriorStar.det_smul_map_similitude (hL : IsExteriorStar H vol hkl L)
+    (g : M ≃ₗ[R] M) (ν : R) (hg : ∀ x y, H (g x) (g y) = ν * H x y) (x : ⋀[R]^l M) :
+    LinearMap.det g.toLinearMap • L (exteriorPower.map l g.toLinearMap x) =
+      ν ^ l • exteriorPower.map k g.toLinearMap (L x) := by
+  -- Test against transformed vectors so that both pairings scale by known factors.
+  refine (wedgePairing vol hkl).toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
+  obtain ⟨z, rfl⟩ := exteriorPower.map_surjective (n := l) (f := g.toLinearMap) g.surjective y
+  have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
+    vol.toLinearMap g.toLinearMap) (L x) z
+  simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
+  simp only [toPerfPair_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, hdet,
+    isExteriorStar_iff.mp hL, sesqExteriorPower_map_map_of_similitude (ν := ν)
+      (f := g.toLinearMap) hg]
+  exact mul_left_comm _ _ _
+
+/-- A similitude whose determinant equals the induced multiplier intertwines the two
+exterior actions exactly. In middle degree its exterior action commutes with `L`. -/
+theorem IsExteriorStar.map_similitude_of_det_eq (hL : IsExteriorStar H vol hkl L)
+    (g : M ≃ₗ[R] M) {ν : R} (hg : ∀ x y, H (g x) (g y) = ν * H x y)
+    (hd : LinearMap.det g.toLinearMap = ν ^ l) (x : ⋀[R]^l M) :
+    L (exteriorPower.map l g.toLinearMap x) = exteriorPower.map k g.toLinearMap (L x) := by
+  rw [← g.isUnit_det'.smul_left_cancel, hL.det_smul_map_similitude g ν hg, hd]
+
+/-- **Equivariance under similitudes** (Ichino–Prasanna, equation (5.10) for `k = l = 2`).
+The scalar is `ν ^ l / det g` for every sesquilinear form, without any symmetry assumption. -/
+theorem IsExteriorStar.map_similitude {E U : Type*} [Field E] [AddCommGroup U] [Module E U]
+    [FiniteDimensional E U] {σ : E →+* E} {H : U →ₛₗ[σ] U →ₗ[E] E}
+    {vol : ⋀[E]^(finrank E U) U ≃ₗ[E] E} {hkl : k + l = finrank E U}
+    {L : ⋀[E]^l U →ₛₗ[σ] ⋀[E]^k U} (hL : IsExteriorStar H vol hkl L)
+    (g : U ≃ₗ[E] U) (ν : E) (hg : ∀ x y, H (g x) (g y) = ν * H x y) (x : ⋀[E]^l U) :
+    L (exteriorPower.map l g.toLinearMap x) =
+      (ν ^ l / LinearMap.det g.toLinearMap) • exteriorPower.map k g.toLinearMap (L x) := by
+  rw [← g.isUnit_det'.smul_left_cancel, hL.det_smul_map_similitude g ν hg, smul_smul,
+    mul_div_cancel₀ _ g.isUnit_det'.ne_zero]
+
+end Similitude
 
 variable [Module.Finite R M] [Module.Free R M]
 

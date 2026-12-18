@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Subgroup.Center
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
-public import TauCeti.LinearAlgebra.ExteriorPower.ExteriorStar
+public import TauCeti.LinearAlgebra.ExteriorPower.SesquilinearForm
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.LinearAlgebra.ExteriorPower.Kernel
 
@@ -15,13 +16,6 @@ import TauCeti.LinearAlgebra.ExteriorPower.Kernel
 # Similitudes of sesquilinear forms on exterior powers
 
 A similitude of multiplier `ν` acts on the degree `l` Gram form with multiplier `ν ^ l`.
-In top degree this gives the determinant norm identity for a form of regular volume.
-The wedge pairing in complementary degrees scales by the determinant. Over a field the
-exterior operator thus intertwines the two actions up to the factor `ν ^ l / det g`.
-
-For a nondegenerate Hermitian space of dimension four, the exterior square commutes with
-the operator giving the quaternionic action whenever `det g = ν ^ 2`. The determinant-cleared
-identity works over commutative rings, including split quadratic algebras.
 
 The homomorphism `LinearMap.exteriorPowerSimilitude` acts on the Gram form and keeps track
 of the multiplier. In degree two its kernel is central in rank at least three. When the
@@ -37,73 +31,12 @@ signs over a split algebra.
 
 public section
 
-open Module exteriorPower
+open Module
 
 namespace LinearMap
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  {σ : R →+* R} {k l : ℕ}
-
-section Determinant
-
-variable [Module.Free R M] {H : M →ₛₗ[σ] M →ₗ[R] R} {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R}
-
-/-- **Determinant norm identity** for a similitude of a form of regular volume.
-In finite dimension over a field this requires precisely a nonzero Gram determinant. -/
-theorem apply_det_mul_det_of_similitude (hvol : IsRightRegular (H.sesqVolume vol))
-    {f : M →ₗ[R] M} {ν : R} (hf : ∀ x y, H (f x) (f y) = ν * H x y) :
-    σ (LinearMap.det f) * LinearMap.det f = ν ^ finrank R M := by
-  rw [mul_comm]
-  apply hvol
-  have h := sesqExteriorPower_map_map_of_similitude (ν := ν) hf (finrank R M)
-    (vol.symm 1) (vol.symm 1)
-  simpa only [sesqVolume_def, f.map_exteriorPower_finrank_eq_det_smul, LinearMap.smul_apply,
-    LinearMap.id_apply, map_smulₛₗ, RingHom.id_apply, smul_eq_mul, mul_assoc] using h
-
-variable [Module.Finite R M] {hkl : k + l = finrank R M}
-  {L : ⋀[R]^l M →ₛₗ[σ] ⋀[R]^k M}
-
-/-- **Equivariance of the exterior operator**, with the determinant cleared.
-The multiplier occurs to the power of the input degree. -/
-theorem IsExteriorStar.det_smul_map_similitude (hL : IsExteriorStar H vol hkl L)
-    (g : M ≃ₗ[R] M) (ν : R) (hg : ∀ x y, H (g x) (g y) = ν * H x y) (x : ⋀[R]^l M) :
-    LinearMap.det g.toLinearMap • L (exteriorPower.map l g.toLinearMap x) =
-      ν ^ l • exteriorPower.map k g.toLinearMap (L x) := by
-  -- Test against transformed vectors so that both pairings scale by known factors.
-  refine (wedgePairing vol hkl).toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨z, rfl⟩ := exteriorPower.map_surjective (n := l) (f := g.toLinearMap) g.surjective y
-  have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
-    vol.toLinearMap g.toLinearMap) (L x) z
-  simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
-  simp only [toPerfPair_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, hdet,
-    isExteriorStar_iff.mp hL, sesqExteriorPower_map_map_of_similitude (ν := ν)
-      (f := g.toLinearMap) hg]
-  exact mul_left_comm _ _ _
-
-/-- A similitude whose determinant equals the induced multiplier intertwines the two
-exterior actions exactly. In middle degree its exterior action commutes with `L`. -/
-theorem IsExteriorStar.map_similitude_of_det_eq (hL : IsExteriorStar H vol hkl L)
-    (g : M ≃ₗ[R] M) {ν : R} (hg : ∀ x y, H (g x) (g y) = ν * H x y)
-    (hd : LinearMap.det g.toLinearMap = ν ^ l) (x : ⋀[R]^l M) :
-    L (exteriorPower.map l g.toLinearMap x) = exteriorPower.map k g.toLinearMap (L x) := by
-  rw [← g.isUnit_det'.smul_left_cancel, hL.det_smul_map_similitude g ν hg, hd]
-
-end Determinant
-
-/-- **Equivariance under similitudes** (Ichino–Prasanna, equation (5.10) for `k = l = 2`).
-The scalar is `ν ^ l / det g` for every sesquilinear form, without any symmetry assumption. -/
-theorem IsExteriorStar.map_similitude {E U : Type*} [Field E] [AddCommGroup U] [Module E U]
-    [FiniteDimensional E U] {σ : E →+* E} {H : U →ₛₗ[σ] U →ₗ[E] E}
-    {vol : ⋀[E]^(finrank E U) U ≃ₗ[E] E} {hkl : k + l = finrank E U}
-    {L : ⋀[E]^l U →ₛₗ[σ] ⋀[E]^k U} (hL : IsExteriorStar H vol hkl L)
-    (g : U ≃ₗ[E] U) (ν : E) (hg : ∀ x y, H (g x) (g y) = ν * H x y) (x : ⋀[E]^l U) :
-    L (exteriorPower.map l g.toLinearMap x) =
-      (ν ^ l / LinearMap.det g.toLinearMap) • exteriorPower.map k g.toLinearMap (L x) := by
-  rw [← g.isUnit_det'.smul_left_cancel, hL.det_smul_map_similitude g ν hg, smul_smul,
-    mul_div_cancel₀ _ g.isUnit_det'.ne_zero]
-
-section Group
-
+  {σ : R →+* R}
 variable (H : M →ₛₗ[σ] M →ₗ[R] R) (S : Type*) [CommMonoid S] [DistribMulAction S R]
   [IsScalarTower S R R]
 
@@ -171,7 +104,5 @@ theorem mem_ker_exteriorPowerSimilitude_two_iff_of_det_eq [Module.Free R M]
   obtain ⟨n, hn⟩ := heven.two_dvd
   simp only [hact, LinearMap.det_smul, LinearMap.det_id, hn, pow_mul, hc, one_pow, mul_one] at hd
   exact eq_of_smul_eq_smul (α := R) fun x ↦ by rw [← smul_one_mul, ← hd, one_mul, one_smul]
-
-end Group
 
 end LinearMap
