@@ -30,7 +30,7 @@ open Finset Real
 /-- At scales `P = 2^i R` for `0 ≤ i < J`, the sum of `√(H + 8P²) √(K + 8P²) / P` is at most
 `9R(2^J − 1) + 3J(√H + √K) + (2/R)(1 − (1/2)^J) √H √K`.
 The constant `8` comes from the large sieve with upper cutoff `2P`. -/
-private theorem sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le {R : ℝ} (hR : 0 < R)
+theorem Real.sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le {R : ℝ} (hR : 0 < R)
     (H K : ℝ) (J : ℕ) :
     ∑ i ∈ range J, √(H + 8 * (2 ^ i * R) ^ 2) * √(K + 8 * (2 ^ i * R) ^ 2) /
       (2 ^ i * R) ≤
