@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer
-import Mathlib.MeasureTheory.Integral.Pi
+public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Cramer.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
@@ -52,21 +52,6 @@ namespace MeasureTheory.Measure
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] {P : Measure E} {u : E} {c : ℝ}
 
-/-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. -/
-private theorem charFun_map_inner_apply (P : Measure E) (u : E) (s : ℝ) :
-    charFun (P.map fun y ↦ ⟪y, u⟫) s = charFun P (s • u) := by
-  rw [charFun_apply_real, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
-  simp_rw [inner_smul_right, Complex.ofReal_mul]
-
-/-- The characteristic function of the sum of independent real draws from a finite measure is a
-power of the characteristic function of that measure. -/
-private theorem charFun_map_sum_pi_real (Q : Measure ℝ) [IsFiniteMeasure Q] {ι : Type*} [Fintype ι]
-    (s : ℝ) : charFun ((Measure.pi fun _ : ι ↦ Q).map fun p ↦ ∑ i, p i) s =
-      charFun Q s ^ Fintype.card ι := by
-  rw [charFun_apply_real, integral_map (by fun_prop) (by fun_prop), charFun_apply_real]
-  simp_rw [Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul, Complex.exp_sum]
-  exact integral_fintype_prod_eq_pow fun x : ℝ ↦ Complex.exp (s * x * Complex.I)
-
 /-- If `‖charFun P (s • u)‖ ≤ c` for all large real `s`, then the finite measure `P` gives each of
 the hyperplanes `{y | ⟪y, u⟫ = a}` mass at most `c`. -/
 theorem measureReal_inner_eq_le_of_eventually_norm_charFun_le [IsFiniteMeasure P]
@@ -74,7 +59,7 @@ theorem measureReal_inner_eq_le_of_eventually_norm_charFun_le [IsFiniteMeasure P
     P.real {y | ⟪y, u⟫ = a} ≤ c := by
   have hm : Measurable fun y : E ↦ ⟪y, u⟫ := by fun_prop
   have hle := TauCeti.measureReal_singleton_le_of_eventually_norm_charFun_le
-    (P.map fun y ↦ ⟪y, u⟫) (by simpa only [charFun_map_inner_apply] using h) a
+    (P.map fun y ↦ ⟪y, u⟫) (by simpa only [charFun_map_inner] using h) a
   rwa [map_measureReal_apply hm (measurableSet_singleton a)] at hle
 
 /-- If `‖charFun P (s • u)‖ ≤ c` for all large real `s`, then the sum of independent draws
@@ -94,7 +79,7 @@ theorem measureReal_pi_inner_sum_eq_le_pow [IsFiniteMeasure P]
     simp [sum_inner]
   rw [hset]
   refine TauCeti.measureReal_singleton_le_of_eventually_norm_charFun_le _ (h.mono fun s hs ↦ ?_) a
-  rw [charFun_map_sum_pi_real, norm_pow, charFun_map_inner_apply]
+  rw [charFun_map_sum_pi_eq_pow, norm_pow, charFun_map_inner]
   gcongr
 
 /-- **Hyperplanes under Cramér's condition.** If the finite measure `P` satisfies Cramér's
