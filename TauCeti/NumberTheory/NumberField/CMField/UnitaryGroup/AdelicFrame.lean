@@ -84,7 +84,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
-  matrix `J` of a space is hermitian and invertible, and
+  matrix `J` of a space is hermitian and invertible, and so are the matrices `J x_∞` and `J x_f`
+  (`TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_fst`,
+  `TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_snd`);
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
   every complex embedding.
 * `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
@@ -184,6 +186,16 @@ theorem isUnit_gram : IsUnit V.gram := by
   have := (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)).nontrivial
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
+
+/-- The matrix `J x_∞` is invertible. -/
+theorem isUnit_gram_map_mul_frame_fst :
+    IsUnit (V.gram.map (algebraMap E (InfiniteAdeleRing E)) * (V.frame.1 : Matrix ι ι _)) :=
+  (V.isUnit_gram.map (algebraMap E (InfiniteAdeleRing E)).mapMatrix).mul V.frame.1.isUnit
+
+/-- The matrix `J x_f` is invertible. -/
+theorem isUnit_gram_map_mul_frame_snd :
+    IsUnit (V.gram.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix ι ι _)) :=
+  (V.isUnit_gram.map (algebraMap E 𝔸ᶠ[E]).mapMatrix).mul V.frame.2.isUnit
 
 /-- At the infinite places, the frame equation `x* J x = diag(s)` gives `(x⁻¹)* diag(s) = J x`. -/
 theorem star_inv_frame_fst_mul_diagonal :
