@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorField.Chart.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -59,6 +60,20 @@ are honest descriptions on the manifold. The same holds for the local unstable m
 Transversality arguments for families of fields use this continuity of compact graph pieces under
 `C¹`-small perturbations.
 
+**Smooth families of vector fields.** For a family of fields `V c`, depending on a parameter `c` in
+a finite-dimensional space and jointly `C^n` at `(c₀, x)` as a map into the tangent bundle, with a
+hyperbolic zero of `V c₀` at `x`, the coordinate fields in the fixed chart `φ` at `x` form a
+jointly `C^n` family (`ContMDiffAt.contDiffAt_uncurry_mpullback_extChartAt_symm_self`), and the
+parametric theorem of the model space
+(`ContinuousLinearMap.exists_localStableGraph_contDiffAt_prod`) applies to it. The zero moves to
+the unique nearby zero `φ.symm (y c)` of `V c`, with `y` of class `C^n`, and the local stable
+manifold of `V c` at that zero, confined to `φ.symm '' closedBall (y c) r`, is the image of
+`z ↦ φ.symm (y c + (z + g c z))` over the stable parameters of norm at most `ρ`, for maps `g c`
+which are jointly `C^n` in the point and the parameter. The radii `r` and `ρ` do not depend on `c`,
+and `r` is chosen so small that the balls around the nearby `y c` stay in the chart target. The
+linearization of `V c` at its zero need not be `A` for `c ≠ c₀`, so these are graphs over the
+fixed subspace `range P`. The same holds for the local unstable manifolds.
+
 ## Main results
 
 * `ContinuousLinearMap.exists_localStableGraph_of_contMDiffAt`: the local stable manifold at a
@@ -69,6 +84,11 @@ Transversality arguments for families of fields use this continuity of compact g
 * `ContinuousLinearMap.exists_localStableGraph_tendstoUniformlyOn_fderiv_of_contMDiffAt` and
   `ContinuousLinearMap.exists_localUnstableGraph_tendstoUniformlyOn_fderiv_of_contMDiffAt`: these
   graphs depend continuously in `C¹` on the vector field, read in the chart at `x`.
+* `ContinuousLinearMap.exists_localStableGraph_contDiffAt_prod_of_contMDiffAt` and
+  `ContinuousLinearMap.exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt`: for a smooth
+  finite-dimensional family of vector fields, the hyperbolic zero moves smoothly with the
+  parameter, and the local stable and unstable manifolds at the moving zero, read in the chart at
+  `x`, are graphs which are jointly `C^n` in the point and the parameter.
 
 ## References
 
@@ -223,8 +243,9 @@ theorem exists_localStableGraph_of_contMDiffAt :
     (TauCeti.hasMFDerivAt_extChartAt_symm_self (I := I) x).mfderiv ▸
       TauCeti.hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt x (by rw [hg0, add_zero])
         (by simpa only [Pi.add_def, id_eq, add_zero] using (hasFDerivAt_id (0 : E)).add hgd),
-    fun γ hγ hγB ↦ TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo hrt
-      (Ici_mem_atTop 0) htend hγ hγB⟩
+    fun γ hγ hγB ↦ by
+      simpa only [extChartAt_to_inv] using
+        TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo hrt (Ici_mem_atTop 0) htend hγ hγB⟩
 
 /-- **Local unstable manifold at a hyperbolic zero of a vector field on a manifold.** Under the
 hypotheses of `ContinuousLinearMap.exists_localStableGraph_of_contMDiffAt`, there are radii
@@ -277,8 +298,9 @@ theorem exists_localUnstableGraph_of_contMDiffAt :
     (TauCeti.hasMFDerivAt_extChartAt_symm_self (I := I) x).mfderiv ▸
       TauCeti.hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt x (by rw [hg0, add_zero])
         (by simpa only [Pi.add_def, id_eq, add_zero] using (hasFDerivAt_id (0 : E)).add hgd),
-    fun γ hγ hγB ↦ TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo hrt
-      (Iic_mem_atBot 0) htend hγ hγB⟩
+    fun γ hγ hγB ↦ by
+      simpa only [extChartAt_to_inv] using
+        TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo hrt (Iic_mem_atBot 0) htend hγ hγB⟩
 
 end ContinuousLinearMap
 
@@ -465,5 +487,200 @@ theorem exists_localUnstableGraph_tendstoUniformlyOn_fderiv_of_contMDiffAt :
       fun z ↦ ‖(ContinuousLinearMap.id ℝ E - P) z‖ ≤ ρ]
     simp only [hsub]
     rw [hi.1, image_image]
+
+end ContinuousLinearMap
+
+/-! ### Smooth families of vector fields -/
+
+namespace TauCeti
+
+variable [I.Boundaryless] [IsManifold I 1 M]
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
+  {V : Λ → (x : M) → TangentSpace I x} {c₀ : Λ} {x : M} {A : E →L[ℝ] E}
+
+/-- The coordinate fields in the extended chart `φ` at `x` of a family of vector fields which is
+jointly `C^n`, `n ≥ 1`, at `(c₀, x)`, with `V c₀` vanishing at `x` with chart derivative `A`, are
+jointly `C^n` at `(c₀, φ x)`, and the coordinate field of `V c₀` vanishes at `φ x` with
+derivative `A`. -/
+private theorem coordinateFieldFamily_data {n : ℕ} (hn : 1 ≤ n)
+    (hV : ContMDiffAt (𝓘(ℝ, Λ).prod I) I.tangent n
+      (fun p : Λ × M ↦ (V p.1 p.2 : TangentBundle I M)) (c₀, x))
+    (hx : V c₀ x = 0) (hA : (A : E →ₗ[ℝ] E) = vectorFieldChartDerivative I (V c₀) x) :
+    ContDiffAt ℝ n (fun p : Λ × E ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V p.1) p.2)
+        (c₀, extChartAt I x x) ∧
+      mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀) (extChartAt I x x) = 0 ∧
+      HasFDerivAt (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀)) A (extChartAt I x x) := by
+  have hW := hV.contDiffAt_uncurry_mpullback_extChartAt_symm_self
+  -- The coordinate field of `V c₀` is the slice of the family at `c₀`.
+  have hW₀ : ContDiffAt ℝ n (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀))
+      (extChartAt I x x) :=
+    hW.comp (extChartAt I x x) (contDiffAt_const.prodMk contDiffAt_id)
+  refine ⟨hW, ?_, ?_⟩
+  · rw [mpullback_extChartAt_symm_apply_eq_mfderiv (V c₀) (mem_extChartAt_source x)
+      (by simp only [I.range_eq_univ, univ_mem]), hx, map_zero]
+  · have hd := (hW₀.differentiableAt (by exact_mod_cast Nat.one_le_iff_ne_zero.1 hn)).hasFDerivAt
+    rwa [show A = fderiv ℝ (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀)) (extChartAt I x x)
+      from ContinuousLinearMap.coe_injective (hA.trans (vectorFieldChartDerivative_def _ x))]
+
+omit [I.Boundaryless] [IsManifold I 1 M] [NormedSpace ℝ Λ] in
+/-- If `y` is continuous at `c₀` with `y c₀ = φ x`, and the closed ball of radius `R` around `φ x`
+lies in the chart target, then for `c` near `c₀` the closed ball of radius `r ≤ R / 2` around `y c`
+lies in the chart target as well. -/
+private theorem exists_forall_closedBall_subset_extChartAt_target {y : Λ → E} {R r δ : ℝ}
+    (hR : 0 < R) (hRt : closedBall (extChartAt I x x) R ⊆ (extChartAt I x).target)
+    (hrR : r ≤ R / 2) (hδ : 0 < δ) (hyc₀ : y c₀ = extChartAt I x x) (hy : ContinuousAt y c₀) :
+    ∃ δ' > 0, δ' ≤ δ ∧ ∀ c ∈ ball c₀ δ', closedBall (y c) r ⊆ (extChartAt I x).target := by
+  obtain ⟨δ₁, hδ₁, hy₁⟩ := Metric.continuousAt_iff.1 hy (R / 2) (half_pos hR)
+  refine ⟨min δ δ₁, lt_min hδ hδ₁, min_le_left _ _, fun c hc ↦ ?_⟩
+  have hdist : dist (y c) (extChartAt I x x) < R / 2 :=
+    hyc₀ ▸ hy₁ ((mem_ball.1 hc).trans_le (min_le_right _ _))
+  exact (closedBall_subset_closedBall' (by linarith)).trans hRt
+
+end TauCeti
+
+namespace ContinuousLinearMap
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 1 M] (A P : E →L[ℝ] E)
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
+  {V : Λ → (x : M) → TangentSpace I x} {c₀ : Λ} {x : M} {n : ℕ} {K α : ℝ≥0}
+  (hs : ∀ t : ℝ, 0 ≤ t → ∀ z : E,
+    ‖NormedSpace.exp (t • A) (P z)‖ ≤ K * Real.exp (-α * t) * ‖z‖)
+  (hu : ∀ t : ℝ, t ≤ 0 → ∀ z : E,
+    ‖NormedSpace.exp (t • A) (z - P z)‖ ≤ K * Real.exp (α * t) * ‖z‖)
+  (hα : 0 < α) (hP : IsIdempotentElem P) (hAP : Commute A P) (hn : 1 ≤ n)
+  (hV : ContMDiffAt (𝓘(ℝ, Λ).prod I) I.tangent n
+    (fun p : Λ × M ↦ (V p.1 p.2 : TangentBundle I M)) (c₀, x))
+  (hx : V c₀ x = 0) (hA : (A : E →ₗ[ℝ] E) = TauCeti.vectorFieldChartDerivative I (V c₀) x)
+
+include hs hu hα hP hAP hn hV hx hA
+
+/-- **Local stable manifolds of a smooth family of vector fields on a manifold depend smoothly on
+the parameter.** Let `V c` be vector fields on a `C¹` manifold with a boundaryless
+finite-dimensional model, depending on a parameter `c` in a finite-dimensional space, jointly
+`C^n`, `n ≥ 1`, at `(c₀, x)` as a map into the tangent bundle. Suppose that `V c₀` vanishes at `x`
+and that its chart derivative `A` at `x` has an exponential dichotomy with commuting stable
+projection `P`. Write `φ` for the extended chart at `x`. Then for `c` in a ball of radius `δ`
+around `c₀`:
+
+* `V c` vanishes at `φ.symm (y c)`, and this is its only zero whose chart image lies in the ball of
+  radius `δ` around `φ x`; here `y c₀ = φ x` and `y` is `C^n`;
+* the points `p` whose forward integral curve of `V c` stays in `φ.symm '' closedBall (y c) r`, a
+  set inside the chart domain, truncated by `‖P (φ p - y c)‖ ≤ ρ`, are exactly the points
+  `φ.symm (y c + (z + g c z))` with `z ∈ range P` and `‖z‖ ≤ ρ`, for a map `g c` with values in
+  `ker P`, which vanishes at `0` and is Lipschitz with a constant independent of `c`; this
+  parametrization is injective, and every such integral curve tends to the zero `φ.symm (y c)`.
+
+The radii `δ`, `r` and `ρ` do not depend on `c`, the map `(z, c) ↦ g c z` is jointly `C^n` at every
+point with `‖z‖ ≤ ρ` and `c` in the ball of radius `δ`, and `g c₀` has derivative zero at `0`. So
+the local stable manifolds of the fields `V c`, read in the fixed chart at `x`, form a `C^n` family
+of `C^n` graphs over the fixed subspace `range P`. -/
+theorem exists_localStableGraph_contDiffAt_prod_of_contMDiffAt :
+    ∃ y : Λ → E, y c₀ = extChartAt I x x ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E,
+      ∃ C : ℝ≥0, HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
+      (∀ c ∈ ball c₀ δ, ContDiffAt ℝ n y c ∧ V c ((extChartAt I x).symm (y c)) = 0 ∧
+        (∀ p ∈ (extChartAt I x).source, extChartAt I x p ∈ ball (extChartAt I x x) δ →
+          V c p = 0 → extChartAt I x p = y c) ∧
+        closedBall (y c) r ⊆ (extChartAt I x).target ∧
+        LipschitzWith C (g c) ∧ g c 0 = 0 ∧ (∀ z, P (g c z) = 0) ∧ (∀ z, g c (P z) = g c z) ∧
+        {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ (V c) (Ici 0) ∧ γ 0 = p ∧
+            MapsTo γ (Ici 0) ((extChartAt I x).symm '' closedBall (y c) r)) ∧
+            ‖P (extChartAt I x p - y c)‖ ≤ ρ} =
+          (fun z ↦ (extChartAt I x).symm (y c + (z + g c z))) '' (range P ∩ closedBall 0 ρ) ∧
+        InjOn (fun z ↦ (extChartAt I x).symm (y c + (z + g c z))) (range P ∩ closedBall 0 ρ) ∧
+        ∀ γ : ℝ → M, IsMIntegralCurveOn γ (V c) (Ici 0) →
+          MapsTo γ (Ici 0) ((extChartAt I x).symm '' closedBall (y c) r) →
+          Tendsto γ atTop (𝓝 ((extChartAt I x).symm (y c)))) ∧
+      ∀ c ∈ ball c₀ δ, ∀ z ∈ closedBall (0 : E) ρ,
+        ContDiffAt ℝ n (fun q : E × Λ ↦ g q.2 q.1) (z, c) := by
+  obtain ⟨hWn, hW0, hWA⟩ := TauCeti.coordinateFieldFamily_data hn hV hx hA
+  obtain ⟨R, hR, hRt⟩ := nhds_basis_closedBall.mem_iff.1 (extChartAt_target_mem_nhds (I := I) x)
+  obtain ⟨y, hyc₀, δ, hδ, r, hr, hrR, ρ, hρ, g, C, hg₀, hgc, hgn⟩ :=
+    exists_localStableGraph_contDiffAt_prod A P
+      (V := fun c ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c)) hs hu hα hP hAP hn hWn hW0
+      hWA (half_pos hR)
+  -- Shrink the parameter ball so that the balls of radius `r` around the `y c` lie in the chart.
+  obtain ⟨δ', hδ', hδ'δ, hball⟩ := TauCeti.exists_forall_closedBall_subset_extChartAt_target hR
+    hRt hrR hδ hyc₀ (hgc c₀ (mem_ball_self hδ)).1.continuousAt
+  refine ⟨y, hyc₀, δ', hδ', r, hr, ρ, hρ, g, C, hg₀, fun c hc ↦ ?_,
+    fun c hc ↦ hgn c (ball_subset_ball hδ'δ hc)⟩
+  obtain ⟨hyn, hy0, huniq, hgL, hg0, hPg, hgP, hset, htend⟩ := hgc c (ball_subset_ball hδ'δ hc)
+  have hct := hball c hc
+  have hset' := TauCeti.setOf_exists_isMIntegralCurveOn_mapsTo_eq_image (V := V c) hct
+    self_mem_Ici fun z ↦ ‖P z‖ ≤ ρ
+  rw [hset, image_image] at hset'
+  exact ⟨hyn, (mpullback_extChartAt_symm_eq_zero_iff (V c) (hct (mem_closedBall_self hr.le))).1 hy0,
+    fun p hp hpδ hVp ↦ huniq _ (ball_subset_ball hδ'δ hpδ)
+      ((mpullback_extChartAt_symm_eq_zero_iff (V c) ((extChartAt I x).map_source hp)).2
+        (by rwa [(extChartAt I x).left_inv hp])),
+    hct, hgL, hg0, hPg, hgP, hset',
+    TauCeti.injOn_extChartAt_symm_add_add hP hPg inter_subset_left fun z hz ↦
+      hct <| add_mem_closedBall_iff_norm.2 <|
+        TauCeti.norm_add_le_of_setOf_eq_image self_mem_Ici hset hz,
+    fun γ hγ hγB ↦ TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo hct (Ici_mem_atTop 0) htend hγ hγB⟩
+
+/-- **Local unstable manifolds of a smooth family of vector fields on a manifold depend smoothly
+on the parameter.** Under the hypotheses of
+`ContinuousLinearMap.exists_localStableGraph_contDiffAt_prod_of_contMDiffAt`, for `c` in a ball of
+radius `δ` around `c₀`, the field `V c` vanishes at `φ.symm (y c)`, its only zero whose chart image
+lies in the ball of radius `δ` around `φ x`, with `y c₀ = φ x` and `y` of class `C^n`; and the
+points `p` whose backward integral curve of `V c` stays in `φ.symm '' closedBall (y c) r`, a set
+inside the chart domain, truncated by `‖(1 - P) (φ p - y c)‖ ≤ ρ`, are exactly the points
+`φ.symm (y c + (z + g c z))` with `z ∈ range (1 - P)` and `‖z‖ ≤ ρ`, for a map `g c` with values in
+`range P`, which vanishes at `0` and is Lipschitz with a constant independent of `c`. This
+parametrization is injective, and every such integral curve tends to the zero `φ.symm (y c)` as
+time tends to `-∞`. The radii `δ`, `r` and `ρ` do not depend on `c`, the map `(z, c) ↦ g c z` is
+jointly `C^n` at every point with `‖z‖ ≤ ρ` and `c` in the ball of radius `δ`, and `g c₀` has
+derivative zero at `0`. -/
+theorem exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt :
+    ∃ y : Λ → E, y c₀ = extChartAt I x x ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E,
+      ∃ C : ℝ≥0, HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
+      (∀ c ∈ ball c₀ δ, ContDiffAt ℝ n y c ∧ V c ((extChartAt I x).symm (y c)) = 0 ∧
+        (∀ p ∈ (extChartAt I x).source, extChartAt I x p ∈ ball (extChartAt I x x) δ →
+          V c p = 0 → extChartAt I x p = y c) ∧
+        closedBall (y c) r ⊆ (extChartAt I x).target ∧
+        LipschitzWith C (g c) ∧ g c 0 = 0 ∧
+        (∀ z, (ContinuousLinearMap.id ℝ E - P) (g c z) = 0) ∧
+        (∀ z, g c ((ContinuousLinearMap.id ℝ E - P) z) = g c z) ∧
+        {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ (V c) (Iic 0) ∧ γ 0 = p ∧
+            MapsTo γ (Iic 0) ((extChartAt I x).symm '' closedBall (y c) r)) ∧
+            ‖(ContinuousLinearMap.id ℝ E - P) (extChartAt I x p - y c)‖ ≤ ρ} =
+          (fun z ↦ (extChartAt I x).symm (y c + (z + g c z))) ''
+            (range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ) ∧
+        InjOn (fun z ↦ (extChartAt I x).symm (y c + (z + g c z)))
+          (range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ) ∧
+        ∀ γ : ℝ → M, IsMIntegralCurveOn γ (V c) (Iic 0) →
+          MapsTo γ (Iic 0) ((extChartAt I x).symm '' closedBall (y c) r) →
+          Tendsto γ atBot (𝓝 ((extChartAt I x).symm (y c)))) ∧
+      ∀ c ∈ ball c₀ δ, ∀ z ∈ closedBall (0 : E) ρ,
+        ContDiffAt ℝ n (fun q : E × Λ ↦ g q.2 q.1) (z, c) := by
+  obtain ⟨hWn, hW0, hWA⟩ := TauCeti.coordinateFieldFamily_data hn hV hx hA
+  obtain ⟨R, hR, hRt⟩ := nhds_basis_closedBall.mem_iff.1 (extChartAt_target_mem_nhds (I := I) x)
+  obtain ⟨y, hyc₀, δ, hδ, r, hr, hrR, ρ, hρ, g, C, hg₀, hgc, hgn⟩ :=
+    exists_localUnstableGraph_contDiffAt_prod A P
+      (V := fun c ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c)) hs hu hα hP hAP hn hWn hW0
+      hWA (half_pos hR)
+  -- Shrink the parameter ball so that the balls of radius `r` around the `y c` lie in the chart.
+  obtain ⟨δ', hδ', hδ'δ, hball⟩ := TauCeti.exists_forall_closedBall_subset_extChartAt_target hR
+    hRt hrR hδ hyc₀ (hgc c₀ (mem_ball_self hδ)).1.continuousAt
+  refine ⟨y, hyc₀, δ', hδ', r, hr, ρ, hρ, g, C, hg₀, fun c hc ↦ ?_,
+    fun c hc ↦ hgn c (ball_subset_ball hδ'δ hc)⟩
+  obtain ⟨hyn, hy0, huniq, hgL, hg0, hPg, hgP, hset, htend⟩ := hgc c (ball_subset_ball hδ'δ hc)
+  have hct := hball c hc
+  -- `‖z - P z‖` is the norm of `(1 - P) z`, the truncation of the normed theorem.
+  have hsub (z : E) : ‖(ContinuousLinearMap.id ℝ E - P) z‖ = ‖z - P z‖ := by
+    rw [sub_apply, id_apply]
+  have hset' := TauCeti.setOf_exists_isMIntegralCurveOn_mapsTo_eq_image (V := V c) hct
+    self_mem_Iic fun z ↦ ‖(ContinuousLinearMap.id ℝ E - P) z‖ ≤ ρ
+  simp only [hsub] at hset' ⊢
+  rw [hset, image_image] at hset'
+  exact ⟨hyn, (mpullback_extChartAt_symm_eq_zero_iff (V c) (hct (mem_closedBall_self hr.le))).1 hy0,
+    fun p hp hpδ hVp ↦ huniq _ (ball_subset_ball hδ'δ hpδ)
+      ((mpullback_extChartAt_symm_eq_zero_iff (V c) ((extChartAt I x).map_source hp)).2
+        (by rwa [(extChartAt I x).left_inv hp])),
+    hct, hgL, hg0, hPg, hgP, hset',
+    TauCeti.injOn_extChartAt_symm_add_add hP.one_sub hPg inter_subset_left fun z hz ↦
+      hct <| add_mem_closedBall_iff_norm.2 <|
+        TauCeti.norm_add_le_of_setOf_eq_image self_mem_Iic hset hz,
+    fun γ hγ hγB ↦ TauCeti.tendsto_of_isMIntegralCurveOn_mapsTo hct (Iic_mem_atBot 0) htend hγ hγB⟩
 
 end ContinuousLinearMap
