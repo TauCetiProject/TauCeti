@@ -33,8 +33,8 @@ section Ring
 variable [SeminormedRing R] [TauCeti.NormedRing.IsTate R]
   [Module R E] [IsBoundedSMul R E]
 
-/-- A perturbation whose composite with the original inverse has norm less than one
-is invertible, with the pointwise norm of its inverse unchanged. -/
+/-- If the composite of `r` with the inverse of `e` has norm less than one,
+then `e + r` is invertible. Its inverse has the same pointwise norm as `e.symm`. -/
 theorem exists_equiv_add_and_norm_symm_apply_eq_of_norm_symm_apply_le
     (e : E ≃L[R] E) (r : E →L[R] E)
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ < 1)
