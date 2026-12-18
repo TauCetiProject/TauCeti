@@ -66,25 +66,25 @@ theorem continuous_localizationAtom (g h : H) : Continuous (localizationAtom g h
   simpa only [Function.comp_apply, ContinuousLinearMap.flip_apply] using
     hr.clm_apply (continuous_shift h)
 
-theorem memLp_localizationAtom (g h : H) : MemLp (localizationAtom g h) ∞ :=
+theorem memLp_top_localizationAtom (g h : H) : MemLp (localizationAtom g h) ∞ :=
   memLp_top_of_bound (continuous_localizationAtom g h).aestronglyMeasurable (‖h‖ * ‖g‖)
     (Filter.Eventually.of_forall fun z ↦ (norm_localizationAtom g h z).le)
 
 /-- Absolute convergence of the rank-one integral in trace norm. -/
 theorem integrable_smul_localizationAtom {m : E × E → ℂ} (hm : Integrable m) (g h : H) :
     Integrable (fun z ↦ m z • localizationAtom g h z) :=
-  hm.smul_of_top_left (memLp_localizationAtom g h)
+  hm.smul_of_top_left (memLp_top_localizationAtom g h)
 
 /-- Localization as a bounded linear map from L¹ masks into the trace class. -/
 def localizationL1 (g h : H) : M →L[ℂ] S :=
-  representableOperatorMap ℂ ((memLp_localizationAtom g h).toLp _)
+  representableOperatorMap ℂ ((memLp_top_localizationAtom g h).toLp _)
 
 /-- Any representative of the mask gives the same trace-norm integral. -/
 theorem localizationL1_eq_integral (g h : H) (m : M) {a : E × E → ℂ} (ha : ⇑m =ᵐ[volume] a) :
     localizationL1 g h m = ∫ z, a z • localizationAtom g h z := by
   rw [localizationL1, representableOperatorMap_apply]
   apply integral_congr_ae
-  filter_upwards [ha, (memLp_localizationAtom g h).coeFn_toLp] with z hz hr
+  filter_upwards [ha, (memLp_top_localizationAtom g h).coeFn_toLp] with z hz hr
   simp [hz, hr]
 
 theorem localizationL1_apply (g h : H) (m : M) :

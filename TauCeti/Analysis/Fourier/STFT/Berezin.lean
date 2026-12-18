@@ -81,7 +81,7 @@ theorem berezinKernel_apply (g h u : H) (v : E × E) :
 theorem continuous_berezinKernel (g h u : H) : Continuous (berezinKernel g h u) :=
   ((continuous_stft g u).mul (continuous_stft h u).star).comp continuous_neg
 
-theorem memLp_berezinKernel_top (g h u : H) : MemLp (berezinKernel g h u) ∞ := by
+theorem memLp_top_berezinKernel (g h u : H) : MemLp (berezinKernel g h u) ∞ := by
   apply memLp_top_of_bound (continuous_berezinKernel g h u).aestronglyMeasurable
     (‖g‖ * ‖u‖ * (‖h‖ * ‖u‖))
   refine Filter.Eventually.of_forall fun v ↦ ?_
@@ -110,7 +110,7 @@ theorem convolutionExistsAt_berezinKernel {m : E × E → ℂ} (hm : Integrable 
   have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
   rcases hm with hm | hm
   · exact ConvolutionExists.of_memLp_memLp _ (memLp_one_iff_integrable.mpr hm)
-      (memLp_berezinKernel_top g h u) z
+      (memLp_top_berezinKernel g h u) z
   · exact ConvolutionExists.of_memLp_memLp _ hm
       (memLp_one_iff_integrable.mpr (integrable_berezinKernel g h u)) z
 
