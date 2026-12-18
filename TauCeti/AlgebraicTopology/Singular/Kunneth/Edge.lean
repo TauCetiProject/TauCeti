@@ -110,6 +110,20 @@ lemma singularKunnethEdge_eq (r : ℤ) (hr : 2 ≤ r) (q : ℕ) :
   -- complexes by definition
   rfl
 
+/-- The Künneth map of singular homology with coefficients `R` in both factors, followed by the
+coefficient change along the unitor `R ⊗ R ≅ R`, is the Künneth map of the singular chain
+complexes followed by the map induced by the simplicial cross product. -/
+private lemma singularHomologyKunneth_comp_leftUnitor (q : ℕ) :
+    singularHomologyKunneth X Y (𝟙_ (ModuleCat.{u} R)) (𝟙_ (ModuleCat.{u} R)) q ≫
+        ((singularHomologyFunctor _ q).map (λ_ (𝟙_ (ModuleCat.{u} R))).hom).app (X ⊗ Y) =
+      homologyKunneth ((TauCeti.singularChains R).obj X) ((TauCeti.singularChains R).obj Y) q ≫
+        homologyMap (TauCeti.singularCrossProduct R X Y) q := by
+  rw [singularHomologyKunneth_def, TauCeti.singularCrossProduct_def]
+  -- the singular chain complex with coefficients in `R` is `TauCeti.singularChains R`, and the map
+  -- induced on singular homology by a map of coefficients is that induced on the singular chains,
+  -- by definition
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (homologyMap_comp _ _ q).symm)
+
 /-- **The edge map of the singular Künneth spectral sequence is the Künneth map.** Under the
 identification of the column `0` of the second page in degree `q` with
 `⨁_{i + j = q} Tor₀(Hᵢ(X; R), Hⱼ(Y; R)) ≅ ⨁_{i + j = q} Hᵢ(X; R) ⊗ Hⱼ(Y; R)`, the edge map onto
@@ -123,15 +137,10 @@ theorem singularKunnethSpectralSequenceSecondPageXIso_inv_singularKunnethEdge (q
           (fun j ↦ ((singularHomologyFunctor _ j).obj (𝟙_ (ModuleCat.{u} R))).obj Y) q).hom ≫
         singularHomologyKunneth X Y (𝟙_ (ModuleCat.{u} R)) (𝟙_ (ModuleCat.{u} R)) q ≫
         ((singularHomologyFunctor _ q).map (λ_ (𝟙_ (ModuleCat.{u} R))).hom).app (X ⊗ Y) := by
-  rw [singularKunnethEdge_eq, singularHomologyKunneth_def]
-  -- the singular chain complex with coefficients in `R` is `TauCeti.singularChains R` and its
-  -- homology is singular homology, by definition, so the second page isomorphisms agree
-  refine (kunnethSpectralSequenceSecondPageXIso_inv_kunnethEdge_assoc _ _ q _).trans ?_
-  rw [TauCeti.singularCrossProduct_def]
-  -- the map induced on singular homology by a map of coefficients is that induced on the singular
-  -- chains, by definition
-  exact congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (homologyMap_comp _ _ q)).trans
-    (Category.assoc _ _ _).symm)
+  rw [singularKunnethEdge_eq, singularHomologyKunneth_comp_leftUnitor]
+  -- the homology of the singular chain complexes is singular homology by definition, so the second
+  -- page isomorphisms agree
+  exact kunnethSpectralSequenceSecondPageXIso_inv_kunnethEdge_assoc _ _ q _
 
 /-- **Collapse of the singular Künneth spectral sequence.** If
 `Torₚ(Hᵢ(X; R), Hⱼ(Y; R))` vanishes for all `p ≥ 1`, the edge map from the page `r ≥ 3` onto
@@ -141,12 +150,11 @@ theorem isIso_singularKunnethEdge_of_isZero_Tor (r : ℤ) (hr : 3 ≤ r) (q : �
       (((singularHomologyFunctor _ i).obj (𝟙_ (ModuleCat.{u} R))).obj X)).obj
         (((singularHomologyFunctor _ j).obj (𝟙_ (ModuleCat.{u} R))).obj Y))) :
     IsIso (singularKunnethEdge X Y R r (by omega) q) := by
-  have := (singularKunnethBicomplex X Y R).isIso_columnFiltrationEdge_of_isZero r (by omega)
-    (-(q : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) q (Prod.ext (by simp) (by simp))
-    -- singular homology is by definition the homology of the singular chain complex
-    (fun pq hpq ↦ isZero_kunnethSpectralSequence_page_X _ _ r hr 1 pq (by exact_mod_cast hpq) h)
-  rw [singularKunnethEdge_def]
-  infer_instance
+  -- singular homology is by definition the homology of the singular chain complex
+  have := isIso_kunnethEdge_of_isZero_Tor ((TauCeti.singularChains R).obj X)
+    ((TauCeti.singularChains R).obj Y) r hr q h
+  rw [singularKunnethEdge_eq, ← isoOfQuasiIsoAt_hom]
+  exact IsIso.comp_isIso' this (Iso.isIso_hom _)
 
 /-- **The Künneth theorem from the singular Künneth spectral sequence.** Over a commutative
 semisimple ring `R`, for instance a field, every module is projective, so the higher `Tor` of the
@@ -169,41 +177,26 @@ variable (h : ∀ p i j : ℕ, 2 ≤ p → IsZero (((Tor (ModuleCat.{u} R) p).ob
 
 /-- **The map onto `Tor₁` from the singular Künneth spectral sequence.** If
 `Torₚ(Hᵢ(X; R), Hⱼ(Y; R))` vanishes for all `p ≥ 2`, for instance over a hereditary ring, the map
-`H_{n+1}(X × Y; R) ⟶ ⨁_{i + j = n} Tor₁(Hᵢ(X; R), Hⱼ(Y; R))`: through
-`TopCat.singularKunnethTotalHomologyIso`, it is the map
-`HomologicalComplex₂.columnFiltrationToColumnOne` of the singular Künneth bicomplex onto the column
-`1` of the second page, identified with `Tor₁` by
-`TopCat.singularKunnethSpectralSequenceSecondPageXIso`. -/
+`H_{n+1}(X × Y; R) ⟶ ⨁_{i + j = n} Tor₁(Hᵢ(X; R), Hⱼ(Y; R))`: the inverse of the isomorphism
+induced on homology by the simplicial cross product, followed by the map
+`HomologicalComplex.kunnethToTorOne` of the singular chain complexes, which projects onto the
+column `1` of the second page of the Künneth spectral sequence. -/
 def singularKunnethToTorOne (n : ℕ) :
     ((singularHomologyFunctor _ (n + 1)).obj (𝟙_ (ModuleCat.{u} R))).obj (X ⊗ Y) ⟶
       GradedObject.mapBifunctorMapObj (Tor (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
         (fun i ↦ ((singularHomologyFunctor _ i).obj (𝟙_ (ModuleCat.{u} R))).obj X)
         (fun j ↦ ((singularHomologyFunctor _ j).obj (𝟙_ (ModuleCat.{u} R))).obj Y) n :=
-  (singularKunnethTotalHomologyIso X Y R (n + 1)).inv ≫
-    (singularKunnethBicomplex X Y R).columnFiltrationToColumnOne 3 (by norm_num)
-      (-((n + 1 : ℕ) : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) (n + 1)
-      (Prod.ext (by simp) (by simp))
-      -- singular homology is by definition the homology of the singular chain complex
-      (fun pq hpq ↦
-        isZero_kunnethSpectralSequence_page_X _ _ 3 le_rfl 2 pq (by exact_mod_cast hpq) h) ≫
-    (((singularKunnethSpectralSequence X Y R).page 3).XIsoOfEq
-      (Prod.ext (by simp; omega) (by simp))).hom ≫
-    (singularKunnethSpectralSequenceSecondPageXIso X Y R 1 n).hom
+  (isoOfQuasiIsoAt (TauCeti.singularCrossProduct R X Y) (n + 1)).inv ≫
+    -- singular homology is by definition the homology of the singular chain complex
+    kunnethToTorOne ((TauCeti.singularChains R).obj X) ((TauCeti.singularChains R).obj Y) n h
 
-/-- The map `TopCat.singularKunnethToTorOne` is the inverse of
-`TopCat.singularKunnethTotalHomologyIso`, followed by the map onto the column `1` of the column
-filtration and the identification of the column `1` of the second page with `Tor₁`. -/
+/-- The map `TopCat.singularKunnethToTorOne` is the inverse of the map induced on homology by the
+simplicial cross product, followed by the map `HomologicalComplex.kunnethToTorOne` of the singular
+chain complexes. -/
 lemma singularKunnethToTorOne_def (n : ℕ) :
     singularKunnethToTorOne X Y R h n =
-      (singularKunnethTotalHomologyIso X Y R (n + 1)).inv ≫
-        (singularKunnethBicomplex X Y R).columnFiltrationToColumnOne 3 (by norm_num)
-          (-((n + 1 : ℕ) : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) (n + 1)
-          (Prod.ext (by simp) (by simp))
-          (fun pq hpq ↦
-            isZero_kunnethSpectralSequence_page_X _ _ 3 le_rfl 2 pq (by exact_mod_cast hpq) h) ≫
-        (((singularKunnethSpectralSequence X Y R).page 3).XIsoOfEq
-          (Prod.ext (by simp; omega) (by simp))).hom ≫
-        (singularKunnethSpectralSequenceSecondPageXIso X Y R 1 n).hom :=
+      (isoOfQuasiIsoAt (TauCeti.singularCrossProduct R X Y) (n + 1)).inv ≫
+        kunnethToTorOne ((TauCeti.singularChains R).obj X) ((TauCeti.singularChains R).obj Y) n h :=
   (rfl)
 
 /-- The Künneth map, followed by the coefficient change along the unitor `R ⊗ R ≅ R` and by
@@ -213,9 +206,11 @@ lemma singularHomologyKunneth_singularKunnethToTorOne (n : ℕ) :
     (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{u} R)) (𝟙_ (ModuleCat.{u} R)) (n + 1) ≫
       ((singularHomologyFunctor _ (n + 1)).map (λ_ (𝟙_ (ModuleCat.{u} R))).hom).app (X ⊗ Y)) ≫
       singularKunnethToTorOne X Y R h n = 0 := by
-  rw [(Iso.eq_inv_comp _).2
-    (singularKunnethSpectralSequenceSecondPageXIso_inv_singularKunnethEdge X Y R (n + 1)).symm]
-  simp [singularKunnethToTorOne_def, singularKunnethEdge_def]
+  rw [singularHomologyKunneth_comp_leftUnitor]
+  -- singular homology is by definition the homology of the singular chain complex
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
+    (isoOfQuasiIsoAt_hom_inv_id_assoc _ _ _)).trans (homologyKunneth_kunnethToTorOne
+      ((TauCeti.singularChains R).obj X) ((TauCeti.singularChains R).obj Y) n h))
 
 /-- **The Künneth short exact sequence from the singular Künneth spectral sequence.** If
 `Torₚ(Hᵢ(X; R), Hⱼ(Y; R))` vanishes for all `p ≥ 2`, for instance over a hereditary ring, the
@@ -229,24 +224,19 @@ short exact. -/
 theorem singularHomologyKunneth_singularKunnethToTorOne_shortExact (n : ℕ) :
     (ShortComplex.mk _ _
       (singularHomologyKunneth_singularKunnethToTorOne X Y R h n)).ShortExact := by
-  -- the two-column sequence of the singular Künneth bicomplex, with its terms identified with
-  -- `Tor₀`, singular homology and `Tor₁`
-  refine ShortComplex.shortExact_of_iso ?_
-    ((singularKunnethBicomplex X Y R).columnFiltrationEdge_shortExact 3 (by norm_num)
-      (-((n + 1 : ℕ) : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) (n + 1)
-      (Prod.ext (by simp) (by simp))
-      (fun pq hpq ↦
-        isZero_kunnethSpectralSequence_page_X _ _ 3 le_rfl 2 pq (by exact_mod_cast hpq) h))
-  refine ShortComplex.isoMk (singularKunnethSpectralSequenceSecondPageXIso X Y R 0 (n + 1) ≪≫
-      GradedObject.mapBifunctorMapObjTorZeroIso _ _ _)
-    (singularKunnethTotalHomologyIso X Y R (n + 1))
-    ((((singularKunnethSpectralSequence X Y R).page 3).XIsoOfEq
-      (Prod.ext (by simp; omega) (by simp))) ≪≫
-      singularKunnethSpectralSequenceSecondPageXIso X Y R 1 n) ?_ ?_
-  · have e := singularKunnethSpectralSequenceSecondPageXIso_inv_singularKunnethEdge X Y R (n + 1)
-    rw [Iso.inv_comp_eq] at e
-    simp only [Iso.trans_hom, Category.assoc, ← e, singularKunnethEdge_def]
-  · simp [singularKunnethToTorOne_def]
+  -- the algebraic Künneth short exact sequence of the singular chain complexes, transported along
+  -- the simplicial cross product
+  have e : ShortComplex.mk _ _ (homologyKunneth_kunnethToTorOne ((TauCeti.singularChains R).obj X)
+      ((TauCeti.singularChains R).obj Y) n h) ≅
+      ShortComplex.mk _ _ (singularHomologyKunneth_singularKunnethToTorOne X Y R h n) :=
+    ShortComplex.isoMk (Iso.refl _)
+      (isoOfQuasiIsoAt (TauCeti.singularCrossProduct R X Y) (n + 1)) (Iso.refl _)
+      (by
+        rw [isoOfQuasiIsoAt_hom]
+        exact (Category.id_comp _).trans (singularHomologyKunneth_comp_leftUnitor X Y R (n + 1)))
+      ((Iso.hom_inv_id_assoc _ _).trans (Category.comp_id _).symm)
+  exact ShortComplex.shortExact_of_iso e (homologyKunneth_kunnethToTorOne_shortExact
+    ((TauCeti.singularChains R).obj X) ((TauCeti.singularChains R).obj Y) n h)
 
 end ShortExact
 

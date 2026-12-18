@@ -136,11 +136,12 @@ lemma homologyπ_kunnethTorSumComplexHomologyIso_hom_torZero (q : ℕ) :
     -- `kunnethTorComplex K L i j` is `Hᵢ(K) ⊗ homologyResolution L j` and `Tor` is the left
     -- derived functor of the tensor product, by definition
     exact homologyπ_isoLeftDerivedObj_inv_torZeroIso_hom _ _
+  -- the comparison: the summand `(i, j)` of the homology of the sum is the homology of the summand,
+  -- and its `Tor₀` is computed by `hT`
   rw [← homologyπ_naturality_assoc,
     homologyMap_ι_kunnethTorSumComplexHomologyIso_hom_assoc K L q 0 i j h,
-    GradedObject.ι_mapBifunctorMapObjTorZeroIso_hom _ _ _ i j h, reassoc_of% hT,
-    iCyclesIso_inv_hom_id_assoc,
-    kunnethTorComplexXIso_def, Iso.refl_inv]
+    GradedObject.ι_mapBifunctorMapObjTorZeroIso_hom _ _ _ i j h, reassoc_of% hT]
+  simp only [iCyclesIso_inv_hom_id_assoc, kunnethTorComplexXIso_def, Iso.refl_inv]
   -- the identity of the graded object `i ↦ Hᵢ(K)` is the identity of `Hᵢ(K)` in degree `i`, and the
   -- identity of `(kunnethTorComplex K L i j).X 0` is that of `Hᵢ(K) ⊗ Hⱼ(Q.X 0)`, by definition
   exact (Category.id_comp _).trans (congrArg (· ≫ _) (id_tensorHom _ _).symm)
@@ -191,9 +192,11 @@ theorem kunnethSpectralSequenceFirstPageXIso_inv_kunnethEdge (q : ℕ) :
     (kunnethSpectralSequenceFirstPageXIso K L 0 q).inv ≫ kunnethEdge K L 2 le_rfl q =
       GradedObject.Monoidal.whiskerLeft (fun i ↦ K.homology i)
         (fun j ↦ homologyMap (cartanEilenbergResolutionπ L) j) q ≫ homologyKunneth K L q := by
-  rw [kunnethSpectralSequenceFirstPageXIso_eq, Iso.trans_inv, Iso.symm_inv, asIso_hom,
-    Category.assoc, kunnethEdge_def, kunnethBicomplexAugmentation_def,
-    ← kunnethColumnHomologyKunneth_zero_homologyMap_kunnethBicomplexε]
+  simp only [kunnethSpectralSequenceFirstPageXIso_eq, Iso.trans_inv, Iso.symm_inv, asIso_hom,
+    Category.assoc, kunnethEdge_def, kunnethBicomplexAugmentation_def]
+  -- the comparison: the Künneth map of the column `0` followed by its augmentation, and the edge
+  -- map of the bicomplex on the first page
+  rw [← kunnethColumnHomologyKunneth_zero_homologyMap_kunnethBicomplexε]
   congr 1
   -- the name of this lemma fills a whole line
   apply
@@ -212,12 +215,13 @@ theorem kunnethSpectralSequenceSecondPageXIso_inv_kunnethEdge (q : ℕ) :
       (-(q : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) ≫
     ((kunnethSpectralSequence K L).iso 2 3 (-(q : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ))).hom ≫
     (kunnethSpectralSequenceSecondPageXIso K L 0 q).hom)]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  rw [reassoc_of% (homologyπ_kunnethSpectralSequenceSecondPageXIso_hom K L 0 q),
+  -- the comparison: on the right, the class of a cycle of the first page in `Tor₀`, from
+  -- `homologyπ_kunnethTorSumComplexHomologyIso_hom_torZero`; on the left, the edge map of the
+  -- second page on that class, from the edge map of the first page
+  simp only [Category.assoc, Iso.hom_inv_id_assoc, kunnethFirstPageXIsoTorSum_eq, Iso.trans_hom,
+    reassoc_of% (homologyπ_kunnethSpectralSequenceSecondPageXIso_hom K L 0 q),
     homologyπ_kunnethTorSumComplexHomologyIso_hom_torZero_assoc, liftCycles_i_assoc,
-    kunnethFirstPageXIsoTorSum_eq, Iso.trans_hom]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-  rw [kunnethEdge_def,
+    kunnethEdge_def,
     (kunnethBicomplex K L).homologyπ_iso_hom_columnFiltrationEdge_assoc 2 3 rfl le_rfl]
   congr 1
   rw [← Iso.inv_comp_eq, ← kunnethEdge_def]
@@ -296,6 +300,25 @@ def kunnethToTorOne (n : ℕ)
       (Prod.ext (by simp; omega) (by simp))).hom ≫
     (kunnethSpectralSequenceSecondPageXIso K L 1 n).hom
 
+/-- The map `HomologicalComplex.kunnethToTorOne` is the inverse of the map induced by the
+augmentation, followed by the map onto the column `1` of the column filtration and the
+identification of the column `1` of the second page with `Tor₁`. -/
+lemma kunnethToTorOne_def (n : ℕ)
+    (h : ∀ p i j : ℕ, 2 ≤ p →
+      IsZero (((Tor (ModuleCat.{u} R) p).obj (K.homology i)).obj (L.homology j))) :
+    have := quasiIso_kunnethBicomplexAugmentation K L
+    kunnethToTorOne K L n h =
+      inv (homologyMap (kunnethBicomplexAugmentation K L) (n + 1)) ≫
+        (kunnethBicomplex K L).columnFiltrationToColumnOne 3 (by norm_num)
+          (-((n + 1 : ℕ) : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) (n + 1)
+          (Prod.ext (by simp) (by simp))
+          (fun pq hpq ↦
+            isZero_kunnethSpectralSequence_page_X K L 3 le_rfl 2 pq (by exact_mod_cast hpq) h) ≫
+        (((kunnethSpectralSequence K L).page 3).XIsoOfEq
+          (Prod.ext (by simp; omega) (by simp))).hom ≫
+        (kunnethSpectralSequenceSecondPageXIso K L 1 n).hom :=
+  (rfl)
+
 /-- The Künneth map followed by `HomologicalComplex.kunnethToTorOne` vanishes. -/
 @[reassoc (attr := simp)]
 lemma homologyKunneth_kunnethToTorOne (n : ℕ)
@@ -305,7 +328,7 @@ lemma homologyKunneth_kunnethToTorOne (n : ℕ)
   have := quasiIso_kunnethBicomplexAugmentation K L
   rw [(Iso.eq_inv_comp _).2
     (kunnethSpectralSequenceSecondPageXIso_inv_kunnethEdge K L (n + 1)).symm, kunnethEdge_def]
-  simp [kunnethToTorOne]
+  simp [kunnethToTorOne_def]
 
 /-- **The Künneth short exact sequence from the Künneth spectral sequence.** If the terms of `K` are
 flat and `Torₚ(Hᵢ(K), Hⱼ(L))` vanishes for all `p ≥ 2`, for instance over a hereditary ring, the
@@ -331,7 +354,7 @@ theorem homologyKunneth_kunnethToTorOne_shortExact (n : ℕ)
   · have e := kunnethSpectralSequenceSecondPageXIso_inv_kunnethEdge K L (n + 1)
     rw [Iso.inv_comp_eq] at e
     simp only [Iso.trans_hom, Category.assoc, asIso_hom, ← e, kunnethEdge_def]
-  · simp [kunnethToTorOne]
+  · simp [kunnethToTorOne_def]
 
 /-- **The Künneth short exact sequence over a hereditary ring**, from the Künneth spectral
 sequence: if the terms of `K` are flat and the homology of `L` has projective dimension at most
