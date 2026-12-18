@@ -108,8 +108,7 @@ lemma mapConstHom_id_map {x y : X _⦋0⦌}
     (θ : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)) :
     mapConstHom K (𝟙 X) θ = θ := by
   have h : mapHomotopyCategory ((ihom K).map (𝟙 X)) = 𝟭 _ := by
-    rw [CategoryTheory.Functor.map_id]
-    exact congrArg Cat.Hom.toFunctor (hoFunctor.map_id _)
+    rw [CategoryTheory.Functor.map_id, mapHomotopyCategory_id]
   refine (Functor.eqToHom_conjugate_map_congr h _ _ θ).trans ?_
   -- The endpoints agree by definition, since the identity map fixes `x` and `y`.
   exact (TauCeti.eqToHom_self_comp _ _).trans (Category.comp_id _)
@@ -121,8 +120,7 @@ lemma mapConstHom_mapConstHom (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
     mapConstHom K g (mapConstHom K f θ) = mapConstHom K (f ≫ g) θ := by
   have h : mapHomotopyCategory ((ihom K).map f) ⋙ mapHomotopyCategory ((ihom K).map g) =
       mapHomotopyCategory ((ihom K).map (f ≫ g)) := by
-    rw [Functor.map_comp]
-    exact (congrArg Cat.Hom.toFunctor (hoFunctor.map_comp _ _)).symm
+    rw [Functor.map_comp, mapHomotopyCategory_comp]
   exact (Functor.eqToHom_conjugate_map_conjugate (mapHomotopyCategory ((ihom K).map g))
     (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
     (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
