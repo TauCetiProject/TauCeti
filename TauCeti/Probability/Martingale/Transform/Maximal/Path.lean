@@ -42,6 +42,8 @@ maximal functions.
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
   Springer, 2016, §3.5.a, pp. 223–226.
+* The Hardy transfer is adapted from elorist's closed Tau Ceti pull request
+  [#61553](https://github.com/TauCetiProject/TauCeti/pull/61553).
 -/
 
 public section
@@ -217,7 +219,8 @@ transform of every finite test has `Lᵖ` norm at most `K` times the `Lᵖ` norm
 maximum of the test. Then every transformed path `g` of a martingale on a cover `f` whose maximal
 function lies in `Lᵖ` satisfies `‖sup_j ‖g j‖‖_p ≤ K ‖sup_j ‖f j‖‖_p`. This includes the
 endpoint `H¹ → L¹`. The measure may be infinite, the filtration need not generate the ambient
-σ-algebra, and `f` need not converge at `+∞`. -/
+σ-algebra, and `f` need not converge at `+∞`. The argument is adapted from elorist's closed Tau
+Ceti pull request #61553. -/
 theorem IsTransformPath.eLpNorm_iSup_le_of_finiteTest_hardy_bound
     (h : IsTransformPath μ z v f g t) (hf : MartingaleOnCover f ℱ μ)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hM : MemLp (fun ω ↦ ⨆ j, ‖f j ω‖ₑ) p μ) {K : ℝ≥0}
