@@ -187,7 +187,7 @@ theorem picardLatticeBlowupTowerRationalIsometry_apply
       (picardLatticeCarrierEquiv k hdimY (T.picardHom (a, c))) =
       (IntegralLattice.orthogonalSumCarrierEquiv (picardLattice k hdimX)
         (-IntegralLattice.unitLattice (Fin n))).symm
-          (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
+        (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [← hT.coe_picardEquiv]
   simp only [picardLatticeBlowupTowerRationalIsometry,
