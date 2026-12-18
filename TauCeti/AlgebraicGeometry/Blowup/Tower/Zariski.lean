@@ -330,7 +330,7 @@ private noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
     Spec (.of V) ⟶ S.centerIdeal.blowup := (exists_next_lift hV S).choose
 
 /-- Advance one step in the Zariski center-blowup tower by blowing up `S.centerIdeal`. -/
-noncomputable def next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+@[expose] noncomputable def next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     ZariskiStage X V (n + 1) := by
   let hI := S.centerIdeal_support_ne_top hV
   have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
@@ -343,8 +343,7 @@ noncomputable def next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   exact { scheme := S.centerIdeal.blowup, tower := S.tower.snoc S.centerIdeal
           lift := S.nextLift hV
           lift_fromBase := by
-            rw [BlowupTower.toBase_snoc]
-            exact (exists_next_lift hV S).choose_spec.2.1 }
+            simpa only [BlowupTower.toBase_snoc] using (exists_next_lift hV S).choose_spec.2.1 }
 
 @[simp]
 theorem next_scheme (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
@@ -397,7 +396,7 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
 end ZariskiStage
 
 /-- The Zariski sequence of center blowups starting from `(X, l₀)`. -/
-noncomputable def zariskiStage (X : Scheme.{u}) [IsIntegral X] [IsLocallyNoetherian X]
+@[expose] noncomputable def zariskiStage (X : Scheme.{u}) [IsIntegral X] [IsLocallyNoetherian X]
     (V : ValuationSubring X.functionField) (hV : V ≠ ⊤)
     (l₀ : Spec (.of V) ⟶ X)
     (hl₀ : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ l₀ =
