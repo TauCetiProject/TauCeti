@@ -28,7 +28,7 @@ open scoped ENNReal NNReal Real
 namespace TauCeti
 
 private theorem measurable_sqrt_one_add_norm_fderiv_sq
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] (u : E → ℝ) :
     Measurable fun x ↦ √(1 + ‖fderiv ℝ u x‖ ^ 2) :=
   (measurable_const.add ((measurable_fderiv ℝ u).norm.pow_const 2)).sqrt
@@ -38,7 +38,7 @@ private theorem norm_mul_le_of_abs_le {a b q M : ℝ} (ha : |a| ≤ q) (hb : |b|
   simpa only [Real.norm_eq_abs, abs_mul] using mul_le_mul ha hb (abs_nonneg _) hq
 
 private theorem integrable_norm_fderiv_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace E] [BorelSpace E]
     {u : E → ℝ} {K : ℝ≥0} (hu : LipschitzWith K u) (μ : Measure E) [IsFiniteMeasure μ] :
     Integrable (fun x ↦ ‖fderiv ℝ u x‖ ^ 2) μ := by
   refine Integrable.of_bound ((measurable_fderiv ℝ u).norm.pow_const 2).aestronglyMeasurable
@@ -47,7 +47,7 @@ private theorem integrable_norm_fderiv_sq {E : Type*} [NormedAddCommGroup E] [No
   exact pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hu) 2
 
 private theorem integrable_sqrt_one_add_norm_fderiv_sq_mul
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] {u : E → ℝ} {K : ℝ≥0} (hu : LipschitzWith K u)
     {μ : Measure E} [IsFiniteMeasure μ] {w : E → ℝ} (hw : Measurable w)
     {B : ℝ} (hB : ∀ᵐ x ∂μ, ‖w x‖ ≤ B) :
