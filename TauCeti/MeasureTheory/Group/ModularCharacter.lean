@@ -343,14 +343,17 @@ private theorem inv_withDensity_modularCharacter_withDensity :
     (μ.withDensity fun x => (modularCharacter x : ℝ≥0∞)).inv.withDensity
       (fun x => (modularCharacter x : ℝ≥0∞)) = μ.inv := by
   set c : G → ℝ≥0∞ := fun x => (modularCharacter x : ℝ≥0∞)
-  have hcm : Measurable c :=
-    measurable_coe_nnreal_ennreal.comp continuous_modularCharacter.measurable
   have h := MeasurableEquiv.map_withDensity (MeasurableEquiv.inv G) μ c
   simp only [MeasurableEquiv.inv_apply, MeasurableEquiv.symm_inv] at h
-  rw [inv_def, h, ← inv_def,
-    ← withDensity_mul (f := fun y => c y⁻¹) _ (hcm.comp measurable_inv) hcm]
-  rw [mul_comm, withDensity_mul (g := fun y ↦ c y⁻¹) _ hcm (hcm.comp measurable_inv)]
-  exact withDensity_withDensity_inv_of_monoidHom μ.inv continuous_modularCharacter.measurable
+  rw [inv_def, h, ← inv_def]
+  let d : G →* ℝ≥0 :=
+    { toFun := fun y ↦ modularCharacter y⁻¹
+      map_one' := by rw [inv_one, map_one]
+      map_mul' := fun x y ↦ by rw [mul_inv_rev, map_mul, mul_comm (modularCharacter y⁻¹)] }
+  have hd' (x : G) : d x = modularCharacter x⁻¹ := rfl
+  have hd : Measurable d := continuous_modularCharacter.measurable.comp measurable_inv
+  simpa only [c, hd', inv_inv] using
+    withDensity_withDensity_inv_of_monoidHom μ.inv hd
 
 omit [LocallyCompactSpace G] in
 /-- If right translations scale the measure by a continuous character, weighting

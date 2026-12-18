@@ -13,7 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Presentation.Abelianizati
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 
 /-!
 # The abelianization of a Demushkin group and Labute's `q`-invariant
