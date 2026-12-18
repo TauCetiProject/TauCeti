@@ -898,3 +898,41 @@ theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMul
   exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
 
 end ComplCompact
+
+namespace MeasureTheory.Measure
+
+variable {G : Type*} [Group G] {U : Subgroup G} [MeasurableSpace U] [MeasurableMul U]
+  (m : Measure U) [m.IsMulRightInvariant]
+
+/-- For any ambient element `g`, the mass of the subgroup elements `u` with
+`u * g ∈ K` is bounded by the mass of the part of `K * K⁻¹` in the subgroup. -/
+theorem measure_mul_mem_le_preimage_mul_inv (K : Set G) (g : G) :
+    m {u : U | u.val * g ∈ K} ≤ m ((Subtype.val : U → G) ⁻¹' (K * K⁻¹)) := by
+  let A := {u : U | u.val * g ∈ K}
+  rcases A.eq_empty_or_nonempty with h | ⟨w, hw⟩
+  · unfold A at h
+    rw [h, measure_empty]
+    exact zero_le
+  rw [← measure_preimage_mul_right m w⁻¹ ((Subtype.val : U → G) ⁻¹' (K * K⁻¹))]
+  apply measure_mono
+  intro u hu
+  rw [Set.mem_preimage, Set.mem_preimage, Subgroup.coe_mul, Subgroup.coe_inv]
+  have he : u.val * w.val⁻¹ = u.val * g * (w.val * g)⁻¹ := by
+    rw [mul_inv_rev, ← mul_assoc, mul_inv_cancel_right]
+  rw [he]
+  exact mul_mem_mul hu (inv_mem_inv.mpr hw)
+
+/-- If `g * v⁻¹ ∈ W` and the right translate of `B` by `v` lies in `T`,
+then enlarging `W` by the inverses of elements of `B` captures a subset of
+`T` of measure at least `m B` under the map `z ↦ g * z⁻¹`. -/
+theorem le_measure_mul_inv_mem_mul {W : Set G} {B T : Set U} {g : G} {v : U}
+    (hv : g * v.val⁻¹ ∈ W) (ht : ∀ w ∈ B, w * v ∈ T) :
+    m B ≤ m {z : U | z ∈ T ∧ g * z.val⁻¹ ∈ W * (Subtype.val '' B)⁻¹} := by
+  rw [← measure_preimage_mul_right m v⁻¹ B, ← image_mul_right]
+  apply measure_mono
+  rintro _ ⟨w, hw, rfl⟩
+  refine ⟨ht w hw, ?_⟩
+  rw [Subgroup.coe_mul, mul_inv_rev, ← mul_assoc]
+  exact mul_mem_mul hv (inv_mem_inv.mpr (mem_image_of_mem _ hw))
+
+end MeasureTheory.Measure
