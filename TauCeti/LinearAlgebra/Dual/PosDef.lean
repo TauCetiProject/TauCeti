@@ -22,7 +22,8 @@ differential of the inclusion of a Lie subgroup.
 
 * A positive definite `K` is injective (`LinearMap.injective_of_posDef`). A right inverse `K` of a
   symmetric positive definite form `B` on `V`, `B (K ν) = ν`, is a two-sided inverse and is itself
-  symmetric and positive definite (`LinearMap.BilinForm.symm_posDef_of_apply_inv`).
+  symmetric and positive definite
+  (`LinearMap.BilinForm.leftInverse_and_symm_and_posDef_of_rightInverse`).
 * A covector `ν` with `K ν` in the image of `Φ` is determined by its restriction `ν ∘ Φ`
   (`LinearMap.injOn_comp_setOf_apply_mem_range`): for two such covectors, `d = ν - ν'` has
   `K d = Φ w`, so `d (K d) = (d ∘ Φ) w`, which vanishes when the restrictions agree.
@@ -75,8 +76,9 @@ theorem injective_of_posDef (hKpos : ∀ ν : Dual 𝕜 V, ν ≠ 0 → 0 < ν (
 /-- **The inverse of a symmetric positive definite form.** Let `B` be a symmetric positive definite
 form on `V` and `K : V* → V` a right inverse of `B`, `B (K ν) = ν`. Then `K` is also a left
 inverse, `K (B a) = a`, and `K` is symmetric and positive definite. -/
-theorem BilinForm.symm_posDef_of_apply_inv (B : LinearMap.BilinForm 𝕜 V) {K : Dual 𝕜 V →ₗ[𝕜] V}
-    (hBs : BilinForm.IsSymm B) (hpos : ∀ a, a ≠ 0 → 0 < B a a) (hBK : ∀ ν, B (K ν) = ν) :
+theorem BilinForm.leftInverse_and_symm_and_posDef_of_rightInverse (B : LinearMap.BilinForm 𝕜 V)
+    {K : Dual 𝕜 V →ₗ[𝕜] V} (hBs : BilinForm.IsSymm B) (hpos : ∀ a, a ≠ 0 → 0 < B a a)
+    (hBK : ∀ ν, B (K ν) = ν) :
     (∀ a, K (B a) = a) ∧ (∀ ν ν' : Dual 𝕜 V, ν (K ν') = ν' (K ν)) ∧
       ∀ ν : Dual 𝕜 V, ν ≠ 0 → 0 < ν (K ν) := by
   have hKB (a) : K (B a) = a := by
