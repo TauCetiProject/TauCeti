@@ -297,7 +297,8 @@ theorem extendScalarsεIso_hom_comp_map_descendUnitIso_hom_comp_descendIso_hom
   -- The pure tensor `a ⊗ 1` has its first factor in the unit carrier, which is `L` only after
   -- unfolding, so the remaining comparisons are evaluated with `Eq.trans` rather than `rw`.
   refine (congrArg _
-    (extendScalars_map_hom_f_tmul (algebraMap K L) h (descendUnitIso G h hτ).hom a (1 : K))).trans ?_
+    (extendScalars_map_hom_f_tmul (algebraMap K L) h
+      (descendUnitIso G h hτ).hom a (1 : K))).trans ?_
   refine ((unit G K τ hτ).descendIso_hom_tmul h a _).trans ?_
   rw [descendUnitIso_hom_apply_val, map_one]
   -- Scalar multiplication on the unit carrier is multiplication in `L`.
@@ -401,7 +402,8 @@ private theorem extendScalars_map_descendTensorHom_tmul
   -- `Eq.trans` rather than `rw`.
   refine (ModuleCat.comp_apply _ _ _).trans ?_
   refine (congrArg _
-    (extendScalars_map_hom_f_tmul (algebraMap K L) h (D.descendTensorHom h E) (a * b) (v ⊗ₜ[K] w))).trans ?_
+    (extendScalars_map_hom_f_tmul (algebraMap K L) h
+      (D.descendTensorHom h E) (a * b) (v ⊗ₜ[K] w))).trans ?_
   refine ((D.tensorObj E).descendIso_hom_tmul h _ _).trans ?_
   refine Eq.trans ?_ (ModuleCat.MonoidalCategory.tensorHom_tmul _ _ _ _).symm
   rw [descendTensorHom_tmul_val, descendIso_hom_tmul, descendIso_hom_tmul]
