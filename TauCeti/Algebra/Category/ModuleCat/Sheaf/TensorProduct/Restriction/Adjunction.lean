@@ -65,7 +65,7 @@ theorem isIso_pushforward_μ (M N : SheafOfModules.{u} (ringCatSheaf R)) :
   have : F.IsCocontinuous J K :=
     (adj.isCocontinuous_iff_coverPreserving J K).2 (.of_isContinuous G K J)
   exact isIso_pushforward_μ_of_surjective φ
-    (adj.sheafPushforwardContinuous_hom_app_surjective_of_counit_eq_pushforwardCompHom
+    (adj.sheafPushforwardContinuous_coefficient_hom_app_surjective_of_counit_compatibility
       φ ψ H₁) M N
 
 variable (H₂ : haveI := Functor.isContinuous_comp F G J K J

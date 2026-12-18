@@ -259,7 +259,7 @@ def pushforwardToSheafify (P : PresheafOfModules.{v} R.obj) :
 
 /-- The comparison before sheafification is the image of the unit under the presheaf
 pushforward with coefficients identified by `pushforwardRingIso`. -/
-theorem pushforwardToSheafify_eq (P : PresheafOfModules.{v} R.obj) :
+theorem pushforwardToSheafify_def (P : PresheafOfModules.{v} R.obj) :
     pushforwardToSheafify (J := J) (K := K) F R P =
       (PresheafOfModules.pushforward (F := F)
         (pushforwardRingIso (J := J) (K := K) F R).inv).map
@@ -279,7 +279,7 @@ theorem pushforwardToSheafify_naturality {P Q : PresheafOfModules.{v} R.obj} (f 
   let a := PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)
   let G := PresheafOfModules.pushforward.{v} (F := F)
     (pushforwardRingIso (J := J) (K := K) F R).inv
-  -- In `pushforwardToSheafify_eq` the target is bundled as the underlying presheaf
+  -- In `pushforwardToSheafify_def` the target is bundled as the underlying presheaf
   -- of a sheaf pushforward. By `SheafOfModules.pushforward_map_val`, its maps are given
   -- by G since the identity coefficient map is the inverse of `pushforwardRingIso`.
   -- Use the unit's targets throughout the square so `map_comp` matches. The extra
@@ -297,7 +297,7 @@ theorem toPresheaf_map_pushforwardToSheafify
     (PresheafOfModules.toPresheaf _).map
         (pushforwardToSheafify (J := J) (K := K) F R P) =
       Functor.whiskerLeft F.op (CategoryTheory.toSheafify K P.presheaf) := by
-  rw [pushforwardToSheafify_eq]
+  rw [pushforwardToSheafify_def]
   exact toPresheaf_map_pushforward_map_sheafificationAdjunction_unit_app
     (R := R) (pushforwardRingIso F R).inv P
 
@@ -317,7 +317,7 @@ def pushforwardSheafificationIso (P : PresheafOfModules.{v} R.obj) :
   have : IsIso ((PresheafOfModules.sheafification
       (𝟙 (pushedRing (J := J) (K := K) F R).obj)).map
         (pushforwardToSheafify (J := J) (K := K) F R P)) := by
-    rw [pushforwardToSheafify_eq]
+    rw [pushforwardToSheafify_def]
     exact isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
       (S := pushedRing F R) (R := R) (pushforwardRingIso F R).inv P
   (sheafificationIso (pushedRing (J := J) (K := K) F R)
