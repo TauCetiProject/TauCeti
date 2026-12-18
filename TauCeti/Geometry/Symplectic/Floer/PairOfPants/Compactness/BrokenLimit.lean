@@ -47,6 +47,8 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   the chain of levels along `q` starts. The chain theorem says that its first orbit is the end
   orbit of every limit of the solutions on `S` along the end; the limit `v` is such a limit, since
   the solutions converge to `v` pointwise on `S \ Z` and the end leaves the finite set `Z`.
+  This step (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`) only uses the ends of
+  `S`, so it serves every family whose domain contains them, such as the capping family.
 
 The constants of the levels, the energy `δ_q` that every level carries and the length `ℓ_q` of the
 windows that detect it, depend only on the end data of `q`. Nondegeneracy enters in two forms: the
@@ -268,7 +270,7 @@ continuous `e`. Let `γ₀` be equal to every one-periodic orbit `x` of `H'_q` t
 of a limit `g` of the `uₙ` at the points `φ'_q(s, 0)` far out along the end, measured through `e`,
 as the first orbit of the chain of levels along `q` is. Then the loops `t ↦ v(φ'_q(s, t))` converge
 to `γ₀`, pointwise in `M` and uniformly after applying `e`. -/
-private theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
+theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
     (he : Continuous e) (q : Puncture) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
     {Z : Finset (ℝ × ℝ)}
     (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
