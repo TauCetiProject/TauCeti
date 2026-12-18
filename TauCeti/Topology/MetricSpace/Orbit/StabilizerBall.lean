@@ -1,0 +1,205 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.MetricSpace.Orbit.Quotient
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+
+/-!
+# Stabilizer quotients of small metric balls
+
+For an isometric action of `G` on `X`, the stabilizer of `x` preserves the actual ball about
+`x`. Its orbit quotient maps canonically onto the same-radius ball in the global orbit space.
+If the orbit of `x` is discrete, this map is an isometric equivalence for every sufficiently
+small radius. In particular this holds for every finite group acting on a metric space, without
+any freeness, faithfulness, local compactness, or topology on the group.
+
+The two-point estimate uses a ball of radius `4 * r` isolating `x` in its orbit. For points
+`u, v` in the radius-`r` ball, an element with `dist u (g • v) < 2 * r` fixes `x`, by the
+triangle inequality. Every other element gives at least `2 * r`, whereas the identity gives
+less than `2 * r`. Thus the infima defining the two orbit distances agree. Surjectivity uses
+the native image formula `MulAction.orbitRel.Quotient.ball_mk`.
+
+## References
+
+The stabilizer-invariance and restricted-orbit ideas are adapted from
+[`exists_originalModuli_stabilizer_ball`](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/OriginalModuliStabilizerBall.lean#L74),
+[`mappingClass_stabilizer_mapsTo_ball`](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/OriginalModuliStabilizerBall.lean#L118),
+and [`isOpenQuotientMap_originalModuli_ball_image`](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/OriginalModuliStabilizerBall.lean#L133)
+in `shuxuezhuyi/lean-low-dimensional-topology`, released under the
+[Apache License, Version 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
+The metric two-point comparison here is independent of the reference's surface and
+quasiconformal constructions.
+-/
+
+public section
+
+noncomputable section
+
+open Metric Set
+
+universe u v
+
+namespace MulAction
+
+variable (G : Type u) {X : Type v} [Group G] [PseudoMetricSpace X] [MulAction G X]
+  [IsIsometricSMul G X]
+
+/-- The open ball about `x`, invariant under the stabilizer of `x`. -/
+-- The carrier computes so membership and the inherited subtype metric are those of the ball.
+@[expose]
+def stabilizerBall (x : X) (r : ℝ) : SubMulAction (stabilizer G x) X where
+  carrier := ball x r
+  smul_mem' g y hy := by
+    have hfix : (g : G) • x = x := mem_stabilizer_iff.mp g.property
+    simpa only [Subgroup.smul_def, hfix] using
+      (isometry_smul X (g : G)).mapsTo_ball x r hy
+
+/-- The underlying set of the stabilizer-invariant ball is the open metric ball. -/
+@[simp]
+theorem coe_stabilizerBall (x : X) (r : ℝ) :
+    (stabilizerBall G x r : Set X) = ball x r := rfl
+
+/-- The stabilizer acts isometrically on the open ball about its fixed point. -/
+instance stabilizerBall.instIsIsometricSMul (x : X) (r : ℝ) :
+    IsIsometricSMul (stabilizer G x) (stabilizerBall G x r) :=
+  ⟨fun g ↦ Isometry.of_dist_eq fun u v ↦ dist_smul (g : G) (u : X) (v : X)⟩
+
+/-- The canonical map from the stabilizer quotient of an open ball to the same-radius ball in
+the global orbit quotient. -/
+def stabilizerBallQuotientMap (x : X) (r : ℝ) :
+    orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r) →
+      ball (Quotient.mk (orbitRel G X) x) r :=
+  Set.codRestrict (stabilizerBall G x r).orbitRelQuotientMap _ fun q ↦ by
+    rw [orbitRel.Quotient.ball_mk, ← coe_stabilizerBall G x r,
+      ← SubMulAction.range_orbitRelQuotientMap]
+    exact mem_range_self q
+
+/-- On representatives, the canonical ball-quotient map is the global orbit projection. -/
+@[simp]
+theorem stabilizerBallQuotientMap_mk (x : X) (r : ℝ) (y : stabilizerBall G x r) :
+    (stabilizerBallQuotientMap G x r (Quotient.mk _ y) : orbitRel.Quotient G X) =
+      Quotient.mk _ (y : X) := by
+  simp [stabilizerBallQuotientMap]
+
+/-- The canonical ball-quotient map is surjective for every radius. -/
+theorem stabilizerBallQuotientMap_surjective (x : X) (r : ℝ) :
+    Function.Surjective (stabilizerBallQuotientMap G x r) := by
+  intro q
+  have hq : (q : orbitRel.Quotient G X) ∈ Set.range
+      (stabilizerBall G x r).orbitRelQuotientMap := by
+    simpa only [SubMulAction.range_orbitRelQuotientMap, coe_stabilizerBall,
+      ← orbitRel.Quotient.ball_mk] using q.property
+  obtain ⟨p, hp⟩ := hq
+  refine ⟨p, Subtype.ext ?_⟩
+  simpa only [stabilizerBallQuotientMap, val_codRestrict_apply] using hp
+
+variable {G} {x : X} {r : ℝ}
+
+private theorem mem_stabilizer_of_dist_lt
+    (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x)
+    (u v : stabilizerBall G x r) (g : G) (hg : dist (u : X) (g • (v : X)) < 2 * r) :
+    g ∈ stabilizer G x := by
+  apply hsep
+  have hu := u.property
+  have hv := v.property
+  have h := dist_triangle4 x (u : X) (g • (v : X)) (g • x)
+  rw [dist_smul, dist_comm x (u : X)] at h
+  exact lt_of_le_of_lt h (by linarith [mem_ball.mp hu, mem_ball.mp hv])
+
+/-- If every element moving the center less than `4 * r` fixes it, the canonical ball-quotient
+map preserves all distances. -/
+theorem isometry_stabilizerBallQuotientMap
+    (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x) :
+    Isometry (stabilizerBallQuotientMap G x r) := by
+  refine Isometry.of_dist_eq fun p q ↦ ?_
+  induction p, q using Quotient.inductionOn₂ with | h u v => ?_
+  simp only [Subtype.dist_eq, stabilizerBallQuotientMap_mk, orbitRel.Quotient.dist_mk_mk]
+  have hbounded : BddBelow (Set.range fun g : G ↦ dist (u : X) (g • (v : X))) :=
+    ⟨0, by rintro _ ⟨g, rfl⟩; exact dist_nonneg⟩
+  have hbounded' : BddBelow (Set.range fun g : stabilizer G x ↦ dist u (g • v)) :=
+    ⟨0, by rintro _ ⟨g, rfl⟩; exact dist_nonneg⟩
+  apply le_antisymm
+  · exact le_ciInf fun g ↦ ciInf_le hbounded (g : G)
+  · refine le_ciInf fun g ↦ ?_
+    by_cases hg : dist (u : X) (g • (v : X)) < 2 * r
+    · exact ciInf_le hbounded' ⟨g, mem_stabilizer_of_dist_lt hsep u v g hg⟩
+    · have huv : dist u v < 2 * r := by
+        have h := dist_triangle (u : X) x (v : X)
+        rw [dist_comm x (v : X)] at h
+        exact lt_of_le_of_lt h (by linarith [mem_ball.mp u.property, mem_ball.mp v.property])
+      refine (ciInf_le hbounded' 1).trans ?_
+      simpa only [one_smul] using huv.le.trans (le_of_not_gt hg)
+
+private theorem stabilizerBallQuotientMap_bijective
+    (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x) :
+    Function.Bijective (stabilizerBallQuotientMap G x r) :=
+  ⟨fun p q hpq ↦ (stabilizerBall G x r).orbitRelQuotientMap_injective (fun g y hy hgy ↦ by
+    have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.mp hy)
+    exact mem_stabilizer_of_dist_lt hsep ⟨g • y, hgy⟩ ⟨y, hy⟩ g (by
+      simpa only [dist_self] using (mul_pos (by norm_num : (0 : ℝ) < 2) hr)))
+    (by simpa only [stabilizerBallQuotientMap, val_codRestrict_apply] using
+      congrArg Subtype.val hpq), stabilizerBallQuotientMap_surjective G x r⟩
+
+/-- If every element moving the center less than `4 * r` fixes it, the stabilizer quotient of
+the actual open ball is isometrically equivalent to the global quotient ball. -/
+def stabilizerBallQuotientIsometryEquiv
+    (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x) :
+    orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r) ≃ᵢ
+      ball (Quotient.mk (orbitRel G X) x) r where
+  toEquiv := Equiv.ofBijective (stabilizerBallQuotientMap G x r)
+    (stabilizerBallQuotientMap_bijective hsep)
+  isometry_toFun := isometry_stabilizerBallQuotientMap hsep
+
+/-- The small-ball isometric equivalence is the canonical ball-quotient map. -/
+@[simp]
+theorem stabilizerBallQuotientIsometryEquiv_apply
+    (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x)
+    (q : orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r)) :
+    stabilizerBallQuotientIsometryEquiv hsep q = stabilizerBallQuotientMap G x r q := by
+  unfold stabilizerBallQuotientIsometryEquiv
+  exact congrFun (Equiv.coe_ofBijective _ (stabilizerBallQuotientMap_bijective hsep)) q
+
+variable (G)
+
+/-- A discrete orbit has a uniform positive threshold below which the actual stabilizer-ball
+quotient is canonically isometrically equivalent to the global orbit-quotient ball. -/
+theorem exists_stabilizerBallQuotientIsometryEquiv_of_isDiscrete (x : X)
+    (hx : IsDiscrete (orbit G x)) :
+    ∃ ε > 0, ∀ r < ε,
+      ∃ e : orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r) ≃ᵢ
+          ball (Quotient.mk (orbitRel G X) x) r,
+        ∀ q, e q = stabilizerBallQuotientMap G x r q := by
+  obtain ⟨δ, hδ, hball⟩ :=
+    Metric.exists_ball_inter_eq_singleton_of_mem_discrete hx (mem_orbit_self x)
+  refine ⟨δ / 4, div_pos hδ (by norm_num), fun r hr ↦ ?_⟩
+  have hsep (g : G) (hg : dist x (g • x) < 4 * r) : g ∈ stabilizer G x := by
+    apply mem_stabilizer_iff.mpr
+    apply mem_singleton_iff.mp
+    rw [← hball]
+    exact ⟨mem_ball.mpr (by rw [dist_comm]; linarith), mem_orbit x g⟩
+  exact ⟨stabilizerBallQuotientIsometryEquiv hsep,
+    stabilizerBallQuotientIsometryEquiv_apply hsep⟩
+
+end MulAction
+
+namespace MulAction
+
+variable (G : Type u) {X : Type v} [Group G] [Finite G] [MetricSpace X] [MulAction G X]
+  [IsIsometricSMul G X]
+
+/-- For a finite isometric group action, every center has a uniform positive threshold below
+which its actual open balls modulo the full stabilizer are canonically isometrically equivalent
+to the same-radius global orbit-quotient balls. -/
+theorem exists_stabilizerBallQuotientIsometryEquiv (x : X) :
+    ∃ ε > 0, ∀ r < ε,
+      ∃ e : orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r) ≃ᵢ
+          ball (Quotient.mk (orbitRel G X) x) r,
+        ∀ q, e q = stabilizerBallQuotientMap G x r q :=
+  exists_stabilizerBallQuotientIsometryEquiv_of_isDiscrete G x
+    (Finite.finite_mulAction_orbit x).isDiscrete
+
+end MulAction
