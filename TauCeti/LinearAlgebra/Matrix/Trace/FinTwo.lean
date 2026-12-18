@@ -125,6 +125,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   determinant-one matrix `A`, according to its trace.
 * `Matrix.sign_det_one_sub_pow_of_trace_lt_neg_two`: for a determinant-one matrix of trace less
   than `-2`, the sign of `det (1 - A ^ n)` is `(-1) ^ (n + 1)` for `n ≠ 0`.
+* `Matrix.det_one_sub_pow_ne_zero_of_two_lt_abs_trace`: for a determinant-one matrix of trace of
+  absolute value greater than `2`, every nonzero power `A ^ n` has `det (1 - A ^ n) ≠ 0`.
 * `Matrix.trace_pow_eq_two_of_trace_eq_two`: the powers of a determinant-one matrix of trace `2`
   have trace `2`.
 * `Matrix.sign_det_one_sub_pow_succ_of_det_eq_one`: for a determinant-one matrix, the signs of
@@ -598,6 +600,15 @@ theorem sign_det_one_sub_pow_of_trace_lt_neg_two {A : Matrix (Fin 2) (Fin 2) R}
   · rw [sign_pos (det_one_sub_pow_pos_of_trace_lt_neg_two hdet htr ho),
       ho.add_one.neg_one_pow]
     simp
+
+/-- If a `2 × 2` matrix `A` of determinant one has trace of absolute value greater than `2`, then
+`det (1 - A ^ n) ≠ 0` for every `n ≠ 0`: no nonzero power of `A` has eigenvalue `1`. -/
+theorem det_one_sub_pow_ne_zero_of_two_lt_abs_trace {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) (htr : 2 < |A.trace|) {n : ℕ} (hn : n ≠ 0) : (1 - A ^ n).det ≠ 0 := by
+  rw [det_one_sub_fin_two, det_pow, hdet, one_pow]
+  intro h
+  have h₂ : (A ^ n).trace = 2 := by linear_combination -h
+  simpa [h₂] using two_lt_abs_trace_pow hdet htr hn
 
 /-- For a `2 × 2` matrix `A` of determinant one, the signs of `det (1 - A ^ n)` over the
 nondegenerate powers follow a geometric sequence: if `det (1 - A ^ (k + 1)) ≠ 0`, then
