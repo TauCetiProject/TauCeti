@@ -163,8 +163,9 @@ theorem eulerFactor_ne_zero (hϖ : Valued.v (ϖ v : v.adicCompletion K) = WithZe
     rw [add_re, ofReal_re]
     linarith
   have hlt : ‖η.unitaryIdealWeight.val v.asIdeal / (v.asIdeal.absNorm : ℂ) ^ (s + η.shift)‖ < 1 :=
-    (TauCeti.norm_div_absNorm_cpow_le_rpow_neg (a := fun v ↦ η.unitaryIdealWeight.val v.asIdeal)
-      (UnitaryIdealWeight.norm_le_one _ _)).trans_lt
+    (TauCeti.norm_div_absNorm_cpow_le_rpow_neg
+      ((UnitaryIdealWeight.norm_le_one _ _).trans_eq (Real.rpow_zero _).symm)
+      (add_zero _).le).trans_lt
       (Real.rpow_lt_one_of_one_lt_of_neg
         (by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v) hneg)
   rw [← h, norm_one] at hlt
