@@ -368,7 +368,8 @@ theorem next_lift_comp (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 /-- The center of the next stage projects to the current center. -/
 theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.centerIdeal.blowupToBase (S.next hV).center = S.center := by
-  rw [center_eq, center_eq, ← Scheme.Hom.comp_apply, next_lift_comp]
+  exact congrArg (fun g : Spec (.of V) ⟶ S.scheme ↦ g (closedPoint (CommRingCat.of V)))
+    (S.next_lift_comp hV)
 
 /-- Monotonicity of `stalkSubringOver` from stage `S` to `S.next`. -/
 theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
@@ -378,7 +379,8 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
   have : IsModification S.centerIdeal.blowupToBase :=
     Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
-  exact stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
+  simpa only [next_tower, BlowupTower.toBase_snoc] using!
+    stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
 `t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
@@ -392,7 +394,8 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
   have : IsIntegral S.centerIdeal.blowup := S.centerIdeal.isIntegral_blowup hI
   have : IsModification S.centerIdeal.blowupToBase :=
     Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace (I := S.centerIdeal) hI
-  exact (exists_next_lift hV S).choose_spec.2.2
+  simpa only [next_tower, BlowupTower.toBase_snoc] using!
+    (exists_next_lift hV S).choose_spec.2.2
 
 end ZariskiStage
 
