@@ -56,7 +56,8 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
   `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
   `TauCeti.topologicallyGenerates_padicUnitsGenerator` (inside the subgroup `1 + qℤ_p`),
   `TauCeti.coe_padicUnitsGenerator_zpow`, `γ ^ k = exp (q k)`,
-  `TauCeti.coe_padicUnitsGenerator_pow_prime_pow`, `γ ^ (p ^ j) = exp (p ^ (k + j))`, and
+  `TauCeti.coe_padicUnitsGenerator_pow_prime_pow`, `γ ^ (p ^ j) = exp (p ^ (k + j))`,
+  `TauCeti.norm_padicUnitsGenerator_pow_prime_pow_sub_one`, the exact norm of `γ ^ (p ^ j) - 1`, and
   `TauCeti.not_isOfFinOrder_padicUnitsGenerator`.
 * `TauCeti.padicUnitsSection p`: the section `ω`, with `TauCeti.eq_padicUnitsSection` and
   `TauCeti.padicUnitsSection_pow_totient`.
@@ -316,6 +317,15 @@ theorem coe_padicUnitsGenerator_pow_prime_pow (j : ℕ) :
       exp ((p : ℚ_[p]) ^ (padicUnitsDepth p + j)) := by
   rw [← zpow_natCast, coe_padicUnitsGenerator_zpow, pow_add]
   norm_cast
+
+/-- Every successive prime-power iterate of the logarithmic principal-unit generator
+has exact depth `padicUnitsDepth p + j`. -/
+theorem norm_padicUnitsGenerator_pow_prime_pow_sub_one (j : ℕ) :
+    ‖((padicUnitsGenerator p ^ p ^ j : ℤ_[p]ˣ) : ℤ_[p]) - 1‖ =
+      (p : ℝ) ^ (-((padicUnitsDepth p + j : ℕ) : ℤ)) := by
+  have h := norm_pow_add_padicUnitsDepth_lt_amiceRadius (p := p) j
+  rw [PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one, coe_padicUnitsGenerator_pow_prime_pow,
+    norm_exp_sub_one_of_norm_lt (by simpa [Nat.add_comm] using h), Padic.norm_p_pow]
 
 /-- A unit logarithmic coordinate gives a principal unit of exact level `padicUnitsDepth p`. -/
 theorem unitsPrincipalLogEquiv_symm_notMem_unitsPrincipal_succ (u : ℤ_[p]ˣ) :

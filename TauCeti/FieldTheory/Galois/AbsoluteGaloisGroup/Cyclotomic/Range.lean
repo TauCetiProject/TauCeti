@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
+public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
@@ -36,6 +37,8 @@ subgroups of `ℤ₂ˣ`, determine the image of `χ` in each branch of the marke
 
 ## Main results
 
+* `TauCeti.apply_compatibleCyclotomicRoot_eq_self_iff_mem_unitsPrincipal`: an automorphism fixes
+  the chosen primitive `p ^ (n + 1)`-th root of unity if and only if its character is in `U^(n+1)`.
 * `TauCeti.localCyclotomicCharacter_mem_unitsPrincipal`: if `μ_{p ^ n} ⊆ K`, every value of the
   cyclotomic character lies in `U^(n)`;
   `TauCeti.abelianizedLocalCyclotomicCharacter_mem_unitsPrincipal` is the same statement on the
@@ -61,6 +64,34 @@ open IntermediateField Polynomial
 namespace TauCeti
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
+
+variable (p K) in
+/-- Fixing the chosen cyclotomic root at level `n` is equivalent to the local cyclotomic character
+belonging to the principal units of depth `n+1`, when `p` is nonzero in the base field. -/
+theorem apply_compatibleCyclotomicRoot_eq_self_iff_mem_unitsPrincipal [NeZero (p : K)]
+    (n : ℕ) (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) :
+    σ (compatibleCyclotomicRoot p (AlgebraicClosure K) n) =
+      compatibleCyclotomicRoot p (AlgebraicClosure K) n ↔
+      localCyclotomicCharacter p K σ ∈ unitsPrincipal p (n + 1) := by
+  have : NeZero (p : AlgebraicClosure K) := ⟨fun h ↦ (NeZero.ne (p : K))
+    ((algebraMap K (AlgebraicClosure K)).injective (by simpa only [map_natCast, map_zero] using h))⟩
+  set ρ := compatibleCyclotomicRoot p (AlgebraicClosure K) n with hρ_def
+  have hρ : IsPrimitiveRoot ρ (p ^ (n + 1)) := by
+    rw [hρ_def]
+    exact isPrimitiveRoot_compatibleCyclotomicRoot n
+  have hmod : 1 < p ^ (n + 1) := Nat.one_lt_pow (Nat.succ_ne_zero _) hp.out.one_lt
+  let : Fact (1 < p ^ (n + 1)) := ⟨hmod⟩
+  let : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ hp.out.ne_zero⟩
+  have haction := cyclotomicCharacter.spec p σ.toRingEquiv ρ hρ.pow_eq_one
+  rw [AlgEquiv.coe_toRingEquiv] at haction
+  rw [mem_unitsPrincipal_iff_toZModPow, localCyclotomicCharacter_apply p K σ, haction]
+  constructor
+  · intro h
+    apply ZMod.val_injective
+    rw [ZMod.val_one]
+    exact hρ.pow_inj (ZMod.val_lt _) hmod (h.trans (pow_one _).symm)
+  · intro h
+    rw [h, ZMod.val_one, pow_one]
 
 /-- If `K` contains a primitive `p ^ n`-th root of unity, every value of the cyclotomic character
 of `K` is a principal unit `≡ 1 mod p ^ n`. -/
