@@ -225,9 +225,9 @@ def liftAddHom (f : M →+ N →+ P) (hf : ∀ (a : A) m n, f (op a • m) n = f
   | add _ _ _ _ hx hy => exact g.ker.add_mem hx hy
   | smul_mem r y hy =>
     obtain ⟨a, m, n, rfl⟩ := hy
-    rw [smul_sub, TensorProduct.smul_tmul' r, ← TensorProduct.tmul_smul r m,
-      ← smul_assoc r (op a), ← smul_assoc r a, ← op_smul, AddMonoidHom.sub_mem_ker_iff]
-    exact hf (r • a) m n
+    rw [smul_sub, AddMonoidHom.sub_mem_ker_iff]
+    simpa only [g, TensorProduct.smul_tmul', TensorProduct.liftAddHom_tmul, op_smul,
+      smul_assoc, hk] using hf (r • a) m n
 
 @[simp]
 theorem liftAddHom_tmul (f : M →+ N →+ P)

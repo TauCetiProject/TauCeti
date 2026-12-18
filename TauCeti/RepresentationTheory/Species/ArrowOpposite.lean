@@ -145,7 +145,9 @@ def leftDualOpIso : X.op.leftDual.Iso X.rightDual.op where
     -- and its commutation with the left action.
     let := X.op.rightModule
     let := X.op.commute
-    refine Eq.trans ?_ (X.rightDual_smul_apply a.unop _ x).symm
+    refine Eq.trans ?_ (X.rightDual_op_smul_apply a.unop _ x).symm
+    -- The isomorphism stores the additive equivalence. Expose the same map as a
+    -- semilinear equivalence so that opDualCodomainEquiv_symm_apply matches.
     change (opDualCodomainEquiv X.right X.carrier).symm (a • φ) x =
       (opDualCodomainEquiv X.right X.carrier).symm φ (a.unop • x)
     rw [opDualCodomainEquiv_symm_apply, opDualCodomainEquiv_symm_apply,

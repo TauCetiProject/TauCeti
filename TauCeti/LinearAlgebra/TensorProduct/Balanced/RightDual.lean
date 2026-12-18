@@ -95,7 +95,7 @@ attribute [local instance] rightModule
 @[simp high]
 theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
     (op s • f) v = f (s • v) :=
-  OppositeDual.rightDualModule_smul_apply S S V s f v
+  OppositeDual.rightDualModule_op_smul_apply S S V s f v
 
 /-- The left action on values commutes with the right action on arguments. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Group.Pi.Lemmas
 

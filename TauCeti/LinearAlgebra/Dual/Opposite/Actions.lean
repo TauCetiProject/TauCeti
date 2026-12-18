@@ -39,7 +39,7 @@ def rightDualModule : Module Eᵐᵒᵖ F := by
 attribute [local instance] rightDualModule
 
 @[simp]
-theorem rightDualModule_smul_apply (e : E) (p : F) (m : M) : (op e • p) m = p (e • m) := (rfl)
+theorem rightDualModule_op_smul_apply (e : E) (p : F) (m : M) : (op e • p) m = p (e • m) := (rfl)
 
 /-- Pointwise scalar multiplication commutes with precomposition on the right dual. -/
 theorem rightDualModule_smulCommClass {R : Type*} [DistribSMul R D] [SMulCommClass Dᵐᵒᵖ R D] :
@@ -51,8 +51,8 @@ theorem rightDualModule_isScalarTower (k : Type*) [SMul k E] [SMul k M] [IsScala
     IsScalarTower k Eᵐᵒᵖ F where
   smul_assoc r e p := by
     ext m
-    rw [← op_unop e, ← op_smul, rightDualModule_smul_apply, smul_assoc, p.map_smul_of_tower,
-      LinearMap.smul_apply, rightDualModule_smul_apply]
+    rw [← op_unop e, ← op_smul, rightDualModule_op_smul_apply, smul_assoc, p.map_smul_of_tower,
+      LinearMap.smul_apply, rightDualModule_op_smul_apply]
 
 end RightDual
 
