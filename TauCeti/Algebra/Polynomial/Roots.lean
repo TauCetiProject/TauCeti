@@ -29,7 +29,9 @@ root, that is `f.natTrailingDegree = 1`, exactly when the constant coefficient v
 the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
 `Polynomial.rootMultiplicity_zero_eq_one_iff`). More generally, over any commutative ring a root of
 a nonzero polynomial is simple exactly when it is not a root of the derivative
-(`Polynomial.rootMultiplicity_eq_one_iff`). Over any integral domain, summing
+(`Polynomial.rootMultiplicity_eq_one_iff`). Over an integral domain, a root of
+`(X - c) ^ m` has multiplicity `m`, the degree
+(`Polynomial.rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow`). Over any integral domain, summing
 `f.rootMultiplicity` over any finite set of points never exceeds `f.natDegree`
 (`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over the
 distinct roots gives the number of roots counted with multiplicity
@@ -73,6 +75,13 @@ characteristic zero, a nonzero polynomial vanishes at only finitely many natural
 `t(k) = 0` for large `k` when `p ≠ 0`
 (`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
 `t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
+
+For a predicate `P` on an integral domain `R` and `p : R[X]`, `Polynomial.rootsFactor P p` is the
+product of the linear factors `X - C a` over the roots `a` of `p` that satisfy `P`, counted with
+multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
+(`Polynomial.rootsFactor_dvd`), its roots are exactly the roots of `p` satisfying `P`
+(`Polynomial.roots_rootsFactor`), and its degree is their number
+(`Polynomial.natDegree_rootsFactor`).
 
 Over a domain of characteristic zero, a nonzero polynomial has roots `β` and `β + N`, `N ∈ ℕ`,
 for only finitely many `N` (`Polynomial.finite_setOf_isRoot_add_natCast`), so if it has a root
@@ -348,6 +357,38 @@ theorem exists_isRoot_add_natCast_maximal [CharZero R] {p : R[X]} (hp : p ≠ 0)
   · rwa [Nat.cast_succ, show β - 1 + ((sSup S : ℕ) + 1 : R) = β + sSup S by ring]
   · rwa [Nat.cast_succ, ← add_assoc]
 
+section RootsFactor
+
+variable (P : R → Prop) [DecidablePred P] (p : R[X])
+
+/-- The monic factor of `p` whose roots are the roots of `p` satisfying `P`, with their
+multiplicities: the product of `X - C a` over these roots `a`. -/
+noncomputable def rootsFactor : R[X] :=
+  ((p.roots.filter P).map fun a ↦ X - C a).prod
+
+theorem rootsFactor_def : rootsFactor P p = ((p.roots.filter P).map fun a ↦ X - C a).prod :=
+  (rfl)
+
+theorem monic_rootsFactor : (rootsFactor P p).Monic :=
+  monic_multiset_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a
+
+theorem rootsFactor_ne_zero : rootsFactor P p ≠ 0 :=
+  (monic_rootsFactor P p).ne_zero
+
+@[simp]
+theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
+  roots_multiset_prod_X_sub_C _
+
+theorem natDegree_rootsFactor :
+    (rootsFactor P p).natDegree = Multiset.card (p.roots.filter P) :=
+  natDegree_multiset_prod_X_sub_C_eq_card _
+
+theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
+  (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
+    (prod_multiset_X_sub_C_dvd p)
+
+end RootsFactor
+
 end Polynomial
 
 namespace TauCeti.Polynomial
@@ -564,6 +605,16 @@ theorem abs_lt_sum_abs_roots_add_one {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] (p : R[X]) {x : R} (hx : x ∈ p.roots.toFinset) :
     |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
   (Finset.single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
+
+/-- Over an integral domain, a root `x` of a power `p = (X - c) ^ m` of a linear polynomial has
+multiplicity the degree of `p`. -/
+theorem rootMultiplicity_eq_natDegree_of_eq_X_sub_C_pow {R : Type*} [CommRing R] [IsDomain R]
+    {p : R[X]} {c x : R} {m : ℕ} (hp : p = (X - C c) ^ m) (hx : p.IsRoot x) :
+    p.rootMultiplicity x = p.natDegree := by
+  subst hp
+  rw [IsRoot.def, eval_pow, eval_sub, eval_X, eval_C] at hx
+  rw [eq_of_sub_eq_zero (eq_zero_of_pow_eq_zero hx), rootMultiplicity_X_sub_C_pow, natDegree_pow,
+    natDegree_X_sub_C, mul_one]
 
 section EvalEq
 

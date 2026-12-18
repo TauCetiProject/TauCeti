@@ -63,7 +63,7 @@ theorem HasClosedHomogeneousOrbit.exists_orbit_eq_support
       ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) μ μ := by
   obtain ⟨L, y, hUL, hc, hconn, hclosed, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
   have : MeasurableConstSMul L X := ⟨fun l ↦ (hp l).measurable⟩
-  have : SMulInvariantMeasure L X μ := smulInvariantMeasure_of_measurePreserving hp
+  have : SMulInvariantMeasure L X μ := ((smulInvariantMeasure_tfae L μ).out 7 1).mp hp
   have hs := Measure.support_subset_of_isClosed hclosed (μ := μ) hμ
   have he : orbit L x = orbit L y := orbit_eq_iff.mpr (hs hx)
   have heq := Measure.orbit_eq_support_of_support_subset_orbit (le_refl L) hs hx
@@ -104,7 +104,7 @@ theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSMulSt
     ∀ᵐ y ∂μ, orbit (μ.connectedSMulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
   have : MeasurableConstSMul L X := ⟨fun l ↦ (hp l).measurable⟩
-  have : SMulInvariantMeasure L X μ := smulInvariantMeasure_of_measurePreserving hp
+  have : SMulInvariantMeasure L X μ := ((smulInvariantMeasure_tfae L μ).out 7 1).mp hp
   have hle := Measure.le_connectedSMulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)

@@ -77,52 +77,13 @@ namespace Subring
 
 variable {A : Type*} [Ring A] [Algebra ℚ A] {x y z w v s : A}
 
--- Extract a single term of the G₂ formula once all other root factors are known to
--- be integral. The hypotheses refer to total root height, not the individual exponents.
-private theorem g2_term_mem (S : Subring A)
-    (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s)
-    (hx : ∀ k, dividedPower k x ∈ S) (hy : ∀ k, dividedPower k y ∈ S)
-    (m n : ℕ) (p : ℕ × ℕ × ℕ × ℕ) (hp : p ∈ chainG2Index m n)
-    (hz : ∀ k, 2 * k < m + n → dividedPower k z ∈ S)
-    (hw : ∀ k, 3 * k < m + n → dividedPower k w ∈ S)
-    (hv : ∀ k, 4 * k < m + n → dividedPower k v ∈ S)
-    (hs : ∀ k, 5 * k < m + n → dividedPower k s ∈ S)
-    (hlt : ∀ q ∈ chainG2Index m n, q ≠ p →
-      2 * q.1 < m + n ∧ 3 * q.2.1 < m + n ∧
-        4 * q.2.2.1 < m + n ∧ 5 * q.2.2.2 < m + n) :
-    dividedPower (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) y * dividedPower p.1 z *
-      dividedPower p.2.1 w * dividedPower p.2.2.1 v * dividedPower p.2.2.2 s *
-      dividedPower (m - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2) x ∈ S := by
-  classical
-  let f : (ℕ × ℕ × ℕ × ℕ) → A := fun q =>
-    dividedPower (n - q.1 - q.2.1 - q.2.2.1 - 2 * q.2.2.2) y * dividedPower q.1 z *
-      dividedPower q.2.1 w * dividedPower q.2.2.1 v * dividedPower q.2.2.2 s *
-      dividedPower (m - q.1 - 2 * q.2.1 - 3 * q.2.2.1 - 3 * q.2.2.2) x
-  have hsum : ∑ q ∈ chainG2Index m n, f q ∈ S := by
-    rw [← dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
-      hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs]
-    exact S.mul_mem (hx m) (hy n)
-  have hrest : ∑ q ∈ (chainG2Index m n).erase p, f q ∈ S := by
-    apply sum_mem
-    intro q hq
-    obtain ⟨hne, hq⟩ := mem_erase.mp hq
-    obtain ⟨hb, hc, hd, he⟩ := hlt q hq hne
-    exact S.mul_mem (S.mul_mem (S.mul_mem (S.mul_mem (S.mul_mem (hy _)
-      (hz _ hb)) (hw _ hc)) (hv _ hd)) (hs _ he)) (hx _)
-  rw [← sum_erase_add _ _ hp] at hsum
-  exact (S.add_mem_cancel_left hrest).mp hsum
-
 /-- A subring containing the divided powers of the two simple root vectors of type G₂
 contains the divided powers of all four nonsimple root vectors. The hypotheses use the
 coefficient-one normalization of the G₂ straightening formula. -/
 theorem g2_dividedPower_mem_of_forall_dividedPower_mem (S : Subring A)
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hx : ∀ k, dividedPower k x ∈ S) (hy : ∀ k, dividedPower k y ∈ S) (k : ℕ) :
     dividedPower k z ∈ S ∧ dividedPower k w ∈ S ∧
       dividedPower k v ∈ S ∧ dividedPower k s ∈ S := by
@@ -135,30 +96,38 @@ theorem g2_dividedPower_mem_of_forall_dividedPower_mem (S : Subring A)
       (∀ k, 5 * k = N → dividedPower k s ∈ S) := by
     induction N using Nat.strong_induction_on with
     | ind N ih =>
-      have extract (m n : ℕ) (hmn : m + n = N) (p : ℕ × ℕ × ℕ × ℕ)
+      have extract (m n : ℕ) (p : ℕ × ℕ × ℕ × ℕ)
           (hp : p ∈ chainG2Index m n)
           (hlt : ∀ q ∈ chainG2Index m n, q ≠ p →
-            2 * q.1 < m + n ∧ 3 * q.2.1 < m + n ∧
-              4 * q.2.2.1 < m + n ∧ 5 * q.2.2.2 < m + n) :=
-        g2_term_mem S hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs hx hy m n p hp
-          (fun j hj => (ih (2 * j) (hmn ▸ hj)).1 j rfl)
-          (fun j hj => (ih (3 * j) (hmn ▸ hj)).2.1 j rfl)
-          (fun j hj => (ih (4 * j) (hmn ▸ hj)).2.2.1 j rfl)
-          (fun j hj => (ih (5 * j) (hmn ▸ hj)).2.2.2 j rfl) hlt
+            2 * q.1 < N ∧ 3 * q.2.1 < N ∧ 4 * q.2.2.1 < N ∧ 5 * q.2.2.2 < N) :
+          dividedPower (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) y * dividedPower p.1 z *
+            dividedPower p.2.1 w * dividedPower p.2.2.1 v * dividedPower p.2.2.2 s *
+            dividedPower (m - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2) x ∈ S := by
+        have hsum := S.mul_mem (hx m) (hy n)
+        rw [dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul hxy hxz hxw hwz hxv hyz,
+          ← sum_erase_add _ _ hp] at hsum
+        refine (S.add_mem_cancel_left ?_).mp hsum
+        apply sum_mem
+        intro q hq
+        obtain ⟨hne, hq⟩ := mem_erase.mp hq
+        obtain ⟨hb, hc, hd, he⟩ := hlt q hq hne
+        exact S.mul_mem (S.mul_mem (S.mul_mem (S.mul_mem (S.mul_mem (hy _)
+          ((ih _ hb).1 _ rfl)) ((ih _ hc).2.1 _ rfl)) ((ih _ hd).2.2.1 _ rfl))
+          ((ih _ he).2.2.2 _ rfl)) (hx _)
       -- Each pure-root term has coefficient one; the two index inequalities
       -- bound every factor in any other term strictly below the current height.
       refine ⟨fun j hj => ?hz, fun j hj => ?hw, fun j hj => ?hv, fun j hj => ?hs⟩
       case' hz j hj =>
-        have h := extract j j (by omega) (j, 0, 0, 0) (by simp) ?_
+        have h := extract j j (j, 0, 0, 0) (by simp) ?_
         · simpa using h
       case' hw j hj =>
-        have h := extract (2 * j) j (by omega) (0, j, 0, 0) (by simp) ?_
+        have h := extract (2 * j) j (0, j, 0, 0) (by simp) ?_
         · simpa using h
       case' hv j hj =>
-        have h := extract (3 * j) j (by omega) (0, 0, j, 0) (by simp) ?_
+        have h := extract (3 * j) j (0, 0, j, 0) (by simp) ?_
         · simpa using h
       case' hs j hj =>
-        have h := extract (3 * j) (2 * j) (by omega) (0, 0, 0, j) (by simp) ?_
+        have h := extract (3 * j) (2 * j) (0, 0, 0, j) (by simp) ?_
         · simpa using h
       all_goals
         rintro ⟨b, c, d, e⟩ hq hne
@@ -182,8 +151,7 @@ root vectors; adjoining the four nonsimple divided-power families does not enlar
 theorem closure_rootDividedPowers_eq_closure_simpleRootDividedPowers
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hwv : Commute w v) (hzs : Commute z s) (hws : Commute w s) (hvs : Commute v s) :
+    (hxv : Commute x v) (hyz : Commute y z) :
     closure (G2.rootDividedPowers x y z w v s) =
       closure (G2.simpleRootDividedPowers x y) := by
   let S := closure (G2.simpleRootDividedPowers x y)
@@ -192,7 +160,7 @@ theorem closure_rootDividedPowers_eq_closure_simpleRootDividedPowers
   have hy k : dividedPower k y ∈ S :=
     subset_closure (G2.mem_simpleRootDividedPowers_iff.mpr (Or.inr ⟨k, rfl⟩))
   have h := S.g2_dividedPower_mem_of_forall_dividedPower_mem
-    hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs hx hy
+    hxy hxz hxw hwz hxv hyz hx hy
   apply le_antisymm
   · apply closure_le.mpr
     intro a ha

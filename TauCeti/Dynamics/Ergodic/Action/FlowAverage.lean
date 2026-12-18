@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.Orbit
-public import TauCeti.Dynamics.Ergodic.TimeAverage.Limit
+public import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Flow.Limit
 import Mathlib.Topology.ContinuousMap.BoundedCompactlySupported
 import TauCeti.GroupTheory.Subgroup.OneParameterRange
 

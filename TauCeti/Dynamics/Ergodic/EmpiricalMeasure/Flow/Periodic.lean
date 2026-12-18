@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.TimeAverage.Basic
+public import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Flow.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -40,8 +40,8 @@ theorem measurePreserving_flowEmpiricalMeasure_of_periodic
     simp only [f, Set.indicator_apply, Set.mem_preimage, he, Pi.one_apply]
   apply (measureReal_eq_measureReal_iff (by finiteness) (by finiteness)).mp
   rw [map_measureReal_apply hF hA,
-    flowEmpiricalMeasure_apply_eq_intervalAverage_indicator hq hp.le (hF hA),
-    flowEmpiricalMeasure_apply_eq_intervalAverage_indicator hq hp.le hA]
+    measureReal_flowEmpiricalMeasure_eq_intervalAverage_indicator hq hp.le (hF hA),
+    measureReal_flowEmpiricalMeasure_eq_intervalAverage_indicator hq hp.le hA]
   simp_rw [hi, interval_average_eq_div]
   rw [intervalIntegral.integral_comp_add_right (fun t ↦ f (q t)) s, zero_add, add_comm p s,
     h.intervalIntegral_add_eq s 0, zero_add]

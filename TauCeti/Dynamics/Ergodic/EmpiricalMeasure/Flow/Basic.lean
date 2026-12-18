@@ -59,7 +59,7 @@ theorem integral_flowEmpiricalMeasure (hq : Measurable q) (hT : 0 ≤ T)
     uIoc_of_le hT, setAverage_eq', ProbabilityTheory.cond]
 
 /-- The mass of a measurable set equals the time average of its indicator. -/
-theorem flowEmpiricalMeasure_apply_eq_intervalAverage_indicator
+theorem measureReal_flowEmpiricalMeasure_eq_intervalAverage_indicator
     (hq : Measurable q) (hT : 0 ≤ T) {A : Set X} (hA : MeasurableSet A) :
     (flowEmpiricalMeasure q T).real A =
       ⨍ t in (0 : ℝ)..T, A.indicator (1 : X → ℝ) (q t) := by

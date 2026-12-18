@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.TimeAverage.Basic
+public import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Flow.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
