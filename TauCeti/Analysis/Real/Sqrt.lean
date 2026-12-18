@@ -18,7 +18,8 @@ For `0 ≤ a`, multiplying by `(√a)⁻¹` and squaring divides the square by `
 `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a`. This is the change of variables `x ↦ (√a)⁻¹ * x` that turns the
 kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square root as its
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
-quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
+quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
+`0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
 For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
 spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
@@ -301,6 +302,17 @@ nonnegative and `t ≠ 0`. -/
 theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
     √(u / t) * t * √(u / t) = u := by
   rw [mul_right_comm, mul_self_sqrt h, div_mul_cancel₀ _ ht]
+
+/-- `√(x / a) √(x / b) = x / √(a b)` for `0 ≤ a` and `0 ≤ x`; for `a, b > 0` and `x = A` this is
+the product of the semi-axes of the ellipse `a u² + b y² = A`. There is no sign hypothesis on `b`:
+both sides vanish when `b < 0`. -/
+theorem sqrt_div_mul_sqrt_div {a b x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
+    √(x / a) * √(x / b) = x / √(a * b) := by
+  rcases le_or_gt 0 b with hb | hb
+  · rw [← sqrt_mul (div_nonneg hx ha), div_mul_div_comm, sqrt_div' _ (mul_nonneg ha hb),
+      sqrt_mul_self hx]
+  · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hx hb.le),
+      sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos ha hb.le), mul_zero, div_zero]
 
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
