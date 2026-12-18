@@ -305,7 +305,7 @@ theorem sheetReading_add_sheetReading_deck (x : OrientationCover 𝓘(ℝ, E) M)
         (n + 1) ≫ φ).hom α)) hmap
   simp only [ModuleCat.hom_comp, ModuleCat.hom_add, LinearMap.add_apply, LinearMap.comp_apply,
     map_add] at h
-  refine Eq.trans ?_ (h.symm.trans rfl)
+  refine Eq.trans ?_ h.symm
   rw [sheetReading_apply, sheetReading_apply]
   congr 1
   -- Localizing at the fibre and restricting to a point of it is localizing at that point; the
@@ -351,22 +351,13 @@ theorem isUnit_sheetReading_pullbackCoverFundamentalClass (x : OrientationCover 
     -- comparison of constant coefficients with singular homology.
     have h₁ := congrArg (fun φ ↦ φ.hom c) (P.twistedHomologyπ_comp_twistedHomologyCoefficientMap s
       (n + 1))
-    have h₂ := congrArg (fun φ ↦ φ.hom c)
-      (P.twistedHomologyπ_comp_twistedHomologyConstantIso_hom (ModuleCat.of ℤ ℤ) (n + 1))
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h₁ h₂
-    have hc : (twistedHomologyConstantIso _ (ModuleCat.of ℤ ℤ) (n + 1)).hom.hom c =
-        coverFundamentalClass M hE :=
-      congrArg (fun φ ↦ φ.hom (coverFundamentalClass M hE))
-        (twistedHomologyConstantIso _ (ModuleCat.of ℤ ℤ) (n + 1)).inv_hom_id
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h₁
     have h₃ : (P.twistedHomologyπ _ (n + 1)).hom c =
         (P.twistedHomologyConstantIso (ModuleCat.of ℤ ℤ) (n + 1)).inv.hom
           (singularHomologyToLocalHomology (ModuleCat.of ℤ ℤ) x (n + 1)
             (coverFundamentalClass M hE)) := by
       rw [singularHomologyToLocalHomology_eq_singularHomologyπ]
-      -- `h₂` is stated with the constant system on the ambient space of `P`, so `erw`.
-      erw [← hc, ← h₂]
-      exact (congrArg (fun φ ↦ φ.hom ((P.twistedHomologyπ _ (n + 1)).hom c))
-        (P.twistedHomologyConstantIso (ModuleCat.of ℤ ℤ) (n + 1)).hom_inv_id).symm
+      exact twistedHomologyπ_twistedHomologyConstantIso_inv_apply _ _ _ _
     rw [sheetReading_apply, pullbackCoverFundamentalClass_def]
     -- The coefficient system of the pair `P` is the constant system on `M'` only up to unfolding,
     -- so `h₁` and `h₃` are rewritten with `erw`.
@@ -376,10 +367,8 @@ theorem isUnit_sheetReading_pullbackCoverFundamentalClass (x : OrientationCover 
       asIso_hom]
   have hspan := (isFundamentalClass_iff _).1 (isFundamentalClass_coverFundamentalClass hE) x
   refine Ideal.span_singleton_eq_top.1 ?_
-  -- An ideal of `ℤ` is a submodule of `ℤ`, and `Ideal.span` is `Submodule.span` by definition.
-  change Submodule.span ℤ {sheetReading M hE x (pullbackCoverFundamentalClass M hE)} = ⊤
-  rw [hread, ← Set.image_singleton, ← Submodule.map_span, hspan, Submodule.map_top,
-    LinearMap.range_eq_top.2 hf.2]
+  rw [← Ideal.submodule_span_eq, hread, ← Set.image_singleton, ← Submodule.map_span, hspan,
+    Submodule.map_top, LinearMap.range_eq_top.2 hf.2]
 
 /-- **`[M']_π` reads `1` on every sheet.** For every point `x` of the orientation cover, the
 localization of `[M']_π` at `x`, carried to `M` by the sheet through `x` and contracted, is `1`.

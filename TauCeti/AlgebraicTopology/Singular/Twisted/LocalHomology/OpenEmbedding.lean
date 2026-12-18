@@ -98,6 +98,15 @@ private lemma fstPullbackCompIso_inv_comp_eqToHom {j : M ⟶ N} {j' : N ⟶ P} {
     _).trans (Category.id_comp _)).trans ?_
   exact (eqToHom_app _ x).trans (eqToHom_app e x).symm
 
+/-- Two `eqToHom` coefficient maps, there and back, in front of a map cancel. -/
+private lemma twistedHomologyCoefficientMap_eqToHom_comp_eqToHom_comp {Q : TopPair.{v}}
+    {K K' : LocalCoefficientSystem.{u, v, max v w} R Q.fst} (e : K = K') (e' : K' = K) (k : ℕ)
+    {Z : ModuleCat.{max v w} R} (f : Q.twistedHomology K k ⟶ Z) :
+    Q.twistedHomologyCoefficientMap (eqToHom e) k ≫ Q.twistedHomologyCoefficientMap (eqToHom e') k ≫
+        f = f := by
+  rw [← TopPair.twistedHomologyCoefficientMap_comp_assoc, eqToHom_trans, eqToHom_refl,
+    TopPair.twistedHomologyCoefficientMap_id, Category.id_comp]
+
 variable (L : LocalCoefficientSystem.{u, v, max v w} R N)
 
 /-- **The map of local homology with local coefficients** induced by a continuous map
@@ -193,11 +202,7 @@ theorem twistedHomologyComplRestriction_comp_twistedLocalHomologyMap (j : M ⟶ 
   rw [fstPullbackCompIso_inv_comp_eqToHom _ _ _ hw L (pullback_obj_id M _),
     pullbackIdIso_inv_app_eq_eqToHom]
   -- What is left is a composite of two `eqToHom` coefficient maps, which is the identity.
-  refine (TopPair.twistedHomologyCoefficientMap_comp_assoc _ _ _ _ _ _).symm.trans
-    ((?_ =≫ _).trans (Category.id_comp _))
-  exact (congrArg (fun φ ↦ (TopPair.ofSubset S'ᶜ).twistedHomologyCoefficientMap φ k)
-    ((eqToHom_trans _ _).trans (eqToHom_refl _ _))).trans
-      (TopPair.twistedHomologyCoefficientMap_id _ _ k)
+  exact twistedHomologyCoefficientMap_eqToHom_comp_eqToHom_comp _ _ k _
 
 /-- **Restricting after the map of twisted local homology.** For `T ⊆ T'`, the map induced by `j`
 into `Hₖ(N, N ∖ T'; L)` followed by the restriction to `Hₖ(N, N ∖ T; L)` is the map induced by `j`
@@ -220,11 +225,7 @@ theorem twistedLocalHomologyMap_comp_twistedHomologyComplRestriction (j : M ⟶ 
       (congrArg (pullback j.hom).obj (pullback_obj_id N L)),
     pullbackIdIso_inv_app_eq_eqToHom, eqToHom_map]
   -- What is left is a composite of two `eqToHom` coefficient maps, which is the identity.
-  refine (TopPair.twistedHomologyCoefficientMap_comp_assoc _ _ _ _ _ _).symm.trans
-    ((?_ =≫ _).trans (Category.id_comp _))
-  exact (congrArg (fun φ ↦ (TopPair.ofSubset Sᶜ).twistedHomologyCoefficientMap φ k)
-    ((eqToHom_trans _ _).trans (eqToHom_refl _ _))).trans
-      (TopPair.twistedHomologyCoefficientMap_id _ _ k)
+  exact twistedHomologyCoefficientMap_eqToHom_comp_eqToHom_comp _ _ k _
 
 end Map
 

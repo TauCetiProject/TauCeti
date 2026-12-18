@@ -172,7 +172,7 @@ section LocalHomeomorph
 variable [T1Space M] [T1Space N] {π : M ⟶ N} (L : LocalCoefficientSystem.{u, v, max v w} R N)
 
 /-- The inclusion of a subset `S` of `M`, as a morphism of `TopCat`. -/
-private abbrev incl (S : Set M) : TopCat.of S ⟶ M :=
+abbrev incl (S : Set M) : TopCat.of S ⟶ M :=
   TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
 
 omit [T1Space M] [T1Space N] in

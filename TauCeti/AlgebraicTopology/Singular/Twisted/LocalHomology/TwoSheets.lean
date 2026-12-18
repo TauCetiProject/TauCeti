@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.LocalHomeomorph
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.MayerVietoris
+import TauCeti.Topology.IsLocalHomeomorph.Lifting
 
 /-!
 # Local homology along a fibre of two points of a local homeomorphism
@@ -57,24 +58,6 @@ namespace TauCeti.LocalCoefficientSystem
 
 variable {R : Type u} [Ring R] {M N : TopCat.{v}} [T1Space M] [T1Space N] {π : M ⟶ N}
   (L : LocalCoefficientSystem.{u, v, max v w} R N)
-
-/-- The inclusion of a subset `S` of `M`, as a morphism of `TopCat`. -/
-private abbrev incl (S : Set M) : TopCat.of S ⟶ M :=
-  TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-
-omit [T1Space N] in
-/-- A local homeomorphism is an open embedding on an open neighbourhood of `y` that misses a given
-point `y' ≠ y`. -/
-private lemma exists_isOpen_isOpenEmbedding_incl_comp (hπ : IsLocalHomeomorph π) {y y' : M}
-    (hyy' : y ≠ y') :
-    ∃ U : Set M, IsOpen U ∧ y ∈ U ∧ y' ∉ U ∧ IsOpenEmbedding (incl U ≫ π) := by
-  obtain ⟨e, hye, he⟩ := hπ y
-  let e' := e.restrOpen {y'}ᶜ isOpen_compl_singleton
-  have hsource : e'.source = e.source ∩ {y'}ᶜ := e.restrOpen_source _ _
-  refine ⟨e'.source, e'.open_source, hsource ▸ ⟨hye, hyy'⟩, fun h ↦ (hsource ▸ h).2 rfl, ?_⟩
-  have : ⇑(incl e'.source ≫ π) = e'.source.domRestrict e' := funext fun z ↦ congrFun he z.val
-  rw [this]
-  exact e'.isOpenEmbedding_restrict
 
 variable {L} in
 /-- **The contribution of one sheet.** Let `U` be an open neighbourhood of `y` that misses `y'`, on
@@ -142,8 +125,15 @@ theorem twistedLocalHomologyMap_eq_add_of_preimage_subset_pair (hπ : IsLocalHom
           (L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ x' k).hom ≫
             L.twistedHomologyComplRestriction
               (singleton_subset_singleton.2 hx'.symm : ({π x} : Set N) ⊆ {π x'}) k := by
-  obtain ⟨U, hU, hxU, hx'U, hπU⟩ := exists_isOpen_isOpenEmbedding_incl_comp hπ hxx'
-  obtain ⟨U', hU', hx'U', hxU', hπU'⟩ := exists_isOpen_isOpenEmbedding_incl_comp hπ hxx'.symm
+  -- On an open neighbourhood of each point of the fibre that misses the other point, `π` is an
+  -- open embedding.
+  have hπZ : IsLocalHomeomorphOn π ({x, x'} : Set M) := hπ.isLocalHomeomorphOn
+  obtain ⟨U, hU, hxU, hUZ, hπU⟩ :=
+    hπZ.exists_isOpen_isOpenEmbedding_domRestrict (toFinite _) (mem_insert x {x'})
+  obtain ⟨U', hU', hx'U', hU'Z, hπU'⟩ :=
+    hπZ.exists_isOpen_isOpenEmbedding_domRestrict (toFinite _) (mem_insert_of_mem x rfl)
+  have hx'U : x' ∉ U := fun h ↦ hxx' (hUZ x' h (mem_insert_of_mem x rfl)).symm
+  have hxU' : x ∉ U' := fun h ↦ hxx' (hU'Z x h (mem_insert x {x'}))
   obtain ⟨J, hJx, hJx', hJπ⟩ := sheet_spec (L := L) hπ rfl hfib subset_rfl hU hxU hx'U hπU k
   obtain ⟨J', hJ'x', hJ'x, hJ'π⟩ := sheet_spec (L := L) (y := x') (y' := x) hπ (pair_comm x x') hfib
     (singleton_subset_singleton.2 hx'.symm) hU' hx'U' hxU' hπU' k
