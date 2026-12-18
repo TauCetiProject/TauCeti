@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.Matroid.Loop
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
@@ -68,10 +69,8 @@ private theorem exists_insert_isAcyclic_of_ncard_lt {I J : Set (Sym2 V)}
     (hI : I ⊆ G.edgeSet ∧ (fromEdgeSet I).IsAcyclic) (hIfin : I.Finite)
     (hJ : J ⊆ G.edgeSet ∧ (fromEdgeSet J).IsAcyclic) (hlt : I.ncard < J.ncard) :
     ∃ e ∈ J, e ∉ I ∧ (insert e I ⊆ G.edgeSet ∧ (fromEdgeSet (insert e I)).IsAcyclic) := by
-  have hIe : (fromEdgeSet I).edgeSet = I :=
-    (edgeSet_eq_iff _ _).2 ⟨rfl, G.disjoint_edgeSet_diagSet.mono_left hI.1⟩
-  have hJe : (fromEdgeSet J).edgeSet = J :=
-    (edgeSet_eq_iff _ _).2 ⟨rfl, G.disjoint_edgeSet_diagSet.mono_left hJ.1⟩
+  have hIe : (fromEdgeSet I).edgeSet = I := edgeSet_fromEdgeSet_of_subset hI.1
+  have hJe : (fromEdgeSet J).edgeSet = J := edgeSet_fromEdgeSet_of_subset hJ.1
   obtain ⟨u, v, huv, hnr⟩ := hJ.2.exists_adj_not_reachable_of_ncard_lt (hIe ▸ hIfin)
     (by rwa [hIe, hJe])
   rw [fromEdgeSet_adj] at huv
@@ -153,14 +152,12 @@ theorem eRk_add_numComponents [Finite V] (h : M.IsGraphicMatroid G) {A : Set (Sy
     rw [edgeSet_fromEdgeSet] at he'
     exact he'.1
   have hbasis : M.IsBasis F.edgeSet A := by
-    refine ⟨⟨⟨h.indep_iff.2 ⟨hFA.trans hA, by rw [fromEdgeSet_edgeSet]; exact hF.isAcyclic⟩, hFA⟩,
-      fun J hJ hFJ e he ↦ ?_⟩, h.ground_eq ▸ hA⟩
-    obtain ⟨hJE, hJac⟩ := h.indep_iff.1 hJ.1
+    refine (h.indep_iff.2 ⟨hFA.trans hA, by rw [fromEdgeSet_edgeSet]; exact hF.isAcyclic⟩)
+      |>.isBasis_of_maximal_subset hFA (fun J hJ hFJ hJA e he ↦ ?_) (h.ground_eq ▸ hA)
+    obtain ⟨hJE, hJac⟩ := h.indep_iff.1 hJ
     have hle : fromEdgeSet J ≤ F := (isSpanningForest_iff_maximal.1 hF).le_of_ge
-      ⟨fromEdgeSet_mono hJ.2, hJac⟩ (fromEdgeSet_edgeSet (G := F) ▸ fromEdgeSet_mono hFJ)
-    have he' : e ∈ (fromEdgeSet J).edgeSet := by
-      rwa [(edgeSet_eq_iff _ _).2 ⟨rfl, G.disjoint_edgeSet_diagSet.mono_left hJE⟩]
-    exact edgeSet_mono hle he'
+      ⟨fromEdgeSet_mono hJA, hJac⟩ (fromEdgeSet_edgeSet (G := F) ▸ fromEdgeSet_mono hFJ)
+    exact edgeSet_mono hle ((edgeSet_fromEdgeSet_of_subset hJE).symm ▸ he)
   rw [hbasis.eRk_eq_encard, ← F.edgeSet.toFinite.cast_ncard_eq, numComponents_def,
     ← hF.ncard_edgeSet_add_card_connectedComponent, Nat.cast_add]
 
@@ -184,6 +181,10 @@ variable {V : Type*} (G : SimpleGraph V)
 /-- `G.cycleMatroid` is the cycle matroid of `G`. -/
 theorem isGraphicMatroid_cycleMatroid : G.cycleMatroid.IsGraphicMatroid G :=
   ⟨G.cycleMatroid_ground, G.cycleMatroid_indep_iff⟩
+
+/-- The cycle matroid has no loops. -/
+instance : G.cycleMatroid.Loopless :=
+  G.isGraphicMatroid_cycleMatroid.loopless
 
 /-- Every simple graph has a cycle matroid; it is unique by `Matroid.IsGraphicMatroid.eq`. -/
 theorem exists_isGraphicMatroid : ∃ M : Matroid (Sym2 V), M.IsGraphicMatroid G :=
