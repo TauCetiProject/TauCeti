@@ -97,7 +97,8 @@ noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] rankOne a :=
 theorem coe_rankOneCarrierEquiv_apply (a x : ℤ) :
     ((rankOneCarrierEquiv a x : rankOne a) : ℚ) = (x : ℚ) := by
   simp only [rankOneCarrierEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  rw [LinearEquiv.ofInjective_apply, Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast]
+  refine (LinearEquiv.ofInjective_apply (Algebra.linearMap ℤ ℚ) x).trans ?_
+  simp only [Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast]
 
 /-- The inverse of `rankOneCarrierEquiv` recovers the integer coordinate of a carrier vector. -/
 @[simp]
