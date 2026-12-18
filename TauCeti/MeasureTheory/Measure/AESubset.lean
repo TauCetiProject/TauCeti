@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
+public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Almost-everywhere inclusion of sets through measures
@@ -18,6 +19,8 @@ contained in `b` exactly when `a ∩ b` has the measure of `a`.
 
 * `TauCeti.ae_subset_iff_measure_inter_eq`: for `a` of finite measure and null measurable `b`,
   `a ≤ᵐ[μ] b ↔ μ (a ∩ b) = μ a`.
+* `MeasureTheory.exists_countable_ae_subset_biUnion`: for an s-finite measure, a countable
+  subfamily of null measurable sets covers each member almost everywhere.
 -/
 
 public section
@@ -39,3 +42,29 @@ theorem ae_subset_iff_measure_inter_eq {α : Type*} [MeasurableSpace α] {μ : M
   exact (ENNReal.add_right_inj ha).1 (h.trans (add_zero _).symm)
 
 end TauCeti
+
+open Set Filter
+
+namespace MeasureTheory
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
+
+/-- For an s-finite measure, a countable subfamily of null measurable sets covers
+each member almost everywhere. The null set can depend on the member. -/
+theorem exists_countable_ae_subset_biUnion {ι : Type*} (s : ι → Set X)
+    (hs : ∀ i, NullMeasurableSet (s i) μ) :
+    ∃ t : Set ι, t.Countable ∧ ∀ i, s i ≤ᵐ[μ] ⋃ j ∈ t, s j := by
+  let f (i : ι) := toMeasurable μ (s i)
+  obtain ⟨D, hD, hc, h⟩ := Measure.exists_ae_subset_biUnion_countable μ
+    (C := range f) (by rintro _ ⟨i, rfl⟩; exact measurableSet_toMeasurable _ _)
+  obtain ⟨t, rfl, ht⟩ := exists_image_eq_injOn_of_subset_range hD
+  have htc := countable_of_injective_of_countable_image ht hc
+  have he (i : ι) : f i =ᵐ[μ] s i := (hs i).toMeasurable_ae_eq
+  refine ⟨t, htc, fun i ↦ ?_⟩
+  have hi := h (f i) (mem_range_self i)
+  rw [sUnion_image] at hi
+  have hU := ae_eq_set_biUnion htc fun j _ ↦ he j
+  filter_upwards [hi, hU.mem_iff] with x hx hxU hxi
+  exact hxU.mp (hx (subset_toMeasurable μ _ hxi))
+
+end MeasureTheory
