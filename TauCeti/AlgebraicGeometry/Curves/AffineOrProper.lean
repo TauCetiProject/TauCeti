@@ -25,8 +25,9 @@ Let `X` be a curve over a field `k`: an integral scheme, separated and locally o
 not affine (`AlgebraicGeometry.Scheme.isAffine_or_isProper`). The two cases exclude each other
 because a proper affine integral scheme over a field is a point
 (`AlgebraicGeometry.Scheme.IsCurveOver.not_isAffine`); the content is that a curve which is not
-proper is affine (`AlgebraicGeometry.Scheme.isAffine_of_not_isProper`). Quasi-compactness need not
-be assumed: it follows, since an affine scheme is quasi-compact.
+proper is affine (`AlgebraicGeometry.Scheme.isAffine_of_not_isProper`, which allows dimension at
+most one, a point being affine). Quasi-compactness need not be assumed: it follows, since an affine
+scheme is quasi-compact.
 
 The proof has two steps.
 
@@ -42,7 +43,7 @@ The proof has two steps.
   surjective, so universal closedness of `X^ν` over `k` descends to `X`.
 
 As a consequence, every open subset other than the whole curve is affine
-(`AlgebraicGeometry.Scheme.isAffineOpen_of_ne_top_of_topologicalKrullDim_eq_one`): it is a curve
+(`AlgebraicGeometry.Scheme.isAffineOpen_of_ne_top_of_topologicalKrullDim_le_one`): it is a curve
 which is not proper, since its inclusion would otherwise have closed image. On a proper curve,
 possibly singular, this says that the complement of a nonempty set of closed points is affine.
 
@@ -51,7 +52,7 @@ possibly singular, this says that the complement of a nonempty set of closed poi
 * `AlgebraicGeometry.Scheme.isAffine_of_not_isProper`: a curve which is not proper is affine.
 * `AlgebraicGeometry.Scheme.isAffine_or_isProper`: **a curve is affine and not proper, or proper
   and not affine**.
-* `AlgebraicGeometry.Scheme.isAffineOpen_of_ne_top_of_topologicalKrullDim_eq_one`: an open subset
+* `AlgebraicGeometry.Scheme.isAffineOpen_of_ne_top_of_topologicalKrullDim_le_one`: an open subset
   of a curve other than the whole curve is affine.
 
 ## References
@@ -86,11 +87,29 @@ private theorem isAffine_of_isNormalScheme_of_not_isProper [IsNormalScheme X]
   have : IsAffine φ.opensRange := twoChartModel.isAffineOpen_of_ne_top hxt hne
   exact .of_isIso φ.isoOpensRange.hom
 
-/-- **A curve which is not proper is affine**: an integral scheme of dimension one, separated and
-locally of finite type over a field `k`, which is not proper over `k`, is affine. Stacks,
-Lemma 33.43.4 (0A26). -/
-theorem isAffine_of_not_isProper (hX : topologicalKrullDim X = 1)
+/-- An integral scheme of dimension zero is a point, hence its own affine neighbourhood. -/
+private theorem isAffine_of_topologicalKrullDim_lt_one (hX : topologicalKrullDim X < 1) :
+    IsAffine X := by
+  have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X :=
+    (WithBot.coe_le_coe.mpr (zero_le : (0 : ℕ∞) ≤ _)).trans
+      (coheight_le_topologicalKrullDim (Classical.arbitrary X))
+  have : Subsingleton X := topologicalKrullDim_eq_zero_iff_subsingleton.mp <|
+    le_antisymm (ENat.WithBot.lt_add_one_iff (m := 0).mp (by simpa using hX)) h0
+  obtain ⟨x⟩ : Nonempty X := inferInstance
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  obtain rfl : U = ⊤ := eq_top_iff.mpr fun y _ ↦ Subsingleton.elim x y ▸ hxU
+  have : IsAffine (⊤ : X.Opens) := hU
+  exact .of_isIso X.topIso.inv
+
+/-- **A curve which is not proper is affine**: an integral scheme of dimension at most one,
+separated and locally of finite type over a field `k`, which is not proper over `k`, is affine.
+Stacks, Lemma 33.43.4 (0A26). -/
+theorem isAffine_of_not_isProper (hX : topologicalKrullDim X ≤ 1)
     (hP : ¬ IsProper (X ↘ Spec (.of k))) : IsAffine X := by
+  obtain hX | hX := hX.eq_or_lt
+  swap
+  · exact isAffine_of_topologicalKrullDim_lt_one X hX
   -- The normalization `X^ν ⟶ X` in the function field, with `X^ν` over `k` through `X`.
   let ν := (X.fromSpecStalk (genericPoint X)).fromNormalization
   have : IsFinite ν :=
@@ -123,15 +142,15 @@ theorem isAffine_or_isProper (hX : topologicalKrullDim X = 1) :
   by_cases hP : IsProper (X ↘ Spec (.of k))
   · have : X.IsCurveOver k := isCurveOver_iff.mpr ⟨inferInstance, hP, hX⟩
     exact .inr ⟨IsCurveOver.not_isAffine k X, hP⟩
-  · exact .inl ⟨isAffine_of_not_isProper k X hX hP, hP⟩
+  · exact .inl ⟨isAffine_of_not_isProper k X hX.le hP, hP⟩
 
 include k in
-/-- **A proper open subset of a curve is affine**: on an integral scheme of dimension one, separated
-and locally of finite type over a field `k`, every open subset other than the whole scheme is
-affine. For a proper curve, possibly singular, this says that the complement of a nonempty set of
-closed points is affine. -/
-theorem isAffineOpen_of_ne_top_of_topologicalKrullDim_eq_one (hX : topologicalKrullDim X = 1)
-    {W : X.Opens} (hW : W ≠ ⊤) : IsAffineOpen W := by
+/-- **A proper open subset of a curve is affine**: on an integral scheme of dimension at most one,
+separated and locally of finite type over a field `k`, every open subset other than the whole
+scheme is affine. For a proper curve, possibly singular, this says that the complement of a
+nonempty set of closed points is affine. -/
+theorem isAffineOpen_of_ne_top_of_topologicalKrullDim_le_one
+    (hX : topologicalKrullDim X ≤ 1) {W : X.Opens} (hW : W ≠ ⊤) : IsAffineOpen W := by
   by_cases hW0 : (W : Set X).Nonempty
   swap
   · rw [(TopologicalSpace.Opens.not_nonempty_iff_eq_bot W).mp hW0]
@@ -143,9 +162,9 @@ theorem isAffineOpen_of_ne_top_of_topologicalKrullDim_eq_one (hX : topologicalKr
   have : LocallyOfFiniteType (W.toScheme ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (W.ι ≫ X ↘ Spec (.of k)))
   have : Nonempty (W : Set X) := hW0.to_subtype
-  have hdim : topologicalKrullDim W = 1 :=
+  have hdim : topologicalKrullDim W ≤ 1 :=
     (topologicalKrullDim_eq_of_isOpenEmbedding_of_locallyOfFiniteType (X ↘ Spec (.of k))
-      W.isOpen.isOpenEmbedding_subtypeVal).trans hX
+      W.isOpen.isOpenEmbedding_subtypeVal).trans_le hX
   -- If `W` were proper over `k`, its image would be closed, hence all of the connected `X`.
   refine isAffine_of_not_isProper k W hdim fun hP ↦ hW ?_
   have : UniversallyClosed (W.ι ≫ X ↘ Spec (.of k)) := hP.toUniversallyClosed

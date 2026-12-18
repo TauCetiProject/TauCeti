@@ -83,8 +83,8 @@ private theorem exists_transcendental_forall_mem_integers_iff (hxt : Transcenden
   exact hc h
 
 /-- **An open subset of the two-chart model other than the whole curve is affine**: for `x`
-transcendental over `k`, if `W ≠ ⊤` then `W` is the finite chart `Spec 𝒪_z` of the two-chart model
-built from a function `z` whose poles are exactly the points off `W`. -/
+transcendental over `k`, every open subset `W ≠ ⊤` of the two-chart model built from `x` is
+affine. -/
 theorem isAffineOpen_of_ne_top (hxt : Transcendental k x) {W : (twoChartModel hF hx).Opens}
     (hW : W ≠ ⊤) : IsAffineOpen W := by
   by_cases hW0 : (W : Set (twoChartModel hF hx)).Nonempty
@@ -99,8 +99,9 @@ theorem isAffineOpen_of_ne_top (hxt : Transcendental k x) {W : (twoChartModel hF
   let e := isoOfAlgEquiv hF hF hx hzt.ne_zero (AlgEquiv.refl : F ≃ₐ[k] F) (hxt := hxt) (hx't := hzt)
   have he : e.hom = homOfAlgHom hF hF hx hzt.ne_zero hxt hzt (IsScalarTower.toAlgHom k F F) := by
     -- Both `AlgEquiv.refl` and `IsScalarTower.toAlgHom k F F` are the identity of `F`.
-    rw [isoOfAlgEquiv_hom]
-    congr 1
+    have hid : ((AlgEquiv.refl : F ≃ₐ[k] F) : F →ₐ[k] F) = IsScalarTower.toAlgHom k F F :=
+      AlgHom.ext fun y ↦ by simp
+    rw [isoOfAlgEquiv_hom, hid]
   -- A point of the model built from `z` is sent into `W` exactly when it is on the finite chart.
   have hmem (n : twoChartModel hF hzt.ne_zero) :
       e.hom n ∈ W ↔ n ∈ Set.range (ιFinite hF hzt.ne_zero) := by

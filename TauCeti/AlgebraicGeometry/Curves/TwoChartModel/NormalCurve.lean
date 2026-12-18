@@ -56,6 +56,17 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
+/-- An affine open `U` of a scheme over `Spec R`, identified with `Spec Γ(X, U)`, lies over
+`Spec R` through the ring map `R ≅ Γ(Spec R, ⊤) → Γ(X, U)`. -/
+private theorem isoSpec_hom_SpecMap_ΓSpecIso_inv_appLE {R : CommRingCat.{u}} {X : Scheme.{u}}
+    (s : X ⟶ Spec R) {U : X.Opens} (hU : IsAffineOpen U) :
+    hU.isoSpec.hom ≫
+        Spec.map ((Scheme.ΓSpecIso R).inv ≫ s.appLE ⊤ U (le_top.trans (s.preimage_top).ge)) =
+      U.ι ≫ s := by
+  rw [IsAffineOpen.isoSpec_hom, Spec.map_comp, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc,
+    Scheme.Opens.toSpecΓ_top, Category.assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id,
+    Scheme.Hom.resLE_comp_ι]
+
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [IsNormalScheme X] [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
@@ -81,13 +92,10 @@ private theorem exists_isOpenImmersion_of_isAffineOpen (hF : IsFunctionField k X
     twoChartModel.exists_isOpenImmersion_finite_compl_range (A := Γ(X, U)) hF
   refine ⟨x, hxt, hU.isoSpec.hom ≫ f, inferInstance, ⟨?_⟩⟩
   -- The structure map `k → Γ(X, U)` is `Γ(Spec k, ⊤) → Γ(X, U)` read through `Γ(Spec k, ⊤) ≅ k`.
-  have hφ : CommRingCat.ofHom (algebraMap k Γ(X, U)) =
-      (Scheme.ΓSpecIso (.of k)).inv ≫
-        (X ↘ Spec (.of k)).appLE ⊤ U (le_top.trans (Scheme.Hom.preimage_top _).ge) := rfl
   rw [Category.assoc, comp_over (f := f) (S := Spec (.of k)), specOverSpec_over,
-    IsAffineOpen.isoSpec_hom, ← Scheme.Opens.ι_comp_over, hφ, Spec.map_comp,
-    Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc, Scheme.Opens.toSpecΓ_top, Category.assoc,
-    toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id, Scheme.Hom.resLE_comp_ι]
+    RingHom.algebraMap_toAlgebra, ← Scheme.Opens.ι_comp_over, CommRingCat.ofHom_comp,
+    CommRingCat.ofHom_hom, CommRingCat.ofHom_hom]
+  exact isoSpec_hom_SpecMap_ΓSpecIso_inv_appLE (X ↘ Spec (.of k)) hU
 
 variable [IsSeparated (X ↘ Spec (.of k))]
 
@@ -141,6 +149,10 @@ theorem exists_isOpenImmersion_twoChartModel (hF : IsFunctionField k X.functionF
     obtain ⟨U, hU, hy⟩ := hcov y
     have : Nonempty U := ⟨⟨y, hy⟩⟩
     exact ⟨U, hy, hloc U hU⟩⟩
-  exact ⟨x, hxt, φ, .of_isLocalIso (S := Spec (.of k)) φ, inferInstance⟩
+  have : IsSeparated (φ ≫ twoChartModel hF hxt.ne_zero ↘ Spec (.of k)) := by
+    rw [comp_over]
+    infer_instance
+  have : IsSeparated φ := .of_comp φ (twoChartModel hF hxt.ne_zero ↘ Spec (.of k))
+  exact ⟨x, hxt, φ, .of_isLocalIso φ, inferInstance⟩
 
 end AlgebraicGeometry.Scheme

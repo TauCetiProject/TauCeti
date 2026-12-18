@@ -14,14 +14,15 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 A local isomorphism `f : X ⟶ Y` (Mathlib's `AlgebraicGeometry.IsLocalIso`: every point of `X` has
 an open neighbourhood on which `f` is an open immersion) need not be injective, as the projection
 of two disjoint copies of a scheme onto it shows. It is injective, hence an open immersion, when `X`
-is irreducible, reduced and separated over a base `S` over which `f` is a morphism
-(`AlgebraicGeometry.IsOpenImmersion.of_isLocalIso`). This is how a normal curve, which is locally
-an open subscheme of the projective model of its function field, is seen to be globally one.
+is irreducible and reduced and `f` is separated (`AlgebraicGeometry.IsOpenImmersion.of_isLocalIso`),
+for instance when `X` is separated over a base `S` over which `f` is a morphism. This is how a
+normal curve, which is locally an open subscheme of the projective model of its function field, is
+seen to be globally one.
 
 If `f x₁ = f x₂`, let `U₁ ∋ x₁` and `U₂ ∋ x₂` be opens on which `f` is an open immersion, and `W`
 the intersection of their images. The inverses `W ⟶ U₁ ⟶ X` and `W ⟶ U₂ ⟶ X` of `f` agree on the
-image of `U₁ ∩ U₂`, which is dense in `W` since `X` is irreducible. As `X` is separated over `S`
-and `W` is reduced, they agree on `W`, so they send the common image of `x₁` and `x₂` to the same
+image of `U₁ ∩ U₂`, which is dense in `W` since `X` is irreducible. As `f` is separated and `W`
+is reduced, they agree on `W`, so they send the common image of `x₁` and `x₂` to the same
 point.
 -/
 
@@ -33,13 +34,12 @@ universe u
 
 namespace AlgebraicGeometry
 
-variable {S X Y : Scheme.{u}} [X.Over S] [Y.Over S] [IrreducibleSpace X] [IsReduced X]
-  [IsSeparated (X ↘ S)]
+variable {X Y : Scheme.{u}} [IrreducibleSpace X] [IsReduced X]
 
 /-- If `f` restricts to open immersions on two opens `U₁` and `U₂` of `X` which meet, the inverses
 of `f` on the intersection `W` of their images, followed by the inclusions of `U₁` and `U₂`, agree:
 they agree on the image of `U₁ ∩ U₂`, which is dense in `W`. -/
-private theorem lift_comp_ι_eq (f : X ⟶ Y) [f.IsOver S] (U₁ U₂ : X.Opens)
+private theorem lift_comp_ι_eq (f : X ⟶ Y) [IsSeparated f] (U₁ U₂ : X.Opens)
     [IsOpenImmersion (U₁.ι ≫ f)] [IsOpenImmersion (U₂.ι ≫ f)]
     (hV : ((U₁ ⊓ U₂ : X.Opens) : Set X).Nonempty) :
     IsOpenImmersion.lift (U₁.ι ≫ f) ((U₁.ι ≫ f).opensRange ⊓ (U₂.ι ≫ f).opensRange).ι
@@ -77,20 +77,19 @@ private theorem lift_comp_ι_eq (f : X ⟶ Y) [f.IsOver S] (U₁ U₂ : X.Opens)
       exact Opens.isDominant_homOfLE (V.isOpen.dense hV) _
     exact IsDominant.of_comp_of_isOpenImmersion g a
   have : IsReduced W := isReduced_of_isOpenImmersion a
-  refine ext_of_isDominant_of_isSeparated (X ↘ S) ?_ g ?_
-  · rw [← comp_over (f := f) (S := S), Category.assoc, Category.assoc, reassoc_of% ha,
-      reassoc_of% hb]
+  refine ext_of_isDominant_of_isSeparated f ?_ g ?_
+  · rw [Category.assoc, Category.assoc, ha, hb]
   · rw [reassoc_of% hga, reassoc_of% hgb, X.homOfLE_ι, X.homOfLE_ι]
 
-/-- **A local isomorphism out of an irreducible reduced scheme separated over `S` is an open
-immersion**, for a morphism `f` over `S`. -/
-theorem IsOpenImmersion.of_isLocalIso (f : X ⟶ Y) [f.IsOver S] [IsLocalIso f] :
+/-- **A separated local isomorphism out of an irreducible reduced scheme is an open
+immersion.** -/
+theorem IsOpenImmersion.of_isLocalIso (f : X ⟶ Y) [IsSeparated f] [IsLocalIso f] :
     IsOpenImmersion f := by
   refine IsOpenImmersion.of_forall_source_exists f (fun x₁ x₂ h ↦ ?_) fun x ↦ ?_
   · obtain ⟨U₁, hx₁, _⟩ := IsLocalIso.exists_isOpenImmersion (f := f) x₁
     obtain ⟨U₂, hx₂, _⟩ := IsLocalIso.exists_isOpenImmersion (f := f) x₂
     let W := (U₁.ι ≫ f).opensRange ⊓ (U₂.ι ≫ f).opensRange
-    have hab := lift_comp_ι_eq (S := S) f U₁ U₂
+    have hab := lift_comp_ι_eq f U₁ U₂
       (nonempty_preirreducible_inter U₁.isOpen U₂.isOpen ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩)
     -- Both inverses send the point `f x₁ = f x₂` of `W` back to `x₁` and `x₂` respectively.
     obtain ⟨c, hc⟩ : f x₁ ∈ Set.range W.ι := by
