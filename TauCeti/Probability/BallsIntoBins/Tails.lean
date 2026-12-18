@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.BallsIntoBins.Basic
 public import TauCeti.Probability.BallsIntoBins.Poissonization
 import Mathlib.Data.Nat.Choose.Bounds
-import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Finite tails of the largest load
@@ -39,23 +39,21 @@ theorem uniformOn_real_le_maxLoad_le_choose (hn : 1 ≤ n) (m k : ℕ) :
     (uniformOn (Set.univ : Set (Fin m → Fin n))).real {ω | k ≤ maxLoad (load 1 ω)} ≤
       n * (m.choose k : ℝ) * (n : ℝ)⁻¹ ^ k := by
   have : NeZero n := ⟨by omega⟩
-  let S := (univ : Finset (Fin m)).powersetCard k
-  let E (p : Fin n × ↥S) := (p.2.val : Set (Fin m)).pi fun _ ↦ {p.1}
   let μ := uniformOn (Set.univ : Set (Fin m → Fin n))
-  have hE (p : Fin n × ↥S) : μ.real (E p) ≤ (n : ℝ)⁻¹ ^ k := by
-    have hs := (mem_powersetCard.mp p.2.property).2
-    simp only [μ, E, uniformOn_univ_pi (ι := Fin m) (Ω := fun _ ↦ Fin n),
-      measureReal_def, Measure.pi_pi_finset, uniformOn_univ]
-    simp [hs]
-  refine (measureReal_mono (s₂ := ⋃ p, E p) ?_).trans
-    ((μ.measureReal_iUnion_fintype_le_card_mul hE).trans ?_)
-  · intro ω hω
-    obtain ⟨i, -, hi⟩ := exists_mem_eq_sup univ univ_nonempty (load (1 : Fin m → ℕ) ω)
-    rw [Set.mem_ofPred, maxLoad_def, hi, load_one_apply, Nat.cast_id] at hω
-    obtain ⟨s, hs, hk⟩ := le_card_iff_exists_subset_card.mp hω
-    refine Set.mem_iUnion.mpr ⟨(i, ⟨s, mem_powersetCard.mpr ⟨subset_univ _, hk⟩⟩), ?_⟩
-    exact fun j hj ↦ (mem_filter.mp (hs hj)).2
-  · simp [S]
+  have hc (i : Fin n) (S : Finset (Fin m)) (hs : S.card = k) :
+      μ (Set.univ ∩ ⋂ j ∈ S, {ω | ω j = i}) ≤ (n : ℝ≥0∞)⁻¹ ^ k := by
+    rw [Set.univ_inter]
+    have hpi : (⋂ j ∈ S, {ω : Fin m → Fin n | ω j = i}) =
+        (S : Set (Fin m)).pi fun _ ↦ {i} := by
+      ext ω
+      simp [Set.mem_pi]
+    simp only [μ, hpi, uniformOn_univ_pi (ι := Fin m) (Ω := fun _ ↦ Fin n), Measure.pi_pi_finset]
+    simp [uniformOn_univ, hs]
+  have h := measure_inter_exists_le_card_filter_mem_le (μ := μ) (κ := fun _ : Fin n ↦ Fin m)
+    Set.univ (fun i j ↦ {ω | ω j = i}) k hc
+  simp only [Set.univ_inter, Fintype.card_fin, sum_const, card_univ, nsmul_eq_mul] at h
+  simpa [μ, measureReal_def, load_one_apply, mul_assoc] using
+    ENNReal.toReal_mono (by finiteness) h
 
 /-- Upper tail of the largest load for `m` independent uniform throws into `n ≥ 1` bins. -/
 theorem uniformOn_real_le_maxLoad_le (hn : 1 ≤ n) (m k : ℕ) :
@@ -77,13 +75,8 @@ theorem uniformOn_real_maxLoad_lt_le (hm : 1 ≤ m) (n k : ℕ) :
       exp 1 * √(m : ℝ) * exp (-(n * ((m : ℝ) / n) ^ k * exp (-((m : ℝ) / n)) / k !)) := by
   let s := {x : Fin n → ℕ | maxLoad x < k}
   let ν := poissonMeasure ((m : ℝ≥0) / n)
-  have h := lintegral_load_le_poisson hm (s.indicator 1)
-  have hs : MeasurableSet s := .of_discrete
-  rw [← lintegral_map (f := s.indicator 1) .of_discrete .of_discrete, lintegral_indicator_one hs,
-    Measure.map_apply .of_discrete hs, lintegral_indicator_one hs] at h
-  have hr := ENNReal.toReal_mono (by finiteness) h
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hr
-  refine hr.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  refine (measureReal_load_preimage_le_poisson hm s).trans
+    (mul_le_mul_of_nonneg_left ?_ (by positivity))
   have hsub : s ⊆ Set.univ.pi (fun _ : Fin n ↦ ({k} : Set ℕ)ᶜ) :=
     fun x hx i _ ↦ ((le_maxLoad x i).trans_lt hx).ne
   calc
