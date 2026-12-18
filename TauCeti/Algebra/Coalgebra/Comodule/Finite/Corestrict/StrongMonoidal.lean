@@ -129,21 +129,21 @@ theorem corestrict_δ_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) :
 /-- The unit map of corestriction sends `r` to `r`. -/
 theorem corestrict_ε_apply (r : R) :
     Functor.LaxMonoidal.ε (corestrict.{u, v, w, u} f.toCoalgHom) r = r :=
-  rfl
+  (rfl)
 
 /-- The inverse unit map of corestriction sends `r` to `r`. -/
 theorem corestrict_η_apply (r : R) :
     Functor.OplaxMonoidal.η (corestrict.{u, v, w, u} f.toCoalgHom) r = r :=
-  rfl
+  (rfl)
 
 /-- The tensor map of corestriction sends `m ⊗ₜ n` to `m ⊗ₜ n`. -/
 theorem corestrict_μ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : M) (n : N) :
     Functor.LaxMonoidal.μ (corestrict f.toCoalgHom) M N (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
-  rfl
+  (rfl)
 
 /-- The inverse tensor map of corestriction sends `m ⊗ₜ n` to `m ⊗ₜ n`. -/
 theorem corestrict_δ_apply (M N : FGComoduleCat.{u, v, u} R C) (m : M) (n : N) :
     Functor.OplaxMonoidal.δ (corestrict f.toCoalgHom) M N (m ⊗ₜ[R] n) = m ⊗ₜ[R] n :=
-  rfl
+  (rfl)
 
 end TauCeti.FGComoduleCat
