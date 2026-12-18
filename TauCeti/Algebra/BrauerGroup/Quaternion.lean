@@ -41,8 +41,8 @@ strictly larger than the trivial subgroup.
 
 That `[ℍ[ℝ]]` **generates** `BrauerGroup ℝ`, that is, that `BrauerGroup ℝ ≃ ℤ/2`, needs the
 classification of the finite-dimensional real division algebras with centre `ℝ` -- only `ℝ` and
-`ℍ[ℝ]` occur -- and is proved in `TauCeti/Algebra/BrauerGroup/Real.lean`
-(`TauCeti.Quaternion.brauerGroupMulEquiv`) on top of the order computation here.
+`ℍ[ℝ]` occur -- and is proved, over every real closed field, in
+`TauCeti/Algebra/BrauerGroup/RealClosed.lean` (`TauCeti.BrauerGroup.mulEquivZModTwo`).
 
 ## Main results
 
