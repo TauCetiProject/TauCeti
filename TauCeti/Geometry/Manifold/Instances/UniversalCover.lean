@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
 public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.ComapMDifferentiable
 public import TauCeti.AlgebraicTopology.UniversalCover.Countable
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.Algebra.Structures
@@ -112,6 +113,10 @@ instance instBoundarylessManifold [BoundarylessManifold I X] :
 theorem contMDiff_proj : ContMDiff I I n (proj : UniversalCover x₀ → X) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap
 
+/-- The covering projection of the universal cover is holomorphic for the pulled-back charts. -/
+theorem mdifferentiable_proj : MDifferentiable I I (proj : UniversalCover x₀ → X) :=
+  (isLocalDiffeomorph_proj (I := I) (n := ∞) x₀).mdifferentiable (by simp)
+
 /-- The differential of the projection of the universal cover is invertible at every point. -/
 theorem isInvertible_mfderiv_proj {x₀ : X} (z : UniversalCover x₀) :
     (mfderiv I I (proj : UniversalCover x₀ → X) z).IsInvertible :=
@@ -143,6 +148,27 @@ the projection is `C^n`. -/
 theorem contMDiff_iff :
     ContMDiff I' I n f ↔ Continuous f ∧ ContMDiff I' I n (proj ∘ f) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap_iff
+
+/-- A map into the universal cover is holomorphic at a point for the pulled-back charts exactly when
+it is continuous there and its composite with the projection is holomorphic. -/
+theorem mdifferentiableAt_iff :
+    MDifferentiableAt I' I f z ↔ ContinuousAt f z ∧ MDifferentiableAt I' I (proj ∘ f) z :=
+  (isCoveringMap x₀).isLocalHomeomorph.mdifferentiableAt_chartedSpaceComap_iff
+
+/-- A map into the universal cover is holomorphic for the pulled-back charts exactly when it is
+continuous and its composite with the projection is holomorphic. -/
+theorem mdifferentiable_iff :
+    MDifferentiable I' I f ↔ Continuous f ∧ MDifferentiable I' I (proj ∘ f) :=
+  (isCoveringMap x₀).isLocalHomeomorph.mdifferentiable_chartedSpaceComap_iff
+
+/-- A holomorphic map from a simply connected space lifts uniquely through the universal cover
+after prescribing the lift of one point. -/
+theorem existsUnique_mdifferentiable_lifts [SimplyConnectedSpace N]
+    [LocallyPathConnectedSpace N] {f : N → X} (hf : MDifferentiable I' I f) (a₀ : N)
+    (e₀ : UniversalCover x₀) (he : proj e₀ = f a₀) :
+    ∃! F : N → UniversalCover x₀,
+      MDifferentiable I' I F ∧ F a₀ = e₀ ∧ proj ∘ F = f :=
+  (isCoveringMap x₀).existsUnique_mdifferentiable_lifts hf a₀ e₀ he
 
 end Manifold
 
