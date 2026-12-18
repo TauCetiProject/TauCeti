@@ -134,8 +134,7 @@ theorem reverse_reverse_obj_size (A : MatrixDifferenceSystem (σ : R →+* R)) :
 
 @[simp]
 theorem reverse_reverse_map_val {A B : MatrixDifferenceSystem (σ : R →+* R)} (f : A ⟶ B) :
-    ((reverse σ.symm).map ((reverse σ).map f)).val = f.val := by
-  simp
+    ((reverse σ.symm).map ((reverse σ).map f)).val = f.val := (rfl)
 
 private theorem reverseReverse_horizontal (A : MatrixDifferenceSystem (σ : R →+* R)) :
     let I := (1 : Matrix (Fin A.size) (Fin A.size) R)
@@ -167,10 +166,18 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   functor := reverse σ
   inverse := reverse σ.symm
   unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
-    (fun _ ↦ hom_ext (by simp))
+    (fun {A B} f ↦ hom_ext (by
+      change (1 : Matrix (Fin B.size) _ R) * f.val =
+        ((reverse σ.symm).map ((reverse σ).map f)).val * (1 : Matrix (Fin A.size) _ R)
+      simp))
   counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
-    (fun _ ↦ hom_ext (by simp))
-  functor_unitIso_comp A := hom_ext (by simp)
+    (fun {A B} f ↦ hom_ext (by
+      change (1 : Matrix (Fin B.size) _ R) * ((reverse σ).map ((reverse σ.symm).map f)).val =
+        f.val * (1 : Matrix (Fin A.size) _ R)
+      simp))
+  functor_unitIso_comp A := hom_ext (by
+    change (1 : Matrix (Fin A.size) (Fin A.size) R) * 1 = 1
+    simp)
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
