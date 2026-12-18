@@ -105,6 +105,7 @@ principal left ideals, given by right multiplication by `a₀`, `a₁` with cont
 `a₀E₁ = a₀`, `b₁E₁ = b₁`, `a₀b₀ = E₀`, `b₁a₁ = E₂`, `b₀a₀ + a₁b₁ = E₁`,
 `a₀a₁ = 0` and `b₁b₀ = 0`. In tensor formulas, `IsIdempotentElem.Induction.tmul`
 projects its first argument onto the target principal left ideal. -/
+@[expose]
 def idempotentInductionProdEquiv
     (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
@@ -223,6 +224,7 @@ idempotents `E₀ = e(j i⁽²⁾)`, `E₁ = e(iji)` and `E₂ = e(i⁽²⁾ j)`
 decomposition `P(j i⁽²⁾) ⊕ P(i⁽²⁾ j) ≅ P(iji)` (`TauCeti.KLR.QuiverHeckeAlgebra.serreEquiv`).
 The content `ν` of the final block is arbitrary; all three modules vanish unless
 `ν = 2αᵢ + αⱼ`. Its tensor values and naturality are recorded below. -/
+@[expose]
 def serreInductionEquiv (ha : A.cartan i j = -1)
     (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner) :

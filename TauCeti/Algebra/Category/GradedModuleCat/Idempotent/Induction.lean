@@ -65,6 +65,8 @@ The shift comparison and its component lemmas are adapted from
   module is homogeneous once it is so on the tensors of homogeneous elements.
 * `IsIdempotentElem.isHomogeneous_mapCorner`: right multiplication by a homogeneous
   intertwiner of degree `d` is homogeneous of degree `d`.
+* `IsIdempotentElem.gradedInductionProdIso`: a homogeneous split complex splits induction
+  as a direct sum with shifted outer summands.
 * `IsIdempotentElem.mem_gradedInductionObj_piece_iff_forall_piEquiv_mem`: a homogeneous
   matrix-unit splitting of the induced module detects degrees componentwise.
 
@@ -536,6 +538,99 @@ theorem mem_gradedInductionObj_piece_iff_forall_piEquiv_mem {p : ℤ}
       exact (isHomogeneous_mapCorner he he₀ φ hφ hf hf₀ ψ hψ N (hg a) _).map_mem hy
   simpa only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, InternalGrading.shift_piece] using
     (hpi.linearEquiv_mem_piece_iff p x).symm
+
+section Prod
+
+variable {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : B}
+  (he₀ : IsIdempotentElem e₀) (he₁ : IsIdempotentElem e₁) (he₂ : IsIdempotentElem e₂)
+  (he₀₀ : e₀ ∈ ℬ 0) (he₁₀ : e₁ ∈ ℬ 0) (he₂₀ : e₂ ∈ ℬ 0)
+  (φ₀ : A →ₐ[k] he₀.Corner) (φ₁ : A →ₐ[k] he₁.Corner) (φ₂ : A →ₐ[k] he₂.Corner)
+  (hφ₀ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → φ₀ a ∈ he₀.grading ℬ i)
+  (hφ₁ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → φ₁ a ∈ he₁.grading ℬ i)
+  (hφ₂ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → φ₂ a ∈ he₂.grading ℬ i)
+  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
+  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
+  (ha₀ : ∀ a, (φ₀ a).val * a₀ = a₀ * (φ₁ a).val)
+  (hb₁ : ∀ a, (φ₂ a).val * b₁ = b₁ * (φ₁ a).val)
+  {s₀ s₂ : ℤ} (ha₀s : a₀ ∈ ℬ s₀) (hb₁s : b₁ ∈ ℬ s₂)
+  (N : GradedModuleCat.{v} 𝒜)
+
+/-- A homogeneous split complex gives a graded direct-sum decomposition of induction.
+The outer summands are shifted by the degrees of the two forward intertwiners.
+The inverse intertwiners need no separate homogeneity assumption. -/
+@[expose]
+def gradedInductionProdIso :
+    directSumObj ![(he₀.gradedInductionObj he₀₀ φ₀ hφ₀ N).shiftObj s₀,
+      (he₂.gradedInductionObj he₂₀ φ₂ hφ₂ N).shiftObj s₂] ≅
+        (he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N).shiftObj 0 := by
+  let M₀ := he₀.gradedInductionObj he₀₀ φ₀ hφ₀ N
+  let M₁ := he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N
+  let M₂ := he₂.gradedInductionObj he₂₀ φ₂ hφ₂ N
+  let e : directSumObj ![M₀.shiftObj s₀, M₂.shiftObj s₂] ≃ₗ[B] M₁.shiftObj 0 :=
+    ((DirectSum.linearEquivFunOnFintype B (Fin 2)
+      (fun r ↦ (![M₀.shiftObj s₀, M₂.shiftObj s₂] r))).trans
+        (LinearEquiv.piFinTwo B _)).trans
+          (Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
+          (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
+          h₀ h₂ h₁ ha hb ha₀ hb₁)
+  apply isoMk e
+  have he : LinearMap.IsHomogeneous e.toLinearMap
+      (directSumObj ![M₀.shiftObj s₀, M₂.shiftObj s₂]).grading.piece
+      (M₁.shiftObj 0).grading.piece 0 := by
+    apply LinearMap.isHomogeneous_def.mpr
+    intro p x hx
+    rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff] at hx
+    have hx₀ := (mem_shiftObj_piece_iff M₀ s₀ p (x 0)).mp (hx 0)
+    have hx₂ := (mem_shiftObj_piece_iff M₂ s₂ p (x 1)).mp (hx 1)
+    have hl := (isHomogeneous_mapCorner he₀ he₀₀ φ₀ hφ₀ he₁ he₁₀ φ₁ hφ₁ N ha₀s ha₀).map_mem hx₀
+    have hr := (isHomogeneous_mapCorner he₂ he₂₀ φ₂ hφ₂ he₁ he₁₀ φ₁ hφ₁ N hb₁s hb₁).map_mem hx₂
+    rw [sub_add_cancel] at hl hr
+    -- The finite-sum equivalence evaluates coordinates definitionally; there is no
+    -- named evaluation rewrite for DirectSum.linearEquivFunOnFintype on arbitrary inputs.
+    change Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
+          (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
+          h₀ h₂ h₁ ha hb ha₀ hb₁ (x 0, x 1) ∈
+      (M₁.shiftObj 0).grading.piece (p + 0)
+    apply (mem_shiftObj_piece_iff M₁ 0 (p + 0) _).mpr
+    rw [add_zero, sub_zero]
+    -- The intertwiner hypotheses use AlgHom.val, while prodEquiv_apply sees
+    -- RingHomClass.toRingHom; erw unfolds that coercion to match the formula.
+    erw [Induction.prodEquiv_apply]
+    exact add_mem hl hr
+  exact fun p x ↦ (he.linearEquiv_mem_piece_iff p x).symm
+
+/-- The graded splitting applies the ungraded splitting to the two coordinates. -/
+@[simp]
+theorem gradedInductionProdIso_hom_apply
+    (x : directSumObj ![(he₀.gradedInductionObj he₀₀ φ₀ hφ₀ N).shiftObj s₀,
+      (he₂.gradedInductionObj he₂₀ φ₂ hφ₂ N).shiftObj s₂]) :
+    (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+      h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).hom.hom x =
+      (Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
+      (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
+      h₀ h₂ h₁ ha hb ha₀ hb₁) (x 0, x 1) := (rfl)
+
+/-- Coordinate 0 of the graded inverse is the corresponding ungraded inverse coordinate. -/
+@[simp]
+theorem gradedInductionProdIso_inv_apply_zero
+    (x : (he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N).shiftObj 0) :
+    (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+      h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).inv.hom x 0 =
+      ((Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
+      (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
+      h₀ h₂ h₁ ha hb ha₀ hb₁).symm x).1 := (rfl)
+
+/-- Coordinate 1 of the graded inverse is the corresponding ungraded inverse coordinate. -/
+@[simp]
+theorem gradedInductionProdIso_inv_apply_one
+    (x : (he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N).shiftObj 0) :
+    (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+      h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).inv.hom x 1 =
+      ((Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
+      (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
+      h₀ h₂ h₁ ha hb ha₀ hb₁).symm x).2 := (rfl)
+
+end Prod
 
 end Decomposition
 
