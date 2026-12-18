@@ -35,7 +35,8 @@ span the span of the coroots of `P` and its coroots the span of the roots of `P`
 (`RootPairing.rootSpan_levelPairing`, `RootPairing.corootSpan_levelPairing`), so `P_ℓ` is a root
 system exactly when the coroots of `P` span `N`.
 
-Two cases recover the two descriptions of `W_ℓ` in Sawin's Lemma 1. When `d_β` is prime to `ℓ`,
+Two cases give the explicit roots of `P_ℓ` underlying the two descriptions of `W_ℓ` in Sawin's
+Lemma 1 (this file does not define `W_ℓ`). When `d_β` is prime to `ℓ`,
 `ℓ_β = ℓ` (`TauCeti.rootLevel_of_coprime`), and the root of `P_ℓ` is `β^∨/ℓ`. When `d_β` divides
 `ℓ`, `ℓ_β d_β = ℓ` (`TauCeti.rootLevel_mul_of_dvd`), and the root of `P_ℓ` is `(d_β/ℓ) β^∨`; when
 `d` comes from a `W`-invariant form with `β ↦ d_β β^∨`, this is the image of `β/ℓ`. For an
