@@ -178,7 +178,7 @@ noncomputable def orthogonalSubmodule : Submodule ℤ L := L.integralForm.orthog
 
 /-- The orthogonal complement defining `orthogonalSubmodule`. -/
 theorem orthogonalSubmodule_eq_orthogonal : C.orthogonalSubmodule =
-    L.integralForm.orthogonal C.cycleSubmodule := (rfl)
+    L.integralForm.orthogonal C.cycleSubmodule := by unfold orthogonalSubmodule; rfl
 
 /-- The orthogonal complement `δ^⊥` of the null vector in `L`. -/
 @[expose] noncomputable def nullOrthogonal : Submodule ℤ L :=
@@ -533,7 +533,7 @@ noncomputable def saturation : Submodule ℤ C.quotientLattice :=
 
 /-- The orthogonal complement defining `saturation`. -/
 theorem saturation_eq_orthogonal : C.saturation =
-    C.quotientLattice.integralForm.orthogonal C.quotientOrthogonal := (rfl)
+    C.quotientLattice.integralForm.orthogonal C.quotientOrthogonal := by unfold saturation; rfl
 
 /-- `Mbar ≤ Mbar^sat`. -/
 theorem quotientCycle_le_saturation : C.quotientCycle ≤ C.saturation := fun m hm r hr ↦
