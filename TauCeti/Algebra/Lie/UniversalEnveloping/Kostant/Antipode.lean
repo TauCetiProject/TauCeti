@@ -102,10 +102,14 @@ noncomputable def kostantFormAntipode :
 @[simp]
 theorem coe_unop_kostantFormAntipode_apply (a : kostantForm e h) :
     ((kostantFormAntipode e h a).unop : UniversalEnvelopingAlgebra ℚ L) = antipode ℚ a := by
-  rw [kostantFormAntipode, RingEquiv.trans_apply]
-  -- The computation rules for the opposite subring use its underlying subsemiring carrier.
-  erw [Subring.mopRingEquivOp_symm_apply, MulOpposite.unop_op, Subring.addEquivOp_symm_apply_coe]
-  simp [antipode_apply]
+  -- State the coercion on the subring carrier, as Mathlib uses the underlying subsemiring.
+  have hmop (b : (kostantForm e h)ᵐᵒᵖ) :
+      ((kostantForm e h).mopRingEquivOp b : (UniversalEnvelopingAlgebra ℚ L)ᵐᵒᵖ) =
+        MulOpposite.op (b.unop : UniversalEnvelopingAlgebra ℚ L) :=
+    Subring.mopRingEquivOp_apply_coe _ _
+  apply MulOpposite.op_injective
+  rw [← hmop]
+  simp [kostantFormAntipode, antipode_apply]
 
 /-- The inverse of the restricted antipode also acts by the ambient antipode. -/
 @[simp]
