@@ -50,7 +50,9 @@ Summing over the replaced row, or over the replaced column, gives in both cases
 identity matrix by `a` has determinant `a i` (`Matrix.det_one_updateCol`); combined with
 multiplicativity of the determinant, a column relation `W *ᵥ a = c • v` yields
 `W.det * a i = c * (W.updateCol i v).det`
-(`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`).
+(`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`). The corresponding row-replacement
+identity for a vector whose image is supported in one coordinate is
+`Matrix.mul_det_updateRow_of_mulVec_eq_single`.
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
 minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
@@ -94,6 +96,10 @@ For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
 - `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
+- `Matrix.mul_det_updateRow_of_mulVec_eq_single` generalizes
+  `New.det_updateRow_of_mulVec_eq_single` in
+  `src/New/Spanning/RemainingTerms/BorderedDeterminant.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -254,6 +260,20 @@ theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
 theorem det_one_updateCol {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (a : ι → R) :
     ((1 : Matrix ι ι R).updateCol i a).det = a i := by
   simp [← cramer_apply]
+
+/-- If multiplying `y` by `A` gives a multiple of the `i`-th basis vector, then that
+coefficient times the determinant after replacing row `i` agrees with the determinant of `A`
+times the dot product of the new row with `y`. -/
+theorem mul_det_updateRow_of_mulVec_eq_single {n : Type*} [Fintype n] [DecidableEq n]
+    {A : Matrix n n R} {i : n} {y : n → R} {c : R} (h : A *ᵥ y = Pi.single i c) (r : n → R) :
+    c * (A.updateRow i r).det = r ⬝ᵥ y * A.det := by
+  calc
+    c * (A.updateRow i r).det = Aᵀ.cramer r ⬝ᵥ (A *ᵥ y) := by
+      rw [h, dotProduct_single, cramer_transpose_apply, mul_comm]
+    _ = (Aᵀ *ᵥ Aᵀ.cramer r) ⬝ᵥ y := by
+      rw [dotProduct_mulVec, mulVec_transpose]
+    _ = r ⬝ᵥ y * A.det := by
+      rw [mulVec_cramer, det_transpose, smul_dotProduct, smul_eq_mul, mul_comm]
 
 /-- Cramer's rule for one column: if `W *ᵥ a = c • v`, then replacing column `i` of `W` by `v`
 yields a matrix whose determinant times `c` equals `W.det * a i`. -/
