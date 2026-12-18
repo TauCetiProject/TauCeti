@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
@@ -40,6 +41,10 @@ measure that is not finite the exponential is bounded below by a positive consta
 is the junk value `0` (`TauCeti.integral_exp_inner_eq_zero_of_not_isFiniteMeasure`); in particular
 this holds for the integral over a set of infinite measure
 (`TauCeti.setIntegral_exp_inner_eq_zero_of_measure_eq_top`).
+
+For a continuous family of complex-linear functionals and an integrable weight with compact
+support, the exponential integral is entire
+(`TauCeti.differentiable_integral_cexp_apply_smul_of_hasCompactSupport`).
 
 ## References
 
@@ -298,6 +303,26 @@ theorem hasFDerivAt_integral_exp_apply_smul [NormedSpace ℝ F] (hΦ : AEStrongl
       simp [smul_smul]
 
 end BoundedFunctional
+
+/-- **An exponential integral over a compact set is entire.** If `f` is integrable with compact
+support and `x ↦ Φ x` is a continuous family of complex-linear functionals on `W`, then
+`ζ ↦ ∫ e^{Φ x ζ} f(x) dμ` is complex differentiable on `W`. -/
+theorem differentiable_integral_cexp_apply_smul_of_hasCompactSupport {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {X W : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup W]
+    [NormedSpace ℂ W] {μ : Measure X} {Φ : X → StrongDual ℂ W} {f : X → E} (hΦ : Continuous Φ)
+    (hf : Integrable f μ) (hc : HasCompactSupport f) :
+    Differentiable ℂ fun ζ : W ↦ ∫ x, Complex.exp (Φ x ζ) • f x ∂μ := by
+  obtain ⟨K, hK⟩ := hc.isCompact.exists_bound_of_continuousOn hΦ.continuousOn
+  have hs := (isClosed_tsupport f).measurableSet
+  intro ζ
+  have h := hasFDerivAt_integral_exp_apply_smul
+    (hΦ.continuousOn.aestronglyMeasurable_of_isCompact hc.isCompact hs)
+    ((ae_restrict_iff' hs).2 (ae_of_all μ hK)) hf.integrableOn ζ
+  refine h.differentiableAt.congr_of_eventuallyEq (.of_forall fun η ↦ ?_)
+  beta_reduce
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport f)
+    fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport hx, smul_zero], Complex.exp_eq_exp_ℂ]
 
 section Bounded
 
