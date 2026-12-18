@@ -154,10 +154,13 @@ lemma sectionsIsoCechZero_hom_naturality {G : Sheaf (Opens.grothendieckTopology 
 
 end GlobalSections
 
-/-- **Every Čech class of a presheaf of modules comes from a point-neighborhood cover.** This is
+/-- **Every Čech class of a presheaf of modules comes from a point-neighborhood cover.** For a
+presheaf of modules `Q`, every degree-`n` Čech cohomology class of `Q` is the image of a homology
+class of the Čech complex of some point-neighborhood cover. This is
 `TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq` for the system of point-neighborhood
-covers. It is stated for an arbitrary presheaf because unifying the generic statement directly with
-a specific presheaf, such as the sections supported in a closed set, can time out. -/
+covers. -/
+-- Stated separately for an arbitrary presheaf: unifying the generic statement directly with a
+-- specific presheaf, such as the sections supported in a closed set, can time out.
 theorem exists_cechCohomologyι_app_eq_pointOpenCover {X : TopCat.{u}} {R : Type u} [Ring R]
     (n : ℕ) (Q : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R) (y : (cechCohomology X (ModuleCat.{u} R) n).obj Q) :
     ∃ (U : PointOpenCover X) (a : ((cechComplexFunctor U.opens).obj Q).homology n),
