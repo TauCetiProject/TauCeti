@@ -15,12 +15,14 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Determinants of continuous linear maps: relative determinants and the cofactor contraction
@@ -372,11 +374,10 @@ namespace ContinuousLinearMap
 exactly when its determinant is nonzero. -/
 theorem isInvertible_iff_det_ne_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} :
-    A.IsInvertible ↔ A.det ≠ 0 := by
-  refine ⟨fun ⟨e, he⟩ ↦ he ▸ e.det_coe_ne_zero, fun h ↦ ?_⟩
-  have hb : Function.Bijective (A : E →ₗ[𝕜] E) :=
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h))
-  exact ⟨(LinearEquiv.ofBijective (A : E →ₗ[𝕜] E) hb).toContinuousLinearEquiv, rfl⟩
+    A.IsInvertible ↔ A.det ≠ 0 :=
+  have := FiniteDimensional.completeSpace 𝕜 E
+  isInvertible_iff_isUnit.trans <| isUnit_iff_isUnit_toLinearMap.trans <|
+    (LinearMap.isUnit_iff_isUnit_det _).trans isUnit_iff_ne_zero
 
 end ContinuousLinearMap
 
