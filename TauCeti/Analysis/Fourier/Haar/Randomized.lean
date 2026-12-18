@@ -95,7 +95,7 @@ theorem FourierMultiplierBound.randomized_intervalProjection_le_shiftCorrelation
       ((hk.continuous_fourier.comp (by fun_prop)).aestronglyMeasurable)
       (.of_forall fun ξ ↦ Real.norm_fourier_le_integral_norm k (c i * ξ + d i))
   have heq (i : ι) (ξ : ℝ) :=
-    localized_inv_fourier_shiftCorrelation_haarStep_apply_smul
+    indicator_inv_fourier_shiftCorrelation_haarStep_smul_eq_intervalProjectionSymbol
       (c i * ξ + d i) (g i ξ)
   simpa only [hk_def, heq] using
     h.randomized_inv_fourier_shiftCorrelation_haarStep_le (ν := ν) hp

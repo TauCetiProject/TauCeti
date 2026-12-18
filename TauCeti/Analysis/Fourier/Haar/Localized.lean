@@ -35,7 +35,8 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
 /-- The reciprocal even Haar cutoff cancels the Haar factor on the reference band,
 leaving exactly the sharp interval projection. -/
-theorem localized_inv_fourier_shiftCorrelation_haarStep_apply_smul (ξ : ℝ) (x : X) :
+theorem indicator_inv_fourier_shiftCorrelation_haarStep_smul_eq_intervalProjectionSymbol
+    (ξ : ℝ) (x : X) :
     ((Ioo (1 / 2 : ℝ) 1).indicator (fun t ↦
       (𝓕 (fun y ↦ ((shiftCorrelation (E := ℝ) haarStep y : ℝ) : ℂ)) t)⁻¹ •
         ContinuousLinearMap.id ℂ X) ξ)
@@ -101,7 +102,8 @@ theorem FourierMultiplierBound.memLp_and_eLpNorm_intervalProjection_le_shiftCorr
   have hkg : Integrable (fun ξ ↦ 𝓕 k ξ • g ξ) :=
     hg.bdd_smul (∫ t, ‖k t‖) hk.continuous_fourier.aestronglyMeasurable
       (Filter.Eventually.of_forall (Real.norm_fourier_le_integral_norm k))
-  have heq (ξ : ℝ) := localized_inv_fourier_shiftCorrelation_haarStep_apply_smul ξ (g ξ)
+  have heq (ξ : ℝ) :=
+    indicator_inv_fourier_shiftCorrelation_haarStep_smul_eq_intervalProjectionSymbol ξ (g ξ)
   have hloc : FourierMultiplierBound p
       ((Ioo (1 / 2 : ℝ) 1).indicator (fun ξ ↦ (𝓕 k ξ)⁻¹ • ContinuousLinearMap.id ℂ X))
       (9 * C) := by
