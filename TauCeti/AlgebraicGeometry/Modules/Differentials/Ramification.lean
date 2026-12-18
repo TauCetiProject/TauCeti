@@ -458,7 +458,7 @@ theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
       SheafOfModules.IsFiniteType.of_iso (R := X'.ringCatSheaf)
         (cotangentCokernelBaseChangeIso hX hY (h.trans (Category.comp_id g).symm))
     (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g :=
-  exact by
+  by
     intro _ hX hY _
     exact comap_ramificationIdealSheaf hX hY (h.trans (Category.comp_id g).symm)
 

@@ -163,10 +163,10 @@ noncomputable def isoOfIsQuotientMap : Y₁ ≅ Y₂ where
   inv := c₂.descOfIsQuotientMap hq₂ hc₂ c₁ fun _ _ h ↦ (hfib _ _).mpr h
   hom_inv_id := by
     apply descOfIsQuotientMap_comp_eq
-    rw [comp_descOfIsQuotientMap, Category.comp_id]
+    rw [comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h), Category.comp_id]
   inv_hom_id := by
     apply descOfIsQuotientMap_comp_eq
-    rw [comp_descOfIsQuotientMap, Category.comp_id]
+    rw [comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h), Category.comp_id]
 
 /-- The canonical isomorphism between two contraction targets identifies the contractions. -/
 @[reassoc (attr := simp)]
