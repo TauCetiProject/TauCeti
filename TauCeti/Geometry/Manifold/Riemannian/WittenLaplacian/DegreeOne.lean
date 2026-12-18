@@ -190,8 +190,9 @@ private theorem codifferential_extDerivWedgeₗ_one_apply [T2Space M]
           ⟪RoughForm.metricDual σ.val x, b i⟫ -
         ⟪v, Manifold.mgradient I f x⟫ *
           ⟪leviCivitaConnection I M (RoughForm.metricDual σ.val) x (b i), b i⟫) := by
-  rw [codifferential_apply_eq_neg_sum_leviCivitaConnection o hkl _ x b v]
-  simp only [leviCivitaConnection_extDerivWedgeₗ_one_apply]
+  rw [codifferential_apply_eq_neg_sum_leviCivitaConnection o hkl _ x b ![v]]
+  exact congrArg Neg.neg (Finset.sum_congr rfl fun i _ ↦
+    leviCivitaConnection_extDerivWedgeₗ_one_apply f σ x (b i) (b i) v)
 
 end SmoothForm
 

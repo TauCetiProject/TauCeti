@@ -6,10 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import Mathlib.CategoryTheory.Filtered.Connected
+import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.Filtration
+import TauCeti.CategoryTheory.Filtration.Comparison
 
 /-!
 # Directed unions as colimits of modules
@@ -31,6 +38,9 @@ some `Sₙ`, where it can be moved across the tensor sign.
 * `TauCeti.ModuleCat.submoduleFunctor`: the diagram associated to a monotone family of submodules.
 * `TauCeti.ModuleCat.submoduleCocone`: the inclusion cocone into the supremum submodule.
 * `TauCeti.ModuleCat.submoduleCoconeIsColimit`: the inclusion cocone is a colimit.
+* `CategoryTheory.NatTrans.mono_app_of_forall_finite`: over any ring, test pointwise monicity
+  on finitely generated modules using `CategoryTheory.FilteredObject.IsExhaustive.isColimit`
+  for the filtration by finite spans.
 * `TauCeti.ModuleCat.tensorSubringFunctor`: the sequence `n ↦ R ⊗[S n] M` of base changes of an
   `R`-module along an increasing sequence of subrings.
 * `TauCeti.ModuleCat.tensorSubringCocone`: the cocone over it with point `M`.
@@ -178,6 +188,42 @@ noncomputable def submoduleCoconeIsColimit [IsDirectedOrder ι]
     exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (hg i)) m
 
 end ModuleCat
+
+/-- Over any ring, monicity on finitely generated modules implies monicity on all modules
+if `F` preserves filtered colimits, `G` preserves monomorphisms and monomorphisms in `C`
+are stable under filtered colimits. -/
+theorem _root_.CategoryTheory.NatTrans.mono_app_of_forall_finite {R : Type*} [Ring R]
+    {C : Type*} [Category* C]
+    [MorphismProperty.IsStableUnderFilteredColimits.{v, v} (MorphismProperty.monomorphisms C)]
+    {F G : ModuleCat.{v} R ⥤ C} [PreservesFilteredColimitsOfSize.{v, v} F]
+    [G.PreservesMonomorphisms] (η : F ⟶ G)
+    (h : ∀ N : ModuleCat.{v} R, Module.Finite R N → Mono (η.app N))
+    (M : ModuleCat.{v} R) : Mono (η.app M) := by
+  let K (s : Finset M) := Submodule.span R (s : Set M)
+  have hK : Monotone K := fun _ _ hst ↦ Submodule.span_mono (Finset.coe_subset.mpr hst)
+  let D := FilteredObject.ofSubmodules K (fun _ _ f ↦ hK (leOfHom f))
+  have hD : D.IsExhaustive := by
+    refine (FilteredObject.isExhaustive_ofSubmodules_iff_forall_mem K _).2 fun x ↦ ⟨{x}, ?_⟩
+    exact Submodule.subset_span (by simp)
+  have := IsFiltered.isConnected (Finset M)
+  let c := Cocone.mk D.X D.filtration.ι
+  -- Compare with the constant diagram at G(M), avoiding a colimit of G on the steps.
+  let α := Functor.whiskerLeft D.filtrationDiagram η ≫ (G.mapCocone c).ι
+  have hα (s : Finset M) : α.app s = η.app (D.filtrationDiagram.obj s) ≫ G.map (D.stepι s) := by
+    simp only [α, NatTrans.comp_app, Functor.whiskerLeft_app, Functor.mapCocone_ι_app, c,
+      FilteredObject.filtration_ι_app]
+  refine MorphismProperty.IsStableUnderColimitsOfShape.condition
+    (W := MorphismProperty.monomorphisms C) _ _ _ _ (isColimitOfPreserves F hD.isColimit)
+    (isColimitConstCocone _ (G.obj M)) α ?_ (η.app M) ?_
+  · intro s
+    rw [hα]
+    have : Mono (η.app (D.filtrationDiagram.obj s)) :=
+      h _ (Module.Finite.iff_fg.mpr (Submodule.fg_span s.finite_toSet))
+    exact mono_comp _ _
+  · intro s
+    simp only [hα, constCocone_ι, NatTrans.id_app, Category.comp_id, Functor.mapCocone_ι_app,
+      FilteredObject.filtration_ι_app]
+    exact η.naturality (D.stepι s)
 
 namespace ModuleCat
 
