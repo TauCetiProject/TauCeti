@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
 import Mathlib.Data.List.TakeWhile
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # The height function of plane trees and forests
@@ -35,8 +36,10 @@ a functional of a random walk, the form in which its scaling limits are studied.
 
 Conversely, admissible height lists code unique unlabelled forests
 (`List.isForestHeights_iff_existsUnique`). The zeros separate the trees, and decoding splits
-at each zero. Le Gall states the one-tree characterization on p. 249 without proof. The
-admissibility criterion and the forest form are not in the source and are proved here.
+at each zero. Le Gall states without proof that one tree is determined by its height function
+(p. 249), and that a sequence of trees is determined by its height process, the values between
+the k-th zero and the next forming the height function of the k-th tree (§1.3, p. 254). The
+admissibility criterion, the decoder and the proofs are supplied here.
 
 ## Implementation notes
 
@@ -60,8 +63,9 @@ inverse arguments here instead split at zeros.
 ## References
 
 * J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), 245–311,
-  arXiv:math/0511515, §1.1, the characterization of one tree by its height function on p. 249
-  and Proposition 1.2 on p. 250.
+  arXiv:math/0511515, §1.1, the characterization of one tree by its height function on p. 249,
+  Proposition 1.2 on p. 250, and §1.3, the characterization of a sequence of trees by its height
+  process on p. 254.
 * T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching
   processes*, Astérisque 281 (2002), (2.4), p. 45.
 -/
@@ -462,16 +466,6 @@ private theorem isForestHeights_dropWhile (t : List ℕ)
     rw [hnil] at h
     simpa only [List.head?_cons, Option.getD_some, decide_eq_false_iff_not, not_not] using h
 
-/-- Subtracting one and adding it back restores the nonzero prefix of a list. -/
-private theorem map_sub_one_add_one_takeWhile_ne_zero (t : List ℕ) :
-    ((t.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) = t.takeWhile (· ≠ 0) := by
-  rw [List.map_map]
-  apply (List.map_congr_left (fun a ha ↦ ?_)).trans (List.map_id' _)
-  have ha0 := List.mem_takeWhile_imp ha
-  simp only [decide_eq_true_eq] at ha0
-  simp only [Function.comp_apply]
-  omega
-
 /-- Decoding an admissible height list gives a forest with that height function. -/
 theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ} {r : ℕ}
     (hH : H.IsForestHeights r) : PlaneForest.heights H.toPlaneForestOfHeights = H := by
@@ -491,7 +485,7 @@ theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ
     have hv := isForestHeights_dropWhile t hchain.tail
     have huheights := ihu hu
     have hvheights := ihv hv
-    have hsucc := map_sub_one_add_one_takeWhile_ne_zero t
+    have hsucc := List.map_add_one_map_sub_one_takeWhile_ne_zero t
     simp only [decide_not] at huheights hvheights hsucc
     simp [huheights, hvheights, hsucc, List.takeWhile_append_dropWhile]
 
@@ -506,7 +500,7 @@ theorem _root_.List.IsForestHeights.length_toPlaneForestOfHeights {H : List ℕ}
 theorem PlaneForest.heights_injective : Function.Injective (heights : PlaneForest Unit → List ℕ) :=
   Function.LeftInverse.injective toPlaneForestOfHeights_heights
 
-/-- **The coding of plane forests by the height function** (Le Gall, p. 249, for one tree). A list
+/-- **The coding of plane forests by the height function** (Le Gall, pp. 249 and 254). A list
 is admissible for `r` exactly when it is the height function of a unique unlabelled plane forest of
 `r` trees. -/
 theorem _root_.List.isForestHeights_iff_existsUnique {H : List ℕ} {r : ℕ} :
