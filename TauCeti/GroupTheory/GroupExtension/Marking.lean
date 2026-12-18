@@ -624,13 +624,13 @@ exists. One exists when `c` consists of involutions and generates `G`: then the 
 `G^{ab}` divides `2` (`Group.Abelianization.exponent_dvd_of_normalClosure_eq_top`), and
 `AddCommGroup.zmodModule` provides the structure. -/
 noncomputable def parityMap : (classSet c →₀ ZMod 2) →ₗ[ZMod 2] Additive (Group.Abelianization G) :=
-  Finsupp.linearCombination (ZMod 2) fun d ↦ degreeToAbelianization c (Finsupp.single d 1)
+  Finsupp.intLinearMapEquiv _ (ZMod 2) _ (degreeToAbelianization c)
 
 @[simp]
 theorem parityMap_single (x : c) (k : ZMod 2) :
     parityMap c (Finsupp.single (toClassSet x) k) =
       k • .ofMul (Group.Abelianization.of (x : G)) := by
-  rw [parityMap, Finsupp.linearCombination_single, degreeToAbelianization_single, one_zsmul]
+  rw [parityMap, Finsupp.intLinearMapEquiv_apply_single, degreeToAbelianization_single, one_zsmul]
 
 /-- The parity map evaluated at the parities of an integer degree vector is the image of that
 degree vector in the abelianization. -/
@@ -638,11 +638,7 @@ degree vector in the abelianization. -/
 theorem parityMap_mapRange_intCast (m : classSet c →₀ ℤ) :
     parityMap c (m.mapRange (Int.cast : ℤ → ZMod 2) Int.cast_zero) =
       degreeToAbelianization c m := by
-  -- The parity map is the extension of `degreeToAbelianization c` to `𝔽₂`-coefficients.
-  have ha : parityMap c = Finsupp.intLinearMapEquiv _ (ZMod 2) _ (degreeToAbelianization c) := by
-    ext d
-    simp [parityMap]
-  rw [ha]
+  rw [parityMap]
   -- `intLinearMapEquiv_apply_mapRange` changes coefficients along `Int.castAddHom (ZMod 2)`.
   simpa only [Int.coe_castAddHom] using Finsupp.intLinearMapEquiv_apply_mapRange _ m
 
