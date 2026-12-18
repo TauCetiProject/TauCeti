@@ -1012,9 +1012,9 @@ theorem integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
     (hgb : ∀ r : ℝ, 0 < r → μ.integratedDecreasingRearrangement g r ≤ b + ENNReal.ofReal r * ℓ)
     (t : ℝ) : μ.integratedDecreasingRearrangement (f + g) t ≤ a + b + ENNReal.ofReal t * ℓ :=
   (μ.integratedDecreasingRearrangement_add_le_of_ae_disjoint hf hg hfg t ℓ).trans
-    (add_le_add_right (add_le_add
+    (add_le_add (add_le_add
       (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hf hfa)
-      (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hg hgb)) _)
+      (μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hg hgb)) le_rfl)
 
 private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
