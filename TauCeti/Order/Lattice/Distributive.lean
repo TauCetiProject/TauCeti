@@ -101,7 +101,8 @@ def IccOrderIsoIccOfCovBy (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t
 @[simp]
 theorem coe_IccOrderIsoIccOfCovBy_apply (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
     (h : ∀ u ∈ Set.Icc s t, (∀ a ∈ A, a ≤ u) → u = t) (B : Set.Icc (∅ : Finset L) A) :
-    (IccOrderIsoIccOfCovBy hA hst h B : L) = (insert s (B : Finset L)).sup' (insert_nonempty _ _) id := by
+    (IccOrderIsoIccOfCovBy hA hst h B : L) =
+      (insert s (B : Finset L)).sup' (insert_nonempty _ _) id := by
   rfl
 
 /-- The inverse of `Finset.IccOrderIsoIccOfCovBy` sends `x` to the atoms `a ∈ A` below `x`. -/
