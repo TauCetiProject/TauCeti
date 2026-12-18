@@ -35,6 +35,9 @@ The underlying function is Mathlib's `tangentMap`; no parallel tangent-map API i
 * `TangentBundle.instMulAction`: the tangent lift `g • v = dg_x v` of an action of a group by
   smooth maps, again an action by smooth maps (`TangentBundle.instContMDiffConstSMul`), and jointly
   smooth when the action is (`TangentBundle.instContMDiffSMul`).
+* `TangentBundle.smul_mk`: the tangent-lifted action sends `v` at `x` to `dg_x v` at `g • x`.
+* `TauCeti.mfderiv_inv_smul_mfderiv_smul`, `TauCeti.mfderiv_smul_mfderiv_inv_smul`: the
+  differentials of `x ↦ g • x` and `x ↦ g⁻¹ • x` are mutually inverse.
 * `Diffeomorph.tangent_constSmul`: the tangent lift of `x ↦ g • x` is `v ↦ g • v`.
 -/
 
@@ -177,6 +180,13 @@ theorem snd_smul (g : G) (v : TangentBundle I M) :
     (g • v).snd = mfderiv I I (fun x : M ↦ g • x) v.proj v.snd := by
   rw [smul_eq_tangentMap, tangentMap]
 
+/-- The tangent-lifted action sends the tangent vector `v` at `x` to the tangent vector `dg_x v` at
+`g • x`. -/
+@[simp]
+theorem smul_mk (g : G) (x : M) (v : TangentSpace I x) :
+    g • (⟨x, v⟩ : TangentBundle I M) = ⟨g • x, mfderiv I I (fun y : M ↦ g • y) x v⟩ := by
+  rw [smul_eq_tangentMap, tangentMap]
+
 /-- The tangent lift of a smooth group action is a group action. -/
 instance instMulAction : MulAction G (TangentBundle I M) where
   one_smul v := by
@@ -202,6 +212,27 @@ instance instContMDiffSMul {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace 
       (n := ∞) (m := ∞) (by simp)).congr fun p ↦ smul_eq_tangentMap p.1 p.2
 
 end TangentBundle
+
+namespace TauCeti
+
+variable {G : Type*} [Group G] [MulAction G M] [ContMDiffConstSMul I ∞ G M]
+
+omit [IsManifold I 1 M] in
+/-- The differential of `x ↦ g⁻¹ • x` at `g • x` undoes the differential of `x ↦ g • x` at `x`. -/
+theorem mfderiv_inv_smul_mfderiv_smul (g : G) (x : M) (v : TangentSpace I x) :
+    mfderiv I I (fun y : M ↦ g⁻¹ • y) (g • x) (mfderiv I I (fun y : M ↦ g • y) x v) = v := by
+  have h := (Diffeomorph.constSmul I ∞ g).mfderiv_symm_apply_mfderiv_apply (by simp) x v
+  rwa [Diffeomorph.coe_constSmul_symm, Diffeomorph.coe_constSmul] at h
+
+omit [IsManifold I 1 M] in
+/-- The differential of `x ↦ g • x` at `g⁻¹ • x` undoes the differential of `x ↦ g⁻¹ • x` at
+`x`. -/
+theorem mfderiv_smul_mfderiv_inv_smul (g : G) (x : M) (v : TangentSpace I x) :
+    mfderiv I I (fun y : M ↦ g • y) (g⁻¹ • x) (mfderiv I I (fun y : M ↦ g⁻¹ • y) x v) = v := by
+  have h := mfderiv_inv_smul_mfderiv_smul g⁻¹ x v
+  rwa [inv_inv] at h
+
+end TauCeti
 
 namespace Diffeomorph
 
