@@ -187,20 +187,9 @@ private noncomputable abbrev siegelPolynomial (τ : ℍ) : ℂ[X] :=
 permutes its roots. -/
 private theorem siegelPolynomial_smul (γ : SL(2, ℤ)) (τ : ℍ) :
     siegelPolynomial N (γ • τ) = siegelPolynomial N τ := by
-  set γN : SL(2, ZMod N) := Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ
-  let e : (Fin 2 → ZMod N) ≃ (Fin 2 → ZMod N) :=
-    { toFun b := b ᵥ* (γN : Matrix (Fin 2) (Fin 2) (ZMod N))
-      invFun b := b ᵥ* ((γN⁻¹ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))
-      left_inv b := by
-        dsimp only
-        rw [Matrix.vecMul_vecMul, ← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel,
-          Matrix.SpecialLinearGroup.coe_one, Matrix.vecMul_one]
-      right_inv b := by
-        dsimp only
-        rw [Matrix.vecMul_vecMul, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
-          Matrix.SpecialLinearGroup.coe_one, Matrix.vecMul_one] }
   simp_rw [siegelPolynomial, siegelPow_smul]
-  exact e.prod_comp fun b ↦ X - C (siegelPow N b τ)
+  exact Matrix.SpecialLinearGroup.prod_comp_vecMul (fun b ↦ X - C (siegelPow N b τ))
+    (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ)
 
 /-- The coefficients of `∏_b (X - g_{b/N}^{12N / gcd(6, N)})` are polynomials in `j` with
 algebraic integer coefficients. They are holomorphic `SL₂(ℤ)`-invariant functions; at period `N`

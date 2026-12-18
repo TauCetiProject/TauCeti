@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.LaurentSeries.Rescale
 
 /-!
 # Laurent series with coefficients in a subfield or a subring
@@ -29,6 +30,8 @@ this expresses, for instance, that a `q`-expansion has algebraic integer coeffic
   coefficients in `S`.
 * `TauCeti.LaurentSeries.expand_mem_coeffSubring_iff`: the substitution `X ↦ X ^ d` neither
   creates nor removes coefficients outside `S`.
+* `TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff`: neither does the rescaling `X ↦ u X` by a
+  unit `u` with `u` and `u⁻¹` in `S`.
 * `TauCeti.LaurentSeries.coeffSubfield K`: the Laurent series over a field `L` with coefficients
   in the subfield `K`; as a subring it is `coeffSubring K.toSubring`
   (`TauCeti.LaurentSeries.coeffSubfield_toSubring`), so the lemmas above specialize to it.
@@ -103,6 +106,24 @@ theorem expand_mem_coeffSubring_iff {R : Type*} [CommRing R] {S : Subring R} (d 
     exact h m
   · rw [LaurentSeries.coeff_expand_of_not_dvd _ _ hk]
     exact S.zero_mem
+
+/-- Rescaling `X ↦ u X` by a unit `u` such that `u` and `u⁻¹` lie in `S` keeps a Laurent series in
+`coeffSubring S`, and a Laurent series whose rescaling lies in `coeffSubring S` already lies there:
+the coefficient of `Xⁿ` is multiplied by `u ^ n`, an element of `S` with inverse in `S`. -/
+theorem rescale_mem_coeffSubring_iff {R : Type*} [CommRing R] {S : Subring R} {u : Rˣ}
+    (hu : (u : R) ∈ S) (hu' : (↑u⁻¹ : R) ∈ S) {F : LaurentSeries R} :
+    rescale u F ∈ coeffSubring S ↔ F ∈ coeffSubring S := by
+  have hpow (n : ℤ) : ((u ^ n : Rˣ) : R) ∈ S := by
+    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+    · rw [zpow_natCast, Units.val_pow_eq_pow_val]
+      exact pow_mem hu m
+    · rw [zpow_neg, zpow_natCast, ← inv_pow, Units.val_pow_eq_pow_val]
+      exact pow_mem hu' m
+  simp only [mem_coeffSubring, coeff_rescale]
+  refine ⟨fun h n ↦ ?_, fun h n ↦ mul_mem (hpow n) (h n)⟩
+  rw [← one_mul (F.coeff n), ← Units.val_one, ← zpow_zero u, ← neg_add_cancel n, zpow_add,
+    Units.val_mul, mul_assoc]
+  exact mul_mem (hpow (-n)) (h n)
 
 /-! ### Laurent series with coefficients in a subfield -/
 

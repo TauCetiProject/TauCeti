@@ -80,17 +80,17 @@ private theorem laurentQExpansion_j_mem_coeffSubring :
     rw [hm]
     exact intCast_mem _ m
 
-/-- Rescaling by a unit of the algebraic integers preserves algebraic integer coefficients. -/
-private theorem rescale_mem_coeffSubring {x : LaurentSeries ℂ}
-    (hx : x ∈ TauCeti.LaurentSeries.coeffSubring (integralClosure ℤ ℂ).toSubring)
-    (u : (integralClosure ℤ ℂ)ˣ) :
-    LaurentSeries.rescale (Units.map (algebraMap (integralClosure ℤ ℂ) ℂ) u) x ∈
-      TauCeti.LaurentSeries.coeffSubring (integralClosure ℤ ℂ).toSubring := by
-  refine TauCeti.LaurentSeries.mem_coeffSubring.2 fun k ↦ ?_
-  rw [LaurentSeries.coeff_rescale, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-  refine mul_mem (Subalgebra.mem_toSubring.2 ?_) (TauCeti.LaurentSeries.mem_coeffSubring.1 hx k)
-  rw [Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply]
-  exact SetLike.coe_mem _
+/-- A unit of the algebraic integers and its inverse are algebraic integers in `ℂ`, as needed to
+rescale Laurent series with algebraic integer coefficients
+(`TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff`). -/
+private theorem units_map_mem_toSubring (u : (integralClosure ℤ ℂ)ˣ) :
+    ((Units.map (algebraMap (integralClosure ℤ ℂ) ℂ) u : ℂˣ) : ℂ) ∈
+        (integralClosure ℤ ℂ).toSubring ∧
+      (((Units.map (algebraMap (integralClosure ℤ ℂ) ℂ) u)⁻¹ : ℂˣ) : ℂ) ∈
+        (integralClosure ℤ ℂ).toSubring := by
+  simp only [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, Subalgebra.algebraMap_def,
+    Algebra.algebraMap_self_apply]
+  exact ⟨SetLike.coe_mem _, SetLike.coe_mem _⟩
 
 /-! ### The modular invariant along a cyclic isogeny -/
 
@@ -141,7 +141,9 @@ theorem isIntegral_coeff_laurentQExpansion_j_toGLReal_smul (hA : A ∈ reps (n :
     IsIntegral ℤ
       ((laurentQExpansion n fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)).coeff k) := by
   rw [laurentQExpansion_j_toGLReal_smul hA]
-  have h := rescale_mem_coeffSubring laurentQExpansion_j_mem_coeffSubring (repsTwistUnit hA)
+  have h := (TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff
+    (units_map_mem_toSubring (repsTwistUnit hA)).1 (units_map_mem_toSubring _).2).2
+    laurentQExpansion_j_mem_coeffSubring
   rw [map_repsTwistUnit hA] at h
   exact (mem_integralClosure_iff ℤ ℂ).1 (Subalgebra.mem_toSubring.1
     (TauCeti.LaurentSeries.mem_coeffSubring.1
@@ -223,7 +225,8 @@ private theorem laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_mem :
   exact sub_mem
     (TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _ |>.2 laurentQExpansion_j_mem_coeffSubring)
     (TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _ |>.2
-      (rescale_mem_coeffSubring laurentQExpansion_j_mem_coeffSubring _))
+      (TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff (units_map_mem_toSubring _).1
+        (units_map_mem_toSubring _).2 |>.2 laurentQExpansion_j_mem_coeffSubring))
 
 /-- `Φ_n(j(τ), j(τ))` is `1`-periodic, read on `ℂ` through `ofComplex`. -/
 private theorem periodic_eval_cyclicIsogenyPolynomial_j :
