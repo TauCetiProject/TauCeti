@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
@@ -159,6 +160,32 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_sup_eq_top {Y : Scheme.{u}}
     (f : X ⟶ Y) {U V : Y.Opens} (hUV : U ⊔ V = ⊤) :
     f ⁻¹ᵁ U ⊔ f ⁻¹ᵁ V = ⊤ := by
   rw [← f.preimage_sup, hUV, f.preimage_top]
+
+/-- A scheme covered by two affine opens with quasi-compact intersection is quasi-separated. -/
+theorem _root_.AlgebraicGeometry.Scheme.quasiSeparatedSpace_of_two_affine_opens
+    {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
+    (hInter : IsCompact ((U : Set X) ∩ V)) (hUV : U ⊔ V = ⊤) : QuasiSeparatedSpace X := by
+  let W (b : Bool) : X.Opens := cond b U V
+  refine _root_.AlgebraicGeometry.Scheme.quasiSeparatedSpace_of_isOpenCover W (.mk ?_) ?_ ?_
+  · simpa [iSup_bool_eq, W] using hUV
+  · intro i
+    cases i
+    · exact hV
+    · exact hU
+  · intro i j
+    cases i <;> cases j
+    · simpa [W] using hV.isCompact
+    · simpa [W, Set.inter_comm] using hInter
+    · exact hInter
+    · simpa [W] using hU.isCompact
+
+/-- An affine morphism pulls a cover by two affine opens back to such a cover. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_two_affine_opens_of_isAffineHom
+    {Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f]
+    (h : ∃ U V : Y.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤) :
+    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
+  obtain ⟨U, V, hU, hV, hUV⟩ := h
+  exact ⟨f ⁻¹ᵁ U, f ⁻¹ᵁ V, hU.preimage f, hV.preimage f, f.preimage_sup_eq_top hUV⟩
 
 /-- Preimages of disjoint opens are disjoint. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.disjoint_preimage {Y : Scheme.{u}} (f : X ⟶ Y)
