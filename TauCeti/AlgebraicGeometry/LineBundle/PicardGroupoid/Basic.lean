@@ -139,6 +139,13 @@ lemma pullbackComp_hom_app_iso (f : X ⟶ Y) (g : Y ⟶ Z) (L : picardGroupoid Z
   ext
   simp [pullbackComp]
 
+/-- The inverse composition comparison is the one induced by invertible-sheaf pullback. -/
+@[simp]
+lemma pullbackComp_inv_app_iso (f : X ⟶ Y) (g : Y ⟶ Z) (L : picardGroupoid Z) :
+    ((pullbackComp f g).inv.app L).iso = ((InvertibleSheaf.pullbackComp f g).app L.of).symm := by
+  ext
+  simp [pullbackComp]
+
 end picardGroupoid
 
 end
