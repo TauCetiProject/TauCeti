@@ -301,7 +301,7 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
   have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
-  simpa using picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
+  simp
 
 include hOverY hOverY' hE hOverB hc hfib in
 private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
