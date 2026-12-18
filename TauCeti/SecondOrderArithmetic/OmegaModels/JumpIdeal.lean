@@ -41,7 +41,7 @@ principal Turing ideal `{Y | Y ≤_T X}` is a jump ideal.
   `TauCeti.SecondOrderArithmetic.ARITH_subset_of_isJumpIdeal`: `ARITH` is the unique minimum
   jump ideal.
 * `TauCeti.SecondOrderArithmetic.setOf_unpair_mem_iterate_jump_empty_notMem_ARITH`,
-  `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_turingReducible`: separation witnesses.
+  `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_setOf_turingReducible`: separation witnesses.
 
 ## References
 
@@ -147,7 +147,7 @@ theorem setOf_unpair_mem_iterate_jump_empty_notMem_ARITH :
   exact Set.not_iterate_jump_turingReducible_of_lt ∅ n.lt_succ_self (hred.trans hn)
 
 /-- No principal Turing ideal `{Y | Y ≤_T X}` is a jump ideal. -/
-theorem not_isJumpIdeal_turingReducible (X : Set ℕ) :
+theorem not_isJumpIdeal_setOf_turingReducible (X : Set ℕ) :
     ¬IsJumpIdeal {Y : Set ℕ | TuringReducible Y.oracle X.oracle} :=
   fun h => Set.not_jump_turingReducible X (h.jump_mem .rfl)
 

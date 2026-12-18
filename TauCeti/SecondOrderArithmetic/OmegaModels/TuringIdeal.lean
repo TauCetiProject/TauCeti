@@ -36,7 +36,7 @@ and the collection `REC` of computable sets, which is the unique minimum Turing 
 * `TauCeti.SecondOrderArithmetic.IsTuringIdeal.compl_mem`, `union_mem`, `inter_mem`, `sdiff_mem`,
   `symmDiff_mem`, `mem_of_finite_symmDiff`: closure of Turing ideals under Boolean operations and
   finite modifications.
-* `TauCeti.SecondOrderArithmetic.isTuringIdeal_turingReducible`,
+* `TauCeti.SecondOrderArithmetic.isTuringIdeal_setOf_turingReducible`,
   `TauCeti.SecondOrderArithmetic.isTuringIdeal_REC`,
   `TauCeti.SecondOrderArithmetic.isTuringIdeal_sUnion_of_directedOn`,
   `TauCeti.SecondOrderArithmetic.isTuringIdeal_setOf_exists_turingReducible`,
@@ -174,7 +174,7 @@ theorem REC_subset_of_isTuringIdeal {S : Set (Set ℕ)} (hS : IsTuringIdeal S) :
   fun _ hX => hS.mem_of_computablePred hX
 
 /-- The principal ideal `{Y | Y ≤_T A}` below any set `A` is a Turing ideal [DM, 4.6.5(2)]. -/
-theorem isTuringIdeal_turingReducible (A : Set ℕ) :
+theorem isTuringIdeal_setOf_turingReducible (A : Set ℕ) :
     IsTuringIdeal {Y : Set ℕ | TuringReducible Y.oracle A.oracle} where
   nonempty := ⟨A, .rfl⟩
   join_mem hX hY := Set.join_turingReducible hX hY
@@ -186,7 +186,7 @@ theorem isTuringIdeal_REC : IsTuringIdeal REC := by
   have hREC : REC = {Y : Set ℕ | TuringReducible Y.oracle (∅ : Set ℕ).oracle} := by
     ext Y
     exact (Set.turingReducible_empty_iff Y).symm
-  exact hREC ▸ isTuringIdeal_turingReducible ∅
+  exact hREC ▸ isTuringIdeal_setOf_turingReducible ∅
 
 /-- A directed union of a nonempty family of Turing ideals is a Turing ideal. -/
 theorem isTuringIdeal_sUnion_of_directedOn {ℱ : Set (Set (Set ℕ))} (hℱ : ℱ.Nonempty)
@@ -217,7 +217,7 @@ theorem isTuringIdeal_setOf_exists_turingReducible {A : ℕ → Set ℕ}
   rw [heq]
   refine isTuringIdeal_sUnion_of_directedOn (Set.range_nonempty _) hmono.directedOn_le_range ?_
   rintro _ ⟨i, rfl⟩
-  exact isTuringIdeal_turingReducible (A i)
+  exact isTuringIdeal_setOf_turingReducible (A i)
 
 /-- The intersection of any family of Turing ideals is a Turing ideal. -/
 theorem isTuringIdeal_sInter {ℱ : Set (Set (Set ℕ))} (h : ∀ S ∈ ℱ, IsTuringIdeal S) :
