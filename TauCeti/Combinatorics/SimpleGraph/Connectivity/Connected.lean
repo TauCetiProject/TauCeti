@@ -41,6 +41,9 @@ components.
   reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
+* `SimpleGraph.reachable_of_reachable_of_adj`: if every edge of `H` away from `x` is an edge of
+  `K` and `u` is the only neighbour of `x` in `H`, a vertex joined to `x` in `H` is joined to `u`
+  in `K`.
 * `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
   containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.exists_supp_infinite_of_finite_edgeSet_sdiff`: removing finitely many edges from a
@@ -254,6 +257,25 @@ theorem Reachable.exists_mem_reachable_of_adj {V : Type*} {G H : SimpleGraph V} 
     · exact ⟨x, hx, .rfl⟩
     · obtain ⟨w', hw', hw'H⟩ := ih hw
       exact ⟨w', hw', (hW hxy hx).reachable.trans hw'H⟩
+
+/-- If every edge of `H` away from `x` is an edge of `K`, and `u` is the only neighbour of `x` in
+`H`, then a vertex `y ≠ x` joined to `x` in `H` is joined to `u` in `K`: the walk in `H` runs in
+`K` until it reaches `x`, and its last step into `x` leaves from `u`. -/
+theorem reachable_of_reachable_of_adj {V : Type*} {H K : SimpleGraph V} {x u y : V}
+    (hHK : ∀ v w, H.Adj v w → v ≠ x → w ≠ x → K.Adj v w) (hx : ∀ v, H.Adj v x → v = u)
+    (hy : y ≠ x) (h : H.Reachable y x) : K.Reachable y u := by
+  suffices H' : ∀ {a b : V}, H.Walk a b → b = x → a ≠ x → K.Reachable a u from
+    H' h.some rfl hy
+  intro a b p
+  induction p with
+  | nil => exact fun h₁ h₂ ↦ absurd h₁ h₂
+  | @cons a b _ hab _ ih =>
+    intro hc ha
+    by_cases hb : b = x
+    · subst hb
+      obtain rfl := hx a hab
+      exact Reachable.refl _
+    · exact (hHK a b hab ha hb).reachable.trans (ih hc hb)
 
 /-- **Finitely many edges do not matter for an infinite component.** If `G` has an infinite
 connected component and all but finitely many edges of `G` are edges of `H`, then `H` has an

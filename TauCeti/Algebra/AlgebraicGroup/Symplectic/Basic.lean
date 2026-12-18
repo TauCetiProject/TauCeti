@@ -47,6 +47,8 @@ the zero ring.
 * `TauCeti.Symplectic.pointsMulEquiv`: the group of algebra-valued points of the symplectic
   coordinate Hopf algebra is `TauCeti.GLSymplecticFin`, and
   `TauCeti.Symplectic.pointsMulEquivGLSymplectic` reads it in `Fin m ⊕ Fin m` coordinates.
+* `TauCeti.Symplectic.pointsMulEquiv_apply_entry`: each matrix entry of a point is
+  evaluation of the corresponding coordinate in the quotient Hopf algebra.
 
 ## References
 
@@ -245,6 +247,20 @@ theorem pointsMulEquiv_coe
   exact congrArg
     (fun g => (pointsSubgroupToGLSymplecticFin R m g : GLSymplecticFin m A).val)
     hcomponent.symm
+
+/-- The matrix entry of a symplectic point is its value on the corresponding
+general-linear coordinate pulled back along the symplectic inclusion. -/
+theorem pointsMulEquiv_apply_entry
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A))
+    (i j : Fin (m + m)) :
+    ((pointsMulEquiv R m (A := A) p : GL (Fin (m + m)) A) :
+        Matrix (Fin (m + m)) (Fin (m + m)) A) i j =
+      p.ofConv ((coordinateMap R m).hom (GeneralLinear.coordinateHopfAlgebraAlgEquiv R (m + m)
+        (GeneralLinear.coordinateRingMap R (m + m) (MvPolynomial.X (i, j))))) := by
+  rw [← pointsMulEquiv_coe, GeneralLinear.pointsMulEquiv_apply,
+    GeneralLinear.pointToGeneralLinear_apply, coordinateMap_def, CommHopfAlgCat.mkQuotient_apply]
+  exact CommHopfAlgCat.quotientPointsHom_apply_apply
+    (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m) (CommAlgCat.of R A) p _
 
 /-- The ambient point attached to a symplectic matrix is the general-linear point attached to
 its ordinary inclusion. -/
