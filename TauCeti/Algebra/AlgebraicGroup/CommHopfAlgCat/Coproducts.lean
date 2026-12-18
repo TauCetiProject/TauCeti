@@ -108,18 +108,17 @@ noncomputable def binaryCofanIsColimit : IsColimit (binaryCofan A B) :=
       rw [hxy, map_mul, map_mul, h₁, h₂]
       simp)
 
+-- Not `@[simp]`: `binaryCofan_pt` and `BinaryCofan.mk_pt` rewrite the objects of the extension
+-- map on the left-hand side, so `simp` cannot use this lemma. Use it with `rw`.
 /-- The map out of the tensor-product coproduct that extends `f` and `g` sends `x ⊗ₜ y` to
 `f x * g y`. -/
-@[simp]
 lemma binaryCofanIsColimit_desc_hom_tmul {T : CommHopfAlgCat.{v} R} (f : A ⟶ T) (g : B ⟶ T)
     (x : A) (y : B) :
-    -- The implicit objects are stated in simp normal form, with the point `of R (A ⊗[R] B)`.
-    @CommHopfAlgCat.Hom.hom R _ (CommHopfAlgCat.of R (A ⊗[R] B)) T
-      ((binaryCofanIsColimit A B).desc (BinaryCofan.mk f g)) (x ⊗ₜ[R] y) =
+    ((binaryCofanIsColimit A B).desc (BinaryCofan.mk f g)).hom (x ⊗ₜ[R] y) =
       f.hom x * g.hom y := by
-  -- The extension map is a `CommHopfAlgCat` morphism out of `of R (A ⊗[R] B)`. Its carrier is
-  -- `A ⊗[R] B` only after unfolding `CommHopfAlgCat.of`, so `simp` cannot match
-  -- `BialgHom.comp_apply` on it. `change` states the extension map on `A ⊗[R] B`.
+  -- The extension map is a `CommHopfAlgCat` morphism out of `(binaryCofan A B).pt`. Its carrier
+  -- is `A ⊗[R] B` only after unfolding, so `simp` cannot match `BialgHom.comp_apply` on it.
+  -- `change` states the extension map on `A ⊗[R] B`.
   change ((Bialgebra.mulBialgHom R T).comp
     (Bialgebra.TensorProduct.map f.hom g.hom)) (x ⊗ₜ[R] y) = _
   simp
