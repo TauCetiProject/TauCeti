@@ -123,15 +123,10 @@ theorem siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma {N : ℕ}
   push_cast
   field_simp
 
-/-- The exponent `12N / gcd(6, N)` is `12k` for `k = N / gcd(6, N)`, and `N` divides `6k`. -/
-private theorem dvd_six_mul_div_gcd (N : ℕ) : N ∣ 6 * (N / Nat.gcd 6 N) := by
-  obtain ⟨m, hm⟩ := Nat.gcd_dvd_left 6 N
-  refine ⟨m, ?_⟩
-  calc
-    6 * (N / Nat.gcd 6 N) = (Nat.gcd 6 N * m) * (N / Nat.gcd 6 N) :=
-      congrArg (· * (N / Nat.gcd 6 N)) hm
-    _ = (Nat.gcd 6 N * (N / Nat.gcd 6 N)) * m := by ring
-    _ = N * m := by rw [Nat.mul_div_cancel' (Nat.gcd_dvd_right 6 N)]
+/-- The exponent `12N / gcd(6, N)` is `12k` for `k = N / gcd(6, N)`, and with `g = gcd(6, N)`,
+`6k = (6 / g) N` is a multiple of `N`. -/
+theorem six_mul_div_gcd (N : ℕ) : 6 * (N / Nat.gcd 6 N) = 6 / Nat.gcd 6 N * N := by
+  rw [← Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N), Nat.div_mul_right_comm (Nat.gcd_dvd_left 6 N)]
 
 /-- The standard exponent `12N / gcd(6,N)` kills both multipliers for a
 level-`N` Siegel function. This is invariance under `Γ(N)`, not a claim about
@@ -141,7 +136,8 @@ theorem siegelFunction_div_pow_smul_of_mem_Gamma {N : ℕ}
     siegelFunction (fun i ↦ (a i : ℝ) / N) ↑(γ • τ) ^ (12 * N / Nat.gcd 6 N) =
       siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
   rw [Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
-  exact siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _ (dvd_six_mul_div_gcd N) hγ τ
+  exact siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _
+    ⟨_, (six_mul_div_gcd N).trans (mul_comm _ _)⟩ hγ τ
 
 /-- **`g_{a/N}^{12N / gcd(6, N)}` depends only on `a` modulo `N`**: if the integral vectors `a`
 and `b` are congruent modulo `N`, then `g_{a/N}` and `g_{b/N}` differ by a root of unity killed
@@ -159,10 +155,10 @@ theorem siegelFunction_div_pow_eq_of_intCast_eq {N : ℕ} {a b : Fin 2 → ℤ}
     have hsi : (a i : ℝ) = b i + N * s i := by exact_mod_cast (sub_eq_iff_eq_add'.mp (hs i))
     rw [Pi.add_apply, hsi]
     field_simp
-  obtain ⟨m, hm⟩ := dvd_six_mul_div_gcd N
+  obtain ⟨t, ht⟩ : ∃ t : ℕ, 6 * (N / Nat.gcd 6 N) = t * N := ⟨_, six_mul_div_gcd N⟩
   rw [hr, Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
-  refine siegelFunction_add_intCast_pow_twelve_mul _ s _ (fun i ↦ ⟨m * b i, ?_⟩) τ.im_pos
-  have hm' : (6 * (N / Nat.gcd 6 N : ℕ) : ℝ) = N * m := by exact_mod_cast hm
+  refine siegelFunction_add_intCast_pow_twelve_mul _ s _ (fun i ↦ ⟨t * b i, ?_⟩) τ.im_pos
+  have hm' : (6 * (N / Nat.gcd 6 N : ℕ) : ℝ) = t * N := by exact_mod_cast ht
   rw [hm']
   push_cast
   field_simp

@@ -146,48 +146,6 @@ private theorem siegelFunction_div_pow_eq [NeZero N] {α : ℕ} (hα : α < N) (
   rw [siegelFunction_div_eq_mul_tprod_mul_tprod hα, mul_pow, leadingFactor_pow_eq α β hkt,
     mul_assoc]
 
-/-! ### Reducing the first coordinate modulo `N` -/
-
-/-- With `g = gcd(6, N)`, `6 (N / g) = (6 / g) N`. -/
-private theorem six_mul_div_gcd (N : ℕ) : 6 * (N / Nat.gcd 6 N) = 6 / Nat.gcd 6 N * N := by
-  rw [← Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N), Nat.div_mul_right_comm (Nat.gcd_dvd_left 6 N)]
-
-/-- If `6k = tN`, then `6k (x / N) = t x`. -/
-private theorem six_mul_mul_div_eq {k t : ℕ} (hN : (N : ℝ) ≠ 0) (hkt : (6 * k : ℝ) = t * N)
-    (x : ℝ) : 6 * k * (x / N) = t * x := by
-  rw [hkt]
-  field_simp
-
-/-- Replacing `a₁` by its residue modulo `N` does not change `g_{a/N}^{12k}` when `6k` is a
-multiple of `N`. -/
-private theorem siegelFunction_div_pow_eq_emod [NeZero N] (a : Fin 2 → ℤ) {k t : ℕ}
-    (hkt : 6 * k = t * N) (τ : ℍ) :
-    siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * k) =
-      siegelFunction ![(((a 0 % N).toNat : ℕ) / N : ℝ), (a 1 / N : ℝ)] τ ^ (12 * k) := by
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have hkt' : (6 * k : ℝ) = t * N := by exact_mod_cast hkt
-  have hα : (((a 0 % N).toNat : ℕ) : ℝ) = ((a 0 % N : ℤ) : ℝ) := by
-    rw [← Int.cast_natCast, Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast NeZero.ne N))]
-  have hr : (fun j ↦ (a j : ℝ) / N) =
-      ![(((a 0 % N).toNat : ℕ) / N : ℝ), (a 1 / N : ℝ)] + fun i ↦ ((![a 0 / N, 0] i : ℤ) : ℝ) := by
-    funext j
-    fin_cases j
-    · simp only [Fin.zero_eta, Fin.isValue, Pi.add_apply, Matrix.cons_val_zero, hα]
-      field_simp
-      exact_mod_cast (Int.emod_add_mul_ediv (a 0) N).symm.trans (by ring)
-    · simp
-  rw [hr, siegelFunction_add_intCast_pow_twelve_mul _ _ k ?_ τ.im_pos]
-  intro i
-  fin_cases i
-  · refine ⟨t * ((a 0 % N).toNat : ℕ), ?_⟩
-    simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
-    push_cast
-    exact six_mul_mul_div_eq hN hkt' _
-  · refine ⟨t * a 1, ?_⟩
-    simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    push_cast
-    exact six_mul_mul_div_eq hN hkt' _
-
 /-! ### The Laurent expansion at `∞` -/
 
 /-- Every integral power of `ζ_N = exp (2πi / N)` is an `N`-th root of unity, so it lies in every
@@ -286,8 +244,19 @@ private theorem laurentQExpansion_siegelFunction_pow_mem [NeZero N] {S : Subring
     have := Int.emod_lt_of_pos (a 0) hN
     have := Int.emod_nonneg (a 0) hN.ne'
     omega
-  rw [Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
-  simp_rw [siegelFunction_div_pow_eq_emod a (six_mul_div_gcd N)]
+  -- replace `a₁` by its residue modulo `N`
+  have hb (i : Fin 2) : (a i : ZMod N) = ![((a 0 % N).toNat : ℤ), a 1] i := by
+    fin_cases i
+    · simp [Int.toNat_of_nonneg (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne N)))]
+    · simp
+  have hfun : (fun j ↦ ((![((a 0 % N).toNat : ℤ), a 1] j : ℤ) : ℝ) / N) =
+      ![(((a 0 % N).toNat : ℕ) / N : ℝ), (a 1 / N : ℝ)] := by
+    funext j
+    fin_cases j
+    · simp only [Fin.zero_eta, Matrix.cons_val_zero, Int.cast_natCast]
+    · simp
+  simp_rw [siegelFunction_div_pow_eq_of_intCast_eq hb, hfun,
+    Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
   exact laurentQExpansion_siegelFunction_div_pow_mem hS hα (a 1) (six_mul_div_gcd N)
 
 /-- **`g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`**: its cusp function in
@@ -336,8 +305,7 @@ theorem siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ
     fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_zpow (hG i).1 _]
   exact prod_mem fun i _ ↦ by
     rw [UpperHalfPlane.laurentQExpansion_zpow (hG i).1]
-    exact zpow_mem (TauCeti.LaurentSeries.mem_coeffSubfield.mpr
-      (TauCeti.LaurentSeries.mem_coeffSubring.mp (hG i).2)) _
+    exact zpow_mem (TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr (hG i).2) _
 
 /-- **Siegel modular units with exponents divisible by `12N / gcd(6, N)` lie in `F_N`.** If
 `12N / gcd(6, N)` divides every exponent `mᵢ`, then `∏ g_{aᵢ/N}^{mᵢ}` is a modular function of
