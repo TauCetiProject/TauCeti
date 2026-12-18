@@ -32,6 +32,8 @@ discreteness of `v` is assumed: the value group may have higher rank.
   `[v ϖ ^ n, 1)`.
 * `Valuation.map_eq_pow_ncard_range_inter_Ico`: if `v z ≤ 1` and `v` takes finitely many values
   in `[v z, 1)`, then `v z = v ϖ ^ e` with `e` the number of these values.
+* `ValuationSubring.span_eq_maximalIdeal_of_valuation_le`: conversely, an element of a valuation
+  subring whose value is the largest value below `1` generates the maximal ideal.
 -/
 
 public section
@@ -162,3 +164,24 @@ theorem map_eq_pow_ncard_range_inter_Ico (hϖ : maximalIdeal v.valuationSubring 
   rw [← he, ← Nat.card_coe_set_eq, v.natCard_range_inter_Ico_pow hϖ hϖ0]
 
 end Valuation
+
+namespace ValuationSubring
+
+variable {F : Type*} [Field F] {A : ValuationSubring F}
+
+/-- An element `π` of a valuation subring `A` whose value is the largest value of `A` below `1`
+generates the maximal ideal. -/
+theorem span_eq_maximalIdeal_of_valuation_le {π : A} (hπ1 : A.valuation (π : F) < 1)
+    (hle : ∀ y : F, A.valuation y < 1 → A.valuation y ≤ A.valuation (π : F)) :
+    Ideal.span {π} = maximalIdeal A := by
+  refine le_antisymm ((Ideal.span_singleton_le_iff_mem _).mpr
+    ((A.valuation_lt_one_iff π).mpr hπ1)) fun x hx ↦ ?_
+  have hx1 := hle x ((A.valuation_lt_one_iff x).mp hx)
+  rcases eq_or_ne (π : F) 0 with hπ0 | hπ0
+  · rw [hπ0, map_zero, nonpos_iff_eq_zero, Valuation.zero_iff, ZeroMemClass.coe_eq_zero] at hx1
+    exact hx1 ▸ Ideal.zero_mem _
+  refine Ideal.mem_span_singleton'.mpr ⟨⟨x / π, ?_⟩, Subtype.ext (div_mul_cancel₀ _ hπ0)⟩
+  rw [← A.valuation_le_one_iff, map_div₀]
+  exact div_le_one_of_le₀ hx1 zero_le
+
+end ValuationSubring
