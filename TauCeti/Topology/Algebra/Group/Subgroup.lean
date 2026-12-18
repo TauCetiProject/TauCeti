@@ -119,7 +119,6 @@ series of a profinite group.
 * `Subgroup.isCompact_sup_of_le_normalizer`: the join of two compact subgroups, the first
   normalizing the second, is compact.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
-* `Subgroup.isCompact_map_conj`: the image of a compact subgroup under a conjugation is compact.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
@@ -360,15 +359,6 @@ theorem isCompact_conj_smul [ContinuousMul G] (g : G) {H : Subgroup G}
     (hH : IsCompact (H : Set G)) : IsCompact ((MulAut.conj g • H : Subgroup G) : Set G) := by
   rw [coe_pointwise_smul, ← Set.image_smul]
   exact hH.image (by simp only [MulAut.smul_def, MulAut.conj_apply]; fun_prop)
-
-omit [IsTopologicalGroup G] in
-/-- In a group with continuous multiplication, a conjugate `g H g⁻¹` of a compact subgroup `H`,
-written as the image of `H` under conjugation by `g`, is compact. -/
-theorem isCompact_map_conj [ContinuousMul G] (g : G) {H : Subgroup G}
-    (hH : IsCompact (H : Set G)) : IsCompact (H.map (MulAut.conj g : G →* G) : Set G) := by
-  rw [coe_map, MonoidHom.coe_ofClass, show ⇑(MulAut.conj g) = fun h ↦ g * h * g⁻¹ from
-    funext (MulAut.conj_apply g)]
-  exact hH.image (by fun_prop)
 
 omit [IsTopologicalGroup G] in
 /-- In a group with separately continuous multiplication, a conjugate `g H g⁻¹` of a subgroup `H`

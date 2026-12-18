@@ -100,8 +100,7 @@ theorem levelArithmetic_top (x : FiniteAdelicPoints R K H) : levelArithmetic x �
 theorem levelArithmetic_bot (hR : ¬IsField R) (x : FiniteAdelicPoints R K H) :
     levelArithmetic x ⊥ = ⊥ := by
   ext γ
-  rw [mem_levelArithmetic_iff, Subgroup.mem_bot, Subgroup.mem_bot, mul_assoc, inv_mul_eq_one,
-    eq_comm, mul_eq_right, ← map_one (finiteDiagonal R K H), (finiteDiagonal_injective hR).eq_iff]
+  simp [mul_assoc, inv_mul_eq_one, map_eq_one_iff _ (finiteDiagonal_injective hR)]
 
 /-- `Γ_{x,U}` is monotone in the level `U`. -/
 @[gcongr]
@@ -134,6 +133,7 @@ theorem levelArithmetic_finiteDiagonal_mul (γ : WithConv (H →ₐ[K] K))
   group
 
 /-- **Conjugating the level.** `Γ_{x, yUy⁻¹} = Γ_{xy,U}`. -/
+@[simp]
 theorem levelArithmetic_map_conj (x y : FiniteAdelicPoints R K H)
     (U : Subgroup (FiniteAdelicPoints R K H)) :
     levelArithmetic x
@@ -152,7 +152,7 @@ theorem relIndex_levelArithmetic_ne_zero (x : FiniteAdelicPoints R K H)
     (hU : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
     (levelArithmetic x U').relIndex (levelArithmetic x U) ≠ 0 :=
   Subgroup.relIndex_comap_ne_zero _ <| Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact
-    ((Subgroup.isOpen_map_conj_iff x).mpr hU') (Subgroup.isCompact_map_conj x hU)
+    ((Subgroup.isOpen_map_conj_iff x).mpr hU') (Subgroup.isCompact_conj_smul x hU)
 
 /-- **Commensurability of arithmetic groups of levels.** For compact open levels `U, U'` and any
 finite adelic points `x, x'`, the groups `Γ_{x,U}` and `Γ_{x',U'}` are commensurable. -/
@@ -164,8 +164,8 @@ theorem commensurable_levelArithmetic (x x' : FiniteAdelicPoints R K H)
     (hU'o : IsOpen (U' : Set (FiniteAdelicPoints R K H))) :
     (levelArithmetic x U).Commensurable (levelArithmetic x' U') :=
   -- The conjugates `x U x⁻¹` and `x' U' x'⁻¹` are compact open, hence commensurable.
-  (Subgroup.Commensurable.of_isCompact_of_isOpen (Subgroup.isCompact_map_conj x hUc)
-    ((Subgroup.isOpen_map_conj_iff x).mpr hUo) (Subgroup.isCompact_map_conj x' hU'c)
+  (Subgroup.Commensurable.of_isCompact_of_isOpen (Subgroup.isCompact_conj_smul x hUc)
+    ((Subgroup.isOpen_map_conj_iff x).mpr hUo) (Subgroup.isCompact_conj_smul x' hU'c)
     ((Subgroup.isOpen_map_conj_iff x').mpr hU'o)).comap _
 
 end TauCeti.AdelicPoints
