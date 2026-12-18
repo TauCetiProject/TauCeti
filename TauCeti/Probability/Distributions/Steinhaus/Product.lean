@@ -86,21 +86,29 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
     hr.map_mul_eq hp f hf hc
 
 /-- Multiplying independent phases by unimodular coefficients that depend measurably on an
-additional variable does not change the `Lᵖ` norm of the phase sum: on the product with a
-probability space, the norm of the jointly defined sum is that of the phase sum. -/
-theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_eq [IsProbabilityMeasure σ]
+additional variable does not change the `Lᵖ` norm of a phase sum on the product space, also
+when the vectors depend on the additional variable: for each fixed value the coefficients do not
+change the joint law of the phases. -/
+theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_eq
     (hr : IndependentPhases μ r) {a : ι → S → ℂ} (ha : ∀ i, Measurable (a i))
-    (ha₁ : ∀ i s, ‖a i s‖ = 1) (x : ι → X) (p : ℝ≥0∞) :
-    eLpNorm (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • x i) p (σ.prod μ) =
-      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ := by
-  have hrm := hr.measurable
-  rcases eq_or_ne p 0 with rfl | hp
-  · rw [eLpNorm_exponent_zero (by fun_prop), eLpNorm_exponent_zero (by fun_prop)]
+    (ha₁ : ∀ i s, ‖a i s‖ = 1) (f : ι → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ)
+    (p : ℝ≥0∞) :
+    eLpNorm (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • f i z.1) p (σ.prod μ) =
+      eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) p (σ.prod μ) := by
   have := hr.independent.isProbabilityMeasure
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop)]
-  have hconst (s : S) : eLpNorm (fun ω ↦ ∑ i, (a i s * r i ω) • x i) p μ =
-      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ :=
-    hr.eLpNorm_sum_mul_smul_eq (fun i ↦ ⟨a i s, mem_sphere_zero_iff_norm.2 (ha₁ i s)⟩) x p
-  simp [hconst, eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero σ)]
+  have hri (i : ι) : AEStronglyMeasurable (fun z : S × Ω ↦ (r i z.2 : ℂ)) (σ.prod μ) :=
+    (Circle.measurable_coe.comp (hr.measurable i)).aestronglyMeasurable.comp_snd
+  have hai (i : ι) : AEStronglyMeasurable (fun z : S × Ω ↦ a i z.1) (σ.prod μ) :=
+    (ha i).aestronglyMeasurable.comp_fst
+  have hL : AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • f i z.1)
+      (σ.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ ((hai i).mul (hri i)).smul (hf i).comp_fst
+  have hR : AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) (σ.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hri i).smul (hf i).comp_fst
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hL, eLpNorm_prod_eq_eLpNorm_eLpNorm hR]
+  congr 1
+  funext s
+  exact hr.eLpNorm_sum_mul_smul_eq (fun i ↦ ⟨a i s, mem_sphere_zero_iff_norm.2 (ha₁ i s)⟩)
+    (fun i ↦ f i s) p
 
 end TauCeti

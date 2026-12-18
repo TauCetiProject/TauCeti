@@ -178,10 +178,12 @@ private theorem eLpNorm_sum_phase_smul_eq {φ : ι → C(G, ℂ)} {Λ : Set ι} 
       eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, (φ (k i) t * r i ω) • x i) p ν) p μ := by
   have := hr.independent.isProbabilityMeasure
   have hrm := hr.measurable
-  rw [← hr.eLpNorm_sum_mul_smul_prod_eq (σ := ν) (fun i ↦ (φ (k i)).continuous.measurable)
-      (fun i ↦ h.norm_apply_eq_one (hΛ i) (hφ i)) x p,
-    eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+  rw [← eLpNorm_comp_measurePreserving (by fun_prop) (measurePreserving_snd (μ := ν) (ν := μ)),
+    ← eLpNorm_prod_eq_eLpNorm_eLpNorm_left
       (f := fun z : G × Ω ↦ ∑ i, (φ (k i) z.1 * r i z.2) • x i) (by fun_prop)]
+  exact (hr.eLpNorm_sum_mul_smul_prod_eq (fun i ↦ (φ (k i)).continuous.measurable)
+    (fun i ↦ h.norm_apply_eq_one (hΛ i) (hφ i)) (fun i _ ↦ x i)
+    (fun _ ↦ aestronglyMeasurable_const) p).symm
 
 omit [AddGroup G] [CompactSpace G] in
 /-- The iterated norm in `TauCeti.eLpNorm_sum_phase_smul_eq` is measurable in the phases. -/
