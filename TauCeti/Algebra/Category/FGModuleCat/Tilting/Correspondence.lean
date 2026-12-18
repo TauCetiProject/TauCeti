@@ -52,7 +52,7 @@ variable (R : Type v) [CommRing R] [IsArtinianRing R] [Algebra R A] [Module.Fini
 /-- The bounded Auslander–Reiten correspondence for tilting modules. The double
 perpendicular bijects their additive classes with contravariantly finite resolving
 subcategories of the same projective dimension bound. -/
-theorem bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosure_tilting
+theorem bijOn_positiveExtLeftOrthogonal_positiveExtRightOrthogonal_additiveClosure_tilting
     (n : ℕ) :
     letI := IsArtinianRing.of_finite R A
     Set.BijOn (fun Q : ObjectProperty (FGModuleCat.{u} A) ↦
@@ -101,7 +101,7 @@ variable {R : Type v} [CommRing R] [IsArtinianRing R] [Small.{u} R]
 /-- The bounded Auslander–Reiten correspondence for cotilting modules. The double
 perpendicular bijects their additive classes with covariantly finite coresolving
 subcategories of the same injective dimension bound. -/
-theorem bijOn_positiveExtLeftOrthogonal_positiveExtRightOrthogonal_additiveClosure_cotilting
+theorem bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosure_cotilting
     (n : ℕ) :
     letI := IsArtinianRing.of_finite R A
     Set.BijOn (fun Q : ObjectProperty (FGModuleCat.{u} A) ↦
