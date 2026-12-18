@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 
 /-!
 # Changing the coefficient monoid of an automorphy factor

@@ -104,6 +104,15 @@ protected theorem map_mul (J : AutomorphyFactor G X H) (g h : G) (x : X) :
     J (g * h) x = J g (h • x) * J h x :=
   J.map_mul' g h x
 
+/-- A monoid homomorphism gives an automorphy factor independent of the base point. -/
+def ofMonoidHom (ρ : G →* H) : AutomorphyFactor G X H where
+  toFun g _ := ρ g
+  map_one' _ := map_one ρ
+  map_mul' g h _ := map_mul ρ g h
+
+@[simp] theorem ofMonoidHom_apply (ρ : G →* H) (g : G) (x : X) :
+    (ofMonoidHom ρ : AutomorphyFactor G X H) g x = ρ g := (rfl)
+
 /-- The trivial automorphy factor, with every value `1`. -/
 instance : One (AutomorphyFactor G X H) :=
   ⟨⟨fun _ _ ↦ 1, fun _ ↦ rfl, fun _ _ _ ↦ (mul_one 1).symm⟩⟩
