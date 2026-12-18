@@ -22,7 +22,9 @@ of the derivative integrable on `[a, b]`.
 For a function monotone on `[a, b]`, the integral of the norm of its derivative over `[a, b]` is
 at most its increment (`MonotoneOn.lintegral_enorm_deriv_le`; G. Leoni, *A First Course in
 Sobolev Spaces*, 2nd ed., AMS Graduate Studies in Mathematics 181 (2017), Corollary 2.31,
-p. 42).
+p. 42). Consequently, for a family of functions monotone on `[a, b]` with arbitrarily small
+increments, every common lower bound of their derivatives is almost everywhere nonpositive on
+`(a, b)` (`TauCeti.ae_nonpos_of_forall_le_deriv`).
 
 ## Provenance
 

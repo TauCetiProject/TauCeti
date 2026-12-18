@@ -48,6 +48,10 @@ A square-summable real family is eventually small: `b i * C ≤ 1` for all but f
 Countably many continuous real functions on a `σ`-compact space admit positive weights making
 their weighted series summable at every point.
 
+A series of real functions monotone on `[a, b]` that converges at `a` and at `b` converges at
+every point of `[a, b]`, and its remainders `∑' i, f i x - ∑ i ∈ s, f i x` are monotone on
+`[a, b]`.
+
 The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease, and satisfy a discrete
 analogue of the power-rule integral identity for tails.
 
@@ -71,6 +75,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
 * `TauCeti.exists_pos_forall_summable_mul`: positive weights `c i` making `∑' i, c i * F i x`
   summable everywhere, for countably many continuous real functions `F i` on a `σ`-compact space.
+* `TauCeti.summable_of_monotoneOn_Icc`: a series of functions monotone on `[a, b]` that
+  converges at `a` and at `b` converges on `[a, b]`.
+* `TauCeti.monotoneOn_tsum_sub_sum`: the remainders of such a series are monotone on `[a, b]`.
 * `Summable.antitone_tsum_Ioi`: the tails `∑_{m > n} a m` of a nonnegative summable sequence
   decrease with `n`.
 * `Summable.mul_pow_tsum_Ioi`: the sequence `a m * (∑_{j > m} a j) ^ k` is summable for a
@@ -549,7 +556,8 @@ theorem summable_of_monotoneOn_Icc {x : α}
       (fun i ↦ sub_le_sub_right (hf i hx (right_mem_Icc.2 hab) hx.2) _)
   simpa using h.add ha
 
-/-- The remainders of a series of functions monotone on `[a, b]` are monotone on `[a, b]`. -/
+/-- If a series of functions monotone on `[a, b]` converges at `a` and at `b`, its remainders
+`∑' i, f i x - ∑ i ∈ s, f i x` are monotone on `[a, b]`. -/
 theorem monotoneOn_tsum_sub_sum (hf : ∀ i, MonotoneOn (f i) (Icc a b))
     (ha : Summable fun i ↦ f i a) (hb : Summable fun i ↦ f i b) (s : Finset ι) :
     MonotoneOn (fun x ↦ ∑' i, f i x - ∑ i ∈ s, f i x) (Icc a b) := by
