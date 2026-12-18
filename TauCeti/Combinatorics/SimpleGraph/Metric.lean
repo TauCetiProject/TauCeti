@@ -357,4 +357,9 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
 
 end Count
 
+/-- Two vertices at distance `2` have a common neighbour. -/
+theorem exists_adj_of_dist_eq_two {p q : V} (h : G.dist p q = 2) : ∃ L, G.Adj p L ∧ G.Adj q L := by
+  obtain ⟨L, hpL, hLq⟩ := exists_adj_dist_eq (i := 1) h
+  exact ⟨L, hpL, (dist_eq_one_iff_adj.1 hLq).symm⟩
+
 end SimpleGraph

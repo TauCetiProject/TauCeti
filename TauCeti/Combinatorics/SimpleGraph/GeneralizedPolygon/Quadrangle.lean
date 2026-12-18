@@ -103,31 +103,7 @@ private lemma eq_of_adj_of_adj (hP : G.IsGeneralizedPolygon 4) (hpq : G.dist p q
     (by rw [dist_eq_one_iff_adj.2 hpL, hpq]) (by rw [dist_eq_one_iff_adj.2 hpM, hpq])
     (hpq ▸ two_mul_lt_egirth hP (by omega))
 
-/-- Two distinct neighbours of a vertex in a graph coloured by `Bool` are at distance `2`. -/
-private lemma dist_eq_two_of_adj (c : G.Coloring Bool) (hpq : p ≠ q) (hpL : G.Adj p L)
-    (hqL : G.Adj q L) : G.dist p q = 2 := by
-  have hle : G.dist p q ≤ 2 := by
-    simpa using SimpleGraph.dist_le (Walk.cons hpL (Walk.cons hqL.symm Walk.nil))
-  have h0 : G.dist p q ≠ 0 :=
-    fun h ↦ hpq (((Walk.cons hpL (Walk.cons hqL.symm Walk.nil)).reachable).dist_eq_zero_iff.1 h)
-  have h1 : G.dist p q ≠ 1 := fun h ↦ by
-    have h1 := c.valid (dist_eq_one_iff_adj.1 h)
-    have h2 := c.valid hpL
-    have h3 := c.valid hqL
-    revert h1 h2 h3
-    cases c p <;> cases c q <;> cases c L <;> simp
-  omega
-
-/-- Two vertices at distance `2` have a common neighbour. -/
-private lemma exists_adj_of_dist_eq_two (h : G.dist p q = 2) : ∃ L, G.Adj p L ∧ G.Adj q L := by
-  obtain ⟨L, hpL, hLq⟩ := exists_adj_dist_eq (i := 1) h
-  exact ⟨L, hpL, (dist_eq_one_iff_adj.1 hLq).symm⟩
-
-/-- Vertices at distance `2` have the same colour. -/
-private lemma color_eq_of_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (h : G.dist p q = 2) :
-    c p = c q := by
-  have := (c.even_dist_iff (hP.connected.preconnected p q)).1 (by rw [h]; decide)
-  simpa using this
+⟩
 
 /-- Two distinct vertices of the same colour in a generalized quadrangle are at distance `2`
 or `4`. -/
@@ -147,7 +123,7 @@ private lemma adj_of_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (c : G.Coloring
     G.Adj p L := by
   by_contra hpL
   refine hab (eq_of_dist_eq_two hP (c := c) ?_ hpL ha hb hpa hpb)
-  rw [color_eq_of_dist_eq_two hP hpa]
+  rw [c.eq_of_dist_eq_two hpa]
   exact c.valid ha
 
 /-- If `a`, `b` and `q` are pairwise collinear and `p` is collinear with `a` and `b`, then `p` is
@@ -161,7 +137,7 @@ private lemma eq_or_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (c : G.Coloring 
   have hpL := adj_of_dist_eq_two hP c hne haL hbL hpa hpb
   by_cases hpq : p = q
   · exact Or.inl hpq
-  · exact Or.inr (dist_eq_two_of_adj c hpq hpL hqL)
+  · exact Or.inr (c.dist_eq_two_of_adj hpq hpL hqL)
 
 /-- Two points collinear with both of two noncollinear points `a` and `b` are not collinear. -/
 private lemma dist_ne_two (hP : G.IsGeneralizedPolygon 4) (c : G.Coloring Bool)
@@ -240,7 +216,7 @@ private lemma card_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder 
       obtain ⟨L, hpL, hvL⟩ := exists_adj_of_dist_eq_two h
       exact ⟨L, hpL, fun hvp ↦ by simp [hvp] at h, hvL.symm⟩
     · rintro ⟨L, hpL, hvp, hLv⟩
-      exact dist_eq_two_of_adj c (Ne.symm hvp) hpL hLv.symm
+      exact c.dist_eq_two_of_adj (Ne.symm hvp) hpL hLv.symm
   rw [hset, card_biUnion]
   · rw [sum_const_nat (m := s), card_neighborFinset_eq_degree, hc.degree_of_false hp, mul_comm]
     intro L hL
@@ -254,7 +230,7 @@ private lemma card_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder 
     intro v hvL hvM
     apply hLM
     simp only [mem_erase, mem_neighborFinset] at hvL hvM
-    exact eq_of_adj_of_adj hP (dist_eq_two_of_adj c (Ne.symm hvL.1) hL hvL.2.symm) hL hvL.2.symm
+    exact eq_of_adj_of_adj hP (c.dist_eq_two_of_adj (Ne.symm hvL.1) hL hvL.2.symm) hL hvL.2.symm
       hM hvM.2.symm
 
 /-- Two collinear points of a generalized quadrangle of order `(s, t)` are both collinear with
@@ -275,8 +251,8 @@ private lemma card_inter_of_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.
       exact (adj_of_dist_eq_two hP c hne hpL hqL (by rwa [dist_comm])
         (by rwa [dist_comm])).symm
     · rintro ⟨hvq, hvp, hLv⟩
-      exact ⟨dist_eq_two_of_adj c (Ne.symm hvp) hpL hLv.symm,
-        dist_eq_two_of_adj c (Ne.symm hvq) hqL hLv.symm⟩
+      exact ⟨c.dist_eq_two_of_adj (Ne.symm hvp) hpL hLv.symm,
+        c.dist_eq_two_of_adj (Ne.symm hvq) hqL hLv.symm⟩
   rw [hset, card_erase_of_mem (by simp [hne.symm, hqL.symm]),
     card_erase_of_mem (by simp [hpL.symm]), card_neighborFinset_eq_degree,
     hc.degree_of_true (by simpa [hp] using (c.valid hpL).symm)]
@@ -319,7 +295,7 @@ private lemma card_inter_of_dist_eq_four (hP : G.IsGeneralizedPolygon 4) (hc : G
     · rintro ⟨⟨hpv, -⟩, hvL⟩
       exact eq_of_dist_eq_two hP hcL hpL hvL huL hpv hpu2
     · rintro rfl
-      exact ⟨⟨hpu2, dist_eq_two_of_adj c huq.symm hL huL⟩, huL⟩
+      exact ⟨⟨hpu2, c.dist_eq_two_of_adj huq.symm hL huL⟩, huL⟩
 
 /-- Every point `p` of a generalized quadrangle has exactly one nearest point `a` on a line `L`:
 either `p` itself, or the point of `L` collinear with `p`. -/
@@ -358,7 +334,7 @@ private lemma card_nearest_preimage [DecidableEq V] (hP : G.IsGeneralizedPolygon
   have hca : c a = false := by simpa [hL] using c.valid ha
   have hsub : (G.neighborFinset L).erase a ⊆ ({v | G.dist a v = 2} : Finset V) := fun v hv ↦ by
     simp only [mem_erase, mem_neighborFinset] at hv
-    simpa using dist_eq_two_of_adj c (Ne.symm hv.1) ha.symm hv.2.symm
+    simpa using c.dist_eq_two_of_adj (Ne.symm hv.1) ha.symm hv.2.symm
   have hset : {p ∈ ({v | c v = false} : Finset V) | a = p ∨ (G.dist a p = 2 ∧ ¬G.Adj p L)} =
       insert a (({v | G.dist a v = 2} : Finset V) \ (G.neighborFinset L).erase a) := by
     ext v
@@ -370,7 +346,7 @@ private lemma card_nearest_preimage [DecidableEq V] (hP : G.IsGeneralizedPolygon
       · exact Or.inr ⟨hav, fun h ↦ hvL h.2.symm⟩
     · rintro (rfl | ⟨hav, hvL⟩)
       · exact ⟨hca, Or.inl rfl⟩
-      · refine ⟨(color_eq_of_dist_eq_two hP hav).symm.trans hca, Or.inr ⟨hav, fun h ↦ ?_⟩⟩
+      · refine ⟨(c.eq_of_dist_eq_two hav).symm.trans hca, Or.inr ⟨hav, fun h ↦ ?_⟩⟩
         exact hvL ⟨fun hva ↦ by simp [hva] at hav, h.symm⟩
   rw [hset, card_insert_of_notMem (by simp), card_sdiff_of_subset hsub,
     card_dist_eq_two hP hc hca, card_erase_of_mem (by simp [ha]),
@@ -378,6 +354,15 @@ private lemma card_nearest_preimage [DecidableEq V] (hP : G.IsGeneralizedPolygon
   omega
 
 /-- A generalized quadrangle of order `(s, t)` has `(s + 1)(st + 1)` points. -/
+/-- Counting the points of a set inside the subtype of points. -/
+private lemma card_filter_subtype {b : Bool} (f : V → Prop) [DecidablePred f]
+    (hf : ∀ v, f v → c v = b) : #{y : {v // c v = b} | f y} = #{v | f v} := by
+  rw [card_subtype]
+  congr 1
+  ext v
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨And.right, fun hv ↦ ⟨hf v hv, hv⟩⟩
+
 private lemma card_points (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
     #{v | c v = false} = (s + 1) * (s * t + 1) := by
   classical
@@ -396,23 +381,14 @@ section Subtype
 
 variable [Fintype V]
 
-/-- Counting the points of a set inside the subtype of points. -/
-private lemma card_filter_subtype {b : Bool} (f : V → Prop) [DecidablePred f]
-    (hf : ∀ v, f v → c v = b) : #{y : {v // c v = b} | f y} = #{v | f v} := by
-  rw [← card_map (Function.Embedding.subtype _)]
-  congr 1
-  ext v
-  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype]
-  exact ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun hv ↦ ⟨⟨v, hf v hv⟩, hv, rfl⟩⟩
-
 /-- The common neighbours of two points in the point graph, counted in `G`. -/
 private lemma card_commonNeighbors_pointGraph (hP : G.IsGeneralizedPolygon 4)
     (x y : {v // c v = false}) :
     Fintype.card ((G.pointGraph c false).commonNeighbors x y) =
       #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by
-  rw [← Set.toFinset_card, ← card_filter_subtype (c := c)
+  rw [← Set.toFinset_card, ← card_filter_subtype
     (fun v ↦ G.dist x v = 2 ∧ G.dist y v = 2)
-    (fun v hv ↦ (color_eq_of_dist_eq_two hP hv.1).symm.trans x.property)]
+    (fun v hv ↦ (c.eq_of_dist_eq_two hv.1).symm.trans x.property)]
   congr 1
   ext z
   simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj, mem_filter, mem_univ,
@@ -433,8 +409,8 @@ theorem isSRGWith_pointGraph (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c 
     rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter,
       ← card_dist_eq_two hP hc x.property]
     simp only [pointGraph_adj]
-    exact card_filter_subtype (c := c) (fun v ↦ G.dist x v = 2)
-      (fun v hv ↦ (color_eq_of_dist_eq_two hP hv).symm.trans x.property)
+    exact card_filter_subtype (fun v ↦ G.dist x v = 2)
+      (fun v hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
   of_adj x y h := by
     rw [card_commonNeighbors_pointGraph hP,
       card_inter_of_dist_eq_two hP hc x.property (pointGraph_adj.1 h)]
@@ -467,14 +443,14 @@ private lemma card_dist_le_two (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder 
       rcases eq_or_ne x z with rfl | hxz'
       · exact hxL.symm
       have h24 := dist_eq_two_or_four hP (c := c)
-        ((color_eq_of_dist_eq_two hP hwx).symm.trans (color_eq_of_dist_eq_two hP hwz)) hxz'
+        ((c.eq_of_dist_eq_two hwx).symm.trans (c.eq_of_dist_eq_two hwz)) hxz'
       exact (adj_of_dist_eq_two hP c hne hwL hxL (by rwa [dist_comm])
         (by rw [dist_comm]; omega)).symm
     · rintro ⟨hzw, hLz⟩
-      refine ⟨dist_eq_two_of_adj c (Ne.symm hzw) hwL hLz.symm, ?_⟩
+      refine ⟨c.dist_eq_two_of_adj (Ne.symm hzw) hwL hLz.symm, ?_⟩
       rcases eq_or_ne x z with rfl | hxz
       · simp
-      · exact (dist_eq_two_of_adj c hxz hxL hLz.symm).le
+      · exact (c.dist_eq_two_of_adj hxz hxL hLz.symm).le
   rw [hset, card_erase_of_mem (by simp [hwL.symm]), card_neighborFinset_eq_degree,
     hc.degree_of_true (by simpa [hw] using (c.valid hwL).symm)]
   simp
@@ -486,12 +462,12 @@ private lemma disjoint_dist_le_two (hP : G.IsGeneralizedPolygon 4) (hx : c x = f
     (hxy : G.dist x y = 4) (hxw : G.dist x w = 2) (hyw : G.dist y w = 2) :
     Disjoint ({z | G.dist w z = 2 ∧ G.dist x z ≤ 2} : Finset V)
       ({z | G.dist w z = 2 ∧ G.dist y z ≤ 2} : Finset V) := by
-  have hw : c w = false := (color_eq_of_dist_eq_two hP hxw).symm.trans hx
-  have hy : c y = false := (color_eq_of_dist_eq_two hP hyw).trans hw
+  have hw : c w = false := (c.eq_of_dist_eq_two hxw).symm.trans hx
+  have hy : c y = false := (c.eq_of_dist_eq_two hyw).trans hw
   rw [Finset.disjoint_left]
   simp only [mem_filter, mem_univ, true_and]
   rintro z ⟨hwz, hxz⟩ ⟨-, hyz⟩
-  have hz : c z = false := (color_eq_of_dist_eq_two hP hwz).symm.trans hw
+  have hz : c z = false := (c.eq_of_dist_eq_two hwz).symm.trans hw
   rcases eq_or_ne x z with rfl | hxz'
   · rw [dist_comm] at hxy; omega
   rcases eq_or_ne y z with rfl | hyz'
@@ -507,13 +483,13 @@ private lemma card_far_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOr
     (hx : c x = false) (hxy : G.dist x y = 4) (hxw : G.dist x w = 2) (hyw : G.dist y w = 2) :
     #{z | (G.dist x z = 4 ∧ G.dist y z = 4) ∧ G.dist w z = 2} = s * (t - 1) := by
   classical
-  have hw : c w = false := (color_eq_of_dist_eq_two hP hxw).symm.trans hx
+  have hw : c w = false := (c.eq_of_dist_eq_two hxw).symm.trans hx
   have hsplit := card_filter_add_card_filter_not (s := ({z | G.dist w z = 2} : Finset V))
     (p := fun z ↦ G.dist x z = 4 ∧ G.dist y z = 4)
   have hpar (u z : V) (hu : c u = false) (hz : G.dist w z = 2) : G.dist u z % 2 = 0 := by
     rw [← Nat.even_iff, c.even_dist_iff (hP.connected.preconnected u z), hu,
-      ← color_eq_of_dist_eq_two hP hz, hw]
-  have hy : c y = false := (color_eq_of_dist_eq_two hP hyw).trans hw
+      ← c.eq_of_dist_eq_two hz, hw]
+  have hy : c y = false := (c.eq_of_dist_eq_two hyw).trans hw
   have hunion : ({z | G.dist w z = 2} : Finset V).filter
       (fun z ↦ ¬(G.dist x z = 4 ∧ G.dist y z = 4)) =
       ({z | G.dist w z = 2 ∧ G.dist x z ≤ 2} : Finset V) ∪
@@ -552,9 +528,9 @@ private lemma card_far_dist_eq_two_and_dist_eq_two (hP : G.IsGeneralizedPolygon 
     (hyw : G.dist y w = 2) (hxw' : G.dist x w' = 2) (hyw' : G.dist y w' = 2) (hne : w ≠ w') :
     #{z | (G.dist x z = 4 ∧ G.dist y z = 4) ∧ G.dist w z = 2 ∧ G.dist w' z = 2} = t - 1 := by
   classical
-  have hw : c w = false := (color_eq_of_dist_eq_two hP hxw).symm.trans hx
-  have hw' : c w' = false := (color_eq_of_dist_eq_two hP hxw').symm.trans hx
-  have hy : c y = false := (color_eq_of_dist_eq_two hP hyw).trans hw
+  have hw : c w = false := (c.eq_of_dist_eq_two hxw).symm.trans hx
+  have hw' : c w' = false := (c.eq_of_dist_eq_two hxw').symm.trans hx
+  have hy : c y = false := (c.eq_of_dist_eq_two hyw).trans hw
   rw [dist_comm] at hxw hyw hxw' hyw'
   have hww' : G.dist w w' = 4 := (dist_eq_two_or_four hP (c := c) (hw.trans hw'.symm)
     hne).resolve_left (dist_ne_two hP c hxy hxw hyw hxw' hyw')
@@ -563,7 +539,7 @@ private lemma card_far_dist_eq_two_and_dist_eq_two (hP : G.IsGeneralizedPolygon 
       (hwz : G.dist w z = 2) (hw'z : G.dist w' z = 2) (huz : u ≠ z) : G.dist u z = 4 := by
     rw [dist_comm] at hwz hw'z
     exact (dist_eq_two_or_four hP (c := c)
-      (hu.trans ((color_eq_of_dist_eq_two hP hwz).trans hw).symm) huz).resolve_left
+      (hu.trans ((c.eq_of_dist_eq_two hwz).trans hw).symm) huz).resolve_left
       (dist_ne_two hP c hww' huw huw' hwz hw'z)
   have hset : ({z | G.dist w z = 2 ∧ G.dist w' z = 2} : Finset V) =
       insert x (insert y ({z | (G.dist x z = 4 ∧ G.dist y z = 4) ∧
@@ -616,9 +592,9 @@ private lemma filter_not_far [DecidableEq V] (hP : G.IsGeneralizedPolygon 4) (hx
     exact absurd ⟨h4, h4'⟩ h
   · rintro ((rfl | h) | (rfl | h))
     · exact ⟨hx, by simp⟩
-    · exact ⟨(color_eq_of_dist_eq_two hP h).symm.trans hx, fun h' ↦ absurd h'.1 (by omega)⟩
+    · exact ⟨(c.eq_of_dist_eq_two h).symm.trans hx, fun h' ↦ absurd h'.1 (by omega)⟩
     · exact ⟨hy, by simp⟩
-    · exact ⟨(color_eq_of_dist_eq_two hP h).symm.trans hy, fun h' ↦ absurd h'.2 (by omega)⟩
+    · exact ⟨(c.eq_of_dist_eq_two h).symm.trans hy, fun h' ↦ absurd h'.2 (by omega)⟩
 
 /-- In Cameron's count, the number of points collinear with neither of two noncollinear points
 `x` and `y`. -/
@@ -880,10 +856,7 @@ theorem le_sq (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) (hs : 1 < 
 theorem higman (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) (hs : 1 < s)
     (ht : 1 < t) : t ≤ s ^ 2 ∧ s ≤ t ^ 2 := by
   -- The second inequality is the first one for the dual quadrangle, with the colours exchanged.
-  let c' : G.Coloring Bool := Coloring.mk (fun v ↦ !c v) fun h ↦ by simpa using c.valid h
-  have hc'v (v : V) : c' v = !c v := rfl
-  have hc' : G.HasOrder c' t s := hasOrder_iff.2 fun v ↦ by
-    cases hv : c v <;> simp [hc'v, hasOrder_iff.1 hc v, hv]
+  have hc' : G.HasOrder c.swap t s := hc.swap
   exact ⟨hP.le_sq hc hs, hP.le_sq hc' ht⟩
 
 end SimpleGraph.IsGeneralizedPolygon
