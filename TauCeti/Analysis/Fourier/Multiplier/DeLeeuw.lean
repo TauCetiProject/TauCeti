@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Torus.Projection
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Multiplier.Density
@@ -66,7 +65,7 @@ public section
 open MeasureTheory Filter Set
 open _root_.UnitAddTorus
 open TauCeti.UnitAddTorus
-open scoped ENNReal NNReal Topology FourierTransform RealInnerProductSpace SchwartzMap
+open scoped ENNReal NNReal Topology FourierTransform RealInnerProductSpace
 
 namespace TauCeti
 
