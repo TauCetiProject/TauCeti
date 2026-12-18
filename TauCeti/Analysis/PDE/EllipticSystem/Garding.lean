@@ -111,6 +111,49 @@ private theorem garding_schwartz
         refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun q' _ => ?_
         exact congrArg _ (hre (D q) (D q')).symm
 
+/-- A continuous function, vanishing at `0`, of the classical gradient matrix of a smooth compactly
+supported map is integrable. -/
+private theorem integrable_comp_classicalGradMatrix {mu : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasureOnCompacts mu] {φ : EuclideanSpace ℝ ι → κ → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hc : HasCompactSupport φ) {g : (κ × ι → ℝ) → ℝ} (hg : Continuous g) (hg0 : g 0 = 0) :
+    Integrable (fun x => g (classicalGradMatrix φ x)) mu :=
+  (hg.comp (hφ.continuous_classicalGradMatrix (by simp))).integrable_of_hasCompactSupport
+    (hc.classicalGradMatrix.comp_left hg0)
+
+/-- Gårding's inequality for smooth compactly supported maps under Lebesgue measure, from the one
+for complex Schwartz maps. -/
+private theorem garding_volume
+    (hA : ∀ (ζ : κ → ℝ) (η : ι → ℝ), lam * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) ≤
+      (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2))
+    {φ : EuclideanSpace ℝ ι → κ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) :
+    lam * ∫ x, ∑ q, classicalGradMatrix φ x q ^ 2 ≤
+      ∫ x, classicalGradMatrix φ x ⬝ᵥ (A *ᵥ classicalGradMatrix φ x) := by
+  set M := classicalGradMatrix φ with hMdef
+  have hint (q q' : κ × ι) : Integrable fun x => M x q * M x q' :=
+    integrable_comp_classicalGradMatrix (g := fun m => m q * m q') hφ hc (by fun_prop) (by simp)
+  have hφi (i : κ) : ContDiff ℝ ∞ fun x => φ x i := contDiff_pi.1 hφ i
+  have hci (i : κ) : HasCompactSupport fun x => (φ x i : ℂ) :=
+    hc.mono fun x hx h0 => hx (by simp [h0])
+  let g (i : κ) : 𝓢(EuclideanSpace ℝ ι, ℂ) :=
+    (hci i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hφi i))
+  have hg (q : κ × ι) (x : EuclideanSpace ℝ ι) :
+      ∂_{EuclideanSpace.basisFun ι ℝ q.2} (g q.1) x = (M x q : ℂ) := by
+    have hd : DifferentiableAt ℝ (fun y => φ y q.1) x :=
+      ((hφi q.1).differentiable (by simp)).differentiableAt
+    have hcoe : ⇑(g q.1) = Complex.ofRealCLM ∘ fun y => φ y q.1 :=
+      funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+    rw [lineDerivOp_apply_eq_fderiv, hcoe, hMdef,
+      (Complex.ofRealCLM.hasFDerivAt.comp x hd.hasFDerivAt).fderiv,
+      ((hφ.differentiable (by simp)) x).classicalGradMatrix_apply,
+      ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply]
+  have h := garding_schwartz hA g
+  simp only [hg, Complex.norm_real, Real.norm_eq_abs, sq_abs, RCLike.inner_apply,
+    Complex.conj_ofReal, ← Complex.ofReal_mul, Complex.ofReal_re] at h
+  rw [integral_dotProduct_mulVec A hint,
+    integral_finsetSum _ fun q _ => by simpa only [sq] using hint q q]
+  refine h.trans_eq (Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun q' _ => ?_)
+  simp only [mul_comm (M _ q')]
+
 /-- **Gårding's inequality for smooth compactly supported maps.** If the constant tensor `A`
 satisfies the Legendre–Hadamard condition with constant `λ`, then for every smooth compactly
 supported `φ : ℝ^d → ℝ^N` and every additive Haar measure,
@@ -122,41 +165,11 @@ theorem garding_of_constant_of_hasCompactSupport {mu : Measure (EuclideanSpace �
     {φ : EuclideanSpace ℝ ι → κ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) :
     lam * ∫ x, ∑ q, classicalGradMatrix φ x q ^ 2 ∂mu ≤
       ∫ x, classicalGradMatrix φ x ⬝ᵥ (A *ᵥ classicalGradMatrix φ x) ∂mu := by
-  set M := classicalGradMatrix φ with hMdef
-  have hM : Continuous M := hφ.continuous_classicalGradMatrix (by simp)
-  have hMc : HasCompactSupport M := hc.classicalGradMatrix
-  have hint (q q' : κ × ι) : Integrable fun x => M x q * M x q' :=
-    Continuous.integrable_of_hasCompactSupport
-      (((continuous_apply q).comp hM).mul ((continuous_apply q').comp hM))
-      (hMc.comp_left (g := fun m : κ × ι → ℝ => m q * m q') (by simp))
-  -- The inequality for Lebesgue measure, from the one for complex Schwartz maps.
-  have key : lam * ∫ x, ∑ q, M x q ^ 2 ≤ ∫ x, M x ⬝ᵥ (A *ᵥ M x) := by
-    have hφi (i : κ) : ContDiff ℝ ∞ fun x => φ x i := contDiff_pi.1 hφ i
-    have hci (i : κ) : HasCompactSupport fun x => (φ x i : ℂ) :=
-      hc.mono fun x hx h0 => hx (by simp [h0])
-    let g (i : κ) : 𝓢(EuclideanSpace ℝ ι, ℂ) :=
-      (hci i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hφi i))
-    have hg (q : κ × ι) (x : EuclideanSpace ℝ ι) :
-        ∂_{EuclideanSpace.basisFun ι ℝ q.2} (g q.1) x = (M x q : ℂ) := by
-      have hd : DifferentiableAt ℝ (fun y => φ y q.1) x :=
-        ((hφi q.1).differentiable (by simp)).differentiableAt
-      have hcoe : ⇑(g q.1) = Complex.ofRealCLM ∘ fun y => φ y q.1 :=
-        funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-      rw [lineDerivOp_apply_eq_fderiv, hcoe, hMdef,
-        (Complex.ofRealCLM.hasFDerivAt.comp x hd.hasFDerivAt).fderiv,
-        ((hφ.differentiable (by simp)) x).classicalGradMatrix_apply,
-        ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply]
-    have h := garding_schwartz hA g
-    simp only [hg, Complex.norm_real, Real.norm_eq_abs, sq_abs, RCLike.inner_apply,
-      Complex.conj_ofReal, ← Complex.ofReal_mul, Complex.ofReal_re] at h
-    rw [integral_dotProduct_mulVec A hint,
-      integral_finsetSum _ fun q _ => by simpa only [sq] using hint q q]
-    refine h.trans_eq (Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun q' _ => ?_)
-    simp only [mul_comm (M _ q')]
-  rw [Measure.isAddLeftInvariant_eq_smul mu volume, integral_smul_nnreal_measure,
-    integral_smul_nnreal_measure, NNReal.smul_def, NNReal.smul_def, smul_eq_mul, smul_eq_mul,
-    mul_left_comm]
-  exact mul_le_mul_of_nonneg_left key NNReal.zero_le_coe
+  -- `mu` is a nonnegative multiple of Lebesgue measure.
+  rw [Measure.isAddLeftInvariant_eq_smul mu volume]
+  simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, mul_left_comm lam]
+  gcongr
+  exact garding_volume hA hφ hc
 
 open scoped Distributions in
 /-- **Gårding's inequality for constant coefficients.** If the constant tensor `A` satisfies the
@@ -209,32 +222,32 @@ theorem legendreHadamard_of_garding {mu : Measure (EuclideanSpace ℝ ι)} [mu.I
       (fun q : κ × ι => ζ q.1 * η q.2) ⬝ᵥ (A *ᵥ fun q : κ × ι => ζ q.1 * η q.2) := by
   classical
   obtain ⟨x, hx⟩ := hΩ
-  -- The bilinear form of `A - λ I` is nonnegative on test gradients, hence on rank-one matrices.
   set B := (A - lam • 1).toContinuousLinearMap₂'
   have hB (ξ : κ × ι → ℝ) : B ξ ξ = ξ ⬝ᵥ (A *ᵥ ξ) - lam * (ξ ⬝ᵥ ξ) := by
     simp [B, Matrix.sub_mulVec, dotProduct_sub, Matrix.smul_mulVec]
+  -- The bilinear form of `A - λ I` is nonnegative on gradients of test maps.
+  have hnonneg (φ : EuclideanSpace ℝ ι → κ → ℝ) (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
+      (hs : tsupport φ ⊆ Omega) :
+      0 ≤ ∫ y, B (classicalGradMatrix φ y) (classicalGradMatrix φ y) ∂mu := by
+    -- The components of the test map `φ` are test functions on `Ω`.
+    let Φ : 𝓓(Omega, κ → ℝ) := ⟨φ, hφ, hc, hs⟩
+    have hu := h fun i =>
+      ⟨W1p.ofTestFunctionₗ mu Omega 2 (TestFunction.postcompCLM (𝕜 := ℝ) (.proj i) Φ),
+        W1p.ofTestFunctionₗ_mem_w1p0Submodule _⟩
+    rw [sum_norm_gradient_ofTestFunctionₗ_sq, systemEnergyForm_const_zero_zero_ofTestFunctionₗ]
+      at hu
+    simp only [hB, Matrix.dotProduct_self_eq_sum_sq]
+    rw [integral_sub
+      (integrable_comp_classicalGradMatrix (g := fun ξ => ξ ⬝ᵥ (A *ᵥ ξ)) hφ hc (by fun_prop)
+        (by simp))
+      ((integrable_comp_classicalGradMatrix (g := fun ξ => ∑ q, ξ q ^ 2) hφ hc (by fun_prop)
+        (by simp)).const_mul lam), integral_const_mul, sub_nonneg]
+    exact hu
+  -- Hence it is nonnegative on rank-one matrices, by Hadamard's oscillating test maps.
   have key := Omega.isOpen.legendreHadamard_of_integral_nonneg (μ := mu) (A := fun _ => B)
-    continuousOn_const (fun φ hφ hc hs => ?_) hx ζ η
-  · rw [hB, Matrix.mul_dotProduct_mul, Matrix.dotProduct_self_eq_sum_sq,
-      Matrix.dotProduct_self_eq_sum_sq, sub_nonneg, ← mul_assoc] at key
-    exact key
-  set M := classicalGradMatrix φ
-  have hint {g : (κ × ι → ℝ) → ℝ} (hg : Continuous g) (hg0 : g 0 = 0) :
-      Integrable (fun y => g (M y)) mu :=
-    (hg.comp (hφ.continuous_classicalGradMatrix (by simp))).integrable_of_hasCompactSupport
-      (hc.classicalGradMatrix.comp_left hg0)
-  -- The components of `φ` are test functions on `Ω`.
-  let ψ (i : κ) : 𝓓(Omega, ℝ) := ⟨fun y => φ y i, contDiff_pi.1 hφ i,
-    hasCompactSupport_pi_iff.1 hc i,
-    (tsupport_comp_subset (g := fun v : κ → ℝ => v i) rfl φ).trans hs⟩
-  have hu := h fun i => ⟨W1p.ofTestFunctionₗ mu Omega 2 (ψ i),
-    W1p.ofTestFunctionₗ_mem_w1p0Submodule (ψ i)⟩
-  rw [sum_norm_gradient_ofTestFunctionₗ_sq, systemEnergyForm_const_zero_zero_ofTestFunctionₗ]
-    at hu
-  simp only [hB, Matrix.dotProduct_self_eq_sum_sq]
-  rw [integral_sub (hint (g := fun ξ => ξ ⬝ᵥ (A *ᵥ ξ)) (by fun_prop) (by simp))
-    ((hint (g := fun ξ => ∑ q, ξ q ^ 2) (continuous_finsetSum _ fun q _ =>
-      (continuous_apply q).pow 2) (by simp)).const_mul lam), integral_const_mul, sub_nonneg]
-  exact hu
+    continuousOn_const hnonneg hx ζ η
+  rw [hB, Matrix.mul_dotProduct_mul, Matrix.dotProduct_self_eq_sum_sq,
+    Matrix.dotProduct_self_eq_sum_sq, sub_nonneg, ← mul_assoc] at key
+  exact key
 
 end TauCeti.PDE

@@ -31,7 +31,8 @@ of the system `−∂_α(A^{αβ}_{ij} ∂_β u^j) + b^β_{ij} ∂_β u^j + c_{i
   matrices integrates to the `L²(Ω)` inner product of two directional weak derivatives.
 * `TauCeti.PDE.systemEnergyForm_const_zero_zero`: for constant coefficients without lower-order
   terms, `B(u, v) = ∑_{p, q} A p q ∫_Ω ∂_{p.2} v^{p.1} ∂_{q.2} u^{q.1}`, a finite combination of
-  such pairings, so that `B` is jointly continuous in `u` and `v`
+  such pairings, so that `B` is bilinear (`TauCeti.PDE.systemEnergyForm_const_zero_zero_add_left`
+  and its companions) and jointly continuous in `u` and `v`
   (`TauCeti.PDE.continuous_systemEnergyForm_const_zero_zero`).
 * `TauCeti.PDE.setIntegral_sum_sq_gradMatrix`: `∫_Ω |∇u|² = ∑_i ‖∇u^i‖²_{L²(Ω)}`.
 * `TauCeti.PDE.gradMatrix_ofTestFunctionₗ_ae`: for a family of test functions on `Ω` the gradient
@@ -107,30 +108,32 @@ theorem integrableOn_gradMatrix_mul_gradMatrix (u v : κ → W1p mu Omega 2) (q 
   rw [hv, hu, Real.inner_apply]
 
 open scoped Distributions in
+/-- The map `x ↦ (ψ_i(x))_i` of a finite family of test functions is differentiable. -/
+private theorem differentiable_testFunction_pi [Finite κ] (ψ : κ → 𝓓(Omega, ℝ)) :
+    Differentiable ℝ fun x i => ψ i x :=
+  have := Fintype.ofFinite κ
+  (contDiff_pi.2 fun i => (ψ i).contDiff).differentiable (by simp)
+
+open scoped Distributions in
 /-- The gradient matrix of a family of test functions, embedded in `W^{1,p}(Ω)`, is almost
 everywhere on `Ω` the classical gradient matrix of the map `x ↦ (ψ_i(x))_i`. -/
 theorem gradMatrix_ofTestFunctionₗ_ae [Finite κ] (ψ : κ → 𝓓(Omega, ℝ)) :
     (gradMatrix fun i => W1p.ofTestFunctionₗ mu Omega p (ψ i)) =ᵐ[mu.restrict Omega]
       classicalGradMatrix fun x i => ψ i x := by
-  have := Fintype.ofFinite κ
-  have hd : Differentiable ℝ fun x i => ψ i x :=
-    (contDiff_pi.2 fun i => (ψ i).contDiff).differentiable (by simp)
   filter_upwards [ae_all_iff.2 fun i =>
     gradientTestFunctionLp_apply_ae (mu := mu) (Omega := Omega) p (ψ i)] with x hx
   ext q
   rw [gradMatrix_apply, W1p.gradient_ofTestFunctionₗ, hx q.1,
-    ← EuclideanSpace.inner_basisFun_real, inner_gradient_left, (hd x).classicalGradMatrix_apply]
+    ← EuclideanSpace.inner_basisFun_real, inner_gradient_left,
+    (differentiable_testFunction_pi ψ x).classicalGradMatrix_apply]
 
 open scoped Distributions in
 /-- The classical gradient matrix of a family of test functions on `Ω` vanishes off `Ω`. -/
 private theorem classicalGradMatrix_testFunction_eq_zero [Finite κ] (ψ : κ → 𝓓(Omega, ℝ))
     {x : EuclideanSpace ℝ ι} (hx : x ∉ (Omega : Set (EuclideanSpace ℝ ι))) :
     classicalGradMatrix (fun y i => ψ i y) x = 0 := by
-  have := Fintype.ofFinite κ
-  have hd : Differentiable ℝ fun y i => ψ i y :=
-    (contDiff_pi.2 fun i => (ψ i).contDiff).differentiable (by simp)
   ext q
-  simp [(hd x).classicalGradMatrix_apply,
+  simp [(differentiable_testFunction_pi ψ x).classicalGradMatrix_apply,
     fderiv_of_notMem_tsupport ℝ fun h => hx ((ψ q.1).tsupport_subset h)]
 
 variable [Fintype κ]
@@ -167,6 +170,50 @@ theorem systemEnergyForm_const_zero_zero (A : Matrix (κ × ι) (κ × ι) ℝ)
       ∑ q, ∑ q', A q q' * ∫ x in Omega, gradMatrix v x q * gradMatrix u x q' ∂mu := by
   rw [systemEnergyForm_zero_zero,
     integral_dotProduct_mulVec A (integrableOn_gradMatrix_mul_gradMatrix u v)]
+
+/-- For constant coefficients without lower-order terms the energy form is additive in `u`. -/
+theorem systemEnergyForm_const_zero_zero_add_left (A : Matrix (κ × ι) (κ × ι) ℝ)
+    (u u' v : κ → W1p mu Omega 2) :
+    systemEnergyForm (fun _ => A) 0 0 (u + u') v =
+      systemEnergyForm (fun _ => A) 0 0 u v + systemEnergyForm (fun _ => A) 0 0 u' v := by
+  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
+    Pi.add_apply, map_add, inner_add_right, mul_add, Finset.sum_add_distrib]
+
+/-- For constant coefficients without lower-order terms the energy form is additive in `v`. -/
+theorem systemEnergyForm_const_zero_zero_add_right (A : Matrix (κ × ι) (κ × ι) ℝ)
+    (u v v' : κ → W1p mu Omega 2) :
+    systemEnergyForm (fun _ => A) 0 0 u (v + v') =
+      systemEnergyForm (fun _ => A) 0 0 u v + systemEnergyForm (fun _ => A) 0 0 u v' := by
+  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
+    Pi.add_apply, map_add, inner_add_left, mul_add, Finset.sum_add_distrib]
+
+/-- For constant coefficients without lower-order terms the energy form is homogeneous in `u`. -/
+theorem systemEnergyForm_const_zero_zero_smul_left (A : Matrix (κ × ι) (κ × ι) ℝ) (a : ℝ)
+    (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm (fun _ => A) 0 0 (a • u) v = a * systemEnergyForm (fun _ => A) 0 0 u v := by
+  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
+    Pi.smul_apply, map_smul, real_inner_smul_right, Finset.mul_sum, mul_left_comm a]
+
+/-- For constant coefficients without lower-order terms the energy form is homogeneous in `v`. -/
+theorem systemEnergyForm_const_zero_zero_smul_right (A : Matrix (κ × ι) (κ × ι) ℝ) (a : ℝ)
+    (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm (fun _ => A) 0 0 u (a • v) = a * systemEnergyForm (fun _ => A) 0 0 u v := by
+  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
+    Pi.smul_apply, map_smul, real_inner_smul_left, Finset.mul_sum, mul_left_comm a]
+
+/-- For constant coefficients without lower-order terms the energy form vanishes at `u = 0`. -/
+@[simp]
+theorem systemEnergyForm_const_zero_zero_zero_left (A : Matrix (κ × ι) (κ × ι) ℝ)
+    (v : κ → W1p mu Omega 2) :
+    systemEnergyForm (fun _ => A) 0 0 0 v = 0 := by
+  simpa using systemEnergyForm_const_zero_zero_smul_left A 0 0 v
+
+/-- For constant coefficients without lower-order terms the energy form vanishes at `v = 0`. -/
+@[simp]
+theorem systemEnergyForm_const_zero_zero_zero_right (A : Matrix (κ × ι) (κ × ι) ℝ)
+    (u : κ → W1p mu Omega 2) :
+    systemEnergyForm (fun _ => A) 0 0 u 0 = 0 := by
+  simpa using systemEnergyForm_const_zero_zero_smul_right A 0 u 0
 
 /-- For constant coefficients without lower-order terms the energy form is jointly continuous on
 `H¹(Ω)^N × H¹(Ω)^N`. -/
