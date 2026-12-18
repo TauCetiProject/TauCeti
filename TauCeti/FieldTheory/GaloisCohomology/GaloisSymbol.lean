@@ -147,13 +147,18 @@ theorem kummerCupProduct_eq_zero_of_add_eq_one : ∀ {h : ℕ} (a : Fin h → K�
     rw [kummerCupProduct_succ]
     rcases Nat.lt_or_ge (i + 1) h with hlt | hge
     · -- the two entries lie among the first `h`
-      rw [kummerCupProduct_eq_zero_of_add_eq_one (Fin.init a) i hlt hai, map_zero,
+      -- `Fin.init a ⟨k, _⟩` is `a ⟨k, _⟩` by definition of `Fin.init` and `Fin.castSucc`
+      have hai' : (Fin.init a ⟨i, Nat.lt_of_succ_lt hlt⟩ : K) + Fin.init a ⟨i + 1, hlt⟩ = 1 :=
+        hai
+      rw [kummerCupProduct_eq_zero_of_add_eq_one (Fin.init a) i hlt hai', map_zero,
         LinearMap.zero_apply]
     · -- the two entries are the last two: reassociate and use the degree-two relation
       obtain rfl : h = i + 1 := by omega
+      -- `Fin.init a (Fin.last i)` and `Fin.last (i + 1)` are `a ⟨i, _⟩` and `⟨i + 1, _⟩` by
+      -- definition of `Fin.init`, `Fin.castSucc` and `Fin.last`
+      have hai' : (Fin.init a (Fin.last i) : K) + a (Fin.last (i + 1)) = 1 := hai
       rw [kummerCupProduct_succ, cup_snocTopPairing_snocTopPairing, tmulTopPairing_def,
-        cup_kummerMapCanonical_eq_zero_of_add_eq_one _ _ hn
-          (a := Fin.init a (Fin.last i)) (b := a (Fin.last (i + 1))) hai, map_zero, map_zero]
+        cup_kummerMapCanonical_eq_zero_of_add_eq_one _ _ hn hai', map_zero, map_zero]
 
 /-- **In positive degree the cup product of Kummer classes is `n`-torsion**, because `n` kills
 `H¹(G_K, μₙ)`. -/
@@ -195,39 +200,45 @@ theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
   rw [kummerCupProduct_succ]
   refine hcup.trans ?_
   rw [kummerCupProduct_zero]
-  -- `erw`: as in `TauCeti.kummerCupProduct_two`, the unit argument of `TopPairing.cup_one_left`
-  -- is typed by the carrier of `ofDiscreteModule`
+  -- `erw`: the empty tensor has type `DiagonalTensorPower _ _ 0`, while the unit argument of
+  -- `TopPairing.cup_one_left` is typed by the carrier of `ofDiscreteModule`, so the pattern only
+  -- matches up to unfolding that carrier
   erw [TopPairing.cup_one_left _ _
     fun (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 1) ↦
     (mulTopPairing_bil (DiagonalTensorPower.tprod Fin.elim0) t).trans (DFunLike.congr_fun hunit t)]
   -- the transport is along an equality of the literal degree `1`
   exact eq_of_heq (ContinuousCohomology.degreeCast_hom_apply_heq _ _)
 
+open CategoryTheory in
 /-- **In degree two the cup product of Kummer classes is `(a) ⌣ (b)`** along the pairing
 `μₙ × μₙ → μₙ^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
 theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
     kummerCupProduct K n hn a =
       (tmulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K)).cup 1 1
         (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd := by
-  -- concatenation with the empty tensor is the identity of `μₙ^{⊗2}`
-  have hunit : mulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 2
-      (DiagonalTensorPower.tprod Fin.elim0) =
-      AddMonoidHom.id _ := by
-    ext y
-    rw [AddMonoidHom.id_apply, mulPairing_tprod_tprod, Fin.elim0_append]
-    -- `Fin.cast` along `0 + 2 = 2` is the identity on the literal type `Fin 2`
-    rfl
-  rw [kummerCupProduct_succ, kummerCupProduct_succ, kummerCupProduct_zero]
-  refine (cup_snocTopPairing_snocTopPairing 0 _ _ _).trans ?_
-  -- `erw`: the empty tensor has type `DiagonalTensorPower _ _ 0`, while the unit argument of
-  -- `TopPairing.cup_one_left` is typed by the carrier of `ofDiscreteModule`, so the pattern only
-  -- matches up to unfolding that carrier
-  erw [TopPairing.cup_one_left _ _
-    fun (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) ↦
-    (mulTopPairing_bil (DiagonalTensorPower.tprod Fin.elim0) t).trans (DFunLike.congr_fun hunit t)]
-  -- the two transports are along equalities of the literal degree `2`
-  exact eq_of_heq ((ContinuousCohomology.degreeCast_hom_apply_heq _ _).trans
-    (ContinuousCohomology.degreeCast_hom_apply_heq _ _))
+  -- the tensor product of two factors is appending a factor after `μₙ ≅ μₙ^{⊗1}`
+  have htmul (x y : KummerCoeff K n) :
+      tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) x y =
+        snocPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 1 (oneEquiv _ _ x) y := by
+    rw [tmulPairing_apply, oneEquiv_apply, snocPairing_tprod]
+    congr 1
+    funext i
+    fin_cases i <;> rfl
+  have hcup := (tmulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K)).cup_coeffMap
+    (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 1)
+    (oneIso (KummerCoeff K n) (AbsoluteGaloisGroup K)).hom (𝟙 _) (𝟙 _)
+    -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
+    -- with `KummerCoeff K n` and `DiagonalTensorPower` up to unfolding `ofDiscreteModule`
+    (fun (x y : KummerCoeff K n) ↦ (tmulTopPairing_bil x y).trans <| (htmul x y).trans <|
+      (snocTopPairing_bil _ y).symm.trans
+        (congrArg (fun t ↦ (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 1).bil t y)
+          (oneIso_hom_apply x).symm)) 1 1
+    (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd
+  rw [ContinuousCohomology.coeffMap_id, ContinuousCohomology.coeffMap_id, id_apply,
+    id_apply] at hcup
+  rw [hcup, kummerCupProduct_succ, kummerCupProduct_one]
+  -- `Fin.init a 0` and `Fin.last 1` are `a 0` and `1` by definition
+  rfl
 
 /-! ### The Galois symbol -/
 

@@ -284,16 +284,16 @@ theorem smul_mulPairing {i j : ℕ} (g : G) (s : DiagonalTensorPower G M i)
 variable (G M) in
 /-- **Appending a factor**, `M^{⊗h} × M → M^{⊗(h + 1)}`,
 `(x₀ ⊗ ⋯ ⊗ x_{h-1}, y) ↦ x₀ ⊗ ⋯ ⊗ x_{h-1} ⊗ y`: the equivalence
-`PiTensorProduct.finSnocEquiv` appending a last factor. -/
+`TauCeti.TensorPower.succEquiv` appending a last factor. -/
 noncomputable def snocPairing (h : ℕ) :
     DiagonalTensorPower G M h →+ M →+ DiagonalTensorPower G M (h + 1) :=
   LinearMap.toAddMonoidHom'.comp ((TensorProduct.mk ℤ (⨂[ℤ]^h M) M).compr₂
-    (PiTensorProduct.finSnocEquiv ℤ fun _ : Fin (h + 1) ↦ M).toLinearMap).toAddMonoidHom
+    (TauCeti.TensorPower.succEquiv ℤ M h).toLinearMap).toAddMonoidHom
 
 @[simp]
 theorem snocPairing_tprod (x : Fin h → M) (y : M) :
     snocPairing G M h (tprod x) y = tprod (Fin.snoc x y) :=
-  PiTensorProduct.finSnocEquiv_tmul ℤ (fun _ : Fin (h + 1) ↦ M) x y
+  TauCeti.TensorPower.succEquiv_tprod_tmul ℤ M h x y
 
 /-- **Concatenation with a tensor of length one is appending a factor**:
 `t ⊗ y = snocPairing t y` for `y ∈ M = M^{⊗1}`. -/
@@ -308,13 +308,16 @@ theorem mulPairing_oneEquiv (t : DiagonalTensorPower G M h) (y : M) :
 /-- **Appending a factor is equivariant** for the diagonal actions. -/
 theorem smul_snocPairing (g : G) (t : DiagonalTensorPower G M h) (y : M) :
     snocPairing G M h (g • t) (g • y) = g • snocPairing G M h t y := by
-  -- appending a factor is `PiTensorProduct.finSnocEquiv`, which commutes with applying the
-  -- action of `g` in every factor
-  have hmap := PiTensorProduct.map_finSnocEquiv ℤ
-    (fun _ : Fin (h + 1) ↦ DistribMulAction.toModuleEnd ℤ M g) ((equiv G M h).symm t ⊗ₜ y)
-  rw [TensorProduct.map_tmul] at hmap
-  rw [smul_def, smul_def]
-  exact hmap.symm
+  -- both sides are additive in `t`, so it suffices to compare them on pure tensors
+  have hmaps : ((snocPairing G M h).flip (g • y)).comp (DistribSMul.toAddMonoidHom _ g) =
+      (DistribSMul.toAddMonoidHom _ g).comp ((snocPairing G M h).flip y) := by
+    refine addMonoidHom_ext fun x ↦ ?_
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.flip_apply,
+      DistribSMul.toAddMonoidHom_apply, smul_tprod, snocPairing_tprod]
+    congr 1
+    ext i
+    induction i using Fin.lastCases <;> simp
+  exact DFunLike.congr_fun hmaps t
 
 variable (G M) in
 /-- **The tensor product of two factors**, `M × M → M^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
