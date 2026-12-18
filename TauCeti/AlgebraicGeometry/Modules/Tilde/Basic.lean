@@ -27,6 +27,8 @@ a section of `M~` over an open subset `U` is a family of elements of the localiz
 
 If `M → N` is the localization of `M` away from `f`, the induced map `M~ ⟶ N~` is bijective
 on sections over every open contained in the basic open `D(f)`.
+Since the sections of `M~` over `D(f)` form the localization `M_f`, the restriction of `M~` to
+`D(f)` is zero exactly when every element of `M` is killed by a power of `f`.
 
 For a ring map `φ : R ⟶ S` and an `R`-module `M`, the pullback of the quasi-coherent sheaf `M~`
 along `Spec φ : Spec S ⟶ Spec R` is the sheaf associated with the base change `S ⊗_R M`:
@@ -61,6 +63,10 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   restriction of `M~` to such an open is zero;
 * `TauCeti.AlgebraicGeometry.subsingleton_tilde_of_forall_notMem_support`: the sections of
   `M~` over `U` vanish when `U` misses the support of `M`;
+* `TauCeti.AlgebraicGeometry.isZero_tilde_restrict_basicOpen_iff`: `M~` restricts to zero on
+  `D(f)` exactly when every element of `M` is killed by a power of `f`, and
+  `TauCeti.AlgebraicGeometry.isZero_tilde_restrict_iSup_basicOpen_iff` is the version for a union
+  of basic opens;
 * `Scheme.Modules.tildeKernelIso`: the affine computation of ambient kernels of morphisms
   between quasicoherent sheaves, with `tildeKernelIso_hom_comp_ι` identifying the kernel inclusion;
 * `TauCeti.AlgebraicGeometry.bijective_tilde_map_app_of_le_basicOpen`: localization away from
@@ -169,6 +175,20 @@ instance preservesFiniteLimits_tildeFunctor : PreservesFiniteLimits (tilde.funct
   have := hS.mono_f
   exact ⟨((Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi _).mp inferInstance
     S hS).1, inferInstanceAs (Mono (tilde.map S.f))⟩
+
+/-- The associated-sheaf functor on the spectrum of an unbundled ring is left exact. -/
+instance preservesFiniteLimits_tildeFunctor_commRingCatOf (S : Type u) [CommRing S] :
+    PreservesFiniteLimits (tilde.functor (.of S)) :=
+  -- As for `additive_tildeFunctor_commRingCatOf`, the bundled target avoids unification through
+  -- the coercion from `CommRingCat.of S`.
+  have h (A : CommRingCat.{u}) : PreservesFiniteLimits (tilde.functor A) := inferInstance
+  h (.of S)
+
+/-- The associated-sheaf functor on the spectrum of an unbundled ring is right exact. -/
+instance preservesFiniteColimits_tildeFunctor_commRingCatOf (S : Type u) [CommRing S] :
+    PreservesFiniteColimits (tilde.functor (.of S)) :=
+  have h (A : CommRingCat.{u}) : PreservesFiniteColimits (tilde.functor A) := inferInstance
+  h (.of S)
 
 /-- The kernel of a morphism of quasicoherent sheaves on a spectrum is the sheaf associated
 with the kernel of its map on global sections. The comparison uses the counit of
@@ -299,6 +319,38 @@ theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M �
   simp only [Submonoid.smul_def] at ha
   rw [← ha]
   exact (LocalizedModule.mk_cancel_common_left ⟨f ^ k, hfk⟩ ⟨h, hh⟩ n).symm
+
+/-- `M~` restricts to zero on the union `W` of the basic opens `D(f i)` exactly when every element
+of `M` is killed by a power of each `f i`, the power depending on the element. The sections of `M~`
+over `D(f i) ⊆ W` form the localization `M_{f i}`; conversely every prime of `W` misses some
+`f i`, so lies outside the support of `M`. -/
+theorem isZero_tilde_restrict_iSup_basicOpen_iff {ι : Type*} (M : ModuleCat.{u} R) (f : ι → R) :
+    IsZero ((tilde M).restrict (⨆ i, (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv (f i))).ι) ↔
+      ∀ i, Module.IsTorsion' M (Submonoid.powers (f i)) := by
+  rw [Scheme.Modules.isZero_restrict_iff]
+  refine ⟨fun h i m ↦ ?_, fun h V hV ↦ subsingleton_tilde_of_forall_notMem_support fun p hp ↦ ?_⟩
+  · have := h _ ((basicOpen_eq_of_affine (f i)).symm.trans_le
+      (le_iSup (fun i ↦ (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv (f i))) i))
+    obtain ⟨r, hr, hm⟩ := (IsLocalizedModule.subsingleton_iff (.powers (f i))
+      (tilde.toOpen M (PrimeSpectrum.basicOpen (f i))).hom).1 this m
+    exact ⟨⟨r, hr⟩, hm⟩
+  · obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 (hV hp)
+    rw [basicOpen_eq_of_affine] at hi
+    refine Module.notMem_support_iff'.2 fun m ↦ ?_
+    obtain ⟨⟨_, k, rfl⟩, hk⟩ := @h i m
+    exact ⟨f i ^ k, fun hk' ↦ (PrimeSpectrum.mem_basicOpen _ _).1 hi
+      (p.isPrime.mem_of_pow_mem k hk'), hk⟩
+
+/-- `M~` restricts to zero on the basic open `D(f)` exactly when every element of `M` is killed by
+a power of `f`, the power depending on the element: the sections of `M~` over `D(f)` form the
+localization `M_f`. -/
+theorem isZero_tilde_restrict_basicOpen_iff (M : ModuleCat.{u} R) (f : R) :
+    IsZero ((tilde M).restrict ((Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f)).ι) ↔
+      Module.IsTorsion' M (Submonoid.powers f) := by
+  have hW : ⨆ _ : Unit, (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f) =
+      (Spec R).basicOpen ((Scheme.ΓSpecIso R).inv f) := iSup_const
+  have h := isZero_tilde_restrict_iSup_basicOpen_iff M fun _ : Unit ↦ f
+  rwa [hW, forall_const] at h
 
 end Localization
 
