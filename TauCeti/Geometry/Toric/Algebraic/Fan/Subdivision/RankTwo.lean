@@ -26,7 +26,7 @@ This file builds the two-dimensional star-subdivision API:
 * **Two-dimensional star subdivision steps (`TauCeti.Toric.Fan.IsTwoDimStarSubdivisionStep` and
   `TauCeti.Toric.Fan.isTwoDimStarSubdivisionStep_iff`)**: elementary steps consisting of star
   subdivision along a two-dimensional cone of a regular fan, preserving regularity and fan
-  support, with `TauCeti.Toric.Fan.hull_basis_pair_mem_starSubdivisionAlong_cones` showing that
+  support, with `TauCeti.Toric.Fan.hull_pair_add_mem_starSubdivisionAlong_cones` showing that
   the two subdivided cones and the new ray belong to the star subdivision.
 * **Single-ray insertion
   (`TauCeti.Toric.Fan.exists_reflTransGen_isTwoDimStarSubdivisionStep_ray_mem`)**:
@@ -72,44 +72,10 @@ private theorem finrank_span_eq_zero_or_one_or_two (hi : IsIntegralLattice i)
   rw [← hi.finrank_eq, hrank] at hle
   omega
 
-private theorem finrank_span_hull_basis_eq_two (hi : IsIntegralLattice i)
-    (b : Module.Basis (Fin 2) ℤ N) :
-    Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ {i (b 0), i (b 1)} : Set V)) = 2 := by
-  have _ := hi.finiteDimensional
-  have htop : Submodule.span ℝ (PointedCone.hull ℝ {i (b 0), i (b 1)} : Set V) = ⊤ := by
-    rw [eq_top_iff, ← (hi.isBaseChange.basis b).span_eq, Fin.range_fin_two]
-    refine Submodule.span_le.2 ?_
-    simpa only [Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe,
-      IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap] using
-      And.intro (Submodule.subset_span (PointedCone.subset_hull (by simp)))
-        (Submodule.subset_span (PointedCone.subset_hull (by simp)))
-  rw [htop, finrank_top]
-  simpa using Module.finrank_eq_card_basis (hi.isBaseChange.basis b)
-
-private theorem hull_basis_pair_eq_hull_range (hi : IsIntegralLattice i)
-    (b : Module.Basis (Fin 2) ℤ N) :
-    PointedCone.hull ℝ {i (b 0), i (b 1)} =
-      PointedCone.hull ℝ (Set.range (hi.isBaseChange.basis b)) := by
-  simp only [Fin.range_fin_two, IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap]
-
-private theorem mem_hull_basis_pair_iff (hi : IsIntegralLattice i)
-    (b : Module.Basis (Fin 2) ℤ N) (w : N) :
-    i w ∈ PointedCone.hull ℝ {i (b 0), i (b 1)} ↔ 0 ≤ b.repr w 0 ∧ 0 ≤ b.repr w 1 := by
-  have hr (j : Fin 2) : (hi.isBaseChange.basis b).repr (i w) j = (b.repr w j : ℝ) := by
-    simpa using hi.isBaseChange.basis_repr_comp_apply b w j
-  rw [hull_basis_pair_eq_hull_range hi b, Module.Basis.mem_pointedCone_hull_range_iff,
-    Fin.forall_fin_two, hr, hr, Int.cast_nonneg_iff, Int.cast_nonneg_iff]
-
-private theorem isFaceOf_hull_basis_singleton (hi : IsIntegralLattice i)
-    (b : Module.Basis (Fin 2) ℤ N) (j : Fin 2) :
-    (PointedCone.hull ℝ {i (b j)}).IsFaceOf (PointedCone.hull ℝ {i (b 0), i (b 1)}) := by
-  have h := PointedCone.isFaceOf_hull_image (hi.linearIndependent_basis b) rfl {j}
-  simpa only [Set.image_singleton, Fin.range_fin_two] using h
-
 /-- Star subdividing a regular fan along a cone spanned by an integral basis pair `(b 0, b 1)`
 produces the cones spanned by `(b 0, b 0 + b 1)` and `(b 0 + b 1, b 1)`, together with the
 new ray through `b 0 + b 1`. -/
-theorem Fan.hull_basis_pair_mem_starSubdivisionAlong_cones
+theorem Fan.hull_pair_add_mem_starSubdivisionAlong_cones
     {Φ : Fan i} (hΦ : Φ.IsRegular) {τ : PointedCone ℝ V} (hτ : τ ∈ Φ.cones)
     (b : Module.Basis (Fin 2) ℤ N) (hτ_eq : τ = PointedCone.hull ℝ {i (b 0), i (b 1)}) :
     PointedCone.hull ℝ {i (b 0), i (b 0 + b 1)} ∈ (Φ.starSubdivisionAlong hΦ hτ).cones ∧
@@ -144,7 +110,7 @@ theorem Fan.hull_basis_pair_mem_starSubdivisionAlong_cones
   have hray : PointedCone.hull ℝ {i (b 0 + b 1)} ∈ (Φ.starSubdivisionAlong hΦ hτ).cones := by
     have _ := Φ.lattice.finiteDimensional
     have hτ0 : τ ≠ ⊥ := fun h ↦ (by decide : (2 : ℕ) ≠ 0)
-      ((hτ_eq ▸ finrank_span_hull_basis_eq_two Φ.lattice b).symm.trans
+      ((hτ_eq ▸ IsIntegralLattice.finrank_span_hull_basis_eq_two Φ.lattice b).symm.trans
         (PointedCone.finrank_span_coe_eq_zero_iff.2 h))
     have hcoe := Φ.coe_toCone_starSubdivisionAlongRay hΦ hτ hτ0
     rw [hsum] at hcoe
@@ -238,7 +204,7 @@ private theorem basis_transvection_apply_mem_hull (hi : IsIntegralLattice i)
     simp [b', Module.Basis.map_repr, LinearEquiv.transvection.symm_eq,
       LinearMap.transvection.apply, Module.Basis.coord_apply, sub_eq_add_neg]
   refine ⟨b', by rw [hb'.1, hb'.2], ?_, ?_⟩
-  · rw [mem_hull_basis_pair_iff hi, hr'.1, hr'.2]
+  · rw [IsIntegralLattice.mem_hull_basis_pair_iff hi, hr'.1, hr'.2]
     omega
   · rw [hr'.1, hr'.2]
     omega
@@ -254,7 +220,7 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro Φ hΦ b τ hτ hτ_eq hmem hn
-    obtain ⟨hw0, hw1⟩ := (mem_hull_basis_pair_iff Φ.lattice b w).1 (hτ_eq ▸ hmem)
+    obtain ⟨hw0, hw1⟩ := (IsIntegralLattice.mem_hull_basis_pair_iff Φ.lattice b w).1 (hτ_eq ▸ hmem)
     have hcop := (b.isPrimitive_iff_coprime_toNat_repr hw0 hw1).1 hw
     set c₀ := (b.repr w 0).toNat; set c₁ := (b.repr w 1).toNat
     have hsum_w : c₀ • b 0 + c₁ • b 1 = w := by
@@ -263,15 +229,15 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
     by_cases hc0 : c₀ = 0
     · rw [hc0, Nat.coprime_zero_left] at hcop
       exact ⟨Φ, .refl, (by simpa [hc0, hcop] using hsum_w.symm : w = b 1) ▸
-        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ isFaceOf_hull_basis_singleton Φ.lattice b 1)⟩
+        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_basis_singleton Φ.lattice b 1)⟩
     by_cases hc1 : c₁ = 0
     · rw [hc1, Nat.coprime_zero_right] at hcop
       exact ⟨Φ, .refl, (by simpa [hc1, hcop] using hsum_w.symm : w = b 0) ▸
-        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ isFaceOf_hull_basis_singleton Φ.lattice b 0)⟩
-    obtain ⟨h0c, h1c, hrayc⟩ := Φ.hull_basis_pair_mem_starSubdivisionAlong_cones hΦ hτ b hτ_eq
+        Φ.mem_of_isFaceOf hτ (hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_basis_singleton Φ.lattice b 0)⟩
+    obtain ⟨h0c, h1c, hrayc⟩ := Φ.hull_pair_add_mem_starSubdivisionAlong_cones hΦ hτ b hτ_eq
     have hstep : Fan.IsTwoDimStarSubdivisionStep (Φ.starSubdivisionAlong hΦ hτ) Φ :=
       Fan.isTwoDimStarSubdivisionStep_starSubdivisionAlong hΦ hτ
-        (hτ_eq ▸ finrank_span_hull_basis_eq_two Φ.lattice b)
+        (hτ_eq ▸ IsIntegralLattice.finrank_span_hull_basis_eq_two Φ.lattice b)
     have hdesc (b₀ : Module.Basis (Fin 2) ℤ N)
         (h₁ : PointedCone.hull ℝ {i (b₀ 0 + b₀ 1), i (b₀ 1)} ∈
           (Φ.starSubdivisionAlong hΦ hτ).cones)
@@ -367,7 +333,7 @@ private theorem pos_add_mem_of_basis_pair (hi : IsIntegralLattice i)
       (i ((m + 1 : ℕ) • c 0 + c 1) + i ((n + 1 : ℕ) • c 0 + c 1)) j := by
   let B := hi.isBaseChange.basis b
   have hτ_range : τ = PointedCone.hull ℝ (Set.range B) :=
-    hτ_eq.trans (hull_basis_pair_eq_hull_range hi b)
+    hτ_eq.trans (IsIntegralLattice.hull_basis_pair_eq_hull_range hi b)
   have hm_nn : 0 ≤ B.repr (i ((m + 1 : ℕ) • c 0 + c 1)) j :=
     (B.mem_pointedCone_hull_range_iff _).1 (hτ_range ▸ hvm) j
   have hn_nn : 0 ≤ B.repr (i ((n + 1 : ℕ) • c 0 + c 1)) j :=
@@ -483,7 +449,7 @@ private theorem cone_le_of_pos_mem_of_ray_subset {Φ₃ : Fan i} {σ : PointedCo
   let B := Φ₃.lattice.isBaseChange.basis b
   intro y hyσ
   by_contra hnot
-  rw [hull_basis_pair_eq_hull_range Φ₃.lattice b, B.mem_pointedCone_hull_range_iff,
+  rw [IsIntegralLattice.hull_basis_pair_eq_hull_range Φ₃.lattice b, B.mem_pointedCone_hull_range_iff,
     Fin.forall_fin_two] at hnot
   have hy_lt : B.repr y 0 < 0 ∨ B.repr y 1 < 0 := (not_and_or.1 hnot).imp lt_of_not_ge lt_of_not_ge
   rcases le_total (B.repr x 1 * B.repr y 0) (B.repr x 0 * B.repr y 1) with hcmp | hcmp
@@ -518,7 +484,7 @@ theorem Fan.isSubdivision_of_support_eq_of_ray_subset (hrank : Module.finrank �
       have hd : Module.finrank ℝ (Submodule.span ℝ (PointedCone.hull ℝ {i (b j)} : Set V)) = 1 :=
         PointedCone.finrank_span_coe_hull_singleton fun hz ↦
           b.ne_zero j (Ψ.lattice.injective (hz.trans i.map_zero.symm))
-      have hface_j := hτ_eq ▸ isFaceOf_hull_basis_singleton Ψ.lattice b j
+      have hface_j := hτ_eq ▸ IsIntegralLattice.isFaceOf_hull_basis_singleton Ψ.lattice b j
       exact hrays ⟨⟨_, Ψ.mem_of_isFaceOf hτ hface_j⟩, hd⟩
     exact ⟨τ, hτ, hτ_eq ▸ cone_le_of_pos_mem_of_ray_subset hσ b hrays_b hxσ hx0 hx1⟩
 
