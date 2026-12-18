@@ -78,6 +78,13 @@ noncomputable def eval (f : RationalMapPresentation σ τ K) (x : σ → K) : τ
 @[simp] theorem eval_apply (f : RationalMapPresentation σ τ K) (x : σ → K) (t : τ) :
     f.eval x t = MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom := (rfl)
 
+/-- Totalized evaluation is zero off the domain of the presentation. -/
+theorem eval_eq_zero_of_notMem_dom (f : RationalMapPresentation σ τ K) {x : σ → K}
+    (hx : x ∉ f.dom) : f.eval x = 0 := by
+  rw [mem_dom_iff, not_ne_iff] at hx
+  ext t
+  simp [hx]
+
 end Field
 
 /-- The identity rational map presentation. -/
@@ -152,6 +159,12 @@ theorem comp_num {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     funext fun t ↦ (f.eval_apply x t).symm
   rw [eval_aeval_homogenizeEquiv _ _ _ hx, mul_ne_zero_iff,
     and_iff_right (pow_ne_zero _ hx), hfun]
+
+/-- A composite is defined on the part of the inner domain mapping to the outer domain. -/
+theorem dom_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
+    (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) :
+    (g.comp f).dom = f.dom ∩ f.eval ⁻¹' g.dom :=
+  Set.ext (mem_dom_comp_iff g f)
 
 /-- On the domain of `g.comp f`, evaluating the composite equals `g.eval (f.eval x)`. -/
 theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
