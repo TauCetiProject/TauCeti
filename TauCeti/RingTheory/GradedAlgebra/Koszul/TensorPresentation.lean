@@ -74,16 +74,24 @@ theorem degreeOneTensorEval_eq_lift :
     G.degreeOneTensorEval (G.degreeOneTensorGenerator v) = v.val :=
   RelativeTensorAlgebra.lift_ι_apply _ _ _ _ _
 
+/-- Tensor evaluation has image the subalgebra generated in degrees zero and one. -/
+theorem range_degreeOneTensorEval :
+    G.degreeOneTensorEval.range = Algebra.adjoin k ((G.piece 0 : Set A) ∪ G.piece 1) := by
+  have hb : G.degreeOneTensorEval ∘ G.degreeOneTensorBase = Subtype.val :=
+    funext G.degreeOneTensorEval_base
+  have hv : G.degreeOneTensorEval ∘ G.degreeOneTensorGenerator = Subtype.val :=
+    funext G.degreeOneTensorEval_generator
+  rw [← Algebra.map_top G.degreeOneTensorEval,
+    ← RelativeTensorAlgebra.adjoin_range_base_union_range_ι k (G.piece 0) (G.piece 1),
+    AlgHom.map_adjoin]
+  simp only [Set.image_union, ← Set.range_comp, hb, hv]
+  rw [Subtype.range_val, Subtype.range_val]
+
 /-- Evaluation is surjective when degrees zero and one generate the algebra. -/
 theorem degreeOneTensorEval_surjective_of_adjoin_eq_top
     (h : Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A)) = ⊤) :
     Function.Surjective G.degreeOneTensorEval := by
-  apply (AlgHom.range_eq_top _).mp
-  apply top_unique
-  rw [← h, Algebra.adjoin_le_iff]
-  rintro x (hx | hx)
-  · exact ⟨G.degreeOneTensorBase ⟨x, hx⟩, G.degreeOneTensorEval_base _⟩
-  · exact ⟨G.degreeOneTensorGenerator ⟨x, hx⟩, G.degreeOneTensorEval_generator _⟩
+  rw [← AlgHom.range_eq_top, G.range_degreeOneTensorEval, h]
 
 end RelativeTensor
 

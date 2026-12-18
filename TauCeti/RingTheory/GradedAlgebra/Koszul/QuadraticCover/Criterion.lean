@@ -26,18 +26,6 @@ attribute [local instance] pieceLeftModule pieceRightModule pieceLeftTower piece
 variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 
-private theorem range_degreeOneTensorEval :
-    G.degreeOneTensorEval.range = Algebra.adjoin k ((G.piece 0 : Set A) ∪ G.piece 1) := by
-  have hb : G.degreeOneTensorEval ∘ G.degreeOneTensorBase = Subtype.val :=
-    funext G.degreeOneTensorEval_base
-  have hv : G.degreeOneTensorEval ∘ G.degreeOneTensorGenerator = Subtype.val :=
-    funext G.degreeOneTensorEval_generator
-  rw [← Algebra.map_top G.degreeOneTensorEval,
-    ← RelativeTensorAlgebra.adjoin_range_base_union_range_ι k (G.piece 0) (G.piece 1),
-    AlgHom.map_adjoin]
-  simp only [Set.image_union, ← Set.range_comp, hb, hv]
-  rw [Subtype.range_val, Subtype.range_val]
-
 /-- The quadratic approximation maps onto the subalgebra generated in degrees zero and one. -/
 theorem range_quadraticCoverEval :
     G.quadraticCoverEval.range = Algebra.adjoin k ((G.piece 0 : Set A) ∪ G.piece 1) := by

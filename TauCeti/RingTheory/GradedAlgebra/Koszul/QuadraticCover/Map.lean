@@ -41,6 +41,9 @@ theorem quadraticCover_hom_ext {B : Type*} [Semiring B] [Algebra k B]
     (hb : ∀ s, g (G.quadraticCoverBase s) = g' (G.quadraticCoverBase s))
     (hv : ∀ v, g (G.quadraticCoverGenerator v) = g' (G.quadraticCoverGenerator v)) :
     g = g' := by
+  -- A k-algebra over a ring already has additive inverses. The construction extends
+  -- the given semiring definitionally, so the algebra and grading instances used by
+  -- the two maps are unchanged when applying the ring-valued extensionality lemma.
   let : Ring B := Algebra.semiringToRing k
   have he : g.toAlgHom = g'.toAlgHom := hom_ext G.degreeTwoRelations hb hv
   exact GradedAlgHom.ext (fun x => DFunLike.congr_fun he x)

@@ -100,7 +100,7 @@ theorem quadraticCoverEval_mem {p : ℤ} {x : G.quadraticCover}
     (fun v ↦ by rw [G.quadraticCoverEval_generator]; exact v.prop) hx
 
 /-- A word of length `n` evaluates in degree `n`. -/
-theorem quadraticCoverEval_mem_lengthPiece {n : ℕ} {x : G.quadraticCover}
+theorem quadraticCoverEval_mem_of_mem_lengthPiece {n : ℕ} {x : G.quadraticCover}
     (hx : x ∈ lengthPiece G.degreeTwoRelations n) : G.quadraticCoverEval x ∈ G.piece (n : ℤ) :=
   G.quadraticCoverEval_mem (by rw [G.quadraticCoverLengthGrading_piece_natCast]; exact hx)
 
