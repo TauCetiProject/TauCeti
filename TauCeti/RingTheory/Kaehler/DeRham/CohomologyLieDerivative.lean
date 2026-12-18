@@ -37,12 +37,10 @@ gives the single-chart affine Gauss–Manin action on relative de Rham cohomolog
   each degree of de Rham cohomology.
 * `Derivation.deRhamCohomologyLieDeriv_mul`: `deRhamCohomologyLieDeriv` is a derivation for the
   product on de Rham cohomology.
-* `Derivation.deRhamCohomologyLieDeriv_add`, `Derivation.deRhamCohomologyLieDeriv_commutator`:
-  additivity and Lie bracket compatibility in the derivation.
-* `Derivation.deRhamLieDeriv_units_inv_smul_ι_D`: the Lie derivative of a logarithmic differential
-  `u⁻¹ du` is exact, with primitive `u⁻¹ δ(u)`.
-* `Derivation.deRhamCohomologyLieDeriv_units_inv_smul_ι_D`: every logarithmic class `[u⁻¹ du]` is
-  annihilated in de Rham cohomology.
+* `Derivation.deRhamCohomologyLieDeriv_zero`, `Derivation.deRhamCohomologyLieDeriv_add`,
+  `Derivation.deRhamCohomologyLieDeriv_neg`, `Derivation.deRhamCohomologyLieDeriv_sub`,
+  `Derivation.deRhamCohomologyLieDeriv_sum`, `Derivation.deRhamCohomologyLieDeriv_commutator`:
+  additive and Lie bracket compatibility in the derivation.
 * `Derivation.Compatible.deRhamCohomologyLieDeriv_smul`: for `P : Derivation.couple k R S`,
   `L_P (r • x) = P.val.2 r • x + r • L_P x` on cohomology.
 
@@ -89,6 +87,8 @@ de Rham cohomology `(TauCeti.KaehlerDeRham.isDGAlgebra R S).Cohomology`. -/
 def deRhamCohomologyLieDeriv (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
     (isDGAlgebra R S).Cohomology →+ (isDGAlgebra R S).Cohomology :=
+  -- `Ideal.Quotient I` is definitionally `QuotientAddGroup.Quotient I.toAddSubgroup`,
+  -- so `QuotientAddGroup.lift` descends an additive map on cycles to `Cohomology`.
   QuotientAddGroup.lift (isDGAlgebra R S).boundaries.asIdeal.toAddSubgroup
     ((Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal).toAddMonoidHom.comp
       (δ.deRhamLieDerivCycle hδ))
@@ -108,7 +108,8 @@ theorem deRhamCohomologyLieDeriv_mk (δ : Derivation k S S)
     (ω : (isDGAlgebra R S).cycles) :
     δ.deRhamCohomologyLieDeriv hδ (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal ω) =
       Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal (δ.deRhamLieDerivCycle hδ ω) :=
-  (rfl)
+  -- `Ideal.Quotient.mk I ω` is definitionally `QuotientAddGroup.mk ω`.
+  QuotientAddGroup.lift_mk (N := (isDGAlgebra R S).boundaries.asIdeal.toAddSubgroup) _ ω
 
 /-- `deRhamCohomologyLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
 theorem deRhamCohomologyLieDeriv_congr {δ₁ δ₂ : Derivation k S S}
@@ -129,6 +130,7 @@ theorem deRhamCohomologyLieDeriv_mem_cohomologyGrading (δ : Derivation k S S)
       (deRhamCohomologyLieDeriv_mk δ hδ ω).symm⟩
 
 /-- `deRhamCohomologyLieDeriv` is a derivation for the product on de Rham cohomology. -/
+@[simp]
 theorem deRhamCohomologyLieDeriv_mul (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
     (x y : (isDGAlgebra R S).Cohomology) :
@@ -136,9 +138,19 @@ theorem deRhamCohomologyLieDeriv_mul (δ : Derivation k S S)
       δ.deRhamCohomologyLieDeriv hδ x * y + x * δ.deRhamCohomologyLieDeriv hδ y := by
   obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨η, rfl⟩ := Ideal.Quotient.mk_surjective y
-  rw [← map_mul, deRhamCohomologyLieDeriv_mk, deRhamCohomologyLieDeriv_mk,
-    deRhamCohomologyLieDeriv_mk, ← map_mul, ← map_mul, ← map_add]
+  simp only [← map_mul, deRhamCohomologyLieDeriv_mk, ← map_add]
   exact congrArg (Ideal.Quotient.mk _) (Subtype.ext (δ.deRhamLieDeriv_mul hδ ω.val η.val))
+
+/-- `deRhamCohomologyLieDeriv` maps the zero derivation to zero. -/
+@[simp]
+theorem deRhamCohomologyLieDeriv_zero
+    (h₀ : ∀ r : R, KaehlerDifferential.D R S ((0 : Derivation k S S) (algebraMap R S r)) = 0) :
+    (0 : Derivation k S S).deRhamCohomologyLieDeriv h₀ = 0 := by
+  ext x
+  obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp only [AddMonoidHom.zero_apply, deRhamCohomologyLieDeriv_mk, ← map_zero (Ideal.Quotient.mk _)]
+  exact congrArg (Ideal.Quotient.mk _)
+    (Subtype.ext (by simp [deRhamLieDeriv_zero h₀]))
 
 /-- `deRhamCohomologyLieDeriv` is additive in the derivation. -/
 theorem deRhamCohomologyLieDeriv_add {δ₁ δ₂ : Derivation k S S}
@@ -151,6 +163,48 @@ theorem deRhamCohomologyLieDeriv_add {δ₁ δ₂ : Derivation k S S}
   simp only [AddMonoidHom.add_apply, deRhamCohomologyLieDeriv_mk, ← map_add]
   exact congrArg (Ideal.Quotient.mk _)
     (Subtype.ext (LinearMap.congr_fun (deRhamLieDeriv_add h₁ h₂) ω.val))
+
+/-- `deRhamCohomologyLieDeriv` respects negation of the derivation. -/
+theorem deRhamCohomologyLieDeriv_neg {δ : Derivation k S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    (-δ).deRhamCohomologyLieDeriv (D_neg_algebraMap_eq_zero hδ) =
+      -δ.deRhamCohomologyLieDeriv hδ := by
+  ext x
+  obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp only [AddMonoidHom.neg_apply, deRhamCohomologyLieDeriv_mk, ← map_neg (Ideal.Quotient.mk _)]
+  exact congrArg (Ideal.Quotient.mk _)
+    (Subtype.ext (LinearMap.congr_fun (deRhamLieDeriv_neg hδ) ω.val))
+
+/-- `deRhamCohomologyLieDeriv` respects subtraction of derivations. -/
+theorem deRhamCohomologyLieDeriv_sub {δ₁ δ₂ : Derivation k S S}
+    (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
+    (h₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0) :
+    (δ₁ - δ₂).deRhamCohomologyLieDeriv (D_sub_algebraMap_eq_zero h₁ h₂) =
+      δ₁.deRhamCohomologyLieDeriv h₁ - δ₂.deRhamCohomologyLieDeriv h₂ := by
+  rw [deRhamCohomologyLieDeriv_congr _ (D_add_algebraMap_eq_zero h₁ (D_neg_algebraMap_eq_zero h₂))
+    (sub_eq_add_neg δ₁ δ₂), deRhamCohomologyLieDeriv_add h₁ (D_neg_algebraMap_eq_zero h₂),
+    deRhamCohomologyLieDeriv_neg h₂, ← sub_eq_add_neg]
+
+/-- `deRhamCohomologyLieDeriv` respects finite sums of derivations. -/
+theorem deRhamCohomologyLieDeriv_sum {ι : Type*} (t : Finset ι) (δ : ι → Derivation k S S)
+    (hδ : ∀ i ∈ t, ∀ r : R, KaehlerDifferential.D R S (δ i (algebraMap R S r)) = 0) :
+    (∑ i ∈ t, δ i).deRhamCohomologyLieDeriv (D_sum_algebraMap_eq_zero t δ hδ) =
+      ∑ i ∈ t.attach, (δ i.val).deRhamCohomologyLieDeriv (hδ i.val i.property) := by
+  classical
+  induction t using Finset.induction with
+  | empty =>
+    rw [deRhamCohomologyLieDeriv_congr _ (fun r ↦ by simp) Finset.sum_empty,
+      deRhamCohomologyLieDeriv_zero, Finset.attach_empty, Finset.sum_empty]
+  | insert a s ha ih =>
+    have hδa := hδ a (Finset.mem_insert_self a s)
+    have hδs : ∀ i ∈ s, ∀ r : R, KaehlerDifferential.D R S (δ i (algebraMap R S r)) = 0 :=
+      fun i hi ↦ hδ i (Finset.mem_insert_of_mem hi)
+    rw [deRhamCohomologyLieDeriv_congr _
+      (D_add_algebraMap_eq_zero hδa (D_sum_algebraMap_eq_zero s δ hδs)) (Finset.sum_insert ha),
+      deRhamCohomologyLieDeriv_add hδa (D_sum_algebraMap_eq_zero s δ hδs), ih hδs,
+      Finset.attach_insert, Finset.sum_insert (by simp [ha]), Finset.sum_image]
+    rintro ⟨x, _⟩ _ ⟨y, _⟩ _ h
+    exact Subtype.ext (by simpa using h)
 
 /-- The Lie bracket of derivations maps to the commutator of their actions on de Rham
 cohomology. -/
@@ -166,30 +220,6 @@ theorem deRhamCohomologyLieDeriv_commutator {δ₁ δ₂ : Derivation k S S}
   exact congrArg (Ideal.Quotient.mk _)
     (Subtype.ext (LinearMap.congr_fun (deRhamLieDeriv_commutator h₁ h₂) ω.val))
 
-/-- The Lie derivative of a logarithmic differential `u⁻¹ du` is exact, with primitive
-`u⁻¹ δ(u)`. -/
-theorem deRhamLieDeriv_units_inv_smul_ι_D (δ : Derivation k S S)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (u : Sˣ) :
-    δ.deRhamLieDeriv hδ ((↑u⁻¹ : S) • ExteriorAlgebra.ι S (KaehlerDifferential.D R S u)) =
-      extDeriv R S (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) ((↑u⁻¹ : S) * δ u)) := by
-  rw [deRhamLieDeriv_smul, deRhamLieDeriv_ι, kaehlerLieDeriv_D, extDeriv_algebraMap,
-    Derivation.leibniz, map_add, LinearMap.map_smul, LinearMap.map_smul,
-    δ.leibniz_of_mul_eq_one u.inv_mul,
-    (KaehlerDifferential.D R S).leibniz_of_mul_eq_one u.inv_mul]
-  simp only [map_neg, LinearMap.map_smul, neg_smul, smul_neg, smul_eq_mul, smul_smul,
-    neg_mul, mul_comm, add_comm]
-
-/-- Every logarithmic de Rham cohomology class `[u⁻¹ du]` is annihilated by
-`deRhamCohomologyLieDeriv`. -/
-theorem deRhamCohomologyLieDeriv_units_inv_smul_ι_D (δ : Derivation k S S)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (u : Sˣ) :
-    δ.deRhamCohomologyLieDeriv hδ
-      (Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal
-        ⟨_, (isDGAlgebra R S).mem_cycles.mpr (extDeriv_units_inv_smul_ι_D u)⟩) = 0 := by
-  rw [deRhamCohomologyLieDeriv_mk, (isDGAlgebra R S).quotientMk_eq_zero_iff,
-    (isDGAlgebra R S).mem_boundaries]
-  exact ⟨_, (deRhamLieDeriv_units_inv_smul_ι_D δ hδ u).symm⟩
-
 section Compatible
 
 variable [Algebra k R] [IsScalarTower k R S]
@@ -203,14 +233,15 @@ theorem Compatible.deRhamCohomologyLieDeriv_smul (P : Derivation.couple k R S) (
       P.val.2 r • x +
         r • P.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) x := by
   obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul, Ideal.Quotient.mkₐ_eq_mk,
-    deRhamCohomologyLieDeriv_mk, deRhamCohomologyLieDeriv_mk,
-    ← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul, ← _root_.map_smul, ← map_add]
-  apply congrArg (Ideal.Quotient.mkₐ R _)
-  apply Subtype.ext
+  have hmk : ∀ a : R, ∀ z : (isDGAlgebra R S).cycles,
+      a • Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z =
+        Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal (a • z) := fun a z ↦ by
+    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul]
+  simp only [hmk, deRhamCohomologyLieDeriv_mk, ← map_add]
+  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
-  simp only [coe_deRhamLieDerivCycle, Subalgebra.coe_smul, Subalgebra.coe_add]
-  rw [← algebraMap_smul S r, deRhamLieDeriv_smul, hP, algebraMap_smul, algebraMap_smul]
+  simpa [hP, algebraMap_smul S] using
+    P.val.1.deRhamLieDeriv_smul (Compatible.D_apply_algebraMap_eq_zero P) (algebraMap R S r) ω.val
 
 end Compatible
 
