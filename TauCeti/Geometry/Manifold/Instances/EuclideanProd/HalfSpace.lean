@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Basic
+public import TauCeti.Geometry.Manifold.Boundary.Corner
 public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 import TauCeti.Geometry.Manifold.Boundary.Invariance
@@ -23,9 +23,10 @@ charts `M × N` on `H^(p+q+1)` when `M` is modelled on `H^(p+1)` and `N` on `ℝ
 `∂M × N`.
 
 The change of model is a diffeomorphism of model spaces
-`TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph p q r : ℝᵖ × H^(q+1) ≃ H^(p+q+1)`, a linear
-rearrangement of the coordinates which keeps the normal coordinate of the half-space factor in
-coordinate zero (`TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph_apply_zero`). The charts of
+`TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph p q r : ℝᵖ × H^(q+1) ≃ H^(p+q+1)`, the
+smooth version of the linear rearrangement of coordinates
+`TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`, which keeps the normal coordinate of
+the half-space factor in coordinate zero. The charts of
 `M × N` on `H^(p+q+1)` are the product charts followed by this diffeomorphism, a change of model
 in the sense of `Homeomorph.chartedSpaceComp`. Since the identity of `M × N` is a diffeomorphism
 between the two atlases, both have the same interior points, so the boundary on `H^(p+q+1)` is
@@ -45,6 +46,8 @@ the boundary of the product, `M × ∂N` by `ModelWithCorners.boundary_of_bounda
 
 * `TauCeti.isManifold_prodHalfSpaceChartedSpace`: `M × N` is a `C^r` manifold modelled on
   `𝓡∂ (p + q + 1)` when `M` and `N` are `C^r` manifolds.
+* `TauCeti.prodHalfSpaceChartedSpace_chartAt`: its chart at `x` is the product chart at `x`
+  followed by `TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`.
 * `TauCeti.boundary_prodHalfSpaceChartedSpace`: its boundary is `M × ∂N`.
 * `TauCeti.isManifold_halfSpaceProdChartedSpace` and `TauCeti.boundary_halfSpaceProdChartedSpace`:
   the same for a half-space factor on the left, with boundary `∂M × N`.
@@ -57,13 +60,74 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
+/-- A diffeomorphism out of the product manifold `H × H'`, read out of the model `ModelProd H H'`
+charted over itself, the chart structure of charts of manifolds modelled on `I.prod J`, at any
+regularity `r ≤ n`. The two charted spaces are equal (`chartedSpaceSelf_prod`) but not
+definitionally so. -/
+private def _root_.Diffeomorph.toModelProd {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F E' : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H H' X : Type*}
+    [TopologicalSpace H] [TopologicalSpace H'] [TopologicalSpace X]
+    {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F H'} {I' : ModelWithCorners 𝕜 E' X}
+    {n r : ℕ∞ω} (Φ : (H × H') ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
+    ModelProd H H' ≃ₘ^r⟮I.prod J, I'⟯ X where
+  toEquiv := Φ.toEquiv
+  contMDiff_toFun := by
+    -- Generalize the map, whose type then no longer mentions the product charted space, so
+    -- that the charted space can be rewritten.
+    obtain ⟨f, hf⟩ : ∃ f, f = ⇑Φ := ⟨_, rfl⟩
+    have h := Φ.contMDiff.of_le hr
+    rw [← hf, chartedSpaceSelf_prod] at h
+    subst hf
+    exact h
+  contMDiff_invFun := by
+    -- As for the forward map: generalize so that the charted space can be rewritten.
+    obtain ⟨f, hf⟩ : ∃ f, f = ⇑Φ.symm := ⟨_, rfl⟩
+    have h := Φ.symm.contMDiff.of_le hr
+    rw [← hf, chartedSpaceSelf_prod] at h
+    subst hf
+    exact h
+
+/-- **Interior points do not depend on the model.** Changing the model of `M` along a
+homeomorphism `Φ : H ≃ₜ H'` of models on spaces of the same finite dimension keeps the boundary:
+the identity of `M` compares the two charted spaces, and interior points are invariant under
+partial homeomorphisms. -/
+private theorem boundary_chartedSpaceComp {E E' H H' : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [FiniteDimensional ℝ E'] [TopologicalSpace H] [TopologicalSpace H']
+    (I : ModelWithCorners ℝ E H) (I' : ModelWithCorners ℝ E' H')
+    (hEE' : Module.finrank ℝ E' = Module.finrank ℝ E) (Φ : H ≃ₜ H') (M : Type*)
+    [TopologicalSpace M] [ChartedSpace H M] :
+    letI := Φ.chartedSpaceComp M
+    I'.boundary M = I.boundary M := by
+  let := Φ.chartedSpaceComp M
+  rw [← ModelWithCorners.compl_interior, ← ModelWithCorners.compl_interior]
+  congr 1
+  ext x
+  exact (Homeomorph.refl M).toOpenPartialHomeomorph.isInteriorPoint_iff I' I hEE' (mem_univ x)
+
 /-- `TauCeti.finAddEquivProdSymmDiffeomorph`, read on the product manifold `ℝᵖ × ℝ^q` instead of
 the model `ModelProd ℝᵖ ℝ^q` charted over itself. -/
 private noncomputable def euclideanSpaceProdDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
     (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)) ≃ₘ^r⟮(𝓡 p).prod (𝓡 q), 𝓡 (p + q)⟯
-      EuclideanSpace ℝ (Fin (p + q)) :=
-  chartedSpaceSelf_prod (H := EuclideanSpace ℝ (Fin p)) (H' := EuclideanSpace ℝ (Fin q)) ▸
-    finAddEquivProdSymmDiffeomorph (𝕜 := ℝ) r
+      EuclideanSpace ℝ (Fin (p + q))    where
+  toEquiv := (EuclideanSpace.finAddEquivProd (𝕜 := ℝ)).symm.toEquiv
+  contMDiff_toFun := by
+    have h := (finAddEquivProdSymmDiffeomorph (𝕜 := ℝ) (n := p) (m := q) r).contMDiff
+    rw [coe_finAddEquivProdSymmDiffeomorph] at h
+    rw [chartedSpaceSelf_prod]
+    exact h
+  contMDiff_invFun := by
+    have h := (finAddEquivProdSymmDiffeomorph (𝕜 := ℝ) (n := p) (m := q) r).symm.contMDiff
+    rw [coe_finAddEquivProdSymmDiffeomorph_symm] at h
+    rw [chartedSpaceSelf_prod]
+    exact h
+
+/-- `TauCeti.euclideanSpaceProdDiffeomorph` is `EuclideanSpace.finAddEquivProd.symm`. -/
+@[simp]
+private theorem coe_euclideanSpaceProdDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
+    ⇑(euclideanSpaceProdDiffeomorph p q r) = (EuclideanSpace.finAddEquivProd (𝕜 := ℝ)).symm :=
+  (rfl)
 
 /-- The rearrangement `ℝᵖ × H^(q+1) ≃ H^(p+q+1)` as an analytic diffeomorphism from the product
 manifold: the inverse collar of `H^(q+1)`, reassociation, `EuclideanSpace.finAddEquivProd.symm`
@@ -84,34 +148,40 @@ rearrangement `ℝᵖ × H^(q+1) ≃ H^(p+q+1)` as a `C^r` diffeomorphism out of
 `(𝓡 p).prod (𝓡∂ (q + 1))`. -/
 noncomputable def euclideanSpaceProdHalfSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
     ModelProd (EuclideanSpace ℝ (Fin p)) (EuclideanHalfSpace (q + 1))
-      ≃ₘ^r⟮(𝓡 p).prod (𝓡∂ (q + 1)), 𝓡∂ (p + q + 1)⟯ EuclideanHalfSpace (p + q + 1) where
-  toEquiv := (euclideanSpaceProdHalfSpaceDiffeomorph p q).toEquiv
-  contMDiff_toFun := by
-    -- Generalize the map, whose type then no longer mentions the product charted space, so
-    -- that the charted space can be rewritten.
-    obtain ⟨f, hf⟩ : ∃ f, f = ⇑(euclideanSpaceProdHalfSpaceDiffeomorph p q) := ⟨_, rfl⟩
-    have h := (euclideanSpaceProdHalfSpaceDiffeomorph p q).contMDiff.of_le (le_top : r ≤ ⊤)
-    rw [← hf, chartedSpaceSelf_prod] at h
-    subst hf
-    exact h
-  contMDiff_invFun := by
-    -- As for the forward map: generalize so that the charted space can be rewritten.
-    obtain ⟨f, hf⟩ : ∃ f, f = ⇑(euclideanSpaceProdHalfSpaceDiffeomorph p q).symm := ⟨_, rfl⟩
-    have h := (euclideanSpaceProdHalfSpaceDiffeomorph p q).symm.contMDiff.of_le (le_top : r ≤ ⊤)
-    rw [← hf, chartedSpaceSelf_prod] at h
-    subst hf
-    exact h
+      ≃ₘ^r⟮(𝓡 p).prod (𝓡∂ (q + 1)), 𝓡∂ (p + q + 1)⟯ EuclideanHalfSpace (p + q + 1) :=
+  (euclideanSpaceProdHalfSpaceDiffeomorph p q).toModelProd le_top
 
-/-- The normal coordinate of `TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph` is that of the
-half-space factor. -/
+/-- `TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph` is the homeomorphism
+`TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`; in particular it keeps the normal
+coordinate of the half-space factor in coordinate zero
+(`TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero`). -/
 @[simp]
-theorem euclideanSpaceProdHalfSpaceModelDiffeomorph_apply_zero {p q : ℕ} {r : ℕ∞ω}
-    (z : ModelProd (EuclideanSpace ℝ (Fin p)) (EuclideanHalfSpace (q + 1))) :
-    (euclideanSpaceProdHalfSpaceModelDiffeomorph p q r z).val 0 = z.2.val 0 := by
-  -- The model diffeomorphism has the same underlying equivalence as its analytic version.
-  change (euclideanSpaceProdHalfSpaceDiffeomorph p q z).val 0 = _
-  simp [euclideanSpaceProdHalfSpaceDiffeomorph, Diffeomorph.coe_trans,
-    EuclideanHalfSpace.collarDiffeomorph_symm_apply_snd_apply_zero]
+theorem coe_euclideanSpaceProdHalfSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
+    ⇑(euclideanSpaceProdHalfSpaceModelDiffeomorph p q r) =
+      euclideanSpaceProdEuclideanHalfSpaceHomeomorph p q := by
+  funext z
+  -- Compare the boundary coordinates and the normal coordinate.
+  apply (euclideanHalfSpaceHomeomorphProd (p + q)).injective
+  refine Prod.ext ?_ (NNReal.eq ?_)
+  · rw [euclideanHalfSpaceHomeomorphProd_fst, euclideanHalfSpaceHomeomorphProd_fst,
+      euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply]
+    change euclideanHalfSpaceBoundaryProj _ (euclideanSpaceProdHalfSpaceDiffeomorph p q z).val = _
+    ext i
+    simp [euclideanSpaceProdHalfSpaceDiffeomorph, Diffeomorph.coe_trans,
+      euclideanHalfSpaceBoundaryProj_apply, EuclideanHalfSpace.coe_collarDiffeomorph_apply,
+      EuclideanHalfSpace.collarAmbientEquiv_apply_succ]
+  · rw [coe_euclideanHalfSpaceHomeomorphProd_snd, coe_euclideanHalfSpaceHomeomorphProd_snd,
+      euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero]
+    change (euclideanSpaceProdHalfSpaceDiffeomorph p q z).val 0 = _
+    simp [euclideanSpaceProdHalfSpaceDiffeomorph, Diffeomorph.coe_trans,
+      EuclideanHalfSpace.collarDiffeomorph_symm_apply_snd_apply_zero]
+
+/-- The underlying homeomorphism of `TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph` is
+`TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`. -/
+theorem toHomeomorph_euclideanSpaceProdHalfSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
+    (euclideanSpaceProdHalfSpaceModelDiffeomorph p q r).toHomeomorph =
+      euclideanSpaceProdEuclideanHalfSpaceHomeomorph p q :=
+  Homeomorph.ext fun z ↦ congrFun (coe_euclideanSpaceProdHalfSpaceModelDiffeomorph p q r) z
 
 /-- The rearrangement `H^(p+1) × ℝ^q ≃ H^(p+q+1)` as an analytic diffeomorphism from the
 product manifold: the inverse collar of `H^(p+1)`, moving the normal factor `H¹` past `ℝ^q`,
@@ -135,34 +205,40 @@ rearrangement `H^(p+1) × ℝ^q ≃ H^(p+q+1)` as a `C^r` diffeomorphism out of 
 `(𝓡∂ (p + 1)).prod (𝓡 q)`. -/
 noncomputable def halfSpaceProdEuclideanSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
     ModelProd (EuclideanHalfSpace (p + 1)) (EuclideanSpace ℝ (Fin q))
-      ≃ₘ^r⟮(𝓡∂ (p + 1)).prod (𝓡 q), 𝓡∂ (p + q + 1)⟯ EuclideanHalfSpace (p + q + 1) where
-  toEquiv := (halfSpaceProdEuclideanSpaceDiffeomorph p q).toEquiv
-  contMDiff_toFun := by
-    -- As in `TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph`: generalize so that the
-    -- charted space can be rewritten.
-    obtain ⟨f, hf⟩ : ∃ f, f = ⇑(halfSpaceProdEuclideanSpaceDiffeomorph p q) := ⟨_, rfl⟩
-    have h := (halfSpaceProdEuclideanSpaceDiffeomorph p q).contMDiff.of_le (le_top : r ≤ ⊤)
-    rw [← hf, chartedSpaceSelf_prod] at h
-    subst hf
-    exact h
-  contMDiff_invFun := by
-    -- As for the forward map: generalize so that the charted space can be rewritten.
-    obtain ⟨f, hf⟩ : ∃ f, f = ⇑(halfSpaceProdEuclideanSpaceDiffeomorph p q).symm := ⟨_, rfl⟩
-    have h := (halfSpaceProdEuclideanSpaceDiffeomorph p q).symm.contMDiff.of_le (le_top : r ≤ ⊤)
-    rw [← hf, chartedSpaceSelf_prod] at h
-    subst hf
-    exact h
+      ≃ₘ^r⟮(𝓡∂ (p + 1)).prod (𝓡 q), 𝓡∂ (p + q + 1)⟯ EuclideanHalfSpace (p + q + 1) :=
+  (halfSpaceProdEuclideanSpaceDiffeomorph p q).toModelProd le_top
 
-/-- The normal coordinate of `TauCeti.halfSpaceProdEuclideanSpaceModelDiffeomorph` is that of the
-half-space factor. -/
+/-- `TauCeti.halfSpaceProdEuclideanSpaceModelDiffeomorph` is the homeomorphism
+`TauCeti.euclideanHalfSpaceProdEuclideanSpaceHomeomorph`; in particular it keeps the normal
+coordinate of the half-space factor in coordinate zero
+(`TauCeti.euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero`). -/
 @[simp]
-theorem halfSpaceProdEuclideanSpaceModelDiffeomorph_apply_zero {p q : ℕ} {r : ℕ∞ω}
-    (z : ModelProd (EuclideanHalfSpace (p + 1)) (EuclideanSpace ℝ (Fin q))) :
-    (halfSpaceProdEuclideanSpaceModelDiffeomorph p q r z).val 0 = z.1.val 0 := by
-  -- The model diffeomorphism has the same underlying equivalence as its analytic version.
-  change (halfSpaceProdEuclideanSpaceDiffeomorph p q z).val 0 = _
-  simp [halfSpaceProdEuclideanSpaceDiffeomorph, Diffeomorph.coe_trans,
-    EuclideanHalfSpace.collarDiffeomorph_symm_apply_snd_apply_zero]
+theorem coe_halfSpaceProdEuclideanSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
+    ⇑(halfSpaceProdEuclideanSpaceModelDiffeomorph p q r) =
+      euclideanHalfSpaceProdEuclideanSpaceHomeomorph p q := by
+  funext z
+  -- Compare the boundary coordinates and the normal coordinate.
+  apply (euclideanHalfSpaceHomeomorphProd (p + q)).injective
+  refine Prod.ext ?_ (NNReal.eq ?_)
+  · rw [euclideanHalfSpaceHomeomorphProd_fst, euclideanHalfSpaceHomeomorphProd_fst,
+      euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply]
+    change euclideanHalfSpaceBoundaryProj _ (halfSpaceProdEuclideanSpaceDiffeomorph p q z).val = _
+    ext i
+    simp [halfSpaceProdEuclideanSpaceDiffeomorph, Diffeomorph.coe_trans,
+      euclideanHalfSpaceBoundaryProj_apply, EuclideanHalfSpace.coe_collarDiffeomorph_apply,
+      EuclideanHalfSpace.collarAmbientEquiv_apply_succ]
+  · rw [coe_euclideanHalfSpaceHomeomorphProd_snd, coe_euclideanHalfSpaceHomeomorphProd_snd,
+      euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero]
+    change (halfSpaceProdEuclideanSpaceDiffeomorph p q z).val 0 = _
+    simp [halfSpaceProdEuclideanSpaceDiffeomorph, Diffeomorph.coe_trans,
+      EuclideanHalfSpace.collarDiffeomorph_symm_apply_snd_apply_zero]
+
+/-- The underlying homeomorphism of `TauCeti.halfSpaceProdEuclideanSpaceModelDiffeomorph` is
+`TauCeti.euclideanHalfSpaceProdEuclideanSpaceHomeomorph`. -/
+theorem toHomeomorph_halfSpaceProdEuclideanSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
+    (halfSpaceProdEuclideanSpaceModelDiffeomorph p q r).toHomeomorph =
+      euclideanHalfSpaceProdEuclideanSpaceHomeomorph p q :=
+  Homeomorph.ext fun z ↦ congrFun (coe_halfSpaceProdEuclideanSpaceModelDiffeomorph p q r) z
 
 section EuclideanSpaceProd
 
@@ -184,6 +260,16 @@ theorem prodHalfSpaceChartedSpace_eq_chartedSpaceComp (r : ℕ∞ω) :
     prodHalfSpaceChartedSpace (p := p) (q := q) (M := M) (N := N) =
       (euclideanSpaceProdHalfSpaceModelDiffeomorph p q r).toHomeomorph.chartedSpaceComp (M × N) :=
   (rfl)
+
+/-- The chart of `TauCeti.prodHalfSpaceChartedSpace` at `x` is the product of the charts of the
+factors at `x.1` and `x.2`, followed by `TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`. -/
+@[simp, mfld_simps]
+theorem prodHalfSpaceChartedSpace_chartAt (x : M × N) :
+    @chartAt _ _ _ _ (prodHalfSpaceChartedSpace (p := p) (q := q)) x =
+      ((chartAt (EuclideanSpace ℝ (Fin p)) x.1).prod (chartAt (EuclideanHalfSpace (q + 1)) x.2)) ≫ₕ
+        (euclideanSpaceProdEuclideanHalfSpaceHomeomorph p q).toOpenPartialHomeomorph := by
+  rw [prodHalfSpaceChartedSpace, Homeomorph.chartAt_chartedSpaceComp, prodChartedSpace_chartAt,
+    toHomeomorph_euclideanSpaceProdHalfSpaceModelDiffeomorph]
 
 /-- When `M` and `N` are `C^r` manifolds modelled on `ℝᵖ` and `H^(q+1)`,
 `TauCeti.prodHalfSpaceChartedSpace` makes `M × N` a `C^r` manifold modelled on `H^(p+q+1)`. -/
@@ -218,16 +304,9 @@ theorem coe_prodHalfSpaceDiffeomorph_symm (r : ℕ∞ω) :
 /-- For `TauCeti.prodHalfSpaceChartedSpace`, the boundary of `M × N` is `M × ∂N`. -/
 theorem boundary_prodHalfSpaceChartedSpace :
     letI := prodHalfSpaceChartedSpace (p := p) (q := q) (M := M) (N := N)
-    (𝓡∂ (p + q + 1)).boundary (M × N) = univ ×ˢ (𝓡∂ (q + 1)).boundary N := by
-  let := prodHalfSpaceChartedSpace (p := p) (q := q) (M := M) (N := N)
-  refine Eq.trans ?_ (ModelWithCorners.boundary_of_boundaryless_left (I := 𝓡 p)
-    (J := 𝓡∂ (q + 1)) (M := M) (N := N))
-  rw [← ModelWithCorners.compl_interior, ← ModelWithCorners.compl_interior]
-  congr 1
-  ext x
-  -- The identity of `M × N` compares the two charts; interior points are chart-independent.
-  exact (Homeomorph.refl (M × N)).toOpenPartialHomeomorph.isInteriorPoint_iff (𝓡∂ (p + q + 1))
-    ((𝓡 p).prod (𝓡∂ (q + 1))) (by simp; omega) (mem_univ x)
+    (𝓡∂ (p + q + 1)).boundary (M × N) = univ ×ˢ (𝓡∂ (q + 1)).boundary N :=
+  (boundary_chartedSpaceComp ((𝓡 p).prod (𝓡∂ (q + 1))) (𝓡∂ (p + q + 1)) (by simp; omega) _
+    (M × N)).trans (ModelWithCorners.boundary_of_boundaryless_left (I := 𝓡 p) (J := 𝓡∂ (q + 1)))
 
 end EuclideanSpaceProd
 
@@ -251,6 +330,16 @@ theorem halfSpaceProdChartedSpace_eq_chartedSpaceComp (r : ℕ∞ω) :
     halfSpaceProdChartedSpace (p := p) (q := q) (M := M) (N := N) =
       (halfSpaceProdEuclideanSpaceModelDiffeomorph p q r).toHomeomorph.chartedSpaceComp (M × N) :=
   (rfl)
+
+/-- The chart of `TauCeti.halfSpaceProdChartedSpace` at `x` is the product of the charts of the
+factors at `x.1` and `x.2`, followed by `TauCeti.euclideanHalfSpaceProdEuclideanSpaceHomeomorph`. -/
+@[simp, mfld_simps]
+theorem halfSpaceProdChartedSpace_chartAt (x : M × N) :
+    @chartAt _ _ _ _ (halfSpaceProdChartedSpace (p := p) (q := q)) x =
+      ((chartAt (EuclideanHalfSpace (p + 1)) x.1).prod (chartAt (EuclideanSpace ℝ (Fin q)) x.2)) ≫ₕ
+        (euclideanHalfSpaceProdEuclideanSpaceHomeomorph p q).toOpenPartialHomeomorph := by
+  rw [halfSpaceProdChartedSpace, Homeomorph.chartAt_chartedSpaceComp, prodChartedSpace_chartAt,
+    toHomeomorph_halfSpaceProdEuclideanSpaceModelDiffeomorph]
 
 /-- When `M` and `N` are `C^r` manifolds modelled on `H^(p+1)` and `ℝ^q`,
 `TauCeti.halfSpaceProdChartedSpace` makes `M × N` a `C^r` manifold modelled on `H^(p+q+1)`. -/
@@ -286,16 +375,9 @@ theorem coe_halfSpaceProdDiffeomorph_symm (r : ℕ∞ω) :
 /-- For `TauCeti.halfSpaceProdChartedSpace`, the boundary of `M × N` is `∂M × N`. -/
 theorem boundary_halfSpaceProdChartedSpace :
     letI := halfSpaceProdChartedSpace (p := p) (q := q) (M := M) (N := N)
-    (𝓡∂ (p + q + 1)).boundary (M × N) = (𝓡∂ (p + 1)).boundary M ×ˢ univ := by
-  let := halfSpaceProdChartedSpace (p := p) (q := q) (M := M) (N := N)
-  refine Eq.trans ?_ (ModelWithCorners.boundary_of_boundaryless_right (I := 𝓡∂ (p + 1))
-    (J := 𝓡 q) (M := M) (N := N))
-  rw [← ModelWithCorners.compl_interior, ← ModelWithCorners.compl_interior]
-  congr 1
-  ext x
-  -- The identity of `M × N` compares the two charts; interior points are chart-independent.
-  exact (Homeomorph.refl (M × N)).toOpenPartialHomeomorph.isInteriorPoint_iff (𝓡∂ (p + q + 1))
-    ((𝓡∂ (p + 1)).prod (𝓡 q)) (by simp; omega) (mem_univ x)
+    (𝓡∂ (p + q + 1)).boundary (M × N) = (𝓡∂ (p + 1)).boundary M ×ˢ univ :=
+  (boundary_chartedSpaceComp ((𝓡∂ (p + 1)).prod (𝓡 q)) (𝓡∂ (p + q + 1)) (by simp; omega) _
+    (M × N)).trans (ModelWithCorners.boundary_of_boundaryless_right (I := 𝓡∂ (p + 1)) (J := 𝓡 q))
 
 end ProdEuclideanSpace
 
