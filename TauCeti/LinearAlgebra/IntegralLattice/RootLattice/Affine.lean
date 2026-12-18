@@ -544,10 +544,8 @@ theorem negRadicalQuotientIsometry_mk_single_bourbakiNode (ht : t.Valid)
     (i : Fin t.finiteType.rank) :
     negRadicalQuotientIsometry ht (Submodule.Quotient.mk (Pi.single (t.bourbakiNode i) 1)) =
       Pi.single i 1 := by
-  rw [negRadicalQuotientIsometry_mk]
-  funext j
-  simp [Pi.single_apply, (bourbakiNode_injective ht).eq_iff,
-    (bourbakiNode_ne_affineNode ht i).symm]
+  simpa only [negRadicalQuotientIsometry_mk, radicalQuotientIsometry_mk] using
+    radicalQuotientIsometry_mk_single_bourbakiNode ht i
 
 /-- The radical quotient of the negated affine root lattice is negative definite. -/
 theorem isNegDef_radicalQuotient_neg_rootLattice (ht : t.Valid) :
@@ -589,8 +587,7 @@ theorem negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single {m
       (Submodule.Quotient.mk (Pi.single i.succ 1)) = zeroSumSimpleRoot m i := by
   have hnode : (A m).bourbakiNode i = i.succ := congrFun (bourbakiNode_A m) i
   have hsingle : (Pi.single i 1 : Fin m → ℚ) = typeASimpleRoot m i := by
-    ext j
-    simp [Pi.single_apply]
+    simp only [typeASimpleRoot, Pi.basisFun_apply]
   -- The scaled quotient and the underlying lattice have definitionally equal carriers.
   erw [Isometry.trans_apply, Isometry.smul_apply, ← hnode,
     negRadicalQuotientIsometry_mk_single_bourbakiNode ht i, finiteTypeAIsometryZeroSum_apply,

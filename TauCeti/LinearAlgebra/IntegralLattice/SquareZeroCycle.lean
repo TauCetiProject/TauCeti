@@ -276,6 +276,15 @@ noncomputable def cycleOrthogonal : Submodule ℤ L :=
 def saturationSubmodule : Submodule ℤ L :=
   Submodule.saturation (nonZeroDivisors ℤ) C.spanSubmodule
 
+theorem nullOrthogonal_def :
+    C.nullOrthogonal = L.integralForm.orthogonal (ℤ ∙ C.nullClass) := (rfl)
+
+theorem cycleOrthogonal_def :
+    C.cycleOrthogonal = L.integralForm.orthogonal C.spanSubmodule := (rfl)
+
+theorem saturationSubmodule_def :
+    C.saturationSubmodule = Submodule.saturation (nonZeroDivisors ℤ) C.spanSubmodule := (rfl)
+
 /-- The saturation index `s = #(torsion ℤ (L / M))` of `M` in `L`. -/
 noncomputable def saturationIndex : ℕ :=
   Nat.card (Submodule.torsion ℤ (L ⧸ C.spanSubmodule))
@@ -442,10 +451,7 @@ private theorem span_nullClass_eq_top_one (C : SquareZeroCycle L 1) :
       (congrArg C.spanBasis (Subsingleton.elim 0 _)).trans hsum
     simp [b, hzero]
   rw [← hb, ← b.span_eq]
-  congr 1
-  ext x
-  simp only [Set.mem_singleton_iff, Set.mem_range]
-  exact ⟨fun h ↦ ⟨0, h.symm⟩, fun ⟨i, hi⟩ ↦ by rwa [Subsingleton.elim i 0, eq_comm] at hi⟩
+  rw [Set.range_unique, Subsingleton.elim (default : ZMod 1) 0]
 
 private theorem nullClass_tmul_mem_radical :
     (1 : ℚ) ⊗ₜ[ℤ] ⟨C.nullClass, C.nullClass_mem_spanSubmodule⟩ ∈
