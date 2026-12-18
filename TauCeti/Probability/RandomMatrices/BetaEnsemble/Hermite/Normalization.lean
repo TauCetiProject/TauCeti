@@ -28,9 +28,8 @@ the `β = 1` checks for one and two particles. It does not formalize the general
   identification with the existing partition function, for every particle count.
 * `TauCeti.Probability.hermiteBetaPartition_one_eq_hermiteBetaSelbergConst`: the general-β,
   one-particle identity.
-* `TauCeti.Probability.hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_one` and
-  `TauCeti.Probability.hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_two`: the β = 1
-  checks for one and two particles, at the Hermite scaling `c = β * n / 2`.
+* `TauCeti.Probability.hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_two`: the β = 1
+  two-particle check, at the Hermite scaling `c = β * n / 2`.
 
 ## References
 
@@ -145,11 +144,6 @@ theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst {β : ℝ} (hβ : -2
   rw [hermiteBetaPartition_one, hermiteBetaSelbergConst_one hβ]
   congr 1
   ring
-
-/-- The β = 1 Mehta–Selberg value agrees with the one-particle GOE partition function. -/
-theorem hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_one :
-    hermiteBetaPartition 1 1 = hermiteBetaSelbergConst 1 (1 / 2) 1 := by
-  exact hermiteBetaPartition_one_eq_hermiteBetaSelbergConst (by norm_num : -2 < (1 : ℝ))
 
 /-- The β = 1 Mehta–Selberg value agrees with the two-particle GOE partition function,
 at the Hermite scaling `c = β * n / 2`. -/
