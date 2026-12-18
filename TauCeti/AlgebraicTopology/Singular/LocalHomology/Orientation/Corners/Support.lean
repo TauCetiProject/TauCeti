@@ -58,9 +58,9 @@ in the interior `M°` of `M`, the isomorphism
 preimage of `K`, with coefficients in its orientation local system, to the local homology of `M`
 along `K` with coefficients in the orientation local system of `M`: change the coefficients along
 the inverse of the interior comparison `val^* or_M ≅ or_{M°}`
-(`ModelWithCorners.orientationLocalSystemInteriorIso`), then apply the map induced by the
-inclusion of pairs `(M°, M° ∖ K) ⟶ (M, M ∖ K)`, an isomorphism by excision since the closure of
-`K` lies in the open set `M°` (`ModelWithCorners.orientationLocalSystemSupportIso_hom`). -/
+(`ModelWithCorners.orientationLocalSystemInteriorIso`), then apply the map of twisted local
+homology induced by the inclusion of `M°`, an isomorphism by excision since the closure of `K`
+lies in the open set `M°` (`ModelWithCorners.orientationLocalSystemSupportIso_hom`). -/
 def orientationLocalSystemSupportIso (d : ℕ) {K : Set M} (hK : closure K ⊆ I.interior M)
     (k : ℕ) :
     twistedLocalHomology (X := TopCat.of (I.interior M))
@@ -75,8 +75,8 @@ def orientationLocalSystemSupportIso (d : ℕ) {K : Set M} (hK : closure K ⊆ I
       (I.isOpen_interior_of_finiteDimensional M) hK k
 
 /-- The support isomorphism of the orientation local system is the change of coefficients along
-the inverse of the interior comparison, followed by the map induced by the inclusion of pairs
-`(M°, M° ∖ K) ⟶ (M, M ∖ K)`. -/
+the inverse of the interior comparison, followed by the map of twisted local homology induced by
+the inclusion of the interior. -/
 theorem orientationLocalSystemSupportIso_hom (d : ℕ) {K : Set M}
     (hK : closure K ⊆ I.interior M) (k : ℕ) :
     (I.orientationLocalSystemSupportIso M d hK k).hom =
@@ -84,11 +84,11 @@ theorem orientationLocalSystemSupportIso_hom (d : ℕ) {K : Set M}
           (Subtype.val ⁻¹' K)ᶜ).twistedHomologyCoefficientMap
           ((I.orientationLocalSystemInteriorIso M d).inv ≫
             eqToHom (I.interiorFundamentalGroupoidEquivalence_functor_comp M _)) k ≫
-        TopPair.twistedHomologyMap (TopPair.excisionMap (X := TopCat.of M) (I.interior M) Kᶜ)
-          (I.orientationLocalSystem M d) k := by
+        (I.orientationLocalSystem M d).twistedLocalHomologyMap
+          (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) subset_rfl k := by
   rw [orientationLocalSystemSupportIso, Iso.trans_hom, twistedLocalHomologyExcisionIso_hom]
-  -- The pairs in the interior agree with the source of the excision map only up to unfolding, so
-  -- the coefficient isomorphism is unfolded by a term rather than by `rw`.
+  -- The pairs in the interior agree with the source of the map of twisted local homology only up
+  -- to unfolding, so the coefficient isomorphism is unfolded by a term rather than by `rw`.
   exact congrArg (· ≫ _) (TopPair.twistedHomologyCoefficientIso_hom _ k)
 
 /-- **The support isomorphisms commute with restriction.** For `S ⊆ T` with the closure of `T` in
@@ -107,13 +107,13 @@ theorem twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_ho
         (I.orientationLocalSystemSupportIso M d ((closure_mono h).trans hT) k).hom =
       (I.orientationLocalSystemSupportIso M d hT k).hom ≫
         (I.orientationLocalSystem M d).twistedHomologyComplRestriction h k := by
-  rw [orientationLocalSystemSupportIso_hom, orientationLocalSystemSupportIso_hom]
-  -- Move the restriction past the change of coefficients and then past the excision map. The
-  -- pairs in the interior agree with the source of the excision map only up to unfolding, which
-  -- `rw` cannot see through, so the equalities are composed as terms.
+  rw [orientationLocalSystemSupportIso_hom, orientationLocalSystemSupportIso_hom, Category.assoc,
+    twistedLocalHomologyMap_comp_twistedHomologyComplRestriction]
+  -- Move the restriction past the change of coefficients and into the map of twisted local
+  -- homology. The pairs in the interior agree with the source of that map only up to unfolding,
+  -- which `rw` cannot see through, so the equalities are composed as terms.
   exact (twistedHomologyComplRestriction_naturality_coefficient_assoc
-    (X := TopCat.of (I.interior M)) _ _ k _).trans ((congrArg (_ ≫ ·)
-      (twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction _ _ h k).symm).trans
-        (Category.assoc _ _ _).symm)
+    (X := TopCat.of (I.interior M)) _ _ k _).trans
+      (congrArg (_ ≫ ·) (twistedHomologyComplRestriction_comp_twistedLocalHomologyMap _ _ _ _ k))
 
 end ModelWithCorners

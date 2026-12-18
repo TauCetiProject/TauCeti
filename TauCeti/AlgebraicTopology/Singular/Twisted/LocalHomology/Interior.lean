@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Detection
+public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.OpenEmbedding
 public import TauCeti.Geometry.Manifold.Boundary.Interior
 
 /-!
@@ -32,8 +33,9 @@ holds on `M` for compact subsets `K` of the interior:
   (in the namespace `TauCeti.LocalCoefficientSystem`,
   `existsUnique_twistedHomologyComplRestriction_eq_of_subset_interior`).
 
-The excision isomorphism used is `TauCeti.LocalCoefficientSystem.twistedLocalHomologyExcisionIso`
-with the open set `M°`.
+The excision isomorphisms used are `TauCeti.LocalCoefficientSystem.twistedLocalHomologyExcisionIso`
+with the open set `M°`, and at the points of `M°`
+`TauCeti.LocalCoefficientSystem.twistedLocalHomologyIsoOfIsOpenEmbedding` for its inclusion.
 
 ## References
 
@@ -66,23 +68,35 @@ private abbrev res : LocalCoefficientSystem.{u', u, u} R (TopCat.of (I.interior 
 
 end Excision
 
-omit [FiniteDimensional ℝ E] in
-private lemma closure_singleton_subset_interior {x : M} (hx : x ∈ I.interior M) :
-    closure {x} ⊆ I.interior M := by
-  rwa [closure_singleton, singleton_subset_iff]
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- In the interior, the preimage of a point `y` of the interior is `{y}`. -/
-private lemma preimage_val_singleton (y : I.interior M) :
-    (Subtype.val ⁻¹' {(y : M)} : Set (I.interior M)) = {y} := by
-  rw [← image_singleton, Subtype.val_injective.preimage_image]
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-private lemma isCompact_preimage_val {K : Set M} (hK : IsCompact K) (hKI : K ⊆ I.interior M) :
-    IsCompact (Subtype.val ⁻¹' K : Set (I.interior M)) :=
-  IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe])
-
 variable {R : Type u} [Ring R] (L : LocalCoefficientSystem.{u, u, u} R (TopCat.of M)) {n : ℕ}
+
+/-- The excision isomorphism `Hₙ(M°, M° ∖ {y}; L|M°) ≅ Hₙ(M, M ∖ {y}; L)` at a point `y` of the
+interior. -/
+private abbrev pointIso (y : I.interior M) :
+    (res I L).twistedLocalHomology {y} n ≅ L.twistedLocalHomology {(y : M)} n :=
+  L.twistedLocalHomologyIsoOfIsOpenEmbedding
+    (j := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
+    (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal y n
+
+/-- At a point `y` of the interior over `T`, restricting a class of the interior to `{y}` and
+reading it in `M` is reading the class in `M` and restricting it to `{y}`. -/
+private lemma pointIso_hom_twistedHomologyComplRestriction {T : Set M}
+    (hT : closure T ⊆ I.interior M) (β : (res I L).twistedLocalHomology (Subtype.val ⁻¹' T) n)
+    {y : I.interior M} (hy : y ∈ Subtype.val ⁻¹' T) :
+    (pointIso I L y).hom
+        ((res I L).twistedHomologyComplRestriction (singleton_subset_iff.2 hy) n β) =
+      L.twistedHomologyComplRestriction (singleton_subset_iff.2 hy) n
+        ((L.twistedLocalHomologyExcisionIso (I.isOpen_interior_of_finiteDimensional M) hT n).hom
+          β) := by
+  rw [twistedLocalHomologyIsoOfIsOpenEmbedding_hom, twistedLocalHomologyExcisionIso_hom]
+  -- Both sides are the map induced by the inclusion from the trace of `T` to `{y}`.
+  exact ConcreteCategory.congr_hom
+    ((twistedHomologyComplRestriction_comp_twistedLocalHomologyMap L
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (singleton_subset_iff.2 hy)
+        (Function.Injective.preimage_singleton Subtype.val_injective y).subset n).trans
+      (twistedLocalHomologyMap_comp_twistedHomologyComplRestriction L
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (singleton_subset_iff.2 hy)
+        subset_rfl n).symm) β
 
 /-- **Twisted local homology of a compact subset of the interior vanishes above the dimension.**
 Let `M` be a Hausdorff charted space modelled with corners on a real normed space of finite
@@ -91,8 +105,9 @@ dimension `n`, such as a manifold with boundary, and `L` a local coefficient sys
 theorem isZero_twistedHomology_ofSubset_compl_of_subset_interior (hn : finrank ℝ E = n)
     {K : Set M} (hK : IsCompact K) (hKI : K ⊆ I.interior M) {k : ℕ} (hk : n < k) :
     IsZero (L.twistedLocalHomology K k) :=
-  (isZero_twistedHomology_ofSubset_compl_of_isCompact (res I L) hn (isCompact_preimage_val I hK hKI)
-    hk).of_iso (L.twistedLocalHomologyExcisionIso (I.isOpen_interior_of_finiteDimensional M)
+  (isZero_twistedHomology_ofSubset_compl_of_isCompact (res I L) hn
+    (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe])) hk).of_iso
+    (L.twistedLocalHomologyExcisionIso (I.isOpen_interior_of_finiteDimensional M)
       (by rwa [hK.isClosed.closure_eq]) k).symm
 
 /-- **A twisted local homology class of a compact subset of the interior is detected at its
@@ -111,16 +126,11 @@ theorem eq_zero_of_forall_twistedHomologyComplRestriction_eq_zero_of_subset_inte
   suffices e.inv α = 0 by
     rw [← e.inv_hom_id_apply α, this, map_zero]
   refine eq_zero_of_forall_twistedHomologyComplRestriction_eq_zero (res I L) hn
-    (isCompact_preimage_val I hK hKI) _ fun y hy ↦ ?_
-  -- The restriction to `{y}` factors through the restriction to the preimage of `{y}`, which is
-  -- read in `M` by excision.
-  have hy' : (Subtype.val ⁻¹' {(y : M)} : Set (I.interior M)) ⊆ Subtype.val ⁻¹' K :=
-    preimage_mono (singleton_subset_iff.2 hy)
-  have hzero : (res I L).twistedHomologyComplRestriction hy' n (e.inv α) = 0 := by
-    rw [twistedHomologyComplRestriction_twistedLocalHomologyExcisionIso_inv_apply L
-      (I.isOpen_interior_of_finiteDimensional M) hKc (singleton_subset_iff.2 hy), hα _ hy, map_zero]
-  rw [← twistedHomologyComplRestriction_comp_apply (res I L)
-    (preimage_val_singleton I y).symm.subset hy', hzero, map_zero]
+    (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe])) _ fun y hy ↦ ?_
+  -- The restriction to `{y}` is read in `M` by excision at `y`.
+  rw [← (pointIso I L y).hom_inv_id_apply (twistedHomologyComplRestriction _ _ _ _),
+    pointIso_hom_twistedHomologyComplRestriction I L hKc _ hy, Iso.inv_hom_id_apply]
+  exact (congrArg _ (hα _ hy)).trans (map_zero _)
 
 /-- **Uniqueness of twisted local homology classes of a compact subset of the interior.** Let `M`
 be a Hausdorff charted space modelled with corners on a real normed space of finite dimension `n`,
@@ -135,24 +145,11 @@ theorem twistedLocalHomology_ext_of_subset_interior (hn : finrank ℝ E = n) {K 
   sub_eq_zero.1 (eq_zero_of_forall_twistedHomologyComplRestriction_eq_zero_of_subset_interior I L
     hn hK hKI _ fun x hx ↦ by rw [map_sub, h x hx, sub_self])
 
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- At an interior point `y`, the restriction from the preimage of `{y}` in the interior to `{y}`
-itself is injective: the two sets are equal. -/
-private lemma twistedHomologyComplRestriction_singleton_injective (y : I.interior M) (k : ℕ) :
-    Function.Injective ((res I L).twistedHomologyComplRestriction
-      (preimage_val_singleton I y).symm.subset k) := by
-  have := isIso_twistedHomologyComplRestriction_of_eq.{u, u, u} (res I L)
-    (preimage_val_singleton I y).symm.subset (preimage_val_singleton I y).symm k
-  exact (ModuleCat.mono_iff_injective _).1 inferInstance
-
 /-- The local class at an interior point `y`, read in the interior: the local class `α y` of `M`,
-pulled back to the interior by excision and restricted from the preimage of `{y}` to `{y}`. -/
+pulled back to the interior by excision at `y`. -/
 private def interiorLocalClass (α : ∀ x : M, L.twistedLocalHomology {x} n) (y : I.interior M) :
     (res I L).twistedLocalHomology {y} n :=
-  (res I L).twistedHomologyComplRestriction
-    (preimage_val_singleton I y).symm.subset n
-    ((L.twistedLocalHomologyExcisionIso (I.isOpen_interior_of_finiteDimensional M)
-      (closure_singleton_subset_interior I y.property) n).inv (α y))
+  (pointIso I L y).inv (α y)
 
 /-- A class of the interior along the preimage of `T` restricts at a point `y` of the preimage to
 the interior local class of `α`, if its image in `M` restricts to `α y`. -/
@@ -165,11 +162,8 @@ private lemma twistedHomologyComplRestriction_eq_interiorLocalClass
         α y) :
     (res I L).twistedHomologyComplRestriction (singleton_subset_iff.2 hy) n β =
       interiorLocalClass I L α y := by
-  -- Restrict through the preimage of `{y}`, where the class is read in `M` by excision.
-  rw [interiorLocalClass, ← hβ,
-    ← twistedHomologyComplRestriction_twistedLocalHomologyExcisionIso_inv_apply L
-      (I.isOpen_interior_of_finiteDimensional M) hT (singleton_subset_iff.2 hy),
-    Iso.hom_inv_id_apply, twistedHomologyComplRestriction_comp_apply]
+  rw [interiorLocalClass, ← hβ, ← pointIso_hom_twistedHomologyComplRestriction I L hT β hy,
+    Iso.hom_inv_id_apply]
 
 /-- Near a point of a compact subset `K` of the interior, a family of local classes of `M` that is
 locally the family of restrictions of a single class gives a family of local classes of the
@@ -221,22 +215,14 @@ theorem exists_twistedHomologyComplRestriction_eq_of_subset_interior (hn : finra
   have hKc : closure K ⊆ I.interior M := by rwa [hK.isClosed.closure_eq]
   -- Glue the interior local classes along the preimage of `K` in the interior, and excise.
   obtain ⟨γ, hγ⟩ := exists_twistedHomologyComplRestriction_eq_of_isCompact (res I L) hn
-    (isCompact_preimage_val I hK hKI) (interiorLocalClass I L α)
-    fun y hy ↦ exists_interiorLocalClass I L α y (hα y hy)
+    (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe]))
+    (interiorLocalClass I L α) fun y hy ↦ exists_interiorLocalClass I L α y (hα y hy)
   refine ⟨(L.twistedLocalHomologyExcisionIso (I.isOpen_interior_of_finiteDimensional M) hKc n).hom
     γ, fun x hx ↦ ?_⟩
-  let y : I.interior M := ⟨x, hKI hx⟩
-  -- The restriction of `γ` to the preimage of `{x}` is determined by its restriction to `{y}`.
-  have hγx : (res I L).twistedHomologyComplRestriction
-      (preimage_mono (f := Subtype.val) (singleton_subset_iff.2 hx)) n γ =
-        (L.twistedLocalHomologyExcisionIso (I.isOpen_interior_of_finiteDimensional M)
-          (closure_singleton_subset_interior I y.property) n).inv (α x) :=
-    twistedHomologyComplRestriction_singleton_injective I L y n <| by
-      rw [twistedHomologyComplRestriction_comp_apply]
-      exact hγ y hx
-  rw [twistedHomologyComplRestriction_twistedLocalHomologyExcisionIso_hom_apply L
-    (I.isOpen_interior_of_finiteDimensional M) hKc (singleton_subset_iff.2 hx), hγx,
-    Iso.inv_hom_id_apply]
+  -- At `x`, the restriction is read in the interior by excision at `x`.
+  refine (pointIso_hom_twistedHomologyComplRestriction I L hKc γ (y := ⟨x, hKI hx⟩) hx).symm.trans
+    ?_
+  rw [hγ _ hx, interiorLocalClass, Iso.inv_hom_id_apply]
 
 /-- **Twisted local homology classes of a compact subset of the interior are glued from local
 data.** Let `M` be a Hausdorff charted space modelled with corners on a real normed space of finite
