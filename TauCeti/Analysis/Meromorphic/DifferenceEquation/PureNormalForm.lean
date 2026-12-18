@@ -213,8 +213,7 @@ private theorem det_inv_systemMatrix_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p :
     rw [map_sum] at hc
     dsimp only [b] at hc
     simp only [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-      eq_comm] at hc
+      smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hc
     exact hc
   let σ : Equiv.Perm (Fin r) := Equiv.addLeft (a : Fin r)
   have heq : (((M.systemMatrix b)⁻¹ : GL (Fin r) K) : Matrix (Fin r) (Fin r) K) =
