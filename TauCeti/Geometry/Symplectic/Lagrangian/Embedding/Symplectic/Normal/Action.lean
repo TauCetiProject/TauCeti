@@ -28,8 +28,8 @@ symplectic normal bundle covering the action on `M`
 fibres by the differential of `g •`, and on the total space by `(g, v) ↦ g⁻¹ • v`, which is
 continuous since it is the restriction of the tangent lift of the action on `N`
 (`TangentBundle.instContMDiffSMul`). The action preserves the fibre form `Ω = σ|TM^σ`
-(`TauCeti.SmoothEmbedding.symplecticNormalSpaceFlat_symplecticNormalAction`), and it is smooth on
-`Γ × TM^σ` for the smooth vector bundle structure of `TM^σ`
+(`TauCeti.SmoothEmbedding.symplecticNormalSpaceFlat_symplecticNormalAction`), and it is `C^m` on
+`Γ × TM^σ` for the `C^m` vector bundle structure of `TM^σ`, when the embedding is `C^(m + 1)`
 (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalAction_symm`). These are the hypotheses on the
 action in `CovariantDerivative.mpullback_minimalCouplingForm_inv_smul`, by which a connection on
 `(TM^σ, Ω)` invariant under the action has an invariant minimal coupling form: the model for the
@@ -47,7 +47,8 @@ component of the fixed set of a compact group of symplectomorphisms.
   action preserve the symplectic normal spaces.
 * `TauCeti.SmoothEmbedding.symplecticNormalSpaceFlat_symplecticNormalAction`: the action preserves
   the fibre form of the symplectic normal bundle.
-* `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalAction_symm`: the action is smooth.
+* `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalAction_symm`: the action is `C^m` for the
+  `C^m` vector bundle structure of `TM^σ`.
 
 ## References
 
@@ -105,8 +106,8 @@ theorem mfderiv_smul_mem_symplecticNormalSpace [ContMDiffConstSMul J ∞ Γ N]
   have hw' : mfderiv J J (fun y : N ↦ g⁻¹ • y) (f (g • x))
       (tangentSpaceCast J (g • f x) (f (g • x)) (mfderiv J J (fun y : N ↦ g • y) (f x) w)) =
         w := by
-    rw [hf g x]
-    exact mfderiv_inv_smul_mfderiv_smul g (f x) w
+    rw [hf g x, tangentSpaceCast_self]
+    exact ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul (n := ∞) (by simp) g (f x) rfl w
   have hbase : g⁻¹ • f (g • x) = f x := by rw [hf, inv_smul_smul]
   rw [hinv]
   refine (SmoothForm.eval₂_congr_basePoint σ hbase _ _).trans ?_
@@ -140,26 +141,32 @@ private def symplecticNormalEquiv (g : Γ) (y : M) :
         (mfderiv J J (fun z : N ↦ g⁻¹ • z) (f y))).comp
       (f.symplecticNormalSpace hσ y hn).subtypeL).codRestrict _ fun w ↦
         f.mfderiv_smul_mem_symplecticNormalSpace hσ hf hσΓ hn g⁻¹ w.property)
-    (ContinuousLinearMap.ext fun w ↦ Subtype.ext <| by
-      have h := mfderiv_smul_mfderiv_inv_smul g (f y) (w : TangentSpace J (f y))
-      rw [← hf g⁻¹ y] at h
-      exact h)
-    (ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
-      have h := mfderiv_inv_smul_mfderiv_smul g (f (g⁻¹ • y)) (v : TangentSpace J (f (g⁻¹ • y)))
-      rw [← hfy] at h
-      exact h)
+    -- The two `tangentSpaceCast`s are `v ↦ v` on `V` by definition, whatever their base points,
+    -- and Mathlib states no lemma for distinct base points; so the composites are the composites
+    -- of the differentials, which undo each other, read by `exact`.
+    (ContinuousLinearMap.ext fun w ↦ Subtype.ext <|
+      ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul (n := ∞) (by simp) g (f (g⁻¹ • y))
+        hfy.symm (w : TangentSpace J (f y)))
+    (ContinuousLinearMap.ext fun v ↦ Subtype.ext <|
+      ContMDiffConstSMul.mfderiv_inv_smul_mfderiv_smul (n := ∞) (by simp) g (f (g⁻¹ • y))
+        hfy.symm (v : TangentSpace J (f (g⁻¹ • y))))
 
 private theorem coe_symplecticNormalEquiv_apply (g : Γ) (y : M)
     (v : f.symplecticNormalSpace hσ (g⁻¹ • y) hn) :
     ((f.symplecticNormalEquiv hσ hf hσΓ hn g y v : TangentSpace J (f y)) : V) =
       mfderiv J J (fun z : N ↦ g • z) (f (g⁻¹ • y)) v :=
-  (rfl)
+  -- The fibre map is the differential followed by the identification of the tangent spaces at the
+  -- equal points `g • f (g⁻¹ • y)` and `f y`.
+  eq_of_heq (heq_tangentSpaceCast
+    (show g • f (g⁻¹ • y) = f y by rw [← hf, smul_inv_smul]) _)
 
 private theorem coe_symplecticNormalEquiv_symm_apply (g : Γ) (y : M)
     (w : f.symplecticNormalSpace hσ y hn) :
     (((f.symplecticNormalEquiv hσ hf hσΓ hn g y).symm w : TangentSpace J (f (g⁻¹ • y))) : V) =
       mfderiv J J (fun z : N ↦ g⁻¹ • z) (f y) w :=
-  (rfl)
+  -- The inverse is the differential followed by the identification of the tangent spaces at the
+  -- equal points `g⁻¹ • f y` and `f (g⁻¹ • y)`.
+  eq_of_heq (heq_tangentSpaceCast (show g⁻¹ • f y = f (g⁻¹ • y) from (hf g⁻¹ y).symm) _)
 
 /-- The fibre map of `1` moves every section to itself. -/
 private theorem symplecticNormalEquiv_one (s : ∀ x, f.symplecticNormalSpace hσ x hn) (y : M) :
@@ -172,7 +179,10 @@ private theorem symplecticNormalEquiv_one (s : ∀ x, f.symplecticNormalSpace h�
   have hid : (mfderiv J J (fun z : N ↦ (1 : Γ) • z) (f ((1 : Γ)⁻¹ • y))
       (s ((1 : Γ)⁻¹ • y)) : V) = (s ((1 : Γ)⁻¹ • y) : TangentSpace J (f ((1 : Γ)⁻¹ • y))) := by
     rw [h1, mfderiv_id]
-    rfl
+    -- `ContinuousLinearMap.id` maps the fibre at `f (1⁻¹ • y)` to the fibre at `1 • f (1⁻¹ • y)`;
+    -- these fibres coincide only up to defeq, so `id_apply` closes the goal by `exact`, not `rw`.
+    exact ContinuousLinearMap.id_apply (R₁ := ℝ)
+      (s ((1 : Γ)⁻¹ • y) : TangentSpace J (f ((1 : Γ)⁻¹ • y)))
   exact (f.coe_symplecticNormalEquiv_apply hσ hf hσΓ hn 1 y _).trans (hid.trans hs)
 
 /-- Moving a section by the fibre maps of `g * h` is moving it by those of `h` and then by those
@@ -238,8 +248,9 @@ private theorem continuous_symplecticNormalEquiv_symm (F : Type*) (f : SmoothEmb
         ((Pullback.continuous_lift V (TangentSpace J) f).comp
           (hincl.continuous.comp continuous_snd)))).congr fun q ↦
       (TangentBundle.smul_mk q.1⁻¹ (f q.2.proj) _).trans (by rw [hf]; rfl)
-  -- Read in `f *ᵖ TN`, the map is `(g⁻¹ • y, d(g⁻¹ •) v)`, the fibre maps of
-  -- `symplecticNormalEquiv` being differentials by definition.
+  -- Read in `f *ᵖ TN`, the map is `(g⁻¹ • y, d(g⁻¹ •) v)`: the inverse fibre map of
+  -- `symplecticNormalEquiv` is the differential followed by a `tangentSpaceCast`, which is `v ↦ v`
+  -- on `V` by definition (`coe_symplecticNormalEquiv_symm_apply`), so `hT` gives the components.
   refine hincl.continuous_iff.2 <|
     (inducing_pullbackTotalSpaceEmbedding V (TangentSpace J) f).continuous_iff.2 ?_
   exact (f.isEmbedding.continuous_iff.2
@@ -310,50 +321,53 @@ section Smooth
 variable {EΓ HΓ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
   {IΓ : ModelWithCorners ℝ EΓ HΓ} [TopologicalSpace Γ] [ChartedSpace HΓ Γ] [LieGroup IΓ ∞ Γ]
   [ContMDiffSMul IΓ J ∞ Γ N] [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [IsManifold I ∞ M]
-  {r : ℕ}
+  {r : ℕ} {m : ℕ∞ω}
   {f : SmoothEmbedding I J n M N} {hσ : σ.IsNondegenerate}
   (h : hσ.HasSymplecticTangentImages I f) (hf : ∀ (g : Γ) x, f (g • x) = g • f x)
   (hσΓ : ∀ g : Γ, SmoothForm.mpullback (fun y : N ↦ g • y)
-    (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) σ = σ) (hn : n ≠ 0) (hn' : ∞ ≤ n)
-  (hr : finrank ℝ V = finrank ℝ E + r)
+    (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) σ = σ) (hn : n ≠ 0) (hm : m + 1 ≤ n)
+  (hm' : m + 1 ≤ ∞) (hr : finrank ℝ V = finrank ℝ E + r)
 
-include h hf hn' hr in
-/-- **The action on the symplectic normal bundle is smooth.** For a smooth embedding of a
+include h hf hm hm' hr in
+/-- **The action on the symplectic normal bundle is `C^m`.** For a `C^n` embedding of a
 symplectic submanifold of codimension `r`, equivariant for a smooth action of a Lie group `Γ`
-preserving `σ`, the map `(g, v) ↦ g⁻¹ • v` on `Γ × TM^σ`, sending a symplectic normal vector `v`
-over `y` to its image `d(g⁻¹ •) v` over `g⁻¹ • y`, is smooth. -/
+preserving `σ`, and for `m + 1 ≤ n`, the map `(g, v) ↦ g⁻¹ • v` on `Γ × TM^σ`, sending a
+symplectic normal vector `v` over `y` to its image `d(g⁻¹ •) v` over `g⁻¹ • y`, is `C^m` for the
+`C^m` vector bundle structure `TauCeti.SmoothEmbedding.symplecticNormalFiberBundle` of `TM^σ`. -/
 theorem contMDiff_symplecticNormalAction_symm :
-    letI := f.symplecticNormalFiberBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
-    letI := f.symplecticNormalVectorBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
-    ContMDiff (IΓ.prod (I.prod 𝓘(ℝ, Fin r → ℝ))) (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞
+    letI := f.symplecticNormalFiberBundle h hn hm hm' hr
+    letI := f.symplecticNormalVectorBundle h hn hm hm' hr
+    ContMDiff (IΓ.prod (I.prod 𝓘(ℝ, Fin r → ℝ))) (I.prod 𝓘(ℝ, Fin r → ℝ)) m
       fun q : Γ × TotalSpace (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) ↦
         TotalSpace.mk' (Fin r → ℝ) (E := fun x ↦ f.symplecticNormalSpace hσ x hn)
           (q.1⁻¹ • q.2.proj)
           ((f.symplecticNormalAction IΓ (Fin r → ℝ) hσ hf hσΓ hn q.1 q.2.proj).symm q.2.snd) := by
-  have hm : (∞ : ℕ∞ω) + 1 ≤ n := by simpa using hn'
-  let := f.symplecticNormalFiberBundle h hn hm (by simp) hr
-  let := f.symplecticNormalVectorBundle h hn hm (by simp) hr
+  let := f.symplecticNormalFiberBundle h hn hm hm' hr
+  let := f.symplecticNormalVectorBundle h hn hm hm' hr
   have : ContMDiffConstSMul J ∞ Γ N := ContMDiffSMul.contMDiffConstSMul IΓ
+  have hmn : m ≤ n := le_self_add.trans hm
+  have hmt : m ≤ ∞ := le_self_add.trans hm'
   -- The tangent action `(g, v) ↦ g⁻¹ • v` on `TN`, at the image of a symplectic normal vector.
-  have hT : ContMDiff (IΓ.prod (I.prod 𝓘(ℝ, Fin r → ℝ))) J.tangent ∞
+  have hT : ContMDiff (IΓ.prod (I.prod 𝓘(ℝ, Fin r → ℝ))) J.tangent m
       fun q : Γ × TotalSpace (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) ↦
         (⟨f (q.1⁻¹ • q.2.proj), mfderiv J J (fun z : N ↦ q.1⁻¹ • z) (f q.2.proj)
           (q.2.snd : TangentSpace J (f q.2.proj))⟩ : TangentBundle J N) := by
-    refine ((contMDiff_smul (I := IΓ) (I' := J.tangent) (n := ∞)).comp
-      (((contMDiff_inv IΓ ∞).comp contMDiff_fst).prodMk
-        ((f.contMDiff_symplecticNormalSpace_inclusion_tangentBundle h hn hm (by simp) hr).comp
+    refine (((contMDiff_smul (I := IΓ) (I' := J.tangent) (n := ∞)).of_le hmt).comp
+      ((((contMDiff_inv IΓ ∞).of_le hmt).comp contMDiff_fst).prodMk
+        ((f.contMDiff_symplecticNormalSpace_inclusion_tangentBundle h hn hm hm' hr).comp
           contMDiff_snd))).congr fun q ↦
       ((TangentBundle.smul_mk q.1⁻¹ (f q.2.proj) _).trans (by rw [hf])).symm
-  -- Read in `f *ᵖ TN`, the map is `(g⁻¹ • y, d(g⁻¹ •) v)`, the fibre maps of the action being
-  -- differentials by definition.
+  -- Read in `f *ᵖ TN`, the map is `(g⁻¹ • y, d(g⁻¹ •) v)`: the inverse fibre maps of the action are
+  -- differentials followed by a `tangentSpaceCast`, which is `v ↦ v` on `V` by definition
+  -- (`coe_symplecticNormalAction_symm_apply`), so `hT` gives the components.
   refine (f.contMDiff_symplecticNormalSpace_mk_iff (IX := IΓ.prod (I.prod 𝓘(ℝ, Fin r → ℝ))) h hn
-    hm (by simp) hr le_rfl
+    hm hm' hr le_rfl
     (b := fun q : Γ × TotalSpace (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) ↦
       q.1⁻¹ • q.2.proj)
     (fun q ↦ ((f.symplecticNormalAction IΓ (Fin r → ℝ) hσ hf hσΓ hn q.1 q.2.proj).symm
       q.2.snd).property)).2 ?_
-  rw [Bundle.Pullback.contMDiff_iff f (f.contMDiff.of_le hn')]
-  refine ⟨(f.isSmoothEmbedding.of_le hn').contMDiff_iff_comp.2 ?_, hT⟩
+  rw [Bundle.Pullback.contMDiff_iff f (f.contMDiff.of_le hmn)]
+  refine ⟨(f.isSmoothEmbedding.of_le hmn).contMDiff_iff_comp.2 ?_, hT⟩
   exact (contMDiff_proj (TangentSpace J)).comp hT
 
 end Smooth
