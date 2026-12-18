@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.QuotientFlat
+public import TauCeti.RingTheory.WittVector.Quotient.Flat
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt

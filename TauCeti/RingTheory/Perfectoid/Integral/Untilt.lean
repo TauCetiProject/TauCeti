@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.Perfection.MapEquiv
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Integral untilts from distinguished Witt vectors

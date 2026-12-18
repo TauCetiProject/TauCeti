@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Faithful flatness modulo `p` for maps of untilts

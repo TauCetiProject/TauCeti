@@ -11,7 +11,7 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.PicardGroup.AdicComplete
 import TauCeti.RingTheory.PicardGroup.Frobenius
 import TauCeti.RingTheory.PicardGroup.Quotient
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

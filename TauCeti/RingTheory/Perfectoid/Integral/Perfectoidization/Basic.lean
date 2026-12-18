@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Defs
-import TauCeti.RingTheory.Perfectoid.Integral.Division
+import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Division
 import TauCeti.RingTheory.Perfectoid.Integral.Root.Cover
 import TauCeti.RingTheory.Perfectoid.Integral.Root.Descent
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
