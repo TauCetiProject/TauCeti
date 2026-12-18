@@ -216,6 +216,17 @@ theorem range_lift_subset_distinctLocus_iff {T : Scheme.{u}} (b : T ⟶ X) (y : 
     have hp := isPullback_equalizer_diagonal ν ((hb i).trans (hb j).symm)
     exact (hempty i j hij).false (hp.isoPullback.inv w)
 
+/-- If `Y` is empty and `J` is nonempty, `distinctFiberProduct ν J` is empty. -/
+theorem isEmpty_distinctFiberProduct_of_isEmpty [IsEmpty Y] [Nonempty J] :
+    IsEmpty (distinctFiberProduct ν J) :=
+  Function.isEmpty (distinctFiberProduct.π ν J (Classical.arbitrary J))
+
+end DistinctLocus
+
+section Degenerate
+
+variable {X Y : Scheme.{u}} (ν : Y ⟶ X) [IsSeparated ν] (J : Type)
+
 private theorem range_lift_subset_distinctLocus [Subsingleton J] {T : Scheme.{u}}
     (b : T ⟶ X) (y : J → (T ⟶ Y)) (hb : ∀ j, y j ≫ ν = b) :
     Set.range (WidePullback.lift b y hb) ⊆ (distinctLocus ν J : Set _) :=
@@ -271,12 +282,7 @@ theorem distinctFiberProductUniqueIso_inv_π [Unique J] (j : J) :
     (distinctFiberProductUniqueIso ν J).inv ≫ distinctFiberProduct.π ν J j = 𝟙 Y :=
   distinctFiberProduct.lift_π ν J ν _ _ (range_lift_subset_distinctLocus ν J _ _ _) j
 
-/-- If `Y` is empty and `J` is nonempty, `distinctFiberProduct ν J` is empty. -/
-theorem isEmpty_distinctFiberProduct_of_isEmpty [IsEmpty Y] [Nonempty J] :
-    IsEmpty (distinctFiberProduct ν J) :=
-  Function.isEmpty (distinctFiberProduct.π ν J (Classical.arbitrary J))
-
-end DistinctLocus
+end Degenerate
 
 section Functoriality
 

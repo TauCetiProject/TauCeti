@@ -66,16 +66,16 @@ noncomputable abbrev branchTupleToBase (J : Type) [Finite J] : C.branchTuple J �
   distinctFiberProduct.base C.componentUnionToBase J
 
 /-- The scheme of empty tuples of branches of `C` is isomorphic to the base `X`. -/
-noncomputable def branchTupleEmptyIso (J : Type) [Finite J] [IsEmpty J] : C.branchTuple J ≅ X :=
+noncomputable def branchTupleEmptyIso (J : Type) [IsEmpty J] : C.branchTuple J ≅ X :=
   distinctFiberProductEmptyIso C.componentUnionToBase J
 
 @[simp]
-theorem branchTupleEmptyIso_hom (J : Type) [Finite J] [IsEmpty J] :
+theorem branchTupleEmptyIso_hom (J : Type) [IsEmpty J] :
     (C.branchTupleEmptyIso J).hom = C.branchTupleToBase J :=
   distinctFiberProductEmptyIso_hom C.componentUnionToBase J
 
 @[reassoc (attr := simp)]
-theorem branchTupleEmptyIso_inv_toBase (J : Type) [Finite J] [IsEmpty J] :
+theorem branchTupleEmptyIso_inv_toBase (J : Type) [IsEmpty J] :
     (C.branchTupleEmptyIso J).inv ≫ C.branchTupleToBase J = 𝟙 X :=
   distinctFiberProductEmptyIso_inv_base C.componentUnionToBase J
 

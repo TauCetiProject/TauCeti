@@ -223,7 +223,8 @@ private theorem widePullbackMapOfFun_subtype_ne [HasFiniteWidePullbacks C]
   have hP : P (widePullbackMapOfFun f ((eqv : Option {j : J // j ≠ j₀} → J) ∘ Option.some)) := by
     rw [hfac]
     exact P.comp_mem _ _ (P.of_isIso _)
-      (P.comp_mem _ _ (P.of_isIso _) (P.pullback_fst _ (f (eqv none)) hf))
+      (P.comp_mem _ _ (P.of_isIso _) (P.pullback_fst _ (f (eqv none))
+        (by simpa only [eqv, Equiv.optionSubtypeNe_none] using hf)))
   rwa [hsome] at hP
 
 private theorem widePullbackMapOfFun_mem_aux [HasFiniteWidePullbacks C]
