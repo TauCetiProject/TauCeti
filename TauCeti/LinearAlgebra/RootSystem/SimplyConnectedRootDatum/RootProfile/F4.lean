@@ -44,7 +44,7 @@ theorem adjointRootProfile_F4_injective (ht : F4.Valid) :
   have hi : Function.Injective fun a : Fin 4 → Fin 3 ↦
       (fun m : Fin 9 ↦ F4.adjointRootProfile ht (fun i ↦ (a i : ℤ)) (m : ℤ)) := by
     simp +instances only [adjointRootProfile_F4_apply, rank,
-      f4SignedCoefficients, f4RootCoefficients]
+      f4SignedCoefficients_apply, f4RootCoefficients_apply]
     decide
   intro a b hab
   apply hi

@@ -26,8 +26,8 @@ theorem simpleRootCoefficients_F4 (ht : F4.Valid) (k : Fin 48) :
       f4SignedCoefficients f4RootCoefficients k := by
   apply (F4.simpleRootCoefficients_eq_iff ht).2
   simp only [simplyConnectedRootDatum_F4, f4SimplyConnectedRootDatum_root]
-  simp +instances only [f4SignedCoefficients, f4RootCoefficients, f4Root, cartanMatrix_F4,
-    rank, numRoots]
+  simp +instances only [f4SignedCoefficients_apply, f4RootCoefficients_apply, f4Root,
+    cartanMatrix_F4, rank, numRoots]
   decide +revert
 
 end TauCeti.DynkinType
