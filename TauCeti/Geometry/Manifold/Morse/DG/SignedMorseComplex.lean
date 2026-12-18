@@ -129,20 +129,9 @@ theorem augmentedMatrix_barraudCorneaCocycle_eq_signedMorseBoundaryCoeff :
   ext x y
   rw [Matrix.of_apply]
   by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1
-  · have := (h.finite_morseTrajectorySlice hf hxy).to_subtype
-    set e := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy
-    have : Finite (hX.morseBrokenTrajectorySpace c x y) := .of_equiv _ e.symm
-    set a := NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
-    rw [TwistingCocycle.augmentedMatrix_apply, ← augmentation_loopChainToGroupAlgebra,
-      hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
-    simp only [MonoidAlgebra.augmentation_single]
-    -- The sum of the coefficients of `a` is the sum of the signs of the trajectories, read on the
-    -- middle-level slice through `e`.
-    rw [Finsupp.sum, ← finsum_eq_sum_of_support_subset _ (Finsupp.fun_support_eq a).subset,
-      signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hxy, signedTrajectoryCount_def,
-      ← finsum_set_coe_eq_finsum_mem, ← eq_intCast (Int.castRingHom R),
-      map_finsum _ (Set.toFinite _), ← finsum_comp_equiv e]
-    exact finsum_congr fun w ↦ (hS x y hxy w).trans (eq_intCast (Int.castRingHom R) _).symm
+  · rw [TwistingCocycle.augmentedMatrix_apply, ← augmentation_loopChainToGroupAlgebra,
+      h.augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff hf
+        hdense hθ hc S 𝔬 hxy (hS x y hxy)]
   · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hxy, Int.cast_zero]
     exact TwistingCocycle.augmentedMatrix_eq_zero _ _ (by omega)
 

@@ -437,6 +437,30 @@ theorem sum_divisors_filter_dvd_moebius [AddCommGroupWithOne R] {r : ℕ} (hr : 
   · rw [ite_eq_left hk, ite_eq_left (Nat.coprime_iff_gcd_eq_one.mpr hk), Int.cast_one]
   · rw [ite_eq_right hk, ite_eq_right (mt Nat.coprime_iff_gcd_eq_one.mp hk), Int.cast_zero]
 
+/-- For `n` positive, the sum of `μ(d / m)` over the multiples `d` of `m` that divide `n` is
+`1` if `m = n` and `0` otherwise. -/
+theorem sum_divisors_ite_moebius [AddCommGroupWithOne R] (m : ℕ) {n : ℕ} (hn : 0 < n) :
+    ∑ d ∈ n.divisors, (if m ∣ d then (μ (d / m) : R) else 0) =
+      if m = n then 1 else 0 := by
+  by_cases hmn : m ∣ n
+  · obtain ⟨k, rfl⟩ := hmn
+    have hm : 0 < m := Nat.pos_of_mul_pos_right hn
+    have hk : ∑ e ∈ k.divisors, (μ e : R) = if k = 1 then 1 else 0 := by
+      simpa using sum_divisors_filter_dvd_moebius (R := R)
+        (Nat.pos_of_mul_pos_left hn).ne' 0
+    have hk1 : m = m * k ↔ k = 1 := by simp [hm.ne']
+    rw [← sum_filter, if_congr hk1 rfl rfl, ← hk]
+    refine (sum_nbij' (m * ·) (· / m) (fun e he ↦ ?_) (fun d hd ↦ ?_) (fun e _ ↦ ?_)
+      (fun d hd ↦ ?_) fun e _ ↦ ?_).symm
+    · simp_all [Nat.mul_dvd_mul_iff_left, hm.ne']
+    · obtain ⟨hd, e, rfl⟩ := mem_filter.1 hd
+      simp_all [Nat.mul_dvd_mul_iff_left]
+    · exact Nat.mul_div_cancel_left e hm
+    · exact Nat.mul_div_cancel' (mem_filter.1 hd).2
+    · rw [Nat.mul_div_cancel_left e hm]
+  · rw [ite_eq_right fun h ↦ hmn h.dvd, sum_eq_zero fun d hd ↦ ite_eq_right fun h ↦ hmn ?_]
+    exact h.trans (Nat.dvd_of_mem_divisors hd)
+
 /-! ### The Möbius function over square divisors -/
 
 /-- At a prime power, `μ(p ^ k)²` is `1` for `k ≤ 1` and `0` for `k ≥ 2`. -/

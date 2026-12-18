@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
+public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
 public import TauCeti.Algebra.HopfAlgebra.Module.Hom
 
@@ -28,6 +29,8 @@ is always bijective (Larson–Sweedler).
 * `TauCeti.HopfModuleCat.tensorHomEquiv`: `(M ⊗ X ⟶ N) ≃ₗ[k] (X ⟶ Hom_k(M, N))`.
 * `TauCeti.HopfModuleCat.ihomAdjunction`: the adjunction `M ⊗ - ⊣ Hom_k(M, -)`, with counit the
   evaluation `linHomEval` and unit the coevaluation `linHomCoeval`.
+* `TauCeti.HopfModuleCat.injective_ihom_obj_right`: since `M ⊗ -` preserves monomorphisms, its
+  right adjoint makes `Hom_k(M, I)` injective whenever `I` is.
 * `TauCeti.HopfModuleCat.monoidalClosed`: the closed monoidal structure, with lemmas identifying
   its internal Hom, evaluation, coevaluation, currying and precomposition.
 
@@ -151,6 +154,11 @@ theorem ihomAdjunction_unit_app_hom (M X : HopfModuleCat k H) :
     simp only [ihomAdjunction, Adjunction.mkOfHomEquiv_unit_app]
     exact (linHomEquiv_tensorHomEquiv_apply_hom_apply _ x m).trans
       (linHomEquiv_linHomCoeval_apply x m).symm
+
+/-- The internal Hom `Hom_k(M, I)` into an injective module `I` is injective. -/
+instance injective_ihom_obj_right (M I : HopfModuleCat k H) [Injective I] :
+    Injective ((ihom hS M).obj I) :=
+  (ihomAdjunction hS M).map_injective I ‹_›
 
 variable (hS) in
 /-- All modules over a Hopf algebra with bijective antipode form a closed monoidal category, with

@@ -20,7 +20,9 @@ at points of the smaller set is required.
 
 A single buffered-domain mollification construction gives smooth approximations with the
 original Lipschitz constant, arbitrary strict uniform error and the original concavity modulus
-on the smaller domain. McShane extension handles data defined only on the larger domain.
+on the smaller domain; applied to `-f`, it gives smooth approximations of convex Lipschitz
+functions that stay convex on the smaller domain. McShane extension handles data defined only on
+the larger domain.
 For signed strong concavity, the pointwise second-derivative criterion gives classical Hessian
 upper bounds on buffered convex domains, including when the original data are nonsmooth.
 
@@ -123,6 +125,21 @@ theorem LipschitzWith.exists_contDiff_lipschitzWith_dist_lt_uniformConcaveOn
   refine mem_thickening_iff.2 ⟨x, hx, ?_⟩
   rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
   exact (mem_ball_zero_iff.1 ht).trans_le hrOut
+
+/-- Buffered convex domains admit smooth approximations of a convex Lipschitz function retaining
+the Lipschitz constant and convexity, with strict uniform error on the entire space. -/
+theorem LipschitzWith.exists_contDiff_lipschitzWith_dist_lt_convexOn
+    {f : E → ℝ} {K : ℝ≥0} (hf : LipschitzWith K f) {s T : Set E}
+    (hs : Convex ℝ s) (hconv : ConvexOn ℝ T f)
+    {δ : ℝ} (hδ : 0 < δ) (hsub : thickening δ s ⊆ T) {ε : ℝ} (hε : 0 < ε) :
+    ∃ u : E → ℝ, ContDiff ℝ ∞ u ∧ LipschitzWith K u ∧
+      (∀ x, dist (u x) (f x) < ε) ∧ ConvexOn ℝ s u := by
+  obtain ⟨u, hu, hLu, herr, hcu⟩ :=
+    hf.neg.exists_contDiff_lipschitzWith_dist_lt_uniformConcaveOn hs
+      hconv.neg.uniformConcaveOn_zero hδ hsub hε
+  refine ⟨-u, hu.neg, hLu.neg, fun x ↦ ?_, (uniformConcaveOn_zero.mp hcu).neg⟩
+  rw [Pi.neg_apply, ← neg_neg (f x), dist_neg_neg]
+  exact herr x
 
 /-- Lipschitz data on a buffered domain admit smooth global Lipschitz approximations,
 strictly close on that domain and uniformly concave on the prescribed smaller convex set. -/
