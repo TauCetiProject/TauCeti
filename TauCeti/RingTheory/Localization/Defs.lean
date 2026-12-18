@@ -162,12 +162,14 @@ variable {R : Type*} [CommSemiring R] {M : Submonoid R} (S : Type*) [CommSemirin
 
 /-- On a type with an action of a localization `S` of `R` at `M`, acting by the image of `m ∈ M`
 cancels acting by its inverse `mk' S 1 m`. -/
+@[simp]
 theorem algebraMap_smul_mk'_one_smul (m : M) (z : Z) :
     algebraMap R S m • mk' S (1 : R) m • z = z := by
   rw [smul_smul, mk'_spec', map_one, one_smul]
 
 /-- On a type with an action of a localization `S` of `R` at `M`, acting by the inverse
 `mk' S 1 m` of `m ∈ M` cancels acting by the image of `m`. -/
+@[simp]
 theorem mk'_one_smul_algebraMap_smul (m : M) (z : Z) :
     mk' S (1 : R) m • algebraMap R S m • z = z := by
   rw [smul_smul, mul_comm, ← smul_smul, algebraMap_smul_mk'_one_smul]

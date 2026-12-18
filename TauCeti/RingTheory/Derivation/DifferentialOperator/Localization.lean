@@ -37,8 +37,8 @@ modules of principal parts.
 
 ## Main results
 
-* `IsLocalizedModule.eq_of_mem_differentialOperators`: two differential operators of finite order
-  over `B` on `M_S` are equal once they agree on the image of `M`.
+* `TauCeti.differentialOperators.eq_of_isLocalizedModule`: two differential operators of finite
+  order over `B` on `M_S` are equal once they agree on the image of `M`.
 * `TauCeti.differentialOperators.extendOfIsLocalization_apply` and
   `TauCeti.differentialOperators.eq_extendOfIsLocalization`: the extension restricts to `D`, and
   it is the only operator of order at most `m` that does.
@@ -65,6 +65,10 @@ public section
 
 noncomputable section
 
+namespace TauCeti
+
+namespace differentialOperators
+
 /-! ### Uniqueness on localized modules -/
 
 section Uniqueness
@@ -78,7 +82,7 @@ variable {R A B M M_S N : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring
 
 /-- Two differential operators of finite order over a localization `B` of `A`, from a localized
 module `M_S` of `M` to a `B`-module `N`, are equal once they agree on the image of `M`. -/
-theorem IsLocalizedModule.eq_of_mem_differentialOperators (S : Submonoid A) [IsLocalization S B]
+theorem eq_of_isLocalizedModule (S : Submonoid A) [IsLocalization S B]
     (fM : M →ₗ[A] M_S) [IsLocalizedModule S fM] {m : ℕ} {E₁ E₂ : M_S →ₗ[R] N}
     (hE₁ : E₁ ∈ TauCeti.differentialOperators R B M_S N m)
     (hE₂ : E₂ ∈ TauCeti.differentialOperators R B M_S N m)
@@ -106,10 +110,6 @@ theorem IsLocalizedModule.eq_of_mem_differentialOperators (S : Submonoid A) [IsL
     exact (IsLocalization.map_units B s).smul_left_cancel.mp hy
 
 end Uniqueness
-
-namespace TauCeti
-
-namespace differentialOperators
 
 /-! ### Extension to localized modules -/
 
@@ -146,7 +146,7 @@ private theorem commutator_mul_eq
         differentialOperators R B M_S N m :=
     add_mem (smul_mem_differentialOperators _ (hC_mem a₂))
       (comp_restrictScalars_mem_differentialOperators (hC_mem a₁) _)
-  refine congr($(IsLocalizedModule.eq_of_mem_differentialOperators S fM (hC_mem _) hR
+  refine congr($(eq_of_isLocalizedModule S fM (hC_mem _) hR
     fun x ↦ ?_) y)
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
     LinearMap.coe_restrictScalars, LinearMap.lsmul_apply, algebraMap_smul, ← map_smul, hC_f,
@@ -351,7 +351,7 @@ theorem eq_extendOfIsLocalization {D : differentialOperators R A M N m}
     {E : differentialOperators R B M_S N m}
     (hE : ∀ x : M, (E : M_S →ₗ[R] N) (fM x) = (D : M →ₗ[R] N) x) :
     E = extendOfIsLocalization S B fM D :=
-  Subtype.ext <| IsLocalizedModule.eq_of_mem_differentialOperators S fM E.property
+  Subtype.ext <| eq_of_isLocalizedModule S fM E.property
     (extendOfIsLocalization S B fM D).property fun x ↦ by simp [hE]
 
 /-- Extension along `fM` turns multiplication by `a : A` into multiplication by its image in
@@ -419,6 +419,18 @@ theorem extendOfIsLocalizationEquiv_symm_apply (E : differentialOperators R B M_
     (extendOfIsLocalizationEquiv S B fM m).symm E = restrictOfAlgebra B fM m E :=
   (rfl)
 
+/-- Restricting the extension of `D` along `fM` gives back `D`. -/
+@[simp]
+theorem restrictOfAlgebra_extendOfIsLocalization (D : differentialOperators R A M N m) :
+    restrictOfAlgebra B fM m (extendOfIsLocalization S B fM D) = D :=
+  (extendOfIsLocalizationEquiv S B fM m).symm_apply_apply D
+
+/-- Extending the restriction of `E` along `fM` gives back `E`. -/
+@[simp]
+theorem extendOfIsLocalization_restrictOfAlgebra (E : differentialOperators R B M_S N m) :
+    extendOfIsLocalization S B fM (restrictOfAlgebra B fM m E) = E :=
+  (extendOfIsLocalizationEquiv S B fM m).apply_symm_apply E
+
 end Extend
 
 section ExtendRing
@@ -477,7 +489,7 @@ theorem coe_extendOfIsLocalization_derivation (D : Derivation R A N) :
     (extendOfIsLocalization S B (Algebra.linearMap A B)
         ⟨D.toLinearMap, D.mem_differentialOperators_one⟩ : B →ₗ[R] N) =
       (D.extendOfIsLocalization S (T := B)).toLinearMap :=
-  IsLocalizedModule.eq_of_mem_differentialOperators S (Algebra.linearMap A B)
+  eq_of_isLocalizedModule S (Algebra.linearMap A B)
     (extendOfIsLocalization S B (Algebra.linearMap A B)
       ⟨D.toLinearMap, D.mem_differentialOperators_one⟩).property
     (D.extendOfIsLocalization S (T := B)).mem_differentialOperators_one fun a ↦ by
