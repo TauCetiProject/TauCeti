@@ -447,9 +447,9 @@ theorem exists_singularHomologyMap_fundamentalClass_eq
   obtain ⟨b, rfl⟩ :=
     (hurewiczHomologyAddEquiv (X := TopCat.of Y) y (RingEquiv.refl ℤ)).surjective c
   obtain ⟨a, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of b
-  obtain ⟨γ, hγ⟩ := Quotient.exists_rep (FundamentalGroup.toPath a)
+  obtain ⟨γ, hγ⟩ := Path.Homotopic.Quotient.mk_surjective (FundamentalGroup.toPath a)
   have ha : a = FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) := by
-    rw [show Path.Homotopic.Quotient.mk γ = FundamentalGroup.toPath a from hγ]
+    rw [hγ]
   -- The loop `γ` closes up to the map `[t] ↦ γ t` out of `ℝ / ℤ`.
   refine ⟨γ.toCircle.comp (AddCircle.homeomorphCircle one_ne_zero).toContinuousMap, ?_⟩
   rw [ha, hurewiczHomologyAddEquiv_ofMul_of_mk, AddCircle.fundamentalClass_def,

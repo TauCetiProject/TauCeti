@@ -153,7 +153,10 @@ theorem
     complexHomologicalOrientation_def.symm
   rw [hcx] at h₀
   -- The class of the torus is `g_*[N]` for the reversed complex orientation of `N`.
-  rw [← singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg p 1 γ' ∞, hgc,
+  have htorus :=
+    singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg_intFundamentalClass
+      p 1 γ' ∞
+  rw [← htorus, hgc,
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
     TopCat.uliftIntegralCohomologyEquiv_apply]
   -- Evaluating with unit coefficients on `g_*[N]` is evaluating the class itself.

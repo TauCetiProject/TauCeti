@@ -50,9 +50,10 @@ them: the first is minus the second
   orientations of the circles.
 * `TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`: it
   sends the fundamental class `[ℂ ⧸ Λ]` to `-([ℝ / pℤ] × [ℝ / qℤ])`.
-* `TauCeti.singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg`: so the
-  torus `(s, t) ↦ (s, γ t)` over a loop `γ`, parametrized by `ℂ ⧸ Λ` with the reversed complex
-  orientation, has class `[ℝ / pℤ] × γ_*[ℝ / qℤ]`.
+* `TauCeti.`
+  `singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg_intFundamentalClass`:
+  so the torus `(s, t) ↦ (s, γ t)` over a loop `γ`, parametrized by `ℂ ⧸ Λ` with the reversed
+  complex orientation, has class `[ℝ / pℤ] × γ_*[ℝ / qℤ]`.
 
 ## References
 
@@ -137,8 +138,9 @@ theorem singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamental
 `[z] ↦ ([Re z], [Im z])` and oriented opposite to the complex orientation, has class
 `[ℝ / pℤ] × γ_*[ℝ / qℤ]`, the cross product of the circuit class of the first circle with the image
 of the circuit class of the second. -/
-theorem singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg {Y : Type}
-    [TopologicalSpace Y] (γ : C(AddCircle q, Y)) (n : ℕ∞ω) :
+theorem
+    singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg_intFundamentalClass
+    {Y : Type} [TopologicalSpace Y] (γ : C(AddCircle q, Y)) (n : ℕ∞ω) :
     ContinuousMap.singularHomologyMap ℤ 2 (((ContinuousMap.id (AddCircle p)).prodMap γ).comp
         (rectangularLatticeQuotientDiffeomorph p q n).toHomeomorph.toContinuousMap)
         ((-complexHomologicalOrientation (ℂ ⧸ rectangularLattice p q)).intFundamentalClass

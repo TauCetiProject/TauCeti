@@ -34,7 +34,7 @@ basic for the projection `pr₂`:
   (`TauCeti.SmoothForm.exists_isClosed_and_mpullback_snd_eq_iff_interior_eq_zero`). That form is
   unique, since pullback along `pr₂` is injective (`TauCeti.SmoothForm.mpullback_snd_injective`);
 * without any closedness or smoothness, a two-form with `ι_{∂ₛ} α = 0` pulls back to zero along
-  the map `(s, t) ↦ (s, γ t)` of a torus, for every differentiable loop `γ` of `Y`
+  the map `(s, t) ↦ (s, γ t)`, for every differentiable curve `γ` of `Y`, such as a loop
   (`TauCeti.mpullback_prodMap_id_eq_zero_of_interior_eq_zero`): the derivative of this map takes
   values in the span of `∂ₛ` and of one vector tangent to `Y`, on which `α` vanishes.
 
@@ -61,8 +61,8 @@ determinant line `L` is pulled back from `Y`. The energy identity itself is not 
 * `TauCeti.SmoothForm.exists_isClosed_and_mpullback_snd_eq_iff_interior_eq_zero`: a smooth
   closed form is pulled back from a closed form on `Y` exactly when `ι_{∂ₛ} α = 0`.
 * `TauCeti.mpullback_prodMap_id_eq_zero_of_interior_eq_zero`: a two-form with `ι_{∂ₛ} α = 0`
-  pulls back to zero along the map `(s, t) ↦ (s, γ t)` of a torus, for every differentiable loop
-  `γ` of `Y`.
+  pulls back to zero along the map `(s, t) ↦ (s, γ t)`, for every differentiable curve `γ` of `Y`,
+  in particular on the torus over a loop.
 
 ## References
 
@@ -286,19 +286,19 @@ theorem exists_isClosed_and_mpullback_snd_eq_iff_interior_eq_zero
 
 end SmoothForm
 
-/-! ### Pullback to the tori over loops -/
+/-! ### Pullback along curves -/
 
-variable {q : ℝ} [Fact (0 < q)]
-
-/-- **A two-form without circle component vanishes on the tori over loops.** On `(ℝ / pℤ) × Y`, let
-`f` be a two-form whose contraction with the unit field `∂ₛ = (1, 0)` of the circle factor vanishes.
-For a differentiable loop `γ : ℝ / qℤ → Y`, the pullback of `f` along the map `(s, t) ↦ (s, γ t)`
-of the torus `(ℝ / pℤ) × (ℝ / qℤ)` vanishes. -/
+/-- **A two-form without circle component vanishes on the surfaces swept by curves.** On
+`(ℝ / pℤ) × Y`, let `f` be a two-form whose contraction with the unit field `∂ₛ = (1, 0)` of the
+circle factor vanishes. For a differentiable curve `γ : N → Y` from a manifold `N` modelled on `ℝ`,
+such as a loop `ℝ / qℤ → Y`, the pullback of `f` along the map `(s, t) ↦ (s, γ t)` of
+`(ℝ / pℤ) × N` vanishes. -/
 theorem mpullback_prodMap_id_eq_zero_of_interior_eq_zero
     {f : RoughForm (𝓘(ℝ).prod I) (AddCircle p × Y) F 2}
     (hι : RoughForm.interior (I := 𝓘(ℝ).prod I) (M := AddCircle p × Y) (F := F)
       (fun _ ↦ ((1 : ℝ), (0 : E))) f = 0)
-    {γ : AddCircle q → Y} (hγ : MDifferentiable 𝓘(ℝ) I γ) :
+    {N : Type*} [TopologicalSpace N] [ChartedSpace ℝ N] {γ : N → Y}
+    (hγ : MDifferentiable 𝓘(ℝ) I γ) :
     mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod I) (Prod.map id γ) f = 0 := by
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
@@ -326,12 +326,14 @@ theorem mpullback_prodMap_id_eq_zero_of_interior_eq_zero
       ![(v 0).2 • u + (v 0).1 • e, (v 1).2 • u + (v 1).1 • e] := by
     funext i
     fin_cases i <;> exact hd _
+  -- `f` vanishes on two multiples of the same vector `u`.
+  have hu (a b : ℝ) : β ![a • u, b • u] = 0 := by
+    rw [β.apply_vecCons_smul_right, β.apply_vecCons_swap, β.apply_vecCons_smul_right,
+      β.map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl Fin.zero_ne_one, smul_zero, neg_zero,
+      smul_zero]
   -- `f (b₀ u + a₀ ∂ₛ, b₁ u + a₁ ∂ₛ) = f (b₀ u, b₁ u) = 0`.
   have key : β ![(v 0).2 • u + (v 0).1 • e, (v 1).2 • u + (v 1).1 • e] = 0 := by
-    rw [β.apply_vecCons_add_smul_add_smul, he, he', smul_zero, smul_zero, add_zero, add_zero,
-      β.apply_vecCons_smul_right, β.apply_vecCons_swap, β.apply_vecCons_smul_right,
-      β.map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl Fin.zero_ne_one]
-    simp
+    simp [β.apply_vecCons_add_smul_add_smul, he, he', hu]
   rw [mpullback_apply, hw]
   exact key
 

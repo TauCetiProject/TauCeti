@@ -82,10 +82,13 @@ theorem mem_range_singularCohomologyMap_snd_addCircle_iff_forall_singularKroneck
       (TopCat.of Y) (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 1 2 rfl (AddCircle.fundamentalClass p) φ
       c).symm
   rw [mem_range_singularCohomologyMap_snd_addCircle_iff (n := 1)]
-  refine ⟨fun h γ ↦ by rw [hslant, h, map_zero]; rfl, fun h ↦ ?_⟩
+  -- In both directions the last step evaluates the zero pairing `0 : H₁ ⟶ M` of `ModuleCat` at a
+  -- class, by `LinearMap.zero_apply`: elaborated as a term, since the class is written through
+  -- `singularChains` and the pairing's domain through `singularHomologyFunctor`.
+  refine ⟨fun h γ ↦ by rw [hslant, h, map_zero]; exact LinearMap.zero_apply _, fun h ↦ ?_⟩
   refine (TopCat.of Y).singularCohomology_one_ext fun c ↦ ?_
   obtain ⟨γ, rfl⟩ := TauCeti.exists_singularHomologyMap_fundamentalClass_eq c
   rw [← hslant, h γ, map_zero]
-  rfl
+  exact (LinearMap.zero_apply _).symm
 
 end TopCat
