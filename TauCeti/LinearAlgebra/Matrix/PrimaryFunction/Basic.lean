@@ -53,7 +53,9 @@ its spectrum is the image of the spectrum of `A` under `μ ↦ jet μ 0`.
   interpolant.
 * `TauCeti.commute_primaryFunction`, `TauCeti.primaryFunction_conj`,
   `TauCeti.primaryFunction_transpose`: commutation, similarity and transposition.
-* `TauCeti.primaryFunction_diagonal`: the primary function of a diagonal matrix, over any field.
+* `TauCeti.primaryFunction_diagonal`: the primary function of a diagonal matrix, over any field,
+  and `TauCeti.primaryFunction_sub_eq_conj_diagonal`: the difference of two primary functions of a
+  diagonalizable matrix `Z diag(d) Z⁻¹` is `Z diag(f(d i) - g(d i)) Z⁻¹`.
 
 Over an algebraically closed field of characteristic zero:
 
@@ -225,6 +227,15 @@ theorem primaryFunction_diagonal (d : n → K) (jet : K → ℕ → K) :
   rw [primaryFunction, dite_eq_left h, aeval_diagonal]
   exact congrArg diagonal <| funext fun i ↦
     h.choose_spec (d i) (hd i) 0 ((jordanIndex_pos_iff _ _).2 (hd i))
+
+/-- The difference of two primary functions of `A = Z diag(d) Z⁻¹` is `Z D Z⁻¹`, where `D` is the
+diagonal matrix of the differences of the two functions at the `d i`. -/
+theorem primaryFunction_sub_eq_conj_diagonal {A Z : Matrix n n K} {d : n → K} (hZ : IsUnit Z)
+    (hA : A = Z * diagonal d * Z⁻¹) (jet jet' : K → ℕ → K) :
+    primaryFunction A jet - primaryFunction A jet' =
+      Z * diagonal (fun i ↦ jet (d i) 0 - jet' (d i) 0) * Z⁻¹ := by
+  rw [hA, primaryFunction_conj _ _ hZ, primaryFunction_conj _ _ hZ, primaryFunction_diagonal,
+    primaryFunction_diagonal, ← Matrix.sub_mul, ← Matrix.mul_sub, diagonal_sub]
 
 section IsAlgClosed
 
