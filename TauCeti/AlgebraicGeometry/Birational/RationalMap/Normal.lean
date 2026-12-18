@@ -36,12 +36,10 @@ and Hacking–Keel, *Mirror symmetry and cluster algebras*, Remark 2-2).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver` and
-  `AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domain`: every point outside the
+* `AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver`: every point outside the
   domain of an `S`-rational map from a locally Noetherian normal integral scheme into a scheme
   universally closed and locally of finite type over `S` has codimension at least two.
-* `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domainOver` and
-  `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domain`: on a normal Noetherian surface, the
+* `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domainOver`: on a normal Noetherian surface, the
   indeterminacy locus is finite and consists of closed points.
 * `AlgebraicGeometry.Scheme.exists_extension_of_iso_of_nonempty_opens`: extension of an isomorphism
   `U' ≅ U` to an open `V' ⊆ X'` with codimension-at-least-two complement, preserving the interior
@@ -127,58 +125,6 @@ theorem RationalMap.finite_compl_domainOver [IsNoetherian X] (hX : topologicalKr
 end Normal
 
 end DomainOver
-
-section Domain
-
-variable {X Y S : Scheme.{u}} [IsIntegral X]
-
-/-- Every point whose local ring is a valuation ring lies in `f.domain`. -/
-theorem RationalMap.mem_domain_of_valuationRing (sX : X ⟶ S) (sY : Y ⟶ S)
-    [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY] (x : X)
-    [ValuationRing (X.presheaf.stalk x)] :
-    x ∈ f.domain :=
-  f.domainOver_le_domain sX sY (f.mem_domainOver_of_valuationRing x)
-
-section Normal
-
-variable [IsLocallyNoetherian X] [IsNormalScheme X]
-
-/-- Every codimension-one point of a locally Noetherian normal integral scheme lies in
-`f.domain`. -/
-theorem RationalMap.mem_domain_of_coheight_eq_one (sX : X ⟶ S) (sY : Y ⟶ S)
-    [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY] {x : X}
-    (hx : Order.coheight x = 1) :
-    x ∈ f.domain :=
-  f.domainOver_le_domain sX sY (f.mem_domainOver_of_coheight_eq_one hx)
-
-/-- Every point outside `f.domain` on a locally Noetherian normal integral scheme has codimension at
-least two. -/
-theorem RationalMap.two_le_coheight_of_notMem_domain (sX : X ⟶ S) (sY : Y ⟶ S)
-    [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY] {x : X}
-    (hx : x ∉ f.domain) :
-    2 ≤ Order.coheight x :=
-  f.two_le_coheight_of_notMem_domainOver fun h ↦ hx (f.domainOver_le_domain sX sY h)
-
-/-- On a locally Noetherian normal integral scheme of dimension at most two, every indeterminacy
-point outside `f.domain` is a closed point. -/
-theorem RationalMap.compl_domain_subset_closedPoints (sX : X ⟶ S) (sY : Y ⟶ S)
-    [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY]
-    (hX : topologicalKrullDim X ≤ 2) :
-    ((f.domain : Set X)ᶜ) ⊆ closedPoints X := fun _ hx ↦
-  f.compl_domainOver_subset_closedPoints hX fun h ↦ hx (f.domainOver_le_domain sX sY h)
-
-omit [IsLocallyNoetherian X] in
-/-- On a Noetherian normal integral surface, the complement of `f.domain` is finite. -/
-theorem RationalMap.finite_compl_domain (sX : X ⟶ S) (sY : Y ⟶ S)
-    [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY]
-    [IsNoetherian X] (hX : topologicalKrullDim X ≤ 2) :
-    ((f.domain : Set X)ᶜ).Finite :=
-  f.domain.isOpen.isClosed_compl.finite_of_subset_closedPoints
-    (f.compl_domain_subset_closedPoints sX sY hX)
-
-end Normal
-
-end Domain
 
 end CodimensionTwo
 

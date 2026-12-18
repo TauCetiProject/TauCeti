@@ -230,23 +230,6 @@ private theorem toPartialMapOverHom_comp [IsReduced X] {sX : X ⟶ S} {sY : Y �
   rw [← Category.assoc, hι, Category.assoc, (domainOverRep U).over sX sY,
     Scheme.isoOfEq_inv_ι_assoc, Scheme.homOfLE_ι_assoc]
 
-private theorem homOfLE_toPartialMapOverHom_eq [IsReduced X] {sX : X ⟶ S} {sY : Y ⟶ S}
-    [IsSeparated sY] (g : X.PartialMap Y) [g.IsOver sX sY] :
-    X.homOfLE (g.le_domainOver_toRationalMap sX sY) ≫
-      toPartialMapOverHom (sX := sX) (sY := sY) g.toRationalMap = g.hom := by
-  let U : domainOverSet sX sY g.toRationalMap := ⟨g.domain, g, ‹_›, rfl, rfl⟩
-  have hι := homOfLE_toPartialMapOverHom g.toRationalMap U (g.le_domainOver_toRationalMap sX sY)
-  have := domainOverRep_isOver U
-  have hrep : domainOverRep U = g :=
-    (PartialMap.equiv_iff_of_domain_eq_of_isSeparated sX sY (domainOverRep_domain U)).mp
-      (PartialMap.toRationalMap_eq_iff.mp (domainOverRep_toRationalMap U))
-  obtain ⟨e, he⟩ := (PartialMap.ext_iff _ _).mp hrep
-  have hcancel : (X.isoOfEq (domainOverRep_domain U)).inv ≫ (X.isoOfEq e).hom =
-      𝟙 g.domain.toScheme := by
-    rw [← cancel_mono g.domain.ι, Category.id_comp, Category.assoc, Scheme.isoOfEq_hom_ι,
-      Scheme.isoOfEq_inv_ι]
-  rw [hι, he, ← Category.assoc, hcancel, Category.id_comp]
-
 /-- If `f : X ⤏ Y` is an `S`-rational map from a reduced scheme `X` to a scheme `Y` separated
 over `S`, then `f` is canonically represented by an `S`-partial map on `f.domainOver sX sY`. -/
 @[stacks 0A1Y "relative version"]
@@ -267,15 +250,6 @@ instance RationalMap.isOver_toPartialMapOver [IsReduced X] (sX : X ⟶ S) (sY : 
     (f.toPartialMapOver sX sY).IsOver sX sY :=
   ⟨toPartialMapOverHom_comp f⟩
 
-/-- Restricting `(g.toRationalMap.toPartialMapOver sX sY)` back to `g.domain` recovers `g.hom`. -/
-theorem PartialMap.toPartialMapOver_toRationalMap_restrict [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
-    [IsSeparated sY] (g : X.PartialMap Y) [g.IsOver sX sY] :
-    ((g.toRationalMap.toPartialMapOver sX sY).restrict _ g.dense_domain
-      ((g.le_domainOver_toRationalMap sX sY).trans_eq
-        (g.toRationalMap.toPartialMapOver_domain sX sY).symm)).hom = g.hom := by
-  rw [PartialMap.restrict_hom]
-  exact homOfLE_toPartialMapOverHom_eq (sX := sX) (sY := sY) g
-
 /-- Restricting the maximal `S`-representative of `f` to the domain of any `S`-partial map
 `P` representing `f` recovers `P.hom`. -/
 @[reassoc (attr := simp)]
@@ -285,7 +259,20 @@ theorem PartialMap.homOfLE_comp_toPartialMapOver_hom [IsReduced X] (sX : X ⟶ S
     (h : P.domain ≤ (f.toPartialMapOver sX sY).domain) :
     X.homOfLE h ≫ (f.toPartialMapOver sX sY).hom = P.hom := by
   subst hP
-  exact P.toPartialMapOver_toRationalMap_restrict sX sY
+  change X.homOfLE (P.le_domainOver_toRationalMap sX sY) ≫
+    toPartialMapOverHom (sX := sX) (sY := sY) P.toRationalMap = P.hom
+  let U : domainOverSet sX sY P.toRationalMap := ⟨P.domain, P, ‹_›, rfl, rfl⟩
+  have hι := homOfLE_toPartialMapOverHom P.toRationalMap U (P.le_domainOver_toRationalMap sX sY)
+  have := domainOverRep_isOver U
+  have hrep : domainOverRep U = P :=
+    (PartialMap.equiv_iff_of_domain_eq_of_isSeparated sX sY (domainOverRep_domain U)).mp
+      (PartialMap.toRationalMap_eq_iff.mp (domainOverRep_toRationalMap U))
+  obtain ⟨e, he⟩ := (PartialMap.ext_iff _ _).mp hrep
+  have hcancel : (X.isoOfEq (domainOverRep_domain U)).inv ≫ (X.isoOfEq e).hom =
+      𝟙 P.domain.toScheme := by
+    rw [← cancel_mono P.domain.ι, Category.id_comp, Category.assoc, Scheme.isoOfEq_hom_ι,
+      Scheme.isoOfEq_inv_ι]
+  rw [hι, he, ← Category.assoc, hcancel, Category.id_comp]
 
 /-- The canonical `S`-partial map `f.toPartialMapOver sX sY` represents `f`. -/
 @[simp]
@@ -298,7 +285,8 @@ theorem RationalMap.toRationalMap_toPartialMapOver [IsReduced X] (sX : X ⟶ S) 
     exact g.le_domainOver_toRationalMap sX sY
   rw [PartialMap.toRationalMap_eq_iff,
     PartialMap.equiv_iff_of_isSeparated_of_le sX sY g.dense_domain h le_rfl]
-  exact (g.toPartialMapOver_toRationalMap_restrict sX sY).trans g.restrict_id_hom.symm
+  rw [PartialMap.restrict_hom, g.homOfLE_comp_toPartialMapOver_hom sX sY rfl h,
+    g.restrict_id_hom]
 
 /-- At the generic point of an integral scheme, `f.toPartialMapOver sX sY` agrees with
 `f.fromFunctionField`. -/
