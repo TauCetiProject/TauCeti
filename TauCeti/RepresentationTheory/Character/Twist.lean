@@ -470,9 +470,17 @@ theorem invariants_charTwist_trivial_eq_bot {g : G} (hg : IsSMulRegular V ((χ g
 
 end Invariants
 
-section NotEquiv
+section CommRing
 
 variable [CommRing k] [Monoid G] [AddCommGroup V] [Module k V] (χ : G →* kˣ)
+
+/-- **The character of a twist is the pointwise product** of the twisting character with the
+character of the representation. This uses only linearity of the trace, with no freeness or
+finiteness assumption on `V`. -/
+@[simp]
+theorem char_charTwist (ρ : Representation k G V) (g : G) :
+    (charTwist χ ρ).character g = (χ g : k) * ρ.character g := by
+  rw [character, character, charTwist_apply, map_smul, smul_eq_mul]
 
 /-- **A character moving every vector is not the trivial action.** If `χ g - 1` acts injectively
 on a nonzero module `V` for some `g`, then `G` acting on `V` through `χ` is not equivalent to the
@@ -489,7 +497,7 @@ theorem isEmpty_equiv_charTwist_trivial [Nontrivial V] {g : G}
   rw [smul_zero, sub_smul, one_smul, sub_eq_zero]
   exact φ.toLinearEquiv.injective (by simpa using h)
 
-end NotEquiv
+end CommRing
 
 section Field
 
@@ -529,13 +537,6 @@ theorem hasFiniteMultiplicities_charTwist_iff :
   refine ⟨fun h ↦ ?_, HasFiniteMultiplicities.charTwist⟩
   have := h.charTwist (χ := χ⁻¹)
   rwa [charTwist_inv_charTwist] at this
-
-/-- **The character of a twist is the pointwise product** of the twisting character with the
-character of the representation. -/
-@[simp]
-theorem char_charTwist (g : G) :
-    (charTwist χ ρ).character g = (χ g : k) * ρ.character g := by
-  rw [character, character, charTwist_apply, map_smul, smul_eq_mul]
 
 end Field
 
