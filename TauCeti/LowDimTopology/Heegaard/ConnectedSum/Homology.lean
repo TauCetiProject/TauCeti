@@ -232,6 +232,15 @@ theorem hatDifferential_sumCircleTimesSphere_comp_self_eq_zero (hr₀ : r₀ ∈
   rw [H.hatDifferential_sumCircleTimesSphere_eq_hatDifferential_addBasepoint r₀ hr₀]
   exact H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd
 
+/-- The hat differential of the connected sum with `S¹ × S²` in a region containing a basepoint
+vanishes when that of the original diagram does. -/
+theorem hatDifferential_sumCircleTimesSphere_eq_zero (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (h : H.hatDifferential χ = 0) :
+    (H.sumCircleTimesSphere r₀).hatDifferential (sumCircleTimesSphereEuler χ r₀) = 0 := by
+  rw [H.hatDifferential_sumCircleTimesSphere_eq_hatDifferential_addBasepoint r₀ hr₀]
+  refine LinearMap.ext fun c => (H.addBasepointChainProdEquiv r₀).injective ?_
+  simpa [h] using congr($(H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀ (χ := χ)) c)
+
 /-- **The hat homology of `Y # (S¹ × S²)` is `\widetilde{HF}(Y) ⊗ W`**, for the connected sum
 taken in a region containing a basepoint, with `W = 𝔽₂ × 𝔽₂` spanned by the two new
 intersection points. -/
@@ -462,6 +471,17 @@ theorem hatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero {χ : Regi
       (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
       (hatDifferential_iterateSumCircleTimesSphere_comp_self_eq_zero hr₀ hd k)
 
+/-- The hat differential of the `k`-fold connected sum with `S¹ × S²` in a region containing a
+basepoint vanishes when that of the original diagram does. -/
+theorem hatDifferential_iterateSumCircleTimesSphere_eq_zero {χ : Region → ℤ}
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (h : H.hatDifferential χ = 0) :
+    ∀ k, (H.iterateSumCircleTimesSphere r₀ k).hatDifferential
+        (iterateSumCircleTimesSphereEuler χ r₀ k) = 0
+  | 0 => h
+  | k + 1 => hatDifferential_sumCircleTimesSphere_eq_zero
+      (H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k)
+      (hatDifferential_iterateSumCircleTimesSphere_eq_zero hr₀ h k)
+
 /-- **The hat homology of the `k`-fold connected sum with `S¹ × S²`** in a region containing a
 basepoint has `2 ^ k` times the dimension of that of the original diagram. -/
 theorem finrank_hatHomology_iterateSumCircleTimesSphere {χ : Region → ℤ}
@@ -600,6 +620,15 @@ end Iterate
 /-! ### The diagrams of `#ᵏ (S¹ × S²)` -/
 
 section LensSpace
+
+/-- The hat differential of the `k`-fold connected sum of the genus-one diagram of `S³` with
+`S¹ × S²`, a diagram of `#ᵏ (S¹ × S²)`, vanishes. -/
+@[simp]
+theorem hatDifferential_iterateSumCircleTimesSphere_lensSpace (k : ℕ) :
+    ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatDifferential
+      (iterateSumCircleTimesSphereEuler 1 0 k) = 0 :=
+  hatDifferential_iterateSumCircleTimesSphere_eq_zero ⟨(), lensSpace_basepoint ()⟩
+    hatDifferential_lensSpace k
 
 /-- The hat homology of the `k`-fold connected sum of the genus-one diagram of `S³`, the lens space
 diagram with `p = 1`, with `S¹ × S²`, a diagram of `#ᵏ (S¹ × S²)`, has dimension `2 ^ k`, as
