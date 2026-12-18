@@ -67,8 +67,8 @@ theorem matrixExp_smul_one (t : ℂ) :
   ext a b
   by_cases hab : a = b <;> simp [hab, Complex.exp_eq_exp_ℂ]
 
-/-- With a supplied scalar-plus-nilpotent decomposition, the inverse cusp gauge is an ordinary
-complex exponential times a finite matrix polynomial. -/
+/-- With a supplied scalar-plus-nilpotent decomposition, the negative-exponent cusp gauge applied
+to `F` is a scalar complex exponential times a finite matrix polynomial acting on `F`. -/
 theorem logarithmicCuspGauge_eq_finite_nilpotent (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hA : A = r • (1 : Matrix ι ι ℂ) + N)
     (hN : N ^ ell = 0) (z : ℍ) :
@@ -111,8 +111,8 @@ private theorem mdifferentiableAt_logarithmicCuspGauge_entry
   simp only [term, Finset.sum_apply]
 
 /-- Holomorphy of the original vector-valued function implies holomorphy of its logarithmic
-gauge.  The nilpotent decomposition makes the gauge a finite polynomial, so no regularity of a
-new carrier is assumed. -/
+gauge. Under the decomposition, only the nilpotent exponential truncates; a scalar exponential
+times the resulting finite matrix polynomial acts on `F`. -/
 theorem eventually_mdifferentiableAt_logarithmicCuspGauge_of_F
     (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ)
     (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
@@ -419,8 +419,8 @@ theorem exists_logarithmicCuspLaurent_cutoff (w : ℝ) (A : Matrix ι ι ℂ)
     have hki : k i ≤ K := Finset.le_sup (Finset.mem_univ i)
     omega)
 
-/-- The native Laurent series reconstructs every gauge coordinate locally normally on a
-sufficiently high half-plane. -/
+/-- On a sufficiently high half-plane, the native Laurent series sums pointwise to each gauge
+coordinate. -/
 theorem eventually_hasSum_logarithmicCuspLaurent (w : ℝ) (A : Matrix ι ι ℂ)
     (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hper : ∀ i, Periodic ((fun z ↦ logarithmicCuspGauge w A F z i) ∘ ofComplex) w)
@@ -431,9 +431,8 @@ theorem eventually_hasSum_logarithmicCuspLaurent (w : ℝ) (A : Matrix ι ι ℂ
       (logarithmicCuspGauge w A F z i) := by
   exact UpperHalfPlane.hasSum_laurentQExpansion hw (hper i) (hmer i)
 
-/-- After clearing the finite cusp pole, the shifted Laurent coefficients converge locally
-uniformly on a disk.  This is the genuine local-normal statement behind the eventual pointwise
-Laurent reconstruction. -/
+/-- After clearing the finite cusp pole, the shifted Laurent partial sums converge locally
+uniformly on a disk to the pole-cleared gauge coordinate. -/
 theorem tendstoLocallyUniformlyOn_poleCleared_logarithmicCuspLaurent
     (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hmer : ∀ i,
@@ -573,9 +572,9 @@ private theorem sum_finiteNilpotentFactor_poleCleared
   rw [congrFun (finiteNilpotentFactor_mulVec_logarithmicCuspGauge
     w A N r ell F hA hN z) i]
 
-/-- On a sufficiently high half-plane, Taylor partial sums for the pole-cleared gauge remain
-locally normally convergent after multiplication by the full finite nilpotent reconstruction
-factor.  Their limit is the correspondingly pole-cleared original function. -/
+/-- On a sufficiently high half-plane, the pole-cleared gauge partial sums, after multiplication
+by the full finite nilpotent reconstruction factor, converge locally uniformly to the
+correspondingly pole-cleared original function. -/
 theorem tendstoLocallyUniformlyOn_poleCleared_logarithmicCuspExpansion
     (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ)
     (hw : 0 < w) (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
@@ -717,8 +716,10 @@ private theorem exists_cutoff_and_logarithmicCuspExpansion_of_gauge
     eventually_eq_logarithmicCuspExpansion w A N r ell F hw hA hN hper hmer⟩
 
 /-- Original-function endpoint: monodromy, coordinate holomorphy, and one uniform exponential
-bound on canonical period-strip representatives imply the common Laurent cutoff and finite
-nilpotent reconstruction.  Gauge holomorphy and gauge growth are conclusions, not hypotheses. -/
+bound on canonical period-strip representatives imply the common Laurent cutoff, coordinate
+meromorphy, and finite nilpotent reconstruction. Gauge holomorphy and growth used here are derived
+separately by `eventually_mdifferentiableAt_logarithmicCuspGauge_of_F` and
+`isBigO_logarithmicCuspGauge_of_periodStrip_F`. -/
 theorem exists_cutoff_and_logarithmicCuspExpansion (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
