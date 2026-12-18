@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.FieldTheory.KrullTopology
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
@@ -57,8 +58,13 @@ For `F = K`, the separable-closure representative rule is
   on absolute Galois groups defined using algebraic closures.
 * `TauCeti.decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap`: the comparison
   with restriction along the separable closures.
+* `TauCeti.decompositionRestrict_topologicalAbelianizationCongr_algAutCongr`:
+  `decompositionRestrict` intertwines conjugation by compatible ring automorphisms on `G_K^ab`
+  and on finite normal layers.
 * `TauCeti.decompositionRestrict_comp`: compatibility with restriction to a normal subextension.
 * `TauCeti.isOpen_ker_decompositionRestrict`: the restriction has open kernel.
+* `TauCeti.decompositionRestrict_topologicalAbelianizationCongr_algAutCongr`: compatibility of
+  `decompositionRestrict` with conjugation by a ring automorphism extending `σ : K ≃+* K`.
 
 ## References
 
@@ -270,5 +276,51 @@ theorem decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap
   simp only [AlgHom.comp_apply, AlgHom.restrictNormalHom_commutes,
     absoluteGaloisGroupMap_commutes, AlgHom.restrictScalars_apply]
   exact coe_absoluteGaloisGroupRestrictEquiv_apply F σ (τ (iota y))
+
+/-! ### Compatibility with conjugation by ring automorphisms -/
+
+/-- **`decompositionRestrict` intertwines conjugation on `G_K^ab` with conjugation on a finite
+normal layer.** Given compatible ring automorphisms `σ` of `K` and `ρ` of `AlgebraicClosure K`,
+and an isomorphism `eL : L₀ ≃+* L` of finite normal extensions of `K` intertwining embeddings into
+`AlgebraicClosure K` with `ρ`, restricting after conjugating by `ρ` agrees with conjugating along
+`eL` after restricting. -/
+theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
+    {K : Type*} [Field K]
+    (σ : K ≃+* K) (ρ : AlgebraicClosure K ≃+* AlgebraicClosure K)
+    (hρ : ∀ x : K, ρ (algebraMap K (AlgebraicClosure K) x) =
+      algebraMap K (AlgebraicClosure K) (σ x))
+    (L₀ L : Type*) [Field L₀] [Field L] [Algebra K L₀] [Algebra K L]
+    [FiniteDimensional K L₀] [FiniteDimensional K L] [Normal K L₀] [Normal K L]
+    (j₀ : L₀ →ₐ[K] AlgebraicClosure K) (j : L →ₐ[K] AlgebraicClosure K)
+    (eL : L₀ ≃+* L) (heL : ∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c))
+    (hj : ∀ x : L₀, j (eL x) = ρ (j₀ x))
+    (z : Field.absoluteGaloisGroupAbelianization K) :
+    decompositionRestrict K K L
+        ((RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr z) =
+      (RingEquiv.algAutCongr σ eL heL).abelianizationCongr (decompositionRestrict K K L₀ z) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective z
+  -- `Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`; this
+  -- identification is intended so `AlgHom.restrictNormalHom` and `RingEquiv.algAutCongr` apply.
+  let g' : Gal(AlgebraicClosure K/K) := g
+  let τ₀ : Gal(L₀/K) := j₀.restrictNormalHom g'
+  have hτ₀ : ∀ y : L₀, j₀ (τ₀ y) = g'.toRingEquiv (j₀ y) := fun y ↦
+    j₀.restrictNormalHom_commutes g' y
+  have hL₀ : decompositionRestrict K K L₀ (g : Field.absoluteGaloisGroupAbelianization K) =
+      Group.Abelianization.of τ₀ :=
+    decompositionRestrict_mk j₀ g τ₀ hτ₀
+  have hL : decompositionRestrict K K L
+      (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
+        Field.absoluteGaloisGroupAbelianization K) =
+      Group.Abelianization.of (RingEquiv.algAutCongr σ eL heL τ₀) := by
+    refine decompositionRestrict_mk j (RingEquiv.algAutCongr σ ρ hρ g')
+      (RingEquiv.algAutCongr σ eL heL τ₀) fun y ↦ ?_
+    obtain ⟨x, rfl⟩ := eL.surjective y
+    simp [RingEquiv.algAutCongr_apply, hj, hτ₀]
+  have hmk : (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
+        (g : Field.absoluteGaloisGroupAbelianization K) =
+      (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
+        Field.absoluteGaloisGroupAbelianization K) :=
+    RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g'
+  rw [hmk, hL, hL₀, Group.abelianizationCongr_of]
 
 end TauCeti

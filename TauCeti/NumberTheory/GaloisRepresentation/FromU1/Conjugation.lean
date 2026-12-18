@@ -86,8 +86,9 @@ theorem apply_algAutCongr_inv {C : Type*} [CommGroup C]
     (hc : ∀ x : E, c (algebraMap E (AlgebraicClosure E) x) =
       algebraMap E (AlgebraicClosure E) (complexConj E x))
     (g : Field.absoluteGaloisGroup E) :
-    χ ((RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)⁻¹) = χ g :=
-  ((map_inv χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)).trans
-    (congrArg Inv.inv (h.apply_algAutCongr hc g))).trans (inv_inv (χ g))
+    χ ((RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)⁻¹) = χ g := by
+  calc χ ((RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)⁻¹)
+    _ = (χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g))⁻¹ := map_inv χ _
+    _ = χ g := (eq_inv_of_mul_eq_one_left (h.apply_mul_apply_algAutCongr_eq_one hc g)).symm
 
 end TauCeti.GaloisRep.IsFromU1

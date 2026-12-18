@@ -89,42 +89,6 @@ section Equivariance
 
 variable {K : Type} [Field K] [NumberField K]
 
-omit [NumberField K] in
-/-- `decompositionRestrict` intertwines `algAutCongr` on `G_K^ab` with `algAutCongr` on a finite
-normal layer transported along `ρ`. -/
-private theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
-    (σ : K ≃+* K) (ρ : AlgebraicClosure K ≃+* AlgebraicClosure K)
-    (hρ : ∀ x : K, ρ (algebraMap K (AlgebraicClosure K) x) =
-      algebraMap K (AlgebraicClosure K) (σ x))
-    (L₀ L : Type) [Field L₀] [Field L] [Algebra K L₀] [Algebra K L]
-    [FiniteDimensional K L₀] [FiniteDimensional K L] [Normal K L₀] [Normal K L]
-    (j₀ : L₀ →ₐ[K] AlgebraicClosure K) (j : L →ₐ[K] AlgebraicClosure K)
-    (eL : L₀ ≃+* L) (heL : ∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c))
-    (hj : ∀ x : L₀, j (eL x) = ρ (j₀ x))
-    (z : Field.absoluteGaloisGroupAbelianization K) :
-    decompositionRestrict K K L
-        ((RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr z) =
-      (RingEquiv.algAutCongr σ eL heL).abelianizationCongr (decompositionRestrict K K L₀ z) := by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective z
-  let g' : Gal(AlgebraicClosure K/K) := g
-  let τ₀ : Gal(L₀/K) := j₀.restrictNormalHom g'
-  have hτ₀ : ∀ y : L₀, j₀ (τ₀ y) = g'.toRingEquiv (j₀ y) := fun y ↦
-    j₀.restrictNormalHom_commutes g' y
-  have hL₀ : decompositionRestrict K K L₀ (g : Field.absoluteGaloisGroupAbelianization K) =
-      Group.Abelianization.of τ₀ :=
-    decompositionRestrict_mk j₀ g τ₀ hτ₀
-  have hL : decompositionRestrict K K L
-      (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
-        Field.absoluteGaloisGroupAbelianization K) =
-      Group.Abelianization.of (RingEquiv.algAutCongr σ eL heL τ₀) := by
-    refine decompositionRestrict_mk j (RingEquiv.algAutCongr σ ρ hρ g')
-      (RingEquiv.algAutCongr σ eL heL τ₀) fun y ↦ ?_
-    obtain ⟨x, rfl⟩ := eL.surjective y
-    simp [RingEquiv.algAutCongr_apply, hj, hτ₀]
-  exact ((congrArg (decompositionRestrict K K L)
-    (RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g)).trans hL).trans
-    (by rw [hL₀, Group.abelianizationCongr_of])
-
 /-- At a finite place `v` unramified in `L₀` whose `σ`-image is unramified in `L`, the two
 restrictions of the Artin map agree on every uniformizer `π` concentrated at `v`. -/
 private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_equiv
