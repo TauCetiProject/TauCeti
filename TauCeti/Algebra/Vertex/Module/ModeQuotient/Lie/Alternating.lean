@@ -23,7 +23,8 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
-/-- The mode bracket is alternating, without assuming a nonzero quotient. -/
+/-- The mode bracket is alternating: `[q, q] = 0` for every class, over a coefficient
+ring that is a ℚ-algebra. -/
 @[simp]
 theorem bracket_self (A : FormalVertexAxioms 𝕜 V) (q : ModeQuotient A) :
     bracket A q q = 0 := by

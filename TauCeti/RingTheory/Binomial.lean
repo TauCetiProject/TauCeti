@@ -310,7 +310,7 @@ end Subring
 namespace Ring
 
 /-- The successor binomial coefficient multiplied by its index equals the shifted product. -/
-theorem succ_mul_choose_succ {R : Type*}
+theorem add_one_mul_choose_add_one {R : Type*}
     [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R] [BinomialRing R]
     (r : R) (k : ℕ) :
     ((k : R) + 1) * _root_.Ring.choose r (k + 1) =
@@ -543,7 +543,7 @@ theorem mul_weighted_choose_add_mul_choose (r c : R) (k : ℕ) :
       (k + 1) • _root_.Ring.choose r (k + 1) := by
     rw [nsmul_eq_mul]
     push_cast
-    exact (succ_mul_choose_succ r k).symm
+    exact (add_one_mul_choose_add_one r k).symm
   rw [add_mul, hmul]
   have hpascal : _root_.Ring.choose r (k + 1) =
       _root_.Ring.choose (r - 1) k + _root_.Ring.choose (r - 1) (k + 1) := by

@@ -151,7 +151,7 @@ theorem generator_translation_pow_zsmul (A : FormalVertexAxioms R V) (a : V) (n 
       omega
     rw [hindex]
     congr 1
-    have hc := TauCeti.Ring.succ_mul_choose_succ n j
+    have hc := TauCeti.Ring.add_one_mul_choose_add_one n j
     rw [pow_succ, Nat.factorial_succ]
     push_cast
     linear_combination ((-1 : ℤ) ^ j * (j.factorial : ℤ)) * hc

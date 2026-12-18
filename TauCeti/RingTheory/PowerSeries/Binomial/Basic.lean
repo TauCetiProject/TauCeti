@@ -189,7 +189,7 @@ theorem derivative_binomialSeries (r : R) :
   have hchoose : (n + 1) • Ring.choose r (n + 1) = r * Ring.choose (r - 1) n := by
     rw [nsmul_eq_mul]
     push_cast
-    exact TauCeti.Ring.succ_mul_choose_succ r n
+    exact TauCeti.Ring.add_one_mul_choose_add_one r n
   rw [nsmul_eq_mul, Nat.cast_add, Nat.cast_one] at hchoose
   simpa [mul_comm] using congrArg (algebraMap R A) hchoose
 

@@ -6,6 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Derivative.Left
+import TauCeti.RingTheory.Binomial.Finsupp
 import TauCeti.Algebra.Vertex.Truncation
 
 /-!
@@ -42,7 +43,8 @@ private theorem translated_right_sum (A : FormalVertexAxioms 𝕜 V)
   simp_rw [ht, Finsupp.single_add, smul_add]
   rw [Finset.sum_add_distrib]
   congr 1
-  simpa only [Int.cast_id] using TauCeti.Ring.sum_range_choose_smul_single_nat_mul_shift
+  simpa only [Int.cast_id] using
+    TauCeti.Ring.sum_range_succ_choose_smul_single_natCast_smul_eq_sum_range
     (R := ℤ) m k (fun i ↦ ((A.field a)[[i]]) b) N
 
 /-- Right differentiation commutes with the raw bracket on two mode generators. -/
@@ -71,7 +73,7 @@ theorem rawBracket_single_modeDerivation_right (A : FormalVertexAxioms 𝕜 V)
   rw [add_assoc, add_right_inj]
   have hindex (i : ℕ) : m + (k - 1) - (i : ℤ) = m + k - i - 1 := by ring
   simpa only [hindex, Int.cast_id] using
-    TauCeti.Ring.sum_range_succ_mul_choose_succ_smul_single_add
+    TauCeti.Ring.sum_range_add_one_mul_choose_add_one_smul_single_add
       (R := ℤ) m k (fun i ↦ ((A.field a)[[(i : ℤ)]]) b) N (hb N le_rfl)
 
 /-- The full right derivative relation: [x,Dy]=D[x,y] on the raw canonical mode space. -/

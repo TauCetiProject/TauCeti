@@ -53,7 +53,9 @@ theorem bracket_mk (A : FormalVertexAxioms 𝕜 V) (x y : ℤ →₀ V) :
       Submodule.Quotient.mk (rawBracket A x y) := by
   simp only [bracket, LinearMap.liftQ₂_mk, LinearMap.compr₂_apply, Submodule.mkQ_apply]
 
-/-- The quotient bracket finite sum uses the canonical integer scalar action. -/
+/-- Under a cutoff `N` on the state products `a_(i) b`, the bracket of the generators
+`a_m` and `b_k` is the finite sum `Σ_{i<N} choose(m,i) • (a_(i) b)_{m+k-i}`
+with integer binomial coefficients. -/
 theorem bracket_generator_eq_sum (A : FormalVertexAxioms 𝕜 V)
     (a b : V) (m k : ℤ) {N : ℕ}
     (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
