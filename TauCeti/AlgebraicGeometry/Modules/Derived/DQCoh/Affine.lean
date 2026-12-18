@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+import TauCeti.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
@@ -34,7 +35,9 @@ on unbounded complexes.
 * The equivalence is compatible with the standard `t`-structures. Its functor `M ↦ M~` is exact, so
   it commutes with cohomology and, being faithful, preserves and reflects complexes with cohomology
   in degrees `≤ n` or `≥ n` (`Functor.isLE_mapDerivedCategory_obj_iff`,
-  `Functor.isGE_mapDerivedCategory_obj_iff`). Hence the functor of `DQCoh.affineEquiv` is a
+  `Functor.isGE_mapDerivedCategory_obj_iff`). Since the functor induced by an exact functor is
+  `t`-exact (`Functor.tExact_mapDerivedCategory`), so is its factorization through
+  `D_QCoh(𝒪_{Spec A})` (`ObjectProperty.tExact_lift`): the functor of `DQCoh.affineEquiv` is a
   `t`-exact triangulated functor for the standard `t`-structure `DQCoh.tStructure (Spec A)` of
   `D_QCoh(𝒪_{Spec A})` (`DQCoh.affineEquiv_functor_tExact`). Dually, on `D_QCoh(𝒪_{Spec A})`
   derived global sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))`
@@ -407,15 +410,11 @@ instance DQCoh.affineEquiv_functor_isTriangulated : (DQCoh.affineEquiv A).functo
 variable (A) in
 /-- **The affine equivalence is `t`-exact**: the functor of `DQCoh.affineEquiv A`, induced by
 `M ↦ M~`, is `t`-exact for the standard `t`-structure of `D(A)` and the standard `t`-structure
-`DQCoh.tStructure (Spec A)` of `D_QCoh(𝒪_{Spec A})`, because `M ↦ M~` is exact and faithful. -/
+`DQCoh.tStructure (Spec A)` of `D_QCoh(𝒪_{Spec A})`, because `M ↦ M~` is exact. -/
 instance DQCoh.affineEquiv_functor_tExact :
-    (DQCoh.affineEquiv A).functor.TExact TStructure.t (DQCoh.tStructure (Spec A)) where
-  rightTExact := .mk _ _ _ fun M _ ↦
-    ((DQCoh (Spec A)).tStructure_isLE_iff _ _ _).2
-      (((tilde.functor A).isLE_mapDerivedCategory_obj_iff M 0).2 inferInstance)
-  leftTExact := .mk _ _ _ fun M _ ↦
-    ((DQCoh (Spec A)).tStructure_isGE_iff _ _ _).2
-      (((tilde.functor A).isGE_mapDerivedCategory_obj_iff M 0).2 inferInstance)
+    (DQCoh.affineEquiv A).functor.TExact TStructure.t (DQCoh.tStructure (Spec A)) :=
+  inferInstanceAs (((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).TExact TStructure.t (DQCoh.tStructure (Spec A)))
 
 end AffineEquiv
 

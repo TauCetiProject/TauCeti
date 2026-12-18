@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 import TauCeti.CategoryTheory.ObjectProperty.Homology
@@ -37,7 +38,7 @@ terms satisfy `P` lies in `homologyIn P` when `P` is closed under kernels and co
 functor induced by an exact functor sends `homologyIn P` into `homologyIn P'` as soon as the exact
 functor sends `P` into `P'`.
 
-The homology of the truncations `τ^{≤ n} K` and `τ^{≥ n + 1} K` of the canonical t-structure of
+The homology of the truncations `τ^{≤ n} K` and `τ^{≥ n} K` of the canonical t-structure of
 `D(C)` is that of `K` in the degrees they keep and zero in the others. So, as soon as `P` contains
 zero, `homologyIn P` is stable under these truncations, and when it is a triangulated subcategory
 the canonical t-structure of `D(C)` induces a t-structure on it.
@@ -52,9 +53,8 @@ the canonical t-structure of `D(C)` induces a t-structure on it.
 * `DerivedCategory.homologyIn_Q_obj`: a complex whose terms satisfy `P` has homology in `P`, when
   `P` is closed under kernels and cokernels.
 * `DerivedCategory.homologyIn_mapDerivedCategory_obj`: exact functors preserve `homologyIn`.
-* `DerivedCategory.homologyIn_obj₁_of_distTriang`, `DerivedCategory.homologyIn_obj₃_of_distTriang`:
-  in a distinguished triangle `A ⟶ K ⟶ B ⟶ A⟦1⟧` with `A` in degrees `≤ n₀` and `B` in degrees
-  `≥ n₀ + 1`, the objects `A` and `B` have homology in `P` when `K` does.
+* `DerivedCategory.homologyIn_truncLE_obj`, `DerivedCategory.homologyIn_truncGE_obj`: the
+  truncations `τ^{≤ n} K` and `τ^{≥ n} K` have homology in `P` when `K` does.
 * `DerivedCategory.homologyIn` has an induced t-structure (an instance of
   `CategoryTheory.ObjectProperty.HasInducedTStructure`) when it is a triangulated subcategory.
 
@@ -158,67 +158,44 @@ theorem homologyIn_mapDerivedCategory_obj {D : Type*} [Category* D] [Abelian D]
 section TStructure
 
 variable {P} [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
-  (T : Triangle (DerivedCategory C)) (hT : T ∈ distTriang _) (n₀ n₁ : ℤ)
 
-include hT
-
-/-- In a distinguished triangle `A ⟶ K ⟶ B ⟶ A⟦1⟧` of `D(C)` with `A` concentrated in degrees
-`≤ n₀` and `B` in degrees `≥ n₀ + 1`, the object `A` has homology in `P` when `K` does: the map
-`Hⁱ(A) ⟶ Hⁱ(K)` is an isomorphism for `i ≤ n₀`, and `Hⁱ(A)` vanishes for `i > n₀`. -/
-theorem homologyIn_obj₁_of_distTriang (h : n₀ + 1 = n₁) [T.obj₁.IsLE n₀] [T.obj₃.IsGE n₁]
-    (hK : homologyIn P T.obj₂) : homologyIn P T.obj₁ := by
+/-- The truncation `τ^{≤ n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
+the map `Hⁱ(τ^{≤ n} K) ⟶ Hⁱ(K)` is an isomorphism for `i ≤ n`, and `Hⁱ(τ^{≤ n} K)` vanishes for
+`i > n`. -/
+theorem homologyIn_truncLE_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
+    homologyIn P ((TStructure.t.truncLE n).obj K) := by
   intro i
-  by_cases hi : i ≤ n₀
-  · -- the neighbouring terms `Hⁱ⁻¹(B)` and `Hⁱ(B)` of the long exact sequence vanish
-    have : Mono ((homologyFunctor C i).map T.mor₁) :=
-      (HomologySequence.mono_homologyMap_mor₁_iff T hT (i - 1) i).2
-        ((T.obj₃.isZero_of_isGE n₁ (i - 1) (by lia)).eq_of_src _ _)
-    have : Epi ((homologyFunctor C i).map T.mor₁) :=
-      (HomologySequence.epi_homologyMap_mor₁_iff T hT i).2
-        ((T.obj₃.isZero_of_isGE n₁ i (by lia)).eq_of_tgt _ _)
-    have := isIso_of_mono_of_epi ((homologyFunctor C i).map T.mor₁)
-    exact P.prop_of_iso (asIso ((homologyFunctor C i).map T.mor₁)).symm (hK i)
-  · exact P.prop_of_isZero (T.obj₁.isZero_of_isLE n₀ i (by lia))
+  by_cases hi : i ≤ n
+  · have := isIso_homologyFunctor_map_truncLTι_app K (show i < n + 1 by lia)
+    exact P.prop_of_iso (asIso ((homologyFunctor C i).map
+      ((TStructure.t.truncLTι (n + 1)).app K))).symm (hK i)
+  · exact P.prop_of_isZero (isZero_of_isLE _ n i (by lia))
 
-/-- In a distinguished triangle `A ⟶ K ⟶ B ⟶ A⟦1⟧` of `D(C)` with `A` concentrated in degrees
-`≤ n₀` and `B` in degrees `≥ n₀ + 1`, the object `B` has homology in `P` when `K` does: the map
-`Hⁱ(K) ⟶ Hⁱ(B)` is an isomorphism for `i > n₀`, and `Hⁱ(B)` vanishes for `i ≤ n₀`. -/
-theorem homologyIn_obj₃_of_distTriang (h : n₀ + 1 = n₁) [T.obj₁.IsLE n₀] [T.obj₃.IsGE n₁]
-    (hK : homologyIn P T.obj₂) : homologyIn P T.obj₃ := by
+/-- The truncation `τ^{≥ n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
+the map `Hⁱ(K) ⟶ Hⁱ(τ^{≥ n} K)` is an isomorphism for `n ≤ i`, and `Hⁱ(τ^{≥ n} K)` vanishes for
+`i < n`. -/
+theorem homologyIn_truncGE_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
+    homologyIn P ((TStructure.t.truncGE n).obj K) := by
   intro i
-  by_cases hi : n₁ ≤ i
-  · -- the neighbouring terms `Hⁱ(A)` and `Hⁱ⁺¹(A)` of the long exact sequence vanish
-    have : Mono ((homologyFunctor C i).map T.mor₂) :=
-      (HomologySequence.mono_homologyMap_mor₂_iff T hT i).2
-        ((T.obj₁.isZero_of_isLE n₀ i (by lia)).eq_of_src _ _)
-    have : Epi ((homologyFunctor C i).map T.mor₂) :=
-      (HomologySequence.epi_homologyMap_mor₂_iff T hT i (i + 1)).2
-        ((T.obj₁.isZero_of_isLE n₀ (i + 1) (by lia)).eq_of_tgt _ _)
-    have := isIso_of_mono_of_epi ((homologyFunctor C i).map T.mor₂)
-    exact P.prop_of_iso (asIso ((homologyFunctor C i).map T.mor₂)) (hK i)
-  · exact P.prop_of_isZero (T.obj₃.isZero_of_isGE n₁ i (by lia))
+  by_cases hi : n ≤ i
+  · have := isIso_homologyFunctor_map_truncGEπ_app K hi
+    exact P.prop_of_iso (asIso ((homologyFunctor C i).map
+      ((TStructure.t.truncGEπ n).app K))) (hK i)
+  · exact P.prop_of_isZero (isZero_of_isGE _ n i (by lia))
 
-omit hT [P.ContainsZero]
+omit [P.ContainsZero]
 
 variable (P) in
 /-- When the objects of `D(C)` with homology in `P` form a triangulated subcategory, for instance
 when `P` is a weak Serre subcategory, they are stable under the truncations of the canonical
 t-structure of `D(C)`, which therefore induces a t-structure on `homologyIn P`. -/
 instance hasInducedTStructure_homologyIn [(homologyIn P).IsTriangulated] :
-    (homologyIn P).HasInducedTStructure TStructure.t where
-  exists_triangle_zero_one K hK := by
-    -- `P` contains the homology objects of a zero object of `homologyIn P`
-    have : P.ContainsZero := by
-      obtain ⟨Z, hZ, hPZ⟩ := (homologyIn P).exists_prop_of_containsZero
-      exact ⟨_, (homologyFunctor C 0).map_isZero hZ, hPZ 0⟩
-    obtain ⟨A, B, hA, hB, f, g, h, hT⟩ := TStructure.t.exists_triangle_zero_one K
-    have : (Triangle.mk f g h).obj₁.IsLE 0 := ⟨hA⟩
-    have : (Triangle.mk f g h).obj₃.IsGE 1 := ⟨hB⟩
-    exact ⟨A, B, ⟨hA⟩, ⟨hB⟩, f, g, h, hT,
-      (homologyIn P).le_isoClosure _ (homologyIn_obj₁_of_distTriang (Triangle.mk f g h) hT 0 1
-        rfl hK),
-      (homologyIn P).le_isoClosure _ (homologyIn_obj₃_of_distTriang (Triangle.mk f g h) hT 0 1
-        rfl hK)⟩
+    (homologyIn P).HasInducedTStructure TStructure.t :=
+  -- `P` contains the homology objects of a zero object of `homologyIn P`
+  have : P.ContainsZero := by
+    obtain ⟨Z, hZ, hPZ⟩ := (homologyIn P).exists_prop_of_containsZero
+    exact ⟨_, (homologyFunctor C 0).map_isZero hZ, hPZ 0⟩
+  .mk' fun _ hK n ↦ ⟨homologyIn_truncLE_obj hK n, homologyIn_truncGE_obj hK n⟩
 
 end TStructure
 
