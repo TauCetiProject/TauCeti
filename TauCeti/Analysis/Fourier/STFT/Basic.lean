@@ -100,6 +100,16 @@ theorem coeFn_shift (z : E × E) (f : H) :
     aestronglyMeasurable_modulation (lift z) f] with t ht
   exact ht.trans (polarizedSchroedinger_lift_apply z f t)
 
+/-- The centered shift modulates the translate with phase measured from the midpoint. -/
+theorem coeFn_centeredShift (z : E × E) (f : H) :
+    ⇑(centeredShift z f) =ᵐ[volume] fun t ↦
+      (Real.fourierChar (⟪t, z.2⟫_ℝ - ⟪z.1, z.2⟫_ℝ / 2) : ℂ) * f (t - z.1) := by
+  rw [centeredShift_apply]
+  refine (Lp.coeFn_smul _ _).trans ?_
+  filter_upwards [coeFn_shift z f] with t ht
+  rw [Pi.smul_apply, smul_eq_mul, ht, ← mul_assoc, ← Circle.coe_mul,
+    ← AddChar.map_add_eq_mul, neg_div, add_comm, ← sub_eq_add_neg]
+
 /-- Shifting a fixed signal is strongly continuous on phase space. -/
 theorem continuous_shift (f : H) : Continuous fun z ↦ shift z f := by
   have h := LinearMap.continuous_polarizedSchroedingerLp_apply
@@ -108,6 +118,12 @@ theorem continuous_shift (f : H) : Continuous fun z ↦ shift z f := by
     (fun _ ↦ continuous_const.inner continuous_id) f
   exact h.comp ((FactorSet.continuous_canonicalSection _).comp
     (continuous_ofAdd.comp (continuous_fst.neg.prodMk continuous_snd)))
+
+/-- The centered shifts act strongly continuously on L². -/
+theorem continuous_centeredShift (f : H) : Continuous fun z ↦ centeredShift z f := by
+  simp only [centeredShift_apply]
+  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
+    ((continuous_fst.inner continuous_snd).neg.div_const 2))).smul (continuous_shift f)
 
 @[simp] theorem shift_zero_apply (f : H) : shift (0 : E × E) f = f := by
   apply Lp.ext

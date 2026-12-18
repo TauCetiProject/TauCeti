@@ -114,10 +114,8 @@ theorem conj_ambiguity (f g : H) (z : E × E) :
   rw [ambiguity_apply, inner_conj_symm, ambiguity_apply]
   simpa using (centeredShift (-z)).inner_map_map f (centeredShift z g) |>.symm
 
-theorem continuous_ambiguity (f g : H) : Continuous (ambiguity f g) := by
-  rw [funext (ambiguity_eq_stft f g)]
-  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-    ((continuous_fst.inner continuous_snd).div_const 2))).mul (continuous_stft g f)
+theorem continuous_ambiguity (f g : H) : Continuous (ambiguity f g) :=
+  (continuous_centeredShift g).inner continuous_const
 
 /-- Every position slice of the centered product is integrable. -/
 theorem integrable_ambiguity_slice (f g : H) (x : E) :

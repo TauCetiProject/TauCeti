@@ -128,6 +128,12 @@ theorem symplecticFourierSchwartz_eq_integral (a : 𝓢(Z, ℂ)) (z : E × E) :
     symplecticFourierSchwartz (symplecticFourierSchwartz a) = a :=
   rotatedFourier_involutive a
 
+/-- The symplectic Fourier transform on Schwartz space is its own inverse. -/
+@[simp] theorem symplecticFourierSchwartz_symm :
+    (symplecticFourierSchwartz (E := E)).symm = symplecticFourierSchwartz := by
+  refine DFunLike.ext _ _ fun a ↦ ?_
+  rw [ContinuousLinearEquiv.symm_apply_eq, symplecticFourierSchwartz_symplecticFourierSchwartz]
+
 /-- Change from product L² to the isometric Euclidean model for Fourier analysis. -/
 def phaseEuclidean : K ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure Z) :=
   Lp.compMeasurePreservingₗᵢEquiv ℂ (WithLp.volume_preserving_ofLp E E)
@@ -214,5 +220,11 @@ theorem symplecticFourier_toLp (a : 𝓢(Z, ℂ)) :
   · exact phaseEuclidean.symm.continuous
   · simp only [toLpCLM_apply, symplecticFourier_toLp,
       symplecticFourierSchwartz_symplecticFourierSchwartz]
+
+/-- The symplectic Fourier transform on phase-space L² is its own inverse. -/
+@[simp] theorem symplecticFourier_symm :
+    (symplecticFourier (E := E)).symm = symplecticFourier := by
+  ext1 a
+  rw [LinearIsometryEquiv.symm_apply_eq, symplecticFourier_symplecticFourier]
 
 end TauCeti.TimeFrequencyAnalysis
