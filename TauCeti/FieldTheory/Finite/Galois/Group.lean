@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
 
 /-!
 # The order of the Galois group of a polynomial over a finite field
@@ -64,14 +63,8 @@ theorem splits_map_iff_lcm_natDegree_dvd_finrank (f : K[X]) (L : Type*) [Field L
   · simp
   simp only [Multiset.lcm_dvd, Multiset.forall_mem_map_iff]
   refine ⟨fun hs p hp => ?_, fun h => ?_⟩
-  · have hpi := irreducible_of_normalized_factor p hp
-    obtain ⟨x, hx⟩ := (hs.of_dvd (map_ne_zero hf)
-      (map_dvd _ (dvd_of_mem_normalizedFactors hp))).exists_eval_eq_zero
-        (by rw [degree_map]; exact hpi.degree_pos.ne')
-    rw [eval_map_algebraMap] at hx
-    rw [minpoly.eq_of_irreducible_of_monic hpi hx
-      ((Polynomial.mem_normalizedFactors_iff hf).1 hp).2.1]
-    exact minpoly.degree_dvd (Algebra.IsIntegral.isIntegral x)
+  · exact Irreducible.natDegree_dvd_finrank (irreducible_of_normalized_factor p hp)
+      (hs.of_dvd (map_ne_zero hf) (map_dvd _ (dvd_of_mem_normalizedFactors hp)))
   · have hL : Finite L := Module.finite_of_finite K
     have := Fintype.ofFinite L
     have hX : ((X ^ Nat.card K ^ finrank K L - X : K[X]).map (algebraMap K L)).Splits := by
