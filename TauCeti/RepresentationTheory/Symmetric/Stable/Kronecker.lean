@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Mul
+public import TauCeti.RepresentationTheory.Symmetric.Stable.FrobeniusCharacteristic
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Kronecker
 
@@ -30,10 +32,12 @@ therefore symmetric in their three arguments, `g(μ, ν, (n)) = δ_(μν)` and
 `g(μ, ν, (1ⁿ)) = δ_(μ νᵗ)`, and they expand the internal coproduct of a Schur function,
 `δ(s_μ) = ∑_(ν, ρ) g(μ, ν, ρ) s_ν ⊗ s_ρ`.
 
-Under the Frobenius characteristic, which sends the class function of cycle type `μ` to
-`p_μ / z_μ`, the internal product over `ℂ` corresponds to the pointwise product of class functions;
-for two characters this is the character of the inner tensor product of the representations of the
-symmetric group. This comparison is not formalized here.
+The Frobenius characteristic `ch_n` sends the indicator function of the permutations of cycle
+type `μ` to `p_μ / z_μ`, so it carries the pointwise product of complex class functions of `Sₙ` to
+the internal product. The product of two characters is the character of the tensor product of the
+representations, so the Kronecker coefficient `g(μ, ν, ρ)` is the dimension of the space of
+equivariant maps from `S^μ ⊗ S^ν` to the Specht module `S^ρ`, a natural number: the multiplicity
+of `S^ρ` in `S^μ ⊗ S^ν`.
 
 ## Main results
 
@@ -48,6 +52,10 @@ symmetric group. This comparison is not formalized here.
   `Nat.Partition.kroneckerCoeff_indiscrete`, `Nat.Partition.kroneckerCoeff_ones`: their values at
   `(n)` and `(1ⁿ)`.
 * `TauCeti.SymmetricFunction.internalComul_of_stableSchur`: `δ(s_μ) = ∑ g(μ, ν, ρ) s_ν ⊗ s_ρ`.
+* `TauCeti.stableFrobeniusCharacteristic_mul`: `ch_n(f f′) = ch_n(f) ∗ ch_n(f′)` for complex class
+  functions `f` and `f′` of `Sₙ`.
+* `Nat.Partition.kroneckerCoeff_eq_finrank`: `g(μ, ν, ρ)` is the dimension of the space of
+  `Sₙ`-equivariant maps `S^μ ⊗ S^ν → S^ρ`.
 
 ## References
 
@@ -253,3 +261,65 @@ theorem internalComul_of_stableSchur {n : ℕ} (μ : n.Partition) :
 end SymmetricFunction
 
 end TauCeti
+
+namespace TauCeti
+
+open Equiv SymmetricFunction
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- **`p_μ ∗ p_ν = δ_(μν) z_μ p_μ` in the symmetric functions of degree `n`.** -/
+@[simp]
+theorem stableInternalMul_stablePsumPart (μ ν : n.Partition) :
+    stableInternalMul R n (stablePsumPart R μ) (stablePsumPart R ν) =
+      if μ = ν then (zPart μ : R) • stablePsumPart R μ else 0 :=
+  DirectSum.of_injective (β := fun n => stableSymmetricSubmodule R n) n <| by
+    rw [of_stableInternalMul, internalMul_of_stablePsumPart_of_stablePsumPart]
+    split_ifs <;> simp [← lof_eq_of R]
+
+/-- **The Frobenius characteristic turns the pointwise product of class functions into the
+internal product**: `ch_n(f g) = ch_n(f) ∗ ch_n(g)` for complex class functions `f` and `g` of
+`Sₙ`. -/
+@[simp]
+theorem stableFrobeniusCharacteristic_mul (f g : ClassFunction ℂ (Perm (Fin n))) :
+    stableFrobeniusCharacteristic n (f * g) =
+      stableInternalMul ℂ n (stableFrobeniusCharacteristic n f)
+        (stableFrobeniusCharacteristic n g) := by
+  simp only [stableFrobeniusCharacteristic_eq_sum_stablePsumPart, map_sum, map_smul,
+    LinearMap.sum_apply, LinearMap.smul_apply, stableInternalMul_stablePsumPart, smul_ite,
+    smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, ClassFunction.toConjClasses_mul,
+    Pi.mul_apply, smul_smul]
+  refine Finset.sum_congr rfl fun ρ _ => ?_
+  rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (zPart_pos ρ).ne'), div_mul_eq_mul_div, mul_comm]
+
+end TauCeti
+
+namespace Nat.Partition
+
+open CategoryTheory MonoidalCategory Equiv TauCeti TauCeti.SymmetricFunction
+
+variable {n : ℕ}
+
+/-- **The Kronecker coefficient `g(μ, ν, ρ)` is a multiplicity**: it is the dimension of the space
+of `Sₙ`-equivariant maps from `S^μ ⊗ S^ν` to `S^ρ`, for the complex Specht modules. In particular
+it is a natural number. -/
+theorem kroneckerCoeff_eq_finrank (μ ν ρ : n.Partition) :
+    μ.kroneckerCoeff ν ρ =
+      Module.finrank ℂ (spechtModuleℂ μ ⊗ spechtModuleℂ ν ⟶ spechtModuleℂ ρ) := by
+  have : Invertible (Nat.card (Perm (Fin n)) : ℂ) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  refine Int.cast_injective (α := ℂ) ?_
+  calc ((μ.kroneckerCoeff ν ρ : ℤ) : ℂ)
+      = (stableSchurBasis ℂ n).repr
+          (stableInternalMul ℂ n (stableSchur ℂ μ) (stableSchur ℂ ν)) ρ := by
+        rw [← hallInner_internalMul_of_stableSchur, ← of_stableInternalMul,
+          hallInner_of_stableSchur_right, of_eq_same]
+    _ = ClassFunction.characterPairing (ClassFunction.ofFDRep (spechtModuleℂ ρ))
+          (ClassFunction.ofFDRep (spechtModuleℂ μ ⊗ spechtModuleℂ ν)) := by
+        rw [ClassFunction.ofFDRep_tensor]
+        simp only [ClassFunction.ofFDRep_eq_ofCharacter,
+          ← stableSchurBasis_repr_stableFrobeniusCharacteristic,
+          stableFrobeniusCharacteristic_mul, stableFrobeniusCharacteristic_spechtCharacter]
+    _ = _ := by rw [ClassFunction.characterPairing_ofFDRep_eq_finrank, Int.cast_natCast]
+
+end Nat.Partition
