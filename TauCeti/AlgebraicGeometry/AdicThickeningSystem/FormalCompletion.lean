@@ -34,7 +34,9 @@ For an ideal `J` of a ring `R`, the formal completion of `Spec R` along `V(J)` i
 `spf J` of the affine schemes `Spec (R ⧸ J ^ (n + 1))` (`formalCompletion.specIso`, Stacks,
 Lemma 87.14.6 (0GBA)). When `J` is finitely generated, `R` and its `J`-adic completion `R̂` have the
 same reductions, so this is the formal spectrum `Spf R̂` of the adic ring `R̂`
-(`formalCompletion.specIsoSpfCompletion`).
+(`formalCompletion.specIsoSpfCompletion`). For a ring homomorphism `φ : R →+* S`, the morphism of
+formal completions induced by `Spec S ⟶ Spec R` is, under these identifications, the morphism
+`spfMap φ : spf (J S) ⟶ spf J` given by the maps `R ⧸ J ^ (n + 1) → S ⧸ (J S) ^ (n + 1)`.
 
 ## Main definitions
 
@@ -73,6 +75,8 @@ same reductions, so this is the formal spectrum `Spf R̂` of the adic ring `R̂`
   `AlgebraicGeometry.Scheme.formalCompletion.opensRange_map_app`: for an open immersion `f`, the
   levels of `formalCompletion.map f` are open immersions onto the inverse images of the image
   of `f`.
+* `AlgebraicGeometry.Scheme.formalCompletion.spfMap_specIso_inv`: under `specIso`, the morphism
+  of formal completions induced by `Spec S ⟶ Spec R` is `spfMap`.
 
 ## References
 
@@ -461,6 +465,20 @@ theorem specIso_inv_toOfScheme (J : Ideal R) :
     (specIso J).inv ≫ toOfScheme _ _ = AdicThickeningSystem.spfToSpec J := by
   ext n
   exact specIso_inv_app_toScheme J n
+
+/-- Under `specIso`, the morphism of formal completions induced by `Spec S ⟶ Spec R` for a ring
+homomorphism `φ : R →+* S` is the morphism `spfMap φ : spf (J S) ⟶ spf J` given by the maps
+`R ⧸ J ^ (n + 1) → S ⧸ (J S) ^ (n + 1)`. -/
+@[reassoc]
+theorem spfMap_specIso_inv {S : Type u} [CommRing S] (φ : R →+* S) (J : Ideal R) :
+    AdicThickeningSystem.spfMap φ Ideal.le_comap_map ≫ (specIso J).inv =
+      (specIso (J.map φ)).inv ≫ map (Spec.map (CommRingCat.ofHom φ))
+        (comap_ofIdealTop_map_ΓSpecIso_inv (CommRingCat.ofHom φ) J).le := by
+  ext n
+  rw [← cancel_mono (toScheme _ _ n), AdicThickeningSystem.comp_app,
+    AdicThickeningSystem.comp_app, Category.assoc, Category.assoc, specIso_inv_app_toScheme,
+    map_app_toScheme, specIso_inv_app_toScheme_assoc]
+  exact congrArg (·.app n) (AdicThickeningSystem.spfMap_spfToSpec φ Ideal.le_comap_map)
 
 /-- For a finitely generated ideal `J` of `R`, the formal completion of `Spec R` along `V(J)` is
 the formal spectrum of the `J`-adic completion `R̂` of `R`, compatibly with the morphisms to
