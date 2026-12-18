@@ -720,7 +720,7 @@ private theorem mdifferentiableAt_inputEndPerturbation_target (hH : Periodic H 1
     (contMDiffAt_const.prodMk (contMDiffAt_const.prodMk contMDiffAt_id))).clm_apply
     contMDiffAt_const).mdifferentiableAt one_ne_zero
 
-variable [IsManifold I ⊤ M]
+variable [IsManifold I (⊤ : ℕ∞) M]
 
 /-- On the image under the affine chart of the plane without its origin, the integrated curvature
 of the input end datum is that of the positive plane datum of `H`, along the reparametrized map,
