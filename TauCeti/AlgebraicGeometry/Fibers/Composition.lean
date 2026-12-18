@@ -41,7 +41,8 @@ pass from the fibres over `S` to the fibres over `Y`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
 * `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField`: the fibres of a proper morphism
-  are proper over the residue fields.
+  are proper over the residue fields; likewise for morphisms locally of finite type
+  (`AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_fiberToSpecResidueField`).
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
 * `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
@@ -77,6 +78,12 @@ variable {X Y S : Scheme.{u}}
 instance isProper_fiberToSpecResidueField (f : X ⟶ S) [IsProper f] (s : S) :
     IsProper (f.fiberToSpecResidueField s) :=
   inferInstanceAs (IsProper (pullback.snd _ _))
+
+/-- The fibres of a morphism locally of finite type are locally of finite type over the residue
+fields: `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance locallyOfFiniteType_fiberToSpecResidueField (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
+    LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (LocallyOfFiniteType (pullback.snd _ _))
 
 /-- The fibres of a universally closed morphism are universally closed over the residue fields:
 `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
