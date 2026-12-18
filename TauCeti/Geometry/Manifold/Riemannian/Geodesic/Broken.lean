@@ -198,14 +198,15 @@ theorem normalInterpolation_apply {r : ℝ} {p : M × M}
       riemannianExp I M p.1 ((s : ℝ) • riemannianLog I M p.1 (ball 0 r) p.2) := by
   rw [normalInterpolation_of_mem hp, normalPairPath_apply]
 
-/-- On a normal pair the interpolation starts at the first point. -/
-@[simp] theorem normalInterpolation_apply_zero {r : ℝ} {p : M × M}
-    (hp : p ∈ NormalPairs[I, M, r]) :
+/-- The interpolation starts at the first point, including in the constant case. -/
+@[simp] theorem normalInterpolation_apply_zero {r : ℝ} (p : M × M) :
     normalInterpolation I r p 0 = p.1 := by
-  rw [normalInterpolation_of_mem hp, normalPairPath_zero]
+  by_cases hp : p ∈ NormalPairs[I, M, r]
+  · rw [normalInterpolation_of_mem hp, normalPairPath_zero]
+  · rw [normalInterpolation_of_notMem hp, ContinuousMap.const_apply]
 
 /-- On a normal pair the interpolation ends at the second point. -/
-@[simp] theorem normalInterpolation_apply_one {r : ℝ} {p : M × M}
+theorem normalInterpolation_apply_one {r : ℝ} {p : M × M}
     (hp : p ∈ NormalPairs[I, M, r]) :
     normalInterpolation I r p 1 = p.2 := by
   rw [normalInterpolation_of_mem hp, normalPairPath_one]
@@ -218,7 +219,7 @@ theorem isPathInterpolation_normalInterpolation (r : ℝ) :
     refine continuous_normalPairPath.congr ?_
     intro p
     simp only [Set.domRestrict_apply, normalInterpolation_of_mem p.property]
-  apply_zero _ hp := normalInterpolation_apply_zero hp
+  apply_zero p _ := normalInterpolation_apply_zero p
   apply_one _ hp := normalInterpolation_apply_one hp
   apply_diag x hx := by
     ext s
