@@ -413,6 +413,40 @@ theorem inverse_map_native_coordinates {U V : C} (g : U ⟶ V) :
   simpa only [inverseDecompositionIso_counit, Iso.refl_hom, Iso.refl_inv,
     Category.id_comp, Category.comp_id] using h
 
+/-- The actual inverse recovers each native scalar matrix entry through its own counit
+identifications, with no chosen decomposition of the external objects. -/
+theorem inverse_map_native_entry {U V : C} (g : U ⟶ V) (a : ι)
+    (x : ((equivalence P S hS).inverse.obj U).basis a)
+    (y : ((equivalence P S hS).inverse.obj V).basis a) :
+    (equivalence P S hS).inverse.map g a x y • 𝟙 (S a) =
+      incl P S ((equivalence P S hS).inverse.obj U) a x ≫
+        (inverseCounitIso P S hS U).hom ≫ g ≫ (inverseCounitIso P S hS V).inv ≫
+          proj P S ((equivalence P S hS).inverse.obj V) a y := by
+  rw [inverse_map_native_coordinates]
+  simpa only [Category.assoc] using
+    coordinatesLinearEquiv_apply_smul_id P S hS.bijective_algebraMap hS.homOrthogonal
+      ((inverseCounitIso P S hS U).hom ≫ g ≫ (inverseCounitIso P S hS V).inv) a x y
+
+/-- A matrix on the actual inverse carriers is recovered from an external morphism exactly
+when all its scalar components agree with that morphism through the native counit. -/
+theorem inverse_map_native_eq_iff {U V : C} (g : U ⟶ V)
+    (f : (equivalence P S hS).inverse.obj U ⟶ (equivalence P S hS).inverse.obj V) :
+    (equivalence P S hS).inverse.map g = f ↔
+      ∀ a (x : ((equivalence P S hS).inverse.obj U).basis a)
+        (y : ((equivalence P S hS).inverse.obj V).basis a),
+        incl P S ((equivalence P S hS).inverse.obj U) a x ≫
+          (inverseCounitIso P S hS U).hom ≫ g ≫ (inverseCounitIso P S hS V).inv ≫
+            proj P S ((equivalence P S hS).inverse.obj V) a y = f a x y • 𝟙 (S a) := by
+  constructor
+  · rintro rfl a x y
+    exact (inverse_map_native_entry P S hS g a x y).symm
+  · intro h
+    rw [inverse_map_native_coordinates]
+    ext a x y
+    rw [coordinatesLinearEquiv_apply]
+    apply (homPairingOfBijective_eq_iff _ _ _).2
+    simpa only [Category.assoc] using h a x y
+
 end Reconstruction
 
 end TauCeti.FSymbols
