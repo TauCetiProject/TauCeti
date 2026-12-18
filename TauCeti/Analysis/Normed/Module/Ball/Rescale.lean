@@ -17,8 +17,7 @@ for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); it maps th
 `‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
 (`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0`
 into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
-`TauCeti.add_smul_mem_closedBall_of_mem_closedBall`). Moving `c` by `t • w` with `t ∈ [0, 1]` and
-`‖w‖ < ε` stays in the ball of radius `ε` about `c` (`TauCeti.add_smul_mem_ball_of_mem_Icc`).
+`TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
 It maps the ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
 (`TauCeti.image_add_smul_ball`), and along scales `ε → 0` and centres `c → z₀` these balls
 eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul_subset_ball`). Along
@@ -48,13 +47,6 @@ radius `ε r` about `c`. -/
 theorem add_smul_mem_ball (hε : 0 < ε) (hw : w ∈ ball 0 r) : c + ε • w ∈ ball c (ε * r) := by
   rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
   exact mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hw) hε
-
-/-- Moving `c` by `t • w` with `t ∈ [0, 1]` and `‖w‖ < ε` stays in the ball of radius `ε` about
-`c`. -/
-theorem add_smul_mem_ball_of_mem_Icc {t : ℝ} (ht : t ∈ Icc 0 1) (hw : ‖w‖ < ε) :
-    c + t • w ∈ ball c ε := by
-  rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
-  exact (mul_le_of_le_one_left (norm_nonneg w) ht.2).trans_lt hw
 
 /-- The rescaling `w ↦ c + ε • w`, `ε > 0`, maps the ball of radius `‖w₀‖ - 1` about `w₀` into
 the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`: the points of that ball have norm between `1`
