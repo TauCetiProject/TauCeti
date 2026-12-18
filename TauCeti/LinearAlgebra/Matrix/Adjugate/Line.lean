@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
 # The adjugate line of a singular two-by-two matrix
@@ -64,13 +65,8 @@ theorem finrank_range_adjugate_mulVecLin (h0 : A ≠ 0) (hdet : A.det = 0) :
     Module.finrank K (LinearMap.range (adjugate A).mulVecLin) = 1 := by
   set H := LinearMap.range (adjugate A).mulVecLin
   have hne : H ≠ ⊥ := by
-    obtain ⟨i, j, hij⟩ : ∃ i j, adjugate A i j ≠ 0 := by
-      by_contra! h
-      exact adjugate_ne_zero_of_fin_two h0 (Matrix.ext h)
-    intro hH
-    have hmem : (adjugate A).mulVecLin (Pi.single j 1) ∈ H := LinearMap.mem_range_self _ _
-    rw [hH, Submodule.mem_bot, mulVecLin_apply, mulVec_single_one] at hmem
-    exact hij (congrFun hmem i)
+    rw [Ne, LinearMap.range_eq_bot, ← mulVecLin_zero, mulVecLin_inj]
+    exact adjugate_ne_zero_of_fin_two h0
   have htop : H ≠ ⊤ := by
     intro hH
     have hsurj : Function.Surjective (adjugate A).mulVec := by
@@ -102,12 +98,8 @@ theorem submodule_adjugateLine :
 /-- The adjugate line is the class of any nonzero vector in the image of the adjugate. -/
 theorem adjugateLine_eq_mk {v : Fin 2 → K} (hv : v ≠ 0)
     (hmem : v ∈ LinearMap.range (adjugate A).mulVecLin) :
-    A.adjugateLine h0 hdet = Projectivization.mk K v hv := by
-  apply Projectivization.submodule_injective
-  rw [submodule_adjugateLine, Projectivization.submodule_mk]
-  symm
-  refine Submodule.eq_of_le_of_finrank_eq ((Submodule.span_singleton_le_iff_mem _ _).mpr hmem) ?_
-  rw [finrank_span_singleton hv, finrank_range_adjugate_mulVecLin h0 hdet]
+    A.adjugateLine h0 hdet = Projectivization.mk K v hv :=
+  (Projectivization.mem_submodule_iff.1 (by rwa [submodule_adjugateLine]) hv).symm
 
 /-- The adjugate line of `A` is the kernel of `A`. -/
 theorem mem_submodule_adjugateLine_iff (v : Fin 2 → K) :
@@ -123,12 +115,8 @@ theorem mem_submodule_adjugateLine_iff (v : Fin 2 → K) :
       rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, mul_adjugate,
         hdet, zero_smul, zero_mulVec]
     have hker : LinearMap.ker A.mulVecLin ≠ ⊤ := by
-      intro h
-      apply h0
-      ext i j
-      have := LinearMap.mem_ker.mp (h ▸ Submodule.mem_top : Pi.single j 1 ∈ _)
-      rw [mulVecLin_apply, mulVec_single_one] at this
-      exact congrFun this i
+      rw [Ne, LinearMap.ker_eq_top, ← mulVecLin_zero, mulVecLin_inj]
+      exact h0
     have hfin : Module.finrank K (LinearMap.ker A.mulVecLin) ≤ 1 := by
       have h2 : Module.finrank K (LinearMap.ker A.mulVecLin) < 2 := by
         simpa using Submodule.finrank_lt hker
