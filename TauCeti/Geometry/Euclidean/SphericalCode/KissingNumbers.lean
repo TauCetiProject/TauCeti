@@ -23,8 +23,8 @@ from the minimal vectors of the E₈ and Leech lattices.
 For any 240-point spherical code in ℝ⁸ with bound `1 / 2`,
 `IsSphericalCode.inner_of_card_eq_240` determines the inner products of distinct
 points and their multiplicities at each point. We use the equality case
-(`IsSphericalCode.eval_eq_zero_of_card_eq`) of the linear programming bound of
-Delsarte, Goethals and Seidel, *Spherical codes and designs* (1977).
+(`IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization`) of the linear programming
+bound of Delsarte, Goethals and Seidel, *Spherical codes and designs* (1977).
 -/
 
 public section
@@ -123,17 +123,10 @@ theorem IsSphericalCode.inner_of_card_eq_240 {C : Finset (EuclideanSpace ℝ (Fi
         (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1 / 2).card = 56 ∧
         (C.filter fun y ↦ ⟪x, y⟫_ℝ = 0).card = 126 ∧
         (C.filter fun y ↦ ⟪x, y⟫_ℝ = 1 / 2).card = 56 := by
-  let p := ∑ k ∈ range (6 + 1), Polynomial.C (zonalCoeffEight k) * zonalPolynomial 8 k
-  have he (t : ℝ) : p.eval t = (t + 1) * ((t + 1 / 2) * t) ^ 2 * (t - 1 / 2) := by
-    simp only [p, eval_finsetSum, eval_mul, eval_C, sum_zonalCoeffEight_mul_eval_zonalPolynomial]
-  have hneg (t : ℝ) (ht : t ∈ Set.Icc (-1 : ℝ) (1 / 2)) : p.eval t ≤ 0 := by
-    rw [he, mul_right_comm, ← sub_neg_eq_add]
-    exact mul_nonpos_of_nonpos_of_nonneg
-      ((sub_mul_sub_nonpos_iff t (by norm_num)).mpr (Set.mem_Icc.mp ht)) (sq_nonneg _)
-  obtain ⟨hroot, hsum⟩ := hC.eval_eq_zero_of_card_eq (h := p) (d := 6)
-    (c := zonalCoeffEight) rfl (fun _ _ hk ↦ (zonalCoeffEight_pos hk).le) hneg
-    (by norm_num [he, hcard])
-  simp only [he, mul_eq_zero, sq_eq_zero_iff, add_eq_zero_iff_eq_neg, sub_eq_zero,
+  obtain ⟨hroot, hsum⟩ := hC.eval_eq_zero_of_zonalPolynomial_factorization le_rfl
+    sum_zonalCoeffEight_mul_eval_zonalPolynomial (fun _ _ hk ↦ (zonalCoeffEight_pos hk).le)
+    (by norm_num [hcard])
+  simp only [mul_eq_zero, sq_eq_zero_iff, add_eq_zero_iff_eq_neg, sub_eq_zero,
     ← neg_div, or_assoc] at hroot
   refine ⟨hroot, ?_⟩
   intro x hx
