@@ -93,10 +93,19 @@ theorem signlessBottom_def : G.signlessBottom =
         (x : V → ℝ) ⬝ᵥ (G.degMatrix ℝ *ᵥ (x : V → ℝ)) :=
   (rfl)
 
-/-- The signless bottom is nonnegative. -/
-theorem signlessBottom_nonneg : 0 ≤ G.signlessBottom :=
-  Real.iInf_nonneg fun x ↦ div_nonneg (G.dotProduct_mulVec_signlessLapMatrix_nonneg x.val)
+private theorem zero_mem_lowerBounds_range_signlessQuotient :
+    (0 : ℝ) ∈ lowerBounds (Set.range fun x : {x : V → ℝ //
+        0 < x ⬝ᵥ (G.degMatrix ℝ *ᵥ x)} ↦
+      (x : V → ℝ) ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ (x : V → ℝ)) /
+        (x : V → ℝ) ⬝ᵥ (G.degMatrix ℝ *ᵥ (x : V → ℝ))) :=
+  Set.forall_mem_range.2 fun x ↦ div_nonneg
+    (G.dotProduct_mulVec_signlessLapMatrix_nonneg x.val)
     (G.dotProduct_mulVec_degMatrix_nonneg x.val)
+
+/-- The signless bottom is nonnegative. -/
+theorem signlessBottom_nonneg : 0 ≤ G.signlessBottom := by
+  rw [signlessBottom_def]
+  exact Real.sInf_nonneg G.zero_mem_lowerBounds_range_signlessQuotient
 
 /-- The signless bottom is at most the signless Rayleigh quotient of every vector `x` with
 `xᵀ D x > 0`. -/
@@ -104,8 +113,7 @@ theorem signlessBottom_le_div (x : V → ℝ) (hx : 0 < x ⬝ᵥ (G.degMatrix �
     G.signlessBottom ≤
       x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) / x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) := by
   rw [signlessBottom_def]
-  exact ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ div_nonneg
-    (G.dotProduct_mulVec_signlessLapMatrix_nonneg _) (G.dotProduct_mulVec_degMatrix_nonneg _)⟩
+  exact ciInf_le ⟨0, G.zero_mem_lowerBounds_range_signlessQuotient⟩
     (⟨x, hx⟩ : {x : V → ℝ // 0 < x ⬝ᵥ (G.degMatrix ℝ *ᵥ x)})
 
 /-- Every real vector `x` satisfies `σ(G) xᵀ D x ≤ xᵀ (D + A) x`. -/
@@ -121,10 +129,11 @@ variable {G} in
 at most the signless bottom. -/
 theorem le_signlessBottom (hG : G ≠ ⊥) {c : ℝ}
     (h : ∀ x : V → ℝ, c * x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) ≤ x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x)) :
-    c ≤ G.signlessBottom :=
+    c ≤ G.signlessBottom := by
   have : Nonempty {x : V → ℝ // 0 < x ⬝ᵥ (G.degMatrix ℝ *ᵥ x)} :=
-    ⟨⟨_, one_dotProduct_mulVec_degMatrix_pos hG⟩⟩
-  le_ciInf fun x ↦ (le_div_iff₀ x.property).2 (h x)
+    ⟨⟨_, one_dotProduct_mulVec_degMatrix_pos.2 hG⟩⟩
+  rw [signlessBottom_def]
+  exact le_ciInf fun x ↦ (le_div_iff₀ x.property).2 (h x)
 
 /-- The signless bottom of the graph without edges is `0`. -/
 @[simp]
@@ -132,6 +141,7 @@ theorem signlessBottom_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
     (⊥ : SimpleGraph V).signlessBottom = 0 := by
   have : IsEmpty {x : V → ℝ // 0 < x ⬝ᵥ ((⊥ : SimpleGraph V).degMatrix ℝ *ᵥ x)} :=
     ⟨fun x ↦ by simpa [dotProduct_mulVec_degMatrix] using x.property⟩
+  rw [signlessBottom_def]
   exact Real.iInf_of_isEmpty _
 
 /-! ### The bipartiteness ratio -/
@@ -165,10 +175,19 @@ private theorem sum_degree_mul_abs_nonneg (z : V → ℝ) :
   sum_nonneg fun _ _ ↦ by positivity
 
 omit [DecidableEq V] in
-/-- The bipartiteness ratio is nonnegative. -/
-theorem bipartitenessRatio_nonneg : 0 ≤ G.bipartitenessRatio :=
-  Real.iInf_nonneg fun _ ↦ div_nonneg (G.sum_sum_ite_adj_abs_add_nonneg _)
+private theorem zero_mem_lowerBounds_range_bipartitenessQuotient :
+    (0 : ℝ) ∈ lowerBounds (Set.range fun y : {y : V → ℝ //
+        (∀ v, y v = -1 ∨ y v = 0 ∨ y v = 1) ∧ 0 < ∑ v, (G.degree v : ℝ) * |y v|} ↦
+      (∑ u, ∑ v, if G.Adj u v then |(y : V → ℝ) u + (y : V → ℝ) v| else 0) /
+        (2 * ∑ v, (G.degree v : ℝ) * |(y : V → ℝ) v|)) :=
+  Set.forall_mem_range.2 fun _ ↦ div_nonneg (G.sum_sum_ite_adj_abs_add_nonneg _)
     (mul_nonneg zero_le_two (G.sum_degree_mul_abs_nonneg _))
+
+omit [DecidableEq V] in
+/-- The bipartiteness ratio is nonnegative. -/
+theorem bipartitenessRatio_nonneg : 0 ≤ G.bipartitenessRatio := by
+  rw [bipartitenessRatio_def]
+  exact Real.sInf_nonneg G.zero_mem_lowerBounds_range_bipartitenessQuotient
 
 omit [DecidableEq V] in
 /-- The bound `2 β(G) ∑ v, deg v |y v| ≤ ∑_{u ~ v} |y u + y v|` for the sign vector
@@ -184,8 +203,7 @@ private theorem bipartitenessRatio_mul_le_sign (z : V → ℝ) :
     exact G.sum_sum_ite_adj_abs_add_nonneg y
   refine (le_div_iff₀ (mul_pos two_pos h)).1 ?_
   rw [bipartitenessRatio_def]
-  exact ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ div_nonneg
-    (G.sum_sum_ite_adj_abs_add_nonneg _) (mul_nonneg zero_le_two (G.sum_degree_mul_abs_nonneg _))⟩
+  exact ciInf_le ⟨0, G.zero_mem_lowerBounds_range_bipartitenessQuotient⟩
     (⟨y, hy, h⟩ : {y : V → ℝ //
       (∀ v, y v = -1 ∨ y v = 0 ∨ y v = 1) ∧ 0 < ∑ v, (G.degree v : ℝ) * |y v|})
 
@@ -214,6 +232,7 @@ theorem bipartitenessRatio_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
   have : IsEmpty {y : V → ℝ // (∀ v, y v = -1 ∨ y v = 0 ∨ y v = 1) ∧
       0 < ∑ v, ((⊥ : SimpleGraph V).degree v : ℝ) * |y v|} :=
     ⟨fun y ↦ by simpa using y.property.2⟩
+  rw [bipartitenessRatio_def]
   exact Real.iInf_of_isEmpty _
 
 /-- Peeling a level `m` off two reals `a` and `b` whose nonzero absolute values are at least

@@ -41,8 +41,8 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
   `0 ≤ xᵀ D x` over a linearly ordered ring, so `D` is positive semidefinite when the star is
   trivial.
 * `SimpleGraph.one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset`,
-  `SimpleGraph.one_dotProduct_mulVec_degMatrix_pos`: `𝟙ᵀ D 𝟙 = 2 #E`, which is positive for a graph
-  with an edge.
+  `SimpleGraph.one_dotProduct_mulVec_degMatrix_pos`: `𝟙ᵀ D 𝟙 = 2 #E`, and `𝟙ᵀ D 𝟙 > 0`
+  if and only if the graph has an edge.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
@@ -109,11 +109,15 @@ theorem one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset {R : Type*}
   rw [← Nat.cast_sum, sum_degrees_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
 
 variable {G} in
-/-- In a graph with an edge, the all-ones vector `𝟙` has `𝟙ᵀ D 𝟙 > 0`. -/
+/-- The all-ones vector `𝟙` has `𝟙ᵀ D 𝟙 > 0` if and only if the graph has an edge. -/
 theorem one_dotProduct_mulVec_degMatrix_pos {R : Type*} [Semiring R] [PartialOrder R]
-    [IsStrictOrderedRing R] (hG : G ≠ ⊥) : 0 < (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) := by
+    [IsStrictOrderedRing R] :
+    0 < (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) ↔ G ≠ ⊥ := by
   rw [one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset]
-  exact mul_pos two_pos (Nat.cast_pos.2 (card_pos.2 (edgeFinset_nonempty.2 hG)))
+  refine ⟨fun h hG ↦ ?_, fun hG ↦
+    mul_pos two_pos (Nat.cast_pos.2 (card_pos.2 (edgeFinset_nonempty.2 hG)))⟩
+  rw [edgeFinset_eq_empty.2 hG] at h
+  simp at h
 
 /-- The degree matrix is positive semidefinite. -/
 theorem posSemidef_degMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
