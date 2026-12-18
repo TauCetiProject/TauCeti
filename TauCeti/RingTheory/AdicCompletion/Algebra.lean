@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -54,6 +55,8 @@ exponential characteristic of `R`.
 * `AdicCompletion.quotientMap_algebraMap_bijective`: the map `R ⧸ I ^ n → R̂ ⧸ (I R̂) ^ n` induced
   by `R → R̂` is bijective; `AdicCompletion.quotientMap_algebraMap_bijective_one` is the case
   `n = 1`.
+* `AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le`: more generally, the map
+  `R ⧸ K → R̂ ⧸ K R̂` is bijective for every ideal `K` containing a power of `I`.
 * `AdicCompletion.denseRange_algebraMap`: the image of `R` is dense in `R̂` for the `I R̂`-adic
   topology.
 * `AdicCompletion.continuous_mapₐ`: for an algebra homomorphism `f : S →ₐ[R] S'` with
@@ -107,6 +110,12 @@ theorem ker_toQuotient (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ 
       Ideal.comap_map_of_surjective' (evalₐ I n).toRingHom (surjective_evalₐ I n), hker]
     exact sup_eq_left.mpr (Ideal.map_mono hn)
   simpa only [toQuotient_eq I _ hn, ← RingHom.comap_ker, Ideal.Quotient.factor_ker] using hpullback
+
+/-- The projection `R̂ → R ⧸ K` sends the image of `r ∈ R` to the class of `r`. -/
+@[simp]
+theorem toQuotient_algebraMap {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) (r : R) :
+    toQuotient I hK (algebraMap R (AdicCompletion I R) r) = Ideal.Quotient.mk K r :=
+  toQuotient_of I hK r
 
 /-- For a finitely generated ideal `I`, the adic completion modulo the extension of `I ^ n` is
 `R ⧸ I ^ n`: the isomorphism is induced by the projection `R̂ → R ⧸ I ^ n`. -/
@@ -314,27 +323,41 @@ theorem liftOfComplete_unique {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComp
     ext r
     simp [← hcomp])
 
+/-- For a finitely generated ideal `I` and an ideal `K` containing a power of `I`, the map
+`R ⧸ K → R̂ ⧸ K R̂` induced by the canonical map `R → R̂` is bijective: both are the quotient of
+`R ⧸ I ^ n` by the image of `K`. -/
+theorem quotientMap_algebraMap_bijective_of_pow_le (fg : I.FG) {K : Ideal R} {n : ℕ}
+    (hK : I ^ n ≤ K) :
+    Function.Bijective (Ideal.quotientMap (K.map (algebraMap R (AdicCompletion I R)))
+      (algebraMap R (AdicCompletion I R)) Ideal.le_comap_map) := by
+  -- the extension of `K` is the kernel of the projection `R̂ → R ⧸ K`
+  have hker := ker_toQuotient I ⟨n, hK⟩ fg
+  refine ⟨Ideal.quotientMap_injective' fun x hx ↦ ?_, fun x ↦ ?_⟩
+  · rwa [Ideal.mem_comap, ← hker, RingHom.mem_ker, toQuotient_algebraMap,
+      Ideal.Quotient.eq_zero_iff_mem] at hx
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (toQuotient I ⟨n, hK⟩ x)
+    refine ⟨Ideal.Quotient.mk K r, ?_⟩
+    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, ← hker, RingHom.mem_ker, map_sub,
+      toQuotient_algebraMap, hr, sub_self]
+
 /-- For a finitely generated ideal `I`, the map `R ⧸ I ^ n → R̂ ⧸ (I R̂) ^ n` induced by the
 canonical map `R → R̂` is bijective: `R` and its `I`-adic completion have the same reductions. -/
 theorem quotientMap_algebraMap_bijective (fg : I.FG) (n : ℕ)
     {H : I ^ n ≤ ((I.map (algebraMap R (AdicCompletion I R))) ^ n).comap
       (algebraMap R (AdicCompletion I R))} :
     Function.Bijective (Ideal.quotientMap _ (algebraMap R (AdicCompletion I R)) H) := by
-  refine ⟨Ideal.quotientMap_injective' fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · rwa [Ideal.mem_comap, ← Ideal.map_pow, algebraMap_mem_map_pow_iff] at hx
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_map_pow fg n x
-    rw [Ideal.map_pow] at hy
-    exact ⟨Ideal.Quotient.mk _ y, (Ideal.Quotient.eq.mpr hy).symm⟩
+  refine Ideal.quotientMap_bijective_of_eq ?_
+    (quotientMap_algebraMap_bijective_of_pow_le fg (K := I ^ n) le_rfl)
+  rw [Ideal.map_pow]
 
 /-- For a finitely generated ideal `I`, the map `R ⧸ I → R̂ ⧸ I R̂` induced by the canonical map
-`R → R̂` is bijective: the case `n = 1` of `AdicCompletion.quotientMap_algebraMap_bijective`. -/
+`R → R̂` is bijective: the case `K = I` of
+`AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le`. -/
 theorem quotientMap_algebraMap_bijective_one (fg : I.FG) :
     Function.Bijective (Ideal.quotientMap (I.map (algebraMap R (AdicCompletion I R)))
-      (algebraMap R (AdicCompletion I R)) Ideal.le_comap_map) := by
-  -- `quotientMap_algebraMap_bijective` is stated for the powers `I ^ n`; here `n = 1`.
-  convert quotientMap_algebraMap_bijective fg 1
-    (H := by simpa only [pow_one] using Ideal.le_comap_map) using 3 <;> rw [pow_one]
+      (algebraMap R (AdicCompletion I R)) Ideal.le_comap_map) :=
+  quotientMap_algebraMap_bijective_of_pow_le fg (n := 1) (pow_one I).le
 
 open Topology in
 /-- For a finitely generated ideal `I`, the image of `R` is dense in the adic completion for the
