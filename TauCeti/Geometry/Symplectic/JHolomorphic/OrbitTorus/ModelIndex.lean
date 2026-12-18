@@ -29,6 +29,15 @@ path `γ` in `TauCeti.GLSymplectic (Fin 1) ℝ` *follows the propagator* of `S`
 Two paths following the same propagator have the same index
 (`TauCeti.FollowsPropagator.conleyZehnderIndex_eq`).
 
+**Rotating frames.** Let `k` be even and let `S'` be the loop `S` read in the frame rotating by
+`e^(k π i t / d)`, that is `S'(t) (e^(k π i t / d) v) = e^(k π i t / d) (S(t) v + (k π / d) v)`.
+The propagator of `S'` is the propagator of `S` followed by the rotation
+(`TauCeti.dysonSeriesLeft_apply_of_rotate`), so the loop `TauCeti.GLSymplectic.rotationLoop` of
+`k / 2` turns times a path following the propagator of `S` follows the propagator of `S'`
+(`TauCeti.FollowsPropagator.rotationLoop_mul`). That loop has index `-k`, so by the loop axiom
+(`TauCeti.GLSymplectic.conleyZehnderIndex_mul`) the change of frame lowers the index by `k`
+(`TauCeti.FollowsPropagator.conleyZehnderIndex_eq_sub_of_rotate`).
+
 The twisted determinant signs of the orbit-torus operator are known to be the signs that the
 return map prescribes for two families of *model loops*: the constant loops `2 (a + c conj)`
 (`TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`) and the constant loops read in a frame
@@ -56,11 +65,9 @@ This file computes the indices of the models and shows that every integer occurs
   `TauCeti.GLSymplectic.hyperbolicPath`, of index `0`
   (`TauCeti.GLSymplectic.conleyZehnderIndex_hyperbolicPath`). So a path following the propagator
   has index `0` (`TauCeti.conleyZehnderIndex_eq_zero_of_forall_apply_eq_mul_conj`).
-* **The rotated hyperbolic loop.** In the frame rotating by `e^(k π i t / d)` with `k` even, the
-  propagator is the hyperbolic one followed by the rotation
-  (`TauCeti.dysonSeriesLeft_apply_of_rotate`), the loop `TauCeti.GLSymplectic.rotationLoop` of
-  `k / 2` turns and index `-k`. By the loop axiom (`TauCeti.GLSymplectic.conleyZehnderIndex_mul`)
-  the index drops by `k`, so a path following the propagator has index `-k`
+* **The rotated hyperbolic loop.** Read in the frame rotating by `e^(k π i t / d)` with `k` even
+  (`TauCeti.orbitTorusRotatingLoop_apply_cexp_mul`), the hyperbolic loop `2 b conj` becomes
+  `TauCeti.orbitTorusRotatingLoop k 0 b d`, and a path following its propagator has index `-k`
   (`TauCeti.conleyZehnderIndex_eq_neg_of_forall_apply_eq_rotate`).
 
 Hence every integer `m` is the index of a model loop of the rotating family whose return map has no
@@ -71,6 +78,8 @@ frame of winding `k = -m`.
 ## Main results
 
 * `TauCeti.FollowsPropagator`: a path of symplectic matrices following the propagator of a loop.
+* `TauCeti.FollowsPropagator.conleyZehnderIndex_eq_sub_of_rotate`: reading a loop in a rotating
+  frame of even winding `k` lowers the index by `k`.
 * `TauCeti.conleyZehnderIndex_eq_neg_floor_add_ceil_of_forall_apply_eq_mul`: the index of the
   complex-linear constant loop `2 a`.
 * `TauCeti.conleyZehnderIndex_eq_zero_of_forall_apply_eq_mul_conj`: the index of the hyperbolic
@@ -130,6 +139,60 @@ theorem FollowsPropagator.conleyZehnderIndex_eq {d : ℝ} {A B A' B' : GLSymplec
   GLSymplectic.conleyZehnderIndex_congr γ γ' fun t ↦ Subtype.ext (Units.ext
     ((reindex finSumFinEquiv finSumFinEquiv).injective ((hγ t).trans (hγ' t).symm)))
 
+/-- **The propagator in a rotating frame.** Let `k` be even, `d ≠ 0`, and let the loop `S'` be the
+loop `S` read in the frame rotating by `e^(k π i t / d)`:
+`S'(t) (e^(k π i t / d) v) = e^(k π i t / d) (S(t) v + (k π / d) v)`. If `γ` follows the propagator
+of `S` over `[0, d]`, then the rotation loop of `k / 2` turns times `γ` follows the propagator
+of `S'`. -/
+theorem FollowsPropagator.rotationLoop_mul {S' : ℝ → ℂ →L[ℝ] ℂ} (hS : Continuous S)
+    (hS' : Continuous S') {d : ℝ} (hd : d ≠ 0) {k : ℤ} (hk : Even k)
+    (hSS' : ∀ t v, S' t (cexp ((k * Real.pi / d : ℝ) * t * I) * v) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) * (S t v + (k * Real.pi / d : ℝ) * v))
+    {A B : GLSymplectic (Fin 1) ℝ} {γ : Path A B} (hγ : FollowsPropagator S d γ) :
+    FollowsPropagator S' d ((GLSymplectic.rotationLoop hk).mul γ) := fun t ↦ by
+  have hΨ : dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S' s) (t * d) =
+      (wirtingerPartsCLM (cexp ((k * Real.pi * t : ℝ) * I)) 0).comp
+        (dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d)) := by
+    have hθ : ((k * Real.pi / d : ℝ) : ℂ) * ((t * d : ℝ) : ℂ) = ((k * Real.pi * t : ℝ) : ℂ) := by
+      rw [← ofReal_mul]
+      congr 1
+      field_simp
+    have hMM' : ∀ s v, ((I • ContinuousLinearMap.id ℝ ℂ) ∘L S' s)
+        (cexp ((k * Real.pi / d : ℝ) * s * I) • v) = cexp ((k * Real.pi / d : ℝ) * s * I) •
+          (((I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) v + ((k * Real.pi / d : ℝ) * I) • v) :=
+      fun s v ↦ by
+        simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+          ContinuousLinearMap.id_apply, smul_eq_mul, hSS']
+        ring
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    rw [dysonSeriesLeft_apply_of_rotate (continuous_const.clm_comp hS)
+      (continuous_const.clm_comp hS') hMM', hθ, ContinuousLinearMap.comp_apply,
+      wirtingerPartsCLM_apply, smul_zero, add_zero, smul_eq_mul, smul_eq_mul, mul_comm]
+  rw [Path.mul_apply, Subgroup.coe_mul, Units.val_mul, ← coe_reindexAlgEquiv ℝ ℝ, map_mul,
+    coe_reindexAlgEquiv, hγ t, hΨ, GLSymplectic.rotationLoop_apply,
+    GLSymplectic.reindex_coe_map_ofUnitary_diagonalExpPath_apply,
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix_comp basisOneI basisOneI basisOneI,
+    toMatrix_wirtingerPartsCLM, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
+  simp
+
+/-- **The index in a rotating frame.** Let `k` be even, `d ≠ 0`, and let the loop `S'` be the
+loop `S` read in the frame rotating by `e^(k π i t / d)`:
+`S'(t) (e^(k π i t / d) v) = e^(k π i t / d) (S(t) v + (k π / d) v)`. If `γ` follows the propagator
+of `S` and `γ'` follows the propagator of `S'` over `[0, d]`, then the index of `γ'` is the index of
+`γ` minus `k`. -/
+theorem FollowsPropagator.conleyZehnderIndex_eq_sub_of_rotate {S' : ℝ → ℂ →L[ℝ] ℂ}
+    (hS : Continuous S) (hS' : Continuous S') {d : ℝ} (hd : d ≠ 0) {k : ℤ} (hk : Even k)
+    (hSS' : ∀ t v, S' t (cexp ((k * Real.pi / d : ℝ) * t * I) * v) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) * (S t v + (k * Real.pi / d : ℝ) * v))
+    {A B A' B' : GLSymplectic (Fin 1) ℝ} {γ : Path A B} {γ' : Path A' B'}
+    (hγ : FollowsPropagator S d γ) (hγ' : FollowsPropagator S' d γ') :
+    GLSymplectic.conleyZehnderIndex γ' = GLSymplectic.conleyZehnderIndex γ - k := by
+  have h := GLSymplectic.conleyZehnderIndex_rotationLoop hk
+  rw [GLSymplectic.conleyZehnderIndex_eq_neg_two_mul_maslovIndex] at h
+  rw [hγ'.conleyZehnderIndex_eq (hγ.rotationLoop_mul hS hS' hd hk hSS'),
+    GLSymplectic.conleyZehnderIndex_mul]
+  linear_combination h
+
 /-! ### Propagators of the model loops -/
 
 /-- The propagator of the complex-linear constant loop `2 a` is the rotation by `2 a t`. -/
@@ -172,44 +235,6 @@ private theorem dysonSeriesLeft_orbitTorusConstLoop_hyperbolic (b t : ℝ) :
   push_cast
   linear_combination (2 * b * Complex.sinh (2 * b * s) * w) * I_sq
 
-/-- The exponential identity behind the rotating frame:
-`e^(2 k π i t / d) conj (e^(k π i t / d)) = e^(k π i t / d)`. -/
-private theorem cexp_mul_conj_cexp {d : ℝ} (hd : d ≠ 0) (k : ℤ) (t : ℝ) :
-    cexp (2 * k * Real.pi * I * t / d) * conj (cexp ((k * Real.pi / d : ℝ) * t * I)) =
-      cexp ((k * Real.pi / d : ℝ) * t * I) := by
-  rw [← Complex.exp_conj, ← Complex.exp_add]
-  congr 1
-  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
-  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
-  push_cast
-  field_simp
-  ring
-
-/-- In the frame rotating by `e^(k π i t / d)`, the propagator of the hyperbolic loop is followed
-by the rotation. -/
-private theorem dysonSeriesLeft_orbitTorusRotatingLoop {d : ℝ} (hd : d ≠ 0) (k : ℤ) (b t : ℝ) :
-    dysonSeriesLeft
-        (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusRotatingLoop k 0 b d s) t =
-      wirtingerPartsCLM (cexp ((k * Real.pi / d : ℝ) * t * I) * Real.cosh (2 * b * t))
-        (cexp ((k * Real.pi / d : ℝ) * t * I) * (Real.sinh (2 * b * t) * I)) := by
-  refine ContinuousLinearMap.ext fun w ↦ ?_
-  have h := dysonSeriesLeft_apply_of_rotate
-    (M := fun _ ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusConstLoop 0 b)
-    (M' := fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L orbitTorusRotatingLoop k 0 b d s)
-    continuous_const
-    (continuous_const.clm_comp (continuous_orbitTorusRotatingLoop k 0 b d)) (θ := k * Real.pi / d)
-    (fun s v ↦ ?_) t w
-  · rw [h, dysonSeriesLeft_orbitTorusConstLoop_hyperbolic, wirtingerPartsCLM_apply,
-      wirtingerPartsCLM_apply]
-    simp only [smul_eq_mul]
-    ring
-  have hkey := cexp_mul_conj_cexp hd k s
-  simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.id_apply, smul_eq_mul, orbitTorusConstLoop_apply,
-    orbitTorusRotatingLoop_apply, map_mul]
-  push_cast at hkey ⊢
-  linear_combination (2 * I * b * conj v) * hkey
-
 /-! ### Paths following the model propagators -/
 
 /-- The realified rotation path `t ↦ e^(2 a d t i)` follows the propagator of the loop `2 a`. -/
@@ -241,24 +266,9 @@ private theorem followsPropagator_orbitTorusRotatingLoop {d : ℝ} (hd : d ≠ 0
     (b : ℝ) :
     FollowsPropagator (orbitTorusRotatingLoop k 0 b d) d
       ((GLSymplectic.rotationLoop hk).mul (GLSymplectic.hyperbolicPath (2 * b * d))) :=
-  fun t ↦ by
-  have hθ : ((k * Real.pi / d : ℝ) : ℂ) * ((t * d : ℝ) : ℂ) = ((k * Real.pi * t : ℝ) : ℂ) := by
-    rw [← ofReal_mul]
-    congr 1
-    field_simp
-  have h : 2 * b * (t * d) = 2 * b * d * t := by ring
-  rw [Path.mul_apply, Subgroup.coe_mul, Units.val_mul, ← coe_reindexAlgEquiv ℝ ℝ, map_mul,
-    coe_reindexAlgEquiv, GLSymplectic.rotationLoop_apply,
-    GLSymplectic.reindex_coe_map_ofUnitary_diagonalExpPath_apply,
-    GLSymplectic.hyperbolicPath_apply, GLSymplectic.reindex_coe_hyperbolic, mul_fin_two,
-    dysonSeriesLeft_orbitTorusRotatingLoop hd, toMatrix_wirtingerPartsCLM, hθ, h]
-  generalize k * Real.pi * (t : ℝ) = θ
-  generalize 2 * b * d * (t : ℝ) = x
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [exp_ofReal_mul_I_re, exp_ofReal_mul_I_im, Complex.cosh_ofReal_re,
-      Complex.cosh_ofReal_im, Complex.sinh_ofReal_re, Complex.sinh_ofReal_im] <;>
-    ring
+  (followsPropagator_orbitTorusConstLoop_hyperbolicPath b d).rotationLoop_mul continuous_const
+    (continuous_orbitTorusRotatingLoop k 0 b d) hd hk
+    (orbitTorusRotatingLoop_apply_cexp_mul hd k 0 b)
 
 /-! ### The indices of the model loops -/
 
@@ -311,13 +321,11 @@ theorem conleyZehnderIndex_eq_neg_of_forall_apply_eq_rotate {d b : ℝ} (hd : d 
   obtain rfl : S = orbitTorusRotatingLoop k 0 b d :=
     funext fun t ↦ ContinuousLinearMap.ext fun w ↦ by
       rw [hS, orbitTorusRotatingLoop_apply, zero_add]
-  -- The propagator is the hyperbolic one followed by a rotation loop of `k / 2` turns, which
-  -- lowers the index by `k`.
-  rw [hγ.conleyZehnderIndex_eq (followsPropagator_orbitTorusRotatingLoop hd hk b),
-    GLSymplectic.conleyZehnderIndex_mul, GLSymplectic.conleyZehnderIndex_hyperbolicPath,
-    ← GLSymplectic.conleyZehnderIndex_rotationLoop hk,
-    GLSymplectic.conleyZehnderIndex_eq_neg_two_mul_maslovIndex (GLSymplectic.rotationLoop hk)]
-  ring
+  -- The loop is the hyperbolic loop `2 b conj`, of index `0`, read in the rotating frame.
+  rw [(followsPropagator_orbitTorusConstLoop_hyperbolicPath b d).conleyZehnderIndex_eq_sub_of_rotate
+      continuous_const (continuous_orbitTorusRotatingLoop k 0 b d) hd hk
+      (orbitTorusRotatingLoop_apply_cexp_mul hd k 0 b) hγ,
+    GLSymplectic.conleyZehnderIndex_hyperbolicPath, zero_sub]
 
 /-- At the half-integer `-n - 1 / 2`, the floor and the ceiling add up to `-(2 n + 1)`. -/
 private theorem floor_add_ceil_neg_sub_one_half (n : ℤ) :

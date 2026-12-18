@@ -319,7 +319,7 @@ private theorem inner_two_mul_ofReal_mul_add_mul_conj (α : ℝ) (β x y : ℂ) 
   ring
 
 /-- The constant loop is symmetric for the real inner product of `ℂ`. -/
-private theorem inner_orbitTorusConstLoop (a c : ℝ) (x y : ℂ) :
+theorem inner_orbitTorusConstLoop (a c : ℝ) (x y : ℂ) :
     ⟪orbitTorusConstLoop a c x, y⟫ = ⟪x, orbitTorusConstLoop a c y⟫ := by
   rw [orbitTorusConstLoop_apply, orbitTorusConstLoop_apply]
   exact inner_two_mul_ofReal_mul_add_mul_conj a c x y
@@ -513,6 +513,37 @@ theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
   have hf : Continuous fun t : ℝ ↦ 2 * (c : ℂ) * cexp (2 * k * Real.pi * I * t / d) := by
     fun_prop
   exact continuous_const.add (hf.smul continuous_const)
+
+/-- The rotating loop is symmetric for the real inner product of `ℂ`. -/
+theorem inner_orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) (x y : ℂ) :
+    ⟪orbitTorusRotatingLoop k a c d t x, y⟫ = ⟪x, orbitTorusRotatingLoop k a c d t y⟫ := by
+  rw [orbitTorusRotatingLoop_apply, orbitTorusRotatingLoop_apply]
+  exact inner_two_mul_ofReal_mul_add_mul_conj _ _ x y
+
+/-- The exponential identity behind the rotating frame:
+`e^(2 k π i t / d) conj (e^(k π i t / d)) = e^(k π i t / d)`. -/
+private theorem cexp_mul_conj_cexp {d : ℝ} (hd : d ≠ 0) (k : ℤ) (t : ℝ) :
+    cexp (2 * k * Real.pi * I * t / d) * conj (cexp ((k * Real.pi / d : ℝ) * t * I)) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) := by
+  rw [← Complex.exp_conj, ← Complex.exp_add]
+  congr 1
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
+  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
+  push_cast
+  field_simp
+  ring
+
+/-- The rotating loop is the constant loop `2 (a + c conj)` read in the frame rotating by
+`e^(k π i t / d)`:
+`S_k(t) (e^(k π i t / d) v) = e^(k π i t / d) (2 (a v + c conj v) + (k π / d) v)`. -/
+theorem orbitTorusRotatingLoop_apply_cexp_mul {d : ℝ} (hd : d ≠ 0) (k : ℤ) (a c t : ℝ) (v : ℂ) :
+    orbitTorusRotatingLoop k a c d t (cexp ((k * Real.pi / d : ℝ) * t * I) * v) =
+      cexp ((k * Real.pi / d : ℝ) * t * I) *
+        (orbitTorusConstLoop a c v + (k * Real.pi / d : ℝ) * v) := by
+  have hkey := cexp_mul_conj_cexp hd k t
+  rw [orbitTorusRotatingLoop_apply, orbitTorusConstLoop_apply, map_mul]
+  push_cast at hkey ⊢
+  linear_combination (2 * c * conj v) * hkey
 
 end RotatingLoop
 

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Normalization
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
@@ -49,37 +52,6 @@ namespace TauCeti
 
 namespace GLSymplectic
 
-/-! ### `2 × 2` matrices indexed by `Fin 1 ⊕ Fin 1` -/
-
-/-- Reindexed to `Fin 2`, the block matrix of four `1 × 1` blocks is the matrix of their entries. -/
-private theorem reindex_fromBlocks_finOne {R : Type*} (p q r s : R) :
-    reindex finSumFinEquiv finSumFinEquiv (fromBlocks !![p] !![q] !![r] !![s]) =
-      !![p, q; r, s] := by
-  have h₀ : (finSumFinEquiv (m := 1) (n := 1)).symm 0 = Sum.inl 0 :=
-    finSumFinEquiv_symm_apply_castAdd 0
-  have h₁ : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = Sum.inr 0 :=
-    finSumFinEquiv_symm_apply_natAdd 0
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [reindex_apply, h₀, h₁]
-
-/-- `det (1 - M)` for a matrix `M` that reads `[[p, q], [r, s]]` on `Fin 2`. -/
-private theorem det_one_sub_of_reindex_eq {R : Type*} [CommRing R]
-    {M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) R} {p q r s : R}
-    (h : reindex finSumFinEquiv finSumFinEquiv M = !![p, q; r, s]) :
-    (1 - M).det = (1 - p) * (1 - s) - q * r := by
-  rw [← det_reindex_self finSumFinEquiv, ← coe_reindexAlgEquiv R R, map_sub, map_one,
-    coe_reindexAlgEquiv, h, det_fin_two]
-  simp
-
-/-- `det (M + 1)` for a matrix `M` that reads `[[p, q], [r, s]]` on `Fin 2`. -/
-private theorem det_add_one_of_reindex_eq {R : Type*} [CommRing R]
-    {M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) R} {p q r s : R}
-    (h : reindex finSumFinEquiv finSumFinEquiv M = !![p, q; r, s]) :
-    (M + 1).det = (p + 1) * (s + 1) - q * r := by
-  rw [← det_reindex_self finSumFinEquiv, ← coe_reindexAlgEquiv R R, map_add, map_one,
-    coe_reindexAlgEquiv, h, det_fin_two]
-  simp
-
 /-! ### The positive hyperbolic path -/
 
 /-- The matrix `[[cosh x, sinh x], [sinh x, cosh x]]`, indexed by `Fin 1 ⊕ Fin 1`. -/
@@ -88,8 +60,9 @@ private def hypMatrix (x : ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ
 
 private theorem reindex_hypMatrix (x : ℝ) :
     reindex finSumFinEquiv finSumFinEquiv (hypMatrix x) =
-      !![Real.cosh x, Real.sinh x; Real.sinh x, Real.cosh x] :=
-  reindex_fromBlocks_finOne _ _ _ _
+      !![Real.cosh x, Real.sinh x; Real.sinh x, Real.cosh x] := by
+  rw [← Equiv.eq_symm_apply, reindex_symm, reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one]
+  ext (i | i) (j | j) <;> simp [hypMatrix, Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
 
 private theorem hypMatrix_mul (x y : ℝ) : hypMatrix x * hypMatrix y = hypMatrix (x + y) := by
   refine (reindexAlgEquiv ℝ ℝ finSumFinEquiv).injective ?_
@@ -157,7 +130,8 @@ theorem continuous_hyperbolic : Continuous hyperbolic := by
 theorem det_one_sub_coe_hyperbolic (x : ℝ) :
     (1 - ((hyperbolic x : GL (Fin 1 ⊕ Fin 1) ℝ) :
       Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det = 2 - 2 * Real.cosh x := by
-  rw [det_one_sub_of_reindex_eq (reindex_coe_hyperbolic x)]
+  rw [← det_one_sub_reindex finSumFinEquiv, reindex_coe_hyperbolic, det_one_sub_fin_two,
+    trace_fin_two_of, det_fin_two_of]
   linear_combination Real.cosh_sq_sub_sinh_sq x
 
 /-- The path `t ↦ hyperbolic (x t)`, `t ∈ [0, 1]`, of positive hyperbolic symplectic matrices. -/
@@ -204,8 +178,8 @@ theorem conleyZehnderIndex_hyperbolicPath (x : ℝ) :
     ← hyperbolic_zero, coe_hyperbolic, coe_hyperbolic, signature_hypMatrix_transpose_mul_J_sub,
     signature_hypMatrix_transpose_mul_J_sub]
   · simp
-  rw [hyperbolicPath_apply, isUnit_iff_ne_zero,
-    det_add_one_of_reindex_eq (reindex_coe_hyperbolic _)]
+  rw [hyperbolicPath_apply, isUnit_iff_ne_zero, add_comm, ← det_one_add_reindex finSumFinEquiv,
+    reindex_coe_hyperbolic, det_one_add_fin_two, trace_fin_two_of, det_fin_two_of]
   refine ne_of_gt ?_
   nlinarith [Real.cosh_sq_sub_sinh_sq (x * t), Real.cosh_pos (x * t)]
 
@@ -218,17 +192,16 @@ theorem reindex_coe_map_ofUnitary_diagonalExpPath_apply (b : ℝ) (t : unitInter
           Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
       !![Real.cos (b * t), -Real.sin (b * t); Real.sin (b * t), Real.cos (b * t)] := by
   rw [Path.map_coe, Function.comp_apply, coe_ofUnitary, coe_diagonalExpPath_apply]
-  set z := cexp ((b * t : ℝ) * I)
-  have h : (diagonal fun _ : Fin 1 ↦ z).realify =
-      fromBlocks !![z.re] !![-z.im] !![z.im] !![z.re] := by
-    ext (i | i) (j | j) <;> simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
-  rw [h, reindex_fromBlocks_finOne, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
+  rw [← exp_ofReal_mul_I_re, ← exp_ofReal_mul_I_im, ← Equiv.eq_symm_apply, reindex_symm,
+    reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one]
+  ext (i | i) (j | j) <;> simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
 
 /-- `det (1 - Ψ) = 2 - 2 cos (b t)` for the realified rotation `Ψ = e^(i b t)`. -/
 theorem det_one_sub_coe_map_ofUnitary_diagonalExpPath_apply (b : ℝ) (t : unitInterval) :
     (1 - ((((diagonalExpPath (Fin 1) b).map continuous_ofUnitary) t : GL (Fin 1 ⊕ Fin 1) ℝ) :
       Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det = 2 - 2 * Real.cos (b * t) := by
-  rw [det_one_sub_of_reindex_eq (reindex_coe_map_ofUnitary_diagonalExpPath_apply b t)]
+  rw [← det_one_sub_reindex finSumFinEquiv, reindex_coe_map_ofUnitary_diagonalExpPath_apply,
+    det_one_sub_fin_two, trace_fin_two_of, det_fin_two_of]
   linear_combination Real.cos_sq_add_sin_sq (b * t)
 
 /-- For even `k`, the realified rotation path `t ↦ e^(i k π t)` is a loop at the identity of
