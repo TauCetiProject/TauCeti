@@ -470,11 +470,10 @@ theorem eval_iterate_pderiv_X_pow_mul {i : σ} {a : σ → R} (ha : a i = 0) (n 
   classical
   induction q using MvPolynomial.induction_on' with
   | monomial m c =>
-    rw [X_pow_eq_monomial, monomial_mul_monomial, one_mul, iterate_pderiv_monomial,
-      add_tsub_cancel_left, eval_monomial, eval_monomial, add_apply,
-      Finsupp.single_eq_same]
+    simp only [X_pow_eq_monomial, monomial_mul_monomial, one_mul, iterate_pderiv_monomial,
+      add_tsub_cancel_left, eval_monomial, add_apply, Finsupp.single_eq_same]
     obtain hm | hm := eq_or_ne (m i) 0
-    · rw [hm, add_zero, Nat.descFactorial_self, nsmul_eq_mul]
+    · simp only [hm, add_zero, Nat.descFactorial_self, nsmul_eq_mul]
       ring
     -- The monomial `X ^ m` contains `Xᵢ`, so it vanishes at `a`.
     have h0 : m.prod (fun j e => a j ^ e) = 0 :=

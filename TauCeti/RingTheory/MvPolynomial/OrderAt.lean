@@ -61,6 +61,12 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
 * `MvPolynomial.le_orderAt_pderiv`, `MvPolynomial.le_orderAt_iterate_pderiv`: a partial
   derivative lowers the order at a point by at most one, over any commutative semiring.
+* `MvPolynomial.eval_iterate_pderiv_eq_zero_of_lt_orderAt`: an iterated partial derivative of
+  length less than the order of `p` at `a` vanishes at `a`.
+* `MvPolynomial.orderAt_eq_of_eval_iterate_pderiv_ne_zero`: if `p` has order at least `k + 1` at
+  `a` and `∂ᵏ⁺¹p/∂Xᵢᵏ⁺¹` does not vanish there, then `p` has order exactly `k + 1`.
+* `MvPolynomial.orderAt_iterate_pderiv_eq_one`: under the same hypotheses, `∂ᵏp/∂Xᵢᵏ` has order
+  exactly one at `a`.
 * `MvPolynomial.succ_le_orderAt_iff`: `p` has order at least `n + 1` at `a` if and only if
   `p` vanishes at `a` and every partial derivative of `p` has order at least `n` there.
 * `MvPolynomial.le_orderAt_iff_eval_foldl_pderiv`: the order is at least `n` if and only if
@@ -766,7 +772,8 @@ theorem orderAt_eq_of_eval_iterate_pderiv_ne_zero {i : σ} {k : ℕ}
 /-- **Order one of the contact derivative.** If `p` has order at least `k + 1` at `a` and its
 `(k + 1)`-st partial derivative along `Xᵢ` does not vanish there, then the `k`-th partial
 derivative along `Xᵢ` has order exactly one at `a`: it vanishes at `a` and its derivative along
-`Xᵢ` does not, so its zero set is a smooth hypersurface through `a`. -/
+`Xᵢ` does not. Over a field this is the condition for `∂ᵏp/∂Xᵢᵏ = 0` to define a smooth
+hypersurface at `a`. -/
 theorem orderAt_iterate_pderiv_eq_one {i : σ} {k : ℕ} (h : ((k + 1 : ℕ) : ℕ∞) ≤ p.orderAt a)
     (hi : eval a ((pderiv i)^[k + 1] p) ≠ 0) : ((pderiv i)^[k] p).orderAt a = 1 := by
   refine orderAt_eq_one_of_eval_pderiv_ne_zero
