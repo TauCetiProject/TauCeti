@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!
@@ -170,22 +171,52 @@ theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Fins
   simp only [LinearMap.map_smul] at h
   simpa only [pow_apply_eq_iterate, coeFn_coe] using h
 
-/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra.
+/-- **General Leibniz rule** for iterates of an additive map satisfying the Leibniz rule on a
+(possibly non-unital, non-associative, non-commutative) semiring.
 
 The statement and proof are adapted from Mathlib's `LieDerivation.iterate_apply_lie`
 (`Mathlib/Algebra/Lie/Derivation/Basic.lean`). -/
-theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
+theorem _root_.AddMonoidHom.iterate_apply_mul_of_leibniz {B : Type*} [NonUnitalNonAssocSemiring B]
+    (D : B →+ B) (hD : ∀ x y : B, D (x * y) = D x * y + x * D y) (n : ℕ) (a b : B) :
     D^[n] (a * b) =
       ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_antidiagonal_choose_succ_nsmul (M := A) (fun i j => D^[i] a * D^[j] b) n]
-    simp only [Function.iterate_succ_apply', ih, map_sum, map_nsmul, leibniz, smul_eq_mul,
-      nsmul_add, Finset.sum_add_distrib]
+    rw [Function.iterate_succ_apply', ih, map_sum]
+    simp_rw [map_nsmul, hD, nsmul_add, Finset.sum_add_distrib, ← Function.iterate_succ_apply' D]
+    rw [Finset.sum_antidiagonal_choose_succ_nsmul (M := B) (fun i j => D^[i] a * D^[j] b) n,
+      add_comm]
     congr 1
     refine Finset.sum_congr rfl fun ij hij => ?_
-    rw [n.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm, mul_comm]
+    rw [n.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm]
+
+/-- **Prime-power Leibniz rule**: if `D : B →+ B` satisfies the Leibniz rule on a
+`NonUnitalNonAssocSemiring B` annihilated by a prime `p`, then `D^[p]` also satisfies the
+Leibniz rule. -/
+theorem _root_.AddMonoidHom.iterate_leibniz_of_leibniz {B : Type*} [NonUnitalNonAssocSemiring B]
+    (D : B →+ B) (hD : ∀ x y : B, D (x * y) = D x * y + x * D y) {p : ℕ} (hp : p.Prime)
+    (hchar : ∀ x : B, p • x = 0) (a b : B) :
+    D^[p] (a * b) = D^[p] a * b + a * D^[p] b := by
+  rw [D.iterate_apply_mul_of_leibniz hD p a b,
+    Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.ne_zero])]
+  · simp [add_comm]
+  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
+    rw [Finset.mem_antidiagonal] at hij
+    have hi : i ≠ 0 := by rintro rfl; simp_all
+    have hi' : i < p := lt_of_le_of_ne (by omega) fun h ↦ hp' (by subst h; simp_all)
+    obtain ⟨k, hk⟩ := hp.dvd_choose_self hi hi'
+    rw [hk, mul_comm, mul_nsmul, hchar]
+  · simp
+  · simp
+
+/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. -/
+theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
+    D^[n] (a * b) =
+      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) :=
+  D.toLinearMap.toAddMonoidHom.iterate_apply_mul_of_leibniz
+    (fun x y ↦ by rw [LinearMap.toAddMonoidHom_coe, coeFn_coe, leibniz, smul_eq_mul, smul_eq_mul,
+      add_comm, mul_comm y]) n a b
 
 /-- Iterates of a derivation commute with multiplication by an element whose derivative
 vanishes. -/

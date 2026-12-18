@@ -141,19 +141,12 @@ theorem iterate_leibniz (p : ℕ) [hp : ExpChar A p] (D : Derivation R A A) (a b
     D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
   obtain _ | ⟨hp⟩ := hp
   · simp [leibniz]
-  rw [iterate_apply_mul, Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.ne_zero])]
-  · simp [mul_comm, add_comm]
-  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
-    rw [Finset.mem_antidiagonal] at hij
-    have hi : i ≠ 0 := by rintro rfl; simp_all
-    have hi' : i < p := by
-      refine lt_of_le_of_ne (by omega) ?_
-      rintro rfl
-      exact hp' (by simp_all)
-    simp [nsmul_eq_mul, (CharP.cast_eq_zero_iff A p _).mpr
-      (Nat.Prime.dvd_choose_self hp hi hi')]
-  · simp
-  · simp
+  have hchar : ∀ x : A, p • x = 0 := fun x ↦ by
+    rw [nsmul_eq_mul, CharP.cast_eq_zero A p, zero_mul]
+  simpa [add_comm, mul_comm] using
+    D.toLinearMap.toAddMonoidHom.iterate_leibniz_of_leibniz
+      (fun x y ↦ by rw [LinearMap.toAddMonoidHom_coe, coeFn_coe, leibniz, smul_eq_mul,
+        smul_eq_mul, add_comm, mul_comm y]) hp hchar a b
 
 /-- **The Leibniz rule for the `p`-th iterate when a prime `p` vanishes.** If `p` is prime and
 `(p : A) = 0`, the `p`-th iterate of a derivation `D` of `A` satisfies
