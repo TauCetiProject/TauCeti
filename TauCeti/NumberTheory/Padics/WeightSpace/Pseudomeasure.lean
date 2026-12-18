@@ -36,14 +36,6 @@ local notation "M" => D(ℤ_[p]ˣ, O)
 local notation "δ" => (diracHom (G := ℤ_[p]ˣ) (R := O))
 local notation "P" => pseudomeasures δ (FractionRing M)
 
-variable [Monoid K] [TopologicalSpace K] in
-private theorem unitsVal_ne_one (κ : {κ : WeightSpace p K // κ ≠ 1}) :
-    κ.val.unitsVal ≠ 1 := by
-  have hone : (1 : WeightSpace p K).unitsVal = 1 := by
-    ext u
-    simp
-  exact fun h ↦ κ.property (unitsVal_injective (h.trans hone.symm))
-
 section Evaluation
 
 variable [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
@@ -53,7 +45,7 @@ variable [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
 evaluation after extending coefficients along `j`. -/
 def pseudoMeasureFun : P →+ ({κ : WeightSpace p K // κ ≠ 1} → K) :=
   AddMonoidHom.pi fun κ ↦ κ.val.unitsVal.extendedPseudoCharacterEval j hj (FractionRing M)
-    (unitsVal_ne_one κ)
+    (by simpa only [unitsVal_one] using unitsVal_injective.ne κ.property)
 
 /-- Multiplying the value of a pseudomeasure by a Dirac difference evaluated at the weight gives
 the integral of its cleared numerator. -/
@@ -62,7 +54,7 @@ theorem pseudoMeasureFun_spec (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) 
       κ.val.unitsVal.extendedCharacterRingHom j hj (numerator δ (FractionRing M) g z) := by
   simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, unitsVal_apply] using
     κ.val.unitsVal.extendedPseudoCharacterEval_spec j hj (FractionRing M)
-      (unitsVal_ne_one κ) g z
+      (by simpa only [unitsVal_one] using unitsVal_injective.ne κ.property) g z
 
 /-- Any group element whose weight value differs from one computes the same pseudomeasure value. -/
 theorem pseudoMeasureFun_eq_div (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) {g : ℤ_[p]ˣ}
@@ -72,7 +64,8 @@ theorem pseudoMeasureFun_eq_div (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}
         ((κ.val g : K) - 1) := by
   simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, unitsVal_apply] using
     κ.val.unitsVal.extendedPseudoCharacterEval_eq_div j hj (FractionRing M)
-      (unitsVal_ne_one κ) (g := g) (by simpa only [unitsVal_apply] using hg) z
+      (by simpa only [unitsVal_one] using unitsVal_injective.ne κ.property)
+      (g := g) (by simpa only [unitsVal_apply] using hg) z
 
 /-- Evaluation of an integral measure as a pseudomeasure agrees with its weight integral. -/
 @[simp]
