@@ -141,9 +141,8 @@ theorem balancedExtensionEquivScalarHolomorphicModule_tmul (u : U) (c : R) :
     balancedExtensionEquivScalarHolomorphicModule R m n a b (BalancedExtension.tmul Φ u c) =
       c • cyclicMk (scalarHolomorphicIdeal R m n a b) u := by
   let := (lowerBlockTriangularCharacter R m n a b).envelopingModule
-  rw [balancedExtensionEquivScalarHolomorphicModule, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LieSubalgebra.balancedExtensionEquivQuotient_tmul,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk,
+  simp [balancedExtensionEquivScalarHolomorphicModule,
+    LieSubalgebra.balancedExtensionEquivQuotient_tmul, - Submodule.Quotient.mk_smul,
     LinearMap.map_smul_of_tower]
 
 /-- The tensor product comparison sends `1 ⊗ 1` to the generator. -/
@@ -277,11 +276,12 @@ variable (R m n a b) in
 nonzero. -/
 theorem scalarHolomorphicGenerator_ne_zero [Nontrivial R] :
     scalarHolomorphicGenerator R m n a b ≠ 0 := by
-  rw [← universalEnvelopingEquivScalarHolomorphicModule_one, LinearEquiv.map_ne_zero_iff]
-  -- `U(𝔭⁺)` is nontrivial: its augmentation maps `1` to `1`.
-  have := (_root_.UniversalEnvelopingAlgebra.lift R
-    (0 : LieCharacter R (upperRightBlockSubalgebra R m n))).toRingHom.domain_nontrivial
-  exact one_ne_zero
+  -- The properness lemma asks for freeness of the complement `𝔭⁺` as a submodule.
+  have : Module.Free R (upperRightBlockSubalgebra R m n).toSubmodule :=
+    inferInstanceAs (Module.Free R (upperRightBlockSubalgebra R m n))
+  exact (cyclicGenerator_eq_zero_iff _).not.mpr <| span_range_ι_sub_algebraMap_ne_top_of_isCompl _
+    (lowerBlockTriangularCharacter R m n a b)
+    isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra
 
 /-- **Raising the generator never gives zero**: over a domain, for a nonzero `f ∈ 𝔭⁺`,
 `f ^ k · v ≠ 0` in `D(a, b)` for every `k`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Character
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Lie.GeneralLinear.UpperRightBlock.Basic
+public import TauCeti.Data.Matrix.Block
 
 /-!
 # The block lower triangular subalgebra of `gl (m ⊕ n)`
@@ -137,7 +138,7 @@ theorem isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra :
       ⟨fromBlocks 0 A.toBlocks₁₂ 0 0, fromBlocks_mem_upperRightBlockSubalgebra _,
         fromBlocks A.toBlocks₁₁ 0 A.toBlocks₂₁ A.toBlocks₂₂,
         fromBlocks_mem_lowerBlockTriangularSubalgebra _ _ _, ?_⟩
-    rw [fromBlocks_add, zero_add, add_zero, zero_add, zero_add, fromBlocks_toBlocks]
+    simp [fromBlocks_add, fromBlocks_toBlocks]
 
 /-- The block lower triangular subalgebra is identified with the triples of its upper left, lower
 left and lower right blocks. -/
@@ -146,10 +147,8 @@ private noncomputable def lowerBlockTriangularEquiv :
   toFun A := (((A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁,
     (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₁), (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂)
   invFun B := ⟨fromBlocks B.1.1 0 B.1.2 B.2, fromBlocks_mem_lowerBlockTriangularSubalgebra _ _ _⟩
-  map_add' A B := by
-    ext <;> simp [Matrix.toBlocks₁₁, Matrix.toBlocks₂₁, Matrix.toBlocks₂₂]
-  map_smul' c A := by
-    ext <;> simp [Matrix.toBlocks₁₁, Matrix.toBlocks₂₁, Matrix.toBlocks₂₂]
+  map_add' A B := by simp
+  map_smul' c A := by simp
   left_inv A := Subtype.ext (fromBlocks_toBlocks_lowerBlockTriangularSubalgebra A)
   right_inv B := by simp
 
@@ -166,22 +165,15 @@ def lowerBlockTriangularCharacter (a b : R) :
   toFun A := a * (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₁.trace +
     b * (A : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₂₂.trace
   map_add' A B := by
-    simp only [AddMemClass.coe_add, Matrix.toBlocks₁₁, Matrix.toBlocks₂₂, Matrix.trace,
-      Matrix.of_apply, Matrix.diag_apply, Matrix.add_apply, Finset.sum_add_distrib]
+    simp [trace_add]
     ring
   map_smul' c A := by
-    simp only [SetLike.val_smul, Matrix.toBlocks₁₁, Matrix.toBlocks₂₂, Matrix.trace,
-      Matrix.of_apply, Matrix.diag_apply, Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum,
-      RingHom.id_apply]
+    simp [trace_smul]
     ring
   map_lie' {A B} := by
-    -- The diagonal blocks of a difference are the differences of the diagonal blocks.
-    have h₁₁ (M N : Matrix (m ⊕ n) (m ⊕ n) R) : (M - N).toBlocks₁₁ = M.toBlocks₁₁ - N.toBlocks₁₁ :=
-      rfl
-    have h₂₂ (M N : Matrix (m ⊕ n) (m ⊕ n) R) : (M - N).toBlocks₂₂ = M.toBlocks₂₂ - N.toBlocks₂₂ :=
-      rfl
-    rw [LieRing.of_associative_ring_bracket (A := R), mul_comm (_ + _), sub_self,
-      LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, h₁₁, h₂₂,
+    -- The bracket on the right is zero because `R` is commutative.
+    rw [Commute.lie_eq (R := R) (Commute.all _ _), LieSubalgebra.coe_bracket,
+      LieRing.of_associative_ring_bracket, toBlocks₁₁_sub, toBlocks₂₂_sub,
       ← fromBlocks_toBlocks_lowerBlockTriangularSubalgebra A,
       ← fromBlocks_toBlocks_lowerBlockTriangularSubalgebra B]
     simp only [fromBlocks_multiply, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₂,
