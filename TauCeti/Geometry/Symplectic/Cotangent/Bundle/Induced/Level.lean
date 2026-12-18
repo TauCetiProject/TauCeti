@@ -110,12 +110,7 @@ theorem balancedProductInducedMomentMap_mk_eq_iff
     balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) z) =
         (ν : E →ₗ[ℝ] ℝ) ↔
       z.1 = 0 ∧ SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV z.2 = 0 := by
-  rw [balancedProductInducedMomentMap_mk, ← localModelMap_eq_iff hω hμ hP z,
-    ← ContinuousLinearMap.coe_inj]
-  -- `Ad*_g` is injective and fixes `ν`.
-  conv_lhs => rw [← hν]
-  exact (Function.LeftInverse.injective
-    (Representation.inv_self_apply (Lie.coadjointRepresentation ℝ I G) g)).eq_iff
+  rw [balancedProductInducedMomentMap_mk_eq_iff_apply_eq g hν, localModelMap_eq_iff hω hμ hP z]
 
 variable (hμ) in
 include hμ in
