@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Determinants on invariant direct sums
@@ -29,18 +30,24 @@ theorem det_restrict_eq_mul [Module.Free K A] [Module.Finite K A]
     (hi : Disjoint A B) (hs : A ⊔ B = D) :
     LinearMap.det (F.restrict hd) =
       LinearMap.det (F.restrict ha) * LinearMap.det (F.restrict hb) := by
-  let f := A.subtype.coprod B.subtype
-  have hf : Function.Injective f := by
-    rw [← ker_eq_bot, ker_coprod_of_disjoint_range _ _ (by simpa using hi)]
-    simp
-  have he : range f = D := (Submodule.sup_eq_range A B).symm.trans hs
-  let e := (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ he)
-  rw [← LinearMap.det_prodMap, ← LinearMap.det_conj _ e]
-  congr 1
-  ext x
-  obtain ⟨⟨y, z⟩, rfl⟩ := e.surjective x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  exact map_add F (y : V) (z : V)
+  have hA : A ≤ D := hs ▸ le_sup_left
+  have hB : B ≤ D := hs ▸ le_sup_right
+  have h : IsCompl (A.comap D.subtype) (B.comap D.subtype) := by
+    rw [Submodule.isCompl_comap_subtype_iff, inf_eq_right.mpr hA, inf_eq_right.mpr hB, hs]
+    exact ⟨hi, le_rfl⟩
+  let e := Submodule.comapSubtypeEquivOfLe hA
+  let f := Submodule.comapSubtypeEquivOfLe hB
+  let := Module.Free.of_equiv e.symm
+  let := Module.Free.of_equiv f.symm
+  let := Module.Finite.equiv e.symm
+  let := Module.Finite.equiv f.symm
+  have hA' : A.comap D.subtype ∈ Module.End.invtSubmodule (F.restrict hd) :=
+    fun x hx ↦ ha x.val hx
+  have hB' : B.comap D.subtype ∈ Module.End.invtSubmodule (F.restrict hd) :=
+    fun x hx ↦ hb x.val hx
+  rw [LinearMap.det_eq_det_restrict_mul_of_isCompl h hA' hB',
+    ← LinearMap.det_conj _ e, ← LinearMap.det_conj ((F.restrict hd).restrict hB') f]
+  rfl
 
 /-- Equal invariant subspaces give equal determinants. -/
 theorem det_restrict_congr (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x ∈ B)

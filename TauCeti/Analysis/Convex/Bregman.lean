@@ -14,6 +14,9 @@ public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Convex.SecondDeriv
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -56,6 +59,9 @@ where `J` is finite. For a real function and its derivative, `bregmanDist` agree
   differentiable at `v`.
 * `ConvexOn.bregmanDiv_nonneg`: the Bregman divergence of a function convex on `K` is nonnegative
   for `u, v ∈ K` with `ψ` differentiable at `v`.
+* `TauCeti.bregmanDiv_pos_of_fderiv_fderiv_pos`: the Bregman divergence of a function
+  differentiable on a convex set `K`, with positive definite second derivative there, is positive
+  for distinct `u, v ∈ K`.
 * `TauCeti.bregmanDiv_norm_sq`, `TauCeti.bregmanDiv_norm_sq_div_two`: the Bregman divergence of
   `‖·‖ ^ 2` is `‖u - v‖ ^ 2`, and that of `‖·‖ ^ 2 / 2` is `‖u - v‖ ^ 2 / 2`.
 * `TauCeti.bregmanDiv_sum_mul_log`: the Bregman divergence of the negative entropy
@@ -182,6 +188,39 @@ is differentiable is nonnegative. -/
 theorem ConvexOn.bregmanDiv_nonneg (hψ : ConvexOn ℝ K ψ) (hu : u ∈ K) (hv : v ∈ K)
     (hd : DifferentiableAt ℝ ψ v) : 0 ≤ bregmanDiv ψ u v := by
   simpa using (strongConvexOn_zero.2 hψ).mul_norm_sub_sq_le_bregmanDiv hu hv hd
+
+/-- **The tangent hyperplanes lie strictly below the graph.** If `ψ` is differentiable on a convex
+set `K` on which its second derivative is positive definite, its Bregman divergence
+`ψ u − ψ v − Dψ(v)(u − v)` is positive for distinct `u, v ∈ K`. -/
+theorem TauCeti.bregmanDiv_pos_of_fderiv_fderiv_pos (hK : Convex ℝ K)
+    (hd : ∀ x ∈ K, DifferentiableAt ℝ ψ x)
+    (hpos : ∀ x ∈ K, ∀ w, w ≠ 0 → 0 < fderiv ℝ (fderiv ℝ ψ) x w w) (hu : u ∈ K) (hv : v ∈ K)
+    (huv : u ≠ v) : 0 < bregmanDiv ψ u v := by
+  -- `φ t = ψ (v + t (u − v)) − t Dψ(v)(u − v)` has derivative
+  -- `Dψ(v + t (u − v))(u − v) − Dψ(v)(u − v)`, positive for `t ∈ (0, 1]`.
+  have hφ : ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      HasDerivAt (fun t : ℝ ↦ ψ (v + t • (u - v)) - t * fderiv ℝ ψ v (u - v))
+        (fderiv ℝ ψ (v + t • (u - v)) (u - v) - fderiv ℝ ψ v (u - v)) t := by
+    intro t ht
+    have hline : HasDerivAt (fun t : ℝ ↦ v + t • (u - v)) (u - v) t := by
+      simpa using ((hasDerivAt_id t).smul_const (u - v)).const_add v
+    have h := ((hd _ (hK.add_smul_sub_mem hv hu ht)).hasFDerivAt.comp_hasDerivAt t
+      hline).sub ((hasDerivAt_id t).mul_const (fderiv ℝ ψ v (u - v)))
+    simp only [id_eq, one_mul] at h
+    exact h
+  have hmono := strictMonoOn_fderiv_add_smul_apply hK hpos hu hv huv
+  have hstrict : StrictMonoOn (fun t : ℝ ↦ ψ (v + t • (u - v)) - t * fderiv ℝ ψ v (u - v))
+      (Set.Icc 0 1) := by
+    refine strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc 0 1)
+      (fun t ht ↦ (hφ t ht).continuousAt.continuousWithinAt)
+      (fun t ht ↦ (hφ t (interior_subset ht)).hasDerivWithinAt) fun t ht ↦ ?_
+    rw [interior_Icc] at ht
+    simpa [sub_pos] using
+      hmono (Set.left_mem_Icc.2 zero_le_one) (Set.Ioo_subset_Icc_self ht) ht.1
+  have h := hstrict (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one) zero_lt_one
+  simp only [zero_smul, add_zero, zero_mul, sub_zero, one_smul, add_sub_cancel, one_mul] at h
+  rw [bregmanDiv_def]
+  linarith
 
 noncomputable section
 
