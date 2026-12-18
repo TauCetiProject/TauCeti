@@ -31,9 +31,10 @@ heart with the objects of `C`.
 * Combining the two, `Hᵠ(τ_{≥q} τ_{<q+1} X) ≅ Hᵠ(X)` (`DerivedCategory.homologyTruncGETruncLTIso`),
   and the truncation `τ_{≥q} τ_{<q+1} X` is `Hᵠ(X)` placed in degree `q`
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor`), naturally in `X`
-  (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`). This is the identification of
-  the `t`-cohomology objects of `X` with its cohomology, which computes the first page of the
-  spectral sequence of the truncations of `X`.
+  (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`), which bundles into the natural
+  isomorphism `DerivedCategory.truncGETruncLTIsoHomologyFunctorCompSingleFunctor`. This is the
+  identification of the `t`-cohomology objects of `X` with its cohomology, which computes the
+  first page of the spectral sequence of the truncations of `X`.
 
 ## References
 
@@ -242,5 +243,24 @@ lemma truncGETruncLTIsoSingleFunctor_hom_naturality {X X' : DerivedCategory C} (
   simp only [truncGETruncLTIsoSingleFunctor, Iso.trans_hom, Functor.mapIso_hom,
     Category.assoc, isoSingleFunctorHomology_hom_naturality_assoc, ← Functor.map_comp,
     homologyTruncGETruncLTIso_hom_naturality]
+
+/-- The composite truncation `τ_{≥q} τ_{<q+1}` is the cohomology `Hᵠ` placed in degree `q`,
+naturally: the components are `truncGETruncLTIsoSingleFunctor`. -/
+noncomputable def truncGETruncLTIsoHomologyFunctorCompSingleFunctor (q : ℤ) :
+    t.truncLT (q + 1) ⋙ t.truncGE q ≅ homologyFunctor C q ⋙ singleFunctor C q :=
+  NatIso.ofComponents (fun X ↦ truncGETruncLTIsoSingleFunctor X q)
+    fun f ↦ truncGETruncLTIsoSingleFunctor_hom_naturality f q
+
+@[simp]
+lemma truncGETruncLTIsoHomologyFunctorCompSingleFunctor_hom_app (q : ℤ) (X : DerivedCategory C) :
+    (truncGETruncLTIsoHomologyFunctorCompSingleFunctor q).hom.app X =
+      (truncGETruncLTIsoSingleFunctor X q).hom :=
+  (rfl)
+
+@[simp]
+lemma truncGETruncLTIsoHomologyFunctorCompSingleFunctor_inv_app (q : ℤ) (X : DerivedCategory C) :
+    (truncGETruncLTIsoHomologyFunctorCompSingleFunctor q).inv.app X =
+      (truncGETruncLTIsoSingleFunctor X q).inv :=
+  (rfl)
 
 end DerivedCategory

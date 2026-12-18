@@ -84,7 +84,8 @@ lemma ιHeart_eq_singleFunctor : t.ιHeart (H := C) = singleFunctor C 0 := rfl
 ([BBD][bbd-1982], 1.3.6, Exemple). The functor places an object in degree `0`; the inverse takes
 `H⁰` of an object of the heart, and the counit identifies an object `Y` of the heart with `H⁰(Y)`
 placed in degree `0` (`isoSingleFunctorHomology`). -/
-@[expose, simps! functor inverse counitIso_inv_app_hom]
+@[expose, simps! functor inverse unitIso_hom_app unitIso_inv_app counitIso_hom_app_hom
+  counitIso_inv_app_hom]
 noncomputable def heartEquivalence :
     C ≌ (t : TStructure (DerivedCategory C)).heart.FullSubcategory :=
   CategoryTheory.Equivalence.mk (t.heart.lift (singleFunctor C 0) singleFunctor_obj_mem_heart)
@@ -104,35 +105,30 @@ noncomputable def heartEquivalence :
         rw [Iso.comp_inv_eq, Category.assoc, isoSingleFunctorHomology_hom_naturality f.hom,
           Iso.inv_hom_id_assoc])
 
-/-- After inclusion in `D(C)`, the cohomology `H⁰ X` placed in degree `0` is the composite
-truncation `τ_{≥0} τ_{≤0} X`, through `truncGETruncLTIsoSingleFunctor`. The source is written
-`t.truncLT (0 + 1) ⋙ t.truncGE 0`, the form in which `truncGETruncLTIsoSingleFunctor` is stated,
-rather than `t.truncGELE 0 0`, so that its naturality is literally the naturality of the
-components. -/
-private noncomputable def truncGETruncLTIsoHomologyFunctorZeroCompSingleFunctor :
-    t.truncLT (0 + 1) ⋙ t.truncGE 0 ≅ homologyFunctor C 0 ⋙ singleFunctor C 0 :=
-  NatIso.ofComponents (fun X ↦ truncGETruncLTIsoSingleFunctor X 0)
-    fun f ↦ truncGETruncLTIsoSingleFunctor_hom_naturality f 0
-
 /-- The cohomology `H⁰ X`, placed in the heart, is the zeroth `t`-cohomology of `X` for the
 canonical t-structure. Its underlying isomorphism is the inverse of
-`truncGETruncLTIsoSingleFunctor` between `τ_{≥0} τ_{≤0} X` and `H⁰ X` placed in degree `0`
+`truncGETruncLTIsoSingleFunctor` between `τ_{≥0} τ_{<0+1} X` and `H⁰ X` placed in degree `0`,
+followed by Mathlib's `truncGELEIsoTruncGELT` from `τ_{≥0} τ_{<0+1} X` to `τ_{≥0} τ_{≤0} X`
 (`homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom`). -/
 noncomputable def homologyFunctorZeroCompHeartEquivalenceFunctorIso :
     homologyFunctor C 0 ⋙ (heartEquivalence (C := C)).functor ≅ t.homologyZero :=
   NatIso.ofComponents
-    (fun X ↦ t.heart.isoMk ((truncGETruncLTIsoHomologyFunctorZeroCompSingleFunctor.symm ≪≫
-      t.homologyZeroCompHeartιIso.symm).app X))
+    (fun X ↦ t.heart.isoMk (((truncGETruncLTIsoHomologyFunctorCompSingleFunctor 0).symm ≪≫
+      (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).symm ≪≫ t.homologyZeroCompHeartιIso.symm).app X))
     fun f ↦ by
       ext
-      exact (truncGETruncLTIsoHomologyFunctorZeroCompSingleFunctor.symm ≪≫
-        t.homologyZeroCompHeartιIso.symm).hom.naturality f
+      exact ((truncGETruncLTIsoHomologyFunctorCompSingleFunctor 0).symm ≪≫
+        (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).symm ≪≫
+          t.homologyZeroCompHeartιIso.symm).hom.naturality f
 
 @[simp]
 lemma homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom (X : DerivedCategory C) :
     (homologyFunctorZeroCompHeartEquivalenceFunctorIso.hom.app X).hom =
-      (truncGETruncLTIsoSingleFunctor X 0).inv ≫ t.homologyZeroCompHeartιIso.inv.app X :=
-  (rfl)
+      (truncGETruncLTIsoSingleFunctor X 0).inv ≫
+        (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).inv.app X ≫
+          t.homologyZeroCompHeartιIso.inv.app X := by
+  rw [← truncGETruncLTIsoHomologyFunctorCompSingleFunctor_inv_app]
+  rfl
 
 /-- For the canonical t-structure, the heart-valued `t`-cohomology in degree `n` corresponds to
 the cohomology functor `homologyFunctor C n` under `heartEquivalence`. -/
@@ -143,6 +139,22 @@ noncomputable def homologyFunctorCompHeartEquivalenceFunctorIso (n : ℤ) :
     Functor.isoWhiskerLeft _ homologyFunctorZeroCompHeartEquivalenceFunctorIso ≪≫
     t.homologyZero.isoShift n
 
+@[simp]
+lemma homologyFunctorCompHeartEquivalenceFunctorIso_hom_app (n : ℤ) (X : DerivedCategory C) :
+    (homologyFunctorCompHeartEquivalenceFunctorIso n).hom.app X =
+      heartEquivalence.functor.map (((homologyFunctor C 0).isoShift n).inv.app X) ≫
+        homologyFunctorZeroCompHeartEquivalenceFunctorIso.hom.app (X⟦n⟧) ≫
+          (t.homologyZero.isoShift n).hom.app X := by
+  simp [homologyFunctorCompHeartEquivalenceFunctorIso]
+
+@[simp]
+lemma homologyFunctorCompHeartEquivalenceFunctorIso_inv_app (n : ℤ) (X : DerivedCategory C) :
+    (homologyFunctorCompHeartEquivalenceFunctorIso n).inv.app X =
+      (t.homologyZero.isoShift n).inv.app X ≫
+        homologyFunctorZeroCompHeartEquivalenceFunctorIso.inv.app (X⟦n⟧) ≫
+          heartEquivalence.functor.map (((homologyFunctor C 0).isoShift n).hom.app X) := by
+  simp [homologyFunctorCompHeartEquivalenceFunctorIso]
+
 /-- For the canonical t-structure, `H⁰` of the `t`-cohomology object in degree `n` is the
 cohomology in degree `n`. -/
 noncomputable def homologyZeroShiftCompHeartEquivalenceInverseIso (n : ℤ) :
@@ -150,5 +162,16 @@ noncomputable def homologyZeroShiftCompHeartEquivalenceInverseIso (n : ℤ) :
   Functor.isoWhiskerRight (homologyFunctorCompHeartEquivalenceFunctorIso n).symm _ ≪≫
     Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ heartEquivalence.unitIso.symm ≪≫
     Functor.rightUnitor _
+
+@[simp]
+lemma homologyZeroShiftCompHeartEquivalenceInverseIso_hom_app (n : ℤ) (X : DerivedCategory C) :
+    (homologyZeroShiftCompHeartEquivalenceInverseIso n).hom.app X =
+      heartEquivalence.inverse.map ((homologyFunctorCompHeartEquivalenceFunctorIso n).inv.app X) ≫
+        heartEquivalence.unitIso.inv.app ((homologyFunctor C n).obj X) := by
+  simp only [homologyZeroShiftCompHeartEquivalenceInverseIso, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Functor.associator_hom_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Functor.rightUnitor_hom_app, Category.id_comp]
+  exact congrArg _ (Category.comp_id _)
 
 end DerivedCategory
