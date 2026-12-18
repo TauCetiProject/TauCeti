@@ -120,7 +120,8 @@ theorem noInterchange_of_diagDominant_cols
   · simpa only [gaussPivot_def] using hpivot k i hki
   induction k using WellFoundedLT.induction with
   | _ k ih =>
-    have hBk : B k.castSucc = gaussReduced A k := h.eq_gaussReduced k.castSucc ih
+    have hBk : B k.castSucc = gaussReduced A k :=
+      h.eq_gaussReduced k.castSucc fun j hj ↦ ih j (Fin.lt_def.2 (by simpa using hj))
     by_contra hne
     have hlt := isSmallestPivotIndex_iff.1 hB k k le_rfl ((h.le_pivot k).lt_of_ne' hne)
     rw [hBk] at hlt

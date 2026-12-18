@@ -263,9 +263,8 @@ theorem IsPartialPivotRun.eq_gaussReduced (h : IsPartialPivotRun A p B) (k : Fin
   induction k using Fin.induction with
   | zero => rw [h.apply_zero, Fin.val_zero, gaussReduced_zero]
   | succ k ih =>
-    rw [h.apply_succ, hp k (by simp), Equiv.swap_self, Equiv.coe_refl, submatrix_id_id,
-      ih fun j hj ↦ hp j (hj.trans (by simp)), Fin.val_succ, gaussReduced_succ A k.isLt]
-    simp only [Fin.val_castSucc, Fin.eta]
+    rw [h.apply_succ, hp k (by simp), ih fun j hj ↦ hp j (hj.trans (by simp))]
+    simp [gaussReduced_succ A k.isLt]
 
 /-- The pivot of stage `k` of elimination without pivoting on `P A` is the pivot `B k (p k) k` of
 the run. -/
