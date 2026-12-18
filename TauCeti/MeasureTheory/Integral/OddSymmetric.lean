@@ -39,6 +39,10 @@ On the whole line the same substitution folds the integral of `g` onto `(0, ∞)
 `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`
 (`MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd`). Unlike the results above, these two
 require integrability (of `g`, respectively of `f * k`), since splitting the line at `0` uses it.
+More generally, for a measurable set `s` of reals disjoint from its reflection `-s`, the integral
+of an integrable `g` over `s ∪ -s` folds onto `s`:
+`∫ x in s ∪ -s, g x = ∫ x in s, (g x + g (-x))`
+(`MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg`).
 
 Dually, for a negation-invariant measure `μ`, the integral of an even function `φ` over
 `{y | 0 ≤ g y}`, for any almost-everywhere measurable odd `g : G → ℝ` with null zero locus, equals
@@ -63,6 +67,8 @@ functional has null kernel, yielding the half-space formula
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
+* `MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg` — `∫ x in s ∪ -s, g x =
+  ∫ x in s, (g x + g (-x))` for measurable `s` disjoint from `-s` and `g` integrable on `s ∪ -s`.
 * `MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd` — `∫ x, f x * k x = ∫ x in Ioi 0,
   (f x - f (-x)) * k x` for almost-everywhere odd `k` with `f * k` integrable.
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
@@ -158,6 +164,23 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
     integral_add hg.integrableOn hg.comp_neg.integrableOn, add_comm]
   congr 1
   simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
+
+open scoped Pointwise in
+/-- For a measurable set `s` of reals disjoint from its reflection `-s`, the integral of a function
+integrable on `s ∪ -s` folds onto `s`: `∫ x in s ∪ -s, g x = ∫ x in s, (g x + g (-x))`. The
+substitution `x ↦ -x` carries `s` onto `-s`. -/
+theorem setIntegral_union_neg_eq_setIntegral_add_comp_neg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set ℝ} (hs : MeasurableSet s) (hd : Disjoint s (-s)) {g : ℝ → E}
+    (hg : IntegrableOn g (s ∪ -s)) :
+    ∫ x in s ∪ -s, g x = ∫ x in s, (g x + g (-x)) := by
+  have hmp := (Measure.measurePreserving_neg (volume : Measure ℝ)).restrict_preimage_emb
+    measurableEmbedding_neg (-s)
+  rw [Set.neg_preimage, neg_neg] at hmp
+  have hneg : IntegrableOn (fun x ↦ g (-x)) s :=
+    (hmp.integrable_comp_emb measurableEmbedding_neg).2 (hg.mono_set Set.subset_union_right)
+  rw [setIntegral_union hd hs.neg (hg.mono_set Set.subset_union_left)
+      (hg.mono_set Set.subset_union_right), integral_add (hg.mono_set Set.subset_union_left) hneg,
+    ← hmp.integral_comp measurableEmbedding_neg]
 
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral

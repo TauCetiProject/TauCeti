@@ -41,7 +41,9 @@ This is how wrapped laws on the circle obtain their densities.
 
 Reading the circle in the symmetric chart `(-T/2, T/2]`, on which the distance to `0` is `|x|`,
 also bounds the integral of a radial function `h ↦ g ‖h‖` by twice the integral of `g` over the
-half line (`AddCircle.lintegral_comp_norm_le`).
+half line (`AddCircle.lintegral_comp_norm_le`). In the same way a function integrable for the
+normalized Haar measure lifts to a function integrable on every closed period `[a, a + T]` of the
+real line (`AddCircle.integrableOn_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
 is jointly measurable and preserves every additively left-invariant measure, such as circle
@@ -274,5 +276,17 @@ theorem lintegral_comp_norm_le {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
         rw [lintegral_add_left (hg.indicator measurableSet_Ici),
           lintegral_neg_eq_self fun x ↦ (Ici 0).indicator g x,
           lintegral_indicator measurableSet_Ici, Measure.restrict_congr_set Ioi_ae_eq_Ici, two_mul]
+
+/-- A function integrable for the normalized Haar measure of `AddCircle T` lifts to a function
+integrable on every closed period `[a, a + T]` of the real line: the covering map is measure
+preserving from `(a, a + T]` to the circle, and the endpoint `a` is a null set. -/
+theorem integrableOn_comp_coe_Icc {E : Type*} [NormedAddCommGroup E] {f : AddCircle T → E}
+    (hf : Integrable f haarAddCircle) (a : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ f t) (Icc a (a + T)) := by
+  have hv : Integrable f := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact hf.smul_measure ENNReal.ofReal_ne_top
+  rw [integrableOn_Icc_iff_integrableOn_Ioc]
+  exact ((AddCircle.measurePreserving_mk T a).integrable_comp hv.aestronglyMeasurable).2 hv
 
 end AddCircle
