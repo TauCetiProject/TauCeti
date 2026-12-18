@@ -85,6 +85,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   `G ⧸ H → G ⧸ K` is continuous.
 * `Subgroup.compactSpace_quotient_of_le`: if `G ⧸ H` is compact and `H ≤ K`, then `G ⧸ K` is
   compact.
+* `Subgroup.compactSpace_quotient_pi`: if every `G i ⧸ N i` is compact, then so is the quotient of
+  `∀ i, G i` by the product subgroup.
 -/
 
 public section
@@ -206,6 +208,30 @@ compact and `H ≤ K`, then `G ⧸ K` is compact. -/]
 theorem compactSpace_quotient_of_le {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
     (h : H ≤ K) [CompactSpace (G ⧸ H)] : CompactSpace (G ⧸ K) :=
   (quotientMapOfLE_surjective h).compactSpace (continuous_quotientMapOfLE h)
+
+/-- **A product of cocompact subgroups is cocompact.** If every coset space `G i ⧸ N i` is
+compact, then so is the coset space of `∀ i, G i` by the product subgroup `Subgroup.pi Set.univ N`,
+a continuous image of the compact product `∀ i, G i ⧸ N i`. No finiteness of `ι` is needed. -/
+@[to_additive /-- **A product of cocompact additive subgroups is cocompact.** If every coset space
+`G i ⧸ N i` is compact, then so is the coset space of `∀ i, G i` by
+`AddSubgroup.pi Set.univ N`. -/]
+theorem compactSpace_quotient_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, SeparatelyContinuousMul (G i)] (N : ∀ i, Subgroup (G i))
+    [∀ i, CompactSpace (G i ⧸ N i)] : CompactSpace ((∀ i, G i) ⧸ Subgroup.pi Set.univ N) := by
+  -- The projection factors through `∀ i, G i ⧸ N i` by choosing representatives coordinatewise.
+  let f : (∀ i, G i ⧸ N i) → (∀ i, G i) ⧸ Subgroup.pi Set.univ N :=
+    fun q ↦ QuotientGroup.mk fun i ↦ (q i).out
+  have hf : f ∘ Pi.map (fun i ↦ QuotientGroup.mk) = QuotientGroup.mk := by
+    funext g
+    refine QuotientGroup.eq.mpr fun i _ ↦ ?_
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (N i) (g i)
+    simp [hh]
+  have hp : IsOpenQuotientMap (Pi.map fun i ↦ (QuotientGroup.mk : G i → G i ⧸ N i)) :=
+    .piMap fun _ ↦ QuotientGroup.isOpenQuotientMap_mk
+  refine Function.Surjective.compactSpace (hp.continuous_comp_iff.mp
+    (hf ▸ QuotientGroup.continuous_mk)) fun q ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  exact ⟨_, congrFun hf g⟩
 
 /-- Quotients by equal subgroups, normal or not, are homeomorphic: `Subgroup.quotientEquivOfEq` is
 a homeomorphism for the quotient topologies. -/

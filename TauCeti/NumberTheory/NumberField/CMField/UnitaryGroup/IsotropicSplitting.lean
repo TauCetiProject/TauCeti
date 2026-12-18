@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -39,6 +41,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.infiniteSplitting_kCoord` and its five companions: the coordinates
+  of the adelic frames are the rational coordinates read through the frames, `kCoord x`,
+  `lCoord x` and `x₀⁻¹ ιCoord x`.
 * `TauCeti.IsotropicSplitting.adelicLevi_eq_rationalEmbedding`: for rational `a` and a rational
   point `g₀ = x₀⁻¹ γ x₀`, the adelic Levi element is the rational point `x⁻¹ m(a, γ) x`, so it lies
   in `Γ_V` (`TauCeti.IsotropicSplitting.adelicLevi_mem_rationalPoints`).
@@ -142,6 +147,45 @@ theorem finiteSplitting_ι :
       (D.ι.map (algebraMap E _) * (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
   rw [finiteSplitting, pullback_ι, map_ι]
 
+/-! The coordinates of the adelic frames are the rational coordinates read through the frames.
+They are not `@[simp]`: the frame coordinates are the normal form of the adelic coordinate
+vectors (`TauCeti.IsotropicSplitting.kCoordVec`), whose lemmas rest on the duality of the frames
+with their own coordinates. -/
+
+/-- The coordinate along `k` of the archimedean adelic frames is `kCoord x_∞`. -/
+theorem infiniteSplitting_kCoord :
+    D.infiniteSplitting.kCoord =
+      D.kCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  rw [infiniteSplitting, pullback_kCoord, map_kCoord]
+
+/-- The coordinate along `l` of the archimedean adelic frames is `lCoord x_∞`. -/
+theorem infiniteSplitting_lCoord :
+    D.infiniteSplitting.lCoord =
+      D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  rw [infiniteSplitting, pullback_lCoord, map_lCoord]
+
+/-- The coordinate along the core of the archimedean adelic frames is `x₀_∞⁻¹ ιCoord x_∞`. -/
+theorem infiniteSplitting_ιCoord :
+    D.infiniteSplitting.ιCoord = (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ *
+      D.ιCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  rw [infiniteSplitting, pullback_ιCoord, map_ιCoord]
+
+/-- The coordinate along `k` of the finite adelic frames is `kCoord x_f`. -/
+theorem finiteSplitting_kCoord :
+    D.finiteSplitting.kCoord = D.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  rw [finiteSplitting, pullback_kCoord, map_kCoord]
+
+/-- The coordinate along `l` of the finite adelic frames is `lCoord x_f`. -/
+theorem finiteSplitting_lCoord :
+    D.finiteSplitting.lCoord = D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  rw [finiteSplitting, pullback_lCoord, map_lCoord]
+
+/-- The coordinate along the core of the finite adelic frames is `x₀_f⁻¹ ιCoord x_f`. -/
+theorem finiteSplitting_ιCoord :
+    D.finiteSplitting.ιCoord = (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ *
+      D.ιCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  rw [finiteSplitting, pullback_ιCoord, map_ιCoord]
+
 /-! ### Adelic Levi elements -/
 
 /-- The **adelic Levi homomorphism** `m : GL_p(𝔸) × G(s₀) →* G(s)` of a rational splitting:
@@ -211,6 +255,27 @@ theorem adelicLevi_mem_rationalPoints (a : GL p E) {g₀ : adelicUnitaryGroup E 
   rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range] at hg₀ ⊢
   obtain ⟨γ, rfl⟩ := hg₀
   exact ⟨_, (D.adelicLevi_eq_rationalEmbedding a γ).symm⟩
+
+/-- The adelic Levi element `m(a, g₀)` depends continuously on `(a, g₀)`. -/
+@[fun_prop]
+theorem continuous_adelicLevi :
+    Continuous fun x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀ ↦
+      D.adelicLevi x := by
+  refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _
+  · exact ((D.infiniteSplitting.continuous_levi.comp
+      ((continuous_fst.comp continuous_fst).prodMk
+        ((adelicUnitaryGroup.continuous_infinitePart s₀).comp continuous_snd))).subtypeVal).congr
+      fun x ↦ (D.adelicLevi_fst x).symm
+  · have hfin : Continuous fun g₀ : adelicUnitaryGroup E s₀ ↦
+        (MulEquiv.subgroupCongr (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).symm)
+          (adelicUnitaryGroup.finitePart E s₀ g₀) :=
+      ((Subgroup.continuous_inclusion (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).ge).comp
+        (adelicUnitaryGroup.continuous_finitePart s₀)).congr fun g₀ ↦
+        Subtype.ext (by simp only [Function.comp_apply, Subgroup.coe_inclusion,
+          MulEquiv.subgroupCongr_apply])
+    exact ((D.finiteSplitting.continuous_levi.comp
+      ((continuous_snd.comp continuous_fst).prodMk (hfin.comp continuous_snd))).subtypeVal).congr
+      fun x ↦ (D.adelicLevi_snd x).symm
 
 /-! ### Adelic unipotent elements -/
 

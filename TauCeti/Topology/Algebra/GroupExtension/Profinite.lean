@@ -252,17 +252,10 @@ theorem continuous_factorSetToGroupExtensionEquiv_symm [ContinuousMul E] [Contin
     (hinl : Topology.IsEmbedding ⇑S.inl) (hrh : Continuous S.rightHom) {σ : S.Section}
     (hσc : Continuous ⇑σ) (hσ : σ 1 = 1) (hact : S.InducesAction) :
     Continuous ⇑(factorSetToGroupExtensionEquiv σ hσ hact).symm := by
-  have hright : ∀ y : E, ((factorSetToGroupExtensionEquiv σ hσ hact).symm y).right =
-      S.rightHom y := fun y => by
-    have h := GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm y
-    rwa [FactorSet.groupExtension_rightHom, FactorSet.rightHom_apply] at h
+  have hright := factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact
   have hleft : ∀ y : E, S.inl ((factorSetToGroupExtensionEquiv σ hσ hact).symm y).left =
-      y * (σ (S.rightHom y))⁻¹ := fun y => by
-    have hy : factorSetToGroupExtensionEquiv σ hσ hact
-        ((factorSetToGroupExtensionEquiv σ hσ hact).symm y) = y :=
-      (factorSetToGroupExtensionEquiv σ hσ hact).apply_symm_apply y
-    rw [factorSetToGroupExtensionEquiv_apply, hright] at hy
-    exact eq_mul_inv_of_mul_eq hy
+      y * (σ (S.rightHom y))⁻¹ := fun y =>
+    eq_mul_inv_of_mul_eq (inl_factorSetToGroupExtensionEquiv_symm_left_mul σ hσ hact y)
   refine FactorSet.Extension.isInducing_leftRight.continuous_iff.2 ?_
   refine Continuous.prodMk ?_ (hrh.congr fun y => (hright y).symm)
   refine hinl.continuous_iff.2 ?_
