@@ -110,7 +110,7 @@ private theorem linearIndependent_symmetricGroupThreeDiffVec :
   have hcoeff : ∀ j : Fin 3, ∑ i, c i * ((symmetricGroupThreeDiffVec i :
       (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
         MonoidAlgebra k (Fin 3)).coeff j = 0 := fun j => by
-    simpa [Finset.sum_apply'] using
+    simpa [sum_apply] using
       congrArg (fun v : MonoidAlgebra k (Fin 3) => v.coeff j) (congrArg Subtype.val hc)
   have h0 := hcoeff 0
   have h1 := hcoeff 1
@@ -169,6 +169,7 @@ private theorem trace_symmetricPower_standardRepresentation_fin_three_swap (n : 
     symmetricGroupThreeDiffBasis.map_symmetricPower_apply_eq_symmetricPower_map _ _ _
       standardRepresentation_swap_symmetricGroupThreeDiffBasis, Basis.repr_self,
     Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The diagonal coefficient of `τ` on `Symⁿ V₃` at the monomial indexed by `Sym.ofFn p` is the
 sum, over the orderings `q` of `p`, of the products of the matrix coefficients of `τ` at `q, p`. -/

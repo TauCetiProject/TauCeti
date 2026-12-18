@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.UnderlyingPresheaf
 public import TauCeti.CategoryTheory.Presentable.FinitelyAccessible
 import Mathlib.CategoryTheory.Presentable.Adjunction
+import TauCeti.CategoryTheory.ObjectProperty.CardinalInd
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Ind
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lazard
@@ -83,24 +84,13 @@ instance [EssentiallySmall.{v} C] :
 generator of `Flat(C)`. -/
 theorem isCardinalFilteredGenerator_isFiniteFree_flat [EssentiallySmall.{v} C] :
     ((isFiniteFree C).inverseImage (flat.{v} C).ι).IsCardinalFilteredGenerator
-      (ℵ₀ : Cardinal.{v}) where
-  le_isCardinalPresentable := by
-    intro F hF
-    exact ObjectProperty.isFinitelyPresentable_of_obj (isFinitelyPresentable_of_isFiniteFree hF)
-  exists_colimitsOfShape F := by
-    have : F.obj.Flat := F.property
-    obtain ⟨J, _, _, p, hp⟩ := Flat.ind_isFiniteFree (F := F.obj)
-    refine ⟨J, inferInstance, (isCardinalFiltered_aleph0_iff J).mpr inferInstance, ⟨?_⟩⟩
-    let D : J ⥤ (flat.{v} C).FullSubcategory :=
-      ObjectProperty.lift (flat.{v} C) p.diag fun j ↦ flat_of_isFiniteFree (hp j)
-    let ι : D ⟶ (Functor.const J).obj F :=
-      { app j := ObjectProperty.homMk (p.ι.app j)
-        naturality i j f := ObjectProperty.hom_ext _ (p.ι.naturality f) }
-    exact
-      { diag := D
-        ι := ι
-        isColimit := isColimitOfReflects (flat.{v} C).ι p.isColimit
-        prop_diag_obj j := hp j }
+      (ℵ₀ : Cardinal.{v}) := by
+  have : (flat.{v} C).ι.IsFinitelyAccessible.{v} :=
+    Functor.IsFinitelyAccessible_iff_preservesFilteredColimitsOfSize.mpr inferInstance
+  refine ObjectProperty.isCardinalFilteredGenerator_inverseImage_ι
+    (fun _ h ↦ isFinitelyPresentable_of_isFiniteFree h) (fun _ h ↦ flat_of_isFiniteFree h) ?_
+  rw [ObjectProperty.cardinalInd_aleph0]
+  exact fun _ h ↦ flat_iff_ind_isFiniteFree.mp h
 
 /-- For an essentially small preadditive category `C`, the full subcategory of flat modules
 is finitely accessible. -/

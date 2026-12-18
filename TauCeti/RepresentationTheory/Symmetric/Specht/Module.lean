@@ -68,6 +68,8 @@ here do not require characteristic zero.
   preserves the polytabloid of each tableau.
 * `TauCeti.YoungTableau.polytabloid_eq_single_of_colSubgroup_eq_bot`: with nothing to
   antisymmetrize over, the polytabloid is the bare tabloid.
+* `TauCeti.YoungTableau.toSpanSingleton_polytabloid_injective`: distinct scalars give distinct
+  multiples of any polytabloid.
 * `TauCeti.YoungTableau.polytabloid_coeff_eq_zero_of_forall_ne`: only the tabloids reachable from
   `{t}` by a column permutation occur in `e_t`.
 * `TauCeti.YoungTableau.polytabloid_ne_zero` and
@@ -265,7 +267,7 @@ theorem polytabloid_coeff_smul_tabloid (t : YoungTableau μ) (q : colSubgroup t)
     (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid t) =
       ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) := by
   classical
-  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single q]
   · simp [MonoidAlgebra.coeff_single]
   · intro r _ hr
@@ -284,13 +286,22 @@ theorem polytabloid_coeff_tabloid (t : YoungTableau μ) :
   have h := polytabloid_coeff_smul_tabloid (R := R) t 1
   simpa using h
 
+/-- The map `r ↦ r • e_t` is injective over any commutative ring: the coefficient of `{t}`
+recovers `r`. -/
+theorem toSpanSingleton_polytabloid_injective (t : YoungTableau μ) :
+    Function.Injective (LinearMap.toSpanSingleton R _ (polytabloid (R := R) t)) := by
+  refine Function.LeftInverse.injective (g := fun v => MonoidAlgebra.coeff v (tabloid t))
+    fun r => ?_
+  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, smul_apply,
+    polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
+
 /-- Only the tabloids reachable from `{t}` by a column permutation occur in the polytabloid
 `e_t`. -/
 theorem polytabloid_coeff_eq_zero_of_forall_ne (t : YoungTableau μ)
     {X : Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)}
     (h : ∀ q ∈ colSubgroup t, q • tabloid t ≠ X) : (polytabloid (R := R) t).coeff X = 0 := by
   classical
-  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun q _ => ?_
   have hne := h (q : Equiv.Perm (Fin μ.card)) q.property
   simp [MonoidAlgebra.coeff_single, hne]

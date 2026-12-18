@@ -112,6 +112,11 @@ theorem zonalPolynomial_def (n l : ℕ) :
 theorem zonalPolynomial_zero_right (n : ℕ) : zonalPolynomial n 0 = 1 := by
   simp [zonalPolynomial_def]
 
+/-- In dimension one the lower parameter is zero, so only the constant term survives. -/
+@[simp]
+theorem zonalPolynomial_one_left (l : ℕ) : zonalPolynomial 1 l = 1 := by
+  simp [zonalPolynomial_def, Finset.sum_range_succ', ascPochhammer_eval_zero]
+
 /-- `ω_{n,l}(1) = 1`, for every `n`. -/
 @[simp]
 theorem zonalPolynomial_eval_one (n l : ℕ) : (zonalPolynomial n l).eval 1 = 1 := by

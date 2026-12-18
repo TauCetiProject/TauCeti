@@ -236,8 +236,8 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfP
   -- The quanta at the points of `A × S`, and a bubble at every bubbling point, from the data on
   -- `W ∩ (P × S)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
   have hX (δ' : P → ℝ × ℝ → M → ℝ) hδ' (w : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs (δ := δ') hδ'
-      W w α).of_le one_le_two
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+      hH hHs (δ := δ') hδ' W w α).of_le one_le_two
   have hXb (δ' : P → ℝ × ℝ → M → ℝ) hδ' {D' : Set (P × (ℝ × ℝ))} (hD' : IsCompact D')
       (hD'W : D' ⊆ W ∩ univ ×ˢ S) :=
     exists_forall_norm_mvfderiv_hamiltonianVectorField_pairOfPantsPerturbation_add_le hω hH

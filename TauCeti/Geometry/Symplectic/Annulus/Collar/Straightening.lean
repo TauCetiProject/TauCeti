@@ -130,10 +130,11 @@ theorem stripCollarStraightening_one_of_eq_one {p : ℝ × ℝ} (hp : χ (p.2 / 
     stripCollarStraightening h χ ε 1 p = p := by
   simp [stripCollarStraightening_apply, hp]
 
-/-- The collar straightening fixes every point of the line `y = 0` that the map fixes. -/
-theorem stripCollarStraightening_mk_zero {x : ℝ} (hx : h (x, 0) = (x, 0)) :
-    stripCollarStraightening h χ ε t (x, 0) = (x, 0) := by
-  simp [stripCollarStraightening_apply, hx]
+/-- The collar straightening fixes every point that the map fixes, for instance the points of the
+line `y = 0`, or of a segment joining the boundary lines of the strip when the map fixes it. -/
+theorem stripCollarStraightening_of_apply_eq {p : ℝ × ℝ} (hp : h p = p) :
+    stripCollarStraightening h χ ε t p = p := by
+  simp [stripCollarStraightening_apply, hp]
 
 /-- The collar straightening of a map commuting with the deck translations commutes with them. -/
 theorem stripCollarStraightening_add_int

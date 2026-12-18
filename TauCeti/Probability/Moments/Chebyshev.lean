@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
+import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
 # Chebyshev's inequality for the second moment
@@ -19,6 +20,9 @@ for a natural power, `TauCeti.meas_ge_le_integral_pow_div_pow`.
 Taking `Y = ‖Z‖` bounds the set where the norm of a function `Z` is at least `c`. Unlike
 `ProbabilityTheory.meas_ge_le_variance_div_sq`, `Y` is not centered at its mean, so the bound
 applies directly to a deviation such as the error of an estimator.
+
+For a sequence `Z` whose second moments, normalized by `b`, are summable, the bound and the first
+Borel–Cantelli lemma give `Z k / b k → 0` almost everywhere.
 
 The conditional form bounds the conditional probability of the tail of a square-integrable `Y`
 given any σ-algebra `m`, `P(|Y| > ε | m) ≤ ε⁻² E[Y² 1{|Y| > ε} | m]`, and summing it over a finite
@@ -31,6 +35,8 @@ conditional truncated second moments, as in conditional Lindeberg conditions.
   `μ {c ≤ Y} ≤ (∫ Y²) / c²`, for any measure and without centering.
 * `TauCeti.meas_gt_le_div_sq_of_integral_sq_le`: the uncentered Chebyshev inequality
   `μ {η < Y} ≤ v / η²` for a real `Y` with `∫ Y² ≤ v`.
+* `TauCeti.ae_tendsto_div_of_summable_integral_sq_div`: if `∑ₖ (∫ Z_k²) / b_k² < ∞`, then
+  `Z_k / b_k → 0` almost everywhere, for any measure.
 * `TauCeti.condExp_indicator_lt_abs_le`: the conditional Chebyshev inequality on the tail,
   `P(|Y| > ε | m) ≤ ε⁻² E[Y² 1{|Y| > ε} | m]` almost everywhere.
 * `TauCeti.sum_condExp_indicator_lt_abs_le`: its sum over a finite family of σ-algebras,
@@ -43,7 +49,8 @@ conditional truncated second moments, as in conditional Lindeberg conditions.
 
 public section
 
-open MeasureTheory
+open Filter MeasureTheory
+open scoped Topology
 
 namespace TauCeti
 
@@ -67,6 +74,21 @@ theorem meas_gt_le_div_sq_of_integral_sq_le {Y : Ω → ℝ} (hY : Integrable (f
       ≤ μ {ω | η ≤ Y ω} := measure_mono fun ω (hω : η < Y ω) ↦ hω.le
     _ ≤ ENNReal.ofReal ((∫ ω, Y ω ^ 2 ∂μ) / η ^ 2) := meas_ge_le_integral_sq_div_sq hY hη
     _ ≤ ENNReal.ofReal (v / η ^ 2) := by gcongr
+
+/-- If every `Z_k²` is integrable and `∑ₖ (∫ Z_k²) / b_k² < ∞`, then `Z_k / b_k → 0` almost
+everywhere (Chebyshev's inequality and the Borel–Cantelli lemma). Indices with `b_k = 0` contribute
+`0` on both sides. -/
+theorem ae_tendsto_div_of_summable_integral_sq_div {Z : ℕ → Ω → ℝ} {b : ℕ → ℝ}
+    (hZ : ∀ k, Integrable (fun ω ↦ Z k ω ^ 2) μ)
+    (hsum : Summable fun k ↦ (∫ ω, Z k ω ^ 2 ∂μ) / b k ^ 2) :
+    ∀ᵐ ω ∂μ, Tendsto (fun k ↦ Z k ω / b k) atTop (𝓝 0) := by
+  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top (g := 0) fun ε hε ↦ ?_
+  refine ne_top_of_le_ne_top (hsum.div_const (ε ^ 2)).tsum_ofReal_ne_top
+    (tsum_le_tsum fun k ↦ ?_)
+  have hi : Integrable (fun ω ↦ |Z k ω / b k| ^ 2) μ := by
+    simpa only [sq_abs, div_pow] using (hZ k).div_const _
+  simpa only [Pi.zero_apply, Real.dist_eq, sub_zero, sq_abs, div_pow, integral_div] using
+    meas_ge_le_integral_sq_div_sq hi hε
 
 /-! ### The conditional form -/
 

@@ -344,7 +344,7 @@ def boundingDivisor (μ : PrincipalParts D) : WeilDivisor X :=
 @[simp]
 theorem boundingDivisor_apply (μ : PrincipalParts D) (x : X) :
     boundingDivisor μ x = LocalPrincipalPart.poleBound D (μ x) := by
-  rw [boundingDivisor, Finsupp.add_apply, Finsupp.ofSupportFinite_coe]
+  rw [boundingDivisor, add_apply, Finsupp.ofSupportFinite_coe]
   omega
 
 theorem le_boundingDivisor (μ : PrincipalParts D) : D ≤ boundingDivisor μ := fun x ↦ by

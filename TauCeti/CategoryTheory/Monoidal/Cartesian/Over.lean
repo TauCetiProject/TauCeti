@@ -34,6 +34,9 @@ projection in `Over R`, then the restriction of `f.left` to the fibre of
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ` identifies the transpose of a
 pair of base-changed points, composed with the lax-monoidal comparison of base change, with the
 pair of their transposes. Consequently
+`CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_lift_comp_baseChange` turns the base change
+`μ ≫ (Over.pullback p).map e` of a pairing `e : A ⊗ B ⟶ M`, evaluated on transposed points, into
+`e` evaluated on the original points, and
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
 on base-changed points with the action on their transposes. For monoid objects the transpose
 preserves the product, unit and natural powers of points; for group objects it also preserves
@@ -73,6 +76,19 @@ lemma mapPullbackAdj_homEquiv_symm_lift_comp_μ
   rw [Equiv.symm_apply_eq, Adjunction.homEquiv_unit, ← Functor.Monoidal.lift_μ, ← Category.assoc,
     comp_lift, ← Adjunction.homEquiv_unit, ← Adjunction.homEquiv_unit, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply]
+
+/-- Transposition along `Over.map p ⊣ Over.pullback p` turns the base change
+`μ ≫ (Over.pullback p).map e` of a pairing `e : A ⊗ B ⟶ M`, evaluated on the transposes of two
+points `a` and `b`, into `e` evaluated on `a` and `b`. -/
+lemma mapPullbackAdj_homEquiv_symm_lift_comp_baseChange
+    {S' : C} (p : S' ⟶ S) {T : Over S'} {A B M : Over S}
+    (e : A ⊗ B ⟶ M) (a : (Over.map p).obj T ⟶ A) (b : (Over.map p).obj T ⟶ B) :
+    ((Over.mapPullbackAdj p).homEquiv _ _).symm
+      (lift ((Over.mapPullbackAdj p).homEquiv _ _ a) ((Over.mapPullbackAdj p).homEquiv _ _ b) ≫
+        Functor.LaxMonoidal.μ (Over.pullback p) A B ≫ (Over.pullback p).map e) =
+      lift a b ≫ e := by
+  rw [← Category.assoc, Adjunction.homEquiv_naturality_right_symm,
+    mapPullbackAdj_homEquiv_symm_lift_comp_μ, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
 
 /-- A morphism to a base-changed object that factors through a section remains constant
 along the source after projecting to the original object. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Action
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.Action
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.MappingTorus
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.ChernNumber
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Refl
 public import TauCeti.Topology.PathSpace.Seamed.Component
 
@@ -27,7 +28,9 @@ A loop of seamed paths in `C` at `γ₀` sweeps out a torus `(t, s) ↦ [t, γ_s
 by `dt ∧ ds`. The **Chern transgression** of the loop
 (`TauCeti.Floer.seamedChernTransgression`, the homomorphism
 `TauCeti.SmoothMappingTorus.chernTransgression` read on the fundamental group of `C`) is the first
-Chern number of `(V, σ_v)` on that torus.
+Chern number of `(V, σ_v)` on that torus. It only depends on the class of the torus in `H₂`: it is
+the vertical Chern number `TauCeti.SmoothMappingTorus.verticalChernNumberHom` of that class
+(`TauCeti.Floer.seamedChernTransgression_eq_verticalChernNumberHom`).
 
 Two reference cylinders `u` and `u'` from `γ` to `γ₀`, glued, `u` run backwards followed by `u'`,
 sweep out a torus `w (s, t) = [t, rectangleTrans (u ∘ (1 - ·)) u' (s, t)]` with the loop coordinate
@@ -87,6 +90,8 @@ reference cylinder need `D = dφ⁻¹`.
 
 ## Main results
 
+* `TauCeti.Floer.seamedChernTransgression_eq_verticalChernNumberHom`: the Chern transgression of a
+  loop is the vertical Chern number of its torus class.
 * `IsSmoothReferenceCylinder.verticalTorusChernNumber_eq_neg_seamedChernTransgression`: the torus
   swept out by two reference cylinders has vertical Chern number minus the Chern transgression of
   the loop they bound.
@@ -295,6 +300,17 @@ theorem seamedChernTransgression_apply (γ₀ : SeamedPath φ.toHomeomorph.symm)
         (⟨Subtype.val, continuous_subtypeVal⟩ : C(pathComponent γ₀, SeamedPath φ.toHomeomorph.symm))
           rfl (HomotopyGroup.pi1MulEquivFundamentalGroup.symm g))) :=
   (rfl)
+
+/-- **The Chern transgression is the vertical Chern number of the torus class.** The Chern
+transgression of a loop `g` of seamed paths in the path component of `γ₀` is the vertical Chern
+number of the class of the torus that `g` sweeps out in the mapping torus. -/
+theorem seamedChernTransgression_eq_verticalChernNumberHom {γ₀ : SeamedPath φ.toHomeomorph.symm}
+    (g : FundamentalGroup (pathComponent γ₀) (pathComponentSelf γ₀)) :
+    seamedChernTransgression hσ h G γ₀ (Additive.ofMul g) =
+      SmoothMappingTorus.verticalChernNumberHom hσ h G (seamedTorusClassHom γ₀
+        (Additive.ofMul (HomotopyGroup.pi1MulEquivFundamentalGroup.symm g))) := by
+  rw [seamedChernTransgression_apply, seamedTorusClassHom_apply, toMul_ofMul,
+    SmoothMappingTorus.verticalChernNumberHom_torusClassHom]
 
 namespace IsSmoothReferenceCylinder
 

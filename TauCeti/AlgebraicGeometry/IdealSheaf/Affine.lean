@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.RingTheory.LocalRing.Defs
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
 import Mathlib.RingTheory.LocalProperties.Submodule
@@ -258,12 +259,8 @@ theorem exists_pow_mul_mem_of_comap_basicOpen_le {B : CommRingCat.{u}} {N₁ N�
     (basicOpenIsoSpecAway g).inv_comp_eq.mpr (basicOpenIsoSpecAway_hom_SpecMap g).symm
   have hle' := comap_mono (basicOpenIsoSpecAway g).inv hle
   dsimp only at hle'
-  rw [← comap_comp, ← comap_comp, hfac, comap_ofIdealTop_map_ΓSpecIso_inv,
-    comap_ofIdealTop_map_ΓSpecIso_inv, ← equivOfIsAffine_symm_apply,
-    ← equivOfIsAffine_symm_apply, map_le_map_iff, CommRingCat.hom_ofHom,
-    Ideal.map_le_iff_le_comap,
-    Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)]
-    at hle'
+  rw [← comap_comp, ← comap_comp, hfac, comap_ofIdealSpec, comap_ofIdealSpec, ofIdealSpec_le_iff,
+    CommRingCat.hom_ofHom] at hle'
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
     (IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers g) _ _ _).mp
       (hle' (Ideal.mem_map_of_mem _ hz))
@@ -374,7 +371,16 @@ theorem comap_SpecMap_fromSpec_eq_ofIdealTop (I : X.IdealSheafData) {U : X.Opens
     (hU : IsAffineOpen U) {S : CommRingCat.{u}} (ψ : Γ(X, U) ⟶ S) :
     I.comap (Spec.map ψ ≫ hU.fromSpec) =
       ofIdealTop (((I.ideal ⟨U, hU⟩).map ψ.hom).map (Scheme.ΓSpecIso S).inv.hom) := by
-  rw [comap_comp, comap_fromSpec_eq_ofIdealTop I hU, comap_ofIdealTop_map_ΓSpecIso_inv]
+  rw [comap_comp, comap_fromSpec_eq_ofIdealTop I hU, comap_ofIdealSpec, ofIdealSpec]
+
+/-- If the inverse image of an ideal sheaf along an affine chart is defined by `J`, its ideal
+of sections on the chart's image corresponds to `J` under the coordinate ring isomorphism. -/
+theorem ideal_map_specChartRingHom (I : X.IdealSheafData) {R : CommRingCat.{u}}
+    (f : Spec R ⟶ X) [IsOpenImmersion f] {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    (I.ideal ⟨f.opensRange, isAffineOpen_opensRange f⟩).map f.specChartRingHom.hom = J := by
+  have h := I.comap_SpecMap_fromSpec_eq_ofIdealTop (isAffineOpen_opensRange f) f.specChartRingHom
+  rw [f.specChartRingHom_fromSpec, hJ] at h
+  exact ofIdealSpec_injective h.symm
 
 /-- Containment of ideal sheaves pulled back along `Spec S ⟶ Spec Γ(X, U) ⟶ X` for an affine open
 `U` is containment of their section ideals on `U` extended to `S`. -/
@@ -383,10 +389,7 @@ theorem comap_SpecMap_fromSpec_le_iff {I J : X.IdealSheafData} {U : X.Opens}
     I.comap (Spec.map ψ ≫ hU.fromSpec) ≤ J.comap (Spec.map ψ ≫ hU.fromSpec) ↔
       (I.ideal ⟨U, hU⟩).map ψ.hom ≤ (J.ideal ⟨U, hU⟩).map ψ.hom := by
   rw [comap_SpecMap_fromSpec_eq_ofIdealTop I hU ψ, comap_SpecMap_fromSpec_eq_ofIdealTop J hU ψ,
-    ← equivOfIsAffine_symm_apply, ← equivOfIsAffine_symm_apply, map_le_map_iff]
-  have hbij := ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso S).inv
-  exact ⟨fun h ↦ (Ideal.comap_map_of_bijective _ hbij).symm.trans_le
-    ((Ideal.comap_mono h).trans_eq (Ideal.comap_map_of_bijective _ hbij)), Ideal.map_mono⟩
+    ofIdealSpec_le_iff]
 
 /-- **Containment of ideal sheaves is local on spectra of local rings.** If `I.comap φ ≤ J.comap φ`
 for every morphism `φ : Spec R ⟶ X` from the spectrum of a local ring `R`, then `I ≤ J`. -/
