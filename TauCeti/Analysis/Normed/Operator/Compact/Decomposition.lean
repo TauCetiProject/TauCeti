@@ -200,6 +200,9 @@ theorem exists_forall_maxGenEigenspace_eq_ker_pow (hK : IsCompactOperator K) {μ
     ∃ p : ℕ, ∀ n, p ≤ n → End.maxGenEigenspace (K : X →ₗ[𝕜] X) μ =
       LinearMap.ker (((K - μ • 1 : X →L[𝕜] X) : X →ₗ[𝕜] X) ^ n) := by
   obtain ⟨p, hp, -⟩ := hK.exists_stable_ker_range_pow_sub_smul hμ
+  -- Write `↑(K - μ • 1)` as `↑K - μ • 1`, the form `End.genEigenspace_nat` uses.
+  simp only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
+    ContinuousLinearMap.toLinearMap_one] at hp ⊢
   refine ⟨p, fun n hn ↦ le_antisymm ?_ (End.genEigenspace_nat.ge.trans
     (End.genEigenspace_le_maximal _ μ n))⟩
   rw [← End.iSup_genEigenspace_eq]
