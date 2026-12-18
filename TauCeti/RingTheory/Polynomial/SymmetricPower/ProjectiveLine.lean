@@ -493,11 +493,7 @@ coefficient of `X ^ 0`. -/
 theorem binaryForm_replicate_infinity :
     binaryForm (Sym.replicate n (Projectivization.mk K ![1, 0] (by simp))) =
       Projectivization.mk K (Pi.single 0 1) (by simp) := by
-  have hrep : Sym.replicate n (Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp)) =
-      ofFn fun _ => Projectivization.mk K (![1, 0] : Fin 2 → K) (by simp) :=
-    Sym.coe_injective (by simp [Sym.coe_ofFn, List.ofFn_const, Sym.coe_replicate,
-      Multiset.coe_replicate])
-  rw [hrep]
+  rw [← ofFn_const]
   refine (binaryForm_ofFn_mk (fun _ => ![1, 0]) fun _ => by simp).trans
     ((mk_eq_mk_iff' K _ _ _ _).2 ⟨(-1) ^ n, funext fun k => ?_⟩)
   have hprod : ∏ _i : Fin n, (C ((![1, 0] : Fin 2 → K) 1) * X - C ((![1, 0] : Fin 2 → K) 0)) =
