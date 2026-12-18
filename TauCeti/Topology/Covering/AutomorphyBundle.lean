@@ -266,7 +266,8 @@ through `y`. -/
 theorem automorphyMk_eq_localTriv_symm (y : E) (v : F) :
     hp.automorphyMk J hJ (y, v) =
       ((hp.automorphyCore J hJ).localTriv y).toOpenPartialHomeomorph.symm (p y, v) := by
-  rw [VectorBundleCore.localTriv_symm_fst, automorphyMk_proj]
+  rw [VectorBundleCore.localTriv_symm_fst]
+  rfl
 
 /-- In the chart through `e`, the point represented by `(y, v)` has coordinate
 `coordChange y e (p y) v`. -/
@@ -608,15 +609,6 @@ private theorem homToEquivariant_smul
     rw [← hdcK, ← factor_val_comp, hp.deckChange_surjInv_left_smul_surjInv y]
   simp only [ContinuousLinearMap.comp_assoc, hJeq, hKeq]
 
-/-- The operator upstairs is the fiber map conjugated by the two chart changes. -/
-theorem automorphyHomEquiv_apply
-    (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (y : E) :
-    (hp.automorphyHomEquiv J hJ K hK a).val y =
-      (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
-        (Function.surjInv hp.surjective (p y))).val.comp
-        ((a.fiberMap (p y)).comp
-          (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val) := rfl
-
 /-- Near `y`, the upstairs operator at `z` equals the chart expression at `p z` composed
 on the right with `J g z` and on the left with `K g⁻¹ (g • z)`, where `g` takes `y` to
 the chosen lift of `p y`. -/
@@ -746,6 +738,15 @@ noncomputable def automorphyHomEquiv :
       ContinuousLinearMap.comp_id] at hmul
     exact hmul.symm
 
+/-- The operator upstairs is the fiber map conjugated by the two chart changes. -/
+theorem automorphyHomEquiv_apply
+    (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (y : E) :
+    (hp.automorphyHomEquiv J hJ K hK a).val y =
+      (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
+        (Function.surjInv hp.surjective (p y))).val.comp
+        ((a.fiberMap (p y)).comp
+          (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y).val) := rfl
+
 /-- Near `y`, the upstairs operator at `z` equals the chart expression at `p z` composed
 on the right with `J g z` and on the left with `K g⁻¹ (g • z)`, where `g` takes `y` to
 the chosen lift of `p y`. -/
@@ -783,8 +784,7 @@ theorem automorphyHomEquiv_totalSpaceMap_mk
   let w : Fin r → 𝕜 := (hp.automorphyMk J hJ (y, v)).snd
   have hw : (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm
       (hp.automorphyMk J hJ (y, v)) = ⟨p y, w⟩ := by
-    rw [hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ]
-    rfl
+    rw [hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ, automorphyMk_proj]
   rw [hw]
   rw [a.totalSpaceMap_mk (p y) w, hp.automorphyFiniteRankCoreHomeomorph_apply K hK, hf]
   exact equivariant_totalSpaceMap_mk hp J hJ K hK H.val H.property.2 y v
