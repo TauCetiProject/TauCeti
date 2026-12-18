@@ -8,9 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.AffineD
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 import TauCeti.Combinatorics.SimpleGraph.Degree
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.TypeA
 
 /-!
 # A simply-laced finite-type diagram has at most one branch vertex
@@ -39,8 +36,6 @@ theorem.
 * `TauCeti.IsFiniteType.eq_of_reachable_of_degree_eq_three`: two reachable degree-three vertices
   coincide.
 * `TauCeti.IsFiniteType.eq_of_degree_eq_three`: the connected specialization.
-* `TauCeti.DynkinType.existsUnique_degree_eq_three`: a valid simply-laced Dynkin diagram
-  other than type `A` has exactly one branch vertex.
 
 ## References
 
@@ -264,27 +259,5 @@ theorem eq_of_degree_eq_three [Fintype B] (h : IsFiniteType A) (hsl : A.IsSimply
   h.eq_of_reachable_of_degree_eq_three (hconn u v) (fun _ _ _ _ hij ↦ hsl hij) hu hv
 
 end IsFiniteType
-
-namespace DynkinType
-
-/-- In a valid simply laced Dynkin diagram other than A there is exactly one
-vertex of degree three. -/
-theorem existsUnique_degree_eq_three {t : DynkinType} (ht : t.Valid)
-    (hs : t.IsSimplyLaced) (ha : t ≠ A t.rank) :
-    ∃! i, (diagramGraph t.cartanMatrix).degree i = 3 := by
-  have hf := t.isFiniteType_cartanMatrix
-  have hc := connected_diagramGraph_cartanMatrix ht
-  have hsl := (isSimplyLaced_cartanMatrix_iff_of_valid ht).mpr hs
-  suffices ∃ i, (diagramGraph t.cartanMatrix).degree i = 3 by
-    obtain ⟨i, hi⟩ := this
-    exact ⟨i, hi, fun _ hj ↦ hf.eq_of_degree_eq_three hsl hc hj hi⟩
-  by_contra! h
-  have hdeg (i) : (diagramGraph t.cartanMatrix).degree i ≤ 2 :=
-    Nat.le_of_lt_succ (lt_of_le_of_ne (hf.degree_le_three i) (h i))
-  obtain ⟨e, he⟩ := hf.exists_equiv_forall_eq_cartanMatrix_A hc hsl hdeg
-  have hv : (A (Fintype.card (Fin t.rank))).Valid := by simpa using Nat.succ_le_of_lt (rank_pos ht)
-  exact ha (by simpa using eq_of_valid_of_cartanMatrix_eq ht hv e he)
-
-end DynkinType
 
 end TauCeti

@@ -56,27 +56,20 @@ theorem Matrix.IsGeneralizedCartan.mul_geometricGram_eq (hA : A.IsGeneralizedCar
     exact_mod_cast hA.offDiag_nonpos _ _ hij
   have hprod := hA.mul_nonneg_of_ne i j
   have hmem := mem_zero_one_two_three_iff.mpr ⟨hprod, hm hij⟩
+  have he : a * b * ↑(A i j * A j i) = (-(a * A i j)) ^ 2 := by
+    rw [Int.cast_mul]
+    linear_combination a * A i j * hs
+  have hsqrt : √a * √b * √↑(A i j * A j i) = -(a * A i j) := by
+    rw [← Real.sqrt_mul ha, ← Real.sqrt_mul' _ (by exact_mod_cast hprod), he]
+    exact Real.sqrt_sq (neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos ha hle))
   rw [CoxeterMatrix.geometricGram_apply,
     coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four A hij (hm hij),
-    mul_neg, two_mul_cos_pi_div_coxeterOrder hmem,
-    Int.cast_mul, mul_neg, ← Real.sqrt_mul ha,
-    ← Real.sqrt_mul' _ (by exact_mod_cast hprod)]
-  have he : a * b * (A i j * (A j i : ℝ)) =
-      (a * A i j) ^ 2 := by
-    linear_combination a * A i j * hs
-  rw [he, Real.sqrt_sq_eq_abs, abs_of_nonpos (mul_nonpos_of_nonneg_of_nonpos ha hle), neg_neg]
+    mul_neg, two_mul_cos_pi_div_coxeterOrder hmem]
+  linarith only [hsqrt]
 
 namespace TauCeti
 
 namespace IsFiniteType
-
-/-- In finite type every pair of nodes satisfies the product condition for rescaling. -/
-theorem mul_geometricGram_eq (h : IsFiniteType A) (i j : B) {a b : ℝ} (ha : 0 ≤ a)
-    (hs : b * A j i = a * A i j) :
-    √a * √b * (2 * (coxeterMatrixOfGeneralizedCartanMatrix A).geometricGram i j) =
-      a * A i j :=
-  h.isGeneralizedCartan.mul_geometricGram_eq i j
-    (fun hij ↦ (mem_zero_one_two_three_iff.mp (h.apply_mul_apply_mem_of_ne hij)).2) ha hs
 
 /-- The geometric Gram matrix associated to a finite-type Cartan matrix is positive definite. -/
 theorem posDef_geometricGram (h : IsFiniteType A) :
@@ -93,7 +86,8 @@ theorem posDef_geometricGram (h : IsFiniteType A) :
     exact_mod_cast IsFiniteType.symmetrization_apply_comm hp i j
   simp only [Matrix.map_apply, Matrix.of_apply, Rat.cast_mul, Rat.cast_intCast,
     RCLike.ofReal_real_eq_id, id_eq, conj_trivial]
-  linear_combination (h.mul_geometricGram_eq i j (hpos i).le hs).symm
+  have hm (hij : i ≠ j) := (mem_zero_one_two_three_iff.mp (h.apply_mul_apply_mem_of_ne hij)).2
+  linear_combination (h.isGeneralizedCartan.mul_geometricGram_eq i j hm (hpos i).le hs).symm
 
 end IsFiniteType
 

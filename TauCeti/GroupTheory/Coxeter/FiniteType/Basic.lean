@@ -31,6 +31,8 @@ namespace TauCeti
 inductive FiniteCoxeterType where
   | A (n : ℕ) | B (n : ℕ) | D (n : ℕ)
   | E6 | E7 | E8 | F4 | H3 | H4
+  /-- The dihedral type with edge label `m`, valid for `5 ≤ m`.
+  Its matrix is `CoxeterMatrix.I (m - 2)`. -/
   | I (m : ℕ)
   deriving DecidableEq
 
@@ -87,7 +89,8 @@ lemma rank_pos {t : FiniteCoxeterType} (ht : t.Valid) : 0 < t.rank := by
   cases t <;> simp_all <;> omega
 
 /-- The standard matrix in Mathlib's numbering except for D, where the native
-Dynkin numbering places the fork at 2 for ranks at least four. -/
+Dynkin numbering places the fork at 2 for ranks at least four. For `I m`,
+Mathlib's parameter is `m - 2`, with subtraction truncated at zero. -/
 def coxeterMatrix : (t : FiniteCoxeterType) → CoxeterMatrix (Fin t.rank)
   | A n => CoxeterMatrix.A n
   | B n => CoxeterMatrix.B n
@@ -113,7 +116,7 @@ def coxeterMatrix : (t : FiniteCoxeterType) → CoxeterMatrix (Fin t.rank)
 @[simp] lemma coxeterMatrix_I (m : ℕ) : (I m).coxeterMatrix = CoxeterMatrix.I (m - 2) := (rfl)
 
 /-- The dihedral parameter is the off-diagonal entry starting at label two. -/
-theorem coxeterMatrix_I_apply {m : ℕ} (hm : 2 ≤ m) {i j : Fin 2} (hij : i ≠ j) :
+theorem coxeterMatrix_I_apply_of_ne {m : ℕ} (hm : 2 ≤ m) {i j : Fin 2} (hij : i ≠ j) :
     (I m).coxeterMatrix i j = m := by
   rw [coxeterMatrix_I, CoxeterMatrix.I_apply_of_ne _ hij, Nat.sub_add_cancel hm]
 
@@ -159,8 +162,9 @@ def toFiniteCoxeterType : DynkinType → FiniteCoxeterType
 /-- Every valid Dynkin type gives a valid Coxeter type. -/
 theorem Valid.toFiniteCoxeterType {t : DynkinType} (ht : t.Valid) :
     t.toFiniteCoxeterType.Valid := by
-  cases t <;> simp_all
-  omega
+  cases t with
+  | C n => simpa using le_trans (by decide : 2 ≤ 3) (valid_C.mp ht)
+  | _ => simp_all
 
 -- Match the rank casts before simp reduces the Dynkin constructor.
 /-- The Coxeter entries agree under the rank identification. -/
@@ -183,8 +187,9 @@ theorem exists_valid_toFiniteCoxeterType_eq_iff {t : FiniteCoxeterType} (ht : t.
       t ≠ H3 ∧ t ≠ H4 ∧ t ≠ I 5 ∧ ∀ m ≥ 7, t ≠ I m := by
   constructor
   · rintro ⟨d, _, rfl⟩
-    cases d <;> simp
-    omega
+    cases d with
+    | G2 => simp; omega
+    | _ => simp
   · intro h
     cases t with
     | A n => exact ⟨.A n, by simpa using ht, by simp⟩

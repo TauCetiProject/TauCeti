@@ -37,7 +37,8 @@ variable {ι : Type*} (M : CoxeterMatrix ι)
 def geometricGram : Matrix ι ι ℝ :=
   LinearMap.BilinForm.toMatrixAux (fun i ↦ Finsupp.single i 1) M.geometricForm
 
-/-- The infinite label is encoded as zero, giving the entry `-1`. -/
+/-- The Gram entry is the negative cosine of the Coxeter angle.
+The infinite label is encoded as zero, giving the entry `-1`. -/
 @[simp] theorem geometricGram_apply (i j : ι) :
     M.geometricGram i j = -cos (π / M i j) := by
   simp [geometricGram]
@@ -55,14 +56,14 @@ theorem geometricForm_eq_sum (x y : ι →₀ ℝ) :
 
 /-- Positive definiteness of the geometric form is equivalent to that of its Gram
 matrix, with finitely supported test vectors even for infinitely many generators. -/
-theorem geometricForm_posDef_iff_geometricGram_posDef :
+theorem geometricForm_posDef_iff_posDef_geometricGram :
     M.geometricForm.toQuadraticMap.PosDef ↔ M.geometricGram.PosDef := by
   simp only [Matrix.PosDef, M.isHermitian_geometricGram, true_and, star_trivial,
     QuadraticMap.PosDef, LinearMap.BilinMap.toQuadraticMap_apply, M.geometricForm_eq_sum]
 
-/-- The leading minor of order two depends only on the order of the first pair.
+/-- The leading minor of order two is the squared sine of the first pair’s Coxeter angle.
 It vanishes for an infinite order, encoded by zero. -/
-theorem det_geometricGram_leadingBlock_two {n : ℕ} (N : CoxeterMatrix (Fin n)) (h : 2 ≤ n) :
+theorem det_leadingBlock_two_geometricGram {n : ℕ} (N : CoxeterMatrix (Fin n)) (h : 2 ≤ n) :
     (N.geometricGram.leadingBlock 2 h).det =
       sin (π / N (Fin.castLE h 0) (Fin.castLE h 1)) ^ 2 := by
   rw [Real.sin_sq]
@@ -79,10 +80,10 @@ theorem posDef_geometricGram_iff {n : ℕ} (N : CoxeterMatrix (Fin n)) :
   · interval_cases k <;> simp [leadingBlock_apply]
   · exact h k hge hk
 
-/-- The Gram determinant of a dihedral matrix, including the commuting pair. -/
+/-- The dihedral Gram determinant is `sin (π / (m + 2)) ^ 2`, including the commuting pair. -/
 theorem det_geometricGram_I (m : ℕ) :
     (CoxeterMatrix.I m).geometricGram.det = sin (π / (m + 2 : ℝ)) ^ 2 := by
-  simpa using (CoxeterMatrix.I m).det_geometricGram_leadingBlock_two le_rfl
+  simpa using (CoxeterMatrix.I m).det_leadingBlock_two_geometricGram le_rfl
 
 /-- The dihedral Gram matrix is positive definite for every Mathlib parameter. -/
 theorem posDef_geometricGram_I (m : ℕ) : (CoxeterMatrix.I m).geometricGram.PosDef := by
@@ -92,12 +93,12 @@ theorem posDef_geometricGram_I (m : ℕ) : (CoxeterMatrix.I m).geometricGram.Pos
   rw [leadingBlock_self, det_geometricGram_I]
   exact pow_pos (TauCeti.sin_pi_div_pos (by linarith [Nat.cast_nonneg (α := ℝ) m])) _
 
-/-- The determinant for H₃ in unit-root normalization. -/
+/-- The Gram determinant for H₃ in unit-root normalization is `(3 - √5) / 8`. -/
 theorem det_geometricGram_H₃ : H₃.geometricGram.det = (3 - √5) / 8 := by
   norm_num [det_fin_three, H₃, cos_pi_div_three, cos_pi_div_five]
   linarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)]
 
-/-- The determinant for H₄ in unit-root normalization. -/
+/-- The Gram determinant for H₄ in unit-root normalization is `(7 - 3 * √5) / 32`. -/
 theorem det_geometricGram_H₄ : H₄.geometricGram.det = (7 - 3 * √5) / 32 := by
   norm_num [det_fin_four, H₄, cos_pi_div_three, cos_pi_div_five]
   linarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)]
@@ -107,7 +108,7 @@ theorem posDef_geometricGram_H₃ : H₃.geometricGram.PosDef := by
   apply H₃.posDef_geometricGram_iff.mpr
   intro k h₂ hk
   interval_cases k
-  · rw [det_geometricGram_leadingBlock_two]
+  · rw [det_leadingBlock_two_geometricGram]
     norm_num [H₃, Real.sq_sin_pi_div_three]
   · rw [leadingBlock_self, det_geometricGram_H₃]
     nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)]
@@ -117,7 +118,7 @@ theorem posDef_geometricGram_H₄ : H₄.geometricGram.PosDef := by
   apply H₄.posDef_geometricGram_iff.mpr
   intro k h₂ hk
   interval_cases k
-  · rw [det_geometricGram_leadingBlock_two]
+  · rw [det_leadingBlock_two_geometricGram]
     norm_num [H₄, Real.sq_sin_pi_div_three]
   · norm_num [det_fin_three, leadingBlock_apply, H₄, cos_pi_div_three]
   · rw [leadingBlock_self, det_geometricGram_H₄]

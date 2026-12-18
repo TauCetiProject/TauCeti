@@ -25,7 +25,7 @@ namespace TauCeti.FiniteCoxeterType
 /-- The geometric form is positive definite even for the degenerate parameters. -/
 theorem geometricForm_posDef (t : FiniteCoxeterType) :
     t.coxeterMatrix.geometricForm.toQuadraticMap.PosDef := by
-  rw [CoxeterMatrix.geometricForm_posDef_iff_geometricGram_posDef]
+  rw [CoxeterMatrix.geometricForm_posDef_iff_posDef_geometricGram]
   cases t with
   | H3 => simpa using CoxeterMatrix.posDef_geometricGram_H₃
   | H4 => simpa using CoxeterMatrix.posDef_geometricGram_H₄
