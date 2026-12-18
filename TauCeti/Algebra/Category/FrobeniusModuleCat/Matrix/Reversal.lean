@@ -109,6 +109,57 @@ theorem reverse_reverse_obj (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverse σ.symm).obj ((reverse σ).obj A) = A :=
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_reverseMatrix σ A.matrix))
 
+/-- Double reversal identifies each system with the original via the identity matrix. -/
+def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverse σ.symm).obj ((reverse σ).obj A) ≅ A :=
+  eqToIso (reverse_reverse_obj σ A)
+
+@[simp] theorem reverseReverseIso_hom_val (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseReverseIso σ A).hom.val = 1 := by
+  rw [reverseReverseIso, eqToIso.hom, eqToHom_val]
+  rfl
+
+@[simp] theorem reverseReverseIso_inv_val (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseReverseIso σ A).inv.val = 1 := by
+  rw [reverseReverseIso, eqToIso.inv, eqToHom_val]
+  rfl
+
+/-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
+@[expose] def reverseEquivalence :
+    MatrixDifferenceSystem (σ : R →+* R) ≌ MatrixDifferenceSystem (σ.symm : R →+* R) where
+  functor := reverse σ
+  inverse := reverse σ.symm
+  unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
+    (fun f ↦ hom_ext (by simp))
+  counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
+    (fun f ↦ hom_ext (by simp))
+  functor_unitIso_comp _ := hom_ext (by simp)
+
+@[simp] theorem reverseEquivalence_functor : (reverseEquivalence σ).functor = reverse σ := (rfl)
+
+@[simp] theorem reverseEquivalence_inverse :
+    (reverseEquivalence σ).inverse = reverse σ.symm := (rfl)
+
+@[simp] theorem reverseEquivalence_unitIso_hom_app_val
+    (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    ((reverseEquivalence σ).unitIso.hom.app A).val = 1 :=
+  reverseReverseIso_inv_val σ A
+
+@[simp] theorem reverseEquivalence_unitIso_inv_app_val
+    (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    ((reverseEquivalence σ).unitIso.inv.app A).val = 1 :=
+  reverseReverseIso_hom_val σ A
+
+@[simp] theorem reverseEquivalence_counitIso_hom_app_val
+    (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
+    ((reverseEquivalence σ).counitIso.hom.app A).val = 1 :=
+  reverseReverseIso_hom_val σ.symm A
+
+@[simp] theorem reverseEquivalence_counitIso_inv_app_val
+    (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
+    ((reverseEquivalence σ).counitIso.inv.app A).val = 1 :=
+  reverseReverseIso_inv_val σ.symm A
+
 /-- Matrix-level commutation of spatial reversal with a gauge transformation:
 `σ⁻¹(σ(G) A G⁻¹)⁻¹ = σ⁻¹(G) σ⁻¹(A)⁻¹ G⁻¹`. -/
 theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL ι R) :

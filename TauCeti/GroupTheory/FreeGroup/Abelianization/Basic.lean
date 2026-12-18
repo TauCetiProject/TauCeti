@@ -217,13 +217,5 @@ theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
   exact congrArg FreeAddCommGroup.toFinsupp
     (FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul _)
 
-/-- Pairwise commuting elements `f i` define a homomorphism `Multiplicative (ι → ℤ) →* K`, for
-finite `ι`, sending the `i`-th standard basis vector to `f i`. -/
-@[simp]
-theorem liftOfKerEqCommutator_expSum_single [Finite ι] {K : Type*} [Group K] (f : ι → K)
-    (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
-    liftOfKerEqCommutator expSum expSum_surjective ker_expSum f hf
-      (Multiplicative.ofAdd (Pi.single i 1)) = f i := by
-  rw [← expSum_of, liftOfKerEqCommutator_apply, lift_apply_of]
 
 end FreeGroup

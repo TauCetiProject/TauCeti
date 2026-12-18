@@ -72,6 +72,7 @@ end MonoidHom
 namespace FreeGroup
 
 /-- Evaluating the lifted generator permutations agrees with the action of the word's image. -/
+@[simp]
 theorem lift_toPerm_apply {ι G X : Type*} [Group G] [MulAction G X]
     (q : FreeGroup ι →* G) (w : FreeGroup ι) (x : X) :
     FreeGroup.lift (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) w x = q w • x := by

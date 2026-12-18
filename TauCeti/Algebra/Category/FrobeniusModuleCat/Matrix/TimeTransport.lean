@@ -27,8 +27,9 @@ time-transport cocycle is equivalent to the generator `q`-Lax equations together
 `TransportSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
 Pairwise commuting bijections `Tᵢ : Equiv.Perm τ` give such an action through `MulAction.compHom`
 of `FreeGroup.liftOfKerEqCommutator wordDisp wordDisp_surjective ker_wordDisp T hT`, with
-`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfKerEqCommutator_wordDisp_single`; for `ι → ℤ`, use
-`FreeGroup.expSum` and `FreeGroup.liftOfKerEqCommutator_expSum_single`).
+`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfKerEqCommutator_wordDisp_single`). For finite
+`ι`, use `(zpowersPiHom T hT).comp (MulEquiv.funMultiplicative ι ℤ).toMonoidHom` on
+`Multiplicative (ι → ℤ)`, which sends the standard basis vector at `i` to `Tᵢ`.
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
 formulations, time-dependent gauges, and compatibility with spatial reversal `A(z) ↦ A(q⁻¹ z)⁻¹`.
 
