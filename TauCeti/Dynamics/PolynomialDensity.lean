@@ -14,7 +14,7 @@ import TauCeti.Analysis.Polynomial.Recurrence
 /-!
 # Polynomial identities on stabilizers
 
-Consider a trajectory in a closed subgroup orbit with dense forward tails.
+Consider a trajectory in a locally closed subgroup orbit with dense forward tails.
 Suppose the inverse trajectory has polynomial entries in a continuous real
 representation. Then every polynomial identity on the image of the stabilizer
 holds on the image of the whole subgroup.
@@ -44,7 +44,7 @@ variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
   [SigmaCompactSpace G] [LocallyCompactSpace X] [T2Space X]
   {H : Subgroup G} {x : X} {u : ℝ → G}
   (hd : orbit H x ⊆ omegaLimit atTop (fun t y ↦ u t • y) {x})
-  (hH : IsClosed (H : Set G)) (ho : IsClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
+  (hH : IsClosed (H : Set G)) (ho : IsLocallyClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
 
 include hd hH ho hu
 

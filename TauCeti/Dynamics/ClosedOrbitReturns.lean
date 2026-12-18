@@ -12,9 +12,9 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
-# Returns in a closed orbit
+# Returns in a locally closed orbit
 
-If a trajectory stays in a closed orbit and its `omegaLimit` contains
+If a trajectory stays in a locally closed orbit and its `omegaLimit` contains
 that orbit, each neighborhood in the acting subgroup contains lifts
 of arbitrarily late returns.
 
@@ -39,7 +39,7 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
 `b • x = u t • x` at a time `t ≥ T`. -/
 theorem exists_smul_eq_of_orbit_subset_omegaLimit
     (hd : orbit H x ⊆ omegaLimit atTop (fun t y ↦ u t • y) {x})
-    (hH : IsClosed (H : Set G)) (ho : IsClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
+    (hH : IsClosed (H : Set G)) (ho : IsLocallyClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
     (a : H) {V : Set H} (hv : V ∈ 𝓝 a) (T : ℝ) :
     ∃ t : ℝ, T ≤ t ∧ ∃ b ∈ V, b • x = u t • x := by
   have : SigmaCompactSpace H := hH.sigmaCompactSpace
@@ -60,7 +60,7 @@ theorem exists_smul_eq_of_orbit_subset_omegaLimit
 element as time tends to infinity. -/
 theorem frequently_smul_eq_of_orbit_subset_omegaLimit
     (hd : orbit H x ⊆ omegaLimit atTop (fun t y ↦ u t • y) {x})
-    (hH : IsClosed (H : Set G)) (ho : IsClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
+    (hH : IsClosed (H : Set G)) (ho : IsLocallyClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
     (a : H) :
     ∃ᶠ z in 𝓝 a ×ˢ (atTop : Filter ℝ), z.1 • x = u z.2 • x := by
   apply frequently_iff.mpr

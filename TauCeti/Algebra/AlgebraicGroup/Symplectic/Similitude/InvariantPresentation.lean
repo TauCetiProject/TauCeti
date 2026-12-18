@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ExteriorCharacter
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.FundamentalEsymm
 
 /-!
 # The flip-invariant and Weyl-invariant Laurent polynomials of `GSp₂g` as polynomial rings
@@ -42,9 +42,16 @@ Laurent polynomials `L_g^W` are the symmetric polynomials in `x₁, …, x_g` ov
 (`TauCeti.SymplecticSimilitude.map_symmetricSubalgebra_pairSumHom`), and the fundamental theorem
 of symmetric polynomials over the ring `A` (`MvPolynomial.esymmAlgEquiv`) makes `L_g^W` the
 polynomial ring over `A` in the elementary symmetric polynomials `e₁(x), …, e_g(x)`
-(`TauCeti.SymplecticSimilitude.esymmPairSumEquiv`). In Yu's Remark 7.1.1, `L_g^W` is the
-polynomial ring over `A` in the fundamental characters `F₁, …, F_g`; that presentation, obtained
-from this one by an integral triangular change of generators, is not proved here.
+(`TauCeti.SymplecticSimilitude.esymmPairSumEquiv`).
+
+Finally, the integral unitriangular change of generators `eₖ(x) ↔ F_k` of
+`TauCeti.SymplecticSimilitude.fundamentalEsymmEquiv` turns this into Yu's presentation (Remark
+7.1.1): `L_g^W` is the polynomial ring over `A` in the fundamental characters
+`F_k = E_k - t E_{k-2}`, `1 ≤ k ≤ g` (`TauCeti.SymplecticSimilitude.fundamentalCharacterEquiv`).
+That is, every Weyl-invariant Laurent polynomial is a polynomial in `F₁, …, F_g` with coefficients
+in `ℤ[t, t⁻¹]` (`TauCeti.SymplecticSimilitude.range_fundamentalCharacterHom`), and this expression
+is unique (`TauCeti.SymplecticSimilitude.fundamentalCharacterHom_injective`). For `g = 0` it says
+that `L_0^W = L_0` is `ℤ[t, t⁻¹]`.
 
 ## Main declarations
 
@@ -61,6 +68,10 @@ from this one by an integral triangular change of generators, is not proved here
   sums is Weyl invariant exactly when it is symmetric.
 * `TauCeti.SymplecticSimilitude.esymmPairSumEquiv`: the ring isomorphism
   `A[Y₁, …, Y_g] ≃+* L_g^W` sending `Yₖ` to `eₖ(x)`.
+* `TauCeti.SymplecticSimilitude.fundamentalCharacterHom`: the evaluation
+  `A[X₁, …, X_g] → L_g`, `Xᵢ ↦ F_{i+1}`.
+* `TauCeti.SymplecticSimilitude.fundamentalCharacterEquiv`: the ring isomorphism
+  `A[X₁, …, X_g] ≃+* L_g^W` sending `Xᵢ` to `F_{i+1}` and the coefficient `T` to `t`.
 
 ## References
 
@@ -454,6 +465,84 @@ theorem coe_esymmPairSumEquiv_C (a : ℤ[T;T⁻¹]) :
     (esymmPairSumEquiv g (MvPolynomial.C a) : Laurent g) = multiplierHom g a := by
   rw [coe_esymmPairSumEquiv, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
     Subalgebra.coe_algebraMap, MvPolynomial.algebraMap_eq, pairSumHom_C]
+
+/-- `esymmPairSumEquiv`, followed by the inclusion of `L_g^W` into `L_g`, is the evaluation at
+`Yₖ ↦ eₖ(x₁, …, x_g)` over `T ↦ t`. -/
+theorem subtype_comp_esymmPairSumEquiv :
+    (invariantSubring g).subtype.comp (esymmPairSumEquiv g : _ →+* invariantSubring g) =
+      MvPolynomial.eval₂Hom (multiplierHom g) fun j : Fin g ↦
+        (Finset.univ.val.map (pairSum (g := g))).esymm (j + 1) :=
+  MvPolynomial.ringHom_ext (fun a ↦ by simp) (fun i ↦ by simp)
+
+/-! ### The presentation by the fundamental characters -/
+
+variable (g) in
+/-- **The evaluation at the fundamental characters** `A[X₁, …, X_g] → L_g`, where `A = ℤ[T, T⁻¹]`
+acts through `T ↦ t` and `Xᵢ ↦ F_{i+1} = E_{i+1} - t E_{i-1}`. It is injective
+(`fundamentalCharacterHom_injective`) with image the Weyl-invariant Laurent polynomials
+(`range_fundamentalCharacterHom`). -/
+def fundamentalCharacterHom : MvPolynomial (Fin g) ℤ[T;T⁻¹] →+* Laurent g :=
+  MvPolynomial.eval₂Hom (multiplierHom g) fundamentalCharacter
+
+@[simp]
+theorem fundamentalCharacterHom_C (a : ℤ[T;T⁻¹]) :
+    fundamentalCharacterHom g (MvPolynomial.C a) = multiplierHom g a :=
+  MvPolynomial.eval₂Hom_C _ _ _
+
+@[simp]
+theorem fundamentalCharacterHom_X (i : Fin g) :
+    fundamentalCharacterHom g (MvPolynomial.X i) = fundamentalCharacter i :=
+  MvPolynomial.eval₂Hom_X' _ _ _
+
+/-- **Generation**: the Weyl-invariant Laurent polynomials are exactly the polynomials in the
+fundamental characters `F₁, …, F_g` with coefficients in `ℤ[t, t⁻¹]`. -/
+theorem range_fundamentalCharacterHom : (fundamentalCharacterHom g).range = invariantSubring g := by
+  rw [fundamentalCharacterHom, range_eval₂Hom_fundamentalCharacter _ (c := T 1) (by simp),
+    ← subtype_comp_esymmPairSumEquiv, ← RingHom.map_range,
+    RingHom.range_eq_top_of_surjective _ (esymmPairSumEquiv g).surjective,
+    ← RingHom.range_eq_map, Subring.range_subtype]
+
+/-- **Algebraic independence**: the fundamental characters `F₁, …, F_g` are algebraically
+independent over `ℤ[t, t⁻¹]`. -/
+theorem fundamentalCharacterHom_injective : Injective (fundamentalCharacterHom g) := by
+  rw [fundamentalCharacterHom,
+    injective_eval₂Hom_fundamentalCharacter_iff _ (c := T 1) (by simp),
+    ← subtype_comp_esymmPairSumEquiv, RingHom.coe_comp]
+  exact Subtype.val_injective.comp (esymmPairSumEquiv g).injective
+
+/-- Every polynomial in the fundamental characters with coefficients in `ℤ[t, t⁻¹]` is Weyl
+invariant. -/
+theorem fundamentalCharacterHom_mem_invariantSubring (p : MvPolynomial (Fin g) ℤ[T;T⁻¹]) :
+    fundamentalCharacterHom g p ∈ invariantSubring g :=
+  range_fundamentalCharacterHom.le ⟨p, rfl⟩
+
+variable (g) in
+/-- **The Weyl-invariant Laurent polynomials form a polynomial ring in the fundamental
+characters** (Yu, Remark 7.1.1): the ring isomorphism `ℤ[T, T⁻¹][X₁, …, X_g] ≃+* L_g^W` sending
+`Xᵢ` to `F_{i+1} = E_{i+1} - t E_{i-1}` and the coefficient `T` to `t`, hence `T⁻¹` to `t⁻¹`. -/
+def fundamentalCharacterEquiv : MvPolynomial (Fin g) ℤ[T;T⁻¹] ≃+* invariantSubring g :=
+  .ofBijective ((fundamentalCharacterHom g).codRestrict _
+      fundamentalCharacterHom_mem_invariantSubring)
+    ⟨fun _ _ h ↦ fundamentalCharacterHom_injective (congrArg Subtype.val h), fun f ↦ by
+      obtain ⟨p, hp⟩ := range_fundamentalCharacterHom.ge f.property
+      exact ⟨p, Subtype.ext hp⟩⟩
+
+@[simp]
+theorem coe_fundamentalCharacterEquiv_apply (p : MvPolynomial (Fin g) ℤ[T;T⁻¹]) :
+    (fundamentalCharacterEquiv g p : Laurent g) = fundamentalCharacterHom g p :=
+  (rfl)
+
+/-- `fundamentalCharacterEquiv` sends the variable `Xᵢ` to the fundamental character
+`F_{i+1}`. -/
+theorem coe_fundamentalCharacterEquiv_X (i : Fin g) :
+    (fundamentalCharacterEquiv g (MvPolynomial.X i) : Laurent g) = fundamentalCharacter i := by
+  simp
+
+/-- `fundamentalCharacterEquiv` sends a coefficient `a ∈ ℤ[T, T⁻¹]` to its image under `T ↦ t`; in
+particular `Tⁿ` goes to `tⁿ` (`multiplierHom_T`). -/
+theorem coe_fundamentalCharacterEquiv_C (a : ℤ[T;T⁻¹]) :
+    (fundamentalCharacterEquiv g (MvPolynomial.C a) : Laurent g) = multiplierHom g a := by
+  simp
 
 end TauCeti.SymplecticSimilitude
 
