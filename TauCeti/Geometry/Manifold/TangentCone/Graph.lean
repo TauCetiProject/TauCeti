@@ -76,13 +76,12 @@ private theorem exists_contDiffOn_hasFDerivAt_graph (hφ : ContMDiff 𝓘(𝕜, 
     TauCeti.extChartAt_chartedSpaceProd _
   have hpt : extChartAt 𝓘(𝕜, E × E') (x, φ x) (x, φ x) = (e x, e' (φ x)) := by
     rw [hχ₀, PartialEquiv.prod_coe]
-  -- The derivative of `g` at the image of `x` is the differential of `φ`, the tangent spaces
-  -- being the model spaces.
+  -- The derivative of `g` at the image of `x` is the differential of `φ`: unfolded,
+  -- `writtenInExtChartAt` is `g` by the definitions of `e` and `e'`, and the tangent spaces of `M`
+  -- and `M'` are the model spaces `E` and `E'`, so `hd` is the goal.
   have hgd : HasFDerivAt g D (e x) := by
     have hd := (hφ.mdifferentiableAt (x := x) hn).hasMFDerivAt.2
-    rw [modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ] at hd
-    convert hd using 1
-    all_goals (ext v; rfl)
+    rwa [modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ, writtenInExtChartAt] at hd
   set T : E × E' →L[𝕜] E' :=
     ContinuousLinearMap.snd 𝕜 E E' - D.comp (ContinuousLinearMap.fst 𝕜 E E')
   have hker : T.ker = LinearMap.graph (D : E →ₗ[𝕜] E') := by
@@ -118,9 +117,8 @@ private theorem exists_contDiffOn_hasFDerivAt_graph (hφ : ContMDiff 𝓘(𝕜, 
 
 /-- **The graph of a `C^n` map is flattened near each of its points.** For a `C^n` map
 `φ : M → M'`, `n ≠ 0`, and a point `x` of `M`, a chart of the maximal atlas of `M × M'` flattens a
-set `Z` of points of the graph of `φ`, which contains `(x, φ x)` and all the points of the graph
-near it, onto a subspace `L`, and the tangent space of `Z` at `(x, φ x)` is the graph of the
-differential of `φ` at `x`. -/
+set `Z` of points of the graph of `φ` containing `(x, φ x)` onto a subspace `L`, and the tangent
+space of `Z` at `(x, φ x)` is the graph of the differential of `φ` at `x`. -/
 theorem ContMDiff.exists_isSliceChart_graph (hφ : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E') n φ) (hn : n ≠ 0)
     (x : M) :
     ∃ (Z : Set (M × M')) (L : Submodule 𝕜 (E × E'))

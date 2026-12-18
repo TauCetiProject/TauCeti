@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.IsManifold.Prod
+import TauCeti.Geometry.Manifold.Morse.Gluing.Chain
 import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
@@ -50,8 +51,8 @@ the source and a break at the target in a single step
 source alone and at the target alone are the cases of a constant trajectory of `X₁`, respectively of
 `X₀`.
 
-Gluing one break at a time, the same holds for configurations broken any number of times at both
-ends, with no condition on the Morse indices
+Gluing one break at a time (`TauCeti.exists_mem_forall_mem_of_chain`), the same holds for
+configurations broken any number of times at both ends, with no condition on the Morse indices
 (`IsMorseSmaleMap.exists_mem_unstableSet_inter_preimage_stableSet_forall_flow_mem` and its
 sequential form `IsMorseSmaleMap.exists_seq_tendsto_broken`). These give the density of the
 unbroken configurations in the continuation spaces along `φ`, the hypothesis `hU` of the existence
@@ -145,7 +146,7 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet_flow_mem (h : IsMorseSma
     refine eq_top_iff.2 ((codisjoint_iff.1 ((LinearMap.codisjoint_graph_prod_iff _).2
       (codisjoint_iff.2 (isMorseSmaleMap_iff.1 h hy)))).ge.trans (sup_le_sup_left ?_ _))
     have hle := prod_span_mtangentConeAt_le (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E')) (p := (y, φ y))
-      (subset_closure hy.1) (subset_closure (show φ y ∈ hX₁.flow.stableSet b from hy.2))
+      (subset_closure hy.1) (subset_closure (mem_preimage.1 hy.2))
     rw [modelWithCornersSelf_prod]
     exact hle
   obtain ⟨⟨w, w'⟩, ⟨hwu, hwZ⟩, hwN, s, hws⟩ :=
@@ -249,30 +250,16 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet_forall_flow_mem_of_sourc
     (hy : y ∈ hX₀.flow.unstableSet (x (Fin.last k)) ∩ φ ⁻¹' hX₁.flow.stableSet r)
     {N : Fin k → Set M} (hN : ∀ j, N j ∈ 𝓝 (z j)) {U : Set M} (hU : U ∈ 𝓝 y) :
     ∃ w ∈ hX₀.flow.unstableSet (x 0) ∩ φ ⁻¹' hX₁.flow.stableSet r, w ∈ U ∧
-      ∃ s : Fin k → ℝ, ∀ j, hX₀.flow (s j) w ∈ N j := by
-  induction k generalizing y U with
-  | zero => exact ⟨y, hy, mem_of_mem_nhds hU, Fin.elim0, fun j ↦ j.elim0⟩
-  | succ k ih =>
-    -- Glue the tail `z 1, …, z (k + 1)`, from `x 1`, to `y`, through the interiors of the
-    -- neighbourhoods.
-    obtain ⟨w', hw', hw'U, s', hs'⟩ := ih (x := fun j ↦ x j.succ) (z := fun j ↦ z j.succ)
-      (N := fun j ↦ interior (N j.succ)) (fun j ↦ by simpa using hxne j.succ)
-      (fun j ↦ by simpa using hz j.succ) (by simpa using hy)
-      (fun j ↦ interior_mem_nhds.2 (hN j.succ)) (interior_mem_nhds.2 hU)
-    -- Points close enough to `w'` lie in `U` and pass through the same neighbourhoods at the same
-    -- times.
-    have hO : U ∩ ⋂ j, hX₀.flow (s' j) ⁻¹' N j.succ ∈ 𝓝 w' :=
-      inter_mem (mem_interior_iff_mem_nhds.1 hw'U) <| iInter_mem.2 fun j ↦
-        (hX₀.flow.continuous_toFun (s' j)).continuousAt.preimage_mem_nhds
-          (mem_interior_iff_mem_nhds.1 (hs' j))
-    -- Glue the first component `z 0` to `w'` at `x 1`.
-    obtain ⟨w, hw, hwO, σ, hσ⟩ :=
-      h.exists_mem_unstableSet_inter_preimage_stableSet_flow_mem_of_source h₀ h₁ hf₀ hf₁ hφ
-        (hxne 0) (hz 0) hw' (hN 0) hO
-    refine ⟨w, by simpa using hw, hwO.1, Fin.cases σ s', fun j ↦ ?_⟩
-    induction j using Fin.cases with
-    | zero => simpa using hσ
-    | succ j => simpa using mem_iInter.1 hwO.2 j
+      ∃ s : Fin k → ℝ, ∀ j, hX₀.flow (s j) w ∈ N j :=
+  -- Glue one break at a time (`TauCeti.exists_mem_forall_mem_of_chain`).
+  exists_mem_forall_mem_of_chain
+    (S := fun c ↦ hX₀.flow.unstableSet c ∩ φ ⁻¹' hX₁.flow.stableSet r)
+    (R := fun c d z ↦ c ≠ d ∧ z ∈ hX₀.flow.unstableSet c ∩ hX₀.flow.stableSet d)
+    (g := fun s w ↦ hX₀.flow s w) hX₀.flow.continuous_toFun
+    (fun _ _ _ _ hR hy _ _ hN hU ↦
+      h.exists_mem_unstableSet_inter_preimage_stableSet_flow_mem_of_source h₀ h₁ hf₀ hf₁ hφ hR.1
+        hR.2 hy hN hU)
+    (fun j ↦ ⟨hxne j, hz j⟩) hy hN hU
 
 /-- **Gluing a chain at the target.** Let `X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to
 Morse functions and `φ` a smooth Morse–Smale map, and `x 0, …, x l` a chain of critical points of
@@ -290,30 +277,16 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet_forall_flow_mem_of_targe
     (hy : y ∈ hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet (x (Fin.last l)))
     {N : Fin l → Set M'} (hN : ∀ j, N j ∈ 𝓝 (z j)) {U : Set M} (hU : U ∈ 𝓝 y) :
     ∃ w ∈ hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet (x 0), w ∈ U ∧
-      ∃ s : Fin l → ℝ, ∀ j, hX₁.flow (s j) (φ w) ∈ N j := by
-  induction l generalizing y U with
-  | zero => exact ⟨y, hy, mem_of_mem_nhds hU, Fin.elim0, fun j ↦ j.elim0⟩
-  | succ l ih =>
-    -- Glue the tail `z 1, …, z (l + 1)`, arriving at `x 1`, to `y`, through the interiors of the
-    -- neighbourhoods.
-    obtain ⟨w', hw', hw'U, s', hs'⟩ := ih (x := fun j ↦ x j.succ) (z := fun j ↦ z j.succ)
-      (N := fun j ↦ interior (N j.succ)) (fun j ↦ by simpa using hxne j.succ)
-      (fun j ↦ by simpa using hz j.succ) (by simpa using hy)
-      (fun j ↦ interior_mem_nhds.2 (hN j.succ)) (interior_mem_nhds.2 hU)
-    -- Points close enough to `w'` lie in `U`, and their images pass through the same
-    -- neighbourhoods at the same times.
-    have hO : U ∩ ⋂ j, (fun w ↦ hX₁.flow (s' j) (φ w)) ⁻¹' N j.succ ∈ 𝓝 w' :=
-      inter_mem (mem_interior_iff_mem_nhds.1 hw'U) <| iInter_mem.2 fun j ↦
-        ((hX₁.flow.continuous_toFun (s' j)).comp hφ.continuous).continuousAt.preimage_mem_nhds
-          (mem_interior_iff_mem_nhds.1 (hs' j))
-    -- Glue the last component `z 0` to `w'` at `x 1`.
-    obtain ⟨w, hw, hwO, σ, hσ⟩ :=
-      h.exists_mem_unstableSet_inter_preimage_stableSet_flow_mem_of_target h₀ h₁ hf₀ hf₁ hφ
-        (hxne 0) (hz 0) hw' (hN 0) hO
-    refine ⟨w, by simpa using hw, hwO.1, Fin.cases σ s', fun j ↦ ?_⟩
-    induction j using Fin.cases with
-    | zero => simpa using hσ
-    | succ j => simpa using mem_iInter.1 hwO.2 j
+      ∃ s : Fin l → ℝ, ∀ j, hX₁.flow (s j) (φ w) ∈ N j :=
+  -- Glue one break at a time (`TauCeti.exists_mem_forall_mem_of_chain`), the last one first.
+  exists_mem_forall_mem_of_chain
+    (S := fun c ↦ hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet c)
+    (R := fun c d z ↦ d ≠ c ∧ z ∈ hX₁.flow.unstableSet d ∩ hX₁.flow.stableSet c)
+    (g := fun s w ↦ hX₁.flow s (φ w)) (fun s ↦ (hX₁.flow.continuous_toFun s).comp hφ.continuous)
+    (fun _ _ _ _ hR hy _ _ hN hU ↦
+      h.exists_mem_unstableSet_inter_preimage_stableSet_flow_mem_of_target h₀ h₁ hf₀ hf₁ hφ hR.1
+        hR.2 hy hN hU)
+    (fun j ↦ ⟨hxne j, hz j⟩) hy hN hU
 
 /-- **Configurations broken at the source and at the target are limits.** Let `X₀` and `X₁` be
 Morse–Smale pseudo-gradients adapted to Morse functions and `φ` a smooth Morse–Smale map. Let
@@ -345,10 +318,9 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet_forall_flow_mem
       hxne' hz' hy (fun j ↦ interior_mem_nhds.2 (hN' j)) (interior_mem_nhds.2 hU)
   -- Points close enough to `w'` lie in `U` and their images pass through the same neighbourhoods
   -- at the same times.
-  have hO : U ∩ ⋂ j, (fun w ↦ hX₁.flow (s' j) (φ w)) ⁻¹' N' j ∈ 𝓝 w' :=
-    inter_mem (mem_interior_iff_mem_nhds.1 hw'U) <| iInter_mem.2 fun j ↦
-      ((hX₁.flow.continuous_toFun (s' j)).comp hφ.continuous).continuousAt.preimage_mem_nhds
-        (mem_interior_iff_mem_nhds.1 (hs' j))
+  have hO := inter_iInter_preimage_mem_nhds (g := fun j w ↦ hX₁.flow (s' j) (φ w)) (N := N')
+    (fun j ↦ ((hX₁.flow.continuous_toFun (s' j)).comp hφ.continuous).continuousAt)
+    (mem_interior_iff_mem_nhds.1 hw'U) fun j ↦ mem_interior_iff_mem_nhds.1 (hs' j)
   -- Then glue the chain at the source to `w'`.
   obtain ⟨w, hw, hwO, s, hs⟩ :=
     h.exists_mem_unstableSet_inter_preimage_stableSet_forall_flow_mem_of_source h₀ h₁ hf₀ hf₁ hφ
