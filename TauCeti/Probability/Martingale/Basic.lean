@@ -33,14 +33,27 @@ integral:
 * restricting a martingale to an event measurable at every time preserves the martingale
   property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
   event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
+* finite sums of martingales and of submartingales are martingales and submartingales
+  (`MeasureTheory.Martingale.finsetSum`, `MeasureTheory.Submartingale.finsetSum`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
-  is a martingale (`MeasureTheory.Martingale.const_min`);
-* if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
-  known at time `r` gives a martingale, provided every product is integrable, as it is for a
-  bounded multiplier (`MeasureTheory.Martingale.mul_left_of_eq_zero`).
+  is a martingale (`MeasureTheory.Martingale.const_min`), and likewise for submartingales
+  (`MeasureTheory.Submartingale.const_min`); the increments `t ↦ X t - X (min w t)` of a
+  submartingale after `w` form a submartingale (`MeasureTheory.Submartingale.sub_const_min`);
+* if a martingale `X` vanishes up to a date `r`, then pairing a random variable known at time
+  `r` with it by a continuous bilinear map gives a martingale, provided every pairing is
+  integrable (`MeasureTheory.Martingale.bilin_left_of_eq_zero`); for real martingales and the
+  product this is `MeasureTheory.Martingale.mul_left_of_eq_zero`, and for real submartingales
+  and an almost surely nonnegative multiplier the product is a submartingale
+  (`MeasureTheory.Submartingale.mul_left_of_eq_zero`).
 
 Together they show that a position chosen at `r`, times the change of a martingale over
-`(r, r']`, is a martingale whenever this product is integrable at every time.
+`(r, r']`, is a martingale whenever this product is integrable at every time. In particular, for
+`s ≤ t` and an almost surely bounded `v` known at time `s`, the one-step transform
+`i ↦ B (v ·) (X (min t i) - X (min s i))` of a Banach-valued martingale `X` by a continuous
+bilinear map `B` is a martingale (`MeasureTheory.Martingale.bilin_sub_min`), and for a real
+submartingale `Y` and `v ≥ 0` the transform `i ↦ v * (Y (min t i) - Y (min s i))` is a
+submartingale (`MeasureTheory.Submartingale.mul_sub_min`). The elementary stochastic integral of
+a simple process is a finite sum of such one-step transforms (Métivier, §8 and §16).
 
 A martingale can be moved to another measure space: a process on the target of a measurable map
 `π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
@@ -99,6 +112,22 @@ at a later date `j` as `V i = N i * Q[V j / N j | ℱ i]` wherever `N i` does no
 every earlier date (`MeasureTheory.Martingale.ae_eq_of_ae_eq_of_div`). In finance `N` is a
 numeraire, the first statement is the conditional pricing formula and the second the law of one
 price.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §8, §16.
+
+## Provenance
+
+`MeasureTheory.Martingale.bilin_sub_min`, `MeasureTheory.Submartingale.const_min`,
+`MeasureTheory.Martingale.finsetSum` and `MeasureTheory.Submartingale.finsetSum` are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
+files `BrownianMotion/StochasticIntegral/ElementaryIntegral.lean` (declarations
+`Martingale.finsetSum`, `Martingale.bilin_sub_min`) and
+`BrownianMotion/StochasticIntegral/MartingaleTransform.lean` (declarations
+`Submartingale.finsetSum`, `Submartingale.stoppedProcess_const`, `Submartingale.mul_sub_min`),
+by Rémy Degenne.
 -/
 
 public section
@@ -171,6 +200,35 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
+
+section FinsetSum
+
+variable {Ω ι κ E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι m}
+  {s : Finset κ} {X : κ → ι → Ω → E}
+
+/-- A finite sum of martingales is a martingale. -/
+theorem Martingale.finsetSum (hX : ∀ k ∈ s, Martingale (X k) ℱ μ) :
+    Martingale (fun i ω ↦ ∑ k ∈ s, X k i ω) ℱ μ := by
+  have h : (fun i ω ↦ ∑ k ∈ s, X k i ω) = ∑ k ∈ s, X k := by
+    ext i ω
+    simp only [Finset.sum_apply]
+  rw [h]
+  exact Finset.sum_induction _ (Martingale · ℱ μ) (fun _ _ ↦ Martingale.add)
+    (martingale_zero E ℱ μ) hX
+
+/-- A finite sum of submartingales is a submartingale. -/
+theorem Submartingale.finsetSum [Preorder E] [AddLeftMono E]
+    (hX : ∀ k ∈ s, Submartingale (X k) ℱ μ) :
+    Submartingale (fun i ω ↦ ∑ k ∈ s, X k i ω) ℱ μ := by
+  have h : (fun i ω ↦ ∑ k ∈ s, X k i ω) = ∑ k ∈ s, X k := by
+    ext i ω
+    simp only [Finset.sum_apply]
+  rw [h]
+  exact Finset.sum_induction _ (Submartingale · ℱ μ) (fun _ _ ↦ Submartingale.add)
+    (martingale_zero E ℱ μ).submartingale hX
+
+end FinsetSum
 
 /-- An adapted integrable process is a martingale exactly when its integrals on every
 event known at an earlier date are unchanged between the two dates. -/
@@ -706,6 +764,46 @@ theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X �
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
 
+omit [CompleteSpace E] in
+/-- A submartingale frozen at a fixed date `w`, `t ↦ X (min w t)`, is a submartingale. -/
+theorem Submartingale.const_min [Preorder E] [SigmaFiniteFiltration μ ℱ]
+    (hX : Submartingale X ℱ μ) (w : ι) :
+    Submartingale (fun t ↦ X (min w t)) ℱ μ := by
+  refine ⟨fun t ↦ hX.stronglyAdapted.stronglyMeasurable_le (min_le_right _ _),
+    fun {s t} hst ↦ ?_, fun t ↦ hX.integrable _⟩
+  rcases le_or_gt w s with hws | hsw
+  · rw [min_eq_left (hws.trans hst), min_eq_left hws,
+      condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
+        (hX.integrable w)]
+  · rw [min_eq_right hsw.le]
+    exact hX.ae_le_condExp (le_min hsw.le hst)
+
+/-- The increments of a submartingale after a fixed date `w`, `t ↦ X t - X (min w t)`, form a
+submartingale vanishing up to `w`. -/
+theorem Submartingale.sub_const_min [PartialOrder E] [ClosedIciTopology E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] [SigmaFiniteFiltration μ ℱ]
+    (hX : Submartingale X ℱ μ) (w : ι) :
+    Submartingale (fun t ↦ X t - X (min w t)) ℱ μ := by
+  refine submartingale_of_condExp_sub_nonneg
+    (fun t ↦ (hX.stronglyMeasurable t).sub
+      (hX.stronglyAdapted.stronglyMeasurable_le (min_le_right _ _)))
+    (fun t ↦ (hX.integrable t).sub (hX.integrable _)) fun s t hst ↦ ?_
+  rcases le_or_gt w s with hws | hsw
+  · -- after `w`, the increments of the new process are those of `X`
+    have h : X t - X (min w t) - (X s - X (min w s)) = X t - X s := by
+      rw [min_eq_left (hws.trans hst), min_eq_left hws, sub_sub_sub_cancel_right]
+    simpa only [h] using hX.condExp_sub_nonneg hst
+  rcases le_or_gt t w with htw | hwt
+  · -- up to `w`, the new process vanishes
+    simp only [min_eq_right htw, min_eq_right hsw.le, sub_self, condExp_zero]
+    exact EventuallyLE.rfl
+  -- across `w`, condition first on the information at `w`
+  have h : X t - X (min w t) - (X s - X (min w s)) = X t - X w := by
+    rw [min_eq_left hwt.le, min_eq_right hsw.le, sub_self, sub_zero]
+  rw [h]
+  exact (condExp_nonneg (hX.condExp_sub_nonneg hwt.le)).trans_eq
+    (condExp_condExp_of_le (ℱ.mono hsw.le) (ℱ.le w))
+
 /-- On a finite sample space, every finite horizon of a Banach-valued martingale lies
 in a finite-dimensional subspace. The subspace-valued martingale has the original
 filtration and agrees pointwise with the original process through the specified horizon. -/
@@ -725,31 +823,114 @@ theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCL
     (hf.const_min n).exists_finiteDimensional_martingale (𝕜 := 𝕜)
   exact ⟨S, hS, g, hg, fun j hj ω ↦ by simpa [min_eq_right hj] using hgf j ω⟩
 
+/-- If a martingale `X` vanishes up to a date `r`, `a` is a random variable known at time `r`, and
+`B` is a continuous bilinear map such that every `B (a ω) (X t ω)` is integrable, then
+`t ↦ B (a ·) (X t ·)` is a martingale. -/
+theorem Martingale.bilin_left_of_eq_zero {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [SigmaFiniteFiltration μ ℱ]
+    (B : F →L[ℝ] E →L[ℝ] G) {a : Ω → F} {r : ι} (hX : Martingale X ℱ μ)
+    (hX₀ : ∀ t ≤ r, X t = 0) (ha : StronglyMeasurable[ℱ r] a)
+    (hint : ∀ t, Integrable (fun ω ↦ B (a ω) (X t ω)) μ) :
+    Martingale (fun t ω ↦ B (a ω) (X t ω)) ℱ μ := by
+  -- Once `a` is known, it factors out of the conditional expectation.
+  have hlate : ∀ s t, r ≤ s → s ≤ t →
+      μ[fun ω ↦ B (a ω) (X t ω) | ℱ s] =ᵐ[μ] fun ω ↦ B (a ω) (X s ω) := fun s t hrs hst ↦ by
+    filter_upwards [condExp_bilin_of_stronglyMeasurable_left B (ha.mono (ℱ.mono hrs)) (hint t)
+      (hX.integrable t), hX.condExp_ae_eq hst] with ω h₁ h₂
+    rw [h₁, h₂]
+  have hzero : ∀ t ≤ r, (fun ω ↦ B (a ω) (X t ω)) = 0 := fun t ht ↦ by
+    ext ω
+    simp [hX₀ t ht]
+  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
+  · rcases le_or_gt r t with hrt | htr
+    · exact B.continuous₂.comp_stronglyMeasurable
+        ((ha.mono (ℱ.mono hrt)).prodMk (hX.stronglyMeasurable t))
+    · simpa only [hzero t htr.le] using stronglyMeasurable_zero
+  rcases le_or_gt r s with hrs | hsr
+  · exact hlate s t hrs hst
+  simp only [hzero s hsr.le]
+  rcases le_or_gt t r with htr | hrt
+  · rw [hzero t htr, condExp_zero]
+  -- Otherwise condition first on the information at `r`, where `X` still vanishes.
+  calc μ[fun ω ↦ B (a ω) (X t ω) | ℱ s]
+      =ᵐ[μ] μ[μ[fun ω ↦ B (a ω) (X t ω) | ℱ r] | ℱ s] :=
+        (condExp_condExp_of_le (ℱ.mono hsr.le) (ℱ.le r)).symm
+    _ =ᵐ[μ] μ[fun ω ↦ B (a ω) (X r ω) | ℱ s] := condExp_congr_ae (hlate r t le_rfl hrt.le)
+    _ = 0 := by rw [hzero r le_rfl, condExp_zero]
+
 /-- If a martingale `Y` vanishes up to a date `r`, and `a` is a random variable known at time `r`
 such that every product `a * Y t` is integrable, then `t ↦ a * Y t` is a martingale. -/
 theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω → ℝ} {r : ι}
     (hY : Martingale Y ℱ μ) (hY₀ : ∀ t ≤ r, Y t = 0) (ha : StronglyMeasurable[ℱ r] a)
-    (hmul : ∀ t, Integrable (a * Y t) μ) : Martingale (fun t ↦ a * Y t) ℱ μ := by
+    (hmul : ∀ t, Integrable (a * Y t) μ) : Martingale (fun t ↦ a * Y t) ℱ μ :=
+  hY.bilin_left_of_eq_zero (ContinuousLinearMap.mul ℝ ℝ) hY₀ ha hmul
+
+/-- **One step of a martingale transform.** If `X` is a martingale, `s ≤ t`, and `v` is an
+almost surely bounded random variable known at time `s`, then
+`i ↦ B (v ·) (X (min t i) - X (min s i))` is a martingale. -/
+theorem Martingale.bilin_sub_min {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [SigmaFiniteFiltration μ ℱ]
+    (B : F →L[ℝ] E →L[ℝ] G) (hX : Martingale X ℱ μ) {s t : ι} (hst : s ≤ t) {v : Ω → F}
+    (hv : StronglyMeasurable[ℱ s] v) {C : ℝ} (hvC : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ C) :
+    Martingale (fun i ω ↦ B (v ω) (X (min t i) ω - X (min s i) ω)) ℱ μ := by
+  have hY := (hX.const_min t).sub (hX.const_min s)
+  refine hY.bilin_left_of_eq_zero B (r := s) (fun i hi ↦ ?_) hv fun i ↦ ?_
+  · ext ω
+    simp [min_eq_right hi, min_eq_right (hi.trans hst)]
+  · refine ((hY.integrable i).norm.const_mul (‖B‖ * C)).mono'
+      (B.continuous₂.comp_aestronglyMeasurable₂ (hv.mono (ℱ.le s)).aestronglyMeasurable
+        (hY.integrable i).aestronglyMeasurable) ?_
+    filter_upwards [hvC] with ω hω
+    calc ‖B (v ω) ((X (min t i) - X (min s i)) ω)‖
+        ≤ ‖B‖ * ‖v ω‖ * ‖(X (min t i) - X (min s i)) ω‖ := B.le_opNorm₂ _ _
+      _ ≤ ‖B‖ * C * ‖(X (min t i) - X (min s i)) ω‖ := by gcongr
+
+/-- If a real submartingale `Y` vanishes up to a date `r`, and `a` is an almost surely
+nonnegative random variable known at time `r` such that every product `a * Y t` is integrable,
+then `t ↦ a * Y t` is a submartingale. -/
+theorem Submartingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω → ℝ} {r : ι}
+    (hY : Submartingale Y ℱ μ) (hY₀ : ∀ t ≤ r, Y t = 0) (ha : StronglyMeasurable[ℱ r] a)
+    (ha₀ : 0 ≤ᵐ[μ] a) (hmul : ∀ t, Integrable (a * Y t) μ) :
+    Submartingale (fun t ↦ a * Y t) ℱ μ := by
   -- Once `a` is known, it factors out of the conditional expectation.
-  have hlate : ∀ s t, r ≤ s → s ≤ t → μ[a * Y t | ℱ s] =ᵐ[μ] a * Y s := fun s t hrs hst ↦
-    (condExp_mul_of_stronglyMeasurable_left (ha.mono (ℱ.mono hrs)) (hmul t)
-      (hY.integrable t)).trans ((EventuallyEq.refl _ _).mul (hY.condExp_ae_eq hst))
-  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
+  have hlate : ∀ s t, r ≤ s → s ≤ t → a * Y s ≤ᵐ[μ] μ[a * Y t | ℱ s] := fun s t hrs hst ↦ by
+    filter_upwards [condExp_mul_of_stronglyMeasurable_left (ha.mono (ℱ.mono hrs)) (hmul t)
+      (hY.integrable t), hY.ae_le_condExp hst, ha₀] with ω h₁ h₂ h₃
+    rw [h₁]
+    exact mul_le_mul_of_nonneg_left h₂ h₃
+  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_, hmul⟩
   · rcases le_or_gt r t with hrt | htr
     · exact (ha.mono (ℱ.mono hrt)).mul (hY.stronglyMeasurable t)
     · simp only [hY₀ t htr.le, mul_zero]
       exact stronglyMeasurable_zero
   rcases le_or_gt r s with hrs | hsr
   · exact hlate s t hrs hst
-  rw [hY₀ s hsr.le, mul_zero]
+  simp only [hY₀ s hsr.le, mul_zero]
   rcases le_or_gt t r with htr | hrt
   · rw [hY₀ t htr, mul_zero, condExp_zero]
   -- Otherwise condition first on the information at `r`, where `Y` still vanishes.
-  calc μ[a * Y t | ℱ s]
-      =ᵐ[μ] μ[μ[a * Y t | ℱ r] | ℱ s] :=
-        (condExp_condExp_of_le (ℱ.mono hsr.le) (ℱ.le r)).symm
-    _ =ᵐ[μ] μ[a * Y r | ℱ s] := condExp_congr_ae (hlate r t le_rfl hrt.le)
-    _ = 0 := by rw [hY₀ r le_rfl, mul_zero, condExp_zero]
+  calc (0 : Ω → ℝ) = μ[a * Y r | ℱ s] := by rw [hY₀ r le_rfl, mul_zero, condExp_zero]
+    _ ≤ᵐ[μ] μ[μ[a * Y t | ℱ r] | ℱ s] :=
+        condExp_mono (hmul r) integrable_condExp (hlate r t le_rfl hrt.le)
+    _ =ᵐ[μ] μ[a * Y t | ℱ s] := condExp_condExp_of_le (ℱ.mono hsr.le) (ℱ.le r)
+
+/-- **One step of a submartingale transform.** If `Y` is a real submartingale, `s ≤ t`, and `v`
+is an almost surely nonnegative and bounded random variable known at time `s`, then
+`i ↦ v * (Y (min t i) - Y (min s i))` is a submartingale. -/
+theorem Submartingale.mul_sub_min [SigmaFiniteFiltration μ ℱ] (hY : Submartingale Y ℱ μ)
+    {s t : ι} (hst : s ≤ t) {v : Ω → ℝ} (hv : StronglyMeasurable[ℱ s] v) (hv₀ : 0 ≤ᵐ[μ] v)
+    {C : ℝ} (hvC : ∀ᵐ ω ∂μ, v ω ≤ C) :
+    Submartingale (fun i ω ↦ v ω * (Y (min t i) ω - Y (min s i) ω)) ℱ μ := by
+  have hZ : Submartingale (fun i ↦ Y (min t i) - Y (min s i)) ℱ μ := by
+    have h := (hY.const_min t).sub_const_min s
+    simp_rw [min_eq_right ((min_le_left s _).trans hst)] at h
+    exact h
+  refine hZ.mul_left_of_eq_zero (r := s) (fun i hi ↦ ?_) hv hv₀ fun i ↦ ?_
+  · ext ω
+    simp [min_eq_right hi, min_eq_right (hi.trans hst)]
+  · refine (hZ.integrable i).bdd_mul (hv.mono (ℱ.le s)).aestronglyMeasurable (c := C) ?_
+    filter_upwards [hv₀, hvC] with ω h₀ hC
+    rwa [Real.norm_of_nonneg h₀]
 
 /-- Conditioning an increment restricted to an event known at its starting date truncates
 the increment to the conditioning date, with zero increment before its start. -/
