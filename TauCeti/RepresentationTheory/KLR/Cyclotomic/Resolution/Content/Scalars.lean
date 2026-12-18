@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Summands
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Coefficients
-import Mathlib.RingTheory.Congruence.Hom
+public import TauCeti.Algebra.Ring.Opposite
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Action
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Scalar.Basic
 
 /-!
 # Polynomial scalars over fixed-content cyclotomic algebras
@@ -15,7 +17,9 @@ import Mathlib.RingTheory.Congruence.Hom
 The content summands of the partial cyclotomic modules are modules over
 `R^Λ(β)ᵐᵒᵖ[T]`: compressing every coefficient of a polynomial scalar leaves its action
 unchanged. The action descends along the surjective compression map because its kernel
-annihilates the content summand. These modules are finite for either presenting term of
+annihilates the content summand. The descent uses Mathlib’s `RingCon.lift`
+and `RingCon.quotientKerEquivOfSurjective`. These modules are finite for either presenting
+term of
 cyclotomic induction. The differential is linear over these smaller polynomial rings.
 
 This places the fixed-content presentation over the coefficient ring in which the central
@@ -49,14 +53,14 @@ variable (a n m : ℕ) (h : a + n ≤ m) (β : I →₀ ℕ)
 local notation "FullScalars" => Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
 local notation "ContentTerm" => polynomialContentSummand P Λ a n m h β hb hab ν
 
-private theorem compression_surjective : Function.Surjective (Polynomial.mapRingHom
+/-- Coefficientwise compression onto the opposite content corner is surjective. -/
+theorem map_compressAlgHom_op_surjective : Function.Surjective (Polynomial.mapRingHom
     (((isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).compressAlgHom k
       (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op)) := by
   apply Polynomial.map_surjective
-  intro z
-  obtain ⟨x, hx⟩ := (isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom_surjective k
-    (isMulCentral_mkAlgHom_contentIdempotent β) z.unop
-  exact ⟨MulOpposite.op x, congrArg MulOpposite.op hx⟩
+  exact (RingHom.surjective_op_iff _).2
+    ((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom_surjective k
+      (isMulCentral_mkAlgHom_contentIdempotent β))
 
 private def contentPolynomialAction :
     Polynomial
@@ -67,22 +71,40 @@ private def contentPolynomialAction :
     Polynomial.mapRingHom
       (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op)
-  have hf : Function.Surjective f := compression_surjective P Λ n β
+  have hf : Function.Surjective f := map_compressAlgHom_op_surjective P Λ n β
   let g : FullScalars →+* AddMonoid.End ContentTerm :=
     Module.toAddMonoidEnd FullScalars ContentTerm
   refine ((RingCon.ker f).lift g ?_).comp
     (RingCon.quotientKerEquivOfSurjective f hf).symm.toRingHom
   intro p q hpq
+  apply (RingCon.ker_apply g).mpr
   ext x
   have hx := (mem_polynomialContentSummand P Λ a n m h β hb hab ν x.val).mp x.property
   have hv := DFunLike.congr_fun
-    (polynomialRightAction_blockContentProjection_eq_of_map_eq P Λ a n m h β hb hab ν p q hpq)
-    x.val
+    (polynomialRightAction_blockContentProjection_eq_of_map_eq P Λ a n m h β hb hab ν p q
+      ((RingCon.ker_apply f).mp hpq)) x.val
   let _ := polynomialModule P Λ a n m h hb hab
-  -- Forget the submodule and endomorphism coercions to expose the ambient scalar action.
-  change p • x.val = q • x.val
-  simp only [polynomialModule_smul]
-  simpa only [mul_apply_eq_comp, hx] using hv
+  -- The endomorphism ring hom evaluates by scalar multiplication, definitionally.
+  -- Only this evaluation is reduced; the submodule and ambient actions use named lemmas.
+  change (p • x : ContentTerm).val = (q • x : ContentTerm).val
+  simpa only [Submodule.coe_smul, polynomialModule_smul, mul_apply_eq_comp, hx] using hv
+
+private theorem contentPolynomialAction_mapRingHom (p : FullScalars) :
+    contentPolynomialAction P Λ a n m h β hb hab ν
+      (Polynomial.mapRingHom
+        (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op) p) =
+      Module.toAddMonoidEnd FullScalars ContentTerm p := by
+  let f := Polynomial.mapRingHom
+    (((isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op)
+  let e := RingCon.quotientKerEquivOfSurjective f
+    (map_compressAlgHom_op_surjective P Λ n β)
+  have he : e.symm (f p) = (p : (RingCon.ker f).Quotient) := by
+    apply (e.symm_apply_eq).mpr
+    exact (RingCon.quotientKerEquivOfSurjective_mk f _ p).symm
+  simp only [contentPolynomialAction, RingHom.comp_apply, RingEquiv.coe_toRingHom]
+  rw [he, RingCon.lift_coe]
 
 /-- The fixed-content summand as a module over polynomials with coefficients in the opposite
 content corner. Coefficient compression of the original scalar recovers its action. -/
@@ -107,13 +129,19 @@ theorem contentPolynomialModule_map_smul (p : FullScalars) (x : ContentTerm) :
   simp only [← AlgHom.toRingHom_eq_coe, ← Polynomial.coe_mapRingHom]
   -- The new module is the pullback of evaluation of its descended endomorphism action.
   change ((contentPolynomialAction P Λ a n m h β hb hab ν _) x).val = _
-  unfold contentPolynomialAction
-  dsimp only
-  rw [RingHom.comp_apply]
-  rw [← RingCon.quotientKerEquivOfSurjective_mk _ (compression_surjective P Λ n β) p]
-  simp only [RingEquiv.toRingHom_eq_coe]
-  erw [RingEquiv.symm_apply_apply, RingCon.lift_coe]
+  rw [contentPolynomialAction_mapRingHom]
   exact polynomialModule_smul P Λ a n m h hb hab p x.val
+
+/-- On underlying terms, a compressed scalar acts as the original polynomial scalar. -/
+theorem contentPolynomialModule_mapRingHom_smul (p : FullScalars) (x : ContentTerm) :
+    let _ := contentPolynomialModule P Λ a n m h β hb hab ν
+    let _ := polynomialModule P Λ a n m h hb hab
+    (Polynomial.mapRingHom
+      (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op) p • x : ContentTerm).val =
+      p • x.val := by
+  simp only [Polynomial.coe_mapRingHom, AlgHom.toRingHom_eq_coe,
+    contentPolynomialModule_map_smul, polynomialModule_smul]
 
 end Block
 
@@ -137,10 +165,27 @@ theorem finite_contentPolynomialModule (a n : ℕ) (h : a + n ≤ n + 1) (β : I
       map_add' := fun _ _ => rfl
       map_smul' := fun p x => by
         apply Subtype.ext
-        simp only [Polynomial.coe_mapRingHom, AlgHom.toRingHom_eq_coe]
-        rw [contentPolynomialModule_map_smul]
-        exact polynomialModule_smul P Λ a n (n + 1) h hb hab p x.val }
+        exact (contentPolynomialModule_mapRingHom_smul P Λ a n (n + 1) h β hb hab ν p x).symm }
   exact Module.Finite.of_surjective f (fun x => ⟨x, rfl⟩)
+
+/-- Compression of the strand-count resolution scalar is the coefficientwise opposite
+of the regular content-corner resolution polynomial. -/
+theorem map_resolutionPolynomialScalar (β : I →₀ ℕ) (c : I) :
+    (resolutionPolynomialScalar P Λ β.degree
+      (X ^ Λ c * resolutionParameterPolynomial P β.degree c)).map
+        (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op) =
+      Polynomial.opRingEquiv _
+        (MulOpposite.op (CyclotomicQuiverHeckeAlgebra.contentResolutionPolynomial P β Λ c)) := by
+  ext d
+  simp only [coeff_map, coeff_resolutionPolynomialScalar, RingHom.op_apply_apply,
+    MulOpposite.unop_op, coeff_opRingEquiv]
+  apply congrArg MulOpposite.op
+  apply Subtype.ext
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  rw [IsIdempotentElem.val_compressAlgHom,
+    CyclotomicQuiverHeckeAlgebra.val_coeff_contentResolutionPolynomial,
+    coeff_C_mul, map_mul]
 
 section Resolution
 
@@ -167,12 +212,16 @@ def contentResolutionDifferentialCorner :
       map_add' := map_add _
       map_smul' := ?_ }
   intro p x
-  obtain ⟨p, rfl⟩ := compression_surjective P Λ n β p
+  obtain ⟨p, rfl⟩ := map_compressAlgHom_op_surjective P Λ n β p
   apply Subtype.ext
-  simp only [Polynomial.coe_mapRingHom, AlgHom.toRingHom_eq_coe]
-  rw [RingHom.id_apply, coe_contentResolutionDifferential, contentPolynomialModule_map_smul,
-    contentPolynomialModule_map_smul, coe_contentResolutionDifferential]
-  exact resolutionDifferential_polynomialRightAction P Λ n p x.val
+  let _ := polynomialModule P Λ 1 n (n + 1) (by omega)
+    (b := 0) (by omega) (.inr (by omega))
+  let _ := polynomialModule P Λ 0 n (n + 1) (by omega)
+    (b := n) (by omega) (.inl (by omega))
+  rw [RingHom.id_apply, contentPolynomialModule_mapRingHom_smul,
+    coe_contentResolutionDifferential, contentPolynomialModule_mapRingHom_smul]
+  simpa only [coe_contentResolutionDifferential, Submodule.coe_smul] using
+    congrArg Subtype.val ((contentResolutionDifferential P Λ n β ν).map_smul p x)
 
 /-- Changing to content-corner coefficients preserves the underlying differential. -/
 @[simp]
@@ -183,6 +232,29 @@ theorem coe_contentResolutionDifferentialCorner
       BlockCyclotomicModule P Λ 0 n (n + 1) (by omega)) =
       resolutionDifferential P Λ n x := by
   exact coe_contentResolutionDifferential P Λ n β ν x
+
+/-- The corner-linear differential has image equal to the kernel of the cyclotomic
+projection on its target content summand. -/
+theorem mem_range_contentResolutionDifferentialCorner
+    (x : polynomialContentSummand P Λ 0 n (n + 1) (by omega) β
+      (b := n) (by omega) (.inl (by omega)) ν) :
+    let _ := contentPolynomialModule P Λ 1 n (n + 1) (by omega) β
+      (b := 0) (by omega) (.inr (by omega)) ν
+    let _ := contentPolynomialModule P Λ 0 n (n + 1) (by omega) β
+      (b := n) (by omega) (.inl (by omega)) ν
+    x ∈ LinearMap.range (contentResolutionDifferentialCorner P Λ n β ν) ↔
+      toCyclotomic P Λ (by omega) x.val = 0 := by
+  let _ := contentPolynomialModule P Λ 1 n (n + 1) (by omega) β
+    (b := 0) (by omega) (.inr (by omega)) ν
+  let _ := contentPolynomialModule P Λ 0 n (n + 1) (by omega) β
+    (b := n) (by omega) (.inl (by omega)) ν
+  rw [← mem_range_contentResolutionDifferential P Λ n β ν, LinearMap.mem_range,
+    LinearMap.mem_range]
+  constructor <;> rintro ⟨y, hy⟩ <;> refine ⟨y, Subtype.ext ?_⟩
+  · simpa only [coe_contentResolutionDifferentialCorner, coe_contentResolutionDifferential]
+      using congrArg Subtype.val hy
+  · simpa only [coe_contentResolutionDifferentialCorner, coe_contentResolutionDifferential]
+      using congrArg Subtype.val hy
 
 end Resolution
 
