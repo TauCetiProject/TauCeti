@@ -41,6 +41,12 @@ variable {I k k' : Type*} [CommRing k] [CommRing k'] {A : SymmetrizableDatum I}
 def universalHomogeneous (A : SymmetrizableDatum I) : Parameters A (HomogeneousCoefficients A) :=
   (universalFiltered A).map (HomogeneousCoefficients.project A)
 
+/-- Homogeneous reduction of the universal filtered parameter family is the universal
+homogeneous family. -/
+theorem map_universalFiltered_project (A : SymmetrizableDatum I) :
+    (universalFiltered A).map (HomogeneousCoefficients.project A) = universalHomogeneous A :=
+  (rfl)
+
 @[simp]
 theorem universalHomogeneous_t (i j : I) (h : i ≠ j) :
     (universalHomogeneous A).t i j h =

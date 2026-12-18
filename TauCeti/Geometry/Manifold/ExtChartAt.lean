@@ -41,7 +41,9 @@ source `TauCeti.chartSource` at a point is an open subset of the manifold; a pro
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
 (`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`),
-with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`).
+with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`);
+on a product `E' × M` a function reads `(s, y) ↦ f (s, φ⁻¹ y)` in the extended chart, with `φ` the
+extended chart of `M` (`TauCeti.comp_extChartAt_modelSpace_prod_symm`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
 `TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
@@ -68,6 +70,8 @@ applies even when the manifold has boundary.
 
 * `TauCeti.extChartAt_prod_modelSpace_apply` and `TauCeti.extChartAt_prod_modelSpace_symm_apply`:
   the extended chart of `M × E'` for a normed space `E'` is the identity on `E'`.
+* `TauCeti.comp_extChartAt_modelSpace_prod_symm`: coordinate expressions on `E' × M` for a normed
+  space `E'`.
 * `TauCeti.comp_extChartAt_symm_prodMk_left`, `TauCeti.comp_extChartAt_symm_prodMk_right` and
   `TauCeti.eventually_comp_extChartAt_symm_eq`: slices of coordinate expressions on `M × E'`.
 * `TauCeti.extChartAt_model_symm_eq_chartAt_symm`,
@@ -77,7 +81,8 @@ applies even when the manifold has boundary.
   composed with its chart agrees locally with the original function.
 * `ModelWithCorners.tendsto_extChartAt_nhdsNE`, `ModelWithCorners.tendsto_extChartAt_symm_nhdsNE`:
   punctured neighbourhoods at a point and at its extended chart image map into one another (the
-  inverse direction for a boundaryless model).
+  inverse direction for a boundaryless model). `ModelWithCorners.tendsto_prodMk_extChartAt_nhdsNE`
+  is the same with an extra factor carried along.
 * `TauCeti.measurableEmbedding_extChartAt_restrict`: an extended chart restricted to its source is
   a measurable embedding.
 * `MeasurableSet.image_extChartAt`: for a Borel measurable space on the manifold, the image of a
@@ -252,6 +257,17 @@ theorem extChartAt_prod_modelSpace_symm_apply {E' : Type*} [NormedAddCommGroup E
   simp only [extChartAt_prod, PartialEquiv.prod_coe_symm, extChartAt_model_space_eq_id,
     PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
 
+/-- On a product `E' × M` with a normed space `E'` as first factor, a function `f` on `E' × M` reads
+`(s, y) ↦ f (s, φ⁻¹ y)` in the extended chart at `x`, where `φ` is the extended chart of `M` at
+`x.2`. -/
+theorem comp_extChartAt_modelSpace_prod_symm {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {α : Type*} (f : E' × M → α) (x : E' × M) :
+    f ∘ (extChartAt (𝓘(𝕜, E').prod I) x).symm =
+      fun u ↦ f (u.1, (extChartAt I x.2).symm u.2) := by
+  funext u
+  simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
+
 /-- The slice of the coordinate expression of `f : M × E' → α` in the preferred chart at `z`
 through the chart image of a point `x` of the chart source is the slice of `f` through `x`. -/
 theorem comp_extChartAt_symm_prodMk_left {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
@@ -308,6 +324,24 @@ variable (I) in
 theorem _root_.ModelWithCorners.tendsto_extChartAt_nhdsNE (x : M) :
     Filter.Tendsto (extChartAt I x) (𝓝[≠] x) (𝓝[≠] (extChartAt I x x)) :=
   (I.continuous.continuousAt.tendsto_nhdsNE I.injective).comp (tendsto_chartAt_nhdsNE x)
+
+variable (I) in
+/-- Reading the second factor of `α × M` in the extended chart at `x` maps punctured
+neighbourhoods of `(a, x)` into punctured neighbourhoods of `(a, extChartAt I x x)`, since the
+chart is injective on its source. -/
+theorem _root_.ModelWithCorners.tendsto_prodMk_extChartAt_nhdsNE {α : Type*} [TopologicalSpace α]
+    (a : α) (x : M) :
+    Filter.Tendsto (fun z : α × M ↦ (z.1, extChartAt I x z.2)) (𝓝[≠] (a, x))
+      (𝓝[≠] (a, extChartAt I x x)) := by
+  have hcont : ContinuousAt (fun z : α × M ↦ (z.1, extChartAt I x z.2)) (a, x) :=
+    continuousAt_fst.prodMk ((continuousAt_extChartAt (I := I) x).comp_of_eq continuousAt_snd rfl)
+  refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+    (hcont.tendsto.mono_left nhdsWithin_le_nhds) ?_
+  filter_upwards [nhdsWithin_le_nhds (continuousAt_snd.preimage_mem_nhds
+    (extChartAt_source_mem_nhds (I := I) x)), self_mem_nhdsWithin] with z hz hzx
+  refine Set.mem_compl_singleton_iff.2 fun h ↦ hzx ?_
+  simp only [Prod.mk.injEq] at h
+  exact Prod.ext h.1 ((extChartAt I x).injOn hz (mem_extChartAt_source x) h.2)
 
 variable (I) in
 /-- For a boundaryless model, the inverse of the extended chart at `x` maps punctured

@@ -123,6 +123,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   vector `e_j` exactly when its column `j` is that of `1`.
 * `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
   and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
+* `Matrix.mul_right_injective_of_mul_eq_one`: left multiplication by a matrix `B` with a left
+  inverse `A * B = 1` is injective over any semiring.
 * `Matrix.mul_mul_mul_transpose_eq_smul_one`: transports a cleared right inverse `G' * F = c • 1`
   across `Jᵀ * G * J = G'` with `J * K = 1` to `G * (J * F * Jᵀ) = c • 1`.
 * `Matrix.mul_transpose_mul_mul_eq_smul_one`: gives the cleared left inverse
@@ -561,6 +563,14 @@ theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {m n' R : Type*} [Fintype m] [Finty
     (hAF : A * F = c • 1) (w : m → R) :
     A *ᵥ (F *ᵥ w) = c • w := by
   rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
+
+/-- Left multiplication by a matrix `B` with a left inverse `A * B = 1` is injective over any
+semiring. This generalizes `Matrix.mul_right_injective_of_inv` from commutative rings to
+semirings. -/
+theorem mul_right_injective_of_mul_eq_one {l m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [Semiring R] {A : Matrix m n R} {B : Matrix n m R} (h : A * B = 1) :
+    Function.Injective fun x : Matrix m l R ↦ B * x :=
+  fun _ _ g ↦ by simpa only [← Matrix.mul_assoc, Matrix.one_mul, h] using congr(A * $g)
 
 section CommSemiring
 

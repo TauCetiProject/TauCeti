@@ -245,6 +245,16 @@ theorem multTheta_ne_zero [CompleteSpace 𝕜] {q z : 𝕜} (hq : ‖q‖ < 1)
   · simp
   exact fun h0 ↦ absurd ((multTheta_eq_zero_iff hq hz).mp h0) (not_exists.mpr h)
 
+/-- For `‖q‖ < 1` in a complete normed field of characteristic not `2`, `Θ_q(1) ≠ 0`. -/
+theorem multTheta_one_ne_zero [CompleteSpace 𝕜] [NeZero (2 : 𝕜)] {q : 𝕜} (hq : ‖q‖ < 1) :
+    multTheta q 1 ≠ 0 := by
+  refine multTheta_ne_zero hq fun k hk ↦ ?_
+  have hnorm : ‖q‖ ^ k = 1 := by
+    rw [← norm_zpow, ← norm_neg, ← hk, norm_one]
+  obtain rfl := (zpow_eq_one_iff_right₀ (norm_nonneg q) hq.ne).mp hnorm
+  rw [zpow_zero] at hk
+  exact NeZero.ne (2 : 𝕜) (by rw [← one_add_one_eq_two, eq_neg_iff_add_eq_zero.mp hk])
+
 /-- The multiplicative theta series converges uniformly on any set on which norms lie between
 two positive real radii. -/
 theorem hasSumUniformlyOn_multTheta [CompleteSpace 𝕜] {q : 𝕜} (hq : ‖q‖ < 1) {K : Set 𝕜}

@@ -26,8 +26,7 @@ contains every symplectic matrix on the open cell.
 
 Over a field, every symplectic matrix can be moved onto the open cell: the symmetric pivot of
 `TauCeti.LinearAlgebra.Matrix.Pivot` gives a symmetric `X` such that `[1 X; 0 1] g` has an
-invertible upper-left block. The field-level generation theorems combine these two steps in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration`.
+invertible upper-left block. Thus the same two subgroup conditions suffice over a field.
 
 ## Main results
 
@@ -42,8 +41,9 @@ invertible upper-left block. The field-level generation theorems combine these t
 
 The generation theorems themselves, `TauCeti.GLSymplecticFin.eq_top_of_root_subgroups` and
 `TauCeti.GLSymplecticFin.eq_top_of_adjacent_of_long`, are in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration`, which also shows
-that any subgroup containing the opposite long-root subgroups contains the diagonal Levi subgroup.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration`. The module
+`Symplectic.TorusGeneration` shows that opposite long-root subgroups generate a subgroup
+containing the diagonal Levi subgroup.
 
 ## References
 

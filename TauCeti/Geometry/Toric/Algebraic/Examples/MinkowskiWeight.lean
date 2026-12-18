@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectiveLine
+public import TauCeti.Geometry.Toric.Algebraic.Examples.ProjectiveLine.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Fan.MinkowskiWeight
 
 /-!
