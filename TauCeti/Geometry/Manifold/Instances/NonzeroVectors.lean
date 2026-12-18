@@ -8,7 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The nonzero vectors of a normed space as a manifold
@@ -28,7 +30,12 @@ of dilations are the Hopf manifolds.
 * `TauCeti.contMDiff_val_nonZero`, `TauCeti.contMDiff_nonZero_iff`: the inclusion is analytic, and
   a map into the nonzero vectors is `C^n` exactly when its composite with the inclusion is.
 * `TauCeti.instContMDiffConstSMulNonZero`: the units of `𝕜` act by analytic maps, and so does
-  every subgroup of them, through `SetLike.contMDiffConstSMul`.
+  every subgroup of them, through `SetLike.contMDiffConstSMul`. This holds for the model
+  `𝓘(𝕜', E)` of every normed field `𝕜'` whose scalars commute with those of `𝕜`, such as the
+  real model `𝓘(ℝ, E)` of a complex space, on which de Rham cohomology is defined.
+* `TauCeti.nonZeroDiffeomorphPuncturedSpace`: the nonzero vectors are diffeomorphic, by the
+  identity, to the punctured space `TauCeti.puncturedSpace E`, the same set as an open subset of
+  `E`, so the computations made on that open subset apply to them.
 -/
 
 public noncomputable section
@@ -78,9 +85,33 @@ theorem contMDiff_nonZero_iff {f : M → {v : E // v ≠ 0}} :
     ContMDiff I 𝓘(𝕜, E) n f ↔ ContMDiff I 𝓘(𝕜, E) n (fun x ↦ (f x : E)) :=
   ⟨contMDiff_val_nonZero.comp, ContMDiff.of_comp_isOpenEmbedding isOpenEmbedding_val_nonZero⟩
 
-/-- The units of `𝕜` act on the nonzero vectors of `E` by analytic maps. -/
-instance instContMDiffConstSMulNonZero : ContMDiffConstSMul 𝓘(𝕜, E) n 𝕜ˣ {v : E // v ≠ 0} where
+/-- The units of `𝕜` act on the nonzero vectors of `E` by analytic maps, also for the model
+`𝓘(𝕜', E)` of a normed field `𝕜'` whose scalars commute with those of `𝕜`, such as `ℝ` when
+`𝕜 = ℂ`. -/
+instance instContMDiffConstSMulNonZero {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    [NormedSpace 𝕜' E] [SMulCommClass 𝕜' 𝕜 E] :
+    ContMDiffConstSMul 𝓘(𝕜', E) n 𝕜ˣ {v : E // v ≠ 0} where
   contMDiff_const_smul a := contMDiff_nonZero_iff.mpr
     ((contDiff_const_smul (a : 𝕜)).contMDiff.comp contMDiff_val_nonZero)
+
+variable (𝕜 E n) in
+/-- The nonzero vectors `{v : E // v ≠ 0}`, charted by their inclusion into `E`, and the punctured
+space `TauCeti.puncturedSpace E`, the same set as an open subset of `E`, are the same manifold: the
+identity is a diffeomorphism between them. -/
+def nonZeroDiffeomorphPuncturedSpace :
+    {v : E // v ≠ 0} ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ puncturedSpace E where
+  toEquiv := Equiv.subtypeEquivRight fun _ ↦ mem_puncturedSpace.symm
+  contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp contMDiff_val_nonZero
+  contMDiff_invFun := contMDiff_nonZero_iff.mpr contMDiff_subtypeVal
+
+/-- The diffeomorphism `TauCeti.nonZeroDiffeomorphPuncturedSpace` does not move vectors. -/
+@[simp]
+theorem coe_nonZeroDiffeomorphPuncturedSpace_apply (v : {v : E // v ≠ 0}) :
+    (nonZeroDiffeomorphPuncturedSpace 𝕜 E n v : E) = v := (rfl)
+
+/-- The inverse of `TauCeti.nonZeroDiffeomorphPuncturedSpace` does not move vectors. -/
+@[simp]
+theorem coe_nonZeroDiffeomorphPuncturedSpace_symm_apply (v : puncturedSpace E) :
+    ((nonZeroDiffeomorphPuncturedSpace 𝕜 E n).symm v : E) = v := (rfl)
 
 end TauCeti
