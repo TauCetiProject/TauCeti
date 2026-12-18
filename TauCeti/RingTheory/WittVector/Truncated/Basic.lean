@@ -137,6 +137,16 @@ theorem map_comp (n : ℕ) (f : A →+* B) (g : B →+* C) :
   ext x i
   simp only [map_coeff, RingHom.comp_apply]
 
+/-- An `A`-algebra map `B → C` sends the truncated Witt vectors coming from `A` over `B` to the
+same truncated Witt vectors over `C`; in particular an `A`-algebra automorphism of `B` fixes
+them. -/
+@[simp]
+theorem map_map_algebraMap {F : Type*} [Algebra A B] [Algebra A C] [FunLike F B C]
+    [AlgHomClass F A B C] (n : ℕ) (σ : F) (a : TruncatedWittVector p n A) :
+    map n (σ : B →+* C) (map n (algebraMap A B) a) = map n (algebraMap A C) a := by
+  ext i
+  simp [AlgHomClass.commutes]
+
 /-- The map of truncated Witt vectors induced by an injection is injective. -/
 theorem map_injective (n : ℕ) (f : A →+* B) (hf : Function.Injective f) :
     Function.Injective (map (p := p) n f) := by
