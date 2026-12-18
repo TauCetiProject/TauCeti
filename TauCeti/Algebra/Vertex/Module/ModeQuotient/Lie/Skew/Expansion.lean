@@ -24,13 +24,13 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private theorem skew_translation_coefficient (i j : ℕ) (d : ℤ) :
     ((Int.negOnePow ((i : ℤ) + j + 1) : ℤ) : 𝕜) *
       algebraMap ℚ 𝕜 (j.factorial : ℚ)⁻¹ *
-        ((-1 : 𝕜) ^ j * (j.factorial : 𝕜) * Ring.choose (d : 𝕜) j) =
-      -(-1 : 𝕜) ^ i * Ring.choose (d : 𝕜) j := by
+        ((-1 : 𝕜) ^ j * (j.factorial : 𝕜) * (Ring.choose (R := ℤ) d j : 𝕜)) =
+      -(-1 : 𝕜) ^ i * (Ring.choose (R := ℤ) d j : 𝕜) := by
   have hs : ((Int.negOnePow ((i : ℤ) + j + 1) : ℤ) : 𝕜) =
       -(-1 : 𝕜) ^ i * (-1 : 𝕜) ^ j := by
     -- Write the exponent as a natural-number cast to match cast_negOnePow_natCast.
@@ -45,11 +45,11 @@ private theorem skew_translation_coefficient (i j : ℕ) (d : ℤ) :
   rw [hs]
   calc
     (-(-1 : 𝕜) ^ i * (-1 : 𝕜) ^ j) * algebraMap ℚ 𝕜 (j.factorial : ℚ)⁻¹ *
-        ((-1 : 𝕜) ^ j * (j.factorial : 𝕜) * Ring.choose (d : 𝕜) j) =
+        ((-1 : 𝕜) ^ j * (j.factorial : 𝕜) * (Ring.choose (R := ℤ) d j : 𝕜)) =
       -(-1 : 𝕜) ^ i * (((-1 : 𝕜) ^ j) ^ 2) *
         (algebraMap ℚ 𝕜 (j.factorial : ℚ)⁻¹ * (j.factorial : 𝕜)) *
-          Ring.choose (d : 𝕜) j := by ring
-    _ = -(-1 : 𝕜) ^ i * Ring.choose (d : 𝕜) j := by
+          (Ring.choose (R := ℤ) d j : 𝕜) := by ring
+    _ = -(-1 : 𝕜) ^ i * (Ring.choose (R := ℤ) d j : 𝕜) := by
       rw [show ((-1 : 𝕜) ^ j) ^ 2 = 1 by
         rw [← pow_mul, Nat.mul_comm, pow_mul, neg_one_sq, one_pow], hf]
       ring
@@ -60,7 +60,7 @@ theorem generator_ncoeff_field_apply_eq_sum (A : FormalVertexAxioms 𝕜 V) (a b
     (i : ℕ) (d : ℤ) {N : ℕ}
     (hN : ∀ j : ℕ, N ≤ j → ((A.field b)[[(i : ℤ) + j]]) a = 0) :
     generator A (((A.field a)[[(i : ℤ)]]) b) d =
-      ∑ j ∈ Finset.range N, (-(-1 : 𝕜) ^ i * Ring.choose (d : 𝕜) j) •
+      ∑ j ∈ Finset.range N, (-(-1 : ℤ) ^ i * Ring.choose (R := ℤ) d j) •
         generator A (((A.field b)[[(i : ℤ) + j]]) a) (d - j) := by
   let : Module ℚ V := Module.compHom V (algebraMap ℚ 𝕜)
   let : Module ℚ (ModeQuotient A) := Module.compHom _ (algebraMap ℚ 𝕜)
@@ -77,7 +77,9 @@ theorem generator_ncoeff_field_apply_eq_sum (A : FormalVertexAxioms 𝕜 V) (a b
     (algebraMap ℚ 𝕜 (j.factorial : ℚ)⁻¹ • generatorₗ A d
       ((A.translation ^ j) (((A.field b)[[(i : ℤ) + j]]) a))) = _
   rw [generatorₗ_apply]
-  rw [generator_translation_pow, smul_smul, smul_smul]
+  rw [generator_translation_pow_int, ← Int.cast_smul_eq_zsmul 𝕜,
+    ← Int.cast_smul_eq_zsmul 𝕜, smul_smul, smul_smul]
+  simp only [Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_one, Int.cast_natCast]
   congr 1
   exact skew_translation_coefficient i j d
 

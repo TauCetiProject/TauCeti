@@ -29,13 +29,13 @@ variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜]
 
 private def jacobiDefectPair (A : FormalVertexAxioms 𝕜 V) (a b c : V) (m k l : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=
-  (Ring.choose (m : 𝕜) ij.1 * Ring.choose (k : 𝕜) ij.2) •
+  (Ring.choose (R := ℤ) m ij.1 * Ring.choose (R := ℤ) k ij.2) •
     generator A (((A.field a)[[(ij.1 : ℤ)]]) (((A.field b)[[(ij.2 : ℤ)]]) c))
       (m + k + l - ij.1 - ij.2) -
-    ((Ring.choose (m : 𝕜) ij.1 * Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2) •
+    ((Ring.choose (R := ℤ) m ij.1 * Ring.choose (R := ℤ) (m + k - ij.1) ij.2) •
       generator A (((A.field (((A.field a)[[(ij.1 : ℤ)]]) b))[[(ij.2 : ℤ)]]) c)
         (m + k + l - ij.1 - ij.2) +
-      (Ring.choose (m : 𝕜) ij.1 * Ring.choose (k : 𝕜) ij.2) •
+      (Ring.choose (R := ℤ) m ij.1 * Ring.choose (R := ℤ) k ij.2) •
         generator A (((A.field b)[[(ij.2 : ℤ)]]) (((A.field a)[[(ij.1 : ℤ)]]) c))
           (m + k + l - ij.1 - ij.2))
 
@@ -51,10 +51,11 @@ private theorem jacobiDefectPair_depth (A : FormalVertexAxioms 𝕜 V)
   rw [← sub_eq_zero, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib] at h
   convert h using 1
   exact Finset.sum_congr rfl fun ij hij ↦ by
-    simp only [jacobiDefectPair]
+    simp only [jacobiDefectPair, ← Int.cast_smul_eq_zsmul 𝕜, Int.cast_mul,
+      TauCeti.Ring.choose_intCast]
     rw [hd ij hij]
 
-omit [Algebra ℚ 𝕜] in
+omit [BinomialRing 𝕜] [Algebra ℚ 𝕜] in
 private theorem jacobiDefectPair_zero (A : FormalVertexAxioms 𝕜 V)
     (a b c : V) (m k l : ℤ) {N : ℕ}
     (hL : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
@@ -101,16 +102,18 @@ theorem bracket_generator_leibniz (A : FormalVertexAxioms 𝕜 V)
   have hR : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
       ((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c) = 0 :=
     fun i j hij ↦ hS j i (Or.imp (le_trans hS') (le_trans hS') hij.symm)
-  rw [bracket_generator_nested_eq_sum A a b c m k l hL,
-    bracket_generator_iterated_eq_sum A a b c m k l hM,
-    bracket_generator_nested_eq_sum A b a c k m l
-      (fun j i hij ↦ hR i j hij.symm)]
+  rw [bracket_generator_nested_eq_sum A a b c m k l (N := N)
+      (fun i j hij ↦ by simp only [hL i j hij, generator_zero, smul_zero]),
+    bracket_generator_iterated_eq_sum A a b c m k l (N := N)
+      (fun i j hij ↦ by simp only [hM i j hij, generator_zero, smul_zero]),
+    bracket_generator_nested_eq_sum A b a c k m l (N := N)
+      (fun j i hij ↦ by simp only [hR i j hij.symm, generator_zero, smul_zero])]
   have hr : (∑ j ∈ Finset.range N, ∑ i ∈ Finset.range N,
-      (Ring.choose (k : 𝕜) j * Ring.choose (m : 𝕜) i) •
+      (Ring.choose (R := ℤ) k j * Ring.choose (R := ℤ) m i) •
         generator A (((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c))
           (k + m + l - j - i)) =
       ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-        (Ring.choose (m : 𝕜) i * Ring.choose (k : 𝕜) j) •
+        (Ring.choose (R := ℤ) m i * Ring.choose (R := ℤ) k j) •
           generator A (((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c))
             (m + k + l - i - j) := by
     rw [Finset.sum_comm]

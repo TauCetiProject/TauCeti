@@ -27,12 +27,12 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private def skewPair (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=
-  (Ring.choose (m : 𝕜) ij.1 * (-(-1 : 𝕜) ^ ij.1 *
-    Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2)) •
+  (Ring.choose (R := ℤ) m ij.1 * (-(-1 : ℤ) ^ ij.1 *
+    Ring.choose (R := ℤ) (m + k - ij.1) ij.2)) •
       generator A (((A.field b)[[((ij.1 + ij.2 : ℕ) : ℤ)]]) a)
         (m + k - ij.1 - ij.2)
 
@@ -41,8 +41,8 @@ private theorem skewPair_depth (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
     (l : ℕ) :
     (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l,
       skewPair A a b m k ij) =
-      (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l, Ring.choose (m : 𝕜) ij.1 *
-        (-(-1 : 𝕜) ^ ij.1 * Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2)) •
+      (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l, Ring.choose (R := ℤ) m ij.1 *
+        (-(-1 : ℤ) ^ ij.1 * Ring.choose (R := ℤ) (m + k - ij.1) ij.2)) •
           generator A (((A.field b)[[(l : ℤ)]]) a) (m + k - l) := by
   classical
   rw [Finset.sum_smul]
@@ -60,8 +60,8 @@ private theorem skewPair_regroup (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k 
     (N : ℕ) (hN : ∀ j : ℕ, N ≤ j → ((A.field b)[[(j : ℤ)]]) a = 0) :
     (∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, skewPair A a b m k (i, j)) =
       ∑ l ∈ Finset.range (2 * N),
-        (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l, Ring.choose (m : 𝕜) ij.1 *
-          (-(-1 : 𝕜) ^ ij.1 * Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2)) •
+        (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l, Ring.choose (R := ℤ) m ij.1 *
+          (-(-1 : ℤ) ^ ij.1 * Ring.choose (R := ℤ) (m + k - ij.1) ij.2)) •
             generator A (((A.field b)[[(l : ℤ)]]) a) (m + k - l) := by
   classical
   rw [← TauCeti.sum_range_add_antidiagonal_of_support N N (skewPair A a b m k)
@@ -71,7 +71,7 @@ private theorem skewPair_regroup (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k 
     Finset.sum_congr rfl fun l _ ↦ skewPair_depth A a b m k l
 
 /-- The Borcherds bracket on two mode generators is skew-symmetric. -/
-theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ) :
+private theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : ℤ) :
     bracket A (generator A a m) (generator A b k) =
       -bracket A (generator A b k) (generator A a m) := by
   classical
@@ -90,17 +90,28 @@ theorem bracket_generator_skew (A : FormalVertexAxioms 𝕜 V) (a b : V) (m k : 
     bracket_generator_eq_sum A b a k m (N := 2 * N) (fun i hi ↦ hb i (by omega)),
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  -- Normalize the integer casts in the ambient commutative rational algebra.
+  -- The canonical integer convolution computes the scalar on each total depth.
   have hc : (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal l,
-      (-1 : 𝕜) ^ ij.1 * Ring.choose (m : 𝕜) ij.1 *
-        Ring.choose ((m + k - ij.1 : ℤ) : 𝕜) ij.2) = Ring.choose (k : 𝕜) l := by
-    simpa only [Int.cast_add, Int.cast_sub, Int.cast_natCast] using
-      TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose (m : 𝕜) (k : 𝕜) l
+      (-1 : ℤ) ^ ij.1 * Ring.choose (R := ℤ) m ij.1 *
+        Ring.choose (R := ℤ) (m + k - ij.1) ij.2) = Ring.choose (R := ℤ) k l := by
+    exact TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose (R := ℤ) m k l
   -- Reorder the swapped bracket loop index to match the original generator exactly.
   -- Once the indices agree, the remaining comparison uses only the scalar convolution.
   rw [show k + m - (l : ℤ) = m + k - l by omega, ← neg_smul]
   congr 1
   rw [← hc, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun ij _ ↦ by ring
+
+/-- The quotient bracket is skew-symmetric on all classes. -/
+theorem bracket_skew (A : FormalVertexAxioms 𝕜 V) (q r : ModeQuotient A) :
+    bracket A q r = -bracket A r q := by
+  have h : bracket A = -(bracket A).flip := by
+    apply ext A
+    intro a m
+    apply ext A
+    intro b k
+    simpa only [LinearMap.neg_apply, LinearMap.flip_apply] using
+      bracket_generator_skew A a b m k
+  exact LinearMap.congr_fun₂ h q r
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

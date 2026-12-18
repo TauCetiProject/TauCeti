@@ -27,11 +27,11 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V M : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V M : Type*} [CommRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
   [AddCommGroup M] [Module 𝕜 M]
 
 /-- The literal module mode action preserves the descended bracket on mode generators. -/
-theorem action_bracket_generator (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M)
+private theorem action_bracket_generator (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M)
     (a b : V) (m k : ℤ) :
     action A B (bracket A (generator A a m) (generator A b k)) =
       ⁅action A B (generator A a m), action A B (generator A b k)⁆ := by
@@ -39,14 +39,11 @@ theorem action_bracket_generator (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModu
   have hK (i : ℕ) (hi : N ≤ i) : ((A.field a)[[(i : ℤ)]]) b = 0 :=
     hN i (by exact_mod_cast hi)
   rw [bracket_generator_eq_sum A a b m k hK, map_sum]
-  simp only [map_smul, action_generator]
+  simp only [map_zsmul, action_generator]
   rw [B.lie_ncoeff_field_eq_sum a b m k hK]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Int.cast_smul_eq_zsmul 𝕜]
-  congr 1
-  exact TauCeti.Ring.choose_intCast m i
 
 /-- Every actual weak-module mode action preserves the quotient bracket on all classes. -/
+@[simp]
 theorem action_bracket (A : FormalVertexAxioms 𝕜 V) (B : A.WeakModule M)
     (q r : ModeQuotient A) : action A B (bracket A q r) = ⁅action A B q, action A B r⁆ := by
   have h : (bracket A).compr₂ (action A B) =
