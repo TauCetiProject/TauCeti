@@ -40,6 +40,8 @@ namespace TauCeti.Associative.G2
 
 open Finset
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 variable {A : Type*} [Semiring A] [Algebra ℚ A] {x y z w v s : A}
 
 /-- The positive type-G₂ ordered monomial `y⁽ᵃ⁾ z⁽ᵇ⁾ w⁽ᶜ⁾ v⁽ᵈ⁾ s⁽ᵉ⁾ x⁽ᶠ⁾`. -/
@@ -56,7 +58,7 @@ theorem orderedMonomial_def (x y z w v s : A) (a b c d e f : ℕ) :
 -- Only the w/z crossing is noncommutative in the product of these two tails.
 private theorem collect_tails (hwz : w * z = z * w + 3 • s)
     (hzv : Commute z v) (hzs : Commute z s) (hwv : Commute w v)
-    (hws : Commute w s) (hvs : Commute v s) (b c d e B C D E f : ℕ) :
+    (hws : Commute w s) (b c d e B C D E f : ℕ) :
     (dividedPower b z * dividedPower c w * dividedPower d v * dividedPower e s) *
         (dividedPower B z * dividedPower C w * dividedPower D v * dividedPower E s *
           dividedPower f x) =
@@ -67,6 +69,9 @@ private theorem collect_tails (hwz : w * z = z * w + 3 • s)
         (dividedPower (b + (B - t)) z * dividedPower (c - t + C) w *
           dividedPower (d + D) v * dividedPower (t + e + E) s * dividedPower f x) := by
   classical
+  -- The rational action gives additive cancellation of the common product.
+  let : Ring A := Algebra.semiringToRing ℚ
+  have hvs := (hwv.of_commutator_eq_smul hzv hwz (.nat_of_hasUniqueDiv three_ne_zero)).symm
   have hmove := dividedPower_mul_dividedPower_of_commutator_eq_nsmul hwz hws hzs c B
   simp only [mul_assoc]
   rw [(commute_dividedPower_dividedPower hzs.symm e B).left_comm,
@@ -96,7 +101,6 @@ private theorem collect_tails (hwz : w * z = z * w + 3 • s)
 private theorem insert_tail (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
     (hxv : Commute x v) (hxs : Commute x s) (hzs : Commute z s)
-    (hwv : Commute w v) (hws : Commute w s) (hvs : Commute v s)
     (n b c d e f : ℕ) :
     dividedPower n x * (dividedPower b z * dividedPower c w * dividedPower d v *
         dividedPower e s * dividedPower f x) =
@@ -112,6 +116,10 @@ private theorem insert_tail (hxz : x * z = z * x + 2 • w)
             dividedPower (q.2.2 + e) s *
             dividedPower (n - q.1 - 2 * q.2.1 - q.2.2 - r + f) x) := by
   classical
+  -- The rational action supplies subtraction for the Jacobi identity.
+  let : Ring A := Algebra.semiringToRing ℚ
+  obtain ⟨_, hwv, hws, hvs⟩ := commute_of_g2_short_pair hxz hxw hwz hxv hxs hzs
+    (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
   rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
     dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs]
   simp only [sum_mul, smul_mul_assoc]
@@ -143,14 +151,12 @@ private theorem insert_tail (hxz : x * z = z * x + 2 • w)
 The indices `p`, `q`, `r`, and `t` record, respectively, the crossings of `x` with `y`,
 of the residual `x` with `z`, of the residual `x` with `w`, and of the released `w`
 with the remaining `z`. The local letters `N, B, K, C, D, E, F` are residual exponents.
-Every coefficient is a natural number. The relations imposed are only those used in
-these crossings and in collecting the commuting factors. -/
+Every coefficient is a natural number. The only explicit commutations are those of
+`x` with `v` and of `y` with `z`. -/
 theorem dividedPower_mul_orderedMonomial
     (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
     (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hyz : Commute y z)
-    (hzv : Commute z v) (hzs : Commute z s) (hwv : Commute w v)
-    (hws : Commute w s) (hvs : Commute v s) (n a b c d e f : ℕ) :
+    (hxv : Commute x v) (hyz : Commute y z) (n a b c d e f : ℕ) :
     dividedPower n x * orderedMonomial x y z w v s a b c d e f =
       ∑ p ∈ chainG2Index n a,
         let N := n - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2
@@ -173,6 +179,11 @@ theorem dividedPower_mul_orderedMonomial
               orderedMonomial x y z w v s (a - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2)
                 (p.1 + (B - t)) (p.2.1 - t + C) (p.2.2.1 + D) (t + p.2.2.2 + E) F := by
   classical
+  -- The rational action supplies subtraction for the Jacobi identity.
+  let : Ring A := Algebra.semiringToRing ℚ
+  obtain ⟨hxs, _, _, hzv, hzs, hwv, hws, hvs⟩ :=
+    commute_of_g2_root_string hxy hxz hxw hwz hxv hyz
+      (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
   simp only [orderedMonomial_def]
   rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
     dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
@@ -181,7 +192,7 @@ theorem dividedPower_mul_orderedMonomial
   refine sum_congr rfl fun p _ => ?_
   -- Keep the first released tail on the left while inserting the residual x into the second.
   simp only [mul_assoc]
-  have htail := insert_tail hxz hxw hwz hxv hxs hzs hwv hws hvs
+  have htail := insert_tail hxz hxw hwz hxv hxs hzs
     (n - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2) b c d e f
   simp only [mul_assoc] at htail
   rw [htail]
@@ -189,7 +200,7 @@ theorem dividedPower_mul_orderedMonomial
   refine sum_congr rfl fun q _ => ?_
   refine sum_congr rfl fun r _ => ?_
   -- The remaining noncommuting w/z crossing accounts for the fourth summation.
-  have hcollect := collect_tails (x := x) hwz hzv hzs hwv hws hvs
+  have hcollect := collect_tails (x := x) hwz hzv hzs hwv hws
     p.1 p.2.1 p.2.2.1 p.2.2.2 (b - q.1 - q.2.1 - 2 * q.2.2)
     (q.1 + (c - r)) (q.2.1 + r + d) (q.2.2 + e)
     (n - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2 - q.1 - 2 * q.2.1 - q.2.2 - r + f)

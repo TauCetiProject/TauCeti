@@ -58,6 +58,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   arguments is nilpotent as soon as one of them is.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq_nsmul`: the same conclusion when the
   commutator is a nonzero natural multiple of the element.
+* `TauCeti.Associative.iterate_commutator_pow_mul`: the factorial term and next vanishing
+  iterate of a repeated right commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
   when the second commutator is central and nilpotent.
 * `Commute.of_commutator_eq_smul`: commutation after cancelling a regular scalar.
@@ -82,6 +84,12 @@ public section
 theorem TauCeti.lie_eq_iff_mul_eq_mul_add {A : Type*} [NonUnitalNonAssocRing A] {p q r : A} :
     ⁅p, q⁆ = r ↔ p * q = q * p + r := by
   rw [Ring.lie_def, sub_eq_iff_eq_add']
+
+/-- The Jacobi identity for associative commutators, without requiring a unit. -/
+theorem TauCeti.lie_lie_eq_sub {A : Type*} [NonUnitalRing A] (p q t : A) :
+    ⁅⁅p, q⁆, t⁆ = ⁅p, ⁅q, t⁆⁆ - ⁅q, ⁅p, t⁆⁆ := by
+  simp only [Ring.lie_def, mul_sub, sub_mul, mul_assoc]
+  abel
 
 namespace Commute
 
@@ -117,11 +125,8 @@ even after cancelling a regular scalar. -/
 theorem of_commutator_eq_smul_of_commute_lie {p q r t : A}
     (hp : Commute p ⁅q, t⁆) (hq : Commute q ⁅p, t⁆)
     (hpq : p * q = q * p + c • r) (hc : IsSMulRegular A c) : Commute r t := by
-  have jacobi : ⁅⁅p, q⁆, t⁆ = ⁅p, ⁅q, t⁆⁆ - ⁅q, ⁅p, t⁆⁆ := by
-    simp only [Ring.lie_def, mul_sub, sub_mul, mul_assoc]
-    abel
   have h : Commute (c • r) t := by
-    rw [commute_iff_lie_eq, ← TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hpq, jacobi]
+    rw [commute_iff_lie_eq, ← TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hpq, TauCeti.lie_lie_eq_sub]
     simp only [commute_iff_lie_eq.mp hp, commute_iff_lie_eq.mp hq, sub_zero]
   exact h.of_smul_left hc
 
@@ -311,18 +316,18 @@ end CentralCommutator
 
 section IteratedCommutator
 
-variable {A : Type*} [Ring A] [IsAddTorsionFree A] {x y z s b : A}
+variable {A : Type*} [Ring A] {x y z s b : A}
 
-/-- Suppose `[x,y] = z` and `[z,y] = s`, with `s` commuting with `x` and `y`.
-On a factor `b` commuting with `y` and annihilated by `s`, every power of `x` annihilating
-`b` gives the same power of `z` annihilating `b`. -/
-theorem pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
+/-- Let `D(a) = [a,y]` with `D(x) = z` and `D(z) = s`, where `s` commutes with `x` and `y`.
+If `b` commutes with `y` and is annihilated by `s`, the `n`-th iterate of `D` on `x ^ n * b`
+is `n! • (z ^ n * b)` and the next iterate vanishes. -/
+theorem iterate_commutator_pow_mul
     (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
     (hxs : Commute x s) (hys : Commute y s) (hyb : Commute y b)
-    (hs : s * b = 0) {k : ℕ} (hk : x ^ k * b = 0) :
-    z ^ k * b = 0 := by
-  -- Iterating the right commutator differentiates the product x ^ k * b.
-  let D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
+    (hs : s * b = 0) (n : ℕ) :
+    let D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
+    D^[n] (x ^ n * b) = n.factorial • (z ^ n * b) ∧ D^[n + 1] (x ^ n * b) = 0 := by
+  intro D
   have prod (a c : A) : D (a * c) = a * D c + D a * c := by
     simp only [D, AddMonoidHom.sub_apply, AddMonoidHom.mulRight_apply,
       AddMonoidHom.coe_mulLeft, mul_sub, sub_mul, mul_assoc]
@@ -347,24 +352,34 @@ theorem pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
       simp only [map_add, map_nsmul, prod, dx, dz, kill ha, add_zero]
       rw [← Function.iterate_succ_apply' D m, succ_nsmul _ (m + 1)]
       abel
-  have top (n : ℕ) : D^[n] (x ^ n * b) = n.factorial • (z ^ n * b) ∧
-      D^[n + 1] (x ^ n * b) = 0 := by
-    induction n with
-    | zero => simp [db]
-    | succ n ih =>
-      have h : s * (x ^ n * b) = 0 := by rw [(hxs.symm.pow_right _).left_comm, hs, mul_zero]
-      rw [pow_succ', mul_assoc, step h n, step h (n + 1), Function.iterate_succ_apply' D (n + 1)]
-      simp only [ih.1, ih.2, map_zero, mul_zero, zero_add, smul_zero, Nat.factorial_succ,
-        mul_smul, mul_smul_comm, pow_succ', mul_assoc, and_self]
-  apply (nsmul_eq_zero_iff_right (Nat.factorial_ne_zero k)).mp
-  simpa only [hk, iterate_map_zero] using (top k).1.symm
+  induction n with
+  | zero => simp [db]
+  | succ n ih =>
+    have h : s * (x ^ n * b) = 0 := by rw [(hxs.symm.pow_right _).left_comm, hs, mul_zero]
+    rw [pow_succ', mul_assoc, step h n, step h (n + 1), Function.iterate_succ_apply' D (n + 1)]
+    simp only [ih.1, ih.2, map_zero, mul_zero, zero_add, smul_zero, Nat.factorial_succ,
+      mul_smul, mul_smul_comm, pow_succ', mul_assoc, and_self]
+
+/-- Suppose `[x,y] = z` and `[z,y] = s`, with `s` commuting with `x` and `y`.
+If `b` commutes with `y` and is annihilated by `s`, then `x ^ k * b = 0` implies `z ^ k * b = 0`
+whenever multiplication by `k!` is injective. -/
+theorem pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
+    (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
+    (hxs : Commute x s) (hys : Commute y s) (hyb : Commute y b)
+    (hs : s * b = 0) {k : ℕ} (hk : x ^ k * b = 0)
+    (hreg : IsSMulRegular A k.factorial) :
+    z ^ k * b = 0 := by
+  have h := (iterate_commutator_pow_mul hxy hzy hxs hys hyb hs k).1
+  apply hreg
+  simpa only [hk, iterate_map_zero, smul_zero] using h.symm
 
 /-- If `[x,y] = z` and `[z,y] = s` with `s` commuting with `x` and `y`, nilpotency bounds
-`k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z`. -/
+`k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z` if `k!` acts injectively. -/
 theorem pow_eq_zero_of_commutator_eq_of_commutator_eq
     (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
     (hxs : Commute x s) (hys : Commute y s)
-    {k i : ℕ} (hk : x ^ k = 0) (hi : s ^ i = 0) : z ^ (i * (k + 1)) = 0 := by
+    {k i : ℕ} (hk : x ^ k = 0) (hi : s ^ i = 0)
+    (hreg : IsSMulRegular A k.factorial) : z ^ (i * (k + 1)) = 0 := by
   have hzs := hxs.of_commutator_eq hys hxy
   have aux (j : ℕ) {b : A} (hyb : Commute y b) (hs : s ^ j * b = 0) :
       z ^ (j * (k + 1)) * b = 0 := by
@@ -395,7 +410,7 @@ theorem pow_eq_zero_of_commutator_eq_of_commutator_eq
         omega
       rw [hexp, pow_add, mul_assoc]
       exact pow_mul_eq_zero_of_commutator_eq_of_commutator_eq hxy hzy hxs hys hy h
-        (by rw [hk, zero_mul])
+        (by rw [hk, zero_mul]) hreg
   simpa using aux i (Commute.one_right _) (by rw [hi, zero_mul])
 
 end IteratedCommutator

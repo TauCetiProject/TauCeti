@@ -217,6 +217,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
     have hs : (2 • (3 • s)) ^ ks = 0 := by rw [smul_pow, smul_pow, hks, smul_zero, smul_zero]
     have hz := Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq hxy h
       ((hxs.smul_right 3).smul_right 2) ((hys.smul_right 3).smul_right 2) hkx hs
+      (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
     rw [smul_pow] at hz
     exact (nsmul_eq_zero_iff_right (pow_ne_zero _ (by decide))).mp hz
   let N := kx + ky + kz + 2 * kw + 2 * ks
