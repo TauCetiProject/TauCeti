@@ -7,7 +7,8 @@ module
 
 public import Mathlib.GroupTheory.OreLocalization.OreSet
 public import Mathlib.Algebra.Group.Submonoid.MulOpposite
-public import TauCeti.Algebra.Group.Units.Opposite
+public import Mathlib.Algebra.Regular.Basic
+public import Mathlib.Algebra.Regular.Opposite
 public import Mathlib.Algebra.Group.Units.Basic
 
 /-!
@@ -22,33 +23,58 @@ public section
 
 open MulOpposite
 
-/-- Evaluate an opposite homomorphism on a denominator of the opposite submonoid. -/
-theorem MonoidHom.unop_op_apply_submonoid {A M : Type*} [Monoid A] [Monoid M]
-    (f : A →* M) {S : Submonoid A} (s : S.op) :
-    (f.op s).unop = f (S.equivOp.symm s) := by
-  simp only [MonoidHom.op_apply_apply, Function.comp_apply, unop_op,
-    Submonoid.equivOp_symm_apply_coe]
-
 namespace OreLocalization
 
 variable {A M : Type*} [Monoid A] [Monoid M] {S : Submonoid A}
-  (f : A →* M) (hf : Function.Injective f) (hunit : ∀ s : S, IsUnit (f s))
+
+section Intrinsic
+
+variable (hreg : ∀ s : S, IsRightRegular (s : A))
+  (hmem : ∀ (s : S) (a : A), ∃ b : A, b * s = s * a)
+
+/-- Right cancellation and stability of each principal right ideal under division on the
+right by its generator give left Ore witnesses with unchanged denominators. -/
+@[instance_reducible]
+noncomputable def oreSetOfRightRegular (hreg : ∀ s : S, IsRightRegular (s : A))
+    (hmem : ∀ (s : S) (a : A), ∃ b : A, b * s = s * a) : OreSet S where
+  ore_right_cancel _ _ s h := ⟨1, congrArg ((1 : S).val * ·) (hreg s h)⟩
+  oreNum a s := (hmem s a).choose
+  oreDenom _ s := s
+  ore_eq a s := (hmem s a).choose_spec.symm
+
+@[simp]
+theorem oreSetOfRightRegular_oreDenom (a : A) (s : S) :
+    @oreDenom A _ S (oreSetOfRightRegular hreg hmem) a s = s := (rfl)
+
+@[simp]
+theorem oreSetOfRightRegular_oreNum_mul (a : A) (s : S) :
+    @oreNum A _ S (oreSetOfRightRegular hreg hmem) a s * s = s * a :=
+  (hmem s a).choose_spec
+
+end Intrinsic
+
+/-- Left cancellation and the reflected divisibility condition give right Ore witnesses. -/
+@[instance_reducible]
+noncomputable def oreSetOpOfLeftRegular (hreg : ∀ s : S, IsLeftRegular (s : A))
+    (hmem : ∀ (s : S) (a : A), ∃ b : A, s * b = a * s) : OreSet S.op :=
+  oreSetOfRightRegular (fun s ↦ (hreg (S.equivOp.symm s)).op) fun s a ↦ by
+    obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
+    exact ⟨op b, unop_injective hb⟩
+
+variable (f : A →* M) (hf : Function.Injective f) (hunit : ∀ s : S, IsUnit (f s))
 
 /-- If each denominator is an ambient unit and its left conjugation preserves the image of
 an injective monoid homomorphism, the denominator submonoid is a left Ore set. Supply this
 definition locally as an instance to avoid diamonds. -/
 @[instance_reducible]
 noncomputable def oreSetOfMulMulInvMem
-    (hmem : ∀ (s : S) (a : A), ∃ b : A, f b = f s * f a * ↑(hunit s).unit⁻¹) : OreSet S where
-  ore_right_cancel r₁ r₂ s h := by
-    refine ⟨1, ?_⟩
-    simp only [OneMemClass.coe_one, one_mul]
-    exact hf ((hunit s).mul_left_injective (by simpa only [map_mul] using congrArg f h))
-  oreNum a s := (hmem s a).choose
-  oreDenom _ s := s
-  ore_eq a s := hf (by
-    have hinv : (↑(hunit s).unit⁻¹ : M) * f s = 1 := by simp
-    rw [map_mul, map_mul, (hmem s a).choose_spec, mul_assoc (f s * f a), hinv, mul_one])
+    (hmem : ∀ (s : S) (a : A), ∃ b : A, f b = f s * f a * ↑(hunit s).unit⁻¹) : OreSet S :=
+  oreSetOfRightRegular (fun s _ _ h ↦ hf ((hunit s).isRegular.right
+    (by simpa only [map_mul] using congrArg f h))) fun s a ↦ by
+      obtain ⟨b, hb⟩ := hmem s a
+      refine ⟨b, hf ?_⟩
+      have hinv : (↑(hunit s).unit⁻¹ : M) * f s = 1 := by simp
+      rw [map_mul, map_mul, hb, mul_assoc (f s * f a), hinv, mul_one]
 
 /-- The left Ore witness uses the original denominator. -/
 @[simp]
@@ -64,7 +90,12 @@ theorem oreSetOfMulMulInvMem_map_oreNum
     (a : A) (s : S) :
     f (@oreNum A _ S (oreSetOfMulMulInvMem f hf hunit hmem) a s) =
       f s * f a * ↑(hunit s).unit⁻¹ :=
-  (hmem s a).choose_spec
+  by
+    letI := oreSetOfMulMulInvMem f hf hunit hmem
+    have h := congrArg f (ore_eq a s).symm
+    rw [oreSetOfMulMulInvMem_oreDenom, map_mul, map_mul] at h
+    rw [← h, mul_assoc]
+    simp
 
 /-- If each denominator is an ambient unit and conjugation by its inverse preserves the
 image of an injective monoid homomorphism, the opposite denominator submonoid is a left
@@ -73,14 +104,12 @@ Ore set. This gives a right Ore set in the original monoid. -/
 noncomputable def oreSetOpOfInvMulMulMem
     (hmem : ∀ (s : S) (a : A), ∃ b : A, f b = ↑(hunit s).unit⁻¹ * f a * f s) :
     OreSet S.op :=
-  oreSetOfMulMulInvMem f.op (fun _ _ h ↦ unop_injective (hf (congrArg unop h)))
-    (fun s ↦ (hunit (S.equivOp.symm s)).op) (fun s a ↦ by
-      obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
-      refine ⟨op b, unop_injective ?_⟩
-      -- The two sides use coercion from `S.op` and transport by `equivOp.symm`.
-      erw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
-        MonoidHom.unop_op_apply_submonoid]
-      exact hb.trans (mul_assoc _ _ _))
+  oreSetOpOfLeftRegular (fun s _ _ h ↦ hf ((hunit s).isRegular.left
+    (by simpa only [map_mul] using congrArg f h))) fun s a ↦ by
+      obtain ⟨b, hb⟩ := hmem s a
+      refine ⟨b, hf ?_⟩
+      have hinv : f s * (↑(hunit s).unit⁻¹ : M) = 1 := by simp
+      rw [map_mul, map_mul, hb, ← mul_assoc, ← mul_assoc, hinv, one_mul]
 
 /-- The right Ore witness uses the original denominator. -/
 @[simp]
@@ -97,14 +126,12 @@ theorem oreSetOpOfInvMulMulMem_map_unop_oreNum
     (a : Aᵐᵒᵖ) (s : S.op) :
     f (@oreNum Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s).unop =
       ↑(hunit (S.equivOp.symm s)).unit⁻¹ * f a.unop * f (S.equivOp.symm s) := by
-  have h : f.op (@oreNum Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s) =
-      f.op s * f.op a * ↑(hunit (S.equivOp.symm s)).op.unit⁻¹ := by
-    -- Unfold the constructor to pass its transported conjugation witness to the left Ore rule.
-    unfold oreSetOpOfInvMulMulMem
-    apply oreSetOfMulMulInvMem_map_oreNum
-  have h' := congrArg unop h
-  erw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
-    MonoidHom.unop_op_apply_submonoid, ← mul_assoc] at h'
-  exact h'
+  letI := oreSetOpOfInvMulMulMem f hf hunit hmem
+  have h := congrArg unop (ore_eq a s).symm
+  rw [oreSetOpOfInvMulMulMem_oreDenom, unop_mul, unop_mul] at h
+  have heq := congrArg f h
+  simp only [map_mul, Submonoid.equivOp_symm_apply_coe] at heq ⊢
+  rw [mul_assoc, ← heq, ← mul_assoc]
+  simp
 
 end OreLocalization
