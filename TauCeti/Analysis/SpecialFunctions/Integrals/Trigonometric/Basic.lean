@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -85,5 +86,25 @@ theorem integral_cos_div_one_add_sin :
     (ContinuousOn.intervalIntegrable (continuous_cos.continuousOn.div
       (continuous_const.add continuous_sin).continuousOn fun θ hθ ↦ (hpos θ hθ).ne'))]
   norm_num
+
+/-- The substitutions `r = sin θ` and `r = e^{-t}`:
+`∫_{(0, π/2]} cos θ k(sin θ) dθ = ∫_{(0, ∞)} e^{-t} k(e^{-t}) dt`, both being `∫_{(0, 1)} k`. -/
+theorem integral_cos_smul_comp_sin_eq_integral_exp_neg_smul (k : ℝ → E) :
+    ∫ θ in Ioc 0 (π / 2), cos θ • k (sin θ) = ∫ t in Ioi 0, exp (-t) • k (exp (-t)) := by
+  have h1 := integral_Icc_deriv_smul_of_deriv_nonneg (a := 0) (b := π / 2)
+    (f := sin) (f' := cos) (g := k)
+    continuous_sin.continuousOn (fun θ _ ↦ hasDerivAt_sin θ)
+    (fun θ hθ ↦ cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2.le⟩)
+    (by positivity)
+  rw [sin_zero, sin_pi_div_two, integral_Icc_eq_integral_Ioo, integral_Icc_eq_integral_Ioo] at h1
+  have h2 : ∫ t in Ioi 0, exp (-t) • k (exp (-t)) = ∫ r in Ioo 0 1, k r := by
+    have himg : (fun t ↦ exp (-t)) '' Ioi 0 = Ioo 0 1 := by
+      simp only [Real.image_exp_neg_Ioi, neg_zero, exp_zero]
+    rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
+      (fun t _ ↦ ((hasDerivAt_neg t).exp).hasDerivWithinAt)
+      (fun s _ t _ h ↦ neg_injective (exp_injective h))]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    simp [abs_of_pos (exp_pos _)]
+  rw [integral_Ioc_eq_integral_Ioo, h1, h2]
 
 end TauCeti

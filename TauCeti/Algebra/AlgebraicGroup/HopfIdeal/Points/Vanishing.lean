@@ -32,6 +32,9 @@ commutator. The trivial point subgroup generates the trivial closed subgroup.
 * `TauCeti.HopfIdeal.vanishingIdeal`: the Hopf ideal of functions vanishing on a point subgroup.
 * `TauCeti.HopfIdeal.le_vanishingIdeal_iff`: its quotient is the smallest closed subgroup
   containing the point subgroup.
+* `TauCeti.HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal` and
+  `TauCeti.HopfIdeal.vanishingIdeal_antitone`: the closure contains the original points, and
+  enlarging the subgroup decreases its ideal.
 * `TauCeti.HopfIdeal.commutator_quotientPointsSubgroup_vanishingIdeal_le`: commutators of
   closures lie in the closure of the commutator.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_vanishingIdeal_bot`: the closure of the trivial
@@ -167,6 +170,17 @@ theorem le_vanishingIdeal_iff (S : Subgroup (WithConv (H →ₐ[k] k))) (I : Hop
     intro g
     exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff
       (_root_.CommHopfAlgCat.of k H) I (CommAlgCat.of k k) g.val).mp (h g.property) x hx
+
+/-- A subgroup of rational points is contained in the rational points of its closure. -/
+theorem le_quotientPointsSubgroup_vanishingIdeal (S : Subgroup (WithConv (H →ₐ[k] k))) :
+    S ≤ CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H)
+      (vanishingIdeal S) (CommAlgCat.of k k) :=
+  (le_vanishingIdeal_iff S _).mp le_rfl
+
+/-- Enlarging a subgroup of rational points decreases its vanishing ideal. -/
+theorem vanishingIdeal_antitone : Antitone (vanishingIdeal (k := k) (H := H)) :=
+  fun T S h ↦ (le_vanishingIdeal_iff T _).mpr
+    (h.trans (le_quotientPointsSubgroup_vanishingIdeal S))
 
 /-- Evaluating the coordinate commutator at the points `g` and `h` is the same as first
 contracting its left leg against `g` and then evaluating at `h`. -/

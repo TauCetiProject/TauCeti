@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import TauCeti.AlgebraicTopology.SimplicialObject.II
+import Mathlib.Data.Fintype.Fin
 import TauCeti.Order.Hom.Adjoint
 
 /-!
@@ -34,8 +35,8 @@ the greatest `j` with `β j ≤ i` satisfies the same condition, so it is the in
 
 * `TauCeti.SimplexCategory.cutOrderHom`, `TauCeti.SimplexCategory.uncutOrderHom`: the cut map
   of a monotone map of finite ordinals and its inverse, with the Galois conditions
-  characterizing them, their functoriality, and `cutOrderHom_uncutOrderHom`,
-  `uncutOrderHom_cutOrderHom`.
+  characterizing them, the counting formula `val_cutOrderHom`, their functoriality, and
+  `cutOrderHom_uncutOrderHom`, `uncutOrderHom_cutOrderHom`.
 * `TauCeti.SimplexCategory.II.toEndpointPreserving`: the functor `SimplexCategory.II`, with
   opposites arranged as `Δᵒᵖ ⥤ Δ`, factored through `Δ_∂`.
 * `TauCeti.AugmentedSimplexCategory.cut : Δ₊ᵒᵖ ⥤ Δ_∂`, which extends `II.toEndpointPreserving`
@@ -95,6 +96,18 @@ lemma eq_cutOrderHom_apply_iff (α : Fin n →o Fin m) (j : Fin (m + 1)) (x : Fi
       exact hxy i hc
   exact le_antisymm (key fun i hi ↦ (castSucc_lt_cutOrderHom_iff α i j).2 ((h i).1 hi))
     (key fun i hi ↦ (h i).2 ((castSucc_lt_cutOrderHom_iff α i j).1 hi))
+
+open Finset in
+/-- The cut map counts: as a natural number, `cutOrderHom α j` is the number of `i` with
+`α i < j`. -/
+theorem val_cutOrderHom (α : Fin n →o Fin m) (j : Fin (m + 1)) :
+    (cutOrderHom α j : ℕ) = #{i : Fin n | (α i).castSucc < j} := by
+  have h : (univ.filter fun i : Fin n ↦ (α i).castSucc < j) =
+      univ.filter fun i : Fin n ↦ (i : ℕ) < cutOrderHom α j := by
+    ext i
+    rw [mem_filter, mem_filter, ← castSucc_lt_cutOrderHom_iff α i j]
+    simp [Fin.lt_def]
+  rw [h, Fin.card_filter_val_lt, min_eq_right (Nat.lt_succ_iff.mp (cutOrderHom α j).isLt)]
 
 @[simp]
 lemma cutOrderHom_zero (α : Fin n →o Fin m) : cutOrderHom α 0 = 0 :=

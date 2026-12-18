@@ -293,6 +293,18 @@ theorem adelicHeisenbergDatum_adelicMulVec (t : E) (ht : t ∈ skewAdjoint E) {s
       adelicHeisenbergDatum m t ht σ u v := by
   rw [adelicHeisenbergDatum_adelicMulVec_apply, h₁, h₂, one_mulVec, adelicHeisenbergDatum_apply]
 
+/-- The datum `β_1` of the standard signs on `𝔸^n` is invariant under `(u, v) ↦ ((t⁻¹)* u, t v)`
+for `t ∈ GL_n(𝔸)`. -/
+theorem adelicHeisenbergDatum_adelicMulVec_conjTranspose_inv (c : E) (hc : c ∈ skewAdjoint E)
+    (t : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]) (u v : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    adelicHeisenbergDatum n c hc 1 (((↑t.1⁻¹ : Matrix n n (InfiniteAdeleRing E))ᴴ,
+        (↑t.2⁻¹ : Matrix n n 𝔸ᶠ[E])ᴴ).adelicMulVec u)
+      (Prod.adelicMulVec ((↑t.1 : Matrix n n (InfiniteAdeleRing E)), (↑t.2 : Matrix n n 𝔸ᶠ[E])) v) =
+      adelicHeisenbergDatum n c hc 1 u v := by
+  refine adelicHeisenbergDatum_adelicMulVec c hc ?_ ?_ u v
+  · simp [← conjTranspose_mul]
+  · simp [← conjTranspose_mul]
+
 end MulVec
 
 end TauCeti

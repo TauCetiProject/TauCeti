@@ -310,7 +310,7 @@ theorem campanatoSeminormPow_abs_rpow_Ioo_ne_top {α : ℝ≥0} (hα : α ≤ 1)
     simpa only [Real.norm_eq_abs] using h
   have h := campanatoSeminormPow_le_of_holderOnWith (μ := volume) zero_le_two
     measurableSet_Ioo.nullMeasurableSet hhol
-    (continuous_abs.rpow_const fun _ ↦ Or.inr α.property).aestronglyMeasurable
+    (continuous_abs.rpow_const fun _ ↦ Or.inr α.val_nonneg).aestronglyMeasurable
   rw [Module.finrank_self, Nat.cast_one] at h
   exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     measure_closedBall_lt_top.ne) h
@@ -324,7 +324,7 @@ theorem campanatoSeminormPow_abs_rpow_Ioo_eq_top {α : ℝ≥0} (hα : 0 < α) :
       ⊤ := by
   by_contra hfin
   have hcont : Continuous fun x : ℝ ↦ |x| ^ (α : ℝ) :=
-    continuous_abs.rpow_const fun _ ↦ Or.inr α.property
+    continuous_abs.rpow_const fun _ ↦ Or.inr α.val_nonneg
   have hexp : (2 : ℝ) + 2 * α = (Module.finrank ℝ ℝ : ℝ) + 2 * ((α + 2⁻¹ : ℝ≥0) : ℝ) := by
     rw [Module.finrank_self]
     push_cast

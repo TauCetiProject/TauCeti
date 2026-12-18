@@ -8,17 +8,31 @@ module
 public import Mathlib.Algebra.Polynomial.FieldDivision
 
 /-!
-# Degree of a normalized polynomial
+# Normalizing polynomials
 
 Over a commutative ring `R` without zero divisors carrying a `NormalizationMonoid`, `normalize p`
 is `p` times a unit constant, so it has the same degree as `p`. Mathlib states this
 (`Polynomial.degree_normalize`, `Polynomial.natDegree_normalize`) only over a field; here it is
 proved for any such ring, for instance for `ℤ[X]`.
+
+Over a field, a polynomial is its leading coefficient times a monic polynomial with the
+same roots in any domain it maps to (`Polynomial.exists_monic_eq_C_leadingCoeff_mul`).
 -/
 
 public section
 
 namespace Polynomial
+
+/-- A polynomial over a field is its leading coefficient times a monic polynomial with the same
+roots in every domain `A` it maps to. -/
+theorem exists_monic_eq_C_leadingCoeff_mul {R A : Type*} [Field R] [CommRing A] [IsDomain A]
+    (f : R →+* A) (T : R[X]) :
+    ∃ T' : R[X], T'.Monic ∧ T = C T.leadingCoeff * T' ∧ (T'.map f).roots = (T.map f).roots := by
+  rcases eq_or_ne T 0 with rfl | hT
+  · exact ⟨1, monic_one, by simp, by simp⟩
+  classical
+  exact ⟨normalize T, monic_normalize hT, (leadingCoeff_mul_normalize T).symm,
+    (associated_map_map f (normalize_associated T)).roots_eq⟩
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R] [NormalizationMonoid R]
 

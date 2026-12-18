@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -69,6 +69,13 @@ the flat base change of sections over a quasi-compact quasi-separated open
   (`TauCeti.AlgebraicGeometry.sectionsPullbackExtend`), so it is bijective whenever that map is
   an isomorphism
   (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend`);
+* `TauCeti.AlgebraicGeometry.globalSectionsBaseChangeLinearEquiv` and
+  `TauCeti.AlgebraicGeometry.isBaseChange_pullbackSections_of_bijective`: a bijective degree-zero
+  comparison identifies pullback of global sections with scalar extension. Mathlib's
+  `IsBaseChange.basis` and `IsBaseChange.lift` can then transport bases and functionals.
+  Injectivity alone preserves the nonvanishing of a section on which a linear functional takes
+  the value one, after base change to a nontrivial ring
+  (`TauCeti.AlgebraicGeometry.pullbackSections_ne_zero_of_functional`);
 * `TauCeti.AlgebraicGeometry.range_cohomologyBaseChange`: its image is the `R'`-span of the
   pullbacks of cohomology classes;
 * `TauCeti.AlgebraicGeometry.cohomologyMapBaseLinear_comp_cohomologyBaseChange` and
@@ -306,9 +313,9 @@ theorem cohomologyBaseChange_zero_eq_sectionsPullbackExtend (M : X.Modules) :
   have h₂ : ((cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)).trans
       (globalSectionsLinearEquivSectionsBaseTop R' _)) (g.cohomologyPullback M 0 x) =
         g.pullbackSections M ⊤ (cohomologyZeroEquiv M x) := by
-    simp only [LinearEquiv.trans_apply, cohomologyZeroBaseLinearEquiv_apply,
-      g.cohomologyZeroEquiv_cohomologyPullback]
-    exact globalSectionsLinearEquivSectionsBaseTop_apply R' _ _
+    rw [LinearEquiv.trans_apply, globalSectionsLinearEquivSectionsBaseTop_apply,
+      g.cohomologyZeroBaseLinearEquiv_cohomologyPullback (R := R),
+      cohomologyZeroBaseLinearEquiv_apply]
   exact h₂.trans h₁.symm
 
 /-- In degree zero, the base change map is bijective as soon as pulling back global sections,
@@ -323,6 +330,105 @@ theorem bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend (M :
   rw [cohomologyBaseChange_zero_eq_sectionsPullbackExtend]
   simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (LinearEquiv.bijective _).comp (h₁.comp (h₂.comp (LinearEquiv.bijective _)))
+
+section GlobalSections
+
+variable (M : X.Modules)
+
+/-- The canonical comparison on global sections when the degree-zero cohomology map is
+bijective. -/
+def globalSectionsBaseChangeLinearEquiv (h : Function.Bijective (cohomologyBaseChange H M 0)) :
+    R' ⊗[R] Γ(M, ⊤) ≃ₗ[R'] Γ((Scheme.Modules.pullback g).obj M, ⊤) :=
+  ((cohomologyZeroBaseLinearEquiv R X M).symm.baseChange R R' _ _).trans
+    ((LinearEquiv.ofBijective _ h).trans
+      (cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)))
+
+/-- The comparison multiplies the pullback of a section by the scalar in a pure tensor.
+The scalar action uses the carrier over `⊤`, definitionally the inverse image of `⊤`. -/
+@[simp]
+theorem globalSectionsBaseChangeLinearEquiv_tmul
+    (h : Function.Bijective (cohomologyBaseChange H M 0)) (a : R') (s : Γ(M, ⊤)) :
+    globalSectionsBaseChangeLinearEquiv H M h (a ⊗ₜ[R] s) =
+      HSMul.hSMul (β := Γ((Scheme.Modules.pullback g).obj M, ⊤))
+        a (g.pullbackSections M ⊤ s) := by
+  obtain ⟨x, rfl⟩ := (cohomologyZeroBaseLinearEquiv R X M).surjective s
+  simp only [globalSectionsBaseChangeLinearEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul, LinearEquiv.symm_apply_apply,
+    LinearEquiv.ofBijective_apply, cohomologyBaseChange_tmul, LinearEquiv.map_smul,
+    g.cohomologyZeroBaseLinearEquiv_cohomologyPullback (R := R)]
+
+/-- The comparison sends a unit tensor to the pullback of its section. -/
+theorem globalSectionsBaseChangeLinearEquiv_one_tmul
+    (h : Function.Bijective (cohomologyBaseChange H M 0)) (s : Γ(M, ⊤)) :
+    globalSectionsBaseChangeLinearEquiv H M h ((1 : R') ⊗ₜ[R] s) =
+      g.pullbackSections M ⊤ s :=
+  (globalSectionsBaseChangeLinearEquiv_tmul H M h 1 s).trans (one_smul R' _)
+
+/-- The inverse comparison sends a pulled-back section to its unit tensor. -/
+@[simp↓]
+theorem globalSectionsBaseChangeLinearEquiv_symm_pullbackSections
+    (h : Function.Bijective (cohomologyBaseChange H M 0)) (s : Γ(M, ⊤)) :
+    (globalSectionsBaseChangeLinearEquiv H M h).symm (g.pullbackSections M ⊤ s) =
+      (1 : R') ⊗ₜ[R] s := by
+  exact (congrArg (globalSectionsBaseChangeLinearEquiv H M h).symm
+    (globalSectionsBaseChangeLinearEquiv_one_tmul H M h s).symm).trans
+      ((globalSectionsBaseChangeLinearEquiv H M h).symm_apply_apply _)
+
+/-- Pullback of global sections is scalar extension when the canonical degree-zero
+cohomology comparison is bijective. The scalar towers determine the actions on sections. -/
+theorem isBaseChange_pullbackSections_of_bijective
+    (h : Function.Bijective (cohomologyBaseChange H M 0)) :
+    letI : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
+    letI : Algebra R' Γ(Y, g ⁻¹ᵁ ⊤) :=
+      ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ ⊤))).hom.toAlgebra
+    ∀ [Module R Γ(M, ⊤)] [Module R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤)]
+      [Module R Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤)]
+      [IsScalarTower R Γ(X, ⊤) Γ(M, ⊤)]
+      [IsScalarTower R' Γ(Y, g ⁻¹ᵁ ⊤) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤)]
+      [IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤)],
+      IsBaseChange R' (g.pullbackSectionsBaseLinear M ⊤ H.toCommSq) := by
+  let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
+  let : Algebra R' Γ(Y, g ⁻¹ᵁ ⊤) :=
+    ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ ⊤))).hom.toAlgebra
+  intro sourceModule targetModule _ _ _ _
+  have hSource : sourceModule = globalSectionsBaseModule R X M :=
+    Module.ext' _ _ fun r s ↦ (IsScalarTower.algebraMap_smul Γ(X, ⊤) r s).symm.trans
+      (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R X M r s).symm
+  -- The inverse image of the top open is definitionally top, so the same action is available.
+  have hTarget : targetModule = globalSectionsBaseModule R' Y ((Scheme.Modules.pullback g).obj M) :=
+    Module.ext' _ _ fun a s ↦ (IsScalarTower.algebraMap_smul Γ(Y, g ⁻¹ᵁ ⊤) a s).symm.trans
+      (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R' Y _ a s).symm
+  subst sourceModule
+  subst targetModule
+  let : Module R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤) :=
+    globalSectionsBaseModule R' Y ((Scheme.Modules.pullback g).obj M)
+  refine IsBaseChange.of_equiv (globalSectionsBaseChangeLinearEquiv H M h) ?_
+  intro s
+  exact (globalSectionsBaseChangeLinearEquiv_one_tmul H M h s).trans
+    (g.pullbackSectionsBaseLinear_apply M ⊤ H.toCommSq s).symm
+
+/-- A section admitting a functional taking value one stays nonzero after base change
+to a nontrivial ring whenever the canonical degree-zero comparison is injective. -/
+theorem pullbackSections_ne_zero_of_functional [Nontrivial R']
+    (h : Function.Injective (cohomologyBaseChange H M 0)) (s : Γ(M, ⊤))
+    (φ : Γ(M, ⊤) →ₗ[R] R) (hs : φ s = 1) : g.pullbackSections M ⊤ s ≠ 0 := by
+  intro hzero
+  obtain ⟨x, rfl⟩ := (cohomologyZeroBaseLinearEquiv R X M).surjective s
+  have htensor : (1 : R') ⊗ₜ[R] x = 0 := by
+    apply h
+    apply (cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)).injective
+    rw [cohomologyBaseChange_tmul, one_smul,
+      g.cohomologyZeroBaseLinearEquiv_cohomologyPullback (R := R),
+      map_zero (cohomologyBaseChange H M 0),
+      map_zero (cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M))]
+    exact hzero
+  let ψ := (((Algebra.linearMap R R').comp φ).comp
+    (cohomologyZeroBaseLinearEquiv R X M).toLinearMap).liftBaseChange R'
+  exact one_ne_zero (α := R') (by
+    simpa only [ψ, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Algebra.linearMap_apply, hs, map_one, one_smul, map_zero] using congrArg ψ htensor)
+
+end GlobalSections
 
 /-- In degree zero, if the base change map is surjective, then so is pulling back global
 sections, extended to `R' ⊗_R Γ(X, M)`, onto `Γ(Y, g^* M)`. -/

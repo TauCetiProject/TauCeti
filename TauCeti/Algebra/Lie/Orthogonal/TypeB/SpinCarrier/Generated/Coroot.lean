@@ -52,13 +52,13 @@ generated over `R`. -/
 def generatedCorootCocharacter (i : Fin (n + 1)) :
     generatedCoordinateHopfAlgebra n R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap n R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin (n + 1) →₀ ℤ) i).toMultiplicative
 
 /-- The simple cocharacter is evaluation at its fundamental-weight coordinate. -/
 theorem generatedCorootCocharacter_def (i : Fin (n + 1)) :
     generatedCorootCocharacter n R i =
       (generatedWeightTorusCoordinateMap n R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin (n + 1) →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The cocharacter agrees with the named simple coroot in Bourbaki numbering. Only this
