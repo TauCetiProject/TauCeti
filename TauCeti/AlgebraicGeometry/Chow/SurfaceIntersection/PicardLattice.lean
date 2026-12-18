@@ -96,45 +96,57 @@ theorem finrank_picardLattice (hdim : topologicalKrullDim X ≤ 2) :
 
 end PicardLattice
 
-private structure PicardData (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] where
-  lattice : IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass X))
-  equiv : Additive (LineBundleClass X) ≃ₗ[ℤ] lattice
-  coe_apply (a) : (equiv a : ℚ ⊗[ℤ] Additive (LineBundleClass X)) = 1 ⊗ₜ[ℤ] a
-  form (a b) : lattice.integralForm (equiv a) (equiv b) =
-    classIntersectionNumber k X a.toMul b.toMul
-
 section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
   [Module.Finite k V] [Nontrivial V]
 
-private noncomputable def projectivePlaneData (hV : Module.finrank k V = 3) :
-    PicardData k (Proj (homogeneousSubmodule k V)) :=
+private theorem projectivePlaneInstances (hV : Module.finrank k V = 3) :
+    IsRegular (Proj (homogeneousSubmodule k V)) ∧
+    Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
+    Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
   haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-  haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
-  let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
-  ⟨picardLattice k hdim, picardLatticeCarrierEquiv k hdim,
-    coe_picardLatticeCarrierEquiv_apply k hdim, integralForm_picardLatticeCarrierEquiv k hdim⟩
+  ⟨IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)),
+    moduleFree_picard_proj (k := k) (V := V) (by omega),
+    moduleFinite_picard_proj (k := k) (V := V) (by omega)⟩
 
 /-- Picard lattice of the projective plane on a three-dimensional space. -/
 noncomputable def picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
-  (projectivePlaneData hV).lattice
+  have h := projectivePlaneInstances hV
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2
+  picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
+
+/-- Rewrite the plane lattice using any available instances for its Picard group. -/
+theorem picardLatticeProjectivePlane_eq (hV : Module.finrank k V = 3)
+    [IsRegular (Proj (homogeneousSubmodule k V))]
+    [Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
+    [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))] :
+    picardLatticeProjectivePlane hV =
+      picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) := by rfl
 
 /-- Identify line-bundle classes on the plane with its Picard lattice. -/
 noncomputable def picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finrank k V = 3) :
     Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))
       ≃ₗ[ℤ] picardLatticeProjectivePlane hV :=
-  (projectivePlaneData hV).equiv
+  have h := projectivePlaneInstances hV
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2
+  picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
 
 @[simp]
 theorem coe_picardLatticeProjectivePlaneCarrierEquiv_apply (hV : Module.finrank k V = 3)
     (a : Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :
     (picardLatticeProjectivePlaneCarrierEquiv hV a :
       ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) = 1 ⊗ₜ[ℤ] a :=
-  (projectivePlaneData hV).coe_apply a
+  have h := projectivePlaneInstances hV
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2
+  coe_picardLatticeCarrierEquiv_apply k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a
 
 @[simp]
 theorem integralForm_picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finrank k V = 3)
@@ -143,7 +155,11 @@ theorem integralForm_picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finra
         (picardLatticeProjectivePlaneCarrierEquiv hV a)
         (picardLatticeProjectivePlaneCarrierEquiv hV b) =
       classIntersectionNumber k (Proj (homogeneousSubmodule k V)) a.toMul b.toMul :=
-  (projectivePlaneData hV).form a b
+  have h := projectivePlaneInstances hV
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2
+  integralForm_picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a b
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
@@ -202,39 +218,59 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
 variable [Module.Free ℤ (Additive (LineBundleClass X))]
   [Module.Finite ℤ (Additive (LineBundleClass X))]
 
-private noncomputable def towerData (k : Type u) [Field k] [X.Over (Spec (.of k))]
+private theorem towerInstances (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
-    PicardData k Y :=
+    (hT : BlowupTower.IsRegularPointTower X T) :
+    Y.IsProjectiveOver k ∧ IsIntegral Y ∧ IsRegular Y ∧
+    Module.Free ℤ (Additive (LineBundleClass Y)) ∧ Module.Finite ℤ (Additive (LineBundleClass Y)) :=
   haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  haveI := T.isProjectiveOver k
-  haveI := hT.isIntegral
-  haveI := hT.isRegular
-  haveI := hT.moduleFree_picard
-  haveI := hT.moduleFinite_picard
-  ⟨picardLattice k hdimY, picardLatticeCarrierEquiv k hdimY,
-    coe_picardLatticeCarrierEquiv_apply k hdimY, integralForm_picardLatticeCarrierEquiv k hdimY⟩
+  ⟨T.isProjectiveOver k, hT.isIntegral, hT.isRegular, hT.moduleFree_picard, hT.moduleFinite_picard⟩
 
 /-- Picard lattice on the top surface of a regular point tower. -/
 noncomputable def picardLatticeTower (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)) :=
-  (towerData k hT hdimY).lattice
+  have h := towerInstances k hT
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2.1
+  haveI := h.2.2.2.1
+  haveI := h.2.2.2.2
+  picardLattice k hdimY
+
+/-- Rewrite the tower lattice using any available instances on the top surface. -/
+theorem picardLatticeTower_eq (hdimY : topologicalKrullDim Y ≤ 2)
+    [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
+    [Module.Free ℤ (Additive (LineBundleClass Y))]
+    [Module.Finite ℤ (Additive (LineBundleClass Y))] :
+    picardLatticeTower k hT hdimY = picardLattice k hdimY := by rfl
 
 /-- Identify line-bundle classes on the top surface with its Picard lattice. -/
 noncomputable def picardLatticeTowerCarrierEquiv (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
     Additive (LineBundleClass Y) ≃ₗ[ℤ] picardLatticeTower k hT hdimY :=
-  (towerData k hT hdimY).equiv
+  have h := towerInstances k hT
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2.1
+  haveI := h.2.2.2.1
+  haveI := h.2.2.2.2
+  picardLatticeCarrierEquiv k hdimY
 
 @[simp]
 theorem coe_picardLatticeTowerCarrierEquiv_apply (hdimY : topologicalKrullDim Y ≤ 2)
     (a : Additive (LineBundleClass Y)) :
     (picardLatticeTowerCarrierEquiv k hT hdimY a :
       ℚ ⊗[ℤ] Additive (LineBundleClass Y)) = 1 ⊗ₜ[ℤ] a :=
-  (towerData k hT hdimY).coe_apply a
+  have h := towerInstances k hT
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2.1
+  haveI := h.2.2.2.1
+  haveI := h.2.2.2.2
+  coe_picardLatticeCarrierEquiv_apply k hdimY a
 
 @[simp]
 theorem integralForm_picardLatticeTowerCarrierEquiv (hdimY : topologicalKrullDim Y ≤ 2)
@@ -243,7 +279,13 @@ theorem integralForm_picardLatticeTowerCarrierEquiv (hdimY : topologicalKrullDim
         (picardLatticeTowerCarrierEquiv k hT hdimY a)
         (picardLatticeTowerCarrierEquiv k hT hdimY b) =
       classIntersectionNumber k Y a.toMul b.toMul :=
-  (towerData k hT hdimY).form a b
+  have h := towerInstances k hT
+  haveI := h.1
+  haveI := h.2.1
+  haveI := h.2.2.1
+  haveI := h.2.2.2.1
+  haveI := h.2.2.2.2
+  integralForm_picardLatticeCarrierEquiv k hdimY a b
 
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
