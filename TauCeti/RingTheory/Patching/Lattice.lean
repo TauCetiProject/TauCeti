@@ -75,7 +75,8 @@ private theorem isLocalization_away_algebraMap (f : A)
   rw [IsLocalization.Away, ← Algebra.algebraMapSubmonoid_powers]
   infer_instance
 
-/-- A lattice over `A'` is a localization of `K'^ι` away from the image of `f`. -/
+/-- `K'^ι` is the localization of a lattice `Λ` over `A'` away from the image of `f`: the
+inclusion `Λ → K'^ι` is a base change to `K'`. -/
 private theorem isBaseChange_subtype {ι : Type*} (f : A)
     [IsLocalization (Algebra.algebraMapSubmonoid A' (Submonoid.powers f)) K']
     (Λ : ProjectiveLattice A' K' (ι → K')) : IsBaseChange K' Λ.toSubmodule.subtype :=
