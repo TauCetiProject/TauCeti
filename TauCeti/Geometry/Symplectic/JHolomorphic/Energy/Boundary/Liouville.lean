@@ -37,10 +37,11 @@ compactness up to the boundary; they are the boundary counterparts of
   `r`, so `du = 0` off `x₀` and `u` is constant there
   (`TauCeti.SymplecticForm.apply_eq_apply_of_integrableOn`). Since the hypotheses are only
   asked off `x₀`, this covers half-planes regular at every boundary point as well. The closed
-  half-plane punctured at the origin is the strip `ℝ × [0, π]` through `z ↦ e^z`, and the energy
-  is conformally invariant, so after this change of variables, which is not carried out here, the
-  theorem says that a finite-energy pseudoholomorphic strip with both boundary lines in the same
-  isotropic subspace is constant.
+  half-plane punctured at the origin is the strip `ℝ × [0, π]` through `z ↦ e^z`, and a conformal
+  change of variables `φ` changes the energy by at most the factor `(1 + M)²`, since
+  `‖du(φ')‖ ≤ (1 + M) |φ'| ‖∂ₛu‖`, so finite energy is preserved. After this change of variables,
+  which is not carried out here, the theorem says that a finite-energy pseudoholomorphic strip
+  with both boundary lines in the same isotropic subspace is constant.
 * **No bubbling up to the boundary.** If `ω` tames `J` uniformly on a set `K` on which
   `‖J‖ ≤ M`, the power law makes the energy of small half-discs about points of the real axis
   uniformly small among curves with image in `K`, boundary in `L` and bounded energy, as the
@@ -180,9 +181,10 @@ boundary.** A solution of `∂ₜu = J(u) ∂ₛu` on the closed upper half-plan
 `x₀` of the real axis, `C²` up to the real axis, mapping the real axis into a subspace `L` on which
 `ω` vanishes, uniformly tamed by `ω` with `‖J(u)‖ ≤ M`, and of finite energy, is constant off
 `x₀`. Derivatives are taken within the closed upper half-plane. The half-plane punctured at the
-origin is the strip `ℝ × [0, π]` through `z ↦ e^z`, and the energy is conformally invariant, so
-after that change of variables, which is not carried out here, this is the corresponding statement
-for finite-energy pseudoholomorphic strips with both boundary lines in `L`. -/
+origin is the strip `ℝ × [0, π]` through `z ↦ e^z`, and a conformal change of variables preserves
+finite energy, changing it by at most the factor `(1 + M)²`, so after that change of variables,
+which is not carried out here, this is the corresponding statement for finite-energy
+pseudoholomorphic strips with both boundary lines in `L`. -/
 theorem apply_eq_apply_of_integrableOn
     (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hx₀ : x₀.im = 0) (hc : 0 < c)
     (hu : ContDiffOn ℝ 2 u ({z | 0 ≤ z.im} \ {x₀}))
@@ -353,7 +355,7 @@ private theorem exists_pos_forall_setIntegral_ball_inter_lt_of_pos_im
 
 /-- **Gromov compactness up to an isotropic boundary without bubbling.** Let `J` be `C²` on an
 open set `W` containing a compact set `K`, with `J(x)² = -1` on `K`, and let `ω` tame `J` on `K`
-with constant `c > 0`. Let `L` be a closed subspace on which `ω` vanishes and such that `J(p)` maps
+with constant `c > 0`. Let `L` be a subspace on which `ω` vanishes and such that `J(p)` maps
 `L` into `Lᗮ` for every `p ∈ L ∩ W`. Every sequence of solutions of `∂ₜu = J(u) ∂ₛu` on
 `{0 ≤ im z} ∩ U`, `U ⊆ ℂ` open, `C³` up to the real axis, mapping the axis into `L` and
 `{0 ≤ im z} ∩ U` into `K`, with integrable energy density and energy `∫ ‖∂ₛu‖² ≤ E` there, has a
@@ -366,7 +368,7 @@ is empty. -/
 theorem exists_tendstoLocallyUniformlyOn_setOfPred_le_im_inter_subseq
     (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W)
     (hK : IsCompact K) (hKW : K ⊆ W) (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v) (hc : 0 < c)
-    (htame : ∀ x ∈ K, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J x v)) (hL : IsClosed (L : Set V))
+    (htame : ∀ x ∈ K, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J x v))
     (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0)
     (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, ⟪v, J p w⟫ = 0)
     {U : Set ℂ} {u : ℕ → ℂ → V} {E : ℝ} (hU : IsOpen U)
@@ -387,7 +389,7 @@ theorem exists_tendstoLocallyUniformlyOn_setOfPred_le_im_inter_subseq
       TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop ({z | 0 ≤ z.im} ∩ U) := by
   obtain ⟨δ, hδ, hconv⟩ :=
     TauCeti.exists_pos_forall_tendstoLocallyUniformlyOn_setOfPred_le_im_inter_subseq_off_finset
-      hW hJ hK hKW hJsq hL hJL
+      hW hJ hK hKW hJsq L.isClosed_of_finiteDimensional hJL
   obtain ⟨φ, Z, v, hφ, hZU, -, hconc, hbound, hv, hvK, hvL, hlim⟩ :=
     hconv hU hu hCR huL huK hint hE
   obtain ⟨a, ha⟩ := hK.exists_bound_of_continuousOn (hJ.continuousOn.mono hKW)
