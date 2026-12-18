@@ -380,9 +380,8 @@ omit [HasDerivedCategory.{w} C] in
 zero vertex. -/
 theorem hasZeroVertex : (dgNerve R (KInjectiveDGCategory C)).HasZeroVertex :=
   SSet.hasZeroVertex_iff.2 ⟨_, (isZeroVertex_iff_acyclic R
-    (⟨0, CochainComplex.isKInjective_zero⟩ : KInjectiveDGCategory C)).2 fun n ↦
-      HomologicalComplex.ExactAt.of_isZero ((HomologicalComplex.eval _ _ n).map_isZero
-        (Limits.isZero_zero _))⟩
+    (⟨0, CochainComplex.isKInjective_zero⟩ : KInjectiveDGCategory C)).2
+      (HomologicalComplex.acyclic_of_isZero _ (Limits.isZero_zero _))⟩
 
 end KInjectiveDGCategory
 

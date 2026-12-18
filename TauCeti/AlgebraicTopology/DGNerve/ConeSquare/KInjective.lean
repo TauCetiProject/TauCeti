@@ -283,8 +283,7 @@ private lemma isZeroVertex_vertex_zero_one {A : CochainComplex C ℤ}
     rwa [EnrichedFunctor.mapDGNerve_app, EnrichedFunctor.dgNerveEquiv_mapDGNerveSimplex,
       Equiv.apply_symm_apply, DGFullSubcategory.inclusion_obj] at h
   rw [← (dgNerveEquiv R _).symm_apply_apply (square.vertex τ 0 1), isZeroVertex_iff_acyclic, hv']
-  exact fun n ↦ HomologicalComplex.ExactAt.of_isZero
-    ((HomologicalComplex.eval _ _ n).map_isZero (isZero_zero _))
+  exact HomologicalComplex.acyclic_of_isZero _ (isZero_zero _)
 
 /-- The vertex `(0, 1)` of the K-injective cone square, the zero complex, is a zero vertex. -/
 lemma isZeroVertex_vertex_mappingConeSquare :
