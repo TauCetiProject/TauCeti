@@ -25,7 +25,7 @@ Both inverse laws come from the identity `x ⊓ (s ⊔ ⨆ b ∈ B, b) = s ⊔ �
 ## Main declarations
 
 * `Finset.inf_sup'_insert_of_covBy`: the identity above.
-* `Finset.sup'OrderIso`: the order isomorphism between the subsets of `A` and `[s, t]`.
+* `Finset.IccOrderIsoIccOfCovBy`: the order isomorphism between the subsets of `A` and `[s, t]`.
 
 ## References
 
@@ -61,7 +61,7 @@ variable {s t : L} {A : Finset L}
 /-- If `A` is a finite set of atoms `s ⋖ a ≤ t` of `[s, t]` in a distributive lattice and `t` is
 the only element of `[s, t]` lying above all of them, then `B ↦ s ⊔ ⨆ b ∈ B, b` is an order
 isomorphism from the subsets of `A` onto `[s, t]`, with inverse `x ↦ {a ∈ A | a ≤ x}`. -/
-def sup'OrderIso (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
+def IccOrderIsoIccOfCovBy (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
     (h : ∀ u ∈ Set.Icc s t, (∀ a ∈ A, a ≤ u) → u = t) :
     Set.Icc (∅ : Finset L) A ≃o Set.Icc s t :=
   have hinf {x : L} (hsx : s ≤ x) {B : Finset L} (hB : B ⊆ A) :=
@@ -97,18 +97,18 @@ def sup'OrderIso (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
     (fun _ _ hBB' => sup'_mono id (insert_subset_insert s hBB') (insert_nonempty _ _))
     fun _ _ hxy _ ha => mem_filter.2 ⟨(mem_filter.1 ha).1, (mem_filter.1 ha).2.trans hxy⟩
 
-/-- `Finset.sup'OrderIso` sends `B` to the join `s ⊔ ⨆ b ∈ B, b`. -/
+/-- `Finset.IccOrderIsoIccOfCovBy` sends `B` to the join `s ⊔ ⨆ b ∈ B, b`. -/
 @[simp]
-theorem coe_sup'OrderIso_apply (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
+theorem coe_IccOrderIsoIccOfCovBy_apply (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
     (h : ∀ u ∈ Set.Icc s t, (∀ a ∈ A, a ≤ u) → u = t) (B : Set.Icc (∅ : Finset L) A) :
-    (sup'OrderIso hA hst h B : L) = (insert s (B : Finset L)).sup' (insert_nonempty _ _) id := by
+    (IccOrderIsoIccOfCovBy hA hst h B : L) = (insert s (B : Finset L)).sup' (insert_nonempty _ _) id := by
   rfl
 
-/-- The inverse of `Finset.sup'OrderIso` sends `x` to the atoms `a ∈ A` below `x`. -/
+/-- The inverse of `Finset.IccOrderIsoIccOfCovBy` sends `x` to the atoms `a ∈ A` below `x`. -/
 @[simp]
-theorem coe_sup'OrderIso_symm_apply (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
+theorem coe_IccOrderIsoIccOfCovBy_symm_apply (hA : ∀ a ∈ A, s ⋖ a ∧ a ≤ t) (hst : s ≤ t)
     (h : ∀ u ∈ Set.Icc s t, (∀ a ∈ A, a ≤ u) → u = t) (x : Set.Icc s t) :
-    ((sup'OrderIso hA hst h).symm x : Finset L) = {a ∈ A | a ≤ (x : L)} := by
+    ((IccOrderIsoIccOfCovBy hA hst h).symm x : Finset L) = {a ∈ A | a ≤ (x : L)} := by
   rfl
 
 end Finset
