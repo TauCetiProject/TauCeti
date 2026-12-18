@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 public import TauCeti.RepresentationTheory.SU11.Complementary.Weight
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Symmetry
 import TauCeti.Analysis.SpecialFunctions.SU11.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.SU11.Unitarity
@@ -79,21 +79,16 @@ theorem boostMatrixElement_reflect_complementaryWeight {τ : ℝ} (hτ : ∀ m :
     rw [ofReal_mul, ← Gamma_ofReal, ← Gamma_ofReal] at h
     push_cast at h ⊢
     exact h
-  have hsin : ((π / Real.sin (π * (τ + 1)) : ℝ) : ℂ) ≠ 0 := by
-    refine ofReal_ne_zero.2 (div_ne_zero Real.pi_ne_zero fun h => ?_)
-    obtain ⟨j, hj⟩ := Real.sin_eq_zero_iff.1 h
-    refine hτ (j - 1) ?_
-    push_cast
-    linear_combination -(mul_left_cancel₀ Real.pi_ne_zero ((mul_comm _ _).trans hj))
+  have hsin : ((π / Real.sin (π * (τ + 1)) : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (div_ne_zero Real.pi_ne_zero (sin_pi_mul_add_one_ne_zero hτ))
   have hw (k : ℤ) : (complementaryWeight τ k : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (complementaryWeight_ne_zero hτ k)
   have hs (k : ℤ) : (-1 : ℂ) ^ k ≠ 0 := zpow_ne_zero k (neg_ne_zero.2 one_ne_zero)
   have hsign : (-1 : ℂ) ^ (m - n) * (-1) ^ m = (-1) ^ n := by
-    -- `(-1)ᵏ` squares to `1`
-    have hsq (k : ℤ) : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by rw [← mul_zpow]; norm_num
     rw [zpow_sub₀ (neg_ne_zero.2 one_ne_zero)]
     field_simp
-    linear_combination hsq m - hsq n
+    linear_combination neg_one_zpow_mul_neg_one_zpow (β := ℂ) m -
+      neg_one_zpow_mul_neg_one_zpow (β := ℂ) n
   -- the Gamma factors of `h` in terms of the weights
   simp only [hmn, ← mul_inv, hG] at h
   rw [ofReal_div]

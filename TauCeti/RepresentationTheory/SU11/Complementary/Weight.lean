@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The weights of the complementary series of `SU(1,1)`
@@ -31,6 +32,7 @@ values in it are finite and nonzero; then the weights are even in `n` and satisf
 * `TauCeti.complementaryWeight_neg`: `w(-n) = w(n)` for `τ` not an integer.
 * `TauCeti.complementaryWeight_add_one`: `w(n + 1) = (n + 1 + τ) / (n - τ) · w(n)` for every
   real `τ`.
+* `TauCeti.sin_pi_mul_add_one_ne_zero`: `sin (π (τ + 1)) ≠ 0` for `τ` not an integer.
 * `TauCeti.Gamma_mul_Gamma_eq_complementaryWeight`: `Γ(τ - k + 1) Γ(τ + k + 1)` in terms of
   `w(k)`, for `τ` not an integer.
 * `TauCeti.complementaryWeight_neg_one_half`: `w(n) = 1` at `τ = -1/2`.
@@ -128,6 +130,13 @@ theorem complementaryWeight_add_one (τ : ℝ) (n : ℤ) :
       ((n - τ) * (-τ - n - 1)) * Gamma (-τ - n - 1) by ring,
     mul_div_mul_left _ _ (mul_ne_zero h₃ h₂)]
 
+/-- For `τ` not an integer, `sin (π (τ + 1))` is nonzero. -/
+theorem sin_pi_mul_add_one_ne_zero {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) : sin (π * (τ + 1)) ≠ 0 :=
+  sin_ne_zero_iff.2 fun j hj ↦ hτ (j - 1) (by
+    have := mul_right_cancel₀ pi_ne_zero (hj.trans (mul_comm _ _))
+    push_cast
+    linarith)
+
 /-- **The Gamma factors of the reflection `τ ↦ -τ - 1`** in terms of the weights:
 `Γ(τ - k + 1) Γ(τ + k + 1) = (-1)ᵏ w(k) π / sin (π (τ + 1))` for `τ` not an integer. -/
 theorem Gamma_mul_Gamma_eq_complementaryWeight {τ : ℝ} (hτ : ∀ m : ℤ, τ ≠ m) (k : ℤ) :
@@ -136,12 +145,7 @@ theorem Gamma_mul_Gamma_eq_complementaryWeight {τ : ℝ} (hτ : ∀ m : ℤ, τ
   have hw := complementaryWeight_ne_zero hτ k
   rw [complementaryWeight_def, div_ne_zero_iff] at hw
   obtain ⟨-, hw⟩ := hw
-  have hsin : sin (π * (τ + 1)) ≠ 0 := sin_ne_zero_iff.2 fun j hj ↦ hτ (j - 1) (by
-    have := mul_right_cancel₀ pi_ne_zero (hj.trans (mul_comm _ _))
-    push_cast
-    linarith)
-  have hpow : (-1 : ℝ) ^ k * (-1) ^ k = 1 := by
-    rw [← mul_zpow, neg_one_mul, neg_neg, one_zpow]
+  have hsin := sin_pi_mul_add_one_ne_zero hτ
   -- the reflection formula of `Γ` at `τ + k + 1`, whose sine is `(-1)ᵏ sin (π (τ + 1))`
   have h := Gamma_mul_Gamma_one_sub (τ + k + 1)
   rw [show 1 - (τ + k + 1) = -τ - k by ring, show π * (τ + k + 1) = π * (τ + 1) + k * π by ring,
@@ -149,7 +153,8 @@ theorem Gamma_mul_Gamma_eq_complementaryWeight {τ : ℝ} (hτ : ∀ m : ℤ, τ
   rw [complementaryWeight_def]
   field_simp at h ⊢
   linear_combination (-1) ^ k * Gamma (τ - k + 1) * h -
-    Gamma (τ - k + 1) * Gamma (τ + k + 1) * Gamma (-τ - k) * sin (π * (τ + 1)) * hpow
+    Gamma (τ - k + 1) * Gamma (τ + k + 1) * Gamma (-τ - k) * sin (π * (τ + 1)) *
+      neg_one_zpow_mul_neg_one_zpow (β := ℝ) k
 
 /-- At `τ = -1/2` all weights equal `1`. -/
 @[simp] theorem complementaryWeight_neg_one_half (n : ℤ) :
