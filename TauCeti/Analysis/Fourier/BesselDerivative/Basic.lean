@@ -160,12 +160,13 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 theorem eLpNorm_besselDeriv_two (s : ℝ) (f : 𝓢(E, F)) :
     eLpNorm (besselDeriv s f) 2 volume =
       eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 f ξ) 2 volume := by
-  have h := norm_fourier_toL2_eq (besselDeriv s f)
-  rw [norm_toLp, norm_toLp, ENNReal.toReal_eq_toReal_iff'
-    ((𝓕 (besselDeriv s f) : 𝓢(E, F)).eLpNorm_lt_top 2 volume).ne
+  have hw : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
+  have h := norm_toLp_fourierMultiplierCLM_eq hw f
+  rw [← besselDeriv_eq_fourierMultiplierCLM, norm_toLp, ENNReal.toReal_eq_toReal_iff'
     ((besselDeriv s f).eLpNorm_lt_top 2 volume).ne] at h
-  rw [← h]
-  exact eLpNorm_congr_ae (.of_forall (fourier_besselDeriv_apply s f))
+  · exact h
+  · rw [← eLpNorm_congr_ae (.of_forall (smulLeftCLM_apply_apply hw (𝓕 f)))]
+    exact (eLpNorm_lt_top _ 2 volume).ne
 
 end InnerProductSpace
 
