@@ -30,16 +30,17 @@ For a positive integer `ℓ`, the order of `q²` for a root of unity `q`, the **
 The level-`ℓ` pairing is reduced and crystallographic: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (gᵢ/gⱼ) ⟨αⱼ, αᵢ^∨⟩`
 with `g_β = gcd(ℓ, d_β)`, and `gⱼ` divides `gᵢ ⟨αⱼ, αᵢ^∨⟩`
 (`RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`). A base `b` of `P` gives a base of `P_ℓ`
-on the same simple indices, with simple roots `hᵢ/ℓᵢ` (`RootPairing.Base.levelPairing`). Its roots
+on the same simple indices, with simple roots `αᵢ^∨/ℓᵢ` (`RootPairing.Base.levelPairing`). Its roots
 span the span of the coroots of `P` and its coroots the span of the roots of `P`
 (`RootPairing.rootSpan_levelPairing`, `RootPairing.corootSpan_levelPairing`), so `P_ℓ` is a root
 system exactly when the coroots of `P` span `N`.
 
 Two cases recover the two descriptions of `W_ℓ` in Sawin's Lemma 1. When `d_β` is prime to `ℓ`,
 `ℓ_β = ℓ` (`TauCeti.rootLevel_of_coprime`), and the root of `P_ℓ` is `β^∨/ℓ`. When `d_β` divides
-`ℓ`, `ℓ_β d_β = ℓ` (`TauCeti.rootLevel_mul_of_dvd`), and the root of `P_ℓ` is `(d_β/ℓ) β^∨`, the
-image of `β/ℓ` under the form. For an irreducible root system with lacing number `m ∈ {1, 2, 3}`
-and `d_β ∈ {1, m}`, these are the cases `m ∤ ℓ` and `m ∣ ℓ`.
+`ℓ`, `ℓ_β d_β = ℓ` (`TauCeti.rootLevel_mul_of_dvd`), and the root of `P_ℓ` is `(d_β/ℓ) β^∨`; when
+`d` comes from a `W`-invariant form with `β ↦ d_β β^∨`, this is the image of `β/ℓ`. For an
+irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m}`, these are the cases
+`m ∤ ℓ` and `m ∣ ℓ`.
 
 ## Main definitions
 
@@ -261,8 +262,7 @@ theorem levelPairing_root_of_coprime {i : ι} (h : ℓ.Coprime (d i)) :
     (P.levelPairing hd ℓ).root i = (ℓ : K)⁻¹ • P.coroot i := by
   rw [levelPairing_root, rootLevel_of_coprime h]
 
-/-- If `d_β` divides `ℓ`, the root `β^∨/ℓ_β` of the level-`ℓ` pairing is `(d_β/ℓ) β^∨`, the image
-of `β/ℓ` under the form `β ↦ d_β β^∨`. -/
+/-- If `d_β` divides `ℓ`, the root `β^∨/ℓ_β` of the level-`ℓ` pairing is `(d_β/ℓ) β^∨`. -/
 theorem levelPairing_root_of_dvd {i : ι} (h : d i ∣ ℓ) :
     (P.levelPairing hd ℓ).root i = ((d i : K) / ℓ) • P.coroot i := by
   have h' : (rootLevel d ℓ i : K) * d i = ℓ := by exact_mod_cast rootLevel_mul_of_dvd h
@@ -274,7 +274,7 @@ namespace Base
 variable {P}
 
 /-- **The base of the level-`ℓ` pairing**: for a base `b` of `P`, the scaled simple coroots
-`hᵢ/ℓᵢ`, `i ∈ b.support`, are a base of the level-`ℓ` pairing. -/
+`αᵢ^∨/ℓᵢ`, `i ∈ b.support`, are a base of the level-`ℓ` pairing. -/
 noncomputable def levelPairing (b : P.Base) : (P.levelPairing hd ℓ).Base :=
   -- distinct simple roots keep the sign of their pairing, since `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩` is a positive
   -- multiple of `⟨αⱼ, αᵢ^∨⟩`, and every root and coroot lies in the `ℤ`-span of the simple ones
