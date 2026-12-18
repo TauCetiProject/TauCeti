@@ -256,27 +256,6 @@ theorem mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero {ι : Type*
   obtain rfl : x = ⟨z, hz⟩ := Subtype.ext ((φ j).injOn (hVsub j x.property) (hVsub j hz) hxz)
   exact hx
 
-/-- **The divisor equation of an elementary-symmetric chart is a product of differences.** On a
-tuple `s` of the source of the chart, the monic polynomial whose lower coefficients are the `j`-th
-block of coordinates of `s`, evaluated at `a`, is the product of the differences between `a` and
-the coordinates, in the patch chart `φ j`, of the points of `s` lying in the `j`-th patch `V j`. -/
-theorem pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_prod {ι : Type*} [Fintype ι]
-    (φ : ι → OpenPartialHomeomorph α K) (V : ι → Set α)
-    (m : ι → ℕ) (hm : ∑ i, m i = n) (hVo : ∀ i, IsOpen (V i))
-    (hVsub : ∀ i, V i ⊆ (φ i).source)
-    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
-    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) (j : ι) (a : K) [∀ i, DecidablePred (· ∈ V i)]
-    {s : Sym α n} (hs : s ∈ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp).source) :
-    a ^ m j + ∑ k : Fin (m j),
-        symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp s (e ⟨j, k⟩) * a ^ (k : ℕ) =
-      (((s : Multiset α).filter (· ∈ V j)).map fun x => a - φ j x).prod := by
-  rw [symOpenPartialHomeomorph_source] at hs
-  obtain ⟨p, rfl⟩ := hs
-  simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma]
-  rw [← TauCeti.Polynomial.eval_monicOfCoeff, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv,
-    Sym.eval_toMonic, Sym.filter_mem_sumSubtype hVdisj, Sym.coe_map]
-  simp [Multiset.map_map]
-
 /-- **The affine equation of the unordered tuples through a point, with its linear part.** If `z`
 lies in the `j`-th coordinate patch `V j`, a tuple `s` of the source of the chart contains `z`
 exactly when the continuous linear functional weighting the `j`-th block of coordinates by the

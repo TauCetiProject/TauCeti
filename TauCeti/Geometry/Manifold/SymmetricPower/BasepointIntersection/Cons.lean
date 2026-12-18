@@ -45,12 +45,11 @@ through its basepoint multiplicities, is the image of `g` with multiplicity one.
 
 ## Implementation notes
 
-The order is computed in the chosen elementary-symmetric chart at `g w ::ₛ s`. There the divisor is
-the zero set of the monic polynomial of the block of coordinates of the patch containing `z`,
-evaluated at `z`. On a tuple of the chart this value is the product of the differences between `z`
-and the points of the tuple in that patch, read in its chart
-(`TauCeti.pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_prod`), and the fixed points of `s` in
-the patch contribute a nonzero constant factor.
+The order is computed in the chosen elementary-symmetric chart at `g w ::ₛ s`, where it is the order
+of the product, over the points of the tuple in a coordinate patch of `z`, of their differences
+from `z` read in the patch chart
+(`TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`). The fixed points of `s`
+contribute a nonzero constant factor, leaving the difference between `g` and `z` in that chart.
 
 ## References
 
@@ -91,8 +90,8 @@ private theorem continuousAt_cons_left_and_analyticAt_symChartAt
   exact hvd.continuousOn.continuousAt (hUo.mem_nhds hwU)
 
 /-- The intersection order of a curve `t ↦ g t ::ₛ s` with `V_{g w}` at `w`, for `g w ∉ s`, is
-the order of vanishing of `φ ∘ g - φ (g w)` for the chart `φ` of the patch around `g w` in the
-chosen elementary-symmetric chart at `g w ::ₛ s`. -/
+the order of vanishing of `φ ∘ g - φ (g w)` for the chart `φ` of a coordinate patch around `g w`
+given by `TauCeti.exists_basepointIntersectionOrder_eq_analyticOrderAt_prod`. -/
 private theorem exists_basepointIntersectionOrder_cons_left_eq (hzs : g w ∉ s)
     (hg : ∀ᶠ t in 𝓝 w, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g t) :
     ∃ φ ∈ maximalAtlas 𝓘(ℂ) 1 α, g w ∈ φ.source ∧
@@ -101,47 +100,26 @@ private theorem exists_basepointIntersectionOrder_cons_left_eq (hzs : g w ∉ s)
   classical
   have hgc : ContinuousAt g w := hg.self_of_nhds.continuousAt
   obtain ⟨hv, ha⟩ := continuousAt_cons_left_and_analyticAt_symChartAt (s := s) hg
-  -- the chosen chart is an explicit elementary-symmetric chart, with `g w` in its patch `V j`
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, ε, hp, hC⟩ := symChartAt_spec (K := ℂ) (g w ::ₛ s)
-  have hsrc : g w ::ₛ s ∈ (symChartAt (K := ℂ) (g w ::ₛ s)).source := mem_symChartAt_source _
-  obtain ⟨j, hj⟩ : ∃ j, g w ∈ V j := by
-    rw [hC, symOpenPartialHomeomorph_source] at hsrc
-    obtain ⟨p, hp'⟩ := hsrc
-    exact Sym.exists_mem_of_mem_sumSubtype (p := p) (by rw [hp']; exact Sym.mem_cons_self _ _)
-  set φ := chartAt ℂ (j : α)
-  have hzφ : g w ∈ φ.source := hVsub j hj
-  refine ⟨φ, chart_mem_maximalAtlas _, hzφ, ?_⟩
-  -- the divisor is `ℓ = b` in the chart, where `ℓ - b` evaluates the monic polynomial of the
-  -- `j`-th block of coordinates at `φ (g w)`
-  let ℓ : (Fin (n + 1) → ℂ) →L[ℂ] ℂ :=
-    ∑ k : Fin (m j), φ (g w) ^ (k : ℕ) • ContinuousLinearMap.proj (ε ⟨j, k⟩)
-  have hℓ (c : Fin (n + 1) → ℂ) : ℓ c = ∑ k : Fin (m j), c (ε ⟨j, k⟩) * φ (g w) ^ (k : ℕ) := by
-    simp [ℓ, mul_comm]
-  have hℓz : ∀ x ∈ (symChartAt (K := ℂ) (g w ::ₛ s)).source, x ∈ Sym.basepointDivisor (g w) ↔
-      ℓ (symChartAt (K := ℂ) (g w ::ₛ s) x) = -φ (g w) ^ m j := fun x hx => by
-    rw [hC] at hx ⊢
-    rw [mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero _ V m hm hVo hVsub hVdisj ε
-      hp hj hx, hℓ, add_comm, add_eq_zero_iff_eq_neg]
-  rw [basepointIntersectionOrder_eq_analyticOrderAt_sub hv hsrc ha hℓz]
-  -- the points of `s` in `V j` contribute the constant factor `P`, which is nonzero as `g w ∉ s`
-  set P : ℂ := (((s : Multiset α).filter (· ∈ V j)).map fun y => φ (g w) - φ y).prod with hP
-  have hP0 : P ≠ 0 := Multiset.prod_ne_zero fun h => by
-    obtain ⟨y, hy, hy0⟩ := Multiset.mem_map.1 h
-    obtain ⟨hys, hyV⟩ := Multiset.mem_filter.1 hy
-    exact hzs (φ.injOn hzφ (hVsub j hyV) (sub_eq_zero.1 hy0) ▸ Sym.mem_coe.1 hys)
-  have heq : (fun t => ℓ (symChartAt (K := ℂ) (g w ::ₛ s) (g t ::ₛ s)) - -φ (g w) ^ m j) =ᶠ[𝓝 w]
+  obtain ⟨V, φ, hVo, hzV, hVφ, hφ, -, h⟩ :=
+    exists_basepointIntersectionOrder_eq_analyticOrderAt_prod hv ha (Sym.mem_cons_self _ _)
+  refine ⟨φ, subset_maximalAtlas hφ, hVφ hzV, h.trans ?_⟩
+  -- the points of `s` contribute the constant factor `P`, which is nonzero as `g w ∉ s`
+  set P : ℂ := ((s : Multiset α).map fun a => if a ∈ V then φ (g w) - φ a else 1).prod with hP
+  have hP0 : P ≠ 0 := Multiset.prod_ne_zero fun h0 => by
+    obtain ⟨y, hys, hy0⟩ := Multiset.mem_map.1 h0
+    split_ifs at hy0 with hyV
+    · exact hzs (φ.injOn (hVφ hzV) (hVφ hyV) (sub_eq_zero.1 hy0) ▸ Sym.mem_coe.1 hys)
+    · exact one_ne_zero hy0
+  have heq : (fun t => (((g t ::ₛ s : Sym α (n + 1)) : Multiset α).map
+      fun a => if a ∈ V then φ (g w) - φ a else 1).prod) =ᶠ[𝓝 w]
       fun t => (φ (g t) - φ (g w)) * -P := by
-    filter_upwards [hv.preimage_mem_nhds ((symChartAt (K := ℂ) (g w ::ₛ s)).open_source.mem_nhds
-      (mem_symChartAt_source _)), hgc.preimage_mem_nhds ((hVo j).mem_nhds hj)] with t ht htV
-    rw [mem_preimage, hC] at ht
-    rw [hC, sub_neg_eq_add, hℓ, add_comm, pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_prod _ V
-      m hm hVo hVsub hVdisj ε hp j _ ht, Sym.coe_cons,
-      Multiset.filter_cons_of_pos _ (show g t ∈ V j from htV), Multiset.map_cons,
-      Multiset.prod_cons, hP]
+    filter_upwards [hgc.preimage_mem_nhds (hVo.mem_nhds hzV)] with t htV
+    rw [Sym.coe_cons, Multiset.map_cons, Multiset.prod_cons, ← hP]
+    simp only [mem_preimage.1 htV, ↓reduceIte]
     ring
   have hFa : AnalyticAt ℂ (fun t => φ (g t)) w := by
     simpa [chartAt_self_eq] using analyticAt_chart_comp_comp_symm (chart_mem_maximalAtlas w)
-      (chart_mem_maximalAtlas (j : α)) (mem_chart_source ℂ w) hzφ hg
+      (subset_maximalAtlas hφ) (mem_chart_source ℂ w) (hVφ hzV) hg
   have hFs : AnalyticAt ℂ (fun t => φ (g t) - φ (g w)) w := hFa.sub analyticAt_const
   rw [analyticOrderAt_congr heq, analyticOrderAt_fun_mul_const hFs]
   simp only [neg_eq_zero, hP0, ↓reduceIte]
