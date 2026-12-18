@@ -276,6 +276,8 @@ theorem PartialMap.homOfLE_comp_toPartialMapOver_hom [IsReduced X] (sX : X ⟶ S
       𝟙 P.domain.toScheme := by
     rw [← cancel_mono P.domain.ι, Category.id_comp, Category.assoc, Scheme.isoOfEq_hom_ι,
       Scheme.isoOfEq_inv_ι]
+  -- The inclusion h targets the domain of toPartialMapOver, definitionally domainOver.
+  -- The two proofs of the inclusion agree by proof irrelevance.
   erw [hι, he, ← Category.assoc, hcancel, Category.id_comp]
 
 /-- The canonical `S`-partial map `f.toPartialMapOver sX sY` represents `f`. -/
@@ -311,20 +313,5 @@ theorem RationalMap.toPartialMapOver_eq_toPartialMap [IsReduced X] [Y.IsSeparate
     (terminal.from X) (terminal.from Y) hdom).mp ?_
   have h1 := toRationalMap_toPartialMapOver sX sY f
   rw [← PartialMap.toRationalMap_eq_iff, h1, f.toRationalMap_toPartialMap]
-
-/-- Any `S`-morphism from `(f.toPartialMapOver sX sY).domain.toScheme` to `Y` extending a
-representing `S`-partial map equals `(f.toPartialMapOver sX sY).hom`. -/
-theorem RationalMap.eq_toPartialMapOver_hom_of_restrict [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
-    [IsSeparated sY] {f : X ⤏ Y} [f.IsOver sX sY] (P : X.PartialMap Y) [P.IsOver sX sY]
-    (hP : P.toRationalMap = f)
-    (h : P.domain ≤ (f.toPartialMapOver sX sY).domain)
-    {g : (f.toPartialMapOver sX sY).domain.toScheme ⟶ Y}
-    (hg : g ≫ sY = (f.toPartialMapOver sX sY).domain.ι ≫ sX)
-    (hext : X.homOfLE h ≫ g = P.hom) :
-    g = (f.toPartialMapOver sX sY).hom := by
-  have := Opens.isDominant_homOfLE P.dense_domain h
-  refine ext_of_isDominant_of_isSeparated sY ?_ (X.homOfLE h) ?_
-  · rw [hg, (f.toPartialMapOver sX sY).over sX sY]
-  · rw [hext, P.homOfLE_comp_toPartialMapOver_hom sX sY hP h]
 
 end AlgebraicGeometry.Scheme

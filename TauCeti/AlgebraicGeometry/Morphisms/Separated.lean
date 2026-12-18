@@ -450,7 +450,7 @@ private theorem isDominant_liftToPreimage {U' V' : X'.Opens} (hU'V' : U' ≤ V')
   exact IsDominant.of_comp_of_isOpenImmersion _ (φExt ⁻¹ᵁ U).ι
 
 omit [IsSeparated sX'] in
-/-- The two morphisms `φExt⁻¹(U) ⟶ X'` compared in `morphismRestrict_comp_eq_ι` agree over `S`
+/-- The two morphisms `φExt⁻¹(U) ⟶ X'` induced by the extension and the inclusion agree over `S`
 and after the lift of `U'`. -/
 private theorem morphismRestrict_comp_eq_ι_aux {U' V' : X'.Opens} (hU'V' : U' ≤ V')
     {U : X.Opens} {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ X'}
@@ -465,21 +465,6 @@ private theorem morphismRestrict_comp_eq_ι_aux {U' V' : X'.Opens} (hU'V' : U' �
       Category.assoc, hφExt, Category.assoc]
   · rw [liftToPreimage_comp_morphismRestrict_assoc, hφψ,
       liftToPreimage_comp_ι_assoc, Scheme.homOfLE_ι]
-
-/-- Assume `V'` is reduced and `X'` is separated over `S`.
-If `φExt : V' ⟶ X` extends `φ : U' ⟶ U` from an open `U'` dense in `V'` and
-`ψ : U ⟶ X'` is an `S`-morphism with `φ ≫ ψ = U'.ι`, then `(φExt ∣_ U) ≫ ψ` is the
-inclusion of the preimage of `U` into `X'`. -/
-theorem morphismRestrict_comp_eq_ι {U' V' : X'.Opens} (hU'V' : U' ≤ V')
-    (hU' : IsDominant (X'.homOfLE hU'V')) [IsReduced V'.toScheme] {U : X.Opens}
-    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ X'}
-    (hψ : ψ ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = U'.ι)
-    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
-    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
-    (φExt ∣_ U) ≫ ψ = (φExt ⁻¹ᵁ U).ι ≫ V'.ι := by
-  have := isDominant_liftToPreimage hU'V' hU' hext
-  have h := morphismRestrict_comp_eq_ι_aux sX' sX hU'V' hψ hφψ hφExt hext
-  exact ext_of_isDominant_of_isSeparated sX' h.1 (liftToPreimage hU'V' hext) h.2
 
 /-- If `U' ≤ V'` is dense in `V'` and `X'` is separated over `S`, an `S`-extension `φExt` of
 `φ : U' ⟶ U` with an `S`-left inverse `ψ : U ⟶ U'` satisfies `φExt⁻¹(U) = V'.ι⁻¹(U')`. -/
