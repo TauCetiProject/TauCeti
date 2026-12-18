@@ -26,7 +26,7 @@ products of distinct points of the given set of unit vectors.
 
 For expansions of the form `(t + 1) g(t)² (t - 1 / 2)` and codes with bound at most
 `1 / 2`, `IsSphericalCode.card_le_of_zonalPolynomial_factorization` and
-`IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization` specialize the bound
+`IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq` specialize the bound
 and its equality case, respectively.
 -/
 
@@ -153,7 +153,7 @@ theorem IsSphericalCode.card_le_of_zonalPolynomial_factorization {g : ℝ → �
 nonnegative coefficients in positive degrees. If a spherical code with bound at most
 `1 / 2` has `g(1)² / c 0` points, this product vanishes at every inner product of distinct
 points. In each degree `1 ≤ k ≤ d` with `c k > 0`, the zonal sum vanishes at every unit axis. -/
-theorem IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization {g : ℝ → ℝ}
+theorem IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq {g : ℝ → ℝ}
     (hS : IsSphericalCode S s) (hs : s ≤ 1 / 2)
     (hf : ∀ t, ∑ k ∈ range (d + 1), c k * (zonalPolynomial n k).eval t =
       (t + 1) * (g t) ^ 2 * (t - 1 / 2))
