@@ -44,7 +44,7 @@ theorem IsCompleteSystem.abs_le_opNorm_mulLeft {ι J : Type*} [Fintype ι]
   let := NormedSpace.ofCore core
   refine ContinuousLinearMap.abs_le_norm_of_mem_restrictedPointSpectrum (U := ⊤) ?_
   refine Module.End.mem_restrictedPointSpectrum Submodule.mem_top (hp.nonzero i) ?_
-  classical
-  simp [LinearMap.coe_toContinuousLinearMap, Finset.sum_mul, smul_mul_assoc, hp.mul_eq]
+  simpa only [LinearMap.coe_toContinuousLinearMap, LinearMap.mulLeft_apply,
+    RCLike.ofReal_real_eq_id, id_eq] using hp.sum_smul_mul a i
 
 end TauCeti.Jordan

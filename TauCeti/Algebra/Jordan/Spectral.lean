@@ -27,6 +27,8 @@ their span is an image of the product ring. When scalar multiplication cancels n
 coefficients, for instance over a division ring, the members are linearly independent
 (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the product ring.
 
+Multiplying a linear combination by a member of the system on either side extracts its
+corresponding term (`IsCompleteSystem.mul_sum_smul` and `IsCompleteSystem.sum_smul_mul`).
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
 when the coefficients are distinct. This gives uniqueness without any Jordan identity.
@@ -113,6 +115,14 @@ theorem mul_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
     p j * ∑ i, a i • p i = a j • p j := by
   classical
   simp [Finset.mul_sum, mul_smul_comm, hp.mul_eq]
+
+omit [SMulCommClass R J J] in
+/-- Multiplying a combination of a complete system on the right by one of its members
+extracts the corresponding term. -/
+theorem sum_smul_mul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
+    (∑ i, a i • p i) * p j = a j • p j := by
+  classical
+  simp [Finset.sum_mul, smul_mul_assoc, hp.mul_eq]
 
 /-- Combinations of the members of a complete system multiply coordinatewise: the map
 `a ↦ ∑ i, a i • p i` is multiplicative, so their span is an image of the product ring `ι → R`. -/

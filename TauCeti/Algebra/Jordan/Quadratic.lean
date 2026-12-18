@@ -17,9 +17,9 @@ of degree two. In a unital algebra, `quadratic R 1` is the identity and
 `quadratic R x 1 = x * x`.
 
 If a module-valued bilinear map satisfies `B (x * y) z = B y (x * z)`
-for all `x`, `y` and `z`, then `isSelfAdjoint_mulLeft_and_quadratic` gives
-self-adjointness of `L x` and `quadratic R x` for that map. This applies in particular
-to the trace form of a finite-dimensional real Jordan algebra.
+for all `x`, `y` and `z`, then `L x` and `quadratic R x` are self-adjoint for that map
+(`isSelfAdjoint_mulLeft` and `isSelfAdjoint_quadratic`). This applies in particular to
+the trace form of a finite-dimensional real Jordan algebra.
 
 See Faraut and Korányi, *Analysis on Symmetric Cones*, §II.3 for the quadratic
 representation and §III.1 for the Euclidean setting.
@@ -30,6 +30,14 @@ public section
 namespace TauCeti.Jordan
 
 variable (R : Type*) {J : Type*} [CommSemiring R]
+
+variable {R} [NonUnitalNonAssocSemiring J] [Module R J] [SMulCommClass R J J]
+  {M : Type*} [AddCommMonoid M] [Module R M] {B : J →ₗ[R] J →ₗ[R] M} in
+/-- Left multiplication is self-adjoint for an associative module-valued bilinear map. -/
+theorem isSelfAdjoint_mulLeft (hB : ∀ x y z, B (x * y) z = B y (x * z)) (x : J) :
+    B.IsSelfAdjoint (LinearMap.mulLeft R x) := by
+  intro y z
+  simpa only [LinearMap.mulLeft_apply] using hB x y z
 
 section NonUnital
 
@@ -44,7 +52,6 @@ theorem quadratic_def (x : J) :
     quadratic R x = (2 : R) • (LinearMap.mulLeft R x ^ 2) - LinearMap.mulLeft R (x * x) := (rfl)
 
 /-- The action of the quadratic representation on a vector. -/
-@[simp]
 theorem quadratic_apply (x y : J) :
     quadratic R x y = (2 : R) • (x * (x * y)) - x * x * y := by
   simp only [quadratic_def, LinearMap.sub_apply, LinearMap.smul_apply, pow_two,
@@ -59,30 +66,25 @@ theorem quadratic_zero : quadratic R (0 : J) = 0 := by
 @[simp]
 theorem quadratic_neg (x : J) : quadratic R (-x) = quadratic R x := by
   ext y
-  simp
+  simp [quadratic_apply]
 
 /-- The quadratic representation is homogeneous of degree two. -/
 @[simp]
 theorem quadratic_smul [IsScalarTower R J J] (r : R) (x : J) :
     quadratic R (r • x) = r ^ 2 • quadratic R x := by
   ext y
-  simp [smul_mul_assoc, mul_smul_comm, smul_sub, pow_two, mul_smul, smul_comm (2 : R) r]
+  simp [quadratic_apply, smul_mul_assoc, mul_smul_comm, smul_sub, pow_two, mul_smul,
+    smul_comm (2 : R) r]
 
-variable {R}
+variable {R} {M : Type*} [AddCommMonoid M] [Module R M] {B : J →ₗ[R] J →ₗ[R] M}
 
-/-- Left multiplication and the quadratic representation are self-adjoint for any
-associative bilinear map with values in an `R`-module. -/
-theorem isSelfAdjoint_mulLeft_and_quadratic {M : Type*} [AddCommMonoid M] [Module R M]
-    {B : J →ₗ[R] J →ₗ[R] M}
-    (hB : ∀ x y z, B (x * y) z = B y (x * z)) (x : J) :
-    B.IsSelfAdjoint (LinearMap.mulLeft R x) ∧ B.IsSelfAdjoint (quadratic R x) := by
-  constructor
-  · intro y z
-    simpa only [LinearMap.mulLeft_apply] using hB x y z
-  · intro y z
-    -- Absorb the minus sign into the multiplier since the base semiring need not have negation.
-    simp only [quadratic_apply, sub_eq_add_neg, ← neg_mul, map_add, map_smul,
-      LinearMap.add_apply, LinearMap.smul_apply, hB]
+/-- The quadratic representation is self-adjoint for an associative module-valued bilinear map. -/
+theorem isSelfAdjoint_quadratic (hB : ∀ x y z, B (x * y) z = B y (x * z)) (x : J) :
+    B.IsSelfAdjoint (quadratic R x) := by
+  intro y z
+  -- Absorb the minus sign into the multiplier since the base semiring need not have negation.
+  simp only [quadratic_apply, sub_eq_add_neg, ← neg_mul, map_add, map_smul,
+    LinearMap.add_apply, LinearMap.smul_apply, hB]
 
 end NonUnital
 
@@ -94,12 +96,12 @@ variable [NonAssocRing J] [Module R J] [SMulCommClass R J J]
 @[simp]
 theorem quadratic_one : quadratic R (1 : J) = 1 := by
   ext y
-  simp [two_smul]
+  simp [quadratic_apply, two_smul]
 
 /-- Applying the quadratic representation of `x` to the unit gives the square of `x`. -/
-@[simp high]
+@[simp]
 theorem quadratic_apply_one (x : J) : quadratic R x 1 = x * x := by
-  simp [two_smul]
+  simp [quadratic_apply, two_smul]
 
 end Unital
 
