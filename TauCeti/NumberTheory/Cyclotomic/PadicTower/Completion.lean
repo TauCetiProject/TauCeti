@@ -41,6 +41,8 @@ local notation "K" => Completion F
 with a digit in the range from zero to `p - 1`. -/
 theorem exists_natCast_norm_sub_lt_one_cyclotomicTower (x : F) (hx : ‖x‖ ≤ 1) :
     ∃ a : ℕ, a < p ∧ ‖x - a‖ < 1 := by
+  -- Build the scalar tower for finite-level reduction locally so callers need no
+  -- choice of an algebra structure over the p-adic integers.
   let : Algebra ℤ_[p] Ω := ((algebraMap ℚ_[p] Ω).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
   let : IsScalarTower ℤ_[p] ℚ_[p] Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   obtain ⟨n, hn⟩ := (padicCyclotomicField.mem_cyclotomicTower_iff_exists_mem p Ω).mp x.property
@@ -53,8 +55,8 @@ theorem exists_natCast_norm_sub_lt_one_cyclotomicTower (x : F) (hx : ‖x‖ ≤
     simp [AddSubgroupClass.coe_norm, hz]
   set r := padicCyclotomicField.reduction p Ω n z with hr
   refine ⟨r.val, r.val_lt, ?_⟩
-  rw [← hnorm, ← padicCyclotomicField.reduction_eq_zero_iff_norm_lt_one p Ω, map_sub,
-    map_natCast, ZMod.natCast_zmod_val, hr, sub_self]
+  rw [← hnorm, ← padicCyclotomicField.reduction_eq_zero_iff_norm_lt_one p Ω]
+  simp [hr]
 
 section
 
@@ -76,8 +78,15 @@ noncomputable def cyclotomicCompletionResidueFieldEquiv : ZMod p ≃+* 𝓀[K] :
 theorem cyclotomicCompletionResidueFieldEquiv_apply (a : ZMod p) :
     cyclotomicCompletionResidueFieldEquiv p Ω a = ZMod.cast a := by
   have := charP_residueField_of_normedAlgebra_padic p K
-  simp only [cyclotomicCompletionResidueFieldEquiv, residueFieldEquivOfNatCast_apply,
-    ZMod.castHom_apply]
+  simp only [cyclotomicCompletionResidueFieldEquiv, residueFieldEquivOfNatCast_apply]
+
+/-- The inverse recovers the digit of an integer in the completed cyclotomic tower. -/
+theorem cyclotomicCompletionResidueFieldEquiv_symm_residue (x : 𝒪[K]) (a : ℕ)
+    (ha : ‖(x : K) - a‖ < 1) :
+    (cyclotomicCompletionResidueFieldEquiv p Ω).symm (IsLocalRing.residue 𝒪[K] x) = a := by
+  have := charP_residueField_of_normedAlgebra_padic p K
+  unfold cyclotomicCompletionResidueFieldEquiv
+  exact residueFieldEquivOfNatCast_symm_residue p K _ x a ha
 
 end
 

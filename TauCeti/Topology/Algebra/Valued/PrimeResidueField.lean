@@ -35,14 +35,14 @@ theorem exists_natCast_norm_sub_lt_one_completion {F : Type*} [SeminormedRing F]
   obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp Completion.denseRange_coe x 1 one_pos
   rw [dist_eq_norm] at hy
   have hy' : ‖y‖ ≤ 1 := by
-    rw [← Completion.norm_coe, ← sub_sub_cancel x (y : Completion F)]
-    exact (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hx hy.le)
+    rw [← Completion.norm_coe]
+    exact IsUltrametricDist.norm_le_of_norm_sub_le hx (by rw [norm_sub_rev]; exact hy.le)
   obtain ⟨a, ha, h⟩ := digits y hy'
   have hcast : ((a : F) : Completion F) = a := map_natCast Completion.coeRingHom a
   rw [← Completion.norm_coe, Completion.coe_sub, hcast] at h
   refine ⟨a, ha, ?_⟩
-  rw [← sub_add_sub_cancel x (y : Completion F) (a : Completion F)]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy h)
+  exact (IsUltrametricDist.norm_sub_le_max_norm_sub x (y : Completion F) a).trans_lt
+    (max_lt hy (by rwa [norm_sub_rev]))
 
 variable (p : ℕ) (L : Type*) [NormedField L] [IsUltrametricDist L]
 
@@ -70,6 +70,16 @@ variable (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1)
 
 @[simp]
 theorem residueFieldEquivOfNatCast_apply (a : ZMod p) :
-    residueFieldEquivOfNatCast p L h a = ZMod.castHom (dvd_refl p) 𝓀[L] a := by rfl
+    residueFieldEquivOfNatCast p L h a = ZMod.cast a := by
+  unfold residueFieldEquivOfNatCast
+  erw [RingEquiv.ofBijective_apply, ZMod.castHom_apply]
+
+/-- The inverse sends a residue class to any natural number representing it modulo the
+open unit ball, reduced modulo `p`. -/
+theorem residueFieldEquivOfNatCast_symm_residue (x : 𝒪[L]) (a : ℕ) (ha : ‖(x : L) - a‖ < 1) :
+    (residueFieldEquivOfNatCast p L h).symm (residue 𝒪[L] x) = a := by
+  rw [RingEquiv.symm_apply_eq, map_natCast, ← map_natCast (residue 𝒪[L]),
+    Valued.integer.residue_eq_residue_iff_norm_sub_lt_one]
+  simpa using ha
 
 end TauCeti
