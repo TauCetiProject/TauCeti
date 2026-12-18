@@ -87,7 +87,7 @@ theorem isVectorValuedForm_zero {n : ℕ}
     simp [Matrix.mulVec]
   growth _ _ _ _ _ _ := ⟨0, 0, by simp⟩
 
-/-- Addition preserves all three defining conditions of actual vector-valued modular forms. -/
+/-- Addition preserves every defining condition of an actual vector-valued modular form. -/
 theorem IsVectorValuedForm.add {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F G : ℍ → Fin n → ℂ} (hF : IsVectorValuedForm rho k F)
@@ -125,8 +125,8 @@ theorem IsVectorValuedForm.add {n : ℕ}
           (mul_le_mul_of_nonneg_left hE (abs_nonneg D))
       _ = (|A| + |D|) * Real.exp (max B E * tau.im) := by ring
 
-/-- Scalar multiplication preserves all three defining conditions of an actual vector-valued
-modular form. -/
+/-- Scalar multiplication preserves every defining condition of an actual vector-valued modular
+form. -/
 theorem IsVectorValuedForm.smul {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
     (hF : IsVectorValuedForm rho k F) (c : ℂ) :
@@ -503,7 +503,7 @@ theorem not_hasCuspidalExpansionOver_of_coeff_not_mem_range {K : Type*} [Field K
 /-! ### Concrete boundary examples -/
 
 /-- The native level-one Eisenstein series `E₄`, viewed as a one-coordinate function, has no
-cuspidal expansion over any field: its native constant coefficient is one. -/
+cuspidal expansion at period one over any field: its native constant coefficient is one. -/
 theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
     (iota : K →+* ℂ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
@@ -691,9 +691,9 @@ theorem FinitePlaceCoefficientUnbounded.mul {K : Type*} [Field K] [NumberField K
   rw [map_mul]
   simpa [mul_comm] using (div_lt_iff₀ hvc).mp hCm
 
-/-- A finite-place unbounded sequence transports along a field embedding when a supplied
-power normalization identifies the old norm with a power of the new norm.  The normalization
-at zero forces the exponent to be positive. -/
+/-- A finite-place unbounded sequence transports along a field embedding when a supplied power
+normalization identifies the new norm of `phi x` with the `e`-th power of the old norm of `x`.
+The normalization at zero forces the exponent to be positive. -/
 theorem FinitePlaceCoefficientUnbounded.map_of_pow_eq
     {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
     {v : FinitePlace K} {w : FinitePlace L} (phi : K →+* L) {a : ℕ → K}
@@ -719,9 +719,8 @@ def InfinitePlaceCoefficientUnbounded {K : Type*} [Field K]
   0 < epsilon ∧ ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧
     C * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon) < v (a m)
 
-/-- Positive period rescaling preserves archimedean unboundedness.  For a positive test
-constant `C`, the old predicate is invoked with the explicit constant
-`C * r ^ ((k - 1) / 2 + epsilon)`; nonpositive `C` is dominated by zero. -/
+/-- Inserting zeroes for a positive period change preserves archimedean unboundedness with the
+same weight and epsilon. -/
 theorem InfinitePlaceCoefficientUnbounded.zeroInsert {K : Type*} [Field K]
     {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : ℕ → K}
     (ha : InfinitePlaceCoefficientUnbounded v k epsilon a) {r : ℕ} (hr : 0 < r) :
@@ -747,7 +746,7 @@ theorem InfinitePlaceCoefficientUnbounded.zeroInsert {K : Type*} [Field K]
         (Real.rpow_nonneg (by positivity) _)) h0
 
 /-- Multiplication by a nonzero field element preserves archimedean coefficient
-unboundedness.  The old predicate is invoked with the explicit constant `C / v c`. -/
+unboundedness. -/
 theorem InfinitePlaceCoefficientUnbounded.mul {K : Type*} [Field K]
     {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : ℕ → K}
     (ha : InfinitePlaceCoefficientUnbounded v k epsilon a) {c : K} (hc : c ≠ 0) :
