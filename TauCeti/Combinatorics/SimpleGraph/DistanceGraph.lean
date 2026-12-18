@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import TauCeti.Combinatorics.SimpleGraph.Diam
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 
@@ -97,14 +97,12 @@ theorem Colorable.not_reachable_distanceGraph_two (h : G.Colorable 2) {x y : V}
   refine fun hr ↦ c.valid hxy (Relation.reflTransGen_le_of_equivalence_of_le
     (r := fun u v ↦ c u = c v) ⟨fun _ ↦ rfl, Eq.symm, Eq.trans⟩ (fun u v huv ↦ ?_) x y
     ((reachable_iff_reflTransGen x y).1 hr))
-  obtain ⟨w, huw, hwv⟩ := exists_adj_dist_eq (distanceGraph_adj.1 huv).2
-  have h1 := c.valid huw
-  have h2 := c.valid (dist_eq_one_iff_adj.1 hwv)
-  rw [Ne, Fin.ext_iff] at h1 h2
-  have := (c u).isLt
-  have := (c w).isLt
-  have := (c v).isLt
-  exact Fin.ext (by omega)
+  let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
+  obtain ⟨p, hp⟩ :=
+    exists_walk_of_dist_ne_zero (u := u) (v := v) (by rw [(distanceGraph_adj.1 huv).2]; decide)
+  exact (Equiv.injective finTwoEquiv).eq_iff.1
+    (Bool.eq_iff_iff.2 ((c'.even_length_iff_congr p).1
+      (by rw [hp, (distanceGraph_adj.1 huv).2]; decide)))
 
 /-- A `2`-colourable graph with an edge has a disconnected distance-`2` graph. -/
 theorem Colorable.not_connected_distanceGraph_two (h : G.Colorable 2) (hG : G ≠ ⊥) :

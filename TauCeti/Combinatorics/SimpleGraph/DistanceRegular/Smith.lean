@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
-public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.DistanceGraph
+public import TauCeti.Combinatorics.SimpleGraph.DistanceGraph
 
 /-!
 # Smith's theorem on imprimitive distance-regular graphs
@@ -25,7 +25,7 @@ the cycle `C_9` has diameter `4` and the disconnected distance-`3` graph `3 K_3`
 bipartite nor antipodal.
 
 The distance graphs, antipodality and the two easy directions are in
-`TauCeti.Combinatorics.SimpleGraph.DistanceRegular.DistanceGraph`.
+`TauCeti.Combinatorics.SimpleGraph.DistanceGraph`.
 
 ## Main results
 
@@ -83,6 +83,67 @@ private theorem eq_of_reachable_of_adj_of_adj {i : ℕ}
   have hlt := (hu.reachable.trans hv.symm.reachable).one_lt_dist_of_ne_of_not_adj hne hadj
   have hle := hu.dist_le_two hv.symm
   exact h2 u v (by omega) huv
+
+/-- If the distance-`i` graph joins all pairs at distance `2`, it joins all pairs at even
+distance. -/
+private theorem Connected.reachable_of_dist_eq_two_mul (hG : G.Connected) {i : ℕ}
+    (hP2 : ∀ x y, G.dist x y = 2 → (G.distanceGraph i).Reachable x y) (m : ℕ) {x y : V}
+    (hxy : G.dist x y = 2 * m) : (G.distanceGraph i).Reachable x y := by
+  induction m generalizing x with
+  | zero =>
+    rw [Nat.mul_zero, (hG.preconnected x y).dist_eq_zero_iff] at hxy
+    rw [hxy]
+  | succ m ih =>
+    obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq (show G.dist x y = (2 * m + 1) + 1 by omega)
+    obtain ⟨u', huu', hu'y⟩ := exists_adj_dist_eq huy
+    have hle := hxu.dist_le_two huu'
+    have htri := hG.dist_triangle (u := x) (v := u') (w := y)
+    exact (hP2 x u' (by omega)).trans (ih hu'y)
+
+/-- If the distance-`i` graph joins all pairs at distance `2` but no adjacent vertices, it joins
+no pair at odd distance. -/
+private theorem Connected.not_reachable_of_dist_eq_two_mul_add_one (hG : G.Connected) {i : ℕ}
+    (h1 : ∀ x y, G.Adj x y → ¬(G.distanceGraph i).Reachable x y)
+    (hP2 : ∀ x y, G.dist x y = 2 → (G.distanceGraph i).Reachable x y) (m : ℕ) {x y : V}
+    (hxy : G.dist x y = 2 * m + 1) : ¬(G.distanceGraph i).Reachable x y := fun hr ↦ by
+  obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq hxy
+  exact h1 x u hxu (hr.trans (hG.reachable_of_dist_eq_two_mul hP2 m huy).symm)
+
+/-- With `h1` and `hP2`, a triangle through the edge `m - t` is impossible as soon as some `x` at
+distance `2` from `m` is at distance at least `3` from `t`. -/
+private theorem Connected.false_of_triangle_aux (hG : G.Connected) {i : ℕ}
+    (h1 : ∀ x y, G.Adj x y → ¬(G.distanceGraph i).Reachable x y)
+    (hP2 : ∀ x y, G.dist x y = 2 → (G.distanceGraph i).Reachable x y)
+    {x m t c : V} (hxm : G.dist x m = 2) (hxt : 3 ≤ G.dist x t) (hmt : G.Adj m t)
+    (hmc : G.Adj m c) (htc : G.Adj t c) : False := by
+  have hmt' := hmt
+  have tri (a b d : V) := hG.dist_triangle (u := a) (v := b) (w := d)
+  obtain ⟨p, hxp, hpm⟩ := exists_adj_dist_eq (show G.dist x m = 1 + 1 by omega)
+  have hpm' := dist_eq_one_iff_adj.1 hpm
+  have hpt : G.dist p t = 2 := by
+    have e1 := tri x p t
+    have e2 := hpm'.dist_le_two hmt
+    have e3 : ¬G.Adj p t := by
+      intro h
+      have e4 := tri x p t
+      rw [dist_eq_one_iff_adj.2 hxp, dist_eq_one_iff_adj.2 h] at e4
+      omega
+    have e5 : p ≠ t := by
+      rintro rfl
+      rw [dist_eq_one_iff_adj.2 hxp] at hxt
+      omega
+    have e6 := (hG.preconnected p t).one_lt_dist_of_ne_of_not_adj e5 e3
+    omega
+  have hm (v : V) (hmv : G.Adj m v) : (G.distanceGraph i).Reachable v t := by
+    rcases hmv.diff_dist_adj (u := x) with h | h | h
+    · exact absurd ((hP2 x m hxm).symm.trans (hP2 x v (h.trans hxm))) (h1 m v hmv)
+    · have := tri x p v
+      rw [dist_eq_one_iff_adj.2 hxp, dist_comm (u := p)] at this
+      exact (hP2 v p (le_antisymm (hmv.symm.dist_le_two hpm'.symm) (by omega))).trans
+        (hP2 p t hpt)
+    · have := tri x v t
+      exact hP2 v t (le_antisymm (hmv.symm.dist_le_two hmt') (by omega))
+  exact h1 t c htc ((hm t hmt).trans (hm c hmc).symm)
 
 namespace IsDistanceRegular
 
@@ -145,31 +206,6 @@ private theorem intersectionB_zero_le_two {i h : ℕ}
   have hsum := hG.intersectionA_add_intersectionB_add_intersectionC hhd.le
   omega
 
-/-- If the distance-`i` graph joins all pairs at distance `2`, it joins all pairs at even
-distance. -/
-private theorem reachable_of_dist_eq_two_mul {i : ℕ}
-    (hP2 : ∀ x y, G.dist x y = 2 → (G.distanceGraph i).Reachable x y) (m : ℕ) {x y : V}
-    (hxy : G.dist x y = 2 * m) : (G.distanceGraph i).Reachable x y := by
-  induction m generalizing x with
-  | zero =>
-    rw [Nat.mul_zero, (hG.connected.preconnected x y).dist_eq_zero_iff] at hxy
-    rw [hxy]
-  | succ m ih =>
-    obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq (show G.dist x y = (2 * m + 1) + 1 by omega)
-    obtain ⟨u', huu', hu'y⟩ := exists_adj_dist_eq huy
-    have hle := hxu.dist_le_two huu'
-    have htri := hG.connected.dist_triangle (u := x) (v := u') (w := y)
-    exact (hP2 x u' (by omega)).trans (ih hu'y)
-
-/-- If the distance-`i` graph joins all pairs at distance `2` but no adjacent vertices, it joins
-no pair at odd distance. -/
-private theorem not_reachable_of_dist_eq_two_mul_add_one {i : ℕ}
-    (h1 : ∀ x y, G.Adj x y → ¬(G.distanceGraph i).Reachable x y)
-    (hP2 : ∀ x y, G.dist x y = 2 → (G.distanceGraph i).Reachable x y) (m : ℕ) {x y : V}
-    (hxy : G.dist x y = 2 * m + 1) : ¬(G.distanceGraph i).Reachable x y := fun hr ↦ by
-  obtain ⟨u, hxu, huy⟩ := exists_adj_dist_eq hxy
-  exact h1 x u hxu (hr.trans (hG.reachable_of_dist_eq_two_mul hP2 m huy).symm)
-
 /-- If the distance-`i` graph joins all pairs at distance `2` but no adjacent vertices, and the
 diameter is at least `3`, then `a_1 = 0`: the neighbours of the middle vertex `m` of a geodesic
 `x, p, m, t` are all joined to `t`, so no two of them are adjacent. -/
@@ -205,12 +241,12 @@ private theorem dist_ne_dist_of_adj {i : ℕ}
     (x : V) {y z : V} (hyz : G.Adj y z) : G.dist x y ≠ G.dist x z := by
   intro heq
   obtain ⟨m, hm | hm⟩ := Nat.even_or_odd' (G.dist x y)
-  · exact h1 y z hyz ((hG.reachable_of_dist_eq_two_mul hP2 m hm).symm.trans
-      (hG.reachable_of_dist_eq_two_mul hP2 m (heq ▸ hm)))
+  · exact h1 y z hyz ((hG.connected.reachable_of_dist_eq_two_mul hP2 m hm).symm.trans
+      (hG.connected.reachable_of_dist_eq_two_mul hP2 m (heq ▸ hm)))
   -- `y` has a neighbour `u` at even distance from `x`; then `u` is adjacent to `z`, making a
   -- triangle, or at distance `2` from `z`, putting `z` at even distance from `x`
   obtain ⟨u, huy, hxu⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := y) (by omega)
-  have hux := hG.reachable_of_dist_eq_two_mul hP2 m (show G.dist x u = 2 * m by omega)
+  have hux := hG.connected.reachable_of_dist_eq_two_mul hP2 m (show G.dist x u = 2 * m by omega)
   by_cases huz : G.Adj u z
   · have ha := hG.card_adj_dist_eq_intersectionA u y
     rw [dist_eq_one_iff_adj.2 huy, hG.intersectionA_one_eq_zero h1 hP2 hd, card_eq_zero,
@@ -221,7 +257,7 @@ private theorem dist_ne_dist_of_adj {i : ℕ}
     omega
   have hlt := (hG.connected.preconnected u z).one_lt_dist_of_ne_of_not_adj hne huz
   have hle := huy.dist_le_two hyz
-  exact hG.not_reachable_of_dist_eq_two_mul_add_one h1 hP2 m (heq ▸ hm)
+  exact hG.connected.not_reachable_of_dist_eq_two_mul_add_one h1 hP2 m (heq ▸ hm)
     (hux.trans (hP2 u z (by omega)))
 
 /-- If the distance-`i` graph joins all pairs at distance `2` but no adjacent vertices, and the
