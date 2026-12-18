@@ -1146,15 +1146,15 @@ theorem baseChangeFDRep_map {V W : FDRep k G} (φ : V ⟶ W) :
 instance : (baseChangeFDRep (k := k) k' (G := G)).Additive where
   map_add {_ _ φ ψ} := baseChangeFDRepHom_add k' φ ψ
 
-/-- **The tensor unit is preserved**: `k' ⊗[k] k` is the trivial representation on `k'`. -/
+/-- **The tensor unit is preserved**: `k' ⊗[k] k` is the trivial representation on `k'`.
+This is `TauCeti.baseChangeTrivialEquiv` read in `FDRep`: `(𝟙_ (FDRep k G)).ρ` is the trivial
+representation by `FDRep.tensorUnit_ρ`, which is `rfl`. -/
 noncomputable def baseChangeFDRepUnitIso :
     (FDRep.of (Representation.baseChange k' (𝟙_ (FDRep k G)).ρ) : FDRep k' G) ≅
       𝟙_ (FDRep k' G) :=
-  (AlgebraTensorModule.rid k k' k').toFDRepIso fun g z => by
-    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensorUnit_ρ, FDRep.tensorUnit_ρ]
-    induction z using TensorProduct.inductionOn with
-    | tmul a x => simp
-    | add x y _ _ => simp_all
+  (baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toLinearEquiv.toFDRepIso fun g z =>
+    Representation.IntertwiningMap.isIntertwining _ _
+      (baseChangeTrivialEquiv (O := k) (G := G) (A := k')).toIntertwiningMap g z
 
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
 representations gives the tensor product over `k'` of the extensions. -/
