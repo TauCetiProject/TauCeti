@@ -343,21 +343,13 @@ theorem permutationDegree_of_isMinimalCosetRep_blockParabolicSet {n m : ℕ}
           A.crossingDegree (i (Fin.castAdd m a)) (i (Fin.natAdd n b)) else 0 := by
   classical
   obtain ⟨hleft, hright⟩ := isMinimalCosetRep_blockParabolicSet_iff.mp hw
-  rw [permutationDegree_def, sum_univ_inversions w (fun a b => A.crossingDegree (i a) (i b)),
-    Fin.sum_univ_add]
-  have hll (a b : Fin n) :
-      ¬(Fin.castAdd m a < Fin.castAdd m b ∧ w (Fin.castAdd m b) < w (Fin.castAdd m a)) := by
-    intro ⟨hab, hba⟩
-    exact (hleft ((Fin.strictMono_castAdd m).lt_iff_lt.mp hab)).not_gt hba
-  have hrr (a b : Fin m) :
-      ¬(Fin.natAdd n a < Fin.natAdd n b ∧ w (Fin.natAdd n b) < w (Fin.natAdd n a)) := by
-    intro ⟨hab, hba⟩
-    exact (hright ((Fin.strictMono_natAdd n).lt_iff_lt.mp hab)).not_gt hba
-  have hlr (a : Fin n) (b : Fin m) : Fin.castAdd m a < Fin.natAdd n b := by
-    simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]
-    omega
-  simp only [Fin.sum_univ_add, hll, hrr, hlr, true_and, false_and, ite_false,
-    Finset.sum_const_zero, zero_add, add_zero,
-    not_lt_of_ge (le_of_lt (hlr _ _))]
+  have he : (finSumFinEquiv.trans (finCongr (show n + m = n + m from rfl))).symm.trans
+      (finSumFinEquiv.trans w) = w := by
+    ext x
+    simp
+  have hsum := sum_univ_inversions_shuffle rfl (finSumFinEquiv.trans w) hleft hright
+    (fun x y => A.crossingDegree (i (w.symm x)) (i (w.symm y)))
+  rw [he] at hsum
+  simpa [permutationDegree_def] using hsum
 
 end TauCeti.SymmetrizableDatum
