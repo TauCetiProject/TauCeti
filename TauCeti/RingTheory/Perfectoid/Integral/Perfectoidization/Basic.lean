@@ -70,8 +70,7 @@ theorem exists_surjective_perfectoidization (q : R →+* B) (hq : Function.Surje
       Function.Surjective i ∧ IsPerfectoidization.{v} p i := by
   rcases subsingleton_or_nontrivial R with h | h
   · have := q.codomain_trivial
-    exact ⟨B, _, .of_subsingleton _ _, RingHom.id B, Function.bijective_id.surjective,
-      ⟨fun T _ _ ↦ Function.bijective_id⟩⟩
+    exact ⟨B, _, .of_subsingleton _ _, RingHom.id B, Function.bijective_id.surjective, .id⟩
   have : Fact ¬IsUnit (p : R) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
   obtain ⟨ξ, -, hξ⟩ :=
     IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := R)

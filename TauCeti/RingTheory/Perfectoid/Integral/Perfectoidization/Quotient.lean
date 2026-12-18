@@ -71,14 +71,9 @@ Any map of integral perfectoid rings induced by a surjective ring homomorphism i
 theorem surjective_perfectoidization_map {j : B →+* D} (hj : IsPerfectoidization.{u} p j)
     {f : C →+* D} (h : f.comp i = j.comp q) : Function.Surjective f := by
   obtain ⟨E, _, _, j', f', h', hf', hu⟩ := exists_perfectoidization_of_surjective hi hq
-  have hab : (hu.lift j).comp (hj.lift j') = RingHom.id D := by
-    refine hj.hom_ext ?_
-    rw [RingHom.comp_assoc, hj.lift_comp, hu.lift_comp, RingHom.id_comp]
-  have haf : (hu.lift j).comp f' = f := by
-    refine hi.hom_ext ?_
-    rw [RingHom.comp_assoc, h', ← RingHom.comp_assoc, hu.lift_comp, h]
-  intro y
-  obtain ⟨x, hx⟩ := hf' (hj.lift j' y)
-  exact ⟨x, by rw [← haf, RingHom.comp_apply, hx]; exact RingHom.congr_fun hab y⟩
+  simp only [RingHom.ext_iff, RingHom.comp_apply] at h h'
+  have haf : (hu.ringEquiv hj : E →+* D).comp f' = f := hi.hom_ext <| RingHom.ext fun x ↦ by
+    simp [h, h']
+  exact haf ▸ (hu.ringEquiv hj).surjective.comp hf'
 
 end TauCeti.Perfectoid

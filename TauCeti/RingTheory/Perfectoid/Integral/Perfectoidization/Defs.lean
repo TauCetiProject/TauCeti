@@ -21,6 +21,9 @@ be used when `C` is itself integral perfectoid.
 
 * `TauCeti.Perfectoid.IsPerfectoidization`: the universal property of a perfectoidization.
 * `TauCeti.Perfectoid.IsPerfectoidization.lift`: the induced map to an integral perfectoid ring.
+* `TauCeti.Perfectoid.IsPerfectoidization.id`: the identity of a ring is a perfectoidization.
+* `TauCeti.Perfectoid.IsPerfectoidization.ringEquiv`: two perfectoidizations of the same ring
+  by integral perfectoid rings are isomorphic.
 * `TauCeti.Perfectoid.IsPerfectoidization.comp_ringEquiv`: precomposing a perfectoidization
   with a ring isomorphism gives a perfectoidization.
 * `TauCeti.Perfectoid.IsPerfectoidization.down`: the universal property for targets in a larger
@@ -76,6 +79,7 @@ noncomputable def lift (f : B →+* T) : C →+* T :=
   Function.surjInv (h.bijective T).surjective f
 
 /-- The map induced by `f` on a perfectoidization extends `f`. -/
+@[simp]
 theorem lift_comp (f : B →+* T) : (h.lift f).comp i = f :=
   Function.surjInv_eq (h.bijective T).surjective f
 
@@ -95,24 +99,58 @@ theorem eq_lift {f : B →+* T} {g : C →+* T} (H : g.comp i = f) : g = h.lift 
 
 end Lift
 
+/-- The identity of a ring is a perfectoidization. -/
+protected theorem id : IsPerfectoidization.{v} p (RingHom.id B) :=
+  of_existsUnique fun _ _ _ f ↦ ⟨f, f.comp_id, fun g hg ↦ g.comp_id.symm.trans hg⟩
+
+section RingEquiv
+
+variable {C' : Type u₂} [CommRing C'] [IsIntegralPerfectoid p C] [IsIntegralPerfectoid p C']
+  {i' : B →+* C'} (h : IsPerfectoidization.{u₂} p i) (h' : IsPerfectoidization.{u₂} p i')
+
+/-- Two perfectoidizations of `B` by integral perfectoid rings in the same universe are
+isomorphic, compatibly with the maps from `B`. -/
+@[expose] noncomputable def ringEquiv : C ≃+* C' :=
+  RingEquiv.ofRingHom (h.lift i') (h'.lift i) (h'.hom_ext <| RingHom.ext fun _ ↦ by simp)
+    (h.hom_ext <| RingHom.ext fun _ ↦ by simp)
+
+/-- The comparison isomorphism between two perfectoidizations is the induced map. -/
+theorem coe_ringEquiv : (h.ringEquiv h' : C →+* C') = h.lift i' :=
+  rfl
+
+/-- The comparison isomorphism between two perfectoidizations commutes with the maps
+from `B`. -/
+@[simp]
+theorem ringEquiv_comp : (h.ringEquiv h' : C →+* C').comp i = i' :=
+  h.lift_comp i'
+
+/-- The comparison isomorphism between two perfectoidizations commutes with the maps
+from `B`, pointwise. -/
+@[simp]
+theorem ringEquiv_apply (b : B) : h.ringEquiv h' (i b) = i' b :=
+  h.lift_apply i' b
+
+/-- The inverse of the comparison isomorphism is the comparison isomorphism in the other
+direction. -/
+@[simp]
+theorem ringEquiv_symm : (h.ringEquiv h').symm = h'.ringEquiv h :=
+  rfl
+
+end RingEquiv
+
 /-- Precomposition with a ring isomorphism preserves being a perfectoidization. -/
 theorem comp_ringEquiv (h : IsPerfectoidization.{v} p i) (e : A ≃+* B) :
     IsPerfectoidization.{v} p (i.comp e.toRingHom) := by
-  refine of_existsUnique fun T _ _ f ↦ ?_
-  refine ⟨h.lift (f.comp e.symm.toRingHom), ?_, fun g hg ↦ h.eq_lift ?_⟩
-  · dsimp only
-    rw [← RingHom.comp_assoc, h.lift_comp, RingHom.comp_assoc,
-      RingEquiv.symm_toRingHom_comp_toRingHom, RingHom.comp_id]
-  · rw [← hg, RingHom.comp_assoc, RingHom.comp_assoc, RingEquiv.toRingHom_comp_symm_toRingHom,
-      RingHom.comp_id]
+  refine of_existsUnique fun T _ _ f ↦ ⟨h.lift (f.comp e.symm.toRingHom),
+    RingHom.ext fun _ ↦ by simp, fun g hg ↦ h.eq_lift <| RingHom.ext fun _ ↦ ?_⟩
+  simp [← hg]
 
 /-- Precomposing with a ring isomorphism gives a perfectoidization exactly when the original map
 is one. -/
 theorem comp_ringEquiv_iff (e : A ≃+* B) :
-    IsPerfectoidization.{v} p (i.comp e.toRingHom) ↔ IsPerfectoidization.{v} p i := by
-  refine ⟨fun h' ↦ ?_, fun h' ↦ h'.comp_ringEquiv e⟩
-  have := h'.comp_ringEquiv e.symm
-  rwa [RingHom.comp_assoc, RingEquiv.toRingHom_comp_symm_toRingHom, RingHom.comp_id] at this
+    IsPerfectoidization.{v} p (i.comp e.toRingHom) ↔ IsPerfectoidization.{v} p i :=
+  ⟨fun h' ↦ by simpa [RingHom.comp_assoc] using h'.comp_ringEquiv e.symm,
+    fun h' ↦ h'.comp_ringEquiv e⟩
 
 /-- The universal property of a perfectoidization for targets in `Type (max v w)` implies it
 for targets in `Type v`. -/
@@ -120,14 +158,11 @@ theorem down (h : IsPerfectoidization.{max v w} p i) : IsPerfectoidization.{v} p
   refine of_existsUnique fun T _ _ f ↦ ?_
   let e : ULift.{w} T ≃+* T := ULift.ringEquiv
   have : IsIntegralPerfectoid p (ULift.{w} T) := .of_ringEquiv e.symm
-  refine ⟨e.toRingHom.comp (h.lift (e.symm.toRingHom.comp f)), ?_, fun g hg ↦ ?_⟩
-  · dsimp only
-    rw [RingHom.comp_assoc, h.lift_comp, ← RingHom.comp_assoc,
-      RingEquiv.toRingHom_comp_symm_toRingHom, RingHom.id_comp]
-  · rw [← RingHom.id_comp g, ← RingEquiv.toRingHom_comp_symm_toRingHom e, RingHom.comp_assoc]
-    congr 1
-    refine h.eq_lift ?_
-    rw [RingHom.comp_assoc, hg]
+  refine ⟨e.toRingHom.comp (h.lift (e.symm.toRingHom.comp f)), RingHom.ext fun _ ↦ by simp,
+    fun g hg ↦ RingHom.ext fun x ↦ ?_⟩
+  have he := h.eq_lift (f := e.symm.toRingHom.comp f) (g := e.symm.toRingHom.comp g)
+    (RingHom.ext fun _ ↦ by simp [← hg])
+  simpa using congrArg e (RingHom.congr_fun he x)
 
 end IsPerfectoidization
 
