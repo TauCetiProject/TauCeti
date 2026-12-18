@@ -43,8 +43,10 @@ map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. Such a map is a diffeomorp
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_diffeomorph_coe_eq_of_isSymplecticMap`).
 
 For a torus of higher dimension the boundary of the polytope is connected and the overlaps of the
-local models meet it, where the gluing theorem does not apply: comparing two local isomorphisms
-over a face needs the smooth invariant functions of the local model at the face.
+local models meet it. The gluing theorem still applies to two local models whose overlap meets the
+interior of the polytope in a star-convex set, but the sweep along one coordinate no longer
+reduces the gluing to such pairs: the local models along a level of the coordinate overlap each
+other as well.
 
 ## Main results
 
