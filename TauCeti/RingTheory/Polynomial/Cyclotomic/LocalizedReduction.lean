@@ -33,17 +33,17 @@ public section
 
 open CategoryTheory Limits DerivedCategory Polynomial Pretriangulated
 
-universe w u
+universe w u v
 
 namespace TauCeti
 
-variable {R : Type u} [CommRing R] {m : ℕ}
-  [HasDerivedCategory.{w} (ModuleCat.{u} R[X])]
-  {M : DerivedCategory (ModuleCat.{u} R[X])}
+variable {R : Type u} [CommRing R]
 
 /-- The localized tests through the divisors of `m` suffice to invert `X ^ m - 1` on
 `M`, without any completeness or boundedness hypothesis. -/
 theorem isIso_X_pow_sub_one_smul_of_hasZeroLocalizedReduction
+    [Small.{v} R[X]] [HasDerivedCategory.{w} (ModuleCat.{v} R[X])]
+    {M : DerivedCategory (ModuleCat.{v} R[X])} {m : ℕ}
     (h : ∀ d, d ∣ m →
       HasZeroLocalizedReduction M (xPowSubOneProperDivisorSubmonoid R d) (X ^ d - 1)) :
     IsIso ((X ^ m - 1 : R[X]) • 𝟙 M) := by
@@ -58,6 +58,9 @@ theorem isIso_X_pow_sub_one_smul_of_hasZeroLocalizedReduction
       exact ih d hlt fun a ha ↦ h a (ha.trans hdm)
     intro s hs
     exact (End.isUnit_algebraMap_iff_isIso s).mp (units hs)
+
+variable [HasDerivedCategory.{w} (ModuleCat.{u} R[X])]
+  {M : DerivedCategory (ModuleCat.{u} R[X])}
 
 /-- Localized reductions at all positive orders detect vanishing of a Habiro-complete
 object. The order-one test inverts no factors. -/

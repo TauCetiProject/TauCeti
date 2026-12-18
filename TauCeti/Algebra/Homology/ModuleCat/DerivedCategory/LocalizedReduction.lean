@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.Localization
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Category.ModuleCat.Localization
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -27,20 +26,21 @@ public section
 
 open CategoryTheory Limits Pretriangulated
 
-universe w u
+universe w u v
 
 namespace DerivedCategory
 
-variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
-  {M N : DerivedCategory (ModuleCat.{u} A)} {S : Submonoid A} {a : A}
+variable {A : Type u} [CommRing A] [Small.{v} A]
+  [HasDerivedCategory.{w} (ModuleCat.{v} A)]
+  {M N : DerivedCategory (ModuleCat.{v} A)} {S : Submonoid A} {a : A}
 
-private noncomputable abbrev localize (S : Submonoid A) : ModuleCat.{u} A ⥤ ModuleCat.{u} A :=
+private noncomputable abbrev localize (S : Submonoid A) : ModuleCat.{v} A ⥤ ModuleCat.{v} A :=
   ModuleCat.localizedModuleFunctor S ⋙
     ModuleCat.restrictScalars (algebraMap A (Localization S))
 
 /-- The derived reduction of `M` modulo `a` vanishes after localization at `S`,
 meaning that multiplication by `a` becomes invertible. -/
-def HasZeroLocalizedReduction (M : DerivedCategory (ModuleCat.{u} A)) (S : Submonoid A)
+def HasZeroLocalizedReduction (M : DerivedCategory (ModuleCat.{v} A)) (S : Submonoid A)
     (a : A) : Prop :=
   IsIso ((localize S).mapDerivedCategory.map (a • 𝟙 M))
 
@@ -82,17 +82,17 @@ theorem hasZeroLocalizedReduction_mul_iff {b : A} :
   exact ((Algebra.commute_algebraMap_left _ _).map f).isUnit_mul_iff
 
 /-- The test can be computed on the cohomology of any distinguished cone of `a`. -/
-theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{u} A)}
+theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{v} A)}
     {g : M ⟶ Z} {k : Z ⟶ M⟦(1 : ℤ)⟧}
     (hT : Triangle.mk (a • 𝟙 M) g k ∈ distTriang _) :
     HasZeroLocalizedReduction M S a ↔ ∀ i : ℤ, Subsingleton
-      (LocalizedModule S ((homologyFunctor (ModuleCat.{u} A) i).obj Z)) := by
+      (LocalizedModule S ((homologyFunctor (ModuleCat.{v} A) i).obj Z)) := by
   let F := localize S
   have ht := F.mapDerivedCategory.map_distinguished _ hT
   refine (Triangle.isZero₃_iff_isIso₁ _ ht).symm.trans ?_
   simp only [Functor.mapTriangle_obj, Triangle.mk_obj₃]
   have e (i : ℤ) := (F.mapDerivedCategoryCompHomologyFunctorIso i).app Z
-  have hziff (N : ModuleCat.{u} A) :
+  have hziff (N : ModuleCat.{v} A) :
       IsZero (F.obj N) ↔ Subsingleton (LocalizedModule S N) := by
     simp [F, localize]
   constructor
@@ -114,7 +114,7 @@ theorem hasZeroLocalizedReduction_of_le {T : Submonoid A} (hST : S ≤ T)
   exact ⟨s, hST hs, hx⟩
 
 /-- The test is invariant under isomorphism of the object being reduced. -/
-theorem hasZeroLocalizedReduction_iff_of_iso (e : M ≅ N) :
+theorem _root_.CategoryTheory.Iso.hasZeroLocalizedReduction_iff_of_iso (e : M ≅ N) :
     HasZeroLocalizedReduction M S a ↔ HasZeroLocalizedReduction N S a := by
   let F := (localize S).mapDerivedCategory
   let d : Arrow.mk (a • 𝟙 M) ≅ Arrow.mk (a • 𝟙 N) :=
@@ -132,8 +132,8 @@ theorem hasZeroLocalizedReduction_shift_iff (n : ℤ) :
   exact h
 
 /-- Vanishing on the last two terms of a distinguished triangle implies it on the first. -/
-theorem hasZeroLocalizedReduction_of_distTriang₁
-    (T : Triangle (DerivedCategory (ModuleCat.{u} A))) (hT : T ∈ distTriang _)
+theorem _root_.CategoryTheory.Pretriangulated.Triangle.hasZeroLocalizedReduction_of_distTriang₁
+    (T : Triangle (DerivedCategory (ModuleCat.{v} A))) (hT : T ∈ distTriang _)
     (h₂ : HasZeroLocalizedReduction T.obj₂ S a) (h₃ : HasZeroLocalizedReduction T.obj₃ S a) :
     HasZeroLocalizedReduction T.obj₁ S a := by
   let F := (localize S).mapDerivedCategory
@@ -141,8 +141,8 @@ theorem hasZeroLocalizedReduction_of_distTriang₁
   exact isIso₁_of_isIso₂₃ (F.mapTriangle.map (a • 𝟙 T)) ht ht h₂ h₃
 
 /-- Vanishing on the outer terms of a distinguished triangle implies it on the middle. -/
-theorem hasZeroLocalizedReduction_of_distTriang₂
-    (T : Triangle (DerivedCategory (ModuleCat.{u} A))) (hT : T ∈ distTriang _)
+theorem _root_.CategoryTheory.Pretriangulated.Triangle.hasZeroLocalizedReduction_of_distTriang₂
+    (T : Triangle (DerivedCategory (ModuleCat.{v} A))) (hT : T ∈ distTriang _)
     (h₁ : HasZeroLocalizedReduction T.obj₁ S a) (h₃ : HasZeroLocalizedReduction T.obj₃ S a) :
     HasZeroLocalizedReduction T.obj₂ S a := by
   let F := (localize S).mapDerivedCategory
@@ -150,8 +150,8 @@ theorem hasZeroLocalizedReduction_of_distTriang₂
   exact isIso₂_of_isIso₁₃ (F.mapTriangle.map (a • 𝟙 T)) ht ht h₁ h₃
 
 /-- Vanishing on the first two terms of a distinguished triangle implies it on the third. -/
-theorem hasZeroLocalizedReduction_of_distTriang₃
-    (T : Triangle (DerivedCategory (ModuleCat.{u} A))) (hT : T ∈ distTriang _)
+theorem _root_.CategoryTheory.Pretriangulated.Triangle.hasZeroLocalizedReduction_of_distTriang₃
+    (T : Triangle (DerivedCategory (ModuleCat.{v} A))) (hT : T ∈ distTriang _)
     (h₁ : HasZeroLocalizedReduction T.obj₁ S a) (h₂ : HasZeroLocalizedReduction T.obj₂ S a) :
     HasZeroLocalizedReduction T.obj₃ S a := by
   let F := (localize S).mapDerivedCategory
@@ -170,7 +170,7 @@ theorem isIso_smul_id_of_hasZeroLocalizedReduction
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   obtain ⟨s, hm, hx⟩ := LocalizedModule.subsingleton_iff.mp (hZ i) x
   have : IsIso (s • 𝟙 Z) := isIso₃_of_isIso₁₂ (s • 𝟙 _) hT hT (hs s hm) (hs s hm)
-  let F := homologyFunctor (ModuleCat.{u} A) i
+  let F := homologyFunctor (ModuleCat.{v} A) i
   have := F.isIso_smul_id_obj s Z
   apply (ModuleCat.mono_iff_injective (s • 𝟙 (F.obj Z))).mp inferInstance
   -- Applying the scalar multiple of the identity in ModuleCat gives scalar multiplication.
