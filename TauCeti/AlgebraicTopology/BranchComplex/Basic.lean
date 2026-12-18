@@ -204,6 +204,12 @@ theorem coneDim_le_iff {d : WithBot ℕ∞} :
 theorem coneDim_eq_bot_iff : B.coneDim = ⊥ ↔ ∀ n, IsEmpty (B.cell n) := by
   simp only [coneDim, iSup_eq_bot, WithBot.natCast_ne_bot, imp_false, not_nonempty_iff]
 
+/-- A complex is empty precisely when it has no rank-zero cells, since every cell restricts
+along the unique injection from the empty set. -/
+theorem coneDim_eq_bot_iff_isEmpty_cell_zero : B.coneDim = ⊥ ↔ IsEmpty (B.cell 0) := by
+  rw [coneDim_eq_bot_iff]
+  exact ⟨fun h ↦ h 0, fun h n ↦ ⟨fun c ↦ h.false (B.restrict (Fin.castLEEmb (Nat.zero_le n)) c)⟩⟩
+
 /-- Any positive rank `n + 1` with a nonempty cell bounds `dualDim` from below by `n`. -/
 theorem le_dualDim {n : ℕ} (h : Nonempty (B.cell (n + 1))) : (n : WithBot ℕ∞) ≤ B.dualDim :=
   le_iSup₂ (f := fun (n : ℕ) (_ : Nonempty (B.cell (n + 1))) ↦ (n : WithBot ℕ∞)) n h
@@ -233,11 +239,8 @@ theorem coneDim_eq_zero_iff :
     B.coneDim = 0 ↔ Nonempty (B.cell 0) ∧ ∀ n, IsEmpty (B.cell (n + 1)) := by
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h0, hpos⟩ ↦ ?_⟩
   · by_contra h0
-    have hempty : ∀ n, IsEmpty (B.cell n) := fun n ↦ match n with
-      | 0 => not_nonempty_iff.mp h0
-      | k + 1 => dualDim_eq_bot_iff.mp (dualDim_eq_bot_iff_coneDim_nonpos.mpr h.le) k
-    exact (WithBot.bot_ne_zero : (⊥ : WithBot ℕ∞) ≠ 0)
-      ((coneDim_eq_bot_iff.mpr hempty).symm.trans h)
+    have hbot := (coneDim_eq_bot_iff_isEmpty_cell_zero (B := B)).mpr (not_nonempty_iff.mp h0)
+    exact (WithBot.bot_ne_zero : (⊥ : WithBot ℕ∞) ≠ 0) (hbot.symm.trans h)
   · exact dualDim_eq_bot_iff.mp (dualDim_eq_bot_iff_coneDim_nonpos.mpr h.le)
   · exact le_antisymm (dualDim_eq_bot_iff_coneDim_nonpos.mp (dualDim_eq_bot_iff.mpr hpos))
       (le_coneDim h0)
