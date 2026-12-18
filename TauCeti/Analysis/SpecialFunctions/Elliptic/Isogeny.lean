@@ -18,7 +18,6 @@ import TauCeti.Analysis.Meromorphic.Derivation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Place
 import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Overlattice
 
 /-!
 # Isogenies of Weierstrass curves induced by lattice maps

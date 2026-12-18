@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -31,8 +30,6 @@ lattices of two period pairs is itself the lattice of a period pair
 
 ## Main results
 
-* `Submodule.exists_periodPair_lattice_eq_of_le_of_le`: a subgroup between two period lattices is
-  a period lattice.
 * `PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`: the lattice `Λ ∪ (Λ - u) = Λ + ℤ u` exists.
 * `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `u` has order two modulo `Λ`.
 * `PeriodPair.mul_mem_lattice_of_mem_iff`: a multiplier of `Λ` that sends `u` into `Λ_M` is a
@@ -46,20 +43,6 @@ lattices of two period pairs is itself the lattice of a period pair
 public section
 
 open scoped Pointwise
-
-namespace Submodule
-
-/-- **Overlattices are lattices.** A subgroup `Λ ⊆ ℂ` lying between the lattices of two period
-pairs is the lattice of a period pair: it is discrete as a subgroup of the larger lattice, and of
-full rank as it contains the smaller one. -/
-theorem exists_periodPair_lattice_eq_of_le_of_le {Λ : Submodule ℤ ℂ} {L L' : PeriodPair}
-    (hL : L.lattice ≤ Λ) (hL' : Λ ≤ L'.lattice) : ∃ M : PeriodPair, M.lattice = Λ := by
-  have : DiscreteTopology Λ :=
-    DiscreteTopology.of_subset (inferInstance : DiscreteTopology L'.lattice) hL'
-  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) hL
-  exact Λ.exists_periodPair_lattice_eq_of_isZLattice
-
-end Submodule
 
 namespace PeriodPair
 
