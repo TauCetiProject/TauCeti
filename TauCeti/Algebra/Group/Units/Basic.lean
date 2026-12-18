@@ -92,6 +92,11 @@ end TauCeti
 
 namespace Units
 
+/-- Conjugating by `b` and then by `a` gives conjugation by `a * b`. -/
+theorem conj_conj {M : Type*} [Monoid M] (a b : Mˣ) (y : M) :
+    a.val * (b.val * y * ↑(b⁻¹)) * ↑(a⁻¹) = (a * b).val * y * ↑((a * b)⁻¹) := by
+  simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+
 /-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
 theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
