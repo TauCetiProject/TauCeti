@@ -51,6 +51,12 @@ theorem reverseMatrix_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (
   rw [reverseMatrix_eq, reverseMatrix_eq, map_inv, inv_inv]
   simp only [
     GeneralLinearGroup.unitsMap_mapMatrix_symm_unitsMap_mapMatrix]
+/-- Reversal for the inverse automorphism is also a right inverse. -/
+@[simp]
+theorem reverseMatrix_symm_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
+    reverseMatrix σ (reverseMatrix σ.symm A) = A :=
+  reverseMatrix_reverseMatrix σ.symm A
+
 
 private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (A : GL ι R) (B : GL κ R) (H : Matrix κ ι R)
@@ -112,6 +118,7 @@ theorem reverse_reverse_obj (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverse σ.symm).obj ((reverse σ).obj A) = A :=
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_reverseMatrix σ A.matrix))
 
+  -- The exposed reverse functor keeps A.size, so both components are indexed by Fin A.size.
 /-- Double reversal identifies each system with the original via the identity matrix. -/
 def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverse σ.symm).obj ((reverse σ).obj A) ≅ A where

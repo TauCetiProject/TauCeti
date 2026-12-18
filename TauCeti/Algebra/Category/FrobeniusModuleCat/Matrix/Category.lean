@@ -163,6 +163,7 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
 /-- Gauging by the identity matrix does not change the system. -/
 @[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A := by
   refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
+  -- The size of the gauged system reduces to A.size.
   simp [gauge]
   rfl
 
@@ -170,6 +171,7 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
 @[simp] theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
     (A.gauge G).gauge H = A.gauge (H * G) := by
   refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
+  -- Both iterated gauges use the original index Fin A.size by definition.
   simp [gauge, mul_assoc]
   rfl
 

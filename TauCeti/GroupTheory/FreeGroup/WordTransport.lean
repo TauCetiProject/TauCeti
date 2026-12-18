@@ -167,22 +167,5 @@ theorem ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator {G : Type*} [Grou
   rw [hker]
   simpa only [T, MulAction.toPerm_apply] using commutator_le_ker_generatorSemidirectHom_iff T hT B
 
-/-- Under the transport square condition, words with the same displacement in
-`ι →₀ ℤ` yield equal transport. -/
-theorem freeWordTransport_eq_of_transportSquare {τ : Type*} [MulAction (Multiplicative (ι →₀ ℤ)) τ]
-    (B : ι → τ → H)
-    (hsq : ∀ i j t, TransportSquare (B i t) (B j t)
-      (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
-      (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)))
-    {w₁ w₂ : FreeGroup ι} (hw : wordDisp w₁ = wordDisp w₂) (t : τ) :
-    freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
-        B w₁ t =
-      freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
-        B w₂ t :=
-  freeWordTransport_eq_of_commute _
-    (fun _ _ ↦ by
-      simpa only [MulAction.toPermHom_apply] using
-        (Commute.all _ _).map (MulAction.toPermHom (Multiplicative (ι →₀ ℤ)) τ)) B
-    (by simpa only [MulAction.toPerm_apply] using hsq) hw t
 
 end TauCeti

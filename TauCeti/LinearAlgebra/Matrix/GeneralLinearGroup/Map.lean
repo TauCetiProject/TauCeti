@@ -241,6 +241,15 @@ theorem unitsMap_mapMatrix_symm_unitsMap_mapMatrix {ι K L : Type*} [Fintype ι]
       A := by
   ext i j
   simp
+/-- Restricting along the inverse equivalence and then the original equivalence fixes a matrix. -/
+@[simp]
+theorem unitsMap_mapMatrix_unitsMap_mapMatrix_symm {ι K L : Type*} [Fintype ι] [DecidableEq ι]
+    [Semiring K] [Semiring L] (e : K ≃+* L) (A : GL ι L) :
+    Units.map (RingHom.mapMatrix (m := ι) (e : K →+* L) : Matrix ι ι K →* Matrix ι ι L)
+      (Units.map (RingHom.mapMatrix (m := ι) (e.symm : L →+* K) : Matrix ι ι L →* Matrix ι ι K) A) =
+      A :=
+  unitsMap_mapMatrix_symm_unitsMap_mapMatrix e.symm A
+
 
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/
