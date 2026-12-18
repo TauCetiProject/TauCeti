@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.UniformMulAction
 public import TauCeti.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Algebra.Order.Field.GeomSum
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import Mathlib.Algebra.Polynomial.HasseDeriv
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.FieldTheory.Minpoly.Field
@@ -433,14 +434,8 @@ noncomputable def completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
       ((fixedPoints_completion_eq_closure_fixedField hp hpE H).symm.trans ?_)
     ext x
     exact (FixedPoints.mem_subalgebra (A := F) (B' := Completion E) (G := H) (x := x)).symm
-  let f : Completion L →ₐ[F] FixedPoints.subalgebra F (Completion E) H :=
-    j.codRestrict _ fun x ↦ hrange.le ⟨x, rfl⟩
-  have hbij : Function.Bijective f := by
-    refine ⟨(j.injective_codRestrict _ _).mpr L.isometry_completionEmbedding.injective, ?_⟩
-    intro x
-    obtain ⟨y, hy⟩ := hrange.ge x.property
-    exact ⟨y, Subtype.ext hy⟩
-  AlgEquiv.ofBijective f hbij
+  j.equivOfRangeEq L.isometry_completionEmbedding.injective
+    (SetLike.coe_injective (j.coe_range.trans hrange))
 
 /-- The completed fixed-field equivalence has the canonical completion embedding as its
 underlying map. -/
@@ -450,8 +445,7 @@ theorem coe_completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F))
     ((completionFixedSubalgebraEquiv hp hpE H x : FixedPoints.subalgebra F (Completion E) H) :
       Completion E) = (IntermediateField.fixedField H).completionEmbedding x := by
   dsimp only [completionFixedSubalgebraEquiv]
-  exact (congrArg Subtype.val (AlgEquiv.ofBijective_apply _ _ x)).trans
-    (AlgHom.coe_codRestrict _ _ _ x)
+  exact AlgHom.coe_equivOfRangeEq_apply _ _ _ x
 
 /-- The inverse equivalence gives the unique preimage of a fixed point under the completion
 embedding. -/
@@ -463,7 +457,7 @@ theorem completionEmbedding_completionFixedSubalgebraEquiv_symm (H : Subgroup Ga
   rw [← coe_completionFixedSubalgebraEquiv hp hpE H, AlgEquiv.apply_symm_apply]
 
 /-- The completed fixed-field equivalence preserves distances. -/
-theorem completionFixedSubalgebraEquiv_isometry (H : Subgroup Gal(E/F)) :
+theorem isometry_completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
     Isometry (completionFixedSubalgebraEquiv hp hpE H) := by
   intro x y
   calc

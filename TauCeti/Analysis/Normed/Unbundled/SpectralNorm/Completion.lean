@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Normed.Field.Completion
 public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
-public import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Algebra isomorphisms of algebraic extensions extend to completions
