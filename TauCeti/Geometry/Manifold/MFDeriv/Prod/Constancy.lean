@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Separation
 
 /-!
 # Maps of a product preserving the second coordinate, read off their differentials
@@ -22,9 +21,10 @@ Let `f : M × N → P × N` be a map of products. It *preserves the second coord
 * Conversely, over `ℝ`, if `M` is preconnected, `f` is differentiable, `df_p (v, 0)` has vanishing
   second component for every `p` and every `v`, and `f` preserves the second coordinate on a
   single slice `{x₀} × N`, then `f` preserves the second coordinate everywhere
-  (`MDifferentiable.snd_apply_eq_of_mfderiv_apply_snd_eq_zero`): along each slice `M × {y}` the
-  second coordinate of `f` has zero differential, so it is constant on the preconnected `M`, with
-  the value `y` it takes at `x₀`.
+  (`MDifferentiable.snd_apply_eq_of_mfderiv_apply_snd_eq_zero`): the second coordinate of `f`
+  kills every horizontal tangent vector, so by `MDifferentiable.apply_eq_of_mfderiv_inl_eq_zero` it
+  is constant along each slice `M × {y}` of the preconnected `M`, with the value `y` it takes at
+  `x₀`.
 
 For a self-map of the rectangle `[a, b] × [c, d]` the horizontal vectors are the multiples of
 `∂_x`, so the converse says that a diffeomorphism equal to the identity on the left edge whose
@@ -104,18 +104,10 @@ theorem MDifferentiable.snd_apply_eq_of_mfderiv_apply_snd_eq_zero [IsManifold I 
     (hf : MDifferentiable (I.prod J) (K.prod J) f) {x₀ : M} (hx₀ : ∀ y, (f (x₀, y)).2 = y)
     (hzero : ∀ (p : M × N) (v : TangentSpace I p.1),
       (mfderiv (I.prod J) (K.prod J) f p (v, 0)).2 = 0)
-    (p : M × N) : (f p).2 = p.2 := by
-  obtain ⟨x, y⟩ := p
-  -- Along the slice `M × {y}`, the second coordinate of `f` is a map `M → N`.
-  have hγ : MDifferentiable I J fun x' : M ↦ (f (x', y)).2 := fun x' ↦
-    MDifferentiableAt.curry_left (f := fun x' y' ↦ (f (x', y')).2)
-      (mdifferentiableAt_snd.comp _ (hf _))
-  -- Its differential at `x'` is `v ↦ (df_(x', y) (v, 0)).2`, which vanishes by hypothesis.
-  have hd (x' : M) : mfderiv I J (fun x' : M ↦ (f (x', y)).2) x' = 0 := by
-    ext v
-    exact ((mdifferentiableAt_snd.comp _ (hf _)).mfderiv_apply_inl_eq_of_eventuallyEq
-      (τ := fun q ↦ (f q).2) Filter.EventuallyEq.rfl v).symm.trans
-      (((hf _).mfderiv_snd_apply _).trans (hzero (x', y) v))
-  exact (hγ.apply_eq_of_mfderiv_eq_zero hd x x₀).trans (hx₀ y)
+    (p : M × N) : (f p).2 = p.2 :=
+  -- The second coordinate `(f ·).2` kills every horizontal tangent vector, so it is constant along
+  -- each slice `M × {y}`.
+  ((mdifferentiable_snd.comp hf).apply_eq_of_mfderiv_inl_eq_zero
+    (fun q v ↦ ((hf q).mfderiv_snd_apply (v, 0)).trans (hzero q v)) p.1 x₀ p.2).trans (hx₀ p.2)
 
 end Real
