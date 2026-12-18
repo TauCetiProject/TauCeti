@@ -20,7 +20,8 @@ playing the mixed strategies `x t` and the column player `y t`. The row player s
 vector `M *ᵥ y t` of its actions and the column player the payoff vector `-(x t ᵥ* M)` of its
 actions, which it maximizes. If their regrets against these payoffs are at most `R₁` and `R₂`, the
 averages `xbar = T⁻¹ • ∑ t, x t` and `ybar = T⁻¹ • ∑ t, y t` satisfy the duality gap bound
-`payoff M x ybar - payoff M xbar y ≤ (R₁ + R₂) / T` for all mixed strategies `x` and `y`. So
+`payoff M x ybar - payoff M xbar y ≤ (R₁ + R₂) / T` for all mixed strategies `x` and `y`. If
+moreover `T ≥ 1` and all plays are mixed strategies, the averages are mixed strategies, so
 `(xbar, ybar)` is an `ε`-equilibrium with `ε = (R₁ + R₂) / T`, and `payoff M xbar ybar` is within
 `ε` of the value of the game.
 
@@ -31,15 +32,17 @@ of the two algorithms give `ε ≤ Δ (√|ι| + √|κ|) / √T`.
 ## Main definitions
 
 * `TauCeti.OnlineAlgorithm.selfPlay A B M`: the plays of the online algorithms `A` (rows) and `B`
-  (columns) against each other in the matrix game `M`.
+  (columns) against each other in the matrix game `M`. They are mixed strategies when the
+  algorithms play mixed strategies (`TauCeti.OnlineAlgorithm.selfPlay_fst_mem_simplex`,
+  `TauCeti.OnlineAlgorithm.selfPlay_snd_mem_simplex`).
 
 ## Main results
 
 * `Matrix.payoff_sub_payoff_le_of_regret_le`: the duality gap bound `(R₁ + R₂) / T` for the
   averaged plays.
-* `Matrix.abs_payoff_sub_iSup_iInf_le`: the payoff of a pair of mixed strategies whose duality gap
-  is at most `ε` is within `ε` of the value of the game.
-* `Matrix.abs_payoff_sub_iSup_iInf_le_of_regret_le`: so the payoff of the averaged plays is within
+* `Matrix.isApproxNash_neg_of_regret_le`: for `T ≥ 1` and mixed plays, the averaged plays are an
+  `ε`-approximate Nash equilibrium of `(M, -M)` with `ε = (R₁ + R₂) / T`.
+* `Matrix.abs_payoff_sub_iSup_iInf_le_of_regret_le`: the payoff of the averaged plays is within
   `(R₁ + R₂) / T` of the value.
 * `TauCeti.OnlineAlgorithm.payoff_sub_payoff_selfPlay_le`: the duality gap bound for self-play of
   online algorithms with regret bounds against payoffs of range `Δ`.
@@ -88,20 +91,20 @@ theorem payoff_sub_payoff_le_of_regret_le (M : Matrix ι κ ℝ) {x : ℕ → ι
     div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
-/-- If the mixed strategies `a` and `b` have duality gap at most `ε`, that is,
-`payoff M x b - payoff M a y ≤ ε` for all mixed strategies `x` and `y`, then `payoff M a b` is
-within `ε` of the value of the game. -/
-theorem abs_payoff_sub_iSup_iInf_le (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : κ → ℝ} {ε : ℝ}
-    (ha : a ∈ simplex ι) (hb : b ∈ simplex κ)
-    (h : ∀ x ∈ simplex ι, ∀ y ∈ simplex κ, M.payoff x b - M.payoff a y ≤ ε) :
-    |M.payoff a b - ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y| ≤ ε := by
-  have := nonempty_of_mem_simplex ha
-  have := nonempty_of_mem_simplex hb
-  obtain ⟨p, hp, q, hq, hpq, hqp⟩ := M.exists_mixedNash
-  rw [M.iSup_iInf_payoff_eq_payoff hp hq hpq hqp, abs_sub_le_iff]
-  constructor
-  · linarith [h a ha q hq, hpq a ha]
-  · linarith [h p hp b hb, hqp b hb]
+/-- **No-regret play gives an approximate equilibrium.** If over `T ≥ 1` rounds the row player
+plays mixed strategies `x t` with regret at most `R₁` against `M *ᵥ y t` and the column player
+plays mixed strategies `y t` with regret at most `R₂` against `-(x t ᵥ* M)`, then the averaged
+plays are an `ε`-approximate Nash equilibrium of the bimatrix game `(M, -M)` with
+`ε = (R₁ + R₂) / T`. -/
+theorem isApproxNash_neg_of_regret_le (M : Matrix ι κ ℝ) {x : ℕ → ι → ℝ} {y : ℕ → κ → ℝ} {T : ℕ}
+    (hT : T ≠ 0) (hxs : ∀ t < T, x t ∈ simplex ι) (hys : ∀ t < T, y t ∈ simplex κ) {R₁ R₂ : ℝ}
+    (hx : ∀ a, regret x (fun t ↦ M *ᵥ y t) T a ≤ R₁)
+    (hy : ∀ b, regret y (fun t ↦ -(x t ᵥ* M)) T b ≤ R₂) :
+    IsApproxNash M (-M) ((R₁ + R₂) / T) ((T : ℝ)⁻¹ • ∑ t ∈ range T, x t)
+      ((T : ℝ)⁻¹ • ∑ t ∈ range T, y t) :=
+  M.isApproxNash_neg_of_payoff_sub_payoff_le ((convex_simplex ι).inv_smul_sum_range_mem hT hxs)
+    ((convex_simplex κ).inv_smul_sum_range_mem hT hys) fun _ hx' _ hy' ↦
+      M.payoff_sub_payoff_le_of_regret_le hx hy hx' hy'
 
 /-- **No-regret play approximates the value.** If over `T ≥ 1` rounds the row player plays mixed
 strategies `x t` with regret at most `R₁` against `M *ᵥ y t` and the column player plays mixed
@@ -112,15 +115,10 @@ theorem abs_payoff_sub_iSup_iInf_le_of_regret_le (M : Matrix ι κ ℝ) {x : ℕ
     (hys : ∀ t < T, y t ∈ simplex κ) {R₁ R₂ : ℝ} (hx : ∀ a, regret x (fun t ↦ M *ᵥ y t) T a ≤ R₁)
     (hy : ∀ b, regret y (fun t ↦ -(x t ᵥ* M)) T b ≤ R₂) :
     |M.payoff ((T : ℝ)⁻¹ • ∑ t ∈ range T, x t) ((T : ℝ)⁻¹ • ∑ t ∈ range T, y t) -
-        ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y| ≤ (R₁ + R₂) / T := by
-  have hxavg : (T : ℝ)⁻¹ • ∑ t ∈ range T, x t ∈ simplex ι := by
-    simpa only [card_range] using (convex_simplex ι).inv_card_smul_sum_mem (nonempty_range_iff.2 hT)
-      fun t ht ↦ hxs t (mem_range.1 ht)
-  have hyavg : (T : ℝ)⁻¹ • ∑ t ∈ range T, y t ∈ simplex κ := by
-    simpa only [card_range] using (convex_simplex κ).inv_card_smul_sum_mem (nonempty_range_iff.2 hT)
-      fun t ht ↦ hys t (mem_range.1 ht)
-  exact M.abs_payoff_sub_iSup_iInf_le hxavg hyavg fun x' hx' y' hy' ↦
-    M.payoff_sub_payoff_le_of_regret_le hx hy hx' hy'
+        ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y| ≤ (R₁ + R₂) / T :=
+  M.abs_payoff_sub_iSup_iInf_le ((convex_simplex ι).inv_smul_sum_range_mem hT hxs)
+    ((convex_simplex κ).inv_smul_sum_range_mem hT hys) fun _ hx' _ hy' ↦
+      M.payoff_sub_payoff_le_of_regret_le hx hy hx' hy'
 
 end Matrix
 
@@ -171,6 +169,19 @@ theorem selfPlay_snd (A : OnlineAlgorithm ι) (B : OnlineAlgorithm κ) (M : Matr
     (t : ℕ) : (A.selfPlay B M t).2 = B.play (fun s ↦ -((A.selfPlay B M s).1 ᵥ* M)) t := by
   rw [selfPlay, play_def]
 
+/-- If the online algorithm `A` plays mixed strategies, so does the row player in self-play. -/
+theorem selfPlay_fst_mem_simplex {A : OnlineAlgorithm ι} (hA : ∀ t h, A t h ∈ simplex ι)
+    (B : OnlineAlgorithm κ) (M : Matrix ι κ ℝ) (t : ℕ) : (A.selfPlay B M t).1 ∈ simplex ι := by
+  rw [selfPlay_fst, play_def]
+  exact hA _ _
+
+/-- If the online algorithm `B` plays mixed strategies, so does the column player in self-play. -/
+theorem selfPlay_snd_mem_simplex (A : OnlineAlgorithm ι) {B : OnlineAlgorithm κ}
+    (hB : ∀ t h, B t h ∈ simplex κ) (M : Matrix ι κ ℝ) (t : ℕ) :
+    (A.selfPlay B M t).2 ∈ simplex κ := by
+  rw [selfPlay_snd, play_def]
+  exact hB _ _
+
 /-- **The duality gap of no-regret self-play.** Let the entries of `M` lie in the interval
 `[c, c + Δ]`, and let the online algorithms `A` and `B` play mixed strategies and have regret at
 most `R₁` and `R₂` after `T` rounds against every payoff sequence of range `Δ`. Then the averages
@@ -191,13 +202,9 @@ theorem payoff_sub_payoff_selfPlay_le {A : OnlineAlgorithm ι} {B : OnlineAlgori
   refine M.payoff_sub_payoff_le_of_regret_le (x := fun t ↦ (A.selfPlay B M t).1)
     (y := fun t ↦ (A.selfPlay B M t).2) (fun a ↦ ?_) (fun b ↦ ?_) hx' hy'
   · rw [hx]
-    refine hAR _ (hasRange_mulVec hM fun t ↦ ?_) a
-    rw [selfPlay_snd, play_def]
-    exact hB _ _
+    exact hAR _ (hasRange_mulVec hM (selfPlay_snd_mem_simplex A hB M)) a
   · rw [hy]
-    refine hBR _ (hasRange_neg_vecMul hM fun t ↦ ?_) b
-    rw [selfPlay_fst, play_def]
-    exact hA _ _
+    exact hBR _ (hasRange_neg_vecMul hM (selfPlay_fst_mem_simplex hA B M)) b
 
 end OnlineAlgorithm
 
@@ -214,8 +221,10 @@ private theorem mem_simplex_and_regret_le_of_regretMatching [Nonempty ι] {A : O
 /-- **Regret-matching self-play.** Let the entries of `M` lie in the interval `[c, c + Δ]`, and let
 each player run regret matching or regret matching+ against the other. After `T` rounds the
 averages `xbar` and `ybar` of their plays satisfy
-`payoff M x' ybar - payoff M xbar y' ≤ Δ (√|ι| + √|κ|) / √T` for all mixed strategies `x'` and `y'`:
-`(xbar, ybar)` is an `ε`-equilibrium with `ε = Δ (√|ι| + √|κ|) / √T`. -/
+`payoff M x' ybar - payoff M xbar y' ≤ Δ (√|ι| + √|κ|) / √T` for all mixed strategies `x'` and `y'`.
+For `T ≥ 1` the averages are mixed strategies, so by
+`Matrix.isApproxNash_neg_of_payoff_sub_payoff_le` the pair `(xbar, ybar)` is then an
+`ε`-equilibrium with `ε = Δ (√|ι| + √|κ|) / √T`. -/
 theorem payoff_sub_payoff_selfPlay_le_of_regretMatching {A : OnlineAlgorithm ι}
     {B : OnlineAlgorithm κ} (hA : A = regretMatching ∨ A = regretMatchingPlus)
     (hB : B = regretMatching ∨ B = regretMatchingPlus) {M : Matrix ι κ ℝ} {c Δ : ℝ}

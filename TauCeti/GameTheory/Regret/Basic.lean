@@ -27,7 +27,8 @@ the nonnegative vectors of sum `1`.
 * `TauCeti.OnlineAlgorithm ι` and `TauCeti.OnlineAlgorithm.play`: a deterministic online
   algorithm maps the payoffs of the past rounds to a strategy, and `play` runs it against a
   payoff sequence. The strategy at time `t` depends only on the payoffs before `t`
-  (`TauCeti.OnlineAlgorithm.play_congr`).
+  (`TauCeti.OnlineAlgorithm.play_congr`). Extending a history by `0` recovers the payoffs it
+  records (`TauCeti.OnlineAlgorithm.extend_val_apply_of_lt`).
 * `TauCeti.HasRange u Δ`: at each time all payoffs lie in one interval of length `Δ`; this says
   that any two payoffs at the same time differ by at most `Δ` (`TauCeti.hasRange_iff`).
 * `TauCeti.regret p u T a`: the total payoff of the action `a` over the first `T` rounds minus the
@@ -97,6 +98,13 @@ theorem play_zero (A : OnlineAlgorithm ι) (u : ℕ → ι → ℝ) : A.play u 0
   congr 1
   funext s
   exact s.elim0
+
+/-- Extending the history `fun s : Fin t ↦ u s` of the payoffs before `t` by `0` recovers the
+payoffs `u s` for `s < t`. Online algorithms built from a state of the whole payoff sequence read
+their history this way. -/
+theorem extend_val_apply_of_lt (u : ℕ → ι → ℝ) {s t : ℕ} (hs : s < t) :
+    Function.extend Fin.val (fun s : Fin t ↦ u s) 0 s = u s :=
+  Fin.val_injective.extend_apply (fun s : Fin t ↦ u s) 0 ⟨s, hs⟩
 
 end OnlineAlgorithm
 

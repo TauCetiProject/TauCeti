@@ -152,8 +152,7 @@ theorem regretMatching_play (u : ℕ → ι → ℝ) (t : ℕ) :
     regretMatching.play u t = regretMatchingStrategy (regretMatchingRegret u t) := by
   rw [OnlineAlgorithm.play_def, regretMatching]
   congr 1
-  exact regretMatchingRegret_congr fun s hs ↦
-    Fin.val_injective.extend_apply (fun s : Fin t ↦ u s) 0 ⟨s, hs⟩
+  exact regretMatchingRegret_congr fun s hs ↦ OnlineAlgorithm.extend_val_apply_of_lt u hs
 
 /-- On a nonempty action type, every strategy played by regret matching is a mixed strategy. -/
 theorem regretMatching_mem_simplex [Nonempty ι] (t : ℕ) (history : Fin t → ι → ℝ) :
