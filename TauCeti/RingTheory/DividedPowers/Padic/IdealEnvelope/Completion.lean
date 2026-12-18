@@ -197,7 +197,6 @@ theorem isDPMorphism_lift [Algebra ℤ_[p] E]
 
 /-- The completed lift computes divided powers on the input ideal even without
 compatibility with the canonical powers of `p`. -/
-@[simp↓] -- Evaluate before dividedPowers_dpow_algebraMap expands the argument.
 theorem lift_dividedPowers_dpow_algebraMap (x : I) (n : ℕ) :
     lift p I hI δ f hf ((dividedPowers p I).dpow n (algebraMap A Dhat x)) =
       δ.dpow n (f x) := by
@@ -210,6 +209,13 @@ theorem lift_dividedPowers_dpow_algebraMap (x : I) (n : ℕ) :
   simp only [RingHom.coe_coe, AlgEquiv.commutes,
     periodPDEnvelopeCompletion.dividedPowers_dpow_algebraMap,
     periodPDEnvelopeCompletion.lift_of, periodPDEnvelope.lift_dp]
+
+/-- The completed lift sends the fraction `x ^ n / n!` to the corresponding divided power. -/
+@[simp]
+theorem lift_algebraMap_inclusion_dp (x : I) (n : ℕ) :
+    lift p I hI δ f hf (ι (inclusion p I x (periodPDEnvelope.dp p A x n))) =
+      δ.dpow n (f x) := by
+  rw [← dividedPowers_dpow_algebraMap, lift_dividedPowers_dpow_algebraMap]
 
 private theorem eq_comp_presentation (h : I = span {ξ}) (hreg : IsWeaklyRegular A [(p : A), ξ])
     {g : Dhat →+* E} (hg : g.comp (algebraMap A Dhat) = f)
