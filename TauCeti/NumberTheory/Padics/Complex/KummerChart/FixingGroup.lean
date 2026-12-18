@@ -278,19 +278,20 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
   have : CompactSpace (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :=
     (InfiniteGalois.continuousMulEquivToLimit K (PadicAlgCl p)).toHomeomorph.symm.compactSpace
   obtain ⟨g, -, hg⟩ :=
-    isCompact_univ.exists_mem_map_teichmuller_eq_pow_mul_of_untilt_eq_one
+    isCompact_univ.exists_mem_wittVector_map_teichmuller_eq_pow_mul_of_untilt_eq_one
       (u := c.uniformizer) (e := 1) (π := algebraMap K (PadicAlgCl p) (π : K))
-      ⟨Subtype.val, Subtype.val_injective⟩ (fun a : PadicAlgCl p ↦ (a : ℂ_[p]))
+      (Function.Embedding.subtype (· ∈ 𝓞_ℂ_[p])) (fun a : PadicAlgCl p ↦ (a : ℂ_[p]))
       (fun g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p ↦ (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
       (fun g ↦ g)
-      (fun g _ a b hab ↦ (UniformSpace.Completion.algEquiv_smul_coe g a).symm.trans
-        ((congrArg (g • ·) hab).trans (galoisEquiv_apply_coe g b).symm))
+      (fun g _ a b hab ↦ by
+        simp only [Function.Embedding.subtype_apply] at hab ⊢
+        rw [← UniformSpace.Completion.algEquiv_smul_coe, hab, RingHom.coe_coe,
+          galoisEquiv_apply_coe])
       (fun n y hy ↦ by
         rw [mul_one, pow_one] at hy
-        rw [mul_one]
+        rw [mul_one, Function.Embedding.subtype_apply]
         apply PadicComplex.exists_coe_eq_of_pow_eq_coe (pow_ne_zero n hp.out.ne_zero)
-        refine (map_pow (𝓞_ℂ_[p]).subtype y (p ^ n)).symm.trans ?_
-        rw [hy, ← c.fontaineTheta_z]
+        rw [← SubmonoidClass.coe_pow, hy, ← c.fontaineTheta_z]
         exact hθ)
       (fun n {a b} ha hb ↦ by
         rw [mul_one] at ha hb

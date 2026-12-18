@@ -25,11 +25,11 @@ two families of maps. For example, a Kummer chart uses `O_C ↪ ℂ_p ← ℚ_p^
 
 * `IsCompact.exists_mem_preTilt_map_eq_of_forall_untilt` gives the compactness criterion.
 * `IsCompact.exists_mem_preTilt_map_eq_of_transitive` applies it to root towers.
-* `IsCompact.exists_mem_map_teichmuller_eq_of_transitive` gives the corresponding result for
+* `IsCompact.exists_mem_wittVector_map_teichmuller_eq_of_transitive` applies to
   Teichmüller lifts.
 * `IsCompact.exists_mem_preTilt_map_eq_pow_mul_of_untilt_eq_one` and
-  `IsCompact.exists_mem_map_teichmuller_eq_pow_mul_of_untilt_eq_one` specialize to a target
-  `ε ^ l * u` with `ε.untilt = 1`.
+  `IsCompact.exists_mem_wittVector_map_teichmuller_eq_pow_mul_of_untilt_eq_one` specialize to
+  the target `ε ^ l * u` with `ε.untilt = 1`.
 
 ## References
 
@@ -63,9 +63,10 @@ theorem exists_mem_preTilt_map_eq_of_forall_untilt
     {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)] [IsAdicComplete (span {(p : B)}) B]
     (φ : G → A →+* B) {u : PreTilt A p} {v : PreTilt B p}
     (hlevel : ∀ n : ℕ,
-      let X := {g : C | φ g (((frobeniusEquiv (PreTilt A p) p).symm^[n] u).untilt) =
-        ((frobeniusEquiv (PreTilt B p) p).symm^[n] v).untilt}
-      IsClosed X ∧ X.Nonempty) :
+      IsClosed {g : C | φ g (((frobeniusEquiv (PreTilt A p) p).symm^[n] u).untilt) =
+        ((frobeniusEquiv (PreTilt B p) p).symm^[n] v).untilt} ∧
+      {g : C | φ g (((frobeniusEquiv (PreTilt A p) p).symm^[n] u).untilt) =
+        ((frobeniusEquiv (PreTilt B p) p).symm^[n] v).untilt}.Nonempty) :
     ∃ g ∈ C, PreTilt.map p (φ g) u = v := by
   let X (n : ℕ) := {g : C | φ g (((frobeniusEquiv (PreTilt A p) p).symm^[n] u).untilt) =
     ((frobeniusEquiv (PreTilt B p) p).symm^[n] v).untilt}
@@ -91,8 +92,7 @@ variable {K F : Type*} [Pow F ℕ] (j : A ↪ K) (ι : F → K)
   (hlift : ∀ (n : ℕ) (y : A), y ^ (p ^ n * e) = u.untilt ^ e →
     ∃ x : F, x ^ (p ^ n * e) = π ∧ ι x = j y)
   (htrans : ∀ (n : ℕ) {x y : F}, x ^ (p ^ n * e) = π → y ^ (p ^ n * e) = π →
-    let X := {g : C | ι (φF g x) = ι y}
-    IsClosed X ∧ X.Nonempty)
+    IsClosed {g : C | ι (φF g x) = ι y} ∧ {g : C | ι (φF g x) = ι y}.Nonempty)
 
 include hcompat hlift htrans
 
@@ -126,7 +126,7 @@ theorem exists_mem_preTilt_map_eq_pow_mul_of_untilt_eq_one {ε : PreTilt A p}
   rw [map_mul, map_pow, hε, one_pow, one_mul]
 
 /-- The root transitivity criterion also matches the Teichmüller lifts of `u` and `v`. -/
-theorem exists_mem_map_teichmuller_eq_of_transitive {v : PreTilt A p}
+theorem exists_mem_wittVector_map_teichmuller_eq_of_transitive {v : PreTilt A p}
     (hv : v.untilt ^ e = u.untilt ^ e) :
     ∃ g ∈ C,
       WittVector.map (PreTilt.map p (φA g)) (WittVector.teichmuller p u) =
@@ -137,7 +137,7 @@ theorem exists_mem_map_teichmuller_eq_of_transitive {v : PreTilt A p}
 
 /-- Under the root transitivity criterion, some index carries the Teichmüller lift of `u`
 to `[ε] ^ l * [u]` whenever `ε.untilt = 1`. -/
-theorem exists_mem_map_teichmuller_eq_pow_mul_of_untilt_eq_one {ε : PreTilt A p}
+theorem exists_mem_wittVector_map_teichmuller_eq_pow_mul_of_untilt_eq_one {ε : PreTilt A p}
     (hε : ε.untilt = 1) (l : ℕ) :
     ∃ g ∈ C,
       WittVector.map (PreTilt.map p (φA g)) (WittVector.teichmuller p u) =
