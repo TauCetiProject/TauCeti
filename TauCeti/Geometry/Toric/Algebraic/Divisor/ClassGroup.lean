@@ -40,6 +40,8 @@ span `N` rationally), the class group has rank `#ι - rank N`.
 * `TauCeti.Toric.ClassGroup.lift` and `TauCeti.Toric.ClassGroup.hom_ext`: the universal property
   of the class group as the cokernel of the character map.
 * `TauCeti.Toric.ClassGroup.equivOfEq`: equal families of vectors have the same class group.
+* `TauCeti.Toric.ClassGroup.congr`: an equivalence of index sets compatible with the families
+  identifies their class groups.
 * For a finite family of vectors, Mathlib's finiteness instances make the class group a finitely
   generated `ℤ`-module.
 * `TauCeti.Toric.finrank_classGroup_add_finrank`: for a finite family in a finite-rank free
@@ -163,6 +165,37 @@ divisors. -/
 theorem ClassGroup.equivOfEq_symm_divisorClass {w : ι → N} (h : v = w) (a : ι → ℤ) :
     (ClassGroup.equivOfEq h).symm (divisorClass w a) = divisorClass v a := by
   rw [(ClassGroup.equivOfEq h).symm_apply_eq, ClassGroup.equivOfEq_divisorClass]
+
+/-- An equivalence `e : ι ≃ ι'` of index sets carrying the family `v` to `w`, in the sense that
+`w (e j) = v j`, identifies the class groups by reindexing the coefficients of divisors along
+`e`. -/
+def ClassGroup.congr {ι' : Type*} {w : ι' → N} (e : ι ≃ ι') (h : ∀ j, w (e j) = v j) :
+    ClassGroup v ≃ₗ[ℤ] ClassGroup w :=
+  Submodule.Quotient.equiv _ _ (LinearEquiv.funCongrLeft ℤ ℤ e.symm) <| by
+    have hc : (LinearEquiv.funCongrLeft ℤ ℤ e.symm).toLinearMap ∘ₗ characterDivisor v =
+        characterDivisor w := by
+      ext u j
+      simp [← h]
+    rw [← hc, LinearMap.range_comp]
+
+/-- The identification of class groups along an equivalence of index sets reindexes the
+coefficients of a divisor. -/
+@[simp]
+theorem ClassGroup.congr_divisorClass {ι' : Type*} {w : ι' → N} (e : ι ≃ ι')
+    (h : ∀ j, w (e j) = v j) (a : ι → ℤ) :
+    ClassGroup.congr e h (divisorClass v a) = divisorClass w (a ∘ e.symm) := by
+  rw [ClassGroup.congr, divisorClass_apply, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    divisorClass_apply]
+  exact congrArg _ (funext fun j ↦ by simp)
+
+/-- The inverse identification of class groups along an equivalence of index sets reindexes the
+coefficients of a divisor back along `e`. -/
+@[simp]
+theorem ClassGroup.congr_symm_divisorClass {ι' : Type*} {w : ι' → N} (e : ι ≃ ι')
+    (h : ∀ j, w (e j) = v j) (b : ι' → ℤ) :
+    (ClassGroup.congr e h).symm (divisorClass w b) = divisorClass v (b ∘ e) := by
+  rw [LinearEquiv.symm_apply_eq, ClassGroup.congr_divisorClass, Function.comp_assoc,
+    Equiv.self_comp_symm, Function.comp_id]
 
 /-- For a finite family of vectors in a finite-rank free lattice, if the divisor of a character
 determines the character, the class group has rank the number of vectors minus the rank of the

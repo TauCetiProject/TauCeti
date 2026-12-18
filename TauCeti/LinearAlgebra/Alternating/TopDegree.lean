@@ -44,7 +44,7 @@ basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathl
 
 On a free rank-two module over a commutative ring, any alternating 2-form `f` satisfies the
 expansion `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`
-(`AlternatingMap.map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
+(`AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
 unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
 
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
@@ -83,7 +83,7 @@ theorem map_basis_ne_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→
 
 /-- **Rank-two expansion for an alternating 2-form.** On a free module of rank two, every
 alternating 2-form `f` satisfies `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`. -/
-theorem map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
+theorem smul_add_smul_eq_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
     [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
     (hM : Module.finrank S M = 2) (x y z : M) :
     f ![z, y] • x + f ![x, z] • y = f ![x, y] • z := by
@@ -108,7 +108,7 @@ nondegenerate: any vector orthogonal to all vectors is zero. -/
 theorem eq_zero_of_forall_map_vecCons_eq_zero {S M : Type*} [CommRing S] [AddCommGroup M]
     [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S) (hM : Module.finrank S M = 2)
     {x y : M} (hxy : IsUnit (f ![x, y])) {z : M} (hz : ∀ w, f ![z, w] = 0) : z = 0 := by
-  have hexp := f.map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two hM x y z
+  have hexp := f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z
   have hxz : f ![x, z] = 0 := by
     have hswap := f.map_swap ![z, x] (i := 0) (j := 1) Fin.zero_ne_one
     simpa [hz x] using hswap

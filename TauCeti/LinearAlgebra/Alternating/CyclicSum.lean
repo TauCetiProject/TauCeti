@@ -42,6 +42,8 @@ This file establishes the general cyclic identities for arbitrary vector familie
   double-sum expansions.
 * `AlternatingMap.counterclockwiseAreaSum_smul`, `AlternatingMap.clockwiseAreaSum_smul`:
   specializations to scaled families `s j • v j`.
+* `AlternatingMap.counterclockwiseAreaSum_zero`, `AlternatingMap.clockwiseAreaSum_zero`: both
+  sums vanish on the zero family.
 * `AlternatingMap.counterclockwiseAreaSum_shift`,
   `AlternatingMap.counterclockwiseAreaSum_eq_of_sum_eq_zero`,
   `AlternatingMap.clockwiseAreaSum_eq_neg_counterclockwiseAreaSum`: cyclic shift, cut
@@ -99,6 +101,18 @@ theorem clockwiseAreaSum_smul (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) (s : �
           ω ![v (-((p : ℕ) : ZMod n) +ᵥ i₀), v (-((q : ℕ) : ZMod n) +ᵥ i₀)] := by
   simp only [clockwiseAreaSum_def, ω.map_vecCons_smul, ω.map_vecCons_smul_right, smul_smul]
 
+/-- The counterclockwise area sum of the zero family vanishes. -/
+@[simp]
+theorem counterclockwiseAreaSum_zero (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) :
+    ω.counterclockwiseAreaSum i₀ (0 : ι → N) = 0 := by
+  simp [counterclockwiseAreaSum_def]
+
+/-- The clockwise area sum of the zero family vanishes. -/
+@[simp]
+theorem clockwiseAreaSum_zero (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι) :
+    ω.clockwiseAreaSum i₀ (0 : ι → N) = 0 := by
+  simp [clockwiseAreaSum_def]
+
 end Definitions
 
 section CutSplit
@@ -115,16 +129,14 @@ private theorem counterclockwiseAreaSum_split_last (ω : N [⋀^Fin 2]→ₗ[R] 
       ∑ p : Fin m, ω ![w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁), w i₀] := by
   have hlast : ((m : ℕ) : ZMod (m + 1)) +ᵥ i₁ = i₀ := by
     rw [← h1, vadd_vadd, ← Nat.cast_succ, ZMod.natCast_self, zero_vadd]
-  rw [counterclockwiseAreaSum_def, Fin.sum_univ_castSucc]
-  have htop : Finset.Ioi (Fin.last m) = ∅ := Finset.Ioi_top
-  rw [htop, Finset.sum_empty, add_zero, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  have hIoi : Finset.Ioi p.castSucc =
-      insert (Fin.last m) ((Finset.Ioi p).map Fin.castSuccEmb) := by
-    rw [Fin.map_castSuccEmb_Ioi, Finset.insert_right_Ioo (Fin.castSucc_lt_last p),
-      ← Fin.top_eq_last, Finset.Ioc_top]
-  rw [hIoi, Finset.sum_insert (by simp), Finset.sum_map, Fin.coe_castSuccEmb]
-  simp only [Fin.val_castSucc, Fin.val_last, hlast, add_comm]
+  have hsnoc (p : Fin (m + 1)) : w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁) =
+      Fin.snoc (α := fun _ ↦ N) (fun p : Fin m ↦ w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁)) (w i₀) p := by
+    induction p using Fin.lastCases <;> simp [hlast]
+  have h := congrArg Multiplicative.toAdd <| TauCeti.prod_prod_Ioi_snoc
+    (fun x y ↦ Multiplicative.ofAdd (ω ![x, y]))
+    (fun p : Fin m ↦ w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁)) (w i₀)
+  simp only [toAdd_prod, toAdd_mul, toAdd_ofAdd, ← hsnoc] at h
+  rw [counterclockwiseAreaSum_def, h]
 
 /-- Splitting off the first element `i₀` of the order obtained by cutting at `i₀`; the rest is
 the order obtained by cutting at `i₁ = i₀ + 1` with its last element removed. -/

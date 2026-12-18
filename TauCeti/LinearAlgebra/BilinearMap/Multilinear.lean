@@ -129,16 +129,18 @@ theorem map_vecCons_smul_right (c : S) (x y : M) : m ![x, c • y] = σ c • m 
 /-- A multilinear map in two variables commutes with finite sums in its first argument. -/
 theorem map_vecCons_sum_left {ι : Type*} (s : Finset ι) (g : ι → M) (y : M) :
     m ![∑ i ∈ s, g i, y] = ∑ i ∈ s, m ![g i, y] := by
-  induction s using Finset.cons_induction with
-  | empty => exact m.map_coord_zero (0 : Fin 2) rfl
-  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, m.map_vecCons_add_left, ih]
+  have h := m.map_update_sum s 0 g (Fin.cons 0 ![y])
+  simp only [Fin.update_cons_zero] at h
+  -- `![a, b]` is `Fin.cons a ![b]` by definition of `Matrix.vecCons`.
+  exact h
 
 /-- A multilinear map in two variables commutes with finite sums in its second argument. -/
 theorem map_vecCons_sum_right {ι : Type*} (x : M) (s : Finset ι) (g : ι → M) :
     m ![x, ∑ i ∈ s, g i] = ∑ i ∈ s, m ![x, g i] := by
-  induction s using Finset.cons_induction with
-  | empty => exact m.map_coord_zero (1 : Fin 2) rfl
-  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, m.map_vecCons_add_right, ih]
+  have h := m.map_update_sum s (Fin.succ 0) g (Fin.cons x (Fin.cons 0 ![]))
+  simp only [← Fin.cons_update, Fin.update_cons_zero] at h
+  -- `![a, b]` is `Fin.cons a (Fin.cons b ![])` by definition of `Matrix.vecCons`.
+  exact h
 
 end VecCons
 

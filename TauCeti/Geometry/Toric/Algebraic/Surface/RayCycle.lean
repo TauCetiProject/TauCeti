@@ -56,7 +56,7 @@ are the same type. This file develops the intersection theory of a ray cycle:
 * `TauCeti.Toric.RayCycle.exact_classDegree_linearCombination`,
   `TauCeti.Toric.RayCycle.linearCombination_surjective` and
   `TauCeti.Toric.RayCycle.classDegree_injective`: the exact degree sequence.
-* `TauCeti.Toric.RayCycle.finrank_classGroup`: the class group has rank `n - 2`.
+* `TauCeti.Toric.RayCycle.finrank_classGroup_add_two`: the class group has rank `n - 2`.
 * `TauCeti.Toric.RayCycle.counterclockwiseAreaSum_classDegree` and
   `TauCeti.Toric.RayCycle.clockwiseAreaSum_classDegree`: the area identity.
 
@@ -181,7 +181,7 @@ variable {N : Type*} [AddCommGroup N] {ω : N [⋀^Fin 2]→ₗ[ℤ] ℤ} {n : �
 theorem eq_det_smul_add_det_smul (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2)
     (j : ι) (z : N) :
     z = ω ![z, u ((1 : ZMod n) +ᵥ j)] • u j + ω ![u j, z] • u ((1 : ZMod n) +ᵥ j) := by
-  have h := ω.map_vecCons_smul_add_map_vecCons_smul_of_finrank_eq_two hN
+  have h := ω.smul_add_smul_eq_smul_of_finrank_eq_two hN
     (u j) (u ((1 : ZMod n) +ᵥ j)) z
   rw [u.det_succ j, one_smul] at h
   exact h.symm
@@ -310,8 +310,9 @@ theorem divisorIntersectionForm_single_pred (u : RayCycle ω n ι) [Fintype ι] 
   simpa only [vadd_neg_vadd] using u.divisorIntersectionForm_single_succ ((-1 : ZMod n) +ᵥ j)
 
 /-- Boundary components that are neither equal nor adjacent do not meet. -/
-theorem divisorIntersectionForm_single_of_ne (u : RayCycle ω n ι) [Fintype ι] [DecidableEq ι]
-    {i j : ι} (h0 : j ≠ i) (h1 : j ≠ (1 : ZMod n) +ᵥ i) (h2 : j ≠ (-1 : ZMod n) +ᵥ i) :
+theorem divisorIntersectionForm_single_eq_zero_of_ne_of_ne_succ_of_ne_pred (u : RayCycle ω n ι)
+    [Fintype ι] [DecidableEq ι] {i j : ι} (h0 : j ≠ i) (h1 : j ≠ (1 : ZMod n) +ᵥ i)
+    (h2 : j ≠ (-1 : ZMod n) +ᵥ i) :
     u.divisorIntersectionForm (Pi.single i 1) (Pi.single j 1) = 0 := by
   rw [divisorIntersectionForm_single_right, divisorDegree_apply,
     Pi.single_eq_of_ne (fun h ↦ h1 (by rw [← h, vadd_neg_vadd])),
@@ -402,6 +403,14 @@ theorem classIntersectionForm_rayDivisorClass_right (u : RayCycle ω n ι) [Fint
   rw [rayDivisorClass_eq_divisorClass_single, classIntersectionForm_divisorClass,
     divisorIntersectionForm_single_right, classDegree_divisorClass]
 
+/-- Pairing the class of a divisor `a` with any class `H` sums the coefficients of `a` against
+the intersection degrees of `H`: `[a] · H = ∑_j a_j (H · D_j)`. -/
+theorem classIntersectionForm_divisorClass_left (u : RayCycle ω n ι) [Fintype ι]
+    [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) (a : ι → ℤ) (H : ClassGroup u.ray) :
+    u.classIntersectionForm hN (divisorClass u.ray a) H = ∑ j : ι, a j * u.classDegree hN H j := by
+  obtain ⟨b, rfl⟩ := divisorClass_surjective H
+  rw [classIntersectionForm_divisorClass, divisorIntersectionForm_apply, classDegree_divisorClass]
+
 /-- The self-intersection of a boundary class is `[D_j]² = -c_j`. -/
 @[simp]
 theorem classIntersectionForm_rayDivisorClass_self (u : RayCycle ω n ι) [Fintype ι]
@@ -429,12 +438,13 @@ theorem classIntersectionForm_rayDivisorClass_pred (u : RayCycle ω n ι) [Finty
   rw [classIntersectionForm_rayDivisorClass, divisorIntersectionForm_single_pred]
 
 /-- Boundary classes that are neither equal nor adjacent have intersection number zero. -/
-theorem classIntersectionForm_rayDivisorClass_of_ne (u : RayCycle ω n ι) [Fintype ι]
-    [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {i j : ι} (h0 : j ≠ i)
-    (h1 : j ≠ (1 : ZMod n) +ᵥ i) (h2 : j ≠ (-1 : ZMod n) +ᵥ i) :
+theorem classIntersectionForm_rayDivisorClass_eq_zero_of_ne_of_ne_succ_of_ne_pred
+    (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ N] (hN : Module.finrank ℤ N = 2) {i j : ι}
+    (h0 : j ≠ i) (h1 : j ≠ (1 : ZMod n) +ᵥ i) (h2 : j ≠ (-1 : ZMod n) +ᵥ i) :
     u.classIntersectionForm hN (u.rayDivisorClass i) (u.rayDivisorClass j) = 0 := by
   classical
-  rw [classIntersectionForm_rayDivisorClass, u.divisorIntersectionForm_single_of_ne h0 h1 h2]
+  rw [classIntersectionForm_rayDivisorClass,
+    u.divisorIntersectionForm_single_eq_zero_of_ne_of_ne_succ_of_ne_pred h0 h1 h2]
 
 /-- The self-intersection of the anticanonical class is `K² = ∑_j (2 - c_j)`. -/
 theorem classIntersectionForm_anticanonicalClass_self (u : RayCycle ω n ι) [Fintype ι]
@@ -634,7 +644,7 @@ theorem characterDivisor_injective (u : RayCycle ω n ι) [Module.Free ℤ N]
 
 /-- The class group of a ray cycle has rank `n - 2`, stated as
 `finrank ℤ (ClassGroup u.ray) + 2 = n`. -/
-theorem finrank_classGroup (u : RayCycle ω n ι) [Module.Free ℤ N]
+theorem finrank_classGroup_add_two (u : RayCycle ω n ι) [Module.Free ℤ N]
     (hN : Module.finrank ℤ N = 2) : Module.finrank ℤ (ClassGroup u.ray) + 2 = n := by
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
   have := TauCeti.finite_zmod_torsor ι (n := n)
@@ -734,22 +744,9 @@ private theorem counterclockwiseAreaSum_inner_divisorDegree (u : RayCycle ω n �
     u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) *
       (a (((q : ℕ) : ZMod n) +ᵥ i₀) -
         ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ i₀), u (((q : ℕ) : ZMod n) +ᵥ i₀)]) := by
-  simp_rw [ω.map_vecCons_smul, ω.map_vecCons_smul_right, smul_eq_mul]
-  have hsum :
-      (∑ p ∈ Finset.Iio q,
-        u.divisorDegree a (((p : ℕ) : ZMod n) +ᵥ i₀) *
-          (u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) *
-            ω ![u (((p : ℕ) : ZMod n) +ᵥ i₀), u (((q : ℕ) : ZMod n) +ᵥ i₀)])) =
-      u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) *
-        ω ![∑ p ∈ Finset.Iio q,
-          u.divisorDegree a (((p : ℕ) : ZMod n) +ᵥ i₀) • u (((p : ℕ) : ZMod n) +ᵥ i₀),
-          u (((q : ℕ) : ZMod n) +ᵥ i₀)] := by
-    rw [ω.map_vecCons_sum_left, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [ω.map_vecCons_smul, smul_eq_mul]
-    ring
-  rw [hsum, u.sum_Iio_divisorDegree_smul hN a i₀ q, ω.map_vecCons_sub_left,
-    u.det_cyclePotential_pred a (((q : ℕ) : ZMod n) +ᵥ i₀)]
+  rw [← ω.map_vecCons_sum_left, u.sum_Iio_divisorDegree_smul hN a i₀ q,
+    ω.map_vecCons_smul_right, ω.map_vecCons_sub_left,
+    u.det_cyclePotential_pred a (((q : ℕ) : ZMod n) +ᵥ i₀), smul_eq_mul]
 
 /-- **Area identity** (counterclockwise order): for any class `H` and any cut `i₀`, the area sum
 of the intersection degrees `s_j = H · D_j` along the order obtained by cutting at `i₀` is

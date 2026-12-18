@@ -41,25 +41,13 @@ theorem neZero_of_finite_zmod_torsor {n : ℕ} {ι : Type*} [AddTorsor (ZMod n) 
 theorem eq_of_forall_vadd_one_eq {n : ℕ} {ι α : Type*} [AddTorsor (ZMod n) ι]
     {f : ι → α} (hf : ∀ j : ι, f ((1 : ZMod n) +ᵥ j) = f j) (i₀ i₁ : ι) :
     f i₁ = f i₀ := by
-  have hnat (k : ℕ) : f ((k : ZMod n) +ᵥ i₀) = f i₀ := by
-    induction k with
-    | zero => rw [Nat.cast_zero, zero_vadd]
-    | succ k ih => rw [Nat.cast_succ, add_comm (k : ZMod n) 1, ← vadd_vadd, hf, ih]
-  cases n with
-  | zero =>
-    have hneg : ∀ k : ℕ, f (-(k : ZMod 0) +ᵥ i₀) = f i₀ := fun k ↦ by
-      induction k with
-      | zero => rw [Nat.cast_zero, neg_zero, zero_vadd]
-      | succ k ih =>
-        rw [Nat.cast_succ, neg_add, add_comm (-(k : ZMod 0)) (-1), ← vadd_vadd,
-          ← hf ((-1 : ZMod 0) +ᵥ (-(k : ZMod 0) +ᵥ i₀)), vadd_neg_vadd, ih]
-    rw [← vsub_vadd i₁ i₀]
-    obtain ⟨k, hk | hk⟩ := Int.eq_nat_or_neg (i₁ -ᵥ i₀)
-    · rw [show (i₁ -ᵥ i₀ : ZMod 0) = (k : ZMod 0) from hk, hnat]
-    · rw [show (i₁ -ᵥ i₀ : ZMod 0) = -(k : ZMod 0) from hk, hneg]
-  | succ m =>
-    rw [← vsub_vadd i₁ i₀, ← ZMod.natCast_zmod_val (i₁ -ᵥ i₀)]
-    exact hnat _
+  have hint (k : ℤ) : f ((k : ZMod n) +ᵥ i₀) = f i₀ := by
+    induction k using Int.induction_on with
+    | zero => rw [Int.cast_zero, zero_vadd]
+    | succ k ih => rw [Int.cast_add, Int.cast_one, add_comm, ← vadd_vadd, hf, ih]
+    | pred k ih => rw [← ih, ← hf, vadd_vadd, Int.cast_sub, Int.cast_one, add_sub_cancel]
+  obtain ⟨k, hk⟩ := ZMod.intCast_surjective (i₁ -ᵥ i₀)
+  rw [← vsub_vadd i₁ i₀, ← hk, hint]
 
 /-- **Multiplying around a cycle from a base point.** For `n > 0`, the product of `f` over a
 torsor `ι` under `ZMod n` is its product along `i ↦ i +ᵥ i₀` over `range n`, for any base point
@@ -80,32 +68,19 @@ theorem exists_forall_vadd_one_eq_add {n : ℕ} {ι M : Type*} [AddCommMonoid M]
     ∃ z : ι → M, ∀ j : ι, z ((1 : ZMod n) +ᵥ j) = z j + g j := by
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
   have := neZero_of_finite_zmod_torsor i₀
-  by_cases hn : n = 1
-  · subst hn
-    refine ⟨fun _ ↦ 0, fun j ↦ ?_⟩
-    have hj : g j = 0 := by
-      have hsum := sum_eq_sum_range_zmod_vadd g j
-      simp only [Finset.sum_range_one, Nat.cast_zero, zero_vadd] at hsum
-      rw [← hsum, hg]
-    simp [hj]
-  · have : Fact (1 < n) := ⟨by have := NeZero.pos n; omega⟩
-    let z : ι → M := fun j ↦ ∑ k ∈ Finset.range (j -ᵥ i₀).val, g ((k : ZMod n) +ᵥ i₀)
-    refine ⟨z, fun j ↦ ?_⟩
-    obtain ⟨x, rfl⟩ : ∃ x : ZMod n, x +ᵥ i₀ = j := ⟨j -ᵥ i₀, vsub_vadd j i₀⟩
-    simp only [z, vadd_vadd, vadd_vsub]
-    by_cases hlt : x.val + 1 < n
-    · rw [add_comm, ZMod.val_add, ZMod.val_one n, Nat.mod_eq_of_lt hlt, Finset.sum_range_succ,
-        ZMod.natCast_zmod_val]
-    · have heq : x.val + 1 = n := by have := x.val_lt; omega
-      rw [add_comm, ZMod.val_add, ZMod.val_one n, heq, Nat.mod_self, Finset.range_zero,
-        Finset.sum_empty]
-      have hfull : (∑ k ∈ Finset.range x.val, g ((k : ZMod n) +ᵥ i₀)) + g (x +ᵥ i₀) = 0 := by
-        calc
-          (∑ k ∈ Finset.range x.val, g ((k : ZMod n) +ᵥ i₀)) + g (x +ᵥ i₀)
-              = ∑ k ∈ Finset.range (x.val + 1), g ((k : ZMod n) +ᵥ i₀) := by
-            rw [Finset.sum_range_succ, ZMod.natCast_zmod_val]
-          _ = ∑ k ∈ Finset.range n, g ((k : ZMod n) +ᵥ i₀) := by rw [heq]
-          _ = 0 := by rw [← sum_eq_sum_range_zmod_vadd g i₀, hg]
-      exact hfull.symm
+  let z : ι → M := fun j ↦ ∑ k ∈ Finset.range (j -ᵥ i₀).val, g ((k : ZMod n) +ᵥ i₀)
+  refine ⟨z, fun j ↦ ?_⟩
+  obtain ⟨x, rfl⟩ : ∃ x : ZMod n, x +ᵥ i₀ = j := ⟨j -ᵥ i₀, vsub_vadd j i₀⟩
+  have hval : ((1 : ZMod n) + x).val = (x.val + 1) % n := by
+    rw [← ZMod.val_natCast, Nat.cast_succ, ZMod.natCast_zmod_val, add_comm]
+  have hstep : ∑ k ∈ Finset.range (x.val + 1), g ((k : ZMod n) +ᵥ i₀) =
+      (∑ k ∈ Finset.range x.val, g ((k : ZMod n) +ᵥ i₀)) + g (x +ᵥ i₀) := by
+    rw [Finset.sum_range_succ, ZMod.natCast_zmod_val]
+  simp only [z, vadd_vadd, vadd_vsub, hval]
+  rcases Nat.lt_or_ge (x.val + 1) n with hlt | hge
+  · rw [Nat.mod_eq_of_lt hlt, hstep]
+  · have heq : x.val + 1 = n := le_antisymm x.val_lt hge
+    rw [← hstep, heq, Nat.mod_self, Finset.range_zero, Finset.sum_empty,
+      ← sum_eq_sum_range_zmod_vadd g i₀, hg]
 
 end TauCeti
