@@ -174,8 +174,9 @@ private lemma centralCharge_eq_zero_of_shortExact {S : ShortComplex C} (hS : S.S
   · exact ⟨h₁, by rwa [h₁, zero_add] at h⟩
   by_cases h₃ : W.centralCharge (AbelianK0.of S.X₃) = 0
   · exact absurd (by rwa [h₃, add_zero] at h) h₁
-  · exact absurd (h ▸ Complex.arg_add_pos (W.arg_pos _ h₁) (W.arg_pos _ h₃))
-      (by rw [Complex.arg_zero]; exact lt_irrefl 0)
+  · have h₀ := Complex.arg_add_pos (W.arg_pos _ h₁) (W.arg_pos _ h₃)
+    rw [h, Complex.arg_zero] at h₀
+    exact (lt_irrefl 0 h₀).elim
 
 /-! ### Slopes -/
 
