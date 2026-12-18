@@ -38,8 +38,9 @@ In degree zero, read in the group ring `R[π₁(B, b)] = H₀(Ω_b B; R)` throug
 `TauCeti.loopChainToGroupAlgebra`, reversal is the antipode of the group ring, which sends the class
 of a loop to its inverse (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`). The antipode
 reverses products, so a chain is a unit in the group ring exactly when its reversal is
-(`MonoidAlgebra.isUnit_antipode_iff`): the diagonal entries of a continuation cocycle stay units of
-the group ring when the cocycle is transposed and carried back along the reversal.
+(`TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`): the diagonal entries of a continuation
+cocycle stay units of the group ring when the cocycle is transposed and carried back along the
+reversal.
 
 ## Main definitions
 

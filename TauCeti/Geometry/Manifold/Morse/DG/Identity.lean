@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.ContinuationQuasiIso
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Identity
-import TauCeti.Algebra.MonoidAlgebra.Antipode
+import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
 # DG Morse continuation maps, direct maps and cochain pullbacks along the identity
@@ -58,9 +58,9 @@ group ring, since both factors have these properties
 (`TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos` and
 `TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`). Transposition keeps the vanishing, and
 reversal acts on the group ring as the antipode, which keeps units
-(`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`, `MonoidAlgebra.isUnit_antipode_iff`).
-So in DG Morse cohomology `id^*` is an isomorphism; that it is the identity map is again not proved
-here.
+(`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`,
+`TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`). So in DG Morse cohomology `id^*` is an
+isomorphism; that it is the identity map is again not proved here.
 
 ## Main results
 
