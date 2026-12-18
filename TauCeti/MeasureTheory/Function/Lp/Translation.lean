@@ -187,6 +187,18 @@ theorem _root_.ContinuousLinearMap.compLpL_translateLp {G : Type*} [NormedAddCom
   rw [hL, htr, htrL]
   exact hLtr.symm
 
+/-- Translation commutes with scalar multiplication on the target space. -/
+@[simp]
+theorem translateLp_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    (mu : Measure E) [mu.IsAddRightInvariant] (h : E) (c : 𝕜) (f : Lp F p mu) :
+    translateLp mu p h (c • f) = c • translateLp mu p h f := by
+  apply Lp.ext
+  filter_upwards [coeFn_translateLp (mu := mu) h (c • f),
+    Lp.coeFn_smul c (translateLp mu p h f), coeFn_translateLp (mu := mu) h f,
+    (measurePreserving_add_right mu h).quasiMeasurePreserving.ae_eq_comp
+      (Lp.coeFn_smul c f)] with x h₁ h₂ h₃ h₄
+  simpa only [Function.comp_apply, Pi.smul_apply, h₂, h₃] using h₁.trans h₄
+
 /-- Translating by `h₁ + h₂` is translating by `h₂` and then by `h₁`, so these
 equivalences give a left action even when addition is not commutative. -/
 theorem translateLp_add (h₁ h₂ : E) :
@@ -631,14 +643,15 @@ theorem Integrable.tendsto_integral_norm_translate_sub
 
 /-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable kernel
 gives a Bochner-integrable `Lᵖ`-valued function of `y`. The kernel may take values in any normed
-field acting on `F`, for instance `ℝ` or `ℂ`. -/
+field acting on `F`, for instance `ℝ` or `ℂ`. The integrating measure may differ from the
+translation-invariant measure defining the `Lᵖ` space. -/
 theorem _root_.TauCeti.integrable_smul_translateLp {G F 𝕜 : Type*} [AddGroup G]
     [TopologicalSpace G] [ContinuousAdd G] [ContinuousNeg G] [R1Space G]
     [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup F]
     [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] {μ : Measure G} [μ.IsAddRightInvariant]
     [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ∞) {k : G → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
-    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
+    (hp : p ≠ ∞) {ν : Measure G} {k : G → 𝕜} (hk : Integrable k ν) (f : Lp F p μ) :
+    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) ν :=
   hk.smul_of_top_left <| memLp_top_of_bound
     ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
     (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)

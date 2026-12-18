@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
-import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Convolution by finite complex measures on Bochner Lᵖ
@@ -42,19 +41,9 @@ omit [NormedSpace ℂ F] [CompleteSpace F] in
 complex measure, for finite `p`. -/
 theorem integrable_translateLp [NormedSpace ℝ F] (η : ComplexMeasure E) (hp : p ≠ ∞)
     (f : Lp F p μ) :
-    η.Integrable (fun y ↦ μ.translateLp p (-y) f) :=
-  Integrable.of_bound
-    ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable
-    ‖f‖ (Filter.Eventually.of_forall fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
-
-omit [CompleteSpace F] in
-private theorem integrable_polar_translateLp (η : ComplexMeasure E) (hp : p ≠ ∞)
-    (f : Lp F p μ) :
-    Integrable (fun y ↦ scalarRNDeriv η η.variation y • μ.translateLp p (-y) f) η.variation :=
-  (integrable_scalarRNDeriv η η.variation).smul_of_top_left <|
-    memLp_top_of_bound
-      ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable
-      ‖f‖ (Filter.Eventually.of_forall fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
+    η.Integrable (fun y ↦ μ.translateLp p (-y) f) := by
+  simpa only [one_smul] using
+    TauCeti.integrable_smul_translateLp hp (integrable_const (1 : ℝ)) f
 
 omit [CompleteSpace F] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 private theorem norm_integral_polar_translateLp_le (η : ComplexMeasure E)
@@ -74,13 +63,11 @@ def convolutionLp (η : ComplexMeasure E) (μ : Measure E) [μ.IsAddHaarMeasure]
     { toFun f := ∫ y, scalarRNDeriv η η.variation y • μ.translateLp p (-y) f ∂η.variation
       map_add' f g := by
         simp only [_root_.map_add, smul_add]
-        exact integral_add (η.integrable_polar_translateLp hp f)
-          (η.integrable_polar_translateLp hp g)
+        exact integral_add
+          (TauCeti.integrable_smul_translateLp hp (integrable_scalarRNDeriv η η.variation) f)
+          (TauCeti.integrable_smul_translateLp hp (integrable_scalarRNDeriv η η.variation) g)
       map_smul' c f := by
-        have hs (y : E) : μ.translateLp p (-y) (c • f) = c • μ.translateLp p (-y) f := by
-          simpa only [smul_compLpL, id_compLpL, smul_apply, id_apply] using
-            ((c • ContinuousLinearMap.id ℝ F).compLpL_translateLp (-y) f).symm
-        simp only [hs, smul_comm _ c, integral_smul, RingHom.id_apply] }
+        simp only [Measure.translateLp_smul, smul_comm _ c, integral_smul, RingHom.id_apply] }
     (η.variation.real Set.univ) (η.norm_integral_polar_translateLp_le)
 
 omit [CompleteSpace F] in
@@ -140,11 +127,11 @@ omit [NormedSpace ℂ F] [CompleteSpace F] in
 measure at almost every spatial point, for finite `p`. -/
 theorem ae_integrable_comp_sub [NormedSpace ℝ F] (η : ComplexMeasure E) (hp : p ≠ ∞) {f : E → F}
     (hf : MemLp f p μ) : ∀ᵐ x ∂μ, η.Integrable (fun y ↦ f (x - y)) := by
-  have hsub : QuasiMeasurePreserving (fun z : E × E ↦ z.2 - z.1) (η.variation.prod μ) μ :=
-    QuasiMeasurePreserving.prod_of_right (by fun_prop) (Filter.Eventually.of_forall fun y ↦
-      (measurePreserving_sub_right μ y).quasiMeasurePreserving)
   apply (η.integrable_translateLp hp (hf.toLp f)).ae_integrable_of_ae_eq_Lp
-    (X := fun y x ↦ f (x - y)) (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hsub)
+    (X := fun y x ↦ f (x - y))
+    (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
+      ((quasiMeasurePreserving_sub μ η.variation).comp
+        Measure.measurePreserving_swap.quasiMeasurePreserving))
   exact Filter.Eventually.of_forall fun y ↦ by
     simpa only [sub_eq_add_neg] using hf.coeFn_translateLp_toLp (-y)
 
@@ -154,11 +141,10 @@ theorem coeFn_convolutionLp_toLp (η : ComplexMeasure E) (hp : p ≠ ∞) {f : E
     (hf : MemLp f p μ) :
     (η.convolutionLp μ hp (hf.toLp f) : E → F) =ᵐ[μ]
       fun x ↦ ∫ᵛ y, f (x - y) ∂[(lsmul ℝ ℂ).flip; η] := by
-  have hsub : QuasiMeasurePreserving (fun z : E × E ↦ z.2 - z.1) (η.variation.prod μ) μ :=
-    QuasiMeasurePreserving.prod_of_right (by fun_prop) (Filter.Eventually.of_forall fun y ↦
-      (measurePreserving_sub_right μ y).quasiMeasurePreserving)
   have hmeas := (integrable_scalarRNDeriv η η.variation).aestronglyMeasurable.comp_fst.smul
-    (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hsub)
+    (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
+      ((quasiMeasurePreserving_sub μ η.variation).comp
+        Measure.measurePreserving_swap.quasiMeasurePreserving))
   have heq : ∀ᵐ y ∂η.variation,
       ⇑(scalarRNDeriv η η.variation y • μ.translateLp p (-y) (hf.toLp f)) =ᵐ[μ]
         fun x ↦ scalarRNDeriv η η.variation y • f (x - y) :=
@@ -167,7 +153,8 @@ theorem coeFn_convolutionLp_toLp (η : ComplexMeasure E) (hp : p ≠ ∞) {f : E
         (μ.translateLp p (-y) (hf.toLp f)), hf.coeFn_translateLp_toLp (-y)] with x hx hx'
       simp only [hx, Pi.smul_apply, hx', sub_eq_add_neg]
   rw [convolutionLp_apply_polar]
-  have hrep := (η.integrable_polar_translateLp hp (hf.toLp f)).coeFn_integral_Lp
+  have hrep := (TauCeti.integrable_smul_translateLp hp
+    (integrable_scalarRNDeriv η η.variation) (hf.toLp f)).coeFn_integral_Lp
     (X := fun y x ↦ scalarRNDeriv η η.variation y • f (x - y)) hmeas heq
   filter_upwards [hrep, η.ae_integrable_comp_sub hp hf] with x hx hi
   rw [hx, integral_eq_integral_scalarRNDeriv η η.variation
