@@ -135,11 +135,8 @@ theorem basis_univ_eq_prod_sitePair (N : ℕ) :
   simp only [← List.ofFn_eq_map]
   rw [List.ofFn_mul' (majorana (2 * N)), List.prod_flatten, List.map_ofFn]
   refine congrArg List.prod (congrArg List.ofFn (funext fun j ↦ ?_))
-  have ha (j : Fin N) : finSumFinInterleaveEquiv N (.inl j) = ⟨2 * j, by omega⟩ :=
-    Fin.ext (val_finSumFinInterleaveEquiv_inl j)
-  have hb (j : Fin N) : finSumFinInterleaveEquiv N (.inr j) = ⟨2 * j + 1, by omega⟩ :=
-    Fin.ext (val_finSumFinInterleaveEquiv_inr j)
-  simp [List.ofFn_succ, sitePair_def, ha, hb]
+  simp [List.ofFn_succ, sitePair_def, finSumFinInterleaveEquiv_inl_eq,
+    finSumFinInterleaveEquiv_inr_eq]
 
 /-- Parity is the top Majorana monomial with phase `(-i) ^ N`. -/
 theorem parityElement_eq_smul_basis (N : ℕ) :
@@ -169,8 +166,8 @@ theorem parityElement_mul_eq_involute_mul {N : ℕ} (x : CliffordAlgebra (cliffo
 theorem commute_parityElement_iff {N : ℕ} {x : CliffordAlgebra (cliffordForm (2 * N))} :
     Commute (parityElement N) x ↔ x ∈ EvenClifford (2 * N) := by
   have hu : IsUnit (parityElement N) := isUnit_mul_self_iff.mp (by simp)
-  rw [Commute, SemiconjBy, parityElement_mul_eq_involute_mul, hu.mul_left_inj,
-    involute_eq_self_iff, ← even_toSubmodule, Subalgebra.mem_toSubmodule, EvenClifford]
+  rw [commute_iff_eq, parityElement_mul_eq_involute_mul, hu.mul_left_inj]
+  exact involute_eq_self_iff
 
 /-- Total parity is even. -/
 theorem parityElement_mem_even (N : ℕ) : parityElement N ∈ EvenClifford (2 * N) :=
