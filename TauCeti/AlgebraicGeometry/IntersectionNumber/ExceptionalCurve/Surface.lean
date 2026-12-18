@@ -330,11 +330,18 @@ theorem classIntersectionNumber_canonical_of_isContraction_minusOneCurve
     (hc ▸ b.isClosed_centre) hfib e, Nat.cast_one] using
     classIntersectionNumber_canonical_of_isContraction_exceptionalCurve k hE b hc hfib
 
+end SurfaceContractionProperties
+
+section Numerical
+
+variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of k))]
+  [hOverY' : Y'.Over (Spec (.of k))] [IsIntegral Y] [IsRegular Y]
+  {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
+  (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of k))] [IsContraction b]
+  {x : Y'} (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
+
 private noncomputable def picardContractionMulEquiv [Y'.IsProjectiveOver k] :
     LineBundleClass Y' × Multiplicative ℤ ≃* LineBundleClass Y :=
-  haveI : IsRegular Y :=
-    have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
-    IsRegular.of_smooth (Y ↘ Spec (.of k))
   haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   ((MulEquiv.prodMultiplicative (Additive (LineBundleClass Y')) ℤ).trans
@@ -348,106 +355,103 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
     picardContractionMulEquiv k hE b hc hfib (a, Multiplicative.ofAdd m) =
       LineBundleClass.pullback b a *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
-  have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
-  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
   -- The product equivalences here only retag the point and the integer.
   exact picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
 
-include hOverY hOverY' hSmY hE hOverB hc hfib e in
+include hOverY hOverY' hE hOverB hc hfib in
 private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
-    [Y.IsProjectiveOver k] [Y'.IsProjectiveOver k]
+    [Y'.IsProjectiveOver k]
     (a : Additive (LineBundleClass Y') × ℤ) :
-    haveI : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
-    haveI : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
     haveI : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
     haveI : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
+    haveI := isProjectiveOver_of_isContraction k hE b hc hfib
     (picardContractionEquiv hE b hc hfib a).toMul ∈
         LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k)) ↔
       a.1.toMul ∈ LineBundleClass.numericallyTrivialClasses k (Y' ↘ Spec (.of k)) ∧ a.2 = 0 := by
-  have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
-  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
-  have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  have : SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k)) :=
-    smoothOfRelativeDimension_two_of_isContraction_minusOneCurve k hE b hc hfib e
-  have hd := b.residueDegree_eq_one_of_fibre_iso_projectiveLine (hc ▸ b.isClosed_centre) hfib e
-  simp only [LineBundleClass.mem_numericallyTrivialClasses,
-    Chow.numericallyTrivial_iff_classIntersectionNumber_eq_zero_of_smooth,
-    picardContractionEquiv_apply_toMul]
+  have := isProjectiveOver_of_isContraction k hE b hc hfib
+  have := hE.isIntegral_subscheme
+  have hp : IsProper (b ≫ (Y' ↘ Spec (.of k))) := inferInstance
+  have hpb (c : LineBundleClass Y') :
+      LineBundleClass.NumericallyTrivial k (Y ↘ Spec (.of k)) (LineBundleClass.pullback b c) ↔
+        LineBundleClass.NumericallyTrivial k (Y' ↘ Spec (.of k)) c := by
+    have h := LineBundleClass.relNumericallyTrivial_pullback_iff_of_surjective
+      (f := Y' ↘ Spec (.of k)) b (a := c)
+    rwa [LineBundleClass.relNumericallyTrivial_iff_numericallyTrivial,
+      LineBundleClass.relNumericallyTrivial_iff_numericallyTrivial, hOverB.comp_over] at h
+  simp only [LineBundleClass.mem_numericallyTrivialClasses]
   constructor
   · intro h
-    have hm : a.2 = 0 := by
-      have hC := h (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹
-      have h0 := classIntersectionNumber_contraction k hE b hc hfib a.1.toMul 1 a.2 1
-      simp only [zpow_one, LineBundleClass.pullback_one, one_mul,
-        Chow.classIntersectionNumber_one_right, zero_sub, hd, Nat.cast_one, mul_one] at h0
-      linarith
-    refine ⟨fun c ↦ ?_, hm⟩
-    have hc' := h (LineBundleClass.pullback b c)
-    have h0 := classIntersectionNumber_contraction k hE b hc hfib a.1.toMul c a.2 0
-    simp only [zpow_zero, mul_one, mul_zero, zero_mul, sub_zero] at h0
-    exact h0.symm.trans hc'
-  · rintro ⟨ha, hm⟩ c
-    obtain ⟨⟨d, n⟩, hdn⟩ := (picardContractionEquiv hE b hc hfib).surjective (Additive.ofMul c)
-    have h0 := classIntersectionNumber_contraction k hE b hc hfib a.1.toMul d.toMul a.2 n
-    have hce : c = (picardContractionEquiv hE b hc hfib (d, n)).toMul :=
-      (congrArg Additive.toMul hdn).symm
-    rw [hce, picardContractionEquiv_apply_toMul, h0, ha d.toMul, hm]
-    simp only [zero_mul, sub_zero]
+    have hz := h.intersectionNumber_eq_zero I.subschemeι (HomIsOver.comp_over _).symm
+      hE.topologicalKrullDim_subscheme
+    have hm := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
+      k hE b hc hfib (picardContractionEquiv hE b hc hfib a)
+    rw [AddEquiv.symm_apply_apply, hz, neg_zero] at hm
+    have hd := (Y' ↘ Spec (.of k)).residueDegree_ne_zero_of_isClosed (hc ▸ b.isClosed_centre)
+    have hzero := (mul_eq_zero.mp hm).resolve_right (Int.natCast_ne_zero.mpr hd)
+    rw [picardContractionEquiv_apply_toMul, hzero, zpow_zero, mul_one] at h
+    exact ⟨(hpb _).mp h, hzero⟩
+  · rintro ⟨ha, hm⟩
+    rw [picardContractionEquiv_apply_toMul, hm, zpow_zero, mul_one]
+    exact (hpb _).mpr ha
 
-include hOverY hOverY' hSmY hE hOverB hc hfib e in
+include hOverY hOverY' hE hOverB hc hfib in
 private theorem map_numericallyTrivialClasses_prod_bot
-    [Y.IsProjectiveOver k] [Y'.IsProjectiveOver k] :
+    [Y'.IsProjectiveOver k] :
+    haveI := isProjectiveOver_of_isContraction k hE b hc hfib
     ((LineBundleClass.numericallyTrivialClasses k (Y' ↘ Spec (.of k))).prod
         (⊥ : Subgroup (Multiplicative ℤ))).map
       (picardContractionMulEquiv k hE b hc hfib : _ →* _) =
       LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k)) := by
-  have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
+  have := isProjectiveOver_of_isContraction k hE b hc hfib
   ext c
   rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv]
   obtain ⟨⟨a, m⟩, rfl⟩ := (picardContractionMulEquiv k hE b hc hfib).surjective c
   induction m using Multiplicative.rec with | ofAdd m =>
   rw [MulEquiv.symm_apply_apply, picardContractionMulEquiv_apply, Subgroup.mem_prod,
     Subgroup.mem_bot]
-  have hmem := mem_numericallyTrivialClasses_picardContractionEquiv_iff k hE b hc hfib e
+  have hmem := mem_numericallyTrivialClasses_picardContractionEquiv_iff k hE b hc hfib
     (Additive.ofMul a, m)
-  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   simp only [picardContractionEquiv_apply_toMul, toMul_ofMul] at hmem
   rw [hmem]
   simp
 
-include hOverY hOverY' hSmY hE hOverB hc hfib e in
+include hOverY hOverY' hE hOverB hc hfib in
 /-- **Numerical group of a contracted surface.**
 `Num(Y/k) ≃+ Num(Y'/k) × ℤ` via pullback and the class of the contracted curve. -/
-noncomputable def numContractionEquiv [Y.IsProjectiveOver k] [Y'.IsProjectiveOver k] :
+noncomputable def numContractionEquiv [Y'.IsProjectiveOver k] :
+    haveI := isProjectiveOver_of_isContraction k hE b hc hfib
     Additive (LineBundleClass Y' ⧸
         LineBundleClass.numericallyTrivialClasses k (Y' ↘ Spec (.of k))) × ℤ ≃+
       Additive (LineBundleClass Y ⧸
         LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k))) :=
+  have := isProjectiveOver_of_isContraction k hE b hc hfib
   ((AddEquiv.prodCongr (AddEquiv.refl _) (AddEquiv.additiveMultiplicative ℤ).symm).trans
     (AddEquiv.prodAdditive _ _).symm).trans
     ((((MulEquiv.prodCongr (MulEquiv.refl _) QuotientGroup.quotientBot.symm).trans
       (QuotientGroup.prodMulEquiv _ _).symm).trans
       (QuotientGroup.congr _ _ (picardContractionMulEquiv k hE b hc hfib)
-        (map_numericallyTrivialClasses_prod_bot k hE b hc hfib e))).toAdditive)
+        (map_numericallyTrivialClasses_prod_bot k hE b hc hfib))).toAdditive)
 
-include hOverY hOverY' hSmY hE hOverB hc hfib e in
+include hOverY hOverY' hE hOverB hc hfib in
 /-- The numerical group isomorphism decomposes a numerical class as `b^* a + m [C]`. -/
 @[simp]
-theorem numContractionEquiv_apply_toMul [Y.IsProjectiveOver k] [Y'.IsProjectiveOver k]
+theorem numContractionEquiv_apply_toMul [Y'.IsProjectiveOver k]
     (a : LineBundleClass Y') (m : ℤ) :
-    (numContractionEquiv k hE b hc hfib e
+    haveI := isProjectiveOver_of_isContraction k hE b hc hfib
+    (numContractionEquiv k hE b hc hfib
         (Additive.ofMul (QuotientGroup.mk a), m)).toMul =
       QuotientGroup.mk (LineBundleClass.pullback b a *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m) := by
+  have := isProjectiveOver_of_isContraction k hE b hc hfib
   have hq := QuotientGroup.congr_mk _ _ (picardContractionMulEquiv k hE b hc hfib)
-    (map_numericallyTrivialClasses_prod_bot k hE b hc hfib e) (a, Multiplicative.ofAdd m)
+    (map_numericallyTrivialClasses_prod_bot k hE b hc hfib) (a, Multiplicative.ofAdd m)
   rw [picardContractionMulEquiv_apply] at hq
   rw [numContractionEquiv, AddEquiv.trans_apply, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
     MulEquiv.trans_apply, MulEquiv.trans_apply]
@@ -455,33 +459,46 @@ theorem numContractionEquiv_apply_toMul [Y.IsProjectiveOver k] [Y'.IsProjectiveO
   refine Eq.trans (congrArg _ ?_) hq
   apply (QuotientGroup.prodMulEquiv _ _).injective
   rw [MulEquiv.apply_symm_apply, QuotientGroup.prodMulEquiv_apply]
-  rfl
+  simp
 
-include hSmY hOverB hE hc hfib e in
-/-- For a numerical class represented by a line bundle, its exceptional coefficient is minus
+include hOverB hE hc hfib in
+/-- For a numerical class represented by a line bundle, its exceptional coefficient weighted by the
+residue degree is minus
 the degree of that line bundle on the contracted curve. -/
-theorem numContractionEquiv_symm_snd_eq_neg_intersectionNumber
-    [Y.IsProjectiveOver k] [Y'.IsProjectiveOver k] (a : LineBundleClass Y) :
-    ((numContractionEquiv k hE b hc hfib e).symm (Additive.ofMul (QuotientGroup.mk a))).2 =
+theorem numContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
+    [Y'.IsProjectiveOver k] (a : LineBundleClass Y) :
+    haveI := isProjectiveOver_of_isContraction k hE b hc hfib
+    ((numContractionEquiv k hE b hc hfib).symm (Additive.ofMul (QuotientGroup.mk a))).2 *
+        ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
       -LineBundleClass.intersectionNumber k I.subschemeι a := by
-  have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
-  have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
+  have := isProjectiveOver_of_isContraction k hE b hc hfib
   obtain ⟨⟨c, m⟩, hcma⟩ := (picardContractionEquiv hE b hc hfib).surjective (Additive.ofMul a)
   have heval := picardContractionEquiv_apply_toMul hE b hc hfib (c, m)
   rw [hcma, toMul_ofMul] at heval
-  have hnum := numContractionEquiv_apply_toMul k hE b hc hfib e c.toMul m
+  have hnum := numContractionEquiv_apply_toMul k hE b hc hfib c.toMul m
   rw [← heval] at hnum
   have hnum' := congrArg Additive.ofMul hnum
   rw [ofMul_toMul] at hnum'
   rw [← hnum', AddEquiv.symm_apply_apply]
-  have hd := b.residueDegree_eq_one_of_fibre_iso_projectiveLine (hc ▸ b.isClosed_centre) hfib e
-  have hpic := picardContractionEquiv_symm_snd_eq_neg_intersectionNumber k hE b hc hfib hd
+  have hpic := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber k hE b hc hfib
     (Additive.ofMul a)
   rwa [← hcma, AddEquiv.symm_apply_apply, hcma] at hpic
 
-end SurfaceContractionProperties
+
+include hOverB hE hc hfib in
+/-- Over a rational point the exceptional coefficient is minus the degree on the curve. -/
+theorem numContractionEquiv_symm_snd_eq_neg_intersectionNumber [Y'.IsProjectiveOver k]
+    (hd : (Y' ↘ Spec (.of k)).residueDegree x = 1) (a : LineBundleClass Y) :
+    haveI := isProjectiveOver_of_isContraction k hE b hc hfib
+    ((numContractionEquiv k hE b hc hfib).symm (Additive.ofMul (QuotientGroup.mk a))).2 =
+      -LineBundleClass.intersectionNumber k I.subschemeι a := by
+  simpa only [hd, Nat.cast_one, mul_one] using
+    numContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber k hE b hc hfib a
+
+end Numerical
+
 
 section Existence
 
@@ -554,7 +571,7 @@ theorem exists_contraction_of_minusOneCurve
     mk_canonicalBundle_of_isContraction_exceptionalCurve k hE b hc hfib,
     classIntersectionNumber_canonical_of_isContraction_minusOneCurve k hE b hc hfib e,
     fun i ↦ ⟨cohomologyTrivialLinearEquivOfIsContraction k hE b hc hfib i⟩,
-    ⟨numContractionEquiv k hE b hc hfib e⟩⟩
+    ⟨numContractionEquiv k hE b hc hfib⟩⟩
 
 end Existence
 
