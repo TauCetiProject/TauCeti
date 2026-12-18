@@ -129,15 +129,15 @@ theorem associatedCore_eq_automorphyCore :
 
 /-- The chart through `e` lives over the domain of the local section of `p` through `e`. -/
 theorem associatedCore_baseSet (e : E) :
-    (hp.associatedCore ρ).baseSet e = (hp.isLocalHomeomorph.localInverseAt e).source :=
-  (rfl)
+    (hp.associatedCore ρ).baseSet e = (hp.isLocalHomeomorph.localInverseAt e).source := by
+  rw [associatedCore_eq_automorphyCore, automorphyCore_baseSet]
 
 /-- The chart through `e` lives over the domain of the local section of `p` through `e`. -/
 @[simp]
 theorem associatedCore_localTriv_baseSet (e : E) :
     ((hp.associatedCore ρ).localTriv e).baseSet =
-      (hp.isLocalHomeomorph.localInverseAt e).source :=
-  (rfl)
+      (hp.isLocalHomeomorph.localInverseAt e).source := by
+  rw [associatedCore_eq_automorphyCore, automorphyCore_localTriv_baseSet]
 
 /-- The chart through `y` is defined at `p y`. -/
 theorem mem_associatedCore_baseSet_self (y : E) : p y ∈ (hp.associatedCore ρ).baseSet y := by
@@ -146,8 +146,8 @@ theorem mem_associatedCore_baseSet_self (y : E) : p y ∈ (hp.associatedCore ρ)
 
 /-- The preferred chart at `x` is the chart through a chosen point over `x`. -/
 theorem associatedCore_indexAt (x : X) :
-    (hp.associatedCore ρ).indexAt x = Function.surjInv hp.surjective x :=
-  (rfl)
+    (hp.associatedCore ρ).indexAt x = Function.surjInv hp.surjective x := by
+  rw [associatedCore_eq_automorphyCore, automorphyCore_indexAt]
 
 /-- The transitions of the associated bundle apply `ρ` to the deck transformations between local
 sections. -/
@@ -221,6 +221,7 @@ theorem associatedSectionEquiv_apply_coe (σ : ∀ x, (hp.associatedCore ρ).Fib
       (AutomorphyFactor.continuous_ofMonoidHom ρ) σ y
 
 /-- Inverting the section correspondence amounts to using the constant automorphy factor. -/
+@[simp]
 theorem associatedSectionEquiv_symm
     (f : {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)}) :
     (hp.associatedSectionEquiv ρ).symm f =
