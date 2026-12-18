@@ -57,15 +57,9 @@ lemma mappingSpaceLevelSmashIso_hom_app (X : SymmetricSpectrum) (K : PointedSSet
         ((MonoidalClosed.pre ((Mod.tensorFreeIso X).hom.app
           ((SymmetricSequence.free 0).obj K))).app E ≫ (ihomCurryIso X ((free 0).obj K) E).hom) ≫
       (cotensorLevelIso K ((CategoryTheory.ihom X).obj E) 0).hom := by
-  -- Whiskering evaluates the composite at level zero. The level smash and
-  -- cotensor endpoints are definitionally the corresponding module objects.
-  unfold mappingSpaceLevelSmashIso
-  erw [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
-    Functor.whiskerRight_app, @NatIso.ofComponents_hom_app]
-  -- The internal hom of the opposite arrow acts by precomposition.
-  erw [Iso.trans_hom,
-    NatTrans.comp_app, Functor.mapIso_hom, Iso.op_hom, Iso.app_hom,
-    MonoidalClosed.internalHom_map, Quiver.Hom.unop_op, ihomCurryNatIso_hom_app]
+  -- The level-zero evaluation acts on the composite of the internal hom map and
+  -- the currying component. The level smash and cotensor have the module carriers.
+  rw [← ihomCurryNatIso_hom_app]
   rfl
 
 /-- The inverse component undoes the cotensor comparison, uncurries and precomposes with
@@ -78,15 +72,9 @@ lemma mappingSpaceLevelSmashIso_inv_app (X : SymmetricSpectrum) (K : PointedSSet
         (evaluation 0).map ((ihomCurryIso X ((free 0).obj K) E).inv ≫
           (MonoidalClosed.pre ((Mod.tensorFreeIso X).inv.app
             ((SymmetricSequence.free 0).obj K))).app E) := by
-  -- Whiskering evaluates the composite at level zero. The level smash and
-  -- cotensor endpoints are definitionally the corresponding module objects.
-  unfold mappingSpaceLevelSmashIso
-  erw [Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerRight_inv,
-    Functor.whiskerRight_app, @NatIso.ofComponents_inv_app]
-  -- The internal hom of the opposite arrow acts by precomposition.
-  erw [Iso.trans_inv,
-    NatTrans.comp_app, Functor.mapIso_inv, Iso.op_inv, Iso.app_inv,
-    MonoidalClosed.internalHom_map, Quiver.Hom.unop_op, ihomCurryNatIso_inv_app]
+  -- The level-zero evaluation acts on the composite of the internal hom map and
+  -- the currying component. The level smash and cotensor have the module carriers.
+  rw [← ihomCurryNatIso_inv_app]
   rfl
 
 /-- Transport a square over the balanced smash comparison through internal currying. -/
