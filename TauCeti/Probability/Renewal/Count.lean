@@ -18,7 +18,8 @@ Zero increments are allowed, so genuine arrivals at zero are retained.
 
 On a nonexplosive path the natural count agrees with the extended count `renewalCount` and
 satisfies the inverse relations with `arrival`. In particular it can be used as an arrival
-index when defining the excess waiting time. Increments that agree almost everywhere have natural
+index when defining the excess waiting time. From the first arrival `T 0` on, it is one more than
+the count of the shifted increments `T 1, T 2, …` at the time elapsed since `T 0`. Increments that agree almost everywhere have natural
 counts that agree almost everywhere, simultaneously at all times, so the natural count is almost
 everywhere measurable when the increments are. For nondegenerate i.i.d. increments the two
 counts agree almost surely, simultaneously at all times. Whenever nonexplosion holds almost
@@ -140,6 +141,42 @@ lemma lt_arrival_renewalCountNat_succ {ω : Ω}
     (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) (t : ℝ≥0) :
     t < arrival T (renewalCountNat T t ω + 1) ω :=
   (renewalCountNat_eq_iff hω |>.1 rfl).2
+
+/-- Before the first arrival the count is zero, also on explosive paths. -/
+lemma renewalCountNat_eq_zero_of_lt {ω : Ω} {t : ℝ≥0} (ht : t < T 0 ω) :
+    renewalCountNat T t ω = 0 := by
+  by_cases hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop
+  · exact (renewalCountNat_eq_iff hω).2 ⟨by simp, by simpa [arrival_succ] using ht⟩
+  · simp [hω]
+
+/-- The `(n + 1)`-st arrival is the first increment `T 0` plus the `n`-th arrival of the shifted
+increments `T 1, T 2, …`. -/
+lemma arrival_succ_eq_add_arrival_succ (n : ℕ) (ω : Ω) :
+    arrival T (n + 1) ω = T 0 ω + arrival (fun k ↦ T (k + 1)) n ω := by
+  simp [arrival_def, Finset.sum_range_succ', add_comm]
+
+/-- A path is nonexplosive exactly when the path of its shifted increments `T 1, T 2, …` is. -/
+lemma tendsto_arrival_succ_atTop_iff {ω : Ω} :
+    Tendsto (fun n ↦ arrival (fun k ↦ T (k + 1)) n ω) atTop atTop ↔
+      Tendsto (fun n ↦ arrival T n ω) atTop atTop := by
+  rw [← tendsto_add_atTop_iff_nat (f := fun n ↦ arrival T n ω) 1]
+  simp only [arrival_succ_eq_add_arrival_succ (T := T) _ ω]
+  refine ⟨tendsto_atTop_mono fun _ ↦ le_add_self, fun h ↦ tendsto_atTop_atTop.2 fun b ↦ ?_⟩
+  exact (tendsto_atTop_atTop.1 h (T 0 ω + b)).imp fun i hi n hn ↦ le_of_add_le_add_left (hi n hn)
+
+/-- **First-arrival decomposition of the count.** On a nonexplosive path, from the first arrival
+`T 0` on, the count is one more than the count of the shifted increments `T 1, T 2, …` at the
+time elapsed since `T 0`. -/
+lemma renewalCountNat_eq_renewalCountNat_sub_add_one {ω : Ω}
+    (hω : Tendsto (fun n ↦ arrival T n ω) atTop atTop) {t : ℝ≥0} (ht : T 0 ω ≤ t) :
+    renewalCountNat T t ω = renewalCountNat (fun n ↦ T (n + 1)) (t - T 0 ω) ω + 1 := by
+  obtain ⟨h₁, h₂⟩ := (renewalCountNat_eq_iff (tendsto_arrival_succ_atTop_iff.2 hω)).1
+    (rfl : renewalCountNat (fun n ↦ T (n + 1)) (t - T 0 ω) ω = _)
+  refine (renewalCountNat_eq_iff hω).2 ⟨?_, ?_⟩
+  · rw [arrival_succ_eq_add_arrival_succ]
+    exact (le_tsub_iff_left ht).1 h₁
+  · rw [arrival_succ_eq_add_arrival_succ]
+    exact (tsub_lt_iff_left ht).1 h₂
 
 variable (T)
 
