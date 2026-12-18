@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Map
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Lift
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Induced.Tower
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Tower
 
 /-!
 # Shifted Yoneda multiplication on syzygies

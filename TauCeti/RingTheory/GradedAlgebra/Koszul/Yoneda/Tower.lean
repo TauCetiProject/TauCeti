@@ -75,8 +75,8 @@ instance projective_induced [IsSemisimpleRing (G.piece 0)] : Projective (T.induc
   let := Module.projective_of_isSemisimpleRing (R := (G.piece 0)ᵐᵒᵖ) (M := T.generators G)
   exact projective_term G _ _
 
-/-- Extend a stage by the kernel of its induced presentation. The kernel must reduce
-definitionally so that maps of presentations act on the next stage. -/
+-- The kernel must reduce definitionally so maps of presentations act on the next stage.
+/-- Extend a stage by the kernel of its induced presentation. -/
 @[expose] def next [hp : Projective (T.induced G)] : Stage G (n + 1) where
   obj := kernelObj (T.cover G)
   chain := T.chain.snoc (T.shortExact G) hp
@@ -95,8 +95,8 @@ end Stage
 
 variable [IsSemisimpleRing (G.piece 0)]
 
-/-- Canonical right Koszul syzygies. The recursive equations expose the kernel
-objects used as the domains of lifted maps. -/
+/-- Starting with the right augmentation module, form each successive syzygy as the
+kernel of the cover induced from the current generating degree. -/
 @[expose] def tower : (n : ℕ) → Stage G n
   | 0 => {
     obj := H
