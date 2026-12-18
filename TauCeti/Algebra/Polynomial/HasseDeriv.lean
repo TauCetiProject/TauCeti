@@ -52,6 +52,8 @@ of Evertse's integer-grid nonvanishing lemma: for every `B > 0` and every nonzer
 * `Polynomial.X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero`: over a commutative ring
   in which the factorials `i !` for `i < n` are left regular, `(X - C r) ^ n` divides `p` if and
   only if the ordinary derivatives of `p` of order less than `n` vanish at `r`.
+* `Polynomial.X_sub_C_pow_succ_dvd_iff`: in characteristic zero without zero divisors,
+  `(X - C r) ^ (n + 1)` divides `p` if and only if `p (r) = 0` and `(X - C r) ^ n` divides `p'`.
 * `Polynomial.eval_eq_sum_range_iterate_derivative_eval`: Taylor's formula
   `p(x) = ∑_{k < N} p⁽ᵏ⁾(r) / k! (x - r) ^ k` over a field of characteristic zero.
 * `Polynomial.mul_card_le_natDegree_of_forall_eval_hasseDeriv_eq_zero`: over an integral domain,
@@ -120,6 +122,18 @@ theorem X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero {R : Type*} [
   rw [X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero]
   exact forall₂_congr fun i hi ↦ by
     rw [eval_iterate_derivative_eq_factorial_mul, (hreg i hi).mul_left_eq_zero_iff]
+
+/-- In characteristic zero without zero divisors, `(X - C r) ^ (n + 1)` divides `p` exactly when
+`r` is a root of `p` and `(X - C r) ^ n` divides the derivative of `p`. -/
+theorem X_sub_C_pow_succ_dvd_iff {R : Type*} [CommRing R] [NoZeroDivisors R] [CharZero R]
+    {p : R[X]} {r : R} {n : ℕ} :
+    (X - C r) ^ (n + 1) ∣ p ↔ p.IsRoot r ∧ (X - C r) ^ n ∣ derivative p := by
+  have hreg (i : ℕ) : IsLeftRegular (i.factorial : R) := fun _ _ h =>
+    mul_left_cancel₀ (Nat.cast_ne_zero.2 i.factorial_ne_zero) h
+  rw [X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero fun i _ => hreg i,
+    X_sub_C_pow_dvd_iff_forall_eval_iterate_derivative_eq_zero fun i _ => hreg i,
+    Nat.forall_lt_succ_left]
+  simp only [Function.iterate_zero, id_eq, IsRoot.def, Function.iterate_succ_apply]
 
 /-- **Taylor's formula for polynomials.** Over a field of characteristic zero, a polynomial of
 degree less than `N` is `p(x) = ∑_{k < N} p⁽ᵏ⁾(r) / k! (x - r) ^ k` for all `r` and `x`. -/
