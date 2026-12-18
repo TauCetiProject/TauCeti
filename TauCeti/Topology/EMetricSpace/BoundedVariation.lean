@@ -172,46 +172,24 @@ theorem eVariationOn_unitInterval_Icc_add_Icc_add_Icc {X : Type*} [PseudoEMetric
     simpa [unitInterval.univ_eq_Icc.symm] using this
   rw [hadd1, hadd2]
 
-/-- If `0 ≤ L`, `0 ≤ a`, `0 ≤ c`, a sum of three extended reals equals `L`, the first and last
-terms are bounded by `L * a` and `L * c`, the middle term is bounded by `L * b`, and
-`L * a + L * b + L * c = L`, then the middle term equals `L * b`. -/
-private lemma eq_of_add_eq_and_le {V0 V1 V2 : ℝ≥0∞} {L a b c : ℝ}
-    (hL : 0 ≤ L) (ha : 0 ≤ a) (hc : 0 ≤ c)
-    (hsum : V0 + V1 + V2 = ENNReal.ofReal L)
-    (hV0 : V0 ≤ ENNReal.ofReal (L * a)) (hV1 : V1 ≤ ENNReal.ofReal (L * b))
-    (hV2 : V2 ≤ ENNReal.ofReal (L * c))
-    (habc : L * a + L * b + L * c = L) :
-    V1 = ENNReal.ofReal (L * b) := by
-  have hV0top : V0 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_lt_top.ne hV0
-  have hV1top : V1 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_lt_top.ne hV1
-  have hV2top : V2 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_lt_top.ne hV2
-  have hV01top : V0 + V1 ≠ ⊤ := ENNReal.add_ne_top.mpr ⟨hV0top, hV1top⟩
-  have hsum_real : V0.toReal + V1.toReal + V2.toReal = L := by
-    have h := congrArg ENNReal.toReal hsum
-    rw [ENNReal.toReal_add hV01top hV2top, ENNReal.toReal_add hV0top hV1top,
-      ENNReal.toReal_ofReal hL] at h
-    linarith
-  have hV0le : V0.toReal ≤ L * a := by
-    have h := ENNReal.toReal_mono ENNReal.ofReal_lt_top.ne hV0
-    rwa [ENNReal.toReal_ofReal (mul_nonneg hL ha)] at h
-  have hV2le : V2.toReal ≤ L * c := by
-    have h := ENNReal.toReal_mono ENNReal.ofReal_lt_top.ne hV2
-    rwa [ENNReal.toReal_ofReal (mul_nonneg hL hc)] at h
-  have hV1ge : L * b ≤ V1.toReal := by
-    linarith
-  have hV1ge' : ENNReal.ofReal (L * b) ≤ V1 := by
-    have h := ENNReal.ofReal_le_ofReal hV1ge
-    rwa [ENNReal.ofReal_toReal hV1top] at h
-  exact le_antisymm hV1 hV1ge'
-
-/-- A `C`-Lipschitz map on the unit interval has total variation at most `C` times the length of
-any subinterval. -/
-private lemma eVariationOn_Icc_unitInterval_le_ofReal {X : Type*} [PseudoEMetricSpace X]
-    {f : I → X} {C : ℝ≥0} (a b : I) (hf : LipschitzOnWith C f (Icc a b)) :
-    eVariationOn f (Icc a b) ≤ ENNReal.ofReal ((C : ℝ) * ((b : ℝ) - (a : ℝ))) := by
-  have h := LipschitzOnWith.eVariationOn_Icc_unitInterval_le hf (a := a) (b := b)
-  rw [ENNReal.coe_nnreal_eq, ← ENNReal.ofReal_mul C.coe_nonneg] at h
-  simpa using h
+/-- If `V0 + V1 + V2 = A + B + C'`, each term is bounded by its corresponding bound, and the
+right-hand side is finite, then the middle term equals `B`. -/
+private lemma eq_of_add_eq_and_le {V0 V1 V2 A B C' : ℝ≥0∞}
+    (hsum : V0 + V1 + V2 = A + B + C')
+    (hV0 : V0 ≤ A) (hV1 : V1 ≤ B) (hV2 : V2 ≤ C')
+    (hne : A + B + C' ≠ ⊤) :
+    V1 = B := by
+  have hA : A ≠ ⊤ := fun h ↦ hne (by simp [h])
+  have hC : C' ≠ ⊤ := fun h ↦ hne (by simp [h])
+  have hsum_le : A + B + C' ≤ A + V1 + C' := by
+    calc A + B + C' = V0 + V1 + V2 := hsum.symm
+      _ ≤ A + V1 + C' := by gcongr
+  have hBC : B + C' ≤ V1 + C' := by
+    have h := hsum_le
+    rw [add_assoc, add_assoc] at h
+    rw [add_comm A (B + C'), add_comm A (V1 + C')] at h
+    exact ENNReal.le_of_add_le_add_right hA h
+  exact le_antisymm hV1 (ENNReal.le_of_add_le_add_right hC hBC)
 
 /-- A unit-interval map `f : I → X` of total variation `C` that is `C`-Lipschitz has total
 variation `C * (t - s)` on every subinterval `[s, t]`. -/
@@ -222,23 +200,36 @@ theorem eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith {X : Type*} [PseudoE
   intro s t hst
   have hC : 0 ≤ (C : ℝ) := C.coe_nonneg
   have hsum : eVariationOn f (Icc (0 : I) s) + eVariationOn f (Icc s t) +
-      eVariationOn f (Icc t 1) = ENNReal.ofReal (C : ℝ) := by
-    rw [eVariationOn_unitInterval_Icc_add_Icc_add_Icc hst, htotal, ENNReal.coe_nnreal_eq]
-  have hle0 := eVariationOn_Icc_unitInterval_le_ofReal (0 : I) s (hf.mono (subset_univ _))
-  have hle1 := eVariationOn_Icc_unitInterval_le_ofReal s t (hf.mono (subset_univ _))
-  have hle2 := eVariationOn_Icc_unitInterval_le_ofReal t (1 : I) (hf.mono (subset_univ _))
-  have ha : 0 ≤ (s : ℝ) - (0 : ℝ) := by
-    simpa using unitInterval.nonneg s
-  have hc : 0 ≤ (1 : ℝ) - (t : ℝ) := by
-    linarith [unitInterval.le_one t]
-  have hring : (C : ℝ) * ((s : ℝ) - (0 : ℝ)) + (C : ℝ) * ((t : ℝ) - (s : ℝ)) +
-      (C : ℝ) * ((1 : ℝ) - (t : ℝ)) = (C : ℝ) := by
-    ring
-  have hV1 := eq_of_add_eq_and_le hC ha hc hsum hle0 hle1 hle2 hring
-  have hV1' : ENNReal.ofReal ((C : ℝ) * ((t : ℝ) - (s : ℝ))) =
-      (C : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ)) := by
-    rw [ENNReal.coe_nnreal_eq, ENNReal.ofReal_mul hC]
-  rwa [hV1'] at hV1
+      eVariationOn f (Icc t 1) = (C : ℝ≥0∞) := by
+    rw [eVariationOn_unitInterval_Icc_add_Icc_add_Icc hst, htotal]
+  have hle0 := LipschitzOnWith.eVariationOn_Icc_unitInterval_le (hf.mono (subset_univ _))
+    (a := (0 : I)) (b := s)
+  have hle1 := LipschitzOnWith.eVariationOn_Icc_unitInterval_le (hf.mono (subset_univ _))
+    (a := s) (b := t)
+  have hle2 := LipschitzOnWith.eVariationOn_Icc_unitInterval_le (hf.mono (subset_univ _))
+    (a := t) (b := (1 : I))
+  have hA0 : 0 ≤ (C : ℝ) * ((s : ℝ) - 0) :=
+    mul_nonneg hC (by simpa using unitInterval.nonneg s)
+  have hB0 : 0 ≤ (C : ℝ) * ((t : ℝ) - (s : ℝ)) :=
+    mul_nonneg hC (sub_nonneg.mpr (by exact_mod_cast hst))
+  have hC0 : 0 ≤ (C : ℝ) * ((1 : ℝ) - (t : ℝ)) :=
+    mul_nonneg hC (by linarith [unitInterval.le_one t])
+  have hring : (C : ℝ≥0∞) * ENNReal.ofReal ((s : ℝ) - 0) +
+      (C : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ)) +
+      (C : ℝ≥0∞) * ENNReal.ofReal ((1 : ℝ) - (t : ℝ)) = (C : ℝ≥0∞) := by
+    rw [ENNReal.coe_nnreal_eq]
+    have h1 : (C : ℝ) * ((s : ℝ) - 0) + (C : ℝ) * ((t : ℝ) - (s : ℝ)) +
+        (C : ℝ) * ((1 : ℝ) - (t : ℝ)) = (C : ℝ) := by ring
+    conv_rhs => rw [← h1]
+    rw [← ENNReal.ofReal_mul hC, ← ENNReal.ofReal_mul hC, ← ENNReal.ofReal_mul hC]
+    rw [← ENNReal.ofReal_add hA0 hB0, ← ENNReal.ofReal_add (add_nonneg hA0 hB0) hC0]
+  have hsum' : eVariationOn f (Icc (0 : I) s) + eVariationOn f (Icc s t) +
+      eVariationOn f (Icc t 1) =
+      (C : ℝ≥0∞) * ENNReal.ofReal ((s : ℝ) - 0) +
+        (C : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ)) +
+        (C : ℝ≥0∞) * ENNReal.ofReal ((1 : ℝ) - (t : ℝ)) := by
+    rw [hsum, hring]
+  exact eq_of_add_eq_and_le hsum' hle0 hle1 hle2 (by rw [hring]; exact ENNReal.coe_ne_top)
 
 end TauCeti
 

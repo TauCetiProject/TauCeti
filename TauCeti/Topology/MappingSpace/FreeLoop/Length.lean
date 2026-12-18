@@ -163,7 +163,7 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
   let L : ℝ := (eVariationOn p univ).toReal
   let v : I → ℝ := variationOnFromTo p univ 0
   have hv0 : v 0 = 0 := variationOnFromTo.self p univ 0
-  have hv1 : v 1 = L := variationOnFromTo_unitInterval_one hfin
+  have hv1 : v 1 = L := variationOnFromTo_unitInterval_one
   let Hfun : I × I → M :=
     fun z => g ((1 - (z.1 : ℝ)) * (L * (z.2 : ℝ)) + (z.1 : ℝ) * v z.2)
   have hHcont : Continuous Hfun := continuous_homotopyFun hfin hgLip

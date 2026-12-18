@@ -447,14 +447,9 @@ private lemma locallyBoundedVariationOn_of_eVariationOn_lt_top {f : I → M}
   (show BoundedVariationOn f univ from ne_of_lt hfin).locallyBoundedVariationOn
 
 /-- The cumulative variation of a finite-length path at `1` equals its total length. -/
-theorem variationOnFromTo_unitInterval_one {f : I → M} (hfin : eVariationOn f univ < ⊤) :
+theorem variationOnFromTo_unitInterval_one {f : I → M} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
-  have h01 : (0 : I) ≤ 1 := by simp
-  have htop : eVariationOn f univ ≠ ⊤ := ne_of_lt hfin
-  have hL : eVariationOn f univ = ENNReal.ofReal (eVariationOn f univ).toReal :=
-    (ENNReal.ofReal_toReal htop).symm
-  rw [variationOnFromTo.eq_of_le f univ h01, unitInterval.univ_eq_Icc.symm, inter_univ, hL,
-    ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+  rw [variationOnFromTo.eq_of_le f univ (by simp), ← unitInterval.univ_eq_Icc, inter_univ]
 
 /-- The cumulative variation of a finite-length path is continuous on the unit interval. -/
 theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
@@ -473,7 +468,7 @@ theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
   have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
   have hv0 : variationOnFromTo f univ 0 0 = 0 := variationOnFromTo.self f univ 0
   have hv1 : variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal :=
-    variationOnFromTo_unitInterval_one hfin
+    variationOnFromTo_unitInterval_one
   have hvmono : MonotoneOn (variationOnFromTo f univ 0) univ :=
     variationOnFromTo.monotoneOn hlbv (mem_univ 0)
   constructor
@@ -491,7 +486,7 @@ theorem variationOnFromTo_unitInterval_image_eq_Icc {p : C(I, M)} (hfin : eVaria
   have h01 : (0 : I) ≤ 1 := by simp
   have hv0 : variationOnFromTo p univ 0 0 = 0 := variationOnFromTo.self p univ 0
   have hv1 : variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal :=
-    variationOnFromTo_unitInterval_one hfin
+    variationOnFromTo_unitInterval_one
   have hvcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
     (continuous_variationOnFromTo_unitInterval hfin).continuousOn
   apply Set.Subset.antisymm
@@ -522,7 +517,7 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {p : C
   let v : I → ℝ := variationOnFromTo p univ 0
   have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
   have hv0 : v 0 = 0 := variationOnFromTo.self p univ 0
-  have hv1 : v 1 = L := variationOnFromTo_unitInterval_one hfin
+  have hv1 : v 1 = L := variationOnFromTo_unitInterval_one
   have hv_image : v '' univ = Icc 0 L := variationOnFromTo_unitInterval_image_eq_Icc hfin
   obtain ⟨g, hgLip, hgEq⟩ :=
     hlbv.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn (f := p) (s := univ) (a := 0)
