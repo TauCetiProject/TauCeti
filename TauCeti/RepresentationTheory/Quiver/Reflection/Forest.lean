@@ -100,13 +100,6 @@ private theorem exists_isSinkAdmissible_no_reverse :
   obtain ⟨l, hl, hnd, hw, hu, hsame⟩ := hacyc.exists_isSinkAdmissible_cut e hbridge
   have hcut : ¬(u ∈ l ↔ w ∈ l) := fun h ↦ hu (h.mpr hw)
   let r := reflectList q l
-  have hr (a b : V) : r.Hom a b → IsEmpty (r.Hom b a) := by
-    by_cases hab : a ∈ l ↔ b ∈ l
-    · rw [hom_reflectList q hnd hab, hom_reflectList q hnd hab.symm]
-      exact hrev a b
-    · have hba : ¬(b ∈ l ↔ a ∈ l) := fun h ↦ hab h.symm
-      rw [hom_reflectList_of_not_iff q hnd hab, hom_reflectList_of_not_iff q hnd hba]
-      exact hrev b a
   have hG' : (@underlyingGraph V r).IsAcyclic := by
     rwa [underlyingGraph_congr fun a b _ ↦
       (q.nonempty_reflectList_sum_hom_equiv l a b).some.nonempty_congr]
@@ -125,7 +118,8 @@ private theorem exists_isSinkAdmissible_no_reverse :
     · rw [hom_reflectList_of_not_iff q hnd hmem] at x
       have hba : s(b, a) ≠ s(u, w) := fun he ↦ hab (Sym2.eq_swap.trans he)
       exact (hmem (hsame b a hba x).symm).elim
-  obtain ⟨l', hl', he⟩ := ih (u, w) (hs u w e f) r hr hG' hs'
+  obtain ⟨l', hl', he⟩ := ih (u, w) (hs u w e f) r
+    (fun a b ↦ q.isEmpty_hom_reverse_reflectList l (hrev a b)) hG' hs'
   exact ⟨l ++ l', isSinkAdmissible_append.mpr ⟨hl, hl'⟩, by rwa [reflectList_append]⟩
 
 /-- Two orientations of the same multigraph on a finite vertex type are related by reflections
