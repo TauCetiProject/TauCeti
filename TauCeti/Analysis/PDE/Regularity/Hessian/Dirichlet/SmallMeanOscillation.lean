@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
@@ -30,7 +31,7 @@ every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` satisfies
 
 for all such coefficients whose VMO modulus at the single radius `r₀` is at most `δ`
 (in the `TauCeti.PDE` namespace,
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_pos`).
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
 Nothing is assumed about the mean oscillation of `A` above the radius `r₀`, and `A` need not have
 vanishing mean oscillation: smallness at the one radius `r₀` suffices.
 
@@ -38,8 +39,8 @@ This complements the two estimates of
 `TauCeti/Analysis/PDE/Regularity/Hessian/Dirichlet/VanishingMeanOscillation.lean`, both in the
 `TauCeti.PDE` namespace. For `p ≥ n + 1` the Aleksandrov–Bakelman–Pucci estimate gives the same
 conclusion with a threshold independent of `r₀`
-(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`); for
-every `p` the compactness argument gives it with a constant depending on a whole VMO modulus
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`);
+for every `p` the compactness argument gives it with a constant depending on a whole VMO modulus
 `η_A ≤ η`
 (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`).
 Here the threshold depends on `r₀`, as do all the constants.
@@ -48,9 +49,9 @@ Here the threshold depends on `r₀`, as do all the constants.
 
 Mollify `A` with a normalized bump of radius `ρ = min (ε / 2) r₀`, where the `ε`-thickening of
 `closure Ω` lies in `W`. The mollification `Ã` is bounded by `Λ`, elliptic with constant `λ` on the
-`ε / 2`-thickening `W'` of `closure Ω` (`TauCeti.PDE.mul_norm_sq_le_inner_normed_convolution`),
+`ε / 2`-thickening `W'` of `closure Ω` (`ContDiffBump.mul_norm_sq_le_inner_normed_convolution`),
 and its increments are bounded in terms of `Λ`, `ρ` and the kernel only, so all mollified fields
-share one VMO modulus `η` (`TauCeti.exists_tendsto_forall_vmoModulus_normed_convolution_le`).
+share one VMO modulus `η` (`ContDiffBump.exists_tendsto_forall_vmoModulus_normed_convolution_le`).
 The estimate uniform in the VMO modulus therefore applies to `Ã` at any exponent `s`, with a
 constant independent of `A`.
 
@@ -61,7 +62,7 @@ coefficient `Ã`. By Hölder's inequality the error is bounded in `Lˢ(Ω)` by
 `‖Ã - A‖_{L^N}^N ≤ (2 Λ)^{N-1} ‖Ã - A‖_{L¹}`, and the `L¹` distance from `A` to its
 mollification is controlled by the VMO modulus of `A` at the radius `ρ ≤ r₀`
 (`TauCeti.setLIntegral_enorm_sub_convolution_le`). So the error is at most `e(δ) ‖u‖` with
-`e(δ) → 0` as `δ → 0` (`TauCeti.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le`).
+`e(δ) → 0` as `δ → 0` (`ContDiffBump.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le`).
 
 Since `1/s - 1/p = 1/N < 1/(n + 1)`, the Sobolev inequality on `W^{1,s}_0(Ω)` bounds `‖u‖_{Lᵖ}`
 by a multiple of `‖u‖_{W^{2,s}}` (`TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`),
@@ -242,15 +243,6 @@ private theorem exists_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq_and_norm
   simp only [ENNReal.coe_toReal, NNReal.coe_natCast, ENNReal.toReal_ofReal hε0]
   ring
 
-/-- **Absorbing the error.** If `‖u‖ ≤ C₁ (‖f‖ + v)` and `v ≤ a ‖f‖ + b ‖u‖` with `C₁ b ≤ 1/2`,
-then `‖u‖ ≤ 2 C₁ (1 + a) ‖f‖`. -/
-private theorem le_two_mul_mul_one_add_mul_of_le_mul_add {x y v C₁ a b : ℝ} (hC₁ : 0 ≤ C₁)
-    (hx : x ≤ C₁ * (y + v)) (hv : v ≤ a * y + b * x) (hb : C₁ * b ≤ 1 / 2) (hx0 : 0 ≤ x) :
-    x ≤ 2 * C₁ * (1 + a) * y := by
-  have h1 := mul_le_mul_of_nonneg_left hv hC₁
-  have h2 : C₁ * b * x ≤ 1 / 2 * x := mul_le_mul_of_nonneg_right hb hx0
-  nlinarith
-
 /-- **The a priori estimate for the Dirichlet problem with a drift, with small mean oscillation at
 one radius, for every `p`.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph
 boundary, let `W` be an open set containing the closure of `Ω`, let `1 < p < ∞`, fix `λ > 0` and
@@ -269,9 +261,9 @@ oscillation on balls of radius at most `r₀`. This is the a priori estimate of
 Chiarenza–Frasca–Longo's Theorem 4.4 with their hypothesis of vanishing mean oscillation replaced
 by small mean oscillation at the one scale `r₀`. For `p ≥ n + 1` the threshold can be taken
 independent of `r₀`
-(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`). -/
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`). -/
 theorem
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_pos
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
@@ -302,7 +294,7 @@ theorem
     exists_contDiffBump_and_isOpen_forall_ball_subset hΩ hW hΩW hr₀
   -- The mollified fields share one VMO modulus `η`.
   obtain ⟨η, hη, hηA⟩ :=
-    exists_tendsto_forall_vmoModulus_normed_convolution_le (μ := volume) (F := E →L[ℝ] E) φ Λ
+    φ.exists_tendsto_forall_vmoModulus_normed_convolution_le (μ := volume) (F := E →L[ℝ] E) Λ
   -- The estimate at exponent `s`, uniformly in the VMO modulus `η`.
   obtain ⟨Cs, hCs⟩ :=
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
@@ -315,8 +307,8 @@ theorem
   obtain ⟨S, hS⟩ := Wkp.exists_norm_value_le_mul_norm_ofExponentLEL (mu := volume) (Omega := Omega)
     hsp hp_top hδs (by rwa [finrank_euclideanSpace_fin])
   -- The error `e(δ)` of the mollification in `L^N(Ω)`.
-  obtain ⟨e, he, he0, hAe⟩ := exists_tendsto_forall_eLpNorm_normed_convolution_sub_le
-    (μ := volume) (F := E →L[ℝ] E) φ hφ2 Λ hΩ hN0
+  obtain ⟨e, he, he0, hAe⟩ := φ.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le
+    (μ := volume) (F := E →L[ℝ] E) hφ2 Λ hΩ hN0
   -- The constant of the Hölder inequality from `Lᵖ(Ω)` to `Lˢ(Ω)`.
   set V : ℝ := (volume (Omega : Set E) ^ (1 / s.toReal - 1 / p.toReal)).toReal
   set D : ℝ := max C₁ 0 * (|S| * (max Cs 0 * (n + 1 : ℕ)))
@@ -330,7 +322,7 @@ theorem
     (φ.contDiff_normed_convolution hAloc (n := 0)).continuous.aestronglyMeasurable
   have hÃΛ (y : E) : ‖Ã y‖ ≤ Λ := φ.norm_normed_convolution_le (ae_of_all _ hAΛ) y
   have hÃell (y : E) (hy : y ∈ W') (ξ : E) : lam * ‖ξ‖ ^ 2 ≤ ⟪Ã y ξ, ξ⟫_ℝ :=
-    mul_norm_sq_le_inner_normed_convolution φ hAloc hW hell (hball y hy) ξ
+    φ.mul_norm_sq_le_inner_normed_convolution hAloc hW.measurableSet hell (hball y hy) ξ
   -- The estimate at exponent `p` with the compact error.
   have h1 : ‖u‖ ≤ max C₁ 0 * (‖f‖ + ‖value 2 u‖) :=
     (hC₁ hAm hAΛ hell (hAη.trans (ENNReal.ofReal_le_ofReal hδδ₁)) hb hbβ hc hcκ u f hu0
@@ -354,9 +346,14 @@ theorem
           gcongr
           exact norm_iteratedGradient_le 1 u
       _ = _ := by ring
-  exact le_two_mul_mul_one_add_mul_of_le_mul_add (le_max_right C₁ 0) h1 hval
-    (by calc max C₁ 0 * (|S| * max Cs 0 * ((n + 1 : ℕ) * e δ)) = D * e δ := by ring
-      _ ≤ 1 / 2 := hDe) (norm_nonneg u)
+  -- Absorb the error term `C₁ |S| Cs (n + 1) e(δ) ‖u‖ ≤ ‖u‖ / 2`.
+  have habs : ‖u‖ ≤ max C₁ 0 * (1 + |S| * max Cs 0 * V) * ‖f‖ +
+      max C₁ 0 * (|S| * max Cs 0 * ((n + 1 : ℕ) * e δ)) * ‖u‖ :=
+    h1.trans ((mul_le_mul_of_nonneg_left (add_le_add le_rfl hval) (le_max_right _ _)).trans_eq
+      (by ring))
+  refine (le_two_mul_of_le_add_mul (norm_nonneg u) ?_ habs).trans_eq (by ring)
+  calc max C₁ 0 * (|S| * max Cs 0 * ((n + 1 : ℕ) * e δ)) = D * e δ := by ring
+    _ ≤ 1 / 2 := hDe
 
 end PDE
 

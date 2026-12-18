@@ -50,7 +50,7 @@ exponent `1 < p < ∞` this file proves:
   (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`) there is a
   threshold `δ > 0` such that for every radius `r₀ > 0` one constant serves all fields with
   `η_A(r₀) ≤ δ`. With a drift `‖b‖ ≤ β` the same holds for `p ≥ n + 1`
-  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
+  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`).
 * **The normalized threshold estimate, for `p ≥ n + 1`** (in the `TauCeti.PDE` namespace,
   `exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`):
   the threshold estimate with a drift as `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at
@@ -558,7 +558,7 @@ VMO modulus, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`;
 for a single field of vanishing mean oscillation see
 `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`. -/
-theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
+theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
@@ -611,8 +611,8 @@ on `Ω` satisfies
 The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ` and `κ`, and the constant only on these and
 `r₀`: one constant serves for all coefficient fields sharing a VMO modulus, which is how the
 constant of Chiarenza–Frasca–Longo depends on the coefficients. This is the case `b = 0` of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`. For every
-`1 < p < ∞`, with a constant depending on a whole VMO modulus and with a drift, see
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`.
+For every `1 < p < ∞`, with a constant depending on a whole VMO modulus and with a drift, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
@@ -632,8 +632,8 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
           traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x) →
         ‖u‖ ≤ C * ‖f‖ := by
   obtain ⟨δ, hδ, h⟩ :=
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le hp hpn
-      hp_top hΩ hbdry hW hΩW Λ hlam 0 κ
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le hp
+      hpn hp_top hΩ hbdry hW hΩW Λ hlam 0 κ
   refine ⟨δ, hδ, fun hr₀ => (h hr₀).imp
     fun C hC {A} hAm hAΛ hell hη {c₀} hc hcκ hc0 u f hu0 heq => ?_⟩
   exact hC hAm hAΛ hell hη (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hc
@@ -705,8 +705,8 @@ solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhe
 
 The threshold depends only on `Ω`, `W`, `p`, `K`, `β` and `κ`, and the constant only on these and
 `r₀`, not on `λ`. This is the normalized form of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`: the
-equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`:
+the equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the
 coefficients into ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ`,
 `‖b‖ / λ ≤ β` and `|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I`
 and `b = 0`, `c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
@@ -731,8 +731,8 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_e
         lam * ‖u‖ ≤ C * ‖f‖ := by
   -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
   obtain ⟨δ, hδ, hunif⟩ :=
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le hp hpn
-      hp_top hΩ hbdry hW hΩW K one_pos β κ
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le hp
+      hpn hp_top hΩ hbdry hW hΩW K one_pos β κ
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩

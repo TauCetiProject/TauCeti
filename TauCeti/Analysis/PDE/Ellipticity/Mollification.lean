@@ -28,8 +28,8 @@ constants (`TauCeti.PDE.uniformlyEllipticOn_mollifiedCoeff`). A mollified field 
 continuous and Hölder on bounded sets, and along bumps of radii tending to zero the mollified
 fields converge to the field almost everywhere (`TauCeti.PDE.ae_tendsto_mollifiedCoeff`).
 Locally, mollifying a field of operators at radius `rOut` keeps it elliptic at every point whose
-ball of radius `rOut` lies in an open set where the field is elliptic
-(`TauCeti.PDE.mul_norm_sq_le_inner_normed_convolution`).
+ball of radius `rOut` lies in a measurable set where the field is elliptic
+(`ContDiffBump.mul_norm_sq_le_inner_normed_convolution`).
 
 These are the smooth approximating coefficients of the interior and global `W^{1,p}` regularity
 theorems for divergence-form equations.
@@ -136,11 +136,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- Mollification at radius `rOut` keeps a locally integrable field of operators elliptic with
-constant `λ` at every point `y` whose ball `B(y, rOut)` lies in the open set `W` where the field is
-elliptic. This is a local, operator-valued counterpart of
+constant `λ` at every point `y` whose ball `B(y, rOut)` lies in the measurable set `W` where the
+field is elliptic. This is a local, operator-valued counterpart of
 `TauCeti.PDE.uniformlyEllipticOn_mollifiedCoeff`. -/
-theorem mul_norm_sq_le_inner_normed_convolution (φ : ContDiffBump (0 : E)) {A : E → E →L[ℝ] E}
-    (hA : LocallyIntegrable A μ) {W : Set E} (hW : IsOpen W)
+theorem _root_.ContDiffBump.mul_norm_sq_le_inner_normed_convolution (φ : ContDiffBump (0 : E))
+    {A : E → E →L[ℝ] E} (hA : LocallyIntegrable A μ) {W : Set E} (hW : MeasurableSet W)
     (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {y : E} (hy : ball y φ.rOut ⊆ W)
     (ξ : E) : lam * ‖ξ‖ ^ 2 ≤ ⟪(φ.normed μ ⋆[lsmul ℝ ℝ, μ] A) y ξ, ξ⟫_ℝ := by
   classical
@@ -162,8 +162,7 @@ theorem mul_norm_sq_le_inner_normed_convolution (φ : ContDiffBump (0 : E)) {A :
       (((ContinuousLinearMap.apply ℝ E ξ).continuous).inner continuous_const)
   have hloc : LocallyIntegrable A' μ := by
     simp only [A', ← Set.indicator_add_compl_eq_piecewise]
-    exact (hA.indicator hW.measurableSet).add
-      ((locallyIntegrable_const _).indicator hW.measurableSet.compl)
+    exact (hA.indicator hW).add ((locallyIntegrable_const _).indicator hW.compl)
   have hmem : ∀ᵐ x ∂μ, A' x ∈ S := ae_of_all _ fun x ξ => by
     by_cases hx : x ∈ W
     · simp only [A', piecewise_eq_of_mem _ _ _ hx]
