@@ -595,7 +595,11 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
       LinearEquiv.coe_ofEq_apply, AffineDynkinType.coe_simpleRootBasis] at hbas
   rw [hcoe]
   simp only [spanQuotIsometryNegTypeA, hn, ↓reduceDIte, spanQuotIsometryNegTypeAAux]
-  rw [Isometry.trans_apply, Isometry.ofEq_apply, Isometry.trans_apply, Isometry.radicalQuotient_mk,
+  -- The target of ofEq is indexed by Fin (n - 1), whereas the source uses
+  -- Fin (AffineDynkinType.A (n - 1)).finiteType.rank. Reducing finiteType and rank
+  -- identifies these types, which rw cannot do at reducible transparency.
+  erw [Isometry.trans_apply, Isometry.ofEq_apply]
+  rw [Isometry.trans_apply, Isometry.radicalQuotient_mk,
     he, AffineDynkinType.negRadicalQuotientIsometry_mk]
   refine funext fun (j : Fin (n - 1)) ↦ ?_
   have hvalid : (AffineDynkinType.A (n - 1)).Valid := AffineDynkinType.valid_A.mpr (by omega)
