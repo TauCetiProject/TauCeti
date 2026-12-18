@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
+import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
@@ -612,6 +613,49 @@ end Submodule
 
 namespace TauCeti
 
+section AffinePlane
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {Ω : TopologicalSpace.Opens E} {k : ℕ}
+
+/-- Euclidean Hausdorff measure on an affine plane parametrized by an orthonormal frame
+is the image of volume under the affine parametrization. -/
+theorem restrict_affinePlane_eq_map {u : Fin k → E} (hu : Orthonormal ℝ u) (a : E) :
+    μHE[k].restrict (range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) =
+      (volume : Measure (Submodule.span ℝ (range u))).map
+        (fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) := by
+  let U := Submodule.span ℝ (range u)
+  have hdim : Module.finrank ℝ U = k :=
+    (finrank_span_eq_card hu.linearIndependent).trans (Fintype.card_fin k)
+  rw [← (U.isometry_add_coe a).map_euclideanHausdorffMeasure]
+  have hm : (μHE[k] : Measure U) = volume :=
+    (congrArg (fun d ↦ (μHE[d] : Measure U)) hdim.symm).trans
+      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := U))
+  exact congrArg (Measure.map (fun v : U ↦ a + (v : E))) hm
+
+/-- The indicator of an affine plane parametrized by an orthonormal frame is locally
+integrable on an open set for the Euclidean Hausdorff measure of its dimension. -/
+theorem locallyIntegrableOn_affinePlane_indicator {u : Fin k → E}
+    (hu : Orthonormal ℝ u) (a : E) :
+    LocallyIntegrableOn
+      ((range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)).indicator (1 : E → ℝ))
+      Ω μHE[k] := by
+  let P := range fun v : Submodule.span ℝ (range u) ↦ a + (v : E)
+  have he := ((Submodule.span ℝ (range u)).isometry_add_coe a).isClosedEmbedding
+  have hP : MeasurableSet P := ((Submodule.span ℝ (range u)).isClosed_range_add_coe a).measurableSet
+  have : IsFiniteMeasureOnCompacts (μHE[k].restrict P) := by
+    rw [restrict_affinePlane_eq_map hu a]
+    exact Measure.isFiniteMeasureOnCompacts_map_of_isProperMap _ he.isProperMap
+  apply LocallyIntegrable.locallyIntegrableOn
+  intro x
+  obtain ⟨s, hs, hi⟩ := (locallyIntegrable_const
+    (μ := μHE[k].restrict P) (1 : ℝ)) x
+  refine ⟨s, hs, ?_⟩
+  rw [IntegrableOn, integrable_indicator_iff hP, IntegrableOn, Measure.restrict_comm hP]
+  exact hi
+
+end AffinePlane
+
 open scoped RealInnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
@@ -620,7 +664,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
 isometry. When `‖ν‖ = 1`, its range is the hyperplane `{x | ⟪x, ν⟫ = c}`. -/
 theorem isometry_smul_add_coe (c : ℝ) :
     Isometry fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F) :=
-  (isometry_add_left (c • ν)).comp isometry_subtypeVal
+  Submodule.isometry_add_coe _ (c • ν)
 
 /-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
 distance `c` for a unit normal `ν`. -/
