@@ -32,14 +32,14 @@ filtration consists of the powers of the augmentation ideal. Uniqueness comes fr
 of the canonical map from the free nilpotent Lie algebra into the truncated enveloping algebra.
 
 The compatible classes determine a formal series graded by word length. Its degree-`n`
-coefficient can be read from any representative at any cutoff `c ≥ n`, since the lower central
+term can be read from any representative at any cutoff `c ≥ n`, since the lower central
 ideal at index `c` consists of the terms of length greater than `c`. In particular this applies
 to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
 
 ## Main definitions
 
 * `TauCeti.FreeLieAlgebra.bchElement`: the Baker–Campbell–Hausdorff element of class `c`.
-* `TauCeti.FreeLieAlgebra.dynkinCoeff`: the homogeneous terms of the formal BCH series.
+* `TauCeti.FreeLieAlgebra.bchTerm`: the homogeneous terms of the formal BCH series.
 
 ## Main results
 
@@ -56,11 +56,11 @@ to the right-normed bracket sum in `TauCeti.Algebra.Lie.Free.Dynkin.Formula`.
 * `TauCeti.FreeLieAlgebra.bchElement_three`: the element of class three is the cubic
   Baker–Campbell–Hausdorff polynomial.
 * `TauCeti.FreeLieAlgebra.bchElement_two`: the element of class two is `X + Y + ½ ⁅X, Y⁆`.
-* `TauCeti.FreeLieAlgebra.decompose_eq_dynkinCoeff`: projection through the cutoff is independent
+* `TauCeti.FreeLieAlgebra.decompose_eq_bchTerm`: projection through the cutoff is independent
   of the representative.
-* `TauCeti.FreeLieAlgebra.dynkinCoeff_zero` and `TauCeti.FreeLieAlgebra.coe_dynkinCoeff_one`:
+* `TauCeti.FreeLieAlgebra.bchTerm_zero` and `TauCeti.FreeLieAlgebra.coe_bchTerm_one`:
   the constant and linear terms are `0` and `X + Y`.
-* `TauCeti.FreeLieAlgebra.mkQ_sum_dynkinCoeff`: summing through degree `c` recovers `bchElement c`.
+* `TauCeti.FreeLieAlgebra.mkQ_sum_bchTerm`: summing through degree `c` recovers `bchElement c`.
 
 ## References
 
@@ -208,7 +208,7 @@ theorem bchElement_two :
   rw [add_sub_cancel_left]
   exact Submodule.smul_mem _ _ (add_mem (hmem _ _ _) (hmem _ _ _))
 
-/-! ## Homogeneous coefficients -/
+/-! ## Homogeneous terms -/
 
 open _root_.DirectSum Finset
 
@@ -217,50 +217,50 @@ local notation "C" => LieModule.lowerCentralSeries ℚ 𝔣 𝔣
 
 /-- The term of word length `n` in Dynkin's series for the Baker–Campbell–Hausdorff
 element on two free generators over `ℚ`. -/
-noncomputable def dynkinCoeff (n : ℕ) : ℒ n :=
+noncomputable def bchTerm (n : ℕ) : ℒ n :=
   decompose ℒ (LieIdeal.surjective_mkQ (C n) (bchElement n)).choose n
 
-/-- The coefficient is defined by projecting a chosen lift at cutoff `n`. -/
-theorem dynkinCoeff_def (n : ℕ) :
-    dynkinCoeff n = decompose ℒ (LieIdeal.surjective_mkQ (C n) (bchElement n)).choose n := (rfl)
+/-- The degree-`n` term is the projection of a chosen lift at cutoff `n`. -/
+theorem bchTerm_def (n : ℕ) :
+    bchTerm n = decompose ℒ (LieIdeal.surjective_mkQ (C n) (bchElement n)).choose n := (rfl)
 
-/-- Every representative of `bchElement c` gives the same coefficient in degree `n ≤ c`. -/
-theorem decompose_eq_dynkinCoeff {c n : ℕ} {z : 𝔣}
+/-- Every representative of `bchElement c` gives the same term in degree `n ≤ c`. -/
+theorem decompose_eq_bchTerm {c n : ℕ} {z : 𝔣}
     (hz : LieIdeal.mkQ (C c) z = bchElement c) (hn : n ≤ c) :
-    decompose ℒ z n = dynkinCoeff n := by
+    decompose ℒ z n = bchTerm n := by
   have h : LieIdeal.mkQ (C n) z = bchElement n := by
     rw [← LieIdeal.factor_mkQ (LieModule.antitone_lowerCentralSeries ℚ 𝔣 𝔣 hn),
       LieHom.comp_apply, hz, factor_bchElement hn]
   have he := h.trans (LieIdeal.surjective_mkQ (C n) (bchElement n)).choose_spec.symm
   rw [LieIdeal.mkQ_apply, LieIdeal.mkQ_apply, Submodule.Quotient.eq] at he
   rw [← degreeTail_eq_lowerCentralSeries, DirectSum.mem_degreeTail_iff] at he
-  rw [dynkinCoeff_def]
+  rw [bchTerm_def]
   apply Subtype.ext
   simpa only [decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, sub_eq_zero] using
     he n (by simp)
 
 /-- Dynkin's series has no constant term. -/
 @[simp]
-theorem dynkinCoeff_zero : dynkinCoeff 0 = 0 := by
+theorem bchTerm_zero : bchTerm 0 = 0 := by
   apply Subtype.ext
   simpa only [homogeneousSubmodule_zero, Submodule.mem_bot, Submodule.coe_zero] using
-    (dynkinCoeff 0).property
+    (bchTerm 0).property
 
 /-- The linear term in Dynkin's series is the sum of the two free generators. -/
 @[simp]
-theorem coe_dynkinCoeff_one : (dynkinCoeff 1 : 𝔣) = X + Y := by
+theorem coe_bchTerm_one : (bchTerm 1 : 𝔣) = X + Y := by
   have h : LieIdeal.mkQ (C 1) (X + Y) = bchElement 1 := by
     simpa only [LieIdeal.mkQ_apply, LieSubmodule.Quotient.mk] using bchElement_one.symm
-  rw [← decompose_eq_dynkinCoeff h le_rfl]
+  rw [← decompose_eq_bchTerm h le_rfl]
   exact DirectSum.decompose_of_mem_same ℒ (add_mem (of_mem_homogeneousSubmodule_one ℚ 0)
     (of_mem_homogeneousSubmodule_one ℚ 1))
 
 -- Simplify the whole projection before map_sum distributes it over the terms.
-/-- Summing Dynkin's homogeneous coefficients through degree `c` recovers the
+/-- Summing the homogeneous BCH terms through degree `c` recovers the
 universal BCH element in the free nilpotent Lie algebra of class at most `c`. -/
 @[simp↓]
-theorem mkQ_sum_dynkinCoeff (c : ℕ) :
-    LieIdeal.mkQ (C c) (∑ n ∈ range (c + 1), (dynkinCoeff n : 𝔣)) = bchElement c := by
+theorem mkQ_sum_bchTerm (c : ℕ) :
+    LieIdeal.mkQ (C c) (∑ n ∈ range (c + 1), (bchTerm n : 𝔣)) = bchElement c := by
   classical
   obtain ⟨z, hz⟩ := LieIdeal.surjective_mkQ (C c) (bchElement c)
   -- Enlarge the range to include the support of the representative.
@@ -274,6 +274,6 @@ theorem mkQ_sum_dynkinCoeff (c : ℕ) :
     simpa only [Nat.coe_castAddMonoidHom, Int.ofNat_le, mem_range, not_lt] using (mem_sdiff.mp hn).2
   · intro n hn
     exact congrArg (fun x : ℒ n => LieIdeal.mkQ (C c) (x : 𝔣))
-      (decompose_eq_dynkinCoeff hz (mem_range_succ_iff.mp hn)).symm
+      (decompose_eq_bchTerm hz (mem_range_succ_iff.mp hn)).symm
 
 end TauCeti.FreeLieAlgebra
