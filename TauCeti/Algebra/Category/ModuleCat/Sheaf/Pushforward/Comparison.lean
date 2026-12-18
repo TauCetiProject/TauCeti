@@ -228,7 +228,7 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   let L := PresheafOfModules.sheafification (𝟙 (ringCatSheaf S).obj)
   -- `presheafPushforward φ` is defined as `PresheafOfModules.pushforward φ.hom`.
   have hη : IsIso (L.map ((presheafPushforward φ).map η)) :=
-    isIso_sheafification_map_pushforward_map_unit_app
+    isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
       (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom P
   have hc : IsIso (L.map (c.app M.val)) :=
     (L.mapIso ((asIso c).app M.val)).isIso_hom

@@ -545,7 +545,7 @@ theorem isIso_pushforward_μ_of_surjective [F.IsCocontinuous J K]
       ((sheafificationForgetAdjunction R).unit.app (M.val ⊗ N.val)))) := by
     rw [sheafificationForgetAdjunction_unit_app R (M.val ⊗ N.val)]
     -- P is `PresheafOfModules.pushforward φ.hom` by definition of `presheafPushforward`.
-    exact isIso_sheafification_map_pushforward_map_unit_app
+    exact isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
       (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom _
   have h : IsIso (L.map (μ P M.val N.val ≫
       P.map (μ (SheafOfModules.forget (ringCatSheaf R)) M N))) := by

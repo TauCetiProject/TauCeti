@@ -29,9 +29,9 @@ sheaves of rings.
   pushforward of sheaves of modules;
 * `SheafOfModules.forget_map_pushforward_map`: on underlying presheaves, the pushforward of a
   morphism of sheaves of modules is the pushforward of the underlying morphism;
-* `CategoryTheory.Adjunction.sheafPushforwardContinuous_homEquiv_symm_comp_eq_id` and
-  `CategoryTheory.Adjunction.app_surjective_of_counit_eq_pushforwardCompHom`: the section of
-  the coefficient map and its surjectivity on each object.
+* `Adjunction.sheafPushforwardContinuous_homEquiv_symm_comp_eq_id` and
+  `Adjunction.sheafPushforwardContinuous_hom_app_surjective_of_counit_eq_pushforwardCompHom` give
+  a section of the coefficient map and show it is surjective on each object.
 -/
 
 public section
@@ -123,8 +123,8 @@ theorem sheafPushforwardContinuous_homEquiv_symm_comp_eq_id :
   exact H₁.symm
 
 /-- The counit identity on coefficient maps makes `φ` surjective on each object. -/
-theorem app_surjective_of_counit_eq_pushforwardCompHom (U : Cᵒᵖ) :
-    Function.Surjective (φ.hom.app U) := by
+theorem sheafPushforwardContinuous_hom_app_surjective_of_counit_eq_pushforwardCompHom
+    (U : Cᵒᵖ) : Function.Surjective (φ.hom.app U) := by
   have h := adj.sheafPushforwardContinuous_homEquiv_symm_comp_eq_id φ ψ H₁
   -- Evaluating the section identity at U gives a right inverse of the ring map.
   exact fun x ↦ ⟨_, ConcreteCategory.congr_hom (congrArg (fun f ↦ f.hom.app U) h) x⟩

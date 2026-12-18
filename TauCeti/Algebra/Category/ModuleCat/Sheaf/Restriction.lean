@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Localization
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
-public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
+public import TauCeti.CategoryTheory.Sites.CoverLifting
 
 /-!
 # Restriction and sheafification for sheaves of modules
@@ -22,11 +22,10 @@ site.
 
 The comparison is obtained from the unit of Mathlib's sheafification adjunction. Its underlying
 morphism of presheaves of abelian groups is the sheafification map whiskered by the functor between
-sites. Cocontinuity preserves its local injectivity and surjectivity, so Mathlib's localization
-theorem makes the comparison an isomorphism after sheafification. No formalization is vendored for
-that comparison: the ingredients are Mathlib's `PresheafOfModules.sheafificationAdjunction`,
-`PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms`, and
-`Presheaf.isLocallyInjective_whisker`/`Presheaf.isLocallySurjective_whisker`.
+sites. By `GrothendieckTopology.W.whiskerLeft_op`, cocontinuity ensures that sheafification
+still inverts this map after whiskering. Mathlib's localization result
+`PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms` transfers this
+conclusion to presheaves of modules.
 
 The iterated-slice comparison `Sheaf.iteratedSliceEquivalence` identifies two successive
 restrictions with restriction to the underlying object; its unit-sheaf and restricted-object
@@ -36,8 +35,9 @@ adapted from
 
 ## Main declarations
 
-* `SheafOfModules.isIso_sheafification_map_pushforward_map_unit_app` inverts the pushforward
-  of the sheafification unit for arbitrary coefficients along a cocontinuous functor;
+* `SheafOfModules.isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app`
+  shows that sheafification inverts the pushforward of the unit along a cocontinuous functor
+  for arbitrary coefficients;
 * `SheafOfModules.pushforwardSheafificationIso` is the sheafification-pushforward comparison for
   a continuous and cocontinuous functor, natural in the presheaf as
   `SheafOfModules.pushforwardSheafificationNatIso`;
@@ -214,7 +214,8 @@ variable {F R} {A : Cᵒᵖ ⥤ RingCat.{u}} (α : A ⟶ F.op ⋙ R.obj)
 omit [F.IsContinuous J K] in
 /-- On additive presheaves, pushforward of the sheafification unit is whiskering of
 the additive sheafification map by the functor between sites. -/
-theorem toPresheaf_map_pushforward_map_sheafification_unit (P : PresheafOfModules.{v} R.obj) :
+theorem toPresheaf_map_pushforward_map_sheafificationAdjunction_unit_app
+    (P : PresheafOfModules.{v} R.obj) :
     (PresheafOfModules.toPresheaf _).map ((PresheafOfModules.pushforward α).map
         ((PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)).unit.app P)) =
       Functor.whiskerLeft F.op (CategoryTheory.toSheafify K P.presheaf) :=
@@ -229,7 +230,8 @@ variable [F.IsCocontinuous J K] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 omit [F.IsContinuous J K] in
 /-- For a cocontinuous functor and arbitrary coefficients, sheafification inverts the
 pushforward of the sheafification unit. -/
-instance isIso_sheafification_map_pushforward_map_unit_app {S : Sheaf J RingCat.{u}}
+instance isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
+    {S : Sheaf J RingCat.{u}}
     (α : S.obj ⟶ F.op ⋙ R.obj) (P : PresheafOfModules.{v} R.obj) :
     IsIso ((PresheafOfModules.sheafification (𝟙 S.obj)).map
       ((PresheafOfModules.pushforward α).map
@@ -239,10 +241,9 @@ instance isIso_sheafification_map_pushforward_map_unit_app {S : Sheaf J RingCat.
     (PresheafOfModules.sheafification (𝟙 S.obj))) ((PresheafOfModules.pushforward α).map
       ((PresheafOfModules.sheafificationAdjunction (𝟙 R.obj)).unit.app P))
   rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms,
-    MorphismProperty.inverseImage_iff, toPresheaf_map_pushforward_map_sheafification_unit]
-  exact (J.W_iff_isLocallyBijective _).mpr
-    ⟨Presheaf.isLocallyInjective_whisker J K F _,
-      Presheaf.isLocallySurjective_whisker J K F _⟩
+    MorphismProperty.inverseImage_iff,
+    toPresheaf_map_pushforward_map_sheafificationAdjunction_unit_app]
+  exact (K.W_toSheafify P.presheaf).whiskerLeft_op F J
 
 end Coefficients
 
@@ -281,7 +282,8 @@ theorem toPresheaf_map_pushforwardToSheafify
         (pushforwardToSheafify (J := J) (K := K) F R P) =
       Functor.whiskerLeft F.op (CategoryTheory.toSheafify K P.presheaf) :=
   -- Unfolding `pushforwardToSheafify` gives pushforward along the inverse ring comparison.
-  toPresheaf_map_pushforward_map_sheafification_unit (R := R) (pushforwardRingIso F R).inv P
+  toPresheaf_map_pushforward_map_sheafificationAdjunction_unit_app
+    (R := R) (pushforwardRingIso F R).inv P
 
 variable [F.IsCocontinuous J K] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
   [HasWeakSheafify J AddCommGrpCat.{v}]
@@ -300,7 +302,7 @@ def pushforwardSheafificationIso (P : PresheafOfModules.{v} R.obj) :
   have : IsIso ((PresheafOfModules.sheafification
       (𝟙 (pushedRing (J := J) (K := K) F R).obj)).map
         (pushforwardToSheafify (J := J) (K := K) F R P)) :=
-    isIso_sheafification_map_pushforward_map_unit_app
+    isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
       (S := pushedRing F R) (R := R) (pushforwardRingIso F R).inv P
   (sheafificationIso (pushedRing (J := J) (K := K) F R)
       ((sheafPushforward (J := J) (K := K) F R).obj
