@@ -28,6 +28,22 @@ public section
 open Filter MeasureTheory Set
 open scoped Topology
 
+/-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
+theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousSMul G X] (H : Subgroup G) (x : X) :
+    MulAction.orbit H.topologicalClosure x ⊆ _root_.closure (MulAction.orbit H x) := by
+  have h : MapsTo (· • x) (H : Set G) (MulAction.orbit H x) :=
+    fun g hg ↦ MulAction.mem_orbit x (⟨g, hg⟩ : H)
+  rintro y ⟨g, he⟩
+  have hg : g.val ∈ _root_.closure (H : Set G) := by
+    rw [← Subgroup.topologicalClosure_coe]
+    exact g.property
+  rw [← he]
+  dsimp only
+  rw [Subgroup.smul_def]
+  exact h.closure (continuous_id.smul continuous_const) hg
+
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -57,18 +73,11 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
   have hper := periodic_smul_of_return hmul hx
   have hc : IsClosed (range q) := (hper.compact_of_continuous hp.ne' hq).isClosed
   have heq : MulAction.orbit L x = range q := by
-    have h : MapsTo (· • x) (H : Set G) (range q) := by
-      intro g hg
-      obtain ⟨t, rfl⟩ := (TauCeti.mem_oneParameterRange u hmul).mp hg
-      exact ⟨t, rfl⟩
     refine Set.Subset.antisymm ?_ fun _ ⟨t, ht⟩ ↦ ⟨⟨u t, hmem t⟩, ht⟩
-    rintro _ ⟨l, rfl⟩
-    have hl : l.val ∈ closure (H : Set G) := by
-      rw [← Subgroup.topologicalClosure_coe]
-      exact l.property
-    change l • x ∈ range q
-    rw [Subgroup.smul_def]
-    exact hc.closure_subset (h.closure (continuous_id.smul continuous_const) hl)
+    have h := H.orbit_topologicalClosure_subset_closure x
+    rw [show MulAction.orbit H x = range q from orbit_oneParameterRange u hmul x,
+      hc.closure_eq] at h
+    exact h
   refine Equidistributes.of_orbit H.isClosed_topologicalClosure hL hmem
     (hc.closure_eq.trans heq.symm) (flowEmpiricalMeasure q p) ?_ ?_ ?_
   · rw [heq]

@@ -90,12 +90,6 @@ section
 
 variable {G X : Type*} [Group G] [MulAction G X] [MeasurableSpace X] {μ : Measure X}
 
-/-- A measure is invariant if every scalar acts by a measure preserving map. -/
-@[to_additive]
-theorem smulInvariantMeasure_of_forall_measurePreserving {M : Type*} [SMul M X]
-    (hp : ∀ m : M, MeasurePreserving (m • ·) μ μ) : SMulInvariantMeasure M X μ :=
-  ⟨fun m _ hs ↦ (hp m).measure_preimage hs.nullMeasurableSet⟩
-
 section Stabilizer
 
 variable [MeasurableConstSMul G X]

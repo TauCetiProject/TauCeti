@@ -68,18 +68,18 @@ theorem flowEmpiricalMeasure_compl_eq_zero (hq : Measurable q) {s : Set X}
 
 /-- The probability obtained by averaging along a trajectory for time `T`.
 For nonpositive times we use the initial point. -/
-noncomputable def flowEmpiricalProbability (hq : Measurable q) (T : ℝ) :
+noncomputable def flowEmpiricalProbability (q : ℝ → X) (hq : Measurable q) (T : ℝ) :
     ProbabilityMeasure X :=
   if h : 0 < T then
     ⟨flowEmpiricalMeasure q T, isProbabilityMeasure_flowEmpiricalMeasure hq h⟩
   else ⟨Measure.dirac (q 0), inferInstance⟩
 
 @[simp] theorem toMeasure_flowEmpiricalProbability (hq : Measurable q) (hT : 0 < T) :
-    (flowEmpiricalProbability hq T : Measure X) = flowEmpiricalMeasure q T := by
+    (flowEmpiricalProbability q hq T : Measure X) = flowEmpiricalMeasure q T := by
   simp [flowEmpiricalProbability, hT]
 
 @[simp] theorem toMeasure_flowEmpiricalProbability_of_nonpos (hq : Measurable q) (hT : T ≤ 0) :
-    (flowEmpiricalProbability hq T : Measure X) = Measure.dirac (q 0) := by
+    (flowEmpiricalProbability q hq T : Measure X) = Measure.dirac (q 0) := by
   simp [flowEmpiricalProbability, not_lt.mpr hT]
 
 /-- If a measurable set contains the trajectory on `[0,A]` with `A ≥ 0`, then its
@@ -87,7 +87,7 @@ complement has zero mass for all empirical probabilities at times `T ≤ A`. -/
 theorem flowEmpiricalProbability_compl_eq_zero (hq : Measurable q) {K : Set X}
     (hm : MeasurableSet K) {T A : ℝ} (hA : 0 ≤ A) (hT : T ≤ A)
     (hs : ∀ t ∈ Icc 0 A, q t ∈ K) :
-    (flowEmpiricalProbability hq T : Measure X) Kᶜ = 0 := by
+    (flowEmpiricalProbability q hq T : Measure X) Kᶜ = 0 := by
   by_cases ht : 0 < T
   · have he : Ioc 0 T ∩ q ⁻¹' Kᶜ = ∅ := by
       apply eq_empty_of_forall_notMem

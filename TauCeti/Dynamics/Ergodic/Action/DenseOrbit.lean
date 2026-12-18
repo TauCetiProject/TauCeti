@@ -108,7 +108,7 @@ theorem ae_support_subset_closure_image_Ici [ErgodicSMul (TauCeti.oneParameterRa
   have hv' := (continuous_const_smul (u s)).continuousAt hv
   obtain ⟨n, hn, ht⟩ := ((hr _ hv').and_eventually
     (tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop (T - s)))).exists
-  rw [smul_iterate, oneParameterHom_one_pow u hm] at hn
+  rw [smul_iterate, apply_one_pow_eq_apply_natCast u hm] at hn
   exact ⟨_, hn, s + n, sub_le_iff_le_add'.mp ht, by simp [hm, mul_smul]⟩
 
 end TauCeti

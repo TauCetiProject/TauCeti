@@ -36,7 +36,7 @@ def oneParameterHom : Multiplicative ℝ →* G :=
 
 include hmul in
 /-- The natural powers of the time-one map are the maps at natural times. -/
-theorem oneParameterHom_one_pow (n : ℕ) : u 1 ^ n = u n := by
+theorem apply_one_pow_eq_apply_natCast (n : ℕ) : u 1 ^ n = u n := by
   simpa [toAdd_pow, nsmul_eq_mul] using
     (map_pow (oneParameterHom u hmul) (Multiplicative.ofAdd 1) n).symm
 

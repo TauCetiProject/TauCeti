@@ -37,7 +37,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
 time translation of the flow. -/
 theorem measurePreserving_smul_of_tendsto_flowEmpiricalProbability (hu : Continuous u)
     (hmul : ∀ s t, u (s + t) = u s * u t) (hl : l ≤ atTop)
-    (h : Tendsto (flowEmpiricalProbability (q := fun t ↦ u t • x)
+    (h : Tendsto (flowEmpiricalProbability (fun t ↦ u t • x)
       (hu.smul continuous_const).measurable) l (𝓝 ν)) (s : ℝ) :
     MeasurePreserving (u s • ·) (ν : Measure X) (ν : Measure X) := by
   apply measurePreserving_of_tendsto_flowEmpiricalProbability (continuous_const_smul (u s))
@@ -52,7 +52,7 @@ theorem equidistributes_of_tendsto_flowEmpiricalProbability [HereditarilyLindelo
     (hc : IsClosed (L : Set G)) (hconn : ConnectedSpace L) (hmem : ∀ t, u t ∈ L)
     (ho : IsClosed (MulAction.orbit L x)) (μ : Measure X) [IsProbabilityMeasure μ]
     [SMulInvariantMeasure L X μ] (hs : μ (MulAction.orbit L x)ᶜ = 0)
-    (h : Tendsto (flowEmpiricalProbability (q := fun t ↦ u t • x)
+    (h : Tendsto (flowEmpiricalProbability (fun t ↦ u t • x)
       (hu.smul continuous_const).measurable) atTop (𝓝 ⟨μ, inferInstance⟩)) :
     Equidistributes u x := by
   refine Equidistributes.of_orbit hc hconn hmem ?_ μ hs (fun m ↦ measurePreserving_smul m μ) ?_

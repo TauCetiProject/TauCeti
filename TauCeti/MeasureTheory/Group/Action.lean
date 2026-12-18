@@ -62,6 +62,13 @@ open scoped Pointwise ProbabilityTheory
 
 namespace MeasureTheory
 
+/-- A measure is invariant if every scalar acts by a measure preserving map. -/
+@[to_additive]
+theorem smulInvariantMeasure_of_measurePreserving {M X : Type*} [SMul M X]
+    [MeasurableSpace X] {μ : Measure X}
+    (hp : ∀ m : M, MeasurePreserving (m • ·) μ μ) : SMulInvariantMeasure M X μ :=
+  ⟨fun m _ hs ↦ (hp m).measure_preimage hs.nullMeasurableSet⟩
+
 section Restrict
 
 variable {G X : Type*} [SMul G X] {m : MeasurableSpace X} {μ : Measure X}
