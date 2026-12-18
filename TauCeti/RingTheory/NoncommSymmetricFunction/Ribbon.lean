@@ -32,8 +32,9 @@ which adds the last part of `α` to the first part of `β`. The coarsenings of `
 
 As mathematical background, not formalized here: under the projection of `NSym` onto the
 symmetric functions, `R_α` maps to the skew Schur function of the ribbon diagram of `α`, which is
-where the name comes from, and under the pairing of `NSym` with the quasisymmetric functions the
-ribbon basis is dual to the fundamental quasisymmetric functions.
+where the name comes from. The pairing of `NSym` with the quasisymmetric functions, for which the
+ribbon basis is dual to the fundamental quasisymmetric functions, is in
+`TauCeti.RingTheory.NoncommSymmetricFunction.Pairing`.
 
 ## Main definitions
 
@@ -145,6 +146,30 @@ noncomputable def basisRibbon :
 theorem basisRibbon_apply (α : Σ n, Composition n) : basisRibbon R α = ribbon R α.2 := by
   rw [basisRibbon, Module.Basis.map_apply, LinearEquiv.coe_ofLinearMap, basisHsymm_apply,
     toRibbon_hsymmComposition]
+
+/-- **The ribbon coordinates of a ribbon function**: `R_α` is the basis vector of index `α`. -/
+@[simp]
+theorem basisRibbon_repr_ribbon {n : ℕ} (α : Composition n) :
+    (basisRibbon R).repr (ribbon R α) = Finsupp.single ⟨n, α⟩ 1 := by
+  rw [← basisRibbon_apply R ⟨n, α⟩, Module.Basis.repr_self]
+
+/-- **The ribbon coordinates of a complete product**: the coordinate of `H_α` at `R_β` is `1` if
+`α` refines `β` and `0` otherwise. -/
+@[simp]
+theorem basisRibbon_repr_hsymmComposition {n : ℕ} (α β : Composition n) :
+    (basisRibbon R).repr (hsymmComposition R α) ⟨n, β⟩ =
+      if β.boundaries ⊆ α.boundaries then 1 else 0 := by
+  classical
+  simp [hsymmComposition_eq_sum_ribbon, Finsupp.single_apply]
+
+/-- **The coordinates of a ribbon function in the basis `H_α`**: the coordinate of `R_α` at `H_β` is
+`(-1)^(ℓ(α) - ℓ(β))` if `α` refines `β` and `0` otherwise. -/
+@[simp]
+theorem basisHsymm_repr_ribbon {n : ℕ} (α β : Composition n) :
+    (basisHsymm R).repr (ribbon R α) ⟨n, β⟩ =
+      if β.boundaries ⊆ α.boundaries then (-1) ^ (α.length - β.length) else 0 := by
+  classical
+  simp [ribbon_def, Finsupp.single_apply]
 
 /-- **The ribbon function of a single part** is the complete homogeneous function:
 `R_(n) = H_n`. -/
