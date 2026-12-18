@@ -138,8 +138,6 @@ theorem isProjectiveOver_of_isContraction [IsRegular Y] [Y'.IsProjectiveOver k] 
     Y.IsProjectiveOver k := by
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   let J := (Y'.fromSpecResidueField x).ker
-  let : J.blowup.Over (Spec (.of k)) := ⟨J.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
-  have : J.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
   have : J.blowup.IsProjectiveOver k := J.isProjectiveOver_blowup k
   have := isoBlowupOfIsContraction_hom_isOver k hE b hc hfib
   exact Scheme.IsProjectiveOver.of_isClosedImmersion k (isoBlowupOfIsContraction hE b hc hfib).hom
@@ -163,8 +161,6 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
-  let : I_x.blowup.Over (Spec (.of k)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of k))⟩
-  have : I_x.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
   have := isoBlowupOfIsContraction_hom_isOver k hE b hc hfib
   rw [← pullback_isoBlowupOfIsContraction_mul_zpow hE b hc hfib,
     ← pullback_isoBlowupOfIsContraction_mul_zpow hE b hc hfib,

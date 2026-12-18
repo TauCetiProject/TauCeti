@@ -59,6 +59,7 @@ include hc in
 blow-up of the locally Noetherian target at the contracted point. -/
 theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     IsIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier)) := by
+  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
   have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
@@ -142,6 +143,7 @@ include hE hc hfib in
 /-- Higher direct images of `𝒪_Y` along a contraction of an exceptional curve vanish. -/
 theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
     IsZero ((b.higherDirectImage (q + 1)).obj (SheafOfModules.unit Y.ringCatSheaf)) := by
+  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
   have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
@@ -164,6 +166,12 @@ theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
 end RegularContraction
 
 section OverBase
+
+scoped instance blowupOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
+    J.blowup.Over S := ⟨J.blowupToBase ≫ (X ↘ S)⟩
+
+scoped instance blowupToBaseIsOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
+    J.blowupToBase.IsOver S := ⟨rfl⟩
 
 variable (R : Type u) [CommRing R] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of R))]
   [hOverY' : Y'.Over (Spec (.of R))] [IsIntegral Y]
@@ -248,13 +256,12 @@ contracted curve. -/
 theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
     [IsRegular Y] [IsLocallyNoetherian Y'] :
     ramificationIdealSheaf R b = I := by
+  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
   have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
-  let : I_x.blowup.Over (Spec (.of R)) := ⟨I_x.blowupToBase ≫ (Y' ↘ Spec (.of R))⟩
-  have : I_x.blowupToBase.IsOver (Spec (.of R)) := ⟨rfl⟩
   have hφ_over := isoBlowupOfIsContraction_hom_isOver R hE b hc hfib
   -- Generalize the ideal before rewriting because both the blowup scheme and its
   -- structure morphism depend on the chosen ideal.
