@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.RingTheory.Adjoin.Unit
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.RingTheory.Artinian.Instances
 import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.Unipotent
