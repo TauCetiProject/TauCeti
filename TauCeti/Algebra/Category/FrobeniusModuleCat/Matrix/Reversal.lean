@@ -130,10 +130,10 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   functor := reverse σ
   inverse := reverse σ.symm
   unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
-    (fun f ↦ hom_ext (by simp))
+    (fun f ↦ hom_ext (by simp [Functor.comp_map, Iso.symm_hom, Matrix.one_mul, Matrix.mul_one]))
   counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
-    (fun f ↦ hom_ext (by simp))
-  functor_unitIso_comp _ := hom_ext (by simp)
+    (fun f ↦ hom_ext (by simp [Functor.comp_map, Matrix.one_mul, Matrix.mul_one]))
+  functor_unitIso_comp _ := hom_ext (by simp [NatIso.ofComponents_hom_app, Iso.symm_hom, Matrix.one_mul])
 
 @[simp] theorem reverseEquivalence_functor : (reverseEquivalence σ).functor = reverse σ := (rfl)
 
