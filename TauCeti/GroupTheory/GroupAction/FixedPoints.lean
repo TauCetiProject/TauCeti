@@ -150,6 +150,16 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
     exact Subtype.ext <| by
       simpa only [coe_quotient_smul_fixedPoints, coe_smul_fixedPoints_of_normal] using hy g
 
+variable {G α} {H : Subgroup G} [H.Normal] in
+/-- Translation by an ambient group element preserves membership in the fixed points of a
+normal subgroup. -/
+theorem smul_mem_fixedPoints_iff_of_normal (g : G) (x : α) :
+    g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α := by
+  constructor
+  · intro hx
+    simpa only [inv_smul_smul] using smul_mem_fixedPoints_of_normal g⁻¹ hx
+  · exact smul_mem_fixedPoints_of_normal g
+
 variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
 /-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
 exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for

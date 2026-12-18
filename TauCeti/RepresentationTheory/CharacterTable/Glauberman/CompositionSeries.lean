@@ -360,13 +360,8 @@ private theorem glaubermanStep_smul_of_compatible (hUT : U ≤ T)
       ← glaubermanStep_apply_coe U T μ ⟨x, hx⟩] at h
     simpa only [hβ] using h
   · have hbx : b • x ∉ FixedPoints.subgroup N Γ := by
-      intro h
-      have h' : b • x ∈ FixedPoints.subgroup U Γ := by
-        rwa [FixedPoints.subgroup_subgroupOf hUT] at h
-      have h'' := smul_mem_fixedPoints_of_normal (H := U) b⁻¹ h'
-      apply hx
-      rw [FixedPoints.subgroup_subgroupOf hUT]
-      simpa using h''
+      rw [FixedPoints.subgroup_subgroupOf hUT] at hx ⊢
+      exact (smul_mem_fixedPoints_iff_of_normal (H := U) b x).not.2 hx
     rw [glaubermanStep_apply_of_notMem U T μ hx,
       glaubermanStep_apply_of_notMem U T μ hbx]
 
@@ -426,11 +421,9 @@ theorem glaubermanStage_smul (hnormal : ∀ i, (s i).Normal)
     by_cases hx : x ∈ FixedPoints.subgroup S Γ
     · rw [(FixedPoints.mem_subgroup S Γ x).1 hx b]
     · have hbx : b • x ∉ FixedPoints.subgroup S Γ := by
-        intro h
-        apply hx
-        have heq := (FixedPoints.mem_subgroup S Γ _).1 h b⁻¹
-        simp only [inv_smul_smul] at heq
-        exact heq ▸ h
+        have hfixed := smul_mem_fixedPoints_iff_of_normal (H := (⊤ : Subgroup S)) b x
+        rw [fixedPoints_top] at hfixed
+        exact hfixed.not.2 hx
       rw [s.glaubermanStage_last_apply_of_notMem θ hx,
         s.glaubermanStage_last_apply_of_notMem θ hbx]
   | cast i ih =>
