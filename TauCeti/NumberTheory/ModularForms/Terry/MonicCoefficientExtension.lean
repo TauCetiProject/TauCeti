@@ -11,16 +11,19 @@ public import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 /-!
 # Holomorphic extension of monic MCDE coefficients
 
-This file implements the cancellation step in
-`ModularCovariantDifferentialEquations`, Roadmap §§3.3–3.4.  It deliberately starts from
-actual holomorphic numerator and denominator functions.  In particular, no cofactor or
-Wronskian construction from an unmerged branch is imported.
+This file glues `h / W` across the zero set of `W` from holomorphic local divisibility data
+expressed by `LocalDivisorExtension`. It proves holomorphy and uniqueness of the glued quotient
+and its covariance after cancelling a common multiplier.
 
-The central construction glues `h / W` across the zero set of `W`.  The hypothesis at a zero
-is genuine local divisibility, expressed by `LocalDivisorExtension`.  Compatibility of two
-such extensions is proved from the density of the regular locus, rather than included in the
-data.  The final two results isolate the independent cusp-boundedness hypothesis and turn a
-holomorphic scalar coefficient into Mathlib's native `ModularForm`.
+For monic differential equations, it cancels the leading factor `W` from a cofactor identity on
+the regular locus and extends the resulting annihilation identity across the zeros of `W`. It also
+defines the coefficient weight `2 * (s - l)` and packages a finite family of weak coefficients
+with independent cusp bounds as native `ModularForm`s.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, Lemma 2.2(b), pp. 7–8, equation (16), and p. 21.
 -/
 
 public section
@@ -155,8 +158,8 @@ theorem eq_gluedQuotient_of_mul_eq {D : Set ℂ} {W h b : ℂ → ℂ}
     (isOpen_compl_singleton.mem_nhds hWz)] with y hyD hWy
   exact mul_left_cancel₀ hWy <| (hdiv y hyD).trans (mul_gluedQuotient_eq ext hyD).symm
 
-/-- Cancellation of a common multiplier gives the expected scalar covariance of the glued
-quotient.  Continuity and density extend the calculation from `W ≠ 0` across its zeros. -/
+/-- If `W (φ z) = a z * W z` and `h (φ z) = a z * m z * h z` on `D`, then the glued quotient
+satisfies `gluedQuotient D W h ext (φ z) = m z * gluedQuotient D W h ext z` throughout `D`. -/
 theorem gluedQuotient_covariant {D : Set ℂ} {W h a m φ : ℂ → ℂ}
     (hDopen : IsOpen D) (hDconn : IsPreconnected D)
     (hW : AnalyticOnNhd ℂ W D) (hWne : ∃ z ∈ D, W z ≠ 0)
