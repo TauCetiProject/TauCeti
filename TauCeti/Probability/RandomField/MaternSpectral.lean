@@ -156,7 +156,9 @@ theorem maternSpectralMeasure_eq_multivariateTMeasure {ν θ : ℝ} (hν : 0 < �
   have hquad : inner ℝ ω ((s • (1 : Matrix (Fin d) (Fin d) ℝ))⁻¹.toEuclideanLin ω) / (2 * ν) =
       θ ^ 2 * ‖ω‖ ^ 2 := by
     rw [hinv]
-    simp [real_inner_smul_right, hsdef]
+    simp only [hsdef, mul_inv_rev, inv_inv, map_smul, Matrix.toLpLin_one, LinearMap.smul_apply,
+      LinearMap.id_coe, id_eq, real_inner_smul_right, inner_self_eq_norm_sq_to_K,
+      RCLike.ofReal_real_eq_id]
     field_simp
   -- The determinant of the scale matrix contributes the factor `θ ^ d`.
   have hdet : (2 * ν * Real.pi) ^ ((d : ℝ) / 2) * √(s • (1 : Matrix (Fin d) (Fin d) ℝ)).det =
