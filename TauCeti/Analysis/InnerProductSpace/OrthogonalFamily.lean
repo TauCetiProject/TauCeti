@@ -33,7 +33,8 @@ each subspace to be a `NormedAddCommGroup`, which a cyclic span is only when the
 
 For the vectors themselves, completeness is enough: finite Pythagoras gives
 `summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero`, the summability criterion in terms of
-squared norms, without requiring the seminorm to separate points. Dominated convergence of the
+squared norms, without requiring the seminorm to separate points; rescaling the vectors keeps
+them pairwise orthogonal (`TauCeti.pairwise_inner_smul_eq_zero`). Dominated convergence of the
 coefficients then gives convergence of the sums `∑ᵢ a t i • v i`
 (`TauCeti.tendsto_tsum_smul_of_pairwise_inner_eq_zero`).
 
@@ -327,6 +328,11 @@ theorem orthogonalFamily_span_singleton_iff {v : ι → E} :
   obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hy
   simp [inner_smul_left, inner_smul_right, h]
 
+/-- Rescaling the members of a pairwise orthogonal family keeps it pairwise orthogonal. -/
+theorem pairwise_inner_smul_eq_zero {v : ι → E} (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0)
+    (c : ι → 𝕜) : Pairwise fun i j ↦ ⟪c i • v i, c j • v j⟫_𝕜 = 0 := fun i j hij ↦ by
+  simp [inner_smul_left, inner_smul_right, hv hij]
+
 /-- **Dominated convergence for orthogonal series.** Let `v` be a pairwise orthogonal family in a
 complete space. If the coefficients `a t i` are bounded in norm by `B i` for all `t` near the
 filter, with `∑ᵢ B i² ‖v i‖² < ∞`, and converge to `b i` for each `i`, then the sums
@@ -338,10 +344,9 @@ theorem tendsto_tsum_smul_of_pairwise_inner_eq_zero [CompleteSpace E] {α : Type
     Tendsto (fun t ↦ ∑' i, a t i • v i) l (𝓝 (∑' i, b i • v i)) := by
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
-  have horth (c : ι → 𝕜) : Pairwise fun i j ↦ ⟪c i • v i, c j • v j⟫_𝕜 = 0 := fun i j hij ↦ by
-    simp [inner_smul_left, inner_smul_right, hv hij]
   have hsum {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ B i) : Summable fun i ↦ c i • v i := by
-    refine (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero (horth c)).2
+    refine (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero
+      (pairwise_inner_smul_eq_zero hv c)).2
       (hB.of_nonneg_of_le (fun _ ↦ sq_nonneg _) fun i ↦ ?_)
     rw [norm_smul, mul_pow]
     gcongr
@@ -362,7 +367,8 @@ theorem tendsto_tsum_smul_of_pairwise_inner_eq_zero [CompleteSpace E] {α : Type
   have hsub := (hsum ht).hasSum.sub (hsum hb).hasSum
   simp only [← sub_smul] at hsub
   rw [Real.sqrt_eq_iff_mul_self_eq (tsum_nonneg fun i ↦ by positivity) (norm_nonneg _), ← sq,
-    ← (hasSum_norm_sq_of_pairwise_inner_eq_zero (horth fun i ↦ a t i - b i) hsub).tsum_eq]
+    ← (hasSum_norm_sq_of_pairwise_inner_eq_zero
+      (pairwise_inner_smul_eq_zero hv fun i ↦ a t i - b i) hsub).tsum_eq]
   simp only [norm_smul, mul_pow]
 
 end Seminormed

@@ -122,6 +122,21 @@ theorem ouPseudoInverse_def (W : H → Ω → ℝ) (P : Measure Ω) (F : Lp ℝ 
     ouPseudoInverse W P F = -∑' n : ℕ, (n : ℝ)⁻¹ • chaosProj W P n F :=
   (rfl)
 
+/-- `P_t` commutes with scalar multiplication, for every `t`. -/
+theorem ouSemigroup_map_smul (t c : ℝ) (F : Lp ℝ 2 P) :
+    ouSemigroup W P t (c • F) = c • ouSemigroup W P t F := by
+  simp only [ouSemigroup_def, map_smul, smul_comm _ c, tsum_const_smul'']
+
+/-- `L` commutes with scalar multiplication on all of `L²(P)`. -/
+theorem ouGenerator_map_smul (c : ℝ) (F : Lp ℝ 2 P) :
+    ouGenerator W P (c • F) = c • ouGenerator W P F := by
+  simp only [ouGenerator_def, map_smul, smul_comm _ c, tsum_const_smul'', smul_neg]
+
+/-- `L⁻¹` commutes with scalar multiplication. -/
+theorem ouPseudoInverse_map_smul (c : ℝ) (F : Lp ℝ 2 P) :
+    ouPseudoInverse W P (c • F) = c • ouPseudoInverse W P F := by
+  simp only [ouPseudoInverse_def, map_smul, smul_comm _ c, tsum_const_smul'', smul_neg]
+
 end Norm
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
@@ -135,11 +150,6 @@ theorem pairwise_inner_chaosProj (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     Pairwise fun m n ↦ ⟪chaosProj W P m F, chaosProj W P n F⟫ = 0 := fun m n hmn ↦
   (hW.isOrtho_wienerChaos hmn).inner_eq (chaosProj_apply_mem W P m F) (chaosProj_apply_mem W P n F)
 
-/-- Multiples of the chaos components of `F` are pairwise orthogonal. -/
-private theorem pairwise_inner_smul_chaosProj (hW : IsIsonormal W P) (a : ℕ → ℝ) (F : Lp ℝ 2 P) :
-    Pairwise fun m n ↦ ⟪a m • chaosProj W P m F, a n • chaosProj W P n F⟫ = 0 := fun m n hmn ↦ by
-  simp [inner_smul_left, inner_smul_right, hW.pairwise_inner_chaosProj F hmn]
-
 /-- The squared norms of the chaos components of `F` are summable. -/
 theorem summable_norm_sq_chaosProj (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     Summable fun n ↦ ‖chaosProj W P n F‖ ^ 2 :=
@@ -151,7 +161,7 @@ theorem summable_smul_chaosProj_iff (hW : IsIsonormal W P) {a : ℕ → ℝ} {F 
     (Summable fun n ↦ a n • chaosProj W P n F) ↔
       Summable fun n ↦ a n ^ 2 * ‖chaosProj W P n F‖ ^ 2 := by
   rw [summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero
-    (hW.pairwise_inner_smul_chaosProj a F)]
+    (pairwise_inner_smul_eq_zero (hW.pairwise_inner_chaosProj F) a)]
   simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
 
 /-- For bounded coefficients `aₙ` the series `∑ₙ aₙ Jₙ F` converges in `L²(P)`. -/
@@ -184,7 +194,8 @@ theorem norm_tsum_smul_chaosProj_le (hW : IsIsonormal W P) {a : ℕ → ℝ} {C 
     (ha : ∀ n, |a n| ≤ C) (F : Lp ℝ 2 P) : ‖∑' n, a n • chaosProj W P n F‖ ≤ C * ‖F‖ := by
   have hC : 0 ≤ C := (abs_nonneg _).trans (ha 0)
   refine le_of_sq_le_sq ?_ (by positivity)
-  have hs := hasSum_norm_sq_of_pairwise_inner_eq_zero (hW.pairwise_inner_smul_chaosProj a F)
+  have hs := hasSum_norm_sq_of_pairwise_inner_eq_zero
+    (pairwise_inner_smul_eq_zero (hW.pairwise_inner_chaosProj F) a)
     (hW.summable_smul_chaosProj_of_abs_le ha F).hasSum
   refine hs.tsum_eq ▸ Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) fun s ↦ ?_
   calc ∑ n ∈ s, ‖a n • chaosProj W P n F‖ ^ 2
@@ -219,6 +230,7 @@ private theorem abs_exp_neg_mul_le_one {t : ℝ} (ht : 0 ≤ t) (n : ℕ) :
   positivity
 
 /-- The chaos components of `P_t F` are `e⁻ⁿᵗ Jₙ F`, for `t ≥ 0`. -/
+@[simp]
 theorem chaosProj_ouSemigroup (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t) (F : Lp ℝ 2 P) (n : ℕ) :
     chaosProj W P n (ouSemigroup W P t F) = Real.exp (-(n * t)) • chaosProj W P n F := by
   rw [ouSemigroup_def]
@@ -308,6 +320,7 @@ private theorem summable_natCast_smul_chaosProj (hW : IsIsonormal W P) {F : Lp �
   hW.summable_smul_chaosProj_iff.2 (mem_ouGeneratorDom_iff_summable.1 hF).2
 
 /-- The chaos components of `L F` are `-n Jₙ F`, for `F` in the domain of `L`. -/
+@[simp]
 theorem chaosProj_ouGenerator (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
     (hF : F ∈ ouGeneratorDom W P) (n : ℕ) :
     chaosProj W P n (ouGenerator W P F) = -((n : ℝ) • chaosProj W P n F) := by
@@ -333,7 +346,7 @@ theorem ouGenerator_of_mem_wienerChaos (hW : IsIsonormal W P) {n : ℕ} {F : Lp 
   rw [ouGenerator_def, hW.tsum_smul_chaosProj_of_mem_wienerChaos (fun m ↦ (m : ℝ)) hF]
 
 /-- `L` is additive on its domain. -/
-theorem ouGenerator_add (hW : IsIsonormal W P) {F G : Lp ℝ 2 P} (hF : F ∈ ouGeneratorDom W P)
+theorem ouGenerator_map_add (hW : IsIsonormal W P) {F G : Lp ℝ 2 P} (hF : F ∈ ouGeneratorDom W P)
     (hG : G ∈ ouGeneratorDom W P) :
     ouGenerator W P (F + G) = ouGenerator W P F + ouGenerator W P G := by
   simp only [ouGenerator_def, map_add, smul_add]
@@ -407,6 +420,7 @@ private theorem abs_inv_natCast_le_one (n : ℕ) : |(n : ℝ)⁻¹| ≤ 1 := by
   exact Nat.cast_inv_le_one n
 
 /-- The chaos components of `L⁻¹ F` are `-n⁻¹ Jₙ F`; that of order `0` vanishes. -/
+@[simp]
 theorem chaosProj_ouPseudoInverse (hW : IsIsonormal W P) (F : Lp ℝ 2 P) (n : ℕ) :
     chaosProj W P n (ouPseudoInverse W P F) = -((n : ℝ)⁻¹ • chaosProj W P n F) := by
   rw [ouPseudoInverse_def, map_neg,
@@ -422,17 +436,29 @@ theorem norm_ouPseudoInverse_le (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     ‖ouPseudoInverse W P F‖ ≤ ‖F‖ := by
   simpa [ouPseudoInverse_def] using hW.norm_tsum_smul_chaosProj_le abs_inv_natCast_le_one F
 
+/-- `L⁻¹ F` is a functional of `W`. -/
+theorem ouPseudoInverse_mem_gaussianL2 (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
+    ouPseudoInverse W P F ∈ gaussianL2 W P := by
+  rw [ouPseudoInverse_def]
+  exact neg_mem (hW.tsum_smul_chaosProj_mem_gaussianL2 _ F)
+
+/-- `L⁻¹` is additive on `L²(P)`. -/
+theorem ouPseudoInverse_map_add (hW : IsIsonormal W P) (F G : Lp ℝ 2 P) :
+    ouPseudoInverse W P (F + G) = ouPseudoInverse W P F + ouPseudoInverse W P G := by
+  refine hW.eq_of_forall_chaosProj_eq (hW.ouPseudoInverse_mem_gaussianL2 _)
+    (add_mem (hW.ouPseudoInverse_mem_gaussianL2 F) (hW.ouPseudoInverse_mem_gaussianL2 G))
+    fun n ↦ ?_
+  simp only [map_add, hW.chaosProj_ouPseudoInverse, smul_add, neg_add]
+
 /-- `L⁻¹ F` is in the domain of `L`, for every `F ∈ L²(P)`. -/
 theorem ouPseudoInverse_mem_ouGeneratorDom (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     ouPseudoInverse W P F ∈ ouGeneratorDom W P := by
-  refine mem_ouGeneratorDom_iff_summable.2 ⟨?_, ?_⟩
-  · rw [ouPseudoInverse_def]
-    exact neg_mem (hW.tsum_smul_chaosProj_mem_gaussianL2 _ F)
-  · refine (hW.summable_norm_sq_chaosProj F).of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ ?_
-    rw [hW.chaosProj_ouPseudoInverse, norm_neg, norm_smul, ← mul_pow, ← mul_assoc]
-    refine pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) ?_) 2
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact mul_inv_le_one
+  refine mem_ouGeneratorDom_iff_summable.2 ⟨hW.ouPseudoInverse_mem_gaussianL2 F, ?_⟩
+  refine (hW.summable_norm_sq_chaosProj F).of_nonneg_of_le (fun n ↦ by positivity) fun n ↦ ?_
+  rw [hW.chaosProj_ouPseudoInverse, norm_neg, norm_smul, ← mul_pow, ← mul_assoc]
+  refine pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) ?_) 2
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact mul_inv_le_one
 
 /-- A functional of `W` whose chaos components are those of `F` in the orders `n ≥ 1`, and `0` in
 the order `0`, is `F - E F`. -/
@@ -464,7 +490,7 @@ theorem ouPseudoInverse_ouGenerator (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
     (hF : F ∈ ouGeneratorDom W P) :
     ouPseudoInverse W P (ouGenerator W P F) = F - toL2 P fun _ ↦ ∫ ω, F ω ∂P :=
   hW.eq_sub_toL2_integral (mem_ouGeneratorDom_iff_summable.1 hF).1
-    (mem_ouGeneratorDom_iff_summable.1 (hW.ouPseudoInverse_mem_ouGeneratorDom _)).1 fun n ↦ by
+    (hW.ouPseudoInverse_mem_gaussianL2 _) fun n ↦ by
       rw [hW.chaosProj_ouPseudoInverse, hW.chaosProj_ouGenerator hF, smul_neg, neg_neg, smul_smul,
         mul_comm]
 
