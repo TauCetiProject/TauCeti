@@ -49,8 +49,10 @@ ribbon basis is dual to the fundamental quasisymmetric functions.
   `α` is `R_α`.
 * `TauCeti.NoncommSymmetricFunction.ribbon_mul_ribbon`: `R_α R_β = R_(α · β) + R_(α ⊙ β)` for
   nonempty `α` and `β`.
-* `TauCeti.NoncommSymmetricFunction.ribbon_single`,
-  `TauCeti.NoncommSymmetricFunction.ribbon_ones_two`: `R_(n) = H_n` and `R_(1,1) = H₁ H₁ - H₂`.
+* `TauCeti.NoncommSymmetricFunction.ribbon_of_composition_zero`,
+  `TauCeti.NoncommSymmetricFunction.ribbon_single`,
+  `TauCeti.NoncommSymmetricFunction.ribbon_ones_two`: `R_∅ = 1`, `R_(n) = H_n` and
+  `R_(1,1) = H₁ H₁ - H₂`.
 
 ## References
 
@@ -156,6 +158,15 @@ theorem ribbon_single {n : ℕ} (h : 0 < n) : ribbon R (Composition.single n h) 
   have h₂ := β.length_pos_of_pos h
   rw [Composition.single_length] at h₁
   omega
+
+/-- **The ribbon function of the empty composition** is `1`: `R_∅ = H_∅ = 1`. -/
+@[simp]
+theorem ribbon_of_composition_zero (α : Composition 0) : ribbon R α = 1 := by
+  have hα : ∀ β : Composition 0, β = α := fun β =>
+    Composition.ext (by rw [β.blocks_eq_nil.2 rfl, α.blocks_eq_nil.2 rfl])
+  rw [ribbon_def, Finset.sum_eq_single_of_mem α (by simp) fun β _ hβ => absurd (hα β) hβ,
+    Nat.sub_self, pow_zero, one_smul, hsymmComposition_def, α.blocks_eq_nil.2 rfl]
+  simp
 
 /-- **The product rule of the ribbon functions**: for nonempty compositions `α` and `β`,
 `R_α R_β = R_(α · β) + R_(α ⊙ β)`, with `α · β` the concatenation and `α ⊙ β` the

@@ -37,11 +37,13 @@ and the product rule `R_α R_β = R_(α · β) + R_(α ⊙ β)` of `NSym` become
 ## Main results
 
 * `TauCeti.NoncommSymmetricFunction.toSymmetricFunction_ribbon`: `π(R_α) = r_α`.
-* `TauCeti.SymmetricFunction.ribbonSchur_eq_sum_neg_one_pow_mul_prod_hsymm`: **the expansion of
-  ribbon Schur functions in the complete homogeneous products**,
+* `TauCeti.SymmetricFunction.ribbonSchur_eq_sum_neg_one_pow_mul_prod_of_stableHsymm`: **the
+  expansion of ribbon Schur functions in the complete homogeneous products**,
   `r_α = ∑_β (-1)^(ℓ(α) - ℓ(β)) h_β`.
 * `TauCeti.SymmetricFunction.ribbonSchur_mul_ribbonSchur`: **the product rule**
   `r_α r_β = r_(α · β) + r_(α ⊙ β)` for nonempty `α` and `β`.
+* `TauCeti.SymmetricFunction.ribbonSchur_apply_eq_zero`,
+  `TauCeti.SymmetricFunction.of_ribbonSchur_apply`: `r_α` is homogeneous of degree `n`.
 * `TauCeti.SymmetricFunction.ribbonSchur_single`, `TauCeti.SymmetricFunction.ribbonSchur_ones`:
   `r_(n) = h_n` and `r_(1, …, 1) = e_n`.
 * `TauCeti.SymmetricFunction.specialization_ribbonSchur`: `r_α` specializes in `N` variables to
@@ -91,12 +93,15 @@ theorem ribbonSchur_def (α : Composition n) :
 
 /-- **`r_α` is homogeneous of degree `n`**: its component in every degree `k ≠ n` vanishes. -/
 theorem ribbonSchur_apply_eq_zero (α : Composition n) {k : ℕ} (hk : k ≠ n) :
-    ribbonSchur R α k = 0 := by
-  refine skewSchur_apply_eq_zero ?_
-  have h₁ := α.card_ribbonOuter_sub_card_ribbonInner
-  have h₂ := Finset.card_le_card (YoungDiagram.cells_subset_iff.2 α.ribbonInner_le_ribbonOuter)
-  simp only [YoungDiagram.card] at h₁ ⊢
-  omega
+    ribbonSchur R α k = 0 :=
+  skewSchur_apply_eq_zero fun h => hk <| by
+    have := α.add_card_ribbonInner_eq_card_ribbonOuter
+    omega
+
+/-- **`r_α` is its own degree-`n` component**: `r_α = (r_α)_n`, read in `Λ_R`. -/
+@[simp]
+theorem of_ribbonSchur_apply (α : Composition n) : of _ n (ribbonSchur R α n) = ribbonSchur R α :=
+  of_skewSchur_apply α.add_card_ribbonInner_eq_card_ribbonOuter
 
 /-! ### The Jacobi–Trudi matrix of a ribbon -/
 
@@ -163,8 +168,8 @@ private theorem ribbonDet_add_two {k : ℕ} {S : ℕ → ℕ} (hS : ∀ t ≤ k,
 with `k = ℓ(α)` and `S` the partial sums of `α`. -/
 private theorem ribbonSchur_eq_ribbonDet (α : Composition n) :
     ribbonSchur R α = ribbonDet R α.length α.sizeUpTo := by
-  rw [ribbonSchur_def, skewSchur_eq_det_hsymmInt α.colLen_ribbonInner_le
-    α.colLen_ribbonOuter.le, ribbonDet]
+  rw [ribbonSchur_def, skewSchur_eq_det_hsymmInt α.colLen_zero_ribbonInner_le
+    α.colLen_zero_ribbonOuter.le, ribbonDet]
   congr 1
   refine Matrix.ext fun i j => ?_
   have hi := α.le_sizeUpTo (b := α.length - i) (by omega)
@@ -205,20 +210,23 @@ private theorem ribbonDet_eq_ribbonDet_mul_sub {m m' m'' : ℕ} {α : Compositio
   -- The partial sums of `α`, `β` and `l₀ · (a + b)` agree up to `ℓ(l₀) + 1`, except at `ℓ(l₀) + 1`
   -- itself, where the last one has `α`'s partial sum at `ℓ(l₀) + 2`.
   have hβS : ∀ t ≤ l₀.length + 1, α.sizeUpTo t = β.sizeUpTo t := fun t ht => by
-    obtain ht | rfl : t ≤ l₀.length ∨ t = l₀.length + 1 := by omega
-    · simp [Composition.sizeUpTo, hα, hβ, List.take_append, Nat.sub_eq_zero_of_le ht]
-    · simp [Composition.sizeUpTo, hα, hβ, List.take_append, htake₁]
+    rw [α.sizeUpTo_of_blocks_eq_append hα, β.sizeUpTo_of_blocks_eq_append hβ]
+    obtain h | h : t - l₀.length = 0 ∨ t - l₀.length = 1 := by omega
+    all_goals simp [h]
   have hδS : ∀ t ≤ l₀.length + 1,
       Function.update α.sizeUpTo (l₀.length + 1) (α.sizeUpTo (l₀.length + 2)) t =
         δ.sizeUpTo t := fun t ht => by
     obtain ht | rfl : t ≤ l₀.length ∨ t = l₀.length + 1 := by omega
-    · rw [Function.update_of_ne (by omega)]
-      simp [Composition.sizeUpTo, hα, hδ, List.take_append, Nat.sub_eq_zero_of_le ht]
-    · rw [Function.update_self]
-      simp [Composition.sizeUpTo, hα, hδ, List.take_append, htake₁, htake₂]
+    · rw [Function.update_of_ne (by omega), α.sizeUpTo_of_blocks_eq_append hα,
+        δ.sizeUpTo_of_blocks_eq_append hδ, Nat.sub_eq_zero_of_le ht]
+      simp
+    · rw [Function.update_self, α.sizeUpTo_of_blocks_eq_append hα,
+        δ.sizeUpTo_of_blocks_eq_append hδ]
+      simp [htake₁, htake₂]
   have hbS : (α.sizeUpTo (l₀.length + 2) : ℤ) - α.sizeUpTo (l₀.length + 1) = b := by
     have : α.sizeUpTo (l₀.length + 2) = α.sizeUpTo (l₀.length + 1) + b := by
-      simp [Composition.sizeUpTo, hα, List.take_append, htake₁, htake₂, add_assoc]
+      rw [α.sizeUpTo_of_blocks_eq_append hα, α.sizeUpTo_of_blocks_eq_append hα]
+      simp [htake₁, htake₂, add_assoc]
     omega
   rw [ribbonDet_add_two fun t ht => (α.monotone_sizeUpTo ht).trans_lt
       (α.sizeUpTo_strict_mono (by omega)),
@@ -233,13 +241,8 @@ private theorem toSymmetricFunction_ribbon_eq_ribbonDet (α : Composition n) :
   obtain _ | _ | k := L
   · -- The empty composition: `R_∅ = 1`, and the empty determinant is `1`.
     obtain rfl := α.length_eq_zero.1 hL
-    have hα : ∀ β : Composition 0, β = α := fun β =>
-      Composition.ext (by rw [β.blocks_eq_nil.2 rfl, α.blocks_eq_nil.2 rfl])
-    rw [NoncommSymmetricFunction.ribbon_def, Finset.sum_eq_single_of_mem α (by simp)
-        fun β _ hβ => absurd (hα β) hβ, Nat.sub_self, pow_zero, one_smul,
-      NoncommSymmetricFunction.hsymmComposition_def, α.blocks_eq_nil.2 rfl, ribbonDet,
+    rw [NoncommSymmetricFunction.ribbon_of_composition_zero, map_one, ribbonDet,
       Matrix.det_isEmpty]
-    simp
   · -- A single part: `R_(n) = H_n`, and the determinant is `h_n`.
     have hn : 0 < n := α.length_pos_iff.1 (by omega)
     obtain rfl := (Composition.eq_single_iff_length hn).2 hL
@@ -297,7 +300,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 /-- **The expansion of ribbon Schur functions in the complete homogeneous products**:
 `r_α = ∑_β (-1)^(ℓ(α) - ℓ(β)) h_β`, the sum over the compositions `β` that `α` refines, that is,
 whose boundaries are boundaries of `α`, with `h_β = h_(β₀) h_(β₁) ⋯`. -/
-theorem ribbonSchur_eq_sum_neg_one_pow_mul_prod_hsymm (α : Composition n) :
+theorem ribbonSchur_eq_sum_neg_one_pow_mul_prod_of_stableHsymm (α : Composition n) :
     ribbonSchur R α =
       ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
         (-1) ^ (α.length - β.length) *
@@ -339,7 +342,7 @@ theorem ribbonSchur_ones : ribbonSchur R (Composition.ones n) = of _ n (stableEs
 @[simp]
 theorem specialization_ribbonSchur (N : ℕ) (α : Composition n) :
     specialization R N (ribbonSchur R α) = ribbonSchurPoly N R α := by
-  rw [ribbonSchur_eq_sum_neg_one_pow_mul_prod_hsymm,
+  rw [ribbonSchur_eq_sum_neg_one_pow_mul_prod_of_stableHsymm,
     ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm, map_sum]
   simp [map_prod]
 

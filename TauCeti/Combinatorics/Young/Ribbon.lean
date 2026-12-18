@@ -39,8 +39,10 @@ the two. This is the word model of ribbon Schur polynomials.
 
 * `Composition.mem_ribbonOuter`, `Composition.mem_ribbonInner`: the cells of the two diagrams.
 * `Composition.rowLen_ribbonOuter`, `Composition.rowLen_ribbonInner`,
-  `Composition.colLen_ribbonOuter`: the row lengths of the two diagrams, and the number of rows.
-* `Composition.card_ribbonOuter_sub_card_ribbonInner`: the ribbon of a composition of `n` has
+  `Composition.colLen_zero_ribbonOuter`: the row lengths of the two diagrams, and the number of
+  rows.
+* `Composition.card_ribbonOuter_sub_card_ribbonInner`,
+  `Composition.add_card_ribbonInner_eq_card_ribbonOuter`: the ribbon of a composition of `n` has
   `n` cells.
 * `Composition.card_ribbonOuter_of_ribbonInner_eq_bot`: a ribbon with empty inner diagram has an
   outer diagram of `n` cells.
@@ -165,7 +167,7 @@ theorem rowLen_ribbonInner (r : ℕ) :
 
 /-- The outer diagram of the ribbon of `c` has `ℓ(c)` rows. -/
 @[simp]
-theorem colLen_ribbonOuter : c.ribbonOuter.colLen 0 = c.length :=
+theorem colLen_zero_ribbonOuter : c.ribbonOuter.colLen 0 = c.length :=
   eq_of_forall_lt_iff fun r => by
     rw [← YoungDiagram.mem_iff_lt_colLen]
     have h := c.le_sizeUpTo (b := c.length - r) (Nat.sub_le _ _)
@@ -173,7 +175,7 @@ theorem colLen_ribbonOuter : c.ribbonOuter.colLen 0 = c.length :=
     omega
 
 /-- The inner diagram of the ribbon of `c` has at most `ℓ(c)` rows. -/
-theorem colLen_ribbonInner_le : c.ribbonInner.colLen 0 ≤ c.length :=
+theorem colLen_zero_ribbonInner_le : c.ribbonInner.colLen 0 ≤ c.length :=
   not_lt.1 fun h => by simpa using YoungDiagram.mem_iff_lt_colLen.2 h
 
 /-- The ribbon of the composition `(n)` with a single block is one row: its inner diagram is
@@ -289,6 +291,15 @@ theorem card_ribbonOuter_sub_card_ribbonInner : c.ribbonOuter.card - c.ribbonInn
   rw [YoungDiagram.card, YoungDiagram.card,
     ← card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr c.ribbonInner_le_ribbonOuter),
     ← Fintype.card_coe, ← Fintype.card_congr c.ribbonCellEquiv, Fintype.card_fin]
+
+/-- **The ribbon of a composition of `n` has `n` cells**, without truncated subtraction: the outer
+diagram has `n` more cells than the inner one. -/
+theorem add_card_ribbonInner_eq_card_ribbonOuter :
+    n + c.ribbonInner.card = c.ribbonOuter.card := by
+  have h₁ := c.card_ribbonOuter_sub_card_ribbonInner
+  have h₂ := Finset.card_le_card (YoungDiagram.cells_subset_iff.2 c.ribbonInner_le_ribbonOuter)
+  simp only [YoungDiagram.card] at h₁ ⊢
+  omega
 
 /-- A ribbon whose inner diagram is empty has an outer diagram of `n` cells. -/
 theorem card_ribbonOuter_of_ribbonInner_eq_bot (h : c.ribbonInner = ⊥) :

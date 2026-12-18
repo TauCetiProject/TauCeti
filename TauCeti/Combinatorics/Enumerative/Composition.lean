@@ -535,6 +535,13 @@ theorem length_append (α : Composition m) (β : Composition n) :
     (α.append β).length = α.length + β.length := by
   simp only [← blocks_length, append_blocks, List.length_append]
 
+/-- The total size of the first `i` blocks of a composition whose blocks are `l ++ l'`: the sum of
+the first `i` entries of `l` and of the first `i - ℓ(l)` entries of `l'`. -/
+theorem sizeUpTo_of_blocks_eq_append {c : Composition n} {l l' : List ℕ}
+    (h : c.blocks = l ++ l') (i : ℕ) :
+    c.sizeUpTo i = (l.take i).sum + (l'.take (i - l.length)).sum := by
+  rw [sizeUpTo, h, List.take_append, List.sum_append]
+
 /-- The total size of the first `i` blocks of a concatenation: the first `i` blocks of `α` and
 the first `i - ℓ(α)` blocks of `β`. -/
 theorem sizeUpTo_append (α : Composition m) (β : Composition n) (i : ℕ) :
