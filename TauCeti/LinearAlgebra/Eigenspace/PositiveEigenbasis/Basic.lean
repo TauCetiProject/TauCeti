@@ -51,6 +51,8 @@ variable (C : DiagonalBasis F ι) [Finite ι]
 /-- Coordinates in the eigenbasis. -/
 def e : V ≃ₗ[K] (ι → K) := C.b.equivFun
 
+theorem e_eq_equivFun : C.e = C.b.equivFun := (rfl)
+
 theorem diagonal (x : V) (i : ι) : C.e (F x) i = C.scale i * C.e x i :=
   C.b.repr_apply_eq_mul_of_apply_eq_smul C.b C.apply_basis x i
 
