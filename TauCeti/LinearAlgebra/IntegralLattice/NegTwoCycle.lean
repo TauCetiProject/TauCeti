@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Submodule.Saturation
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
