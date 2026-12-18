@@ -9,8 +9,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.MultiplicationStrand
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.TensorPresentation
+public import TauCeti.RingTheory.GradedAlgebra.MultiplicationStrand
+public import TauCeti.RingTheory.GradedAlgebra.TensorPresentation
 
 /-!
 # The canonical quadratic cover
@@ -45,20 +45,24 @@ variable (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 local notation "W" => G.firstLetterStrand 1
+
 private abbrev baseInclusion : S₀ →ₐ[k] A := (SetLike.GradeZero.subalgebra G.piece).val
 
 local notation "j₀" => baseInclusion G
 local notation "v₁" => Submodule.subtype (G.piece 1)
 
-private theorem eval₂_eq_firstLetterMul :
-    eval₂ (S := S₀) j₀ v₁ (fun _ _ => rfl) (fun _ _ => rfl) =
+/-- Evaluating a balanced quadratic word multiplies its two letters. -/
+theorem eval₂_eq_firstLetterMul :
+    eval₂ (S := S₀) (SetLike.GradeZero.subalgebra G.piece).val v₁
+      (fun _ _ => rfl) (fun _ _ => rfl) =
       (G.piece (1 + 1)).subtype.comp (G.firstLetterMul 1) := by
   apply BalancedTensorProduct.hom_ext
   intro x y
   exact (eval₂_tmul (S := S₀) j₀ v₁ _ _ x y).trans (G.firstLetterMul_tmul x y).symm
 
 private theorem eval₂_eq_zero_iff (z : W) :
-    eval₂ (S := S₀) j₀ v₁ (fun _ _ => rfl) (fun _ _ => rfl) z = 0 ↔
+    eval₂ (S := S₀) (SetLike.GradeZero.subalgebra G.piece).val v₁
+      (fun _ _ => rfl) (fun _ _ => rfl) z = 0 ↔
       G.firstLetterMul 1 z = 0 := by
   rw [G.eval₂_eq_firstLetterMul, LinearMap.comp_apply, Submodule.subtype_apply,
     Submodule.coe_eq_zero]
@@ -104,6 +108,11 @@ def quadraticCoverEval : G.quadraticCover →ₐ[k] A :=
   rw [G.degreeOneTensorEval_eq_lift]
   exact lift_mk G.degreeTwoRelations j₀ v₁ _ _ _ t
 
+/-- Evaluating after projection recovers the tensor-algebra evaluation. -/
+@[simp] theorem quadraticCoverEval_comp_quadraticCoverMk :
+    G.quadraticCoverEval.comp G.quadraticCoverMk = G.degreeOneTensorEval :=
+  AlgHom.ext G.quadraticCoverEval_mk
+
 /-- Evaluation on the base agrees with the inclusion of degree zero. -/
 @[simp] theorem quadraticCoverEval_base (s : S₀) :
     G.quadraticCoverEval (G.quadraticCoverBase s) = s.val :=
@@ -115,12 +124,5 @@ def quadraticCoverEval : G.quadraticCover →ₐ[k] A :=
   lift_ι G.degreeTwoRelations j₀ v₁ _ _ _ x
 
 end Cover
-
-/-- The canonical quadratic cover surjects onto a right Koszul algebra. -/
-theorem IsRightKoszul.quadraticCoverEval_surjective {G : InternalGrading k A ℤ}
-    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.quadraticCoverEval := by
-  intro a
-  obtain ⟨t, rfl⟩ := h.degreeOneTensorEval_surjective a
-  exact ⟨G.quadraticCoverMk t, G.quadraticCoverEval_mk t⟩
 
 end TauCeti.InternalGrading

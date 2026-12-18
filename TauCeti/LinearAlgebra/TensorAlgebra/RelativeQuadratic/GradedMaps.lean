@@ -7,13 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Congr
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
-import TauCeti.Algebra.GradedFunLike
 
 /-!
 # Tensor length under ring maps
 
-For an injective additive and multiplicative map from a relative quadratic algebra,
-the degrees of the base and generators suffice to identify length with degree. In particular
+An additive and multiplicative map preserves length if it sends the base into degree zero
+and generators into degree one. If it is injective and the target has a direct sum grading,
+it also reflects length. In particular,
 a change of bimodule generators identifying the relations preserves length.
 The reflection argument is shared with `Graded.map_mem_iff_of_injective` through
 `Graded.map_mem_iff_of_injective_of_map_mem`.
@@ -30,7 +30,8 @@ variable {k S V : Type*} [CommRing k] [Ring S] [Algebra k S]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
   (R : Relations k S V)
 
-/-- A map sending the base and generators to degrees zero and one preserves length. -/
+/-- An additive and multiplicative map preserves length if it sends the base to degree zero
+and the generators to degree one. -/
 theorem map_mem_of_mem_lengthPiece {C σ : Type*} [NonUnitalNonAssocSemiring C] [SetLike σ C]
     [AddSubmonoidClass σ C] (𝒞 : ℕ → σ) [SetLike.GradedMul 𝒞]
     {F : Type*} [FunLike F (RelativeQuadraticAlgebra R) C]

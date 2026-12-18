@@ -9,8 +9,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Quadraticity
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover.Grading
-import TauCeti.Algebra.GradedFunLike
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Grading
 
 /-!
 # Word length in the canonical quadratic presentation
@@ -38,30 +37,19 @@ open RelativeQuadraticAlgebra
 theorem IsRightKoszul.mem_quadraticCoverLengthGrading_piece_iff (h : G.IsRightKoszul)
     (p : ℤ) (x : G.quadraticCover) :
     x ∈ G.quadraticCoverLengthGrading.piece p ↔ G.quadraticCoverEval x ∈ G.piece p :=
-  (Graded.map_mem_iff_of_injective_of_map_mem G.quadraticCoverLengthGrading.piece
-    G.piece G.quadraticCoverEval h.quadraticCoverEval_injective
-    (fun _ _ hx ↦ G.quadraticCoverEval_mem hx)).symm
+  G.mem_quadraticCoverLengthGrading_piece_iff h.quadraticCoverEval_injective p x
 
 /-- Evaluation takes the length-`n` submodule onto the given degree-`n` piece. -/
 theorem IsRightKoszul.map_quadraticCoverEval_lengthPiece (h : G.IsRightKoszul) (n : ℕ) :
     (lengthPiece G.degreeTwoRelations n).map G.quadraticCoverEval.toLinearMap =
-      G.piece (n : ℤ) := by
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    exact G.quadraticCoverEval_mem_of_mem_lengthPiece hx
-  · intro y hy
-    obtain ⟨x, rfl⟩ := h.quadraticCoverEval_surjective y
-    rw [← G.quadraticCoverLengthGrading_piece_natCast]
-    exact Submodule.mem_map_of_mem ((h.mem_quadraticCoverLengthGrading_piece_iff _ x).2 hy)
+      G.piece (n : ℤ) :=
+  G.map_quadraticCoverEval_lengthPiece h.quadraticCoverEval_surjective n
 
 /-- Evaluation restricts to a ground-linear equivalence between words of length `n` and
 the given homogeneous component of internal degree `n`. -/
 def IsRightKoszul.quadraticCoverLengthEquiv (h : G.IsRightKoszul)
     (n : ℕ) : lengthPiece G.degreeTwoRelations n ≃ₗ[k] G.piece (n : ℤ) :=
-  (h.quadraticCoverEquiv.toLinearEquiv.submoduleMap (lengthPiece G.degreeTwoRelations n)).trans
-    (LinearEquiv.ofEq _ _ (by
-      rw [AlgEquiv.toLinearEquiv_toLinearMap, h.quadraticCoverEquiv_toLinearMap,
-        h.map_quadraticCoverEval_lengthPiece]))
+  G.quadraticCoverLengthEquiv h.quadraticCoverEval_bijective n
 
 -- Ignore bundled type keys affected by numeric cast normalization so both rules match
 -- degree-zero and degree-one applications across module boundaries.
@@ -70,9 +58,7 @@ def IsRightKoszul.quadraticCoverLengthEquiv (h : G.IsRightKoszul)
     (x : lengthPiece G.degreeTwoRelations n) :
     (DFunLike.coe (F := no_index _) (h.quadraticCoverLengthEquiv n) x).val =
       G.quadraticCoverEval x.val := by
-  rw [quadraticCoverLengthEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.submoduleMap_apply]
-  exact h.quadraticCoverEquiv_apply _
+  rw [IsRightKoszul.quadraticCoverLengthEquiv, G.coe_quadraticCoverLengthEquiv_apply]
 
 /-- The inverse equivalence on a homogeneous component agrees with the inverse canonical
 algebra equivalence. -/
@@ -81,9 +67,9 @@ algebra equivalence. -/
     (DFunLike.coe (α := no_index _)
       (LinearEquiv.symm (M₂ := no_index _) (h.quadraticCoverLengthEquiv n)) a).val =
       h.quadraticCoverEquiv.symm a.val := by
+  rw [IsRightKoszul.quadraticCoverLengthEquiv, G.coe_quadraticCoverLengthEquiv_symm_apply]
   apply h.quadraticCoverEval_injective
-  rw [h.quadraticCoverEval_quadraticCoverEquiv_symm,
-    ← h.coe_quadraticCoverLengthEquiv_apply n, LinearEquiv.apply_symm_apply]
+  rw [AlgEquiv.ofBijective_apply_symm_apply, h.quadraticCoverEval_quadraticCoverEquiv_symm]
 
 /-- The recursive lift of a homogeneous element lies in the corresponding word-length piece. -/
 theorem IsRightKoszul.quadraticWordLift_mem_lengthPiece (h : G.IsRightKoszul) (n : ℕ)
@@ -96,10 +82,9 @@ theorem IsRightKoszul.quadraticWordLift_mem_lengthPiece (h : G.IsRightKoszul) (n
 theorem IsRightKoszul.isHomogeneous_quadraticCoverEquiv_symm (h : G.IsRightKoszul) :
     LinearMap.IsHomogeneous h.quadraticCoverEquiv.symm.toLinearEquiv.toLinearMap G.piece
       G.quadraticCoverLengthGrading.piece 0 := by
-  rw [LinearMap.isHomogeneous_def]
-  intro p x hx
-  rw [h.mem_quadraticCoverLengthGrading_piece_iff, LinearEquiv.coe_toLinearMap,
-    AlgEquiv.coe_toLinearEquiv, h.quadraticCoverEval_quadraticCoverEquiv_symm]
-  simpa using hx
+  rw [AlgEquiv.toLinearEquiv_symm]
+  apply LinearMap.IsHomogeneous.linearEquiv_symm
+  rw [AlgEquiv.toLinearEquiv_toLinearMap, h.quadraticCoverEquiv_toLinearMap]
+  exact G.isHomogeneous_quadraticCoverEval
 
 end TauCeti.InternalGrading

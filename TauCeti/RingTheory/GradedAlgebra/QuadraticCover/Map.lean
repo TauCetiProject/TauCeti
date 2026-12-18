@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover.Grading
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover.LowDegree
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Grading
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.LowDegree
 
 /-!
 # Functoriality of the quadratic cover
@@ -17,7 +17,8 @@ the target cover. This gives a word of length two whose evaluation vanishes in t
 algebra. Injectivity in length two suffices, even if neither algebra is quadratic.
 
 The induced graded homomorphisms preserve identities and composition, and the canonical
-evaluations form a natural transformation.
+evaluations form a natural transformation. This extends Positselski’s quadratic approximation
+(see `QuadraticCover/Grading`) to integer gradings and maps with arbitrary degree-zero components.
 -/
 
 public noncomputable section
@@ -66,42 +67,65 @@ private def onGenerators : G.piece 1 →ₗ[k] H.quadraticCover :=
     (f.toAlgHom.toLinearMap.restrict (fun _ hx => f.map_mem hx))
 
 private theorem onBase_apply (s : G.piece 0) :
-    onBase G H f s = H.quadraticCoverBase ⟨f s, f.map_mem s.prop⟩ := rfl
+    onBase G H f s = H.quadraticCoverBase ⟨f s, f.map_mem s.prop⟩ := by
+  refine (AlgHom.comp_apply H.quadraticCoverBase _ s).trans ?_
+  apply congrArg H.quadraticCoverBase
+  apply Subtype.ext
+  refine (AlgHom.coe_codRestrict _ _ _ s).trans ?_
+  refine (AlgHom.comp_apply f.toAlgHom (SetLike.GradeZero.subalgebra G.piece).val s).trans ?_
+  exact congrFun (GradedAlgHom.coe_toAlgHom f) s.val
 
 private theorem onGenerators_apply (v : G.piece 1) :
-    onGenerators G H f v = H.quadraticCoverGenerator ⟨f v, f.map_mem v.prop⟩ := rfl
+    onGenerators G H f v = H.quadraticCoverGenerator ⟨f v, f.map_mem v.prop⟩ := by
+  refine (LinearMap.comp_apply H.quadraticCoverGenerator _ v).trans ?_
+  apply congrArg H.quadraticCoverGenerator
+  apply Subtype.ext
+  refine (LinearMap.coe_restrict_apply _ v).trans ?_
+  rw [AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom]
 
 private theorem onGenerators_smul (s : G.piece 0) (v : G.piece 1) :
     onGenerators G H f (s • v) = onBase G H f s * onGenerators G H f v := by
   rw [onGenerators_apply, onBase_apply, onGenerators_apply, ← ι_smul]
-  exact congrArg H.quadraticCoverGenerator (Subtype.ext (map_mul f s.val v.val))
+  apply congrArg H.quadraticCoverGenerator
+  apply Subtype.ext
+  simp only [coe_pieceLeftModule_smul, map_mul]
 
 private theorem onGenerators_op_smul (s : G.piece 0) (v : G.piece 1) :
     onGenerators G H f (op s • v) = onGenerators G H f v * onBase G H f s := by
   rw [onGenerators_apply, onGenerators_apply, onBase_apply, ← ι_op_smul]
-  exact congrArg H.quadraticCoverGenerator (Subtype.ext (map_mul f v.val s.val))
+  apply congrArg H.quadraticCoverGenerator
+  apply Subtype.ext
+  simp only [coe_pieceRightModule_smul, map_mul]
 
 local notation "E₂" => eval₂ (onBase G H f) (onGenerators G H f)
   (onGenerators_smul G H f) (onGenerators_op_smul G H f)
 
-private theorem eval₂_map (z : G.firstLetterStrand 1) :
-    E₂ z ∈ lengthPiece H.degreeTwoRelations 2 ∧
-      H.quadraticCoverEval (E₂ z) = f (G.firstLetterMul 1 z).val := by
+private theorem range_eval₂_le :
+    LinearMap.range E₂ ≤ lengthPiece H.degreeTwoRelations 2 := by
+  rintro _ ⟨z, rfl⟩
   induction z using BalancedTensorProduct.induction_on with
   | ht x y =>
     rw [eval₂_tmul, onGenerators_apply, onGenerators_apply]
-    refine ⟨ι_mul_ι_mem_lengthPiece_two H.degreeTwoRelations _ _, ?_⟩
-    rw [map_mul, H.quadraticCoverEval_generator, H.quadraticCoverEval_generator,
-      G.firstLetterMul_tmul, map_mul]
+    exact ι_mul_ι_mem_lengthPiece_two H.degreeTwoRelations _ _
   | ha x y hx hy =>
-    rw [map_add, map_add, map_add, Submodule.coe_add, map_add, hx.2, hy.2]
-    exact ⟨Submodule.add_mem _ hx.1 hy.1, rfl⟩
+    rw [map_add]
+    exact Submodule.add_mem _ hx hy
+
+private theorem eval₂_map :
+    H.quadraticCoverEval.toLinearMap.comp E₂ =
+      f.toAlgHom.toLinearMap.comp ((G.piece (1 + 1)).subtype.comp (G.firstLetterMul 1)) := by
+  rw [← G.eval₂_eq_firstLetterMul]
+  apply comp_eval₂_eq_comp_eval₂
+  intro v
+  rw [onGenerators_apply, H.quadraticCoverEval_generator, GradedAlgHom.coe_toAlgHom,
+    Submodule.subtype_apply]
 
 private theorem map_kills_relations (z : G.firstLetterStrand 1) (hz : z ∈ G.degreeTwoRelations) :
     E₂ z = 0 := by
-  obtain ⟨h, e⟩ := eval₂_map G H f z
-  apply H.quadraticCoverEval_injOn_two h (Submodule.zero_mem _)
-  rw [e, (G.mem_degreeTwoRelations_iff z).mp hz, Submodule.coe_zero, map_zero, map_zero]
+  apply H.quadraticCoverEval_injOn_two (range_eval₂_le G H f ⟨z, rfl⟩) (Submodule.zero_mem _)
+  simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Submodule.subtype_apply,
+    (G.mem_degreeTwoRelations_iff z).mp hz, Submodule.coe_zero, map_zero] using
+    LinearMap.congr_fun (eval₂_map G H f) z
 
 private def coverHom : G.quadraticCover →ₐ[k] H.quadraticCover :=
   lift G.degreeTwoRelations (onBase G H f) (onGenerators G H f)
@@ -121,7 +145,7 @@ def quadraticCoverMap :
     G.quadraticCoverLengthGrading.piece →ₐᵍ[k] H.quadraticCoverLengthGrading.piece where
   toAlgHom := coverHom G H f
   map_mem := by
-    refine G.map_mem_of_mem_quadraticCoverLengthGrading H.quadraticCoverLengthGrading
+    refine G.map_mem_of_mem_quadraticCoverLengthGrading H.quadraticCoverLengthGrading.piece
       (coverHom G H f) ?_ ?_
     · intro s
       rw [coverHom_base]
@@ -148,9 +172,17 @@ def quadraticCoverMap :
       GradedAlgHom.id k G.quadraticCoverLengthGrading.piece := by
   apply G.quadraticCover_hom_ext G.quadraticCoverLengthGrading
   · intro s
-    exact G.quadraticCoverMap_base G _ s
+    rw [quadraticCoverMap_base]
+    refine Eq.trans (congrArg G.quadraticCoverBase (Subtype.ext ?_))
+      (congrFun (GradedAlgHom.coe_id k G.quadraticCoverLengthGrading.piece)
+        (G.quadraticCoverBase s)).symm
+    exact congrFun (GradedAlgHom.coe_id k G.piece) s.val
   · intro v
-    exact G.quadraticCoverMap_generator G _ v
+    rw [quadraticCoverMap_generator]
+    refine Eq.trans (congrArg G.quadraticCoverGenerator (Subtype.ext ?_))
+      (congrFun (GradedAlgHom.coe_id k G.quadraticCoverLengthGrading.piece)
+        (G.quadraticCoverGenerator v)).symm
+    exact congrFun (GradedAlgHom.coe_id k G.piece) v.val
 
 /-- Taking quadratic covers preserves composition. -/
 @[simp] theorem quadraticCoverMap_comp (K : InternalGrading k C ℤ) [GradedAlgebra K.piece]

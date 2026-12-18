@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Basic
 
 /-!
 # Image and kernel criteria for the quadratic cover
@@ -29,11 +29,9 @@ variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
 /-- The quadratic approximation maps onto the subalgebra generated in degrees zero and one. -/
 theorem range_quadraticCoverEval :
     G.quadraticCoverEval.range = Algebra.adjoin k ((G.piece 0 : Set A) ∪ G.piece 1) := by
-  have he : G.quadraticCoverEval.comp G.quadraticCoverMk = G.degreeOneTensorEval :=
-    AlgHom.ext G.quadraticCoverEval_mk
   have hs : Function.Surjective G.quadraticCoverMk :=
     RelativeQuadraticAlgebra.mk_surjective G.degreeTwoRelations
-  rw [← G.range_degreeOneTensorEval, ← he]
+  rw [← G.range_degreeOneTensorEval, ← G.quadraticCoverEval_comp_quadraticCoverMk]
   exact SetLike.coe_injective (hs.range_comp G.quadraticCoverEval).symm
 
 /-- The quadratic cover surjects exactly when degrees zero and one generate. -/
@@ -48,19 +46,8 @@ theorem quadraticCoverEval_injective_iff :
     Function.Injective G.quadraticCoverEval ↔
       RingHom.ker G.degreeOneTensorEval.toRingHom =
         (RelativeQuadraticAlgebra.relationIdeal G.degreeTwoRelations).asIdeal := by
-  rw [injective_iff_map_eq_zero]
-  constructor
-  · intro h
-    ext t
-    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      ← G.quadraticCoverEval_mk, TwoSidedIdeal.mem_asIdeal,
-      ← RelativeQuadraticAlgebra.mk_eq_zero_iff]
-    exact ⟨h _, fun ht => by rw [ht, map_zero]⟩
-  · intro h x
-    obtain ⟨t, rfl⟩ := RelativeQuadraticAlgebra.mk_surjective G.degreeTwoRelations x
-    rw [G.quadraticCoverEval_mk, RelativeQuadraticAlgebra.mk_eq_zero_iff,
-      ← TwoSidedIdeal.mem_asIdeal, ← h, RingHom.mem_ker]
-    exact id
+  rw [← G.quadraticCoverEval_comp_quadraticCoverMk]
+  exact RelativeQuadraticAlgebra.injective_iff_ker_comp_mk G.degreeTwoRelations _
 
 /-- The canonical evaluation is bijective exactly for a quadratic presentation over degree
 zero, with generators given by the degree-one piece. -/

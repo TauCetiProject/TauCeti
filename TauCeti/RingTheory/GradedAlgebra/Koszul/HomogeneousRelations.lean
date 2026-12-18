@@ -9,7 +9,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.FirstPresentation
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Basic
 public import TauCeti.Algebra.DirectSum.Component
 
 /-!

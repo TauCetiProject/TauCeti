@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 
@@ -94,10 +93,5 @@ theorem degreeOneTensorEval_surjective_of_adjoin_eq_top
   rw [← AlgHom.range_eq_top, G.range_degreeOneTensorEval, h]
 
 end RelativeTensor
-
-/-- Evaluation is surjective for a right Koszul algebra. -/
-theorem IsRightKoszul.degreeOneTensorEval_surjective {G : InternalGrading k A ℤ}
-    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.degreeOneTensorEval :=
-  G.degreeOneTensorEval_surjective_of_adjoin_eq_top h.adjoin_eq_top
 
 end TauCeti.InternalGrading

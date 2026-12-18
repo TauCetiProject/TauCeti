@@ -10,7 +10,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Word.Lift
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
-import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover.Criterion
+import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Criterion
 
 /-!
 # A nonnegatively graded right Koszul algebra is quadratic
@@ -41,6 +41,16 @@ universe u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [GradedAlgebra G.piece]
     (h : G.IsRightKoszul)
+
+/-- Evaluation is surjective for a right Koszul algebra. -/
+theorem IsRightKoszul.degreeOneTensorEval_surjective {G : InternalGrading k A ℤ}
+    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.degreeOneTensorEval :=
+  G.degreeOneTensorEval_surjective_of_adjoin_eq_top h.adjoin_eq_top
+
+/-- The canonical quadratic cover surjects onto a right Koszul algebra. -/
+theorem IsRightKoszul.quadraticCoverEval_surjective {G : InternalGrading k A ℤ}
+    [GradedAlgebra G.piece] (h : G.IsRightKoszul) : Function.Surjective G.quadraticCoverEval :=
+  G.quadraticCoverEval_surjective_iff.mpr h.adjoin_eq_top
 
 attribute [local instance] pieceLeftModule pieceRightModule pieceLeftTower pieceRightTower
   pieceActionsComm
@@ -138,11 +148,16 @@ include h in
 theorem IsRightKoszul.quadraticCoverEval_injective : Function.Injective G.quadraticCoverEval :=
   G.quadraticCoverEval_injective_iff.mpr h.ker_degreeOneTensorEval_eq_relationIdeal
 
+include h in
+/-- Evaluation is bijective for a right Koszul algebra. -/
+theorem IsRightKoszul.quadraticCoverEval_bijective :
+    Function.Bijective G.quadraticCoverEval :=
+  ⟨h.quadraticCoverEval_injective, h.quadraticCoverEval_surjective⟩
+
 /-- A nonnegatively graded right Koszul algebra is canonically the relative quadratic algebra
 of its degree-one bimodule and its degree-two multiplication relations. -/
 def IsRightKoszul.quadraticCoverEquiv : G.quadraticCover ≃ₐ[k] A :=
-  AlgEquiv.ofBijective G.quadraticCoverEval
-    ⟨h.quadraticCoverEval_injective, h.quadraticCoverEval_surjective⟩
+  AlgEquiv.ofBijective G.quadraticCoverEval h.quadraticCoverEval_bijective
 
 /-- The canonical equivalence applies the original evaluation map. -/
 @[simp] theorem IsRightKoszul.quadraticCoverEquiv_apply (x : G.quadraticCover) :
@@ -152,14 +167,12 @@ def IsRightKoszul.quadraticCoverEquiv : G.quadraticCover ≃ₐ[k] A :=
 /-- The underlying algebra homomorphism of the canonical equivalence is evaluation. -/
 @[simp] theorem IsRightKoszul.quadraticCoverEquiv_toAlgHom :
     (h.quadraticCoverEquiv : G.quadraticCover →ₐ[k] A) = G.quadraticCoverEval :=
-  AlgEquiv.toAlgHom_ofBijective G.quadraticCoverEval
-    ⟨h.quadraticCoverEval_injective, h.quadraticCoverEval_surjective⟩
+  AlgEquiv.toAlgHom_ofBijective G.quadraticCoverEval h.quadraticCoverEval_bijective
 
 /-- The underlying linear map of the canonical equivalence is evaluation. -/
 @[simp] theorem IsRightKoszul.quadraticCoverEquiv_toLinearMap :
     h.quadraticCoverEquiv.toLinearMap = G.quadraticCoverEval.toLinearMap :=
-  AlgEquiv.toLinearMap_ofBijective G.quadraticCoverEval
-    ⟨h.quadraticCoverEval_injective, h.quadraticCoverEval_surjective⟩
+  AlgEquiv.toLinearMap_ofBijective G.quadraticCoverEval h.quadraticCoverEval_bijective
 
 /-- Evaluation cancels the inverse of the canonical quadratic-cover equivalence. -/
 @[simp] theorem IsRightKoszul.quadraticCoverEval_quadraticCoverEquiv_symm (a : A) :

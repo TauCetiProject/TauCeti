@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Basic
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Square
 
 /-!
@@ -15,6 +15,9 @@ Evaluation identifies lengths zero and one with the original homogeneous compone
 In length two its image is the submodule spanned by products of two degree-one elements.
 It is injective there because the defining relations kill precisely the kernel of
 balanced multiplication. No generation or Koszul hypothesis is required.
+
+For the quadratic approximation of Positselski, *Relative Nonhomogeneous Koszul Duality*,
+Remark 1.4 (arXiv version), see also `QuadraticCover/Grading` for the integer grading.
 -/
 
 public noncomputable section
@@ -30,16 +33,19 @@ variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
 
 local notation "R" => G.degreeTwoRelations
-local notation "μ" => eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R)
+
+/-- The composite of word formation and evaluation is balanced multiplication. -/
+theorem quadraticCoverEval_comp_eval₂ :
+    G.quadraticCoverEval.toLinearMap.comp (eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R)) =
+      (G.piece (1 + 1)).subtype.comp (G.firstLetterMul 1) := by
+  rw [← G.eval₂_eq_firstLetterMul]
+  exact comp_eval₂ G.quadraticCoverEval G.quadraticCoverEval_generator
 
 /-- Evaluation of a quadratic word agrees with balanced multiplication in the algebra. -/
-theorem quadraticCoverEval_eval₂ (z : G.firstLetterStrand 1) :
-    G.quadraticCoverEval (μ z) = (G.firstLetterMul 1 z).val := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x y =>
-    rw [eval₂_tmul, map_mul, G.firstLetterMul_tmul]
-    exact congrArg₂ (· * ·) (G.quadraticCoverEval_generator x) (G.quadraticCoverEval_generator y)
-  | ha x y hx hy => rw [map_add, map_add, map_add, Submodule.coe_add, hx, hy]
+@[simp] theorem quadraticCoverEval_eval₂ (z : G.firstLetterStrand 1) :
+    G.quadraticCoverEval (eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z) =
+      (G.firstLetterMul 1 z).val :=
+  DFunLike.congr_fun G.quadraticCoverEval_comp_eval₂ z
 
 /-- Evaluation is injective in length zero. -/
 theorem quadraticCoverEval_injOn_zero :
@@ -88,19 +94,8 @@ theorem map_quadraticCoverEval_lengthPiece_one :
 /-- The length-two image is the submodule spanned by products in degree one. -/
 theorem map_quadraticCoverEval_lengthPiece_two :
     (lengthPiece R 2).map G.quadraticCoverEval.toLinearMap = G.piece 1 * G.piece 1 := by
-  rw [← range_eval₂_base_ι, ← LinearMap.range_comp]
-  apply le_antisymm
-  · rintro _ ⟨z, rfl⟩
-    rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, quadraticCoverEval_eval₂]
-    induction z using BalancedTensorProduct.induction_on with
-    | ht x y =>
-      rw [G.firstLetterMul_tmul]
-      exact Submodule.mul_mem_mul x.prop y.prop
-    | ha x y hx hy => rw [map_add, Submodule.coe_add]; exact Submodule.add_mem _ hx hy
-  · refine Submodule.mul_le.mpr fun x hx y hy => ?_
-    refine ⟨G.firstLetterTmul ⟨x, hx⟩ ⟨y, hy⟩, ?_⟩
-    rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, quadraticCoverEval_eval₂,
-      firstLetterMul_tmul]
+  rw [← range_eval₂_base_ι, ← LinearMap.range_comp, G.quadraticCoverEval_comp_eval₂,
+    G.range_subtype_comp_firstLetterMul]
 
 private def lengthEquiv (n : ℕ) (M : Submodule k A)
     (hi : Set.InjOn G.quadraticCoverEval (lengthPiece R n : Set G.quadraticCover))
@@ -146,5 +141,30 @@ def quadraticCoverTwoEquiv : lengthPiece R 2 ≃ₗ[k] (G.piece 1 * G.piece 1 : 
     (G.quadraticCoverTwoEquiv x).val = G.quadraticCoverEval x.val :=
   G.lengthEquiv_apply 2 _ G.quadraticCoverEval_injOn_two
     G.map_quadraticCoverEval_lengthPiece_two x
+
+/-- The inverse in length zero sends a degree-zero element to the base of the cover. -/
+@[simp] theorem coe_quadraticCoverZeroEquiv_symm_apply (s : G.piece 0) :
+    (G.quadraticCoverZeroEquiv.symm s).val = G.quadraticCoverBase s := by
+  apply G.quadraticCoverEval_injOn_zero (Subtype.prop _) (base_mem_lengthPiece_zero R s)
+  rw [← G.coe_quadraticCoverZeroEquiv_apply, LinearEquiv.apply_symm_apply,
+    quadraticCoverEval_base]
+
+/-- The inverse in length one sends a degree-one element to the corresponding generator. -/
+@[simp] theorem coe_quadraticCoverOneEquiv_symm_apply (v : G.piece 1) :
+    (G.quadraticCoverOneEquiv.symm v).val = G.quadraticCoverGenerator v := by
+  apply G.quadraticCoverEval_injOn_one (Subtype.prop _) (ι_mem_lengthPiece_one R v)
+  rw [← G.coe_quadraticCoverOneEquiv_apply, LinearEquiv.apply_symm_apply,
+    quadraticCoverEval_generator]
+
+-- Index the simp rule on the inverse, since simp can normalize the degree inside the coercion.
+/-- The inverse in length two sends a balanced product to the same word in the cover. -/
+@[simp] theorem coe_quadraticCoverTwoEquiv_symm_apply_firstLetterMul
+    (z : G.firstLetterStrand 1) :
+    (G.quadraticCoverTwoEquiv.symm
+      ⟨no_index (G.firstLetterMul 1 z).val, G.firstLetterMul_mem_mul z⟩).val =
+      eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z := by
+  apply G.quadraticCoverEval_injOn_two (Subtype.prop _) (eval₂_base_ι_mem_lengthPiece_two R z)
+  rw [← G.coe_quadraticCoverTwoEquiv_apply, LinearEquiv.apply_symm_apply,
+    quadraticCoverEval_eval₂]
 
 end TauCeti.InternalGrading
