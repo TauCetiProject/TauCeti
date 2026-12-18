@@ -201,7 +201,7 @@ theorem operatorAbs_sq (A : E →ₗ[𝕜] F) :
 theorem cfc_adjoint_comp_self_eq_cfc_operatorAbs (A : E →ₗ[𝕜] F) (f : ℝ → ℝ) :
     (isSymmetric_adjoint_comp_self A).cfc f =
       A.isSymmetric_operatorAbs.cfc (fun s ↦ f (s ^ 2)) :=
-  A.isSymmetric_operatorAbs.cfc_eq_cfc_sq _ A.operatorAbs_sq f
+  (A.isSymmetric_operatorAbs.cfc_comp_sq _ A.operatorAbs_sq f).symm
 
 /-- The modulus is the unique positive endomorphism whose square is the source Gram operator
 `A† A`. -/
