@@ -103,7 +103,8 @@ variable {L : IntegralLattice V} {n : ℕ} [NeZero n]
 
 instance : FunLike (NullCycle L n) (ZMod n) L where
   coe := NullCycle.toFun
-  coe_injective' C D h := by
+  coe_injective := by
+    intro C D h
     cases C
     cases D
     cases h
