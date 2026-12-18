@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Comass
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 
 /-!
@@ -23,7 +24,9 @@ on `V`: the curvature of a connection is a `𝔤`-valued two-form.
 * The **Hodge star** `Orientation.vectorFormHodgeStar` acts on `V`-valued forms by precomposition
   with the inverse of the Hodge star of `⋀ˡ E`. On real-valued forms it is the Hodge star of forms
   `Orientation.formHodgeStar`
-  (`Orientation.vectorFormHodgeStar_continuousAlternatingMapLinearEquiv`), and it commutes with
+  (`Orientation.vectorFormHodgeStar_continuousAlternatingMapLinearEquiv`); on complex-valued forms
+  it is the complex-linear Hodge star `Orientation.complexFormHodgeStar`
+  (`Orientation.vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex`). It commutes with
   every linear map `V → W` (`Orientation.vectorFormHodgeStar_comp`), so it is the Hodge star
   applied to each coefficient.
 * The **pairing** `LinearMap.BilinForm.vectorFormInner B k` is `⟨F, G⟩ = ∑ᵢ B (F cᵢ) (G cᵢ)` for
@@ -330,6 +333,31 @@ theorem vectorFormHodgeStar_continuousAlternatingMapLinearEquiv (hkl : k + l = f
   rw [formHodgeStar_alternatingFormEquiv, continuousAlternatingMapLinearEquiv_alternatingFormEquiv,
     continuousAlternatingMapLinearEquiv_alternatingFormEquiv]
   exact o.vectorFormHodgeStar_innerₗ hkl a
+
+/-- On complex-valued forms, read as real-linear maps on `⋀ᵏ E`, the Hodge star of vector-valued
+forms is the complex-linear Hodge star of complex-valued forms. -/
+@[simp]
+theorem vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex
+    (hkl : k + l = finrank ℝ E) (α : E [⋀^Fin k]→L[ℝ] ℂ) :
+    o.vectorFormHodgeStar hkl (continuousAlternatingMapLinearEquiv ℝ E k ℂ α) =
+      continuousAlternatingMapLinearEquiv ℝ E l ℂ (o.complexFormHodgeStar hkl α) := by
+  -- Both sides have the same real and imaginary parts, the Hodge stars of those of `α`.
+  have hcomp {j : ℕ} (T : ℂ →L[ℝ] ℝ) (β : E [⋀^Fin j]→L[ℝ] ℂ) :
+      (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ continuousAlternatingMapLinearEquiv ℝ E j ℂ β =
+        continuousAlternatingMapLinearEquiv ℝ E j ℝ (T.compContinuousAlternatingMap β) := by
+    ext v
+    simp
+  refine LinearMap.ext fun x ↦ Complex.ext ?_ ?_
+  · have h := congr($(o.vectorFormHodgeStar_comp hkl (Complex.reCLM : ℂ →ₗ[ℝ] ℝ)
+      (continuousAlternatingMapLinearEquiv ℝ E k ℂ α)) x)
+    rw [hcomp, vectorFormHodgeStar_continuousAlternatingMapLinearEquiv,
+      ← Orientation.reCLM_compContinuousAlternatingMap_complexFormHodgeStar, ← hcomp] at h
+    simpa using h.symm
+  · have h := congr($(o.vectorFormHodgeStar_comp hkl (Complex.imCLM : ℂ →ₗ[ℝ] ℝ)
+      (continuousAlternatingMapLinearEquiv ℝ E k ℂ α)) x)
+    rw [hcomp, vectorFormHodgeStar_continuousAlternatingMapLinearEquiv,
+      ← Orientation.imCLM_compContinuousAlternatingMap_complexFormHodgeStar, ← hcomp] at h
+    simpa using h.symm
 
 /-- Reversing the orientation negates the Hodge star of vector-valued forms. -/
 @[simp]
