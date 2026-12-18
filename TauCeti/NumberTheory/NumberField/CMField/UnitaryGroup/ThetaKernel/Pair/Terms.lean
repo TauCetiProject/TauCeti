@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.Data.Matrix.Countable
 public import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RationalInvariance
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Rational
 
 /-!
 # Terms of the theta kernel of a pair at rational matrices
@@ -26,7 +28,9 @@ the theta value of the matrix slice (`TauCeti.IsotropicSplitting.homSlice`) at `
 `Hom(V₀, T)`, the theta kernel `θ(ω_{a,b}(g, h) f)` is the sum of its terms. A datum has
 **integrable terms** at `g` against a weight `y` on `G(s′)` when
 `∫ ∑_ξ |θ_ξ(f; g, h) y(h)| dν(h) < ∞`; then the integral of the kernel against `y` is the sum of
-the integrals of the terms.
+the integrals of the terms. Rational points `γ ∈ U(J_T)(E)` of the target group permute the
+terms: `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)`, by the Levi law of the matrix slices at `m(1, 1)`
+(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi`).
 
 ## Main definitions
 
@@ -38,10 +42,13 @@ the integrals of the terms.
 * `TauCeti.IsotropicSplitting.hasSum_thetaTerm`: `θ(ω_{a,b}(g, h) f) = ∑_ξ θ_ξ(f; g, h)`.
 * `TauCeti.IsotropicSplitting.HasIntegrableTerms.integral_mul_eq_tsum`:
   `∫ θ(ω_{a,b}(g, h) f) y(h) dν(h) = ∑_ξ ∫ θ_ξ(f; g, h) y(h) dν(h)` for data with integrable terms.
+* `TauCeti.IsotropicSplitting.thetaTerm_mul_rationalEmbedding_mul`:
+  `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)` for `γ ∈ U(J_T)(E)`.
 
 ## Attribution
 
-Ported from `New.Space.Splitting.thetaTerm` and `New.Space.Splitting.HasIntegrableTerms` in
+Ported from `New.Space.Splitting.thetaTerm`, `New.Space.Splitting.HasIntegrableTerms` and
+`New.Space.Splitting.thetaTerm_ratEmbed_mul` in
 `src/Lib/Weil/DualPair/ThetaIntegrals.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
 from https://github.com/lsernau/grh-lean). There `θ` and `θ₀` are the theta functionals and the
@@ -164,6 +171,58 @@ theorem HasIntegrableTerms.integral_mul_eq_tsum [MeasurableSpace (adelicUnitaryG
   exact hf.ne
 
 end Expansion
+
+section Invariance
+
+open GlobalNumberFields
+
+variable {θ θ₀} [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+include hθ hθ₀ in
+/-- **The terms are invariant under rational points of the target group**:
+`θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)` for `γ ∈ U(J_T)(E)`, where `γh` is the product with the adelic
+point `x_T⁻¹ γ x_T` of `γ`. Here `θ` is invariant under the rational vectors of `Hom(V, T)`, `θ₀`
+is a theta functional of `Hom(V₀, T)` for a finite right-invariant measure on its core quotient,
+and the slices are taken against a right-invariant measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. -/
+theorem thetaTerm_mul_rationalEmbedding_mul (γ : unitaryGroupOf T.gram)
+    (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s) (ξ : Matrix n' p E)
+    (h : adelicUnitaryGroup E s') :
+    D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g (((γ : GL n' E) : Matrix n' n' E) * ξ)
+        (T.rationalEmbedding γ * h) =
+      D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h := by
+  have hγ : T.rationalEmbedding γ ∈ T.rationalPoints := by
+    rw [FramedHermitianSpace.rationalPoints_def]
+    exact MonoidHom.mem_range.2 ⟨γ, rfl⟩
+  -- `(1, γ)` is the Levi element `m(1, 1)` paired with `γ`, so it moves the slice at `x_T⁻¹ γ ξ`
+  -- to `ω(1, γ)` of the slice at `γ⁻¹ x_T⁻¹ γ ξ = x_T⁻¹ ξ`, with the character `a υ^{-|p|}`.
+  have h_levi := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀
+    (a / HeckeCharacter.normOneAutomorphicRestriction W.υ ^ Fintype.card p) b 1 1
+    (T.rationalEmbedding γ)
+  -- At `m = 1` the scalar of the Levi law is `1`.
+  have h_one : IdeleGroup.ofInfiniteIdele (𝓞 E) E
+      (GeneralLinearGroup.det (1 : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]).1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E
+          (GeneralLinearGroup.det (1 : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]).2) = 1 := by
+    rw [Prod.fst_one, Prod.snd_one, map_one, map_one, map_one, map_one, mul_one]
+  rw [← QuotientGroup.mk_mul, h_one, QuotientGroup.mk_one] at h_levi
+  simp only [map_one, Units.val_one, inv_one, NNReal.coe_one, Real.sqrt_one, Complex.ofReal_one,
+    one_pow, mul_one, one_smul, div_mul_cancel, Prod.mk_one_one, Prod.fst_one, Prod.snd_one,
+    Matrix.mul_one] at h_levi
+  rw [thetaTerm_def, thetaTerm_def, ← one_mul g, ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp,
+    one_mul, h_levi, pairWeilRep_of_mem_rationalPoints W _ b h₄ h₇ (one_mem V₀.rationalPoints) hγ,
+    hθ₀.isLatticeInvariant.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇
+      (onHom_mem_rationalPoints_hom V₀ T (one_mem V₀.rationalPoints) hγ)]
+  -- `(x_T⁻¹ γ x_T)⁻¹ (x_T⁻¹ γ ξ) = x_T⁻¹ ξ`.
+  rw [FramedHermitianSpace.coe_rationalEmbedding, Matrix.map_mul, Matrix.map_mul,
+    ← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply]
+  simp only [← Matrix.mul_assoc, ← Units.val_mul, _root_.mul_inv_rev, inv_inv, mul_assoc,
+    mul_inv_cancel_left, inv_mul_cancel, mul_one]
+
+end Invariance
 
 end IsotropicSplitting
 
