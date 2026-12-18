@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -26,6 +27,11 @@ differential of the inclusion of a Lie subgroup.
   `K ν = Φ w` (`LinearMap.exists_symm_posDef_apply_comp_eq`). So the norm square defined by `L`
   on `W*` agrees with that of `K` on the covectors `ν` with `K ν ∈ Φ(W)`:
   `(ν ∘ Φ) (L (ν ∘ Φ)) = ν (K ν)`.
+* When `K` inverts a form `B` on `V`, `K (B a) = a`, the map `Φ ∘ L` identifies `W*` with the
+  image `t` of `Φ`, inverting `q ↦ B q ∘ Φ`, and carries `l ↦ l (L l)` to `q ↦ B q q`. So a
+  closest point to the origin of a convex hull in `W*` for `L` is the restriction of a closest
+  point to the origin of the corresponding convex hull in `t` for `B`
+  (`LinearMap.mem_convexHull_and_isMinOn_setOf_comp_mem`).
 
 These are used to pass from the norm square of the moment map of a compact Lie group to that of
 its maximal torus.
@@ -113,5 +119,58 @@ theorem exists_symm_posDef_apply_comp_eq [FiniteDimensional 𝕜 V] [FiniteDimen
     exact (hP w u).symm
 
 end Field
+
+end LinearMap
+
+namespace LinearMap
+
+section Convex
+
+variable {𝕜 V W : Type*} [Field 𝕜] [PartialOrder 𝕜] [AddCommGroup V] [Module 𝕜 V]
+  [AddCommGroup W] [Module 𝕜 W] {B : LinearMap.BilinForm 𝕜 V} {K : Dual 𝕜 V →ₗ[𝕜] V}
+  {Φ : W →ₗ[𝕜] V} {t : Submodule 𝕜 V} {L : Dual 𝕜 W →ₗ[𝕜] W}
+
+/-- **Closest points along a restriction.** Let `K : V* → V` invert a form `B` on `V`,
+`K (B a) = a`, let `Φ : W → V` be a linear map with image `t`, and let `L : W* → W` be positive
+definite with `L (ν ∘ Φ) = w` whenever `K ν = Φ w`, as `LinearMap.exists_symm_posDef_apply_comp_eq`
+provides. If the restriction `B p ∘ Φ` of the covector of a point `p ∈ t` lies in the convex hull of
+a set `S ⊆ W*` and minimizes `l ↦ l (L l)` there, then `p` lies in the convex hull of the points
+`q ∈ t` with `B q ∘ Φ ∈ S` and minimizes `q ↦ B q q` there. -/
+theorem mem_convexHull_and_isMinOn_setOf_comp_mem (hKB : ∀ a, K (B a) = a)
+    (hΦ : LinearMap.range Φ = t) (hLpos : ∀ l : Dual 𝕜 W, l ≠ 0 → 0 < l (L l))
+    (hL : ∀ (ν : Dual 𝕜 V) (w : W), K ν = Φ w → L (ν ∘ₗ Φ) = w) {S : Set (Dual 𝕜 W)} {p : t}
+    (hp : B p ∘ₗ Φ ∈ convexHull 𝕜 S)
+    (hmin : IsMinOn (fun l ↦ l (L l)) (convexHull 𝕜 S) (B p ∘ₗ Φ)) :
+    p ∈ convexHull 𝕜 {q : t | B q ∘ₗ Φ ∈ S} ∧
+      IsMinOn (fun q : t ↦ B q q) (convexHull 𝕜 {q : t | B q ∘ₗ Φ ∈ S}) p := by
+  -- `Λ = Φ ∘ L : W* → t` and `A : q ↦ B q ∘ Φ` are inverse to each other.
+  let Λ : Dual 𝕜 W →ₗ[𝕜] t :=
+    (Φ ∘ₗ L).codRestrict t fun l ↦ hΦ ▸ LinearMap.mem_range_self Φ (L l)
+  let A : t →ₗ[𝕜] Dual 𝕜 W := Φ.dualMap ∘ₗ B ∘ₗ t.subtype
+  have hA (q : t) : A q = B q ∘ₗ Φ := rfl
+  have hAΛ (l : Dual 𝕜 W) : A (Λ l) = l := by
+    refine (injective_iff_map_eq_zero L).2 (fun l hl ↦ ?_) (hL _ _ (hKB _))
+    by_contra hne
+    simpa [hl] using hLpos l hne
+  have hΛA (q : t) : Λ (A q) = q := by
+    obtain ⟨w, hw⟩ : (q : V) ∈ LinearMap.range Φ := hΦ ▸ q.property
+    refine Subtype.ext ?_
+    simp only [Λ, LinearMap.codRestrict_apply, LinearMap.comp_apply, hA, hL _ w (by rw [hKB, hw])]
+    exact hw
+  -- The closest-point problem in `t` is that in `W*`, transported by `Λ`.
+  have hconv : convexHull 𝕜 {q : t | B q ∘ₗ Φ ∈ S} = Λ '' convexHull 𝕜 S := by
+    rw [LinearMap.image_convexHull]
+    congr 1
+    ext q
+    refine ⟨fun hq ↦ ⟨A q, hq, hΛA q⟩, ?_⟩
+    rintro ⟨l, hl, rfl⟩
+    rwa [Set.mem_ofPred_eq, ← hA, hAΛ]
+  rw [hconv, ← hΛA p]
+  refine ⟨Set.mem_image_of_mem _ hp, ?_⟩
+  rintro _ ⟨l, hl, rfl⟩
+  have hsq (l : Dual 𝕜 W) : B (Λ l) (Λ l) = l (L l) := LinearMap.congr_fun (hAΛ l) (L l)
+  simpa only [Set.mem_ofPred_eq, hsq, hA] using hmin hl
+
+end Convex
 
 end LinearMap
