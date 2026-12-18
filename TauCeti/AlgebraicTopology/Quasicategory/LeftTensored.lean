@@ -120,6 +120,16 @@ lemma algebraFiberIsoOfIsPullback_hom_ι {p : X ⟶ nerve LM.{u}} {t : X' ⟶ X}
       (fiber p' (nerveEquiv.symm (Assoc.mk 1))).ι ≫ t :=
   fiber.isoOfIsPullbackOfEq_hom_ι sq _
 
+@[reassoc (attr := simp)]
+lemma algebraFiberIsoOfIsPullback_inv_ι {p : X ⟶ nerve LM.{u}} {t : X' ⟶ X}
+    {p' : X' ⟶ nerve Assoc.{u}} (sq : IsPullback t p' p (nerveMap Assoc.toLM.{u})) :
+    (algebraFiberIsoOfIsPullback sq).inv ≫ (fiber p' (nerveEquiv.symm (Assoc.mk 1))).ι =
+      sq.lift (fiber p LM.Color.a.vertex).ι (const (nerveEquiv.symm (Assoc.mk 1)))
+        ((fiber.ι_comp _ _).trans
+          ((congrArg const (nerveMap_app_nerveEquiv_symm Assoc.toLM.{u} (Assoc.mk 1))).symm.trans
+            (const_comp _ _).symm)) :=
+  fiber.isoOfIsPullbackOfEq_inv_ι sq _
+
 end LeftTensoredQuasicategory
 
 /-! ### A monoidal quasicategory is left-tensored over itself -/
@@ -148,6 +158,16 @@ lemma moduleFiberIsoOfIsPullback_hom_ι {p : X ⟶ nerve Assoc.{u}} {t : X' ⟶ 
     (moduleFiberIsoOfIsPullback sq).hom ≫ (fiber p (nerveEquiv.symm (Assoc.mk 1))).ι =
       (fiber p' LM.Color.m.vertex).ι ≫ t :=
   fiber.isoOfIsPullbackOfEq_hom_ι sq _
+
+@[reassoc (attr := simp)]
+lemma moduleFiberIsoOfIsPullback_inv_ι {p : X ⟶ nerve Assoc.{u}} {t : X' ⟶ X}
+    {p' : X' ⟶ nerve LM.{u}} (sq : IsPullback t p' p (nerveMap LM.toAssoc.{u})) :
+    (moduleFiberIsoOfIsPullback sq).inv ≫ (fiber p' LM.Color.m.vertex).ι =
+      sq.lift (fiber p (nerveEquiv.symm (Assoc.mk 1))).ι (const LM.Color.m.vertex)
+        ((fiber.ι_comp _ _).trans
+          ((congrArg const (nerveMap_app_nerveEquiv_symm LM.toAssoc.{u} ⟨1, fun _ ↦ .m⟩)).symm.trans
+            (const_comp _ _).symm)) :=
+  fiber.isoOfIsPullbackOfEq_inv_ι sq _
 
 /-- **The monoidal quasicategory acting on a monoidal quasicategory `p` left-tensored over itself
 is `p`**: restricting the base change of `p : C^⊗ ⟶ N(Assoc^⊗)` along `N(LM^⊗) ⟶ N(Assoc^⊗)` to the

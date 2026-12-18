@@ -335,6 +335,15 @@ lemma fiber.isoOfIsPullbackOfEq_hom_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X
     (fiber.isoOfIsPullbackOfEq sq h).hom ≫ (fiber q z).ι = (fiber q' y).ι ≫ t := by
   simp [fiber.isoOfIsPullbackOfEq]
 
+@[reassoc (attr := simp)]
+lemma fiber.isoOfIsPullbackOfEq_inv_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
+    (h : b.app _ y = z) :
+    (fiber.isoOfIsPullbackOfEq sq h).inv ≫ (fiber q' y).ι =
+      sq.lift (fiber q z).ι (const y) (by simp [h]) := by
+  subst h
+  simp [fiber.isoOfIsPullbackOfEq]
+
 /-- The fibre comparison for an identity square is the identity isomorphism. -/
 @[simp]
 lemma fiber.isoOfIsPullback_id (q : X ⟶ Y) (y : Y _⦋0⦌) :
