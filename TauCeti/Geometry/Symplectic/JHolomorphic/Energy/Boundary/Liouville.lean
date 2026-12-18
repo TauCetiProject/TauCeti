@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.Convergen
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.Decay
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.ReImTopology
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Complex.EvenReflection
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Analysis.SpecialFunctions.Pow.RatioLimit
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Liouville
 
 /-!
@@ -130,14 +130,7 @@ private theorem setIntegral_norm_fderivWithin_one_sq_inter_ball_eq_zero
         (Eventually.of_forall fun _ ↦ sq_nonneg _) (Eventually.of_forall inter_subset_left))
         (Real.rpow_nonneg (div_nonneg hr.le (hr.le.trans hb)) _))
   -- `E (r / b)^α = E r^α b^(-α)` tends to zero as `b → ∞`.
-  have hlim : Tendsto (fun b : ℝ ↦ E * (r / b) ^ α) atTop (𝓝 0) := by
-    have h := ((tendsto_rpow_neg_atTop hα).const_mul (r ^ α)).const_mul E
-    rw [mul_zero, mul_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with b hb
-    rw [Real.div_rpow hr.le hb.le, Real.rpow_neg hb.le, div_eq_mul_inv]
-  exact le_antisymm (ge_of_tendsto hlim (by
-      filter_upwards [eventually_ge_atTop r] with b hb using hbound b hb))
+  exact le_antisymm (Real.nonpos_of_forall_le_mul_div_rpow hr.le hα hbound)
     (setIntegral_nonneg (hHm.inter measurableSet_ball) fun _ _ ↦ sq_nonneg _)
 
 /-- **A finite-energy pseudoholomorphic half-plane with isotropic boundary has vanishing
@@ -208,8 +201,7 @@ theorem apply_eq_apply_of_integrableOn
     intro y hy
     refine (convex_halfSpace_im_gt 0).is_const_of_fderivWithin_eq_zero
       ((hu.differentiableOn two_ne_zero).mono hOH) (fun p hp ↦ ?_) hy (by simp [hx₀])
-    rw [fderivWithin_of_isOpen hOopen hp,
-      ← fderivWithin_of_mem_nhds (mem_of_superset (hOopen.mem_nhds hp) fun _ h ↦ (hOH h).1)]
+    rw [fderivWithin_of_isOpen hOopen hp, ← fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds hp)]
     exact fderivWithin_eq_zero_of_integrableOn hg hx₀ hc hu hCR htame hJ hLω huL henergy (hOH hp)
   -- Every point of `H` off `x₀` is a limit of points of `O`, at which `u` is continuous within `O`.
   have hext : ∀ y ∈ H \ {x₀}, u y = u (x₀ + I) := by
@@ -252,12 +244,7 @@ theorem exists_pos_lt_forall_setIntegral_norm_fderivWithin_one_sq_inter_ball_lt
   have hα : 0 < α := by positivity
   -- The power law with outer radius `ρ / 2` bounds the energy of the half-disc of radius `r` by
   -- `max E 0 (2 r / ρ)^α`, which tends to zero with `r`.
-  have hlim : Tendsto (fun r : ℝ ↦ max E 0 * (r / (ρ / 2)) ^ α) (𝓝[>] 0) (𝓝 0) := by
-    have h : ContinuousAt (fun r : ℝ ↦ max E 0 * (r / (ρ / 2)) ^ α) 0 :=
-      continuousAt_const.mul ((continuousAt_id.div_const _).rpow_const (Or.inr hα.le))
-    simpa [Real.zero_rpow hα.ne'] using h.tendsto.mono_left nhdsWithin_le_nhds
-  obtain ⟨r, hrδ, hr, hrb⟩ :=
-    ((hlim.eventually (gt_mem_nhds hδ)).and (Ioc_mem_nhdsGT (half_pos hρ))).exists
+  obtain ⟨r, ⟨hr, hrb⟩, hrδ⟩ := Real.exists_mem_Ioc_mul_div_rpow_lt (max E 0) (half_pos hρ) hα hδ
   refine ⟨r, hr, hrb.trans_lt (half_lt_self hρ), fun u x₀ hx₀ hu hCR huL huK hint hE ↦ ?_⟩
   set H : Set ℂ := {z | 0 ≤ z.im}
   have hsub : H ∩ (ball x₀ ρ \ {x₀}) ⊆ H ∩ ball x₀ ρ := inter_subset_inter_right _ sdiff_subset
@@ -335,9 +322,7 @@ private theorem exists_pos_forall_setIntegral_ball_inter_lt_of_pos_im
     linarith [neg_abs_le (y.im - z₀.im)]
   have hB : ball z₀ ρ ⊆ H ∩ U := fun y hy ↦
     ⟨(hpos y hy).le, hρ₀U (ball_subset_ball (min_le_left _ _) hy)⟩
-  have hHn : ∀ y ∈ ball z₀ ρ, H ∈ 𝓝 y := fun y hy ↦
-    mem_of_superset ((isOpen_lt continuous_const continuous_im).mem_nhds (hpos y hy))
-      fun _ h ↦ le_of_lt h
+  have hHn : ∀ y ∈ ball z₀ ρ, H ∈ 𝓝 y := fun y hy ↦ setOfPred_le_im_mem_nhds (hpos y hy)
   obtain ⟨r, hr, hrρ, hsmall⟩ :=
     exists_pos_lt_forall_setIntegral_norm_fderiv_one_sq_ball_lt hg hM hc htame hρ E hδ
   refine ⟨r, hr, fun u hu hCR huK hint hE ↦ ?_⟩
