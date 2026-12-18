@@ -163,22 +163,7 @@ theorem rawBracket_single_eq_sum_intCast (A : FormalVertexAxioms 𝕜 V) (m k : 
   exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
     simp only [hN i hi, Finsupp.single_zero, smul_zero]
 
-/-- On two modes, integer binomial coefficients act by the canonical integer action. -/
-theorem rawBracket_single_zsmul (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
-    rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
-      ∑ᶠ i : ℕ, Ring.choose (R := ℤ) m i •
-        Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
-  rw [rawBracket_single_intCast]
-  exact finsum_congr fun i ↦ Int.cast_smul_eq_zsmul 𝕜 _ _
-
 variable [BinomialRing 𝕜]
-
-/-- Integer coefficients agree with generalized binomial coefficients in a binomial ring. -/
-theorem rawBracket_single (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
-    rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
-      ∑ᶠ i : ℕ, Ring.choose (m : 𝕜) i •
-        Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
-  simpa only [TauCeti.Ring.choose_intCast] using rawBracket_single_intCast A m k a b
 
 /-- Any actual state cutoff converts the bracket to the existing binomial finite sum. -/
 theorem rawBracket_single_eq_sum (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V)
