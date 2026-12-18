@@ -23,6 +23,9 @@ This file provides exact finite validators and the transport lemmas used to turn
 rational bounds into an exhaustive integer search.  The final orbit statement is deliberately
 conditional on independently verified actual lifts, stability, equivariance, and injectivity;
 it does not construct any of those application-specific inputs.
+
+The results support exhaustive integer enumeration under complete rational bounds, unboundedness
+certificates from recession rays, and orbit classification from verified lifts.
 -/
 
 public section
@@ -198,7 +201,9 @@ theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : �
   exact (mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb _ _).mpr hpq
 
 omit [Fintype ρ] in
-/-- Actual-relative affine estimates give rational outer inequalities for integer keys. -/
+/-- If `z r F` has nonnegative real part and lies within the stated affine error bound of the
+affine expression in `key F`, then every row `r` satisfies
+`∑ j, (-(q r j + e r j)) * (key F j : ℚ) ≤ v r + delta r`. -/
 theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (z : ρ → X → ℂ) (q e : Matrix ρ ι ℚ)
     (v delta : ρ → ℚ)
