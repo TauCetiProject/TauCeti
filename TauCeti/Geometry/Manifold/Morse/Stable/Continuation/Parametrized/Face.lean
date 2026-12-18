@@ -85,11 +85,12 @@ proved here.
 
 With the unbroken trajectories, the unbroken continuation configurations and the unbroken
 parametrized configurations as interiors, these facts supply the face hypotheses `hj₀j`, `hj₁j`,
-`hκHj`, `hκH'j`, the disjointness hypotheses `hV₀j₁`, `hV₀κH`, `hV₀κH'`, `hV₁j₀`, `hV₁κH`,
-`hV₁κH'`, `hUj₀`, `hUj₁`, `hUκH`, `hUκH'`, `hU'j₀`, `hU'j₁`, `hU'κH`, `hU'κH'`, and the density
-hypothesis `hU` up to that gluing theorem, of
-`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for the parametrized
-spaces. The charts and collars of the boundaries and the local generators are not treated here.
+`hκHj`, `hκH'j`, the disjointness hypotheses `hV₀κH`, `hV₀κH'`, `hV₁κH`, `hV₁κH'`, `hUj₀`, `hUj₁`,
+`hUκH`, `hUκH'`, `hU'j₀`, `hU'j₁`, `hU'κH`, `hU'κH'`, and the density hypothesis `hU` up to that
+gluing theorem, of `TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units` for
+the parametrized spaces; the disjointness hypotheses `hV₀j₁` and `hV₁j₀` are
+`TauCeti.IsAdaptedPseudoGradient.disjoint_range_morseParametrizedSpaceIncl_zero_one`. The charts
+and collars of the boundaries and the local generators are not treated here.
 
 ## Main definitions
 
@@ -148,21 +149,6 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {Φ : C(I × M, M')}
   (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
 
-/-! ### Slices -/
-
-/-- The continuation configuration along `Φ λ` underlying a configuration of the parametrized space
-with parameter `λ`. -/
-private def slice {p : M} {r : M'} (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :
-    hX₀.morseContinuationSpace (Φ.curry w.val.1) hX₁ hf₁ c₀ c₁ p r :=
-  ⟨w.val.2, mem_morseContinuationSpace.2
-    ((Φ.curry_apply _ _).trans (mem_morseParametrizedSpace.1 w.property))⟩
-
-/-- Placed back at its parameter, the slice of a configuration is the configuration. -/
-private theorem morseParametrizedSpaceIncl_slice {p : M} {r : M'}
-    (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :
-    hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 p r (slice w) = w :=
-  Subtype.ext (coe_morseParametrizedSpaceIncl_apply _ _ _ _)
-
 /-- **A configuration broken at the source is a composite at its first break.** A configuration of
 `H(x, r)` whose half-trajectory of `X₀` is broken is the composite at the source, at some critical
 point `z` of `f₀`, of an unbroken trajectory of `X₀` from `x` to `z` and a configuration from `z`
@@ -175,11 +161,13 @@ theorem exists_morseParametrizedSpaceSourceComp_eq {x : criticalPoints 𝓘(ℝ,
       a ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z ∧ d.val.1 = w.val.1 ∧
         hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x z r (a, d) = w := by
   -- Break the slice of `w` in the continuation space along `Φ λ`, and place it back at `λ`.
-  obtain ⟨z, a, d, ha, had⟩ := exists_morseContinuationSpaceSourceComp_eq hc₀ (uv := slice w) hw
+  obtain ⟨uv, huv⟩ := (range_morseParametrizedSpaceIncl _ _ _).ge (rfl : w.val.1 = w.val.1)
+  obtain ⟨z, a, d, ha, had⟩ :=
+    exists_morseContinuationSpaceSourceComp_eq hc₀ (uv := uv)
+      (by rwa [← huv, coe_morseParametrizedSpaceIncl_apply] at hw)
   refine ⟨z, a, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 z r d, ha,
     congrArg Prod.fst (coe_morseParametrizedSpaceIncl_apply _ _ _ _), ?_⟩
-  rw [← morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp, had,
-    morseParametrizedSpaceIncl_slice]
+  rw [← morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp, had, huv]
 
 /-- **A configuration broken at the target is a composite at its last break.** A configuration of
 `H(p, r)` whose half-trajectory of `X₁` is broken is the composite at the target, at some critical
@@ -193,11 +181,13 @@ theorem exists_morseParametrizedSpaceTargetComp_eq {p : M} {r : criticalPoints �
       b ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ y r ∧ e.val.1 = w.val.1 ∧
         hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p y r (e, b) = w := by
   -- Break the slice of `w` in the continuation space along `Φ λ`, and place it back at `λ`.
-  obtain ⟨y, e, b, hb, heb⟩ := exists_morseContinuationSpaceTargetComp_eq hc₁ (uv := slice w) hw
+  obtain ⟨uv, huv⟩ := (range_morseParametrizedSpaceIncl _ _ _).ge (rfl : w.val.1 = w.val.1)
+  obtain ⟨y, e, b, hb, heb⟩ :=
+    exists_morseContinuationSpaceTargetComp_eq hc₁ (uv := uv)
+      (by rwa [← huv, coe_morseParametrizedSpaceIncl_apply] at hw)
   refine ⟨y, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 p y e, b, hb,
     congrArg Prod.fst (coe_morseParametrizedSpaceIncl_apply _ _ _ _), ?_⟩
-  rw [← morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp, heb,
-    morseParametrizedSpaceIncl_slice]
+  rw [← morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp, heb, huv]
 
 /-! ### The composition maps are embeddings -/
 
@@ -326,13 +316,9 @@ theorem disjoint_range_morseParametrizedSpaceTargetComp_image_incl (t : I)
   refine disjoint_left.2 ?_
   rintro _ ⟨⟨e, b⟩, rfl⟩ ⟨uv, huv, h⟩
   have h₂ := congrArg (fun w ↦ w.val.2.2) h
-  simp only [coe_morseParametrizedSpaceTargetComp_apply, coe_morseParametrizedSpaceIncl_apply] at h₂
-  refine huv (mem_morseContinuationSpaceBoundary.2 (Or.inr ?_))
-  rw [h₂]
-  -- The levels `-c₁` are dense between `-f₁ r` and `-f₁ w`.
-  exact (hX₁.neg hf₁).morseLatourCellComp_mem_morseLatourCellBoundary
-    (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm r)
-    (y := Set.equivOfEq criticalPoints_neg.symm w) (Ioo_neg_neg_subset_closure_range_neg hdense) _
+  simp only [coe_morseParametrizedSpaceIncl_apply] at h₂
+  exact huv (mem_morseContinuationSpaceBoundary.2 (Or.inr (h₂ ▸
+    snd_snd_morseParametrizedSpaceTargetComp_mem_morseLatourCellBoundary hc₁ hdense _)))
 
 include hdense₀ in
 /-- **A face at the source misses the interior of every other face at the source.** For critical
@@ -368,16 +354,10 @@ theorem disjoint_range_morseParametrizedSpaceTargetComp_image_sourceComp
         (univ ×ˢ (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ z r)ᶜ)) := by
   refine disjoint_left.2 ?_
   rintro _ ⟨⟨e, b⟩, rfl⟩ ⟨⟨a, d⟩, ⟨-, hd⟩, h⟩
-  have hv : d.val.2.2 ∈ (hX₁.neg hf₁).morseLatourCellBoundary (-c₁) r := by
-    have h₂ := congrArg (fun w ↦ w.val.2.2) h
-    simp only [coe_morseParametrizedSpaceSourceComp_apply,
-      coe_morseParametrizedSpaceTargetComp_apply] at h₂
-    rw [h₂]
-    -- The levels `-c₁` are dense between `-f₁ r` and `-f₁ w`.
-    exact (hX₁.neg hf₁).morseLatourCellComp_mem_morseLatourCellBoundary
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm r)
-      (y := Set.equivOfEq criticalPoints_neg.symm w)
-      (Ioo_neg_neg_subset_closure_range_neg hdense) _
+  have h₂ := congrArg (fun w ↦ w.val.2.2) h
+  simp only [coe_morseParametrizedSpaceSourceComp_apply] at h₂
+  have hv : d.val.2.2 ∈ (hX₁.neg hf₁).morseLatourCellBoundary (-c₁) r :=
+    h₂ ▸ snd_snd_morseParametrizedSpaceTargetComp_mem_morseLatourCellBoundary hc₁ hdense _
   exact hd (mem_morseParametrizedSpaceBoundary.2 (Or.inr (Or.inr (Or.inr hv))))
 
 /-- **The faces at the source miss the interiors of the faces at the target.** For levels dense
@@ -492,14 +472,6 @@ theorem image_morseParametrizedSpaceIncl_compl {t s : I} (ht : t = 0 ∨ t = 1)
       (morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp hX₀ Φ hX₁ hf₁ hc₁ t x w r e
         b).symm⟩
 
-/-- A configuration lies at the end `0` or `1` of the homotopy exactly when it lies in the image of
-the end inclusion there. -/
-private theorem mem_range_morseParametrizedSpaceIncl_of_eq {t : I} {p : M} {r : M'}
-    {q : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r} (hq : q.val.1 = t) :
-    q ∈ range (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p r) := by
-  rw [range_morseParametrizedSpaceIncl]
-  exact hq
-
 include hdense₀ hdense₁ in
 /-- **The interior of a face at the source.** The composites at the source at `z` of an unbroken
 trajectory and an unbroken configuration, the configurations broken exactly once, at the source at
@@ -556,8 +528,8 @@ theorem image_morseParametrizedSpaceSourceComp_compl_prod_compl (x z : criticalP
   have hpar := congrArg Prod.fst
     (coe_morseParametrizedSpaceSourceComp_apply hX₀ Φ hX₁ hf₁ hc₀ x z₀ r (a, d))
   rcases mem_morseParametrizedSpaceBoundary.1 hd with hd | hd | hd | hd
-  · exact h0 (mem_range_morseParametrizedSpaceIncl_of_eq (hpar.trans hd))
-  · exact h1 (mem_range_morseParametrizedSpaceIncl_of_eq (hpar.trans hd))
+  · exact h0 ((range_morseParametrizedSpaceIncl _ _ _).ge (hpar.trans hd))
+  · exact h1 ((range_morseParametrizedSpaceIncl _ _ _).ge (hpar.trans hd))
   · -- A break at the source of the configuration at `z''` is a break at the source at `z''`.
     obtain ⟨z'', b, e, -, -, rfl⟩ := exists_morseParametrizedSpaceSourceComp_eq hc₀ hd
     exact hsrc z''
@@ -617,8 +589,8 @@ theorem image_morseParametrizedSpaceTargetComp_compl_prod_compl (x : criticalPoi
     have hpar := congrArg Prod.fst
       (coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁ x w₀ r (e, b))
     rcases mem_morseParametrizedSpaceBoundary.1 he with he | he | he | he
-    · exact h0 (mem_range_morseParametrizedSpaceIncl_of_eq (hpar.trans he))
-    · exact h1 (mem_range_morseParametrizedSpaceIncl_of_eq (hpar.trans he))
+    · exact h0 ((range_morseParametrizedSpaceIncl _ _ _).ge (hpar.trans he))
+    · exact h1 ((range_morseParametrizedSpaceIncl _ _ _).ge (hpar.trans he))
     · -- A break at the source of the configuration is a break at the source.
       obtain ⟨z, a, e', -, -, rfl⟩ := exists_morseParametrizedSpaceSourceComp_eq hc₀ he
       exact hsrc z ⟨(a, hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ z w₀ r (e', b)),
@@ -741,7 +713,7 @@ theorem dense_morseParametrizedSpaceFaceInterior
       q ∈ hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t x r ''
         (hX₀.morseContinuationSpaceBoundary (Φ.curry t) hX₁ hf₁ c₀ c₁ x r)ᶜ := by
     intro t ht
-    obtain ⟨uv, rfl⟩ := mem_range_morseParametrizedSpaceIncl_of_eq ht
+    obtain ⟨uv, rfl⟩ := (range_morseParametrizedSpaceIncl t _ _).ge ht
     refine ⟨uv, fun huv ↦ ?_, rfl⟩
     have hval := congrArg Prod.snd (coe_morseParametrizedSpaceIncl_apply _ _ _ uv)
     rcases mem_morseContinuationSpaceBoundary.1 huv with h | h
@@ -794,10 +766,9 @@ theorem isClosed_morseParametrizedSpaceBoundary [Countable ι] (x : criticalPoin
     IsClosed (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r) := by
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
-  have hend (t : I) : IsClosed (range (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t x r)) :=
-    (isClosedEmbedding_morseParametrizedSpaceIncl t (x : M) (r : M')).isClosed_range
   rw [morseParametrizedSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r hdense₀ hdense₁]
-  exact (((hend 0).union (hend 1)).union
+  exact (((isClosed_range_morseParametrizedSpaceIncl 0 _ _).union
+      (isClosed_range_morseParametrizedSpaceIncl 1 _ _)).union
     (isClosed_iUnion_of_finite fun z ↦ isClosed_range_morseParametrizedSpaceSourceComp
       (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z r)).union
     (isClosed_iUnion_of_finite fun w ↦ isClosed_range_morseParametrizedSpaceTargetComp
@@ -822,9 +793,7 @@ theorem isOpenEmbedding_morseParametrizedSpaceIncl_compl [Countable ι] {t s : I
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   -- The range is the part of the boundary outside the closed faces other than the end `t`.
-  have hend (t : I) : IsClosed (range (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t x r)) :=
-    (isClosedEmbedding_morseParametrizedSpaceIncl t (x : M) (r : M')).isClosed_range
-  have hclosed := ((hend s).union
+  have hclosed := ((isClosed_range_morseParametrizedSpaceIncl s _ _).union
     (isClosed_iUnion_of_finite fun z ↦ isClosed_range_morseParametrizedSpaceSourceComp
       (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z r)).union
     (isClosed_iUnion_of_finite fun w ↦ isClosed_range_morseParametrizedSpaceTargetComp
@@ -854,9 +823,8 @@ theorem isOpenEmbedding_morseParametrizedSpaceSourceComp_compl_prod_compl [Count
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   -- The range is the part of the boundary outside the closed faces other than the face at `z`.
-  have hend (t : I) : IsClosed (range (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t x r)) :=
-    (isClosedEmbedding_morseParametrizedSpaceIncl t (x : M) (r : M')).isClosed_range
-  have hclosed := ((((hend 0).union (hend 1)).union
+  have hclosed := ((((isClosed_range_morseParametrizedSpaceIncl 0 _ _).union
+      (isClosed_range_morseParametrizedSpaceIncl 1 _ _)).union
     (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
       isClosed_range_morseParametrizedSpaceSourceComp
         (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z' r)).union
@@ -886,9 +854,8 @@ theorem isOpenEmbedding_morseParametrizedSpaceTargetComp_compl_prod_compl [Count
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
   -- The range is the part of the boundary outside the closed faces other than the face at `w`.
-  have hend (t : I) : IsClosed (range (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t x r)) :=
-    (isClosedEmbedding_morseParametrizedSpaceIncl t (x : M) (r : M')).isClosed_range
-  have hclosed := ((((hend 0).union (hend 1)).union
+  have hclosed := ((((isClosed_range_morseParametrizedSpaceIncl 0 _ _).union
+      (isClosed_range_morseParametrizedSpaceIncl 1 _ _)).union
     (isClosed_iUnion_of_finite fun z ↦ isClosed_range_morseParametrizedSpaceSourceComp
       (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z r)).union
     (isClosed_iUnion_of_finite fun w' ↦ isClosed_iUnion_of_finite fun (_ : w' ≠ w) ↦
