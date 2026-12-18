@@ -63,6 +63,7 @@ theorem comap_polynomialChartι_zero_ker_infinitySection :
 
 /-- On the chart `D₊(X₁)`, the ideal sheaf of the point at infinity is the ideal `(X)` of the
 origin, the coordinate `X` vanishing at infinity. -/
+@[simp]
 theorem comap_polynomialChartι_one_ker_infinitySection :
     (infinitySection R).ker.comap (polynomialChartι R 1) =
       ofIdealSpec (R := .of R[X]) (Ideal.span {X}) := by
@@ -96,6 +97,7 @@ theorem ker_infinitySection_pow_le_pow_iff [Nontrivial R] {a b : ℕ} :
 /-- **The coordinate power of exponent `n` pulls the point at infinity back to `n` times itself**:
 `[x₀ : x₁] ↦ [x₀ ^ n : x₁ ^ n]` pulls the ideal sheaf `I∞` of the infinity section back to
 `I∞ ^ n`. -/
+@[simp]
 theorem comap_coordinatePower_ker_infinitySection (n : ℕ) :
     (infinitySection R).ker.comap (coordinatePower R n) = (infinitySection R).ker ^ n := by
   refine ext_of_comap_iSup_opensRange_eq_top (polynomialChartι R)

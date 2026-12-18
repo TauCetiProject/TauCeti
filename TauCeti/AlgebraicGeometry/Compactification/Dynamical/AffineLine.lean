@@ -147,9 +147,10 @@ noncomputable def powerDynamicalPositive :
         comap_coordinatePower_ker_infinitySection, support_pow _ _ hn.ne', le_refl]
   contracted := by simp
 
+@[simp]
 theorem powerDynamicalPositive_toCorrespondenceCompactification :
     (powerDynamicalPositive R n).toCorrespondenceCompactification = powerCorrespondence R n :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem powerDynamicalPositive_positive :
@@ -186,9 +187,10 @@ noncomputable def powerDynamicalNegative (hn : 0 < n) :
     simp only [powerCorrespondence_fst, powerCorrespondence_snd, comap_id,
       comap_coordinatePower_ker_infinitySection, support_pow _ _ hn.ne', le_refl]
 
+@[simp]
 theorem powerDynamicalNegative_toCorrespondenceCompactification (hn : 0 < n) :
     (powerDynamicalNegative R hn).toCorrespondenceCompactification = powerCorrespondence R n :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem powerDynamicalNegative_positive (hn : 0 < n) : (powerDynamicalNegative R hn).positive = ⊤ :=
