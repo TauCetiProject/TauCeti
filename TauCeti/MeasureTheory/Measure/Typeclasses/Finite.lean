@@ -19,7 +19,8 @@ bounded left-open, right-closed intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
-almost surely for a random measure.
+almost surely for a random measure. A nonzero measure on a σ-compact space charges a compact
+set, with positive finite mass when the measure is finite on compact sets.
 
 A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
 natural multiples and to smaller measures, a sum of two measures is finite on compact sets
@@ -59,6 +60,21 @@ open Set
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
+
+/-- A nonzero measure on a σ-compact space gives nonzero mass to some compact set. -/
+theorem Measure.exists_isCompact_measure_ne_zero {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [SigmaCompactSpace α] (μ : Measure α) (hμ : μ ≠ 0) :
+    ∃ K, IsCompact K ∧ μ K ≠ 0 := by
+  obtain ⟨n, hn⟩ := exists_pos_measure_of_cover (iUnion_compactCovering α) hμ
+  exact ⟨compactCovering α n, isCompact_compactCovering α n, hn.ne'⟩
+
+/-- A nonzero measure finite on compact sets on a σ-compact space has a compact set of
+positive finite measure. -/
+theorem Measure.exists_isCompact_measure_ne_zero_ne_top {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [SigmaCompactSpace α] (μ : Measure α) [IsFiniteMeasureOnCompacts μ]
+    (hμ : μ ≠ 0) : ∃ K, IsCompact K ∧ μ K ≠ 0 ∧ μ K ≠ ∞ := by
+  obtain ⟨K, hK, hKμ⟩ := μ.exists_isCompact_measure_ne_zero hμ
+  exact ⟨K, hK, hKμ, hK.measure_ne_top⟩
 
 section CompactIntervals
 

@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Constructions.Baire.Haar
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Product measures on groups: skew translations, factorization and strong measurability
@@ -23,11 +24,11 @@ arbitrary, translating the first coordinate by a constant or by a further variab
 everywhere strong measurability.
 
 A measure on `G × F` that is finite on compact sets and invariant under every translation in the
-first factor is the product of any chosen additive Haar measure on `G` and a unique transverse
+first factor is the product of any chosen Haar measure on `G` and a unique transverse
 measure finite on compact sets. The proof restricts the first coordinate to a compact cell of
 positive Haar measure, takes the second marginal, and normalizes by the Haar measure of the cell.
 The comparison over compact windows uses Mathlib's
-`MeasureTheory.Measure.measure_add_measure_eq` from `Mathlib.MeasureTheory.Group.Prod`.
+`MeasureTheory.Measure.measure_mul_measure_eq` from `Mathlib.MeasureTheory.Group.Prod`.
 
 On a locally compact Hausdorff group `G` that is not assumed second countable, `borel (G × G)` can
 be strictly larger than the product σ-algebra `borel G × borel G`, so `G` need not satisfy
@@ -59,9 +60,11 @@ product measures without `MeasurableMul₂ G`.
 * `TauCeti.measurePreserving_skew_mul_right`: for right invariant s-finite measures,
   `(x, y) ↦ (x * a, y * g x)` preserves the product measure for measurable `g`; its additive form
   is `TauCeti.measurePreserving_skew_add_right`.
-* `MeasureTheory.Measure.exists_eq_prod_of_map_add_fst_eq` and
-  `MeasureTheory.Measure.existsUnique_eq_prod_of_map_add_fst_eq`: existence and uniqueness of the
-  transverse factor of a measure invariant under translations in the first coordinate.
+* `MeasureTheory.Measure.exists_eq_prod_of_map_mul_fst_eq` and
+  `MeasureTheory.Measure.existsUnique_eq_prod_of_map_mul_fst_eq`: existence and uniqueness of the
+  transverse factor of a measure invariant under translations in the first coordinate; their
+  additive forms are `MeasureTheory.Measure.exists_eq_prod_of_map_add_fst_eq` and
+  `MeasureTheory.Measure.existsUnique_eq_prod_of_map_add_fst_eq`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_mul_prod`, and
@@ -184,37 +187,31 @@ namespace MeasureTheory.Measure
 
 variable {G F : Type*}
 
-private theorem isAddLeftInvariant_map_fst_restrict_prod
-    [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableSpace F]
+@[to_additive]
+private theorem isMulLeftInvariant_map_fst_restrict_prod
+    [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableSpace F]
     (μ : Measure (G × F))
-    (hμ : ∀ a : G, μ.map (fun p ↦ (a + p.1, p.2)) = μ)
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ)
     {T : Set F} (hT : MeasurableSet T) :
-    ((μ.restrict (univ ×ˢ T)).map Prod.fst).IsAddLeftInvariant := by
+    ((μ.restrict (univ ×ˢ T)).map Prod.fst).IsMulLeftInvariant := by
   refine ⟨fun a ↦ ?_⟩
   ext A hA
-  rw [map_apply (by fun_prop : Measurable (fun x : G ↦ a + x)) hA,
+  rw [map_apply (by fun_prop : Measurable (fun x : G ↦ a * x)) hA,
     map_fst_restrict_prod_apply μ univ T
-      (hA.preimage (by fun_prop : Measurable (fun x : G ↦ a + x))), inter_univ,
+      (hA.preimage (by fun_prop : Measurable (fun x : G ↦ a * x))), inter_univ,
     map_fst_restrict_prod_apply μ univ T hA, inter_univ]
   have heq := congrArg (fun m : Measure (G × F) ↦ m (A ×ˢ T)) (hμ a)
   rw [map_apply (by fun_prop) (hA.prod hT)] at heq
   exact heq
 
-private theorem exists_isCompact_measure_ne_zero_ne_top [TopologicalSpace G] [AddGroup G]
-    [MeasurableSpace G] [SigmaCompactSpace G] (η : Measure G) [η.IsAddHaarMeasure] :
-    ∃ C, IsCompact C ∧ η C ≠ 0 ∧ η C ≠ ∞ := by
-  have hη : η ≠ 0 := measure_univ_pos.mp (isOpen_univ.measure_pos η univ_nonempty)
-  obtain ⟨n, hn⟩ := exists_pos_measure_of_cover (iUnion_compactCovering G) hη
-  have hC := isCompact_compactCovering G n
-  exact ⟨compactCovering G n, hC, hn.ne', hC.measure_ne_top⟩
-
-variable [TopologicalSpace G] [AddGroup G] [MeasurableSpace G]
-  [MeasurableAdd₂ G] [MeasurableNeg G] [OpensMeasurableSpace G] [T2Space G] [SigmaCompactSpace G]
+variable [TopologicalSpace G] [Group G] [MeasurableSpace G]
+  [MeasurableMul₂ G] [MeasurableInv G] [OpensMeasurableSpace G] [T2Space G] [SigmaCompactSpace G]
   [TopologicalSpace F] [MeasurableSpace F]
 
-private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsAddHaarMeasure]
+@[to_additive measure_prod_eq_of_subset_compact_add]
+private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsHaarMeasure]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ a : G, μ.map (fun p ↦ (a + p.1, p.2)) = μ)
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ)
     {C : Set G} (hC : MeasurableSet C) (hC0 : η C ≠ 0) (hCfin : η C ≠ ∞)
     (A : Set G) (hA : MeasurableSet A) (T : Set F) (hT : MeasurableSet T)
     (K : Set F) (hK : IsCompact K) (hTK : T ⊆ K) :
@@ -222,8 +219,8 @@ private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsAddHaar
   let mT := (μ.restrict (univ ×ˢ T)).map Prod.fst
   have : IsFiniteMeasureOnCompacts mT :=
     isFiniteMeasureOnCompacts_map_fst_restrict_prod μ hK hTK
-  have : mT.IsAddLeftInvariant := isAddLeftInvariant_map_fst_restrict_prod μ hμ hT
-  have hmarg := measure_add_measure_eq mT η C A hC0 hCfin
+  have : mT.IsMulLeftInvariant := isMulLeftInvariant_map_fst_restrict_prod μ hμ hT
+  have hmarg := measure_mul_measure_eq mT η C A hC0 hCfin
   simp only [mT, map_fst_restrict_prod_apply μ univ T hC,
     map_fst_restrict_prod_apply μ univ T hA, inter_univ] at hmarg
   calc
@@ -235,12 +232,16 @@ private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsAddHaar
 variable [OpensMeasurableSpace F] [T2Space F] [SigmaCompactSpace F]
 
 /-- A measure invariant under all translations in the first factor is a product with any chosen
-additive Haar measure, with a transverse factor that is finite on compact sets. -/
-theorem exists_eq_prod_of_map_add_fst_eq (η : Measure G) [η.IsAddHaarMeasure]
+Haar measure, with a transverse factor that is finite on compact sets. -/
+@[to_additive exists_eq_prod_of_map_add_fst_eq
+/-- A measure invariant under all translations in the first factor is a product with
+any chosen additive Haar measure, with a transverse factor that is finite on compact sets. -/]
+theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ a : G, μ.map (fun p ↦ (a + p.1, p.2)) = μ) :
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
     ∃ ν : Measure F, IsFiniteMeasureOnCompacts ν ∧ μ = η.prod ν := by
-  obtain ⟨C, hC, hC0, hCfin⟩ := exists_isCompact_measure_ne_zero_ne_top η
+  obtain ⟨C, hC, hC0, hCfin⟩ := η.exists_isCompact_measure_ne_zero_ne_top
+      (measure_univ_pos.mp (isOpen_univ.measure_pos η univ_nonempty))
   let ν₀ := (μ.restrict (C ×ˢ univ)).map Prod.snd
   let ν := (η C)⁻¹ • ν₀
   have : IsFiniteMeasureOnCompacts ν₀ :=
@@ -275,17 +276,21 @@ theorem exists_eq_prod_of_map_add_fst_eq (η : Measure G) [η.IsAddHaarMeasure]
 
 /-- The transverse factor of a measure invariant under all translations in the first factor
 exists and is unique among measures finite on compact sets. -/
-theorem existsUnique_eq_prod_of_map_add_fst_eq (η : Measure G) [η.IsAddHaarMeasure]
+@[to_additive existsUnique_eq_prod_of_map_add_fst_eq
+/-- The transverse factor of a measure invariant under all translations in the
+first factor exists and is unique among measures finite on compact sets. -/]
+theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ a : G, μ.map (fun p ↦ (a + p.1, p.2)) = μ) :
+    (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
     ∃! ν : Measure F, IsFiniteMeasureOnCompacts ν ∧ μ = η.prod ν := by
-  obtain ⟨ν, hν, hμν⟩ := exists_eq_prod_of_map_add_fst_eq η μ hμ
+  obtain ⟨ν, hν, hμν⟩ := exists_eq_prod_of_map_mul_fst_eq η μ hμ
   have := hν
   refine ⟨ν, ⟨hν, hμν⟩, ?_⟩
   intro ν' hν'
   have := hν'.1
   apply eq_of_prod_eq_left (μ := η)
-  · obtain ⟨C, -, hC⟩ := exists_isCompact_measure_ne_zero_ne_top η
+  · obtain ⟨C, -, hC⟩ := η.exists_isCompact_measure_ne_zero_ne_top
+      (measure_univ_pos.mp (isOpen_univ.measure_pos η univ_nonempty))
     exact ⟨C, hC⟩
   · exact hν'.2.symm.trans hμν
 
