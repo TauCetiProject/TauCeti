@@ -204,12 +204,8 @@ theorem reduceModY_mk (P : K[X][X]) :
 `1, y, …, y ^ (n - 1)`. -/
 theorem reduceModY_eq_mk_repr_zero (r : CoordinateRing K n f) :
     reduceModY K n f r = AdjoinRoot.mk f ((AdjoinRoot.basisXPowSubC n f).repr r 0) := by
-  conv_lhs => rw [← (AdjoinRoot.basisXPowSubC n f).sum_repr r]
-  simp only [map_sum, Algebra.smul_def, map_mul, AdjoinRoot.algebraMap_eq, reduceModY_of,
-    AdjoinRoot.basisXPowSubC_apply, map_pow, reduceModY_root]
-  rw [Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [zero_pow (Fin.val_ne_zero_iff.mpr hk)])
-    (by simp)]
-  simp
+  rw [AdjoinRoot.apply_eq_apply_repr_zero_of_apply_root_eq_zero r (reduceModY K n f)
+    reduceModY_root, reduceModY_of]
 
 /-- Reduction modulo `y` is surjective: `a(T)` is the reduction of `a(x)`. -/
 theorem reduceModY_surjective : Function.Surjective (reduceModY K n f) := fun a ↦ by

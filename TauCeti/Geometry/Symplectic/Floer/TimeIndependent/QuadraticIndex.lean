@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Neck
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Analysis.Normed.Operator.RotationLoop
+import TauCeti.Analysis.Normed.Operator.Rotation.Loop
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.MorseIndex
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
