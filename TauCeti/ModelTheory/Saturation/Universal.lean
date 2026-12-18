@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.Saturation.FiniteTypes
 public import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.Data.Finset.Max
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Universality of saturated structures
@@ -35,18 +36,6 @@ namespace FirstOrder.Language
 universe w w'
 
 variable {L : Language} {M N : Type*} [L.Structure M] [L.Structure N]
-
-/-- Two parameter families agree on all formulas once they agree on all formulas over every
-finite subfamily, since a formula has finitely many free variables. -/
-theorem Formula.realize_iff_of_forall_finset {ι : Type*} {a : ι → N} {b : ι → M}
-    (h : ∀ (s : Finset ι) (φ : L.Formula s), φ.Realize (a ∘ (↑)) ↔ φ.Realize (b ∘ (↑)))
-    (φ : L.Formula ι) : φ.Realize a ↔ φ.Realize b := by
-  classical
-  have := h φ.freeVarFinset (φ.restrictFreeVar id)
-  unfold Formula.Realize at this ⊢
-  rwa [BoundedFormula.realize_restrictFreeVar (f := id) (v := a ∘ Subtype.val) a fun _ => rfl,
-    BoundedFormula.realize_restrictFreeVar (f := id) (v := b ∘ Subtype.val) b fun _ => rfl]
-    at this
 
 namespace IsSaturated
 
@@ -109,14 +98,16 @@ private theorem exists_elementaryEmbedding_aux {N : Type w} [L.Structure N]
   -- Well-order `N` by an injection into the initial ordinal of `κ`.
   obtain ⟨e⟩ : Nonempty (N ↪ κ.ord.ToType) := (Cardinal.le_def _ _).1 (by simpa using hN)
   let I : N → Set N := fun n => {m | e m < e n}
+  -- `Match n r y`: if `r` agrees with the predecessors of `n` on formulas, then `y` matches `n`
+  -- over them.
+  let Match (n : N) (r : I n → M) (y : M) : Prop :=
+    (∀ φ : L.Formula (I n), φ.Realize ((↑) : I n → N) ↔ φ.Realize r) →
+      ∀ φ : L.Formula (I n ⊕ Unit), φ.Realize (Sum.elim (↑) fun _ => n) ↔
+        φ.Realize (Sum.elim r fun _ => y)
   -- Each element is sent to a match for it over its predecessors, if they agree on formulas.
   let step (n : N) (rec : ∀ m, e m < e n → M) : M :=
     haveI : Nonempty M := hNM.nonempty (Mn := ⟨n⟩)
-    Classical.epsilon fun y : M =>
-      (∀ φ : L.Formula (I n), φ.Realize ((↑) : I n → N) ↔
-          φ.Realize fun m : I n => rec m.val m.property) →
-        ∀ φ : L.Formula (I n ⊕ Unit), φ.Realize (Sum.elim (↑) fun _ => n) ↔
-          φ.Realize (Sum.elim (fun m : I n => rec m.val m.property) fun _ => y)
+    Classical.epsilon (Match n fun m => rec m.val m.property)
   have hwf : WellFounded fun a b : N => e a < e b := InvImage.wf e wellFounded_lt
   let g : N → M := hwf.fix step
   have hg (n : N) : g n = step n fun m _ => g m := hwf.fix_eq step n
@@ -137,10 +128,8 @@ private theorem exists_elementaryEmbedding_aux {N : Type w} [L.Structure N]
     refine realize_iff_of_subset_insert (S := I n)
       (fun x (hx : e x ≤ e n) => Or.imp_right (fun hx => e.injective hx) hx.lt_or_eq) ?_
     rw [hg n]
-    exact Classical.epsilon_spec (p := fun y : M =>
-      (∀ φ : L.Formula (I n), φ.Realize ((↑) : I n → N) ↔ φ.Realize (g ∘ (↑))) →
-        ∀ φ : L.Formula (I n ⊕ Unit), φ.Realize (Sum.elim (↑) fun _ => n) ↔
-          φ.Realize (Sum.elim (g ∘ (↑)) fun _ => y)) ⟨y, fun _ => hy⟩ hIn
+    -- After `hg n`, the valuation `fun m => g m.val` in `step` is `g ∘ (↑)` by definition.
+    exact Classical.epsilon_spec (p := Match n (g ∘ (↑))) ⟨y, fun _ => hy⟩ hIn
   have huniv : Agree Set.univ := hfin _ fun m _ => hJ m
   refine ⟨⟨g, fun k φ x => ?_⟩⟩
   have := huniv (φ.relabel fun i => (⟨x i, trivial⟩ : (Set.univ : Set N)))
