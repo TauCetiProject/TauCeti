@@ -865,6 +865,17 @@ theorem comp_assoc {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U']
   ext p r
   simp [ContinuousLinearMap.comp_assoc]
 
+/-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)`, cut off on the output by `ψ`, vanishes
+at the positions outside the support of `ψ`, at every `r ∈ ℂ`. -/
+theorem coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : WeakParameterSymbol n R V W d m)
+    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) (r : ℂ) :
+    ((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const))).comp B).coefficient (x, ξ) r = 0 := by
+  by_cases hr : r ∈ R
+  · simp [hr, image_eq_zero_of_notMem_tsupport hx]
+  · exact coefficient_of_notMem _ _ _ hr
+
 end Comp
 
 /-! ### The normalized resolvent of `1 - Δ` -/
