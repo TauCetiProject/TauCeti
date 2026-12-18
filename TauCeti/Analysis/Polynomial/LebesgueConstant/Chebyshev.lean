@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Roots
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.LagrangeBasis
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.HalfAngle
@@ -118,10 +119,11 @@ theorem two_div_pi_mul_log_le_lebesgueFunction_chebyshevRoot_one (n : ℕ) :
     refine le_of_eq_of_le ?_ (inv_sub_div_two_le_cot h0 h1.le)
     field_simp
     ring
-  have hodd : ∀ m : ℕ, ∑ i ∈ range m, (2 * i + 1 : ℝ) = m ^ 2 := fun m ↦ by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [sum_range_succ, ih]; push_cast; ring
+  -- The first `n` odd numbers add up to `n²` (`Finset.sum_range_add_two_mul` with `D = 0`).
+  have hodd : ∑ i ∈ range n, (2 * i + 1 : ℝ) = n ^ 2 := by
+    have h := sum_range_add_two_mul 0 n
+    simp only [zero_add] at h
+    exact_mod_cast h.trans (sq n).symm
   have hsum : ∑ i ∈ range n, (4 * n / π * ((2 * i + 1 : ℝ))⁻¹ - (2 * i + 1) * π / (8 * n)) =
       4 * n / π * S - π * n / 8 := by
     rw [sum_sub_distrib, ← mul_sum, ← sum_div, ← sum_mul, hodd, ← hS]

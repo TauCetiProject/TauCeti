@@ -125,7 +125,8 @@ end Nat
 namespace TauCeti
 
 /-- The reciprocals of an arithmetic progression `a, a + d, …, a + (n - 1) d` with `a > 0` and
-`d ≥ 0` bound a logarithm from below: `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. -/
+`d ≥ 0` bound a logarithm from above (equivalently, their sum is at least a logarithm):
+`log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. -/
 theorem log_add_mul_sub_log_le_mul_sum_range_inv {a d : ℝ} (ha : 0 < a) (hd : 0 ≤ d) (n : ℕ) :
     Real.log (a + n * d) - Real.log a ≤ d * ∑ i ∈ range n, (a + i * d)⁻¹ := by
   induction n with
