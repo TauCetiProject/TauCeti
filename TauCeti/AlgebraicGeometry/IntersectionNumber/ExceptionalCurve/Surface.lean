@@ -122,7 +122,8 @@ theorem smoothOfRelativeDimension_two_of_isContraction_minusOneCurve
     (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))] :
     SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k)) := by
   obtain ⟨σ, hσ, hσx⟩ :=
-    Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b (b.isClosed_singleton_of_centre_eq_singleton hc) hfib e
+    Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b
+      (b.isClosed_singleton_of_centre_eq_singleton hc) hfib e
   exact smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve k hE b hc hfib hσ hσx
 
 omit hSmY in
@@ -332,7 +333,8 @@ private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
     have hm := picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
       k hE b hc hfib (picardContractionEquiv hE b hc hfib a)
     rw [AddEquiv.symm_apply_apply, hz, neg_zero] at hm
-    have hd := (Y' ↘ Spec (.of k)).residueDegree_ne_zero_of_isClosed (b.isClosed_singleton_of_centre_eq_singleton hc)
+    have hd := (Y' ↘ Spec (.of k)).residueDegree_ne_zero_of_isClosed
+      (b.isClosed_singleton_of_centre_eq_singleton hc)
     have hzero := (mul_eq_zero.mp hm).resolve_right (Int.natCast_ne_zero.mpr hd)
     rw [picardContractionEquiv_apply_toMul, hzero, zpow_zero, mul_one] at h
     exact ⟨(hpb _).mp h, hzero⟩
