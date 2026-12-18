@@ -320,7 +320,7 @@ theorem eq_exp_smul_apply_of_hasDerivWithinAt_Iic {A : X →L[ℝ] X}
 /-- **Invariance kills the second variation in the symmetry direction.** Let `𝓢` be invariant
 under `exp (s • J)`, have derivative `𝓢' u` at every `u` near `φ`, and let `𝓢'` have derivative
 `S` at `φ`. If `φ` is a critical point, `𝓢' φ = 0`, then `S (J φ) = 0`. -/
-theorem apply_eq_zero_of_comp_exp_smul_eq {J : X →L[ℝ] X} {𝓢 : X → ℝ}
+theorem apply_eq_zero_of_comp_exp_smul_eq (J : X →L[ℝ] X) {𝓢 : X → ℝ}
     {𝓢' : X → X →L[ℝ] ℝ} {S : X →L[ℝ] X →L[ℝ] ℝ} {φ : X}
     (hinv : ∀ (s : ℝ) u, 𝓢 (exp (s • J) u) = 𝓢 u)
     (h𝓢 : ∀ᶠ u in 𝓝 φ, HasFDerivAt 𝓢 (𝓢' u) u) (h𝓢' : HasFDerivAt 𝓢' S φ)
@@ -351,21 +351,21 @@ open scoped RealInnerProductSpace
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- If `J` is skew for the form `⟪ι ·, ι ·⟫`, then `exp (s • J)` preserves `‖ι ·‖`. -/
-theorem norm_apply_exp_smul_apply {J : X →L[ℝ] X} {ι : X →L[ℝ] H}
+theorem norm_apply_exp_smul_apply (J : X →L[ℝ] X) {ι : X →L[ℝ] H}
     (hJ : ∀ x, ⟪ι (J x), ι x⟫ = 0) (s : ℝ) (u : X) : ‖ι (exp (s • J) u)‖ = ‖ι u‖ := by
   have hd (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ‖ι (exp (t • J) u)‖ ^ 2) 0 t := by
     have h := (ι.hasFDerivAt.comp_hasDerivAt t (J.hasDerivAt_exp_smul_apply t u)).norm_sq
     simp only [Function.comp_def] at h
-    rwa [← J.apply_exp_smul_apply, real_inner_comm, hJ, mul_zero] at h
+    rwa [← J.apply_exp_smul_apply, real_inner_comm (ι (J _)) (ι _), hJ, mul_zero] at h
   have h := is_const_of_deriv_eq_zero (fun t ↦ (hd t).differentiableAt) (fun t ↦ (hd t).deriv) s 0
   simp only [zero_smul, exp_zero, one_apply_eq_self] at h
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
 /-- The exponential of a skew operator on a real inner product space is an isometry:
 if `⟪J x, x⟫ = 0` for every `x`, then `‖exp (s • J) u‖ = ‖u‖`. -/
-theorem norm_exp_smul_apply [CompleteSpace H] {J : H →L[ℝ] H} (hJ : ∀ x, ⟪J x, x⟫ = 0) (s : ℝ)
+theorem norm_exp_smul_apply [CompleteSpace H] (J : H →L[ℝ] H) (hJ : ∀ x, ⟪J x, x⟫ = 0) (s : ℝ)
     (u : H) : ‖exp (s • J) u‖ = ‖u‖ := by
-  simpa using norm_apply_exp_smul_apply (ι := ContinuousLinearMap.id ℝ H)
+  simpa using J.norm_apply_exp_smul_apply (ι := ContinuousLinearMap.id ℝ H)
     (fun x ↦ by simpa using hJ x) s u
 
 end Skew

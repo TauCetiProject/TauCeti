@@ -96,7 +96,7 @@ theorem exists_norm_exp_smul_apply_sub_eq_infDist (hJ : ∀ x, ⟪J x, x⟫ = 0)
     have h : exp (s • J) (exp ((-s) • J) φ) = φ := by
       rw [← ContinuousLinearMap.exp_add_smul_apply, add_neg_cancel, zero_smul, exp_zero,
         one_apply_eq_self]
-    rw [dist_eq_norm, ← ContinuousLinearMap.norm_exp_smul_apply hJ s (u - exp ((-s) • J) φ),
+    rw [dist_eq_norm, ← J.norm_exp_smul_apply hJ s (u - exp ((-s) • J) φ),
       map_sub, h]
   refine ⟨-s₀, by rw [hdist, neg_neg, hy], ?_⟩
   -- At the minimum of `s ↦ ‖exp (s • J) u - φ‖ ^ 2`, its derivative
@@ -111,7 +111,7 @@ theorem exists_norm_exp_smul_apply_sub_eq_infDist (hJ : ∀ x, ⟪J x, x⟫ = 0)
   rw [← J.apply_exp_smul_apply] at h
   set v := exp ((-s₀) • J) u - φ
   have hv : exp ((-s₀) • J) u = v + φ := by simp [v]
-  rw [hv, map_add, inner_add_right, real_inner_comm, hJ, zero_add] at h
+  rw [hv, map_add, inner_add_right, real_inner_comm (J v) v, hJ, zero_add] at h
   linarith
 
 end OptimalPhase
@@ -316,18 +316,18 @@ theorem exists_pos_mul_infDist_sq_le_sub [CompleteSpace X] {𝓔 : X → ℝ}
     h𝓔'.sub (L.hasFDerivAt.const_smul ω)
   have hcrit' : 𝓔' φ - ω • L φ = 0 := h𝓢.self_of_nhds.unique hcrit
   have hinv𝓢 (s : ℝ) (u : X) : 𝓢 (exp (s • J) u) = 𝓢 u := by
-    simp only [𝓢, hinv, ContinuousLinearMap.norm_apply_exp_smul_apply hJH]
+    simp only [𝓢, hinv, J.norm_apply_exp_smul_apply hJH]
   -- Invariance makes `J φ` a null direction of the second variation; apply the local bound with
   -- `ψ = J φ`.
   obtain ⟨c', hc', δ, hδ, hA⟩ := exists_pos_mul_norm_sq_le_sub_of_inner_eq_zero (ι := ι) h𝓢 h𝓢'
-    hcrit' (ContinuousLinearMap.apply_eq_zero_of_comp_exp_smul_eq hinv𝓢 h𝓢 h𝓢' hcrit')
+    hcrit' (J.apply_eq_zero_of_comp_exp_smul_eq hinv𝓢 h𝓢 h𝓢' hcrit')
     (by rw [real_inner_comm]; exact hJH φ) hc (fun p hp hpJ ↦ by
       simpa [L, real_inner_self_eq_norm_sq] using hcoer p hp hpJ)
   refine ⟨c', hc', δ, hδ, fun u hu hd ↦ ?_⟩
   -- Move `u` by the optimal phase `s`; then `v = exp (s • J) u - φ` is orthogonal to `J φ`.
   obtain ⟨s, hs, hsJ⟩ := exists_norm_exp_smul_apply_sub_eq_infDist hJX hτ hper u φ
   have h := hA (exp (s • J) u - φ) (hs ▸ hd)
-    (by rw [add_sub_cancel, ContinuousLinearMap.norm_apply_exp_smul_apply hJH, hu])
+    (by rw [add_sub_cancel, J.norm_apply_exp_smul_apply hJH, hu])
     (by rw [real_inner_comm]; exact hsJ)
   rw [hs, add_sub_cancel, hinv𝓢] at h
   simpa [𝓢, hu] using h
