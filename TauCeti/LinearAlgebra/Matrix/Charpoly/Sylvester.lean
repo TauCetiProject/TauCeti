@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Algebra.Algebra.Sylvester
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -16,10 +17,13 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 /-!
 # Sylvester equations and reordering of linear matrix factors
 
-Let `X` and `Y` be square matrices over a commutative ring `R` whose characteristic polynomials
-are coprime. By Sylvester's theorem the operator `Λ ↦ Y * Λ - Λ * X` is invertible, so the
-equation `Y * Λ - Λ * X = Z` has a unique solution for every `Z`. Over an algebraically closed
-field coprimality means that `X` and `Y` have no common eigenvalue.
+Let `X` and `Y` be square matrices over a commutative ring `R`, possibly of different sizes, whose
+characteristic polynomials are coprime. By Sylvester's theorem the equation `Y * Λ - Λ * X = Z`
+has a unique rectangular solution `Λ` for every `Z`. Over an algebraically closed field
+coprimality means that `X` and `Y` have no common eigenvalue. Applied block by block, this gives
+the block form: if `M` is block diagonal for a partition of the indices, with pairwise coprime
+characteristic polynomials of the diagonal blocks, then `M * Λ - Λ * M = Z` has exactly one
+solution `Λ` vanishing on the diagonal blocks for every `Z` vanishing there.
 
 This governs the reordering of the monic linear factors `charmatrix X = z I - X` and
 `charmatrix Y = z I - Y` of a matrix polynomial. Let `Λ` solve `Y * Λ - Λ * X = 1`. If `Λ` is
@@ -35,9 +39,13 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
 
 * `Matrix.isUnit_mulLeft_sub_mulRight_of_isCoprime`,
   `Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime`: Sylvester's theorem for matrices with
-  coprime characteristic polynomials.
+  coprime characteristic polynomials, the second for rectangular solutions.
+* `Matrix.aeval_mulLeftLinearMap`, `Matrix.aeval_mulRightLinearMap`: polynomials in left and right
+  multiplication by a square matrix on rectangular matrices.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_isAlgClosed`: the same over an algebraically closed
   field, for matrices without a common eigenvalue.
+* `Matrix.existsUnique_mul_sub_mul_eq_of_blockDiagonal`: Sylvester's theorem for the commutator
+  with a block diagonal matrix, on matrices vanishing on the diagonal blocks.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
   `Matrix.charpoly_sub_inv`: the reordering identity and the exchange of characteristic
   polynomials.
@@ -60,6 +68,28 @@ open Polynomial
 
 namespace Matrix
 
+section Bilinear
+
+variable {R l m : Type*} [CommSemiring R]
+
+/-- Evaluating a polynomial at left multiplication by a square matrix `Y` on `l × m` matrices
+gives left multiplication by its value at `Y`. -/
+@[simp]
+theorem aeval_mulLeftLinearMap [Fintype l] [DecidableEq l] (Y : Matrix l l R) (p : R[X]) :
+    aeval (mulLeftLinearMap m R Y) p = mulLeftLinearMap m R (aeval Y p) := by
+  ext Λ : 1
+  simp [aeval_eq_sum_range, Matrix.sum_mul]
+
+/-- Evaluating a polynomial at right multiplication by a square matrix `X` on `l × m` matrices
+gives right multiplication by its value at `X`. -/
+@[simp]
+theorem aeval_mulRightLinearMap [Fintype m] [DecidableEq m] (X : Matrix m m R) (p : R[X]) :
+    aeval (mulRightLinearMap l R X) p = mulRightLinearMap l R (aeval X p) := by
+  ext Λ : 1
+  simp [aeval_eq_sum_range, Matrix.mul_sum]
+
+end Bilinear
+
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 section Sylvester
@@ -80,23 +110,124 @@ theorem mul_sub_mul_injective_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly)
   ((Module.End.isUnit_iff _).1 (isUnit_mulLeft_sub_mulRight_of_isCoprime h)).1 <| by
     simpa only [LinearMap.mulLeft_sub_mulRight_apply] using hab
 
-/-- If the characteristic polynomials of `X` and `Y` are coprime, the Sylvester equation
-`Y * Λ - Λ * X = Z` has a unique solution `Λ` for every `Z`. -/
-theorem existsUnique_mul_sub_mul_eq_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly)
-    (Z : Matrix n n R) : ∃! Λ, Y * Λ - Λ * X = Z :=
-  TauCeti.existsUnique_mul_sub_mul_eq (aeval_self_charpoly X)
-    (isUnit_aeval_of_isCoprime (aeval_self_charpoly Y) h.symm) Z
+end Sylvester
+
+section Rectangular
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- **Sylvester's theorem for rectangular matrices.** If the characteristic polynomials of the
+square matrices `X` and `Y` are coprime, the Sylvester equation `Y * Λ - Λ * X = Z` has a unique
+`n × m` solution `Λ` for every `Z`. -/
+theorem existsUnique_mul_sub_mul_eq_of_isCoprime {X : Matrix m m R} {Y : Matrix n n R}
+    (h : IsCoprime X.charpoly Y.charpoly) (Z : Matrix n m R) :
+    ∃! Λ : Matrix n m R, Y * Λ - Λ * X = Z := by
+  -- `p(L) - p(R) = (L - R) G` for left and right multiplication `L`, `R` and `p = charpoly X`,
+  -- with `p(R) = 0` and `p(L)` left multiplication by the unit `p(Y)`.
+  have hc : Commute (mulLeftLinearMap m R Y) (mulRightLinearMap n R X) := by
+    rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
+    exact commute_mulLeftLinearMap_mulRightLinearMap Y X
+  obtain ⟨G, hG⟩ := hc.sub_dvd_aeval_sub_aeval X.charpoly
+  rw [aeval_mulLeftLinearMap, aeval_mulRightLinearMap, aeval_self_charpoly,
+    mulRightLinearMap_zero_eq_zero, sub_zero] at hG
+  obtain ⟨u, hu⟩ := isUnit_aeval_of_isCoprime (aeval_self_charpoly Y) h.symm
+  have hs : Function.Surjective (mulLeftLinearMap m R Y - mulRightLinearMap n R X) := fun Z ↦
+    ⟨G ((↑u⁻¹ : Matrix n n R) * Z), by rw [← mul_apply_eq_comp, ← hG, mulLeftLinearMap_apply, ← hu,
+      ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul]⟩
+  simpa using (OrzechProperty.bijective_of_surjective_endomorphism _ hs).existsUnique Z
 
 /-- Over an algebraically closed field, if `X` and `Y` have no common eigenvalue, the Sylvester
 equation `Y * Λ - Λ * X = Z` has a unique solution `Λ` for every `Z`. -/
 theorem existsUnique_mul_sub_mul_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
-    {X Y : Matrix n n K} (h : ∀ a, X.charpoly.IsRoot a → ¬Y.charpoly.IsRoot a)
-    (Z : Matrix n n K) : ∃! Λ, Y * Λ - Λ * X = Z := by
+    {X : Matrix m m K} {Y : Matrix n n K} (h : ∀ a, X.charpoly.IsRoot a → ¬Y.charpoly.IsRoot a)
+    (Z : Matrix n m K) : ∃! Λ : Matrix n m K, Y * Λ - Λ * X = Z := by
   refine existsUnique_mul_sub_mul_eq_of_isCoprime
     ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed K K _ _).2 fun a ↦ ?_) Z
   simpa [or_iff_not_imp_left] using h a
 
-end Sylvester
+end Rectangular
+
+section Blocks
+
+variable {κ : Type*} {p : n → κ} {M Λ : Matrix n n R}
+
+omit [DecidableEq n] in
+/-- If `M` is block diagonal for the partition `p`, the block of `M * Λ` with rows labelled `a`
+and columns labelled `b` is the diagonal block `a` of `M` times the corresponding block of `Λ`. -/
+theorem toBlock_mul_of_blockDiagonal [DecidableEq κ] (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (a b : κ) :
+    (M * Λ).toBlock (p · = a) (p · = b) = M.toSquareBlock p a * Λ.toBlock (p · = a) (p · = b) := by
+  have h : M.toBlock (p · = a) (fun i ↦ ¬p i = a) = 0 := by
+    ext ⟨i, hi⟩ ⟨j, hj⟩
+    exact hM i j (hi.trans_ne (Ne.symm hj))
+  rw [toBlock_mul_eq_add _ (p · = a), h, Matrix.zero_mul, add_zero, toSquareBlock_def]
+
+omit [DecidableEq n] in
+/-- If `M` is block diagonal for the partition `p`, the block of `Λ * M` with rows labelled `a`
+and columns labelled `b` is the corresponding block of `Λ` times the diagonal block `b` of `M`. -/
+theorem toBlock_mul_of_blockDiagonal' [DecidableEq κ] (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (a b : κ) :
+    (Λ * M).toBlock (p · = a) (p · = b) = Λ.toBlock (p · = a) (p · = b) * M.toSquareBlock p b := by
+  have h : M.toBlock (fun i ↦ ¬p i = b) (p · = b) = 0 := by
+    ext ⟨i, hi⟩ ⟨j, hj⟩
+    exact hM i j fun h ↦ hi (h.trans hj)
+  rw [toBlock_mul_eq_add _ (p · = b), h, Matrix.mul_zero, add_zero, toSquareBlock_def]
+
+omit [DecidableEq n] in
+/-- If `M` is block diagonal and `Λ` vanishes on the diagonal blocks of the partition `p`, then
+so does the commutator `M * Λ - Λ * M`. -/
+theorem mul_sub_mul_apply_eq_zero_of_blockDiagonal (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (hΛ : ∀ i j, p i = p j → Λ i j = 0) {i j : n} (hij : p i = p j) : (M * Λ - Λ * M) i j = 0 := by
+  have h₁ : (M * Λ) i j = 0 := by
+    refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun l _ ↦ ?_)
+    by_cases hl : p i = p l
+    · rw [hΛ l j (hl ▸ hij), mul_zero]
+    · rw [hM i l hl, zero_mul]
+  have h₂ : (Λ * M) i j = 0 := by
+    refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun l _ ↦ ?_)
+    by_cases hl : p l = p j
+    · rw [hΛ i l (hij.trans hl.symm), zero_mul]
+    · rw [hM l j hl, mul_zero]
+  rw [Matrix.sub_apply, h₁, h₂, sub_zero]
+
+/-- **Sylvester's theorem for block matrices.** Let `M` be block diagonal for a partition `p` of
+the indices, with pairwise coprime characteristic polynomials of the diagonal blocks. Then for
+every `Z` vanishing on the diagonal blocks there is exactly one `Λ` vanishing on the diagonal
+blocks with `M * Λ - Λ * M = Z`. -/
+theorem existsUnique_mul_sub_mul_eq_of_blockDiagonal [DecidableEq κ]
+    (hM : ∀ i j, p i ≠ p j → M i j = 0)
+    (hc : ∀ a b, a ≠ b → IsCoprime (M.toSquareBlock p a).charpoly (M.toSquareBlock p b).charpoly)
+    {Z : Matrix n n R} (hZ : ∀ i j, p i = p j → Z i j = 0) :
+    ∃! Λ : Matrix n n R, (∀ i j, p i = p j → Λ i j = 0) ∧ M * Λ - Λ * M = Z := by
+  -- The block `(a, b)` of the equation is a rectangular Sylvester equation.
+  have hblock (Λ : Matrix n n R) (a b : κ) : (M * Λ - Λ * M).toBlock (p · = a) (p · = b) =
+      M.toSquareBlock p a * Λ.toBlock (p · = a) (p · = b) -
+        Λ.toBlock (p · = a) (p · = b) * M.toSquareBlock p b := by
+    rw [toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply, ← toBlock_def,
+      ← toBlock_def, toBlock_mul_of_blockDiagonal hM, toBlock_mul_of_blockDiagonal' hM]
+  choose S hS hSu using fun a b (hab : a ≠ b) ↦
+    existsUnique_mul_sub_mul_eq_of_isCoprime (hc b a hab.symm) (Z.toBlock (p · = a) (p · = b))
+  set Λ₀ : Matrix n n R :=
+    of fun i j ↦ if h : p i = p j then 0 else S (p i) (p j) h ⟨i, rfl⟩ ⟨j, rfl⟩ with hΛ₀
+  have hΛ₀d (i j : n) (hij : p i = p j) : Λ₀ i j = 0 := by simp [hΛ₀, hij]
+  have hΛ₀S (a b : κ) (hab : a ≠ b) : Λ₀.toBlock (p · = a) (p · = b) = S a b hab := by
+    ext ⟨i, rfl⟩ ⟨j, rfl⟩
+    simp [hΛ₀, hab]
+  refine ⟨Λ₀, ⟨hΛ₀d, ?_⟩, fun Λ ⟨hΛ, hΛZ⟩ ↦ ?_⟩
+  · ext i j
+    by_cases hij : p i = p j
+    · rw [mul_sub_mul_apply_eq_zero_of_blockDiagonal hM hΛ₀d hij, hZ i j hij]
+    · have := congrFun (congrFun (hblock Λ₀ (p i) (p j)) ⟨i, rfl⟩) ⟨j, rfl⟩
+      rwa [hΛ₀S _ _ hij, hS _ _ hij] at this
+  · ext i j
+    by_cases hij : p i = p j
+    · rw [hΛ i j hij, hΛ₀d i j hij]
+    · have := hSu _ _ hij (Λ.toBlock (p · = p i) (p · = p j))
+        (by beta_reduce; rw [← hblock, hΛZ])
+      rw [← hΛ₀S _ _ hij] at this
+      exact congrFun (congrFun this ⟨i, rfl⟩) ⟨j, rfl⟩
+
+end Blocks
 
 section Reordering
 
