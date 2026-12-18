@@ -7,6 +7,9 @@ module
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.DerivativeTest
+import Mathlib.Analysis.InnerProductSpace.Convex
+import TauCeti.Analysis.Convex.StrictConvexBetween
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LowerOrderMaximumPrinciple
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
@@ -47,16 +50,30 @@ where the strict inequality of the hypothesis leaves a margin.  With `r = ‖x -
 so the choice `p = -(dim E + β R + γ R²)` makes `w` a subsolution, `c w ≤ Δ w + ⟪b, ∇w⟫`, on the
 annulus, and the weak maximum principle for `-Δ - b·∇ + c` applies to the perturbation.  Letting
 the inward ray parameter tend to zero and differentiating the resulting one-sided bound at `x₀`
-gives the claim.
+gives the claim. The barrier grows linearly along the inward ray, so the argument bounds the
+inward difference quotients of `u` below by a positive constant even where `u` is not
+differentiable at `x₀`; the mean value theorem turns this into a bound on the limit of the
+derivatives along the ray. For these forms only continuity at `x₀` relative to the ball is
+needed, and no bound on the sphere away from `x₀`: the argument runs on the ball of half the
+radius about the midpoint of `y` and `x₀`, which lies in the ball except for the point `x₀`.
 
 ## Main declarations
 
+* `TauCeti.exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball`: **Hopf's
+  boundary-point lemma** for `-Δ - b·∇ + c` in difference-quotient form: `u` leaves `x₀` along the
+  inward ray at a positive linear rate, with no differentiability at `x₀` and no bound on the
+  sphere away from `x₀`.
 * `TauCeti.fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere`: **Hopf's
   boundary-point lemma** for `-Δ - b·∇ + c`.
 * `TauCeti.fderiv_neg_of_laplacian_add_fderiv_le_mul_of_gt_ball_of_ge_sphere`: its minimum form,
   for supersolutions.
+* `TauCeti.exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball`: the
+  difference-quotient form for subharmonic functions.
 * `TauCeti.fderiv_pos_of_laplacian_nonneg_of_lt_ball_of_le_sphere`: Hopf's lemma for subharmonic
   functions, with a strict bound in the ball and a weak bound on the sphere.
+* `TauCeti.pos_of_tendsto_fderiv_of_laplacian_nonneg_of_lt_ball`: the
+  normal-derivative form for subharmonic functions: a limit of the derivatives along the inward
+  ray is positive.
 * `TauCeti.fderiv_pos_of_laplacian_nonneg_of_lt_closedBall`: the classical form of the lemma, in
   which the value at the boundary point is a strict maximum over the closed ball.
 * `TauCeti.fderiv_neg_of_laplacian_nonpos_of_gt_ball_of_ge_sphere`: the minimum form with a weak
@@ -178,15 +195,15 @@ private theorem mul_hopfBarrier_le_laplacian_add_fderiv [Nontrivial E] {y x v : 
   nlinarith
 
 omit [FiniteDimensional ℝ E] in
-/-- The derivative step of Hopf's lemma: if a positive multiple of the barrier with negative
+/-- The linear-rate step of Hopf's lemma: if a positive multiple of the barrier with negative
 exponent can be added to `u` without exceeding `u x₀` along the inward ray from
-`x₀ = y + R • e`, then the outward derivative of `u` at `x₀` is positive. -/
-private theorem fderiv_pos_of_add_mul_hopfBarrier_le {u : E → ℝ} {y e : E} {R p ε δ : ℝ}
-    (hR : 0 < R) (he : ‖e‖ = 1) (hp : p < 0) (hε : 0 < ε) (hδ : 0 < δ)
-    (hderiv : DifferentiableAt ℝ u (y + R • e))
+`x₀ = y + R • e`, then `u` leaves `x₀` along that ray at a positive linear rate. -/
+private theorem exists_pos_mul_le_sub_of_add_mul_hopfBarrier_le {u : E → ℝ} {y e : E}
+    {R p ε δ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1) (hp : p < 0) (hε : 0 < ε) (hδ : 0 < δ)
     (hray : ∀ h ∈ Set.Ioc (0 : ℝ) δ,
       u (y + R • e - h • e) + ε * hopfBarrier y R p (y + R • e - h • e) ≤ u (y + R • e)) :
-    0 < fderiv ℝ u (y + R • e) e := by
+    ∃ κ > 0, ∃ δ' > 0, ∀ t ∈ Set.Ioo (0 : ℝ) δ',
+      κ * t ≤ u (y + R • e) - u (y + R • e - t • e) := by
   set x₀ : E := y + R • e with hx₀def
   have hnorm_sub : ∀ {h : ℝ}, h < R → ‖(x₀ - h • e) - y‖ = R - h := by
     intro h hh
@@ -211,12 +228,19 @@ private theorem fderiv_pos_of_add_mul_hopfBarrier_le {u : E → ℝ} {y e : E} {
       filter_upwards [eventually_lt_nhds hR] with h hh
       rw [hopfBarrier, hnorm_sub hh]
     simpa only [mul_neg, mul_one, neg_mul] using hbase.congr_of_eventuallyEq hev
-  -- The barrier term bounds the difference quotients of `u` below, so its slope
-  -- `ε (-p) R ^ (p - 1) > 0` bounds the outward derivative.
-  refine (mul_pos hε (mul_pos (neg_pos.mpr hp) (Real.rpow_pos_of_pos hR _))).trans_le
-    (le_fderiv_of_le_sub (g := fun h ↦ ε * hopfBarrier y R p (x₀ - h • e)) hδ hderiv
-      (h2.const_mul ε).hasDerivWithinAt (by simp only [zero_smul, sub_zero, hz, mul_zero])
-      fun h hh ↦ by linarith [hray h hh])
+  -- The barrier term bounds the difference quotients of `u` below, and its slopes tend to
+  -- `κ = ε (-p) R ^ (p - 1) > 0`, so they eventually exceed `κ / 2`.
+  set κ := ε * (-p * R ^ (p - 1))
+  have hκ : 0 < κ := mul_pos hε (mul_pos (neg_pos.mpr hp) (Real.rpow_pos_of_pos hR _))
+  have hslope := (h2.const_mul ε).tendsto_slope_zero_right
+  have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), κ / 2 * t ≤ u x₀ - u (x₀ - t • e) := by
+    filter_upwards [hslope.eventually (lt_mem_nhds (half_lt_self hκ)), self_mem_nhdsWithin,
+      Ioc_mem_nhdsGT hδ] with t ht htpos htδ
+    rw [zero_add, zero_smul, sub_zero, hz, mul_zero, sub_zero, smul_eq_mul,
+      lt_inv_mul_iff₀ htpos] at ht
+    linarith [hray t htδ]
+  obtain ⟨δ', hδ', hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
+  exact ⟨κ / 2, half_pos hκ, δ', hδ', fun t ht ↦ hsub ht⟩
 
 /-- A function continuous on `closedBall y R` and below `M` on the open ball stays a uniform
 margin `δ` below `M` on the sphere of half the radius. -/
@@ -303,30 +327,20 @@ private theorem add_smul_sub_smul_mem_closedBall_sdiff_ball {y e : E} {R h : ℝ
   simp only [mem_closedBall, mem_ball, dist_eq_norm, hnorm]
   exact ⟨by linarith [hh.1], by linarith [hh.2]⟩
 
-/-- **Hopf's boundary-point lemma for `-Δ - b·∇ + c`.** Let `B = ball y R` be a ball in a
-finite-dimensional real inner product space, let `e` be a unit vector, and let `x₀ = y + R • e` be
-the point where the outward ray in direction `e` meets the sphere `∂B`. Let the drift satisfy
-`‖b‖ ≤ β` and the zeroth-order coefficient `0 ≤ c ≤ γ` on `B`. If `u` is continuous on
-`closedBall y R`, twice continuously differentiable on `B`, and differentiable at `x₀`, is a
-subsolution `c u ≤ Δ u + ⟪b, ∇u⟫` on `B`, is nonnegative at `x₀`, and stays strictly below the
-value `u x₀` inside `B` and weakly below it on the sphere `∂B`, then `u` leaves `x₀` in the
-direction `e` at a strictly positive rate: `0 < fderiv ℝ u x₀ e`.
-
-The sign condition `0 ≤ u x₀` is needed only because of `c`; for `c = 0` it can be arranged by
-subtracting the constant `u x₀`, as in
-`TauCeti.fderiv_pos_of_laplacian_nonneg_of_lt_ball_of_le_sphere`. -/
-theorem fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere {u c : E → ℝ}
-    {b : E → E} {y e : E} {R β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
+/-- The barrier argument of Hopf's lemma for `-Δ - b·∇ + c`, for `u` continuous on the closed
+ball and weakly below `u x₀` on its sphere: `u` leaves `x₀ = y + R • e` along the inward ray at a
+positive linear rate. -/
+private theorem exists_pos_mul_le_sub_of_continuousOn_closedBall
+    {u c : E → ℝ} {b : E → E} {y e : E} {R β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
     (hucont : ContinuousOn u (closedBall y R))
     (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
-    (hderiv : DifferentiableAt ℝ u (y + R • e))
     (hc : ∀ x ∈ ball y R, 0 ≤ c x) (hcγ : ∀ x ∈ ball y R, c x ≤ γ)
     (hb : ∀ x ∈ ball y R, ‖b x‖ ≤ β)
     (hsub : ∀ x ∈ ball y R, c x * u x ≤ Δ u x + fderiv ℝ u x (b x))
     (hnonneg : 0 ≤ u (y + R • e))
     (hlt : ∀ x ∈ ball y R, u x < u (y + R • e))
     (hle : ∀ x ∈ sphere y R, u x ≤ u (y + R • e)) :
-    0 < fderiv ℝ u (y + R • e) e := by
+    ∃ κ > 0, ∃ δ > 0, ∀ t ∈ Ioo (0 : ℝ) δ, κ * t ≤ u (y + R • e) - u (y + R • e - t • e) := by
   -- The outward normal is a nonzero vector, so `E` is nontrivial and has positive dimension.
   have he0 : e ≠ 0 := by
     rintro rfl
@@ -381,8 +395,89 @@ theorem fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere {u c :
   have hKmax : ∀ ⦃w⦄, w ∈ K → v w ≤ u x₀ :=
     le_of_mul_le_laplacian_add_fderiv_le_frontier hKcompact hnonneg hvcont hvcd
       (fun w hw ↦ hc w (hKball w hw)) (fun w hw ↦ hb w (hKball w hw)) hvsub hvbdry
-  exact fderiv_pos_of_add_mul_hopfBarrier_le hR he hpneg hεpos (by linarith) hderiv fun h hh ↦
-    hKmax (add_smul_sub_smul_mem_closedBall_sdiff_ball he hh)
+  exact exists_pos_mul_le_sub_of_add_mul_hopfBarrier_le hR he hpneg hεpos (by linarith)
+    fun h hh ↦ hKmax (add_smul_sub_smul_mem_closedBall_sdiff_ball he hh)
+
+/-- **Hopf's boundary-point lemma for `-Δ - b·∇ + c`.** Let `B = ball y R` be a ball in a
+finite-dimensional real inner product space, let `e` be a unit vector, and let `x₀ = y + R • e` be
+the point where the outward ray in direction `e` meets the sphere `∂B`. Let the drift satisfy
+`‖b‖ ≤ β` and the zeroth-order coefficient `0 ≤ c ≤ γ` on `B`. If `u` is continuous on
+`closedBall y R`, twice continuously differentiable on `B`, and differentiable at `x₀`, is a
+subsolution `c u ≤ Δ u + ⟪b, ∇u⟫` on `B`, is nonnegative at `x₀`, and stays strictly below the
+value `u x₀` inside `B` and weakly below it on the sphere `∂B`, then `u` leaves `x₀` in the
+direction `e` at a strictly positive rate: `0 < fderiv ℝ u x₀ e`.
+
+The sign condition `0 ≤ u x₀` is needed only because of `c`; for `c = 0` it can be arranged by
+subtracting the constant `u x₀`, as in
+`TauCeti.fderiv_pos_of_laplacian_nonneg_of_lt_ball_of_le_sphere`. -/
+theorem fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere {u c : E → ℝ}
+    {b : E → E} {y e : E} {R β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
+    (hucont : ContinuousOn u (closedBall y R))
+    (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
+    (hderiv : DifferentiableAt ℝ u (y + R • e))
+    (hc : ∀ x ∈ ball y R, 0 ≤ c x) (hcγ : ∀ x ∈ ball y R, c x ≤ γ)
+    (hb : ∀ x ∈ ball y R, ‖b x‖ ≤ β)
+    (hsub : ∀ x ∈ ball y R, c x * u x ≤ Δ u x + fderiv ℝ u x (b x))
+    (hnonneg : 0 ≤ u (y + R • e))
+    (hlt : ∀ x ∈ ball y R, u x < u (y + R • e))
+    (hle : ∀ x ∈ sphere y R, u x ≤ u (y + R • e)) :
+    0 < fderiv ℝ u (y + R • e) e := by
+  obtain ⟨κ, hκ, δ, hδ, hray⟩ :=
+    exists_pos_mul_le_sub_of_continuousOn_closedBall hR he hucont huinterior hc hcγ hb hsub
+      hnonneg hlt hle
+  -- The linear rate `κ` bounds the outward derivative.
+  have hg : HasDerivWithinAt (fun t : ℝ ↦ κ * t) κ (Ici 0) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).const_mul κ).hasDerivWithinAt
+  exact hκ.trans_le (le_fderiv_of_le_sub (half_pos hδ) hderiv hg (mul_zero κ)
+    fun t ht ↦ hray t ⟨ht.1, ht.2.trans_lt (half_lt_self hδ)⟩)
+
+/-- **Hopf's boundary-point lemma for `-Δ - b·∇ + c`, difference-quotient form.** Let
+`B = ball y R` be a ball in a finite-dimensional real inner product space, let `e` be a unit
+vector, and let `x₀ = y + R • e` be the point where the outward ray in direction `e` meets the
+sphere `∂B`. Let the drift satisfy `‖b‖ ≤ β` and the zeroth-order coefficient `0 ≤ c ≤ γ` on `B`.
+If `u` is twice continuously differentiable on `B` and continuous at `x₀` relative to `B`, is a
+subsolution `c u ≤ Δ u + ⟪b, ∇u⟫` on `B`, is nonnegative at `x₀`, and stays strictly below the
+value `u x₀` inside `B`, then `u` leaves `x₀` along the inward ray at a positive linear rate:
+there are `κ > 0` and `δ > 0` with `κ t ≤ u x₀ - u (x₀ - t • e)` for `0 < t < δ`.
+
+Nothing is assumed about `u` on the sphere `∂B` away from `x₀`, nor differentiability at `x₀`:
+the barrier argument runs on the ball of radius `R / 2` about the midpoint of `y` and `x₀`, which
+lies in `B` except for the point `x₀`. -/
+theorem exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball {u c : E → ℝ}
+    {b : E → E} {y e : E} {R β γ : ℝ} (hR : 0 < R) (he : ‖e‖ = 1)
+    (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
+    (hc : ∀ x ∈ ball y R, 0 ≤ c x) (hcγ : ∀ x ∈ ball y R, c x ≤ γ)
+    (hb : ∀ x ∈ ball y R, ‖b x‖ ≤ β)
+    (hsub : ∀ x ∈ ball y R, c x * u x ≤ Δ u x + fderiv ℝ u x (b x))
+    (hnonneg : 0 ≤ u (y + R • e))
+    (hlt : ∀ x ∈ ball y R, u x < u (y + R • e)) :
+    ∃ κ > 0, ∃ δ > 0, ∀ t ∈ Ioo (0 : ℝ) δ, κ * t ≤ u (y + R • e) - u (y + R • e - t • e) := by
+  set x₀ := y + R • e
+  -- The ball of radius `R / 2` about the midpoint `y'` of `y` and `x₀` touches `∂B` only at `x₀`.
+  set y' := midpoint ℝ y x₀
+  have hdist : dist y x₀ = R := by
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, he, mul_one, Real.norm_eq_abs,
+      abs_of_pos hR]
+  have hx₀ : y' + (R / 2) • e = x₀ := by
+    simp only [y', x₀, midpoint_eq_smul_add, invOf_eq_inv]
+    module
+  have hcl : closedBall y' (R / 2) ⊆ insert x₀ (ball y R) := by
+    simpa only [hdist] using closedBall_midpoint_subset_insert_ball y x₀
+  have hball : ball y' (R / 2) ⊆ ball y R := by
+    simpa only [hdist] using ball_midpoint_subset_ball y x₀
+  have hR2 : 0 < R / 2 := half_pos hR
+  have h := exists_pos_mul_le_sub_of_continuousOn_closedBall (u := u) (y := y') hR2 he
+    (fun x hx ↦ (continuousWithinAt_insert.mpr ?_).mono hcl)
+    (fun x hx ↦ huinterior x (hball hx)) (fun x hx ↦ hc x (hball hx))
+    (fun x hx ↦ hcγ x (hball hx)) (fun x hx ↦ hb x (hball hx)) (fun x hx ↦ hsub x (hball hx))
+    (hx₀ ▸ hnonneg) (fun x hx ↦ hx₀ ▸ hlt x (hball hx)) (fun x hx ↦ ?_)
+  · simpa only [hx₀] using h
+  · rcases hcl hx with rfl | hxB
+    exacts [hcont, (huinterior x hxB).continuousAt.continuousWithinAt]
+  · rw [hx₀]
+    rcases hcl (sphere_subset_closedBall hx) with rfl | hxB
+    exacts [le_rfl, (hlt x hxB).le]
 
 /-- **Hopf's boundary-point lemma for `-Δ - b·∇ + c`, minimum form.** The mirror image of
 `TauCeti.fderiv_pos_of_mul_le_laplacian_add_fderiv_of_lt_ball_of_le_sphere` for supersolutions
@@ -409,6 +504,32 @@ theorem fderiv_neg_of_laplacian_add_fderiv_le_mul_of_gt_ball_of_ge_sphere {u c :
     (neg_nonneg.mpr hnonpos) (fun x hx ↦ neg_lt_neg (hgt x hx)) (fun x hx ↦ neg_le_neg (hge x hx))
   rw [fderiv_neg] at h
   exact neg_pos.mp h
+
+/-- **Hopf's boundary-point lemma, difference-quotient form.** Let `B = ball y R` be a ball in a
+finite-dimensional real inner product space, let `e` be a unit vector, and let `x₀ = y + R • e` be
+the point where the outward ray in direction `e` meets the sphere `∂B`. If `u` is twice
+continuously differentiable and subharmonic (`0 ≤ Δ u`) on `B`, continuous at `x₀` relative to
+`B`, and stays strictly below the value `u x₀` inside `B`, then `u` leaves `x₀` along the inward
+ray at a positive linear rate: there are `κ > 0` and `δ > 0` with `κ t ≤ u x₀ - u (x₀ - t • e)`
+for `0 < t < δ`. Nothing is assumed about `u` on `∂B` away from `x₀`, nor differentiability at
+`x₀`. -/
+theorem exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball {u : E → ℝ} {y : E} {R : ℝ} {e : E}
+    (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
+    (hlap : ∀ x ∈ ball y R, 0 ≤ Δ u x)
+    (hlt : ∀ x ∈ ball y R, u x < u (y + R • e)) :
+    ∃ κ > 0, ∃ δ > 0, ∀ t ∈ Ioo (0 : ℝ) δ, κ * t ≤ u (y + R • e) - u (y + R • e - t • e) := by
+  -- Apply the general lemma, with `b = 0` and `c = 0`, to `u - u x₀`, which vanishes at `x₀`.
+  have h := exists_pos_mul_le_sub_of_mul_le_laplacian_add_fderiv_of_lt_ball
+    (u := fun x ↦ u x - u (y + R • e)) (c := 0) (b := 0) (β := 0) (γ := 0) hR he
+    (hcont.sub continuousWithinAt_const) (fun x hx ↦ (huinterior x hx).sub contDiffAt_const)
+    (fun _ _ ↦ le_rfl) (fun _ _ ↦ le_rfl) (fun _ _ ↦ by simp)
+    (fun x hx ↦ by
+      have h1 : Δ (fun z ↦ u z - u (y + R • e)) x = Δ u x - Δ (fun _ : E ↦ u (y + R • e)) x :=
+        (huinterior x hx).laplacian_sub contDiffAt_const
+      simpa [h1] using hlap x hx)
+    (by simp) (fun x hx ↦ sub_lt_sub_right (hlt x hx) _)
+  simpa only [sub_sub_sub_cancel_right] using h
 
 /-- **Hopf's boundary-point lemma.** Let `B = ball y R` be a ball in a finite-dimensional real
 inner product space, let `e` be a unit vector, and let `x₀ = y + R • e` be the point where the
@@ -441,6 +562,60 @@ theorem fderiv_pos_of_laplacian_nonneg_of_lt_ball_of_le_sphere {u : E → ℝ} {
       simpa [h1] using hlap x hx)
     (by simp) (fun x hx ↦ sub_lt_sub_right (hlt x hx) _) (fun x hx ↦ sub_le_sub_right (hle x hx) _)
   rwa [fderiv_sub_const] at h
+
+omit [FiniteDimensional ℝ E] in
+/-- The inward ray `t ↦ y + R • e - t • e` from the point `y + R • e` of the sphere `∂B` with a unit
+vector `e` stays at distance `|R - t|` from the centre `y`. -/
+private theorem norm_add_smul_sub_smul_sub {y e : E} {R : ℝ} (he : ‖e‖ = 1) (t : ℝ) :
+    ‖y + R • e - t • e - y‖ = |R - t| := by
+  rw [add_sub_assoc, add_sub_cancel_left, ← sub_smul, norm_smul, Real.norm_eq_abs, he, mul_one]
+
+/-- **Hopf's boundary-point lemma, normal-derivative form.** Under the hypotheses of
+`TauCeti.exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball`, if the derivatives
+`fderiv ℝ u (x₀ - t • e) e` at the points of the inward ray from `x₀ = y + R • e` tend to a limit
+`d` as `t → 0⁺`, then `0 < d`. No differentiability of `u` at `x₀` is needed: this is the form of
+the lemma for a normal derivative defined as a limit along the normal. -/
+theorem pos_of_tendsto_fderiv_of_laplacian_nonneg_of_lt_ball {u : E → ℝ} {y : E} {R d : ℝ}
+    {e : E} (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (huinterior : ∀ x ∈ ball y R, ContDiffAt ℝ 2 u x)
+    (hlap : ∀ x ∈ ball y R, 0 ≤ Δ u x)
+    (hlt : ∀ x ∈ ball y R, u x < u (y + R • e))
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d)) :
+    0 < d := by
+  obtain ⟨κ, hκ, δ, hδ, hray⟩ :=
+    exists_pos_mul_le_sub_of_laplacian_nonneg_of_lt_ball hR he hcont huinterior hlap hlt
+  refine hκ.trans_le (le_of_not_gt fun hdκ ↦ ?_)
+  -- Near `0⁺` the derivatives along the ray stay below `κ`; the mean value theorem on a short
+  -- segment of the ray then contradicts the linear rate `κ`.
+  obtain ⟨δ₁, hδ₁, hκ₁⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (hd.eventually (gt_mem_nhds hdκ))
+  set x₀ := y + R • e
+  set t := min (min δ δ₁) R / 2 with htdef
+  have hmin : 0 < min (min δ δ₁) R := lt_min (lt_min hδ hδ₁) hR
+  have ht : 0 < t := half_pos hmin
+  have htmin : t < min (min δ δ₁) R := half_lt_self hmin
+  simp only [lt_min_iff] at htmin
+  have hball (s : ℝ) (hs : s ∈ Ioc 0 t) : x₀ - s • e ∈ ball y R := by
+    rw [mem_ball, dist_eq_norm, norm_add_smul_sub_smul_sub he, abs_lt]
+    constructor <;> linarith [hs.1, hs.2]
+  have hcont : ContinuousOn (fun s : ℝ ↦ u (x₀ - s • e)) (Icc 0 t) := by
+    rw [← insert_left_Ioc ht.le]
+    rintro s (rfl | hs)
+    · refine continuousWithinAt_insert_self.2 (hcont.comp_of_eq (by fun_prop) hball ?_)
+      rw [zero_smul, sub_zero]
+    · exact (ContinuousAt.comp (g := u) (f := fun r : ℝ ↦ x₀ - r • e) (x := s)
+        (huinterior _ (hball s hs)).continuousAt (by fun_prop)).continuousWithinAt
+  have hderiv (s : ℝ) (hs : s ∈ Ioo 0 t) :
+      HasDerivAt (fun s : ℝ ↦ u (x₀ - s • e)) (-fderiv ℝ u (x₀ - s • e) e) s := by
+    have hline : HasDerivAt (fun r : ℝ ↦ x₀ - r • e) (-e) s := by
+      simpa using ((hasDerivAt_id s).smul_const e).const_sub x₀
+    have h := ((huinterior _ (hball s (Ioo_subset_Ioc_self hs))).differentiableAt
+      (by norm_num)).hasFDerivAt.comp_hasDerivAt s hline
+    rwa [map_neg] at h
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope _ _ ht hcont hderiv
+  have h1 : fderiv ℝ u (x₀ - ξ • e) e < κ := hκ₁ ⟨hξ.1, hξ.2.trans htmin.1.2⟩
+  have h2 := hray t ⟨ht, htmin.1.1⟩
+  rw [zero_smul, sub_zero, sub_zero, eq_div_iff ht.ne'] at hξeq
+  nlinarith
 
 /-- **Hopf's boundary-point lemma, classical form.** The statement usually quoted, in which `u`
 stays strictly below `u x₀` at every other point of the closed ball.  It is the specialization of
