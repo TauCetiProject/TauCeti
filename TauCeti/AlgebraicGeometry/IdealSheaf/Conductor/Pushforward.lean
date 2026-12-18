@@ -48,7 +48,8 @@ conductor: `δ = dim_k (Õ ⧸ 𝔠) - dim_k (𝒪 ⧸ 𝔠)`, summed over the s
 ## References
 
 * J.-P. Serre, *Algebraic Groups and Class Fields*, GTM 117, Chapter IV, §1.
-* [Stacks Project, Lemma 0C6L](https://stacks.math.columbia.edu/tag/0C6L).
+* [The Stacks Project, Section 53.19, Tag 0C46](https://stacks.math.columbia.edu/tag/0C46):
+  nodal curves, and [Lemma 53.19.3, Tag 0CE4](https://stacks.math.columbia.edu/tag/0CE4).
 -/
 
 public section
@@ -99,17 +100,13 @@ private theorem bijective_conductorSheafToPushforward_app [IsSchemeTheoretically
     rw [key, key] at h'
     exact f.conductor.sheafι_app_injective U (f.app_injective U h')
   · -- The section `u` is a function in the ambient conductor of the image of `Γ(Y, U)`.
-    let := (f.app U).hom.toAlgebra
     have hu : Scheme.Modules.Hom.app (f.conductor.comap f).sheafι (f ⁻¹ᵁ U) u ∈
         (f.app U).hom.range.conductor := by
       rw [← f.ideal_comap_conductor U,
         ← (f.conductor.comap f).sections_eq_ideal ⟨f ⁻¹ᵁ U, U.property.preimage f⟩]
       exact (f.conductor.comap f).sheafι_app_mem _ u
-    obtain ⟨a, ha, ha'⟩ := (TauCeti.Algebra.image_conductor (A := Γ(Y, U))
-      (B := Γ(X, f ⁻¹ᵁ U))).symm.subset hu
-    have haI : a ∈ f.conductor.sections U := by
-      rw [f.conductor.sections_eq_ideal U, f.conductor_ideal U]
-      exact ha
+    obtain ⟨a, ha, ha'⟩ := (f.image_conductor_ideal U).symm.subset hu
+    have haI : a ∈ f.conductor.sections U := by rwa [f.conductor.sections_eq_ideal U]
     refine ⟨f.conductor.sectionMk a haI, (f.conductor.comap f).sheafι_app_injective (f ⁻¹ᵁ U) ?_⟩
     rw [key, IdealSheafData.sheafι_app_sectionMk]
     exact ha'
@@ -147,17 +144,6 @@ variable (k : Type u) [Field k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   (f : Y ⟶ X) [IsFinite f] [IsModification f] [IsSchemeTheoreticallyDominant f]
   [f.IsOver (Spec (.of k))]
 
-omit [IsSchemeTheoreticallyDominant f] in
-include f in
-/-- The inverse image in `Y` of the conductor subscheme of `f` is finite over `k`, being finite
-over the conductor subscheme. -/
-private theorem isFinite_conductor_comap_subschemeι_comp (hX : topologicalKrullDim X ≤ 1) :
-    IsFinite ((f.conductor.comap f).subschemeι ≫ Y ↘ Spec (.of k)) := by
-  have := f.isFinite_conductor_subschemeι_comp hX (X ↘ Spec (.of k))
-  rw [← comp_over f (Spec (.of k)), ← Category.assoc, f.isPullback_conductorSubschemeMap.w,
-    Category.assoc]
-  infer_instance
-
 /-- **The global sections of the conductor cokernel.** Let `f : Y ⟶ X` be a finite
 scheme-theoretically dominant modification over a field `k` of a Noetherian scheme `X` of
 dimension at most one, locally of finite type over `k`, with `H⁰(Y, 𝒪_Y)` and `H¹(Y, 𝒪_Y)`
@@ -175,7 +161,9 @@ theorem finrank_globalSections_cokernel_add_finrank_conductor (hX : topologicalK
   have := finiteDimensional_cohomology_trivial_of_isModification k hX f 0
   have := finiteDimensional_cohomology_trivial_of_isModification k hX f 1
   have := f.isFinite_conductor_subschemeι_comp hX (X ↘ Spec (.of k))
-  have := isFinite_conductor_comap_subschemeι_comp k f hX
+  have : IsFinite ((f.conductor.comap f).subschemeι ≫ Y ↘ Spec (.of k)) := by
+    rw [← comp_over f (Spec (.of k))]
+    exact f.isFinite_conductor_comap_subschemeι_comp hX (X ↘ Spec (.of k))
   -- `χ(Y, 𝒪_Y) = χ(X, 𝒪_X) + dim_k Γ(X, Q)`, `χ(X, I) = χ(X, 𝒪_X) - dim_k Γ(C, 𝒪_C)` and
   -- `χ(Y, J) = χ(Y, 𝒪_Y) - dim_k Γ(D, 𝒪_D)`.
   have hQ := eulerCharBelow_trivial_eq_add_of_isModification k hX f

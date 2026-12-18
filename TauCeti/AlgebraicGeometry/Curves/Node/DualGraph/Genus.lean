@@ -63,18 +63,12 @@ namespace AlgebraicGeometry.Scheme
 variable {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
   [PrestableFamily (X ↘ Spec (.of K))]
 
-variable (K) in
-/-- The blowup of a prestable curve along its singular subscheme, as a scheme over the base field
-through the blowup morphism. -/
-private abbrev blowupOver : (X.singularLocus K).blowup.Over (Spec (.of K)) :=
-  ⟨(X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)⟩
-
 variable {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
 
 /-- Over an algebraically closed field, the Euler characteristic of the structure sheaf of the
 blowup is the sum of `1 - g_v` over the vertices of the dual graph. -/
 private theorem eulerCharBelow_blowup [IsAlgClosed K] :
-    let := X.blowupOver K
+    let := X.singularLocusBlowupOver K
     Modules.eulerCharBelow K (X.singularLocus K).blowup
         (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj 2 =
       ∑ v, (1 - ((X.dualGraph p).genus v : ℤ)) := by
@@ -105,7 +99,7 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
       ∑ v, (X.dualGraph p).genus v + 1 +
         Module.finrank K Γ((cokernel (SheafOfModules.unitToPushforwardObjUnit
           (X.singularLocus K).blowupToBase.toRingCatSheafHom) : X.Modules), ⊤) := by
-  let := X.blowupOver K
+  let := X.singularLocusBlowupOver K
   have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
     PrestableFamily.atWorstNodalOfRelativeDimensionOne
   have : IsReduced X := hnodal.isReduced
@@ -115,15 +109,12 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
   have : IsModification (X.singularLocus K).blowupToBase :=
     X.isModification_blowupToBase_singularLocus hnodal
   have : IsSchemeTheoreticallyDominant (X.singularLocus K).blowupToBase := .of_isDominant _
-  have : (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) := ⟨rfl⟩
+  have := X.isOver_blowupToBase_singularLocus (K := K)
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
-  have hdim : topologicalKrullDim X ≤ 1 :=
-    ((familyOfCurves_iff_of_field (X ↘ Spec (.of K))).mp inferInstance).2
-  -- the blowup is proper over `K`, being finite over the proper curve `X`
-  have : IsProper ((X.singularLocus K).blowup ↘ Spec (.of K)) := inferInstanceAs (IsProper (_ ≫ _))
+  have := X.isProper_blowup_singularLocus hnodal
   have : Nonempty X := (X ↘ Spec (.of K)).surjective.nonempty
-  have hχ := Modules.eulerCharBelow_trivial_eq_add_of_isModification K hdim
-    (X.singularLocus K).blowupToBase
+  have hχ := Modules.eulerCharBelow_trivial_eq_add_of_isModification K
+    (X.topologicalKrullDim_le_one_of_atWorstNodal hnodal) (X.singularLocus K).blowupToBase
   -- the global functions on `X` are the constants, as `X` is geometrically reduced and
   -- geometrically connected
   have : GeometricallyReduced (X ↘ Spec (.of K)) :=
