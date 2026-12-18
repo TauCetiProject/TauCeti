@@ -49,6 +49,12 @@ namespace TauCeti
 
 variable {a : ℝ}
 
+/-- Mathlib's Fourier phase `-2πxξ` on the line is the oscillation `b * x` with `b = -2πξ`. -/
+private theorem fourier_phase_eq (ξ x : ℝ) :
+    ((-2 * π * x * ξ : ℝ) : ℂ) = ((-(2 * π * ξ) : ℝ) : ℂ) * x := by
+  push_cast
+  ring
+
 /-- **The Lorentzian pairing of the two-sided exponential with a complex oscillation.** -/
 theorem integral_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
     (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
@@ -95,20 +101,10 @@ theorem integral_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
 theorem fourier_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
     𝓕 (fun x : ℝ ↦ (Real.exp (-(a * |x|)) : ℂ)) ξ
       = ((2 * a / (a ^ 2 + (2 * π * ξ) ^ 2) : ℝ) : ℂ) := by
-  rw [Real.fourier_eq']
-  -- Unfold the real inner product and scalar action to match the oscillatory-integral lemma.
-  calc
-    _ = ∫ x : ℝ, Complex.exp (((-(2 * π * ξ) : ℝ) : ℂ) * x * Complex.I) *
-        (Real.exp (-(a * |x|)) : ℂ) := integral_congr_ae (.of_forall fun x ↦ by
-      change Complex.exp ((↑(-2 * π * (inner ℝ x ξ : ℝ)) * Complex.I)) •
-        (Real.exp (-(a * |x|)) : ℂ) = _
-      rw [smul_eq_mul]
-      congr 2
-      push_cast [RCLike.inner_apply, starRingEnd_apply, star_trivial]
-      ring)
-    _ = _ := by
-      rw [integral_exp_mul_I_mul_exp_neg_mul_abs ha]
-      norm_num
+  -- Write Mathlib's phase `-2πxξ` as `b * x` with `b = -2πξ`, the oscillatory-integral form.
+  simp_rw [Real.fourier_real_eq_integral_exp_smul, smul_eq_mul, fourier_phase_eq ξ,
+    integral_exp_mul_I_mul_exp_neg_mul_abs ha]
+  norm_num
 
 /-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
 theorem integrable_sign_mul_exp_neg_mul_abs (ha : 0 < a) :
@@ -174,19 +170,10 @@ theorem integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
 theorem fourier_sign_mul_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
     𝓕 (fun x : ℝ ↦ ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) ξ
       = -((4 * π * ξ / (a ^ 2 + (2 * π * ξ) ^ 2) : ℝ) : ℂ) * Complex.I := by
-  rw [Real.fourier_eq']
-  calc
-    _ = ∫ x : ℝ, Complex.exp (((-(2 * π * ξ) : ℝ) : ℂ) * x * Complex.I) *
-        ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ) := integral_congr_ae (.of_forall fun x ↦ by
-      change Complex.exp ((↑(-2 * π * (inner ℝ x ξ : ℝ)) * Complex.I)) •
-        ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ) = _
-      rw [smul_eq_mul]
-      congr 2
-      push_cast [RCLike.inner_apply, starRingEnd_apply, star_trivial]
-      ring)
-    _ = _ := by
-      rw [integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs ha]
-      push_cast
-      ring
+  -- Write Mathlib's phase `-2πxξ` as `b * x` with `b = -2πξ`, the oscillatory-integral form.
+  simp_rw [Real.fourier_real_eq_integral_exp_smul, smul_eq_mul, fourier_phase_eq ξ,
+    integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs ha]
+  push_cast
+  ring
 
 end TauCeti
