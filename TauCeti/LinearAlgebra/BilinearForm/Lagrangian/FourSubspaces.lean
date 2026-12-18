@@ -71,7 +71,7 @@ theorem eq_bot_of_le_orthogonal_of_four_ranges {W : Submodule K V} [FiniteDimens
   have hbot : W ⊓ range e = ⊥ := by
     apply eq_bot_iff.mpr
     rintro _ ⟨hx, x, rfl⟩
-    have hx' : x ∈ W.comap e := hx
+    have hx' : x ∈ W.comap e := Submodule.mem_comap.mpr hx
     rw [hzero, Submodule.mem_bot] at hx'
     rw [hx', map_zero]
     exact zero_mem _
@@ -88,9 +88,7 @@ private theorem eq_zero_of_block_linearCombination_eq [Fintype ι] (b : Basis (�
   have hf := linearIndependent_iff_injective_fintypeLinearCombination.mp
     (b.linearIndependent.comp _ Sum.inr_injective)
   have hdis : Disjoint (range e) (range f) := by
-    change Disjoint (range (Fintype.linearCombination K (b ∘ Sum.inl)))
-      (range (Fintype.linearCombination K (b ∘ Sum.inr)))
-    simp only [Fintype.range_linearCombination, Set.range_comp]
+    simp only [e, f, Fintype.range_linearCombination, Set.range_comp]
     refine b.linearIndependent.disjoint_span_image (Set.disjoint_left.mpr ?_)
     rintro z ⟨i, rfl⟩ ⟨j, h⟩
     exact Sum.inr_ne_inl h

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
-public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 
 /-!
 # Products of isotropic Grassmannians
@@ -25,7 +25,7 @@ Grassmannian, where one can impose incidence conditions on the tuple.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry TensorProduct
+open CategoryTheory AlgebraicGeometry TensorProduct TauCeti.AlgebraicGeometry
 
 namespace Module.Grassmannian
 
@@ -34,32 +34,38 @@ universe u
 variable {R : Type u} [CommRing R] {M : Type u} [AddCommGroup M] [Module R M]
   (ω : LinearMap.BilinForm R M) (d r : ℕ)
 
-private noncomputable def isotropicFactors (_ : Fin r) : Over (Spec (.of R)) :=
-  Over.mk ((schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d)
+-- Each projection to a Grassmannian imposes its isotropy ideal on the ambient product.
+private noncomputable def isotropicProductIdeal :
+    (flagGrassmannianProduct R M (fun _ : Fin r ↦ d)).left.IdealSheafData :=
+  ⨆ i, (schemeIsotropicLocus d ω).comap (flagGrassmannianProductπ R M (fun _ : Fin r ↦ d) i)
 
 /-- The product over the base of `r` copies of the isotropic Grassmannian of
 quotient rank `d`. In a symplectic space of dimension `2 * d` the factors are
 Lagrangian Grassmannians. -/
 noncomputable def isotropicProduct : Over (Spec (.of R)) :=
-  ∏ᶜ (isotropicFactors ω d r)
+  Over.mk ((isotropicProductIdeal ω d r).subschemeι ≫
+    (flagGrassmannianProduct R M (fun _ : Fin r ↦ d)).hom)
 
--- Give the categorical projection its source and target as schemes so that
--- reassociation does not depend on unfolding the product or its constant factors.
-private noncomputable def isotropicFactorπ (i : Fin r) :
-    (isotropicProduct ω d r).left ⟶ (schemeIsotropicLocus d ω).subscheme :=
-  (Pi.π (isotropicFactors ω d r) i).left
+private noncomputable def isotropicProductι :
+    isotropicProduct ω d r ⟶ flagGrassmannianProduct R M (fun _ : Fin r ↦ d) :=
+  Over.homMk (isotropicProductIdeal ω d r).subschemeι rfl
+
+private theorem ker_isotropicProductι :
+    (isotropicProductι ω d r).left.ker = isotropicProductIdeal ω d r :=
+  Scheme.IdealSheafData.ker_subschemeι _
+
+private instance : IsClosedImmersion (isotropicProductι ω d r).left :=
+  inferInstanceAs (IsClosedImmersion (isotropicProductIdeal ω d r).subschemeι)
 
 /-- Projection onto a factor followed by the inclusion into the Grassmannian. -/
 noncomputable def isotropicProductπ (i : Fin r) :
     (isotropicProduct ω d r).left ⟶ scheme R M d :=
-  isotropicFactorπ ω d r i ≫ (schemeIsotropicLocus d ω).subschemeι
+  (isotropicProductι ω d r).left ≫ flagGrassmannianProductπ R M (fun _ ↦ d) i
 
 @[reassoc (attr := simp)]
 theorem isotropicProductπ_toSpec (i : Fin r) :
     isotropicProductπ ω d r i ≫ toSpec R M d = (isotropicProduct ω d r).hom := by
-  rw [isotropicProductπ, Category.assoc]
-  simpa only [isotropicProduct, isotropicFactorπ, isotropicFactors, Over.mk_hom] using
-    Over.w (Pi.π (isotropicFactors ω d r) i)
+  rw [isotropicProductπ, Category.assoc, flagGrassmannianProductπ_toSpec, Over.w]
 
 section Lift
 
@@ -67,32 +73,42 @@ variable {X : Scheme.{u}} (p : X ⟶ Spec (.of R))
   (f : Fin r → (X ⟶ (schemeIsotropicLocus d ω).subscheme))
   (hf : ∀ i, f i ≫ (schemeIsotropicLocus d ω).subschemeι ≫ toSpec R M d = p)
 
+private noncomputable def isotropicAmbientLift :
+    Over.mk p ⟶ flagGrassmannianProduct R M (fun _ : Fin r ↦ d) :=
+  flagGrassmannianProductLift R M (fun _ ↦ d)
+    (fun i ↦ f i ≫ (schemeIsotropicLocus d ω).subschemeι) (fun i ↦ by
+      rw [Category.assoc]
+      exact hf i)
+
+private theorem isotropicProductIdeal_le_ker :
+    isotropicProductIdeal ω d r ≤ (isotropicAmbientLift ω d r p f hf).left.ker := by
+  apply iSup_le
+  intro i
+  rw [← Scheme.IdealSheafData.le_map_iff_comap_le, ← Scheme.Hom.ker_comp,
+    isotropicAmbientLift, flagGrassmannianProductLift_π]
+  exact (Scheme.IdealSheafData.ker_subschemeι _).symm.trans_le (Scheme.Hom.le_ker_comp _ _)
+
 /-- A family of morphisms to the isotropic Grassmannian with common structure map
 `p` induces a morphism to the product over the base, including when `r = 0`. -/
 noncomputable def isotropicProductLift : X ⟶ (isotropicProduct ω d r).left :=
-  (Pi.lift (fun i ↦ Over.homMk (U := Over.mk p)
-    (V := isotropicFactors ω d r i) (f i) (hf i))).left
+  IsClosedImmersion.lift (isotropicProductι ω d r).left
+    (isotropicAmbientLift ω d r p f hf).left
+    ((ker_isotropicProductι ω d r).trans_le (isotropicProductIdeal_le_ker ω d r p f hf))
 
 /-- The product lift lies over the common structure map. -/
 @[reassoc (attr := simp)]
 theorem isotropicProductLift_hom :
     isotropicProductLift ω d r p f hf ≫ (isotropicProduct ω d r).hom = p := by
-  let g : ∀ i, Over.mk p ⟶ isotropicFactors ω d r i := fun i ↦ Over.homMk (f i) (hf i)
-  simpa only [isotropicProductLift, isotropicProduct, g, Over.mk_hom] using Over.w (Pi.lift g)
+  rw [← Over.w (isotropicProductι ω d r), isotropicProductLift, IsClosedImmersion.lift_fac_assoc]
+  exact Over.w (isotropicAmbientLift ω d r p f hf)
 
 /-- Projecting the lift to the ambient Grassmannian recovers the corresponding component. -/
 @[reassoc (attr := simp)]
 theorem isotropicProductLift_π (i : Fin r) :
     isotropicProductLift ω d r p f hf ≫ isotropicProductπ ω d r i =
       f i ≫ (schemeIsotropicLocus d ω).subschemeι := by
-  let g : ∀ i, Over.mk p ⟶ isotropicFactors ω d r i := fun i ↦ Over.homMk (f i) (hf i)
-  have he : isotropicProductLift ω d r p f hf ≫ isotropicFactorπ ω d r i = f i := by
-    -- The product lift and factor projection are the underlying maps of the limit
-    -- morphisms in the over category. Keep the family g bundled for the composition.
-    change (Pi.lift g).left ≫ (Pi.π (isotropicFactors ω d r) i).left = f i
-    rw [← Over.comp_left, Pi.lift_comp_π]
-    dsimp only [g, isotropicFactors, Over.homMk_left]
-  rw [isotropicProductπ, ← Category.assoc, he]
+  rw [isotropicProductπ, isotropicProductLift, IsClosedImmersion.lift_fac_assoc,
+    isotropicAmbientLift, flagGrassmannianProductLift_π]
 
 /-- Morphisms to the product over the same base map are determined by their projections
 to the ambient Grassmannian. For the empty product the base map alone determines them. -/
@@ -100,19 +116,14 @@ theorem isotropicProduct_hom_ext {x y : X ⟶ (isotropicProduct ω d r).left}
     (h : x ≫ (isotropicProduct ω d r).hom = y ≫ (isotropicProduct ω d r).hom)
     (hπ : ∀ i, x ≫ isotropicProductπ ω d r i = y ≫ isotropicProductπ ω d r i) : x = y := by
   let T := Over.mk (x ≫ (isotropicProduct ω d r).hom)
-  let a : T ⟶ isotropicProduct ω d r := Over.homMk x
+  let a : T ⟶ isotropicProduct ω d r := Over.homMk x rfl
   let b : T ⟶ isotropicProduct ω d r := Over.homMk y h.symm
-  have hab : a = b := by
-    apply Pi.hom_ext
+  apply (cancel_mono (isotropicProductι ω d r).left).mp
+  have hab : a ≫ isotropicProductι ω d r = b ≫ isotropicProductι ω d r := by
+    apply flagGrassmannianProduct_hom_ext R M (fun _ ↦ d)
     intro i
-    apply Over.OverMorphism.ext
-    apply (cancel_mono (schemeIsotropicLocus d ω).subschemeι).mp
-    -- Composition in Over is componentwise. The maps a and b have underlying maps
-    -- x and y, and the factor projection is the underlying categorical projection.
-    change (x ≫ isotropicFactorπ ω d r i) ≫ (schemeIsotropicLocus d ω).subschemeι =
-      (y ≫ isotropicFactorπ ω d r i) ≫ (schemeIsotropicLocus d ω).subschemeι
-    simpa only [Category.assoc, isotropicProductπ] using hπ i
-  simpa only [a, b, Over.homMk_left] using congrArg Over.Hom.left hab
+    exact (Category.assoc _ _ _).trans ((hπ i).trans (Category.assoc _ _ _).symm)
+  exact congrArg Over.Hom.left hab
 
 end Lift
 

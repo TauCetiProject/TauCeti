@@ -68,6 +68,33 @@ theorem mem_lagrangianHalfDimensionLocus_iff {K : Type u} [Field K] [Algebra k K
   mem_isotropicHalfDimensionLocus_iff _ _ (isotropicProductπ_toSpec B d r) B x hx P hP
     Module.finrank_baseChange
 
+private theorem exists_lagrangianPoint_mem_iff {K : Type u} [Field K] [Algebra k K]
+    [IsAlgClosed K] (hnd : (B.baseChange K).Nondegenerate)
+    (hd : 2 * d = finrank K (K ⊗[k] V)) (T : Fin r → Submodule K (K ⊗[k] V))
+    (hT : ∀ i, T i = (B.baseChange K).orthogonal (T i)) :
+    ∃ x : Spec (.of K) ⟶ (isotropicProduct B d r).left,
+      x (IsLocalRing.closedPoint K) ∈ lagrangianHalfDimensionLocus B d r ↔
+        ∃ W : Submodule K (K ⊗[k] V), W ≠ ⊥ ∧ W ≤ (B.baseChange K).orthogonal W ∧
+          ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ T i) := by
+  have hq (i : Fin r) : finrank K ((K ⊗[k] V) ⧸ T i) = d :=
+    (LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hnd (hT i) hd).2
+  let P := fun i ↦ ofFinrankQuotient (T i) (hq i)
+  have hP (i : Fin r) : (P i).toSubmodule = T i :=
+    toSubmodule_ofFinrankQuotient (T i) (hq i)
+  have hi (i : Fin r) : (P i).toSubmodule ≤ (B.baseChange K).orthogonal (P i).toSubmodule := by
+    simpa only [hP i] using (hT i).le
+  obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r P hi
+  refine ⟨x, (mem_lagrangianHalfDimensionLocus_iff x hx P hp).trans ?_⟩
+  constructor
+  · rintro ⟨W, hw, hi, hW⟩
+    refine ⟨W, hw, hi, fun i ↦ ?_⟩
+    rw [← hP i]
+    exact hW i
+  · rintro ⟨W, hw, hi, hW⟩
+    refine ⟨W, hw, hi, fun i ↦ ?_⟩
+    rw [hP i]
+    exact hW i
+
 /-- For at least four Lagrangians there is a tuple outside the half-dimension locus. -/
 theorem lagrangianHalfDimensionLocus_ne_univ (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hd : 2 * d = finrank k V) (hr : 4 ≤ r) :
@@ -86,21 +113,11 @@ theorem lagrangianHalfDimensionLocus_ne_univ (hB : B.IsAlt) (hnd : B.Nondegenera
   have ht (i : Fin r) : T i = (B.baseChange K).orthogonal (T i) := by
     unfold T
     split_ifs <;> first | exact hL | exact hG _
-  have hq (i : Fin r) : finrank K ((K ⊗[k] V) ⧸ T i) = d :=
-    (LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hn (ht i) hdim).2
-  let P := fun i ↦ ofFinrankQuotient (T i) (hq i)
-  have hT (i : Fin r) : (P i).toSubmodule = T i := toSubmodule_ofFinrankQuotient (T i) (hq i)
-  have hP (i : Fin r) : (P i).toSubmodule ≤ (B.baseChange K).orthogonal (P i).toSubmodule := by
-    simpa only [hT i] using (ht i).le
-  obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r P hP
+  obtain ⟨x, hx⟩ := exists_lagrangianPoint_mem_iff hn hdim T ht
   intro he
-  obtain ⟨W, hw, hi, hW⟩ := (mem_lagrangianHalfDimensionLocus_iff x hx P hp).mp
-    (by rw [he]; exact Set.mem_univ _)
-  have hW' (i : Fin r) : finrank K W ≤ 2 * finrank K ↥(W ⊓ T i) := by
-    rw [← hT i]
-    exact hW i
-  exact hw (h a hinj W hi (hW' ⟨0, by omega⟩) (hW' ⟨1, by omega⟩)
-    (hW' ⟨2, by omega⟩) (hW' ⟨3, by omega⟩))
+  obtain ⟨W, hw, hi, hW⟩ := hx.mp (by rw [he]; exact Set.mem_univ _)
+  exact hw (h a hinj W hi (hW ⟨0, by omega⟩) (hW ⟨1, by omega⟩)
+    (hW ⟨2, by omega⟩) (hW ⟨3, by omega⟩))
 
 /-- The locus is empty exactly in dimension zero, for any number of factors. -/
 theorem lagrangianHalfDimensionLocus_eq_empty_iff (hB : B.IsAlt) (hnd : B.Nondegenerate)
@@ -114,21 +131,15 @@ theorem lagrangianHalfDimensionLocus_eq_empty_iff (hB : B.IsAlt) (hnd : B.Nondeg
     have hn := hnd.baseChange K
     obtain ⟨_, _, L, _, hL, _, _⟩ := ha.exists_four_lagrangians hn
     have hdim := hd.trans (Module.finrank_baseChange (R := K)).symm
-    obtain ⟨hl, hq⟩ :=
-      LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hn hL hdim
-    let N := ofFinrankQuotient L hq
-    have hN : N.toSubmodule = L := toSubmodule_ofFinrankQuotient L hq
-    have hiso : N.toSubmodule ≤ (B.baseChange K).orthogonal N.toSubmodule := by
-      rw [hN]
-      exact hL.le
-    obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r (fun _ ↦ N) (fun _ ↦ hiso)
+    have hl := (LinearMap.BilinForm.finrank_and_finrank_quotient_of_eq_orthogonal hn hL hdim).1
+    obtain ⟨x, hx⟩ := exists_lagrangianPoint_mem_iff hn hdim (fun _ : Fin r ↦ L) (fun _ ↦ hL)
     have hm : x (IsLocalRing.closedPoint K) ∈ lagrangianHalfDimensionLocus B d r := by
-      refine (mem_lagrangianHalfDimensionLocus_iff x hx _ hp).mpr ⟨L, ?_, hL.le, ?_⟩
+      refine hx.mpr ⟨L, ?_, hL.le, ?_⟩
       · intro hz
         rw [hz, finrank_bot] at hl
         omega
       · intro _
-        rw [hN, inf_idem]
+        rw [inf_idem]
         omega
     exact Set.notMem_empty _ (he ▸ hm)
   · intro hd0
