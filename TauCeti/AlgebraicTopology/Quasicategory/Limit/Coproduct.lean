@@ -49,18 +49,20 @@ and their restrictions to the summands. -/
 lemma sigma_hom_ext {p : ∐ K ⟶ X} {f g : A ⟶ coslice p}
     (hπ : f ≫ π p = g ≫ π p) (h : ∀ i, f ≫ sigmaRestrict p i = g ≫ sigmaRestrict p i) :
     f = g :=
-  hom_ext_of_restrict (Sigma.ι K) (fun h ↦ Sigma.hom_ext _ _ h) (fun _ ↦ rfl) hπ h
+  hom_ext_of_restrict (Sigma.ι K) (fun h ↦ Sigma.hom_ext _ _ h) (fun _ ↦ rfl) hπ fun i ↦ by
+    simpa only [sigmaRestrict] using h i
 
 /-- A family of cocones on the summands with a common apex glues to a cocone on the
 coproduct diagram. -/
 lemma exists_sigma_hom {p : ∐ K ⟶ X} (t : A ⟶ X)
     (f : ∀ i, A ⟶ coslice (Sigma.ι K i ≫ p))
     (h : ∀ i, f i ≫ π (Sigma.ι K i ≫ p) = t) :
-    ∃ F : A ⟶ coslice p, F ≫ π p = t ∧ ∀ i, F ≫ sigmaRestrict p i = f i :=
+    ∃ F : A ⟶ coslice p, F ≫ π p = t ∧ ∀ i, F ≫ sigmaRestrict p i = f i := by
   -- No compatibility is needed: the relations are indexed by the empty type.
-  exists_hom_of_restrict (Sigma.ι K) (M := Empty.elim) (s := Empty.elim) (t := Empty.elim)
-    (fun r ↦ r.elim) (fun r ↦ r.elim) (fun h ↦ Sigma.hom_ext _ _ h)
+  obtain ⟨F, hF, hf⟩ := exists_hom_of_restrict (Sigma.ι K) (M := Empty.elim) (s := Empty.elim)
+    (t := Empty.elim) (fun r ↦ r.elim) (fun r ↦ r.elim) (fun h ↦ Sigma.hom_ext _ _ h)
     (fun g _ ↦ ⟨Sigma.desc g, Sigma.ι_comp_desc g⟩) (fun _ ↦ rfl) t f h (fun r ↦ r.elim)
+  exact ⟨F, hF, fun i ↦ by simpa only [sigmaRestrict] using hf i⟩
 
 /-- If restriction of cocones on each summand has the right lifting property against
 monomorphisms, so does restriction along the coproduct of the shape maps. -/

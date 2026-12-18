@@ -110,7 +110,8 @@ determined by their restrictions to the stages. -/
 lemma hom_ext_of_iSup_eq_top (hF : ⨆ n, F n = ⊤) {f g : A ⟶ coslice p}
     (h : ∀ n, f ≫ restrictStage F p n = g ≫ restrictStage F p n) : f = g :=
   hom_ext_of_restrict (fun n ↦ (F n).ι) (Subcomplex.hom_ext_of_iSup_eq_top hF) (fun _ ↦ rfl)
-    (by rw [← restrictStage_π F p 0, reassoc_of% (h 0)]) h
+    (by rw [← restrictStage_π F p 0, reassoc_of% (h 0)]) fun n ↦ by
+      simpa only [restrictStage] using h n
 
 /-- For an exhaustive filtration `F` of `K`, a sequence of maps into the cocones under the stages
 of `p : K ⟶ X`, compatible under restriction, glues to a map into the cocones under `p`. -/
@@ -128,7 +129,7 @@ lemma exists_hom_of_iSup_eq_top (hF : ⨆ n, F n = ⊤) (φ : ∀ n, A ⟶ cosli
     (fun g hg ↦ Subcomplex.exists_ι_comp_eq_of_iSup_eq_top hF g fun n ↦ (hg n).trans
       (Category.id_comp _)) (fun _ ↦ rfl) _ φ hc fun n ↦ by
         rw [← homEquiv_comp_restrictSucc_coe, hφ, join.map_id, Category.id_comp]
-  exact ⟨f, hf⟩
+  exact ⟨f, fun n ↦ by simpa only [restrictStage] using hf n⟩
 
 /-! ### Cocones under diagrams indexed by the infinite spine -/
 
@@ -312,7 +313,8 @@ cone points. -/
 lemma exists_comp_restrictPoint_eq :
     ∃ g : T.cocones ⟶ coslice T.pointDiagram,
       ∀ n, g ≫ T.restrictPoint n = T.toEdge n ≫ T.mapEdge n := by
-  refine exists_infiniteSpine_hom T.edge_pointDiagram _ fun n ↦ ?_
+  refine (exists_infiniteSpine_hom T.edge_pointDiagram (fun n ↦ T.toEdge n ≫ T.mapEdge n)
+    fun n ↦ ?_).imp fun g hg n ↦ by simpa only [restrictPoint] using hg n
   have h := congrArg (fun φ ↦ (homEquiv φ).val) (T.toEdge_restrictOne n)
   rw [restrictZero, transport, map_comp, restrictOne, homEquiv_comp_map_coe,
     homEquiv_comp_map_coe] at h
@@ -336,7 +338,7 @@ theorem rlp_of_restrictStage (hF : ⨆ n, F n = ⊤) (hc : ∀ n, IsColimit _ (T
   have hf (n : ℕ) : ∃ f : Q ⟶ coslice (join.inl _ _ ≫ T.edge n),
       i ≫ f = a ≫ T.toEdge n ≫ T.restrictZero n ∧ f ≫ π _ = β ≫ restrictStage F p n := by
     have := hc' n i hi
-    have hg' : g ≫ restrictStage F p n = T.toEdge n ≫ π (T.edge n) := hg n
+    have hg' : g ≫ restrictStage F p n = T.toEdge n ≫ π (T.edge n) := by rw [hg, toStage]
     have sq : CommSq (a ≫ T.toEdge n ≫ T.restrictZero n) i (π _) (β ≫ restrictStage F p n) :=
       ⟨by rw [Category.assoc, Category.assoc, restrictZero_π, ← hg', reassoc_of% S.w]⟩
     exact ⟨sq.lift, sq.fac_left, sq.fac_right⟩
@@ -459,10 +461,10 @@ theorem rlp_of_restrictPoint [Quasicategory X] {g : T.cocones ⟶ coslice T.poin
             fac_left := T.cocones_hom_ext fun n ↦ by
               rw [Category.assoc, mkHom_toEdge, (hσ n (fs n)).1]
             fac_right := infiniteSpine_hom_ext T.edge_pointDiagram fun n ↦ by
-              -- Fold the restriction to the `n`-th edge, as stated by `infiniteSpine_hom_ext`,
-              -- back into its definition `T.restrictPoint n`.
-              change (_ ≫ g) ≫ T.restrictPoint n = β ≫ T.restrictPoint n
-              rw [Category.assoc, hg, mkHom_toEdge_assoc, (hσ n (fs n)).2.2.1] }⟩⟩
+              have h₁ := hg n
+              have h₂ := (hσ n (fs n)).2.2.1
+              rw [restrictPoint] at h₁ h₂
+              rw [Category.assoc, h₁, mkHom_toEdge_assoc, h₂] }⟩⟩
 
 /-- **Colimits along a telescope** (HTT, Proposition 4.4.2.6). For an exhaustive filtration `F` of
 the shape of a diagram `p` in a quasicategory and a telescope whose cocones are colimit cocones,
