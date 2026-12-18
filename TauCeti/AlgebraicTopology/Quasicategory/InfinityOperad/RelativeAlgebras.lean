@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Functors
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.CoCartesianFibration
-public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Functors
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.BaseChange
 
 /-!
@@ -20,34 +20,32 @@ edges over inert maps of finite pointed sets to `(p' ≫ q)`-coCartesian edges. 
 subcomplex `SSet.InfinityOperad.functorsOver q p p'` of the relative functor complex
 `Fun_{O^⊗}(O'^⊗, C^⊗)`, which is a quasicategory when `p'` is an inner fibration. For `p` the
 identity of `O^⊗` these are the `O`-algebras `Alg_O(C)` (`SSet.InfinityOperad.algebras q p'`),
-the sections of `p'` sending inert edges to inert edges. The complex
-`SSet.InfinityOperad.functors` of maps of `∞`-operads over `N(Fin_*)`, which gives the algebras
-in a symmetric monoidal quasicategory, is the case of the commutative `∞`-operad: for `q` the
-identity of `N(Fin_*)` the two complexes agree (`SSet.InfinityOperad.functorsOver_id_left`). When
-`C^⊗` is the base change along `q` of a symmetric monoidal quasicategory `D^⊗`, the `O`-algebras
-in `C` are the maps of `∞`-operads from `O^⊗` to `D^⊗`
-(`SSet.InfinityOperad.algebras.isoOfIsPullback`).
+the sections of `p'` sending inert edges to inert edges. For `q` the identity of `N(Fin_*)`, the
+commutative `∞`-operad, `SSet.InfinityOperad.functorsOver (𝟙 _) p p'` is the complex of maps of
+`∞`-operads over `N(Fin_*)`, which is `SSet.InfinityOperad.functors p p'` in
+`TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Functors`. When `C^⊗` is the base change
+along `q` of a symmetric monoidal quasicategory `D^⊗`, the `O`-algebras in `C` are the maps of
+`∞`-operads from `O^⊗` to `D^⊗` (`SSet.InfinityOperad.algebras.isoOfIsPullback`).
 
 ## Main definitions
 
 * `SSet.InfinityOperad.functorsOver q p p'`: the algebras over `p` in `p'`, with the bijection
   `SSet.InfinityOperad.functorsOver.obj₀Equiv` of its vertices with `HomOver q p p'`.
-* `SSet.InfinityOperad.functorsOver.evalColor q p p' b x`: evaluation at a vertex `x` of `O'^⊗`
-  over `b`, a map to the fibre of `p'` over `b`. For a colour `x`, a vertex over `⟨1⟩`, it sends
-  an algebra to its value at that colour.
+* `SSet.InfinityOperad.functorsOver.evalVertex q p p' b x`: evaluation at a vertex `x` of `O'^⊗`
+  over `b`, a map to the fibre of `p'` over `b`. For a colour `x`, a vertex over `⟨1⟩`, it is
+  evaluation of algebras at that colour.
 * `SSet.InfinityOperad.functorsOver.id q p`: the identity of `O'^⊗`, a vertex of the complex for
   `p' = p`.
 * `SSet.InfinityOperad.algebras q p'`: the `O`-algebras in `C`.
 * `SSet.InfinityOperad.algebras.isoOfIsPullback`: when `p'` is the pullback along `q` of a
   coCartesian fibration `r : D^⊗ ⟶ N(Fin_*)`, for instance a symmetric monoidal quasicategory,
-  the `O`-algebras in `p'` are the maps of `∞`-operads from `q` to `r`.
+  the `O`-algebras in `p'` are the maps of `∞`-operads from `q` to `r`, with vertex formulas for
+  both directions.
 
 ## Main results
 
-* `SSet.InfinityOperad.functorsOver.isTerminalOfIsIso`: the algebras in the terminal
-  `O`-monoidal quasicategory form a terminal simplicial set.
-* `SSet.InfinityOperad.functorsOver.evalColor_id_left`: over `N(Fin_*)`, evaluation at a colour
-  is `SSet.InfinityOperad.functors.evalColor`.
+* `SSet.InfinityOperad.functorsOver.isTerminalOfIsIso`: when `p` is a map of `∞`-operads, the
+  algebras over `p` in the terminal `O`-monoidal quasicategory form a terminal simplicial set.
 
 ## References
 
@@ -62,20 +60,6 @@ open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonoidalCl
 universe u
 
 namespace SSet
-
-/-- Evaluating a family `φ : P ⟶ Fun_B(X, Y)` of functors over `B` at a vertex `x` of `X` over
-`b` restricts the uncurried family `X ⊗ P ⟶ Y` to `{x} × P`. -/
-@[reassoc]
-lemma ihomOver.comp_evalFiber_evalAt_ι {B X Y P : SSet.{u}} {p : X ⟶ B} {q : Y ⟶ B}
-    (φ : P ⟶ ihomOver q p) {b : B _⦋0⦌} (x : (fiber p b : SSet) _⦋0⦌) :
-    φ ≫ evalFiber p q b ≫ evalAt x _ ≫ (fiber q b).ι =
-      lift (const x.val) (𝟙 P) ≫ (homEquiv φ).val := by
-  have h := curry_evalAt x (uncurry (φ ≫ evalFiber p q b))
-  rw [curry_uncurry] at h
-  rw [← Category.assoc, ← Category.assoc, h, Category.assoc, uncurry_comp_evalFiber_ι,
-    lift_whiskerRight_assoc, const_comp]
-  -- The inclusion of the fibre sends the vertex `x` to its underlying vertex.
-  rfl
 
 namespace InfinityOperad
 
@@ -98,15 +82,6 @@ lemma functorsOver_eq_fullEnhancedSubcategory :
         FinPointed.inert (e.map (p ≫ q)).edge.hom →
           (e.map (ihomOver.obj₀Equiv f).val).IsCoCartesian (p' ≫ q) :=
   (rfl)
-
-/-- **Over the commutative `∞`-operad**, the algebras over `p` in `p'` are the maps of
-`∞`-operads from `p` to `p'`. -/
-lemma functorsOver_id_left {Y : SSet.{u}} (p : X ⟶ nerve FinPointed.{u})
-    (p' : Y ⟶ nerve FinPointed.{u}) : functorsOver (𝟙 _) p p' = functors p p' := by
-  rw [functorsOver_eq_fullEnhancedSubcategory, functors_eq_fullEnhancedSubcategory]
-  simp only [Edge.map_edge, Category.comp_id]
-  -- The two predicates differ by the image of an edge under `p ≫ 𝟙` and under `p`.
-  rfl
 
 namespace functorsOver
 
@@ -202,35 +177,35 @@ lemma obj₀Equiv_id_app (a : (𝟙_ SSet.{u}) _⦋0⦌) :
     rw [obj₀Equiv_apply_hom, HomOver.id_hom, functorsOver.id, Subcomplex.lift_app_coe,
       ihomOver.obj₀Equiv_id_app_coe])
 
-/-! ### Evaluation at a colour -/
+/-! ### Evaluation at a vertex -/
 
 variable (q p p') in
-/-- **Evaluation of algebras at a colour.** For a vertex `x` of `O'^⊗` over a vertex `b` of `O^⊗`,
+/-- **Evaluation of algebras at a vertex.** For a vertex `x` of `O'^⊗` over a vertex `b` of `O^⊗`,
 the map from the algebras over `p` in `p'` to the fibre of `p'` over `b` evaluating an algebra at
-`x`. When `x` lies over `⟨1⟩` it is a colour of `O'`, and the value lies in the fibre of `C^⊗` over
-the colour `b` of `O`. -/
-noncomputable def evalColor (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) :
+`x`. When `x` lies over `⟨1⟩` it is a colour of `O'`, and this is evaluation at that colour: the
+value lies in the fibre of `C^⊗` over the colour `b` of `O`. -/
+noncomputable def evalVertex (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) :
     (functorsOver q p p' : SSet) ⟶ fiber p' b :=
   (functorsOver q p p').ι ≫ ihomOver.evalFiber p p' b ≫ evalAt x _
 
-/-- Evaluation at a colour is the evaluation of the underlying relative functor. -/
-lemma evalColor_def (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) :
-    evalColor q p p' b x = (functorsOver q p p').ι ≫ ihomOver.evalFiber p p' b ≫ evalAt x _ :=
+/-- Evaluation at a vertex is the evaluation of the underlying relative functor. -/
+lemma evalVertex_def (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) :
+    evalVertex q p p' b x = (functorsOver q p p').ι ≫ ihomOver.evalFiber p p' b ≫ evalAt x _ :=
   (rfl)
 
 /-- Evaluation at `x` restricts the uncurried universal family of algebras to `{x}`. -/
 @[reassoc]
-lemma evalColor_ι (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) :
-    evalColor q p p' b x ≫ (fiber p' b).ι =
+lemma evalVertex_ι (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) :
+    evalVertex q p p' b x ≫ (fiber p' b).ι =
       lift (const x.val) (𝟙 _) ≫ (ihomOver.homEquiv (functorsOver q p p').ι).val := by
-  rw [evalColor_def, Category.assoc, Category.assoc, ihomOver.comp_evalFiber_evalAt_ι]
+  rw [evalVertex_def, Category.assoc, Category.assoc, ihomOver.comp_evalFiber_evalAt_ι]
 
-/-- On vertices, evaluation at a colour evaluates the map of `∞`-operads at that colour. -/
+/-- On vertices, evaluation at `x` evaluates the map of `∞`-operads at `x`. -/
 @[simp]
-lemma coe_evalColor_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌)
+lemma coe_evalVertex_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌)
     (f : (functorsOver q p p' : SSet) _⦋0⦌) :
-    dsimp% ((evalColor q p p' b x).app _ f).val = (obj₀Equiv f).hom.app _ x.val := by
-  rw [evalColor_def, NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.comp_app,
+    dsimp% ((evalVertex q p p' b x).app _ f).val = (obj₀Equiv f).hom.app _ x.val := by
+  rw [evalVertex_def, NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.comp_app,
     ConcreteCategory.comp_apply,
     ← (ihomObj₀Equiv _ _).symm_apply_apply ((ihomOver.evalFiber p p' b).app _ _),
     ihomOver.ihomObj₀Equiv_evalFiber_app, evalAt_app_ihomObj₀Equiv_symm, fiber.coe_map_app,
@@ -238,22 +213,12 @@ lemma coe_evalColor_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌)
   -- The inclusion of the subcomplex sends a vertex to its underlying vertex.
   rfl
 
-/-- Evaluating the identity at a colour gives that colour. -/
+/-- Evaluating the identity at a vertex gives that vertex. -/
 @[simp]
-lemma evalColor_id_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) (a : (𝟙_ SSet.{u}) _⦋0⦌) :
-    dsimp% (evalColor q p p b x).app _ ((id q p).app _ a) = x := by
+lemma evalVertex_id_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) (a : (𝟙_ SSet.{u}) _⦋0⦌) :
+    dsimp% (evalVertex q p p b x).app _ ((id q p).app _ a) = x := by
   apply Subtype.ext
   simp
-
-/-- **Over the commutative `∞`-operad, evaluation at a colour is
-`SSet.InfinityOperad.functors.evalColor`**, along the equality
-`SSet.InfinityOperad.functorsOver_id_left`. -/
-lemma evalColor_id_left {Y : SSet.{u}} (p : X ⟶ nerve FinPointed.{u})
-    (p' : Y ⟶ nerve FinPointed.{u}) (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌) :
-    evalColor (𝟙 _) p p' _ x =
-      Subcomplex.homOfLE (functorsOver_id_left p p').le ≫ functors.evalColor p p' x := by
-  simp only [evalColor_def, functors.evalColor_def, functors.underlying_def, Category.assoc,
-    Subcomplex.homOfLE_ι_assoc]
 
 /-! ### The terminal `O`-monoidal quasicategory -/
 
@@ -320,31 +285,31 @@ lemma mem_obj₀_iff_of_isPullback (sq : IsPullback t p' r q) [CoCartesianFibrat
     (s : (coherentSections p' : SSet) _⦋0⦌) :
     s ∈ (algebras q p').obj (op ⦋0⦌) ↔
       (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom.app _ s ∈
-        (functors q r).obj (op ⦋0⦌) := by
-  rw [mem_algebras_obj₀_iff, functors.mem_obj₀_iff,
+        (functorsOver (𝟙 _) q r).obj (op ⦋0⦌) := by
+  rw [mem_algebras_obj₀_iff, functorsOver.mem_obj₀_iff,
     ihomOver.obj₀Equiv_isoOfIsPullback_hom_app_coe]
   refine forall₂_congr fun x y ↦ forall_congr' fun e ↦ forall_congr' fun he ↦
     forall_congr' fun _ ↦ ?_
-  let σ := (ihomOver.obj₀Equiv s).val
-  have hσ : ((e.map σ).map p').edge = e.edge :=
-    (e.map_map_edge_of_comp_eq (ihomOver.obj₀Equiv s).property).trans (Edge.map_edge _ _)
-  rw [Edge.isCoCartesian_comp_iff_of_isPullback sq (e.map σ) (he.of_edge_eq hσ.symm)]
+  rw [Edge.isCoCartesian_comp_iff_of_isPullback sq _
+    (he.of_edge_eq (coherentSections.map_map_edge_obj₀Equiv s e).symm)]
   exact ⟨fun h ↦ h.of_edge_eq (e.map_map_edge_of_comp_eq rfl),
     fun h ↦ h.of_edge_eq (e.map_map_edge_of_comp_eq rfl).symm⟩
 
 /-- **Algebras in a pulled-back coCartesian fibration.** When `p' : C^⊗ ⟶ O^⊗` is the pullback
 along the `∞`-operad `q` of a coCartesian fibration `r : D^⊗ ⟶ N(Fin_*)`, for instance of a
 symmetric monoidal quasicategory, the `O`-algebras in `p'` are the maps of `∞`-operads from `q` to
-`r`, by the universal property of the pullback. -/
+`r` over `N(Fin_*)`, by the universal property of the pullback. -/
 noncomputable def isoOfIsPullback (sq : IsPullback t p' r q) [CoCartesianFibration r] :
-    (algebras q p' : SSet) ≅ (functors q r : SSet) where
+    (algebras q p' : SSet) ≅ (functorsOver (𝟙 _) q r : SSet) where
   hom := Subcomplex.lift
     ((algebras q p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom) (by
-      rw [functors_eq_fullEnhancedSubcategory, range_le_fullEnhancedSubcategory_iff]
-      exact fun s ↦ (functors.mem_obj₀_iff _).1 ((mem_obj₀_iff_of_isPullback sq _).1 s.property))
+      rw [functorsOver_eq_fullEnhancedSubcategory, range_le_fullEnhancedSubcategory_iff]
+      exact fun s ↦
+        (functorsOver.mem_obj₀_iff _).1 ((mem_obj₀_iff_of_isPullback sq _).1 s.property))
   inv := Subcomplex.lift
-    ((functors q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv) (by
-      rw [algebras, functorsOver_eq_fullEnhancedSubcategory, range_le_fullEnhancedSubcategory_iff]
+    ((functorsOver (𝟙 _) q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv) (by
+      rw [algebras, functorsOver_eq_fullEnhancedSubcategory q (𝟙 O) p',
+        range_le_fullEnhancedSubcategory_iff]
       refine fun s ↦ (functorsOver.mem_obj₀_iff _).1 ((mem_obj₀_iff_of_isPullback sq _).2 ?_)
       rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Category.assoc, Iso.inv_hom_id,
         Category.comp_id]
@@ -352,14 +317,14 @@ noncomputable def isoOfIsPullback (sq : IsPullback t p' r q) [CoCartesianFibrati
   hom_inv_id := (cancel_mono (algebras q p').ι).1 (by
     rw [Category.assoc, Subcomplex.lift_ι, Subcomplex.lift_ι_assoc, Category.assoc,
       Iso.hom_inv_id, Category.comp_id, Category.id_comp])
-  inv_hom_id := (cancel_mono (functors q r).ι).1 (by
+  inv_hom_id := (cancel_mono (functorsOver (𝟙 _) q r).ι).1 (by
     rw [Category.assoc, Subcomplex.lift_ι, Subcomplex.lift_ι_assoc, Category.assoc,
       Iso.inv_hom_id, Category.comp_id, Category.id_comp])
 
 /-- The comparison of algebras is the base change of relative functor complexes. -/
 @[reassoc (attr := simp)]
 lemma isoOfIsPullback_hom_ι (sq : IsPullback t p' r q) [CoCartesianFibration r] :
-    (isoOfIsPullback sq).hom ≫ (functors q r).ι =
+    (isoOfIsPullback sq).hom ≫ (functorsOver (𝟙 _) q r).ι =
       (algebras q p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom :=
   (rfl)
 
@@ -368,17 +333,31 @@ complexes. -/
 @[reassoc (attr := simp)]
 lemma isoOfIsPullback_inv_ι (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (isoOfIsPullback sq).inv ≫ (algebras q p').ι =
-      (functors q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv :=
+      (functorsOver (𝟙 _) q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv :=
   (rfl)
 
 /-- On vertices, the comparison of algebras composes a section of `p'` with the projection
 `C^⊗ ⟶ D^⊗`. -/
 lemma obj₀Equiv_isoOfIsPullback_hom_app_hom (sq : IsPullback t p' r q) [CoCartesianFibration r]
     (s : (algebras q p' : SSet) _⦋0⦌) :
-    dsimp% (functors.obj₀Equiv ((isoOfIsPullback sq).hom.app _ s)).hom =
+    dsimp% (functorsOver.obj₀Equiv ((isoOfIsPullback sq).hom.app _ s)).hom =
       (functorsOver.obj₀Equiv s).hom ≫ t := by
-  rw [functors.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom,
-    ← ihomOver.obj₀Equiv_isoOfIsPullback_hom_app_coe sq (Category.id_comp q)]
+  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, isoOfIsPullback,
+    Subcomplex.lift_app_coe, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ihomOver.obj₀Equiv_isoOfIsPullback_hom_app_coe]
+  -- The inclusion of the algebras sends `s` to its underlying vertex.
+  rfl
+
+/-- On vertices, the inverse comparison of algebras lifts a map of `∞`-operads from `q` to `r` to
+the section of `p'` whose composite with the projection `C^⊗ ⟶ D^⊗` is that map. -/
+lemma obj₀Equiv_isoOfIsPullback_inv_app_hom_comp (sq : IsPullback t p' r q)
+    [CoCartesianFibration r] (s : (functorsOver (𝟙 _) q r : SSet) _⦋0⦌) :
+    (functorsOver.obj₀Equiv ((isoOfIsPullback sq).inv.app _ s)).hom ≫ t =
+      (functorsOver.obj₀Equiv s).hom := by
+  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, isoOfIsPullback,
+    Subcomplex.lift_app_coe, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ihomOver.obj₀Equiv_isoOfIsPullback_inv_app_coe_comp]
+  -- The inclusion of the maps of `∞`-operads sends `s` to its underlying vertex.
   rfl
 
 end algebras

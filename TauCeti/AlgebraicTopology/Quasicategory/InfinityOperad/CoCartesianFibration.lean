@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Comparison
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
-import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
 
 /-!
 # CoCartesian fibrations of `∞`-operads
@@ -44,6 +44,8 @@ whose images are inert in `O^⊗` (`SSet.InfinityOperad.HomOver.equivInert`). In
   `∞`-operads over `q : O^⊗ ⟶ N(Fin_*)`.
 * `SSet.InfinityOperad.HomOver q p p'`: maps of `∞`-operads over `O^⊗`, with their identities,
   composites and induced maps of fibres.
+* `SSet.InfinityOperad.HomOver.equivHom`: over the commutative `∞`-operad these are the maps of
+  `∞`-operads.
 * `SSet.InfinityOperad.HomOver.equivInert`: these are the maps over `O^⊗` preserving the coCartesian
   edges over inert edges of `O^⊗`.
 * `SSet.CoCartesianFunctor.toHomOver`: the lax `O`-monoidal functor underlying an `O`-monoidal one.
@@ -135,33 +137,7 @@ theorem SymmetricMonoidal.operadicCoCartesianFibration_of_isPullback
   have := (symmetricMonoidal_iff_operadicCoCartesianFibration p).1 inferInstance
   .of_isPullback (.toBase q) (t := t) (p := p) (by rwa [InfinityOperad.Hom.toBase_hom])
 
-/-! ### CoCartesian edges along composites -/
-
-/-- **Comparison of coCartesian edges along a composite.** Let `q : Y ⟶ Z` be an inner fibration
-over a quasicategory and let `e` be a `(p ≫ q)`-coCartesian edge of `X`. If some `p`-coCartesian
-edge `f` with the same source as `e` and the same image in `Z` has a `q`-coCartesian image in `Y`,
-then so does `e`: the two edges differ by an equivalence of the fibre of `p ≫ q`. -/
-lemma Edge.IsCoCartesian.map_of_comp {p : X ⟶ Y} {q : Y ⟶ Z} [InnerFibration q] [Quasicategory Z]
-    {x y z : X _⦋0⦌} {e : Edge x y} (he : e.IsCoCartesian (p ≫ q)) {f : Edge x z}
-    (hf : f.IsCoCartesian p) (hfq : (f.map p).IsCoCartesian q)
-    (hfe : (f.map (p ≫ q)).edge = (e.map (p ≫ q)).edge) : (e.map p).IsCoCartesian q := by
-  let t := (p ≫ q).app _ y
-  have hzt : (p ≫ q).app _ z = t := by
-    rw [← (f.map (p ≫ q)).tgt_eq, hfe, (e.map (p ≫ q)).tgt_eq]
-  let z' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
-    ⟨z, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) (by simpa using hzt)⟩
-  let y' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
-    ⟨y, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) (by simp [t])⟩
-  -- The comparison edge is an equivalence in the fibre over `t` and projects to an equivalence.
-  obtain ⟨a, ha, c, _⟩ := (hf.comp hfq).exists_isEquivalence (y := z') (y' := y') he hfe.symm
-  have := quasicategory_of_innerFibration q
-  let b := (a.map (fiber (p ≫ q) t).ι).map p
-  let k := stdSimplex.isTerminalObj₀.from Z
-  have hb : b.IsEquivalence := (ha.map _).map p
-  have hbk := (Edge.isEquivalence_iff_isCoCartesian b (q ≫ k) stdSimplex.isTerminalObj₀).1 hb
-  have hbq := (Edge.isEquivalence_iff_isCoCartesian (b.map q) k
-    stdSimplex.isTerminalObj₀).1 (hb.map q)
-  exact hfq.of_compStruct (hbk.of_comp hbq) (c.map p)
+/-! ### CoCartesian edges over inert maps -/
 
 /-- Let `p : C^⊗ ⟶ O^⊗` be a coCartesian fibration over an `∞`-operad `q : O^⊗ ⟶ N(Fin_*)`. A
 `(p ≫ q)`-coCartesian edge of `C^⊗` lying over an inert map of finite pointed sets has a
@@ -180,29 +156,6 @@ lemma Edge.IsCoCartesian.map_of_comp_of_inert {q : O ⟶ nerve FinPointed.{u}} {
     _ = ((e.map p).map q).edge := hge
     _ = _ := e.map_map_edge_of_comp_eq rfl
   exact he.map_of_comp hf (hg.of_edge_eq hfg.symm) hfe
-
-/-- **CoCartesian edges of a base change.** In a pullback square with sides `t : X' ⟶ X`,
-`p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`, where `p` is a coCartesian fibration over a
-quasicategory, let `f` be an edge of `X'` whose image in `S'` is `b`-coCartesian. Then `f` is
-`(p' ≫ b)`-coCartesian exactly when its image in `X` is `p`-coCartesian. -/
-lemma Edge.isCoCartesian_comp_iff_of_isPullback {S S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'}
-    {p : X ⟶ S} {b : S' ⟶ S} (sq : IsPullback t p' p b) [CoCartesianFibration p]
-    [Quasicategory S] {x' y' : X' _⦋0⦌} (f : Edge x' y') (hf : (f.map p').IsCoCartesian b) :
-    f.IsCoCartesian (p' ≫ b) ↔ (f.map t).IsCoCartesian p := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (IsCoCartesian.of_isPullback sq h).comp hf⟩
-  rw [← sq.w] at h
-  -- Compare `f` with the lift to `X'` of a `p`-coCartesian lift of the image of `f` in `S`.
-  obtain ⟨z, g, hg, hge⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p)
-    ((f.map t).map p)
-  have hgb : p.app _ g.edge = b.app _ (f.map p').edge := by
-    rw [← Edge.map_edge, hge, Edge.map_edge, Edge.map_edge, Edge.map_edge,
-      ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, sq.w, NatTrans.comp_app,
-      ConcreteCategory.comp_apply]
-  obtain ⟨w, f', hf't, hf'p'⟩ := Edge.exists_map_edge_eq_of_isPullback sq g (f.map p') hgb
-  refine h.map_of_comp (IsCoCartesian.of_isPullback sq.flip (hf.of_edge_eq hf'p'.symm))
-    (hg.of_edge_eq hf't.symm) ?_
-  rw [← f'.map_map_edge_of_comp_eq rfl, Edge.map_edge (f'.map t), hf't, ← Edge.map_edge, hge,
-    f.map_map_edge_of_comp_eq rfl]
 
 /-! ### Lax monoidal functors -/
 
@@ -236,6 +189,25 @@ def toOperadHom (F : HomOver q p p') : Hom (p ≫ q) (p' ≫ q) where
 
 @[simp]
 lemma toOperadHom_hom (F : HomOver q p p') : F.toOperadHom.hom = F.hom :=
+  (rfl)
+
+/-- Over the commutative `∞`-operad, the identity of `N(Fin_*)`, the maps of `∞`-operads over it
+are the maps of `∞`-operads. -/
+def equivHom (r : X ⟶ nerve FinPointed.{u}) (r' : Y ⟶ nerve FinPointed.{u}) :
+    HomOver (𝟙 _) r r' ≃ Hom r r' where
+  toFun F := ⟨F.hom, F.hom_comp, F.isCoCartesian_map⟩
+  invFun F := ⟨F.hom, F.hom_comp, F.isCoCartesian_map⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+lemma equivHom_apply_hom {r : X ⟶ nerve FinPointed.{u}} {r' : Y ⟶ nerve FinPointed.{u}}
+    (F : HomOver (𝟙 _) r r') : (equivHom r r' F).hom = F.hom :=
+  (rfl)
+
+@[simp]
+lemma equivHom_symm_apply_hom {r : X ⟶ nerve FinPointed.{u}} {r' : Y ⟶ nerve FinPointed.{u}}
+    (F : Hom r r') : ((equivHom r r').symm F).hom = F.hom :=
   (rfl)
 
 variable (q p) in
