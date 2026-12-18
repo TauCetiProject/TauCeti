@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Center
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FormallySmooth
-import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
 # Induction along the centre of the unipotent radical
