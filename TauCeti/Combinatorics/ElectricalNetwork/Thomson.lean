@@ -47,24 +47,6 @@ namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [Fintype V] {N : ElectricalNetwork V} {A B : Finset V} {θ : V → V → ℝ}
 
-/-- The energy of the difference between a unit flow and the current driven by a potential
-with boundary values one and zero, scaled by `t`. -/
-theorem IsUnitFlowBetween.flowEnergy_sub (hθ : N.IsUnitFlowBetween A B θ) {f : V → ℝ}
-    (hA : ∀ x ∈ A, f x = 1) (hB : ∀ x ∈ B, f x = 0) (t : ℝ) :
-    N.flowEnergy (θ - fun x y => t * (N.cond x y * (f x - f y))) =
-      N.flowEnergy θ + t ^ 2 * N.dirichletEnergy f - 2 * t := by
-  have hedge (x y : V) :
-      (θ x y - t * (N.cond x y * (f x - f y))) ^ 2 / N.cond x y =
-        θ x y ^ 2 / N.cond x y + t ^ 2 * (N.cond x y * (f x - f y) ^ 2) -
-          2 * t * (θ x y * (f x - f y)) := by
-    by_cases hc : N.cond x y = 0
-    · simp [hc, hθ.support x y hc]
-    · field_simp
-      ring
-  simp only [flowEnergy_def, dirichletEnergy_def, Pi.sub_apply, hedge, sum_sub_distrib,
-    sum_add_distrib, ← mul_sum, hθ.sum_mul_sub hA hB]
-  ring
-
 variable [MeasurableSpace V] [MeasurableSingletonClass V]
 
 /-- The current driven by the equilibrium potential divided by the capacity. It is zero when
@@ -87,7 +69,7 @@ theorem currentBetween_eq_zero_of_capacity_eq_zero (hc : N.capacity A B = 0) :
 @[simp]
 theorem currentBetween_self (A : Finset V) : N.currentBetween A A = 0 := by
   ext x y
-  simp [currentBetween_apply, hitBefore_def]
+  simp [currentBetween_apply]
 
 /-- No current leaves an empty source set. -/
 @[simp]
@@ -122,7 +104,8 @@ private theorem IsUnitFlowBetween.flowEnergy_sub_hitBefore (hθ : N.IsUnitFlowBe
     N.flowEnergy (θ - fun x y => t * (N.cond x y * (N.hitBefore A B x - N.hitBefore A B y))) =
       N.flowEnergy θ + t ^ 2 * N.capacity A B - 2 * t := by
   rw [capacity_eq_dirichletEnergy hAB]
-  exact hθ.flowEnergy_sub (fun _ hx => hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) hx)
+  simpa only [sub_zero, mul_one] using hθ.flowEnergy_sub (f := N.hitBefore A B)
+    (fun _ hx => hitBefore_eq_one_of_mem_of_disjoint (disjoint_coe.2 hAB) hx)
     (fun _ hx => hitBefore_eq_zero_of_mem hx) t
 
 /-- The existence of a unit flow between disjoint sets forces their capacity to be positive,

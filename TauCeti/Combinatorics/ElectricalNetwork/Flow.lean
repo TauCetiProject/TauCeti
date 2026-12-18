@@ -211,6 +211,25 @@ theorem flowEnergy_eq_zero_iff (hs : ∀ x y, N.cond x y = 0 → θ x y = 0) :
   · exact hxy
   · exact hs x y hc
 
+variable {N} in
+/-- The energy of the difference between a unit flow and the current driven by a potential
+with boundary values `u` and `v`, scaled by `t`. -/
+theorem IsUnitFlowBetween.flowEnergy_sub (hθ : N.IsUnitFlowBetween A B θ) {f : V → ℝ}
+    {u v : ℝ} (hA : ∀ x ∈ A, f x = u) (hB : ∀ x ∈ B, f x = v) (t : ℝ) :
+    N.flowEnergy (θ - fun x y => t * (N.cond x y * (f x - f y))) =
+      N.flowEnergy θ + t ^ 2 * N.dirichletEnergy f - 2 * t * (u - v) := by
+  have hedge (x y : V) :
+      (θ x y - t * (N.cond x y * (f x - f y))) ^ 2 / N.cond x y =
+        θ x y ^ 2 / N.cond x y + t ^ 2 * (N.cond x y * (f x - f y) ^ 2) -
+          2 * t * (θ x y * (f x - f y)) := by
+    by_cases hc : N.cond x y = 0
+    · simp [hc, hθ.support x y hc]
+    · field_simp
+      ring
+  simp only [flowEnergy_def, dirichletEnergy_def, Pi.sub_apply, hedge, sum_sub_distrib,
+    sum_add_distrib, ← mul_sum, hθ.sum_mul_sub hA hB]
+  ring
+
 section Current
 
 variable [DecidableEq V]
@@ -265,24 +284,11 @@ theorem flowEnergy_current (a z : V) : N.flowEnergy (N.current a z) = N.effResis
 from it. The identity also holds on disconnected networks, where the current is zero. -/
 theorem flowEnergy_eq_add_flowEnergy_sub_current (hθ : N.IsUnitFlow a z θ) :
     N.flowEnergy θ = N.effResistance a z + N.flowEnergy (θ - N.current a z) := by
-  by_cases hN : N.graph.Connected
-  swap
-  · simp [N.current_eq_zero_of_not_connected hN, N.effResistance_eq_zero_of_not_connected hN]
-  have hi := N.isUnitFlow_current hN.preconnected hθ.ne
-  have hcross : ∑ x, ∑ y, (θ x y - N.current a z x y) *
-      (N.voltage a z x - N.voltage a z y) = 0 := by
-    simp only [sub_mul, sum_sub_distrib, hθ.sum_mul_sub, hi.sum_mul_sub, sub_self]
-  have hterm (x y : V) : θ x y ^ 2 / N.cond x y =
-      N.current a z x y ^ 2 / N.cond x y +
-        (θ x y - N.current a z x y) ^ 2 / N.cond x y +
-          2 * ((θ x y - N.current a z x y) * (N.voltage a z x - N.voltage a z y)) := by
-    by_cases hc : N.cond x y = 0
-    · simp [current_apply, hc, hθ.support x y hc]
-    · rw [current_apply]
-      field_simp
-      ring
-  rw [← N.flowEnergy_current a z]
-  simp only [flowEnergy_def, Pi.sub_apply, hterm, sum_add_distrib, ← mul_sum, hcross]
+  have h := (isUnitFlowBetween_singleton.mpr hθ).flowEnergy_sub
+    (f := N.voltage a z) (u := N.effResistance a z) (v := 0)
+    (by simp [effResistance_def]) (by simp) 1
+  simp only [one_mul, ← current_apply, one_pow, dirichletEnergy_voltage, mul_one, sub_zero] at h
+  rw [h]
   ring
 
 /-- Every unit flow has energy at least the effective resistance. Connectivity is unnecessary:
