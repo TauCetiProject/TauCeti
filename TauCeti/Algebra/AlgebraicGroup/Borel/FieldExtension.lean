@@ -26,7 +26,7 @@ The proof uses the completeness of `G/B`. For reduced `G`, Chevalley's coset cri
 vector `m` of a finite-dimensional representation whose projective orbit scheme represents `G/B`
 (`TauCeti.Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints`). This orbit is proper, so
 it is closed in projective space. The coset criterion survives extension of scalars
-(`TauCeti.Comodule.coset_baseChangeHopfIdeal_iff_exists_units_matrixCoefficient`), so the orbit
+(`TauCeti.Comodule.coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient`), so the orbit
 of `1 ⊗ m` represents `G_K/B_K`, and the orbit morphism of `1 ⊗ m` is the base change of that of
 `m` (`TauCeti.Comodule.isPullback_projectiveOrbitMap_baseChange`), so its image is closed as well.
 Hence `G_K/B_K` is proper, and `B_K` contains a Borel subgroup `B'` of `G_K`
@@ -97,7 +97,7 @@ private theorem IsBorelOverAlgClosed.baseChange_of_isReduced
   -- The orbit of `1 ⊗ m` represents `G_K/B_K`, which is therefore proper.
   let eK := Comodule.fppfHomogeneousQuotientIsoProjectiveOrbitPoints (H := HK.obj)
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) ((1 : K) ⊗ₜ[k] m) hm.one_tmul
-    (Comodule.coset_baseChangeHopfIdeal_iff_exists_units_matrixCoefficient I m hcoset)
+    (Comodule.coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient I m hcoset)
   obtain ⟨B, hB, hle⟩ := exists_le_isBorelOverAlgClosed_of_isProper_projectiveOrbitToSpec _ eK
   -- `B_K` is a Borel candidate containing the Borel subgroup `B`, so it is `B`.
   have hcand : IsBorelCandidate K HK (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) :=

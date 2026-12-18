@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 public import TauCeti.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
-import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.FiniteType
 
 /-!
@@ -42,12 +42,14 @@ represents a homogeneous quotient `G/N` to one that represents `G_K/N_K`.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Proj.isPullback_symmetricAlgebraDualBaseChangeProjection`: the projective
+  space of the dual of `S ⊗[R] M` is the base change of that of the dual of `M`.
 * `TauCeti.Comodule.projectiveOrbitMap_baseChange`: the scalar-extended orbit morphism lies over
   the original one.
 * `TauCeti.Comodule.isPullback_projectiveOrbitMap_baseChange`: it is the base change of the
   original orbit morphism.
 * `TauCeti.Comodule.isClosed_range_projectiveOrbitMap_baseChange`: closed orbits stay closed.
-* `TauCeti.Comodule.coset_baseChangeHopfIdeal_iff_exists_units_matrixCoefficient`: the coset
+* `TauCeti.Comodule.coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient`: the coset
   criterion of a vector survives extension of scalars.
 
 ## References
@@ -57,12 +59,61 @@ represents a homogeneous quotient `G/N` to one that represents `G_K/N_K`.
 
 public section
 
+universe u v w x
+
 open CategoryTheory AlgebraicGeometry
 open scoped TensorProduct
 
-namespace TauCeti.Comodule
+namespace AlgebraicGeometry.Proj
 
-universe u v w x
+section DualBaseChange
+
+open TauCeti
+
+variable (R S M : Type u) [CommRing R] [CommRing S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+
+/-- The projection of the projective space of the dual of `S ⊗[R] M` onto the projective space
+of the dual of `M`. It is the map along which
+`TauCeti.Comodule.projectiveOrbitMap_baseChange` compares the two orbit morphisms. -/
+noncomputable def symmetricAlgebraDualBaseChangeProjection :
+    Proj (SymmetricAlgebra.homogeneousSubmodule S (Module.Dual S (S ⊗[R] M))) ⟶
+      Proj (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) :=
+  (symmetricAlgebraMapIso S
+      (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom ≫
+    (symmetricAlgebraScalarTensorIso R S (Module.Dual R M)).hom ≫
+    baseChangeProjection (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) S
+
+/-- `symmetricAlgebraDualBaseChangeProjection` is the dual comparison, followed by the
+scalar-tensor comparison and the base-change projection of projective spaces. -/
+theorem symmetricAlgebraDualBaseChangeProjection_def :
+    symmetricAlgebraDualBaseChangeProjection R S M =
+      (symmetricAlgebraMapIso S
+          (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom ≫
+        (symmetricAlgebraScalarTensorIso R S (Module.Dual R M)).hom ≫
+        baseChangeProjection (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) S :=
+  (rfl)
+
+/-- The projective space of the dual of `S ⊗[R] M` is the base change of the projective space of
+the dual of `M` along `Spec S ⟶ Spec R`. -/
+theorem isPullback_symmetricAlgebraDualBaseChangeProjection :
+    IsPullback (SymmetricAlgebra.projToSpec S (Module.Dual S (S ⊗[R] M)))
+      (symmetricAlgebraDualBaseChangeProjection R S M)
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+      (SymmetricAlgebra.projToSpec R (Module.Dual R M)) := by
+  have hiso : IsPullback (SymmetricAlgebra.projToSpec S (Module.Dual S (S ⊗[R] M)))
+      (symmetricAlgebraMapIso S
+        (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom
+      (𝟙 _) (SymmetricAlgebra.projToSpec S (S ⊗[R] Module.Dual R M)) :=
+    IsPullback.of_vert_isIso ⟨by simp⟩
+  simpa only [Category.id_comp, symmetricAlgebraDualBaseChangeProjection_def] using
+    hiso.paste_vert (isPullback_symmetricAlgebra_baseChange R S _).flip
+
+end DualBaseChange
+
+end AlgebraicGeometry.Proj
+
+namespace TauCeti.Comodule
 
 section Coordinates
 
@@ -93,17 +144,6 @@ variable {R S H M : Type u} [CommRing R] [CommRing S] [Algebra R S]
   [CommRing H] [HopfAlgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M]
   [Module.Finite R M] [Module.Projective R M]
 
-/-- The projection of the scalar-extended projective space onto the original one, written in the
-coordinates of the dual of the scalar-extended module. It is the map along which
-`projectiveOrbitMap_baseChange` compares the two orbit morphisms. -/
-noncomputable abbrev projectiveSpaceBaseChangeProjection :
-    Proj (SymmetricAlgebra.homogeneousSubmodule S (Module.Dual S (S ⊗[R] M))) ⟶
-      Proj (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) :=
-  (Proj.symmetricAlgebraMapIso S
-      (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom ≫
-    (Proj.symmetricAlgebraScalarTensorIso R S (Module.Dual R M)).hom ≫
-    Proj.baseChangeProjection (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) S
-
 /-- Projection of the scalar-extended projective orbit morphism to the original projective
 space is the original orbit morphism pulled back along the group coefficient projection.
 No flatness assumption on `S` is needed for this equality. -/
@@ -111,11 +151,11 @@ No flatness assumption on `S` is needed for this equality. -/
 theorem projectiveOrbitMap_baseChange (m : M) (hm : Module.IsUnimodular R m) :
     letI := Comodule.baseChange (R := R) (H := H) (M := M) S
     projectiveOrbitMap (H := S ⊗[R] H) (1 ⊗ₜ[R] m) hm.one_tmul ≫
-      projectiveSpaceBaseChangeProjection (R := R) (S := S) (M := M) =
+      Proj.symmetricAlgebraDualBaseChangeProjection R S M =
     Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom) ≫
       projectiveOrbitMap (H := H) m hm := by
   let := Comodule.baseChange (R := R) (H := H) (M := M) S
-  simp only [projectiveSpaceBaseChangeProjection, Proj.symmetricAlgebraMapIso_hom,
+  simp only [Proj.symmetricAlgebraDualBaseChangeProjection_def, Proj.symmetricAlgebraMapIso_hom,
     Proj.symmetricAlgebraScalarTensorIso_hom,
     Proj.baseChangeProjection_def, projectiveOrbitMap_def]
   simp only [← Category.assoc, Proj.fromOfGlobalSections_map,
@@ -146,34 +186,18 @@ theorem projectiveOrbitMap_baseChange (m : M) (hm : Module.IsUnimodular R m) :
   erw [TensorProduct.scalarTensorGradedAlgHom_apply]
   exact hcoord
 
-variable (R S M) in
-/-- The projective space of the dual of `S ⊗[R] M` is the base change of the projective space of
-the dual of `M` along `Spec S ⟶ Spec R`. -/
-theorem isPullback_projectiveSpaceBaseChangeProjection :
-    IsPullback (SymmetricAlgebra.projToSpec S (Module.Dual S (S ⊗[R] M)))
-      (projectiveSpaceBaseChangeProjection (R := R) (S := S) (M := M))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S)))
-      (SymmetricAlgebra.projToSpec R (Module.Dual R M)) := by
-  have hiso : IsPullback (SymmetricAlgebra.projToSpec S (Module.Dual S (S ⊗[R] M)))
-      (Proj.symmetricAlgebraMapIso S
-        (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom
-      (𝟙 _) (SymmetricAlgebra.projToSpec S (S ⊗[R] Module.Dual R M)) :=
-    IsPullback.of_vert_isIso ⟨by simp⟩
-  simpa only [Category.id_comp] using
-    hiso.paste_vert (Proj.isPullback_symmetricAlgebra_baseChange R S _).flip
-
 /-- **The scalar-extended orbit morphism is a base change.** The projective orbit morphism of
 `1 ⊗ m` for the scalar-extended group is the base change of the projective orbit morphism of `m`
-along the projection `projectiveSpaceBaseChangeProjection` of projective spaces. -/
+along the projection `Proj.symmetricAlgebraDualBaseChangeProjection` of projective spaces. -/
 theorem isPullback_projectiveOrbitMap_baseChange (m : M) (hm : Module.IsUnimodular R m) :
     letI := Comodule.baseChange (R := R) (H := H) (M := M) S
     IsPullback (projectiveOrbitMap (H := S ⊗[R] H) (1 ⊗ₜ[R] m) hm.one_tmul)
       (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom))
-      (projectiveSpaceBaseChangeProjection (R := R) (S := S) (M := M))
+      (Proj.symmetricAlgebraDualBaseChangeProjection R S M)
       (projectiveOrbitMap (H := H) m hm) := by
   let := Comodule.baseChange (R := R) (H := H) (M := M) S
   refine IsPullback.of_right ?_ (projectiveOrbitMap_baseChange m hm)
-    (isPullback_projectiveSpaceBaseChangeProjection R S M)
+    (Proj.isPullback_symmetricAlgebraDualBaseChangeProjection R S M)
   rw [projectiveOrbitMap_projToSpec, projectiveOrbitMap_projToSpec]
   exact isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_tensorProduct R S H)
 
@@ -182,13 +206,11 @@ orbit morphism under the projection of projective spaces. -/
 theorem range_projectiveOrbitMap_baseChange (m : M) (hm : Module.IsUnimodular R m) :
     letI := Comodule.baseChange (R := R) (H := H) (M := M) S
     Set.range (projectiveOrbitMap (H := S ⊗[R] H) (1 ⊗ₜ[R] m) hm.one_tmul) =
-      projectiveSpaceBaseChangeProjection (R := R) (S := S) (M := M) ⁻¹'
+      Proj.symmetricAlgebraDualBaseChangeProjection R S M ⁻¹'
         Set.range (projectiveOrbitMap (H := H) m hm) := by
   let := Comodule.baseChange (R := R) (H := H) (M := M) S
-  have h := isPullback_projectiveOrbitMap_baseChange (S := S) (H := H) m hm
-  rw [← Scheme.Pullback.range_fst, ← h.isoPullback_hom_fst, Scheme.Hom.comp_base,
-    TopCat.coe_comp, Set.range_comp, Set.range_eq_univ.mpr
-      (h.isoPullback.hom.surjective), Set.image_univ]
+  exact Scheme.Pullback.range_fst_of_isPullback
+    (isPullback_projectiveOrbitMap_baseChange (S := S) (H := H) m hm)
 
 /-- If the orbit of `m` is closed in projective space, so is the orbit of `1 ⊗ m` after any
 extension of scalars. -/
@@ -199,7 +221,7 @@ theorem isClosed_range_projectiveOrbitMap_baseChange (m : M) (hm : Module.IsUnim
       (projectiveOrbitMap (H := S ⊗[R] H) ((1 : S) ⊗ₜ[R] m) hm.one_tmul)) := by
   rw [range_projectiveOrbitMap_baseChange (H := H)]
   exact hclosed.preimage
-    (projectiveSpaceBaseChangeProjection (R := R) (S := S) (M := M)).continuous
+    (Proj.symmetricAlgebraDualBaseChangeProjection R S M).continuous
 
 end Scheme
 
@@ -213,7 +235,7 @@ variable {k K M : Type u} [CommRing k] [CommRing K] [Algebra k K]
 at `m` detect the left cosets of the closed subgroup `N` cut out by `I`, on the points with values
 in every `k`-algebra, then the matrix coefficients at `1 ⊗ m` detect the left cosets of the
 scalar-extended subgroup `N_K` on the points of `G_K` with values in every `K`-algebra. -/
-theorem coset_baseChangeHopfIdeal_iff_exists_units_matrixCoefficient (I : HopfIdeal k H) (m : M)
+theorem coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient (I : HopfIdeal k H) (m : M)
     (hcoset : ∀ (A : CommAlgCat.{u} k) (g h : HopfAlgebra.points (R := k) (H := H) A),
       (QuotientGroup.mk g : HopfAlgebra.points (R := k) (H := H) A ⧸
           CommHopfAlgCat.quotientPointsSubgroup H I A) = QuotientGroup.mk h ↔
