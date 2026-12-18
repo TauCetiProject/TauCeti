@@ -17,7 +17,8 @@ on a finite-dimensional `𝔤` identifies `𝔤` with `𝔤*` by `B♭ : X ↦ B
 
 `μ_B = B♭⁻¹ ∘ μ : M → 𝔤`, characterized by `B (μ_B x) = μ x`
 
-(`TauCeti.lieAlgebraMomentumMap`, `TauCeti.lieAlgebraMomentumMap_eq_iff`). Conversely a map
+(`TauCeti.lieAlgebraMomentumMap`, `TauCeti.apply_lieAlgebraMomentumMap`,
+`TauCeti.lieAlgebraMomentumMap_eq_iff`). Conversely a map
 `Φ : M → 𝔤` is `μ_B` for `μ = B♭ ∘ Φ`, the map `x ↦ B (Φ x)`. Scaling `B` by `c ≠ 0` scales
 `μ_B` by `c⁻¹`, so `μ_B` depends on `B` and not only on its line.
 
@@ -44,6 +45,7 @@ the angular momentum `q ⨯₃ p`
 
 ## Main results
 
+* `TauCeti.apply_lieAlgebraMomentumMap`: `B (μ_B x) = μ x`.
 * `TauCeti.lieAlgebraMomentumMap_eq_iff`: `μ_B x = X` exactly when `μ x = B X`.
 * `TauCeti.lieAlgebraMomentumMap_smul_eq_adjointRepresentation_iff`: for an `Ad`-invariant `B`,
   `μ_B (g • x) = Ad_g (μ_B x)` exactly when `μ (g • x) = Ad*_g (μ x)`.
@@ -79,12 +81,20 @@ theorem lieAlgebraMomentumMap_apply (μ : M → Module.Dual K 𝔤) (x : M) :
     lieAlgebraMomentumMap B hB μ x = (B.toDual hB).symm (μ x) :=
   (rfl)
 
+/-- **The covector of `μ_B x` is `μ x`**: `B (μ_B x) = μ x`. -/
+@[simp]
+theorem apply_lieAlgebraMomentumMap (μ : M → Module.Dual K 𝔤) (x : M) :
+    B (lieAlgebraMomentumMap B hB μ x) = μ x :=
+  LinearMap.ext fun Y ↦ by
+    rw [lieAlgebraMomentumMap_apply, LinearMap.BilinForm.apply_toDual_symm_apply]
+
 /-- **The value of `μ_B` is the element whose covector is the value of `μ`**: `μ_B x = X` exactly
 when `μ x = B X`. -/
 theorem lieAlgebraMomentumMap_eq_iff {μ : M → Module.Dual K 𝔤} {x : M} {X : 𝔤} :
     lieAlgebraMomentumMap B hB μ x = X ↔ μ x = B X := by
-  rw [lieAlgebraMomentumMap_apply, LinearEquiv.symm_apply_eq, LinearMap.ext_iff, LinearMap.ext_iff]
-  simp_rw [LinearMap.BilinForm.toDual_def]
+  refine ⟨fun h ↦ by rw [← h, apply_lieAlgebraMomentumMap], fun h ↦ ?_⟩
+  rw [lieAlgebraMomentumMap_apply, h, LinearEquiv.symm_apply_eq]
+  exact LinearMap.ext fun Y ↦ (LinearMap.BilinForm.toDual_def hB).symm
 
 end Field
 
