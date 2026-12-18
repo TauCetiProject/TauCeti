@@ -26,7 +26,8 @@ open MulOpposite
 theorem MonoidHom.unop_op_apply_submonoid {A M : Type*} [Monoid A] [Monoid M]
     (f : A →* M) {S : Submonoid A} (s : S.op) :
     (f.op s).unop = f (S.equivOp.symm s) := by
-  simp only [MonoidHom.op_apply_apply, Function.comp_apply, unop_op, Submonoid.equivOp_symm_apply_coe]
+  simp only [MonoidHom.op_apply_apply, Function.comp_apply, unop_op,
+    Submonoid.equivOp_symm_apply_coe]
 
 namespace OreLocalization
 
@@ -76,6 +77,7 @@ noncomputable def oreSetOpOfInvMulMulMem
     (fun s ↦ (hunit (S.equivOp.symm s)).op) (fun s a ↦ by
       obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
       refine ⟨op b, unop_injective ?_⟩
+      -- The denominator is coerced from `S.op` on one side and mapped by `equivOp.symm` on the other.
       erw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
         MonoidHom.unop_op_apply_submonoid]
       exact hb.trans (mul_assoc _ _ _))
@@ -102,7 +104,7 @@ theorem oreSetOpOfInvMulMulMem_map_unop_oreNum
     apply oreSetOfMulMulInvMem_map_oreNum
   have h' := congrArg unop h
   erw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
-        MonoidHom.unop_op_apply_submonoid, ← mul_assoc] at h'
+    MonoidHom.unop_op_apply_submonoid, ← mul_assoc] at h'
   exact h'
 
 end OreLocalization
