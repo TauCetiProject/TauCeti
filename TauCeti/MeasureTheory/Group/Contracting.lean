@@ -81,16 +81,8 @@ namespace MeasureTheory.Measure
 is also right invariant. -/
 theorem isMulRightInvariant_of_modularCharacter_eq_one [SigmaCompactSpace V]
     (h : ∀ g : V, modularCharacter g = 1) : m.IsMulRightInvariant := by
-  constructor
-  intro g
-  have hchar := h g
-  rw [TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor m] at hchar
-  apply ext_of_iUnion_eq_univ (iUnion_compactCovering V)
-  intro n
-  ext s hs
-  rw [restrict_apply hs, restrict_apply hs]
-  rw [measure_isMulInvariant_eq_smul_of_isCompact_closure _ m
-    ((isCompact_compactCovering V n).closure_of_subset inter_subset_right), hchar, one_smul]
+  exact ⟨fun g ↦ by
+    rw [map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace, h g, one_smul]⟩
 
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_tendsto_iterate_symm

@@ -452,6 +452,17 @@ theorem inv_eq_withDensity_modularCharacter [μ.InnerRegular] :
       _ = μ.inv := inv_withDensity_modularCharacter_withDensity μ
   exact le_antisymm hle hge
 
+/-- Right translation scales every Haar measure on a σ-compact group by the modular character. -/
+theorem map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace [SigmaCompactSpace G]
+    (g : G) : map (· * g) μ = modularCharacter g • μ := by
+  rw [modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor μ g]
+  apply ext_of_iUnion_eq_univ (iUnion_compactCovering G)
+  intro n
+  ext s hs
+  rw [restrict_apply hs, restrict_apply hs]
+  exact measure_isMulInvariant_eq_smul_of_isCompact_closure _ μ
+    ((isCompact_compactCovering G n).closure_of_subset Set.inter_subset_right)
+
 section Regular
 
 variable [μ.Regular]
