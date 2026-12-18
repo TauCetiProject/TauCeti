@@ -71,7 +71,7 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
 * `TauCeti.nonempty_subdifferential_of_tendsto` — a limit point of a sequence with uniformly
-  bounded subgradients has a subgradient if the function is finite there;
+  bounded subgradients has a subgradient if the function is lower semicontinuous and finite there;
 * `TauCeti.interior_nonempty_of_forall_norm_le_of_mem_subdifferential` — a nonempty effective
   domain has nonempty interior when all subgradients are bounded;
 * `TauCeti.ne_top_of_forall_norm_le_of_mem_subdifferential` — a lower semicontinuous `f` with
