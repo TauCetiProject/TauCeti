@@ -89,8 +89,8 @@ theorem twist_normalizedChar_one_slash_apply (φ : M →* O) {γ : M} (hγ : φ 
     (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
     (A.twist ((normalizedChar hϖ (1 : Oˣ →* R) : O →* R).comp φ)).slash (op γ) f =
       A.slash (op γ) f := by
-  rw [twist_slash_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass, normalizedChar_one_apply hϖ hγ,
-    one_smul]
+  rw [twist_slash_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+    normalizedChar_one_apply hϖ hγ, one_smul]
 
 end RestrictedAutomorphyFactor
 
