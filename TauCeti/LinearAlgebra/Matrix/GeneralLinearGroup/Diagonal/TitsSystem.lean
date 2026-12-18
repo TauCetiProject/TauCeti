@@ -13,23 +13,33 @@ import TauCeti.Data.Fin.Basic
 /-!
 # The standard Tits systems of the general linear groups
 
-Let `B` be the upper-triangular subgroup of `GLₙ₊₁(k)` and let `N` be the normalizer of its
-diagonal torus `T`. Over a field whose unit group is nontrivial, these subgroups form a Tits
-system whose simple reflections are the classes of the permutation matrices of the adjacent
-transpositions `(i i+1)`.
+Let `B` be the upper-triangular subgroup of `GLₙ₊₁(k)` and let `N` be the monomial subgroup, the
+group of products of a diagonal matrix and a permutation matrix. Over every field, these
+subgroups form a Tits system whose simple reflections are the classes of the permutation matrices
+of the adjacent transpositions `(i i+1)`. The intersection `B ∩ N` is the diagonal torus `T`.
+
+The monomial subgroup is the group of rational points of the scheme-theoretic normalizer of the
+diagonal torus. Over a field with a unit other than `1` it is also the normalizer of the group
+`T` of diagonal matrices (`TauCeti.glTitsSystem_subgroupN_eq_normalizer`). Over `𝔽₂` the group
+`T` is trivial, so its normalizer is all of `GLₙ₊₁(𝔽₂)`, in which `B` is not normal for `n ≥ 1`:
+there `B` and the normalizer of `T` do not form a Tits system, while `B` and the monomial
+subgroup, the group of permutation matrices, do.
 
 In every rank, the Weyl group is the symmetric group on the coordinates, and
-its simple reflections are the adjacent transpositions. The multiplication step of the Tits
-system holds over every field, so the Bruhat decomposition, covering `GLₘ(k)` by the double cosets
-`B τ B` of permutation matrices, is proved without the assumption on the unit group; over `𝔽₂`
-it holds even though, in dimension `m ≥ 2`, `B` and the torus normalizer do not form a Tits
-system.
+its simple reflections are the adjacent transpositions.
 
 ## Main results
 
-* `TauCeti.glTitsSystem`: the standard Tits system of `GLₙ₊₁(k)`, including `GL₂(k)` when `n = 1`.
+* `TauCeti.glTitsSystem`: the standard Tits system of `GLₙ₊₁(k)` over every field, including
+  `GL₂(k)` when `n = 1`.
+* `TauCeti.glTitsSystem_subgroupN` and `TauCeti.glTitsSystem_subgroupN_eq_normalizer`: its `N` is
+  the monomial subgroup, the normalizer of the diagonal torus when the field has a unit other
+  than `1`.
+* `TauCeti.glTitsSystem_subgroupB_inf_subgroupN`: its `B ∩ N` is the diagonal torus.
 * `TauCeti.glTitsSystemWeylGroupMulEquivPerm`: identifies its Weyl group with coordinate
   permutations.
+* `TauCeti.glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL`: its value on
+  the class of a monomial matrix.
 * `TauCeti.glTitsSystemSimpleRep` and `TauCeti.glTitsSystem_simple`: its simple reflections are
   represented by the permutation matrices of the adjacent transpositions, and
   `TauCeti.glTitsSystemSimple` names the `i`-th one.
@@ -56,50 +66,38 @@ noncomputable section
 
 section TitsSystem
 
-variable (k : Type u) [Field k] [Nontrivial kˣ]
+variable (k : Type u) [Field k]
 
-/-- The normalizer of the diagonal torus, abbreviated within the construction. -/
-private abbrev GLDiagonalNormalizer (m : ℕ) : Subgroup (GL (Fin m) k) :=
-  Subgroup.normalizer (diagonalTorus k m : Set (GL (Fin m) k))
+private theorem upperTriangularGroup_subgroupOf_monomialGL (m : ℕ) :
+    (upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m) =
+      (diagonalTorus k m).subgroupOf (monomialGL k m) := by
+  rw [← Subgroup.inf_subgroupOf_right, UpperTriangularGroup.inf_monomialGL_eq]
 
-/-- Permutation matrices as elements of the diagonal-torus normalizer. -/
-private def permutationNormalizer (m : ℕ) : Equiv.Perm (Fin m) →* GLDiagonalNormalizer k m :=
-  (permutationGL (k := k)).codRestrict _ permutationGL_mem_normalizer
-
-private theorem upperTriangularGroup_subgroupOf_normalizer (m : ℕ) :
-    (upperTriangularGroup (Fin m) k).subgroupOf (GLDiagonalNormalizer k m) =
-      (diagonalTorus k m).subgroupOf (GLDiagonalNormalizer k m) := by
-  ext g
-  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
-  exact ⟨UpperTriangularGroup.mem_diagonalTorus_of_mem g,
-    fun hg ↦ UpperTriangularGroup.diagonalTorus_le hg⟩
-
-/-- The intersection `B ∩ N` is normal in `N`: it is the diagonal torus, which is normal in its
-own normalizer. Stated as an instance because the Weyl quotient `N ⧸ (B ∩ N)` is only a group once
-it is available. -/
+/-- The intersection `B ∩ N` is normal in `N`: it is the diagonal torus, which the monomial
+subgroup normalizes. Stated as an instance because the Weyl quotient `N ⧸ (B ∩ N)` is only a group
+once it is available. -/
 private instance (m : ℕ) :
-    ((upperTriangularGroup (Fin m) k).subgroupOf (GLDiagonalNormalizer k m)).Normal := by
-  rw [upperTriangularGroup_subgroupOf_normalizer]
-  exact Subgroup.normal_in_normalizer
+    ((upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m)).Normal := by
+  rw [upperTriangularGroup_subgroupOf_monomialGL]
+  exact normal_diagonalTorus_subgroupOf_monomialGL k m
 
-/-- Every class in the Weyl quotient `N ⧸ (B ∩ N)` is represented by a permutation matrix. -/
-private theorem mk_permutationNormalizer_surjective (m : ℕ) :
-    Function.Surjective ((QuotientGroup.mk'
-      ((upperTriangularGroup (Fin m) k).subgroupOf (GLDiagonalNormalizer k m))).comp
-        (permutationNormalizer k m)) := by
-  intro q
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ q
-  refine ⟨diagonalNormalizerPerm (k := k) (n := m) g, ?_⟩
-  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq,
-    upperTriangularGroup_subgroupOf_normalizer, Subgroup.mem_subgroupOf,
-    ← diagonalNormalizerPerm_eq_one_iff, map_mul, map_inv]
-  have hperm : diagonalNormalizerPerm (k := k) (n := m)
-      (permutationNormalizer k m (diagonalNormalizerPerm (k := k) (n := m) g)) =
-        diagonalNormalizerPerm (k := k) (n := m) g :=
-    diagonalNormalizerPerm_permutationGL _
-  rw [hperm, inv_mul_cancel]
+/-- The Weyl quotient `N ⧸ (B ∩ N)` is the monomial subgroup modulo the diagonal torus, hence the
+permutation group: a permutation corresponds to the class of its permutation matrix. -/
+private def monomialQuotientMulEquivPerm (m : ℕ) :
+    monomialGL k m ⧸ (upperTriangularGroup (Fin m) k).subgroupOf (monomialGL k m) ≃*
+      Equiv.Perm (Fin m) :=
+  (QuotientGroup.quotientMulEquivOfEq (upperTriangularGroup_subgroupOf_monomialGL k m)).trans
+    (monomialGLQuotientMulEquivPerm k m)
 
-omit [Nontrivial kˣ] in
+/-- The identification of the Weyl quotient `N ⧸ (B ∩ N)` with the permutation group sends the
+class of a monomial matrix with permutation part `σ` to `σ`. -/
+private theorem monomialQuotientMulEquivPerm_mk_eq (m : ℕ) (g : monomialGL k m)
+    {d : Fin m → kˣ} {σ : Equiv.Perm (Fin m)}
+    (hg : (g : GL (Fin m) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
+    monomialQuotientMulEquivPerm k m (QuotientGroup.mk g) = σ := by
+  rw [monomialQuotientMulEquivPerm, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    monomialGLQuotientMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL k m g hg]
+
 /-- A diagonal left factor does not change a double coset of the upper-triangular subgroup. -/
 private theorem doubleCoset_diagGL_mul {m : ℕ} (d : Fin m → kˣ) (g : GL (Fin m) k) :
     DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal d * g)
@@ -111,9 +109,9 @@ private theorem doubleCoset_diagGL_mul {m : ℕ} (d : Fin m → kˣ) (g : GL (Fi
       (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩), 1, one_mem _, (mul_one _).symm⟩)
 
 /-- The Tits multiplication axiom for an adjacent transposition `s`:
-`B s B w B ⊆ B s w B ∪ B w B` for every `w` in the diagonal-torus normalizer. -/
+`B s B w B ⊆ B s w B ∪ B w B` for every monomial matrix `w`. -/
 private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
-    (hab : a.val + 1 = b.val) (w : GLDiagonalNormalizer k m) :
+    (hab : a.val + 1 = b.val) (w : monomialGL k m) :
     DoubleCoset.doubleCoset (permutationGL (k := k) (Equiv.swap a b))
           (upperTriangularGroup (Fin m) k) (upperTriangularGroup (Fin m) k) *
         DoubleCoset.doubleCoset (w : GL (Fin m) k)
@@ -126,7 +124,7 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
   obtain ⟨_, hz₁, _, hz₂, rfl⟩ := Set.mem_mul.mp hz
   obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₁
   obtain ⟨b₃, hb₃, b₄, hb₄, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₂
-  obtain ⟨d, τ, hw⟩ := mem_normalizer_diagonalTorus_iff_exists.mp w.property
+  obtain ⟨d, τ, hw⟩ := mem_monomialGL_iff.mp w.property
   have hd : GeneralLinearGroup.diagonal d ∈ upperTriangularGroup (Fin m) k :=
       diagGL_mem_upperTriangularGroup d
   -- Replace `w = d τ` by the permutation matrix `τ` in both target double cosets.
@@ -149,7 +147,6 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
   · exact Or.inr (DoubleCoset.doubleCoset_eq_of_mem h ▸
       DoubleCoset.mem_doubleCoset.mpr ⟨b₁, hb₁, b₄, hb₄, rfl⟩)
 
-omit [Nontrivial kˣ] in
 /-- Conjugating the upper transvection `x_{ab}(1)` by the transposition of `a` and `b` leaves the
 upper-triangular subgroup. -/
 private theorem permutationGL_swap_mul_transvectionUnit_mul_inv_notMem {m : ℕ} {a b : Fin m}
@@ -163,38 +160,50 @@ private theorem permutationGL_swap_mul_transvectionUnit_mul_inv_notMem {m : ℕ}
   simp at hentry
 
 /-- The permutation matrix of the transposition of `i` and `i + 1`, as an element of the
-diagonal-torus normalizer. -/
-private def glSimpleRep (n : ℕ) (i : Fin n) : GLDiagonalNormalizer k (n + 1) :=
-  permutationNormalizer k (n + 1) (Equiv.swap i.castSucc i.succ)
+monomial subgroup. -/
+private def glSimpleRep (n : ℕ) (i : Fin n) : monomialGL k (n + 1) :=
+  permutationMonomialGL k (n + 1) (Equiv.swap i.castSucc i.succ)
+
+/-- The underlying matrix of `glSimpleRep k n i` is the permutation matrix of the transposition
+of `i` and `i + 1`. -/
+private theorem coe_glSimpleRep (n : ℕ) (i : Fin n) :
+    (glSimpleRep k n i : GL (Fin (n + 1)) k) =
+      permutationGL (k := k) (Equiv.swap i.castSucc i.succ) :=
+  coe_permutationMonomialGL k (n + 1) _
 
 /-- The classes of the adjacent transpositions generate the Weyl quotient `N ⧸ (B ∩ N)`. -/
 private theorem closure_range_mk_glSimpleRep (n : ℕ) :
     Subgroup.closure (Set.range fun i : Fin n ↦ (QuotientGroup.mk (glSimpleRep k n i) :
-      GLDiagonalNormalizer k (n + 1) ⧸
-        (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (GLDiagonalNormalizer k (n + 1)))) =
+      monomialGL k (n + 1) ⧸
+        (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (monomialGL k (n + 1)))) =
       ⊤ := by
   apply Subgroup.closure_eq_top_of_mclosure_eq_top
   have hrange : (Set.range fun i : Fin n ↦ (QuotientGroup.mk (glSimpleRep k n i) :
-      GLDiagonalNormalizer k (n + 1) ⧸
-        (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (GLDiagonalNormalizer k (n + 1)))) =
-      ((QuotientGroup.mk' _).comp (permutationNormalizer k (n + 1))) ''
+      monomialGL k (n + 1) ⧸
+        (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (monomialGL k (n + 1)))) =
+      (monomialQuotientMulEquivPerm k (n + 1)).symm.toMonoidHom ''
         Set.range fun i : Fin n ↦ Equiv.swap i.castSucc i.succ := by
     rw [← Set.range_comp]
-    rfl
+    exact congrArg Set.range (funext fun i ↦ (MulEquiv.eq_symm_apply _).mpr
+      (monomialQuotientMulEquivPerm_mk_eq k (n + 1) _ (d := 1)
+        (by rw [coe_glSimpleRep, map_one, one_mul])))
   rw [hrange, ← MonoidHom.map_mclosure, Equiv.Perm.mclosure_swap_castSucc_succ,
     ← MonoidHom.mrange_eq_map, MonoidHom.mrange_eq_top]
-  exact mk_permutationNormalizer_surjective k (n + 1)
+  exact (monomialQuotientMulEquivPerm k (n + 1)).symm.surjective
 
-/-- The standard Tits system of `GLₙ₊₁(k)`: `B` is the upper-triangular subgroup, `N` is the
-normalizer of the diagonal torus, and the simple reflections are the classes of the permutation
-matrices of the adjacent transpositions `(i i+1)`. -/
+/-- The standard Tits system of `GLₙ₊₁(k)`, over every field: `B` is the upper-triangular
+subgroup, `N` is the monomial subgroup, and the simple reflections are the classes of the
+permutation matrices of the adjacent transpositions `(i i+1)`. The monomial subgroup is the group
+of rational points of the scheme-theoretic normalizer of the diagonal torus; when the field has a
+unit other than `1` it is the normalizer of the group of diagonal matrices
+(`TauCeti.glTitsSystem_subgroupN_eq_normalizer`). -/
 def glTitsSystem (n : ℕ) : TitsSystem (GL (Fin (n + 1)) k) where
   subgroupB := upperTriangularGroup (Fin (n + 1)) k
-  subgroupN := GLDiagonalNormalizer k (n + 1)
+  subgroupN := monomialGL k (n + 1)
   closure_subgroupB_union_subgroupN := top_unique <|
     (closure_upperTriangularGroup_union_range_permutationGL k (n + 1)).ge.trans <|
       Subgroup.closure_mono <| Set.union_subset_union_right _ <|
-        Set.range_subset_iff.mpr permutationGL_mem_normalizer
+        Set.range_subset_iff.mpr permutationGL_mem_monomialGL
   intersection_normal := inferInstance
   simple := Set.range fun i : Fin n ↦ QuotientGroup.mk (glSimpleRep k n i)
   closure_simple := closure_range_mk_glSimpleRep k n
@@ -205,13 +214,15 @@ def glTitsSystem (n : ℕ) : TitsSystem (GL (Fin (n + 1)) k) where
     exact one_mem _
   mul_doubleCoset_subset s hs := by
     obtain ⟨i, rfl⟩ := hs
-    exact ⟨glSimpleRep k n i, rfl,
-      doubleCoset_mul_doubleCoset_subset k (by simp)⟩
+    refine ⟨glSimpleRep k n i, rfl, fun w ↦ ?_⟩
+    rw [Subgroup.coe_mul, coe_glSimpleRep]
+    exact doubleCoset_mul_doubleCoset_subset k (by simp) w
   exists_conj_not_mem s hs := by
     obtain ⟨i, rfl⟩ := hs
-    exact ⟨glSimpleRep k n i, rfl,
-      ⟨_, transvectionUnit_mem_upperTriangularGroup (Fin.castSucc_lt_succ (i := i)) 1⟩,
-      permutationGL_swap_mul_transvectionUnit_mul_inv_notMem k (Fin.castSucc_lt_succ (i := i))⟩
+    refine ⟨glSimpleRep k n i, rfl,
+      ⟨_, transvectionUnit_mem_upperTriangularGroup (Fin.castSucc_lt_succ (i := i)) 1⟩, ?_⟩
+    rw [coe_glSimpleRep]
+    exact permutationGL_swap_mul_transvectionUnit_mul_inv_notMem k (Fin.castSucc_lt_succ (i := i))
 
 variable (n : ℕ)
 
@@ -221,24 +232,32 @@ theorem glTitsSystem_subgroupB :
     (glTitsSystem k n).subgroupB = upperTriangularGroup (Fin (n + 1)) k := by
   rw [glTitsSystem]
 
-/-- The `N` subgroup of the standard `GLₙ₊₁` Tits system is the diagonal-torus normalizer. -/
+/-- The `N` subgroup of the standard `GLₙ₊₁` Tits system is the monomial subgroup. -/
 @[simp]
 theorem glTitsSystem_subgroupN :
-    (glTitsSystem k n).subgroupN =
-      Subgroup.normalizer (diagonalTorus k (n + 1) : Set (GL (Fin (n + 1)) k)) := by
+    (glTitsSystem k n).subgroupN = monomialGL k (n + 1) := by
   rw [glTitsSystem]
 
-/-- In the standard `GLₙ₊₁` Tits system, `B ∩ N` is the diagonal torus inside the
-normalizer. -/
+/-- Over a field with a unit other than `1`, the `N` subgroup of the standard `GLₙ₊₁` Tits system
+is the normalizer of the diagonal torus. Over the field with two elements this fails for
+`n ≥ 1`: the diagonal torus is trivial, so its normalizer is the whole group. -/
+theorem glTitsSystem_subgroupN_eq_normalizer [Nontrivial kˣ] :
+    (glTitsSystem k n).subgroupN =
+      Subgroup.normalizer (diagonalTorus k (n + 1) : Set (GL (Fin (n + 1)) k)) := by
+  rw [glTitsSystem_subgroupN, normalizer_diagonalTorus_eq_monomialGL]
+
+/-- In the standard `GLₙ₊₁` Tits system, `B ∩ N` is the diagonal torus. -/
+theorem glTitsSystem_subgroupB_inf_subgroupN :
+    (glTitsSystem k n).subgroupB ⊓ (glTitsSystem k n).subgroupN = diagonalTorus k (n + 1) := by
+  rw [glTitsSystem_subgroupB, glTitsSystem_subgroupN, UpperTriangularGroup.inf_monomialGL_eq]
+
+/-- In the standard `GLₙ₊₁` Tits system, `B ∩ N` is the diagonal torus inside the monomial
+subgroup. -/
 theorem glTitsSystem_mem_intersection (g : (glTitsSystem k n).subgroupN) :
     g ∈ (glTitsSystem k n).intersection ↔
       (g : GL (Fin (n + 1)) k) ∈ diagonalTorus k (n + 1) := by
-  rw [TitsSystem.mem_intersection, glTitsSystem_subgroupB]
-  let g' : GLDiagonalNormalizer k (n + 1) :=
-    ⟨g, by simpa only [GLDiagonalNormalizer, glTitsSystem_subgroupN] using g.property⟩
-  have h := SetLike.ext_iff.mp (upperTriangularGroup_subgroupOf_normalizer k (n + 1)) g'
-  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf] at h
-  simpa only [g'] using h
+  rw [TitsSystem.mem_intersection, ← glTitsSystem_subgroupB_inf_subgroupN, Subgroup.mem_inf,
+    and_iff_left g.property]
 
 /-- The standard representative of the `i`-th simple reflection of the `GLₙ₊₁` Tits system. -/
 def glTitsSystemSimpleRep (i : Fin n) : (glTitsSystem k n).subgroupN :=
@@ -250,7 +269,7 @@ def glTitsSystemSimpleRep (i : Fin n) : (glTitsSystem k n).subgroupN :=
 theorem coe_glTitsSystemSimpleRep (i : Fin n) :
     (glTitsSystemSimpleRep k n i : GL (Fin (n + 1)) k) =
       permutationGL (k := k) (Equiv.swap i.castSucc i.succ) :=
-  (rfl)
+  coe_glSimpleRep k n i
 
 /-- The simple reflections of the standard `GLₙ₊₁` Tits system are the classes of the adjacent
 transpositions. -/
@@ -274,30 +293,51 @@ theorem coe_glTitsSystemSimple (i : Fin n) :
   (rfl)
 
 /-- The Weyl group of the standard `GLₙ₊₁` Tits system is the permutation group of its
-coordinates. -/
+coordinates: a permutation corresponds to the class of its permutation matrix. -/
 noncomputable def glTitsSystemWeylGroupMulEquivPerm :
     (glTitsSystem k n).WeylGroup ≃* Equiv.Perm (Fin (n + 1)) := by
-  -- `WeylGroup` unfolds through `glTitsSystem` to this normalizer quotient.
-  change (GLDiagonalNormalizer k (n + 1) ⧸
-    (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (GLDiagonalNormalizer k (n + 1))) ≃* _
-  exact (QuotientGroup.quotientMulEquivOfEq
-    (upperTriangularGroup_subgroupOf_normalizer k (n + 1))).trans
-      (diagonalNormalizerQuotientMulEquivPerm (k := k) (n := n + 1))
+  -- `WeylGroup` unfolds through `glTitsSystem` to this quotient of the monomial subgroup.
+  change (monomialGL k (n + 1) ⧸
+    (upperTriangularGroup (Fin (n + 1)) k).subgroupOf (monomialGL k (n + 1))) ≃* _
+  exact monomialQuotientMulEquivPerm k (n + 1)
+
+/-- The Weyl-group equivalence sends the class of a monomial matrix, the product of a diagonal
+matrix and the permutation matrix of `σ`, to the permutation `σ`. -/
+theorem glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL
+    (g : (glTitsSystem k n).subgroupN) {d : Fin (n + 1) → kˣ} {σ : Equiv.Perm (Fin (n + 1))}
+    (hg : (g : GL (Fin (n + 1)) k) = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ) :
+    glTitsSystemWeylGroupMulEquivPerm k n (QuotientGroup.mk g) = σ := by
+  -- This exposes the quotient of the monomial subgroup on which the equivalence was defined.
+  change monomialQuotientMulEquivPerm k (n + 1) (QuotientGroup.mk g) = σ
+  exact monomialQuotientMulEquivPerm_mk_eq k (n + 1) _ hg
+
+/-- The Weyl-group equivalence sends the class of a permutation matrix to that permutation. -/
+@[simp]
+theorem glTitsSystemWeylGroupMulEquivPerm_mk_permutationGL (σ : Equiv.Perm (Fin (n + 1))) :
+    glTitsSystemWeylGroupMulEquivPerm k n
+      (QuotientGroup.mk ⟨permutationGL (k := k) σ,
+        by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_monomialGL σ⟩) = σ :=
+  glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL k n _ (d := 1)
+    (by rw [map_one, one_mul])
+
+/-- The inverse Weyl-group equivalence sends a coordinate permutation to the class of its
+permutation matrix. -/
+@[simp]
+theorem glTitsSystemWeylGroupMulEquivPerm_symm_apply (σ : Equiv.Perm (Fin (n + 1))) :
+    (glTitsSystemWeylGroupMulEquivPerm k n).symm σ =
+      QuotientGroup.mk ⟨permutationGL (k := k) σ,
+        by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_monomialGL σ⟩ := by
+  apply (glTitsSystemWeylGroupMulEquivPerm k n).injective
+  simp
 
 /-- The `i`-th simple reflection acts by swapping coordinates `i` and `i + 1`. -/
 @[simp]
 theorem glTitsSystemWeylGroupMulEquivPerm_simpleRep (i : Fin n) :
     glTitsSystemWeylGroupMulEquivPerm k n
       (QuotientGroup.mk (glTitsSystemSimpleRep k n i)) =
-        Equiv.swap i.castSucc i.succ := by
-  -- This exposes the normalizer quotient to which the equivalence was defined.
-  change ((QuotientGroup.quotientMulEquivOfEq
-      (upperTriangularGroup_subgroupOf_normalizer k (n + 1))).trans
-      (diagonalNormalizerQuotientMulEquivPerm (k := k) (n := n + 1)))
-        (QuotientGroup.mk (glSimpleRep k n i)) = _
-  rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
-    diagonalNormalizerQuotientMulEquivPerm_mk]
-  exact diagonalNormalizerPerm_permutationGL (Equiv.swap i.castSucc i.succ)
+        Equiv.swap i.castSucc i.succ :=
+  glTitsSystemWeylGroupMulEquivPerm_mk_eq_of_eq_diagGL_mul_permutationGL k n _ (d := 1)
+    (by rw [coe_glTitsSystemSimpleRep, map_one, one_mul])
 
 /-- The `i`-th simple reflection acts by swapping coordinates `i` and `i + 1`. -/
 theorem glTitsSystemWeylGroupMulEquivPerm_glTitsSystemSimple (i : Fin n) :
@@ -331,31 +371,6 @@ theorem glTitsSystem_simple_eq_preimage :
   · rintro ⟨i, hi⟩
     exact ⟨i, (glTitsSystemWeylGroupMulEquivPerm k n).injective
       (by rw [glTitsSystemWeylGroupMulEquivPerm_simpleRep, hi])⟩
-
-/-- The Weyl-group equivalence sends the class of a permutation matrix to that permutation. -/
-@[simp]
-theorem glTitsSystemWeylGroupMulEquivPerm_mk_permutationGL (σ : Equiv.Perm (Fin (n + 1))) :
-    glTitsSystemWeylGroupMulEquivPerm k n
-      (QuotientGroup.mk ⟨permutationGL (k := k) σ,
-        by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_normalizer σ⟩) = σ := by
-  -- This exposes the normalizer quotient to which the equivalence was defined.
-  change ((QuotientGroup.quotientMulEquivOfEq
-      (upperTriangularGroup_subgroupOf_normalizer k (n + 1))).trans
-      (diagonalNormalizerQuotientMulEquivPerm (k := k) (n := n + 1)))
-        (QuotientGroup.mk (permutationNormalizer k (n + 1) σ)) = _
-  rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
-    diagonalNormalizerQuotientMulEquivPerm_mk]
-  exact diagonalNormalizerPerm_permutationGL σ
-
-/-- The inverse Weyl-group equivalence sends a coordinate permutation to the class of its
-permutation matrix. -/
-@[simp]
-theorem glTitsSystemWeylGroupMulEquivPerm_symm_apply (σ : Equiv.Perm (Fin (n + 1))) :
-    (glTitsSystemWeylGroupMulEquivPerm k n).symm σ =
-      QuotientGroup.mk ⟨permutationGL (k := k) σ,
-        by simpa only [glTitsSystem_subgroupN] using permutationGL_mem_normalizer σ⟩ := by
-  apply (glTitsSystemWeylGroupMulEquivPerm k n).injective
-  simp
 
 end TitsSystem
 

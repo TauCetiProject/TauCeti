@@ -38,6 +38,8 @@ integrable:
 * `integrable_pow_of_integrable_pow_two_mul` — on `ℝ`, against a finite measure, a finite moment
   of order `2k` makes every moment of order at most `2k` finite, so finiteness of the even moments
   gives the all-moments hypothesis.
+* `integrable_pow_of_forall_integral_pow_eq` — on `ℝ`, a measure with the moments of a measure
+  with finite moments that is not concentrated at `0` has finite moments itself.
 
 These results assume nothing about the measure beyond the moment hypotheses, so they apply
 verbatim to the Gaussian measure (all moments finite by Fernique) and to the compactly supported
@@ -164,6 +166,25 @@ theorem integrable_pow_of_integrable_pow_two_mul {μ : Measure ℝ} [IsFiniteMea
   (integrable_norm_iff (by fun_prop)).1 <| by
     simpa only [norm_pow, id] using integrable_norm_pow_of_le (f := id) aestronglyMeasurable_id hn
       (by simpa only [id, Real.norm_eq_abs, (even_two_mul k).pow_abs] using h)
+
+/-- **Matching a measure with finite moments gives finite moments.** A measure `μ` on `ℝ` whose
+polynomial moments are those of a measure `ν` with finite moments that is not concentrated at `0`
+has finite moments of all orders. A nonintegrable even power of `μ`, in particular the constant `1`
+when `μ` is infinite, would have Bochner integral `0`, whereas the even moments of `ν` are
+positive. -/
+theorem integrable_pow_of_forall_integral_pow_eq {μ ν : Measure ℝ}
+    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν) (hν₀ : ¬∀ᵐ x ∂ν, x = 0)
+    (h : ∀ n : ℕ, ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν) (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) μ := by
+  have hEven (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ (2 * k)) μ := by
+    by_contra hk
+    have h0 := h (2 * k)
+    rw [integral_undef hk, eq_comm, integral_eq_zero_iff_of_nonneg
+      (fun x => (even_two_mul k).pow_nonneg x) (hν _)] at h0
+    refine hν₀ ?_
+    filter_upwards [h0] with x hx
+    exact (pow_eq_zero_iff' (M₀ := ℝ)).1 hx |>.1
+  have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using hEven 0
+  exact integrable_pow_of_integrable_pow_two_mul (k := n) (by omega) (hEven n)
 
 section Real
 

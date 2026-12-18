@@ -542,9 +542,9 @@ theorem exists_localStableGraph_neg_metricGradient_tendstoUniformlyOn_fderiv
   obtain ⟨V, hV, hVV, hVs, hVsx, hV'⟩ :=
     h.exists_mem_nhds_tendstoUniformlyOn_fderiv_neg hG
       ((G x).isInvertible_of_coercive hc fun v ↦ by simpa using hGx v) hU hGsU hGG hGG'
-  obtain ⟨r, hr, ρ, hρ, g, gs, hg⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, gs, hg⟩ :=
     ContinuousLinearMap.exists_localStableGraph_tendstoUniformlyOn_fderiv _ P hs hu hα hP hAP hV
-      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV'
+      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV' one_pos
   exact ⟨P, hP, ContinuousLinearMap.range_eq_stableSubspace_of_exponential_bounds
     (by exact_mod_cast hα) hP hAP hs hu, r, hr, ρ, hρ, g, gs,
     by simpa only [Pi.neg_apply] using hg⟩
@@ -585,9 +585,9 @@ theorem exists_localUnstableGraph_neg_metricGradient_tendstoUniformlyOn_fderiv
   obtain ⟨V, hV, hVV, hVs, hVsx, hV'⟩ :=
     h.exists_mem_nhds_tendstoUniformlyOn_fderiv_neg hG
       ((G x).isInvertible_of_coercive hc fun v ↦ by simpa using hGx v) hU hGsU hGG hGG'
-  obtain ⟨r, hr, ρ, hρ, g, gs, hg⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, gs, hg⟩ :=
     ContinuousLinearMap.exists_localUnstableGraph_tendstoUniformlyOn_fderiv _ P hs hu hα hP hAP hV
-      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV'
+      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV' one_pos
   exact ⟨P, hP, ContinuousLinearMap.range_id_sub_eq_unstableSubspace_of_exponential_bounds
     (by exact_mod_cast hα) hP hAP hs hu, r, hr, ρ, hρ, g, gs,
     by simpa only [Pi.neg_apply] using hg⟩
