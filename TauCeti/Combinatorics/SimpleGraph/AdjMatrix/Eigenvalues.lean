@@ -664,11 +664,32 @@ theorem forall_le_adjEigenvalues_iff_posSemidef (c : ℝ) :
     (G.isHermitian_adjMatrix ℝ).eigenvalues₀_add_smul_one (-c) hB, ← adjEigenvalues_def]
   simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
+/-- A nonnegative nonzero test vector bounds the largest eigenvalue from below. If `0 ≤ g`,
+`g ≠ 0` and `μ g ≤ A g` entrywise, then `μ` is at most the largest eigenvalue. -/
+theorem le_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ : ℝ}
+    (hg : 0 ≤ g) (hg0 : g ≠ 0) (hAg : ∀ v, μ * g v ≤ (G.adjMatrix ℝ *ᵥ g) v) :
+    μ ≤ G.largestEigenvalue := by
+  obtain ⟨v, hv⟩ : ∃ v, g v ≠ 0 := by
+    by_contra h
+    push_neg at h
+    exact hg0 (funext fun v ↦ by simp [h v])
+  have hgv : 0 < g v := (hg v).lt_of_ne (Ne.symm hv)
+  have hgg : 0 < g ⬝ᵥ g :=
+    (mul_pos hgv hgv).trans_le <|
+      single_le_sum (f := fun x ↦ g x * g x) (fun x _ ↦ mul_self_nonneg _) (mem_univ v)
+  have hlow : μ * (g ⬝ᵥ g) ≤ g ⬝ᵥ (G.adjMatrix ℝ *ᵥ g) := by
+    simp only [dotProduct, mul_sum]
+    refine sum_le_sum fun x _ ↦ ?_
+    calc μ * (g x * g x) = g x * (μ * g x) := by ring
+      _ ≤ g x * (G.adjMatrix ℝ *ᵥ g) x := mul_le_mul_of_nonneg_left (hAg x) (hg x)
+  exact le_of_mul_le_mul_right (hlow.trans (G.dotProduct_mulVec_adjMatrix_le g)) hgg
+
 /-- A nonnegative test vector bounds the largest eigenvalue of an induced subgraph from below.
-If `f ≥ 0` vanishes outside `s`, is positive at some vertex of `s` and satisfies `μ f ≤ A f` at
-every vertex of `s`, then `μ` is at most the largest eigenvalue of the graph induced on `s`. -/
+If `f ≥ 0` on `s`, `f` vanishes outside `s`, is positive at some vertex of `s` and satisfies
+`μ f ≤ A f` at every vertex of `s`, then `μ` is at most the largest eigenvalue of the graph
+induced on `s`. -/
 theorem le_largestEigenvalue_induce_of_smul_le_mulVec (s : Set V)
-    [DecidablePred (· ∈ s)] [Nonempty s] {f : V → ℝ} {μ : ℝ} (hf : ∀ v, 0 ≤ f v)
+    [DecidablePred (· ∈ s)] [Nonempty s] {f : V → ℝ} {μ : ℝ} (hf : ∀ v ∈ s, 0 ≤ f v)
     (hfout : ∀ v ∉ s, f v = 0) {c : V} (hc : c ∈ s) (hfc : 0 < f c)
     (hAf : ∀ v ∈ s, μ * f v ≤ (G.adjMatrix ℝ *ᵥ f) v) :
     μ ≤ (G.induce s).largestEigenvalue := by
@@ -682,17 +703,14 @@ theorem le_largestEigenvalue_induce_of_smul_le_mulVec (s : Set V)
   have hAg (x : s) : ((G.induce s).adjMatrix ℝ *ᵥ g) x = (G.adjMatrix ℝ *ᵥ f) x := by
     rw [← submatrix_adjMatrix_induce, submatrix_mulVec_apply,
       ← mulVec_extend_zero Subtype.val_injective, hext]
-  have hgg : 0 < g ⬝ᵥ g :=
-    (mul_pos hfc hfc).trans_le <|
-      single_le_sum (f := fun x ↦ g x * g x) (fun x _ ↦ mul_self_nonneg _)
-        (mem_univ ⟨c, hc⟩)
-  have hlow : μ * (g ⬝ᵥ g) ≤ g ⬝ᵥ ((G.induce s).adjMatrix ℝ *ᵥ g) := by
-    simp only [dotProduct, mul_sum]
-    refine sum_le_sum fun x _ ↦ ?_
-    rw [hAg]
-    calc μ * (g x * g x) = g x * (μ * f x) := by ring
-      _ ≤ g x * (G.adjMatrix ℝ *ᵥ f) x := mul_le_mul_of_nonneg_left (hAf x x.property) (hf x)
-  exact le_of_mul_le_mul_right (hlow.trans ((G.induce s).dotProduct_mulVec_adjMatrix_le g)) hgg
+  refine (G.induce s).le_largestEigenvalue_of_smul_le_mulVec (g := g) (fun x ↦ ?_) ?_ fun x ↦ ?_
+  · exact hf x x.property
+  · intro h0
+    have := congrFun h0 ⟨c, hc⟩
+    simp only [Pi.zero_apply] at this
+    exact hfc.ne' this
+  · rw [hAg x]
+    exact hAf x x.property
 
 /-! ### Interlacing for induced subgraphs -/
 
