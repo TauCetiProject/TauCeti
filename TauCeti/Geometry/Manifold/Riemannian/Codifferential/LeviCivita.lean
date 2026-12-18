@@ -280,10 +280,15 @@ theorem leviCivitaConnection_extDerivWedgeₗ_apply (f : C^∞⟮I, M; ℝ⟯) {
   -- The evaluation rule for `∇(df ∧ β)` on the extensions `W`.
   have hC := (leviCivitaConnection I M).continuousAlternatingMap_apply (trivial ℝ)
     ((extDerivWedgeₗ f k β).mdifferentiableAt x) (s := W) hWd u
+  have hrem (y : M) (j : Fin (k + 1)) :
+      j.removeNth (fun i ↦ W i y) = fun q ↦ W (j.succAbove q) y :=
+    funext fun q ↦ Fin.removeNth_apply j _ q
   have hfun : (fun y ↦ (extDerivWedgeₗ f k β).val y (fun j ↦ W j y)) = fun y ↦
       ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) *
         (⟪Manifold.mgradient I f y, W j y⟫ * β.val y (fun q ↦ W (j.succAbove q) y)) :=
-    funext fun y ↦ by rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_apply_eq_sum]; rfl
+    funext fun y ↦ by
+      rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_apply_eq_sum]
+      simp only [hrem]
   simp only [trivial_apply, hfun] at hC
   -- `hC` is stated for the function `y ↦ (df ∧ β)(y)(W y)` in the trivial bundle, defeq to the
   -- real-valued function of `mvfderiv_sum_inner_mul_apply`.
@@ -292,10 +297,8 @@ theorem leviCivitaConnection_extDerivWedgeₗ_apply (f : C^∞⟮I, M; ℝ⟯) {
   rw [extDerivWedgeₗ_apply_eq_wedgeCovector, sum_wedgeCovector_apply_update
     (Manifold.mgradient I f x) (β.val x) (fun i ↦ W i x)
     (fun i ↦ leviCivitaConnection I M (W i) x u)] at hC
-  have hrem (j : Fin (k + 1)) :
-      j.removeNth (fun i ↦ W i x) = fun q ↦ W (j.succAbove q) x := (rfl)
   rw [← hWx, hC]
-  simp only [wedgeCovector_apply_eq_sum, hrem]
+  simp only [wedgeCovector_apply_eq_sum, hrem x]
   simp only [mul_add, add_mul, Finset.sum_add_distrib]
   ring
 

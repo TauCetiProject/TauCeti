@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -33,8 +35,10 @@ minus the trace of `H`:
 `(∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}] a)(v) = 2 ∑ₚ a(v₀, …, H vₚ, …, vₖ) - (tr H) a(v)`
 
 (`TauCeti.sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply`). The proof uses the anticommutation
-relation `[ε_{eᵢ}, ι_{eⱼ}] = 2 ε_{eᵢ} ι_{eⱼ} - ⟪eⱼ, eᵢ⟫` and
-`∑ⱼ ⟪eⱼ, y⟫ a(eⱼ, r) = a(y, r)` (`OrthonormalBasis.sum_inner_smul_apply_vecCons`). For the Hessian
+relation `[ε_{eᵢ}, ι_{eⱼ}] = 2 ε_{eᵢ} ι_{eⱼ} - ⟪eⱼ, eᵢ⟫`,
+`∑ⱼ ⟪eⱼ, y⟫ a(eⱼ, r) = a(y, r)` (`OrthonormalBasis.sum_inner_smul_apply_vecCons`) and the
+alternating sum of contractions `∑ᵢ (-1)ⁱ a(H vᵢ, v̂ᵢ) = ∑ₚ a(v₀, …, H vₚ, …, vₖ)`
+(`ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth`). For the Hessian
 endomorphism of a function this identifies the closed form of the Hessian term of the Witten
 Laplacian with Witten's expression in an orthonormal frame.
 
@@ -43,8 +47,6 @@ Laplacian with Witten's expression in an orthonormal frame.
 * `TauCeti.wedgeCovector_apply_eq_sum`, `TauCeti.wedgeCovector_apply_vecCons`: `ε_u β` evaluated on
   vectors.
 * `TauCeti.sum_wedgeCovector_apply_update`: the variation of `ε_u β` along a family of vectors.
-* `OrthonormalBasis.sum_inner_smul_apply_vecCons`: expanding the first vector in an orthonormal
-  basis.
 * `TauCeti.sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply`: the operator
   `∑_{i,j} ⟪H eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]` is `2 D_H - tr H`.
 
@@ -60,17 +62,6 @@ public section
 open scoped RealInnerProductSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- **Expanding the first vector in an orthonormal basis**: for a continuous alternating map `α`
-and an orthonormal basis `(eⱼ)`, `∑ⱼ ⟪eⱼ, y⟫ α(eⱼ, r) = α(y, r)`. -/
-theorem OrthonormalBasis.sum_inner_smul_apply_vecCons {ι F : Type*} [Fintype ι]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (b : OrthonormalBasis ι ℝ V) {k : ℕ}
-    (α : V [⋀^Fin (k + 1)]→L[ℝ] F) (y : V) (r : Fin k → V) :
-    ∑ j, ⟪b j, y⟫ • α (Matrix.vecCons (b j) r) = α (Matrix.vecCons y r) := by
-  have h := congrArg (fun z ↦ α.curryLeft z r) (b.sum_repr' y)
-  simp only [map_sum, map_smul, sum_apply, smul_apply,
-    ContinuousAlternatingMap.curryLeft_apply_apply] at h
-  exact h
 
 variable [FiniteDimensional ℝ V]
 
@@ -149,14 +140,12 @@ theorem sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply {ι : Type*} [Finty
       simp only [sum_apply, smul_apply, smul_eq_mul, hH]
     rw [Finset.sum_comm, Finset.sum_congr rfl fun j _ ↦ h₁ j]
     simp only [wedgeCovector_apply_eq_sum, ContinuousAlternatingMap.curryLeft_apply_apply]
-    rw [Finset.sum_comm]
+    rw [← ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth a H v,
+      Finset.sum_comm]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [← Fin.insertNth_removeNth, ContinuousAlternatingMap.map_insertNth, zsmul_eq_mul,
-      ← b.sum_inner_smul_apply_vecCons a (H (v p)), Finset.mul_sum]
+    rw [← b.sum_inner_smul_apply_vecCons a (H (v p)), smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [hH, smul_eq_mul]
-    push_cast
-    ring
   have hsplit : (∑ i, ∑ j, ⟪H (b i), b j⟫ • (wedgeCovector (b i) k (a.curryLeft (b j)) -
       (wedgeCovector (b i) (k + 1) a).curryLeft (b j))) v =
       2 * ∑ i, ∑ j, ⟪H (b i), b j⟫ * wedgeCovector (b i) k (a.curryLeft (b j)) v -

@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Derivation
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 
@@ -111,10 +113,8 @@ private theorem hessianTerm_expansion {V : Type*} [NormedAddCommGroup V] [InnerP
   set T := ∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) *
     (⟪g, v i⟫ * ∑ j, D (b j) (Matrix.vecCons (b j) (i.removeNth v)))
   have hS : S = ∑ p, α (Function.update v p (H (v p))) := by
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [← Fin.insertNth_removeNth, ContinuousAlternatingMap.map_insertNth, zsmul_eq_mul]
-    push_cast
-    ring
+    simpa only [smul_eq_mul] using
+      ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth α H v
   -- The alternation of `D` at `(g, v)`, and `∑ⱼ ⟪g, eⱼ⟫ D(eⱼ) = D(g)`.
   have hA : ContinuousAlternatingMap.alternatizeUncurryFin D (Matrix.vecCons g v) =
       D g v -
@@ -200,6 +200,16 @@ private theorem codifferential_extDerivWedgeₗ_apply (o : Manifold.Orientation 
 
 end SmoothForm
 
+/-- The Hessian endomorphism `v ↦ ∇_v grad f` is symmetric:
+`⟪∇_u grad f, w⟫ = ⟪u, ∇_w grad f⟫`, by the symmetry of the Hessian. -/
+private theorem inner_leviCivitaConnection_mgradient_comm (f : C^∞⟮I, M; ℝ⟯) (x : M)
+    (u w : TangentSpace I x) :
+    ⟪leviCivitaConnection I M (Manifold.mgradient I f) x u, w⟫ =
+      ⟪u, leviCivitaConnection I M (Manifold.mgradient I f) x w⟫ := by
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp)),
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
+
 variable [T2Space M]
 
 /-- **The Hessian term on forms of positive degree**: for a smooth `(k + 1)`-form `α` on an
@@ -221,10 +231,7 @@ theorem wittenHessianTerm_apply (o : Manifold.Orientation I M (Fin m)) (f : C^�
   set G := Manifold.mgradient I f
   set Hc := leviCivitaConnection I M G x
   set D := (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ) α.val x
-  have hH (u w : TangentSpace I x) : ⟪Hc u, w⟫ = ⟪u, Hc w⟫ := by
-    rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient,
-      Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp)),
-      I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
+  have hH := inner_leviCivitaConnection_mgradient_comm f x
   -- `d^*α = -∑ⱼ ι_{eⱼ} ∇_{eⱼ} α` at `x`.
   have hdα : (SmoothForm.codifferential o hkl α).val x = -∑ j, (D (b j)).curryLeft (b j) := by
     ext w
@@ -248,8 +255,7 @@ theorem wittenHessianTerm_apply (o : Manifold.Orientation I M (Fin m)) (f : C^�
       simp only [Submodule.coe_add, Pi.add_apply, add_apply,
         SmoothForm.mextDerivₗ_gradInteriorₗ_apply, SmoothForm.extDerivWedgeₗ_apply_eq_wedgeCovector,
         hdα, ContinuousAlternatingMap.eq_zero_of_finrank_lt _ hm, zero_apply, zero_add,
-        Finset.sum_const_zero, sub_zero]
-      rfl
+        Finset.sum_const_zero, sub_zero, G, Hc, D]
     · rw [wittenHessianTerm_def, LinearMap.add_apply,
         SmoothForm.laplacian_add_one_add_one _ _ hkl (by omega),
         SmoothForm.laplacian_add_one_add_one _ _ hkl (by omega)]
@@ -266,8 +272,7 @@ theorem wittenHessianTerm_apply (o : Manifold.Orientation I M (Fin m)) (f : C^�
 
 `K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}] a`,
 
-where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. This is the formula of
-`TauCeti.wittenHessianEnd_model_apply` for an arbitrary metric. -/
+where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. -/
 theorem wittenHessianEnd_apply (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
     {k : ℕ} (hkl : k + 1 + l = m) (x : M) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ (TangentSpace I x))
@@ -278,10 +283,7 @@ theorem wittenHessianEnd_apply (o : Manifold.Orientation I M (Fin m)) (f : C^∞
           (wedgeCovector (b i) (k + 1) a).curryLeft (b j)) := by
   obtain ⟨σ, rfl⟩ := SmoothForm.exists_val_eq x a
   set Hc := leviCivitaConnection I M (Manifold.mgradient I f) x
-  have hH (u w : TangentSpace I x) : ⟪Hc u, w⟫ = ⟪u, Hc w⟫ := by
-    rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient,
-      Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp)),
-      I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
+  have hH := inner_leviCivitaConnection_mgradient_comm f x
   ext v
   simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient]
   rw [sum_sum_inner_smul_wedgeCovector_curryLeft_sub_apply b Hc hH,
