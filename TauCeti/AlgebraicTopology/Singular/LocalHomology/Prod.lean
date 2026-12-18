@@ -859,6 +859,40 @@ lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
     Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)).toContinuousMap :=
   (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
 
+/-- A map of pairs out of `(M × N, M × N ∖ S × T)` induced by a continuous map `f`, read on the
+product of the pairs `(M, M ∖ S)` and `(N, N ∖ T)` through `prodPairIso S T`, has ambient map
+`f`. -/
+theorem prodPairIso_hom_comp_ofSubsetMap_fst_apply {Y : TopCat.{0}} {B' : Set Y} (S : Set M)
+    (T : Set N) (f : TopCat.of (M × N) ⟶ Y)
+    (hf : MapsTo f ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N))) B') (p : M × N) :
+    Hom.fst ((prodPairIso S T).hom ≫ ofSubsetMap f hf) p = f p := by
+  rw [Hom.fst_comp, prodPairIso_hom_fst]
+  -- `erw`: the ambient space of the product pair is `TopCat.of M ⊗ TopCat.of N`, which is
+  -- `TopCat.of (M × N)` only after unfolding, so `ofSubsetMap_fst_apply` does not match
+  -- syntactically.
+  erw [ConcreteCategory.comp_apply, ofSubsetMap_fst_apply, TopCat.ofHom_apply]
+
+/-- The identification `prodPairIso S T` is compatible with the maps from the singular homology of
+`M × N`: it carries the image of a class in the homology of the product of the pairs
+`(M, M ∖ S)` and `(N, N ∖ T)` to its image in `Hₙ(M × N, M × N ∖ S × T; R)`. -/
+theorem singularHomologyMap_prodPairIso_singularHomologyπ (S : Set M) (T : Set N)
+    (R : ModuleCat.{0} ℤ) (n : ℕ)
+    (c : ((TopCat.toSSet.obj (TopCat.of M ⊗ TopCat.of N)).homology R n : ModuleCat.{0} ℤ)) :
+    TopPair.singularHomologyMap (prodPairIso S T).hom R n
+        ((ofSubset (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
+          CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ)).singularHomologyπ
+            R n c) =
+      (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))).singularHomologyπ R n c := by
+  -- The ambient map of `prodPairIso` is the identity of `M × N`.
+  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (prodPairIso S T).hom)) R n = 𝟙 _ := by
+    rw [prodPairIso_hom_fst]
+    exact (congrArg (SSet.homologyMap · _ _) (TopCat.toSSet.map_id _)).trans
+      (SSet.homologyMap_id _ _ _)
+  have hnat := ConcreteCategory.congr_hom
+    (singularHomologyπ_naturality (f := (prodPairIso S T).hom) R n) c
+  rw [hid] at hnat
+  exact hnat.symm
+
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
 pairs `(M, M ∖ S)` and `(N, N ∖ T)`, read in the integral local homology of `M × N` along
 `S × T`: a map `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`. -/
@@ -1069,16 +1103,7 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
     (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))) (m + n)
     ((uliftIntHomologyIso (TopCat.of (M × N)) (m + n)).inv c)).trans
       (congrArg _ (Iso.inv_hom_id_apply (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)) c))).symm
-  -- The ambient map of `prodPairIso` is the identity of `M × N`.
-  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (prodPairIso S T).hom))
-      (ModuleCat.of ℤ ℤ) (m + n) = 𝟙 _ := by
-    rw [prodPairIso_hom_fst]
-    exact (congrArg (SSet.homologyMap · _ _) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ _ _)
-  have hnat := congrArg (fun f ↦ f.hom c)
-    (singularHomologyπ_naturality (f := (prodPairIso S T).hom) (ModuleCat.of ℤ ℤ) (m + n))
-  rw [hid] at hnat
-  exact hnat.symm
+  exact singularHomologyMap_prodPairIso_singularHomologyπ S T (ModuleCat.of ℤ ℤ) (m + n) c
 
 /-- **The local cross product of the classes of two points.** For `x ∈ M`, `y ∈ N`, `S ⊆ M`,
 `T ⊆ N` and weights `r` and `s`, the local cross product of the class of `x` weighted by `r` in
