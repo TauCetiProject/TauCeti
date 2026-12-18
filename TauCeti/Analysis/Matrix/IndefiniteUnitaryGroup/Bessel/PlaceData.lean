@@ -211,13 +211,14 @@ theorem floorMeasure_of_gt (h : ϱ + 1 < l) : F.floorMeasure l = .dirac 1 := by
   have h1 : ¬ l < ϱ := by omega
   simp [floorMeasure, h1, h.ne', show l ≠ ϱ by omega]
 
-variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-
 /-- Every floor measure is s-finite. -/
-instance (l : ℕ) : SFinite (F.floorMeasure l) := by
-  have := P.isAddHaarMeasure_volume
+instance [ContinuousStar A] [SecondCountableTopology A] [BorelSpace A] (l : ℕ) :
+    SFinite (F.floorMeasure l) := by
+  have := P.sigmaFinite_volume
   unfold floorMeasure
   split_ifs <;> infer_instance
+
+variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
 /-- The measure `θ_l` is carried by the fixer `G_l` of the basis vectors of floor below `l`. -/
 theorem ae_floorMeasure_mem_floorFixingSubgroup (l : ℕ) :
