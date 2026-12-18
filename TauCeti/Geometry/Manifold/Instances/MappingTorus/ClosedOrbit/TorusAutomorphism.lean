@@ -422,24 +422,16 @@ theorem coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff h = 0 := by
-  classical
   -- Every class is `m [γ₀] - j c`, by `TauCeti.SmoothMappingTorus.torsionPeriodClassEquiv`.
   obtain ⟨⟨c, m⟩, rfl⟩ := torsionPeriodClassHom_surjective hφ h
   rcases lt_or_ge m 0 with hm | hm
   · -- A class of negative time period lies below the support of `ζ - 1` and is not `0`.
-    have hf := (mem_periodFiltration.1 (orbitZeta_sub_one_mem_periodFiltration (K := K)
-      (γ := fun i ↦ closedOrbitHomologyClass (hxd i)) one_pos
+    refine coeff_orbitZeta_eq_zero_of_lt_of_ne_zero one_pos
       (fun i ↦ by rw [timePeriodHom_closedOrbitHomologyClass]; exact_mod_cast hd i)
-      (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-        fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
-          ⟨x i, ((hxd i).mul_const n).eq⟩))))) (torsionPeriodClassHom φ hφ (c, m))
-      (by
-        rw [timePeriodHom_torsionPeriodClassHom]
-        exact_mod_cast hm.trans zero_lt_one)
-    have hne : torsionPeriodClassHom φ hφ (c, m) ≠ 0 := fun h ↦
-      hm.ne (congrArg Prod.snd ((injective_iff_map_eq_zero _).1
-        (torsionPeriodClassHom_injective hφ) _ h))
-    simpa [coeff_sub, sub_eq_zero, coeff_one, hne, -torsionPeriodClassHom_apply] using hf
+      (fun h ↦ hm.ne (congrArg Prod.snd ((injective_iff_map_eq_zero _).1
+        (torsionPeriodClassHom_injective hφ) _ h))) ?_
+    rw [timePeriodHom_torsionPeriodClassHom]
+    exact_mod_cast hm.trans zero_lt_one
   · lift m to ℕ using hm
     exact absurd (by rw [torsionPeriodClassHom_apply, natCast_zsmul]) (hh c m)
 
@@ -456,18 +448,11 @@ theorem coeff_orbitZeta_fiberCokernelHom_eq_zero_of_coe_eq_smul
     (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
-            ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff (fiberCokernelHom φ hφ c) = 0 := by
-  classical
-  have hf := (mem_periodFiltration.1 (orbitZeta_sub_one_mem_periodFiltration (K := K)
-    (γ := fun i ↦ closedOrbitHomologyClass (hxd i)) one_pos
+            ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff (fiberCokernelHom φ hφ c) = 0 :=
+  coeff_orbitZeta_eq_zero_of_lt_of_ne_zero one_pos
     (fun i ↦ by rw [timePeriodHom_closedOrbitHomologyClass]; exact_mod_cast hd i)
-    (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-      fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
-        ⟨x i, ((hxd i).mul_const n).eq⟩))))) (fiberCokernelHom φ hφ c)
+    ((map_ne_zero_iff _ (fiberCokernelHom_injective hφ)).2 hc)
     (by rw [timePeriodHom_fiberCokernelHom]; exact zero_lt_one)
-  have hne : fiberCokernelHom φ hφ c ≠ 0 :=
-    (map_ne_zero_iff _ (fiberCokernelHom_injective hφ)).2 hc
-  simpa [coeff_sub, sub_eq_zero, coeff_one, hne] using hf
 
 include hφ hA hxd hd hmin hrep in
 /-- **Unimodular `1 - A`.** Under the hypotheses of

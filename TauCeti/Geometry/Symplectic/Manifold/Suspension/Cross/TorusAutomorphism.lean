@@ -256,10 +256,8 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_nsmul_sub_of_coe_eq_s
   rw [Matrix.coeff_subst_exp_det_one_sub_pow_fin_two_of_det_eq_one
     ((Int.castRingHom ℚ).det_map_eq_one hA₁) hk.ne', ← Matrix.intCast_det_one_sub] at h
   -- `|det (1 - A)|⁻¹ · k · det (1 - A) = sgn det (1 - A) · k`, as `det (1 - A) ≠ 0`.
-  have h₀ : ((1 - (A : Matrix (Fin 2) (Fin 2) ℤ)).det : ℚ) ≠ 0 := by
-    have := hA 1 one_pos
-    rw [pow_one] at this
-    exact_mod_cast this
+  have h₀ : ((1 - (A : Matrix (Fin 2) (Fin 2) ℤ)).det : ℚ) ≠ 0 :=
+    Int.cast_ne_zero.2 (by simpa using hA 1 one_pos)
   rw [Nat.cast_natAbs, ← sign_mul_abs ((1 - (A : Matrix (Fin 2) (Fin 2) ℤ)).det : ℚ)] at h
   rw [← Int.cast_inj (α := ℚ), h, Int.cast_mul, Int.cast_natCast, sign_intCast]
   field_simp [abs_ne_zero.2 h₀]
@@ -285,11 +283,10 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_nsmul_sub_of_two_lt_t
         (circleCrossHom φ (k • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) -
           fiberCokernelHom φ hφ c)) =
       -(k : ℤ) := by
-  have hneg (n : ℕ) (hn : 0 < n) := Matrix.det_one_sub_pow_neg_of_two_lt_trace hA₁ htr hn.ne'
-  have h₁ := hneg 1 one_pos
-  rw [pow_one] at h₁
   rw [configurationCount_range_orbitTorus_circleCrossHom_nsmul_sub_of_coe_eq_smul hxd hd hmin
-    hrep hJ hpos hfin hσn hw hφ hA₁ (fun n hn ↦ (hneg n hn).ne) c hk, sign_neg h₁]
+    hrep hJ hpos hfin hσn hw hφ hA₁ (fun _ hn ↦ Matrix.det_one_sub_pow_ne_zero_of_two_lt_abs_trace
+      hA₁ (htr.trans_le (le_abs_self _)) hn.ne') c hk,
+    sign_neg (by simpa using Matrix.det_one_sub_pow_neg_of_two_lt_trace hA₁ htr one_ne_zero)]
   simp
 
 include hxd hd hmin hrep hJ hpos hfin hσn hw in
@@ -311,12 +308,10 @@ theorem configurationCount_range_orbitTorus_circleCrossHom_nsmul_sub_of_trace_lt
         (circleCrossHom φ (k • closedOrbitHomologyClass (isPeriodicPt_zero_of_coe_eq_smul hφ 1) -
           fiberCokernelHom φ hφ c)) =
       k := by
-  have hsign (n : ℕ) (hn : 0 < n) := Matrix.sign_det_one_sub_pow_of_trace_lt_neg_two hA₁ htr hn.ne'
-  have h₁ := hsign 1 one_pos
-  rw [pow_one] at h₁
   rw [configurationCount_range_orbitTorus_circleCrossHom_nsmul_sub_of_coe_eq_smul hxd hd hmin
-    hrep hJ hpos hfin hσn hw hφ hA₁ (fun n hn h ↦ pow_ne_zero (n + 1) (by norm_num : (-1 : ℤ) ≠ 0)
-      (by simpa [h] using (hsign n hn).symm)) c hk, h₁]
+    hrep hJ hpos hfin hσn hw hφ hA₁ (fun _ hn ↦ Matrix.det_one_sub_pow_ne_zero_of_two_lt_abs_trace
+      hA₁ (by linarith [neg_le_abs (A : Matrix (Fin 2) (Fin 2) ℤ).trace]) hn.ne') c hk,
+    sign_pos (by simpa using Matrix.det_one_sub_pow_pos_of_trace_lt_neg_two hA₁ htr odd_one)]
   simp
 
 include hxd hd hmin hrep hJ hpos hfin hσn hw in
