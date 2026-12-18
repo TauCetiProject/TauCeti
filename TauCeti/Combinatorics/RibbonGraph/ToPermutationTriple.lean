@@ -101,13 +101,13 @@ theorem isConnected_toPermutationTriple (ν : Γ.E ≃ Fin n) :
     (Γ.toPermutationTriple ν).IsConnected ↔ Γ.IsConnected := by
   rw [BipartiteRibbonGraph.isConnected_def]
   exact PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map ν Γ.rotationGroup
-    (Γ.monodromyGroup_toPermutationTriple ν)
+    (by rw [MulEquiv.toMonoidHom_eq_coe, Γ.monodromyGroup_toPermutationTriple ν])
 
 /-- The monodromy orbits of the triple are the connected components of the graph. -/
 theorem card_monodromyOrbits_toPermutationTriple (ν : Γ.E ≃ Fin n) :
     Nat.card (MulAction.orbitRel.Quotient (Γ.toPermutationTriple ν).monodromyGroup (Fin n)) =
       Nat.card Γ.ConnectedComponent := by
-  rw [Γ.monodromyGroup_toPermutationTriple ν]
+  rw [Γ.monodromyGroup_toPermutationTriple ν, ← MulEquiv.toMonoidHom_eq_coe]
   exact ν.card_orbitRelQuotient_map_permCongrHom Γ.rotationGroup
 
 /-- Postcomposing an edge numbering by a relabeling simultaneously relabels the resulting

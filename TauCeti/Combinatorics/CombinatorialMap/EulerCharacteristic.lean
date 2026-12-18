@@ -142,21 +142,22 @@ numbering. -/
 @[simp]
 theorem monodromyGroup_toPermutationTriple :
     (M.toPermutationTriple e).monodromyGroup = M.cartographicGroup.map e.permCongrHom := by
-  rw [toPermutationTriple_eq_ofTwo]
-  exact PermutationTriple.monodromyGroup_ofTwo_map e.permCongrHom.toMonoidHom M.σ M.α
+  rw [toPermutationTriple_eq_ofTwo, ← closure_pair_eq_cartographicGroup,
+    ← MulEquiv.toMonoidHom_eq_coe, ← PermutationTriple.monodromyGroup_ofTwo_map,
+    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Equiv.permCongrHom_coe]
 
 /-- **Connectedness of the triple.** The triple of a map is connected iff the map is. -/
 @[simp]
 theorem isConnected_toPermutationTriple_iff :
     (M.toPermutationTriple e).IsConnected ↔ M.IsConnected :=
   PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map e M.cartographicGroup
-    (M.monodromyGroup_toPermutationTriple e)
+    (by rw [MulEquiv.toMonoidHom_eq_coe, M.monodromyGroup_toPermutationTriple e])
 
 /-- The triple of a map has as many monodromy orbits as the map has connected components. -/
 theorem card_monodromyOrbits_toPermutationTriple :
     Nat.card (MulAction.orbitRel.Quotient (M.toPermutationTriple e).monodromyGroup (Fin n)) =
       Nat.card M.ConnectedComponent := by
-  rw [M.monodromyGroup_toPermutationTriple e]
+  rw [M.monodromyGroup_toPermutationTriple e, ← MulEquiv.toMonoidHom_eq_coe]
   exact e.card_orbitRelQuotient_map_permCongrHom M.cartographicGroup
 
 /-- For every numbering, the Euler characteristic of the triple of a map is `V − E + F`. -/
