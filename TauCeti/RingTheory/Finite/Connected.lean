@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.KrullDimension.Zero
+import TauCeti.Algebra.Algebra.Hom
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 
 /-!
@@ -38,8 +39,6 @@ of finite type, and the source algebra need not be reduced or commutative. -/
 theorem eq_algebraMap_comp_of_moduleFinite (f : A →ₐ[k] B) (e : B →ₐ[k] k) :
     f = (Algebra.ofId k B).comp (e.comp f) := by
   let _ : Nontrivial B := e.toRingHom.domain_nontrivial
-  let _ : Module.Finite k f.range :=
-    Module.Finite.of_surjective f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
   let _ : ConnectedSpace (PrimeSpectrum f.range) :=
     f.range.val.toRingHom.connectedSpace_primeSpectrum_of_injective Subtype.val_injective
   let _ : IsArtinianRing f.range := IsArtinianRing.of_finite k f.range

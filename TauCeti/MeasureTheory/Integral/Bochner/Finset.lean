@@ -14,9 +14,10 @@ import TauCeti.Algebra.Order.BigOperators.Indicator
 /-!
 # Bochner integrals of finite sums
 
-Opposite integrals of integrable functions remain opposite after taking finite sums, and the
-integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
-integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
+Opposite integrals of integrable functions remain opposite after taking finite sums, the integral
+of `c - f` is `c` times the mass minus `∫ f`, and the integral of a real linear combination
+`∑ wᵢ Yᵢ` is the dot product of `w` with the vector of integrals, as is the mean of the affine
+error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
 Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`, and the
 expression stays integrable when `A` varies measurably with almost everywhere bounded entries.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
@@ -43,6 +44,23 @@ theorem integral_finsetSum_eq_neg_of_integral_eq_neg
   rw [integral_finsetSum _ fun i hi ↦ (h i hi).1,
     integral_finsetSum _ fun i hi ↦ (h i hi).2.1, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun i hi ↦ (h i hi).2.2
+
+/-- Under a finite measure, the integral of `c - f` is `μ.real univ • c - ∫ f`. -/
+theorem integral_const_sub {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → E}
+    (hf : Integrable f μ) (c : E) : ∫ ω, (c - f ω) ∂μ = μ.real Set.univ • c - ∫ ω, f ω ∂μ := by
+  rw [integral_sub (integrable_const c) hf, integral_const]
+
+/-- Under a probability measure, the sum over `s` of the integrals of `c - X i` is `s.card • c`
+minus the sum of the integrals of `X i`. -/
+theorem sum_integral_const_sub {Ω ι E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {X : ι → Ω → E} {s : Finset ι}
+    (hX : ∀ i ∈ s, Integrable (X i) μ) (c : E) :
+    ∑ i ∈ s, ∫ ω, (c - X i ω) ∂μ = s.card • c - ∑ i ∈ s, ∫ ω, X i ω ∂μ := by
+  have hint (i : ι) (hi : i ∈ s) : ∫ ω, (c - X i ω) ∂μ = c - ∫ ω, X i ω ∂μ := by
+    rw [integral_const_sub (hX i hi), probReal_univ, one_smul]
+  rw [Finset.sum_congr rfl hint, Finset.sum_sub_distrib, Finset.sum_const]
 
 /-- The integral of the linear combination `∑ wᵢ Yᵢ` of integrable `Yᵢ` is `w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
 theorem integral_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}

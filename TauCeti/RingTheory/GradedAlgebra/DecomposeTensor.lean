@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -33,6 +34,10 @@ generators of degree one into the degree-one piece preserves every degree.
   statement holds for non-unital, non-associative algebras.
 * `TauCeti.DirectSum.decomposeTensor.gradedMonoid`: the pieces `decomposeTensor 𝒜 H i` form a graded
   monoid.
+* `TauCeti.DirectSum.mul_mem_range_mapIncl`: when both factors are graded, the images of the
+  tensor products of pieces multiply according to the bigrading.
+* `TauCeti.DirectSum.mapIncl_map_lift_gMulLHom`: multiplying the pieces of both factors with
+  `DirectSum.gMulLHom` agrees with the multiplication of `A ⊗[R] H`.
 -/
 
 public section
@@ -95,6 +100,28 @@ instance decomposeTensor.gradedMul [Add ι] [SetLike.GradedMul 𝒜] :
     | add x₁ x₂ h₁ h₂ =>
       simpa only [map_add, add_mul] using add_mem h₁ h₂
 
+/-- Bidegrees add under multiplication: if `x` lies in the image of `𝒜 i ⊗[R] ℬ k` and `y` in
+the image of `𝒜 j ⊗[R] ℬ l`, then `x * y` lies in the image of `𝒜 (i + j) ⊗[R] ℬ (k + l)`. -/
+theorem mul_mem_range_mapIncl {κ : Type*} [Add ι] [Add κ] [SetLike.GradedMul 𝒜]
+    {ℬ : κ → Submodule R H} [SetLike.GradedMul ℬ] {i j : ι} {k l : κ} {x y : A ⊗[R] H}
+    (hx : x ∈ LinearMap.range (TensorProduct.mapIncl (𝒜 i) (ℬ k)))
+    (hy : y ∈ LinearMap.range (TensorProduct.mapIncl (𝒜 j) (ℬ l))) :
+    x * y ∈ LinearMap.range (TensorProduct.mapIncl (𝒜 (i + j)) (ℬ (k + l))) := by
+  obtain ⟨x, rfl⟩ := hx
+  obtain ⟨y, rfl⟩ := hy
+  induction x using TensorProduct.inductionOn with
+  | tmul a h =>
+    induction y using TensorProduct.inductionOn with
+    | tmul b g =>
+      refine ⟨⟨_, SetLike.mul_mem_graded a.property b.property⟩ ⊗ₜ
+        ⟨_, SetLike.mul_mem_graded h.property g.property⟩, ?_⟩
+      simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply,
+        Algebra.TensorProduct.tmul_mul_tmul]
+    | add y₁ y₂ h₁ h₂ =>
+      simpa only [map_add, mul_add] using add_mem h₁ h₂
+  | add x₁ x₂ h₁ h₂ =>
+    simpa only [map_add, add_mul] using add_mem h₁ h₂
+
 end Mul
 
 variable [Semiring A] [Algebra R A] [Semiring H] [Algebra R H] (𝒜 : ι → Submodule R A)
@@ -105,5 +132,25 @@ instance decomposeTensor.gradedMonoid [AddMonoid ι] [SetLike.GradedMonoid 𝒜]
     SetLike.GradedMonoid (decomposeTensor 𝒜 H) where
   toGradedOne := inferInstance
   toGradedMul := inferInstance
+
+/-- Multiplying the pieces of both tensor factors at once, with `DirectSum.gMulLHom` on each side,
+agrees with the multiplication of `A ⊗[R] H`: for `x` in `𝒜 i ⊗[R] ℬ k` and `y` in
+`𝒜 j ⊗[R] ℬ l`, the image of `x ⊗ y` in `𝒜 (i + j) ⊗[R] ℬ (k + l)` includes to `x * y`. -/
+theorem mapIncl_map_lift_gMulLHom [AddMonoid ι] [SetLike.GradedMonoid 𝒜] {κ : Type*}
+    [AddMonoid κ] (ℬ : κ → Submodule R H) [SetLike.GradedMonoid ℬ] {i j : ι} {k l : κ}
+    (x : 𝒜 i ⊗[R] ℬ k) (y : 𝒜 j ⊗[R] ℬ l) :
+    TensorProduct.mapIncl _ _ (TensorProduct.map
+        (TensorProduct.lift (DirectSum.gMulLHom R fun i ↦ 𝒜 i))
+        (TensorProduct.lift (DirectSum.gMulLHom R fun k ↦ ℬ k))
+        (TensorProduct.tensorTensorTensorComm R _ _ _ _ (x ⊗ₜ y))) =
+      TensorProduct.mapIncl _ _ x * TensorProduct.mapIncl _ _ y := by
+  induction x using TensorProduct.inductionOn with
+  | tmul x₁ x₂ =>
+    induction y using TensorProduct.inductionOn with
+    | tmul y₁ y₂ =>
+      simp [TensorProduct.mapIncl, Algebra.TensorProduct.tmul_mul_tmul, DirectSum.gMulLHom,
+        SetLike.coe_gMul]
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, mul_add, hy, hy']
+  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, add_mul, hx, hx']
 
 end TauCeti.DirectSum
