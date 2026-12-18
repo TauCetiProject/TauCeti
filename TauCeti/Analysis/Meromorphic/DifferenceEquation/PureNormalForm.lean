@@ -509,9 +509,9 @@ def ramifiedRankOneTensorIso (r : ℕ+) (p : 𝕜ˣ) (a b : ℤ) (c d : 𝕜ˣ) 
   let eLid : (ramifiedRankOne r p a c ⊗ ramifiedRankOne r p b d).carrier ≅
       (ramifiedRankOne r p (a + b) (c * d)).carrier :=
     λ_ (ModuleCat.of (Ramified 𝕜 r) (Ramified 𝕜 r))
-  isoMkOfFrobenius eLid fun t ↦ by
-    induction t using TensorProduct.inductionOn with
-    | tmul x y =>
+  isoMkOfFrobenius eLid <| commutes_frobenius_of_tmul
+    (M := ramifiedRankOne r p a c) (N := ramifiedRankOne r p b d)
+    (P := ramifiedRankOne r p (a + b) (c * d)) eLid.hom fun x y ↦ by
       let x0 : Ramified 𝕜 r := x
       let y0 : Ramified 𝕜 r := y
       let x' : Ramified 𝕜 r := (ramifiedRankOne r p a c).frobenius x0
@@ -536,11 +536,6 @@ def ramifiedRankOneTensorIso (r : ℕ+) (p : 𝕜ˣ) (a b : ℤ) (c d : 𝕜ˣ) 
             (M := ModuleCat.of (Ramified 𝕜 r) (Ramified 𝕜 r)) x0 y0).trans
             (smul_eq_mul x0 y0)).symm
       exact h1.trans (h2.trans h3)
-    | add x y hx hy =>
-      exact (AddMonoidHom.eqLocusM (eLid.hom.hom.toAddMonoidHom.comp
-        (ramifiedRankOne r p a c ⊗ ramifiedRankOne r p b d).frobenius.toAddMonoidHom)
-        ((ramifiedRankOne r p (a + b) (c * d)).frobenius.toAddMonoidHom.comp
-          eLid.hom.hom.toAddMonoidHom)).add_mem hx hy
 
 /-- The ramified rank-one tensor comparison sends `x ⊗ₜ y` to `x * y`. -/
 @[simp↓]

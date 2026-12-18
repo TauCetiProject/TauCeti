@@ -312,44 +312,38 @@ def restrictScalarsTensorIso (N : FrobeniusModuleCat (τ : S →+* S))
     (restrictScalars f h).obj N ⊗ M ≅
       (restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M) :=
   isoMk ((ModuleCat.extendScalarsCompTensorLeftIso f N.carrier).symm.app M.carrier) <| by
-    refine (map_comp_linearization_hom_iff _).mpr fun x ↦ ?_
-    -- Both carriers are the corresponding tensor products only after unfolding `restrictScalars`
-    -- and `tensorObj`, so check Frobenius equivariance on pure tensors `n ⊗ₜ m`.
     let e := ((ModuleCat.extendScalarsCompTensorLeftIso f N.carrier).symm.app M.carrier)
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy =>
-      exact (AddMonoidHom.eqLocusM
-        (e.hom.hom.toAddMonoidHom.comp (((restrictScalars f h).obj N) ⊗ M).frobenius.toAddMonoidHom)
-        (((restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M)).frobenius.toAddMonoidHom.comp
-          e.hom.hom.toAddMonoidHom)).add_mem hx hy
-    | tmul n m =>
-      have hl : (((restrictScalars f h).obj N) ⊗ M).frobenius (n ⊗ₜ[R] m) =
-          TensorProduct.tmul R (M := (ModuleCat.restrictScalars f).obj N.carrier) (N := M.carrier)
-            (N.frobenius n) (M.frobenius m) := by
-        refine (tensor_frobenius_tmul ((restrictScalars f h).obj N) M n m).trans ?_
-        exact congrArg (· ⊗ₜ[R] M.frobenius m) (frobenius_restrictScalars_obj_apply f h N n)
-      have hr : ((restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M)).frobenius
-          (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-            n ((1 : S) ⊗ₜ[R, f] m)) =
+    refine (map_comp_linearization_hom_iff _).mpr (commutes_frobenius_of_tmul
+      (M := (restrictScalars f h).obj N) (N := M)
+      (P := (restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M)) e.hom ?_)
+    intro n m
+    have hl : (((restrictScalars f h).obj N) ⊗ M).frobenius (n ⊗ₜ[R] m) =
+        TensorProduct.tmul R (M := (ModuleCat.restrictScalars f).obj N.carrier) (N := M.carrier)
+          (N.frobenius n) (M.frobenius m) := by
+      refine (tensor_frobenius_tmul ((restrictScalars f h).obj N) M n m).trans ?_
+      exact congrArg (· ⊗ₜ[R] M.frobenius m) (frobenius_restrictScalars_obj_apply f h N n)
+    have hr : ((restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M)).frobenius
+        (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
+          n ((1 : S) ⊗ₜ[R, f] m)) =
+        TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
+          (N.frobenius n) ((1 : S) ⊗ₜ[R, f] M.frobenius m) := by
+      have hres := frobenius_restrictScalars_obj_apply f h (N ⊗ (extendScalars f h).obj M)
+        (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
+          n ((1 : S) ⊗ₜ[R, f] m))
+      have ht := tensor_frobenius_tmul N ((extendScalars f h).obj M)
+        (n : N.carrier) ((1 : S) ⊗ₜ[R, f] m)
+      have he : ((extendScalars f h).obj M).frobenius ((1 : S) ⊗ₜ[R, f] m) =
+          (1 : S) ⊗ₜ[R, f] M.frobenius m := by
+        rw [extendScalars_frobenius_tmul, map_one]
+      exact hres.trans (ht.trans (congrArg (TensorProduct.tmul S (N.frobenius n)) he))
+    have hinv (n' : (ModuleCat.restrictScalars f).obj N.carrier) (m' : M.carrier) :
+        e.hom (TensorProduct.tmul R
+            (M := (ModuleCat.restrictScalars f).obj N.carrier) (N := M.carrier) n' m') =
           TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-            (N.frobenius n) ((1 : S) ⊗ₜ[R, f] M.frobenius m) := by
-        have hres := frobenius_restrictScalars_obj_apply f h (N ⊗ (extendScalars f h).obj M)
-          (TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-            n ((1 : S) ⊗ₜ[R, f] m))
-        have ht := tensor_frobenius_tmul N ((extendScalars f h).obj M)
-          (n : N.carrier) ((1 : S) ⊗ₜ[R, f] m)
-        have he : ((extendScalars f h).obj M).frobenius ((1 : S) ⊗ₜ[R, f] m) =
-            (1 : S) ⊗ₜ[R, f] M.frobenius m := by
-          rw [extendScalars_frobenius_tmul, map_one]
-        exact hres.trans (ht.trans (congrArg (TensorProduct.tmul S (N.frobenius n)) he))
-      have hinv (n' : (ModuleCat.restrictScalars f).obj N.carrier) (m' : M.carrier) :
-          e.hom (TensorProduct.tmul R
-              (M := (ModuleCat.restrictScalars f).obj N.carrier) (N := M.carrier) n' m') =
-            TensorProduct.tmul S (M := N.carrier) (N := ((extendScalars f h).obj M).carrier)
-              n' ((1 : S) ⊗ₜ[R, f] m') :=
-        ModuleCat.extendScalarsCompTensorLeftIso_inv_app_tmul f N.carrier M.carrier n' m'
-      exact (congrArg _ hl).trans <| (hinv (N.frobenius n) (M.frobenius m)).trans <|
-        hr.symm.trans (congrArg _ (hinv n m).symm)
+            n' ((1 : S) ⊗ₜ[R, f] m') :=
+      ModuleCat.extendScalarsCompTensorLeftIso_inv_app_tmul f N.carrier M.carrier n' m'
+    exact (congrArg _ hl).trans <| (hinv (N.frobenius n) (M.frobenius m)).trans <|
+      hr.symm.trans (congrArg _ (hinv n m).symm)
 
 /-- The forward projection formula map sends `n ⊗ m` to `n ⊗ (1 ⊗ m)`. -/
 @[simp]
