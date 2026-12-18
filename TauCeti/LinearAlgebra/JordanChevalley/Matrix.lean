@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.RingTheory.Nilpotent.Log
+import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
@@ -164,7 +165,7 @@ theorem unipotentPart_eq_self {C : GL n K}
 theorem commute_semisimplePart_log_unipotentPart [CharZero K] (C : GL n K) :
     Commute (semisimplePart C : Matrix n n K)
       (IsNilpotent.log (unipotentPart C : Matrix n n K)) :=
-  exact ((commute_semisimplePart_unipotentPart C).map (Units.coeHom _)).nilpotentLog_right
+  ((commute_semisimplePart_unipotentPart C).map (Units.coeHom _)).nilpotentLog_right
 
 /-! ### Conjugation -/
 
