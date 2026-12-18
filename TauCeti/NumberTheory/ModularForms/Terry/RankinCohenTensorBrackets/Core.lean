@@ -59,6 +59,23 @@ theorem normalizedDeriv_complex (F : ℍ → ℂ) :
   simp only [normalizedDeriv, Derivative.normalizedDerivOfComplex, smul_eq_mul]
   rw [fderiv_apply_one_eq_deriv]
 
+/-- The ordinary normalized derivative is additive on actual differentiable vector-valued
+functions. -/
+theorem normalizedDeriv_add [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {F G : ℍ → V}
+    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
+    (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) :
+    normalizedDeriv (F + G) = normalizedDeriv F + normalizedDeriv G := by
+  funext τ
+  have hFτ : DifferentiableAt ℂ (F ∘ ofComplex) (τ : ℂ) :=
+    (hF τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
+  have hGτ : DifferentiableAt ℂ (G ∘ ofComplex) (τ : ℂ) :=
+    (hG τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
+  simp only [normalizedDeriv, Pi.add_apply]
+  rw [show (F + G) ∘ ofComplex = (F ∘ ofComplex) + (G ∘ ofComplex) by rfl,
+    fderiv_add hFτ hGτ]
+  simp
+
 /-- Upper-half-plane manifold differentiability into a normed complex vector space is the
 usual complex differentiability in the `ofComplex` chart. -/
 theorem mdifferentiableAt_vector_iff [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -158,6 +175,33 @@ theorem jet_differentiableOn [NormedAddCommGroup V] [NormedSpace ℂ V] [Complet
   | succ r ihr =>
       rw [jet_succ]
       exact normalizedDeriv_differentiableOn ihr
+
+/-- A fixed-order additive formula needs only the jets below that order to be differentiable. -/
+theorem jet_add_of_finite_jet_diff {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] {F G : ℍ → V} (n : ℕ)
+    (hF : ∀ j < n, DifferentiableOn ℂ (jet j F ∘ ofComplex) upperHalfPlaneSet)
+    (hG : ∀ j < n, DifferentiableOn ℂ (jet j G ∘ ofComplex) upperHalfPlaneSet) :
+    jet n (F + G) = jet n F + jet n G := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hsum := ih (fun j hj ↦ hF j (by omega)) (fun j hj ↦ hG j (by omega))
+    rw [jet_succ, jet_succ, jet_succ, hsum,
+      normalizedDeriv_add (hF n (by omega)) (hG n (by omega))]
+
+/-- Fixed-order map compatibility also needs only finite differentiable jet data. -/
+theorem jet_map_of_finite_jet_diff {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V]
+    [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (L : V →L[ℂ] W) {F : ℍ → V} (n : ℕ)
+    (hF : ∀ j < n, DifferentiableOn ℂ (jet j F ∘ ofComplex) upperHalfPlaneSet) :
+    jet n (fun τ ↦ L (F τ)) = fun τ ↦ L (jet n F τ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hmap := ih (fun j hj ↦ hF j (by omega))
+    rw [jet_succ, jet_succ, hmap,
+      normalizedDeriv_comp_continuousLinearMap L (hF n (by omega))]
 
 /-- Limits preserve the closed two-branch relation. -/
 private theorem closed_zero_or_eq [NormedAddCommGroup V] {α : Type*} {l : Filter α} [NeBot l]
@@ -480,11 +524,7 @@ theorem jet_comp_continuousLinearMap
     (L : V →L[ℂ] W) {F : ℍ → V}
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) (r : ℕ) :
     jet r (fun τ ↦ L (F τ)) = fun τ ↦ L (jet r F τ) := by
-  induction r with
-  | zero => simp
-  | succ r ihr =>
-      rw [jet_succ, jet_succ, ihr,
-        normalizedDeriv_comp_continuousLinearMap L (jet_differentiableOn hF r)]
+  exact jet_map_of_finite_jet_diff L r fun j _ ↦ jet_differentiableOn hF j
 
 /-- Every ordinary scalar jet of a holomorphic function remains holomorphic. -/
 theorem jet_complex_mdifferentiable {F : ℍ → ℂ} (hF : MDiff F) (r : ℕ) : MDiff (jet r F) := by

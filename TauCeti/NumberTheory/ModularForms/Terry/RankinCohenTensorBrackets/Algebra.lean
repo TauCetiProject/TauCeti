@@ -702,22 +702,6 @@ theorem scalarBracket_one_self (k : ℕ) (F : ℍ → ℂ) :
   simp
   ring
 
-/-- The ordinary normalized derivative is additive on actual holomorphic Banach-valued
-functions. -/
-theorem normalizedDeriv_add [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {F G : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) :
-    normalizedDeriv (F + G) = normalizedDeriv F + normalizedDeriv G := by
-  funext τ
-  have hFτ : DifferentiableAt ℂ (F ∘ ofComplex) (τ : ℂ) :=
-    (hF τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
-  have hGτ : DifferentiableAt ℂ (G ∘ ofComplex) (τ : ℂ) :=
-    (hG τ τ.im_pos).differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)
-  simp only [normalizedDeriv, Pi.add_apply]
-  rw [show (F + G) ∘ ofComplex = (F ∘ ofComplex) + (G ∘ ofComplex) by rfl,
-    fderiv_add hFτ hGτ]
-  simp
 
 /-- The ordinary normalized derivative commutes with constant complex scalar multiplication. -/
 theorem normalizedDeriv_const_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -735,11 +719,8 @@ theorem jet_add [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
     (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) (r : ℕ) :
     jet r (F + G) = jet r F + jet r G := by
-  induction r with
-  | zero => simp
-  | succ r ihr =>
-      rw [show r + 1 = Nat.succ r by omega, jet_succ, jet_succ, jet_succ, ihr,
-        normalizedDeriv_add (jet_differentiableOn hF r) (jet_differentiableOn hG r)]
+  exact jet_add_of_finite_jet_diff r (fun j _ ↦ jet_differentiableOn hF j)
+    (fun j _ ↦ jet_differentiableOn hG j)
 
 /-- Every ordinary jet commutes with constant complex scalar multiplication. -/
 theorem jet_const_smul [NormedAddCommGroup V] [NormedSpace ℂ V]
