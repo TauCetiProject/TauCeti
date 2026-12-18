@@ -247,11 +247,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
       hHbs hBb hW hC hC₄ hCW hJ hJt hJc hJe he he_inj hde hnd
   -- Without neck lengths there are no solutions; else the end structures are along circles of `S₀`.
   rcases C.eq_empty_or_nonempty with rfl | ⟨L₁, hL₁⟩
-  · exact ⟨δ, hδ, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ ⟨one_pos, one_pos, one_pos⟩,
-      fun L _ _ _ hLC ↦ absurd (hLC 0) (notMem_empty _)⟩
+  · exact ⟨δ, hδ, 1, 1, 1, fun _ ↦ by simp, fun L _ _ _ hLC ↦ absurd (hLC 0) (notMem_empty _)⟩
   have hJq q := contDiffOn_and_tames_and_periodic_of_comp hω hCW hJ hJt hL₁
     ((contDiff_endChart q 3).comp (contDiff_const.prodMk contDiff_id))
-    (fun t ↦ (endChart_mem_thricePuncturedSphereReal (by simp [← mul_assoc])).1)
+    (fun t ↦ (mem_thricePuncturedSphereReal_iff.1
+      (endChart_mem_thricePuncturedSphereReal (by simp [← mul_assoc]))).1)
     (endChart_add_one q _) fun t x ↦ hJe L₁ hL₁ q (max T₀ 0) t x (le_max_left _ _)
   -- The chains of levels along the two ends.
   obtain ⟨δ', ℓ, κ, hδ', hℓ, hκ, hlev⟩ :=
