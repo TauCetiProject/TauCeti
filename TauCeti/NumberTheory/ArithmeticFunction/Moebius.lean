@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.Data.Nat.Totient
 public import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.FieldSimp
@@ -70,6 +71,11 @@ The quotient `n / φ(n)` is the sum of `μ(d)² / φ(d)` over the divisors `d` o
 `ArithmeticFunction.IsMultiplicative.prodPrimeFactors_one_sub` applied to `f = μ / φ`, the sum is
 the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which is `n / φ(n)` by
 `TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient`.
+
+The multiplicative functions `n ↦ μ(n)² / φ(n)` (`ArithmeticFunction.moebiusSqDivTotient`),
+`n ↦ 1 / n` (`ArithmeticFunction.invId`) and `n ↦ μ(n) / n` (`ArithmeticFunction.moebiusDivId`)
+are bundled as arithmetic functions over a field, with their values at prime powers; `μ(n) / n` is
+the Dirichlet inverse of `1 / n` (`ArithmeticFunction.moebiusDivId_mul_invId`).
 
 ## Main results
 
@@ -493,6 +499,36 @@ theorem _root_.Nat.Coprime.moebius_sq_div_totient_mul [Field K] {m n : ℕ} (h :
   rw [isMultiplicative_moebius.map_mul_of_coprime h, Nat.totient_mul h, Int.cast_mul,
     Nat.cast_mul, mul_pow, mul_div_mul_comm]
 
+/-- The arithmetic function `n ↦ μ(n)² / φ(n)` with values in a field `K`. -/
+noncomputable def moebiusSqDivTotient (K : Type*) [Field K] : ArithmeticFunction K :=
+  ⟨fun n ↦ (μ n : K) ^ 2 / n.totient, by simp⟩
+
+@[simp]
+theorem moebiusSqDivTotient_apply [Field K] (n : ℕ) :
+    moebiusSqDivTotient K n = (μ n : K) ^ 2 / n.totient := (rfl)
+
+/-- `n ↦ μ(n)² / φ(n)` is multiplicative. -/
+theorem isMultiplicative_moebiusSqDivTotient [Field K] :
+    (moebiusSqDivTotient K).IsMultiplicative :=
+  ⟨by simp, fun h ↦ by simpa only [moebiusSqDivTotient_apply] using h.moebius_sq_div_totient_mul⟩
+
+/-- `μ(n)² / φ(n)` is nonnegative in an ordered field. -/
+theorem moebiusSqDivTotient_nonneg [Field K] [LinearOrder K] [IsStrictOrderedRing K] (n : ℕ) :
+    0 ≤ moebiusSqDivTotient K n := by
+  rw [moebiusSqDivTotient_apply]
+  positivity
+
+/-- At a prime power, `μ(p ^ k)² / φ(p ^ k)` is `1` for `k = 0`, `1 / (p - 1)` for `k = 1` and
+`0` for `k ≥ 2`. -/
+theorem moebiusSqDivTotient_apply_prime_pow [Field K] {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    moebiusSqDivTotient K (p ^ k) =
+      if k = 0 then 1 else if k = 1 then ((p : K) - 1)⁻¹ else 0 := by
+  rw [moebiusSqDivTotient_apply, moebius_sq_apply_prime_pow hp]
+  rcases k with _ | _ | k
+  · simp
+  · simp [Nat.totient_prime hp, Nat.cast_sub hp.one_le]
+  · simp
+
 /-- The arithmetic function `n ↦ μ(n) / φ(n)`, with the totient bundled as
 `ArithmeticFunction.jordanTotient 1`. -/
 private noncomputable def moebiusDivTotient (K : Type*) [Field K] : ArithmeticFunction K :=
@@ -539,6 +575,67 @@ theorem _root_.Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient [DivisionR
         rw [moebiusDivTotient_apply, mul_div_assoc', sq]
 
 end Totient
+
+/-! ### The Möbius function divided by the identity -/
+
+section InvId
+
+variable {K : Type*} [Field K]
+
+/-- The arithmetic function `n ↦ 1 / n` with values in a field `K`. -/
+noncomputable def invId (K : Type*) [Field K] : ArithmeticFunction K :=
+  ⟨fun n ↦ (n : K)⁻¹, by simp⟩
+
+@[simp]
+theorem invId_apply (n : ℕ) : invId K n = (n : K)⁻¹ := (rfl)
+
+/-- `n ↦ 1 / n` is multiplicative. -/
+theorem isMultiplicative_invId : (invId K).IsMultiplicative :=
+  ⟨by simp, fun {m n} _ ↦ by simp only [invId_apply, Nat.cast_mul, mul_inv]⟩
+
+/-- The arithmetic function `n ↦ μ(n) / n` with values in a field `K`, the Dirichlet inverse of
+`ArithmeticFunction.invId` (`ArithmeticFunction.moebiusDivId_mul_invId`). -/
+noncomputable def moebiusDivId (K : Type*) [Field K] : ArithmeticFunction K :=
+  ⟨fun n ↦ (μ n : K) / n, by simp⟩
+
+@[simp]
+theorem moebiusDivId_apply (n : ℕ) : moebiusDivId K n = (μ n : K) / n := (rfl)
+
+/-- `n ↦ μ(n) / n` is multiplicative. -/
+theorem isMultiplicative_moebiusDivId : (moebiusDivId K).IsMultiplicative :=
+  ⟨by simp, fun {m n} h ↦ by
+    simp only [moebiusDivId_apply, isMultiplicative_moebius.map_mul_of_coprime h, Int.cast_mul,
+      Nat.cast_mul, mul_div_mul_comm]⟩
+
+/-- At a prime power, `μ(p ^ k) / p ^ k` is `1` for `k = 0`, `-1 / p` for `k = 1` and `0` for
+`k ≥ 2`. -/
+theorem moebiusDivId_apply_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    moebiusDivId K (p ^ k) = if k = 0 then 1 else if k = 1 then -(p : K)⁻¹ else 0 := by
+  rw [moebiusDivId_apply]
+  rcases k with _ | _ | k
+  · simp
+  · simp [moebius_apply_prime hp, neg_div]
+  · simp [moebius_apply_prime_pow hp]
+
+/-- `n ↦ μ(n) / n` is the Dirichlet inverse of `n ↦ 1 / n`. -/
+theorem moebiusDivId_mul_invId : moebiusDivId K * invId K = 1 := by
+  ext n
+  rw [ArithmeticFunction.mul_apply, ArithmeticFunction.one_apply]
+  have hμ := congrArg (fun f : ArithmeticFunction ℤ ↦ (f n : K)) moebius_mul_coe_zeta
+  simp only [coe_mul_zeta_apply, ArithmeticFunction.one_apply, Int.cast_sum] at hμ
+  calc ∑ x ∈ n.divisorsAntidiagonal, moebiusDivId K x.1 * invId K x.2
+      = ∑ x ∈ n.divisorsAntidiagonal, (μ x.1 : K) / n := sum_congr rfl fun x hx ↦ by
+        rw [moebiusDivId_apply, invId_apply, ← (Nat.mem_divisorsAntidiagonal.mp hx).1,
+          Nat.cast_mul, div_mul_eq_div_div, div_eq_mul_inv, div_eq_mul_inv]
+    _ = (∑ d ∈ n.divisors, (μ d : K)) / n := by
+        rw [← sum_div, Nat.sum_divisorsAntidiagonal (fun a _ ↦ (μ a : K))]
+    _ = if n = 1 then 1 else 0 := by
+        rw [hμ]
+        split_ifs with h1
+        · simp [h1]
+        · simp
+
+end InvId
 
 /-- The Möbius sum over common divisors is the indicator of coprimality. -/
 theorem sum_moebius_divisors_ite_dvd {K : Type*} [Ring K] {N : ℕ} (hN : N ≠ 0) (d : ℤ) :
