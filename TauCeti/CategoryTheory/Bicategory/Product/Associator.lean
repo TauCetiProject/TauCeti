@@ -40,7 +40,7 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D)
         (fun a b => CategoryTheory.prod.associator
           (a.1.1 ⟶ b.1.1) (a.1.2 ⟶ b.1.2) (a.2 ⟶ b.2))
-      -- The common closer reduces the explicit hom functor and removes identity composites.
+      -- The inline change statements reduce the explicit hom functors before simp.
       map₂_whisker_left := by
         intro a b c f g g' η
         -- simp leaves eqToHom in a different product hom-category instance. This change
@@ -103,7 +103,7 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D).symm
         (fun a b => CategoryTheory.prod.inverseAssociator
           (a.1 ⟶ b.1) (a.2.1 ⟶ b.2.1) (a.2.2 ⟶ b.2.2))
-      -- The common closer reduces the explicit hom functor and removes identity composites.
+      -- The inline change statements reduce the explicit hom functors before simp.
       map₂_whisker_left := by
         intro a b c f g g' η
         -- simp leaves eqToHom in a different product hom-category instance. This change
