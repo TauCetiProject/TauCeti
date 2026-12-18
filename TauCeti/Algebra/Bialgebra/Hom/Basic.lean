@@ -72,12 +72,6 @@ theorem toCoalgHom_toLinearMap (f : A →ₐc[R] B) :
     ((f.toCoalgHom : A →ₗc[R] B) : A →ₗ[R] B) = f :=
   rfl
 
-/-- The coalgebra and algebra projections of a bialgebra morphism have the same linear map. -/
-theorem toCoalgHom_toLinearMap_eq_toAlgHom (f : A →ₐc[R] B) :
-    f.toCoalgHom.toLinearMap = f.toAlgHom.toLinearMap :=
-  (CoalgHom.toLinearMap_eq_ofClass f.toCoalgHom).trans
-    ((toCoalgHom_toLinearMap f).trans (toAlgHom_toLinearMap f).symm)
-
 /-- The ring homomorphism underlying a composite of bialgebra morphisms is the composite
 of the underlying ring homomorphisms. -/
 @[simp]
