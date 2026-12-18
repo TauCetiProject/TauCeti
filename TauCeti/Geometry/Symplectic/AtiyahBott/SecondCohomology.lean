@@ -35,7 +35,8 @@ stabilizer of `A` in the gauge group. This file pairs them by wedge, `κ` and in
   two-form `c` with `∫_Σ κ(c, ξ) ≠ 0`
   (`TauCeti.PrincipalBundle.adCohomologyTwo.exists_integralPairing_ne_zero`). Over a connected
   surface `H⁰_A(Σ; ad P)` is finite-dimensional, since a parallel section is determined by its
-  value at one point (`TauCeti.PrincipalBundle.finiteDimensional_ker_adCovariantDeriv`). So the
+  value at one point
+  (`TauCeti.PrincipalBundle.IsConnectionForm.finiteDimensional_ker_adCovariantDeriv`). So the
   map `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is surjective
   (`TauCeti.PrincipalBundle.adCohomologyTwo.integralPairing_surjective`). This is half of the
   duality `H²_A(Σ; ad P) ≃ H⁰_A(Σ; ad P)*`; its injectivity for a nonabelian structure group is
@@ -107,20 +108,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
-/-- For a symmetric `κ`, pairing a section `ξ` of the adjoint bundle with a tensorial two-form `c`
-on either side gives the same two-form on the base: `κ(ξ ∧ c)_B = κ(c ∧ ξ)_B`. -/
-private theorem adPairing_zero_two (hκs : ∀ u v, κ u v = κ v u)
-    (c : adTensorialForms G P IB IG 2) (ξ : adTensorialForms G P IB IG 0) :
-    (adPairing κ hκ ξ c : SmoothForm IB B ℝ 2) = adPairing κ hκ c ξ := by
-  refine (eq_adPairing_iff (k := 2) (l := 0) (η := c) (η' := ξ)).2
-    ((mpullback_proj_adPairing (κ := κ) (hκ := hκ) (η := ξ) (η' := c)).trans ?_)
-  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  rw [SmoothForm.wedgeWith_comm κ hκs (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2)
-    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) x v, mul_zero, pow_zero,
-    one_smul]
-  simp
-
 namespace adCohomologyTwo
 
 /-- The **integration pairing** of the second cohomology `H²_A(Σ; ad P)` with the parallel
@@ -159,8 +146,8 @@ theorem exists_integralPairing_ne_zero (hκs : ∀ u v, κ u v = κ v u)
   obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) o (k := 0) (l := 2)
     rfl hκ' (η := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hξ (Subtype.ext h)
   refine ⟨mk hβ hA c, fun h ↦ hc ?_⟩
-  rw [integralPairing_mk, SmoothForm.integralTopFormₗ_apply, ← adPairing_zero_two hκ hκs] at h
-  simpa only [LinearEquiv.cast_apply, cast_eq] using h
+  rw [integralPairing_mk, SmoothForm.integralTopFormₗ_apply, adPairing_swap_zero hκs] at h
+  exact h
 
 /-- **The second cohomology maps onto the dual of the parallel sections.** Over a closed
 connected oriented surface, for a symmetric nondegenerate `κ` invariant under the adjoint action,
@@ -177,46 +164,25 @@ theorem integralPairing_surjective [PreconnectedSpace B] [T2Space G] (hκs : ∀
 
 end adCohomologyTwo
 
-end General
-
 /-! ### Commutative structure groups -/
 
 section Commutative
 
-variable {B : Type} {G : Type*} {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  [FiniteDimensional ℝ EB] [TopologicalSpace B] [ChartedSpace EB B] [T2Space B] [CompactSpace B]
-  [ConnectedSpace B]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [IsManifold 𝓘(ℝ, EB) ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, EB) IG]
-  [PrincipalBundle G P] [IG.Boundaryless] [FiniteDimensional ℝ EG] [T2Space G]
-  [IsMulCommutative G]
-  {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
-  (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
-    (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
-  (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2))
-  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-  {A : SmoothForm (𝓘(ℝ, EB).prod IG) (ManifoldTotalSpace G P) EG 1}
+variable [ConnectedSpace B] [T2Space G] [IsMulCommutative G] (hn : finrank ℝ EB = 2)
 
 namespace adCohomologyTwo
 
+include hn in
 /-- **For a commutative structure group the integration pairing is perfect**: over a closed
 connected oriented surface, for a symmetric nondegenerate `κ`, the map
 `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. Both spaces have
 dimension `dim 𝔤`. -/
-theorem integralPairing_bijective_of_isMulCommutative (hn : finrank ℝ EB = 2)
+theorem integralPairing_bijective_of_isMulCommutative
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hA : IsConnectionForm A) :
     Bijective (integralPairing hκ o hβ hκs hA) := by
   have := hA.finiteDimensional_ker_adCovariantDeriv hβ
-  have h₂ := finrank_deRhamCohomology_top o
-  have : FiniteDimensional ℝ (deRhamCohomology 𝓘(ℝ, EB) B 2) :=
-    Module.finite_of_finrank_eq_succ h₂
-  have : FiniteDimensional ℝ (adCohomologyTwo hβ hA) :=
-    (adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG) hn.le hA).symm.finiteDimensional
+  have := finiteDimensional_adCohomologyTwo_of_isMulCommutative hβ o hn hA
   have : FiniteDimensional ℝ (Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA))) :=
     Module.dual_finite
   have hsurj := integralPairing_surjective hκ o hβ hκs hκ' hA
@@ -224,18 +190,19 @@ theorem integralPairing_bijective_of_isMulCommutative (hn : finrank ℝ EB = 2)
   rw [Subspace.dual_finrank_eq,
     finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative hβ o hn hA]
 
+include hn in
 /-- **For a commutative structure group `H²_A(Σ; ad P)` is the dual of `H⁰_A(Σ; ad P)`**: over a
 closed connected oriented surface, for a symmetric nondegenerate `κ`, the integration pairing
 `([c], ξ) ↦ ∫_Σ κ(c, ξ)` identifies the second cohomology of the deformation complex with the
 dual of the space of parallel sections of the adjoint bundle. -/
-def integralPairingEquivOfIsMulCommutative (hn : finrank ℝ EB = 2)
+def integralPairingEquivOfIsMulCommutative
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hA : IsConnectionForm A) :
     adCohomologyTwo hβ hA ≃ₗ[ℝ] Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
   LinearEquiv.ofBijective _ (integralPairing_bijective_of_isMulCommutative hκ o hβ hn hκs hκ' hA)
 
 @[simp]
-theorem integralPairingEquivOfIsMulCommutative_apply (hn : finrank ℝ EB = 2)
+theorem integralPairingEquivOfIsMulCommutative_apply
     (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hA : IsConnectionForm A) (x : adCohomologyTwo hβ hA) :
     integralPairingEquivOfIsMulCommutative hκ o hβ hn hκs hκ' hA x =
@@ -245,5 +212,7 @@ theorem integralPairingEquivOfIsMulCommutative_apply (hn : finrank ℝ EB = 2)
 end adCohomologyTwo
 
 end Commutative
+
+end General
 
 end TauCeti.PrincipalBundle

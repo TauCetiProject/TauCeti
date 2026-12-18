@@ -348,6 +348,43 @@ theorem finrank_adCohomologyTwo_of_isMulCommutative (hA : IsConnectionForm A)
 
 end SecondCohomology
 
+/-! ### Closed surfaces -/
+
+section ClosedSurface
+
+variable [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [ConnectedSpace B]
+  (o : Manifold.Orientation IB B (Fin 2)) (hn : finrank ℝ EB = 2)
+
+include o hn in
+/-- **The second cohomology over a closed surface is finite-dimensional**, for a connection form
+`A` with commutative structure group over a closed connected oriented surface: it is
+`H²_dR(B)^(dim 𝔤)` and `H²_dR(B)` is a line. -/
+theorem finiteDimensional_adCohomologyTwo_of_isMulCommutative (hA : IsConnectionForm A) :
+    FiniteDimensional ℝ (adCohomologyTwo hβ hA) :=
+  have := finiteDimensional_deRhamCohomology_top o
+  (adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG) hn.le hA).symm.finiteDimensional
+
+include o hn in
+/-- **The second cohomology over a closed surface has dimension `dim 𝔤`**: for a connection form
+`A` on a principal bundle with commutative structure group over a closed connected oriented
+surface, `dim H²_A(B; ad P) = dim 𝔤`, since `H²_dR(B)` is a line. -/
+theorem finrank_adCohomologyTwo_eq_of_isMulCommutative (hA : IsConnectionForm A) :
+    finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ EG := by
+  have := finiteDimensional_deRhamCohomology_top o
+  rw [finrank_adCohomologyTwo_of_isMulCommutative hβ hn.le hA, finrank_deRhamCohomology_top o,
+    mul_one]
+
+include o hn in
+/-- **Over a closed surface `H²_A` and `H⁰_A` have the same dimension**, for a connection form `A`
+with commutative structure group: both are `dim 𝔤`. -/
+theorem finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative
+    (hA : IsConnectionForm A) :
+    finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
+  rw [finrank_adCohomologyTwo_eq_of_isMulCommutative hβ o hn hA,
+    finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA]
+
+end ClosedSurface
+
 end General
 
 /-! ### Surfaces -/
@@ -394,27 +431,6 @@ theorem finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add_of_isMulCommuta
     finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA]
   push_cast
   ring
-
-/-- **The second cohomology over a closed surface has dimension `dim 𝔤`**: for a connection form
-`A` on a principal bundle with commutative structure group over a closed connected oriented
-surface, `dim H²_A(B; ad P) = dim 𝔤`, since `H²_dR(B)` is a line. -/
-theorem finrank_adCohomologyTwo_eq_of_isMulCommutative
-    (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
-    (hA : IsConnectionForm A) :
-    finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ EG := by
-  have h₂ := finrank_deRhamCohomology_top o
-  have : FiniteDimensional ℝ (deRhamCohomology 𝓘(ℝ, EB) B 2) :=
-    Module.finite_of_finrank_eq_succ h₂
-  rw [finrank_adCohomologyTwo_of_isMulCommutative hβ hn.le hA, h₂, mul_one]
-
-/-- **Over a closed surface `H²_A` and `H⁰_A` have the same dimension**, for a connection form `A`
-with commutative structure group: both are `dim 𝔤`. -/
-theorem finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative
-    (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
-    (hA : IsConnectionForm A) :
-    finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
-  rw [finrank_adCohomologyTwo_eq_of_isMulCommutative hβ o hn hA,
-    finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA]
 
 /-- **The Euler characteristic of the deformation complex**: for a connection form `A` on a
 principal bundle with commutative structure group over a closed connected oriented surface `B` of

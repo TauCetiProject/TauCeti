@@ -38,7 +38,9 @@ is `Φ_u^* π^* κ(η ∧ η')_B = (π ∘ Φ_u)^* κ(η ∧ η')_B`, and `π �
 
 For a symmetric `κ` and one-forms the pairing is antisymmetric
 (`TauCeti.PrincipalBundle.adPairing_swap`); integrated over a closed oriented surface it is the
-Atiyah–Bott form of the space of connections of `P`.
+Atiyah–Bott form of the space of connections of `P`. Pairing with a section of the adjoint bundle,
+a tensorial zero-form, is symmetric for a symmetric `κ`
+(`TauCeti.PrincipalBundle.adPairing_swap_zero`).
 
 ## Main definitions
 
@@ -218,6 +220,20 @@ theorem adPairing_swap (hκs : ∀ u v, κ u v = κ v u) (η η' : adTensorialFo
     adPairing κ hκ η' η = -adPairing κ hκ η η' := by
   refine (eq_adPairing_iff.2 ?_).symm
   rw [map_neg, mpullback_proj_adPairing, SmoothForm.wedgeWith_comm_one_one κ hκs, neg_neg]
+
+/-- For a symmetric `κ`, pairing a section `ξ` of the adjoint bundle with a tensorial form `η` on
+either side gives the same form on the base, `κ(η ∧ ξ)_B = κ(ξ ∧ η)_B`, up to the identification
+of the degrees `0 + l = l`. -/
+theorem adPairing_swap_zero (hκs : ∀ u v, κ u v = κ v u) (ξ : adTensorialForms G P IB IG 0)
+    (η : adTensorialForms G P IB IG l) :
+    adPairing κ hκ η ξ =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B ℝ q) (zero_add l)
+        (adPairing κ hκ ξ η) := by
+  refine (eq_adPairing_iff.2 ?_).symm
+  rw [SmoothForm.mpullback_cast, mpullback_proj_adPairing]
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  rw [SmoothForm.coe_cast, SmoothForm.wedgeWith_comm κ hκs]
+  simp
 
 /-- **For a commutative structure group the pairing is the wedge of the forms on the base**:
 `κ(η ∧ η')_B = κ(a ∧ a')` for the `𝔤`-valued forms `a`, `a'` on the base to which `η`, `η'`
