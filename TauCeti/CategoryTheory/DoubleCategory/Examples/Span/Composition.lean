@@ -15,7 +15,8 @@ strictly. The composition law follows from the uniqueness of the map into the ch
 pullback: the comparison for a composite functor is the composite of the two comparisons.
 The same laws hold for the pseudo double functors induced by pullback-preserving functors.
 These equalities identify the boundaries needed when transporting units and counits of
-ordinary adjunctions to span double categories.
+ordinary adjunctions to span double categories. The induced action on natural
+transformations also preserves left and right whiskering.
 
 ## References
 
@@ -97,6 +98,67 @@ theorem mapOplax_comp (F : C ⥤ D) (G : D ⥤ E) :
     erw [G.map_id, Category.id_comp]
     simp only [Functor.comp_obj]
   · exact mapOplax_comp_mapComp F G m n
+
+private theorem mapNatTrans_eq_transport {F G : C ⥤ D} (α : F ⟶ G)
+    {P Q : OplaxDoubleFunctor (SpanDbl C) (SpanDbl D)}
+    (hP : mapOplax F = P) (hQ : Q = mapOplax G) (τ : P ⟶ Q)
+    (happ : ∀ a : SpanDbl C, HEq (τ.toPrelaxTightTrans.app a).hom (α.app a.of))
+    (hloose : ∀ {a b : SpanDbl C} (m : Loose a b),
+      HEq (FramedHom.hom (τ.toPrelaxTightTrans.appLoose m)) (α.app m.apex)) :
+    mapNatTrans α = eqToHom hP ≫ τ ≫ eqToHom hQ := by
+  subst P Q
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  symm
+  refine OplaxTightTrans.ext (fun a ↦ ?_) (fun m ↦ ?_)
+  · apply InducedCategory.hom_ext
+    rw [mapNatTrans_app_hom]
+    exact eq_of_heq (happ a)
+  · apply cell_ext
+    rw [cell_cast_hom, mapNatTrans_appLoose_hom]
+    exact eq_of_heq (hloose m)
+
+/-- The action on span transformations preserves left whiskering. -/
+@[simp]
+theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
+    mapNatTrans (Functor.whiskerLeft F α) =
+      eqToHom (mapOplax_comp F G) ≫
+        OplaxTightTrans.whiskerLeft (mapOplax F) (mapNatTrans α) ≫
+          eqToHom (mapOplax_comp F H).symm := by
+  refine mapNatTrans_eq_transport _ _ _ _ (fun a ↦ ?_) (fun m ↦ ?_)
+  · rw [OplaxTightTrans.whiskerLeft_toPrelaxTightTrans,
+      PrelaxTightTrans.whiskerLeft_toNatTrans, Functor.whiskerLeft_app,
+      mapNatTrans_app_hom, Functor.whiskerLeft_app]
+    -- Transport the component along the object formula, allowing its hom type to vary.
+    have h : ((mapPrelax F).obj a).of = F.obj a.of :=
+      congrArg SpanDbl.of (mapPrelax_obj F a)
+    exact Eq.rec (motive := fun x _ ↦ HEq (α.app x) (α.app (F.obj a.of))) HEq.rfl h.symm
+  · rw [OplaxTightTrans.whiskerLeft_toPrelaxTightTrans,
+      PrelaxTightTrans.whiskerLeft_appLoose, mapNatTrans_appLoose_hom,
+      Functor.whiskerLeft_app]
+    -- Transport the component along the mapped-apex formula, allowing its hom type to vary.
+    have h : ((mapPrelax F).mapLoose m).apex = F.obj m.apex := by
+      rw [mapPrelax_mapLoose, Span.map_apex]
+    exact Eq.rec (motive := fun x _ ↦ HEq (α.app x) (α.app (F.obj m.apex))) HEq.rfl h.symm
+
+/-- The action on span transformations preserves right whiskering. -/
+@[simp]
+theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
+    mapNatTrans (Functor.whiskerRight α H) =
+      eqToHom (mapOplax_comp F H) ≫
+        OplaxTightTrans.whiskerRight (mapNatTrans α) (mapOplax H) ≫
+          eqToHom (mapOplax_comp G H).symm := by
+  refine mapNatTrans_eq_transport _ _ _ _ (fun a ↦ ?_) (fun m ↦ ?_)
+  · rw [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
+      PrelaxTightTrans.whiskerRight_toNatTrans, Functor.whiskerRight_app,
+      Functor.whiskerRight_app]
+    -- mapOplax retains mapPrelax on tight arrows.
+    exact heq_of_eq ((mapPrelax_map_hom H ((mapNatTrans α).app a)).trans
+      (congrArg H.map (mapNatTrans_app_hom α a)))
+  · rw [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
+      PrelaxTightTrans.whiskerRight_appLoose, Functor.whiskerRight_app]
+    -- mapOplax retains mapPrelax on framed cells.
+    exact heq_of_eq ((mapPrelax_mapCell_hom H ((mapNatTrans α).appLoose m)).trans
+      (congrArg H.map (mapNatTrans_appLoose_hom α m)))
 
 /-- The induced pseudo span double functor preserves identity functors strictly. -/
 @[simp]
