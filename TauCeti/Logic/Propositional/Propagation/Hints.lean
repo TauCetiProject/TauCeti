@@ -135,20 +135,24 @@ theorem exists_unitChain_iff :
     intro P _ hf
     exact ⟨[D], by simp [hd], unitChain_cons_iff.mpr (.inl hf)⟩
 
+/-- Reverse unit propagation succeeds exactly when propagation from the negations of
+`C` falsifies an input clause or one of the added unit clauses. -/
+theorem isRUP_iff_exists_forall_propagated_negate :
+    IsRUP S C ↔
+      ∃ D ∈ S ∪ (fun k ↦ ({k} : Clause V)) '' (C.image Literal.negate : Set (Literal V)),
+        ∀ k ∈ D, Propagated S (C.image Literal.negate) k.negate := by
+  have units : (fun l ↦ ({l.negate} : Clause V)) '' (C : Set (Literal V)) =
+      (fun k ↦ ({k} : Clause V)) '' (C.image Literal.negate : Set (Literal V)) := by
+    rw [Finset.coe_image, Set.image_image]
+  rw [isRUP_def, units, unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem]
+  simp only [Finset.empty_subset, Finset.notMem_empty, not_false_eq_true, true_implies, true_and]
+
 /-- A reverse unit propagation test succeeds either because the initial assumptions
 contradict each other or because an ordered list of input hints witnesses a conflict. -/
 theorem isRUP_iff_isTautology_or_exists_unitChain :
     IsRUP S C ↔ C.IsTautology ∨ ∃ hints : List (Clause V),
       (∀ D ∈ hints, D ∈ S) ∧ UnitChain (C.image Literal.negate) hints := by
-  rw [exists_unitChain_iff]
-  let M := C.image Literal.negate
-  have test : IsRUP S C ↔
-      ∃ D ∈ S ∪ (fun k ↦ ({k} : Clause V)) '' (M : Set (Literal V)),
-        ∀ k ∈ D, Propagated S M k.negate := by
-    simpa [isRUP_def, M, Set.image_image] using
-      unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem
-        (S := S) (M := M) (C := ∅)
-  rw [test]
+  rw [exists_unitChain_iff, isRUP_iff_exists_forall_propagated_negate]
   constructor
   · rintro ⟨D, hd | ⟨k, hk, rfl⟩, hp⟩
     · exact .inr ⟨D, hd, hp⟩
@@ -163,7 +167,7 @@ theorem isRUP_iff_isTautology_or_exists_unitChain :
       · simpa only [hjk, Literal.negate_negate] using (Propagated.of_mem (S := S) hk)
       · exact h j hj hjk
   · rintro (hc | ⟨D, hd, hp⟩)
-    · exact test.mp hc.isRUP
+    · exact isRUP_iff_exists_forall_propagated_negate.mp hc.isRUP
     · exact ⟨D, .inl hd, hp⟩
 
 /-- A chain of input hints certifies reverse unit propagation for any candidate clause,
