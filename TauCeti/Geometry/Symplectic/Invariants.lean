@@ -82,6 +82,8 @@ vectors again form a symplectic subspace
   representation of a compact group form a symplectic subspace.
 * `TauCeti.SymplecticForm.isSymplectic_invariants_comp_subtype`: so do the fixed vectors of each of
   its subgroups.
+* `TauCeti.SymplecticForm.isSymplectic_invariants_ofDistribMulAction`: the same for a continuous
+  linear action of a compact group given as a `DistribMulAction`.
 
 ## References
 
@@ -281,6 +283,22 @@ theorem isSymplectic_invariants (hπ : Continuous π) (hω : ∀ g u v, ω (π g
     ω.IsSymplectic π.toRepresentation.invariants := by
   obtain ⟨J, hJ, hπJ⟩ := ω.exists_compatible_forall_isComplexLinearMap π hπ hω
   exact Tames.isSymplectic_invariants hJ.tames hπJ
+
+/-- **The fixed vectors of a compact group of linear symplectic maps form a symplectic
+subspace**, for a continuous linear action given as a `DistribMulAction`: the subspace of vectors
+fixed by every element of a compact group `G` acting continuously and linearly on `E`, preserving
+`ω`, is symplectic. -/
+theorem isSymplectic_invariants_ofDistribMulAction [DistribMulAction G E] [SMulCommClass G ℝ E]
+    [ContinuousSMul G E] (hω : ∀ (g : G) (u v : E), ω (g • u) (g • v) = ω u v) :
+    ω.IsSymplectic (Representation.ofDistribMulAction ℝ G E).invariants := by
+  -- The action as a continuous representation of `G` by continuous linear maps.
+  let π : ContRepresentation ℝ G E := ContRepresentation.ofMonoidHom
+    { toFun g := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ E g)
+      map_one' := by ext; simp
+      map_mul' g h := by ext; simp [mul_smul] }
+  have hπ : Continuous π :=
+    continuous_clm_apply.2 fun v ↦ continuous_id.smul (continuous_const (y := v))
+  exact isSymplectic_invariants hπ hω
 
 end Compact
 

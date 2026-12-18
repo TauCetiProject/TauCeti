@@ -122,6 +122,11 @@ theorem mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (h : σ.IsEquivar
   h.mem_orbitPreimageSubMulAction.2
     ⟨1, by rw [map_one, one_apply_eq_self, h.mem_levelSubMulAction.1 hx]⟩
 
+/-- The coadjoint orbit of `0` is `{0}`, so its preimage is the zero level `μ⁻¹(0)`. -/
+theorem mem_orbitPreimageSubMulAction_zero (h : σ.IsEquivariantMomentMap μ) {x : M} :
+    x ∈ h.orbitPreimageSubMulAction 0 ↔ μ x = 0 := by
+  simp [eq_comm]
+
 /-! ### The level as the fibre over an embedded orbit -/
 
 /-- The moment map is equivariant along the orbit map of `c`. -/
