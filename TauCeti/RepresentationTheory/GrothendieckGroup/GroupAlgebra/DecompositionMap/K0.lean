@@ -64,10 +64,11 @@ section FDRepReduction
 
 /-- The reduction class of the tensor unit is `1`. -/
 private lemma fdRepReductionK0_tensorUnit
-    (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
+    (hπ_surj : Surjective (algebraMap R k)) :
     FDRep.reductionK0 k (O := R) (K := K) (G := G)
       (MonoidalCategoryStruct.tensorUnit (FDRep K G)) = 1 := by
+  have hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R :=
+    IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _ hπ_surj)
   let _ : Module.Finite k[G]
       (_root_.Representation.baseChange k (_root_.Representation.trivial R G R)).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
@@ -116,12 +117,13 @@ private lemma baseChange_tprod_equiv_tensorObj (X Y : FDRep K G)
 /-- The reduction class is multiplicative for the tensor product of representations. -/
 private lemma fdRepReductionK0_tensorObj
     (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
     (X Y : FDRep K G) :
     FDRep.reductionK0 k (O := R) (K := K) (G := G)
         (MonoidalCategoryStruct.tensorObj X Y) =
       FDRep.reductionK0 k (O := R) (K := K) (G := G) X *
         FDRep.reductionK0 k (O := R) (K := K) (G := G) Y := by
+  have hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R :=
+    IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _ hπ_surj)
   obtain ⟨LX, _, _, _, _, _, ρX, ⟨eX⟩⟩ := TauCeti.exists_free_lattice_equiv (O := R) X.ρ
   obtain ⟨LY, _, _, _, _, _, ρY, ⟨eY⟩⟩ := TauCeti.exists_free_lattice_equiv (O := R) Y.ρ
   obtain ⟨eXY⟩ := baseChange_tprod_equiv_tensorObj (R := R) X Y ρX ρY eX eY
@@ -159,17 +161,18 @@ private lemma fdRepReductionK0_tensorObj
 by the reduction class `FDRep.reductionK0` at `k`: the unfactored core of
 `TauCeti.decompositionMapK0`, before transport along `TauCeti.fdRepK0RingEquiv`. -/
 private noncomputable def decompositionMapK0Lift
-    (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
+    (hπ_surj : Surjective (algebraMap R k)) :
     ExactK0 (ExactStructure.abelian (FDRep K G)) →+*
       ExactK0 (finiteModulesExactStructure k[G]) :=
   ExactK0.liftRingHom
     { obj := FDRep.reductionK0 k (O := R) (K := K) (G := G)
       map_conflation := fun {S} hS ↦
         FDRep.reductionK0_X₂_eq_add_of_shortExact (O := R) (K := K) (G := G) (k := k)
-          hπ_surj hπ_ker ((ExactStructure.abelian_conflation S).mp hS) }
-    (fdRepReductionK0_tensorUnit (K := K) hπ_surj hπ_ker)
-    (fdRepReductionK0_tensorObj (K := K) hπ_surj hπ_ker)
+          hπ_surj
+          (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _ hπ_surj))
+          ((ExactStructure.abelian_conflation S).mp hS) }
+    (fdRepReductionK0_tensorUnit (K := K) hπ_surj)
+    (fdRepReductionK0_tensorObj (K := K) hπ_surj)
 
 /-- **Brauer's modular decomposition ring homomorphism** `d : G₀(K[G]) →+* G₀(k[G])`
 attached to a modular system `(K, R, k)` where `R` is a discrete valuation ring with
@@ -177,11 +180,10 @@ fraction field `K` and `k` is a residue field with surjective structure map `R �
 kernel `𝔪_R`: the ring homomorphism out of `G₀(K[G])` induced by the reduction class
 `FDRep.reductionK0` at `k`, transported along `TauCeti.fdRepK0RingEquiv`. -/
 noncomputable def decompositionMapK0
-    (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R) :
+    (hπ_surj : Surjective (algebraMap R k)) :
     ExactK0 (finiteModulesExactStructure K[G]) →+*
       ExactK0 (finiteModulesExactStructure k[G]) :=
-  (decompositionMapK0Lift hπ_surj hπ_ker).comp (fdRepK0RingEquiv K G).symm.toRingHom
+  (decompositionMapK0Lift hπ_surj).comp (fdRepK0RingEquiv K G).symm.toRingHom
 
 /-- **The decomposition map on the class of a representation, in simp normal form.**
 The decomposition map sends the class of a finite-dimensional representation `V` to
@@ -190,12 +192,11 @@ associated group-algebra module `Representation.asModule V.ρ`. -/
 @[simp]
 theorem decompositionMapK0_of_fdRep
     (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
     (V : FDRep K G) :
-    decompositionMapK0 hπ_surj hπ_ker
+    decompositionMapK0 hπ_surj
         (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
       FDRep.reductionK0 k (O := R) V := by
-  have h : decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G (ExactK0.of V)) =
+  have h : decompositionMapK0 hπ_surj (fdRepK0RingEquiv K G (ExactK0.of V)) =
       FDRep.reductionK0 k (O := R) V := by
     simp only [decompositionMapK0, decompositionMapK0Lift, RingHom.comp_apply,
       RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply,
@@ -207,20 +208,21 @@ theorem decompositionMapK0_of_fdRep
 `K`-scalar extension is equivalent to `V`, then `d([V]) = [k ⊗_R L]` in `G₀(k[G])`. -/
 theorem decompositionMapK0_of_lattice
     (hπ_surj : Surjective (algebraMap R k))
-    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
     {V : Type u} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     (ρ : _root_.Representation K G V)
     {L : Type u} [AddCommGroup L] [Module R L] [Module.Finite R L] [Module.IsTorsionFree R L]
     (ρL : _root_.Representation R G L)
     (e : (_root_.Representation.baseChange K ρL).Equiv ρ) :
-    decompositionMapK0 hπ_surj hπ_ker (ExactK0.of (_root_.Representation.asModuleFG ρ)) =
+    decompositionMapK0 hπ_surj (ExactK0.of (_root_.Representation.asModuleFG ρ)) =
       reductionK0 k ρL := by
   rw [exactK0_of_asModuleFG_eq_fdRep, fdRepK0RingEquiv_of,
     decompositionMapK0_of_fdRep]
   rw [← exactK0_of_asModuleFG_baseChange]
   have e' : (Representation.baseChange K ρL).Equiv (FDRep.of ρ).ρ := by
     rw [FDRep.of_ρ']; exact e
-  exact FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker (FDRep.of ρ) ρL e'
+  exact FDRep.reductionK0_eq_of_equiv hπ_surj
+    (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _ hπ_surj))
+    (FDRep.of ρ) ρL e'
 
 /-- **At the residue field, `TauCeti.decompositionMapK0` is
 `TauCeti.decompositionMap`**: the additive homomorphism underlying the decomposition
@@ -232,12 +234,12 @@ class, by `TauCeti.decompositionMapK0_of_fdRep` and
 theorem decompositionMapK0_residueField :
     (decompositionMapK0 (R := R) (K := K) (G := G)
       (k := IsLocalRing.ResidueField R)
-      IsLocalRing.residue_surjective IsLocalRing.ker_residue).toAddMonoidHom =
+      IsLocalRing.residue_surjective).toAddMonoidHom =
       decompositionMap := by
   apply hom_ext_fdRep
   intro V
-  exact (decompositionMapK0_of_fdRep IsLocalRing.residue_surjective
-    IsLocalRing.ker_residue V).trans (decompositionMap_of_fdRep V).symm
+  exact (decompositionMapK0_of_fdRep IsLocalRing.residue_surjective V).trans
+    (decompositionMap_of_fdRep V).symm
 
 end FDRepReduction
 

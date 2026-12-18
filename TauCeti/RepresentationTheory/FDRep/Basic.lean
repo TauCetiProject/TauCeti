@@ -372,7 +372,7 @@ theorem tensorUnit_ρ_eq_trivial {R : Type u} {G : Type v} [CommRing R] [Monoid 
   apply LinearMap.ext
   intro v
   rw [tensorUnit_ρ, LinearMap.id_apply]
-  rfl
+  exact (Representation.trivial_apply (k := R) g v).symm
 
 open MonoidalCategory in
 /-- **`G` acts diagonally on a tensor product in `FDRep R G`**, read on the underlying linear
