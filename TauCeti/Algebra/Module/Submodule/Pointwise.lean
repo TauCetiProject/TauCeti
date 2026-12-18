@@ -20,6 +20,12 @@ import TauCeti.GroupTheory.Index.Exact
 /-!
 # Pointwise scalar actions on submodules
 
+For a linear group action, `Submodule.equivSMul` restricts the action of a group element to
+an equivalence from a submodule to its translate. For two families in the same orbit,
+`Submodule.iSup_eq_top_iff_of_mem_orbit` compares whether they span the whole module and
+`Submodule.iInf_eq_bot_iff_of_mem_orbit` compares whether they have zero intersection.
+`Submodule.iSup_eq_top_and_iInf_eq_bot_iff_of_mem_orbit` combines these criteria.
+
 This file also records how scalar products that fix or annihilate a scalar control its
 pointwise image of the whole module, and that `b M ≤ a M` when `a` divides `b`, as well as
 `(a) P ≤ (b) P` for the principal left ideals and any submodule `P` when `b` divides `a`. If
@@ -116,6 +122,75 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {R M G : Type*} [Semiring R] [AddCom
 theorem mem_units_smul_iff_inv_mul_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     {N : Submodule R A} {u : Aˣ} {x : A} : x ∈ u • N ↔ ↑u⁻¹ * x ∈ N :=
   mem_pointwise_smul_iff_inv_smul_mem
+
+section GroupAction
+
+variable {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+
+/-- The linear equivalence associated to a group element sends a submodule to its
+pointwise translate. -/
+theorem map_toLinearEquiv_eq_pointwise_smul (a : G) (W : Submodule R M) :
+    W.map (DistribMulAction.toLinearEquiv R M a).toLinearMap = a • W := by
+  -- The underlying map of `toLinearEquiv` is definitionally `DistribSMul.toLinearMap`.
+  exact (pointwise_smul_def (a := a) (S := W)).symm
+
+/-- Restrict the action of a group element to a linear equivalence from a submodule
+to its pointwise translate. -/
+def equivSMul (a : G) (W : Submodule R M) : W ≃ₗ[R] ↥(a • W) :=
+  (DistribMulAction.toLinearEquiv R M a).ofSubmodules W _
+    (map_toLinearEquiv_eq_pointwise_smul a W)
+
+/-- The restricted equivalence acts by the given group element. -/
+@[simp]
+theorem coe_equivSMul_apply (a : G) (W : Submodule R M) (x : W) :
+    ↑(equivSMul a W x) = a • (x : M) := by
+  -- Restriction by `ofSubmodules` retains the ambient action on underlying vectors.
+  rfl
+
+/-- The inverse equivalence acts by the inverse group element. -/
+@[simp]
+theorem coe_equivSMul_symm_apply (a : G) (W : Submodule R M) (y : ↥(a • W)) :
+    ↑((equivSMul a W).symm y) = a⁻¹ • (y : M) := by
+  -- The inverse in `DistribMulAction.toLinearEquiv` is the action of the inverse.
+  rfl
+
+/-- The restricted equivalence transports membership in every other submodule
+translated by the same element. -/
+theorem equivSMul_apply_mem_smul_iff (a : G) (W P : Submodule R M) (x : W) :
+    (equivSMul a W x : M) ∈ a • P ↔ (x : M) ∈ P := by
+  rw [coe_equivSMul_apply, mem_pointwise_smul_iff_inv_smul_mem, inv_smul_smul]
+
+variable {ι : Type*} {P Q : ι → Submodule R M}
+
+private theorem exists_orderIso_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
+    ∃ g : Submodule R M ≃o Submodule R M, ∀ i, g (P i) = Q i := by
+  obtain ⟨a, rfl⟩ := h
+  refine ⟨orderIsoMapComap (DistribMulAction.toLinearEquiv R M a), fun i ↦ ?_⟩
+  rw [orderIsoMapComap_apply]
+  exact map_toLinearEquiv_eq_pointwise_smul a (P i)
+
+/-- A family of submodules spans the whole module exactly when any translate does. -/
+theorem iSup_eq_top_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
+    (⨆ i, P i) = ⊤ ↔ (⨆ i, Q i) = ⊤ := by
+  obtain ⟨g, hg⟩ := exists_orderIso_of_mem_orbit h
+  rw [← g.injective.eq_iff (a := ⨆ i, P i)]
+  simp only [g.map_iSup, hg, g.map_top]
+
+/-- A family of submodules has zero intersection exactly when any translate does. -/
+theorem iInf_eq_bot_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
+    (⨅ i, P i) = ⊥ ↔ (⨅ i, Q i) = ⊥ := by
+  obtain ⟨g, hg⟩ := exists_orderIso_of_mem_orbit h
+  rw [← g.injective.eq_iff (a := ⨅ i, P i)]
+  simp only [g.map_iInf, hg, g.map_bot]
+
+/-- Spanning the whole module and having zero intersection are jointly invariant
+under translation of the family by a single group element. -/
+theorem iSup_eq_top_and_iInf_eq_bot_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
+    ((⨆ i, P i) = ⊤ ∧ (⨅ i, P i) = ⊥) ↔ ((⨆ i, Q i) = ⊤ ∧ (⨅ i, Q i) = ⊥) :=
+  and_congr (iSup_eq_top_iff_of_mem_orbit h) (iInf_eq_bot_iff_of_mem_orbit h)
+
+end GroupAction
 
 /-- Translating by a nonzero element of a group with zero preserves and reflects membership:
 `a • x ∈ a • S ↔ x ∈ S`. This is the submodule form of

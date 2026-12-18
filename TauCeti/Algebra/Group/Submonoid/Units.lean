@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Submonoid.Centralizer
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
 # Units in submonoids
@@ -17,6 +19,9 @@ subgroup `S.units` of units of `M` lying in `S` together with their inverses. An
 submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
 submonoid. In any monoid, a unit lies in the units of a centralizer exactly when it lies in the
 centralizer. The additive versions are stated for additive units.
+For a monoid action, `Submonoid.orbit_units_eq` identifies the orbits of the units of
+a submonoid with those of its unit subgroup in the ambient monoid.
+By `Submonoid.orbit_units_mono`, an inclusion of these subgroups gives an inclusion of orbits.
 -/
 
 public section
@@ -51,6 +56,36 @@ theorem isUnit_iff_inv_mem {G : Type*} [Group G] {S : Submonoid G} (a : S) :
     exact (eq_inv_of_mul_eq_one_right hab') ▸ b.property
   · intro ha
     exact ⟨⟨(a : G)⁻¹, ha⟩, Subtype.ext (mul_inv_cancel _), Subtype.ext (inv_mul_cancel _)⟩
+
+section Action
+
+variable {M X : Type*} [Monoid M] [MulAction M X] (S : Submonoid M)
+
+/-- Bundling an ambient unit as a unit of the submonoid leaves its action unchanged. -/
+@[simp]
+theorem smul_unitsEquivUnitsType (g : S.units) (x : X) :
+    S.unitsEquivUnitsType g • x = g • x := by
+  simp only [Units.smul_def, Submonoid.smul_def, Subgroup.smul_def,
+    val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
+
+/-- The units of a submonoid have the same orbits as their image in the ambient unit group. -/
+theorem orbit_units_eq (x : X) :
+    MulAction.orbit Sˣ x = MulAction.orbit S.units x := by
+  ext y
+  constructor
+  · rintro ⟨u, rfl⟩
+    obtain ⟨g, rfl⟩ := S.unitsEquivUnitsType.surjective u
+    exact ⟨g, (S.smul_unitsEquivUnitsType g x).symm⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨S.unitsEquivUnitsType g, S.smul_unitsEquivUnitsType g x⟩
+
+/-- Inclusion of the unit subgroups of two submonoids gives inclusion of their orbits. -/
+theorem orbit_units_mono {S T : Submonoid M} (h : S.units ≤ T.units) (x : X) :
+    MulAction.orbit Sˣ x ⊆ MulAction.orbit Tˣ x := by
+  rw [S.orbit_units_eq, T.orbit_units_eq]
+  exact MulAction.orbit_subgroup_mono h x
+
+end Action
 
 section Centralizer
 
