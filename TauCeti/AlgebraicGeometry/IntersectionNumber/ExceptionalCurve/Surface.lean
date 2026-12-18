@@ -75,18 +75,6 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
 
-section ProjectiveInstances
-
-variable (k : Type u) [Field k] {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
-
-local instance [Z.IsProjectiveOver k] : IsLocallyNoetherian Z :=
-  LocallyOfFiniteType.isLocallyNoetherian (Z ↘ Spec (.of k))
-
-local instance [Z.IsProjectiveOver k] : CompactSpace Z :=
-  QuasiCompact.compactSpace_of_compactSpace (Z ↘ Spec (.of k))
-
-end ProjectiveInstances
-
 section ContractionProperties
 
 variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of k))]
@@ -191,6 +179,8 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
     Chow.classIntersectionNumber_pointBlowup k hx hdim]
 
 omit hSmY in
+variable [IsLocallyNoetherian Y'] [CompactSpace Y']
+
 include hOverB hc hfib in
 /-- The exceptional coefficient of a Picard class weighted by the residue degree
 is minus the degree of its restriction to the contracted curve. -/
@@ -200,8 +190,6 @@ theorem picardContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNum
     ((picardContractionEquiv hE b hc hfib).symm a).2 *
         ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
       -LineBundleClass.intersectionNumber k I.subschemeι a.toMul := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   have := isProjectiveOver_of_isContraction k hE b hc hfib
   have := hE.isIntegral_subscheme
   obtain ⟨⟨c, m⟩, rfl⟩ := (picardContractionEquiv hE b hc hfib).surjective a
@@ -348,6 +336,8 @@ variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of 
   (b : Y ⟶ Y') [hOverB : b.IsOver (Spec (.of k))] [IsContraction b]
   {x : Y'} (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
+variable [IsLocallyNoetherian Y'] [CompactSpace Y']
+
 private noncomputable def picardContractionMulEquiv [Y'.IsProjectiveOver k] :
     LineBundleClass Y' × Multiplicative ℤ ≃* LineBundleClass Y :=
   ((MulEquiv.prodMultiplicative (Additive (LineBundleClass Y')) ℤ).trans
@@ -361,8 +351,6 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
     picardContractionMulEquiv k hE b hc hfib (a, Multiplicative.ofAdd m) =
       LineBundleClass.pullback b a *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
   -- The product equivalences here only retag the point and the integer.
   exact picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
@@ -375,8 +363,6 @@ private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
     (picardContractionEquiv hE b hc hfib a).toMul ∈
         LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k)) ↔
       a.1.toMul ∈ LineBundleClass.numericallyTrivialClasses k (Y' ↘ Spec (.of k)) ∧ a.2 = 0 := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   have := isProjectiveOver_of_isContraction k hE b hc hfib
   have := hE.isIntegral_subscheme
   have hp : IsProper (b ≫ (Y' ↘ Spec (.of k))) := inferInstance
@@ -421,8 +407,6 @@ private theorem map_numericallyTrivialClasses_prod_bot
     Subgroup.mem_bot]
   have hmem := mem_numericallyTrivialClasses_picardContractionEquiv_iff k hE b hc hfib
     (Additive.ofMul a, m)
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   simp only [picardContractionEquiv_apply_toMul, toMul_ofMul] at hmem
   rw [hmem]
   simp
@@ -476,8 +460,6 @@ theorem numContractionEquiv_symm_snd_mul_residueDegree_eq_neg_intersectionNumber
     ((numContractionEquiv k hE b hc hfib).symm (Additive.ofMul (QuotientGroup.mk a))).2 *
         ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
       -LineBundleClass.intersectionNumber k I.subschemeι a := by
-  have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
-  have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
   have := isProjectiveOver_of_isContraction k hE b hc hfib
   obtain ⟨⟨c, m⟩, hcma⟩ := (picardContractionEquiv hE b hc hfib).surjective (Additive.ofMul a)
   have heval := picardContractionEquiv_apply_toMul hE b hc hfib (c, m)
