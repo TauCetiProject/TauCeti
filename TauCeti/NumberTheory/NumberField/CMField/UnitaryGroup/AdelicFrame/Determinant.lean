@@ -56,15 +56,15 @@ theorem ideleNorm_det_frame :
   set c : (InfiniteAdeleRing E)ˣ := GeneralLinearGroup.det V.frame.1 *
     star (GeneralLinearGroup.det V.frame.1) *
       Units.map (algebraMap E (InfiniteAdeleRing E) : E →* InfiniteAdeleRing E) u
-  have h₁ := GeneralLinearGroup.det_star_mul_map_mul (algebraMap E (InfiniteAdeleRing E))
-    V.frame.1 V.gram
-  rw [V.star_mul_gram_mul_fst, det_diagonal, ← hu] at h₁
+  have h₁ := det_star_mul_map_mul (algebraMap E (InfiniteAdeleRing E)) (V.frame.1 : Matrix ι ι _)
+    V.gram
+  rw [V.star_mul_gram_mul_fst, det_diagonal, ← hu, ← GeneralLinearGroup.val_det_apply] at h₁
   have hc : (c : InfiniteAdeleRing E) = ∏ i, ((s i : ℤ) : InfiniteAdeleRing E) := by
     simpa only [c, Units.val_mul, Units.coe_star, Units.coe_map, MonoidHom.coe_ofClass] using
       h₁.symm
   -- The finite component of `d conj(d) det J` is `det 1 = 1`.
-  have h₂ := GeneralLinearGroup.det_star_mul_map_mul (algebraMap E 𝔸ᶠ[E]) V.frame.2 V.gram
-  rw [V.star_mul_gram_mul_snd, det_one, ← hu] at h₂
+  have h₂ := det_star_mul_map_mul (algebraMap E 𝔸ᶠ[E]) (V.frame.2 : Matrix ι ι _) V.gram
+  rw [V.star_mul_gram_mul_snd, det_one, ← hu, ← GeneralLinearGroup.val_det_apply] at h₂
   have hf : GeneralLinearGroup.det V.frame.2 * star (GeneralLinearGroup.det V.frame.2) *
       Units.map (algebraMap E 𝔸ᶠ[E] : E →* 𝔸ᶠ[E]) u = 1 :=
     Units.ext (by
