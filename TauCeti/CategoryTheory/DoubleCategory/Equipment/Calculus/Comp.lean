@@ -530,6 +530,25 @@ private theorem tightOp_unop_compReassocIso_inv {a' a c b' b d : D}
   -- frame equality proofs.
   rfl
 
+/-- Tight duality takes the inverse composite-restriction comparison to the forward
+composite-extension comparison. -/
+theorem Extension.compOfConjointCompanionIso_hom_eq_unop {a c e b d e' : D}
+    {f : a ⟶ c} {h : c ⟶ e} {g : b ⟶ d} {k : d ⟶ e'}
+    (FH : Conjoint (f ≫ h)) (H : Conjoint h) (F : Conjoint f)
+    (GK : Companion (g ≫ k)) (K : Companion k) (G : Companion g) (m : Loose a b) :
+    (Extension.compOfConjointCompanionIso FH H F GK K G m).hom =
+      TightOp.Cell.unop
+        (Restriction.compOfCompanionConjointIso
+          ((Companion.tightOpEquivConjoint (f ≫ h)).symm FH)
+          ((Companion.tightOpEquivConjoint h).symm H)
+          ((Companion.tightOpEquivConjoint f).symm F)
+          ((Conjoint.tightOpEquivCompanion (g ≫ k)).symm GK)
+          ((Conjoint.tightOpEquivCompanion k).symm K)
+          ((Conjoint.tightOpEquivCompanion g).symm G) (TightOp.opLoose m)).inv :=
+  (tightOp_unop_compReassocIso_inv
+    (Companion.tightOpEquivConjoint_symm_compIso_inv FH F H)
+    (Conjoint.tightOpEquivCompanion_symm_compIso_inv GK G K) m).symm
+
 /-- Vertically composing the composite extension cell with
 `Extension.compOfConjointCompanionIso.hom` recovers the iterated extension cell. -/
 @[simp]
@@ -548,20 +567,14 @@ theorem Extension.cell_vcomp_compOfConjointCompanionIso_hom {a c e b d e' : D} {
   let K' := (Conjoint.tightOpEquivCompanion k).symm K
   let G' := (Conjoint.tightOpEquivCompanion g).symm G
   let GK' := (Conjoint.tightOpEquivCompanion (g ≫ k)).symm GK
-  let eIso := compReassocIso (FH'.compIso H' F') (GK'.compIso K' G') (TightOp.opLoose m)
+  let eIso := Restriction.compOfCompanionConjointIso FH' H' F' GK' K' G' (TightOp.opLoose m)
   have h1 := TightOp.unop_vcomp_unop_inv_of_hom_vcomp_eq eIso
     (vcomp
       (Restriction.ofCompanionConjoint H' ((F'.loose ⊙ TightOp.opLoose m) ⊙ G'.loose) K').cell
       (Restriction.ofCompanionConjoint F' (TightOp.opLoose m) G').cell rfl rfl)
     (Restriction.ofCompanionConjoint FH' (TightOp.opLoose m) GK').cell
     (Restriction.compOfCompanionConjointIso_hom_vcomp FH' H' F' GK' K' G' (TightOp.opLoose m))
-  have hunop :
-      TightOp.Cell.unop eIso.inv =
-        (Extension.compOfConjointCompanionIso FH H F GK K G m).hom :=
-    tightOp_unop_compReassocIso_inv
-      (Companion.tightOpEquivConjoint_symm_compIso_inv FH F H)
-      (Conjoint.tightOpEquivCompanion_symm_compIso_inv GK G K) m
-  rw [← hunop]
+  rw [Extension.compOfConjointCompanionIso_hom_eq_unop]
   exact h1
 
 /-- Vertically composing the iterated extension cell with
@@ -755,6 +768,20 @@ theorem extendCompIso_toIso_eq {a c e b d e' : D} (f : a ⟶ c) (h : c ⟶ e) (m
     (Companion.choose g) m).symm
 
 end TightComp
+
+/-- Tight composition of extension cells with arbitrary equal composite frames. -/
+theorem extendCell_vcomp_extendCompIso_hom_cast {a c e b d e' : D}
+    (f : a ⟶ c) (h : c ⟶ e) (m : Loose a b) (g : b ⟶ d) (k : d ⟶ e')
+    {f' : a ⟶ e} {g' : b ⟶ e'} (hf : (f ≫ h) ≫ 𝟙 e = f') (hg : (g ≫ k) ≫ 𝟙 e' = g') :
+    vcomp (IsEquipment.extendCell (f ≫ h) m (g ≫ k))
+        (IsEquipment.extendCompIso f h m g k).hom hf hg =
+      vcomp (IsEquipment.extendCell f m g)
+        (IsEquipment.extendCell h (IsEquipment.extend f m g) k)
+        (by rw [← hf, Category.comp_id]) (by rw [← hg, Category.comp_id]) := by
+  have hf' : f ≫ h = f' := by rw [← hf, Category.comp_id]
+  have hg' : g ≫ k = g' := by rw [← hg, Category.comp_id]
+  subst hf' hg'
+  exact IsEquipment.extendCell_vcomp_extendCompIso_hom f h m g k
 
 end IsEquipment
 

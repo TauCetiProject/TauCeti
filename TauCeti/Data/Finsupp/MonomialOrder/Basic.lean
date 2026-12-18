@@ -52,7 +52,7 @@ theorem toSyn_lt_toSyn_mapDomain_swap [DecidableEq σ] (m : MonomialOrder σ) {i
     ext x
     by_cases hx : x = j
     · subst hx
-      simp only [coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply, single_eq_same]
+      simp only [FunLike.coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply, single_eq_same]
       omega
     · simp [Ne.symm hx]
   have hswap : e.mapDomain (Equiv.swap i j) = (e - single j k) + single i k := by
@@ -60,12 +60,12 @@ theorem toSyn_lt_toSyn_mapDomain_swap [DecidableEq σ] (m : MonomialOrder σ) {i
     rw [mapDomain_equiv_apply, Equiv.symm_swap]
     by_cases hxi : x = i
     · subst hxi
-      simp only [Equiv.swap_apply_left, coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [Equiv.swap_apply_left, FunLike.coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply,
         single_eq_same, single_eq_of_ne hne]
       omega
     by_cases hxj : x = j
     · subst hxj
-      simp only [Equiv.swap_apply_right, coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [Equiv.swap_apply_right, FunLike.coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply,
         single_eq_same, single_eq_of_ne (Ne.symm hne)]
       omega
     · simp [Equiv.swap_apply_of_ne_of_ne hxi hxj, Ne.symm hxi, Ne.symm hxj]

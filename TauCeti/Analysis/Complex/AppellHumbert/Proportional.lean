@@ -29,6 +29,8 @@ that differ by an entire factor.
   the same semicharacter, and
   `h (z) = exp ((B' (z, z) - B (z, z)) / 2) h (0)`
   (`TauCeti.AppellHumbertData.eq_exp_mul_of_mul_mem_thetaSpace`).
+  The same conclusion holds for any theta function `h` of `D' - D` without zeros
+  (`TauCeti.AppellHumbertData.eq_exp_mul_of_mem_thetaSpace_sub`).
 * **Homogeneous coordinates.** Let `f i` be theta functions of `D` without common zero and `g i`
   theta functions of `D'`, with `f i (z) g j (z) = f j (z) g i (z)` for all `i`, `j`, `z`: at each
   point the vector `(g i (z))_i` is a multiple of `(f i (z))_i`. Then the multiplier is a theta
@@ -113,6 +115,19 @@ theorem mem_thetaSpace_sub_of_mul_mem_thetaSpace {f h : V → ℂ} (hf : f ∈ D
   rw [factor_sub, div_mul_eq_mul_div, eq_div_iff (D.factor_ne_zero l z)]
   simpa [hF, sub_eq_zero] using hFz
 
+/-- **A theta function of a difference of data without zeros.** Let `L` be a full lattice in a
+finite-dimensional space. If `h` is a theta function of `D' - D` without zeros, then `D` and `D'`
+have the same Riemann form and the same semicharacter, and
+`h z = exp ((D'.form z z - D.form z z) / 2) * h 0`. -/
+theorem eq_exp_mul_of_mem_thetaSpace_sub [FiniteDimensional ℂ V] [DiscreteTopology L]
+    [IsZLattice ℝ L] {h : V → ℂ} (hh : h ∈ (D' - D).thetaSpace) (hh_ne : ∀ z, h z ≠ 0) :
+    D.riemannForm = D'.riemannForm ∧ D.semichar = D'.semichar ∧
+      ∀ z, h z = exp ((D'.form z z - D.form z z) / 2) * h 0 := by
+  obtain ⟨hE, hχ, hexp⟩ := eq_exp_of_ne_zero hh hh_ne
+  rw [semichar_sub, div_eq_one] at hχ
+  exact ⟨(sub_eq_zero.mp ((map_sub riemannForm D' D).symm.trans hE)).symm, hχ.symm,
+    by simpa using hexp⟩
+
 /-- **The Riemann form and the semicharacter of a theta function are determined by its divisor.**
 Let `L` be a full lattice. If `f` is a nonzero theta function of `D`, `h` is entire without zeros
 and `h * f` is a theta function of `D'`, then `D` and `D'` have the same Riemann form and the same
@@ -121,12 +136,8 @@ theorem eq_exp_mul_of_mul_mem_thetaSpace [FiniteDimensional ℂ V] [DiscreteTopo
     [IsZLattice ℝ L] {f h : V → ℂ} (hf : f ∈ D.thetaSpace) (hf_ne : f ≠ 0)
     (hh : Differentiable ℂ h) (hh_ne : ∀ z, h z ≠ 0) (hhf : h * f ∈ D'.thetaSpace) :
     D.riemannForm = D'.riemannForm ∧ D.semichar = D'.semichar ∧
-      ∀ z, h z = exp ((D'.form z z - D.form z z) / 2) * h 0 := by
-  obtain ⟨hE, hχ, hexp⟩ :=
-    eq_exp_of_ne_zero (mem_thetaSpace_sub_of_mul_mem_thetaSpace hf hf_ne hh hhf) hh_ne
-  rw [semichar_sub, div_eq_one] at hχ
-  exact ⟨(sub_eq_zero.mp ((map_sub riemannForm D' D).symm.trans hE)).symm, hχ.symm,
-    by simpa using hexp⟩
+      ∀ z, h z = exp ((D'.form z z - D.form z z) / 2) * h 0 :=
+  eq_exp_mul_of_mem_thetaSpace_sub (mem_thetaSpace_sub_of_mul_mem_thetaSpace hf hf_ne hh hhf) hh_ne
 
 /-- **Proportional families of theta functions.** Let `f i` be theta functions of `D` without
 common zero and `g i` theta functions of `D'` such that at every point the vector of the `g i` is

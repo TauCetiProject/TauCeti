@@ -384,6 +384,34 @@ variable {R : Type u} [CommRing R]
 variable {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
 variable {V : Type w} [AddCommGroup V] [Module R V] [Comodule R C V]
 
+/-- Every subcomodule of a completely reducible subcomodule has a complement inside it,
+viewed in the ambient comodule. -/
+theorem IsCompletelyReducible.exists_complement_of_le {W S : Subcomodule R C V}
+    (hW : IsCompletelyReducible R C W) (hSW : S ≤ W) :
+    ∃ Q : Subcomodule R C V, Q ≤ W ∧ Disjoint S.toSubmodule Q.toSubmodule ∧ S ⊔ Q = W := by
+  obtain ⟨Q, hQ⟩ := hW.exists_isCompl (S.comap (Subcomodule.subtype W))
+  have hQW : Q.map (Subcomodule.subtype W) ≤ W :=
+    Subcomodule.map_le_iff.mpr fun w _ ↦ by
+      simpa only [Subcomodule.subtype_apply] using w.property
+  refine ⟨Q.map (Subcomodule.subtype W), hQW, ?_, ?_⟩
+  · refine Submodule.disjoint_def.mpr fun x hxS hxQ ↦ ?_
+    obtain ⟨q, hq, rfl⟩ := Subcomodule.mem_map.mp (Subcomodule.mem_toSubmodule.mp hxQ)
+    have hqS : q ∈ (S.comap (Subcomodule.subtype W)).toSubmodule :=
+      Subcomodule.mem_toSubmodule.mpr (Subcomodule.mem_comap.mpr hxS)
+    rw [Submodule.disjoint_def.mp hQ.disjoint q hqS (Subcomodule.mem_toSubmodule.mpr hq),
+      Subcomodule.subtype_apply, ZeroMemClass.coe_zero]
+  · refine le_antisymm (sup_le hSW hQW) fun w hw ↦ ?_
+    have hmem : (⟨w, hw⟩ : W) ∈
+        (S.comap (Subcomodule.subtype W)).toSubmodule ⊔ Q.toSubmodule :=
+      hQ.sup_eq_top ▸ Submodule.mem_top
+    obtain ⟨s, hs, q, hq, heq⟩ := Submodule.mem_sup.mp hmem
+    refine Subcomodule.mem_sup.mpr ⟨s, ?_, q, ?_, congrArg Subtype.val heq⟩
+    · simpa only [Subcomodule.mem_comap, Subcomodule.subtype_apply] using
+        Subcomodule.mem_toSubmodule.mp hs
+    · simpa only [Subcomodule.subtype_apply] using
+        Subcomodule.mem_map_of_mem (Subcomodule.subtype W) (Subcomodule.mem_toSubmodule.mp hq)
+
+
 /-- Let `Q` be maximal among the subcomodules meeting `W` trivially. Then `W ⊔ Q` contains every
 completely reducible subcomodule `F`: otherwise a complement in `F` of `F ∩ (W ⊔ Q)` could be
 added to `Q`. -/

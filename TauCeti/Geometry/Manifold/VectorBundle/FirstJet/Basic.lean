@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.Jet.FirstOrder
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -46,6 +47,8 @@ change of charts.
   (`TauCeti.FirstJetBundle.localRep_add_eventuallyEq`,
   `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`). The local representatives of a continuous
   section are continuous where they are defined (`Continuous.continuousOn_localRep`).
+  A section built from local coordinates and a cutoff recovers the coordinates where the cutoff
+  is one (`PartialEquiv.localRep_smul_symm_eq`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -617,6 +620,20 @@ theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i)
     localRep I F s i (extChartAt I i y) = (trivializationAt F V i ⟨y, s y⟩).2 := by
   rw [localRep_apply, (extChartAt I i).left_inv (by rwa [extChartAt_source])]
 
+variable {I F} in
+/-- In a restriction `c` of the preferred chart, the local representative of a section built
+from coordinates `k` and a cutoff `ρ` recovers `k` wherever the cutoff equals one. -/
+theorem _root_.PartialEquiv.localRep_smul_symm_eq {R : Type*} [Monoid R] [∀ y, Nonempty (V y)]
+    [∀ y, MulAction R (V y)] {x : M} {ρ : M → R} {k : E → F} {z : E} (c : PartialEquiv M E)
+    (hs : c.source ⊆ (chartAt H x).source ∩ (trivializationAt F V x).baseSet)
+    (hc : ∀ y ∈ c.source, c y = extChartAt I x y) (hz : z ∈ c.target) (hρ : ρ (c.symm z) = 1) :
+    localRep I F (fun y ↦ ρ y • (trivializationAt F V x).symm y (k (c y))) x z = k z := by
+  have he := c.symm_eq_extChartAt_symm (by
+    rw [extChartAt_source]
+    exact hs.trans inter_subset_left) hc hz
+  rw [localRep_apply, ← he, hρ, one_smul,
+    (trivializationAt F V x).apply_mk_symm (hs (c.map_target hz)).2, c.right_inv hz]
+
 variable {F} in
 /-- The readings of a continuous section in the preferred charts are continuous where they are
 defined. -/
@@ -918,7 +935,8 @@ theorem jet_snd_eq_mvfderiv (s : ∀ x, V x) (x : M) :
     (jet I F s x).2 = mvfderiv I (fun y ↦ (trivializationAt F V x ⟨y, s y⟩).2) x := by
   ext v
   rw [jet_snd_eq_mfderiv]
-  exact (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+  exact (mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply _ x v).trans
+    (NormedSpace.fromTangentSpace_symm_apply _ _)
 
 variable {I F} in
 /-- **The derivative of a section in the chart of the total space.** For a section `s`

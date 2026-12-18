@@ -570,6 +570,13 @@ theorem isIso_toPrelaxTightTrans_iff {F G : PseudoDoubleFunctor D E} (τ : F ⟶
     @IsIso (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans ↔ IsIso τ :=
   (LaxTightTrans.isIso_toPrelaxTightTrans_iff τ).trans (isIso_iff_isIso_lax τ).symm
 
+/-- A tight transformation between pseudo double functors is invertible exactly when its
+natural transformation on loose-arrow categories is invertible. -/
+theorem isIso_toLooseArrowNatTrans_iff {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :
+    IsIso τ.toPrelaxTightTrans.toLooseArrowNatTrans ↔ IsIso τ :=
+  (PrelaxTightTrans.isIso_toLooseArrowNatTrans_iff τ.toPrelaxTightTrans).trans
+    (isIso_toPrelaxTightTrans_iff τ)
+
 /-- A tight transformation between pseudo double functors is an isomorphism iff every tight
 component is an isomorphism and every loose component cell is invertible. -/
 theorem isIso_iff {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :

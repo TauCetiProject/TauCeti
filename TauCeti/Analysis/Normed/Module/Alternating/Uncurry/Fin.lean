@@ -34,11 +34,17 @@ be combined with other permutation sums, such as those defining wedge products.
   and subtraction, complementing Mathlib's `alternatizeUncurryFin_add`.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft_comp_add_curryLeft`: the identity
   above.
+* `ContinuousAlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric`: twice
+  alternating a symmetric bilinear form times an alternating map gives zero, written as an
+  explicit double sum.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft_comp`: alternating contractions with
   `A v` gives the derivative at the identity, in the direction `A`, of pullback of alternating
   maps, over any nontrivially normed field.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_compContinuousLinearMap`: alternatization
   commutes with pullback along a continuous linear map.
+* `ContinuousAlternatingMap.alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply`: the
+  alternation of the derivative of pullback composed with a bilinear map `h` only sees the
+  antisymmetric part of `h`.
 * `ContinuousAlternatingMap.sub_compContinuousLinearMap_id_sub_smulRight`: for `P = id - l ⊗ e`,
   `f - f ∘ P = l ∧ ((ι_e f) ∘ P)`.
 * `ContinuousAlternatingMap.factorial_smul_alternatizeUncurryFin_apply`: the permutation-sum
@@ -66,6 +72,25 @@ theorem alternatizeUncurryFin_neg (f : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) :
 theorem alternatizeUncurryFin_sub (f g : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) :
     alternatizeUncurryFin (f - g) = alternatizeUncurryFin f - alternatizeUncurryFin g :=
   map_sub (alternatizeUncurryFinCLM 𝕜 E F) f g
+
+/-- **Twice alternating a symmetric bilinear form gives zero.** Let `B` be a symmetric bilinear
+form and `c` an alternating map of `n` vectors. Remove an entry `v j` from `v`, leaving `w`, and
+then an entry `w i` from `w`. The sum over all `j` and `i` of `B (v j) (w i) • c (i.removeNth w)`,
+with signs `(-1) ^ j` and `(-1) ^ i`, vanishes. This is
+`alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_of_symmetric` for the symmetric bilinear map
+`(a, b) ↦ B a b • c`, written out as a sum. -/
+theorem sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric {B : E →L[𝕜] E →L[𝕜] 𝕜}
+    (hB : ∀ a b, B a b = B b a) (c : E [⋀^Fin n]→L[𝕜] F) (v : Fin (n + 2) → E) :
+    ∑ j : Fin (n + 2), (-1 : 𝕜) ^ (j : ℕ) • ∑ i : Fin (n + 1), (-1 : 𝕜) ^ (i : ℕ) •
+      (B (v j) (j.removeNth v i) • c (i.removeNth (j.removeNth v))) = 0 := by
+  have h := congrArg (fun A ↦ A v)
+    (alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_of_symmetric
+      (f := ContinuousLinearMap.compL 𝕜 E 𝕜 _ ((ContinuousLinearMap.id 𝕜 𝕜).smulRight c) ∘L B)
+      fun a b ↦ by simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply, hB])
+  simp only [zero_apply, alternatizeUncurryFin_apply, ContinuousLinearMap.comp_apply,
+    alternatizeUncurryFinCLM_apply, smul_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply] at h
+  simpa only [← Int.cast_smul_eq_zsmul 𝕜, Int.cast_pow, Int.cast_neg, Int.cast_one] using h
 
 /-- Alternatizing the interior product with `y` of a family of forms, plus the interior product
 with `y` of its alternatization, is evaluation of the family at `y`. This is the pointwise
@@ -126,6 +151,21 @@ theorem alternatizeUncurryFin_apply_eq_inv_factorial_smul_sum [CharZero 𝕜]
         Equiv.Perm.sign σ • f (v (σ 0)) (fun i => v (σ i.succ)) := by
   rw [← factorial_smul_alternatizeUncurryFin_apply, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero), one_smul]
+
+/-- The alternation of `D ∘ h`, for `D` the derivative of `L ↦ f.compContinuousLinearMap L` at `g`
+and `h` a bilinear map, only sees the antisymmetric part `h a b - h b a` of `h`. This complements
+Mathlib's `alternatizeUncurryFin_fderivCompContinuousLinearMap_eq_zero` for symmetric `h`. -/
+theorem alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] (f : F [⋀^Fin (n + 1)]→L[𝕜] G) (g : E →L[𝕜] F)
+    (h : E →L[𝕜] E →L[𝕜] F) (v : Fin (n + 2) → E) :
+    alternatizeUncurryFin (f.fderivCompContinuousLinearMap g ∘L h) v =
+      ∑ i : Fin (n + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i + j : ℕ) •
+        f (Matrix.vecCons (h (v i.castSucc) (v j.succ) - h (v j.succ) (v i.castSucc))
+          (g ∘ j.removeNth (i.castSucc.removeNth v))) := by
+  rw [fderivCompContinuousLinearMap_eq_alternatizeUncurryFin, ContinuousLinearMap.comp_assoc,
+    alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp [map_vecCons_sub]
 
 open ContinuousLinearMap in
 /-- The alternation of `D ∘ N`, for `D` the derivative of `L ↦ ω.compContinuousLinearMap L` at the

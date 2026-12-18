@@ -47,7 +47,7 @@ variable {A : X →ₗ.[𝕜] X} {z w : 𝕜}
 
 /-- An invertible scalar perturbation of a resolvent gives the inverse at the
 new spectral parameter, with no smallness assumption. -/
-theorem isResolventAt_of_isUnit_one_sub_smul_resolvent (hz : z ∈ A.resolventSet)
+theorem isResolventAt_of_isUnit_one_sub_smul_resolvent (hz : z ∈ A.continuousResolventSet)
     (h : IsUnit (1 - (z - w) • A.resolvent z)) :
     IsResolventAt A w
       (A.resolvent z * Ring.inverse (1 - (z - w) • A.resolvent z)) := by
@@ -64,8 +64,9 @@ theorem isResolventAt_of_isUnit_one_sub_smul_resolvent (hz : z ∈ A.resolventSe
   simpa only [add_sub, add_sub_cancel_left] using isResolventAt_subScalar_iff.mp hp
 
 /-- The exact invertibility criterion for changing a resolvent parameter. -/
-theorem mem_resolventSet_iff_isUnit_one_sub_smul_resolvent (hz : z ∈ A.resolventSet) :
-    w ∈ A.resolventSet ↔ IsUnit (1 - (z - w) • A.resolvent z) := by
+theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent
+    (hz : z ∈ A.continuousResolventSet) :
+    w ∈ A.continuousResolventSet ↔ IsUnit (1 - (z - w) • A.resolvent z) := by
   constructor
   · intro hw
     refine isUnit_iff_exists.mpr ⟨1 + (z - w) • A.resolvent w, ?_, ?_⟩
@@ -81,21 +82,21 @@ theorem mem_resolventSet_iff_isUnit_one_sub_smul_resolvent (hz : z ∈ A.resolve
         one_apply_eq_self, map_sub, map_smul]
       rw [sub_eq_iff_eq_add.mp hid]
       module
-  · exact fun h => (isResolventAt_of_isUnit_one_sub_smul_resolvent hz h).mem_resolventSet
+  · exact fun h => (isResolventAt_of_isUnit_one_sub_smul_resolvent hz h).mem_continuousResolventSet
 
 /-- The resolvent at a new parameter is obtained by inverting the scalar perturbation,
 with no smallness assumption on the change of parameter. -/
-theorem resolvent_eq_mul_inverse_one_sub_smul_resolvent (hz : z ∈ A.resolventSet)
+theorem resolvent_eq_mul_inverse_one_sub_smul_resolvent (hz : z ∈ A.continuousResolventSet)
     (h : IsUnit (1 - (z - w) • A.resolvent z)) :
     A.resolvent w = A.resolvent z * Ring.inverse (1 - (z - w) • A.resolvent z) :=
   _root_.LinearPMap.resolvent_eq_of_isResolventAt
     (isResolventAt_of_isUnit_one_sub_smul_resolvent hz h)
 
 /-- The inverse of the scalar perturbation relating two resolvent parameters. -/
-theorem inverse_one_sub_smul_resolvent (hz : z ∈ A.resolventSet)
-    (hw : w ∈ A.resolventSet) :
+theorem inverse_one_sub_smul_resolvent (hz : z ∈ A.continuousResolventSet)
+    (hw : w ∈ A.continuousResolventSet) :
     Ring.inverse (1 - (z - w) • A.resolvent z) = 1 + (z - w) • A.resolvent w := by
-  have h := (mem_resolventSet_iff_isUnit_one_sub_smul_resolvent hz).mp hw
+  have h := (mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent hz).mp hw
   have hcancel := Ring.mul_inverse_cancel _ h
   rw [sub_mul, one_mul, smul_mul_assoc,
     ← resolvent_eq_mul_inverse_one_sub_smul_resolvent hz h] at hcancel
@@ -103,10 +104,10 @@ theorem inverse_one_sub_smul_resolvent (hz : z ∈ A.resolventSet)
 
 /-- **Resolvent spectral mapping** for a unit over a commutative ring: `↑u` lies
 outside the spectrum of `R(z)` exactly when `z - ↑u⁻¹` is a resolvent point of `A`. -/
-theorem notMem_spectrum_resolvent_iff_of_unit (hz : z ∈ A.resolventSet) (u : 𝕜ˣ) :
-    (u : 𝕜) ∉ spectrum 𝕜 (A.resolvent z) ↔ z - (↑u⁻¹ : 𝕜) ∈ A.resolventSet := by
+theorem notMem_spectrum_resolvent_iff_of_unit (hz : z ∈ A.continuousResolventSet) (u : 𝕜ˣ) :
+    (u : 𝕜) ∉ spectrum 𝕜 (A.resolvent z) ↔ z - (↑u⁻¹ : 𝕜) ∈ A.continuousResolventSet := by
   rw [spectrum.notMem_iff,
-    mem_resolventSet_iff_isUnit_one_sub_smul_resolvent hz, sub_sub_cancel]
+    mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent hz, sub_sub_cancel]
   simpa only [Units.smul_def, Algebra.algebraMap_eq_smul_one] using
     (IsUnit.smul_sub_iff_sub_inv_smul u (A.resolvent z))
 
@@ -120,8 +121,8 @@ variable {A : X →ₗ.[𝕜] X} {z μ : 𝕜}
 
 /-- **Resolvent spectral mapping**, away from zero: `μ` lies outside the spectrum
 of `R(z)` exactly when `z - μ⁻¹` is a resolvent point of `A`. -/
-theorem notMem_spectrum_resolvent_iff (hz : z ∈ A.resolventSet) (hμ : μ ≠ 0) :
-    μ ∉ spectrum 𝕜 (A.resolvent z) ↔ z - μ⁻¹ ∈ A.resolventSet := by
+theorem notMem_spectrum_resolvent_iff (hz : z ∈ A.continuousResolventSet) (hμ : μ ≠ 0) :
+    μ ∉ spectrum 𝕜 (A.resolvent z) ↔ z - μ⁻¹ ∈ A.continuousResolventSet := by
   simpa only [Units.val_mk0, Units.val_inv_eq_inv_val] using
     notMem_spectrum_resolvent_iff_of_unit hz (Units.mk0 μ hμ)
 

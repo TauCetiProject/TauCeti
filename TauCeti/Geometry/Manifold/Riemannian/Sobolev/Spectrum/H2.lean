@@ -227,8 +227,8 @@ theorem ker_subScalar_chartSobolevRealization_eq_bot_of_im_ne_zero {z : ℂ} (hz
   have hsa := isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami hc ψ hψ
   by_contra h
   exact hz (hsa.spectrum_subset_im_eq_zero
-    ((mem_spectrum_chartSobolevRealization_iff _ hc ψ hψ _ two_pos ⟨_, hsa.I_mem_resolventSet⟩).2
-      h))
+    ((mem_spectrum_chartSobolevRealization_iff _ hc ψ hψ _ two_pos
+      ⟨_, hsa.I_mem_continuousResolventSet⟩).2 h))
 
 /-- **The spectrum of the `H²` realization of the Laplacian** is the spectrum of `Δ⁺`, the operator
 of the Dirichlet form, read in `ℂ`. -/
@@ -242,7 +242,8 @@ theorem spectrum_chartSobolevRealization_neg_smoothLaplaceBeltrami :
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hsa := isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami hc ψ hψ
   ext z
-  rw [mem_spectrum_chartSobolevRealization_iff _ hc ψ hψ _ two_pos ⟨_, hsa.I_mem_resolventSet⟩]
+  rw [mem_spectrum_chartSobolevRealization_iff _ hc ψ hψ _ two_pos
+    ⟨_, hsa.I_mem_continuousResolventSet⟩]
   constructor
   · intro hz
     have him : z.im = 0 := by

@@ -185,7 +185,7 @@ private theorem exists_etale_tensor_affineBlowup_of_algEquiv {P A : Type*} [Comm
         (ResidueField A ⊗[A] (maximalIdeal A).affineBlowup x (Localization.Away x)) := by
   have : IsRegularLocalRing P := IsRegularLocalRing.of_formallySmooth (R := K)
   exact exists_etale_tensor_affineBlowup_of_isUnit_det_hessian hy
-    (fun i j ↦ by simp [← hb, Finsupp.single_apply, eq_comm]) hf hH
+    (fun i j ↦ by simp [← hb, Finsupp.single_apply]) hf hH
     ((φ : P ⧸ Ideal.span {f} →+* A).comp (Ideal.Quotient.mk _))
     (φ.surjective.comp Ideal.Quotient.mk_surjective)
     ((RingHom.ker_comp_of_injective _ φ.injective).trans (Ideal.mk_ker))

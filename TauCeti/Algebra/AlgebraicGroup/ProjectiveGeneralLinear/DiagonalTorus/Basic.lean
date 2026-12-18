@@ -207,7 +207,8 @@ theorem pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap
     pointsMulEquiv (r + 1) R A
         ((CommHopfAlgCat.Hom.mapPointsFunctor (diagonalTorusCoordinateMap r R)).app A p) =
       Matrix.GeneralLinearGroup.innerAut
-        (diagGL (Fin.lastCases 1 (fun i ↦ SplitTorus.pointsMulEquiv p (ULift.up i)))) := by
+        (GeneralLinearGroup.diagonal (Fin.lastCases 1 (fun i ↦
+            SplitTorus.pointsMulEquiv p (ULift.up i)))) := by
   rw [diagonalTorusCoordinateMap, CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
   -- The point functor stores its coordinate algebra implicitly; `erw` resolves
   -- that presentation when the outer point map is exposed.

@@ -145,6 +145,21 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   simp only [Pi.mul_apply]
   ring
 
+/-- The covariance of two event indicators is the joint probability minus the product
+of the probabilities. -/
+theorem covariance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {s t : Set Ω}
+    (hs : NullMeasurableSet s P) (ht : NullMeasurableSet t P) :
+    cov[s.indicator 1, t.indicator 1; P] = P.real (s ∩ t) - P.real s * P.real t := by
+  have h : Integrable (1 : Ω → ℝ) P := integrable_const 1
+  have hst := h.indicator₀ (hs.inter ht)
+  rw [Set.inter_indicator_one] at hst
+  rw [covariance_eq_integral_mul_add (h.indicator₀ hs) (h.indicator₀ ht) hst,
+    ← Set.inter_indicator_one]
+  simp only [integral_indicator₀ hs, integral_indicator₀ ht, integral_indicator₀ (hs.inter ht),
+    setIntegral_const, Pi.one_def, smul_eq_mul, mul_one, probReal_univ]
+  ring
+
 /-- The variance of a scalar projection is the covariance form evaluated twice in that
 direction, provided the vector has a finite second moment. -/
 theorem variance_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]

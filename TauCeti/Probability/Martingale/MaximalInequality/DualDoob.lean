@@ -33,6 +33,8 @@ conditional projections of sequences in `Lᵖ(ℓ¹)`.
 
 ## Main results
 
+* `TauCeti.setLIntegral_min_sum_condLExp_rpow_mul_le`: Garsia's inequality tested against a weight,
+  on a set measurable for every conditioning σ-algebra of the family.
 * `TauCeti.eLpNorm_sum_condLExp_le`: the dual Doob inequality for a finite family.
 * `TauCeti.eLpNorm_tsum_condLExp_le`: the dual Doob inequality for a countable family.
 * `TauCeti.eLpNorm_sum_le_of_isRelativeCondExp`: the finite real form for relative conditional
@@ -68,36 +70,60 @@ namespace TauCeti
 variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
   {ℱ : Filtration ι m₀} [SigmaFiniteFiltration μ ℱ] {g : ι → Ω → ℝ≥0∞}
 
-/-- Garsia's step on a set `S` measurable for every conditioning σ-algebra of the family: after
-telescoping the truncated power along the partial sums, each `E[gⱼ | ℱ j]` may be replaced by `gⱼ`
-because its weight, a power of the `j`-th truncated partial sum, is `ℱ j`-measurable. -/
-private theorem setLIntegral_min_sum_condLExp_rpow_le_mul {s : Finset ι}
+/-- **Garsia's inequality with a weight.** Let `S` be measurable for every conditioning σ-algebra
+of a finite family of times, `M` a truncation height, `1 ≤ r` and `w` a nonnegative weight. Write
+`A = ∑ᵢ E[gᵢ | ℱ i]`. Then
+
+`∫_S min (A, M) ^ r · w ≤ r ∫_S (∑ᵢ gᵢ) · min (A, M) ^ (r - 1) · ⨆ᵢ E[w | ℱ i]`.
+
+The height `M` may be `∞`. For `w = 1` the last factor is at most one (it is one when the family
+is nonempty). The dual Doob inequality in mixed norms takes `w = (1_S Φ) ^ (r - 1)`, where `Φ` is
+the sum over the coordinates of the `q`-th powers of the truncated sums. -/
+theorem setLIntegral_min_sum_condLExp_rpow_mul_le {s : Finset ι}
     (hg : ∀ i ∈ s, AEMeasurable (g i) μ) {S : Set Ω} (hS : ∀ i ∈ s, MeasurableSet[ℱ i] S)
-    (M : ℝ≥0∞) {r : ℝ} (hr : 1 ≤ r) :
-    ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r ∂μ ≤ ENNReal.ofReal r *
-      ∫⁻ ω in S, (∑ i ∈ s, g i ω) * min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ (r - 1) ∂μ := by
+    (M : ℝ≥0∞) {r : ℝ} (hr : 1 ≤ r) {w : Ω → ℝ≥0∞} (hw : AEMeasurable w μ) :
+    ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r * w ω ∂μ ≤ ENNReal.ofReal r *
+      ∫⁻ ω in S, (∑ i ∈ s, g i ω) * min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ (r - 1) *
+        ⨆ i ∈ s, μ⁻[w | ℱ i] ω ∂μ := by
   set W : ι → Ω → ℝ≥0∞ := fun j ω ↦ min (∑ i ∈ s with i ≤ j, μ⁻[g i | ℱ i] ω) M ^ (r - 1)
   have hW : ∀ j, Measurable[ℱ j] (W j) := fun j ↦
     ((Finset.measurable_sum _ fun i hi ↦ (measurable_condLExp (ℱ i) μ (g i)).mono
       (ℱ.mono (Finset.mem_filter.1 hi).2) le_rfl).min measurable_const).pow_const _
-  calc ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r ∂μ
-      ≤ ∫⁻ ω in S, ENNReal.ofReal r * ∑ j ∈ s, W j ω * μ⁻[g j | ℱ j] ω ∂μ :=
-        lintegral_mono fun ω ↦ ENNReal.min_sum_rpow_le s (fun i ↦ μ⁻[g i | ℱ i] ω) M hr
-    _ = ENNReal.ofReal r * ∑ j ∈ s, ∫⁻ ω in S, W j ω * g j ω ∂μ := by
+  have hE : ∀ j, Measurable[ℱ j] μ⁻[g j | ℱ j] := fun j ↦ measurable_condLExp _ _ _
+  have hEw : ∀ j, Measurable[ℱ j] μ⁻[w | ℱ j] := fun j ↦ measurable_condLExp _ _ _
+  calc ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r * w ω ∂μ
+      ≤ ∫⁻ ω in S, ENNReal.ofReal r * ∑ j ∈ s, W j ω * μ⁻[g j | ℱ j] ω * w ω ∂μ :=
+        lintegral_mono fun ω ↦ by
+          rw [← Finset.sum_mul, ← mul_assoc]
+          gcongr
+          exact ENNReal.min_sum_rpow_le s (fun i ↦ μ⁻[g i | ℱ i] ω) M hr
+    _ = ENNReal.ofReal r * ∑ j ∈ s, ∫⁻ ω in S, W j ω * μ⁻[w | ℱ j] ω * g j ω ∂μ := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_finsetSum' _ fun j _ ↦
-          (((hW j).mono (ℱ.le j) le_rfl).fun_mul (measurable_condLExp' _ _ _)).aemeasurable]
-        exact congrArg _ (Finset.sum_congr rfl fun j hj ↦
-          MeasureTheory.setLIntegral_mul_condLExp (ℱ.le j) (hg j hj) (hW j) (hS j hj))
+          (((hW j).mono (ℱ.le j) le_rfl).fun_mul (measurable_condLExp' _ _ _)).aemeasurable.fun_mul
+            hw.restrict]
+        refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ ?_)
+        -- Replace `w` by `E[w | ℱ j]`, then `E[gⱼ | ℱ j]` by `gⱼ`, testing on `S`.
+        calc ∫⁻ ω in S, W j ω * μ⁻[g j | ℱ j] ω * w ω ∂μ
+            = ∫⁻ ω in S, W j ω * μ⁻[g j | ℱ j] ω * μ⁻[w | ℱ j] ω ∂μ :=
+              (MeasureTheory.setLIntegral_mul_condLExp (ℱ.le j) hw ((hW j).mul (hE j))
+                (hS j hj)).symm
+          _ = ∫⁻ ω in S, W j ω * μ⁻[w | ℱ j] ω * μ⁻[g j | ℱ j] ω ∂μ := by
+              simp only [mul_right_comm]
+          _ = _ := MeasureTheory.setLIntegral_mul_condLExp (ℱ.le j) (hg j hj)
+              ((hW j).mul (hEw j)) (hS j hj)
     _ ≤ _ := by
-        rw [← lintegral_finsetSum' _ fun j hj ↦
-          ((hW j).mono (ℱ.le j) le_rfl).aemeasurable.fun_mul (hg j hj).restrict]
+        rw [← lintegral_finsetSum' _ fun j hj ↦ ((((hW j).mono (ℱ.le j) le_rfl).fun_mul
+          (measurable_condLExp' _ _ _)).aemeasurable.fun_mul (hg j hj)).restrict]
         gcongr with ω
-        rw [Finset.sum_mul]
-        refine Finset.sum_le_sum fun j _ ↦ ?_
-        rw [mul_comm]
-        gcongr
-        exact ENNReal.rpow_le_rpow (min_le_min_right _
-          (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _))) (by linarith)
+        rw [Finset.sum_mul, Finset.sum_mul]
+        refine Finset.sum_le_sum fun j hj ↦ ?_
+        calc W j ω * μ⁻[w | ℱ j] ω * g j ω = g j ω * (W j ω * μ⁻[w | ℱ j] ω) := by ac_rfl
+          _ ≤ g j ω * (min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ (r - 1) * ⨆ i ∈ s, μ⁻[w | ℱ i] ω) := by
+            gcongr
+            · exact ENNReal.rpow_le_rpow (min_le_min_right _
+                (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _))) (by linarith)
+            · exact le_iSup₂_of_le (f := fun i (_ : i ∈ s) ↦ μ⁻[w | ℱ i] ω) j hj le_rfl
+          _ = _ := (mul_assoc _ _ _).symm
 
 /-- The dual Doob inequality for the truncated sum, integrated over a set of finite measure that
 is measurable for every conditioning σ-algebra of the family. -/
@@ -125,9 +151,15 @@ private theorem setLIntegral_min_sum_condLExp_rpow_le {s : Finset ι}
     ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr0.le hM) hSμ)
       ((lintegral_mono fun ω ↦ ENNReal.rpow_le_rpow (min_le_right _ M) hr0.le).trans_eq
         (setLIntegral_const S _))
+  -- Garsia's inequality with the unit weight, whose conditional expectations are one.
+  have hgarsia : ∫⁻ ω in S, B ω ^ r ∂μ ≤ ENNReal.ofReal r * ∫⁻ ω in S, G ω * B ω ^ (r - 1) ∂μ := by
+    have h := setLIntegral_min_sum_condLExp_rpow_mul_le hg hS M hr (w := 1) aemeasurable_const
+    simp only [Pi.one_apply, mul_one] at h
+    refine h.trans (mul_le_mul_right (lintegral_mono fun ω ↦ ?_) _)
+    exact mul_le_of_le_one_right zero_le
+      (iSup₂_le fun i _ ↦ by rw [condLExp_one (ℱ.le i) μ]; exact le_rfl)
   have hcancel := ENNReal.rpow_one_sub_le_of_le_mul_rpow (by rw [div_lt_one hr0]; linarith) hI
-    (((setLIntegral_min_sum_condLExp_rpow_le_mul hg hS M hr).trans
-      (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)
+    ((hgarsia.trans (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)
   have hexp : 1 - (r - 1) / r = r⁻¹ := by field_simp; ring
   rw [hexp] at hcancel
   calc ∫⁻ ω in S, B ω ^ r ∂μ = ((∫⁻ ω in S, B ω ^ r ∂μ) ^ r⁻¹) ^ r :=
@@ -146,37 +178,17 @@ private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s
   have hr0 : 0 < r := by linarith
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp [ENNReal.zero_rpow_of_pos hr0]
-  -- Exhaust by sets of finite measure in the first conditioning σ-algebra and by finite heights.
-  set ν := μ.trim (ℱ.le (s.min' hs))
+  -- Truncate at finite heights, then test on the sets of finite measure of the first
+  -- conditioning σ-algebra (`MeasureTheory.lintegral_le_of_forall_fin_meas_trim_le`).
   set A : Ω → ℝ≥0∞ := fun ω ↦ ∑ i ∈ s, μ⁻[g i | ℱ i] ω
-  set F : ℕ → Ω → ℝ≥0∞ := fun n ↦ (spanningSets ν n).indicator fun ω ↦ min (A ω) n ^ r
-  have hS : ∀ n, MeasurableSet[ℱ (s.min' hs)] (spanningSets ν n) :=
-    measurableSet_spanningSets ν
   have hA : Measurable A := Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)
-  have hFm : ∀ n, Measurable (F n) := fun n ↦
-    ((hA.min measurable_const).pow_const r).indicator (ℱ.le _ _ (hS n))
-  have hFmono : Monotone F := fun n k hnk ω ↦
-    (Set.indicator_le_indicator_of_subset (monotone_spanningSets ν hnk) (fun _ ↦ by positivity)
-      ω).trans (Set.indicator_le_indicator (by gcongr))
-  have hFsup : ∀ ω, ⨆ n, F n ω = A ω ^ r := fun ω ↦ by
-    refine iSup_eq_of_tendsto (fun n k hnk ↦ hFmono hnk ω) ?_
-    obtain ⟨N, hN⟩ := mem_iUnion.1 ((iUnion_spanningSets ν).symm ▸ mem_univ ω)
-    have hlim : Tendsto (fun n : ℕ ↦ min (A ω) n ^ r) atTop (𝓝 (A ω ^ r)) := by
-      simpa using (tendsto_const_nhds.min ENNReal.tendsto_nat_nhds_top).ennrpow_const r
-    refine hlim.congr' (eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩)
-    exact (Set.indicator_of_mem (monotone_spanningSets ν hn hN)
-      (fun ω ↦ min (A ω) (n : ℝ≥0∞) ^ r)).symm
-  calc ∫⁻ ω, A ω ^ r ∂μ = ⨆ n, ∫⁻ ω, F n ω ∂μ := by
-        simp_rw [← hFsup]
-        exact lintegral_iSup hFm hFmono
-    _ ≤ ENNReal.ofReal r ^ r * ∫⁻ ω, (∑ i ∈ s, g i ω) ^ r ∂μ := by
-        refine iSup_le fun n ↦ ?_
-        rw [lintegral_indicator (ℱ.le _ _ (hS n))]
-        refine (setLIntegral_min_sum_condLExp_rpow_le hg (fun i hi ↦ ℱ.mono (s.min'_le i hi) _
-          (hS n)) ?_ (ENNReal.natCast_ne_top n) hr).trans
-          (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
-        rw [← trim_measurableSet_eq (ℱ.le _) (hS n)]
-        exact (measure_spanningSets_lt_top ν n).ne
+  rw [lintegral_congr fun ω ↦ ENNReal.rpow_eq_iSup_min_natCast_rpow (A ω) hr0,
+    lintegral_iSup (fun n ↦ (hA.min measurable_const).pow_const r)
+      fun n k hnk ω ↦ by dsimp only; gcongr]
+  refine iSup_le fun n ↦ lintegral_le_of_forall_fin_meas_trim_le (ℱ.le (s.min' hs)) _
+    fun S hS hSμ ↦ ?_
+  exact (setLIntegral_min_sum_condLExp_rpow_le hg (fun i hi ↦ ℱ.mono (s.min'_le i hi) _ hS) hSμ
+    (ENNReal.natCast_ne_top n) hr).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
 
 /-- Passage from the integrated form to `Lᵖ` seminorms, including the exponent `∞`, at which the
 inequality only asserts that `F` vanishes almost everywhere when `G` does. -/

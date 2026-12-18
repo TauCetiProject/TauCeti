@@ -44,10 +44,9 @@ Two results connect this notion to the rest of the manifold library.
   homeomorphism `X → M` whose deck transformations are locally given by `G` form a (G, X)-atlas
   (`IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse`).
 
-The deck-transformation hypothesis has the shape of the one in
-`IsLocalHomeomorph.isManifold_chartedSpaceOfRightInverse`
-(`TauCeti/Geometry/Manifold/Instances/Quotient.lean`), where the deck transformations are only
-required to be `C^n`. The developing map and completeness of a (G, X)-structure are not treated
+The deck-transformation hypothesis has the shape of Mathlib's `ContMDiffTransitions`, the
+hypothesis of `IsLocalHomeomorph.isManifold_of_rightInverse`, where the deck transformations are
+only required to be `C^n`. The developing map and completeness of a (G, X)-structure are not treated
 here.
 
 ## Main definitions

@@ -14,16 +14,17 @@ import TauCeti.Analysis.Calculus.Morse.Prod
 # Circular orbits of planar central forces as singular points
 
 A particle of mass `m` in the plane `V`, moving in a central potential `U`, has the
-energy–momentum map `F = (H, L) : V × V → ℝ²` (`TauCeti.centralForceEnergyMomentum`), a completely
-integrable system off the collision set `q = 0`. Its singular points there are the points of the
-circular orbits: the radial momentum vanishes, `⟪q, p⟫ = 0`, and `‖q‖` is a critical point of the
-effective potential `U_L(r) = L² / (2 m r²) + U(r)` of the angular momentum `L` of the point
-(`TauCeti.isRegularPoint_centralForceEnergyMomentum_iff`). For `L = 0` they are the rest points
-`p = 0` at the critical points of `U`. This file computes the local type of these singular points
-in the sense of Eliasson's nondegeneracy (`TauCeti.SymplecticForm.IsNondegeneratePoint`).
+energy–momentum map `F = (H, L) : V × V → ℝ²` (`TauCeti.centralForceEnergyMomentumMap`), a
+completely integrable system off the collision set `q = 0`. Its singular points there are the
+points of the circular orbits: the radial momentum vanishes, `⟪q, p⟫ = 0`, and `‖q‖` is a critical
+point of the effective potential `U_L(r) = L² / (2 m r²) + U(r)` of the angular momentum `L` of
+the point (`TauCeti.isRegularPoint_centralForceEnergyMomentumMap_iff`). For `L = 0` they are the
+rest points `p = 0` at the critical points of `U`. This file computes the local type of these
+singular points in the sense of Eliasson's nondegeneracy
+(`TauCeti.SymplecticForm.IsNondegeneratePoint`).
 
 At such a point `F` has rank one
-(`TauCeti.finrank_range_fderiv_centralForceEnergyMomentum`): `dH = κ dL` for the angular velocity
+(`TauCeti.finrank_range_fderiv_centralForceEnergyMomentumMap`): `dH = κ dL` for the angular velocity
 `κ = L / (m ‖q‖²)`, and `dL ≠ 0`. The critical function is `H - κ L`. In the polar canonical
 coordinates `((r, p_r), (θ, L))` of `TauCeti.polarCanonical`, in which
 `F = (p_r² / (2m) + U_L(r), L)` and the standard form is `dr ∧ dp_r + dθ ∧ dL`, the kernel of
@@ -37,7 +38,7 @@ Hessian of `H - κ L` is
 `δp_r` are read off with the differential of the radial projection `(q, p) ↦ (‖q‖, p_r)`. Hence:
 
 * the point is a nondegenerate point of `F` exactly when `U_L''(‖q‖) ≠ 0`
-  (`TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`);
+  (`TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`);
 * the Hessian of `H - κ L` descends to the transversal plane
   (`TauCeti.polar_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_eq_zero`);
 * at a nondegenerate minimum of the effective potential, for a positive mass, the transversal
@@ -59,8 +60,8 @@ polar canonical parametrization, whose differential is a linear symplectomorphis
 
 ## Main results
 
-* `TauCeti.finrank_range_fderiv_centralForceEnergyMomentum`: circular orbits have rank one.
-* `TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`: a circular orbit is a
+* `TauCeti.finrank_range_fderiv_centralForceEnergyMomentumMap`: circular orbits have rank one.
+* `TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`: a circular orbit is a
   nondegenerate point exactly when `U_L''(‖q‖) ≠ 0`.
 * `TauCeti.hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum`: the transversal
   Hessian `U_L''(‖q‖) δr² + δp_r² / m`.
@@ -102,17 +103,17 @@ private abbrev polarForm : SymplecticForm ((ℝ × ℝ) × (ℝ × ℝ)) :=
 
 variable {m ℓ r₀ θ₀ : ℝ} {U : ℝ → ℝ}
 
-/-- The energy–momentum map `(p_r² / (2m) + U_L(r), L)` of a planar central force in the polar
-canonical coordinates `((r, p_r), (θ, L))`. -/
-private def polarEnergyMomentum (m : ℝ) (U : ℝ → ℝ) (y : (ℝ × ℝ) × (ℝ × ℝ)) : Fin 2 → ℝ :=
-  ![y.1.2 ^ 2 / (2 * m) + effectivePotential m y.2.2 U y.1.1, y.2.2]
-
 /-- The angular momentum coordinate `((r, p_r), (θ, L)) ↦ L`. -/
 private def polarL : (ℝ × ℝ) × (ℝ × ℝ) →L[ℝ] ℝ :=
   (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.snd ℝ (ℝ × ℝ) (ℝ × ℝ))
 
 @[simp]
 private theorem polarL_apply (δ : (ℝ × ℝ) × (ℝ × ℝ)) : polarL δ = δ.2.2 := rfl
+
+/-- The energy–momentum map `(p_r² / (2m) + U_L(r), L)` of a planar central force in the polar
+canonical coordinates `((r, p_r), (θ, L))`. -/
+private def polarEnergyMomentumMap (m : ℝ) (U : ℝ → ℝ) : (ℝ × ℝ) × (ℝ × ℝ) → Fin 2 → ℝ :=
+  energyMomentumMap (fun y ↦ y.1.2 ^ 2 / (2 * m) + effectivePotential m y.2.2 U y.1.1) polarL
 
 /-- The differential `δ ↦ (κ δL, δL)` of the polar energy–momentum map at a point of a circular
 orbit, with angular velocity `κ`. -/
@@ -127,9 +128,9 @@ private theorem polarDiff_apply (κ : ℝ) (δ : (ℝ × ℝ) × (ℝ × ℝ)) :
 
 /-- At a point `((r₀, 0), (θ₀, ℓ))` where `U'(r₀) = ℓ² / (m r₀³)`, the differential of the polar
 energy–momentum map is `δ ↦ (κ δL, δL)` with `κ = ℓ / (m r₀²)`. -/
-private theorem hasFDerivAt_polarEnergyMomentum {U' : ℝ} (hr₀ : r₀ ≠ 0)
+private theorem hasFDerivAt_polarEnergyMomentumMap {U' : ℝ} (hr₀ : r₀ ≠ 0)
     (hU : HasDerivAt U U' r₀) (hc : U' = ℓ ^ 2 / (m * r₀ ^ 3)) :
-    HasFDerivAt (polarEnergyMomentum m U) (polarDiff (ℓ / (m * r₀ ^ 2))) ((r₀, 0), (θ₀, ℓ)) := by
+    HasFDerivAt (polarEnergyMomentumMap m U) (polarDiff (ℓ / (m * r₀ ^ 2))) ((r₀, 0), (θ₀, ℓ)) := by
   set x₀ : (ℝ × ℝ) × (ℝ × ℝ) := ((r₀, 0), (θ₀, ℓ))
   have hr : HasFDerivAt (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) _ x₀ :=
     (hasFDerivAt_fst (𝕜 := ℝ) (p := x₀)).fst
@@ -154,23 +155,15 @@ private theorem hasFDerivAt_polarEnergyMomentum {U' : ℝ} (hr₀ : r₀ ≠ 0)
         nsmul_eq_mul, hc, x₀]
       field_simp
       ring
-  rw [hasFDerivAt_pi']
-  intro i
-  fin_cases i
-  · simpa [polarEnergyMomentum, polarDiff] using hH'
-  · simpa [polarEnergyMomentum, polarDiff] using hL
+  exact hasFDerivAt_energyMomentumMap hH' polarL.hasFDerivAt
 
 /-- The polar energy–momentum map is `C²` off `r = 0` where the potential is. -/
-private theorem contDiffAt_polarEnergyMomentum (hm : m ≠ 0) {y : (ℝ × ℝ) × (ℝ × ℝ)}
+private theorem contDiffAt_polarEnergyMomentumMap (hm : m ≠ 0) {y : (ℝ × ℝ) × (ℝ × ℝ)}
     (hr : y.1.1 ≠ 0) (hU : ContDiffAt ℝ 2 U y.1.1) :
-    ContDiffAt ℝ 2 (polarEnergyMomentum m U) y := by
-  rw [contDiffAt_pi]
-  intro i
-  fin_cases i
-  · simp only [polarEnergyMomentum, Fin.zero_eta, Matrix.cons_val_zero, effectivePotential_apply]
-    fun_prop (disch := simp [hm, hr])
-  · simp only [polarEnergyMomentum, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    fun_prop
+    ContDiffAt ℝ 2 (polarEnergyMomentumMap m U) y := by
+  refine contDiffAt_energyMomentumMap_iff.2 ⟨?_, polarL.contDiff.contDiffAt⟩
+  simp only [effectivePotential_apply]
+  fun_prop (disch := simp [hm, hr])
 
 /-- On the hyperplane `L = ℓ`, the polar energy–momentum map only depends on `(r, p_r)`: the
 Hessian of `y ↦ c (U_ℓ(r) + p_r² / (2m)) + C` at `((r₀, 0), z)` is
@@ -206,14 +199,14 @@ private theorem hessianQuadraticForm_radial (hm : m ≠ 0) (hr₀ : r₀ ≠ 0)
 /-- **The transversal Hessian in polar coordinates.** At a point `((r₀, 0), (θ₀, ℓ))` with
 `r₀ ≠ 0`, along a vector `δ` with `δL = 0` the Hessian of `l ∘ (H, L)` is
 `l(1, 0) (U_ℓ''(r₀) δr² + δp_r² / m)`. -/
-private theorem hessianQuadraticForm_polarEnergyMomentum (hm : m ≠ 0) (hr₀ : r₀ ≠ 0)
+private theorem hessianQuadraticForm_polarEnergyMomentumMap (hm : m ≠ 0) (hr₀ : r₀ ≠ 0)
     (hU : ContDiffAt ℝ 2 U r₀) (l : (Fin 2 → ℝ) →L[ℝ] ℝ) {δ : (ℝ × ℝ) × (ℝ × ℝ)}
     (hδ : δ.2.2 = 0) :
-    hessianQuadraticForm (l ∘ polarEnergyMomentum m U) ((r₀, 0), (θ₀, ℓ)) δ =
+    hessianQuadraticForm (l ∘ polarEnergyMomentumMap m U) ((r₀, 0), (θ₀, ℓ)) δ =
       l (Pi.single 0 1) *
         (iteratedDeriv 2 (effectivePotential m ℓ U) r₀ * δ.1.1 ^ 2 + δ.1.2 ^ 2 / m) := by
   set x₀ : (ℝ × ℝ) × (ℝ × ℝ) := ((r₀, 0), (θ₀, ℓ))
-  set g := l ∘ polarEnergyMomentum m U
+  set g := l ∘ polarEnergyMomentumMap m U
   -- The projection `P` onto the hyperplane `L = 0`, and the translation by `a` back to `L = ℓ`.
   set P : (ℝ × ℝ) × (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) × (ℝ × ℝ) :=
     (ContinuousLinearMap.fst ℝ (ℝ × ℝ) (ℝ × ℝ)).prod
@@ -224,7 +217,7 @@ private theorem hessianQuadraticForm_polarEnergyMomentum (hm : m ≠ 0) (hr₀ :
   have hPδ : P δ = δ := by
     ext <;> simp [P, hδ]
   have hg : ContDiffAt ℝ 2 g x₀ :=
-    l.contDiff.contDiffAt.comp _ (contDiffAt_polarEnergyMomentum hm hr₀ hU)
+    l.contDiff.contDiffAt.comp _ (contDiffAt_polarEnergyMomentumMap hm hr₀ hU)
   have hga : ContDiffAt ℝ 2 (fun y ↦ g (y + a)) (P x₀) := by
     refine ContDiffAt.comp (g := g) (P x₀) ?_ (contDiffAt_id.add contDiffAt_const)
     simpa [hPx] using hg
@@ -236,12 +229,8 @@ private theorem hessianQuadraticForm_polarEnergyMomentum (hm : m ≠ 0) (hr₀ :
   have hgP : (fun y ↦ g (y + a)) ∘ P = fun y ↦ l (Pi.single 0 1) *
       (effectivePotential m ℓ U y.1.1 + y.1.2 ^ 2 / (2 * m)) + ℓ * l (Pi.single 1 1) := by
     funext y
-    have hv (v : Fin 2 → ℝ) : v = v 0 • Pi.single 0 1 + v 1 • Pi.single 1 1 := by
-      ext i
-      fin_cases i <;> simp
-    simp only [Function.comp_apply, g]
-    rw [hv (polarEnergyMomentum m U _), map_add, map_smul, map_smul]
-    simp [polarEnergyMomentum, P, a, mul_comm, add_comm, add_left_comm]
+    simp only [g, polarEnergyMomentumMap, comp_energyMomentumMap, Function.comp_apply]
+    simp [P, a, mul_comm, add_comm, add_left_comm]
   have hcomp := congrArg (· δ) (ContinuousLinearMap.hessianQuadraticForm_comp P hga)
   simp only [QuadraticMap.comp_apply, ContinuousLinearMap.coe_coe, hPδ] at hcomp
   rw [htr, ← hcomp, hgP, hessianQuadraticForm_radial hm hr₀ hU]
@@ -336,62 +325,63 @@ private theorem nondegenerate_iff_of_reducedSpace (hm : m ≠ 0) {κ c : ℝ}
 
 /-- The Hessians of the functions `l ∘ (H, L)` at a circular orbit vanish on `(K ∩ K^ω) × K` for
 `K = ker d(H, L)`, since `K ∩ K^ω` is the line of `∂_θ`. -/
-private theorem polar_hessianQuadraticForm_polarEnergyMomentum_eq_zero (hm : m ≠ 0)
+private theorem polar_hessianQuadraticForm_polarEnergyMomentumMap_eq_zero (hm : m ≠ 0)
     (hr₀ : r₀ ≠ 0) (hU : ContDiffAt ℝ 2 U r₀) (κ : ℝ) (l : (Fin 2 → ℝ) →L[ℝ] ℝ) :
     ∀ w ∈ (polarDiff κ).ker ⊓ polarForm.orthogonal (polarDiff κ).ker, ∀ u ∈ (polarDiff κ).ker,
-      QuadraticMap.polar (hessianQuadraticForm (l ∘ polarEnergyMomentum m U)
+      QuadraticMap.polar (hessianQuadraticForm (l ∘ polarEnergyMomentumMap m U)
         ((r₀, 0), (θ₀, ℓ))) w u = 0 := by
   intro w hw u hu
   obtain ⟨hw₁, -⟩ := eq_of_mem_ker_inf_orthogonal hw
   have hwK := mem_ker_polarDiff.1 (Submodule.mem_inf.1 hw).1
   have huK := mem_ker_polarDiff.1 hu
-  rw [QuadraticMap.polar, hessianQuadraticForm_polarEnergyMomentum hm hr₀ hU l (by simp [hwK, huK]),
-    hessianQuadraticForm_polarEnergyMomentum hm hr₀ hU l hwK,
-    hessianQuadraticForm_polarEnergyMomentum hm hr₀ hU l huK]
+  rw [QuadraticMap.polar,
+    hessianQuadraticForm_polarEnergyMomentumMap hm hr₀ hU l (by simp [hwK, huK]),
+    hessianQuadraticForm_polarEnergyMomentumMap hm hr₀ hU l hwK,
+    hessianQuadraticForm_polarEnergyMomentumMap hm hr₀ hU l huK]
   simp [hw₁]
 
 /-- **Circular orbits in polar coordinates.** At a point `((r₀, 0), (θ₀, ℓ))` with `r₀ ≠ 0` a
 critical point of the effective potential `U_ℓ`, the polar energy–momentum map has a nondegenerate
 point exactly when `U_ℓ''(r₀) ≠ 0`. -/
-private theorem isNondegeneratePoint_polarEnergyMomentum_iff (hm : m ≠ 0) (hr₀ : r₀ ≠ 0)
+private theorem isNondegeneratePoint_polarEnergyMomentumMap_iff (hm : m ≠ 0) (hr₀ : r₀ ≠ 0)
     (hU : ContDiffAt ℝ 2 U r₀) (hc : deriv (effectivePotential m ℓ U) r₀ = 0) :
-    polarForm.IsNondegeneratePoint (polarEnergyMomentum m U) ((r₀, 0), (θ₀, ℓ)) ↔
+    polarForm.IsNondegeneratePoint (polarEnergyMomentumMap m U) ((r₀, 0), (θ₀, ℓ)) ↔
       iteratedDeriv 2 (effectivePotential m ℓ U) r₀ ≠ 0 := by
   set x₀ : (ℝ × ℝ) × (ℝ × ℝ) := ((r₀, 0), (θ₀, ℓ))
   set κ := ℓ / (m * r₀ ^ 2)
   set K := (polarDiff κ).ker
   have hdesc :=
-    polar_hessianQuadraticForm_polarEnergyMomentum_eq_zero (θ₀ := θ₀) (ℓ := ℓ) hm hr₀ hU κ
+    polar_hessianQuadraticForm_polarEnergyMomentumMap_eq_zero (θ₀ := θ₀) (ℓ := ℓ) hm hr₀ hU κ
   have hUd := hU.differentiableAt two_ne_zero
   rw [SymplecticForm.isNondegeneratePoint_iff_of_fderiv_eq
-    (hasFDerivAt_polarEnergyMomentum (θ₀ := θ₀) hr₀ hUd.hasDerivAt
+    (hasFDerivAt_polarEnergyMomentumMap (θ₀ := θ₀) hr₀ hUd.hasDerivAt
       ((deriv_effectivePotential_eq_zero_iff hUd hr₀).1 hc)).fderiv,
-    and_iff_right (contDiffAt_polarEnergyMomentum (y := x₀) hm hr₀ hU)]
+    and_iff_right (contDiffAt_polarEnergyMomentumMap (y := x₀) hm hr₀ hU)]
   -- All transversal Hessians are multiples of the one of `H - κ L`.
   set l₀ : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0 - κ • ContinuousLinearMap.proj 1
   have hl₀ : l₀.comp (polarDiff κ) = 0 := by
     refine ContinuousLinearMap.ext fun δ ↦ ?_
     simp [l₀]
   set Q := polarForm.reducedQuadraticForm K
-    (hessianQuadraticForm (l₀ ∘ polarEnergyMomentum m U) x₀) (hdesc l₀)
+    (hessianQuadraticForm (l₀ ∘ polarEnergyMomentumMap m U) x₀) (hdesc l₀)
   have hQmk (u : K) : Q (Submodule.Quotient.mk u) =
       iteratedDeriv 2 (effectivePotential m ℓ U) r₀ * (u : (ℝ × ℝ) × (ℝ × ℝ)).1.1 ^ 2 +
         (u : (ℝ × ℝ) × (ℝ × ℝ)).1.2 ^ 2 / m := by
     rw [SymplecticForm.reducedQuadraticForm_mk,
-      hessianQuadraticForm_polarEnergyMomentum hm hr₀ hU l₀ (mem_ker_polarDiff.1 u.property)]
+      hessianQuadraticForm_polarEnergyMomentumMap hm hr₀ hU l₀ (mem_ker_polarDiff.1 u.property)]
     simp [l₀]
   have hmem (l : {l : (Fin 2 → ℝ) →L[ℝ] ℝ // l.comp (polarDiff κ) = 0}) :
       polarForm.reducedQuadraticForm K
-        (hessianQuadraticForm (l.val ∘ polarEnergyMomentum m U) x₀) (hdesc l.val) =
+        (hessianQuadraticForm (l.val ∘ polarEnergyMomentumMap m U) x₀) (hdesc l.val) =
         l.val (Pi.single 0 1) • Q := by
     ext v
     induction v using Submodule.Quotient.induction_on with
     | H u => rw [smul_apply, hQmk, SymplecticForm.reducedQuadraticForm_mk,
-        hessianQuadraticForm_polarEnergyMomentum hm hr₀ hU _ (mem_ker_polarDiff.1 u.property),
+        hessianQuadraticForm_polarEnergyMomentumMap hm hr₀ hU _ (mem_ker_polarDiff.1 u.property),
         smul_eq_mul]
   have hspan : Submodule.span ℝ (Set.range fun l : {l : (Fin 2 → ℝ) →L[ℝ] ℝ //
         l.comp (polarDiff κ) = 0} ↦ polarForm.reducedQuadraticForm K
-          (hessianQuadraticForm (l.val ∘ polarEnergyMomentum m U) x₀) (hdesc l.val)) =
+          (hessianQuadraticForm (l.val ∘ polarEnergyMomentumMap m U) x₀) (hdesc l.val)) =
       Submodule.span ℝ (Set.range fun _ : Unit ↦ Q) := by
     refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
     · rintro _ ⟨l, rfl⟩
@@ -427,8 +417,8 @@ private theorem exists_polarCanonical (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ 
       SymplecticForm.IsSymplectomorphism polarForm stdSymplecticForm e ∧
       (∀ v, fderiv ℝ (polarCanonical (b 0) (b 1))
         ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x)) v = e v) ∧
-      centralForceEnergyMomentum b m U ∘ polarCanonical (b 0) (b 1) =ᶠ[𝓝
-        ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x))] polarEnergyMomentum m U ∧
+      centralForceEnergyMomentumMap b m U ∘ polarCanonical (b 0) (b 1) =ᶠ[𝓝
+        ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x))] polarEnergyMomentumMap m U ∧
       ∀ δ, fderiv ℝ radialProjection x (e δ) = δ.1 := by
   have hu : ‖b 0‖ = 1 := b.orthonormal.norm_eq_one 0
   have hw : ‖b 1‖ = 1 := b.orthonormal.norm_eq_one 1
@@ -453,8 +443,8 @@ private theorem exists_polarCanonical (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ 
     filter_upwards [hpos] with y hy
     ext i
     fin_cases i
-    · simp [polarEnergyMomentum, centralForceHamiltonian_polarCanonical hu hw huw m U hy]
-    · simp [polarEnergyMomentum, angularMomentum_polarCanonical hu hw huw hy.ne']
+    · simp [polarEnergyMomentumMap, centralForceHamiltonian_polarCanonical hu hw huw m U hy]
+    · simp [polarEnergyMomentumMap, angularMomentum_polarCanonical hu hw huw hy.ne']
   · -- Off `r = 0`, the radial projection reads `(r, p_r)`, so its differential reads `δ.1`.
     have hrad : radialProjection ∘ polarCanonical (b 0) (b 1) =ᶠ[𝓝 y₀] Prod.fst := by
       filter_upwards [hpos] with y hy
@@ -476,22 +466,23 @@ private theorem fderiv_apply_eq_polarDiff (hq : x.1 ≠ 0)
     (hx : polarCanonical (b 0) (b 1) ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x)) = x)
     (hφe : ∀ v, fderiv ℝ (polarCanonical (b 0) (b 1))
       ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x)) v = e v)
-    (hev : centralForceEnergyMomentum b m U ∘ polarCanonical (b 0) (b 1) =ᶠ[𝓝
-        ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x))] polarEnergyMomentum m U)
+    (hev : centralForceEnergyMomentumMap b m U ∘ polarCanonical (b 0) (b 1) =ᶠ[𝓝
+        ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x))] polarEnergyMomentumMap m U)
     (δ : (ℝ × ℝ) × (ℝ × ℝ)) :
-    fderiv ℝ (centralForceEnergyMomentum b m U) x (e δ) =
+    fderiv ℝ (centralForceEnergyMomentumMap b m U) x (e δ) =
       polarDiff (angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2)) δ := by
   set ℓ := angularMomentum (b 0) (b 1) x
   set y₀ : (ℝ × ℝ) × (ℝ × ℝ) := ((‖x.1‖, 0), (θ, ℓ))
   have hr₀ : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.2 hq
   have hUd := hU.hasDerivAt
   have hcirc := (deriv_effectivePotential_eq_zero_iff hU hr₀).1 hc
-  have hF : DifferentiableAt ℝ (centralForceEnergyMomentum b m U) (polarCanonical (b 0) (b 1) y₀) :=
-    hx ▸ (hasFDerivAt_centralForceEnergyMomentum b hUd hq).differentiableAt
+  have hF :
+      DifferentiableAt ℝ (centralForceEnergyMomentumMap b m U) (polarCanonical (b 0) (b 1) y₀) :=
+    hx ▸ (hasFDerivAt_centralForceEnergyMomentumMap b hUd hq).differentiableAt
   have hφ : DifferentiableAt ℝ (polarCanonical (b 0) (b 1)) y₀ :=
     (contDiffAt_polarCanonical (n := 1) _ _ hr₀).differentiableAt one_ne_zero
   have h := fderiv_comp y₀ hF hφ
-  rw [hev.fderiv_eq, (hasFDerivAt_polarEnergyMomentum hr₀ hUd hcirc).fderiv, hx] at h
+  rw [hev.fderiv_eq, (hasFDerivAt_polarEnergyMomentumMap hr₀ hUd hcirc).fderiv, hx] at h
   rw [← hφe, ← ContinuousLinearMap.comp_apply, ← h]
 
 /-- If a linear map `f` reads `δ ↦ (κ δL, δL)` through `e`, then `e δ` lies in its kernel exactly
@@ -507,20 +498,20 @@ private theorem apply_mem_ker_iff_of_apply_eq_polarDiff {f : V × V →L[ℝ] Fi
 `⟪q, p⟫ = 0` and `‖q‖` is a critical point of the effective potential `U_L` of its angular
 momentum `L`, the differential of the energy–momentum map `(H, L)` has rank one. This includes the
 rest points `p = 0` at critical points of `U`. -/
-theorem finrank_range_fderiv_centralForceEnergyMomentum (hq : x.1 ≠ 0)
+theorem finrank_range_fderiv_centralForceEnergyMomentumMap (hq : x.1 ≠ 0)
     (hU : DifferentiableAt ℝ U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
-    finrank ℝ (fderiv ℝ (centralForceEnergyMomentum b m U) x).range = 1 := by
+    finrank ℝ (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).range = 1 := by
   obtain ⟨θ, e, hx, -, hφe, hev, -⟩ := exists_polarCanonical b (m := m) (U := U) hq h0
   set ℓ := angularMomentum (b 0) (b 1) x
   -- The differential of `(H, L)` at `x`, read through the bijection `e`, is `δ ↦ (κ δL, δL)`.
-  have hcomp : (fderiv ℝ (centralForceEnergyMomentum b m U) x : V × V →ₗ[ℝ] Fin 2 → ℝ).comp
+  have hcomp : (fderiv ℝ (centralForceEnergyMomentumMap b m U) x : V × V →ₗ[ℝ] Fin 2 → ℝ).comp
       (e : (ℝ × ℝ) × (ℝ × ℝ) →ₗ[ℝ] V × V) =
         ((polarDiff (ℓ / (m * ‖x.1‖ ^ 2)) : (ℝ × ℝ) × (ℝ × ℝ) →L[ℝ] Fin 2 → ℝ) :
           (ℝ × ℝ) × (ℝ × ℝ) →ₗ[ℝ] Fin 2 → ℝ) :=
     LinearMap.ext (fderiv_apply_eq_polarDiff b hq hU hc hx hφe hev)
   have hrange := LinearMap.range_comp_of_range_eq_top
-    (fderiv ℝ (centralForceEnergyMomentum b m U) x : V × V →ₗ[ℝ] Fin 2 → ℝ)
+    (fderiv ℝ (centralForceEnergyMomentumMap b m U) x : V × V →ₗ[ℝ] Fin 2 → ℝ)
     (LinearEquiv.range e)
   rw [hcomp] at hrange
   rw [← hrange]
@@ -551,28 +542,28 @@ energy–momentum map `(H, L)` exactly when `U_L''(‖q‖) ≠ 0`.
 The transversal space at `(q, p)` is the plane of the radial pair `(r, p_r)`, on which the
 transversal Hessian of `H - κ L`, with `κ = L / (m ‖q‖²)` the angular velocity, is
 `U_L''(‖q‖) δr² + δp_r² / m`. -/
-theorem isNondegeneratePoint_centralForceEnergyMomentum_iff [FiniteDimensional ℝ V] (hm : m ≠ 0)
+theorem isNondegeneratePoint_centralForceEnergyMomentumMap_iff [FiniteDimensional ℝ V] (hm : m ≠ 0)
     (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
-    stdSymplecticForm.IsNondegeneratePoint (centralForceEnergyMomentum b m U) x ↔
+    stdSymplecticForm.IsNondegeneratePoint (centralForceEnergyMomentumMap b m U) x ↔
       iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ ≠ 0 := by
   obtain ⟨θ, e, hx, he, hφe, hev, -⟩ := exists_polarCanonical b (m := m) (U := U) hq h0
   have hφ : ContDiffAt ℝ 2 (polarCanonical (b 0) (b 1))
       ((‖x.1‖, 0), (θ, angularMomentum (b 0) (b 1) x)) :=
     contDiffAt_polarCanonical _ _ (norm_ne_zero_iff.2 hq)
-  rw [← isNondegeneratePoint_polarEnergyMomentum_iff (θ₀ := θ) hm (norm_ne_zero_iff.2 hq) hU hc]
+  rw [← isNondegeneratePoint_polarEnergyMomentumMap_iff (θ₀ := θ) hm (norm_ne_zero_iff.2 hq) hU hc]
   conv_lhs => rw [← hx]
   rw [← SymplecticForm.isNondegeneratePoint_comp_right_iff_of_isSymplectomorphism he hφ hφe]
   exact ⟨fun h ↦ h.congr_of_eventuallyEq hev, fun h ↦ h.congr_of_eventuallyEq hev.symm⟩
 
 /-- At a point of a circular orbit, `H - κ L` is critical for the angular velocity
 `κ = L / (m ‖q‖²)`: the functional `(a, c) ↦ a - κ c` kills the image of `d(H, L)`. -/
-private theorem comp_fderiv_centralForceEnergyMomentum_eq_zero (hq : x.1 ≠ 0)
+private theorem comp_fderiv_centralForceEnergyMomentumMap_eq_zero (hq : x.1 ≠ 0)
     (hU : DifferentiableAt ℝ U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
     (ContinuousLinearMap.proj 0 - (angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2)) •
         ContinuousLinearMap.proj 1 : (Fin 2 → ℝ) →L[ℝ] ℝ).comp
-      (fderiv ℝ (centralForceEnergyMomentum b m U) x) = 0 := by
+      (fderiv ℝ (centralForceEnergyMomentumMap b m U) x) = 0 := by
   obtain ⟨θ, e, hx, -, hφe, hev, -⟩ := exists_polarCanonical b (m := m) (U := U) hq h0
   refine ContinuousLinearMap.ext fun w ↦ ?_
   obtain ⟨δ, rfl⟩ := e.surjective w
@@ -590,7 +581,7 @@ where `(δr, δp_r)` is the image of `v` under the differential of the radial pr
 theorem hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum (hm : m ≠ 0)
     (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) {v : V × V}
-    (hv : fderiv ℝ (centralForceEnergyMomentum b m U) x v = 0) :
+    (hv : fderiv ℝ (centralForceEnergyMomentumMap b m U) x v = 0) :
     hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
         angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x v =
       iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ *
@@ -605,26 +596,26 @@ theorem hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum (hm
   -- `H - κ L` is `l₀ ∘ (H, L)` for the functional `l₀` killing the image of `d(H, L)`.
   set l₀ : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0 - κ • ContinuousLinearMap.proj 1
   have hf : (fun y ↦ centralForceHamiltonian m U y - κ * angularMomentum (b 0) (b 1) y) =
-      l₀ ∘ centralForceEnergyMomentum b m U := by
+      l₀ ∘ centralForceEnergyMomentumMap b m U := by
     funext y
     simp [l₀]
-  have hFC : ContDiffAt ℝ 2 (centralForceEnergyMomentum b m U) x :=
-    contDiffAt_centralForceEnergyMomentum b hU hq
-  have hcrit : fderiv ℝ (l₀ ∘ centralForceEnergyMomentum b m U) x = 0 := by
+  have hFC : ContDiffAt ℝ 2 (centralForceEnergyMomentumMap b m U) x :=
+    contDiffAt_centralForceEnergyMomentumMap b hU hq
+  have hcrit : fderiv ℝ (l₀ ∘ centralForceEnergyMomentumMap b m U) x = 0 := by
     rw [fderiv_comp x l₀.differentiableAt (hFC.differentiableAt two_ne_zero), l₀.fderiv]
-    exact comp_fderiv_centralForceEnergyMomentum_eq_zero b hq (hU.differentiableAt two_ne_zero)
+    exact comp_fderiv_centralForceEnergyMomentumMap_eq_zero b hq (hU.differentiableAt two_ne_zero)
       h0 hc
   obtain ⟨δ, rfl⟩ := e.surjective v
   have hδ : δ.2.2 = 0 := (apply_mem_ker_iff_of_apply_eq_polarDiff hd).1 hv
   -- Pull the Hessian back to polar canonical coordinates, where it was computed.
-  have hcomp := hessianQuadraticForm_comp (f := l₀ ∘ centralForceEnergyMomentum b m U)
+  have hcomp := hessianQuadraticForm_comp (f := l₀ ∘ centralForceEnergyMomentumMap b m U)
     (hx ▸ l₀.contDiff.contDiffAt.comp x hFC) hφ (hx ▸ hcrit)
   rw [hx] at hcomp
   have hpull := congrArg (· δ) hcomp
   simp only [QuadraticMap.comp_apply, ContinuousLinearMap.coe_coe, hφe] at hpull
   rw [hf, ← hpull, Function.comp_assoc,
     hessianQuadraticForm_congr_of_eventuallyEq (hev.fun_comp l₀),
-    hessianQuadraticForm_polarEnergyMomentum hm hr₀ hU l₀ hδ, hdrad δ]
+    hessianQuadraticForm_polarEnergyMomentumMap hm hr₀ hU l₀ hδ, hdrad δ]
   simp [l₀]
 
 /-- At a circular orbit, a vector of `ker d(H, L)` whose radial components `(δr, δp_r)` vanish
@@ -632,9 +623,9 @@ lies in the symplectic complement of `ker d(H, L)`. -/
 private theorem mem_orthogonal_ker_of_fderiv_radialProjection_eq_zero (hq : x.1 ≠ 0)
     (hU : DifferentiableAt ℝ U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) {v : V × V}
-    (hv : fderiv ℝ (centralForceEnergyMomentum b m U) x v = 0)
+    (hv : fderiv ℝ (centralForceEnergyMomentumMap b m U) x v = 0)
     (hr : fderiv ℝ radialProjection x v = 0) :
-    v ∈ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker := by
+    v ∈ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker := by
   obtain ⟨θ, e, hx, he, hφe, hev, hdrad⟩ := exists_polarCanonical b (m := m) (U := U) hq h0
   have hd := fderiv_apply_eq_polarDiff b hq hU hc hx hφe hev
   obtain ⟨δ, rfl⟩ := e.surjective v
@@ -648,7 +639,7 @@ private theorem mem_orthogonal_ker_of_fderiv_radialProjection_eq_zero (hq : x.1 
   simp [hδ, hδ₁, hδ']
 
 /-- **Stable circular orbits are elliptic.** At a point of a circular orbit, as in
-`TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`, at which `‖q‖` is a nondegenerate
+`TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`, at which `‖q‖` is a nondegenerate
 minimum of the effective potential, `U_L''(‖q‖) > 0`, and for a positive mass, the transversal
 Hessian of `H - κ L` is positive definite: it is positive on every vector of `ker d(H, L)` outside
 the symplectic complement of `ker d(H, L)`. The induced form on the transversal plane is
@@ -657,8 +648,9 @@ theorem hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_pos
     (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0)
     (hpos : 0 < iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖)
-    {v : V × V} (hv : fderiv ℝ (centralForceEnergyMomentum b m U) x v = 0)
-    (hv' : v ∉ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker) :
+    {v : V × V} (hv : fderiv ℝ (centralForceEnergyMomentumMap b m U) x v = 0)
+    (hv' : v ∉
+      stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker) :
     0 < hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
         angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x v := by
   rw [hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum b hm.ne' hq hU h0 hc hv]
@@ -672,15 +664,15 @@ theorem hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_pos
   · positivity
 
 /-- **The transversal Hessian of a circular orbit descends to the transversal plane.** At a point
-of a circular orbit, as in `TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`, the
+of a circular orbit, as in `TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`, the
 polar form of the Hessian of `H - κ L` vanishes on `(K ∩ K^ω) × K` for `K = ker d(H, L)`, so it
 induces a quadratic form on the transversal plane `K / (K ∩ K^ω)`. -/
 theorem polar_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_eq_zero
     (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
-    ∀ w ∈ (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker ⊓
-        stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker,
-      ∀ u ∈ (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker,
+    ∀ w ∈ (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker ⊓
+        stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker,
+      ∀ u ∈ (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker,
         QuadraticMap.polar (hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
           angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x)
           w u = 0 := by
@@ -689,14 +681,14 @@ theorem polar_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMoment
   set κ := angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2)
   set l₀ : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0 - κ • ContinuousLinearMap.proj 1
   have hf : (fun y ↦ centralForceHamiltonian m U y - κ * angularMomentum (b 0) (b 1) y) =
-      l₀ ∘ centralForceEnergyMomentum b m U := by
+      l₀ ∘ centralForceEnergyMomentumMap b m U := by
     funext y
     simp [l₀]
-  have hFC : ContDiffAt ℝ 2 (centralForceEnergyMomentum b m U) x :=
-    contDiffAt_centralForceEnergyMomentum b hU hq
+  have hFC : ContDiffAt ℝ 2 (centralForceEnergyMomentumMap b m U) x :=
+    contDiffAt_centralForceEnergyMomentumMap b hU hq
   rw [hf]
   refine stdSymplecticForm.polar_hessianQuadraticForm_eq_zero_of_mem_orthogonal hFC
-    (comp_fderiv_centralForceEnergyMomentum_eq_zero b hq (hU.differentiableAt two_ne_zero) h0 hc)
+    (comp_fderiv_centralForceEnergyMomentumMap_eq_zero b hq (hU.differentiableAt two_ne_zero) h0 hc)
     (fun ℓ' ↦ ?_) hw.2 u
   -- The components `H` and `L` Poisson-commute everywhere, so all `ℓ ∘ (H, L)` do near `x`.
   refine stdSymplecticForm.poissonBracket_comp_eventuallyEq_zero
@@ -707,7 +699,7 @@ theorem polar_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMoment
       stdSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian]
 
 /-- **Stable circular orbits are elliptic, on the transversal plane.** At a point of a circular
-orbit, as in `TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`, at which `‖q‖` is a
+orbit, as in `TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`, at which `‖q‖` is a
 nondegenerate minimum of the effective potential, `U_L''(‖q‖) > 0`, and for a positive mass, the
 transversal reduction of the Hessian of `H - κ L` to `K / (K ∩ K^ω)`, `K = ker d(H, L)`, is
 positive definite. The transversal plane is a symplectic plane, and a definite quadratic form on a
@@ -716,7 +708,7 @@ theorem posDef_reducedQuadraticForm_centralForceHamiltonian_sub_mul_angularMomen
     (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0)
     (hpos : 0 < iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖) :
-    (stdSymplecticForm.reducedQuadraticForm (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker
+    (stdSymplecticForm.reducedQuadraticForm (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker
       (hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
         angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x)
       (polar_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_eq_zero b
@@ -734,8 +726,8 @@ radial components `(δr, δp_r) = (1, 0)`. -/
 private theorem exists_mem_ker_not_mem_orthogonal_fderiv_radialProjection_eq (hq : x.1 ≠ 0)
     (hU : DifferentiableAt ℝ U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
-    ∃ v : V × V, fderiv ℝ (centralForceEnergyMomentum b m U) x v = 0 ∧
-      v ∉ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker ∧
+    ∃ v : V × V, fderiv ℝ (centralForceEnergyMomentumMap b m U) x v = 0 ∧
+      v ∉ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker ∧
       fderiv ℝ radialProjection x v = (1, 0) := by
   obtain ⟨θ, e, hx, he, hφe, hev, hdrad⟩ := exists_polarCanonical b (m := m) (U := U) hq h0
   have hd := fderiv_apply_eq_polarDiff b hq hU hc hx hφe hev
@@ -748,7 +740,7 @@ private theorem exists_mem_ker_not_mem_orthogonal_fderiv_radialProjection_eq (hq
   simp at h₁
 
 /-- **Circular orbits are elliptic exactly at minima of the effective potential.** At a point of a
-circular orbit, as in `TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`, with mass
+circular orbit, as in `TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`, with mass
 `m ≠ 0`, `m` times the Hessian of `H - κ L` is positive on every vector of `ker d(H, L)` outside
 the symplectic complement of `ker d(H, L)` exactly when `m U_L''(‖q‖) > 0`. On the transversal
 plane this is
@@ -756,13 +748,13 @@ plane this is
 theorem forall_pos_mul_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_iff
     (hm : m ≠ 0) (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
-    (∀ v ∈ (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker,
-      v ∉ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker →
+    (∀ v ∈ (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker,
+      v ∉ stdSymplecticForm.orthogonal (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker →
         0 < m * hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
           angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x v) ↔
       0 < m * iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ := by
   set a := iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖
-  have hval {v : V × V} (hv : fderiv ℝ (centralForceEnergyMomentum b m U) x v = 0) :
+  have hval {v : V × V} (hv : fderiv ℝ (centralForceEnergyMomentumMap b m U) x v = 0) :
       m * hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
           angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x v =
         m * a * (fderiv ℝ radialProjection x v).1 ^ 2 + (fderiv ℝ radialProjection x v).2 ^ 2 := by
@@ -777,7 +769,7 @@ theorem forall_pos_mul_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angu
     rw [hval hv, hr] at h'
     simpa using h'
   · intro hma v hv hvo
-    have hv : fderiv ℝ (centralForceEnergyMomentum b m U) x v = 0 := hv
+    have hv : fderiv ℝ (centralForceEnergyMomentumMap b m U) x v = 0 := hv
     rw [hval hv]
     have hne : fderiv ℝ radialProjection x v ≠ 0 := fun hr ↦ hvo
       (mem_orthogonal_ker_of_fderiv_radialProjection_eq_zero b hq
@@ -791,7 +783,7 @@ theorem forall_pos_mul_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angu
 
 /-- **Circular orbits are elliptic exactly at minima of the effective potential, on the
 transversal plane.** At a point of a circular orbit, as in
-`TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`, with mass `m ≠ 0`, `m` times the
+`TauCeti.isNondegeneratePoint_centralForceEnergyMomentumMap_iff`, with mass `m ≠ 0`, `m` times the
 transversal reduction of the Hessian of `H - κ L` to `K / (K ∩ K^ω)`, `K = ker d(H, L)`, is
 positive definite exactly when `m U_L''(‖q‖) > 0`. For a positive mass this is the case exactly at
 a nondegenerate minimum of the effective potential. -/
@@ -799,7 +791,7 @@ theorem posDef_smul_reducedQuadraticForm_centralForceHamiltonian_sub_mul_angular
     (hm : m ≠ 0) (hq : x.1 ≠ 0) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
     (hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0) :
     (m • stdSymplecticForm.reducedQuadraticForm
-      (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker
+      (fderiv ℝ (centralForceEnergyMomentumMap b m U) x).ker
       (hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
         angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x)
       (polar_hessianQuadraticForm_centralForceHamiltonian_sub_mul_angularMomentum_eq_zero b

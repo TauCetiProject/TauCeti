@@ -248,8 +248,7 @@ theorem eq_weylVector_of_isHighestWeightVector_kostant_of_casimirScalar_eq
   have hcone : weylVector (IsKilling.rootSystem H) base - lam ∈
       posRootCone (IsKilling.rootSystem H) base := by
     rw [DFunLike.coe_injective hlam, sub_sub_cancel]
-    exact sum_mem fun a ha ↦ root_mem_posRootCone_of_mem_posRoots _ base
-      ((mem_posRootsFinset _ base a).1 (hS ha))
+    exact sum_root_mem_posRootCone_of_subset _ base hS
   exact (hv.isDominantIntegral
     |>.casimirScalar_ne_casimirScalar_of_isDominantIntegral_of_sub_mem_posRootCone_of_ne
       hcone hne) hcas.symm
