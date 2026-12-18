@@ -60,6 +60,8 @@ into the Fredholm series of `-K(x, y) g(y)`.
   as Fredholm's series with respect to `μ` restricted to `W`.
 * `TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_fredholmDet`:
   `P(N(W) = 0) = det(I - K)`, as Fredholm's series with respect to `μ` restricted to `W`.
+* `TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_tsum`: the void probability series
+  `P(N(W) = 0) = ∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`, in real form.
 
 ## References
 
@@ -314,6 +316,21 @@ theorem measureReal_count_eq_zero_eq_fredholmDet [SigmaFinite μ] (h : IsDetermi
   have := h.integral_pow_count_eq_fredholmDet hK hW hWc hfin 0
   simp only [sub_zero, one_mul, hzero, integral_indicator_const _ hmeas] at this
   rw [← this, RCLike.real_smul_eq_coe_mul, mul_one]
+
+/-- **The void probability series**: for an almost everywhere positive semidefinite kernel whose
+diagonal has finite integral over a bounded window `W`, the probability that `W` holds no point is
+`∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`. This is the real form of
+`TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_fredholmDet`. -/
+theorem measureReal_count_eq_zero_eq_tsum [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+    (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W))
+    (hfin : ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) :
+    P.real {ω | (N ω).count W = 0} =
+      ∑' n : ℕ, (-1) ^ n / n.factorial *
+        (∫ x in univ.pi fun _ : Fin n ↦ W, RCLike.re ((Matrix.of K).submatrix x x).det
+          ∂(Measure.pi fun _ ↦ μ)) := by
+  have := h.measureReal_count_eq_zero_eq_fredholmDet hK hW hWc hfin
+  simp_rw [fredholmDet_restrict, h.setIntegral_det_eq_ofReal] at this
+  exact_mod_cast this
 
 end IsDeterminantal
 

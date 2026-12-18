@@ -8,14 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.Probability.Determinantal.PointProcess
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Series
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
-import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
-# Exponential moments, tails and void probabilities of determinantal point processes
+# Exponential moments and tails of determinantal point processes
 
 Let `N` be a determinantal point process with an almost everywhere positive semidefinite kernel
 `K` with respect to `μ`, and let `W` be a bounded window on which the diagonal of `K` has finite
@@ -26,12 +24,11 @@ factorials of `N(W)` turns this into a bound on exponential moments:
 `𝔼 (1 + s) ^ N(W) ≤ exp (s Λ(W))` for every `s ≥ 0`, the value for the Poisson count. Markov's
 inequality then gives exponential tails, `P(N(W) > k) ≤ exp (s Λ(W)) / (1 + s) ^ (k + 1)`.
 
-The exponential moment with `s = 1` makes the alternating expansion
-`1{N(W) = 0} = ∑ₖ (-1)ᵏ N(W)^{(k)} / k!` absolutely integrable, and integrating it term by term
-gives the void probability series
-`P(N(W) = 0) = ∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`.
 The exponential moments are also what makes the factorial moments determine the law of the
-process.
+process: they make the expansions of the generating functions of the counts in factorial moments
+absolutely integrable, which gives the void probability series
+`P(N(W) = 0) = ∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`
+(`TauCeti.Probability.Determinantal.GeneratingFunction`).
 
 ## Main results
 
@@ -51,7 +48,6 @@ process.
 * `TauCeti.IsDeterminantal.measure_lt_count_le`: the exponential tail bound for each `s ≥ 0`.
 * `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: `P(N(W) > k) ≤ C e^{-ck}` for some
   `c > 0`.
-* `TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_tsum`: the void probability series.
 
 ## References
 
@@ -209,57 +205,6 @@ theorem exists_measure_lt_count_le_exp [SigmaFinite μ] (h : IsDeterminantal P N
     rw [Real.exp_neg, mul_comm, Real.exp_natCast_mul, Real.exp_log two_pos]
   rw [h2, ← div_eq_mul_inv, div_div, ← pow_succ']
   simp [I, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_pow, one_add_one_eq_two]
-
-/-- **The void probability series**: for an almost everywhere positive semidefinite kernel whose
-diagonal has finite integral over a bounded window `W`, the probability that `W` holds no point is
-`∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`. -/
-theorem measureReal_count_eq_zero_eq_tsum [SigmaFinite μ] (h : IsDeterminantal P N K μ)
-    (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W))
-    (hfin : ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) :
-    P.real {ω | (N ω).count W = 0} =
-      ∑' n : ℕ, (-1) ^ n / n.factorial *
-        (∫ x in univ.pi fun _ : Fin n ↦ W, RCLike.re ((Matrix.of K).submatrix x x).det
-          ∂(Measure.pi fun _ ↦ μ)) := by
-  -- The terms of the alternating expansion of the indicator of a void window.
-  set f : ℕ → Ω → ℝ := fun k ω ↦
-    (-1) ^ k / k.factorial * (((N ω).count W).toNat.descFactorial k : ℝ) with hf
-  have hfm (k : ℕ) : Measurable (f k) :=
-    (PointMeasure.measurable_comp_toNat_count hW fun a ↦
-      (-1 : ℝ) ^ k / k.factorial * a.descFactorial k).comp h.measurable
-  -- Absolute integrability: the series of `|f k|` is `2 ^ N(W)`, of finite expectation.
-  have habs : ∑' k, ∫⁻ ω, ‖f k ω‖ₑ ∂P ≠ ∞ := by
-    have hnorm (k : ℕ) (ω : Ω) : ‖f k ω‖ₑ =
-        (((N ω).count W).toNat.descFactorial k : ℝ≥0∞) * ((1 : ℝ≥0∞) ^ k / k.factorial) := by
-      simp [hf, Real.eNorm_eq_ofReal_abs, abs_div, mul_comm,
-        ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 k.factorial_pos)]
-    have hmeas (k : ℕ) : Measurable fun ω ↦ (((N ω).count W).toNat.descFactorial k : ℝ≥0∞) :=
-      (PointMeasure.measurable_comp_toNat_count hW fun a ↦ (a.descFactorial k : ℝ≥0∞)).comp
-        h.measurable
-    simp_rw [hnorm]
-    rw [← lintegral_tsum fun k ↦ ((hmeas k).mul_const _).aemeasurable]
-    simp_rw [← ENNReal.one_add_pow_eq_tsum_descFactorial]
-    have := h.lintegral_one_add_pow_count_le hK hW hWc hfin 1
-    rw [ENNReal.coe_one] at this
-    exact (this.trans_lt ENNReal.ofReal_lt_top).ne
-  -- Each term integrates to the corresponding term of the void probability series.
-  have hterm (k : ℕ) : ∫ ω, f k ω ∂P = (-1) ^ k / k.factorial *
-      (∫ x in univ.pi fun _ : Fin k ↦ W, RCLike.re ((Matrix.of K).submatrix x x).det
-        ∂(Measure.pi fun _ ↦ μ)) := by
-    rw [hf, integral_const_mul, h.integral_descFactorial_count hW hWc]
-  have hvoid (ω : Ω) : {ω | (N ω).count W = 0}.indicator 1 ω = ∑' k, f k ω := by
-    simp only [hf, tsum_neg_one_pow_div_factorial_mul_descFactorial]
-    by_cases h0 : (N ω).count W = 0
-    · rw [Set.indicator_of_mem h0, h0]
-      simp
-    · have h0' : ((N ω).count W).toNat ≠ 0 := by
-        rwa [Ne, ENat.toNat_eq_zero, or_iff_left ((N ω).count_lt_top hWc).ne]
-      rw [Set.indicator_of_notMem h0]
-      simp [h0']
-  have hmeas : MeasurableSet {ω | (N ω).count W = 0} :=
-    measurableSet_eq_fun ((PointMeasure.measurable_count hW).comp h.measurable) measurable_const
-  rw [← integral_indicator_one hmeas, funext hvoid,
-    integral_tsum (fun k ↦ (hfm k).aestronglyMeasurable) habs]
-  exact tsum_congr hterm
 
 end IsDeterminantal
 
