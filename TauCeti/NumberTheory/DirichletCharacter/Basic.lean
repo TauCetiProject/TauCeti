@@ -727,6 +727,12 @@ theorem even_changeLevel_iff {S : Type*} [CommRing S] {d n : ℕ} (h : d ∣ n)
     (χ : DirichletCharacter S d) : (changeLevel h χ).Even ↔ χ.Even := by
   rw [Even, Even, changeLevel_apply_neg_one]
 
+/-- An odd Dirichlet character is nonprincipal when `2 ≠ 0` in the coefficient ring. -/
+theorem Odd.ne_one {S : Type*} [CommRing S] [NeZero (2 : S)] {n : ℕ}
+    {χ : DirichletCharacter S n} (hχ : χ.Odd) : χ ≠ 1 := by
+  rintro rfl
+  exact hχ.not_even _ even_one
+
 /-- If `χ` is nonprincipal and `χ.mul ψ = 1` for `ψ` of nonzero level `N`, then `ψ` is
 nonprincipal. -/
 theorem ne_one_of_mul_eq_one_right {R : Type*} [CommMonoidWithZero R] {M N : ℕ} [NeZero N]

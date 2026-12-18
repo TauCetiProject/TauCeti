@@ -16,7 +16,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Const
 
 The Newton map `TauCeti.newtonMap` uses `fderiv` and `ContinuousLinearMap.inverse`
 to correct a point. It fixes zeros of the function and points with noninvertible derivative.
-The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point, and
+The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point. If it starts
+at a zero, it stays there (`TauCeti.newtonSeq_eq_self_of_eq_zero`).
 `TauCeti.newtonDir` is the correction itself, the Newton direction, along which damped Newton
 methods take shortened steps. On a Banach space the Newton direction is continuous wherever the
 derivative is continuous and invertible (`TauCeti.continuousAt_newtonDir`).
@@ -101,6 +102,11 @@ theorem newtonMap_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) : newto
 @[simp] theorem newtonSeq_succ (f : E → F) (x₀ : E) (n : ℕ) :
     newtonSeq f x₀ (n + 1) = newtonMap f (newtonSeq f x₀ n) := by
   simp only [newtonSeq_def, Function.iterate_succ_apply']
+
+/-- A Newton sequence starting at a zero is constant, even if the derivative is singular. -/
+@[simp↓] theorem newtonSeq_eq_self_of_eq_zero {f : E → F} {x : E} (h : f x = 0) (n : ℕ) :
+    newtonSeq f x n = x := by
+  rw [newtonSeq_def, Function.iterate_fixed (newtonMap_eq_self_of_eq_zero h)]
 
 section Normed
 

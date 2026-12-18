@@ -128,6 +128,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(t + x) ^ (-s)` tends to `0` as the real number `t` tends to `∞`.
 * `Complex.tendsto_natCast_cpow_neg_atTop` -- for `0 < re y`, `N ^ (-y)` tends to `0` along the
   natural numbers.
+* `Complex.tendsto_natCast_sub_div_natCast_cpow` -- for fixed `i` and any complex `s`,
+  `((n - i) / n) ^ s` tends to `1` along the natural numbers.
+* `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
+  number `x` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
   `Complex.hasDerivAt_neg_two_cpow_half_mul_inv`,
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
@@ -819,6 +823,26 @@ theorem tendsto_natCast_cpow_neg_atTop {y : ℂ} (hy : 0 < y.re) :
   refine ((tendsto_rpow_neg_atTop hy).comp tendsto_natCast_atTop_atTop).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   rw [norm_natCast_cpow_of_pos hN, neg_re, Function.comp_apply]
+
+/-- For a fixed shift `i` and any complex `s`, `((n - i) / n) ^ s` tends to `1` along the natural
+numbers `n`. -/
+theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
+    Tendsto (fun n : ℕ => (((n - i : ℕ) : ℂ) / n) ^ s) atTop (𝓝 1) := by
+  have hq : Tendsto (fun n : ℕ => ((n - i : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    have h := (tendsto_const_div_atTop_nhds_zero_nat (i : ℝ)).const_sub (1 : ℝ)
+    rw [sub_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [Nat.cast_sub hi]
+    field_simp
+  simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
+
+/-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
+theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
+    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) := by
+  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
+    (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
 
 /-- The function `t ↦ -2 (t + x)^(1/2) (t + y)⁻¹` is continuous at `0`, even when
 `x = 0` (as `re (1/2) > 0`). -/

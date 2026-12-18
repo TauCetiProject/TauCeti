@@ -52,6 +52,8 @@ hypotheses, and then transferred to real sums.
   summable and `f` square summable, `μ ⋆ᵣ f` is square summable and
   `‖μ ⋆ᵣ f‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`; `DiscreteConvolution.l2Norm_ringConvolution_le_of_nonneg`
   is the case of nonnegative `μ` with sum `m`.
+* `DiscreteConvolution.tsum_ringConvolution_mul_eq_tsum_mul_tsum`: for summable `μ` and
+  square-summable `f` and `h`, `∑' x, (μ ⋆ᵣ f) x * h x = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x`.
 * `DiscreteConvolution.tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution`: for summable
   symmetric `μ` (`μ g⁻¹ = μ g`), convolution by `μ` is symmetric for the `ℓ²` pairing,
   `∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, f x * (μ ⋆ᵣ h) x`.
@@ -350,21 +352,45 @@ private theorem summable_abs_mul_sq_inv_mul (hμ : Summable μ) (hf : Summable f
     (summable_prod_of_nonneg fun q ↦ mul_nonneg (abs_nonneg _) (sq_nonneg _)).2 ⟨hrow, hcol⟩
   exact hA.prod_symm
 
+/-- For summable `μ` and square-summable `f` and `h` on a group, the double family
+`(x, s) ↦ μ s * f (s⁻¹ * x) * h x`, whose iterated sum over `s` and then `x` is the pairing
+`∑' x, (μ ⋆ᵣ f) x * h x`, is summable. -/
+theorem summable_mul_inv_mul_mul (hμ : Summable μ) (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) :
+    Summable fun p : G × G ↦ μ p.2 * f (p.2⁻¹ * p.1) * h p.1 := by
+  -- The terms are dominated by `|μ s| * f (s⁻¹ * x) ^ 2 + h x ^ 2 * |μ s|`.
+  refine ((summable_abs_mul_sq_inv_mul hμ hf).add
+    (hh.mul_of_nonneg hμ.abs (fun _ ↦ sq_nonneg _) fun _ ↦ abs_nonneg _)).of_norm_bounded
+    fun p ↦ ?_
+  rw [Real.norm_eq_abs, abs_mul, abs_mul]
+  nlinarith [abs_nonneg (μ p.2),
+    mul_nonneg (abs_nonneg (μ p.2)) (sq_nonneg (|f (p.2⁻¹ * p.1)| - |h p.1|)),
+    sq_abs (f (p.2⁻¹ * p.1)), sq_abs (h p.1)]
+
+/-- The `ℓ²` pairing with a convolution, summed over the steps first: for summable `μ` and
+square-summable `f` and `h` on a group,
+`∑' x, (μ ⋆ᵣ f) x * h x = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x`. -/
+theorem tsum_ringConvolution_mul_eq_tsum_mul_tsum (hμ : Summable μ)
+    (hf : Summable fun x ↦ f x ^ 2) (hh : Summable fun x ↦ h x ^ 2) :
+    ∑' x, (μ ⋆ᵣ f) x * h x = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x := by
+  have hE := summable_mul_inv_mul_mul hμ hf hh
+  calc ∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, ∑' s, μ s * f (s⁻¹ * x) * h x := by
+        refine tsum_congr fun x ↦ ?_
+        rw [ringConvolution_eq_tsum_inv_mul, ← tsum_mul_right]
+    _ = ∑' s, ∑' x, μ s * f (s⁻¹ * x) * h x :=
+        (hE.tsum_comm (f := fun x s ↦ μ s * f (s⁻¹ * x) * h x)).symm
+    _ = ∑' s, μ s * ∑' x, f (s⁻¹ * x) * h x := by
+        refine tsum_congr fun s ↦ ?_
+        rw [← tsum_mul_left]
+        exact tsum_congr fun x ↦ mul_assoc _ _ _
+
 /-- For summable symmetric `μ` (`μ g⁻¹ = μ g`) on a group, convolution by `μ` is symmetric for
 the `ℓ²` pairing of square-summable real functions: `⟨μ ⋆ᵣ f, h⟩ = ⟨f, μ ⋆ᵣ h⟩`. -/
 theorem tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution (hμ : Summable μ)
     (hs : ∀ g, μ g⁻¹ = μ g) (hf : Summable fun x ↦ f x ^ 2) (hh : Summable fun x ↦ h x ^ 2) :
     ∑' x, (μ ⋆ᵣ f) x * h x = ∑' x, f x * (μ ⋆ᵣ h) x := by
   set E : G × G → ℝ := fun p ↦ μ p.2 * f (p.2⁻¹ * p.1) * h p.1 with hE_def
-  -- `|E|` is dominated by `|μ s| * f (s⁻¹ * x) ^ 2 + h x ^ 2 * |μ s|`.
-  have hE : Summable E := by
-    refine ((summable_abs_mul_sq_inv_mul hμ hf).add
-      (hh.mul_of_nonneg hμ.abs (fun _ ↦ sq_nonneg _) fun _ ↦ abs_nonneg _)).of_norm_bounded
-      fun p ↦ ?_
-    rw [hE_def, Real.norm_eq_abs, abs_mul, abs_mul]
-    nlinarith [abs_nonneg (μ p.2),
-      mul_nonneg (abs_nonneg (μ p.2)) (sq_nonneg (|f (p.2⁻¹ * p.1)| - |h p.1|)),
-      sq_abs (f (p.2⁻¹ * p.1)), sq_abs (h p.1)]
+  have hE : Summable E := summable_mul_inv_mul_mul hμ hf hh
   -- The substitution `(x, s) ↦ (s⁻¹ * x, s⁻¹)` is an involution of `G × G`.
   let e : Equiv.Perm (G × G) :=
     Function.Involutive.toPerm (fun p ↦ (p.2⁻¹ * p.1, p.2⁻¹)) fun p ↦ by simp
