@@ -37,7 +37,7 @@ elliptic curve factors uniquely through the scalar isogeny exactly when it kills
 Conversely, every algebraic isogeny between these lattice curves comes from a unique such
 scalar (`PeriodPair.existsUnique_scalarIsogeny`). Each finite subgroup of the complex points
 is the kernel on points of a lattice inclusion
-(`PeriodPair.exists_scalarIsogeny_one_ker_toPointHom_eq`). An isogeny with the same kernel
+(`PeriodPair.exists_ker_toPointHom_scalarIsogeny_one_eq`). An isogeny with the same kernel
 differs from this inclusion by a change of variables, which acts on the torus by its scale
 (`PeriodPair.variableChangeIsogeny_eq_scalarIsogeny`). The pullback of the invariant
 differential determines the scalar even when distinct isogenies have the same kernel.
@@ -225,7 +225,7 @@ variable (L)
 
 /-- Every finite subgroup of the complex points of a lattice curve is the kernel on points
 of the isogeny induced by an inclusion of lattices. -/
-theorem exists_scalarIsogeny_one_ker_toPointHom_eq
+theorem exists_ker_toPointHom_scalarIsogeny_one_eq
     (F : AddSubgroup L.weierstrassCurve.toAffine.Point) [Finite F] :
     ∃ (M : PeriodPair) (h : L.lattice ≤ M.lattice),
       (scalarIsogeny (L := L) (L' := M) 1 (fun _ hz ↦ by simpa using h hz)).toPointHom.ker = F := by
@@ -279,7 +279,7 @@ complex scalar carrying the source lattice into the target lattice. -/
 theorem existsUnique_scalarIsogeny
     (φ : Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) :
     ∃! u : ℂˣ, ∃ hu : ∀ z ∈ L.lattice, (u : ℂ) * z ∈ L'.lattice, scalarIsogeny u hu = φ := by
-  obtain ⟨M, _, hker⟩ := L.exists_scalarIsogeny_one_ker_toPointHom_eq φ.toPointHom.ker
+  obtain ⟨M, _, hker⟩ := L.exists_ker_toPointHom_scalarIsogeny_one_eq φ.toPointHom.ker
   generalize_proofs h at hker
   have he : (scalarIsogeny 1 h).ker = φ.ker := by
     rw [ker_eq_map_ker_toPointHom, hker, φ.ker_eq_map_ker_toPointHom]
