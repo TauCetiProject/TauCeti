@@ -16,7 +16,7 @@ field into one of the larger field, extend the splitting along that embedding wi
 base-change towers.
 
 This is the scalar-extension step used to descend maximality of tori along an arbitrary field
-extension in `TauCeti.Algebra.AlgebraicGroup.Torus.Maximal`.
+extension in `TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic`.
 
 ## Main declarations
 
