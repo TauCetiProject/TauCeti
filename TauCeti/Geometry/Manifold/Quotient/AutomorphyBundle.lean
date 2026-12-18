@@ -284,7 +284,8 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
       K (fun g ↦ (hK g).continuous)).left_inv a.toHom)
   right_inv H := Subtype.ext <| by
     let e := hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous) K (fun g ↦ (hK g).continuous)
-    have hv := congrArg Subtype.val (e.apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩)
+    have hv := congrArg Subtype.val
+      (e.apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩)
     exact hv
 
 /-- The smooth and continuous morphism correspondences give the same upstairs operator. -/
