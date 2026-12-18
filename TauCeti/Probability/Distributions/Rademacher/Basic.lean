@@ -313,6 +313,11 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
+/-- The Rademacher law has every moment, including the essential supremum. -/
+theorem memLp_id_rademacherMeasure (p : ℝ≥0∞) : MemLp id p rademacherMeasure :=
+  .of_bound measurable_id.aestronglyMeasurable 1
+    (HasLaw.id.ae_norm_eq_one_of_rademacherMeasure.mono fun _ h ↦ h.le)
+
 /-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
 coordinates is mutually independent under `μ`. -/
 structure HasKWiseIndepSigns {Ω ι : Type*} [MeasurableSpace Ω]
