@@ -118,7 +118,8 @@ noncomputable def picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
 
 /-- Identify line-bundle classes on the plane with its Picard lattice. -/
 noncomputable def picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finrank k V = 3) :
-    Additive (LineBundleClass (Proj (homogeneousSubmodule k V))) ≃ₗ[ℤ] picardLatticeProjectivePlane hV :=
+    Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))
+      ≃ₗ[ℤ] picardLatticeProjectivePlane hV :=
   (projectivePlaneData hV).2
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
@@ -188,7 +189,8 @@ variable [Module.Free ℤ (Additive (LineBundleClass X))]
 private noncomputable def towerData (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
-    Σ L : IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)), Additive (LineBundleClass Y) ≃ₗ[ℤ] L :=
+    Σ L : IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)),
+      Additive (LineBundleClass Y) ≃ₗ[ℤ] L :=
   haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   haveI := T.isProjectiveOver k
   haveI := hT.isIntegral
