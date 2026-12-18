@@ -17,6 +17,18 @@ uses their inverses.  When the dimensions and fusion coefficients agree and
 the twists' complex conjugates equal their inverses, the two balancing
 identities differ by complex conjugation.  This is a conditional comparison
 and makes no categorical realization claim.
+
+The raw identity follows Ng–Rowell–Wen, Proposition II.1(10): the external twists appear directly
+and the summation-index twist is inverted. The categorical identity follows Etingof–Gelaki–
+Nikshych–Ostrik, Proposition 8.13.8: the external twists are inverted and the summation-index
+twist appears directly. Thus the two references use opposite twist conventions.
+
+## References
+
+* S.-H. Ng, E. C. Rowell, X.-G. Wen, *Classification of modular data up to rank 12*,
+  [arXiv:2308.09670v2](https://arxiv.org/abs/2308.09670v2), Proposition II.1(10).
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories* (2015),
+  Proposition 8.13.8.
 -/
 
 public section
