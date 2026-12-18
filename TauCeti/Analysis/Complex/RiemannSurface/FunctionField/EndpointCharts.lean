@@ -314,7 +314,7 @@ private theorem mdifferentiable_gluePlaneComplZero
       (inftyComplZero (𝕜 := ℂ))
     have heq : g ∘ (Subtype.val : complZero ℂ → OnePoint ℂ) = fInfty :=
       funext (gluePlaneComplZero_compl h)
-    simpa [g, inftyComplZero] using (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
+    simpa [g] using (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
       (heq.symm ▸ fInfty.mdifferentiable inftyComplZero)
   | coe z =>
     have hd := OnePoint.affineChart.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
