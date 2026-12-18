@@ -33,26 +33,6 @@ namespace TauCeti
 variable {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε] [ENorm ε]
   {μ : Measure α} {f : α → ε}
 
-private theorem eLorentzNorm_rpow_eq_weighted_integral
-    (hf : AEStronglyMeasurable f μ) {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
-    eLorentzNorm f (ENNReal.ofReal p) (ENNReal.ofReal q) μ ^ q =
-      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ (q / p - 1)) *
-        μ.decreasingRearrangement (‖f ·‖ₑ) t ^ q := by
-  rw [eLorentzNorm_eq_eLpNorm hf (ENNReal.ofReal_pos.mpr hp).ne',
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hq).ne'
-      ENNReal.ofReal_ne_top
-      (μ.measurable_rpow_mul_decreasingRearrangement _ _).aestronglyMeasurable,
-    ENNReal.toReal_ofReal hq.le, ← ENNReal.rpow_mul, one_div_mul_cancel hq.ne',
-    ENNReal.rpow_one, lintegral_multHaar_eq_setLIntegral]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  simp only [eNorm_eq_self, ENNReal.toReal_inv, ENNReal.toReal_ofReal hp.le]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le,
-    ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht _),
-    ← Real.rpow_mul ht.le, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.mpr ht.le),
-    Real.rpow_sub ht, Real.rpow_one]
-  congr 2
-  simp [div_eq_mul_inv, mul_comm]
-
 /-- **Distribution formula for the Lorentz gauge** at positive finite exponents. The equality
 holds in `ℝ≥0∞`, with no finiteness assumption on the measure or on either integral. -/
 theorem eLorentzNorm_rpow_eq_lintegral_distribution
@@ -81,12 +61,15 @@ theorem eLorentzNorm_rpow_eq_lintegral_distribution
     lintegral_withDensity_eq_lintegral_mul _ hw
       ((μ.measurable_decreasingRearrangement (‖f ·‖ₑ)).pow_const q)
   -- Layer cake for this weighted measure produces the distribution formula.
-  rw [eLorentzNorm_rpow_eq_weighted_integral hf hp hq, ← hν,
+  rw [eLorentzNorm_rpow_eq_setLIntegral_rpow_mul_decreasingRearrangement hf hp hq, ← hν,
     lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν
       (μ.measurable_decreasingRearrangement _).aemeasurable hq]
+  have hconstant : ENNReal.ofReal q * ENNReal.ofReal (p / q) = ENNReal.ofReal p := by
+    rw [← ENNReal.ofReal_mul hq.le]
+    congr 1
+    field_simp
   simp_rw [htail, mul_right_comm (ENNReal.ofReal (p / q)), mul_assoc]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc,
-    ← ENNReal.ofReal_mul hq.le, ← mul_div_assoc, mul_div_cancel_left₀ _ hq.ne']
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc, hconstant]
 
 /-- At secondary exponent one, the Lorentz gauge divided by its primary exponent is the
 integral of the `1 / p`-th power of the measures of the norm superlevel sets. -/
