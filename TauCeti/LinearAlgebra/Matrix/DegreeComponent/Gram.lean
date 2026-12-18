@@ -122,16 +122,9 @@ entries of `c * K * cᴴ` vanish where `w i + w j < 0`. -/
 theorem RaisesDegree.mul_mul_conjTranspose_apply_eq_zero {c K : Matrix ι ι A}
     (hc : RaisesDegree w 0 c) (hK : ∀ i j, w i + w j ≠ 0 → K i j = 0) {i j : ι}
     (h : w i + w j < 0) : (c * K * cᴴ) i j = 0 := by
-  refine Finset.sum_eq_zero fun l _ ↦ ?_
-  by_cases hl : c j l = 0
-  · simp [hl]
-  have := raisesDegree_iff.1 hc j l hl
-  have hcK : (c * K) i l = 0 := Finset.sum_eq_zero fun k _ ↦ by
-    by_cases hk : c i k = 0
-    · simp [hk]
-    have := raisesDegree_iff.1 hc i k hk
-    simp [hK k l (by omega)]
-  simp [hcK]
+  simpa using hc.conjTranspose.conjTranspose_mul_mul_apply_eq_zero
+    (fun k l hkl ↦ hK k l (by simp only [Pi.neg_apply] at hkl; omega)) (i := i) (j := j)
+    (by simp only [Pi.neg_apply]; omega)
 
 /-- Let `b` raise the weights `w` by at least `0` and let `J` pair only opposite weights. Then the
 part of the Gram matrix `bᴴ * J * b` between opposite weights is the Gram matrix of the part `b₀`
@@ -146,9 +139,7 @@ theorem RaisesDegree.degreeComponent_conjTranspose_mul_mul {b J : Matrix ι ι A
     (fun l j h ↦ hb.apply_eq_zero (by omega))
   have h₂ := degreeComponent_mul (d := 0) (d' := 0) (src := w) (mid := -w) (dst := -w)
     (M := bᴴ) (N := J)
-    (fun i l h ↦ by
-      simp only [Pi.neg_apply] at h
-      simpa using hb.apply_eq_zero (r := l) (s := i) (by omega))
+    (fun i l h ↦ hb.conjTranspose.apply_eq_zero h)
     (fun l j h ↦ hJ l j (by simp at h; omega))
   have hJ₀ : J.degreeComponent w (-w) 0 = J := by
     ext i j
