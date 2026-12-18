@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.RingTheory.ReesAlgebra.Cech
 import Mathlib.RingTheory.LocalProperties.Exactness
@@ -22,6 +23,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
@@ -60,6 +62,8 @@ characteristics of pulled-back line bundles.
   blowing up a regular closed point of local dimension two preserves functions over every open.
 * `Scheme.IdealSheafData.isZero_higherDirectImage_blowupToBase_vanishingIdeal_closure_singleton`:
   its positive higher direct images of the structure sheaf vanish.
+* `Scheme.IdealSheafData.isContraction_blowupToBase_ker_fromSpecResidueField`: blowing up a
+  regular closed point of local dimension two is a contraction.
 
 ## References
 
@@ -513,5 +517,14 @@ theorem isZero_higherDirectImage_blowupToBase_vanishingIdeal_closure_singleton
   let e' := (cohomologyFunctor _ (n + 1)).mapIso (restrictUnitIso g)
   rw [← opensRange_blowupChart _ hU]
   exact @Equiv.subsingleton _ _ (e ≪≫ e').addCommGroupIsoToAddEquiv.toEquiv h
+
+/-- Blowing up a closed point with a two-dimensional regular local ring on a locally Noetherian
+scheme is a contraction. -/
+theorem isContraction_blowupToBase_ker_fromSpecResidueField
+    (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)]
+    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
+    IsContraction (X.fromSpecResidueField p).ker.blowupToBase := by
+  rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
+  exact ⟨fun U ↦ isIso_app_blowupToBase_vanishingIdeal_closure_singleton hp hdim U⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
