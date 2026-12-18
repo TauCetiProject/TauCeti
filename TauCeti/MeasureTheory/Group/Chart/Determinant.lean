@@ -77,7 +77,7 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
     have hA : A ⊆ U := has.trans inter_subset_left
     have hB : F^[n] '' A ⊆ U := image_subset_iff.mpr (has.trans inter_subset_right)
     have hμ : m (φ '' (F^[n] '' A)) = a ^ n * m (φ '' A) := by
-      rw [(he.iterate_right n).set_image, mulEquivHaarChar_pow_mul_image_iterate]
+      rw [(he.iterate_right n).set_image, measure_image_iterate_mulEquiv]
     have hν : ν (F^[n] '' A) = b ^ n * ν A := by
       rw [← FunLike.coe_pow_eq_iterate, addHaar_image_linearMap, map_pow, abs_pow,
         ENNReal.ofReal_pow (abs_nonneg _)]

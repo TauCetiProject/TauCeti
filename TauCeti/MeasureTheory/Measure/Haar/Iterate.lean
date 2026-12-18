@@ -37,7 +37,7 @@ theorem mulEquivHaarChar_pow_mul_preimage_iterate (m : Measure G) [m.IsHaarMeasu
 
 /-- The image under the `n`th iterate has measure equal to the original
 measure times the `n`th power of the Haar factor. -/
-theorem mulEquivHaarChar_pow_mul_image_iterate (m : Measure G) [m.IsHaarMeasure]
+theorem measure_image_iterate_mulEquiv (m : Measure G) [m.IsHaarMeasure]
     [m.Regular] (D : G ≃ₜ* G) (X : Set G) (n : ℕ) :
     m (D^[n] '' X) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m X := by
   simpa only [Set.preimage_image_eq _ (D.injective.iterate n)] using
