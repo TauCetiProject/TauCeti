@@ -55,7 +55,7 @@ private theorem norm_fderiv_fderiv_le_on_halfBall (hR : 0 < R)
       (hu.mono hb).norm_iteratedFDeriv_le_integral_norm (hi.mono_set hb) (half_pos hR) 2
   exact hlocal.trans (mul_le_mul_of_nonneg_left
     (setIntegral_mono_set hi.norm (Eventually.of_forall fun _ ↦ norm_nonneg _)
-      (Eventually.of_forall hb)) (by positivity))
+      (Eventually.of_forall hb)) (by unfold secondDerivativeConstant; positivity))
 
 /-- Integrating the linear modulus for the derivative bounds the affine remainder on the
 closed half-ball. -/
@@ -83,7 +83,7 @@ private theorem norm_sub_sub_fderiv_le_on_halfBall (hR : 0 < R)
     (fun w hw ↦ (hu _ (hsub (hball w hw))).1.differentiableAt (by norm_num))
     (fun _ _ _ _ hab ↦ mul_le_mul_of_nonneg_left hab hM)
     (fun w hw ↦ by simpa only [add_sub_cancel_left] using hD _ (hball w hw))
-  rw [add_sub_cancel, intervalIntegral.integral_const_mul, intervalIntegral.integral_id] at h
+  rw [add_sub_cancel, intervalIntegral.integral_const_mul, integral_id] at h
   simp only [zero_pow (by decide : (2 : ℕ) ≠ 0), sub_zero] at h
   exact h.trans (mul_le_mul_of_nonneg_left (div_le_self (sq_nonneg _) (by norm_num)) hM)
 
