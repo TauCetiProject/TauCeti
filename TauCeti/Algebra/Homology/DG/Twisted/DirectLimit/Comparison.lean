@@ -72,7 +72,8 @@ homologies. Since the bound `k₀` is arbitrary, the comparison theorem applies 
 module with cohomology bounded above. This is the class of coefficients on which
 `TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot` takes its input; the
 maps `colimMap (homologyMap φ hM n)` form a natural transformation of the functors
-`TauCeti.ContinuationSystem.directLimitFunctor`, and
+`TauCeti.ContinuationSystem.directLimitFunctor`
+(`TauCeti.ContinuationSystem.Hom.directLimitNatTrans`), and
 `TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Unbounded` uses it to extend the comparison
 theorem to all coefficients.
 
