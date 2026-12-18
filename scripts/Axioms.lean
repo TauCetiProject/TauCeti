@@ -179,6 +179,15 @@ end AxiomAudit
 
 namespace DuplicateDeclarations
 
+/-- The functional induction principle of the packed `_unary` or `_mutual` definition behind a
+well-founded definition `f`: `f._unary.induct` or `f._mutual.induct`. Since v4.38 Lean realizes it
+on demand, together with the reserved `f.induct`, in every module that needs `f.induct`, so two
+modules can each own a copy. It is exempt only when `f.induct` is itself a reserved name. -/
+def isFunIndPackedAux (env : Environment) (name : Name) : Bool := Id.run do
+  let .str (.str parent packed) "induct" := name | return false
+  unless packed == "_unary" || packed == "_mutual" do return false
+  return isReservedName env (.str parent "induct")
+
 /-- Inspect the per-module data, not `env.constants`, which has already merged equal theorems.
 All mmap-backed names stay inside `withImportModules`' callback. -/
 def check (env : Environment) (localModules : NameSet) : IO UInt32 := do
@@ -214,7 +223,8 @@ def check (env : Environment) (localModules : NameSet) : IO UInt32 := do
         explicitNames := explicitNames.insert name
   let mut bad := 0
   for (name, previous, mod) in collisions do
-    if !explicitNames.contains name && isReservedName env name then continue
+    if !explicitNames.contains name &&
+        (isReservedName env name || isFunIndPackedAux env name) then continue
     IO.eprintln s!"duplicate-declarations: {name} is declared in both {previous} and {mod}"
     bad := bad + 1
   if bad != 0 then
