@@ -238,6 +238,13 @@ theorem harmonicOnNhd_ballGreenCorrector {x : EuclideanSpace ℝ (Fin n)}
   exact harmonicAt_ballGreenCorrector
     (norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos hxy.ne)
 
+/-- For a pole in the open unit ball, the corrector is harmonic on a neighbourhood of the closed
+unit ball. -/
+theorem harmonicOnNhd_ballGreenCorrector_closedBall {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
+    HarmonicOnNhd (ballGreenCorrector n x) (closedBall 0 1) := fun _ hy =>
+  harmonicAt_ballGreenCorrector (norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos
+    ((mul_le_of_le_one_right (norm_nonneg x) (mem_closedBall_zero_iff.1 hy)).trans_lt hx).ne)
+
 /-- The scalar identity turning the derivative of the corrector into the normalization of the
 derivative of the Newtonian kernel. -/
 private theorem inv_mul_div_two_mul_two (hn : n ≠ 2) (w : ℝ) :
