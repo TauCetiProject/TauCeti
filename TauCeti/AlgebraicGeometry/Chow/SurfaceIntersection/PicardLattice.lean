@@ -106,16 +106,16 @@ variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
     (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).Isometry
-      (IntegralLattice.rankOne 1) := by
+      (IntegralLattice.rankOne 1) :=
   let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
   let e : picardLattice k hdim ≃ₗ[ℤ] IntegralLattice.rankOne 1 :=
     (picardLatticeCarrierEquiv k hdim).symm.trans
       ((picardTwistEquiv (by omega)).toIntLinearEquiv.trans
         (IntegralLattice.rankOneCarrierEquiv 1))
-  refine IntegralLattice.Isometry.ofCarrierEquiv e fun x y ↦ ?_
-  obtain ⟨a, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective x
-  obtain ⟨b, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective y
-  simp [e, classIntersectionNumber_projectivePlane hV]
+  IntegralLattice.Isometry.ofCarrierEquiv e fun x y ↦ by
+    obtain ⟨a, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective x
+    obtain ⟨b, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective y
+    simp [e, classIntersectionNumber_projectivePlane hV]
 
 /-- The projective plane isometry sends a line-bundle class to its twisting degree. -/
 @[simp]
@@ -125,6 +125,17 @@ theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
       (picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a) =
       IntegralLattice.rankOneCarrierEquiv 1 (picardTwistEquiv (by omega) a) := by
   simp [picardLatticeProjectivePlaneIsometry]
+
+/-- The projective plane isometry sends `𝒪(m)` to the integer coordinate `m`. -/
+@[simp]
+theorem picardLatticeProjectivePlaneIsometry_apply_twistingSheaf
+    (hV : Module.finrank k V = 3) (m : ℤ) :
+    (picardLatticeProjectivePlaneIsometry hV).carrierEquiv
+      (picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
+        (Additive.ofMul (LineBundleClass.mk
+          ⟨Proj.twistingSheaf (homogeneousSubmodule k V) m, inferInstance⟩))) =
+      IntegralLattice.rankOneCarrierEquiv 1 m := by
+  rw [picardLatticeProjectivePlaneIsometry_apply, picardTwistEquiv_mk_twistingSheaf]
 
 /-- The Picard lattice of `ℙ²` is unimodular. -/
 theorem isUnimodular_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
@@ -157,7 +168,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     (picardLattice k hdimY).Isometry
-      ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
+      ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   let eL : picardLattice k hdimY ≃ₗ[ℤ]
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
@@ -165,16 +176,16 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
       (((picardLatticeCarrierEquiv k hdimX).prodCongr
         (IntegralLattice.negUnitLatticeCarrierEquiv _)).trans
         (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
-  refine IntegralLattice.Isometry.ofCarrierEquiv eL fun x y ↦ ?_
-  obtain ⟨u, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective x
-  obtain ⟨v, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective y
-  obtain ⟨a, rfl⟩ := hT.picardEquiv.surjective u; obtain ⟨b, rfl⟩ := hT.picardEquiv.surjective v
-  simp only [eL, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
-    IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm,
-    integralForm_picardLatticeCarrierEquiv, IntegralLattice.integralForm_negUnitLatticeCarrierEquiv]
-  simp only [BlowupTower.IsRegularPointTower.coe_picardEquiv,
-    hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one, mul_one, sub_eq_add_neg]
+  IntegralLattice.Isometry.ofCarrierEquiv eL fun x y ↦ by
+    obtain ⟨u, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective x
+    obtain ⟨v, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective y
+    obtain ⟨a, rfl⟩ := hT.picardEquiv.surjective u; obtain ⟨b, rfl⟩ := hT.picardEquiv.surjective v
+    simp only [eL, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+      AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
+      IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm,
+      integralForm_picardLatticeCarrierEquiv, IntegralLattice.integralForm_negUnitLatticeCarrierEquiv]
+    simp only [BlowupTower.IsRegularPointTower.coe_picardEquiv,
+      hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one, mul_one, sub_eq_add_neg]
 
 /-- The tower isometry separates the pullback class from the exceptional coefficients. -/
 @[simp]
@@ -213,12 +224,14 @@ theorem signature_picardLattice_of_isRegularPointTower
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     (picardLattice k hdimY).signature = ((picardLattice k hdimX).sigPos,
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
-  have hsig := IntegralLattice.unitLattice_signature (Fin n)
-  simp only [IntegralLattice.signature, Fintype.card_fin, Prod.mk.injEq] at hsig
   rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).signature_eq,
     IntegralLattice.signature_orthogonalSum, IntegralLattice.sigPos_neg,
-    IntegralLattice.sigNull_neg, IntegralLattice.sigNeg_neg, hsig.2.2, hsig.2.1, hsig.1,
-    add_zero, add_zero]
+    IntegralLattice.sigNull_neg, IntegralLattice.sigNeg_neg]
+  generalize picardLattice k hdimX = L
+  let f := fun t : ℕ × ℕ × ℕ ↦ (L.sigPos + t.2.2, L.sigNull + t.2.1, L.sigNeg + t.1)
+  change f (IntegralLattice.unitLattice (Fin n)).signature = _
+  rw [IntegralLattice.unitLattice_signature]
+  simp [f]
 
 end BlowupTower
 
