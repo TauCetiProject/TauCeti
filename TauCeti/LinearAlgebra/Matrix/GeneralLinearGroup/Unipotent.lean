@@ -53,7 +53,9 @@ theorem isUnipotent_toLin_map_iff [DecidableEq n]
   rw [LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff,
     LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff]
   have hi : Function.Injective (φ.mapMatrix (m := n)) := Matrix.map_injective hφ
-  rw [← IsNilpotent.map_iff hi, _root_.map_sub, _root_.map_one, GeneralLinearGroup.map,
-    Units.coe_map, RingHom.coe_toMonoidHom]
+  have hmap : (GeneralLinearGroup.map φ g).val = φ.mapMatrix g.val := by
+    ext i j
+    exact GeneralLinearGroup.map_apply φ i j g
+  rw [← IsNilpotent.map_iff hi, _root_.map_sub, _root_.map_one, hmap]
 
 end Matrix.GeneralLinearGroup
