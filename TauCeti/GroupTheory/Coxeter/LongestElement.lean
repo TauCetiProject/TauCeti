@@ -218,6 +218,12 @@ theorem mul_mul_cancel_left_of_forall_length_le (hw₀ : w₀ ∈ cs.parabolic J
     (h : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀) (u : W) : w₀ * (w₀ * u) = u := by
   rw [← mul_assoc, cs.mul_self_of_forall_length_le hw₀ h, one_mul]
 
+/-- An element of maximal length of a standard parabolic subgroup cancels against itself on the
+right: `u * w₀ * w₀ = u`. -/
+theorem mul_mul_cancel_right_of_forall_length_le (hw₀ : w₀ ∈ cs.parabolic J)
+    (h : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀) (u : W) : u * w₀ * w₀ = u := by
+  rw [mul_assoc, cs.mul_self_of_forall_length_le hw₀ h, mul_one]
+
 /-- **Lengths complement in an element of maximal length of a standard parabolic subgroup**, for
 multiplication on the left: `ℓ (w₀ * u) + ℓ u = ℓ w₀` for every `u` in `cs.parabolic J`. -/
 theorem length_mul_left_add_length_of_forall_length_le (hw₀ : w₀ ∈ cs.parabolic J)

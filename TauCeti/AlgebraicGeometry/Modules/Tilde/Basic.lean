@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -72,6 +73,8 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   is finitely generated and projective;
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
   on the global sections coming from `M`;
+* `TauCeti.AlgebraicGeometry.tilde_map_smul_id`: on `M~`, multiplication by `r` on `M` induces
+  multiplication by the global function `r`;
 * `AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijective`: morphisms of
   quasi-coherent modules on `Spec R` are the `R`-linear maps of their global sections.
 * `AlgebraicGeometry.isBaseChange_tildeToTop`: the `R`-linear map `M → Γ(M~, ⊤)` exhibits
@@ -96,6 +99,13 @@ open _root_.AlgebraicGeometry
 universe u
 
 noncomputable section
+
+/-- The associated-sheaf functor on the spectrum of an unbundled ring is additive. -/
+instance additive_tildeFunctor_commRingCatOf (R : Type u) [CommRing R] :
+    (tilde.functor (.of R)).Additive :=
+  -- The bundled target avoids unification through the coercion from `CommRingCat.of R`.
+  have h (A : CommRingCat.{u}) : (tilde.functor A).Additive := inferInstance
+  h (.of R)
 
 /-- A mapped associated-sheaf morphism sends the section of an element to the
 section of its image. -/
@@ -347,6 +357,48 @@ def tildeFunctorCompPullbackIso :
         (pushforwardCompModuleSpecΓFunctorIso φ))
     ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
 
+section AffineChart
+
+open Scheme.Modules
+
+variable {A : CommRingCat.{u}} {Y : Scheme.{u}} (g : Y ⟶ Spec A)
+  {W : Y.Opens} (hW : IsAffineOpen W)
+
+/-- Restricting a pulled-back tilde sheaf to an affine chart is scalar extension to the chart ring
+followed by transport from its spectrum. -/
+def restrictPullbackTildeIso :
+    tilde.functor A ⋙ pullback g ⋙ restrictFunctor W.ι ≅
+      ModuleCat.extendScalars (Spec.preimage (hW.fromSpec ≫ g)).hom ⋙
+        tilde.functor (Y.presheaf.obj (Opposite.op W)) ⋙ pullback hW.isoSpec.hom :=
+  let f := Spec.preimage (hW.fromSpec ≫ g)
+  let sq : CommSq W.ι hW.isoSpec.hom g (Spec.map f) :=
+    ⟨by rw [Spec.map_preimage, ← Category.assoc, hW.isoSpec_hom_fromSpec]⟩
+  let e := Functor.isoWhiskerLeft (pullback g) (restrictFunctorIsoPullback W.ι) ≪≫
+    pullbackCompIsoOfCommSq sq
+  Functor.isoWhiskerLeft (tilde.functor A) e ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (tildeFunctorCompPullbackIso f) _ ≪≫
+    Functor.associator _ _ _
+
+/-- At a module, the chart comparison composes pullbacks around the commutative square and then
+uses the tilde comparison along the induced map of affine spectra. -/
+theorem restrictPullbackTildeIso_hom_app (M : ModuleCat.{u} A) :
+    let f := Spec.preimage (hW.fromSpec ≫ g)
+    let sq : CommSq W.ι hW.isoSpec.hom g (Spec.map f) :=
+      ⟨by rw [Spec.map_preimage, ← Category.assoc, hW.isoSpec_hom_fromSpec]⟩
+    (restrictPullbackTildeIso g hW).hom.app M =
+      (restrictFunctorIsoPullback W.ι).hom.app
+          ((Scheme.Modules.pullback g).obj ((tilde.functor A).obj M)) ≫
+        (pullbackCompIsoOfCommSq sq).hom.app ((tilde.functor A).obj M) ≫
+          (Scheme.Modules.pullback hW.isoSpec.hom).map
+            ((tildeFunctorCompPullbackIso f).hom.app M) := by
+  simp only [restrictPullbackTildeIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.associator_hom_app, Functor.associator_inv_app,
+    Category.comp_id, Category.id_comp, Category.assoc]
+
+end AffineChart
+
 /-- The characteristic property of `tildeFunctorCompPullbackIso` on global sections: it sends the
 pullback of the section `m` of `M~` to the section `1 ⊗ m` of `(S ⊗_R M)~`. -/
 @[simp]
@@ -486,7 +538,7 @@ theorem isFiniteLocallyFree_tilde [Module.Finite R M] [Module.Projective R M] :
       ((Spec R).ringCatSheaf.over (U p)) ((tilde M).over (U p)) :=
     (SheafOfModules.isFiniteLocallyFree ((Spec R).ringCatSheaf.over (U p))).prop_of_iso
       (overBasicOpenIsoFree M (r p) (b p).some).symm
-      ⟨inferInstance, TauCeti.SheafOfModules.isFinitePresentation_free (ι p)⟩
+      (TauCeti.SheafOfModules.isFiniteLocallyFree_free (ι p))
   have (p : PrimeSpectrum R) : ((tilde M).over (U p)).IsLocallyFree := (h p).1
   have (p : PrimeSpectrum R) : ((tilde M).over (U p)).IsFinitePresentation := (h p).2
   exact ⟨SheafOfModules.IsLocallyFree.of_coversTop (M := tilde M) U hU,
@@ -552,6 +604,20 @@ on the sections over `⊤`. -/
 theorem _root_.AlgebraicGeometry.moduleSpecΓFunctor_map_apply {M N : (Spec R).Modules}
     (f : M ⟶ N) (x : moduleSpecΓFunctor.obj M) : moduleSpecΓFunctor.map f x = f.app ⊤ x :=
   (rfl)
+
+/-- On `M~`, the morphism induced by multiplication by `r` on `M` is multiplication by the global
+function `r`. -/
+theorem tilde_map_smul_id (M : ModuleCat.{u} R) (r : R) :
+    tilde.map (r • 𝟙 M) = (tilde M).globalSectionsSmul ((Scheme.ΓSpecIso R).inv r) := by
+  refine tilde_hom_ext fun m ↦ ?_
+  refine (tilde_map_val_app_toOpen (r • 𝟙 M) ⊤ m).trans ?_
+  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_coe, id_eq,
+    _root_.map_smul]
+  refine Eq.trans ?_ (Scheme.Modules.globalSectionsSmul_app_top_apply (tilde M) _ _).symm
+  rw [Scheme.ΓSpecIso_inv]
+  -- the sections of `M~` over `⊤` carry Mathlib's scalar tower `R → Γ(Spec R, ⊤) → Γ(M~, ⊤)`;
+  -- naming the section type `Γ(tilde M, ⊤)` lets instance search find it
+  exact (algebraMap_smul (M := Γ(tilde M, ⊤)) Γ(Spec R, ⊤) r _).symm
 
 end GlobalSections
 

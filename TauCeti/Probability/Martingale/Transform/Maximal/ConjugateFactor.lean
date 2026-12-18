@@ -17,7 +17,7 @@ import Mathlib.Tactic.Ring
 The direct binary transform estimate at exponents `p, q` has factor
 `2 ^ (1 / p + 1 / q + 1) * (3 * exp 1 + 1) * (1 + p / q) * p'`.
 Applying the same estimate to the adjoint gives the factor at `p', q'`.
-Their minimum is at most `8 * (3 * exp 1 + 1) * (p / q + p' / q')`.
+Their minimum is at most `8 * (3 * exp 1 + 1) * (p / q + p' / q')`, and at least one.
 
 The reciprocal-exponent inequality is proved on the closed unit square, so it also
 includes the limiting exponent configurations. The exponent form applies directly
@@ -83,5 +83,24 @@ theorem min_binary_extrapolation_constants_le {p q : ℝ} (hp : 1 < p) (hq : 1 <
   · congr 1 <;> field_simp [hp₀.ne', hq₀.ne', hp₁, hq₁]; ring
   · field_simp [hp₀.ne', hq₀.ne', hp₁, hq₁]
     ring
+
+/-- The direct binary terminal factor at `p, q` and its conjugate factor are both at least one,
+for `p, q > 1`, so their minimum is too. Here the conjugate exponents are written explicitly as
+`p / (p - 1)` and `q / (q - 1)`. -/
+theorem one_le_min_binary_extrapolation_constants {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
+    1 ≤ min (2 ^ (p⁻¹ + q⁻¹ + 1) * (3 * Real.exp 1 + 1) *
+        (1 + p / q) * (p / (p - 1)))
+      (2 ^ ((p / (p - 1))⁻¹ + (q / (q - 1))⁻¹ + 1) * (3 * Real.exp 1 + 1) *
+        (1 + (p / (p - 1)) / (q / (q - 1))) * p) := by
+  -- `positivity` uses these to see that the conjugate exponents are positive.
+  have : 0 < p - 1 := by linarith
+  have : 0 < q - 1 := by linarith
+  have h {s t u : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hu : 1 ≤ u) :
+      1 ≤ 2 ^ s * (3 * Real.exp 1 + 1) * (1 + t) * u :=
+    one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le
+      (one_le_mul_of_one_le_of_one_le (Real.one_le_rpow (by norm_num) hs)
+        (by linarith [Real.exp_pos 1])) (by linarith)) hu
+  exact le_min (h (by positivity) (by positivity) ((one_le_div (by linarith)).2 (by linarith)))
+    (h (by positivity) (by positivity) hp.le)
 
 end TauCeti
