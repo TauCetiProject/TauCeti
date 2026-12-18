@@ -483,17 +483,16 @@ theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
         (fun t ht ↦ ⟨hs, ht⟩))
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **Closed loops from endpoint-periodic fields.**  Let `γ` be a closed curve with
-`hγ1 : γ 1 = γ 0`, and let `V` be a field along `γ` whose values at the endpoints agree after
-transport along `hγ1` (`hVend : hγ1 ▸ V 1 = V 0`).  Then every curve of the exponential variation
-`(s, t) ↦ exp_{γ t}(s • V t)` is a closed loop `F s 1 = F s 0`. -/
-theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    (hγ1 : γ 1 = γ 0) (hVend : hγ1 ▸ V 1 = V 0) (s : ℝ) :
-    exponentialVariation I γ V s 1 = exponentialVariation I γ V s 0 := by
-  have htot : TotalSpace.mk' E (γ 0) (V 0) = TotalSpace.mk' E (γ 1) (V 1) := by
-    rw [← hVend, eqRec_eq_cast]
-    exact TotalSpace.mk_cast hγ1 (V 1)
-  have hsmul : TotalSpace.mk' E (γ 0) (s • V 0) = TotalSpace.mk' E (γ 1) (s • V 1) :=
+/-- **Exponential variation at matching endpoints.** If `γ t₁ = γ t₀` and the fields match after
+transport along this equality (`hV : h ▸ V t₁ = V t₀`), then the exponential variation has equal
+values at `t₁` and `t₀`. -/
+theorem exponentialVariation_apply_eq_of_eq {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
+    {t₀ t₁ : ℝ} (h : γ t₁ = γ t₀) (hV : h ▸ V t₁ = V t₀) (s : ℝ) :
+    exponentialVariation I γ V s t₁ = exponentialVariation I γ V s t₀ := by
+  have htot : TotalSpace.mk' E (γ t₀) (V t₀) = TotalSpace.mk' E (γ t₁) (V t₁) := by
+    rw [← hV, eqRec_eq_cast]
+    exact TotalSpace.mk_cast h (V t₁)
+  have hsmul : TotalSpace.mk' E (γ t₀) (s • V t₀) = TotalSpace.mk' E (γ t₁) (s • V t₁) :=
     congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.snd)) htot
   have hexp :=
     congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) hsmul

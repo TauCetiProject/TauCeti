@@ -185,9 +185,7 @@ theorem IsGeodesicCurve.holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurv
 /-- The loop `t ↦ γ t` of an all-time geodesic with `γ 1 = γ 0`, as a path from `γ 0` to itself. -/
 noncomputable def IsGeodesicCurve.loopPath (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
     Path (γ 0) (γ 0) :=
-  Path.ofLine (f := γ)
-    (hγ.contMDiff_infty.continuous.continuousOn.mono (by intro t _; exact mem_univ t))
-    rfl hper
+  Path.ofLine (f := γ) hγ.contMDiff_infty.continuous.continuousOn rfl hper
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The loop path evaluates to the geodesic at each time. -/
@@ -196,6 +194,10 @@ theorem IsGeodesicCurve.loopPath_apply (hγ : IsGeodesicCurve I γ) (hper : γ 1
     (t : unitInterval) :
     hγ.loopPath hper t = γ t := by
   rw [IsGeodesicCurve.loopPath, Path.ofLine_apply]
+
+/-- The loop of `γ` as a continuous map on `unitInterval`, definitionally `γ ∘ Subtype.val`. -/
+private abbrev holonomyLoopMap (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) : C(unitInterval, M) :=
+  ⟨fun t : unitInterval => γ (t : ℝ), hγ.contMDiff_infty.continuous.comp continuous_subtypeVal⟩
 
 private noncomputable def holonomyFrame (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
     E ≃L[ℝ] TangentSpace I (γ (t : ℝ)) :=
@@ -241,36 +243,24 @@ private theorem continuous_holonomyFrame (hγ : IsGeodesicCurve I γ) :
   refine hsum.congr fun q => ?_
   rw [holonomyFrame_apply]
 
-/-- The holonomy determinant is positive exactly when the loop has trivial orientation character. -/
-theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
-    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
-    0 < LinearMap.det
-        ((hγ.holonomy hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ↔
-      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 := by
-  let loopMap : C(unitInterval, M) :=
-    ⟨fun t : unitInterval => γ (t : ℝ), hγ.contMDiff_infty.continuous.comp continuous_subtypeVal⟩
-  have loopMap_apply (t : unitInterval) : loopMap t = γ t := rfl
-  have hloop : loopMap 0 = loopMap 1 := by
-    simpa [loopMap] using hper.symm
+/-- The determinant of the frame monodromy is the determinant of the holonomy, viewed through
+the initial frame `φ 0`. -/
+private lemma det_frameMonodromy_eq_det_holonomy (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
+    (hloop : holonomyLoopMap γ hγ 0 = holonomyLoopMap γ hγ 1)
+    (φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (holonomyLoopMap γ hγ t))
+    (hφ0 : ∀ i : Fin (Module.finrank ℝ E),
+      φ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i)
+    (hφ1 : ∀ i : Fin (Module.finrank ℝ E),
+      φ 1 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 1 i) :
+    ((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).det =
+      LinearMap.det ((hγ.holonomy hper).toLinearEquiv :
+        TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by
   have hloop_symm : hloop.symm = hper := Subsingleton.elim _ _
-  -- `loopMap_apply` is definitional, so `holonomyFrame hγ` has the stated type over `loopMap`.
-  let φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (loopMap t) := holonomyFrame hγ
-  have hφ : Continuous fun q : unitInterval × E =>
-      TotalSpace.mk' E (loopMap q.1) (φ q.1 q.2) := by
-    simpa [φ, loopMap] using continuous_holonomyFrame hγ
-  have hφ0_basis (i : Fin (Module.finrank ℝ E)) :
-      φ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i := by
-    simpa [φ, loopMap] using holonomyFrame_basis hγ 0 i
-  have hφ1_basis (i : Fin (Module.finrank ℝ E)) :
-      φ 1 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 1 i := by
-    simpa [φ, loopMap] using holonomyFrame_basis hγ 1 i
   have hM_basis (i : Fin (Module.finrank ℝ E)) :
       frameMonodromy hloop φ (Module.finBasis ℝ E i) =
         (φ 0).symm (hγ.holonomy hper (φ 0 (Module.finBasis ℝ E i))) := by
-    rw [frameMonodromy_apply, hloop_symm, hφ1_basis i, TauCeti.fiberCast_apply,
-      hφ0_basis i, hγ.holonomy_apply_basis hper i]
+    rw [frameMonodromy_apply, hloop_symm, hφ1 i, TauCeti.fiberCast_apply, hφ0 i,
+      hγ.holonomy_apply_basis hper i]
   let e : TangentSpace I (γ 0) ≃ₗ[ℝ] E := (φ 0).toLinearEquiv.symm
   have hlin :
       (((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).toLinearMap) =
@@ -280,25 +270,45 @@ theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
     refine (Module.finBasis ℝ E).ext fun i => ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     simpa [e, LinearEquiv.symm_symm] using hM_basis i
-  have hdet : ((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).det =
-      LinearMap.det ((hγ.holonomy hper).toLinearEquiv :
-        TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by
-    rw [ContinuousLinearMap.det, hlin, LinearMap.det_conj]
+  rw [ContinuousLinearMap.det, hlin, LinearMap.det_conj]
+
+/-- The holonomy determinant is positive exactly when the loop has trivial orientation character. -/
+theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
+    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
+    0 < LinearMap.det
+        ((hγ.holonomy hper).toLinearEquiv :
+          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ↔
+      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 := by
+  let loopMap := holonomyLoopMap γ hγ
+  have hloop : loopMap 0 = loopMap 1 := hper.symm
+  let φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (loopMap t) := holonomyFrame hγ
+  have hφ : Continuous fun q : unitInterval × E =>
+      TotalSpace.mk' E (loopMap q.1) (φ q.1 q.2) := by
+    simpa only [loopMap, φ, holonomyLoopMap, ContinuousMap.coe_mk] using continuous_holonomyFrame hγ
+  have hφ0_basis (i : Fin (Module.finrank ℝ E)) :
+      φ 0 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 0 i := by
+    simpa only [loopMap, φ, holonomyLoopMap, ContinuousMap.coe_mk, Set.Icc.coe_zero]
+      using holonomyFrame_basis hγ 0 i
+  have hφ1_basis (i : Fin (Module.finrank ℝ E)) :
+      φ 1 (Module.finBasis ℝ E i) = hγ.parallelFrameAt 1 i := by
+    simpa only [loopMap, φ, holonomyLoopMap, ContinuousMap.coe_mk, Set.Icc.coe_one]
+      using holonomyFrame_basis hγ 1 i
+  -- The frame monodromy is the holonomy conjugated by the initial frame `φ 0`; after rewriting
+  -- the local loop path to `hγ.loopPath`, the positive orientation-character criterion applies.
+  have hdet := det_frameMonodromy_eq_det_holonomy hγ hper hloop φ hφ0_basis hφ1_basis
   have hchar := TauCeti.orientationCharacter_eq_one_iff_det_frameMonodromy_pos
     (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
     (Fintype.card_fin (Module.finrank ℝ E)) hloop hφ
   have hpath : (⟨loopMap, rfl, hloop.symm⟩ : Path (γ 0) (γ 0)) = hγ.loopPath hper := by
     ext t
-    exact (loopMap_apply t).trans (hγ.loopPath_apply hper t).symm
+    exact (hγ.loopPath_apply hper t).symm
   have hchar' :
       TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
           (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 ↔
         0 < ((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).det := by
-    -- Rewrite the loop path in `hchar` from the local `loopMap` to `hγ.loopPath hper`;
-    -- `loopMap 0` is definitionally `γ 0`.
-    have hchar0 := hchar
-    rw [hpath] at hchar0
-    exact hchar0
+    rw [← hpath]
+    exact hchar
   rw [hdet] at hchar'
   exact hchar'.symm
 
@@ -331,21 +341,18 @@ theorem IsGeodesicCurve.det_holonomy_neg_iff_tangentOrientationCharacter_eq_neg_
         TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ≠ 0 := by
     rw [← LinearEquiv.coe_det]
     exact Units.ne_zero _
-  constructor
-  · intro hneg
-    have hne : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
-          (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 :=
-      fun h ↦ absurd (hpos.mpr h) (not_lt.mpr hneg.le)
-    exact Int.units_ne_iff_eq_neg.mp hne
-  · intro hchar
-    have hnot : ¬ 0 < LinearMap.det
-        ((hγ.holonomy hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by
-      intro hpos'
-      have h1 := hpos.mp hpos'
-      rw [hchar] at h1
-      exact absurd h1 (by decide)
-    exact lt_of_le_of_ne (le_of_not_gt hnot) hdet_ne
+  have hcharne : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = -1 ↔
+      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 :=
+    (Int.units_ne_iff_eq_neg).symm
+  have hne_iff : ¬ 0 < LinearMap.det
+      ((hγ.holonomy hper).toLinearEquiv :
+        TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ↔
+      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 :=
+    not_congr hpos
+  rw [hcharne, ← hne_iff, not_lt, le_iff_lt_or_eq, or_iff_left hdet_ne]
 
 
 end TauCeti.Manifold

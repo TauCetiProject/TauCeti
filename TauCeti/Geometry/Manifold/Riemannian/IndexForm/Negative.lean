@@ -74,7 +74,7 @@ theorem indexForm_neg_of_parallel_normal {a b : ℝ} (hab : a < b)
   have hltint : (∫ t in a..b, TauCeti.Manifold.indexFormIntegrand I γ V V t) <
       ∫ _ in a..b, (0 : ℝ) :=
     intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hab
-      (hcont.continuousOn.mono (subset_univ _)) continuousOn_const hle hex
+      hcont.continuousOn continuousOn_const hle hex
   simpa [TauCeti.Manifold.indexForm_def] using hltint
 
 end TauCeti.Manifold
