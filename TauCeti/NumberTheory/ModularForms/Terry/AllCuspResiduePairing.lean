@@ -149,7 +149,7 @@ theorem sum_dotProduct_coeff_eq_finiteCoefficientPairing (p q : ℤ)
     (s : Finset ℤ) (hs : Finset.Icc p (-q) ⊆ s) :
     (∑ n ∈ s, a n ⬝ᵥ b (-n)) = finiteCoefficientPairing p q a b := by
   rw [finiteCoefficientPairing]; symm; apply Finset.sum_subset hs
-  intro n hns hn
+  intro n _hns hn
   exact dotProduct_coeff_eq_zero_of_notMem_Icc ha hb hn
 /-- Simultaneous coefficient and contragredient frame changes preserve the pairing. -/
 theorem dotProduct_mulVec_invTranspose_mulVec (P : Matrix ι ι ℂ) (hP : IsUnit P.det)
@@ -273,7 +273,7 @@ theorem eventually_differentiableAt_discCoordinateInv (z : ℍ) :
 theorem eventually_differentiableAt_discCoordinateInv_rotation
     (z : ℍ) (m : ℕ) [NeZero m] :
     ∀ᶠ u in 𝓝[≠] 0, ∀ ζ : rootsOfUnity m ℂ, DifferentiableAt ℂ
-      (fun w : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) ((ζ.1 : ℂ) * u) := by
+      (fun w : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) ((ζ.val : ℂ) * u) := by
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with u hu ζ
   rw [mem_ball_zero_iff] at hu
   apply (UpperHalfPlane.hasDerivAt_discCoordinateHomeomorph_symm z ?_).differentiableAt
@@ -286,8 +286,8 @@ theorem eventuallyEq_discCoordinateInv_rotation_smul
     {Γ : Subgroup PSL(2, ℝ)} (z : ℍ) [Finite (stabilizer Γ z)] :
     ∀ᶠ u in 𝓝[≠] 0, ∀ q : stabilizer Γ z,
       (fun v ↦ ((z : ℂ) - conj (z : ℂ) *
-        (Subgroup.stabilizerRotationEquiv Γ z q).1 * v) /
-          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) =ᶠ[𝓝 u]
+        (Subgroup.stabilizerRotationEquiv Γ z q).val * v) /
+          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).val * v)) =ᶠ[𝓝 u]
         fun v ↦ ((q • UpperHalfPlane.ofComplex
           (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)) : ℍ) : ℂ) := by
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with u hu q
@@ -295,39 +295,39 @@ theorem eventuallyEq_discCoordinateInv_rotation_smul
   rw [mem_ball_zero_iff] at hv
   let ζ : rootsOfUnity (Nat.card (stabilizer Γ z)) ℂ :=
     Subgroup.stabilizerRotationEquiv Γ z q
-  have hζnorm : ‖(ζ.1 : ℂ)‖ = 1 :=
+  have hζnorm : ‖(ζ.val : ℂ)‖ = 1 :=
     Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property
-  have hrot : ‖(ζ.1 : ℂ) * v‖ < 1 := by
+  have hrot : ‖(ζ.val : ℂ) * v‖ < 1 := by
     rw [norm_mul, hζnorm, one_mul]
     exact hv
   let w : 𝔻 := ⟨v, (Subsemigroup.mem_unitBall ℂ).2 hv⟩
-  let wrot : 𝔻 := ⟨ζ.1 * v, (Subsemigroup.mem_unitBall ℂ).2 hrot⟩
+  let wrot : 𝔻 := ⟨ζ.val * v, (Subsemigroup.mem_unitBall ℂ).2 hrot⟩
   let τ : ℍ := (UpperHalfPlane.discCoordinateHomeomorph z).symm w
   let τrot : ℍ := (UpperHalfPlane.discCoordinateHomeomorph z).symm wrot
   have hτ : (τ : ℂ) = ((z : ℂ) - conj (z : ℂ) * v) / (1 - v) := by
     exact UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply z w
   have hτrot : (τrot : ℂ) =
-      ((z : ℂ) - conj (z : ℂ) * (ζ.1 * v)) / (1 - ζ.1 * v) := by
+      ((z : ℂ) - conj (z : ℂ) * (ζ.val * v)) / (1 - ζ.val * v) := by
     exact UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply z wrot
   have heq : τrot = q • τ := by
     apply UpperHalfPlane.discCoordinate_injective z
     calc
       UpperHalfPlane.discCoordinate z τrot = (wrot : ℂ) := by
         exact UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm z wrot
-      _ = (ζ.1 : ℂ) * v := rfl
+      _ = (ζ.val : ℂ) * v := rfl
       _ = Subgroup.stabilizerRotation Γ z q • UpperHalfPlane.discCoordinate z τ := by
         rw [show UpperHalfPlane.discCoordinate z τ = (w : ℂ) by
           exact UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm z w]
-        change (ζ.1 : ℂ) * v =
-          (Subgroup.stabilizerRotation Γ z q).1 * v
+        change (ζ.val : ℂ) * v =
+          (Subgroup.stabilizerRotation Γ z q).val * v
         dsimp only [ζ]
         rw [Subgroup.coe_stabilizerRotationEquiv]
       _ = UpperHalfPlane.discCoordinate z (q • τ) :=
         (Subgroup.discCoordinate_smul_eq_rotation_smul Γ z q τ).symm
   calc
-    ((z : ℂ) - conj (z : ℂ) * (Subgroup.stabilizerRotationEquiv Γ z q).1 * v) /
-        (1 - (Subgroup.stabilizerRotationEquiv Γ z q).1 * v) =
-        ((z : ℂ) - conj (z : ℂ) * (ζ.1 * v)) / (1 - ζ.1 * v) := by
+    ((z : ℂ) - conj (z : ℂ) * (Subgroup.stabilizerRotationEquiv Γ z q).val * v) /
+        (1 - (Subgroup.stabilizerRotationEquiv Γ z q).val * v) =
+        ((z : ℂ) - conj (z : ℂ) * (ζ.val * v)) / (1 - ζ.val * v) := by
           simp only [ζ]
           ring
     _ = (τrot : ℂ) := hτrot.symm
@@ -386,7 +386,7 @@ theorem cyclicCovectorLaw_of_conjugacy (h ψ T : ℂ → ℂ) (u ζ : ℂ)
 theorem exists_analyticAt_descendedCovector (m : ℕ) [NeZero m] (g : ℂ → ℂ)
     (hg : AnalyticAt ℂ g 0)
     (hcov : ∀ᶠ u in 𝓝[≠] 0, ∀ ζ : rootsOfUnity m ℂ,
-      ζ.1 * g (ζ • u) = g u) :
+      ζ.val * g (ζ • u) = g u) :
     ∃ G : ℂ → ℂ, AnalyticAt ℂ G 0 ∧ ∀ᶠ u in 𝓝[≠] 0,
       G (u ^ m) * (m : ℂ) * u ^ (m - 1) = g u := by
   let f : ℂ → ℂ := fun u ↦ u * g u
@@ -396,7 +396,7 @@ theorem exists_analyticAt_descendedCovector (m : ℕ) [NeZero m] (g : ℂ → �
     change (ζ • u) * g (ζ • u) = u * g u
     rw [rootsOfUnity.smul_eq_mul]
     calc
-      ζ.1 * u * g (ζ • u) = u * (ζ.1 * g (ζ • u)) := by ring
+      ζ.val * u * g (ζ • u) = u * (ζ.val * g (ζ • u)) := by ring
       _ = u * g u := by rw [hu ζ]
   let H : ℂ → ℂ := descendPow m f
   have hH : AnalyticAt ℂ H 0 := analyticAt_descendPow hf hfinv
@@ -471,7 +471,7 @@ theorem exists_analyticAt_descendedCovector_of_stabilizer
     {Γ : Subgroup PSL(2, ℝ)} {z : ℍ} [Finite (stabilizer Γ z)] (g : ℂ → ℂ)
     (hg : AnalyticAt ℂ g 0)
     (hcov : ∀ᶠ u in 𝓝[≠] 0, ∀ q : stabilizer Γ z,
-      (Subgroup.stabilizerRotationEquiv Γ z q).1 *
+      (Subgroup.stabilizerRotationEquiv Γ z q).val *
           g (Subgroup.stabilizerRotationEquiv Γ z q • u) = g u) :
     ∃ G : ℂ → ℂ, AnalyticAt ℂ G 0 ∧ ∀ᶠ u in 𝓝[≠] 0,
       G (u ^ Nat.card (stabilizer Γ z)) * (Nat.card (stabilizer Γ z) : ℂ) *
@@ -494,10 +494,10 @@ theorem exists_analyticAt_descendedCovector_of_stabilizer_conjugacy
     (hψ : ∀ᶠ u in 𝓝[≠] 0, DifferentiableAt ℂ ψ u)
     (hψrot : ∀ᶠ u in 𝓝[≠] 0, ∀ q,
       DifferentiableAt ℂ ψ
-        ((Subgroup.stabilizerRotationEquiv Γ z q).1 * u))
+        ((Subgroup.stabilizerRotationEquiv Γ z q).val * u))
     (hT : ∀ᶠ u in 𝓝[≠] 0, ∀ q, DifferentiableAt ℂ (T q) (ψ u))
     (hconj : ∀ᶠ u in 𝓝[≠] 0, ∀ q,
-      (fun v ↦ ψ ((Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) =ᶠ[𝓝 u]
+      (fun v ↦ ψ ((Subgroup.stabilizerRotationEquiv Γ z q).val * v)) =ᶠ[𝓝 u]
         fun v ↦ T q (ψ v))
     (hcov : ∀ᶠ u in 𝓝[≠] 0, ∀ q,
       h (T q (ψ u)) * deriv (T q) (ψ u) = h (ψ u)) :
@@ -509,7 +509,7 @@ theorem exists_analyticAt_descendedCovector_of_stabilizer_conjugacy
   filter_upwards [hψ, hψrot, hT, hconj, hcov] with u huψ huψrot huT huconj hucov q
   simpa only [rootsOfUnity.smul_eq_mul] using
     cyclicCovectorLaw_of_conjugacy h ψ (T q) u
-      (Subgroup.stabilizerRotationEquiv Γ z q).1
+      (Subgroup.stabilizerRotationEquiv Γ z q).val
       huψ (huψrot q) (huT q) (huconj q) (hucov q)
 /-- Elliptic descent in the native inverse disc coordinate.  The two local differentiability
 obligations for the rational inverse chart are discharged internally, including after every
@@ -524,8 +524,8 @@ theorem exists_analyticAt_descendedCovector_discCoordinateInv
       (((z : ℂ) - conj (z : ℂ) * u) / (1 - u)))
     (hconj : ∀ᶠ u in 𝓝[≠] 0, ∀ q,
       (fun v ↦ ((z : ℂ) - conj (z : ℂ) *
-        ((Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) /
-          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) =ᶠ[𝓝 u]
+        ((Subgroup.stabilizerRotationEquiv Γ z q).val * v)) /
+          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).val * v)) =ᶠ[𝓝 u]
         fun v ↦ T q (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)))
     (hcov : ∀ᶠ u in 𝓝[≠] 0, ∀ q,
       h (T q (((z : ℂ) - conj (z : ℂ) * u) / (1 - u))) *
@@ -570,14 +570,14 @@ theorem exists_analyticAt_descendedCovector_nativeStabilizer
   have hconj := eventuallyEq_discCoordinateInv_rotation_smul (Γ := Γ) z
   have hconj' : ∀ᶠ u in 𝓝[≠] 0, ∀ q,
       (fun v ↦ ((z : ℂ) - conj (z : ℂ) *
-        ((Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) /
-          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) =ᶠ[𝓝 u]
+        ((Subgroup.stabilizerRotationEquiv Γ z q).val * v)) /
+          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).val * v)) =ᶠ[𝓝 u]
         fun v ↦ T q (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)) := by
     filter_upwards [hconj] with u hu q
     filter_upwards [hu q] with v hv
     change ((z : ℂ) - conj (z : ℂ) *
-        ((Subgroup.stabilizerRotationEquiv Γ z q).1 * v)) /
-          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).1 * v) =
+        ((Subgroup.stabilizerRotationEquiv Γ z q).val * v)) /
+          (1 - (Subgroup.stabilizerRotationEquiv Γ z q).val * v) =
       ((q • UpperHalfPlane.ofComplex
         (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)) : ℍ) : ℂ)
     rw [← hv]
@@ -669,10 +669,10 @@ theorem exists_analyticAt_descendedPairedScalar_effectiveImage
       _ = ((z : ℂ) - conj (z : ℂ) * u) / (1 - u) := rfl
   rw [← hτ, UpperHalfPlane.ofComplex_apply, UpperHalfPlane.ofComplex_apply]
   change pairedScalar F G (q • τ) *
-      deriv (fun w : ℂ ↦ (((q.1 : PSL(2, ℝ)) • UpperHalfPlane.ofComplex w : ℍ) : ℂ))
+      deriv (fun w : ℂ ↦ (((q.val : PSL(2, ℝ)) • UpperHalfPlane.ofComplex w : ℍ) : ℂ))
         (τ : ℂ) = _
   rw [Matrix.ProjectiveSpecialLinearGroup.deriv_coe_smul]
-  exact pairedScalar_mul_smulDeriv_effectiveImage F G ρ hρ k hF hG q.1 τ
+  exact pairedScalar_mul_smulDeriv_effectiveImage F G ρ hρ k hF hG q.val τ
 /-- Fully componentwise form of the effective elliptic endpoint: the analytic pullback hypothesis
 is derived from the local component functions of `F` and `G`. -/
 theorem exists_analyticAt_descendedPairedScalar_effectiveImage_of_componentwise
@@ -835,8 +835,6 @@ theorem sum_effectiveWidth_mul_constantCoeff_eq_zero
   rw [show s = Finset.univ.image cuspPoint from rfl,
     Finset.sum_image hcuspPoint.injOn] at hsum
   simp_rw [hresidue] at hsum
-  have htwoPiI : (2 * π * I : ℂ) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero
   calc
     ∑ c, (width c : ℂ) * constantCoeff c =
         (2 * π * I) * ∑ c, (width c : ℂ) / (2 * π * I) * constantCoeff c := by
@@ -856,12 +854,12 @@ theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero
     (hsupport : Function.support ω.residue ⊆
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)))
     (hresidue : ∀ c, ω.residue (.ofCusp c) =
-      ((D c).1.width : ℂ) / (2 * π * I) * constantCoeff c) :
-    ∑ c, ((D c).1.width : ℂ) * constantCoeff c = 0 := by
+      ((D c).val.width : ℂ) / (2 * π * I) * constantCoeff c) :
+    ∑ c, ((D c).val.width : ℂ) * constantCoeff c = 0 := by
   apply sum_effectiveWidth_mul_constantCoeff_eq_zero ω
     (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ))
     (fun _ _ h ↦ Subgroup.CompactifiedQuotient.ofCusp.inj h)
-    (fun c ↦ (D c).1.width) constantCoeff hmeromorphic hsupport hresidue
+    (fun c ↦ (D c).val.width) constantCoeff hmeromorphic hsupport hresidue
 /-- All-cusp residue obstruction directly from the local analytic factors in normalized cusp
 charts.  This version derives, rather than assumes, every formula
 `Res_c = width_c / (2πi) * coeff₀,c`. -/
@@ -874,24 +872,24 @@ theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff
     (hH : ∀ c, AnalyticAt ℂ (H c) 0)
     (hconstantCoeff : ∀ c, H c 0 = constantCoeff c)
     (hcoeff : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       ω.coeff e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hmeromorphic : ∀ x, ω.MeromorphicAt x)
     (hsupport : Function.support ω.residue ⊆
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ))) :
-    ∑ c, ((D c).1.width : ℂ) * constantCoeff c = 0 := by
+    ∑ c, ((D c).val.width : ℂ) * constantCoeff c = 0 := by
   apply sum_cuspDatum_width_mul_constantCoeff_eq_zero ω D constantCoeff hmeromorphic hsupport
   intro c
-  let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+  let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
   have he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
     IsManifold.subset_maximalAtlas
-      (Subgroup.CompactifiedQuotient.cuspChart_mem_atlas (D c).1 le_rfl)
+      (Subgroup.CompactifiedQuotient.cuspChart_mem_atlas (D c).val le_rfl)
   have hx : .ofCusp c ∈ e.source := by simp [e, (D c).property]
   have hzero : e (.ofCusp c) = 0 := by
-    change Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl (.ofCusp c) = 0
+    change Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl (.ofCusp c) = 0
     simpa only [(D c).property] using
-      Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).1 le_rfl
+      Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).val le_rfl
   rw [OneForm.residue_eq_scale_mul_of_coeff_eventuallyEq_div he hx hzero _ _ (hH c)
     (hcoeff c), hconstantCoeff c]
 /-- The all-cusp relation from the hypotheses naturally produced by a descended differential:
@@ -907,26 +905,26 @@ theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff_of_holomorphic
     (hH : ∀ c, AnalyticAt ℂ (H c) 0)
     (hconstantCoeff : ∀ c, H c 0 = constantCoeff c)
     (hcoeff : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       ω.coeff e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hholomorphic : ∀ x, x ∉
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) → ω.HolomorphicAt x) :
-    ∑ c, ((D c).1.width : ℂ) * constantCoeff c = 0 := by
+    ∑ c, ((D c).val.width : ℂ) * constantCoeff c = 0 := by
   apply sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff ω D constantCoeff H hH
     hconstantCoeff hcoeff
   · intro x
     by_cases hx : x ∈ Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ))
     · obtain ⟨c, rfl⟩ := hx
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       have he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
         IsManifold.subset_maximalAtlas
-          (Subgroup.CompactifiedQuotient.cuspChart_mem_atlas (D c).1 le_rfl)
+          (Subgroup.CompactifiedQuotient.cuspChart_mem_atlas (D c).val le_rfl)
       have hsource : .ofCusp c ∈ e.source := by simp [e, (D c).property]
       have hzero : e (.ofCusp c) = 0 := by
-        change Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl (.ofCusp c) = 0
+        change Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl (.ofCusp c) = 0
         simpa only [(D c).property] using
-          Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).1 le_rfl
+          Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).val le_rfl
       exact OneForm.meromorphicAt_of_coeff_eventuallyEq_div he hsource hzero _ _ (hH c)
         (hcoeff c)
     · exact (hholomorphic x hx).meromorphicAt
@@ -958,7 +956,7 @@ theorem allCuspObstruction_congr_left
     allCuspObstruction width lowerF lowerG a b =
       allCuspObstruction width lowerF lowerG a' b := by
   apply Finset.sum_congr rfl
-  intro c hc
+  intro c _hc
   congr 1
   apply Finset.sum_congr rfl
   intro n hn
@@ -1034,15 +1032,15 @@ theorem allCuspObstruction_eq_zero_of_cusp_coeff
     (hconstant : ∀ c, H c 0 =
       finiteCoefficientPairing (lowerF c) (lowerG c) (a c) (b c))
     (hcoeff : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       ω.coeff e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hmeromorphic : ∀ x, ω.MeromorphicAt x)
     (hsupport : Function.support ω.residue ⊆
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ))) :
-    allCuspObstruction (fun c ↦ (D c).1.width) lowerF lowerG a b = 0 := by
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG a b = 0 := by
   apply allCuspObstruction_eq_zero_of_constantCoeff
-    (fun c ↦ (D c).1.width) lowerF lowerG a b
+    (fun c ↦ (D c).val.width) lowerF lowerG a b
     (fun c ↦ finiteCoefficientPairing (lowerF c) (lowerG c) (a c) (b c))
     (fun _ ↦ rfl)
   exact sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff ω D _ H hH hconstant hcoeff
@@ -1062,14 +1060,14 @@ theorem allCuspObstruction_eq_zero_of_cusp_coeff_of_holomorphic
     (hconstant : ∀ c, H c 0 =
       finiteCoefficientPairing (lowerF c) (lowerG c) (a c) (b c))
     (hcoeff : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       ω.coeff e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hholomorphic : ∀ x, x ∉
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) → ω.HolomorphicAt x) :
-    allCuspObstruction (fun c ↦ (D c).1.width) lowerF lowerG a b = 0 := by
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG a b = 0 := by
   apply allCuspObstruction_eq_zero_of_constantCoeff
-    (fun c ↦ (D c).1.width) lowerF lowerG a b
+    (fun c ↦ (D c).val.width) lowerF lowerG a b
     (fun c ↦ finiteCoefficientPairing (lowerF c) (lowerG c) (a c) (b c))
     (fun _ ↦ rfl)
   exact sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff_of_holomorphic
@@ -1094,25 +1092,25 @@ theorem allCuspObstruction_eq_zero_of_chartCoefficients
     (hconstant : ∀ c, H c 0 =
       finiteCoefficientPairing (lowerF c) (lowerG c) (a c) (b c))
     (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       f e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hoff : ∀ x, x ∉
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) →
       AnalyticAt ℂ (f (chartAt ℂ x)) (chartAt ℂ x x)) :
-    allCuspObstruction (fun c ↦ (D c).1.width) lowerF lowerG a b = 0 := by
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG a b = 0 := by
   apply allCuspObstruction_eq_zero_of_cusp_coeff_of_holomorphic
     (OneForm.ofChartCoefficients f) D lowerF lowerG a b H hH hconstant
   · intro c
-    let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+    let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
     have he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
       IsManifold.subset_maximalAtlas
-        (Subgroup.CompactifiedQuotient.cuspChart_mem_atlas (D c).1 le_rfl)
+        (Subgroup.CompactifiedQuotient.cuspChart_mem_atlas (D c).val le_rfl)
     have hsource : .ofCusp c ∈ e.source := by simp [e, (D c).property]
     have hzero : e (.ofCusp c) = 0 := by
-      change Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl (.ofCusp c) = 0
+      change Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl (.ofCusp c) = 0
       simpa only [(D c).property] using
-        Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).1 le_rfl
+        Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).val le_rfl
     have htarget : 0 ∈ e.target := by
       rw [← hzero]
       exact e.map_source hsource
@@ -1145,13 +1143,13 @@ theorem allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs
     (hcarrier : ∀ c, Finset.Icc (lowerF c) (-lowerG c) ⊆ carrier c)
     (hconstant : ∀ c, H c 0 = ∑ n ∈ carrier c, a c n ⬝ᵥ b c (-n))
     (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       f e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hoff : ∀ x, x ∉
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) →
       AnalyticAt ℂ (f (chartAt ℂ x)) (chartAt ℂ x x)) :
-    allCuspObstruction (fun c ↦ (D c).1.width) lowerF lowerG a b = 0 := by
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG a b = 0 := by
   apply allCuspObstruction_eq_zero_of_chartCoefficients f htrans D lowerF lowerG a b H hH
   · intro c
     rw [hconstant c]
@@ -1175,11 +1173,11 @@ theorem allCuspObstruction_eq_zero_of_gaugedCuspFunctions
     (A : Γ.CuspOrbit → Matrix ι ι ℂ)
     (F G localF localG : Γ.CuspOrbit → ℂ → ι → ℂ)
     (hF : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
-      F c z = exp ((2 * π * I * z / ((D c).1.width : ℂ)) • A c) *ᵥ
-        localF c (Function.Periodic.qParam (D c).1.width z))
+      F c z = exp ((2 * π * I * z / ((D c).val.width : ℂ)) • A c) *ᵥ
+        localF c (Function.Periodic.qParam (D c).val.width z))
     (hG : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
-      G c z = exp (-((2 * π * I * z / ((D c).1.width : ℂ)) • A c)ᵀ) *ᵥ
-        localG c (Function.Periodic.qParam (D c).1.width z))
+      G c z = exp (-((2 * π * I * z / ((D c).val.width : ℂ)) • A c)ᵀ) *ᵥ
+        localG c (Function.Periodic.qParam (D c).val.width z))
     (hlocal : ∀ c, AnalyticAt ℂ (pairedScalar (localF c) (localG c)) 0)
     (lowerF lowerG : Γ.CuspOrbit → ℤ)
     (coeffF coeffG : Γ.CuspOrbit → ℤ → ι → ℂ)
@@ -1190,19 +1188,19 @@ theorem allCuspObstruction_eq_zero_of_gaugedCuspFunctions
     (hconstant : ∀ c, pairedScalar (localF c) (localG c) 0 =
       ∑ n ∈ carrier c, coeffF c n ⬝ᵥ coeffG c (-n))
     (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
-      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) *
-        Function.Periodic.cuspFunction (D c).1.width (pairedScalar (F c) (G c)) q / q)
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
+      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
+        Function.Periodic.cuspFunction (D c).val.width (pairedScalar (F c) (G c)) q / q)
     (hoff : ∀ x, x ∉ Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) →
       AnalyticAt ℂ (f (chartAt ℂ x)) (chartAt ℂ x x)) :
-    allCuspObstruction (fun c ↦ (D c).1.width) lowerF lowerG coeffF coeffG = 0 := by
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG coeffF coeffG = 0 := by
   apply allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs
     f htrans D lowerF lowerG coeffF coeffG
       (fun c ↦ pairedScalar (localF c) (localG c)) hlocal ha hb carrier hcarrier hconstant
   · intro c
-    exact cuspChartCoeff_eventuallyEq_of_opposite_gauges (A c) (D c).1.width
-      (D c).1.width_pos (F c) (G c) (localF c) (localG c)
-      ((D c).1.width / (2 * π * I)) (hF c) (hG c) (hcusp c)
+    exact cuspChartCoeff_eventuallyEq_of_opposite_gauges (A c) (D c).val.width
+      (D c).val.width_pos (F c) (G c) (localF c) (localG c)
+      ((D c).val.width / (2 * π * I)) (hF c) (hG c) (hcusp c)
   · exact hoff
 /-- The chart-coefficient obstruction theorem with compactness supplied in the native geometric
 form.  Thus callers proving compactness from a finite-index fundamental domain need only provide
@@ -1217,7 +1215,7 @@ theorem allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs_of_compactTru
         q ∈ (Quotient.mk (MulAction.orbitRel Γ ℍ)) '' K ∨
           ∃ c : Γ.CuspOrbit,
             q ∈ (Quotient.mk (MulAction.orbitRel Γ ℍ)) ''
-              Subgroup.CuspDatum.horodisc (D c).1 (A c))
+              Subgroup.CuspDatum.horodisc (D c).val (A c))
     (f : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ → ℂ → ℂ)
     (htrans : ∀ (e e' : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ),
       e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient →
@@ -1233,17 +1231,17 @@ theorem allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs_of_compactTru
     (hcarrier : ∀ c, Finset.Icc (lowerF c) (-lowerG c) ⊆ carrier c)
     (hconstant : ∀ c, H c 0 = ∑ n ∈ carrier c, a c n ⬝ᵥ b c (-n))
     (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
       f e =ᶠ[nhdsWithin 0 {0}ᶜ]
-        fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) * H c q / q)
+        fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) * H c q / q)
     (hoff : ∀ x, x ∉
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) →
       AnalyticAt ℂ (f (chartAt ℂ x)) (chartAt ℂ x x)) :
     letI := Fintype.ofFinite Γ.CuspOrbit
-    allCuspObstruction (fun c ↦ (D c).1.width) lowerF lowerG a b = 0 := by
+    allCuspObstruction (fun c ↦ (D c).val.width) lowerF lowerG a b = 0 := by
   let _ : CompactSpace Γ.CompactifiedQuotient :=
     Subgroup.CompactifiedQuotient.compactSpace_of_compact_truncations
-      (fun c ↦ (D c).1) (fun c ↦ (D c).property) htrunc
+      (fun c ↦ (D c).val) (fun c ↦ (D c).property) htrunc
   exact allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs
     f htrans D lowerF lowerG a b H hH ha hb carrier hcarrier hconstant hcusp hoff
 end Obstruction
