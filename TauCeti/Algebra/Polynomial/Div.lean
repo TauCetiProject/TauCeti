@@ -318,9 +318,8 @@ theorem modByMonicRight_eq_sub_div_mul (p q : R[X]) :
 strictly less than `q.degree`. -/
 theorem degree_modByMonicRight_lt [Nontrivial R] (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p.modByMonicRight q).degree < q.degree := by
-  have hlt := degree_modByMonic_lt (opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq)
-  rwa [← opRingEquiv_op_modByMonicRight, degree_opRingEquiv, degree_opRingEquiv,
-    unop_op, unop_op] at hlt
+  simpa only [← opRingEquiv_op_modByMonicRight, degree_opRingEquiv, unop_op] using
+    degree_modByMonic_lt (opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq)
 
 /-- Over a nontrivial ring, the right quotient by a monic polynomial vanishes exactly when the
 dividend has strictly smaller degree than the divisor. -/
@@ -362,7 +361,7 @@ theorem mul_divByMonicRight_cancel_right (p : R[X]) {q : R[X]} (hq : q.Monic) :
 
 /-- `p * q` has zero right remainder modulo a monic `q`. -/
 @[simp]
-theorem mul_modByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
+theorem mul_self_modByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).modByMonicRight q = 0 := by
   apply op_injective
   apply (opRingEquiv R).injective
@@ -377,7 +376,7 @@ theorem divByMonicRight_self {q : R[X]} (hq : q.Monic) : q.divByMonicRight q = 1
 /-- Right remainder of a monic polynomial modulo itself is `0`. -/
 @[simp]
 theorem modByMonicRight_self {q : R[X]} (hq : q.Monic) : q.modByMonicRight q = 0 := by
-  simpa only [one_mul] using mul_modByMonicRight 1 hq
+  simpa only [one_mul] using mul_self_modByMonicRight 1 hq
 
 /-- For a monic `q`, `p.modByMonicRight q = 0` if and only if `p = Q * q` for some `Q`. -/
 theorem modByMonicRight_eq_zero_iff {p q : R[X]} (hq : q.Monic) :
@@ -385,7 +384,7 @@ theorem modByMonicRight_eq_zero_iff {p q : R[X]} (hq : q.Monic) :
   refine ⟨fun h => ⟨p.divByMonicRight q, ?_⟩, fun ⟨Q, hQ⟩ => ?_⟩
   · have hdiv := modByMonicRight_add_div p q
     rwa [h, zero_add, eq_comm] at hdiv
-  · rw [hQ, mul_modByMonicRight _ hq]
+  · rw [hQ, mul_self_modByMonicRight _ hq]
 
 private theorem add_divByMonicRight_modByMonicRight (p₁ p₂ q : R[X]) :
     (p₁ + p₂).divByMonicRight q = p₁.divByMonicRight q + p₂.divByMonicRight q ∧
@@ -455,20 +454,16 @@ theorem C_mul_modByMonicRight (c : R) (p q : R[X]) :
 /-- The natural degree of `p.divByMonicRight q` for monic `q` is `p.natDegree - q.natDegree`. -/
 theorem natDegree_divByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p.divByMonicRight q).natDegree = p.natDegree - q.natDegree := by
-  have h := natDegree_divByMonic (opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq)
-  rw [← opRingEquiv_op_divByMonicRight, natDegree_opRingEquiv, natDegree_opRingEquiv,
-    natDegree_opRingEquiv, unop_op, unop_op, unop_op] at h
-  exact h
+  simpa only [← opRingEquiv_op_divByMonicRight, natDegree_opRingEquiv, unop_op] using
+    natDegree_divByMonic (opRingEquiv R (op p)) ((monic_opRingEquiv_iff (op q)).mpr hq)
 
 /-- For monic `q` with `q.degree ≤ p.degree`,
 `(p.divByMonicRight q).degree + q.degree = p.degree`. -/
 theorem degree_add_divByMonicRight {p q : R[X]} (hq : q.Monic) (h : q.degree ≤ p.degree) :
     (p.divByMonicRight q).degree + q.degree = p.degree := by
-  have hdeg := degree_add_divByMonic (p := opRingEquiv R (op p))
-    ((monic_opRingEquiv_iff (op q)).mpr hq) (by simpa [degree_opRingEquiv] using h)
-  rw [← opRingEquiv_op_divByMonicRight, degree_opRingEquiv, degree_opRingEquiv,
-    degree_opRingEquiv, unop_op, unop_op, unop_op, add_comm] at hdeg
-  exact hdeg
+  simpa only [← opRingEquiv_op_divByMonicRight, degree_opRingEquiv, unop_op, add_comm] using
+    degree_add_divByMonic (p := opRingEquiv R (op p))
+      ((monic_opRingEquiv_iff (op q)).mpr hq) (by simpa [degree_opRingEquiv] using h)
 
 /-- Right division by a monic polynomial of degree at most `p.degree` preserves the leading
 coefficient. -/
@@ -497,10 +492,9 @@ theorem coeff_divByMonicRight_X_sub_C (p : R[X]) (b : R) (n : ℕ) :
   have h := coeff_divByMonic_X_sub_C (opRingEquiv R (op p)) (op b) n
   have hL : (opRingEquiv R (op p) /ₘ (X - C (op b))).coeff n =
       op ((p.divByMonicRight (X - C b)).coeff n) := by
-    have hL' := coeff_opRingEquiv (op (p.divByMonicRight (X - C b))) n
-    rw [unop_op, opRingEquiv_op_divByMonicRight, op_sub, map_sub,
-      opRingEquiv_op_X, opRingEquiv_op_C] at hL'
-    exact hL'
+    simpa only [unop_op, opRingEquiv_op_divByMonicRight, op_sub, map_sub,
+      opRingEquiv_op_X, opRingEquiv_op_C] using
+      coeff_opRingEquiv (op (p.divByMonicRight (X - C b))) n
   rw [hL, natDegree_opRingEquiv, unop_op] at h
   apply op_injective
   rw [h]

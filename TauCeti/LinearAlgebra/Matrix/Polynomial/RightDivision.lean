@@ -256,18 +256,16 @@ theorem divByCharmatrixRight_map_C_mul (L : Matrix n n R) (A : Matrix n n R[X])
     (B : Matrix n n R) :
     (L.map C * A).divByCharmatrixRight B = L.map C * A.divByCharmatrixRight B := by
   apply matPolyEquiv.injective
-  rw [divByCharmatrixRight, AlgEquiv.apply_symm_apply, map_mul, matPolyEquiv_map_C,
-    C_mul_divByMonicRight, map_mul, matPolyEquiv_map_C, divByCharmatrixRight,
-    AlgEquiv.apply_symm_apply]
+  simp [divByCharmatrixRight, matPolyEquiv_map_C, C_mul_divByMonicRight]
 
 /-- Right Euclidean division by `charmatrix B`:
 `A.divByCharmatrixRight B * charmatrix B + (A.evalRight B).map C = A`. -/
 theorem divByCharmatrixRight_mul_add_evalRight (A : Matrix n n R[X]) (B : Matrix n n R) :
     A.divByCharmatrixRight B * charmatrix B + (A.evalRight B).map C = A := by
   apply matPolyEquiv.injective
-  rw [map_add, map_mul, matPolyEquiv_map_C, matPolyEquiv_charmatrix, divByCharmatrixRight,
-    AlgEquiv.apply_symm_apply, evalRight, add_comm, ← modByMonicRight_X_sub_C_eq_C_eval,
-    modByMonicRight_add_div]
+  simpa [divByCharmatrixRight, evalRight, matPolyEquiv_charmatrix, matPolyEquiv_map_C,
+    modByMonicRight_X_sub_C_eq_C_eval, add_comm] using
+    modByMonicRight_add_div (matPolyEquiv A) (X - C B)
 
 /-- If `A.evalRight B = 0`, then `A.divByCharmatrixRight B * charmatrix B = A`. -/
 theorem divByCharmatrixRight_mul_charmatrix_eq {A : Matrix n n R[X]} {B : Matrix n n R}
