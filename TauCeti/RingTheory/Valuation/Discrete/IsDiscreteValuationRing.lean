@@ -57,6 +57,13 @@ open IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
+@[simp]
+theorem IsDiscreteValuationRing.coe_equivValuationSubring (a : R) :
+    (IsDiscreteValuationRing.equivValuationSubring (K := K) a : K) = algebraMap R K a := by
+  rw [IsDiscreteValuationRing.equivValuationSubring, RingEquiv.trans_apply,
+    RingEquiv.coe_subringCongr_apply]
+  rfl
+
 namespace TauCeti.IsDiscreteValuationRing
 
 /-- An element of a discrete valuation ring has valuation less than one in the fraction field

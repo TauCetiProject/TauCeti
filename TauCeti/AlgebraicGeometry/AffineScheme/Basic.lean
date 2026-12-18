@@ -178,13 +178,13 @@ theorem IsAffineOpen.exists_mul_germ_eq_germ
     ∃ x s : Γ(X, U), s ∉ (hU.primeIdealOf ⟨y, hy⟩).asIdeal ∧
       IsUnit (X.presheaf.germ U y hy s) ∧
       g * X.presheaf.germ U y hy s = X.presheaf.germ U y hy x := by
-  let _ := (X.presheaf.germ U y hy).hom.toAlgebra
+  let _ := X.presheaf.algebra_section_stalk (U := U) ⟨y, hy⟩
   have := hU.isLocalization_stalk ⟨y, hy⟩
   obtain ⟨⟨x, ⟨s, hs⟩⟩, h⟩ := IsLocalization.surj (hU.primeIdealOf ⟨y, hy⟩).asIdeal.primeCompl g
   refine ⟨x, s, hs, ?_, ?_⟩
-  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using
+  · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using
       IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
-  · simpa only [RingHom.algebraMap_toAlgebra (X.presheaf.germ U y hy).hom] using h
+  · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using h
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :

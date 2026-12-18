@@ -94,6 +94,7 @@ theorem exists_toPlace_eq_of_lift (hdim : ∀ x : X, coheight x ≤ 1)
       Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq (𝟙 X)
         (algebraMap P.integers X.functionField) l (by simpa using hlK) a
     rw [Scheme.Hom.functionFieldEquiv_id, RingEquiv.symm_refl, RingEquiv.refl_apply] at hv
+    rw [ValuationSubring.algebraMap_apply] at hv
     exact hv ▸ v.property
   have hx_ne : x ≠ genericPoint X := ne_genericPoint_of_algebraMap_mem_integers P hmem
   have hx_pos : 0 < coheight x := by

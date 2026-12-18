@@ -8,7 +8,7 @@ module
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
-public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # The divisorial valuation of a DVR stalk
@@ -35,6 +35,11 @@ noncomputable def divisorialValuationSubring (η : Y)
   ((IsDiscreteValuationRing.maximalIdeal (Y.presheaf.stalk η)).valuation
     Y.functionField).valuationSubring.comap f.functionFieldMap.hom
 
+theorem divisorialValuationSubring_def (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    f.divisorialValuationSubring η =
+      ((IsDiscreteValuationRing.maximalIdeal (Y.presheaf.stalk η)).valuation
+        Y.functionField).valuationSubring.comap f.functionFieldMap.hom := (rfl)
+
 /-- Membership in the divisorial valuation ring is tested by pulling back to the source. -/
 theorem mem_divisorialValuationSubring_iff (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)]
     {x : X.functionField} :
@@ -42,6 +47,21 @@ theorem mem_divisorialValuationSubring_iff (η : Y) [IsDiscreteValuationRing (Y.
       ((IsDiscreteValuationRing.maximalIdeal (Y.presheaf.stalk η)).valuation
         Y.functionField).valuationSubring := by
   rw [divisorialValuationSubring, ValuationSubring.mem_comap]
+
+@[simp]
+theorem divisorialValuationSubring_id (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    divisorialValuationSubring (𝟙 Y) η =
+      ((IsDiscreteValuationRing.maximalIdeal (Y.presheaf.stalk η)).valuation
+        Y.functionField).valuationSubring := by
+  ext
+  simp [mem_divisorialValuationSubring_iff]
+
+theorem divisorialValuationSubring_comp {Z : Scheme.{u}} [IsIntegral Z] (g : X ⟶ Z)
+    [IsDominant g] (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    (f ≫ g).divisorialValuationSubring η =
+      (f.divisorialValuationSubring η).comap g.functionFieldMap.hom := by
+  ext
+  simp [ValuationSubring.mem_comap, mem_divisorialValuationSubring_iff]
 
 variable [IsIso f.functionFieldMap]
 
@@ -57,8 +77,20 @@ theorem coe_stalkEquivDivisorialValuationSubring (η : Y)
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] (a : Y.presheaf.stalk η) :
     (stalkEquivDivisorialValuationSubring f η a : X.functionField) =
       (inv f.functionFieldMap).hom (algebraMap (Y.presheaf.stalk η) Y.functionField a) := by
-  rw [stalkEquivDivisorialValuationSubring]
-  exact f.functionFieldEquiv_symm_apply _
+  rw [stalkEquivDivisorialValuationSubring, RingEquiv.trans_apply,
+    RingEquiv.restrict_symm_apply_coe, IsDiscreteValuationRing.coe_equivValuationSubring,
+    f.functionFieldEquiv_symm_apply]
+
+@[simp]
+theorem algebraMap_stalkEquivDivisorialValuationSubring_symm (η : Y)
+    [IsDiscreteValuationRing (Y.presheaf.stalk η)] (a : f.divisorialValuationSubring η) :
+    algebraMap (Y.presheaf.stalk η) Y.functionField
+      ((f.stalkEquivDivisorialValuationSubring η).symm a) = f.functionFieldMap.hom a := by
+  have h := f.coe_stalkEquivDivisorialValuationSubring η
+    ((f.stalkEquivDivisorialValuationSubring η).symm a)
+  rw [RingEquiv.apply_symm_apply] at h
+  rw [h]
+  simp
 
 instance isDiscreteValuationRing_divisorialValuationSubring (η : Y)
     [IsDiscreteValuationRing (Y.presheaf.stalk η)] :

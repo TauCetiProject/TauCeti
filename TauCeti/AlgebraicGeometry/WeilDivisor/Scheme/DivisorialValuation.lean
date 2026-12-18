@@ -39,12 +39,7 @@ theorem ord_eq_of_stalkEquivDivisorialValuationSubring [IsLocallyNoetherian Y] (
     p.functionFieldEquiv.symm.trans f.functionFieldEquiv
   have hcompat (a : Z.presheaf.stalk z) : τ (algebraMap (Z.presheaf.stalk z) Z.functionField a) =
       algebraMap (Y.presheaf.stalk η) Y.functionField (σ a) := by
-    have hs : (e a : X.functionField) = (inv f.functionFieldMap).hom
-        (algebraMap (Y.presheaf.stalk η) Y.functionField (σ a)) := by
-      simpa [σ] using coe_stalkEquivDivisorialValuationSubring f η (σ a)
-    rw [RingEquiv.trans_apply, Scheme.Hom.functionFieldEquiv_symm_apply,
-      ← stalkToBaseFunctionField_apply, ← he a, hs, ← f.functionFieldEquiv_symm_apply,
-      f.functionFieldEquiv.apply_symm_apply]
+    simp [τ, σ, he]
   have hτ : τ (p.functionFieldMap.hom g) = f.functionFieldMap.hom g := by
     rw [RingEquiv.trans_apply, ← p.functionFieldEquiv_apply, p.functionFieldEquiv.symm_apply_apply,
       f.functionFieldEquiv_apply]

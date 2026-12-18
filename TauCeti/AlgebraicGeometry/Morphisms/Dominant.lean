@@ -512,6 +512,10 @@ noncomputable def fromBaseFunctionField (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] : Spec X.functionField ⟶ Y :=
   Spec.map (inv p.functionFieldMap) ≫ Y.fromSpecStalk (genericPoint Y)
 
+theorem fromBaseFunctionField_congr {p q : Y ⟶ X} [IsDominant p] [IsDominant q]
+    [IsIso p.functionFieldMap] [IsIso q.functionFieldMap] (h : p = q) :
+    p.fromBaseFunctionField = q.fromBaseFunctionField := by subst q; rfl
+
 /-- The generic-point map from the base is obtained using the inverse pullback on generic stalks. -/
 theorem fromBaseFunctionField_def (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] :
@@ -522,18 +526,17 @@ theorem fromBaseFunctionField_def (p : Y ⟶ X) [IsDominant p]
 theorem fromBaseFunctionField_comp (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] :
     fromBaseFunctionField p ≫ p = X.fromSpecStalk (genericPoint X) := by
-  rw [fromBaseFunctionField, Category.assoc, ← p.SpecMap_functionFieldMap_fromSpecStalk,
-    ← Spec.map_comp_assoc, IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
+  simp only [Category.assoc, fromBaseFunctionField, ← Spec.map_comp_assoc,
+    ← p.SpecMap_functionFieldMap_fromSpecStalk, IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
 
 @[reassoc (attr := simp)]
 theorem fromBaseFunctionField_comp_hom [IrreducibleSpace Z]
     (q : Z ⟶ Y) (p : Y ⟶ X) [IsDominant q] [IsDominant p]
     [IsIso q.functionFieldMap] [IsIso p.functionFieldMap] :
-    haveI : IsDominant (q ≫ p) := inferInstance
-    haveI : IsIso (q ≫ p).functionFieldMap := inferInstance
     fromBaseFunctionField (q ≫ p) ≫ q = fromBaseFunctionField p := by
-  simp only [fromBaseFunctionField, Category.assoc, ← q.SpecMap_functionFieldMap_fromSpecStalk,
-    ← Spec.map_comp_assoc, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp, IsIso.hom_inv_id_assoc]
+  simp only [Category.assoc, fromBaseFunctionField, ← Spec.map_comp_assoc,
+    ← q.SpecMap_functionFieldMap_fromSpecStalk, functionFieldMap_comp, IsIso.inv_comp,
+    IsIso.hom_inv_id_assoc]
 
 @[simp]
 theorem fromBaseFunctionField_id : (𝟙 X : X ⟶ X).fromBaseFunctionField =
@@ -569,8 +572,7 @@ theorem stalkClosedPointTo_comp_of_specMap_eq_apply (f : X ⟶ Y) [IsDominant f]
     (a : X.presheaf.stalk (l (IsLocalRing.closedPoint (CommRingCat.of R)))) :
     φ (Scheme.stalkClosedPointTo l a) =
       inv f.functionFieldMap (algebraMap _ X.functionField a) :=
-  congrArg (fun g : X.presheaf.stalk _ ⟶ Y.functionField ↦ g a)
-    (f.stalkClosedPointTo_comp_of_specMap_eq φ l hl)
+  by simpa using ConcreteCategory.congr_hom (f.stalkClosedPointTo_comp_of_specMap_eq φ l hl) a
 
 /-- Along a morphism `l : Spec R ⟶ X` from the spectrum of a local ring `R` compatible with
 `φ : R →+* K(Y)` and the generic-point pullback `Spec K(Y) ⟶ X` of a dominant morphism
@@ -585,8 +587,9 @@ theorem functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq (f : X 
         (algebraMap (X.presheaf.stalk (l (IsLocalRing.closedPoint (CommRingCat.of R))))
           X.functionField a) ∈
       φ.range :=
-  ⟨Scheme.stalkClosedPointTo l a,
-    f.stalkClosedPointTo_comp_of_specMap_eq_apply φ l hl a⟩
+  ⟨Scheme.stalkClosedPointTo l a, by
+    rw [f.functionFieldEquiv_symm_apply]
+    exact f.stalkClosedPointTo_comp_of_specMap_eq_apply φ l hl a⟩
 
 /-- **A dominant morphism into a separated scheme is determined by its pullback of rational
 functions**: two dominant `S`-morphisms from a reduced irreducible scheme to an irreducible
