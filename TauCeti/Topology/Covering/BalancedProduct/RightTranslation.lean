@@ -63,6 +63,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 
 * `TauCeti.BalancedProduct.mk_toRightTranslation_eq_mk_toRightTranslation_iff`: when two classes
   agree.
+* `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
+  is `g K_z g⁻¹`.
 * `TauCeti.BalancedProduct.orbitProj_eq_orbitProj_iff`,
   `TauCeti.BalancedProduct.orbitRelQuotientEquivRightTranslation`: the fibres of the projection
   onto `Z ⧸ K` are the `G`-orbits.
@@ -265,6 +267,24 @@ theorem val_smul_mk_toRightTranslation (k : K) (g : G) (z : Z) :
       mk K (K.toRightTranslation ((k : G) * g * (k : G)⁻¹)) (k • z) := by
   rw [smul_mk_toRightTranslation, mk_smul_right, Subgroup.RightTranslation.smul_toRightTranslation]
   simp [mul_assoc]
+
+open MulAction in
+/-- **Stabilizers in the balanced product.** The stabilizer in `G` of the class `[g, z]` of
+`G ×_K Z` is the conjugate `g K_z g⁻¹` of the stabilizer `K_z` of `z` in `K`. -/
+theorem stabilizer_mk_toRightTranslation (g : G) (z : Z) :
+    stabilizer G (mk K (K.toRightTranslation g) z) =
+      ((stabilizer K z).map K.subtype).map (MulAut.conj g).toMonoidHom := by
+  ext k
+  simp only [mem_stabilizer_iff, smul_mk_toRightTranslation,
+    mk_toRightTranslation_eq_mk_toRightTranslation_iff, Subgroup.mem_map, Subgroup.coe_subtype,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+  constructor
+  · -- `k [g, z] = [g, z]` means `g h⁻¹ = k g` with `h • z = z`, so `k = g h⁻¹ g⁻¹`.
+    rintro ⟨h, hg, hz⟩
+    refine ⟨_, ⟨h⁻¹, by rw [inv_smul_eq_iff, hz], rfl⟩, ?_⟩
+    rw [Subgroup.coe_inv, hg, mul_inv_cancel_right]
+  · rintro ⟨_, ⟨h, hh, rfl⟩, rfl⟩
+    exact ⟨h⁻¹, by simp, by rw [inv_smul_eq_iff, hh]⟩
 
 /-- **`G` acts freely on `G ×_K Z` when `K` acts freely on `Z`.** If `k • [g, z] = [g, z]`, then
 `k g = g h⁻¹` and `h • z = z` for some `h ∈ K`, so `h = 1` and `k = 1`. -/
