@@ -53,7 +53,7 @@ sum of the values at the `R`-algebra maps `S → Ω`.
 * `Algebra.projectiveTrace_trans`: transitivity in towers, `Tr_{C/R} = Tr_{B/R} ∘ Tr_{C/B}`.
 * `Algebra.etale_iff_projectiveTraceForm_bijective`: a finite projective algebra is étale iff its
   trace pairing is perfect.
-* `Algebra.projectiveTrace_isFrobeniusFunctional`: the projective trace of a finite
+* `Algebra.isFrobeniusFunctional_projectiveTrace`: the projective trace of a finite
   projective étale algebra is a Frobenius functional.
 * `Algebra.algebraMap_projectiveTrace_eq_finsum`: for a finite projective étale algebra, the
   trace at a geometric point `R → Ω` of the base is the sum over the geometric points of `S`
@@ -284,7 +284,7 @@ theorem etale_iff_projectiveTraceForm_bijective :
 
 /-- The projective trace of a finite projective étale algebra is a Frobenius functional.
 The perfect trace pairing identifies the algebra with its dual and sends `1` to the trace. -/
-theorem projectiveTrace_isFrobeniusFunctional [Etale R S] :
+theorem isFrobeniusFunctional_projectiveTrace [Etale R S] :
     (projectiveTrace R S).IsFrobeniusFunctional := by
   let e : S ≃ₗ[R] Module.Dual R S := LinearEquiv.ofBijective (projectiveTraceForm R S)
     (etale_iff_projectiveTraceForm_bijective.mp inferInstance)

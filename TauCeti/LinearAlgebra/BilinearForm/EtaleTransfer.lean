@@ -62,7 +62,7 @@ theorem orthogonal_baseChange_projectiveTrace_compBilinForm [Algebra.Etale R E]
         (W.restrictScalars A) =
       ((B.centralBaseChange R A).orthogonal W).restrictScalars A := by
   rw [← projectiveTrace_compBilinForm_centralBaseChange]
-  exact (Algebra.projectiveTrace_isFrobeniusFunctional
+  exact (Algebra.isFrobeniusFunctional_projectiveTrace
     (R := A) (S := A ⊗[R] E)).orthogonal_compBilinForm _ W
 
 end Transfer

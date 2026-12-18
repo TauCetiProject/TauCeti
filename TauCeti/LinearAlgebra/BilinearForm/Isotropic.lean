@@ -80,25 +80,9 @@ theorem IsAlt.span_singleton_le_orthogonal {R M : Type*} [CommSemiring R]
 theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt)
     {W : Submodule R M} (f : W ≃ₗ[R] (Fin 1 → R)) : W ≤ B.orthogonal W := by
-  let v : W := f.symm 1
-  have hfv : f v = 1 := f.apply_symm_apply _
-  have hv (x : M) (hx : x ∈ W) : ∃ t : R, x = t • v.val := by
-    let t := f ⟨x, hx⟩ 0
-    have hxv : (⟨x, hx⟩ : W) = t • v := by
-      apply f.injective
-      ext i
-      rw [map_smul, hfv, Fin.eq_zero i]
-      simp [t]
-    exact ⟨t, by simpa only [Submodule.coe_smul] using congrArg Subtype.val hxv⟩
-  have hW : W = R ∙ v.val := by
-    apply le_antisymm
-    · intro x hx
-      obtain ⟨t, ht⟩ := hv x hx
-      exact mem_span_singleton.mpr ⟨t, ht.symm⟩
-    · rw [span_singleton_le_iff_mem]
-      exact v.property
-  rw [hW]
-  exact hB.span_singleton_le_orthogonal v.val
+  let g : R ≃ₗ[R] W := (LinearEquiv.funUnique (Fin 1) R R).symm.trans f.symm
+  rw [Submodule.eq_span_singleton_of_surjective (f := g.toLinearMap) g.surjective]
+  exact hB.span_singleton_le_orthogonal _
 
 section CommRing
 
