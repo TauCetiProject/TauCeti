@@ -103,7 +103,6 @@ private lemma eq_of_adj_of_adj (hP : G.IsGeneralizedPolygon 4) (hpq : G.dist p q
     (by rw [dist_eq_one_iff_adj.2 hpL, hpq]) (by rw [dist_eq_one_iff_adj.2 hpM, hpq])
     (hpq ▸ two_mul_lt_egirth hP (by omega))
 
-⟩
 
 /-- Two distinct vertices of the same colour in a generalized quadrangle are at distance `2`
 or `4`. -/
@@ -354,15 +353,6 @@ private lemma card_nearest_preimage [DecidableEq V] (hP : G.IsGeneralizedPolygon
   omega
 
 /-- A generalized quadrangle of order `(s, t)` has `(s + 1)(st + 1)` points. -/
-/-- Counting the points of a set inside the subtype of points. -/
-private lemma card_filter_subtype {b : Bool} (f : V → Prop) [DecidablePred f]
-    (hf : ∀ v, f v → c v = b) : #{y : {v // c v = b} | f y} = #{v | f v} := by
-  rw [card_subtype]
-  congr 1
-  ext v
-  simp only [mem_filter, mem_univ, true_and]
-  exact ⟨And.right, fun hv ↦ ⟨hf v hv, hv⟩⟩
-
 private lemma card_points (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) :
     #{v | c v = false} = (s + 1) * (s * t + 1) := by
   classical
@@ -381,8 +371,17 @@ section Subtype
 
 variable [Fintype V]
 
+/-- Counting the points of a set inside the subtype of points. -/
+private lemma card_filter_subtype {b : Bool} (f : V → Prop) [DecidablePred f]
+    (hf : ∀ v, f v → c v = b) : #{y : {v // c v = b} | f y} = #{v | f v} := by
+  rw [← card_map (Function.Embedding.subtype _)]
+  congr 1
+  ext v
+  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coe_subtype]
+  exact ⟨by rintro ⟨y, hy, rfl⟩; exact hy, fun hv ↦ ⟨⟨v, hf v hv⟩, hv, rfl⟩⟩
+
 /-- The common neighbours of two points in the point graph, counted in `G`. -/
-private lemma card_commonNeighbors_pointGraph (hP : G.IsGeneralizedPolygon 4)
+private lemma card_commonNeighbors_pointGraph (_hP : G.IsGeneralizedPolygon 4)
     (x y : {v // c v = false}) :
     Fintype.card ((G.pointGraph c false).commonNeighbors x y) =
       #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by

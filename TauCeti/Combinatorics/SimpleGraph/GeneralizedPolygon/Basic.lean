@@ -71,7 +71,7 @@ variable {G}
 
 /-- The colouring with the two colours exchanged. -/
 def Coloring.swap (c : G.Coloring Bool) : G.Coloring Bool :=
-  Coloring.mk (fun v ↦ !c v) fun _ _ h ↦ by simpa using c.valid h
+  Coloring.mk (fun v ↦ !c v) fun h hc ↦ c.valid h (by simpa using hc)
 
 /-- Two vertices of the point graph are adjacent exactly when they are at distance `2` in `G`. -/
 @[simp]
@@ -107,7 +107,9 @@ theorem HasOrder.degree_of_false (h : G.HasOrder c s t) {v : V} (hv : c v = fals
 /-- Exchanging the two colours exchanges the order `(s, t)` to `(t, s)`. -/
 theorem HasOrder.swap (h : G.HasOrder c s t) : G.HasOrder c.swap t s :=
   hasOrder_iff.2 fun v ↦ by
-    cases hv : c v <;> simp [Coloring.swap, hasOrder_iff.1 h v, hv]
+    have hsv : c.swap v = !c v := rfl
+    rw [hsv, hasOrder_iff.1 h v]
+    cases c v <;> simp
 
 end HasOrder
 
