@@ -194,7 +194,7 @@ theorem condExp_stoppedValue_le_snellEnvelope [SigmaFiniteFiltration μ 𝓕]
 /-- If the reward lies below the conditional expectation of its terminal value at every date up
 to the horizon, the envelope is that conditional expectation up to the horizon. -/
 theorem snellEnvelope_ae_eq_condExp_of_le_condExp [SigmaFiniteFiltration μ 𝓕]
-    (hZN : StronglyMeasurable[𝓕 N] (Z N)) (hint : Integrable (Z N) μ)
+    (hint : Integrable (Z N) μ)
     (h : ∀ n ≤ N, Z n ≤ᵐ[μ] μ[Z N | 𝓕 n]) :
     ∀ n ≤ N, snellEnvelope μ 𝓕 Z N n =ᵐ[μ] μ[Z N | 𝓕 n] := by
   suffices H : ∀ k n, n + k = N → snellEnvelope μ 𝓕 Z N n =ᵐ[μ] μ[Z N | 𝓕 n] from
@@ -204,7 +204,10 @@ theorem snellEnvelope_ae_eq_condExp_of_le_condExp [SigmaFiniteFiltration μ 𝓕
   | zero =>
     intro n hn
     obtain rfl : n = N := by omega
-    rw [snellEnvelope_self, condExp_of_stronglyMeasurable (𝓕.le n) hZN hint]
+    -- At the horizon the reward lies below its conditional expectation and has the same mean.
+    rw [snellEnvelope_self]
+    exact (integral_eq_iff_of_ae_le hint integrable_condExp (h n le_rfl)).1
+      (integral_condExp (𝓕.le n)).symm
   | succ k ih =>
     intro n hn
     have hnN : n < N := by omega

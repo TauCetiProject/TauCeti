@@ -68,15 +68,12 @@ theorem snellEnvelope_call_eq_condExp {Q : Measure Ω} [IsFiniteMeasure Q]
   -- The coordinate `i` of the stopped prices is a real martingale.
   have hXi : Martingale (fun t ω ↦ X (min t T) ω i) ℱ Q :=
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d ↦ ℝ) i).martingale_comp hQ
-  have hXT := hXi.stronglyAdapted T
   have hXTi := hXi.integrable T
-  simp only [min_self] at hXT hXTi
+  simp only [min_self] at hXTi
   refine TauCeti.snellEnvelope_ae_eq_condExp_of_le_condExp
-    (((continuous_id.sub continuous_const).max continuous_const).comp_stronglyMeasurable hXT)
     ((hXTi.sub (integrable_const _)).sup (integrable_const 0)) fun t ht ↦ ?_
   -- The payoff now lies below the conditional expectation of the terminal payoff.
-  have h := hXi.submartingale.max_sub_le_condExp ht (c := fun s ↦ K / B s)
-    (div_le_div_of_le_succ hB hBm hK ht)
+  have h := hXi.submartingale.max_sub_le_condExp ht (div_le_div_of_le_succ hB hBm hK ht)
   simpa only [min_eq_left ht, min_self] using h
 
 end TauCeti.Finance
