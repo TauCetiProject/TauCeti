@@ -6,20 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent
 import Mathlib.LinearAlgebra.Finsupp.LSum
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Laurent coefficients of meromorphic germ matrices
 
 Laurent expansion at zero is taken entrywise. Finitely supported families of coefficient
-matrices evaluate to Laurent polynomial matrices, whose products act on coefficients by
-finite convolution.
+matrices evaluate to Laurent polynomial matrices via
+`TauCeti.meromorphicGerms.matrixOfLaurentCoeffs`, and evaluation is injective, commutes with
+coefficientwise reindexing, and carries `Finsupp.laurentMul` and `Finsupp.laurentKronecker` to the
+matrix and Kronecker products of Laurent sums.
 -/
 
 public noncomputable section
 
+open scoped Kronecker
 open TauCeti meromorphicGerms
 
 namespace Matrix
@@ -140,5 +146,55 @@ theorem meromorphicLaurentCoeff_matrixOfLaurentCoeffs_mul {l : Type*} [Fintype n
   split_ifs with hk
   · rfl
   · exact (Finsupp.notMem_support_iff.mp hk).symm
+
+/-- A finitely supported Laurent family of matrices is determined by its Laurent sum. -/
+theorem matrixOfLaurentCoeffs_injective :
+    Function.Injective (matrixOfLaurentCoeffs (K := K) (m := m) (n := n)) := by
+  intro F G h
+  ext k i j
+  have hk := congrArg (fun M ↦ Matrix.meromorphicLaurentCoeff M k i j) h
+  simpa only [meromorphicLaurentCoeff_matrixOfLaurentCoeffs] using hk
+
+/-- Laurent sums turn Laurent convolution into matrix multiplication. -/
+theorem matrixOfLaurentCoeffs_laurentMul {l : Type*} [Fintype n]
+    (F : ℤ →₀ Matrix m n K) (G : ℤ →₀ Matrix n l K) :
+    matrixOfLaurentCoeffs (F.laurentMul G) =
+      matrixOfLaurentCoeffs F * matrixOfLaurentCoeffs G := by
+  apply Matrix.meromorphicLaurentCoeff_injective
+  funext k
+  rw [meromorphicLaurentCoeff_matrixOfLaurentCoeffs, Finsupp.laurentMul_apply,
+    meromorphicLaurentCoeff_matrixOfLaurentCoeffs_mul]
+  simp only [meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
+
+/-- Laurent sums turn the Laurent Kronecker product into the Kronecker product. -/
+theorem matrixOfLaurentCoeffs_laurentKronecker {m' n' : Type*}
+    (F : ℤ →₀ Matrix m n K) (G : ℤ →₀ Matrix m' n' K) :
+    matrixOfLaurentCoeffs (F.laurentKronecker G) =
+      matrixOfLaurentCoeffs F ⊗ₖ matrixOfLaurentCoeffs G := by
+  induction F using Finsupp.induction_linear with
+  | zero => simp
+  | add F₁ F₂ h₁ h₂ => rw [Finsupp.add_laurentKronecker, map_add, h₁, h₂, map_add,
+      Matrix.add_kronecker]
+  | single i A =>
+    induction G using Finsupp.induction_linear with
+    | zero => simp
+    | add G₁ G₂ h₁ h₂ => rw [Finsupp.laurentKronecker_add, map_add, h₁, h₂, map_add,
+        Matrix.kronecker_add]
+    | single j B =>
+      rw [Finsupp.laurentKronecker_single_single, matrixOfLaurentCoeffs_single,
+        matrixOfLaurentCoeffs_single, matrixOfLaurentCoeffs_single,
+        _root_.zpow_add₀ (coordinate_ne_zero (0 : K)), Matrix.smul_kronecker,
+        Matrix.kronecker_smul, Matrix.map_kronecker, mul_smul]
+
+/-- Evaluating a Laurent family reindexed coefficientwise is the reindexed evaluation. -/
+theorem matrixOfLaurentCoeffs_mapRange_reindex {m' n' : Type*} (e₁ : m ≃ m') (e₂ : n ≃ n')
+    (F : ℤ →₀ Matrix m n K) :
+    matrixOfLaurentCoeffs (F.mapRange (Matrix.reindexLinearEquiv K K e₁ e₂) (map_zero _)) =
+      (matrixOfLaurentCoeffs F).reindex e₁ e₂ := by
+  classical
+  rw [matrixOfLaurentCoeffs_eq_sum, matrixOfLaurentCoeffs_eq_sum,
+    Finsupp.support_mapRange_of_injective _ _ (Matrix.reindexLinearEquiv K K e₁ e₂).injective]
+  ext i j
+  simp [Matrix.sum_apply, Finsupp.mapRange_apply, Matrix.reindex_apply]
 
 end TauCeti.meromorphicGerms
