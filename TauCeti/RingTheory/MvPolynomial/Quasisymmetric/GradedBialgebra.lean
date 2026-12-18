@@ -227,7 +227,9 @@ theorem coeff_toQuasisymmetricPolynomial_eq_compositionFunctional {d n : ℕ} (b
     (t : Fin d →₀ ℕ) (ht : t.degree = n) :
     (ζ.toQuasisymmetricPolynomial 𝒜 d b).coeff t =
       ζ.compositionFunctional 𝒜 (.ofFinsupp t ht) b := by
-  -- A letter with exponent `0` contributes the factor `ζ ∘ π₀ = 1`.
+  -- A letter with exponent `0` contributes the factor `ζ ∘ π₀ = 1`. The two sides then differ
+  -- only by applying a functional directly or through `ofConv`, which the closing `rfl` of `rw`
+  -- identifies.
   rw [coeff_toQuasisymmetricPolynomial, compositionFunctional,
     Composition.prod_map_blocks_ofFinsupp _ (ζ.toConv_comp_proj_zero hΔ h₀)]
 

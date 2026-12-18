@@ -53,6 +53,8 @@ well, `⟨R_α, F_β⟩ = δ_(αβ)`.
 * `TauCeti.NoncommSymmetricFunction.isPerfPair_pairing_homogeneous`,
   `TauCeti.NoncommSymmetricFunction.nondegenerate_pairing`: the pairing is perfect in each degree,
   and nondegenerate.
+* `TauCeti.NoncommSymmetricFunction.pairing_of_eq_zero_of_ne_of_mem`: different degrees are
+  orthogonal.
 * `TauCeti.NoncommSymmetricFunction.pairing_basisRibbon_fundamentalBasis`: `⟨R_α, F_β⟩ = δ_(αβ)`.
 * `TauCeti.NoncommSymmetricFunction.pairing_ribbon`,
   `TauCeti.NoncommSymmetricFunction.pairing_of_stableFundamentalQuasisymmetric`: pairing with `R_α`
@@ -174,7 +176,7 @@ theorem pairing_one_right (a : NoncommSymmetricFunction R) :
 
 /-- **Different degrees are orthogonal**: `⟨a, f⟩ = 0` for `a` of degree `m` and `f` of degree
 `n ≠ m`. -/
-theorem pairing_of_eq_zero_of_mem {m : ℕ} (hmn : m ≠ n) {a : NoncommSymmetricFunction R}
+theorem pairing_of_eq_zero_of_ne_of_mem {m : ℕ} (hmn : m ≠ n) {a : NoncommSymmetricFunction R}
     (ha : a ∈ homogeneousSubmodule R m) (f : stableQuasisymmetricSubmodule R n) :
     pairing R a (DirectSum.of _ n f) = 0 := by
   rw [homogeneousSubmodule_def] at ha
