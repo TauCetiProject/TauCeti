@@ -30,7 +30,10 @@ columns as first space), matched rows and columns have equal relative weights. W
 least `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
 weight of sign `s` or zero.
 These weight counts are used for the uniqueness of joint harmonics
-(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`).
+(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`), and they also give
+the existence of joint harmonics
+(`TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic_of_gap_bounds`,
+`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Exists.lean`).
 
 The signs are units of `ℤ`, as in `TauCeti.DiscreteSeries.IsMatching`, while the Fock module
 records them as Booleans. The vacuum weight above is meant for the signs `true ↦ 1`,
