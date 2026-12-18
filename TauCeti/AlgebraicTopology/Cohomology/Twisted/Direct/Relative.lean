@@ -107,29 +107,6 @@ lemma shortExact_directCochainComplexShortComplex :
     (P.directCochainComplexShortComplex L).ShortExact where
   exact := ShortComplex.exact_of_f_is_kernel _ (P.isLimitKernelForkDirectCochainComplexι L)
 
-/-- **Relative cochains are the cochains vanishing on the subspace**: a cochain of `X` with values
-in `L` comes from a relative cochain of `(X, A)` exactly when it vanishes on every simplex of
-`A`. -/
-theorem exists_directCochainComplexι_f_apply_eq_iff (n : ℕ) (c : L.cochainComplex.X n) :
-    (∃ c', (P.directCochainComplexι L).f n c' = c) ↔
-      ∀ σ : (TopCat.toSSet.obj P.snd) _⦋n⦌,
-        cochainComplexEval L n ((TopCat.toSSet.map P.map).app _ σ) c = 0 := by
-  have h := (ShortComplex.moduleCat_exact_iff _).1
-    (((HomologicalComplex.exact_iff_degreewise_exact _).1
-      (P.shortExact_directCochainComplexShortComplex L).exact) n)
-  refine ⟨?_, fun hc ↦ h c ?_⟩
-  · rintro ⟨c', rfl⟩ σ
-    have h0 : (cochainComplexPullback P.map L).f n ((P.directCochainComplexι L).f n c') = 0 := by
-      rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
-        directCochainComplexι_comp_cochainComplexPullback]
-      simp
-    have := congrArg (cochainComplexEval (P.subspaceSystem L) n σ) h0
-    rwa [cochainComplexPullback_eval, map_zero] at this
-  · simp only [ShortComplex.map_g, HomologicalComplex.eval_map]
-    refine cochainComplex_ext _ fun σ ↦ ?_
-    rw [cochainComplexPullback_eval, hc σ]
-    exact (cochainComplexEval (P.subspaceSystem L) n σ).map_zero.symm
-
 /-- The inclusion of the relative cochains into the cochains of the ambient space is injective in
 every degree. -/
 theorem directCochainComplexι_f_injective (n : ℕ) :
@@ -152,6 +129,20 @@ theorem exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback (n :
   rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
     directCochainComplexι_comp_cochainComplexPullback]
   simp
+
+/-- **Relative cochains are the cochains vanishing on the subspace**: a cochain of `X` with values
+in `L` comes from a relative cochain of `(X, A)` exactly when it vanishes on every simplex of
+`A`. -/
+theorem exists_directCochainComplexι_f_apply_eq_iff (n : ℕ) (c : L.cochainComplex.X n) :
+    (∃ c', (P.directCochainComplexι L).f n c' = c) ↔
+      ∀ σ : (TopCat.toSSet.obj P.snd) _⦋n⦌,
+        cochainComplexEval L n ((TopCat.toSSet.map P.map).app _ σ) c = 0 := by
+  rw [P.exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback]
+  refine ⟨fun h σ ↦ ?_, fun hc ↦ cochainComplex_ext _ fun σ ↦ ?_⟩
+  · rw [← cochainComplexPullback_eval, h]
+    exact map_zero _
+  · rw [cochainComplexPullback_eval, hc σ]
+    exact (map_zero _).symm
 
 /-- The relative singular cohomology of a topological pair `(X, A)` in degree `n`, with values in
 a local coefficient system on `X`. -/

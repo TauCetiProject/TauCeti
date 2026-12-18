@@ -28,7 +28,7 @@ for `p + q = n` (`TopPair.directCup` and `TopPair.cupDirect`).
   product (`TopPair.directCohomologyπ_directCup`, `TopPair.directCohomologyπ_cupDirect`).
 * **The same-pair product.** On two relative classes the two products agree,
   `x ⌣ π y = π x ⌣ y` (`TopPair.directCup_directCohomologyπ`), which is the cup product
-  `Hᵖ(X, A; L) × H^q(X, A; K) ⟶ Hⁿ(X, A; N)` of the pair.
+  `Hᵖ(X, A; L) × H^q(X, A; K) ⟶ Hⁿ(X, A; N)` of the pair (`TopPair.directCupDirect`).
 * **Module laws.** Relative cohomology is a bimodule over the absolute cohomology ring: whenever
   the pairings are associative, the relative products are associative with the absolute cup
   product on either side and with each other (`TopPair.directCup_assoc`,
@@ -53,6 +53,7 @@ cohomology of a fibration, is a module over the absolute cohomology through them
 * `TopPair.directCupCochain`, `TopPair.cupDirectCochain`: the cup products of a relative cochain
   with an absolute one, on the right and on the left.
 * `TopPair.directCup`, `TopPair.cupDirect`: the relative cup products on cohomology.
+* `TopPair.directCupDirect`: the cup product of two relative classes.
 
 ## References
 
@@ -145,9 +146,9 @@ theorem d_directCupCochain (p q n : ℕ) (h : p + q = n) (a : (P.directCochainCo
           ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
           (((cochainComplex K).d q (q + 1)).hom b) := by
   refine P.directCochainComplexι_f_injective N (n + 1) ?_
-  rw [map_add, map_zsmul, directCochainComplexι_f_directCupCochain,
-    directCochainComplexι_f_directCupCochain, ← Hom.comm_apply,
-    directCochainComplexι_f_directCupCochain, d_cupCochain, Hom.comm_apply]
+  -- The inclusion `ι` commutes with the differentials; then use the absolute Leibniz rule.
+  simp only [map_add, map_zsmul, directCochainComplexι_f_directCupCochain, ← Hom.comm_apply,
+    d_cupCochain]
 
 /-- **The Leibniz rule for the cup product of a cochain of `X` with a relative cochain**:
 `δ(a ⌣ b) = δa ⌣ b + (-1)^p a ⌣ δb` for `a` of degree `p`. -/
@@ -160,9 +161,9 @@ theorem d_cupDirectCochain (p q n : ℕ) (h : p + q = n) (a : (cochainComplex L)
           ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
           (((P.directCochainComplex K).d q (q + 1)).hom b) := by
   refine P.directCochainComplexι_f_injective N (n + 1) ?_
-  rw [map_add, map_zsmul, directCochainComplexι_f_cupDirectCochain,
-    directCochainComplexι_f_cupDirectCochain, ← Hom.comm_apply,
-    directCochainComplexι_f_cupDirectCochain, d_cupCochain, Hom.comm_apply]
+  -- The inclusion `ι` commutes with the differentials; then use the absolute Leibniz rule.
+  simp only [map_add, map_zsmul, directCochainComplexι_f_cupDirectCochain, ← Hom.comm_apply,
+    d_cupCochain]
 
 end Cochain
 
@@ -267,6 +268,35 @@ theorem directCup_directCohomologyπ (p q n : ℕ) (h : p + q = n) (x : P.direct
     (P.directCochainComplexι_f_injective N n ?_)
   simp
 
+/-- **The cup product of two relative classes**, `Hᵖ(X, A; L) × H^q(X, A; K) ⟶ Hⁿ(X, A; N)` for
+`p + q = n`, through a pairing `μ : L ⊗ K ⟶ N`: the relative cup product `x ⌣ π y`
+(`TopPair.directCupDirect_apply_eq_directCup`), which is also `π x ⌣ y`
+(`TopPair.directCupDirect_apply_eq_cupDirect`), where `π` is the map from relative to absolute
+cohomology. -/
+def directCupDirect (p q n : ℕ) (h : p + q = n) :
+    P.directCohomology L p →ₗ[R] P.directCohomology K q →ₗ[R] P.directCohomology N n :=
+  (P.directCup μ p q n h).compl₂ (P.directCohomologyπ K q).hom
+
+/-- The cup product of two relative classes `x ⌣ y` is the relative cup product `x ⌣ π y`. -/
+lemma directCupDirect_apply_eq_directCup (p q n : ℕ) (h : p + q = n)
+    (x : P.directCohomology L p) (y : P.directCohomology K q) :
+    P.directCupDirect μ p q n h x y = P.directCup μ p q n h x ((P.directCohomologyπ K q).hom y) :=
+  (rfl)
+
+/-- The cup product of two relative classes `x ⌣ y` is the relative cup product `π x ⌣ y`. -/
+lemma directCupDirect_apply_eq_cupDirect (p q n : ℕ) (h : p + q = n)
+    (x : P.directCohomology L p) (y : P.directCohomology K q) :
+    P.directCupDirect μ p q n h x y = P.cupDirect μ p q n h ((P.directCohomologyπ L p).hom x) y :=
+  P.directCup_directCohomologyπ μ p q n h x y
+
+/-- **The cup product of two relative classes in absolute cohomology**: the image of `x ⌣ y` under
+`Hⁿ(X, A; N) ⟶ Hⁿ(X; N)` is the cup product of the images of `x` and `y`. -/
+theorem directCohomologyπ_directCupDirect (p q n : ℕ) (h : p + q = n)
+    (x : P.directCohomology L p) (y : P.directCohomology K q) :
+    (P.directCohomologyπ N n).hom (P.directCupDirect μ p q n h x y) =
+      cup μ p q n h ((P.directCohomologyπ L p).hom x) ((P.directCohomologyπ K q).hom y) := by
+  rw [directCupDirect_apply_eq_directCup, directCohomologyπ_directCup]
+
 end Cohomology
 
 section Coefficients
@@ -307,6 +337,18 @@ theorem cupDirect_coefficient_naturality (hμ : μ ≫ ζ = (η ⊗ₘ θ) ≫ �
     directCochainComplexι_f_cupDirectCochain, directCochainComplexι_f_cupDirectCochain,
     cochainComplexCoefficientMap_f_cupCochain hμ,
     directCochainComplexι_f_directCochainComplexCoefficientMap_f]
+
+/-- **Naturality of the cup product of two relative classes in the coefficients**: for morphisms
+`η`, `θ` and `ζ` of local systems compatible with the pairings, `μ ≫ ζ = (η ⊗ θ) ≫ μ'`, the image
+under `ζ` of `x ⌣ y` is `η x ⌣ θ y`. -/
+theorem directCupDirect_coefficient_naturality (hμ : μ ≫ ζ = (η ⊗ₘ θ) ≫ μ') (p q n : ℕ)
+    (h : p + q = n) (x : P.directCohomology L p) (y : P.directCohomology K q) :
+    (P.directCohomologyCoefficientMap ζ n).hom (P.directCupDirect μ p q n h x y) =
+      P.directCupDirect μ' p q n h ((P.directCohomologyCoefficientMap η p).hom x)
+        ((P.directCohomologyCoefficientMap θ q).hom y) := by
+  rw [directCupDirect_apply_eq_directCup, directCupDirect_apply_eq_directCup,
+    P.directCup_coefficient_naturality hμ, ← ModuleCat.comp_apply (P.directCohomologyπ K q),
+    ← directCohomologyπ_naturality_coefficient, ModuleCat.comp_apply]
 
 end Coefficients
 
