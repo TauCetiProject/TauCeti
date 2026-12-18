@@ -76,6 +76,19 @@ theorem hasLogConcaveDensity_iff :
       ∃ f : E → ℝ≥0∞, Measurable f ∧ LogConcave f ∧ μ = ρ.withDensity f :=
   Iff.rfl
 
+/-- A measurable log-concave weight gives a measure with a log-concave density. -/
+theorem HasLogConcaveDensity.of_withDensity {f : E → ℝ≥0∞} (hf : Measurable f)
+    (hfc : LogConcave f) : (ρ.withDensity f).HasLogConcaveDensity ρ :=
+  ⟨f, hf, hfc, rfl⟩
+
+/-- Scaling a measure preserves the existence of a log-concave density. -/
+theorem HasLogConcaveDensity.smul (hμ : μ.HasLogConcaveDensity ρ) (c : ℝ≥0∞) :
+    (c • μ).HasLogConcaveDensity ρ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  rw [← withDensity_smul c hf, Pi.smul_def]
+  simp only [smul_eq_mul]
+  exact .of_withDensity (measurable_const.mul hf) ((logConcave_const c).mul hfc)
+
 /-- A product of measures with log-concave densities has a log-concave joint density. -/
 theorem HasLogConcaveDensity.prod [SFinite σ]
     (hμ : μ.HasLogConcaveDensity ρ) (hν : ν.HasLogConcaveDensity σ) :
@@ -102,11 +115,9 @@ theorem HasLogConcaveDensity.map_add_right [MeasurableAdd E]
     [ρ.IsAddRightInvariant] (hμ : μ.HasLogConcaveDensity ρ) (a : E) :
     (μ.map (· + a)).HasLogConcaveDensity ρ := by
   obtain ⟨f, hf, hfc, rfl⟩ := hμ
-  refine ⟨fun x ↦ f (x - a), by simp only [sub_eq_add_neg]; fun_prop,
-    hfc.comp_affineMap (AffineMap.id ℝ E - AffineMap.const ℝ E a), ?_⟩
-  simpa only [Function.comp_def, add_sub_cancel_right, map_add_right_eq_self] using
-    (Measure.map_withDensity_comp (μ := ρ) (f := (· + a)) (g := fun x ↦ f (x - a))
-      (by fun_prop) (by simp only [sub_eq_add_neg]; fun_prop))
+  rw [map_add_right_withDensity]
+  exact .of_withDensity (hf.comp (measurable_sub_const' a))
+    (hfc.comp_affineMap (AffineMap.id ℝ E - AffineMap.const ℝ E a))
 
 end Module
 
@@ -123,23 +134,28 @@ theorem HasLogConcaveDensity.conv (hμ : μ.HasLogConcaveDensity ρ)
     hfc.lconvolution hgc hf hg (fun _ ha hb ↦ hasPrekopaLeindler_of_isAddHaarMeasure ρ ha hb),
     conv_withDensity_eq_lconvolution hf hg⟩
 
-/-- An invertible linear change of coordinates allows any Haar normalization on the target. -/
+/-- A linear equivalence sends a measure with a log-concave Haar density to a measure
+with a log-concave density relative to any Haar measure on the target. -/
 theorem HasLogConcaveDensity.map_linearEquiv (hμ : μ.HasLogConcaveDensity ρ)
     (e : E ≃ₗ[ℝ] F) (σ : Measure F) [σ.IsAddHaarMeasure] :
     (μ.map e).HasLogConcaveDensity σ := by
   have : FiniteDimensional ℝ F := Module.Finite.of_surjective e.toLinearMap e.surjective
   obtain ⟨f, hf, hfc, rfl⟩ := hμ
   let m := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-  have hm : (ρ.map m).IsAddHaarMeasure := e.toContinuousLinearEquiv.isAddHaarMeasure_map ρ
-  have hmap : (ρ.withDensity f).map e = (ρ.map m).withDensity (f ∘ e.symm) :=
-    m.map_withDensity ρ f
-  have hg : Measurable (f ∘ e.symm) := hf.comp m.symm.measurable
-  rw [hmap, isAddLeftInvariant_eq_smul (ρ.map m) σ, ENNReal.smul_def,
-    withDensity_smul_measure, ← withDensity_smul _ hg]
-  exact ⟨_, measurable_const.mul hg,
-    (logConcave_const _).mul (hfc.comp_affineMap e.symm.toAffineMap), rfl⟩
+  -- Passing to a measurable equivalence preserves both underlying functions.
+  have he : ⇑m = ⇑e := rfl
+  have he' : ⇑m.symm = ⇑e.symm := rfl
+  have hm : (ρ.map e).IsAddHaarMeasure := e.toContinuousLinearEquiv.isAddHaarMeasure_map ρ
+  rw [← he, m.map_withDensity, he, he', isAddLeftInvariant_eq_smul (ρ.map e) σ,
+    ENNReal.smul_def, withDensity_smul_measure]
+  apply HasLogConcaveDensity.smul
+  apply HasLogConcaveDensity.of_withDensity
+  · rw [← he']
+    exact hf.comp m.symm.measurable
+  · exact hfc.comp_affineMap e.symm.toAffineMap
 
-/-- Every surjective linear image has a log-concave Haar density. This includes
+/-- A surjective linear map sends a measure with a log-concave Haar density to a measure
+with a log-concave density relative to any Haar measure on the target. This includes
 projections onto arbitrary subspaces. -/
 theorem HasLogConcaveDensity.map_linearMap (hμ : μ.HasLogConcaveDensity ρ)
     (L : E →ₗ[ℝ] F) (hL : Function.Surjective L) (σ : Measure F) [σ.IsAddHaarMeasure] :
@@ -166,7 +182,11 @@ theorem HasLogConcaveDensity.map_affineMap (hμ : μ.HasLogConcaveDensity ρ)
   have : FiniteDimensional ℝ F := Module.Finite.of_surjective A.linear hL
   have h := (hμ.map_linearMap A.linear hL σ).map_add_right (A 0)
   rw [map_map (by fun_prop) A.linear.continuous_of_finiteDimensional.measurable] at h
-  rw [A.decomp]
+  have hA' : ⇑A = (· + A 0) ∘ ⇑A.linear := by
+    rw [A.decomp]
+    funext x
+    simp only [Pi.add_apply, Function.comp_apply, map_zero, zero_add]
+  rw [hA']
   exact h
 
 end MeasureTheory.Measure
