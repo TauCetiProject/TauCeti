@@ -95,9 +95,10 @@ theorem driftCorrected_apply_one_eq_apply_zero (g : C(I, ℝ)) :
   simp
 
 /-- On `I`, the drift-corrected path composed with the fractional part is the drift-corrected
-path. -/
-private theorem driftCorrected_projIcc_fract (g : C(I, ℝ)) (s : I) :
-    driftCorrected g (projIcc 0 1 zero_le_one (Int.fract (s : ℝ))) = driftCorrected g s := by
+path. The point `x = s` is a separate argument, so that `s` can be found from the right side. -/
+private theorem driftCorrected_projIcc_fract (g : C(I, ℝ)) (s : I) {x : ℝ} (hx : (s : ℝ) = x) :
+    driftCorrected g (projIcc 0 1 zero_le_one (Int.fract x)) = driftCorrected g s := by
+  subst hx
   rcases (le_one s).lt_or_eq with hs | hs
   · rw [Int.fract_eq_self.2 ⟨nonneg s, hs⟩, projIcc_val]
   · have : s = 1 := Subtype.ext hs
@@ -235,8 +236,9 @@ theorem cyclicShift_apply_of_add_le_one (g : C(I, ℝ)) {u t : I} (h : (u : ℝ)
     cyclicShift g u t =
       driftCorrected g ⟨(u : ℝ) + t, add_nonneg (nonneg u) (nonneg t), h⟩ -
         driftCorrected g u := by
-  rw [cyclicShift_apply, driftCorrected_projIcc_fract g
-    ⟨(u : ℝ) + t, add_nonneg (nonneg u) (nonneg t), h⟩]
+  rw [cyclicShift_apply]
+  congr 1
+  exact driftCorrected_projIcc_fract g _ rfl
 
 /-- From the time `1 - u` of wrapping around on, the shifted path samples the drift-corrected path
 at `u + t - 1`. -/
@@ -244,8 +246,9 @@ theorem cyclicShift_apply_of_one_le_add (g : C(I, ℝ)) {u t : I} (h : 1 ≤ (u 
     cyclicShift g u t =
       driftCorrected g ⟨(u : ℝ) + t - 1, sub_nonneg.mpr h,
         sub_le_iff_le_add.mpr (add_le_add (le_one u) (le_one t))⟩ - driftCorrected g u := by
-  rw [cyclicShift_apply, ← Int.fract_sub_one, driftCorrected_projIcc_fract g
-    ⟨(u : ℝ) + t - 1, sub_nonneg.mpr h, sub_le_iff_le_add.mpr (add_le_add (le_one u) (le_one t))⟩]
+  rw [cyclicShift_apply, ← Int.fract_sub_one]
+  congr 1
+  exact driftCorrected_projIcc_fract g _ rfl
 
 /-- The cyclic shifts by `0` and by `1` agree. -/
 @[simp] theorem cyclicShift_one (g : C(I, ℝ)) : cyclicShift g 1 = cyclicShift g 0 := by
@@ -254,12 +257,13 @@ theorem cyclicShift_apply_of_one_le_add (g : C(I, ℝ)) {u t : I} (h : 1 ≤ (u 
 
 /-- The cyclic shift starts at `0`. -/
 @[simp] theorem cyclicShift_apply_zero (g : C(I, ℝ)) (u : I) : cyclicShift g u 0 = 0 := by
-  rw [cyclicShift_apply, Set.Icc.coe_zero, add_zero, driftCorrected_projIcc_fract, sub_self]
+  rw [cyclicShift_apply, Set.Icc.coe_zero, add_zero, driftCorrected_projIcc_fract g u rfl,
+    sub_self]
 
 /-- The cyclic shift ends at `0`. -/
 @[simp] theorem cyclicShift_apply_one (g : C(I, ℝ)) (u : I) : cyclicShift g u 1 = 0 := by
-  rw [cyclicShift_apply, Set.Icc.coe_one, Int.fract_add_one, driftCorrected_projIcc_fract,
-    sub_self]
+  rw [cyclicShift_apply, Set.Icc.coe_one, Int.fract_add_one,
+    driftCorrected_projIcc_fract g u rfl, sub_self]
 
 /-- **The continuous Vervaat transform**: the cyclic shift to the first minimum of the
 drift-corrected path. -/

@@ -80,8 +80,13 @@ theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
   rw [interpolate_apply, ← Finset.sum_subset hsub]
   · have h0 := sub_nonneg.mpr hs.1
     have h1 : (n : ℝ) * s - k ≤ 1 := sub_le_iff_le_add'.mpr hs.2
-    rw [Finset.sum_pair (by omega : k ≠ k + 1), Nat.cast_add, Nat.cast_one,
-      ← sub_sub, hatFunction_of_mem_Icc h0 h1, hatFunction_sub_one h0 h1]
+    have hk : hatFunction ((n : ℝ) * s - k) = 1 - ((n : ℝ) * s - k) :=
+      hatFunction_of_mem_Icc h0 h1
+    have hk1 : hatFunction ((n : ℝ) * s - (k + 1)) = (n : ℝ) * s - k := by
+      simpa only [sub_sub] using hatFunction_sub_one h0 h1
+    rw [Finset.sum_pair (by omega : k ≠ k + 1)]
+    push_cast
+    rw [hk, hk1]
     ring
   · intro j _ hj
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hj
