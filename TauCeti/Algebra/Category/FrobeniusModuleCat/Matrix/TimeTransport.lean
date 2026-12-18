@@ -392,8 +392,9 @@ theorem IsTimeTransport.gaugeNatIso_inv_app_val {G τ : Type*} [Monoid G] [MulAc
 theorem reverseFamily_rescale {K : Type u} [Field K] (q : Kˣ) {τ : Type*} {n : ℕ}
     (A : τ → GL (Fin n) (RatFunc K)) (t : τ) :
     reverseFamily (TauCeti.RatFunc.rescale q).toRingEquiv A t =
-      (Units.map (RingHom.mapMatrix
-        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K)).toMonoidHom
+      (Units.map (RingHom.mapMatrix (m := Fin n)
+        ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
+        Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
           (A t))⁻¹ := by
   rw [reverseFamily_apply, reverseMatrix_rescale]
 

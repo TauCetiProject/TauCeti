@@ -132,19 +132,22 @@ the system satisfied by `G Y`. The body is exposed so that its size is definitio
 `A`, which the types of the gauge isomorphism and of further gauges rely on. -/
 @[expose] def gauge (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
     MatrixDifferenceSystem σ :=
-  ⟨A.size, Units.map (RingHom.mapMatrix σ).toMonoidHom G * A.matrix * G⁻¹⟩
+  ⟨A.size, Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+    Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹⟩
 
 @[simp] theorem gauge_size (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
     (A.gauge G).size = A.size := (rfl)
 
 @[simp] theorem gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) :
-    (A.gauge G).matrix = Units.map (RingHom.mapMatrix σ).toMonoidHom G * A.matrix * G⁻¹ := (rfl)
+    (A.gauge G).matrix = Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+      Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹ := (rfl)
 
 /-- An invertible matrix `G` is an isomorphism from a system to its gauge transform by `G`. -/
 def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.gauge G :=
   -- The components have the original size since gauging preserves it by definition.
   have h : G.val.map σ * A.matrix.val =
-      (Units.map (RingHom.mapMatrix σ).toMonoidHom G * A.matrix * G⁻¹).val * G.val := by
+      (Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+        Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹).val * G.val := by
     simp [Units.val_mul, Matrix.mul_assoc]
   { hom := homMk G.val h
     inv := homMk (G⁻¹).val (horizontal_units_inv σ h)
@@ -158,22 +161,17 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
     (A.gaugeIso G).inv.val = (G⁻¹).val := (rfl)
 
 /-- Gauging by the identity matrix does not change the system. -/
-@[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A :=
-  -- The size of `A.gauge 1` is `A.size` by definition (the body of `gauge` is exposed), so the
-  -- matrices have the same type and `show` states their equality over `Fin A.size`.
-  MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
-    show Units.map (RingHom.mapMatrix σ).toMonoidHom 1 * A.matrix * 1⁻¹ = A.matrix by simp
+@[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A := by
+  refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
+  simp [gauge]
+  rfl
 
 /-- Gauging by `G` and then by `H` is gauging by `H * G`. -/
 @[simp] theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
-    (A.gauge G).gauge H = A.gauge (H * G) :=
-  -- All sizes are `A.size` by definition (the body of `gauge` is exposed), so `show` states the
-  -- equality of the two matrices over `Fin A.size`.
-  MatrixDifferenceSystem.ext rfl <| heq_of_eq <|
-    show Units.map (RingHom.mapMatrix σ).toMonoidHom H *
-        (Units.map (RingHom.mapMatrix σ).toMonoidHom G * A.matrix * G⁻¹) * H⁻¹ =
-      Units.map (RingHom.mapMatrix σ).toMonoidHom (H * G) * A.matrix * (H * G)⁻¹ by
-        simp [mul_assoc]
+    (A.gauge G).gauge H = A.gauge (H * G) := by
+  refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
+  simp [gauge, mul_assoc]
+  rfl
 
 /-- The gauge isomorphism of the identity matrix is the identity, up to `gauge_one`. -/
 theorem gaugeIso_one (A : MatrixDifferenceSystem σ) :
@@ -211,12 +209,13 @@ theorem det_gauge_matrix (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R)
       Units.map σ (GeneralLinearGroup.det G) * GeneralLinearGroup.det A.matrix *
         (GeneralLinearGroup.det G)⁻¹ := by
   -- The gauge uses `Units.map` of the entrywise map, which is `GeneralLinearGroup.map σ`.
-  have hmap : Units.map (RingHom.mapMatrix σ).toMonoidHom =
+  have hmap : Units.map (RingHom.mapMatrix (m := Fin A.size) σ : Matrix _ _ R →* Matrix _ _ R) =
       GeneralLinearGroup.map (n := Fin A.size) σ :=
     (GeneralLinearGroup.map_eq_unitsMap σ).symm
   -- The size of `A.gauge G` is `A.size` by definition; compute over `Fin A.size`.
   have h :
-      GeneralLinearGroup.det (Units.map (RingHom.mapMatrix σ).toMonoidHom G * A.matrix * G⁻¹) =
+      GeneralLinearGroup.det (Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+        Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹) =
       Units.map σ (GeneralLinearGroup.det G) * GeneralLinearGroup.det A.matrix *
         (GeneralLinearGroup.det G)⁻¹ := by
     rw [hmap, map_mul, map_mul, map_inv, GeneralLinearGroup.map_det]

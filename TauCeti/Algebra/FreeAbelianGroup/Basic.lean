@@ -45,3 +45,17 @@ theorem FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul {α : Type*}
   | of i => simp
   | inv i h => simp [h]
   | mul x y hx hy => simp [hx, hy]
+
+namespace TauCeti
+
+/-- Equivalence between `FreeCommGroup ι` and `Multiplicative (ι →₀ ℤ)`. -/
+noncomputable def freeCommEquivFinsupp (ι : Type*) : FreeCommGroup ι ≃* Multiplicative (ι →₀ ℤ) :=
+  FreeCommGroup.freeCommGroupEquivMultiplicative.trans
+    (AddEquiv.toMultiplicative (FreeAddCommGroup.equivFinsupp ι))
+
+@[simp]
+theorem freeCommEquivFinsupp_of {ι : Type*} (i : ι) :
+    freeCommEquivFinsupp ι (FreeCommGroup.of i) = Multiplicative.ofAdd (Finsupp.single i 1) := by
+  simp [freeCommEquivFinsupp]
+
+end TauCeti
