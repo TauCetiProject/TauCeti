@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.ODE.Regularity
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.Connected.MetricSpace
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ContinuousMap.Ascoli
@@ -131,27 +130,6 @@ private theorem exists_mem_Icc_integral_norm_sq_sliceDefect_lt_of_setLIntegral_l
               (Eventually.of_forall fun t ↦ sq_nonneg _)]
         rw [heq]
         exact ENNReal.ofReal_le_ofReal (hge σ hσ)
-
-/-- **A loop with small defect near every late time.** If the squared defect has finite integral
-over `(a, ∞) × [0, 1]`, then for every `ε > 0` and every large enough `s`, some loop at a time
-`σ ∈ [s, s + ε]` has squared defect integral less than `ε`. -/
-theorem eventually_exists_mem_Icc_integral_norm_sq_sliceDefect_lt
-    (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hX : Continuous (uncurry X))
-    (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ s in atTop, ∃ σ ∈ Icc s (s + ε),
-      ∫ t in (0 : ℝ)..1, ‖sliceDefect X u (σ, t)‖ ^ 2 < ε := by
-  set f : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2)
-  -- The integrals over the rectangles `[s, s + ε] × [0, 1]` tend to `0`.
-  have htail : Tendsto (fun s ↦ ∫⁻ z in Icc s (s + ε) ×ˢ Icc (0 : ℝ) 1, f z) atTop (𝓝 0) := by
-    refine tendsto_setLIntegral_of_eventually_subset hfin fun R ↦ ?_
-    filter_upwards [eventually_gt_atTop a, eventually_ge_atTop R] with s has hRs
-    rintro z ⟨hz₁, hz₂⟩
-    exact ⟨⟨has.trans_le hz₁.1, hz₂⟩, hRs.trans (hz₁.1.trans (le_abs_self _))⟩
-  filter_upwards [eventually_gt_atTop a,
-    htail.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (mul_pos hε hε)))] with s has hs
-  exact exists_mem_Icc_integral_norm_sq_sliceDefect_lt hu hX has (le_add_of_nonneg_right hε.le)
-    (by rwa [add_sub_cancel_left])
 
 /-- Near a cluster point `y` of the loops in the topology of uniform convergence there are loops
 with arbitrarily small defect: some loops at `σ_n → ∞`, with `σ_n > a`, converge uniformly to `y`

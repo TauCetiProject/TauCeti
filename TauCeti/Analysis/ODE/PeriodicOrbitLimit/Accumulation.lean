@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
@@ -48,9 +49,11 @@ behind it, hold more generally for a sequence of maps `u n`, each `C¹` on its o
 `s > a n`, with loops at times `s_n`. This is the form needed for a sequence of Floer cylinders,
 whose loops are taken in the necks of the different cylinders. To locate a loop of small defect in
 a window `[σ, τ]`, `TauCeti.exists_mem_Icc_integral_norm_sq_sliceDefect_lt` finds one whose squared
-defect integral is below the average over the window; so if the squared defect integrals over
-windows `[σ k, σ k + ℓ]` tend to `0`, there are loops in the windows whose `L²` defects tend to `0`
-(`TauCeti.exists_mem_Icc_tendsto_integral_norm_sq_sliceDefect`).
+defect integral is below the average over the window; hence for every `ε > 0` and every late `s`
+some loop at a time in `[s, s + ε]` has squared defect integral below `ε`
+(`TauCeti.eventually_exists_mem_Icc_integral_norm_sq_sliceDefect_lt`), and if the squared defect
+integrals over windows `[σ k, σ k + ℓ]` tend to `0`, there are loops in the windows whose `L²`
+defects tend to `0` (`TauCeti.exists_mem_Icc_tendsto_integral_norm_sq_sliceDefect`).
 
 The second statement extends periodically a statement on `[0, 1]` that needs no periodicity
 (`TauCeti.exists_hasDerivWithinAt_tendstoUniformlyOn_of_tendsto_integral`), which is shared
@@ -182,6 +185,27 @@ theorem exists_mem_Icc_integral_norm_sq_sliceDefect_lt (hu : ContDiffOn ℝ 1 u 
         refine setLIntegral_mono' measurableSet_Icc fun s hs ↦ ?_
         rw [setLIntegral_ofReal_norm_sq_sliceDefect hu hX (haσ.trans_le hs.1)]
         exact ENNReal.ofReal_le_ofReal (h s hs)
+
+/-- **A loop with small defect near every late time.** If the squared defect has finite integral
+over `(a, ∞) × [0, 1]`, then for every `ε > 0` and every large enough `s`, some loop at a time
+`σ ∈ [s, s + ε]` has squared defect integral less than `ε`. -/
+theorem eventually_exists_mem_Icc_integral_norm_sq_sliceDefect_lt
+    (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hX : Continuous (uncurry X))
+    (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ s in atTop, ∃ σ ∈ Icc s (s + ε),
+      ∫ t in (0 : ℝ)..1, ‖sliceDefect X u (σ, t)‖ ^ 2 < ε := by
+  set f : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2)
+  -- The integrals over the rectangles `[s, s + ε] × [0, 1]` tend to `0`.
+  have htail : Tendsto (fun s ↦ ∫⁻ z in Icc s (s + ε) ×ˢ Icc (0 : ℝ) 1, f z) atTop (𝓝 0) := by
+    refine tendsto_setLIntegral_of_eventually_subset hfin fun R ↦ ?_
+    filter_upwards [eventually_gt_atTop a, eventually_ge_atTop R] with s has hRs
+    rintro z ⟨hz₁, hz₂⟩
+    exact ⟨⟨has.trans_le hz₁.1, hz₂⟩, hRs.trans (hz₁.1.trans (le_abs_self _))⟩
+  filter_upwards [eventually_gt_atTop a,
+    htail.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (mul_pos hε hε)))] with s has hs
+  exact exists_mem_Icc_integral_norm_sq_sliceDefect_lt hu hX has (le_add_of_nonneg_right hε.le)
+    (by rwa [add_sub_cancel_left])
 
 /-- **Loops with small defect in windows of small defect.** Let `u k` be `C¹` on the
 half-cylinders `s > a k` and fix windows `[σ k, σ k + ℓ]` with `ℓ > 0` and `a k < σ k`. If the
