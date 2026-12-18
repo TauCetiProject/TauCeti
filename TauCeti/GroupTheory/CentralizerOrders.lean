@@ -132,4 +132,24 @@ theorem natCard_mem_centralizerOrders (G : Type*) [Group G] [Finite G] :
     simp [Subgroup.mem_centralizer_iff]
   rw [hout, hcent, Subgroup.card_top]
 
+/-- The sorted centralizer-order list of a finite group is nonempty. -/
+theorem centralizerOrders_ne_nil (G : Type*) [Group G] [Finite G] :
+    centralizerOrders G ≠ [] :=
+  List.ne_nil_of_mem (natCard_mem_centralizerOrders G)
+
+/-- The last sorted centralizer order is the order of the group. -/
+@[simp]
+theorem getLast_centralizerOrders (G : Type*) [Group G] [Finite G] :
+    (centralizerOrders G).getLast (centralizerOrders_ne_nil G) = Nat.card G := by
+  apply le_antisymm
+  · exact le_natCard_of_mem_centralizerOrders (List.getLast_mem _)
+  · obtain ⟨i, hi, he⟩ := List.mem_iff_getElem.mp (natCard_mem_centralizerOrders G)
+    have hlen := List.length_pos_of_ne_nil (centralizerOrders_ne_nil G)
+    calc
+      Nat.card G = (centralizerOrders G).get ⟨i, hi⟩ := he.symm
+      _ ≤ (centralizerOrders G).get ⟨(centralizerOrders G).length - 1, by omega⟩ :=
+        (sortedLE_centralizerOrders G).monotone_get
+          (by change i ≤ (centralizerOrders G).length - 1; omega)
+      _ = (centralizerOrders G).getLast _ := (List.getLast_eq_getElem _).symm
+
 end ConjClasses
