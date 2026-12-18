@@ -170,7 +170,7 @@ theorem pow_cycleIterateEquiv_symm_apply (a : α) (ha : 0 < minimalPeriod σ a)
   rw [coe_pow, ← σ.cycleIterateEquiv_apply_val a ha, Equiv.apply_symm_apply]
 
 /-- The iterate index of a point of a periodic cycle is at most any number of steps leading to it
-from `a`: both agree modulo the length of the cycle, and the index is below it. -/
+from `a`. -/
 theorem cycleIterateEquiv_symm_le_of_pow_apply_eq (a : α) (ha : 0 < minimalPeriod σ a)
     (x : {x : α // σ.SameCycle a x}) {k : ℕ} (hk : (σ ^ k) a = x) :
     ((σ.cycleIterateEquiv a ha).symm x : ℕ) ≤ k := by

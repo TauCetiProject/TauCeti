@@ -496,8 +496,7 @@ theorem pushOffSmallTriangle_mem_hatTriangleDomains [Fintype Point] [Fintype Reg
 
 /-- **Uniqueness of the small triangle.** When `H` is weakly admissible, the small triangle of `x`
 is the only nonnegative triangle domain with corners `x`, `Θ`, `x'` and multiplicity zero at every
-basepoint, whatever its Maslov index. The proof follows the annulus argument of
-`TauCeti.HeegaardRegionSystem.weaklyAdmissible_pushOffTriple_iff`. -/
+basepoint, whatever its Maslov index. -/
 theorem eq_pushOffSmallTriangle_of_isTriangleDomain (hH : H.WeaklyAdmissible)
     (hx' : (H.pushOffTriple p hp).alphaGamma.point x' = (H.pushOffTriple p hp).alphaBeta.point x)
     {D : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
@@ -507,9 +506,10 @@ theorem eq_pushOffSmallTriangle_of_isTriangleDomain (hH : H.WeaklyAdmissible)
   have hP : D - H.pushOffSmallTriangle x ∈ (H.pushOffTriple p hp).triplyPeriodicDomains :=
     (isTriangleDomain_pushOffSmallTriangle hx').sub_mem_triplyPeriodicDomains_iff.2
       ⟨hD, fun z => by simpa using hz z⟩
-  -- The difference is a periodic domain of `H` plus thin annuli, and the periodic domain of `H`
-  -- is nonnegative, so it vanishes; nonnegativity of `D` on the bigons and on the pieces
-  -- starting at the points `θⱼ¹` then kills the annuli.
+  -- As in the annulus argument of `weaklyAdmissible_pushOffTriple_iff`, the difference is a
+  -- periodic domain of `H` plus thin annuli, and the periodic domain of `H` is nonnegative, so it
+  -- vanishes; nonnegativity of `D` on the bigons and on the pieces starting at the points `θⱼ¹`
+  -- then kills the annuli.
   refine sub_eq_zero.1 (eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple hP
     (weaklyAdmissible_iff.1 hH _
       (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP)
