@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Basic
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.Taylor.Integrable
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Integrability of functions of polynomial growth against Gaussian measures
@@ -36,10 +33,6 @@ times `|x|^(k+1)`, by the Lagrange form of the remainder. The finite moment of o
 therefore makes the function integrable for every Gaussian measure on `ℝ`
 (`ProbabilityTheory.IsGaussian.integrable_of_iteratedDeriv_mem_Icc`). These are
 the smooth test functions of Stein's method for higher derivatives.
-
-The maximum of the coordinates of a Gaussian vector of `EuclideanSpace ℝ ι` is integrable
-(`ProbabilityTheory.IsGaussian.integrable_sup'_apply`); this is the integrand of the Gaussian
-comparison inequalities for expected maxima.
 -/
 
 public section
@@ -152,12 +145,5 @@ theorem integrable_of_iteratedDeriv_mem_Icc {μ : Measure ℝ} [IsGaussian μ] {
   intro x
   exact abs_le.mpr ⟨(neg_le.mpr (le_max_left _ _)).trans (hab x).1,
     (hab x).2.trans (le_max_right _ _)⟩
-
-/-- The maximum of the coordinates of a Gaussian vector is integrable. -/
-theorem integrable_sup'_apply {ι : Type*} [Fintype ι] [Nonempty ι]
-    {μ : Measure (EuclideanSpace ℝ ι)} [IsGaussian μ] :
-    Integrable (fun x : EuclideanSpace ℝ ι ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i)
-      μ :=
-  integrable_finset_sup' _ fun i _ ↦ IsGaussian.integrable_id.eval_piLp i
 
 end ProbabilityTheory.IsGaussian

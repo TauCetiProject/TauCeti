@@ -16,7 +16,6 @@ import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.SudakovFernique
 
@@ -69,22 +68,6 @@ open EuclideanSpace
 
 variable {ι m n : Type*} [Fintype ι] [Fintype m] [Fintype n]
 
-omit [Fintype ι] in
-/-- For unit vectors, the increments of the covariance `gram u ⊙ gram v` are at most those of
-`gram u + gram v`: with `a = ⟪u p, u q⟫ ≤ 1` and `b = ⟪v p, v q⟫ ≤ 1` they read
-`2 - 2 a b ≤ 4 - 2 a - 2 b`. -/
-private theorem hadamard_gram_increment_le (u : ι → EuclideanSpace ℝ n)
-    (v : ι → EuclideanSpace ℝ m) (hu : ∀ p, ‖u p‖ = 1) (hv : ∀ p, ‖v p‖ = 1) (p q : ι) :
-    (Matrix.gram ℝ u ⊙ Matrix.gram ℝ v) p p + (Matrix.gram ℝ u ⊙ Matrix.gram ℝ v) q q -
-        2 * (Matrix.gram ℝ u ⊙ Matrix.gram ℝ v) p q ≤
-      (Matrix.gram ℝ u + Matrix.gram ℝ v) p p + (Matrix.gram ℝ u + Matrix.gram ℝ v) q q -
-        2 * (Matrix.gram ℝ u + Matrix.gram ℝ v) p q := by
-  have ha : ⟪u p, u q⟫ ≤ 1 := by simpa [hu] using real_inner_le_norm (u p) (u q)
-  have hb : ⟪v p, v q⟫ ≤ 1 := by simpa [hv] using real_inner_le_norm (v p) (v q)
-  simp only [Matrix.hadamard_apply, Matrix.add_apply, Matrix.gram_apply,
-    real_inner_self_eq_norm_sq, hu, hv]
-  nlinarith [mul_nonneg (sub_nonneg.2 ha) (sub_nonneg.2 hb)]
-
 /-- **Gaussian comparison for the bilinear process of a Gaussian matrix** (Vershynin, proof of
 Theorem 7.3.1). For finitely many pairs of unit vectors `uₚ ∈ ℝⁿ`, `vₚ ∈ ℝᵐ`, the expected
 maximum of `⟪vₚ, G uₚ⟫` over `p`, for `G` with independent standard Gaussian entries, is at most
@@ -109,19 +92,34 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
       = ∫ y, univ.sup' univ_nonempty (fun p ↦ y p)
           ∂multivariateGaussian 0 (Matrix.gram ℝ u ⊙ Matrix.gram ℝ v) := by
         rw [← Matrix.of_mul_transpose_of_eq_gram_hadamard_gram,
-          ← integral_comp_toEuclideanLin_stdGaussian _ IsGaussian.integrable_sup'_apply.1]
+          ← integral_comp_toEuclideanLin_stdGaussian _
+            IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable]
         simp only [h₁]
     _ ≤ ∫ y, univ.sup' univ_nonempty (fun p ↦ y p)
           ∂multivariateGaussian 0 (Matrix.gram ℝ u + Matrix.gram ℝ v) :=
-        (hgu.add hgv).sudakov_fernique (hadamard_gram_increment_le u v hu hv)
+        (hgu.add hgv).sudakov_fernique
+          (Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment hu hv)
     _ ≤ (∫ y, univ.sup' univ_nonempty (fun p ↦ y p) ∂multivariateGaussian 0 (Matrix.gram ℝ u)) +
           ∫ y, univ.sup' univ_nonempty (fun p ↦ y p) ∂multivariateGaussian 0 (Matrix.gram ℝ v) :=
         by simpa only [add_zero] using integral_sup'_multivariateGaussian_add_le 0 0 hgu hgv
     _ = _ := by
       rw [← Matrix.of_mul_transpose_of_eq_gram u, ← Matrix.of_mul_transpose_of_eq_gram v,
-        ← integral_comp_toEuclideanLin_stdGaussian _ IsGaussian.integrable_sup'_apply.1,
-        ← integral_comp_toEuclideanLin_stdGaussian _ IsGaussian.integrable_sup'_apply.1]
+        ← integral_comp_toEuclideanLin_stdGaussian _
+          IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable,
+        ← integral_comp_toEuclideanLin_stdGaussian _
+          IsGaussian.integrable_id.sup'_eval_piLp.aestronglyMeasurable]
       simp only [Matrix.toEuclideanLin_of_apply]
+
+/-- The maximum of finitely many bilinear forms `⟪vₚ, G uₚ⟫` of a Gaussian matrix `G` is
+integrable. -/
+private theorem integrable_sup'_inner_toEuclideanLin_toMatrix [Nonempty ι] [DecidableEq n]
+    (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) :
+    Integrable (fun x ↦ univ.sup' univ_nonempty fun p ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
+      (stdGaussian (EuclideanSpace ℝ (m × n))) := by
+  refine integrable_finset_sup' univ_nonempty fun p _ ↦ ?_
+  simp only [Matrix.inner_toEuclideanLin_eq_sum_prod, toMatrix_apply]
+  exact integrable_finsetSum _ fun q _ ↦
+    (integrable_piLp_iff.1 IsGaussian.integrable_id q).const_mul _
 
 /-- The net bound integrated: for every `η ∈ (0, 1/2)`, `(1 - 2η) E ‖G‖ ≤ E ‖h‖ + E ‖g‖`. -/
 private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [Nonempty m]
@@ -133,12 +131,9 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
   obtain ⟨N, hNs, hN, -⟩ := TauCeti.exists_finset_isCover_sphere (E := EuclideanSpace ℝ n) hη0.ne'
   obtain ⟨P, hPs, hPc, hPneg⟩ :=
     TauCeti.exists_finset_isCover_sphere_neg_mem (E := EuclideanSpace ℝ m) hη0.ne'
-  have hNP : (N ×ˢ P).Nonempty := by
-    obtain ⟨i⟩ := ‹Nonempty n›
-    obtain ⟨j⟩ := ‹Nonempty m›
-    refine Nonempty.product ?_ ?_
-    · exact_mod_cast hN.nonempty ⟨EuclideanSpace.single i 1, by simp⟩
-    · exact_mod_cast hPc.nonempty ⟨EuclideanSpace.single j 1, by simp⟩
+  have hNP : (N ×ˢ P).Nonempty := .product
+    (by exact_mod_cast hN.nonempty ⟨EuclideanSpace.single (Classical.arbitrary n) 1, by simp⟩)
+    (by exact_mod_cast hPc.nonempty ⟨EuclideanSpace.single (Classical.arbitrary m) 1, by simp⟩)
   have : Nonempty (N ×ˢ P) := hNP.to_subtype
   let u : N ×ˢ P → EuclideanSpace ℝ n := fun p ↦ p.val.1
   let v : N ×ˢ P → EuclideanSpace ℝ m := fun p ↦ p.val.2
@@ -157,21 +152,13 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
     have h := le_sup' (fun p : N ×ˢ P ↦ ⟪v p, (toMatrix x).toEuclideanLin (u p)⟫)
       (mem_univ ⟨p, hp⟩)
     simpa only [u, v, LinearMap.coe_toContinuousLinearMap'] using h
-  have hΦ : Integrable Φ (stdGaussian (EuclideanSpace ℝ (m × n))) := by
-    refine integrable_finset_sup' univ_nonempty fun p _ ↦ ?_
-    simp only [Matrix.inner_toEuclideanLin_eq_sum_prod, toMatrix_apply]
-    exact integrable_finsetSum _ fun q _ ↦
-      (integrable_piLp_iff.1 IsGaussian.integrable_id q).const_mul _
-  have hden : 0 ≤ 1 - 2 * (η : ℝ) := by
-    have : (η : ℝ) < 1 / 2 := by exact_mod_cast hη1
-    linarith
+  have hΦ : Integrable Φ _ := integrable_sup'_inner_toEuclideanLin_toMatrix u v
+  have hden : 0 ≤ 1 - 2 * (η : ℝ) := by linarith [show (η : ℝ) < 1 / 2 by exact_mod_cast hη1]
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
       (stdGaussian (EuclideanSpace ℝ (m × n))) :=
-    hΦ.mono'
-      (by fun_prop)
-      (ae_of_all _ fun x ↦ by
-        rw [Real.norm_of_nonneg (mul_nonneg hden (norm_nonneg _))]
-        exact hpt x)
+    hΦ.mono' (by fun_prop) (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg (mul_nonneg hden (norm_nonneg _))]
+      exact hpt x)
   rw [← integral_const_mul, add_comm]
   calc ∫ x, (1 - 2 * (η : ℝ)) * ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt

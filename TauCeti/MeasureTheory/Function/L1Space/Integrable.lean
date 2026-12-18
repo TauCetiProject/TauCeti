@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -65,9 +66,11 @@ integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite mea
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
 The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`); on a real inner product space, the integral of the
-maximum of finitely many inner products `⟪w i, x⟫` with `‖w i‖ ≤ 1` is at most the integral of
-`‖x‖` (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
+(`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
+integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); on a
+real inner product space, the integral of the maximum of finitely many inner products `⟪w i, x⟫`
+with `‖w i‖ ≤ 1` is at most the integral of `‖x‖`
+(`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
 atom of infinite mass is not integrable
 (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
@@ -224,6 +227,14 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+/-- The maximum of the coordinates of an integrable function with values in `PiLp q` is
+integrable. -/
+theorem Integrable.sup'_eval_piLp {X ι β : Type*} [MeasurableSpace X] [Fintype ι] [Nonempty ι]
+    [NormedAddCommGroup β] [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] {μ : Measure X} {f : X → PiLp q fun _ : ι ↦ β} (hf : Integrable f μ) :
+    Integrable (fun x ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ f x i) μ :=
+  integrable_finset_sup' _ fun i _ ↦ hf.eval_piLp i
 
 open scoped RealInnerProductSpace in
 /-- For a measure on a real inner product space with integrable identity, the integral of the

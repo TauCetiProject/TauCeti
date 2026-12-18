@@ -21,13 +21,14 @@ flattening `TauCeti.matrixRowMajorMeasurableEquiv 2`
 
 ## Main definitions
 
-* `EuclideanSpace.toMatrix`: the matrix with entries `x (i, j)`.
+* `EuclideanSpace.toMatrix`: the equivalence sending `x` to the matrix with entries `x (i, j)`.
 
 ## Main results
 
-* `EuclideanSpace.toMatrix_bijective`, `EuclideanSpace.toMatrix_add`,
-  `EuclideanSpace.toMatrix_smul`: `toMatrix` is a linear bijection, with inverse
-  `A ↦ WithLp.toLp 2 fun q ↦ A q.1 q.2` (`EuclideanSpace.toMatrix_toLp`).
+* `EuclideanSpace.toMatrix_symm_apply`: the inverse of `toMatrix` is
+  `A ↦ WithLp.toLp 2 fun q ↦ A q.1 q.2`.
+* `EuclideanSpace.toMatrix_add`, `EuclideanSpace.toMatrix_smul`: `toMatrix` is additive and
+  commutes with scalar multiplication.
 * `EuclideanSpace.continuous_toMatrix`: `toMatrix` is continuous.
 -/
 
@@ -37,32 +38,21 @@ namespace EuclideanSpace
 
 variable {𝕜 m n : Type*}
 
-/-- The `m × n` matrix with entries `x (i, j)`, for `x` in `EuclideanSpace 𝕜 (m × n)`. -/
-def toMatrix (x : EuclideanSpace 𝕜 (m × n)) : Matrix m n 𝕜 :=
-  Matrix.of fun i j ↦ x (i, j)
+/-- The reshaping of `x` in `EuclideanSpace 𝕜 (m × n)` into the `m × n` matrix with entries
+`x (i, j)`, as an equivalence: forget the `L²` structure, curry, and read the result as a matrix. -/
+def toMatrix : EuclideanSpace 𝕜 (m × n) ≃ Matrix m n 𝕜 :=
+  (WithLp.equiv 2 (m × n → 𝕜)).trans ((Equiv.curry m n 𝕜).trans Matrix.of)
 
 @[simp]
 theorem toMatrix_apply (x : EuclideanSpace 𝕜 (m × n)) (i : m) (j : n) :
     toMatrix x i j = x (i, j) :=
   (rfl)
 
-theorem toMatrix_injective : Function.Injective (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
-  fun _ _ h ↦ PiLp.ext fun q ↦ congrFun (congrFun h q.1) q.2
-
-/-- Every matrix `A` is the reshaping of the vector with entries `A i j`. -/
+/-- The inverse of `toMatrix` sends a matrix `A` to the vector with entries `A i j`. -/
 @[simp]
-theorem toMatrix_toLp (A : Matrix m n 𝕜) : toMatrix (WithLp.toLp 2 fun q : m × n ↦ A q.1 q.2) = A :=
+theorem toMatrix_symm_apply (A : Matrix m n 𝕜) :
+    toMatrix.symm A = WithLp.toLp 2 fun q : m × n ↦ A q.1 q.2 :=
   (rfl)
-
-theorem toMatrix_surjective : Function.Surjective (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
-  fun A ↦ ⟨_, toMatrix_toLp A⟩
-
-theorem toMatrix_bijective : Function.Bijective (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
-  ⟨toMatrix_injective, toMatrix_surjective⟩
-
-@[simp]
-theorem toMatrix_inj {x y : EuclideanSpace 𝕜 (m × n)} : toMatrix x = toMatrix y ↔ x = y :=
-  toMatrix_injective.eq_iff
 
 @[simp]
 theorem toMatrix_zero [AddCommGroup 𝕜] : toMatrix (0 : EuclideanSpace 𝕜 (m × n)) = 0 :=
@@ -91,7 +81,7 @@ theorem toMatrix_smul {R : Type*} [SMul R 𝕜] (c : R) (x : EuclideanSpace 𝕜
 /-- `toMatrix` is continuous for the entrywise topology of matrices. -/
 @[fun_prop]
 theorem continuous_toMatrix [TopologicalSpace 𝕜] :
-    Continuous (toMatrix : EuclideanSpace 𝕜 (m × n) → _) :=
+    Continuous ⇑(toMatrix : EuclideanSpace 𝕜 (m × n) ≃ Matrix m n 𝕜) :=
   continuous_pi fun i ↦ continuous_pi fun j ↦ PiLp.continuous_apply 2 _ (i, j)
 
 end EuclideanSpace

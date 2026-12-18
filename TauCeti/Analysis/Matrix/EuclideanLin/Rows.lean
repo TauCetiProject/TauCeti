@@ -29,6 +29,9 @@ and of the `vₚ`.
 * `Matrix.of_mul_transpose_of_eq_gram`: that matrix times its transpose is `gram ℝ w`.
 * `Matrix.of_mul_transpose_of_eq_gram_hadamard_gram`: for the rows `vₚ ⊗ uₚ` it is
   `gram ℝ u ⊙ gram ℝ v`.
+* `Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment`: for unit vectors, the
+  increments `A p p + A q q - 2 A p q` of `gram ℝ u ⊙ gram ℝ v` are at most those of
+  `gram ℝ u + gram ℝ v`.
 -/
 
 public section
@@ -77,5 +80,19 @@ theorem of_mul_transpose_of_eq_gram_hadamard_gram [Fintype m] [Fintype n]
     conj_trivial, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_comm.trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
     by ring)
+
+/-- For unit vectors, the increments of `gram ℝ u ⊙ gram ℝ v` are at most those of
+`gram ℝ u + gram ℝ v`: with `a = ⟪u p, u q⟫ ≤ 1` and `b = ⟪v p, v q⟫ ≤ 1` they read
+`2 - 2 a b ≤ 4 - 2 a - 2 b`. -/
+theorem gram_hadamard_gram_increment_le_gram_add_gram_increment [Fintype m] [Fintype n]
+    {u : ι → EuclideanSpace ℝ n} {v : ι → EuclideanSpace ℝ m} (hu : ∀ p, ‖u p‖ = 1)
+    (hv : ∀ p, ‖v p‖ = 1) (p q : ι) :
+    (gram ℝ u ⊙ gram ℝ v) p p + (gram ℝ u ⊙ gram ℝ v) q q - 2 * (gram ℝ u ⊙ gram ℝ v) p q ≤
+      (gram ℝ u + gram ℝ v) p p + (gram ℝ u + gram ℝ v) q q -
+        2 * (gram ℝ u + gram ℝ v) p q := by
+  have ha : ⟪u p, u q⟫ ≤ 1 := by simpa [hu] using real_inner_le_norm (u p) (u q)
+  have hb : ⟪v p, v q⟫ ≤ 1 := by simpa [hv] using real_inner_le_norm (v p) (v q)
+  simp only [hadamard_apply, Matrix.add_apply, gram_apply, real_inner_self_eq_norm_sq, hu, hv]
+  nlinarith [mul_nonneg (sub_nonneg.2 ha) (sub_nonneg.2 hb)]
 
 end Matrix

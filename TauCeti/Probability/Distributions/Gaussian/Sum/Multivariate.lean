@@ -6,7 +6,8 @@ Authors: Codex
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.Distributions.Gaussian.Integrable
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Convolution of multivariate Gaussian laws
@@ -58,15 +59,14 @@ theorem integral_sup'_multivariateGaussian_add_le [Nonempty ι] (m₁ m₂ : Euc
         ∫ x, univ.sup' univ_nonempty (fun i ↦ x i) ∂multivariateGaussian m₂ S₂ := by
   set F : EuclideanSpace ℝ ι → ℝ := fun x ↦ univ.sup' univ_nonempty (fun i ↦ x i)
   have hconv := multivariateGaussian_conv_multivariateGaussian m₁ m₂ hS₁ hS₂
-  have hint : Integrable F (multivariateGaussian (m₁ + m₂) (S₁ + S₂)) :=
-    IsGaussian.integrable_sup'_apply
+  have hF (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) : Integrable F (multivariateGaussian m S) :=
+    IsGaussian.integrable_id.sup'_eval_piLp
+  have hint := hF (m₁ + m₂) (S₁ + S₂)
   rw [← hconv, Measure.conv] at hint ⊢
   rw [integral_map (by fun_prop) hint.aestronglyMeasurable]
   have hint₂ := (integrable_map_measure hint.aestronglyMeasurable (by fun_prop)).mp hint
-  have hfst := (IsGaussian.integrable_sup'_apply (μ := multivariateGaussian m₁ S₁)).comp_fst
-    (multivariateGaussian m₂ S₂)
-  have hsnd := (IsGaussian.integrable_sup'_apply (μ := multivariateGaussian m₂ S₂)).comp_snd
-    (multivariateGaussian m₁ S₁)
+  have hfst := (hF m₁ S₁).comp_fst (multivariateGaussian m₂ S₂)
+  have hsnd := (hF m₂ S₂).comp_snd (multivariateGaussian m₁ S₁)
   calc ∫ z, F (z.1 + z.2) ∂(multivariateGaussian m₁ S₁).prod (multivariateGaussian m₂ S₂)
       ≤ ∫ z, (F z.1 + F z.2) ∂(multivariateGaussian m₁ S₁).prod (multivariateGaussian m₂ S₂) :=
         integral_mono hint₂ (hfst.add hsnd) fun z ↦ sup'_le _ _ fun i _ ↦

@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
@@ -164,8 +163,8 @@ private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
   have h := integral_eval_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 i
   rw [multivariateGaussian_zero_one, PiLp.zero_apply] at h
   rw [← h]
-  exact integral_mono (IsGaussian.integrable_id.eval_piLp i) IsGaussian.integrable_sup'_apply
-    fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
+  exact integral_mono (IsGaussian.integrable_id.eval_piLp i)
+    IsGaussian.integrable_id.sup'_eval_piLp fun x ↦ Finset.le_sup' (fun j ↦ x j) (Finset.mem_univ i)
 
 /-- Under the standard Gaussian, the expected maximum of the absolute values of the coordinates is
 at most twice the expected maximum of the coordinates plus `E |g| = √(2 / π)`. -/
@@ -179,7 +178,7 @@ private theorem integral_sup'_abs_le_stdGaussian [Nonempty ι] :
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   let M (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ x i
   let N (x : EuclideanSpace ℝ ι) := Finset.univ.sup' Finset.univ_nonempty fun i ↦ -x i
-  have hM : Integrable M μ := IsGaussian.integrable_sup'_apply
+  have hM : Integrable M μ := IsGaussian.integrable_id.sup'_eval_piLp
   have hN : Integrable N μ :=
     integrable_finset_sup' _ fun i _ ↦ (IsGaussian.integrable_id.eval_piLp (f := id) i).neg
   have hA : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i₀|) μ :=
@@ -251,7 +250,7 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
       2 * ∫ x, Finset.univ.sup' Finset.univ_nonempty (fun k ↦ x k) ∂μ := by
     rw [← hsum, ← integral_const_mul]
     exact integral_mono ((hi.add hj).add hd)
-      (IsGaussian.integrable_sup'_apply.const_mul 2) hpt
+      (IsGaussian.integrable_id.sup'_eval_piLp.const_mul 2) hpt
   linarith
 
 /-- **The expected maximum of independent standard Gaussians.** For `n ≥ 1` coordinates, the
