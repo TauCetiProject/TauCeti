@@ -123,6 +123,14 @@ theorem commutator_le_ker_of_commute {ι K : Type*} [Group K] (φ : FreeGroup ι
   exact (MonoidHom.ker_rangeRestrict φ).symm ▸
     Group.Abelianization.commutator_le_ker φ.rangeRestrict
 
+/-- The images of generators commute if the map kills the commutator subgroup. -/
+theorem commute_of_commutator_le_ker {ι K : Type*} [Group K] (φ : FreeGroup ι →* K)
+    (h : commutator (FreeGroup ι) ≤ φ.ker) (i j : ι) :
+    Commute (φ (FreeGroup.of i)) (φ (FreeGroup.of j)) := by
+  rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker]
+  exact h (commutator_eq_closure (FreeGroup ι) ▸
+    Subgroup.subset_closure (commutator_mem_commutatorSet _ _))
+
 /-- Pairwise commuting elements `f i` of a group `K` define a homomorphism out of any quotient
 `q : FreeGroup ι →* G` by the commutator subgroup, sending `q (of i)` to `f i`. For pairwise
 commuting permutations `f i` of a type `X`, `MulAction.compHom X` turns it into an action of `G`

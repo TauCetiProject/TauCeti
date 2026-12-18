@@ -163,17 +163,17 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
 /-- Gauging by the identity matrix does not change the system. -/
 @[simp] theorem gauge_one (A : MatrixDifferenceSystem σ) : A.gauge 1 = A := by
   refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
-  -- The size of the gauged system reduces to A.size.
-  simp [gauge]
-  rfl
+  show Units.map (RingHom.mapMatrix (m := Fin A.size) σ : Matrix _ _ R →* Matrix _ _ R)
+    (1 : GL (Fin A.size) R) * A.matrix * 1⁻¹ = A.matrix
+  simp
 
 /-- Gauging by `G` and then by `H` is gauging by `H * G`. -/
 @[simp] theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
     (A.gauge G).gauge H = A.gauge (H * G) := by
   refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
-  -- Both iterated gauges use the original index Fin A.size by definition.
-  simp [gauge, mul_assoc]
-  rfl
+  let e := Units.map (RingHom.mapMatrix (m := Fin A.size) σ : Matrix _ _ R →* Matrix _ _ R)
+  show e H * (e G * A.matrix * G⁻¹) * H⁻¹ = e (H * G) * A.matrix * (H * G)⁻¹
+  simp [mul_assoc]
 
 /-- The gauge isomorphism of the identity matrix is the identity, up to `gauge_one`. -/
 theorem gaugeIso_one (A : MatrixDifferenceSystem σ) :

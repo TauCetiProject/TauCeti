@@ -44,8 +44,6 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
-* `Matrix.GeneralLinearGroup.unitsMap_mapMatrix_symm_unitsMap_mapMatrix`: over semirings, change of
-  scalars along a ring equivalence and then along its inverse is the identity.
 * `Matrix.inv_mulVec_mulVec_comp`: for any invertible matrix `U : (Matrix ι ι K)ˣ` satisfying
   `M * U.val.map φ = U.val`, left multiplication by `U⁻¹` intertwines `y ↦ M *ᵥ (φ ∘ y)` with
   `y ↦ φ ∘ y`.

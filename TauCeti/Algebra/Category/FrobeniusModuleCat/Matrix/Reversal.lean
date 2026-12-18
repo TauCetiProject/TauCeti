@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.RatFunc.Mobius
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Spatial reversal of matrix difference systems
@@ -44,13 +43,22 @@ theorem reverseMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R
         Matrix _ _ R →* Matrix _ _ R) A)⁻¹ := by
   rfl
 
+/-- Reversal uses the inverse of the induced equivalence on invertible matrices. -/
+theorem reverseMatrix_eq_symm {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
+    reverseMatrix σ A = ((Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv).symm A)⁻¹ :=
+  (rfl)
+
+/-- Reversing along the inverse automorphism uses the forward equivalence. -/
+theorem reverseMatrix_symm_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
+    reverseMatrix σ.symm A = (Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv A)⁻¹ :=
+  (rfl)
+
 /-- Applying spatial reversal twice to a matrix returns the original matrix. -/
 @[simp]
 theorem reverseMatrix_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL ι R) :
     reverseMatrix σ.symm (reverseMatrix σ A) = A := by
-  let e := Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv
-  change (e (e.symm A)⁻¹)⁻¹ = A
-  rw [map_inv, inv_inv, MulEquiv.apply_symm_apply]
+  rw [reverseMatrix_symm_eq, reverseMatrix_eq_symm, map_inv, inv_inv,
+    MulEquiv.apply_symm_apply]
 
 /-- Reversal for the inverse automorphism is also a right inverse. -/
 @[simp]
@@ -143,9 +151,7 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := (rfl)
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
--- The public unit and counit formulas identify the matrix indices definitionally with
--- Fin A.size. Without exposure their statements fail to elaborate at the identity matrix.
-@[expose] def reverseEquivalence :
+def reverseEquivalence :
     MatrixDifferenceSystem (σ : R →+* R) ≌ MatrixDifferenceSystem (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
@@ -171,6 +177,26 @@ instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_f
 
 @[simp] theorem reverseEquivalence_inverse :
     (reverseEquivalence σ).inverse = reverse σ.symm := (rfl)
+
+@[simp] theorem reverseEquivalence_unitIso_hom_app
+    (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseEquivalence σ).unitIso.hom.app A = (reverseReverseIso σ A).inv :=
+  (rfl)
+
+@[simp] theorem reverseEquivalence_unitIso_inv_app
+    (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseEquivalence σ).unitIso.inv.app A = (reverseReverseIso σ A).hom :=
+  (rfl)
+
+@[simp] theorem reverseEquivalence_counitIso_hom_app
+    (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
+    (reverseEquivalence σ).counitIso.hom.app A = (reverseReverseIso σ.symm A).hom :=
+  (rfl)
+
+@[simp] theorem reverseEquivalence_counitIso_inv_app
+    (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
+    (reverseEquivalence σ).counitIso.inv.app A = (reverseReverseIso σ.symm A).inv :=
+  (rfl)
 
 @[simp] theorem reverseEquivalence_unitIso_hom_app_val
     (A : MatrixDifferenceSystem (σ : R →+* R)) :
@@ -199,9 +225,11 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
         reverseMatrix σ A * G⁻¹ := by
-  let e := Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv
-  change (e.symm (e G * A * G⁻¹))⁻¹ = e.symm G * (e.symm A)⁻¹ * G⁻¹
-  rw [map_mul, map_mul, MulEquiv.symm_apply_apply]
+  have hG : Units.map (RingHom.mapMatrix (m := ι) (σ : R →+* R) :
+      Matrix _ _ R →* Matrix _ _ R) G =
+      Units.mapEquiv (σ.mapMatrix (m := ι)).toMulEquiv G := rfl
+  rw [hG, reverseMatrix_eq_symm, reverseMatrix_eq_symm, map_mul, map_mul,
+    MulEquiv.symm_apply_apply]
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
 
 /-- Reversal commutes with gauge transformations:
