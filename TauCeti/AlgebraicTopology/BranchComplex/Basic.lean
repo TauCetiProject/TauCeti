@@ -193,7 +193,7 @@ such cell. -/
 theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim ≠ 0 := by
   constructor
   · intro he hzero
-    rw [dualDim_eq_bot_iff_coneDim_nonpos.mpr hzero.le, hzero, bot_add] at he
+    rw [dualDim_eq_bot_iff_coneDim_nonpos.mpr hzero.le, hzero, WithBot.bot_add] at he
     exact WithBot.bot_ne_zero he
   intro h
   rw [add_comm, dualDim, WithBot.add_iSup_enat]
