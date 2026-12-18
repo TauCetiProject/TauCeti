@@ -75,22 +75,29 @@ theorem periodMatrixArtinHom_apply_of_pow_eq_one [IsTotallyComplex K] {a b : ℤ
     Modulus.mem_integralIdealsPrimeTo.mpr (Modulus.isCoprimeTo_iff_sup_eq_top.mpr
       ⟨mt Ideal.span_singleton_eq_bot.mp hx0, Ideal.Quotient.isUnit_mk_iff.mp (hx ▸ u.isUnit)⟩)
   -- `σ_M` is the Artin symbol of `(x)`, which raises roots of unity to the power `𝔑(x)`.
-  rw [periodMatrixArtinHom_apply, periodMatrixQuotientArtinEquiv_mk_apply,
-    ← idealClass_eq_residueRayClass_of_infinitePart_eq_empty (Modulus.spanNat_infinitePart N)
-      (J := ⟨_, hJ⟩) rfl hx,
-    rayClassArtinEquiv_idealClass_apply_of_pow_eq_one (Modulus.spanNat_finitePart N).le _ hζ,
-    pow_eq_pow_mod _ hζ, ← ZMod.val_natCast]
-  -- `𝔑(x) = N(x)` is the determinant of the multiplication matrix of `e x` modulo `N`.
+  have hσ : periodMatrixArtinHom e N M ζ =
+      rayClassArtinEquiv (Modulus.spanNat K N) (idealClass _ ⟨_, hJ⟩) ζ := by
+    rw [periodMatrixArtinHom_apply, periodMatrixQuotientArtinEquiv_mk_apply,
+      idealClass_eq_residueRayClass_of_infinitePart_eq_empty (Modulus.spanNat_infinitePart N)
+        rfl hx]
+  rw [hσ, rayClassArtinEquiv_idealClass_apply_of_pow_eq_one (Modulus.spanNat_finitePart N).le _ hζ]
+  -- `M` is the reduction modulo `N` of the multiplication matrix of `e x`.
   have hM : ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) =
       (e x).periodMulMatrix.map (Int.castRingHom (ZMod N)) := by
-    rw [← MulEquiv.apply_symm_apply (unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N) M,
-      coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, coe_periodUnitMatrix, Units.coe_map,
-      Units.coe_map, ← periodMulMatrix_mapRingHom, ← quotientSpanNatCastEquiv_mk, ← hx]
-    simp [Ideal.quotientEquiv_apply]
-  congr 2
-  rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det, det_periodMulMatrix,
-    ← Algebra.norm_quadraticAlgebra_apply, ← e.coe_toIntAlgEquiv, Algebra.norm_eq_of_algEquiv,
-    ← RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex]
-  simp
+    have hu : M = unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N u :=
+      ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N).apply_symm_apply M).symm
+    simpa [hu, coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv, coe_periodUnitMatrix, ← hx,
+      Ideal.quotientEquiv_apply, quotientSpanNatCastEquiv_mk] using
+      periodMulMatrix_mapRingHom (Int.castRingHom (ZMod N)) (e x)
+  -- So `det M` is the reduction of `N(e x) = N(x) = 𝔑(x)`.
+  have hnorm : (e x).periodMulMatrix.det = Algebra.norm ℤ x := by
+    rw [det_periodMulMatrix, ← Algebra.norm_quadraticAlgebra_apply, ← e.coe_toIntAlgEquiv,
+      Algebra.norm_eq_of_algEquiv]
+  have hdet : ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)).det =
+      (Ideal.absNorm (Ideal.span {x}) : ZMod N) := by
+    rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hnorm,
+      ← RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex]
+    simp
+  rw [hdet, ZMod.val_natCast, ← pow_eq_pow_mod _ hζ]
 
 end TauCeti.ClassFieldTheory

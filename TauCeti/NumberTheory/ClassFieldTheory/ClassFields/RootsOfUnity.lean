@@ -68,13 +68,13 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K] {𝔪 : Modulus K} {n : ℕ}
 
-/-- The level `n` avoids every prime ideal prime to `𝔪`, when `(n)` divides the finite part. -/
-private theorem natCast_notMem_of_mem_integralIdealsPrimeTo
-    (hn : 𝔪.finitePart ≤ Ideal.span {(n : 𝓞 K)}) {P : Ideal (𝓞 K)} [P.IsPrime]
-    (hP : P ∈ integralIdealsPrimeTo 𝔪) : (n : 𝓞 K) ∉ P := fun h ↦ by
-  have htop := (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp hP)).2
-  rw [sup_eq_left.mpr (hn.trans ((Ideal.span_singleton_le_iff_mem P).mpr h))] at htop
-  exact Ideal.IsPrime.ne_top ‹_› htop
+/-- The level `n` avoids every prime outside the support of `𝔪`, when `(n)` divides the finite
+part. -/
+private theorem natCast_notMem_of_notMem_support
+    (hn : 𝔪.finitePart ≤ Ideal.span {(n : 𝓞 K)}) {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ 𝔪.support) : (n : 𝓞 K) ∉ v.asIdeal := fun h ↦
+  hv ((𝔪.mem_support_iff v).mpr
+    (Ideal.dvd_iff_le.mpr (hn.trans ((Ideal.span_singleton_le_iff_mem _).mpr h))))
 
 /-- **A prime splitting completely in `K_𝔪` has norm `1` modulo `n`**, when `(n)` divides the
 finite part of `𝔪` and `𝔪` carries every real place. -/
@@ -115,7 +115,7 @@ private theorem adjoin_le_rayClassField_of_isPrimitiveRoot
     ⟨v.asIdeal, NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr
       (Ideal.isPrimeTo_asIdeal_iff.mpr hvm)⟩
   have : (J : Ideal (𝓞 K)).IsMaximal := v.isMaximal
-  have hnv : (n : 𝓞 K) ∉ v.asIdeal := natCast_notMem_of_mem_integralIdealsPrimeTo hn J.property
+  have hnv : (n : 𝓞 K) ∉ v.asIdeal := natCast_notMem_of_notMem_support hn hvm
   have hnorm := natCast_absNorm_eq_one_of_ncard_primesOver_rayClassField_eq_finrank hn hinf J hsplit
   -- `K(ζ)/K` is unramified above `v`, so complete splitting is a trivial Artin symbol.
   have hur : ∀ (Q : Ideal (𝓞 K⟮ζ⟯)) [Q.IsPrime] [Q.LiesOver v.asIdeal],
@@ -164,23 +164,20 @@ theorem mem_rayClassField_spanNat_of_pow_eq_one [IsTotallyComplex K] [NeZero n]
   mem_rayClassField_of_pow_eq_one (Modulus.spanNat_finitePart (K := K) n).le
     (fun w ↦ absurd w.property (not_isReal_of_isTotallyComplex w.val)) hζ
 
-/-- The Artin symbol of a prime ideal `𝔭` prime to `𝔪` raises `n`-th roots of unity of `K_𝔪` to
-the power `𝔑𝔭`: it is an arithmetic Frobenius at `𝔭`. -/
-private theorem rayClassArtinEquiv_idealClass_apply_of_pow_eq_one_of_isMaximal
-    (hn : 𝔪.finitePart ≤ Ideal.span {(n : 𝓞 K)}) (J : integralIdealsPrimeTo 𝔪)
-    [(J : Ideal (𝓞 K)).IsMaximal] {ζ : rayClassField 𝔪} (hζ : ζ ^ n = 1) :
-    rayClassArtinEquiv 𝔪 (idealClass 𝔪 J) ζ = ζ ^ Ideal.absNorm (J : Ideal (𝓞 K)) := by
-  have hJ0 : (J : Ideal (𝓞 K)) ≠ ⊥ :=
-    (Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp J.property)).1
-  let v : HeightOneSpectrum (𝓞 K) := ⟨J, inferInstance, hJ0⟩
-  obtain ⟨Q, hQ, hQv⟩ :=
-    (inferInstance : Nonempty ((J : Ideal (𝓞 K)).primesOver (𝓞 (rayClassField 𝔪))))
+/-- The Artin symbol of a prime `𝔭` outside the support of `𝔪` raises `n`-th roots of unity of
+`K_𝔪` to the power `𝔑𝔭`: it is an arithmetic Frobenius at `𝔭`. -/
+private theorem rayClassArtinEquiv_idealClass_apply_of_pow_eq_one_of_notMem_support
+    (hn : 𝔪.finitePart ≤ Ideal.span {(n : 𝓞 K)}) {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v ∉ 𝔪.support) {ζ : rayClassField 𝔪} (hζ : ζ ^ n = 1) :
+    rayClassArtinEquiv 𝔪 (idealClass 𝔪 ⟨v.asIdeal,
+      NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr
+        (Ideal.isPrimeTo_asIdeal_iff.mpr hv)⟩) ζ = ζ ^ Ideal.absNorm v.asIdeal := by
+  obtain ⟨Q, hQ, hQv⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 (rayClassField 𝔪))))
   have : Q.IsPrime := hQ
   have : Q.LiesOver v.asIdeal := hQv
   rw [rayClassArtinEquiv_apply]
-  exact (isArithFrobAt_rayClassArtinMap_idealClass (isAdmissibleModulus_rayClassField 𝔪) J Q
-    ).apply_eq_pow_absNorm_of_pow_eq_one hζ v
-    (natCast_notMem_of_mem_integralIdealsPrimeTo hn J.property) Q
+  exact (isArithFrobAt_rayClassArtinMap_idealClass (isAdmissibleModulus_rayClassField 𝔪) _ Q
+    ).apply_eq_pow_absNorm_of_pow_eq_one hζ v (natCast_notMem_of_notMem_support hn hv) Q
 
 /-- **Ray-class reciprocity on roots of unity**: when `(n)` divides the finite part of `𝔪`, the
 Artin symbol of the ray class of an integral ideal `𝔞` prime to `𝔪` raises every `n`-th root of
@@ -190,24 +187,26 @@ theorem rayClassArtinEquiv_idealClass_apply_of_pow_eq_one
     {ζ : rayClassField 𝔪} (hζ : ζ ^ n = 1) :
     rayClassArtinEquiv 𝔪 (idealClass 𝔪 J) ζ = ζ ^ Ideal.absNorm (J : Ideal (𝓞 K)) := by
   obtain ⟨I, hI⟩ := J
-  induction I using UniqueFactorizationMonoid.induction_on_prime with
-  | h₁ => exact absurd rfl (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-      (Modulus.mem_integralIdealsPrimeTo.mp hI)).1
-  | h₂ I hu =>
-    obtain rfl := Ideal.isUnit_iff.mp hu
-    have h1 : (⟨⊤, hI⟩ : integralIdealsPrimeTo 𝔪) = 1 := Subtype.ext Ideal.one_eq_top.symm
-    rw [h1, map_one, map_one, OneMemClass.coe_one, Ideal.one_eq_top, Ideal.absNorm_top, pow_one,
-      AlgEquiv.one_apply]
-  | h₃ I P _ hP ih =>
-    -- Both factors of an ideal prime to `𝔪` are prime to `𝔪`.
-    obtain ⟨hP', hI'⟩ := Ideal.isPrimeTo_mul_iff.mp
-      (NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp hI)
-    rw [← NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo] at hP' hI'
-    have : P.IsMaximal := (Ideal.isPrime_of_prime hP).isMaximal hP.ne_zero
-    have hsplit : (⟨P * I, hI⟩ : integralIdealsPrimeTo 𝔪) = ⟨P, hP'⟩ * ⟨I, hI'⟩ :=
-      Subtype.ext (Submonoid.coe_mul _ ⟨P, hP'⟩ ⟨I, hI'⟩).symm
-    rw [hsplit, map_mul, map_mul, AlgEquiv.mul_apply, ih hI', map_pow,
-      rayClassArtinEquiv_idealClass_apply_of_pow_eq_one_of_isMaximal hn ⟨P, hP'⟩ hζ, ← pow_mul,
-      Submonoid.coe_mul, map_mul]
+  -- Induct over the factorization of `I` into primes outside the support of `𝔪`.
+  refine Ideal.IsPrimeTo.induction_on (motive := fun I ↦ ∀ hI : I ∈ integralIdealsPrimeTo 𝔪,
+      rayClassArtinEquiv 𝔪 (idealClass 𝔪 ⟨I, hI⟩) ζ = ζ ^ Ideal.absNorm I)
+    (NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp hI) (fun hI ↦ ?_)
+    (fun v I hv hIS ih hvI ↦ ?_) hI
+  · have h1 : (⟨⊤, hI⟩ : integralIdealsPrimeTo 𝔪) = 1 := Subtype.ext Ideal.one_eq_top.symm
+    simp [h1]
+  · have hI := NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr hIS
+    let P : integralIdealsPrimeTo 𝔪 := ⟨v.asIdeal,
+      NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr
+        (Ideal.isPrimeTo_asIdeal_iff.mpr hv)⟩
+    -- The Artin symbol of `v * I` is the composite of those of `v` and of `I`.
+    have hmul : (⟨v.asIdeal * I, hvI⟩ : integralIdealsPrimeTo 𝔪) = P * ⟨I, hI⟩ := rfl
+    calc rayClassArtinEquiv 𝔪 (idealClass 𝔪 ⟨v.asIdeal * I, hvI⟩) ζ
+        = rayClassArtinEquiv 𝔪 (idealClass 𝔪 P)
+            (rayClassArtinEquiv 𝔪 (idealClass 𝔪 ⟨I, hI⟩) ζ) := by
+          simp only [hmul, map_mul, AlgEquiv.mul_apply]
+      _ = (ζ ^ Ideal.absNorm v.asIdeal) ^ Ideal.absNorm I := by
+          rw [ih hI, map_pow,
+            rayClassArtinEquiv_idealClass_apply_of_pow_eq_one_of_notMem_support hn hv hζ]
+      _ = ζ ^ Ideal.absNorm (v.asIdeal * I) := by rw [map_mul, pow_mul]
 
 end TauCeti.ClassFieldTheory
