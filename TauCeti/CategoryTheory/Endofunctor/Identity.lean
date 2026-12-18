@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Endofunctor.Algebra
+public import TauCeti.CategoryTheory.Aut.Conjugation
+
+/-!
+# Algebras of the identity functor: objects with an endomorphism
+
+An algebra of the identity functor `𝟭 C` is a pair `(x, θ)` of an object `x` of `C` and an
+endomorphism `θ` of `x`, and a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f : x ⟶ y` intertwining
+the endomorphisms, `θ ≫ f = f ≫ θ'`. This file describes the isomorphisms of such pairs through
+conjugation: an isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs
+(`CategoryTheory.Endofunctor.Algebra.ofEndIsoMk`), every isomorphism of pairs conjugates one
+endomorphism into the other (`CategoryTheory.Endofunctor.Algebra.conj_carrierIso_of_str`), and the
+automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugation action
+`CategoryTheory.Aut.conjMulAction` of `Aut x` on `End x`
+(`CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`).
+
+## Main definitions
+
+* `CategoryTheory.Endofunctor.Algebra.ofEnd x θ`: the pair `(x, θ)`.
+* `CategoryTheory.Endofunctor.Algebra.ofEndIsoMk`: the isomorphism of pairs given by an
+  isomorphism conjugating the endomorphisms.
+* `CategoryTheory.Endofunctor.Algebra.carrierIso`: the isomorphism of carriers underlying an
+  isomorphism of algebras.
+* `CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`: the automorphisms of `(x, θ)`
+  are the stabilizer of `θ` under conjugation.
+
+## Main results
+
+* `CategoryTheory.Endofunctor.Algebra.conj_carrierIso_of_str`,
+  `CategoryTheory.Endofunctor.Algebra.conj_carrierIso`: an isomorphism of pairs conjugates one
+  endomorphism into the other.
+-/
+
+@[expose] public section
+
+universe v u
+
+namespace CategoryTheory.Endofunctor.Algebra
+
+variable {C : Type u} [Category.{v} C]
+
+/-- The pair `(x, θ)` of an object and an endomorphism, as an algebra of the identity functor. It
+is reducible, so that the carrier of `ofEnd x θ` is `x` up to reducible unfolding. -/
+@[simps]
+abbrev ofEnd (x : C) (θ : End x) : Algebra (𝟭 C) where
+  a := x
+  str := θ.asHom
+
+/-- Every algebra of the identity functor is the pair of its carrier and its structure map. -/
+@[simp]
+theorem ofEnd_a_of_str (A : Algebra (𝟭 C)) : ofEnd A.a (End.of A.str) = A :=
+  rfl
+
+/-- An isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs
+`(x, θ) ≅ (y, θ')`. -/
+@[simps!]
+def ofEndIsoMk {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (h : e.conj θ = θ') :
+    ofEnd x θ ≅ ofEnd y θ' :=
+  isoMk e (by subst h; simp [Iso.conj_apply_asHom])
+
+/-- The isomorphism of carriers underlying an isomorphism of algebras, the image of the
+isomorphism under `CategoryTheory.Endofunctor.Algebra.forget`. -/
+@[simps]
+def carrierIso {F : C ⥤ C} {A B : Algebra F} (e : A ≅ B) : A.a ≅ B.a where
+  hom := e.hom.f
+  inv := e.inv.f
+  hom_inv_id := by rw [← comp_f, e.hom_inv_id, id_f]
+  inv_hom_id := by rw [← comp_f, e.inv_hom_id, id_f]
+
+/-- An isomorphism of pairs conjugates one endomorphism into the other. -/
+theorem conj_carrierIso_of_str {A B : Algebra (𝟭 C)} (e : A ≅ B) :
+    (carrierIso e).conj (End.of A.str) = End.of B.str := by
+  ext
+  rw [Iso.conj_apply_asHom, Iso.inv_comp_eq, carrierIso_hom]
+  simpa using e.hom.h.symm
+
+/-- An isomorphism of pairs `(x, θ) ≅ (y, θ')` conjugates `θ` into `θ'`. -/
+theorem conj_carrierIso {x y : C} {θ : End x} {θ' : End y} (e : ofEnd x θ ≅ ofEnd y θ') :
+    (carrierIso e).conj θ = θ' :=
+  conj_carrierIso_of_str e
+
+attribute [local instance] Aut.conjMulAction
+
+/-- The automorphisms of a pair `(x, θ)` are the automorphisms of `x` commuting with `θ`: the
+stabilizer of `θ` for the conjugation action of `Aut x` on `End x`. -/
+@[simps! apply_coe_asIso]
+def autOfEndMulEquivStabilizer (x : C) (θ : End x) :
+    Aut (ofEnd x θ) ≃* MulAction.stabilizer (Aut x) θ where
+  toFun a := ⟨.of (carrierIso a.asIso),
+    Aut.mem_stabilizer_conj_iff.mpr (by simpa using a.asIso.hom.h.symm)⟩
+  invFun e := .of (ofEndIsoMk e.val.asIso
+    ((Aut.conj_smul_def _ _).symm.trans (MulAction.mem_stabilizer_iff.mp e.property)))
+  left_inv a := by ext; simp
+  right_inv e := by ext; simp
+  map_mul' a b := by ext; simp
+
+end CategoryTheory.Endofunctor.Algebra

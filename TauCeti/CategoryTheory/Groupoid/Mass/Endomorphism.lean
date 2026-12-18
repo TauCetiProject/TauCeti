@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import TauCeti.CategoryTheory.Endofunctor.Identity
 public import TauCeti.CategoryTheory.Groupoid.Mass.Basic
 
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.CategoryTheory.Conj
+import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Endomorphism
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.CategoryTheory.Groupoid.Mass.Fubini
 
 /-!
 # Masses of objects with an endomorphism, and of nilpotent pairs
@@ -39,16 +38,22 @@ full subcategory `TauCeti.NilpotentPair C`, and its mass is
   `mass (NilpotentPair C) = ∑_{[x]} #End_nil(x) / #Aut x`
 
 (`TauCeti.groupoidMass_nilpotentPair`). For sheaves on a curve over a finite field, with `C` the
-coherent sheaves of a fixed rank and degree (possibly cut down by a condition on slopes), this is
-the weighted count of sheaves with a nilpotent endomorphism with which Schiffmann counts
-absolutely indecomposable vector bundles: the ratio `#End_nil(x) / #Aut x` is then evaluated
-summand by summand through the Krull–Schmidt decomposition and the Fine–Herstein count of nilpotent
-matrices over a finite field. The functor forgetting the endomorphism is
-`(isNilpotentEndomorphism C).ι ⋙ Endofunctor.Algebra.forget (𝟭 C)`. When every object of `C` is
-zero, as for the coherent sheaves of rank and degree zero, the only nilpotent pair is a zero object
-with its zero endomorphism, and the mass is `1`
-(`TauCeti.groupoidMass_nilpotentPair_of_isZero`); this is the constant term of the generating
-series of nilpotent-pair masses.
+category `Coh_α^{≥0}` of coherent sheaves of a fixed rank and degree whose Harder–Narasimhan slopes
+are all `≥ 0`, this is the weighted count of sheaves with a nilpotent endomorphism with which
+Schiffmann counts absolutely indecomposable vector bundles: the ratio `#End_nil(x) / #Aut x` is
+then evaluated summand by summand through the Krull–Schmidt decomposition and the Fine–Herstein
+count of nilpotent matrices over a finite field. The slope condition is needed, not optional: it
+makes the isomorphism classes finitely many, as the theorem assumes, whereas for rank at least `2`
+the coherent sheaves of a fixed rank and degree have infinitely many isomorphism classes, such as
+those of `O(n) ⊕ O(-n)` for `n ≥ 0`.
+
+A nilpotent pair is built from an object and a nilpotent endomorphism by
+`TauCeti.NilpotentPair.mk`, an isomorphism of nilpotent pairs from an isomorphism conjugating the
+endomorphisms by `TauCeti.NilpotentPair.isoMk`, and the functor forgetting the endomorphism is
+`TauCeti.NilpotentPair.forget`. When every object of `C` is zero, as for the coherent sheaves of
+rank and degree zero, the only nilpotent pair is a zero object with its zero endomorphism, and the
+mass is `1` (`TauCeti.groupoidMass_nilpotentPair_of_isZero`); this is the constant term of the
+generating series of nilpotent-pair masses.
 
 For `C` the finite-dimensional vector spaces of a fixed dimension over a finite field, the mass is
 the orbit mass of the general linear group on nilpotent endomorphisms computed in
@@ -58,6 +63,9 @@ the orbit mass of the general linear group on nilpotent endomorphisms computed i
 
 * `TauCeti.isNilpotentEndomorphism C`: the property of a pair `(x, θ)` that `θ` is nilpotent.
 * `TauCeti.NilpotentPair C`: the category of nilpotent pairs.
+* `TauCeti.NilpotentPair.mk`, `TauCeti.NilpotentPair.isoMk`, `TauCeti.NilpotentPair.forget`: the
+  nilpotent pair of an object and a nilpotent endomorphism, the isomorphism of nilpotent pairs given
+  by a conjugating isomorphism, and the functor forgetting the endomorphism.
 
 ## Main results
 
@@ -84,70 +92,34 @@ namespace TauCeti
 
 variable {C : Type u} [Category.{v} C]
 
-section Conjugation
-
-/-- The automorphisms of `x` act on its endomorphisms by conjugation, `e • θ = e θ e⁻¹`. Two
-pairs on `x` are isomorphic exactly when their endomorphisms lie in one orbit. -/
-@[instance_reducible]
-private def conjMulAction (x : C) : MulAction (Aut x) (End x) where
-  smul e θ := e.asIso.conj θ
-  one_smul θ := Iso.refl_conj θ
-  mul_smul e f θ := Iso.trans_conj f.asIso e.asIso θ
-
-attribute [local instance] conjMulAction
-
-private theorem conj_smul_def {x : C} (e : Aut x) (θ : End x) : e • θ = e.asIso.conj θ :=
-  (rfl)
-
-/-- The pair `(x, θ)` as an object of `Endofunctor.Algebra (𝟭 C)`. -/
-private abbrev pair (x : C) (θ : End x) : Endofunctor.Algebra (𝟭 C) := ⟨x, θ.asHom⟩
-
-/-- An isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs. -/
-private def pairIsoOfConj {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (h : e.conj θ = θ') :
-    pair x θ ≅ pair y θ' :=
-  Endofunctor.Algebra.isoMk e (by subst h; simp [Iso.conj_apply_asHom])
-
-/-- The isomorphism of underlying objects of an isomorphism of pairs. -/
-private abbrev carrierIso {A B : Endofunctor.Algebra (𝟭 C)} (e : A ≅ B) : A.a ≅ B.a :=
-  (Endofunctor.Algebra.forget _).mapIso e
-
-/-- An isomorphism of pairs conjugates one endomorphism into the other. -/
-private theorem conj_str_of_iso {A B : Endofunctor.Algebra (𝟭 C)} (e : A ≅ B) :
-    (carrierIso e).conj (End.of A.str) = End.of B.str := by
-  ext
-  rw [Iso.conj_apply_asHom, Iso.inv_comp_eq]
-  exact e.hom.h.symm
-
-/-- The automorphisms of a pair `(x, θ)` are the automorphisms of `x` commuting with `θ`. -/
-private def autPairEquivStabilizer (x : C) (θ : End x) :
-    Aut (pair x θ) ≃ stabilizer (Aut x) θ where
-  toFun a := ⟨.of (carrierIso a.asIso), conj_str_of_iso a.asIso⟩
-  invFun e := .of (pairIsoOfConj e.val.asIso e.property)
-  left_inv a := by
-    ext1; ext1
-    -- The underlying arrow of `Endofunctor.Algebra.isoMk e _` is `e.hom` by definition.
-    exact Endofunctor.Algebra.Hom.ext rfl
-  right_inv e := by ext; simp [pairIsoOfConj]
-
-end Conjugation
-
 section Mass
 
-attribute [local instance] conjMulAction
+open Endofunctor.Algebra
+
+attribute [local instance] Aut.conjMulAction
 
 variable (P : ObjectProperty (Endofunctor.Algebra (𝟭 C))) [P.IsClosedUnderIsomorphisms]
 
 /-- The endomorphisms `θ` of `x` for which the pair `(x, θ)` satisfies `P`, a set stable under
 conjugation by `Aut x`. -/
 private def propSubMulAction (x : C) : SubMulAction (Aut x) (End x) where
-  carrier := {θ | P ⟨x, θ.asHom⟩}
-  smul_mem' e _ hθ := P.prop_of_iso (pairIsoOfConj e.asIso rfl) hθ
+  carrier := {θ | P (ofEnd x θ)}
+  smul_mem' e θ hθ := P.prop_of_iso (ofEndIsoMk e.asIso (Aut.conj_smul_def e θ).symm) hθ
+
+private theorem mem_propSubMulAction {x : C} {θ : End x} :
+    θ ∈ propSubMulAction P x ↔ P (ofEnd x θ) :=
+  Iff.rfl
 
 /-- The pair on the chosen representative of an isomorphism class `c` of `C` whose endomorphism
 is the chosen representative of an orbit of `Aut c.out`. -/
 private noncomputable def pairOfOrbit (i : Σ c : _root_.Quotient (isIsomorphicSetoid C),
     orbitRel.Quotient (Aut c.out) (propSubMulAction P c.out)) : P.FullSubcategory :=
-  ⟨pair i.fst.out i.snd.out.val, i.snd.out.property⟩
+  ⟨ofEnd i.fst.out i.snd.out.val, (mem_propSubMulAction P).mp i.snd.out.property⟩
+
+private theorem pairOfOrbit_obj (i : Σ c : _root_.Quotient (isIsomorphicSetoid C),
+    orbitRel.Quotient (Aut c.out) (propSubMulAction P c.out)) :
+    (pairOfOrbit P i).obj = ofEnd i.fst.out i.snd.out.val :=
+  rfl
 
 /-- Each isomorphism class of pairs lies over one class `c` of `C`, and the classes over `c` are
 the orbits of `Aut c.out` on the endomorphisms of `c.out` satisfying `P`. -/
@@ -155,28 +127,33 @@ private theorem bijective_mk_pairOfOrbit : Bijective fun i =>
     (⟦pairOfOrbit P i⟧ : _root_.Quotient (isIsomorphicSetoid P.FullSubcategory)) := by
   refine ⟨fun ⟨c, ω⟩ ⟨c', ω'⟩ h => ?_, fun q => ?_⟩
   · obtain ⟨e⟩ := _root_.Quotient.exact h
-    let e' := P.ι.mapIso e
-    obtain rfl : c = c' := _root_.Quotient.out_equiv_out.mp ⟨carrierIso e'⟩
+    obtain rfl : c = c' := _root_.Quotient.out_equiv_out.mp ⟨carrierIso (P.ι.mapIso e)⟩
     have hω : ω = ω' := by
       refine _root_.Quotient.out_equiv_out.mp (orbitRel_apply.mpr (mem_orbit_iff.mpr
-        ⟨.of (carrierIso e'.symm), Subtype.ext ?_⟩))
-      exact conj_str_of_iso e'.symm
+        ⟨.of (carrierIso (P.ι.mapIso e.symm)), Subtype.ext ?_⟩))
+      rw [SubMulAction.val_smul, Aut.conj_smul_def]
+      -- `P.ι.mapIso e.symm` is an isomorphism of pairs `ofEnd c.out ω'.out ≅ ofEnd c.out ω.out`
+      -- (`pairOfOrbit_obj`).
+      exact conj_carrierIso (P.ι.mapIso e.symm)
     rw [hω]
   · induction q using _root_.Quotient.inductionOn with
     | h A =>
       let c : _root_.Quotient (isIsomorphicSetoid C) := ⟦A.obj.a⟧
       let i : c.out ≅ A.obj.a := (_root_.Quotient.mk_out (s := isIsomorphicSetoid C) A.obj.a).some
+      have hA : P (ofEnd A.obj.a (End.of A.obj.str)) := by rw [ofEnd_a_of_str]; exact A.property
       let θ : propSubMulAction P c.out := ⟨i.symm.conj (End.of A.obj.str),
-        P.prop_of_iso (pairIsoOfConj i.symm rfl) A.property⟩
+        (mem_propSubMulAction P).mpr (P.prop_of_iso (ofEndIsoMk i.symm rfl) hA)⟩
       let ω : orbitRel.Quotient (Aut c.out) (propSubMulAction P c.out) := ⟦θ⟧
       obtain ⟨a, ha⟩ := mem_orbit_iff.mp (orbitRel_apply.mp
         (_root_.Quotient.exact (_root_.Quotient.out_eq ω)))
-      have ha' : a.asIso.conj θ.val = ω.out.val := congrArg Subtype.val ha
-      have e : pair c.out ω.out.val ≅ pair A.obj.a (End.of A.obj.str) :=
-        pairIsoOfConj (a.asIso.symm ≪≫ i) (by
+      have ha' : a.asIso.conj θ.val = ω.out.val := by
+        rw [← Aut.conj_smul_def, ← SubMulAction.val_smul, ha]
+      have e : ofEnd c.out ω.out.val ≅ ofEnd A.obj.a (End.of A.obj.str) :=
+        ofEndIsoMk (a.asIso.symm ≪≫ i) (by
           rw [Iso.trans_conj, ← ha', Iso.symm_self_conj]
           exact i.self_symm_conj _)
-      exact ⟨⟨c, ω⟩, _root_.Quotient.sound ⟨P.fullyFaithfulι.preimageIso e⟩⟩
+      -- `ofEnd A.obj.a (End.of A.obj.str)` is `A.obj` by structure eta (`ofEnd_a_of_str`).
+      exact ⟨⟨c, ω⟩, _root_.Quotient.sound ⟨ObjectProperty.isoMk _ e⟩⟩
 
 /-- **The mass of pairs with a property.** For a property `P` of pairs `(x, θ)` of an object of
 `C` and an endomorphism, closed under isomorphism, the full subcategory of pairs satisfying `P`
@@ -187,25 +164,14 @@ theorem groupoidMass_fullSubcategory_endofunctorAlgebra
     [Finite (_root_.Quotient (isIsomorphicSetoid C))] [∀ x : C, Finite (x ⟶ x)] :
     groupoidMass P.FullSubcategory =
       ∑ᶠ c : _root_.Quotient (isIsomorphicSetoid C),
-        (Nat.card {θ : End c.out // P ⟨c.out, θ.asHom⟩} : ℚ) / Nat.card (Aut c.out) := by
-  rw [groupoidMass_eq_finsum _ (bijective_mk_pairOfOrbit P)]
-  have := Fintype.ofFinite (_root_.Quotient (isIsomorphicSetoid C))
+        (Nat.card {θ : End c.out // P (ofEnd c.out θ)} : ℚ) / Nat.card (Aut c.out) := by
   have (x : C) : Finite (End x) := .of_equiv _ End.homEquiv.symm
-  have (x : C) : Fintype (propSubMulAction P x) := Fintype.ofFinite _
-  have (x : C) : Fintype (orbitRel.Quotient (Aut x) (propSubMulAction P x)) := Fintype.ofFinite _
-  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  -- Orbit–stabilizer: `∑_{orbits} 1 / #Stab = #{θ | P (x, θ)} / #Aut x`.
-  have h := inv_natCard_mul_sum_eq_sum_quotient (G := Aut c.out) (X := propSubMulAction P c.out)
-    (K := ℚ) (fun _ => 1) fun _ _ => rfl
-  simp only [mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
-  have hcard : Nat.card {θ : End c.out // P ⟨c.out, θ.asHom⟩} =
-      Fintype.card (propSubMulAction P c.out) :=
-    Nat.card_eq_fintype_card (α := propSubMulAction P c.out)
-  rw [div_eq_inv_mul, hcard, h]
-  refine Finset.sum_congr rfl fun ω _ => congrArg (fun n : ℕ => (n : ℚ)⁻¹) ?_
-  rw [← P.fullyFaithfulι.natCard_aut_obj, SubMulAction.stabilizer_of_subMul]
-  exact Nat.card_congr (autPairEquivStabilizer c.out ω.out.val)
+  rw [groupoidMass_eq_finsum_of_orbits _ (bijective_mk_pairOfOrbit P) fun c ω => ?_]
+  · exact finsum_congr fun c => by
+      rw [Nat.card_congr (Equiv.subtypeEquivRight fun θ => mem_propSubMulAction P (θ := θ))]
+  · rw [← P.fullyFaithfulι.natCard_aut_obj, ObjectProperty.ι_obj, pairOfOrbit_obj,
+      SubMulAction.stabilizer_of_subMul]
+    exact Nat.card_congr (autOfEndMulEquivStabilizer c.out ω.out.val).toEquiv
 
 end Mass
 
@@ -226,13 +192,37 @@ theorem isNilpotentEndomorphism_iff (A : Endofunctor.Algebra (𝟭 C)) :
 
 instance : (isNilpotentEndomorphism C).IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨n, hn⟩ =>
-    ⟨n, by rw [← conj_str_of_iso e, ← Iso.conj_pow, hn]; ext; simp⟩
+    ⟨n, by rw [← Endofunctor.Algebra.conj_carrierIso_of_str e, ← Iso.conj_pow, hn]; ext; simp⟩
 
 /-- The category of **nilpotent pairs** `(x, θ)` of an object `x` of a preadditive category `C` and
 a nilpotent endomorphism `θ` of `x`; a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f : x ⟶ y` with
 `θ ≫ f = f ≫ θ'`. Its isomorphisms are the isomorphisms of `C` intertwining the endomorphisms. -/
 abbrev NilpotentPair : Type _ :=
   (isNilpotentEndomorphism C).FullSubcategory
+
+namespace NilpotentPair
+
+variable {C}
+
+/-- The nilpotent pair `(x, θ)` of an object `x` and a nilpotent endomorphism `θ` of `x`. -/
+@[expose, simps]
+def mk (x : C) (θ : End x) (hθ : IsNilpotent θ) : NilpotentPair C :=
+  ⟨Endofunctor.Algebra.ofEnd x θ, (isNilpotentEndomorphism_iff _).mpr hθ⟩
+
+/-- An isomorphism `e : x ≅ y` conjugating the nilpotent endomorphism `θ` into `θ'` is an
+isomorphism of nilpotent pairs `(x, θ) ≅ (y, θ')`. -/
+@[expose, simps!]
+def isoMk {x y : C} (e : x ≅ y) {θ : End x} {θ' : End y} (hθ : IsNilpotent θ)
+    (hθ' : IsNilpotent θ') (h : e.conj θ = θ') : mk x θ hθ ≅ mk y θ' hθ' :=
+  ObjectProperty.isoMk _ (Endofunctor.Algebra.ofEndIsoMk e h)
+
+variable (C) in
+/-- The functor from nilpotent pairs to `C` forgetting the endomorphism. -/
+@[expose, simps!]
+def forget : NilpotentPair C ⥤ C :=
+  (isNilpotentEndomorphism C).ι ⋙ Endofunctor.Algebra.forget (𝟭 C)
+
+end NilpotentPair
 
 /-- **The mass of nilpotent pairs.** For a category `C` with finitely many isomorphism classes and
 finite endomorphism sets, the nilpotent pairs have mass `∑_{[x]} #End_nil(x) / #Aut x`, the sum

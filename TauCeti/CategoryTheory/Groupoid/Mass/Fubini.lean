@@ -49,8 +49,15 @@ For a homomorphism `f : G →* H` into a finite group the objects of the homotop
 functor `SingleObj G ⥤ SingleObj H` are the elements of `H`, permuted by `G` through `f`, and its
 mass is `#H / #G` (`MonoidHom.groupoidMass_costructuredArrow_mapHom`).
 
+The mass of a fibre is an instance of a general orbit–stabilizer count
+(`TauCeti.groupoidMass_eq_finsum_of_orbits`): if the isomorphism classes of a category are indexed
+by the orbits of groups `G i` on finite types `X i`, with automorphism groups the stabilizers, its
+mass is `∑_i #X i / #G i`.
+
 ## Main results
 
+* `TauCeti.groupoidMass_eq_finsum_of_orbits`: the mass of a category whose isomorphism classes
+  are orbits, with the stabilizers as automorphism groups, is `∑_i #X i / #G i`.
 * `CategoryTheory.Functor.groupoidMass_costructuredArrow`: the mass of a fibre is
   `∑_{[x]} #(F.obj x ⟶ d) / #Aut x`.
 * `CategoryTheory.Functor.groupoidMass_eq_finsum_groupoidMass_costructuredArrow`: the mass
@@ -111,6 +118,30 @@ private def autMkEquivStabilizer {x : C} (φ : F.obj x ⟶ d) :
     simp
 
 end Fibre
+
+/-- **Masses from orbits.** Suppose that the isomorphism classes of a category `D` are the objects
+`s (i, ω)`, each met once, for `i` in a finite type and `ω` an orbit of a group `G i` acting on a
+finite type `X i`, and that `s (i, ω)` has as many automorphisms as a point of `ω` has stabilizing
+elements. Then by orbit–stabilizer the mass of `D` is `∑_i #X i / #G i`. -/
+theorem groupoidMass_eq_finsum_of_orbits {D : Type u₂} [Category.{v₂} D] {ι : Type*} [Finite ι]
+    {G X : ι → Type*} [∀ i, Group (G i)] [∀ i, MulAction (G i) (X i)] [∀ i, Finite (X i)]
+    (s : (Σ i, orbitRel.Quotient (G i) (X i)) → D)
+    (hs : Bijective fun j => (⟦s j⟧ : _root_.Quotient (isIsomorphicSetoid D)))
+    (haut : ∀ i (ω : orbitRel.Quotient (G i) (X i)),
+      Nat.card (Aut (s ⟨i, ω⟩)) = Nat.card (stabilizer (G i) ω.out)) :
+    groupoidMass D = ∑ᶠ i, (Nat.card (X i) : ℚ) / Nat.card (G i) := by
+  rw [groupoidMass_eq_finsum s hs]
+  have := Fintype.ofFinite ι
+  have (i : ι) : Fintype (X i) := Fintype.ofFinite _
+  have (i : ι) : Fintype (orbitRel.Quotient (G i) (X i)) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  -- Orbit–stabilizer: `∑_{orbits} 1 / #Stab = #X i / #G i`.
+  have h := inv_natCard_mul_sum_eq_sum_quotient (G := G i) (X := X i) (K := ℚ) (fun _ => 1)
+    fun _ _ => rfl
+  simp only [mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+  rw [div_eq_inv_mul, Nat.card_eq_fintype_card (α := X i), h]
+  exact Finset.sum_congr rfl fun ω _ => by rw [haut]
 
 /-- In a groupoid, an arrow `a ⟶ h.out` into the representative of an isomorphism class `h`
 forces `a` to lie in `h`, so there are no such arrows when it does not. -/
@@ -186,20 +217,8 @@ theorem groupoidMass_costructuredArrow [Finite (_root_.Quotient (isIsomorphicSet
         refine Eq.trans ?_ ha
         rw [precomp_smul_def]
         simp [φ]
-  rw [groupoidMass_eq_finsum s hs]
-  have := Fintype.ofFinite (_root_.Quotient (isIsomorphicSetoid C))
-  have (c : _root_.Quotient (isIsomorphicSetoid C)) : Fintype (F.obj c.out ⟶ d) :=
-    Fintype.ofFinite _
-  have (c : _root_.Quotient (isIsomorphicSetoid C)) :
-      Fintype (orbitRel.Quotient (Aut c.out) (F.obj c.out ⟶ d)) := Fintype.ofFinite _
-  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  -- Orbit–stabilizer: `∑_{orbits} 1 / #Stab = #(F.obj c.out ⟶ d) / #Aut c.out`.
-  have h := inv_natCard_mul_sum_eq_sum_quotient (G := Aut c.out) (X := F.obj c.out ⟶ d)
-    (K := ℚ) (fun _ => 1) fun _ _ => rfl
-  simp only [mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
-  rw [div_eq_inv_mul, Nat.card_eq_fintype_card (α := F.obj c.out ⟶ d), h]
-  exact Finset.sum_congr rfl fun ω _ => by rw [Nat.card_congr (autMkEquivStabilizer F d ω.out)]
+  exact groupoidMass_eq_finsum_of_orbits s hs fun c ω =>
+    Nat.card_congr (autMkEquivStabilizer F d ω.out)
 
 end Fibre
 
