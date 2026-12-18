@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Integral
 import TauCeti.Analysis.CompletelyMonotone.Power
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.PowerLog
 
 /-!
@@ -23,8 +24,8 @@ For `a : ℝ` and `m : ℕ`, the kernel `I_{a,m}` is
 
 For `Re s > a` its Mellin transform converges absolutely and equals `(s - a)^{-m}` (`m ≥ 1`); for
 `m ≥ 2` this transform is integrable on every vertical line `Re s = σ > a`, and Mellin inversion
-recovers the kernel: `I_{a,m}(x) = (2π)⁻¹ ∫ x^{-s} (s - a)^{-m} dt` on that line. So `I_{a,m}` is
-the inverse Mellin transform of `(s - a)^{-m}`.
+recovers the kernel: `I_{a,m}(x) = (2π)⁻¹ ∫ x^{-s} (s - a)^{-m} dt` on that line, for every
+`x > 0`. So on `(0, ∞)`, `I_{a,m}` is the inverse Mellin transform of `(s - a)^{-m}`.
 
 The kernel is nonnegative; for `a ≥ 0` it is nonincreasing on `(0, ∞)`, and for `a ≥ 0` and
 `m ≥ 2` it is moreover convex there. These are the inputs of Oesterlé's positive Mellin
@@ -40,7 +41,8 @@ a product of two nonnegative, convex, nonincreasing functions when `a ≥ 0` and
 
 ## Main definitions
 
-* `TauCeti.logPowerKernel a m`: the kernel `I_{a,m}`.
+* `TauCeti.logPowerKernel a m`: the kernel `I_{a,m}`; `TauCeti.logPowerKernel_eq_indicator`
+  restates it as an indicator and `TauCeti.measurable_logPowerKernel` gives its measurability.
 
 ## Main results
 
@@ -55,7 +57,7 @@ a product of two nonnegative, convex, nonincreasing functions when `a ≥ 0` and
 * `Complex.verticalIntegrable_inv_sub_pow`: `(s - c)^{-m}` is integrable on the vertical line
   `Re s = σ` for `m ≥ 2` and `σ ≠ Re c`.
 * `TauCeti.mellinInv_inv_sub_pow`: Mellin inversion, `I_{a,m}` is the inverse Mellin transform of
-  `(s - a)^{-m}` on every line `Re s = σ > a`, for `m ≥ 2`.
+  `(s - a)^{-m}` on every line `Re s = σ > a`, at every `x > 0`, for `m ≥ 2`.
 
 ## References
 
@@ -92,12 +94,25 @@ end Complex
 namespace TauCeti
 
 /-- The kernel `I_{a,m}(x) = x^{-a} (log (1/x))^{m-1} / (m-1)!` for `0 < x ≤ 1`, extended by `0`.
-For `m ≥ 1` its Mellin transform is `(s - a)^{-m}` on `Re s > a`
+The formula is intended for `m ≥ 1`: since `m - 1` is natural-number subtraction, `m = 0` gives
+the same function as `m = 1`. For `m ≥ 1` its Mellin transform is `(s - a)^{-m}` on `Re s > a`
 (`TauCeti.hasMellin_logPowerKernel`). -/
 def logPowerKernel (a : ℝ) (m : ℕ) : ℝ → ℝ :=
   (Ioc 0 1).indicator fun x ↦ x ^ (-a) * (-Real.log x) ^ (m - 1) / (m - 1).factorial
 
 variable {a : ℝ} {m : ℕ} {x : ℝ}
+
+/-- The kernel is the indicator of `(0, 1]` applied to `x ↦ x^{-a} (-log x)^{m-1} / (m-1)!`. -/
+theorem logPowerKernel_eq_indicator :
+    logPowerKernel a m =
+      (Ioc 0 1).indicator fun x ↦ x ^ (-a) * (-Real.log x) ^ (m - 1) / (m - 1).factorial := by
+  rfl
+
+/-- The kernel is measurable. -/
+@[fun_prop]
+theorem measurable_logPowerKernel : Measurable (logPowerKernel a m) := by
+  rw [logPowerKernel_eq_indicator]
+  exact Measurable.indicator (by fun_prop) measurableSet_Ioc
 
 /-- On `(0, 1]` the kernel is `x^{-a} (-log x)^{m-1} / (m-1)!`. -/
 theorem logPowerKernel_of_mem_Ioc (hx : x ∈ Ioc 0 1) :
@@ -109,14 +124,17 @@ theorem logPowerKernel_of_notMem_Ioc (hx : x ∉ Ioc 0 1) : logPowerKernel a m x
   indicator_of_notMem hx _
 
 /-- The kernel vanishes on `(-∞, 0]`. -/
+@[simp]
 theorem logPowerKernel_of_nonpos (hx : x ≤ 0) : logPowerKernel a m x = 0 :=
   logPowerKernel_of_notMem_Ioc fun h ↦ hx.not_gt h.1
 
 /-- The kernel vanishes on `(1, ∞)`. -/
+@[simp]
 theorem logPowerKernel_of_one_lt (hx : 1 < x) : logPowerKernel a m x = 0 :=
   logPowerKernel_of_notMem_Ioc fun h ↦ hx.not_ge h.2
 
 /-- For `m ≥ 2` the kernel vanishes at `1`. -/
+@[simp]
 theorem logPowerKernel_one (hm : 2 ≤ m) : logPowerKernel a m 1 = 0 := by
   rw [logPowerKernel_of_mem_Ioc (right_mem_Ioc.mpr one_pos), Real.log_one, neg_zero,
     zero_pow (by omega), mul_zero, zero_div]
@@ -211,19 +229,16 @@ theorem continuousOn_logPowerKernel (hm : 2 ≤ m) : ContinuousOn (logPowerKerne
 
 /-- On `(0, 1]`, the Mellin integrand `t^{s-1} I_{a,m}(t)` is `(-1)^{m-1} / (m-1)!` times
 `t^{s-a-1} (log t)^{m-1}`. -/
-private theorem cpow_smul_logPowerKernel (s : ℂ) :
-    (fun t : ℝ ↦ (t : ℂ) ^ (s - 1) • (logPowerKernel a m t : ℂ)) =
-      (Ioc (0 : ℝ) 1).indicator fun t : ℝ ↦ (-1) ^ (m - 1) / ((m - 1).factorial : ℂ) *
+private theorem cpow_smul_logPowerKernel (s : ℂ) {t : ℝ} (ht : t ∈ Ioc 0 1) :
+    (t : ℂ) ^ (s - 1) • ((t ^ (-a) * (-Real.log t) ^ (m - 1) / (m - 1).factorial : ℝ) : ℂ) =
+      (-1) ^ (m - 1) / ((m - 1).factorial : ℂ) *
         ((t : ℂ) ^ (s - a - 1) * (Real.log t : ℂ) ^ (m - 1)) := by
-  ext t
-  by_cases ht : t ∈ Ioc 0 1
-  · have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.1.ne'
-    rw [indicator_of_mem ht, logPowerKernel_of_mem_Ioc ht, smul_eq_mul]
-    push_cast
-    rw [ofReal_cpow ht.1.le, ofReal_neg, show s - a - 1 = (s - 1) + (-(a : ℂ)) by ring,
-      cpow_add _ _ ht0, neg_pow (Real.log t : ℂ)]
-    ring
-  · rw [indicator_of_notMem ht, logPowerKernel_of_notMem_Ioc ht, ofReal_zero, smul_zero]
+  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.1.ne'
+  rw [smul_eq_mul]
+  push_cast
+  rw [ofReal_cpow ht.1.le, ofReal_neg, show s - a - 1 = (s - 1) + (-(a : ℂ)) by ring,
+    cpow_add _ _ ht0, neg_pow (Real.log t : ℂ)]
+  ring
 
 /-- For `m ≥ 1` and `Re s > a`, the Mellin transform of the kernel converges absolutely and equals
 `(s - a)^{-m}`. -/
@@ -232,18 +247,27 @@ theorem hasMellin_logPowerKernel (hm : m ≠ 0) {s : ℂ} (hs : a < s.re) :
   have hp : -1 < (s - a - 1).re := by
     rw [sub_re, sub_re, ofReal_re, one_re]
     linarith
-  have hmeas : MeasurableSet (Ioc (0 : ℝ) 1) := measurableSet_Ioc
-  simp_rw [HasMellin, mellin, MellinConvergent, cpow_smul_logPowerKernel, IntegrableOn,
-    integrable_indicator_iff hmeas, integral_indicator hmeas,
-    Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]
+  have hind : (fun x ↦ (logPowerKernel a m x : ℂ)) = (Ioc 0 1).indicator fun x ↦
+      ((x ^ (-a) * (-Real.log x) ^ (m - 1) / (m - 1).factorial : ℝ) : ℂ) := by
+    rw [logPowerKernel_eq_indicator]
+    exact (indicator_comp_of_zero (g := ofReal) ofReal_zero).symm
+  have hint := (Complex.integrableOn_cpow_mul_log_pow_Ioc_zero_one hp (m - 1)).const_mul
+    ((-1) ^ (m - 1) / ((m - 1).factorial : ℂ))
+  rw [hind]
   refine ⟨?_, ?_⟩
-  · rw [IntegrableOn, Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self]
-    exact (Complex.integrableOn_cpow_mul_log_pow_Ioc_zero_one hp _).const_mul _
-  rw [integral_const_mul, Complex.integral_cpow_mul_log_pow_Ioc_zero_one hp,
+  · rw [mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self]
+    exact IntegrableOn.congr_fun hint (fun t ht ↦ (cpow_smul_logPowerKernel s ht).symm)
+      measurableSet_Ioc
+  rw [mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self,
+    setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ cpow_smul_logPowerKernel s ht,
+    integral_const_mul, Complex.integral_cpow_mul_log_pow_Ioc_zero_one hp,
     show s - a - 1 + 1 = s - a by ring, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hm)]
   have hf : ((m - 1).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  field_simp
-  rw [← pow_mul, (even_two.mul_left (m - 1)).neg_one_pow]
+  have hsign : ((-1 : ℂ) ^ (m - 1)) * (-1) ^ (m - 1) = 1 := by
+    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  calc _ = ((-1 : ℂ) ^ (m - 1) * (-1) ^ (m - 1)) * (((m - 1).factorial : ℂ) /
+        ((m - 1).factorial : ℂ)) * ((s - a) ^ m)⁻¹ := by ring
+    _ = ((s - a) ^ m)⁻¹ := by rw [hsign, div_self hf, one_mul, one_mul]
 
 /-- Mellin inversion for the kernel: for `m ≥ 2`, `σ > a` and `x > 0`, the inverse Mellin
 transform of `(s - a)^{-m}` on the line `Re s = σ` is `I_{a,m}(x)`. -/
@@ -259,10 +283,8 @@ theorem mellinInv_inv_sub_pow (hm : 2 ≤ m) {σ : ℝ} (hσ : a < σ) (hx : 0 <
     (hasMellin_logPowerKernel (by omega) (by simpa using hσ)).1 hV
     (continuous_ofReal.continuousAt.comp
       ((continuousOn_logPowerKernel hm).continuousAt (Ioi_mem_nhds hx)))
-  rw [← h, mellinInv, mellinInv]
-  congr 1
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only
-  rw [hM (σ + y * I) (by simp)]
+  -- `mellinInv` is unfolded on purpose, so that `hM` can rewrite the transform on the line
+  rw [← h]
+  simp (disch := simp) only [mellinInv, hM]
 
 end TauCeti
