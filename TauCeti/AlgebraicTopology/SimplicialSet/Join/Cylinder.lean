@@ -16,6 +16,11 @@ For a simplicial set `Z`, the map `SSet.join.cylinderToCone Z : Z ⊗ Δ[1] ⟶ 
 on the end `Z ⊗ {1}`. It turns a cone `Δ[0] ⋆ Z ⟶ X` with cone point `x` into a homotopy from the
 constant map at `x` to its restriction to `Z`.
 
+The cylinder on `X ⋆ Y` is the pushout of `(X ⊗ Δ[1]) ⋆ Y` and `X ⋆ (Y ⊗ Δ[1])`. Their common
+copy of `X ⋆ Y` maps to the cylinder by the graph of the join projection
+(`SSet.join.isPushout_cylinder`). The gluing lemma `SSet.join.exists_homotopy_of_cylinders`
+combines compatible maps on these pieces into a homotopy. This gives the cone lifting
+construction in `Quasicategory/Limit/NaturalTransformation.lean`.
 
 ## References
 
