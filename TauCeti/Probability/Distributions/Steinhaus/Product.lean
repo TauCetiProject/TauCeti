@@ -13,7 +13,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 Rotation-invariant phase contraction also holds for functions with an additional spatial variable.
 Uniformly bounded complex coefficients cost only their common bound in the product `Lᵖ`
-seminorm. This allows different scalar weights in randomized integral estimates.
+seminorm. This allows different scalar weights in randomized integral estimates. Unimodular
+coefficients that depend measurably on the additional variable preserve the norm exactly, since
+for each fixed value they do not change the joint law of the phases.
 -/
 
 public noncomputable section
@@ -82,5 +84,24 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
   have := hr.independent.isProbabilityMeasure
   exact eLpNorm_sum_mul_smul_prod_le_of_map_mul_eq (fun i ↦ (hr.measurable i).aemeasurable)
     hr.map_mul_eq hp f hf hc
+
+/-- Multiplying independent phases by unimodular coefficients that depend measurably on an
+additional variable does not change the `Lᵖ` norm of the phase sum: on the product with a
+probability space, the norm of the jointly defined sum is that of the phase sum. -/
+theorem IndependentPhases.eLpNorm_prod_sum_mul_smul_eq [IsProbabilityMeasure σ]
+    (hr : IndependentPhases μ r) {a : ι → S → ℂ} (ha : ∀ i, Measurable (a i))
+    (ha₁ : ∀ i s, ‖a i s‖ = 1) (x : ι → X) (p : ℝ≥0∞) :
+    eLpNorm (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • x i) p (σ.prod μ) =
+      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ := by
+  have hrm := hr.measurable
+  rcases eq_or_ne p 0 with rfl | hp
+  · rw [eLpNorm_exponent_zero (by fun_prop), eLpNorm_exponent_zero (by fun_prop)]
+  have := hr.independent.isProbabilityMeasure
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop)]
+  have hconst (s : S) : eLpNorm (fun ω ↦ ∑ i, (a i s * r i ω) • x i) p μ =
+      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ :=
+    hr.eLpNorm_sum_mul_smul_eq (fun i ↦ ⟨a i s, mem_sphere_zero_iff_norm.2 (ha₁ i s)⟩) x p
+  simp only [hconst, eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero σ), measure_univ,
+    ENNReal.one_rpow, mul_one, eNorm_eq_self]
 
 end TauCeti
