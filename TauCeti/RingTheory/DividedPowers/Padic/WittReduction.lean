@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.Bijective
 public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Reduction of algebra maps from Witt vectors modulo `factorialDvdPowIdeal`
@@ -64,20 +65,18 @@ theorem factorialDvdPowReductionEquiv_symm_comp_algebraMap
         (algebraMap (WittVector p B) (WittVector p b)) =
       algebraMap (WittVector p B) S := by
   apply (factorialDvdPowReductionEquiv p).injective
-  simp only [hmap, factorialDvdPowReductionEquiv_apply, factorialDvdPowReduction_comp_map, ← hB]
-  rw [← factorialDvdPowReductionEquiv_apply, Equiv.apply_symm_apply, AlgHom.toRingHom_eq_coe,
-    f.comp_algebraMap]
+  ext x
+  simp [hmap, hB]
 
 /-- Reduction modulo `𝔡(S)` identifies `𝕎 B`-algebra maps out of `𝕎 b` with `B`-algebra maps
 from `b` to `S ⧸ 𝔡(S)`. -/
 def factorialDvdPowReductionAlgHomEquiv :
     (WittVector p b →ₐ[WittVector p B] S) ≃ (b →ₐ[B] S ⧸ factorialDvdPowIdeal S) where
   toFun g :=
-    have h : (factorialDvdPowReductionEquiv p g.toRingHom).comp (algebraMap B b) =
-        algebraMap B (S ⧸ factorialDvdPowIdeal S) := by
-      rw [factorialDvdPowReductionEquiv_apply, ← factorialDvdPowReduction_comp_map, ← hmap,
-        AlgHom.toRingHom_eq_coe, g.comp_algebraMap, hB]
-    { factorialDvdPowReductionEquiv p g.toRingHom with commutes' := RingHom.congr_fun h }
+    { factorialDvdPowReductionEquiv p g.toRingHom with
+      commutes' x := by
+        simpa [hmap, hB] using
+          congrArg (Ideal.Quotient.mk (factorialDvdPowIdeal S)) (g.commutes (teichmuller p x)) }
   invFun f :=
     { (factorialDvdPowReductionEquiv p).symm f.toRingHom with
       commutes' :=
@@ -129,10 +128,8 @@ along `κ` identifies `𝕎 B`-algebra maps from `T₀` to `S` with `B`-algebra 
 `S ⧸ 𝔡(S)`. -/
 def factorialDvdPowReductionAlgHomEquivOfCompletion :
     (T₀ →ₐ[WittVector p B] S) ≃ (b →ₐ[B] S ⧸ factorialDvdPowIdeal S) :=
-  have : IsAdicComplete (Ideal.span {(p : WittVector p B)}) S := by
-    rw [← IsAdicComplete.map_algebraMap_iff (S := S), Ideal.map_span, Set.image_singleton,
-      map_natCast]
-    infer_instance
+  have : IsAdicComplete (Ideal.span {(p : WittVector p B)}) S :=
+    (IsAdicComplete.span_natCast_iff (S := S) p).mpr inferInstance
   (Equiv.ofBijective _ (AdicCompletion.bijective_algHom_comp_of_map_bijective hκ)).symm.trans
     (factorialDvdPowReductionAlgHomEquiv p hmap hB)
 
@@ -151,8 +148,8 @@ theorem factorialDvdPowReductionAlgHomEquivOfCompletion_comp
     (g : WittVector p b →ₐ[WittVector p B] S) :
     factorialDvdPowReductionAlgHomEquivOfCompletion p hmap hB κ hκ (g.comp κ) =
       factorialDvdPowReductionAlgHomEquiv p hmap hB g := by
-  rw [← Equiv.eq_symm_apply, factorialDvdPowReductionAlgHomEquivOfCompletion_symm_apply,
-    Equiv.symm_apply_apply]
+  rw [← Equiv.eq_symm_apply]
+  simp
 
 end Completion
 
