@@ -118,9 +118,8 @@ private theorem sum_ite_eq_ofReal_inner [∀ i, DecidableEq (α i)] (a : ι → 
 /-- The constraint on the weights says that they form a vector in the Euclidean unit ball. -/
 private theorem norm_toLp_coe_le_one_iff (a : ι → ℝ≥0) :
     ‖toLp 2 fun i ↦ (a i : ℝ)‖ ≤ 1 ↔ ∑ i, a i ^ 2 ≤ 1 := by
-  rw [← sq_le_one_iff₀ (norm_nonneg _), EuclideanSpace.real_norm_sq_eq, ← NNReal.coe_le_coe]
-  rw [WithLp.ofLp_toLp, NNReal.coe_sum, NNReal.coe_one]
-  simp only [NNReal.coe_pow]
+  rw [← sq_le_one_iff₀ (norm_nonneg _), EuclideanSpace.real_norm_sq_eq]
+  simp [← NNReal.coe_le_coe]
 
 /-- **The convex-hull form of the convex distance.** For nonempty `A`, the convex distance from `x`
 to `A` is the Euclidean distance from the origin to the convex hull of the disagreement patterns
@@ -163,8 +162,8 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
     set w : EuclideanSpace ℝ ι := ‖c‖⁻¹ • c with hw_def
     have hw : toLp 2 (fun i ↦ ((w i).toNNReal : ℝ)) = w := by
       ext i
-      rw [PiLp.toLp_apply, hw_def, PiLp.smul_apply, smul_eq_mul]
-      exact Real.coe_toNNReal _ (mul_nonneg (inv_nonneg.2 (norm_nonneg c)) (hnonneg i))
+      simpa [hw_def] using
+        Real.coe_toNNReal _ (mul_nonneg (inv_nonneg.2 (norm_nonneg c)) (hnonneg i))
     have hsum : ∑ i, (w i).toNNReal ^ 2 ≤ 1 := by
       rw [← norm_toLp_coe_le_one_iff, hw]
       exact mem_closedBall_zero_iff.1 (inv_norm_smul_mem_unitClosedBall c)
@@ -189,10 +188,8 @@ theorem convexDistance_eq_top_iff {A : Set (∀ i, α i)} {x : ∀ i, α i} :
 @[simp]
 theorem convexDistance_singleton [∀ i, DecidableEq (α i)] (x y : ∀ i, α i) :
     convexDistance {y} x = ENNReal.ofReal √(hammingDist x y) := by
-  rw [convexDistance_eq_infDist_convexHull (singleton_nonempty y), image_singleton,
-    convexHull_singleton, infDist_singleton, dist_zero_left, EuclideanSpace.norm_eq]
-  congr 2
-  simp [hammingDist, Finset.sum_ite]
+  rw [convexDistance_eq_infDist_convexHull (singleton_nonempty y)]
+  simp [EuclideanSpace.norm_eq, hammingDist, Finset.sum_ite]
 
 /-- The convex distance to `A` is at most the square root of the Hamming distance to any point
 of `A`. -/
@@ -211,8 +208,10 @@ theorem convexDistance_eq_zero_iff {A : Set (∀ i, α i)} {x : ∀ i, α i} :
     -- Equal positive weights `c` give every point of `A` weighted distance at least `c`.
     obtain ⟨c, hc, hsum⟩ : ∃ c : ℝ≥0, 0 < c ∧ ∑ _i : ι, c ^ 2 ≤ 1 := by
       refine ⟨(Fintype.card ι + 1 : ℝ≥0)⁻¹, by positivity, ?_⟩
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, inv_pow, ← div_eq_mul_inv]
-      exact div_le_one_of_le₀ (le_self_add.trans (le_self_pow₀ le_add_self two_ne_zero)) zero_le
+      simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      field_simp
+      norm_cast
+      nlinarith
     have hle : (c : ℝ≥0∞) ≤ convexDistance A x := by
       refine le_trans (le_iInf₂ fun y hy ↦ ?_) (iInf_sum_le_convexDistance A x hsum)
       obtain ⟨i, hi⟩ := Function.ne_iff.1 (ne_of_mem_of_not_mem hy hx).symm
