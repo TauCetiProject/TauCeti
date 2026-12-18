@@ -43,7 +43,7 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
   cannot decrease the order of a vector-valued germ.
 * `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
-* `TauCeti.analyticOrderAt_id_pow_mul_mul`: the order of `id ^ n * (F * G)` at zero.
+* `TauCeti.analyticOrderAt_sub_pow_mul`: multiplying a germ by `(· - z₀) ^ n` adds `n` to its order.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
 * `TauCeti.analyticOrderAt_prod_sub_of_injOn`: a product of linear factors `∏ i ∈ s, (z - r i)`
@@ -152,15 +152,11 @@ theorem analyticOrderAt_prod {ι : Type*} {s : Finset ι} {F : ι → 𝕜 → �
         (Finset.analyticAt_prod _ fun i hi ↦ hF i (Finset.mem_cons_of_mem hi)),
       ih fun i hi ↦ hF i (Finset.mem_cons_of_mem hi)]
 
-/-- Multiplying a product of analytic germs by the monomial of degree `n` adds `n` to
-the sum of their orders at zero, even if a germ vanishes identically. -/
-theorem analyticOrderAt_id_pow_mul_mul (n : ℕ)
-    {F G : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F 0) (hG : AnalyticAt 𝕜 G 0) :
-    analyticOrderAt (𝕜 := 𝕜) (id ^ n * (F * G)) 0 =
-      ↑n + (analyticOrderAt (𝕜 := 𝕜) F 0 + analyticOrderAt (𝕜 := 𝕜) G 0) := by
-  rw [analyticOrderAt_mul (analyticAt_id.pow _) (hF.mul hG),
-    analyticOrderAt_pow analyticAt_id, analyticOrderAt_id, analyticOrderAt_mul hF hG,
-    nsmul_eq_mul, mul_one]
+/-- Multiplication by a centered monomial adds its degree to the order of an analytic germ,
+including when the germ vanishes identically. -/
+theorem analyticOrderAt_sub_pow_mul {z₀ : 𝕜} (n : ℕ) {F : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F z₀) :
+    analyticOrderAt (𝕜 := 𝕜) ((· - z₀) ^ n * F) z₀ = ↑n + analyticOrderAt F z₀ := by
+  rw [analyticOrderAt_mul (by fun_prop) hF, analyticOrderAt_centeredMonomial]
 
 /-- The analytic order of the polynomial `∏ a ∈ s, (z - a) ^ m a` at `z` is `m z` if `z ∈ s`, and
 `0` otherwise. -/

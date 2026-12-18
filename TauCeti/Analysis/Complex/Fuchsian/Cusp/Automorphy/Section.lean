@@ -30,7 +30,7 @@ weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
 * Multiplication reduces the exponent of the width parameter `sqrtCoordinate` modulo two
   by `sqrtCoordinate_sq`. Each pair contributes one power of the cusp coordinate `coordinate`
   to the product coefficient (`automorphyFrame_mul_automorphyFrame`,
-  `automorphySection_mul_automorphySection`, `TauCeti.analyticOrderAt_id_pow_mul_mul`).
+  `automorphySection_mul_automorphySection`, `TauCeti.analyticOrderAt_sub_pow_mul`).
 * The section is additive and `ℂ`-linear in `G`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_add`,
   `TauCeti.Subgroup.CuspDatum.automorphySection_const_smul`).
