@@ -35,6 +35,18 @@ variable {P : Parameters} {C : NNReal} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
+/-- The action of the integral subgroup `K₀` on a quotient of `G_f`, the left multiplication
+action of a subgroup, stated for a general CM field. Instance search does not find it in time
+for the cyclotomic host field, so it is a local instance here. It is public, since it appears in
+the statements below. -/
+noncomputable abbrev mulActionIntegralAdelicUnitaryGroupQuotient {F : Type*} [Field F]
+    [NumberField F] [NumberField.IsCMField F] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (H : Subgroup (finiteAdelicUnitaryGroup F ι)) :
+    MulAction (integralAdelicUnitaryGroup F ι) (finiteAdelicUnitaryGroup F ι ⧸ H) :=
+  inferInstance
+
+attribute [local instance] mulActionIntegralAdelicUnitaryGroupQuotient
+
 -- Use the number-field instance to find integrality before searching through field towers.
 attribute [local instance 1100] Algebra.IsIntegral.of_finite in
 /-- For a residue subgroup trivial at one chosen auxiliary place, the dimension of the forms
