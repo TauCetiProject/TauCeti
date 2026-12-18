@@ -113,8 +113,7 @@ private theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
       G.map_isZero (P.isZero_of_isStrictlyLE n i hi)⟩, fun i ↦ ?_, ⟨?_⟩⟩
   · obtain ⟨ι, hι, ⟨e'⟩⟩ := hfree i
     exact ⟨ι, hι, ⟨G.mapIso e' ≪≫ restrictFreeIso _ ι⟩⟩
-  · exact ((Scheme.Hom.derivedRestrictComp φ g k hk).app K).symm ≪≫
-      φ.derivedRestrict.mapIso e ≪≫ G.mapDerivedCategoryFactors.app P
+  · exact (Scheme.Hom.restrictIsoDerivedRestrict g φ k hk e.symm).symm
 
 end IsPseudoCoherentComplex
 
