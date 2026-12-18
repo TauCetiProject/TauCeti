@@ -53,10 +53,9 @@ theorem exists_controlsTranslations_exp {G : Type*} [Monoid G]
     simpa only [map_mul, he] using congrArg ρ h
   have hg : ‖ρ g‖ ≤ (C.toNNReal : ℝ) := by
     have hb : ‖f (x, z)‖ < C := hs (mk_mem_prod hxu hzu)
-    have hinv : exp (-(x : E)) * exp (x : E) = 1 := by
-      rw [← exp_add_of_commute (Commute.refl _).neg_left, neg_add_cancel, exp_zero]
     have heq : f (x, z) = ρ g := by
-      simp only [f, hmul x z hzx, ← mul_assoc, hinv, one_mul]
+      let := invertibleExp (x : E)
+      simp only [f, hmul x z hzx, ← invOf_exp, invOf_mul_cancel_left]
     exact heq ▸ hb.le.trans (Real.le_coe_toNNReal _)
   have hm : exp (z : E) - exp (w : E) = (exp (x : E) - exp (y : E)) * ρ g := by
     rw [hmul x z hzx, hmul y w hwy, sub_mul]

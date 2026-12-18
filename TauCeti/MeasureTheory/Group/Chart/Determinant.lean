@@ -13,7 +13,7 @@ import TauCeti.Data.ENNReal.Pow
 /-!
 # Haar factors in a linear chart
 
-Assume that Haar measure is invariant under inversion. A continuous chart covers
+Assume that Haar measure is invariant under inversion. A chart continuous near zero covers
 a neighborhood of the identity and controls translations near zero. If it
 intertwines a contracting linear map and a group automorphism, their volume
 factors agree. The inverse factor is the reciprocal determinant in the leaf
@@ -34,31 +34,19 @@ variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {φ : V → G} {F : Module.End ℝ V} {D : G ≃ₜ* G}
   (m : Measure G) [m.IsHaarMeasure]
 
-private theorem image_measure_pos (he : Function.Semiconj φ F D)
-    (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
-    (ho : range φ ∈ 𝓝 1) {A : Set V} (ha : A ∈ 𝓝 0) : 0 < m (φ '' A) := by
-  have hi : range φ ⊆ ⋃ n : ℕ, D^[n] ⁻¹' (φ '' A) := by
-    rintro _ ⟨x, rfl⟩
-    obtain ⟨n, hn⟩ := ((hF x).eventually (eventually_mem_set.mpr ha)).exists
-    exact mem_iUnion.mpr ⟨n, F^[n] x, hn, he.iterate_right n x⟩
-  by_contra! hz
-  refine (m.measure_pos_of_mem_nhds ho).ne' (measure_mono_null hi (measure_iUnion_null ?_))
-  intro n
-  have hs := mulEquivHaarChar_pow_mul_preimage_iterate m D (φ '' A) n
-  have hp : (mulEquivHaarChar D : ℝ≥0∞) ≠ 0 := by exact_mod_cast (mulEquivHaarChar_pos D).ne'
-  exact (mul_eq_zero.mp (hs.trans (nonpos_iff_eq_zero.mp hz))).resolve_left (pow_ne_zero n hp)
-
 variable [FiniteDimensional ℝ V] [m.IsInvInvariant]
 
 include m in
-/-- Let `m` be a Haar measure invariant under inversion. Suppose the continuous
-chart `φ` covers a neighborhood of `1` and satisfies `ControlsTranslations` near `0`.
+/-- Let `m` be a Haar measure invariant under inversion. Suppose the chart
+`φ` covers a neighborhood of `1` and is continuous with
+a uniform translation bound on a neighborhood of `0`.
 If `φ` intertwines the contracting linear map `F` with the automorphism `D`,
 the Haar factor of `D` is `|det F|`. -/
-theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ 𝓝 1)
+theorem mulEquivHaarChar_eq_abs_det {U : Set V}
+    (hφ : ContinuousOn φ U) (ho : range φ ∈ 𝓝 1)
     (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
-    {U : Set V} (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
+    (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
     (mulEquivHaarChar D : ℝ≥0∞) = ENNReal.ofReal |LinearMap.det F| := by
   borelize V
   let ν : Measure V := μH[Module.finrank ℝ V]
@@ -70,10 +58,7 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
     have h0 : F^[n] 0 = 0 := by rw [← FunLike.coe_pow_eq_iterate, map_zero]
     have ht : U ∩ F^[n] ⁻¹' U ∈ 𝓝 0 :=
       inter_mem hu (hcont.continuousAt.preimage_mem_nhds (by rw [h0]; exact hu))
-    obtain ⟨A, ha, hn, has⟩ :=
-      exists_compact_subset isOpen_interior (mem_interior_iff_mem_nhds.mpr ht)
-    replace hn := mem_interior_iff_mem_nhds.mp hn
-    replace has := has.trans interior_subset
+    obtain ⟨A, hn, has, ha⟩ := local_compact_nhds ht
     have hA : A ⊆ U := has.trans inter_subset_left
     have hB : F^[n] '' A ⊆ U := image_subset_iff.mpr (has.trans inter_subset_right)
     have hμ : m (φ '' (F^[n] '' A)) = a ^ n * m (φ '' A) := by
@@ -81,9 +66,10 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
     have hν : ν (F^[n] '' A) = b ^ n * ν A := by
       rw [← FunLike.coe_pow_eq_iterate, addHaar_image_linearMap, map_pow, abs_pow,
         ENNReal.ofReal_pow (abs_nonneg _)]
-    have hp := (image_measure_pos m he hF ho hn).ne'
+    have hp := (measure_image_pos_of_semiconj_tendsto m he hF
+      (m.measure_pos_of_mem_nhds ho) hn).ne'
     have hq := (ν.measure_pos_of_mem_nhds hn).ne'
-    have hm := (ha.image hφ).measure_lt_top (μ := m) |>.ne
+    have hm := (ha.image_of_continuousOn (hφ.mono hA)).measure_lt_top (μ := m) |>.ne
     have hv := ha.measure_lt_top (μ := ν) |>.ne
     have h₁ : m (φ '' (F^[n] '' A)) * ν A ≤ c * (m (φ '' A) * ν (F^[n] '' A)) :=
       hc.measure_mul_le m hφ ha (ha.image hcont) hA hB
@@ -104,14 +90,16 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
     (ENNReal.le_of_forall_pow_le_mul_pow hc' (fun n ↦ (hp n).2))
 
 include m in
-/-- Let `m` be a Haar measure invariant under inversion. Suppose the continuous
-chart `φ` covers a neighborhood of `1` and satisfies `ControlsTranslations` near `0`.
+/-- Let `m` be a Haar measure invariant under inversion. Suppose the chart
+`φ` covers a neighborhood of `1` and is continuous with
+a uniform translation bound on a neighborhood of `0`.
 If `φ` intertwines the contracting linear map `F` with the automorphism `D`,
 the Haar factor of `D.symm` is the reciprocal of `|det F|`. -/
-theorem mulEquivHaarChar_symm_eq_inv_abs_det (hφ : Continuous φ) (ho : range φ ∈ 𝓝 1)
+theorem mulEquivHaarChar_symm_eq_inv_abs_det {U : Set V}
+    (hφ : ContinuousOn φ U) (ho : range φ ∈ 𝓝 1)
     (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
-    {U : Set V} (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
+    (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
     (mulEquivHaarChar D.symm : ℝ≥0∞) = (ENNReal.ofReal |LinearMap.det F|)⁻¹ := by
   rw [mulEquivHaarChar_symm, ENNReal.coe_inv (mulEquivHaarChar_pos _).ne',
     mulEquivHaarChar_eq_abs_det m hφ ho he hF hu hc]

@@ -12,11 +12,15 @@ public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 
 The Haar factor gives the measures of images and preimages under each iterate.
 The set can be arbitrary because the measure is regular.
+If iterates converge to a common point in another space, a map that intertwines
+the two actions sends neighborhoods of that point to sets of positive measure
+whenever its range has positive measure.
 -/
 
 public section
 
-open scoped ENNReal
+open Set Filter
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -42,5 +46,24 @@ theorem measure_image_iterate_mulEquiv (m : Measure G) [m.IsHaarMeasure]
     m (D^[n] '' X) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m X := by
   simpa only [Set.preimage_image_eq _ (D.injective.iterate n)] using
     (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' X) n).symm
+
+/-- Suppose the range of a map has positive Haar measure. If the map intertwines a
+function whose iterates converge to a point with a group automorphism, the image
+of each neighborhood of that point has positive Haar measure. -/
+theorem measure_image_pos_of_semiconj_tendsto (m : Measure G) [m.IsHaarMeasure]
+    [m.Regular] {X : Type*} [TopologicalSpace X] {F : X → X} {φ : X → G}
+    {D : G ≃ₜ* G} {x₀ : X} (he : Function.Semiconj φ F D)
+    (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 x₀))
+    (ho : 0 < m (range φ)) {A : Set X} (ha : A ∈ 𝓝 x₀) : 0 < m (φ '' A) := by
+  have hi : range φ ⊆ ⋃ n : ℕ, D^[n] ⁻¹' (φ '' A) := by
+    rintro _ ⟨x, rfl⟩
+    obtain ⟨n, hn⟩ := ((hF x).eventually (eventually_mem_set.mpr ha)).exists
+    exact mem_iUnion.mpr ⟨n, F^[n] x, hn, he.iterate_right n x⟩
+  by_contra! hz
+  refine ho.ne' (measure_mono_null hi (measure_iUnion_null ?_))
+  intro n
+  have hs := mulEquivHaarChar_pow_mul_preimage_iterate m D (φ '' A) n
+  have hp : (mulEquivHaarChar D : ℝ≥0∞) ≠ 0 := by exact_mod_cast (mulEquivHaarChar_pos D).ne'
+  exact (mul_eq_zero.mp (hs.trans (nonpos_iff_eq_zero.mp hz))).resolve_left (pow_ne_zero n hp)
 
 end MeasureTheory

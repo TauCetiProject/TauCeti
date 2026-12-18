@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.ENNReal.Real
-import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Basic.ENNReal.Operations
 
 /-!

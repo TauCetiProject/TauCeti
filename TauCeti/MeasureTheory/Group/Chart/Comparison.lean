@@ -89,18 +89,36 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
 
 /-- Compare the volumes of two compact sets with the Haar measures of their images. -/
 theorem ControlsTranslations.measure_mul_le (hc : ControlsTranslations φ U K)
-    (m : Measure G) [SFinite m] [m.IsMulLeftInvariant] [m.IsInvInvariant] (hφ : Continuous φ)
+    (m : Measure G) [SFinite m] [m.IsMulLeftInvariant] [m.IsInvInvariant]
+    (hφ : ContinuousOn φ U)
     (ha : IsCompact A) (hb : IsCompact B) (haU : A ⊆ U) (hbU : B ⊆ U) :
     m (φ '' B) * μH[Module.finrank ℝ V] A ≤
       (K : ℝ≥0∞) ^ Module.finrank ℝ V * (m (φ '' A) * μH[Module.finrank ℝ V] B) := by
   let ν : Measure V := μH[Module.finrank ℝ V]
-  have hpre {T : Set V} (ht : IsCompact T) :
-      MeasurableSet {p : V × G | φ p.1 • p.2 ∈ φ '' T} :=
-    (ht.image hφ).measurableSet.preimage ((hφ.comp continuous_fst).mul continuous_snd).measurable
-  have hpres (x : V) : MeasurePreserving (φ x • ·) m m := measurePreserving_mul_left m (φ x)
-  rw [← lintegral_measure_smul_mem ν (hpre hb) hpres (hb.image hφ).measurableSet ha.measurableSet,
-    ← lintegral_measure_smul_mem ν (hpre ha) hpres (ha.image hφ).measurableSet hb.measurableSet]
-  simp only [smul_eq_mul]
+  classical
+  -- Extend the chart only for the fiber integral. Its values outside S do not enter the bound.
+  have fiber {S T : Set V} (hs : IsCompact S) (ht : IsCompact T) (hsU : S ⊆ U) (htU : T ⊆ U) :
+      (∫⁻ g, ν {x ∈ S | φ x * g ∈ φ '' T} ∂m) = m (φ '' T) * ν S := by
+    let ψ := S.piecewise φ (fun _ ↦ 1)
+    have hmul : Measurable (fun p : V × G ↦ ψ p.1 * p.2) := by
+      have h₁ : ContinuousOn (fun p : V × G ↦ φ p.1 * p.2) (Prod.fst ⁻¹' S) :=
+        ((hφ.mono hsU).comp continuous_fst.continuousOn (mapsTo_preimage _ _)).mul
+          continuous_snd.continuousOn
+      have heq : (fun p : V × G ↦ ψ p.1 * p.2) =
+          (Prod.fst ⁻¹' S).piecewise (fun p ↦ φ p.1 * p.2) Prod.snd := by
+        funext p
+        by_cases hx : p.1 ∈ S <;> simp [ψ, hx]
+      rw [heq]
+      exact h₁.measurable_piecewise continuous_snd.continuousOn
+        (measurable_fst hs.measurableSet)
+    have him := (ht.image_of_continuousOn (hφ.mono htU)).measurableSet
+    have hpres (x : V) : MeasurePreserving (ψ x • ·) m m :=
+      measurePreserving_mul_left m (ψ x)
+    rw [← lintegral_measure_smul_mem ν (him.preimage hmul) hpres him hs.measurableSet]
+    refine lintegral_congr fun g ↦ congrArg ν ?_
+    ext x
+    by_cases hx : x ∈ S <;> simp [ψ, hx]
+  rw [← fiber ha hb haU hbU, ← fiber hb ha hbU haU]
   rw [← lintegral_inv_eq_self (μ := m) (fun g ↦ ν {x | x ∈ B ∧ φ x * g ∈ φ '' A}),
     ← lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.coe_ne_top)]
   exact lintegral_mono (hc.overlap_le haU hbU)
