@@ -608,6 +608,15 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S}
 
+/-- Pulling a function back along `b` and then along `a` is pulling it back along any `c` equal
+to `a ≫ b`. -/
+theorem appLE_appLE_of_comp_eq {T Y Z : Scheme.{u}} {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {V : Y.Opens} {W : T.Opens} (e₁ : V ≤ b ⁻¹ᵁ U)
+    (e₂ : W ≤ a ⁻¹ᵁ V) (e₃ : W ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appLE V W e₂ (b.appLE U V e₁ r) = c.appLE U W e₃ r := by
+  subst h
+  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+
 /-- Pulling back sections along `g'` in a commutative square
 `g' ≫ f = f' ≫ g` (with `g' : X' ⟶ X`, `f : X ⟶ S`, `f' : X' ⟶ S'`, `g : S' ⟶ S`), from an open
 `UX` lying over an open `W` of `S` to an open `UY ⊆ g'⁻¹ UX` lying over an open `W' ⊆ g⁻¹ W` of

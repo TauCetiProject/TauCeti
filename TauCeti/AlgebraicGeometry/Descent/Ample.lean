@@ -42,9 +42,9 @@ When `S` and `S'` are affine and `p` is flat, it is supplied by a full descent d
 bundles, with cocycle and unit conditions (`TauCeti.DescentDatum.ModuleDatum`): their invariant
 global sections span all global sections
 (`TauCeti.DescentDatum.ModuleDatum.span_invariants_eq_top`), so they have the same nonvanishing
-loci (`TauCeti.DescentDatum.ModuleDatum.iSup_nonvanishingLocus_invariants_eq`). Hence `D` is
-effective as soon as the nonvanishing loci of arbitrary global sections of positive powers of the
-relatively ample class, each with a compatible descent datum, cover `X`
+loci (`TauCeti.DescentDatum.ModuleDatum.iSup_nonvanishingLocus_invariants_eq`). Hence, if `p` is
+moreover surjective, `D` is effective as soon as the nonvanishing loci of arbitrary global sections
+of positive powers of the relatively ample class, each with a compatible descent datum, cover `X`
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum`).
 
 Ampleness itself descends along faithfully flat base change
@@ -156,10 +156,8 @@ and suppose that the nonvanishing loci of the global sections of the `L i` cover
 effective: it is isomorphic to the canonical descent datum on the base change of a scheme over
 `S`.
 
-The global sections need not be invariant: the invariant ones span the global sections of each
-`L i` (`TauCeti.DescentDatum.ModuleDatum.span_invariants_eq_top`), so their nonvanishing loci
-cover `X` as well, and `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple`
-applies. -/
+Unlike in `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple`, the global
+sections need not be invariant. -/
 theorem exists_baseChange_hom_isIso_of_isRelativelyAmple_of_moduleDatum [IsAffine S] [IsAffine S']
     [Surjective p] [Flat p] (D : DescentDatum p X) {a : LineBundleClass X.left}
     (ha : a.IsRelativelyAmple X.hom) {ι : Type*} (n : ι → ℕ) (hn : ∀ i, 0 < n i)

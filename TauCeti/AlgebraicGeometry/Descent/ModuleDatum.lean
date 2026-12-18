@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-import TauCeti.RingTheory.Flat.Equalizer
+import TauCeti.AlgebraicGeometry.Sites.Big.Module
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # Descent data on sheaves of modules over a descent datum
@@ -140,16 +141,9 @@ section RestrictSection
 
 variable {Y Z T : Scheme.{u}}
 
-/-- The restriction `pullHom φ g` of `φ : f₁^* M ⟶ f₂^* M` along `g`, as a morphism of sheaves of
-modules `gf₁^* M ⟶ gf₂^* M` on `T`. -/
-private def pullHomModules {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
-    (φ : (Scheme.Modules.pullback f₁).obj M ⟶ (Scheme.Modules.pullback f₂).obj M) (g : T ⟶ Y)
-    (gf₁ gf₂ : T ⟶ Z) (h₁ : g ≫ f₁ = gf₁) (h₂ : g ≫ f₂ = gf₂) :
-    (Scheme.Modules.pullback gf₁).obj M ⟶ (Scheme.Modules.pullback gf₂).obj M :=
-  pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf₁ gf₂ h₁ h₂
-
-/-- The pullback along `g : T ⟶ Y` of a global section of `f^* M`, read as a global section of
-`gf^* M` through `g^* f^* M ≅ (g ≫ f)^* M = gf^* M`. -/
+/-- `Scheme.Modules.bigSectionsRestrictLE` on global sections (`restrictSection_apply`), bundled as
+a map semilinear over `g^♯ : Γ(Y, ⊤) ⟶ Γ(T, ⊤)`: the pullback along `g : T ⟶ Y` of a global
+section of `f^* M`, read as a global section of `gf^* M` through `g^* f^* M ≅ (g ≫ f)^* M`. -/
 private def restrictSection (f : Y ⟶ Z) (M : Z.Modules) (g : T ⟶ Y) (gf : T ⟶ Z)
     (h : g ≫ f = gf) :
     Γ((Scheme.Modules.pullback f).obj M, ⊤) →ₛₗ[(g.appLE ⊤ ⊤ g.preimage_top.ge).hom]
@@ -158,88 +152,39 @@ private def restrictSection (f : Y ⟶ Z) (M : Z.Modules) (g : T ⟶ Y) (gf : T 
     (Scheme.Modules.pullbackCongr h).hom.app M).appₗ ⊤).comp
       (g.pullbackSectionsLE _ ⊤ ⊤ g.preimage_top.ge)
 
-/-- Restricting a pulled-back section gives the pulled-back section. -/
+/-- The values of `restrictSection` are those of `Scheme.Modules.bigSectionsRestrictLE`. -/
+private theorem restrictSection_apply (f : Y ⟶ Z) (M : Z.Modules) (g : T ⟶ Y) (gf : T ⟶ Z)
+    (h : g ≫ f = gf) (u : Γ((Scheme.Modules.pullback f).obj M, ⊤)) :
+    restrictSection f M g gf h u =
+      Scheme.Modules.bigSectionsRestrictLE M g h ⊤ ⊤ g.preimage_top.ge u := by
+  simp only [restrictSection, LinearMap.coe_comp, Function.comp_apply,
+    Scheme.Modules.Hom.coe_appₗ, Scheme.Modules.bigSectionsRestrictLE_apply]
+
+/-- `Scheme.Modules.bigSectionsRestrictLE_pullbackSectionsLE` for `restrictSection`. -/
 private theorem restrictSection_pullbackSectionsLE (f : Y ⟶ Z) (M : Z.Modules) (g : T ⟶ Y)
     (gf : T ⟶ Z) (h : g ≫ f = gf) (s : Γ(M, ⊤)) :
     restrictSection f M g gf h (f.pullbackSectionsLE M ⊤ ⊤ f.preimage_top.ge s) =
       gf.pullbackSectionsLE M ⊤ ⊤ gf.preimage_top.ge s := by
-  subst h
-  simp only [restrictSection, LinearMap.coe_comp, Function.comp_apply,
-    Scheme.Modules.Hom.coe_appₗ, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
-    Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
-  exact Scheme.Hom.pullbackSectionsLE_comp_hom _ _ _ _ _ _ _ _
+  rw [restrictSection_apply]
+  exact Scheme.Modules.bigSectionsRestrictLE_pullbackSectionsLE M g h ⊤ ⊤ ⊤ _ _ _ s
 
-/-- Restricting the image of a section under `φ : f₁^* M ⟶ f₂^* M` is applying the restriction
-`pullHom φ g` of `φ` to the restricted section. -/
+/-- `Scheme.Modules.bigSectionsRestrictLE_app` for `restrictSection`. -/
 private theorem restrictSection_app {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
     (φ : (Scheme.Modules.pullback f₁).obj M ⟶ (Scheme.Modules.pullback f₂).obj M) (g : T ⟶ Y)
     (gf₁ gf₂ : T ⟶ Z) (h₁ : g ≫ f₁ = gf₁) (h₂ : g ≫ f₂ = gf₂)
     (u : Γ((Scheme.Modules.pullback f₁).obj M, ⊤)) :
     restrictSection f₂ M g gf₂ h₂ (φ.app ⊤ u) =
-      (pullHomModules φ g gf₁ gf₂ h₁ h₂).app ⊤ (restrictSection f₁ M g gf₁ h₁ u) := by
-  subst h₁ h₂
-  rw [pullHomModules, modulesPseudofunctor_pullHom]
-  -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
-  -- morphisms of sheaves of modules on `T`; the ascription selects the latter.
-  change _ = ((Scheme.Modules.pullbackComp g f₁).inv.app M ≫ (Scheme.Modules.pullback g).map φ ≫
-      (Scheme.Modules.pullbackComp g f₂).hom.app M :
-        (Scheme.Modules.pullback (g ≫ f₁)).obj M ⟶ (Scheme.Modules.pullback (g ≫ f₂)).obj M).app ⊤
-      (restrictSection f₁ M g (g ≫ f₁) rfl u)
-  simp only [restrictSection, LinearMap.coe_comp, Function.comp_apply,
-    Scheme.Modules.Hom.coe_appₗ, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.comp_id]
-  rw [← Iso.app_hom (Scheme.Modules.pullbackComp g f₁) M,
-    ← Iso.app_inv (Scheme.Modules.pullbackComp g f₁) M, Iso.modules_hom_inv_id_app_apply,
-    Scheme.Hom.pullbackSectionsLE_naturality]
+      (modulesPullHom φ g gf₁ gf₂ h₁ h₂).app ⊤ (restrictSection f₁ M g gf₁ h₁ u) := by
+  rw [restrictSection_apply, restrictSection_apply]
+  exact Scheme.Modules.bigSectionsRestrictLE_app g h₁ h₂ φ ⊤ ⊤ _ u
 
-/-- If the restrictions of `φ` along `g` and then along `g'` compose to its restriction along
-`g''`, then applying the first two in turn on global sections is applying the third. -/
-private theorem app_pullHom_app_pullHom {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
-    (φ : (Scheme.Modules.pullback f₁).obj M ⟶ (Scheme.Modules.pullback f₂).obj M)
-    {g g' g'' : T ⟶ Y} {gf₁ gf gf₂ : T ⟶ Z} {h₁ : g ≫ f₁ = gf₁} {h₂ : g ≫ f₂ = gf}
-    {h₃ : g' ≫ f₁ = gf} {h₄ : g' ≫ f₂ = gf₂} {h₅ : g'' ≫ f₁ = gf₁} {h₆ : g'' ≫ f₂ = gf₂}
-    (hc : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf₁ gf h₁ h₂ ≫
-        pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g' gf gf₂ h₃ h₄ =
-      pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g'' gf₁ gf₂ h₅ h₆)
-    (x : Γ((Scheme.Modules.pullback gf₁).obj M, ⊤)) :
-    (pullHomModules φ g' gf gf₂ h₃ h₄).app ⊤ ((pullHomModules φ g gf₁ gf h₁ h₂).app ⊤ x) =
-      (pullHomModules φ g'' gf₁ gf₂ h₅ h₆).app ⊤ x := by
-  rw [pullHomModules, pullHomModules, pullHomModules, ← hc]
-  -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
-  -- morphisms of sheaves of modules on `T`.
-  rfl
-
-/-- If the restriction of `φ` along `g` is the identity, it acts as the identity on global
-sections. -/
-private theorem app_pullHom_of_eq_id {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
-    (φ : (Scheme.Modules.pullback f₁).obj M ⟶ (Scheme.Modules.pullback f₂).obj M)
-    {g : T ⟶ Y} {gf : T ⟶ Z} {h₁ : g ≫ f₁ = gf} {h₂ : g ≫ f₂ = gf}
-    (hc : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf gf h₁ h₂ = 𝟙 _)
-    (x : Γ((Scheme.Modules.pullback gf).obj M, ⊤)) :
-    (pullHomModules φ g gf gf h₁ h₂).app ⊤ x = x := by
-  rw [pullHomModules, hc]
-  -- The identity of `modulesPseudofunctor.obj T` is, by definition, that of sheaves of modules.
-  rfl
-
-/-- Undoing the composition comparison of a restriction along `g` gives the iterated pullback. -/
+/-- `Scheme.Modules.pullbackComp_inv_app_bigSectionsRestrictLE` for `restrictSection`. -/
 private theorem pullbackComp_inv_restrictSection (f : Y ⟶ Z) (M : Z.Modules) (g : T ⟶ Y)
     (u : Γ((Scheme.Modules.pullback f).obj M, ⊤)) :
     ((Scheme.Modules.pullbackComp g f).inv.app M).app ⊤ (restrictSection f M g (g ≫ f) rfl u) =
       g.pullbackSectionsLE _ ⊤ ⊤ g.preimage_top.ge u := by
-  simp only [restrictSection, LinearMap.coe_comp, Function.comp_apply,
-    Scheme.Modules.Hom.coe_appₗ, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
-    Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
-  rw [← Iso.app_hom, ← Iso.app_inv, Iso.modules_hom_inv_id_app_apply]
-
-/-- Pulling functions back along `b` and then along `a` is pulling them back along `a ≫ b`. -/
-private theorem appLE_top_appLE_top {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z} (h : a ≫ b = c)
-    (r : Γ(Z, ⊤)) :
-    a.appLE ⊤ ⊤ a.preimage_top.ge (b.appLE ⊤ ⊤ b.preimage_top.ge r) =
-      c.appLE ⊤ ⊤ c.preimage_top.ge r := by
-  subst h
-  rw [← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+  rw [restrictSection_apply]
+  exact Scheme.Modules.pullbackComp_inv_app_bigSectionsRestrictLE M f g ⊤ ⊤ _ u
 
 end RestrictSection
 
@@ -294,7 +239,7 @@ variable {D : DescentDatum p X} {M : X.left.Modules} (φ : D.ModuleDatum M)
 `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)` and then applying the restriction of `φ` along
 `(s₁, (s₂, x)) ↦ (s₂, x)` is restricting `φ (D.act^* t)` along `(s₁, (s₂, x)) ↦ (s₁, x)`. -/
 private theorem pullHom_restrictSection_app_pullbackSectionsLE (t : Γ(M, ⊤)) :
-    (pullHomModules φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂) (pullback.lift_snd _ _ _).symm rfl).app ⊤
+    (modulesPullHom φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂) (pullback.lift_snd _ _ _).symm rfl).app ⊤
       (restrictSection pr₂ M μ[D] (μ[D] ≫ pr₂) rfl
         (φ.iso.hom.app ⊤ (D.act.pullbackSectionsLE M ⊤ ⊤ D.act.preimage_top.ge t))) =
     restrictSection pr₂ M ρ (q₂ ≫ pr₂) (pullback.lift_snd _ _ _)
@@ -303,12 +248,12 @@ private theorem pullHom_restrictSection_app_pullbackSectionsLE (t : Γ(M, ⊤)) 
     restrictSection_app φ.iso.hom ρ (μ[D] ≫ D.act) (q₂ ≫ pr₂) D.act_assoc.symm
       (pullback.lift_snd _ _ _),
     restrictSection_pullbackSectionsLE, restrictSection_pullbackSectionsLE]
-  rw [app_pullHom_app_pullHom φ.iso.hom φ.cocycle]
+  rw [Scheme.Modules.modulesPullHom_app_modulesPullHom_app_of_comp_eq φ.iso.hom φ.cocycle]
 
 /-- Restricting `pr₂^* s` along `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)` and applying the restriction of `φ`
 along `(s₁, (s₂, x)) ↦ (s₂, x)` is restricting `φ (D.act^* s)` along `(s₁, (s₂, x)) ↦ (s₂, x)`. -/
 private theorem pullHom_restrictSection_pullbackSectionsLE (s : Γ(M, ⊤)) :
-    (pullHomModules φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂) (pullback.lift_snd _ _ _).symm rfl).app ⊤
+    (modulesPullHom φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂) (pullback.lift_snd _ _ _).symm rfl).app ⊤
       (restrictSection pr₂ M μ[D] (μ[D] ≫ pr₂) rfl
         (Scheme.Hom.pullbackSectionsLE pr₂ M ⊤ ⊤ (Scheme.Hom.preimage_top pr₂).ge s)) =
     restrictSection pr₂ M q₂ (q₂ ≫ pr₂) rfl
@@ -325,7 +270,8 @@ private theorem pullbackId_restrictSection_app_pullbackSectionsLE (t : Γ(M, ⊤
         (φ.iso.hom.app ⊤ (D.act.pullbackSectionsLE M ⊤ ⊤ D.act.preimage_top.ge t))) = t := by
   rw [restrictSection_app φ.iso.hom ε (𝟙 X.left) (𝟙 X.left) D.lift_act (pullback.lift_snd _ _ _),
     restrictSection_pullbackSectionsLE]
-  rw [app_pullHom_of_eq_id φ.iso.hom φ.unit, Scheme.Hom.pullbackSectionsLE_top,
+  rw [Scheme.Modules.modulesPullHom_app_of_eq_id φ.iso.hom φ.unit,
+    Scheme.Hom.pullbackSectionsLE_top,
     Scheme.Hom.pullbackSections_id]
 
 /-- If `φ (D.act^* t)` is a combination of pullbacks `pr₂^* m` of invariant sections `m`, then `t`
@@ -403,7 +349,7 @@ theorem ModuleDatum.span_invariants_eq_top (φ : D.ModuleDatum M) :
       Γ((Scheme.Modules.pullback pr₂).obj M, ⊤) := .of_algebraMap_smul fun r x ↦ by
     rw [← IsScalarTower.algebraMap_smul Γ(S', ⊤) r x,
       ← IsScalarTower.algebraMap_smul Γ(pullback p (X.hom ≫ p), ⊤) (algebraMap _ Γ(S', ⊤) r) x]
-    exact congrArg (· • x) (appLE_top_appLE_top rfl r).symm
+    exact congrArg (· • x) (Scheme.Hom.appLE_appLE_of_comp_eq rfl _ _ _ r).symm
   have : IsScalarTower Γ(S', ⊤) Γ(pullback p (pr₁ ≫ p), ⊤)
       Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤) :=
     .of_algebraMap_smul fun _ _ ↦ rfl
@@ -436,45 +382,43 @@ theorem ModuleDatum.span_invariants_eq_top (φ : D.ModuleDatum M) :
         rw [← IsScalarTower.algebraMap_smul Γ(X.left, ⊤) r t, map_smulₛₗ,
           Scheme.Modules.Hom.app_smul, RingHom.id_apply,
           ← IsScalarTower.algebraMap_smul Γ(pullback p (X.hom ≫ p), ⊤) r]
-        exact congrArg (· • _) (appLE_top_appLE_top (D.act_hom_assoc p) r) }
-  -- Their base changes along `Γ(S) ⟶ Γ(S')`, read on `S' ×_S (S' ×_S X)`.
-  let Φ₁ := (((Scheme.Modules.pullbackComp q₂ pr₂).inv.app M).appₗ ⊤).comp
-    (((pullHomModules φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂)
-      (pullback.lift_snd _ _ _).symm rfl).appₗ ⊤).comp
-      (restrictSection pr₂ M μ[D] (μ[D] ≫ pr₂) rfl))
-  let ψ₁ : Γ((Scheme.Modules.pullback pr₂).obj M, ⊤) →ₗ[Γ(S', ⊤)]
-      Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤) :=
-    { toFun := Φ₁
-      map_add' := Φ₁.map_add
+        exact congrArg (· • _) (Scheme.Hom.appLE_appLE_of_comp_eq (D.act_hom_assoc p) _ _ _ r) }
+  -- Their base changes along `Γ(S) ⟶ Γ(S')`, read on `S' ×_S (S' ×_S X)`. Both pull sections
+  -- back along a map `a` over `S'`, so they are `Γ(S')`-linear.
+  let toLin {a : pullback p (pr₁ ≫ p) ⟶ pullback p (X.hom ≫ p)} (ha : a ≫ pr₁ = q₁)
+      (Φ : Γ((Scheme.Modules.pullback pr₂).obj M, ⊤) →ₛₗ[(a.appLE ⊤ ⊤ a.preimage_top.ge).hom]
+        Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤)) :
+      Γ((Scheme.Modules.pullback pr₂).obj M, ⊤) →ₗ[Γ(S', ⊤)]
+        Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤) :=
+    { toFun := Φ
+      map_add' := Φ.map_add
       map_smul' c u := by
         rw [← IsScalarTower.algebraMap_smul Γ(pullback p (X.hom ≫ p), ⊤) c u, map_smulₛₗ,
           RingHom.id_apply, ← IsScalarTower.algebraMap_smul Γ(pullback p (pr₁ ≫ p), ⊤) c]
-        exact congrArg (· • _) (appLE_top_appLE_top (pullback.lift_fst _ _ _) c) }
-  let Φ₂ := (((Scheme.Modules.pullbackComp q₂ pr₂).inv.app M).appₗ ⊤).comp
-    (restrictSection pr₂ M ρ (q₂ ≫ pr₂) (pullback.lift_snd _ _ _))
-  let ψ₂ : Γ((Scheme.Modules.pullback pr₂).obj M, ⊤) →ₗ[Γ(S', ⊤)]
-      Γ((Scheme.Modules.pullback q₂).obj ((Scheme.Modules.pullback pr₂).obj M), ⊤) :=
-    { toFun := Φ₂
-      map_add' := Φ₂.map_add
-      map_smul' c u := by
-        rw [← IsScalarTower.algebraMap_smul Γ(pullback p (X.hom ≫ p), ⊤) c u, map_smulₛₗ,
-          RingHom.id_apply, ← IsScalarTower.algebraMap_smul Γ(pullback p (pr₁ ≫ p), ⊤) c]
-        exact congrArg (· • _) (appLE_top_appLE_top (pullback.lift_fst _ _ _) c) }
+        exact congrArg (· • _) (Scheme.Hom.appLE_appLE_of_comp_eq ha _ _ _ c) }
+  let ψ₁ := toLin (pullback.lift_fst _ _ _)
+    ((((Scheme.Modules.pullbackComp q₂ pr₂).inv.app M).appₗ ⊤).comp
+      (((modulesPullHom φ.iso.hom q₂ (μ[D] ≫ pr₂) (q₂ ≫ pr₂)
+        (pullback.lift_snd _ _ _).symm rfl).appₗ ⊤).comp
+        (restrictSection pr₂ M μ[D] (μ[D] ≫ pr₂) rfl)))
+  let ψ₂ := toLin (pullback.lift_fst _ _ _)
+    ((((Scheme.Modules.pullbackComp q₂ pr₂).inv.app M).appₗ ⊤).comp
+      (restrictSection pr₂ M ρ (q₂ ≫ pr₂) (pullback.lift_snd _ _ _)))
   -- `ψ₁` and `ψ₂` restrict along `i` to `j ∘ α` and `j ∘ i`, and the cocycle condition says that
   -- they agree on the image of `α`.
   have hf (s : Γ(M, ⊤)) : ψ₁ (i s) = j (α s) := by
     rw [hiv, hjv, ← pullbackComp_inv_restrictSection]
-    simp only [ψ₁, Φ₁, α, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
+    simp only [ψ₁, toLin, α, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
       Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
     rw [← pullHom_restrictSection_pullbackSectionsLE φ s]
   have hg (s : Γ(M, ⊤)) : ψ₂ (i s) = j (i s) := by
     rw [hiv, hjv, ← pullbackComp_inv_restrictSection]
-    simp only [ψ₂, Φ₂, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
+    simp only [ψ₂, toLin, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
       Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
     rw [restrictSection_pullbackSectionsLE, restrictSection_pullbackSectionsLE]
   have hspan (t : Γ(M, ⊤)) : α t ∈ Submodule.span Γ(S', ⊤) (i '' LinearMap.eqLocus α i) := by
     rw [← hi.eqLocus_eq_span_image_of_flat hj hf hg, LinearMap.mem_eqLocus]
-    simp only [ψ₁, Φ₁, ψ₂, Φ₂, α, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
+    simp only [ψ₁, ψ₂, toLin, α, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_comp,
       Function.comp_apply, Scheme.Modules.Hom.coe_appₗ]
     rw [pullHom_restrictSection_app_pullbackSectionsLE φ t]
   -- So `α t` is a combination of pullbacks of invariant sections, and so `t` is a combination of
