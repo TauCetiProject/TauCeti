@@ -62,7 +62,7 @@ theorem cdf_map_cast_binomial_le_of_le_prob (n : ℕ) {p q : I} (hpq : p ≤ q) 
     simpa only [P, poissonBinomialMeasure_const, Fintype.card_fin, hmass,
       Subtype.coe_eta, mem_Iic] using
       (hasLaw_card_filter_mem_pi (fun _ : Fin n ↦ uniformMeasure 0 1)
-        (s := fun _ ↦ Iic (r : ℝ)) (fun _ ↦ measurableSet_Iic))
+        (s := fun _ ↦ Iic (r : ℝ)) (fun _ ↦ measurableSet_Iic.nullMeasurableSet))
   have hcast (r : I) : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, n, r) Bin(n, r) :=
     hasLaw_map (by fun_prop)
   apply ((hcast p).comp (hlaw p)).cdf_le_of_ae_le ((hcast q).comp (hlaw q)) _ x

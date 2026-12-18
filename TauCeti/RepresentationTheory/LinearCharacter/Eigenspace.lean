@@ -66,6 +66,8 @@ those components.
 * `Representation.eq_zero_of_mem_charEigenspace_of_apply_eq_self`,
   `Representation.charEigenspace_eq_bot`: if `g` fixes a vector of `V^χ`, or acts trivially, and
   `χ(g) - 1` acts injectively on `V`, then that vector, or `V^χ`, is `0`.
+* `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
+  restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
   spanning a `G`-stable line lies in `V^χ` for some linear character `χ`.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
@@ -150,6 +152,18 @@ theorem charEigenspace_eq_bot {g : G} (hg : ∀ v, ρ g v = v)
     ρ.charEigenspace χ = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun v hv => ρ.eq_zero_of_mem_charEigenspace_of_apply_eq_self χ hinj hv
     (hg v)
+
+/-- **Eigensubmodules along `ι` are stable under the elements commuting with `Δ`.** If `g`
+commutes with every `ι d`, then `ρ g` carries the `ω`-eigensubmodule of the restriction `ρ.comp ι`
+into itself; for commutative `G` this is every `g`. -/
+theorem apply_mem_charEigenspace_of_forall_commute {Δ : Type*} [Monoid Δ] {ι : Δ →* G}
+    {ω : Δ →* kˣ} {g : G} (hg : ∀ d, Commute g (ι d)) {v : V}
+    (hv : v ∈ charEigenspace (ρ.comp ι) ω) : ρ g v ∈ charEigenspace (ρ.comp ι) ω := by
+  simp only [mem_charEigenspace_iff, MonoidHom.comp_apply] at hv ⊢
+  intro d
+  have hc : ρ (ι d) (ρ g v) = ρ g (ρ (ι d) v) := by
+    rw [← mul_apply_eq_comp, ← map_mul, ← (hg d).eq, map_mul, mul_apply_eq_comp]
+  rw [hc, hv d, map_smul]
 
 namespace IntertwiningMap
 
