@@ -955,15 +955,18 @@ theorem sum_sixJ_mul_sixJ {a b d e f f' : ℕ} (h₁ : IsTriad a e f) (h₂ : Is
     rw [recouplingCoefficient_eq_sixJ _ _ _ _ _ _ le_rfl,
       recouplingCoefficient_eq_sixJ _ _ _ _ _ _ le_rfl,
       Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity)]
-    have hc := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ c + 1)
-    have hf := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ f + 1)
+    have hs : ((-1 : ℝ) ^ ((a + b + d + e) / 2)) ^ 2 = 1 := by
+      rw [← pow_mul, mul_comm, (even_two_mul _).neg_one_pow]
     have hf' : Real.sqrt ((f' : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-    have hs : (-1 : ℝ) ^ ((a + b + d + e) / 2 * 2) = 1 := by
-      rw [mul_comm, pow_mul, neg_one_sq, one_pow]
-    field_simp
-    linear_combination (-(sixJ a b c d e f * sixJ a b c d e f')) *
-      (Real.sqrt ((c : ℝ) + 1) ^ 2 * (-1) ^ ((a + b + d + e) / 2 * 2) * hf +
-        ((f : ℝ) + 1) * (-1) ^ ((a + b + d + e) / 2 * 2) * hc + ((f : ℝ) + 1) * ((c : ℝ) + 1) * hs)
+    -- Regroup into the squared sign, the squares of `√(2j₃ + 1)` and `√(2l₃ + 1)`, and
+    -- `√(2l₃' + 1)/√(2l₃' + 1)`; each of these is evaluated directly.
+    symm
+    trans ((-1 : ℝ) ^ ((a + b + d + e) / 2)) ^ 2 * Real.sqrt ((c : ℝ) + 1) ^ 2 *
+        Real.sqrt ((f : ℝ) + 1) ^ 2 * (Real.sqrt ((f' : ℝ) + 1) / Real.sqrt ((f' : ℝ) + 1)) *
+        (sixJ a b c d e f * sixJ a b c d e f')
+    · ring
+    · rw [hs, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), div_self hf']
+      ring
   rw [sum_congr rfl fun c _ ↦ hterm c, ← mul_sum,
     sum_recouplingCoefficient_mul_recouplingCoefficient ((isTriad_comm _ _ _).1 h₂)
       ((isTriad_comm _ _ _).1 ((isTriad_rotate _ _ _).1 ((isTriad_rotate _ _ _).1 h₁))) le_rfl]
