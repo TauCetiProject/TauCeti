@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
+public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Algebra.SkewMonoidAlgebra.Valuation
