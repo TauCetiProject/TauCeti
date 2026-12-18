@@ -58,15 +58,13 @@ variable {D : Type v} [Ring D] [Nontrivial D] {E : Type u} [Ring E] [StrongRankC
 @[simp]
 theorem dimensionVector_atSink :
     (Comma.atSink F (of E E)).dimensionVector = (0, 1) := by
-  have : Subsingleton (0 : FGModuleCat.{w} D) := isZero_iff_subsingleton.mp (isZero_zero _)
-  simp [Prod.ext_iff, Module.finrank_zero_of_subsingleton]
+  simp [Prod.ext_iff]
 
 /-- The regular module at the source has dimension vector `(1, 0)`. -/
 @[simp]
 theorem dimensionVector_atSource :
     (Comma.atSource F (of E E)).dimensionVector = (1, 0) := by
-  have : Subsingleton (0 : FGModuleCat.{w} D) := isZero_iff_subsingleton.mp (isZero_zero _)
-  simp [Prod.ext_iff, Module.finrank_zero_of_subsingleton]
+  simp [Prod.ext_iff]
 
 end
 

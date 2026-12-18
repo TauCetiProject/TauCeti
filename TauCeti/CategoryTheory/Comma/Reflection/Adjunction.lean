@@ -120,7 +120,8 @@ theorem sourceFunctor_map_right [HasCokernels B] {X Y : Comma G (𝟭 A)} (f : X
   rw [conj_eqToHom_iff_heq', sourceFunctor, Functor.comp_map, cokernelFunctor_map_right]
   have hl := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_map_left f)
   have hr := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_map_right f)
-  -- Compare the two squares componentwise. On rewriting a transposed object,
+  -- `congr!` uses `hl` and `hr` by assumption for the two component goals.
+  -- On rewriting a transposed object,
   -- its structure map and both endpoints reduce by projection and the identity functor.
   congr! <;> rw [commaEquivalence_inverse_obj] <;> rfl
 
