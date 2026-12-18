@@ -19,8 +19,11 @@ homomorphism.
 
 Both constructions agree with Mathlib's `RatFunc.mapRingHom` on the induced polynomial maps.
 The tower lemmas compare the resulting maps into a common algebra by checking the images of
-the coefficients and the indeterminate. In particular, `RatFunc.mapRingEquiv_algebraMap_ratFunc`
-shows that an automorphism fixing the smaller coefficient ring fixes its rational functions.
+the coefficients and the indeterminate.
+
+For example, let `F(X) → K(X)` be an `F`-algebra map sending `X` to `X`. If an automorphism of
+`K` fixes the image of `F` pointwise, its coefficient automorphism of `K(X)` fixes the image
+of `F(X)` pointwise (`RatFunc.mapRingEquiv_algebraMap_ratFunc`).
 -/
 
 public section
@@ -131,7 +134,8 @@ section Hom
 variable (K L : Type*) [CommRing K] [CommRing L] [NoZeroDivisors L] [Algebra K L]
   [FaithfulSMul K L]
 
-/-- The coefficient map induced by the injective algebra map from `K` to `L`. -/
+/-- The coefficient map induced by an injective algebra map from `K` to a commutative ring
+`L` without zero divisors. -/
 noncomputable def ratFuncMapRingHom : RatFunc K →+* RatFunc L :=
   mapRingHom (Polynomial.mapRingHom (algebraMap K L))
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
@@ -222,8 +226,8 @@ theorem algebraMap_ratFunc_algebraMap_polynomial
   simpa using algebraMap_algebraMap_polynomial (K := K) (L := L) (F := RatFunc K)
     (Q := RatFunc L) (by simpa using hX) f
 
-/-- Two routes `K(X) → F → Q` and `K(X) → L(X) → Q` agreeing with the given image of `X` in
-`Q` agree on all rational functions. -/
+/-- Suppose the `K`-algebra map `K(X) → L(X)` sends `X` to `X`. If the route `K(X) → F → Q`
+sends `X` to the image of `X` from `L(X)`, the two routes agree on all of `K(X)`. -/
 theorem algebraMap_ratFunc_apply_eq
     (hX : algebraMap (RatFunc K) (RatFunc L) X = X)
     (hX' : algebraMap F Q (algebraMap (RatFunc K) F X) = algebraMap (RatFunc L) Q X)
