@@ -138,6 +138,7 @@ theorem comp_pi_mul_mem_thetaSections_iff {N a b : ℕ} {τ : ℂ} {f : ℂ → 
 entire, `Θ(z + π) = (-1)^a Θ(z)` and `Θ(z + πτ) = (-1)^b e^{-iπτN} e^{-2iNz} Θ(z)`
 (`TauCeti.comp_pi_mul_mem_thetaSections_iff`). This holds for all `N` and `τ`, trivially when
 `N = 0` or `Im τ ≤ 0`. -/
+@[simp]
 theorem thetaBasis_comp_pi_mul_mem_thetaSections (N r a b : ℕ) (τ : ℂ) :
     (fun z ↦ thetaBasis N r a b (π * z) τ) ∈ thetaSections N τ (a / 2) (-(b / 2)) := by
   have h := Submodule.smul_mem _ (cexp (π * I * τ * ((r : ℂ) + a / 2) ^ 2 / N))
