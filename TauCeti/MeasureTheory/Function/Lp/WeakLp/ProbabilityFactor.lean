@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.WeakLp
+public import TauCeti.MeasureTheory.Function.Lp.WeakLp.Basic
 public import TauCeti.Analysis.Normed.Module.Dual.Grothendieck.Basic
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
 
