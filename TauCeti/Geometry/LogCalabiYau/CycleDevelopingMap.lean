@@ -52,7 +52,8 @@ def devMatrixInt {n : ℕ} (d : ZMod n → ℤ) : ℤ → SL(2, ℤ)
   | Int.ofNat r => devMatrix d r
   | Int.negSucc r => devMatrixNeg d (r + 1)
 
-@[simp] theorem devMatrixInt_zero {n : ℕ} (d : ZMod n → ℤ) : devMatrixInt d 0 = 1 := devMatrix_zero d
+@[simp] theorem devMatrixInt_zero {n : ℕ} (d : ZMod n → ℤ) : devMatrixInt d 0 = 1 :=
+  devMatrix_zero d
 @[simp] theorem devMatrixInt_natCast {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
     devMatrixInt d r = devMatrix d r := (rfl)
 
@@ -242,8 +243,8 @@ theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRi
       chart_interior_pred, sub_add_cancel, hray_pred, hray_self, ← Matrix.mulVec_smul,
       ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
     congr 1; ext t; fin_cases t <;> simp
-  · rw [developingMap_interior, LiftedConePoint.proj_interior, chart_interior_self (by omega), hray_self,
-      hray_succ, ← Matrix.mulVec_smul, ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
+  · rw [developingMap_interior, LiftedConePoint.proj_interior, chart_interior_self (by omega),
+      hray_self, hray_succ, ← Matrix.mulVec_smul, ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
     congr 1; ext t; fin_cases t <;> simp [sub_eq_add_neg, add_comm, mul_comm]
 
 /-- Deck translation by `n` acts equivariantly on `developingMap d` via `monodromy d`. -/
