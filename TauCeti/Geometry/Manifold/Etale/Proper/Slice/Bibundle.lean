@@ -110,6 +110,13 @@ abbrev sliceBundleMulAction : MulAction G (X × G) where
   mul_smul k k' q := Prod.ext rfl
     ((congrArg (q.2 * ·) (mul_inv_rev k k')).trans (mul_assoc q.2 k'⁻¹ k⁻¹).symm)
 
+/-- The element `k` acts on `(x, t)` by `(x, t k⁻¹)`. -/
+@[simp]
+theorem sliceBundleMulAction_smul (k : G) (q : X × G) :
+    letI := sliceBundleMulAction G X
+    k • q = (q.1, q.2 * k⁻¹) :=
+  (rfl)
+
 variable (G σ) in
 /-- The map `(x, t) ↦ t⁻¹ • σ x` is equivariant for the right action of `G` on `X × G`
 (`TauCeti.sliceBundleMulAction`): `(t k⁻¹)⁻¹ • σ x = k • t⁻¹ • σ x`. -/
@@ -119,7 +126,7 @@ def sliceBundleMapHom :
     X × G →[G] M :=
   letI := sliceBundleMulAction G X
   { toFun := sliceBundleMap σ
-    map_smul' k q := (sliceBundleMap_mk_mul q.1 q.2 k⁻¹).trans (by rw [inv_inv]; rfl) }
+    map_smul' k q := by rw [sliceBundleMulAction_smul, sliceBundleMap_mk_mul, inv_inv]; rfl }
 
 @[simp]
 theorem coe_sliceBundleMapHom :
@@ -148,7 +155,7 @@ theorem act_actionCategoryProd (a : Quiver.Total (ActionCategory G M)) (q : X ×
     act (p := fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q)) a q h =
       (q.1, q.2 * a.hom.hom⁻¹) :=
   letI := sliceBundleMulAction G X
-  act_actionCategory (sliceBundleMapHom G σ) a q h
+  (act_actionCategory (sliceBundleMapHom G σ) a q h).trans (sliceBundleMulAction_smul _ q)
 
 /-- **The principal bundle of a slice presentation is a bibundle.** The actions of the arrows of
 the pullback of `G ⋉ M` along `σ`, along the projection `(x, t) ↦ x`, and of `G ⋉ M`, along the
@@ -247,10 +254,12 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ F] [J.Bou
 (`TauCeti.sliceBundleMulAction`) is smooth. -/
 theorem contMDiffSMul_sliceBundleMulAction :
     letI := sliceBundleMulAction G X
-    ContMDiffSMul I (J.prod I) ∞ G (X × G) :=
-  letI := sliceBundleMulAction G X
-  ⟨(contMDiff_fst.comp contMDiff_snd).prodMk
-    ((contMDiff_snd.comp contMDiff_snd).mul contMDiff_fst.inv)⟩
+    ContMDiffSMul I (J.prod I) ∞ G (X × G) := by
+  let := sliceBundleMulAction G X
+  refine ⟨?_⟩
+  simp only [sliceBundleMulAction_smul]
+  exact (contMDiff_fst.comp contMDiff_snd).prodMk
+    ((contMDiff_snd.comp contMDiff_snd).mul contMDiff_fst.inv)
 
 /-- **`G ⋉ M` acts smoothly on the principal bundle.** If a Lie group `G` acts smoothly on `M` and
 `σ` is smooth, the action of the Lie action groupoid `G ⋉ M`, with the product charts of labels and
@@ -324,10 +333,7 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
         ((InducedCategory.totalHomeomorphPullbackSMul σ hσ.continuous)
           (GroupoidAction.isPrincipal_inducedActionCategoryProd.div z.property) : (G × X) × X) =
           (((z.val.2.2 * z.val.1.2⁻¹)⁻¹, z.val.2.1), z.val.1.1) := by
-      rw [InducedCategory.coe_totalHomeomorphPullbackSMul_apply,
-        GroupoidAction.isPrincipal_inducedActionCategoryProd_div_hom,
-        GroupoidAction.isPrincipal_inducedActionCategoryProd.div_right,
-        GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left, sliceBundleProj_apply,
+      simp [GroupoidAction.IsPrincipal.div_left, GroupoidAction.IsPrincipal.div_right,
         sliceBundleProj_apply]
     simp only [Function.comp_def, h]
     fun_prop
