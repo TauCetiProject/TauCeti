@@ -19,8 +19,8 @@ public import Mathlib.NumberTheory.Real.Irrational
 /-!
 # Rational cuspidal expansions and deficient places
 
-This file formalizes the actual integral-weight vector-valued forms and coefficient-growth
-witnesses in ModularFormsPartII, sections 7.3 and 8.5.  `IsVectorValuedForm` includes the two
+This file formalizes integral-weight vector-valued forms and coefficient-growth witnesses.
+`IsVectorValuedForm` includes the two
 representation conditions `rho (-1) = 1` and semisimplicity of `rho T`, as well as all three
 analytic requirements: componentwise holomorphy, the full representation law, and at-most
 exponential growth on every vertical strip.  Rational cuspidality is expressed using
@@ -30,6 +30,11 @@ formal power series.
 Finite deficient places use Mathlib's normalized finite absolute values.  Infinite deficient
 places use the usual absolute value represented by `NumberField.InfinitePlace`, never its
 square.  No congruence-kernel classification or coefficient bound is assumed here.
+
+## References
+
+* F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.
+  38 (2025), 627–702, doi:10.1090/jams/1053, arXiv:2109.09040.
 -/
 
 public noncomputable section
@@ -42,8 +47,9 @@ namespace TauCeti
 /-! ## Actual integral-weight vector-valued modular forms -/
 
 /-- A function `F : ℍ → ℂⁿ` is an actual integral-weight vector-valued modular form for
-`rho`.  Besides the analytic conditions, the representation is trivial on `-I` and its
-translation matrix has an eigenbasis, i.e. is semisimple over `ℂ`. -/
+`rho`, following Calegari–Dimitrov–Tang, Definition 7.3.1 (pp. 688–689). Besides the analytic
+conditions, the representation is trivial on `-I` and its translation matrix has an eigenbasis,
+i.e. is semisimple over `ℂ`. -/
 structure IsVectorValuedForm {n : ℕ} (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ)
     (k : ℤ) (F : ℍ → Fin n → ℂ) : Prop where
   /-- The representation factors through `PSL₂(ℤ)`. -/
@@ -636,7 +642,8 @@ theorem hasCuspidalExpansionOver_sqrtTwo_discriminant_period_two :
 
 /-! ## Deficient-place witnesses -/
 
-/-- A coefficient sequence is unbounded at a finite place. -/
+/-- A coefficient sequence is unbounded at a finite place, as in Calegari–Dimitrov–Tang,
+§7.4.8 (pp. 694–695). -/
 def FinitePlaceCoefficientUnbounded {K : Type*} [Field K] [NumberField K]
     (v : FinitePlace K) (a : ℕ → K) : Prop :=
   ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧ C < v (a m)
@@ -705,7 +712,8 @@ theorem FinitePlaceCoefficientUnbounded.map_of_pow_eq
     (le_self_pow₀ (le_of_lt ((le_max_right C 1).trans_lt hCm)) he.ne')
 
 /-- A coefficient sequence violates the weight-`k` archimedean threshold at the usual absolute
-value `v`.  The place is applied exactly once; this is not the square of its modulus. -/
+value `v`, as in Calegari–Dimitrov–Tang, §7.4.8 (pp. 694–695). The place is applied exactly once;
+this is not the square of its modulus. -/
 def InfinitePlaceCoefficientUnbounded {K : Type*} [Field K]
     (v : InfinitePlace K) (k : ℤ) (epsilon : ℝ) (a : ℕ → K) : Prop :=
   0 < epsilon ∧ ∀ C : ℝ, ∃ m : ℕ, 0 < m ∧
