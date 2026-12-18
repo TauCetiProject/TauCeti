@@ -27,6 +27,10 @@ When `k` is a field, `W(k)` is a discrete valuation ring with uniformizer `p`, a
 preserves. These are the hypotheses under which the Newton slopes of a semilinear map are
 unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 
+An injective map `k → L` of domains of characteristic `p` induces a ring map
+`K(p, k) →+* K(p, L)` that extends the Witt vector map. For perfect rings, it commutes with the
+Frobenius.
+
 ## Main results
 
 * `WittVector.FractionRing.iterate_frobenius_algebraMap`: an iterate of the Frobenius of
@@ -37,6 +41,10 @@ unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 * `WittVector.FractionRing.valuation_frobenius`: for a perfect field `k`, the Frobenius
   preserves the valuation of `K(p, k)` attached to the discrete valuation ring `W(k)`.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
+* `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
+  map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
+* `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
+  Frobenius.
 -/
 
 public section
