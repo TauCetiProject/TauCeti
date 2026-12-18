@@ -75,6 +75,8 @@ dilate by `ε` of a fixed profile, which lies in `Lᵖ(ℝⁿ)` since `(2 - γ) 
   entries of the radial coefficient are not in VMO.
 * `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq`: the non-divergence
   operator applied to an element of `W^{2,p}` equal to `‖x‖ ^ γ`, with its weak Hessian.
+* `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero`: for
+  `b = (n + γ - 2) / (1 - γ)` it vanishes.
 * `TauCeti.PDE.exists_radialCoefficient_not_exists_wkp`: for `1 ≤ p₀ < p < ∞` with `p₀ < n` and
   `n / 2 < p`, some such coefficient field has a `W^{2,p₀}` strong solution of the homogeneous
   equation on every bounded open set containing the origin that is not in `W^{2,p}` there.
@@ -270,7 +272,7 @@ theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq (hγ : 2 - (n : �
 
 /-- For `1 ≤ p₀ < p < ∞` with `p₀ < n` and `n / 2 < p` there is `0 < γ < 1` with
 `p₀ < n / (2 - γ) ≤ p`, stated as `(γ - 2) p₀ > -n ≥ (γ - 2) p`. -/
-private theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (hp : p ≠ ∞) (hp₀n : p₀ < n)
+theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (hp : p ≠ ∞) (hp₀n : p₀ < n)
     (hpn : (n : ℝ≥0∞) / 2 < p) (hp₀p : p₀ < p) :
     ∃ γ : ℝ, 0 < γ ∧ γ < 1 ∧ -(n : ℝ) < (γ - 2) * p₀.toReal ∧ (γ - 2) * p.toReal ≤ -n := by
   have hp₀top : p₀ ≠ ∞ := hp₀n.ne_top
@@ -312,7 +314,7 @@ private theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (h
 /-- For `2 - n < γ < 1` and `b = (n + γ - 2) / (1 - γ)`, an element of `W^{2,p}` equal to
 `‖x‖ ^ γ` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere with its weak Hessian, for
 `a = TauCeti.PDE.radialCoefficient 1 b`. -/
-private theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ1 : γ < 1)
+theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ1 : γ < 1)
     (hγ : 2 - (n : ℝ) < γ) {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (W : Wkp volume Ω p 2)
     (hW : Wkp.value 2 W =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
