@@ -74,11 +74,9 @@ private theorem explicitCoeff1_injective_of_splitProjection {g : G}
   intro x hx
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.mem_ker, explicitCoeff1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hx
-    obtain ⟨n, hn⟩ := hx
-    have hfn : g • n - n = f (c.val g) :=
-      (hn g).trans (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) f hf
-        (fun a x ↦ f.map_smul a x) c g)
+    obtain ⟨n, hn⟩ := (explicitCoeff1_eq_zero_iff G M f hf c).mp
+      (AddMonoidHom.mem_ker.mp hx)
+    have hfn : g • n - n = f (c.val g) := hn g
     have hfsmul : f (g • s n) = g • f (s n) := f.map_smul g (s n)
     let z := c.val g - (g • s n - s n)
     have hz : f z = 0 := by
@@ -91,20 +89,6 @@ private theorem explicitCoeff1_injective_of_splitProjection {g : G}
         _ = _ := by rw [hm]; dsimp only [z]; abel
     exact H1_mk_eq_zero_of_dense_zpowers hg c (s n + m) hvalue
 
-omit [IsTopologicalGroup G] [T1Space M] in
-private theorem explicitCoeff1_rightInverse_of_splitProjection
-    (f : M →+[G] N) (s : N →+[G] M) (hf : Continuous f) (hs : Continuous s)
-    (hfs : ∀ n : N, f (s n) = n) :
-    Function.RightInverse (explicitCoeff1 G N s hs) (explicitCoeff1 G M f hf) := by
-  intro x
-  rw [← AddMonoidHom.comp_apply, ← explicitCoeff1_comp]
-  have he : f.comp s = DistribMulActionHom.id G := by ext n; exact hfs n
-  have hc : explicitCoeff1 G N (f.comp s) (hf.comp hs) = AddMonoidHom.id _ :=
-    (explicitCoeff1_congr G N (f.comp s) (DistribMulActionHom.id G)
-      (hf.comp hs) continuous_id he).trans (explicitCoeff1_id G N)
-  rw [hc]
-  rfl
-
 /-- A split coefficient projection induces an isomorphism on first continuous cohomology
 when the generator minus the identity maps onto the kernel of the projection. -/
 noncomputable def H1.equivOfSplitProjectionOfDenseZpowers {g : G}
@@ -114,7 +98,7 @@ noncomputable def H1.equivOfSplitProjectionOfDenseZpowers {g : G}
     (hker : ∀ x : M, f x = 0 → ∃ m : M, g • m - m = x) : H1 G M ≃+ H1 G N :=
   AddEquiv.ofBijective (explicitCoeff1 G M f hf)
     ⟨explicitCoeff1_injective_of_splitProjection hg f s hf hfs hker,
-      (explicitCoeff1_rightInverse_of_splitProjection f s hf hs hfs).surjective⟩
+      (explicitCoeff1_rightInverse G M f s hf hs hfs).surjective⟩
 
 /-- This equivalence acts by the coefficient projection. -/
 @[simp]
@@ -138,7 +122,7 @@ theorem H1.equivOfSplitProjectionOfDenseZpowers_symm_apply {g : G}
       explicitCoeff1 G N s hs c := by
   apply (H1.equivOfSplitProjectionOfDenseZpowers hg f s hf hs hfs hker).injective
   rw [AddEquiv.apply_symm_apply, H1.equivOfSplitProjectionOfDenseZpowers_apply]
-  exact (explicitCoeff1_rightInverse_of_splitProjection f s hf hs hfs c).symm
+  exact (explicitCoeff1_rightInverse G M f s hf hs hfs c).symm
 
 end Split
 
