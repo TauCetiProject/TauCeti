@@ -122,8 +122,8 @@ theorem one_shuffle (x : ⨂[R]^n M) :
     intro e he
     rw [cast_tprod]
     refine congrArg (tprod R) (funext fun i ↦ ?_)
-    simp only [Function.comp_apply, ← finShuffles_zero_left_inr he i, Equiv.symm_apply_apply,
-      Sum.elim_inr]
+    simp only [Function.comp_apply, ← apply_inr_eq_cast_of_mem_finShuffles_zero he i,
+      Equiv.symm_apply_apply, Sum.elim_inr]
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, shuffle_tprod_tprod,
     LinearEquiv.coe_toLinearMap, map_sum, LinearMap.id_coe, id_eq]
   rw [sum_congr rfl hterm, sum_const, card_finShuffles, Nat.choose_zero_right, one_smul]

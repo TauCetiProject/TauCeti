@@ -56,21 +56,14 @@ noncomputable section
 
 open Finset Function Equiv
 
-namespace Equiv
-
-variable {m n : ℕ}
-
-/-- The left block of a bijection `Fin m ⊕ Fin n ≃ Fin (m + n)` occupies `m` positions. -/
-theorem card_image_comp_inl (e : Fin m ⊕ Fin n ≃ Fin (m + n)) :
-    #(univ.image (e ∘ Sum.inl)) = m := by
-  rw [card_image_of_injective _ (e.injective.comp Sum.inl_injective), card_univ,
-    Fintype.card_fin]
-
-end Equiv
-
 namespace TauCeti
 
 variable {m n p : ℕ}
+
+/-- The left block of a bijection `Fin m ⊕ Fin n ≃ Fin (m + n)` occupies `m` positions. -/
+private theorem card_image_comp_inl_fin (e : Fin m ⊕ Fin n ≃ Fin (m + n)) :
+    #(univ.image (e ∘ Sum.inl)) = m :=
+  e.card_image_comp_inl.trans (Fintype.card_fin m)
 
 open scoped Classical in
 /-- The `(m, n)`-shuffles: the bijections `Fin m ⊕ Fin n ≃ Fin (m + n)` that are strictly
@@ -147,12 +140,12 @@ theorem sum_finShuffles_image_comp_inl (F : Finset (Fin (m + n)) → β) :
   sum_nbij' (fun e : Fin m ⊕ Fin n ≃ Fin (m + n) ↦ univ.image (e ∘ Sum.inl))
     (fun s ↦ (if h : #s = m then finSumEquivOfFinset h (card_compl_of_card_eq h)
       else finSumFinEquiv : Fin m ⊕ Fin n ≃ Fin (m + n)))
-    (fun e _ ↦ mem_powersetCard.mpr ⟨subset_univ _, card_image_comp_inl e⟩)
+    (fun e _ ↦ mem_powersetCard.mpr ⟨subset_univ _, card_image_comp_inl_fin e⟩)
     (fun s hs ↦ by
       rw [dite_eq_left (mem_powersetCard.mp hs).2]
       exact finSumEquivOfFinset_mem_finShuffles _ _)
     (fun e he ↦ by
-      rw [dite_eq_left (card_image_comp_inl e), finSumEquivOfFinset_image_comp_inl he])
+      rw [dite_eq_left (card_image_comp_inl_fin e), finSumEquivOfFinset_image_comp_inl he])
     (fun s hs ↦ by
       simp only [dite_eq_left (mem_powersetCard.mp hs).2, image_finSumEquivOfFinset_comp_inl])
     fun _ _ ↦ rfl
@@ -215,9 +208,10 @@ theorem sum_finShuffles_trans (G : (Fin m ⊕ Fin n ≃ Fin (m + n)) → β)
   let F : Finset (Fin (m + n)) → β := fun s ↦
     if h : #s = m then G (finSumEquivOfFinset h (card_compl_of_card_eq h)) else 0
   have hF : ∀ ρ, G ρ = F (univ.image (ρ ∘ Sum.inl)) := fun ρ ↦ by
-    obtain ⟨α, γ, hρ⟩ := ρ.exists_sumCongr_trans_finSumEquivOfFinset (card_image_comp_inl ρ)
-      (card_compl_of_card_eq (card_image_comp_inl ρ))
-    simp only [F, dite_eq_left (card_image_comp_inl ρ)]
+    obtain ⟨α, γ, hρ⟩ :=
+      ρ.exists_sumCongr_trans_finSumEquivOfFinset (card_image_comp_inl_fin ρ)
+        (card_compl_of_card_eq (card_image_comp_inl_fin ρ))
+    simp only [F, dite_eq_left (card_image_comp_inl_fin ρ)]
     exact (congrArg G hρ).trans (hG α γ _)
   have hτ : ∀ e : Fin m ⊕ Fin n ≃ Fin (m + n),
       univ.image ((e.trans τ) ∘ Sum.inl) = (univ.image (e ∘ Sum.inl)).map τ.toEmbedding := by
@@ -256,8 +250,8 @@ theorem sum_finShuffles_comm (F : (Fin n ⊕ Fin m ≃ Fin (n + m)) → β) :
 
 /-- With an empty left block, the right block of a shuffle is the identity, up to the cast
 `Fin n = Fin (0 + n)`. -/
-theorem finShuffles_zero_left_inr {e : Fin 0 ⊕ Fin n ≃ Fin (0 + n)} (he : e ∈ finShuffles 0 n)
-    (j : Fin n) : e (Sum.inr j) = Fin.cast (zero_add n).symm j := by
+theorem apply_inr_eq_cast_of_mem_finShuffles_zero {e : Fin 0 ⊕ Fin n ≃ Fin (0 + n)}
+    (he : e ∈ finShuffles 0 n) (j : Fin n) : e (Sum.inr j) = Fin.cast (zero_add n).symm j := by
   refine congrFun ((((mem_finShuffles.mp he).2).range_inj_of_wellFoundedLT
     (Fin.cast_strictMono _)).1 ?_) j
   rw [range_comp_inr, Set.range_eq_empty, Set.compl_empty, eq_comm, Set.range_eq_univ]
