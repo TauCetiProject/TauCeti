@@ -159,16 +159,18 @@ theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x :
   -- transfer the identity in `Λ_ℤ`, where `ψⁿ` is a morphism, along the morphism `φ` with value
   -- `x` at `e₁`
   set φ := h.symmetricFunctionHomEquiv.symm x
-  obtain ⟨e, hx⟩ : ∃ e, φ e = x := ⟨_, h.symmetricFunctionHomEquiv.apply_symm_apply x⟩
+  have hx : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = x := by
+    simpa only [symmetricFunctionHomEquiv_apply] using
+      h.symmetricFunctionHomEquiv.apply_symm_apply x
   calc Λ'.adams n (Λ'.lambda m x)
       = φ ((symmetricFunction (binomial ℤ)).adams n
-          ((symmetricFunction (binomial ℤ)).lambda m e)) := by
+          ((symmetricFunction (binomial ℤ)).lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
         rw [PreLambdaHom.map_adams, PreLambdaHom.map_lambda, hx]
     _ = φ ((symmetricFunction (binomial ℤ)).lambda m
-          ((symmetricFunction (binomial ℤ)).adams n e)) := by
+          ((symmetricFunction (binomial ℤ)).adams n (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
         congr 1
         simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_int_adams_apply] using
-          (symmetricFunctionAdams (binomial ℤ) n).map_lambda m e
+          (symmetricFunctionAdams (binomial ℤ) n).map_lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1))
     _ = Λ'.lambda m (Λ'.adams n x) := by
         rw [PreLambdaHom.map_lambda, PreLambdaHom.map_adams, hx]
 
