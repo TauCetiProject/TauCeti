@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Concentration.Poincare.CompactSupport
+import TauCeti.Probability.Concentration.Poincare.Transport
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -38,6 +39,8 @@ The interpolation adapts the trigonometric Ornstein–Uhlenbeck argument from
   bounded `C¹` test functions.
 * `TauCeti.Probability.logSobolevInequality_gaussianReal_zero_one`: the full smooth-test
   logarithmic Sobolev inequality with constant `1`.
+* `TauCeti.Probability.logSobolevInequality_gaussianReal`: the Gaussian with mean `m` and
+  variance `v` satisfies it with constant `v`, by dilation and translation.
 
 ## References
 
@@ -450,5 +453,17 @@ theorem logSobolevInequality_gaussianReal_zero_one :
     entropy_sq_le_two_mul_integral_deriv_sq_gaussianReal (hf.of_le (by simp))
       ⟨A, by simpa only [Real.norm_eq_abs] using hA⟩
       ⟨B, by simpa only [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs] using hB⟩
+
+/-- The Gaussian on `ℝ` with mean `m` and variance `v` satisfies the full smooth-test
+logarithmic Sobolev inequality with constant `v`. -/
+theorem logSobolevInequality_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    (gaussianReal m v).LogSobolevInequality v := by
+  have h := (logSobolevInequality_gaussianReal_zero_one.map_smul (a := √(v : ℝ))).map_add_right m
+  have hmap : ((gaussianReal 0 1).map fun x ↦ √(v : ℝ) • x).map (· + m) = gaussianReal m v := by
+    simp only [smul_eq_mul, gaussianReal_map_const_mul, gaussianReal_map_add_const, mul_zero,
+      zero_add, mul_one]
+    congr 1
+    exact NNReal.eq (Real.sq_sqrt v.coe_nonneg)
+  rwa [hmap, Real.sq_sqrt v.coe_nonneg, mul_one] at h
 
 end TauCeti.Probability

@@ -59,8 +59,8 @@ theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOf
   have hodd (v : V) : Odd (G.degree v) := by rw [h3.degree_eq]; decide
   set H := (⊤ : G.Subgraph).deleteVerts U
   -- The vertex set of a component of `G − U`, as a finset of vertices of `G`.
-  let S : H.coe.ConnectedComponent → Finset V := fun c ↦ {v | v ∈ Subtype.val '' c.supp}
-  have hmemS {c v} : v ∈ S c ↔ v ∈ Subtype.val '' c.supp := by simp [S]
+  let S : H.coe.ConnectedComponent → Finset V := ConnectedComponent.vertsFinset
+  have hmemS {c v} : v ∈ S c ↔ v ∈ Subtype.val '' c.supp := ConnectedComponent.mem_vertsFinset
   -- Every edge that leaves the vertex set of a component of `G − U` ends in `U`.
   have hsub (c) : G.edgeBoundary (S c) ⊆ G.edgeBoundary U.toFinsetᶜ := by
     rintro ⟨a, b⟩ hab
@@ -76,11 +76,8 @@ theorem numOddComponents_le_ncard_of_isRegularOfDegree_three (h3 : G.IsRegularOf
       (Adj.reachable (by simpa [H, haU, hbU] using hadj.symm))⟩)
   -- An odd component has at least three pairs in its edge boundary.
   have h3le (c) (hc : c ∈ H.coe.oddComponents) : 3 ≤ #(G.edgeBoundary (S c)) := by
-    have hcoe : (S c : Set V) = Subtype.val '' c.supp := by ext; simp [S]
-    have hcard : #(S c) = c.supp.ncard := by
-      rw [← Set.ncard_coe_finset, hcoe, Set.ncard_image_of_injective _ Subtype.val_injective]
     refine three_le_card_edgeBoundary_of_odd_degree (fun v _ ↦ by convert hodd v) hb ?_
-    simpa only [oddComponents, Set.mem_ofPred_eq, hcard] using hc
+    simpa only [oddComponents, Set.mem_ofPred_eq, S, ConnectedComponent.card_vertsFinset] using hc
   have hdisj : (H.coe.oddComponents.toFinset : Set _).PairwiseDisjoint
       fun c ↦ G.edgeBoundary (S c) := by
     intro c _ d _ hcd

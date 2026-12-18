@@ -36,6 +36,12 @@ chosen sequence.
   the scheme is linear in the pair of the forcing and the solution.
 * `TauCeti.IsThetaSchemeSolution.eq_of_zero_eq`: two solutions with the same forcing and the
   same initial value agree, if the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on `S`.
+* `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the θ-scheme step** for
+  `θ ≥ 1/2`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
+* `TauCeti.IsThetaSchemeSolution.norm_le_add_sum`: summed over the steps,
+  `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
+* `TauCeti.IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero`: with step `k = 0`,
+  `ι (U n - U 0)` has seminorm `0` for every `n`.
 * `TauCeti.existsUnique_isThetaSchemeSolution_of_nondegenerate`: on a finite-dimensional trial
   space on which that form is nondegenerate, the θ-scheme has a unique solution with a given
   initial value in `S`.
@@ -179,6 +185,127 @@ theorem IsThetaSchemeSolution.eq_of_zero_eq
   have hd := h.sub h'
   rw [sub_self] at hd
   exact sub_eq_zero.1 (hd.eq_zero hnd (by simp [h0]))
+
+/-- With step `k = 0`, the θ-scheme does not move `ι ∘ U`, up to a vector of seminorm `0`. -/
+theorem IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero
+    (h : IsThetaSchemeSolution ι a S θ 0 F U) (n : ℕ) : ‖ι (U n - U 0)‖ = 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have heq := h.step n _ (S.sub_mem (h.mem (n + 1)) (h.mem n))
+    simp only [zero_mul, add_zero, real_inner_self_eq_norm_sq] at heq
+    have hd : ‖ι (U (n + 1) - U n)‖ = 0 := pow_eq_zero_iff two_ne_zero |>.1 heq
+    refine le_antisymm ?_ (norm_nonneg _)
+    calc ‖ι (U (n + 1) - U 0)‖ = ‖ι (U (n + 1) - U n) + ι (U n - U 0)‖ := by
+          rw [← map_add, sub_add_sub_cancel]
+      _ ≤ ‖ι (U (n + 1) - U n)‖ + ‖ι (U n - U 0)‖ := norm_add_le _ _
+      _ = 0 := by rw [hd, ih, add_zero]
+
+/-- The θ-scheme step for `1/2 ≤ θ ≤ 1`: test with `w = θ U (n + 1) + (1 - θ) U n`, whose image
+has norm at most `θ ‖ι (U (n + 1))‖ + (1 - θ) ‖ι (U n)‖`. -/
+private theorem IsThetaSchemeSolution.norm_succ_le_of_le_one
+    (h : IsThetaSchemeSolution ι a S θ k F U)
+    (hθ : 1 / 2 ≤ θ) (hθ1 : θ ≤ 1) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
+  -- Test the step with `w = θ U (n + 1) + (1 - θ) U n`.
+  set w := θ • U (n + 1) + (1 - θ) • U n
+  have hw : w ∈ S := S.add_mem (S.smul_mem _ (h.mem _)) (S.smul_mem _ (h.mem _))
+  have heq := h.step n w hw
+  set x := ι (U (n + 1))
+  set y := ι (U n)
+  have hιw : ι w = θ • x + (1 - θ) • y := by simp [w, x, y]
+  have hin : ⟪ι (U (n + 1) - U n), ι w⟫_ℝ =
+      θ * ‖x‖ ^ 2 + (1 - 2 * θ) * ⟪x, y⟫_ℝ - (1 - θ) * ‖y‖ ^ 2 := by
+    -- `x` and `y` are local definitions, so `map_sub` gives `ι (U (n + 1) - U n) = x - y`.
+    rw [show ι (U (n + 1) - U n) = x - y from map_sub _ _ _, hιw]
+    simp only [inner_sub_left, inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
+      real_inner_comm x y]
+    ring
+  -- `s = θ ‖x‖ + (1 - θ) ‖y‖` bounds `‖ι w‖`.
+  have hs : 0 ≤ θ * ‖x‖ + (1 - θ) * ‖y‖ :=
+    add_nonneg (mul_nonneg (by linarith) (norm_nonneg _))
+      (mul_nonneg (by linarith) (norm_nonneg _))
+  have hwn : ‖ι w‖ ≤ θ * ‖x‖ + (1 - θ) * ‖y‖ := by
+    rw [hιw]
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
+      Real.norm_of_nonneg (by linarith)]
+  -- Since `1 - 2θ ≤ 0`, the left side is at least `(‖x‖ - ‖y‖) s`; the right side is at most
+  -- `k ‖F n‖ s`.
+  have h1 := mul_le_mul_of_nonpos_left (real_inner_le_norm x y) (by linarith : 1 - 2 * θ ≤ 0)
+  have h2 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) (ι w)) hk
+  have h3 := mul_le_mul_of_nonneg_left hwn (mul_nonneg hk (norm_nonneg (F n)))
+  have h4 := mul_nonneg hk (hnn w hw)
+  have key : (‖x‖ - ‖y‖) * (θ * ‖x‖ + (1 - θ) * ‖y‖) ≤
+      k * ‖F n‖ * (θ * ‖x‖ + (1 - θ) * ‖y‖) := by
+    nlinarith
+  rcases hs.eq_or_lt with h0 | hpos
+  · -- `s = 0` forces `x = 0`, since `θ > 0`.
+    nlinarith [mul_nonneg (sub_nonneg.2 hθ) (norm_nonneg x),
+      mul_nonneg (sub_nonneg.2 hθ1) (norm_nonneg y), norm_nonneg y,
+      mul_nonneg hk (norm_nonneg (F n))]
+  · exact (sub_le_iff_le_add').1 (le_of_mul_le_mul_right key hpos)
+
+/-- The θ-scheme step for `θ ≥ 1`: with `w = θ U (n + 1) + (1 - θ) U n`, the step bounds
+`‖ι w‖ ≤ ‖ι (U n)‖ + θ k ‖F n‖`, and `θ ι (U (n + 1)) = ι w + (θ - 1) ι (U n)`. -/
+private theorem IsThetaSchemeSolution.norm_succ_le_of_one_le
+    (h : IsThetaSchemeSolution ι a S θ k F U)
+    (hθ : 1 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
+  set w := θ • U (n + 1) + (1 - θ) • U n
+  have hw : w ∈ S := S.add_mem (S.smul_mem _ (h.mem _)) (S.smul_mem _ (h.mem _))
+  have heq := h.step n w hw
+  set x := ι (U (n + 1))
+  set y := ι (U n)
+  set z := ι w
+  have hθ0 : 0 < θ := by linarith
+  have hz : z = θ • x + (1 - θ) • y := by simp [z, w, x, y]
+  have hzy : θ • (x - y) = z - y := by
+    rw [hz, smul_sub, sub_smul, one_smul]
+    abel
+  have hin : θ * ⟪ι (U (n + 1) - U n), z⟫_ℝ = ‖z‖ ^ 2 - ⟪y, z⟫_ℝ := by
+    -- `x` and `y` are local definitions, so `map_sub` gives `ι (U (n + 1) - U n) = x - y`.
+    rw [show ι (U (n + 1) - U n) = x - y from map_sub _ _ _, ← real_inner_smul_left, hzy,
+      inner_sub_left, real_inner_self_eq_norm_sq]
+  have h1 := real_inner_le_norm y z
+  have h2 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) z) hk
+  have h4 := mul_nonneg hk (hnn w hw)
+  -- `‖z‖² ≤ (‖y‖ + θ k ‖F n‖) ‖z‖`, hence `‖z‖ ≤ ‖y‖ + θ k ‖F n‖`.
+  have hzn : ‖z‖ ≤ ‖y‖ + θ * (k * ‖F n‖) := by
+    by_contra! hcon
+    have hz0 : 0 < ‖z‖ := lt_of_le_of_lt (by positivity) hcon
+    nlinarith [mul_lt_mul_of_pos_right hcon hz0]
+  have hx : θ * ‖x‖ ≤ ‖z‖ + (θ - 1) * ‖y‖ := by
+    have hxz : θ • x = z + (θ - 1) • y := by
+      rw [hz, sub_smul, one_smul, sub_smul, one_smul]
+      abel
+    calc θ * ‖x‖ = ‖θ • x‖ := by rw [norm_smul, Real.norm_of_nonneg hθ0.le]
+      _ = ‖z + (θ - 1) • y‖ := by rw [hxz]
+      _ ≤ ‖z‖ + ‖(θ - 1) • y‖ := norm_add_le _ _
+      _ = ‖z‖ + (θ - 1) * ‖y‖ := by rw [norm_smul, Real.norm_of_nonneg (by linarith)]
+  exact le_of_mul_le_mul_left (by nlinarith) hθ0
+
+/-- **Stability of the θ-scheme step**, for `θ ≥ 1/2`, in particular of the backward Euler
+(`θ = 1`) and Crank–Nicolson (`θ = 1/2`) steps. If `a` is nonnegative on the trial space and
+`k ≥ 0`, a solution of the θ-scheme with forcing `F` satisfies
+`‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖`. -/
+theorem IsThetaSchemeSolution.norm_succ_le (h : IsThetaSchemeSolution ι a S θ k F U)
+    (hθ : 1 / 2 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
+  rcases le_total θ 1 with hθ1 | hθ1
+  · exact h.norm_succ_le_of_le_one hθ hθ1 hnn hk n
+  · exact h.norm_succ_le_of_one_le hθ1 hnn hk n
+
+/-- **Stability of the θ-scheme**, for `θ ≥ 1/2`. If the form `a` is nonnegative on the trial
+space and `0 ≤ k`, then `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`. -/
+theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S θ k F U)
+    (hθ : 1 / 2 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k * ∑ j ∈ Finset.range n, ‖F j‖ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, mul_add]
+    linarith [h.norm_succ_le hθ hnn hk n]
 
 /-- One step of the θ-scheme is uniquely solvable on a finite-dimensional trial space on which
 the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate. -/

@@ -169,8 +169,9 @@ theorem exists_toDistr_eq_and_norm_le_of_lineDerivOp_eq (φ : ContDiffBump (0 : 
   set B : lp (fun _ : ℕ ↦ ℝ) q := (max CΔ 0 * ‖f‖) • e + c • ∑ i, (v i).weightedBlockNorms
   have hB (j : ℕ) : B j = (max CΔ 0 * ‖f‖) * (if j = 0 then 1 else 0) +
       c * ∑ i, 2 ^ (s * j) * ‖(v i).block j‖ := by
-    simp only [B, e, lp.coeFn_add, lp.coeFn_smul, lp.coeFn_sum, Pi.add_apply, Pi.smul_apply,
-      Finset.sum_apply, smul_eq_mul, lp.single_apply, Pi.single_apply, weightedBlockNorms_apply]
+    simp only [B, e, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sum, Pi.add_apply,
+      Pi.smul_apply, Finset.sum_apply, smul_eq_mul, lp.single_apply, Pi.single_apply,
+      weightedBlockNorms_apply]
   obtain ⟨w, hw, hwn⟩ :=
     exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq (s := s + 1) g B hg fun j ↦ by
       rw [hB]

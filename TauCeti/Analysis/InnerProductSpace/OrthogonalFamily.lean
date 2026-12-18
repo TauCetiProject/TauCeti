@@ -35,6 +35,8 @@ For the vectors themselves, completeness is enough: finite Pythagoras gives
 squared norms, without requiring the seminorm to separate points.
 
 Normalizing the nonzero vectors of a pairwise orthogonal family gives an orthonormal family.
+Bessel's inequality for that family reads `∑ i ∈ s, ‖⟪v i, x⟫‖² / ‖v i‖² ≤ ‖x‖²`
+(`TauCeti.sum_sq_norm_inner_div_le_of_pairwise_inner_eq_zero`), where zero vectors are allowed.
 
 The residue classes modulo `L` give the almost-orthogonal version: if `⟪v i, v j⟫ = 0` whenever
 `i + L ≤ j`, then `‖∑ i ∈ s, v i‖² ≤ L ∑ i ∈ s, ‖v i‖²`
@@ -53,11 +55,6 @@ terms `X (j - 1)`, finite Pythagoras telescopes to
 `u` at `+∞`, the squared norms of all increments sum to `‖u‖² - ‖l‖²`
 (`TauCeti.hasSum_norm_sub_sq_of_inner_sub_eq_zero`); applied in `L²`, this is the norm identity
 for the differences of a square-integrable Hilbert-valued martingale.
-
-Orthogonality also gives linear independence: a nonzero vector followed by a linearly independent
-family of vectors orthogonal to it is linearly independent
-(`LinearIndependent.finCons_of_inner_eq_zero`), as for an outward normal followed by a basis of a
-tangent space.
 -/
 
 public section
@@ -342,22 +339,18 @@ theorem orthonormal_inv_norm_smul_of_pairwise_inner_eq_zero {v : ι → E}
   · simp [norm_smul, i.property]
   · simp [inner_smul_left, inner_smul_right, hv (Subtype.coe_ne_coe.mpr hij)]
 
+/-- **Bessel's inequality for an orthogonal family.** If the vectors `vᵢ` are pairwise orthogonal,
+then `∑ i ∈ s, ‖⟪vᵢ, x⟫‖² / ‖vᵢ‖² ≤ ‖x‖²`. Indices with `vᵢ = 0` contribute `0`. -/
+theorem sum_sq_norm_inner_div_le_of_pairwise_inner_eq_zero {v : ι → E}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) (s : Finset ι) (x : E) :
+    ∑ i ∈ s, ‖⟪v i, x⟫_𝕜‖ ^ 2 / ‖v i‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+  classical
+  have h := (orthonormal_inv_norm_smul_of_pairwise_inner_eq_zero hv).sum_inner_products_le
+    (s := s.subtype (v · ≠ 0)) x
+  refine le_of_eq_of_le ?_ h
+  rw [← Finset.sum_filter_of_ne (p := (v · ≠ 0)) fun i _ hi h0 ↦ hi (by simp [h0]),
+    ← Finset.sum_subtype_eq_sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [inner_smul_left, mul_pow, div_eq_inv_mul]
+
 end TauCeti
-
-namespace LinearIndependent
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- A nonzero vector followed by a linearly independent family of vectors orthogonal to it is
-linearly independent. -/
-theorem finCons_of_inner_eq_zero {n : ℕ} {p : E} (hp : p ≠ 0) {v : Fin n → E}
-    (hv : LinearIndependent 𝕜 v) (horth : ∀ i, inner 𝕜 p (v i) = 0) :
-    LinearIndependent 𝕜 (Fin.cons p v : Fin (n + 1) → E) := by
-  refine hv.finCons fun hmem ↦ hp ?_
-  have hle : Submodule.span 𝕜 (Set.range v) ≤ (𝕜 ∙ p)ᗮ := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact Submodule.mem_orthogonal_singleton_iff_inner_right.2 (horth i)
-  exact inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle hmem))
-
-end LinearIndependent

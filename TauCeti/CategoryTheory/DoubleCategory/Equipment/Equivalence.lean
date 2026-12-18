@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Preservation.Lax
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.EquipCat
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Functor.Lax
@@ -43,10 +44,6 @@ namespace TauCeti
 open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct
 
-/-! ### Transport of the equipment property -/
-
-section Invariance
-
 /-- Every tight isomorphism admits a companion if and only if every tight isomorphism admits a
 conjoint, via `Companion.toConjointInv` and `Conjoint.toCompanionInv`. -/
 theorem nonempty_companion_iso_iff_nonempty_conjoint_iso
@@ -56,45 +53,40 @@ theorem nonempty_companion_iso_iff_nonempty_conjoint_iso
   ⟨fun h _ _ i => (h i.symm).map (Companion.toConjointInv i.symm),
     fun h _ _ i => (h i.symm).map (Conjoint.toCompanionInv i.symm)⟩
 
-/-- If `𝟭 D ≅ F ⋙ G.toFunctor` for a normal lax double functor `G : LaxDoubleFunctor E D` from a
-double category with companions, and every tight isomorphism of `D` has a companion, then every
-tight arrow of `D` has a companion. -/
-theorem HasCompanions.of_natIso
-    {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
-    {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
-    [HasCompanions E] (F : D ⥤ E) (G : LaxDoubleFunctor E D) [G.IsNormal]
-    (η : 𝟭 D ≅ F ⋙ G.toFunctor)
-    (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) :
-    HasCompanions D where
-  nonempty_companion {a b} f := by
-    obtain ⟨C₁⟩ := hiso (η.app a)
-    obtain ⟨C₂⟩ := hiso (η.app b).symm
-    let Cg : Companion (G.map (F.map f)) := G.mapCompanion (Companion.choose (F.map f))
-    have hfac : ((η.app a).hom ≫ G.map (F.map f)) ≫ (η.app b).inv = f := by
-      have hnat : f ≫ (η.app b).hom = (η.app a).hom ≫ G.map (F.map f) := η.hom.naturality f
-      rw [← hnat, Category.assoc, (η.app b).hom_inv_id]
-      exact Category.comp_id f
-    exact ⟨((C₁.comp Cg).comp C₂).cast hfac⟩
+section NatIso
 
-/-- If `𝟭 D ≅ F ⋙ G.toFunctor` for a normal lax double functor `G : LaxDoubleFunctor E D` from a
-double category with conjoints, and every tight isomorphism of `D` has a conjoint, then every tight
-arrow of `D` has a conjoint. -/
-theorem HasConjoints.of_natIso
-    {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
-    {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
-    [HasConjoints E] (F : D ⥤ E) (G : LaxDoubleFunctor E D) [G.IsNormal]
-    (η : 𝟭 D ≅ F ⋙ G.toFunctor)
-    (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Conjoint i.hom)) :
-    HasConjoints D where
+variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
+  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
+
+/-- Let `G : E → D` be a normal lax double functor and `η : 𝟭 D ≅ F ⋙ G` a natural isomorphism
+of tight functors. If every tight arrow of `E` has a companion and the components of `η` and of
+its inverse have companions, then every tight arrow of `D` has a companion. -/
+theorem HasCompanions.of_natIso [HasCompanions E] (G : LaxDoubleFunctor E D) [G.IsNormal]
+    {F : D ⥤ E} (η : 𝟭 D ≅ F ⋙ G.toFunctor) (hhom : ∀ a, Nonempty (Companion (η.hom.app a)))
+    (hinv : ∀ a, Nonempty (Companion (η.inv.app a))) : HasCompanions D where
+  nonempty_companion {a b} f := by
+    obtain ⟨Ca⟩ := hhom a
+    obtain ⟨Cb⟩ := hinv b
+    obtain ⟨CF⟩ := HasCompanions.nonempty_companion (F.map f)
+    -- `NatIso.naturality_2 η f` is `η_a ≫ G (F f) ≫ η_b⁻¹ = f`, up to the `rfl` lemmas
+    -- `Functor.comp_map` and `Functor.id_map`.
+    exact ⟨(Ca.comp ((G.mapCompanion CF).comp Cb)).cast (NatIso.naturality_2 η f)⟩
+
+/-- Let `G : E → D` be a normal lax double functor and `η : 𝟭 D ≅ F ⋙ G` a natural isomorphism
+of tight functors. If every tight arrow of `E` has a conjoint and the components of `η` and of
+its inverse have conjoints, then every tight arrow of `D` has a conjoint. -/
+theorem HasConjoints.of_natIso [HasConjoints E] (G : LaxDoubleFunctor E D) [G.IsNormal]
+    {F : D ⥤ E} (η : 𝟭 D ≅ F ⋙ G.toFunctor) (hhom : ∀ a, Nonempty (Conjoint (η.hom.app a)))
+    (hinv : ∀ a, Nonempty (Conjoint (η.inv.app a))) : HasConjoints D where
   nonempty_conjoint {a b} f := by
-    obtain ⟨C₁⟩ := hiso (η.app a)
-    obtain ⟨C₂⟩ := hiso (η.app b).symm
-    let Cg : Conjoint (G.map (F.map f)) := G.mapConjoint (Conjoint.choose (F.map f))
-    have hfac : ((η.app a).hom ≫ G.map (F.map f)) ≫ (η.app b).inv = f := by
-      have hnat : f ≫ (η.app b).hom = (η.app a).hom ≫ G.map (F.map f) := η.hom.naturality f
-      rw [← hnat, Category.assoc, (η.app b).hom_inv_id]
-      exact Category.comp_id f
-    exact ⟨((C₁.comp Cg).comp C₂).cast hfac⟩
+    obtain ⟨Ca⟩ := hhom a
+    obtain ⟨Cb⟩ := hinv b
+    obtain ⟨CF⟩ := HasConjoints.nonempty_conjoint (F.map f)
+    -- `NatIso.naturality_2 η f` is `η_a ≫ G (F f) ≫ η_b⁻¹ = f`, up to the `rfl` lemmas
+    -- `Functor.comp_map` and `Functor.id_map`.
+    exact ⟨(Ca.comp ((G.mapConjoint CF).comp Cb)).cast (NatIso.naturality_2 η f)⟩
+
+end NatIso
 
 /-- If `𝟭 D ≅ F ⋙ G.toFunctor` for a normal lax double functor `G : LaxDoubleFunctor E D` from an
 equipment `E`, and every tight isomorphism of `D` has a companion, then `D` is an equipment. -/
@@ -105,27 +97,39 @@ theorem IsEquipment.of_natIso
     (η : 𝟭 D ≅ F ⋙ G.toFunctor)
     (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) :
     IsEquipment D := by
-  have : HasCompanions D := HasCompanions.of_natIso F G η hiso
+  have : HasCompanions D := HasCompanions.of_natIso G η (fun a ↦ hiso (η.app a))
+    (fun a ↦ hiso (η.app a).symm)
   have : HasConjoints D :=
-    HasConjoints.of_natIso F G η (nonempty_companion_iso_iff_nonempty_conjoint_iso.mp hiso)
+    HasConjoints.of_natIso G η
+      (fun a ↦ (nonempty_companion_iso_iff_nonempty_conjoint_iso.mp hiso) (η.app a))
+      (fun a ↦ (nonempty_companion_iso_iff_nonempty_conjoint_iso.mp hiso) (η.app a).symm)
   exact IsEquipment.of_hasCompanions_hasConjoints
 
-/-- A pseudo double category equivalent in `DblCat` to an equipment is itself an equipment,
-provided every tight isomorphism admits a companion. -/
-theorem IsEquipment.of_equivalence
-    {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) [IsEquipment E]
-    (hiso : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) :
-    IsEquipment D :=
-  IsEquipment.of_natIso e.toTight.functor e.inv.toLax e.toTight.unitIso hiso
+section Equivalence
 
-/-- For a pseudo double category equivalent in `DblCat` to an equipment, being an equipment is
-equivalent to every tight isomorphism admitting a companion. -/
-theorem isEquipment_iff_forall_nonempty_companion_iso
-    {D E : DblCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) [IsEquipment E] :
+variable {D E : DblCat.{u, v, w, x}}
+
+/-- A pseudo double category `D` equivalent in `DblCat` to an equipment is an equipment, provided
+every tight isomorphism of `D` has a companion. -/
+theorem IsEquipment.of_equivalence (e : Bicategory.Equivalence D E) [IsEquipment E]
+    (h : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) : IsEquipment D :=
+  let η := e.toTight.unitIso
+  -- `(η.app a).hom` and `(η.app a).symm.hom` are `η.hom.app a` and `η.inv.app a` by `rfl`
+  -- (`Iso.app_hom`, `Iso.app_inv`), and `e.toTight.inverse` is `e.inv.toFunctor`.
+  have := HasCompanions.of_natIso e.inv.toLax η (fun a => h (η.app a))
+    (fun a => h (η.app a).symm)
+  have := HasConjoints.of_natIso e.inv.toLax η
+    (fun a => (h (η.app a).symm).map (Companion.toConjointInv (η.app a).symm))
+    (fun a => (h (η.app a)).map (Companion.toConjointInv (η.app a)))
+  ⟨⟩
+
+/-- A pseudo double category equivalent in `DblCat` to an equipment is an equipment iff each of
+its tight isomorphisms has a companion. -/
+theorem isEquipment_iff_of_equivalence (e : Bicategory.Equivalence D E) [IsEquipment E] :
     IsEquipment D ↔ ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom) :=
-  ⟨fun _ _ _ i => ⟨Companion.choose i.hom⟩, fun hiso => IsEquipment.of_equivalence e hiso⟩
+  ⟨fun _ _ _ i => HasCompanions.nonempty_companion i.hom, IsEquipment.of_equivalence e⟩
 
-end Invariance
+end Equivalence
 
 /-! ### Action on globular hom-categories and loose-arrow categories -/
 

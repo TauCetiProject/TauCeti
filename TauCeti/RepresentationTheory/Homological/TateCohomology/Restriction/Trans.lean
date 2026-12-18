@@ -47,33 +47,33 @@ restricting from `G` to `H` and then from `H` to `K` is restriction from `G` to 
 @[reassoc]
 theorem negSuccRes_trans {K H : Subgroup G} (hKH : K ≤ H) (n : ℕ) [NeZero n] :
     negSuccRes M H n ≫ negSuccRes (Rep.res H.subtype M) (K.subgroupOf H) n ≫
-      map (e := Subgroup.subgroupOfEquivOfLe hKH) (φ := LinearMap.id)
-        (Rep.isIntertwiningMap_res_res M (Subgroup.subtype_comp_subgroupOfEquivOfLe hKH))
+      TateCohomology.map (Subgroup.subgroupOfEquivOfLe hKH) (Rep.isIntertwiningMap_res_res M
+          (Subgroup.subtype_comp_subgroupOfEquivOfLe hKH)).toRes
         (Int.negSucc n) = negSuccRes M K n := by
   -- Compare both sides in group homology, where restriction is the transfer.
-  rw [← cancel_mono (negSuccIso (Rep.res K.subtype M) n).hom]
-  simp only [Category.assoc, map_comp_negSuccIso_hom, negSuccRes_comp_negSuccIso_hom_assoc,
-    negSuccRes_comp_negSuccIso_hom, TauCeti.groupHomology.transfer_trans]
+  rw [← cancel_mono (negSuccIso (Rep.res K.subtype M) n).hom, Category.assoc, Category.assoc,
+    map_comp_negSuccIso_hom]
+  simp only [negSuccRes_comp_negSuccIso_hom_assoc, negSuccRes_comp_negSuccIso_hom,
+    TauCeti.groupHomology.transfer_trans]
 
 /-- **Tate restriction below degree `-1` is compatible with a group isomorphism** `e : G ≃* G'`
-carrying `S` onto `S'`: for a compatible pair `(e, φ)`, restricting to `S'` after transporting
-along `(e, φ)` is transporting along the restricted pair after restricting to `S`. This is
+carrying `S` onto `S'`: for a morphism `φ : M ⟶ Res(e)(N)`, restricting to `S'` after transporting
+along `φ` is transporting along the restriction of `φ` after restricting to `S`. This is
 `TauCeti.groupHomology.map_comp_transfer_congrOfMapEq` in Tate cohomology. -/
 @[reassoc]
 theorem map_comp_negSuccRes {G' : Type u} [Group G'] [Fintype G'] (e : G ≃* G') {N : Rep.{u} R G'}
-    {φ : M.V →ₗ[R] N.V} (hφ : M.ρ.IsIntertwiningMap (N.ρ.comp (e : G →* G')) φ) {S : Subgroup G}
-    {S' : Subgroup G'} (he : S.map (e : G →* G') = S') (n : ℕ) [NeZero n] :
-    map hφ (Int.negSucc n) ≫ negSuccRes N S' n =
-      negSuccRes M S n ≫ map (e := TauCeti.Subgroup.congrOfMapEq e he) (φ := φ)
-        ⟨fun s v ↦ by simpa using hφ.isIntertwining (s : G) v⟩ (Int.negSucc n) := by
+    (φ : M ⟶ Rep.res (e : G →* G') N) {S : Subgroup G} {S' : Subgroup G'}
+    (he : S.map (e : G →* G') = S') (n : ℕ) [NeZero n] :
+    TateCohomology.map e φ (Int.negSucc n) ≫ negSuccRes N S' n =
+      negSuccRes M S n ≫ TateCohomology.map (TauCeti.Subgroup.congrOfMapEq e he)
+        ((Rep.resFunctor S.subtype).map φ ≫
+          (Rep.isIntertwiningMap_res_res N (Subgroup.subtype_comp_congrOfMapEq e he)).toRes)
+        (Int.negSucc n) := by
   -- Compare both sides in group homology, where restriction is the transfer.
-  rw [← cancel_mono (negSuccIso (Rep.res S'.subtype N) n).hom]
-  simp only [Category.assoc, map_comp_negSuccIso_hom, negSuccRes_comp_negSuccIso_hom_assoc,
-    negSuccRes_comp_negSuccIso_hom, map_comp_negSuccIso_hom_assoc]
-  -- What is left is the compatibility of the transfer with `(e, φ)`, up to the two presentations
-  -- of the restricted coefficient map over `S`.
-  exact _ ≫= (TauCeti.groupHomology.map_comp_transfer_congrOfMapEq e he hφ.toRes n).trans
-    (_ ≫= groupHomology.map_congr rfl (by simp) n)
+  rw [← cancel_mono (negSuccIso (Rep.res S'.subtype N) n).hom, Category.assoc, Category.assoc,
+    map_comp_negSuccIso_hom, negSuccRes_comp_negSuccIso_hom_assoc, negSuccRes_comp_negSuccIso_hom,
+    map_comp_negSuccIso_hom_assoc]
+  exact _ ≫= TauCeti.groupHomology.map_comp_transfer_congrOfMapEq e he φ n
 
 /-- **Tate restriction below degree `-1` is natural in the coefficient representation.** This is
 `map_comp_negSuccRes` along the identity of `G`. -/
@@ -82,14 +82,15 @@ theorem negSuccRes_natural (H : Subgroup G) {N : Rep.{u} R G} (f : M ⟶ N) (n :
     (tateCohomologyFunctor (Int.negSucc n)).map f ≫ negSuccRes N H n =
       negSuccRes M H n ≫ (tateCohomologyFunctor (Int.negSucc n)).map
         ((Rep.resFunctor H.subtype).map f) := by
-  have hf : M.ρ.IsIntertwiningMap (N.ρ.comp ((MulEquiv.refl G : G ≃* G) : G →* G))
-      f.hom.toLinearMap := ⟨fun g v ↦ Rep.hom_comm_apply f g v⟩
-  have h := map_comp_negSuccRes M (MulEquiv.refl G) hf (S' := H) (Subgroup.map_id H) n
+  let g := (Rep.resFunctor H.subtype).map f
+  -- `f` and `g` are morphisms into the restrictions along the identity (`Rep.res_id`).
+  have h := map_comp_negSuccRes M (MulEquiv.refl G) (N := N) f (S' := H) (Subgroup.map_id H) n
   rw [map_refl] at h
-  -- The restricted pair lies along `congrOfMapEq (MulEquiv.refl G) _`, the identity of `H`.
-  exact h.trans (negSuccRes M H n ≫= (map_congr (e₂ := MulEquiv.refl H)
-    (h₂ := ⟨fun h v ↦ Rep.hom_comm_apply ((Rep.resFunctor H.subtype).map f) h v⟩)
-    (MulEquiv.ext fun x ↦ Subtype.ext (Subgroup.coe_congrOfMapEq_apply _ _ x)) rfl _).trans
-      (map_refl _ _))
+  have hg := map_refl (M := Rep.res H.subtype M) (N := Rep.res H.subtype N) g (Int.negSucc n)
+  -- The restricted morphism lies along `congrOfMapEq (MulEquiv.refl G) _`, the identity of `H`.
+  refine h.trans (negSuccRes M H n ≫= (TateCohomology.map_congr
+    (MulEquiv.ext fun x ↦ Subtype.ext (Subgroup.coe_congrOfMapEq_apply _ _ x)) ?_ _).trans hg)
+  rw [Rep.hom_comp_toLinearMap, IsIntertwiningMap.toRes_hom_toLinearMap, LinearMap.id_comp]
+  exact Rep.resMap_hom_toLinearMap _ f
 
 end TauCeti.TateCohomology

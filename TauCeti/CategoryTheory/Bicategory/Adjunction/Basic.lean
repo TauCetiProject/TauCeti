@@ -25,7 +25,8 @@ equivalences `a ≌ b` and `b ≌ c` compose to `e₁.trans e₂ : a ≌ c`, wit
 composites. The composite is built with `Bicategory.Equivalence.mkOfAdjointifyCounit`, so only the
 unit and counit isomorphisms are given and the counit is adjointified; the given counit already
 satisfies the left triangle identity, so adjointification leaves it unchanged
-(`adjointifyCounit_eq_of_left_triangle`), and `trans_counit` states it directly.
+(`adjointifyCounit_eq_of_left_triangle`), and `trans_counit` states it directly. In general the
+adjointified counit is given by an explicit formula (`adjointifyCounit_hom`).
 
 A pseudofunctor faithful on the hom-categories from `a` to `b` and from `b` to `a`
 reflects specified adjunction data with supplied unit and counit lifts
@@ -177,6 +178,14 @@ lemma rightZigzag_eq {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε :
     rightZigzag η ε = g ◁ η ≫ (α_ g f g).inv ≫ ε ▷ g := by
   dsimp only [rightZigzag]
   bicategory
+
+/-- The adjointified counit of isomorphisms `η : 𝟙 a ≅ f ≫ g` and `ε : g ≫ f ≅ 𝟙 b` is `ε`
+precomposed with `g` whiskered by the right zigzag of `ε⁻¹` and `η⁻¹` (the inverse of the left
+zigzag of `η` and `ε`), with all coherence maps explicit. -/
+lemma adjointifyCounit_hom {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ≅ f ≫ g) (ε : g ≫ f ≅ 𝟙 b) :
+    (adjointifyCounit η ε).hom =
+      g ◁ ((ρ_ f).inv ≫ f ◁ ε.inv ≫ (α_ f g f).inv ≫ η.inv ▷ f ≫ (λ_ f).hom) ≫ ε.hom := by
+  simp [adjointifyCounit, rightZigzag_eq]
 
 /-- Adjointifying a counit which already satisfies the left triangle identity with `η` does not
 change it. -/
