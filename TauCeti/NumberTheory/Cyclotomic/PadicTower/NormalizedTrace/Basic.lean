@@ -31,7 +31,7 @@ separated codomain.
 
 For every finite cyclotomic level, `padicCyclotomicField.normalizedTraceToLevel` and
 `padicCyclotomicField.normalizedTraceCompletionToLevel` are the corresponding bounded
-normalized traces. The algebraic kernel `padicCyclotomicField.normalizedTraceKerToLevel`
+normalized traces. The algebraic kernel `padicCyclotomicField.normalizedTraceToLevelKer`
 embeds densely in the completed kernel.
 
 The carrier is Mathlib's uniform completion of the full cyclotomic tower, retaining its
@@ -136,16 +136,16 @@ local notation "K" => padicCyclotomicField p Ω
 
 /-- The subspace of the full algebraic cyclotomic tower killed by the normalized trace
 to the given finite level. -/
-noncomputable def normalizedTraceKerToLevel (n : ℕ) : Submodule ℚ_[p] Ω :=
+noncomputable def normalizedTraceToLevelKer (n : ℕ) : Submodule ℚ_[p] Ω :=
   (cyclotomicTower p ℚ_[p] Ω).toSubmodule ⊓
     ((normalizedTrace (K n) Ω).restrictScalars ℚ_[p]).ker
 
 /-- Membership in the algebraic kernel consists of tower membership and trace zero. -/
 @[simp]
-theorem mem_normalizedTraceKerToLevel_iff (n : ℕ) {x : Ω} :
-    x ∈ normalizedTraceKerToLevel p n ↔
+theorem mem_normalizedTraceToLevelKer_iff (n : ℕ) {x : Ω} :
+    x ∈ normalizedTraceToLevelKer p n ↔
       x ∈ F ∧ normalizedTrace (K n) Ω x = 0 := by
-  simp [normalizedTraceKerToLevel]
+  simp [normalizedTraceToLevelKer]
 
 local instance (n : ℕ) : CompleteSpace (K n) :=
   FiniteDimensional.completeSpace ℚ_[p] (K n)
@@ -161,6 +161,19 @@ noncomputable def normalizedTraceToLevel (n : ℕ) : F →L[ℚ_[p]] K n :=
 theorem normalizedTraceToLevel_apply (n : ℕ) (x : F) :
     normalizedTraceToLevel p n x = normalizedTrace (K n) Ω (x : Ω) := by
   simp [normalizedTraceToLevel]
+
+/-- The algebraic normalized trace to level `n` satisfies Tate's uniform bound. -/
+theorem norm_normalizedTraceToLevel_apply_le (n : ℕ) (x : F) :
+    ‖normalizedTraceToLevel p n x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
+  rw [normalizedTraceToLevel_apply]
+  exact norm_normalizedTrace_le_of_mem_cyclotomicTower p n x.property
+
+/-- The algebraic normalized trace to level `n` fixes that level. -/
+@[simp high]
+theorem normalizedTraceToLevel_apply_of_mem (n : ℕ) (x : F) (hx : (x : Ω) ∈ K n) :
+    normalizedTraceToLevel p n x = ⟨x, hx⟩ := by
+  rw [normalizedTraceToLevel_apply]
+  exact Subtype.ext (Algebra.normalizedTrace_eq_self_of_mem hx)
 
 /-- The bounded trace kernel is the trace-zero part of the cyclotomic tower. -/
 theorem mem_ker_normalizedTraceToLevel_iff (n : ℕ) {x : F} :
@@ -179,14 +192,33 @@ theorem normalizedTraceCompletionToLevel_coe (n : ℕ) (x : F) :
       normalizedTrace (K n) Ω (x : Ω) :=
   (ContinuousLinearMap.fromCompletion_apply_coe _ _).trans (normalizedTraceToLevel_apply p n x)
 
-private noncomputable def normalizedTraceKerToLevelEquiv (n : ℕ) :
-    normalizedTraceKerToLevel p n ≃ₗᵢ[ℚ_[p]] (normalizedTraceToLevel p n).ker where
+/-- Tate's pointwise bound on the trace to level `n` persists on the completion. -/
+theorem norm_normalizedTraceCompletionToLevel_apply_le (n : ℕ) (x : Completion F) :
+    ‖normalizedTraceCompletionToLevel p n x‖ ≤
+      (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x =>
+    simpa only [normalizedTraceCompletionToLevel_coe, Completion.norm_coe,
+      ← normalizedTraceToLevel_apply] using norm_normalizedTraceToLevel_apply_le p n x
+
+/-- The completed normalized trace to level `n` fixes that level. -/
+@[simp high]
+theorem normalizedTraceCompletionToLevel_coe_of_mem (n : ℕ) (x : F) (hx : (x : Ω) ∈ K n) :
+    normalizedTraceCompletionToLevel p n (x : Completion F) = ⟨x, hx⟩ := by
+  rw [normalizedTraceCompletionToLevel_coe, ← normalizedTraceToLevel_apply]
+  exact normalizedTraceToLevel_apply_of_mem p n x hx
+
+private noncomputable def normalizedTraceToLevelKerEquiv (n : ℕ) :
+    normalizedTraceToLevelKer p n ≃ₗᵢ[ℚ_[p]] (normalizedTraceToLevel p n).ker where
   toLinearEquiv :=
     { toFun := fun x ↦
-        let hx := (mem_normalizedTraceKerToLevel_iff p n).mp x.property
+        let hx := (mem_normalizedTraceToLevelKer_iff p n).mp x.property
         ⟨⟨x, hx.1⟩, (mem_ker_normalizedTraceToLevel_iff p n).mpr hx.2⟩
-      invFun := fun x ↦ ⟨x.val, (mem_normalizedTraceKerToLevel_iff p n).mpr
+      invFun := fun x ↦ ⟨x.val, (mem_normalizedTraceToLevelKer_iff p n).mpr
         ⟨x.val.property, (mem_ker_normalizedTraceToLevel_iff p n).mp x.property⟩⟩
+      -- Both maps only change subtype membership proofs. Addition, scalar multiplication,
+      -- and the norm are all inherited from `Ω`, also through the nested subtype of `F`.
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -195,30 +227,29 @@ private noncomputable def normalizedTraceKerToLevelEquiv (n : ℕ) :
 
 /-- The algebraic trace-zero subspace embeds isometrically in the kernel of the
 completed normalized trace to level `n`. -/
-noncomputable def normalizedTraceKerToLevelToCompletion (n : ℕ) :
-    normalizedTraceKerToLevel p n →ₗᵢ[ℚ_[p]] (normalizedTraceCompletionToLevel p n).ker :=
+noncomputable def normalizedTraceToLevelKerToCompletion (n : ℕ) :
+    normalizedTraceToLevelKer p n →ₗᵢ[ℚ_[p]] (normalizedTraceCompletionToLevel p n).ker :=
   (normalizedTraceToLevel p n).kerToCompletion.comp
-    (normalizedTraceKerToLevelEquiv p n).toLinearIsometry
+    (normalizedTraceToLevelKerEquiv p n).toLinearIsometry
 
 /-- On underlying elements the inclusion of trace kernels is completion coercion. -/
 @[simp]
-theorem coe_normalizedTraceKerToLevelToCompletion (n : ℕ) (x : normalizedTraceKerToLevel p n) :
-    (normalizedTraceKerToLevelToCompletion p n x : UniformSpace.Completion F) =
-      (⟨x, ((mem_normalizedTraceKerToLevel_iff p n).mp x.property).1⟩ : F) := by
+theorem coe_normalizedTraceToLevelKerToCompletion (n : ℕ) (x : normalizedTraceToLevelKer p n) :
+    (normalizedTraceToLevelKerToCompletion p n x : UniformSpace.Completion F) =
+      (⟨x, ((mem_normalizedTraceToLevelKer_iff p n).mp x.property).1⟩ : F) := by
   exact ContinuousLinearMap.coe_kerToCompletion _ _
 
 /-- The algebraic trace kernel is dense in the kernel of the completed trace. -/
-theorem denseRange_normalizedTraceKerToLevelToCompletion (n : ℕ) :
-    DenseRange (normalizedTraceKerToLevelToCompletion p n) := by
+theorem denseRange_normalizedTraceToLevelKerToCompletion (n : ℕ) :
+    DenseRange (normalizedTraceToLevelKerToCompletion p n) := by
   have hd : DenseRange (normalizedTraceToLevel p n).kerToCompletion := by
     apply ContinuousLinearMap.denseRange_kerToCompletion
     refine ⟨1, fun y _ ↦ ⟨⟨y, ?_⟩, ?_, ?_⟩⟩
     · exact (mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨n, y.property⟩
-    · rw [normalizedTraceToLevel_apply]
-      exact Subtype.ext (Algebra.normalizedTrace_eq_self_of_mem y.property)
+    · exact normalizedTraceToLevel_apply_of_mem p n _ y.property
     · rw [one_mul]
       exact le_rfl
-  exact hd.comp (normalizedTraceKerToLevelEquiv p n).surjective.denseRange
+  exact hd.comp (normalizedTraceToLevelKerEquiv p n).surjective.denseRange
     (normalizedTraceToLevel p n).kerToCompletion.continuous
 
 end padicCyclotomicField
