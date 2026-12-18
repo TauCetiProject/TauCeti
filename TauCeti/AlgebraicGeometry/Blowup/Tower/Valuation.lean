@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.PrincipalIdealRing
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
 /-!
 # Centres of discrete valuations along towers of point blowups
@@ -72,36 +73,6 @@ universe u
 namespace AlgebraicGeometry
 
 variable {V : CommRingCat.{u}} [IsDomain V] [IsDiscreteValuationRing V] {X : Scheme.{u}}
-
-omit [IsDomain V] [IsDiscreteValuationRing V] in
-/-- If the residue of `u` is transcendental over the residue field of `A` and `φ a = u * φ b`,
-then `u` is a unit and neither `a` nor `b` is a unit. -/
-private lemma isUnit_and_not_isUnit_of_transcendental [IsLocalRing V] {A : Type*} [CommRing A]
-    [IsLocalRing A] (φ : A →+* V) [IsLocalHom φ] {a b : A} {u : V} (hab : φ a = u * φ b)
-    (hu : ∀ p : (ResidueField A)[X], p.eval₂ (ResidueField.map φ) (residue V u) = 0 → p = 0) :
-    IsUnit u ∧ ¬ IsUnit a ∧ ¬ IsUnit b := by
-  have hu' : IsUnit u := by
-    by_contra h
-    exact X_ne_zero (hu X (by simp [(residue_eq_zero_iff u).mpr ((mem_maximalIdeal u).mpr h)]))
-  -- `a` is a unit exactly when `b` is.
-  have hab' : IsUnit a ↔ IsUnit b := by
-    constructor
-    · intro ha
-      have : IsUnit (u * φ b) := hab ▸ ha.map φ
-      exact (isUnit_map_iff φ b).mp (isUnit_of_mul_isUnit_right this)
-    · intro hb'
-      exact (isUnit_map_iff φ a).mp (hab ▸ hu'.mul (hb'.map φ))
-  refine ⟨hu', fun ha ↦ ?_, fun hb' ↦ ?_⟩
-  all_goals
-    have ha : IsUnit a := by tauto
-    have hb' : IsUnit b := by tauto
-    -- The residue of `u` would be the root `residue a / residue b` of a linear polynomial.
-    have hb0 : residue A b ≠ 0 := (residue_ne_zero_iff_isUnit b).mpr hb'
-    refine X_sub_C_ne_zero (residue A a * (residue A b)⁻¹) (hu _ ?_)
-    have : ResidueField.map φ (residue A b) ≠ 0 := (_root_.map_ne_zero _).mpr hb0
-    rw [ResidueField.map_residue] at this
-    rw [eval₂_sub, eval₂_X, eval₂_C, map_mul, map_inv₀, ResidueField.map_residue,
-      ResidueField.map_residue, hab, map_mul, mul_inv_cancel_right₀ this, sub_self]
 
 open Scheme.IdealSheafData
 
@@ -168,9 +139,11 @@ private lemma eval₂_residueField_map_eq_zero_imp [IsLocalRing V] {Y : Scheme.{
       (ResidueField (Y.presheaf.stalk (s' (closedPoint V)))) :=
     π.finite_residueFieldMap_of_isClosed hz
   -- `G ∘ F` is the residue map of `s' ≫ π`.
-  have hGF : G.comp F = ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun w ↦ congrArg (residue V)
-      congr($(Scheme.stalkClosedPointTo_comp s' π).hom w).symm)
+  have hGF : G.comp F = ResidueField.map (Scheme.stalkClosedPointTo (s' ≫ π)).hom := by
+    refine RingHom.ext fun w ↦ ?_
+    obtain ⟨w, rfl⟩ := residue_surjective w
+    simp only [F, G, RingHom.comp_apply, ResidueField.map_residue]
+    exact congrArg (residue V) congr($(Scheme.stalkClosedPointTo_comp s' π).hom w).symm
   have ht : Transcendental (ResidueField (X.presheaf.stalk (π (s' (closedPoint V)))))
       (residue V u) :=
     transcendental_iff.mpr fun p hp ↦ hu p (by
@@ -214,15 +187,14 @@ private theorem exists_addVal_lt_of_lift [IsLocallyNoetherian X] {x : X}
   have hφ (w) : φ w = ψ ((P.blowupToBase.stalkMap (s' (closedPoint V))).hom w) :=
     congr($(Scheme.stalkClosedPointTo_comp s' P.blowupToBase).hom w)
   obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental φ hab hu
-  have ha0 : φ a ≠ 0 := by rw [hab]; exact mul_ne_zero hu'.ne_zero hb
   -- Divide `a` and `b` by the local equation `d` of the exceptional divisor.
   obtain ⟨d, hdm, hfac⟩ := exists_mul_eq_stalkMap P hP hx
   obtain ⟨a', ha'⟩ := hfac a ha
   obtain ⟨b', hb''⟩ := hfac b hb'
-  have hφa : φ a = ψ a' * ψ d := (hφ a).trans ((congrArg ψ ha'.symm).trans (map_mul ψ a' d))
-  have hφb : φ b = ψ b' * ψ d := (hφ b).trans ((congrArg ψ hb''.symm).trans (map_mul ψ b' d))
+  have hφa : φ a = ψ a' * ψ d := (hφ a).trans (by rw [← ha', map_mul])
+  have hφb : φ b = ψ b' * ψ d := (hφ b).trans (by rw [← hb'', map_mul])
   have hψd : ¬ IsUnit (ψ d) := (mem_maximalIdeal _).mp (map_nonunit ψ d hdm)
-  have hψd0 : ψ d ≠ 0 := fun h ↦ ha0 (by rw [hφa, h, mul_zero])
+  have hψd0 : ψ d ≠ 0 := fun h ↦ hb (by rw [hφb, h, mul_zero])
   have hab' : ψ a' = u * ψ b' := mul_right_cancel₀ hψd0 (by rw [← hφa, mul_assoc, ← hφb, hab])
   have hb'0 : ψ b' ≠ 0 := fun h ↦ hb (by rw [hφb, h, zero_mul])
   subst hP
@@ -258,11 +230,10 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
       BlowupTower.IsRegularPointTower X T ∧ t ≫ T.toBase = s ∧
         ¬ IsClosed {t (closedPoint V)} := by
   -- Induct on a bound `N` for the valuation of the numerator.
-  obtain ⟨hu', ha, -⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
-  have ha0 : (Scheme.stalkClosedPointTo s).hom a ≠ 0 := by
-    rw [hab]; exact mul_ne_zero hu'.ne_zero hb
+  obtain ⟨hu', ha, hb'⟩ := isUnit_and_not_isUnit_of_transcendental _ hab hu
   obtain ⟨N, hN⟩ : ∃ N : ℕ, addVal V ((Scheme.stalkClosedPointTo s).hom a) ≤ N :=
-    ⟨_, (ENat.natCast_toNat (addVal_eq_top_iff.not.mpr ha0)).ge⟩
+    ⟨_, (ENat.natCast_toNat (addVal_eq_top_iff.not.mpr (hab ▸ mul_ne_zero hu'.ne_zero hb))).ge⟩
+  clear hu'
   induction N generalizing X with
   | zero =>
     -- The numerator would be a unit, while it lies in the maximal ideal.
@@ -280,18 +251,16 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed [IsLocallyNoethe
       .snoc .nil x (hxs ▸ hxc) inferInstance (hxs ▸ hdim)
     obtain ⟨s', rfl⟩ :
         ∃ s', s' ≫ (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).blowupToBase = s :=
-      ⟨_, blowupLift_blowupToBase _ s (isEffectiveCartier_comap_vanishingIdeal s hxs ha ha0)⟩
-    obtain ⟨a', b', hab', hb', hlt, hreg', hcl⟩ :=
+      ⟨_, blowupLift_blowupToBase _ s (isEffectiveCartier_comap_vanishingIdeal s hxs hb' hb)⟩
+    obtain ⟨a', b', hab', hb'0, hlt, hreg', hcl⟩ :=
       exists_addVal_lt_of_lift (hxs ▸ hdim) _ rfl s' hxs hab hb hu
     have := LocallyOfFiniteType.isLocallyNoetherian
       (vanishingIdeal (X := X) ⟨closure {x}, isClosed_closure⟩).blowupToBase
     by_cases hz : IsClosed {s' (closedPoint V)}
     · -- The new centre is closed: continue with the smaller valuation.
       obtain ⟨hdim', hu''⟩ := hcl hz
-      obtain ⟨hu''', ha', -⟩ := isUnit_and_not_isUnit_of_transcendental _ hab' hu''
-      have ha'0 : (Scheme.stalkClosedPointTo s').hom a' ≠ 0 := by
-        rw [hab']; exact mul_ne_zero hu'''.ne_zero hb'
-      obtain ⟨n, Y, T, t, hT, ht, htc⟩ := ih s' hdim' hab' hb' hu'' ha' ha'0
+      obtain ⟨-, ha', hb''⟩ := isUnit_and_not_isUnit_of_transcendental _ hab' hu''
+      obtain ⟨n, Y, T, t, hT, ht, htc⟩ := ih s' hdim' hab' hb'0 hu'' ha' hb''
         ((ENat.lt_add_one_iff (ENat.natCast_ne_top N)).mp (by exact_mod_cast hlt.trans_le hN))
       refine ⟨1 + n, Y, _, t, hT₁.append hT, ?_, htc⟩
       simp [reassoc_of% ht]
