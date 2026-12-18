@@ -26,8 +26,8 @@ time-transport cocycle is equivalent to the generator `q`-Lax equations together
 `q`-zero-curvature square condition (the roadmap's time square), stated with the generic
 `TransportSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
 Pairwise commuting bijections `Tᵢ : Equiv.Perm τ` give such an action through `MulAction.compHom`
-of `FreeGroup.liftOfKerEqCommutator wordDisp isAbelianization_wordDisp T hT`, with
-`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfKerEqCommutator_wordDisp_single`). For finite
+of `FreeGroup.liftOfIsAbelianization wordDisp isAbelianization_wordDisp T hT`, with
+`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfIsAbelianization_wordDisp_single`). For finite
 `ι`, use `(zpowersPiHom T hT).comp (MulEquiv.funMultiplicative ι ℤ).toMonoidHom` on
 `Multiplicative (ι → ℤ)`, which sends the standard basis vector at `i` to `Tᵢ`.
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
@@ -158,7 +158,7 @@ theorem existsUnique_presentedTimeTransport_iff {ι τ : Type*} {rels : Set (Fre
 
 /-- For a surjection whose kernel is the commutator subgroup, the generator `q`-Lax equations
 and transport squares characterize existence and uniqueness of time transport. -/
-theorem existsUnique_timeTransport_of_ker_eq_commutator {ι G τ : Type*} [Group G] [MulAction G τ]
+theorem existsUnique_timeTransport_of_isAbelianization {ι G τ : Type*} [Group G] [MulAction G τ]
     {n : ℕ} (σ : R →+* R) (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (A : τ → GL (Fin n) R)
     (B : ι → τ → GL (Fin n) R) :
@@ -183,7 +183,7 @@ theorem existsUnique_commTimeTransport_iff {ι τ : Type*} [MulAction (Multiplic
           (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
           (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)) := by
   simpa only [wordDisp_of] using
-    existsUnique_timeTransport_of_ker_eq_commutator σ wordDisp isAbelianization_wordDisp A B
+    existsUnique_timeTransport_of_isAbelianization σ wordDisp isAbelianization_wordDisp A B
 
 /-- The commuting time-transport criterion for finite-rank displacements `ι → ℤ`. -/
 theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
@@ -196,7 +196,7 @@ theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [Decidabl
         ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Pi.single i 1 : ι → ℤ) • t))
           (B i (Multiplicative.ofAdd (Pi.single j 1 : ι → ℤ) • t)) := by
-  simpa only [FreeGroup.expSum_of] using existsUnique_timeTransport_of_ker_eq_commutator
+  simpa only [FreeGroup.expSum_of] using existsUnique_timeTransport_of_isAbelianization
     σ FreeGroup.expSum FreeGroup.isAbelianization_expSum A B
 
 /-- Transport along any partial-homeomorphism path preserves the `q`-Lax horizontal equation

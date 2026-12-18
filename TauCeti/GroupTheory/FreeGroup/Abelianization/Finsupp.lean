@@ -12,10 +12,10 @@ public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 /-!
 # Finitely supported abelianization coordinates for free groups
 
-Identifying `FreeCommGroup ι` with `Multiplicative (ι →₀ ℤ)` (`freeCommEquivFinsupp`),
+Identifying `FreeCommGroup ι` with `Multiplicative (ι →₀ ℤ)` (`FreeCommGroup.equivFinsupp`),
 this file defines the abelianized word-displacement homomorphism
 `FreeGroup.wordDisp : FreeGroup ι →* Multiplicative (ι →₀ ℤ)` with kernel `commutator (FreeGroup ι)`
-(`FreeGroup.ker_wordDisp`), and evaluates the descent `FreeGroup.liftOfKerEqCommutator` of pairwise
+(`FreeGroup.ker_wordDisp`), and evaluates the descent `FreeGroup.liftOfIsAbelianization` of pairwise
 commuting generator images along `wordDisp`. For finite `ι`, `FreeGroup.expSum` is the
 counterpart with values in `Multiplicative (ι → ℤ)`.
 -/
@@ -28,16 +28,16 @@ open TauCeti
 
 /-- The displacement vector in `Multiplicative (ι →₀ ℤ)` of a word in `FreeGroup ι`. -/
 noncomputable def wordDisp {ι : Type*} : FreeGroup ι →* Multiplicative (ι →₀ ℤ) :=
-  (freeCommEquivFinsupp ι).toMonoidHom.comp Group.Abelianization.of
+  (FreeCommGroup.equivFinsupp ι).toMonoidHom.comp Group.Abelianization.of
 
 @[simp]
 theorem wordDisp_of {ι : Type*} (i : ι) :
     wordDisp (of i) = Multiplicative.ofAdd (Finsupp.single i 1) :=
-  freeCommEquivFinsupp_of i
+  FreeCommGroup.equivFinsupp_of i
 
 /-- Displacement realizes the abelianization of the free group. -/
 theorem isAbelianization_wordDisp {ι : Type*} : Group.IsAbelianization (wordDisp (ι := ι)) :=
-  (Group.Abelianization.isAbelianization_of _).mulEquiv_comp (freeCommEquivFinsupp ι)
+  (Group.Abelianization.isAbelianization_of _).mulEquiv_comp (FreeCommGroup.equivFinsupp ι)
 
 /-- The displacement homomorphism `wordDisp` is surjective. -/
 theorem wordDisp_surjective {ι : Type*} : Function.Surjective (wordDisp (ι := ι)) :=
@@ -47,12 +47,12 @@ theorem wordDisp_surjective {ι : Type*} : Function.Surjective (wordDisp (ι := 
 theorem ker_wordDisp {ι : Type*} : (wordDisp (ι := ι)).ker = commutator (FreeGroup ι) :=
   isAbelianization_wordDisp.ker_eq
 
-/-- `liftOfKerEqCommutator` along `wordDisp` sends `ofAdd (single i 1)` to `f i`. -/
+/-- `liftOfIsAbelianization` along `wordDisp` sends `ofAdd (single i 1)` to `f i`. -/
 @[simp]
-theorem liftOfKerEqCommutator_wordDisp_single {ι K : Type*} [Group K] (f : ι → K)
+theorem liftOfIsAbelianization_wordDisp_single {ι K : Type*} [Group K] (f : ι → K)
     (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
-    liftOfKerEqCommutator wordDisp isAbelianization_wordDisp f hf
+    liftOfIsAbelianization wordDisp isAbelianization_wordDisp f hf
       (Multiplicative.ofAdd (Finsupp.single i 1)) = f i := by
-  rw [← wordDisp_of, liftOfKerEqCommutator_apply, lift_apply_of]
+  rw [← wordDisp_of, liftOfIsAbelianization_apply, lift_apply_of]
 
 end FreeGroup

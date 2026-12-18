@@ -33,7 +33,7 @@ free group for some `n ≠ 0`, then so does `g`.
 * `FreeGroup.lift_apply_eq_prod_zpow`: a homomorphism from `F_ι` to a commutative group sends `w`
   to the product of the images of the generators raised to their exponent sums in `w`.
 * `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
-* `FreeGroup.liftOfKerEqCommutator`: pairwise commuting images of the generators descend along any
+* `FreeGroup.liftOfIsAbelianization`: pairwise commuting images of the generators descend along any
   surjection out of `F_ι` with kernel the commutator subgroup, such as `expSum` for finite `ι`.
 * `FreeGroup.isAbelianization_expSum`: for finite `ι`, `expSum` exhibits `ℤ^ι` as the
   abelianization of `F_ι`.
@@ -135,17 +135,17 @@ theorem commute_of_commutator_le_ker {ι K : Type*} [Group K] (φ : FreeGroup ι
 `q : FreeGroup ι →* G` by the commutator subgroup, sending `q (of i)` to `f i`. For pairwise
 commuting permutations `f i` of a type `X`, `MulAction.compHom X` turns it into an action of `G`
 on `X`. -/
-noncomputable def liftOfKerEqCommutator {ι G K : Type*} [Group G] [Group K]
+noncomputable def liftOfIsAbelianization {ι G K : Type*} [Group G] [Group K]
     (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) : G →* K :=
   q.liftOfSurjective hq.surjective
     ⟨lift f, hq.ker_eq ▸ commutator_le_ker_of_commute (lift f) (by simpa only [lift_apply_of])⟩
 
 @[simp]
-theorem liftOfKerEqCommutator_apply {ι G K : Type*} [Group G] [Group K]
+theorem liftOfIsAbelianization_apply {ι G K : Type*} [Group G] [Group K]
     (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) (w : FreeGroup ι) :
-    liftOfKerEqCommutator q hq f hf (q w) = lift f w :=
+    liftOfIsAbelianization q hq f hf (q w) = lift f w :=
   q.liftOfRightInverse_comp_apply _ _ _ w
 
 variable {ι : Type*} [DecidableEq ι]
