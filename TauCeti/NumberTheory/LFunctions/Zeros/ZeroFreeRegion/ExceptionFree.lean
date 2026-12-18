@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refinement
 import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
@@ -39,6 +41,14 @@ zero `ρ` with `|Im ρ| ≤ T` and `Re ρ > 1 - c / log T`
 primitive principal character, and its `L`-function is `ζ`, which has the classical zero-free
 region. The classical statement allows one exceptional zero, a simple real zero of a real
 character; here there is none.
+
+The uniform exclusion also empties the exceptional-zero predicate: at every small enough width,
+`DirichletCharacter.IsExceptionalPair` holds for no character and no zero
+(`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalPair`), so a hypothesis or an alternative
+that refers to an exceptional pair can be discharged at that width. At height `0` the region keeps
+every real zero `β` at distance `≫ 1 / log q` from `1`, and since `ε log q ≤ q ^ ε` this gives the
+gap `1 - β ≥ c ε q ^ (-ε)` for every `ε > 0`, with one absolute `c` for all `ε`
+(`TauCeti.LFunctions.exists_pos_mul_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero`).
 
 On the real segment `1 ≤ σ ≤ 1 + 1 / log q` this keeps every zero `ρ` of bounded height at
 distance `≫ 1 / log q` to the left of `σ`, and so bounds the logarithmic derivative from above,
@@ -255,5 +265,46 @@ theorem landau_page_bounded_height :
     rw [div_div]
     exact div_le_div_of_nonneg_left (by positivity) hℒ hlog
   linarith
+
+/-- **There is no exceptional zero.** There is an absolute constant `c > 0` such that, at every
+width `c' ≤ c`, no nonprincipal quadratic Dirichlet character `χ` of any nonzero level `q`,
+primitive or not, has a real zero `β` with `1 - c' / log q < β`: the exceptional-zero predicate
+`DirichletCharacter.IsExceptionalPair` holds for no `χ`, `q` and `β`. -/
+theorem exists_pos_forall_not_isExceptionalPair :
+    ∃ c : ℝ, 0 < c ∧ ∀ c' ≤ c, ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q) (β : ℝ),
+      ¬ χ.IsExceptionalPair c' β := by
+  obtain ⟨c, hc, h⟩ := exists_pos_le_one_sub_mul_log_of_LFunction_eq_zero
+  refine ⟨c, hc, fun c' hc' q _ χ β hβ ↦ ?_⟩
+  -- the exclusion gives `c ≤ (1 - β) log q`, the window `(1 - β) log q < c' ≤ c`
+  have hgap := h q χ (MulChar.isQuadratic_iff_sq_eq_one.mpr hβ.sq_eq_one) hβ.ne_one β
+    hβ.LFunction_eq_zero
+  have hcut := hβ.cutoff_lt
+  rw [sub_lt_comm, lt_div_iff₀ (zero_lt_one.trans (one_lt_log_level_of_ne_one hβ.ne_one))] at hcut
+  linarith
+
+/-- **The uniform real-zero gap in power form.** There is an absolute constant `c > 0` such that
+`c ε N ^ (-ε) ≤ 1 - β` for every real `ε`, every real zero `β` of `L(s, χ)` and every
+nonprincipal Dirichlet character `χ` of nonzero level `N`, primitive or not. For `ε > 0` this is
+the gap `1 - β ≥ c(ε) N ^ (-ε)`, where `c(ε) = c ε` depends on `ε` only through the factor `ε`;
+for `ε ≤ 0` the left side is not positive. -/
+theorem exists_pos_mul_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero :
+    ∃ c : ℝ, 0 < c ∧ ∀ (ε : ℝ) (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), χ ≠ 1 →
+      ∀ β : ℝ, χ.LFunction β = 0 → c * ε * (N : ℝ) ^ (-ε) ≤ 1 - β := by
+  obtain ⟨c, hc, h⟩ := exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero
+  refine ⟨c / 3, by positivity, fun ε N _ χ hne β hzero ↦ ?_⟩
+  have hN3 : (3 : ℝ) ≤ N := mod_cast χ.three_le_level_of_ne_one hne
+  have hL : 0 < Real.log N := zero_lt_one.trans (one_lt_log_level_of_ne_one hne)
+  -- at height `0` the zero-free region keeps `β` at distance `c / (3 log N)` from `1`
+  have hgap : c / 3 ≤ (1 - β) * Real.log N := by
+    have := div_three_mul_log_le_one_sub hc hN3 (by norm_num) (h N χ hne β hzero)
+    rwa [ofReal_re, ← div_div, div_le_iff₀ hL] at this
+  -- `ε log N N ^ (-ε) ≤ 1`, so `(c / 3) ε N ^ (-ε) log N ≤ c / 3 ≤ (1 - β) log N`
+  refine le_of_mul_le_mul_right ?_ hL
+  calc c / 3 * ε * (N : ℝ) ^ (-ε) * Real.log N =
+        c / 3 * (ε * Real.log N * (N : ℝ) ^ (-ε)) := by ring
+    _ ≤ c / 3 * 1 := mul_le_mul_of_nonneg_left
+        (Real.mul_log_mul_rpow_neg_le_one ε (Nat.cast_nonneg N)) (by positivity)
+    _ = c / 3 := mul_one _
+    _ ≤ (1 - β) * Real.log N := hgap
 
 end TauCeti.LFunctions

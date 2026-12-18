@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gaussian.Density
+public import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.Normed.MulAction
 
 /-!
@@ -165,6 +166,23 @@ theorem integrable_exp_inner_uniformSphereMeasure (η : E) :
 theorem integral_exp_inner_uniformSphereMeasure_pos [Nontrivial E] (η : E) :
     0 < ∫ x : sphere (0 : E) 1, Real.exp ⟪η, (x : E)⟫_ℝ ∂uniformSphereMeasure E :=
   integral_exp_pos (integrable_exp_inner_uniformSphereMeasure η)
+
+/-- Every linear observable is exponentially integrable for the uniform sphere law. -/
+@[simp]
+theorem integrableExpSet_inner_uniformSphereMeasure (θ : E) :
+    integrableExpSet (fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (uniformSphereMeasure E) =
+      univ := by
+  ext t
+  simpa only [integrableExpSet, mem_ofPred_eq, mem_univ, iff_true, real_inner_smul_left] using
+    integrable_exp_inner_uniformSphereMeasure (t • θ)
+
+/-- The cumulant generating function of a linear observable under the uniform sphere law is
+analytic on all of `ℝ`. -/
+theorem analyticOnNhd_cgf_inner_uniformSphereMeasure (θ : E) :
+    AnalyticOnNhd ℝ (cgf (fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (uniformSphereMeasure E))
+      univ := by
+  simpa [integrableExpSet_inner_uniformSphereMeasure] using
+    analyticOnNhd_cgf (X := fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (μ := uniformSphereMeasure E)
 
 end UniformSphere
 
