@@ -207,12 +207,13 @@ theorem sizeUpTo_add_sub_le (c : Composition n) {a b : ℕ} (hab : a ≤ b) (hb 
   have h := c.sizeUpTo_add_le (i := a) (j := b - a) (by omega)
   rwa [Nat.add_sub_cancel' hab] at h
 
+/-- Every block is nonempty, so the first `b` blocks have total size at least `b`. -/
+theorem le_sizeUpTo (c : Composition n) {b : ℕ} (hb : b ≤ c.length) : b ≤ c.sizeUpTo b := by
+  simpa using c.sizeUpTo_add_le (i := 0) (j := b) (by omega)
+
 /-- The block index of a position is at most the position, since every earlier block is nonempty. -/
-theorem val_index_le (c : Composition n) (x : Fin n) : (c.index x : ℕ) ≤ x := by
-  have h₁ := c.sizeUpTo_add_le (i := 0) (j := c.index x) (by omega)
-  have h₂ := c.sizeUpTo_index_le x
-  rw [sizeUpTo_zero, zero_add] at h₁
-  omega
+theorem val_index_le (c : Composition n) (x : Fin n) : (c.index x : ℕ) ≤ x :=
+  (c.le_sizeUpTo (c.index x).isLt.le).trans (c.sizeUpTo_index_le x)
 
 /-- The `k`-th boundary of a composition is the total size of its first `k` blocks. -/
 @[simp]
@@ -547,6 +548,13 @@ theorem length_append (α : Composition m) (β : Composition n) :
     (α.append β).length = α.length + β.length := by
   simp only [← blocks_length, append_blocks, List.length_append]
 
+/-- The total size of the first `i` blocks of a composition whose blocks are `l ++ l'`: the sum of
+the first `i` entries of `l` and of the first `i - ℓ(l)` entries of `l'`. -/
+theorem sizeUpTo_of_blocks_eq_append {c : Composition n} {l l' : List ℕ}
+    (h : c.blocks = l ++ l') (i : ℕ) :
+    c.sizeUpTo i = (l.take i).sum + (l'.take (i - l.length)).sum := by
+  rw [sizeUpTo, h, List.take_append, List.sum_append]
+
 /-- The total size of the first `i` blocks of a concatenation: the first `i` blocks of `α` and
 the first `i - ℓ(α)` blocks of `β`. -/
 theorem sizeUpTo_append (α : Composition m) (β : Composition n) (i : ℕ) :
@@ -709,6 +717,16 @@ theorem nearAppend_append_single_blocks (α : Composition m) (β : Composition n
   simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_image (f := (_ + ·)),
     Finset.mem_insert, Finset.mem_singleton]
   grind
+
+/-- **Merging a last block with a single block**: `(α · (a)) ⊙ (b)` has the blocks of `α`, then
+the block `a + b`. -/
+theorem append_single_nearAppend_single_blocks (α : Composition m) {a b : ℕ} (ha : 0 < a)
+    (hb : 0 < b) :
+    ((α.append (single a ha)).nearAppend (single b hb)).blocks = α.blocks ++ [a + b] := by
+  have h := nearAppend_append_single_blocks α (ones 0) ha hb
+  -- Appending the empty composition `ones 0` changes nothing.
+  rwa [show (single b hb).append (ones 0) = single b hb from Composition.ext (by simp), ones_blocks,
+    List.replicate_zero] at h
 
 /-! ### Coarsenings of concatenations
 
