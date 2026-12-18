@@ -12,9 +12,10 @@ public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 
 A **symmetrizer** of a crystallographic root pairing `P` is a family `d` of positive integers, one
 for each root, with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩` (`RootPairing.IsSymmetrizer`). The root lengths
-of a root-positive form with integer values are one (`RootPairing.RootPositiveForm.isSymmetrizer`),
-and so are the numbers `d_β = (β, β)/2` for an invariant form taking even values on the roots,
-which is how the symmetrizer of a Cartan matrix is usually normalized.
+of a root-positive form with integer values form a symmetrizer
+(`RootPairing.RootPositiveForm.isSymmetrizer`), and so do the numbers `d_β = (β, β)/2` for an
+invariant form taking even values on the roots, which is how the symmetrizer of a Cartan matrix is
+usually normalized.
 
 A symmetrizer is invariant under the reflections (`RootPairing.IsSymmetrizer.apply_reflectionPerm`):
 reflections permute the roots of each length.
@@ -26,6 +27,8 @@ reflections permute the roots of each length.
 ## Main results
 
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
+* `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
+  `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
 * `RootPairing.RootPositiveForm.isSymmetrizer`: the root lengths of an integral root-positive form
   are a symmetrizer.
 -/
@@ -50,16 +53,8 @@ include hd
 
 /-- **A symmetrizer is invariant under the reflections**: `d (sᵢ j) = d j`. -/
 theorem apply_reflectionPerm [CharZero R] (i j : ι) : d (P.reflectionPerm i j) = d j := by
-  have hdi : (d i : ℤ) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
   by_cases hp : P.pairingIn ℤ i j = 0
-  · -- then `⟨αⱼ, αᵢ^∨⟩ = 0` as well, so `sᵢ` fixes `αⱼ`
-    have hp' : P.pairingIn ℤ j i = 0 := by
-      have h := hd.mul_pairingIn i j
-      rw [hp, mul_zero, mul_eq_zero] at h
-      exact h.resolve_left hdi
-    have hk : P.root (P.reflectionPerm i j) = P.root j := by
-      rw [root_reflectionPerm, P.reflection_apply_root' ℤ, hp', zero_smul, sub_zero]
-    rw [P.root.injective hk]
+  · rw [P.reflectionPerm_eq_of_pairing_eq_zero' (by rw [← P.algebraMap_pairingIn ℤ, hp, map_zero])]
   · -- the symmetry condition for `sᵢ j` and `i` gives `d (sᵢ j) ⟨αᵢ, αⱼ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`
     have h := hd.mul_pairingIn (P.reflectionPerm i j) i
     have h₁ : P.pairingIn ℤ i (P.reflectionPerm i j) = -P.pairingIn ℤ i j := by
@@ -70,6 +65,18 @@ theorem apply_reflectionPerm [CharZero R] (i j : ι) : d (P.reflectionPerm i j) 
       linear_combination -h + (d (P.reflectionPerm i j) : ℤ) * h₁ - (d i : ℤ) * h₂ +
         hd.mul_pairingIn i j
     exact_mod_cast mul_right_cancel₀ hp h₃
+
+/-- `gcd(ℓ, dⱼ)` divides `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`. -/
+theorem gcd_dvd_gcd_mul_pairingIn (ℓ : ℕ) (i j : ι) :
+    ((ℓ.gcd (d j) : ℕ) : ℤ) ∣ (ℓ.gcd (d i) : ℕ) * P.pairingIn ℤ j i := by
+  -- it divides `ℓ ⟨αⱼ, αᵢ^∨⟩`, and it divides `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`
+  rw [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast,
+    ← Nat.gcd_mul_right]
+  refine Nat.dvd_gcd (dvd_mul_of_dvd_left (Nat.gcd_dvd_left _ _) _) ?_
+  have h := congrArg Int.natAbs (hd.mul_pairingIn i j)
+  rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at h
+  rw [h]
+  exact dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
 
 end IsSymmetrizer
 

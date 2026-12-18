@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
-import TauCeti.LinearAlgebra.RootSystem.Base.Integral
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # The level-`ℓ` pairing of a root system
@@ -73,6 +73,9 @@ def rootLevel (d : ι → ℕ) (ℓ : ℕ) (i : ι) : ℕ :=
 
 variable {d : ι → ℕ} {ℓ : ℕ}
 
+theorem rootLevel_def (i : ι) : rootLevel d ℓ i = ℓ / ℓ.gcd (d i) :=
+  (rfl)
+
 theorem rootLevel_mul_gcd (i : ι) : rootLevel d ℓ i * ℓ.gcd (d i) = ℓ :=
   Nat.div_mul_cancel (Nat.gcd_dvd_left _ _)
 
@@ -85,7 +88,7 @@ theorem rootLevel_cast_ne_zero {K : Type*} [Semiring K] [CharZero K] [NeZero ℓ
 
 /-- If `d_β` is prime to `ℓ`, then `ℓ_β = ℓ`. -/
 theorem rootLevel_of_coprime {i : ι} (h : ℓ.Coprime (d i)) : rootLevel d ℓ i = ℓ := by
-  rw [rootLevel, Nat.Coprime.gcd_eq_one h, Nat.div_one]
+  rw [rootLevel_def, Nat.Coprime.gcd_eq_one h, Nat.div_one]
 
 /-- If `d_β` divides `ℓ`, then `ℓ_β d_β = ℓ`. -/
 theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d i = ℓ := by
@@ -98,19 +101,12 @@ namespace RootPairing
 
 open TauCeti
 
-/-- `gcd(ℓ, dⱼ)` divides `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`. -/
-theorem IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn {ι R M N : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [P.IsCrystallographic]
-    {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (i j : ι) :
-    ((ℓ.gcd (d j) : ℕ) : ℤ) ∣ (ℓ.gcd (d i) : ℕ) * P.pairingIn ℤ j i := by
-  -- it divides `ℓ ⟨αⱼ, αᵢ^∨⟩`, and it divides `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩`
-  rw [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast,
-    ← Nat.gcd_mul_right]
-  refine Nat.dvd_gcd (dvd_mul_of_dvd_left (Nat.gcd_dvd_left _ _) _) ?_
-  have h := congrArg Int.natAbs (hd.mul_pairingIn i j)
-  rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at h
-  rw [h]
-  exact dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
+/-- **The level of a root is invariant under the reflections**: `ℓ_(sᵢ β) = ℓ_β`. -/
+theorem IsSymmetrizer.rootLevel_reflectionPerm {ι R M N : Type*} [CommRing R] [CharZero R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ) (i j : ι) :
+    rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j := by
+  rw [rootLevel_def, rootLevel_def, hd.apply_reflectionPerm]
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic]
@@ -134,7 +130,8 @@ omit [Finite ι] [P.IsReduced] in
 include hd in
 private theorem levelScale_reflectionPerm (i j : ι) :
     levelScale (K := K) (d := d) ℓ (P.reflectionPerm i j) = levelScale (K := K) (d := d) ℓ j := by
-  simp only [levelScale, rootLevel, hd.apply_reflectionPerm]
+  rw [levelScale, levelScale]
+  simp only [hd.rootLevel_reflectionPerm]
 
 omit [Finite ι] [P.IsReduced] in
 include hd in
@@ -152,8 +149,8 @@ noncomputable def levelPairing : RootPairing ι K N M :=
     (injective_smul_root P (c := fun i ↦ (levelScale (K := K) (d := d) ℓ i)⁻¹)
       (inv_levelScale_reflectionPerm P hd ℓ))
 
-/-! The lemmas below close with `P.flip.root i = P.coroot i`, `P.flip.reflectionPerm = ...` and
-the like, which hold by definition of `RootPairing.flip`. -/
+-- The lemmas below close with `P.flip.root i = P.coroot i` and the like, which hold by
+-- definition of `RootPairing.flip`.
 
 @[simp]
 theorem levelPairing_toLinearMap : (P.levelPairing hd ℓ).toLinearMap = P.toLinearMap.flip :=
