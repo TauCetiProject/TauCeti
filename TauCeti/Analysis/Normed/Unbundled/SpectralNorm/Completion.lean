@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Normed.Field.Completion
+public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 public import TauCeti.Topology.MetricSpace.IsometricSMul
-
-import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
 # Algebra isomorphisms of algebraic extensions extend to completions
@@ -40,8 +38,6 @@ compares the actions of the absolute Galois group on the two completed algebraic
   functoriality.
 * `AlgEquiv.completion_autCongr`: completion commutes with conjugation.
 * `AlgEquiv.coe_completion_restrictScalars`: the extension does not depend on the base field.
-* `IntermediateField.instIsIsometricSMul`: the automorphisms of an intermediate field act by
-  isometries, inducing an isometric action on its completion.
 * `IntermediateField.completionEmbedding_completion`: the embedding intertwines compatible
   completed automorphisms. For normal intermediate fields, this applies to every ambient
   automorphism and its restriction (`completionEmbedding_restrictNormal_completion`).
@@ -181,15 +177,7 @@ end AlgEquiv
 namespace IntermediateField
 
 variable {K L : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  [NormedField L] [NormedAlgebra K L]
-
-/-- Automorphisms of an algebraic intermediate field over a complete ultrametric field act by
-isometries. In particular this gives the continuous action on its completion. -/
-instance instIsIsometricSMul (E : IntermediateField K L) [Algebra.IsAlgebraic K E] :
-    IsIsometricSMul (E ≃ₐ[K] E) E :=
-  ⟨fun σ ↦ σ.toAlgHom.isometry⟩
-
-variable [Algebra.IsAlgebraic K L]
+  [NormedField L] [NormedAlgebra K L] [Algebra.IsAlgebraic K L]
 
 /-- Compatible automorphisms of an intermediate field and its ambient field remain compatible
 with the embedding after completion. Normality of the intermediate field is not required. -/
