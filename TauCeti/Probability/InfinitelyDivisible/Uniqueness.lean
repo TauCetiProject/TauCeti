@@ -58,21 +58,39 @@ theorem sincMeasure_def :
       T.levyMeasure.withDensity (fun x ↦ ENNReal.ofReal (1 - Real.sinc x)) :=
   (rfl)
 
-private theorem isFiniteMeasure_sinc_part :
-    IsFiniteMeasure (T.levyMeasure.withDensity (fun x ↦ ENNReal.ofReal (1 - Real.sinc x))) := by
-  apply isFiniteMeasure_withDensity
-  refine (lintegral_ofReal_ne_top_iff_integrable
-    (by fun_prop) (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.sinc_le_one x))).2 ?_
+/-- The weight `1 - sinc x` is integrable against a Lévy measure, since it is at most
+`2 min 1 x²`. -/
+theorem integrable_one_sub_sinc : Integrable (fun x ↦ 1 - Real.sinc x) T.levyMeasure := by
   refine (T.integrable_min_one_sq.const_mul 2).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
   rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (Real.sinc_le_one x)),
     mul_min_of_nonneg _ _ zero_le_two]
   exact le_min (by linarith [Real.neg_one_le_sinc x])
     (by linarith [(abs_le.mp (Real.abs_sinc_sub_one_le x)).1, sq_nonneg x])
 
+private theorem isFiniteMeasure_sinc_part :
+    IsFiniteMeasure (T.levyMeasure.withDensity (fun x ↦ ENNReal.ofReal (1 - Real.sinc x))) :=
+  isFiniteMeasure_withDensity ((lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+    (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.sinc_le_one x))).2 T.integrable_one_sub_sinc)
+
 instance : IsFiniteMeasure T.sincMeasure := by
   rw [sincMeasure_def]
   have := T.isFiniteMeasure_sinc_part
   infer_instance
+
+/-- An integral against the sinc measure: the atom at zero contributes `σ² g(0) / 6` and the
+jumps contribute `∫ (1 - sinc x) g(x) dν(x)`. -/
+theorem integral_sincMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {g : ℝ → E} (hg : Integrable g T.sincMeasure) :
+    ∫ x, g x ∂T.sincMeasure =
+      ((T.gaussVar : ℝ) / 6) • g 0 + ∫ x, (1 - Real.sinc x) • g x ∂T.levyMeasure := by
+  rw [sincMeasure_def] at hg ⊢
+  rw [integral_add_measure (hg.mono_measure (Measure.le_add_right le_rfl))
+      (hg.mono_measure (Measure.le_add_left le_rfl)), integral_smul_nnreal_measure,
+    integral_dirac, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  congr 1
+  exact integral_congr_ae (ae_of_all _ fun x ↦
+    congrArg (· • g x) (ENNReal.toReal_ofReal (sub_nonneg.2 (Real.sinc_le_one x))))
 
 /-- The atom at zero records exactly one sixth of the Gaussian variance. -/
 @[simp]
