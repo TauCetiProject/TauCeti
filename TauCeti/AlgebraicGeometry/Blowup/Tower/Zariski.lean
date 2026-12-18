@@ -344,7 +344,7 @@ noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
   exact { scheme := S.centerIdeal.blowup, tower := S.tower.snoc S.centerIdeal
           lift := S.nextLift hV
           lift_fromBase := by
-            simpa only [BlowupTower.toBase_snoc] using (exists_next_lift hV S).choose_spec.2.1 }
+            simpa only [BlowupTower.toBase_snoc] using! (exists_next_lift hV S).choose_spec.2.1 }
 
 @[simp]
 theorem next_scheme (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
@@ -463,9 +463,9 @@ private theorem hfrac_zariskiStage : ∀ x ∈ V,
     IsFractionRing.div_surjective (A := X.presheaf.stalk (l₀ (closedPoint (CommRingCat.of V)))) x
   refine ⟨stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) a, ?_,
     stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) b, ?_, ?_, ?_⟩
-  · simpa only [zariskiStage_zero_toBase, zariskiStage_zero_center] using
+  · simpa only [zariskiStage_zero_toBase, zariskiStage_zero_center] using!
       stalkToBaseFunctionField_mem_stalkSubringOver (𝟙 X) _ a
-  · simpa only [zariskiStage_zero_toBase, zariskiStage_zero_center] using
+  · simpa only [zariskiStage_zero_toBase, zariskiStage_zero_center] using!
       stalkToBaseFunctionField_mem_stalkSubringOver (𝟙 X) _ b
   · intro h
     apply nonZeroDivisors.ne_zero hb
