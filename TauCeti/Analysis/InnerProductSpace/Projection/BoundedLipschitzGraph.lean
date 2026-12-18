@@ -6,7 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.LipschitzGraph
-import TauCeti.Analysis.Normed.Module.BoundedLipschitzExtension
+import TauCeti.Analysis.Normed.Module.Ball.LipschitzExtension
 
 /-!
 # Bounded extension of the height of a Lipschitz graph
