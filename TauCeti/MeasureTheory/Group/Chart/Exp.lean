@@ -45,10 +45,11 @@ theorem exists_controlsTranslations_exp {G : Type*} [Monoid G]
   let C := ‖f (0, 0)‖ + 1
   have ht : {p | ‖f p‖ < C} ∈ 𝓝 ((0 : V), (0 : V)) :=
     hf.norm.continuousAt.preimage_mem_nhds (Iio_mem_nhds (lt_add_one _))
-  obtain ⟨U, hu, U', hu', hs⟩ := mem_nhds_prod_iff.mp ht
-  refine ⟨_, inter_mem h₁ (inter_mem hu hu'), 4 * C.toNNReal, ?_⟩
+  rw [nhds_prod_eq] at ht
+  obtain ⟨U, hu, hs⟩ := Filter.mem_prod_self_iff.mp ht
+  refine ⟨_, inter_mem h₁ hu, 4 * C.toNNReal, ?_⟩
   apply controlsTranslations_iff.mpr
-  rintro g x ⟨hx, hxu, -⟩ y ⟨hy, -⟩ z ⟨hz, -, hzu⟩ w ⟨hw', -⟩ hzx hwy
+  rintro g x ⟨hx, hxu⟩ y ⟨hy, -⟩ z ⟨hz, hzu⟩ w ⟨hw', -⟩ hzx hwy
   have hmul (u v : V) (h : φ v = φ u * g) : exp (v : E) = exp (u : E) * ρ g := by
     simpa only [map_mul, he] using congrArg ρ h
   have hg : ‖ρ g‖ ≤ (C.toNNReal : ℝ) := by

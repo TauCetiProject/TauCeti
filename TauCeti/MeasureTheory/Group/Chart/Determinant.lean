@@ -13,8 +13,8 @@ import TauCeti.Data.ENNReal.Pow
 /-!
 # Haar factors in a linear chart
 
-Assume that Haar measure is invariant under inversion. A chart continuous near zero covers
-a neighborhood of the identity and controls translations near zero. If it
+Let `m` be a regular s-finite Haar measure invariant under inversion. Suppose a chart has
+range of positive measure, is continuous near zero and controls translations there. If it
 intertwines a contracting linear map and a group automorphism, their volume
 factors agree. The inverse factor is the reciprocal determinant in the leaf
 entropy bound of Margulis and Tomanov (1994), Proposition 9.6.
@@ -28,22 +28,22 @@ open scoped Topology NNReal ENNReal
 namespace MeasureTheory
 
 variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [T2Space G] [LocallyCompactSpace G] [SecondCountableTopology G]
+  [T2Space G] [LocallyCompactSpace G]
   [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
   {φ : V → G} {F : Module.End ℝ V} {D : G ≃ₜ* G}
-  (m : Measure G) [m.IsHaarMeasure]
+  (m : Measure G) [m.IsHaarMeasure] [m.Regular] [SFinite m]
 
 variable [FiniteDimensional ℝ V] [m.IsInvInvariant]
 
 include m in
-/-- Let `m` be a Haar measure invariant under inversion. Suppose the chart
-`φ` covers a neighborhood of `1` and is continuous with
-a uniform translation bound on a neighborhood of `0`.
+/-- Let `m` be a regular s-finite Haar measure invariant under inversion.
+Suppose that the range of `φ` has positive measure and that `φ` is continuous
+with a uniform translation bound on a neighborhood of `0`.
 If `φ` intertwines the contracting linear map `F` with the automorphism `D`,
 the Haar factor of `D` is `|det F|`. -/
 theorem mulEquivHaarChar_eq_abs_det {U : Set V}
-    (hφ : ContinuousOn φ U) (ho : range φ ∈ 𝓝 1)
+    (hφ : ContinuousOn φ U) (ho : 0 < m (range φ))
     (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
     (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
@@ -66,8 +66,7 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
     have hν : ν (F^[n] '' A) = b ^ n * ν A := by
       rw [← FunLike.coe_pow_eq_iterate, addHaar_image_linearMap, map_pow, abs_pow,
         ENNReal.ofReal_pow (abs_nonneg _)]
-    have hp := (measure_image_pos_of_semiconj_tendsto m he hF
-      (m.measure_pos_of_mem_nhds ho) hn).ne'
+    have hp := (measure_image_pos_of_semiconj_tendsto m he hF ho hn).ne'
     have hq := (ν.measure_pos_of_mem_nhds hn).ne'
     have hm := (ha.image_of_continuousOn (hφ.mono hA)).measure_lt_top (μ := m) |>.ne
     have hv := ha.measure_lt_top (μ := ν) |>.ne
@@ -90,13 +89,13 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
     (ENNReal.le_of_forall_pow_le_mul_pow hc' (fun n ↦ (hp n).2))
 
 include m in
-/-- Let `m` be a Haar measure invariant under inversion. Suppose the chart
-`φ` covers a neighborhood of `1` and is continuous with
-a uniform translation bound on a neighborhood of `0`.
+/-- Let `m` be a regular s-finite Haar measure invariant under inversion.
+Suppose that the range of `φ` has positive measure and that `φ` is continuous
+with a uniform translation bound on a neighborhood of `0`.
 If `φ` intertwines the contracting linear map `F` with the automorphism `D`,
 the Haar factor of `D.symm` is the reciprocal of `|det F|`. -/
 theorem mulEquivHaarChar_symm_eq_inv_abs_det {U : Set V}
-    (hφ : ContinuousOn φ U) (ho : range φ ∈ 𝓝 1)
+    (hφ : ContinuousOn φ U) (ho : 0 < m (range φ))
     (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
     (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
