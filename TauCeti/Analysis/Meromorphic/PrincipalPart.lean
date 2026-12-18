@@ -240,7 +240,7 @@ private theorem exists_principalPart (φ : meromorphicGerms 𝕜 a) :
   obtain ⟨f, ⟨N, hN⟩, hφ⟩ := mem_meromorphicGerms_iff.1 φ.property
   refine ⟨_, coeff_zero_sum_C_mul_X_pow_sub
     (fun j ↦ (swap dslope a)^[j] (fun z ↦ (z - a) ^ N • f z) a) N, _,
-    hN.iterate_dslope (a := a) N, ?_⟩
+    hN.iterate_dslope a N, ?_⟩
   rw [AddSubgroupClass.coe_sub, ← hφ, coe_evalInvSub, ← Germ.coe_sub, Germ.coe_eq]
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ a)
   rw [Pi.sub_apply, sub_eq_iff_eq_add', ← inv_pow_sub_mul_eq_eval_inv_sub_add _ N hz,
@@ -388,7 +388,7 @@ theorem principalPart_eq_sum_coeff {φ : meromorphicGerms 𝕜 a} {h : 𝕜 → 
     principalPart φ = ∑ j ∈ Finset.range N, C (p.coeff j) * X ^ (N - j) := by
   simp_rw [← hp.iterate_dslope_apply_eq_coeff]
   refine principalPart_eq_iff.2 ⟨coeff_zero_sum_C_mul_X_pow_sub _ N, _,
-    hp.analyticAt.iterate_dslope (a := a) N, ?_⟩
+    hp.analyticAt.iterate_dslope a N, ?_⟩
   rw [AddSubgroupClass.coe_sub, hφ, coe_evalInvSub, ← Germ.coe_sub, Germ.coe_eq]
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ a)
   rw [Pi.sub_apply, inv_pow_sub_mul_eq_eval_inv_sub_add _ N hz, add_sub_cancel_left]

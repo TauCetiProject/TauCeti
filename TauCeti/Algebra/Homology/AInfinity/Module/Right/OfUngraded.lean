@@ -50,6 +50,8 @@ constructions (`TauCeti.LowDimTopology.Bordered.Grading.TypeA.IntegerLift`).
   ungraded `A∞` module integer graded by an internal grading, as a `ℤ`-graded right `A∞` module.
 * `TauCeti.AInfinityRightModule.ungradedEquiv`: in characteristic two, the `ℤ`-graded right `A∞`
   modules with a fixed grading are the ungraded modules integer graded by it.
+* `TauCeti.ungradedTaylorMap`: the Taylor map on `M ⊗ Tᶜ(A)` of a family of multilinear maps, which
+  supplies the Taylor maps of the graded modules built here and of their morphisms and homotopies.
 
 ## Main results
 
@@ -77,6 +79,32 @@ open scoped TensorProduct
 namespace TauCeti
 
 variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
+
+/-! ### Taylor maps of families of multilinear maps -/
+
+section UngradedTaylorMap
+
+variable {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- The Taylor map on `M ⊗ Tᶜ(A)` of a family `F n : A^{⊗ n} → Hom(M, N)` of multilinear maps,
+such as the operations of an ungraded `A∞` module or the components of a morphism or of a homotopy
+of ungraded modules: on the summand `M ⊗ A^{⊗ n}` it is `x ⊗ a ↦ F n a x`
+(`TauCeti.ungradedTaylorMap_tmul_of_tprod`). In characteristic two, where Koszul twists are the
+identity, it is the Taylor map of the corresponding `ℤ`-graded structure. -/
+noncomputable def ungradedTaylorMap
+    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] N)) :
+    (M ⊗[R] TensorWords R A) →ₗ[R] N :=
+  TensorProduct.lift (DirectSum.toModule R ℕ (M →ₗ[R] N) fun n ↦ PiTensorProduct.lift (F n)).flip
+
+/-- On a pure word, the Taylor map of a family evaluates its member with that many inputs. -/
+@[simp]
+theorem ungradedTaylorMap_tmul_of_tprod
+    (F : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) (M →ₗ[R] N)) (n : ℕ)
+    (x : M) (a : Fin n → A) :
+    ungradedTaylorMap F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) = F n a x := by
+  simp [ungradedTaylorMap, TensorWords.of_def]
+
+end UngradedTaylorMap
 
 namespace UngradedAInfinityRightModule
 
@@ -148,17 +176,6 @@ private theorem unsuspendedAct_succ_apply (n : ℕ) (x : M) (a : Fin n → A) :
     unsuspendedAct Mm (n + 1) x a = Mm.act n a x := by
   simp [unsuspendedAct]
 
-/-- The operations of an ungraded module as a Taylor map on `M ⊗ Tᶜ(A)`: on the summand
-`M ⊗ A^{⊗ n}`, the operation `m_{n+1}`. -/
-private noncomputable def ungradedTaylor : (M ⊗[R] TensorWords R A) →ₗ[R] M :=
-  TensorProduct.lift
-    (DirectSum.toModule R ℕ (M →ₗ[R] M) fun n ↦ PiTensorProduct.lift (Mm.act n)).flip
-
-private theorem ungradedTaylor_tmul_of_tprod (n : ℕ) (x : M) (a : Fin n → A) :
-    ungradedTaylor Mm (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
-      Mm.act n a x := by
-  simp [ungradedTaylor, TensorWords.of_def]
-
 variable [CharP R 2]
 
 /-- **An integer graded ungraded `A∞` module is a `ℤ`-graded `A∞` module, in characteristic two.**
@@ -173,10 +190,10 @@ noncomputable def toAInfinityRightModule (h : IsNonUnitalDGAlgebra 𝒜 d)
     (fun n _ _ hx a e ha ↦ by
       rw [unsuspendedAct_succ_apply]
       exact hG.act_mem (fun i ↦ h.mem_toAInfinityAlgebra_grading_piece.1 (ha i)) hx)
-    (ungradedTaylor Mm)
+    (ungradedTaylorMap Mm.act)
     (fun n x a ↦ by
       simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply]
-      rw [ungradedTaylor_tmul_of_tprod, unsuspendedAct_succ_apply])
+      rw [ungradedTaylorMap_tmul_of_tprod, unsuspendedAct_succ_apply])
     (fun n x _ _ deg b _ ↦ by
       rw [AInfinityRightModule.stasheffSum_eq_ungradedStasheff_of_apply_eq h
         (fun k a x ↦ (unsuspendedAct_succ_apply Mm k x a).symm)]

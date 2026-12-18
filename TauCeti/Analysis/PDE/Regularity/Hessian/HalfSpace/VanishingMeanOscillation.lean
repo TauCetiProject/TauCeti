@@ -321,7 +321,7 @@ private theorem exists_lpNorm_smul_iteratedGradient_inter_ball_le {p : ℝ≥0�
           ((n + 1 : ℕ) : ℝ) ^ 2 * Lam * lpNorm T p (volume.restrict S)) +
           lpNorm T p (volume.restrict S) := by
         gcongr
-        exact hwle.trans (mul_le_mul_of_nonneg_left (h2.trans (by gcongr; exact hEle)) C.property)
+        exact hwle.trans (mul_le_mul_of_nonneg_left (h2.trans (by gcongr; exact hEle)) C.val_nonneg)
     _ = C * lpNorm (fun x => ζ x * f x) p (volume.restrict S) +
           (C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1) * lpNorm T p (volume.restrict S) := by ring
     _ ≤ _ := by
@@ -456,7 +456,7 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
     rw [Real.norm_eq_abs]
     exact abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩
   exact (lpNorm_iteratedGradient_inter_ball_half_le hR hζ.continuous hζc hζ1 u).trans
-    (le_mul_add_add_of_le_mul_add C.property hK hc0 hR hζf lpNorm_nonneg lpNorm_nonneg
+    (le_mul_add_add_of_le_mul_add C.val_nonneg hK hc0 hR hζf lpNorm_nonneg lpNorm_nonneg
       lpNorm_nonneg key)
 
 /-- **The `W^{2,p}` estimate near a flat boundary portion for coefficients of vanishing mean

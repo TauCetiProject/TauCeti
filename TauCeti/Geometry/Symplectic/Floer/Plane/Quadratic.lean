@@ -236,7 +236,7 @@ private theorem cauchyRiemann_exp_smul_of_floerLinearizationAdjoint_eq_zero (c :
   rw [floerLinearizationAdjoint_eq_neg hη (differentiableAt_const _), fderiv_fun_const,
     neg_eq_zero] at hD
   have h := congrArg (fun T : F →L[ℝ] ℝ ↦ T u) hD
-  simp only [Pi.zero_apply, zero_apply, zero_sub, add_apply,
+  simp only [zero_apply, zero_sub, add_apply,
     ContinuousLinearMap.coe_comp, comp_apply, neg_apply,
     floerLinearizationCoeff_positive_div_two_mul_norm_sq_eq_modelSlope, map_neg, neg_neg, map_add,
     map_smul, LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply,

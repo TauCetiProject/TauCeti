@@ -75,7 +75,7 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `Module.Grassmannian.map_toAlgHom_toSubmodule`: the base change of a point along the structure
   map of an `A`-algebra `B` is the kernel of `baseChangeMkQ B N`.
 * `Module.Grassmannian.map_toSubmodule_eq_span`: the base change of a point is spanned by its
-  image.
+  image; in particular base change is monotone (`Module.Grassmannian.map_toSubmodule_mono`).
 * `Module.Grassmannian.rTensor_mem_map`: a vector of a point maps into every base change of it.
 * `Module.Grassmannian.rTensor_mem_map_iff_of_injective` and
   `Module.Grassmannian.map_injective`: along an injective map, a point is recovered from its base
@@ -321,6 +321,14 @@ theorem map_toSubmodule_eq_span (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
   algebraize [f.toRingHom]
   have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
   rw [← hf, map_toAlgHom_toSubmodule, ker_baseChangeMkQ]
+
+/-- **Base change is monotone.** For points `N ⊆ N'` of Grassmannians of `A ⊗[R] M`, of possibly
+different quotient ranks, the base changes along `f : A →ₐ[R] B` satisfy `map f N ⊆ map f N'`. -/
+theorem map_toSubmodule_mono (f : A →ₐ[R] B) {k' : ℕ} {N : G(k, A ⊗[R] M; A)}
+    {N' : G(k', A ⊗[R] M; A)} (h : N.toSubmodule ≤ N'.toSubmodule) :
+    (map f N).toSubmodule ≤ (map f N').toSubmodule := by
+  rw [map_toSubmodule_eq_span, map_toSubmodule_eq_span]
+  exact Submodule.span_mono (Set.image_mono h)
 
 /-- A vector of `A ⊗[R] M` lying in a point `N` of the Grassmannian maps into every base change
 of `N`. -/

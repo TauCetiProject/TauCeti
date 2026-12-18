@@ -353,7 +353,7 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_eq_coeff_
   rw [sum_pow_card_inversions_comp] at h
   replace h := congrArg (fun p : ℕ[X] ↦ p.coeff j) (nsmul_right_injective
     (Finset.prod_ne_zero_iff.2 fun a _ ↦ Nat.factorial_ne_zero _) h)
-  simp only [finsetSum_coeff, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq',
+  simp only [finsetSum_coeff, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq,
     Finset.mem_range] at h
   rw [← h]
   split_ifs with hj

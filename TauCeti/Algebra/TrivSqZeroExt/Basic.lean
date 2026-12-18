@@ -33,6 +33,7 @@ square-zero kernel, sending `(b, v)` to `φ b + ∑ j, φ (v j) * L j` is a ring
 
 * `TrivSqZeroExt.snd_mul_of_isCentralScalar`: the `M`-component of a product when the two actions
   of `R` on `M` agree.
+* `TrivSqZeroExt.fstHom_comp_inlAlgHom`: `(fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R`.
 * `TrivSqZeroExt.isNilpotent_sub_inl_fst`: `y - inl y.fst` is nilpotent.
 * `TrivSqZeroExt.liftOfMulEqZero_apply`: the value of the lift at `(b, v)` is
   `φ b + ∑ j, φ (v j) * L j`.
@@ -51,6 +52,16 @@ theorem snd_mul_of_isCentralScalar {R M : Type*} [Mul R] [Add M] [SMul R M] [SMu
     [IsCentralScalar R M] (x y : TrivSqZeroExt R M) :
     (x * y).snd = x.fst • y.snd + y.fst • x.snd := by
   rw [snd_mul, op_smul_eq_smul]
+
+/-- Projecting the trivial square-zero extension `R ⊕ M` back to `R` after embedding `R` is the
+identity algebra homomorphism. -/
+@[simp]
+theorem fstHom_comp_inlAlgHom (k R M : Type*) [CommSemiring k] [Semiring R] [AddCommMonoid M]
+    [Algebra k R] [Module k M] [Module R M] [Module Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
+    [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M] :
+    (fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R := by
+  ext
+  simp
 
 /-- Every element `y : TrivSqZeroExt R M` differs from `inl y.fst` by a nilpotent element. -/
 theorem isNilpotent_sub_inl_fst {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]

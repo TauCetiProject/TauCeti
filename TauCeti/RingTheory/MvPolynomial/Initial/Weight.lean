@@ -70,7 +70,7 @@ theorem weightInitialForm_eq_zero_iff (p : MvPolynomial σ R) :
   have hdw : weight w d = p.weightedTotalDegree w := he.symm
   have hc := congrArg (fun q : MvPolynomial σ R ↦ q.coeff d) h
   rw [coeff_weightInitialForm, ite_eq_left hdw] at hc
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact mem_support_iff.mp hd hc
 
 theorem isWeightedHomogeneous_weightInitialForm (p : MvPolynomial σ R) :
@@ -236,7 +236,7 @@ also covers the case where the difference is zero, even in weight zero. -/
 theorem weight_lt_of_mem_support_sub_weightInitialForm (p : MvPolynomial σ A)
     {d : σ →₀ ℕ} (hd : d ∈ (p - weightInitialForm w p).support) :
     weight w d < p.weightedTotalDegree w := by
-  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
     coeff_weightInitialForm] at hd
   have hp : p.coeff d ≠ 0 := by
     intro hp
@@ -281,7 +281,7 @@ theorem weightInitialForm_eq_leadingTerm (m : MonomialOrder σ) (w : σ → ℕ)
       intro heq
       by_contra hn
       exact (ne_of_lt (h a (mem_support_iff.2 hn) ha)) heq
-    simp only [Ne.symm ha, ↓reduceIte]
+    simp only [ha, ↓reduceIte]
     split_ifs with heq
     · exact hzero heq
     · rfl

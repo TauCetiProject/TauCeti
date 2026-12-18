@@ -38,7 +38,12 @@ coordinates of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 For a real-linear map `L : E → ℂ` on a complex module, the oriented area
 `Im (conj (L ξ) L (I • ξ))` is the real determinant of `w ↦ L (w • ξ)`, the restriction of `L` to
 the complex line through `ξ`. If `L` is onto and its kernel is not a complex subspace, this area
-is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`).
+is negative for some `ξ` (`TauCeti.exists_im_conj_mul_apply_I_smul_neg`). For a real-linear map
+`L` of `ℂ` itself, the oriented area of the images of `c` and `I c` is `det L` times `|c|²`
+(`LinearMap.im_conj_apply_mul_apply_I_mul`). Consequently, if `E` is split into two copies of `ℂ`
+by `Du` and `W` intertwining `I` with some `J₀`, a real-linear `L : E → ℂ` vanishing on the line
+`Du` whose oriented area at some vector is positive has positive determinant on the normal
+line `W` (`TauCeti.det_comp_pos_of_im_conj_mul_pos`).
 
 ## Provenance
 
@@ -198,5 +203,53 @@ theorem exists_im_conj_mul_apply_I_smul_neg {L : E →ₗ[ℝ] ℂ} (hL : Functi
     mul_le_mul_of_nonneg_left (neg_abs_le c) (mul_pos ht ht).le]
 
 end RealLinear
+
+end TauCeti
+
+namespace LinearMap
+
+open Complex ComplexConjugate
+
+/-- **The oriented area of the image of a complex line.** For a real-linear map `L` of the complex
+plane and `c ∈ ℂ`, the oriented area `Im (conj (L c) L (I c))` of the images of `c` and `I c` is
+`det L` times `|c|²`. -/
+theorem im_conj_apply_mul_apply_I_mul (L : ℂ →ₗ[ℝ] ℂ) (c : ℂ) :
+    (conj (L c) * L (I * c)).im = L.det * normSq c := by
+  -- Write `c` and `I c` in the basis `(1, I)` and change the basis of the pair `(L 1, L I)`.
+  have h₁ : L c = c.re * L 1 + c.im * L I := by
+    simp only [← real_smul, ← map_smul, ← map_add]
+    congr 1
+    apply Complex.ext <;> simp
+  have h₂ : L (I * c) = ((-c.im : ℝ) : ℂ) * L 1 + c.re * L I := by
+    simp only [← real_smul, ← map_smul, ← map_add]
+    congr 1
+    apply Complex.ext <;> simp
+  rw [h₁, h₂, TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add, det_complex, normSq_apply]
+  simp only [mul_im, conj_re, conj_im]
+  ring
+
+end LinearMap
+
+namespace TauCeti
+
+open Complex ComplexConjugate
+
+/-- **The orientation of the normal part of a map vanishing on a line.** Let `Du, W : ℂ → E` be
+real-linear with `(s, c) ↦ Du s + W c` onto and carrying multiplication by `I` to `J₀`. If a
+real-linear `L : E → ℂ` vanishes on the line `Du` and carries `n` and `J₀ n` to a positive basis
+of `ℂ`, `Im (conj (L n) L (J₀ n)) > 0`, for some `n` (necessarily off that line), then its normal
+part `L ∘ W` preserves orientation. -/
+theorem det_comp_pos_of_im_conj_mul_pos {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {Du W : ℂ →ₗ[ℝ] E} {J₀ : E →ₗ[ℝ] E} (hDuW : Function.Surjective (Du.coprod W))
+    (hJ : ∀ p : ℂ × ℂ, Du.coprod W (I • p) = J₀ (Du.coprod W p)) {L : E →ₗ[ℝ] ℂ}
+    (hL : L ∘ₗ Du = 0) {n : E} (hLn : 0 < (conj (L n) * L (J₀ n)).im) : 0 < (L ∘ₗ W).det := by
+  obtain ⟨⟨s, c⟩, rfl⟩ := hDuW n
+  have hLDu (t : ℂ) : L (Du t) = 0 := by simpa using LinearMap.congr_fun hL t
+  rw [← hJ] at hLn
+  simp only [LinearMap.coprod_apply, map_add, hLDu, zero_add, Prod.smul_snd, smul_eq_mul] at hLn
+  have h := (L ∘ₗ W).im_conj_apply_mul_apply_I_mul c
+  simp only [LinearMap.comp_apply] at h
+  rw [h] at hLn
+  exact pos_of_mul_pos_left hLn (Complex.normSq_nonneg c)
 
 end TauCeti

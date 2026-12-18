@@ -8,11 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
+import TauCeti.RingTheory.MvPowerSeries.Inverse
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
@@ -51,6 +54,8 @@ the dimension.
   `χ_A (t) = t ^ n det (1 - s A)`.
 * `Matrix.charpolyRev_map`, `Matrix.charpolyRev_transpose`, `Matrix.charpolyRev_reindex`:
   functoriality in the coefficient ring and invariance under transposition and relabelling.
+* `Matrix.map_inv_reverse_charpoly`: the power series `det (1 - X A)⁻¹` over a field commutes
+  with ring homomorphisms of the coefficients.
 * `Matrix.charpolyRev_smul`: `det (1 - X (c A))` is `det (1 - X A)` evaluated at `c X`.
 * `Matrix.aeval_charpolyRev_eq_zero_of_mul_eq_one`: if `B A = 1`, then `B` is a root of
   `det (1 - X A)`.
@@ -232,6 +237,15 @@ theorem charpolyRev_map (A : Matrix ι ι R) (f : R →+* S) :
   ext i j
   by_cases h : i = j <;> simp [h]
 
+/-- The power series `det (1 - X A)⁻¹` commutes with ring homomorphisms between fields of
+coefficients. -/
+theorem map_inv_reverse_charpoly {k l : Type*} [Field k] [Field l] (A : Matrix ι ι k)
+    (f : k →+* l) :
+    PowerSeries.map f (A.charpoly.reverse : PowerSeries k)⁻¹ =
+      ((A.map f).charpoly.reverse : PowerSeries l)⁻¹ := by
+  rw [PowerSeries.map_inv, ← Polynomial.polynomial_map_coe, reverse_charpoly, reverse_charpoly,
+    charpolyRev_map]
+
 /-- Evaluating `det (1 - X A)` at an element `t` of an `R`-algebra gives `det (1 - t A)`. -/
 theorem aeval_charpolyRev_eq_det_one_sub_smul {T : Type*} [CommRing T] [Algebra R T]
     (A : Matrix ι ι R) (t : T) :
@@ -391,16 +405,15 @@ theorem charpolyRev_submatrix_blockDiagonal' {o : Type*} {m : o → Type*}
     invFun x := ⟨x.val.1, ⟨x.val.2, Finset.mem_preimage.mpr x.property⟩⟩
     left_inv _ := rfl
     right_inv _ := rfl }
-  have hmatrix :
-      (blockDiagonal' A).submatrix (Subtype.val : S → Σ i, m i) Subtype.val =
-        reindex e e (blockDiagonal' fun i ↦
-          (A i).submatrix (Subtype.val : fiber i → m i) Subtype.val) := by
-    ext ⟨⟨i, x⟩, hx⟩ ⟨⟨j, y⟩, hy⟩
-    by_cases h : i = j
-    · subst j
-      simp [e, fiber, blockDiagonal'_apply]
-    · simp [e, fiber, blockDiagonal'_apply, h]
-  rw [hmatrix, charpolyRev_reindex, charpolyRev_blockDiagonal']
+  let restrict (i : o) : fiber i → m i := Subtype.val
+  -- Seen through `e`, the inclusion of `S` is the fibrewise inclusion `Sigma.map id restrict`.
+  have he : Subtype.val ∘ ⇑e = Sigma.map id restrict := by
+    funext ⟨_, _⟩
+    rfl
+  rw [← charpolyRev_reindex e.symm, reindex_apply, submatrix_submatrix, Equiv.symm_symm, he,
+    submatrix_blockDiagonal'_sigmaMap A Function.injective_id restrict restrict,
+    charpolyRev_blockDiagonal']
+  simp only [id_eq, restrict, fiber]
 
 omit [Fintype ι] [Fintype κ] in
 /-- Compressing an upper block-triangular matrix to a disjoint sum of finite coordinate sets

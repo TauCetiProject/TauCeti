@@ -43,6 +43,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
 * `Representation.symmetricAlgebra`: the representation of `G` on `Sym M` induced by `ρ`.
 * `Representation.symmetricAlgebraMulSemiringAction`: the same action, bundled as an action by
   semiring endomorphisms.
+* `Representation.symmetricAlgebraAut`: for a group `G`, the same action as a monoid homomorphism
+  from `G` to the algebra automorphisms of `Sym M`.
 * `Representation.symmetricAlgebraInvariants`: the subalgebra of `Sym M` fixed by every `ρ g`.
 * `Representation.symmetricAlgebraOverInvariants`: the induced action on `Sym M`, as a
   representation by linear maps over the invariant subalgebra.
@@ -358,6 +360,39 @@ theorem symmetricAlgebra_apply_of_mem_ker {g : G} (hg : g ∈ ρ.ker)
     (p : SymmetricAlgebra R M) : ρ.symmetricAlgebra g p = p := by
   have hg' : g ∈ ρ.symmetricAlgebra.ker := by rwa [ker_symmetricAlgebra]
   exact LinearMap.congr_fun (MonoidHom.mem_ker.mp hg') p
+
+/-- The action of `G` on the symmetric algebra `Sym(M)` by algebra automorphisms extending `ρ`:
+the bundled action `symmetricAlgebraMulSemiringAction`, packaged by Mathlib's
+`MulSemiringAction.toAlgAut`. The element `g` acts by the algebra map induced by `ρ g`. -/
+noncomputable def symmetricAlgebraAut :
+    G →* (SymmetricAlgebra R M ≃ₐ[R] SymmetricAlgebra R M) :=
+  letI := ρ.symmetricAlgebraMulSemiringAction
+  haveI := ρ.smulCommClass_symmetricAlgebraMulSemiringAction
+  MulSemiringAction.toAlgAut G R (SymmetricAlgebra R M)
+
+/-- The automorphism of `Sym(M)` attached to `g` is the algebra map induced by `ρ g`. -/
+@[simp]
+theorem symmetricAlgebraAut_apply (g : G) (p : SymmetricAlgebra R M) :
+    ρ.symmetricAlgebraAut g p = SymmetricAlgebra.map R (ρ g) p :=
+  (rfl)
+
+/-- As a linear map, the automorphism of `Sym(M)` attached to `g` is the action of `g` in the
+induced representation `Representation.symmetricAlgebra`. -/
+@[simp]
+theorem toLinearMap_symmetricAlgebraAut (g : G) :
+    (ρ.symmetricAlgebraAut g).toLinearMap = ρ.symmetricAlgebra g :=
+  LinearMap.ext fun p ↦ by simp
+
+/-- On degree one, the automorphism of `Sym(M)` attached to `g` is `ρ g`. -/
+theorem symmetricAlgebraAut_ι (g : G) (m : M) :
+    ρ.symmetricAlgebraAut g (SymmetricAlgebra.ι R M m) = SymmetricAlgebra.ι R M (ρ g m) := by
+  simp
+
+/-- The inverse of the automorphism of `Sym(M)` attached to `g` is the one attached to `g⁻¹`. -/
+@[simp]
+theorem symm_symmetricAlgebraAut (g : G) :
+    (ρ.symmetricAlgebraAut g).symm = ρ.symmetricAlgebraAut g⁻¹ := by
+  rw [map_inv, AlgEquiv.aut_inv]
 
 /-- For a group, `Sym M` is an invariant extension of the invariant subalgebra under the bundled
 action, so Mathlib's `Algebra.IsInvariant` API applies to it. This is Mathlib's instance for
