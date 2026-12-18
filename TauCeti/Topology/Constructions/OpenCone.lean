@@ -74,7 +74,8 @@ private theorem ind {P : OpenCone X → Prop} (ha : P (apex X))
 /-- Every point of `OpenCone X` is either `apex` or `mk q r` with `0 < r`. -/
 theorem eq_apex_or_exists_pos (x : OpenCone X) :
     x = apex X ∨ ∃ (q : X) (r : NNReal), 0 < r ∧ x = mk X q r := by
-  refine ind X (Or.inl rfl) (fun q r ↦ ?_) x
+  refine ind X (P := fun y ↦ y = apex X ∨ ∃ q r, 0 < r ∧ y = mk X q r)
+    (Or.inl rfl) (fun q r ↦ ?_) x
   rcases eq_zero_or_pos r with rfl | hpos
   · exact Or.inl (mk_zero X q)
   · exact Or.inr ⟨q, r, hpos, rfl⟩
