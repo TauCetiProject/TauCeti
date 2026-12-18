@@ -32,7 +32,7 @@ weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
   (`automorphyFrame_mul_automorphyFrame`, `automorphySection_mul_automorphySection`).
   For exponents `r, t` and coefficients `F, G` analytic at zero, the product coefficient
   thus has order `⌊(r + t) / 2⌋ + ord F + ord G` at zero
-  (`TauCeti.analyticOrderAt_sub_pow_mul` and `analyticOrderAt_mul`).
+  (`TauCeti.analyticOrderAt_sub_pow_smul` and `analyticOrderAt_mul`).
 * The section is additive and `ℂ`-linear in `G`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_add`,
   `TauCeti.Subgroup.CuspDatum.automorphySection_const_smul`).
