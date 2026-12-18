@@ -91,8 +91,11 @@ theorem erealIntegral_mono_ae (h : f ≤ᵐ[μ] g) : erealIntegral μ f ≤ erea
     (EReal.coe_ennreal_le_coe_ennreal_iff.2 (lintegral_mono_ae (h.mono fun _ hx ↦
       EReal.toENNReal_le_toENNReal (EReal.neg_le_neg_iff.2 hx))))
 
-/-- The integral of an extended-real function is monotone. -/
-theorem erealIntegral_mono (h : f ≤ g) : erealIntegral μ f ≤ erealIntegral μ g :=
+/-- The integral of an extended-real function is monotone. The hypothesis is stated pointwise so
+that `gcongr` can use this lemma under the binder. -/
+@[gcongr]
+theorem erealIntegral_mono (h : ∀ x, f x ≤ g x) :
+    erealIntegral μ (fun x ↦ f x) ≤ erealIntegral μ (fun x ↦ g x) :=
   erealIntegral_mono_ae (ae_of_all _ h)
 
 theorem erealIntegral_congr_ae (h : f =ᵐ[μ] g) : erealIntegral μ f = erealIntegral μ g :=
@@ -115,20 +118,13 @@ theorem erealIntegral_const [IsFiniteMeasure μ] (c : EReal) :
     erealIntegral μ (fun _ ↦ c) = (μ.real univ : EReal) * c := by
   induction c using EReal.rec with
   | coe a => rw [erealIntegral_coe (integrable_const a), integral_const, smul_eq_mul, EReal.coe_mul]
-  | bot =>
+  | bot | top =>
     rcases eq_or_ne μ 0 with rfl | hμ
     · simp [erealIntegral_def]
     have : NeZero μ := ⟨hμ⟩
     have hpos : 0 < μ.real univ := measureReal_univ_pos
     simp [erealIntegral_def, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hμ),
-      EReal.coe_mul_bot_of_pos hpos]
-  | top =>
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [erealIntegral_def]
-    have : NeZero μ := ⟨hμ⟩
-    have hpos : 0 < μ.real univ := measureReal_univ_pos
-    simp [erealIntegral_def, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hμ),
-      EReal.coe_mul_top_of_pos hpos]
+      EReal.coe_mul_bot_of_pos hpos, EReal.coe_mul_top_of_pos hpos]
 
 /-- **The monotone convergence theorem for a decreasing sequence.** If almost everywhere
 measurable functions `g n : α → EReal` decrease almost everywhere and the positive part of `g 0`

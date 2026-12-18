@@ -69,6 +69,8 @@ Public formalization references:
   continuously on the radius `r ∈ [0, R]` when `f` is continuous on the closed ball of radius
   `R`; `ContinuousOn.integral_toSphere_smul_uncurry` allows the integrand to depend on the
   direction `u` as well, and the radius to range over `[a, R]` for `f` continuous on a shell.
+* `ContinuousOn.integrable_toSphere_comp_add_smul`: a function continuous on `closedBall x r` is
+  integrable over the sphere of radius `r` about `x`, parametrized by the unit sphere.
 * `TauCeti.setIntegral_ball_zero_eq_integral_Ioo`,
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
@@ -342,6 +344,16 @@ theorem _root_.ContinuousOn.integral_toSphere_smul {f : E → F} {R : ℝ}
     ContinuousOn (fun r : ℝ ↦ ∫ u : sphere (0 : E) 1, f (r • (u : E)) ∂μ.toSphere) (Icc 0 R) :=
   ContinuousOn.integral_toSphere_smul_uncurry le_rfl (g := fun x _ ↦ f x)
     (hf.comp continuousOn_fst fun _ hp ↦ hp.1.1)
+
+omit [Nontrivial E] [NormedSpace ℝ F] in
+/-- A function continuous on `closedBall x r`, `0 ≤ r`, is integrable over the sphere of radius
+`r` about `x`, parametrized by the unit sphere through `θ ↦ x + r • θ`. -/
+theorem _root_.ContinuousOn.integrable_toSphere_comp_add_smul {f : E → F} {x : E} {r : ℝ}
+    (hf : ContinuousOn f (closedBall x r)) (hr : 0 ≤ r) :
+    Integrable (fun θ : sphere (0 : E) 1 ↦ f (x + r • (θ : E))) μ.toSphere :=
+  (hf.comp_continuous (by fun_prop) fun θ ↦ by
+    simp [dist_eq_norm, norm_smul_of_mem_sphere hr θ]).integrable_of_hasCompactSupport
+    (.of_compactSpace _)
 
 /-- **Integration over a ball in polar coordinates.** For `f` integrable on the ball
 `ball 0 R`, the integral of `f` over `ball 0 R` is the integral over the radii `s ∈ (0, R)` of

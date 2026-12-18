@@ -108,11 +108,8 @@ theorem SubharmonicOn.eSubharmonicOn {u : E → ℝ} (hu : SubharmonicOn u U) :
     (fun y hy ↦ (hhu hy).ge) x (mem_closedBall_self hr.le)
   have hφs (θ : sphere (0 : E) 1) : x + r • (θ : E) ∈ sphere x r := by
     simp [norm_smul, abs_of_pos hr]
-  have hint : Integrable (fun θ : sphere (0 : E) 1 ↦ u (x + r • (θ : E)))
-      (volume : Measure E).toSphere :=
-    (huc.comp_continuous (by fun_prop) fun θ ↦
-      sphere_subset_closedBall (hφs θ)).integrable_of_hasCompactSupport (.of_compactSpace _)
-  rw [erealIntegral_coe hint, integral_congr_ae (ae_of_all _ fun θ ↦ (hhu (hφs θ)).symm),
+  rw [erealIntegral_coe (huc.integrable_toSphere_comp_add_smul hr.le),
+    integral_congr_ae (ae_of_all _ fun θ ↦ (hhu (hφs θ)).symm),
     hh.integral_toSphere_eq_of_continuousOn hhc hr, smul_eq_mul, ← EReal.coe_mul]
   exact EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left hle measureReal_nonneg)
 
@@ -138,14 +135,10 @@ theorem ESubharmonicOn.subharmonicOn {u : E → ℝ} (hu : ESubharmonicOn (fun x
   have hsphere : ∀ s ∈ Ioo 0 r, (volume : Measure E).toSphere.real univ * u x ≤
       ∫ θ : sphere (0 : E) 1, u (s • (θ : E) + x) ∂(volume : Measure E).toSphere := by
     intro s hs
-    have hint : Integrable (fun θ : sphere (0 : E) 1 ↦ u (x + s • (θ : E)))
-        (volume : Measure E).toSphere :=
-      ((hc.mono hrU).comp_continuous (by fun_prop) fun θ ↦ by
-        simpa [norm_smul, abs_of_pos hs.1] using hs.2.le).integrable_of_hasCompactSupport
-        (.of_compactSpace _)
-    have h := hu.mul_le_erealIntegral_toSphere x s hs.1
-      ((closedBall_subset_closedBall hs.2.le).trans hrU)
-    rw [erealIntegral_coe hint, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
+    have hsU : closedBall x s ⊆ U := (closedBall_subset_closedBall hs.2.le).trans hrU
+    have h := hu.mul_le_erealIntegral_toSphere x s hs.1 hsU
+    rw [erealIntegral_coe ((hc.mono hsU).integrable_toSphere_comp_add_smul hs.1.le),
+      ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
     simpa [add_comm] using h
   have hpos : 0 < (volume : Measure E).real (ball x r) := by
     rw [measureReal_def]
