@@ -194,7 +194,8 @@ theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
     (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) :
     have : Nonempty U := ⟨⟨f η, hηU⟩⟩
     have : Nonempty W := ⟨⟨η, hηW⟩⟩
-    ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ Set.range (f.sectionToBaseFunctionField W) ∧
+    ∃ s' : Finset X.functionField,
+      (s' : Set X.functionField) ⊆ Set.range (f.sectionToBaseFunctionField W) ∧
       (f.sectionToBaseFunctionField W).range ≤ Subring.closure
         ((stalkSubringOver (𝟙 X) (f η) : Set X.functionField) ∪ (s' : Set X.functionField)) := by
   classical
