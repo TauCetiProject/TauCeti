@@ -130,6 +130,29 @@ theorem exists_directCochainComplexι_f_apply_eq_iff (n : ℕ) (c : L.cochainCom
     rw [cochainComplexPullback_eval, hc σ]
     exact (cochainComplexEval (P.subspaceSystem L) n σ).map_zero.symm
 
+/-- The inclusion of the relative cochains into the cochains of the ambient space is injective in
+every degree. -/
+theorem directCochainComplexι_f_injective (n : ℕ) :
+    Function.Injective ((P.directCochainComplexι L).f n).hom :=
+  (ModuleCat.mono_iff_injective _).1
+    ((HomologicalComplex.shortExact_iff_degreewise_shortExact _).1
+      (P.shortExact_directCochainComplexShortComplex L) n).mono_f
+
+/-- **Relative cochains are the cochains restricting to zero on the subspace**: a cochain of `X`
+with values in `L` comes from a relative cochain of `(X, A)` exactly when its restriction to `A` is
+zero. -/
+theorem exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback (n : ℕ)
+    (c : L.cochainComplex.X n) :
+    (∃ c', (P.directCochainComplexι L).f n c' = c) ↔
+      (cochainComplexPullback P.map L).f n c = 0 := by
+  refine ⟨?_, (ShortComplex.moduleCat_exact_iff _).1
+    (((HomologicalComplex.exact_iff_degreewise_exact _).1
+      (P.shortExact_directCochainComplexShortComplex L).exact) n) c⟩
+  rintro ⟨c', rfl⟩
+  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
+    directCochainComplexι_comp_cochainComplexPullback]
+  simp
+
 /-- The relative singular cohomology of a topological pair `(X, A)` in degree `n`, with values in
 a local coefficient system on `X`. -/
 abbrev directCohomology (n : ℕ) : ModuleCat.{max v w} R :=
@@ -212,6 +235,18 @@ lemma directCochainComplexCoefficientMap_comp_directCochainComplexι (η : L ⟶
     P.directCochainComplexCoefficientMap η ≫ P.directCochainComplexι K =
       P.directCochainComplexι L ≫ LocalCoefficientSystem.cochainComplexCoefficientMap η :=
   kernel.lift_ι _ _ _
+
+/-- Change of coefficients of a relative cochain is change of coefficients of the cochain of the
+ambient space. -/
+@[simp]
+lemma directCochainComplexι_f_directCochainComplexCoefficientMap_f (η : L ⟶ K) (n : ℕ)
+    (c : (P.directCochainComplex L).X n) :
+    ((P.directCochainComplexι K).f n).hom (((P.directCochainComplexCoefficientMap η).f n).hom c) =
+      ((LocalCoefficientSystem.cochainComplexCoefficientMap η).f n).hom
+        (((P.directCochainComplexι L).f n).hom c) := by
+  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
+    directCochainComplexCoefficientMap_comp_directCochainComplexι, HomologicalComplex.comp_f,
+    ModuleCat.comp_apply]
 
 @[simp]
 lemma directCochainComplexCoefficientMap_id (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) :
