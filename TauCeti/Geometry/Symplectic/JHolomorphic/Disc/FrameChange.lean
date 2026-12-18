@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.Analysis.Complex.Isometry
+public import Mathlib.Geometry.Manifold.VectorBundle.FiberwiseLinear
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.TubeChart
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Changing the normal frame of a tube foliated by pseudoholomorphic discs
@@ -28,7 +30,9 @@ is the open partial homeomorphism
 
 `R_g (p, w) = (p, g(p) w)`
 
-of the tube `s ×ˢ ball 0 ε` onto itself, with inverse `R_{g⁻¹}` (`TauCeti.normalRotation`). For a
+of the tube `s ×ˢ ball 0 ε` onto itself, with inverse `R_{g⁻¹}` (`TauCeti.normalRotation`): the
+restriction to the tube of Mathlib's fibrewise-linear open partial homeomorphism
+`FiberwiseLinear.openPartialHomeomorph` of `s ×ˢ ℂ` given by the rotations `rotation (g p)`. For a
 tube chart `e` on `s ×ˢ ball 0 ε` the chart of the frame `g ξ₀` is `R_g` followed by `e`,
 `e_g (p, w) = e (p, g(p) w)`, which has the same image and the same normal discs, parametrized
 differently. Then:
@@ -44,9 +48,9 @@ differently. Then:
 * along the zero section, where `e` has the derivative `(v, ζ) ↦ ι v + ζ ξ₀`, the chart `e_g` has
   the derivative `(v, ζ) ↦ ι v + ζ g(p) ξ₀` at `(p, 0)`
   (`TauCeti.hasFDerivAt_normalRotation_trans_mk_zero`): its normal frame is `g ξ₀`;
-* rotating the parameter of a `J`-holomorphic disc keeps it `J`-holomorphic, so the vertical slices
-  of `e_g` solve the Cauchy–Riemann equation wherever those of `e` do
-  (`TauCeti.cauchyRiemann_normalRotation_trans`).
+* rescaling the parameter of a solution of the Cauchy–Riemann equation by any `c : ℂ` gives a
+  solution (`TauCeti.cauchyRiemann_comp_mul_left`), so the vertical slices of `e_g` solve the
+  Cauchy–Riemann equation wherever those of `e` do (`TauCeti.cauchyRiemann_normalRotation_trans`).
 
 Combining these with the tube chart of
 `TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq` gives, for every
@@ -76,29 +80,34 @@ section NormalRotation
 
 variable {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E}
 
+/-- The rotations `w ↦ g(p) w` depend continuously on `p ∈ s` as real-linear maps of `ℂ` when `g`
+is continuous on `s`. -/
+theorem continuousOn_rotation_comp (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) :
+    ContinuousOn (fun p ↦ ((rotation (g p)).toContinuousLinearEquiv : ℂ →L[ℝ] ℂ)) s :=
+  -- `rotation (g p) z` and `ContinuousLinearMap.mul ℝ ℂ (g p) z` are both `g p * z` by definition.
+  ((ContinuousLinearMap.mul ℝ ℂ).continuous.comp_continuousOn hg).congr fun _ _ ↦
+    ContinuousLinearMap.ext fun _ ↦ rfl
+
 /-- The **normal rotation** of the tube `s ×ˢ ball 0 ε` by a field `g` of unit complex numbers,
 continuous on the open set `s`: the open partial homeomorphism `(p, w) ↦ (p, g(p) w)` of the tube
-onto itself, with inverse `(p, w) ↦ (p, g(p)⁻¹ w)`. Precomposing a tube chart with it changes the
-normal frame `ξ₀` of the chart to `g ξ₀`. -/
+onto itself, with inverse `(p, w) ↦ (p, g(p)⁻¹ w)`. It is the restriction to the tube of the
+fibrewise-linear open partial homeomorphism `FiberwiseLinear.openPartialHomeomorph` of `s ×ˢ ℂ`
+given by the rotations `rotation (g p)`, which preserves the tube because `|g(p)| = 1`.
+Precomposing a tube chart with it changes the normal frame `ξ₀` of the chart to `g ξ₀`. -/
 def normalRotation (g : E → Circle) (hs : IsOpen s) (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s)
-    (ε : ℝ) : OpenPartialHomeomorph (E × ℂ) (E × ℂ) where
-  toFun q := (q.1, g q.1 * q.2)
-  invFun q := (q.1, ↑(g q.1)⁻¹ * q.2)
-  source := s ×ˢ ball 0 ε
-  target := s ×ˢ ball 0 ε
-  map_source' q hq := ⟨hq.1, by simpa [norm_mul] using hq.2⟩
-  map_target' q hq := ⟨hq.1, by simpa [norm_mul] using hq.2⟩
-  left_inv' q _ := by simp
-  right_inv' q _ := by simp
-  open_source := hs.prod isOpen_ball
-  open_target := hs.prod isOpen_ball
-  continuousOn_toFun := continuousOn_fst.prodMk
-    ((hg.comp continuousOn_fst fun (q : E × ℂ) (hq : q ∈ s ×ˢ ball (0 : ℂ) ε) ↦ hq.1).mul
-      continuousOn_snd)
-  continuousOn_invFun := continuousOn_fst.prodMk <| by
-    simp only [Circle.coe_inv]
-    exact ((hg.comp continuousOn_fst fun (q : E × ℂ) (hq : q ∈ s ×ˢ ball (0 : ℂ) ε) ↦ hq.1).inv₀
-      fun q _ ↦ Circle.coe_ne_zero _).mul continuousOn_snd
+    (ε : ℝ) : OpenPartialHomeomorph (E × ℂ) (E × ℂ) :=
+  have hgi : ContinuousOn (fun p ↦ ((g⁻¹ p : Circle) : ℂ)) s := by
+    simp only [Pi.inv_apply, Circle.coe_inv]
+    exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _
+  OpenPartialHomeomorph.IsImage.restr
+    (e := FiberwiseLinear.openPartialHomeomorph (fun p ↦ (rotation (g p)).toContinuousLinearEquiv)
+      hs (continuousOn_rotation_comp hg)
+      -- The inverse of `rotation (g p)` is `rotation (g p)⁻¹` by definition.
+      ((continuousOn_rotation_comp hgi).congr fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl))
+    (s := univ ×ˢ ball 0 ε) (t := univ ×ˢ ball 0 ε)
+    -- The rotation preserves the tube because `|g(p)| = 1`.
+    (fun q _ ↦ by simp [FiberwiseLinear.openPartialHomeomorph])
+    ((hs.prod isOpen_univ).inter (isOpen_univ.prod isOpen_ball))
 
 variable (hs : IsOpen s) (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) (ε : ℝ)
 
@@ -112,12 +121,17 @@ theorem normalRotation_symm_apply (q : E × ℂ) :
   (rfl)
 
 @[simp]
-theorem normalRotation_source : (normalRotation g hs hg ε).source = s ×ˢ ball 0 ε :=
-  (rfl)
+theorem normalRotation_source : (normalRotation g hs hg ε).source = s ×ˢ ball 0 ε := by
+  simp [normalRotation, FiberwiseLinear.openPartialHomeomorph, prod_inter_prod]
 
 @[simp]
-theorem normalRotation_target : (normalRotation g hs hg ε).target = s ×ˢ ball 0 ε :=
-  (rfl)
+theorem normalRotation_target : (normalRotation g hs hg ε).target = s ×ˢ ball 0 ε := by
+  simp [normalRotation, FiberwiseLinear.openPartialHomeomorph, prod_inter_prod]
+
+/-- The normal rotation maps the tube `s ×ˢ ball 0 ε` to itself. -/
+theorem mapsTo_normalRotation :
+    MapsTo (normalRotation g hs hg ε) (s ×ˢ ball 0 ε) (s ×ˢ ball 0 ε) := by
+  simpa using (normalRotation g hs hg ε).mapsTo
 
 variable {F : Type*} [TopologicalSpace F] {g' : E → Circle}
   (hg' : ContinuousOn (fun p ↦ (g' p : ℂ)) s) {e : OpenPartialHomeomorph (E × ℂ) F}
@@ -132,7 +146,7 @@ theorem normalRotation_trans_normalRotation :
     (fun q ↦ by simp [← mul_assoc]) ?_
   rw [OpenPartialHomeomorph.trans_source, normalRotation_source, normalRotation_source,
     normalRotation_source]
-  exact inter_eq_left.2 fun q hq ↦ (normalRotation g hs hg ε).map_source hq
+  exact inter_eq_left.2 (mapsTo_normalRotation hs hg ε).subset_preimage
 
 /-- The inverse of the normal rotation by `g` is the normal rotation by `g⁻¹`. -/
 theorem normalRotation_symm :
@@ -152,7 +166,7 @@ variable {ε}
 theorem normalRotation_trans_source (he : e.source = s ×ˢ ball 0 ε) :
     ((normalRotation g hs hg ε).trans e).source = s ×ˢ ball 0 ε := by
   rw [OpenPartialHomeomorph.trans_source, normalRotation_source, he]
-  exact inter_eq_left.2 fun q hq ↦ (normalRotation g hs hg ε).map_source hq
+  exact inter_eq_left.2 (mapsTo_normalRotation hs hg ε).subset_preimage
 
 /-- Precomposing a chart on the tube `s ×ˢ ball 0 ε` with a normal rotation keeps its target. -/
 theorem normalRotation_trans_target (he : e.source = s ×ˢ ball 0 ε) :
@@ -194,8 +208,11 @@ theorem contDiffOn_normalRotation_symm {n : WithTop ℕ∞}
       fun _ _ ↦ Circle.coe_ne_zero _
   exact (contDiffOn_fst.prodMk (hinv.mul contDiffOn_snd)).congr fun q _ ↦ by simp
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {ε}
-  {e : OpenPartialHomeomorph (E × ℂ) F}
+variable {F : Type*} [NormedAddCommGroup F] {ε} {e : OpenPartialHomeomorph (E × ℂ) F}
+
+section Real
+
+variable [NormedSpace ℝ F]
 
 /-- If a chart on the tube `s ×ˢ ball 0 ε` is `C^n` and `g` is `C^n` on `s`, the chart precomposed
 with the normal rotation by `g` is `C^n`. -/
@@ -206,7 +223,7 @@ theorem contDiffOn_normalRotation_trans {n : WithTop ℕ∞} (he : e.source = s 
   rw [normalRotation_trans_source hs hg he, OpenPartialHomeomorph.coe_trans]
   have hmaps : MapsTo (normalRotation g hs hg ε) (s ×ˢ ball 0 ε) e.source := by
     rw [he]
-    exact (normalRotation g hs hg ε).mapsTo
+    exact mapsTo_normalRotation hs hg ε
   exact hen.comp (contDiffOn_normalRotation hs hg ε hgn) hmaps
 
 /-- If the inverse of a chart on the tube `s ×ˢ ball 0 ε` is `C^n` and `g` is `C^n` on `s`, the
@@ -220,6 +237,10 @@ theorem contDiffOn_normalRotation_trans_symm {n : WithTop ℕ∞} (he : e.source
     rw [← he]
     exact e.symm.mapsTo
   exact (contDiffOn_normalRotation_symm hs hg ε hgn).comp hes hmaps
+
+end Real
+
+variable [NormedSpace ℂ F]
 
 /-- **The normal frame of the rotated chart.** If a chart `e` has the derivative
 `(v, ζ) ↦ ι v + ζ ξ₀` at `(p, 0)` and `g` is differentiable at `p`, then the chart precomposed
@@ -244,39 +265,45 @@ theorem hasFDerivAt_normalRotation_trans_mk_zero {ι : E →L[ℝ] F} {ξ₀ : F
     (ContinuousLinearMap.ext fun q ↦ ?_)
   simp [Circle.smul_def, smul_smul, mul_comm]
 
+end Smooth
+
+/-! ### Rotated normal discs are pseudoholomorphic -/
+
+section CauchyRiemann
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Rescaling the parameter of a pseudoholomorphic map.** If `u : ℂ → F` solves the
+Cauchy–Riemann equation `∂ₛu + A ∂ₜu = 0` at `c w`, for an endomorphism `A` with `A² = -1`, then
+`z ↦ u (c z)` solves the same equation at `w`. -/
+theorem cauchyRiemann_comp_mul_left {u : ℂ → F} {A : F →L[ℝ] F} {c w : ℂ}
+    (hA : ∀ v, A (A v) = -v) (hCR : fderiv ℝ u (c * w) 1 + A (fderiv ℝ u (c * w) I) = 0) :
+    fderiv ℝ (fun z ↦ u (c * z)) w 1 + A (fderiv ℝ (fun z ↦ u (c * z)) w I) = 0 := by
+  -- The derivative of `u` at `c w` commutes with `i` and `A`.
+  have hD := ((fderiv ℝ u (c * w) : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hA).2 hCR (c * 1)
+  simp only [ContinuousLinearMap.coe_coe] at hD
+  have h := fderiv_comp_smul_apply (𝕜 := ℝ) u c w
+  simp only [smul_eq_mul] at h
+  rw [h, h, mul_comm c I, ← mul_one (I * c), mul_assoc, hD, hA, add_neg_cancel]
+
+variable {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E} (hs : IsOpen s)
+  (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) {ε : ℝ} {e : OpenPartialHomeomorph (E × ℂ) F}
+
 /-- **Rotated normal discs are pseudoholomorphic.** If the vertical slice of `e` through
-`(q.1, g(q.1) q.2)` solves the Cauchy–Riemann equation `∂ₛu + J(u) ∂ₜu = 0` there, with `e`
-differentiable at that point and `J² = -1` at its image, then the vertical slice
-`w ↦ e (q.1, g(q.1) w)` of the rotated chart solves it at `q.2`. -/
+`(q.1, g(q.1) q.2)` solves the Cauchy–Riemann equation `∂ₛu + J(u) ∂ₜu = 0` there, with `J² = -1`
+at its image, then the vertical slice `w ↦ e (q.1, g(q.1) w)` of the rotated chart solves it at
+`q.2`. -/
 theorem cauchyRiemann_normalRotation_trans {J : F → F →L[ℝ] F} {q : E × ℂ}
-    (hd : DifferentiableAt ℝ e (q.1, g q.1 * q.2))
     (hsq : ∀ v, J (e (q.1, g q.1 * q.2)) (J (e (q.1, g q.1 * q.2)) v) = -v)
     (hCR : fderiv ℝ (fun w ↦ e (q.1, w)) (g q.1 * q.2) 1 +
       J (e (q.1, g q.1 * q.2)) (fderiv ℝ (fun w ↦ e (q.1, w)) (g q.1 * q.2) I) = 0) :
     fderiv ℝ (fun w ↦ (normalRotation g hs hg ε).trans e (q.1, w)) q.2 1 +
       J ((normalRotation g hs hg ε).trans e q)
         (fderiv ℝ (fun w ↦ (normalRotation g hs hg ε).trans e (q.1, w)) q.2 I) = 0 := by
-  set c : ℂ := (g q.1 : ℂ)
-  set D := fderiv ℝ (fun w ↦ e (q.1, w)) (c * q.2)
-  set A : F →ₗ[ℝ] F := (J (e (q.1, c * q.2))).toLinearMap
-  -- The slice of the rotated chart is the slice of `e` composed with `w ↦ c w`.
-  have hslice : HasFDerivAt (fun w ↦ e (q.1, w)) D (c * q.2) :=
-    (hd.comp (c * q.2) ((differentiableAt_const q.1).prodMk differentiableAt_id)).hasFDerivAt
-  have hcomp : fderiv ℝ (fun w ↦ (normalRotation g hs hg ε).trans e (q.1, w)) q.2 =
-      D.comp (ContinuousLinearMap.mul ℝ ℂ c) := by
-    simp only [normalRotation_trans_apply]
-    -- The slice `w ↦ e (q.1, c * w)` is `(fun w ↦ e (q.1, w)) ∘ ContinuousLinearMap.mul ℝ ℂ c`,
-    -- because `ContinuousLinearMap.mul ℝ ℂ c w` is `c * w` by definition.
-    exact (hslice.comp q.2 (ContinuousLinearMap.mul ℝ ℂ c).hasFDerivAt).fderiv
-  -- The slice derivative of `e` commutes with `i` and `J`, hence so does its rotation.
-  have hD : ∀ z, D (I * z) = A (D z) := ((D : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hsq).2 hCR
-  have hDc : ∀ z, (D.comp (ContinuousLinearMap.mul ℝ ℂ c)) (I * z) =
-      A ((D.comp (ContinuousLinearMap.mul ℝ ℂ c)) z) := fun z ↦ by
-    simpa [mul_left_comm c I z] using hD (c * z)
-  rw [hcomp, normalRotation_trans_apply]
-  exact ((D.comp (ContinuousLinearMap.mul ℝ ℂ c) : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hsq).1 hDc
+  simp only [normalRotation_trans_apply]
+  exact cauchyRiemann_comp_mul_left hsq hCR
 
-end Smooth
+end CauchyRiemann
 
 /-! ### The tube chart in every unitary normal frame -/
 
@@ -331,16 +358,13 @@ theorem exists_pos_exists_openPartialHomeomorph_forall_normalRotation_trans
   have hRq (q : E × ℂ) (hq : q ∈ ball p₀ δ ×ˢ ball (0 : ℂ) ε) :
       (q.1, (g q.1 : ℂ) * q.2) ∈ e.source := by
     rw [hes, ← normalRotation_apply isOpen_ball hg.continuousOn ε q]
-    exact R.map_source hq
-  have hdiff (q : E × ℂ) (hq : q ∈ e.source) : DifferentiableAt ℝ e q :=
-    (hC1.differentiableOn one_ne_zero q hq).differentiableAt (e.open_source.mem_nhds hq)
+    exact mapsTo_normalRotation isOpen_ball hg.continuousOn ε hq
   have hCR (q : E × ℂ) (hq : q ∈ ball p₀ δ ×ˢ ball (0 : ℂ) ε) :
       (∀ v, J (R.trans e q) (J (R.trans e q) v) = -v) ∧
         fderiv ℝ (fun w ↦ R.trans e (q.1, w)) q.2 1 +
           J (R.trans e q) (fderiv ℝ (fun w ↦ R.trans e (q.1, w)) q.2 I) = 0 := by
     obtain ⟨hsq, hd⟩ := hdisc _ (hRq q hq)
-    exact ⟨hsq, cauchyRiemann_normalRotation_trans isOpen_ball hg.continuousOn
-      (hdiff _ (hRq q hq)) hsq hd⟩
+    exact ⟨hsq, cauchyRiemann_normalRotation_trans isOpen_ball hg.continuousOn hsq hd⟩
   refine ⟨hsrc, hC1', hC1s', fun p hp ↦ ?_, fun q hq ↦ hCR q (hsrc ▸ hq), fun q hq ζ ↦ ?_⟩
   · obtain ⟨hι, -, he⟩ := hzero p hp
     refine ⟨by simpa [R] using hι, hasFDerivAt_normalRotation_trans_mk_zero isOpen_ball
