@@ -276,7 +276,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
           ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ)) T ?_ ?_ hT a b
   · intro _ _ _; simp
   · intro n Y T I _ _ _ _ hcomp ih ht a b
-    obtain ⟨hT, p, hp, hreg, hdim⟩ := ht
+    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
     have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     have := T.isLocallyNoetherian
     have := T.isProjectiveOver k
@@ -338,7 +338,7 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
       SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k))) T ?_ ?_ hT hdeg
   · intro _ _; infer_instance
   · intro n Y T I _ h _ _ hcomp ih ht hdeg
-    obtain ⟨hT, p, hp, hreg, hdim⟩ := ht
+    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
     have := ih hT fun i ↦ by rw [← centreResidueDegree_snoc_castSucc k hT hp hreg hdim i]; exact hdeg _
     have hlast : (Y ↘ Spec (.of k)).residueDegree p = 1 := by
       -- Unfold `Y ↘ Spec k` in `snoc` to match `centreResidueDegree_snoc_last`.
@@ -370,7 +370,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
   · intro n Y T I _ _ _ _ hcomp ih ht hdeg
-    obtain ⟨hT, p, hp, hreg, hdim⟩ := ht
+    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
     have hdeg' : ∀ i, hT.centreResidueDegree k i = 1 := fun i ↦ by
       rw [← centreResidueDegree_snoc_castSucc k hT hp hreg hdim i]; exact hdeg i.castSucc
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
