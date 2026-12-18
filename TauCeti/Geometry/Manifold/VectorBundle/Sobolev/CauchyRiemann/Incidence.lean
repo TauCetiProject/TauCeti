@@ -107,9 +107,15 @@ theory of operators extended by finitely many constraints
   In particular, by
   `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_of_isComplexLinearOperator_of_forall_bijective`
   it is `1` along such a path starting at a complex-linear operator.
+  Where the incidence operators degenerate at a single parameter and cross regularly there, the
+  incidence sign changes by `(-1) ^ k`, with `k` the dimension of the kernel at the crossing
+  (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_neg_one_pow_mul_of_crossing`), from the
+  same law for complex signs along augmented Fredholm paths
+  (`TauCeti.complexAugmentationSign_detLineOrientationTransport_eq_neg_one_pow_mul`).
   Once the normal operators of a curve along a path of almost complex structures are realized as
-  such a continuous family on a fixed bundle, the sign of the curve through the points can only
-  change where its incidence operator degenerates.
+  such a differentiable family on a fixed bundle, the sign of the curve through the points can
+  only change where its incidence operator degenerates, and changes at a regular crossing with a
+  one-dimensional kernel.
 * **Configurations of two components.** For operators `D` on `V → M` and `D₂` on `V₂ → M₂` with
   points `x` and `x₂`, the direct sum of the realizations, augmented by the evaluation at all the
   points, has as complex sign of its canonical orientation the product of the incidence signs of
@@ -152,6 +158,9 @@ theory of operators extended by finitely many constraints
   complex-linear operator has incidence sign `1` wherever its incidence operator is bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective`: the incidence sign
   is constant along continuous families whose incidence operators stay bijective.
+* `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_neg_one_pow_mul_of_crossing`: across a
+  regular crossing of the incidence operators with a kernel of dimension `k`, the incidence sign
+  changes by `(-1) ^ k`.
 
 ## References
 
@@ -760,6 +769,42 @@ theorem incidenceSign_of_isComplexLinearOperator_of_forall_bijective
   rw [← incidenceSign_eq_of_forall_bijective A hL hLs hcont hp hp_top hc x hb]
   exact (hL a).incidenceSign_of_isComplexLinearOperator A (hLs a) hLc hp hp_top hc
     (hb a left_mem_uIcc)
+
+/-- **The incidence sign across a regular crossing.** Let `L t` be smooth real Cauchy–Riemann
+operators on `V` whose realizations `D_t : W^{1,p} → Lᵖ`, `1 < p < ∞`, depend continuously on `t`
+between `a < t₀ < b` and have derivative `D'` at `t₀`. Suppose that the incidence operators at the
+points `x` are bijective for every `t ≠ t₀` between `a` and `b`, and that they cross regularly at
+`t₀`: the map `v ↦ [(D' v, 0)]` from the kernel of the incidence operator of `L t₀` to its cokernel
+is bijective. Then the incidence signs of `L b` and `L a` differ by `(-1) ^ k`, where `k` is the
+dimension of that kernel. In particular a crossing with a one-dimensional kernel reverses the
+incidence sign. -/
+theorem incidenceSign_eq_neg_one_pow_mul_of_crossing {t₀ : ℝ} (hat : a < t₀) (htb : t₀ < b)
+    (hcont : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc a b))
+    {D' : SobolevSection A volume p 1 →L[ℝ] zeroOneSobolevSections A volume p 0}
+    (hd : HasDerivAt (fun t ↦ (hL t).sobolevL A (hLs t) volume p) D' t₀)
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M)
+    (hb : ∀ t ∈ uIcc a b, t ≠ t₀ → Bijective (sobolevLIncidence A (hL t) (hLs t) hc x))
+    (hΓ : Bijective (ContinuousLinearMap.parameterToCoker
+      (Λ := LinearMap.ker (sobolevLIncidence A (hL t₀) (hLs t₀) hc x :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0 × Π i, V (x i)))
+      (sobolevLIncidence A (hL t₀) (hLs t₀) hc x)
+      ((D'.prod 0) ∘L (LinearMap.ker (sobolevLIncidence A (hL t₀) (hLs t₀) hc x :
+        SobolevSection A volume p 1 →ₗ[ℝ]
+          zeroOneSobolevSections A volume p 0 × Π i, V (x i))).subtypeL))) :
+    (hL b).incidenceSign A (hLs b) hp hp_top hc x =
+      (-1) ^ finrank ℝ (LinearMap.ker (sobolevLIncidence A (hL t₀) (hLs t₀) hc x :
+          SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0 × Π i, V (x i))) *
+        (hL a).incidenceSign A (hLs a) hp hp_top hc x := by
+  -- Transport the canonical orientation along the path, then compare the complex signs at the
+  -- two ends relative to the evaluation at `x`.
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have : ∀ y, T2Space (V y) := fun y ↦ FiberBundle.t2Space F V y
+  rw [incidenceSign_def, incidenceSign_def,
+    ← detLineOrientationTransport_canonicalDetLineOrientation A hL hLs hcont hp hp_top]
+  exact complexAugmentationSign_detLineOrientationTransport_eq_neg_one_pow_mul hat htb hcont _
+    (fun t ht hne ↦ (prod_evalL_bijective_iff A (hL t) (hLs t) hc x).2 (hb t ht hne)) hd hΓ _
 
 end Family
 
