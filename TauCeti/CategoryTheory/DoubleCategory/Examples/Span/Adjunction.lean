@@ -68,29 +68,66 @@ noncomputable def relationCounit :
 @[simp]
 theorem relationCounit_app (X : RelDbl.{u}) : relationCounit.app X = 𝟙 X := (rfl)
 
+private theorem relation_left_triangle_appLoose {a b : SpanDbl (Type u)} (m : Loose a b) :
+    vcomp (toRelPrelax.{u}.mapCell (relationUnit.{u}.appLoose m))
+      (relationCounit.{u}.appLoose (toRelPrelax.{u}.mapLoose m)) (by rfl) (by rfl) =
+        cellId (toRelPrelax.{u}.mapLoose m) :=
+  @Subsingleton.elim _ (IsFlat.instSubsingletonCell (D := RelDbl.{u})) _ _
+
+private theorem relation_right_triangle_appLoose {X Y : RelDbl.{u}} (R : Loose X Y) :
+    vcomp (relationUnit.{u}.appLoose (RelDbl.toSpanPrelax.{u}.mapLoose R))
+      (RelDbl.toSpanPrelax.{u}.mapCell (relationCounit.{u}.appLoose R)) (by rfl) (by rfl) =
+        cellId (RelDbl.toSpanPrelax.{u}.mapLoose R) :=
+  (RelDbl.subsingleton_spanCell _ R _ _).elim _ _
+
 /-- The compatible adjunctions on tight categories and on categories of loose arrows. -/
 noncomputable def relationPrelaxAdjunction :
     PrelaxAdjunction toRelPrelax.{u} RelDbl.toSpanPrelax :=
   PrelaxAdjunction.ofPrelaxTightTrans _ _ relationUnit relationCounit
     (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun _ ↦ @Subsingleton.elim _ (IsFlat.instSubsingletonCell (D := RelDbl.{u})) _ _)
-    (fun R ↦ (RelDbl.subsingleton_spanCell _ R _ _).elim _ _)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
+
+@[simp]
+theorem relationPrelaxAdjunction_adj₀_unit :
+    relationPrelaxAdjunction.{u}.adj₀.unit = relationUnit.{u}.toNatTrans := by
+  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₀_unit toRelPrelax.{u} RelDbl.toSpanPrelax
+    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
+
+@[simp]
+theorem relationPrelaxAdjunction_adj₀_counit :
+    relationPrelaxAdjunction.{u}.adj₀.counit = relationCounit.toNatTrans := by
+  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₀_counit toRelPrelax.{u} RelDbl.toSpanPrelax
+    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
+
+@[simp]
+theorem relationPrelaxAdjunction_adj₁_unit :
+    relationPrelaxAdjunction.{u}.adj₁.unit = relationUnit.{u}.toLooseArrowNatTrans := by
+  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₁_unit toRelPrelax.{u} RelDbl.toSpanPrelax
+    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
+
+@[simp]
+theorem relationPrelaxAdjunction_adj₁_counit :
+    relationPrelaxAdjunction.{u}.adj₁.counit = relationCounit.toLooseArrowNatTrans := by
+  exact PrelaxAdjunction.ofPrelaxTightTrans_adj₁_counit toRelPrelax.{u} RelDbl.toSpanPrelax
+    relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
 
 @[simp]
 theorem relationPrelaxAdjunction_unit :
     relationPrelaxAdjunction.{u}.unit = relationUnit := by
   exact PrelaxAdjunction.ofPrelaxTightTrans_unit toRelPrelax.{u} RelDbl.toSpanPrelax
     relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun _ ↦ @Subsingleton.elim _ (IsFlat.instSubsingletonCell (D := RelDbl.{u})) _ _)
-    (fun R ↦ (RelDbl.subsingleton_spanCell _ R _ _).elim _ _)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
 
 @[simp]
 theorem relationPrelaxAdjunction_counit :
     relationPrelaxAdjunction.{u}.counit = relationCounit := by
   exact PrelaxAdjunction.ofPrelaxTightTrans_counit toRelPrelax.{u} RelDbl.toSpanPrelax
     relationUnit relationCounit (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun _ ↦ @Subsingleton.elim _ (IsFlat.instSubsingletonCell (D := RelDbl.{u})) _ _)
-    (fun R ↦ (RelDbl.subsingleton_spanCell _ R _ _).elim _ _)
+    relation_left_triangle_appLoose relation_right_triangle_appLoose
 
 /-- Taking the represented relation is oplax left adjoint to taking the span of related
 pairs. The comparisons correspond under mates on the loose-arrow categories. -/
@@ -101,12 +138,14 @@ noncomputable def relationAdjunction :
     apply NatTrans.ext
     funext X
     refine LooseArrow.Hom.ext ?_ ?_ ?_
-    -- The unit and counit frames are identities, and both tight functors act on functions.
-    · simp [mateEquiv, PrelaxAdjunction.adj₁_unit_app_left,
-        ← PrelaxAdjunction.unit_app, ← PrelaxAdjunction.counit_app]
+    -- Normalize tight frames before expanding the entire loose unit transformation.
+    · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_left,
+        -relationPrelaxAdjunction_adj₁_unit]
+      -- Unit comparison frames and tight maps reduce to identity functions.
       rfl
-    · simp [mateEquiv, PrelaxAdjunction.adj₁_unit_app_right,
-        ← PrelaxAdjunction.unit_app, ← PrelaxAdjunction.counit_app]
+    · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_right,
+        -relationPrelaxAdjunction_adj₁_unit]
+      -- Unit comparison frames and tight maps reduce to identity functions.
       rfl
     · exact (RelDbl.subsingleton_spanCell _ _ _ _).elim _ _
   mateEquiv_mapCompNatTrans := by
@@ -116,11 +155,14 @@ noncomputable def relationAdjunction :
     apply NatTrans.ext
     funext X
     refine LooseArrow.Hom.ext ?_ ?_ ?_
+    -- Normalize tight frames before expanding the entire loose unit transformation.
     · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_left,
-        ← PrelaxAdjunction.unit_app]
+        -relationPrelaxAdjunction_adj₁_unit]
+      -- Composition endpoints are the outer pair endpoints; tight maps are identity functions.
       rfl
     · simp [mateEquiv, Functor.whiskerRight, PrelaxAdjunction.adj₁_unit_app_right,
-        ← PrelaxAdjunction.unit_app]
+        -relationPrelaxAdjunction_adj₁_unit]
+      -- Composition endpoints are the outer pair endpoints; tight maps are identity functions.
       rfl
     · exact (RelDbl.subsingleton_spanCell _ _ _ _).elim _ _
 
