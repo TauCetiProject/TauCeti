@@ -45,7 +45,7 @@ variable [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
 evaluation after extending coefficients along `j`. -/
 def pseudoMeasureFun : P →+ ({κ : WeightSpace p K // κ ≠ 1} → K) :=
   AddMonoidHom.pi fun κ ↦ κ.val.unitsVal.extendedPseudoCharacterEval j hj (FractionRing M)
-    (by simpa only [unitsVal_one] using unitsVal_injective.ne κ.property)
+    (unitsVal_eq_one.not.mpr κ.property)
 
 /-- Multiplying the value of a pseudomeasure by a Dirac difference evaluated at the weight gives
 the integral of its cleared numerator. -/
@@ -54,7 +54,7 @@ theorem pseudoMeasureFun_spec (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) 
       κ.val.unitsVal.extendedCharacterRingHom j hj (numerator δ (FractionRing M) g z) := by
   simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, unitsVal_apply] using
     κ.val.unitsVal.extendedPseudoCharacterEval_spec j hj (FractionRing M)
-      (by simpa only [unitsVal_one] using unitsVal_injective.ne κ.property) g z
+      (unitsVal_eq_one.not.mpr κ.property) g z
 
 /-- Any group element whose weight value differs from one computes the same pseudomeasure value. -/
 theorem pseudoMeasureFun_eq_div (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) {g : ℤ_[p]ˣ}
@@ -64,7 +64,7 @@ theorem pseudoMeasureFun_eq_div (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}
         ((κ.val g : K) - 1) := by
   simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, unitsVal_apply] using
     κ.val.unitsVal.extendedPseudoCharacterEval_eq_div j hj (FractionRing M)
-      (by simpa only [unitsVal_one] using unitsVal_injective.ne κ.property)
+      (unitsVal_eq_one.not.mpr κ.property)
       (g := g) (by simpa only [unitsVal_apply] using hg) z
 
 /-- Evaluation of an integral measure as a pseudomeasure agrees with its weight integral. -/

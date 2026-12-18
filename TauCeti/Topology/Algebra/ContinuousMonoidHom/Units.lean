@@ -50,6 +50,11 @@ theorem unitsVal_injective : Function.Injective (unitsVal (M := M) (N := N)) :=
 theorem unitsVal_inj {χ ψ : M →ₜ* Nˣ} : χ.unitsVal = ψ.unitsVal ↔ χ = ψ :=
   unitsVal_injective.eq_iff
 
+/-- Forgetting the units preserves and reflects triviality. -/
+@[simp]
+theorem unitsVal_eq_one {χ : M →ₜ* Nˣ} : χ.unitsVal = 1 ↔ χ = 1 := by
+  rw [← unitsVal_one, unitsVal_inj]
+
 /-- The continuous homomorphism `Units.map f : Mˣ →ₜ* Nˣ` of unit groups induced by a continuous
 monoid homomorphism `f : M →ₜ* N`. -/
 def unitsMap (f : M →ₜ* N) : Mˣ →ₜ* Nˣ :=
