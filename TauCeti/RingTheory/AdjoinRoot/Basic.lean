@@ -208,8 +208,7 @@ theorem map_span_pair_C_mul_X_sub_C (a b : R) :
   let f := C a * X - C b
   have hb : of f b = of f a * root f := by
     have h := eval₂_root f
-    dsimp only [f] at h ⊢
-    rw [eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, eval₂_C, sub_eq_zero] at h
+    simp only [f, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X, sub_eq_zero] at h
     exact h.symm
   rw [Ideal.map_span, Set.image_pair, Ideal.span_insert, sup_eq_left]
   rw [Ideal.span_singleton_le_iff_mem, hb]

@@ -35,6 +35,14 @@ namespace Ideal
 
 variable {A : Type*} [CommRing A] (S : Type*) [CommRing S]
 
+/-- The maximal minors of the scalar matrix `c • 1` generate the principal ideal `(c ^ m)`. -/
+private theorem minorsIdeal_range_smul_one {R : Type*} [CommRing R] (m : ℕ) (c : R) :
+    (LinearMap.range (c • 1 : Matrix (Fin m) (Fin m) R).mulVecLin).minorsIdeal m =
+      span {c ^ m} := by
+  nontriviality R
+  simpa [Matrix.det_mulVecLin, Matrix.det_smul] using
+    LinearMap.minorsIdeal_range_finrank_eq_span_det (c • 1 : Matrix (Fin m) (Fin m) R).mulVecLin
+
 /-- On the blowup chart of the first generator of a weakly regular sequence of length `m + 1`,
 the zeroth Fitting ideal of the relative differentials is the `m`-th power of the extension of
 the center ideal. -/
@@ -62,12 +70,8 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow
   have hspan : span (Set.range fun rc : (Fin (Fintype.card (Fin m) - 0) → Fin m) ×
         (Fin (Fintype.card (Fin m) - 0) → Fin m) ↦ (M.submatrix rc.1 rc.2).det) =
       span {C a ^ m} := by
-    nontriviality (MvPolynomial (Fin m) A)
-    have hcard : Module.finrank (MvPolynomial (Fin m) A) (Fin m → MvPolynomial (Fin m) A) =
-        Fintype.card (Fin m) := Module.finrank_fintype_fun_eq_card (MvPolynomial (Fin m) A)
-    rw [← Matrix.minorsIdeal_range_eq_span_det_submatrix, Nat.sub_zero,
-      ← hcard, LinearMap.minorsIdeal_range_finrank_eq_span_det,
-      Matrix.det_mulVecLin, hM, Matrix.det_smul, Matrix.det_one, mul_one, Fintype.card_fin]
+    rw [← Matrix.minorsIdeal_range_eq_span_det_submatrix, hM]
+    simpa using minorsIdeal_range_smul_one m (C a : MvPolynomial (Fin m) A)
   have hFitting : TauCeti.fittingIdeal (MvPolynomial (Fin m) A ⧸ span (Set.range f))
       Ω[(MvPolynomial (Fin m) A ⧸ span (Set.range f))⁄A] 0 =
       span {Quotient.mk (span (Set.range f)) (C a ^ m)} := by
