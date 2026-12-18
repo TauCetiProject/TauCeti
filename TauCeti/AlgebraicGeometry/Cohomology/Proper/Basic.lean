@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
@@ -32,6 +33,9 @@ comparisons for Noetherian induction.
 
 * `AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`: the cohomology of a coherent
   module on a proper scheme over a Noetherian ring is finite over that ring.
+* `AlgebraicGeometry.Scheme.Modules.finite_cohomology_trivial_of_isProper`: the instance form
+  for the structure sheaf, so that over a field the cohomology `Hⁿ(X, 𝒪_X)` is found to be
+  finite-dimensional, and the arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined.
 * `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
   the ring of global functions of such a scheme is finite over the base ring.
 * `AlgebraicGeometry.Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper`: over a field, a
@@ -99,6 +103,13 @@ theorem finite_cohomology_of_isProper (M : X.Modules) [M.IsFinitePresentation]
   have : IsProper (I.subscheme ↘ Spec (.of R)) :=
     inferInstanceAs (IsProper (I.subschemeι ≫ X ↘ Spec (.of R)))
   exact exists_finite_cohomology_comparison R F
+
+/-- The cohomology of the structure sheaf of a proper scheme over a Noetherian ring is finite over
+that ring in every degree. Over a field `K` this makes `Hⁿ(X, 𝒪_X)` finite-dimensional, so that the
+arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined. -/
+instance finite_cohomology_trivial_of_isProper (n : ℕ) :
+    Module.Finite R (Cohomology (InvertibleSheaf.trivial X).obj n) :=
+  finite_cohomology_of_isProper R _ n
 
 /-- The ring of global functions on a proper scheme over a Noetherian ring is finite over
 that ring. -/

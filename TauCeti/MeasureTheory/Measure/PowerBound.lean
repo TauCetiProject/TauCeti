@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Continuity
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # Measures with a power bound on closed balls
@@ -19,13 +20,15 @@ lies in a closed ball of radius `d` (`MeasureTheory.measure_closure_le_mul_ediam
 with the diameter bound for Lipschitz images, this bounds the measure of the closure of the image
 of a set under a `K`-Lipschitz map by `C * K ^ α * ediam A ^ α`
 (`LipschitzOnWith.measure_closure_image_le_mul_ediam_rpow`). This is the estimate converting
-coverings by sets of small diameter into measure bounds.
+coverings by sets of small diameter into measure bounds. A power bound that holds for all
+positive radii holds for every radius
+(`MeasureTheory.measure_closedBall_le_mul_rpow_of_forall_pos`).
 -/
 
 public section
 
-open MeasureTheory Metric Set
-open scoped ENNReal NNReal
+open Filter MeasureTheory Metric Set
+open scoped ENNReal NNReal Topology
 
 variable {Y : Type*} [PseudoMetricSpace Y] [MeasurableSpace Y] {μ : Measure Y} {C α : ℝ≥0}
 
@@ -55,6 +58,22 @@ theorem MeasureTheory.measure_closure_le_mul_ediam_rpow
           exact ENNReal.toReal_mono hs (edist_le_ediam_of_mem hz hy)) isClosed_closedBall
     _ ≤ C * ENNReal.ofReal (ediam s).toReal ^ (α : ℝ) := hμ _ _
     _ = C * ediam s ^ (α : ℝ) := by rw [ENNReal.ofReal_toReal hs]
+
+/-- A power bound `μ (closedBall y r) ≤ C * r ^ s` with `C ≠ ∞` that holds for all positive radii
+holds for every radius. -/
+theorem MeasureTheory.measure_closedBall_le_mul_rpow_of_forall_pos {C : ℝ≥0∞} (hC : C ≠ ∞)
+    {s : ℝ} (h : ∀ y r, 0 < r → μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ s) (y : Y) (r : ℝ) :
+    μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ s := by
+  -- For `r < 0` the ball is empty; for `r ≥ 0` the bound is the limit of the bounds for radii
+  -- decreasing to `r`.
+  rcases lt_or_ge r 0 with hr | hr
+  · simp [closedBall_eq_empty.2 hr]
+  have hlim : Tendsto (fun r' : ℝ => C * ENNReal.ofReal r' ^ s) (𝓝[>] r)
+      (𝓝 (C * ENNReal.ofReal r ^ s)) :=
+    ENNReal.Tendsto.const_mul (((ENNReal.continuous_rpow_const.comp
+      ENNReal.continuous_ofReal).tendsto r).mono_left nhdsWithin_le_nhds) (Or.inr hC)
+  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun r' (hr' : r < r') =>
+    (measure_mono (closedBall_subset_closedBall hr'.le)).trans (h y r' (hr.trans_lt hr')))
 
 /-- If `μ (closedBall y r) ≤ C * r ^ α` for every center `y` and radius `r`, then the closure of
 the image of a set `A` under a `K`-Lipschitz map into `Y` has measure at most

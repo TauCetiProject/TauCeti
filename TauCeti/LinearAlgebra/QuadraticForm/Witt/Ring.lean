@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Discriminant
@@ -52,6 +53,8 @@ also contains formal differences.
 * `QuadraticMap.Anisotropic.wittClass_formClass_eq_zero_iff`: an anisotropic regular form has
   trivial Witt class only on the zero space.
 * `TauCeti.wittClass_surjective`: every element of the Witt ring is the class of a form.
+* `TauCeti.WittRing.exact_of_anisotropic_split` proves exactness of additive maps through `W(K)`
+  by rank descent on anisotropic representatives. It is used in the Scharlau transfer sequence.
 
 ## References
 
@@ -376,6 +379,37 @@ theorem wittClass_surjective : Function.Surjective (wittClass (K := K)) := by
     rw [eq_neg_iff_add_eq_zero, add_comm, ← map_add, RegularFormClass.add_neg_one_mul, map_nsmul,
       wittClass_hyperbolicClass, smul_zero]
   rw [map_add, hy, wittClass_apply, wittClass_apply, ← sub_eq_add_neg, ← map_sub, ← hxy]
+
+/-- A pair of additive maps through the Witt ring is exact if the composite vanishes and
+every nonzero anisotropic representative in the kernel splits off a positive-rank summand
+whose Witt class lies in the image. -/
+theorem WittRing.exact_of_anisotropic_split {M N : Type*} [AddZeroClass M] [AddZeroClass N]
+    (f : M →+ WittRing K) (g : WittRing K →+ N) (hcomp : ∀ x, g (f x) = 0)
+    (split : ∀ c : RegularFormClass K, c.Anisotropic → c ≠ 0 → g (wittClass c) = 0 →
+      ∃ e d : RegularFormClass K, c = e + d ∧ 0 < e.rank ∧ wittClass e ∈ Set.range f) :
+    Function.Exact f g := by
+  suffices h : ∀ c : RegularFormClass K, c.Anisotropic → g (wittClass c) = 0 →
+      wittClass c ∈ Set.range f by
+    intro x
+    refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ hcomp y⟩
+    obtain ⟨c, rfl⟩ := wittClass_surjective x
+    rw [← wittClass_anisotropicPart c] at hx ⊢
+    exact h _ c.anisotropic_anisotropicPart hx
+  intro c
+  induction c using (measure RegularFormClass.rank).wf.induction with
+  | h c ih =>
+    intro hA hz
+    by_cases hc : c = 0
+    · exact ⟨0, by simp [hc]⟩
+    obtain ⟨e, d, he, hpos, y, hy⟩ := split c hA hc hz
+    have hlt : d.rank < c.rank := by
+      rw [he, RegularFormClass.rank_add]
+      exact Nat.lt_add_of_pos_left hpos
+    rw [he] at hA
+    rw [he, map_add, ← hy] at hz ⊢
+    rw [map_add, hcomp, zero_add] at hz
+    obtain ⟨z, hz'⟩ := ih d hlt hA.of_add.2 hz
+    exact ⟨y + z, by rw [map_add, hz']⟩
 
 /-! ### The dimension map -/
 
