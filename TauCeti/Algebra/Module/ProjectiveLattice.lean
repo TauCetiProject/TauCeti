@@ -458,10 +458,11 @@ theorem baseChange_map {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {g : W →�
     (he : ∀ v, g (e v) = e' (f v)) (Λ : ProjectiveLattice B K V) :
     (Λ.map e).baseChange B' S hg = (Λ.baseChange B' S hf).map e' := by
   rw [← toSubmodule_inj, toSubmodule_map, toSubmodule_baseChange, toSubmodule_baseChange,
-    Submodule.map_span, ← coe_toSubmodule (Λ.map e), toSubmodule_map, Submodule.map_coe,
-    ← Set.image_comp, ← Set.image_comp]
-  congr 2
-  exact funext he
+    Submodule.map_span]
+  -- Both sides are spanned by the image of `Λ`, under `g ∘ e = e' ∘ f`.
+  congr 1
+  ext
+  simp [e.surjective.exists, he]
 
 end Map
 

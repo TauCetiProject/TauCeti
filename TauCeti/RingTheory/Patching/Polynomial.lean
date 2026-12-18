@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.Patching.GlueingPair
 import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The glueing pair of polynomials and power series
@@ -55,27 +55,25 @@ namespace TauCeti
 
 variable (R : Type*) [CommRing R]
 
-/-- The image of the polynomial `X` in the power series ring is the power series `X`. -/
-private theorem algebraMap_polynomial_X :
-    algebraMap R[X] R⟦X⟧ X = PowerSeries.X := by
-  simp [PowerSeries.algebraMap_apply']
-
 /-- **Polynomials and power series form a glueing pair.** For every commutative ring `R`, the
 inclusion `R[X] → R⟦X⟧` induces isomorphisms `R[X] ⧸ (Xⁿ) ≃ R⟦X⟧ ⧸ (Xⁿ)`, and neither ring has
 `X`-power torsion. -/
 theorem glueingPair_powerSeries_X : GlueingPair R⟦X⟧ (X : R[X]) where
   quotient_surjective n y := by
     refine ⟨PowerSeries.trunc n y, ?_⟩
-    rw [algebraMap_polynomial_X, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
+    rw [PowerSeries.algebraMap_polynomial_powerSeries, Polynomial.coe_X, Ideal.mem_span_singleton,
+      PowerSeries.X_pow_dvd_iff]
     intro m hm
-    simp [PowerSeries.algebraMap_apply', PowerSeries.coeff_coe_trunc_of_lt hm]
+    simp [PowerSeries.coeff_coe_trunc_of_lt hm]
   quotient_injective n := by
     ext p
-    rw [Ideal.mem_comap, algebraMap_polynomial_X, Ideal.mem_span_singleton,
-      Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff, Polynomial.X_pow_dvd_iff]
-    simp [PowerSeries.algebraMap_apply']
+    rw [Ideal.mem_comap, PowerSeries.algebraMap_polynomial_powerSeries, Polynomial.coe_X,
+      Ideal.mem_span_singleton, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff,
+      Polynomial.X_pow_dvd_iff]
+    simp
   torsion_bijOn := by
-    rw [algebraMap_polynomial_X, isRegular_X.left.isSMulRegular.torsion'_powers_eq_bot,
+    rw [PowerSeries.algebraMap_polynomial_powerSeries, Polynomial.coe_X,
+      isRegular_X.left.isSMulRegular.torsion'_powers_eq_bot,
       (show IsSMulRegular R⟦X⟧ (PowerSeries.X : R⟦X⟧) from
         PowerSeries.X_mul_injective).torsion'_powers_eq_bot]
     simp
@@ -84,7 +82,7 @@ theorem glueingPair_powerSeries_X : GlueingPair R⟦X⟧ (X : R[X]) where
 `X`. -/
 instance isLocalization_away_powerSeries_X :
     IsLocalization.Away (algebraMap R[X] R⟦X⟧ X) R⸨X⸩ := by
-  rw [algebraMap_polynomial_X]
+  rw [PowerSeries.algebraMap_polynomial_powerSeries, Polynomial.coe_X]
   infer_instance
 
 /-- Laurent series are the localization of power series at the image of the powers of the
