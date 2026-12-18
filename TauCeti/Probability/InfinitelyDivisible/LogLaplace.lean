@@ -32,7 +32,10 @@ The proof approximates `T` by the triplets `T_k` whose Lévy measures are the re
 `{x | (k + 1)⁻¹ ≤ |x|}`. These are finite, so the law with triplet `T_k` is a Gaussian law convolved
 with a compound Poisson law, and its Laplace transform is `exp ψ_{T_k}` by direct computation. The
 laws converge weakly to `μ` by Lévy's continuity theorem, and the transforms at `2 s` are bounded
-uniformly in `k`, which is enough to pass the unbounded integrand `e^{-s x}` to the limit.
+uniformly in `k`, which is enough to pass the unbounded integrand `e^{-s x}` to the limit
+(`TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound`, which rests on
+`TauCeti.tendsto_lintegral_of_rpow_bound`). This limit passage adapts the one for totally skewed
+stable laws in `TauCeti.Probability.tendsto_mgf_stableCompensatedPoissonMeasure_invTwoPow`.
 
 The sign condition on `ν` cannot be dropped: for `C` compound Poisson with exponential jumps of
 mean `1`, the law of `1 - C` has `∫ e^{-s x} μ(dx) = ∞` for every `s ≥ 1`.
@@ -83,6 +86,11 @@ def logLaplace (μ : Measure ℝ) (s : ℝ) : ℝ :=
 theorem logLaplace_def (μ : Measure ℝ) (s : ℝ) : logLaplace μ s = cgf id μ (-s) :=
   (rfl)
 
+/-- The Laplace exponent of a probability measure vanishes at `0`. -/
+@[simp]
+theorem logLaplace_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] : logLaplace μ 0 = 0 := by
+  rw [logLaplace_def, neg_zero, cgf_zero]
+
 /-- The integrand `e^{-s x} - 1 + s x 1_{|x| ≤ 1}` of the Laplace exponent of a triplet, the
 Lévy–Khintchine integrand at the imaginary frequency `i s`. -/
 def levyLaplaceIntegrand (s x : ℝ) : ℝ :=
@@ -100,11 +108,12 @@ theorem measurable_levyLaplaceIntegrand (s : ℝ) : Measurable (levyLaplaceInteg
   have := Real.measurable_truncate 1
   fun_prop
 
-/-- For `s ≥ 0` and a nonnegative jump size `x`, the Laplace integrand is at most
-`(s² + 1) min 1 x²`: near `0`, `0 ≤ e^{-y} - 1 + y ≤ y²`, and for `x > 1` it is `e^{-s x} - 1`,
-which lies in `[-1, 0]`. -/
+/-- For `s ≥ 0` and a nonnegative jump size `x`, the absolute value of the Laplace integrand is at
+most `(s² + 1) min 1 x²`. -/
 theorem abs_levyLaplaceIntegrand_le {x : ℝ} (hs : 0 ≤ s) (hx : 0 ≤ x) :
     |levyLaplaceIntegrand s x| ≤ (s ^ 2 + 1) * min 1 (x ^ 2) := by
+  -- For `x ≤ 1`, `0 ≤ e^{-y} - 1 + y ≤ y²` with `y = s x`; for `x > 1` the integrand is
+  -- `e^{-s x} - 1`, which lies in `[-1, 0]`.
   have hsx : 0 ≤ s * x := mul_nonneg hs hx
   rcases le_or_gt x 1 with hx1 | hx1
   · rw [levyLaplaceIntegrand_def, Real.truncate_of_abs_le (by rwa [abs_of_nonneg hx]),
@@ -263,29 +272,21 @@ private theorem lintegral_exp_neg_mul (h : HasLevyTriplet μ T)
     ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ by
       simp only [M, ProbabilityMeasure.coe_mk, (hm _).charFun_eq, h.charFun_eq]
       exact (Complex.continuous_exp.tendsto _).comp (T.tendsto_exponent_restrict t)
-  -- The square of `g = e^{-s x}` is `e^{-2 s x}`, whose integrals are bounded uniformly in `k`.
-  let g : ℝ → ℝ≥0 := fun x ↦ (Real.exp (-s * x)).toNNReal
-  have hsq : ∀ᶠ k in atTop, ∫⁻ x, (g x : ℝ≥0∞) ^ (2 : ℝ) ∂(M k : Measure ℝ) ≤
+  -- The transforms at `2 s` are bounded uniformly in `k`.
+  have hsq : ∀ᶠ k in atTop, ∫⁻ x, ENNReal.ofReal (Real.exp (2 * -s * x)) ∂(M k : Measure ℝ) ≤
       (Real.exp (-T.drift * (2 * s) + T.gaussVar * (2 * s) ^ 2 / 2 +
         ∫ x, |levyLaplaceIntegrand (2 * s) x| ∂T.levyMeasure)).toNNReal :=
     Eventually.of_forall fun k ↦ by
-      have heq (x : ℝ) :
-          (g x : ℝ≥0∞) ^ (2 : ℝ) = ENNReal.ofReal (Real.exp (-(2 * s) * x)) := by
-        rw [ENNReal.coe_nnreal_eq, Real.coe_toNNReal _ (Real.exp_pos _).le, ENNReal.rpow_two,
-          ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-        congr 2
-        push_cast
-        ring
+      have heq (x : ℝ) : 2 * -s * x = -(2 * s) * x := by ring
       simp only [heq, M, ProbabilityMeasure.coe_mk]
       rw [hk k (by positivity), ENNReal.ofReal]
       exact ENNReal.coe_le_coe.2 (Real.toNNReal_le_toNNReal
         (Real.exp_le_exp.2 (tripletLogLaplace_restrict_le hν (by positivity) _)))
-  -- Hence the integrals of `g` converge along the weakly convergent truncations.
+  -- Hence the transforms at `s` converge along the weakly convergent truncations.
   have hlin : Tendsto (fun k ↦ ∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂m k) atTop
       (𝓝 (∫⁻ x, ENNReal.ofReal (Real.exp (-s * x)) ∂μ)) :=
-    tendsto_lintegral_of_rpow_bound (g := g) (by fun_prop)
-      ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds atTop).1 hlim)
-      one_lt_two hsq
+    tendsto_lintegral_ofReal_exp_mul_of_bound
+      ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds atTop).1 hlim) hsq
   simp only [hk _ hs] at hlin
   exact tendsto_nhds_unique hlin ((ENNReal.continuous_ofReal.comp Real.continuous_exp).tendsto _
     |>.comp (tendsto_tripletLogLaplace_restrict hν hs))
