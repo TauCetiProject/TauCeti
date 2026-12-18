@@ -89,21 +89,6 @@ private theorem isAffine_of_isNormalScheme_of_not_isProper [IsNormalScheme X]
   have : IsAffine φ.opensRange := twoChartModel.isAffineOpen_of_ne_top hxt hne
   exact .of_isIso φ.isoOpensRange.hom
 
-/-- An integral scheme of dimension zero is a point, hence its own affine neighbourhood. -/
-private theorem isAffine_of_topologicalKrullDim_lt_one (hX : topologicalKrullDim X < 1) :
-    IsAffine X := by
-  have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X :=
-    (WithBot.coe_le_coe.mpr (zero_le : (0 : ℕ∞) ≤ _)).trans
-      (coheight_le_topologicalKrullDim (Classical.arbitrary X))
-  have : Subsingleton X := topologicalKrullDim_eq_zero_iff_subsingleton.mp <|
-    le_antisymm (ENat.WithBot.lt_add_one_iff (m := 0).mp (by simpa using hX)) h0
-  obtain ⟨x⟩ : Nonempty X := inferInstance
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
-  obtain rfl : U = ⊤ := eq_top_iff.mpr fun y _ ↦ Subsingleton.elim x y ▸ hxU
-  have : IsAffine (⊤ : X.Opens) := hU
-  exact .of_isIso X.topIso.inv
-
 /-- **A curve which is not proper is affine**: an integral scheme of dimension at most one,
 separated and locally of finite type over a field `k`, which is not proper over `k`, is affine.
 Stacks, Lemma 33.43.4 (0A26). -/
@@ -111,7 +96,13 @@ theorem isAffine_of_not_isProper (hX : topologicalKrullDim X ≤ 1)
     (hP : ¬ IsProper (X ↘ Spec (.of k))) : IsAffine X := by
   obtain hX | hX := hX.eq_or_lt
   swap
-  · exact isAffine_of_topologicalKrullDim_lt_one X hX
+  -- In dimension zero, `X` is a point, hence affine.
+  · have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X :=
+      (WithBot.coe_le_coe.mpr (zero_le : (0 : ℕ∞) ≤ _)).trans
+        (coheight_le_topologicalKrullDim (Classical.arbitrary X))
+    have : Subsingleton X := topologicalKrullDim_eq_zero_iff_subsingleton.mp <|
+      le_antisymm (ENat.WithBot.lt_add_one_iff (m := 0).mp (by simpa using hX)) h0
+    infer_instance
   -- The normalization `X^ν ⟶ X` in the function field, with `X^ν` over `k` through `X`.
   let ν := (X.fromSpecStalk (genericPoint X)).fromNormalization
   have : IsFinite ν :=
