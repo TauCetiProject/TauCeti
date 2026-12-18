@@ -61,6 +61,8 @@ disconnected graph pairs in different components count as pairs at distance `0`.
   distance `i`; and `SimpleGraph.IsDistanceRegular.sphereCount_succ_mul_intersectionC`:
   `k_(i+1) c_(i+1) = k_i b_i`; `SimpleGraph.IsDistanceRegular.sphereCount_zero`,
   `SimpleGraph.IsDistanceRegular.sphereCount_one`: `k_0 = 1` and `k_1 = b_0`.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_intersectionCount_comm`:
+  `k_i p_(ij) = k_j p_(ji)` for the counts `p_(ij) = intersectionCount i j`.
 
 ## References
 
@@ -430,6 +432,23 @@ neighbours. -/
 theorem sphereCount_one : G.sphereCount 1 = G.intersectionB 0 := by
   obtain ⟨x⟩ := hG.connected.nonempty
   rw [← hG.card_dist_eq_sphereCount x, card_dist_eq_one_eq_degree, hG.isRegularOfDegree.degree_eq]
+
+/-- In a distance-regular graph `k_i p_(ij) = k_j p_(ji)` for the counts
+`p_(ij) = intersectionCount i j`, for all `i` and `j`: both sides count the edges between the
+vertices at distance `i` and at distance `j` from a fixed vertex. -/
+theorem sphereCount_mul_intersectionCount_comm (i j : ℕ) :
+    G.sphereCount i * G.intersectionCount i j = G.sphereCount j * G.intersectionCount j i := by
+  have key (i : ℕ) : G.sphereCount i * G.intersectionCount i (i + 1) =
+      G.sphereCount (i + 1) * G.intersectionCount (i + 1) i := by
+    have h := hG.sphereCount_succ_mul_intersectionC i
+    rw [intersectionC_def, intersectionB_def, Nat.add_sub_cancel] at h
+    exact h.symm
+  obtain rfl | rfl | rfl | h :=
+    (by omega : j = i + 1 ∨ i = j + 1 ∨ i = j ∨ (i + 1 < j ∨ j + 1 < i))
+  · exact key i
+  · exact (key j).symm
+  · rfl
+  · rw [intersectionCount_eq_zero h, intersectionCount_eq_zero h.symm, mul_zero, mul_zero]
 
 end IsDistanceRegular
 

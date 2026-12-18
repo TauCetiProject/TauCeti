@@ -36,6 +36,8 @@ spectrum of a distance-regular graph to the eigenvalues of `T`.
   `SimpleGraph.intersectionMatrix_apply_of_add_one_eq`,
   `SimpleGraph.intersectionMatrix_apply_eq_zero`: `T` has diagonal `a_i`,
   superdiagonal `b_i` and subdiagonal `c_i`, and vanishes elsewhere.
+* `SimpleGraph.eq_zero_of_vecMul_intersectionMatrix_eq_smul`: a vector `v` with `v T = θ v` and
+  `v_0 = 0` vanishes, over a ring of characteristic zero without zero divisors.
 * `SimpleGraph.IsDistanceRegular.intersectionMatrix_apply_eq_intersectionNumber`: on a
   distance-regular graph of diameter at least `1`, `T_(ij)` is the intersection number `p^i_(j1)`
   of the distance scheme, so `T` is the matrix `L_1` of that scheme.
@@ -92,6 +94,37 @@ theorem intersectionMatrix_apply_of_add_one_eq [NatCast R] {i j : Fin (G.diam + 
 theorem intersectionMatrix_apply_eq_zero [AddMonoidWithOne R] {i j : Fin (G.diam + 1)}
     (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) : G.intersectionMatrix R i j = 0 := by
   rw [intersectionMatrix_apply, intersectionCount_eq_zero h, Nat.cast_zero]
+
+/-- **Left eigenvectors of `T` are determined by their first entry.** On every finite graph, a
+vector `v` with `v T = θ v` for the intersection matrix `T` and `v_0 = 0` vanishes: the entry of
+`v T` at `i < diam` is `v_(i+1) c_(i+1)` plus terms in `v_0, …, v_i`, and `c_(i+1) ≠ 0`. -/
+theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [NoZeroDivisors R]
+    [CharZero R] {v : Fin (G.diam + 1) → R} {θ : R}
+    (hv : v ᵥ* G.intersectionMatrix R = θ • v) (h0 : v 0 = 0) : v = 0 := by
+  suffices h : ∀ n : ℕ, ∀ j : Fin (G.diam + 1), (j : ℕ) ≤ n → v j = 0 from
+    funext fun j ↦ h j j le_rfl
+  intro n
+  induction n with
+  | zero => exact fun j hj ↦ (show j = 0 from Fin.ext (by rw [Fin.val_zero]; omega)) ▸ h0
+  | succ n ih =>
+    intro j hj
+    obtain hjn | hjn := Nat.lt_or_ge j (n + 1)
+    · exact ih j (by omega)
+    have := j.isLt
+    -- The entry of `v T` at `i = n` is `v_j c_j`, since `v_l = 0` for `l ≤ n` and `T` vanishes
+    -- below the subdiagonal.
+    let i : Fin (G.diam + 1) := ⟨n, by omega⟩
+    have h := congrFun hv i
+    rw [Pi.smul_apply, ih i le_rfl, smul_zero, vecMul, dotProduct, Finset.sum_eq_single j] at h
+    · rw [intersectionMatrix_apply_of_add_one_eq (by simp only [i]; omega)] at h
+      exact (mul_eq_zero.1 h).resolve_right
+        (Nat.cast_ne_zero.2 (intersectionC_pos (by omega) (by omega)).ne')
+    · intro l _ hl
+      have := Fin.val_ne_iff.2 hl
+      obtain hln | hln := Nat.lt_or_ge l (n + 1)
+      · rw [ih l (by omega), zero_mul]
+      · rw [intersectionMatrix_apply_eq_zero (Or.inr (by simp only [i]; omega)), mul_zero]
+    · exact fun h ↦ absurd (mem_univ j) h
 
 namespace IsDistanceRegular
 
