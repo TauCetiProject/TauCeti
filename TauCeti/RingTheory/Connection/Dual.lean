@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Flat
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.LinearAlgebra.Contraction
 
 /-!
@@ -21,7 +22,7 @@ For any `φ : Ω →ₗ[A] A`, contraction satisfies
 Specializing to `d = KaehlerDifferential.D R A` and `φ = D.liftKaehlerDifferential` yields Katz's
 duality identity ([Kat72, (6.0.0.2)]):
 `f (c.evalDerivation D m) + c.dual.evalDerivation D f m = D (f m)`,
-and implies that the dual of a flat connection is flat.
+its iterated Leibniz formula `iterate_apply_dual`, and flatness of the dual connection.
 
 ## Main definitions
 
@@ -32,12 +33,15 @@ and implies that the dual of a flat connection is flat.
 
 * `TauCeti.ModuleConnection.dualTensorHomEquiv_dual`: characterizes `c.dual` under
   `dualTensorHomEquiv A M Ω`.
+* `TauCeti.ModuleConnection.tensorComponent_dual_apply`: relates `LinearMap.tensorComponent` on
+  `Module.Dual A M ⊗[A] Ω` to `dualTensorHomEquiv A M Ω`.
 * `TauCeti.ModuleConnection.contract_dual_apply`: contraction formula for `c.dual` with any
   `φ : Ω →ₗ[A] A`.
 * `TauCeti.ModuleConnection.evalDerivation_dual_apply`,
   `TauCeti.ModuleConnection.add_evalDerivation_dual_apply`: Katz's dual covariant derivative law
   `f (∇_D m) + (∇^∨_D f) m = D (f m)` ([Kat72, (6.0.0.2)]).
 * `TauCeti.ModuleConnection.IsFlat.dual`: the dual of a flat connection is flat.
+* `TauCeti.ModuleConnection.iterate_apply_dual`: iterated Leibniz formula for `D^[k] (f m)`.
 
 ## References
 
@@ -104,9 +108,19 @@ theorem dualTensorHomEquiv_dual [Module.Projective A M] [Module.Finite A M] {d :
     (c : ModuleConnection d M) (f : Module.Dual A M) (m : M) :
     dualTensorHomEquiv A M Ω (c.dual f) m =
       d (f m) - TensorProduct.lid A Ω (LinearMap.rTensor Ω f (c m)) := by
-  change dualTensorHomEquiv A M Ω ((dualTensorHomEquiv A M Ω).symm (dualHom c f)) m = _
-  rw [LinearEquiv.apply_symm_apply]
+  -- By definition of `dual`, `c.dual f = (dualTensorHomEquiv A M Ω).symm (dualHom c f)`.
+  have hdef : c.dual f = (dualTensorHomEquiv A M Ω).symm (dualHom c f) := rfl
+  rw [hdef, LinearEquiv.apply_symm_apply]
   rfl
+
+/-- Contracting a tensor `t : Module.Dual A M ⊗[A] Ω` with `φ : Ω →ₗ[A] A` and evaluating at `m`
+agrees with applying `φ` to `dualTensorHomEquiv A M Ω t m`. -/
+theorem tensorComponent_dual_apply [Module.Projective A M] [Module.Finite A M]
+    (φ : Ω →ₗ[A] A) (t : Module.Dual A M ⊗[A] Ω) (m : M) :
+    LinearMap.tensorComponent φ t m = φ (dualTensorHomEquiv A M Ω t m) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul g ω => simp [smul_eq_mul, mul_comm]
+  | add u v ihu ihv => simp only [map_add, LinearMap.add_apply, ihu, ihv]
 
 /-- Contraction of the dual connection with any `φ : Ω →ₗ[A] A`:
 `c.dual.contract φ f m = φ (d (f m)) - f (c.contract φ m)`. -/
@@ -115,19 +129,14 @@ theorem contract_dual_apply [Module.Projective A M] [Module.Finite A M]
     [Module R M] [IsScalarTower R A M] {d : Derivation R A Ω}
     (c : ModuleConnection d M) (φ : Ω →ₗ[A] A) (f : Module.Dual A M) (m : M) :
     c.dual.contract φ f m = φ (d (f m)) - f (c.contract φ m) := by
-  have hlink : ∀ t : Module.Dual A M ⊗[A] Ω,
-      LinearMap.tensorComponent φ t m = φ (dualTensorHomEquiv A M Ω t m) := by
-    intro t
-    induction t using TensorProduct.inductionOn with
-    | tmul g ω => simp [smul_eq_mul, mul_comm]
-    | add u v ihu ihv => simp only [map_add, LinearMap.add_apply, ihu, ihv]
   have hright : ∀ u : M ⊗[A] Ω,
       φ (TensorProduct.lid A Ω (LinearMap.rTensor Ω f u)) = f (LinearMap.tensorComponent φ u) := by
     intro u
     induction u using TensorProduct.inductionOn with
     | tmul m' ω => simp [smul_eq_mul, mul_comm]
     | add u₁ u₂ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-  rw [contract_apply, contract_apply, hlink, dualTensorHomEquiv_dual, map_sub, hright]
+  rw [contract_apply, contract_apply, tensorComponent_dual_apply, dualTensorHomEquiv_dual,
+    map_sub, hright]
 
 end DualDef
 
@@ -164,6 +173,28 @@ theorem IsFlat.dual [Module.Projective A M] [Module.Finite A M]
   simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp] at hm ⊢
   simp only [evalDerivation_dual_apply, Derivation.commutator_apply, hm, map_sub]
   abel
+
+/-- Iterated Leibniz formula for `D^[k] (f m)` via `c` and `c.dual`. -/
+theorem iterate_apply_dual [Module.Projective A M] [Module.Finite A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M) (D : Derivation R A A) (k : ℕ)
+    (f : Module.Dual A M) (m : M) :
+    D^[k] (f m) =
+      ∑ j ∈ Finset.range (k + 1),
+        (k.choose j) •
+          ((c.dual.evalDerivation D ^ j) f ((c.evalDerivation D ^ (k - j)) m)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, map_sum]
+    simp only [map_nsmul, ← add_evalDerivation_dual_apply c D, nsmul_add, Finset.sum_add_distrib]
+    rw [Finset.sum_choose_succ_nsmul (fun i j ↦
+      (c.dual.evalDerivation D ^ i) f ((c.evalDerivation D ^ j) m)) k]
+    congr 1
+    · refine Finset.sum_congr rfl fun j hj ↦ ?_
+      have hjle : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      rw [Nat.sub_add_comm hjle, pow_succ', mul_apply_eq_comp]
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [pow_succ', mul_apply_eq_comp]
 
 end DualEval
 
