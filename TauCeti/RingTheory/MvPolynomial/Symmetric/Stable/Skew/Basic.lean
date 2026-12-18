@@ -63,6 +63,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_of_of_eq_zero_of_lt`,
   `TauCeti.SymmetricFunction.of_skew_of_of_apply`: for `f` of degree `n` and `g` of degree `m`,
   `f^⊥ g = 0` when `m < n`, and `f^⊥ g` is its component in degree `m - n`.
+* `TauCeti.SymmetricFunction.exists_forall_skew_of_eq_zero`: `f^⊥ g = 0` for every `f` of large
+  enough degree.
 * `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`,
   `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: the coefficient of `s_μ ⊗ ·` in `Δ x` is
   `s_μ^⊥ x`, so `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
@@ -199,6 +201,19 @@ theorem of_skew_of_of_apply {n m : ℕ} (f : stableSymmetricSubmodule R n)
       rw [of_eq_same]
     · rw [of_eq_of_ne _ _ _ (Ne.symm hk), skew_of_of_apply_eq_zero f g (by omega)]
   · rw [skew_of_of_eq_zero_of_lt f g (by omega), DirectSum.zero_apply, map_zero]
+
+/-- **Skewing by functions of large degree vanishes**: every symmetric function `g` has an `N`,
+one past its largest degree, such that `f^⊥ g = 0` for every `f` of degree `n ≥ N`. -/
+theorem exists_forall_skew_of_eq_zero (g : SymmetricFunction R) :
+    ∃ N, ∀ n, N ≤ n → ∀ f : stableSymmetricSubmodule R n, skew R (of _ n f) g = 0 := by
+  induction g using DirectSum.induction_on with
+  | zero => exact ⟨0, fun n _ f => map_zero _⟩
+  | of m g => exact ⟨m + 1, fun n hn f => skew_of_of_eq_zero_of_lt f g (by omega)⟩
+  | add g g' hg hg' =>
+    obtain ⟨N, hN⟩ := hg
+    obtain ⟨N', hN'⟩ := hg'
+    exact ⟨max N N', fun n hn f => by
+      rw [map_add, hN n (le_of_max_le_left hn), hN' n (le_of_max_le_right hn), add_zero]⟩
 
 /-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
 `g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
@@ -364,6 +379,17 @@ theorem skew_of_stableEsymm_apply_of_stableHsymm (i n : ℕ) :
   split_ifs with hi <;>
     simp [skew_apply_of_stableHsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
       hsymmInt_natCast_sub, ite_smul, hi]
+
+/-- **`e_i^⊥ h_k` is `h_(k - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, for an integer `k`, with
+`h_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableEsymm_apply_hsymmInt (i : ℕ) (k : ℤ) :
+    skew R (of _ i (stableEsymm R i)) (hsymmInt R k) =
+      if i ≤ 1 then hsymmInt R (k - i) else 0 := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp [hsymmInt_of_neg hk, hsymmInt_of_neg (show k - i < 0 by omega)]
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk
+  rw [hsymmInt_natCast, skew_of_stableEsymm_apply_of_stableHsymm]
 
 /-- **`h_i^⊥ e_n` is `e_(n - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, with `e_k = 0` for `k < 0`. -/
 @[simp]
