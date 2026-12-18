@@ -159,6 +159,11 @@ lemma orbitπ_orbitsIso_hom : orbitπ G X ≫ (orbitsIso X p h).hom = p :=
   (isColimitOrbitsCofork G X).comp_coconePointUniqueUpToIso_hom
     (h.toCoequalizer (regularEpiOfEpi p)) WalkingParallelPair.one
 
+/-- The inverse comparison sends the bundle projection to the quotient map. -/
+@[reassoc (attr := simp)]
+lemma p_orbitsIso_inv : p ≫ (orbitsIso X p h).inv = orbitπ G X := by
+  rw [Iso.comp_inv_eq, orbitπ_orbitsIso_hom]
+
 /-- For an equivariant map into the principal action, the source is recovered by
 pulling the bundle back along the map from the source orbits. -/
 theorem isPullback_orbits_map_comp_orbitsIso_hom :

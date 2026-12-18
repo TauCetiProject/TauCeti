@@ -31,11 +31,17 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
   (G : C) [MonObj G]
 
 /-- Give any object the trivial action of the internal monoid `G`. -/
-abbrev trivialActionFunctor : C ⥤ Mod C G where
+-- The map and action formulas use the carrier equation in their types.
+@[expose]
+def trivialActionFunctor : C ⥤ Mod C G where
   obj X := { X, mod := ModObj.trivialAction G X }
   map f := Mod.Hom.mk' f (whiskerLeft_snd G f).symm
   map_id _ := Mod.hom_ext _ _ rfl
   map_comp _ _ := Mod.hom_ext _ _ rfl
+
+/-- The trivial action has the original object as carrier. -/
+@[simp]
+lemma trivialActionFunctor_obj_X (Y : C) : ((trivialActionFunctor G).obj Y).X = Y := rfl
 
 /-- Giving an object the trivial action does not change its underlying maps. -/
 @[simp]
@@ -108,7 +114,8 @@ def isColimitOrbitsCofork (X : Mod C G) : IsColimit (orbitsCofork G X) :=
 def orbitsHomEquiv (X : Mod C G) (Y : C) :
     ((orbits G).obj X ⟶ Y) ≃ (X ⟶ (trivialActionFunctor G).obj Y) where
   toFun f := Mod.Hom.mk' (orbitπ G X ≫ f) (by
-    rw [trivialActionFunctor_obj_smul, smul_orbitπ_assoc]
+    rw [trivialActionFunctor_obj_smul]
+    refine (smul_orbitπ_assoc G X f).trans ?_
     exact (whiskerLeft_snd G _).symm)
   invFun f := coequalizer.desc f.hom (invariant_of_trivialAction G f)
   left_inv f := by
@@ -137,11 +144,13 @@ def orbitsAdjunction : orbits G ⊣ trivialActionFunctor G :=
         apply (cancel_epi (orbitπ G X)).mp
         rw [orbitπ_orbitsHomEquiv_symm, orbitπ_map_assoc, orbitπ_orbitsHomEquiv_symm,
           Mod.comp_hom']
+        rfl
       homEquiv_naturality_right := by
         intro X Y Z f g
         apply Mod.hom_ext
         rw [orbitsHomEquiv_apply_hom, Mod.comp_hom', orbitsHomEquiv_apply_hom,
-          trivialActionFunctor_map_hom, Category.assoc] }
+          trivialActionFunctor_map_hom]
+        exact (Category.assoc _ _ _).symm }
 
 /-- The unit of the adjunction is the quotient map. -/
 @[simp]

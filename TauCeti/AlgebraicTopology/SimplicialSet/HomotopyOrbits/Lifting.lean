@@ -54,13 +54,14 @@ theorem mono_orbits_map
     Mono ((orbits G).map q) := by
   have hm := llp_orbits_map q _ hq
   rw [rlp_monomorphisms, modelCategoryQuillen.llp_rlp_I] at hm
-  exact hm
+  exact (monomorphisms.iff _).mp hm
 
 /-- Orbits send projective trivial cofibrations to anodyne extensions. -/
 theorem anodyneExtensions_orbits_map
     (hq : ((fibrations SSet).inverseImage (Mod.forget G)).llp q) :
-    anodyneExtensions ((orbits G).map q) :=
-  llp_orbits_map q _ hq
+    anodyneExtensions ((orbits G).map q) := by
+  rw [anodyneExtensions_eq_llp_rlp, ← modelCategoryQuillen.fibrations_eq]
+  exact llp_orbits_map q _ hq
 
 namespace PrincipalBundle
 
