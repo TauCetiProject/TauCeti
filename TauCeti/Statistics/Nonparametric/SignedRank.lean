@@ -10,7 +10,6 @@ public import TauCeti.Data.Fin.Tuple.Rank
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The Wilcoxon signed-rank statistic
@@ -199,7 +198,7 @@ theorem _root_.MeasureTheory.Measure.map_signedRankStatistic_pi (P : Measure ℝ
       (Measure.pi fun _ : Fin n ↦
           bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩).map
         fun b ↦ ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * b j := by
-  rw [unitInterval.mk_one_div_two_eq_half]
+  rw [← unitInterval.half.eq_1]
   ext S hS
   rw [Measure.map_apply measurable_signedRankStatistic hS,
     P.measure_signedRankStatistic_preimage hsymm hS, map_sum_pi_bernoulliMeasure_half,
@@ -250,7 +249,7 @@ theorem _root_.MeasureTheory.Measure.integral_variance_signedRankStatistic (P : 
         n * (n + 1) * (2 * n + 1) / 24 := by
   have hlaw : (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
       (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
-    rw [P.map_signedRankStatistic_pi hsymm, unitInterval.mk_one_div_two_eq_half,
+    rw [P.map_signedRankStatistic_pi hsymm, ← unitInterval.half.eq_1,
       map_sum_pi_bernoulliMeasure_half]
   have h : IdentDistrib signedRankStatistic rankSum (Measure.pi fun _ : Fin n ↦ P)
       (Measure.pi fun _ : Fin n ↦ fairCoin) :=
