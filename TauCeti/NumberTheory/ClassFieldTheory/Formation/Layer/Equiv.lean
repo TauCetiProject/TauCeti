@@ -163,28 +163,35 @@ theorem exists_cohomologyIso_hom_H2π (c : cocycles₂ (L.rep F)) :
 /-- The isomorphism `H^r(U/V, A^V) ≅ H^r(U'/V', A'^{V'})` of Tate cohomology induced by a layer
 isomorphism, in every integer degree. -/
 def tateCohomologyIso (r : ℤ) : L.TateH F r ≅ L'.TateH F' r :=
-  TateCohomology.mapIso E.isIntertwiningMap r
+  TateCohomology.mapIso E.galEquiv E.coeffEquiv
+    (fun γ ↦ LinearMap.ext (E.isIntertwiningMap.isIntertwining γ)) r
 
 /-- The isomorphism of Tate cohomology induced by a layer isomorphism is the map induced by its
 underlying layer morphism. -/
 @[simp]
 theorem tateCohomologyIso_hom (r : ℤ) :
     (E.tateCohomologyIso r).hom = E.toLayerHom.tateCohomologyMap r :=
-  (TateCohomology.mapIso_hom _ r).trans (E.toLayerHom.tateCohomologyMap_def r).symm
+  (TauCeti.TateCohomology.mapIso_hom_eq_map_toRes _ r).trans
+      (E.toLayerHom.tateCohomologyMap_def r).symm
 
 /-! ### The ground level and the norm -/
 
 /-- The isomorphism of invariants of the coefficient modules induced by a layer isomorphism. -/
 private def invariantsEquiv : (L.rep F).ρ.invariants ≃ₗ[ℤ] (L'.rep F').ρ.invariants :=
-  LinearEquiv.ofLinearMap (TateCohomology.mapInvariants E.isIntertwiningMap)
-    (TateCohomology.mapInvariants E.isIntertwiningMap.symm)
+  LinearEquiv.ofLinearMap
+    (TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.toRes)
+    (TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.symm.toRes)
     (LinearMap.ext fun x ↦ Subtype.ext <| by
       rw [LinearMap.comp_apply, TateCohomology.mapInvariants_apply_coe,
-        TateCohomology.mapInvariants_apply_coe]
+        Representation.IsIntertwiningMap.toRes_hom_toLinearMap,
+        TateCohomology.mapInvariants_apply_coe,
+        Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
       exact E.coeffEquiv.apply_symm_apply _)
     (LinearMap.ext fun x ↦ Subtype.ext <| by
       rw [LinearMap.comp_apply, TateCohomology.mapInvariants_apply_coe,
-        TateCohomology.mapInvariants_apply_coe]
+        Representation.IsIntertwiningMap.toRes_hom_toLinearMap,
+        TateCohomology.mapInvariants_apply_coe,
+        Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
       exact E.coeffEquiv.symm_apply_apply _)
 
 /-- The isomorphism of invariants is the coefficient isomorphism on underlying elements. -/
@@ -193,7 +200,7 @@ private theorem invariantsEquiv_apply_coe (x : (L.rep F).ρ.invariants) :
     ((E.invariantsEquiv x : (L'.rep F').ρ.invariants) : (L'.rep F').V) =
       E.coeffEquiv (x : (L.rep F).V) := by
   rw [invariantsEquiv, LinearEquiv.coe_ofLinearMap, TateCohomology.mapInvariants_apply_coe,
-    LinearEquiv.coe_toLinearMap]
+    Representation.IsIntertwiningMap.toRes_hom_toLinearMap, LinearEquiv.coe_toLinearMap]
 
 /-- The inverse isomorphism of invariants is the inverse coefficient isomorphism on underlying
 elements. -/
@@ -202,7 +209,8 @@ private theorem invariantsEquiv_symm_apply_coe (y : (L'.rep F').ρ.invariants) :
     ((E.invariantsEquiv.symm y : (L.rep F).ρ.invariants) : (L.rep F).V) =
       E.coeffEquiv.symm (y : (L'.rep F').V) := by
   rw [invariantsEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    TateCohomology.mapInvariants_apply_coe, LinearEquiv.coe_toLinearMap]
+    TateCohomology.mapInvariants_apply_coe, Representation.IsIntertwiningMap.toRes_hom_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The isomorphism `A^U ≃ A'^{U'}` of ground levels induced by a layer isomorphism: an element of
 the ground level is an invariant of the coefficient module, and its image is the image of that

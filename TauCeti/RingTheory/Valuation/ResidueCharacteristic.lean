@@ -20,6 +20,11 @@ field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic 
 `ℤ_(p)` of `ℚ` has residue field `𝔽_p`, of characteristic `p ≠ 0`, and indeed it does not contain
 `1 / p`.
 
+Refining a valuation keeps a positive residue characteristic: if `O ⊆ B` and the residue field of
+`B` has characteristic `q > 0`, then so does that of `O`. For the composite valuation on
+`ℚ_p((t))` the coarse `t`-adic valuation has residue characteristic `0` while the fine one has
+residue characteristic `p`, so residue characteristic `0` does not persist.
+
 ## Main results
 
 * `ValuationSubring.ringChar_residueField_eq_iff_bot_subset`: the residue field of `O` has the
@@ -30,12 +35,17 @@ field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic 
   exactly when the residue characteristic does not divide it.
 * `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
   isomorphism does not change the characteristic of its residue field.
+* `ValuationSubring.ringChar_residueField_eq_of_le`,
+  `ValuationSubring.ringExpChar_residueField_eq_of_le`: a coarsening with residue characteristic
+  `q > 0` forces residue characteristic `q`.
 
 ## References
 
 * P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
   Ann. of Math. (2) **198** (2023), no. 3, 1203–1227,
   [arXiv:2012.01307](https://arxiv.org/abs/2012.01307), §1.
+* M. Temkin, *Tame distillation and desingularization by p-alterations*, Ann. of Math. 186
+  (2017), §2.6.2, for residue characteristics along a chain of coarsenings.
 -/
 
 public section
@@ -109,5 +119,29 @@ theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : V
     ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
   letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
   Algebra.ringChar_eq _ _
+
+/-- **A positive residue characteristic persists under refinement.** If `B` is a coarsening of a
+valuation subring `O` and the residue field of `B` has positive characteristic `q`, then so does
+the residue field of `O`. So along the chain of coarsenings of a valuation of finite height the
+residue characteristic is `0` up to some step and constant from there on. -/
+theorem ringChar_residueField_eq_of_le {B : ValuationSubring K} (h : O ≤ B)
+    (hB : ringChar (ResidueField B) ≠ 0) :
+    ringChar (ResidueField O) = ringChar (ResidueField B) := by
+  have hq := (CharP.char_is_prime_or_zero (ResidueField B) _).resolve_right hB
+  have hmem : ((ringChar (ResidueField B) : O) : K) ∈ O.nonunits :=
+    nonunits_le_nonunits.mpr h (by
+      simpa using coe_mem_nonunits_iff.mpr (natCast_ringChar_mem_maximalIdeal B))
+  have hdvd : ringChar (ResidueField O) ∣ ringChar (ResidueField B) := ringChar.dvd (by
+    rw [← map_natCast (residue O), residue_eq_zero_iff]
+    exact coe_mem_nonunits_iff.mp hmem)
+  exact (hq.eq_one_or_self_of_dvd _ hdvd).resolve_left CharP.ringChar_ne_one
+
+/-- The residue fields of a valuation subring `O` and of a coarsening `B` have the same
+characteristic exponent, unless that of `B` is `1`. -/
+theorem ringExpChar_residueField_eq_of_le {B : ValuationSubring K} (h : O ≤ B)
+    (hB : ringExpChar (ResidueField B) ≠ 1) :
+    ringExpChar (ResidueField O) = ringExpChar (ResidueField B) := by
+  have hB' : ringChar (ResidueField B) ≠ 0 := fun h0 ↦ hB (by simp [ringExpChar, h0])
+  rw [ringExpChar, ringExpChar, ringChar_residueField_eq_of_le O h hB']
 
 end ValuationSubring
