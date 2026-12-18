@@ -29,16 +29,20 @@ variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable (hmap : MapsTo e Ω' Ω)
 
+include hmap in
+private theorem holderOnWith_iteratedFDeriv_extend_comp (f : CkHolderSpaceOn k α Ω F) :
+    HolderOnWith (nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F)) α
+      (_root_.iteratedFDeriv ℝ k (f.extend ∘ e)) Ω' := by
+  simpa only [LinearIsometryEquiv.coe_refl, Function.id_comp] using
+    (e.holderOnWith_iteratedFDeriv_comp (.refl ℝ F) f.extend k
+      f.holderOnWith_iteratedFDeriv_extend).mono hmap.subset_preimage
+
 private def compIsometry (f : CkHolderSpaceOn k α Ω F) : CkHolderSpaceOn k α Ω' F :=
   ofContDiffOn (f.extend ∘ e) (f.contDiffOn_extend.comp e.contDiff.contDiffOn hmap)
     (fun j hj ↦ ⟨‖f‖, fun x ↦ by
       rw [e.norm_iteratedFDeriv_comp_right]
       exact f.norm_iteratedFDeriv_extend_le hj ⟨_, hmap x.property⟩⟩)
-    (by
-      have H := e.holderOnWith_iteratedFDeriv_comp (.refl ℝ F) f.extend k
-        f.holderOnWith_iteratedFDeriv_extend
-      exact HolderWith.memHolder fun x y ↦ by
-        simpa [Subtype.edist_eq] using H x (hmap x.property) y (hmap y.property))
+    (holderOnWith_iteratedFDeriv_extend_comp e hmap f).holderWith.memHolder
 
 private theorem compIsometry_apply (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
     compIsometry e hmap f x = f ⟨e x, hmap x.property⟩ := by
@@ -56,14 +60,9 @@ private theorem norm_compIsometry_le (f : CkHolderSpaceOn k α Ω F) :
   · intro j x
     rw [← g.iteratedFDeriv_eq hg, e.norm_iteratedFDeriv_comp_right]
     exact f.norm_iteratedFDeriv_apply_le_norm_iteratedFDeriv f.extend_apply j ⟨_, hmap x.property⟩
-  · have H : HolderOnWith
-        (nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F)) α
-        (_root_.iteratedFDeriv ℝ k (f.extend ∘ e)) Ω' := by
-      simpa using (e.holderOnWith_iteratedFDeriv_comp (.refl ℝ F) f.extend k
-        f.holderOnWith_iteratedFDeriv_extend).mono hmap.subset_preimage
-    intro x y
+  · intro x y
     rw [← g.iteratedFDeriv_eq hg _ x, ← g.iteratedFDeriv_eq hg _ y]
-    exact H.holderWith x y
+    exact (holderOnWith_iteratedFDeriv_extend_comp e hmap f).holderWith x y
 
 private theorem compIsometry_symm_compIsometry (hinv : MapsTo e.symm Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) :
@@ -89,12 +88,37 @@ def compLinearLIE (hinv : MapsTo e.symm Ω Ω') :
     compLinearLIE e hmap hinv f x = f ⟨e x, hmap x.property⟩ :=
   compIsometry_apply e hmap f x
 
+/-- As a function on the domain subtype, the transported coefficient is precomposition
+by the isometry. -/
+theorem coe_compLinearLIE (hinv : MapsTo e.symm Ω Ω') (f : CkHolderSpaceOn k α Ω F) :
+    (compLinearLIE e hmap hinv f : Ω' → F) = fun x : Ω' ↦ f ⟨e x, hmap x.property⟩ :=
+  funext (compLinearLIE_apply e hmap hinv f)
+
+/-- Iterated derivatives of the transported coefficient are obtained by applying the
+isometry to each argument of the original derivative. -/
+@[simp] theorem iteratedFDeriv_compLinearLIE (hinv : MapsTo e.symm Ω Ω')
+    (f : CkHolderSpaceOn k α Ω F) (j : Fin (k + 1)) (x : Ω') :
+    (compLinearLIE e hmap hinv f).iteratedFDeriv j x =
+      (f.iteratedFDeriv j ⟨e x, hmap x.property⟩).compContinuousLinearMap
+        (fun _ ↦ (e : E' →L[ℝ] E)) := by
+  have he (y : Ω') : (f.extend ∘ e) y = compLinearLIE e hmap hinv f y := by
+    rw [Function.comp_apply, compLinearLIE_apply, f.extend_apply_of_mem (hmap y.property)]
+  rw [← (compLinearLIE e hmap hinv f).iteratedFDeriv_eq he]
+  simpa only [LinearIsometryEquiv.coe_coe,
+    f.iteratedFDeriv_eq f.extend_apply j ⟨e x, hmap x.property⟩] using
+    e.toContinuousLinearEquiv.iteratedFDeriv_comp_right f.extend (x : E') (j : ℕ)
+
 /-- The inverse change of variables is precomposition by the inverse isometry. -/
 @[simp] theorem compLinearLIE_symm (hinv : MapsTo e.symm Ω Ω') :
     (compLinearLIE (k := k) (α := α) (F := F) e hmap hinv).symm =
       compLinearLIE e.symm hinv hmap := by
-  ext f x
-  rfl
+  apply LinearIsometryEquiv.ext
+  intro f
+  rw [LinearIsometryEquiv.symm_apply_eq]
+  ext x
+  rw [compLinearLIE_apply e hmap hinv, compLinearLIE_apply e.symm hinv hmap]
+  congr 1
+  exact Subtype.ext (e.symm_apply_apply (x : E')).symm
 
 /-- The continuous extensions to the closures transform by the same change of variables. -/
 theorem closureExtend_compLinearLIE [CompleteSpace F] (hinv : MapsTo e.symm Ω Ω')
