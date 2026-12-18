@@ -65,7 +65,7 @@ private theorem mul_sq_mul_jacobiNormSq {n : ℕ} (hn : 2 ≤ n) (l : ℕ) :
           jacobiNormSq (((n : ℝ) - 3) / 2) (((n : ℝ) - 3) / 2) l) =
       1 / (Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin n) ℝ l) : ℝ) := by
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hdup := Gamma_natCast_sub_one_div_two_mul_Gamma n
+  have hdup := Gamma_sub_one_div_two_mul_Gamma_div_two n
   have hα : ((n : ℝ) - 3) / 2 + ((n : ℝ) - 3) / 2 + 1 = n - 2 := by ring
   have : Gamma (((n : ℝ) - 1) / 2) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'
   have hG₁ : Gamma ((n : ℝ) - 1) ≠ 0 := (Gamma_pos_of_pos (by linarith)).ne'

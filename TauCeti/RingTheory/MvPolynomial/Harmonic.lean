@@ -99,7 +99,8 @@ notation class `Laplacian`, so that this file stays purely algebraic.
   `MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub`: the dimension of `H_d`, in terms of
   multichoose numbers and binomial coefficients `C(m + d, d) - C(m + d - 2, d - 2)`.
 * `MvPolynomial.finrank_harmonicSubmodule_mul`: the factorial formula for the dimension of
-  `H_d` in at least three variables, after clearing denominators.
+  `H_d` in at least three variables, after clearing denominators;
+  `MvPolynomial.finrank_harmonicSubmodule_mul_factorial` extends it to two variables for `d ≠ 0`.
 * `MvPolynomial.finrank_harmonicSubmodule_succ`: the branching of dimensions
   `dim H_l(m + 1) = ∑_{k ≤ l} dim H_k(m)` for `m ≥ 1` variables.
 * `MvPolynomial.X_add_C_mul_X_pow_mem_harmonicSubmodule`: if `a ^ 2 = -1`, then
