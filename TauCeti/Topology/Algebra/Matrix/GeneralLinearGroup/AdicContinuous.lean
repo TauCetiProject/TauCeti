@@ -257,6 +257,6 @@ theorem isAdicallyContinuous_upperRightHom_iff_discreteTopology {k : Type*} [Fie
     fun a b h ↦ Multiplicative.toAdd.injective (GeneralLinearGroup.injective_upperRightHom h)
   rw [isAdicallyContinuous_iff_isOpen_ker, (MonoidHom.ker_eq_bot_iff _).2 hinj, Subgroup.coe_bot,
     ← discreteTopology_iff_isOpen_singleton_one]
-  exact ⟨fun ⟨h⟩ ↦ ⟨h⟩, fun ⟨h⟩ ↦ ⟨h⟩⟩
+  exact (Homeomorph.ofAdd (X := k)).discreteTopology_iff.symm
 
 end MonoidHom
