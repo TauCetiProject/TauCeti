@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.T3.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
 # The addition formula for `₀F₁` from Miller's group `T₃`
@@ -24,25 +23,26 @@ then being `(b₁ + b₂)^{n⁺} (c₁ + c₂)^{n⁻} / |n|! ₀F₁(; |n| + 1; 
 written with Mathlib's regularized `₀F₁(; c; w) / Γ(c) = Complex.regularizedHGFun 0 {c} w`, which
 absorbs the factorials.
 
+The proof uses the `₀F₁` form `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun` of the matrix
+elements (Miller (3.12)′).
+
 Miller lists four special cases (p. 57).
 * At `(b₁, c₁, b₂, c₂) = (1, 0, 0, x)` the formula is the power series of `₀F₁`, which is Mathlib's
   definition.
 * At `(1, x, 0, y)` only the terms `j ≥ n` survive, and the formula is the Taylor expansion
-  `₀F₁(; b; x + y) / Γ(b) = ∑_j yʲ / j! ₀F₁(; b + j; x) / Γ(b + j)` at `b = n + 1`. It is given here
-  for every complex `b`.
+  `₀F₁(; b; x + y) / Γ(b) = ∑_j yʲ / j! ₀F₁(; b + j; x) / Γ(b + j)` at `b = n + 1`. For every
+  complex `b` it is `Complex.hasSum_regularizedHGFun_zero_singleton_add`, in
+  `TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/Derivative.lean`.
 * At `(x, 1, 0, -1)` it is `1 / Γ(b) = ∑_j (-x)ʲ / j! ₀F₁(; b + j; x) / Γ(b + j)`, again at
-  `b = n + 1` and again given here for every complex `b`.
+  `b = n + 1`; for every complex `b` it is
+  `Complex.hasSum_neg_pow_mul_regularizedHGFun_zero_singleton`, in the same file.
 * At `(x, x, y, y)` it is an expansion of `₀F₁` at `(x + y)²` in products of functions `₀F₁` at `x²`
   and `y²`.
 
 ## Main statements
 
-* `TauCeti.T3.millerMatrix_eq_mul_regularizedHGFun`: Miller's `₀F₁` form (3.12)′ of the matrix
-  elements, in one expression for all pairs of indices.
 * `Complex.hasSum_regularizedHGFun_zero_addition`: the addition formula (3.16).
-* `Complex.hasSum_regularizedHGFun_zero_singleton_add`,
-  `Complex.hasSum_neg_pow_mul_regularizedHGFun_zero_singleton`,
-  `Complex.hasSum_regularizedHGFun_zero_addition_sq`: the special cases.
+* `Complex.hasSum_regularizedHGFun_zero_addition_sq`: the special case at `(x, x, y, y)`.
 
 ## References
 
@@ -53,24 +53,6 @@ Miller lists four special cases (p. 57).
 public section
 
 open Complex
-open scoped Nat
-
-namespace TauCeti.T3
-
-/-- Miller's `₀F₁` form of the matrix elements in one expression for all integers `l`, `k`
-(Miller (3.12)′):
-`A_{lk}(g) = e^{(k + m₀) τ} (ω b)^{(l - k)⁺} (ω c)^{(k - l)⁺}
-  ₀F₁(; |l - k| + 1; ω² b c) / |l - k|!`,
-with Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`. -/
-theorem millerMatrix_eq_mul_regularizedHGFun (ω m₀ : ℂ) (l k : ℤ) (g : T3) :
-    millerMatrix ω m₀ l k g = exp ((k + m₀) * g.τ) *
-      ((ω * g.b) ^ (l - k).toNat * (ω * g.c) ^ (k - l).toNat *
-        regularizedHGFun 0 {((l - k).natAbs : ℂ) + 1} (ω ^ 2 * g.b * g.c)) := by
-  have harg : ω * g.b * (ω * g.c) = ω ^ 2 * g.b * g.c := by ring
-  rw [millerMatrix_eq_exp_mul_expLaurentCoeff, expLaurentCoeff_eq_mul_regularizedHGFun, neg_sub,
-    harg]
-
-end TauCeti.T3
 
 namespace Complex
 
@@ -94,23 +76,6 @@ theorem hasSum_regularizedHGFun_zero_addition (b₁ c₁ b₂ c₂ : ℂ) (n : �
     neg_zero, mul_zero, exp_zero, one_mul, one_pow, sub_zero, zero_sub, add_comm b₂,
     add_comm c₂] at h
   exact h.congr_fun fun j => mul_comm _ _
-
-/-- **Taylor expansion of `₀F₁`**: for every complex `b`, `x`, `y`, with
-`𝐅(c; w) = ₀F₁(; c; w) / Γ(c)`, `𝐅(b; x + y) = ∑ⱼ yʲ / j! 𝐅(b + j; x)`. At `b = n + 1` this is the
-addition formula `Complex.hasSum_regularizedHGFun_zero_addition` at
-`(b₁, c₁, b₂, c₂) = (1, x, 0, y)` (Miller, p. 57). -/
-theorem hasSum_regularizedHGFun_zero_singleton_add (b x y : ℂ) :
-    HasSum (fun j : ℕ => y ^ j / j ! * regularizedHGFun 0 {b + j} x)
-      (regularizedHGFun 0 {b} (x + y)) := by
-  simpa only [Multiset.map_singleton] using hasSum_regularizedHGFun_zero_add {b} x y
-
-/-- For every complex `b` and `x`, with `𝐅(c; w) = ₀F₁(; c; w) / Γ(c)`,
-`∑ⱼ (-x)ʲ / j! 𝐅(b + j; x) = 1 / Γ(b)`, where `1 / Γ(b)` is `0` at the poles of `Γ`. At `b = n + 1`
-this is the addition formula `Complex.hasSum_regularizedHGFun_zero_addition` at
-`(b₁, c₁, b₂, c₂) = (x, 1, 0, -1)` (Miller, p. 57). -/
-theorem hasSum_neg_pow_mul_regularizedHGFun_zero_singleton (b x : ℂ) :
-    HasSum (fun j : ℕ => (-x) ^ j / j ! * regularizedHGFun 0 {b + j} x) (Gamma b)⁻¹ := by
-  simpa using hasSum_regularizedHGFun_zero_singleton_add b x (-x)
 
 /-- The addition formula for `₀F₁` at squares (Miller, p. 57): for complex `x`, `y` and every
 integer `n`, with `𝐅(c; w) = ₀F₁(; c; w) / Γ(c)`,
