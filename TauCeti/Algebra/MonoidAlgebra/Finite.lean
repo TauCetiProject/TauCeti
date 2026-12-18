@@ -57,21 +57,23 @@ namespace TauCeti.MonoidAlgebra
 
 open _root_.MonoidAlgebra
 
-/-- If every element of `N` is a translate `s i * p m` of an element of `p`'s image by a member of
-a family `s : ι → N`, then the monomials `single (s i) 1` span `R[N]` as an `R[M]`-module along
-`mapDomainRingHom R p` over any commutative semiring `R`. -/
+/-- If every element of `N` is a translate `p m * s i` of an element of `p`'s image by a member
+of a family `s : ι → N`, then the monomials `single (s i) 1` span `R[N]` as an `R[M]`-module
+along `mapDomainRingHom R p` over any semiring `R`. The module structure is
+`RingHom.toModule`, so neither monoid need be commutative. -/
 @[to_additive (dont_translate := R)
   TauCeti.AddMonoidAlgebra.span_range_single_eq_top_of_forall_exists_add
-  /-- If every element of `N` is a shift `s i + p m` of an element of `p`'s image by a member of a
-  family `s : ι → N`, then the monomials `single (s i) 1` span `R[N]` as an `R[M]`-module along
-  `mapDomainRingHom R p` over any commutative semiring `R`. -/]
-theorem span_range_single_eq_top_of_forall_exists_mul {ι M N : Type*} [CommMonoid M]
-    [CommMonoid N] (R : Type*) [CommSemiring R] (p : M →* N) (s : ι → N)
-    (hs : ∀ n : N, ∃ i : ι, ∃ m : M, n = s i * p m) :
-    letI := (mapDomainRingHom R p).toAlgebra
+  /-- If every element of `N` is a shift `p m + s i` of an element of `p`'s image by a member of
+  a family `s : ι → N`, then the monomials `single (s i) 1` span `R[N]` as an `R[M]`-module
+  along `mapDomainRingHom R p` over any semiring `R`. The module structure is
+  `AddMonoidHom.toModule`, so neither monoid need be commutative. -/]
+theorem span_range_single_eq_top_of_forall_exists_mul {ι M N : Type*} [Monoid M]
+    [Monoid N] (R : Type*) [Semiring R] (p : M →* N) (s : ι → N)
+    (hs : ∀ n : N, ∃ i : ι, ∃ m : M, n = p m * s i) :
+    letI := (mapDomainRingHom R p).toModule
     Submodule.span (MonoidAlgebra R M) (Set.range fun i ↦ single (s i) (1 : R)) =
       (⊤ : Submodule (MonoidAlgebra R M) (MonoidAlgebra R N)) := by
-  let := (mapDomainRingHom R p).toAlgebra
+  let := (mapDomainRingHom R p).toModule
   rw [eq_top_iff]
   rintro x -
   induction x using induction_linear with
@@ -79,12 +81,49 @@ theorem span_range_single_eq_top_of_forall_exists_mul {ι M N : Type*} [CommMono
   | add _ _ hx hy => exact Submodule.add_mem _ hx hy
   | single n r =>
     obtain ⟨i, m, hnm⟩ := hs n
-    have hprod : p m * s i = n := by rw [mul_comm, hnm]
     have hmem := Submodule.smul_mem
       (Submodule.span (MonoidAlgebra R M) (Set.range fun i ↦ single (s i) (1 : R)))
       (single m r) (Submodule.subset_span ⟨i, rfl⟩)
-    simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mapDomainRingHom_apply,
-      mapDomain_single, single_mul_single, mul_one, hprod] using hmem
+    simpa only [RingHom.toModule_smul, mapDomainRingHom_apply,
+      mapDomain_single, single_mul_single, mul_one, ← hnm] using hmem
+
+/-- If every element of `N` is a translate `p m * s i` of an element of `p`'s image by a member
+of a finite family `s : ι → N`, then `R[N]` is a finite `R[M]`-module along
+`mapDomainRingHom R p` over any semiring `R`: the monomials `single (s i) 1` span by
+`TauCeti.MonoidAlgebra.span_range_single_eq_top_of_forall_exists_mul`, and a finite spanning
+family is a finite generating family. The module structure is `RingHom.toModule`, so neither
+monoid need be commutative. -/
+@[to_additive (dont_translate := R)
+  TauCeti.AddMonoidAlgebra.mapDomainRingHom_moduleFinite_of_forall_exists_add
+  /-- If every element of `N` is a shift `p m + s i` of an element of `p`'s image by a member
+  of a finite family `s : ι → N`, then `R[N]` is a finite `R[M]`-module along
+  `mapDomainRingHom R p` over any semiring `R`. The module structure is `AddMonoidHom.toModule`,
+  so neither monoid need be commutative. -/]
+theorem mapDomainRingHom_moduleFinite_of_forall_exists_mul {ι M N : Type*} [Monoid M]
+    [Monoid N] [Finite ι] (R : Type*) [Semiring R] (p : M →* N) (s : ι → N)
+    (hs : ∀ n : N, ∃ i : ι, ∃ m : M, n = p m * s i) :
+    letI := (mapDomainRingHom R p).toModule
+    Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) :=
+  letI := (mapDomainRingHom R p).toModule
+  Module.Finite.of_fg_top (Submodule.fg_def.mpr
+    ⟨Set.range fun i ↦ single (s i) (1 : R), Set.finite_range _,
+      span_range_single_eq_top_of_forall_exists_mul R p s hs⟩)
+
+/-- The target group algebra is finite over the source group algebra through
+`mapDomainRingHom R p` when the quotient by `p.range` is finite: the monomials at the inverses
+of the coset representatives span, by
+`TauCeti.MonoidAlgebra.mapDomainRingHom_moduleFinite_of_forall_exists_mul` applied to the
+family of inverse coset representatives. Injectivity of `p` is not needed. The coset
+factorization of `n⁻¹` comes from `QuotientGroup.mk_out_eq_mul`. -/
+theorem moduleFinite_mapDomainRingHom (R : Type*) [Semiring R] {M N : Type*} [Group M]
+    [Group N] (p : M →* N) [Finite (N ⧸ p.range)] :
+    letI := (mapDomainRingHom R p).toModule
+    Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) :=
+  mapDomainRingHom_moduleFinite_of_forall_exists_mul R p (fun q : N ⧸ p.range => q.out⁻¹)
+    fun n ↦ by
+      obtain ⟨⟨_, m, rfl⟩, h⟩ := QuotientGroup.mk_out_eq_mul p.range n⁻¹
+      exact ⟨QuotientGroup.mk n⁻¹, m, by
+        rw [h, mul_inv_rev, inv_inv, ← mul_assoc, mul_inv_cancel, one_mul]⟩
 
 section CommGroup
 
@@ -92,28 +131,23 @@ variable (R : Type*) {M N : Type*} [CommGroup M] [CommGroup N]
 
 /-- Monomials indexed by representatives of the cokernel span the target group
 algebra as a module over the source group algebra. -/
-theorem span_range_single_quotient_eq_top [CommSemiring R] (p : M →* N)
+theorem span_range_single_quotient_eq_top [Semiring R] (p : M →* N)
     (s : N ⧸ p.range → N) (hs : Function.RightInverse s (QuotientGroup.mk' p.range)) :
-    let := (mapDomainRingHom R p).toAlgebra
+    let := (mapDomainRingHom R p).toModule
     Submodule.span (MonoidAlgebra R M) (Set.range fun q ↦ single (s q) (1 : R)) =
       (⊤ : Submodule (MonoidAlgebra R M) (MonoidAlgebra R N)) := by
   refine span_range_single_eq_top_of_forall_exists_mul R p s fun n ↦ ?_
   obtain ⟨m, hm⟩ : n / s (QuotientGroup.mk' p.range n) ∈ p.range :=
     QuotientGroup.eq_iff_div_mem.mp (hs (QuotientGroup.mk' p.range n)).symm
-  exact ⟨QuotientGroup.mk' p.range n, m, by rw [hm, mul_comm, div_mul_cancel]⟩
+  exact ⟨QuotientGroup.mk' p.range n, m, by rw [hm, div_mul_cancel]⟩
 
 variable [CommRing R]
 
 /-- A homomorphism of commutative groups with finite cokernel induces a finite morphism of
 group algebras, over any commutative coefficient ring. -/
 theorem mapDomainRingHom_finite_of_finite_quotient (p : M →* N) [Finite (N ⧸ p.range)] :
-    (mapDomainRingHom R p).Finite := by
-  classical
-  let := (mapDomainRingHom R p).toAlgebra
-  apply Module.Finite.of_fg_top
-  rw [← span_range_single_quotient_eq_top R p Quotient.out
-    (fun q ↦ Quotient.out_eq' q)]
-  exact Submodule.fg_def.mpr ⟨_, Set.finite_range _, rfl⟩
+    (mapDomainRingHom R p).Finite :=
+  moduleFinite_mapDomainRingHom R p
 
 /-- Over a nonzero commutative ring, the group-algebra map induced by a homomorphism of
 commutative groups is finite exactly when its cokernel is finite. -/
@@ -212,26 +246,24 @@ namespace TauCeti.MonoidAlgebra
 
 open _root_.MonoidAlgebra
 
-/-- If the target of a commutative-monoid homomorphism `p : M →* N` is covered by finitely many
-translates of the image of `p`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p`
-over any commutative semiring `R`. -/
+/-- If the target of a monoid homomorphism `p : M →* N` is covered by finitely many translates
+of the image of `p`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p` over
+any semiring `R`. The module structure is `RingHom.toModule`, so neither monoid need be
+commutative. -/
 @[to_additive (dont_translate := R)
   TauCeti.AddMonoidAlgebra.mapDomainRingHom_moduleFinite_of_exists_finset_add
-  /-- If the target of a commutative additive-monoid homomorphism `p : M →+ N` is covered by
-  finitely many shifts of the image of `p`, then `R[N]` is a finite `R[M]`-module along
-  `mapDomainRingHom R p` over any commutative semiring `R`. -/]
-theorem mapDomainRingHom_moduleFinite_of_exists_finset_mul {M N : Type*} [CommMonoid M]
-    [CommMonoid N] (p : M →* N) (hF : ∃ F : Finset N, ∀ x : N, ∃ z ∈ F, ∃ s : M, x = z * p s)
-    (R : Type*) [CommSemiring R] :
-    letI := (mapDomainRingHom R p).toAlgebra
+  /-- If the target of an additive-monoid homomorphism `p : M →+ N` is covered by finitely many
+  shifts of the image of `p`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p`
+  over any semiring `R`. The module structure is `AddMonoidHom.toModule`, so neither monoid need
+  be commutative. -/]
+theorem mapDomainRingHom_moduleFinite_of_exists_finset_mul {M N : Type*} [Monoid M]
+    [Monoid N] (p : M →* N) (hF : ∃ F : Finset N, ∀ x : N, ∃ z ∈ F, ∃ s : M, x = p s * z)
+    (R : Type*) [Semiring R] :
+    letI := (mapDomainRingHom R p).toModule
     Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) := by
   obtain ⟨F, hF_mul⟩ := hF
-  let := (mapDomainRingHom R p).toAlgebra
-  apply Module.Finite.of_fg_top
-  refine Submodule.fg_def.mpr ⟨Set.range fun z : F => single z.val (1 : R), Set.finite_range _, ?_⟩
-  exact span_range_single_eq_top_of_forall_exists_mul R p Subtype.val fun x =>
-    let ⟨z, hz, s, hx⟩ := hF_mul x
-    ⟨⟨z, hz⟩, s, hx⟩
+  exact mapDomainRingHom_moduleFinite_of_forall_exists_mul R p (fun z : F => z.val)
+    fun x => let ⟨z, hz, s, hx⟩ := hF_mul x; ⟨⟨z, hz⟩, s, hx⟩
 
 /-- If the target of a commutative-monoid homomorphism `p : M →* N` is covered by finitely many
 translates of the image of `p`, then `mapDomainRingHom R p` is a finite ring homomorphism over any
@@ -246,29 +278,29 @@ semirings). -/
   `TauCeti.AddMonoidAlgebra.mapDomainRingHom_moduleFinite_of_exists_finset_add` for commutative
   semirings). -/]
 theorem mapDomainRingHom_finite_of_exists_finset_mul {M N : Type*} [CommMonoid M] [CommMonoid N]
-    (p : M →* N) (hF : ∃ F : Finset N, ∀ x : N, ∃ z ∈ F, ∃ s : M, x = z * p s)
+    (p : M →* N) (hF : ∃ F : Finset N, ∀ x : N, ∃ z ∈ F, ∃ s : M, x = p s * z)
     (R : Type*) [CommRing R] :
     (mapDomainRingHom R p).Finite :=
   mapDomainRingHom_moduleFinite_of_exists_finset_mul p hF R
 
 /-- If every element of a finitely generated commutative monoid `N` has a positive power in the
 image of `p : M →* N`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p` over any
-commutative semiring `R`. -/
+semiring `R`. The module structure is `RingHom.toModule`. -/
 @[to_additive (dont_translate := R)
   TauCeti.AddMonoidAlgebra.mapDomainRingHom_moduleFinite_of_forall_mem_nsmulSaturation
   /-- If every element of a finitely generated commutative additive monoid `N` has a positive
   multiple in the image of `p : M →+ N`, then `R[N]` is a finite `R[M]`-module along
-  `mapDomainRingHom R p` over any commutative semiring `R`. -/]
+  `mapDomainRingHom R p` over any semiring `R`. The module structure is `AddMonoidHom.toModule`. -/]
 theorem mapDomainRingHom_moduleFinite_of_forall_mem_powSaturation {M N : Type*} [CommMonoid M]
     [CommMonoid N] [Monoid.FG N] (p : M →* N)
-    (hp : ∀ x : N, x ∈ (MonoidHom.mrange p).powSaturation) (R : Type*) [CommSemiring R] :
-    letI := (mapDomainRingHom R p).toAlgebra
+    (hp : ∀ x : N, x ∈ (MonoidHom.mrange p).powSaturation) (R : Type*) [Semiring R] :
+    letI := (mapDomainRingHom R p).toModule
     Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) := by
   obtain ⟨F, -, hF⟩ :=
     (Monoid.FG.fg_top (M := N)).exists_finset_subset_forall_exists_mul fun x _ ↦ hp x
   refine mapDomainRingHom_moduleFinite_of_exists_finset_mul p ⟨F, fun x ↦ ?_⟩ R
   obtain ⟨z, hz, _, ⟨s, rfl⟩, hx⟩ := hF x (Submonoid.mem_top x)
-  exact ⟨z, hz, s, hx⟩
+  exact ⟨z, hz, s, by rw [hx, mul_comm]⟩
 
 /-- If every element of a finitely generated commutative monoid `N` has a positive power in the
 image of `p : M →* N`, then `mapDomainRingHom R p` is a finite ring homomorphism over any
@@ -290,19 +322,21 @@ namespace Submonoid.FG
 
 /-- If `S ≤ T ≤ S.powSaturation` in a commutative monoid `M` and `T` is finitely generated, then
 `R[T]` is a finite `R[S]`-module along `MonoidAlgebra.mapDomainRingHom R (Submonoid.inclusion hST)`
-over any commutative semiring `R`. -/
+over any semiring `R`. The module structure is `RingHom.toModule`. -/
 @[to_additive (dont_translate := R)
   /-- If `S ≤ T ≤ S.nsmulSaturation` in a commutative additive monoid `M` and `T` is finitely
   generated, then `R[T]` is a finite `R[S]`-module along
-  `AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion hST)` over any commutative semiring
-  `R`. -/]
+  `AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion hST)` over any semiring
+  `R`. The module structure is `AddMonoidHom.toModule`. -/]
 theorem moduleFinite_mapDomainRingHom_inclusion_of_le_powSaturation {M : Type*} [CommMonoid M]
-    {S T : Submonoid M} (hT : T.FG) (R : Type*) [CommSemiring R] (hST : S ≤ T)
+    {S T : Submonoid M} (hT : T.FG) (R : Type*) [Semiring R] (hST : S ≤ T)
     (hTS : T ≤ S.powSaturation) :
-    letI := (MonoidAlgebra.mapDomainRingHom R (Submonoid.inclusion hST)).toAlgebra
-    Module.Finite (MonoidAlgebra R S) (MonoidAlgebra R T) :=
-  TauCeti.MonoidAlgebra.mapDomainRingHom_moduleFinite_of_exists_finset_mul _
-    (Submonoid.exists_finset_inclusion_mul hST (hT.exists_finset_subset_forall_exists_mul hTS)) R
+    letI := (MonoidAlgebra.mapDomainRingHom R (Submonoid.inclusion hST)).toModule
+    Module.Finite (MonoidAlgebra R S) (MonoidAlgebra R T) := by
+  obtain ⟨F, hF⟩ := Submonoid.exists_finset_inclusion_mul hST
+    (hT.exists_finset_subset_forall_exists_mul hTS)
+  exact TauCeti.MonoidAlgebra.mapDomainRingHom_moduleFinite_of_exists_finset_mul _
+    ⟨F, fun x ↦ let ⟨z, hz, s, hx⟩ := hF x; ⟨z, hz, s, by rw [hx, mul_comm]⟩⟩ R
 
 /-- If `S ≤ T ≤ S.powSaturation` in a commutative monoid `M` and `T` is finitely generated, then
 `MonoidAlgebra.mapDomainRingHom R (Submonoid.inclusion hST)` is a finite ring homomorphism over any
