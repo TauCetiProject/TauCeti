@@ -154,9 +154,7 @@ theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
     ext i j
     rw [monicDifferentialIter_eq_sum]
     simp only [Matrix.mul_apply, Matrix.transpose_apply]
-    change (∑ q ∈ Finset.range (i.val + 1),
-      monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) =
-        ∑ k : Fin s, monicDifferentialCoeff δ a i.val k.val * (δ^[k.val]) (x j)
+    simp only [U, B]
     rw [Fin.sum_univ_eq_sum_range
       (fun q : ℕ => monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) s]
     rw [Finset.sum_subset (Finset.range_mono (Nat.succ_le_iff.mpr i.isLt))]
@@ -166,6 +164,6 @@ theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
     rw [monicDifferentialCoeff_of_lt δ a (by omega), zero_mul]
   rw [hmatrix, Matrix.det_mul, Matrix.det_transpose, monicDifferentialCoeff_det, one_mul,
     wronskian_def]
-  rfl
+  congr 1
 
 end Derivation

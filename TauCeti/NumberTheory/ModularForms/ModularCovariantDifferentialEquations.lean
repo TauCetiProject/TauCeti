@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.Analysis.ODE.Complex.Wronskian
 public import TauCeti.RingTheory.Derivation.Wronskian.Monic
+import Mathlib.Analysis.Complex.Convex
 
 /-!
 # Modular covariant differential equations
@@ -17,8 +18,8 @@ operators.  The Wronskian transforms by the determinant character and is not ide
 for a linearly independent analytic family.
 
 The cofactor construction gives a modular linear differential operator whose solution space
-contains the components of a vector-valued modular form; its leading coefficient is the modular
-Wronskian, and dividing by it gives the monic operator where the Wronskian is nonzero.
+contains the components of a vector-valued modular form, and whose leading coefficient is the
+modular Wronskian.
 
 ## References
 

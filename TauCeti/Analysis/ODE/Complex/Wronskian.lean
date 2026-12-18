@@ -11,7 +11,6 @@ import TauCeti.Analysis.ODE.Wronskian
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.Analytic.Uniqueness
-public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
