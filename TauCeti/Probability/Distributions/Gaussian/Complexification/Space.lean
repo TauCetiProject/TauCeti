@@ -158,11 +158,6 @@ def ofRealLI : X →ₗᵢ[ℝ] GaussianComplexification p X where
     Complexification.ofReal x :=
   (LinearEquiv.apply_symm_apply equiv _).trans (Complexification.ofRealLm_apply x)
 
-/-- The real coordinate of a complex scalar multiple of a real vector. -/
-theorem reCLM_smul_ofRealLI (c : ℂ) (x : X) :
-    reCLM (c • ofRealLI x : GaussianComplexification p X) = c.re • x := by
-  simp
-
 /-- The real inclusion is fixed by conjugation. -/
 @[simp] theorem star_ofRealLI (x : X) :
     star (ofRealLI x : GaussianComplexification p X) = ofRealLI x := by

@@ -76,8 +76,6 @@ theorem exists_real_regularizedRiesz_norm_eq
     (GaussianComplexification p X) (1 : ℝ) volume
   have hbound := T.fourierMultiplierBound_of_fourier hm hT
   have hR := hbound.regularizedRiesz_of_hilbert (Fact.out : 1 ≤ p) a v
-  have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
-  rw [hv', one_mul] at hR
   obtain ⟨R, A, _, hnormA, hcore, hA⟩ := hR.exists_extension_and_real_restriction
     (.of_forall fun ξ ↦ by simp)
   have hnorm : ‖R‖ₑ = ‖T‖ₑ := by
@@ -90,7 +88,5 @@ theorem exists_real_regularizedRiesz_norm_eq
     simpa only [← ofReal_norm, ENNReal.toReal_ofReal (norm_nonneg _)] using
       congrArg ENNReal.toReal hnorm
   · exact A.apply_real_schwartz_smul_of_fourier R hcore (fun f ↦ (hA f).symm)
-      (memLp_top_of_bound (a.measurable_regularizedRieszSymbol v).aestronglyMeasurable
-        ‖v‖ (.of_forall (a.norm_regularizedRieszSymbol_le v)))
 
 end ContinuousLinearMap
