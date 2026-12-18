@@ -85,6 +85,8 @@ still closed; read in `M`, the germ keeps its differential along `i`.
 * H. Geiges, *An Introduction to Contact Topology*, Cambridge Studies in Advanced Mathematics 109
   (2008), Section 2.5 (the isotropic neighbourhood theorem, which compares two contact structures
   after identifying their first-order data along the submanifold).
+* A. Weinstein, *Neighborhood classification of isotropic embeddings*, Journal of Differential
+  Geometry 16 (1981), 125–128.
 -/
 
 public section
