@@ -503,13 +503,13 @@ theorem IsRegularOfDegree.nonempty_iso_completeBipartiteGraph [Fintype V] {G : S
 
 /-- In a graph coloured by `Bool`, the distance between two reachable vertices is even exactly
 when they have the same colour. -/
-theorem Coloring.even_dist_iff (c : G.Coloring Bool) {u v : V} (h : G.Reachable u v) :
+theorem Coloring.even_dist_iff {G : SimpleGraph V} (c : G.Coloring Bool) {u v : V} (h : G.Reachable u v) :
     Even (G.dist u v) ↔ (c u ↔ c v) := by
   obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
   rw [← hp, c.even_length_iff_congr]
 
 /-- Two distinct neighbours of a vertex in a graph coloured by `Bool` are at distance `2`. -/
-theorem Coloring.dist_eq_two_of_adj (c : G.Coloring Bool) {p q L : V} (hpq : p ≠ q)
+theorem Coloring.dist_eq_two_of_adj {G : SimpleGraph V} (c : G.Coloring Bool) {p q L : V} (hpq : p ≠ q)
     (hpL : G.Adj p L)
     (hqL : G.Adj q L) : G.dist p q = 2 := by
   have hle : G.dist p q ≤ 2 := by
@@ -525,7 +525,7 @@ theorem Coloring.dist_eq_two_of_adj (c : G.Coloring Bool) {p q L : V} (hpq : p �
   omega
 
 /-- In a graph coloured by `Bool`, two vertices at distance `2` have the same colour. -/
-theorem Coloring.eq_of_dist_eq_two (c : G.Coloring Bool) {p q : V} (h : G.dist p q = 2) :
+theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p q : V} (h : G.dist p q = 2) :
     c p = c q := by
   have := (c.even_dist_iff (Reachable.of_dist_ne_zero (u := p) (v := q) (by rw [h]; decide))).1
     (by rw [h]; decide)
