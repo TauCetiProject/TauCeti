@@ -53,6 +53,11 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 
 public section
 
+/-- A unit with value `a` is the unit chosen by any proof that `a` is invertible. -/
+theorem IsUnit.unit_eq_of_val_eq {M : Type*} [Monoid M] {a : M} (h : IsUnit a)
+    {u : Mˣ} (hu : ↑u = a) : h.unit = u :=
+  Units.ext (h.unit_spec.trans hu.symm)
+
 namespace TauCeti
 
 /-- A unit in the range of a local monoid homomorphism comes from a unit of the source. -/
