@@ -820,11 +820,13 @@ theorem piLpCongrLeft_refl :
   simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_refl]
 
 /-- Reindexing the coordinates of `Lᵖ(ι, E)` along `e` composes them with `e.symm`. -/
+@[simp]
 theorem ofLp_piLpCongrLeft {ι' : Type*} [Fintype ι'] (e : ι ≃ ι') (v : PiLp p fun _ : ι ↦ E) :
     (piLpCongrLeft p 𝕜 E e v).ofLp = v.ofLp ∘ e.symm :=
   funext fun _ ↦ by simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 /-- Reindexing the coordinates of `Lᵖ(ι, E)` along `e` moves the coordinate at `i` to `e i`. -/
+@[simp, grind =]
 theorem piLpCongrLeft_apply_apply {ι' : Type*} [Fintype ι'] (e : ι ≃ ι')
     (v : PiLp p fun _ : ι ↦ E) (i : ι) : piLpCongrLeft p 𝕜 E e v (e i) = v i := by
   simp [piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
