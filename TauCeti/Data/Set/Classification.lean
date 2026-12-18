@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Lattice.Indexed
 
 /-!
-# Classification by finite branches and equivalence
+# Classification by branch images and equivalence
 
 This file packages two bookkeeping steps used after substantive classification arguments. A family
 of reconstruction maps and retained parameter sets determines a union of image sets. Branch
@@ -18,8 +18,8 @@ representative statement.
 
 ## Main results
 
-* `TauCeti.classifies_iUnion_image`: the four branch hypotheses imply the classification iff.
-* `TauCeti.classifies_unique_representatives`: orbit coverage and pairwise inequivalence give a
+* `TauCeti.iff_exists_mem_iUnion_image_rel`: the four branch hypotheses imply the classification iff.
+* `TauCeti.iff_existsUnique_mem_rel`: orbit coverage and pairwise inequivalence give a
   unique representative for every classified object.
 -/
 
@@ -31,7 +31,7 @@ variable {I A : Type*} {X : I → Type*}
 
 /-- Branch coverage, exact fiber reduction, retained-member soundness, and predicate invariance
 assemble into classification by the union of the retained branch images. -/
-theorem classifies_iUnion_image {R : A → A → Prop}
+theorem iff_exists_mem_iUnion_image_rel {R : A → A → Prop}
     (htrans : ∀ ⦃a b c⦄, R a b → R b c → R a c) (P : A → Prop)
     (f : ∀ i, X i → A) (Z : ∀ i, Set (X i))
     (hcoverage : ∀ a, P a → ∃ i x, R a (f i x))
@@ -52,7 +52,7 @@ theorem classifies_iUnion_image {R : A → A → Prop}
 
 /-- If a classified set is covered by a subset of pairwise inequivalent representatives, every
 classified object has exactly one representative in that subset. -/
-theorem classifies_unique_representatives {R : A → A → Prop}
+theorem iff_existsUnique_mem_rel {R : A → A → Prop}
     (hsymm : ∀ ⦃a b⦄, R a b → R b a)
     (htrans : ∀ ⦃a b c⦄, R a b → R b c → R a c) (P : A → Prop) (L C : Set A)
     (hclass : ∀ a, P a ↔ ∃ b ∈ L, R a b) (hCL : C ⊆ L)
