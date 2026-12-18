@@ -122,8 +122,8 @@ theorem isotropicProduct_hom_ext {x y : X ⟶ (isotropicProduct ω d r).left}
   have hab : a ≫ isotropicProductι ω d r = b ≫ isotropicProductι ω d r := by
     apply flagGrassmannianProduct_hom_ext R M (fun _ ↦ d)
     intro i
-    exact (Category.assoc _ _ _).trans ((hπ i).trans (Category.assoc _ _ _).symm)
-  exact congrArg Over.Hom.left hab
+    simpa only [a, b, Over.comp_left, Over.homMk_left, isotropicProductπ, Category.assoc] using hπ i
+  simpa only [a, b, Over.comp_left, Over.homMk_left] using congrArg Over.Hom.left hab
 
 end Lift
 

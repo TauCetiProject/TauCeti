@@ -84,10 +84,12 @@ private theorem exists_lagrangianPoint_mem_iff {K : Type u} [Field K] [Algebra k
   have hi (i : Fin r) : (P i).toSubmodule ≤ (B.baseChange K).orthogonal (P i).toSubmodule := by
     simpa only [hP i] using (hT i).le
   obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r P hi
-  have hQ := congrArg (fun S : Fin r → Submodule K (K ⊗[k] V) ↦
-    ∃ W : Submodule K (K ⊗[k] V), W ≠ ⊥ ∧ W ≤ (B.baseChange K).orthogonal W ∧
-      ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ S i)) (funext hP)
-  exact ⟨x, (mem_lagrangianHalfDimensionLocus_iff x hx P hp).trans (Iff.of_eq hQ)⟩
+  refine ⟨x, (mem_lagrangianHalfDimensionLocus_iff x hx P hp).trans ?_⟩
+  apply exists_congr
+  intro W
+  apply and_congr_right'
+  apply and_congr_right'
+  exact forall_congr' fun i ↦ by rw [hP i]
 
 /-- For at least four Lagrangians there is a tuple outside the half-dimension locus. -/
 theorem lagrangianHalfDimensionLocus_ne_univ (hB : B.IsAlt) (hnd : B.Nondegenerate)

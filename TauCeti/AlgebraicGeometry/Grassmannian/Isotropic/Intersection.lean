@@ -67,9 +67,14 @@ theorem schemeIsotropicIntersectionLocus_le_ker_lift_iff [FiniteDimensional K (K
   apply and_congr_right'
   refine forall_congr' fun i ↦ ?_
   rw [← le_map_iff_comap_le, map_ker, ← schemeIntersectionLocus_le_ker_lift_iff]
-  apply iff_of_eq
-  congr 2
-  apply pullback.hom_ext <;> simp [hP]
+  have hcomp :
+      pullback.lift (toSchemeHom N) x ((toSchemeHom_toSpec N).trans hx.symm) ≫
+        pullback.lift (pullback.fst (toSpec R M k) p) (pullback.snd (toSpec R M k) p ≫ F i)
+          (by rw [Category.assoc, hF, pullback.condition]) =
+      pullback.lift (toSchemeHom N) (toSchemeHom (P i))
+        ((toSchemeHom_toSpec N).trans (toSchemeHom_toSpec (P i)).symm) := by
+    apply pullback.hom_ext <;> simp [hP]
+  rw [hcomp]
 
 variable [Module.Finite R M]
 
