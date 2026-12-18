@@ -21,7 +21,8 @@ orbit whose tangent space contains a specified subspace.
 
 ## References
 
-* N. A. Shah, *Unipotent flows on homogeneous spaces*, Notations 1.13 and 2.17,
+* N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
+  Tata Institute of Fundamental Research, 1994, Notations 1.13 and 2.17,
   and Theorem 2.23.
 -/
 
@@ -43,9 +44,28 @@ def wedgeIncidence (U : Submodule K W) (n : ℕ) : Submodule K (⋀[K]^n W) wher
   smul_mem' c p hp u hu := by rw [coe_smul, mul_smul_comm, hp u hu, smul_zero]
 
 /-- Membership in the incidence subspace is a family of wedge equations. -/
-theorem mem_wedgeIncidence_iff {U : Submodule K W} {p : ⋀[K]^n W} :
+@[simp] theorem mem_wedgeIncidence_iff {U : Submodule K W} {p : ⋀[K]^n W} :
     p ∈ U.wedgeIncidence n ↔
       ∀ u ∈ U, ExteriorAlgebra.ι K u * (p : ExteriorAlgebra K W) = 0 := Iff.rfl
+
+/-- More incidence equations give a smaller solution space. -/
+theorem wedgeIncidence_anti (n : ℕ) :
+    Antitone (fun U : Submodule K W ↦ U.wedgeIncidence n) :=
+  fun _ _ h _ hp u hu ↦ hp u (h hu)
+
+@[simp] theorem wedgeIncidence_bot (n : ℕ) :
+    (⊥ : Submodule K W).wedgeIncidence n = ⊤ := by
+  ext p
+  simp
+
+/-- Incidence with a sum of submodules is incidence with both summands. -/
+theorem wedgeIncidence_sup (U U' : Submodule K W) (n : ℕ) :
+    (U ⊔ U').wedgeIncidence n = U.wedgeIncidence n ⊓ U'.wedgeIncidence n := by
+  refine le_antisymm (le_inf (wedgeIncidence_anti n le_sup_left)
+    (wedgeIncidence_anti n le_sup_right)) ?_
+  intro p hp u hu
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_sup.mp hu
+  rw [map_add, add_mul, hp.1 a ha, hp.2 b hb, add_zero]
 
 end Equations
 
@@ -63,7 +83,7 @@ theorem ιMulti_mem_wedgeIncidence_iff {w : Fin n → W} (hw : LinearIndependent
 variable {D : Submodule K V} [FiniteDimensional K D]
 
 /-- A nonzero image of the top wedge tests containment in the image subspace. -/
-theorem map_finBasisWedge_mem_wedgeIncidence_iff {F : V →ₗ[K] W}
+theorem exteriorPower_map_finBasisWedge_mem_wedgeIncidence_iff {F : V →ₗ[K] W}
     (hf : exteriorPower.map _ F D.finBasisWedge ≠ 0) (U : Submodule K W) :
     exteriorPower.map _ F D.finBasisWedge ∈ U.wedgeIncidence (finrank K D) ↔ U ≤ D.map F := by
   rw [finBasisWedge_def, exteriorPower.map_apply_ιMulti,
@@ -75,12 +95,12 @@ theorem map_finBasisWedge_mem_wedgeIncidence_iff {F : V →ₗ[K] W}
 theorem finBasisWedge_mem_wedgeIncidence_iff (U : Submodule K V) :
     D.finBasisWedge ∈ U.wedgeIncidence (finrank K D) ↔ U ≤ D := by
   simpa only [exteriorPower.map_id, LinearMap.id_apply, map_id] using
-    map_finBasisWedge_mem_wedgeIncidence_iff (D := D) (F := LinearMap.id)
+    exteriorPower_map_finBasisWedge_mem_wedgeIncidence_iff (D := D) (F := LinearMap.id)
       (by simpa only [exteriorPower.map_id, LinearMap.id_apply] using D.finBasisWedge_ne_zero) U
 
 /-- A nonzero eigenvalue on the top wedge forces invariance of the subspace.
 The eigenvalue is the determinant of the restriction. -/
-theorem map_finBasisWedge_eq_smul_iff {F : Module.End K V} {c : K} (hc : c ≠ 0) :
+theorem exteriorPower_map_finBasisWedge_eq_smul_iff {F : Module.End K V} {c : K} (hc : c ≠ 0) :
     exteriorPower.map _ F D.finBasisWedge = c • D.finBasisWedge ↔
       ∃ h : ∀ x ∈ D, F x ∈ D, LinearMap.det (F.restrict h) = c := by
   constructor
@@ -90,7 +110,7 @@ theorem map_finBasisWedge_eq_smul_iff {F : Module.End K V} {c : K} (hc : c ≠ 0
       exact smul_ne_zero hc D.finBasisWedge_ne_zero
     have hs : D.map F ≤ D := by
       rw [← finBasisWedge_mem_wedgeIncidence_iff]
-      have hm := (map_finBasisWedge_mem_wedgeIncidence_iff hn (D.map F)).mpr le_rfl
+      have hm := (exteriorPower_map_finBasisWedge_mem_wedgeIncidence_iff hn (D.map F)).mpr le_rfl
       rw [he] at hm
       exact (smul_mem_iff _ hc).mp hm
     have hi : ∀ x ∈ D, F x ∈ D := fun x hx ↦ hs ⟨x, hx, rfl⟩
@@ -98,5 +118,27 @@ theorem map_finBasisWedge_eq_smul_iff {F : Module.End K V} {c : K} (hc : c ≠ 0
       ((exteriorPower_map_finBasisWedge hi).symm.trans he)⟩
   · rintro ⟨h, rfl⟩
     exact exteriorPower_map_finBasisWedge h
+
+/-- The incidence test holds on the entire top line when the image is nonzero. -/
+theorem exteriorPower_map_mem_wedgeIncidence_iff_of_mem_span
+    {p : ⋀[K]^(finrank K D) V} (hp : p ∈ span K {D.finBasisWedge}) {F : V →ₗ[K] W}
+    (hf : exteriorPower.map _ F p ≠ 0) (U : Submodule K W) :
+    exteriorPower.map _ F p ∈ U.wedgeIncidence (finrank K D) ↔ U ≤ D.map F := by
+  obtain ⟨a, rfl⟩ := mem_span_singleton.mp hp
+  rw [map_smul] at hf ⊢
+  have ha : a ≠ 0 := fun h ↦ hf (by rw [h, zero_smul])
+  rw [smul_mem_iff _ ha]
+  exact exteriorPower_map_finBasisWedge_mem_wedgeIncidence_iff (fun h ↦ hf (by rw [h, smul_zero])) U
+
+/-- The eigenvalue criterion is independent of the nonzero vector on the top line. -/
+theorem exteriorPower_map_eq_smul_iff_of_mem_span
+    {p : ⋀[K]^(finrank K D) V} (hp : p ∈ span K {D.finBasisWedge}) (hp0 : p ≠ 0)
+    (F : Module.End K V) {c : K} (hc : c ≠ 0) :
+    exteriorPower.map _ F p = c • p ↔
+      ∃ h : ∀ x ∈ D, F x ∈ D, LinearMap.det (F.restrict h) = c := by
+  obtain ⟨a, rfl⟩ := mem_span_singleton.mp hp
+  have ha : a ≠ 0 := fun h ↦ hp0 (by rw [h, zero_smul])
+  rw [map_smul, smul_comm c a, (smul_right_injective _ ha).eq_iff,
+    exteriorPower_map_finBasisWedge_eq_smul_iff hc]
 
 end Submodule

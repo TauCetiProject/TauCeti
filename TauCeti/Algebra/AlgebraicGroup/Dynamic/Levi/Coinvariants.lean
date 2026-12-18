@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 
 /-!
@@ -20,8 +20,9 @@ split extension on coordinate algebras.
 The functions on `P(λ)` invariant under translation by `U(λ)` are exactly the pullbacks of
 functions on `Z(λ)` along the limit morphism, and restriction to `Z(λ)` maps the algebra of
 invariants `O(P(λ))^{U(λ)}` isomorphically onto `O(Z(λ))`. So `Z(λ)` is a complement of `U(λ)` in
-`P(λ)` in the coordinate form used for Levi complements: the composite
-`O(P)^U → O(P) → O(P) ⧸ J` is bijective, where `J` cuts out `Z(λ)` in `P(λ)`.
+`P(λ)` in the sense of `TauCeti.HopfIdeal.IsComplement`, the coordinate form used for Levi
+complements: the composite `O(P)^U → O(P) → O(P) ⧸ J` is bijective, where `J` cuts out `Z(λ)` in
+`P(λ)`.
 
 These statements hold over every commutative base ring, with no smoothness, flatness or
 finite-type hypothesis: the section makes the coordinate map of the limit morphism an effective
@@ -32,8 +33,9 @@ monomorphism of rings. They are the affine-quotient counterpart of the fppf quot
 
 * `BialgHom.coinvariants_unipotentDefiningHopfIdeal_map_parabolic`: the `U(λ)`-invariant functions
   on `P(λ)` are the pullbacks of functions on `Z(λ)`.
-* `BialgHom.bijective_mkₐ_comp_val_coinvariants_unipotentDefiningHopfIdeal_map_parabolic`:
-  restriction to `Z(λ)` is bijective on the `U(λ)`-invariant functions on `P(λ)`.
+* `BialgHom.isComplement_unipotentDefiningHopfIdeal_map_leviDefiningHopfIdeal_map_parabolic`:
+  `Z(λ)` is a complement of `U(λ)` in `P(λ)`, that is, restriction to `Z(λ)` is bijective on the
+  `U(λ)`-invariant functions on `P(λ)`.
 * `BialgHom.faithfullyFlat_parabolicLimitToLeviCoordinateMap`: over a field, the coordinate map
   of the limit morphism is faithfully flat.
 
@@ -71,28 +73,23 @@ theorem coinvariants_unipotentDefiningHopfIdeal_map_parabolic
 parabolic.** Restriction to `Z(λ)` maps the `U(λ)`-invariant functions on `P(λ)` bijectively onto
 the functions on `Z(λ)`: with `J` the Hopf ideal of `Z(λ)` in `O(P(λ))`, the composite
 `O(P(λ))^{U(λ)} → O(P(λ)) → O(P(λ)) ⧸ J` is bijective, over every commutative base ring. -/
-theorem bijective_mkₐ_comp_val_coinvariants_unipotentDefiningHopfIdeal_map_parabolic
+theorem isComplement_unipotentDefiningHopfIdeal_map_leviDefiningHopfIdeal_map_parabolic
     (l : H →ₐc[R] LaurentPolynomial R) :
-    Function.Bijective
-      ((Ideal.Quotient.mkₐ R ((leviDefiningHopfIdeal l).map
-          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
-            (parabolicDefiningHopfIdeal l)).hom).toIdeal).comp
-        (l.unipotentDefiningHopfIdeal.map
-          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
-            (parabolicDefiningHopfIdeal l)).hom).coinvariants.val) := by
-  -- A function on `P(λ)` lies in the ideal of `Z(λ)` exactly when its restriction vanishes, so
-  -- the two quotients of `O(P(λ))` are identified by an isomorphism fixing every class.
-  have hker := CommHopfAlgCat.quotientMapOfLe_ker (_root_.CommHopfAlgCat.of R H)
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)
+    (l.unipotentDefiningHopfIdeal.map
+        (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
+          (parabolicDefiningHopfIdeal l)).hom).IsComplement
+      ((leviDefiningHopfIdeal l).map
+        (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
+          (parabolicDefiningHopfIdeal l)).hom) := by
+  -- The inclusion of `Z(λ)` is a section of the limit morphism, and a function on `P(λ)` lies in
+  -- the ideal of `Z(λ)` exactly when its restriction vanishes.
   rw [← kernelHopfIdeal_parabolicLimitToLeviCoordinateMap]
-  have hbij := (Ideal.quotEquivOfEq hker).bijective.comp
-    ((parabolicLimitToLeviCoordinateMap l)
-      |>.bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse _
-        (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l))
-  convert hbij using 1
-  funext x
-  simp only [Function.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.quotEquivOfEq_mk]
+  exact (parabolicLimitToLeviCoordinateMap l).isComplement_kernelHopfIdeal_of_leftInverse
+    (CommHopfAlgCat.quotientMapOfLe (_root_.CommHopfAlgCat.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom.toAlgHom.toRingHom
+    (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l)
+    (CommHopfAlgCat.quotientMapOfLe_ker (_root_.CommHopfAlgCat.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l))
 
 /-- Over a field, the coordinate map `O(Z(λ)) → O(P(λ))` of the limit morphism of the dynamic
 parabolic is faithfully flat. -/
