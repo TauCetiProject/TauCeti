@@ -531,11 +531,11 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
     ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hΔG_block : ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) = (sol m).1 := by
     unfold ΔG
-    rw [ ofGradeBlocks_toBlock]
+    rw [ofGradeBlocks_toBlock]
   have hΔU_block : ΔU.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
       blockLaurentPolyToGerm m n (sol m).2 := by
     unfold ΔU
-    rw [ ofGradeBlocks_toBlock]
+    rw [ofGradeBlocks_toBlock]
   have hlin := toBlock_gauge_difference q hC m n hA_tri hA₀ hG_uni hA_diag hA₀diag hg hu
   rw [hΔG_block, hΔU_block, ← blockBirkhoffGuentherSplitting_apply q hq (by omega), hsol]
     at hlin
@@ -727,34 +727,53 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
 
 section Choice
 
-variable [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+/-- The unique block unitriangular gauge to normal form. -/
+def birkhoffGuentherGauge
+    [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
     (hA_tri : A.BlockTriangular μ)
-    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
-
-/-- The unique block unitriangular gauge to normal form. -/
-def birkhoffGuentherGauge : Matrix ι ι K :=
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) : Matrix ι ι K :=
   (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose.1
 
 /-- The normal form of the given block triangular system. -/
-def birkhoffGuentherForm : Matrix ι ι K :=
+def birkhoffGuentherForm
+    [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
+    (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) : Matrix ι ι K :=
   (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose.2
 
-theorem blockUnitriangular_birkhoffGuentherGauge :
+theorem blockUnitriangular_birkhoffGuentherGauge
+    [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
+    (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     (birkhoffGuentherGauge q hq hC hA_tri hA_diag).BlockUnitriangular μ :=
   (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose_spec.1
 
-theorem isBirkhoffGuenther_birkhoffGuentherForm :
+theorem isBirkhoffGuenther_birkhoffGuentherForm
+    [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
+    (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     IsBirkhoffGuenther μ C.val (birkhoffGuentherForm q hq hC hA_tri hA_diag) :=
   (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose_spec.2.1
 
-theorem birkhoffGuentherGauge_map_rescale_mul :
+theorem birkhoffGuentherGauge_map_rescale_mul
+    [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
+    (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     (birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (rescale q) * A =
       birkhoffGuentherForm q hq hC hA_tri hA_diag * birkhoffGuentherGauge q hq hC hA_tri hA_diag :=
   (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose_spec.2.2
 
 /-- Any normalizing gauge and its target agree with the canonical pair. -/
-theorem eq_birkhoffGuenther_of_isBirkhoffGuenther {G B : Matrix ι ι K}
+theorem eq_birkhoffGuenther_of_isBirkhoffGuenther
+    [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
+    (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) {G B : Matrix ι ι K}
     (hG : G.BlockUnitriangular μ) (hB : IsBirkhoffGuenther μ C.val B)
     (heq : G.map (rescale q) * A = B * G) :
     G = birkhoffGuentherGauge q hq hC hA_tri hA_diag ∧
