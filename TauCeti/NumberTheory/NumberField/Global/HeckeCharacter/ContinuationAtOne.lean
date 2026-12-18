@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Rad
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.OfType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 import TauCeti.NumberTheory.NumberField.Global.Ideles.ArchimedeanZetaIntegral
@@ -422,19 +423,14 @@ private theorem measurable_thetaSum (d : 𝔸ᶠ[K]ˣ) (r : ℝ) :
   exact Measurable.tsum fun γ ↦
     (measurable_adelicTent d r).comp (continuous_const.mul continuous_id).measurable
 
-private def principalSubgroupEquivUnits :
-    Kˣ ≃ IdeleGroup.principalSubgroup (𝓞 K) K :=
-  Equiv.ofBijective
-    (fun γ : Kˣ ↦ ⟨IdeleGroup.unitEmbedding (𝓞 K) K γ, ⟨γ, rfl⟩⟩)
-    ⟨fun _ _ h ↦ IdeleGroup.unitEmbedding_injective (R := 𝓞 K) (K := K) (congrArg Subtype.val h),
-      fun ⟨_, γ, hγ⟩ ↦ ⟨γ, Subtype.ext hγ⟩⟩
-
 private theorem tsum_principalSubgroup_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (b : 𝕀) :
     (∑' γ : IdeleGroup.principalSubgroup (𝓞 K) K, adelicTent d r ((γ : 𝕀) * b)) =
       thetaSum d r b := by
-  rw [thetaSum_def, ← (principalSubgroupEquivUnits (K := K)).tsum_eq
+  rw [thetaSum_def, ← (IdeleGroup.principalSubgroupEquiv (𝓞 K) K).toEquiv.tsum_eq
     (fun γ : IdeleGroup.principalSubgroup (𝓞 K) K ↦ adelicTent d r ((γ : 𝕀) * b))]
-  rfl
+  exact tsum_congr fun γ ↦
+    congrArg (fun x ↦ adelicTent d r (x * b))
+      (IdeleGroup.coe_principalSubgroupEquiv_apply (𝓞 K) K γ)
 
 private theorem thetaSum_unfolding
     {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0) (d : 𝔸ᶠ[K]ˣ) (ρ : ℝ) {s : ℂ}
@@ -890,51 +886,14 @@ private lemma eval_infiniteAdeleRing_ne_zero (w : InfinitePlace K)
 
 /-- The angular character `x ↦ ∏_w (ι_w(x_w) / |ι_w(x_w)|) ^ n_w` on the infinite ideles. -/
 private def infiniteAngularCharacter (n : InfinitePlace K → ℤ) :
-    (InfiniteAdeleRing K)ˣ →ₜ* ℂˣ where
-  toMonoidHom :=
-    { toFun x := ∏ w : InfinitePlace K,
-        (Units.mk0
-          (InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w) /
-            ‖InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w)‖)
-          (div_ne_zero
-            ((map_ne_zero _).mpr (eval_infiniteAdeleRing_ne_zero w x))
-            (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr
-              ((map_ne_zero _).mpr (eval_infiniteAdeleRing_ne_zero w x)))))) ^
-          n w
-      map_one' := Finset.prod_eq_one fun w _ ↦ by
-        have h1 : ((1 : InfiniteAdeleRing K) w) = 1 := rfl
-        apply Units.ext
-        simp [h1]
-      map_mul' x y := by
-        rw [← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun w _ ↦ ?_
-        rw [← mul_zpow]
-        congr 1
-        apply Units.ext
-        have hxy : ((x * y : (InfiniteAdeleRing K)ˣ) : InfiniteAdeleRing K) w =
-            (x : InfiniteAdeleRing K) w * (y : InfiniteAdeleRing K) w := rfl
-        simp only [Units.val_mul, Units.val_mk0, hxy, map_mul, norm_mul, Complex.ofReal_mul]
-        ring }
-  continuous_toFun := by
-    refine continuous_finsetProd _ fun w _ ↦ Continuous.zpow ?_ (n w)
-    have hcont : Continuous (fun x : (InfiniteAdeleRing K)ˣ ↦
-        InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w)) :=
-      (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
-        ((continuous_apply w).comp Units.continuous_val)
-    have hne (x : (InfiniteAdeleRing K)ˣ) :
-        InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w) ≠ 0 :=
-      (map_ne_zero _).mpr (eval_infiniteAdeleRing_ne_zero w x)
-    have hdiv : Continuous (fun x : (InfiniteAdeleRing K)ˣ ↦
-        InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w) /
-          ‖InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w)‖) :=
-      hcont.div (Complex.continuous_ofReal.comp hcont.norm)
-        fun x ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hne x))
-    refine Units.continuous_iff.mpr ⟨hdiv, ?_⟩
-    have hinv : Continuous (fun x : (InfiniteAdeleRing K)ˣ ↦
-        (‖InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w)‖ : ℂ) /
-          InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w)) :=
-      (Complex.continuous_ofReal.comp hcont.norm).div hcont hne
-    simpa only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_div] using hinv
+    (InfiniteAdeleRing K)ˣ →ₜ* ℂˣ :=
+  ∏ w : InfinitePlace K,
+    (TauCeti.complexAngularCharacter.comp
+      ⟨Units.map ((InfinitePlace.Completion.extensionEmbedding w).comp
+          (Pi.evalRingHom (fun v : InfinitePlace K ↦ v.Completion) w)).toMonoidHom,
+        Continuous.units_map _
+          ((InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
+            (continuous_apply w))⟩) ^ n w
 
 private theorem coe_infiniteAngularCharacter_apply (n : InfinitePlace K → ℤ)
     (x : (InfiniteAdeleRing K)ˣ) :
@@ -942,7 +901,7 @@ private theorem coe_infiniteAngularCharacter_apply (n : InfinitePlace K → ℤ)
       ∏ w : InfinitePlace K,
         (InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w) /
           ‖InfinitePlace.Completion.extensionEmbedding w ((x : InfiniteAdeleRing K) w)‖) ^ n w := by
-  simp [infiniteAngularCharacter]
+  simp [infiniteAngularCharacter, TauCeti.coe_complexAngularCharacter_apply]
 
 /-- The continuous idele-group character `x ↦ (∏_w (ι_w(x_w) / |ι_w(x_w)|) ^ n_w) · ψ(x_f)`. -/
 private def toHeckeCharacterIdele {ψ : 𝔸ᶠ[K]ˣ →* ℂˣ} {n : InfinitePlace K → ℤ}
