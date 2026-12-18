@@ -36,10 +36,12 @@ and Hacking–Keel, *Mirror symmetry and cluster algebras*, Remark 2-2).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver`: every point outside the
+* `AlgebraicGeometry.Scheme.RationalMap.two_le_coheight_of_notMem_domainOver`:
+  every point outside the
   domain of an `S`-rational map from a locally Noetherian normal integral scheme into a scheme
   universally closed and locally of finite type over `S` has codimension at least two.
-* `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domainOver`: on a normal Noetherian surface, the
+* `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domainOver`:
+  on a normal Noetherian surface, the
   indeterminacy locus is finite and consists of closed points.
 * `AlgebraicGeometry.Scheme.exists_extension_of_iso_of_nonempty_opens`: extension of an isomorphism
   `U' ≅ U` to an open `V' ⊆ X'` with codimension-at-least-two complement, preserving the interior
