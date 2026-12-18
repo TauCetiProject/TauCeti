@@ -17,7 +17,9 @@ For finite measures on a finite type, a reference measure that charges every sin
 dominates every measure. Its Kullback–Leibler divergence is the finite sum of the
 `klFun` values of the ratios of singleton masses. This formula connects the
 measure-theoretic entropy to finite matrix objectives, including the finite
-Schrödinger problem and Sinkhorn scaling.
+Schrödinger problem and Sinkhorn scaling. When only `μ ≪ ν` is known, the divergence
+`klDiv μ ν` is still the finite sum of `μ {x} * log (μ {x} / ν {x})` plus the mass correction
+(`TauCeti.klDiv_eq_ofReal_sum_log_singleton`).
 
 Mathlib's `InformationTheory.klDiv` includes the finite-measure mass correction; the
 formula here uses its `klFun` representation, so it remains valid when the two total
@@ -48,21 +50,23 @@ theorem klDiv_eq_sum_klFun_singleton [IsFiniteMeasure μ] [IsFiniteMeasure ν]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Measure.rnDeriv_eq_measure_singleton_div (hν x) (measure_ne_top ν _)]
 
-/-- The log-ratio form of finite relative entropy. The last two terms are Mathlib's
-finite-measure mass correction, and cancel when the measures have the same mass. -/
-theorem klDiv_eq_ofReal_sum_log_singleton [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hν : ∀ x : α, ν {x} ≠ 0) :
+/-- The log-ratio form of finite relative entropy, for `μ ≪ ν`. The last two terms are Mathlib's
+finite-measure mass correction, and cancel when the measures have the same mass. Atoms of mass
+`0` for `μ` contribute `0` (in particular those of mass `0` for `ν`, where the log-ratio is the
+junk value `Real.log 0 = 0`). -/
+theorem klDiv_eq_ofReal_sum_log_singleton [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν) :
     klDiv μ ν = ENNReal.ofReal
       ((∑ x : α, μ.real {x} * Real.log (μ.real {x} / ν.real {x})) +
         ν.real Set.univ - μ.real Set.univ) := by
-  have hac : μ ≪ ν := absolutelyContinuous_of_forall_singleton_ne_zero hν
-  rw [klDiv_of_ac_of_integrable hac (Integrable.of_finite),
+  rw [klDiv_of_ac_of_integrable hμν (Integrable.of_finite),
     integral_fintype (f := llr μ ν) (μ := μ) (Integrable.of_finite)]
   have hsum : (∑ x : α, μ.real {x} • llr μ ν x) =
       ∑ x : α, μ.real {x} * Real.log (μ.real {x} / ν.real {x}) := by
     refine Finset.sum_congr rfl fun x _ ↦ ?_
+    by_cases hx : μ {x} = 0
+    · simp [Measure.real, hx]
     simp only [smul_eq_mul, llr]
-    rw [Measure.rnDeriv_eq_measure_singleton_div (hν x) (measure_ne_top ν _),
+    rw [Measure.rnDeriv_eq_measure_singleton_div (fun h ↦ hx (hμν h)) (measure_ne_top ν _),
       ENNReal.toReal_div]
     rfl
   rw [hsum]

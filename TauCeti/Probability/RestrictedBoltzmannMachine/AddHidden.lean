@@ -172,7 +172,8 @@ theorem exists_klDiv_addHidden_lt (θ : Params ι κ) {q : Measure (ι → Bool)
   refine ⟨w, log t, ?_⟩
   -- The relative entropy to the visible law of `θ` is a finite sum of log-ratios.
   have hne : klDiv q (visibleLaw θ) ≠ ⊤ := by
-    rw [klDiv_eq_ofReal_sum_log_singleton fun v ↦ (visibleLaw_singleton_pos θ v).ne']
+    rw [klDiv_eq_ofReal_sum_log_singleton
+      (absolutelyContinuous_of_forall_singleton_ne_zero fun v ↦ (visibleLaw_singleton_pos θ v).ne')]
     exact ENNReal.ofReal_ne_top
   -- The new visible law is a tilt of the old one, so the Gibbs variational identity applies.
   rw [visibleLaw_addHidden, ← ENNReal.toReal_lt_toReal

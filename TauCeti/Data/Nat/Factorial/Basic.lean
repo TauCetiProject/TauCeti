@@ -45,7 +45,8 @@ of arithmetic and geometric means for a rising factorial of even length;
 `Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
 factorial of the form `(i + 1)!` divisible by `n`; and
 `Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
-denominators in linear combinations of `ξ ^ n / n!`.
+denominators in linear combinations of `ξ ^ n / n!`; and
+`Nat.pow_mul_factorial_le_pow_mul_factorial`, `m ^ l * m ! ≤ m ^ m * l !`.
 -/
 
 public section
@@ -212,5 +213,26 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   refine Nat.dvd_div_of_mul_dvd ?_
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
+
+
+/-- `m ^ l * m ! ≤ m ^ m * l !` for all natural numbers `m` and `l`: for `m ≤ l` the quotient
+`l ! / m !` is a product of `l - m` factors at least `m`, and for `l ≤ m` the quotient
+`m ! / l !` is a product of `m - l` factors at most `m`. This is the comparison of the type
+class of a count vector `k` with that of any other count vector under the law with frequencies
+proportional to `k`. -/
+theorem pow_mul_factorial_le_pow_mul_factorial (m l : ℕ) : m ^ l * m ! ≤ m ^ m * l ! := by
+  rcases le_total m l with h | h
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [pow_add, mul_assoc]
+    refine Nat.mul_le_mul_left _ ?_
+    calc m ^ d * m ! ≤ m ! * (m + 1) ^ d := by
+          rw [mul_comm]
+          exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.le_succ m) d)
+      _ ≤ (m + d)! := factorial_mul_pow_le_factorial
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    have hm := factorial_mul_descFactorial (Nat.le_add_left d l)
+    rw [Nat.add_sub_cancel] at hm
+    rw [← hm, pow_add, mul_comm (l !), mul_assoc]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (descFactorial_le_pow _ _))
 
 end Nat

@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -42,6 +43,11 @@ import TauCeti.Data.Fintype.Fiber
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
+* Among count vectors with a given total, `l ↦ multinomial s l * ∏ i, k i ^ l i` is largest at
+  `l = k` (`Nat.multinomial_mul_prod_pow_le`): the type class of a count vector is the most likely
+  one under its own empirical law, the key step of the method of types. Hence this term is at
+  least `(∑ i, k i) ^ (∑ i, k i)` divided by the number `(∑ i, k i + 1) ^ card ι` of count
+  vectors (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
 -/
 
 public section
@@ -162,6 +168,53 @@ theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f :
     (Finset.prod_pos (s := univ) fun (c : ι × κ) _ ↦ (f c.1).factorial_pos) ?_
   rw [multinomial_spec, hsum, ← hconst, hfac, ← multinomial_spec univ f]
   ring
+
+
+/-- **The most likely type class.** If two count vectors `k` and `l` on `s` have the same total,
+then `multinomial s l * ∏ i ∈ s, k i ^ l i ≤ multinomial s k * ∏ i ∈ s, k i ^ k i`. Divided by
+`(∑ i ∈ s, k i) ^ (∑ i ∈ s, k i)`, the two sides are the probabilities that `∑ i ∈ s, k i`
+independent letters with law `k i / ∑ j ∈ s, k j` have count vector `l` and `k`: the type class
+of a count vector is the most likely one under its own empirical law. -/
+theorem multinomial_mul_prod_pow_le {ι : Type*} (s : Finset ι) {k l : ι → ℕ}
+    (h : ∑ i ∈ s, l i = ∑ i ∈ s, k i) :
+    multinomial s l * ∏ i ∈ s, k i ^ l i ≤ multinomial s k * ∏ i ∈ s, k i ^ k i := by
+  refine Nat.le_of_mul_le_mul_right ?_
+    (Nat.mul_pos (prod_pos (s := s) fun i _ ↦ (k i).factorial_pos)
+      (prod_pos (s := s) fun i _ ↦ (l i).factorial_pos))
+  calc multinomial s l * (∏ i ∈ s, k i ^ l i) * ((∏ i ∈ s, (k i)!) * ∏ i ∈ s, (l i)!)
+        = ((∏ i ∈ s, (l i)!) * multinomial s l) * ∏ i ∈ s, (k i ^ l i * (k i)!) := by
+          rw [prod_mul_distrib]
+          ring
+    _ ≤ ((∏ i ∈ s, (k i)!) * multinomial s k) * ∏ i ∈ s, (k i ^ k i * (l i)!) := by
+          rw [multinomial_spec, multinomial_spec, h]
+          exact Nat.mul_le_mul_left _
+            (prod_le_prod fun i _ ↦ pow_mul_factorial_le_pow_mul_factorial (k i) (l i))
+    _ = multinomial s k * (∏ i ∈ s, k i ^ k i) * ((∏ i ∈ s, (k i)!) * ∏ i ∈ s, (l i)!) := by
+          rw [prod_mul_distrib]
+          ring
+
+
+/-- The term of a count vector `k` in the multinomial expansion of `(∑ i, k i) ^ (∑ i, k i)` is
+the largest one, so it is at least the whole expansion divided by the number
+`(∑ i, k i + 1) ^ card ι` of count vectors bounded by the total. -/
+theorem pow_le_mul_multinomial_mul_prod_pow {ι : Type*} [Fintype ι] (k : ι → ℕ) :
+    (∑ i, k i) ^ (∑ i, k i) ≤
+      (∑ i, k i + 1) ^ Fintype.card ι * (multinomial univ k * ∏ i, k i ^ k i) := by
+  classical
+  have hcard : #((univ : Finset ι).piAntidiag (∑ i, k i)) ≤ (∑ i, k i + 1) ^ Fintype.card ι := by
+    calc #((univ : Finset ι).piAntidiag (∑ i, k i))
+        ≤ #(Fintype.piFinset fun _ : ι ↦ Finset.range (∑ i, k i + 1)) := by
+          refine card_le_card fun l hl ↦ Fintype.mem_piFinset.2 fun i ↦ mem_range.2 ?_
+          rw [← (mem_piAntidiag.1 hl).1, Nat.lt_succ_iff]
+          exact single_le_sum (fun _ _ ↦ zero_le _) (mem_univ i)
+      _ = (∑ i, k i + 1) ^ Fintype.card ι := by simp
+  calc (∑ i, k i) ^ (∑ i, k i) = ∑ l ∈ univ.piAntidiag (∑ i, k i),
+        multinomial univ l * ∏ i, k i ^ l i := sum_pow_eq_sum_piAntidiag _ _ _
+    _ ≤ ∑ _l ∈ univ.piAntidiag (∑ i, k i), multinomial univ k * ∏ i, k i ^ k i :=
+        sum_le_sum fun l hl ↦ multinomial_mul_prod_pow_le univ (mem_piAntidiag.1 hl).1
+    _ ≤ (∑ i, k i + 1) ^ Fintype.card ι * (multinomial univ k * ∏ i, k i ^ k i) := by
+        rw [sum_const, smul_eq_mul]
+        exact Nat.mul_le_mul_right _ hcard
 
 end Nat
 
