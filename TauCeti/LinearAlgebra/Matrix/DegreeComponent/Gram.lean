@@ -75,18 +75,18 @@ namespace Matrix
 
 variable {ι A : Type*}
 
-/-- The part of a matrix between equal weights raises the weights by at least `0`. -/
-theorem raisesDegree_degreeComponent [Zero A] (M : Matrix ι ι A) (w : ι → ℤ) :
-    RaisesDegree w 0 (M.degreeComponent w w 0) := raisesDegree_iff.2 fun r s h ↦ by
-  simp only [degreeComponent_apply, add_zero, ne_eq, ite_eq_right_iff, Classical.not_imp] at h
+/-- The component of degree `d` of a matrix raises the weights by at least `d`. -/
+theorem raisesDegree_degreeComponent [Zero A] (M : Matrix ι ι A) (w : ι → ℤ) (d : ℤ) :
+    RaisesDegree w d (M.degreeComponent w w d) := raisesDegree_iff.2 fun r s h ↦ by
+  simp only [degreeComponent_apply, ne_eq, ite_eq_right_iff, Classical.not_imp] at h
   omega
 
-/-- Removing from a matrix raising the weights by at least `0` its part between equal weights
-leaves a matrix raising them by at least `1`. -/
-theorem RaisesDegree.sub_degreeComponent [AddGroup A] {w : ι → ℤ} {b : Matrix ι ι A}
-    (hb : RaisesDegree w 0 b) : RaisesDegree w 1 (b - b.degreeComponent w w 0) := by
+/-- Removing from a matrix raising the weights by at least `d` its component of degree `d` leaves a
+matrix raising them by at least `d + 1`. -/
+theorem RaisesDegree.sub_degreeComponent [AddGroup A] {w : ι → ℤ} {d : ℤ} {b : Matrix ι ι A}
+    (hb : RaisesDegree w d b) : RaisesDegree w (d + 1) (b - b.degreeComponent w w d) := by
   refine raisesDegree_iff.2 fun r s h ↦ ?_
-  by_cases hrs : w r = w s + 0
+  by_cases hrs : w r = w s + d
   · simp [hrs] at h
   · have := raisesDegree_iff.1 hb r s fun h0 ↦ h (by simp [h0])
     omega
@@ -193,9 +193,9 @@ theorem RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree {b b' J n : Matri
       abel
     rw [this]
     have hn₀ : RaisesDegree w 0 n := (hn.mono zero_le_one).of_sub_one
-    exact ((hb.sub_degreeComponent.mul hn₀).mul (raisesDegree_degreeComponent _ w)).add
-      ((((raisesDegree_degreeComponent _ w).mul hn).mul
-        (raisesDegree_degreeComponent _ w)).mono (by omega))
+    exact ((hb.sub_degreeComponent.mul hn₀).mul (raisesDegree_degreeComponent _ w 0)).add
+      ((((raisesDegree_degreeComponent _ w 0).mul hn).mul
+        (raisesDegree_degreeComponent _ w 0)).mono (by omega))
 
 end Matrix
 
