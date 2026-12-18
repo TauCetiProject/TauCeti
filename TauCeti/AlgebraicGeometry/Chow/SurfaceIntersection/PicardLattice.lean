@@ -255,10 +255,11 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   let eL : picardLatticeTower k hT hdimY ≃ₗ[ℤ]
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
-    (picardLatticeTowerCarrierEquiv k hT hdimY).symm.trans (hT.picardEquiv.symm.toIntLinearEquiv.trans
-      (((picardLatticeCarrierEquiv k hdimX).prodCongr
-        (IntegralLattice.negUnitLatticeCarrierEquiv _)).trans
-        (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
+    (picardLatticeTowerCarrierEquiv k hT hdimY).symm.trans
+      (hT.picardEquiv.symm.toIntLinearEquiv.trans
+        (((picardLatticeCarrierEquiv k hdimX).prodCongr
+          (IntegralLattice.negUnitLatticeCarrierEquiv _)).trans
+          (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
   IntegralLattice.Isometry.ofCarrierEquiv (L := picardLatticeTower k hT hdimY) eL fun x y ↦ by
     obtain ⟨u, rfl⟩ := (picardLatticeTowerCarrierEquiv k hT hdimY).surjective x
     obtain ⟨v, rfl⟩ := (picardLatticeTowerCarrierEquiv k hT hdimY).surjective y
