@@ -350,6 +350,7 @@ theorem div_modByMonicRight_unique {p q : R[X]} (Q r : R[X]) (hq : q.Monic)
 theorem mul_divByMonicRight_cancel_right (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).divByMonicRight q = p := by
   apply opRingEquiv_op_injective
+  dsimp only
   rw [opRingEquiv_op_divByMonicRight, op_mul, map_mul,
     mul_divByMonic_cancel_left _ ((monic_opRingEquiv_iff (op q)).mpr hq)]
 
@@ -358,6 +359,7 @@ theorem mul_divByMonicRight_cancel_right (p : R[X]) {q : R[X]} (hq : q.Monic) :
 theorem mul_self_modByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).modByMonicRight q = 0 := by
   apply opRingEquiv_op_injective
+  dsimp only
   rw [opRingEquiv_op_modByMonicRight, op_mul, map_mul,
     self_mul_modByMonic ((monic_opRingEquiv_iff (op q)).mpr hq), op_zero, map_zero]
 
