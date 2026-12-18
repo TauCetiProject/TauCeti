@@ -116,7 +116,7 @@ theorem hasDerivAt_besselJ' (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   linear_combination h
 
 /-- The derivative of `w ↦ J_ν(aw)` at `z`, for `az` on the slit plane. -/
-theorem hasDerivAt_besselJ_mul (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
+theorem hasDerivAt_besselJ_const_mul (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
     HasDerivAt (fun w => besselJ ν (a * w))
       (ν / z * besselJ ν (a * z) - a * besselJ (ν + 1) (a * z)) z := by
   have h0 := slitPlane_ne_zero h
@@ -126,7 +126,7 @@ theorem hasDerivAt_besselJ_mul (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) 
   field_simp
 
 /-- The derivative of `w ↦ J_ν(aw)` on the slit plane for `aw`, expressed using `J_{ν−1}`. -/
-theorem hasDerivAt_besselJ_mul' (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
+theorem hasDerivAt_besselJ_const_mul' (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
     HasDerivAt (fun w => besselJ ν (a * w))
       (a * besselJ (ν - 1) (a * z) - ν / z * besselJ ν (a * z)) z := by
   have ha := left_ne_zero_of_mul (slitPlane_ne_zero h)

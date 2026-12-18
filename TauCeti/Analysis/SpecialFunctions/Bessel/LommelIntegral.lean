@@ -139,7 +139,8 @@ private theorem hasDerivAt_lommel_besselJ_aux (ν : ℂ) {a b : ℂ} {z : 𝕜} 
           b * besselJ ν (a * algebraMap 𝕜 ℂ w) * besselJ (ν + 1) (b * algebraMap 𝕜 ℂ w)))
       ((a ^ 2 - b ^ 2) * algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z) *
         besselJ ν (b * algebraMap 𝕜 ℂ z)) z := by
-  have h₁ (c : ℂ) (hc : c ∈ ({a, b} : Set ℂ)) := hasDerivAt_besselJ_mul_of_succ hz (h c hc (ν + 1))
+  have h₁ (c : ℂ) (hc : c ∈ ({a, b} : Set ℂ)) :=
+    hasDerivAt_besselJ_const_mul_of_succ hz (h c hc (ν + 1))
   simp only [add_sub_cancel_right] at h₁
   exact hasDerivAt_lommel (σ := 1) hz (by simpa only [mul_one] using h a (by simp) ν)
     (h₁ a (by simp)) (by simpa only [mul_one] using h b (by simp) ν) (h₁ b (by simp))
@@ -156,12 +157,12 @@ private theorem hasDerivAt_lommel_besselJ_self_aux (ν : ℂ) {a : ℂ} {z : �
       ((ν - 1) / algebraMap 𝕜 ℂ z * besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
         a * 1 * besselJ ν (a * algebraMap 𝕜 ℂ z)) z := by
     simpa only [sub_add_cancel, mul_one] using h (ν - 1)
-  have h₁ := hasDerivAt_besselJ_mul_of_succ hz (h (ν + 1))
+  have h₁ := hasDerivAt_besselJ_const_mul_of_succ hz (h (ν + 1))
   rw [add_sub_cancel_right] at h₁
   have h₂ := (h ν).congr_deriv (g' := a / 2 * (besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
       1 * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z))) (by
     linear_combination
-      two_mul_div_mul_besselJ_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz) / 2)
+      two_mul_div_mul_besselJ_const_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz) / 2)
   convert hasDerivAt_lommel_self (σ := 1) (u := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
     (v := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w)) hz h₀ h₂ h₁ h₀ h₂ h₁ using 1
   · funext w
@@ -180,7 +181,7 @@ theorem hasDerivAt_lommel_besselJ (ν : ℂ) {a b z : ℂ} (ha : a * z ∈ slitP
       ((a ^ 2 - b ^ 2) * z * besselJ ν (a * z) * besselJ ν (b * z)) z := by
   refine hasDerivAt_lommel_besselJ_aux ν (right_ne_zero_of_mul (slitPlane_ne_zero ha)) ?_
   rintro c (rfl | rfl) μ
-  exacts [hasDerivAt_besselJ_mul μ ha, hasDerivAt_besselJ_mul μ hb]
+  exacts [hasDerivAt_besselJ_const_mul μ ha, hasDerivAt_besselJ_const_mul μ hb]
 
 /-- **Lommel's second primitive for `J_ν`** (DLMF 10.22.5 with `𝒞 = 𝒟 = J`): the function
 `(z²/2) (J_ν(az)² − J_{ν−1}(az) J_{ν+1}(az))` has derivative `z J_ν(az)²` wherever `az` lies on the
@@ -190,7 +191,7 @@ theorem hasDerivAt_lommel_besselJ_self (ν : ℂ) {a z : ℂ} (ha : a * z ∈ sl
         (besselJ ν (a * w) ^ 2 - besselJ (ν - 1) (a * w) * besselJ (ν + 1) (a * w)))
       (z * besselJ ν (a * z) ^ 2) z :=
   hasDerivAt_lommel_besselJ_self_aux ν (right_ne_zero_of_mul (slitPlane_ne_zero ha))
-    fun μ => hasDerivAt_besselJ_mul μ ha
+    fun μ => hasDerivAt_besselJ_const_mul μ ha
 
 /-! ### Behaviour at `0` -/
 
@@ -268,7 +269,7 @@ theorem sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ {ν : ℂ} (hν : -1 < ν
       (G := fun t : ℝ => (t : ℂ) * (a * besselJ (ν + 1) (a * t) * besselJ ν (b * t) -
         b * besselJ ν (a * t) * besselJ (ν + 1) (b * t))) hx (fun t ht => ?_) ?_ ?_
     · simpa only [coe_algebraMap, mul_assoc] using hasDerivAt_lommel_besselJ_aux (𝕜 := ℝ) ν ht.1.ne'
-        fun c _ μ => hasDerivAt_besselJ_mul_ofReal μ c ht.1.ne'
+        fun c _ μ => hasDerivAt_besselJ_const_mul_ofReal μ c ht.1.ne'
     · simpa using (intervalIntegrable_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν) (ν := ν)
         (by norm_num; linarith) a b x).const_mul (a ^ 2 - b ^ 2)
     · have h₁ := (tendsto_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν + 1) (ν := ν)
@@ -297,7 +298,7 @@ theorem integral_mul_besselJ_sq {ν : ℂ} (hν : -1 < ν.re) (a : ℂ) (x : ℝ
         (besselJ ν (a * t) ^ 2 - besselJ (ν - 1) (a * t) * besselJ (ν + 1) (a * t))) hx
       (fun t ht => ?_) ?_ ?_
     · exact hasDerivAt_lommel_besselJ_self_aux (𝕜 := ℝ) ν ht.1.ne'
-        fun μ => hasDerivAt_besselJ_mul_ofReal μ a ht.1.ne'
+        fun μ => hasDerivAt_besselJ_const_mul_ofReal μ a ht.1.ne'
     · simpa [sq, mul_assoc] using intervalIntegrable_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν)
         (ν := ν) (by norm_num; linarith) a a x
     · have h₁ := (tendsto_pow_mul_besselJ_mul_besselJ (n := 2) (μ := ν) (ν := ν)

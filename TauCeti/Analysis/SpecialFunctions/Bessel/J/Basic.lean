@@ -169,7 +169,7 @@ theorem besselJ_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : 0 ≤ t) :
   rw [besselJ_eq_cpow_mul_besselJEntire, mul_ofReal_cpow a ht, mul_pow]
 
 /-- The recurrence `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` for `z ≠ 0` and every `a`. -/
-theorem two_mul_div_mul_besselJ_mul (ν a : ℂ) {z : ℂ} (hz : z ≠ 0) :
+theorem two_mul_div_mul_besselJ_const_mul (ν a : ℂ) {z : ℂ} (hz : z ≠ 0) :
     2 * (ν / z) * besselJ ν (a * z) =
       a * (besselJ (ν - 1) (a * z) + besselJ (ν + 1) (a * z)) := by
   rw [show 2 * (ν / z) * besselJ ν (a * z) = 2 * ν * besselJ ν (a * z) / z by ring,
@@ -182,7 +182,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
 
 /-- The formula `(ν/z) J_ν(az) − a J_{ν+1}(az)` for the derivative of `w ↦ J_ν(aw)` at `z ≠ 0`
 implies the formula `a J_{ν−1}(az) − (ν/z) J_ν(az)`. -/
-theorem hasDerivAt_besselJ_mul_of_succ {ν a : ℂ} {z : 𝕜} (hz : z ≠ 0)
+theorem hasDerivAt_besselJ_const_mul_of_succ {ν a : ℂ} {z : 𝕜} (hz : z ≠ 0)
     (h : HasDerivAt (fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
       (ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z) -
         a * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z)) z) :
@@ -190,7 +190,7 @@ theorem hasDerivAt_besselJ_mul_of_succ {ν a : ℂ} {z : 𝕜} (hz : z ≠ 0)
       (a * besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
         ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z)) z := by
   refine h.congr_deriv ?_
-  linear_combination two_mul_div_mul_besselJ_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz)
+  linear_combination two_mul_div_mul_besselJ_const_mul ν a ((map_ne_zero (algebraMap 𝕜 ℂ)).2 hz)
 
 end Scaled
 
@@ -199,7 +199,7 @@ open Filter Set in
 `(ν/t) J_ν(at) − a J_{ν+1}(at)` at every `t ≠ 0`. There is no condition on `at` relative to the cut
 of `J_ν`: along the real half-lines `t > 0` and `t < 0` the principal power `(at)^ν` is a constant
 multiple of `|t|^ν`. -/
-theorem hasDerivAt_besselJ_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
+theorem hasDerivAt_besselJ_const_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun s : ℝ => besselJ ν (a * s))
       (ν / t * besselJ ν (a * t) - a * besselJ (ν + 1) (a * t)) t := by
   have key (a : ℂ) {t : ℝ} (ht : 0 < t) : HasDerivAt (fun s : ℝ => besselJ ν (a * s))
@@ -232,10 +232,10 @@ theorem hasDerivAt_besselJ_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
 
 /-- For every complex `a`, the function `t ↦ J_ν(at)` of a real variable has derivative
 `a J_{ν−1}(at) − (ν/t) J_ν(at)` at every `t ≠ 0`. -/
-theorem hasDerivAt_besselJ_mul_ofReal' (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
+theorem hasDerivAt_besselJ_const_mul_ofReal' (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun s : ℝ => besselJ ν (a * s))
       (a * besselJ (ν - 1) (a * t) - ν / t * besselJ ν (a * t)) t :=
-  hasDerivAt_besselJ_mul_of_succ (𝕜 := ℝ) ht (hasDerivAt_besselJ_mul_ofReal ν a ht)
+  hasDerivAt_besselJ_const_mul_of_succ (𝕜 := ℝ) ht (hasDerivAt_besselJ_const_mul_ofReal ν a ht)
 
 /-! ### Circle-integral representations -/
 
