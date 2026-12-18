@@ -16,6 +16,8 @@ and computes its push-forward along a measurable map.
 
 ## Main declarations
 
+* `MeasureTheory.diracProba_toMeasure`: the underlying measure of `diracProba x` is
+  `Measure.dirac x`.
 * `MeasureTheory.diracProba_apply'`: the mass of a measurable set under a point mass.
 * `MeasureTheory.ProbabilityMeasure.map_diracProba`: the push-forward of a point mass is the
   point mass at the image point.
@@ -28,6 +30,11 @@ open scoped NNReal
 namespace MeasureTheory
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+
+/-- The underlying measure of `diracProba x` is `Measure.dirac x`. -/
+@[simp]
+theorem diracProba_toMeasure (x : X) :
+    (diracProba x : Measure X) = Measure.dirac x := (rfl)
 
 /-- The point mass at `x` gives a measurable set `A` mass `1` if `x ∈ A`, and `0` otherwise. -/
 @[simp]

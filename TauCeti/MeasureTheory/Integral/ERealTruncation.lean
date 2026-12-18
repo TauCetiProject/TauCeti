@@ -24,6 +24,12 @@ integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
   the level.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_of_ae_le`: below an almost sure lower bound,
   the truncated integral does not depend on the level.
+* `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_of_ae_le`: the infimum over levels
+  collapses to any level below an almost sure lower bound of `K`.
+* `MeasureTheory.le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le`: an almost sure lower bound of
+  `K` bounds the infimum of the truncated integrals from below.
+* `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom`: an atom where `K = ⊤`
+  forces the infimum to be `⊤`.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_integral_max`: for an integrable real
   function, the truncated integral at a level `a` is the integral of `max k a`.
 * `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_integral`: for an integrable real
@@ -44,7 +50,23 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-variable {γ : Type*} [MeasurableSpace γ] {μ : Measure γ} [IsProbabilityMeasure μ]
+variable {γ : Type*} [MeasurableSpace γ] {μ : Measure γ}
+
+/-- An atom `z₀` where `K z₀ = ⊤` forces the infimum of the truncated integrals to be `⊤`. -/
+theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingletonClass γ]
+    {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) :
+    ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ⊤ := by
+  refine iInf_eq_top.mpr fun a ↦ ?_
+  have hint : ∫⁻ z, (K z - a).toENNReal ∂μ = ∞ := by
+    refine top_unique ?_
+    calc
+      ∞ = ∫⁻ z in {z₀}, (K z - a).toENNReal ∂μ := by
+        rw [lintegral_singleton, hK]
+        simp [hz₀]
+      _ ≤ _ := setLIntegral_le_lintegral _ _
+  rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
+
+variable [IsProbabilityMeasure μ]
 
 variable (μ) in
 /-- The truncated integral `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a` is monotone in the level `a`. -/
@@ -78,6 +100,37 @@ theorem coe_lintegral_toENNReal_sub_add_eq_of_ae_le {K : γ → EReal} {a b : �
       (EReal.coe_nonneg.mpr (sub_nonneg.mpr hab)), EReal.real_coe_toENNReal]
   rw [lintegral_congr_ae hsub, lintegral_add_right _ measurable_const, lintegral_const,
     measure_univ, mul_one, EReal.coe_ennreal_add_ofReal_sub_add _ hab]
+
+/-- When `K` is almost surely at least `a`, the infimum over all levels of the truncated integrals
+`↑(∫⁻ z, (K z - b).toENNReal ∂μ) + b` collapses to the single level `a`. -/
+theorem iInf_coe_lintegral_toENNReal_sub_add_eq_of_ae_le {K : γ → EReal} {a : ℝ}
+    (ha : ∀ᵐ z ∂μ, (a : EReal) ≤ K z) :
+    ⨅ b : ℝ, ((∫⁻ z, (K z - b).toENNReal ∂μ : ℝ≥0∞) : EReal) + b =
+      ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a := by
+  refine le_antisymm (iInf_le _ a) (le_iInf fun b ↦ ?_)
+  rcases le_total b a with hba | hab
+  · exact (coe_lintegral_toENNReal_sub_add_eq_of_ae_le hba ha).ge
+  · exact monotone_coe_lintegral_toENNReal_sub_add _ _ hab
+
+/-- An almost sure lower bound of `K` bounds the infimum of the truncated integrals from below. -/
+theorem le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le {K : γ → EReal} {c : EReal}
+    (hc : ∀ᵐ z ∂μ, c ≤ K z) :
+    c ≤ ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a := by
+  refine le_iInf fun a ↦ ?_
+  rcases le_or_gt c a with hca | hac
+  · exact hca.trans (le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _))
+  · have hca : 0 ≤ c - a :=
+      (EReal.sub_nonneg (Or.inr (EReal.coe_ne_top _)) (Or.inr (EReal.coe_ne_bot _))).mpr hac.le
+    have hint : (c - a).toENNReal ≤ ∫⁻ z, (K z - a).toENNReal ∂μ := by
+      calc
+        (c - a).toENNReal = ∫⁻ _, (c - a).toENNReal ∂μ := by simp
+        _ ≤ _ := lintegral_mono_ae <| hc.mono fun z hz ↦
+          EReal.toENNReal_le_toENNReal (EReal.sub_le_sub hz le_rfl)
+    calc
+      c = ((c - a).toENNReal : EReal) + a := by rw [EReal.coe_toENNReal hca, EReal.sub_add_cancel]
+      _ ≤ _ := by
+        gcongr
+        exact_mod_cast hint
 
 /-- When `K` is almost everywhere an integrable real function `k`, the truncated integral at the
 level `a` is the integral of `max k a`. -/

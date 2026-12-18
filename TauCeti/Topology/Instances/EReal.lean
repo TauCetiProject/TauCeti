@@ -219,6 +219,12 @@ theorem liminf_add_div_natCast_add (t : ℕ → ℝ) (c k : ℝ) :
   rw [liminf_congr heq, liminf_add_of_right_tendsto ha (.inr (EReal.coe_ne_top 0))
     (.inr (EReal.coe_ne_bot 0)), EReal.coe_zero, add_zero, liminf_mul_eq_of_tendsto_one hb]
 
+/-- Adding a real constant `(a : EReal)` is continuous on `EReal`. -/
+theorem continuous_add_coe (a : ℝ) : Continuous fun x : EReal ↦ x + (a : EReal) :=
+  continuous_iff_continuousAt.mpr fun x ↦
+    (EReal.continuousAt_add (.inr (EReal.coe_ne_bot a)) (.inr (EReal.coe_ne_top a))).comp
+      ((continuous_id.prodMk continuous_const).continuousAt (x := x))
+
 end EReal
 
 /-- The sum of two lower semicontinuous extended-real functions is lower semicontinuous. -/
