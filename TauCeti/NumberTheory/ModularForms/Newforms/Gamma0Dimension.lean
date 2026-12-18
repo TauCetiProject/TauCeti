@@ -28,7 +28,8 @@ and cusps. So each sum against `μ * μ` is multiplicative in `N`. As `μ * μ` 
 `1, -2, 1, 0, …` at `1, p, p², p³, …`, its value at `p ^ e` is the second difference of the term
 at `p ^ e`, `p ^ (e - 1)` and `p ^ (e - 2)`
 (`ArithmeticFunction.IsMultiplicative.sum_divisors_moebius_mul_moebius_mul_eq_prod_primeFactors`),
-and these second differences are the entries of Martin's table `TauCeti.martinLocalTerms`.
+and these second differences are Martin's table `TauCeti.martinLocalTerms p e`: for `ψ`, `p ^ e`
+times its first entry, and for `ε∞`, `ε₂`, `ε₃` and the constant `1`, its other four entries.
 Martin's bound for the expression then bounds `g⁺(N)` by the level alone.
 
 ## Main results
@@ -121,13 +122,16 @@ private theorem sum_divisors_moebius_mul_moebius_mul_gamma0Cusps :
   · have h := gamma0Cusps_prime_pow hp one_ne_zero
     norm_num at h
     simp [h, martinLocalTerms_prime_one hp]
-  · have hodd (t : ℕ) : gamma0Cusps (p ^ (2 * t + 1)) = 2 * p ^ t := by
-      rw [gamma0Cusps_prime_pow hp (by omega), show (2 * t + 1) / 2 = t by omega,
-        show (2 * t + 1 - 1) / 2 = t by omega]
+  · -- `gamma0Cusps_prime_pow` at odd and even exponents, with the halved exponents evaluated.
+    have hodd (t : ℕ) : gamma0Cusps (p ^ (2 * t + 1)) = 2 * p ^ t := by
+      have h₁ : (2 * t + 1) / 2 = t := by omega
+      have h₂ : (2 * t + 1 - 1) / 2 = t := by omega
+      rw [gamma0Cusps_prime_pow hp (by omega), h₁, h₂]
       ring
     have heven (t : ℕ) : gamma0Cusps (p ^ (2 * t + 2)) = (p + 1) * p ^ t := by
-      rw [gamma0Cusps_prime_pow hp (by omega), show (2 * t + 2) / 2 = t + 1 by omega,
-        show (2 * t + 2 - 1) / 2 = t by omega]
+      have h₁ : (2 * t + 2) / 2 = t + 1 := by omega
+      have h₂ : (2 * t + 2 - 1) / 2 = t := by omega
+      rw [gamma0Cusps_prime_pow hp (by omega), h₁, h₂]
       ring
     rw [martinLocalTerms_of_prime hp (by omega)]
     simp only [Matrix.cons_val, coe_mk]
@@ -138,12 +142,17 @@ private theorem sum_divisors_moebius_mul_moebius_mul_gamma0Cusps :
         norm_num at h1 h2
         norm_num [h1, h2]
         ring
-      · rw [heven (t + 1), hodd (t + 1), show 2 * (t + 1) = 2 * t + 2 by ring, heven t,
-          ite_eq_right (by omega), ite_eq_right (by omega),
-          show (2 * t + 2 + 2) / 2 - 2 = t by omega]
+      · -- Bring the three exponents `2 (t + 1) + 2`, `2 (t + 1) + 1`, `2 (t + 1)` to the forms
+        -- of `heven` and `hodd`, and evaluate Martin's exponent `e / 2 - 2` at `e = 2 t + 4`.
+        have he : 2 * (t + 1) = 2 * t + 2 := by ring
+        have hm : (2 * t + 2 + 2) / 2 - 2 = t := by omega
+        rw [heven (t + 1), hodd (t + 1), he, heven t, ite_eq_right (by omega),
+          ite_eq_right (by omega), hm]
         ring
-    · rw [show 2 * t + 1 + 2 = 2 * (t + 1) + 1 by ring, hodd (t + 1),
-        show 2 * t + 1 + 1 = 2 * t + 2 by ring, heven t, hodd t, ite_eq_left (by omega)]
+    · -- The same for the exponents `2 t + 3`, `2 t + 2`, `2 t + 1` of an odd `e = 2 t + 1`.
+      have he₂ : 2 * t + 1 + 2 = 2 * (t + 1) + 1 := by ring
+      have he₁ : 2 * t + 1 + 1 = 2 * t + 2 := by ring
+      rw [he₂, hodd (t + 1), he₁, heven t, hodd t, ite_eq_left (by omega)]
       ring
 
 /-- The order-two elliptic term: `∑_{M ∣ N} (μ * μ)(N / M) ε₂(M) = A`, the third coordinate of

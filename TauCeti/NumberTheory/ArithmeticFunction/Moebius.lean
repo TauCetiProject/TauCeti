@@ -25,9 +25,9 @@ In the Dirichlet ring of arithmetic functions, `ζ * ζ = σ 0` is the divisor-c
 `n ↦ #n.divisors`, and its Dirichlet inverse is the convolution square `μ * μ` of the Möbius
 function: `(μ * μ) * σ 0 = 1`. At a prime power `p ^ k`, `(μ * μ) (p ^ k)` takes the values
 `1`, `-2`, `1`, and `0` for `k = 0`, `1`, `2`, and `k ≥ 3` respectively. Summed over the divisors
-of `n`, `μ * μ` gives back `μ(n)`, and its sum `∑_{M ∣ N} (μ * μ)(N / M) f(M)` against a
-multiplicative `f` is the product over the primes `p ∣ N` of the second differences of `f` at the
-powers of `p`.
+of `n`, `μ * μ` gives back `μ(n)`, and for `N ≠ 0` its sum `∑_{M ∣ N} (μ * μ)(N / M) f(M)`
+against a multiplicative `f` is the product over the primes `p ∣ N` of the second differences of
+`f` at the powers of `p`.
 
 Convolutions weighted by `#(N / M).divisors` arise whenever an ambient invariant at level `N`
 decomposes over pairs `(M, d)` with `d * M ∣ N` whose contribution depends only on `M` — most
@@ -93,8 +93,8 @@ the Dirichlet inverse of `1 / n` (`ArithmeticFunction.moebiusDivId_mul_invId`).
   at primes and at products of two distinct primes.
 * `ArithmeticFunction.sum_divisors_moebius_mul_moebius`: `∑_{d ∣ n} (μ * μ)(d) = μ(n)`.
 * `ArithmeticFunction.IsMultiplicative.sum_divisors_moebius_mul_moebius_mul_eq_prod_primeFactors`:
-  for a multiplicative `f`, `∑_{M ∣ N} (μ * μ)(N / M) f(M)` is a product of second differences of
-  `f` over the prime powers exactly dividing `N`.
+  for a multiplicative `f` and `N ≠ 0`, `∑_{M ∣ N} (μ * μ)(N / M) f(M)` is a product of second
+  differences of `f` over the prime powers exactly dividing `N`.
 * `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq`,
   `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq_on`,
   `ArithmeticFunction.sum_card_divisors_mul_eq_iff_sum_moebius_mul_moebius_mul_eq`,

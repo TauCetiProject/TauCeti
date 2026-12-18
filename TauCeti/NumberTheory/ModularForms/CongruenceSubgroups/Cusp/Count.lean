@@ -328,8 +328,11 @@ theorem gamma0Cusps_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
     rw [← Nat.sum_divisors_prime_pow hp, Nat.sum_totient]
   have key : ∑ i ∈ Finset.range (k + 1), ((p ^ i).gcd (p ^ k / p ^ i)).totient =
       p ^ (k / 2) + p ^ ((k - 1) / 2) := by
-    rw [show k + 1 = k / 2 + 1 + ((k - 1) / 2 + 1) by omega, Finset.sum_range_add, ← hsum (k / 2),
-      ← hsum ((k - 1) / 2), ← Finset.sum_range_reflect _ ((k - 1) / 2 + 1)]
+    -- Split the exponents `i ≤ k` at `k / 2`: the first `k / 2 + 1` have `i ≤ k - i`, and the
+    -- last `(k - 1) / 2 + 1`, read backwards, have `k - i < i`.
+    have hsplit : k + 1 = k / 2 + 1 + ((k - 1) / 2 + 1) := by omega
+    rw [hsplit, Finset.sum_range_add, ← hsum (k / 2), ← hsum ((k - 1) / 2),
+      ← Finset.sum_range_reflect _ ((k - 1) / 2 + 1)]
     congr 1 <;> refine Finset.sum_congr rfl fun i hi ↦ ?_ <;> rw [Finset.mem_range] at hi
     · rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_left (Nat.pow_dvd_pow p (by omega))]
     · rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_right (Nat.pow_dvd_pow p (by omega))]
