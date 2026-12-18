@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Adjunction
 public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.Precomposition
-public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Yoneda
 
 /-!
 # Adjunctions of quasicategories and mapping spaces
@@ -20,9 +19,6 @@ edge representing the unit at `c` is a weak homotopy equivalence.
 
 ## Main results
 
-* `SSet.QCat.exists_homotopy_app_eq_homMk`: a `2`-morphism of quasicategories is represented by a
-  homotopy whose edges represent the components of the induced natural transformation of
-  homotopy categories.
 * `CategoryTheory.Bicategory.Adjunction.exists_homotopy_unit` and
   `CategoryTheory.Bicategory.Adjunction.exists_homotopy_counit`: the unit and the counit of an
   adjunction of quasicategories as homotopies.
@@ -49,163 +45,6 @@ universe u
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial
 
-namespace SSet
-
-namespace QCat
-
-variable {X Y : QCat.{u}}
-
-/-- **A `2`-morphism of quasicategories is represented by a homotopy.** For a `2`-morphism
-`α : f ⟶ f'` of the bicategory of quasicategories there is a homotopy from `f` to `f'` whose edge
-at each vertex `x` represents the component at `x` of the natural transformation of homotopy
-categories induced by `α`. -/
-lemma exists_homotopy_app_eq_homMk {f f' : X ⟶ Y} (α : f ⟶ f') :
-    ∃ H : Homotopy f.hom f'.hom, ∀ x : X.obj _⦋0⦌,
-      ∃ e : Edge (f.hom.app _ x) (f'.hom.app _ x),
-        e.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) ∧
-        (homotopyCategoryMap₂ α).toNatTrans.app (HomotopyCategory.mk x) =
-          HomotopyCategory.homMk e := by
-  have := Y.property
-  obtain ⟨e, he⟩ := HomotopyCategory.homMk_surjective (X := (ihom X.obj).obj Y.obj)
-    (eqToHom (homEquiv_eq_mk f).symm ≫ α.base ≫ eqToHom (homEquiv_eq_mk f'))
-  have hα : α.base = (eqToHom (homEquiv_eq_mk f) ≫ HomotopyCategory.homMk e) ≫
-      eqToHom (homEquiv_eq_mk f').symm :=
-    (comp_eqToHom_iff _ _ _).1 ((eqToHom_comp_iff _ _ _).1 he.symm)
-  refine ⟨ihomEdgeEquiv _ _ e, fun x ↦ ?_⟩
-  let e' := (e.map (evalAt x Y.obj)).ofEq (evalAt_app_ihomObj₀Equiv_symm x f.hom)
-    (evalAt_app_ihomObj₀Equiv_symm x f'.hom)
-  have he' : e'.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ (ihomEdgeEquiv _ _ e).h) := by
-    rw [← ihomEdgeEquiv_symm_map_evalAt_edge, Equiv.symm_apply_apply]
-    rfl
-  refine ⟨e', he', ?_⟩
-  rw [homotopyCategoryMap₂_toNatTrans, homotopyCategoryFunctor_map, hα]
-  -- The quiver instances of the bicategory and of `Cat` differ syntactically.
-  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
-  simp only [NatTrans.comp_app, eqToHom_app, Category.assoc]
-  rw [ihomHoFunctor_map_homMk_app]
-  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
-  refine (HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom _ e' ?_ _ _ rfl rfl).trans
-    (by simp)
-  have hc : (const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge = X.obj.σ 0 x := by
-    rw [const_app, SimplicialObject.σ, SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)]
-    rfl
-  calc _ = ((ihom.ev X.obj).app Y.obj).app _ (X.obj.σ 0 x, e.edge) := rfl
-    _ = ((ihom.ev X.obj).app Y.obj).app _
-        ((const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge, e.edge) := by rw [hc]
-    _ = (lift (const x) (𝟙 _) ≫ (ihom.ev X.obj).app Y.obj).app _ e.edge := rfl
-    _ = e'.edge := by rw [← evalAt_eq]; rfl
-
-/-- The underlying simplicial set of an object of the category of quasicategories is a
-quasicategory. -/
-instance quasicategory_obj (X : QCat.{u}) : X.obj.Quasicategory :=
-  X.property
-
-end QCat
-
-/-! ### Auxiliary constructions on slice models -/
-
-namespace rightMappingSpace
-
-open HomotopyCategory
-
-variable {X X' : SSet.{u}} {y : X _⦋0⦌} {y' : X' _⦋0⦌}
-
-/-- The vertex of `Hom^R_X(y, y)` given by the identity edge is the cone vertex of `X_{/y}`. -/
-private lemma toSliceModel_app_obj₀Equiv_symm_id (y : X _⦋0⦌) :
-    (toSliceModel y y).app _ (obj₀Equiv.symm (Edge.id y)) = sliceModelVertex y := by
-  refine Subtype.ext ((toSliceModel_app_val _).trans ?_)
-  rw [obj₀Equiv_symm_apply_coe, Edge.id_edge, sliceModelVertex_val, SimplicialObject.σ,
-    SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)]
-  rfl
-
-/-- The image in `X_{/y}` of a vertex of `Hom^R_X(x, y)` lies over `x`. -/
-private lemma sliceModelπ_app_toSliceModel_app {x : X _⦋0⦌}
-    (s : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
-    (sliceModelπ X y).app _ ((toSliceModel x y).app _ s) = x := by
-  rw [← NatTrans.comp_app_apply, toSliceModel_sliceModelπ, const_app,
-    SimplexCategory.const_eq_id, op_id, CategoryTheory.Functor.map_id]
-  rfl
-
-/-- A homotopy `T : a ⟶ b` of maps `X_{/y} ⟶ X'_{/y'}` lying over a homotopy `H : l ⟶ l'` gives
-at the cone vertex an edge of `X'_{/y'}` lying over the component of `H` at `y`, so a factorization
-of classes in the homotopy category. -/
-private lemma homMk_eq_of_homotopy {l l' : X ⟶ X'} (H : Homotopy l l')
-    {a b : (sliceModel X y : SSet.{u}) ⟶ sliceModel X' y'} (T : Homotopy a b)
-    (hT : T.h ≫ sliceModelπ X' y' = sliceModelπ X y ▷ Δ[1] ≫ H.h)
-    {s₀ : (X'.rightMappingSpace (l.app _ y) y' : SSet.{u}) _⦋0⦌}
-    {s₁ : (X'.rightMappingSpace (l'.app _ y) y' : SSet.{u}) _⦋0⦌}
-    (h₀ : (toSliceModel _ _).app _ s₀ = a.app _ (sliceModelVertex y))
-    (h₁ : (toSliceModel _ _).app _ s₁ = b.app _ (sliceModelVertex y))
-    (e : Edge (l.app _ y) (l'.app _ y))
-    (he : e.edge = yonedaEquiv (lift (const y) (𝟙 Δ[1]) ≫ H.h)) :
-    homMk (obj₀Equiv s₀) = homMk e ≫ homMk (obj₀Equiv s₁) := by
-  have t₀ : ι₀ ≫ T.h = a := T.h₀
-  have t₁ : ι₁ ≫ T.h = b := T.h₁
-  let E : Edge ((toSliceModel _ _).app _ s₀) ((toSliceModel _ _).app _ s₁) :=
-    Edge.mk (T.h.app _ (verticalEdge (sliceModelVertex y)))
-      (by rw [← δ_naturality_apply, δ_one_verticalEdge, ← NatTrans.comp_app_apply, t₀, h₀])
-      (by rw [← δ_naturality_apply, δ_zero_verticalEdge, ← NatTrans.comp_app_apply, t₁, h₁])
-  refine homMk_eq_homMk_comp_homMk E e ?_
-  change (sliceModelπ X' y').app _ (T.h.app _ (verticalEdge (sliceModelVertex y))) = e.edge
-  rw [he, yonedaEquiv_comp, yonedaEquiv_lift_const_id, ← NatTrans.comp_app_apply, hT,
-    NatTrans.comp_app_apply, whiskerRight_app_verticalEdge, sliceModelπ_app_sliceModelVertex]
-
-/-- Two maps `X_{/y} ⟶ X'_{/y'}` over the same map whose values at the cone vertex have the same
-class in the homotopy category are homotopic over that map. -/
-private lemma exists_homotopy_of_homMk_eq [X'.Quasicategory] {x' : X' _⦋0⦌}
-    {u : (sliceModel X y : SSet.{u}) ⟶ X'} {a b : (sliceModel X y : SSet.{u}) ⟶ sliceModel X' y'}
-    (ha : a ≫ sliceModelπ X' y' = u) (hb : b ≫ sliceModelπ X' y' = u)
-    (hu : u.app _ (sliceModelVertex y) = x') {s₀ s₁ : (X'.rightMappingSpace x' y' : SSet.{u}) _⦋0⦌}
-    (h₀ : (toSliceModel _ _).app _ s₀ = a.app _ (sliceModelVertex y))
-    (h₁ : (toSliceModel _ _).app _ s₁ = b.app _ (sliceModelVertex y))
-    (h : homMk (obj₀Equiv s₀) = homMk (obj₀Equiv s₁)) :
-    ∃ H : Homotopy a b, H.h ≫ sliceModelπ X' y' = fst _ _ ≫ u := by
-  obtain ⟨E, hE⟩ := exists_edge_toSliceModel_of_homMk_eq h
-  exact sliceModel.exists_homotopy_of_edge (sliceModelπ X' y') ha hb (E.ofEq h₀ h₁)
-    (hE.trans (by rw [hu]))
-
-/-- **Postcomposition with an edge as a map of slices.** For an edge `ε : z ⟶ y` of a
-quasicategory, there is a map `X_{/z} ⟶ X_{/y}` over `X` sending the identity of `z` to a vertex in
-the class of `ε`. -/
-private lemma exists_sliceModel_postcomp [X.Quasicategory] {z : X _⦋0⦌} (ε : Edge z y) :
-    ∃ (κ : (sliceModel X z : SSet.{u}) ⟶ sliceModel X y)
-      (s : (X.rightMappingSpace z y : SSet.{u}) _⦋0⦌),
-      κ ≫ sliceModelπ X y = sliceModelπ X z ≫ 𝟙 X ∧
-        (toSliceModel z y).app _ s = κ.app _ (sliceModelVertex z) ∧
-        homMk (obj₀Equiv s) = homMk ε := by
-  obtain ⟨κ, E, hκ, hE⟩ := sliceModel.exists_comp_eq_of_mem_fiber (sliceModelπ X y)
-    (sliceModelπ X z) ((toSliceModel z y).app _ (obj₀Equiv.symm ε))
-    (by rw [sliceModelπ_app_toSliceModel_app, sliceModelπ_app_sliceModelVertex])
-  have hz : (sliceModelπ X y).app _ (κ.app _ (sliceModelVertex z)) = z := by
-    rw [← NatTrans.comp_app_apply, hκ, sliceModelπ_app_sliceModelVertex]
-  obtain ⟨s, hs⟩ := exists_toSliceModel_app_eq _ hz
-  refine ⟨κ, s, by rw [hκ, Category.comp_id], hs, ?_⟩
-  have := homMk_eq_homMk_comp_homMk (E.ofEq hs.symm rfl) (Edge.id z)
-    (hE.trans (by rw [sliceModelπ_app_sliceModelVertex, Edge.id_edge]))
-  rw [this, homMk_id, Category.id_comp, Equiv.apply_symm_apply]
-
-/-- A homotopy of maps of slice models over maps of simplicial sets restricts to a homotopy of
-the maps induced on right mapping spaces, after their inclusions into the slice model. -/
-private noncomputable def homotopyFiberMap {l l' : X ⟶ X'}
-    {a b : (sliceModel X y : SSet.{u}) ⟶ sliceModel X' y'}
-    (ha : a ≫ sliceModelπ X' y' = sliceModelπ X y ≫ l)
-    (hb : b ≫ sliceModelπ X' y' = sliceModelπ X y ≫ l') (T : Homotopy a b) (x : X _⦋0⦌) :
-    Homotopy (fiberMap x a l ha ≫ toSliceModel _ _) (fiberMap x b l' hb ≫ toSliceModel _ _) :=
-  Homotopy.mk' (toSliceModel x y ▷ Δ[1] ≫ T.h)
-    (by rw [ι₀_comp_assoc, fiberMap_toSliceModel]; exact congrArg _ T.h₀)
-    (by rw [ι₁_comp_assoc, fiberMap_toSliceModel]; exact congrArg _ T.h₁)
-
-private lemma homotopyFiberMap_h {l l' : X ⟶ X'}
-    {a b : (sliceModel X y : SSet.{u}) ⟶ sliceModel X' y'}
-    (ha : a ≫ sliceModelπ X' y' = sliceModelπ X y ≫ l)
-    (hb : b ≫ sliceModelπ X' y' = sliceModelπ X y ≫ l') (T : Homotopy a b) (x : X _⦋0⦌) :
-    (homotopyFiberMap ha hb T x).h = toSliceModel x y ▷ Δ[1] ≫ T.h :=
-  rfl
-
-end rightMappingSpace
-
-end SSet
-
 /-! ### Adjunctions and mapping spaces -/
 
 namespace CategoryTheory.Bicategory.Adjunction
@@ -213,6 +52,18 @@ namespace CategoryTheory.Bicategory.Adjunction
 open SSet SSet.QCat SSet.rightMappingSpace
 
 variable {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C} (adj : Bicategory.Adjunction F G)
+
+/-- The component at an object of the natural transformation induced by a `2`-morphism `α` of
+quasicategories, conjugated by identifications of functors, is the component of `α` conjugated by
+the induced identifications of objects. -/
+private lemma eqToHom_comp_homotopyCategoryMap₂_comp_eqToHom_app {A B : QCat.{u}} {f f' : A ⟶ B}
+    (α : f ⟶ f') {P Q : A.obj.HomotopyCategory ⥤ B.obj.HomotopyCategory}
+    (h₁ : P = SSet.mapHomotopyCategory f.hom) (h₂ : SSet.mapHomotopyCategory f'.hom = Q)
+    (a : A.obj.HomotopyCategory) :
+    (eqToHom h₁ ≫ (homotopyCategoryMap₂ α).toNatTrans ≫ eqToHom h₂).app a =
+      eqToHom (Functor.congr_obj h₁ a) ≫ (homotopyCategoryMap₂ α).toNatTrans.app a ≫
+        eqToHom (Functor.congr_obj h₂ a) := by
+  rw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app]
 
 /-- The unit of an adjunction of quasicategories is represented by a homotopy from the identity
 to `F ≫ G`, whose edge at each vertex represents the component of the unit of the induced
@@ -226,14 +77,11 @@ lemma exists_homotopy_unit :
   refine ⟨H, fun c ↦ ?_⟩
   obtain ⟨e, he, he'⟩ := hH c
   refine ⟨e, he, ?_⟩
-  rw [mapHomotopyCategory_unit, NatTrans.comp_app]
-  -- The quiver instances of the bicategory and of `Cat` differ syntactically.
-  have hq : (eqToHom (mapHomotopyCategory_comp F.hom G.hom)).app (HomotopyCategory.mk c) = 𝟙 _ := by
-    rw [eqToHom_app]
-    rfl
-  erw [NatTrans.comp_app, he', eqToHom_app]
-  exact (Category.id_comp _).trans
-    ((congrArg (HomotopyCategory.homMk e ≫ ·) hq).trans (Category.comp_id _))
+  rw [mapHomotopyCategory_unit]
+  refine (eqToHom_comp_homotopyCategoryMap₂_comp_eqToHom_app _ _ _ _).trans ?_
+  -- `he'` is stated with the quiver instance of `Cat`, so it is applied up to unfolding; both
+  -- identifications of functors are the identity on the object `HomotopyCategory.mk c`.
+  exact (congrArg (fun t ↦ _ ≫ t ≫ _) he').trans ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- The counit of an adjunction of quasicategories is represented by a homotopy from `G ≫ F` to
 the identity, whose edge at each vertex represents the component of the counit of the induced
@@ -247,14 +95,11 @@ lemma exists_homotopy_counit :
   refine ⟨H, fun d ↦ ?_⟩
   obtain ⟨e, he, he'⟩ := hH d
   refine ⟨e, he, ?_⟩
-  rw [mapHomotopyCategory_counit, NatTrans.comp_app]
-  -- The quiver instances of the bicategory and of `Cat` differ syntactically.
-  have hq : (eqToHom (mapHomotopyCategory_id D.obj)).app (HomotopyCategory.mk d) = 𝟙 _ := by
-    rw [eqToHom_app]
-    rfl
-  erw [NatTrans.comp_app, he', eqToHom_app]
-  exact (Category.id_comp _).trans
-    ((congrArg (HomotopyCategory.homMk e ≫ ·) hq).trans (Category.comp_id _))
+  rw [mapHomotopyCategory_counit]
+  refine (eqToHom_comp_homotopyCategoryMap₂_comp_eqToHom_app _ _ _ _).trans ?_
+  -- `he'` is stated with the quiver instance of `Cat`, so it is applied up to unfolding; both
+  -- identifications of functors are the identity on the object `HomotopyCategory.mk d`.
+  exact (congrArg (fun t ↦ _ ≫ t ≫ _) he').trans ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- A right mapping space of a quasicategory, as a Kan complex. -/
 private abbrev space {X : SSet.{u}} [X.Quasicategory] (x y : X _⦋0⦌) : SpacesΔ.{u} :=
@@ -285,42 +130,61 @@ private lemma cls_id {X : SSet.{u}} [X.Quasicategory] (x y : X _⦋0⦌) :
     cls (𝟙 (X.rightMappingSpace x y : SSet.{u})) = 𝟙 _ :=
   SpacesΔ.homotopyClass_id _
 
+/-- The composite of the maps of slices induced by `F`, by a map `κ` of slices over `D` and by `G`
+lies over `F ≫ G`. -/
+private lemma sliceModelMap_comp_comp_sliceModelπ₁ (d : D.obj _⦋0⦌)
+    (κ : (sliceModel D.obj (F.hom.app _ (G.hom.app _ d)) : SSet.{u}) ⟶ sliceModel D.obj d)
+    (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj) :
+    (sliceModelMap (G.hom.app _ d) F.hom ≫ κ ≫ sliceModelMap d G.hom) ≫
+      sliceModelπ C.obj (G.hom.app _ d) = sliceModelπ C.obj (G.hom.app _ d) ≫ F.hom ≫ G.hom := by
+  simp only [Category.assoc, sliceModelMap_sliceModelπ, reassoc_of% hκ,
+    sliceModelMap_sliceModelπ_assoc]
+
+/-- The composite of the maps of slices induced by `G`, by `F` and by a map `κ` of slices over `D`
+lies over `G ≫ F`. -/
+private lemma sliceModelMap_comp_comp_sliceModelπ₂ (d : D.obj _⦋0⦌)
+    (κ : (sliceModel D.obj (F.hom.app _ (G.hom.app _ d)) : SSet.{u}) ⟶ sliceModel D.obj d)
+    (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj) :
+    (sliceModelMap d G.hom ≫ sliceModelMap (G.hom.app _ d) F.hom ≫ κ) ≫
+      sliceModelπ D.obj d = sliceModelπ D.obj d ≫ G.hom ≫ F.hom := by
+  simp only [Category.assoc]
+  rw [hκ, Category.comp_id, sliceModelMap_sliceModelπ, sliceModelMap_sliceModelπ_assoc]
+
 /-- The maps of right mapping spaces induced by `F`, by a map `κ` of slices over `D` and by `G`
 compose to the map induced by the composite of the maps of slices. -/
 private lemma fiberMap_comp_eq₁ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
     (κ : (sliceModel D.obj (F.hom.app _ (G.hom.app _ d)) : SSet.{u}) ⟶ sliceModel D.obj d)
-    (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj)
-    (hm : (sliceModelMap (G.hom.app _ d) F.hom ≫ κ ≫ sliceModelMap d G.hom) ≫
-      sliceModelπ C.obj (G.hom.app _ d) = sliceModelπ C.obj (G.hom.app _ d) ≫ F.hom ≫ G.hom) :
+    (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj) :
     rightMappingSpace.fiberMap c (sliceModelMap (G.hom.app _ d) F.hom ≫ κ ≫
-        sliceModelMap d G.hom) (F.hom ≫ G.hom) hm =
+        sliceModelMap d G.hom) (F.hom ≫ G.hom) (sliceModelMap_comp_comp_sliceModelπ₁ d κ hκ) =
       rightMappingSpace.map c (G.hom.app _ d) F.hom ≫
         rightMappingSpace.fiberMap (F.hom.app _ c) κ (𝟙 D.obj) hκ ≫
           rightMappingSpace.map (F.hom.app _ c) d G.hom := by
-  rw [← cancel_mono (toSliceModel _ _)]
-  change _ = rightMappingSpace.map c _ F.hom ≫ rightMappingSpace.fiberMap _ κ (𝟙 D.obj) hκ ≫
-    rightMappingSpace.map (F.hom.app _ c) d G.hom ≫
-      toSliceModel (G.hom.app _ (F.hom.app _ c)) (G.hom.app _ d)
-  rw [map_toSliceModel, fiberMap_toSliceModel]
-  rw [← map_toSliceModel_assoc, ← fiberMap_toSliceModel_assoc _ κ (𝟙 D.obj) hκ]
-  rfl
+  rw [fiberMap_comp c _ F.hom (sliceModelMap_sliceModelπ _ _) _ G.hom
+    (by rw [Category.assoc, sliceModelMap_sliceModelπ, reassoc_of% hκ]),
+    fiberMap_sliceModelMap]
+  -- The maps `𝟙 ≫ G` and `G` agree only up to unfolding the composite.
+  exact congrArg (_ ≫ ·) ((fiberMap_comp _ κ (𝟙 D.obj) hκ _ G.hom
+    (sliceModelMap_sliceModelπ _ _)).trans (by rw [fiberMap_sliceModelMap]; rfl))
 
 /-- The maps of right mapping spaces induced by `G`, by `F` and by a map `κ` of slices over `D`
 compose to the map induced by the composite of the maps of slices. -/
 private lemma fiberMap_comp_eq₂ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
     (κ : (sliceModel D.obj (F.hom.app _ (G.hom.app _ d)) : SSet.{u}) ⟶ sliceModel D.obj d)
-    (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj)
-    (hn : (sliceModelMap d G.hom ≫ sliceModelMap (G.hom.app _ d) F.hom ≫ κ) ≫
-      sliceModelπ D.obj d = sliceModelπ D.obj d ≫ G.hom ≫ F.hom) :
+    (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj) :
     rightMappingSpace.fiberMap (F.hom.app _ c) (sliceModelMap d G.hom ≫
-        sliceModelMap (G.hom.app _ d) F.hom ≫ κ) (G.hom ≫ F.hom) hn =
+        sliceModelMap (G.hom.app _ d) F.hom ≫ κ) (G.hom ≫ F.hom)
+        (sliceModelMap_comp_comp_sliceModelπ₂ d κ hκ) =
       rightMappingSpace.map (F.hom.app _ c) d G.hom ≫
         rightMappingSpace.map (G.hom.app _ (F.hom.app _ c)) (G.hom.app _ d) F.hom ≫
           rightMappingSpace.fiberMap (F.hom.app _ (G.hom.app _ (F.hom.app _ c))) κ (𝟙 D.obj)
             hκ := by
-  rw [← cancel_mono (toSliceModel _ _), fiberMap_toSliceModel, Category.assoc, Category.assoc]
-  erw [fiberMap_toSliceModel]
-  rw [map_toSliceModel_assoc, map_toSliceModel_assoc]
+  rw [fiberMap_comp _ _ G.hom (sliceModelMap_sliceModelπ _ _) _ F.hom
+    (by rw [Category.assoc, hκ, sliceModelMap_sliceModelπ_assoc, Category.comp_id]),
+    fiberMap_sliceModelMap]
+  -- The maps `F ≫ 𝟙` and `F` agree only up to unfolding the composite.
+  exact congrArg (_ ≫ ·) ((fiberMap_comp _ _ F.hom (sliceModelMap_sliceModelπ _ _) κ (𝟙 D.obj)
+    hκ).trans (by rw [fiberMap_sliceModelMap]))
 
 /-- The fibre stage of `comp_eq_id₁`. Let `T` be a homotopy, lying over a homotopy `Hη` from the
 identity to `F ≫ G`, from a map `t` of slices `C_{/G d} ⟶ C_{/G d}` over `C` to the composite of
@@ -344,27 +208,20 @@ private lemma comp_eq_id₁_of_homotopy (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌
         rightMappingSpace.fiberMap (F.hom.app _ c) κ (𝟙 D.obj) hκ) ≫
       cls (rightMappingSpace.map (F.hom.app _ c) d G.hom ≫
         rightMappingSpace.precomp (G.hom.app _ d) η) = 𝟙 _ := by
-  have hm : (sliceModelMap (G.hom.app _ d) F.hom ≫ κ ≫ sliceModelMap d G.hom) ≫
-      sliceModelπ C.obj (G.hom.app _ d) = sliceModelπ C.obj (G.hom.app _ d) ≫ F.hom ≫ G.hom := by
-    simp only [Category.assoc, sliceModelMap_sliceModelπ, reassoc_of% hκ,
-      sliceModelMap_sliceModelπ_assoc]
   -- Restrict to the fibres over `c`.
   obtain ⟨R₁⟩ := nonempty_homotopy_of_toSliceModel
     (homotopyFiberMap ht (by rw [Category.id_comp, Category.comp_id]) Y c)
     (by rw [homotopyFiberMap_h, Category.assoc, hY, whiskerRight_fst_assoc,
       toSliceModel_sliceModelπ, comp_const]; rfl)
-  obtain ⟨R₂⟩ := homotopy_precomp (e := ηc) (homotopyFiberMap ht hm T c)
-    (by
-      have hw : toSliceModel c (G.hom.app _ d) ▷ Δ[1] ≫ sliceModelπ C.obj (G.hom.app _ d) ▷ Δ[1] =
-          snd _ Δ[1] ≫ lift (SSet.const c) (𝟙 Δ[1]) := by
-        apply CartesianMonoidalCategory.hom_ext <;> simp
-      rw [homotopyFiberMap_h, Category.assoc, hT, ← Category.assoc, hw, hηc,
-        Equiv.symm_apply_apply, Category.assoc])
+  obtain ⟨R₂⟩ := homotopy_precomp (e := ηc)
+    (homotopyFiberMap ht (sliceModelMap_comp_comp_sliceModelπ₁ d κ hκ) T c)
+    (by rw [homotopyFiberMap_h, Category.assoc, hT,
+      toSliceModel_whiskerRight_sliceModelπ_whiskerRight_assoc, hηc, Equiv.symm_apply_apply])
   have e₁ := cls_eq ⟨R₂⟩
   have e₂ := cls_eq ⟨R₁⟩
   have e₃ := cls_eq (homotopy_precomp_of_homMk_eq (y := G.hom.app _ d) hηc')
   rw [fiberMap_id, cls_id] at e₂
-  rw [fiberMap_comp_eq₁ c d κ hκ hm, e₂] at e₁
+  rw [fiberMap_comp_eq₁ c d κ hκ, e₂] at e₁
   rw [cls_comp (rightMappingSpace.map _ _ G.hom), e₃, ← cls_comp, ← cls_comp]
   simp only [Category.assoc] at e₁ ⊢
   exact e₁
@@ -393,9 +250,8 @@ private lemma comp_eq_id₁ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
   -- The composite of the maps of slices induced by `F`, `κ` and `G`.
   let m := sliceModelMap (G.hom.app _ d) F.hom ≫ κ ≫ sliceModelMap d G.hom
   have hm : m ≫ sliceModelπ C.obj (G.hom.app _ d) =
-      sliceModelπ C.obj (G.hom.app _ d) ≫ F.hom ≫ G.hom := by
-    simp only [m, Category.assoc, sliceModelMap_sliceModelπ, reassoc_of% hκ,
-      sliceModelMap_sliceModelπ_assoc]
+      sliceModelπ C.obj (G.hom.app _ d) ≫ F.hom ≫ G.hom :=
+    sliceModelMap_comp_comp_sliceModelπ₁ d κ hκ
   -- Lift the unit homotopy to a homotopy `T : t ⟶ m` of maps of slices.
   obtain ⟨t, T, hT⟩ := RightFibration.exists_homotopy_comp_eq
     (sliceModelπ C.obj (G.hom.app _ d)) (sliceModelπ C.obj _ ▷ Δ[1] ≫ Hη.h) m
@@ -452,22 +308,15 @@ private lemma comp_eq_id₂_of_homotopy (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌
         rightMappingSpace.precomp (G.hom.app _ d) η) ≫
       cls (rightMappingSpace.map c (G.hom.app _ d) F.hom ≫
         rightMappingSpace.fiberMap (F.hom.app _ c) κ (𝟙 D.obj) hκ) = 𝟙 _ := by
-  have hn : (sliceModelMap d G.hom ≫ sliceModelMap (G.hom.app _ d) F.hom ≫ κ) ≫
-      sliceModelπ D.obj d = sliceModelπ D.obj d ≫ G.hom ≫ F.hom := by
-    simp only [Category.assoc]
-    rw [hκ, Category.comp_id, sliceModelMap_sliceModelπ, sliceModelMap_sliceModelπ_assoc]
   -- Restrict to the fibres over `F c`.
-  obtain ⟨R₁⟩ := nonempty_homotopy_of_toSliceModel (homotopyFiberMap hn hτ N (F.hom.app _ c))
+  obtain ⟨R₁⟩ := nonempty_homotopy_of_toSliceModel
+    (homotopyFiberMap (sliceModelMap_comp_comp_sliceModelπ₂ d κ hκ) hτ N (F.hom.app _ c))
     (by rw [homotopyFiberMap_h, Category.assoc, hN, whiskerRight_fst_assoc,
       toSliceModel_sliceModelπ_assoc, const_comp, comp_const])
   obtain ⟨R₂⟩ := homotopy_precomp (e := εx)
     (homotopyFiberMap hτ (by rw [Category.id_comp, Category.comp_id]) T (F.hom.app _ c))
-    (by
-      have hw : toSliceModel (F.hom.app _ c) d ▷ Δ[1] ≫ sliceModelπ D.obj d ▷ Δ[1] =
-          snd _ Δ[1] ≫ lift (SSet.const (F.hom.app _ c)) (𝟙 Δ[1]) := by
-        apply CartesianMonoidalCategory.hom_ext <;> simp
-      rw [homotopyFiberMap_h, Category.assoc, hT, ← Category.assoc, hw, hεx,
-        Equiv.symm_apply_apply, Category.assoc])
+    (by rw [homotopyFiberMap_h, Category.assoc, hT,
+      toSliceModel_whiskerRight_sliceModelπ_whiskerRight_assoc, hεx, Equiv.symm_apply_apply])
   -- Naturality of precomposition with respect to `F` and to `κ`.
   obtain ⟨N₁⟩ := homotopy_precomp_fiberMap (sliceModelMap (G.hom.app _ d) F.hom) F.hom
     (sliceModelMap_sliceModelπ _ _) η
@@ -483,7 +332,7 @@ private lemma comp_eq_id₂_of_homotopy (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌
   have e₅ := cls_eq ⟨R₁⟩
   have e₆ := cls_eq ⟨R₂⟩
   rw [fiberMap_id, Category.id_comp] at e₆
-  rw [fiberMap_comp_eq₂ c d κ hκ hn] at e₅
+  rw [fiberMap_comp_eq₂ c d κ hκ] at e₅
   rw [cls_id] at e₄
   simp only [cls_comp] at e₁ e₂ e₃ e₅ ⊢
   have hηF : (η.map F.hom).map (𝟙 D.obj) = η.map F.hom := rfl
@@ -512,9 +361,8 @@ private lemma comp_eq_id₂ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
   have ε₁ : ι₁ ≫ Hε.h = 𝟙 D.obj := Hε.h₁
   -- The composite of the maps of slices induced by `G`, `F` and `κ`.
   let n := sliceModelMap d G.hom ≫ sliceModelMap (G.hom.app _ d) F.hom ≫ κ
-  have hn : n ≫ sliceModelπ D.obj d = sliceModelπ D.obj d ≫ G.hom ≫ F.hom := by
-    simp only [n, Category.assoc]
-    rw [hκ, Category.comp_id, sliceModelMap_sliceModelπ, sliceModelMap_sliceModelπ_assoc]
+  have hn : n ≫ sliceModelπ D.obj d = sliceModelπ D.obj d ≫ G.hom ≫ F.hom :=
+    sliceModelMap_comp_comp_sliceModelπ₂ d κ hκ
   -- Lift the counit homotopy to a homotopy `T : τ ⟶ 𝟙` of maps of slices.
   obtain ⟨τ, T, hT⟩ := RightFibration.exists_homotopy_comp_eq (sliceModelπ D.obj d)
     (sliceModelπ D.obj d ▷ Δ[1] ≫ Hε.h) (𝟙 _)
@@ -532,7 +380,8 @@ private lemma comp_eq_id₂ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
     rw [homMk_eq_of_homotopy (l := G.hom ≫ F.hom) (l' := 𝟙 D.obj)
       (s₁ := obj₀Equiv.symm (Edge.id d)) Hε T hT hsτ (toSliceModel_app_obj₀Equiv_symm_id d) εd hεd,
       Equiv.apply_symm_apply]
-    erw [HomotopyCategory.homMk_id, Category.comp_id]
+    -- The target of `εd` is the vertex `(𝟙 D) d`, which is `d` only up to unfolding.
+    refine (congrArg (_ ≫ ·) (HomotopyCategory.homMk_id _)).trans ((Category.comp_id _).trans ?_)
     rw [← hεd', hsκ']
   have hsn : (toSliceModel _ _).app _ sκ = n.app _ (sliceModelVertex d) := by
     simp only [n, NatTrans.comp_app_apply, sliceModelMap_app_sliceModelVertex]
@@ -544,7 +393,9 @@ private lemma comp_eq_id₂ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
   refine comp_eq_id₂_of_homotopy c d κ hκ η Hε hτ T hT N hN εx hεx ?_
   -- The triangle identity.
   rw [HomotopyCategory.homMk_id, ← hεx']
-  erw [← adj.mapHomotopyCategory.left_triangle_components (HomotopyCategory.mk c), hη]
+  -- The object `F (HomotopyCategory.mk c)` is `HomotopyCategory.mk (F c)` up to unfolding.
+  refine Eq.trans ?_ (adj.mapHomotopyCategory.left_triangle_components (HomotopyCategory.mk c))
+  rw [hη]
   rfl
 
 /-- **Adjunctions of quasicategories induce weak equivalences of mapping spaces.** For an

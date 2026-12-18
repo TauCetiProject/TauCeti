@@ -141,6 +141,12 @@ local instance hasLiftingProperty_ihom_horn₂₂ :
     HasLiftingProperty Λ[2, 2].ι ((ihom K).map p) :=
   (rightFibration_iff_hasLiftingProperty _).1 inferInstance (2 : Fin 3) (by decide)
 
+/-- A right fibration lifts homotopies with prescribed final endpoint. -/
+lemma exists_homotopy_comp_eq (H : K ⊗ Δ[1] ⟶ S) (b : K ⟶ E) (hb : b ≫ p = ι₁ ≫ H) :
+    ∃ (a : K ⟶ E) (h : Homotopy a b), h.h ≫ p = H := by
+  have sq : CommSq b ι₁ p H := ⟨hb⟩
+  exact ⟨ι₀ ≫ sq.lift, Homotopy.mk' sq.lift rfl sq.fac_left, sq.fac_right⟩
+
 /-- Transport along an edge is obtained by lifting all points of its target fibre at once. -/
 noncomputable def transport (e : Edge x y) : (fiber p y : SSet) ⟶ fiber p x :=
   (fiber.HasLiftOver.exists_source p e (𝟙 _)).choose

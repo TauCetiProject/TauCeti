@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
+import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.HomotopyPresheaf
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
@@ -32,11 +33,6 @@ homotopic initial endpoints (`SSet.Edge.exists_edge_of_hasLiftingProperty_horn�
 
 ## Main results
 
-* `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₂₂`: for a map lifting `Λ[2, 2]`, two lifts of
-  an edge whose final endpoints are joined by an edge over a degenerate edge have initial endpoints
-  joined by an edge over a degenerate edge.
-* `SSet.RightFibration.exists_homotopy_comp_eq`: a right fibration lifts homotopies with
-  prescribed final endpoint.
 * `SSet.sliceModel.exists_homotopy_of_edge`: maps from `X_{/y}` over the same map are homotopic
   over it when their values at the identity of `y` are joined in the fibre.
 * `SSet.sliceModel.exists_comp_eq_of_mem_fiber`: every vertex of the fibre over the image of the
@@ -58,49 +54,6 @@ universe u
 namespace SSet
 
 variable {E B : SSet.{u}}
-
-/-- If `q : E ⟶ B` lifts `Λ[2, 2] ⟶ Δ[2]`, two edges `f : a ⟶ A` and `g : b ⟶ A'` with the same
-image, whose final endpoints are joined by an edge `h : A ⟶ A'` lying over a degenerate edge, have
-initial endpoints joined by an edge lying over a degenerate edge. -/
-lemma Edge.exists_edge_of_hasLiftingProperty_horn₂₂ (q : E ⟶ B)
-    [HasLiftingProperty Λ[2, 2].ι q] {a A b A' : E _⦋0⦌} (f : Edge a A) (g : Edge b A')
-    (h : Edge A A') (hfg : q.app _ f.edge = q.app _ g.edge)
-    (hh : q.app _ h.edge = B.σ 0 (q.app _ A)) :
-    ∃ e : Edge a b, q.app _ e.edge = B.σ 0 (q.app _ a) := by
-  let e := f.map q
-  -- Lift the triangle `e ≫ 𝟙 = e` with the faces `h` and `g` to an edge `b ⟶ A` over `e`.
-  obtain ⟨g', -, hg'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ q h g
-    (CompStruct.compId e).simplex ((CompStruct.compId e).d₀.trans hh.symm)
-    ((CompStruct.compId e).d₁.trans hfg)
-  rw [(CompStruct.compId e).d₂] at hg'
-  -- Lift the triangle `𝟙 ≫ e = e` with the faces `g'` and `f` to an edge `a ⟶ b` over `𝟙`.
-  obtain ⟨e', -, he'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ q g' f
-    (CompStruct.idComp e).simplex ((CompStruct.idComp e).d₀.trans hg'.symm)
-    (CompStruct.idComp e).d₁
-  exact ⟨e', he'.trans (CompStruct.idComp e).d₂⟩
-
-/-- A right fibration lifts homotopies with prescribed final endpoint. -/
-lemma RightFibration.exists_homotopy_comp_eq (p : E ⟶ B) [RightFibration p] {K : SSet.{u}}
-    (H : K ⊗ Δ[1] ⟶ B) (b : K ⟶ E) (hb : b ≫ p = ι₁ ≫ H) :
-    ∃ (a : K ⟶ E) (h : Homotopy a b), h.h ≫ p = H := by
-  have sq : CommSq b ι₁ p H := ⟨hb⟩
-  exact ⟨ι₀ ≫ sq.lift, Homotopy.mk' sq.lift rfl sq.fac_left, sq.fac_right⟩
-
-/-- The degenerate edge of `Fun(K, Z)` at the vertex given by `φ : K ⟶ Z` is the constant
-homotopy at `φ`. -/
-private lemma σ_zero_ihomObj₀Equiv_symm {K Z : SSet.{u}} (φ : K ⟶ Z) :
-    ((ihom K).obj Z).σ 0 ((ihomObj₀Equiv K Z).symm φ) =
-      yonedaEquiv (curry (fst K Δ[1] ≫ φ)) := by
-  rw [σ_zero_eq_yonedaEquiv_const, ← comp_const (stdSimplex.isTerminalObj₀.from Δ[1]),
-    ← yonedaEquiv_symm_zero, yonedaEquiv_symm_ihomObj₀Equiv_symm, ← curry_natural_left,
-    whiskerLeft_fst_assoc]
-
-/-- The image under `Fun(K, E) ⟶ Fun(K, B)` of the edge given by a homotopy is the edge given by
-the image of the homotopy. -/
-private lemma ihom_map_app_ihomEdgeEquiv_symm_edge {K : SSet.{u}} (p : E ⟶ B) {φ ψ : K ⟶ E}
-    (H : Homotopy φ ψ) :
-    ((ihom K).map p).app _ ((ihomEdgeEquiv φ ψ).symm H).edge = yonedaEquiv (curry (H.h ≫ p)) := by
-  rw [ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, ← curry_natural_right]
 
 namespace sliceModel
 
