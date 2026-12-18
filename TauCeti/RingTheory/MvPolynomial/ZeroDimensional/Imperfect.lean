@@ -10,10 +10,11 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Shape
 import Mathlib.FieldTheory.KummerPolynomial
-import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.FieldTheory.Perfect
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Quotient.OneVariable
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # Zero-dimensional ideals over an imperfect field
@@ -107,17 +108,17 @@ theorem isMaximal_span_X_pow_sub_C_iff {p : ℕ} (hp : p.Prime) {t : k} :
 finite-dimensional. -/
 theorem moduleFinite_quotient_span_X_pow_sub_C {p : ℕ} (hp : p ≠ 0) (t : k) :
     Module.Finite k (MvPolynomial Unit k ⧸ Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}) :=
-  have := (Polynomial.monic_X_pow_sub_C t hp).finite_adjoinRoot
-  .equiv ((quotientSpanAlgEquivAdjoinRoot _).trans
-    (AdjoinRoot.algEquivOfEq k _ _ (uniqueAlgEquiv_X_pow_sub_C p t))).symm.toLinearEquiv
+  (moduleFinite_quotient_span_singleton_iff _).mpr <|
+    (map_ne_zero_iff _ (uniqueAlgEquiv k Unit).injective).mp <|
+      (uniqueAlgEquiv_X_pow_sub_C p t).symm ▸ (Polynomial.monic_X_pow_sub_C t hp).ne_zero
 
 /-- The quotient of the one-variable polynomial ring by `(x ^ p - t)`, `p ≠ 0`, has dimension `p`
 over `k`. -/
 theorem finrank_quotient_span_X_pow_sub_C {p : ℕ} (hp : p ≠ 0) (t : k) :
     finrank k (MvPolynomial Unit k ⧸ Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}) = p := by
-  rw [(quotientSpanAlgEquivAdjoinRoot _).toLinearEquiv.finrank_eq, uniqueAlgEquiv_X_pow_sub_C,
-    (AdjoinRoot.powerBasis' (Polynomial.monic_X_pow_sub_C t hp)).finrank,
-    AdjoinRoot.powerBasis'_dim, Polynomial.natDegree_X_pow_sub_C]
+  have hm := (uniqueAlgEquiv_X_pow_sub_C p t).symm ▸ Polynomial.monic_X_pow_sub_C t hp
+  rw [finrank_quotient_span_singleton_of_monic _ hm, uniqueAlgEquiv_X_pow_sub_C,
+    Polynomial.natDegree_X_pow_sub_C]
 
 /-- The points of `(x ^ p - t)` with coordinates in an extension `K` of `k` are the `p`-th roots
 of `t` in `K`. -/
@@ -125,8 +126,9 @@ of `t` in `K`. -/
 theorem zeroLocus_span_X_pow_sub_C (K : Type*) [Field K] [Algebra k K] (p : ℕ) (t : k) :
     zeroLocus K (Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}) =
       {a | a () ^ p = algebraMap k K t} := by
+  rw [zeroLocus_span_singleton _ K, uniqueAlgEquiv_X_pow_sub_C]
   ext a
-  simp [zeroLocus_span, sub_eq_zero]
+  simp [sub_eq_zero]
 
 /-- When `p` is the exponential characteristic of `k`, the ideal `(x ^ p - t)` has at most one
 point in any extension `K` of `k`: the Frobenius map of `K` is injective. -/
@@ -193,17 +195,20 @@ under the map `R[X_0, …, X_n] → R[x]` sending `X_0` to `x` and the other var
 is `MvPolynomial.killCompl` for the renaming of the single variable `x` to `X_0`. -/
 theorem comap_killCompl_span_X_pow_sub_C (p : ℕ) (t : R) :
     (Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)}).comap
-        (killCompl (Function.injective_of_subsingleton fun _ : Unit ↦ (0 : Fin (n + 1)))) =
+        (killCompl (R := R) (Function.injective_of_subsingleton fun _ : Unit ↦ (0 : Fin (n + 1))) :
+          MvPolynomial (Fin (n + 1)) R →+* MvPolynomial Unit R) =
       Ideal.span (insert (X 0 ^ p - C t) (X '' {i | i ≠ 0})) := by
   set f := fun _ : Unit ↦ (0 : Fin (n + 1))
   have hf : Function.Injective f := Function.injective_of_subsingleton f
   -- `(x ^ p - t)` is the image of `(X_0 ^ p - t)`, and the kernel is spanned by `X_1, …, X_n`.
   have hmap : Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)} =
-      (Ideal.span {(X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) R)}).map (killCompl hf) := by
-    rw [Ideal.map_span, Set.image_singleton, ← rename_X f (), map_sub, map_pow,
+      (Ideal.span {(X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) R)}).map
+        (killCompl (R := R) hf) := by
+    rw [Ideal.map_span, Set.image_singleton, ← rename_X f (), RingHom.coe_coe, map_sub, map_pow,
       killCompl_rename_app, killCompl_C]
-  rw [hmap,
-    Ideal.comap_map_of_surjective (killCompl (R := R) hf) fun g ↦ ⟨_, killCompl_rename_app hf g⟩,
+  rw [hmap, Ideal.comap_map_of_surjective
+      (killCompl (R := R) hf : MvPolynomial (Fin (n + 1)) R →+* MvPolynomial Unit R)
+      fun g ↦ ⟨_, killCompl_rename_app hf g⟩,
     ← RingHom.ker_eq_comap_bot, ker_killCompl hf, Ideal.span_insert]
   congr 3
   ext i
@@ -219,7 +224,7 @@ private noncomputable def quotientSpanInsertXPowSubCAlgEquiv (p : ℕ) (t : R) :
   (Ideal.quotientEquivAlgOfEq R (by
     rw [← comap_killCompl_span_X_pow_sub_C]
     ext f
-    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.comp_apply,
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, AlgHom.comp_apply,
       Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem])).trans
   (Ideal.quotientKerAlgEquivOfSurjective (f := (Ideal.Quotient.mkₐ R _).comp (killCompl hf))
     ((Ideal.Quotient.mkₐ_surjective R _).comp fun g ↦ ⟨_, killCompl_rename_app hf g⟩))

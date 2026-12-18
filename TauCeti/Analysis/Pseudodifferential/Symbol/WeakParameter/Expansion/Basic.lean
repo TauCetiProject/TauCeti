@@ -248,6 +248,17 @@ theorem isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms {ρ ρ' :
         hρ₂ _).inclusion _).congr_degree
           (by rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring)
 
+/-- The composition terms of total degree `N + 1` of an expansion with symbols `qⱼ` decay in the
+parameter if the `qⱼ` do. -/
+theorem hasParameterDecay_expansionRightSharpTermSum (p : Symbol n V V d)
+    (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ)
+    {t : (j : Fin (N + 1)) → WeakParameterSymbol n R V V d (-((j : ℕ) : ℝ))}
+    (ht : ∀ j, (t j).HasParameterDecay) :
+    (expansionRightSharpTermSum p a N t).HasParameterDecay := by
+  rw [expansionRightSharpTermSum]
+  exact HasParameterDecay.sum _ fun j _ ↦ (((ht j).sharpTerm_right _ _).inclusion _).add
+    (HasParameterDecay.sum _ fun l _ ↦ ((ht j).sharpTerm_right _ _).inclusion _)
+
 variable (hp a) in
 /-- **The terms of the right parametrix of an expansion decay in the parameter.** Every term `qⱼ`
 of the formal right parametrix of `1 - r (p + a₀ + a₁ + ⋯)` decays in the parameter: `r qⱼ` is
@@ -259,10 +270,9 @@ theorem hasParameterDecay_expansionRightNormalizedResolventTerms (N : ℕ) :
   rcases N with _ | N
   · rw [expansionRightNormalizedResolventTerms]
     exact (hasParameterDecay_normalizedResolvent hp).inclusion _
-  · rw [expansionRightNormalizedResolventTerms, expansionRightSharpTermSum]
-    refine ((HasParameterDecay.sum _ fun j _ ↦ ?_).comp_right (resolvent p hp)).inclusion _
-    exact (((ih j j.isLt).sharpTerm_right _ _).inclusion _).add
-      (HasParameterDecay.sum _ fun l _ ↦ ((ih j j.isLt).sharpTerm_right _ _).inclusion _)
+  · rw [expansionRightNormalizedResolventTerms]
+    exact ((hasParameterDecay_expansionRightSharpTermSum p a N fun j ↦ ih j j.isLt).comp_right
+      (resolvent p hp)).inclusion _
 
 /-- **The full right parametrix of an expansion.** The terms of the formal right parametrix of
 `1 - r (p + a₀ + a₁ + ⋯)` have an asymptotic sum `b ∼ ∑ⱼ qⱼ` whose remainders decay in the

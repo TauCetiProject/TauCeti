@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 
 /-!
 # Stability of Hermitian matrix resolvents
@@ -31,6 +32,8 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
   and fixed-matrix specializations.
 * `Matrix.IsHermitian.norm_inv_sub_smul_one_apply_sub_inv_sub_smul_one_apply_le`: the entrywise
   joint bound.
+* `Matrix.IsHermitian.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le`: the fixed-parameter
+  bound for the sesquilinear forms `v* R_A(z) w` of the resolvent.
 
 ## References
 
@@ -95,6 +98,19 @@ theorem norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_matrix
     ‖(A - z • 1)⁻¹ - (B - z • 1)⁻¹‖ ≤
       |RCLike.im z|⁻¹ * ‖B - A‖ * |RCLike.im z|⁻¹ := by
   simpa using hA.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le hB hz hz
+
+/-- At a fixed non-real parameter, the sesquilinear form `v* R_A(z) w` of the resolvent is
+Lipschitz in the matrix: replacing `A` by `B` moves it by at most
+`‖v‖ |Im z|⁻¹ ‖B - A‖ |Im z|⁻¹ ‖w‖`, for the Euclidean norms of `v` and `w`. -/
+theorem norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (hz : RCLike.im z ≠ 0) (v w : n → 𝕜) :
+    ‖star v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ w - star v ⬝ᵥ (B - z • 1)⁻¹ *ᵥ w‖ ≤
+      ‖WithLp.toLp 2 v‖ * (|RCLike.im z|⁻¹ * ‖B - A‖ * |RCLike.im z|⁻¹) *
+        ‖WithLp.toLp 2 w‖ := by
+  rw [← dotProduct_sub, ← sub_mulVec]
+  refine (norm_star_dotProduct_mulVec_le_l2_opNorm _ v w).trans ?_
+  gcongr
+  exact hA.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_matrix hB hz
 
 /-- The resolvent is Lipschitz in the spectral parameter away from the real axis. -/
 theorem norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_parameter

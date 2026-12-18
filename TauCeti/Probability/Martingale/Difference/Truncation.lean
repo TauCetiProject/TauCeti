@@ -260,14 +260,14 @@ theorem eLpNorm_iSup_eNorm_truncateDifferences_le (hf : ∀ n, AEStronglyMeasura
     .iSup fun n ↦ (aestronglyMeasurable_truncateDifferences_of_tendsto_atBot hf hx a b n).eNorm)
     (hx.mono fun _ hω ↦ iSup_eNorm_truncateDifferences_le_three_mul hω a b)
 
-/-- With backward limit `x` and maximal function in `Lᵖ`, every level of every truncation is in
-`Lᵖ`. -/
-theorem memLp_truncateDifferences (hf : ∀ n, AEStronglyMeasurable (f n) μ)
+/-- With backward limit `x` and maximal function in `Lᵖ` for a nonzero exponent `p`, every level
+of every truncation is in `Lᵖ`. -/
+theorem memLp_truncateDifferences (hp : p ≠ 0) (hf : ∀ n, AEStronglyMeasurable (f n) μ)
     (hfp : eLpNorm (fun ω ↦ ⨆ n, ‖f n ω‖ₑ) p μ < ∞)
     (hx : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (x ω))) (a b n : ι) :
     MemLp (truncateDifferences x f a b n) p μ := by
   have hW := aestronglyMeasurable_truncateDifferences_of_tendsto_atBot hf hx a b n
-  refine memLp_iff.2 ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero hp).2 ?_
   calc eLpNorm (truncateDifferences x f a b n) p μ
       ≤ eLpNorm (fun ω ↦ ⨆ k, ‖truncateDifferences x f a b k ω‖ₑ) p μ :=
         eLpNorm_mono_eNorm hW fun ω ↦ le_iSup (fun k ↦ ‖truncateDifferences x f a b k ω‖ₑ) n

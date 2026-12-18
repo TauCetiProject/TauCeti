@@ -16,8 +16,8 @@ The restriction maps of Mathlib's presheaves of morphisms `Pseudofunctor.preshea
 pullback pseudofunctor of modules `TauCeti.AlgebraicGeometry.Descent.modulesPseudofunctor` are
 `Pseudofunctor.LocallyDiscreteOpToCat.pullHom`: a morphism `φ : f^* M ⟶ f'^* N` restricts along
 `g` to `g^* φ`, read through the composition isomorphisms of pullback. This file records how
-`pullHom` interacts with multiplication by global functions (`Scheme.Modules.globalSectionsSmul`)
-and with pullbacks of morphisms of the modules themselves.
+`pullHom` interacts with multiplication by global functions (`Scheme.Modules.globalSectionsSmul`),
+with pullbacks of morphisms of the modules themselves and with tensor products.
 
 ## Main declarations
 
@@ -27,6 +27,12 @@ and with pullbacks of morphisms of the modules themselves.
   morphism `φ`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
   restriction of `φ` followed by the pullback of `ψ`.
+* `AlgebraicGeometry.Scheme.Modules.pullHom_pullbackObjUnitIso`: restricting the identification
+  `f₁^* 𝒪 ≅ 𝒪 ≅ f₂^* 𝒪` of two pullbacks of the structure sheaf gives the corresponding
+  identification, so that these identifications satisfy the cocycle condition
+  (`AlgebraicGeometry.Scheme.Modules.pullHom_pullbackObjUnitIso_comp_pullHom`).
+* `AlgebraicGeometry.Scheme.Modules.pullHom_δ_comp_tensorHom_comp_μ`: restricting `φ₁ ⊗ φ₂`, read
+  through the tensor comparisons of pullback, gives the tensor product of the restrictions.
 * `TauCeti.AlgebraicGeometry.qcohSmul`: multiplication by a global function on a quasi-coherent
   module, as a morphism in the categories of
   `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor`, with the same interaction with `pullHom`
@@ -85,6 +91,83 @@ lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' :
   (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (M₃ := N')
     (f₁ := f) (f₂ := f') (f₃ := f') φ ((pullback f').map ψ) g gf gf' gf' hgf hgf' hgf').trans
       (congrArg (_ ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) ψ f' g gf' hgf'))
+
+open MonoidalCategory in
+/-- Restricting the identification `f₁^* 𝒪 ≅ 𝒪 ≅ f₂^* 𝒪` of two pullbacks of the structure sheaf
+along `g` gives the identification `gf₁^* 𝒪 ≅ 𝒪 ≅ gf₂^* 𝒪`. -/
+lemma pullHom_pullbackObjUnitIso {X₁ X₂ Y Y' : Scheme.{u}} (f₁ : Y ⟶ X₁) (f₂ : Y ⟶ X₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom (F := modulesPseudofunctor) (M₁ := (𝟙_ X₁.Modules)) (M₂ := (𝟙_ X₂.Modules))
+        (f₁ := f₁) (f₂ := f₂)
+        ((pullbackObjUnitIso f₁).hom ≫ (pullbackObjUnitIso f₂).inv :
+          (pullback f₁).obj (𝟙_ X₁.Modules) ⟶ (pullback f₂).obj (𝟙_ X₂.Modules)) g gf₁ gf₂
+        hgf₁ hgf₂ =
+      (pullbackObjUnitIso gf₁).hom ≫ (pullbackObjUnitIso gf₂).inv := by
+  subst hgf₁ hgf₂
+  refine (modulesPseudofunctor_pullHom _ _ _ _ rfl rfl).trans ?_
+  rw [← pullbackObjUnitIso_comp, ← pullbackObjUnitIso_inv_comp]
+  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.id_comp, Category.comp_id, Functor.map_comp, Category.assoc, Iso.hom_inv_id_assoc]
+  -- The sides differ only in the instance composing `g^* f₁^* 𝒪 ⟶ g^* f₂^* 𝒪`: that of the
+  -- categories of `modulesPseudofunctor`, which is by definition that of `Y'.Modules`.
+  rfl
+
+/-- The identifications `r^* 𝒪 ≅ 𝒪 ≅ b^* 𝒪` of two pullbacks of the structure sheaf satisfy the
+cocycle condition: restricting along `d₁` and then along `d₂` composes to restricting along `d₀`,
+whenever the endpoints match. -/
+lemma pullHom_pullbackObjUnitIso_comp_pullHom {Y Z T : Scheme.{u}} (r b : Y ⟶ Z)
+    (d₁ d₂ d₀ : T ⟶ Y) (A B C : T ⟶ Z) (h₁ : d₁ ≫ r = A) (h₂ : d₁ ≫ b = B) (h₃ : d₂ ≫ r = B)
+    (h₄ : d₂ ≫ b = C) (h₅ : d₀ ≫ r = A) (h₆ : d₀ ≫ b = C) :
+    pullHom (F := modulesPseudofunctor)
+        (pullbackObjUnitIso r ≪≫ (pullbackObjUnitIso b).symm).hom d₁ A B h₁ h₂ ≫
+      pullHom (F := modulesPseudofunctor)
+        (pullbackObjUnitIso r ≪≫ (pullbackObjUnitIso b).symm).hom d₂ B C h₃ h₄ =
+    pullHom (F := modulesPseudofunctor)
+      (pullbackObjUnitIso r ≪≫ (pullbackObjUnitIso b).symm).hom d₀ A C h₅ h₆ := by
+  rw [Iso.trans_hom, Iso.symm_hom, pullHom_pullbackObjUnitIso, pullHom_pullbackObjUnitIso,
+    pullHom_pullbackObjUnitIso]
+  exact (Category.assoc _ _ _).trans (congrArg _ (Iso.inv_hom_id_assoc _ _))
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal MonoidalCategory in
+/-- Restriction commutes with tensor products: restricting `φ₁ ⊗ φ₂`, read through the tensor
+comparisons `f^* (M₁ ⊗ M₂) ≅ f^* M₁ ⊗ f^* M₂` of the strong monoidal pullback, gives the tensor
+product of the restrictions of `φ₁` and `φ₂`. -/
+lemma pullHom_δ_comp_tensorHom_comp_μ {X X' Y Y' : Scheme.{u}} {M₁ M₂ : X.Modules}
+    {N₁ N₂ : X'.Modules} {f : Y ⟶ X} {f' : Y ⟶ X'}
+    (φ₁ : (pullback f).obj M₁ ⟶ (pullback f').obj N₁)
+    (φ₂ : (pullback f).obj M₂ ⟶ (pullback f').obj N₂)
+    (g : Y' ⟶ Y) (gf : Y' ⟶ X) (gf' : Y' ⟶ X') (hgf : g ≫ f = gf) (hgf' : g ≫ f' = gf') :
+    pullHom (F := modulesPseudofunctor) (M₁ := (M₁ ⊗ M₂ : X.Modules))
+        (M₂ := (N₁ ⊗ N₂ : X'.Modules)) (f₁ := f) (f₂ := f')
+        (δ (pullback f) M₁ M₂ ≫ (φ₁ ⊗ₘ φ₂ : (_ : Y.Modules) ⊗ _ ⟶ _) ≫ μ (pullback f') N₁ N₂) g gf
+          gf' hgf hgf' =
+      δ (pullback gf) M₁ M₂ ≫
+        (pullHom (F := modulesPseudofunctor) (M₁ := M₁) (M₂ := N₁) (f₁ := f) (f₂ := f') φ₁ g gf gf'
+            hgf hgf' ⊗ₘ
+          pullHom (F := modulesPseudofunctor) (M₁ := M₂) (M₂ := N₂) (f₁ := f) (f₂ := f') φ₂ g gf
+            gf' hgf hgf') ≫
+        μ (pullback gf') N₁ N₂ := by
+  subst hgf hgf'
+  -- `rw` cannot rewrite the left side: its motive is not type-correct, because the tensor product
+  -- `M₁ ⊗ M₂` is formed in `X.Modules` rather than in the fibre of `modulesPseudofunctor`.
+  refine (modulesPseudofunctor_pullHom (M₁ := M₁ ⊗ M₂) (M₂ := N₁ ⊗ N₂) _ g _ _ rfl rfl).trans ?_
+  rw [modulesPseudofunctor_pullHom, modulesPseudofunctor_pullHom]
+  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.id_comp, Category.comp_id]
+  have key : (pullbackComp g f).inv.app (M₁ ⊗ M₂) ≫
+      (pullback g).map (δ (pullback f) M₁ M₂ ≫ (φ₁ ⊗ₘ φ₂) ≫ μ (pullback f') N₁ N₂) ≫
+        (pullbackComp g f').hom.app (N₁ ⊗ N₂) =
+      δ (pullback (g ≫ f)) M₁ M₂ ≫
+        ((pullbackComp g f).inv.app M₁ ≫ (pullback g).map φ₁ ≫ (pullbackComp g f').hom.app N₁ ⊗ₘ
+          (pullbackComp g f).inv.app M₂ ≫ (pullback g).map φ₂ ≫
+            (pullbackComp g f').hom.app N₂) ≫ μ (pullback (g ≫ f')) N₁ N₂ := by
+    have hμ := NatTrans.IsMonoidal.tensor (τ := (pullbackComp g f').hom) N₁ N₂
+    rw [Functor.LaxMonoidal.comp_μ, Category.assoc] at hμ
+    rw [pullback_comp_δ, Category.assoc, Category.assoc, Category.assoc,
+      tensorHom_comp_tensorHom_assoc]
+    simp only [Iso.hom_inv_id_app_assoc, ← tensorHom_comp_tensorHom_assoc, ← hμ]
+    simp
+  exact key
 
 end AlgebraicGeometry.Scheme.Modules
 

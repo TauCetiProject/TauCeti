@@ -111,7 +111,7 @@ theorem eLpNormWkp_clm_apply_le (hp : 1 ≤ p) {U V : Set ℂ} (hU : IsOpen U) (
     (h0 : ∀ x ∈ U \ V, ∀ l ≤ k, iteratedFDeriv ℝ l (fun y ↦ a y (f y)) x = 0) :
     eLpNormWkp p U k (fun y ↦ a y (f y)) ≤ ((k + 1) * (c * 2 ^ k) : ℝ≥0) * eLpNormWkp p V k f := by
   have h1 : ‖ContinuousLinearMap.id ℝ (G₂ →L[ℝ] G₃)‖₊ * c ≤ c :=
-    mul_le_of_le_one_left c.property ContinuousLinearMap.norm_id_le
+    mul_le_of_le_one_left c.val_nonneg ContinuousLinearMap.norm_id_le
   exact (eLpNormWkp_bilin_le hp (ContinuousLinearMap.id ℝ (G₂ →L[ℝ] G₃)) hU hV hVU ha hf hc
     h0).trans (by gcongr)
 

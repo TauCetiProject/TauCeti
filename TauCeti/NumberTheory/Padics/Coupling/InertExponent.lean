@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.LubinTateEquation
+public import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FieldSimp
 import TauCeti.RingTheory.PowerSeries.DilationEquation

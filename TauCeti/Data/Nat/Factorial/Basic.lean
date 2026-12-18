@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Zify
@@ -29,11 +30,15 @@ termwise comparison of the power series of `x * exp (x ^ 2 / 6)` and `sinh x`;
 termwise comparison that sums moment bounds `((n + 1)!)² aⁿ` against the series of `cosh`;
 `Nat.pow_three_le_two_mul_descFactorial_three`, `n ^ 3 ≤ 2 * (n)₃` for `6 ≤ n`, comparing the
 number of triples of `n` elements with the number of injective ones;
+`Nat.pow_le_two_pow_mul_descFactorial`, `n ^ k ≤ 2 ^ k * (n)ₖ` for `2 * k ≤ n`;
 `Nat.pow_three_le_factorial`, `n ^ 3 ≤ n !` for `6 ≤ n`;
+`Nat.factorial_le_pow_sub_one`, `n ! ≤ n ^ (n - 1)`;
 `Nat.pow_dvd_factorial_of_mul_le`, the elementary divisibility `p ^ m ∣ j!` whenever `p * m ≤ j`
 and `0 < p`;
 `Nat.factorial_add_mul_factorial_add_le`, `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, which bounds
 products of factorials in double hypergeometric series;
+`Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial`, `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`,
+which splits the factorial of a sum at the cost of a geometric factor;
 `Nat.ascFactorial_two_mul_le_pow_add`, `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, the inequality
 of arithmetic and geometric means for a rising factorial of even length;
 `Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
@@ -124,6 +129,13 @@ theorem factorial_add_mul_factorial_add_le (s j : ℕ) :
     _ = (s + j + s).choose s * (s + j)! * s ! * j ! := by ac_rfl
     _ = (s + j + s)! * j ! := by rw [e₂]
 
+/-- The factorial of a sum splits at the cost of a geometric factor:
+`(k + n)! ≤ 2 ^ (k + n) * k ! * n !`. -/
+theorem factorial_add_le_two_pow_mul_factorial_mul_factorial (k n : ℕ) :
+    (k + n)! ≤ 2 ^ (k + n) * k ! * n ! := by
+  rw [← add_choose_mul_factorial_mul_factorial k n]
+  exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (choose_le_two_pow _ _))
+
 /-- A rising factorial of even length is at most the power of its middle:
 `n (n + 1) ⋯ (n + 2k - 1) ≤ (n + k) ^ (2k)`, an instance of the inequality of arithmetic and
 geometric means. -/
@@ -151,12 +163,29 @@ theorem pow_three_le_two_mul_descFactorial_three {n : ℕ} (hn : 6 ≤ n) :
   simp only [descFactorial_succ, descFactorial_zero]
   grind
 
+/-- For `2 * k ≤ n`, the falling factorial `(n)ₖ` is at least `(n / 2) ^ k`:
+`n ^ k ≤ 2 ^ k * (n)ₖ`. -/
+theorem pow_le_two_pow_mul_descFactorial {n k : ℕ} (hk : 2 * k ≤ n) :
+    n ^ k ≤ 2 ^ k * n.descFactorial k :=
+  calc n ^ k ≤ (2 * (n + 1 - k)) ^ k := Nat.pow_le_pow_left (by omega) k
+    _ = 2 ^ k * (n + 1 - k) ^ k := Nat.mul_pow 2 _ k
+    _ ≤ 2 ^ k * n.descFactorial k := Nat.mul_le_mul_left _ (Nat.pow_sub_le_descFactorial n k)
+
 /-- From `n = 6` on, the cube of `n` is at most `n!`: `n ^ 3 ≤ n !`. -/
 theorem pow_three_le_factorial {n : ℕ} (hn : 6 ≤ n) : n ^ 3 ≤ n ! := by
   have h2 : 2 ≤ (n - 3)! := Nat.factorial_two ▸ Nat.factorial_le (by omega)
   calc n ^ 3 ≤ 2 * n.descFactorial 3 := pow_three_le_two_mul_descFactorial_three hn
     _ ≤ (n - 3)! * n.descFactorial 3 := Nat.mul_le_mul_right _ h2
     _ = n ! := Nat.factorial_mul_descFactorial (by omega)
+
+/-- The factorial `n !` is at most `n ^ (n - 1)`: `n !` is the falling factorial `(n)_{n - 1}`. -/
+theorem factorial_le_pow_sub_one (n : ℕ) : n ! ≤ n ^ (n - 1) := by
+  rcases n with _ | n
+  · simp
+  have h : (n + 1)! = (n + 1).descFactorial n := by
+    simpa using (Nat.factorial_mul_descFactorial (Nat.le_add_right n 1)).symm
+  rw [Nat.add_sub_cancel, h]
+  exact Nat.descFactorial_le_pow _ _
 
 /-- Elementary factorial divisibility: `p ^ m` divides `j!` whenever `p * m ≤ j` and `0 < p`. -/
 theorem pow_dvd_factorial_of_mul_le {p m j : ℕ} (hp : 0 < p) (h : p * m ≤ j) :

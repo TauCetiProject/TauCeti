@@ -69,7 +69,7 @@ exclusion of `D̃₄` that `TauCeti.not_isFiniteType_affineD₄` gets from the d
   **the admissible three-armed shapes**. A finite-type
   star with arms of `a ≤ b ≤ c` further vertices has `a = 0` (a chain), or `a = b = 1` (a fork of
   type `D`), or `a = 1`, `b = 2` and `c ≤ 4` (types `E₆`, `E₇`, `E₈`). The solutions are read off
-  Mathlib's `ADEInequality.lt_three`, `.lt_four` and `.lt_six`.
+  Mathlib's `Rat.one_lt_one_div_add_one_div_add_one_div_iff`.
 * `TauCeti.not_isFiniteType_affineE₆`, `TauCeti.not_isFiniteType_affineE₇`,
   `TauCeti.not_isFiniteType_affineE₈`: the three critical stars are not of finite type.
 
@@ -522,28 +522,11 @@ theorem eq_zero_or_eq_one_one_or_eq_one_two_le_four_of_isFiniteType_star_three
     {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c)
     (h : IsFiniteType (starCartanMatrix ![a, b, c])) :
     a = 0 ∨ (a = 1 ∧ b = 1) ∨ (a = 1 ∧ b = 2 ∧ c ≤ 4) := by
-  -- With `p = a + 1 ≤ q = b + 1 ≤ r = c + 1` the bound is Mathlib's ADE inequality, whose
-  -- solutions `ADEInequality.lt_three`, `.lt_four` and `.lt_six` cut out one at a time.
-  have hsum : 1 < ADEInequality.sumInv {a.succPNat, b.succPNat, c.succPNat} := by
-    rw [ADEInequality.sumInv_pqr]
-    push_cast [Nat.succPNat_coe]
-    exact one_lt_sum_inv_of_isFiniteType_star_three h
-  have hpq : a.succPNat ≤ b.succPNat := Nat.succPNat_le_succPNat.2 hab
-  have hqr : b.succPNat ≤ c.succPNat := Nat.succPNat_le_succPNat.2 hbc
-  have ha : a + 1 < 3 := ADEInequality.lt_three hpq hqr hsum
-  rcases Nat.lt_or_ge a 1 with ha0 | ha1
-  · exact Or.inl (by omega)
-  obtain rfl : a = 1 := by omega
-  have htwo : Nat.succPNat 1 = 2 := rfl
-  rw [htwo] at hsum
-  have hb : b + 1 < 4 := ADEInequality.lt_four hqr hsum
-  rcases Nat.lt_or_ge b 2 with hb1 | hb2
-  · exact Or.inr (Or.inl ⟨rfl, by omega⟩)
-  obtain rfl : b = 2 := by omega
-  have hthree : Nat.succPNat 2 = 3 := rfl
-  rw [hthree] at hsum
-  have hc : c + 1 < 6 := ADEInequality.lt_six hsum
-  exact Or.inr (Or.inr ⟨rfl, rfl, by omega⟩)
+  -- With `p = a + 1 ≤ q = b + 1 ≤ r = c + 1` the bound is Mathlib's ADE inequality.
+  have hsum := one_lt_sum_inv_of_isFiniteType_star_three h
+  have := (Rat.one_lt_one_div_add_one_div_add_one_div_iff (a + 1) (b + 1) (c + 1) (by omega)
+    (by omega) (by omega)).1 (by push_cast; simpa only [one_div] using hsum)
+  omega
 
 /-- The extended Dynkin diagram `Ẽ₆`, the star with three arms of two vertices each, is not of
 finite type: its marks are a null vector. -/

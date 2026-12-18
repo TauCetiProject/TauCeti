@@ -86,7 +86,9 @@ theorem lintegral_le_mul_scaledBesselLength_rpow_neg [MeasurableSpace R] [Measur
   refine ((R).lintegral_le_mul_rightCosetOpNorm_rpow_neg gradedGram_one_mem_unitary ν x' y ha hA
     hf).trans ?_
   refine mul_le_mul' (mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal ?_)) le_rfl
-  have hy : 1 ≤ scaledBesselLength y b := by rw [scaledBesselLength_def]; exact le_max_left _ _
+  have hy : 1 ≤ scaledBesselLength y b := by
+    rw [scaledBesselLength_eq_scaledRightCosetLength]
+    exact (R).one_le_scaledRightCosetLength _ y
   exact Real.rpow_le_rpow_of_nonpos (zero_lt_one.trans_le hy) hw (neg_nonpos.mpr ha)
 
 end TauCeti

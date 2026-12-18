@@ -36,6 +36,8 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   through the permutation `Equiv.Perm.decomposeFin.symm (0, σ)` of `Fin (n + 1)` fixing `0`.
 * `Fin.exists_perm_mem_iff_val_lt_card`: some permutation of `Fin n` carries the first `#S`
   indices onto a given `S : Finset (Fin n)`.
+* `Fin.exists_equiv_comp_castAdd_eq`: an embedding `Fin r ↪ Fin N` extends to a bijection
+  `Fin (r + (N - r)) ≃ Fin N` that is the embedding on the first `r` indices.
 * `TauCeti.isCycleOn_finRotate`: the rotation `finRotate n` is a single cycle on all of `Fin n`.
 * `TauCeti.closure_finRotate_swap_eq_top`: the rotation `finRotate n` and the transposition `(0 1)`
   generate the permutations of `Fin n`.
@@ -57,6 +59,9 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `Equiv.Perm.finRotatePowEquiv`: every permutation of `Fin (n + 1)` is uniquely an inverse power
   of `finRotate (n + 1)` followed by a permutation fixing `0`; `Equiv.Perm.sign_finRotatePowEquiv`
   gives its sign.
+  `Equiv.Perm.finRotatePowEquiv_last_apply_castSucc` evaluates it at rotation index `Fin.last n`,
+  and `Equiv.Perm.finRotatePowEquiv_mk_symm_snd` recovers a permutation sending `k` to `0` from
+  its inverse decomposition.
 * `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
 
@@ -120,6 +125,16 @@ theorem exists_perm_mem_iff_val_lt_card {n : ℕ} (S : Finset (Fin n)) :
     ⟨fun h ↦ by_contra fun hi ↦ Equiv.extendSubtype_not_mem _ i hi h,
       fun hi ↦ Equiv.extendSubtype_mem _ i hi⟩⟩
 
+/-- An embedding `g : Fin r ↪ Fin N` extends to a bijection `Fin (r + (N - r)) ≃ Fin N` that is
+`g` on the first `r` indices. -/
+theorem exists_equiv_comp_castAdd_eq {r N : ℕ} (g : Fin r ↪ Fin N) :
+    ∃ e : Fin (r + (N - r)) ≃ Fin N, e ∘ castAdd (N - r) = g := by
+  have hr : r ≤ N := by simpa using Fintype.card_le_of_embedding g
+  let c : Fin r → Fin N := finCongr (Nat.add_sub_cancel' hr) ∘ castAdd (N - r)
+  have hc : Function.Injective c := (finCongr _).injective.comp (castAdd_injective _ _)
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair c g hc g.injective
+  exact ⟨(finCongr (Nat.add_sub_cancel' hr)).trans σ, funext hσ⟩
+
 /-- Reversing indices twice via `Fin.revPerm` is the identity permutation. -/
 @[simp]
 theorem revPerm_mul_self {n : ℕ} : (revPerm : Equiv.Perm (Fin n)) * revPerm = 1 := by
@@ -147,7 +162,7 @@ theorem closure_finRotate_swap_eq_top : ∀ {n : ℕ} [NeZero n],
   | 1, _ => eq_top_iff.2 fun g _ => Subsingleton.elim g 1 ▸ one_mem _
   | n + 2, _ => by
     simpa using Equiv.Perm.closure_cycle_adjacent_swap (σ := finRotate (n + 2)) isCycle_finRotate
-      support_finRotate 0
+      supportFinset_finRotate 0
 
 end TauCeti
 
@@ -475,6 +490,24 @@ theorem finRotatePowEquiv_symm_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
   obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
   rw [← finRotatePowEquiv_symm_fst, Equiv.symm_apply_apply, finRotatePowEquiv_apply,
     mul_assoc, ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
+
+/-- A permutation `τ` with `τ k = 0` is `finRotatePowEquiv n (k, σ)`, where `σ` is the permutation
+of the remaining points in its inverse decomposition. -/
+theorem finRotatePowEquiv_mk_symm_snd {n : ℕ} {k : Fin (n + 1)} {τ : Perm (Fin (n + 1))}
+    (h : τ k = 0) : finRotatePowEquiv n (k, ((finRotatePowEquiv n).symm τ).2) = τ := by
+  rw [← (Equiv.symm_apply_eq τ).2 h.symm, ← finRotatePowEquiv_symm_fst, Prod.mk.eta,
+    Equiv.apply_symm_apply]
+
+/-- The permutation `finRotatePowEquiv n (Fin.last n, σ)` sends `i.castSucc` to `(σ i).succ`: it
+acts by `σ` on the points `1, …, n`, shifted down by one, and sends `Fin.last n` to `0`. -/
+@[simp]
+theorem finRotatePowEquiv_last_apply_castSucc {n : ℕ} (σ : Perm (Fin n)) (i : Fin n) :
+    finRotatePowEquiv n (Fin.last n, σ) i.castSucc = (σ i).succ := by
+  have : (finRotate (n + 1) ^ n) i.succ = i.castSucc := Fin.ext <| by
+    rw [Fin.coe_finRotate_pow, Fin.val_succ, Fin.val_castSucc, add_assoc, add_comm 1 n,
+      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+  rw [finRotatePowEquiv_apply, mul_apply, Fin.val_last, (Equiv.symm_apply_eq _).2 this.symm]
+  simp
 
 /-- The inverse of the `k`-th power of the rotation `finRotate (n + 1)`, a cycle of length
 `n + 1`, has sign `(-1) ^ (n k)`. -/

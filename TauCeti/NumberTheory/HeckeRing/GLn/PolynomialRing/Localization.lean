@@ -73,12 +73,12 @@ section PLocalRational
 `e : Fin n → ℤ` for `p ≠ 0`, taking the junk value `1` at `p = 0` to match `natDiagGL`. -/
 noncomputable def intPowDiagGL (p : ℕ) (e : Fin n → ℤ) : GL (Fin n) ℚ :=
   if hp : p = 0 then 1
-  else TauCeti.diagGL fun i ↦ Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp) ^ e i
+  else GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp) ^ e i
 
 /-- Formula for `intPowDiagGL` when `0 < p`. -/
 theorem intPowDiagGL_of_pos {p : ℕ} (hp : 0 < p) (e : Fin n → ℤ) :
     intPowDiagGL n p e =
-      TauCeti.diagGL fun i ↦ Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.ne') ^ e i :=
+      GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.ne') ^ e i :=
   dite_eq_right hp.ne'
 
 /-- Matrix coercion of `intPowDiagGL` for `0 < p`. -/
@@ -86,7 +86,7 @@ theorem intPowDiagGL_of_pos {p : ℕ} (hp : 0 < p) (e : Fin n → ℤ) :
 theorem intPowDiagGL_coe {p : ℕ} (hp : 0 < p) (e : Fin n → ℤ) :
     (↑(intPowDiagGL n p e) : Matrix (Fin n) (Fin n) ℚ) =
       Matrix.diagonal fun i ↦ (p : ℚ) ^ e i := by
-  rw [intPowDiagGL_of_pos n hp, TauCeti.diagGL_coe]; congr 1; funext i
+  rw [intPowDiagGL_of_pos n hp, GeneralLinearGroup.coe_diagonal_apply]; congr 1; funext i
   rw [Units.val_zpow_eq_zpow_val, Units.val_mk0]
 
 /-- `intPowDiagGL` at the zero exponent vector is `1`. -/

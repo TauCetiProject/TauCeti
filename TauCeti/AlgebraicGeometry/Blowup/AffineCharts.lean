@@ -100,7 +100,7 @@ theorem affineBlowupι_preimage_basicOpen (ha : a ∈ I) {b : R} (hb : b ∈ I) 
     Proj.awayι_preimage_basicOpen _ _ _ (monomialDegreeOne_mem_grade hb) one_pos,
     SpecMap_preimage_basicOpen]
   congr 1
-  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom, RingEquiv.coe_toRingHom,
+  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv]
   rw [← awayEquivAffineBlowup_apply_mk_monomialDegreeOne S ha hb]
   -- `(b t)/(a t)` is the localization element `(b t)¹/(a t)¹` of `D₊(a t) ∩ D₊(b t)`.
@@ -173,6 +173,6 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
       ofIdealTop ((J.map (algebraMap R (I.affineBlowup a S))).map
         (Scheme.ΓSpecIso (.of (I.affineBlowup a S))).inv.hom) := by
   rw [← comap_comp, affineBlowupι_toSpecCoeff,
-    comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom]
+    comap_ofIdealSpec, CommRingCat.hom_ofHom]
 
 end TauCeti.AlgebraicGeometry

@@ -62,6 +62,11 @@ noncomputable def faceIdeal (F : AddSubmonoid M) (R : Type*) [CommSemiring R] :
 theorem faceIdeal_def (F : AddSubmonoid M) (R : Type*) [CommSemiring R] :
     F.faceIdeal R = Ideal.span (of' R M '' (F : Set M)ᶜ) := (rfl)
 
+/-- The ideal of an intersection of additive submonoids is the supremum of their face ideals. -/
+theorem faceIdeal_iInf {ι : Sort*} (F : ι → AddSubmonoid M) :
+    (⨅ j, F j).faceIdeal R = ⨆ j, (F j).faceIdeal R := by
+  simp only [faceIdeal_def, coe_iInf, Set.compl_iInter, Set.image_iUnion, Ideal.span_iUnion]
+
 /-- An ideal contains the face ideal exactly when it contains every coefficient-one monomial
 whose exponent lies outside the submonoid. -/
 theorem faceIdeal_le_iff (F : AddSubmonoid M) (I : Ideal (AddMonoidAlgebra R M)) :
@@ -140,9 +145,10 @@ theorem mem_faceIdeal_iff (p : AddMonoidAlgebra R M) :
   simp
 
 /-- The monomial face ideal is exactly the kernel of restriction. -/
-theorem ker_faceRestriction : RingHom.ker (F.faceRestriction hF R) = F.faceIdeal R := by
+theorem ker_faceRestriction :
+    RingHom.ker (F.faceRestriction hF R : R[M] →+* R[F]) = F.faceIdeal R := by
   ext p
-  rw [F.mem_faceIdeal_iff hF, RingHom.mem_ker, ← coeff_inj]
+  rw [F.mem_faceIdeal_iff hF, RingHom.mem_ker, RingHom.coe_coe, ← coeff_inj]
   simp [Finsupp.ext_iff]
 
 include hF in
@@ -277,8 +283,8 @@ include hF in
 theorem faceIdeal_le_comap_mapDomainRingHom_nsmul (hn : n ≠ 0) :
     F.faceIdeal R ≤ (F.faceIdeal R).comap (mapDomainRingHom R (nsmulAddMonoidHom n)) := by
   intro p hp
-  rw [← F.ker_faceRestriction hF, RingHom.mem_ker] at hp
-  rw [Ideal.mem_comap, ← F.ker_faceRestriction hF, RingHom.mem_ker,
+  rw [← F.ker_faceRestriction hF, RingHom.mem_ker, RingHom.coe_coe] at hp
+  rw [Ideal.mem_comap, ← F.ker_faceRestriction hF, RingHom.mem_ker, RingHom.coe_coe,
     F.faceRestriction_mapDomainRingHom_nsmul hF hn, hp, map_zero]
 
 /-- For `n ≠ 0`, the preimage of the zero locus of a monomial ideal under raising monomials to
@@ -323,6 +329,6 @@ the face has unique sums. In particular, this applies to every submonoid of a la
 theorem faceIdeal_isPrime [NoZeroDivisors R] [Nontrivial R] [UniqueSums F] :
     (F.faceIdeal R).IsPrime := by
   rw [← F.ker_faceRestriction hF]
-  exact RingHom.ker_isPrime (F.faceRestriction hF R)
+  exact RingHom.ker_isPrime (F.faceRestriction hF R : R[M] →+* R[F])
 
 end AddSubmonoid

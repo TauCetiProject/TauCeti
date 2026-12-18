@@ -200,7 +200,7 @@ private theorem endOfPoint_prodTrivial_eq_iff (v : M) {A : Type*} [CommRing A] [
 /-- An algebra-valued point lies in the stabilizer of `v` exactly when it fixes `1 ⊗ v`. -/
 theorem stabilizerHopfIdeal_le_ker_iff (v : M) {A : Type*} [CommRing A] [Algebra k A]
     (g : WithConv (H →ₐ[k] A)) :
-    (stabilizerHopfIdeal k H v).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (stabilizerHopfIdeal k H v).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       endOfPoint M g.ofConv (1 ⊗ₜ[k] v) = 1 ⊗ₜ[k] v := by
   let : Comodule k H k := trivial
   rw [stabilizerHopfIdeal_def, Submodule.stabilizerHopfIdeal_le_ker_iff,

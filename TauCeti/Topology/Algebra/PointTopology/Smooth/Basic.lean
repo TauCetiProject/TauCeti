@@ -204,8 +204,8 @@ theorem isOpenMap_comap_of_smooth {k K A B : Type*} [CommRing k]
   refine IsOpenMap.of_nhds_le fun x ↦ ?_
   obtain ⟨g, hg, hxg⟩ : ∃ g ∈ s, x g ≠ 0 := by
     by_contra! h
-    have hle : Ideal.span s ≤ RingHom.ker x := Ideal.span_le.2 h
-    have h1 : (1 : B) ∈ RingHom.ker x := hle (hs ▸ Submodule.mem_top)
+    have hle : Ideal.span s ≤ RingHom.ker (x : B →+* K) := Ideal.span_le.2 h
+    have h1 : (1 : B) ∈ RingHom.ker (x : B →+* K) := hle (hs ▸ Submodule.mem_top)
     simp at h1
   have := hstd g hg
   let L := Localization.Away g

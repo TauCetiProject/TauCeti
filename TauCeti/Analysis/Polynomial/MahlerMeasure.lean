@@ -22,8 +22,15 @@ measure. Dividing by `y` turns this into a bound by the distance `|x / y - α|`.
 Applied to a polynomial with integer coefficients at an integer point where `F` does not vanish,
 the left-hand side is at least `1`; this is Liouville's inequality.
 
+The file starts with two basic evaluations of the Mahler measure, of a power and of `X`, and
+with the lower bound of the logarithmic Mahler measure by the leading coefficient.
+
 ## Main results
 
+* `Polynomial.mahlerMeasure_pow`: `M(p ^ n) = M(p) ^ n`.
+* `Polynomial.mahlerMeasure_X`: `M(X) = 1`.
+* `Polynomial.log_norm_leadingCoeff_le_logMahlerMeasure`: `log ‖a‖ ≤ m(p)`, with `a` the leading
+  coefficient of `p` and `m(p)` the logarithmic Mahler measure.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul`:
   `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` for every `x : Fin 2 → ℂ`.
 * `Polynomial.norm_eval_homogenize_le_mahlerMeasure_mul_norm_div_sub`:
@@ -41,6 +48,26 @@ Here `‖x‖ = max ‖x 0‖ ‖x 1‖` is the sup norm on `Fin 2 → ℂ`.
 public section
 
 namespace Polynomial
+
+/-- The Mahler measure of a power is the power of the Mahler measure. -/
+@[simp]
+theorem mahlerMeasure_pow (p : ℂ[X]) (n : ℕ) : (p ^ n).mahlerMeasure = p.mahlerMeasure ^ n := by
+  simpa using prod_mahlerMeasure_eq_mahlerMeasure_prod (Multiset.replicate n p)
+
+/-- The Mahler measure of `X` is `1`. -/
+@[simp]
+theorem mahlerMeasure_X : (X : ℂ[X]).mahlerMeasure = 1 := by
+  simpa using mahlerMeasure_X_sub_C 0
+
+/-- The logarithm of the norm of the leading coefficient is at most the logarithmic Mahler
+measure, by Jensen's formula; this is the logarithmic form of `leadingCoeff_le_mahlerMeasure`, and
+it also holds for `p = 0`, where both sides are `0`. -/
+theorem log_norm_leadingCoeff_le_logMahlerMeasure (p : ℂ[X]) :
+    Real.log ‖p.leadingCoeff‖ ≤ p.logMahlerMeasure := by
+  rw [logMahlerMeasure_eq_log_leadingCoeff_add_sum_log_roots]
+  refine le_add_of_nonneg_right (Multiset.sum_nonneg fun x hx ↦ ?_)
+  obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hx
+  exact Real.posLog_nonneg
 
 /-- If `α` is a root of `f ∈ ℂ[X]` of degree `d`, the homogenization `F` of `f` in degree `d`
 satisfies `‖F(x)‖ ≤ 2 ^ (d - 1) M(f) ‖x‖ ^ (d - 1) ‖x 0 - α x 1‖` at every point

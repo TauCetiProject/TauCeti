@@ -43,6 +43,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
+* `ZMod.even_val_add_one_iff`: for even `n`, taking a successor reverses the parity of `val`.
 * `Multiplicative.eq_one_or_eq_ofAdd_one`: every element of `C₂` is `1` or `σ`.
 * `AddMonoidHom.exists_eq_one_of_ne_zero`: a nonzero sign character `G →+ ZMod 2` takes the
   value `1` somewhere.
@@ -53,6 +54,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `TauCeti.one_ne_ofAdd_one`, `TauCeti.ofAdd_one_mul_ofAdd_one`: the generator `σ` is not the
   identity and squares to the identity.
 * `TauCeti.sum_cyclicTwo`: a sum over `C₂` is the sum of the values at `1` and at `σ`.
+* `TauCeti.boolEquivZModTwo`: the bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`, with
+  `TauCeti.boolEquivZModTwo_apply` and `TauCeti.boolEquivZModTwo_symm_apply`.
 -/
 
 public section
@@ -125,6 +128,18 @@ theorem even_val_add_one_of_odd_val (hn : Even n) {k : ZMod n} (hk : Odd k.val) 
     · rw [h, Nat.mod_self]
       exact .zero
 
+/-- For an even modulus, taking a successor reverses the parity of the canonical value. -/
+theorem even_val_add_one_iff (k : ZMod n) (hn : Even n) :
+    Even (k + 1).val ↔ ¬Even k.val := by
+  refine ⟨fun h₁ h₀ ↦ ?_, fun h₀ ↦ even_val_add_one_of_odd_val hn (Nat.not_even_iff_odd.mp h₀)⟩
+  rcases n.eq_zero_or_pos with rfl | hpos
+  · -- On `ZMod 0 = ℤ`, `val` is the absolute value and preserves parity.
+    exact Nat.not_even_iff_odd.mpr (Int.natAbs_odd.2 (Int.natAbs_even.1 h₀).add_one) h₁
+  · have : NeZero n := ⟨hpos.ne'⟩
+    have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
+    rw [val_add, val_one, Nat.even_iff, Nat.mod_mod_of_dvd _ (even_iff_two_dvd.mp hn)] at h₁
+    exact Nat.not_even_iff_odd.mpr h₀.add_one (Nat.even_iff.mpr h₁)
+
 end ZMod
 
 namespace Multiplicative
@@ -185,5 +200,21 @@ theorem sum_cyclicTwo {M : Type*} [AddCommMonoid M] (f : Multiplicative (ZMod 2)
     ∑ g, f g = f 1 + f (Multiplicative.ofAdd 1) :=
   Fintype.sum_eq_add _ _ (by decide) fun g hg ↦ by
     rcases g.eq_one_or_eq_ofAdd_one with rfl | rfl <;> simp at hg
+
+/-- The bijection `Bool ≃ ZMod 2` that sends `b` to `b.toNat`. -/
+def boolEquivZModTwo : Bool ≃ ZMod 2 where
+  toFun b := (b.toNat : ZMod 2)
+  invFun a := decide (a = 1)
+  left_inv := by decide
+  right_inv := by decide
+
+/-- The bijection `boolEquivZModTwo` sends `b : Bool` to `b.toNat`. -/
+@[simp]
+theorem boolEquivZModTwo_apply (b : Bool) : boolEquivZModTwo b = (b.toNat : ZMod 2) := (rfl)
+
+/-- The inverse of `boolEquivZModTwo` sends `a : ZMod 2` to `true` exactly when `a = 1`. -/
+@[simp]
+theorem boolEquivZModTwo_symm_apply (a : ZMod 2) : boolEquivZModTwo.symm a = decide (a = 1) :=
+  (rfl)
 
 end TauCeti

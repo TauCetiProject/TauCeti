@@ -406,7 +406,8 @@ theorem matrixEquiv_ofUnits (u : GL ι R) : matrixEquiv R ι (ofUnits _ u) = mkO
 unit `a` of `R` to the class of the unit `diag(1, …, a, …, 1)` of the matrix ring `Matrix ι ι R`,
 with `a` in any one diagonal position `i`. -/
 theorem matrixEquiv_symm_ofUnits (i : ι) (a : Rˣ) :
-    (matrixEquiv R ι).symm (ofUnits R a) = ofUnits _ (diagGL (Pi.mulSingle i a)) := by
+    (matrixEquiv R ι).symm (ofUnits R a) = ofUnits _ (GeneralLinearGroup.diagonal (Pi.mulSingle
+        i a)) := by
   rw [MulEquiv.symm_apply_eq, matrixEquiv_ofUnits, mkOfFintype_diagGL]
   simp [Pi.mulSingle_apply, apply_ite]
 

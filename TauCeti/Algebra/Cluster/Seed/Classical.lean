@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Principal
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
 public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
@@ -25,14 +26,21 @@ the form by zero (`Seed.withZeroForm`) yields an isomorphic mutation tree and id
 cluster variables, cluster algebras, upper cluster algebras, and upper bounds of any two seeds
 sharing the same exchange data and Laurent chart.
 
-Over a division ring (and in particular a field), every reachable coordinate of a classical seed
-has a unique finite expansion in the initial Laurent ring (`Seed.classicalLaurentExpansion`),
-invariant under injective ambient extensions. For a geometric binary seed over `ℤ` in the
-polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
+The classical Laurent expansion `Seed.classicalLaurentExpansion` of reachable coordinates, with
+nonnegative frozen exponents, is imported from `TauCeti.Algebra.Cluster.Seed.Laurent.Classical`;
+this file applies it to the binary and principal seeds. For a geometric binary seed over `ℤ` in
+the polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
 the subtraction-free geometric coordinates of `YSeed.subtractionFreeCoordinate`. Specializing to
 the principal extension gives `Seed.classicalPrincipal` and the unique integral Laurent
-representatives `ExchangeMatrix.principalLaurent`, which are polynomial in the principal
-coefficient variables and regroup cleanly over `ℤ[u_i]`.
+representatives `ExchangeMatrix.principalLaurent`, which are nonzero, satisfy the integral
+exchange recurrence (`ExchangeMatrix.principalLaurent_append_singleton_mul`), are polynomial in
+the principal coefficient variables, and regroup cleanly over `ℤ[u_i]`.
+
+For a coefficient semifield `P` and a matrix without frozen rows, specializing the principal
+coefficient variables of `principalLaurent` to `y : K → P` and dividing by the realized
+F-polynomial value gives the formal normalized representative
+`ExchangeMatrix.normalizedLaurent B y w j` over `ℤ[P]`, compatible with coefficient-semifield
+homomorphisms (`ExchangeMatrix.mapRingHom_normalizedLaurent`).
 
 ## References
 
@@ -40,8 +48,10 @@ coefficient variables and regroup cleanly over `ℤ[u_i]`.
   Theorem 3.1.
 * A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double Bruhat
   cells*, Duke Math. J. 126 (2005), Theorem 1.5 and Corollary 1.12.
+* S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*, Invent. Math.
+  154 (2003), Proposition 11.2.
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
-  §2 and Proposition 3.6.
+  §2, Proposition 3.6 and Theorem 3.7.
 -/
 
 public section
@@ -270,87 +280,6 @@ theorem upperBound_eq_of_state_eq_of_laurentChart_eq {s₁ s₂ : Seed c row 1 B
     withZeroForm_eq_of_state_eq_of_laurentChart_eq hstate hchart]
 
 end FormIndependence
-
-section DivisionRingLaurent
-
-variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
-  [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-  [DivisionRing D] [Algebra R D]
-
-/-- Every coordinate of a reachable classical seed in a division ring has a unique finite
-expansion in the initial Laurent ring. -/
-theorem existsUnique_laurentChart_eq (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) :
-    ∃! p : LaurentRing R I, s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : D) := by
-  let e := QuantumTorus.untwistedEquiv (R := R) (L := I →₀ ℤ) (1 : Rˣ) s.form
-    (fun _ _ ↦ one_zpow _)
-  have he (q : QuantumTorus R (I →₀ ℤ) 1 s.form) : s.laurentChart (e q) = s.chart.eval q := by
-    rw [laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply, AlgHom.comp_apply,
-      AlgEquiv.toAlgHom_apply, e.symm_apply_apply]
-  obtain ⟨q, hq, huniq⟩ := s.existsUnique_monomial_laurentExpansion ht (a := Finsupp.single i 1)
-    (fun k ↦ by rw [Finsupp.single_apply]; split <;> decide)
-  refine ⟨e q, (he q).trans hq, fun p hp ↦ ?_⟩
-  rw [← e.apply_symm_apply p]
-  exact congrArg e (huniq (e.symm p) ((he (e.symm p)).symm.trans (by simpa using hp)))
-
-/-- The unique finite Laurent representative of a reachable coordinate in the initial classical
-chart. -/
-def classicalLaurentExpansion (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) : LaurentRing R I :=
-  (s.existsUnique_laurentChart_eq ht i).choose
-
-/-- Evaluating the classical Laurent expansion recovers the reachable coordinate. -/
-@[simp]
-theorem laurentChart_classicalLaurentExpansion (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) :
-    s.laurentChart (s.classicalLaurentExpansion ht i) =
-      (t.chart.monomial (Finsupp.single i 1) : D) :=
-  (s.existsUnique_laurentChart_eq ht i).choose_spec.1
-
-/-- The classical Laurent expansion is uniquely determined by evaluating to the coordinate. -/
-theorem classicalLaurentExpansion_unique (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) {p : LaurentRing R I}
-    (hp : s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : D)) :
-    p = s.classicalLaurentExpansion ht i :=
-  s.laurentChart_injective (hp.trans (s.laurentChart_classicalLaurentExpansion ht i).symm)
-
-/-- In its own chart, an initial coordinate expands to the corresponding Laurent variable. -/
-@[simp]
-theorem classicalLaurentExpansion_refl (s : Seed c row 1 D) (i : I) :
-    s.classicalLaurentExpansion (.refl s) i = LaurentRing.X i := by
-  symm
-  exact s.classicalLaurentExpansion_unique (.refl s) i (s.laurentChart_X i)
-
-/-- Transporting a classical seed along an injective ambient algebra map preserves all Laurent
-representatives of reachable coordinates. -/
-@[simp]
-theorem classicalLaurentExpansion_map {D' : Type*} [DivisionRing D'] [Algebra R D']
-    (s : Seed c row 1 D) {t : Seed c row 1 D} (ht : s.Reachable t) (i : I)
-    (f : D →ₐ[R] D') (hf : Function.Injective f) :
-    (s.map f hf).classicalLaurentExpansion (ht.map f hf) i =
-      s.classicalLaurentExpansion ht i := by
-  symm
-  apply (s.map f hf).classicalLaurentExpansion_unique (ht.map f hf) i
-  have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
-    apply LaurentRing.algHom_ext
-    intro j
-    simp only [laurentChart_X, AlgHom.comp_apply, map_monomial, Units.coe_map,
-      AlgHom.coe_toMonoidHom]
-  simp only [hcomp, AlgHom.comp_apply, s.laurentChart_classicalLaurentExpansion ht i,
-    map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom]
-
-/-- Equal initial and target Laurent charts give equal Laurent expansions. -/
-theorem classicalLaurentExpansion_eq_of_laurentChart_eq
-    {s₁ s₂ t₁ t₂ : Seed c row 1 D} (ht₁ : s₁.Reachable t₁) (ht₂ : s₂.Reachable t₂)
-    (hchart_s : s₁.laurentChart = s₂.laurentChart)
-    (hchart_t : t₁.laurentChart = t₂.laurentChart) (i : I) :
-    s₁.classicalLaurentExpansion ht₁ i = s₂.classicalLaurentExpansion ht₂ i := by
-  apply s₁.laurentChart_injective
-  rw [s₁.laurentChart_classicalLaurentExpansion, hchart_s,
-    s₂.laurentChart_classicalLaurentExpansion]
-  exact congrArg Units.val (monomial_eq_of_laurentChart_eq hchart_t (Finsupp.single i 1))
-
-end DivisionRingLaurent
 
 section ClassicalBinary
 
@@ -631,10 +560,8 @@ theorem existsUnique_laurent_eq_subtractionFreeCoordinate {J : Type*} [Finite J]
     rw [← laurentChart_classicalBinary B,
       (classicalBinary B).laurentChart_classicalLaurentExpansion ht.reachable (Sum.inl j),
       ht.coordinate_classicalBinary_eq_toFractionRing j]
-  have hpart := (B.toTropicalYSeed
-    B.hasFiniteFrozenColumnSupport_of_finite).mem_partiallyLaurent_of_eq_subtractionFreeCoordinate
-      w j (QsfZero.algebraMap_eq_toLaurentFractionRing_of_toPolynomialFractionRing_eq hp)
-  exact ⟨p, ⟨hp, hpart⟩, fun q ⟨hq, _⟩ ↦
+  exact ⟨p, ⟨hp, (classicalBinary B).classicalLaurentExpansion_mem_partiallyLaurent ht.reachable
+    (Sum.inl j)⟩, fun q ⟨hq, _⟩ ↦
     LaurentRing.toPolynomialFractionRing_injective (hq.trans hp.symm)⟩
 
 end ClassicalBinary
@@ -756,10 +683,8 @@ theorem algebraMap_principalLaurent (B : ExchangeMatrix (Function.Embedding.refl
 /-- Every `principalLaurent` has nonnegative exponents in the principal coefficient variables. -/
 theorem principalLaurent_mem_partiallyLaurent (B : ExchangeMatrix (Function.Embedding.refl K))
     (w : List K) (j : K) :
-    B.principalLaurent w j ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) := by
-  apply B.principalYSeed.mem_partiallyLaurent_of_eq_subtractionFreeCoordinate w j
-  rw [principalYSeed_subtractionFreeCoordinate]
-  exact B.algebraMap_principalLaurent w j
+    B.principalLaurent w j ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) :=
+  (Seed.classicalPrincipal B).classicalLaurentExpansion_mem_partiallyLaurent _ (Sum.inl j)
 
 /-- Before any mutations, `principalLaurent` is the initial mutable variable. -/
 @[simp]
@@ -777,6 +702,72 @@ theorem principalLaurent_append_singleton_of_ne
   apply B.principalLaurent_unique (w ++ [k]) j
   rw [principalPoint_append_singleton_of_ne B w h, B.toPolynomialFractionRing_principalLaurent]
 
+/-- Every integral principal Laurent coordinate is nonzero. -/
+theorem principalLaurent_ne_zero (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (j : K) : B.principalLaurent w j ≠ 0 := by
+  intro h0
+  have h := B.toPolynomialFractionRing_principalLaurent w j
+  rw [h0, map_zero] at h
+  exact ((B.principalPoint w j).isUnit.map (QsfZero.toFractionRing (K ⊕ K))).ne_zero h.symm
+
+private theorem toPolynomialFractionRing_prod_principal_pow
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (k : K) (ε : ℤ) :
+    LaurentRing.toPolynomialFractionRing
+        ((∏ j : K, LaurentRing.X (Sum.inr j) ^ (ε * B.cMatrix w j k)⁺.toNat) *
+          ∏ i : K, B.principalLaurent w i ^ (ε * (B.mutationWord w).matrix i k)⁺.toNat) =
+      QsfZero.toFractionRing (K ⊕ K)
+        ((∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (fun j ↦ Qsf.X (Sum.inr j)) i ^
+          (ε * (B.principalExtension.mutationWord w).matrix i k)⁺ : Qsf (K ⊕ K)) :
+          QsfZero (K ⊕ K)) := by
+  have hrw (u : Qsf (K ⊕ K)) (m : ℤ) :
+      QsfZero.toFractionRing (K ⊕ K) ((u ^ m⁺ : Qsf (K ⊕ K)) : QsfZero (K ⊕ K)) =
+        (QsfZero.toFractionRing (K ⊕ K) (u : QsfZero (K ⊕ K))) ^ m⁺.toNat := by
+    rw [Units.val_zpow_eq_pow_toNat u (posPart_nonneg m), map_pow]
+  rw [map_mul, map_prod, map_prod, Units.coe_prod, map_prod, Fintype.prod_sum_type, mul_comm]
+  congr 1
+  · refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_pow, B.toPolynomialFractionRing_principalLaurent, hrw,
+      B.principalExtension_mutationWord_matrix_eq_fromRows]
+    simp
+  · refine Finset.prod_congr rfl fun j _ ↦ ?_
+    rw [map_pow, LaurentRing.toPolynomialFractionRing_X, hrw]
+    simp [cMatrix_apply]
+
+/-- The integral exchange recurrence satisfied by `principalLaurent`. -/
+theorem principalLaurent_append_singleton_mul (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (k : K) :
+    B.principalLaurent (w ++ [k]) k * B.principalLaurent w k =
+      (∏ j : K, LaurentRing.X (Sum.inr j) ^ (B.cMatrix w j k)⁺.toNat) *
+          (∏ i : K, B.principalLaurent w i ^ ((B.mutationWord w).matrix i k)⁺.toNat) +
+        (∏ j : K, LaurentRing.X (Sum.inr j) ^ (B.cMatrix w j k)⁻.toNat) *
+          (∏ i : K, B.principalLaurent w i ^ ((B.mutationWord w).matrix i k)⁻.toNat) := by
+  apply LaurentRing.toPolynomialFractionRing_injective
+  have hpos := toPolynomialFractionRing_prod_principal_pow B w k 1
+  have hneg := toPolynomialFractionRing_prod_principal_pow B w k (-1)
+  simp only [one_mul, neg_one_mul] at hpos hneg
+  simp_rw [← posPart_neg]
+  rw [map_mul, map_add, hpos, hneg]
+  have hsub : B.principalPoint (w ++ [k]) k =
+      ((B.principalYSeed.mutationWord w).pointMutation (Trop.eval (Qsf.X ∘ Sum.inr)) k
+        (B.principalPoint w)) k := by
+    have h1 := congrFun (B.principalYSeed.subtractionFreeCoordinate_append_singleton w k) k
+    have h2 : B.principalYSeed.subtractionFreeCoordinate w = B.principalPoint w :=
+      funext (B.principalYSeed_subtractionFreeCoordinate w)
+    rw [B.principalYSeed_subtractionFreeCoordinate (w ++ [k]) k, h2] at h1
+    exact h1
+  have hex := (B.principalYSeed.mutationWord w).pointMutation_self_geometric
+    (Qsf.X ∘ Sum.inr) (B.principalPoint w) k
+  rw [← hsub, YSeed.toExtendedMatrix_mutationWord, B.toExtendedMatrix_principalYSeed] at hex
+  have hmul : B.principalPoint (w ++ [k]) k * B.principalPoint w k =
+      (∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (Qsf.X ∘ Sum.inr) i ^
+          ((B.principalExtension.mutationWord w).matrix i k)⁺) +
+        ∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (Qsf.X ∘ Sum.inr) i ^
+          (-((B.principalExtension.mutationWord w).matrix i k))⁺ := by
+    rw [hex, div_mul_cancel]
+  have hval := congrArg (fun u : Qsf (K ⊕ K) ↦ QsfZero.toFractionRing (K ⊕ K) (u : QsfZero _)) hmul
+  simp only [Units.val_mul, Units.val_add_of_subsingleton_addUnits, map_mul, map_add] at hval
+  simpa only [toPolynomialFractionRing_principalLaurent, Function.comp_def] using hval
+
 /-- After regrouping the principal coefficient variables into the base ring, every coefficient
 of `principalLaurent` is an ordinary polynomial in `ℤ[u_i]`. -/
 theorem sumAlgEquiv_principalLaurent_coeff_mem_partiallyLaurent
@@ -788,6 +779,59 @@ theorem sumAlgEquiv_principalLaurent_coeff_mem_partiallyLaurent
     simpa only [Set.image_empty, Set.union_empty] using
       B.principalLaurent_mem_partiallyLaurent w j
   exact LaurentRing.mem_partiallyLaurent_sum_iff.mp hmem a
+
+section NormalizedLaurent
+
+open CoefficientSemifield
+
+variable {P : Type*} [CoefficientSemifield P]
+
+/-- The formal integral Laurent representative over `ℤ[P]` of the `j`-th cluster variable
+reached along `w` from initial coefficients `y`, for a seed without frozen variables
+(`row = Embedding.refl K`): specialize the principal coefficient variables of
+`principalLaurent` to `y` and divide by the realized F-polynomial value. -/
+def normalizedLaurent (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (w : List K) (j : K) : LaurentRing (MonoidAlgebra ℤ P) K :=
+  MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
+    LaurentRing.specializeCoeff y (B.principalLaurent w j)
+
+/-- Unfolds `normalizedLaurent`. -/
+theorem normalizedLaurent_def (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (w : List K) (j : K) :
+    B.normalizedLaurent y w j =
+      MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
+        LaurentRing.specializeCoeff y (B.principalLaurent w j) :=
+  (rfl)
+
+/-- Before any mutations, the formal Laurent representative is the initial variable `X j`. -/
+@[simp]
+theorem normalizedLaurent_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (j : K) :
+    B.normalizedLaurent y [] j = LaurentRing.X j := by
+  simp [normalizedLaurent_def, ← MonoidAlgebra.one_def]
+
+/-- Appending a mutation leaves every nonpivot formal Laurent representative unchanged. -/
+@[simp]
+theorem normalizedLaurent_append_singleton_of_ne
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) (w : List K) {j k : K}
+    (h : j ≠ k) :
+    B.normalizedLaurent y (w ++ [k]) j = B.normalizedLaurent y w j := by
+  simp [normalizedLaurent_def, h]
+
+/-- Coefficient-semifield homomorphisms commute with forming the formal Laurent
+representatives over `ℤ[P]`. -/
+@[simp]
+theorem mapRingHom_normalizedLaurent {Q : Type*} [CoefficientSemifield Q]
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (φ : CoefficientSemifieldHom P Q) (w : List K) (j : K) :
+    AddMonoidAlgebra.mapRingHom (K →₀ ℤ) (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)
+        (B.normalizedLaurent y w j) =
+      B.normalizedLaurent (φ ∘ y) w j := by
+  rw [normalizedLaurent_def, normalizedLaurent_def, AddMonoidAlgebra.mapRingHom_smul,
+    LaurentRing.mapRingHom_specializeCoeff, ← Qsf.map_eval φ y (B.principalFPolynomial w j)]
+  simp [MonoidAlgebra.of_apply]
+
+end NormalizedLaurent
 
 end ExchangeMatrix
 

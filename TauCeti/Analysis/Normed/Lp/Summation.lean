@@ -210,11 +210,11 @@ noncomputable def lpSummation (𝕜 : Type*) {ι E : Type*} [NormedField 𝕜]
     lp (fun _ : ι ↦ 𝕜) q →ₗᵢ[𝕜] E where
   toFun α := ∑' i, α i • v i
   map_add' α β := by
-    simp only [lp.coeFn_add, Pi.add_apply, add_smul]
+    simp only [FunLike.coe_add, Pi.add_apply, add_smul]
     exact (summable_smul_of_norm_sum_smul_eq v hv α).tsum_add
       (summable_smul_of_norm_sum_smul_eq v hv β)
   map_smul' c α := by
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
     exact (summable_smul_of_norm_sum_smul_eq v hv α).tsum_const_smul c
   norm_map' α := by
     have hq := toReal_pos_of_norm_sum_smul_eq v hv

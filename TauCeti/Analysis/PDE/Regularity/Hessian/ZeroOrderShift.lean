@@ -74,6 +74,14 @@ a half-space
 (`TauCeti.PDE.exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt`); the
 statements for coefficients of vanishing mean oscillation follow by choosing such a radius.
 
+On the whole space, bounded lower-order terms raise the threshold and double the constant, which
+stays independent of `B` and `G`: with measurable `b`, `c` and `r₀ ‖b‖_∞ ≤ B`, `r₀² ‖c‖_∞ ≤ G`,
+the estimate holds with constant `2 C` for `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u - μ u` and every
+`μ ≥ K r₀⁻²`, where `K` depends moreover on `B` and `G` (in the `TauCeti.PDE` namespace,
+`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_add_inner_add_mul_sub_mul_eq_of_vmoModulus_le`).
+Above the threshold, `C ‖b‖_∞ ≤ √μ / 4` and `C ‖c‖_∞ ≤ μ / 4`, so the terms `‖b‖_∞ ‖∇u‖` and
+`‖c‖_∞ ‖u‖` are absorbed by the left side.
+
 Solvability of the shifted equation is not treated here.
 
 ## The argument
@@ -1000,6 +1008,94 @@ theorem
     hG).trans_eq ?_
   push_cast
   ring
+
+/-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift and lower-order terms,
+explicit in the VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and
+`δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, and for all bounds `B, G ≥ 0` a constant
+`K > 0`, depending moreover on `B` and `G`, with the following property. Let `a` be a coefficient
+matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are
+locally integrable and uniformly elliptic with constants `λ, Λ`, let `r₀ > 0` be a radius at which
+the VMO modulus satisfies `η_a(16 r₀) ≤ δ`, and let `b`, `c` be measurable with `r₀ ‖b‖ ≤ B` and
+`r₀² |c| ≤ G` almost everywhere. Then for every `μ ≥ K r₀⁻²`, every `u ∈ W^{2,p}(ℝ^{n+1})` with
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u - μ u = f ∈ Lᵖ` almost everywhere satisfies
+
+`μ ‖u‖_{Lᵖ} + √μ ‖∇u‖_{Lᵖ} + ‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ}`.
+
+So the lower-order terms raise the threshold `λ₀ = K r₀⁻²`, while the constant `C` depends only
+on `n`, `p`, `λ` and `Λ`, not on `B` or `G`: it is twice the constant of the estimate without
+lower-order terms. The coefficients enter only through `λ`, `Λ`, the VMO modulus of `a` and the
+dimensionless bounds `r₀ ‖b‖_∞` and `r₀² ‖c‖_∞`. The theorem generalises, in the `TauCeti.PDE`
+namespace,
+`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`: with
+`b = 0` and `c = 0` it recovers that estimate up to a factor `2` in the constant. -/
+theorem
+    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_add_inner_add_mul_sub_mul_eq_of_vmoModulus_le
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧ ∀ B G : ℝ≥0, ∃ K : ℝ, 0 < K ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+        {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+        AEStronglyMeasurable b volume → (∀ᵐ x, r₀ * ‖b x‖ ≤ B) →
+        AEStronglyMeasurable c volume → (∀ᵐ x, r₀ ^ 2 * |c x| ≤ G) →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ +
+          ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ + c x * Wkp.value 2 u x -
+            μ * Wkp.value 2 u x = f x) →
+        μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
+          ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
+  obtain ⟨C₁, K₁, δ, hK₁, hδ, hC₁⟩ :=
+    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_vmoModulus_le
+      (n := n) hp hp_top lam Lam
+  refine ⟨2 * C₁, δ, hδ, fun B G => ⟨max K₁ (max ((4 * C₁ * B) ^ 2) (4 * C₁ * G)),
+    lt_max_of_lt_left hK₁, fun {a b c r₀} hloc hell hr₀ hη hb hbB hc hcG μ hμ u f heq => ?_⟩⟩
+  have hr₀2 : 0 < r₀ ^ 2 := by positivity
+  have hρ : 0 < (r₀ ^ 2)⁻¹ := inv_pos.2 hr₀2
+  have hμK : ∀ {K : ℝ}, K ≤ max K₁ (max ((4 * C₁ * B) ^ 2) (4 * C₁ * G)) →
+      K * (r₀ ^ 2)⁻¹ ≤ μ := fun hK => (mul_le_mul_of_nonneg_right hK hρ.le).trans hμ
+  have hμ0 : 0 ≤ μ := (mul_pos hK₁ hρ).le.trans (hμK (le_max_left _ _))
+  -- Move the lower-order terms to the right side, with `‖b‖ ≤ r₀⁻¹ B` and `|c| ≤ r₀⁻² G`.
+  obtain ⟨g, hg, hgf⟩ := Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq
+    (P := fun x => ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+      EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x)
+    hb.restrict (ae_restrict_of_ae (hbB.mono fun _ hx => (le_inv_mul_iff₀ hr₀).2 hx)) hc.restrict
+    (ae_restrict_of_ae (hcG.mono fun _ hx => (Real.norm_eq_abs _).trans_le
+      ((le_inv_mul_iff₀ hr₀2).2 hx))) _ (Wkp.value 2 u) f
+    (ae_restrict_of_ae (by filter_upwards [heq] with x hx; rw [← hx]; ring))
+  have hS := hC₁ hloc hell hr₀ hη μ (hμK (le_max_left _ _)) u g
+    (hg.filter_mono Measure.ae_le_ae_restrict_coe_opens_top)
+  set D := ‖Wkp.iteratedGradient 1 u‖
+  set U := ‖Wkp.value 2 u‖
+  set V := ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
+  -- Above the threshold, `C₁ ‖b‖ ≤ √μ / 4` and `C₁ |c| ≤ μ / 4`.
+  have hbμ : (C₁ : ℝ) * (r₀⁻¹ * B) ≤ √μ / 4 := by
+    have h : 4 * C₁ * B * r₀⁻¹ ≤ √μ := by
+      rw [← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ 4 * C₁ * B * r₀⁻¹)]
+      refine Real.sqrt_le_sqrt ?_
+      rw [mul_pow, inv_pow]
+      exact hμK ((le_max_left _ _).trans (le_max_right _ _))
+    linarith
+  have hcμ : (C₁ : ℝ) * ((r₀ ^ 2)⁻¹ * G) ≤ μ / 4 := by
+    have h := hμK ((le_max_right _ _).trans (le_max_right _ _))
+    linarith
+  have hSf : μ * U + √μ * V + D ≤ C₁ * ‖f‖ + √μ / 4 * V + μ / 4 * U :=
+    calc μ * U + √μ * V + D ≤ C₁ * ‖g‖ := hS
+      _ ≤ C₁ * (‖f‖ + r₀⁻¹ * B * V + (r₀ ^ 2)⁻¹ * G * U) := by gcongr
+      _ = C₁ * ‖f‖ + (C₁ * (r₀⁻¹ * B)) * V + (C₁ * ((r₀ ^ 2)⁻¹ * G)) * U := by ring
+      _ ≤ _ := by gcongr
+  -- The last two terms are at most half of the left side, which absorbs them.
+  have hD : 0 ≤ D := norm_nonneg _
+  have hV : 0 ≤ √μ * V := by positivity
+  have hU : 0 ≤ μ * U := by positivity
+  push_cast
+  linarith
 
 /-- **Krylov's whole-space `W^{2,p}` estimate with a zero-order shift, for coefficients of
 vanishing mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending

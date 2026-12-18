@@ -54,7 +54,7 @@ theorem mapBar_oreLocalization :
         (fun _ _ h ↦ (oreBarRingEquiv u Λ σ hσu).injective h) (oreBarRingEquiv_algebraMap hσu) =
       oreLocalization u Λ := by
   refine BasedChart.ext fun a ↦ Units.ext ((val_mapBar_monomial _ _ _ _ _ _ a).trans ?_)
-  rw [RingEquiv.coe_toRingHom, ← oreBar_def]
+  rw [RingHom.coe_coe, ← oreBar_def]
   exact oreBar_monomial hσu a
 
 end CanonicalChart

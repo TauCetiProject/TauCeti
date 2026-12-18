@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Bilinear
@@ -188,6 +189,25 @@ theorem holderWith_comp₂_of_eq_zero (B : E →SL[σ₁₃] F →SL[σ₂₃] G
   · simp [hg0 x hx, hg0 y hy]
 
 end ContinuousLinearMap
+
+open Function in
+/-- Multiplication by a compactly supported Lipschitz cutoff makes Lipschitz data on
+`U` globally Lipschitz. The values of the data off `U` do not affect the product. -/
+theorem LipschitzOnWith.exists_lipschitzWith_mul_of_hasCompactSupport {X : Type*}
+    [PseudoMetricSpace X] {f φ : X → ℝ} {U : Set X} {K Kφ : ℝ≥0}
+    (hf : LipschitzOnWith K f U)
+    (hφ : LipschitzWith Kφ φ) (hφc : HasCompactSupport φ) (hφU : tsupport φ ⊆ U) :
+    ∃ L : ℝ≥0, LipschitzWith L (fun x ↦ φ x * f x) := by
+  have hf' := hf.mono hφU
+  obtain ⟨B, hB⟩ := hφc.isCompact.exists_bound_of_continuousOn hf'.continuousOn
+  obtain ⟨M, hM⟩ := hφc.exists_bound_of_continuous hφ.continuous
+  have hprod := (ContinuousLinearMap.mul ℝ ℝ).flip.holderWith_comp₂_of_eq_zero
+    (s := tsupport φ) (Mf := B.toNNReal) (Mg := M.toNNReal)
+    hf'.holderOnWith (holderWith_one.2 hφ)
+    (fun x hx ↦ (hB x hx).trans (Real.le_coe_toNNReal B))
+    (fun x _ ↦ (hM x).trans (Real.le_coe_toNNReal M))
+    (fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx)
+  exact ⟨_, holderWith_one.1 hprod⟩
 
 namespace ContinuousLinearMap
 

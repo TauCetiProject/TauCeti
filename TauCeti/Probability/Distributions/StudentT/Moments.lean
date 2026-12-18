@@ -163,7 +163,8 @@ number of degrees of freedom. This includes the measurable exponent-zero case. -
 theorem memLp_id_natCast_studentTMeasure_iff (hν : 0 < ν) (n : ℕ) :
     MemLp id n (studentTMeasure ν) ↔ (n : ℝ) < ν := by
   rcases n.eq_zero_or_pos with rfl | hn
-  · simp [memLp_zero_iff_aestronglyMeasurable, hν, aestronglyMeasurable_id]
+  · have := isProbabilityMeasure_studentTMeasure hν
+    simp [memLp_zero_iff, hν, aestronglyMeasurable_id, measure_lt_top]
   rw [← integrable_norm_rpow_iff aestronglyMeasurable_id (by exact_mod_cast hn.ne')
     (by simp)]
   simpa only [ENNReal.toReal_natCast, Real.rpow_natCast, id_eq, ← norm_pow] using

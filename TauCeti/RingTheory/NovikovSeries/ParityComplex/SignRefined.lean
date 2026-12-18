@@ -69,6 +69,12 @@ statement about index-graded matrices whose parity matrix is the transpose of th
 `D` under a ring homomorphism
 (`signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose`).
 
+Without the transpose, the sign-refined parity torsion is natural: a ring homomorphism of Novikov
+rings on `ker ψ` carrying the parity matrix of `D` entrywise to that of `D'`, together with a
+compatible map of reduced Artinian algebras, carries the sign-refined parity torsion of `D` to that
+of `D'` (`TauCeti.NovikovSeries.map_signRefinedParityComplexTorsion_of_parityMatrix_eq`), as it
+does the parity torsion (`TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`).
+
 At the death of a pair `p`, `q` joined by a unit entry `a = D p q`, the sign-refined torsion
 changes by `a` read in the kernel of `ψ`, inverted when `p` is odd, up to a single sign `s = ±1` of
 `ℤ`, the same in every residue field of `Q`
@@ -130,6 +136,8 @@ same power of the image of `e^(k₀)` as the parity torsion, with no sign
   `TauCeti.NovikovSeries.signRefinedParityComplexTorsionClass_transpose`,
   `TauCeti.NovikovSeries.signRefinedParityComplexTorsion_reverseMatrix`: the dual and the reversed
   complexes have the componentwise inverse sign-refined torsion.
+* `TauCeti.NovikovSeries.map_signRefinedParityComplexTorsion_of_parityMatrix_eq`: naturality in
+  ring homomorphisms of the Novikov rings on `ker ψ`.
 * `TauCeti.NovikovSeries.exists_mk_signRefinedParityComplexTorsion_add_ker`: replacing `g` by
   `g + k₀` multiplies each residue component by a power of the image of `e^(k₀)`.
 * `TauCeti.NovikovSeries.exists_signRefinedParityComplexTorsion_eq_of_cancel_odd`,
@@ -469,6 +477,39 @@ theorem signRefinedParityComplexTorsion_reverseMatrix {hg' : ∀ h, (-ψ) g ∣ 
         (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) :=
   signRefinedParityComplexTorsion_eq_componentwiseInv_of_parityMatrix_eq_transpose ψ hg hψ hD hDD
     Q (fun _ ↦ by simp) _ (parityMatrix_reverseMatrix ψ g deg D) hQ
+
+/-! ### Naturality in the Novikov ring -/
+
+section Naturality
+
+variable {Q} {S : Type*} [CommRing S] {N' : H →+ ℝ} {D' : Matrix ι ι (NovikovSeries S H N')}
+  {hD' : ∀ i k, D' i k ∈ gradeBy S N' ψ (deg i + 1 - deg k)} {hDD' : D' * D' = 0}
+  {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+  [Algebra (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q']
+
+/-- **Naturality of the sign-refined parity torsion.** Let
+`Θ : Nov(R, K, N|K) →+* Nov(S, K, N'|K)` be a ring homomorphism carrying the parity matrix of `D`
+entrywise to the parity matrix of `D'`, for the same generators and degrees. Then a ring
+homomorphism `φ : Q →+* Q'` between reduced Artinian algebras over the two rings, compatible with
+`Θ`, sends the sign-refined parity torsion of `D` to the sign-refined parity torsion of `D'`. -/
+theorem map_signRefinedParityComplexTorsion_of_parityMatrix_eq
+    (Θ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+*
+      NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype))
+    (hΘ : parityMatrix ψ g deg D' = (parityMatrix ψ g deg D).map Θ) (φ : Q →+* Q')
+    (hφ : φ.comp (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q) =
+      (algebraMap (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q').comp Θ) :
+    φ (signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
+      signRefinedParityComplexTorsion ψ g deg D' hg hψ hD' hDD' Q' := by
+  rw [signRefinedParityComplexTorsion_def, signRefinedParityComplexTorsion_def,
+    map_componentwiseSignRefinedParityTorsion, hφ]
+  -- In the same bases of generators, the differentials of the parity complex of `D'` are those of
+  -- the parity complex of `D` with `Θ` applied to their entries.
+  refine (componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq _ (fun a b ↦ ?_) _).symm
+  refine Matrix.ext fun r s ↦ ?_
+  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), map_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), hΘ, map_apply]
+
+end Naturality
 
 /-! ### Changing the generator -/
 

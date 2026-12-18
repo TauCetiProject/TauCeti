@@ -10,6 +10,8 @@ public import Mathlib.Order.Minimal
 public import Mathlib.Order.UpperLower.Principal
 public import Mathlib.Order.UpperLower.Closure
 public import Mathlib.Data.Bool.Basic
+public import Mathlib.Order.ConditionallyCompleteLattice.Defs
+import Mathlib.Order.ConditionallyCompleteLattice.Basic
 
 /-!
 # Upper sets, lower sets, minimal elements, and pseudocomplements
@@ -30,15 +32,20 @@ and antichains. These descriptions let us count monotone functions by counting a
 
 * `IsUpperSet.biUnion_Ici_minimal`: an upper set in a preorder with `WellFoundedLT` equals
   `⋃ a ∈ {a | Minimal (· ∈ D) a}, Set.Ici a`.
+* `IsUpperSet.eq_empty_or_univ_or_Ioi_or_Ici`: an upper set in a conditionally complete linear
+  order is empty, the whole space, an open ray `Set.Ioi a` or a closed ray `Set.Ici a`.
 * `TauCeti.monotoneBoolEquivUpperSet`: monotone functions `α → Bool` correspond to upper sets
   in a preorder.
 * `TauCeti.upperSetEquivAntichains`: upper sets correspond to antichains for `≤` in a partial
   order with `WellFoundedLT`.
+* `TauCeti.mem_compl_upperClosure_iff_forall_lt`: in a linear order, the largest lower set
+  disjoint from a set `s` consists of the elements below every element of `s`.
 * `LowerSet.mem_compl_iff_forall_le_notMem`: `a ∈ sᶜ` if and only if no `b ≤ a` lies in `s`.
 * `LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem`: `a ∈ sᶜᶜ` if and only if every
   `b ≤ a` lies above an element of `s`.
 * `LowerSet.isRegular_iff`: `s` is regular, `sᶜᶜ = s`, if and only if it contains every `a` each
   of whose lower bounds lies above an element of `s`.
+* `LowerSet.isCoinitial_union_compl`: every element lies above an element of `s` or of `sᶜ`.
 -/
 
 public section
@@ -53,6 +60,25 @@ theorem biUnion_Ici_minimal {α : Type*} [Preorder α] [WellFoundedLT α]
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_Ici, exists_prop]
   exact ⟨fun ⟨_, hmin, hle⟩ ↦ hD hle hmin.prop,
     fun hc ↦ let ⟨a, hle, hmin⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ D) c hc; ⟨a, hmin, hle⟩⟩
+
+/-- An upper set in a conditionally complete linear order is empty, the whole space, an open ray
+`Set.Ioi a` or a closed ray `Set.Ici a`. -/
+theorem eq_empty_or_univ_or_Ioi_or_Ici {α : Type*} [ConditionallyCompleteLinearOrder α]
+    {U : Set α} (hU : IsUpperSet U) :
+    U = ∅ ∨ U = Set.univ ∨ ∃ a, U = Set.Ioi a ∨ U = Set.Ici a := by
+  rcases U.eq_empty_or_nonempty with h | ⟨u, hu⟩
+  · exact Or.inl h
+  by_cases hb : BddBelow U
+  · refine Or.inr (Or.inr ⟨sInf U, ?_⟩)
+    have hIoi : Set.Ioi (sInf U) ⊆ U := fun x hx ↦ by
+      obtain ⟨y, hy, hyx⟩ := exists_lt_of_csInf_lt ⟨u, hu⟩ hx
+      exact hU hyx.le hy
+    rcases Set.mem_Ici_Ioi_of_subset_of_subset hIoi fun x hx ↦ csInf_le hb hx with h | h
+    · exact Or.inr h
+    · exact Or.inl h
+  · refine Or.inr (Or.inl (Set.eq_univ_of_forall fun x ↦ ?_))
+    obtain ⟨y, hy, hyx⟩ := not_bddBelow_iff.1 hb x
+    exact hU hyx.le hy
 
 end IsUpperSet
 
@@ -109,6 +135,12 @@ noncomputable def upperSetEquivAntichains (α : Type*) [PartialOrder α] [WellFo
     (s : {s : Set α // IsAntichain (· ≤ ·) s}) (x : α) :
     x ∈ (upperSetEquivAntichains α).symm s ↔ ∃ a ∈ s.val, a ≤ x := mem_upperClosure
 
+/-- In a linear order, the complement of the upper closure of `s`, which is the largest lower set
+disjoint from `s`, consists of the elements strictly below every element of `s`. -/
+theorem mem_compl_upperClosure_iff_forall_lt {α : Type*} [LinearOrder α] {s : Set α} {a : α} :
+    a ∈ (upperClosure s).compl ↔ ∀ b ∈ s, a < b := by
+  simp only [UpperSet.mem_compl_iff, mem_upperClosure, not_exists, not_and, not_le]
+
 end TauCeti
 
 namespace LowerSet
@@ -133,5 +165,14 @@ theorem isRegular_iff : Heyting.IsRegular s ↔ ∀ a, (∀ b ≤ a, ∃ c ≤ b
   rw [Heyting.IsRegular, le_antisymm_iff, and_iff_left le_compl_compl, ← coe_subset_coe,
     Set.subset_def]
   simp only [SetLike.mem_coe, mem_compl_compl_iff_forall_le_exists_le_mem]
+
+/-- A lower set together with its pseudocomplement is coinitial: an element not in `sᶜ` lies above
+an element of `s`. In forcing, the conditions that force a property or are incompatible with all
+conditions forcing it are dense. -/
+theorem isCoinitial_union_compl (s : LowerSet α) : IsCoinitial ((s : Set α) ∪ ↑sᶜ) := fun a ↦ by
+  by_cases h : a ∈ sᶜ
+  · exact ⟨a, .inr h, le_rfl⟩
+  · obtain ⟨b, hba, hb⟩ := by simpa [mem_compl_iff_forall_le_notMem] using h
+    exact ⟨b, .inl hb, hba⟩
 
 end LowerSet

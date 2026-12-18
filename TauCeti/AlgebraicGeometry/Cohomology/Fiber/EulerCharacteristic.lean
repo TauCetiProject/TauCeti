@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Fiber
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
+import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 
 /-!
 # Local constancy of the Euler characteristic on the fibres
@@ -37,6 +40,11 @@ instance when `X` is covered by `N ≤ n` opens with affine nonempty finite inte
 `n = 2`. The truncated sum is not locally constant without such a vanishing: for `n = 1` it is
 `dim H⁰(X_p, M_p)`, which jumps in general.
 
+If `X` is quasi-compact with affine diagonal, the full alternating sum is locally constant
+without specifying a cutoff. Vanishing in a common range follows from quasi-compactness and
+quasi-separatedness; the finite projective comparison used for local constancy requires
+the affine diagonal.
+
 The fibres are the concrete pullbacks `pullback (X ↘ Spec R) (Spec κ(p) ⟶ Spec R)`, as in
 `TauCeti.AlgebraicGeometry.upperSemicontinuous_finrank_cohomology_fiber`.
 
@@ -48,6 +56,8 @@ The fibres are the concrete pullbacks `pullback (X ↘ Spec R) (Spec κ(p) ⟶ S
 * `TauCeti.AlgebraicGeometry.isLocallyConstant_eulerCharBelow_fiber`: for `X`
   quasi-compact with affine diagonal, the same holds for every `n` beyond which the cohomology of
   every fibre vanishes.
+* `AlgebraicGeometry.Scheme.Modules.isLocallyConstant_finsum_cohomology_fiber`: for `X`
+  quasi-compact with affine diagonal, the full alternating sum on the fibres is locally constant.
 
 ## References
 
@@ -165,10 +175,43 @@ theorem isLocallyConstant_eulerCharBelow_fiber [IsNoetherianRing R] [CompactSpac
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
         ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) n := by
-  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
-  let 𝒰 := X.affineCover.finiteSubcover
-  exact isLocallyConstant_eulerCharBelow_fiber_aux M (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange)
-    (fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i))
-    𝒰.iSup_opensRange hM hfin n fun p m h _ ↦ hn p m h
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  exact isLocallyConstant_eulerCharBelow_fiber_aux M U hU hcover hM hfin n
+    fun p m h _ ↦ hn p m h
+
+/-- Let `X` be quasi-compact with affine diagonal over a Noetherian affine base. For a
+relatively flat quasi-coherent sheaf with finitely generated cohomology, the full alternating
+sum of the fibre cohomology dimensions is locally constant. A common bound for all fibres
+ensures that this sum is finite at each point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isLocallyConstant_finsum_cohomology_fiber
+    [IsNoetherianRing R] [CompactSpace X]
+    [IsAffineHom (pullback.diagonal (terminal.from X))]
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+    (hfin : ∀ n, Module.Finite R (Cohomology M n)) :
+    IsLocallyConstant fun p : PrimeSpectrum R ↦
+      let κ := p.asIdeal.ResidueField
+      let η := Spec.map (CommRingCat.ofHom (algebraMap R κ))
+      ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * (finrank κ (Cohomology
+        ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R)) η)).obj M) i) : ℤ) := by
+  have : QuasiSeparatedSpace X := (quasiSeparatedSpace_iff_quasiSeparated X).2 ⟨inferInstance⟩
+  obtain ⟨b, hb⟩ := Scheme.Modules.exists_subsingleton_cohomology_of_isAffineHom X
+  let f := X ↘ Spec (.of R)
+  have vanish (p : PrimeSpectrum R) (i : ℕ) (hi : b ≤ i) :
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst f
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) i) := by
+    let η := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
+    have : IsAffineHom (pullback.fst f η) :=
+      MorphismProperty.of_isPullback (P := @IsAffineHom)
+        (IsPullback.of_hasPullback f η).flip (isAffineHom_of_isAffine η)
+    exact hb (pullback.fst f η) _ i hi
+  refine (congrArg IsLocallyConstant ?_).mp
+    (isLocallyConstant_eulerCharBelow_fiber M hM hfin b vanish)
+  funext p
+  dsimp only
+  rw [eulerCharBelow_def]
+  symm
+  exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
+    have := vanish p i hi
+    simp [finrank_zero_of_subsingleton]
 
 end TauCeti.AlgebraicGeometry

@@ -22,8 +22,8 @@ diagonal entries (`TauCeti.GeneralLinear.isNeatPoint_diagGL_iff`).
 
 For instance, over an ordered field every invertible diagonal matrix with positive entries is a
 neat point (`TauCeti.GeneralLinear.isNeatPoint_diagGL_of_pos`), such as `diag(2, 1/2)` over `ℚ`;
-while `-1 ∈ GL₁` is not when `2 ≠ 0` (`TauCeti.GeneralLinear.not_isNeatPoint_diagGL_neg_one`): its
-powers form the group `μ₂`.
+while a diagonal matrix with an entry `-1`, such as `-1 ∈ GLₙ`, is not when `2 ≠ 0`
+(`TauCeti.GeneralLinear.not_isNeatPoint_diagGL_of_eq_neg_one`): its eigenvalue `-1` has order two.
 
 ## Main declarations
 
@@ -56,11 +56,13 @@ private theorem eigenvalueSubgroup_pointsAction_standardComodule_diagGL (d : Fin
     GeneralLinearGroup.eigenvalueSubgroup (LinearMap.GeneralLinearGroup.ofLinearEquiv
         (Comodule.pointsAction
           (FGComoduleCat.of (R := k) (C := coordinateHopfAlgebra k n) (Fin n → k))
-          (AlgHom.mapValue (Algebra.ofId k K) (generalLinearToPoint (R := k) n (diagGL d))))) =
+          (AlgHom.mapValue (Algebra.ofId k K) (generalLinearToPoint (R := k) n
+              (Matrix.GeneralLinearGroup.diagonal d))))) =
       Subgroup.closure (Set.range fun i ↦ Units.map (algebraMap k K).toMonoidHom (d i)) := by
   let _ := standardComodule k n
   rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue_ofId,
-    charpoly_endOfPoint_standardComodule, pointToGeneralLinear_generalLinearToPoint, diagGL_coe,
+    charpoly_endOfPoint_standardComodule, pointToGeneralLinear_generalLinearToPoint,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.charpoly_diagonal]
   -- The roots in `K` of `∏ (X - dᵢ)` are the images of the entries `dᵢ`.
   have hne : ∏ i, (X - C (d i : k)) ≠ 0 :=
@@ -72,17 +74,18 @@ private theorem eigenvalueSubgroup_pointsAction_standardComodule_diagGL (d : Fin
     simpa [hne, sub_eq_zero, Units.ext_iff] using this
   exact exists_congr fun _ ↦ eq_comm
 
-/-- When `2 ≠ 0` in `K`, `-1 ∈ GL₁` is not a neat point: on the standard representation it has
-the eigenvalue `-1`, of order two. -/
-theorem not_isNeatPoint_diagGL_neg_one [NeZero (2 : K)] :
+/-- When `2 ≠ 0` in `K`, an invertible diagonal matrix with a diagonal entry `-1` is not a neat
+point of `GLₙ`: on the standard representation it has the eigenvalue `-1`, of order two. -/
+theorem not_isNeatPoint_diagGL_of_eq_neg_one [NeZero (2 : K)] {d : Fin n → kˣ} {i : Fin n}
+    (hi : d i = -1) :
     ¬IsNeatPoint (AlgHom.mapValue (Algebra.ofId k K)
-      (generalLinearToPoint (R := k) 1 (diagGL ![-1]))) := by
-  let _ := standardComodule k 1
+      (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.diagonal d))) := by
+  let _ := standardComodule k n
   intro h
-  have h1 := (isNeatPoint_def _).mp h (FGComoduleCat.of (Fin 1 → k))
+  have h1 := (isNeatPoint_def _).mp h (FGComoduleCat.of (Fin n → k))
   rw [GeneralLinearGroup.isNeat_def, eigenvalueSubgroup_pointsAction_standardComodule_diagGL,
     isMulTorsionFree_iff_not_isOfFinOrder] at h1
-  refine h1 (a := ⟨-1, Subgroup.subset_closure ⟨0, by ext; simp⟩⟩) (fun h1 ↦ ?_) ?_
+  refine h1 (a := ⟨-1, Subgroup.subset_closure ⟨i, by ext; simp [hi]⟩⟩) (fun h1 ↦ ?_) ?_
   · have h1' : ((-1 : Kˣ) : K) = 1 := congr(($h1 : Kˣ))
     rw [Units.val_neg, Units.val_one] at h1'
     exact two_ne_zero (α := K) (by linear_combination -h1')
@@ -106,7 +109,8 @@ theorem isNeatPoint_iff_charpoly {γ : WithConv (coordinateHopfAlgebra k n →�
 an algebraically closed field `K` exactly when its diagonal entries generate a torsion-free
 subgroup of `Kˣ`. -/
 theorem isNeatPoint_diagGL_iff {d : Fin n → kˣ} :
-    IsNeatPoint (AlgHom.mapValue (Algebra.ofId k K) (generalLinearToPoint (R := k) n (diagGL d))) ↔
+    IsNeatPoint (AlgHom.mapValue (Algebra.ofId k K) (generalLinearToPoint (R := k) n
+        (Matrix.GeneralLinearGroup.diagonal d))) ↔
       IsMulTorsionFree (Subgroup.closure
         (Set.range fun i ↦ Units.map (algebraMap k K).toMonoidHom (d i))) := by
   let _ := standardComodule k n
@@ -120,7 +124,8 @@ units, which has no torsion. -/
 theorem isNeatPoint_diagGL_of_pos [LinearOrder k] [IsStrictOrderedRing k] {d : Fin n → kˣ}
     (hd : ∀ i, 0 < (d i : k)) :
     IsNeatPoint
-      (AlgHom.mapValue (Algebra.ofId k K) (generalLinearToPoint (R := k) n (diagGL d))) := by
+      (AlgHom.mapValue (Algebra.ofId k K) (generalLinearToPoint (R := k) n
+          (Matrix.GeneralLinearGroup.diagonal d))) := by
   rw [isNeatPoint_diagGL_iff, isMulTorsionFree_iff_not_isOfFinOrder]
   rintro ⟨z, hz⟩ hz1 hfin
   refine hz1 (Subtype.ext ?_)

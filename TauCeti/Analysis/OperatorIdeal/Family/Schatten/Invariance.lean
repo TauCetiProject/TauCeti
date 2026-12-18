@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
 /-!
 # Ideal property and invariances of the extended Schatten gauge
@@ -30,7 +33,10 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 * `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
   (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
 * finite-rank operators lie in every `S_p` (`TauCeti.schattenGauge_lt_top_of_rank_le`), their
-  approximation numbers vanishing from the rank on.
+  approximation numbers vanishing from the rank on;
+* if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
+  (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem`), since
+  `aₙ(X)² ≤ aₙ(X† X)`.
 
 The corresponding statements for the Schatten classes are
 `TauCeti.comp_comp_mem_finiteSubmodule_schattenOperatorGauge`,
@@ -186,6 +192,46 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F
   OperatorGauge.mem_finiteSubmodule.2 <| by
     simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
 
+/-- The canonical embedding of finite-rank operators from `E` to `F` in `S_p(E, F)`,
+for `1 ≤ p ≤ ∞`. -/
+def finiteRankToSchatten : ContinuousLinearMap.finiteRange 𝕜 E F →ₗ[𝕜] SchattenClass 𝕜 p E F :=
+  (ContinuousLinearMap.finiteRange 𝕜 E F).subtype.liftOperatorGaugeCarrier fun A ↦ by
+    obtain ⟨k, hk⟩ := (mem_finiteRange_iff_exists_rank_le ..).mp A.property
+    exact mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p hk
+
+@[simp]
+theorem toContinuousLinearMap_finiteRankToSchatten (A : ContinuousLinearMap.finiteRange 𝕜 E F) :
+    (finiteRankToSchatten p A).toContinuousLinearMap = A.val := by
+  simp [finiteRankToSchatten]
+
+/-- A finite-rank operator is determined by its image in the Schatten class. -/
+theorem finiteRankToSchatten_injective :
+    Function.Injective (finiteRankToSchatten (𝕜 := 𝕜) (E := E) (F := F) p) := by
+  intro A B h
+  apply Subtype.ext
+  simpa only [toContinuousLinearMap_finiteRankToSchatten] using
+    congrArg OperatorGauge.Carrier.toContinuousLinearMap h
+
+/-- A Schatten element comes from the finite-rank submodule exactly when its underlying
+operator has finite range. -/
+@[simp high]
+theorem mem_range_finiteRankToSchatten {A : SchattenClass 𝕜 p E F} :
+    A ∈ LinearMap.range (finiteRankToSchatten p) ↔
+      A.toContinuousLinearMap.toLinearMap.HasFiniteRange := by
+  constructor
+  · rintro ⟨B, rfl⟩
+    simpa only [toContinuousLinearMap_finiteRankToSchatten] using
+      (mem_finiteRange_iff_hasFiniteRange ..).mp B.property
+  · intro hA
+    refine ⟨⟨A.toContinuousLinearMap, (mem_finiteRange_iff_hasFiniteRange ..).mpr hA⟩, ?_⟩
+    exact OperatorGauge.Carrier.ext (toContinuousLinearMap_finiteRankToSchatten p _)
+
+@[simp]
+theorem inclusion_finiteRankToSchatten {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (A : ContinuousLinearMap.finiteRange 𝕜 E F) :
+    SchattenClass.inclusion hpq (finiteRankToSchatten p A) = finiteRankToSchatten q A :=
+  OperatorGauge.Carrier.ext (by simp)
+
 /-- The Schatten classes form a two-sided ideal: `X ∈ S_p` implies `V X W ∈ S_p`. -/
 theorem comp_comp_mem_finiteSubmodule_schattenOperatorGauge (V : F →L[𝕜] F') {X : E →L[𝕜] F}
     (hX : X ∈ (schattenOperatorGauge p E F).finiteSubmodule) (W : E' →L[𝕜] E) :
@@ -200,6 +246,29 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
       X ∈ (schattenOperatorGauge p E F).finiteSubmodule := by
   simp only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
     schattenGauge_adjoint]
+
+/-- **Square-root estimate.** If the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q`
+for every `q ≥ 2p`. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) {X : E →L[𝕜] F}
+    (hX : X† ∘L X ∈ (schattenOperatorGauge p E E).finiteSubmodule) :
+    X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
+  -- The approximation numbers satisfy `aₙ(X)² ≤ aₙ(X† X)`.
+  have hsq := sq_singularValue_le_singularValue_adjoint_comp_self X
+  by_cases hp : p = ∞
+  · subst hp
+    obtain rfl : q = ∞ := top_le_iff.1 (by simpa using hpq)
+    rw [mem_finiteSubmodule_schattenOperatorGauge_top_iff] at hX ⊢
+    exact hX.of_adjoint_comp_self
+  have : Fact (1 ≤ 2 * p) :=
+    ⟨(Fact.out : 1 ≤ p).trans (le_mul_of_one_le_left zero_le (by norm_num))⟩
+  refine finiteSubmodule_schattenOperatorGauge_le_of_le 𝕜 (2 * p) E F hpq ?_
+  rw [mem_finiteSubmodule_schattenOperatorGauge_iff p hp] at hX
+  rw [mem_finiteSubmodule_schattenOperatorGauge_iff (2 * p)
+    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp)]
+  refine NNReal.summable_of_le (fun n ↦ ?_) hX
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat, NNReal.rpow_mul, NNReal.rpow_ofNat]
+  exact NNReal.rpow_le_rpow (hsq n) ENNReal.toReal_nonneg
 
 /-! ### Two-sided multiplication on a Schatten class -/
 

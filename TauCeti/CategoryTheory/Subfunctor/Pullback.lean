@@ -60,6 +60,11 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
     exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
       ((congrArg (m.app n) hz).trans h.symm)
 
+/-- Restricting `p : F' ⟶ F` to the preimage of a subfunctor `G` of `F` gives a pullback square. -/
+lemma Subfunctor.isPullback_fromPreimage {J : Type u} [Category.{v} J] {F' F : J ⥤ Type w}
+    (G : Subfunctor F) (p : F' ⟶ F) : IsPullback (G.preimage p).ι (G.fromPreimage p) p G.ι :=
+  (NatTrans.isPullback_of_preimage_range _ _ _ _ (G.fromPreimage_ι p) (by ext; simp)).flip
+
 section FiberPair
 
 variable {C : Type u} [Category.{v} C] {V V' : C ⥤ Type w}

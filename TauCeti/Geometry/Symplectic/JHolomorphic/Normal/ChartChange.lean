@@ -81,7 +81,7 @@ private theorem exists_hasFDerivAt_chartChange (hφ : HasDerivAt φ φ' z)
   refine ⟨_, h₁.prodMk h₂, fun ξ ↦ ?_⟩
   simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.coe_fst', smul_eq_mul,
-    add_apply, smul_apply, ContinuousLinearMap.coe_snd', Function.comp_apply]
+    add_apply, smul_apply, ContinuousLinearMap.coe_snd']
   refine Prod.ext (mul_comm _ _) ?_
   ring
 

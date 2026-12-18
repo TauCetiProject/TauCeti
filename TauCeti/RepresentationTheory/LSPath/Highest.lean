@@ -44,9 +44,8 @@ variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
 
 /-- The straight path is the only LS encoding of dominant shape whose minimum simple-coroot
 heights are all nonnegative. The height forms must agree with the actual simple coroots. -/
-theorem eq_straight_iff_forall_minHeight_nonneg [P.flip.IsReduced]
-    (π : LSPath P b lam) (hlam : lam ∈ dominantChamber P b) (f : M →+ V)
-    (F : b.support → Module.Dual 𝕜 V)
+theorem eq_straight_iff_forall_minHeight_nonneg (π : LSPath P b lam)
+    (hlam : lam ∈ dominantChamber P b) (f : M →+ V) (F : b.support → Module.Dual 𝕜 V)
     (hF : ∀ i m, F i (f m) = (P.coroot' i m : 𝕜)) :
     π = straight lam ↔ ∀ i, 0 ≤ (π.toPLPath 𝕜 f).minHeight (F i) := by
   constructor
@@ -70,9 +69,8 @@ theorem eq_straight_iff_forall_minHeight_nonneg [P.flip.IsReduced]
 
 /-- **Uniqueness of the highest LS path.** For a dominant shape, all actual simple-root raising
 operators vanish exactly on the straight path. No operator-stability assumption is needed. -/
-theorem forall_raise_eq_none_iff [P.flip.IsReduced]
-    (π : LSPath P b lam) (hlam : lam ∈ dominantChamber P b) (f : M →+ V)
-    (F : b.support → Module.Dual 𝕜 V)
+theorem forall_raise_eq_none_iff (π : LSPath P b lam) (hlam : lam ∈ dominantChamber P b)
+    (f : M →+ V) (F : b.support → Module.Dual 𝕜 V)
     (hF : ∀ i m, F i (f m) = (P.coroot' i m : 𝕜)) :
     (∀ i, PLPath.raise (F i) (f (P.root i)) (π.toPLPath 𝕜 f) = none) ↔
       π = straight lam := by

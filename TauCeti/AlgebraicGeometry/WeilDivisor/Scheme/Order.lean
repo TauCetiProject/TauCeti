@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
-public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Length
@@ -28,8 +28,11 @@ order at only finitely many codimension-one points; no finiteness assumption is 
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
 `Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant open immersions, in
-particular isomorphisms, of schemes (`Scheme.ord_functionFieldMap`), and a function regular on
-`U` has nonnegative order at every point of `U` (`Scheme.ord_germToFunctionField_nonneg`), that
+particular isomorphisms, of schemes (`Scheme.ord_functionFieldMap`). A rational function that
+restricts to a unit on an affine open has order zero there
+(`AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap`).
+A function regular on `U` has nonnegative order at every point of `U`
+(`Scheme.ord_germToFunctionField_nonneg`), that
 is, it has no poles where it is defined. On an
 element of the local ring at a codimension-one point, the order is the length `Ring.ord` of its
 quotient (`Scheme.ord_algebraMap_stalk`). More generally, at a codimension-one generization `η`
@@ -86,6 +89,20 @@ lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian 
   · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
       AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one
         (by rwa [coheight_eq_of_isOpenImmersion f])]
+
+open CategoryTheory in
+/-- A rational function whose pullback to an affine open is a unit of its coordinate ring has
+order zero at every point of the open. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap
+    {A : Type u} [CommRing A] [IsDomain A] (j : Spec (.of A) ⟶ X)
+    [IsOpenImmersion j] [IsDominant j] {f : X.functionField} {a : A} (ha : IsUnit a)
+    (hf : j.functionFieldMap f = algebraMap A (Spec (.of A)).functionField a)
+    {x : X} (hx : x ∈ Set.range j) : X.ord f x = 0 := by
+  have := isLocallyNoetherian_of_isOpenImmersion j
+  obtain ⟨y, rfl⟩ := hx
+  rw [← ord_functionFieldMap j, hf, ← germToFunctionField_ΓSpecIso_inv]
+  exact _root_.AlgebraicGeometry.Scheme.ord_of_isUnit
+    (ha.map (_root_.AlgebraicGeometry.Scheme.ΓSpecIso (.of A)).inv.hom) (x := y) trivial
 
 /-- A regular function on `U` has nonnegative order at every point of `U`: it has no poles where
 it is defined. -/
