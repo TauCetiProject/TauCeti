@@ -38,12 +38,6 @@ noncomputable def fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
         intro i j
         simpa only [Matrix.one_apply] using counit_fundamentalMatrix q i j)))
 
-/-- The coefficient matrix of the fundamental right comodule is the fundamental matrix. -/
-@[simp] theorem coefficientMatrix_fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
-    letI := fundamentalComodule q
-    Comodule.coefficientMatrix (C := OqSL2 q) (Pi.basisFun ℂ (Fin 2)) =
-      fundamentalMatrix q :=
-  Comodule.coefficientMatrix_matrixComodule ℂ (fundamentalMatrix q) _ _
 
 end TauCeti.OqSL2
 
