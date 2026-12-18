@@ -196,13 +196,7 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_toGradedFormalVertexAxioms (c :
     (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
     (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).toGradedFormalVertexAxioms =
       vacuumGradedFormalVertexAxioms Φ hΦ hΦs a := by
-  apply GradedFormalVertexAxioms.ext
-  · simp only [CFTTypeVertexOperatorAlgebraAxioms.toGradedFormalVertexAxioms_toFormalVertexAxioms,
-      vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms,
-      vacuumGradedFormalVertexAxioms_toFormalVertexAxioms]
-  · funext n
-    simp only [CFTTypeVertexOperatorAlgebraAxioms.toGradedFormalVertexAxioms_grading,
-      vacuumCFTTypeVertexOperatorAlgebraAxioms_grading, vacuumGradedFormalVertexAxioms_grading,
-      Int.cast_natCast, vacuumDegreePiece_eq_eigenspace]
+  simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
+    CFTTypeVertexOperatorAlgebraAxioms.ofGraded_toGradedFormalVertexAxioms]
 
 end TauCeti.CurrentAlgebra

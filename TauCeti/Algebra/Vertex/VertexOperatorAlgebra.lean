@@ -365,6 +365,20 @@ theorem toGradedFormalVertexAxioms_grading (n : ℕ) :
     A.toFormalVertexAxioms A.grading A.isInternal_grading A.grading_zero
       A.grading_eq_bot_of_neg A.hasWeight_field n
 
+/-- The characteristic-zero constructor retains its entire natural graded parent. -/
+@[simp]
+theorem ofGraded_toGradedFormalVertexAxioms [CharZero K]
+    (B : GradedFormalVertexAxioms K V) (G : ℤ → Submodule K V)
+    (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
+    (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
+    (virasoro hLzero) :
+    (ofGraded B G hGnat hfinite conformalVector centralCharge virasoro
+      hLzero).toGradedFormalVertexAxioms = B := by
+  apply GradedFormalVertexAxioms.ext
+  · simp only [toGradedFormalVertexAxioms_toFormalVertexAxioms, ofGraded_toFormalVertexAxioms]
+  · funext n
+    simp only [toGradedFormalVertexAxioms_grading, ofGraded_grading, ← hGnat]
+
 end CFTTypeVertexOperatorAlgebraAxioms
 
 end TauCeti
