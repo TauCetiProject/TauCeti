@@ -57,7 +57,7 @@ theorem lintegral_conditionalMeasure (ha : Measurable a) {f : X → ℝ≥0∞}
     factorDisintegration_comp h]
 
 /-- Almost every conditional measure inherits each almost sure property. -/
-theorem ae_conditionalMeasure (ha : Measurable a) {p : X → Prop}
+theorem ae_ae_conditionalMeasure_of_ae (ha : Measurable a) {p : X → Prop}
     (hp : ∀ᵐ x ∂μ, p x) : ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, p y := by
   have h : MeasurePreserving a μ (μ.map a) := ⟨ha, rfl⟩
   simp_rw [conditionalMeasure_def]
@@ -87,8 +87,16 @@ omit [MeasurableSpace Z] in
 
 /-- The mass of the observed atom is a measurable function of the point. -/
 theorem measurable_conditionalMass [MeasurableEq Z] (hb : Measurable b)
-    (ha : Measurable a) : Measurable (conditionalMass μ b a) :=
-  ((factorDisintegration a μ).comap a ha).measurable_kernel_prodMk_left
+    (ha : Measurable a) : Measurable (conditionalMass μ b a) := by
+  have hf (x : X) : Prod.mk x ⁻¹' {p : X × X | b p.2 = b p.1} = b ⁻¹' {b x} := by
+    ext y
+    simp
+  have he : conditionalMass μ b a = fun x ↦
+      (factorDisintegration a μ).comap a ha x (Prod.mk x ⁻¹' {p : X × X | b p.2 = b p.1}) := by
+    funext x
+    rw [conditionalMass_def, conditionalMeasure_def, Kernel.comap_apply, hf]
+  rw [he]
+  exact ((factorDisintegration a μ).comap a ha).measurable_kernel_prodMk_left
     (measurableSet_eq_fun (hb.comp measurable_snd) (hb.comp measurable_fst))
 
 /-- Conditional entropy can be computed by measuring the fibers of the

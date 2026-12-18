@@ -33,7 +33,7 @@ reparametrization of the class along surjections.
 
 ## Main results
 
-* `ENNReal.ofReal_add_sub_balance` relates the two positive parts of a shifted difference.
+* `ENNReal.ofReal_add_sub_add_ofReal_sub` relates the two positive parts of a shifted difference.
 * `ENNReal.ofReal_posPart`: `ENNReal.ofReal (x⁺) = ENNReal.ofReal x`.
 * `ENNReal.toNNReal_ofReal`: `(ENNReal.ofReal r).toNNReal = r.toNNReal`.
 * `ENNReal.ofReal_div_sub_one`:
@@ -68,7 +68,7 @@ namespace ENNReal
 
 /-- If both `c` and `c + a - b` are nonnegative, the latter plus the positive part of `b - a`
 equals `c` plus the positive part of `a - b`. -/
-theorem ofReal_add_sub_balance {a b c : ℝ}
+theorem ofReal_add_sub_add_ofReal_sub {a b c : ℝ}
     (hc : 0 ≤ c) (hp : 0 ≤ c + a - b) :
     ENNReal.ofReal (c + a - b) + ENNReal.ofReal (b - a) =
       ENNReal.ofReal c + ENNReal.ofReal (a - b) := by

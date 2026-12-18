@@ -82,7 +82,7 @@ theorem lintegral_ofReal_add_sub_eq (hf : AEMeasurable f μ) (hg : AEMeasurable 
   rw [← lintegral_add_right' _ hgf, ← lintegral_const,
     ← lintegral_ofReal_sub_symm hf hg he, ← lintegral_add_right' _ hfg]
   apply lintegral_congr_ae
-  filter_upwards [hp] with x hx using ENNReal.ofReal_add_sub_balance hc hx
+  filter_upwards [hp] with x hx using ENNReal.ofReal_add_sub_add_ofReal_sub hc hx
 
 end AEMeasurable
 

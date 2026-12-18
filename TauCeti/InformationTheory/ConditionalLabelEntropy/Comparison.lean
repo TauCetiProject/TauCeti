@@ -77,8 +77,9 @@ theorem conditionalMass_ae_eq_iff_map {ν : X → Measure X} (ha : Measurable a)
       ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map b = (ν x).map b := by
   constructor
   · intro he
-    filter_upwards [hν, hconst, ae_ae_conditionalMeasure_eq ha μ, ae_conditionalMeasure ha hne,
-      ae_conditionalMeasure ha he] with x hx hc hmem hn he'
+    filter_upwards [hν, hconst, ae_ae_conditionalMeasure_eq ha μ,
+      ae_ae_conditionalMeasure_of_ae ha hne,
+      ae_ae_conditionalMeasure_of_ae ha he] with x hx hc hmem hn he'
     apply Measure.map_eq_of_measure_fiber_eq (by rw [measure_univ, measure_univ]) hb
     · filter_upwards [hc, hn] with y hy hyn
       rw [← hy]

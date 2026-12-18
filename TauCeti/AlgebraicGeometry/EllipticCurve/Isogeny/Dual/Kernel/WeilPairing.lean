@@ -180,9 +180,9 @@ theorem kerWeilPairing_apply_bijective_iff (P : (Hom.ofIsogeny φ).pointMapHom.k
 
 /-! ### The sign under duality -/
 
--- State the lift formula at an equal degree, so we can use it for the dual without
--- transporting the pairing, torsion points and roots of unity separately.
-private theorem coe_kerWeilPairing_of_lift {n : ℕ} (hn : φ.degree = n)
+/-- If `n = deg φ`, the kernel pairing of `P` and `Q` is the Weil pairing of `P` and any
+`n`-torsion lift of `Q` through `φ`. Comparing in `Fˣ` avoids transporting roots of unity. -/
+theorem coe_kerWeilPairing_of_lift {n : ℕ} (hn : φ.degree = n)
     (P : (Hom.ofIsogeny φ).pointMapHom.ker)
     (Q : (Hom.ofIsogeny φ.dual).pointMapHom.ker)
     (R S : Submodule.torsionBy ℤ W₁.Point (n : ℤ))
