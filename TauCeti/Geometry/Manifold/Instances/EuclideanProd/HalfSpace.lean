@@ -60,29 +60,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-- `TauCeti.finAddEquivProdSymmDiffeomorph`, read on the product manifold `ℝᵖ × ℝ^q` instead of
-the model `ModelProd ℝᵖ ℝ^q` charted over itself. -/
-private noncomputable def euclideanSpaceProdDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
-    (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)) ≃ₘ^r⟮(𝓡 p).prod (𝓡 q), 𝓡 (p + q)⟯
-      EuclideanSpace ℝ (Fin (p + q))    where
-  toEquiv := (EuclideanSpace.finAddEquivProd (𝕜 := ℝ)).symm.toEquiv
-  contMDiff_toFun := by
-    have h := (finAddEquivProdSymmDiffeomorph (𝕜 := ℝ) (n := p) (m := q) r).contMDiff
-    rw [coe_finAddEquivProdSymmDiffeomorph] at h
-    rw [chartedSpaceSelf_prod]
-    exact h
-  contMDiff_invFun := by
-    have h := (finAddEquivProdSymmDiffeomorph (𝕜 := ℝ) (n := p) (m := q) r).symm.contMDiff
-    rw [coe_finAddEquivProdSymmDiffeomorph_symm] at h
-    rw [chartedSpaceSelf_prod]
-    exact h
-
-/-- `TauCeti.euclideanSpaceProdDiffeomorph` is `EuclideanSpace.finAddEquivProd.symm`. -/
-@[simp]
-private theorem coe_euclideanSpaceProdDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
-    ⇑(euclideanSpaceProdDiffeomorph p q r) = (EuclideanSpace.finAddEquivProd (𝕜 := ℝ)).symm :=
-  (rfl)
-
 /-- The rearrangement `ℝᵖ × H^(q+1) ≃ H^(p+q+1)` as an analytic diffeomorphism from the product
 manifold: the inverse collar of `H^(q+1)`, reassociation, `EuclideanSpace.finAddEquivProd.symm`
 and the collar of `H^(p+q+1)`. -/
@@ -92,7 +69,7 @@ private noncomputable def euclideanSpaceProdHalfSpaceDiffeomorph (p q : ℕ) :
   ((((Diffeomorph.refl (𝓡 p) (EuclideanSpace ℝ (Fin p)) ⊤).prodCongrOfModels
       (EuclideanHalfSpace.collarDiffeomorph q).symm).trans
     (Diffeomorph.prodAssocOfModels (𝓡 p) (𝓡 q) (𝓡∂ 1) _ _ _ ⊤).symm).trans
-      ((euclideanSpaceProdDiffeomorph p q ⊤).prodCongrOfModels
+      ((euclideanSpaceProdDiffeomorph (𝕜 := ℝ) (n := p) (m := q) ⊤).prodCongrOfModels
         (Diffeomorph.refl (𝓡∂ 1) (EuclideanHalfSpace 1) ⊤))).trans
     (EuclideanHalfSpace.collarDiffeomorph (p + q))
 
@@ -158,7 +135,7 @@ private noncomputable def halfSpaceProdEuclideanSpaceDiffeomorph (p q : ℕ) :
       ((Diffeomorph.refl (𝓡 p) (EuclideanSpace ℝ (Fin p)) ⊤).prodCongrOfModels
         (Diffeomorph.prodComm (𝓡∂ 1) (𝓡 q) _ _ ⊤))).trans
     (Diffeomorph.prodAssocOfModels (𝓡 p) (𝓡 q) (𝓡∂ 1) _ _ _ ⊤).symm).trans
-    (((euclideanSpaceProdDiffeomorph p q ⊤).prodCongrOfModels
+    (((euclideanSpaceProdDiffeomorph (𝕜 := ℝ) (n := p) (m := q) ⊤).prodCongrOfModels
         (Diffeomorph.refl (𝓡∂ 1) (EuclideanHalfSpace 1) ⊤)).trans
       (EuclideanHalfSpace.collarDiffeomorph (p + q)))
 

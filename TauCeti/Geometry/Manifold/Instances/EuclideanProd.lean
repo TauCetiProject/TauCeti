@@ -38,7 +38,8 @@ the factors and the projections onto them are `C^r`
 `TauCeti.contMDiff_snd_prodEuclideanChartedSpace`). The charts are the change of
 model (`Homeomorph.chartedSpaceComp`) along the diffeomorphism of models
 `TauCeti.finAddEquivProdSymmDiffeomorph` (`TauCeti.prodEuclideanChartedSpace_eq_chartedSpaceComp`),
-so the general results on changes of model along diffeomorphisms apply to them. The product of
+so the general results on changes of model along diffeomorphisms apply to them. Read on the product
+manifold `𝕜ⁿ × 𝕜ᵐ`, this diffeomorphism is `TauCeti.euclideanSpaceProdDiffeomorph`. The product of
 charts of the maximal atlases of `M` and `N` lies in the maximal atlas of `M × N`
 (`OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas`), and the product `(x, y) ↦ f x g y` of
 smooth real functions is smooth for these charts (`ContMDiffMap.prodEuclideanMul`).
@@ -181,6 +182,38 @@ theorem coe_finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
 @[simp]
 theorem coe_finAddEquivProdSymmDiffeomorph_symm (r : ℕ∞ω) :
     ⇑(finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).symm =
+      EuclideanSpace.finAddEquivProd (𝕜 := 𝕜) :=
+  (rfl)
+
+/-- `TauCeti.finAddEquivProdSymmDiffeomorph`, read on the product manifold `𝕜ⁿ × 𝕜ᵐ` instead of
+the model `ModelProd 𝕜ⁿ 𝕜ᵐ` charted over itself. -/
+noncomputable def euclideanSpaceProdDiffeomorph (r : ℕ∞ω) :
+    (EuclideanSpace 𝕜 (Fin n) × EuclideanSpace 𝕜 (Fin m))
+      ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)),
+        𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))⟯ EuclideanSpace 𝕜 (Fin (n + m)) where
+  toEquiv := (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm.toEquiv
+  contMDiff_toFun := by
+    have h := (finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).contMDiff
+    rw [coe_finAddEquivProdSymmDiffeomorph] at h
+    rw [chartedSpaceSelf_prod]
+    exact h
+  contMDiff_invFun := by
+    have h := (finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).symm.contMDiff
+    rw [coe_finAddEquivProdSymmDiffeomorph_symm] at h
+    rw [chartedSpaceSelf_prod]
+    exact h
+
+/-- `TauCeti.euclideanSpaceProdDiffeomorph r` is `EuclideanSpace.finAddEquivProd.symm`. -/
+@[simp]
+theorem coe_euclideanSpaceProdDiffeomorph (r : ℕ∞ω) :
+    ⇑(euclideanSpaceProdDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r) =
+      (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm :=
+  (rfl)
+
+/-- The inverse of `TauCeti.euclideanSpaceProdDiffeomorph r` is `EuclideanSpace.finAddEquivProd`. -/
+@[simp]
+theorem coe_euclideanSpaceProdDiffeomorph_symm (r : ℕ∞ω) :
+    ⇑(euclideanSpaceProdDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).symm =
       EuclideanSpace.finAddEquivProd (𝕜 := 𝕜) :=
   (rfl)
 
