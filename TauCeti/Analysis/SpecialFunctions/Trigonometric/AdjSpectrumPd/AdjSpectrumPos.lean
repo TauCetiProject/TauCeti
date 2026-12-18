@@ -9,12 +9,12 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.Chai
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.DimRatio
 
 /-!
-# Dimensionless mass constant, unified lattice gap, and Mandelstam–Tamm ratio
+# Dimensionless mass constant, adjacency-spectrum gap, and Mandelstam–Tamm ratio
 
 The dimensionless mass constant is `massConstantSq d = dimRatioSq d - 1`, where `dimRatioSq d`
 is a closed form in the size `d` only; for `2 ≤ d` and nonzero scale `t` it is the squared
 energy–position uncertainty ratio of the maximal-current state on the `d`-site open chain. The
-unified lattice gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling the spectral gap
+adjacency-spectrum gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling the spectral gap
 `chainSpectralGap` of `H = -t · A(P_N)` with `massConstantSq`.
 
 Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
@@ -27,8 +27,8 @@ Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
   `(94 - 42 √5) / 5`.
 * `massConstantSq_pos`, `massConstantSq_eq_zero_iff`: positive for every `d ≥ 4`, and
   zero exactly at `d = 2, 3`.
-* `latticeUnifiedGap_def`: unfolding equation of `latticeUnifiedGap N d`.
-* `latticeUnifiedGap_pos`, `latticeUnifiedGap_four_four`.
+* `adjSpectrumPos_def`: unfolding equation of `adjSpectrumPos N d`.
+* `adjSpectrumPos_pos`, `adjSpectrumPos_four_four`.
 * `mandelstamTammRatio_def`: unfolding equation of `mandelstamTammRatio d`.
 * `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
   `one_sub_mandelstamTammRatio`: the closed form `1 / dimRatioSq d` equals `1` at `d = 2, 3`, is
@@ -50,7 +50,7 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
   behind `dimRatioSq` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
   statements concern the maximal-current state; here only the size-only closed form and its
   values are proved, from `DimRatio`.
-* `massConstantSq` and `latticeUnifiedGap` have no counterpart in physlib: they are new here,
+* `massConstantSq` and `adjSpectrumPos` have no counterpart in physlib: they are new here,
   built from `dimRatioSq` and from `chainSpectralGap` (Brouwer–Haemers, see
   `ChainSpectralGap`).
 -/
@@ -68,12 +68,12 @@ noncomputable def massConstantSq (d : ℕ) : ℝ := dimRatioSq d - 1
 theorem massConstantSq_def (d : ℕ) : massConstantSq d = dimRatioSq d - 1 := by
   rfl
 
-/-- Unified lattice gap: the smaller of the chain spectral gap and the mass constant. -/
-noncomputable def latticeUnifiedGap (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
+/-- Adjacency-spectrum gap: the smaller of the chain spectral gap and the mass constant. -/
+noncomputable def adjSpectrumPos (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
 
-/-- Evaluation of `latticeUnifiedGap N d`. -/
-theorem latticeUnifiedGap_def (N d : ℕ) :
-    latticeUnifiedGap N d = min (chainSpectralGap N) (massConstantSq d) := by
+/-- Evaluation of `adjSpectrumPos N d`. -/
+theorem adjSpectrumPos_def (N d : ℕ) :
+    adjSpectrumPos N d = min (chainSpectralGap N) (massConstantSq d) := by
   rfl
 
 /-- The mass constant vanishes at `d = 2`. -/
@@ -120,16 +120,16 @@ theorem massConstantSq_eq_zero_iff {d : ℕ} :
   · rintro (rfl | rfl)
     exacts [massConstantSq_two, massConstantSq_three]
 
-/-- The unified lattice gap is positive for `1 ≤ N` and `4 ≤ d`. -/
-theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
-    0 < latticeUnifiedGap N d :=
+/-- The adjacency-spectrum gap is positive for `1 ≤ N` and `4 ≤ d`. -/
+theorem adjSpectrumPos_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
+    0 < adjSpectrumPos N d :=
   lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hd)
 
-/-- At `N = d = 4` the mass constant is the smaller gap; positivity is `latticeUnifiedGap_pos`. -/
+/-- At `N = d = 4` the mass constant is the smaller gap; positivity is `adjSpectrumPos_pos`. -/
 @[simp]
-theorem latticeUnifiedGap_four_four : latticeUnifiedGap 4 4 = massConstantSq 4 := by
+theorem adjSpectrumPos_four_four : adjSpectrumPos 4 4 = massConstantSq 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  rw [latticeUnifiedGap, chainSpectralGap_four]
+  rw [adjSpectrumPos, chainSpectralGap_four]
   refine min_eq_right ?_
   rw [massConstantSq_four]
   linarith
