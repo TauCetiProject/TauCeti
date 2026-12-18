@@ -6,56 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.CornerChop
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.Facet
-public import TauCeti.Geometry.Toric.Delzant.Volume
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 
 import Mathlib.Algebra.BigOperators.Option
 import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
-# The volume identity for simplices, and the exceptional divisor of a corner chop
+# The exceptional divisor of a corner chop in the facet ring
 
 Let `Δ = {x | c j ≤ ⟨x, u j⟩ for every j}` be a Delzant polytope of dimension `n` in an integral
 lattice, and let `FacetRing i u c ℝ = ℝ[D j | j ∈ ι] ⧸ (I_SR + J)` be its facet presentation ring
 (`TauCeti.Toric.FacetRing`), the presentation of the cohomology ring of the symplectic toric
-manifold `M_Δ`. The class `-2π ∑ j, c j D j` corresponds to the class `[ω]` of the reduced
-symplectic form, and the degree-`n` part of the facet ring is spanned by the point class `pt`
-(`TauCeti.Toric.IsDelzant.pointClass`). Since `M_Δ` has symplectic volume `(2π)ⁿ vol(Δ)`
-(`TauCeti.Toric.IsDelzant.liouvilleMeasure_univ_delzantQuotientSymplecticForm`), the expected
-identity `∫ ωⁿ / n! = vol(M_Δ)` reads, in the facet ring,
+manifold `M_Δ`, with point class `pt` (`TauCeti.Toric.IsDelzant.pointClass`). The volume identity
+`(-∑ j, c j D j) ^ n = n! vol(Δ) pt` holds for every Delzant polytope
+(`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`); for the simplex of size `a`, the polytope of
+`ℂPⁿ`, it is that theorem applied to `TauCeti.Toric.isDelzant_simplex`, and for products to
+`TauCeti.Toric.IsDelzant.prod`. This file computes the classes of the exceptional divisor of a small
+corner chop.
 
-`(-∑ j, c j D j) ^ n = n! vol(Δ) pt`,
-
-with `vol` the lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). It holds
-for every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`, by induction over the
-facets). This file states it for the standard simplices and their products, and computes the
-classes of the exceptional divisor of a small corner chop.
-
-* **Simplices.** For the simplex of size `a > 0` in `ℝⁿ`, the polytope of `ℂPⁿ`, the identity is
-  `TauCeti.Toric.mk_neg_supportClass_pow_simplex`; there `-∑ j, c j D j` is `a x` for the
-  hyperplane class `x` (`TauCeti.Toric.supportClass_simplex`) and the volume is `aⁿ / n!`
-  (`TauCeti.Toric.dualMeasure_facetPolyhedron_simplex`). For a product of two simplices, the
-  polytope of `ℂPᵐ × ℂPⁿ`, it is `TauCeti.Toric.mk_neg_supportClass_pow_simplex_prod`.
-* **Corner chops.** Chopping a vertex `v` off `Δ` at a small depth `ε`, the operation of the toric
-  blowup at the fixed point over `v`, adds the exceptional generator `E = D none`, and the blowdown
-  pullback `π : D j ↦ D (some j) + [j ∈ s] E` (`TauCeti.Toric.cornerChopPullback`) is a map of
-  facet rings. The exceptional divisor meets the pullback of every divisor trivially:
-  `E π(D j) = 0`, by the nonfaces `{E, D (some l)}` for `l ∉ s` and, for `j ∈ s`, the linear
-  relation of the coordinate on `u j` at `v`
-  (`TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`). The
-  pullback of the point class is the point class
-  (`TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`), read at the far end
-  of an edge from `v`, and the self-intersection of the exceptional divisor is
-  `Eⁿ = (-1)ⁿ⁻¹ pt` (`TauCeti.Toric.IsDelzant.eventually_mk_X_none_pow_cornerChop`), read at a
-  new vertex, since `E D (some j) = -E²` for `j ∈ s`. As the class of the chop is `π h - ε E`
-  (`TauCeti.Toric.supportClass_cornerChop`), these give `(π h - ε E) ^ n = π (hⁿ) + (-ε)ⁿ Eⁿ`, the
-  facet-ring side of the volume `εⁿ / n!` removed by the chop.
+Chopping a vertex `v` off `Δ` at a small depth `ε`, the operation of the toric blowup at the fixed
+point over `v`, adds the exceptional generator `E = D none`, and the blowdown pullback
+`π : D j ↦ D (some j) + [j ∈ s] E` (`TauCeti.Toric.cornerChopPullback`) is a map of facet rings.
+The exceptional divisor meets the pullback of every divisor trivially: `E π(D j) = 0`, by the
+nonfaces `{E, D (some l)}` for `l ∉ s` and, for `j ∈ s`, the linear relation of the coordinate on
+`u j` at `v` (`TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`).
+The pullback of the point class is the point class
+(`TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`), read at the far end of
+an edge from `v`, and the self-intersection of the exceptional divisor is `Eⁿ = (-1)ⁿ⁻¹ pt`
+(`TauCeti.Toric.IsDelzant.eventually_mk_X_none_pow_cornerChop`), read at a new vertex, since
+`E D (some j) = -E²` for `j ∈ s`.
 
 ## Main results
 
-* `TauCeti.Toric.mk_neg_supportClass_pow_simplex`: the volume identity for the simplex.
-* `TauCeti.Toric.mk_neg_supportClass_pow_simplex_prod`: the volume identity for a product of two
-  simplices, the polytope of `ℂPᵐ × ℂPⁿ`.
 * `TauCeti.Toric.IsDelzant.eventually_mk_X_none_pow_cornerChop`: the self-intersection
   `Eⁿ = (-1)ⁿ⁻¹ pt` of the exceptional divisor of a small corner chop.
 * `TauCeti.Toric.IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass`: the blowdown pullback
@@ -64,10 +46,7 @@ classes of the exceptional divisor of a small corner chop.
 ## References
 
 * W. Fulton, *Introduction to Toric Varieties*, Annals of Mathematics Studies 131, Princeton
-  University Press, 1993, Sections 2.4 (blowups), 5.2 (the cohomology ring) and 5.3 (the volume
-  of a polytope as an intersection number).
-* V. Guillemin, *Moment Maps and Combinatorial Invariants of Hamiltonian `T^n`-spaces*,
-  Birkhäuser, 1994, Chapter 1 and Appendix 2.
+  University Press, 1993, Sections 2.4 (blowups) and 5.2 (the cohomology ring).
 -/
 
 public section
@@ -75,7 +54,6 @@ public section
 noncomputable section
 
 open Filter Module Set Topology MvPolynomial
-open scoped ENNReal Nat
 
 namespace TauCeti.Toric
 
@@ -83,55 +61,6 @@ variable {ι N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace �
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
 variable [Fintype ι]
-
-/-! ### The simplex -/
-
-section Simplex
-
-variable {a : ℝ}
-
-/-- **The volume identity for the simplex.** For the standard simplex of size `a > 0` in `ℝⁿ`, the
-polytope of `ℂPⁿ`, the class `-∑ j, c j D j` satisfies `(-∑ j, c j D j) ^ n = n! vol(Δ) pt`, where
-`vol(Δ) = aⁿ / n!` (`TauCeti.Toric.dualMeasure_facetPolyhedron_simplex`). This is the case of the
-simplex of `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`. -/
-theorem mk_neg_supportClass_pow_simplex (n : ℕ) [NeZero n] (ha : 0 < a) :
-    Ideal.Quotient.mk (facetIdeal ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
-        (simplexSupport a) ℝ) (-supportClass (simplexSupport a)) ^ finrank ℝ (Fin n → ℝ) =
-      ((finrank ℝ (Fin n → ℝ))! * ((isIntegralLattice_intCast n).dualMeasure
-        (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n))
-          (simplexSupport a))).toReal) •
-        (isDelzant_simplex (κ := Fin n) ha).pointClass ℝ (isIntegralLattice_intCast n) :=
-  (isDelzant_simplex ha).mk_neg_supportClass_pow (isIntegralLattice_intCast n)
-
-end Simplex
-
-/-! ### Products -/
-
-section Prod
-
-/-- **The volume identity for `ℂPᵐ × ℂPⁿ`.** For the product of the standard simplices of sizes
-`a, b > 0` in `ℝᵐ` and `ℝⁿ`, `(-∑ j, c j D j) ^ (m + n) = (m + n)! vol(Δ) pt`. For `m = n = 1` this
-is the rectangle `[0, a] × [0, b]` of `S² × S²`, of area `a b`. -/
-theorem mk_neg_supportClass_pow_simplex_prod (m n : ℕ) [NeZero m] [NeZero n] {a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) :
-    Ideal.Quotient.mk (facetIdeal (((Int.castAddHom ℝ).compLeft (Fin m)).prodMap
-        ((Int.castAddHom ℝ).compLeft (Fin n))) (prodNormal (simplexNormal (Fin m))
-        (simplexNormal (Fin n))) (Sum.elim (simplexSupport a) (simplexSupport b)) ℝ)
-        (-supportClass (Sum.elim (simplexSupport a) (simplexSupport b))) ^
-          finrank ℝ ((Fin m → ℝ) × (Fin n → ℝ)) =
-      ((finrank ℝ ((Fin m → ℝ) × (Fin n → ℝ)))! *
-        (((isIntegralLattice_intCast m).prod (isIntegralLattice_intCast n)).dualMeasure
-          (facetPolyhedron (((Int.castAddHom ℝ).compLeft (Fin m)).prodMap
-            ((Int.castAddHom ℝ).compLeft (Fin n))) (prodNormal (simplexNormal (Fin m))
-            (simplexNormal (Fin n))) (Sum.elim (simplexSupport a) (simplexSupport b)))).toReal) •
-        ((isDelzant_simplex ha).prod (isIntegralLattice_intCast m).injective
-          (isIntegralLattice_intCast n).injective (isDelzant_simplex hb)).pointClass ℝ
-          ((isIntegralLattice_intCast m).prod (isIntegralLattice_intCast n)) :=
-  ((isDelzant_simplex ha).prod (isIntegralLattice_intCast m).injective
-    (isIntegralLattice_intCast n).injective (isDelzant_simplex hb)).mk_neg_supportClass_pow
-      ((isIntegralLattice_intCast m).prod (isIntegralLattice_intCast n))
-
-end Prod
 
 /-! ### Corner chops -/
 

@@ -27,10 +27,10 @@ identity
 
 for every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`), with `vol` the
 lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dualMeasure`). Read on `M_Δ`, it says
-that the symplectic volume `∫ ωⁿ / n! = [ω]ⁿ / n!` is `(2π)ⁿ vol(Δ)`. Its cases for simplices and
-their products are stated in `TauCeti.Geometry.Toric.Delzant.FacetRing.Volume`, and for the
-Hirzebruch trapezoids in `TauCeti.Geometry.Toric.Delzant.FacetRing.Hirzebruch`; for polygons the
-facet step is computed from the edge lengths in `TauCeti.Geometry.Toric.Delzant.FacetRing.Polygon`.
+that the symplectic volume `∫ ωⁿ / n! = [ω]ⁿ / n!` is `(2π)ⁿ vol(Δ)`. For the Hirzebruch
+trapezoids the identity is also computed in an explicit presentation of the facet ring
+(`TauCeti.Toric.sq_smul_add_smul_hirzebruch`), and for polygons the facet step is computed from
+the edge lengths in `TauCeti.Geometry.Toric.Delzant.FacetRing.Polygon`.
 
 The proof is by induction on the rank, through the facets.
 
@@ -162,11 +162,10 @@ private theorem X_mul_rename_mem_facetIdeal [Fintype (faceFacets i u c {j})]
       mul_comm, ← Finset.prod_insert hj]
     refine stanleyReisnerIdeal_le_facetIdeal i u c k (IsNonface.prod_mem_stanleyReisnerIdeal ?_)
     refine isNonface_def.2 fun x hx hsub ↦ ?_
-    have hxF : x ∈ facetFace i u c {j} := mem_facetFace.2 ⟨hx, fun l hl ↦
-      mem_activeSet_facetPairing.1 (hsub (by simp [mem_singleton_iff.1 hl]))⟩
-    obtain ⟨y, hy, rfl⟩ := facetFace_eq_image_facetPolyhedron hfg
-      (fun l hl ↦ by rw [mem_singleton_iff.1 hl]; exact hf) hg hF
-        (fun l hl ↦ by rw [mem_singleton_iff.1 hl]; exact hx₀) ▸ hxF
+    have hxF : x ∈ facetFace i u c {j} :=
+      mem_facetFace_singleton.2 ⟨hx, mem_activeSet_facetPairing.1 (hsub (by simp))⟩
+    obtain ⟨y, hy, rfl⟩ := facetFace_eq_image_facetPolyhedron hfg (forall_mem_singleton.2 hf) hg
+      hF (forall_mem_singleton.2 hx₀) ▸ hxF
     refine isNonface_def.1 hs y hy fun m hm ↦ ?_
     rw [activeSet_facetPairing_face hfg]
     exact hsub (Finset.mem_coe.2 (Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ hm)))
@@ -200,8 +199,8 @@ private theorem zero_mem_extremePoints_face [Finite ι] [FiniteDimensional ℝ V
     (hjv : j ∈ activeSet (facetPairing i u) c v) :
     (0 : StrongDual ℝ V') ∈ (facetPolyhedron i' (fun m : faceFacets i u c {j} ↦ f (u m))
       fun m ↦ c m - v (i (u m))).extremePoints ℝ := by
-  have hvF : v ∈ facetFace i u c {j} := mem_facetFace.2 ⟨hv.1, fun l hl ↦
-    mem_activeSet_facetPairing.1 (mem_singleton_iff.1 hl ▸ hjv)⟩
+  have hvF : v ∈ facetFace i u c {j} :=
+    mem_facetFace_singleton.2 ⟨hv.1, mem_activeSet_facetPairing.1 hjv⟩
   obtain ⟨hvP, hspan⟩ := mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv
   refine mem_extremePoints_facetPolyhedron_iff_span_eq_top.2
     ⟨mem_facetPolyhedron.2 fun m ↦ by simpa using mem_facetPolyhedron.1 hvP m, ?_⟩
@@ -257,8 +256,8 @@ private theorem volume_image_facetFace_eq_dualMeasure [Finite ι] [FiniteDimensi
       (fun z ↦ (fun k : Fin n ↦ x₀ (i (b k.succ))) + z) ∘ E := by
     ext y k
     simp [E, hb', hfg]
-  rw [facetFace_eq_image_facetPolyhedron hfg (fun l hl ↦ by rw [mem_singleton_iff.1 hl]; exact hf)
-      hg hF (fun l hl ↦ by rw [mem_singleton_iff.1 hl]; exact hx₀), image_image, hcomp,
+  rw [facetFace_eq_image_facetPolyhedron hfg (forall_mem_singleton.2 hf) hg hF
+      (forall_mem_singleton.2 hx₀), image_image, hcomp,
     image_comp, image_add_left, measure_preimage_add,
     ← hi'.dualMeasure_preimage_dualBasis_equivFun b', preimage_image_eq _ E.injective]
 
@@ -323,25 +322,38 @@ private theorem IsDelzant.mk_X_mul_pow_eq_smul_of_face [Fintype (faceFacets i u 
       r • hΔ.pointClass ℝ hi := by
   have := hi.finiteDimensional
   have hx₀ : v (i (u j)) = c j := mem_activeSet_facetPairing.1 hjv
-  have hvF : v ∈ facetFace i u c {j} := mem_facetFace.2 ⟨hv.1, fun l hl ↦ by
-    rw [mem_singleton_iff.1 hl]; exact hx₀⟩
-  -- Read the point class of the presentation at the origin, the vertex `v`.
-  rw [← hΔ'.mk_activeMonomial_eq_pointClass hi' ⟨0, zero_mem_extremePoints_face hfg hf hgs hv hjv⟩,
-    ← Ideal.Quotient.mkₐ_eq_mk ℝ, ← map_pow, ← map_smul] at h
-  -- Move `-∑ l, c l D l` to the base point `v`, where its coefficient on `D j` vanishes.
+  have hvF : v ∈ facetFace i u c {j} := mem_facetFace_singleton.2 ⟨hv.1, hx₀⟩
+  set h' := -supportClass fun m : faceFacets i u c {j} ↦ c m - v (i (u m))
+  set M := activeMonomial i' (fun m : faceFacets i u c {j} ↦ f (u m))
+    (fun m ↦ c m - v (i (u m))) ℝ 0
+  -- Move `-∑ l, c l D l` to the base point `v`, where its coefficient on `D j` vanishes, so that
+  -- only the facets meeting `j` contribute.
   set a : ι → ℝ := fun l ↦ v (i (u l)) - c l
   have hc : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) =
       Ideal.Quotient.mk (facetIdeal i u c ℝ) (∑ l, C (a l) * X l) := by
     rw [mk_neg_supportClass_eq_sum_smul v, map_sum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [C_mul', ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
-  have hc' : ∑ m : faceFacets i u c {j}, C (a m) * X m =
-      -supportClass fun m : faceFacets i u c {j} ↦ c m - v (i (u m)) := by
-    simp only [a, supportClass_def, map_sub, ← Finset.sum_neg_distrib]
+  have hc' : ∑ m : faceFacets i u c {j}, C (a m) * X m = h' := by
+    simp only [h', a, supportClass_def, map_sub, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun m _ ↦ by ring
-  rw [hc, mk_X_mul_pow_eq a (sub_eq_zero.2 hx₀), hc', mk_X_mul_rename_eq hfg hf hg ⟨v, hvF⟩ hx₀ h,
-    map_smul, mul_smul_comm, ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul, Ideal.Quotient.mkₐ_eq_mk,
-    X_mul_rename_activeMonomial_face hfg hvF hjv, hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩]
+  have hred : Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j) *
+      Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ n =
+        Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j * rename Subtype.val (h' ^ n)) := by
+    rw [hc, mk_X_mul_pow_eq a (sub_eq_zero.2 hx₀), hc']
+  -- Transfer `h' ^ n = r M` from the facet ring of the facet, with its point class read at the
+  -- origin, the vertex `v`, as the monomial `M`.
+  have hM : Ideal.Quotient.mk (facetIdeal i' (fun m : faceFacets i u c {j} ↦ f (u m))
+      (fun m ↦ c m - v (i (u m))) ℝ) (h' ^ n) = Ideal.Quotient.mk _ (r • M) := by
+    rw [map_pow, h, ← hΔ'.mk_activeMonomial_eq_pointClass hi'
+      ⟨0, zero_mem_extremePoints_face hfg hf hgs hv hjv⟩, ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
+  have htrans : Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j * rename Subtype.val (h' ^ n)) =
+      r • Ideal.Quotient.mk (facetIdeal i u c ℝ) (X j * rename Subtype.val M) := by
+    rw [mk_X_mul_rename_eq hfg hf hg ⟨v, hvF⟩ hx₀ hM, map_smul, mul_smul_comm,
+      ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul]
+  -- `D j M` is the monomial of `Δ` at `v`, which represents the point class.
+  rw [hred, htrans, X_mul_rename_activeMonomial_face hfg hvF hjv,
+    hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩]
 
 end Facet
 
@@ -393,9 +405,7 @@ private theorem IsDelzant.mk_X_mul_pow_of_volumeIdentity {n : ℕ}
   -- A vertex `v` of `Δ` on the facet `j`, the base point of the presentation of the facet.
   obtain ⟨v, hv, hjv⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
   have hx₀ : v (i (u j)) = c j := mem_activeSet_facetPairing.1 hjv
-  have hx₀' : ∀ l ∈ ({j} : Set ι), v (i (u l)) = c l := fun l hl ↦ by
-    rw [mem_singleton_iff.1 hl]; exact hx₀
-  have hF : (facetFace i u c {j}).Nonempty := ⟨v, mem_facetFace.2 ⟨hv.1, hx₀'⟩⟩
+  have hF : (facetFace i u c {j}).Nonempty := ⟨v, mem_facetFace_singleton.2 ⟨hv.1, hx₀⟩⟩
   -- The quotient lattice `N ⧸ ℤ u j` in the quotient space `V ⧸ ℝ i (u j)`.
   set L : Submodule ℝ V := ℝ ∙ i (u j)
   have : IsClosed (L : Set V) := L.isClosed_of_finiteDimensional
@@ -418,7 +428,7 @@ private theorem IsDelzant.mk_X_mul_pow_of_volumeIdentity {n : ℕ}
     simp [g, L, image_singleton]
   have hgs : Function.Surjective g := L.mkQ_surjective
   have hΔ' := hΔ.isDelzant_face hi hfg (QuotientAddGroup.ker_mk' H)
-    (QuotientAddGroup.mk'_surjective H) hg hgs hF hx₀'
+    (QuotientAddGroup.mk'_surjective H) hg hgs hF (forall_mem_singleton.2 hx₀)
   have hi' := hΔ.isIntegralLattice_face hi hfg (QuotientAddGroup.ker_mk' H)
     (QuotientAddGroup.mk'_surjective H) hg hgs hF
   let : MeasurableSpace (StrongDual ℝ (V ⧸ L)) := borel _

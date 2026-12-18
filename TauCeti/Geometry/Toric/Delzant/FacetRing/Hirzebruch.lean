@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.Facet
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
 public import TauCeti.Geometry.Toric.Delzant.Hirzebruch
-public import TauCeti.Geometry.Toric.Delzant.Volume
 
 /-!
 # The facet presentation ring of a Hirzebruch trapezoid
@@ -43,10 +42,9 @@ The class `-∑ j, c j D j` of the support constants is `a x + b y`
 (`TauCeti.Toric.sq_smul_add_smul_hirzebruch`), where `a b - k b² / 2` is the area of the trapezoid
 (`TauCeti.Toric.dualMeasure_facetPolyhedron_hirzebruch`) and `x y` corresponds to the point class:
 in this presentation the symplectic volume `[ω]² / 2` of `H_k` is `(2π)²` times the area of its
-moment polytope. In the general form `h² = 2 vol(Δ) pt` of the volume identity, with the point
-class and the lattice-normalized measure, it is the rank-two case of the identity for every Delzant
-polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`), stated for the trapezoids as
-`TauCeti.Toric.mk_neg_supportClass_pow_hirzebruch`.
+moment polytope. In the general form `(-∑ j, c j D j) ^ 2 = 2 vol(Δ) pt`, with the point class
+and the lattice-normalized measure, it is `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`
+applied to `TauCeti.Toric.isDelzant_hirzebruch`.
 
 ## Main results
 
@@ -59,8 +57,6 @@ polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`), stated for the tra
   `a x + b y`.
 * `TauCeti.Toric.sq_smul_add_smul_hirzebruch`: `(a x + b y)² = (2 a b - k b²) x y`, twice the area
   of the trapezoid times `x y`.
-* `TauCeti.Toric.mk_neg_supportClass_pow_hirzebruch`: the volume identity for the Hirzebruch
-  trapezoids, in the general form with the point class and the lattice-normalized measure.
 
 ## References
 
@@ -406,32 +402,5 @@ theorem sq_smul_add_smul_hirzebruch (r s : R) :
   refine ⟨C (r ^ 2), C (s ^ 2), ?_⟩
   simp only [smul_eq_C_mul, map_mul, map_pow, map_sub, map_ofNat, map_intCast]
   ring
-
-/-! ### The volume identity -/
-
-section VolumeIdentity
-
-open Module
-open scoped Nat
-
-/-- **The volume identity for a Hirzebruch trapezoid.** For `0 < b`, `0 < a` and `k b < a`, the
-trapezoid `{0 ≤ x(e₁), 0 ≤ x(e₂) ≤ b, x(e₁) + k x(e₂) ≤ a}`, the moment polygon of the Hirzebruch
-surface `H_k`, satisfies `(-∑ j, c j D j) ^ 2 = 2 vol(Δ) pt` in its facet ring, where
-`vol(Δ) = a b - k b² / 2` (`TauCeti.Toric.dualMeasure_facetPolyhedron_hirzebruch`). This restates
-`TauCeti.Toric.sq_smul_add_smul_hirzebruch`, the same identity in the explicit presentation
-`R[x, y] ⧸ (x², y² + k x y)` of the facet ring, in the general form with the point class and the
-lattice-normalized measure of `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`.
--/
-theorem mk_neg_supportClass_pow_hirzebruch (hb : 0 < b) (ha : 0 < a) (hab : k * b < a) :
-    Ideal.Quotient.mk (facetIdeal ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k)
-        (hirzebruchSupport a b) ℝ) (-supportClass (hirzebruchSupport a b)) ^
-          finrank ℝ (Fin 2 → ℝ) =
-      ((finrank ℝ (Fin 2 → ℝ))! * ((isIntegralLattice_intCast 2).dualMeasure
-        (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k)
-          (hirzebruchSupport a b))).toReal) •
-        (isDelzant_hirzebruch hb ha hab).pointClass ℝ (isIntegralLattice_intCast 2) :=
-  (isDelzant_hirzebruch hb ha hab).mk_neg_supportClass_pow (isIntegralLattice_intCast 2)
-
-end VolumeIdentity
 
 end TauCeti.Toric
