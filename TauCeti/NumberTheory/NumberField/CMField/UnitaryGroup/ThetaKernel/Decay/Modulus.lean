@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Decay.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
-import TauCeti.LinearAlgebra.Matrix.MapLeftInverse
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # Rapid decay of theta kernels of a pair for data modulo an ideal

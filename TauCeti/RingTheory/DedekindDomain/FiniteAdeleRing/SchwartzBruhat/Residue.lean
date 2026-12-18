@@ -9,8 +9,8 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!
 # Residue classes in a finite adelic box
@@ -264,13 +264,11 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
     by_contra h_box
     exact hy (integralBoxResidueLift_of_notMem _ _ _ h_box)
   rw [integralBoxResidueLift_of_mem _ _ _ hy_box] at hy
-  -- The residue map `Ô / N Ô → 𝒪_w / 𝔪_w`, defined as `N Ô` has valuation `≤ exp (-1)` at `w`.
+  -- The residue map `Ô / N Ô → 𝒪_w / 𝔪_w`, defined as `N Ô ⊆ w Ô` is in the kernel of reduction.
   let ρ : integralAdeles R K ⧸ completedIdeal K N →+*
       IsLocalRing.ResidueField (w.adicCompletionIntegers K) :=
-    Ideal.Quotient.lift _ ((IsLocalRing.residue _).comp (integralProj K w)) fun x hx ↦ by
-      rw [RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
-        ← pow_one (IsLocalRing.maximalIdeal _), mem_maximalIdeal_pow_iff, coe_integralProj_apply]
-      exact valued_le_of_mem_completedIdeal (by rwa [pow_one]) hx
+    Ideal.Quotient.lift _ ((IsLocalRing.residue _).comp (integralProj K w)) fun x hx ↦
+      (w.residue_integralProj_eq_zero_iff x).2 (completedIdeal_mono K hN hx)
   -- The matrix `Y` over `𝒪_w` of the components of `y` at `w`.
   let Y : Matrix m k (w.adicCompletionIntegers K) := of fun i j ↦ integralProj K w
     ⟨projectPlaces S y (i, j), (mem_integralBox_iff S y).1 hy_box (i, j)⟩
