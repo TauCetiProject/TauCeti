@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.RightDerived
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.SpectralSequence
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Degeneration
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.SpectralSequence
 
 /-!
 # The Leray spectral sequence of the identity
@@ -15,11 +16,16 @@ For the identity functor `𝟭` of the category of abelian sheaves on a site, th
 sequence `E₂^{p,q} = Hᵖ(Rᵠ𝟭 F) ⇒ Hⁿ(F)` is concentrated on the row `q = 0`, so it degenerates
 at `E₂`: its page-two terms vanish off that row
 (`TauCeti.LerayIdentityExample.isZero_secondPage_of_pos`), as the identity is exact and has no
-positive right derived functors. The row `q = 0` and the abutment in degree `n` are each
-identified with `Hⁿ(F)`, by separate isomorphisms
-(`TauCeti.LerayIdentityExample.secondPageXIso` and, through the identity adjunction,
-`TauCeti.LerayIdentityExample.abutmentIso`); this file does not relate them through the
-convergence of the spectral sequence.
+positive right derived functors, and all its differentials vanish
+(`TauCeti.LerayIdentityExample.degeneratesAt_two`). The row `q = 0` and the abutment in degree `n`
+are each identified with `Hⁿ(F)` (`TauCeti.LerayIdentityExample.secondPageXIso` and, through the
+identity adjunction, `TauCeti.LerayIdentityExample.abutmentIso`).
+
+The spectral sequence degenerates to the identity: through these identifications, the edge
+morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ Hⁿ(F)` from the bottom row to the abutment is the identity of
+`Hⁿ(F)` (`TauCeti.LerayIdentityExample.secondPageXIso_inv_comp_edge_comp_abutmentIso_hom`). Its two
+factors are isomorphisms by `CategoryTheory.Functor.isIso_leraySpectralSequencePageXToEInfty` and
+`CategoryTheory.Functor.isIso_leraySpectralObjectEInftyToAbutment`.
 -/
 
 public section
@@ -59,5 +65,39 @@ def abutmentIso (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
     (leraySpectralObject (𝟭 (Sheaf J AddCommGrpCat.{v})) F).abutment n ≅
       (Sheaf.functorH J n).obj F :=
   leraySpectralObjectCohomologyAbutmentIso (𝟭 _) Adjunction.id (Iso.refl _) F n
+
+omit [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
+/-- **The Leray spectral sequence of the identity degenerates at `E₂`.** All its differentials
+from the page `2` on vanish. -/
+theorem degeneratesAt_two (F : Sheaf J AddCommGrpCat.{v}) :
+    (leraySpectralSequence (𝟭 (Sheaf J AddCommGrpCat.{v})) F).DegeneratesAt 2 :=
+  leraySpectralSequence_degeneratesAt_two _ F fun q ↦ (𝟭 _).isZero_rightDerived_succ F q
+
+/-- **The Leray spectral sequence of the identity degenerates to the identity.** In total degree
+`n`, the edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ Hⁿ(F)` from the bottom row to the abutment, read
+through the identifications `secondPageXIso` of `E₂^{n,0}` and `abutmentIso` of the abutment with
+`Hⁿ(F)`, is the identity of `Hⁿ(F)`. -/
+theorem secondPageXIso_inv_comp_edge_comp_abutmentIso_hom (F : Sheaf J AddCommGrpCat.{v})
+    (n : ℕ) :
+    (secondPageXIso J F n).inv ≫
+        (leraySpectralObject (𝟭 _) F).spectralSequencePageXToEInfty 2 le_rfl ((n : ℤ), 0) n
+          (add_zero _).symm
+          ((leraySpectralObject (𝟭 _) F).isZero₁_of_isFirstQuadrant _ _ _ (by simp) _) ≫
+        (leraySpectralObject (𝟭 _) F).EInftyToAbutment 0 n
+          ((leraySpectralObject (𝟭 _) F).isZero_abutmentFiltration
+            ((leraySpectralObject (𝟭 _) F).isZero₁_of_isFirstQuadrant _ _ _ le_rfl _)) ≫
+        (abutmentIso J F n).hom =
+      𝟙 _ := by
+  -- the composite is the Leray edge map of the identity (`Sheaf.H.ofHom_lerayEdge`), which is the
+  -- identity (`Sheaf.H.lerayEdge_id`)
+  have h := Sheaf.H.ofHom_lerayEdge (pf := 𝟭 (Sheaf J AddCommGrpCat.{v})) Adjunction.id
+    (Iso.refl _) F n
+  rw [Iso.refl_hom, Sheaf.H.lerayEdge_id, AddCommGrpCat.ofHom_id] at h
+  have h' : ((𝟭 (Sheaf J AddCommGrpCat.{v})).rightDerivedZeroIsoSelf.app F).inv =
+      (𝟭 (Sheaf J AddCommGrpCat.{v})).toRightDerivedZero.app F :=
+    Iso.inv_ext (rightDerivedZeroIsoSelf_hom_inv_id_app _ F)
+  simp only [secondPageXIso, abutmentIso, Iso.trans_inv, Functor.mapIso_inv, h', Category.assoc]
+  -- `h` writes the bottom row as `((0 : ℕ) : ℤ)`, which is `0` by `Nat.cast_zero`, definitionally
+  exact h.symm
 
 end TauCeti.LerayIdentityExample
