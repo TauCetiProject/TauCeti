@@ -21,9 +21,10 @@ A *bi-Lipschitz chart on a ball* of radius `ρ` and constant `C` in a metric spa
 a normed group which is bi-Lipschitz with constant `C` on the ball `B_ρ(0)` and whose image
 contains the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. An `UltralimitAtlas` is a set
 of admissible families of points, each of which is, for `𝒰`-almost every index, the centre of a
-bi-Lipschitz chart with radius and constant not depending on the index. The classes of the
-admissible families then form a Hausdorff charted space modelled on `V`: the parametrization
-`chartMap x` sends a parameter `y` to the class of the family `i ↦ σ i y`, and the chart about `x`
+bi-Lipschitz chart with radius and constant not depending on the index. The admissible families
+must include the families of chart points with a common parameter in the chart ball. The classes
+of admissible families then form a Hausdorff charted space modelled on `V`: the parametrization
+`limitParam x` sends a parameter `y` to the class of the family `i ↦ σ i y`, and the chart about `x`
 is its inverse on the ball. The limit along `𝒰` of the parameters of a family of points exists by
 compactness, so no subsequence is chosen.
 
@@ -34,12 +35,13 @@ compactness, so no subsequence is chosen.
 * `TauCeti.UltralimitAtlas.ofParam`: the atlas given by charts defined on the whole normed group.
 * `TauCeti.UltralimitAtlas.Limit`: the classes of admissible families. It is a Hausdorff charted
   space modelled on the parameter space.
-* `TauCeti.UltralimitAtlas.chartMap`: the parametrization of the limit about an admissible family.
+* `TauCeti.UltralimitAtlas.limitParam`: the parametrization of the limit about an admissible family.
 
 ## Main statements
 
-* `TauCeti.UltralimitAtlas.exists_proj_eq_chartMap`: a family eventually within a small distance of
-  a point of a chart lies in that chart.
+* `TauCeti.UltralimitAtlas.exists_proj_eq_limitParam`: a family eventually within a small distance
+  of a point of a chart lies in that chart.
+* `TauCeti.UltralimitAtlas.instT2Space`: the limit is Hausdorff.
 * `TauCeti.UltralimitAtlas.isManifold_of_contDiffOn`: the limit is a `C^n` manifold when the
   changes of parameters are `C^n`.
 -/
@@ -69,8 +71,10 @@ structure IsBiLipschitzChartOnBall {M : Type*} [PseudoMetricSpace M] (σ : V →
 
 /-- A set of admissible families of points in a family of metric spaces, each of which is, for
 almost every index of an ultrafilter, the centre of a bi-Lipschitz chart whose radius and
-constant do not depend on the index. The charts are only given on their parameter balls; see
-`UltralimitAtlas.ofParam` to construct an atlas from charts defined on the whole normed group. -/
+constant do not depend on the index. The admissible families must include the families of chart
+points with a common parameter in the chart ball. The charts are only given on their parameter
+balls; see `UltralimitAtlas.ofParam` to construct an atlas from charts defined on the whole normed
+group. -/
 structure UltralimitAtlas {ι : Type*} (𝒰 : Ultrafilter ι) (M : ι → Type*)
     [∀ i, PseudoMetricSpace (M i)] (V : Type*) [NormedAddCommGroup V] where
   /-- The admissible families of points. -/
@@ -250,7 +254,7 @@ def point (x : A.carrier) (y : V) : A.carrier :=
   if h : y ∈ ball (0 : V) (A.radius x) then ⟨fun i ↦ A.param x i y, A.param_mem x y h⟩ else x
 
 /-- The parametrization of the limit about an admissible family. -/
-def chartMap (x : A.carrier) (y : V) : A.Limit := A.proj (A.point x y)
+def limitParam (x : A.carrier) (y : V) : A.Limit := A.proj (A.point x y)
 
 variable {A}
 
@@ -259,26 +263,27 @@ theorem point_of_notMem (x : A.carrier) {y : V}
     (hy : y ∉ ball (0 : V) (A.radius x)) : A.point x y = x := by
   simp only [point, hy, ↓reduceDIte]
 
-theorem chartMap_eq_proj (x : A.carrier) (y : V) :
-    A.chartMap x y = A.proj (A.point x y) := (rfl)
+theorem limitParam_eq_proj (x : A.carrier) (y : V) :
+    A.limitParam x y = A.proj (A.point x y) := (rfl)
 
 @[simp]
-theorem chartMap_of_notMem (x : A.carrier) {y : V}
-    (hy : y ∉ ball (0 : V) (A.radius x)) : A.chartMap x y = A.proj x := by
-  rw [chartMap_eq_proj, point_of_notMem x hy]
+theorem limitParam_of_notMem (x : A.carrier) {y : V}
+    (hy : y ∉ ball (0 : V) (A.radius x)) : A.limitParam x y = A.proj x := by
+  rw [limitParam_eq_proj, point_of_notMem x hy]
 
 theorem point_apply {x : A.carrier} {y : V} (hy : y ∈ ball (0 : V) (A.radius x)) (i : ι) :
     (A.point x y).val i = A.param x i y := by
   simp only [point, hy, ↓reduceDIte]
 
 @[simp]
-theorem chartMap_zero (x : A.carrier) : A.chartMap x 0 = A.proj x := by
-  rw [chartMap_eq_proj, proj_eq_proj]
+theorem limitParam_zero (x : A.carrier) : A.limitParam x 0 = A.proj x := by
+  rw [limitParam_eq_proj, proj_eq_proj]
   refine .of_eventually_eq ((A.eventually_param_zero x).mono fun i hi ↦ ?_)
   rw [point_apply (mem_ball_self (A.radius_pos x)), hi]
 
-theorem proj_mem_image_chartMap (x : A.carrier) : A.proj x ∈ A.chartMap x '' ball 0 (A.radius x) :=
-  ⟨0, mem_ball_self (A.radius_pos x), chartMap_zero x⟩
+theorem proj_mem_image_limitParam (x : A.carrier) :
+    A.proj x ∈ A.limitParam x '' ball 0 (A.radius x) :=
+  ⟨0, mem_ball_self (A.radius_pos x), limitParam_zero x⟩
 
 /-- Two points of a chart are at distance at most the constant times that of their parameters,
 for almost every index. -/
@@ -307,7 +312,7 @@ theorem eventually_norm_sub_le (x : A.carrier) {y y' : V} (hy : y ∈ ball (0 : 
   rw [point_apply hy, point_apply hy']
   exact hi.norm_sub_le hy hy'
 
-theorem injOn_chartMap (x : A.carrier) : InjOn (A.chartMap x) (ball 0 (A.radius x)) := by
+theorem injOn_limitParam (x : A.carrier) : InjOn (A.limitParam x) (ball 0 (A.radius x)) := by
   intro y hy y' hy' h
   have h' : Tendsto (fun i ↦ A.const x * dist ((A.point x y).val i) ((A.point x y').val i)) 𝒰
       (𝓝 (A.const x * 0)) := (tendstoDistZero_def.1 (proj_eq_proj.1 h)).const_mul _
@@ -318,33 +323,33 @@ theorem injOn_chartMap (x : A.carrier) : InjOn (A.chartMap x) (ball 0 (A.radius 
 /-- The chart of the limit about an admissible family, as a partial equivalence: its inverse is
 the parametrization of the limit by the ball of the common radius. -/
 def chart (A : UltralimitAtlas 𝒰 M V) (x : A.carrier) : PartialEquiv A.Limit V :=
-  ((injOn_chartMap x).toPartialEquiv (A.chartMap x) (ball 0 (A.radius x))).symm
+  ((injOn_limitParam x).toPartialEquiv (A.limitParam x) (ball 0 (A.radius x))).symm
 
 @[simp]
 theorem chart_source (x : A.carrier) :
-    (A.chart x).source = A.chartMap x '' ball 0 (A.radius x) := by rfl
+    (A.chart x).source = A.limitParam x '' ball 0 (A.radius x) := by rfl
 
 @[simp]
 theorem chart_target (x : A.carrier) : (A.chart x).target = ball 0 (A.radius x) := by rfl
 
 @[simp]
-theorem coe_chart_symm (x : A.carrier) : ((A.chart x).symm : V → A.Limit) = A.chartMap x := by rfl
+theorem coe_chart_symm (x : A.carrier) : ((A.chart x).symm : V → A.Limit) = A.limitParam x := by rfl
 
-theorem chart_chartMap (x : A.carrier) {y : V} (hy : y ∈ ball (0 : V) (A.radius x)) :
-    A.chart x (A.chartMap x y) = y :=
+theorem chart_limitParam (x : A.carrier) {y : V} (hy : y ∈ ball (0 : V) (A.radius x)) :
+    A.chart x (A.limitParam x y) = y :=
   (A.chart x).right_inv hy
 
-theorem chartMap_chart (x : A.carrier) {q : A.Limit}
-    (hq : q ∈ A.chartMap x '' ball 0 (A.radius x)) : A.chartMap x (A.chart x q) = q :=
+theorem limitParam_chart (x : A.carrier) {q : A.Limit}
+    (hq : q ∈ A.limitParam x '' ball 0 (A.radius x)) : A.limitParam x (A.chart x q) = q :=
   (A.chart x).left_inv hq
 
 theorem chart_mem_ball (x : A.carrier) {q : A.Limit}
-    (hq : q ∈ A.chartMap x '' ball 0 (A.radius x)) : A.chart x q ∈ ball (0 : V) (A.radius x) :=
+    (hq : q ∈ A.limitParam x '' ball 0 (A.radius x)) : A.chart x q ∈ ball (0 : V) (A.radius x) :=
   (A.chart x).map_source hq
 
 theorem chart_symm_trans_chart_source (x x' : A.carrier) :
     ((A.chart x).symm.trans (A.chart x')).source =
-      ball 0 (A.radius x) ∩ A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x')) := by rfl
+      ball 0 (A.radius x) ∩ A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x')) := by rfl
 
 variable [ProperSpace V]
 
@@ -381,10 +386,10 @@ private theorem exists_eventually_param_eq (x : A.carrier) {y₀ : V} {δ δ' : 
 points of an admissible family `z` are, for almost every index, within `δ'` of the points with
 parameter `y₀` of the charts about `x`, and `δ' < δ` with `‖y₀‖ + C δ` at most the radius, then
 the class of `z` is the point of the limit chart with a parameter within `C δ'` of `y₀`. -/
-theorem exists_proj_eq_chartMap (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
+theorem exists_proj_eq_limitParam (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
     (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' < δ) (z : A.carrier)
     (hz : ∀ᶠ i in 𝒰, dist (z.val i) (A.param x i y₀) < δ') :
-    ∃ y ∈ closedBall y₀ (A.const x * δ'), A.proj z = A.chartMap x y := by
+    ∃ y ∈ closedBall y₀ (A.const x * δ'), A.proj z = A.limitParam x y := by
   have hC := A.const_pos x
   have hsub : closedBall y₀ (A.const x * δ') ⊆ ball 0 (A.radius x) := by
     apply closedBall_subset_ball'
@@ -394,7 +399,7 @@ theorem exists_proj_eq_chartMap (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
   obtain ⟨y, hy, hlim⟩ := (isCompact_closedBall y₀ (A.const x * δ')).ultrafilter_le_nhds'
     (𝒰.map w) (hw.mono fun i hi ↦ hi.1)
   refine ⟨y, hy, ?_⟩
-  rw [chartMap_eq_proj, proj_eq_proj, tendstoDistZero_def]
+  rw [limitParam_eq_proj, proj_eq_proj, tendstoDistZero_def]
   have hlim' : Tendsto (fun i ↦ A.const x * ‖w i - y‖) 𝒰 (𝓝 0) := by
     have hwlim : Tendsto w 𝒰 (𝓝 y) := by rwa [Ultrafilter.coe_map] at hlim
     have h := (tendsto_iff_norm_sub_tendsto_zero.1 hwlim).const_mul (A.const x)
@@ -406,7 +411,7 @@ theorem exists_proj_eq_chartMap (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
 
 private theorem isOpen_chart_symm_trans_chart_source (x x' : A.carrier) :
     IsOpen (ball (0 : V) (A.radius x) ∩
-      A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x'))) := by
+      A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x'))) := by
   rw [Metric.isOpen_iff]
   rintro y₀ ⟨hy₀, z₀, hz₀, hzy⟩
   have hC := A.const_pos x
@@ -431,7 +436,7 @@ private theorem isOpen_chart_symm_trans_chart_source (x x' : A.carrier) :
       tendstoDistZero_iff.1 (proj_eq_proj.1 hzy.symm) (δ / 4) (by positivity)] with i h₁ h₂
     rw [point_apply hz₀] at h₂
     exact (dist_triangle _ ((A.point x y₀).val i) _).trans_lt (by linarith)
-  obtain ⟨z, hz, heq⟩ := exists_proj_eq_chartMap x' hδ' (by linarith) (A.point x y) hev
+  obtain ⟨z, hz, heq⟩ := exists_proj_eq_limitParam x' hδ' (by linarith) (A.point x y) hev
   refine ⟨hyb, z, ?_, heq.symm⟩
   apply closedBall_subset_ball' (x := z₀) ?_ hz
   rw [dist_zero_right]
@@ -440,7 +445,8 @@ private theorem isOpen_chart_symm_trans_chart_source (x x' : A.carrier) :
 omit [ProperSpace V] in
 private theorem continuousOn_chart_symm_trans_chart (x x' : A.carrier) :
     ContinuousOn ((A.chart x).symm.trans (A.chart x'))
-      (ball (0 : V) (A.radius x) ∩ A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x'))) := by
+      (ball (0 : V) (A.radius x) ∩
+        A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x'))) := by
   have hC := A.const_pos x
   have hC' := A.const_pos x'
   refine (LipschitzOnWith.of_dist_le_mul (K := (A.const x' * A.const x).toNNReal)
@@ -449,18 +455,19 @@ private theorem continuousOn_chart_symm_trans_chart (x x' : A.carrier) :
   simp only [PartialEquiv.trans_apply, coe_chart_symm]
   have hz₁ := chart_mem_ball x' hy₁.2
   have hz₂ := chart_mem_ball x' hy₂.2
-  have h₁ : ∀ ε > 0, ∀ᶠ i in 𝒰, dist ((A.point x' (A.chart x' (A.chartMap x y₁))).val i)
-      ((A.point x y₁).val i) < ε := tendstoDistZero_iff.1 (proj_eq_proj.1 (chartMap_chart x' hy₁.2))
+  have h₁ : ∀ ε > 0, ∀ᶠ i in 𝒰, dist ((A.point x' (A.chart x' (A.limitParam x y₁))).val i)
+      ((A.point x y₁).val i) < ε :=
+    tendstoDistZero_iff.1 (proj_eq_proj.1 (limitParam_chart x' hy₁.2))
   have h₂ : ∀ ε > 0, ∀ᶠ i in 𝒰, dist ((A.point x y₂).val i)
-      ((A.point x' (A.chart x' (A.chartMap x y₂))).val i) < ε :=
-    tendstoDistZero_iff.1 (proj_eq_proj.1 (chartMap_chart x' hy₂.2).symm)
+      ((A.point x' (A.chart x' (A.limitParam x y₂))).val i) < ε :=
+    tendstoDistZero_iff.1 (proj_eq_proj.1 (limitParam_chart x' hy₂.2).symm)
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hε' : 0 < ε / (2 * A.const x') := by positivity
   obtain ⟨i, hi, hi₁, hi₂, hi₃⟩ := ((eventually_norm_sub_le x' hz₁ hz₂).and
     ((h₁ _ hε').and ((h₂ _ hε').and (eventually_dist_point_le x hy₁.1 hy₂.1)))).exists
-  have htri := (dist_triangle4 ((A.point x' (A.chart x' (A.chartMap x y₁))).val i)
+  have htri := (dist_triangle4 ((A.point x' (A.chart x' (A.limitParam x y₁))).val i)
     ((A.point x y₁).val i) ((A.point x y₂).val i)
-    ((A.point x' (A.chart x' (A.chartMap x y₂))).val i))
+    ((A.point x' (A.chart x' (A.limitParam x y₂))).val i))
   have hmul := mul_le_mul_of_nonneg_left htri hC'.le
   have hε₂ : A.const x' * (ε / (2 * A.const x') + A.const x * ‖y₁ - y₂‖ + ε / (2 * A.const x')) =
       A.const x' * A.const x * ‖y₁ - y₂‖ + ε := by
@@ -475,7 +482,7 @@ def core (A : UltralimitAtlas 𝒰 M V) : ChartedSpaceCore V A.Limit where
   chartAt q := A.chart q.out
   mem_chart_source q := by
     rw [chart_source]
-    simpa only [proj_out] using proj_mem_image_chartMap q.out
+    simpa only [proj_out] using proj_mem_image_limitParam q.out
   chart_mem_atlas q := mem_range_self _
   open_source := by
     rintro _ _ ⟨x, rfl⟩ ⟨x', rfl⟩
@@ -515,11 +522,11 @@ theorem coe_openChart (x : A.carrier) : (A.openChart x : A.Limit → V) = A.char
 
 @[simp]
 theorem coe_openChart_symm (x : A.carrier) :
-    ((A.openChart x).symm : V → A.Limit) = A.chartMap x := by rfl
+    ((A.openChart x).symm : V → A.Limit) = A.limitParam x := by rfl
 
 @[simp]
 theorem openChart_source (x : A.carrier) :
-    (A.openChart x).source = A.chartMap x '' ball 0 (A.radius x) := by rfl
+    (A.openChart x).source = A.limitParam x '' ball 0 (A.radius x) := by rfl
 
 @[simp]
 theorem openChart_target (x : A.carrier) : (A.openChart x).target = ball 0 (A.radius x) := by rfl
@@ -529,32 +536,34 @@ theorem exists_chartAt_eq (q : A.Limit) : ∃ x, A.proj x = q ∧ chartAt V q = 
   ⟨q.out, A.proj_out q, rfl⟩
 
 /-- The parametrization of the limit about an admissible family is continuous on its ball. -/
-theorem continuousOn_chartMap (x : A.carrier) :
-    ContinuousOn (A.chartMap x) (ball 0 (A.radius x)) :=
+theorem continuousOn_limitParam (x : A.carrier) :
+    ContinuousOn (A.limitParam x) (ball 0 (A.radius x)) :=
   (A.openChart x).continuousOn_symm
 
 /-- The parametrization of the limit about an admissible family is open on its ball. -/
-theorem isOpen_image_chartMap (x : A.carrier) {s : Set V} (hs : IsOpen s)
-    (hsub : s ⊆ ball 0 (A.radius x)) : IsOpen (A.chartMap x '' s) :=
+theorem isOpen_image_limitParam (x : A.carrier) {s : Set V} (hs : IsOpen s)
+    (hsub : s ⊆ ball 0 (A.radius x)) : IsOpen (A.limitParam x '' s) :=
   (A.openChart x).isOpen_image_symm_of_subset_target hs hsub
 
 /-- The chart about an admissible family is continuous on the image of its ball. -/
 theorem continuousOn_chart (x : A.carrier) :
-    ContinuousOn (A.chart x) (A.chartMap x '' ball 0 (A.radius x)) :=
+    ContinuousOn (A.chart x) (A.limitParam x '' ball 0 (A.radius x)) :=
   (A.openChart x).continuousOn
 
 /-- A map from the limit is continuous if it is continuous in every parametrization. -/
-theorem continuous_of_continuousOn_comp_chartMap {Y : Type*} [TopologicalSpace Y]
+theorem continuous_of_continuousOn_comp_limitParam {Y : Type*} [TopologicalSpace Y]
     {f : A.Limit → Y}
-    (h : ∀ x : A.carrier, ContinuousOn (f ∘ A.chartMap x) (ball 0 (A.radius x))) :
+    (h : ∀ x : A.carrier, ContinuousOn (f ∘ A.limitParam x) (ball 0 (A.radius x))) :
     Continuous f := by
   refine continuous_iff_continuousAt.2 (Limit.ind fun x ↦ ?_)
-  have hsrc := proj_mem_image_chartMap x
-  have hopen : IsOpen (A.chartMap x '' ball 0 (A.radius x)) := (A.openChart x).open_source
+  have hsrc := proj_mem_image_limitParam x
+  have hopen : IsOpen (A.limitParam x '' ball 0 (A.radius x)) := (A.openChart x).open_source
   refine ContinuousOn.continuousAt ?_ (hopen.mem_nhds hsrc)
   refine ((h x).comp (continuousOn_chart x) fun q hq ↦ chart_mem_ball x hq).congr fun q hq ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, chartMap_chart x hq]
+  rw [Function.comp_apply, Function.comp_apply, limitParam_chart x hq]
 
+/-- The limit is Hausdorff: families that are not asymptotic along `𝒰` are eventually separated,
+so sufficiently small chart neighbourhoods are disjoint. -/
 instance instT2Space (A : UltralimitAtlas 𝒰 M V) : T2Space A.Limit := by
   refine ⟨fun q q' hne ↦ ?_⟩
   obtain ⟨x, rfl⟩ := A.proj_surjective q
@@ -570,9 +579,9 @@ instance instT2Space (A : UltralimitAtlas 𝒰 M V) : T2Space A.Limit := by
     ball_subset_ball ((min_le_left _ _).trans (min_le_left _ _))
   have hηx' : ball (0 : V) η ⊆ ball 0 (A.radius x') :=
     ball_subset_ball ((min_le_left _ _).trans (min_le_right _ _))
-  refine ⟨A.chartMap x '' ball 0 η, A.chartMap x' '' ball 0 η,
-    isOpen_image_chartMap x isOpen_ball hηx, isOpen_image_chartMap x' isOpen_ball hηx',
-    ⟨0, mem_ball_self hη, chartMap_zero x⟩, ⟨0, mem_ball_self hη, chartMap_zero x'⟩, ?_⟩
+  refine ⟨A.limitParam x '' ball 0 η, A.limitParam x' '' ball 0 η,
+    isOpen_image_limitParam x isOpen_ball hηx, isOpen_image_limitParam x' isOpen_ball hηx',
+    ⟨0, mem_ball_self hη, limitParam_zero x⟩, ⟨0, mem_ball_self hη, limitParam_zero x'⟩, ?_⟩
   rw [Set.disjoint_left]
   rintro _ ⟨y, hy, rfl⟩ ⟨y', hy', heq⟩
   have hCy : A.const x * ‖y‖ < ε / 3 := (lt_div_iff₀' hC).1
@@ -593,9 +602,9 @@ theorem isManifold_of_contDiffOn {𝕜 : Type*} [NontriviallyNormedField 𝕜] [
     (n : ℕ∞ω)
     (h : ∀ x x' : A.carrier, ∃ τ : V → V,
       ContDiffOn 𝕜 n τ (ball 0 (A.radius x) ∩
-        A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x'))) ∧
+        A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x'))) ∧
       ∀ y ∈ ball (0 : V) (A.radius x), ∀ z ∈ ball (0 : V) (A.radius x'),
-        A.chartMap x y = A.chartMap x' z → z = τ y) :
+        A.limitParam x y = A.limitParam x' z → z = τ y) :
     IsManifold 𝓘(𝕜, V) n A.Limit := by
   refine _root_.isManifold_of_contDiffOn 𝓘(𝕜, V) n A.Limit fun e e' he he' ↦ ?_
   obtain ⟨x, rfl⟩ := mem_atlas_iff.1 he
@@ -604,12 +613,12 @@ theorem isManifold_of_contDiffOn {𝕜 : Type*} [NontriviallyNormedField 𝕜] [
   simp only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.comp_id,
     Function.id_comp, preimage_id, range_id, inter_univ]
   have hsrc : ((A.openChart x).symm ≫ₕ A.openChart x').source =
-      ball 0 (A.radius x) ∩ A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x')) := by
+      ball 0 (A.radius x) ∩ A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x')) := by
     rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
       openChart_target, coe_openChart_symm, openChart_source]
   rw [hsrc]
   refine hτ.congr fun y hy ↦ ?_
-  exact hτeq y hy.1 _ (chart_mem_ball x' hy.2) (chartMap_chart x' hy.2).symm
+  exact hτeq y hy.1 _ (chart_mem_ball x' hy.2) (limitParam_chart x' hy.2).symm
 
 end UltralimitAtlas
 
