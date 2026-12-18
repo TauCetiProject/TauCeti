@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.NumberTheory.Modular.Transvection
+public import TauCeti.Geometry.LogCalabiYau.Cycle.ConeComplex
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -110,6 +111,73 @@ def devMatrix {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ)
 def monodromy {n : ℕ} (d : ZMod n → ℤ) : SL(2, ℤ) := devMatrix d n
 /-- Unfolding lemma for `monodromy`. -/
 theorem monodromy_def {n : ℕ} (d : ZMod n → ℤ) : monodromy d = devMatrix d n := (rfl)
+
+open CycleConePoint
+
+@[simp] theorem transitionMatrix_mul_stepMatrix (k : ℤ) :
+    transitionMatrix k * stepMatrix k = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+
+@[simp] theorem stepMatrix_mul_transitionMatrix (k : ℤ) :
+    stepMatrix k * transitionMatrix k = 1 :=
+  mul_eq_one_comm.mp (transitionMatrix_mul_stepMatrix k)
+
+private def devMatrixNeg {n : ℕ} (d : ZMod n → ℤ) : ℕ → SL(2, ℤ)
+  | 0 => 1
+  | r + 1 => devMatrixNeg d r * transitionMatrix (affineWeight d (Int.negSucc r : ℤ))
+
+/-- The developing matrix indexed by `ℤ` on the lifted cycle. -/
+def devMatrixInt {n : ℕ} (d : ZMod n → ℤ) : ℤ → SL(2, ℤ)
+  | Int.ofNat r => devMatrix d r
+  | Int.negSucc r => devMatrixNeg d (r + 1)
+
+@[simp] theorem devMatrixInt_zero {n : ℕ} (d : ZMod n → ℤ) : devMatrixInt d 0 = 1 :=
+  devMatrix_zero d
+@[simp] theorem devMatrixInt_natCast {n : ℕ} (d : ZMod n → ℤ) (r : ℕ) :
+    devMatrixInt d r = devMatrix d r := (rfl)
+
+/-- Advancing by `+1` on the lift multiplies `devMatrixInt` on the right by
+`stepMatrix (affineWeight d z)`. -/
+theorem devMatrixInt_add_one {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    devMatrixInt d (z + 1) = devMatrixInt d z * stepMatrix (affineWeight d (z : ZMod n)) := by
+  cases z with
+  | ofNat r =>
+    rw [← Nat.cast_succ, devMatrixInt_natCast, devMatrixInt_natCast, devMatrix_succ,
+      Int.cast_natCast]
+  | negSucc r =>
+    cases r with
+    | zero => simp [devMatrixInt, devMatrixNeg, Int.negSucc_eq]
+    | succ r =>
+      rw [show (Int.negSucc (r + 1) + 1 : ℤ) = Int.negSucc r by omega]
+      dsimp only [devMatrixInt, devMatrixNeg]
+      rw [mul_assoc, transitionMatrix_mul_stepMatrix, mul_one]
+
+/-- Stepping back by `-1` on the lift multiplies `devMatrixInt` on the right by
+`transitionMatrix (affineWeight d (z - 1))`. -/
+theorem devMatrixInt_sub_one {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    devMatrixInt d (z - 1) =
+      devMatrixInt d z * transitionMatrix (affineWeight d ((z - 1 : ℤ) : ZMod n)) := by
+  have h := devMatrixInt_add_one d (z - 1)
+  rw [sub_add_cancel] at h
+  rw [h, mul_assoc, stepMatrix_mul_transitionMatrix, mul_one]
+
+private lemma affineWeight_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    affineWeight d ((z + n : ℤ) : ZMod n) = affineWeight d (z : ZMod n) := by
+  rw [Int.cast_add, Int.cast_natCast, ZMod.natCast_self, add_zero]
+
+/-- Deck translation by `n` multiplies `devMatrixInt d z` on the left by `monodromy d`. -/
+theorem devMatrixInt_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    devMatrixInt d (z + n) = monodromy d * devMatrixInt d z := by
+  induction z using Int.induction_on with
+  | zero => simp [monodromy_def]
+  | succ z ih =>
+    rw [show ((z : ℤ) + 1 + n : ℤ) = ((z : ℤ) + n) + 1 by ring, devMatrixInt_add_one, ih,
+      affineWeight_add_length, mul_assoc, ← devMatrixInt_add_one]
+  | pred z ih =>
+    rw [show (-(z : ℤ) - 1 + n : ℤ) = (-(z : ℤ) + n) - 1 by ring, devMatrixInt_sub_one, ih,
+      show ((-(z : ℤ) + n - 1 : ℤ) : ZMod n) = (((-(z : ℤ) - 1 : ℤ) + n : ℤ) : ZMod n) by
+        push_cast; ring,
+      affineWeight_add_length, mul_assoc, ← devMatrixInt_sub_one]
 
 /-- Reindexing the cycle by `i ↦ i + a` shifts the effective weights. -/
 theorem affineWeight_shift {n : ℕ} (d : ZMod n → ℤ) (a m : ℕ) :
