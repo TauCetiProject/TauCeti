@@ -36,7 +36,8 @@ coefficients `n`, in which the twists enter inversely compared with the categori
   `.chargeMatrix`: the dimensions `d`, `D²`, `p⁺` and the charge conjugation matrix `C`.
 * `TauCeti.ModularData.NumericalInput.CoreConditions`: the core numerical identities.
 * `TauCeti.ModularData.NumericalInput.SourceBalancing`: the inverse-twist balancing identity.
-* `TauCeti.ModularData.rankOneDatum`: the trivial rank-one input `S = T = (1)`.
+* `TauCeti.ModularData.rankOneDatum`: the trivial rank-one input `S = T = (1)`, with projections
+  `TauCeti.ModularData.rankOneDatum_S`, `_twists` and `_dual`.
 
 ## Main statements
 
@@ -197,6 +198,15 @@ def rankOneDatum : NumericalInput 1 where
   twists := 1
   dual := 1
 
+@[simp]
+theorem rankOneDatum_S : rankOneDatum.S = 1 := (rfl)
+
+@[simp]
+theorem rankOneDatum_twists : rankOneDatum.twists = 1 := (rfl)
+
+@[simp]
+theorem rankOneDatum_dual : rankOneDatum.dual = 1 := (rfl)
+
 /-- **Rank one.** For every twist order `N`, the trivial input is the only rank-one numerical input
 satisfying the core conditions. -/
 theorem coreConditions_iff_eq_rankOneDatum (N : ℕ) (a : NumericalInput 1) :
@@ -205,27 +215,27 @@ theorem coreConditions_iff_eq_rankOneDatum (N : ℕ) (a : NumericalInput 1) :
   · have hS : a.S = 1 := by
       ext i j
       rw [Subsingleton.elim i 0, Subsingleton.elim j 0, ha.S_zero_zero, one_apply_eq]
-    have hθ : a.twists = 1 := funext fun i => by rw [Subsingleton.elim i 0, ha.twists_zero]; rfl
+    have hθ : a.twists = 1 := funext fun i => by
+      rw [Subsingleton.elim i 0, ha.twists_zero, Pi.one_apply]
     exact NumericalInput.ext hS hθ (Subsingleton.elim _ _)
   · rintro rfl
     have hD : rankOneDatum.dimensionSquared = 1 := by
-      simp [NumericalInput.dimensionSquared_eq_sum, NumericalInput.dimensions, rankOneDatum]
+      simp [NumericalInput.dimensionSquared_eq_sum, NumericalInput.dimensions_apply]
     have hp : rankOneDatum.gaussPlus = 1 := by
-      simp [NumericalInput.gaussPlus_eq_sum, NumericalInput.dimensions, rankOneDatum]
-    have hC : rankOneDatum.chargeMatrix = 1 := by simp [rankOneDatum]
+      simp [NumericalInput.gaussPlus_eq_sum, NumericalInput.dimensions_apply]
+    have hC : rankOneDatum.chargeMatrix = 1 := by simp
     refine
-      { S_zero_zero := rfl
-        twists_zero := rfl
-        dual_zero := rfl
-        involutive_dual := fun _ => rfl
-        im_dimensions := fun i => by
-          simp [NumericalInput.dimensions, rankOneDatum, Subsingleton.elim i 0]
+      { S_zero_zero := by simp
+        twists_zero := by simp
+        dual_zero := by simp
+        involutive_dual := fun _ => by simp
+        im_dimensions := fun i => by simp [NumericalInput.dimensions_apply, Subsingleton.elim i 0]
         dimensions_ne_zero := fun i => by
-          simp [NumericalInput.dimensions, rankOneDatum, Subsingleton.elim i 0]
-        twists_pow := fun _ => one_pow N
-        isSymm := isSymm_one
-        mul_conjTranspose := by rw [hD]; simp [rankOneDatum]
-        mul_self := by rw [hD, hC]; simp [rankOneDatum]
-        mul_diagonal_pow_three := by rw [hp]; simp [rankOneDatum] }
+          simp [NumericalInput.dimensions_apply, Subsingleton.elim i 0]
+        twists_pow := fun _ => by simp
+        isSymm := by simp [isSymm_one]
+        mul_conjTranspose := by rw [hD]; simp
+        mul_self := by rw [hD, hC]; simp
+        mul_diagonal_pow_three := by rw [hp]; simp }
 
 end TauCeti.ModularData
