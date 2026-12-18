@@ -41,41 +41,8 @@ open Module exteriorPower
 
 namespace LinearMap
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] {σ : R →+* R} {k l : ℕ}
-
-section Scaling
-
-variable {S : Type*} [Monoid S] [DistribMulAction S R]
-
-/-- Rescaling a sesquilinear form by `ν` scales its degree `n` Gram form by `ν ^ n`. -/
-@[simp]
-theorem sesqExteriorPower_smul [SMulCommClass R S R] (H : M →ₛₗ[σ] M →ₗ[R] R)
-    (ν : S) (n : ℕ) :
-    (ν • H).sesqExteriorPower n = ν ^ n • H.sesqExteriorPower n := by
-  have : SMulCommClass S R R := SMulCommClass.symm ..
-  have := IsScalarTower.of_commMonoid S R
-  symm
-  rw [eq_sesqExteriorPower_iff]
-  intro v w
-  simp only [LinearMap.smul_apply, sesqExteriorPower_ιMulti_ιMulti]
-  have h : (Matrix.of fun i j ↦ ν • H (v i) (w j)) =
-      ν • (Matrix.of fun i j ↦ H (v i) (w j)) := by ext; simp
-  rw [h, Matrix.det_smul_of_tower, Fintype.card_fin]
-
-/-- A linear map scaling the pairing by `ν` scales the induced Gram pairing by `ν ^ n`.
-The map may be singular and the two forms may be degenerate. -/
-theorem sesqExteriorPower_map_map_of_similitude [IsScalarTower S R R]
-    {H : M →ₛₗ[σ] M →ₗ[R] R}
-    {H' : N →ₛₗ[σ] N →ₗ[R] R} {f : M →ₗ[R] N} {ν : S}
-    (hf : ∀ x y, H' (f x) (f y) = ν • H x y) (n : ℕ) (x y : ⋀[R]^n M) :
-    H'.sesqExteriorPower n (exteriorPower.map n f x) (exteriorPower.map n f y) =
-      ν ^ n • H.sesqExteriorPower n x y := by
-  have : SMulCommClass R S R := SMulCommClass.symm ..
-  rw [sesqExteriorPower_map_map (B := ν • H) hf, sesqExteriorPower_smul,
-    LinearMap.smul_apply, LinearMap.smul_apply]
-
-end Scaling
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {σ : R →+* R} {k l : ℕ}
 
 section Determinant
 
