@@ -431,6 +431,19 @@ noncomputable def functor : ModuleCat.{v} A ⥤ ModuleCat.{max u₂ v} B where
   map_id _ := ModuleCat.hom_ext map_id
   map_comp g g' := ModuleCat.hom_ext (map_comp g.hom g'.hom)
 
+variable {he φ} in
+/-- Induction depends only on the idempotent and the underlying values of its scalar action. -/
+theorem functor_congr {f : B} {hf : IsIdempotentElem f} {ψ : A →+* hf.Corner}
+    (hφ : ∀ x, (φ x).val = (ψ x).val) :
+    functor.{u₁, u₂, v} he φ = functor hf ψ := by
+  have h : e = f := by simpa using hφ 1
+  subst f
+  have hψ : φ = ψ := by
+    ext x
+    exact Subtype.ext (hφ x)
+  subst ψ
+  rfl
+
 @[simp]
 theorem functor_obj (N : ModuleCat.{v} A) :
     (functor he φ).obj N = ModuleCat.of B (he.Induction φ N) := (rfl)

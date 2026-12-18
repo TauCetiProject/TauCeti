@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 
 /-!
 # Invariant lines of matrix representations
@@ -51,6 +55,11 @@ quaternion matrices `i` and `j`.
 * `MonoidHom.hasInvariantLine_one`: the trivial representation has an invariant line.
 * `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul`: anticommuting values exclude an invariant
   line away from characteristic `2`.
+* `MonoidHom.hasInvariantLine_of_forall_apply_one_one_eq`: over an algebraically closed field, a
+  representation by `2 × 2` matrices with equal diagonal entries has an invariant line.
+* `MonoidHom.exists_mk_ne_one_of_not_hasInvariantLine`: over an algebraically closed field, a
+  representation by `2 × 2` matrices without invariant line has two distinct nontrivial classes
+  in `PGL(2, K)`.
 
 ## References
 
@@ -236,5 +245,78 @@ theorem hasInvariantLine_conj_iff (P : GL n K) :
   rwa [hρ] at h'
 
 end Conj
+
+section FinTwo
+
+variable {G : Type*} [Monoid G] {K : Type*} [Field K] [IsAlgClosed K]
+
+/-- **Equal diagonal entries give an invariant line.** Over an algebraically closed field, if
+every `ρ g` is a `2 × 2` matrix with equal diagonal entries, then `ρ` has an invariant line. -/
+theorem hasInvariantLine_of_forall_apply_one_one_eq {ρ : G →* GL (Fin 2) K}
+    (hρ : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K) 1 1 = (ρ g) 0 0) :
+    ρ.HasInvariantLine := by
+  by_cases hb : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K) 0 1 = 0
+  · -- The second basis vector is a common eigenvector.
+    refine hasInvariantLine_iff_exists_mulVec_eq_smul.2
+      ⟨Pi.single 1 1, by simp, fun g ↦ ⟨(ρ g : Matrix (Fin 2) (Fin 2) K) 1 1, ?_⟩⟩
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, hb g]
+  -- Otherwise the diagonal entries of products force every `ρ g` to be `a + b N` for one fixed
+  -- matrix `N = !![0, 1; r, 0]`, and an eigenvector `(1, s)` of `N`, with `s² = r`, is a common
+  -- eigenvector.
+  obtain ⟨g₀, hg₀⟩ := not_forall.1 hb
+  obtain ⟨s, hs⟩ := IsAlgClosed.isSquare
+    ((ρ g₀ : Matrix (Fin 2) (Fin 2) K) 1 0 / (ρ g₀ : Matrix (Fin 2) (Fin 2) K) 0 1)
+  refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨![1, s], by simp, fun g ↦ ?_⟩
+  -- The equal diagonal entries of `ρ (g * g₀)` relate the off-diagonal entries of `ρ g`.
+  have hprod := hρ (g * g₀)
+  rw [map_mul, Units.val_mul] at hprod
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, hρ g, hρ g₀] at hprod
+  have hc : (ρ g : Matrix (Fin 2) (Fin 2) K) 1 0 =
+      (ρ g : Matrix (Fin 2) (Fin 2) K) 0 1 * (s * s) := by
+    rw [← hs, mul_div_assoc', eq_div_iff hg₀]
+    linear_combination hprod
+  refine ⟨(ρ g : Matrix (Fin 2) (Fin 2) K) 0 0 + (ρ g : Matrix (Fin 2) (Fin 2) K) 0 1 * s, ?_⟩
+  ext i
+  fin_cases i
+  · simp [mulVec, dotProduct, Fin.sum_univ_two]
+  · simp only [mulVec, dotProduct, Fin.sum_univ_two, Fin.mk_one, Matrix.cons_val_one,
+      Matrix.cons_val_zero, Pi.smul_apply, smul_eq_mul, hρ g, hc]
+    ring
+
+/-- **Two nontrivial projective classes.** Over an algebraically closed field, a representation
+`ρ` by `2 × 2` matrices with no invariant line has values `ρ g₁`, `ρ g₂` whose classes in
+`PGL(2, K)` are distinct and nontrivial. -/
+theorem exists_mk_ne_one_of_not_hasInvariantLine {ρ : G →* GL (Fin 2) K}
+    (hρ : ¬ ρ.HasInvariantLine) :
+    ∃ g₁ g₂ : G, ProjGenLinGroup.mk (ρ g₁) ≠ 1 ∧ ProjGenLinGroup.mk (ρ g₂) ≠ 1 ∧
+      ProjGenLinGroup.mk (ρ g₂) ≠ ProjGenLinGroup.mk (ρ g₁) := by
+  -- A representation by scalars fixes every line, and if every class is `1` or the class of `A`,
+  -- an eigenvector of `A` spans an invariant line.
+  have hline {w : Fin 2 → K} (hw : w ≠ 0) (A : GL (Fin 2) K) {c : K}
+      (hA : (A : Matrix (Fin 2) (Fin 2) K) *ᵥ w = c • w)
+      (hall : ∀ g, ProjGenLinGroup.mk (ρ g) = 1 ∨ ProjGenLinGroup.mk (ρ g) = ProjGenLinGroup.mk A) :
+      False := by
+    refine hρ (hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨w, hw, fun g ↦ ?_⟩)
+    rcases hall g with h | h
+    · exact ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk (A := 1) (c := 1)
+        (by rw [h, map_one])
+        (by rw [Units.val_one, one_mulVec, one_smul])
+    · exact ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk h.symm hA
+  obtain ⟨g₁, hg₁⟩ : ∃ g, ProjGenLinGroup.mk (ρ g) ≠ 1 := by
+    by_contra! h
+    exact hline (w := Pi.single 0 1) (by simp) 1 (c := 1)
+      (by rw [Units.val_one, one_mulVec, one_smul]) fun g ↦ Or.inl (h g)
+  obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (toLin' (ρ g₁ : Matrix (Fin 2) (Fin 2) K))
+  obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
+  have hw' : (ρ g₁ : Matrix (Fin 2) (Fin 2) K) *ᵥ w = c • w := by
+    simpa using hw.apply_eq_smul
+  obtain ⟨g₂, hg₂, hg₂₁⟩ : ∃ g, ProjGenLinGroup.mk (ρ g) ≠ 1 ∧
+      ProjGenLinGroup.mk (ρ g) ≠ ProjGenLinGroup.mk (ρ g₁) := by
+    by_contra! h
+    exact hline hw.2 (ρ g₁) hw' fun g ↦ or_iff_not_imp_left.2 (h g)
+  exact ⟨g₁, g₂, hg₁, hg₂, hg₂₁⟩
+
+end FinTwo
 
 end MonoidHom
