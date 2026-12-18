@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # Restricted eigenvalues and strongly regular graphs
@@ -157,8 +158,7 @@ private theorem exists_isSRGWith_of_mul_eq_smul {c : ℝ}
     (h : (G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) = c • Matrix.of (fun _ _ ↦ (1 : ℝ))) :
     ∃ k ℓ μ : ℕ, G.IsSRGWith (Fintype.card V) k ℓ μ := by
   refine exists_isSRGWith_iff_exists_adjMatrix_sq_eq.2 ⟨r + s, -(r * s), c, ?_⟩
-  rw [← h, sq]
-  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, Matrix.one_mul, Matrix.mul_one]
+  rw [← h, sq, sub_smul_one_mul_sub_smul_one]
   module
 
 /-- If `(A - r I)(A - s I)` is a multiple of the all-ones matrix for a graph that is neither
@@ -172,9 +172,7 @@ theorem restrictedEigenvalues_eq_pair_of_mul_eq_smul (htop : G ≠ ⊤) (hbot : 
   refine (hk.restrictedEigenvalues_subset_pair_iff.2 ⟨c, h⟩).antisymm
     (Set.pair_subset (hk.mem_restrictedEigenvalues_of_mul_eq_smul htop hbot h)
       (hk.mem_restrictedEigenvalues_of_mul_eq_smul (s := r) (c := c) htop hbot ?_))
-  rw [← h]
-  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, Matrix.one_mul, Matrix.mul_one]
-  module
+  rw [← h, sub_smul_one_mul_sub_smul_one, sub_smul_one_mul_sub_smul_one, add_comm s r, mul_comm s r]
 
 /-! ### Strongly regular graphs -/
 
