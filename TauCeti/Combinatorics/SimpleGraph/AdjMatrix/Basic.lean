@@ -77,6 +77,10 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
   eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
+* `SimpleGraph.commute_adjMatrix_of_one_iff`: in characteristic zero, `A` commutes with `J` if and
+  only if `G` is regular.
+* `SimpleGraph.IsRegularOfDegree.aeval_adjMatrix_mulVec_one`: on a `d`-regular graph, every row
+  of `p(A)` sums to `p(d)`.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
@@ -341,6 +345,18 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
   ext v w
   simp [mul_adjMatrix_apply, hd w]
 
+/-- In characteristic zero, the adjacency matrix commutes with the all-ones matrix `J` if and only
+if the graph is regular. -/
+theorem commute_adjMatrix_of_one_iff [Fintype V] [NonAssocSemiring R] [CharZero R] :
+    Commute (G.adjMatrix R) (Matrix.of fun _ _ ↦ (1 : R)) ↔ ∃ d, G.IsRegularOfDegree d := by
+  refine ⟨fun h ↦ ?_, fun ⟨d, hd⟩ ↦
+    (commute_iff_eq _ _).2 (hd.adjMatrix_mul_of_one.trans hd.of_one_mul_adjMatrix.symm)⟩
+  have hdeg (v w : V) : G.degree v = G.degree w := by
+    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using Matrix.ext_iff.mpr h.eq v w
+  obtain _ | ⟨⟨w⟩⟩ := isEmpty_or_nonempty V
+  · exact ⟨0, IsRegularOfDegree.of_isEmpty⟩
+  · exact ⟨G.degree w, by simpa only [IsRegularOfDegree] using fun v ↦ hdeg v w⟩
+
 /-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
 theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
     (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
@@ -353,6 +369,20 @@ theorem IsRegularOfDegree.adjMatrix_mulVec_one [Fintype V] [NonAssocSemiring R] 
     (hd : G.IsRegularOfDegree d) : G.adjMatrix R *ᵥ 1 = (d : R) • 1 := by
   ext v
   simpa using adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+open Polynomial in
+/-- On a regular graph of degree `d`, every row of `p(A)` sums to `p(d)`. -/
+theorem IsRegularOfDegree.aeval_adjMatrix_mulVec_one [Fintype V] [DecidableEq V]
+    [CommSemiring R] {d : ℕ} (hd : G.IsRegularOfDegree d) (p : R[X]) :
+    aeval (G.adjMatrix R) p *ᵥ 1 = p.eval (d : R) • 1 := by
+  refine p.induction_on ?_ ?_ ?_
+  · intro a
+    simp [Algebra.algebraMap_eq_smul_one, smul_mulVec]
+  · intro p q hp hq
+    simp [add_mulVec, hp, hq, add_smul]
+  · intro n a ih
+    rw [pow_succ', mul_left_comm, map_mul, ← mulVec_mulVec, ih]
+    simp [mulVec_smul, hd.adjMatrix_mulVec_one, smul_smul, mul_comm (d : R)]
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
