@@ -449,6 +449,12 @@ theorem descents_botEquiv (T : SkewStandardYoungTableau ⊥ outer) :
     fun ⟨h, hlt⟩ => ⟨by omega, by rwa [rowIndex_botEquiv T _ _ rfl,
       rowIndex_botEquiv T _ _ rfl]⟩⟩
 
+/-- **The inverse straight-shape comparison preserves the descents.** -/
+@[simp]
+theorem descents_botEquiv_symm (T : StandardYoungTableau outer) :
+    ((botEquiv outer).symm T).descents = T.descents := by
+  rw [← descents_botEquiv, Equiv.apply_symm_apply]
+
 /-- The unique tableau on an empty skew shape has no labels. -/
 def empty (μ : YoungDiagram) : SkewStandardYoungTableau μ μ where
   le := le_rfl
