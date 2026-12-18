@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
