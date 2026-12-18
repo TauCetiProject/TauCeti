@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
+public import TauCeti.Analysis.SpecialFunctions.Heun.Function
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
@@ -30,18 +30,12 @@ the function `p (g f' - f g')` vanishes at both endpoints, and integration gives
 For `1 < ‖a‖` this applies to the local solutions `Hl(a, q; α, β, γ, δ; ·)` at `0` that are also
 analytic at `1`, the Heun functions relative to `{0, 1}`.
 
-## Main definitions
-
-* `TauCeti.IsHeunEigenvalue01 a α β γ δ q`: the local solution at `0` with accessory parameter `q`
-  continues analytically to the disc `‖z‖ < ‖a‖`.
-
 ## Main results
 
-* `TauCeti.hasDerivAt_heunWeight_mul_wronskian`: the Lagrange identity.
-* `TauCeti.integral_heunWeight_mul_mul_eq_zero`: solutions analytic on `[0, 1]` with distinct
-  accessory parameters are orthogonal.
-* `TauCeti.IsHeunEigenvalue01.exists_isHeunSolutionOn`: the continuation of the local solution
-  solves Heun's equation.
+* `TauCeti.hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian`: the Lagrange
+  identity.
+* `TauCeti.integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero`: solutions
+  analytic on `[0, 1]` with distinct accessory parameters are orthogonal.
 * `TauCeti.heun_orthogonal_Icc`: Heun functions relative to `{0, 1}` with distinct eigenvalues are
   orthogonal on `[0, 1]`.
 
@@ -57,9 +51,6 @@ in the real variable `t`.
 * A. Ronveaux (ed.), *Heun's Differential Equations*, Oxford University Press, 1995, Part A,
   §5.2, (5.2.1)–(5.2.12), pp. 60–61.
 * *NIST Digital Library of Mathematical Functions*, §31.4 and 31.9.1–31.9.2.
-
-The definition `IsHeunEigenvalue01` is adapted from `DLMF/Heun/HeunFunctions.lean` of B. Braams,
-`lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
@@ -80,7 +71,8 @@ variable {a q q' α β γ δ : ℂ}
 and `a` at which the complex-valued functions `f` and `g` of a real variable are twice
 differentiable, `(p (g f' - f g'))' = ρ (g D f - f D g)`. The functions `f'` and `g'` need to be the
 derivatives of `f` and `g` only at `t`. -/
-theorem hasDerivAt_heunWeight_mul_wronskian {f g f' g' : ℝ → ℂ} {f'' g'' : ℂ} {t : ℝ}
+theorem hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian
+    {f g f' g' : ℝ → ℂ} {f'' g'' : ℂ} {t : ℝ}
     (h0 : t ≠ 0) (h1 : t ≠ 1) (hat : a ≠ t) (hf : HasDerivAt f (f' t) t) (hf' : HasDerivAt f' f'' t)
     (hg : HasDerivAt g (g' t) t) (hg' : HasDerivAt g' g'' t) :
     HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (a - x) ^ heunEps α β γ δ *
@@ -106,8 +98,8 @@ theorem hasDerivAt_heunWeight_mul_wronskian {f g f' g' : ℝ → ℂ} {f'' g'' :
 equation on `(0, 1)` with the same `a, α, β, γ, δ` and with accessory parameters `q ≠ q'`. Then `f`
 and `g` are orthogonal on `[0, 1]` for the weight
 `t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`. -/
-theorem integral_heunWeight_mul_mul_eq_zero (hγ : 0 < γ.re) (hδ : 0 < δ.re)
-    (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) {f g : ℂ → ℂ}
+theorem integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero
+    (hγ : 0 < γ.re) (hδ : 0 < δ.re) (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) {f g : ℂ → ℂ}
     (hfa : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f t) (hga : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ g t)
     (hf : IsHeunSolutionOn a q α β γ δ f (ofReal '' Ioo 0 1))
     (hg : IsHeunSolutionOn a q' α β γ δ g (ofReal '' Ioo 0 1)) (hne : q ≠ q') :
@@ -132,8 +124,8 @@ theorem integral_heunWeight_mul_mul_eq_zero (hγ : 0 < γ.re) (hδ : 0 < δ.re)
   have hderiv (t : ℝ) (ht : t ∈ Ioo 0 1) : HasDerivAt P ((q - q') * ((t : ℂ) ^ (γ - 1) *
       (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) * (f t * g t))) t := by
     have ht' := Ioo_subset_Icc_self ht
-    refine (hasDerivAt_heunWeight_mul_wronskian ht.1.ne' ht.2.ne (ha t ht')
-      (hfa t ht').differentiableAt.hasDerivAt.comp_ofReal
+    refine (hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian ht.1.ne'
+      ht.2.ne (ha t ht') (hfa t ht').differentiableAt.hasDerivAt.comp_ofReal
       (hfa t ht').deriv.differentiableAt.hasDerivAt.comp_ofReal
       (hga t ht').differentiableAt.hasDerivAt.comp_ofReal
       (hga t ht').deriv.differentiableAt.hasDerivAt.comp_ofReal).congr_deriv ?_
@@ -146,60 +138,10 @@ theorem integral_heunWeight_mul_mul_eq_zero (hγ : 0 < γ.re) (hδ : 0 < δ.re)
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hP hderiv
     (by simpa only [mul_assoc] using
       (intervalIntegrable_zero_one_ofReal_cpow_mul_one_sub_cpow_mul hγ hδ hρ).const_mul (q - q'))
-  have hne0 {s : ℂ} (hs : 0 < s.re) : s ≠ 0 := by
-    rintro rfl
-    simp at hs
-  have h0 : P 0 = 0 := by simp [P, zero_cpow (hne0 hγ)]
-  have h1 : P 1 = 0 := by simp [P, zero_cpow (hne0 hδ)]
+  have h0 : P 0 = 0 := by simp [P, zero_cpow (ne_zero_of_re_pos hγ)]
+  have h1 : P 1 = 0 := by simp [P, zero_cpow (ne_zero_of_re_pos hδ)]
   rw [h0, h1, sub_zero, intervalIntegral.integral_const_mul] at hint
   simpa only [mul_assoc] using (mul_eq_zero.mp hint).resolve_left (sub_ne_zero.mpr hne)
-
-/-! ### Heun functions relative to `0` and `1` -/
-
-/-- `q` is an eigenvalue of the Heun-function problem relative to `{0, 1}` (DLMF 31.4): the local
-solution `Hl(a, q; α, β, γ, δ; ·)` continues analytically from the unit disc to the disc
-`‖z‖ < ‖a‖`. The condition is meant for `1 < ‖a‖`, when it says that the local solution at `0` is
-also analytic at the singular point `1`; for `‖a‖ ≤ 1` it always holds. -/
-def IsHeunEigenvalue01 (a α β γ δ q : ℂ) : Prop :=
-  ∃ f : ℂ → ℂ, AnalyticOnNhd ℂ f (ball 0 ‖a‖) ∧
-    ∀ z ∈ ball (0 : ℂ) 1, f z = heunLocal a q α β γ δ z
-
-/-- The defining condition of `IsHeunEigenvalue01`. -/
-theorem isHeunEigenvalue01_iff : IsHeunEigenvalue01 a α β γ δ q ↔ ∃ f : ℂ → ℂ,
-    AnalyticOnNhd ℂ f (ball 0 ‖a‖) ∧ ∀ z ∈ ball (0 : ℂ) 1, f z = heunLocal a q α β γ δ z :=
-  Iff.rfl
-
-/-- For `‖a‖ ≤ 1` the condition `IsHeunEigenvalue01` is void: the local solution is analytic on
-`‖z‖ < ‖a‖`. -/
-theorem isHeunEigenvalue01_of_norm_le_one (ha : ‖a‖ ≤ 1) : IsHeunEigenvalue01 a α β γ δ q :=
-  isHeunEigenvalue01_iff.mpr
-    ⟨heunLocal a q α β γ δ, min_eq_right ha ▸ analyticOnNhd_heunLocal, fun _ _ ↦ rfl⟩
-
-/-- **Heun functions.** For `γ ∉ {0, -1, -2, …}`, if `q` is an eigenvalue relative to `{0, 1}` then
-the local solution at `0` has an analytic continuation `f` to the disc `‖z‖ < ‖a‖`, which solves
-Heun's equation there off `0` and `1`. -/
-theorem IsHeunEigenvalue01.exists_isHeunSolutionOn (h : IsHeunEigenvalue01 a α β γ δ q)
-    (hγ : ∀ n : ℕ, γ ≠ -n) :
-    ∃ f : ℂ → ℂ, AnalyticOnNhd ℂ f (ball 0 ‖a‖) ∧ EqOn f (heunLocal a q α β γ δ) (ball 0 1) ∧
-      IsHeunSolutionOn a q α β γ δ f (ball 0 ‖a‖ \ {0, 1}) := by
-  obtain ⟨f, hfa, hfe⟩ := isHeunEigenvalue01_iff.mp h
-  refine ⟨f, hfa, hfe, ?_⟩
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [isHeunSolutionOn_iff, differentiableOn_empty]
-  have hr : 0 < min 1 ‖a‖ := lt_min one_pos (norm_pos_iff.mpr ha)
-  have hopen : IsOpen (ball (0 : ℂ) (min 1 ‖a‖) \ {0}) := isOpen_ball.sdiff isClosed_singleton
-  refine (((isHeunSolutionOn_heunLocal hγ).congr hopen fun z hz ↦
-      (hfe z (ball_subset_ball (min_le_left _ _) hz.1)).symm).of_analyticOnNhd
-    (convex_ball 0 ‖a‖).isPreconnected hfa hopen
-    (sdiff_subset.trans (ball_subset_ball (min_le_right _ _)))
-    ⟨((min 1 ‖a‖ / 2 : ℝ) : ℂ), ?_⟩).mono fun z hz ↦ ⟨hz.1, ?_⟩
-  · refine ⟨?_, by simpa using hr.ne'⟩
-    rw [mem_ball_zero_iff, Complex.norm_of_nonneg (half_pos hr).le]
-    exact half_lt_self hr
-  · have : z ≠ a := by
-      rintro rfl
-      simpa using hz.1
-    simpa [this] using hz.2
 
 /-- **Orthogonality of Heun functions on `[0, 1]`** (DLMF 31.9.1–31.9.2). For `1 < ‖a‖`,
 `Re γ > 0` and `Re δ > 0`, the local solutions `Hl(a, q; α, β, γ, δ; t)` of two distinct eigenvalues
@@ -222,7 +164,8 @@ theorem heun_orthogonal_Icc (ha : 1 < ‖a‖) (hγ : 0 < γ.re) (hδ : 0 < δ.r
     rintro _ ⟨t, ht, rfl⟩
     refine ⟨hmem (Ioo_subset_Icc_self ht), ?_⟩
     simp [ht.1.ne', ht.2.ne]
-  rw [← integral_heunWeight_mul_mul_eq_zero hγ hδ (fun t ht hat ↦ by simpa [← hat] using hmem ht)
+  rw [← integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero hγ hδ
+    (fun t ht hat ↦ by simpa [← hat] using hmem ht)
     (fun t ht ↦ hfa t (hmem ht)) (fun t ht ↦ hga t (hmem ht)) (hf.mono hsub) (hg.mono hsub) hne]
   -- The continuations agree with the local solutions on `[0, 1)`.
   refine intervalIntegral.integral_congr_ae ?_
