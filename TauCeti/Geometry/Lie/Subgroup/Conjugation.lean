@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Units.Conjugation
+public import TauCeti.Topology.Algebra.Group.Units.Conjugation
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import Mathlib.Algebra.Lie.Normalizer
 import TauCeti.Analysis.SpecialFunctions.Exponential
@@ -13,7 +13,6 @@ import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
-import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Conjugation and the linear Lie algebra of a subgroup
@@ -37,26 +36,6 @@ open NormedSpace Set
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace Subgroup
-
-section
-
-variable {R A : Type*} [CommRing R] [Ring A] [Module R A] {H : Subgroup Aˣ}
-  {V W : Submodule R A} {hW : ∀ g ∈ H, ∀ y ∈ W, g.val * y * ↑(g⁻¹) ∈ W}
-
-/-- The kernel is closed if the ambient subgroup and the submodule `W` are closed. -/
-theorem isClosed_conjugationKernel [TopologicalSpace A] [IsTopologicalRing A]
-    (hH : IsClosed (H : Set Aˣ)) (hw : IsClosed (W : Set A)) :
-    IsClosed (conjugationKernel H V W hW : Set Aˣ) := by
-  have he : (conjugationKernel H V W hW : Set Aˣ) = (H : Set Aˣ) ∩
-      ⋂ y ∈ V, (fun g : Aˣ ↦ g.val * y * ↑(g⁻¹) - y) ⁻¹' (W : Set A) := by
-    ext g
-    simp only [mem_inter_iff, mem_iInter, mem_preimage, SetLike.mem_coe,
-      mem_conjugationKernel_iff]
-  rw [he]
-  exact hH.inter (isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-    hw.preimage ((Units.continuous_conj_apply _).sub continuous_const))
-
-end
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 

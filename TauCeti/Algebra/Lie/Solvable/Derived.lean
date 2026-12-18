@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Lie.Solvable.NilpotentAction
-public import TauCeti.Algebra.Lie.BaseChange.Radical
+public import TauCeti.Algebra.Lie.Nilradical
 
 /-!
 # The derived algebra of a solvable Lie algebra
