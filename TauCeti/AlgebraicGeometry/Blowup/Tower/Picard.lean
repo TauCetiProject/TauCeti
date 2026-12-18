@@ -179,7 +179,7 @@ private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] 
       (Equiv.prodAssoc _ _ _).symm
   have he (a : Additive (LineBundleClass X)) (c : Fin (n + 1) → ℤ) :
       e (a, c) = ((a, c ∘ Fin.castSucc), c (Fin.last n)) := by
-    simp [e, Function.comp_def]
+    simp [e, Function.comp_def, Fin.init]
   have hcomp : ⇑(T.snoc (Y.fromSpecResidueField p).ker).picardHom =
       ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ e := by
     ext ⟨a, c⟩; apply Additive.toMul.injective
@@ -263,8 +263,8 @@ theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : Blowup
 section Intersection
 
 private theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
-    (h : @CategoryTheory.OverClass.over _ _ X S hY =
-      @CategoryTheory.OverClass.over _ _ X S hX) : hX = hY :=
+    (h : @CategoryTheory.over _ _ X S hY =
+      @CategoryTheory.over _ _ X S hX) : hX = hY :=
   OverClass.ext h.symm
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
@@ -419,7 +419,8 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
     have : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase.IsOver (Spec (.of k)) :=
       ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
-    have hstep := mk_canonicalBundle_blowup_of_residueDegree_eq_one k hp
+    have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+    have hstep := mk_canonicalBundle_blowup_of_smooth k hp
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩) rfl
     rw [hstep, ih hdeg', LineBundleClass.pullback_mul, ← LineBundleClass.pullbackHom_apply
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase (∏ i, T.exceptionalClass i),
