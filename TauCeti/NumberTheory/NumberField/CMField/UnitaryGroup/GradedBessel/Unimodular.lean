@@ -60,12 +60,6 @@ instance : SecondCountableTopology (V.besselGroup Y) :=
 instance : LocallyCompactSpace (V.besselGroup Y) :=
   (V.isClosed_besselGroup Y).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
-/-- The rational points `R(E)`, viewed as a subgroup of `R(𝔸)`, are discrete. -/
-instance : DiscreteTopology ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)) :=
-  .of_continuous_injective (f := fun g ↦ (⟨g.val.val, g.property⟩ : V.besselRationalPoints Y))
-    (by fun_prop) fun _ _ h ↦ Subtype.ext <| Subtype.ext <|
-      congrArg (fun x : V.besselRationalPoints Y ↦ (x : adelicUnitaryGroup E s)) h
-
 /-- For `N ≠ 0`, the rational points `R(E)` are cocompact in `R(𝔸)`: some compact `C ⊆ R(𝔸)`
 satisfies `R(E) C = R(𝔸)`. -/
 theorem exists_isCompact_besselRationalPoints_mul_eq_univ (hN : N ≠ 0) :
