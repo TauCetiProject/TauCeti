@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
-import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
 
 /-!
@@ -149,22 +148,16 @@ private theorem exists_chartSobolevQuantization_eq
             (toChartSobolevSpace he φ 0 u) =
           toChartSobolevSpace he φ (0 - (0 + 0 - d))
             (z⁻¹ • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz u) := by
-  choose b hbA hb using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
-    (φ i) (θ i)
-    ((WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix (hp i) N).comp_right
-      (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
+  obtain ⟨b, hbK, hb⟩ := exists_chartSobolevQuantization_eval_toChartSobolevSpace_eq_smul he hφ θ φ
+    (fun i ↦ (WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix (hp i)
+      N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
         (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))))
-  refine ⟨b, fun i x hx ξ r ↦ ?_, fun z hz hbc u ↦ ?_⟩
-  · by_cases hr : r ∈ R i
-    · rw [← WeakParameterSymbol.coefficient_toSymbol _ hr, hbA i ⟨r, hr⟩, Pi.smul_apply,
-        WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-          (ψ₁ i).contDiff _ hr hx, smul_zero]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr]
-  rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ, patchedSymbolQuantization_apply,
-    patchedRightNormalizedResolventParametrix_apply, Finset.smul_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [WeakParameterSymbol.eval_eq_toSymbol _ (hz i)]
-  exact (hb i ⟨z⁻¹, hz i⟩ u).symm
+    (K := fun i ↦ tsupport (ψ₁ i)) fun i x hx ξ r hr ↦
+      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+        (ψ₁ i).contDiff _ hr hx ξ
+  refine ⟨b, hbK, fun z hz hbc u ↦ ?_⟩
+  rw [patchedRightNormalizedResolventParametrix_def]
+  exact hb z⁻¹ hz hbc 0 u
 
 /-- **The resolvent parametrix on smooth functions.** For a spectral parameter `z` whose reciprocal
 `r = z⁻¹` lies in every parameter set, the resolvent parametrix on the Sobolev scale sends a smooth
@@ -228,16 +221,10 @@ theorem continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix
     exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg he φ ψ₁ θ hp N hφ
   have hlt : 0 + 0 - d < -ρ := by linarith
   have hK (i : ι) : IsCompact (tsupport (ψ₁ i)) := (ψ₁ i).hasCompactSupport.isCompact
-  -- The symbols `bᵢ(z⁻¹)`, viewed as symbols of order `-ρ`, vanish outside `tsupport ψ₁ᵢ`.
-  have hTK (i : ι) (z : ℂ) (x : CoordinateSpace n) (hx : x ∉ (⟨_, hK i⟩ : Compacts _))
-      (ξ : CoordinateSpace n) :
-      (Symbol.inclusion hlt.le ((b i).eval z⁻¹)).coefficient (x, ξ) = 0 := by
-    rw [Symbol.coefficient_inclusion, WeakParameterSymbol.coefficient_eval]
-    exact hbK i x hx ξ _
-  have hT (z : ℂ) (i : ι) : (Symbol.inclusion hlt.le ((b i).eval z⁻¹)).HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff.2 ⟨_, hK i, hTK i z⟩
   have hbc (z : ℂ) (i : ι) : ((b i).eval z⁻¹).HasCompactSpatialSupport :=
     (b i).hasCompactSpatialSupport_eval (hK i) (hbK i) _
+  have hT (z : ℂ) (i : ι) : (Symbol.inclusion hlt.le ((b i).eval z⁻¹)).HasCompactSpatialSupport :=
+    (hbc z i).inclusion hlt.le
   -- On the spectral parameters considered, the operator is minus the chart quantization of the
   -- `bᵢ(z⁻¹)` as symbols of order `-ρ`, followed by the inclusion `H^{0 - (-ρ)}(M) ⊆ H^ρ(M)`.
   have heq : EqOn (fun z ↦ chartSobolevInclusion he φ hρ.le ∘L
@@ -251,15 +238,8 @@ theorem continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix
       ← ContinuousLinearMap.comp_assoc, chartSobolevInclusion_comp_chartSobolevInclusion,
       ← ContinuousLinearMap.comp_neg, ← hG z hz.2 (hbc z), ← ContinuousLinearMap.comp_assoc,
       chartSobolevInclusion_comp_chartSobolevInclusion]
-  refine ContinuousOn.congr (continuousOn_const.clm_comp
-    (continuousOn_chartSobolevQuantization he φ θ φ hT fun i ↦ ?_)).neg heq
-  -- Each `bᵢ(z⁻¹)` is continuous in `z`, by the continuity of `bᵢ` in the parameter.
-  rw [continuousOn_iff_continuous_domRestrict]
-  have hcont : Continuous fun z : {z : ℂ | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i} ↦
-      Symbol.inclusion hlt.le ((b i).eval (z : ℂ)⁻¹) :=
-    ((b i).continuousOn_inclusion_eval hlt).comp_continuous
-      (continuous_subtypeVal.inv₀ fun z ↦ z.property.1) fun z ↦ z.property.2 i
-  exact Symbol.continuous_quantizeSobolev hcont (fun z ↦ hTK i z) 0
+  exact ((continuousOn_const.clm_comp (continuousOn_chartSobolevQuantization_inclusion_eval_inv he
+    φ θ φ b hlt (K := fun i ↦ ⟨_, hK i⟩) hbK hT 0)).neg).congr heq
 
 end Parametrix
 
@@ -319,46 +299,22 @@ theorem exists_chartSobolevExtension_comp_chartSobolevResolventParametrix_sub_sm
       he hφ hφψ hψψ₁ hψ₁θ hc hR hN
   refine ⟨r₀, hr₀, p, hp, hpa, ?_⟩
   obtain ⟨C, hC⟩ := hest 0
-  -- The remainder `E(r) = G(r) - r P G(r) - 1` of the parametrix of `1 - r P` on smooth functions,
-  -- and its extension `H⁰(M) → H^{N - d}(M)`.
-  set Rᵢ : ι → Opens ℂ := fun i ↦ R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩
+  -- The patched parametrix `G(z⁻¹)`, and `0` where it is not defined.
   classical
-  set E : ℂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun r ↦
-    if hr : ∀ i, r ∈ Rᵢ i then patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr -
-      r • (P ∘ₗ patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr) - LinearMap.id
-    else 0 with hE
-  have hEest (r : ℂ) (hr : ∀ i, r ∈ Rᵢ i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      ‖chartReading he φ (N - d) (E r u)‖ ≤ max C 0 * ‖chartReading he φ 0 u‖ := by
-    have h := hC r hr u
-    rw [zero_add] at h
-    simp only [hE, dite_eq_left hr, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply,
-      LinearMap.id_apply]
-    exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  refine ⟨fun z ↦ chartSobolevExtension he φ he φ (E z⁻¹) 0 (N - d), max C 0,
-    fun z hz0 hz ↦ ⟨?_, ?_⟩⟩
-  · -- On smooth functions, with `r = z⁻¹` and `g = -r G(r) u`, this is
-    -- `P g - z g = G(r) u - r P G(r) u = u + E(r) u`.
-    refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-    simp only [sub_apply, ContinuousLinearMap.comp_apply, smul_apply, add_apply,
-      one_apply_eq_self]
-    rw [chartSobolevResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp N hφ hz,
-      chartSobolevExtension_toChartSobolevSpace_of_mem hP hφ (by linarith),
-      LinearMap.rangeClosureExtension_toRangeClosure ⟨_, hEest z⁻¹ hz⟩]
-    have hz' : ∀ i, z⁻¹ ∈ Rᵢ i := hz
-    have key : P ((-z⁻¹) • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz u) -
-        z • ((-z⁻¹) • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz u) =
-        u + E z⁻¹ u := by
-      simp only [hE, dite_eq_left hz', LinearMap.sub_apply, LinearMap.smul_apply,
-        LinearMap.comp_apply, LinearMap.id_apply, map_smul, smul_smul, mul_neg,
-        mul_inv_cancel₀ hz0]
-      module
-    simp only [LinearMap.rangeClosureMap_toRangeClosure]
-    rw [← map_add, ← key, map_sub]
-    exact congrArg _ (map_smul _ z _).symm
-  · -- The extensions of the `E(r)` satisfy one a priori estimate.
-    refine ContinuousLinearMap.opNorm_le_bound _ (le_max_right _ _) fun x ↦ ?_
-    exact LinearMap.norm_rangeClosureExtension_apply_le (hEest z⁻¹ hz) x
+  obtain ⟨V, C', hV⟩ :=
+    exists_chartSobolevExtension_comp_sub_smul_eq_add_of_norm_chartReading_sub_smul_sub_le hP hφ hd
+      (sub_nonneg.2 hdN) (Λ := {z | z ≠ 0 ∧
+        ∀ i, z⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ : Opens ℂ)}) (fun z hz ↦ hz.1)
+      (G := fun z ↦ if hz : ∀ i, z⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ : Opens ℂ)
+        then patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz else 0)
+      (fun z hz u ↦ by
+        have h := hC z⁻¹ hz.2 u
+        rw [zero_add] at h
+        rwa [dite_eq_left hz.2])
+      (G' := chartSobolevResolventParametrix he φ ψ₁ θ hp N) fun z hz u ↦ by
+        rw [dite_eq_left hz.2]
+        exact chartSobolevResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp N hφ hz.2 u
+  exact ⟨V, C', fun z hz0 hz ↦ hV z ⟨hz0, hz⟩⟩
 
 end Identity
 

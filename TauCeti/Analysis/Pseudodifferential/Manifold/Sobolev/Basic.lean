@@ -79,6 +79,9 @@ symbol with compact spatial support
 * `TauCeti.chartSobolevExtension_add_of_mem`, `TauCeti.chartSobolevExtension_sub_of_mem` and
   `TauCeti.chartSobolevExtension_sum_of_mem`: the extension of a sum, a difference or a finite sum
   is the sum, the difference or the sum of the extensions.
+* `exists_chartSobolevExtension_comp_sub_smul_eq_add_of_norm_chartReading_sub_smul_sub_le` (in the
+  namespace `TauCeti`): smooth right parametrices of `1 - z⁻¹ P` give right parametrices of
+  `P - z` on the Sobolev scale, with remainders bounded uniformly in `z`.
 * `TauCeti.exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le`: for a symbol
   `T` of order `m` with compact spatial support and cutoffs `ψ`, `θ` in a chart `e`, the operator
   `u ↦ (θ · Op(T) (ψ · (u ∘ e⁻¹))) ∘ e` is bounded from order `r` to order `r - m` in the chart
@@ -345,6 +348,58 @@ theorem chartSobolevExtension_sum_of_mem {α : Type*} (S : Finset α)
     rw [sum_apply, LinearMap.sum_apply, map_sum]
     exact Finset.sum_congr rfl fun k hk ↦
       chartSobolevExtension_toChartSobolevSpace_of_mem (hA k hk) hψ ht u
+
+/-- **Right parametrices of `P - z` on the Sobolev scale from smooth ones.** Let `P` be a classical
+pseudodifferential operator of order `m ≥ 0`, and for each spectral parameter `z` in a set `Λ` of
+nonzero complex numbers let `G z` be a linear operator on smooth functions which inverts
+`1 - z⁻¹ P` up to a remainder gaining `t ≥ 0` orders, uniformly in `z`:
+
+`‖G z u - z⁻¹ P (G z u) - u‖_{H^t(M)} ≤ C ‖u‖_{H⁰(M)}`
+
+for every smooth `u`, in the chart Sobolev norms of the `ψᵢ`. If bounded operators
+`G' z : H⁰(M) → H^m(M)` agree on smooth functions with `-z⁻¹ G z`, then they are right
+parametrices of `P - z` on the Sobolev scale: `(P - z) G' z = 1 + V z` with remainders
+`V z : H⁰(M) → H^t(M)` bounded uniformly in `z ∈ Λ`. -/
+theorem exists_chartSobolevExtension_comp_sub_smul_eq_add_of_norm_chartReading_sub_smul_sub_le
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1) (hm : 0 ≤ m) (ht : 0 ≤ t)
+    {Λ : Set ℂ} (hΛ : ∀ z ∈ Λ, z ≠ 0)
+    {G : ℂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {C : ℝ}
+    (hG : ∀ z ∈ Λ, ∀ u, ‖chartReading hc ψ t (G z u - z⁻¹ • P (G z u) - u)‖ ≤
+      C * ‖chartReading hc ψ 0 u‖)
+    {G' : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ m}
+    (hG' : ∀ z ∈ Λ, ∀ u,
+      G' z (toChartSobolevSpace hc ψ 0 u) = toChartSobolevSpace hc ψ m ((-z⁻¹) • G z u)) :
+    ∃ (V : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ t) (C' : ℝ), ∀ z ∈ Λ,
+      chartSobolevExtension hc ψ hc ψ P m 0 ∘L G' z - z • (chartSobolevInclusion hc ψ hm ∘L G' z) =
+        1 + chartSobolevInclusion hc ψ ht ∘L V z ∧ ‖V z‖ ≤ C' := by
+  -- The remainders `E z = G z - z⁻¹ P G z - 1` on smooth functions, and their extensions
+  -- `H⁰(M) → H^t(M)`.
+  set E : ℂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun z ↦
+    G z - z⁻¹ • (P ∘ₗ G z) - LinearMap.id with hE
+  have hEest (z : ℂ) (hz : z ∈ Λ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      ‖chartReading hc ψ t (E z u)‖ ≤ max C 0 * ‖chartReading hc ψ 0 u‖ :=
+    (hG z hz u).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  refine ⟨fun z ↦ chartSobolevExtension hc ψ hc ψ (E z) 0 t, max C 0, fun z hz ↦ ⟨?_, ?_⟩⟩
+  · -- On smooth functions, with `g = -z⁻¹ G z u`, this is
+    -- `P g - z g = G z u - z⁻¹ P G z u = u + E z u`.
+    refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+    simp only [sub_apply, ContinuousLinearMap.comp_apply, smul_apply, add_apply,
+      one_apply_eq_self]
+    rw [hG' z hz, chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ (by linarith),
+      LinearMap.rangeClosureExtension_toRangeClosure ⟨_, hEest z hz⟩]
+    have key : P ((-z⁻¹) • G z u) - z • ((-z⁻¹) • G z u) = u + E z u := by
+      simp only [hE, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+        LinearMap.id_apply, map_smul, smul_smul, mul_neg, mul_inv_cancel₀ (hΛ z hz)]
+      module
+    simp only [LinearMap.rangeClosureMap_toRangeClosure]
+    rw [← map_add, ← key, map_sub]
+    exact congrArg _ (map_smul _ z _).symm
+  · -- The extensions of the `E z` satisfy one a priori estimate.
+    exact ContinuousLinearMap.opNorm_le_bound _ (le_max_right _ _) fun x ↦
+      LinearMap.norm_rangeClosureExtension_apply_le (hEest z hz) x
 
 end Extension
 
