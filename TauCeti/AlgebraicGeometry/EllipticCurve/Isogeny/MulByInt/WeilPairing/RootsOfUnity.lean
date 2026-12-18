@@ -42,7 +42,7 @@ Mordell–Weil theorem and the finiteness of the `N`-Selmer group (Silverman VII
 * `TauCeti.Isogeny.exists_isPrimitiveRoot_weilPairing`: some value `e_N(S, T)` is a primitive
   `N`-th root of unity.
 * `TauCeti.Isogeny.exists_surjective_weilPairing`: for some `S`, the map `e_N(S, ·)` is onto `μ_N`.
-* `WeierstrassCurve.weilPairing_surjective_iff`: the character `e_N(S, ·)` is onto `μ_N`
+* `WeierstrassCurve.weilPairing_apply_surjective_iff`: the character `e_N(S, ·)` is onto `μ_N`
   exactly when `S` has order `N`.
 * `WeierstrassCurve.algEquiv_apply_eq_self_of_torsionGaloisAction_eq_one`: an automorphism acting
   trivially on `E[N]` fixes the `N`-th roots of unity.
@@ -97,7 +97,7 @@ theorem exists_surjective_weilPairing :
 
 /-- Over a separably closed field in which `N` is invertible, the Weil character
 `T ↦ e_N(S, T)` maps `E[N]` onto `μ_N` if and only if `S` has exact order `N`. -/
-theorem _root_.WeierstrassCurve.weilPairing_surjective_iff
+theorem _root_.WeierstrassCurve.weilPairing_apply_surjective_iff
     (S : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
     Function.Surjective (weilPairing W N hN S) ↔ addOrderOf S = N := by
   have : NeZero (N : F) := ⟨hN⟩
