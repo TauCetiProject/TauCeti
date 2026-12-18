@@ -77,11 +77,24 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+/-- A left Haar measure on a σ-compact group with trivial modular character
+is also right invariant. -/
+theorem isMulRightInvariant_of_modularCharacter_eq_one [SigmaCompactSpace V]
+    (h : ∀ g : V, modularCharacter g = 1) : m.IsMulRightInvariant := by
+  constructor
+  intro g
+  have hchar := h g
+  rw [TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor m] at hchar
+  apply ext_of_iUnion_eq_univ (iUnion_compactCovering V)
+  intro n
+  ext s hs
+  rw [restrict_apply hs, restrict_apply hs]
+  rw [measure_isMulInvariant_eq_smul_of_isCompact_closure _ m
+    ((isCompact_compactCovering V n).closure_of_subset inter_subset_right), hchar, one_smul]
+
 /-- A locally compact group with a contracting automorphism is unimodular. -/
 theorem isMulRightInvariant_of_tendsto_iterate_symm
     (hD : ∀ v, Tendsto (fun n ↦ D.symm^[n] v) atTop (𝓝 1)) : m.IsMulRightInvariant := by
-  constructor
-  intro g
   obtain ⟨K, hK, hU⟩ := exists_compact_mem_nhds (1 : V)
   have hcover : ⋃ n : ℕ, D^[n] '' K = univ := by
     apply eq_univ_of_forall
@@ -89,14 +102,9 @@ theorem isMulRightInvariant_of_tendsto_iterate_symm
     obtain ⟨n, hn⟩ := ((hD x).eventually (eventually_mem_set.mpr hU)).exists
     have hi : Function.LeftInverse D D.symm := D.apply_symm_apply
     exact mem_iUnion.mpr ⟨n, _, hn, hi.iterate n x⟩
-  have hchar := TauCeti.modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g)
-  rw [TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor m] at hchar
-  apply ext_of_iUnion_eq_univ hcover
-  intro n
-  ext s hs
-  rw [restrict_apply hs, restrict_apply hs]
-  have hc : IsCompact (D^[n] '' K) := hK.image (D.continuous.iterate n)
-  rw [measure_isMulInvariant_eq_smul_of_isCompact_closure _ m
-    (hc.closure_of_subset inter_subset_right), hchar, one_smul]
+  have : SigmaCompactSpace V :=
+    ⟨⟨_, fun n ↦ hK.image (D.continuous.iterate n), hcover⟩⟩
+  exact isMulRightInvariant_of_modularCharacter_eq_one m fun g ↦
+    TauCeti.modularCharacter_eq_one_of_tendsto_iterate (D := D.symm) (hD g)
 
 end MeasureTheory.Measure
