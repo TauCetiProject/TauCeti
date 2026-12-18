@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.ZMod.Torsor
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Alternating.TopDegree
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
@@ -30,8 +31,9 @@ applies to cycles arising from smooth complete toric fans. The index set may be 
 divisors are functions on the boundary components themselves. The class group of a ray cycle is
 the class group `TauCeti.Toric.ClassGroup u.ray` of its rays. For a ray cycle indexed by the rays
 of a fan `Φ` whose rays are the primitive generators, `hu : ∀ ρ, u ρ = ρ.primitiveGenerator`, this
-is the class group of the fan through `TauCeti.Toric.ClassGroup.equivOfEq (funext hu)`, which is
-the identity on divisors; when `u.ray` is the primitive generator map itself, the two class groups
+is the class group of the fan through
+`TauCeti.Toric.ClassGroup.congr (Equiv.refl _) (fun ρ ↦ (hu ρ).symm)`, which is the identity on
+divisors; when `u.ray` is the primitive generator map itself, the two class groups
 are the same type. This file develops the intersection theory of a ray cycle:
 
 * the wall relations `u_{j-1} + u_{j+1} = c_j u_j` with `c_j = ω(u_{j-1}, u_{j+1})`;
@@ -453,7 +455,7 @@ theorem classIntersectionForm_anticanonicalClass_self (u : RayCycle ω n ι) [Fi
       ∑ j : ι, (2 - u.wallCoeff j) := by
   rw [anticanonicalClass_def, classIntersectionForm_divisorClass, divisorIntersectionForm_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [divisorDegree_apply, Pi.one_apply, Pi.one_apply, Pi.one_apply, one_mul, mul_one]
+  simp only [divisorDegree_apply, Pi.one_apply, one_mul, mul_one]
   ring
 
 end Divisors
@@ -486,8 +488,8 @@ private theorem cyclePotential_sub_pred (u : RayCycle ω n ι) [Module.Free ℤ 
 
 private theorem det_cyclePotential_pred (u : RayCycle ω n ι) (a : ι → ℤ) (j : ι) :
     ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ j), u j] = a j := by
-  rw [cyclePotential, vadd_neg_vadd, ω.map_vecCons_sub_left, ω.map_vecCons_smul,
-    ω.map_vecCons_smul, smul_eq_mul, smul_eq_mul, ω.map_vecCons_self, u.det_pred j]
+  simp only [cyclePotential, vadd_neg_vadd, ω.map_vecCons_sub_left, ω.map_vecCons_smul,
+    smul_eq_mul, ω.map_vecCons_self, u.det_pred]
   ring
 
 /-- Partial sums of `(u.divisorDegree a)_j u_j` along the cut at `i₀` telescope to
@@ -552,8 +554,7 @@ theorem classDegree_injective (u : RayCycle ω n ι) [Module.Free ℤ N]
     ⟨(ω.toMultilinearMap.toBilinMap (cyclePotential u a i₀)).toAddMonoidHom, funext fun j ↦ ?_⟩
   have hj : cyclePotential u a ((-1 : ZMod n) +ᵥ j) = cyclePotential u a i₀ :=
     TauCeti.eq_of_forall_vadd_one_eq hstep i₀ ((-1 : ZMod n) +ᵥ j)
-  rw [characterDivisor_apply, LinearMap.toAddMonoidHom_coe, MultilinearMap.toBilinMap_apply,
-    AlternatingMap.coe_multilinearMap, ← hj, det_cyclePotential_pred]
+  simp [← hj, det_cyclePotential_pred]
 
 /-- The image of `classDegree` is the kernel of `s ↦ ∑_j s_j u_j`. -/
 theorem range_classDegree_eq_ker_linearCombination (u : RayCycle ω n ι) [Fintype ι]
@@ -744,9 +745,9 @@ private theorem counterclockwiseAreaSum_inner_divisorDegree (u : RayCycle ω n �
     u.divisorDegree a (((q : ℕ) : ZMod n) +ᵥ i₀) *
       (a (((q : ℕ) : ZMod n) +ᵥ i₀) -
         ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ i₀), u (((q : ℕ) : ZMod n) +ᵥ i₀)]) := by
-  rw [← ω.map_vecCons_sum_left, u.sum_Iio_divisorDegree_smul hN a i₀ q,
-    ω.map_vecCons_smul_right, ω.map_vecCons_sub_left,
-    u.det_cyclePotential_pred a (((q : ℕ) : ZMod n) +ᵥ i₀), smul_eq_mul]
+  rw [← ω.map_vecCons_sum_left, u.sum_Iio_divisorDegree_smul hN a i₀ q]
+  simp only [ω.map_vecCons_smul_right, ω.map_vecCons_sub_left, u.det_cyclePotential_pred,
+    smul_eq_mul]
 
 /-- **Area identity** (counterclockwise order): for any class `H` and any cut `i₀`, the area sum
 of the intersection degrees `s_j = H · D_j` along the order obtained by cutting at `i₀` is

@@ -38,19 +38,23 @@ def hirzebruch (k : ℤ) :
 
 /-- The `0`-th primitive ray of `F_k` is `(1, 0)`. -/
 @[simp]
-theorem hirzebruch_ray_zero (k : ℤ) : hirzebruch k 0 = ![1, 0] := (rfl)
+theorem hirzebruch_ray_zero (k : ℤ) : hirzebruch k 0 = ![1, 0] := by
+  simp +decide [hirzebruch]
 
 /-- The `1`-st primitive ray of `F_k` is `(0, 1)`. -/
 @[simp]
-theorem hirzebruch_ray_one (k : ℤ) : hirzebruch k 1 = ![0, 1] := (rfl)
+theorem hirzebruch_ray_one (k : ℤ) : hirzebruch k 1 = ![0, 1] := by
+  simp +decide [hirzebruch]
 
 /-- The `2`-nd primitive ray of `F_k` is `(-1, -k)`. -/
 @[simp]
-theorem hirzebruch_ray_two (k : ℤ) : hirzebruch k 2 = ![-1, -k] := (rfl)
+theorem hirzebruch_ray_two (k : ℤ) : hirzebruch k 2 = ![-1, -k] := by
+  simp +decide [hirzebruch]
 
 /-- The `3`-rd primitive ray of `F_k` is `(0, -1)`. -/
 @[simp]
-theorem hirzebruch_ray_three (k : ℤ) : hirzebruch k 3 = ![0, -1] := (rfl)
+theorem hirzebruch_ray_three (k : ℤ) : hirzebruch k 3 = ![0, -1] := by
+  simp +decide [hirzebruch]
 
 /-- The wall coefficients of `F_k` are `(0, -k, 0, k)`. -/
 @[simp]

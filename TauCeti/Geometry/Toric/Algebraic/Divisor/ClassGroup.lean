@@ -39,7 +39,6 @@ span `N` rationally), the class group has rank `#ι - rank N`.
   the exactness `TauCeti.Toric.exact_characterDivisor_divisorClass`.
 * `TauCeti.Toric.ClassGroup.lift` and `TauCeti.Toric.ClassGroup.hom_ext`: the universal property
   of the class group as the cokernel of the character map.
-* `TauCeti.Toric.ClassGroup.equivOfEq`: equal families of vectors have the same class group.
 * `TauCeti.Toric.ClassGroup.congr`: an equivalence of index sets compatible with the families
   identifies their class groups.
 * For a finite family of vectors, Mathlib's finiteness instances make the class group a finitely
@@ -149,24 +148,6 @@ theorem ClassGroup.hom_ext {f g : ClassGroup v →ₗ[ℤ] A}
     (h : f ∘ₗ divisorClass v = g ∘ₗ divisorClass v) : f = g :=
   Submodule.linearMap_qext _ h
 
-/-- Equal families of vectors have the same class group: the identification of the quotients of
-`ι → ℤ` by the same divisors of characters. -/
-def ClassGroup.equivOfEq {w : ι → N} (h : v = w) : ClassGroup v ≃ₗ[ℤ] ClassGroup w :=
-  Submodule.quotEquivOfEq _ _ (by rw [h])
-
-/-- The identification of the class groups of equal families is the identity on divisors. -/
-@[simp]
-theorem ClassGroup.equivOfEq_divisorClass {w : ι → N} (h : v = w) (a : ι → ℤ) :
-    ClassGroup.equivOfEq h (divisorClass v a) = divisorClass w a := by
-  rw [ClassGroup.equivOfEq, divisorClass_apply, Submodule.quotEquivOfEq_mk, ← divisorClass_apply]
-
-/-- The inverse identification of the class groups of equal families is the identity on
-divisors. -/
-@[simp]
-theorem ClassGroup.equivOfEq_symm_divisorClass {w : ι → N} (h : v = w) (a : ι → ℤ) :
-    (ClassGroup.equivOfEq h).symm (divisorClass w a) = divisorClass v a := by
-  rw [(ClassGroup.equivOfEq h).symm_apply_eq, ClassGroup.equivOfEq_divisorClass]
-
 /-- An equivalence `e : ι ≃ ι'` of index sets carrying the family `v` to `w`, in the sense that
 `w (e j) = v j`, identifies the class groups by reindexing the coefficients of divisors along
 `e`. -/
@@ -185,9 +166,9 @@ coefficients of a divisor. -/
 theorem ClassGroup.congr_divisorClass {ι' : Type*} {w : ι' → N} (e : ι ≃ ι')
     (h : ∀ j, w (e j) = v j) (a : ι → ℤ) :
     ClassGroup.congr e h (divisorClass v a) = divisorClass w (a ∘ e.symm) := by
-  rw [ClassGroup.congr, divisorClass_apply, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    divisorClass_apply]
-  exact congrArg _ (funext fun j ↦ by simp)
+  simp [ClassGroup.congr, divisorClass_apply]
+  -- `LinearMap.funLeft ℤ ℤ e.symm a` is `a ∘ e.symm` by definition.
+  rfl
 
 /-- The inverse identification of class groups along an equivalence of index sets reindexes the
 coefficients of a divisor back along `e`. -/

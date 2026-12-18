@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.ZMod.Torsor
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -132,10 +133,9 @@ private theorem counterclockwiseAreaSum_split_last (ω : N [⋀^Fin 2]→ₗ[R] 
   have hsnoc (p : Fin (m + 1)) : w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁) =
       Fin.snoc (α := fun _ ↦ N) (fun p : Fin m ↦ w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁)) (w i₀) p := by
     induction p using Fin.lastCases <;> simp [hlast]
-  have h := congrArg Multiplicative.toAdd <| TauCeti.prod_prod_Ioi_snoc
-    (fun x y ↦ Multiplicative.ofAdd (ω ![x, y]))
+  have h := TauCeti.sum_sum_Ioi_snoc (fun x y ↦ ω ![x, y])
     (fun p : Fin m ↦ w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁)) (w i₀)
-  simp only [toAdd_prod, toAdd_mul, toAdd_ofAdd, ← hsnoc] at h
+  simp only [← hsnoc] at h
   rw [counterclockwiseAreaSum_def, h]
 
 /-- Splitting off the first element `i₀` of the order obtained by cutting at `i₀`; the rest is
@@ -191,7 +191,7 @@ theorem counterclockwiseAreaSum_shift [Fintype ι] (ω : N [⋀^Fin 2]→ₗ[R] 
     (w : ι → N) :
     ω.counterclockwiseAreaSum ((1 : ZMod n) +ᵥ i₀) w - ω.counterclockwiseAreaSum i₀ w =
       (-2 : ℤ) • ω ![w i₀, ∑ j : ι, w j] := by
-  have := TauCeti.neZero_of_finite_zmod_torsor i₀
+  have := TauCeti.neZero_of_finite_zmod_torsor n ι
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
   rw [ω.counterclockwiseAreaSum_shift_succ i₀ w, TauCeti.sum_eq_sum_range_zmod_vadd w i₀,
     Finset.sum_range, ω.map_vecCons_sum_right]

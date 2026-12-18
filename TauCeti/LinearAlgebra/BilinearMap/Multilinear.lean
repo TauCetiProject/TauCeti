@@ -40,9 +40,7 @@ map can likewise be read as an `AlternatingMap` on `Fin 2`, and these two readin
   semilinear in each argument of a pair `![x, y]`; `map_vecCons_sub_left`, `map_vecCons_sub_right`,
   `map_vecCons_sum_left` and `map_vecCons_sum_right` are the consequences for differences and
   finite sums.
-* `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
-  a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged. The other
-  `AlternatingMap.map_vecCons_*` lemmas restate the multilinear ones for the coercion of an
+* The `AlternatingMap.map_vecCons_*` lemmas restate the multilinear ones for the coercion of an
   alternating map, as Mathlib's `AlternatingMap.map_vecCons_add` does for the first argument.
 * `MultilinearMap.isSymm_toBilinMap`: the scalar-valued form is symmetric when `m` is unchanged by
   swapping its two arguments.
@@ -228,11 +226,6 @@ section VecCons
 variable {S M P : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [AddCommMonoid P]
   [Module S P] (f : M [⋀^Fin 2]→ₗ[S] P)
 
-/-- An alternating map of a pair vanishes when the two vectors agree. -/
-@[simp]
-theorem map_vecCons_self (x : M) : f ![x, x] = 0 :=
-  f.map_eq_zero_of_eq ![x, x] (i := 0) (j := 1) rfl Fin.zero_ne_one
-
 /-- A version of `MultilinearMap.map_vecCons_add_right` for `AlternatingMap`. -/
 theorem map_vecCons_add_right (x y y' : M) : f ![x, y + y'] = f ![x, y] + f ![x, y'] :=
   f.toMultilinearMap.map_vecCons_add_right x y y'
@@ -252,17 +245,6 @@ theorem map_vecCons_sum_right {ι : Type*} (x : M) (s : Finset ι) (g : ι → M
   f.toMultilinearMap.map_vecCons_sum_right x s g
 
 end VecCons
-
-section VecConsSwap
-
-variable {S M P : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [AddCommGroup P]
-  [Module S P] (f : M [⋀^Fin 2]→ₗ[S] P)
-
-/-- An alternating map of a pair changes sign when the two vectors are exchanged. -/
-theorem map_vecCons_swap (x y : M) : f ![x, y] = -f ![y, x] := by
-  simpa using f.map_swap ![y, x] (i := 0) (j := 1) Fin.zero_ne_one
-
-end VecConsSwap
 
 section VecConsSub
 

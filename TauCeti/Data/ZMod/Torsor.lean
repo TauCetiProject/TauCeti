@@ -31,9 +31,10 @@ theorem finite_zmod_torsor (ι : Type*) {n : ℕ} [NeZero n] [AddTorsor (ZMod n)
   exact Finite.of_equiv (ZMod n) (Equiv.vaddConst i₀)
 
 /-- A finite torsor under `ZMod n` has nonzero modulus. -/
-theorem neZero_of_finite_zmod_torsor {n : ℕ} {ι : Type*} [AddTorsor (ZMod n) ι] [Finite ι]
-    (i₀ : ι) : NeZero n := ⟨by
+theorem neZero_of_finite_zmod_torsor (n : ℕ) (ι : Type*) [AddTorsor (ZMod n) ι] [Finite ι] :
+    NeZero n := ⟨by
   rintro rfl
+  obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
   have := Finite.of_equiv ι (Equiv.vaddConst i₀).symm
   exact not_finite (ZMod 0)⟩
 
@@ -67,7 +68,7 @@ theorem exists_forall_vadd_one_eq_add {n : ℕ} {ι M : Type*} [AddCommMonoid M]
     [AddTorsor (ZMod n) ι] [Fintype ι] {g : ι → M} (hg : ∑ j : ι, g j = 0) :
     ∃ z : ι → M, ∀ j : ι, z ((1 : ZMod n) +ᵥ j) = z j + g j := by
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
-  have := neZero_of_finite_zmod_torsor i₀
+  have := neZero_of_finite_zmod_torsor n ι
   let z : ι → M := fun j ↦ ∑ k ∈ Finset.range (j -ᵥ i₀).val, g ((k : ZMod n) +ᵥ i₀)
   refine ⟨z, fun j ↦ ?_⟩
   obtain ⟨x, rfl⟩ : ∃ x : ZMod n, x +ᵥ i₀ = j := ⟨j -ᵥ i₀, vsub_vadd j i₀⟩

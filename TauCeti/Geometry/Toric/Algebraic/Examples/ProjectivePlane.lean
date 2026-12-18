@@ -39,15 +39,18 @@ def projectivePlane :
 
 /-- The `0`-th primitive ray of `ℙ²` is `(1, 0)`. -/
 @[simp]
-theorem projectivePlane_ray_zero : projectivePlane 0 = ![1, 0] := (rfl)
+theorem projectivePlane_ray_zero : projectivePlane 0 = ![1, 0] := by
+  simp [projectivePlane]
 
 /-- The `1`-st primitive ray of `ℙ²` is `(0, 1)`. -/
 @[simp]
-theorem projectivePlane_ray_one : projectivePlane 1 = ![0, 1] := (rfl)
+theorem projectivePlane_ray_one : projectivePlane 1 = ![0, 1] := by
+  simp [projectivePlane]
 
 /-- The `2`-nd primitive ray of `ℙ²` is `(-1, -1)`. -/
 @[simp]
-theorem projectivePlane_ray_two : projectivePlane 2 = ![-1, -1] := (rfl)
+theorem projectivePlane_ray_two : projectivePlane 2 = ![-1, -1] := by
+  simp [projectivePlane, show (2 : ZMod 3) ≠ 0 by decide, show (2 : ZMod 3) ≠ 1 by decide]
 
 /-- Every wall coefficient of `ℙ²` is `-1`, so every boundary line has self-intersection `1`. -/
 @[simp]
@@ -85,7 +88,7 @@ theorem projectivePlane_clockwiseAreaSum_rayDivisorClass (i₀ i : ZMod 3) :
 
 /-- Without `∑ s_j u_j = 0`, the area sum can depend on the cut: on `ℙ²`, `s = (1, 1, 0)` gives
 `1` when cut at `0` and `-1` when cut at `1`. -/
-theorem projectivePlane_cut_dependence :
+theorem projectivePlane_counterclockwiseAreaSum_single_add_single :
     (Matrix.detRowAlternating : (Fin 2 → ℤ) [⋀^Fin 2]→ₗ[ℤ] ℤ).counterclockwiseAreaSum 0
         (fun j ↦ (Pi.single 0 (1 : ℤ) + Pi.single 1 1 : ZMod 3 → ℤ) j •
           projectivePlane j) = 1 ∧
