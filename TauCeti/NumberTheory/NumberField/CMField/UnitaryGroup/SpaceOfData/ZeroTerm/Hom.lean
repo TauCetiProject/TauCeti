@@ -8,9 +8,12 @@ module
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
 
 /-!
 # The mixed model of a space of maps with a split source
@@ -39,7 +42,7 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
   splitting of `V` with `k` and `l` exchanged is the zero term of the induced splitting with `k`
   and `l` exchanged.
 * `TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap`: that zero term is the
-  integral of the matrix slices, `ν(𝓕) · ev(f) = ∫ f[x_T⁻¹ x] dν(x)` for a Haar measure `ν` on
+  integral of the matrix slices, `ν(𝓕) · ev(f) = ∫ f[x] dν(x)` for a Haar measure `ν` on
   `𝔸^{n′ × p}` and a fundamental domain `𝓕` of `E^{n′ × p}`.
 * `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep`: the law of the matrix slices under the
   Heisenberg operators, `(ϱ(y) f)[X] = ψ(½ j · tr((yl)* ε′ (2X + yk))) · ϱ(yι) f[X + yk]`, the phase
@@ -197,7 +200,7 @@ variable [μ.IsAddHaarMeasure] [IsProbabilityMeasure μ]
 include hθ h₄ h₇ hθ₀ in
 /-- **The exchanged zero term is the integral of the matrix slices**: the zero term `ev` of
 `Hom(V, T)` for the splitting of `V` with `k` and `l` exchanged satisfies
-`ν(𝓕) · ev(f) = ∫ f[x_T⁻¹ x] dν(x)`, the integral running over adelic `n′ × p` matrices `x`, read
+`ν(𝓕) · ev(f) = ∫ f[x] dν(x)`, the integral running over adelic `n′ × p` matrices `x`, read
 as vectors of `𝔸^{n′ × p}`. Here `ν` is a Haar measure on `𝔸^{n′ × p}`, `𝓕` is a fundamental
 domain of the rational vectors `E^{n′ × p}` (one exists by
 `TauCeti.FramedHermitianSpace.exists_isAddFundamentalDomain_range_rationalVectors`), `E`
@@ -210,14 +213,23 @@ theorem measureReal_smul_zeroTerm_homSource_swap
       (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range.op 𝓕 ν)
     (f : W.spaceOfData (pairSigns s' s)) :
     ν.real 𝓕 • (D.swap.homSource T).zeroTerm W μ θ θ₀ f =
-      ∫ x, D.homSlice T W μ θ θ₀
-        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).1,
-          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).2) f ∂ν := by
+      ∫ x, D.homSlice T W μ θ θ₀ ((adelicUncurry E n' p).symm x) f ∂ν := by
+  -- The matrix slice at `x` is the slice at `(x_T ⊗ 1) x`, and `|det (x_T ⊗ 1)| = |det x_T|^p = 1`.
+  have hdet {R : Type} [CommRing R] (y : GL n' R) :
+      GeneralLinearGroup.det (GeneralLinearGroup.kroneckerHom (y, (1 : GL p R))) =
+        GeneralLinearGroup.det y ^ Fintype.card p :=
+    Units.ext (by simp [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.coe_kroneckerHom,
+      det_kronecker])
+  have h := MeasureTheory.Measure.integral_comp_adelicMulVec ν
+    (GeneralLinearGroup.kroneckerHom (T.frame.1, 1), GeneralLinearGroup.kroneckerHom (T.frame.2, 1))
+    fun x ↦ (D.homSource T).slice W μ θ θ₀ x f
+  simp only [GeneralLinearGroup.coe_kroneckerHom, Units.val_one, hdet, map_pow, ← mul_pow,
+    T.ideleNorm_det_frame, one_pow, NNReal.coe_one, inv_one, one_smul] at h
   rw [zeroTerm_homSource_swap D T W μ hθ h₄ h₇ hθ₀,
-    (D.homSource T).measureReal_smul_zeroTerm_swap W h₄ h₇ ν μ hθ hθ₀ h𝓕]
+    (D.homSource T).measureReal_smul_zeroTerm_swap W h₄ h₇ ν μ hθ hθ₀ h𝓕, ← h]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [homSlice_def, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Prod.mk.eta,
-    AddEquiv.apply_symm_apply]
+  dsimp only
+  rw [homSlice_def, adelicUncurry_mul, AddEquiv.apply_symm_apply]
 
 end Integral
 
