@@ -20,8 +20,10 @@ The invariance of `c` is what makes the rescaled roots stable under the reflecti
 injectivity hypotheses ask that distinct indices keep distinct roots and coroots. These cannot be
 dropped: in the non-reduced root system `BC₁` with roots `±α, ±2α`, the invariant family with
 `c = 2` on `±α` and `c = 1` on `±2α` sends `α` and `2α` to the same vector `2α`. For a reduced
-root pairing over a field of characteristic other than `2` both hold for every invariant family
-(`RootPairing.injective_smul_root`, applied to `P` with `c` and to `P.flip` with `c⁻¹`).
+root pairing over a field of characteristic other than `2`, the root condition holds for every
+invariant family (`RootPairing.injective_smul_root`). The coroot condition is the root condition
+for `P.flip` and `c⁻¹`, so it also holds when `P.flip` is reduced, for instance when `ι` is finite
+and the characteristic is zero (`RootPairing.instFlipIsReduced`).
 
 This is the construction behind the level-`ℓ` pairing of a root datum at a root of unity, whose
 roots are the coroots `β^∨` scaled by `1/ℓ_β`.
