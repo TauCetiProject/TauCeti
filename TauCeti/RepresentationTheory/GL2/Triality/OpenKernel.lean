@@ -64,8 +64,8 @@ in `m`, which does not preserve vanishing on the singular locus.
   disconnected ring.
 * `TauCeti.GL2Triality.range_openKernelInclusion_ne_top`: over a nonarchimedean local field, `Y°`
   is a proper subspace of `Y`.
-* `TauCeti.GL2Triality.openKernelInclusion_openOuterRep`: `ι` intertwines the outer actions.
-* `TauCeti.GL2Triality.openKernelInclusion_openMirabolicRep`,
+* `TauCeti.GL2Triality.openKernelInclusion_openOuterRep_apply`: `ι` intertwines the outer actions.
+* `TauCeti.GL2Triality.openKernelInclusion_openMirabolicRep_apply`,
   `TauCeti.GL2Triality.openMirabolicRep_apply_apply`: `ι` intertwines the middle mirabolic
   actions; on `Y°` the element `!![a, b; 0, 1]` acts by `Φ(g, t) ↦ |a| e(b t) Φ(g, a t)`.
 * `TauCeti.GL2Triality.commute_openOuterRep_openMirabolicRep`: the outer and middle mirabolic
@@ -250,7 +250,8 @@ theorem exact_openKernelInclusion_restrict :
 
 /-- **Extension by zero from the open part intertwines the outer actions.** The outer actions
 preserve the coordinate `y det m`. -/
-theorem openKernelInclusion_openOuterRep (g : GL (Fin 2) R × GL (Fin 2) R) (Φ : OpenKernelSpace R) :
+theorem openKernelInclusion_openOuterRep_apply (g : GL (Fin 2) R × GL (Fin 2) R)
+    (Φ : OpenKernelSpace R) :
     openKernelInclusion R (openOuterRep R g Φ) = outerRep R g (openKernelInclusion R Φ) := by
   refine compactlySupported.ext fun ⟨m, y⟩ ↦ ?_
   by_cases hm : IsUnit m
@@ -262,13 +263,12 @@ theorem openKernelInclusion_openOuterRep (g : GL (Fin 2) R × GL (Fin 2) R) (Φ 
           GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
       simp [transpose_nonsing_inv]
     -- Transposition preserves the determinant of an invertible matrix.
-    have hdet : GeneralLinearGroup.det (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2⁻¹).unop =
-        GeneralLinearGroup.det g.2⁻¹ := by
+    have hdet : GeneralLinearGroup.det (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop =
+        GeneralLinearGroup.det g.2 := by
       ext
       simp
-    rw [openKernelInclusion_apply_val, openOuterRep_apply_apply, outerRep_apply_apply, hmat,
-      openKernelInclusion_apply_val, map_mul, map_mul, hdet, map_inv, map_inv]
-    simp [mul_assoc, mul_comm, mul_left_comm]
+    simp only [openKernelInclusion_apply_val, openOuterRep_apply_apply, outerRep_apply_apply, hmat]
+    simp [hdet, mul_assoc, mul_comm, mul_left_comm]
   · have hm' : ¬IsUnit (((g.1⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) * m *
         ((g.2⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R)ᵀ) := by
       rwa [IsUnit.mul_right_iff ((isUnit_transpose _).2 (g.2⁻¹).isUnit),
@@ -305,7 +305,7 @@ def openMirabolicRep (he : Continuous e) :
     ((mirabolicRep e he).subrepresentation _ (range_openKernelInclusion_le_comap_mirabolicRep e he))
 
 /-- **Extension by zero from the open part intertwines the middle mirabolic actions.** -/
-theorem openKernelInclusion_openMirabolicRep (he : Continuous e) (p : GL2Mirabolic K)
+theorem openKernelInclusion_openMirabolicRep_apply (he : Continuous e) (p : GL2Mirabolic K)
     (Φ : OpenKernelSpace K) :
     openKernelInclusion K (openMirabolicRep e he p Φ) =
       mirabolicRep e he p (openKernelInclusion K Φ) := by
@@ -324,18 +324,16 @@ theorem openMirabolicRep_apply_apply (he : Continuous e) (p : GL2Mirabolic K)
   -- Evaluate the intertwining relation at `(g, det g⁻¹ t)`, the point with coordinate `t`.
   have h := congr_arg (fun Ψ : KernelSpace K ↦ (Ψ : LocallyConstant _ ℂ)
     ((g : Matrix (Fin 2) (Fin 2) K), (GeneralLinearGroup.det g)⁻¹ * t))
-    (openKernelInclusion_openMirabolicRep e he p Φ)
-  have hdet : (((GeneralLinearGroup.det g)⁻¹ * t : Kˣ) : K) * (g : Matrix (Fin 2) (Fin 2) K).det =
-      t := by
-    rw [← GeneralLinearGroup.val_det_apply, ← Units.val_mul, mul_comm, mul_inv_cancel_left]
+    (openKernelInclusion_openMirabolicRep_apply e he p Φ)
   simp only [openKernelInclusion_apply_val, mul_inv_cancel_left, mirabolicRep_apply_apply] at h
-  rw [h, mul_assoc _ _ (g : Matrix (Fin 2) (Fin 2) K).det, hdet,
-    mul_left_comm (GeneralLinearGroup.det g), mul_inv_cancel_left]
+  rw [h]
+  simp [g.det_ne_zero, mul_comm, mul_left_comm, mul_assoc]
 
 /-- The middle mirabolic action on the open part is smooth. -/
 instance isSmooth_openMirabolicRep (he : Continuous e) : (openMirabolicRep e he).IsSmooth :=
   .of_injective (σ := mirabolicRep e he)
-    ⟨openKernelInclusion K, fun p ↦ LinearMap.ext (openKernelInclusion_openMirabolicRep e he p)⟩
+    ⟨openKernelInclusion K,
+      fun p ↦ LinearMap.ext (openKernelInclusion_openMirabolicRep_apply e he p)⟩
     openKernelInclusion_injective
 
 /-- **The outer and middle mirabolic actions on the open part commute.** -/
@@ -343,7 +341,7 @@ theorem commute_openOuterRep_openMirabolicRep (he : Continuous e)
     (g : GL (Fin 2) K × GL (Fin 2) K) (p : GL2Mirabolic K) :
     Commute (openOuterRep K g) (openMirabolicRep e he p) :=
   LinearMap.ext fun Φ ↦ openKernelInclusion_injective <| by
-    simpa [openKernelInclusion_openOuterRep, openKernelInclusion_openMirabolicRep] using
+    simpa [openKernelInclusion_openOuterRep_apply, openKernelInclusion_openMirabolicRep_apply] using
       LinearMap.congr_fun (commute_outerRep_mirabolicRep e he g p).eq (openKernelInclusion K Φ)
 
 /-- **The open part is a proper subspace**: over a nonarchimedean local field, some function in the
