@@ -546,8 +546,15 @@ lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
   rw [boundary.vertex_val]
   exact stdSimplex.ext _ _ fun _ ↦ rfl
 
+/-- Each face of the interval selects the vertex opposite its index. -/
+lemma stdSimplex.δ_eq_const_rev (j : Fin 2) :
+    stdSimplex.δ.{u} j = SSet.const (stdSimplex.obj₀Equiv.symm j.rev) := by
+  fin_cases j
+  · exact stdSimplex.δ_zero_eq_const
+  · exact stdSimplex.δ_one_eq_const
+
 /-- Evaluating a simplicial interval map on its generating edge gives its Yoneda simplex. -/
-lemma app_intervalEdge {Z : SSet.{u}} (a : Δ[1] ⟶ Z) :
+lemma app_edge_zero_one {Z : SSet.{u}} (a : Δ[1] ⟶ Z) :
     a.app _ (stdSimplex.edge 1 0 1 (Fin.zero_le _)) = yonedaEquiv a := by
   have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
     ext i

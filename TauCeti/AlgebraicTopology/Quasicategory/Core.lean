@@ -329,6 +329,12 @@ lemma range_le_core_iff_isEquivalence_yonedaEquiv (f : Δ[1] ⟶ X) :
     Subcomplex.range f ≤ X.core ↔ (mk' (yonedaEquiv f)).IsEquivalence := by
   rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, ← edge_mem_core_iff, mk'_edge]
 
+/-- An edge represents a map into the core precisely when it is an equivalence. -/
+lemma range_yonedaEquiv_symm_edge_le_core_iff {x y : X _⦋0⦌} (e : X.Edge x y) :
+    Subcomplex.range (yonedaEquiv.symm e.edge) ≤ X.core ↔ e.IsEquivalence := by
+  rw [range_le_core_iff_isEquivalence_yonedaEquiv, Equiv.apply_symm_apply,
+    Edge.isEquivalence_mk'_edge_iff]
+
 /-- Maps of simplicial sets send cores into cores. -/
 lemma image_core_le (f : X ⟶ Y) : X.core.image f ≤ Y.core := by
   rw [le_core_iff]

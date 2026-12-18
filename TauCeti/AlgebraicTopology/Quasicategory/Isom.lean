@@ -115,7 +115,7 @@ lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
       (Edge.mk' (yonedaEquiv α)).IsEquivalence := by
   rw [range_le_isom_iff, Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
   refine forall_congr' fun x ↦ Edge.isEquivalence_iff_of_edge_eq ?_
-  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, app_intervalEdge,
+  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, app_edge_zero_one,
     yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
 
 /-- Evaluation of an equivalence at either endpoint. -/
@@ -246,7 +246,7 @@ when its representing map factors through the core. -/
 theorem isom.range_ihomObj₀Equiv_le_core_iff (v : ((ihom Δ[1]).obj Y) _⦋0⦌) :
     Subcomplex.range (ihomObj₀Equiv Δ[1] Y v) ≤ Y.core ↔ v ∈ (isom Y).obj (op ⦋0⦌) := by
   rw [range_le_core_iff_isEquivalence_yonedaEquiv, mem_isom_obj_zero_iff,
-    app_intervalEdge]
+    app_edge_zero_one]
 
 /-- The vertices of the quasicategory of equivalences above fixed endpoints
 are precisely equivalence edges with those endpoints. -/
@@ -270,8 +270,8 @@ theorem isom.exists_vertex_iff (x y : Y _⦋0⦌) :
   · rintro ⟨e, he⟩
     refine ⟨⟨(ihomObj₀Equiv _ _).symm (yonedaEquiv.symm e.edge), ?_⟩, ?_, ?_⟩
     · rw [← isom.range_ihomObj₀Equiv_le_core_iff, Equiv.apply_symm_apply,
-        range_le_core_iff_isEquivalence_yonedaEquiv, Equiv.apply_symm_apply]
-      exact (Edge.isEquivalence_mk'_edge_iff e).2 he
+        range_yonedaEquiv_symm_edge_le_core_iff]
+      exact he
     · exact (evalAt_app_ihomObj₀Equiv_symm _ _).trans e.yonedaEquiv_symm_edge_app_zero
     · exact (evalAt_app_ihomObj₀Equiv_symm _ _).trans e.yonedaEquiv_symm_edge_app_one
 
@@ -286,7 +286,7 @@ theorem isom.range_ihom_map_core_ι_le (Y : SSet.{u}) :
     ((core.isEquivalence (Edge.mk' w)).map Y.core.ι)
 
 /-- The path induced by a core-valued family evaluates in the ambient simplicial set. -/
-lemma isom.lift_endpoint_core (Y : SSet.{u}) (k : Fin 2) :
+lemma isom.lift_range_ihom_map_core_ι_le_endpoint (Y : SSet.{u}) (k : Fin 2) :
     Subcomplex.lift _ (isom.range_ihom_map_core_ι_le Y) ≫ isom.endpoint Y k =
       evalAt (stdSimplex.obj₀Equiv.symm k) (Y.core : SSet) ≫ Y.core.ι := by
   rw [isom.endpoint_def, Subcomplex.lift_ι_assoc]
@@ -309,8 +309,7 @@ theorem isom.exists_lift_endpoint_one [KanComplex (Y.core : SSet)]
     (isom.range_ihomObj₀Equiv_le_core_iff _).2 v.property
   let G := Subcomplex.lift g hg
   let E := Subcomplex.lift (yonedaEquiv.symm e.edge)
-    ((range_le_core_iff_isEquivalence_yonedaEquiv _).2
-      (by rw [Equiv.apply_symm_apply]; exact (Edge.isEquivalence_mk'_edge_iff _).2 he))
+    ((range_yonedaEquiv_symm_edge_le_core_iff e).2 he)
   have hG (k : Fin 2) : Y.core.ι.app _ (G.app _ (stdSimplex.obj₀Equiv.symm k)) =
       (isom.endpoint Y k).app _ v := by
     rw [← NatTrans.comp_app_apply, Subcomplex.lift_ι, isom.endpoint_app,
@@ -335,9 +334,9 @@ theorem isom.exists_lift_endpoint_one [KanComplex (Y.core : SSet)]
     rw [ihomObj₀Equiv_ihom_map_app, Equiv.apply_symm_apply, Subcomplex.lift_ι]
     -- The inclusion of the subcomplex forgets the membership proof of the vertex.
     exact congrArg (ihomObj₀Equiv Δ[1] Y) (show v.val = (isom Y).ι.app _ v from rfl)
-  · rw [Category.assoc, isom.lift_endpoint_core,
+  · rw [Category.assoc, isom.lift_range_ihom_map_core_ι_le_endpoint,
       ← Category.assoc, h₀, const_comp, hG]
-  · rw [Category.assoc, isom.lift_endpoint_core,
+  · rw [Category.assoc, isom.lift_range_ihom_map_core_ι_le_endpoint,
       ← Category.assoc, h₁, Subcomplex.lift_ι]
 
 end SSet

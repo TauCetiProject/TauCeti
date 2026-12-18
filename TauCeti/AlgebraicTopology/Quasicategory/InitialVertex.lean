@@ -206,7 +206,7 @@ theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
   let v : (isom X : SSet) _⦋0⦌ := ⟨(ihomObj₀Equiv Δ[1] X).symm (yonedaEquiv.symm e.edge), by
     rw [mem_isom_obj_zero_iff, Equiv.apply_symm_apply]
     apply (Edge.isEquivalence_iff_of_edge_eq (e' := e) ?_).2 he
-    rw [Edge.mk'_edge, app_intervalEdge, Equiv.apply_symm_apply]⟩
+    rw [Edge.mk'_edge, app_edge_zero_one, Equiv.apply_symm_apply]⟩
   have h (i : Fin 2) := isInitialVertex_app_iff_of_rlp_monomorphisms (isom.rlp_endpoint i) v
   have hv (i : Fin 2) : X.IsInitialVertex
       ((yonedaEquiv.symm e.edge).app _ (stdSimplex.obj₀Equiv.symm i)) ↔ IsInitialVertex v := by
