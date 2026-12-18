@@ -303,16 +303,7 @@ theorem commutatorElement_chevalleyRootSubgroup_of_g2_short_long {α β γ δ ε
     ⁅x α u, x β v⁆ =
       x γ ((c : A) * (u * v)) * x δ ((d : A) * (u ^ 2 * v)) *
         x ε ((a : A) * (u ^ 3 * v)) * x ζ ((2 * b : ℤ) * (u ^ 3 * v ^ 2)) := by
-  let N := G2.structureConstant ht
-  let c := N α β
-  let d := c * (N α γ / 2)
-  let a := d * (N α δ / 3)
-  let b := d * c * (N δ γ / 3)
-  let x := fun i (w : A) => chevalleyRootSubgroup ρ M hM hnil i A (Multiplicative.ofAdd w)
-  -- Keep the local coefficients opaque to group associativity simplification below, which
-  -- would otherwise also reassociate the products inside their integer definitions.
-  change ⁅x α u, x β v⁆ = x γ ((c : A) * (u * v)) * x δ ((d : A) * (u ^ 2 * v)) *
-    x ε ((a : A) * (u ^ 3 * v)) * x ζ ((2 * b : ℤ) * (u ^ 3 * v ^ 2))
+  intro N c d a b x
   -- Conjugation by the long-root factor fixes three factors and corrects the fourth.
   obtain ⟨_, hβγ, hεζ⟩ := lie_chevalleySystem_g2_three_step_eq_zero ht hγ hδ hε hζ
   obtain ⟨hβδ, hβζ⟩ := lie_chevalleySystem_three_step_eq_zero hγ hδ hζ
