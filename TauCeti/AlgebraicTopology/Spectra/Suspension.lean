@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Spectra.MappingSpace
+public import TauCeti.AlgebraicTopology.Spectra.MappingSpace.Basic
 
 /-!
 # Point-set suspension spectra

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.TrivialFibration
 public import TauCeti.AlgebraicTopology.Spectra.LevelFactorization
-public import TauCeti.AlgebraicTopology.Spectra.Tensor
-public import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+public import TauCeti.AlgebraicTopology.Spectra.MappingSpace.Lifting
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Pushout-products and pullback-hom lifting for symmetric spectra
@@ -42,18 +41,25 @@ per-level Kan complexes, that smashing with a pointed simplicial set preserves p
 cofibrations and maps in `levelFibrations.llp`, and that `Map(X, E)` is a Kan complex whenever `X`
 is projectively cofibrant and every level of `E` is a Kan complex.
 
-No identification of arbitrary weak equivalences with anodyne extensions and no full model-category
-structure is assumed here: every statement is proved directly from the levelwise pointed
-pullback-hom theorems, using Mathlib's `PullbackObjObj` and `PushoutObjObj` corner-map calculus by
-Joël Riou and Jack McKoen and `ParametrizedAdjunction.hasLiftingProperty_iff` by Joël Riou.
+For the free horns and boundary pushout products, it suffices that the target lift against
+the generators. The relative closure theorem in `Spectra/MappingSpace/Lifting.lean` applies
+to arbitrary spectrum maps `p` and simplicial test classes `S`.
+
+The projective lifting results use the levelwise pointed pullback-hom theorems and Mathlib's
+`PullbackObjObj` and `PushoutObjObj` corner calculus by Joël Riou and Jack McKoen. For the
+boundary-cell argument we also use Joël Riou's `ParametrizedAdjunction.hasLiftingProperty_iff`.
+These proofs need neither an identification of all trivial cofibrations with anodyne extensions
+nor a full model-category structure.
 
 ## References
 
 * M. Hovey, B. Shipley and J. Smith, *Symmetric spectra*, J. Amer. Math. Soc. 13 (2000),
-  Proposition 5.1.4 and Lemma 5.1.5.
+  Proposition 3.3.5(1), Corollary 3.3.9, §3.4, Proposition 5.1.4 and Lemma 5.1.5.
 -/
 
 public section
+
+universe u
 
 open CategoryTheory MonoidalCategory MonoidalClosed Limits MorphismProperty HomotopicalAlgebra
 open Opposite SSet.modelCategoryQuillen
@@ -64,15 +70,6 @@ namespace TauCeti.SymmetricSpectrum
 open PointedSSet
 
 /-! ### Pullback-hom corners for cotensors -/
-
-/-- Conjugating the level-`n` evaluation of a composite `a ≫ b = c` by level isomorphisms `e₁` and
-`e₂` reduces to `d` once `(evaluation n).map c` intertwines `e₁.hom` and `e₂.hom` with `d`. -/
-private lemma evaluation_inv_comp_map_comp {X Y Z : SymmetricSpectrum}
-    {a : X ⟶ Y} {b : Y ⟶ Z} {c : X ⟶ Z} (hab : a ≫ b = c) (n : ℕ)
-    {X' Z' : PointedSSet.{0}} (e₁ : (evaluation n).obj X ≅ X') (e₂ : (evaluation n).obj Z ≅ Z')
-    {d : X' ⟶ Z'} (hnat : (evaluation n).map c ≫ e₂.hom = e₁.hom ≫ d) :
-    (e₁.inv ≫ (evaluation n).map a) ≫ ((evaluation n).map b ≫ e₂.hom) = d := by
-  rw [Category.assoc, Iso.inv_comp_eq, ← Category.assoc, ← (evaluation n).map_comp, hab, hnat]
 
 /-- Evaluating a spectral cotensor pullback-hom corner at level `n` yields a pointed simplicial
 pullback-hom corner whose comparison map differs from `(evaluation n).map P.π` by the isomorphism
@@ -96,12 +93,12 @@ private noncomputable def cotensorPullbackObjObjLevel
   π_fst :=
     -- `cotensorBifunctor` unfolds on objects to `cotensor` and on left maps to `MonoidalClosed.pre`
     -- along `free 0`, and `MonoidalClosed.internalHom.map j.op` unfolds to `MonoidalClosed.pre j`.
-    evaluation_inv_comp_map_comp P.π_fst n (cotensorLevelIso L E n) (cotensorLevelIso K E n)
+    (evaluation n).inv_comp_map_comp P.π_fst (cotensorLevelIso L E n) (cotensorLevelIso K E n)
       (cotensorLevelIso_hom_naturality_left j E n)
   π_snd :=
     -- `cotensorBifunctor.obj (op L)` unfolds to `cotensor L`, and `MonoidalClosed.internalHom.obj`
     -- unfolds to `CategoryTheory.ihom`.
-    evaluation_inv_comp_map_comp P.π_snd n (cotensorLevelIso L E n) (cotensorLevelIso L F n)
+    (evaluation n).inv_comp_map_comp P.π_snd (cotensorLevelIso L E n) (cotensorLevelIso L F n)
       (cotensorLevelIso_hom_naturality L p n)
 
 /-- Since `(cotensorPullbackObjObjLevel P n).π` differs from `(evaluation n).map P.π` by the
@@ -594,5 +591,43 @@ lemma weakEquivalence_mappingSpaceBifunctor_map_app {A B E : SymmetricSpectrum} 
     [∀ n, SSet.KanComplex ((evaluation n).obj E).right] :
     WeakEquivalence ((mappingSpaceBifunctor.map i.op).app E).right :=
   weakEquivalence_of_rlp_monomorphisms (rlp_monomorphisms_mappingSpaceBifunctor_map_app hi)
+
+/-! ### Pushout-products and the mapping-space test -/
+
+/-- Adjoin to the free horns the pushout products of a family of spectrum maps with the
+boundary inclusions. If `E` lifts against these generators, mapping into `E` sends any map
+with the left lifting property against every map lifting on the right against the generators
+to a trivial fibration of underlying simplicial sets. -/
+lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_of_llp_rlp_freeCells_J_sup
+    {ι : Type u} {X Y : ι → SymmetricSpectrum} (i : ∀ a, X a ⟶ Y a)
+    (Q : ∀ (m : ℕ) (a : ι),
+      levelSmashBifunctor.PushoutObjObj (i a) (addBasepoint.map (SSet.boundary m).ι))
+    {E : SymmetricSpectrum}
+    (hE : (freeCells J.{0} ⊔ ofHoms fun b : ℕ × ι ↦ (Q b.1 b.2).ι).rlp (terminal.from E))
+    {A B : SymmetricSpectrum} {f : A ⟶ B}
+    (hf : (freeCells J.{0} ⊔ ofHoms fun b : ℕ × ι ↦ (Q b.1 b.2).ι).rlp.llp f) :
+    (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map f.op).app E).right := by
+  have h : levelFibrations (terminal.from E) := by
+    rw [← rlp_freeCells_J]
+    exact fun _ _ g hg ↦ hE _ (Or.inl hg)
+  have := (levelFibrations_terminal_from_iff E).1 h
+  have hi (a : ι) :
+      (monomorphisms SSet.{0}).rlp ((mappingSpaceBifunctor.map (i a).op).app E).right := by
+    let P := Functor.PullbackObjObj.ofIsTerminal mappingSpaceBifunctor (i a)
+      (terminal.from E) terminalIsTerminal
+    rw [SSet.rlp_monomorphisms]
+    rintro _ _ _ ⟨m⟩
+    have hl : HasLiftingProperty (SSet.boundary m).ι P.π.right :=
+      (addBasepointForgetAdjunction.hasLiftingProperty_iff (SSet.boundary m).ι P.π).1
+      ((levelSmashMappingSpaceAdjunction₂.hasLiftingProperty_iff (Q m a) P).1
+        (hE _ (Or.inr ⟨(m, a)⟩)))
+    simp only [P, Functor.PullbackObjObj.ofIsTerminal_π] at hl
+    exact hl
+  refine rlp_monomorphisms_mappingSpaceBifunctor_map_app_of_llp_rlp ?_ hf
+  rintro _ _ g (hg | ⟨⟨m, a⟩⟩)
+  · have hg' := le_llp_rlp (freeCells J.{0}) g hg
+    rw [rlp_freeCells_J] at hg'
+    exact rlp_monomorphisms_mappingSpaceBifunctor_map_app hg'
+  · exact rlp_monomorphisms_mappingSpaceBifunctor_map_app_pushoutObjObjι (hi a) (Q m a)
 
 end TauCeti.SymmetricSpectrum

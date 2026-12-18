@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Basic
+public import Mathlib.CategoryTheory.Iso
 
 /-!
 # Basic lemmas for functors
 
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
-commuting squares of functors.
+commuting squares of functors and `CategoryTheory.Functor.inv_comp_map_comp` for
+transporting a factorization along isomorphisms.
 -/
 
 public section
@@ -32,5 +33,14 @@ lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
     _ = (F₁ ⋙ q) ⋙ f₂ := rfl
     _ = (p ⋙ f₁) ⋙ f₂ := congrArg (· ⋙ f₂) w₁
     _ = p ⋙ (f₁ ⋙ f₂) := rfl
+
+/-- Transport a factorization along a functor and a commutative square whose vertical
+arrows are isomorphisms. -/
+theorem inv_comp_map_comp {C : Type*} {D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) {X Y Z : C} {a : X ⟶ Y} {b : Y ⟶ Z} {c : X ⟶ Z} (hab : a ≫ b = c)
+    {X' Z' : D} (e₁ : F.obj X ≅ X') (e₂ : F.obj Z ≅ Z')
+    {d : X' ⟶ Z'} (hnat : F.map c ≫ e₂.hom = e₁.hom ≫ d) :
+    (e₁.inv ≫ F.map a) ≫ (F.map b ≫ e₂.hom) = d := by
+  rw [Category.assoc, Iso.inv_comp_eq, ← Category.assoc, ← F.map_comp, hab, hnat]
 
 end CategoryTheory.Functor
