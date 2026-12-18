@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -23,7 +23,9 @@ orthogonal matrix.
 
 * `TauCeti.givens_mulVec_apply_left`, `TauCeti.givens_mulVec_apply_right`,
   `TauCeti.givens_mulVec_apply_of_ne`: the action of a plane rotation.
-* `TauCeti.givens_transpose_mul_self`: a plane rotation with `c² + s² = 1` is orthogonal.
+* `TauCeti.givens_transpose`: the transpose of a plane rotation is the rotation by `-s`.
+* `TauCeti.givens_transpose_mul_self`, `TauCeti.givens_mul_transpose_self`,
+  `TauCeti.givens_mem_orthogonalGroup`: a plane rotation with `c² + s² = 1` is orthogonal.
 -/
 
 public section
@@ -52,7 +54,8 @@ theorem givens_apply [Ring R] (p q : ι) (c s : R) (i j : ι) :
       else if i = j then 1 else 0 := (rfl)
 
 /-- The transpose of a plane rotation is the rotation by `-s`. -/
-theorem givens_transpose [Ring R] {p q : ι} (c s : R) (hpq : p ≠ q) :
+@[simp]
+theorem givens_transpose [Ring R] (p q : ι) (c s : R) :
     (givens p q c s)ᵀ = givens p q c (-s) := by
   ext i j
   simp only [transpose_apply, givens_apply, neg_neg]
@@ -94,7 +97,7 @@ end MulVec
 theorem givens_transpose_mul_self [Fintype ι] [CommRing R] {p q : ι} {c s : R} (hpq : p ≠ q)
     (hcs : c ^ 2 + s ^ 2 = 1) : (givens p q c s)ᵀ * givens p q c s = 1 := by
   refine ext_iff_mulVec.2 fun x ↦ funext fun i ↦ ?_
-  rw [givens_transpose _ _ hpq, ← mulVec_mulVec, one_mulVec]
+  rw [givens_transpose, ← mulVec_mulVec, one_mulVec]
   by_cases hip : i = p
   · subst hip
     simp only [givens_mulVec_apply_left _ _ _ hpq, givens_mulVec_apply_right _ _ _ hpq]
@@ -104,5 +107,17 @@ theorem givens_transpose_mul_self [Fintype ι] [CommRing R] {p q : ι} {c s : R}
     simp only [givens_mulVec_apply_left _ _ _ hpq, givens_mulVec_apply_right _ _ _ hpq]
     linear_combination x i * hcs
   simp only [givens_mulVec_apply_of_ne _ _ _ hip hiq]
+
+/-- **A plane rotation is orthogonal**, the right-sided form: for `p ≠ q` and `c² + s² = 1`,
+`givens p q c s * (givens p q c s)ᵀ = 1`. -/
+theorem givens_mul_transpose_self [Fintype ι] [CommRing R] {p q : ι} {c s : R} (hpq : p ≠ q)
+    (hcs : c ^ 2 + s ^ 2 = 1) : givens p q c s * (givens p q c s)ᵀ = 1 := by
+  simpa using givens_transpose_mul_self (s := -s) hpq (by rwa [neg_sq])
+
+/-- For `p ≠ q` and `c² + s² = 1`, the plane rotation `givens p q c s` lies in the orthogonal
+group. -/
+theorem givens_mem_orthogonalGroup [Fintype ι] [CommRing R] {p q : ι} {c s : R} (hpq : p ≠ q)
+    (hcs : c ^ 2 + s ^ 2 = 1) : givens p q c s ∈ Matrix.orthogonalGroup ι R :=
+  (mem_orthogonalGroup_iff ι R).2 (givens_mul_transpose_self hpq hcs)
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.BackwardError.InnerProduct
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Abs
 
 /-!
 # Rounding errors in rank-one updates and reflectors
@@ -68,23 +69,6 @@ theorem isComputedRankOneUpdate_iff {a b x y : Fin m → ℝ} :
     IsComputedRankOneUpdate rnd u a b x y ↔ ∃ s, IsComputedDot rnd u b x s ∧
       ∀ i, HasRelativeError u (a i * s) (rnd (a i * s)) ∧
         HasRelativeError u (x i - rnd (a i * s)) (y i) := Iff.rfl
-
-/-- The Euclidean norm of `|z|` is that of `z`. -/
-private theorem norm_toLp_abs (z : Fin m → ℝ) : ‖WithLp.toLp 2 |z|‖ = ‖WithLp.toLp 2 z‖ := by
-  simp [EuclideanSpace.norm_eq]
-
-/-- An entrywise bound `|zᵢ| ≤ |wᵢ|` bounds the Euclidean norms. -/
-private theorem norm_toLp_le_of_abs_le {z w : Fin m → ℝ} (h : ∀ i, |z i| ≤ |w i|) :
-    ‖WithLp.toLp 2 z‖ ≤ ‖WithLp.toLp 2 w‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
-    EuclideanSpace.real_norm_sq_eq]
-  exact Finset.sum_le_sum fun i _ ↦ sq_le_sq.2 (h i)
-
-/-- Cauchy–Schwarz for `⬝ᵥ`: `|w ⬝ᵥ x| ≤ ‖w‖₂ ‖x‖₂`. -/
-private theorem abs_dotProduct_le_norm_toLp_mul (w x : Fin m → ℝ) :
-    |w ⬝ᵥ x| ≤ ‖WithLp.toLp 2 w‖ * ‖WithLp.toLp 2 x‖ := by
-  have := abs_real_inner_le_norm (WithLp.toLp 2 w) (WithLp.toLp 2 x)
-  rwa [EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm] at this
 
 namespace IsComputedRankOneUpdate
 
@@ -159,11 +143,11 @@ theorem norm_sub_le (h : IsComputedRankOneUpdate rnd u a b x y)
   have ht0 : 0 ≤ t := Finset.sum_nonneg fun j _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _)
   -- Cauchy–Schwarz for `|b|` and `|x|`.
   have ht : t ≤ ‖WithLp.toLp 2 b‖ * ‖WithLp.toLp 2 x‖ := by
-    simpa only [norm_toLp_abs] using
-      (le_abs_self t).trans (abs_dotProduct_le_norm_toLp_mul |b| |x|)
+    simpa only [EuclideanSpace.norm_toLp_abs] using
+      (le_abs_self t).trans (EuclideanSpace.abs_dotProduct_le_norm_toLp_mul |b| |x|)
   have h1 : ‖WithLp.toLp 2 (y - (x - (b ⬝ᵥ x) • a))‖ ≤
       ‖WithLp.toLp 2 (γ • (|x| + t • |a|))‖ := by
-    refine norm_toLp_le_of_abs_le fun i ↦ ?_
+    refine EuclideanSpace.norm_toLp_le_of_abs_le fun i ↦ ?_
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply, Pi.abs_apply, abs_mul,
       abs_of_nonneg hγ, mul_comm (b ⬝ᵥ x), mul_comm t]
     exact (h.abs_sub_le hm i).trans
@@ -174,7 +158,8 @@ theorem norm_sub_le (h : IsComputedRankOneUpdate rnd u a b x y)
     refine mul_le_mul_of_nonneg_left ?_ hγ
     rw [WithLp.toLp_add]
     refine (norm_add_le _ _).trans_eq ?_
-    rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg ht0, norm_toLp_abs, norm_toLp_abs]
+    rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg ht0, EuclideanSpace.norm_toLp_abs,
+      EuclideanSpace.norm_toLp_abs]
   refine h1.trans (h2.trans ?_)
   have := mul_le_mul_of_nonneg_left ht (norm_nonneg (WithLp.toLp 2 a))
   nlinarith [norm_nonneg (WithLp.toLp 2 x)]
@@ -197,8 +182,8 @@ private theorem norm_sub_reflection_exact_le {η : ℝ} {v v' x : Fin m → ℝ}
   -- `‖v' - v‖₂ ≤ η ‖v‖₂` and `‖v'‖₂ ≤ (1 + η) ‖v‖₂`.
   have hd : ‖WithLp.toLp 2 (v' - v)‖ ≤ η * N := by
     have : ‖WithLp.toLp 2 (v' - v)‖ ≤ ‖WithLp.toLp 2 (η • |v|)‖ :=
-      norm_toLp_le_of_abs_le fun i ↦ by simpa [abs_mul, abs_of_nonneg hη] using hv' i
-    rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg hη, norm_toLp_abs] at this
+      EuclideanSpace.norm_toLp_le_of_abs_le fun i ↦ by simpa [abs_mul, abs_of_nonneg hη] using hv' i
+    rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg hη, EuclideanSpace.norm_toLp_abs] at this
     exact this
   have hv'N : ‖WithLp.toLp 2 v'‖ ≤ (1 + η) * N := by
     have := norm_add_le (WithLp.toLp 2 (v' - v)) (WithLp.toLp 2 v)
@@ -214,8 +199,9 @@ private theorem norm_sub_reflection_exact_le {η : ℝ} {v v' x : Fin m → ℝ}
   rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
   calc _ ≤ N * X * (η * N) + η * N * X * ((1 + η) * N) :=
         add_le_add
-          (mul_le_mul (abs_dotProduct_le_norm_toLp_mul v x) hd (norm_nonneg _) (by positivity))
-          (mul_le_mul ((abs_dotProduct_le_norm_toLp_mul (v' - v) x).trans
+          (mul_le_mul (EuclideanSpace.abs_dotProduct_le_norm_toLp_mul v x) hd (norm_nonneg _)
+            (by positivity))
+          (mul_le_mul ((EuclideanSpace.abs_dotProduct_le_norm_toLp_mul (v' - v) x).trans
               (mul_le_mul_of_nonneg_right hd (by positivity)))
             hv'N (norm_nonneg _) (by positivity))
     _ = η * (2 + η) * X * N ^ 2 := by ring

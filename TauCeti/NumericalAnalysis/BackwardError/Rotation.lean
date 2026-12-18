@@ -22,9 +22,11 @@ the four entries of the rotated block carries a relative error at most
 a rotation step in the form that `TauCeti.exists_eq_prod_mul_of_column_steps` accumulates over a
 sequence of steps.
 
+The exact rotation `TauCeti.givens` is defined in
+`TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Givens`.
+
 ## Main definitions
 
-* `TauCeti.givens p q c s`: the plane rotation matrix in the coordinates `p`, `q`.
 * `TauCeti.IsComputedRotation u p q c s x y`: `y` is a computed value of the rotation of `x` with
   the computed `c`, `s`.
 
@@ -106,12 +108,12 @@ theorem IsComputedRotation.norm_sub_givens_mulVec_le [Fintype ι] [DecidableEq �
   set κ := (1 + η) * (1 + roundingGamma u 2) - 1
   have hu : 0 ≤ u := hα.nonneg
   have hη : 0 ≤ η := by
-    by_contra! hη
-    have hc0 := (abs_nonneg _).trans hc
-    have hs0 := (abs_nonneg _).trans hs
-    have : |c| = 0 := le_antisymm (nonpos_of_mul_nonneg_right hc0 hη) (abs_nonneg c)
-    have : |s| = 0 := le_antisymm (nonpos_of_mul_nonneg_right hs0 hη) (abs_nonneg s)
-    simp_all
+    rcases eq_or_ne c 0 with rfl | hc0
+    · have hs0 : s ≠ 0 := by
+        rintro rfl
+        norm_num at hcs
+      exact nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hs) (abs_pos.2 hs0)
+    · exact nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hc) (abs_pos.2 hc0)
   have hκ : 0 ≤ κ := by
     have := roundingGamma_nonneg (n := 2) hu (by push_cast; linarith)
     nlinarith
