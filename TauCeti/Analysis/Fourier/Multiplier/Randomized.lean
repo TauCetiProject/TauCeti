@@ -255,21 +255,8 @@ theorem FourierMultiplierBound.eLpNorm_sum_symbol_le
     have hc : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • m (a i) (x i)) := by fun_prop
     rw [eLpNorm_exponent_zero hc.aestronglyMeasurable]
     exact zero_le
-  let b : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  let φ : 𝓢(V, ℂ) := b.lowPassSchwartz one_ne_zero
-  have hφ : (φ : V → ℂ) = fun ξ ↦ (b ξ : ℂ) := by
-    ext ξ
-    simp [φ, ContDiffBump.lowPassSchwartz_apply]
-  have hφc : HasCompactSupport (φ : V → ℂ) := by
-    rw [hφ]
-    exact b.hasCompactSupport.comp_left Complex.ofReal_zero
-  have hφnorm : eLpNorm (𝓕⁻ (φ : V → ℂ)) p volume ≠ 0 := by
-    intro hz
-    have hae := (eLpNorm_eq_zero_iff hp).1 hz
-    have hint : ∫ z, 𝓕⁻ (φ : V → ℂ) z = 0 := by
-      simpa using integral_congr_ae hae
-    rw [hφ, b.integral_fourierInv] at hint
-    exact one_ne_zero hint
+  obtain ⟨φ, hφc, hφnorm⟩ :=
+    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
   have hxcont : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) := by fun_prop
   have hycont : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • m (a i) (x i)) := by fun_prop
   have hnormX := eLpNorm_prod_smul (p := p) (μ := (volume : Measure V))

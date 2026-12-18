@@ -516,9 +516,44 @@ theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 :=
     lowPassSchwartz_apply]
   simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
 
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function has nonzero `Lᵖ` seminorm for every
+exponent `p ≠ 0`: it is not almost everywhere zero, since its integral is `1`. -/
+theorem eLpNorm_fourierInv_ne_zero {p : ENNReal} (hp : p ≠ 0) :
+    MeasureTheory.eLpNorm (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) p MeasureTheory.volume ≠ 0 := by
+  intro hz
+  have hint : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 0 := by
+    simpa using MeasureTheory.integral_congr_ae ((MeasureTheory.eLpNorm_eq_zero_iff hp).1 hz)
+  exact one_ne_zero (φ.integral_fourierInv.symm.trans hint)
+
 end FourierKernel
 
 end ContDiffBump
+
+section FourierWindow
+
+open FourierTransform
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- There is a compactly supported complex Schwartz function whose inverse Fourier transform has
+nonzero `Lᵖ` seminorm, for any exponent `p ≠ 0`. Such frequency windows concentrate wave packets at
+prescribed frequencies without losing their spatial norm. -/
+theorem SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero {p : ENNReal}
+    (hp : p ≠ 0) :
+    ∃ φ : 𝓢(E, ℂ), HasCompactSupport (φ : E → ℂ) ∧
+      MeasureTheory.eLpNorm (𝓕⁻ (φ : E → ℂ)) p MeasureTheory.volume ≠ 0 := by
+  let b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hb : ⇑(b.lowPassSchwartz one_ne_zero) = fun ξ ↦ (b ξ : ℂ) := by
+    ext ξ
+    simp
+  refine ⟨b.lowPassSchwartz one_ne_zero, ?_, ?_⟩
+  · rw [hb]
+    exact b.hasCompactSupport.comp_left Complex.ofReal_zero
+  · rw [hb]
+    exact b.eLpNorm_fourierInv_ne_zero hp
+
+end FourierWindow
 
 /-- A compact subset `K` of an open set `U` of a finite-dimensional space has a compactly supported
 Schwartz cutoff, with topological support in `U` and equal to `1` on a neighbourhood of `K`. -/
