@@ -115,9 +115,7 @@ theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
     toDualBilin (map 2 f ω) = (toDualBilin ω).comp f.dualMap f.dualMap := by
   ext φ ψ
   have h := LinearMap.congr_fun₂ (pairingDual_comp_map_dualMap 2 f) (ιMulti R 2 ![φ, ψ]) ω
-  have hcomp : f.dualMap ∘ ![φ, ψ] = ![f.dualMap φ, f.dualMap ψ] := by
-    funext i
-    fin_cases i <;> rfl
+  have hcomp : f.dualMap ∘ ![φ, ψ] = ![f.dualMap φ, f.dualMap ψ] := (FinVec.map_eq _ _).symm
   simpa only [LinearMap.comp_apply, LinearMap.dualMap_apply, toDualBilin_apply,
     LinearMap.BilinForm.comp_apply, map_apply_ιMulti, hcomp] using h.symm
 

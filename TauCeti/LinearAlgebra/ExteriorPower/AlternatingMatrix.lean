@@ -101,10 +101,9 @@ theorem sum_toAlternatingMatrix_smul_ιMulti [LinearOrder ι] [Fintype ι]
     refine ⟨Set.powersetCard.ofFinEmbEquiv f, Finset.mem_univ _, ?_⟩
     simp [e, f]
   · intro s _
-    have hvec : b ∘ e s = ![b (e s 0), b (e s 1)] :=
-      funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)
+    have hvec : b ∘ e s = ![b (e s 0), b (e s 1)] := (FinVec.etaExpand_eq _).symm
     have hcoord : b.coord ∘ e s = ![b.coord (e s 0), b.coord (e s 1)] :=
-      funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)
+      (FinVec.etaExpand_eq _).symm
     rw [exteriorPower.basis_repr_apply, exteriorPower.basis_apply, exteriorPower.ιMultiDual,
       exteriorPower.ιMulti_family, exteriorPower.ιMulti_family]
     rw [hvec, hcoord, toAlternatingMatrix_apply, exteriorPower.toDualBilin_apply]
@@ -141,7 +140,8 @@ theorem toAlternatingMatrix_baseChange (b : Module.Basis ι R M)
   have hL : lhs = rhs := exteriorPower.linearMap_ext_ιMulti_two fun u v ↦ by
     have hbc : baseChangeEquiv R M A 2 (1 ⊗ₜ[R] ιMulti R 2 ![u, v]) =
         ιMulti A 2 ![1 ⊗ₜ[R] u, 1 ⊗ₜ[R] v] := by
-      rw [baseChangeEquiv_tmul_ιMulti, one_smul]; congr 1; ext t; fin_cases t <;> rfl
+      rw [baseChangeEquiv_tmul_ιMulti, one_smul]
+      exact congrArg _ (FinVec.map_eq (fun x : M ↦ (1 : A) ⊗ₜ[R] x) ![u, v]).symm
     simp [lhs, rhs, hbc, bA, Module.Basis.coord_apply, toDualBilin_apply, pairingDual_ιMulti_ιMulti,
       Matrix.det_fin_two, Algebra.smul_def, mul_comm]
   simpa [lhs, rhs, bA, toDualBilin_apply] using LinearMap.congr_fun hL ω

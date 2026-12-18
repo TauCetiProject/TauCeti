@@ -100,6 +100,11 @@ namespace exteriorPower
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- Over the zero ring the exterior algebra, and hence each exterior power, is trivial. This lets
+`nontriviality` close the zero-ring case of the statements below. -/
+private local instance [Subsingleton R] : Subsingleton (ExteriorAlgebra R M) :=
+  Module.subsingleton R _
+
 /-- The canonical basis-independent Pfaffian of an exterior two-form `ω : ⋀[R]^2 M` on a finite
 free module, valued in the top exterior power `⋀[R]^(Module.finrank R M) M`. -/
 noncomputable def pfaffian [Module.Free R M] [Module.Finite R M] (ω : ⋀[R]^2 M) :
@@ -121,28 +126,25 @@ theorem pfaffian_eq_basis [Module.Free R M] [Module.Finite R M] [Nontrivial R]
     [Module.Finite R M] {ι : Type*} [LinearOrder ι] [Fintype ι]
     (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     b.exteriorPowerFinrankEquiv (pfaffian ω) = b.pfaffian ω := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact Subsingleton.elim _ _
-  · rw [pfaffian_eq_basis b ω, map_smul, b.exteriorPowerFinrankEquiv_apply_topVector,
-      smul_eq_mul, mul_one]
+  nontriviality R
+  rw [pfaffian_eq_basis b ω, map_smul, b.exteriorPowerFinrankEquiv_apply_topVector,
+    smul_eq_mul, mul_one]
 
 /-- The Pfaffian of an exterior two-form vanishes in odd rank. -/
 theorem pfaffian_eq_zero_of_odd_finrank [Module.Free R M] [Module.Finite R M]
     (h : Odd (Module.finrank R M)) (ω : ⋀[R]^2 M) : pfaffian ω = 0 := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact @Subsingleton.elim _ (Module.subsingleton R _) _ _
-  · let b := Module.finBasis R M
-    rw [pfaffian_eq_basis b ω, Module.Basis.pfaffian_def,
-      Matrix.pfaffian_eq_zero_of_odd_card _ (by simpa using h), zero_smul]
+  nontriviality R
+  let b := Module.finBasis R M
+  rw [pfaffian_eq_basis b ω, Module.Basis.pfaffian_def,
+    Matrix.pfaffian_eq_zero_of_odd_card _ (by simpa using h), zero_smul]
 
 /-- Scaling behavior of `exteriorPower.pfaffian`. -/
 theorem pfaffian_smul [Module.Free R M] [Module.Finite R M] (c : R) (ω : ⋀[R]^2 M) :
     pfaffian (c • ω) = c ^ (Module.finrank R M / 2) • pfaffian ω := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact @Subsingleton.elim _ (Module.subsingleton R _) _ _
-  · let b := Module.finBasis R M
-    rw [pfaffian_eq_basis b (c • ω), pfaffian_eq_basis b ω, b.pfaffian_smul,
-      Fintype.card_fin, smul_smul]
+  nontriviality R
+  let b := Module.finBasis R M
+  rw [pfaffian_eq_basis b (c • ω), pfaffian_eq_basis b ω, b.pfaffian_smul,
+    Fintype.card_fin, smul_smul]
 
 /-- The Pfaffian is natural under linear maps between finite free modules of equal rank. -/
 theorem pfaffian_map_eq_map_pfaffian {N : Type*} [AddCommGroup N] [Module R N]
@@ -150,22 +152,21 @@ theorem pfaffian_map_eq_map_pfaffian {N : Type*} [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) (h : Module.finrank R M = Module.finrank R N) (ω : ⋀[R]^2 M) :
     LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· N) h.symm) (pfaffian (map 2 f ω)) =
       map (Module.finrank R M) f (pfaffian ω) := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact @Subsingleton.elim _ (Module.subsingleton R _) _ _
-  · let b := Module.finBasis R M
-    let c := Module.finBasisOfFinrankEq R N h.symm
-    rw [pfaffian_eq_basis c _, pfaffian_eq_basis b ω, b.pfaffian_map c f, map_smul,
-      map_smul, mul_comm ((LinearMap.toMatrix b c f).det), mul_smul]
-    apply congrArg (b.pfaffian ω • ·)
-    have hb : b.topVector = ιMulti R (Module.finrank R M) b := by
-      simpa using b.topVector_eq_ιMulti rfl
-    have hdet : c.det (f ∘ b) = (LinearMap.toMatrix b c f).det := by
-      rw [Module.Basis.det_apply, LinearMap.toMatrix_eq_basisToMatrix]
-    apply Subtype.ext
-    rw [Submodule.coe_smul, LinearEquiv.coe_ofEq_apply, hb, map_apply_ιMulti,
-      c.exteriorPower_ιMulti_eq_det_smul, hdet, Submodule.coe_smul,
-      c.coe_topVector_eq_ιMulti h.symm,
-      ιMulti_apply_coe]
+  nontriviality R
+  let b := Module.finBasis R M
+  let c := Module.finBasisOfFinrankEq R N h.symm
+  rw [pfaffian_eq_basis c _, pfaffian_eq_basis b ω, b.pfaffian_map c f, map_smul,
+    map_smul, mul_comm ((LinearMap.toMatrix b c f).det), mul_smul]
+  apply congrArg (b.pfaffian ω • ·)
+  have hb : b.topVector = ιMulti R (Module.finrank R M) b := by
+    simpa using b.topVector_eq_ιMulti rfl
+  have hdet : c.det (f ∘ b) = (LinearMap.toMatrix b c f).det := by
+    rw [Module.Basis.det_apply, LinearMap.toMatrix_eq_basisToMatrix]
+  apply Subtype.ext
+  rw [Submodule.coe_smul, LinearEquiv.coe_ofEq_apply, hb, map_apply_ιMulti,
+    c.exteriorPower_ιMulti_eq_det_smul, hdet, Submodule.coe_smul,
+    c.coe_topVector_eq_ιMulti h.symm,
+    ιMulti_apply_coe]
 
 /-- Effect of an endomorphism `f` on `exteriorPower.pfaffian`. -/
 theorem pfaffian_map [Module.Free R M] [Module.Finite R M] (f : M →ₗ[R] M) (ω : ⋀[R]^2 M) :
@@ -179,28 +180,27 @@ theorem pfaffian_baseChange [Module.Free R M] [Module.Finite R M]
     (A : Type*) [CommRing A] [Algebra R A] (ω : ⋀[R]^2 M) :
     ExteriorAlgebra.baseChangeEquiv R M A (1 ⊗ₜ[R] (pfaffian ω : ExteriorAlgebra R M)) =
       (pfaffian (baseChangeEquiv R M A 2 (1 ⊗ₜ[R] ω)) : ExteriorAlgebra A (A ⊗[R] M)) := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact @Subsingleton.elim _ (Module.subsingleton A _) _ _
-  · have : Nontrivial R := RingHom.domain_nontrivial (algebraMap R A)
-    let b := Module.finBasis R M
-    let bA := b.baseChange A
-    have hfin : Module.finrank A (A ⊗[R] M) = Module.finrank R M :=
-      (Module.finrank_eq_card_basis bA).trans (Fintype.card_fin _)
-    have hpf : bA.pfaffian (baseChangeEquiv R M A 2 (1 ⊗ₜ[R] ω)) =
-        algebraMap R A (b.pfaffian ω) := by
-      rw [Module.Basis.pfaffian_def, b.toAlternatingMatrix_baseChange A ω, Matrix.pfaffian_map,
-        Module.Basis.pfaffian_def]
-    have htop : (bA.topVector : ExteriorAlgebra A (A ⊗[R] M)) =
-        ExteriorAlgebra.baseChangeEquiv R M A (1 ⊗ₜ[R] (b.topVector : ExteriorAlgebra R M)) := by
-      have h := TauCeti.exteriorPower.coe_baseChangeEquiv_tmul A (Module.finrank R M) 1
-        (ιMulti R (Module.finrank R M) b)
-      rw [baseChangeEquiv_tmul_ιMulti, one_smul, ιMulti_apply_coe, ιMulti_apply_coe] at h
-      have hbA : (bA : Fin (Module.finrank R M) → A ⊗[R] M) = fun j ↦ 1 ⊗ₜ[R] b j :=
-        funext (Module.Basis.baseChange_apply A b)
-      rw [bA.coe_topVector_eq_ιMulti hfin, b.coe_topVector_eq_ιMulti rfl, hbA]
-      exact h
-    rw [pfaffian_eq_basis b ω, pfaffian_eq_basis bA _, Submodule.coe_smul, Submodule.coe_smul,
-      TensorProduct.tmul_smul, ← algebraMap_smul A, map_smul, hpf, htop]
+  nontriviality A
+  have : Nontrivial R := RingHom.domain_nontrivial (algebraMap R A)
+  let b := Module.finBasis R M
+  let bA := b.baseChange A
+  have hfin : Module.finrank A (A ⊗[R] M) = Module.finrank R M :=
+    (Module.finrank_eq_card_basis bA).trans (Fintype.card_fin _)
+  have hpf : bA.pfaffian (baseChangeEquiv R M A 2 (1 ⊗ₜ[R] ω)) =
+      algebraMap R A (b.pfaffian ω) := by
+    rw [Module.Basis.pfaffian_def, b.toAlternatingMatrix_baseChange A ω, Matrix.pfaffian_map,
+      Module.Basis.pfaffian_def]
+  have htop : (bA.topVector : ExteriorAlgebra A (A ⊗[R] M)) =
+      ExteriorAlgebra.baseChangeEquiv R M A (1 ⊗ₜ[R] (b.topVector : ExteriorAlgebra R M)) := by
+    have h := TauCeti.exteriorPower.coe_baseChangeEquiv_tmul A (Module.finrank R M) 1
+      (ιMulti R (Module.finrank R M) b)
+    rw [baseChangeEquiv_tmul_ιMulti, one_smul, ιMulti_apply_coe, ιMulti_apply_coe] at h
+    have hbA : (bA : Fin (Module.finrank R M) → A ⊗[R] M) = fun j ↦ 1 ⊗ₜ[R] b j :=
+      funext (Module.Basis.baseChange_apply A b)
+    rw [bA.coe_topVector_eq_ιMulti hfin, b.coe_topVector_eq_ιMulti rfl, hbA]
+    exact h
+  rw [pfaffian_eq_basis b ω, pfaffian_eq_basis bA _, Submodule.coe_smul, Submodule.coe_smul,
+    TensorProduct.tmul_smul, ← algebraMap_smul A, map_smul, hpf, htop]
 
 private theorem coe_eq_factorial_smul_pairDividedPower {ι : Type*} [Fintype ι] [LinearOrder ι]
     (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) (k : ℕ) :
@@ -220,18 +220,17 @@ theorem pow_coe_eq_factorial_smul_pfaffian [Module.Free R M] [Module.Finite R M]
     (heven : Even (Module.finrank R M)) (ω : ⋀[R]^2 M) :
     (ω : ExteriorAlgebra R M) ^ (Module.finrank R M / 2) =
       (Module.finrank R M / 2).factorial • (pfaffian ω : ExteriorAlgebra R M) := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact @Subsingleton.elim _ (Module.subsingleton R _) _ _
-  · obtain ⟨k, hk⟩ := heven
-    have hfin : Module.finrank R M = 2 * k := by omega
-    have hhalf : Module.finrank R M / 2 = k := by omega
-    rw [hhalf]
-    let b := Module.finBasisOfFinrankEq R M hfin
-    rw [coe_eq_factorial_smul_pairDividedPower b ω,
-      TauCeti.pairDividedPower_eq_pfaffian_smul_prod_ofFn _
-        (fun i ↦ ExteriorAlgebra.ι_sq_zero (R := R) (b i)),
-      pfaffian_eq_basis b ω, Submodule.coe_smul, b.coe_topVector_eq_ιMulti hfin,
-      ExteriorAlgebra.ιMulti_apply, Module.Basis.pfaffian_def]
+  nontriviality R
+  obtain ⟨k, hk⟩ := heven
+  have hfin : Module.finrank R M = 2 * k := by omega
+  have hhalf : Module.finrank R M / 2 = k := by omega
+  rw [hhalf]
+  let b := Module.finBasisOfFinrankEq R M hfin
+  rw [coe_eq_factorial_smul_pairDividedPower b ω,
+    TauCeti.pairDividedPower_eq_pfaffian_smul_prod_ofFn _
+      (fun i ↦ ExteriorAlgebra.ι_sq_zero (R := R) (b i)),
+    pfaffian_eq_basis b ω, Submodule.coe_smul, b.coe_topVector_eq_ιMulti hfin,
+    ExteriorAlgebra.ιMulti_apply, Module.Basis.pfaffian_def]
 
 /-- In rank two the canonical Pfaffian is the original bivector in the exterior algebra. -/
 theorem pfaffian_eq_self_of_finrank_eq_two [Module.Free R M] [Module.Finite R M]
@@ -279,16 +278,6 @@ theorem pow_coe_ne_zero_iff_nondegenerate [IsDomain R] [Module.Free R M] [Module
   (pow_coe_ne_zero_iff heven (IsRegular.of_ne_zero hfac) ω).trans
     (toDualBilin_nondegenerate_iff_pfaffian_ne_zero ω).symm
 
-/-- In positive characteristic, any wedge power of a bivector with exponent at least
-the characteristic vanishes. -/
-theorem pow_coe_eq_zero_of_ringChar_le [Module.Free R M] [Module.Finite R M]
-    {k : ℕ} (hpos : 0 < ringChar R) (hle : ringChar R ≤ k) (ω : ⋀[R]^2 M) :
-    (ω : ExteriorAlgebra R M) ^ k = 0 := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact @Subsingleton.elim _ (Module.subsingleton R _) _ _
-  · rw [coe_eq_factorial_smul_pairDividedPower (Module.finBasis R M) ω k,
-      ← Nat.cast_smul_eq_nsmul R, (ringChar.spec R _).mpr (Nat.dvd_factorial hpos hle), zero_smul]
-
 /-- Over a nontrivial ring of characteristic two there exists a rank-four bivector whose induced
 dual form is nondegenerate, whose Pfaffian is nonzero, and whose square vanishes. -/
 theorem exists_nondegenerate_pfaffian_ne_zero_and_pow_two_eq_zero [Nontrivial R] [CharP R 2] :
@@ -306,7 +295,7 @@ theorem exists_nondegenerate_pfaffian_ne_zero_and_pow_two_eq_zero [Nontrivial R]
   refine ⟨σ, (toDualBilin_nondegenerate_iff_isRegular_pfaffian b σ).mpr ?_, hnz, ?_⟩
   · rw [hb]
     exact isRegular_one
-  · exact pow_coe_eq_zero_of_ringChar_le (by rw [ringChar.eq R 2]; decide)
-      (by rw [ringChar.eq R 2]) σ
+  · exact TauCeti.ExteriorAlgebra.pow_eq_zero_of_factorial_eq_zero even_two two_ne_zero
+      (by rw [Nat.factorial_two, CharP.cast_eq_zero]) σ.property
 
 end exteriorPower

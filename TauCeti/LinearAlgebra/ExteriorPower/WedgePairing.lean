@@ -179,9 +179,7 @@ theorem _root_.Module.Basis.topVector_eq_ιMulti [Nontrivial R] {n : ℕ}
     b.topVector = ιMulti R _ (b ∘ finCongr h) := by
   have he : (Fin.castOrderIso h : Fin _ → Fin n) = finCongr h := by
     funext i
-    apply Fin.ext
-    rw [finCongr_apply_coe]
-    rfl
+    simp
   rw [b.topVector_eq_ιMulti_orderIso (Fin.castOrderIso h), he]
 
 /-- The top vector of a basis indexed by `Fin n` is the ordered product of its vectors
