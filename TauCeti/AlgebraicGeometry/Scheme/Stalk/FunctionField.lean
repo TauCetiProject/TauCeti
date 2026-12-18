@@ -177,7 +177,7 @@ noncomputable def sectionToBaseFunctionField (W : Y.Opens) [Nonempty W] :
 
 theorem sectionToBaseFunctionField_apply (W : Y.Opens) [Nonempty W] (r : Γ(Y, W)) :
     f.sectionToBaseFunctionField W r = f.functionFieldEquiv.symm (Y.germToFunctionField W r) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem stalkToBaseFunctionField_germ {η : Y} {W : Y.Opens} [Nonempty W]
