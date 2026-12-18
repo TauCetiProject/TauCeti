@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MellinTransform.FractionalIntegral
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The Riemann–Liouville fractional derivative
@@ -80,9 +81,7 @@ theorem riemannLiouvilleDeriv_const_smul {𝕜 : Type*} [NontriviallyNormedField
     [NormedSpace 𝕜 E] (α : ℝ) (c : 𝕜) (f : ℝ → E) (x : ℝ) :
     riemannLiouvilleDeriv α (fun t ↦ c • f t) x = c • riemannLiouvilleDeriv α f x := by
   -- `c • ·` is additive and continuous, hence `ℝ`-linear
-  have : SMulCommClass ℝ 𝕜 E :=
-    ⟨fun r c v ↦
-      (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r v).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   simp only [riemannLiouvilleDeriv_def, funext (fractionalIntegral_smul _ c f),
     iteratedDeriv_fun_const_smul_field]
 
