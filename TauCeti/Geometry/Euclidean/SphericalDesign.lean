@@ -101,7 +101,6 @@ private theorem sphereEvalₗ_apply_eq_sphereEval {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (p : MvPolynomial ι ℝ) (x : Metric.sphere (0 : E) 1) :
     sphereEvalₗ b p x = sphereEval p ⟨b.repr x, by simpa using x.2⟩ := by
   rw [sphereEvalₗ_apply, sphereEval_apply]
-  simp
 
 /-- On the unit sphere, a polynomial of total degree at most `t` agrees with a sum of
 homogeneous polynomials of degrees `t` and `t - 1`. -/
@@ -113,11 +112,11 @@ private theorem map_restrictTotalDegree_le {ι : Type*} [Fintype ι] (b : Orthon
     LinearMap.funLeft ℝ ℝ
         (fun x : Metric.sphere (0 : E) 1 ↦ (⟨b.repr x, by simpa using x.2⟩ :
           Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) ∘ₗ
-      ContinuousMap.coeFnLinearMap ℝ
+      FunLike.coeLinearMap ℝ
   have hT (q : MvPolynomial ι ℝ) : T (sphereEval q) = sphereEvalₗ b q :=
     funext fun x ↦ (sphereEvalₗ_apply_eq_sphereEval b q x).symm
   have h := Submodule.map_mono (f := T) (map_restrictTotalDegree_sphereEval_le (σ := ι) t)
-  rwa [Submodule.map_map, Submodule.map_map,
+  rwa [Submodule.map_comp, Submodule.map_comp,
     show T ∘ₗ (sphereEval (σ := ι) (R := ℝ)).toLinearMap = sphereEvalₗ b from
       LinearMap.ext hT] at h
 
@@ -277,7 +276,7 @@ theorem multichoose_add_multichoose_le_card {e : ℕ} (he : 1 ≤ e) {Y : Finset
   let πY : (Metric.sphere (0 : E) 1 → ℝ) →ₗ[ℝ] (Y → ℝ) := LinearMap.funLeft ℝ ℝ
     fun y : Y ↦ (⟨y, mem_sphere_zero_iff_norm.2 (hnorm y y.property)⟩ : Metric.sphere (0 : E) 1)
   have hμ : ((volume : Measure E).toSphere).real Set.univ ≠ 0 := by
-    haveI : NeZero (volume : Measure E).toSphere := ⟨Measure.toSphere_ne_zero _⟩
+    have : NeZero (volume : Measure E).toSphere := ⟨Measure.toSphere_ne_zero _⟩
     exact measureReal_univ_ne_zero
   have hinj : Function.Injective (πY.domRestrict V) := by
     refine (injective_iff_map_eq_zero _).2 fun ⟨g, hg⟩ hg0 ↦ ?_
