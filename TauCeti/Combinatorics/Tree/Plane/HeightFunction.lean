@@ -488,7 +488,7 @@ theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ
     have huheights := ihu hu
     have hvheights := ihv hv
     have hsucc : ((t.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) = t.takeWhile (· ≠ 0) :=
-      List.map_add_map_sub fun _ ha ↦
+      List.map_add_map_tsub fun _ ha ↦
         Nat.one_le_iff_ne_zero.2 (by simpa using List.mem_takeWhile_imp ha)
     simp only [decide_not] at huheights hvheights hsucc
     simp [huheights, hvheights, hsucc, List.takeWhile_append_dropWhile]
