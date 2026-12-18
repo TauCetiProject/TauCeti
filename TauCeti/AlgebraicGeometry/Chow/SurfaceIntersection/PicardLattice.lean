@@ -147,7 +147,8 @@ theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
     (picardLatticeProjectivePlaneIsometry hV).carrierEquiv
       (picardLatticeProjectivePlaneCarrierEquiv hV a) =
       IntegralLattice.rankOneCarrierEquiv 1 (picardTwistEquiv (by omega) a) := by
-  simp [picardLatticeProjectivePlaneIsometry, picardLatticeProjectivePlane,
+  simp only [IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv,
+    picardLatticeProjectivePlaneIsometry, picardLatticeProjectivePlane,
     picardLatticeProjectivePlaneCarrierEquiv,
     projectivePlaneData]
   -- The packaged carrier and the underlying Picard lattice are definitionally equal.
