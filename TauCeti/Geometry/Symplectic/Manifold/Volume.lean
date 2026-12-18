@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
+public import TauCeti.Geometry.Manifold.Orientation.TopForm.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Orientation
 import TauCeti.Geometry.Manifold.DeRham.Wedge
@@ -45,6 +46,8 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
 ## Main results
 
 * `TauCeti.SmoothTwoForm.wedgePow_eq_factorial_smul_volumeForm`: `σⁿ = n!·(σⁿ / n!)`.
+* `TauCeti.SmoothTwoForm.mpullback_volumeForm_apply`: pulled back along any map, the volume form
+  `τⁿ / n!` is `(f^* τ)ⁿ / n!` at each point.
 * `TauCeti.SmoothTwoForm.volumeForm_one`: the volume form `σ¹ / 1!` is `σ` itself.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.volumeForm_apply_reindex`: the volume form takes the
   value `1` on Darboux bases.
@@ -62,6 +65,9 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
   same tangent bases.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientationAt_volumeOrientation`: the symplectic
   orientation of each tangent space is the linear symplectic orientation of the value of the form.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`: on a connected
+  manifold, a diffeomorphism pulling `σ` back to itself at one point pulls `σⁿ` back to a positive
+  multiple of itself at every point.
 
 ## References
 
@@ -212,6 +218,16 @@ theorem IsNondegenerate.orientationAt_volumeOrientation [FiniteDimensional ℝ E
     h.orientation_eq_orientationAt_volumeOrientation_iff hn, h.volumeForm_apply_reindex hb]
   exact one_pos
 
+omit [IsManifold I ∞ M] in
+/-- **Pullback of the symplectic volume form at a point.** Along any map `f`, the pullback of the
+volume form `τⁿ / n!` at `x` is `(f^* τ)ₓⁿ / n!`, for the value at `x` of the pullback of `τ`. -/
+theorem mpullback_volumeForm_apply {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold J ∞ N] (τ : SmoothTwoForm J N) (f : M → N) (n : ℕ) (x : M) :
+    mpullback I J f (τ.volumeForm n).val x =
+      ((n.factorial : ℝ)⁻¹) • (mpullback I J f τ.val x).wedgePow n := by
+  rw [volumeForm, Submodule.coe_smul, mpullback_smul, Pi.smul_apply, mpullback_wedgePow_apply]
+
 /-- **Pullback of the symplectic volume form.** If a map `f` pulls the two-form `τ` back to `σ`,
 then it pulls the volume form `τⁿ / n!` back to `σⁿ / n!`. -/
 theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -219,8 +235,28 @@ theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSp
     [IsManifold J ∞ N] {τ : SmoothTwoForm J N} {f : M → N} (hf : mpullback I J f τ.val = σ.val) :
     mpullback I J f (τ.volumeForm n).val = (σ.volumeForm n).val := by
   funext x
-  rw [volumeForm_apply, ← hf, volumeForm, Submodule.coe_smul, mpullback_smul, Pi.smul_apply,
-    mpullback_wedgePow_apply]
+  rw [mpullback_volumeForm_apply, hf, volumeForm_apply]
+
+/-- **A diffeomorphism fixing a nondegenerate two-form at one point preserves its top power up to
+a positive factor.** Let `σ` be a nondegenerate two-form on a connected manifold `M` modelled on a
+space of dimension `2 * n`, and `F` a diffeomorphism of `M` with `F^* σ = σ` at one point. Then at
+every point `(F^* σ)ⁿ` is a positive multiple of `σⁿ`: `F` preserves the symplectic orientation at
+that point, hence everywhere. -/
+theorem IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul [FiniteDimensional ℝ E]
+    [PreconnectedSpace M] (h : σ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) (F : M ≃ₘ⟮I, I⟯ M)
+    {x₀ : M} (hx₀ : (SmoothForm.mpullback F F.contMDiff σ).val x₀ = σ.val x₀) (x : M) :
+    ∃ c : ℝ, 0 < c ∧
+      ((SmoothForm.mpullback F F.contMDiff σ).val x).wedgePow n = c • (σ.val x).wedgePow n := by
+  -- `F` pulls the volume form of `σ` back to that of `F^* σ`, which is that of `σ` at `x₀`.
+  have hpb : mpullback I I F (σ.volumeForm n).val =
+      (volumeForm (SmoothForm.mpullback F F.contMDiff σ) n).val :=
+    mpullback_volumeForm (SmoothForm.coe_mpullback ..).symm
+  have hΩ := (σ.volumeForm n).isSmoothForm.of_le (bot_le : (0 : ℕ∞ω) ≤ ∞)
+  obtain ⟨c, hc, hcx⟩ := F.exists_pos_mpullback_eq_smul (by simp) hn hn hΩ
+    (h.volumeForm_apply_ne_zero hn) hΩ (h.volumeForm_apply_ne_zero hn) one_pos
+    (x₀ := x₀) (by rw [hpb, one_smul, volumeForm_apply, volumeForm_apply, hx₀]) x
+  rw [hpb, volumeForm_apply, volumeForm_apply, smul_comm] at hcx
+  exact ⟨c, hc, smul_right_injective _ (by positivity) hcx⟩
 
 end SmoothTwoForm
 

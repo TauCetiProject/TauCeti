@@ -17,6 +17,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
+public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -568,6 +569,11 @@ theorem continuous_toUnits : Continuous toUnits := by
     simp only [Function.comp_def, toUnits_apply, Units.val_mk0]
   · exact continuous_subtypeVal
   · exact continuous_subtypeVal.comp (continuous_inv (G := Circle))
+
+/-- The circle has no small subgroups, since it embeds continuously into the complex units. -/
+theorem hasNoSmallSubgroups : TauCeti.HasNoSmallSubgroups Circle :=
+  (TauCeti.hasNoSmallSubgroups_units ℂ).of_injective toUnits continuous_toUnits.continuousAt
+    unitSphereToUnits_injective
 
 /-! ### Elements of order two in powers of the circle -/
 

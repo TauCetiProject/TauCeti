@@ -570,6 +570,15 @@ theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α
   exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
     fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
 
+/-- On a finite measure, an almost everywhere strongly measurable function into a seminormed
+additive group is integrable when the `r`-th power of its norm is integrable for some `r ≥ 1`. -/
+theorem integrable_of_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {r : ℝ} (hr : 1 ≤ r)
+    {g : α → F} (hg : AEStronglyMeasurable g μ) (h : Integrable (fun x ↦ ‖g x‖ ^ r) μ) :
+    Integrable g μ :=
+  ((memLp_ofReal_iff_integrable_norm_rpow (zero_lt_one.trans_le hr) hg).2 h).integrable
+    (by simpa using hr)
+
 /-- For a positive real order, `Lᵖ` membership of the identity on the real line is
 equivalent to integrability of the absolute power. -/
 theorem memLp_id_ofReal_iff_integrable_abs_rpow {q : ℝ} (hq : 0 < q) (μ : Measure ℝ) :

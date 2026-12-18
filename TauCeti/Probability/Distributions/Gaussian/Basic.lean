@@ -50,6 +50,8 @@ needs nothing beyond the definition of `gaussianReal`.
   `TauCeti.Probability.gaussianPDFReal_le`, and `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
+* `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
+  `√(2 / π)`, the mean absolute deviation of the standard Gaussian law.
 * `TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact` — every Gaussian
   density `g` with mean `μ` satisfies `|x - μ| ^ s g(x) → 0` as `|x| → ∞`, for every real `s`; it
   translates Mathlib's `tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact` by the mean.
@@ -164,6 +166,12 @@ theorem gaussianPDFReal_le_of_sq_le {μ : ℝ} {v : ℝ≥0} {x y : ℝ}
 theorem gaussianPDFReal_self (μ : ℝ) (v : ℝ≥0) :
     gaussianPDFReal μ v μ = (√(2 * π * (v : ℝ)))⁻¹ := by
   simp [gaussianPDFReal]
+
+/-- Twice the peak of a unit-variance Gaussian density is the mean absolute deviation `√(2 / π)`
+of the standard Gaussian law. -/
+theorem two_mul_gaussianPDFReal_self (μ : ℝ) : 2 * gaussianPDFReal μ 1 μ = √(2 / π) := by
+  rw [gaussianPDFReal_self, NNReal.coe_one, mul_one, show (2 : ℝ) / π = 2 ^ 2 / (2 * π) by
+    field_simp, sqrt_div (by positivity), sqrt_sq zero_le_two, div_eq_mul_inv]
 
 /-- The Gaussian density of `N(μ, v)` attains its global maximum at the mean `μ`. -/
 theorem gaussianPDFReal_le_self (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
