@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Szpiro
 public import TauCeti.NumberTheory.AsymptoticFermat
 import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Abc
@@ -79,7 +78,7 @@ theorem AlgorithmicSzpiroConjecture.asymptoticFermat (h : AlgorithmicSzpiroConje
     exact_mod_cast Int.le_of_dvd (abs_pos.2 hm₀) ((dvd_abs _ _).2 h2m)
   have hrad : ((radical m.natAbs : ℕ) : ℝ) ≤ |(m : ℝ)| := by
     rw [← Int.cast_abs, Int.abs_eq_natAbs]
-    exact_mod_cast Nat.le_of_dvd (Int.natAbs_pos.2 hm₀) radical_dvd_self
+    exact_mod_cast Nat.radical_le_self_iff.mpr (Int.natAbs_ne_zero.mpr hm₀)
   have hrad₀ : (0 : ℝ) ≤ ((radical m.natAbs : ℕ) : ℝ) := Nat.cast_nonneg _
   -- Szpiro's bound reads `|m| ^ (2 n) ≤ C rad (m) ^ 7 ≤ C |m| ^ 7`
   have key := hC A B hAB (hprod ▸ pow_ne_zero n hm₀)

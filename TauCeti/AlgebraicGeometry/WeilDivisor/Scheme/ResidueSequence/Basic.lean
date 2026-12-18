@@ -79,7 +79,7 @@ variable [IsLocallyNoetherian X] {D : SchemeWeilDivisor X} {y : CodimensionOnePo
 private def localResidueFun (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
     (U : X.Opens) [Nonempty U] (hy : (y : X) ∈ U) (t : Γ(sheaf (D + WeilDivisor.ofPoint y), U)) :
     X.residueField y :=
-  X.residue y (exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)).choose
+  X.residue y (exists_algebraMap_eq_mul (g := g) (by simp [hg]) hy (sheafι_app_mem _ U t)).choose
 
 private lemma localResidueFun_eq (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
     (U : X.Opens) [Nonempty U] (hy : (y : X) ∈ U) (t : Γ(sheaf (D + WeilDivisor.ofPoint y), U))
@@ -90,7 +90,8 @@ private lemma localResidueFun_eq (hg : X.ord (g : X.functionField) y = WeilDivis
   rw [localResidueFun]
   congr 1
   exact IsFractionRing.injective _ X.functionField
-    ((exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)).choose_spec.trans hr.symm)
+    ((exists_algebraMap_eq_mul (g := g) (by simp [hg]) hy
+      (sheafι_app_mem _ U t)).choose_spec.trans hr.symm)
 
 /-- `localResidueFun` as an additive map. -/
 private def localResidue (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
@@ -100,8 +101,8 @@ private def localResidue (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff
   map_zero' := by
     rw [localResidueFun_eq hg U hy 0 (r := 0) (by simp), map_zero]
   map_add' s t := by
-    obtain ⟨a, ha⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U s)
-    obtain ⟨b, hb⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)
+    obtain ⟨a, ha⟩ := exists_algebraMap_eq_mul (g := g) (by simp [hg]) hy (sheafι_app_mem _ U s)
+    obtain ⟨b, hb⟩ := exists_algebraMap_eq_mul (g := g) (by simp [hg]) hy (sheafι_app_mem _ U t)
     rw [localResidueFun_eq hg U hy s ha, localResidueFun_eq hg U hy t hb,
       localResidueFun_eq hg U hy (s + t) (r := a + b) (by simp [ha, hb, mul_add]), map_add]
 
@@ -137,7 +138,7 @@ private lemma residueApp_naturality
   · have hyU : (y : X) ∈ U := i.le hyV
     have : Nonempty V := ⟨⟨y, hyV⟩⟩
     have : Nonempty U := ⟨⟨y, hyU⟩⟩
-    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg hyU (sheafι_app_mem _ U t)
+    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul (g := g) (by simp [hg]) hyU (sheafι_app_mem _ U t)
     refine (Scheme.skyscraperResidueFieldEquiv (y : X) hyV).injective ?_
     rw [Scheme.skyscraperResidueFieldEquiv_map, skyscraperResidueFieldEquiv_residueApp hg hyU t hr,
       skyscraperResidueFieldEquiv_residueApp hg hyV _ (r := r)]
@@ -156,7 +157,7 @@ private lemma residueApp_smul
     residueApp hg U (a • t) = a • residueApp hg U t := by
   by_cases hy : (y : X) ∈ U
   · have : Nonempty U := ⟨⟨y, hy⟩⟩
-    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)
+    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul (g := g) (by simp [hg]) hy (sheafι_app_mem _ U t)
     refine (Scheme.skyscraperResidueFieldEquiv (y : X) hy).injective ?_
     rw [Scheme.skyscraperResidueFieldEquiv_smul, skyscraperResidueFieldEquiv_residueApp hg hy t hr,
       skyscraperResidueFieldEquiv_residueApp hg hy _ (r := X.presheaf.germ U y hy a * r),
@@ -206,7 +207,8 @@ lemma residueMap_sheafι_app
         ⟨Scheme.Modules.Hom.app (sheafι _) ⊤ s, sheafι_app_mem _ ⊤ s⟩ =
       Scheme.skyscraperResidueFieldEquiv (y : X) (by simp)
         (Scheme.Modules.Hom.app (toSkyscraperResidueField g hg) ⊤ s) := by
-  obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg (by simp) (sheafι_app_mem _ ⊤ s)
+  obtain ⟨r, hr⟩ :=
+    exists_algebraMap_eq_mul (y := y) (g := g) (by simp [hg]) (by simp) (sheafι_app_mem _ ⊤ s)
   rw [residueMap_eq_residue g.ne_zero hg _ hr,
     skyscraperResidueFieldEquiv_toSkyscraperResidueField_app hg (by simp) s hr]
 
@@ -220,7 +222,7 @@ lemma toSkyscraperResidueField_app_eq_zero_iff
       Scheme.Modules.Hom.app (sheafι _) U t ∈ sections D U := by
   by_cases hy : (y : X) ∈ U
   · have : Nonempty U := ⟨⟨y, hy⟩⟩
-    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul hg hy (sheafι_app_mem _ U t)
+    obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul (g := g) (by simp [hg]) hy (sheafι_app_mem _ U t)
     rw [mem_sections_iff_mem_maximalIdeal hg hy (sheafι_app_mem _ U t) hr,
       ← IsLocalRing.residue_eq_zero_iff,
       ← (Scheme.skyscraperResidueFieldEquiv (y : X) hy).map_eq_zero_iff,
