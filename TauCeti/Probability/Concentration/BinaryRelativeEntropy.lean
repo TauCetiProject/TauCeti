@@ -266,16 +266,27 @@ theorem TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos
   exact not_le.2 hc
 
 /-- **The lower tail is null at the degenerate endpoint `p = 1 > q`.** If `X i`, `i ∈ s`, are
-integrable variables that are at most `1` almost surely under a probability measure, whose means
+variables that are at most `1` almost surely under a probability measure, whose means
 sum to at least `#s = #s p` with `p = 1`, then the event `∑ i ∈ s, X i ≤ c` is null for every
 `c < #s`, in particular for `c = q #s` with `q < 1` and `s` nonempty. By contrast the bound of
 `ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin` is only
 `exp (-(#s klBin q 1)) ≥ 1` there, because `klBin q 1` is the junk value `q log q ≤ 0`. -/
 theorem TauCeti.Probability.measure_sum_le_eq_zero_of_le_sum_integral
     [IsProbabilityMeasure μ] {ι : Type*} {X : ι → Ω → ℝ} {s : Finset ι}
-    (hX : ∀ i ∈ s, Integrable (X i) μ) (h1 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ 1)
-    (hmean : #s ≤ ∑ i ∈ s, ∫ ω, X i ω ∂μ) {c : ℝ} (hc : c < #s) :
-    μ {ω | ∑ i ∈ s, X i ω ≤ c} = 0 := by
+    (h1 : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ 1) (hmean : #s ≤ ∑ i ∈ s, ∫ ω, X i ω ∂μ) {c : ℝ}
+    (hc : c < #s) : μ {ω | ∑ i ∈ s, X i ω ≤ c} = 0 := by
+  -- Each `X i` is integrable: a non-integrable one has integral `0`, which would force
+  -- `∑ ∫ X i < #s` since every mean is at most `1`.
+  have hX (i : ι) (hi : i ∈ s) : Integrable (X i) μ := by
+    by_contra hni
+    have hle (j : ι) (hj : j ∈ s) : ∫ ω, X j ω ∂μ ≤ 1 := by
+      by_cases hj' : Integrable (X j) μ
+      · simpa using integral_mono_ae hj' (integrable_const 1) (h1 j hj)
+      · rw [integral_undef hj']; exact zero_le_one
+    have hlt : ∑ j ∈ s, ∫ ω, X j ω ∂μ < ∑ _j ∈ s, (1 : ℝ) :=
+      sum_lt_sum hle ⟨i, hi, by rw [integral_undef hni]; exact zero_lt_one⟩
+    simp at hlt
+    linarith
   -- Apply the upper-tail statement to the variables `1 - X i`.
   have h := TauCeti.Probability.measure_sum_ge_eq_zero_of_sum_integral_nonpos
     (X := fun i ω ↦ 1 - X i ω) (fun i hi ↦ (integrable_const 1).sub (hX i hi))
