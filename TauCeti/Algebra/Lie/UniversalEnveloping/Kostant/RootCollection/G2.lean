@@ -72,13 +72,11 @@ private theorem commute_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P
 
 private theorem commute_ι_root_of_g2_short_pair (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root γ + P.root β) :
-    Commute (e α) (e δ) ∧ Commute (e α) (e ε) ∧ Commute (e β) (e δ) ∧ Commute (e β) (e ε) ∧
-      Commute (e γ) (e δ) ∧ Commute (e γ) (e ε) ∧ Commute (e δ) (e ε) := by
+    Commute (e α) (e δ) ∧ Commute (e α) (e ε) ∧ Commute (e β) (e ε) := by
   have hcomm {i j : ι} := commute_ι_root_ι_root c (α := i) (β := j)
-  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+  obtain ⟨hαδ, hαε, _, hβε, _, _, _⟩ :=
     root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hγ hδ hε
-  exact ⟨hcomm h₁.1 h₁.2, hcomm h₂.1 h₂.2, hcomm h₃.1 h₃.2, hcomm h₄.1 h₄.2, hcomm h₅.1 h₅.2,
-    hcomm h₆.1 h₆.2, hcomm h₇.1 h₇.2⟩
+  exact ⟨hcomm hαδ.1 hαδ.2, hcomm hαε.1 hαε.2, hcomm hβε.1 hβε.2⟩
 
 private theorem ι_root_mul_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root α + P.root δ)
@@ -230,7 +228,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
             dividedPower p.2.2 (e ε) *
             dividedPower (m - p.1 - 2 * p.2.1 - p.2.2) (e α)) := by
   obtain ⟨h₂, h₃, h₄⟩ := natAbs_of_g2_short_pair c.natAbs_structConst hγ hδ hε
-  obtain ⟨h₅, h₆, _, h₉, _, _, _⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
+  obtain ⟨hαδ, hαε, hβε⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
   -- Rescale the correction root vectors by the actual signs.
   let a := (c.structConst α β).sign
   let b := (c.structConst α γ).sign
@@ -243,7 +241,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
       smul_smul] using congrArg (a • ·) (ι_root_mul_ι_root_of_natAbs_eq c hε h₄)
   rw [dividedPower_mul_dividedPower_of_g2_short_pair
     (ι_root_mul_ι_root_of_natAbs_eq c hγ h₂) hxz hzy
-    (h₅.smul_right (a * b)) (h₆.smul_right (a * d)) (h₉.smul_right (a * d))
+    (hαδ.smul_right (a * b)) (hαε.smul_right (a * d)) (hβε.smul_right (a * d))
     m n]
   apply sum_congr rfl
   intro p _

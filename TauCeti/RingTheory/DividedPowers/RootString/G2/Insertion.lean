@@ -56,9 +56,11 @@ theorem orderedMonomial_def (x y z w v s : A) (a b c d e f : ℕ) :
         dividedPower e s * dividedPower f x := (rfl)
 
 -- Only the w/z crossing is noncommutative in the product of these two tails.
-private theorem collect_tails (hwz : w * z = z * w + 3 • s)
-    (hzv : Commute z v) (hzs : Commute z s) (hwv : Commute w v)
-    (hws : Commute w s) (b c d e B C D E f : ℕ) :
+private theorem collect_tails (hzv : Commute z v) (hzs : Commute z s) (hwv : Commute w v)
+    (hws : Commute w s) (hvs : Commute v s) (b c d e B C D E f : ℕ)
+    (hmove : dividedPower c w * dividedPower B z =
+      ∑ t ∈ range (min c B + 1),
+        (3 ^ t) • (dividedPower (B - t) z * dividedPower t s * dividedPower (c - t) w)) :
     (dividedPower b z * dividedPower c w * dividedPower d v * dividedPower e s) *
         (dividedPower B z * dividedPower C w * dividedPower D v * dividedPower E s *
           dividedPower f x) =
@@ -69,10 +71,6 @@ private theorem collect_tails (hwz : w * z = z * w + 3 • s)
         (dividedPower (b + (B - t)) z * dividedPower (c - t + C) w *
           dividedPower (d + D) v * dividedPower (t + e + E) s * dividedPower f x) := by
   classical
-  -- The rational action gives additive cancellation of the common product.
-  let : Ring A := Algebra.semiringToRing ℚ
-  have hvs := (hwv.of_commutator_eq_smul hzv hwz (.nat_of_hasUniqueDiv three_ne_zero)).symm
-  have hmove := dividedPower_mul_dividedPower_of_commutator_eq_nsmul hwz hws hzs c B
   simp only [mul_assoc]
   rw [(commute_dividedPower_dividedPower hzs.symm e B).left_comm,
     (commute_dividedPower_dividedPower hzv.symm d B).left_comm,
@@ -97,52 +95,30 @@ private theorem collect_tails (hwz : w * z = z * w + 3 • s)
   congr 1
   ac_rfl
 
--- Cross z by the short-pair rule, then cross w by its central commutator 3v.
-private theorem insert_tail (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
-    (hxv : Commute x v) (hxs : Commute x s) (hzs : Commute z s)
-    (n b c d e f : ℕ) :
-    dividedPower n x * (dividedPower b z * dividedPower c w * dividedPower d v *
-        dividedPower e s * dividedPower f x) =
-      ∑ q ∈ g2ShortPairIndex n b,
-        ∑ r ∈ range (min (n - q.1 - 2 * q.2.1 - q.2.2) c + 1),
-          (2 ^ q.1 * 3 ^ (q.2.1 + q.2.2) * 3 ^ r *
-            Nat.choose (q.1 + (c - r)) q.1 * Nat.choose (q.2.1 + r) q.2.1 *
-            Nat.choose (q.2.1 + r + d) (q.2.1 + r) * Nat.choose (q.2.2 + e) q.2.2 *
-            Nat.choose (n - q.1 - 2 * q.2.1 - q.2.2 - r + f)
-              (n - q.1 - 2 * q.2.1 - q.2.2 - r)) •
-          (dividedPower (b - q.1 - q.2.1 - 2 * q.2.2) z *
-            dividedPower (q.1 + (c - r)) w * dividedPower (q.2.1 + r + d) v *
-            dividedPower (q.2.2 + e) s *
-            dividedPower (n - q.1 - 2 * q.2.1 - q.2.2 - r + f) x) := by
-  classical
-  -- The rational action supplies subtraction for the Jacobi identity.
-  let : Ring A := Algebra.semiringToRing ℚ
-  obtain ⟨_, hwv, hws, hvs⟩ := commute_of_g2_short_pair hxz hxw hwz hxv hxs hzs
-    (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
-  rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
-    dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs]
-  simp only [sum_mul, smul_mul_assoc]
-  refine sum_congr rfl fun q _ => ?_
-  have hmove := dividedPower_mul_dividedPower_of_commutator_eq_nsmul hxw hxv hwv
-    (n - q.1 - 2 * q.2.1 - q.2.2) c
+-- After crossing z and w, collect the two strings of divided powers by commutation.
+private theorem insert_tail (hxv : Commute x v) (hxs : Commute x s)
+    (hwv : Commute w v) (hws : Commute w s) (hvs : Commute v s)
+    (i j k l r n d e f : ℕ) :
+    dividedPower i w * dividedPower j v * dividedPower k s *
+        (dividedPower l w * dividedPower r v * dividedPower n x) *
+        dividedPower d v * dividedPower e s * dividedPower f x =
+      (Nat.choose (i + l) i * Nat.choose (j + r) j * Nat.choose (j + r + d) (j + r) *
+        Nat.choose (k + e) k * Nat.choose (n + f) n) •
+      (dividedPower (i + l) w * dividedPower (j + r + d) v *
+        dividedPower (k + e) s * dividedPower (n + f) x) := by
   simp only [mul_assoc]
-  rw [← mul_assoc (dividedPower (n - q.1 - 2 * q.2.1 - q.2.2) x), hmove]
-  simp only [mul_sum, sum_mul, Finset.smul_sum]
-  refine sum_congr rfl fun r _ => ?_
-  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc]
-  rw [(commute_dividedPower_dividedPower hws.symm q.2.2 (c - r)).left_comm,
-    (commute_dividedPower_dividedPower hwv.symm q.2.1 (c - r)).left_comm,
-    (commute_dividedPower_dividedPower hvs.symm q.2.2 r).left_comm,
-    (commute_dividedPower_dividedPower hxv (n - q.1 - 2 * q.2.1 - q.2.2 - r) d).left_comm,
-    (commute_dividedPower_dividedPower hvs.symm q.2.2 d).left_comm,
-    (commute_dividedPower_dividedPower hxs (n - q.1 - 2 * q.2.1 - q.2.2 - r) e).left_comm]
-  rw [← mul_assoc (dividedPower q.1 w), mul_dividedPower,
-    ← mul_assoc (dividedPower q.2.1 v), mul_dividedPower]
+  rw [(commute_dividedPower_dividedPower hws.symm k l).left_comm,
+    (commute_dividedPower_dividedPower hwv.symm j l).left_comm,
+    (commute_dividedPower_dividedPower hvs.symm k r).left_comm,
+    (commute_dividedPower_dividedPower hxv n d).left_comm,
+    (commute_dividedPower_dividedPower hvs.symm k d).left_comm,
+    (commute_dividedPower_dividedPower hxs n e).left_comm]
+  rw [← mul_assoc (dividedPower i w), mul_dividedPower,
+    ← mul_assoc (dividedPower j v), mul_dividedPower]
   simp only [mul_smul_comm, smul_mul_assoc]
-  rw [← mul_assoc (dividedPower (q.2.1 + r) v), mul_dividedPower,
-    ← mul_assoc (dividedPower q.2.2 s), mul_dividedPower,
-    mul_dividedPower (n - q.1 - 2 * q.2.1 - q.2.2 - r) f]
+  rw [← mul_assoc (dividedPower (j + r) v), mul_dividedPower,
+    ← mul_assoc (dividedPower k s), mul_dividedPower,
+    mul_dividedPower n f]
   simp only [mul_smul_comm, smul_mul_assoc, smul_smul, mul_assoc]
   congr 1
   ac_rfl
@@ -190,24 +166,32 @@ theorem dividedPower_mul_orderedMonomial
       hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs]
   simp only [sum_mul]
   refine sum_congr rfl fun p _ => ?_
-  -- Keep the first released tail on the left while inserting the residual x into the second.
+  -- Cross z and w with the residual x, then collect the resulting tail.
+  let N := n - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2
   simp only [mul_assoc]
-  have htail := insert_tail hxz hxw hwz hxv hxs hzs
-    (n - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2) b c d e f
-  simp only [mul_assoc] at htail
-  rw [htail]
-  simp only [mul_sum, mul_smul_comm]
+  rw [← mul_assoc (dividedPower N x),
+    dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs]
+  simp only [sum_mul, smul_mul_assoc, mul_sum, mul_smul_comm]
   refine sum_congr rfl fun q _ => ?_
+  let K := N - q.1 - 2 * q.2.1 - q.2.2
+  simp only [mul_assoc]
+  rw [← mul_assoc (dividedPower K x),
+    dividedPower_mul_dividedPower_of_commutator_eq_nsmul hxw hxv hwv]
+  simp only [sum_mul, smul_mul_assoc, mul_sum, mul_smul_comm, Finset.smul_sum]
   refine sum_congr rfl fun r _ => ?_
+  have htail := insert_tail hxv hxs hwv hws hvs q.1 q.2.1 q.2.2 (c - r) r (K - r) d e f
+  simp only [mul_assoc] at htail ⊢
+  rw [htail]
+  simp only [mul_smul_comm]
   -- The remaining noncommuting w/z crossing accounts for the fourth summation.
-  have hcollect := collect_tails (x := x) hwz hzv hzs hwv hws
+  have hcollect := collect_tails (x := x) hzv hzs hwv hws hvs
     p.1 p.2.1 p.2.2.1 p.2.2.2 (b - q.1 - q.2.1 - 2 * q.2.2)
-    (q.1 + (c - r)) (q.2.1 + r + d) (q.2.2 + e)
-    (n - p.1 - 2 * p.2.1 - 3 * p.2.2.1 - 3 * p.2.2.2 - q.1 - 2 * q.2.1 - q.2.2 - r + f)
+    (q.1 + (c - r)) (q.2.1 + r + d) (q.2.2 + e) (K - r + f)
+    (dividedPower_mul_dividedPower_of_commutator_eq_nsmul hwz hws hzs _ _)
   simp only [mul_assoc] at hcollect
   rw [hcollect]
   simp only [mul_sum, Finset.smul_sum]
   refine sum_congr rfl fun t _ => ?_
-  simp only [mul_smul_comm, smul_smul, mul_assoc]
+  simp only [mul_smul_comm, smul_smul, mul_assoc, K, N]
 
 end TauCeti.Associative.G2
