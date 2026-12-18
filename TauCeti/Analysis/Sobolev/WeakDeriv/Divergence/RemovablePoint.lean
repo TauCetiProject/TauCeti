@@ -7,27 +7,26 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # Removal of a point for the inhomogeneous weak divergence equation
 
-In dimension at least two, a point is removable when the flux and its divergence are locally
-integrable on the full domain, including the puncture. The flux only needs to be bounded almost
-everywhere near the puncture inside the domain. Cutting a test function off at scale `r` incurs
-a flux error bounded by a constant times `r^(dim - 1)`.
+In dimension at least two, a point is removable if the source is locally integrable on the
+full domain and the flux is bounded almost everywhere near the puncture inside the domain.
+Cutting a test function off at scale `r` incurs a flux error bounded by a constant times
+`r^(dim - 1)`.
 
-This extends the homogeneous argument of
-`TauCeti.setIntegral_inner_gradient_eq_zero_of_forall_notMem_tsupport`, adapted from Giada Franz's
-formalization in the `ForTauCeti` module and O. Chodosh's *Introduction to minimal surfaces*,
-proof of Theorem 32.5.
+The homogeneous removability theorem of `TauCeti.Analysis.PDE.RemovablePoint` is a corollary.
+The cutoff argument adapts Giada Franz's formalization in the `ForTauCeti` module and
+O. Chodosh's *Introduction to minimal surfaces*, proof of Theorem 32.5.
 -/
 
 public noncomputable section
@@ -40,6 +39,32 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω Ω' : Opens E}
   {V : E → E} {g : E → ℝ} {p : E}
+
+omit [μ.IsAddHaarMeasure] in
+private theorem integrable_fderiv_apply (φ : 𝓓(Ω, ℝ)) (hV : LocallyIntegrableOn V Ω μ) :
+    Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (V x)) μ := by
+  simpa only [TestFunction.gradientCLM_apply, real_inner_comm, inner_gradient_right,
+    RCLike.conj_to_real] using (TestFunction.gradientCLM φ).integrable_inner hV
+
+omit [μ.IsAddHaarMeasure] [BorelSpace E] in
+private theorem locallyIntegrableOn_of_diff_singleton_of_ae_norm_le
+    [NullSingletonClass μ] [IsFiniteMeasureOnCompacts μ]
+    (hV : LocallyIntegrableOn V ((Ω : Set E) \ {p}) μ) {R C : ℝ} (hR : 0 < R)
+    (hVC : ∀ᵐ x ∂μ.restrict ((Ω : Set E) ∩ ball p R), ‖V x‖ ≤ C) :
+    LocallyIntegrableOn V Ω μ := by
+  intro x hx
+  by_cases heq : x = p
+  · subst x
+    have hμ : μ.restrict ((Ω : Set E) \ {p}) = μ.restrict Ω :=
+      Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton p))
+    have hm : AEStronglyMeasurable V (μ.restrict Ω) := hμ ▸ hV.aestronglyMeasurable
+    have hi : IntegrableOn V ((Ω : Set E) ∩ ball p R) μ :=
+      IntegrableOn.of_bound ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top)
+        (hm.mono_measure (Measure.restrict_mono inter_subset_left le_rfl)) C hVC
+    exact ⟨_, inter_mem self_mem_nhdsWithin
+      (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds p hR)), hi⟩
+  · rw [← Ne.nhdsWithin_sdiff_singleton heq (Ω : Set E)]
+    exact hV x ⟨hx, fun hm ↦ heq (mem_singleton_iff.mp hm)⟩
 
 private theorem tendsto_integral_cutoffFlux (hdim : 2 ≤ Module.finrank ℝ E)
     {r : ℕ → ℝ} (hr : ∀ j, 0 < r j) (hr₀ : Tendsto r atTop (𝓝 0))
@@ -89,9 +114,7 @@ private theorem integral_cutoff_divergence_eq (h : HasWeakDivergenceOn μ Ω' V 
   have hψc : ContDiff ℝ 1 ψ := (contDiff_const.sub hχ).mul (φ.contDiff.of_le (by simp))
   have hψs : tsupport ψ ⊆ Ω' :=
     (tsupport_one_sub_mul_subset_diff_singleton φ.tsupport_subset hχ₁).trans hΩ
-  have hbint : Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (V x)) μ := by
-    simpa only [TestFunction.gradientCLM_apply, real_inner_comm, inner_gradient_right,
-      RCLike.conj_to_real] using (TestFunction.gradientCLM φ).integrable_inner hV
+  have hbint := integrable_fderiv_apply φ hV
   have hi₁ : Integrable (fun x ↦ (1 - χ x) * fderiv ℝ (φ : E → ℝ) x (V x)) μ := by
     simpa only [Pi.sub_apply] using
       hbint.bdd_mul (continuous_const.sub hχ.continuous).aestronglyMeasurable (ae_of_all _ hcB)
@@ -115,15 +138,17 @@ private theorem integral_cutoff_divergence_eq (h : HasWeakDivergenceOn μ Ω' V 
     exact integral_congr_ae (ae_of_all _ fun x ↦ (mul_assoc _ _ _).symm)
 
 /-- If the weak divergence equation holds off a point in dimension at least two, it also holds
-across the point when the flux is bounded almost everywhere near it inside the domain and both
-the flux and the source are locally integrable on the full domain. -/
+across the point when the flux is bounded almost everywhere near it inside the domain and
+the source is locally integrable on the full domain. -/
 theorem HasWeakDivergenceOn.of_diff_singleton_of_bounded (hdim : 2 ≤ Module.finrank ℝ E)
     (h : HasWeakDivergenceOn μ Ω' V g) (hΩ : (Ω : Set E) \ {p} ⊆ Ω')
-    (hV : LocallyIntegrableOn V Ω μ) (hg : LocallyIntegrableOn g Ω μ)
+    (hg : LocallyIntegrableOn g Ω μ)
     (hb : ∃ R > 0, ∃ C : ℝ, ∀ᵐ x ∂μ.restrict ((Ω : Set E) ∩ ball p R), ‖V x‖ ≤ C) :
     HasWeakDivergenceOn μ Ω V g := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨R, hR, C, hVC⟩ := hb
+  have hV := locallyIntegrableOn_of_diff_singleton_of_ae_norm_le
+    (h.locallyIntegrableOn.mono_set hΩ) hR hVC
   let r (j : ℕ) : ℝ := R / 4 * (1 / ((j : ℝ) + 1))
   have hr (j : ℕ) : 0 < r j := by dsimp [r]; positivity
   have hrR (j : ℕ) : 2 * r j < R := by
@@ -135,16 +160,13 @@ theorem HasWeakDivergenceOn.of_diff_singleton_of_bounded (hdim : 2 ≤ Module.fi
   obtain ⟨K, hK, hcut⟩ := exists_cutoff_fderiv_bound (E := E)
   choose χ A hsχ hχ hχ₁ hχ₀ hdχ hA hcA hA₀ using fun j ↦ hcut p (r j) (hr j)
   have hcB (j : ℕ) (x : E) : ‖1 - χ j x‖ ≤ 1 := by
-    simpa only [Real.norm_eq_abs, mul_one] using
-      abs_one_sub_mul_le_one (hχ j x) (⟨zero_le_one, le_rfl⟩ : (1 : ℝ) ∈ Icc 0 1)
+    simpa only [Real.norm_eq_abs] using abs_one_sub_le_one_of_mem_Icc (hχ j x)
   have hlim (a : E → ℝ) (ha : Integrable a μ) :
       Tendsto (fun j ↦ ∫ x, (1 - χ j x) * a x ∂μ) atTop (𝓝 (∫ x, a x ∂μ)) := by
     simpa only [smul_eq_mul] using tendsto_integral_one_sub_smul hr₀
       (fun j ↦ (hsχ j 1).continuous) hχ hχ₀ ha
   refine hasWeakDivergenceOn_iff.2 ⟨hV, hg, fun φ ↦ ?_⟩
-  have hbint : Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (V x)) μ := by
-    simpa only [TestFunction.gradientCLM_apply, real_inner_comm, inner_gradient_right,
-      RCLike.conj_to_real] using (TestFunction.gradientCLM φ).integrable_inner hV
+  have hbint := integrable_fderiv_apply φ hV
   have herr := tendsto_integral_cutoffFlux hdim hr hr₀ hrR (le_max_right C 0) hK
     (hVC.mono fun _ hx ↦ hx.trans (le_max_left C 0)) φ hA hA₀
   have heq (j : ℕ) := integral_cutoff_divergence_eq h hΩ hV φ (hsχ j 1)

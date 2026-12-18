@@ -21,10 +21,7 @@ point and let `V` be an a.e. strongly measurable vector field on `Ω` with `|V| 
 everywhere. If `∫_Ω ⟨V, ∇ψ⟩ = 0` for every test function `ψ` whose support avoids `p`, then the
 same holds for every test function on `Ω`.
 
-The proof cuts off near `p`. For a smooth `η_ε` equal to `1` on `B_ε(p)`, supported in
-`B_{2ε}(p)`, with `|∇η_ε| ≤ K/ε`, the test function `φ (1 - η_ε)` avoids `p`, so
-`∫_Ω ⟨V, ∇φ⟩ = ∫_Ω ⟨V, ∇(η_ε φ)⟩`, whose absolute value is at most
-`C (sup |∇φ| + sup |φ| · K/ε) |B_{2ε}| = O(ε^(n-1))`, which tends to `0` as `ε → 0`.
+This is the zero-source case of `HasWeakDivergenceOn.of_diff_singleton_of_bounded`.
 
 ## Main results
 
@@ -48,6 +45,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {Ω : Opens E} {V : E → E} {C : ℝ}
 
+omit [BorelSpace E] [μ.IsAddHaarMeasure] in
+private theorem setIntegral_inner_gradient_eq_integral (φ : 𝓓(Ω, ℝ)) :
+    ∫ x in Ω, ⟪V x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ = ∫ x, ⟪V x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ :=
+  setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+    rw [gradient_of_notMem_tsupport (fun hm ↦ hx (φ.tsupport_subset hm)), inner_zero_right]
+
 /-- **A point is removable for bounded weakly divergence-free fields** in dimension at least
 `2`: if `V` is bounded almost everywhere on `Ω` and `∫_Ω ⟨V, ∇ψ⟩ = 0` for every test function `ψ`
 whose support avoids `p`, then `∫_Ω ⟨V, ∇φ⟩ = 0` for every test function `φ` on `Ω`. -/
@@ -69,15 +72,12 @@ theorem setIntegral_inner_gradient_eq_zero_of_forall_notMem_tsupport
     let ψΩ : 𝓓(Ω, ℝ) :=
       ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, ψ.tsupport_subset.trans sdiff_subset⟩
     have hz := h ψΩ (fun hp ↦ (ψ.tsupport_subset hp).2 (mem_singleton p))
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx ↦ by
-      rw [gradient_of_notMem_tsupport (fun hmem ↦ hx (ψΩ.tsupport_subset hmem)),
-        inner_zero_right])] at hz
+    rw [setIntegral_inner_gradient_eq_integral ψΩ] at hz
     simpa only [ψΩ, TestFunction.coe_mk, Pi.zero_apply, mul_zero, integral_zero, neg_zero] using hz
-  have hfull := hpunct.of_diff_singleton_of_bounded hE (Subset.refl _) hVΩ
+  have hfull := hpunct.of_diff_singleton_of_bounded hE (Subset.refl _)
     locallyIntegrableOn_zero ⟨1, one_pos, C,
       ae_restrict_of_ae_restrict_of_subset inter_subset_left hC⟩
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx ↦ by
-    rw [gradient_of_notMem_tsupport (fun hmem ↦ hx (φ.tsupport_subset hmem)), inner_zero_right])]
+  rw [setIntegral_inner_gradient_eq_integral φ]
   simpa only [Pi.zero_apply, mul_zero, integral_zero, neg_zero] using
     hfull.integral_inner_gradient_eq_neg_integral_mul φ
 

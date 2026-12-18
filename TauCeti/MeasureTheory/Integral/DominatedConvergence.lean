@@ -18,7 +18,9 @@ family is controlled and converges pointwise away from one exceptional point. Wh
 measure zero, the pointwise hypotheses supply the almost-everywhere hypotheses of the dominated
 convergence theorem. It also records the convergence of integrals against cutoffs
 which equal one on a closed ball and are supported in shrinking larger balls, and against cutoffs
-which equal one on balls exhausting a normed space, the vanishing of the integral of an
+which equal one on balls exhausting a normed space. Subtracting cutoffs supported in shrinking
+balls around a null point preserves the integral in the limit. Other results give the vanishing
+of the integral of an
 integrable function outside growing balls or over growing superlevel sets, as well as
 convergence after removing a shrinking neighbourhood of zero from an integrable function
 vanishing at zero, and the convergence
@@ -38,6 +40,8 @@ the paired sum.
 
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
+* `TauCeti.tendsto_integral_one_sub_smul`: subtracting `[0, 1]`-valued cutoffs vanishing off
+  balls shrinking to a null point preserves the integral in the limit.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
   cutoffs tending pointwise to one preserves the integral in the limit.
 * `TauCeti.tendsto_integral_smul_of_tendsto_ae`: integrals of an integrable function against
@@ -288,8 +292,7 @@ theorem tendsto_integral_one_sub_smul {E F : Type*} [NormedAddCommGroup E]
     exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
   -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
   have hcK (n : ℕ) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
-    simpa only [Real.norm_eq_abs, mul_one] using
-      abs_one_sub_mul_le_one (hρ01 n x) (⟨zero_le_one, le_rfl⟩ : (1 : ℝ) ∈ Icc 0 1)
+    simpa only [Real.norm_eq_abs] using abs_one_sub_le_one_of_mem_Icc (hρ01 n x)
   have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 (1 : ℝ)) := by
     filter_upwards [hρlim] with x hx
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
