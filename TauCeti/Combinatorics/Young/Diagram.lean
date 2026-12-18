@@ -627,5 +627,37 @@ theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × �
   simp only [Finset.mem_sdiff, mem_cells]
   exact ⟨⟨outer.isLowerSet hc h₂, h₁⟩, h₂, fun h => h₁ (inner.isLowerSet hc h)⟩
 
+/-- For cells `a ≤ b` of the skew shape `outer / inner`, ordered componentwise, the cell in the
+row of `b` and the column of `a` is also a cell of the skew shape. -/
+theorem mk_mem_cells_sdiff_of_le {inner outer : YoungDiagram} {a b : ℕ × ℕ}
+    (ha : a ∈ outer.cells \ inner.cells) (hb : b ∈ outer.cells \ inner.cells) (hab : a ≤ b) :
+    (b.1, a.2) ∈ outer.cells \ inner.cells := by
+  rw [Finset.mem_sdiff] at ha hb ⊢
+  exact ⟨outer.up_left_mem le_rfl hab.2 hb.1, fun h => ha.2 (inner.up_left_mem hab.1 le_rfl h)⟩
+
+/-- Along two skew cells `a ≤ b` of `outer / inner`, ordered componentwise, a function on the skew
+cells that weakly increases along each row and strictly increases down each column weakly
+increases, and strictly when `b` lies in a lower row than `a`. -/
+theorem apply_le_apply_and_lt_of_le {inner outer : YoungDiagram} {σ : Type*} [Preorder σ]
+    {g : ↥(outer.cells \ inner.cells) → σ}
+    (hr : ∀ c d : ↥(outer.cells \ inner.cells), c.val.1 = d.val.1 → c.val.2 < d.val.2 →
+      g c ≤ g d)
+    (hc : ∀ c d : ↥(outer.cells \ inner.cells), c.val.2 = d.val.2 → c.val.1 < d.val.1 →
+      g c < g d)
+    {a b : ↥(outer.cells \ inner.cells)} (hab : a ≤ b) :
+    g a ≤ g b ∧ (a.val.1 < b.val.1 → g a < g b) := by
+  -- Pass through the cell in the row of `b` and the column of `a`.
+  let c : ↥(outer.cells \ inner.cells) :=
+    ⟨(b.val.1, a.val.2), mk_mem_cells_sdiff_of_le a.property b.property hab⟩
+  have hrow : g c ≤ g b := by
+    rcases hab.2.lt_or_eq with h | h
+    · exact hr c b rfl h
+    · exact (congrArg g (Subtype.ext (Prod.ext rfl h) : c = b)).le
+  have hcol (h : a.val.1 < b.val.1) : g a < g c := hc a c rfl h
+  refine ⟨?_, fun h => (hcol h).trans_le hrow⟩
+  rcases hab.1.lt_or_eq with h | h
+  · exact (hcol h).le.trans hrow
+  · exact (congrArg g (Subtype.ext (Prod.ext h rfl) : a = c)).le.trans hrow
+
 end YoungDiagram
 

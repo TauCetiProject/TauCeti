@@ -37,6 +37,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
+* `Int.abs_units_mul`: multiplication by a sign preserves the absolute value.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
 * `Int.unitsMap_castRingHom_eq_one_iff`: the image of a sign `u` in a ring `R` is `1` exactly when
   `u = 1` or `2 = 0` in `R`.
@@ -116,6 +117,10 @@ theorem cast_units_mul_mul_cast {R : Type*} [Ring R] (u : ℤˣ) (x y : R) :
 /-- The image of a sign `u : ℤˣ` in a nontrivial ring is nonzero. -/
 theorem cast_units_ne_zero {R : Type*} [Ring R] [Nontrivial R] (u : ℤˣ) : ((u : ℤ) : R) ≠ 0 :=
   fun h ↦ by simpa [h] using cast_units_sq (R := R) u
+
+/-- Multiplication by a sign `u : ℤˣ` preserves the absolute value. -/
+theorem abs_units_mul (u : ℤˣ) (y : ℤ) : |(u : ℤ) * y| = |y| := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
 
 /-- A sign `u : ℤˣ` acts on a ring by multiplication by its image: `u • c = u * c`. -/
 theorem units_smul_eq_cast_mul {R : Type*} [Ring R] (u : ℤˣ) (c : R) :

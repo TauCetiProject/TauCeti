@@ -101,6 +101,8 @@ it is `IsCancelSMul`.
   normal subgroup of a group acting faithfully and doubly transitively contains its centralizer.
 * `Subgroup.isMinimalNormal_socle_of_isMultiplyPretransitive_two`: the socle of a finite group
   acting faithfully and doubly transitively on at least two points is a minimal normal subgroup.
+* `Subgroup.socle_le_of_normal_of_isMultiplyPretransitive_two`: the socle of a finite group
+  acting faithfully and doubly transitively is contained in every nontrivial normal subgroup.
 * `Subgroup.exists_isCancelSMul_or_isSimpleGroup_of_isMultiplyPretransitive_two`: a finite group
   acting faithfully and doubly transitively has a normal subgroup contained
   in every nontrivial normal subgroup that is regular and elementary abelian, or simple, not
@@ -304,6 +306,20 @@ theorem isMinimalNormal_socle_of_isMultiplyPretransitive_two [Finite G] [Nontriv
   rwa [hM.socle_eq_of_centralizer_le
     (centralizer_le_self_of_normal_of_isMultiplyPretransitive_two Ω M hM.ne_bot)]
 
+variable (Ω) in
+/-- Let a finite group `G` act faithfully and doubly transitively on `Ω`. Every nontrivial normal
+subgroup of `G` contains the socle of `G`. -/
+theorem socle_le_of_normal_of_isMultiplyPretransitive_two [Finite G] [FaithfulSMul G Ω]
+    [IsMultiplyPretransitive G Ω 2] (M : Subgroup G) [M.Normal] (hM : M ≠ ⊥) : socle G ≤ M := by
+  obtain _ | _ := subsingleton_or_nontrivial Ω
+  · -- A group acting faithfully on at most one point is trivial, so it has no nontrivial subgroup.
+    have := FaithfulSMul.subsingleton G Ω
+    exact absurd (eq_bot_of_subsingleton M) hM
+  have hS := isMinimalNormal_socle_of_isMultiplyPretransitive_two (G := G) Ω
+  exact hS.le_of_centralizer_le
+    (centralizer_le_self_of_normal_of_isMultiplyPretransitive_two Ω (socle G) hS.ne_bot)
+    inferInstance hM
+
 /-- **Burnside's theorem**, in its combined form. A finite group `G` acting faithfully and doubly
 transitively on a type `Ω` has a normal subgroup contained in every nontrivial normal subgroup,
 and it is either regular and elementary abelian, or a simple group that is not commutative, has
@@ -326,8 +342,8 @@ theorem exists_isCancelSMul_or_isSimpleGroup_of_isMultiplyPretransitive_two [Fin
     exact Or.inl ⟨⊥, inferInstance, inferInstance, isCancelSMul_of_subsingleton,
       ⟨2, Nat.prime_two, fun _ ↦ Subsingleton.elim _ _⟩, inferInstance, fun _ _ _ ↦ bot_le⟩
   have hS := isMinimalNormal_socle_of_isMultiplyPretransitive_two (G := G) Ω
-  have hle (M : Subgroup G) := hS.le_of_centralizer_le
-    (centralizer_le_self_of_normal_of_isMultiplyPretransitive_two Ω (socle G) hS.ne_bot) (M := M)
+  have hle (M : Subgroup G) (_ : M.Normal) :=
+    socle_le_of_normal_of_isMultiplyPretransitive_two Ω M
   obtain ⟨ht, hf, hc, p, hp, hpow, -⟩ | ⟨hprim, hf, hs, hnc⟩ :=
     hS.isMulCommutative_or_isSimpleGroup (Ω := Ω)
   · exact Or.inl ⟨socle G, hS.normal, ht, hf, ⟨p, hp, hpow⟩, hc, hle⟩

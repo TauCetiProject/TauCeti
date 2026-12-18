@@ -52,8 +52,10 @@ being perfect, this is **wild inertia** `P_K`.
 
 The remaining structure needs no perfect residue field. Over a henselian discrete valuation ring
 each finite level, Galois or not, is a faithful action on a discrete valuation ring, the integral
-closure of `A`: its upper groups vanish eventually, so the
-`G_K^u` have trivial intersection, and its first lower group `G_1` is a `p`-group for `p` the
+closure of `A`: its upper groups vanish eventually. Hence `G_K^u` fixes every finite Galois level
+for large `u`. Since every neighbourhood of `1` in the Krull topology contains the restriction
+kernel of such a level, **`G_K^u` converges to `1`**, and in particular the `G_K^u` have trivial
+intersection. Moreover, at each finite level the first lower group `G_1` is a `p`-group for `p` the
 residue characteristic, trivial in residue characteristic zero. Hence the absolute first
 ramification group is **pro-`p`**, and trivial in residue characteristic zero; when the residue
 field is perfect these are statements about wild inertia `P_K`. Over an imperfect residue field they
@@ -78,6 +80,8 @@ concern only the elements restricting into every `G_1`, which need not be all of
   level.
 * `ValuationSubring.topologicalClosure_iSup_absoluteUpperRamificationGroup`: over a perfect residue
   field, `G_K^(0+)` is the absolute first ramification group, that is wild inertia.
+* `ValuationSubring.eventually_absoluteUpperRamificationGroup_subset`: every neighbourhood of `1`
+  contains `G_K^u` for all large `u`.
 * `ValuationSubring.iInf_absoluteUpperRamificationGroup_eq_bot`: the `G_K^u` have trivial
   intersection.
 * `ValuationSubring.isProP_absoluteFirstRamificationGroup`: the absolute first ramification group is
@@ -238,6 +242,33 @@ variable {K : Type*} [Field K] (O : ValuationSubring (AlgebraicClosure K))
   [HenselianRing (O.comap (algebraMap K (AlgebraicClosure K)))
     (maximalIdeal (O.comap (algebraMap K (AlgebraicClosure K))))]
 
+/-- **`G_K^u` eventually fixes every finite Galois level.** If the trace of `O` on `K` is a
+henselian (for instance complete) discrete valuation ring, then for every finite Galois
+intermediate field `M` the group `G_K^u` lies in the kernel of restriction to `M` for all large
+`u`: at that level the upper ramification groups vanish from some index on. -/
+theorem eventually_absoluteUpperRamificationGroup_le_ker_restrictNormalHom
+    (M : FiniteGaloisIntermediateField K (AlgebraicClosure K)) :
+    ∀ᶠ u in Filter.atTop, absoluteUpperRamificationGroup K O u ≤
+      (AlgEquiv.restrictNormalHom M : Field.absoluteGaloisGroup K →* Gal(M/K)).ker := by
+  obtain ⟨v, hv⟩ := exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot
+    (O.comap_comap_algebraMap (K := K) (M := M))
+  refine Filter.eventually_atTop.mpr ⟨v, fun u hu σ hσ ↦ ?_⟩
+  have hσM := (mem_absoluteUpperRamificationGroup_iff O).mp hσ M
+  rwa [hv u hu, Subgroup.map_bot, Subgroup.mem_bot] at hσM
+
+/-- **The absolute upper filtration converges to `1`.** If the trace of `O` on `K` is a henselian
+(for instance complete) discrete valuation ring, every neighbourhood of `1` in the Krull topology
+contains `G_K^u` for all large `u`: it contains the restriction kernel of some finite Galois level,
+which `G_K^u` eventually lies in. -/
+theorem eventually_absoluteUpperRamificationGroup_subset {U : Set (Field.absoluteGaloisGroup K)}
+    (hU : U ∈ nhds 1) :
+    ∀ᶠ u in Filter.atTop,
+      (absoluteUpperRamificationGroup K O u : Set (Field.absoluteGaloisGroup K)) ⊆ U := by
+  obtain ⟨M, hMU⟩ := exists_ker_restrictNormalHom_subset (L := AlgebraicClosure K) hU
+  filter_upwards [eventually_absoluteUpperRamificationGroup_le_ker_restrictNormalHom O M]
+    with u hu
+  exact fun σ hσ ↦ hMU (hu hσ)
+
 /-- **The absolute upper filtration has trivial intersection.** If the trace of `O` on `K` is a
 henselian (for instance complete) discrete valuation ring, the intersection of all the absolute
 upper ramification groups `G_K^u` is trivial: an element in all of them restricts trivially to
@@ -246,10 +277,8 @@ theorem iInf_absoluteUpperRamificationGroup_eq_bot :
     ⨅ u : ℝ, absoluteUpperRamificationGroup K O u = ⊥ := by
   refine eq_bot_iff.mpr fun σ hσ ↦ Subgroup.mem_bot.mpr <|
     eq_one_of_forall_restrictNormalHom_eq_one fun M ↦ ?_
-  obtain ⟨v, hv⟩ := exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot
-    (O.comap_comap_algebraMap (K := K) (M := M))
-  have hσM := (mem_absoluteUpperRamificationGroup_iff O).mp (Subgroup.mem_iInf.mp hσ v) M
-  rwa [hv v le_rfl, Subgroup.map_bot, Subgroup.mem_bot] at hσM
+  obtain ⟨u, hu⟩ := (eventually_absoluteUpperRamificationGroup_le_ker_restrictNormalHom O M).exists
+  exact hu (Subgroup.mem_iInf.mp hσ u)
 
 /-- **The absolute first ramification group is pro-`p`.** If the trace of `O` on `K` is a henselian
 (for instance complete) discrete valuation ring whose residue field has characteristic `p`, then the

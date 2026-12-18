@@ -52,6 +52,10 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
 
 ## Main results
 
+* `TauCeti.IsLubinTatePolynomial.exists_isEisensteinAt_aeval_eq_zero`: a primitive root is a root
+  of a monic Eisenstein polynomial of degree `(q - 1) q ^ (m - 1)` with constant coefficient `π`;
+  `TauCeti.IsLubinTatePolynomial.exists_minpoly_eq_map`: its minimal polynomial over `K` is the
+  image of such a polynomial.
 * `TauCeti.IsLubinTatePolynomial.finrank_adjoin_eq`: the degree of a primitive root.
 * `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModule_act`,
   `TauCeti.IsLubinTatePolynomial.aevalRoot_formalModule_act_mul`: `[a]_f` maps roots of the
@@ -105,11 +109,12 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π :
   {f : O[X]}
 
 /-- The primitive factor: the level-`m + 1` iterate is the level-`m` iterate times an Eisenstein
-polynomial of degree `(q - 1) q ^ m`, of the form `h ∘ f^{∘m}` with `h(0) = π`. -/
+polynomial of degree `(q - 1) q ^ m` with constant coefficient `π`, of the form `h ∘ f^{∘m}` with
+`h(0) = π`. -/
 private theorem exists_isEisensteinAt_factor (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
     ∃ g : O[X], g.IsMonicOfDegree ((q - 1) * q ^ m) ∧ g.IsEisensteinAt (maximalIdeal O) ∧
-      f.comp^[m + 1] X = f.comp^[m] X * g ∧
+      g.coeff 0 = π ∧ f.comp^[m + 1] X = f.comp^[m] X * g ∧
       ∃ h : O[X], h.coeff 0 = π ∧ g = h.comp (f.comp^[m] X) := by
   obtain ⟨h, hfh⟩ := X_dvd_iff.mpr hf.coeff_zero
   have hq : q ≠ 0 := hf.isLubinTateSeries.exponent_ne_zero
@@ -126,16 +131,51 @@ private theorem exists_isEisensteinAt_factor (hπ : Irreducible π)
   have hg := hdeg.comp (pow_ne_zero m hq) (hf.isMonicOfDegree_iterate m)
   have hgred : (h.comp (f.comp^[m] X)).map (residue O) = X ^ ((q - 1) * q ^ m) := by
     rw [map_comp, hred, hf.map_residue_iterate, X_pow_comp, ← pow_mul, mul_comm]
-  refine ⟨_, hg, hg.monic.isEisensteinAt_of_mem_of_notMem (maximalIdeal.isMaximal O).ne_top
-    (fun hi ↦ (residue_eq_zero_iff _).1
-      (map_coeff_eq_zero_of_map_eq_X_pow hgred (hi.trans_eq hg.natDegree_eq).ne))
-    ?_, ?_, h, h₀, rfl⟩
-  · have h0 : (f.comp^[m] X).eval 0 = 0 := by
+  have hg₀ : (h.comp (f.comp^[m] X)).coeff 0 = π := by
+    have h0 : (f.comp^[m] X).eval 0 = 0 := by
       rw [← coe_aeval_eq_eval]
       exact hf.aeval_zero_iterate m
     rw [coeff_zero_eq_eval_zero, eval_comp, h0, ← coeff_zero_eq_eval_zero, h₀]
-    exact hπ.notMem_maximalIdeal_sq
-  · rw [Function.iterate_succ_apply', hfh, mul_comp, X_comp]
+  refine ⟨_, hg, hg.monic.isEisensteinAt_of_mem_of_notMem (maximalIdeal.isMaximal O).ne_top
+    (fun hi ↦ (residue_eq_zero_iff _).1
+      (map_coeff_eq_zero_of_map_eq_X_pow hgred (hi.trans_eq hg.natDegree_eq).ne))
+    (hg₀ ▸ hπ.notMem_maximalIdeal_sq), hg₀, ?_, h, h₀, rfl⟩
+  rw [Function.iterate_succ_apply', hfh, mul_comp, X_comp]
+
+/-- **A primitive Lubin–Tate root is Eisenstein.** If `t` is a root of the `m`-th iterate of a
+Lubin–Tate polynomial for a uniformizer `π` in a domain, but not of the `(m - 1)`-st, then `t` is a
+root of a monic Eisenstein polynomial over `O` of degree `(q - 1) q ^ (m - 1)` with constant
+coefficient `π`. -/
+theorem exists_isEisensteinAt_aeval_eq_zero {B : Type*} [CommRing B] [IsDomain B] [Algebra O B]
+    (hπ : Irreducible π) (hf : IsLubinTatePolynomial π q f) {m : ℕ} {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
+    ∃ g : O[X], g.IsMonicOfDegree ((q - 1) * q ^ (m - 1)) ∧ g.IsEisensteinAt (maximalIdeal O) ∧
+      g.coeff 0 = π ∧ aeval t g = 0 := by
+  obtain _ | m := m
+  · exact absurd ht ht'
+  obtain ⟨g, hg, hgE, hg₀, hfg, -⟩ := exists_isEisensteinAt_factor hπ hf m
+  refine ⟨g, hg, hgE, hg₀, ?_⟩
+  rw [hfg, map_mul] at ht
+  exact (mul_eq_zero.mp ht).resolve_left (by simpa using ht')
+
+/-- **The minimal polynomial of a primitive Lubin–Tate root.** If `t` is a root of the `m`-th
+iterate of a Lubin–Tate polynomial for a uniformizer `π`, but not of the `(m - 1)`-st, then its
+minimal polynomial over the fraction field `K` of `O` is the image of a monic Eisenstein
+polynomial over `O` of degree `(q - 1) q ^ (m - 1)` with constant coefficient `π`. -/
+theorem exists_minpoly_eq_map {K L : Type*} [Field K] [Algebra O K] [IsFractionRing O K]
+    [Field L] [Algebra O L] [Algebra K L] [IsScalarTower O K L] (hπ : Irreducible π)
+    (hf : IsLubinTatePolynomial π q f) {m : ℕ} {t : L} (ht : aeval t (f.comp^[m] X) = 0)
+    (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
+    ∃ g : O[X], g.IsMonicOfDegree ((q - 1) * q ^ (m - 1)) ∧ g.IsEisensteinAt (maximalIdeal O) ∧
+      g.coeff 0 = π ∧ minpoly K t = g.map (algebraMap O K) := by
+  obtain ⟨g, hg, hgE, hg₀, hgt⟩ := exists_isEisensteinAt_aeval_eq_zero hπ hf ht ht'
+  have hq := hf.two_le hπ.not_isUnit
+  have hirr : Irreducible (g.map (algebraMap O K)) :=
+    hg.monic.irreducible_iff_irreducible_map_fraction_map.mp
+      (hgE.irreducible (maximalIdeal.isMaximal O).isPrime hg.monic.isPrimitive
+        (by rw [hg.natDegree_eq]; exact Nat.mul_pos (by omega) (by positivity)))
+  refine ⟨g, hg, hgE, hg₀, (minpoly.eq_of_irreducible_of_monic hirr ?_ (hg.monic.map _)).symm⟩
+  rwa [aeval_map_algebraMap]
 
 /-- **The degree of a primitive Lubin–Tate root.** If `t` is a root of the `m`-th iterate of a
 Lubin–Tate polynomial for a uniformizer `π`, but not of the `(m - 1)`-st, then `K(t)` has degree
@@ -145,21 +185,10 @@ theorem finrank_adjoin_eq {K L : Type*} [Field K] [Algebra O K] [IsFractionRing 
     (hf : IsLubinTatePolynomial π q f) {m : ℕ} {t : L} (ht : aeval t (f.comp^[m] X) = 0)
     (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
     Module.finrank K K⟮t⟯ = (q - 1) * q ^ (m - 1) := by
-  obtain _ | m := m
-  · exact absurd ht ht'
-  obtain ⟨g, hg, hgE, hfg, -⟩ := exists_isEisensteinAt_factor hπ hf m
-  have hgt : aeval t g = 0 := by
-    rw [hfg, map_mul] at ht
-    exact (mul_eq_zero.mp ht).resolve_left (by simpa using ht')
-  have hq := hf.two_le hπ.not_isUnit
-  have hirr : Irreducible (g.map (algebraMap O K)) :=
-    hg.monic.irreducible_iff_irreducible_map_fraction_map.mp
-      (hgE.irreducible (maximalIdeal.isMaximal O).isPrime hg.monic.isPrimitive
-        (by rw [hg.natDegree_eq]; exact Nat.mul_pos (by omega) (by positivity)))
-  have hgt' : aeval t (g.map (algebraMap O K)) = 0 := by rwa [aeval_map_algebraMap]
-  rw [IntermediateField.adjoin.finrank ⟨_, hg.monic.map _, by rwa [← aeval_def]⟩,
-    ← minpoly.eq_of_irreducible_of_monic hirr hgt' (hg.monic.map _), hg.monic.natDegree_map,
-    hg.natDegree_eq, Nat.add_sub_cancel]
+  obtain ⟨g, hg, -, -, hmin⟩ := exists_minpoly_eq_map (K := K) hπ hf ht ht'
+  have hgt : aeval t (g.map (algebraMap O K)) = 0 := hmin ▸ minpoly.aeval K t
+  rw [IntermediateField.adjoin.finrank ⟨_, hg.monic.map _, by rwa [← aeval_def]⟩, hmin,
+    hg.monic.natDegree_map, hg.natDegree_eq]
 
 /-- **Primitive Lubin–Tate roots exist.** If `f` is a Lubin–Tate polynomial for a uniformizer `π`
 and `L` is an algebraically closed field containing `O`, then the `(m + 1)`-st iterate of `f` has a
@@ -167,7 +196,7 @@ root in `L` which is not a root of the `m`-th iterate. -/
 theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {L : Type*} [Field L] [Algebra O L]
     [FaithfulSMul O L] [IsAlgClosed L] (hπ : Irreducible π) (hf : IsLubinTatePolynomial π q f)
     (m : ℕ) : ∃ t : L, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
-  obtain ⟨g, hg, -, hfg, h, h₀, rfl⟩ := exists_isEisensteinAt_factor hπ hf m
+  obtain ⟨g, hg, -, -, hfg, h, h₀, rfl⟩ := exists_isEisensteinAt_factor hπ hf m
   have hq := hf.two_le hπ.not_isUnit
   obtain ⟨t, ht⟩ := IsAlgClosed.exists_aeval_eq_zero L _ <| by
     rw [degree_eq_natDegree hg.monic.ne_zero, hg.natDegree_eq]
