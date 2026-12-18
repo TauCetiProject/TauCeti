@@ -141,6 +141,15 @@ theorem RaisesDegree.sub [SubNegZeroMonoid A] {X Y : Matrix η η A} (hX : Raise
   · exact hY r s fun hY0 ↦ h (by simp [hXrs, hY0])
   · exact hX r s hXrs
 
+/-- If `X` raises the degree `deg` by at least `d`, then its conjugate transpose `Xᴴ` raises the
+opposite degree `-deg` by at least `d`. -/
+theorem RaisesDegree.conjTranspose [AddMonoid A] [StarAddMonoid A] {X : Matrix η η A}
+    (hX : RaisesDegree deg d X) : RaisesDegree (-deg) d Xᴴ := by
+  intro r s h
+  have := hX s r fun h0 ↦ h (by simp [h0])
+  simp only [Pi.neg_apply]
+  omega
+
 /-- A matrix differing from the identity by a matrix that raises the degree by at least `0`
 raises the degree by at least `0` itself. -/
 theorem RaisesDegree.of_sub_one [AddGroupWithOne A] [DecidableEq η] {Y : Matrix η η A}
