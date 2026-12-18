@@ -82,8 +82,8 @@ factors with `a₃ = a₁⁻¹`, `a₄ = a₂⁻¹` and `b = f a₁ * b₁`. -/
 theorem isIntegral_of_group {G : Type*} [CommGroup G] (f : G →* N) : f.IsIntegral := by
   intro a₁ a₂ b₁ b₂ h
   refine ⟨a₁⁻¹, a₂⁻¹, f a₁ * b₁, ?_, ?_, by simp⟩
-  · rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
-  · rw [h, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
+  · simp [← mul_assoc, ← map_mul]
+  · simp [h, ← mul_assoc, ← map_mul]
 
 end MonoidHom
 
@@ -113,7 +113,7 @@ theorem not_isIntegral_subtype_closure_two_three :
   have h3 : (3 : ℕ) ∈ AddSubmonoid.closure ({2, 3} : Set ℕ) :=
     AddSubmonoid.subset_closure (by simp)
   obtain ⟨a₃, a₄, b, hb₁, hb₂, ha⟩ :=
-    h (a₁ := ⟨2, h2⟩) (a₂ := ⟨3, h3⟩) (b₁ := 1) (b₂ := 0) rfl
+    h (a₁ := ⟨2, h2⟩) (a₂ := ⟨3, h3⟩) (b₁ := 1) (b₂ := 0) (by simp)
   have : 2 + (a₃ : ℕ) = 3 + a₄ := congrArg Subtype.val ha
   simp only [AddSubmonoid.coe_subtype] at hb₁ hb₂
   obtain ⟨m, n, hmn⟩ := (AddSubmonoid.mem_closure_pair (2 : ℕ) 3 a₃).1 a₃.property

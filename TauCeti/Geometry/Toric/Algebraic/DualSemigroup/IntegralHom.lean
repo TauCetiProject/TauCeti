@@ -24,17 +24,16 @@ characteristic monoids are free. For instance `t = x * y` (`ℕ → ℕ²`, `1 �
 criterion, whereas the blow-up chart `(x, y) ↦ (x, x * v)` does not: the ray dual to
 `x` is positive on both coordinates.
 
-If moreover `σ` spans the ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ`
-is injective.
+An integral `θ` none of whose `tⱼ` is a unit of `P` is injective. In particular, if `σ` spans the
+ambient space (so `P` is sharp) and no `tⱼ` vanishes, an integral `θ` is injective.
 
 ## Main declarations
 
-* `TauCeti.Toric.exists_mem_dualSemigroup_apply_primitiveGenerator_eq_zero_and_pos`: each ray of a
-  toric cone is cut out by a character vanishing at its primitive generator and positive at the
-  primitive generators of all other rays.
 * `TauCeti.Toric.isIntegral_iff_forall_toricRay_subsingleton`: the cone criterion for integrality.
-* `TauCeti.Toric.injective_of_isIntegral`: integral homomorphisms with nonzero coordinate
-  characters into the dual semigroup of a spanning cone are injective.
+* `TauCeti.Toric.injective_of_isIntegral`: integral homomorphisms whose coordinate characters are
+  not units are injective.
+* `TauCeti.Toric.injective_of_isIntegral_of_span_eq_top`: integral homomorphisms with nonzero
+  coordinate characters into the dual semigroup of a spanning cone are injective.
 
 ## References
 
@@ -51,35 +50,6 @@ open Finsupp
 
 variable {N V ι : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} {σ : PointedCone ℝ V} {hi : IsIntegralLattice i}
-
-/-- Every ray `ρ` of a toric cone `σ` is cut out by a character `m` of the dual semigroup: `m`
-vanishes at the primitive generator of `ρ` and is strictly positive at the primitive generator of
-every other ray of `σ`. -/
-theorem exists_mem_dualSemigroup_apply_primitiveGenerator_eq_zero_and_pos
-    (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) (ρ : ToricRay σ) :
-    ∃ m ∈ dualSemigroup hi σ, m (primitiveGenerator hi hσ ρ) = 0 ∧
-      ∀ ρ' : ToricRay σ, ρ' ≠ ρ → 0 < m (primitiveGenerator hi hσ ρ') := by
-  obtain ⟨m, hm, hmρ⟩ : ∃ m ∈ dualSemigroup hi σ,
-      σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m)) = ρ.toPointedCone :=
-    hσ.rational.exists_mem_dualSemigroup_inf_ker_eq hi ρ.val.isFaceOf
-  -- A primitive generator lies on `ρ` exactly when `m` vanishes there.
-  have hmem (ρ' : ToricRay σ) (h0 : m (primitiveGenerator hi hσ ρ') = 0) :
-      i (primitiveGenerator hi hσ ρ') ∈ ρ.toPointedCone := by
-    rw [← hmρ]
-    refine ⟨ρ'.val.isFaceOf.le (primitiveGenerator_mem hi hσ ρ'), ?_⟩
-    rw [SetLike.mem_coe, PointedCone.mem_ofSubmodule_iff, LinearMap.mem_ker,
-      hi.realCharacter_apply, h0, Int.cast_zero]
-  refine ⟨m, hm, ?_, fun ρ' hρ' ↦ ?_⟩
-  · have hv : i (primitiveGenerator hi hσ ρ) ∈
-        σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m)) := by
-      rw [hmρ]
-      exact primitiveGenerator_mem hi hσ ρ
-    exact_mod_cast (hi.realCharacter_apply m _).symm.trans hv.2
-  · refine lt_of_le_of_ne ((mem_dualSemigroup_iff_primitiveGenerator hi hσ m).1 hm ρ') fun h0 ↦
-      hρ' (ToricRay.eq_of_toPointedCone_le hσ.salient ?_)
-    exact ρ'.toPointedCone_le_of_mem (hσ.salient.anti ρ'.val.isFaceOf.le)
-      (primitiveGenerator_mem hi hσ ρ')
-      (by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ')) (hmem ρ' h0.symm)
 
 /-- The value of `θ a` at a lattice vector is the corresponding combination of the values of the
 coordinate characters `θ eₖ`. -/
@@ -120,6 +90,15 @@ private theorem mul_le_coe_apply {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
 
 variable (hσ : IsToricCone i σ)
 
+/-- If at most one coordinate character is positive at the primitive generator of `ρ` and `θ eⱼ`
+is, then every other coordinate character vanishes there. -/
+private theorem apply_primitiveGenerator_eq_zero_of_subsingleton
+    {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {ρ : ToricRay σ} {j k : ι}
+    (h : {j | 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}.Subsingleton)
+    (hj : 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)) (hk : k ≠ j) :
+    (θ (single k 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
+  le_antisymm (not_lt.1 fun hk' ↦ hk (h hk' hj)) (apply_primitiveGenerator_nonneg hi hσ ρ _)
+
 include hσ in
 /-- The sufficiency half of the cone criterion. Given `θ a₁ + b₁ = θ a₂ + b₂`, put
 `c = a₁ ⊓ a₂`; then `b = b₁ - θ (a₂ - c)` lies in the dual semigroup, because at each primitive
@@ -143,15 +122,13 @@ private theorem isIntegral_of_forall_subsingleton (θ : (ι →₀ ℕ) →+ dua
     by_cases hpos : ∃ j, 0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)
     · obtain ⟨j, hj⟩ := hpos
       have hzero : ∀ k, k ≠ j → (θ (single k 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
-        fun k hk ↦ le_antisymm (not_lt.1 fun hk' ↦ hk (h ρ hk' hj))
-          (apply_primitiveGenerator_nonneg hi hσ ρ _)
+        fun _ hk ↦ apply_primitiveGenerator_eq_zero_of_subsingleton hσ (h ρ) hj hk
       rw [coe_apply_eq_mul hzero a₁, coe_apply_eq_mul hzero a₂] at hval
       rw [coe_apply_eq_mul hzero (a₂ - c), Finsupp.tsub_apply, Finsupp.inf_apply]
       rcases le_total (a₁ j) (a₂ j) with hle | hle
       · rw [inf_eq_left.2 hle, Nat.cast_sub hle]
         nlinarith
-      · rw [inf_eq_right.2 hle, Nat.sub_self, Nat.cast_zero, zero_mul, sub_zero]
-        exact hb₁
+      · simpa [inf_eq_right.2 hle] using hb₁
     · simp only [not_exists, not_lt] at hpos
       rw [coe_apply_eq_zero fun k ↦ le_antisymm (hpos k)
         (apply_primitiveGenerator_nonneg hi hσ ρ _), sub_zero]
@@ -189,6 +166,9 @@ private theorem subsingleton_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigr
     exists_mem_dualSemigroup_apply_primitiveGenerator_eq_zero_and_pos hi hσ ρ
   set v := primitiveGenerator hi hσ ρ with hv
   clear_value v
+  have hnonneg (x : dualSemigroup hi σ) : 0 ≤ (x : N →+ ℤ) v := by
+    rw [hv]
+    exact apply_primitiveGenerator_nonneg hi hσ ρ x
   -- A natural number `K` bounding `(θ eⱼ) v * θ eₖ` on all primitive ray generators.
   have := ToricRay.finite_of_fg hσ.fg
   obtain ⟨K₀, hK₀⟩ := (Set.finite_range fun ρ' : ToricRay σ ↦
@@ -224,9 +204,8 @@ private theorem subsingleton_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigr
   simp only [AddSubmonoid.coe_add, AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, hmv,
     smul_zero] at hfv
   -- Now `0 = (θ a₃) v + b v ≥ a₃ k * β ≥ α * β > 0`.
-  nlinarith [mul_le_coe_apply
-      (fun l ↦ hv ▸ apply_primitiveGenerator_nonneg hi hσ ρ (θ (single l 1))) a₃ k,
-    hv ▸ apply_primitiveGenerator_nonneg hi hσ ρ b, (by omega : (θ (single j 1) : N →+ ℤ) v ≤ a₃ k)]
+  nlinarith [mul_le_coe_apply (fun l ↦ hnonneg (θ (single l 1))) a₃ k, hnonneg b,
+    (by omega : (θ (single j 1) : N →+ ℤ) v ≤ a₃ k)]
 
 include hσ in
 /-- **The cone criterion for integrality.** A homomorphism `θ` from the free commutative monoid
@@ -239,35 +218,44 @@ theorem isIntegral_iff_forall_toricRay_subsingleton (θ : (ι →₀ ℕ) →+ d
 
 include hσ in
 /-- An integral homomorphism `θ` from the free commutative monoid on `ι` into the dual semigroup
-of a toric cone spanning the ambient space (so that the dual semigroup is sharp) is injective as
-soon as no coordinate character `θ eⱼ` is zero: each `θ eⱼ` is positive at some primitive ray
-generator `v`, where every other coordinate character vanishes, so `(θ a) v = a j * (θ eⱼ) v`
-recovers `a j`. -/
+of a toric cone is injective as soon as no coordinate character `θ eⱼ` is a unit: each `θ eⱼ` is
+then positive at some primitive ray generator `v`, where every other coordinate character
+vanishes, so `(θ a) v = a j * (θ eⱼ) v` recovers `a j`. -/
 theorem injective_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} (hθ : θ.IsIntegral)
-    (hspan : Submodule.span ℝ (σ : Set V) = ⊤) (h0 : ∀ j, θ (single j 1) ≠ 0) :
-    Function.Injective θ := by
+    (h0 : ∀ j, ¬ IsAddUnit (θ (single j 1))) : Function.Injective θ := by
   intro a a' haa'
   ext j
-  -- Some primitive ray generator is positive on `θ eⱼ`.
+  -- Some primitive ray generator is positive on `θ eⱼ`, as otherwise `-θ eⱼ` is nonnegative on `σ`.
   obtain ⟨ρ, hρ⟩ : ∃ ρ : ToricRay σ,
       0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) := by
     by_contra! hle
-    refine h0 j (Subtype.ext (hi.realCharacter_injective ?_))
-    have hzero (ρ : ToricRay σ) : (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
-      le_antisymm (hle ρ) (apply_primitiveGenerator_nonneg hi hσ ρ _)
     have hneg : -(θ (single j 1) : N →+ ℤ) ∈ dualSemigroup hi σ :=
-      (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).2 fun ρ ↦ by simp [hzero ρ]
-    rw [AddSubmonoid.coe_zero, map_zero]
-    refine LinearMap.ext_on hspan fun x hx ↦ le_antisymm ?_ ((mem_dualSemigroup hi _).1
-      (θ (single j 1)).property hx)
-    simpa using (mem_dualSemigroup hi _).1 hneg hx
+      (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).2 fun ρ ↦ by simpa using hle ρ
+    exact h0 j (isAddUnit_iff_exists_neg.2 ⟨⟨_, hneg⟩, Subtype.ext (by simp)⟩)
   have hzero (k : ι) (hk : k ≠ j) :
       (θ (single k 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
-    le_antisymm (not_lt.1 fun hk' ↦ hk
-      ((isIntegral_iff_forall_toricRay_subsingleton hσ θ).1 hθ ρ hk' hρ))
-      (apply_primitiveGenerator_nonneg hi hσ ρ _)
+    apply_primitiveGenerator_eq_zero_of_subsingleton hσ
+      ((isIntegral_iff_forall_toricRay_subsingleton hσ θ).1 hθ ρ) hρ hk
   have h := congrArg (fun x : dualSemigroup hi σ ↦ (x : N →+ ℤ) (primitiveGenerator hi hσ ρ)) haa'
   rw [coe_apply_eq_mul hzero a, coe_apply_eq_mul hzero a'] at h
   exact_mod_cast mul_right_cancel₀ hρ.ne' h
+
+include hσ in
+/-- An integral homomorphism `θ` from the free commutative monoid on `ι` into the dual semigroup
+of a toric cone spanning the ambient space is injective as soon as no coordinate character `θ eⱼ`
+is zero: the dual semigroup is then sharp, so a nonzero `θ eⱼ` is not a unit. -/
+theorem injective_of_isIntegral_of_span_eq_top {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
+    (hθ : θ.IsIntegral) (hspan : Submodule.span ℝ (σ : Set V) = ⊤)
+    (h0 : ∀ j, θ (single j 1) ≠ 0) : Function.Injective θ := by
+  refine injective_of_isIntegral hσ hθ fun j hu ↦ h0 j ?_
+  obtain ⟨u, hu⟩ := isAddUnit_iff_exists_neg.1 hu
+  have hneg : -(θ (single j 1) : N →+ ℤ) ∈ dualSemigroup hi σ := by
+    rw [neg_eq_of_add_eq_zero_right (by rw [← AddSubmonoid.coe_add, hu, AddSubmonoid.coe_zero])]
+    exact u.property
+  refine Subtype.ext (hi.realCharacter_injective ?_)
+  rw [AddSubmonoid.coe_zero, map_zero]
+  refine LinearMap.ext_on hspan fun x hx ↦ le_antisymm ?_ ((mem_dualSemigroup hi _).1
+    (θ (single j 1)).property hx)
+  simpa using (mem_dualSemigroup hi _).1 hneg hx
 
 end TauCeti.Toric
