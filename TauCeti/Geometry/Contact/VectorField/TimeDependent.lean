@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Geometry.Contact.VectorField.ContactLine
 public import TauCeti.Geometry.Contact.Hamiltonian.TimeDependent
-public import TauCeti.Geometry.Manifold.Distribution.Preserving.Opens
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
-import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 
 /-!
 # Flows of time-dependent sections of the contact line
@@ -28,12 +25,12 @@ jointly smooth time-dependent vector field `V`. It is the line-valued form of th
 contact Hamiltonian flows of `TauCeti.Geometry.Contact.Hamiltonian.TimeDependent`, and needs no
 coorientation.
 
-* **Locality.** On an open subset `U` the restriction of `X_V` is the contact vector field of the
-  restriction of `V` for the restricted contact structure
-  (`TauCeti.IsContactDistribution.contactVectorField_restrict_opens`). If `D` is the kernel of a
-  contact form `γ` on `U`, then on `U` the field `X_V` is the contact Hamiltonian vector field of
-  `γ(V)`, the function representing `[V]` in the trivialization of `L` given by `γ`
+* **Locality.** The arguments are local, and use that `X_V` restricts to open subsets: if `D` is
+  the kernel of a contact form `γ` on an open subset `U`, then on `U` the field `X_V` is the contact
+  Hamiltonian vector field of `γ(V)`, the function representing `[V]` in the trivialization of `L`
+  given by `γ`
   (`TauCeti.IsContactDistribution.contactVectorField_eq_contactHamiltonianVectorField_of_opens`).
+  Such forms exist near every point (`TauCeti.IsContactDistribution.exists_opens_isContactForm`).
 * **Regularity.** The fields `(u, x) ↦ X_u(x)` are jointly smooth
   (`TauCeti.IsContactDistribution.contMDiff_contactVectorField_uncurry`): near each point they are
   contact Hamiltonian vector fields of a local contact form.
@@ -47,8 +44,9 @@ coorientation.
   `TauCeti.IsContactDistribution`).
 * **Second-order zeros.** Suppose that in a contact form `γ` on an open subset defining `D` the
   functions `G_u = γ(V_u)` vanish together with their differentials at `p`. Then every `X_u`
-  vanishes at `p` (`TauCeti.IsContactDistribution.contactVectorField_eq_zero_of_jet_eq_zero`), the
-  differential of the flow at `p` preserves `γ_p`, so it induces the identity on the contact line
+  vanishes at `p` (`TauCeti.IsContactDistribution.contactVectorField_eq_zero_of_jet_eq_zero` for
+  each `u`), the differential of the flow at `p` preserves `γ_p`, so it induces the identity on the
+  contact line
   (`apply_mfderiv_timeDependentFlowOf_contactVectorField_of_opens`), and the differentials
   `A(u) = dφ_{s,u}(p)` solve `A' = L_t A` for the linearization `L_t`, which takes values in `D p`
   and is determined by `dγ_p(L_t w, v) = -Hess G_t (p) (w, v)` for `v ∈ D p`
@@ -65,8 +63,6 @@ computed in any local contact form from the Hessians of the local Hamiltonians.
 
 All declarations are in the namespace `TauCeti.IsContactDistribution`.
 
-* `contactVectorField_eq_contactHamiltonianVectorField_of_opens`: in a contact form on an open
-  subset, the contact vector field of a section is a contact Hamiltonian vector field.
 * `contMDiff_contactVectorField_uncurry`: the contact vector fields of a time-dependent section are
   jointly smooth.
 * `map_mfderiv_timeDependentFlowOf_contactVectorField`: their flow preserves the contact
@@ -99,86 +95,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] {D : Π x : M, Submodule ℝ (TangentSpace I x)}
-  {V : Π x : M, TangentSpace I x}
-
-/-! ### Restriction to open subsets -/
-
-omit [FiniteDimensional ℝ E] in
-/-- A smooth vector field restricts to a smooth vector field on an open subset. -/
-private theorem contMDiff_restrict_opens (hV : CMDiff ∞ (T% V)) (U : Opens M) :
-    ContMDiff I I.tangent ∞ (fun y : U ↦ (⟨y, V y⟩ : TangentBundle I U)) := fun y ↦ by
-  simpa only [Manifold.tangentSpaceOpenEquiv_symm_apply] using
-    Manifold.contMDiffAt_restrictOpen_vectorField (U := U) (x := y) (hV y)
-
-variable [T2Space M]
-
-/-- **The contact vector field of a section restricts to open subsets.** On an open subset `U`,
-the restriction of the contact vector field of `V` for a smooth contact structure `D` is the
-contact vector field of the restriction of `V` for the restriction `D|_U` of `D`. -/
-theorem IsContactDistribution.contactVectorField_restrict_opens
-    (hD : IsContactDistribution I ∞ D) (hV : CMDiff ∞ (T% V)) (U : Opens M) :
-    (fun y : U ↦ (contactVectorField I D V y : TangentSpace I y)) =
-      contactVectorField I
-        (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
-        (fun y : U ↦ (V y : TangentSpace I y)) := by
-  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
-  have hXs := contMDiff_contactVectorField hD hV
-  refine (eq_contactVectorField_iff (hD.comap_mfderiv_subtypeVal (by simp) U)
-    (contMDiff_restrict_opens hV U)
-    ((contMDiff_restrict_opens hXs U).mdifferentiable (by simp))).2 ⟨?_, fun y ↦ ?_⟩
-  · simpa only [Manifold.tangentSpaceOpenEquiv_symm_apply] using
-      (preservesDistribution_contactVectorField hD hV).comap_mfderiv_subtypeVal (U := U)
-        (hXs.of_le (by simp)).contMDiffOn
-  · rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply]
-    exact contactVectorField_sub_mem hD hV y
-
-/-- **The contact vector field of a section in a contact form on an open subset.** If `γ` is a
-contact form on an open subset `U` whose kernel is the restriction of the smooth contact structure
-`D`, then on `U` the contact vector field of `V` is the contact Hamiltonian vector field of
-`γ(V)`, the function representing the section `[V]` in the trivialization of the contact line
-given by `γ`. -/
-theorem IsContactDistribution.contactVectorField_eq_contactHamiltonianVectorField_of_opens
-    (hD : IsContactDistribution I ∞ D) (hV : CMDiff ∞ (T% V)) {U : Opens M}
-    {γ : SmoothForm I U ℝ 1} (hγ : γ.IsContactForm)
-    (hγD : ∀ y : U,
-      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
-    (y : U) :
-    contactVectorField I D V y =
-      γ.contactHamiltonianVectorField (fun z ↦ γ.val z ![(V z : TangentSpace I z)]) y := by
-  have h := congrFun (hD.contactVectorField_restrict_opens hV U) y
-  rw [show (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) =
-      γ.kerDistribution from (funext hγD).symm] at h
-  exact h.trans
-    (congrFun (hγ.contactVectorField_kerDistribution (contMDiff_restrict_opens hV U)) y)
-
-/-! ### Local contact forms on open subsets -/
-
-/-- Near every point, a smooth contact structure is the kernel of a contact form on an open
-neighbourhood. -/
-private theorem IsContactDistribution.exists_opens_isContactForm
-    (hD : IsContactDistribution I ∞ D) (x₀ : M) :
-    ∃ U : Opens M, x₀ ∈ U ∧ ∃ γ : SmoothForm I U ℝ 1, γ.IsContactForm ∧ ∀ y : U,
-      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap := by
-  obtain ⟨W, hW, hx₀, α, hα⟩ := hD.exists_smoothForm_ker_eq_isContactFormAt x₀
-  refine ⟨⟨W, hW⟩, hx₀, SmoothForm.mpullback Subtype.val contMDiff_subtypeVal α,
-    SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun y ↦
-      (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α y).2 (hα y y.property).2,
-    fun y ↦ ?_⟩
-  rw [SmoothForm.kerDistribution_mpullback, SmoothForm.kerDistribution_eq_ker,
-    (hα y y.property).1]
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- On an open subset carrying a contact form `γ` with kernel `D`, a vector of `M` at a point of
-the subset lies in `D` exactly when `γ` kills it. -/
-private theorem mem_iff_of_opens {U : Opens M} {γ : SmoothForm I U ℝ 1}
-    (hγD : ∀ y : U,
-      γ.kerDistribution y = (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap)
-    (y : U) (w : TangentSpace I (y : M)) :
-    w ∈ D y ↔ γ.val y ![(w : TangentSpace I y)] = 0 := by
-  have h := SmoothForm.mem_kerDistribution (α := γ) (x := y) (v := (w : TangentSpace I y))
-  rw [hγD y, Submodule.comap_mfderiv_subtype_val] at h
-  exact h
+  [IsManifold I ∞ M] [T2Space M] {D : Π x : M, Submodule ℝ (TangentSpace I x)}
 
 /-! ### Time-dependent sections of the contact line -/
 
@@ -199,15 +116,8 @@ omit [FiniteDimensional ℝ E] [T2Space M] in
 jointly smooth function on the open subset. -/
 private theorem contMDiff_apply_restrict {U : Opens M} (γ : SmoothForm I U ℝ 1) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ∞
-      (uncurry fun u (z : U) ↦ γ.val z ![(V u z : TangentSpace I z)]) := fun q ↦ by
-  have hγ : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (fun q : ℝ × U ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-        (E := fun y : U ↦ TangentSpace I y →L[ℝ] ℝ)
-        q.2 (SmoothForm.degreeOneEquiv γ q.2)) q :=
-    ((SmoothForm.degreeOneEquiv γ).contMDiff q.2).comp q contMDiffAt_snd
-  exact (ContMDiffAt.clm_bundle_apply_scalar hγ
-    (contMDiff_timeDependentField_opens (U := U) hV q)).congr_of_eventuallyEq
-      (.of_forall fun m ↦ (SmoothForm.degreeOneEquiv_apply_apply_vec γ m.2 _).symm)
+      (uncurry fun u (z : U) ↦ γ.val z ![(V u z : TangentSpace I z)]) :=
+  γ.contMDiff_apply_vectorField_uncurry (contMDiff_timeDependentField_opens hV)
 
 variable (hD : IsContactDistribution I ∞ D)
 include hD
@@ -286,13 +196,14 @@ private theorem mfderiv_timeDependentFlowOf_mem_of_opens {U : Opens M} {γ : Smo
   have hX₁ := (hD.contMDiff_contactVectorField_uncurry hV).of_le (m := 1) (by simp)
   obtain ⟨-, hφ⟩ := timeDependentFlowOf_restrict_opens hX₁ hz
   rw [mfderiv_timeDependentFlowOf_restrict_opens_apply hX₁ hz v, ← hφ]
-  refine (mem_iff_of_opens hγD _ _).2 ?_
+  refine (SmoothForm.mem_iff_apply_eq_zero_of_kerDistribution_eq_comap hγD _ _).2 ?_
   -- On `U` the field is a contact Hamiltonian field of `γ`, whose flow rescales `γ`.
   have hZ : (fun u (y : U) ↦ contactVectorField I D (V u) y) =
       fun u ↦ γ.contactHamiltonianVectorField fun y ↦ γ.val y ![(V u y : TangentSpace I y)] :=
     funext (contactVectorField_eq_of_opens hV hD hγ hγD)
   rw [hZ] at hz ⊢
-  have h0 : γ.val z ![(v : TangentSpace I z)] = 0 := (mem_iff_of_opens hγD z v).1 hv
+  have h0 : γ.val z ![(v : TangentSpace I z)] = 0 :=
+    (SmoothForm.mem_iff_apply_eq_zero_of_kerDistribution_eq_comap hγD z v).1 hv
   have h := (TauCeti.mpullback_apply_one _ γ.val z (v : TangentSpace I z)).symm.trans
     (congrArg (· ![(v : TangentSpace I z)])
       (hγ.mpullback_timeDependentFlowOf_contactHamiltonianVectorField
@@ -373,15 +284,6 @@ variable {U : Opens M} {γ : SmoothForm I U ℝ 1} (hγ : γ.IsContactForm)
     mvfderiv I (fun z : U ↦ γ.val z ![(V u z : TangentSpace I z)]) p = 0)
 include hγ hγD hp
 
-omit [I.Boundaryless] in
-/-- **The contact vector fields vanish at a second-order zero of a section.** If, in a contact form
-`γ` on an open subset defining `D`, the `γ`-components of all the sections `[V_u]` vanish together
-with their differentials at `p`, then every contact vector field `X_u` vanishes at `p`. -/
-theorem IsContactDistribution.contactVectorField_eq_zero_of_jet_eq_zero (u : ℝ) :
-    contactVectorField I D (V u) p = 0 := by
-  rw [contactVectorField_apply_eq_of_opens hV hD hγ hγD,
-    γ.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2, map_zero]
-
 /-- The differential of the flow at a second-order zero is that of the flow of the contact
 Hamiltonian fields of the `γ`-components, computed in the open subset. -/
 private theorem mfderiv_timeDependentFlowOf_apply_eq_of_opens (s t : ℝ) (v : E) :
@@ -392,7 +294,8 @@ private theorem mfderiv_timeDependentFlowOf_apply_eq_of_opens (s t : ℝ) (v : E
   rw [mfderiv_timeDependentFlowOf_restrict_opens_apply hX₁
     (mem_timeDependentFlowDomain_of_forall_eq_zero
       (X := fun u (z : U) ↦ contactVectorField I D (V u) z)
-      (hD.contactVectorField_eq_zero_of_jet_eq_zero hV hγ hγD hp) s t) v]
+      (fun u ↦ hD.contactVectorField_eq_zero_of_jet_eq_zero (contMDiff_slice hV u) hγ hγD
+        (hp u).1 (hp u).2) s t) v]
   exact congrArg (fun Y ↦ mfderiv I I (timeDependentFlowOf Y s t) p v)
     (funext (contactVectorField_eq_of_opens hV hD hγ hγD))
 
