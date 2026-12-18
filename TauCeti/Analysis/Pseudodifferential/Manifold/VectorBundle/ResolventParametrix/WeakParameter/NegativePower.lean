@@ -216,10 +216,8 @@ private theorem exists_smul_eq_sum_of_hasParameterDecay
     ((hC i).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))))
   refine ⟨b, fun i x hx ξ r ↦ ?_, fun r hr u ↦ ?_⟩
-  · rw [hb]
-    by_cases hr : r ∈ R i
-    · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr, smul_zero]
+  · rw [hb, WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+      (ψ₁ i).contDiff _ hx, smul_zero]
   obtain ⟨w, hw, hG⟩ := hL r hr u
   refine ⟨fun i ↦ r • w i, fun i ↦ ?_, ?_⟩
   · -- The symbol `bᵢ(r)` is `r` times the symbol `ψ₁ᵢ Cᵢ(r)`.
