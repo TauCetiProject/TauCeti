@@ -241,6 +241,8 @@ noncomputable def indecomposableReflectionEquivalence :
     ⟨fun i h ↦ h.of_iso ((Q).ι.mapIso i)⟩
   refine adj.reflectionEquivalence.congrFullSubcategory (funext fun X ↦ propext ?_)
   have : Epi X.obj.hom := X.property
+  -- Unfold the inverse image supplied by congrFullSubcategory. Both predicates are
+  -- lambdas on the underlying objects, so evaluating them needs only beta reduction.
   change Indecomposable (adj.reflectionEquivalence.functor.obj X).obj ↔ Indecomposable X.obj
   rw [reflectionEquivalence_functor_obj_obj]
   refine ⟨fun h ↦ ?_, fun h ↦ adj.indecomposable_sinkFunctor_obj h⟩
