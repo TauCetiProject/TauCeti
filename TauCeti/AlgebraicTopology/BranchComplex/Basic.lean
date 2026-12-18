@@ -104,6 +104,7 @@ theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
   rw [← inv_mem_iff, MulAction.mem_stabilizer_iff, smul_def, inv_inv]
 
 /-- A natural transformation commutes with restriction along injections. -/
+@[simp]
 theorem naturality_restrict {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) {m n : ℕ}
     (f : Fin m ↪ Fin n) (c : B₁.cell n) :
     φ.app (op ⟨m⟩) (B₁.restrict f c) = B₂.restrict f (φ.app (op ⟨n⟩) c) :=
