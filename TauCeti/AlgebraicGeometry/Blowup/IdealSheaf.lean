@@ -129,6 +129,18 @@ abbrev blowup : Scheme.{u} :=
 abbrev blowupToBase : I.blowup ⟶ X :=
   I.reesAlgebra.obj.relativeProjToBase
 
+namespace BlowupOver
+
+/-- View the blowup as a scheme over the base via the blowup projection. -/
+scoped instance blowupOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
+    J.blowup.Over S := ⟨J.blowupToBase ≫ (X ↘ S)⟩
+
+/-- The blowup projection respects the induced structure map. -/
+scoped instance blowupToBaseIsOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
+    J.blowupToBase.IsOver S := ⟨rfl⟩
+
+end BlowupOver
+
 /-- The **affine chart of the blowup** over an affine open `U` of `X`: the open immersion of the
 blowup `Proj Γ(X, U)[I(U)t]` of `Spec Γ(X, U)` along `V(I(U))` into the blowup of `X` along
 `V(I)`. Its image is the preimage of `U` (`isPullback_blowupChart`). -/
