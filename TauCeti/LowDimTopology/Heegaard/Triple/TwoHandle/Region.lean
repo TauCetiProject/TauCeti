@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.GaugeRescale
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.AddCircle
+import TauCeti.Topology.Algebra.Order.Ring
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import TauCeti.Topology.Maps.IsOpenMap
@@ -143,12 +144,17 @@ theorem mem_twoHandleTorusRegion_iff {r : Fin (p + 2)} {x : UnitAddTorus (Fin 2)
   simp only [twoHandleTorusRegion, mem_image, mem_twoHandleCell_iff]
   exact exists_congr fun v ↦ by tauto
 
-/-- The image of `v` lies in `R_r` when some integer translate `v + n` lies in its piece of the
-rectangle. -/
-private theorem coe_mem_twoHandleTorusRegion_of_add {v : Fin 2 → ℝ} (n : Fin 2 → ℤ)
-    {r : Fin (p + 2)} (h : v + (fun i ↦ (n i : ℝ)) ∈ twoHandleCell p r) :
+/-- **A criterion for membership in `R_r`.** The image of a point `v ∈ ℝ²` lies in `R_r` when
+some integer translate `w = v + n` satisfies `-1 / (2p) < w₀ < 1 - 1 / (2p)`, `0 < w₁ < 1` and
+`r - 1 < p w₀ + w₁ < r`. -/
+theorem coe_mem_twoHandleTorusRegion {v : Fin 2 → ℝ} (n : Fin 2 → ℤ) {r : Fin (p + 2)}
+    (h₀ : -(2 * p : ℝ)⁻¹ < v 0 + n 0) (h₁ : v 0 + n 0 < 1 - (2 * p : ℝ)⁻¹)
+    (h₂ : 0 < v 1 + n 1) (h₃ : v 1 + n 1 < 1)
+    (h₄ : (r : ℝ) - 1 < p * (v 0 + n 0) + (v 1 + n 1))
+    (h₅ : p * (v 0 + n 0) + (v 1 + n 1) < r) :
     (fun i ↦ (v i : UnitAddCircle)) ∈ twoHandleTorusRegion p r :=
-  ⟨_, h, (UnitAddTorus.coe_eq_coe_iff.2 ⟨n, rfl⟩).symm⟩
+  ⟨v + fun i ↦ (n i : ℝ), mem_twoHandleCell_iff.2 ⟨⟨h₀, h₁⟩, ⟨h₂, h₃⟩, h₄, h₅⟩,
+    (UnitAddTorus.coe_eq_coe_iff.2 ⟨n, rfl⟩).symm⟩
 
 /-- For `p ≥ 1` the real number `p` is positive. -/
 private theorem natCast_pos [NeZero p] : (0 : ℝ) < p :=
@@ -436,22 +442,8 @@ private theorem mem_twoHandleTorusRegion_of_lift {a b : ℝ} (n₀ n₁ : ℤ) {
     (h₅ : p * (a + n₀) + (b + n₁) < ρ) :
     ![(a : UnitAddCircle), (b : UnitAddCircle)] ∈ twoHandleTorusRegion p r := by
   rw [vecCons_coe]
-  refine coe_mem_twoHandleTorusRegion_of_add ![n₀, n₁] ?_
-  rw [mem_twoHandleCell_iff, hρ]
-  simp only [Pi.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  exact ⟨⟨h₀, h₁⟩, ⟨h₂, h₃⟩, h₄, h₅⟩
-
-/-- An affine function `a + b ε` of `ε` that is below `c` at `ε = 0` stays below `c` near `0`. -/
-private theorem eventually_add_mul_lt (s : Set ℝ) {a b c : ℝ} (h : a < c) :
-    ∀ᶠ ε in 𝓝[s] (0 : ℝ), a + b * ε < c :=
-  (((continuous_const.add (continuous_const.mul continuous_id)).tendsto' (0 : ℝ) a
-    (by simp)).eventually_lt_const h).filter_mono nhdsWithin_le_nhds
-
-/-- An affine function `a + b ε` of `ε` that is above `c` at `ε = 0` stays above `c` near `0`. -/
-private theorem eventually_lt_add_mul (s : Set ℝ) {a b c : ℝ} (h : c < a) :
-    ∀ᶠ ε in 𝓝[s] (0 : ℝ), c < a + b * ε :=
-  (((continuous_const.add (continuous_const.mul continuous_id)).tendsto' (0 : ℝ) a
-    (by simp)).eventually_const_lt h).filter_mono nhdsWithin_le_nhds
+  subst hρ
+  exact coe_mem_twoHandleTorusRegion ![n₀, n₁] h₀ h₁ h₂ h₃ h₄ h₅
 
 /-- A point `t` of the `α`-arc starting at `w_m`, `m / p < t < (m + 1) / p`, has
 `m < p t < m + 1` and `t ≥ 0`. -/
@@ -482,7 +474,8 @@ theorem eventually_mem_twoHandleTorusRegion_alphaLeft_inl {t : ℝ} (ht₀ : -(2
   have hpt₀ := neg_half_lt_natCast_mul ht₀
   have hpt₁ : p * t < 0 := mul_neg_of_pos_of_neg natCast_pos ht₁
   have hc := inv_two_mul_le_half (p := p)
-  filter_upwards [self_mem_nhdsWithin, eventually_add_mul_lt _ (b := 1) hpt₁]
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_add_mul_lt (b := 1) hpt₁)]
     with ε (hε : 0 < ε) h₂
   rw [twoHandleTriple_alphaLeft_inl]
   refine mem_twoHandleTorusRegion_of_lift (ρ := 0) 0 0 (by simp) ?_ ?_ ?_ ?_ ?_ ?_ <;>
@@ -500,8 +493,9 @@ theorem eventually_mem_twoHandleTorusRegion_alphaRight_inl {t : ℝ} (ht₀ : -(
   have hpt₁ : p * t < 0 := mul_neg_of_pos_of_neg natCast_pos ht₁
   have hc := inv_two_mul_le_half (p := p)
   filter_upwards [self_mem_nhdsWithin,
-    eventually_lt_add_mul _ (b := 1) (show (-1 : ℝ) < 0 by simp),
-    eventually_lt_add_mul _ (b := 1) (show (0 : ℝ) < p * t + 1 by linarith)]
+    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul (b := 1) (show (-1 : ℝ) < 0 by simp)),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := 1) (show (0 : ℝ) < p * t + 1 by linarith)]
     with ε (hε : ε < 0) h₁ h₂
   rw [twoHandleTriple_alphaRight_inl]
   refine mem_twoHandleTorusRegion_of_lift (ρ := 1) 0 1 (by simp) ?_ ?_ ?_ ?_ ?_ ?_ <;>
@@ -517,7 +511,8 @@ theorem eventually_mem_twoHandleTorusRegion_alphaLeft_inr (m : Fin p) {t : ℝ}
   have : NeZero p := ⟨m.pos.ne'⟩
   obtain ⟨⟨hpt₀, hpt₁⟩, ht0⟩ := natCast_mul_mem_Ioo ht₀ ht₁
   have hc : (0 : ℝ) < (2 * p : ℝ)⁻¹ := inv_pos.2 (mul_pos two_pos natCast_pos)
-  filter_upwards [self_mem_nhdsWithin, eventually_add_mul_lt _ (b := 1) hpt₁]
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_add_mul_lt (b := 1) hpt₁)]
     with ε (hε : 0 < ε) h₂
   rw [twoHandleTriple_alphaLeft_inr]
   refine mem_twoHandleTorusRegion_of_lift (ρ := (m : ℝ) + 1) 0 0 (by simp) ?_ ?_ ?_ ?_ ?_ ?_ <;>
@@ -534,8 +529,9 @@ theorem eventually_mem_twoHandleTorusRegion_alphaRight_inr (m : Fin p) {t : ℝ}
   obtain ⟨⟨hpt₀, hpt₁⟩, ht0⟩ := natCast_mul_mem_Ioo ht₀ ht₁
   have hc : (0 : ℝ) < (2 * p : ℝ)⁻¹ := inv_pos.2 (mul_pos two_pos natCast_pos)
   filter_upwards [self_mem_nhdsWithin,
-    eventually_lt_add_mul _ (b := 1) (show (-1 : ℝ) < 0 by simp),
-    eventually_lt_add_mul _ (b := 1) (show (m : ℝ) + 1 < p * t + 1 by linarith)]
+    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul (b := 1) (show (-1 : ℝ) < 0 by simp)),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := 1) (show (m : ℝ) + 1 < p * t + 1 by linarith)]
     with ε (hε : ε < 0) h₁ h₂
   rw [twoHandleTriple_alphaRight_inr]
   refine mem_twoHandleTorusRegion_of_lift (ρ := (m : ℝ) + 1 + 1) 0 1 (by simp) ?_ ?_ ?_ ?_ ?_ ?_ <;>
@@ -557,9 +553,11 @@ theorem eventually_mem_twoHandleTorusRegion_gammaLeft_inl {u : ℝ} (hu₀ : -(2
   have hpu₁ : p * u < 0 := mul_neg_of_pos_of_neg hp hu₁
   have hc := inv_two_mul_le_half (p := p)
   filter_upwards [self_mem_nhdsWithin,
-    eventually_add_mul_lt _ (b := p) (show u < 1 - (2 * p : ℝ)⁻¹ by linarith),
-    eventually_add_mul_lt _ (b := 1) (show -(p * u) < 1 by linarith),
-    eventually_add_mul_lt _ (b := p ^ 2 + 1) (show (0 : ℝ) < 1 by simp)]
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := (p : ℝ)) (show u < 1 - (2 * p : ℝ)⁻¹ by linarith),
+    mem_nhdsWithin_of_mem_nhds (eventually_add_mul_lt (b := 1) (show -(p * u) < 1 by linarith)),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := (p : ℝ) ^ 2 + 1) (show (0 : ℝ) < 1 by simp)]
     with ε (hε : 0 < ε) h₁ h₂ h₃
   have hpε : 0 < p * ε := mul_pos hp hε
   have hppε : 0 < p * (p * ε) := mul_pos hp hpε
@@ -581,9 +579,11 @@ theorem eventually_mem_twoHandleTorusRegion_gammaRight_inl {u : ℝ} (hu₀ : -(
   have hpu₀ := neg_half_lt_natCast_mul hu₀
   have hpu₁ : p * u < 0 := mul_neg_of_pos_of_neg hp hu₁
   have hc := inv_two_mul_le_half (p := p)
-  filter_upwards [self_mem_nhdsWithin, eventually_lt_add_mul _ (b := p) hu₀,
-    eventually_lt_add_mul _ (b := 1) (show 0 < -(p * u) by linarith),
-    eventually_lt_add_mul _ (b := p ^ 2 + 1) (show (-1 : ℝ) < 0 by simp)]
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul (b := (p : ℝ)) hu₀),
+    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul (b := 1) (show 0 < -(p * u) by linarith)),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := (p : ℝ) ^ 2 + 1) (show (-1 : ℝ) < 0 by simp)]
     with ε (hε : ε < 0) h₁ h₂ h₃
   have hpε : p * ε < 0 := mul_neg_of_pos_of_neg hp hε
   have hppε : p * (p * ε) < 0 := mul_neg_of_pos_of_neg hp hpε
@@ -604,9 +604,12 @@ theorem eventually_mem_twoHandleTorusRegion_gammaLeft_inr (m : Fin p) {u : ℝ}
   have hp := natCast_pos (p := p)
   obtain ⟨⟨hpu₀, hpu₁⟩, hu0⟩ := natCast_mul_mem_Ioo hu₀ hu₁
   have hc : (0 : ℝ) < (2 * p : ℝ)⁻¹ := inv_pos.2 (mul_pos two_pos hp)
-  filter_upwards [self_mem_nhdsWithin, eventually_add_mul_lt _ (b := p) hu,
-    eventually_add_mul_lt _ (b := 1) (show (m : ℝ) + 1 - p * u < 1 by linarith),
-    eventually_add_mul_lt _ (b := p ^ 2 + 1) (show (m : ℝ) + 1 < m + 2 by linarith)]
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_add_mul_lt (b := (p : ℝ)) hu),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := 1) (show (m : ℝ) + 1 - p * u < 1 by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := (p : ℝ) ^ 2 + 1) (show (m : ℝ) + 1 < m + 2 by linarith)]
     with ε (hε : 0 < ε) h₁ h₂ h₃
   have hpε : 0 < p * ε := mul_pos hp hε
   have hppε : 0 < p * (p * ε) := mul_pos hp hpε
@@ -628,9 +631,12 @@ theorem eventually_mem_twoHandleTorusRegion_gammaRight_inr (m : Fin p) {u : ℝ}
   obtain ⟨⟨hpu₀, hpu₁⟩, hu0⟩ := natCast_mul_mem_Ioo hu₀ hu₁
   have hc : (0 : ℝ) < (2 * p : ℝ)⁻¹ := inv_pos.2 (mul_pos two_pos hp)
   filter_upwards [self_mem_nhdsWithin,
-    eventually_lt_add_mul _ (b := p) (show -(2 * p : ℝ)⁻¹ < u by linarith),
-    eventually_lt_add_mul _ (b := 1) (show (0 : ℝ) < m + 1 - p * u by linarith),
-    eventually_lt_add_mul _ (b := p ^ 2 + 1) (show (m : ℝ) < m + 1 by linarith)]
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := (p : ℝ)) (show -(2 * p : ℝ)⁻¹ < u by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := 1) (show (0 : ℝ) < m + 1 - p * u by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := (p : ℝ) ^ 2 + 1) (show (m : ℝ) < m + 1 by linarith)]
     with ε (hε : ε < 0) h₁ h₂ h₃
   have hpε : p * ε < 0 := mul_neg_of_pos_of_neg hp hε
   have hppε : p * (p * ε) < 0 := mul_neg_of_pos_of_neg hp hpε
@@ -652,8 +658,10 @@ theorem eventually_mem_twoHandleTorusRegion_betaLeft_inl {y : ℝ} (hy₀ : -(1 
   have hpc := natCast_mul_inv_two_mul_le p
   have hpc₀ : 0 ≤ (p : ℝ) * (2 * p : ℝ)⁻¹ := by positivity
   filter_upwards [self_mem_nhdsWithin,
-    eventually_add_mul_lt _ (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
-    eventually_add_mul_lt _ (b := p) (show y - p * (2 * p : ℝ)⁻¹ < 0 by linarith)]
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := (p : ℝ)) (show y - p * (2 * p : ℝ)⁻¹ < 0 by linarith)]
     with ε (hε : 0 < ε) h₁ h₂
   have hpε : 0 ≤ p * ε := mul_nonneg p.cast_nonneg hε.le
   rw [twoHandleTriple_betaLeft_inl]
@@ -671,8 +679,10 @@ theorem eventually_mem_twoHandleTorusRegion_betaRight_inl {y : ℝ} (hy₀ : -(1
   have hpc := natCast_mul_inv_two_mul_le p
   have hpc₀ : 0 ≤ (p : ℝ) * (2 * p : ℝ)⁻¹ := by positivity
   filter_upwards [self_mem_nhdsWithin,
-    eventually_lt_add_mul _ (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
-    eventually_lt_add_mul _ (b := p) (show 0 < 1 + y - p * (2 * p : ℝ)⁻¹ by linarith)]
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := (p : ℝ)) (show 0 < 1 + y - p * (2 * p : ℝ)⁻¹ by linarith)]
     with ε (hε : ε < 0) h₁ h₂
   have hpε : p * ε ≤ 0 := mul_nonpos_of_nonneg_of_nonpos p.cast_nonneg hε.le
   rw [twoHandleTriple_betaRight_inl]
@@ -691,8 +701,10 @@ theorem eventually_mem_twoHandleTorusRegion_betaLeft_inr [NeZero p] {y : ℝ} (h
   have hp := natCast_pos (p := p)
   have hpc := natCast_mul_inv_two_mul (p := p)
   filter_upwards [self_mem_nhdsWithin,
-    eventually_add_mul_lt _ (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
-    eventually_add_mul_lt _ (b := p) (show y - 1 / 2 < 0 by linarith)]
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_add_mul_lt (b := (p : ℝ)) (show y - 1 / 2 < 0 by linarith)]
     with ε (hε : 0 < ε) h₁ h₂
   have hpε : 0 < p * ε := mul_pos hp hε
   rw [twoHandleTriple_betaLeft_inr]
@@ -710,8 +722,10 @@ theorem eventually_mem_twoHandleTorusRegion_betaRight_inr [NeZero p] {y : ℝ} (
   have hp := natCast_pos (p := p)
   have hpc := natCast_mul_inv_two_mul (p := p)
   filter_upwards [self_mem_nhdsWithin,
-    eventually_lt_add_mul _ (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
-    eventually_lt_add_mul _ (b := p) (show (p : ℝ) - 1 < p - 1 / 2 + y by linarith)]
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := 1) (show -(2 * p : ℝ)⁻¹ < 1 - (2 * p : ℝ)⁻¹ by linarith),
+    mem_nhdsWithin_of_mem_nhds <|
+      eventually_lt_add_mul (b := (p : ℝ)) (show (p : ℝ) - 1 < p - 1 / 2 + y by linarith)]
     with ε (hε : ε < 0) h₁ h₂
   have hpε : p * ε < 0 := mul_neg_of_pos_of_neg hp hε
   rw [twoHandleTriple_betaRight_inr]
