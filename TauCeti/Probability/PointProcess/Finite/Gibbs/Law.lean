@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
-public import TauCeti.Probability.PointProcess.Finite.Gibbs
+public import TauCeti.Probability.PointProcess.Finite.Gibbs.Basic
 import TauCeti.Probability.PointProcess.Finite.ConfigurationBorel
 import TauCeti.Probability.PointProcess.Finite.GNZ
 import TauCeti.Probability.PointProcess.Finite.Poisson.Density
@@ -19,16 +19,19 @@ The Gibbs measure `TauCeti.Probability.gibbsLaw μ Λ z β H` on a window `Λ`, 
 inverse temperature `β` and energy `H`, is the law `Z⁻¹ z^{n(x)} e^{-β H x}` against the Poisson
 reference law `poissonConfigLaw μ Λ`, where `Z = partitionFunction μ Λ z β H`. It is a probability
 measure when `0 < Z < ∞`, and the zero measure when `Z = ∞`, or when `Z = 0` and `H` is
-measurable. At `β = 0` it is the Poisson law of intensity `z μ`, for every energy.
+measurable. At `β = 0`, on a window of finite mass on which `μ` has no atoms, in a space with
+measurable diagonal, it is the Poisson law of intensity `z μ`, for every energy.
 
 Its conditional intensity `gibbsIntensity z β H x ξ` is `z` times the Boltzmann factor of the local
 energy of `ξ` in `x`: it is `z e^{-β (H (x ∪ {ξ}) - H x)}` where `H x < ∞`, and `z` where
-`H x = ⊤`, by the convention `∞ - ∞ = 0`. For a hereditary energy the
+`H x = ⊤`, by the convention `∞ - ∞ = 0`. For a hereditary measurable energy and a window on
+which `μ` has no atoms, in a space with measurable diagonal, the
 **Georgii–Nguyen–Zessin formula**
 `E ∑_{ξ ∈ X} g(ξ, X ∖ {ξ}) = ∫_Λ E[g(ξ, X) gibbsIntensity z β H X ξ] dμ(ξ)`, for all measurable
-`g ≥ 0`, holds for the Gibbs measure, and on a standard Borel space it characterises it among the
-laws of random finite configurations: a solution is proportional to the measure with density
-`z^{n(x)} e^{-β H x}`, so that `Z` is automatically finite when a solution exists.
+`g ≥ 0`, holds for the Gibbs measure. For a non-degenerate such energy on a window of finite mass
+in a standard Borel space, it characterises the Gibbs measure among the laws of random finite
+configurations: a solution is proportional to the measure with density `z^{n(x)} e^{-β H x}`, so
+that `Z` is automatically finite when a solution exists.
 
 ## Main definitions
 
@@ -226,12 +229,13 @@ theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
   have hexp : ENNReal.ofReal (Real.exp r) * ENNReal.expNeg (z * r) =
       (ENNReal.ofReal (Real.exp ((z - 1) * r)))⁻¹ := by
     rw [← ENNReal.coe_mul, ENNReal.expNeg_coe, ENNReal.ofNNReal_toNNReal,
-      ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _),
-      ← Real.exp_add, ← Real.exp_neg, NNReal.coe_mul]
-    congr 2
-    ring
-  rw [hZ, poissonConfigDensity_def, setLIntegral_const, gibbsWeight_zero_left, mul_one,
-    Finset.prod_const, ENNReal.coe_pow, ← hr, ENNReal.coe_toReal, hexp, div_eq_mul_inv, mul_comm]
+      ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
+    congr 1
+    rw [← Real.exp_add, ← Real.exp_neg]
+    push_cast
+    ring_nf
+  rw [hZ, poissonConfigDensity_def]
+  simp [gibbsWeight_zero_left, ← hr, hexp, div_eq_mul_inv, mul_comm]
 
 /-- **The Georgii–Nguyen–Zessin formula for the Gibbs measure.** For a hereditary measurable
 energy and a window `Λ` on which `μ` has no atoms, and for `g` measurable on every tuple space,

@@ -246,8 +246,7 @@ private theorem succ_mul_smul_apply_inter_card_of_gnz {Q : Measure (Finset S)} {
     lintegral_indicator_one (hE.inter (hcard _))] at h
   rw [Measure.coe_nnreal_smul_apply, mul_left_comm, h,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  simp_rw [Measure.restrict_smul, lintegral_smul_measure]
-  rfl
+  simp_rw [Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul]
 
 /-- **The Georgii–Nguyen–Zessin formula determines a measure up to a factor.** Let `Q` and `Q'` be
 measures on finite configurations that satisfy
