@@ -159,6 +159,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
 
+/-- At a chart target point in the interior of the model range, the target is a neighborhood. -/
+theorem extChartAt_target_mem_nhds_of_mem_interior {x : M} {z : E}
+    (hz : z ∈ (extChartAt I x).target) (hi : z ∈ interior (Set.range I)) :
+    (extChartAt I x).target ∈ 𝓝 z := by
+  rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hi)]
+  exact extChartAt_target_mem_nhdsWithin_of_mem hz
+
 /-- A local minimum remains a local minimum in the preferred extended chart. -/
 theorem _root_.IsLocalMin.comp_extChartAt_symm {α : Type*} [Preorder α] {f : M → α} {x : M}
     (h : IsLocalMin f x) :
