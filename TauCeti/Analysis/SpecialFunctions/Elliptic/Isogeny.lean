@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Endomorphism
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
@@ -44,8 +46,13 @@ additively in `α` and compatibly with composition. For `Λ' = Λ` this identifi
 ring of `E_Λ` with the multiplier ring `L.lattice.leftOrder = {α ∈ ℂ | α Λ ⊆ Λ}`, the degree of the
 endomorphism of `α` being `|α|²`.
 
+Every finite subgroup of the complex points of `E_Λ` arises this way: it is the kernel on points
+of the quotient isogeny of a lattice inclusion `Λ ⊆ M`.
+
 ## Main results
 
+* `PeriodPair.exists_ker_toPointHom_scalarIsogeny_one_eq`: every finite subgroup of the points of
+  `E_Λ` is the kernel of the isogeny `E_Λ → E_M` of a lattice inclusion `Λ ⊆ M`.
 * `PeriodPair.exists_mem_lattice_iff_toPointHom_eq_zero`: the kernel of an isogeny out of `E_Λ`
   is `M / Λ` for a lattice `M`.
 * `PeriodPair.variableChangeIsogeny_eq_scalarIsogeny`: a change of variables between lattice
@@ -286,6 +293,30 @@ theorem exists_mem_lattice_iff_toPointHom_eq_zero {W : Affine ℂ} [W.IsElliptic
     rw [L.weierstrassPoint_of_mem hz, map_zero])
   obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le hle hsub
   exact ⟨M, fun z ↦ by rw [hM, hmem]⟩
+
+variable (L) in
+/-- Every finite subgroup of the complex points of a lattice curve is the kernel on points
+of the isogeny induced by an inclusion of lattices. -/
+theorem exists_ker_toPointHom_scalarIsogeny_one_eq
+    (F : AddSubgroup L.weierstrassCurve.toAffine.Point) [Finite F] :
+    ∃ (M : PeriodPair) (h : L.lattice ≤ M.lattice),
+      (scalarIsogeny (L := L) (L' := M) 1 (fun _ hz ↦ by simpa using h hz)).toPointHom.ker = F := by
+  -- Lift the finite subgroup of the torus to a full lattice in ℂ.
+  let G := F.map L.weierstrassPointEquiv.symm.toAddMonoidHom
+  have : Finite G := Finite.of_equiv F (L.weierstrassPointEquiv.symm.addSubgroupMap F).toEquiv
+  -- The quotient takes an additive subgroup, but the lattice instance uses its ℤ-submodule.
+  have : IsZLattice ℝ L.lattice.toAddSubgroup.toIntSubmodule :=
+    inferInstanceAs (IsZLattice ℝ L.lattice)
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice
+    (G.comap (QuotientAddGroup.mk' L.lattice.toAddSubgroup)).toIntSubmodule
+  refine ⟨M, ?_, ?_⟩
+  · rw [hM, ← Submodule.toAddSubgroup_le, AddSubgroup.toIntSubmodule_toAddSubgroup]
+    exact QuotientAddGroup.le_comap_mk' _ G
+  refine AddSubgroup.ext (L.weierstrassPoint_surjective.forall.mpr fun z ↦ ?_)
+  rw [toPointHom_scalarIsogeny, weierstrassPoint_mem_ker_scalarPointHom_iff, Units.val_one, one_mul]
+  simp only [hM, AddSubgroup.mem_toIntSubmodule, AddSubgroup.mem_comap,
+    QuotientAddGroup.mk'_apply, G, AddSubgroup.mem_map_equiv, AddEquiv.symm_symm,
+    weierstrassPointEquiv_mk]
 
 /-- **Every isogeny of complex tori is a scalar isogeny** (Silverman VI.4.1): for every isogeny
 `ψ : E_Λ → E_{Λ'}` there is `c ∈ ℂˣ` with `c Λ ⊆ Λ'` such that `ψ` is the isogeny induced by
