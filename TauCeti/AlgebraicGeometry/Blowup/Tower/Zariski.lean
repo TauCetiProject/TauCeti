@@ -329,7 +329,7 @@ private theorem exists_next_with_spec (hV : V ≠ ⊤) (S : ZariskiStage X V n) 
       rw [eq_div_iff (fun h ↦ ha₀_ne (Subtype.ext h)), mul_comm, ← MulMemClass.coe_mul]
       exact congrArg Subtype.val (Ideal.algebraMap_mul_algHom_divBy ψ hxJ)
     rw [← hval]
-    simpa only [S', BlowupTower.toBase_snoc, center, m] using
+    simpa only [S', BlowupTower.toBase_snoc, center, m] using!
       coe_ringHom_mem_stalkSubringOver_of_specMap_comp (V := V.toSubring)
         (S.centerIdeal.blowupToBase ≫ S.tower.toBase) c ψ.toRingHom hm_from
         ⟨divBy x a₀, Ideal.divBy_mem_affineBlowup hxJ⟩
