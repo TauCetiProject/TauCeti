@@ -135,7 +135,7 @@ theorem sliceDensity_normalConnection_sub_phaseForm_mul (hξ : ContDiff ℝ 2 ξ
     compContinuousLinearMap_apply]
   congr 1
   funext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-! ### Pairs converging to a gauge-transformed pulled-back vortex -/
 
@@ -248,12 +248,9 @@ theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_iterat
     · exact contDiff_const
   have hα₀ : g * (Vortex.sectionValue ξ ∘ normalCoord e) = fun z ↦ F₀ z 0 :=
     funext fun z ↦ by simp [F₀]
-  -- The first coefficient, and its derivative, are images of `F` and `DF` under linear maps; the
-  -- derivative is the first iterated derivative, curried, and `d` is linear in the derivative.
-  have hfst (G : V → Fin 2 → ℂ) (hG : Differentiable ℝ G) :
-      fderiv ℝ (fun z ↦ G z 0) = fun z ↦ (ContinuousLinearMap.proj 0).comp (fderiv ℝ G z) :=
-    funext fun z ↦ ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℂ) 0).hasFDerivAt.comp
-      z (hG z).hasFDerivAt).fderiv
+  -- The first coefficient, and its derivative (by `fderiv_apply`), are images of `F` and `DF`
+  -- under linear maps; the derivative is the first iterated derivative, curried, and `d` is
+  -- linear in the derivative.
   have hext (f : V → V [⋀^Fin 1]→L[ℝ] ℝ) :
       extDeriv f = alternatizeUncurryFinCLM ℝ V ℝ ∘ fderiv ℝ f :=
     funext fun _ ↦ (alternatizeUncurryFinCLM_apply _).symm
@@ -264,8 +261,8 @@ theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_iterat
     exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℂ) 0).uniformContinuous
       |>.comp_tendstoLocallyUniformly
         (tendstoLocallyUniformly_iteratedFDeriv_zero_iff.1 (hconvF 0 zero_le_one))
-  · rw [hα₀, hfst _ (hF₀.differentiable two_ne_zero)]
-    simp only [hfst _ ((hF _).differentiable two_ne_zero),
+  · rw [hα₀, funext fun z ↦ fderiv_apply ((hF₀.differentiable two_ne_zero) z) 0]
+    simp only [fun i ↦ funext fun z ↦ fderiv_apply (((hF i).differentiable two_ne_zero) z) 0,
       fderiv_eq_continuousMultilinearCurryFin1_comp]
     exact (ContinuousLinearMap.compL ℝ V (Fin 2 → ℂ) ℂ
       (ContinuousLinearMap.proj 0)).uniformContinuous.comp_tendstoLocallyUniformly <|

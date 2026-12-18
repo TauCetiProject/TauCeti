@@ -225,7 +225,8 @@ theorem sliceDensity_rescale (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (
     funext z
     ext v
     rw [hfd, compContinuousLinearMap_apply]
-    have hv : ⇑(h • ContinuousLinearMap.id ℝ E) ∘ v = fun i ↦ h • v i := rfl
+    have hv : ⇑(h • ContinuousLinearMap.id ℝ E) ∘ v = fun i ↦ h • v i :=
+      funext fun i ↦ by simp
     rw [hv, ContinuousAlternatingMap.map_smul_univ]
     simp
   funext w
