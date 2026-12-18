@@ -18,6 +18,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -230,9 +231,7 @@ theorem mpcRow_comp_orderEmbedding {m' : ℕ} (e : Fin m' ↪o Fin m) (x : Fin m
       exact hle k (e.lt_iff_lt.1 hi)
     · rw [hext i h, abs_zero]
       exact Int.natCast_nonneg p
-  · refine Fintype.sum_of_injective e e.injective _ _ (fun i hi ↦ ?_) fun k ↦ ?_
-    · rw [hext i hi, zero_mul]
-    · rw [e.injective.extend_apply, Function.comp_apply]
+  · exact (extend_zero_dotProduct e.injective μ x).symm
 
 /-- Passing to the generators `x ∘ e` along an order embedding `e : Fin m' ↪o Fin m` shrinks the
 `(m, p, c)`-set. -/
