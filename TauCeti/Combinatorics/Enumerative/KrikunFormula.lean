@@ -68,6 +68,19 @@ theorem krikunNumber_def (n p : ℕ) :
       4 ^ n * (2 * p + 3 * n - 5)‼ * p * (2 * p).choose p / (4 * n ! * (2 * p + n - 1)‼) :=
   (rfl)
 
+/-- `TauCeti.krikunNumber n p` is the unique solution `x` of Krikun's formula with cleared
+denominators, `4 n! (2p + n - 1)‼ x = 4ⁿ (2p + 3n - 5)‼ p C(2p, p)`. -/
+theorem eq_krikunNumber_iff {n p : ℕ} {x : ℝ} :
+    x = krikunNumber n p ↔
+      4 * n ! * (2 * p + n - 1)‼ * x = 4 ^ n * (2 * p + 3 * n - 5)‼ * p * (2 * p).choose p := by
+  have : (0 : ℝ) < (2 * p + n - 1)‼ := by exact_mod_cast Nat.doubleFactorial_pos _
+  rw [krikunNumber, eq_div_iff (by positivity), mul_comm x]
+
+/-- Krikun's number vanishes at `p = 0`. -/
+@[simp]
+theorem krikunNumber_zero_right (n : ℕ) : krikunNumber n 0 = 0 := by
+  simp [krikunNumber]
+
 /-- **Krikun's constant** `C(p) = 3^(p-2) p (2p)! / (4 √(2π) (p!)²)`, the constant in the
 asymptotic count `a(n, p) ∼ C(p) (12√3)ⁿ n^(-5/2)` of triangulations of the `p`-gon. -/
 noncomputable def krikunConstant (p : ℕ) : ℝ :=
@@ -77,6 +90,11 @@ noncomputable def krikunConstant (p : ℕ) : ℝ :=
 theorem krikunConstant_def (p : ℕ) :
     krikunConstant p = (3 : ℝ) ^ p / 9 * p * (2 * p)! / (4 * √(2 * π) * (p ! : ℝ) ^ 2) :=
   (rfl)
+
+/-- Krikun's constant vanishes at `p = 0`. -/
+@[simp]
+theorem krikunConstant_zero : krikunConstant 0 = 0 := by
+  simp [krikunConstant]
 
 /-- **Budzinski's constants** `C_p = 2√3 · 3^p · p · C(2p, p)` at the critical weight
 `1 / (12√3)`. They are proportional to Krikun's constants
@@ -90,20 +108,31 @@ theorem markovConstant_def (p : ℕ) :
     markovConstant p = 2 * √3 * 3 ^ p * p * (2 * p).choose p :=
   (rfl)
 
+/-- Budzinski's constant vanishes at `p = 0`. -/
+@[simp]
+theorem markovConstant_zero : markovConstant 0 = 0 := by
+  simp [markovConstant]
+
 /-- Krikun's constant is Budzinski's constant divided by `72 √(6π)`. -/
 theorem krikunConstant_eq_markovConstant_div (p : ℕ) :
     krikunConstant p = markovConstant p / (72 * √(6 * π)) := by
   rw [krikunConstant, markovConstant, Nat.cast_choose ℝ (by omega : p ≤ 2 * p),
     show 2 * p - p = p by omega, show (6 : ℝ) * π = 3 * (2 * π) by ring,
-    Real.sqrt_mul (by norm_num)]
+    Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 3) (2 * π)]
   field_simp
-  rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by norm_num)]
   ring
 
 /-- Krikun's constant is positive for `p ≥ 1`. -/
 theorem krikunConstant_pos {p : ℕ} (hp : 0 < p) : 0 < krikunConstant p := by
   have : (0 : ℝ) < p := by exact_mod_cast hp
   rw [krikunConstant]
+  positivity
+
+/-- Budzinski's constant is positive for `p ≥ 1`. -/
+theorem markovConstant_pos {p : ℕ} (hp : 0 < p) : 0 < markovConstant p := by
+  have : (0 : ℝ) < p := by exact_mod_cast hp
+  have : (0 : ℝ) < (2 * p).choose p := by exact_mod_cast Nat.choose_pos (by omega)
+  rw [markovConstant]
   positivity
 
 /-- Krikun's number in Gamma form: for `n ≥ 2`, the two double factorials, of equal parity, give
@@ -161,7 +190,7 @@ theorem isEquivalent_krikunNumber (p : ℕ) :
     (fun n : ℕ => krikunNumber n p) ~[atTop]
       fun n => krikunConstant p * (12 * √3) ^ n * (n : ℝ) ^ (-(5 / 2 : ℝ)) := by
   rcases Nat.eq_zero_or_pos p with rfl | hp
-  · simpa [krikunNumber, krikunConstant] using IsEquivalent.refl
+  · simpa using IsEquivalent.refl
   have hlin (c : ℝ) (hc : 0 < c) : Tendsto (fun n : ℕ => c * (n : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.const_mul_atTop hc
   -- Stirling's formula for `Γ(3n/2 + p - 3/2)`, `Γ(n/2 + p + 1/2)` and `Γ(n + 1)`
@@ -194,11 +223,10 @@ private theorem krikun_ratio_eq {p₀ p k n : ℕ} (hp₀ : 0 < p₀) (hn : k < 
   have hC := krikunConstant_pos hp₀
   have hrpow (x : ℝ) (hx : 0 < x) : x * x ^ (-(5 / 2 : ℝ)) = x ^ (-(3 / 2 : ℝ)) := by
     rw [show (-(3 / 2 : ℝ)) = 1 + -(5 / 2) by norm_num, Real.rpow_add hx, Real.rpow_one]
-  rw [Real.div_rpow hnk.le hn0.le, ← hrpow _ hnk, ← hrpow _ hn0,
+  rw [Real.div_rpow hnk.le hn0.le, ← hrpow _ hnk, ← hrpow _ hn0, inv_pow,
     show (12 * √3 : ℝ) ^ n = (12 * √3) ^ (n - k) * (12 * √3) ^ k by
       rw [← pow_add, Nat.sub_add_cancel hn.le]]
   field_simp
-  rw [one_div_pow, mul_assoc, one_div_mul_cancel (by positivity), mul_one]
 
 /-- **The count-ratio limit** (Budzinski, proof of Proposition 12; Curien–Le Gall, (12)–(13)): for
 every `p₀`, `p` and `k`, `(n - k) a(n - k, p) / (n a(n, p₀)) → (C_p / C_{p₀}) (12√3)^(-k)` as
@@ -209,7 +237,7 @@ theorem tendsto_krikunNumber_ratio (p₀ p k : ℕ) :
         ((n : ℝ) * krikunNumber n p₀)) atTop
       (𝓝 (markovConstant p / markovConstant p₀ * (12 * √3)⁻¹ ^ k)) := by
   rcases Nat.eq_zero_or_pos p₀ with rfl | hp₀
-  · simp [krikunNumber, markovConstant]
+  · simp
   have h := ((IsEquivalent.refl (u := fun n : ℕ => ((n - k : ℕ) : ℝ))).mul
     ((isEquivalent_krikunNumber p).comp_tendsto (tendsto_sub_atTop_nat k))).div
     ((IsEquivalent.refl (u := fun n : ℕ => (n : ℝ))).mul (isEquivalent_krikunNumber p₀))
