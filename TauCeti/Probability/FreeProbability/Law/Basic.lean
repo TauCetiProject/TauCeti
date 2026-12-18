@@ -174,6 +174,11 @@ theorem isCompact_support_law (a : A) : IsCompact (law φ a).support :=
   (ContinuousFunctionalCalculus.isCompact_spectrum a).of_isClosed_subset Measure.isClosed_support
     (support_law_subset_spectrum φ a)
 
+/-- The law of a positive element is concentrated on `[0, ∞)`. -/
+theorem ae_nonneg_law (ha : 0 ≤ a) : ∀ᵐ x ∂(law φ a), 0 ≤ x := by
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (law_compl_spectrum φ a)] with x hx
+  exact spectrum_nonneg_of_nonneg ha (by simpa using hx)
+
 /-- Every function continuous on the spectrum of `a` is integrable against the law `μ_a`. -/
 theorem integrable_law (a : A) (f : ℝ → ℝ)
     (hf : ContinuousOn f (spectrum ℝ a) := by cfc_cont_tac) : Integrable f (law φ a) := by
@@ -282,6 +287,16 @@ the law of `a` along `x ↦ r * x + c`. -/
 theorem law_smul_add_algebraMap (ha : IsSelfAdjoint a) (r c : ℝ) :
     law φ (r • a + algebraMap ℝ A c) = (law φ a).map (fun x ↦ r * x + c) := by
   rw [← cfc_const_mul_id r a, ← cfc_add_const c _ a, law_cfc φ ha (fun x ↦ r * x + c)]
+
+/-- The law of `r • a`, for a selfadjoint element `a`, is the pushforward of the law of `a` along
+`x ↦ r * x`. -/
+theorem law_smul (ha : IsSelfAdjoint a) (r : ℝ) : law φ (r • a) = (law φ a).map (r * ·) := by
+  simpa using law_smul_add_algebraMap φ ha r 0
+
+/-- For a state `φ`, the law of a real scalar `c` is the point mass `δ_c`. -/
+theorem law_algebraMap (hφ : φ 1 = 1) (c : ℝ) : law φ (algebraMap ℝ A c) = Measure.dirac c := by
+  have := isProbabilityMeasure_law φ hφ (IsSelfAdjoint.zero A)
+  simpa [Measure.map_const] using law_smul_add_algebraMap φ (IsSelfAdjoint.zero A) 0 c
 
 /-! ### Moment determinacy -/
 

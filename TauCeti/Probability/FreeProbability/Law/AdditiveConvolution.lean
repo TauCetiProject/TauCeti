@@ -292,11 +292,9 @@ theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCom
     fin_cases i
     · exact absurd rfl hi
     · exact ⟨c, by simp [IsScalarTower.algebraMap_apply ℝ ℂ A, Complex.coe_algebraMap]⟩
-  have hdirac : law φ (algebraMap ℝ A c) = dirac c := by
-    simpa [map_const, hlaw] using law_smul_add_algebraMap φ (ha ()) 0 c
   have htrans : law φ (a () + algebraMap ℝ A c) = μ.map (· + c) := by
     simpa [hlaw] using law_smul_add_algebraMap φ (ha ()) 1 c
-  simpa [hlaw, hdirac, htrans] using
+  simpa [hlaw, law_algebraMap φ hφ, htrans] using
     (hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha ()) hc).symm
 
 /-- The free convolution of a point mass `δ_c` with `μ` is the translation of `μ` by `c`. -/
@@ -328,8 +326,7 @@ theorem map_freeConv_const_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [
     (hμ : IsCompact μ.support) (hν : IsCompact ν.support) (r : ℝ) :
     (μ.freeConv ν).map (r * ·) = (μ.map (r * ·)).freeConv (ν.map (r * ·)) := by
   obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, rfl, rfl, -⟩ := exists_pair μ ν hμ hν
-  have hsmul (i : Fin 2) : law φ (r • a i) = (law φ (a i)).map (r * ·) := by
-    simpa using law_smul_add_algebraMap φ (ha i) r 0
+  have hsmul (i : Fin 2) : law φ (r • a i) = (law φ (a i)).map (r * ·) := law_smul φ (ha i) r
   have hra (i : Fin 2) : IsSelfAdjoint (r • a i) := (IsSelfAdjoint.all r).smul (ha i)
   have hrfree : IsFreelyIndependentElements φ.toLinearMap fun i => r • a i :=
     (isFreelyIndependentElements_iff.1 hfree).isFreelyIndependentElements_of_mem fun i => by
@@ -337,7 +334,7 @@ theorem map_freeConv_const_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [
       exact Subalgebra.smul_mem _ (Algebra.self_mem_adjoin_singleton ℂ (a i)) _
   rw [← hfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (ha 0) (ha 1), ← hsmul, ← hsmul,
     ← hrfree.law_add hφ (by decide : (0 : Fin 2) ≠ 1) (hra 0) (hra 1), ← smul_add]
-  simpa using (law_smul_add_algebraMap φ ((ha 0).add (ha 1)) r 0).symm
+  exact (law_smul φ ((ha 0).add (ha 1)) r).symm
 
 /-- Free convolution commutes with translations: translating `μ ⊞ ν` by `c` is the free
 convolution of the translate of `μ` with `ν`. -/
@@ -445,8 +442,7 @@ theorem law_sum {ι A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRin
   induction T using Finset.induction_on with
   | empty =>
     -- The law of `0` is `δ₀`.
-    have := isProbabilityMeasure_law φ hφ (IsSelfAdjoint.zero A)
-    simpa [Measure.map_const] using law_smul_add_algebraMap φ (IsSelfAdjoint.zero A) 0 0
+    simpa using law_algebraMap φ hφ 0
   | insert k T hk ih =>
     have hT : ∀ i ∈ T, IsSelfAdjoint (c i) := fun i hi => hc i (mem_insert_of_mem hi)
     -- Grouping the members indexed by `T` against `c k` gives a free pair.
