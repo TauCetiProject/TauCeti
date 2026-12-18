@@ -18,12 +18,18 @@ identity `#G_1 + ⋯ + #G_m = n · #G_0`, gives
 
 `e(L/K) (n + 1) ≤ ψℕ_{L/K}(n) + 1 + d(L/K)`.
 
+If the upper ramification group at `n` is trivial, this inequality is an equality.
 The trace formula for powers of the maximal ideal then bounds the integral trace below the
 Herbrand shift. This is the trace input to the Herbrand-shifted norm inclusion in
 `TauCeti.NumberTheory.LocalField.Norm.Herbrand`.
 
 ## Main results
 
+* `TauCeti.differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot` determines
+  the different exponent at an integral upper cutoff with trivial ramification group.
+* `TauCeti.differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot`
+  bounds the different exponent by the corresponding ramification index times the successor
+  of the upper depth.
 * `TauCeti.intTrace_mem_maximalIdeal_pow_succ_of_mem_psiNat`: the integral trace carries
   `𝓂[L] ^ (ψℕ_{L/K}(n) + 1)` into `𝓂[K] ^ (n + 1)`.
 * `TauCeti.trace_mem_maximalIdeal_pow_succ`: when `[L : K] ≥ 2` and `G_{v+1} = Gal(L/K)`,
@@ -48,10 +54,13 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
   [IsGalois K L]
 
-/-- `e(L/K) (n + 1) ≤ ψℕ_{L/K}(n) + 1 + d(L/K)`: Hilbert's formula, truncated at `ψℕ_{L/K}(n)`,
-together with `#G_1 + ⋯ + #G_m = n · #G_0` for `m = ψℕ_{L/K}(n)`. -/
-private theorem ramificationIndex_mul_succ_le (n : ℕ) :
-    ramificationIndex K L * (n + 1) ≤ psiNat K L n + 1 + differentExponent K L := by
+/-- The lower ramification contributions through the integral inverse Herbrand depth,
+together with the number of summands, equal the ramification index times the successor
+of the upper depth. -/
+theorem sum_range_lowerRamificationGroup_sub_one_add_psiNat_eq (n : ℕ) :
+    (∑ i ∈ Finset.range (psiNat K L n + 1),
+      (Nat.card (lowerRamificationGroup K L i) - 1)) + (psiNat K L n + 1) =
+        ramificationIndex K L * (n + 1) := by
   set m := psiNat K L n
   set g : ℕ → ℕ := fun i ↦ Nat.card (lowerRamificationGroup K L i)
   have hg : ∀ i, 1 ≤ g i := fun i ↦ Nat.card_pos
@@ -66,9 +75,6 @@ private theorem ramificationIndex_mul_succ_le (n : ℕ) :
     rw [Finset.sum_range_succ', h, ← natCard_lowerRamificationGroup_zero K L]
     simp only [g, Nat.cast_zero]
     ring
-  -- Hilbert's formula, truncated at `m`: `∑_{i ≤ m} (#G_i - 1) ≤ d(L/K)`.
-  have htrunc : ∑ i ∈ Finset.range (m + 1), (g i - 1) ≤ differentExponent K L :=
-    sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L (m + 1)
   have hsub : ∑ i ∈ Finset.range (m + 1), (g i - 1) + (m + 1) =
       ∑ i ∈ Finset.range (m + 1), g i := by
     calc ∑ i ∈ Finset.range (m + 1), (g i - 1) + (m + 1)
@@ -76,6 +82,36 @@ private theorem ramificationIndex_mul_succ_le (n : ℕ) :
           rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one]
       _ = ∑ i ∈ Finset.range (m + 1), g i :=
           Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hg i)
+  exact hsub.trans hsum
+
+/-- If the upper ramification group is trivial at an integral depth, the different
+exponent is determined exactly by that depth and its inverse Herbrand value. -/
+theorem differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot {n : ℕ}
+    (h : upperRamificationGroup K L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    differentExponent K L + (psiNat K L n + 1) = ramificationIndex K L * (n + 1) := by
+  rw [upperRamificationGroup_natCast] at h
+  have hsucc : lowerRamificationGroup K L (psiNat K L n + 1 : ℕ) = ⊥ := by
+    apply eq_bot_iff.mpr
+    rw [← h]
+    apply lowerRamificationGroup_antitone
+    exact_mod_cast Nat.le_succ (psiNat K L n)
+  rw [differentExponent_eq_sum_range_lowerRamificationGroup K L hsucc]
+  exact sum_range_lowerRamificationGroup_sub_one_add_psiNat_eq n
+
+/-- At an integral upper depth where the ramification group is trivial, the different
+exponent is bounded by the ramification index times the successor of that depth. -/
+theorem differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot {n : ℕ}
+    (h : upperRamificationGroup K L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    differentExponent K L ≤ ramificationIndex K L * (n + 1) := by
+  have heq := differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot h
+  omega
+
+/-- Hilbert's formula truncated at the inverse Herbrand depth supplies the trace bound. -/
+private theorem ramificationIndex_mul_succ_le (n : ℕ) :
+    ramificationIndex K L * (n + 1) ≤ psiNat K L n + 1 + differentExponent K L := by
+  have hsum := sum_range_lowerRamificationGroup_sub_one_add_psiNat_eq (K := K) (L := L) n
+  have htrunc := sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L
+    (psiNat K L n + 1)
   omega
 
 /-- **The trace below the Herbrand shift.** In a finite Galois extension `L/K` of nonarchimedean
