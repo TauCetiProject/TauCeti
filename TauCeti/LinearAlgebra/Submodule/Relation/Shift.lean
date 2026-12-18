@@ -76,9 +76,10 @@ theorem relRegularShift_relComp {P : Type*} [AddCommGroup P] [Module R P]
     rw [← relComp_assoc]
     exact x.property
   obtain ⟨y, hy, hxy⟩ := F.exists_relSharp_shift_succ (G.relComp H) hx
-  rw [relComp_assoc] at hy
-  obtain ⟨w, hw, hyw⟩ := G.exists_relSharp_shift_succ (H.relComp F) hy
-  rw [← relComp_assoc] at hy
+  have hy' : y ∈ (G.relComp (H.relComp F)).relSharp := by
+    rw [← relComp_assoc]
+    exact hy
+  obtain ⟨w, hw, hyw⟩ := G.exists_relSharp_shift_succ (H.relComp F) hy'
   rw [relRegularCongr_apply_mk, F.relRegularShift_apply_mk _ (y := ⟨y, hy⟩) hxy,
     relRegularCongr_apply_mk, G.relRegularShift_apply_mk _ (y := ⟨w, hw⟩) hyw,
     relRegularCongr_apply_mk]

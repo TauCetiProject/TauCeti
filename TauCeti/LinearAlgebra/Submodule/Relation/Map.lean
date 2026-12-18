@@ -168,7 +168,10 @@ def relRegularMap : C.RelRegular →ₗ[R] D.RelRegular :=
 theorem relRegularMap_apply_mk (x : C.relSharp) :
     C.relRegularMap D f h (Quotient.mk x) =
       Quotient.mk (⟨f x, h.mem_relSharp x.property⟩ : D.relSharp) := by
-  exact mapQ_apply _ _ _ _
+  calc
+    _ = Quotient.mk ((f.restrict fun _ hx ↦ h.mem_relSharp hx) x : D.relSharp) :=
+      mapQ_apply _ _ _ _
+    _ = _ := by rw [LinearMap.restrict_apply]
 
 /-- Identity maps induce identity maps on regular quotients. -/
 @[simp]
@@ -197,22 +200,14 @@ theorem relRegularMap_add {C : Submodule R (M × M)} {D : Submodule R (N × N)}
     C.relRegularMap D (f + g) (hf.add hg) =
       C.relRegularMap D f hf + C.relRegularMap D g hg := by
   ext x
-  simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, LinearMap.add_apply,
-    ← Quotient.mk_add]
-  apply congrArg Quotient.mk
-  apply Subtype.ext
-  rw [Submodule.coe_add]
+  simp [← Quotient.mk_add]
 
 /-- The regular quotient map respects scalar multiplication when the scalar
 action on the target is linear. -/
 theorem relRegularMap_smul [SMulCommClass R R N] (r : R) :
     C.relRegularMap D (r • f) (h.smul r) = r • C.relRegularMap D f h := by
   ext x
-  simp only [LinearMap.comp_apply, mkQ_apply, relRegularMap_apply_mk, LinearMap.smul_apply,
-    ← Quotient.mk_smul]
-  apply congrArg Quotient.mk
-  apply Subtype.ext
-  rw [Submodule.coe_smul]
+  simp [← Quotient.mk_smul]
 
 /-- Two maps induce the same map precisely when their difference sends C♯ into D♭. -/
 theorem relRegularMap_eq_iff {C : Submodule R (M × M)} {D : Submodule R (N × N)}
