@@ -28,6 +28,11 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier`:
   numerical recognition of exceptional curves with the self-intersection computed by the
   surface intersection pairing.
 
+For curves over any field `k` isomorphic to `ℙ¹_k`, the namespace
+`Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind` provides
+`isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one` and
+`not_isExceptionalCurveOfFirstKind_of_iso_projectiveLine_of_selfIntersection_eq_neg_two`.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem V.5.7 (Castelnuovo).

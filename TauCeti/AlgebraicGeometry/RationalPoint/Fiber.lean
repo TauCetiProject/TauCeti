@@ -11,10 +11,10 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
-# Rational points of a fibre
+# Rational points of a fiber
 
-A rational point of the scheme-theoretic fibre over a closed point gives a rational section
-through that point. In particular, a fibre isomorphic to the projective line over the ground
+A rational point of the scheme-theoretic fiber over a closed point gives a rational section
+through that point. In particular, a fiber isomorphic to the projective line over the ground
 field lies over a point of residue degree one.
 -/
 
@@ -31,9 +31,9 @@ variable {k : Type v} [Field k] {Y Y' : Scheme.{v}} [Y.Over (Spec (.of k))]
   [Y'.Over (Spec (.of k))] {I : Y.IdealSheafData} (b : Y ⟶ Y')
   [b.IsOver (Spec (.of k))] {x : Y'}
 
-/-- A rational point on the scheme-theoretic fibre over a closed point gives a rational point
+/-- A rational point on the scheme-theoretic fiber over a closed point gives a rational point
 of the target through that point. -/
-theorem exists_section_of_fibre (hx : IsClosed ({x} : Set Y'))
+theorem exists_section_of_fiber (hx : IsClosed ({x} : Set Y'))
     (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
     (s : Spec (.of k) ⟶ I.subscheme) (hs : s ≫ (I.subscheme ↘ Spec (.of k)) = 𝟙 _) :
     ∃ σ : Spec (.of k) ⟶ Y',
@@ -47,22 +47,22 @@ theorem exists_section_of_fibre (hx : IsClosed ({x} : Set Y'))
     exact (Scheme.Hom.comp_apply s (I.subschemeι ≫ b) _).trans
       ((Scheme.Hom.comp_apply I.subschemeι b _).trans hz)
 
-/-- If the fibre over a closed point is isomorphic to `ℙ¹_k` over `k`, the point has a
+/-- If the fiber over a closed point is isomorphic to `ℙ¹_k` over `k`, the point has a
 `k`-rational section. -/
-theorem exists_section_of_fibre_iso_projectiveLine (hx : IsClosed ({x} : Set Y'))
+theorem exists_section_of_fiber_iso_projectiveLine (hx : IsClosed ({x} : Set Y'))
     (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
     (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))] :
     ∃ σ : Spec (.of k) ⟶ Y',
       σ ≫ (Y' ↘ Spec (.of k)) = 𝟙 (Spec (.of k)) ∧ σ (IsLocalRing.closedPoint k) = x :=
-  exists_section_of_fibre b hx hfib (projectiveLine.infinitySection k ≫ e.hom)
+  exists_section_of_fiber b hx hfib (projectiveLine.infinitySection k ≫ e.hom)
     (by rw [Category.assoc, HomIsOver.comp_over, projectiveLine.infinitySection_over])
 
-/-- The residue degree of a closed point whose fibre is `ℙ¹_k` over `k` is one. -/
-theorem residueDegree_eq_one_of_fibre_iso_projectiveLine (hx : IsClosed ({x} : Set Y'))
+/-- The residue degree of a closed point whose fiber is `ℙ¹_k` over `k` is one. -/
+theorem residueDegree_eq_one_of_fiber_iso_projectiveLine (hx : IsClosed ({x} : Set Y'))
     (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
     (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))] :
     (Y' ↘ Spec (.of k)).residueDegree x = 1 := by
-  obtain ⟨σ, hσ, rfl⟩ := exists_section_of_fibre_iso_projectiveLine b hx hfib e
+  obtain ⟨σ, hσ, rfl⟩ := exists_section_of_fiber_iso_projectiveLine b hx hfib e
   exact residueDegree_eq_one_of_section hσ _
 
 end AlgebraicGeometry.Scheme.Hom

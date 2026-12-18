@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Cast
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical.Projective
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
-public import TauCeti.AlgebraicGeometry.RationalPoint.Fibre
+public import TauCeti.AlgebraicGeometry.RationalPoint.Fiber
 
 import TauCeti.AlgebraicGeometry.Blowup.Ample
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
@@ -28,28 +28,20 @@ import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
 /-!
 # Contraction of exceptional curves on smooth projective surfaces
 
-Let `Y` be a smooth projective integral surface over a field `k`, and let `C ⊆ Y` be a
-`(-1)`-curve over `k`, that is, an effective Cartier divisor isomorphic to `ℙ¹_k` over `k` with
-self-intersection `C · C = -1`. Then `C` is an exceptional curve of the first kind
-(`isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one`), whereas a
-smooth rational curve with self-intersection `-2` is not
-(`not_isExceptionalCurveOfFirstKind_of_iso_projectiveLine_of_selfIntersection_eq_neg_two`).
+For a smooth projective integral surface over a field `k`, the theorem
+`exists_contraction_of_minusOneCurve` contracts a curve isomorphic to `ℙ¹_k` of
+self-intersection `-1` to a rational point. The target is smooth of relative dimension two
+by `smoothOfRelativeDimension_two_of_isContraction_minusOneCurve`.
 
-Castelnuovo's theorem contracts `C` to a point `x` on a projective scheme `Y'`, which is uniquely
-determined by `Scheme.IdealSheafData.existsUnique_iso_blowupToBase_of_isContraction`. Over an
-arbitrary field `k`, this file establishes regularity,
-smoothness of dimension two, and `k`-rationality of the centre
-(`isRegular_of_isContraction_exceptionalCurve`,
-`isIso_blowupLift_of_isContraction_exceptionalCurve`,
-`Scheme.Hom.residueDegree_eq_one_of_fibre_iso_projectiveLine`,
-`Scheme.Hom.exists_section_of_fibre_iso_projectiveLine`,
-`smoothOfRelativeDimension_two_of_isContraction_minusOneCurve`), decompositions of `Pic`, `Num`,
-and `K_Y` (`picardContractionEquiv`, `numContractionEquiv`,
-`mk_canonicalBundle_of_isContraction_exceptionalCurve`,
-`classIntersectionNumber_canonical_of_isContraction_minusOneCurve`), structure sheaf cohomology
-preservation (`cohomologyPullbackLinearEquivOfIsContraction`,
-`cohomologyTrivialLinearEquivOfIsContraction`), and the combined existence
-statement `exists_contraction_of_minusOneCurve`.
+This file computes the canonical class and its self-intersection
+(`mk_canonicalBundle_of_isContraction_exceptionalCurve`,
+`classIntersectionNumber_canonical_of_isContraction_minusOneCurve`), constructs
+`numContractionEquiv` and computes the exceptional coordinates in Pic and Num.
+
+The numerical criterion comes from `ExceptionalCurve.Numerical.Projective`.
+`ExceptionalCurve.RegularContraction` supplies the Picard decomposition and cohomology
+comparison. Rationality follows from `RationalPoint.Fiber`, and uniqueness of the target
+from `Scheme.Hom.existsUnique_iso_of_isContraction` in `Morphisms.Contraction.Centre`.
 
 The Picard and numerical group formulas also apply to regular integral sources without
 a rationality assumption on the centre. The second coordinate times the residue degree
@@ -86,9 +78,9 @@ variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of 
   {x : Y'} (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
 include hSmY hOverB hE hc hfib in
-/-- A contraction of an exceptional curve on a smooth integral scheme is smooth of relative
-dimension two when the contracted point has a rational section and the target is locally of
-finite type. -/
+/-- The target of a contraction of an exceptional curve on a smooth integral scheme is
+smooth of relative dimension two over `k` when the contracted point has a rational
+section and the target is locally of finite type. -/
 theorem smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve
     [LocallyOfFiniteType (Y' ↘ Spec (.of k))]
     {σ : Spec (.of k) ⟶ Y'} (hσ : σ ≫ (Y' ↘ Spec (.of k)) = 𝟙 _)
@@ -122,13 +114,14 @@ theorem smoothOfRelativeDimension_two_of_isContraction_minusOneCurve
     (e : projectiveLine k ≅ I.subscheme) [e.hom.IsOver (Spec (.of k))] :
     SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k)) := by
   obtain ⟨σ, hσ, hσx⟩ :=
-    Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b
+    Scheme.Hom.exists_section_of_fiber_iso_projectiveLine b
       (b.isClosed_singleton_of_centre_eq_singleton hc) hfib e
   exact smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve k hE b hc hfib hσ hσx
 
 omit hSmY in
 include hOverB hE hc hfib in
-/-- A regular source of a contraction to a projective target is projective. -/
+/-- A regular source of a contraction of an exceptional curve of the first kind to a point
+of a projective target is projective. -/
 theorem isProjectiveOver_of_isContraction [IsRegular Y] [Y'.IsProjectiveOver k] :
     Y.IsProjectiveOver k := by
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
@@ -272,7 +265,7 @@ theorem classIntersectionNumber_canonical_of_isContraction_minusOneCurve
         (LineBundleClass.mk (Y.canonicalBundle k 2)) + 1 =
       Chow.classIntersectionNumber k Y' (LineBundleClass.mk (Y'.canonicalBundle k 2))
         (LineBundleClass.mk (Y'.canonicalBundle k 2)) := by
-  simpa only [Scheme.Hom.residueDegree_eq_one_of_fibre_iso_projectiveLine b
+  simpa only [Scheme.Hom.residueDegree_eq_one_of_fiber_iso_projectiveLine b
     (b.isClosed_singleton_of_centre_eq_singleton hc) hfib e, Nat.cast_one] using
     classIntersectionNumber_canonical_of_isContraction_exceptionalCurve k hE b hc hfib
 
@@ -465,9 +458,11 @@ include e in
 Let `Y` be a smooth projective integral surface over an arbitrary field `k`, and let `C ⊆ Y` be
 a `(-1)`-curve over `k` (`C ≅ ℙ¹_k` with `C · C = -1`). Then there exists a contraction
 `b : Y ⟶ Y'` over `k` onto a smooth projective integral surface `Y'` over `k`, contracting `C` to
-a `k`-rational point `x : Y'`, such that `b` is the blow-up of `Y'` at `x`,
-`Pic(Y) ≃+ Pic(Y') × ℤ`, `Num(Y/k) ≃+ Num(Y'/k) × ℤ`, `K_Y = b^* K_{Y'} + C`,
-`K_Y² + 1 = K_{Y'}²`, and `Hⁱ(Y', 𝒪_{Y'}) ≃ₗ[k] Hⁱ(Y, 𝒪_Y)` in every degree `i`. -/
+a `k`-rational point `x : Y'`. The morphism is the blow-up at `x` and satisfies
+`K_Y = b^* K_{Y'} + C` and `K_Y² + 1 = K_{Y'}²`. For this contraction, use
+`picardContractionEquiv_apply_toMul` and `numContractionEquiv_apply_toMul` for the
+decompositions by pullback and the exceptional class, and
+`cohomologyTrivialLinearEquivOfIsContraction` for the structure sheaf cohomology comparison. -/
 theorem exists_contraction_of_minusOneCurve
     (hself : Chow.classIntersectionNumber k Y (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
       (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = -1) :
@@ -485,20 +480,13 @@ theorem exists_contraction_of_minusOneCurve
         (GeometricallyIntegral (Y ↘ Spec (.of k)) → GeometricallyIntegral g) ∧
         g.residueDegree x = 1 ∧
         (∃ σ : Spec (.of k) ⟶ Y', σ ≫ g = 𝟙 (Spec (.of k)) ∧ σ (IsLocalRing.closedPoint k) = x) ∧
-        Nonempty (Additive (LineBundleClass Y') × ℤ ≃+ Additive (LineBundleClass Y)) ∧
         LineBundleClass.mk (Y.canonicalBundle k 2) =
           LineBundleClass.pullback b (LineBundleClass.mk (Y'.canonicalBundle k 2)) *
             (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ ∧
         Chow.classIntersectionNumber k Y (LineBundleClass.mk (Y.canonicalBundle k 2))
             (LineBundleClass.mk (Y.canonicalBundle k 2)) + 1 =
           Chow.classIntersectionNumber k Y' (LineBundleClass.mk (Y'.canonicalBundle k 2))
-            (LineBundleClass.mk (Y'.canonicalBundle k 2)) ∧
-        (∀ i, Nonempty (Cohomology (InvertibleSheaf.trivial Y').obj i ≃ₗ[k]
-          Cohomology (InvertibleSheaf.trivial Y).obj i)) ∧
-        Nonempty (Additive (LineBundleClass Y' ⧸
-            LineBundleClass.numericallyTrivialClasses k (Y' ↘ Spec (.of k))) × ℤ ≃+
-          Additive (LineBundleClass Y ⧸
-            LineBundleClass.numericallyTrivialClasses k (Y ↘ Spec (.of k))))) := by
+            (LineBundleClass.mk (Y'.canonicalBundle k 2)) := by
   have hE := (isExceptionalCurveOfFirstKind_iff_selfIntersection_eq_neg_one hI e).mpr hself
   obtain ⟨L, hL⟩ := Scheme.IsProjectiveOver.exists_isAmple k Y
   obtain ⟨Y', b, g, x, hcon, hproj, hcomp, hx, hc, hfib, -, -⟩ :=
@@ -517,13 +505,10 @@ theorem exists_contraction_of_minusOneCurve
     fun hgi ↦
       have : GeometricallyIntegral (b ≫ g) := hcomp.symm ▸ hgi
       b.geometricallyIntegral_of_isSchemeTheoreticallyDominant_comp g,
-    Scheme.Hom.residueDegree_eq_one_of_fibre_iso_projectiveLine b hx hfib e,
-    Scheme.Hom.exists_section_of_fibre_iso_projectiveLine b hx hfib e,
-    ⟨picardContractionEquiv hE b hc hfib⟩,
+    Scheme.Hom.residueDegree_eq_one_of_fiber_iso_projectiveLine b hx hfib e,
+    Scheme.Hom.exists_section_of_fiber_iso_projectiveLine b hx hfib e,
     mk_canonicalBundle_of_isContraction_exceptionalCurve k hE b hc hfib,
-    classIntersectionNumber_canonical_of_isContraction_minusOneCurve k hE b hc hfib e,
-    fun i ↦ ⟨cohomologyTrivialLinearEquivOfIsContraction k hE b hc hfib i⟩,
-    ⟨numContractionEquiv k hE b hc hfib⟩⟩
+    classIntersectionNumber_canonical_of_isContraction_minusOneCurve k hE b hc hfib e⟩
 
 end Existence
 

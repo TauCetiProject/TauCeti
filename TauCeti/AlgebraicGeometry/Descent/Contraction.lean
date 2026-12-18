@@ -50,6 +50,10 @@ along `c'` is `v` followed by the descent of `h` along `c`.
 * `AlgebraicGeometry.Scheme.Hom.descOfIsQuotientMap_of_commSq`: compatibility with commutative
   squares, and so with base change.
 
+For two contractions identifying the same fibers, the targets are uniquely isomorphic
+over the source. See `Scheme.Hom.isoOfIsQuotientMap`, `Scheme.Hom.existsUnique_iso_of_isQuotientMap`
+and `Scheme.Hom.existsUnique_iso_of_universallyClosed`.
+
 ## References
 
 * The Stacks Project, Tag 0E7B (contractions of nodal curves) and Tag 0E8A (the stabilization of
