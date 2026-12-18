@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Module.ZLattice.Dual
-public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.Algebra.Module.Lattice
