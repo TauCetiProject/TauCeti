@@ -218,8 +218,8 @@ noncomputable def canonicalBundleIsoPullbackTensorDualOfIsContraction
     (Y.canonicalBundle k 2).obj ≅
       (InvertibleSheaf.tensorProduct ((InvertibleSheaf.pullback b).obj (Y'.canonicalBundle k 2))
         hE.isEffectiveCartier.toInvertibleSheaf.dual).obj := by
-  obtain ⟨hsmY, hregY⟩ := smooth_regular_surface k Y
-  obtain ⟨hsmY', hregY'⟩ := smooth_regular_surface k Y'
+  obtain ⟨_, _⟩ := smooth_regular_surface k Y
+  obtain ⟨_, _⟩ := smooth_regular_surface k Y'
   have := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
   exact canonicalBundleIsoPullbackTensorDualRamificationIdeal k b 2
@@ -234,8 +234,8 @@ theorem mk_canonicalBundle_of_isContraction_exceptionalCurve
     LineBundleClass.mk (Y.canonicalBundle k 2) =
       LineBundleClass.pullback b (LineBundleClass.mk (Y'.canonicalBundle k 2)) *
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ := by
-  obtain ⟨hsmY, hregY⟩ := smooth_regular_surface k Y
-  obtain ⟨hsmY', hregY'⟩ := smooth_regular_surface k Y'
+  obtain ⟨_, _⟩ := smooth_regular_surface k Y
+  obtain ⟨_, _⟩ := smooth_regular_surface k Y'
   have := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
   have h := mk_canonicalBundle_eq_pullback_mul_inv_ramification k b 2
@@ -252,7 +252,7 @@ theorem classIntersectionNumber_canonical_of_isContraction_exceptionalCurve
           ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) =
       Chow.classIntersectionNumber k Y' (LineBundleClass.mk (Y'.canonicalBundle k 2))
         (LineBundleClass.mk (Y'.canonicalBundle k 2)) := by
-  obtain ⟨hsmY, hregY⟩ := smooth_regular_surface k Y
+  obtain ⟨_, _⟩ := smooth_regular_surface k Y
   rw [mk_canonicalBundle_of_isContraction_exceptionalCurve k hE b hc hfib]
   have h := classIntersectionNumber_contraction k hE b hc hfib
     (LineBundleClass.mk (Y'.canonicalBundle k 2)) (LineBundleClass.mk (Y'.canonicalBundle k 2)) 1 1
@@ -300,7 +300,8 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
   have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
-  simp? only [MulEquiv.trans_symm, MulEquiv.trans_apply]
+  rw [MulEquiv.symm_trans_apply, MulEquiv.prodCongr_symm_apply,
+    MulEquiv.prodMultiplicative_symm_apply, MulEquiv.multiplicativeAdditive_symm_apply]
   exact picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
 
 include hOverY hOverY' hE hOverB hc hfib in
@@ -399,7 +400,10 @@ theorem numContractionEquiv_apply_toMul [Y'.IsProjectiveOver k]
   refine Eq.trans (congrArg _ ?_) hq
   apply (QuotientGroup.prodMulEquiv _ _).injective
   rw [MulEquiv.apply_symm_apply, QuotientGroup.prodMulEquiv_apply]
-  simp?
+  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr_apply, AddEquiv.refl_apply,
+    AddEquiv.additiveMultiplicative_symm_apply, AddEquiv.prodAdditive_symm_apply, toMul_ofMul,
+    MulEquiv.prodCongr_apply, MulEquiv.refl_apply, QuotientGroup.quotientBot_symm_apply,
+    Quotient.liftOn'_mk'']
 
 include hOverB hE hc hfib in
 /-- Passing to the numerical quotient preserves both inverse contraction coordinates. -/
@@ -505,7 +509,7 @@ theorem exists_contraction_of_minusOneCurve
   have : Y'.IsProjectiveOver k := hproj
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : CompactSpace Y' := QuasiCompact.compactSpace_of_compactSpace (Y' ↘ Spec (.of k))
-  obtain ⟨hsmY, hregY⟩ := smooth_regular_surface k Y
+  obtain ⟨_, _⟩ := smooth_regular_surface k Y
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : SmoothOfRelativeDimension 2 (Y' ↘ Spec (.of k)) :=
     smoothOfRelativeDimension_two_of_isContraction_minusOneCurve k hE b hc hfib e
