@@ -144,7 +144,7 @@ theorem deckChange_eq_one_of_mem_target {y : E}
   simpa only [s, IsLocalHomeomorph.localInverseAt_symm] using (s.right_inv h).symm
 
 /-- The deck change to the chosen lift carries a point to that lift. -/
-theorem deckChange_to_surjInv_smul_self (y : E) :
+theorem deckChange_surjInv_right_smul_self (y : E) :
     hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y) • y =
       Function.surjInv hp.surjective (p y) := by
   have h := hp.deckChange_smul_localInverseAt
@@ -154,7 +154,7 @@ theorem deckChange_to_surjInv_smul_self (y : E) :
     hp.isLocalHomeomorph.localInverseAt_surjInv_apply_self hp.surjective] at h
 
 /-- The deck change from the chosen lift carries that lift to the given point. -/
-theorem deckChange_from_surjInv_smul_surjInv (y : E) :
+theorem deckChange_surjInv_left_smul_surjInv (y : E) :
     hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y) •
         Function.surjInv hp.surjective (p y) = y := by
   have h := hp.deckChange_smul_localInverseAt
@@ -164,7 +164,7 @@ theorem deckChange_from_surjInv_smul_surjInv (y : E) :
     hp.isLocalHomeomorph.localInverseAt_surjInv_apply_self hp.surjective] at h
 
 /-- The deck change to a section equals the deck change to the point of that section over `x`. -/
-theorem deckChange_to_localInverseAt
+theorem deckChange_localInverseAt_right
     (he' : x ∈ (hp.isLocalHomeomorph.localInverseAt e').source) :
     hp.deckChange e (hp.isLocalHomeomorph.localInverseAt e' x) x = hp.deckChange e e' x := by
   by_cases he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source
@@ -174,10 +174,10 @@ theorem deckChange_to_localInverseAt
   · rw [deckChange, dite_eq_right fun h ↦ he h.1, deckChange, dite_eq_right fun h ↦ he h.1]
 
 /-- The deck change from a section equals the deck change from its value over `x`. -/
-theorem deckChange_from_localInverseAt
+theorem deckChange_localInverseAt_left
     (he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source) :
     hp.deckChange (hp.isLocalHomeomorph.localInverseAt e x) e' x = hp.deckChange e e' x := by
-  rw [hp.deckChange_symm, hp.deckChange_to_localInverseAt he, ← hp.deckChange_symm]
+  rw [hp.deckChange_symm, hp.deckChange_localInverseAt_right he, ← hp.deckChange_symm]
 
 end DeckChange
 

@@ -135,7 +135,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n : ℕ∞ω} {ι : Type*} [Fintype ι]
 
 /-- A `C^n` family of invertible endomorphisms of a finite coordinate space has `C^n` inverses.
-The adjugate formula works over any nontrivially normed field. -/
+No completeness assumption on the nontrivially normed field is needed. -/
 theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ}
     (hu : ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x).val) :
     ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x)⁻¹.val := by
@@ -178,6 +178,7 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
   symm
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     L, IsBoundedBilinearMap.toContinuousLinearMap_apply, C, Matrix.coe_ofContinuousLinearEquiv]
+  -- The bounded bilinear map is matrix-vector multiplication on the underlying functions.
   change ((A x).det⁻¹ • (A x).adjugate) *ᵥ v = (u x)⁻¹.val v
   rw [← Ring.inverse_eq_inv, ← Matrix.inv_def, hU]
   exact LinearMap.toMatrix'_mulVec _ _

@@ -25,6 +25,12 @@ The bundle is the quotient of the product of the covering space and the model fi
 twisted deck action. Its set-theoretic sections are linearly equivalent to equivariant
 functions on the cover.
 
+In finite rank, `automorphyPointIndexedCore` uses chosen lifts as chart indices.
+The comparison `automorphyFiniteRankCoreHomeomorph` identifies this presentation with
+the original total space. The equivalence `automorphyHomEquiv` describes bundle morphisms
+by continuous families of linear maps on the cover intertwining the two factors.
+It preserves identities and composition.
+
 The construction uses bundle cores as in Huybrechts, *Complex Geometry*, §2.2. For the
 automorphy bundle of a q-difference equation and its sections, see Sauloy,
 *Galois theory of fuchsian q-difference equations* (2003), §§2.3.1–2.3.2.
@@ -195,7 +201,7 @@ theorem localTriv_automorphyCore_apply_snd (σ : ∀ x, (hp.automorphyCore J hJ)
   rw [automorphySectionEquiv_apply_coe, VectorBundleCore.localTriv_apply,
     VectorBundleCore.localTriv_apply, hz]
   rw [automorphyCore_coordChange, automorphyCore_coordChange,
-    hp.deckChange_to_localInverseAt hx]
+    hp.deckChange_localInverseAt_right hx]
 
 /-- Near `y`, the coordinates in the chart through `y`, pulled back along `p`, agree with
 the equivariant function of the section. -/
@@ -511,7 +517,11 @@ variable {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r 
 preferred coordinates. -/
 noncomputable def automorphyFiniteRankCoreHomeomorph :
     (hp.automorphyFiniteRankCore J hJ).core.TotalSpace ≃ₜ (hp.automorphyCore J hJ).TotalSpace where
-  toEquiv := Equiv.refl _
+  toEquiv :=
+    { toFun := fun z ↦ ⟨z.proj, z.snd⟩
+      invFun := fun z ↦ ⟨z.proj, z.snd⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
   continuous_toFun := by
     refine continuous_iff_continuousAt.2 fun z ↦ ?_
     rw [FiberBundle.continuousAt_totalSpace]
@@ -549,7 +559,7 @@ private theorem automorphy_surjInv_eq_inv (y : E) :
         (Function.surjInv hp.surjective (p y)) =
       (J (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y)⁻¹ := by
   have h := J.map_inv_smul (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y
-  rw [hp.deckChange_to_surjInv_smul_self y] at h
+  rw [hp.deckChange_surjInv_right_smul_self y] at h
   rw [hp.deckChange_symm]
   exact h
 
@@ -598,11 +608,12 @@ private theorem homToEquivariant_smul
       (Function.surjInv hp.surjective (p y))).val =
       (K g y).val.comp (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
         (Function.surjInv hp.surjective (p y))).val := by
-    rw [← hdcK, ← factor_val_comp, hp.deckChange_from_surjInv_smul_surjInv y]
+    rw [← hdcK, ← factor_val_comp, hp.deckChange_surjInv_left_smul_surjInv y]
   simp only [ContinuousLinearMap.comp_assoc, hJeq, hKeq]
 
-/-- Locally the upstairs operator is obtained from the continuous chart expression by a fixed
-deck transformation. -/
+/-- Near `y`, the upstairs operator at `z` equals the chart expression at `p z` composed
+on the right with `J g z` and on the left with `K g⁻¹ (g • z)`, where `g` takes `y` to
+the chosen lift of `p y`. -/
 private theorem eventuallyEq_homToEquivariant
     (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (y : E) :
     (fun z ↦ (K (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y))⁻¹
@@ -615,7 +626,7 @@ private theorem eventuallyEq_homToEquivariant
   let g := hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)
   have : ContinuousConstSMul G E := hp.toContinuousConstSMul
   filter_upwards [(continuous_const_smul g).continuousAt (s₀.open_target.mem_nhds
-    (by rw [hp.deckChange_to_surjInv_smul_self y]
+    (by rw [hp.deckChange_surjInv_right_smul_self y]
         exact hp.isLocalHomeomorph.self_mem_localInverseAt_target))] with z hz
   have hpx : p z ∈ s₀.source := by
     simpa only [hp.map_smul g] using
@@ -633,7 +644,7 @@ private theorem eventuallyEq_homToEquivariant
       hp.homToEquivariant J hJ K hK a (s₀ (p z)) := by
     dsimp only [homToEquivariant]
     rw [hp.isLocalHomeomorph.apply_localInverseAt_of_mem hpx]
-    rw [hp.deckChange_to_localInverseAt hpx, hp.deckChange_from_localInverseAt hpx]
+    rw [hp.deckChange_localInverseAt_right hpx, hp.deckChange_localInverseAt_left hpx]
   rw [h2, hinv]
   -- Fold the deck transformation back to `g` before applying equivariance.
   change (K g⁻¹ (g • z)).val.comp
@@ -673,7 +684,7 @@ private theorem equivariant_totalSpaceMap_mk
   rw [hp.automorphyMk_mk J hJ, hp.automorphyMk_mk K hK]
   let g := hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)
   have heq := congrFun (congrArg DFunLike.coe (hH g y)) v
-  rw [hp.deckChange_to_surjInv_smul_self y] at heq
+  rw [hp.deckChange_surjInv_right_smul_self y] at heq
   exact congrArg (TotalSpace.mk' _ (p y)) heq
 
 private noncomputable def equivariantToHom
@@ -722,15 +733,16 @@ noncomputable def automorphyHomEquiv :
     dsimp only [homToEquivariant]; rw [hp.equivariantToHom_fiberMap]
     have hH := H.property.2 (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
       (Function.surjInv hp.surjective (p y))
-    rw [hp.deckChange_from_surjInv_smul_surjInv y] at hH
+    rw [hp.deckChange_surjInv_left_smul_surjInv y] at hH
     have hmul := congrArg (· ∘L (J (hp.deckChange y (Function.surjInv hp.surjective (p y))
       (p y)) y).val) hH
     rw [ContinuousLinearMap.comp_assoc, hp.automorphy_surjInv_comp J y,
       ContinuousLinearMap.comp_id] at hmul
     exact hmul.symm
 
-/-- Locally the upstairs operator is obtained from the continuous chart expression by a fixed
-deck transformation. -/
+/-- Near `y`, the upstairs operator at `z` equals the chart expression at `p z` composed
+on the right with `J g z` and on the left with `K g⁻¹ (g • z)`, where `g` takes `y` to
+the chosen lift of `p y`. -/
 theorem eventuallyEq_automorphyHomEquiv
     (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (y : E) :
     (fun z ↦ (K (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y))⁻¹
@@ -771,6 +783,7 @@ theorem automorphyHomEquiv_totalSpaceMap_mk
   rw [a.totalSpaceMap_mk (p y) w, hp.automorphyFiniteRankCoreHomeomorph_apply K hK, hf]
   exact equivariant_totalSpaceMap_mk hp J hJ K hK H.val H.property.2 y v
 
+/-- The upstairs operator evaluated at the chosen lift agrees with the fibre map. -/
 @[simp] theorem automorphyHomEquiv_apply_fiberMap
     (a : hp.automorphyFiniteRankCore J hJ ⟶ hp.automorphyFiniteRankCore K hK) (x : X) :
     ((hp.automorphyHomEquiv J hJ K hK a).val (Function.surjInv hp.surjective x)) =
@@ -779,12 +792,14 @@ theorem automorphyHomEquiv_totalSpaceMap_mk
   dsimp only [automorphyHomEquiv, Equiv.coe_fn_symm_mk] at hx
   rwa [hp.equivariantToHom_fiberMap] at hx
 
+/-- The upstairs operator of the identity is the identity. -/
 @[simp] theorem automorphyHomEquiv_id :
     (hp.automorphyHomEquiv J hJ J hJ (𝟙 _)).val = fun _ ↦ ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) := by
   funext y; dsimp only [automorphyHomEquiv, Equiv.coe_fn_mk, homToEquivariant]
   rw [FiniteRankBundleCore.fiberMap_id, ContinuousLinearMap.id_comp,
     hp.automorphy_surjInv_comp J y]
 
+/-- Composition of bundle maps corresponds to pointwise composition upstairs. -/
 @[simp] theorem automorphyHomEquiv_comp {t : ℕ}
     {L : AutomorphyFactor G E ((Fin t → 𝕜) →L[𝕜] Fin t → 𝕜)ˣ}
     {hL : ∀ g, Continuous fun y ↦ (L g y).val}
@@ -815,7 +830,7 @@ theorem inChartCoordinates_automorphyHomEquiv
   have hz : p z = x := hp.isLocalHomeomorph.apply_localInverseAt_of_mem hi
   rw [FiniteRankBundleCore.inChartCoordinates_core]
   dsimp only [automorphyHomEquiv, Equiv.coe_fn_mk, homToEquivariant]
-  rw [hz, hp.deckChange_to_localInverseAt hi, hp.deckChange_from_localInverseAt hi]
+  rw [hz, hp.deckChange_localInverseAt_right hi, hp.deckChange_localInverseAt_left hi]
   -- The target transport through chart `i` composes to the transition to chart `j`.
   ext v : 1
   simp only [ContinuousLinearMap.comp_apply, automorphyFiniteRankCore_coordChange,

@@ -21,7 +21,8 @@ from its transition functions, as a Mathlib `VectorBundleCore`,
 The charts are indexed by the points of `E`. The chart through `e : E` lives over the domain of
 the local section `IsLocalHomeomorph.localInverseAt` of `p` through `e`. Over a point `x` where
 the local sections through `e` and `e'` are both defined, they differ by a unique deck
-transformation `IsQuotientCoveringMap.deckChange e e' x`. As `x` varies this group element is
+transformation `IsQuotientCoveringMap.deckChange e e' x` from
+`TauCeti.Topology.Covering.DeckChange`. As `x` varies this group element is
 locally constant (`IsQuotientCoveringMap.eventually_deckChange_eq`), and it satisfies the cocycle
 identity `deckChange e' e'' x * deckChange e e' x = deckChange e e'' x`. The transition from the
 chart through `e` to the chart through `e'` is `ρ (deckChange e e' x)`. Being locally constant,
@@ -65,7 +66,6 @@ bundle `P ×_G F` associated with a principal bundle `P` in
 
 ## Main definitions
 
-* `IsQuotientCoveringMap.deckChange`: the deck transformation between two local sections.
 * `IsQuotientCoveringMap.associatedCore`: the vector bundle associated with a representation.
 * `IsQuotientCoveringMap.characterCore`: the line bundle associated with a character.
 * `IsQuotientCoveringMap.associatedSectionEquiv`: sections of the associated bundle are
@@ -192,14 +192,20 @@ noncomputable def associatedSectionEquiv :
     (fun g ↦ continuous_const (y := (ρ g).val))).toEquiv.trans
       (Equiv.subtypeEquivRight fun _ ↦ AutomorphyFactor.mem_sections_iff)
 
+/-- The function upstairs is the automorphy section of the constant factor. -/
+theorem associatedSectionEquiv_coe (σ : ∀ x, (hp.associatedCore ρ).Fiber x) :
+    (hp.associatedSectionEquiv ρ σ : E → F) =
+      (hp.automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
+        (fun g ↦ continuous_const (y := (ρ g).val)) σ : E → F) := (rfl)
+
 /-- The equivariant function attached to a section sends `y` to the coordinate of the section at
 `p y` in the chart through `y`. -/
 @[simp]
 theorem associatedSectionEquiv_apply_coe (σ : ∀ x, (hp.associatedCore ρ).Fiber x) (y : E) :
     (hp.associatedSectionEquiv ρ σ : E → F) y =
       ((hp.associatedCore ρ).localTriv y ⟨p y, σ (p y)⟩).2 := by
-    unfold associatedSectionEquiv
-    exact hp.automorphySectionEquiv_apply_coe (AutomorphyFactor.ofMonoidHom ρ)
+  rw [hp.associatedSectionEquiv_coe ρ σ]
+  exact hp.automorphySectionEquiv_apply_coe (AutomorphyFactor.ofMonoidHom ρ)
       (fun g ↦ continuous_const (y := (ρ g).val)) σ y
 
 /-- The section attached to an equivariant function `f` takes at `x` the value of `f` at the
@@ -218,7 +224,7 @@ theorem localTriv_associatedCore_apply_snd (σ : ∀ x, (hp.associatedCore ρ).F
     {x : X} (hx : x ∈ (hp.isLocalHomeomorph.localInverseAt y).source) :
     ((hp.associatedCore ρ).localTriv y ⟨x, σ x⟩).2 =
       (hp.associatedSectionEquiv ρ σ : E → F) (hp.isLocalHomeomorph.localInverseAt y x) := by
-  unfold associatedSectionEquiv
+  rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.localTriv_automorphyCore_apply_snd (AutomorphyFactor.ofMonoidHom ρ)
     (fun g ↦ continuous_const (y := (ρ g).val)) σ hx
 
@@ -228,7 +234,7 @@ theorem eventuallyEq_localTriv_associatedSectionEquiv
     (σ : ∀ x, (hp.associatedCore ρ).Fiber x) (y : E) :
     ((fun x ↦ ((hp.associatedCore ρ).localTriv y ⟨x, σ x⟩).2) ∘ p) =ᶠ[𝓝 y]
       (hp.associatedSectionEquiv ρ σ : E → F) := by
-  unfold associatedSectionEquiv
+  rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.eventuallyEq_localTriv_automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
     (fun g ↦ continuous_const (y := (ρ g).val)) σ y
 
@@ -247,7 +253,7 @@ theorem localTriv_associatedSectionEquiv_symm_apply_snd
 vanishes at `p y`. -/
 theorem associatedSectionEquiv_apply_eq_zero_iff (σ : ∀ x, (hp.associatedCore ρ).Fiber x)
     (y : E) : (hp.associatedSectionEquiv ρ σ : E → F) y = 0 ↔ σ (p y) = 0 := by
-  unfold associatedSectionEquiv
+  rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.automorphySectionEquiv_apply_eq_zero_iff (AutomorphyFactor.ofMonoidHom ρ)
     (fun g ↦ continuous_const (y := (ρ g).val)) σ y
 
@@ -329,7 +335,7 @@ theorem associatedMk_surjective : Function.Surjective (hp.associatedMk ρ) :=
 the value of `σ` at `p y`. -/
 theorem associatedMk_associatedSectionEquiv (σ : ∀ x, (hp.associatedCore ρ).Fiber x) (y : E) :
     hp.associatedMk ρ (y, (hp.associatedSectionEquiv ρ σ : E → F) y) = ⟨p y, σ (p y)⟩ := by
-  unfold associatedSectionEquiv
+  rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.automorphyMk_automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
     (fun g ↦ continuous_const (y := (ρ g).val)) σ y
 
@@ -612,28 +618,34 @@ theorem characterFiniteRankCore_mul_intertwine (χ ψ : G →* 𝕜ˣ) (i j x : 
     smul_smul, ContinuousLinearMap.id_kronecker_id, ContinuousLinearMap.comp_smul,
     ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
 
+private theorem characterMul_baseSet (χ ψ : G →* 𝕜ˣ) (x : X) :
+    (hp.characterFiniteRankCore χ ⊗ hp.characterFiniteRankCore ψ).core.baseSet x ⊆
+      (hp.characterFiniteRankCore (χ * ψ)).core.baseSet x := by
+  rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_tensorObj]
+  simp only [characterFiniteRankCore_baseSet, Set.inter_self, Set.Subset.rfl]
+
 /-- **Tensor multiplicativity of character line bundles.** For characters `χ, ψ : G →* 𝕜ˣ` of the
 deck group, `L_χ ⊗ L_ψ` is canonically isomorphic in `FiniteRankBundleCore 𝕜 X` to `L_{χ * ψ}`. -/
 noncomputable def characterFiniteRankCoreMulIso (χ ψ : G →* 𝕜ˣ) :
     hp.characterFiniteRankCore χ ⊗ hp.characterFiniteRankCore ψ ≅
       hp.characterFiniteRankCore (χ * ψ) :=
-  FiniteRankBundleCore.constIso (fun x ↦ by
-    rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_tensorObj]
-    simp only [characterFiniteRankCore_baseSet, Set.inter_self, Set.Subset.rfl])
+  FiniteRankBundleCore.constIso (hp.characterMul_baseSet χ ψ)
     (hp.characterMulFiberEquiv χ ψ)
     fun i j x _ _ ↦ hp.characterFiniteRankCore_mul_intertwine χ ψ i j x
 
 @[simp] theorem fiberMap_characterFiniteRankCoreMulIso_hom (χ ψ : G →* 𝕜ˣ) (x : X) :
     (hp.characterFiniteRankCoreMulIso χ ψ).hom.fiberMap x =
       (hp.characterMulFiberEquiv χ ψ).toContinuousLinearMap := by
-  unfold characterFiniteRankCoreMulIso
-  exact FiniteRankBundleCore.fiberMap_constIso_hom _ _ _ x
+  exact FiniteRankBundleCore.fiberMap_constIso_hom (hp.characterMul_baseSet χ ψ)
+    (hp.characterMulFiberEquiv χ ψ) (fun i j z _ _ ↦
+      hp.characterFiniteRankCore_mul_intertwine χ ψ i j z) x
 
 @[simp] theorem fiberMap_characterFiniteRankCoreMulIso_inv (χ ψ : G →* 𝕜ˣ) (x : X) :
     (hp.characterFiniteRankCoreMulIso χ ψ).inv.fiberMap x =
       (hp.characterMulFiberEquiv χ ψ).symm.toContinuousLinearMap := by
-  unfold characterFiniteRankCoreMulIso
-  exact FiniteRankBundleCore.fiberMap_constIso_inv _ _ _ x
+  exact FiniteRankBundleCore.fiberMap_constIso_inv (hp.characterMul_baseSet χ ψ)
+    (hp.characterMulFiberEquiv χ ψ) (fun i j z _ _ ↦
+      hp.characterFiniteRankCore_mul_intertwine χ ψ i j z) x
 
 /-- **Tensor powers of a character line bundle.** For every `m : ℕ`, the `m`-th tensor power of
 `hp.characterFiniteRankCore χ` is canonically isomorphic to `hp.characterFiniteRankCore (χ ^ m)`. -/
