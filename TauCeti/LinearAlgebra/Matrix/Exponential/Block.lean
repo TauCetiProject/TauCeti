@@ -18,10 +18,10 @@ block-diagonal unipotent matrix are computed blockwise.
 
 ## Main results
 
-* `IsNilpotent.exp_fromBlocks_diagonal`: `exp (fromBlocks A 0 0 B) = fromBlocks (exp A) 0 0 (exp B)` for
-  nilpotent `A` and `B`.
-* `IsNilpotent.log_fromBlocks_diagonal`: `log (fromBlocks A 0 0 B) = fromBlocks (log A) 0 0 (log B)` for
-  unipotent `A` and `B`.
+* `IsNilpotent.exp_fromBlocks_diagonal`: `exp (fromBlocks A 0 0 B) = fromBlocks (exp A) 0 0 (exp B)`
+  for nilpotent `A` and `B`.
+* `IsNilpotent.log_fromBlocks_diagonal`: `log (fromBlocks A 0 0 B) = fromBlocks (log A) 0 0 (log B)`
+  for unipotent `A` and `B`.
 -/
 
 public section
