@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Resolven
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Remainder
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Green
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PrincipalSymbol
 
 /-!
 # Positive powers of elliptic operators on bundles as classical pseudodifferential operators
@@ -472,20 +473,13 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionCha
     exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub b he₀ hρ₀
       hφ₀ hρ₀φ₀ he ht hρ hμ g hP hφ hφψ hθψ hρθ σ hA h hpos hker
   -- The cutoffs `θᵢ` and `φᵢ` are supported in the chart targets, and `ρᵢ = 1` over them.
-  have hθt (i : γ) : (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet := by
-    rw [Trivialization.baseSet_complexification]
-    exact (image_mono (θ i).tsupport_subset).trans
-      ((e i).symm_image_target_eq_source.subset.trans (ht i))
+  have hθt := symm_image_tsupport_subset_baseSet_complexification ht θ
+  have hφt := symm_image_tsupport_subset_baseSet_complexification ht φ
   have hφθ (i : γ) : ∀ y ∈ tsupport (φ i), θ i y = 1 := fun y hy ↦ hθψ i y
     (tsupport_subset_tsupport_of_forall_eq_one (hφψ i).self_of_nhdsSet hy)
-  have hφt (i : γ) := image_tsupport_subset_of_forall_eq_one (hφθ i) (hθt i)
   -- The chart quantization `∑ᵢ Op(dᵢ)` on smooth sections, of order `2 σ`.
-  have hQ : ∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
-      (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ) ∈
-        sectionClassicalPseudodifferentialOperators (2 * σ) :=
-    Submodule.sum_mem _ fun i _ ↦
-      (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((d i).map Φ)
+  have hQ := sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt
+    hφt d
   refine (exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub two_pos hA h hpos
     hker hP' hPe hQ fun s ↦ ?_).imp fun _ hT ↦ ⟨hT.1, hT.2.2⟩
   -- The remainder `S`, read in `H^s(M; ℂ ⊗ V)`, and Seeley's description at `u`.
