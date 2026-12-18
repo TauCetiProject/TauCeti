@@ -24,7 +24,10 @@ import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
 In the Dirichlet ring of arithmetic functions, `ζ * ζ = σ 0` is the divisor-count function
 `n ↦ #n.divisors`, and its Dirichlet inverse is the convolution square `μ * μ` of the Möbius
 function: `(μ * μ) * σ 0 = 1`. At a prime power `p ^ k`, `(μ * μ) (p ^ k)` takes the values
-`1`, `-2`, `1`, and `0` for `k = 0`, `1`, `2`, and `k ≥ 3` respectively.
+`1`, `-2`, `1`, and `0` for `k = 0`, `1`, `2`, and `k ≥ 3` respectively. Summed over the divisors
+of `n`, `μ * μ` gives back `μ(n)`, and its sum `∑_{M ∣ N} (μ * μ)(N / M) f(M)` against a
+multiplicative `f` is the product over the primes `p ∣ N` of the second differences of `f` at the
+powers of `p`.
 
 Convolutions weighted by `#(N / M).divisors` arise whenever an ambient invariant at level `N`
 decomposes over pairs `(M, d)` with `d * M ∣ N` whose contribution depends only on `M` — most
@@ -88,6 +91,10 @@ the Dirichlet inverse of `1 / n` (`ArithmeticFunction.moebiusDivId_mul_invId`).
   `ArithmeticFunction.moebius_mul_moebius_apply_prime`,
   `ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime`: values of `μ * μ` at prime powers,
   at primes and at products of two distinct primes.
+* `ArithmeticFunction.sum_divisors_moebius_mul_moebius`: `∑_{d ∣ n} (μ * μ)(d) = μ(n)`.
+* `ArithmeticFunction.IsMultiplicative.sum_divisors_moebius_mul_moebius_mul_eq_prod_primeFactors`:
+  for a multiplicative `f`, `∑_{M ∣ N} (μ * μ)(N / M) f(M)` is a product of second differences of
+  `f` over the prime powers exactly dividing `N`.
 * `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq`,
   `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq_on`,
   `ArithmeticFunction.sum_card_divisors_mul_eq_iff_sum_moebius_mul_moebius_mul_eq`,
@@ -229,6 +236,46 @@ theorem moebius_mul_moebius_apply_mul_of_prime {p q : ℕ} (hp : p.Prime) (hq : 
     ((Nat.coprime_primes hp hq).2 hpq), moebius_mul_moebius_apply_prime hp,
     moebius_mul_moebius_apply_prime hq]
   norm_num
+
+/-! ### Sums against `μ * μ` over the divisors -/
+
+/-- Summed over the divisors of `n`, `μ * μ` gives back `μ`: `μ * μ * ζ = μ`. -/
+theorem sum_divisors_moebius_mul_moebius (n : ℕ) : ∑ d ∈ n.divisors, (μ * μ) d = μ n := by
+  rw [← coe_mul_zeta_apply, mul_assoc, moebius_mul_coe_zeta, mul_one]
+
+/-- **The sum of a multiplicative function against `μ * μ`**: for a multiplicative `f` and
+`N ≠ 0`, `∑_{M ∣ N} (μ * μ)(N / M) f(M)` is the product over the primes `p ∣ N` of
+`c p (v_p(N))`, for any `c` such that, at every prime `p` and `e ≥ 1`, `c p e` is the second
+difference `f(p ^ e) - 2 f(p ^ (e - 1)) + f(p ^ (e - 2))` of `f`, read as `f(p) - 2` at `e = 1`. -/
+theorem IsMultiplicative.sum_divisors_moebius_mul_moebius_mul_eq_prod_primeFactors
+    [CommRing R] {f : ArithmeticFunction R} (hf : f.IsMultiplicative) {N : ℕ} (hN : N ≠ 0)
+    {c : ℕ → ℕ → R} (hc₁ : ∀ p, p.Prime → c p 1 = f p - 2)
+    (hc₂ : ∀ p e, p.Prime → c p (e + 2) = f (p ^ (e + 2)) - 2 * f (p ^ (e + 1)) + f (p ^ e)) :
+    ∑ M ∈ N.divisors, ((μ * μ) (N / M) : R) * f M =
+      ∏ p ∈ N.primeFactors, c p (N.factorization p) := by
+  let β : ArithmeticFunction R := (μ * μ : ArithmeticFunction ℤ)
+  have hsum : ∑ M ∈ N.divisors, ((μ * μ) (N / M) : R) * f M = (β * f) N := by
+    rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal' fun a b ↦ β a * f b]
+    simp [β, intCoe_apply]
+  rw [hsum, ((isMultiplicative_moebius.mul isMultiplicative_moebius).intCast.mul
+    hf).multiplicative_factorization _ hN, prod_factorization_eq_prod_primeFactors]
+  refine prod_congr rfl fun p hp ↦ ?_
+  have hp' := prime_of_mem_primeFactors hp
+  obtain ⟨e, he⟩ := exists_eq_add_one_of_ne_zero
+    (hp'.factorization_pos_of_dvd hN (dvd_of_mem_primeFactors hp)).ne'
+  -- The divisor `p ^ i` of `p ^ (e + 1)` contributes `(μ * μ)(p ^ i) f(p ^ (e + 1 - i))`, and
+  -- `(μ * μ)(p ^ i)` is `1, -2, 1` at `i = 0, 1, 2` and `0` beyond.
+  rw [he, ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal fun a b ↦ β a * f b,
+    Nat.sum_divisors_prime_pow hp']
+  have hdiv : ∀ i ∈ range (e + 1 + 1),
+      β (p ^ i) * f (p ^ (e + 1) / p ^ i) = ((μ * μ) (p ^ i) : R) * f (p ^ (e + 1 - i)) :=
+    fun i hi ↦ by simp [β, intCoe_apply, Nat.pow_div (mem_range_succ_iff.1 hi) hp'.pos]
+  rw [sum_congr rfl hdiv]
+  rcases e with _ | e
+  · simp [sum_range_succ, moebius_mul_moebius_apply_prime_pow hp', hf.map_one, hc₁ p hp']
+    ring
+  · simp [sum_range_succ', moebius_mul_moebius_apply_prime_pow hp', hc₂ p e hp']
+    ring
 
 /-! ### Möbius inversion for divisor-count convolutions -/
 

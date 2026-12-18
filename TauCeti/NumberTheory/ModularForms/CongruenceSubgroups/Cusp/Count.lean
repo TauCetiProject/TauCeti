@@ -294,13 +294,13 @@ theorem gamma0Cusps_eq_card (N : ℕ) [NeZero N] :
 theorem gamma0Cusps_one : gamma0Cusps 1 = 1 := by
   simp [gamma0Cusps_def]
 
-/-- The cusp count is multiplicative: `ε∞(m n) = ε∞(m) ε∞(n)` for coprime `m` and `n`. A divisor
-of `m n` is a product `d e` of divisors `d ∣ m` and `e ∣ n`, and then
-`gcd(d e, m n / (d e)) = gcd(d, m / d) gcd(e, n / e)` with coprime factors. -/
+/-- The cusp count is multiplicative: `ε∞(m n) = ε∞(m) ε∞(n)` for coprime `m` and `n`. -/
 theorem gamma0Cusps_mul {m n : ℕ} (h : m.Coprime n) :
     gamma0Cusps (m * n) = gamma0Cusps m * gamma0Cusps n := by
   classical
   simp only [gamma0Cusps_def]
+  -- A divisor of `m n` is a product `d e` of divisors `d ∣ m` and `e ∣ n`, and then
+  -- `gcd(d e, m n / (d e)) = gcd(d, m / d) gcd(e, n / e)` with coprime factors.
   rw [Nat.divisors_mul, Finset.mul_def, Finset.sum_image h.mul_injOn_divisors, Finset.sum_product,
     Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun d hd ↦ Finset.sum_congr rfl fun e he ↦ ?_
@@ -309,20 +309,21 @@ theorem gamma0Cusps_mul {m n : ℕ} (h : m.Coprime n) :
   have hdn : (n / e).Coprime d :=
     ((h.coprime_dvd_left hd).coprime_dvd_right (Nat.div_dvd_of_dvd he)).symm
   have hme : (m / d).Coprime e := (h.coprime_dvd_left (Nat.div_dvd_of_dvd hd)).coprime_dvd_right he
+  have key : (d * e).gcd (m / d * (n / e)) = d.gcd (m / d) * e.gcd (n / e) := by
+    rw [((h.coprime_dvd_left hd).coprime_dvd_right he).mul_gcd, hdn.gcd_mul_right_cancel_right,
+      hme.gcd_mul_left_cancel_right]
   have hgg : (d.gcd (m / d)).Coprime (e.gcd (n / e)) :=
     (h.coprime_dvd_left ((Nat.gcd_dvd_left _ _).trans hd)).coprime_dvd_right
       ((Nat.gcd_dvd_left _ _).trans he)
-  rw [← Nat.div_mul_div_comm hd he, Nat.gcd_comm,
-    ((h.coprime_dvd_left hd).coprime_dvd_right he).gcd_mul, hdn.gcd_mul_right_cancel,
-    hme.gcd_mul_left_cancel, Nat.gcd_comm (m / d), Nat.gcd_comm (n / e), Nat.totient_mul hgg,
-    Nat.cast_mul]
+  rw [← Nat.div_mul_div_comm hd he, key, Nat.totient_mul hgg, Nat.cast_mul]
 
 /-- **The cusp count of `Γ₀(p ^ k)`**: for a prime `p` and `k ≥ 1`,
 `ε∞(p ^ k) = p ^ ⌊k / 2⌋ + p ^ ⌊(k - 1) / 2⌋`, that is `2 p ^ j` for `k = 2 j + 1` and
-`(p + 1) p ^ (j - 1)` for `k = 2 j`. The divisor `p ^ i` contributes `φ(p ^ min(i, k - i))`, and
-the totients of `p ^ i` for `i ≤ j` sum to `p ^ j`. -/
+`(p + 1) p ^ (j - 1)` for `k = 2 j`. -/
 theorem gamma0Cusps_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
     gamma0Cusps (p ^ k) = p ^ (k / 2) + p ^ ((k - 1) / 2) := by
+  -- The divisor `p ^ i` contributes `φ(p ^ min(i, k - i))`, and the totients of `p ^ i` for
+  -- `i ≤ j` sum to `p ^ j`.
   have hsum (j : ℕ) : ∑ i ∈ Finset.range (j + 1), (p ^ i).totient = p ^ j := by
     rw [← Nat.sum_divisors_prime_pow hp, Nat.sum_totient]
   have key : ∑ i ∈ Finset.range (k + 1), ((p ^ i).gcd (p ^ k / p ^ i)).totient =

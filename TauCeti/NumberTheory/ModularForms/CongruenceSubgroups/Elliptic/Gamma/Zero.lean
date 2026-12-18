@@ -392,8 +392,9 @@ theorem gamma0EllipticThree_one : gamma0EllipticThree 1 = 1 := by
 /-- `ε₂` is multiplicative: `ε₂(m n) = ε₂(m) ε₂(n)` for coprime `m` and `n`. -/
 theorem gamma0EllipticTwo_mul {m n : ℕ} (h : m.Coprime n) :
     gamma0EllipticTwo (m * n) = gamma0EllipticTwo m * gamma0EllipticTwo n := by
-  simp only [gamma0EllipticTwo_def, h.isPrimePow_dvd_mul (by decide : IsPrimePow 4),
-    h.primeFactors_mul, Finset.prod_union h.disjoint_primeFactors]
+  have h4 : IsPrimePow 4 := by simpa using Nat.prime_two.isPrimePow.pow two_ne_zero
+  simp only [gamma0EllipticTwo_def, h.isPrimePow_dvd_mul h4, h.primeFactors_mul,
+    Finset.prod_union h.disjoint_primeFactors]
   split_ifs <;> simp_all
 
 /-- `ε₃` is multiplicative: `ε₃(m n) = ε₃(m) ε₃(n)` for coprime `m` and `n`. -/
@@ -425,7 +426,7 @@ theorem gamma0EllipticThree_three_pow (k : ℕ) :
   rcases k with _ | _ | k
   · simp
   · simp [gamma0EllipticThree_def, Nat.prime_three.primeFactors, (by decide : ¬9 ∣ 3),
-      (by decide : legendreSym 3 3 = 0)]
+      (legendreSym.eq_zero_iff 3 3).2 (by exact_mod_cast ZMod.natCast_self 3)]
   · simp [gamma0EllipticThree_def, (Nat.pow_dvd_pow 3 (by omega) : 3 ^ 2 ∣ 3 ^ (k + 2))]
 
 /-- `ε₃(p ^ k) = 1 + (p | 3)` for a prime `p ≠ 3` and `k ≥ 1`. -/
