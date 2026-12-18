@@ -199,11 +199,11 @@ theorem exists_xSubT_prod_mk0_pointIdeal_zpow_eq (hn : Odd n) (hf : f.Monic)
     (h : ∀ i, b i ^ n = f.eval (a i)) (hb : ∀ i, b i ≠ 0) (m : ι → ℤ) :
     ∃ u : ι → (AdjoinRoot f)ˣ,
       xSubT hn hf hc (∏ i, ClassGroup.mk0
-        ⟨pointIdeal (h i), by simp [mem_nonZeroDivisors_iff_ne_zero]⟩ ^ m i) =
+        ⟨pointIdeal (h i), pointIdeal_mem_nonZeroDivisors _⟩ ^ m i) =
           powerClassHom _ n (∏ i, u i ^ m i) ∧
       ∀ i, ↑(u i) = of f (a i) - root f := by
   obtain ⟨u, hu, he⟩ := exists_xSubT_prod_mk0_zpow_eq hn hf hc
-    (fun i ↦ ⟨pointIdeal (h i), by simp [mem_nonZeroDivisors_iff_ne_zero]⟩)
+    (fun i ↦ ⟨pointIdeal (h i), pointIdeal_mem_nonZeroDivisors _⟩)
     (fun i ↦ inferInstance)
     (fun i ↦ by simp [hb i])
     (fun i ↦ X - C (a i)) (fun i ↦ by simp) m (RingHom.id K)

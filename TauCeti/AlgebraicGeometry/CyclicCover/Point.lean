@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.RingTheory.RamificationInertia.Inertia
+public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 public import TauCeti.AlgebraicGeometry.CyclicCover.CoordinateRing
 import TauCeti.RingTheory.RamificationInertia.Bijective
 
@@ -17,6 +17,7 @@ For a point `(a, b)` on `y ^ n = f(x)` over a field `K`, `pointIdeal` is the ker
 Mathlib's `AdjoinRoot.evalEval`. The criterion `mem_pointIdeal_iff` tests vanishing at
 `(a, b)` without choosing a polynomial representative. This nonzero maximal ideal lies
 over `(X - a)` with residue degree one and is coprime to `(y)` exactly when `b ≠ 0`.
+It is a non-zero-divisor in the semiring of ideals (`pointIdeal_mem_nonZeroDivisors`).
 
 `TauCeti.AlgebraicGeometry.CyclicCover.XSubT` uses these facts to evaluate the x − T
 map on divisors supported on affine `K`-rational points away from `y = 0`. For the map see
@@ -27,13 +28,9 @@ Math. Ann. 310 (1998), 447–471, Lemma 2.1 and Proposition 3.3.
 public section
 
 open Polynomial AdjoinRoot
+open scoped nonZeroDivisors
 
 namespace TauCeti.CyclicCover
-
-/-- The polynomial `y ^ n - f(x)` vanishes at `(a, b)` if `b ^ n = f(a)`. -/
-theorem evalEval_X_pow_sub_C_eq_zero {R : Type*} [Ring R] {n : ℕ} {f : R[X]} {a b : R}
-    (h : b ^ n = f.eval a) : (X ^ n - C f).evalEval a b = 0 := by
-  simp only [Polynomial.evalEval, eval_sub, eval_X_pow, ← map_pow, eval_C, h, sub_self]
 
 variable {K : Type*} [Field K] {n : ℕ} {f : K[X]} {a b : K} (h : b ^ n = f.eval a)
 
@@ -101,42 +98,38 @@ theorem under_pointIdeal :
   ext g
   simp [← ker_evalRingHom, RingHom.mem_ker]
 
+/-- The point ideal is a non-zero-divisor in the semiring of ideals. -/
+@[simp]
+theorem pointIdeal_mem_nonZeroDivisors : pointIdeal h ∈ (Ideal (CoordinateRing K n f))⁰ := by
+  refine mem_nonZeroDivisors_iff_left.mpr fun I hI ↦ ?_
+  rw [Ideal.zero_eq_bot] at hI ⊢
+  refine eq_bot_iff.mpr fun z hz ↦ ?_
+  obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective z
+  -- Both coordinate differences annihilate g modulo the equation. Their gcd is one.
+  have hd (p : K[X][X]) (hp : mk _ p ∈ pointIdeal h) : X ^ n - C f ∣ p * g := by
+    rw [← AdjoinRoot.mk_eq_zero, map_mul, ← Ideal.mem_bot, ← hI]
+    exact Ideal.mul_mem_mul hp hz
+  rw [Ideal.mem_bot, AdjoinRoot.mk_eq_zero]
+  classical
+  have hg := dvd_gcd (hd (X - C (C b)) (by simp [evalEval_C])) (hd (C (X - C a)) (by simp))
+  rwa [(gcd_mul_right' _ _ _).dvd_iff_dvd_right, (irreducible_X_sub_C _).gcd_eq_one_iff.mpr
+    (by simp [dvd_iff_isRoot, IsRoot.def, X_sub_C_ne_zero]), one_mul] at hg
+
 /-- The ideal of a rational point is nonzero. -/
 @[simp]
 theorem pointIdeal_ne_bot : pointIdeal h ≠ ⊥ := by
-  by_cases hn : n = 0
-  · -- When the equation is independent of y, the function y − b still separates points.
-    subst n
-    have h' : (b + 1) ^ 0 = f.eval a := by simpa using h
-    intro he
-    have hle : pointIdeal h ≤ pointIdeal h' := he.le.trans bot_le
-    have hm : mk _ (X - CC b) ∈ pointIdeal h := by simp
-    simpa using hle hm
-  have : NeZero n := ⟨hn⟩
-  apply Ideal.ne_bot_of_liesOver_of_ne_bot (p := (pointIdeal h).under K[X])
-  rw [under_pointIdeal, ne_eq, Ideal.span_singleton_eq_bot]
-  exact X_sub_C_ne_zero _
+  have := nontrivial_of_ne _ _ (isMaximal_pointIdeal h).ne_top
+  rw [← Ideal.zero_eq_bot]
+  exact nonZeroDivisors.ne_zero (pointIdeal_mem_nonZeroDivisors h)
 
 /-- The residue degree of a rational point over its x-coordinate is one. -/
 @[simp]
 theorem inertiaDeg_pointIdeal :
     (pointIdeal h).inertiaDeg K[X] = 1 := by
-  -- The composite K[X] → R → K is evaluation at a, hence has residue degree one.
   rw [pointIdeal_def]
-  generalize_proofs hp
-  let : Algebra K[X] K := (evalRingHom a).toAlgebra
-  let : Algebra (CoordinateRing K n f) K := (AdjoinRoot.evalEval hp).toAlgebra
-  have := IsScalarTower.of_algebraMap_eq (R := K[X]) (S := CoordinateRing K n f) (A := K)
-    fun g ↦ by
-      simp [RingHom.algebraMap_toAlgebra, ← mk_C, AdjoinRoot.evalEval_mk, evalEval_C]
-  rw [RingHom.ker_eq_comap_bot, ← RingHom.algebraMap_toAlgebra (AdjoinRoot.evalEval hp),
-    ← Ideal.under_def]
-  apply Nat.eq_one_of_dvd_one
-  calc
-    _ ∣ (⊥ : Ideal K).inertiaDeg K[X] := Ideal.inertiaDeg_below_dvd _ _
-    _ = 1 := by
-      apply Ideal.inertiaDeg_eq_one_of_surjective
-      rw [RingHom.algebraMap_toAlgebra, coe_evalRingHom]
-      exact eval_surjective a
+  apply Ideal.inertiaDeg_ker_eq_one_of_surjective_comp
+  -- The composite K[X] → R → K evaluates at a.
+  simpa only [RingHom.coe_comp, Function.comp_def, AdjoinRoot.algebraMap_eq, ← mk_C,
+    AdjoinRoot.evalEval_mk, evalEval_C] using eval_surjective a
 
 end TauCeti.CyclicCover
