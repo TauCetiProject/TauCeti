@@ -72,12 +72,12 @@ theorem generator_ncoeff_field_apply_eq_sum (A : FormalVertexAxioms 𝕜 V) (a b
   rw [LinearMap.map_smul_of_tower, ← Int.cast_smul_eq_zsmul 𝕜]
   -- The local Module.compHom instances restrict scalars along algebraMap ℚ 𝕜.
   -- Their rational scalar action is definitionally the displayed 𝕜-action,
-  -- so change exposes the coefficient before generator_translation_pow applies.
+  -- so change exposes the coefficient before the translation-power formula applies.
   change ((Int.negOnePow ((i : ℤ) + j + 1) : ℤ) : 𝕜) •
     (algebraMap ℚ 𝕜 (j.factorial : ℚ)⁻¹ • generatorₗ A d
       ((A.translation ^ j) (((A.field b)[[(i : ℤ) + j]]) a))) = _
   rw [generatorₗ_apply]
-  rw [generator_translation_pow_int, ← Int.cast_smul_eq_zsmul 𝕜,
+  rw [generator_translation_pow_zsmul, ← Int.cast_smul_eq_zsmul 𝕜,
     ← Int.cast_smul_eq_zsmul 𝕜, smul_smul, smul_smul]
   simp only [Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_one, Int.cast_natCast]
   congr 1

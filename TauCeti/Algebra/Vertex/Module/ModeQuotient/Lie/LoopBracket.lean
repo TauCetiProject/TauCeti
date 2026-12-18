@@ -163,14 +163,5 @@ theorem rawBracket_single_eq_sum_intCast (A : FormalVertexAxioms 𝕜 V) (m k : 
   exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
     simp only [hN i hi, Finsupp.single_zero, smul_zero]
 
-variable [BinomialRing 𝕜]
-
-/-- Any actual state cutoff converts the bracket to the existing binomial finite sum. -/
-theorem rawBracket_single_eq_sum (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V)
-    {N : ℕ} (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
-    rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
-      ∑ i ∈ Finset.range N, Ring.choose (m : 𝕜) i •
-        Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
-  simpa only [TauCeti.Ring.choose_intCast] using rawBracket_single_eq_sum_intCast A m k a b hN
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

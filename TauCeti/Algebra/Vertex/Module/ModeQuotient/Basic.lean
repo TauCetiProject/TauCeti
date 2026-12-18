@@ -137,7 +137,7 @@ theorem generator_translation (a : V) (m : ℤ) :
   exact h
 
 /-- Translation powers have integer falling-factorial coefficients over any commutative ring. -/
-theorem generator_translation_pow_int (A : FormalVertexAxioms R V) (a : V) (n : ℤ) (j : ℕ) :
+theorem generator_translation_pow_zsmul (A : FormalVertexAxioms R V) (a : V) (n : ℤ) (j : ℕ) :
     generator A ((A.translation ^ j) a) n =
       ((-1 : ℤ) ^ j * (j.factorial : ℤ) * Ring.choose n j) •
         generator A a (n - j) := by
@@ -155,22 +155,6 @@ theorem generator_translation_pow_int (A : FormalVertexAxioms R V) (a : V) (n : 
     rw [pow_succ, Nat.factorial_succ]
     push_cast
     linear_combination ((-1 : ℤ) ^ j * (j.factorial : ℤ)) * hc
-
-section BinomialTranslation
-
-variable [BinomialRing R]
-
-/-- A translated generator collapses to the falling-factorial coefficient at its shifted mode. -/
-theorem generator_translation_pow (A : FormalVertexAxioms R V) (a : V) (n : ℤ) (j : ℕ) :
-    generator A ((A.translation ^ j) a) n =
-      ((-1 : R) ^ j * (j.factorial : R) * Ring.choose (n : R) j) •
-        generator A a (n - j) := by
-  rw [generator_translation_pow_int, ← Int.cast_smul_eq_zsmul R]
-  congr 1
-  simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast,
-    TauCeti.Ring.choose_intCast]
-
-end BinomialTranslation
 
 section UniversalProperty
 
