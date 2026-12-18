@@ -184,10 +184,6 @@ end IsotropicPair
 
 section RadicalQuotient
 
-private theorem mem_orthogonal_singleton_iff {L : IntegralLattice V} {v x : L} :
-    x ∈ L.integralForm.orthogonal (ℤ ∙ v) ↔ L.integralForm v x = 0 := by
-  rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker]
-
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
 radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
 theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
@@ -227,7 +223,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
     rw [coe_restrictCarrierEquiv_mem_radical_iff]
     intro y
     rw [← hk, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
-      mem_orthogonal_singleton_iff.mp y.property, mul_zero]
+      LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp y.property, mul_zero]
 
 /-- The orthogonal complement of `ℤv + ℤw` lies inside the orthogonal complement of `ℤv`. -/
 theorem orthogonal_span_pair_le_singleton (v w : L) :
@@ -242,17 +238,17 @@ private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
         ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
           (L.isCompl_span_pair_orthogonal hv hvw).symm x)) =
       L.restrictRadicalQuotientMap _ x := by
-  have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) := mem_orthogonal_singleton_iff.mpr hv
+  have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv
   have hdiff : Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
       ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
         (L.isCompl_span_pair_orthogonal hv hvw).symm x) - x =
       -(L.integralForm w x) • ⟨v, hv_mem⟩ := Subtype.ext <| by
-    have hxv : L.integralForm v x = 0 := mem_orthogonal_singleton_iff.mp x.property
+    have hxv : L.integralForm v x = 0 := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
     simp [L.coe_projectionOnto_orthogonal_span_pair hv hvw, hxv]
   apply sub_eq_zero.mp
   rw [← map_sub, hdiff, restrictRadicalQuotientMap_eq_zero_iff]
   intro y
-  simp [mem_orthogonal_singleton_iff.mp y.property]
+  simp [LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp y.property]
 
 /-- Inside `v^⊥`, the complement `(ℤv + ℤw)^⊥` of the plane is a complement of the kernel `ℤv` of
 the radical-quotient projection. -/
@@ -263,22 +259,16 @@ private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
       (LinearMap.ker (L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ v)))) := by
   have hprim : IsPrimitive v :=
     isPrimitive_def.mpr ⟨L.integralForm w, (L.isSymm_integralForm.eq w v).trans hvw⟩
-  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
-  · have hx_v : (x : L) ∈ ℤ ∙ v :=
-      (L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff hprim x).mp (LinearMap.mem_ker.mp hx0)
-    have hx_plane : (x : L) ∈ span ℤ {v, w} :=
-      Submodule.span_mono (Set.singleton_subset_iff.mpr (by simp)) hx_v
-    exact Subtype.ext <|
-      Submodule.disjoint_def.mp (L.isCompl_span_pair_orthogonal hv hvw).disjoint _ hx_plane hx
-  · refine eq_top_iff.mpr fun x _ ↦ Submodule.mem_sup.mpr ?_
-    let y := Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
-      ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
-        (L.isCompl_span_pair_orthogonal hv hvw).symm x)
-    refine ⟨y, ?_, x - y, ?_, add_sub_cancel _ _⟩
-    · rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
-      exact Subtype.prop _
-    · rw [LinearMap.mem_ker, map_sub,
-        L.restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x, sub_self]
+  refine L.isCompl_comap_ker_restrictRadicalQuotientMap
+    (LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv)
+    (L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff hprim) _ (L.integralForm w)
+    ((L.isSymm_integralForm.eq w v).trans hvw) ?_ ?_
+  · intro x hx
+    exact (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hx).2
+  · intro x
+    rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
+    have hx := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
+    simp [map_sub, map_zsmul, hx, hv, L.isSymm_integralForm.eq w v, hvw]
 
 /-- For an isotropic vector `v` and partner `w` (`v² = 0`, `v · w = 1`) in a nondegenerate
 integral lattice, the radical quotient of `v^⊥` is canonically isometric to `(ℤv + ℤw)^⊥`. -/
