@@ -137,7 +137,7 @@ theorem finrank_classGroup_add_finrank_of_injective
     finrank ℤ Phi.ClassGroup + finrank ℤ N = Nat.card Phi.Ray :=
   have := Phi.lattice.free
   have := Phi.lattice.finite
-  Toric.finrank_classGroup_add_finrank hinj
+  Toric.finrank_classGroup_add_finrank_of_injective hinj
 
 /-- The class group of a complete fan has rank the number of rays minus the rank of the lattice. -/
 theorem IsComplete.finrank_classGroup_add_finrank (hPhi : Phi.IsComplete) :

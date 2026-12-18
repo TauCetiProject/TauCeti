@@ -44,8 +44,9 @@ span `N` rationally), the class group has rank `#ι - rank N`.
   identifies their class groups.
 * For a finite family of vectors, Mathlib's finiteness instances make the class group a finitely
   generated `ℤ`-module.
-* `TauCeti.Toric.finrank_classGroup_add_finrank`: for a finite family in a finite-rank free
-  lattice with an injective character map, the class group has rank `#ι - rank N`.
+* `TauCeti.Toric.finrank_classGroup_add_finrank_of_injective`: for a finite family in a
+  finite-rank free lattice with an injective character map, the class group has rank
+  `#ι - rank N`.
 
 ## References
 
@@ -200,7 +201,7 @@ theorem ClassGroup.congr_symm_divisorClass {ι' : Type*} {w : ι' → N} (e : ι
 /-- For a finite family of vectors in a finite-rank free lattice, if the divisor of a character
 determines the character, the class group has rank the number of vectors minus the rank of the
 lattice. -/
-theorem finrank_classGroup_add_finrank [Module.Free ℤ N] [Module.Finite ℤ N] [Finite ι]
+theorem finrank_classGroup_add_finrank_of_injective [Module.Free ℤ N] [Module.Finite ℤ N] [Finite ι]
     (hv : Function.Injective (characterDivisor v)) :
     Module.finrank ℤ (ClassGroup v) + Module.finrank ℤ N = Nat.card ι := by
   have := Fintype.ofFinite ι

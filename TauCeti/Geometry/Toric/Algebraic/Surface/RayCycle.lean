@@ -649,7 +649,7 @@ theorem finrank_classGroup_add_two (u : RayCycle ω n ι) [Module.Free ℤ N]
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
   have := TauCeti.finite_zmod_torsor ι (n := n)
   have := Module.finite_of_finrank_eq_succ hN
-  have h := Toric.finrank_classGroup_add_finrank (u.characterDivisor_injective hN)
+  have h := Toric.finrank_classGroup_add_finrank_of_injective (u.characterDivisor_injective hN)
   rwa [hN, ← Nat.card_congr (Equiv.vaddConst i₀), Nat.card_zmod] at h
 
 /-- The intersection lattice on `ℚ ⊗[ℤ] ClassGroup u.ray` induced by

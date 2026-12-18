@@ -34,6 +34,7 @@ def projectivePlane :
   ray j := if j = 0 then ![1, 0] else if j = 1 then ![0, 1] else ![-1, -1]
   det_succ j := by
     rw [Matrix.detRowAlternating_fin_two]
+    obtain ⟨j, rfl⟩ := (ZMod.finEquiv 3).surjective j
     fin_cases j <;> simp +decide
 
 /-- The `0`-th primitive ray of `ℙ²` is `(1, 0)`. -/
@@ -52,6 +53,7 @@ theorem projectivePlane_ray_two : projectivePlane 2 = ![-1, -1] := (rfl)
 @[simp]
 theorem projectivePlane_wallCoeff (j : ZMod 3) : projectivePlane.wallCoeff j = -1 := by
   rw [wallCoeff_def, Matrix.detRowAlternating_fin_two]
+  obtain ⟨j, rfl⟩ := (ZMod.finEquiv 3).surjective j
   fin_cases j <;> simp +decide
 
 /-- On `ℙ²`, a boundary line has intersection degree `1` with every boundary line. -/
