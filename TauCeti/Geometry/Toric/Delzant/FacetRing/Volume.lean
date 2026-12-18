@@ -33,8 +33,9 @@ with `vol` the lattice-normalized measure (`TauCeti.Toric.IsIntegralLattice.dual
 proves it for the standard simplices and shows that it passes to products and to small corner
 chops. So it holds for every polytope obtained from simplices by products and small corner chops,
 for instance the rectangles of `S² × S²` and the polytopes of the blowups of `ℂPⁿ` at fixed points
-with small weights.
-The general case is not proved here.
+with small weights. These are explicit computations in these families; the identity holds for
+every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`, by induction over the
+facets).
 
 * **Simplices.** For the simplex of size `a > 0` in `ℝⁿ`, every generator is the hyperplane class
   `x = D none`, the class `-∑ j, c j D j` is `a x` and the point class is `xⁿ`, while the volume is
