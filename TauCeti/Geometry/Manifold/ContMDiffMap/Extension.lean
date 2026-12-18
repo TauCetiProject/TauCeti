@@ -36,6 +36,10 @@ closed set, with topological support in the open set
 (`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`).
 Multiplying by a cutoff with topological support in an open subset `U` turns a smooth map on `U`,
 extended by zero, into a smooth map on the whole manifold (`ContMDiffMap.cutoffExtend`).
+On an open subset `U` of a finite-dimensional real space, data on a closed set which extend
+smoothly near every point of the closed set in `U` agree there with a single function `C^n` on `U`
+(`IsClosed.exists_contDiffOn_eqOn_inter`), the extension theorem applied to the open submanifold
+`U`.
 Reference: M. Hirsch, *Differential Topology*, Chapter 2, §2, and Chapter 8, §1.
 -/
 
@@ -247,3 +251,27 @@ theorem IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff [SigmaCompactSpace 
   refine ⟨ρ, hsρ, fun x ↦ hrange (mem_range_self x), ?_, hone⟩
   rw [tsupport, hsupp]
   exact hVU
+
+/-- **Extending locally smooth data on a closed set over an open set.** Let `s` be a closed subset
+and `U` an open subset of a finite-dimensional real normed space `E`. If near every point of
+`U ∩ s` the function `g : E → F` agrees on `s` with a function that is `C^n` on a neighbourhood,
+then a single function, `C^n` on `U`, agrees with `g` on `U ∩ s`. No regularity is required of
+`g` away from `s`. -/
+theorem IsClosed.exists_contDiffOn_eqOn_inter {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
+    {s U : Set E} (hs : IsClosed s) (hU : IsOpen U) {g : E → F}
+    (hloc : ∀ x ∈ U ∩ s, ∃ V ∈ 𝓝 x, ∃ g' : E → F, ContDiffOn ℝ n g' V ∧ EqOn g' g (s ∩ V)) :
+    ∃ G : E → F, ContDiffOn ℝ n G U ∧ EqOn G g (U ∩ s) := by
+  -- Apply `IsClosed.exists_contMDiffMap_eqOn` on the open submanifold `U`.
+  let U' : TopologicalSpace.Opens E := ⟨U, hU⟩
+  have : LocallyCompactSpace U' := hU.locallyCompactSpace
+  obtain ⟨G, hG, -⟩ := IsClosed.exists_contMDiffMap_eqOn (I := 𝓘(ℝ, E)) (n := n)
+    (s := Subtype.val ⁻¹' s) (g := fun p : U' ↦ g p) (hs.preimage continuous_subtypeVal)
+    isOpen_univ (subset_univ _) fun p hp ↦ by
+      obtain ⟨V, hV, g', hg', hg'g⟩ := hloc p ⟨p.property, hp⟩
+      exact ⟨Subtype.val ⁻¹' V, continuous_subtypeVal.continuousAt.preimage_mem_nhds hV,
+        fun q ↦ g' q, (contMDiffOn_iff_contDiffOn.2 hg').comp contMDiff_subtypeVal.contMDiffOn
+          fun _ hq ↦ hq, fun q hq ↦ hg'g ⟨hq.1, hq.2⟩⟩
+  refine ⟨extend Subtype.val (G : U' → F) 0,
+    contMDiffOn_iff_contDiffOn.1 (ContMDiffMap.contMDiffOn_extend U' G 0), fun x hx ↦ ?_⟩
+  exact (Subtype.val_injective.extend_apply (G : U' → F) 0 ⟨x, hx.1⟩).trans (hG hx.2)
