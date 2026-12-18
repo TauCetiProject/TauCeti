@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.Category.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
-import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Biproduct
 
 /-!
@@ -16,7 +15,8 @@ import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Biproduct
 
 The spaces of module-compact operators form a dagger-stable two-sided ideal
 `TauCeti.HilbertModuleCat.compactIdeal` of the C*-category of Hilbert modules.
-On a finite orthogonal sum its endomorphism component is the compact linking algebra.
+Under `endStarAlgEquiv` its endomorphism component corresponds to
+`AdjointableMap.compactOperatorIdeal`.
 Membership can be tested on the individual matrix entries of the concrete direct sum.
 
 For right Hilbert modules over a possibly nonunital C*-algebra `B`, the ideal is generated
@@ -63,26 +63,21 @@ def compactIdeal : MorphismIdeal (HilbertModuleCat.{v} A) where
     exact AdjointableMap.comp_mem_compactOperator_left g.hom h
 
 /-- Membership is module compactness of the underlying operator. -/
-theorem mem_compactIdeal_iff (f : X ⟶ Y) :
+@[simp] theorem mem_compactIdeal_iff (f : X ⟶ Y) :
     f ∈ (compactIdeal A).hom X Y ↔ f.hom ∈ AdjointableMap.compactOperator A X Y := by
   simp [compactIdeal]
 
 /-- The compact ideal is invariant under dagger. -/
-@[simp] theorem dagger_mem_compactIdeal_iff (f : X ⟶ Y) :
+theorem dagger_mem_compactIdeal_iff (f : X ⟶ Y) :
     dagger f ∈ (compactIdeal A).hom Y X ↔ f ∈ (compactIdeal A).hom X Y := by
   simp only [mem_compactIdeal_iff, hom_dagger, AdjointableMap.adjoint_mem_compactOperator_iff]
 
 /-- Every component of the compact ideal is norm closed. -/
 theorem isClosed_compactIdeal_hom (X Y : HilbertModuleCat.{v} A) :
     IsClosed ((compactIdeal A).hom X Y : Set (X ⟶ Y)) := by
-  have hc : Continuous (Hom.hom : (X ⟶ Y) → AdjointableMap A X Y) := by
-    simpa only [← funext homLinearIsometryEquiv_apply] using
-      (homLinearIsometryEquiv (X := X) (Y := Y)).continuous
-  have he : ((compactIdeal A).hom X Y : Set (X ⟶ Y)) =
-      Hom.hom ⁻¹' (AdjointableMap.compactOperator A X Y : Set (AdjointableMap A X Y)) :=
-    Set.ext fun f ↦ mem_compactIdeal_iff f
-  rw [he]
-  exact AdjointableMap.isClosed_compactOperator.preimage hc
+  convert AdjointableMap.isClosed_compactOperator.preimage
+    (continuous_hom (X := X) (Y := Y)) using 1
+  exact Set.ext fun f ↦ mem_compactIdeal_iff f
 
 /-- The endomorphism component corresponds under the canonical star algebra equivalence
 to the closed two-sided ideal of compact operators on the module. -/
@@ -105,29 +100,23 @@ theorem compactIdeal_le_iff (I : MorphismIdeal (HilbertModuleCat.{v} A))
     exact AdjointableMap.rankOne_mem_compactOperator _ _
   · intro h
     refine MorphismIdeal.le_def.mpr fun X Y f hf ↦ ?_
-    let e := (homLinearIsometryEquiv (X := X) (Y := Y)).symm
-    let p := (I.homSubmodule ℂ X Y).comap e.toLinearEquiv.toLinearMap
+    let p := (I.homSubmodule ℂ X Y).comap
+      (homLinearIsometryEquiv (X := X) (Y := Y)).symm.toLinearEquiv.toLinearMap
     have mem (T : AdjointableMap A X Y) : T ∈ p ↔ ofHom T ∈ I.hom X Y := by
-      simp only [p, e, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-        LinearIsometryEquiv.coe_toLinearEquiv, homLinearIsometryEquiv_symm_apply,
-        MorphismIdeal.mem_homSubmodule]
+      simp [p]
     have hp : IsClosed (p : Set (AdjointableMap A X Y)) := by
-      have he : (p : Set (AdjointableMap A X Y)) = e ⁻¹' (I.hom X Y : Set (X ⟶ Y)) := by
-        ext T
-        simp only [SetLike.mem_coe, mem, Set.mem_preimage, e, homLinearIsometryEquiv_symm_apply]
-      rw [he]
-      exact (hI X Y).preimage e.continuous
+      convert (hI X Y).preimage continuous_ofHom using 1
+      exact Set.ext mem
     have hle : AdjointableMap.compactOperator A X Y ≤ p :=
       (AdjointableMap.compactOperator_le_iff hp).mpr fun x y ↦ (mem _).mpr (h X Y x y)
-    have hm : ofHom f.hom ∈ I.hom X Y := (mem _).mp (hle ((mem_compactIdeal_iff f).mp hf))
-    rwa [ofHom_hom] at hm
+    simpa only [mem, ofHom_hom] using hle ((mem_compactIdeal_iff f).mp hf)
 
 section DirectSum
 
 variable {J : Type w} {K : Type w'} [Fintype J] [Fintype K] [DecidableEq J] [DecidableEq K]
 
 /-- A map between concrete finite orthogonal sums is compact exactly when all its
-matrix entries are compact. This applies also to the compact ideal in a linking algebra. -/
+matrix entries are compact. -/
 theorem mem_compactIdeal_piBicone_iff
     (F : J → HilbertModuleCat.{max w w' v} A)
     (G : K → HilbertModuleCat.{max w w' v} A)
@@ -135,36 +124,14 @@ theorem mem_compactIdeal_piBicone_iff
     f ∈ (compactIdeal A).hom _ _ ↔ ∀ j k,
       (piBicone.{w, max w' v} F).ι j ≫ f ≫ (piBicone.{w', max w v} G).π k ∈
         (compactIdeal A).hom (F j) (G k) := by
-  let c := piBicone.{w, max w' v} F
-  let d := piBicone.{w', max w v} G
-  let I := compactIdeal.{max w w' v} A
-  refine ⟨fun hf j k ↦ I.comp_mem_left _ (I.comp_mem_right _ hf), fun h ↦ ?_⟩
-  have hm : biproduct.desc c.ι ≫ f ≫ biproduct.lift d.π ∈
-      I.hom (⨁ F) (⨁ G) := by
-    rw [I.mem_biproduct_iff]
-    simpa only [Category.assoc, biproduct.ι_desc_assoc, biproduct.lift_π] using h
-  have ht := I.comp_mem_left (biproduct.lift c.π)
-    (I.comp_mem_right (biproduct.desc d.ι) hm)
-  simp only [c, d, Category.assoc, biproduct.lift_desc,
-    IsBilimit.total (isBilimitPiBicone.{w', max w v} G), Category.comp_id] at ht
-  simpa only [← Category.assoc, biproduct.lift_desc,
-    IsBilimit.total (isBilimitPiBicone.{w, max w' v} F), Category.id_comp] using ht
+  exact (compactIdeal A).mem_iff_of_isBilimit (isBilimitPiBicone.{w, max w' v} F)
+    (isBilimitPiBicone.{w', max w v} G)
 
 end DirectSum
 
 section Right
 
 variable {B : Type u} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-
-/-- Every vector in a right Hilbert module is the image of a coefficient under a
-rank-one operator out of the self-module. -/
-theorem exists_rankOne_apply_eq (X : HilbertModuleCat.{v} Bᵐᵒᵖ) (x : X) :
-    ∃ (z : X) (a : B), AdjointableMap.rankOne Bᵐᵒᵖ z a a = x := by
-  obtain ⟨z, hz, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Bᵐᵒᵖ) x
-  obtain ⟨a, ha⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp
-    (MulOpposite.unop_nonneg.mpr (CStarModule.inner_self_nonneg (A := Bᵐᵒᵖ) (x := z)))
-  exact ⟨z, a, by rw [AdjointableMap.rankOne_apply, CStarModule.inner_mulOpposite, ← ha,
-    MulOpposite.op_unop, hz]⟩
 
 /-- The compact ideal on right Hilbert modules is the smallest closed morphism ideal
 containing the left multiplications on the right self-module. -/
@@ -180,8 +147,8 @@ theorem compactIdeal_le_iff_mulLeft (I : MorphismIdeal (HilbertModuleCat.{u} B�
   · intro h
     rw [compactIdeal_le_iff I hI]
     intro X Y x y
-    obtain ⟨z, a, ha⟩ := exists_rankOne_apply_eq Y x
-    obtain ⟨w, b, hb⟩ := exists_rankOne_apply_eq X y
+    obtain ⟨z, a, ha⟩ := AdjointableMap.exists_rankOne_apply_eq (A := B) x
+    obtain ⟨w, b, hb⟩ := AdjointableMap.exists_rankOne_apply_eq (A := B) y
     let S : of Bᵐᵒᵖ B ⟶ Y := ofHom (AdjointableMap.rankOne Bᵐᵒᵖ z a)
     let T : X ⟶ of Bᵐᵒᵖ B := ofHom (AdjointableMap.rankOne Bᵐᵒᵖ b w)
     have heq : T ≫ ofHom (AdjointableMap.mulLeft B (a * star b)) ≫ S =
