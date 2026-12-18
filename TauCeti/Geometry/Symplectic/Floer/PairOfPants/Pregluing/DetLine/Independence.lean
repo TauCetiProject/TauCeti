@@ -53,6 +53,13 @@ statements are then derived for a Floer cylinder `v` glued with the data of `u`:
   (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`), so the glued
   orientation is well defined for long necks.
 
+The last statement goes through the zero stabilizers on `Unit`. For any domain, band chart `Φ` and
+transfer,
+`eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv` turns
+the independence of the right inverse of the gluing isomorphisms at the end of `Φ` into that of
+`TauCeti.SymplecticForm.preglueEndDetLineEquiv`, so it also serves the input end of the capped
+surface.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Sections 3.3
@@ -646,6 +653,130 @@ theorem eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_appl
 
 end Stabilizer
 
+/-- **The glued orientation of regular pieces does not depend on the right inverse once the
+band-chart gluing isomorphisms do not.** Let `D_u` on a domain `U` with weight `ρ` and `D_v` have
+bounded right inverses `Q_u` and `Q_v`, let `Φ` be a band chart of an end of `U` with transfer
+`Tr`, and fix a bound `C₁`. Suppose that, for any right inverses `Q₁` and `Q₂` of the operators of
+the coefficient fields of `D_u` and of `D_v` read in the end chart, each stabilized by the zero
+map on `Unit`, for every large `R` the gluing isomorphisms at the end of `Φ`
+(`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) built from any two right inverses of norm at
+most `C₁` of the operator of `D_{w_R}` stabilized by the glued zero stabilizer differ by a positive
+factor. For coefficient fields glued along the neck this is
+`TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`. Then
+for every large `R` the gluing isomorphisms `det D_u ⊗ det D_v ≃ det D_{w_R}` built from any two
+right inverses `Q` and `Q'` of `D_{w_R}` of norm at most `C₁`
+(`TauCeti.SymplecticForm.preglueEndDetLineEquiv`) differ by a positive factor: they are the
+band-chart isomorphisms along `Q × 0` and `Q' × 0`, between the same identifications. -/
+theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv
+    {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (ω : SymplecticForm V) (Φ : ConformalBandChart U)
+    (Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ) (q : Puncture)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {Ks' Kt' : ℝ → ℝ × ℝ → V → ℝ} {u v : ℝ × ℝ → V} {w : ℝ → ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {Qu : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ}
+    (hQu : (ω.floerConformalSobolevOperator U ρ
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V 2 StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
+    (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).comp Qv = ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator U ρ
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U)
+      (ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
+          (ConformalSobolev.H1 V U ρ).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    (C₁ : ℝ)
+    (hind : ∀ {Q₁ : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ × Unit}
+      {Q₂ : Lp V 2 StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.H1 V × Unit},
+      (((jetOperator 2 (volume.restrict U) (ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
+          (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+            (0 : Unit →L[ℝ] Lp V 2 (volume.restrict U))).comp Q₁ = ContinuousLinearMap.id ℝ _ →
+      (((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
+        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod
+              (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)).comp Q₂ =
+          ContinuousLinearMap.id ℝ _ →
+      ∀ᶠ R in atTop, ∀ (P P' : Lp V 2 (volume.restrict U) →L[ℝ]
+          ConformalSobolev.H1 V U ρ × (Unit × Unit))
+        (hP : Function.RightInverse P (((jetOperator 2 (volume.restrict U)
+          (ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (Ks' R) (Kt' R) (w R))).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer (0 : Unit →L[ℝ] Lp V 2 (volume.restrict U))
+                (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) R)))
+        (hP' : Function.RightInverse P' (((jetOperator 2 (volume.restrict U)
+          (ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (Ks' R) (Kt' R) (w R))).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer (0 : Unit →L[ℝ] Lp V 2 (volume.restrict U))
+                (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) R))),
+        ‖P‖ ≤ C₁ → ‖P'‖ ≤ C₁ →
+          ∃ (hb : Function.Bijective (Φ.endGluingKerMap Tr
+              (ω.floerConformalJetCoeff ρ
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
+              (fun ζ ↦ (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+                (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+                  (fun _ _ ↦ 0) Hv v ζ)) hP))
+            (hb' : Function.Bijective (Φ.endGluingKerMap Tr
+              (ω.floerConformalJetCoeff ρ
+                (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
+              (fun ζ ↦ (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+                (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+                  (fun _ _ ↦ 0) Hv v ζ)) hP'))
+            (c : ℝ), 0 < c ∧ ∀ hA₁ hA₂ t,
+              Φ.endGluingDetLineEquiv hP' hA₁ hA₂ hb' t =
+                c • Φ.endGluingDetLineEquiv hP hA₁ hA₂ hb t) :
+    ∀ᶠ R in atTop,
+      ∀ (Q Q' : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ)
+        (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator U ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)))
+        (hQ' : Function.RightInverse Q' (ω.floerConformalSobolevOperator U ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R))),
+        ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
+        ∀ h h',
+          ∃ c : ℝ, 0 < c ∧ ∀ t,
+            preglueEndDetLineEquiv ω Φ Tr q hHv hJq hv hvB (rightInverse_of_comp hQu).surjective
+                (rightInverse_of_comp hQv).surjective R hQ' h' t =
+              c • preglueEndDetLineEquiv ω Φ Tr q hHv hJq hv hvB
+                (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ h
+                t := by
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
+    hv hvB
+  have hQu' := hQu
+  have hQv' := hQv
+  rw [floerConformalSobolevOperator_def] at hQu'
+  rw [floerSobolevOperator_def] at hQv'
+  -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
+  have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
+  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
+    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
+      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ) hQv')
+  have hA₁ := (rightInverse_of_comp hQ₁).surjective
+  have hA₂ := (rightInverse_of_comp hQ₂).surjective
+  filter_upwards [hind hQ₁ hQ₂] with R hR
+  intro Q Q' hQ hQ' hQn hQ'n h h'
+  obtain ⟨hb, hb', c, hc, hct⟩ := hR _ _
+    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω Φ R hQ)
+    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω Φ R hQ')
+    (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
+  refine ⟨c, hc, fun t ↦ ?_⟩
+  -- Both isomorphisms are the band-chart gluing isomorphisms along `Q × 0` and `Q' × 0` between
+  -- the same identifications of the determinant lines.
+  rw [preglueEndDetLineEquiv_apply (hb := hb') (hA₁ := hA₁) (hA₂ := hA₂),
+    preglueEndDetLineEquiv_apply (hb := hb) (hA₁ := hA₁) (hA₂ := hA₂),
+    floerCylinderEndGluingDetLineEquiv_apply, floerCylinderEndGluingDetLineEquiv_apply,
+    hct hA₁ hA₂, LinearEquiv.map_smul]
+
 /-- **For long necks the glued orientation of regular pieces does not depend on the right inverse,
 for a glued coefficient field.** Under the hypotheses of
 `eventually_forall_endGluingKerMap_bijective_of_glued` on the coefficient fields, let `D_u` and
@@ -654,9 +785,11 @@ parameter `R` and any two right inverses `Q` and `Q'` of `D_{w_R}` with `‖Q‖
 `‖Q'‖ ≤ C₁`, the gluing isomorphisms `det D_u ⊗ det D_v ≃ det D_{w_R}` built from `Q` and from
 `Q'` (`TauCeti.SymplecticForm.preglueEndDetLineEquiv`) differ by a positive factor. Here `h` and
 `h'` are the bijectivity of the kernel gluing maps along `Q` and `Q'`, which hold for every large
-`R` (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued`). This is the case of
-the zero stabilizers on `Unit` of
-`eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_glued`. -/
+`R` (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued`). This is
+`eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv` for
+the band chart of the end `q`, applied to the independence of the right inverse at that end
+(`TauCeti.Floer.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`) for the zero
+stabilizers on `Unit`. -/
 theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glued
     (ω : SymplecticForm V) (q : Puncture) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -732,22 +865,14 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glu
                 (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv
                 hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ h t := by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
+  obtain ⟨B, hglued⟩ := hglued
+  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
     hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
     cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have :=
     finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q hHv hJq
       hv hvB
-  have hQu' := hQu
-  have hQv' := hQv
-  rw [floerConformalSobolevOperator_def] at hQu'
-  rw [floerSobolevOperator_def] at hQv'
-  -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
-  have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
-  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ) hQv')
   have hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), (0 : ℝ) <
       (positiveEndCoord q z).1 →
         (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal)) σ z = 0 :=
@@ -755,20 +880,13 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glu
   have hι₂ : ∀ σ, ∀ᵐ ζ ∂StripSobolev.stripMeasure, ζ.1 < -(0 : ℝ) →
       (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) σ ζ = 0 :=
     fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
-  -- The case of the zero stabilizers on `Unit` of the independence of the choices.
-  filter_upwards [eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_glued
-    ω q hJq hHv hv hvB hM hMG hNG hglued hι₁ hι₂ hQ₁ hQ₂ hι₁ hι₂ hQ₁ hQ₂ C₁] with R hR
-  intro Q Q' hQ hQ' hQn hQ'n h h'
-  obtain ⟨hb, hb', c, hc, hct⟩ := hR _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ')
-    (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
-  have hA₁ := (rightInverse_of_comp hQ₁).surjective
-  have hA₂ := (rightInverse_of_comp hQ₂).surjective
-  refine ⟨c, hc, fun t ↦ ?_⟩
-  rw [preglueEndDetLineEquiv_apply (hb := hb') (hA₁ := hA₁) (hA₂ := hA₂),
-    preglueEndDetLineEquiv_apply (hb := hb) (hA₁ := hA₁) (hA₂ := hA₂)]
-  exact (congrArg _ (hct hA₁ hA₂ hA₁ hA₂ _)).trans (LinearEquiv.map_smul _ _ _)
+  refine eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv
+    ω (positiveEndBandChart q) (farEndTransfer q) q hHv hJq hv hvB hQu hQv C₁ fun hQ₁ hQ₂ ↦ ?_
+  -- The independence of the right inverse at the end `q`, for the zero stabilizers on `Unit`.
+  obtain ⟨δ, hδ, R₀, hR₀⟩ := Floer.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul q
+    hM (hRot.clm_comp ∞ hFv) hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C₁
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  exact hR₀ R hR _ hM' hM'B hcore hend
 
 /-- **For long necks the glued orientation along the pre-glued pair of pants does not depend on the
 right inverse.** Under the hypotheses of

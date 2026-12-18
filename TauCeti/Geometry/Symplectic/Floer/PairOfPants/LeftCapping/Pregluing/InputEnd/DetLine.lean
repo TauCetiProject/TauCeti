@@ -9,11 +9,10 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.DetLine
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Coefficient
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.DetLine
-import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.DetLine.Independence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # The determinant line along the capped surface pre-glued at its input end
@@ -57,8 +56,9 @@ of the capped surface), `D_v : W^{1,2}(ℝ × S¹, V) → L²` and `D_w` along a
   the pair-of-pants datum far out on the input end and a Floer cylinder `v` of `H_1`, for every
   bound `C₁` and every large `R`, the isomorphisms built from two right inverses of `D_{w_R}` of
   norm at most `C₁` differ by a positive factor. Since right inverses of norm bounded independently
-  of `R` exist, the glued orientation is well defined for long necks. This is the band-chart
-  statement
+  of `R` exist, the glued orientation is well defined for long necks. The general reduction
+  `eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv`
+  derives it from the band-chart statement
   `TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul` for
   `TauCeti.Floer.cappedBandChart`, applied to the coefficient fields of `D_u`, of `D_v` read in
   the end chart and of `D_{w_R}`, which satisfy its hypotheses by
@@ -191,22 +191,14 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_cap
       hHs hJ₁ hJ₁p hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx hdvx hM
   have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) (y : V) ↦ H one p.2 y) :=
     hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)
-  obtain ⟨hRot, hRot', hFv⟩ :=
-    memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω one hHv hJ₁ hv hvB
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff cappedDomain
     cappedCylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have := finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω one
     hHv hJ₁ hv hvB
-  have hQu' := hQu
-  have hQv' := hQv
-  rw [floerConformalSobolevOperator_def] at hQu'
-  rw [floerSobolevOperator_def] at hQv'
-  -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
-  have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
-  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg one _ ζ) hQv')
+  refine eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv
+    ω cappedBandChart cappedFarEndTransfer one hHv hJ₁ hv hvB (Ks' := fun _ ↦ Ks)
+    (Kt' := fun _ ↦ Kt) (w := preglueEnd one x u v) hQu hQv C₁ fun hQ₁ hQ₂ ↦ ?_
   -- The independence of the right inverse at the end of the band chart of the input end, for the
   -- coefficient fields of `D_u`, of the cylinder piece and of `D_{w_R}`.
   obtain ⟨δ, hδ, R₀, hR₀⟩ :=
@@ -222,22 +214,6 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_cap
     (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ) hQ₁ hQ₂ B C₁
   simp only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] at hR₀
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
-  intro Q Q' hQ hQ' hQn hQ'n h h'
-  obtain ⟨hb, hb', a, ha, hat⟩ := hR₀ R hR _ hM' hMB hcore hend _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω cappedBandChart R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω cappedBandChart R hQ')
-    (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
-  have hA₁ := (rightInverse_of_comp hQ₁).surjective
-  have hA₂ := (rightInverse_of_comp hQ₂).surjective
-  refine ⟨a, ha, fun t ↦ ?_⟩
-  -- Both isomorphisms are the band-chart gluing isomorphisms between the same identifications.
-  calc _ = _ := preglueEndDetLineEquiv_apply ω cappedBandChart cappedFarEndTransfer one hHv hJ₁ hv
-        hvB _ _ R hQ' h' _ hA₁ hA₂ hb' t
-    _ = _ := congrArg _ ((floerCylinderEndGluingDetLineEquiv_apply ω one hHv hJ₁ hv hvB _ hA₁ hA₂
-        hb' _).trans (hat hA₁ hA₂ _))
-    _ = _ := (LinearEquiv.map_smul _ _ _).trans (congrArg (a • ·) ((congrArg _
-      (floerCylinderEndGluingDetLineEquiv_apply ω one hHv hJ₁ hv hvB _ hA₁ hA₂ hb _).symm).trans
-        (preglueEndDetLineEquiv_apply ω cappedBandChart cappedFarEndTransfer one hHv hJ₁ hv hvB _ _
-          R hQ h _ hA₁ hA₂ hb t).symm))
+  exact hR₀ R hR _ hM' hMB hcore hend
 
 end TauCeti.SymplecticForm
