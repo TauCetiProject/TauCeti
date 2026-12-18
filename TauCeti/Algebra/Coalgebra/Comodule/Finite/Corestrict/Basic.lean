@@ -104,6 +104,12 @@ theorem corestrict_map_toLinearMap (f : C →ₗc[R] D) {M N : FGComoduleCat.{u,
       g.hom.toLinearMap :=
   rfl
 
+/-- Corestriction is faithful since it preserves the underlying linear maps. -/
+instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Faithful where
+  map_injective {M N} g h e := by
+    exact hom_ext_toLinearMap <| (corestrict_map_toLinearMap f g).symm.trans <|
+      (congrArg (fun i ↦ i.hom.toLinearMap) e).trans (corestrict_map_toLinearMap f h)
+
 /-- Corestriction leaves the underlying function of a finitely generated comodule morphism
 unchanged. -/
 theorem corestrict_map_apply (f : C →ₗc[R] D) {M N : FGComoduleCat.{u, v, x} R C}
@@ -153,6 +159,34 @@ theorem corestrict_obj_coact_id (M : FGComoduleCat.{u, v, x} R C) :
         (M := (corestrict (R := R) (C := C) (D := C) (CoalgHom.id R C)).obj M) =
       Comodule.coact (R := R) (C := C) (M := M) :=
   Comodule.corestrictCoact_id (R := R) (C := C) (M := M)
+
+variable {E : Type*} [AddCommMonoid E] [Module R E] [Coalgebra R E]
+
+/-- Corestriction along a composite is naturally isomorphic to successive corestriction,
+with identity linear maps as components. -/
+def corestrictCompIso (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
+    corestrict.{u, v, _, x} (g.comp f) ≅ corestrict f ⋙ corestrict g :=
+  NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl R M) (by
+    -- Both corestrictions have carrier M, so the linear comparison is the identity.
+    erw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id]
+    exact Comodule.corestrictCoact_comp f g)) fun i ↦ by
+      -- On underlying linear maps both composites are i composed with an identity.
+      exact hom_ext_toLinearMap ((LinearMap.id_comp i.hom.toLinearMap).trans
+        (LinearMap.comp_id i.hom.toLinearMap).symm)
+
+/-- The comparison for a composite acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictCompIso_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    (M : FGComoduleCat.{u, v, x} R C) :
+    ((corestrictCompIso f g).hom.app M).hom.toLinearMap = LinearMap.id :=
+  (rfl)
+
+/-- The inverse comparison for a composite acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictCompIso_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    (M : FGComoduleCat.{u, v, x} R C) :
+    ((corestrictCompIso f g).inv.app M).hom.toLinearMap = LinearMap.id :=
+  (rfl)
 
 end FGComoduleCat
 
