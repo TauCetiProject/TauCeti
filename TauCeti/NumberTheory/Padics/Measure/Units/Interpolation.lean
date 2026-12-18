@@ -42,7 +42,7 @@ theorem eq_of_measurePairing_eq_on_isOfFinOrder {K : Type*} [Field K] [Topologic
   apply toCLMEquiv.injective
   apply ContinuousLinearMap.ext_on_isOfFinOrder hK
   intro κ hκ
-  simpa only [coe_toCLMEquiv, measurePairing_apply, WeightSpace.weightTest_eq_unitsVal] using h κ hκ
+  simpa only [coe_toCLMEquiv, measurePairing_apply] using h κ hκ
 
 /-- Integral measures on the p-adic units are determined by their specialisations
 at finite-order weights over a complete ultrametric normed field over ℚ_p containing all roots

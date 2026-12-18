@@ -37,6 +37,14 @@ def unitsVal (χ : M →ₜ* Nˣ) : M →ₜ* N :=
 theorem unitsVal_apply (χ : M →ₜ* Nˣ) (x : M) : χ.unitsVal x = (χ x : N) :=
   (rfl)
 
+/-- A continuous homomorphism into units is determined by its values in the ambient monoid. -/
+theorem unitsVal_injective : Function.Injective (unitsVal (M := M) (N := N)) :=
+  fun χ ψ h ↦ ContinuousMonoidHom.ext fun x ↦ Units.ext (by simpa using congr($h x))
+
+@[simp]
+theorem unitsVal_inj {χ ψ : M →ₜ* Nˣ} : χ.unitsVal = ψ.unitsVal ↔ χ = ψ :=
+  unitsVal_injective.eq_iff
+
 /-- The continuous homomorphism `Units.map f : Mˣ →ₜ* Nˣ` of unit groups induced by a continuous
 monoid homomorphism `f : M →ₜ* N`. -/
 def unitsMap (f : M →ₜ* N) : Mˣ →ₜ* Nˣ :=

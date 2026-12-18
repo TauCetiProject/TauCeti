@@ -59,10 +59,8 @@ theorem comp_mem_span_isOfFinOrder {G Q : Type*} [Monoid G]
     ext x : 1
     rw [ContinuousMap.coe_mk, Function.comp_apply]
     simp only [smul_apply, sum_apply, coe_toContinuousMap, unitsVal_apply, hψ, MonoidHom.inv_apply]
-    have hi := CommGroup.sum_inv_smul_sum_smul (M := K) f (π x)
-    simp only [smul_eq_mul] at hi
-    simp_rw [smul_eq_mul, mul_comm _ (↑(_ : Kˣ) : K)]
-    rw [hi, inv_mul_cancel_left₀ (NeZero.ne _)]
+    simpa only [smul_eq_mul, mul_comm] using
+      CommGroup.eq_inv_card_smul_sum_inv_smul_sum_smul (K := K) f (π x)
   rw [h]
   exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun χ _ ↦
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨ψ χ, he χ, rfl⟩))
