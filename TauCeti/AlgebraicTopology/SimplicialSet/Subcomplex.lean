@@ -177,4 +177,16 @@ lemma homOfLE_fromPreimage (A : X.Subcomplex) (p : Y ⟶ X)
 lemma not_nonempty_bot : ¬ ((⊥ : X.Subcomplex) : SSet.{u}).Nonempty :=
   (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
 
+open scoped Simplicial in
+/-- A simplex lies in the range iff its representing map factors through the morphism. -/
+lemma yonedaEquiv_mem_range_iff {U V : SSet.{u}} {d : ℕ} (f : U ⟶ V)
+    (g : Δ[d] ⟶ V) :
+    yonedaEquiv g ∈ (Subcomplex.range f).obj _ ↔ ∃ k, k ≫ f = g := by
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨yonedaEquiv.symm x, yonedaEquiv.injective (by
+      rw [yonedaEquiv_comp, Equiv.apply_symm_apply]; exact hx)⟩
+  · rintro ⟨k, rfl⟩
+    exact ⟨yonedaEquiv k, (yonedaEquiv_comp _ _).symm⟩
+
 end SSet.Subcomplex
