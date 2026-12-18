@@ -276,7 +276,7 @@ theorem PartialMap.homOfLE_comp_toPartialMapOver_hom [IsReduced X] (sX : X ⟶ S
       𝟙 P.domain.toScheme := by
     rw [← cancel_mono P.domain.ι, Category.id_comp, Category.assoc, Scheme.isoOfEq_hom_ι,
       Scheme.isoOfEq_inv_ι]
-  rw [hι, he, ← Category.assoc, hcancel, Category.id_comp]
+  erw [hι, he, ← Category.assoc, hcancel, Category.id_comp]
 
 /-- The canonical `S`-partial map `f.toPartialMapOver sX sY` represents `f`. -/
 @[simp]
