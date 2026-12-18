@@ -32,7 +32,9 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 * `OrderIso.permCongr_strictMonoOn_fibers_iff`: a permutation transported along an order isomorphism
   `e` is increasing on the fibers of `f` exactly when the original one is increasing on the fibers
   of `f ∘ e`.
-* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness.
+* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness, and
+  `Equiv.map_permCongrHom_alternatingGroup`: it carries the alternating group to the alternating
+  group.
 * `Equiv.conj_eq_permCongrHom`: conjugation by a permutation is transport along that
   permutation.
 * `Equiv.permCongrHom_eq_trans_conj`: transports along two equivalences differ by conjugation by
@@ -145,18 +147,23 @@ theorem image_fullCycleType_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm
   · rintro ⟨σ, hσ, rfl⟩
     exact ⟨e.permCongrHom σ, ⟨σ, hσ, rfl⟩, Perm.fullCycleType_permCongr e σ⟩
 
+/-- Transport along an equivalence carries the alternating group to the alternating group, since
+it preserves the sign of every permutation. -/
+@[simp]
+theorem map_permCongrHom_alternatingGroup (e : α ≃ β) :
+    (alternatingGroup α).map e.permCongrHom = alternatingGroup β := by
+  simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
+
 /-- Transport along an equivalence carries the even part of a permutation subgroup to the
 even part of its transport. -/
 @[simp]
 theorem map_inf_alternatingGroup_permCongrHom (e : α ≃ β) (G : Subgroup (Perm α)) :
     ((G ⊓ alternatingGroup α) : Subgroup (Perm α)).map e.permCongrHom =
       G.map e.permCongrHom ⊓ alternatingGroup β := by
-  have hA : (alternatingGroup α).map e.permCongrHom =
-      alternatingGroup β := by
-    simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
-  simp only [← MulEquiv.toMonoidHom_eq_coe] at hA ⊢
+  simp only [← MulEquiv.toMonoidHom_eq_coe]
   rw [Subgroup.map_inf G (alternatingGroup α)
-    e.permCongrHom.toMonoidHom e.permCongrHom.injective, hA]
+    e.permCongrHom.toMonoidHom e.permCongrHom.injective, MulEquiv.toMonoidHom_eq_coe,
+    map_permCongrHom_alternatingGroup]
 
 /-- Transport along an equivalence preserves transitivity of the intersection of a permutation
 subgroup with the alternating group. -/
