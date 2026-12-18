@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
-public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
+public import TauCeti.LinearAlgebra.End.SemilinearCentralizer.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Algebra.SMulDistribClass
