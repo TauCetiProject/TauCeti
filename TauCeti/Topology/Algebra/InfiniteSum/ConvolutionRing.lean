@@ -184,6 +184,7 @@ noncomputable instance instRing : Ring S where
       (addConvolutionExists g.property h.property)
 
 /-- Raising a Laurent monomial to a natural power multiplies its degree by the exponent. -/
+@[simp]
 theorem monomial_pow (m : ℤ) (a : R) (k : ℕ) :
     (monomial m a : S) ^ k = monomial (k * m) (a ^ k) := by
   induction k with
