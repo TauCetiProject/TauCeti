@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+
+/-!
+# Absolutely convergent trigonometric series on the torus
+
+Let `c : ℤᵈ → Z` be absolutely summable, with values in a complex Banach space. The trigonometric
+series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
+(`TauCeti.UnitAddTorus.continuous_tsum_mFourier_smul`), its finite partial sums converge to it in
+`Lᵖ(𝕋ᵈ; Z)` for `1 ≤ p < ∞`, so their `Lᵖ` norms converge
+(`TauCeti.UnitAddTorus.tendsto_eLpNorm_sum_mFourier_smul`), and removing its zero mode subtracts
+the constant term `c₀` (`TauCeti.UnitAddTorus.tsum_mFourier_smul_ite_eq_sub`). A single mode
+`eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`).
+
+These facts pass estimates for Fourier multipliers on trigonometric polynomials to absolutely
+convergent trigonometric series, such as the Fourier series of a smooth function.
+-/
+
+public section
+
+open MeasureTheory Filter UnitAddTorus
+open scoped ENNReal Topology
+
+namespace TauCeti.UnitAddTorus
+
+variable {d : Type*} [Fintype d] {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+  {p : ℝ≥0∞}
+
+/-- An absolutely convergent trigonometric series is continuous on the torus. -/
+theorem continuous_tsum_mFourier_smul [CompleteSpace Z] {b : (d → ℤ) → Z}
+    (hb : Summable fun n ↦ ‖b n‖) :
+    Continuous fun t : UnitAddTorus d ↦ ∑' n, mFourier n t • b n :=
+  continuous_tsum (fun n ↦ by fun_prop) hb fun n t ↦ by simp [norm_smul, norm_mFourier_apply]
+
+/-- A single Fourier mode with amplitude `z` has `Lᵖ` norm `‖z‖` on the torus. -/
+theorem eLpNorm_mFourier_smul (hp : p ≠ 0) (n : d → ℤ) (z : Z) :
+    eLpNorm (fun t ↦ mFourier n t • z) p volume = ‖z‖ₑ := by
+  rw [eLpNorm_congr_norm_ae (g := fun _ ↦ z) (by fun_prop) aestronglyMeasurable_const
+      (.of_forall fun t ↦ by simp [norm_smul, norm_mFourier_apply]),
+    eLpNorm_const z hp (IsProbabilityMeasure.ne_zero _), measure_univ, ENNReal.one_rpow, mul_one]
+
+/-- The finite partial sums of an absolutely convergent trigonometric series converge to the
+series in `Lᵖ(𝕋ᵈ)`, so their `Lᵖ` norms converge. -/
+theorem tendsto_eLpNorm_sum_mFourier_smul [CompleteSpace Z] [Fact (1 ≤ p)]
+    {c : (d → ℤ) → Z} (hc : Summable fun n ↦ ‖c n‖) :
+    Tendsto (fun s : Finset (d → ℤ) ↦ eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • c n) p volume)
+      atTop (𝓝 (eLpNorm (fun t ↦ ∑' n, mFourier n t • c n) p volume)) := by
+  let f : (d → ℤ) → C(UnitAddTorus d, Z) := fun n ↦ ⟨fun t ↦ mFourier n t • c n, by fun_prop⟩
+  have hf : Summable f := Summable.of_norm_bounded hc fun n ↦
+    (ContinuousMap.norm_le _ (norm_nonneg _)).2 fun t ↦ by
+      simp [f, norm_smul, norm_mFourier_apply]
+  have hlim := ((continuous_eNorm.comp (ContinuousMap.toLp (E := Z) p volume ℂ).continuous).tendsto
+    _).comp hf.hasSum
+  have hnorm (F : C(UnitAddTorus d, Z)) :
+      ‖ContinuousMap.toLp (E := Z) p volume ℂ F‖ₑ = eLpNorm F p volume := by
+    rw [Lp.eNorm_def]
+    exact eLpNorm_congr_ae (ContinuousMap.coeFn_toLp volume F)
+  have h₁ (s : Finset (d → ℤ)) :
+      ⇑(∑ n ∈ s, f n) = fun t ↦ ∑ n ∈ s, mFourier n t • c n := by
+    ext t
+    simp [f]
+  have h₂ : ⇑(∑' n, f n) = fun t ↦ ∑' n, mFourier n t • c n := by
+    ext t
+    rw [tsum_apply hf]
+    simp only [f, ContinuousMap.coe_mk]
+  simpa only [Function.comp_def, hnorm, h₁, h₂, SummationFilter.unconditional_filter] using hlim
+
+/-- Removing the zero mode of an absolutely convergent trigonometric series subtracts its
+constant term. -/
+theorem tsum_mFourier_smul_ite_eq_sub [CompleteSpace Z] {b : (d → ℤ) → Z}
+    (hb : Summable fun n ↦ ‖b n‖) (t : UnitAddTorus d) :
+    ∑' n, mFourier n t • (if n = 0 then 0 else b n) = (∑' n, mFourier n t • b n) - b 0 := by
+  have hs : Summable fun n ↦ mFourier n t • b n := Summable.of_norm <| by
+    simpa [norm_smul, norm_mFourier_apply] using hb
+  have h := hs.tsum_eq_add_tsum_ite 0
+  have h0 : mFourier (0 : d → ℤ) t • b 0 = b 0 := by
+    rw [mFourier_zero, one_apply, one_smul]
+  rw [h0] at h
+  rw [h, add_sub_cancel_left]
+  exact tsum_congr fun n ↦ by rw [smul_ite, smul_zero]
+
+end TauCeti.UnitAddTorus
