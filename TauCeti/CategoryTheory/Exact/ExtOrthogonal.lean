@@ -276,7 +276,7 @@ theorem positiveExtLeftOrthogonal_antitone :
 
 /-- The order on right perpendiculars is the reverse of the order on their left
 perpendiculars. In particular this compares tilting classes via their resolving classes. -/
-theorem positiveExtRightOrthogonal_le_iff (Q : ObjectProperty C) :
+theorem positiveExtRightOrthogonal_le_positiveExtRightOrthogonal_iff (Q : ObjectProperty C) :
     P.positiveExtRightOrthogonal.{w} ≤ Q.positiveExtRightOrthogonal ↔
       Q.positiveExtRightOrthogonal.positiveExtLeftOrthogonal ≤
         P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal := by
@@ -286,7 +286,7 @@ theorem positiveExtRightOrthogonal_le_iff (Q : ObjectProperty C) :
 
 /-- Inclusion of left perpendiculars is equivalent to reverse inclusion of their right
 perpendiculars, as in the cotilting correspondence. -/
-theorem positiveExtLeftOrthogonal_le_iff (Q : ObjectProperty C) :
+theorem positiveExtLeftOrthogonal_le_positiveExtLeftOrthogonal_iff (Q : ObjectProperty C) :
     P.positiveExtLeftOrthogonal.{w} ≤ Q.positiveExtLeftOrthogonal ↔
       Q.positiveExtLeftOrthogonal.positiveExtRightOrthogonal ≤
         P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal := by
