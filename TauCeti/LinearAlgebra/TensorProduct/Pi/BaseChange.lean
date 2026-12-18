@@ -37,6 +37,7 @@ theorem piBaseChangeEquiv_tmul_apply {R₀ : Type u} {R₁ : Type w}
     let := f.toAlgebra
     piBaseChangeEquiv ι κ e f (r ⊗ₜ[R₀] v) k = r * f (v (e.symm k)) := by
   let := f.toAlgebra
-  simp [piBaseChangeEquiv, Algebra.smul_def, mul_comm]
+  obtain ⟨i, rfl⟩ := e.surjective k
+  simp [piBaseChangeEquiv, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
 
 end TensorProduct

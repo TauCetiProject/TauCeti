@@ -313,10 +313,8 @@ private noncomputable def idealOfVarsTruncPow (A σ : Type*) [CommRing A] (n : �
 private theorem coeff_idealOfVarsTruncPow {A σ : Type*} [CommRing A] (n : ℕ)
     (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
     (idealOfVarsTruncPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
-  -- Only the identification of polynomial and additive monoid algebra coefficients is definitional.
   have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := by
     rw [AddMonoidAlgebra.coeffLinearEquiv_apply]
-    rfl
   rw [hcoeff, hcoeff p]
   simp only [idealOfVarsTruncPow, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
