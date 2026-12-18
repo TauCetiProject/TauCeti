@@ -45,21 +45,12 @@ the blowup of `Spec R`, and the flat case identifies the two. The comparison is 
 * `reesAlgebra.baseChangeGradedAlgHom I S`: the same comparison as a graded algebra homomorphism.
 * `reesAlgebra.baseChangeEquivOfInjective I S`: the comparison as an algebra isomorphism given
   injectivity, with inverse graded map `reesAlgebra.baseChangeGradedAlgHomSymmOfInjective`.
-* `reesAlgebra.baseChangeEquiv I S`: for flat `S`, the comparison as an algebra isomorphism.
-* `reesAlgebra.baseChangeGradedAlgHomSymm I S`: for flat `S`, its inverse as a graded algebra
-  homomorphism.
-
 ## Main results
 
 * `reesAlgebra.coe_baseChangeHom_tmul`: the comparison sends `s ⊗ f` to `s · f`.
 * `reesAlgebra.baseChangeHom_surjective`: the comparison is surjective.
 * `reesAlgebra.baseChangeHom_injective`: for flat `S`, the comparison is injective.
-* `reesAlgebra.baseChangeHom_mem_grade_iff`: for flat `S`, the comparison preserves and reflects
-  degrees.
-* `reesAlgebra.baseChangeHom_baseChangeEquiv_symm_apply`,
-  `reesAlgebra.baseChangeEquiv_symm_baseChangeHom_apply`: for flat `S`, the comparison and the
-  inverse of `reesAlgebra.baseChangeEquiv` cancel.
-
+* `reesAlgebra.baseChangeHom_injective_of_lTensor_injective`: tensor injectivity suffices.
 * `reesAlgebra.baseChangeHom_mem_grade_iff_of_injective`: injectivity suffices to reflect degrees.
 * `reesAlgebra.baseChangeHom_injective_of_retraction`: injectivity follows from a base-linear
   retraction of the Rees inclusion.
@@ -148,20 +139,27 @@ theorem baseChangeHom_surjective : Function.Surjective (baseChangeHom I S) := by
   obtain ⟨x, hx⟩ := hle f.property
   exact ⟨x, Subtype.ext hx⟩
 
+/-- Tensor injectivity of the inclusion into the polynomial ring suffices for comparison. -/
+theorem baseChangeHom_injective_of_lTensor_injective
+    (hinj : Function.Injective ((reesAlgebra I).val.toLinearMap.lTensor S)) :
+    Function.Injective (baseChangeHom I S) := by
+  intro x y hxy
+  apply hinj
+  rw [AlgHom.lTensor_toLinearMap_apply S (reesAlgebra I).val x,
+    AlgHom.lTensor_toLinearMap_apply S (reesAlgebra I).val y]
+  have he : (polyEquivTensor' R S).symm
+      (Algebra.TensorProduct.map (AlgHom.id S S) (reesAlgebra I).val x) =
+      (polyEquivTensor' R S).symm
+        (Algebra.TensorProduct.map (AlgHom.id S S) (reesAlgebra I).val y) := by
+    simpa only [coe_baseChangeHom, toPolynomial, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using
+      congr_arg Subtype.val hxy
+  exact (polyEquivTensor' R S).symm.injective he
+
 /-- **The comparison of Rees algebras is injective after flat base change**: for flat `S`, the
 inclusion `R[It] ⊆ R[X]` stays injective after tensoring with `S`. -/
 theorem baseChangeHom_injective [Module.Flat R S] : Function.Injective (baseChangeHom I S) := by
-  have hmap : ⇑(Algebra.TensorProduct.map (AlgHom.id S S) (reesAlgebra I).val) =
-      ⇑((reesAlgebra I).val.toLinearMap.lTensor S) :=
-    funext fun x ↦ (AlgHom.lTensor_toLinearMap_apply S (reesAlgebra I).val x).symm
-  have hinj : Function.Injective
-      (Algebra.TensorProduct.map (AlgHom.id S S) (reesAlgebra I).val) := by
-    rw [hmap]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective
-  intro x y hxy
-  refine hinj ((polyEquivTensor' R S).symm.injective ?_)
-  simpa only [coe_baseChangeHom, toPolynomial, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using
-    congr_arg Subtype.val hxy
+  exact baseChangeHom_injective_of_lTensor_injective I S
+    (Module.Flat.lTensor_preserves_injective_linearMap _ Subtype.val_injective)
 
 /-- The comparison sends the base change of the degree `n` piece of `R[It]` into the degree `n`
 piece of `S[(IS)t]`. -/
@@ -197,65 +195,6 @@ theorem baseChangeGradedAlgHom_apply (x : S ⊗[R] reesAlgebra I) :
 /-- The graded comparison of Rees algebras is surjective. -/
 theorem baseChangeGradedAlgHom_surjective : Function.Surjective (baseChangeGradedAlgHom I S) :=
   baseChangeHom_surjective I S
-
-variable {I S} in
-/-- For flat `S`, the comparison of Rees algebras preserves and reflects degrees. -/
-@[simp]
-theorem baseChangeHom_mem_grade_iff [Module.Flat R S] {n : ℕ} {x : S ⊗[R] reesAlgebra I} :
-    baseChangeHom I S x ∈ grade (I.map (algebraMap R S)) n ↔ x ∈ (grade I n).baseChange S :=
-  Graded.map_mem_iff_of_injective (baseChangeGradedAlgHom I S) (baseChangeHom_injective I S)
-
-/-- **Rees algebras commute with flat base change**: for flat `S`, the comparison
-`S ⊗[R] R[It] ≃ₐ[S] S[(IS)t]` is an isomorphism. -/
-noncomputable def baseChangeEquiv [Module.Flat R S] :
-    S ⊗[R] reesAlgebra I ≃ₐ[S] reesAlgebra (I.map (algebraMap R S)) :=
-  AlgEquiv.ofBijective (baseChangeHom I S)
-    ⟨baseChangeHom_injective I S, baseChangeHom_surjective I S⟩
-
-/-- The isomorphism `reesAlgebra.baseChangeEquiv` is the comparison `reesAlgebra.baseChangeHom`. -/
-@[simp]
-theorem baseChangeEquiv_apply [Module.Flat R S] (x : S ⊗[R] reesAlgebra I) :
-    baseChangeEquiv I S x = baseChangeHom I S x :=
-  (rfl)
-
-/-- For flat `S`, the inverse of the comparison `S ⊗[R] R[It] ≃ₐ[S] S[(IS)t]` as a homomorphism of
-graded `S`-algebras. -/
-noncomputable def baseChangeGradedAlgHomSymm [Module.Flat R S] :
-    grade (I.map (algebraMap R S)) →ₐᵍ[S] (fun n ↦ (grade I n).baseChange S) where
-  __ := (baseChangeEquiv I S).symm.toAlgHom
-  map_mem {_ x} hx := by
-    rw [← baseChangeHom_mem_grade_iff]
-    simpa [← baseChangeEquiv_apply] using hx
-
-/-- The inverse graded comparison is the inverse of `reesAlgebra.baseChangeEquiv`. -/
-@[simp]
-theorem baseChangeGradedAlgHomSymm_apply [Module.Flat R S]
-    (x : reesAlgebra (I.map (algebraMap R S))) :
-    baseChangeGradedAlgHomSymm I S x = (baseChangeEquiv I S).symm x :=
-  (rfl)
-
-/-- For flat `S`, the comparison undoes the inverse of `reesAlgebra.baseChangeEquiv`. -/
-@[simp]
-theorem baseChangeHom_baseChangeEquiv_symm_apply [Module.Flat R S]
-    (x : reesAlgebra (I.map (algebraMap R S))) :
-    baseChangeHom I S ((baseChangeEquiv I S).symm x) = x :=
-  (baseChangeEquiv I S).apply_symm_apply x
-
-/-- For flat `S`, the inverse of `reesAlgebra.baseChangeEquiv` undoes the comparison. -/
-@[simp]
-theorem baseChangeEquiv_symm_baseChangeHom_apply [Module.Flat R S] (x : S ⊗[R] reesAlgebra I) :
-    (baseChangeEquiv I S).symm (baseChangeHom I S x) = x :=
-  (baseChangeEquiv I S).symm_apply_apply x
-
-/-- For flat `S`, the inverse graded comparison is a right inverse of the graded comparison. -/
-theorem baseChangeGradedAlgHom_rightInverse [Module.Flat R S] :
-    Function.RightInverse (baseChangeGradedAlgHomSymm I S) (baseChangeGradedAlgHom I S) :=
-  (baseChangeEquiv I S).apply_symm_apply
-
-/-- For flat `S`, the inverse graded comparison is a left inverse of the graded comparison. -/
-theorem baseChangeGradedAlgHom_leftInverse [Module.Flat R S] :
-    Function.LeftInverse (baseChangeGradedAlgHomSymm I S) (baseChangeGradedAlgHom I S) :=
-  (baseChangeEquiv I S).symm_apply_apply
 
 section Injective
 
@@ -309,21 +248,6 @@ theorem baseChangeGradedAlgHom_leftInverse_of_injective
     Function.LeftInverse (baseChangeGradedAlgHomSymmOfInjective I S hinj)
       (baseChangeGradedAlgHom I S) :=
   (baseChangeEquivOfInjective I S hinj).symm_apply_apply
-
-private theorem baseChangeHom_injective_of_lTensor_injective
-    (hinj : Function.Injective ((reesAlgebra I).val.toLinearMap.lTensor S)) :
-    Function.Injective (baseChangeHom I S) := by
-  intro x y hxy
-  apply hinj
-  rw [AlgHom.lTensor_toLinearMap_apply S (reesAlgebra I).val x,
-    AlgHom.lTensor_toLinearMap_apply S (reesAlgebra I).val y]
-  have he : (polyEquivTensor' R S).symm
-      (Algebra.TensorProduct.map (AlgHom.id S S) (reesAlgebra I).val x) =
-      (polyEquivTensor' R S).symm
-        (Algebra.TensorProduct.map (AlgHom.id S S) (reesAlgebra I).val y) := by
-    simpa only [coe_baseChangeHom, toPolynomial, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using
-      congr_arg Subtype.val hxy
-  exact (polyEquivTensor' R S).symm.injective he
 
 /-- **The Rees algebra of the unit ideal commutes with arbitrary base change.** For `I = ⊤`,
 `baseChangeHom` is injective for every `R`-algebra `S` without a flatness assumption. -/
@@ -383,28 +307,23 @@ private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ
     (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n =
       idealOfVarsTruncPow A σ n (f.coeff n) := by
   rw [Polynomial.coeff_sum, Polynomial.sum_def]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hn
   · rfl
   · rw [Polynomial.notMem_support_iff.mp hn, map_zero]
 
 private noncomputable def idealOfVarsReesRetraction (A σ : Type*) [CommRing A] :
-    (MvPolynomial σ A)[X] →ₗ[A] reesAlgebra (MvPolynomial.idealOfVars σ A) where
-  toFun f := ⟨f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c), by
-    rw [mem_reesAlgebra_iff]; intro n; rw [coeff_rawReesSum, MvPolynomial.mem_pow_idealOfVars_iff']
+    (MvPolynomial σ A)[X] →ₗ[A] reesAlgebra (MvPolynomial.idealOfVars σ A) :=
+  LinearMap.codRestrict ((reesAlgebra (MvPolynomial.idealOfVars σ A)).toSubmodule.restrictScalars A)
+    (Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ
+      idealOfVarsTruncPow A σ m) fun f ↦ by
+    change (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)) ∈
+      reesAlgebra (MvPolynomial.idealOfVars σ A)
+    rw [mem_reesAlgebra_iff]
+    intro n
+    rw [coeff_rawReesSum, MvPolynomial.mem_pow_idealOfVars_iff']
     intro d hd
-    simp only [coeff_idealOfVarsTruncPow,
-      ite_eq_right (Nat.not_le.mpr hd)]⟩
-  map_add' f g := Subtype.ext <| AddMonoidAlgebra.coeff_injective <| Finsupp.ext fun n ↦ by
-    -- Coerce the sum of retracted polynomials to the ambient polynomial ring.
-    change _ = (_ + _ : (MvPolynomial σ A)[X]).coeff n
-    rw [coeff_rawReesSum, Polynomial.coeff_add, Polynomial.coeff_add, coeff_rawReesSum,
-      coeff_rawReesSum, map_add]
-  map_smul' a f := Subtype.ext <| AddMonoidAlgebra.coeff_injective <| Finsupp.ext fun n ↦ by
-    -- Compute the scalar action in the ambient polynomial ring.
-    change _ = (a • _ : (MvPolynomial σ A)[X]).coeff n
-    rw [coeff_rawReesSum, AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply,
-      coeff_rawReesSum, map_smul]
+    simp only [coeff_idealOfVarsTruncPow, ite_eq_right (Nat.not_le.mpr hd)]
 
 private lemma idealOfVarsReesRetraction_coe_coeff {A σ : Type*} [CommRing A]
     (f : (MvPolynomial σ A)[X]) (n : ℕ) :
@@ -447,13 +366,13 @@ theorem baseChangeHom_injective_of_flat_of_injective
     Function.Injective (baseChangeHom (I₀.map (algebraMap P B)) B') := by
   let J := I₀.map (algebraMap P B); let I₀' := I₀.map (algebraMap P P')
   let ψ := TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl B' B')
-    (baseChangeEquiv I₀ B).toLinearEquiv
+    (baseChangeEquivOfInjective I₀ B (baseChangeHom_injective I₀ B)).toLinearEquiv
   let E : B' ⊗[B] reesAlgebra J ≃ₗ[B'] reesAlgebra (I₀'.map (algebraMap P' B')) :=
     ψ.symm ≪≫ₗ TensorProduct.AlgebraTensorModule.cancelBaseChange P B B' B' (reesAlgebra I₀) ≪≫ₗ
       (TensorProduct.AlgebraTensorModule.cancelBaseChange P P' B' B' (reesAlgebra I₀)).symm ≪≫ₗ
       TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl B' B')
         (baseChangeEquivOfInjective I₀ P' hinj).toLinearEquiv ≪≫ₗ
-      (baseChangeEquiv I₀' B').toLinearEquiv
+      (baseChangeEquivOfInjective I₀' B' (baseChangeHom_injective I₀' B')).toLinearEquiv
   have hE (b' : B') (b : B) (f : reesAlgebra I₀) :
       E (ψ (b' ⊗ₜ (b ⊗ₜ f))) =
         baseChangeHom I₀' B' ((b • b') ⊗ₜ baseChangeHom I₀ P' (1 ⊗ₜ f)) := by
@@ -462,6 +381,7 @@ theorem baseChangeHom_injective_of_flat_of_injective
       TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
       TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
       AlgEquiv.toLinearEquiv_apply, baseChangeEquivOfInjective_apply]
+    -- The transported scalar acts on the first tensor factor by multiplication in the target.
     rfl
   have hEq : (reesAlgebra (J.map (algebraMap B B'))).val.toLinearMap.comp
       (baseChangeHom J B').toLinearMap =

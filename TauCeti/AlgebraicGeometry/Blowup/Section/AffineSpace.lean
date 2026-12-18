@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.DualNumber
+public import TauCeti.AlgebraicGeometry.Blowup.Section.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+
+/-!
+# Base change of the blowup of affine space along its zero section
+
+* `isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber`: the zero-section blowup of
+  affine two-space commutes with base change along `Spec k ⟶ Spec (DualNumber k)`.
+-/
+
+public section
+
+universe u
+
+namespace TauCeti
+
+open CategoryTheory Limits _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Hom
+
+/-- **Arbitrary base change for the zero-section blowup of affine space.** -/
+theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection {R T : Type u} [CommRing R] [CommRing T]
+    (d : ℕ) (ψ : R →+* T) :
+    IsIso
+      (((MvPolynomial.aeval (R := R) (0 : Fin d → R)).specSplitEpi).section_.ker.blowupBaseChangeHom
+        (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial (Fin d) R))))
+          (Spec.map (CommRingCat.ofHom ψ)))) := by
+  let hA := (MvPolynomial.aeval (R := R) (0 : Fin d → R)).specSplitEpi
+  have := (SmoothOfRelativeDimension.specMap_mvPolynomial R (Fin d)).smooth
+  have : IsClosedImmersion hA.section_ := by
+    rw [AlgHom.specSplitEpi_section]
+    exact IsClosedImmersion.spec_of_surjective _ fun r ↦ ⟨MvPolynomial.C r, by simp⟩
+  exact isIso_blowupBaseChangeHom_ker_of_comp_eq_id hA.section_ hA.id _
+
+/-- **Dual-numbers non-flat base change check** along `Spec k ⟶ Spec (DualNumber k)`. -/
+theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber (k : Type u) [CommRing k] :
+    let R : CommRingCat := .of (DualNumber k)
+    IsIso (((MvPolynomial.aeval (R := R)
+        (0 : Fin 2 → R)).specSplitEpi).section_.ker.blowupBaseChangeHom
+      (pullback.fst
+        (Spec.map (CommRingCat.ofHom (R := R) (S := MvPolynomial (Fin 2) R) (algebraMap _ _)))
+        (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom k k k : R →+* k))))) := by
+  exact isIso_blowupBaseChangeHom_affineSpace_zeroSection (R := DualNumber k) (T := k) 2
+    (TrivSqZeroExt.fstHom k k k)
+
+end TauCeti

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
@@ -56,8 +55,6 @@ the following results.
   `SplitEpi.isPullback_blowupMap_ker_pullback_section` and
   `SplitEpi.isPullback_blowupToBase_comp_ker_pullback_section` give the cartesian squares over
   `X` and over `S`.
-* `isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber`: the zero-section blowup of
-  affine two-space commutes with base change along `Spec k ⟶ Spec (DualNumber k)`.
 * `IdealSheafData.section_pullback_map_not_mem_range_of_not_isEffectiveCartier`: section-extension
   obstruction over non-Cartier centers.
 -/
@@ -392,7 +389,8 @@ theorem exists_isPullback_exceptional_projectiveLine_of_comp_eq_id
         IsPullback p (projectiveLine Γ(S, W) ↘ Spec (.of Γ(S, W)))
           ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f)
           W.property.fromSpec :=
-  exists_isPullback_exceptional_projSymmetricAlgebra_of_comp_eq_id s hs y
+  by simpa only [SymmetricAlgebra.over_eq_projToSpec] using
+    exists_isPullback_exceptional_projSymmetricAlgebra_of_comp_eq_id s hs y
 
 end ExceptionalDivisor
 
@@ -505,34 +503,3 @@ theorem isPullback_blowupToBase_comp_ker_pullback_section {X S T : Scheme.{u}} {
     (IsPullback.of_hasPullback f g).flip
 
 end CategoryTheory.SplitEpi
-
-namespace TauCeti
-
-open CategoryTheory Limits _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Hom
-
-/-- **Arbitrary base change for the zero-section blowup of affine space.** -/
-theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection {R T : Type u} [CommRing R] [CommRing T]
-    (d : ℕ) (ψ : R →+* T) :
-    IsIso
-      (((MvPolynomial.aeval (R := R) (0 : Fin d → R)).specSplitEpi).section_.ker.blowupBaseChangeHom
-        (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial (Fin d) R))))
-          (Spec.map (CommRingCat.ofHom ψ)))) := by
-  let hA := (MvPolynomial.aeval (R := R) (0 : Fin d → R)).specSplitEpi
-  have := (SmoothOfRelativeDimension.specMap_mvPolynomial R (Fin d)).smooth
-  have : IsClosedImmersion hA.section_ := by
-    rw [AlgHom.specSplitEpi_section]
-    exact IsClosedImmersion.spec_of_surjective _ fun r ↦ ⟨MvPolynomial.C r, by simp⟩
-  exact isIso_blowupBaseChangeHom_ker_of_comp_eq_id hA.section_ hA.id _
-
-/-- **Dual-numbers non-flat base change check** along `Spec k ⟶ Spec (DualNumber k)`. -/
-theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber (k : Type u) [CommRing k] :
-    let R : CommRingCat := .of (DualNumber k)
-    IsIso (((MvPolynomial.aeval (R := R)
-        (0 : Fin 2 → R)).specSplitEpi).section_.ker.blowupBaseChangeHom
-      (pullback.fst
-        (Spec.map (CommRingCat.ofHom (R := R) (S := MvPolynomial (Fin 2) R) (algebraMap _ _)))
-        (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom k k k : R →+* k))))) := by
-  exact isIso_blowupBaseChangeHom_affineSpace_zeroSection (R := DualNumber k) (T := k) 2
-    (TrivSqZeroExt.fstHom k k k)
-
-end TauCeti
