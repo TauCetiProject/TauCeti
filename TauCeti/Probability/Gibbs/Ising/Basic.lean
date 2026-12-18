@@ -257,10 +257,10 @@ theorem antitone_indicator_plusOn (A : Finset (Site d)) :
   · rw [Set.indicator_of_notMem hω']
     exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
 
-/-- **The events `plusOn A` determine a finite measure.** Spin flip carries them to the
-all-true cylinders. -/
+/-- **The events `plusOn A` determine a finite measure.** -/
 theorem measure_ext_of_plusOn {μ ν : Measure (IsingConfig d)} [IsFiniteMeasure μ]
     (h : ∀ A, μ (plusOn A) = ν (plusOn A)) : μ = ν := by
+  -- Spin flip carries the events `plusOn A` to the all-true cylinders.
   have heq : μ.map spinFlip = ν.map spinFlip := by
     refine measure_ext_of_preimage_cylinder_true fun A ↦ ?_
     have hm := measurableSet_preimage_fullShift_cylinder

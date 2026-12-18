@@ -61,8 +61,10 @@ nondecreasing in the spins are the antitone functions of the configuration.
   minus and plus states on nondecreasing local functions.
 * `TauCeti.IsPlusState.mem_extremePoints_gibbsMeasures`: for `β ≥ 0`, the plus state is extremal
   among the Ising Gibbs measures.
-* `TauCeti.IsPlusState.measure_eq_zero_or_one`: for `β ≥ 0` and `d ≥ 1`, every translation-invariant
-  measurable event has measure `0` or `1` in the plus state.
+* `TauCeti.IsPlusState.measure_eq_zero_or_one_of_ae_eq`: for `β ≥ 0` and `d ≥ 1`, every
+  null-measurable event invariant under translations up to null sets has measure `0` or `1` in the
+  plus state; `TauCeti.IsPlusState.measure_eq_zero_or_one` is the case of a translation-invariant
+  measurable event.
 
 ## References
 
@@ -400,8 +402,7 @@ theorem IsPlusState.mem_extremePoints_gibbsMeasures (hβ : 0 ≤ β) (h : ℝ)
       (hν₁.measure_plusOn_le hβ hμ A) (hν₂.measure_plusOn_le hβ hμ A) (by simp)
 
 /-- **Ergodicity of the plus state.** For `d ≥ 1` and `β ≥ 0`, every null-measurable
-event invariant under translations up to null sets has plus-state measure `0` or `1`. It agrees
-almost surely with a tail event, and the extremal plus state is trivial on tail events. -/
+event invariant under translations up to null sets has plus-state measure `0` or `1`. -/
 theorem IsPlusState.measure_eq_zero_or_one_of_ae_eq [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
     {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) {A : Set (IsingConfig d)}
     (hA : NullMeasurableSet A μ) (hinv : ∀ a : Site d, translate a ⁻¹' A =ᵐ[μ] A) :
@@ -416,6 +417,8 @@ theorem IsPlusState.measure_eq_zero_or_one_of_ae_eq [NeZero d] (hβ : 0 ≤ β) 
   -- The translations move every finite set of sites off every finite set.
   have hmove := Probability.exists_forall_smul_notMem_of_proper
     (Probability.finite_setOf_exists_multiplicative_smul_mem (Λ := Site d))
+  -- The event agrees almost surely with a tail event, and the extremal plus state is trivial on
+  -- tail events.
   obtain ⟨T, hT, hTA⟩ := Subshift.exists_forall_measurableSet_exterior_ae_eq (μ := μ) hmove
     hA fun g ↦ by rw [hsmul]; exact hinv _
   rw [← measure_congr hTA]
