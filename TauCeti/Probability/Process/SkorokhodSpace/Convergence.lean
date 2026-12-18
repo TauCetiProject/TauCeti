@@ -89,71 +89,25 @@ theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
   simp only [finStepPath_apply]
   exact edist_le_pi_edist _ _ _
 
-/-- The ceiling-grid target associated with a time. -/
-private noncomputable def ceilGrid (m : ℕ) (t : ℝ≥0) : ℝ≥0 :=
-  (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)
-
-/-- The private ceiling-grid abbreviation is the explicit ceiling expression. -/
-private theorem ceilGrid_eq_natCeil_mul_div (m : ℕ) :
-    ceilGrid m = fun t ↦ (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℝ≥0) / ((m + 1 : ℕ) : ℝ≥0) := rfl
-
-/-- Multiplication by the mesh denominator recovers the ceiling-grid numerator. -/
-private theorem mul_ceilGrid (m : ℕ) (t : ℝ≥0) :
-    ((m + 1 : ℕ) : ℝ≥0) * ceilGrid m t = (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) := by
-  rw [ceilGrid, mul_div_cancel₀ _ (by positivity : 0 < ((m + 1 : ℕ) : ℝ≥0)).ne']
-
-/-- The ceiling grid point follows its argument. -/
-private theorem le_ceilGrid (m : ℕ) (t : ℝ≥0) : t ≤ ceilGrid m t := by
-  rw [ceilGrid, le_div_iff₀' (by positivity)]
-  exact Nat.le_ceil (((m + 1 : ℕ) : ℝ≥0) * t)
-
-/-- The ceiling-grid target does not cross the grid horizon before the time `m + 1`. -/
-private theorem ceilGrid_le {m : ℕ} {t : ℝ≥0} (ht : t ≤ ((m + 1 : ℕ) : ℝ≥0)) :
-    ceilGrid m t ≤ ((m + 1 : ℕ) : ℝ≥0) := by
-  rw [ceilGrid, div_le_iff₀' (by positivity)]
-  calc
-    (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) ≤ (((m + 1) ^ 2 : ℕ) : ℝ≥0) := by
-      exact_mod_cast Nat.ceil_le.2 (by
-        rw [pow_two, Nat.cast_mul]
-        gcongr)
-    _ = ((m + 1 : ℕ) : ℝ≥0) * ((m + 1 : ℕ) : ℝ≥0) := by rw [Nat.cast_pow, pow_two]
-
 section GridCell
 
 variable [TopologicalSpace E]
 
 omit [PseudoEMetricSpace E] in
 /-- An interpolated clock between two cuts makes the grid path read a value from the same cell,
-provided the clock agrees with the ceiling-grid targets at both cuts and stays below the horizon. -/
+provided the clock agrees with the ceiling-grid targets at both cuts and the input is below
+the horizon. -/
 private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ≥0 ≃o ℝ≥0}
     {u t v : ℝ≥0} (ht : r t < ((m + 1 : ℕ) : ℝ≥0))
-    (hu : r u = ceilGrid m u) (hv : r v = ceilGrid m v)
+    (hu : r u = NNReal.ceilGrid m u)
+    (hv : r v = NNReal.ceilGrid m v)
     (hut : u ≤ t) (htv : t < v) :
     ∃ s ∈ Ico u v, gridStepPath m x (r t) = x s := by
   refine ⟨((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)), ?_, ?_⟩
   · constructor
-    · have hnat : ⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ ≤
-          ⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ := by
-        apply Nat.le_floor
-        calc
-          (⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ : ℕ) = ((m + 1 : ℕ) : ℝ≥0) * r u := by
-            rw [hu, mul_ceilGrid]
-          _ ≤ ((m + 1 : ℕ) : ℝ≥0) * r t := by gcongr
-      calc
-        u ≤ ceilGrid m u := le_ceilGrid m u
-        _ ≤ ((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) /
-            ((m + 1 : ℕ) : ℝ≥0)) := by
-          rw [ceilGrid]
-          gcongr
-    · rw [div_lt_iff₀' (by positivity)]
-      have hfloor : ⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ <
-          ⌈((m + 1 : ℕ) : ℝ≥0) * v⌉₊ := by
-        rw [Nat.floor_lt (by positivity)]
-        calc
-          ((m + 1 : ℕ) : ℝ≥0) * r t < ((m + 1 : ℕ) : ℝ≥0) * r v := by gcongr
-          _ = (⌈((m + 1 : ℕ) : ℝ≥0) * v⌉₊ : ℕ) := by
-            rw [hv, mul_ceilGrid]
-      exact Nat.lt_ceil.1 hfloor
+    · exact (NNReal.ceilGrid_le_iff m).1 (hu ▸ r.monotone hut)
+    · exact (lt_iff_lt_of_le_iff_le (NNReal.ceilGrid_le_iff m)).1
+        (hv ▸ r.strictMono htv)
   · rw [gridStepPath_apply_of_lt m x ht]
 
 omit [PseudoEMetricSpace E] in
@@ -163,7 +117,7 @@ private theorem exists_gridStepPath_eq_of_eqOn (x : Cadlag E) (T : ℝ≥0) {v :
     (p : Fin (v + 1) → ℝ≥0) (hp0 : p 0 = 0) (hpT : p (Fin.last v) = T + 1)
     {m : ℕ} {r : ℝ≥0 ≃o ℝ≥0} (hn : T + 1 < ((m + 1 : ℕ) : ℝ≥0))
     (hr : ∀ u ∈ Finset.univ.image p,
-      r u = ceilGrid m u)
+      r u = NNReal.ceilGrid m u)
     {t : ℝ≥0} (ht : t ≤ T) :
     ∃ j : Fin v, ∃ s ∈ Ico (p j.castSucc) (p j.succ),
       gridStepPath m x (r t) = x s ∧ t ∈ Ico (p j.castSucc) (p j.succ) := by
@@ -171,7 +125,7 @@ private theorem exists_gridStepPath_eq_of_eqOn (x : Cadlag E) (T : ℝ≥0) {v :
     (hp0.trans_le (zero_le : (0 : ℝ≥0) ≤ t)) ((ht.trans_lt (lt_add_one T)).trans_eq hpT.symm)
   have hlast : r (T + 1) ≤ ((m + 1 : ℕ) : ℝ≥0) := by
     rw [← hpT, hr _ (Finset.mem_image_of_mem _ (Finset.mem_univ (Fin.last v)))]
-    exact ceilGrid_le (hpT.le.trans hn.le)
+    exact NNReal.ceilGrid_le_of_le (hpT.le.trans hn.le)
   have hrt : r t < ((m + 1 : ℕ) : ℝ≥0) :=
     (r.strictMono (ht.trans_lt (lt_add_one T))).trans_le hlast
   obtain ⟨s, hs, hval⟩ := exists_gridStepPath_eq_of_mem x hrt
@@ -192,13 +146,15 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
     x.isCadlag.exists_partition_edist_lt hδ (T + 1)
   rw [bot_eq_zero'] at hp0
   let F := Finset.univ.image p; let I := insert 0 F
-  let good (m : ℕ) := StrictMonoOn (ceilGrid m) I
+  let good (m : ℕ) := StrictMonoOn
+    (NNReal.ceilGrid m) I
   -- The fallback gives every index the interpolation lemma's `StrictMonoOn` and `f m 0 = 0`,
   -- and agrees with the ceiling-grid targets eventually.
-  let f (m : ℕ) (t : ℝ≥0) := if good m then ceilGrid m t else t
+  let f (m : ℕ) (t : ℝ≥0) := if good m then
+    NNReal.ceilGrid m t else t
   have hgood : ∀ᶠ m in atTop, good m := by
-    simpa only [good, ceilGrid_eq_natCeil_mul_div] using
-      Finset.eventually_strictMonoOn_natCeil_mul_div I
+    simpa only [good] using
+      Finset.eventually_strictMonoOn_ceilGrid I
   have hf (m : ℕ) : StrictMonoOn (f m) (insert 0 (F : Set ℝ≥0)) :=
     fun a ha b hb hab ↦ by
       by_cases h : good m
@@ -206,15 +162,16 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
         exact h (by simpa [I] using ha) (by simpa [I] using hb) hab
       · simpa only [f, ite_eq_right h] using hab
   have hflim (t : ℝ≥0) : Tendsto (fun m ↦ f m t) atTop (𝓝 t) := by
-    apply (NNReal.tendsto_natCeil_mul_div_atTop t).congr'
+    apply (NNReal.tendsto_ceilGrid_atTop t).congr'
     filter_upwards [hgood] with m hm
-    simp only [f, ite_eq_left hm, ceilGrid_eq_natCeil_mul_div]
+    simp only [f, ite_eq_left hm]
   obtain ⟨r, hr, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := f) hf
-    (fun m ↦ by simp [f, ceilGrid]) fun t _ ↦ hflim t
+    (fun m ↦ by simp [f]) fun t _ ↦ hflim t
   filter_upwards [hr.eventually_lt_const hε, hgood, ((tendsto_natCast_atTop_atTop
     (R := ℝ≥0)).comp (tendsto_add_atTop_nat 1)).eventually_gt_atTop (T + 1)] with m hm hgm hn
   refine ⟨r m, hm, lt_of_le_of_lt (iSup₂_le fun t ht ↦ ?_) hδε⟩
-  have hre : ∀ u ∈ Finset.univ.image p, r m u = ceilGrid m u := fun u hu ↦ by
+  have hre : ∀ u ∈ Finset.univ.image p,
+      r m u = NNReal.ceilGrid m u := fun u hu ↦ by
     simpa only [f, ite_eq_left hgm] using he m hu
   obtain ⟨j, s, hs, hval, htcell⟩ := exists_gridStepPath_eq_of_eqOn x T p hp0 hpT hn hre ht
   simpa only [hval] using (hosc j _ hs _ htcell).le

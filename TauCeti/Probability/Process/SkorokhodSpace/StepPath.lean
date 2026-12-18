@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 
 public import Mathlib.Basic.NNReal.Basic
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 import Mathlib.Order.Interval.Finset.Fin
 
 /-!
@@ -24,7 +25,9 @@ times at most `t`. The jump times need not be ordered or distinct, so the path i
 `TauCeti.Cadlag.gridStepPath m x` samples `x` on the grid of mesh `1 / (m + 1)`, truncated
 after `(m + 1)²` intervals, using `TauCeti.Cadlag.gridTimes m` as its jump times. The composite
 formula `TauCeti.Cadlag.gridStepPath_eq_comp` separates the step-path construction from the finite
-family of evaluations. Its characteristic value formulas are
+family of evaluations. The order characterization `TauCeti.Cadlag.gridTimes_le_iff` locates
+a jump relative to a time. The characteristic value formulas of
+`TauCeti.Cadlag.gridStepPath` are
 `TauCeti.Cadlag.gridStepPath_apply_of_lt` below the horizon and
 `TauCeti.Cadlag.gridStepPath_apply` at every time.
 
@@ -179,15 +182,9 @@ theorem gridStepPath_eq_comp (m : ℕ) :
         (fun x (i : Fin ((m + 1) ^ 2 + 1)) ↦ x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0))) := by
   rfl
 
-/-- The floor-grid index is below the horizon exactly before time `m + 1`. -/
-private theorem gridStepPath_floor_lt_iff (m : ℕ) (t : ℝ≥0) :
-    ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ < (m + 1) ^ 2 ↔
-      t < ((m + 1 : ℕ) : ℝ≥0) := by
-  rw [Nat.floor_lt (by positivity), Nat.cast_pow, pow_two,
-    mul_lt_mul_iff_right₀ (by positivity)]
-
-/-- A grid jump precedes a time exactly when its index is below the time's floor-grid index. -/
-private theorem gridTimes_le_iff (m : ℕ) (j : Fin ((m + 1) ^ 2)) (t : ℝ≥0) :
+/-- The `j`-th grid jump time is at most `t` exactly when `j` is below the floor-grid index
+`⌊(m + 1) t⌋₊`. -/
+theorem gridTimes_le_iff (m : ℕ) (j : Fin ((m + 1) ^ 2)) (t : ℝ≥0) :
     gridTimes m j ≤ t ↔ j.val < ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ := by
   rw [gridTimes_apply, div_le_iff₀' (by positivity), Nat.lt_iff_add_one_le,
     Nat.le_floor_iff (by positivity)]
@@ -196,7 +193,7 @@ private theorem gridTimes_le_iff (m : ℕ) (j : Fin ((m + 1) ^ 2)) (t : ℝ≥0)
 theorem gridStepPath_apply_of_lt (m : ℕ) (x : Cadlag E) {t : ℝ≥0}
     (ht : t < ((m + 1 : ℕ) : ℝ≥0)) :
     gridStepPath m x t = x ((⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)) := by
-  have hk := (gridStepPath_floor_lt_iff m t).2 ht
+  have hk := (NNReal.natFloor_mul_lt_sq_iff m t).2 ht
   rw [gridStepPath_def]
   apply finStepPath_eq_castSucc (i := ⟨⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊, hk⟩)
   · intro j hj
@@ -212,10 +209,10 @@ last sample after the horizon `(m + 1)`. -/
     gridStepPath m x t = x ((min ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ ((m + 1) ^ 2) : ℕ) /
       ((m + 1 : ℕ) : ℝ≥0)) := by
   by_cases ht : t < ((m + 1 : ℕ) : ℝ≥0)
-  · rw [min_eq_left ((gridStepPath_floor_lt_iff m t).2 ht).le]
+  · rw [min_eq_left ((NNReal.natFloor_mul_lt_sq_iff m t).2 ht).le]
     exact gridStepPath_apply_of_lt m x ht
   · have hk : (m + 1) ^ 2 ≤ ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ := by
-      exact not_lt.1 fun h ↦ ht ((gridStepPath_floor_lt_iff m t).1 h)
+      exact not_lt.1 fun h ↦ ht ((NNReal.natFloor_mul_lt_sq_iff m t).1 h)
     rw [min_eq_right hk, gridStepPath_def, finStepPath_eq_last]
     · simp only [Fin.val_last, pow_two]
     · intro j
