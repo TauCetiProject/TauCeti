@@ -11,7 +11,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicGeometry.AffineScheme.PullbackOpen
 import TauCeti.AlgebraicGeometry.AffineScheme.SubalgebraOpenImmersion
-import TauCeti.RingTheory.Localization.Tower
 
 /-!
 # Affine charts through quasi-affine opens of finite type
@@ -32,9 +31,6 @@ affine open is added in absolute Noetherian approximation.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.bijective_awayMap_appTop_of_basicOpen_le`: for an open `W` of an
-  affine scheme `U` and a basic open `D(b) ⊆ W`, restriction `Γ(U) → Γ(W)` becomes bijective after
-  inverting `b`.
 * `AlgebraicGeometry.Scheme.Hom.exists_isPullback_isOpenImmersion_of_isQuasiAffine`: the affine
   chart `Spec A` of finite type over `ℤ` containing `W'` as an open, with `W = U ×_{Spec A} W'`.
 
@@ -51,39 +47,7 @@ universe u
 
 namespace AlgebraicGeometry
 
-variable {W U : Scheme.{u}} [IsAffine U] (ι : W ⟶ U) [IsOpenImmersion ι]
-
-/-- Let `ι : W ⟶ U` be a quasi-compact open of an affine scheme and `D(b) ⊆ U` a basic open
-contained in `W`. Then restriction of functions `Γ(U) → Γ(W)` becomes bijective after inverting
-`b`: both sides are the functions on `D(b)`. -/
-lemma Scheme.Hom.bijective_awayMap_appTop_of_basicOpen_le [CompactSpace W] (b : Γ(U, ⊤))
-    (hb : U.basicOpen b ≤ ι.opensRange) :
-    Function.Bijective (Localization.awayMap ι.appTop.hom b) := by
-  have : QuasiSeparatedSpace W := quasiSeparatedSpace_of_quasiSeparated ι
-  let L := Γ(W, W.basicOpen (ι.appTop b))
-  let : Algebra Γ(W, ⊤) L := (W.presheaf.map (homOfLE le_top).op).hom.toAlgebra
-  have : IsLocalization.Away (ι.appTop b) L :=
-    isLocalization_basicOpen_of_qcqs isCompact_univ isQuasiSeparated_univ _
-  let : Algebra Γ(U, ⊤) L := ((algebraMap Γ(W, ⊤) L).comp ι.appTop.hom).toAlgebra
-  refine (IsLocalization.Away.bijective_awayMap_iff (L := L) ι.appTop.hom b rfl).mpr ?_
-  have hpre : ι ⁻¹ᵁ U.basicOpen b = W.basicOpen (ι.appTop b) := Scheme.preimage_basicOpen_top ι b
-  have : IsIso (ι.app (U.basicOpen b)) := ι.isIso_app _ hb
-  let e : Γ(U, U.basicOpen b) ≅ L :=
-    asIso (ι.app (U.basicOpen b)) ≪≫ W.presheaf.mapIso (eqToIso hpre.symm).op
-  let : Algebra Γ(U, ⊤) Γ(U, U.basicOpen b) :=
-    (U.presheaf.map (homOfLE le_top).op).hom.toAlgebra
-  have : IsLocalization.Away b Γ(U, U.basicOpen b) :=
-    (isAffineOpen_top U).isLocalization_basicOpen b
-  refine IsLocalization.isLocalization_of_algEquiv (.powers b)
-    (AlgEquiv.ofCommutes e.commRingCatIsoToRingEquiv fun x ↦ ?_)
-  change (W.presheaf.map (eqToHom hpre.symm).op) (ι.app (U.basicOpen b)
-    (U.presheaf.map (homOfLE le_top).op x)) = W.presheaf.map (homOfLE le_top).op (ι.appTop x)
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    ι.naturality_assoc, ← Functor.map_comp]
-  rfl
-
-
-variable {W' : Scheme.{u}}
+variable {W U W' : Scheme.{u}} [IsAffine U] (ι : W ⟶ U) [IsOpenImmersion ι]
 
 /-- If the basic opens `D(c l)` of a quasi-compact `W'` cover it and pull back along `p` to the
 basic opens `D(b l) ⊆ W` of `U`, then `W` is quasi-compact. -/
@@ -127,7 +91,7 @@ private theorem isOpenImmersion_and_preimage_opensRange (p : W ⟶ W')
     have hw : w ∈ ⨆ l, W'.basicOpen (c l) := by rw [hc]; trivial
     obtain ⟨l, hl⟩ := TopologicalSpace.Opens.mem_iSup.mp hw
     rw [← W'.toSpecΓ_preimage_basicOpen] at hl
-    exact ⟨l, hl⟩
+    exact ⟨l, (Scheme.Hom.mem_preimage _).mp hl⟩
   -- `W'` is open in `Spec B'`, by the cartesian square of rings.
   have hO := hsq.isOpenImmersion_ι_comp_SpecMap b c hbc W'.toSpecΓ.opensRange
     (fun _ ⟨w, hw⟩ ↦ hw ▸ TopologicalSpace.Opens.mem_iSup.mpr (hW w)) fun l ↦
@@ -140,6 +104,11 @@ private theorem isOpenImmersion_and_preimage_opensRange (p : W ⟶ W')
   · -- If `x` lands in the image of `w' ∈ D(c l)`, it lands in `D(a l)` for `a l ∈ B'` lifting
     -- `(b l, c l)`, so `x ∈ D(b l) ⊆ W`.
     obtain ⟨l, hl⟩ := hW w'
+    -- The steps `h₁` and `h₂` below are definitional: `f y ∈ D(r)` is `y ∈ f ⁻¹ᵁ D(r)`
+    -- (`Scheme.Hom.mem_preimage`), `Spec.map g ⁻¹ᵁ D(r)` is `D(g r)` (`SpecMap_preimage_basicOpen`)
+    -- and `(forget CommRingCat).map g` is `g` (`CommRingCat.forget_map_apply`). They are not used
+    -- through `rw`, which fails here: it does not identify `(Spec R).Opens` with
+    -- `TopologicalSpace.Opens (PrimeSpectrum R)` at the transparency it checks terms with.
     have h₁ : (W'.toSpecΓ ≫ Spec.map (pullback.snd ι.appTop p.appTop)) w' ∈
         PrimeSpectrum.basicOpen (a l) := by
       rw [← hasnd l] at hl

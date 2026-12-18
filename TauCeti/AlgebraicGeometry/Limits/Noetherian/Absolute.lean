@@ -100,8 +100,9 @@ private theorem exists_isPullback_opens_of_isQuasiAffine {W V V₀ : Scheme.{u}}
   let O : (D.obj k.left).Opens := D.map k.hom ⁻¹ᵁ W₁
   let q : W ⟶ O := ψ.inv ≫ TauCeti.AlgebraicGeometry.opensConeResLE k W₁
   have hq (l : κ) : q.appTop (t l) = s l := by
-    rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, ht, ← CommRingCat.comp_apply,
-      ← Scheme.Hom.comp_appTop, Iso.inv_hom_id, Scheme.Hom.id_appTop, CommRingCat.id_apply]
+    -- `q.appTop` is `ψ.inv.appTop` after `(opensConeResLE k W₁).appTop`; `ψ.inv` undoes `ψ.hom`.
+    rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, ht]
+    simp [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop]
   have : IsAffineHom (D.map k.hom ∣_ W₁) := IsZariskiLocalAtTarget.restrict (htrans k.hom) W₁
   refine ⟨D.obj k.left, π.app k.left, O, q, t, isAffineHom_π_app D c hc _, inferInstance,
     inferInstance, .of_isAffineHom (D.map k.hom ∣_ W₁), ?_, hq, hcov⟩
@@ -109,24 +110,6 @@ private theorem exists_isPullback_opens_of_isQuasiAffine {W V V₀ : Scheme.{u}}
   · simp [q, ψ, O, c, Scheme.Hom.resLE_comp_ι]
   · rw [Scheme.Opens.opensRange_ι, ← hW₁, ← Scheme.Hom.comp_preimage]
     exact congrArg (· ⁻¹ᵁ W₁) (c.w k.hom)
-
-/-- A quasi-compact open `W` of an affine scheme `U` is covered by finitely many basic opens
-`D(b) ⊆ W` of `U`. -/
-private theorem exists_finset_iSup_basicOpen_eq_top {W U : Scheme.{u}} (ι : W ⟶ U)
-    [IsOpenImmersion ι] [IsAffine U] [CompactSpace W] :
-    ∃ t : Finset {b : Γ(U, ⊤) // U.basicOpen b ≤ ι.opensRange},
-      ⨆ b : t, W.basicOpen (ι.appTop b.val.val) = ⊤ := by
-  classical
-  have hcov (w : W) : ∃ b : {b : Γ(U, ⊤) // U.basicOpen b ≤ ι.opensRange},
-      w ∈ (W.basicOpen (ι.appTop b.val) : Set W) := by
-    obtain ⟨_, ⟨b, rfl⟩, hwb, hb⟩ := (TopologicalSpace.Opens.isBasis_iff_nbhd.mp
-      (isBasis_basicOpen U)) (show ι w ∈ ι.opensRange from ⟨w, rfl⟩)
-    exact ⟨⟨b, hb⟩, by rwa [← Scheme.preimage_basicOpen_top]⟩
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover _ (fun b ↦ (W.basicOpen _).isOpen)
-    fun w _ ↦ Set.mem_iUnion.mpr (hcov w)
-  refine ⟨t, eq_top_iff.mpr fun w _ ↦ ?_⟩
-  obtain ⟨b, hb, hwb⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ w))
-  exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨b, hb⟩, hwb⟩
 
 /-- **Adding an affine open.** Let `V` and an affine scheme `U` be glued along a quasi-compact
 open `W`. If `V` is affine over a Noetherian scheme of finite type over `ℤ`, then so is the glued
@@ -141,9 +124,15 @@ private theorem exists_isAffineHom_pushout_isNoetherian {W V U V₀ : Scheme.{u}
   have : W.IsQuasiAffine := Scheme.IsQuasiAffine.of_isImmersion iU
   -- Cover `W` by basic opens `D(b)` of `U`, then make `W` the inverse image of a quasi-affine
   -- open `O` of a finite-type stage `V'` of `V`, carrying the functions `b`.
-  obtain ⟨t, ht⟩ := exists_finset_iSup_basicOpen_eq_top iU
+  obtain ⟨t, ht⟩ := (isAffineOpen_top U).exists_finset_sup_basicOpen_eq (W := iU.opensRange)
+    (isCompact_range iU.continuous) le_top
+  have ht' : ⨆ b : t, W.basicOpen (iU.appTop b.val.val) = ⊤ := by
+    have := congrArg (iU ⁻¹ᵁ ·) ht
+    simp only [Finset.sup_eq_iSup, Scheme.Hom.preimage_iSup, Scheme.preimage_basicOpen_top,
+      Scheme.Hom.preimage_opensRange] at this
+    rwa [iSup_subtype'] at this
   obtain ⟨V', h, O, q, c, _, _, _, _, hq, hqc, hc⟩ :=
-    exists_isPullback_opens_of_isQuasiAffine iV g (fun b : t ↦ iU.appTop b.val.val) ht
+    exists_isPullback_opens_of_isQuasiAffine iV g (fun b : t ↦ iU.appTop b.val.val) ht'
   have : LocallyOfFiniteType (terminal.from O.toScheme) := by
     rw [terminal.hom_ext (terminal.from O.toScheme) (O.ι ≫ terminal.from V')]
     infer_instance
