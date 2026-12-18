@@ -52,9 +52,8 @@ The same holds for an `R`-algebra `A` acting on itself: left multiplication `Alg
   exponential characteristic of `A`.
 * `Module.charP_end_of_nsmul_eq_zero`: the endomorphisms of a nontrivial module killed by
   a prime `ℓ` have characteristic `ℓ`.
-* `Module.nsmul_eq_zero_of_natCast_eq_zero`, `Module.nsmul_eq_zero_of_charP`: every element of a
-  module over a semiring `A` in which `(p : A) = 0` (in particular, an `R`-algebra where `R` has
-  characteristic `p`) is killed by `p`.
+* `Module.nsmul_eq_zero_of_natCast_eq_zero`: every element of a module over a semiring `A` in which
+  `(p : A) = 0` is killed by `p`.
 * `Module.End.isNilpotent_sub_one_of_pow_expChar_pow_eq_one`: an endomorphism of `p`-power order of
   a vector space over a field of exponential characteristic `p` is unipotent.
 * `Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one`: conversely, in characteristic
@@ -117,11 +116,3 @@ theorem Module.charP_end_of_nsmul_eq_zero {A S : Type*} [Semiring A] [AddCommMon
 theorem Module.nsmul_eq_zero_of_natCast_eq_zero {A M : Type*} [Semiring A] [AddCommMonoid M]
     [Module A M] {p : ℕ} (hp : (p : A) = 0) (m : M) : p • m = 0 := by
   rw [← Nat.cast_smul_eq_nsmul A, hp, zero_smul]
-
-/-- Every element of a module over an `R`-algebra where `R` has characteristic `p` is killed
-by `p`. -/
-theorem Module.nsmul_eq_zero_of_charP {R A M : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [AddCommMonoid M] [Module A M] (p : ℕ) [CharP R p] (m : M) :
-    p • m = 0 :=
-  Module.nsmul_eq_zero_of_natCast_eq_zero
-    (by rw [← map_natCast (algebraMap R A), CharP.cast_eq_zero R p, map_zero]) m
