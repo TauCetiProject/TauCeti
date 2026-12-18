@@ -429,7 +429,7 @@ theorem Fintype.coe_kerLinearCombinationCompEquiv_symm_apply (e : κ ≃ ι) (v 
     (y : LinearMap.ker (Fintype.linearCombination R v)) :
     ((Fintype.kerLinearCombinationCompEquiv R e v).symm y : κ → R) = y.val ∘ e := by
   ext i
-  simp [kerLinearCombinationCompEquiv, LinearEquiv.ofSubmodules_apply]
+  simp [kerLinearCombinationCompEquiv]
 
 end Reindex
 
