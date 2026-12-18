@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Relation.Map
+public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Map
 
 /-!
 # Cyclic shifts of linear relations
@@ -21,7 +21,7 @@ then preserves and reflects membership in the denominator of the regular quotien
 
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional string
 algebras*, §§4, 6–7. The two projections defining the shift are in
-`TauCeti.LinearAlgebra.Submodule.Relation.Regular`.
+`TauCeti.LinearAlgebra.Submodule.Relation.Regular.Basic`.
 -/
 
 public section

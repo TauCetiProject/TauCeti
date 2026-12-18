@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Relation.Regular
+public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Basic
 
 /-!
 # Maps of regular quotients

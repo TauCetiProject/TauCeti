@@ -17,7 +17,8 @@ For a linear relation `C`, `C.relFiniteChain` and `C.relInfiniteChain` are the s
 usually denoted by C′ and C′′. They are respectively the least and greatest fixed points
 of the action of `C` on submodules. The former consists of elements reachable from zero
 in finitely many steps, the latter of elements admitting an infinite backward chain.
-Maps of relations preserve both chain spaces.
+Maps of relations preserve both chain spaces. For graphs we characterise the chain spaces
+using surjectivity and the kernel.
 In an Artinian module, arbitrarily long finite chains suffice for the latter condition.
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional
 string algebras*, Definition 4.1 and Lemma 4.2.
@@ -199,3 +200,64 @@ theorem mem_relInfiniteChain (h : C.RelMapsTo D f f) {x : M}
 end RelMapsTo
 
 end Submodule
+
+namespace LinearMap
+
+open Submodule
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (f : M →ₗ[R] M)
+
+/-- Starting at zero and following a linear map only reaches zero. -/
+@[simp]
+theorem relFiniteChain_graph : f.graph.relFiniteChain = ⊥ := by
+  apply eq_bot_iff.mpr
+  apply relFiniteChain_le
+  simp
+
+/-- Every input has an infinite forward trajectory under a linear map. -/
+@[simp]
+theorem relInfiniteChain_relInv_graph : f.graph.relInv.relInfiniteChain = ⊤ := by
+  apply eq_top_iff.mpr
+  apply le_relInfiniteChain
+  simp
+
+/-- Existence of an infinite backward chain at every point is equivalent to surjectivity. -/
+theorem relInfiniteChain_graph_eq_top_iff :
+    f.graph.relInfiniteChain = ⊤ ↔ Function.Surjective f := by
+  constructor
+  · intro h
+    have e := f.graph.relImage_relInfiniteChain
+    rwa [h, relImage_graph, Submodule.map_top, range_eq_top] at e
+  · intro h
+    apply eq_top_iff.mpr
+    apply le_relInfiniteChain
+    rw [relImage_graph, Submodule.map_top, range_eq_top.mpr h]
+
+/-- The submodule of points eventually mapped to zero is zero exactly when
+the kernel is zero. This also works for semimodules. -/
+theorem relFiniteChain_relInv_graph_eq_bot_iff :
+    f.graph.relInv.relFiniteChain = ⊥ ↔ f.ker = ⊥ := by
+  constructor
+  · intro h
+    have e := f.graph.relInv.relImage_relFiniteChain
+    rwa [h, relImage_relInv_graph, Submodule.comap_bot] at e
+  · intro h
+    apply eq_bot_iff.mpr
+    apply relFiniteChain_le
+    rw [relImage_relInv_graph, Submodule.comap_bot, h]
+
+end LinearMap
+
+namespace LinearEquiv
+
+open Submodule
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  (e : M ≃ₗ[R] M)
+
+/-- Every element admits an infinite backward trajectory under an automorphism. -/
+@[simp]
+theorem relInfiniteChain_graph : e.toLinearMap.graph.relInfiniteChain = ⊤ :=
+  e.toLinearMap.relInfiniteChain_graph_eq_top_iff.mpr e.surjective
+
+end LinearEquiv

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Relation.Map
+public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Map
 public import TauCeti.LinearAlgebra.Submodule.Relation.Product
 
 /-!
-# Chains and regular quotients of binary direct sums
+# Regular quotients of binary direct sums
 
 The two inclusions and projections of a product relation split the chain
 submodules. They induce a natural equivalence between the regular quotient of the sum
@@ -25,28 +25,6 @@ section Chains
 variable {R M N : Type*} [Semiring R]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
   (C : Submodule R (M × M)) (D : Submodule R (N × N))
-
-/-- The finite chains from zero split over a binary direct sum. -/
-@[simp]
-theorem relFiniteChain_relProd :
-    (C.relProd D).relFiniteChain = C.relFiniteChain.prod D.relFiniteChain := by
-  apply le_antisymm
-  · apply relFiniteChain_le
-    simp
-  · rw [prod_le_iff, map_le_iff_le_comap, map_le_iff_le_comap]
-    exact ⟨fun _ ↦ (C.relMapsTo_inl D).mem_relFiniteChain,
-      fun _ ↦ (C.relMapsTo_inr D).mem_relFiniteChain⟩
-
-/-- The infinite backward chains split over a binary direct sum. -/
-@[simp]
-theorem relInfiniteChain_relProd :
-    (C.relProd D).relInfiniteChain = C.relInfiniteChain.prod D.relInfiniteChain := by
-  apply le_antisymm
-  · rw [le_prod_iff, map_le_iff_le_comap, map_le_iff_le_comap]
-    exact ⟨fun _ ↦ (C.relMapsTo_fst D).mem_relInfiniteChain,
-      fun _ ↦ (C.relMapsTo_snd D).mem_relInfiniteChain⟩
-  · apply le_relInfiniteChain
-    simp
 
 /-- The numerator of the regular quotient splits over a binary direct sum. -/
 @[simp]

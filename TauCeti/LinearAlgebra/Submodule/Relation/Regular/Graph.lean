@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Relation.Map
+public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Map
 
 /-!
 # Regular quotients of graphs
@@ -14,8 +14,6 @@ For the graph of a linear automorphism the regular quotient recovers the origina
 module and the monodromy recovers the given automorphism. This identification is
 natural in intertwining maps. It computes the regular quotient on the parameter
 space of a periodic word, once the period relation is identified with a graph.
-
-The chain calculations separate the roles of the kernel and surjectivity.
 -/
 
 public section
@@ -25,20 +23,6 @@ namespace LinearMap
 open Submodule
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (f : M →ₗ[R] M)
-
-/-- Starting at zero and following a linear map only reaches zero. -/
-@[simp]
-theorem relFiniteChain_graph : f.graph.relFiniteChain = ⊥ := by
-  apply eq_bot_iff.mpr
-  apply relFiniteChain_le
-  simp
-
-/-- Every input has an infinite forward trajectory under a linear map. -/
-@[simp]
-theorem relInfiniteChain_relInv_graph : f.graph.relInv.relInfiniteChain = ⊤ := by
-  apply eq_top_iff.mpr
-  apply le_relInfiniteChain
-  simp
 
 /-- The bi-infinite part of a graph only requires backward chains. -/
 @[simp]
@@ -50,31 +34,6 @@ killed by the map. -/
 theorem relFlat_graph :
     f.graph.relFlat = f.graph.relInfiniteChain ⊓ f.graph.relInv.relFiniteChain := by
   simp [relFlat_def]
-
-/-- Existence of an infinite backward chain at every point is equivalent to surjectivity. -/
-theorem relInfiniteChain_graph_eq_top_iff :
-    f.graph.relInfiniteChain = ⊤ ↔ Function.Surjective f := by
-  constructor
-  · intro h
-    have e := f.graph.relImage_relInfiniteChain
-    rwa [h, relImage_graph, Submodule.map_top, range_eq_top] at e
-  · intro h
-    apply eq_top_iff.mpr
-    apply le_relInfiniteChain
-    rw [relImage_graph, Submodule.map_top, range_eq_top.mpr h]
-
-/-- The submodule of points eventually mapped to zero is zero exactly when
-the kernel is zero. This also works for semimodules. -/
-theorem relFiniteChain_relInv_graph_eq_bot_iff :
-    f.graph.relInv.relFiniteChain = ⊥ ↔ f.ker = ⊥ := by
-  constructor
-  · intro h
-    have e := f.graph.relInv.relImage_relFiniteChain
-    rwa [h, relImage_relInv_graph, Submodule.comap_bot] at e
-  · intro h
-    apply eq_bot_iff.mpr
-    apply relFiniteChain_le
-    rw [relImage_relInv_graph, Submodule.comap_bot, h]
 
 /-- A surjective endomorphism has bi-infinite trajectories through all points. -/
 theorem relSharp_graph_eq_top_of_surjective (hf : Function.Surjective f) :
@@ -95,11 +54,6 @@ open Submodule
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   (e : M ≃ₗ[R] M)
-
-/-- Every element admits an infinite backward trajectory under an automorphism. -/
-@[simp]
-theorem relInfiniteChain_graph : e.toLinearMap.graph.relInfiniteChain = ⊤ :=
-  e.toLinearMap.relInfiniteChain_graph_eq_top_iff.mpr e.surjective
 
 /-- Every element lies on a bi-infinite trajectory of an automorphism. -/
 theorem relSharp_graph : e.toLinearMap.graph.relSharp = ⊤ := by

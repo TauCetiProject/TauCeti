@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Submodule.Relation.MapsTo
+public import TauCeti.LinearAlgebra.Submodule.Relation.Chains
 
 /-!
 # Binary direct sums of linear relations
@@ -15,7 +15,8 @@ with taking graphs, inversion and composition, so evaluating a word in arrows an
 inverse arrows on a binary direct sum gives the product of its two evaluations.
 
 The projections and inclusions are maps of relations, and pairs of maps of
-relations induce maps between the corresponding product relations.
+relations induce maps between the corresponding product relations. Both chain
+spaces split over binary products.
 -/
 
 public section
@@ -111,5 +112,36 @@ theorem RelMapsTo.prodMap {P Q P' Q' : Type*}
     (C.relProd D).RelMapsTo (E.relProd F) (f.prodMap g) (f'.prodMap g') :=
   relMapsTo_iff.mpr fun _ _ h ↦ mem_relProd.mpr
     ⟨relMapsTo_iff.mp hf (mem_relProd.mp h).1, relMapsTo_iff.mp hg (mem_relProd.mp h).2⟩
+
+section Chains
+
+variable {R M N : Type*} [Semiring R]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  (C : Submodule R (M × M)) (D : Submodule R (N × N))
+
+/-- The finite chains from zero split over a binary direct sum. -/
+@[simp]
+theorem relFiniteChain_relProd :
+    (C.relProd D).relFiniteChain = C.relFiniteChain.prod D.relFiniteChain := by
+  apply le_antisymm
+  · apply relFiniteChain_le
+    simp
+  · rw [prod_le_iff, map_le_iff_le_comap, map_le_iff_le_comap]
+    exact ⟨fun _ ↦ (C.relMapsTo_inl D).mem_relFiniteChain,
+      fun _ ↦ (C.relMapsTo_inr D).mem_relFiniteChain⟩
+
+/-- The infinite backward chains split over a binary direct sum. -/
+@[simp]
+theorem relInfiniteChain_relProd :
+    (C.relProd D).relInfiniteChain = C.relInfiniteChain.prod D.relInfiniteChain := by
+  apply le_antisymm
+  · rw [le_prod_iff, map_le_iff_le_comap, map_le_iff_le_comap]
+    exact ⟨fun _ ↦ (C.relMapsTo_fst D).mem_relInfiniteChain,
+      fun _ ↦ (C.relMapsTo_snd D).mem_relInfiniteChain⟩
+  · apply le_relInfiniteChain
+    simp
+
+
+end Chains
 
 end Submodule
