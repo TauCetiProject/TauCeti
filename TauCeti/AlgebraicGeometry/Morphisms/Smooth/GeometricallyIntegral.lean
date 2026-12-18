@@ -27,8 +27,6 @@ rational point is geometrically integral. Smoothness is needed here: the connect
 
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`: a smooth, geometrically connected
   morphism is geometrically integral.
-* `TauCeti.AlgebraicGeometry.GeometricallyIntegral.isIntegral_pullback`: the fibre of a
-  geometrically integral morphism over a field-valued point is integral.
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`: a connected scheme smooth
   over a field with a rational point is geometrically integral.
 
@@ -40,7 +38,7 @@ rational point is geometrically integral. Smoothness is needed here: the connect
 
 public section
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry
 
 namespace TauCeti
 
@@ -68,12 +66,6 @@ instance (priority := low) geometricallyIntegral_of_smoothOfRelativeDimension_on
     GeometricallyIntegral f :=
   have := SmoothOfRelativeDimension.smooth 1 f
   inferInstance
-
-/-- The fibre `Spec k ×_S X` of a geometrically integral morphism `f : X ⟶ S` over a point
-`g : Spec k ⟶ S` with values in a field is integral. -/
-instance GeometricallyIntegral.isIntegral_pullback {k : Type u} [Field k] {X S : Scheme.{u}}
-    (f : X ⟶ S) [GeometricallyIntegral f] (g : Spec (.of k) ⟶ S) : IsIntegral (pullback g f) :=
-  GeometricallyIntegral.geometrically_isIntegral g _ _ (IsPullback.of_hasPullback g f).flip
 
 /-- **A connected smooth scheme with a rational point is geometrically integral.** If `X` is a
 connected scheme, `f : X ⟶ Spec k` is smooth over a field `k`, and `f` has a section `s`, then
