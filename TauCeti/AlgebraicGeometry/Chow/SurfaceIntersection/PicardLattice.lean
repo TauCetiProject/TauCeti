@@ -34,8 +34,8 @@ surface intersection pairing defines the **Picard lattice** `picardLattice k hdi
 * `TauCeti.AlgebraicGeometry.Chow.picardLatticeBlowupTowerRationalIsometry`,
   `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_iff_of_isRegularPointTower`,
   `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_of_isRegularPointTower`:
-  rational point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity. For `rank Pic + K²`
-  invariance, see
+  rational point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity.
+  For `rank Pic + K²` invariance, see
   `IsRegularPointTower.finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one`.
 
 ## References

@@ -187,14 +187,8 @@ theorem classIntersectionNumber_canonicalBundle_self_projectivePlane (hV : Modul
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   let b : Module.Basis (Fin 3) k V := Module.finBasisOfFinrankEq k V hV
   have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  have hinv := ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2).property
-  rw [Scheme.canonicalBundle_obj] at hinv
-  have hobj : LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2) =
-      LineBundleClass.mk ⟨_, hinv⟩ :=
-    LineBundleClass.mk_eq_mk_iff.mpr ⟨CategoryTheory.eqToIso ((Proj _).canonicalBundle_obj k 2)⟩
-  rw [hobj, b.lineBundleClassMk_differentialForms (n := 2) hinv, classIntersectionNumber_mk_mk]
-  have hdeg : -((2 : ℕ) + 1 : ℤ) = -3 := by norm_num
-  simp only [hdeg, intersectionNumber_twistingSheaf hV (-3) (-3)]; norm_num
+  rw [b.lineBundleClassMk_canonicalBundle (n := 2), classIntersectionNumber_mk_mk]
+  norm_num [intersectionNumber_twistingSheaf hV]
 
 /-- On `ℙ²`, `rank Pic(ℙ²) + K_{ℙ²}² = 10`. -/
 theorem finrank_picard_add_canonical_self_projectivePlane (hV : Module.finrank k V = 3) :
