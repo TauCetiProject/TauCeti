@@ -61,6 +61,24 @@ noncomputable def oreSetOpOfLeftRegular (hreg : ∀ s : S, IsLeftRegular (s : A)
     obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
     exact ⟨op b, unop_injective hb⟩
 
+section Opposite
+
+variable (hreg : ∀ s : S, IsLeftRegular (s : A))
+  (hmem : ∀ (s : S) (a : A), ∃ b : A, s * b = a * s)
+
+@[simp]
+theorem oreSetOpOfLeftRegular_oreDenom (a : Aᵐᵒᵖ) (s : S.op) :
+    @oreDenom Aᵐᵒᵖ _ S.op (oreSetOpOfLeftRegular hreg hmem) a s = s := (rfl)
+
+@[simp]
+theorem oreSetOpOfLeftRegular_mul_unop_oreNum (a : Aᵐᵒᵖ) (s : S.op) :
+    (S.equivOp.symm s : A) * (@oreNum _ _ _ (oreSetOpOfLeftRegular hreg hmem) a s).unop =
+      a.unop * S.equivOp.symm s := by
+  unfold oreSetOpOfLeftRegular
+  exact congrArg unop (oreSetOfRightRegular_oreNum_mul _ _ a s)
+
+end Opposite
+
 variable (f : A →* M) (hf : Function.Injective f) (hunit : ∀ s : S, IsUnit (f s))
 
 /-- If each denominator is an ambient unit and its left conjugation preserves the image of
@@ -73,8 +91,8 @@ noncomputable def oreSetOfMulMulInvMem
     (by simpa only [map_mul] using congrArg f h))) fun s a ↦ by
       obtain ⟨b, hb⟩ := hmem s a
       refine ⟨b, hf ?_⟩
-      have hinv : (↑(hunit s).unit⁻¹ : M) * f s = 1 := by simp
-      rw [map_mul, map_mul, hb, mul_assoc (f s * f a), hinv, mul_one]
+      rw [map_mul, map_mul]
+      exact Units.eq_mul_inv_iff_mul_eq.mp hb
 
 /-- The left Ore witness uses the original denominator. -/
 @[simp]
@@ -91,11 +109,8 @@ theorem oreSetOfMulMulInvMem_map_oreNum
     f (@oreNum A _ S (oreSetOfMulMulInvMem f hf hunit hmem) a s) =
       f s * f a * ↑(hunit s).unit⁻¹ :=
   by
-    let _ := oreSetOfMulMulInvMem f hf hunit hmem
-    have h := congrArg f (ore_eq a s).symm
-    rw [oreSetOfMulMulInvMem_oreDenom, map_mul, map_mul] at h
-    rw [← h, mul_assoc]
-    simp
+    rw [Units.eq_mul_inv_iff_mul_eq, IsUnit.unit_spec, ← map_mul, ← map_mul,
+      oreSetOfMulMulInvMem, oreSetOfRightRegular_oreNum_mul]
 
 /-- If each denominator is an ambient unit and conjugation by its inverse preserves the
 image of an injective monoid homomorphism, the opposite denominator submonoid is a left
@@ -108,8 +123,9 @@ noncomputable def oreSetOpOfInvMulMulMem
     (by simpa only [map_mul] using congrArg f h))) fun s a ↦ by
       obtain ⟨b, hb⟩ := hmem s a
       refine ⟨b, hf ?_⟩
-      have hinv : f s * (↑(hunit s).unit⁻¹ : M) = 1 := by simp
-      rw [map_mul, map_mul, hb, ← mul_assoc, ← mul_assoc, hinv, one_mul]
+      rw [map_mul, map_mul]
+      rw [mul_assoc] at hb
+      exact Units.eq_inv_mul_iff_mul_eq.mp hb
 
 /-- The right Ore witness uses the original denominator. -/
 @[simp]
@@ -117,7 +133,7 @@ theorem oreSetOpOfInvMulMulMem_oreDenom
     (hmem : ∀ (s : S) (a : A), ∃ b : A, f b = ↑(hunit s).unit⁻¹ * f a * f s)
     (a : Aᵐᵒᵖ) (s : S.op) :
     @oreDenom Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s = s :=
-  (rfl)
+  by rw [oreSetOpOfInvMulMulMem, oreSetOpOfLeftRegular_oreDenom]
 
 /-- The image of the right Ore numerator is conjugation by the inverse denominator unit. -/
 @[simp]
@@ -126,12 +142,7 @@ theorem oreSetOpOfInvMulMulMem_map_unop_oreNum
     (a : Aᵐᵒᵖ) (s : S.op) :
     f (@oreNum Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s).unop =
       ↑(hunit (S.equivOp.symm s)).unit⁻¹ * f a.unop * f (S.equivOp.symm s) := by
-  let _ := oreSetOpOfInvMulMulMem f hf hunit hmem
-  have h := congrArg unop (ore_eq a s).symm
-  rw [oreSetOpOfInvMulMulMem_oreDenom, unop_mul, unop_mul] at h
-  have heq := congrArg f h
-  simp only [map_mul, Submonoid.equivOp_symm_apply_coe] at heq ⊢
-  rw [mul_assoc, ← heq, ← mul_assoc]
-  simp
+  rw [mul_assoc, Units.eq_inv_mul_iff_mul_eq, IsUnit.unit_spec, ← map_mul, ← map_mul,
+    oreSetOpOfInvMulMulMem, oreSetOpOfLeftRegular_mul_unop_oreNum]
 
 end OreLocalization
