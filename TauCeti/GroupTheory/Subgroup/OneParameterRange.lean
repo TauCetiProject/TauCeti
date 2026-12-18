@@ -72,11 +72,17 @@ variable {X : Type*} [MulAction G X]
   · rintro ⟨t, rfl⟩
     exact ⟨⟨u t, TauCeti.mem_oneParameterRange_self u hmul t⟩, rfl⟩
 
+/-- A second action of the flow shifts the time of the first action. -/
+theorem smul_smul_eq_add {u : ℝ → G} (hmul : ∀ s t, u (s + t) = u s * u t)
+    (s t : ℝ) (x : X) : u s • u t • x = u (t + s) • x := by
+  rw [add_comm, hmul, mul_smul]
+
 /-- A return to the starting point gives a period of the entire trajectory. -/
 theorem periodic_smul_of_return {u : ℝ → G} {p : ℝ} {x : X}
     (hmul : ∀ s t, u (s + t) = u s * u t) (hx : u p • x = x) :
     Function.Periodic (fun t ↦ u t • x) p := by
   intro t
-  simp only [hmul, mul_smul, hx]
+  change u (t + p) • x = u t • x
+  rw [add_comm, ← smul_smul_eq_add hmul, hx]
 
 end TauCeti

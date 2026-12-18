@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.Orbit
 public import TauCeti.Dynamics.Ergodic.TimeAverage.Periodic
 import TauCeti.Analysis.ODE.PeriodicAveraging.Limit
 import TauCeti.GroupTheory.Subgroup.OneParameterRange
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Equidistribution on a periodic orbit
@@ -28,22 +29,6 @@ public section
 open Filter MeasureTheory Set
 open scoped Topology
 
-/-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
-theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
-    [ContinuousSMul G X] (H : Subgroup G) (x : X) :
-    MulAction.orbit H.topologicalClosure x ⊆ _root_.closure (MulAction.orbit H x) := by
-  have h : MapsTo (· • x) (H : Set G) (MulAction.orbit H x) :=
-    fun g hg ↦ MulAction.mem_orbit x (⟨g, hg⟩ : H)
-  rintro y ⟨g, he⟩
-  have hg : g.val ∈ _root_.closure (H : Set G) := by
-    rw [← Subgroup.topologicalClosure_coe]
-    exact g.property
-  rw [← he]
-  dsimp only
-  rw [Subgroup.smul_def]
-  exact h.closure (continuous_id.smul continuous_const) hg
-
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
@@ -61,7 +46,7 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
     (hp : 0 < p) (hx : u p • x = x) : Equidistributes u x := by
   let H := TauCeti.oneParameterRange u hmul
   let L := H.topologicalClosure
-  let q := fun t ↦ u t • x
+  set q := fun t ↦ u t • x with hq_def
   have hq : Continuous q := hu.smul continuous_const
   have hν := isProbabilityMeasure_flowEmpiricalMeasure hq.measurable hp
   have hL : ConnectedSpace L := by
@@ -75,8 +60,8 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
   have heq : MulAction.orbit L x = range q := by
     refine Set.Subset.antisymm ?_ fun _ ⟨t, ht⟩ ↦ ⟨⟨u t, hmem t⟩, ht⟩
     have h := H.orbit_topologicalClosure_subset_closure x
-    rw [show MulAction.orbit H x = range q from orbit_oneParameterRange u hmul x,
-      hc.closure_eq] at h
+    unfold H at h
+    rw [orbit_oneParameterRange, ← hq_def, hc.closure_eq] at h
     exact h
   refine Equidistributes.of_orbit H.isClosed_topologicalClosure hL hmem
     (hc.closure_eq.trans heq.symm) (flowEmpiricalMeasure q p) ?_ ?_ ?_
@@ -87,8 +72,7 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
       obtain ⟨s, rfl⟩ := (TauCeti.mem_oneParameterRange u hmul).mp hg
       apply Measure.mem_smulStabilizer.mpr
       exact measurePreserving_flowEmpiricalMeasure_of_periodic hq.measurable hper
-        (measurable_const_smul (u s)) (s := s) fun t ↦ by
-          simp only [q, add_comm t s, hmul, mul_smul]
+        (measurable_const_smul (u s)) (s := s) fun t ↦ smul_smul_eq_add hmul s t x
     intro l
     simp only [Subgroup.smul_def]
     exact (Measure.mem_smulStabilizer (g := (l : G))).mp

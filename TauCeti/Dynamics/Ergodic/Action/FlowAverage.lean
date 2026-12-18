@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.Orbit
 public import TauCeti.Dynamics.Ergodic.TimeAverage.Limit
 import Mathlib.Topology.ContinuousMap.BoundedCompactlySupported
+import TauCeti.GroupTheory.Subgroup.OneParameterRange
 
 /-!
 # Invariance of weak limits of flow averages
@@ -42,8 +43,7 @@ theorem measurePreserving_smul_of_tendsto_flowEmpiricalProbability (hu : Continu
     MeasurePreserving (u s • ·) (ν : Measure X) (ν : Measure X) := by
   apply measurePreserving_of_tendsto_flowEmpiricalProbability (continuous_const_smul (u s))
     (s := s) _ hl h
-  intro t
-  simp only [add_comm t s, hmul, mul_smul]
+  exact fun t ↦ smul_smul_eq_add hmul s t x
 
 /-- Weak convergence to an invariant probability on a closed orbit gives
 equidistribution when the group of the orbit contains the flow. -/
