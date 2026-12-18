@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Topology.Order.CountableSup
 
 /-!
-# Norming `Lᵠ` norms by square-integrable functions
+# Norming `L^q` norms by square-integrable functions
 
 For `h ∈ L²` and every `1 ≤ q ≤ ∞`, the `L^q` norm of `h` is the supremum of the real parts
 of the `L²` pairings `⟪h, g⟫` over the `g ∈ L²` in the unit ball of `L^{q'}`, the form used to
@@ -93,7 +93,7 @@ private theorem Lp.enorm_integral_inner_le_of_forall_re_inner_le {E : Type*}
   exact Lp.enorm_inner_le_of_forall_re_inner_le hq' hc H _
     (hnorm ▸ (hg.mono_exponent_of_measure_support_ne_top hgs hs le_top).eLpNorm_ne_top)
 
-/-- **Norming `Lᵠ` norms by square-integrable functions.** Let `q` and `q'` be Hölder conjugate,
+/-- **Norming `L^q` norms by square-integrable functions.** Let `q` and `q'` be Hölder conjugate,
 `1 ≤ q ≤ ∞`. For every `h ∈ L²`, the `L^q` norm of `h`, finite or not, is the supremum of
 `re ⟪h, g⟫` over the functions `g ∈ L²` in the unit ball of `L^{q'}`: below every `c` with
 `c < ‖h‖_q` there is such a `g` with `c < re ⟪h, g⟫`. The converse bound
