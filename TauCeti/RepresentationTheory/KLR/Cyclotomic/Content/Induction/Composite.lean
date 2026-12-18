@@ -113,6 +113,31 @@ theorem gradedColorInductionCompIso_def :
         (Finsupp.single_add i m l).symm (content_castAdd_eq_single i m l) :=
   (rfl)
 
+/-- Same-colour block transitivity with the final content transport cancelled. -/
+def gradedColorInductionCompCastIso :
+    ((gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
+        contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)).symm rfl) ⋙
+      gradedInductionFunctor P Λ (β + Finsupp.single i m) (Finsupp.single i l)) ⋙
+      contentCastFunctor P Λ
+        (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m l).symm)
+        ((add_assoc _ _ _).trans (congrArg (β + ·) (Finsupp.single_add i m l).symm)) ≅
+      gradedInductionFunctor P Λ β (Finsupp.single i (m + l)) :=
+  let hn := Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m l).symm
+  let hβ := (add_assoc β (Finsupp.single i m) (Finsupp.single i l)).trans
+    (congrArg (β + ·) (Finsupp.single_add i m l).symm)
+  let e := contentCastEquivalence.{max u₁ u₂ v} P Λ hn hβ
+  let F := (gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
+    contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)).symm rfl) ⋙
+      gradedInductionFunctor P Λ (β + Finsupp.single i m) (Finsupp.single i l)
+  let G := gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β
+    (Finsupp.single i (m + l))
+  Functor.isoWhiskerLeft F (eqToIso (contentCastEquivalence_functor P Λ hn hβ).symm) ≪≫
+    Functor.isoWhiskerRight
+      (gradedColorInductionCompIso P Λ β i m l ≪≫
+        Functor.isoWhiskerLeft G (eqToIso (contentCastEquivalence_inverse P Λ hn hβ).symm))
+      e.functor ≪≫ Functor.associator G e.inverse e.functor ≪≫
+        Functor.isoWhiskerLeft G e.counitIso ≪≫ G.rightUnitor
+
 /-- The composite of two same-colour block inductions is a direct sum of shifted copies of
 `Fᵢ^(m+l)`. The shifts are the exponents of `[m+l]ᵢ!`. This includes empty blocks.
 The composite is transported to the strand count and content of the one-block divided-power
@@ -146,19 +171,11 @@ theorem exists_iso_directSumObj_gradedColorInductionComp :
   obtain ⟨E, hE⟩ :=
     exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
       P Λ β i (m + l)
-  let e := contentCastEquivalence.{max u₁ u₂ v} P Λ
-    (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m l).symm)
-    ((add_assoc β (Finsupp.single i m) (Finsupp.single i l)).trans
-      (congrArg (β + ·) (Finsupp.single_add i m l).symm))
-  have h := Iso.compInverseIso (H := e.symm)
-    (by simpa only [e, Equivalence.symm_functor, contentCastEquivalence_inverse] using
-      gradedColorInductionCompIso.{u₁, u₂, v} P Λ β i m l)
-  simp only [e, Equivalence.symm_inverse, contentCastEquivalence_functor, Functor.assoc] at h
+  let h := gradedColorInductionCompCastIso.{u₁, u₂, v} P Λ β i m l
   refine ⟨fun N ↦ h.app N ≪≫ E N, fun N N' u x a ↦ ?_⟩
   have hn := congrArg (fun f ↦ f.hom x) (h.hom.naturality u)
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply] at hn
-  -- Expose the component maps of the composite isomorphism to apply naturality.
-  change (E N').hom.hom ((h.hom.app N').hom (_)) a = _
+  simp only [Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp, LinearMap.comp_apply]
   simp only [Functor.comp_map] at hn ⊢
   rw [hn]
   exact hE N N' u ((h.hom.app N).hom x) a

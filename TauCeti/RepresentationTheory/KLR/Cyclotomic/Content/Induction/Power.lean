@@ -53,8 +53,24 @@ def gradedInductionIsoOfEqZero {ν : I →₀ ℕ} (hν : ν = 0) :
   apply Adjunction.leftAdjointUniq
     ((gradedInductionAdjunction P Λ β ν).ofNatIsoRight
       (gradedRestrictionIsoOfEqZero P Λ β hν))
-  simpa only [e, Equivalence.symm_functor, Equivalence.symm_inverse,
-    contentCastEquivalence_functor, contentCastEquivalence_inverse] using e.symm.toAdjunction
+  exact (e.symm.toAdjunction.ofNatIsoLeft
+    (eqToIso (contentCastEquivalence_inverse P Λ hn hβ))).ofNatIsoRight
+      (eqToIso (contentCastEquivalence_functor P Λ hn hβ))
+
+/-- The zero-content comparison is the unique comparison of the induction adjunction
+with the inverse transport adjunction. Mathlib's `Adjunction.leftAdjointUniq` equations
+therefore characterize its components through the units and counits. -/
+theorem gradedInductionIsoOfEqZero_def {ν : I →₀ ℕ} (hν : ν = 0) :
+    gradedInductionIsoOfEqZero.{u₁, u₂, v} P Λ β hν =
+      (let hn : β.degree + ν.degree = β.degree := by rw [hν, map_zero, add_zero]
+       let hβ : β + ν = β := by rw [hν, add_zero]
+       let e := contentCastEquivalence.{max u₁ u₂ v} P Λ hn hβ
+       Adjunction.leftAdjointUniq
+         ((gradedInductionAdjunction P Λ β ν).ofNatIsoRight
+           (gradedRestrictionIsoOfEqZero P Λ β hν))
+         ((e.symm.toAdjunction.ofNatIsoLeft
+           (eqToIso (contentCastEquivalence_inverse P Λ hn hβ))).ofNatIsoRight
+             (eqToIso (contentCastEquivalence_functor P Λ hn hβ)))) := (rfl)
 
 variable (i : I)
 
@@ -94,17 +110,27 @@ with no grading shift. -/
 def gradedColorInductionPowIso : (m : ℕ) →
     gradedColorInductionPow.{u₁, u₂, v} P Λ β i m ≅
       gradedInductionFunctor P Λ β (Finsupp.single i m)
-  | 0 => (gradedInductionIsoOfEqZero P Λ β (Finsupp.single_zero i)).symm
-  | m + 1 => by
-    let e := contentCastEquivalence.{max u₁ u₂ v} P Λ
-      (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m 1).symm)
-      ((add_assoc _ _ _).trans (congrArg (β + ·) (Finsupp.single_add i m 1).symm))
-    have h := Iso.compInverseIso (H := e.symm)
-      (by simpa only [e, Equivalence.symm_functor, contentCastEquivalence_inverse] using
-        gradedColorInductionCompIso.{u₁, u₂, v} P Λ β i m 1)
-    simp only [e, Equivalence.symm_inverse, contentCastEquivalence_functor, Functor.assoc] at h
-    exact Functor.isoWhiskerRight (Functor.isoWhiskerRight
-      (Functor.isoWhiskerRight (gradedColorInductionPowIso m) _) _) _ ≪≫ h
+  | 0 => eqToIso (gradedColorInductionPow_zero P Λ β i) ≪≫
+      (gradedInductionIsoOfEqZero P Λ β (Finsupp.single_zero i)).symm
+  | m + 1 =>
+    eqToIso (gradedColorInductionPow_succ P Λ β i m) ≪≫
+    Functor.isoWhiskerRight (Functor.isoWhiskerRight
+      (Functor.isoWhiskerRight (gradedColorInductionPowIso m) _) _) _ ≪≫
+        gradedColorInductionCompCastIso P Λ β i m 1
+
+/-- The zero comparison is the inverse zero-content induction comparison. -/
+theorem gradedColorInductionPowIso_zero :
+    gradedColorInductionPowIso.{u₁, u₂, v} P Λ β i 0 =
+      eqToIso (gradedColorInductionPow_zero P Λ β i) ≪≫
+      (gradedInductionIsoOfEqZero P Λ β (Finsupp.single_zero i)).symm := (rfl)
+
+/-- The successor comparison applies block transitivity after the preceding comparison. -/
+theorem gradedColorInductionPowIso_succ (m : ℕ) :
+    gradedColorInductionPowIso.{u₁, u₂, v} P Λ β i (m + 1) =
+      eqToIso (gradedColorInductionPow_succ P Λ β i m) ≪≫
+      Functor.isoWhiskerRight (Functor.isoWhiskerRight
+        (Functor.isoWhiskerRight (gradedColorInductionPowIso P Λ β i m) _) _) _ ≪≫
+          gradedColorInductionCompCastIso P Λ β i m 1 := (rfl)
 
 /-- The iterated induction functors preserve addition of morphisms. -/
 instance (m : ℕ) : (gradedColorInductionPow.{u₁, u₂, v} P Λ β i m).Additive :=
@@ -130,8 +156,7 @@ theorem exists_iso_directSumObj_gradedColorInductionPow (m : ℕ) :
   refine ⟨fun N ↦ h.app N ≪≫ E N, fun N N' u x a ↦ ?_⟩
   have hn := congrArg (fun f ↦ f.hom x) (h.hom.naturality u)
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply] at hn
-  -- The composite isomorphism evaluates by first applying its comparison component.
-  change (E N').hom.hom ((h.hom.app N').hom (_)) a = _
+  simp only [Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp, LinearMap.comp_apply]
   rw [hn]
   exact hE N N' u ((h.hom.app N).hom x) a
 
