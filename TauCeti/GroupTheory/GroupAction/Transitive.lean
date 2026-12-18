@@ -57,6 +57,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   only the identity fixes a point.
 * `TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul`: a transitive subgroup of
   a subgroup acting freely and faithfully is that whole subgroup.
+* `Subgroup.sup_stabilizer_eq_top_of_isPretransitive`: a transitive subgroup and a point
+  stabilizer generate the acting group.
 * `TauCeti.isCancelSMul_of_smulCommClass_of_isPretransitive`: of two commuting actions, one
   transitive and the other faithful, the faithful one is free.
 * `TauCeti.isPretransitive_prod_left`: a product with a subsingleton stays pretransitive.
@@ -264,6 +266,17 @@ theorem eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
     obtain rfl : (k : G) = g :=
       Subtype.mk_eq_mk.mp (IsCancelSMul.right_cancel (⟨k, hKL k.property⟩ : L) ⟨g, hg⟩ a hk)
     exact k.property
+
+/-- **A transitive subgroup and a point stabilizer generate the acting group.** Each `g` is
+`t * s` with `t` in the transitive subgroup `T` carrying `a` to `g • a` and `s` fixing `a`. -/
+theorem _root_.Subgroup.sup_stabilizer_eq_top_of_isPretransitive {G X : Type*} [Group G]
+    [MulAction G X] (T : Subgroup G) [IsPretransitive T X] (a : X) :
+    T ⊔ stabilizer G a = ⊤ := by
+  refine eq_top_iff.mpr fun g _ ↦ ?_
+  obtain ⟨t, ht⟩ := exists_smul_eq T a (g • a)
+  have hs : (t : G)⁻¹ * g ∈ stabilizer G a := by
+    rw [mem_stabilizer_iff, mul_smul, ← ht, Subgroup.smul_def, inv_smul_smul]
+  simpa using mul_mem (Subgroup.mem_sup_left t.property) (Subgroup.mem_sup_right hs)
 
 end TauCeti
 

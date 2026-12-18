@@ -36,6 +36,10 @@ of two minimal normal subgroups. The first case does not occur for a finite nont
   (`Subgroup.isCancelSMul_of_normal_of_isMulCommutative`,
   `Subgroup.centralizer_eq_self_of_normal_of_isMulCommutative`). So it is a minimal normal subgroup
   containing its centralizer, hence the only minimal normal subgroup and the socle of `G`.
+* The centralizer of a nontrivial normal subgroup `T` is trivial or a minimal normal subgroup. If
+  `T` is not commutative, then in the second case the centralizer is not `T`, and `T` and its
+  centralizer are both regular
+  (`Subgroup.centralizer_eq_bot_or_isMinimalNormal_of_not_isMulCommutative`).
 * If `K` and `L` are distinct minimal normal subgroups, they centralize each other
   (`Subgroup.IsMinimalNormal.le_centralizer_of_ne`). Hence each of `K` and `L` is the centralizer
   of the other (`Subgroup.eq_centralizer_of_normal_of_le_centralizer`), both are regular, and there
@@ -69,6 +73,11 @@ points of the projective line over `𝔽₅`, is not solvable.
   `Subgroup.IsMinimalNormal.eq_of_normal_of_isMulCommutative`,
   `Subgroup.socle_eq_of_normal_of_isMulCommutative`: a nontrivial commutative normal subgroup is a
   minimal normal subgroup, is the only one, and is the socle.
+* `Subgroup.isMinimalNormal_centralizer_of_normal`: a nontrivial centralizer of a nontrivial
+  normal subgroup is a minimal normal subgroup.
+* `Subgroup.centralizer_eq_bot_or_isMinimalNormal_of_not_isMulCommutative`: the centralizer of a
+  noncommutative normal subgroup `T` is trivial, or a minimal normal subgroup other than `T`, with
+  `T` and the centralizer both regular.
 * `Subgroup.IsMinimalNormal.isPretransitive`, `Subgroup.IsMinimalNormal.isCancelSMul_centralizer`:
   a minimal normal subgroup is transitive and its centralizer acts freely.
 * `Subgroup.IsMinimalNormal.eq_centralizer_of_ne`, `Subgroup.IsMinimalNormal.isCancelSMul_of_ne`,
@@ -153,6 +162,42 @@ theorem socle_eq_of_normal_of_isMulCommutative [IsQuasiPreprimitive G Ω]
   have := faithfulSMul_of_le (α := Ω) (le_centralizer_iff_isMulCommutative.mpr ‹IsMulCommutative N›)
   (isMinimalNormal_of_normal_of_isMulCommutative Ω N hN).socle_eq_of_centralizer_le
     (centralizer_eq_self_of_normal_of_isMulCommutative Ω N hN).le
+
+/-! ### The centralizer of a normal subgroup -/
+
+variable (Ω) in
+/-- In a group acting quasi-primitively on `Ω`, let `T` be a nontrivial normal subgroup such that
+`T` and its centralizer act faithfully on `Ω`. If the centralizer of `T` is nontrivial, it is a
+minimal normal subgroup. When the whole group acts faithfully, so does every subgroup. -/
+theorem isMinimalNormal_centralizer_of_normal [IsQuasiPreprimitive G Ω] (T : Subgroup G)
+    [T.Normal] [FaithfulSMul T Ω] [FaithfulSMul (centralizer (T : Set G)) Ω] (hT : T ≠ ⊥)
+    (hC : centralizer (T : Set G) ≠ ⊥) : (centralizer (T : Set G)).IsMinimalNormal :=
+  -- A nontrivial normal subgroup `M` of the centralizer is its centralizer, being transitive.
+  isMinimalNormal_iff.mpr ⟨inferInstance, hC, fun _ hMC hM ↦ or_iff_not_imp_left.mpr fun hM' ↦
+    have := hM
+    eq_centralizer_of_normal_of_le_centralizer Ω hT hM' hMC⟩
+
+variable (Ω) in
+/-- **The centralizer of a noncommutative normal subgroup of a quasi-primitive group.** In a group
+acting quasi-primitively on `Ω`, let `T` be a noncommutative normal subgroup such that `T` and its
+centralizer act faithfully on `Ω`. Then the centralizer of `T` is trivial, or it is a minimal
+normal subgroup other than `T`, and then `T` and its centralizer both act freely, so regularly.
+Neither simplicity nor minimality of `T` is assumed. When the whole group acts faithfully, so does
+every subgroup. -/
+theorem centralizer_eq_bot_or_isMinimalNormal_of_not_isMulCommutative [IsQuasiPreprimitive G Ω]
+    (T : Subgroup G) [T.Normal] [FaithfulSMul T Ω] [FaithfulSMul (centralizer (T : Set G)) Ω]
+    (hT : ¬IsMulCommutative T) :
+    centralizer (T : Set G) = ⊥ ∨ (centralizer (T : Set G)).IsMinimalNormal ∧
+      centralizer (T : Set G) ≠ T ∧ IsCancelSMul T Ω ∧
+        IsCancelSMul (centralizer (T : Set G)) Ω := by
+  refine or_iff_not_imp_left.mpr fun hC ↦ ?_
+  have hT' : T ≠ ⊥ := by
+    rintro rfl
+    exact hT inferInstance
+  exact ⟨isMinimalNormal_centralizer_of_normal Ω T hT' hC,
+    fun h ↦ hT (le_centralizer_iff_isMulCommutative.mp h.ge),
+    isCancelSMul_of_normal_of_centralizer_ne_bot T hC,
+    isCancelSMul_centralizer_of_normal_of_ne_bot T hT'⟩
 
 namespace IsMinimalNormal
 
