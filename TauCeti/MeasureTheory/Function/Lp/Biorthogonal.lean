@@ -81,16 +81,16 @@ theorem linearIndependent_iff_bounded_biorthogonal [IsFiniteMeasure μ]
       ha.map_injOn T.toLinearMap (Lp.ofExponentLEL_injective _).injOn
     simpa [T, Function.comp_def] using hi.exists_bounded_biorthogonal
   · rintro ⟨b, hb⟩
-    rw [Fintype.linearIndependent_iff]
-    intro c hc j
-    let f := Lp.toDual 𝕜 μ ∞ 1 (star (b j))
-    have heval (i : ι) : f (T (a i)) = if i = j then 1 else 0 := by
+    let f (j : ι) := Lp.toDual 𝕜 μ ∞ 1 (star (b j))
+    have heval (j i : ι) : f j (T (a i)) = if i = j then 1 else 0 := by
       rw [Lp.toDual_apply]
       convert hb i j using 1
       apply integral_congr_ae
       filter_upwards [Lp.coeFn_star (b j)] with ω hω
       simp [T, hω, mul_comm]
-    have h := congrArg (fun u ↦ f (T u)) hc
-    simpa [map_sum, map_smul, heval] using h
+    apply LinearIndependent.of_comp T.toLinearMap
+    exact LinearIndependent.of_pairwise_dual_eq_zero_one (T ∘ a)
+      (fun j ↦ (f j).toLinearMap) (fun j i hji ↦ by simp [heval, Ne.symm hji])
+      (fun j ↦ by simp [heval])
 
 end TauCeti
