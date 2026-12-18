@@ -68,6 +68,9 @@ is a homeomorphism (`TauCeti.isHomeomorph_quotientHamiltonianGroupEquiv`).
 * `TauCeti.isOpenMap_endpointFlux`: the endpoint flux `G_σ → H¹_dR(M) / Γ_σ` is an open map.
 * `TauCeti.isOpenMap_quotientHamiltonianGroupEquiv`: the flux isomorphism
   `G_σ ⧸ Ham(M, σ) ≃* H¹_dR(M) / Γ_σ` is an open map.
+* `TauCeti.eventually_exists_endpointFlux_eq_neg_and_mem`: a diffeomorphism preserving `σ` close
+  to the identity lies in `G_σ`, and its endpoint flux is the class of `-[θ]` for a closed one-form
+  `θ` whose graph is close to the zero section.
 * `TauCeti.isotopyStabilizer_mem_nhdsWithin_one`: `G_σ` is a neighbourhood of the identity in the
   group of diffeomorphisms preserving `σ`.
 * `TauCeti.continuous_endpointFlux`: the endpoint flux is continuous.
@@ -167,13 +170,41 @@ theorem isOpenMap_quotientHamiltonianGroupEquiv (hσ : SmoothTwoForm.IsNondegene
   exact IsOpenMap.of_comp QuotientGroup.continuous_mk QuotientGroup.mk_surjective
     (hcomp ▸ isOpenMap_endpointFlux hσ)
 
-omit [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M] [IsManifold J ∞ M] [CompactSpace M]
-  [TopologicalSpace (deRhamCohomology J M 1)] [IsTopologicalAddGroup (deRhamCohomology J M 1)]
+omit [TopologicalSpace (deRhamCohomology J M 1)] [IsTopologicalAddGroup (deRhamCohomology J M 1)]
   [ContinuousSMul ℝ (deRhamCohomology J M 1)] [T2Space (deRhamCohomology J M 1)] in
-/-- The identity diffeomorphism, as a `C^∞` map, is the identity map. -/
-private theorem toContMDiffMap_one :
-    (1 : M ≃ₘ⟮J, J⟯ M).toContMDiffMap = ContMDiffMap.id :=
-  ContMDiffMap.ext fun _ ↦ rfl
+/-- **The endpoint flux near the identity in the `C^∞` topology.** Let `σ` be a symplectic form on
+a compact Hausdorff boundaryless finite-dimensional manifold `M`, and let `N` be a neighbourhood of
+the zero section in the weak Whitney topology on the `C^∞` maps `M → T*M`. Every diffeomorphism
+`k` preserving `σ` and close enough to the identity in the `C^∞` topology lies in `G_σ`, and its
+endpoint flux is the class of `-[θ]` modulo the flux group, for a closed one-form `θ` whose graph
+lies in `N`. -/
+theorem eventually_exists_endpointFlux_eq_neg_and_mem (hσ : SmoothTwoForm.IsNondegenerate σ.val)
+    {N : Set C^∞⟮J, M; J.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle J M⟯}
+    (hN : N ∈ 𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm J M ℝ 1)).toContMDiffMap) :
+    ∀ᶠ k : M ≃ₘ⟮J, J⟯ M in 𝓝 1, k ∈ SmoothForm.diffeomorphStabilizer σ.val →
+      ∃ θ : closedForms J M 1, (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap ∈ N ∧
+        ∃ h : k ∈ SmoothForm.isotopyStabilizer σ.val,
+          endpointFlux σ ⟨k, h⟩ = Multiplicative.ofAdd
+            ((-deRhamCohomology.mk J 1 θ : deRhamCohomology J M 1) :
+              deRhamCohomology J M 1 ⧸ fluxGroup σ) := by
+  have := J.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have hσc : SmoothForm.IsClosed σ.val :=
+    (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
+  obtain ⟨U, V, φ, hφ₀, hφσ⟩ :=
+    (⟨hσc, hσ⟩ : SmoothTwoForm.IsSymplectic σ.val).exists_diffeomorph_opens_cotangent_diagonal
+  have ht : Tendsto (fun k : M ≃ₘ⟮J, J⟯ M ↦ k.toContMDiffMap) (𝓝 1) (𝓝 ContMDiffMap.id) :=
+    Diffeomorph.toContMDiffMap_one (I := J) (M := M) (n := ∞) ▸
+      Diffeomorph.continuous_toContMDiffMap.tendsto 1
+  filter_upwards [ht.eventually (φ.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg_and_mem
+    (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ σ.property hN)] with k hk hkσ
+  obtain ⟨θ, -, -, -, hθN, G, hslice, hfin, _, hflux⟩ := hk ((SmoothForm.mpullback_congr _
+    k.contMDiff (Diffeomorph.coe_toContMDiffMap k) σ.val).trans
+      (SmoothForm.mem_diffeomorphStabilizer.1 hkσ))
+  have hGk : G.final = k :=
+    Diffeomorph.ext fun x ↦ (congrFun hfin x).trans (by rw [Diffeomorph.coe_toContMDiffMap])
+  refine ⟨θ, hθN, hGk ▸ SmoothForm.final_mem_isotopyStabilizer hslice, ?_⟩
+  rw [endpointFlux_apply _ hslice hGk, hflux]
 
 omit [TopologicalSpace (deRhamCohomology J M 1)] [IsTopologicalAddGroup (deRhamCohomology J M 1)]
   [ContinuousSMul ℝ (deRhamCohomology J M 1)] [T2Space (deRhamCohomology J M 1)] in
@@ -185,22 +216,10 @@ group of diffeomorphisms preserving `σ`. -/
 theorem isotopyStabilizer_mem_nhdsWithin_one (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     (SmoothForm.isotopyStabilizer σ.val : Set (M ≃ₘ⟮J, J⟯ M)) ∈
       𝓝[(SmoothForm.diffeomorphStabilizer σ.val : Set (M ≃ₘ⟮J, J⟯ M))] 1 := by
-  have := J.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  have hσc : SmoothForm.IsClosed σ.val :=
-    (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
-  obtain ⟨U, V, φ, hφ₀, hφσ⟩ :=
-    (⟨hσc, hσ⟩ : SmoothTwoForm.IsSymplectic σ.val).exists_diffeomorph_opens_cotangent_diagonal
-  have ht : Tendsto (fun k : M ≃ₘ⟮J, J⟯ M ↦ k.toContMDiffMap) (𝓝 1) (𝓝 ContMDiffMap.id) :=
-    toContMDiffMap_one (J := J) (M := M) ▸ Diffeomorph.continuous_toContMDiffMap.tendsto 1
   rw [mem_nhdsWithin_iff_eventually]
-  filter_upwards [ht.eventually (φ.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg_and_mem
-    (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ σ.property univ_mem)] with k hk hkσ
-  obtain ⟨-, -, -, -, -, G, hslice, hfin, -⟩ := hk ((SmoothForm.mpullback_congr _ k.contMDiff
-    (Diffeomorph.coe_toContMDiffMap k) σ.val).trans (SmoothForm.mem_diffeomorphStabilizer.1 hkσ))
-  have hGk : G.final = k :=
-    Diffeomorph.ext fun x ↦ (congrFun hfin x).trans (by rw [Diffeomorph.coe_toContMDiffMap])
-  exact hGk ▸ SmoothForm.final_mem_isotopyStabilizer hslice
+  filter_upwards [eventually_exists_endpointFlux_eq_neg_and_mem hσ univ_mem] with k hk hkσ
+  obtain ⟨-, -, h, -⟩ := hk hkσ
+  exact h
 
 /-- **The endpoint flux is continuous.** On a compact Hausdorff boundaryless finite-dimensional
 manifold with a symplectic form `σ`, the endpoint flux `G_σ → H¹_dR(M) / Γ_σ` is continuous, for
@@ -209,12 +228,6 @@ topological vector space structure on the finite-dimensional space `H¹_dR(M)`, 
 topology on `H¹_dR(M) / Γ_σ`. -/
 theorem continuous_endpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     Continuous (endpointFlux σ) := by
-  have := J.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  have hσc : SmoothForm.IsClosed σ.val :=
-    (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
-  obtain ⟨U, V, φ, hφ₀, hφσ⟩ :=
-    (⟨hσc, hσ⟩ : SmoothTwoForm.IsSymplectic σ.val).exists_diffeomorph_opens_cotangent_diagonal
   -- The class of a closed one-form depends continuously on its graph.
   let _ : TopologicalSpace (closedForms J M 1) := TopologicalSpace.induced
     (fun θ ↦ (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap) inferInstance
@@ -237,20 +250,12 @@ theorem continuous_endpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
   obtain ⟨N, hN, hNO⟩ := mem_comap.1 hpre
   replace hN : N ∈ 𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm J M ℝ 1)).toContMDiffMap := by
     simpa using hN
-  have ht : Tendsto (fun k : SmoothForm.isotopyStabilizer σ.val ↦ (k : M ≃ₘ⟮J, J⟯ M).toContMDiffMap)
-      (𝓝 1) (𝓝 ContMDiffMap.id) :=
-    toContMDiffMap_one (J := J) (M := M) ▸
-      (Diffeomorph.continuous_toContMDiffMap.comp continuous_subtypeVal).tendsto 1
-  filter_upwards [ht.eventually (φ.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg_and_mem
-    (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ σ.property hN)] with k hk
-  have hkσ := SmoothForm.mem_diffeomorphStabilizer.1
-    (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer k.property)
-  obtain ⟨θ, -, -, -, hθN, G, hslice, hfin, _, hflux⟩ := hk ((SmoothForm.mpullback_congr _
-    (k : M ≃ₘ⟮J, J⟯ M).contMDiff (Diffeomorph.coe_toContMDiffMap (k : M ≃ₘ⟮J, J⟯ M)) σ.val).trans
-      hkσ)
-  have hGk : G.final = k :=
-    Diffeomorph.ext fun x ↦ (congrFun hfin x).trans (by rw [Diffeomorph.coe_toContMDiffMap])
-  rw [mem_preimage, endpointFlux_apply k hslice hGk, hflux]
+  -- Restrict the statement for all diffeomorphisms near the identity to `G_σ`.
+  filter_upwards [(continuous_subtypeVal.tendsto
+    (1 : SmoothForm.isotopyStabilizer σ.val)).eventually
+      (eventually_exists_endpointFlux_eq_neg_and_mem hσ hN)] with k hk
+  obtain ⟨θ, hθN, _, hflux⟩ := hk (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer k.property)
+  rw [mem_preimage, show endpointFlux σ k = _ from hflux]
   exact hNO hθN
 
 /-- **The flux isomorphism is a homeomorphism.** On a compact Hausdorff boundaryless

@@ -273,7 +273,8 @@ private theorem smulMap_comp_apply (θ : SmoothForm I M ℝ 1) (s : ℝ) (x : M)
       TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (s • θ) x) := by
   rw [ContMDiffMap.comp_apply, ContMDiffMap.prodMk_apply, ContMDiffSection.toContMDiffMap_apply,
     map_smul, ContMDiffSection.coe_smul, Pi.smul_apply]
-  rfl
+  -- `smulMap` keeps the base point and scales the fibre coordinate.
+  simp [smulMap, TotalSpace.mk']
 
 /-- **Graphs of the multiples of a small one-form are graphs of diffeomorphisms.** Let `M` be a
 compact boundaryless manifold and let `φ : U ≃ V` be a chart from an open neighbourhood of the
@@ -332,9 +333,7 @@ theorem eventually_forall_exists_symm_section_smul_eq_graph
   have hpt (x : M) : (⟨_, hV' x⟩ : V) = ⟨_, hV x⟩ := Subtype.ext (smulMap_comp_apply θ s x).symm
   -- The image of the graph of `s θ` is the graph of `h = g ∘ f⁻¹`.
   refine ⟨hV', f, f.symm.trans g, fun x ↦ Prod.ext ?_ ?_⟩
-  · rw [hpt, hf]
-    rfl
-  · rw [hpt, coe_trans, Function.comp_apply, symm_apply_apply, hg]
-    rfl
+  · rw [hpt, hf, ContMDiffMap.coeFn_mk]
+  · rw [hpt, coe_trans, Function.comp_apply, symm_apply_apply, hg, ContMDiffMap.coeFn_mk]
 
 end Diffeomorph

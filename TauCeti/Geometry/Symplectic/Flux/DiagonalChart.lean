@@ -460,8 +460,9 @@ theorem eventually_exists_diffeotopy_flux_eq_neg [FiniteDimensional ℝ E] [I.Bo
 /-- **The path of graphs ends at a symplectic map read in the chart.** Let `φ : U ≃ V` pull `ω`
 back to `pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, and let a one-form `θ` and a diffeomorphism
 `f` carry the graph of a smooth map `k` preserving `σ` in the chart: `φ⁻¹(θ_x) = (f x, k (f x))`.
-If the images of the graphs of `t θ`, `t ∈ [0, 1]`, are the graphs of a diffeotopy `h_t`, then `θ`
-is closed, every `h_t` preserves `σ`, `h_1 = k`, and the flux of `h` is `-[θ]`. -/
+If the images of the graphs of `t θ`, `t ∈ [0, 1]`, are the graphs of some diffeotopy, then `θ` is
+closed and there is a diffeotopy `G` preserving `σ` at every time, with `G_1 = k` and flux
+`-[θ]`. -/
 theorem exists_diffeotopy_final_eq_and_flux_eq_neg_of_symm_section_eq_graph
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
         (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal

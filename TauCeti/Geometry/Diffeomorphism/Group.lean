@@ -149,6 +149,10 @@ theorem inv_apply (f : M ≃ₘ^n⟮I, I⟯ M) (x : M) : f⁻¹ x = f.symm x := 
 @[simp]
 theorem toEquiv_one : (1 : M ≃ₘ^n⟮I, I⟯ M).toEquiv = 1 := rfl
 
+/-- The underlying `Cⁿ` map of the unit self-diffeomorphism is the identity map. -/
+@[simp]
+theorem toContMDiffMap_one : (1 : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap = ContMDiffMap.id := rfl
+
 /-- The underlying equivalence preserves multiplication of self-diffeomorphisms. -/
 @[simp]
 theorem toEquiv_mul (f g : M ≃ₘ^n⟮I, I⟯ M) : (f * g).toEquiv = f.toEquiv * g.toEquiv := rfl
