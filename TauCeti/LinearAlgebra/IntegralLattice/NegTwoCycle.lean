@@ -576,8 +576,10 @@ private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq i]
   have hprim : IsPrimitive C.nullVector := C.isPrimitive_sum
-  exact (Submodule.span_singleton_le_iff_mem.mpr C.nullVector_mem_cycleSubmodule)
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
     (hprim.mem_span_of_smul_mem hk (Submodule.mem_span_singleton.mpr ⟨c 0, hline⟩))
+  rw [← ha]
+  exact C.cycleSubmodule.smul_mem a C.nullVector_mem_cycleSubmodule
 
 private theorem mem_cycleSubmodule_of_torsion_mk (x : C.nullOrthogonal)
     (hx : Submodule.Quotient.mk (p := C.cycleSubmodule.submoduleOf C.nullOrthogonal) x ∈
