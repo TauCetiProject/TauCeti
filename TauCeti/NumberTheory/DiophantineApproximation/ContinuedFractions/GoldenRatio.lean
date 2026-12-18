@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.ContinuedFractions.Computation.ApproximationCorollaries
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 public import TauCeti.NumberTheory.Real.GoldenRatio
 
@@ -45,6 +46,8 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
   `TauCeti.tendsto_den_convergent_goldenRatio_mul_abs`: at the `n`-th convergent `p / q`,
   `q * |q * φ - p| = (1 - (-ψ ^ 2) ^ (n + 1)) / √5`, which tends to `1 / √5`.
+* `TauCeti.tendsto_fib_succ_div_fib`: the ratio `fib (n + 1) / fib n` of consecutive Fibonacci
+  numbers tends to `φ`.
 
 ## References
 
@@ -222,5 +225,21 @@ theorem tendsto_den_convergent_goldenRatio_mul_abs :
     simpa only [abs_neg, abs_pow] using pow_lt_one₀ (abs_nonneg ψ) hψ two_ne_zero
   have h0 := (tendsto_pow_atTop_nhds_zero_of_abs_lt_one h).comp (tendsto_add_atTop_nat 1)
   simpa using (h0.const_sub 1).div_const √5
+
+/-- The ratio of consecutive Fibonacci numbers tends to the golden ratio:
+`(fib (n + 1) : ℝ) / fib n → φ`. This is the limit of the convergents
+`fib (n + 2) / fib (n + 1)` of `φ` through `GenContFract.of_convergence` (Hardy–Wright,
+Ch. X, §10.14). -/
+theorem tendsto_fib_succ_div_fib :
+    Tendsto (fun n : ℕ ↦ (Nat.fib (n + 1) : ℝ) / Nat.fib n) atTop (𝓝 φ) := by
+  have h := GenContFract.of_convergence (v := φ)
+  have h1 : Tendsto (fun n : ℕ ↦ ((convergent φ n : ℚ) : ℝ)) atTop (𝓝 φ) :=
+    Tendsto.congr (fun n ↦ Real.convs_eq_convergent φ n) h
+  have h2 : Tendsto (fun n : ℕ ↦ (Nat.fib (n + 2) : ℝ) / Nat.fib (n + 1)) atTop (𝓝 φ) := by
+    refine Tendsto.congr (fun n ↦ ?_) h1
+    rw [convergent_goldenRatio]
+    push_cast
+    rfl
+  exact (tendsto_add_atTop_iff_nat 1).mp h2
 
 end TauCeti
