@@ -9,14 +9,14 @@ public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 
 /-!
-# The graph of a smooth map is flattened by a chart
+# Slice charts at the points of the graph of a smooth map
 
 Let `φ : M → M'` be a `C^n` map, `n ≠ 0`, between boundaryless manifolds modelled on complete
-spaces `E` and `E'` over `ℝ` or `ℂ`. Its graph is a `C^n` submanifold of `M × M'`: near each of its
-points `(x, φ x)`, a chart of the maximal atlas of `M × M'`, for the product charts with values in
-`E × E'` (`TauCeti.chartedSpaceProd`, a local instance), flattens the graph onto a linear subspace,
-and the tangent space of the graph there is the graph of the differential of `φ` at `x`
-(`ContMDiff.exists_isSliceChart_graph`).
+spaces `E` and `E'` over `ℝ` or `ℂ`. At each point `(x, φ x)` of its graph, a chart of the maximal
+atlas of `M × M'`, for the product charts with values in `E × E'` (`TauCeti.chartedSpaceProd`, a
+local instance), flattens a set of points of the graph containing `(x, φ x)` onto a linear
+subspace, and the tangent space of that set at `(x, φ x)` is the graph of the differential of `φ`
+at `x` (`ContMDiff.exists_isSliceChart_graph`).
 
 In the preferred charts at `x` and at `φ x`, the graph is the zero set of `(u, u') ↦ u' - g u`,
 where `g` is the coordinate expression of `φ`. The differential `(v, v') ↦ v' - dφ v` of this map is
@@ -30,8 +30,9 @@ tangent space of `M'` (`LinearMap.codisjoint_graph_prod_iff`): transversality of
 
 ## Main results
 
-* `ContMDiff.exists_isSliceChart_graph`: near each of its points, the graph of a `C^n` map is
-  flattened by a chart of the maximal atlas, and its tangent space is the graph of the differential.
+* `ContMDiff.exists_isSliceChart_graph`: at each point of the graph of a `C^n` map, a chart of the
+  maximal atlas flattens a set of points of the graph containing it, whose tangent space there is
+  the graph of the differential.
 -/
 
 public section

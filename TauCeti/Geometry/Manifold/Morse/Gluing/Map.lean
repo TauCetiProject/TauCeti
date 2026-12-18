@@ -38,16 +38,17 @@ Morse–Smale pseudo-gradient adapted to `f₀ ∘ fst - f₁ ∘ snd`, with uns
 
 `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r) ≅ W^u_{(X₀, -X₁)}(p, r) ∩ graph φ`
 
-through `w ↦ (w, φ w)`. The graph of `φ` is flattened by a chart of the maximal atlas of `M × M'`
-near each of its points, with tangent space the graph of the differential of `φ`
-(`ContMDiff.exists_isSliceChart_graph`), and the Morse–Smale condition for `φ` at a point
-`y ∈ W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)` says exactly that this graph meets `W^u_{(X₀, -X₁)}(a, b)`
-transversally at `(y, φ y)` (`LinearMap.codisjoint_graph_prod_iff`). A trajectory of `(X₀, -X₁)`
-from `(p, r)` to `(a, b)` is a trajectory of `X₀` from `p` to `a` together with a trajectory of `X₁`
-from `b` to `r`, either of which may be constant. So the gluing of a broken trajectory into a
-transverse set (`IsMorseSmale.exists_mem_unstableSet_inter_flow_mem_of_isSliceChart`, in the
-namespace `TauCeti.IsAdaptedPseudoGradient`), applied to `(X₀, -X₁)` and the graph, glues a break at
-the source and a break at the target in a single step
+through `w ↦ (w, φ w)`. At each point of the graph of `φ`, a chart of the maximal atlas of `M × M'`
+flattens a set of points of the graph containing it, with tangent space the graph of the
+differential of `φ` (`ContMDiff.exists_isSliceChart_graph`), and the Morse–Smale condition for `φ`
+at a point `y ∈ W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)` says exactly that this set meets
+`W^u_{(X₀, -X₁)}(a, b)` transversally at `(y, φ y)` (`LinearMap.codisjoint_graph_prod_iff`). A
+trajectory of `(X₀, -X₁)` from `(p, r)` to `(a, b)` is a trajectory of `X₀` from `p` to `a` together
+with a trajectory of `X₁` from `b` to `r`, either of which may be constant. So the gluing of a
+broken trajectory into a transverse set
+(`IsMorseSmale.exists_mem_unstableSet_inter_flow_mem_of_isSliceChart`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`), applied to `(X₀, -X₁)` and the graph, glues a break at the
+source and a break at the target in a single step
 (`IsMorseSmaleMap.exists_mem_unstableSet_inter_preimage_stableSet_flow_mem`). The breaks at the
 source alone and at the target alone are the cases of a constant trajectory of `X₁`, respectively of
 `X₀`.
