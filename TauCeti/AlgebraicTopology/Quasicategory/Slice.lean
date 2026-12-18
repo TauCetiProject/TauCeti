@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model

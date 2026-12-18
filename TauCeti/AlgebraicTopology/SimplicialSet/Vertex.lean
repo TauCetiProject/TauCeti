@@ -45,6 +45,10 @@ namespace SSet
 
 variable {X : SSet.{u}}
 
+/-- A vertex inclusion is a monomorphism since the standard zero-simplex is terminal. -/
+instance mono_of_stdSimplex_zero (g : Δ[0] ⟶ X) : Mono g :=
+  stdSimplex.isTerminalObj₀.mono_from g
+
 /-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
 degenerate simplex at the same vertex. -/
 @[simp]
