@@ -533,7 +533,7 @@ private theorem pentagon_long_tail_of_basis_ne
       w w' ⟨B, C, x, y, a⟩ z b i₃ n _ hw
 
 /-- The long pentagon path vanishes at distinct outer basis vectors. -/
-public theorem pentagon_long_apply_of_basis_ne
+private theorem pentagon_long_apply_of_basis_ne
     (W X Y Z : Model P) (A B C D E p q r s : ι)
     (w w' : W.basis A) (x x' : X.basis B) (y y' : Y.basis C) (z z' : Z.basis D)
     (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
@@ -552,7 +552,7 @@ public theorem pentagon_long_apply_of_basis_ne
     w w' x x' y y' z z' a b i₃ k m n h, mul_zero]
 
 /-- The long pentagon path on equal outer basis vectors. -/
-public theorem pentagon_long_apply_eq_basis
+private theorem pentagon_long_apply_eq_basis
     (W X Y Z : Model P) (A B C D E p q r s : ι)
     (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
     (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
@@ -759,7 +759,7 @@ public theorem pentagon_short_apply_of_grade_ne
 
 /-- If an outer grade differs, both paths around the model pentagon have zero at the given
 entry. -/
-public theorem pentagon_apply_of_grade_ne (W X Y Z : Model P)
+private theorem pentagon_apply_of_grade_ne (W X Y Z : Model P)
     (A B C D A' B' C' D' E p q r s : ι)
     (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
     (w' : W.basis A') (x' : X.basis B') (y' : Y.basis C') (z' : Z.basis D')
@@ -780,7 +780,7 @@ public theorem pentagon_apply_of_grade_ne (W X Y Z : Model P)
 variable {P : FSymbols R N}
 
 /-- The pentagon in the model category, obtained entrywise from the inverse F-symbol pentagon. -/
-public theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
+private theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
     ((α_ W X Y).hom ▷ Z) ≫ (α_ W (X ⊗ Y) Z).hom ≫ (W ◁ (α_ X Y Z).hom) =
       (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom := by
   ext E
@@ -825,8 +825,9 @@ noncomputable instance instMonoidalCategory : MonoidalCategory (Model P.toPreFSy
       TauCeti.FSymbols.Model.leftUnitor_naturality (P := P.toPreFSymbols) f)
     (rightUnitor_naturality := fun f ↦
       TauCeti.FSymbols.Model.rightUnitor_naturality (P := P.toPreFSymbols) f)
-    (pentagon := fun W X Y Z ↦
-      TauCeti.FSymbols.Model.pentagon (P := P) W X Y Z)
+    (pentagon := by
+      intro W X Y Z
+      exact pentagon (P := P) W X Y Z)
     (triangle := fun X Y ↦
       TauCeti.FSymbols.Model.triangle (P := P.toPreFSymbols) X Y)
 

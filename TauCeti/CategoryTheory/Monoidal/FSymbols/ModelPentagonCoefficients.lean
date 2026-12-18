@@ -93,7 +93,7 @@ public theorem associator_hom_entry_delta (X Y Z : Model P)
     simp [ha]
 
 /-- The short pentagon path vanishes if one of the four unchanged basis vectors differs. -/
-public theorem pentagon_short_apply_of_basis_ne
+private theorem pentagon_short_apply_of_basis_ne
     (W X Y Z : Model P) (A B C D E p q r s : ι)
     (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
     (w' : W.basis A) (x' : X.basis B) (y' : Y.basis C) (z' : Z.basis D)
@@ -263,7 +263,7 @@ private theorem short_sum_basis_contract
       simp only [and_self, ite_true, mul_comm]
 
 /-- The short pentagon path on equal outer basis vectors. -/
-public theorem pentagon_short_apply_eq_basis
+private theorem pentagon_short_apply_eq_basis
     (W X Y Z : Model P) (A B C D E p q r s : ι)
     (w : W.basis A) (x : X.basis B) (y : Y.basis C) (z : Z.basis D)
     (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q)) (i₃ : Fin (N.N q D E))
