@@ -169,4 +169,10 @@ theorem gradedQuadraticCoverEval_comp_quadraticCoverMap :
     simp only [GradedAlgHom.comp_apply, quadraticCoverMap_base, quadraticCoverMap_generator,
       gradedQuadraticCoverEval_apply, quadraticCoverEval_base, quadraticCoverEval_generator]
 
+/-- Evaluating a mapped element of the quadratic cover agrees with mapping its evaluation. -/
+@[simp] theorem quadraticCoverEval_quadraticCoverMap (x : G.quadraticCover) :
+    H.quadraticCoverEval (G.quadraticCoverMap H f x) = f (G.quadraticCoverEval x) := by
+  simpa only [GradedAlgHom.comp_apply, gradedQuadraticCoverEval_apply] using
+    DFunLike.congr_fun (G.gradedQuadraticCoverEval_comp_quadraticCoverMap H f) x
+
 end TauCeti.InternalGrading
