@@ -127,7 +127,7 @@ theorem integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction (hn : n ≠
 
 /-- Orthonormality of the first `n` dilated Hermite functions, in the form taken by the
 determinantal ensemble API. -/
-private theorem integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction (i j : Fin n) :
+theorem integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction (i j : Fin n) :
     ∫ x, hermiteEnsembleFunction n i x * star (hermiteEnsembleFunction n j x) =
       if i = j then 1 else 0 := by
   simp [integral_hermiteEnsembleFunction_mul_hermiteEnsembleFunction (Fin.pos i).ne', Fin.val_inj]

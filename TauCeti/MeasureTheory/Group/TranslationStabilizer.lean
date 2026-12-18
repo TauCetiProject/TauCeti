@@ -90,6 +90,12 @@ section
 
 variable {G X : Type*} [Group G] [MulAction G X] [MeasurableSpace X] {μ : Measure X}
 
+/-- A measure is invariant if every scalar acts by a measure preserving map. -/
+@[to_additive]
+theorem smulInvariantMeasure_of_forall_measurePreserving {M : Type*} [SMul M X]
+    (hp : ∀ m : M, MeasurePreserving (m • ·) μ μ) : SMulInvariantMeasure M X μ :=
+  ⟨fun m _ hs ↦ (hp m).measure_preimage hs.nullMeasurableSet⟩
+
 section Stabilizer
 
 variable [MeasurableConstSMul G X]
@@ -203,6 +209,14 @@ theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
     [IsFiniteMeasure μ] : IsClosed (μ.smulStabilizer G : Set G) := by
   rw [coe_smulStabilizer]
   exact μ.isClosed_setOf_map_smul_eq_self
+
+/-- If a subgroup preserves a finite measure, its closure also preserves that measure. -/
+@[to_additive]
+theorem topologicalClosure_le_smulStabilizer [TopologicalSpace G] [IsTopologicalGroup G]
+    [FirstCountableTopology G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X]
+    [HasOuterApproxClosed X] [IsFiniteMeasure μ] {H : Subgroup G} (h : H ≤ μ.smulStabilizer G) :
+    H.topologicalClosure ≤ μ.smulStabilizer G :=
+  H.topologicalClosure_minimal h (μ.isClosed_smulStabilizer G)
 
 variable (G μ) in
 /-- The identity component of the stabilizer of a finite measure is closed. -/

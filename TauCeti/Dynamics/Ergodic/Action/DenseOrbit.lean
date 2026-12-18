@@ -17,7 +17,8 @@ import TauCeti.Topology.Algebra.ConstMulAction
 
 For an ergodic action, almost every orbit meets each open set of positive measure.
 A countable basis then gives a single conull set of points whose orbits are dense
-in the support. For a one-parameter group preserving a finite measure,
+in the support. For an ergodic one-parameter group that preserves a finite measure
+on a second-countable space,
 `TauCeti.ae_support_subset_closure_image_Ici` gives this density for each forward tail.
 -/
 
@@ -90,15 +91,16 @@ variable [BorelSpace X] [SecondCountableTopology X] [ContinuousConstSMul G X]
 
 /-- Under an ergodic one-parameter action, almost every forward trajectory remains
 dense in the support after any starting time. -/
-theorem ae_support_subset_closure_image_Ici [ErgodicSMul (Subgroup.oneParameterRange u hm) X μ] :
+theorem ae_support_subset_closure_image_Ici [ErgodicSMul (TauCeti.oneParameterRange u hm) X μ] :
     ∀ᵐ y ∂μ, ∀ T : ℝ, μ.support ⊆ closure ((fun t ↦ u t • y) '' Ici T) := by
-  let U := Subgroup.oneParameterRange u hm
-  have hp : MeasurePreserving (u 1 • ·) μ μ :=
-    measurePreserving_smul (⟨u 1, Subgroup.mem_oneParameterRange_self u hm 1⟩ : U) μ
+  let U := TauCeti.oneParameterRange u hm
+  have hp : MeasurePreserving (u 1 • ·) μ μ := by
+    simpa only [Subgroup.mk_smul] using
+      measurePreserving_smul (⟨u 1, TauCeti.mem_oneParameterRange_self u hm 1⟩ : U) μ
   filter_upwards [MeasureTheory.ae_closure_orbit_eq_support U (μ := μ),
     hp.conservative.ae_frequently_mem_of_mem_nhds] with y hd hr
   intro T
-  rw [← hd, Subgroup.orbit_oneParameterRange]
+  rw [← hd, TauCeti.orbit_oneParameterRange]
   refine closure_minimal ?_ isClosed_closure
   rintro _ ⟨s, rfl⟩
   apply mem_closure_iff_nhds.mpr
@@ -106,7 +108,7 @@ theorem ae_support_subset_closure_image_Ici [ErgodicSMul (Subgroup.oneParameterR
   have hv' := (continuous_const_smul (u s)).continuousAt hv
   obtain ⟨n, hn, ht⟩ := ((hr _ hv').and_eventually
     (tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop (T - s)))).exists
-  rw [smul_iterate, Subgroup.pow_eq_of_add u hm] at hn
+  rw [smul_iterate, oneParameterHom_one_pow u hm] at hn
   exact ⟨_, hn, s + n, sub_le_iff_le_add'.mp ht, by simp [hm, mul_smul]⟩
 
 end TauCeti

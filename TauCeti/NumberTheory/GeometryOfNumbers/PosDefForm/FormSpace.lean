@@ -180,6 +180,24 @@ theorem intCast_append {m : ℕ} (u : Fin n → ℤ) (v : Fin m → ℤ) :
 theorem intCast_sub (v w : Fin n → ℤ) : intCast (v - w) = intCast v - intCast w := by
   ext; simp
 
+/-- Casting commutes with integer scalar multiplication. Not a `simp` lemma: `simp` first rewrites
+`d • v` to `↑d * v`. -/
+theorem intCast_zsmul (d : ℤ) (v : Fin n → ℤ) : intCast (d • v) = (d : ℝ) • intCast v := by
+  ext; simp
+
+/-- The cast of the integer vector `c eᵢ` is the real vector `c eᵢ`. -/
+@[simp]
+theorem intCast_single (i : Fin n) (c : ℤ) :
+    intCast (Pi.single i c : Fin n → ℤ) = Pi.single i (c : ℝ) := by
+  ext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+@[simp]
+theorem intCast_cons (t : ℤ) (v : Fin n → ℤ) :
+    intCast (Fin.cons t v : Fin (n + 1) → ℤ) = Fin.cons (t : ℝ) (intCast v) := by
+  ext i
+  cases i using Fin.cases <;> simp
+
 /-- Casting the entries of an integer matrix commutes with multiplying an integer vector. -/
 @[simp]
 theorem map_intCast_mulVec_intCast {m : ℕ} (M : Matrix (Fin m) (Fin n) ℤ) (v : Fin n → ℤ) :

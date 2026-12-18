@@ -83,18 +83,28 @@ private theorem stronglyMeasurable_terminal_transform
     (fun j _ x ↦ (hv j x).mono (ℱ.mono (by omega)))).mono (ℱ.le b)
 
 omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
+/-- The terminal `Lᵖ` norm of a finite-test transform is controlled by the `Lᵖ` norm of its
+finite-window maximum. -/
+theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_eLpNorm_iSup
+    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
+    (p : ℝ≥0∞) : eLpNorm (martingaleTransform z v a f b) p μ ≤
+      eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) p μ := by
+  refine eLpNorm_mono_eNorm
+    (stronglyMeasurable_terminal_transform hz hv hf hab).aestronglyMeasurable fun ω ↦ ?_
+  rw [eNorm_eq_self]
+  exact le_iSup₂_of_le b (right_mem_Icc.2 hab) le_rfl
+
+omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- The terminal weak norm is controlled by the strong finite-window maximum. -/
 private theorem eLorentzNorm_transform_le_eLpNorm_iSup
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
     {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
     (p : ℝ≥0∞) : eLorentzNorm (martingaleTransform z v a f b) p ∞ μ ≤
-      eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) p μ := by
-  refine eLorentzNorm_top_le_eLpNorm.trans
-    (eLpNorm_mono_eNorm (stronglyMeasurable_terminal_transform hz hv hf hab).aestronglyMeasurable
-      fun ω ↦ ?_)
-  rw [eNorm_eq_self]
-  exact le_iSup₂_of_le b (right_mem_Icc.2 hab) le_rfl
+      eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) p μ :=
+  eLorentzNorm_top_le_eLpNorm.trans (hf.eLpNorm_martingaleTransform_le_eLpNorm_iSup hz hv hab p)
 
 /-- A terminal weak Hardy bound at one finite exponent gives a maximal weak `L¹` bound
 relative to the terminal `L¹` norm, uniformly over finite windows. -/

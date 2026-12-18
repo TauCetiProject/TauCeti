@@ -167,13 +167,14 @@ theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSp
       (∫ t in T..T + s, q t) - ∫ t in (0 : ℝ)..s, q t := by
     have h := (intervalIntegral.integral_add_adjacent_intervals (hi 0 s) (hi s (T + s))).trans
       (intervalIntegral.integral_add_adjacent_intervals (hi 0 T) (hi T (T + s))).symm
-    rw [sub_eq_sub_iff_add_eq_add, add_comm, h, add_comm]
+    rw [sub_eq_sub_iff_add_eq_add]
+    simpa only [add_comm] using h
   have bound (a : ℝ) : ‖∫ t in a..a + s, q t‖ ≤ M * |s| := by
     simpa only [add_sub_cancel_left] using
       (intervalIntegral.norm_integral_le_of_norm_le_const (a := a) (b := a + s)
         (f := q) fun _ _ ↦ hb _)
-  rw [dist_eq_norm, interval_average_eq, interval_average_eq, ← smul_sub, norm_smul,
-    sub_zero, Real.norm_eq_abs, abs_inv, abs_of_pos hT, ← div_eq_inv_mul]
+  rw [dist_eq_norm, interval_average_eq, interval_average_eq, ← smul_sub, norm_smul]
+  simp only [sub_zero, Real.norm_eq_abs, abs_inv, abs_of_pos hT, ← div_eq_inv_mul]
   rw [intervalIntegral.integral_comp_add_right q s, zero_add, he, two_mul]
   exact div_le_div_of_nonneg_right ((norm_sub_le _ _).trans
     (add_le_add (bound T) (by simpa using bound 0))) hT.le

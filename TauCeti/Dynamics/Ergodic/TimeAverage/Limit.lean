@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.TimeAverage.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.Portmanteau
 
@@ -17,6 +18,10 @@ import Mathlib.MeasureTheory.Measure.Portmanteau
 `TauCeti.isCompact_closure_range_flowEmpiricalProbability` gives compactness under
 tightness at large times. Every weak limit gives mass zero to sets that satisfy
 the open neighborhood bounds in `TauCeti.measure_eq_zero_of_tendsto_flowEmpiricalProbability`.
+
+Every weak limit has support in the closure of the trajectory.
+By `TauCeti.measurePreserving_of_tendsto_flowEmpiricalProbability`, each continuous
+map that shifts time along the trajectory preserves this limit.
 
 Under tightness at large times, the empirical probabilities converge weakly
 if all their weak limits agree.
@@ -141,15 +146,16 @@ theorem measurePreserving_of_tendsto_flowEmpiricalProbability {F : X → X} (hF 
     MeasurePreserving F (ν : Measure X) (ν : Measure X) := by
   refine ⟨hF.measurable, ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_⟩
   rw [integral_map hF.measurable.aemeasurable f.continuous.aestronglyMeasurable]
-  let φ := f.compContinuous (⟨F, hF⟩ : C(X, X))
-  have h₁ := tendsto_intervalAverage_of_tendsto_flowEmpiricalProbability hl h φ
-  have h₂ := tendsto_intervalAverage_of_tendsto_flowEmpiricalProbability hl h f
+  refine ProbabilityMeasure.integral_comp_eq_integral_of_mapClusterPt hF h.mapClusterPt
+    (g := f) ?_
   have hlim : Tendsto (fun T ↦ 2 * (‖f‖ * |s|) / T) l (𝓝 0) :=
     (tendsto_const_nhds.div_atTop tendsto_id).mono_left hl
-  refine dist_eq_zero.mp (le_antisymm ?_ dist_nonneg)
-  apply le_of_tendsto_of_tendsto (h₁.dist h₂) hlim
+  refine squeeze_zero_norm' ?_ hlim
   filter_upwards [(eventually_gt_atTop (0 : ℝ)).filter_mono hl] with T ht
-  simp only [φ, BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk, he]
+  rw [toMeasure_flowEmpiricalProbability hq ht,
+    integral_flowEmpiricalMeasure hq ht.le (f.continuous.measurable.comp hF.measurable),
+    integral_flowEmpiricalMeasure hq ht.le f.continuous.measurable, ← dist_eq_norm]
+  simp only [Function.comp_apply, he]
   exact dist_intervalAverage_add_le (q := fun t ↦ f (q t))
     (fun a b ↦ (intervalIntegrable_const (c := ‖f‖)).mono_fun'
       (f.continuous.measurable.comp hq).aestronglyMeasurable

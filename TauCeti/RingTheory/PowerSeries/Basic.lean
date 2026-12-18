@@ -53,6 +53,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
+* `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
+  multiplication by constants.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
@@ -291,6 +293,17 @@ theorem exists_degree_lt_coe_eq (f : R⟦X⟧) {d₀ : ℕ} (h : ∀ d ≥ d₀,
   split_ifs with hd
   · rfl
   · exact (h d (not_lt.1 hd)).symm
+
+/-- `PowerSeries.mk` is additive in the coefficient sequence. -/
+@[simp]
+theorem mk_add (f g : ℕ → R) : (mk fun n ↦ f n + g n) = mk f + mk g := by
+  ext n
+  simp
+
+/-- Multiplying `mk f` by a constant `c` multiplies each coefficient on the left by `c`. -/
+theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := by
+  ext n
+  simp
 
 end Coeff
 

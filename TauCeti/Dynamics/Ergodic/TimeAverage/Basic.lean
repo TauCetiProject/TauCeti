@@ -33,6 +33,12 @@ noncomputable def flowEmpiricalMeasure (q : ℝ → X) (T : ℝ) : Measure X :=
 theorem flowEmpiricalMeasure_def (q : ℝ → X) (T : ℝ) :
     flowEmpiricalMeasure q T = (volume[|Ioc 0 T]).map q := by rfl
 
+/-- The mass of a measurable set is the fraction of time spent there. -/
+theorem flowEmpiricalMeasure_apply (hq : Measurable q) {s : Set X} (hs : MeasurableSet s) :
+    flowEmpiricalMeasure q T s = (volume (Ioc 0 T))⁻¹ * volume (Ioc 0 T ∩ q ⁻¹' s) := by
+  rw [flowEmpiricalMeasure_def, Measure.map_apply hq hs,
+    ProbabilityTheory.cond_apply measurableSet_Ioc]
+
 @[simp] theorem flowEmpiricalMeasure_of_nonpos (q : ℝ → X) (hT : T ≤ 0) :
     flowEmpiricalMeasure q T = 0 := by
   simp [flowEmpiricalMeasure_def, Ioc_eq_empty hT.not_gt, ProbabilityTheory.cond]
@@ -58,7 +64,7 @@ theorem flowEmpiricalMeasure_compl_eq_zero (hq : Measurable q) {s : Set X}
     (hs : MeasurableSet s) (hsq : range q ⊆ s) (T : ℝ) :
     flowEmpiricalMeasure q T sᶜ = 0 := by
   have he : q ⁻¹' sᶜ = ∅ := eq_empty_of_forall_notMem fun t ht ↦ ht (hsq (mem_range_self t))
-  rw [flowEmpiricalMeasure, Measure.map_apply hq hs.compl, he, measure_empty]
+  simp [flowEmpiricalMeasure_apply hq hs.compl, he]
 
 /-- The probability obtained by averaging along a trajectory for time `T`.
 For nonpositive times we use the initial point. -/
@@ -87,8 +93,7 @@ theorem flowEmpiricalProbability_compl_eq_zero (hq : Measurable q) {K : Set X}
       apply eq_empty_of_forall_notMem
       rintro t ⟨ht', h⟩
       exact h (hs t ⟨ht'.1.le, ht'.2.trans hT⟩)
-    rw [toMeasure_flowEmpiricalProbability hq ht, flowEmpiricalMeasure_def,
-      Measure.map_apply hq hm.compl, ProbabilityTheory.cond_apply measurableSet_Ioc,
+    rw [toMeasure_flowEmpiricalProbability hq ht, flowEmpiricalMeasure_apply hq hm.compl,
       he, measure_empty, mul_zero]
   rw [toMeasure_flowEmpiricalProbability_of_nonpos hq (le_of_not_gt ht),
     Measure.dirac_apply' _ hm.compl, indicator_of_notMem (notMem_compl_iff.mpr

@@ -20,24 +20,29 @@ open MeasureTheory
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
+variable {X : Type*} [MeasurableSpace X]
   {q : ℝ → X} {p : ℝ}
 
 /-- A shift of the time origin preserves the law of a periodic trajectory. -/
-theorem measurePreserving_flowEmpiricalMeasure_of_periodic [HasOuterApproxClosed X]
-    (hq : Measurable q) (hp : 0 < p) (hper : Function.Periodic q p)
-    {F : X → X} (hF : Measurable F) {s : ℝ} (he : ∀ t, F (q t) = q (s + t)) :
+theorem measurePreserving_flowEmpiricalMeasure_of_periodic
+    (hq : Measurable q) (hper : Function.Periodic q p)
+    {F : X → X} (hF : Measurable F) {s : ℝ} (he : ∀ t, F (q t) = q (t + s)) :
     MeasurePreserving F (flowEmpiricalMeasure q p) (flowEmpiricalMeasure q p) := by
+  refine ⟨hF, ?_⟩
+  rcases le_or_gt p 0 with hp | hp
+  · simp [hp]
   have := isProbabilityMeasure_flowEmpiricalMeasure hq hp
-  refine ⟨hF, ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_⟩
-  rw [integral_map hF.aemeasurable f.continuous.aestronglyMeasurable,
-    integral_flowEmpiricalMeasure (f := fun x ↦ f (F x)) hq hp.le
-      (f.continuous.measurable.comp hF),
-    integral_flowEmpiricalMeasure hq hp.le f.continuous.measurable,
-    interval_average_eq_div, interval_average_eq_div]
+  refine Measure.ext fun A hA ↦ ?_
+  let f := A.indicator (1 : X → ℝ)
+  have hf : Measurable f := measurable_one.indicator hA
   have h : Function.Periodic (fun t ↦ f (q t)) p := fun t ↦ congrArg f (hper t)
+  apply (measureReal_eq_measureReal_iff (by finiteness) (by finiteness)).mp
+  rw [← integral_indicator_one hA, ← integral_indicator_one hA,
+    integral_map hF.aemeasurable hf.aestronglyMeasurable,
+    integral_flowEmpiricalMeasure (f := fun x ↦ f (F x)) hq hp.le (hf.comp hF),
+    integral_flowEmpiricalMeasure hq hp.le hf, interval_average_eq_div, interval_average_eq_div]
   simp only [he]
-  rw [intervalIntegral.integral_comp_add_left (fun t ↦ f (q t)) s, add_zero,
+  rw [intervalIntegral.integral_comp_add_right (fun t ↦ f (q t)) s, zero_add, add_comm p s,
     h.intervalIntegral_add_eq s 0, zero_add]
 
 end TauCeti

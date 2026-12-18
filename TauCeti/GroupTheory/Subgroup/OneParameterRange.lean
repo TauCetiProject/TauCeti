@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!
 # The image of a one-parameter group
 
-`Subgroup.oneParameterRange` is the image of an additive-to-multiplicative map on
+`TauCeti.oneParameterRange` is the image of an additive-to-multiplicative map on
 the real numbers. Its orbits are exactly the ranges of the corresponding trajectories.
 -/
 
@@ -20,10 +21,10 @@ public section
 
 open Set MulAction
 
-namespace Subgroup
-
 variable {G : Type*} [Group G] (u : ℝ → G)
   (hmul : ∀ s t, u (s + t) = u s * u t)
+
+namespace TauCeti
 
 /-- The homomorphism associated to the law `u (s + t) = u s * u t`. -/
 def oneParameterHom : Multiplicative ℝ →* G :=
@@ -35,7 +36,7 @@ def oneParameterHom : Multiplicative ℝ →* G :=
 
 include hmul in
 /-- The natural powers of the time-one map are the maps at natural times. -/
-theorem pow_eq_of_add (n : ℕ) : u 1 ^ n = u n := by
+theorem oneParameterHom_one_pow (n : ℕ) : u 1 ^ n = u n := by
   simpa [toAdd_pow, nsmul_eq_mul] using
     (map_pow (oneParameterHom u hmul) (Multiplicative.ofAdd 1) n).symm
 
@@ -62,13 +63,20 @@ variable {X : Type*} [MulAction G X]
 
 /-- The orbit of the image subgroup is the range of the trajectory. -/
 @[simp] theorem orbit_oneParameterRange (x : X) :
-    orbit (Subgroup.oneParameterRange u hmul) x = range (fun t ↦ u t • x) := by
+    orbit (TauCeti.oneParameterRange u hmul) x = range (fun t ↦ u t • x) := by
   ext y
   constructor
   · rintro ⟨⟨g, hg⟩, rfl⟩
-    obtain ⟨t, rfl⟩ := (Subgroup.mem_oneParameterRange u hmul).mp hg
+    obtain ⟨t, rfl⟩ := (TauCeti.mem_oneParameterRange u hmul).mp hg
     exact ⟨t, rfl⟩
   · rintro ⟨t, rfl⟩
-    exact ⟨⟨u t, Subgroup.mem_oneParameterRange_self u hmul t⟩, rfl⟩
+    exact ⟨⟨u t, TauCeti.mem_oneParameterRange_self u hmul t⟩, rfl⟩
 
-end Subgroup
+/-- A return to the starting point gives a period of the entire trajectory. -/
+theorem periodic_smul_of_return {u : ℝ → G} {p : ℝ} {x : X}
+    (hmul : ∀ s t, u (s + t) = u s * u t) (hx : u p • x = x) :
+    Function.Periodic (fun t ↦ u t • x) p := by
+  intro t
+  simp only [hmul, mul_smul, hx]
+
+end TauCeti

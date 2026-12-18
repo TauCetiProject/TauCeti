@@ -485,6 +485,12 @@ theorem tensorUnit_frobenius_apply (a : L) : (tensorUnit c hσ).frobenius a = σ
 @[simp]
 theorem tensorUnit_monodromy : (tensorUnit c hσ).monodromy = 0 := (rfl)
 
+/-- The unit module restricted to a submonoid `H` of `G` is the unit module of `H`. -/
+@[simp]
+theorem restrictSubmonoid_tensorUnit {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (tensorUnit c hσ).restrictSubmonoid H = tensorUnit c fun (h : H) a ↦ hσ h a := by
+  ext <;> simp
+
 variable [SMulCommClass G F L]
 
 /-- Multiplication by `a` is an endomorphism of the unit `(φ, N, G)`-module exactly when `a` is

@@ -13,6 +13,7 @@ public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Combinatorics.Enumerative.Descent
 import TauCeti.Combinatorics.Enumerative.PPartition
+import TauCeti.Data.Fin.Tuple.Standardize
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finsupp.Single
 import TauCeti.Order.Monotone.Basic
@@ -100,7 +101,9 @@ order is `c` exactly when `w` strictly descends from a position to the next exac
 in different blocks of `c` (`Composition.ofDescentSet_descentSet_eq_iff`). A composition `β`
 refines it exactly when `w` weakly increases between adjacent positions in the same block of `β`
 (`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), and `w` then weakly increases
-within each block of `β` (`Composition.apply_le_apply_of_index_eq`).
+within each block of `β` (`Composition.apply_le_apply_of_index_eq`). Every composition of `n` is the
+descent composition of a permutation of `Fin n`
+(`Composition.exists_perm_ofDescentSet_descentSet_eq`).
 
 ## The composition of an exponent vector
 
@@ -1364,6 +1367,18 @@ theorem apply_le_apply_of_index_eq {β : Composition n} {w : Fin n → τ}
     have his : β.index t₁ = β.index s :=
       le_antisymm (β.index_mono hs₁) (hi ▸ β.index_mono hs₂)
     exact (ih (by omega) his rfl).trans (hadj s t₂ (by dsimp only [s]; omega) (his ▸ hi))
+
+/-- **Every composition is a descent composition**: for every composition `α` of `n` there is a
+permutation of `Fin n` whose descents are the positions at the ends of the blocks of `α`, other than
+the last one. -/
+theorem exists_perm_ofDescentSet_descentSet_eq (α : Composition n) :
+    ∃ u : Equiv.Perm (Fin n), ofDescentSet n (TauCeti.descentSet u) = α := by
+  -- The permutation ranks the positions with the blocks listed from the last one to the first one,
+  -- and the positions in each block in increasing order.
+  refine ⟨Tuple.standardize (OrderDual.toDual ∘ α.index),
+    ofDescentSet_descentSet_eq_iff.mpr fun i k hik => ?_⟩
+  have hlt : i < k := Fin.lt_def.mpr (by omega)
+  simp [Tuple.standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex, hlt.not_gt]
 
 end Composition
 
