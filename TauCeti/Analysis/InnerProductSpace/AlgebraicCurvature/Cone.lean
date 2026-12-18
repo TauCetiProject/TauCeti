@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
+import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Algebra.Order.BigOperators.Sum.PairwiseAdd
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
@@ -15,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Analysis.InnerProductSpace.Trace.Positive
 import TauCeti.Analysis.Normed.Module.HalfSpace
 

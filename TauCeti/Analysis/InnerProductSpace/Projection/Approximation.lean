@@ -34,6 +34,8 @@ to the Wiener chaoses.
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
+* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
+  sets of vectors, directed by inclusion, converge strongly to the identity.
 
 The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
@@ -129,3 +131,19 @@ theorem _root_.OrthogonalFamily.hasSum_starProjection {V : ι → Submodule 𝕜
   nlinarith [norm_nonneg (x - y), norm_nonneg (x - a), sq_nonneg ‖y - a‖]
 
 end Submodule
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+open Filter Topology in
+/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
+converge strongly to the identity. -/
+theorem tendsto_starProjection_span_finset_atTop (x : E) :
+    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop {x}] with s hs
+  exact (Submodule.starProjection_eq_self_iff.2
+    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
+
+end TauCeti
