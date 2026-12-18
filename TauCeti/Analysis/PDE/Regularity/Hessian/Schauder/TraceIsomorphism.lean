@@ -87,8 +87,10 @@ theorem nonDivergenceDirichletEquiv_apply
     let hΩ := hbdry.hasLipschitzGraphBoundary.isLipschitzDomain
       (finrank_euclideanSpace_fin (𝕜 := ℝ))
     nonDivergenceDirichletEquiv hb hα₀ hα₁ hbdry (b := b) hlam ha hc u =
-      (nonDivergenceOperatorL hΩ hb hα₁.le a b c u, (vanishingOnFrontierSubmodule 2 α Ω ℝ).mkQL u) := by
-  simp only [nonDivergenceDirichletEquiv, ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply,
+      (nonDivergenceOperatorL hΩ hb hα₁.le a b c u,
+        (vanishingOnFrontierSubmodule 2 α Ω ℝ).mkQL u) := by
+  simp only [nonDivergenceDirichletEquiv,
+    ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply,
     ContinuousLinearMap.prod_apply]
 
 /-- **The Dirichlet problem for the Laplacian as an isomorphism.** Let `0 < α < 1` and let
@@ -111,7 +113,8 @@ theorem laplacianDirichletEquiv_apply (hα₀ : 0 < α) (hα₁ : α < 1)
     (u : CkHolderSpaceOn 2 α Ω ℝ) :
     laplacianDirichletEquiv hα₀ hα₁ hbdry hb u =
       (laplacianL α Ω ℝ u, (vanishingOnFrontierSubmodule 2 α Ω ℝ).mkQL u) := by
-  simp only [laplacianDirichletEquiv, ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply,
+  simp only [laplacianDirichletEquiv,
+    ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply,
     ContinuousLinearMap.prod_apply]
 
 /-- The solution of `Δu = 0` in `Ω` with the constant boundary values `c` is the constant `c`. -/
