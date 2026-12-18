@@ -14,8 +14,8 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.DimR
 The dimension-ratio excess is `dimRatioExcess d = dimRatioSq d - 1`, where `dimRatioSq d`
 is a closed form in the size `d` only; for `2 ≤ d` and nonzero scale `t` it is the squared
 energy–position uncertainty ratio of the maximal-current state on the `d`-site open chain. The
-adjacency-spectrum gap `adjSpectrumUncertaintyPos N d` is `min (adjSpectrumUncertainty N)
-(dimRatioExcess d)`, coupling the gap `adjSpectrumUncertainty` of `H = -t · A(P_N)` with
+adjacency-spectrum gap `adjSpectrumInequalityMin N d` is `min (adjSpectrumInequality N)
+(dimRatioExcess d)`, coupling the gap `adjSpectrumInequality` of `H = -t · A(P_N)` with
 `dimRatioExcess`.
 
 Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
@@ -28,8 +28,8 @@ Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
   `(94 - 42 √5) / 5`.
 * `dimRatioExcess_pos`, `dimRatioExcess_eq_zero_iff`: positive for every `d ≥ 4`, and
   zero exactly at `d = 2, 3`.
-* `adjSpectrumUncertaintyPos_def`: unfolding equation of `adjSpectrumUncertaintyPos N d`.
-* `adjSpectrumUncertaintyPos_pos`, `adjSpectrumUncertaintyPos_four_four`.
+* `adjSpectrumInequalityMin_def`: unfolding equation of `adjSpectrumInequalityMin N d`.
+* `adjSpectrumInequalityMin_pos`, `adjSpectrumInequalityMin_four_four`.
 * `mandelstamTammRatio_def`: unfolding equation of `mandelstamTammRatio d`.
 * `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
   `one_sub_mandelstamTammRatio`: the closed form `1 / dimRatioSq d` equals `1` at `d = 2, 3`, is
@@ -51,8 +51,8 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
   behind `dimRatioSq` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
   statements concern the maximal-current state; here only the size-only closed form and its
   values are proved, from `DimRatio`.
-* `dimRatioExcess` and `adjSpectrumUncertaintyPos` have no counterpart in physlib: they are new
-  here, built from `dimRatioSq` and from `adjSpectrumUncertainty` (Brouwer–Haemers, see
+* `dimRatioExcess` and `adjSpectrumInequalityMin` have no counterpart in physlib: they are new
+  here, built from `dimRatioSq` and from `adjSpectrumInequality` (Brouwer–Haemers, see
   `AdjSpectrumUncertainty`).
 -/
 
@@ -69,13 +69,14 @@ noncomputable def dimRatioExcess (d : ℕ) : ℝ := dimRatioSq d - 1
 theorem dimRatioExcess_def (d : ℕ) : dimRatioExcess d = dimRatioSq d - 1 := by
   rfl
 
-/-- Adjacency-spectrum gap: the smaller of the open-chain gap and the dimension-ratio excess. -/
-noncomputable def adjSpectrumUncertaintyPos (N d : ℕ) : ℝ :=
-  min (adjSpectrumUncertainty N) (dimRatioExcess d)
+/-- The smaller of the open-chain adjacency-spectrum gap `adjSpectrumInequality N` and the
+dimension-ratio excess `dimRatioExcess d`. -/
+noncomputable def adjSpectrumInequalityMin (N d : ℕ) : ℝ :=
+  min (adjSpectrumInequality N) (dimRatioExcess d)
 
-/-- Evaluation of `adjSpectrumUncertaintyPos N d`. -/
-theorem adjSpectrumUncertaintyPos_def (N d : ℕ) :
-    adjSpectrumUncertaintyPos N d = min (adjSpectrumUncertainty N) (dimRatioExcess d) := by
+/-- Evaluation of `adjSpectrumInequalityMin N d`. -/
+theorem adjSpectrumInequalityMin_def (N d : ℕ) :
+    adjSpectrumInequalityMin N d = min (adjSpectrumInequality N) (dimRatioExcess d) := by
   rfl
 
 /-- The dimension-ratio excess vanishes at `d = 2`. -/
@@ -123,16 +124,16 @@ theorem dimRatioExcess_eq_zero_iff {d : ℕ} :
     exacts [dimRatioExcess_two, dimRatioExcess_three]
 
 /-- The adjacency-spectrum gap is positive for `1 ≤ N` and `4 ≤ d`. -/
-theorem adjSpectrumUncertaintyPos_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
-    0 < adjSpectrumUncertaintyPos N d :=
-  lt_min (adjSpectrumUncertainty_pos hN) (dimRatioExcess_pos hd)
+theorem adjSpectrumInequalityMin_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
+    0 < adjSpectrumInequalityMin N d :=
+  lt_min (adjSpectrumInequality_pos hN) (dimRatioExcess_pos hd)
 
 /-- At `N = d = 4` the dimension-ratio excess is the smaller gap; positivity is
-`adjSpectrumUncertaintyPos_pos`. -/
+`adjSpectrumInequalityMin_pos`. -/
 @[simp]
-theorem adjSpectrumUncertaintyPos_four_four : adjSpectrumUncertaintyPos 4 4 = dimRatioExcess 4 := by
+theorem adjSpectrumInequalityMin_four_four : adjSpectrumInequalityMin 4 4 = dimRatioExcess 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  rw [adjSpectrumUncertaintyPos, adjSpectrumUncertainty_four]
+  rw [adjSpectrumInequalityMin, adjSpectrumInequality_four]
   refine min_eq_right ?_
   rw [dimRatioExcess_four]
   linarith
