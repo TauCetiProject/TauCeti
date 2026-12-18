@@ -109,27 +109,23 @@ end TauCeti
 
 namespace FreeGroup
 
-/-- If a homomorphism out of `FreeGroup ι` sends generators to pairwise commuting elements, then
-its kernel contains the commutator subgroup. -/
-theorem commutator_le_ker_of_commute {ι K : Type*} [Group K] (φ : FreeGroup ι →* K)
-    (hφ : ∀ i j, Commute (φ (FreeGroup.of i)) (φ (FreeGroup.of j))) :
-    commutator (FreeGroup ι) ≤ φ.ker := by
-  have hrange : φ.range = Subgroup.closure (φ '' Set.range FreeGroup.of) := by
-    rw [← MonoidHom.map_closure, FreeGroup.closure_range_of, MonoidHom.range_eq_map]
-  have : IsMulCommutative φ.range :=
-    hrange ▸ Subgroup.isMulCommutative_closure (by
-      rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩ _ ⟨_, ⟨j, rfl⟩, rfl⟩ _
-      exact hφ i j)
-  exact (MonoidHom.ker_rangeRestrict φ).symm ▸
-    Group.Abelianization.commutator_le_ker φ.rangeRestrict
-
-/-- The images of generators commute if the map kills the commutator subgroup. -/
-theorem commute_of_commutator_le_ker {ι K : Type*} [Group K] (φ : FreeGroup ι →* K)
-    (h : commutator (FreeGroup ι) ≤ φ.ker) (i j : ι) :
-    Commute (φ (FreeGroup.of i)) (φ (FreeGroup.of j)) := by
-  rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker]
-  exact h (commutator_eq_closure (FreeGroup ι) ▸
-    Subgroup.subset_closure (commutator_mem_commutatorSet _ _))
+/-- The kernel contains the commutator subgroup exactly when generator images commute. -/
+theorem commutator_le_ker_iff_commute {ι K : Type*} [Group K] (φ : FreeGroup ι →* K) :
+    commutator (FreeGroup ι) ≤ φ.ker ↔ ∀ i j, Commute (φ (of i)) (φ (of j)) := by
+  constructor
+  · intro h i j
+    rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker]
+    exact h (commutator_eq_closure (FreeGroup ι) ▸
+      Subgroup.subset_closure (commutator_mem_commutatorSet _ _))
+  · intro hφ
+    have hrange : φ.range = Subgroup.closure (φ '' Set.range FreeGroup.of) := by
+      rw [← MonoidHom.map_closure, FreeGroup.closure_range_of, MonoidHom.range_eq_map]
+    have : IsMulCommutative φ.range :=
+      hrange ▸ Subgroup.isMulCommutative_closure (by
+        rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩ _ ⟨_, ⟨j, rfl⟩, rfl⟩ _
+        exact hφ i j)
+    exact (MonoidHom.ker_rangeRestrict φ).symm ▸
+      Group.Abelianization.commutator_le_ker φ.rangeRestrict
 
 /-- Pairwise commuting elements `f i` of a group `K` define a homomorphism out of any quotient
 `q : FreeGroup ι →* G` by the commutator subgroup, sending `q (of i)` to `f i`. For pairwise
@@ -139,7 +135,7 @@ noncomputable def liftOfIsAbelianization {ι G K : Type*} [Group G] [Group K]
     (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) : G →* K :=
   q.liftOfSurjective hq.surjective
-    ⟨lift f, hq.ker_eq ▸ commutator_le_ker_of_commute (lift f) (by simpa only [lift_apply_of])⟩
+    ⟨lift f, hq.ker_eq ▸ (commutator_le_ker_iff_commute (lift f)).mpr (by simpa only [lift_apply_of])⟩
 
 @[simp]
 theorem liftOfIsAbelianization_apply {ι G K : Type*} [Group G] [Group K]

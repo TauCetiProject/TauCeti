@@ -128,21 +128,28 @@ theorem reverse_reverse_obj (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverse σ.symm).obj ((reverse σ).obj A) = A :=
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_reverseMatrix σ A.matrix))
 
-  -- The exposed reverse functor keeps A.size, so both components are indexed by Fin A.size.
+@[simp]
+theorem reverse_reverse_obj_size (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    ((reverse σ.symm).obj ((reverse σ).obj A)).size = A.size := (rfl)
+
+@[simp]
+theorem reverse_reverse_map_val {A B : MatrixDifferenceSystem (σ : R →+* R)} (f : A ⟶ B) :
+    ((reverse σ.symm).map ((reverse σ).map f)).val = f.val := by
+  simp
+
+private theorem reverseReverse_horizontal (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    let I := (1 : Matrix (Fin A.size) (Fin A.size) R)
+    let B := reverseMatrix σ.symm (reverseMatrix σ A.matrix)
+    Matrix.map I (σ : R →+* R) * B.val = A.matrix.val * I ∧
+      Matrix.map I (σ : R →+* R) * A.matrix.val = B.val * I := by
+  simp
+
 /-- Double reversal identifies each system with the original via the identity matrix. -/
 def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverse σ.symm).obj ((reverse σ).obj A) ≅ A where
-  hom := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (by
-    change Matrix.map (1 : Matrix (Fin A.size) (Fin A.size) R) (σ : R →+* R) *
-      (reverseMatrix σ.symm (reverseMatrix σ A.matrix)).val =
-      A.matrix.val * (1 : Matrix (Fin A.size) (Fin A.size) R)
-    simp)⟩
-  inv := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (by
-    change Matrix.map (1 : Matrix (Fin A.size) (Fin A.size) R) (σ : R →+* R) *
-      A.matrix.val =
-      (reverseMatrix σ.symm (reverseMatrix σ A.matrix)).val * (1 :
-    Matrix (Fin A.size) (Fin A.size) R)
-    simp)⟩
+  -- Reversal preserves size, so both components are indexed by Fin A.size.
+  hom := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (reverseReverse_horizontal σ A).1⟩
+  inv := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (reverseReverse_horizontal σ A).2⟩
   hom_inv_id := hom_ext (by exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
   inv_hom_id := hom_ext (by exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
 
@@ -159,21 +166,11 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     MatrixDifferenceSystem (σ : R →+* R) ≌ MatrixDifferenceSystem (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
-  -- The matrix indices use the sizes of reversed objects. These reduce to the original
-  -- sizes through the exposed functor, so the component laws need defeq rewriting.
   unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
-    (fun {A B} f ↦ hom_ext (by
-      erw [comp_val, comp_val, Functor.comp_map, reverse_map_val, reverse_map_val,
-        Functor.id_map, Iso.symm_hom, Iso.symm_hom, reverseReverseIso_inv_val,
-        reverseReverseIso_inv_val, Matrix.one_mul, Matrix.mul_one]))
+    (fun _ ↦ hom_ext (by simp))
   counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
-    (fun {A B} f ↦ hom_ext (by
-      erw [comp_val, comp_val, Functor.comp_map, reverse_map_val, reverse_map_val,
-        Functor.id_map, reverseReverseIso_hom_val, reverseReverseIso_hom_val,
-        Matrix.one_mul, Matrix.mul_one]))
-  functor_unitIso_comp A := hom_ext (by
-    erw [comp_val, reverse_map_val, id_val]
-    exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
+    (fun _ ↦ hom_ext (by simp))
+  functor_unitIso_comp A := hom_ext (by simp)
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
@@ -229,14 +226,14 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
         reverseMatrix σ A * G⁻¹ := by
-  rw [GeneralLinearGroup.units_map_mapMatrix_eq_mapEquiv,
+  rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv,
     reverseMatrix_eq_symm, reverseMatrix_eq_symm,
     map_mul, map_mul,
     MulEquiv.symm_apply_apply]
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
   -- The inverse of the induced equivalence is induced by the inverse automorphism.
-  rw [GeneralLinearGroup.units_map_mapMatrix_eq_mapEquiv σ.symm]
-  rfl
+  rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv σ.symm,
+    GeneralLinearGroup.unitsMapEquiv_mapMatrix_symm]
 
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/

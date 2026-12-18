@@ -79,10 +79,16 @@ theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
 /-- The action of a ring equivalence on invertible matrices agrees with its ring homomorphism. -/
-theorem units_map_mapMatrix_eq_mapEquiv {A : Type*} [Semiring A] (σ : A ≃+* A)
-    (G : GL n A) :
-    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* A) : Matrix _ _ A →* Matrix _ _ A) G =
+theorem unitsMap_mapMatrix_eq_mapEquiv {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n A) :
+    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix _ _ A →* Matrix _ _ B) G =
       Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv G := (rfl)
+
+/-- Taking the inverse commutes with the induced equivalence on invertible matrices. -/
+theorem unitsMapEquiv_mapMatrix_symm {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n B) :
+    (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm G =
+      Units.mapEquiv (σ.symm.mapMatrix (m := n)).toMulEquiv G := (rfl)
 
 /-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
 theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :

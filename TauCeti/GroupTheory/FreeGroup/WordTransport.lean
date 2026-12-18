@@ -132,8 +132,8 @@ theorem commutator_le_ker_generatorSemidirectHom_iff
       (hT i j).eq, true_and, transportSquare_iff]
     exact forall_congr' fun _ ↦ eq_comm
   refine ⟨fun h i j ↦ (hcomm i j).mp ?_,
-    fun h ↦ FreeGroup.commutator_le_ker_of_commute φ fun i j ↦ (hcomm i j).mpr (h i j)⟩
-  exact FreeGroup.commute_of_commutator_le_ker φ h i j
+    fun h ↦ (FreeGroup.commutator_le_ker_iff_commute φ).mpr fun i j ↦ (hcomm i j).mpr (h i j)⟩
+  exact (FreeGroup.commutator_le_ker_iff_commute φ).mp h i j
 
 /-- **Word independence** for pairwise commuting generator permutations: under the transport
 squares, words with the same displacement in `ι →₀ ℤ` have the same transport. -/
@@ -157,7 +157,7 @@ theorem ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator {G : Type*} [Grou
         (B j (q (FreeGroup.of i) • x)) (B i (q (FreeGroup.of j) • x)) := by
   let T (i : ι) : Equiv.Perm X := MulAction.toPerm (q (FreeGroup.of i))
   have hT (i j : ι) : Commute (T i) (T j) := by
-    have hc := FreeGroup.commute_of_commutator_le_ker q hker.ge i j
+    have hc := (FreeGroup.commutator_le_ker_iff_commute q).mp hker.ge i j
     simpa only [T, MulAction.toPermHom_apply] using hc.map (MulAction.toPermHom G X)
   rw [hker]
   simpa only [T, MulAction.toPerm_apply] using commutator_le_ker_generatorSemidirectHom_iff T hT B
