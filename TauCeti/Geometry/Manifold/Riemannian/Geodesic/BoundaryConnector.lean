@@ -128,24 +128,55 @@ theorem exists_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior {D : S
   · exact ⟨h ⟨t, ht, rfl⟩, hcb (Ioc_subset_Icc_self ht)⟩
   · exact (h ⟨1, ⟨zero_lt_one, le_rfl⟩, hc1⟩ (subset_closure (interior_subset hy.1))).elim
 
-/-- **Interior minimizing connector from a geodesic boundary side.** If the frontier of
-`D` is a simple closed curve and a subarc is a regular geodesic, each nearby interior point
-is joined to an inner point of the side by a minimizing radial connector. Its initial
-direction is transverse to the side and its positive-time trace stays in the interior of `D`. -/
-theorem exists_isNormalDomain_ball_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior
+/-- If the frontier germ at `p` is a regular radial geodesic, the exponential map
+parametrizes the nearby interior by tangent vectors closed under positive contractions.
+Their norms give distances from `p` and the vectors lie outside the tangent line to the side. -/
+theorem exists_ball_bijOn_riemannianExp_interior_of_eventually_mem_frontier {D : Set M} {p : M}
+    {v : TangentSpace I p} (hv : v ≠ 0) {R a : ℝ} (ha : 0 < a) (haR : a * ‖v‖ ≤ R)
+    (hN : IsNormalDomain I M p (ball 0 R))
+    (hside : ∀ᶠ z in 𝓝 p, z ∈ frontier D ↔
+      z ∈ (fun u : ℝ ↦ riemannianExp I M p (u • v)) '' Ioo (-a) a) :
+    ∃ r > 0, r ≤ R ∧ IsNormalDomain I M p (ball 0 r) ∧
+      let V := ball (0 : TangentSpace I p) r ∩ riemannianExp I M p ⁻¹' interior D
+      BijOn (riemannianExp I M p) V (interior D ∩ ball p r) ∧
+        ∀ w ∈ V, w ∉ ℝ ∙ v ∧ dist p (riemannianExp I M p w) = ‖w‖ ∧
+          ∀ t ∈ Ioc (0 : ℝ) 1, t • w ∈ V := by
+  obtain ⟨r, hr, hrR, hrad⟩ :=
+    exists_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior hv ha haR hN hside
+  have hrsub : ball (0 : TangentSpace I p) r ⊆ ball 0 R := ball_subset_ball hrR
+  have hNr := hN.ball hrsub hr
+  have himage := hNr.image_riemannianExp_ball_eq_ball subset_rfl
+  have hball (w : TangentSpace I p) (hw : w ∈ ball 0 r) :
+      riemannianExp I M p w ∈ ball p r :=
+    himage ▸ mem_image_of_mem _ hw
+  refine ⟨r, hr, hrR, hNr, ⟨fun w hw ↦ ⟨hw.2, hball w hw.1⟩,
+    hNr.injOn.mono inter_subset_left, ?_⟩, ?_⟩
+  · intro y hy
+    obtain ⟨w, hw, hwy⟩ := himage.symm ▸ hy.2
+    exact ⟨w, ⟨hw, Set.mem_preimage.mpr (hwy.symm ▸ hy.1)⟩, hwy⟩
+  · intro w hw
+    have h := hrad (riemannianExp I M p w) ⟨hw.2, hball w hw.1⟩
+    dsimp only at h
+    rw [hN.riemannianLog_riemannianExp (hrsub hw.1)] at h
+    obtain ⟨-, -, -, -, hwv, hmaps⟩ := h
+    refine ⟨hwv, hNr.dist_riemannianExp_eq_of_mem_ball subset_rfl hw.1, ?_⟩
+    intro t ht
+    exact ⟨hNr.smul_mem hw.1 ht.1.le ht.2, (hmaps ht).1⟩
+
+omit [IsRiemannianManifold I M] in
+/-- A regular geodesic subarc of a Jordan frontier is locally the image of a radial
+geodesic in a normal ball. -/
+theorem exists_isNormalDomain_ball_eventually_mem_frontier_iff_mem_image_riemannianExp
     {D : Set M}
     {q : ℝ → M} (hq : ContinuousOn q (Icc 0 1)) (hclose : q 0 = q 1)
     (hsimple : InjOn q (Ico 0 1)) (hfront : frontier D = q '' Icc 0 1)
     {γ : ℝ → M} {a b s : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) (hs : s ∈ Ioo a b)
     (hgeo : IsGeodesicCurveOn I γ (Icc a b)) (hreg : curveVelocity I γ s ≠ 0)
     (heq : EqOn γ q (Icc a b)) :
-    ∃ R > 0, IsNormalDomain I M (γ s) (ball 0 R) ∧ ∃ r > 0, r ≤ R ∧
-      ∀ y ∈ interior D ∩ ball (γ s) r,
-        let w := riemannianLog I M (γ s) (ball 0 R) y
-        let c := fun t : ℝ ↦ riemannianExp I M (γ s) (t • w)
-        IsGeodesicCurveOn I c (Icc 0 1) ∧ c 0 = γ s ∧ c 1 = y ∧
-          pathELength I c 0 1 = edist (γ s) y ∧ (w ∉ ℝ ∙ curveVelocity I γ s) ∧
-          MapsTo c (Ioc 0 1) (interior D ∩ ball (γ s) r) := by
+    ∃ R > 0, IsNormalDomain I M (γ s) (ball 0 R) ∧
+      ∃ d > 0, d * ‖curveVelocity I γ s‖ ≤ R ∧
+        ∀ᶠ z in 𝓝 (γ s), z ∈ frontier D ↔
+          z ∈ (fun u : ℝ ↦ riemannianExp I M (γ s) (u • curveVelocity I γ s)) '' Ioo (-d) d := by
   let v := curveVelocity I γ s
   obtain ⟨R, hR, hN⟩ := exists_isNormalDomain_ball (I := I) (γ s)
   let d := min (min (s - a) (b - s)) (R / ‖v‖)
@@ -179,12 +210,35 @@ theorem exists_isNormalDomain_ball_isGeodesicCurveOn_Icc_pathELength_eq_edist_ma
       have ht : s + u ∈ J := ⟨by linarith [hu.1], by linarith [hu.2]⟩
       exact ⟨s + u, ht, by simpa only [add_sub_cancel_left] using hγrad (s + u) ht⟩
   rw [hJimage] at hfront'
+  exact ⟨R, hR, hN, d, hd, hdR, hfront'⟩
+
+/-- **Interior minimizing connector from a geodesic boundary side.** If the frontier of
+`D` is a simple closed curve and a subarc is a regular geodesic, each nearby interior point
+is joined to an inner point of the side by a minimizing radial connector. Its initial
+direction is transverse to the side and its positive-time trace stays in the interior of `D`. -/
+theorem exists_isNormalDomain_ball_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior
+    {D : Set M}
+    {q : ℝ → M} (hq : ContinuousOn q (Icc 0 1)) (hclose : q 0 = q 1)
+    (hsimple : InjOn q (Ico 0 1)) (hfront : frontier D = q '' Icc 0 1)
+    {γ : ℝ → M} {a b s : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) (hs : s ∈ Ioo a b)
+    (hgeo : IsGeodesicCurveOn I γ (Icc a b)) (hreg : curveVelocity I γ s ≠ 0)
+    (heq : EqOn γ q (Icc a b)) :
+    ∃ R > 0, IsNormalDomain I M (γ s) (ball 0 R) ∧ ∃ r > 0, r ≤ R ∧
+      ∀ y ∈ interior D ∩ ball (γ s) r,
+        let w := riemannianLog I M (γ s) (ball 0 R) y
+        let c := fun t : ℝ ↦ riemannianExp I M (γ s) (t • w)
+        IsGeodesicCurveOn I c (Icc 0 1) ∧ c 0 = γ s ∧ c 1 = y ∧
+          pathELength I c 0 1 = edist (γ s) y ∧ (w ∉ ℝ ∙ curveVelocity I γ s) ∧
+          MapsTo c (Ioc 0 1) (interior D ∩ ball (γ s) r) := by
+  obtain ⟨R, hR, hN, d, hd, hdR, hside⟩ :=
+    exists_isNormalDomain_ball_eventually_mem_frontier_iff_mem_image_riemannianExp
+      hq hclose hsimple hfront ha hb hs hgeo hreg heq
   exact ⟨R, hR, hN,
-    exists_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior hreg hd hdR hN hfront'⟩
+    exists_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior hreg hd hdR hN hside⟩
 
 /-- Near a regular geodesic side of a Jordan frontier, the exponential map at a point of the
 side parametrizes the nearby interior by a domain closed under positive contractions.
-Each parameter is transverse to the side and its norm is the distance from the centre.
+Each parameter lies outside the tangent line and its norm is the distance from the centre.
 This supplies radial comparison arcs near a nonvertex endpoint on a geodesic barrier. -/
 theorem exists_isNormalDomain_ball_bijOn_riemannianExp_interior_of_isGeodesicCurveOn
     {D : Set M}
@@ -198,26 +252,11 @@ theorem exists_isNormalDomain_ball_bijOn_riemannianExp_interior_of_isGeodesicCur
       BijOn (riemannianExp I M (γ s)) V (interior D ∩ ball (γ s) r) ∧
         ∀ w ∈ V, w ∉ ℝ ∙ curveVelocity I γ s ∧ dist (γ s) (riemannianExp I M (γ s) w) = ‖w‖ ∧
           ∀ t ∈ Ioc (0 : ℝ) 1, t • w ∈ V := by
-  obtain ⟨R, _, hN, r, hr, hrR, hrad⟩ :=
-    exists_isNormalDomain_ball_isGeodesicCurveOn_Icc_pathELength_eq_edist_mapsTo_interior
+  obtain ⟨R, _, hN, d, hd, hdR, hside⟩ :=
+    exists_isNormalDomain_ball_eventually_mem_frontier_iff_mem_image_riemannianExp
       hq hclose hsimple hfront ha hb hs hgeo hreg heq
-  have hrsub : ball (0 : TangentSpace I (γ s)) r ⊆ ball 0 R := ball_subset_ball hrR
-  have hNr := hN.ball hrsub hr
-  have himage := hNr.image_riemannianExp_ball_eq_ball subset_rfl
-  have hball (w : TangentSpace I (γ s)) (hw : w ∈ ball 0 r) :
-      riemannianExp I M (γ s) w ∈ ball (γ s) r :=
-    himage ▸ mem_image_of_mem _ hw
-  refine ⟨r, hr, hNr, ⟨fun w hw ↦ ⟨hw.2, hball w hw.1⟩,
-    hNr.injOn.mono inter_subset_left, ?_⟩, ?_⟩
-  · intro y hy
-    obtain ⟨w, hw, hwy⟩ := himage.symm ▸ hy.2
-    exact ⟨w, ⟨hw, Set.mem_preimage.mpr (hwy.symm ▸ hy.1)⟩, hwy⟩
-  · intro w hw
-    have h := hrad (riemannianExp I M (γ s) w) ⟨hw.2, hball w hw.1⟩
-    dsimp only at h
-    rw [hN.riemannianLog_riemannianExp (hrsub hw.1)] at h
-    refine ⟨h.2.2.2.2.1, hNr.dist_riemannianExp_eq_of_mem_ball subset_rfl hw.1, ?_⟩
-    intro t ht
-    exact ⟨hNr.smul_mem hw.1 ht.1.le ht.2, (h.2.2.2.2.2 ht).1⟩
+  obtain ⟨r, hr, _, hNr, h⟩ :=
+    exists_ball_bijOn_riemannianExp_interior_of_eventually_mem_frontier hreg hd hdR hN hside
+  exact ⟨r, hr, hNr, h⟩
 
 end TauCeti.Manifold
