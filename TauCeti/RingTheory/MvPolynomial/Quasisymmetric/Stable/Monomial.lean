@@ -42,6 +42,7 @@ In the namespace `TauCeti.QuasisymmetricFunction`:
   `M_α M_β = ∑_γ c_(αβ)^γ M_γ` in `QSym_R`.
 * `monomialBasis_repr_of_stableMonomialQuasisymmetric_mul_of_stableMonomialQuasisymmetric`: the
   coordinate of `M_α M_β` at `M_γ` is the number of quasi-shuffles of `α` and `β` with weight `γ`.
+  Its companion `..._of_ne` says that the coordinates at compositions of any other degree vanish.
 
 In the namespace `TauCeti`:
 
@@ -92,6 +93,16 @@ theorem monomialBasis_repr_of_stableMonomialQuasisymmetric_mul_of_stableMonomial
   rw [of_stableMonomialQuasisymmetric_mul_of_stableMonomialQuasisymmetric, map_sum]
   simp only [map_nsmul, monomialBasis_repr_of_stableMonomialQuasisymmetric]
   simp [Finsupp.single_apply]
+
+/-- **The monomial coordinates of `M_α M_β` outside degree `n + m` vanish**: the coordinate of
+`M_α M_β` at `M_γ`, for a composition `γ` of `k ≠ n + m`, is zero. -/
+theorem monomialBasis_repr_of_stableMonomialQuasisymmetric_mul_of_stableMonomialQuasisymmetric_of_ne
+    (α : Composition n) (β : Composition m) {k : ℕ} (γ : Composition k) (hk : k ≠ n + m) :
+    (monomialBasis R).repr (DirectSum.of _ n (stableMonomialQuasisymmetric R α) *
+        DirectSum.of _ m (stableMonomialQuasisymmetric R β)) ⟨k, γ⟩ = 0 := by
+  rw [of_stableMonomialQuasisymmetric_mul_of_stableMonomialQuasisymmetric, map_sum]
+  simp only [map_nsmul, monomialBasis_repr_of_stableMonomialQuasisymmetric]
+  simp [hk.symm]
 
 end QuasisymmetricFunction
 
