@@ -468,7 +468,7 @@ theorem zariskiStage_zero_center :
     (zariskiStage X V hV l₀ hl₀ 0).center = l₀ (closedPoint (CommRingCat.of V)) := (rfl)
 
 /-- The initial stage has the identity projection. -/
-@[simp]
+@[simp↓]
 theorem zariskiStage_zero_toBase :
     (zariskiStage X V hV l₀ hl₀ 0).tower.toBase = 𝟙 X := BlowupTower.toBase_nil
 

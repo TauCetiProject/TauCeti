@@ -179,7 +179,7 @@ theorem sectionToBaseFunctionField_apply (W : Y.Opens) [Nonempty W] (r : Γ(Y, W
     f.sectionToBaseFunctionField W r = f.functionFieldEquiv.symm (Y.germToFunctionField W r) :=
   (rfl)
 
-@[simp]
+@[simp↓]
 theorem stalkToBaseFunctionField_germ {η : Y} {W : Y.Opens} [Nonempty W]
     (hηW : η ∈ W) (r : Γ(Y, W)) :
     f.stalkToBaseFunctionField η (Y.presheaf.germ W η hηW r) =
