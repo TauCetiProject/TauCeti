@@ -31,14 +31,22 @@ namespace TauCeti.TemperleyLieb
 
 open CliffordAlgebra
 
+/-- The ordered product of the two Majorana generators at a site. -/
+noncomputable def sitePair (N : ℕ) (j : Fin N) : CliffordAlgebra (cliffordForm (2 * N)) :=
+  majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) *
+    majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j))
+
+theorem sitePair_def (N : ℕ) (j : Fin N) :
+    sitePair N j = majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) *
+      majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j)) :=
+  (rfl)
+
 /-- The fermion parity of one site, with the even-indexed generator first. -/
 noncomputable def siteParity (N : ℕ) (j : Fin N) : CliffordAlgebra (cliffordForm (2 * N)) :=
-  (-Complex.I) • (majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) *
-    majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j)))
+  (-Complex.I) • sitePair N j
 
 theorem siteParity_def (N : ℕ) (j : Fin N) :
-    siteParity N j = (-Complex.I) • (majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) *
-      majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j))) :=
+    siteParity N j = (-Complex.I) • sitePair N j :=
   (rfl)
 
 /-- Site parity in terms of the occupation number operator. -/
@@ -46,31 +54,32 @@ theorem siteParity_eq_one_sub_two_mul (N : ℕ) (j : Fin N) :
     siteParity N j = 1 - 2 * (creation N j * annihilation N j) := by
   have h := annihilation_mul_creation_add_swap N j j
   rw [ite_eq_left rfl] at h
-  rw [siteParity_def, neg_smul, ← mul_smul_comm, ← annihilation_sub_creation,
-    ← annihilation_add_creation, mul_sub, add_mul, add_mul, annihilation_mul_self,
-    creation_mul_self, zero_add, add_zero, ← h, two_mul (creation N j * annihilation N j)]
-  abel
+  rw [siteParity_def, sitePair_def, neg_smul, ← mul_smul_comm]
+  rw [← annihilation_sub_creation, ← annihilation_add_creation]
+  simp only [mul_sub, add_mul, annihilation_mul_self, creation_mul_self, two_mul]
+  linear_combination (norm := abel) h
 
 /-- The parity factors at any two sites commute. -/
 theorem commute_siteParity (N : ℕ) (j k : Fin N) : Commute (siteParity N j) (siteParity N k) := by
   by_cases h : j = k
   · subst k
     exact Commute.refl _
-  rw [siteParity_def, siteParity_def]
+  simp only [siteParity_def, sitePair_def]
   apply Commute.smul_left
   apply Commute.smul_right
   apply commute_majorana_mul_majorana_of_ne <;> simp [h]
 
 @[simp]
 theorem siteParity_mul_self (N : ℕ) (j : Fin N) : siteParity N j * siteParity N j = 1 := by
-  rw [siteParity_def, neg_smul, neg_mul_neg]
+  rw [siteParity_def, sitePair_def, neg_smul, neg_mul_neg]
   exact I_smul_majorana_mul_majorana_mul_self_of_ne (by simp)
 
 @[simp]
 theorem cliffordAdjoint_siteParity (N : ℕ) (j : Fin N) :
     cliffordAdjoint (2 * N) (siteParity N j) = siteParity N j := by
-  rw [siteParity_def, map_smulₛₗ, cliffordAdjoint_mul, cliffordAdjoint_majorana,
-    cliffordAdjoint_majorana, majorana_mul_majorana_comm_of_ne (by simp)]
+  simp only [siteParity_def, sitePair_def, map_smulₛₗ, cliffordAdjoint_mul,
+    cliffordAdjoint_majorana]
+  rw [majorana_mul_majorana_comm_of_ne (by simp)]
   simp
 
 /-- Total fermion parity, the ordered product of the site parities. -/
@@ -112,27 +121,32 @@ theorem cliffordAdjoint_parityElement (N : ℕ) :
   rw [parityElement_def, List.ofFn_eq_map]
   exact (siteParity_prod_properties N _).2
 
-/-- Parity is the top Majorana monomial with phase `(-i) ^ N`. -/
-theorem parityElement_eq_smul_basis (N : ℕ) :
-    parityElement N = (-Complex.I) ^ N •
-      basis (cliffordForm (2 * N)) (Pi.basisFun ℂ (Fin (2 * N))) Finset.univ := by
-  let pair (j : Fin N) := majorana (2 * N) (finSumFinInterleaveEquiv N (.inl j)) *
-    majorana (2 * N) (finSumFinInterleaveEquiv N (.inr j))
-  have phase (l : List (Fin N)) :
-      (l.map (siteParity N)).prod = (-Complex.I) ^ l.length • (l.map pair).prod := by
-    induction l with
-    | nil => simp
-    | cons j l ih =>
-      rw [List.map_cons, List.prod_cons, ih, siteParity_def, smul_mul_smul_comm,
-        List.length_cons, pow_succ', List.map_cons, List.prod_cons]
-  rw [parityElement_def, List.ofFn_eq_map, phase, List.length_finRange,
-    basis_cliffordForm_eq_prod_majorana, Fin.sort_univ, ← List.ofFn_eq_map,
-    ← List.ofFn_eq_map, List.ofFn_mul' (majorana (2 * N)), List.prod_flatten, List.map_ofFn]
+/-- Each factor in an ordered product of site parities contributes a phase of `-i`. -/
+theorem prod_map_siteParity (N : ℕ) (l : List (Fin N)) :
+    (l.map (siteParity N)).prod = (-Complex.I) ^ l.length • (l.map (sitePair N)).prod := by
+  simpa only [List.length_map, List.map_map, Function.comp_def, funext (siteParity_def N)] using
+    (List.smul_prod (l.map (sitePair N)) (-Complex.I)).symm
+
+/-- The top basis monomial groups consecutive Majorana generators into site pairs. -/
+theorem basis_univ_eq_prod_sitePair (N : ℕ) :
+    basis (cliffordForm (2 * N)) (Pi.basisFun ℂ (Fin (2 * N))) Finset.univ =
+      ((List.finRange N).map (sitePair N)).prod := by
+  rw [basis_cliffordForm_eq_prod_majorana, Fin.sort_univ]
+  simp only [← List.ofFn_eq_map]
+  rw [List.ofFn_mul' (majorana (2 * N)), List.prod_flatten, List.map_ofFn]
+  refine congrArg List.prod (congrArg List.ofFn (funext fun j ↦ ?_))
   have ha (j : Fin N) : finSumFinInterleaveEquiv N (.inl j) = ⟨2 * j, by omega⟩ :=
     Fin.ext (val_finSumFinInterleaveEquiv_inl j)
   have hb (j : Fin N) : finSumFinInterleaveEquiv N (.inr j) = ⟨2 * j + 1, by omega⟩ :=
     Fin.ext (val_finSumFinInterleaveEquiv_inr j)
-  simp [List.ofFn_succ, Function.comp_def, pair, ha, hb]
+  simp [List.ofFn_succ, sitePair_def, ha, hb]
+
+/-- Parity is the top Majorana monomial with phase `(-i) ^ N`. -/
+theorem parityElement_eq_smul_basis (N : ℕ) :
+    parityElement N = (-Complex.I) ^ N •
+      basis (cliffordForm (2 * N)) (Pi.basisFun ℂ (Fin (2 * N))) Finset.univ := by
+  rw [parityElement_def, List.ofFn_eq_map, prod_map_siteParity, List.length_finRange,
+    basis_univ_eq_prod_sitePair]
 
 /-- Every Majorana generator reverses total parity. -/
 theorem parityElement_mul_majorana (N : ℕ) (k : Fin (2 * N)) :
