@@ -88,7 +88,9 @@ noncomputable instance simplicialCategoryOver (S : SSet.{u}) : SimplicialCategor
     rw [← cancel_mono (ihomOver Z.hom X.hom).ι, Category.assoc, Category.assoc, eComp_ι]
     refine (globalElement_ι (f ≫ g)).trans ?_
     rw [Over.comp_left, eHomEquiv_comp]
-    -- The enriched hom in the slice is the relative function complex by construction.
+    -- The instance chooses the relative function complex for each enriched hom.
+    -- After composing both global elements with the inclusions, the remaining equality
+    -- identifies the underlying arrow of the slice composite with f.left ≫ g.left.
     erw [tensorHom_comp_tensorHom_assoc, globalElement_ι f, globalElement_ι g]
     rfl
 
@@ -109,14 +111,19 @@ open CategoryTheory.Over
 
 variable {S : SSet.{u}}
 
+/-- On the relative function complex the vertex of a slice arrow is obtained
+by applying the inverse vertex equivalence to its underlying commuting triangle. -/
+lemma homEquiv'_eq_obj₀Equiv_symm {X Y : Over S} (f : X ⟶ Y) :
+    homEquiv' X Y f = (obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩ := by
+  rw [homEquiv'_apply, eHomEquiv_eq_unitHomEquiv_symm]
+  exact (unitHomEquiv _).apply_symm_apply _
+
 /-- The vertex in the mapping space associated to a morphism in the slice is its underlying
 map of simplicial sets, equipped with the commuting triangle. -/
 @[simp]
 lemma obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
     dsimp% obj₀Equiv (p := Y.hom) (f := X.hom) (homEquiv' X Y f) = ⟨f.left, f.w⟩ := by
-  -- The unit equivalence acts on the relative function complex underlying sHom.
-  erw [homEquiv'_apply, eHomEquiv_eq_unitHomEquiv_symm, Equiv.apply_symm_apply,
-    Equiv.apply_symm_apply]
+  rw [homEquiv'_eq_obj₀Equiv_symm, Equiv.apply_symm_apply]
 
 /-- The slice arrow represented by a vertex has the corresponding underlying map. -/
 @[simp]
