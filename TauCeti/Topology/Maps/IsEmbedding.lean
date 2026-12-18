@@ -20,6 +20,12 @@ Read the same way, an embedding carries neighbourhoods to neighbourhoods within 
 (`Topology.IsEmbedding.mem_nhdsWithin_of_image_subset`): a subset `T` of `S` whose image in `B`
 contains the values of `g` near `a` is a neighbourhood of `g a` within the range of `g`. This is
 how a face of a compactified moduli space is seen to contain a neighbourhood of a point in it.
+
+Two embeddings `a : A → C` and `b : B → C` whose ranges agree inside an open set `W`,
+`range b = range a ∩ W`, compare by an open embedding: `b` factors through `a` as `a ∘ e = b` with
+`e = invFun a ∘ b` an open embedding of `B` into `A` with range `a⁻¹(W)`
+(`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`). This is how a neighbourhood in one space is
+identified with an open subset of a model space when both embed in a common third space.
 -/
 
 public section
@@ -52,5 +58,22 @@ theorem mem_nhdsWithin_of_image_subset (hg : IsEmbedding g) (hS : ∀ a, g a ∈
   obtain ⟨p, hp, hpa⟩ := hUT ⟨a', ha', rfl⟩
   obtain rfl : p = S.codRestrict g hS a' := Subtype.ext hpa
   exact hp
+
+/-- **Comparing two embeddings with the same range inside an open set.** Let `a : A → C` and
+`b : B → C` be embeddings with `range b = range a ∩ W` for an open set `W`. Then `b` factors through
+`a` by the open embedding `invFun a ∘ b`, whose range is `a⁻¹(W)`. -/
+theorem isOpenEmbedding_invFun_comp {B C : Type*} [TopologicalSpace B] [TopologicalSpace C]
+    [Nonempty A] {a : A → C} {b : B → C} (ha : IsEmbedding a) (hb : IsEmbedding b) {W : Set C}
+    (hW : IsOpen W) (h : range b = range a ∩ W) : IsOpenEmbedding (Function.invFun a ∘ b) := by
+  have hab : a ∘ (Function.invFun a ∘ b) = b :=
+    funext fun y ↦ Function.invFun_eq ((h.le (mem_range_self y)).1)
+  refine ⟨ha.of_comp_iff.1 (by rw [hab]; exact hb), ?_⟩
+  convert hW.preimage ha.continuous using 1
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ((congrFun hab y).symm ▸ h.le (mem_range_self y)).2
+  · obtain ⟨y, hy⟩ := h.ge ⟨mem_range_self x, hx⟩
+    exact ⟨y, by rw [Function.comp_apply, hy, Function.leftInverse_invFun ha.injective]⟩
 
 end Topology.IsEmbedding
