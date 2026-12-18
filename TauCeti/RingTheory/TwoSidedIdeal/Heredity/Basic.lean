@@ -38,11 +38,24 @@ structure TwoSidedIdeal.IsLeftHeredity (J : TwoSidedIdeal A) : Prop where
 
 namespace TwoSidedIdeal
 
+/-- The left module of a two-sided ideal agrees with its underlying left ideal. -/
+def asIdealLinearEquiv (J : TwoSidedIdeal A) : J ≃ₗ[A] J.asIdeal where
+  toFun x := ⟨x.val, mem_asIdeal.mpr x.property⟩
+  invFun x := ⟨x.val, mem_asIdeal.mp x.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
 /-- The zero ideal is a left heredity ideal of every ring. -/
 @[simp]
 theorem isLeftHeredity_bot : (⊥ : TwoSidedIdeal A).IsLeftHeredity where
   idempotent := by simp
-  projective := inferInstanceAs (Module.Projective A ↥(⊥ : Submodule A A))
+  projective := by
+    have : Module.Projective A ↥(asIdeal (⊥ : TwoSidedIdeal A)) := by
+      rw [bot_asIdeal]
+      infer_instance
+    exact Module.Projective.of_equiv' (asIdealLinearEquiv (⊥ : TwoSidedIdeal A)).symm
   radical := by simp
 
 /-- The unit ideal is left heredity precisely when the ring has zero radical. -/
@@ -50,6 +63,9 @@ theorem isLeftHeredity_bot : (⊥ : TwoSidedIdeal A).IsLeftHeredity where
 theorem isLeftHeredity_top_iff :
     (⊤ : TwoSidedIdeal A).IsLeftHeredity ↔ Ring.jacobson A = ⊥ := by
   refine ⟨fun h ↦ by simpa using h.radical, fun h ↦ ⟨by simp, ?_, by simp [h]⟩⟩
-  exact Module.Projective.of_equiv' (Submodule.topEquiv (R := A) (M := A)).symm
+  have : Module.Projective A ↥(asIdeal (⊤ : TwoSidedIdeal A)) := by
+    rw [top_asIdeal]
+    exact Module.Projective.of_equiv' (Submodule.topEquiv (R := A) (M := A)).symm
+  exact Module.Projective.of_equiv' (asIdealLinearEquiv (⊤ : TwoSidedIdeal A)).symm
 
 end TwoSidedIdeal
