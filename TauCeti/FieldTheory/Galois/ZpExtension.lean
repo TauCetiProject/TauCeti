@@ -573,13 +573,8 @@ theorem isScalarTower_layerAlgebra_layerAlgebra {n m k : ℕ} (hnm : n ≤ m) (h
 /-- **`[Kₘ : Kₙ] = p ^ (m - n)`** for `n ≤ m`, along `layerAlgebra`. -/
 theorem finrank_layerAlgebra {n m : ℕ} (h : n ≤ m) :
     letI := E.layerAlgebra h
-    Module.finrank (E.layer n) (E.layer m) = p ^ (m - n) := by
-  let := E.layerAlgebra h
-  have := E.isScalarTower_layerAlgebra h
-  have hmul := Module.finrank_mul_finrank K (E.layer n) (E.layer m)
-  rw [finrank_layer, finrank_layer] at hmul
-  refine Nat.eq_of_mul_eq_mul_left (pow_pos (Fact.out : p.Prime).pos n) ?_
-  rw [hmul, ← pow_add, Nat.add_sub_of_le h]
+    Module.finrank (E.layer n) (E.layer m) = p ^ (m - n) :=
+  (relfinrank_eq_finrank_of_le (E.layer_mono h)).symm.trans (E.relfinrank_layer n m)
 
 /-- `Kₘ` is Galois over `Kₙ` for `n ≤ m`, along `layerAlgebra`. -/
 theorem isGalois_layerAlgebra {n m : ℕ} (h : n ≤ m) :

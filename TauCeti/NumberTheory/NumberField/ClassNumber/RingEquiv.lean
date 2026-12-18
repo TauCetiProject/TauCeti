@@ -142,8 +142,8 @@ variable {G K} in
 automorphism of `𝓞 K` by which it acts. -/
 theorem classGroupAction_eq_mulEquiv (g : G) :
     classGroupAction G K g = ClassGroup.mulEquiv (MulSemiringAction.toRingEquiv G (𝓞 K) g) := by
-  rw [classGroupAction, MonoidHom.comp_apply, ClassGroup.mulEquivHom_apply]
-  rfl
+  rw [classGroupAction, MonoidHom.comp_apply, ClassGroup.mulEquivHom_apply,
+    MulSemiringAction.toRingAut_apply]
 
 variable {G K} in
 /-- Elements of two groups acting on `K` by the same ring automorphism act on ideal classes in the
