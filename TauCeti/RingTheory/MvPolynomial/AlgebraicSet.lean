@@ -41,25 +41,26 @@ theorem isAlgebraicSet_iff :
         x ∈ S := Iff.rfl
 
 /-- The ideal of all polynomials that vanish on the coordinate image of `S`. -/
-noncomputable def vanishingIdeal (c : G → ι → R) (S : Set G) : Ideal (MvPolynomial ι R) :=
+noncomputable def coordVanishingIdeal (c : G → ι → R) (S : Set G) : Ideal (MvPolynomial ι R) :=
   ⨅ x ∈ S, RingHom.ker (eval (c x))
 
 @[simp]
-theorem mem_vanishingIdeal_iff {p : MvPolynomial ι R} :
-    p ∈ vanishingIdeal c S ↔ ∀ x ∈ S, eval (c x) p = 0 := by
-  simp only [vanishingIdeal, Ideal.mem_iInf, RingHom.mem_ker]
+theorem mem_coordVanishingIdeal_iff {p : MvPolynomial ι R} :
+    p ∈ coordVanishingIdeal c S ↔ ∀ x ∈ S, eval (c x) p = 0 := by
+  simp only [coordVanishingIdeal, Ideal.mem_iInf, RingHom.mem_ker]
 
 /-- A larger set imposes more conditions on its vanishing ideal. -/
-theorem vanishingIdeal_antitone (c : G → ι → R) : Antitone (vanishingIdeal c) := by
+theorem coordVanishingIdeal_antitone (c : G → ι → R) : Antitone (coordVanishingIdeal c) := by
   intro S T h
-  unfold vanishingIdeal
+  unfold coordVanishingIdeal
   exact iInf_le_iInf_of_subset h
 
 /-- Over a field this is the vanishing ideal of the coordinate image. -/
-theorem vanishingIdeal_eq_vanishingIdeal_image {K : Type*} [Field K] (c : G → ι → K) (S : Set G) :
-    vanishingIdeal c S = MvPolynomial.vanishingIdeal K (c '' S) := by
+theorem coordVanishingIdeal_eq_mvPolynomial_vanishingIdeal_image {K : Type*} [Field K]
+    (c : G → ι → K) (S : Set G) :
+    coordVanishingIdeal c S = MvPolynomial.vanishingIdeal K (c '' S) := by
   ext p
-  simp only [mem_vanishingIdeal_iff, MvPolynomial.mem_vanishingIdeal_iff, Set.forall_mem_image,
+  simp only [mem_coordVanishingIdeal_iff, MvPolynomial.mem_vanishingIdeal_iff, Set.forall_mem_image,
     MvPolynomial.aeval_eq_eval]
 
 namespace IsAlgebraicSet
@@ -67,13 +68,13 @@ namespace IsAlgebraicSet
 /-- A point belongs to an algebraic set if and only if all polynomials in its
 vanishing ideal vanish at the point. -/
 theorem mem_iff (hS : IsAlgebraicSet c S) {x : G} :
-    x ∈ S ↔ ∀ p ∈ vanishingIdeal c S, eval (c x) p = 0 :=
-  ⟨fun hx _ hp ↦ mem_vanishingIdeal_iff.mp hp x hx,
-    fun h ↦ hS x fun p hp ↦ h p (mem_vanishingIdeal_iff.mpr hp)⟩
+    x ∈ S ↔ ∀ p ∈ coordVanishingIdeal c S, eval (c x) p = 0 :=
+  ⟨fun hx _ hp ↦ mem_coordVanishingIdeal_iff.mp hp x hx,
+    fun h ↦ hS x fun p hp ↦ h p (mem_coordVanishingIdeal_iff.mpr hp)⟩
 
-theorem subset_of_vanishingIdeal_le (hT : IsAlgebraicSet c T)
-    (h : vanishingIdeal c T ≤ vanishingIdeal c S) : S ⊆ T :=
-  fun x hx ↦ hT.mem_iff.mpr fun _ hp ↦ mem_vanishingIdeal_iff.mp (h hp) x hx
+theorem subset_of_coordVanishingIdeal_le (hT : IsAlgebraicSet c T)
+    (h : coordVanishingIdeal c T ≤ coordVanishingIdeal c S) : S ⊆ T :=
+  fun x hx ↦ hT.mem_iff.mpr fun _ hp ↦ mem_coordVanishingIdeal_iff.mp (h hp) x hx
 
 end IsAlgebraicSet
 
@@ -84,7 +85,7 @@ theorem isAlgebraicSet_iff_exists :
         S = c ⁻¹' affineZeroLocus (fun p : P ↦ (p : MvPolynomial ι R)) := by
   constructor
   · intro h
-    refine ⟨↑(vanishingIdeal c S), ?_⟩
+    refine ⟨↑(coordVanishingIdeal c S), ?_⟩
     ext x
     rw [h.mem_iff, mem_preimage, mem_affineZeroLocus]
     exact ⟨fun h p ↦ h p.val p.property, fun h p hp ↦ h ⟨p, hp⟩⟩
@@ -149,9 +150,10 @@ theorem exists_minimal [IsNoetherianRing (MvPolynomial ι R)] (hS : IsAlgebraicS
       ∀ T ⊆ M, IsAlgebraicSet c T → P T → T = M := by
   let F := {T | T ⊆ S ∧ IsAlgebraicSet c T ∧ P T}
   obtain ⟨M, ⟨hMS, hM, hp⟩, hm⟩ := exists_maximalFor_of_wellFoundedGT
-    (· ∈ F) (vanishingIdeal c) ⟨S, Subset.rfl, hS, h⟩
+    (· ∈ F) (coordVanishingIdeal c) ⟨S, Subset.rfl, hS, h⟩
   refine ⟨M, hMS, hM, hp, fun T hTM hT ht ↦ Subset.antisymm hTM ?_⟩
-  exact hT.subset_of_vanishingIdeal_le (hm ⟨hTM.trans hMS, hT, ht⟩ (vanishingIdeal_antitone c hTM))
+  exact hT.subset_of_coordVanishingIdeal_le
+    (hm ⟨hTM.trans hMS, hT, ht⟩ (coordVanishingIdeal_antitone c hTM))
 
 end IsAlgebraicSet
 
