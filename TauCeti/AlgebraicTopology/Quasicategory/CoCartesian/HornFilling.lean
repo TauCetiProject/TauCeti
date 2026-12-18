@@ -126,16 +126,11 @@ lemma IsCoCartesian.of_map_fullEnhancedSubcategory_ι {P : X _⦋0⦌ → Prop} 
   refine isCoCartesian_of_hornFilling_zero f _ fun n σ₀ τ hσ₀ hτ ↦ ?_
   obtain ⟨σ, hσ, hστ⟩ := hf.exists_lift_horn_zero (σ₀ ≫ (X.fullEnhancedSubcategory P).ι)
     (by simp [hσ₀]) τ (by simpa using hτ)
-  -- Every vertex of `Δ[n + 2]` lies in the horn, so `σ` sends it into the subcategory.
-  have hσP : Subcomplex.range σ ≤ X.fullEnhancedSubcategory P := by
-    refine (range_le_fullEnhancedSubcategory_iff _ _).2 fun z ↦ ?_
-    have hz : z ∈ (Λ[n + 2, 0] : (Δ[n + 2] : SSet.{u}).Subcomplex).obj (Opposite.op ⦋0⦌) := by simp
-    have h : σ.app _ z = (σ₀.app _ ⟨z, hz⟩).val := congr($(hσ).app _ ⟨z, hz⟩)
-    rw [h]
-    exact (mem_fullEnhancedSubcategory_obj_zero_iff P _).1 (σ₀.app _ ⟨z, hz⟩).property
-  refine ⟨Subcomplex.lift σ hσP, ?_, ?_⟩
-  · rw [← cancel_mono (X.fullEnhancedSubcategory P).ι, Category.assoc, Subcomplex.lift_ι, hσ]
-  · rw [← Category.assoc, Subcomplex.lift_ι, hστ]
+  -- Every vertex of `Δ[n + 2]` lies in the horn, so the filler factors through the subcategory.
+  have sq : CommSq σ₀ Λ[n + 2, 0].ι (X.fullEnhancedSubcategory P).ι σ := ⟨hσ.symm⟩
+  have := hasLiftingProperty_fullEnhancedSubcategory_ι P Λ[n + 2, 0].ι
+    fun y ↦ ⟨⟨y, by simp⟩, rfl⟩
+  exact ⟨sq.lift, sq.fac_left, by rw [← Category.assoc, sq.fac_right, hστ]⟩
 
 
 /-- **An edge of a quasicategory is an equivalence exactly when it is coCartesian over a point**
