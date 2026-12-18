@@ -13,15 +13,17 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a Morse–Smale
 pseudo-gradient adapted to `f`, and `𝔬` orientations of the unstable manifolds. Suppose that two
-critical points `p` and `q` of consecutive index, `ind p = ind q + 1`, are joined by exactly one
-trajectory. Then the boundary coefficient `u = ⟨∂ p, q⟩` is `±1`
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one`),
-a unit of every coefficient ring `R`, and the pair can be cancelled from the integral Morse complex
-by Gaussian elimination: the integral Morse complex with coefficients in `R` is homotopy equivalent
-to the complex `C'` on the remaining critical points
+critical points `p` and `q` of consecutive index, `ind p = ind q + 1`, are joined by a boundary
+coefficient `u = ⟨∂ p, q⟩` that is a unit of the coefficient ring `R`. This holds for every `R`
+when exactly one trajectory joins them, since then `u = ±1`
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one`).
+Then the pair can be cancelled from the integral Morse complex by Gaussian elimination: the
+integral Morse complex with coefficients in `R` is homotopy equivalent to the complex `C'` on the
+remaining critical points
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCancellationHomotopyEquiv`), whose term
-in degree `n` is the free module on the critical points of index `n` other than `p` and `q`, and
-whose boundary coefficient from `i` to `j` is the integer
+in degree `n` is the free module on the critical points of index `n` other than `p` and `q`. When
+a single trajectory joins `p` and `q`, the boundary coefficient of `C'` from `i` to `j` is the
+integer
 
 `⟨∂ i, j⟩ - ⟨∂ i, q⟩ u ⟨∂ p, j⟩`
 
@@ -46,7 +48,7 @@ equivalence is that of Gaussian elimination, `LinearMap.gaussianEliminationHomot
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso`: the integral Morse complex
   is the chain complex of the integral Morse boundary graded by the index.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCancellationComplex`: the Morse complex
-  with a pair of critical points joined by a single trajectory cancelled.
+  with a pair of critical points joined by a unit boundary coefficient cancelled.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCancellationHomotopyEquiv`: the
   homotopy equivalence from the integral Morse complex to it.
 
@@ -54,8 +56,10 @@ equivalence is that of Gaussian elimination, `LinearMap.gaussianEliminationHomot
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `IsMorseSmale.isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one`: a single trajectory
+  gives a unit boundary coefficient.
 * `IsMorseSmale.gaussianElimination_signedMorseBoundary_single_apply`: the boundary coefficients
-  of the complex with the pair cancelled.
+  of the complex with the pair cancelled, for a single trajectory.
 
 ## References
 
@@ -83,16 +87,6 @@ namespace IsAdaptedPseudoGradient
 
 variable {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X}
   {hf : IsMorse 𝓘(ℝ, E) f} {R : Type*} [Ring R]
-
-/-- **The integral boundary lowers the index by one**: a nonzero coefficient of the boundary of a
-critical point joins critical points whose indices differ by one. -/
-theorem morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero
-    {p q : criticalPoints 𝓘(ℝ, E) f} {a : R}
-    (h : hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p a) q ≠ 0) :
-    manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
-  refine morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero (hX := hX) (𝔬 := 𝔬) fun h0 ↦
-    h ?_
-  rw [signedMorseBoundary_single_apply, h0, Int.cast_zero, mul_zero]
 
 variable (hf R) in
 /-- The graded integral Morse boundary is the component of the total integral Morse boundary from
@@ -143,23 +137,26 @@ theorem signedMorseComplexIso_inv_f (n : ℕ) :
 
 variable {p q : criticalPoints 𝓘(ℝ, E) f}
   (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-  (h1 : (hX.morseTrajectorySlice p q).ncard = 1)
+  (hu : IsUnit (hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p 1) q))
 
-include h hpq h1 in
+include h hpq in
 /-- If a single trajectory joins critical points `p` and `q` of consecutive index, the coefficient
 of `q` in the integral boundary of `p` is a unit of every coefficient ring. -/
-theorem isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one :
+theorem isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one
+    (h1 : (hX.morseTrajectorySlice p q).ncard = 1) :
     IsUnit (hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p 1) q) := by
   rw [signedMorseBoundary_single_apply, one_mul]
   rcases signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one (𝔬 := 𝔬) h hf hpq h1
     with h' | h' <;> simp [h']
 
 variable (hf 𝔬 R) in
-/-- **The Morse complex with a cancelled pair.** If a single trajectory joins critical points `p`
-and `q` of consecutive index, this is the chain complex of the reduced boundary of Gaussian
-elimination (`LinearMap.gaussianElimination`) at `p` and `q`: its term in degree `n` is the free
-module on the critical points of index `n` other than `p` and `q`, and its boundary coefficients
-are computed by `gaussianElimination_signedMorseBoundary_single_apply`. -/
+/-- **The Morse complex with a cancelled pair.** If critical points `p` and `q` of consecutive
+index are joined by a boundary coefficient `⟨∂ p, q⟩` that is a unit of `R`, for instance because a
+single trajectory joins them (`isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one`), this is
+the chain complex of the reduced boundary of Gaussian elimination (`LinearMap.gaussianElimination`)
+at `p` and `q`: its term in degree `n` is the free module on the critical points of index `n` other
+than `p` and `q`. For a single trajectory, its boundary coefficients are computed by
+`gaussianElimination_signedMorseBoundary_single_apply`. -/
 -- The body is exposed so that the terms of the complex compute to the free modules on the
 -- remaining critical points of each index.
 @[expose]
@@ -169,14 +166,13 @@ noncomputable def signedMorseCancellationComplex : ChainComplex (ModuleCat R) �
     (fun _ _ _ ↦ LinearMap.eq_add_one_of_gaussianElimination_single_apply_ne_zero
       (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero) hpq)
     (LinearMap.gaussianElimination_comp_self (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬)
-      (by rintro rfl; omega)
-      (h.isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one hpq h1))
+      (by rintro rfl; omega) hu)
 
 /-- The term of degree `n` of the Morse complex with a cancelled pair `p`, `q` is the free module
 on the critical points of index `n` other than `p` and `q`. -/
 @[simp]
 theorem signedMorseCancellationComplex_X (n : ℕ) :
-    (h.signedMorseCancellationComplex 𝔬 hf R hpq h1).X n =
+    (h.signedMorseCancellationComplex 𝔬 hf R hpq hu).X n =
       ModuleCat.of R ({i : ({p, q}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)) //
         manifoldMorseIndex 𝓘(ℝ, E) f (i : criticalPoints 𝓘(ℝ, E) f) = n} →₀ R) :=
   (rfl)
@@ -184,7 +180,7 @@ theorem signedMorseCancellationComplex_X (n : ℕ) :
 /-- The differentials of the Morse complex with a cancelled pair are the components of the reduced
 boundary of Gaussian elimination. -/
 theorem signedMorseCancellationComplex_d (i j : ℕ) :
-    (h.signedMorseCancellationComplex 𝔬 hf R hpq h1).d i j =
+    (h.signedMorseCancellationComplex 𝔬 hf R hpq hu).d i j =
       ModuleCat.ofHom (LinearMap.finsuppComponent
         (fun i : ({p, q}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)) ↦
           manifoldMorseIndex 𝓘(ℝ, E) f (i : criticalPoints 𝓘(ℝ, E) f))
@@ -193,40 +189,75 @@ theorem signedMorseCancellationComplex_d (i j : ℕ) :
         ((hX.signedMorseBoundary 𝔬 hf R).gaussianElimination p q) i j) :=
   (rfl)
 
-include h hpq h1 in
+include h hpq in
 /-- **The boundary of the Morse complex with a cancelled pair.** If a single trajectory joins
 critical points `p` and `q` of consecutive index, with boundary coefficient `u = ⟨∂ p, q⟩ = ±1`,
 then the reduced boundary of Gaussian elimination at `p` and `q`, the boundary of
 `signedMorseCancellationComplex`, has as coefficient of `j` in the boundary of `i`, for critical
 points `i` and `j` other than `p` and `q`, the integer `⟨∂ i, j⟩ - ⟨∂ i, q⟩ u ⟨∂ p, j⟩`. -/
 theorem gaussianElimination_signedMorseBoundary_single_apply
+    (h1 : (hX.morseTrajectorySlice p q).ncard = 1)
     (i j : ({p, q}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f))) :
     (hX.signedMorseBoundary 𝔬 hf R).gaussianElimination p q (Finsupp.single i 1) j =
       ((hX.signedMorseBoundaryCoeff 𝔬 i j -
         hX.signedMorseBoundaryCoeff 𝔬 i q * hX.signedMorseBoundaryCoeff 𝔬 p q *
           hX.signedMorseBoundaryCoeff 𝔬 p j : ℤ) : R) := by
-  rw [LinearMap.gaussianElimination_single_apply, signedMorseBoundary_single_apply,
-    signedMorseBoundary_single_apply, signedMorseBoundary_single_apply,
-    signedMorseBoundary_single_apply, one_mul, one_mul, one_mul, one_mul]
+  simp only [LinearMap.gaussianElimination_single_apply, signedMorseBoundary_single_apply, one_mul]
   have hinv : Ring.inverse (-1 : R) = -1 := by simpa using Ring.inverse_unit (-1 : Rˣ)
   rcases signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one (𝔬 := 𝔬) h hf hpq h1
     with h' | h' <;> simp [h', hinv]
 
 variable (hf 𝔬 R) in
-/-- **Cancelling a pair of critical points joined by a single trajectory.** If a single trajectory
-joins critical points `p` and `q` of a Morse–Smale pair with `ind p = ind q + 1`, the integral
-Morse complex with coefficients in any ring `R` is homotopy equivalent to the complex
-`signedMorseCancellationComplex` on the other critical points. In particular they have the same
-homology in each degree. The homotopy equivalence is the projection of Gaussian elimination at
-`p` and `q`. -/
+/-- **Cancelling a pair of critical points.** If critical points `p` and `q` of a Morse–Smale pair
+with `ind p = ind q + 1` are joined by a boundary coefficient `⟨∂ p, q⟩` that is a unit of `R`, for
+instance because a single trajectory joins them
+(`isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one`), the integral Morse complex with
+coefficients in `R` is homotopy equivalent to the complex `signedMorseCancellationComplex` on the
+other critical points. In particular they have the same homology in each degree. The homotopy
+equivalence is the projection of Gaussian elimination at `p` and `q`. -/
 noncomputable def signedMorseCancellationHomotopyEquiv :
-    HomotopyEquiv (h.signedMorseComplex 𝔬 hf R) (h.signedMorseCancellationComplex 𝔬 hf R hpq h1) :=
+    HomotopyEquiv (h.signedMorseComplex 𝔬 hf R) (h.signedMorseCancellationComplex 𝔬 hf R hpq hu) :=
   (HomotopyEquiv.ofIso (h.signedMorseComplexIso 𝔬 hf R)).trans
     (LinearMap.gaussianEliminationHomotopyEquiv
       (deg := fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p)
       (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
-      (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq
-      (h.isUnit_signedMorseBoundary_single_apply_of_ncard_eq_one hpq h1))
+      (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu)
+
+/-- The homotopy equivalence cancelling `p` and `q` is the projection of Gaussian elimination at
+`p` and `q` in each degree. -/
+@[simp]
+theorem signedMorseCancellationHomotopyEquiv_hom_f (n : ℕ) :
+    (h.signedMorseCancellationHomotopyEquiv 𝔬 hf R hpq hu).hom.f n =
+      ModuleCat.ofHom (LinearMap.finsuppComponent
+        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p)
+        (fun i : ({p, q}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)) ↦
+          manifoldMorseIndex 𝓘(ℝ, E) f (i : criticalPoints 𝓘(ℝ, E) f))
+        ((hX.signedMorseBoundary 𝔬 hf R).gaussianEliminationContraction p q
+          (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) (by rintro rfl; omega) hu).proj
+        n n) :=
+  -- The isomorphism with the chain complex of the graded boundary is the identity in each degree
+  -- (`signedMorseComplexIso_hom_f`).
+  (Category.id_comp _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_hom_f
+    (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
+    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu n
+
+/-- The homotopy inverse of the homotopy equivalence cancelling `p` and `q` is the inclusion of
+Gaussian elimination at `p` and `q` in each degree. -/
+@[simp]
+theorem signedMorseCancellationHomotopyEquiv_inv_f (n : ℕ) :
+    (h.signedMorseCancellationHomotopyEquiv 𝔬 hf R hpq hu).inv.f n =
+      ModuleCat.ofHom (LinearMap.finsuppComponent
+        (fun i : ({p, q}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f)) ↦
+          manifoldMorseIndex 𝓘(ℝ, E) f (i : criticalPoints 𝓘(ℝ, E) f))
+        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p)
+        ((hX.signedMorseBoundary 𝔬 hf R).gaussianEliminationContraction p q
+          (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) (by rintro rfl; omega) hu).incl
+        n n) :=
+  -- The isomorphism with the chain complex of the graded boundary is the identity in each degree
+  -- (`signedMorseComplexIso_inv_f`).
+  (Category.comp_id _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_inv_f
+    (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
+    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu n
 
 end IsMorseSmale
 

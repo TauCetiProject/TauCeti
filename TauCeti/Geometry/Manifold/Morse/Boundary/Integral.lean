@@ -78,7 +78,8 @@ the mod-two statement is
   can evaluate a signed sum of linear equivalences pointwise or sum a constant family by
   multiplying by the signed boundary coefficient.
 * `TauCeti.IsAdaptedPseudoGradient.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero`:
-  the boundary lowers the index by one.
+  the boundary lowers the index by one. Its form for the coefficients of `signedMorseBoundary`
+  is `morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero`, in the same namespace.
 * `TauCeti.IsAdaptedPseudoGradient.value_lt_of_signedMorseBoundaryCoeff_ne_zero`: the boundary
   lowers the critical value.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signEquiv`: the boundary anticommutes
@@ -432,6 +433,17 @@ theorem signedMorseBoundary_single_apply (p q : criticalPoints 𝓘(ℝ, E) f) (
       a * (hX.signedMorseBoundaryCoeff 𝔬 p q : R) :=
   haveI := hf.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_single_apply _ p a q
+
+variable {hf} in
+/-- **The integral boundary lowers the index by one**: a nonzero coefficient of the boundary of a
+critical point joins critical points whose indices differ by one. -/
+theorem morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero
+    {p q : criticalPoints 𝓘(ℝ, E) f} {a : R}
+    (h : hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p a) q ≠ 0) :
+    manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
+  refine morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero (hX := hX) (𝔬 := 𝔬) fun h0 ↦
+    h ?_
+  rw [signedMorseBoundary_single_apply, h0, Int.cast_zero, mul_zero]
 
 /-- **`∂² = 0` on the boundary coefficients.** If the integral Morse boundary squares to zero, then
 for all critical points `r` and `q` the products of the boundary coefficients from `r` to `p` and
