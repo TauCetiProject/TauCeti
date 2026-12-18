@@ -57,6 +57,9 @@ idempotents (`TauCeti.TypeDAStructure.boxTensorTypeD`) is invariant under homoto
   restriction `P ⊠ (F, G)|_I` is a morphism of `P ⊠_I N`
   (`TauCeti.TypeDAStructure.submatrix_boxCompHomotopy_mem_morphisms`), as `P ⊠_I H` is
   (`TauCeti.TypeDAStructure.boxTensorMorphism_mem_morphisms`).
+  The composite identity on all generators only requires cycles. For the restriction, support
+  of `G` at the original idempotents ensures that `P ⊠ (F, G)` vanishes at mismatched outputs
+  (`TauCeti.TypeDAStructure.boxCompHomotopy_eq_zero_of_isRightIdemCompatible`).
   Applied also with the roles of `N` and `N'` exchanged, a homotopy equivalence from `N` to `N'`
   induces a homotopy equivalence from `P ⊠_I N` to `P ⊠_I N'`.
 
@@ -419,7 +422,7 @@ theorem boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism_of_coeff_eq_zero 
         ((P.boxCompHomotopy N N' N F G).submatrix Subtype.val Subtype.val +
           P.boxTensorMorphism idemA N N H) :=
   boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism_of_eq hPu hP hιA hdB hN hF hG hG' hH
-    (P.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero N N' N hdB hN hN hPK hF' hG hG')
+    (P.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero N N' N hdB hPK hF' hG')
     (P.morphismDifferential_boxMorphism_eq_add_of_coeff_eq_zero N N hdB hN hN hPK hH')
 
 /-- **Homotopy invariance of the box tensor product of bounded type `D` structures with a type `DA`
@@ -452,7 +455,7 @@ theorem boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism_of_lt [DecidableE
         ((P.boxCompHomotopy N N' N F G).submatrix Subtype.val Subtype.val +
           P.boxTensorMorphism idemA N N H) :=
   boxTensorMorphism_mul_boxTensorMorphism_add_idMorphism_of_eq hPu hP hιA hdB hN hF hG hG' hH
-    (P.morphismDifferential_boxCompHomotopy_of_lt N N' N hdB hN hN h hh h' hh' h hh hF' hG hG')
+    (P.morphismDifferential_boxCompHomotopy_of_lt N N' N hdB h hh h' hh' h hh hF' hG')
     (P.morphismDifferential_boxMorphism_eq_add_of_lt N N hdB hN hN h hh h hh hH')
 
 end BoxTensor
