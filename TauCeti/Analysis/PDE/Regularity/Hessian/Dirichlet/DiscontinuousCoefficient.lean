@@ -94,8 +94,7 @@ theorem exists_radialCoefficient_ne_zero_firstOrder_mem_w1p0Submodule {p : ℝ�
   -- Since `1 ≤ p < n`, the dimension is at least two.
   have hn : 2 ≤ n := Nat.one_lt_cast.1 ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans_lt hpn)
   have hn0 : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  obtain ⟨γ, hγ0, hγ1, hγp, -⟩ := exists_exponent_lt_of_lt hn (ENNReal.natCast_ne_top n) hpn
-    (ENNReal.half_lt_self (by exact_mod_cast (by omega : n ≠ 0)) (ENNReal.natCast_ne_top n)) hpn
+  obtain ⟨γ, hγ0, hγ1, hγp⟩ := exists_exponent_neg_lt_sub_two_mul_of_lt hpn
   refine ⟨(n + γ - 2) / (1 - γ), γ, div_pos (by linarith) (by linarith), hγ0, hγ1,
     fun {R} hR => ?_⟩
   set Ω : Opens (EuclideanSpace ℝ (Fin n)) := ⟨ball 0 R, isOpen_ball⟩
