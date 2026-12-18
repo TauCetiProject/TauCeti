@@ -19,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Family.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The index of a pair of pants in terms of the Conley–Zehnder indices of its ends
@@ -544,7 +545,7 @@ private theorem piecewise_endData {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ),
     exact fun _ ↦ rfl
   · simpa only [Finset.piecewise_eq_of_mem _ _ _ hp] using hHs p
   · simp only [Finset.piecewise_eq_of_notMem _ _ _ hp]
-    exact contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
+    exact contDiff_uncurry_mul_norm_sq ℂ _
   · simpa only [positiveEndHamiltonian_piecewise, Finset.piecewise_eq_of_mem _ _ _ hp] using
       hy p t
   · simpa only [positiveEndHamiltonian_piecewise, Finset.piecewise_eq_of_notMem _ _ _ hp] using
@@ -641,7 +642,7 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
         (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) hHq rfl,
       orbitConleyZehnderIndex_congr _ _ _
         (contDiff_uncurry_positiveEndHamiltonian (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2)
-          (q := q) (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)))
+          (q := q) (contDiff_uncurry_mul_norm_sq ℂ _))
         continuous_const hGq
         (Finset.piecewise_eq_of_notMem _ _ _ hq),
       orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_of_mem_Ioo

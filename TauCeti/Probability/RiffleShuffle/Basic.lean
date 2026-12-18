@@ -29,6 +29,8 @@ The permutations `Equiv.Perm (Fin n)` carry a measurable structure given by inst
 
 * `TauCeti.Probability.isProbabilityMeasure_riffleShuffle`: for `q ≠ 0`, the `q`-shuffle is a
   probability measure.
+* `TauCeti.Probability.riffleShuffle_apply₀` computes the mass of a null-measurable set by
+  counting the words whose standardizations lie in it.
 * `TauCeti.Probability.riffleShuffle_one_left`: the `1`-shuffle is the Dirac measure at the
   identity, the unit of the convolution.
 * `TauCeti.Probability.riffleShuffle_mconv`: the convolution of the `a`-shuffle and the
@@ -98,13 +100,22 @@ theorem riffleShuffle_one_left (n : ℕ) [MeasurableSpace (Equiv.Perm (Fin n))] 
   rw [Set.univ_unique, uniformOn_singleton, Measure.dirac_apply' _ hs, Set.indicator_apply]
   simp
 
+/-- The mass of a set `s` of permutations that is null-measurable for the `q`-shuffle is
+the number of words standardizing to an element of `s`, divided by `q ^ n`. -/
+theorem riffleShuffle_apply₀ [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
+    {s : Set (Equiv.Perm (Fin n))} [DecidablePred (· ∈ s)]
+    (hs : NullMeasurableSet s (riffleShuffle q n)) :
+    riffleShuffle q n s = #{i : Fin n → Fin q | standardize i ∈ s} / (q : ENNReal) ^ n := by
+  rw [riffleShuffle_def] at hs ⊢
+  rw [Measure.map_apply₀ Measurable.of_discrete.aemeasurable hs, Measure.uniformOfFinset_apply]
+  simp
+
 /-- The `q`-shuffle gives a measurable set `s` of permutations the mass
 `#{i | standardize i ∈ s} / q ^ n`. -/
 theorem riffleShuffle_apply [MeasurableSpace (Equiv.Perm (Fin n))] (q : ℕ)
     {s : Set (Equiv.Perm (Fin n))} [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
-    riffleShuffle q n s = #{i : Fin n → Fin q | standardize i ∈ s} / (q : ENNReal) ^ n := by
-  rw [riffleShuffle_def, Measure.map_apply .of_discrete hs, Measure.uniformOfFinset_apply]
-  simp
+    riffleShuffle q n s = #{i : Fin n → Fin q | standardize i ∈ s} / (q : ENNReal) ^ n :=
+  riffleShuffle_apply₀ q hs.nullMeasurableSet
 
 /-- The bijection between pairs of words on `Fin a` and `Fin b` and words on `Fin (a * b)` that
 sends `(i, j)` to the word `x ↦ (i (standardize j x), j x)`, read in `Fin (a * b)` through

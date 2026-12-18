@@ -76,6 +76,9 @@ theorem mul_apply (χ ψ : PontryaginDual A) (a : A) : (χ * ψ) a = χ a * ψ a
 @[simp]
 theorem inv_apply (χ : PontryaginDual A) (a : A) : χ⁻¹ a = (χ a)⁻¹ := (rfl)
 
+instance : IsPowApply ℕ (PontryaginDual A) :=
+  inferInstanceAs (IsPowApply ℕ (A →ₜ* Circle))
+
 open Filter Set Topology in
 /-- The characters mapping a compact set into an open subset of the circle form an open subset
 of the Pontryagin dual. This is a subbasic open set of the compact-open topology. -/
@@ -341,6 +344,20 @@ theorem range_pontryaginDualMap_quotientMk :
   · intro h
     exact ⟨(quotientCharacterEquiv H).symm ⟨χ, h⟩, by
       rw [← quotientCharacterEquiv_coe, Equiv.apply_symm_apply]⟩
+
+/-- The annihilator of an open subgroup is compact. -/
+theorem isCompact_pontryaginAnnihilator_of_isOpen
+    [SeparatelyContinuousMul G] {N : Subgroup G} (hN : IsOpen (N : Set G)) :
+    IsCompact (N.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+  let M := Subgroup.normalClosure (N : Set G)
+  have hNM : N ≤ M := Subgroup.subset_normalClosure
+  have : DiscreteTopology (G ⧸ M) := QuotientGroup.discreteTopology (isOpen_mono hNM hN)
+  have hAnn : N.pontryaginAnnihilator = M.pontryaginAnnihilator := by
+    ext χ
+    simp only [mem_pontryaginAnnihilator_iff_le_ker]
+    exact ⟨fun h ↦ Subgroup.normalClosure_le_normal h, fun h ↦ hNM.trans h⟩
+  rw [hAnn, ← M.range_pontryaginDualMap_quotientMk]
+  exact isCompact_range (PontryaginDual.map M.quotientMkContinuousMonoidHom).continuous
 
 /-- Quotient precomposition is a closed embedding when each compact subset of the quotient
 is contained in the image of a compact subset of the source. -/
