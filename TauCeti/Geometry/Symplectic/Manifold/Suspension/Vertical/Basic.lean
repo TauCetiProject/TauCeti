@@ -408,18 +408,11 @@ theorem verticalTorusChernNumber_neg (hσ : SmoothForm.mpullback φ φ.contMDiff
     (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) (hR : ∀ t, u ![1, t] = u ![0, t])
     (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
     verticalTorusChernNumber hσ' h.neg G u = -verticalTorusChernNumber hσ h G u := by
-  let := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
-  have := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
-  obtain ⟨J, hJ, -⟩ :=
-    exists_compatible_restrictSymplecticForm_fiberForm_contMDiff (σ := -σ) (hσ := hσ') h.neg
-  rw [← torusClutchingNumber_eq_verticalTorusChernNumber hσ' h.neg G G u hR hT J
-    fun y ↦ (hJ y).tames]
-  -- A structure tamed by the fiber form `-σ_v` of `-σ` has `σ_v(J v, v) > 0`.
-  refine torusClutchingNumber_eq_neg_verticalTorusChernNumber hσ h G G u hR hT J fun y v hv ↦ ?_
-  have := (hJ y).tames v hv
-  rwa [SmoothTwoForm.restrictSymplecticForm_apply,
-    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, fiberForm_neg hσ',
-    SmoothBundleForm.eval₂_neg, SmoothBundleForm.eval₂_swap, neg_neg] at this
+  rw [verticalTorusChernNumber_def, verticalTorusChernNumber_def]
+  convert SmoothTwoForm.restrictTorusChernNumber_neg (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G
+    (fiberForm_neg hσ' ▸ nondegenerate_restrict_bilinFormAt_fiberForm h.neg) u hR hT using 2
+  exact fiberForm_neg hσ'
 
 /-- **On a fibre, the vertical Chern number is the first Chern number of `M`.** For a map `u` of
 the torus into `M` and a time `t`, the vertical Chern number of the torus `[t, u]` in the fibre of

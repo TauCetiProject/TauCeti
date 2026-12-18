@@ -138,6 +138,14 @@ theorem fiberEquiv_negFiberEquiv (b : X) (v : (-J).Fiber b) :
     J.fiberEquiv b (J.negFiberEquiv b v) = (-J).fiberEquiv b v := by
   simp [negFiberEquiv]
 
+omit [FiniteDimensional ℝ F₀] in
+/-- The inverse of `TauCeti.Bundle.ContinuousComplexStructure.negFiberEquiv` is the identity of
+`V b`. -/
+@[simp]
+theorem fiberEquiv_negFiberEquiv_symm (b : X) (v : J.Fiber b) :
+    (-J).fiberEquiv b ((J.negFiberEquiv b).symm v) = J.fiberEquiv b v :=
+  ((-J).fiberEquiv b).apply_symm_apply _
+
 variable (F' : Type*) [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
   [Fact (finrank ℝ F₀ = 2 * finrank ℂ F')]
 
@@ -167,12 +175,11 @@ of that of `J`, for any complex model fibres `F'` and `F`. -/
 theorem clutchingNumberHom_fiber_neg (x : X) :
     clutchingNumberHom F' (-J).Fiber x = -clutchingNumberHom F J.Fiber x :=
   AddMonoidHom.ext fun a ↦ by
-    rw [AddMonoidHom.neg_apply, ← ofMul_toMul a]
-    generalize a.toMul = b
-    induction b using Quotient.inductionOn with
-    | h p =>
-      rw [clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk,
-        J.clutchingNumber_fiber_neg F F' p]
+    have h := clutchingNumberHom_map_of_conjugateLinear (F := F') (F' := F) (ContinuousMap.id X)
+      J.negFiberEquiv (J.continuous_negFiberEquiv F F') rfl a.toMul
+    rw [HomotopyGroup.map_id_apply] at h
+    -- The base point of `h` is `ContinuousMap.id X x`, which is `x` by definition.
+    exact neg_eq_iff_eq_neg.1 h.symm
 
 /-- **The opposite complex structure has the opposite torus clutching numbers.** On every map `u`
 of the torus, read as a map of the square agreeing on opposite edges, the torus clutching number of

@@ -448,6 +448,40 @@ theorem restrictTorusChernNumber_comp_squareReflect (u : C(Fin 2 → unitInterva
   haveI := hD.vectorBundle
   torusClutchingNumber_comp_squareReflect u
 
+omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
+/-- A continuous complex structure `J` on `D` is tamed by `-σ|D` at `x` exactly when
+`σ(J v, v) > 0` for every nonzero `v ∈ D x`. -/
+private theorem tames_neg_restrictSymplecticForm_iff
+    (h' : ∀ x, (((-σ).bilinFormAt x).restrict (D x)).Nondegenerate) (x : M) :
+    letI := hD.fiberBundle
+    haveI := hD.vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
+      ((-σ).restrictSymplecticForm x (D x) (h' x)).Tames (J.almostComplexStructureAt x) ↔
+        ∀ v : D x, v ≠ 0 → 0 < σ.eval₂ x (J x v : TangentSpace I x) (v : TangentSpace I x) := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  refine fun J ↦ forall₂_congr fun v _ ↦ ?_
+  rw [restrictSymplecticForm_apply,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, SmoothBundleForm.eval₂_neg,
+    SmoothBundleForm.eval₂_swap, neg_neg]
+
+omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
+/-- The opposite `-J` of a continuous complex structure `J` on `D` is tamed by `σ|D` at `x` exactly
+when `σ(J v, v) > 0` for every nonzero `v ∈ D x`. -/
+private theorem tames_neg_almostComplexStructureAt_iff (x : M) :
+    letI := hD.fiberBundle
+    haveI := hD.vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin k → ℝ) (fun x ↦ D x),
+      (σ.restrictSymplecticForm x (D x) (h x)).Tames ((-J).almostComplexStructureAt x) ↔
+        ∀ v : D x, v ≠ 0 → 0 < σ.eval₂ x (J x v : TangentSpace I x) (v : TangentSpace I x) := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  refine fun J ↦ forall₂_congr fun v _ ↦ ?_
+  rw [restrictSymplecticForm_apply,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply,
+    Bundle.ContinuousComplexStructure.neg_apply, Submodule.coe_neg,
+    SmoothBundleForm.eval₂_neg_right, SmoothBundleForm.eval₂_swap, neg_neg]
+
 /-- **The first Chern number for a complex structure with `σ(J v, v) > 0`.** On a map `u` of the
 torus, the torus clutching number of `J.Fiber` is minus the first Chern number of
 `(D, σ|D)` for every continuous complex structure `J` on `D` with `σ(J v, v) > 0` for every nonzero
@@ -466,12 +500,7 @@ theorem torusClutchingNumber_eq_neg_restrictTorusChernNumber (u : C(Fin 2 → un
   -- `-J` is tamed by `σ|D`, and the complex vector bundle of `J = -(-J)` is conjugate to that of
   -- `-J`.
   have hJ' := σ.torusClutchingNumber_eq_restrictTorusChernNumber hD h G G' u hR hT (-J)
-    fun x v hv ↦ by
-      rw [restrictSymplecticForm_apply,
-        Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply,
-        Bundle.ContinuousComplexStructure.neg_apply, Submodule.coe_neg,
-        SmoothBundleForm.eval₂_neg_right, SmoothBundleForm.eval₂_swap, neg_neg]
-      exact hJ x v hv
+    fun x ↦ (σ.tames_neg_almostComplexStructureAt_iff hD h x J).2 (hJ x)
   have hneg := (-J).torusClutchingNumber_fiber_neg G' G' u hR hT
   rw [neg_neg] at hneg
   rw [hneg, hJ']
@@ -488,11 +517,8 @@ theorem restrictTorusChernNumber_neg
   -- A structure tamed by `-σ|D` has `σ(J v, v) > 0`.
   rw [← (-σ).torusClutchingNumber_eq_restrictTorusChernNumber hD h' G G u hR hT J
     fun x ↦ (hJ x).tames]
-  refine σ.torusClutchingNumber_eq_neg_restrictTorusChernNumber hD h G G u hR hT J fun x v hv ↦ ?_
-  have := (hJ x).tames v hv
-  rwa [restrictSymplecticForm_apply,
-    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, SmoothBundleForm.eval₂_neg,
-    SmoothBundleForm.eval₂_swap, neg_neg] at this
+  exact σ.torusClutchingNumber_eq_neg_restrictTorusChernNumber hD h G G u hR hT J fun x ↦
+    (σ.tames_neg_restrictSymplecticForm_iff hD h' x J).1 (hJ x).tames
 
 /-- The chosen complex structure on `D` compatible with `σ|D` is tamed by `σ` on every fibre. -/
 private theorem tames_choose_restrict (x : M) (v : D x) (hv : v ≠ 0) :
