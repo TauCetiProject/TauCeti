@@ -260,8 +260,7 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
     apply ι₀.injective
     have hμ' : μ = m ∘ (ι₀.compLeftEquiv (K := K)).symm := by
       funext σ
-      simp only [m, Function.comp_apply]
-      rw [← RingHom.compLeftEquiv_apply, Equiv.apply_symm_apply]
+      simp only [m, Function.comp_apply, RingHom.comp_compLeftEquiv_symm_apply]
     have h2 :=
       coe_embeddingCharacter_comp_symm ι₀ m (Units.map (algebraMap (𝓞 K) K).toMonoidHom u)
     rw [← hμ'] at h2
@@ -290,8 +289,8 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
   obtain ⟨w', hw'⟩ := hconst c hc
   have : Nonempty (K →+* Ω) := ⟨τ⟩
   exact (hw' τ).trans <| Equiv.Perm.eq_of_forall_apply_add_eq (f := m)
-    (σ := Equiv.ofBijective _ ((c : Ω →+* Ω).comp_left_bijective (K := K)))
-    (τ := Equiv.ofBijective _ ((c₀ : Ω →+* Ω).comp_left_bijective (K := K))) hw' hw
+    (σ := (c : Ω →+* Ω).compLeftEquiv (K := K))
+    (τ := (c₀ : Ω →+* Ω).compLeftEquiv (K := K)) (by simpa using hw') (by simpa using hw)
 
 end Galois
 

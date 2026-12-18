@@ -134,6 +134,12 @@ theorem compLeftEquiv_symm_apply_comp {A B : Type*} [Field A] [CharZero A] [IsAl
     (ι.compLeftEquiv (K := K)).symm (ι.comp σ) = σ := by
   rw [← compLeftEquiv_apply, Equiv.symm_apply_apply]
 
+@[simp]
+theorem comp_compLeftEquiv_symm_apply {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
+    [Field B] (ι : A →+* B) (σ : K →+* B) :
+    ι.comp ((ι.compLeftEquiv (K := K)).symm σ) = σ := by
+  rw [← compLeftEquiv_apply, Equiv.apply_symm_apply]
+
 /-- The image of a number field `K` in an `L`-algebra `A` generates a finite dimensional
 `L`-subalgebra: it is spanned by the images of a `ℚ`-basis of `K`. -/
 theorem finiteDimensional_adjoin_range {L A : Type*} [Field L] [Ring A] [Algebra L A]
