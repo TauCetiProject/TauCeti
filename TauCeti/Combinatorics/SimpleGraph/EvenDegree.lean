@@ -33,11 +33,11 @@ is additive over the splitting.
 * `SimpleGraph.forall_even_degree_iff_exists_cycle_partition`: **Veblen's theorem**. Every degree
   of a finite simple graph is even if and only if there is a set of pairwise disjoint sets of
   edges, each the edge set of a cycle, whose union is the edge set.
-* `SimpleGraph.exists_isCycle_mem_edges_of_forall_even_degree`: if every degree of a finite simple
-  graph is even, every edge lies on a cycle.
 * `SimpleGraph.exists_isCycle_odd_countP_edges_of_forall_even_degree`: a graph with finitely many
   edges, even degrees and an odd number of edges in a set `R` has a cycle using an odd number of
   edges in `R`.
+* `SimpleGraph.exists_isCycle_mem_edges_of_forall_even_degree`: if every degree of a graph with
+  finitely many edges is even, every edge lies on a cycle.
 
 ## References
 
@@ -161,18 +161,6 @@ theorem forall_even_degree_iff_exists_cycle_partition [Fintype V] (G : SimpleGra
     obtain ⟨u, c, hc, rfl⟩ := hC D hD
     exact (hstep hc).mpr (exists_cycle_partition_deleteEdges hC hdisj hU hD)
 
-/-- If every degree of a finite simple graph is even, every edge lies on a cycle, which can be
-taken to start at either end of the edge. -/
-theorem exists_isCycle_mem_edges_of_forall_even_degree [Fintype V] [DecidableRel G.Adj]
-    (h : ∀ v, Even (G.degree v)) {x y : V} (hxy : G.Adj x y) :
-    ∃ c : G.Walk x x, c.IsCycle ∧ s(x, y) ∈ c.edges := by
-  classical
-  obtain ⟨C, hC, -, hU⟩ := (G.forall_even_degree_iff_exists_cycle_partition).mp h
-  obtain ⟨D, hD, hxyD⟩ := Set.mem_sUnion.mp (hU ▸ hxy : s(x, y) ∈ ⋃₀ C)
-  obtain ⟨u, c, hc, rfl⟩ := hC D hD
-  have hx : x ∈ c.support := c.fst_mem_support_of_mem_edges hxyD
-  exact ⟨c.rotate x hx, hc.rotate hx, (c.rotate_edges x hx).mem_iff.mpr hxyD⟩
-
 /-- **A graph with even degrees and an odd number of edges in `R` has a cycle with an odd number
 of edges in `R`.** Here the graph has finitely many edges, and edges of a walk are counted with
 multiplicity (a cycle uses each edge once). -/
@@ -210,5 +198,21 @@ theorem exists_isCycle_odd_countP_edges_of_forall_even_degree {R : Set (Sym2 V)}
     (fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).2 (iff_of_true (h v) fun h ↦ (h rfl).elim))
     ((Nat.odd_add.1 hR).2 (Nat.not_odd_iff_even.1 hodd)) rfl
   exact ⟨v, d.mapLe hsub, hd.mapLe hsub, by rwa [Walk.edges_mapLe_eq_edges]⟩
+
+/-- If every degree of a graph with finitely many edges is even, every edge lies on a cycle, which
+can be taken to start at either end of the edge. -/
+theorem exists_isCycle_mem_edges_of_forall_even_degree [Finite G.edgeSet] [G.LocallyFinite]
+    (h : ∀ v, Even (G.degree v)) {x y : V} (hxy : G.Adj x y) :
+    ∃ c : G.Walk x x, c.IsCycle ∧ s(x, y) ∈ c.edges := by
+  classical
+  -- A cycle using an odd number of edges in `{s(x, y)}` uses `s(x, y)`.
+  have hR : Odd (G.edgeSet ∩ {s(x, y)}).ncard := by
+    rw [Set.inter_eq_right.mpr (Set.singleton_subset_iff.mpr hxy), Set.ncard_singleton]
+    exact odd_one
+  obtain ⟨u, c, hc, hodd⟩ := exists_isCycle_odd_countP_edges_of_forall_even_degree h hR
+  obtain ⟨e, he, heR⟩ := List.countP_pos_iff.mp hodd.pos
+  obtain rfl : e = s(x, y) := by simpa using heR
+  have hx : x ∈ c.support := c.fst_mem_support_of_mem_edges he
+  exact ⟨c.rotate x hx, hc.rotate hx, (c.rotate_edges x hx).mem_iff.mpr he⟩
 
 end SimpleGraph

@@ -23,9 +23,8 @@ namespace SimpleGraph.Walk
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- A walk that starts at a vertex of `p` and uses an edge outside `p` leaves the vertices of `p`
-along an edge outside `p`: some vertex of `p` has an edge of `G` at it that is not an edge
-of `p`. -/
+/-- A walk that starts at a vertex of `p` and uses an edge outside `p` leaves the edges of `p`:
+some vertex of `p` has an edge of `G` at it that is not an edge of `p`. -/
 theorem exists_adj_notMem_edges {u v : V} (p : G.Walk u v) {a b : V}
     (q : G.Walk a b) (ha : a ∈ p.support) (hq : ∃ e ∈ q.edges, e ∉ p.edges) :
     ∃ x ∈ p.support, ∃ y, G.Adj x y ∧ s(x, y) ∉ p.edges := by
