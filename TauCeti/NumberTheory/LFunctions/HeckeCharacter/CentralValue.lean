@@ -126,12 +126,12 @@ conductor and a uniformizer `ϖ_v`, the Euler factor is `(1 - η(v) N(v) ^ (-s))
 the value of the ideal character of `η` at `v`. -/
 theorem eulerFactor_eq_idealCharacter
     (hϖ : Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
-    (I : idealsPrimeTo ⟨η.finiteConductor, η.finiteConductor_ne_bot, ∅⟩)
+    (I : idealsPrimeTo η.conductorModulus)
     (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = v.asIdeal) (s : ℂ) :
     η.eulerFactor ϖ v s = (1 - (η.idealCharacter I : ℂ) * (v.asIdeal.absNorm : ℂ) ^ (-s))⁻¹ := by
-  have hv : v ∉ (⟨η.finiteConductor, η.finiteConductor_ne_bot, ∅⟩ : Modulus K).support :=
+  have hv : v ∉ η.conductorModulus.support :=
     NumberFieldArithmetic.notMem_of_coe_eq_asIdeal I.property hI
-  rw [Modulus.mem_support_iff, η.dvd_finiteConductor_iff, not_not] at hv
+  rw [η.mem_support_conductorModulus_iff, not_not] at hv
   rw [eulerFactor_of_conductorExponent_eq_zero hv, η.idealCharacter_apply_prime I v hI _ hϖ]
 
 /-- **The Euler factor through the unitary ideal weight**: for a uniformizer `ϖ_v`, the Euler
@@ -163,8 +163,9 @@ theorem eulerFactor_ne_zero (hϖ : Valued.v (ϖ v : v.adicCompletion K) = WithZe
     rw [add_re, ofReal_re]
     linarith
   have hlt : ‖η.unitaryIdealWeight.val v.asIdeal / (v.asIdeal.absNorm : ℂ) ^ (s + η.shift)‖ < 1 :=
-    (TauCeti.norm_div_absNorm_cpow_le_rpow_neg (a := fun v ↦ η.unitaryIdealWeight.val v.asIdeal)
-      (UnitaryIdealWeight.norm_le_one _ _)).trans_lt
+    (TauCeti.norm_div_absNorm_cpow_le_rpow_neg
+      ((UnitaryIdealWeight.norm_le_one _ _).trans_eq (Real.rpow_zero _).symm)
+      (add_zero _).le).trans_lt
       (Real.rpow_lt_one_of_one_lt_of_neg
         (by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v) hneg)
   rw [← h, norm_one] at hlt

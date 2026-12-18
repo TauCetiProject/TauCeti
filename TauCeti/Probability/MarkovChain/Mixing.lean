@@ -14,6 +14,7 @@ import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+import TauCeti.Analysis.SpecificLimits.BlockDecay
 
 /-!
 # Worst-case total variation distances and mixing times for Markov chains
@@ -48,6 +49,7 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 * `Kernel.dobrushinCoeff_comp_le`: the coefficient of a composition is at most the product of
   the coefficients when the first kernel is Markov and the second is finite, on a finite state
   space with measurable singletons.
+* `Kernel.tvBetweenStarts_eq_dobrushinCoeff_pow`: `D(t)` is the Dobrushin coefficient of `κ ^ t`.
 * `Kernel.tvBetweenStarts_add_le`: the bound `D(s + t) ≤ D(s) D(t)`.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
 * `Kernel.mixingTime_eq_of_map_apply`: conjugating a kernel by a measurable equivalence does not
@@ -60,6 +62,12 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   measure `π`, `t` steps contract the total variation distance to `π` by `D(1) ^ t`.
 * `Kernel.mixingTime_le_ceil_logb_mul`: for an invariant probability measure and `0 < ε`,
   `t_mix(ε) ≤ ⌈log₂ ε⁻¹⌉ t_mix(1/4)`.
+* `Kernel.tvBetweenStarts_mul_le_two_mul_pow`: under `t_mix(ε) ≤ T`, `D(k T) ≤ (2 ε) ^ k`.
+* `Kernel.tvBetweenStarts_mul_le_half_pow`, `Kernel.summable_tvBetweenStarts`,
+  `Kernel.tsum_tvBetweenStarts_le`: under `t_mix(1/4) ≤ T`, `D(k T) ≤ 2⁻ᵏ`, so the distances
+  between starts are summable with sum at most `2 T`.
+* `Kernel.summable_tvToStationary`: for an invariant probability measure with
+  `t_mix(1/4) ≤ T`, the distances to stationarity are summable.
 
 ## References
 
@@ -136,6 +144,12 @@ theorem tvToStationary_eq_of_map_apply {β : Type*} [MeasurableSpace β] {κ : K
 one-step row laws. See Mitra, Romeo, and Sangiovanni-Vincentelli,
 *Convergence and finite-time behavior of simulated annealing*, Definition 4.2. -/
 noncomputable abbrev dobrushinCoeff (κ : Kernel α α) : ℝ := κ.tvBetweenStarts 1
+
+/-- The worst-case distance between starts after `t` steps is the Dobrushin coefficient of
+`κ ^ t`. -/
+theorem tvBetweenStarts_eq_dobrushinCoeff_pow (κ : Kernel α α) (t : ℕ) :
+    κ.tvBetweenStarts t = (κ ^ t).dobrushinCoeff := by
+  rw [dobrushinCoeff, tvBetweenStarts_def, tvBetweenStarts_def, pow_one]
 
 variable {κ : Kernel α α} {π : Measure α} {s t : ℕ}
 
@@ -432,8 +446,9 @@ variable {κ} [IsMarkovKernel κ]
 /-- The worst-case distance between starts is submultiplicative in time. -/
 theorem tvBetweenStarts_add_le :
     κ.tvBetweenStarts (s + t) ≤ κ.tvBetweenStarts s * κ.tvBetweenStarts t := by
-  simpa only [dobrushinCoeff, tvBetweenStarts_def, pow_one, Nat.add_comm s t, Kernel.pow_add]
-    using (κ ^ s).dobrushinCoeff_comp_le (κ ^ t)
+  rw [tvBetweenStarts_eq_dobrushinCoeff_pow κ s, tvBetweenStarts_eq_dobrushinCoeff_pow κ t,
+    tvBetweenStarts_eq_dobrushinCoeff_pow, Nat.add_comm, Kernel.pow_add]
+  exact (κ ^ s).dobrushinCoeff_comp_le (κ ^ t)
 
 /-- For an invariant probability measure, the worst-case distance after `s + t` steps is at
 most the distance to stationarity at time `s` times the distance between starts at time `t`. -/
@@ -519,5 +534,38 @@ theorem mixingTime_le_ceil_logb_mul [IsProbabilityMeasure π] (hπ : κ.Invarian
           pow_le_pow_left₀ (mul_nonneg zero_le_two tvToStationary_nonneg) (by linarith) k
       _ = (2 ^ k)⁻¹ := inv_pow 2 k
       _ ≤ ε := inv_le_of_inv_le₀ hε hk
+
+
+/-- Under `t_mix(ε) ≤ T`, the distance between starts after `k T` steps is at most
+`(2 ε) ^ k`. -/
+theorem tvBetweenStarts_mul_le_two_mul_pow [IsFiniteMeasure π] {ε : ℝ} {T : ℕ}
+    (hT : κ.mixingTime π ε ≤ T) (k : ℕ) :
+    κ.tvBetweenStarts (k * T) ≤ (2 * ε) ^ k :=
+  (tvBetweenStarts_mul_le k).trans <| pow_le_pow_left₀ tvBetweenStarts_nonneg
+    (tvBetweenStarts_le_two_mul_tvToStationary.trans (by gcongr; exact mixingTime_le_iff.1 hT)) k
+
+/-- Under `t_mix(1/4) ≤ T`, the distance between starts after `k T` steps is at most `2⁻ᵏ`. -/
+theorem tvBetweenStarts_mul_le_half_pow [IsFiniteMeasure π] {T : ℕ}
+    (hT : κ.mixingTime π (1 / 4) ≤ T) (k : ℕ) :
+    κ.tvBetweenStarts (k * T) ≤ (1 / 2) ^ k :=
+  (tvBetweenStarts_mul_le_two_mul_pow hT k).trans_eq (by norm_num)
+
+/-- Under `t_mix(1/4) ≤ T`, the distances between starts are summable. -/
+theorem summable_tvBetweenStarts [IsFiniteMeasure π] {T : ℕ}
+    (hT : κ.mixingTime π (1 / 4) ≤ T) : Summable κ.tvBetweenStarts :=
+  tvBetweenStarts_antitone.summable_of_le_half_pow (fun _ ↦ tvBetweenStarts_nonneg)
+    (tvBetweenStarts_mul_le_half_pow hT)
+
+/-- Under `t_mix(1/4) ≤ T`, the distances between starts sum to at most `2 T`. -/
+theorem tsum_tvBetweenStarts_le [IsFiniteMeasure π] {T : ℕ}
+    (hT : κ.mixingTime π (1 / 4) ≤ T) : ∑' t, κ.tvBetweenStarts t ≤ 2 * T :=
+  tvBetweenStarts_antitone.tsum_le_of_le_half_pow (tvBetweenStarts_mul_le_half_pow hT)
+
+/-- For an invariant probability measure `π` with `t_mix(1/4) ≤ T`, the distances to
+stationarity are summable. -/
+theorem summable_tvToStationary [IsProbabilityMeasure π] (hπ : κ.Invariant π) {T : ℕ}
+    (hT : κ.mixingTime π (1 / 4) ≤ T) : Summable (κ.tvToStationary π) :=
+  (summable_tvBetweenStarts hT).of_nonneg_of_le (fun _ ↦ tvToStationary_nonneg)
+    fun _ ↦ tvToStationary_le_tvBetweenStarts κ hπ
 
 end ProbabilityTheory.Kernel

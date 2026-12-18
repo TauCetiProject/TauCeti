@@ -370,7 +370,7 @@ private theorem signedMorseDiagonalMap_swap_comp_signedMorseBoundary_eq
   refine Finsupp.lhom_ext fun p a ↦
     (finsuppTensorFinsupp' R _ _).injective <| Finsupp.ext fun ⟨r, q⟩ ↦ ?_
   have hqr := congr(finsuppTensorFinsupp' R _ _ ($h (Finsupp.single p a)) (q, r))
-  simp only [LinearMap.comp_apply, LinearMap.add_apply, map_add, Finsupp.add_apply,
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, map_add, add_apply,
     finsuppTensorFinsupp'_rTensor_apply, finsuppTensorFinsupp'_map_signEquiv_apply,
     finsuppTensorFinsupp'_lTensor_apply] at hqr ⊢
   -- Read every coefficient of the exchanged diagonal off the original one, then match the terms

@@ -162,6 +162,15 @@ theorem IsExpansive.eq_of_forall_dist_le {T : Equiv.Perm X} {δ : ℝ} (h : IsEx
   obtain ⟨n, hn⟩ := h.exists_lt_dist hne
   exact (hxy n).not_gt hn
 
+/-- Under a permutation that is expansive with constant `δ`, at most one point `β`-shadows a given
+sequence `x : ℤ → X` when `2 β ≤ δ`: two such points stay within `δ` of each other at all
+times. -/
+theorem IsExpansive.subsingleton_setOf_forall_dist_le {T : Equiv.Perm X} {δ β : ℝ}
+    (h : IsExpansive T δ) (hβ : 2 * β ≤ δ) (x : ℤ → X) :
+    {y | ∀ n : ℤ, dist ((T ^ n) y) (x n) ≤ β}.Subsingleton := fun y hy y' hy' ↦
+  h.eq_of_forall_dist_le fun n ↦ by
+    linarith [dist_triangle_right ((T ^ n) y) ((T ^ n) y') (x n), hy n, hy' n]
+
 /-- Two points staying within distance `δ` at every time `n : ℕ` under a map that is positively
 expansive with constant `δ` are equal. -/
 theorem IsPositivelyExpansive.eq_of_forall_dist_le {T : X → X} {δ : ℝ}

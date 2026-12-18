@@ -719,7 +719,7 @@ theorem ContinuousMultilinearMap.sum_smulRight_apply_basis {κ : Type*} {F ι : 
   · simp
   · intro r' _ hr'
     obtain ⟨j, hj⟩ := Function.ne_iff.1 hr'
-    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [Ne.symm hj]), zero_smul]
+    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj]), zero_smul]
   · simp
 
 /-- Linear maps out of the continuous multilinear maps `E × ⋯ × E → G`, for a finite-dimensional

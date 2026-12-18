@@ -17,6 +17,7 @@ When the original middle string vector has norm `-N` with `N = π * star π`,
 `conjTranspose_oddGluedBasis_mul_mul` computes the glued form `oddGluedGram r N`
 using `TauCeti.splitGram` and `Matrix.fromBlocks`. The normalized definite vector `y′`
 is then isotropic and pairs with the scaled middle string vector to `-1`.
+The glued form is compatible with ring homomorphisms (`oddGluedGram_map`).
 Independently of this normalization, `isUnit_det_oddGluedGram` proves that the block formula
 is unimodular over any commutative ring for arbitrary `N`.
 
@@ -209,6 +210,19 @@ theorem oddGluedGram_apply [Zero R] [One R] [Neg R] [DecidableEq X]
       splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, -1; -1, 0]) i j := by
   rw [oddGluedGram_def]
 
+/-- The odd glued Gram matrix is compatible with ring homomorphisms. -/
+@[simp]
+theorem oddGluedGram_map {S : Type*} [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
+    (f : R →+* S) (r : ℕ) (N : R) :
+    (oddGluedGram (X := X) r N).map f = oddGluedGram (X := X) r (f N) := by
+  rw [oddGluedGram_def, oddGluedGram_def, map_splitGram]
+  congr 1
+  ext (x | i) (y | j)
+  · simp [Matrix.one_apply, apply_ite f]
+  · simp
+  · simp
+  · fin_cases i <;> fin_cases j <;> simp
+
 /-- For original middle string norm `-(π * star π)`, the normalized definite vector `y′`
 is isotropic and pairs to `-1` with the scaled middle string vector. -/
 private theorem conjTranspose_mul_mul_fin_two [CommRing R] [StarMul R]
@@ -253,11 +267,11 @@ theorem conjTranspose_oddGluedBasis_mul_mul [CommRing R] [StarMul R] [Fintype X]
     oddGluedGram (X := X) r ((π : R) * star (π : R)) := by
   have hone : (1 : Matrix X X R)ᴴ = 1 := by
     simpa only [one_smul, star_one] using conjTranspose_smul_one_of_starMul (n := X) (1 : R)
-  simp only [oddGluedBasis_def, oddGluedGram_def, splitGram_eq_fromBlocks, fromBlocks_conjTranspose,
-    conjTranspose_zero_of_starMul, hone, conjTranspose_smul_one_of_starMul, fromBlocks_multiply,
-    fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul,
-    Matrix.one_mul, Matrix.mul_one, add_zero, zero_add, smul_mul, Matrix.mul_smul, smul_zero,
-    conjTranspose_mul_mul_fin_two]
+  simp only [oddGluedBasis_def, oddGluedGram_def, hyperbolicGram_eq_fromBlocks,
+    fromBlocks_conjTranspose, conjTranspose_zero_of_starMul, hone,
+    conjTranspose_smul_one_of_starMul, fromBlocks_multiply, fromCols_mul_fromBlocks,
+    fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
+    add_zero, zero_add, smul_mul, Matrix.mul_smul, smul_zero, conjTranspose_mul_mul_fin_two]
   congr 1
   · ext i (j | j)
     · simp
@@ -277,11 +291,11 @@ theorem isHermitian_oddGluedGram_iff [NonAssocRing R] [StarRing R] [DecidableEq 
   constructor
   · intro h
     have hN := h.apply (.inr (.inl (.inr 0))) (.inr (.inl (.inr 0)))
-    simpa only [oddGluedGram_apply, splitGram_middle_middle, fromBlocks_apply₂₂, of_apply,
+    simpa only [oddGluedGram_apply, hyperbolicGram_middle_middle, fromBlocks_apply₂₂, of_apply,
       cons_val_zero, star_neg, neg_inj] using hN
   · intro hN
     rw [oddGluedGram_def]
-    apply isHermitian_splitGram
+    apply isHermitian_hyperbolicGram
     refine IsHermitian.fromBlocks isHermitian_one (by simp) (IsHermitian.ext ?_)
     intro i j
     fin_cases i <;> fin_cases j <;> simp [hN]

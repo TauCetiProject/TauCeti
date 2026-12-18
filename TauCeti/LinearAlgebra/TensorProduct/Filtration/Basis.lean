@@ -56,11 +56,11 @@ theorem mem_tensorFiltration_iff_of_basis {F : ℕ → Submodule R M}
     t ∈ tensorFiltration F G n ↔
       ∀ i, equivFinsuppOfBasisLeft b t i ∈ if deg i ≤ n then G (n - deg i) else ⊥ := by
   let P : Submodule R (M ⊗[R] N) := ⨅ i, (if deg i ≤ n then G (n - deg i) else ⊥).comap
-    ((Finsupp.lapply i).comp (equivFinsuppOfBasisLeft b).toLinearMap)
+    ((FunLike.evalLinearMap _ _ i).comp (equivFinsuppOfBasisLeft b).toLinearMap)
   have hP : ∀ s, s ∈ P ↔
       ∀ i, equivFinsuppOfBasisLeft b s i ∈ if deg i ≤ n then G (n - deg i) else ⊥ := fun s ↦ by
     simp only [P, mem_iInf, mem_comap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Finsupp.lapply_apply]
+      FunLike.evalLinearMap_apply]
   rw [← hP]
   refine ⟨fun ht ↦ tensorFiltration_le_iff.mpr ?_ ht, fun ht ↦ ?_⟩
   · intro k j hkj x hx y hy
