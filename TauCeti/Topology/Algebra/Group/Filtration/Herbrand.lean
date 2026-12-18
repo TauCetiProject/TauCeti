@@ -290,14 +290,10 @@ theorem lipschitzWith_herbrandPsi :
 
 end FiniteIndex
 
-section FiniteIndexSup
-
-variable [∀ t, (F t ⊔ H).FiniteIndex]
-
 /-- **`ψ_H` is Lipschitz on `(-∞, u]`**, with constant `[G : G(u)·H] / f_H`, for `u ≥ 0`, when
-every `G(t)·H` has finite index. For `H` of finite index these constants are at most the global
+`G(u)·H` has finite index. For `H` of finite index these constants are at most the global
 constant `[G : H] / f_H` of `lipschitzWith_herbrandPsi`. -/
-theorem lipschitzOnWith_herbrandPsi {u : ℝ} (hu : 0 ≤ u) :
+theorem lipschitzOnWith_herbrandPsi {u : ℝ} [(F u ⊔ H).FiniteIndex] (hu : 0 ≤ u) :
     LipschitzOnWith ((F u ⊔ H).index / (F 0 ⊔ H).index : ℝ).toNNReal (F.herbrandPsi H)
       (Iic u) := by
   have h := eqOn_herbrandPsi_of_le_of_le_sup (F := F) (H := H) (u := u) le_sup_right le_rfl
@@ -306,6 +302,10 @@ theorem lipschitzOnWith_herbrandPsi {u : ℝ} (hu : 0 ≤ u) :
   intro x hx y hy
   rw [← h hx, ← h hy]
   simpa only [hf] using lipschitzWith_herbrandPsi (F := F) (H := F u ⊔ H) x y
+
+section FiniteIndexSup
+
+variable [∀ t, (F t ⊔ H).FiniteIndex]
 
 /-- `ψ_H` is continuous when every `G(t)·H` has finite index. -/
 @[fun_prop]
