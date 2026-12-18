@@ -48,6 +48,7 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
+
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 * `SSet.Subcomplex.hom_ext_of_iSup_eq_top`, `SSet.Subcomplex.exists_ι_comp_eq_of_iSup_eq_top`:
   maps out of a simplicial set covered by subcomplexes, respectively by an increasing sequence of

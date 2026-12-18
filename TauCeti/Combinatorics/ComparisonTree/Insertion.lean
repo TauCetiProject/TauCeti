@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ComparisonTree.Complexity
 public import Mathlib.Data.Nat.Log
-import Mathlib.Data.List.NodupEquivFin
 
 /-!
 # Binary insertion in comparison trees
@@ -228,30 +227,10 @@ theorem exists_sorting_tree_depth_le (n : ℕ) :
     ∃ t : CompTree n (Equiv.Perm (Fin n)),
       t.Solves Set.univ (fun σ τ => τ = σ) ∧
         t.depth ≤ ∑ i ∈ Finset.range n, Nat.clog 2 (i + 1) := by
-  classical
-  let toPerm (s : List (Fin n)) (hs : s.Perm (List.finRange n)) : Equiv.Perm (Fin n) :=
-    (finCongr (hs.length_eq.trans (List.length_finRange (n := n))).symm).trans
-      (List.Nodup.getEquivOfForallMemList s
-        (hs.nodup_iff.mpr (List.nodup_finRange n))
-        (fun i => hs.mem_iff.mpr (List.mem_finRange i)))
-  let f (s : List (Fin n)) : Equiv.Perm (Fin n) :=
-    if hs : s.Perm (List.finRange n) then (toPerm s hs).symm else Equiv.refl _
-  refine ⟨(binaryInsertionSort (List.finRange n)).map f, ?_, ?_⟩
-  · rw [solves_iff]
-    intro σ _
-    let s := (binaryInsertionSort (List.finRange n)).eval (⇑σ)
-    have hp : s.Perm (List.finRange n) := eval_binaryInsertionSort_perm _ _
-    have hs : s.Pairwise (fun i j => σ i ≤ σ j) := eval_binaryInsertionSort_pairwise _ _
-    have hm : Monotone (toPerm s hp |>.trans σ) := by
-      intro i j hij
-      simp only [toPerm, Equiv.trans_apply, List.Nodup.getEquivOfForallMemList_apply]
-      exact hs.rel_get_of_le (by simpa using hij)
-    have he := (Equiv.Perm.monotone_iff _).mp hm
-    simp only [eval_map]
-    dsimp only [f]
-    rw [dite_eq_left hp]
-    exact Equiv.trans_eq_refl_iff_symm_eq.mp he
-  · simpa only [depth_map, List.length_finRange] using
-      depth_binaryInsertionSort_le (List.finRange n)
+  obtain ⟨t, ht, hdepth⟩ := exists_solves_depth_le_of_perm_of_pairwise
+    (binaryInsertionSort (List.finRange n)) (A := Set.univ)
+    (fun σ _ => eval_binaryInsertionSort_perm _ _) fun σ _ => eval_binaryInsertionSort_pairwise _ _
+  refine ⟨t, ht, hdepth.trans ?_⟩
+  simpa only [List.length_finRange] using depth_binaryInsertionSort_le (List.finRange n)
 
 end TauCeti.CompTree

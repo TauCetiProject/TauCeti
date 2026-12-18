@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FloorHeisenberg
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DualPoint
@@ -237,16 +237,14 @@ theorem _root_.Matrix.IsHermitian.lintegral_dualColumnGaussian_ascConv (hT : T.I
     set gauss : ({i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → ℂ) × ℝ → ℝ≥0∞ := fun p ↦
       ENNReal.ofReal (Real.exp (-π * (∑ i, ‖p.1 i‖ ^ 2 + p.2 ^ 2)))
     have hgauss : ∫⁻ p, gauss p = 1 := by
-      simp_rw [gauss, mul_add, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
-      rw [volume_eq_prod, lintegral_prod_mul
-        (f := fun v : {i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → ℂ ↦
-          ENNReal.ofReal (Real.exp (-π * ∑ i, ‖v i‖ ^ 2)))
-        (g := fun r : ℝ ↦ ENNReal.ofReal (Real.exp (-π * r ^ 2)))
-        (ENNReal.continuous_ofReal.comp (by fun_prop)).aemeasurable
-        (ENNReal.continuous_ofReal.comp (by fun_prop)).aemeasurable,
-        lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm]
-      simpa only [one_mul, Real.norm_eq_abs, sq_abs] using
-        lintegral_ofReal_exp_neg_pi_mul_sq_norm (E := ℝ)
+      rw [volume_eq_prod]
+      exact lintegral_ofReal_exp_neg_pi_mul_add
+        (f := fun v : {i : BesselIndex ϱ κ // a + 1 ≤ splitFloor i} → ℂ ↦ ∑ i, ‖v i‖ ^ 2)
+        (g := fun r : ℝ ↦ r ^ 2) (by fun_prop : Continuous _).aemeasurable
+        (by fun_prop : Continuous _).aemeasurable
+        lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm
+        (by simpa only [Real.norm_eq_abs, sq_abs] using
+          lintegral_ofReal_exp_neg_pi_mul_sq_norm (E := ℝ))
     have hae :=
       HermitianPlace.complex.ae_ascConv_floorHeisenbergMeasureAt_mem_unipotentBelow ϱ hT a
     have hmeas : Measurable fun y ↦ ∫⁻ x, dualColumnGaussian ((a : ℕ) + 1) (x * y) ∂η :=

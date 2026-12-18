@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.SubGaussian.Vector
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 
@@ -16,11 +17,14 @@ import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 A random vector with law `multivariateGaussian 0 S` is a sub-Gaussian vector
 (`TauCeti.IsSubgaussianVector`) whose variance proxy is the Euclidean operator norm `‖S‖₊` of the
 matrix parameter `S`. When `S` is positive semidefinite it is the covariance matrix; otherwise
-Mathlib's `multivariateGaussian 0 S` is the Dirac mass at `0`.
+Mathlib's `multivariateGaussian 0 S` is the Dirac mass at `0`. A random vector with the standard
+Gaussian law `stdGaussian E` of a finite-dimensional real inner product space `E` is a
+sub-Gaussian vector with variance proxy `1`.
 
 ## Main results
 
 * `ProbabilityTheory.HasLaw.isSubgaussianVector`
+* `ProbabilityTheory.HasLaw.isSubgaussianVector_stdGaussian`
 
 The scalar case, `ProbabilityTheory.HasLaw.hasSubgaussianMGF` for `gaussianReal 0 v`, is in
 `TauCeti.Probability.Moments.SubGaussian.Gaussian.Real`.
@@ -60,5 +64,19 @@ theorem HasLaw.isSubgaussianVector {Ω ι : Type*} [MeasurableSpace Ω] {μ : Me
   · rw [multivariateGaussian_of_not_posSemidef 0 hS] at hx
     have := hx.isProbabilityMeasure
     exact (isSubgaussianVector_zero_iff.2 prob_le_one).congr hx.ae_eq_of_dirac.symm
+
+/-- A random vector with the standard Gaussian law of a finite-dimensional real inner product
+space is a sub-Gaussian vector with variance proxy `1`: each linear form `⟪u, x⟫` is centred
+Gaussian with variance `‖u‖²`. -/
+theorem HasLaw.isSubgaussianVector_stdGaussian {Ω E : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {x : Ω → E} (hx : HasLaw x (stdGaussian E) μ) :
+    IsSubgaussianVector x 1 μ := by
+  refine isSubgaussianVector_def.2 fun u ↦ ?_
+  have hfun : (fun y : E ↦ ⟪u, y⟫) = fun y ↦ ⟪y, u⟫ := funext fun y ↦ real_inner_comm y u
+  have hlaw : HasLaw (fun y : E ↦ ⟪u, y⟫) (gaussianReal 0 (‖u‖₊ ^ 2)) (stdGaussian E) :=
+    ⟨by fun_prop, by rw [hfun]; exact TauCeti.Probability.map_inner_stdGaussian u⟩
+  rw [one_mul]
+  exact (hlaw.comp hx).hasSubgaussianMGF
 
 end ProbabilityTheory
