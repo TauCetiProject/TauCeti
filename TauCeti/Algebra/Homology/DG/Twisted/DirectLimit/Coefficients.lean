@@ -93,6 +93,8 @@ exhaustion conditions proved for that side.
 * `TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot`: a natural
   transformation between the direct-limit functors of two continuation systems extends from
   coefficients with cohomology bounded above to arbitrary coefficients.
+* `TauCeti.ContinuationSystem.Hom.isIso_colimMap_homologyMap_of_forall_cohomologyGrading_eq_bot`:
+  the same for the maps of direct limits induced by a morphism of continuation systems.
 
 ## References
 
@@ -444,6 +446,21 @@ theorem directLimitNatTrans_comp (ψ : S' ⟶ S'') (n : ℤ) :
       φ.directLimitNatTrans n ≫ ψ.directLimitNatTrans n := by
   rw [directLimitNatTrans, coefficientHomologyNatTrans_comp, Functor.whiskerRight_comp]
   rfl
+
+/-- **The maps of direct limits of a morphism of continuation systems extend from bounded-below to
+arbitrary coefficients.** Over a filtered preorder and a DG algebra concentrated in nonpositive
+cohomological degrees, if `φ : S ⟶ S'` induces an isomorphism of the direct limits of cohomology
+for every DG right module whose cohomology vanishes above some degree, then it does so for every DG
+right module. -/
+theorem isIso_colimMap_homologyMap_of_forall_cohomologyGrading_eq_bot [IsFiltered ι]
+    [PreservesColimitsOfShape ι (forget (ModuleCat.{max uP uM} R))]
+    (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) {n : ℤ}
+    (hφ : ∀ N : DGRightModuleCat.{uR, uA, uM} h,
+      (∃ k, ∀ p, k < p → N.isDGRightModule.cohomologyGrading p = ⊥) →
+        IsIso (colimMap (homologyMap φ N.isDGRightModule n)))
+    (M : DGRightModuleCat.{uR, uA, uM} h) :
+    IsIso (colimMap (homologyMap φ M.isDGRightModule n)) :=
+  S.isIso_app_of_forall_cohomologyGrading_eq_bot h𝒜 S' (φ.directLimitNatTrans n) hφ M
 
 end Colimit
 

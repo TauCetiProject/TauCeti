@@ -19,8 +19,9 @@ degrees, such as the chains on Moore loops, a natural transformation of direct-l
 is an isomorphism on such coefficients is an isomorphism on all of them, by passing to the
 canonical truncations (`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot`).
 Applied to the natural transformation of direct-limit functors induced by a morphism `φ : S ⟶ S'`
-of continuation systems (`TauCeti.ContinuationSystem.Hom.directLimitNatTrans`), this removes the
-bound:
+of continuation systems (`TauCeti.ContinuationSystem.Hom.directLimitNatTrans`,
+`TauCeti.ContinuationSystem.Hom.isIso_colimMap_homologyMap_of_forall_cohomologyGrading_eq_bot`),
+this removes the bound:
 
 * if the direct limits of the maps of second pages induced by `φ` are isomorphisms for every DG
   right module with cohomology bounded above, then `φ` induces isomorphisms of the direct limits of
@@ -91,13 +92,10 @@ theorem isIso_colimMap_homologyMap_of_forall_isIso_colimMap_secondPage
           (SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 3 le_rfl ⋙
             HomologicalComplex.eval (ModuleCat.{max uP uM} R) _ pq))))
     (M : DGRightModuleCat.{uR, uA, uM} h) (n : ℤ) :
-    IsIso (colimMap (homologyMap φ M.isDGRightModule n)) := by
-  rw [← directLimitNatTrans_app]
-  refine S.isIso_app_of_forall_cohomologyGrading_eq_bot h𝒜 S' (φ.directLimitNatTrans n) ?_ M
-  rintro N ⟨_, hk⟩
-  rw [directLimitNatTrans_app]
-  exact φ.isIso_colimMap_homologyMap_of_isIso_colimMap_secondPage N.isDGRightModule h𝒜 hk ha ha'
-    (h₃ N ⟨_, hk⟩) n
+    IsIso (colimMap (homologyMap φ M.isDGRightModule n)) :=
+  φ.isIso_colimMap_homologyMap_of_forall_cohomologyGrading_eq_bot h𝒜 (fun N ⟨_, hk⟩ ↦
+    φ.isIso_colimMap_homologyMap_of_isIso_colimMap_secondPage N.isDGRightModule h𝒜 hk ha ha'
+      (h₃ N ⟨_, hk⟩) n) M
 
 include ha ha' in
 /-- **The comparison theorem for direct limits with arbitrary coefficients, from the classical
@@ -112,13 +110,10 @@ theorem isIso_colimMap_homologyMap_of_forall_isIso_colimMap_indexClassicalHomolo
       (∃ k, ∀ p, k < p → N.isDGRightModule.cohomologyGrading p = ⊥) →
         ∀ k q, IsIso (colimMap (φ.indexClassicalHomologyNatTrans N.isDGRightModule h𝒜 k q)))
     (M : DGRightModuleCat.{uR, uA, uM} h) (n : ℤ) :
-    IsIso (colimMap (homologyMap φ M.isDGRightModule n)) := by
-  rw [← directLimitNatTrans_app]
-  refine S.isIso_app_of_forall_cohomologyGrading_eq_bot h𝒜 S' (φ.directLimitNatTrans n) ?_ M
-  rintro N ⟨_, hk⟩
-  rw [directLimitNatTrans_app]
-  exact φ.isIso_colimMap_homologyMap_of_isIso_colimMap_indexClassicalHomologyNatTrans
-    N.isDGRightModule h𝒜 hk ha ha' (hcl N ⟨_, hk⟩) n
+    IsIso (colimMap (homologyMap φ M.isDGRightModule n)) :=
+  φ.isIso_colimMap_homologyMap_of_forall_cohomologyGrading_eq_bot h𝒜 (fun N ⟨_, hk⟩ ↦
+    φ.isIso_colimMap_homologyMap_of_isIso_colimMap_indexClassicalHomologyNatTrans
+      N.isDGRightModule h𝒜 hk ha ha' (hcl N ⟨_, hk⟩) n) M
 
 end ContinuationSystem.Hom
 
