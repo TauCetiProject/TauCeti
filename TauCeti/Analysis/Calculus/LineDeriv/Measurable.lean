@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Calculus.LineDeriv.Measurable
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import TauCeti.Analysis.Calculus.LineDeriv.Measurable.Local
 
 /-!
 # Measurability of almost-everywhere line derivatives
@@ -47,29 +48,14 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace E] {
 variable [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousConstVAdd E E]
   [ContinuousSMul 𝕜 E] [OpensMeasurableSpace E] [MeasurableAdd E] in
 /-- For a translation-invariant measure `μ`, an almost-everywhere line derivative of a function
-a.e.-strongly measurable on an open set `s` is a.e.-strongly measurable on `s`: it is the
-almost-everywhere limit of difference quotients. -/
+a.e.-strongly measurable on an open set `s` is a.e.-strongly measurable on `s`. -/
 theorem MeasureTheory.AEStronglyMeasurable.of_ae_hasLineDerivAt [μ.IsAddRightInvariant]
     (hu : AEStronglyMeasurable u (μ.restrict s)) (hs : IsOpen s)
     (h : ∀ᵐ x ∂μ, x ∈ s → HasLineDerivAt 𝕜 u (u' x) x v) :
     AEStronglyMeasurable u' (μ.restrict s) := by
-  have hsm := hs.measurableSet
-  -- Extending `u` by zero off `s` makes the difference quotients measurable on all of `E`.
-  have hw : AEStronglyMeasurable (s.indicator u) μ :=
-    (aestronglyMeasurable_indicator_iff hsm).2 hu
-  refine aestronglyMeasurable_of_tendsto_ae (𝓝[≠] (0 : 𝕜))
-    (f := fun t x => t⁻¹ • (s.indicator u (x + t • v) - s.indicator u x)) (fun t => ?_) ?_
-  · exact (((hw.comp_quasiMeasurePreserving
-      (measurePreserving_add_right μ (t • v)).quasiMeasurePreserving).sub hw).const_smul
-        _).restrict
-  · filter_upwards [ae_restrict_of_ae h, ae_restrict_mem hsm] with x hx hxs
-    have hev : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), x + t • v ∈ s := by
-      have hlim : Tendsto (fun t : 𝕜 => x + t • v) (𝓝 0) (𝓝 x) :=
-        ((continuous_id.smul continuous_const).const_vadd x).tendsto' 0 x (by simp)
-      exact nhdsWithin_le_nhds (hlim.eventually (hs.mem_nhds hxs))
-    refine (hx hxs).tendsto_slope_zero.congr' ?_
-    filter_upwards [hev] with t ht
-    simp [indicator_of_mem ht, indicator_of_mem hxs]
+  exact hu.of_ae_hasLineDerivAt_of_mem_nhds
+    ((ae_restrict_mem hs.measurableSet).mono fun x hx ↦ hs.mem_nhds hx)
+    ((ae_restrict_iff' hs.measurableSet).2 h)
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [OpensMeasurableSpace E] [MeasurableAdd E] in
 /-- For a locally finite, translation-invariant measure `μ`, assuming
