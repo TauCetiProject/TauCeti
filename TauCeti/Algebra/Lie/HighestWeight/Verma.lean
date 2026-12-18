@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Maximal
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Cyclic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
--- Non-public: `U(n⁻)` is a domain containing `n⁻`, used only to prove that lowering the canonical
--- generator never gives zero.
+-- Non-public: `U(n⁻)` is a domain containing `n⁻`, used only to prove that lowering a nonzero
+-- vector never gives zero.
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 
@@ -111,6 +111,8 @@ is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`). Through
   one on `v_lam`**, the map `y ↦ y · v_lam` being a `U(n⁻)`-linear equivalence `U(n⁻) ≃ M(lam)`.
 * `TauCeti.pow_toEnd_vermaGenerator_ne_zero`: lowering `v_lam` by a nonzero element of `n⁻`, any
   number of times, never gives zero.
+* `TauCeti.VermaModule.pow_toEnd_apply_ne_zero`: more generally, a nonzero element of `n⁻` acts
+  injectively on `M(lam)`, and so does every power of it.
 * `TauCeti.irreducibleQuotientMk_surjective` and
   `TauCeti.lieSpan_irreducibleQuotientGenerator_eq_top`: every vector of `L(lam)` is the class of
   one of `M(lam)`, and the canonical generator generates `L(lam)`.
@@ -385,6 +387,30 @@ theorem pow_toEnd_vermaGenerator_ne_zero {f : L} (hf : f ∈ negativeNilradical 
   (borelCharacter H b lam).pow_toEnd_cyclicGenerator_ne_zero_of_isCompl
     (isCompl_negativeNilradical_borelSubalgebra H b) _
     (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam) hf hf0 k
+
+variable {b lam} in
+/-- **Lowering never kills a vector of a Verma module**: for a nonzero `f` in the negative
+nilradical and a nonzero `m ∈ M(lam)`, every power `f^k m` is nonzero. Through the freeness
+`U(n⁻) ≃ M(lam)` the action of `f` is left multiplication by `f` in `U(n⁻)`, a domain by
+Poincaré--Birkhoff--Witt. -/
+theorem VermaModule.pow_toEnd_apply_ne_zero {f : L} (hf : f ∈ negativeNilradical H b)
+    (hf0 : f ≠ 0) {m : VermaModule b lam} (hm : m ≠ 0) (k : ℕ) :
+    ((toEnd K L (VermaModule b lam) f) ^ k) m ≠ 0 := by
+  obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b lam).surjective m
+  have hy : y ≠ 0 := by
+    rintro rfl
+    exact hm (map_zero _)
+  set a : negativeNilradical H b := ⟨f, hf⟩
+  have key : ∀ z, universalEnvelopingEquivVermaModule b lam
+      (_root_.UniversalEnvelopingAlgebra.ι K a ^ k * z) =
+        ((toEnd K L (VermaModule b lam) f) ^ k) (universalEnvelopingEquivVermaModule b lam z) :=
+    universalEnvelopingEquivVermaModule_ι_pow_mul a k
+  have hpow : _root_.UniversalEnvelopingAlgebra.ι K a ^ k ≠ 0 := by
+    intro h
+    apply pow_toEnd_vermaGenerator_ne_zero b lam hf hf0 k
+    rw [← universalEnvelopingEquivVermaModule_one, ← key, h, zero_mul, map_zero]
+  rw [← key]
+  exact (LinearEquiv.map_ne_zero_iff _).mpr (mul_ne_zero hpow hy)
 
 /-- **The irreducible quotient `L(lam)`**: the quotient of the Verma module by the maximal
 submodule of `TauCeti/Algebra/Lie/HighestWeight/Maximal.lean`. The carrier is a definition with
