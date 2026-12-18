@@ -10,7 +10,7 @@ import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Division
 import TauCeti.RingTheory.Perfectoid.Integral.Root.Cover
 import TauCeti.RingTheory.Perfectoid.Integral.Root.Descent
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
-import TauCeti.RingTheory.WittVector.CompletedDivision
+import TauCeti.RingTheory.WittVector.UniversalDvd.Completed
 
 /-!
 # Surjectivity of perfectoidization
@@ -76,7 +76,7 @@ theorem exists_surjective_perfectoidization (q : R →+* B) (hq : Function.Surje
   obtain ⟨ξ, -, hξ⟩ :=
     IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := R)
   obtain ⟨S, _, j, -, hp, hc, hdiv, hu⟩ :=
-    WittVector.exists_completed_division_algebra.{u, max u v} (CharP.cast_eq_zero _ _) ξ
+    WittVector.exists_completed_universal_dvd_algebra.{u, max u v} (CharP.cast_eq_zero _ _) ξ
       (RingHom.ker (q.comp (WittVector.fontaineTheta R p)))
   obtain ⟨C, _, _, i, hi⟩ := exists_perfectoidization_of_wittVector_dvd.{u, max u v} q hq hξ j
     hdiv fun T _ _ _ ↦ hu T

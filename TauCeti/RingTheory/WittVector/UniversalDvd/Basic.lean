@@ -32,7 +32,7 @@ universe u v
 
 /-- Adjoin quotients of a family of Witt vectors by a common denominator, with the universal
 property for targets where the image of the denominator is regular. -/
-theorem exists_division_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [CommRing k]
+theorem exists_universal_dvd_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [CommRing k]
     (ξ : WittVector p k) (a : ι → WittVector p k) :
     ∃ (B : Type u) (_ : CommRing B) (j : k →+* B),
       (∀ x, map j ξ ∣ map j (a x)) ∧
