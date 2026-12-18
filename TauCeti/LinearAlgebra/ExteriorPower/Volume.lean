@@ -57,14 +57,16 @@ operator.
 * `LinearMap.mul_sesqVolume_of_apply_eq_mul`: the rescaling law.
 * `LinearMap.sesqVolume_compl₂`: precomposing the second argument with an endomorphism `f`
   multiplies the volume by `det f`.
+* `LinearMap.apply_det_mul_det_of_similitude`: the determinant norm identity for a similitude
+  of a form of regular volume.
 * `LinearMap.isUnit_sesqVolume_iff`, `LinearMap.sesqVolume_ne_zero_iff`: the volume is
   invertible exactly when the Gram matrix of a basis is.
 * `LinearMap.IsSymm.apply_sesqVolume`: the volume of a Hermitian form is fixed by `σ`.
 
 ## References
 
-* A. Ichino and K. Prasanna, *Hodge classes and the Jacquet–Langlands correspondence*, §5.2,
-  Definition 5.2.
+* A. Ichino and K. Prasanna, *Hodge classes and the Jacquet–Langlands correspondence*, §5.1
+  and §5.2, Proposition 5.1 and Definition 5.2.
 -/
 
 public section
@@ -173,6 +175,20 @@ theorem sesqVolume_compl₂ [Module.Free R M] (B : M →ₛₗ[σ] M →ₗ[R] R
     (B.compl₂ f).sesqVolume d = LinearMap.det f * B.sesqVolume d := by
   rw [sesqVolume_def, sesqExteriorPower_compl₂_apply, f.map_exteriorPower_finrank_eq_det_smul,
     LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul, sesqVolume_def]
+
+/-- **Determinant norm identity** for a similitude of a form of regular volume.
+In finite dimension over a field this requires precisely a nonzero Gram determinant. -/
+theorem apply_det_mul_det_of_similitude [Module.Free R M] {H : M →ₛₗ[σ] M →ₗ[R] R}
+    {vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R} (hvol : IsRightRegular (H.sesqVolume vol))
+    {S : Type*} [Monoid S] [DistribMulAction S R] [IsScalarTower S R R]
+    {f : M →ₗ[R] M} {ν : S} (hf : ∀ x y, H (f x) (f y) = ν • H x y) :
+    σ (LinearMap.det f) * LinearMap.det f = ν ^ Module.finrank R M • (1 : R) := by
+  rw [mul_comm]
+  apply hvol
+  have h := sesqExteriorPower_map_map_of_similitude (ν := ν) hf (Module.finrank R M)
+    (vol.symm 1) (vol.symm 1)
+  simpa only [sesqVolume_def, f.map_exteriorPower_finrank_eq_det_smul, LinearMap.smul_apply,
+    LinearMap.id_apply, map_smulₛₗ, RingHom.id_apply, smul_eq_mul, mul_assoc, smul_one_mul] using h
 
 section Field
 
