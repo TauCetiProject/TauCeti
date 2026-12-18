@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Range
-public import TauCeti.RingTheory.IsTensorProduct.EqLocus
 
 /-!
 # Frobenius on tensor products
@@ -24,24 +23,9 @@ product of the subalgebras of `p ^ n`-th powers
 (`TauCeti.pow_mem_range_map_iterateFrobeniusRange`), which makes the subalgebra of `p ^ n`-th
 powers of a bialgebra stable under comultiplication.
 
-Let `K` be a finite field with `q` elements. The partial Frobenius on `S ⊗[K] R` acts as the
-identity on `S` and the `q`-power map on `R`. Its fixed elements are the tensors `s ⊗ 1` when
-the elements of `R` fixed by the `q`-power map come from `K`. With the fixed-idempotent
-criterion `TauCeti.Algebra.TensorProduct.eq_zero_or_eq_one_of_map_id_apply_eq_self`, this is
-used in the affine connectedness argument for Drinfeld's lemma.
-
-## Main results
-
-* `TauCeti.FiniteField.tensorProductMap_id_frobeniusAlgHom_eq_self_iff`: the fixed-element
-  criterion for partial Frobenius over a finite field.
-
 ## References
 
 * Mathlib's `FiniteField.frobeniusAlgHom`, the finite-field Frobenius algebra endomorphism.
-* `TauCeti.Algebra.TensorProduct.map_id_apply_eq_self_iff` gives the fixed elements of
-  `id ⊗ φ` by flat base change of equalizers.
-* V. G. Drinfeld, *Langlands' conjecture for GL(2) over functional fields*, Proceedings of the
-  International Congress of Mathematicians (Helsinki, 1978), Proposition 1.
 -/
 
 public section
@@ -98,18 +82,3 @@ theorem pow_mem_range_map_iterateFrobeniusRange {k A B : Type*} [CommSemiring k]
     exact add_mem hs ht
 
 end TauCeti
-
-namespace TauCeti.FiniteField
-
-/-- If every Frobenius-fixed element of `R` comes from `K`, the fixed elements of
-`id ⊗ Frob_R` on `S ⊗[K] R` are exactly the elements `s ⊗ 1`. -/
-theorem tensorProductMap_id_frobeniusAlgHom_eq_self_iff {K S R : Type*} [Field K] [Fintype K]
-    [CommRing S] [CommRing R] [Algebra K S] [Algebra K R]
-    (hR : ∀ r : R, r ^ Fintype.card K = r → r ∈ Set.range (algebraMap K R)) (x : S ⊗[K] R) :
-    Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) x = x ↔
-      ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
-  refine Algebra.TensorProduct.map_id_apply_eq_self_iff (FiniteField.frobeniusAlgHom K R) ?_ x
-  intro r hr
-  exact hR r (by simpa only [FiniteField.coe_frobeniusAlgHom] using hr)
-
-end TauCeti.FiniteField
