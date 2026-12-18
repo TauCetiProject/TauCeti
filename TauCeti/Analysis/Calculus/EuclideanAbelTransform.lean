@@ -36,6 +36,8 @@ value.
 
 * `TauCeti.euclideanAbelTransform_eq_integral_sqrt`: `𝒜f(x) = 2 ∫_0^∞ f(√(s² + x²)) ds`.
 * `TauCeti.euclideanAbelTransform_congr`: `𝒜f(x)` depends only on the values of `f` on `(|x|, ∞)`.
+* `TauCeti.euclideanAbelTransform_eq_integral_Ioi`: for `0 ≤ r ≤ x`, `𝒜f(x)` as an integral over
+  `(r, ∞)` against `s f(s)`.
 * `TauCeti.euclideanAbelTransform_neg`, `TauCeti.euclideanAbelTransform_const_smul`: `𝒜f` is even,
   and `𝒜` commutes with scalar multiplication.
 * `TauCeti.euclideanAbelTransform_exp_neg_mul_sq`: `𝒜[e^(-b r²)](x) = √(π / b) e^(-b x²)`, and its
@@ -133,6 +135,19 @@ theorem euclideanAbelTransform_const_smul {𝕜 : Type*} [NormedDivisionRing �
     ⟨fun r c v ↦
       (map_real_smul (DistribSMul.toAddMonoidHom F c) (continuous_const_smul c) r v).symm⟩
   simp only [euclideanAbelTransform_eq_integral_sqrt, integral_smul, smul_comm (2 : ℝ) c]
+
+/-- For `0 ≤ r ≤ x` the Abel transform is an integral over `(r, ∞)`,
+`𝒜f(x) = 2 ∫_r^∞ (s² - x²)^(-1/2) s f(s) ds`, since `√(s² - x²) = 0` for `r < s ≤ x`. -/
+theorem euclideanAbelTransform_eq_integral_Ioi {r x : ℝ} (hr : 0 ≤ r) (hrx : r ≤ x)
+    (f : ℝ → F) :
+    euclideanAbelTransform f x = (2 : ℝ) • ∫ s in Ioi r, (√(s ^ 2 - x ^ 2))⁻¹ • (s • f s) := by
+  rw [euclideanAbelTransform_def, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+    (Ioi_subset_Ioi hrx) fun s ⟨hrs, hsx⟩ ↦ ?_]
+  · congr 1
+    refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
+    rw [← neg_div, ← Real.inv_sqrt_eq_rpow, smul_smul, mul_comm]
+  · rw [Real.sqrt_eq_zero_of_nonpos (sub_nonpos.2 (pow_le_pow_left₀ (hr.trans (le_of_lt hrs))
+      (not_lt.1 hsx) 2)), inv_zero, zero_smul]
 
 /-! ### Transform pairs -/
 
