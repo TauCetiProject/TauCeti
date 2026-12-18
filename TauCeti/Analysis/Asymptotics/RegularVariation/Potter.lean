@@ -63,7 +63,7 @@ variable {ρ : ℝ} {U : ℝ → ℝ}
 
 /-- Potter's bound in logarithmic coordinates controls both signs of the error after
 subtracting the linear term of slope `ρ`. -/
-theorem IsRegularlyVarying.exists_abs_log_sub_le (h : IsRegularlyVarying ρ U)
+theorem IsRegularlyVarying.exists_abs_log_exp_sub_le (h : IsRegularlyVarying ρ U)
     (hU : Measurable U) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
     ∃ T : ℝ, ∀ x y : ℝ, T ≤ x → T ≤ y →
       |(log (U (exp y)) - ρ * y) - (log (U (exp x)) - ρ * x)| ≤ δ + ε * |y - x| :=
@@ -79,7 +79,7 @@ theorem IsRegularlyVarying.potter_bound (h : IsRegularlyVarying ρ U) (hU : Meas
     ∃ x₀ : ℝ, 0 < x₀ ∧ (∀ x ≥ x₀, 0 < U x) ∧ ∀ x y : ℝ, x₀ ≤ x → x₀ ≤ y →
       U y / U x ≤ C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
   have hC' : 0 < C := zero_lt_one.trans hC
-  obtain ⟨T, hT⟩ := h.exists_abs_log_sub_le hU hε (log_pos hC)
+  obtain ⟨T, hT⟩ := h.exists_abs_log_exp_sub_le hU hε (log_pos hC)
   obtain ⟨A, hA⟩ := eventually_atTop.1 h.eventually_pos
   refine ⟨max A (exp T), lt_max_of_lt_right (exp_pos _),
     fun x hx ↦ hA x ((le_max_left _ _).trans hx), ?_⟩
@@ -113,7 +113,7 @@ theorem IsRegularlyVarying.potter_bound (h : IsRegularlyVarying ρ U) (hU : Meas
 theorem IsRegularlyVarying.eventually_rpow_le_and_le_rpow (h : IsRegularlyVarying ρ U)
     (hU : Measurable U) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ x in atTop, x ^ (ρ - ε) ≤ U x ∧ U x ≤ x ^ (ρ + ε) := by
-  obtain ⟨T, hT⟩ := h.exists_abs_log_sub_le hU (half_pos hε) one_pos
+  obtain ⟨T, hT⟩ := h.exists_abs_log_exp_sub_le hU (half_pos hε) one_pos
   -- Absorb the fixed error at T into the remaining half of the exponent.
   let B := |log (U (exp T)) - ρ * T| + 1 - ε / 2 * T
   filter_upwards [h.eventually_pos, eventually_gt_atTop 0,
