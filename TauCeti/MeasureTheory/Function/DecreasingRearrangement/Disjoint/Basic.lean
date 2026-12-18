@@ -37,16 +37,16 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*} [MeasurableSpace α] (μ : Measure α)
 
-/-- For a.e. disjoint functions with the same affine bound on their integrated rearrangements,
-the intercept doubles and the slope is unchanged under addition. -/
+/-- For a.e. disjoint functions whose affine bounds have a common slope, the intercepts add
+and the sum has the same slope. -/
 theorem integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
     {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
-    (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {a l t : ℝ} (ha : 0 ≤ a) (hl : 0 ≤ l)
+    (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {a b l t : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hl : 0 ≤ l)
     (hbf : ∀ s > 0, μ.integratedDecreasingRearrangement f s ≤
       ENNReal.ofReal (a + l * s))
     (hbg : ∀ s > 0, μ.integratedDecreasingRearrangement g s ≤
-      ENNReal.ofReal (a + l * s)) :
-    μ.integratedDecreasingRearrangement (f + g) t ≤ ENNReal.ofReal (2 * a + l * t) := by
+      ENNReal.ofReal (b + l * s)) :
+    μ.integratedDecreasingRearrangement (f + g) t ≤ ENNReal.ofReal (a + b + l * t) := by
   rcases lt_or_ge t 0 with ht | ht
   · simp [integratedDecreasingRearrangement_apply, Ioc_eq_empty_of_le ht.le]
   set c := ENNReal.ofReal l
@@ -56,12 +56,12 @@ theorem integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
       rcases hx with hx | hx <;> simp [hx]
   rw [lintegral_congr_ae hsplit, lintegral_add_left' (hf.sub_const c)]
   calc
-    _ ≤ ENNReal.ofReal a + ENNReal.ofReal a + ENNReal.ofReal t * c :=
+    _ ≤ ENNReal.ofReal a + ENNReal.ofReal b + ENNReal.ofReal t * c :=
       add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl hbf)
         (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl hbg)) _
     _ = _ := by
-      simp only [two_mul a, ENNReal.ofReal_add (add_nonneg ha ha) (mul_nonneg hl ht),
-        ENNReal.ofReal_add ha ha, ENNReal.ofReal_mul hl, c, mul_comm (ENNReal.ofReal l)]
+      simp only [ENNReal.ofReal_add (add_nonneg ha hb) (mul_nonneg hl ht),
+        ENNReal.ofReal_add ha hb, ENNReal.ofReal_mul hl, c, mul_comm (ENNReal.ofReal l)]
 
 /-- Adapting van den Bosch's Lemma 3.27, a common concave gauge bound gives
 `2 ψ(t / 2)` for the integrated rearrangement of an a.e. disjoint sum. -/
@@ -79,7 +79,7 @@ theorem integratedDecreasingRearrangement_add_le_of_disjoint
     dsimp only [a]
     linarith [hsup s hs]
   have h := μ.integratedDecreasingRearrangement_add_le_of_disjoint_of_affine_bound
-    hf hg hdis (t := t) ha hl
+    hf hg hdis (t := t) ha ha hl
     (fun s hs ↦ (hbf s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
     (fun s hs ↦ (hbg s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
   convert h using 2
