@@ -34,6 +34,8 @@ the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 ## Main results
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`: membership in the descent set.
+* `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
+  descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.comaj_descentSet_toDual_comp_rev`: the comajor index of the word read backwards, with
@@ -74,6 +76,14 @@ theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (
   have hj : (⟨i + 1, hij ▸ j.isLt⟩ : Fin n) = j := Fin.ext hij.symm
   rw [mem_descentSet]
   exact ⟨fun ⟨_, h⟩ => by rwa [hj, Fin.eta] at h, fun h => ⟨hij ▸ j.isLt, by rwa [hj, Fin.eta]⟩⟩
+
+/-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
+word. -/
+theorem _root_.StrictMono.descentSet_comp {L L' : Type*} [LinearOrder L] [Preorder L']
+    [DecidableLT L'] {n : ℕ} {f : L → L'} (hf : StrictMono f) (u : Fin n → L) :
+    descentSet (f ∘ u) = descentSet u := by
+  ext i
+  simp only [mem_descentSet, Function.comp_apply, hf.lt_iff_lt]
 
 /-- The **major index** of a set `D` of positions, counted from `0`: `maj(D) = ∑_(i ∈ D) (i + 1)`.
 The major index of a word `u` is `maj (descentSet u)`. -/

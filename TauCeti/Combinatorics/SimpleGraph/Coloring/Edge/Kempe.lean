@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 
 /-!
 # Kempe chains of edge-colourings
@@ -13,7 +14,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
 For a proper edge-colouring `c` of a simple graph, this module defines the Kempe graph of two
 colours `a` and `b`: the spanning subgraph of the edges coloured `a` or `b`. Each vertex has at
 most one edge of each colour, so the Kempe graph has maximum degree at most `2`, and at most `1` at
-a vertex missing `a` or `b`.
+a vertex missing `a` or `b`. Hence no three distinct vertices that each miss `a` or `b` lie in one
+connected component of the Kempe graph.
 
 Exchanging `a` and `b` on the edges of one connected component of the Kempe graph, the Kempe swap,
 gives another proper edge-colouring. It fixes every other colour, and it keeps the missing colours
@@ -30,6 +32,8 @@ Daniel Raggi, to the `SimpleGraph.EdgeColoring` API of this library.
 
 * `SimpleGraph.EdgeColoring.kempeGraph`: the Kempe graph of two colours, with
   `encard_neighborSet_kempeGraph_le_two` and `encard_neighborSet_kempeGraph_le_one`.
+* `SimpleGraph.EdgeColoring.eq_or_eq_of_reachable_kempeGraph`: a component of the Kempe graph
+  contains at most two vertices missing `a` or `b`.
 * `SimpleGraph.EdgeColoring.kempeSwap`: the Kempe swap at a vertex, with
   `missingColors_kempeSwap_of_not_reachable` and `mem_missingColors_kempeSwap_self`.
 -/
@@ -96,6 +100,19 @@ theorem encard_neighborSet_kempeGraph_le_one (c : G.EdgeColoring α) {a b : α} 
       exact absurd hc (mem_missingColors.1 h ⟨_, hvw⟩ (Sym2.mem_mk_left v w))
   exact (Set.encard_le_encard hsub).trans
     (Set.encard_le_one_iff_subsingleton.2 (subsingleton_neighborSet_colorClassSubgraph c v d))
+
+/-- A component of the Kempe graph of `a` and `b` contains at most two vertices that miss `a` or
+`b`: if `u ≠ w` are two of them in one component, every vertex missing `a` or `b` that is reachable
+from `u` in the Kempe graph is `u` or `w`. -/
+theorem eq_or_eq_of_reachable_kempeGraph (c : G.EdgeColoring α) {a b : α} {u v w : V}
+    (huw : u ≠ w) (hu : a ∈ missingColors c u ∨ b ∈ missingColors c u)
+    (hw : a ∈ missingColors c w ∨ b ∈ missingColors c w)
+    (hv : a ∈ missingColors c v ∨ b ∈ missingColors c v)
+    (h₁ : (kempeGraph c a b).Reachable u w) (h₂ : (kempeGraph c a b).Reachable u v) :
+    v = u ∨ v = w :=
+  eq_or_eq_of_reachable_of_encard_neighborSet_le_one (encard_neighborSet_kempeGraph_le_two c a b)
+    huw (encard_neighborSet_kempeGraph_le_one c hu) (encard_neighborSet_kempeGraph_le_one c hw)
+    (encard_neighborSet_kempeGraph_le_one c hv) h₁ h₂
 
 /-! ### The Kempe swap -/
 

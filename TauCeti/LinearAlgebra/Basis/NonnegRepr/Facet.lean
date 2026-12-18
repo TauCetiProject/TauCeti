@@ -131,6 +131,17 @@ theorem coord_mem_dualFace {k : ι} (hk : k ∉ s) : b.coord k ∈ b.dualFace s 
   simp only [coord_apply, repr_self, Finsupp.single_apply]
   split <;> simp
 
+/-- In one chamber a face determines its vanishing indices. -/
+@[simp] theorem dualFace_inj [Nontrivial R] {t : Set ι} :
+    b.dualFace s = b.dualFace t ↔ s = t := by
+  have aux {u v : Set ι} (h : b.dualFace u = b.dualFace v) : u ⊆ v := by
+    intro k hk
+    by_contra hn
+    have hφ := b.coord_mem_dualFace hn
+    rw [← h, mem_dualFace_iff] at hφ
+    simpa [coord_apply] using hφ.1 k hk
+  exact ⟨fun h ↦ Set.Subset.antisymm (aux h) (aux h.symm), congrArg _⟩
+
 /-- Every coordinate other than the distinguished one lies in the facet. -/
 theorem coord_mem_dualFacet {k : ι} (hk : k ≠ i) : b.coord k ∈ b.dualFacet i := by
   rw [← dualFace_singleton]

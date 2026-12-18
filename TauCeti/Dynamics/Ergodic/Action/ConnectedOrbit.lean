@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 /-!
 # An ergodic measure on a single component orbit
 
-Let a connected subgroup act ergodically and let a closed subgroup `H`
+Let a connected subgroup act ergodically and let a σ-compact subgroup `H`
 contain it. Suppose that `H` has countably many components. If an `H`-orbit
 has positive measure, an orbit of the identity component of `H` has full
 measure. This reduces the support argument to a connected subgroup.
@@ -38,10 +38,10 @@ variable [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSp
   [ContinuousSMul G X] {ν : Measure X}
 
 omit [IsTopologicalGroup G] in
-/-- A positive-measure orbit of a closed group containing the acting group
+/-- A positive-measure orbit of a σ-compact group containing the acting group
 has full measure. -/
-theorem measure_compl_orbit_eq_zero_of_le [SigmaCompactSpace G] [ErgodicSMul U X ν]
-    (hH : IsClosed (H : Set G)) (hUH : U ≤ H) {y : X}
+theorem measure_compl_orbit_eq_zero_of_le [SigmaCompactSpace H] [ErgodicSMul U X ν]
+    (hUH : U ≤ H) {y : X}
     (hy : ν (orbit H y) ≠ 0) : ν (orbit H y)ᶜ = 0 := by
   have hi (u : U) : (fun z ↦ u • z) ⁻¹' orbit H y =ᵐ[ν] orbit H y := by
     have he (z : X) : u • z = Subgroup.inclusion hUH u • z := by
@@ -50,24 +50,29 @@ theorem measure_compl_orbit_eq_zero_of_le [SigmaCompactSpace G] [ErgodicSMul U X
     simp_rw [he]
     rw [Set.preimage_smul, MulAction.smul_orbit]
   exact ae_iff.mp (ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
-    (measurableSet_orbit_of_isClosed hH y).nullMeasurableSet hi hy)
+    (measurableSet_orbit H y).nullMeasurableSet hi hy)
 
-variable [SigmaCompactSpace G] [Countable (H ⧸ Subgroup.connectedComponentOfOne H)]
+variable [SigmaCompactSpace H] [Countable (H ⧸ Subgroup.connectedComponentOfOne H)]
   [ConnectedSpace U] [ErgodicSMul U X ν]
 
-/-- If the orbit of `y` under the closed subgroup `H` has positive measure,
+/-- If the orbit of `y` under the σ-compact subgroup `H` has positive measure,
 some point of that orbit has an identity-component orbit of full measure.
 Here `H` has countably many components and contains the connected subgroup
 `U` that acts ergodically. -/
 theorem exists_mem_orbit_measure_compl_orbit_ambientConnectedComponentOfOne_eq_zero
-    (hH : IsClosed (H : Set G)) (hUH : U ≤ H) {y : X} (hy : ν (orbit H y) ≠ 0) :
+    (hUH : U ≤ H) {y : X} (hy : ν (orbit H y) ≠ 0) :
     ∃ x ∈ orbit H y, ν (orbit H.ambientConnectedComponentOfOne x)ᶜ = 0 := by
   obtain ⟨x, hx, he⟩ :=
     exists_orbit_eq_iUnion_orbit_ambientConnectedComponentOfOne H y
   rw [he] at hy
   obtain ⟨c, hc⟩ := exists_measure_pos_of_not_measure_iUnion_null hy
+  have : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
+    apply isSigmaCompact_iff_sigmaCompactSpace.mp
+    rw [Subgroup.coe_ambientConnectedComponentOfOne, connectedComponentIn_eq_image H.one_mem]
+    exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
+      (isSigmaCompact_iff_sigmaCompactSpace.mpr
+        (Subgroup.isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
   exact ⟨x c, hx c, measure_compl_orbit_eq_zero_of_le
-    (Subgroup.isClosed_ambientConnectedComponentOfOne hH)
     (Subgroup.le_ambientConnectedComponentOfOne hUH) hc.ne'⟩
 
 /-- A single orbit of a closed subgroup that carries the ergodic measure
@@ -85,7 +90,7 @@ theorem exists_isClosed_connectedSpace_subgroup_measure_compl_orbit_eq_zero
   by_cases hν : ν = 0
   · exact ⟨y, mem_orbit_self y, by simp [hν]⟩
   have : NeZero ν := ⟨hν⟩
-  apply exists_mem_orbit_measure_compl_orbit_ambientConnectedComponentOfOne_eq_zero hH hUH
+  apply exists_mem_orbit_measure_compl_orbit_ambientConnectedComponentOfOne_eq_zero hUH
   have ha : ∀ᵐ z ∂ν, z ∈ orbit H y := ae_iff.mpr hy
   exact frequently_ae_iff.mp ha.frequently
 

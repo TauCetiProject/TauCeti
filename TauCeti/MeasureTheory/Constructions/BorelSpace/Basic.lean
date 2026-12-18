@@ -49,8 +49,8 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 * `Units.measurableEmbedding_val₀`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
-* `MulAction.measurableSet_orbit_of_isClosed` shows that an orbit of a closed subgroup of a
-  σ-compact group is σ-compact and thus measurable.
+* `MulAction.measurableSet_orbit` shows that each orbit of a continuous action of a
+  σ-compact monoid on a Hausdorff space with measurable open sets is measurable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -220,16 +220,13 @@ end MeasureTheory.Measure
 
 namespace MulAction
 
-variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {H : Subgroup G}
-  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [ContinuousSMul G X]
-
-/-- The orbit of a closed subgroup of a sigma-compact group is Borel. -/
-theorem measurableSet_orbit_of_isClosed [SigmaCompactSpace G]
-    (hH : IsClosed (H : Set G)) (y : X) : MeasurableSet (orbit H y) := by
-  have : SigmaCompactSpace H := hH.sigmaCompactSpace
-  have hc : Continuous (fun h : H ↦ h • y) :=
-    continuous_subtypeVal.smul continuous_const
-  exact (isSigmaCompact_range hc).measurableSet
+/-- An orbit of a σ-compact monoid acting continuously on a Hausdorff space
+with measurable open sets is measurable. -/
+theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace G]
+    [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [ContinuousSMul G X] (y : X) :
+    MeasurableSet (orbit G y) :=
+  (isSigmaCompact_range (continuous_id.smul (continuous_const (y := y)) :
+    Continuous (fun g : G ↦ g • y))).measurableSet
 
 end MulAction

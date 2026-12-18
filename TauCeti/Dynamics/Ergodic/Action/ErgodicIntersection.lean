@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
-public import TauCeti.MeasureTheory.Measure.AESubset
+public import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 
 /-!

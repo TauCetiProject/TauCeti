@@ -12,7 +12,9 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 
 A power of any element acts centrally on the finite inertia image. If the degree of
 that element generates the entire degree image, the same power centralizes the Weil action.
-The argument uses the conjugation action on the finite inertia image.
+The argument uses the conjugation action on the finite inertia image. Moreover, two elements of
+the same degree, such as two Frobenius lifts, act with a common nonzero power: by the pigeonhole
+principle on the finite inertia image.
 
 ## References
 
@@ -73,5 +75,29 @@ theorem exists_zpow_commute_r_of_range_eq_zpowers (D : WeilDeligneParameter E W 
     rw [← map_mul, mul_inv_cancel_left]
   rw [hw]
   exact ((Commute.zpow_zpow_self Φ d k).map D.r).mul_right (hcomm _ hi)
+
+/-- **Common powers in one degree.** If the inertia image is finite, two elements `w` and `w'` of
+the same degree act with a common nonzero power: `r(w) ^ n = r(w') ^ n` for some `n ≠ 0`. For two
+Frobenius lifts this compares their eigenvalues, which agree after raising to the `n`-th power. -/
+theorem exists_pow_r_eq_pow_r_of_deg_eq (D : WeilDeligneParameter E W V deg q)
+    (hI : (D.r '' (deg.ker : Set W)).Finite) {w w' : W} (h : deg w = deg w') :
+    ∃ n : ℕ, n ≠ 0 ∧ D.r w ^ n = D.r w' ^ n := by
+  -- Every `w ^ k * (w' ^ k)⁻¹` lies in inertia, so two of them, `k₁ < k₂ = k₁ + n`, have the
+  -- same image under `r`.
+  obtain ⟨k₁, k₂, hlt, heq⟩ := hI.exists_lt_map_eq_of_forall_mem
+    (f := fun k : ℕ ↦ D.r (w ^ k * (w' ^ k)⁻¹)) fun k ↦ Set.mem_image_of_mem D.r (by simp [h])
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+  refine ⟨n + 1, n.succ_ne_zero, ?_⟩
+  calc D.r w ^ (n + 1)
+      = D.r (w ^ k₁)⁻¹ * D.r (w ^ (k₁ + n + 1) * (w' ^ (k₁ + n + 1))⁻¹) *
+          D.r (w' ^ (k₁ + n + 1)) := by
+        simp only [← map_pow, ← map_mul]
+        congr 1
+        group
+    _ = D.r (w ^ k₁)⁻¹ * D.r (w ^ k₁ * (w' ^ k₁)⁻¹) * D.r (w' ^ (k₁ + n + 1)) := by rw [heq]
+    _ = D.r w' ^ (n + 1) := by
+        simp only [← map_pow, ← map_mul]
+        congr 1
+        group
 
 end TauCeti.WeilDeligneParameter

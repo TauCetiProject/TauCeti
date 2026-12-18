@@ -10,8 +10,11 @@ public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.GroupTheory.GroupAction.Regular.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Subgroups
 import Mathlib.Algebra.Module.TransferInstance
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.ZMod.SMulCommClass
 import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.GroupTheory.GroupAction.Regular.MultipleTransitivity
 
 /-!
 # Groups with a commutative regular normal subgroup as groups of affine maps
@@ -38,6 +41,11 @@ of the affine group containing the translations
 (`Subgroup.isPreprimitive_comap_linearHom_iff`,
 `Subgroup.isMultiplyPretransitive_succ_comap_linearHom_iff`) apply to it. For a faithful action,
 `G` is isomorphic to this group, compatibly with the two actions.
+
+If the action of `G` on a finite nonempty `Ω` is faithful and doubly transitive, every regular
+normal subgroup is elementary abelian of some prime exponent `p`, so `G` is a group of affine maps
+of a vector space over the field with `p` elements, and its group of linear parts carries any
+nonzero vector to any other.
 
 ## Main definitions
 
@@ -72,6 +80,11 @@ of the affine group containing the translations
   type with a commutative transitive normal subgroup `N` is, up to a bijection onto a module in
   the universe of the type, an action by affine maps in which `N` is the group of all
   translations; over a general ring `K`, over `ZMod p`, and over `ℤ`.
+* `Subgroup.exists_affineEquiv_map_eq_range_constVAddHom_of_isMultiplyPretransitive_two`: a
+  faithful doubly transitive action on a finite nonempty type with a regular normal subgroup is,
+  up to a bijection, an action by affine maps of a vector space of dimension `d` over `ZMod p`, on
+  `p ^ d` points, whose image is the group of all affine maps with linear part in a group that
+  carries any nonzero vector to any other.
 
 ## References
 
@@ -338,5 +351,50 @@ theorem exists_affineEquiv_map_eq_range_constVAddHom_int :
   exact ⟨V, _, f, φ, h⟩
 
 end Exists
+
+section TwoTransitive
+
+variable {G : Type*} {Ω : Type u} [Group G] [MulAction G Ω] [Finite Ω] [Nonempty Ω]
+  [FaithfulSMul G Ω] [IsMultiplyPretransitive G Ω 2] (N : Subgroup G) [N.Normal]
+  [IsPretransitive N Ω] [IsCancelSMul N Ω]
+
+/-- **Doubly transitive groups with a regular normal subgroup are affine.** Let `G` act faithfully
+and doubly transitively on a finite nonempty type `Ω`, and let `N` be a normal subgroup of `G`
+acting regularly on `Ω`. Then there are a prime `p`, a vector space `V` over `ZMod p` in the
+universe of `Ω` with `p ^ Module.finrank (ZMod p) V` elements, a bijection `f : Ω ≃ V` and an
+injective homomorphism `φ` from `G` to the affine automorphisms of `V` such that `f` carries the
+action of `g` to `φ g` and `φ` maps `N` onto the group of all translations. The image of `φ` is the
+group of all affine automorphisms of `V` with linear part in a group `H` of linear automorphisms,
+which carries any nonzero vector to any other. -/
+theorem exists_affineEquiv_map_eq_range_constVAddHom_of_isMultiplyPretransitive_two :
+    ∃ p : ℕ, p.Prime ∧ ∃ (V : Type u) (_ : AddCommGroup V) (_ : Module (ZMod p) V) (f : Ω ≃ V)
+      (φ : G →* (V ≃ᵃ[ZMod p] V)) (H : Subgroup (V ≃ₗ[ZMod p] V)),
+      Nat.card Ω = p ^ Module.finrank (ZMod p) V ∧ Function.Injective φ ∧
+        (∀ (g : G) (x : Ω), f (g • x) = φ g (f x)) ∧
+        N.map φ = (constVAddHom (ZMod p) V).range ∧ φ.range = H.comap linearHom ∧
+        ∀ v w : V, v ≠ 0 → w ≠ 0 → ∃ h ∈ H, h v = w := by
+  -- `N` is elementary abelian, of exponent a prime `p`.
+  obtain ⟨_, p, hp, hpow, -⟩ := N.exists_prime_pow_eq_one_of_regular_normal (Ω := Ω)
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨V, _, _, f, φ, hφ, hf, hN⟩ :=
+    exists_affineEquiv_map_eq_range_constVAddHom_zmod (Ω := Ω) N p hpow
+  -- The image of `φ` contains the translations, so it is the preimage of its linear parts.
+  have hrange : φ.range = (φ.range.map linearHom).comap linearHom :=
+    (comap_map_linearHom_eq_self (hN ▸ map_le_range φ N)).symm
+  refine ⟨p, hp, V, _, _, f, φ, φ.range.map linearHom, ?_, hφ, hf, hN, hrange, ?_⟩
+  · have : Finite V := .of_equiv Ω f
+    rw [Nat.card_congr f, Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod]
+  · -- The image of `φ` acts on `V` as `G` acts on `Ω`, so it is doubly transitive.
+    let F : Ω →ₑ[φ.rangeRestrict] V :=
+      { toFun := f
+        map_smul' g x := by
+          rw [Subgroup.smul_def, AffineEquiv.smul_def, MonoidHom.coe_rangeRestrict, hf] }
+    have : IsMultiplyPretransitive φ.range V 2 :=
+      (IsPretransitive.of_embedding_congr φ.rangeRestrict_surjective (f := F) f.bijective).mp
+        inferInstance
+    rw [hrange] at this
+    exact isMultiplyPretransitive_two_comap_linearHom_iff.mp this
+
+end TwoTransitive
 
 end Subgroup
