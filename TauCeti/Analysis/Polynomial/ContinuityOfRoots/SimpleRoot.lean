@@ -73,11 +73,15 @@ theorem Monic.norm_eval_sub_eval_le {f g : K[X]} (hf : f.Monic) (hg : g.Monic)
     (hdeg : g.natDegree = f.natDegree) (x : K) :
     ‖g.eval x - f.eval x‖ ≤
       ∑ i ∈ Finset.range f.natDegree, ‖g.coeff i - f.coeff i‖ * ‖x‖ ^ i := by
-  rw [eval_eq_sum_range, eval_eq_sum_range, hdeg, ← Finset.sum_sub_distrib,
-    Finset.sum_range_succ, ← hdeg, hg.coeff_natDegree, hdeg, hf.coeff_natDegree, sub_self,
-    add_zero]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [← sub_mul, norm_mul, norm_pow]
+  -- Expand both values over `range (n + 1)`; the leading terms are both `x ^ n` and cancel.
+  have hg₁ : g.coeff f.natDegree = 1 := hdeg ▸ hg.coeff_natDegree
+  have hsum : g.eval x - f.eval x =
+      ∑ i ∈ Finset.range f.natDegree, (g.coeff i - f.coeff i) * x ^ i := by
+    rw [eval_eq_sum_range' (n := f.natDegree + 1) (by omega),
+      eval_eq_sum_range' (n := f.natDegree + 1) (by omega)]
+    simp [Finset.sum_range_succ, hg₁, hf.coeff_natDegree, sub_mul]
+  rw [hsum]
+  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by rw [norm_mul, norm_pow])
 
 variable [IsAlgClosed K] [ProperSpace K]
 

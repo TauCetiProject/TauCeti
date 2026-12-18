@@ -67,13 +67,14 @@ a simple root moves linearly with the coefficients
 `t₀ > 0` such that at every scale `t ≤ t₀` the root hypothesis over `closedBall z₀ r` follows from
 Newton coefficients within `t / C` of those of `f` there
 (`TauCeti.SeibergWitten.exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one`).
-When the Newton coefficients tend to those of a family that is `L`-Lipschitz in the base point and
-equal to `f` at `z₀`, this holds eventually over a base ball of radius `κ t` with `κ` of order
-`1 / (C L)`. For the base `ℂ` the lower bound is then quadratic,
+For the base `ℂ` and a base radius `r = κ t` with `0 < κ ≤ 1`, the bound reads
 `ν (closedBall (z₀, w₀) t) ≥ (π² κ² / 16) t²`
 (`TauCeti.SeibergWitten.`
-`exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one`),
-with `κ` depending on `f`, `w₀` and `L` but not on `t`. The bound is a
+`exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one`); here `κ` and the
+coefficient condition over `closedBall z₀ (κ t)` are hypotheses. The bound is quadratic in `t`
+whenever that condition holds for one `κ` at every small scale `t`. One expects this when the
+Newton coefficients tend to those of a family that is Lipschitz in the base point and equal to `f`
+at `z₀`, but no theorem here proves that step. The bound is a
 normalized estimate: it uses the slices of the dilated current, not the monotonicity of the
 physical defect measure of the undilated fields, whose lower density is
 `TauCeti.SeibergWitten.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_tendsto`. The
@@ -302,12 +303,9 @@ with the product `ψ` of the tents of height `r` about `z₀` and of height `t` 
 
 A simple root moves linearly with the coefficients
 (`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`), so the Newton polynomials
-have a root within `t / 2` of `w₀` over the whole base ball. When the Newton coefficients converge
-to those of a family of polynomials whose coefficients are `L`-Lipschitz in the base point, with
-value `f` at `z₀`, the coefficient condition holds eventually over the base ball of radius
-`r = min t (t / (2 C L))`, so the lower bound is quadratic in `t`
-(`TauCeti.SeibergWitten.`
-`exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one` for a base `ℂ`). -/
+have a root within `t / 2` of `w₀` over the whole base ball. For a base `ℂ` and `r = κ t`, see
+`TauCeti.SeibergWitten.`
+`exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq_one`. -/
 theorem exists_forall_ofReal_mul_measure_closedBall_le_of_rootMultiplicity_eq_one {m : ℕ}
     {f : Polynomial ℂ} (hf : f.Monic) (hfm : f.natDegree = m) {w₀ : ℂ}
     (hw₀ : f.rootMultiplicity w₀ = 1) (R : ℝ) :
@@ -389,10 +387,9 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_rootMultiplicity_eq
   -- The base ball of radius `κ t / 2` has Lebesgue measure `π (κ t / 2) ^ 2`.
   rw [Complex.volume_closedBall] at hb
   refine le_of_eq_of_le ?_ hb
-  have hκt : 0 ≤ κ * t / 2 := by positivity
-  rw [← ENNReal.ofReal_pow hκt 2, ← ENNReal.ofReal_coe_nnreal,
-    NNReal.coe_real_pi, ← ENNReal.ofReal_mul (p := (κ * t / 2) ^ 2) (by positivity),
-    ← ENNReal.ofReal_mul (p := π / 4) (by positivity)]
-  ring_nf
+  -- The real identity `π² κ² t² / 16 = (π / 4) ((κ t / 2)² π)`, then split `ENNReal.ofReal`.
+  rw [show π ^ 2 * κ ^ 2 / 16 * t ^ 2 = π / 4 * ((κ * t / 2) ^ 2 * π) by ring,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_pow (by positivity), ← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
 
 end TauCeti.SeibergWitten
