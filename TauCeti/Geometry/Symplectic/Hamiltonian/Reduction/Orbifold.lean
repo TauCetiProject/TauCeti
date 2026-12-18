@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Etale.Proper.Slice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The orbifold presentation of a locally free reduced space
@@ -156,13 +155,9 @@ theorem exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction_of_compac
   -- The statement does not involve a topology on `𝔤*`; use its module topology.
   let := moduleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
   have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
-    ModuleTopology.t2Space (Module.finBasis ℝ _)
-  refine h.exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction
-    (IsClosed.isLocallyClosed (IsCompact.isClosed ?_)) hs hsurj
-  rw [Representation.range_orbitMap]
-  exact isCompact_range (Lie.continuous_coadjointRepresentation_apply.comp
-    (continuous_id.prodMk continuous_const))
+  exact h.exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction
+    (Module.Dual.isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace c).isLocallyClosed
+    hs hsurj
 
 end Coarse
 
