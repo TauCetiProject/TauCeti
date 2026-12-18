@@ -20,7 +20,8 @@ The multiplier
 differs from `α` by the coboundary of `β`. Multiplication by `β` intertwines the multiplier actions
 `(T(g) f)(x) = α(g, x) f(g⁻¹ • x)` of `α` and of `α'`, and `α'` is a multiplier cocycle when `α` is
 (Vilenkin–Klimyk, Vol. 1, §2.2.5 (1), p. 87). When `|β| = 1`, the two multipliers have the same
-modulus and multiplication by `β` is a unitary operator on `L²(μ)`; if moreover the translations
+modulus and multiplication by `β` is an isometric linear equivalence of `L²(μ)` (a unitary
+operator when `𝕜` is `RCLike`); if moreover the translations
 pull `μ`-null sets back to `μ`-null sets, it carries the multiplier representation
 `TauCeti.multiplierRep μ α` to `TauCeti.multiplierRep μ α'`. The last statement needs no condition
 on `α`: if no representation on `L²(μ)` realizes `α`, then none realizes `α'`, and both
@@ -37,8 +38,9 @@ representations are trivial by convention.
 * `TauCeti.IsMultiplierCocycle.coboundaryTwist`: the twist of a multiplier cocycle is a multiplier
   cocycle.
 * `TauCeti.norm_coboundaryTwist`: the twist by a unimodular `β` has the modulus of `α`.
-* `TauCeti.multiplierRep_coboundaryTwist`: for unimodular `β`, multiplication by `β` is a unitary
-  equivalence between the multiplier representations on `L²(μ)`.
+* `TauCeti.multiplierRep_coboundaryTwist`: for unimodular `β`, multiplication by `β` is an
+  isometric linear equivalence between the multiplier representations on `L²(μ)` (a unitary
+  equivalence when `𝕜` is `RCLike`).
 
 ## References
 
@@ -75,6 +77,7 @@ theorem coboundaryTwist_one_left [DivInvOneMonoid R] (α : G → X → R) :
   simp
 
 /-- Twisting by `γ` and then by `β` is twisting by `β γ`. -/
+@[simp]
 theorem coboundaryTwist_coboundaryTwist [DivisionMonoid R] (β γ : X → R) (α : G → X → R) :
     coboundaryTwist β (coboundaryTwist γ α) = coboundaryTwist (β * γ) α := by
   funext g x
@@ -125,15 +128,15 @@ private theorem congr_mulUnimodularₗᵢ_ae_eq (hβm : AEStronglyMeasurable β 
         multiplierAction α' g f := by
   set e := Lp.mulUnimodularₗᵢ 𝕜 2 β hβm hβ
   filter_upwards [Lp.coeFn_mulUnimodularₗᵢ hβm hβ (U g (e.symm f)), hU g (e.symm f), hαα' g,
-    (hquasi g⁻¹).eventually (Lp.coeFn_mulUnimodularₗᵢ_symm hβm hβ f), (hquasi g⁻¹).eventually hβ]
-    with x h₁ h₂ h₃ h₄ h₅
-  have hx : β (g⁻¹ • x) ≠ 0 := norm_ne_zero_iff.1 (by rw [h₅]; exact one_ne_zero)
+    (hquasi g⁻¹).eventually (Lp.coeFn_mulUnimodularₗᵢ_symm hβm hβ f),
+    (hquasi g⁻¹).eventually (ae_ne_zero_of_ae_norm_eq_one hβ)] with x h₁ h₂ h₃ h₄ hx
   rw [ContinuousLinearEquiv.congr_apply]
   refine h₁.trans ?_
-  rw [h₂, multiplierAction_apply, multiplierAction_apply, h₄, smul_eq_mul, smul_eq_mul,
-    ← mul_assoc, h₃, mul_assoc, mul_inv_cancel_left₀ hx]
+  rw [h₂, multiplierAction_apply, multiplierAction_apply, h₄, smul_eq_mul, smul_eq_mul]
+  field_simp
+  linear_combination f (g⁻¹ • x) * h₃
 
-/-- **Unitary equivalence of cohomologous multiplier representations.** Let the translations pull
+/-- **Isometric equivalence of cohomologous multiplier representations.** Let the translations pull
 `μ`-null sets back to `μ`-null sets, and let `β` be a.e. strongly measurable with `|β| = 1` almost
 everywhere. Multiplication by `β` on `L²(μ)` carries `multiplierRep μ α` to the multiplier
 representation of the twist of `α` by `β`. -/
@@ -141,10 +144,9 @@ theorem multiplierRep_coboundaryTwist (hβm : AEStronglyMeasurable β μ) (hβ :
     (hquasi : ∀ g : G, Tendsto (fun x : X ↦ g • x) (ae μ) (ae μ)) (α : G → X → 𝕜) :
     multiplierRep μ (coboundaryTwist β α) = ContinuousLinearEquiv.congr
       (Lp.mulUnimodularₗᵢ 𝕜 2 β hβm hβ).toContinuousLinearEquiv (multiplierRep μ α) := by
-  have hne (g : G) : ∀ᵐ x ∂μ, β x ≠ 0 ∧ β (g⁻¹ • x) ≠ 0 := by
-    filter_upwards [hβ, (hquasi g⁻¹).eventually hβ] with x h₁ h₂
-    exact ⟨norm_ne_zero_iff.1 (by rw [h₁]; exact one_ne_zero),
-      norm_ne_zero_iff.1 (by rw [h₂]; exact one_ne_zero)⟩
+  have hne (g : G) : ∀ᵐ x ∂μ, β x ≠ 0 ∧ β (g⁻¹ • x) ≠ 0 :=
+    (ae_ne_zero_of_ae_norm_eq_one hβ).and
+      ((hquasi g⁻¹).eventually (ae_ne_zero_of_ae_norm_eq_one hβ))
   by_cases h : ∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
       ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f
   · obtain ⟨U, hU⟩ := h
@@ -159,8 +161,8 @@ theorem multiplierRep_coboundaryTwist (hβm : AEStronglyMeasurable β μ) (hβ :
       refine h ⟨_, congr_mulUnimodularₗᵢ_ae_eq (β := β⁻¹) hβm.inv₀
         (hβ.mono fun x hx ↦ by simp [hx]) hquasi (fun g ↦ ?_) hV⟩
       filter_upwards [hne g] with x hx
-      rw [coboundaryTwist_apply, Pi.inv_apply, Pi.inv_apply, mul_div_assoc,
-        inv_mul_cancel_left₀ hx.1, div_eq_mul_inv]
+      rw [coboundaryTwist_apply, Pi.inv_apply, Pi.inv_apply]
+      field_simp [hx.1, hx.2]
     rw [multiplierRep_of_not_exists h, multiplierRep_of_not_exists h']
     refine DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun f ↦ ?_
     rw [ContinuousLinearEquiv.congr_apply]
