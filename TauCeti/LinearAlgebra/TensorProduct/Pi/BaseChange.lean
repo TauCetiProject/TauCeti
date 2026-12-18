@@ -28,7 +28,7 @@ noncomputable def piBaseChangeEquiv {R₀ : Type u} {R₁ : Type w}
   let := f.toAlgebra
   let := Fintype.ofFinite ι
   exact (TensorProduct.piScalarRight R₀ R₁ R₁ ι).trans
-    (LinearEquiv.piCongrLeft R₁ (fun _ ↦ R₁) e)
+    (LinearEquiv.piCongrLeft' R₁ (fun _ ↦ R₁) e)
 
 @[simp]
 theorem piBaseChangeEquiv_tmul_apply {R₀ : Type u} {R₁ : Type w}
@@ -37,7 +37,7 @@ theorem piBaseChangeEquiv_tmul_apply {R₀ : Type u} {R₁ : Type w}
     let := f.toAlgebra
     piBaseChangeEquiv ι κ e f (r ⊗ₜ[R₀] v) k = r * f (v (e.symm k)) := by
   let := f.toAlgebra
-  obtain ⟨i, rfl⟩ := e.surjective k
-  simp [piBaseChangeEquiv, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
+  simp [piBaseChangeEquiv, LinearEquiv.piCongrLeft', Equiv.piCongrLeft',
+    Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
 
 end TensorProduct
