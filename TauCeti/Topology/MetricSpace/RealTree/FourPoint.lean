@@ -43,6 +43,11 @@ condition at `a, b, c, p`, so `q` would pass through `c ≠ p` both before and a
 
 ## References
 
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.ContinuumTrees.RealTree`, theorem `isRealTree_of_fourPoint`: an earlier
+  formalization of a four-point criterion for real trees, for complete spaces with midpoints and
+  paths on `[0, 1]`. The converse here assumes a geodesic space instead and follows the references
+  below.
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311.
 * J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
   Mathematics Proceedings 15 (2012), Remark 3.4.
@@ -72,35 +77,16 @@ theorem eq_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment a b)
   rw [← dist_le_zero]
   rcases le_max_iff.1 h4 with h' | h' <;> linarith [dist_comm x a, dist_comm y a]
 
-omit h in
-/-- An isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
-`treeSegment a b` at distance `s` from `a`. -/
-private theorem dist_apply_of_isometry {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
-    (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
-    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) (s : Icc (0 : ℝ) (dist a b)) :
-    dist a (f s) = s ∧ f s ∈ treeSegment a b := by
-  have h₁ : dist a (f s) = s := by
-    simpa [hf0, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg s.property.1] using
-      hf.dist_eq ⟨0, left_mem_Icc.2 dist_nonneg⟩ s
-  have h₂ : dist (f s) b = dist a b - s := by
-    simpa [hf1, Subtype.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.2 s.property.2)] using
-      hf.dist_eq s ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩
-  refine ⟨h₁, ?_⟩
-  rw [mem_treeSegment, h₁, h₂]
-  ring
-
 /-- Under the four-point condition, the range of an isometry `f : [0, d(a, b)] → T` from `a` to
 `b` is `treeSegment a b`. -/
 theorem range_eq_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf : Isometry f)
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     range f = treeSegment a b := by
-  refine Subset.antisymm ?_ fun x hx => ?_
-  · rintro _ ⟨s, rfl⟩
-    exact (dist_apply_of_isometry hf hf0 hf1 s).2
-  · let s : Icc (0 : ℝ) (dist a b) := ⟨dist a x, dist_nonneg, dist_le_of_mem_treeSegment hx⟩
-    have hs := dist_apply_of_isometry hf hf0 hf1 s
-    exact ⟨s, h.eq_of_mem_treeSegment hs.2 hx hs.1⟩
+  refine Subset.antisymm (hf.range_subset_treeSegment hf0 hf1) fun x hx => ?_
+  let s : Icc (0 : ℝ) (dist a b) := ⟨dist a x, dist_nonneg, dist_le_of_mem_treeSegment hx⟩
+  exact ⟨s, h.eq_of_mem_treeSegment (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s)) hx
+    (hf.dist_apply_of_apply_zero hf0 s)⟩
 
 /-- In a geodesic space with the four-point condition, every injective path from `a` to `b` has
 range `treeSegment a b`. -/
@@ -156,9 +142,9 @@ theorem isRealTree [Nonempty T] [IsGeodesicSpace T] : IsRealTree T where
       · rw [dist_self, div_zero, hγ.source]
       · rw [div_self (dist_ne_zero.2 hab), hγ.target]
     refine ⟨_, ⟨hf, hf0, hf1⟩, fun f ⟨hf', hf0', hf1'⟩ => funext fun s => ?_⟩
-    have h₁ := dist_apply_of_isometry hf' hf0' hf1' s
-    have h₂ := dist_apply_of_isometry hf hf0 hf1 s
-    exact h.eq_of_mem_treeSegment h₁.2 h₂.2 (h₁.1.trans h₂.1.symm)
+    exact h.eq_of_mem_treeSegment (hf'.range_subset_treeSegment hf0' hf1' (mem_range_self s))
+      (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s))
+      ((hf'.dist_apply_of_apply_zero hf0' s).trans (hf.dist_apply_of_apply_zero hf0 s).symm)
   range_eq_of_injective a b q hq f hf hf0 hf1 := by
     rw [h.range_eq_treeSegment_of_injective q hq, h.range_eq_treeSegment hf hf0 hf1]
 
@@ -176,16 +162,18 @@ theorem isRealTree_iff_fourPointCondition [Nonempty T] [IsGeodesicSpace T] :
 theorem fourPointCondition_real : FourPointCondition ℝ where
   dist_add_dist_le_max x y z w := by
     simp only [Real.dist_eq]
-    by_contra hc
-    rw [not_le, max_lt_iff] at hc
-    obtain ⟨h₁, h₂⟩ := hc
-    rcases abs_cases (x - y) with ⟨e₁, s₁⟩ | ⟨e₁, s₁⟩ <;>
-    rcases abs_cases (z - w) with ⟨e₂, s₂⟩ | ⟨e₂, s₂⟩ <;>
-    rcases abs_cases (x - z) with ⟨e₃, s₃⟩ | ⟨e₃, s₃⟩ <;>
-    rcases abs_cases (y - w) with ⟨e₄, s₄⟩ | ⟨e₄, s₄⟩ <;>
-    rcases abs_cases (x - w) with ⟨e₅, s₅⟩ | ⟨e₅, s₅⟩ <;>
-    rcases abs_cases (y - z) with ⟨e₆, s₆⟩ | ⟨e₆, s₆⟩ <;>
-    linarith
+    -- Up to sign, `|x - y| + |z - w|` is `(x - w) + (z - y)` when `x - y` and `z - w` have the
+    -- same sign, and `(x - z) + (w - y)` otherwise; each is bounded by one side of the maximum.
+    obtain ⟨h₃, h₃'⟩ := abs_le.1 (le_refl |x - z|)
+    obtain ⟨h₄, h₄'⟩ := abs_le.1 (le_refl |y - w|)
+    obtain ⟨h₅, h₅'⟩ := abs_le.1 (le_refl |x - w|)
+    obtain ⟨h₆, h₆'⟩ := abs_le.1 (le_refl |y - z|)
+    rcases abs_cases (x - y) with ⟨h₁, -⟩ | ⟨h₁, -⟩ <;>
+    rcases abs_cases (z - w) with ⟨h₂, -⟩ | ⟨h₂, -⟩ <;>
+    rw [h₁, h₂] <;>
+    first
+    | exact le_max_of_le_left (by linarith)
+    | exact le_max_of_le_right (by linarith)
 
 /-- The real line is a real tree. -/
 theorem isRealTree_real : IsRealTree ℝ :=

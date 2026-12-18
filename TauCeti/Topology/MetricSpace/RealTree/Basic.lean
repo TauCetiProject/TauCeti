@@ -31,6 +31,9 @@ four-point condition satisfied by real trees.
 
 ## Main results
 
+* `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every metric
+  space, an isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
+  `treeSegment a b` at distance `s` from `a`.
 * `TauCeti.IsRealTree.range_eq_treeSegment`: the range of the isometry from `a` to `b` is
   `treeSegment a b`.
 * `TauCeti.IsRealTree.exists_path_injective_range_eq` and
@@ -75,6 +78,11 @@ otherwise the open sets `{x | c ∈ [[a, x]], x ≠ c}` and `{x | c ∉ [[a, x]]
 ## References
 
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.ContinuumTrees.RealTree`, theorem `mem_image_of_isSegment`: an earlier
+  formalization of the separation argument behind
+  `TauCeti.FourPointCondition.treeSegment_subset_of_isPreconnected`, for segments given as images
+  of paths on `[0, 1]`. The proof here follows Le Gall.
 -/
 
 public section
@@ -140,6 +148,26 @@ theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
     dist a x ≤ dist a b := by
   rw [mem_treeSegment] at hx
   linarith [dist_nonneg (x := x) (y := b)]
+
+/-- An isometry `f : [0, d(a, b)] → T` with `f 0 = a` sends `s` to a point at distance `s` from
+`a`. -/
+theorem _root_.Isometry.dist_apply_of_apply_zero {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
+    (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (s : Icc (0 : ℝ) (dist a b)) : dist a (f s) = s := by
+  simpa [hf0, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg s.property.1] using
+    hf.dist_eq ⟨0, left_mem_Icc.2 dist_nonneg⟩ s
+
+/-- An isometry `f : [0, d(a, b)] → T` from `a` to `b` takes its values in `treeSegment a b`;
+this holds in every metric space. -/
+theorem _root_.Isometry.range_subset_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
+    (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) : range f ⊆ treeSegment a b := by
+  rintro _ ⟨s, rfl⟩
+  have h₂ : dist (f s) b = dist a b - s := by
+    simpa [hf1, Subtype.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.2 s.property.2)] using
+      hf.dist_eq s ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩
+  rw [mem_treeSegment, hf.dist_apply_of_apply_zero hf0, h₂]
+  ring
 
 /-- If `x ∈ [[a, b]]`, then `[[a, x]] ⊆ [[a, b]]`; this holds in every metric space. -/
 theorem treeSegment_subset_treeSegment_right {a b x : T} (hx : x ∈ treeSegment a b) :
@@ -400,17 +428,10 @@ theorem range_eq_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T} (hf 
     (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     range f = treeSegment a b := by
+  refine Subset.antisymm (hf.range_subset_treeSegment hf0 hf1) fun x hx => ?_
   rw [hT.eq_iso hf hf0 hf1]
-  refine Subset.antisymm ?_ fun x hx => ?_
-  · rintro _ ⟨s, rfl⟩
-    have h₁ := hT.dist_geod_left s.property
-    have h₂ := hT.dist_geod_right s.property
-    rw [hT.geod_eq_iso s.property] at h₁ h₂
-    rw [mem_treeSegment, h₁, h₂]
-    ring
-  · have hmem : dist a x ∈ Icc 0 (dist a b) := ⟨dist_nonneg, dist_le_of_mem_treeSegment hx⟩
-    exact ⟨⟨dist a x, hmem⟩, by
-      rw [← hT.geod_eq_iso hmem, hT.geod_dist_of_mem hx]⟩
+  have hmem : dist a x ∈ Icc 0 (dist a b) := ⟨dist_nonneg, dist_le_of_mem_treeSegment hx⟩
+  exact ⟨⟨dist a x, hmem⟩, by rw [← hT.geod_eq_iso hmem, hT.geod_dist_of_mem hx]⟩
 
 private theorem range_iso (a b : T) : range (hT.iso a b) = treeSegment a b :=
   hT.range_eq_treeSegment (hT.iso_spec a b).1 (hT.iso_spec a b).2.1 (hT.iso_spec a b).2.2
@@ -564,12 +585,12 @@ theorem dist_eq_of_treeSegment_inter_eq {ρ a b c : T}
   rw [mem_treeSegment] at hca hcb hmid
   linarith [dist_comm a c]
 
-/-- **Real trees satisfy the four-point condition.** Rooted at `x`, the Gromov product
-`(u | v)_x` is the distance from `x` to the most recent common ancestor of `u` and `v`; the
-ancestors of `y` with `z` and of `y` with `w` both lie on `[[x, y]]`, and the one closer to `x` is
-an ancestor of `z` and of `w`. -/
+/-- **Real trees satisfy the four-point condition.** -/
 theorem fourPointCondition : FourPointCondition T where
   dist_add_dist_le_max x y z w := by
+    -- Rooted at `x`, the Gromov product `(u | v)_x` is the distance from `x` to the most recent
+    -- common ancestor of `u` and `v`. The ancestors `c₁` of `y, z` and `c₂` of `y, w` both lie
+    -- on `[[x, y]]`, and the one closer to `x` is an ancestor of `z` and of `w`.
     obtain ⟨c₁, h₁, -⟩ := hT.existsUnique_treeSegment_inter x y z
     obtain ⟨c₂, h₂, -⟩ := hT.existsUnique_treeSegment_inter x y w
     obtain ⟨c₃, h₃, -⟩ := hT.existsUnique_treeSegment_inter x z w
