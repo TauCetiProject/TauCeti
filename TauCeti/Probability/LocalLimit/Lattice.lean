@@ -76,8 +76,7 @@ bound is at most `(2π)⁻¹ √(2π / M) + √n ηⁿ`, which is eventually as 
   `√n · P(Sₙ = k) → 0` uniformly in `k`.
 * `TauCeti.Probability.hasMaximalSpanOne_of_localLimit_lattice`: conversely, for identically
   distributed square integrable integer summands, the conclusion of the theorem forces maximal
-  span one; `TauCeti.Probability.hasMaximalSpanOne_iff_localLimit_lattice` is the resulting
-  characterization for independent summands.
+  span one.
 
 ## References
 
@@ -274,8 +273,9 @@ theorem localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
   have hY : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
     (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
   filter_upwards [localLimit_lattice_of_not_memLp X hindep hident hspan hX ε hε] with n hn k
-  simpa [variance_of_not_memLp hY.aestronglyMeasurable hX, gaussianPDFReal_zero_var,
-    abs_of_nonneg] using hn k
+  rw [variance_of_not_memLp hY.aestronglyMeasurable hX, Real.toNNReal_zero,
+    gaussianPDFReal_zero_var, Pi.zero_apply, sub_zero, abs_of_nonneg (by positivity)]
+  exact hn k
 
 /-! ### The span hypothesis is necessary -/
 
@@ -301,21 +301,12 @@ private theorem exists_measureReal_sum_eq_one_of_variance_eq_zero [IsProbability
     ∃ c : ℤ, ∀ n : ℕ, P.real {ω | ∑ i ∈ Finset.range n, X i ω = n * c} = 1 := by
   have hc := ae_eq_integral_of_variance_eq_zero hX hV
   obtain ⟨ω₀, hω₀⟩ := hc.exists
-  have hS : P.map (X 0) {X 0 ω₀}ᶜ = 0 := by
-    rw [Measure.map_apply_of_aemeasurable (hident 0).aemeasurable_fst
-      (measurableSet_singleton _).compl]
-    refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hc)
-    simp only [Set.mem_preimage, Set.mem_compl_iff, Set.mem_singleton_iff] at hω
-    simp only [Set.mem_ofPred_eq, ← hω₀]
-    exact_mod_cast hω
+  have h0 : X 0 =ᵐ[P] fun _ ↦ X 0 ω₀ := hc.mono fun ω hω ↦ by exact_mod_cast hω.trans hω₀.symm
   refine ⟨X 0 ω₀, fun n ↦ ?_⟩
   rw [measureReal_def, measure_congr (ae_eq_univ.2 ?_), measure_univ, ENNReal.toReal_one]
-  refine measure_mono_null (fun ω hω ↦ ?_)
-    (ae_iff.1 (ae_forall_mem_of_identDistrib hident hS))
+  refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 (ae_forall_eq_of_identDistrib hident h0))
   rw [Set.mem_ofPred_eq]
-  refine fun hall ↦ hω ?_
-  simp only [Set.mem_singleton_iff] at hall
-  simp [hall]
+  exact fun hall ↦ hω (by simp [hall])
 
 /-- **The span hypothesis of the lattice local limit theorem is necessary.** Let `X 0, X 1, …` be
 identically distributed, integer valued and square integrable, with mean `m` and variance `σ²`.
@@ -374,19 +365,5 @@ theorem hasMaximalSpanOne_of_localLimit_lattice [IsProbabilityMeasure P] (X : �
   have := hn k
   rw [measureReal_sum_eq_zero_of_not_dvd hident hb hk] at this
   linarith [(abs_le.1 this).1]
-
-/-- **Characterization of maximal span one by the lattice local limit theorem.** Let
-`X 0, X 1, …` be independent, identically distributed, integer valued and square integrable, with
-mean `m` and variance `σ²`. Then the law of `X 0` has maximal span one if and only if, uniformly in
-`k : ℤ`, `√n · P(X 0 + ⋯ + X (n - 1) = k) - (2πσ²)^(-1/2) exp (-(k - n m)² / (2 n σ²)) → 0`. -/
-theorem hasMaximalSpanOne_iff_localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) :
-    (P.map (X 0)).HasMaximalSpanOne ↔
-      ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
-        |√(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
-            gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
-              ((k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε :=
-  ⟨localLimit_lattice X hindep hident, hasMaximalSpanOne_of_localLimit_lattice X hident hX⟩
 
 end TauCeti.Probability
