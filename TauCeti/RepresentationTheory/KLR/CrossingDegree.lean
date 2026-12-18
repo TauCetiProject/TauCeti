@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.Coxeter
+public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
 import TauCeti.Data.Fin.Basic
@@ -24,7 +24,9 @@ inversion gives the same degree with source and target interchanged. These formu
 determine the crossing contributions to the degrees of polynomial–crossing basis elements.
 Reversing a word with its target colours preserves the degree for symmetric local degrees,
 and the ascending and descending Coxeter cycles have explicit sums over the strands they cross.
-No coefficient ring or polynomial parameters enter these degrees.
+A shuffle has only inversions between its two source blocks; its degree is the sum over
+exactly those cross-block pairs it reverses. No coefficient ring or polynomial parameters
+enter these degrees.
 
 ## References
 
@@ -327,5 +329,35 @@ theorem permutationDegree_const (w : Equiv.Perm (Fin n)) (i : I) :
       -2 * A.symmetrizer i * (permCoxeterSystem n).length w := by
   simp [permutationDegree, permCoxeterSystem_length_eq_card_inversion,
     inversions_univ, mul_comm]
+
+/-- A shuffle crosses only strands from different blocks. Its degree is the sum of the
+local degrees for precisely those pairs whose order it reverses, with colours taken at
+the source positions. This includes empty blocks. -/
+theorem permutationDegree_of_isMinimalCosetRep_blockParabolicSet {n m : ℕ}
+    {w : Equiv.Perm (Fin (n + m))}
+    (hw : (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) w)
+    (i : Fin (n + m) → I) :
+    A.permutationDegree w i =
+      ∑ a : Fin n, ∑ b : Fin m,
+        if w (Fin.natAdd n b) < w (Fin.castAdd m a) then
+          A.crossingDegree (i (Fin.castAdd m a)) (i (Fin.natAdd n b)) else 0 := by
+  classical
+  obtain ⟨hleft, hright⟩ := isMinimalCosetRep_blockParabolicSet_iff.mp hw
+  rw [permutationDegree_def, sum_univ_inversions w (fun a b => A.crossingDegree (i a) (i b)),
+    Fin.sum_univ_add]
+  have hll (a b : Fin n) :
+      ¬(Fin.castAdd m a < Fin.castAdd m b ∧ w (Fin.castAdd m b) < w (Fin.castAdd m a)) := by
+    intro ⟨hab, hba⟩
+    exact (hleft ((Fin.strictMono_castAdd m).lt_iff_lt.mp hab)).not_gt hba
+  have hrr (a b : Fin m) :
+      ¬(Fin.natAdd n a < Fin.natAdd n b ∧ w (Fin.natAdd n b) < w (Fin.natAdd n a)) := by
+    intro ⟨hab, hba⟩
+    exact (hright ((Fin.strictMono_natAdd n).lt_iff_lt.mp hab)).not_gt hba
+  have hlr (a : Fin n) (b : Fin m) : Fin.castAdd m a < Fin.natAdd n b := by
+    simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]
+    omega
+  simp only [Fin.sum_univ_add, hll, hrr, hlr, true_and, false_and, ite_false,
+    Finset.sum_const_zero, zero_add, add_zero,
+    not_lt_of_ge (le_of_lt (hlr _ _))]
 
 end TauCeti.SymmetrizableDatum
