@@ -18,9 +18,9 @@ block-diagonal unipotent matrix are computed blockwise.
 
 ## Main results
 
-* `IsNilpotent.exp_fromBlocks`: `exp (fromBlocks A 0 0 B) = fromBlocks (exp A) 0 0 (exp B)` for
+* `IsNilpotent.exp_fromBlocks_diagonal`: `exp (fromBlocks A 0 0 B) = fromBlocks (exp A) 0 0 (exp B)` for
   nilpotent `A` and `B`.
-* `IsNilpotent.log_fromBlocks`: `log (fromBlocks A 0 0 B) = fromBlocks (log A) 0 0 (log B)` for
+* `IsNilpotent.log_fromBlocks_diagonal`: `log (fromBlocks A 0 0 B) = fromBlocks (log A) 0 0 (log B)` for
   unipotent `A` and `B`.
 -/
 
@@ -32,7 +32,7 @@ variable {ι κ R : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [Decidable
   [Ring R] [Module ℚ R]
 
 /-- The finite exponential of a block-diagonal nilpotent matrix is computed blockwise. -/
-theorem exp_fromBlocks {A : Matrix ι ι R} {B : Matrix κ κ R}
+theorem exp_fromBlocks_diagonal {A : Matrix ι ι R} {B : Matrix κ κ R}
     (hA : IsNilpotent A) (hB : IsNilpotent B) :
     exp (Matrix.fromBlocks A 0 0 B) = Matrix.fromBlocks (exp A) 0 0 (exp B) := by
   rw [← Matrix.fromBlocksRingHom_apply (A, B),
@@ -40,7 +40,7 @@ theorem exp_fromBlocks {A : Matrix ι ι R} {B : Matrix κ κ R}
     exp_prodMk hA hB, Matrix.fromBlocksRingHom_apply]
 
 /-- The finite logarithm of a block-diagonal unipotent matrix is computed blockwise. -/
-theorem log_fromBlocks {A : Matrix ι ι R} {B : Matrix κ κ R}
+theorem log_fromBlocks_diagonal {A : Matrix ι ι R} {B : Matrix κ κ R}
     (hA : IsNilpotent (A - 1)) (hB : IsNilpotent (B - 1)) :
     log (Matrix.fromBlocks A 0 0 B) = Matrix.fromBlocks (log A) 0 0 (log B) := by
   rw [← Matrix.fromBlocksRingHom_apply (A, B),
