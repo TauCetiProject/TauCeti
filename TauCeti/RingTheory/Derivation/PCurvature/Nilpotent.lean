@@ -36,8 +36,6 @@ decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodul
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_one_iff`: `IsNilpotentPCurvature p 1` holds iff
   `c.pCurvature p D = 0` for every `D`.
 * `TauCeti.ModuleConnection.IsNilpotentPCurvature.mono`: monotonicity in the exponent `ν`.
-* `TauCeti.ModuleConnection.IsHorizontal.prod_pCurvature`: horizontal maps intertwine iterated
-  products of `p`-curvature endomorphisms.
 * `TauCeti.ModuleConnection.IsNilpotentPCurvature.of_horizontal_injective`,
   `TauCeti.ModuleConnection.IsNilpotentPCurvature.of_horizontal_surjective`: closure under
   horizontal subobjects and quotients.
@@ -97,6 +95,7 @@ theorem IsNilpotentPCurvature.prod_eq_zero {c : ModuleConnection (KaehlerDiffere
 
 /-- Nilpotence of exponent `0` holds if and only if the underlying module is trivial
 (`Subsingleton M`). -/
+@[simp]
 theorem isNilpotentPCurvature_zero_iff :
     c.IsNilpotentPCurvature p 0 ↔ Subsingleton M := by
   constructor
@@ -112,6 +111,7 @@ theorem isNilpotentPCurvature_zero_iff :
     exact Subsingleton.elim _ _
 
 /-- Nilpotence of exponent `1` holds if and only if the `p`-curvature vanishes identically. -/
+@[simp]
 theorem isNilpotentPCurvature_one_iff :
     c.IsNilpotentPCurvature p 1 ↔ ∀ D : Derivation R A A, c.pCurvature p D = 0 := by
   constructor
@@ -130,16 +130,6 @@ theorem IsNilpotentPCurvature.mono {ν₁ ν₂ : ℕ} (h : ν₁ ≤ ν₂)
   have hsplit : l = l.take ν₁ ++ l.drop ν₁ := (List.take_append_drop ν₁ l).symm
   rw [hsplit, List.map_append, List.prod_append, hc.prod_eq_zero (by simp [hl, h]), zero_mul]
 
-/-- A horizontal map intertwines iterated products of `p`-curvature endomorphisms. -/
-theorem IsHorizontal.prod_pCurvature
-    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
-    (hf : c.IsHorizontal c' f) (p : ℕ) [ExpChar A p] (l : List (Derivation R A A)) (m : M) :
-    f ((l.map (c.pCurvature p)).prod m) = (l.map (c'.pCurvature p)).prod (f m) := by
-  induction l with
-  | nil => simp
-  | cons D l ih =>
-    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← hf.pCurvature p D, ih]
-
 /-- If `f : M →ₗ[A] N` is an injective horizontal map and `c'` is nilpotent of exponent `≤ ν`,
 then `c` is nilpotent of exponent `≤ ν`. -/
 theorem IsNilpotentPCurvature.of_horizontal_injective
@@ -149,7 +139,7 @@ theorem IsNilpotentPCurvature.of_horizontal_injective
   intro l hl
   ext m
   apply hinj
-  rw [LinearMap.zero_apply, map_zero, hf.prod_pCurvature p l m, hc'.prod_eq_zero hl,
+  rw [LinearMap.zero_apply, map_zero, ← hf.prod_pCurvature p l m, hc'.prod_eq_zero hl,
     LinearMap.zero_apply]
 
 /-- If `f : M →ₗ[A] N` is a surjective horizontal map and `c` is nilpotent of exponent `≤ ν`,
@@ -161,7 +151,7 @@ theorem IsNilpotentPCurvature.of_horizontal_surjective
   intro l hl
   ext n
   rcases hsurj n with ⟨m, rfl⟩
-  rw [← hf.prod_pCurvature p l m, hc.prod_eq_zero hl, LinearMap.zero_apply, map_zero,
+  rw [hf.prod_pCurvature p l m, hc.prod_eq_zero hl, LinearMap.zero_apply, map_zero,
     LinearMap.zero_apply]
 
 private theorem prod_pCurvature_mem_of_shift (c : ModuleConnection (KaehlerDifferential.D R A) M)

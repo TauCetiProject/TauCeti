@@ -159,4 +159,14 @@ theorem IsHorizontal.pCurvature {c' : ModuleConnection (KaehlerDifferential.D R 
   rw [pCurvature_apply, pCurvature_apply, map_sub, hf.evalDerivation]
   exact congrArg (· - _) (LinearMap.congr_fun hpow m)
 
+variable {c} in
+/-- A horizontal linear map intertwines iterated products of `p`-curvature endomorphisms. -/
+theorem IsHorizontal.prod_pCurvature {c' : ModuleConnection (KaehlerDifferential.D R A) N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (l : List (Derivation R A A)) (m : M) :
+    (l.map (c'.pCurvature p)).prod (f m) = f ((l.map (c.pCurvature p)).prod m) := by
+  induction l with
+  | nil => simp
+  | cons D l ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih, hf.pCurvature p D]
+
 end TauCeti.ModuleConnection
