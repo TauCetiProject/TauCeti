@@ -126,6 +126,19 @@ attribute [local instance high] InnerProductSpace.toNormedSpace
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {E' : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
+/-- The coefficients of the Laplacian, the constant identity matrix, are elliptic with constant
+`1`. -/
+private theorem one_mul_norm_sq_le_toQuadraticForm'_const_one (x : Ω)
+    (ξ : EuclideanSpace ℝ (Fin (n + 1))) :
+    1 * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦
+      HolderSpace.const (α := α) ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j)
+        x).toQuadraticForm' ξ := by
+  have hI : (Matrix.of fun i j ↦
+      HolderSpace.const (α := α) ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j) x) = 1 := by
+    ext i j
+    simp [HolderSpace.const_apply]
+  rw [hI, PDE.toQuadraticForm'_one, one_mul]
+
 /-- Ellipticity passes to `closure Ω` for continuous extensions of the coefficients. -/
 private theorem mul_norm_sq_le_toQuadraticForm'_of_mem_closure
     {a : Fin (n + 1) → Fin (n + 1) → HolderSpace α Ω ℝ}
@@ -591,15 +604,22 @@ theorem forall_exists_nonDivergenceOperatorL_eq_iff_laplacianL (hα₀ : 0 < α)
         laplacianL α Ω ℝ u = f := by
   rw [← nonDivergenceOperatorL_eq_laplacianL hΩ hb hα₁.le]
   refine forall_exists_nonDivergenceOperatorL_eq_iff hΩ hb hα₁ hα₀ hbdry hlam one_pos ha
-    (fun x ξ ↦ ?_) hc fun _ ↦ le_rfl
-  -- The identity matrix has quadratic form `‖ξ‖²`.
-  have hI : (Matrix.of fun i j ↦
-      HolderSpace.const (α := α) ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j) x) = 1 := by
-    ext i j
-    simp [HolderSpace.const_apply]
-  rw [hI, PDE.toQuadraticForm'_one, one_mul]
+    one_mul_norm_sq_le_toQuadraticForm'_const_one hc fun _ ↦ le_rfl
 
 end MethodOfContinuity
+
+/-- **The Dirichlet problem for the Laplacian with zero boundary values.** Let `0 < α < 1` and let
+`Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{2,α}` boundary. The Laplacian is an isomorphism of
+Banach spaces from the elements of `C^{2,α}(Ω)` vanishing on `∂Ω` onto `C^{0,α}(Ω)`. -/
+theorem isInvertible_laplacianL_comp_subtypeL (hα₀ : 0 < α) (hα₁ : α < 1)
+    (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α)
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
+    (laplacianL α Ω ℝ ∘L (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL).IsInvertible := by
+  have hΩ := hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (finrank_euclideanSpace_fin (𝕜 := ℝ))
+  have h := isInvertible_nonDivergenceOperatorL_comp_subtypeL hΩ hb hα₁ hα₀ hbdry
+    (a := fun i j ↦ HolderSpace.const ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j)) (b := 0)
+    (c := 0) one_pos one_mul_norm_sq_le_toQuadraticForm'_const_one fun _ ↦ le_rfl
+  rwa [nonDivergenceOperatorL_eq_laplacianL] at h
 
 /-- **Classical solutions of the Dirichlet problem lie in `C^{2,α}(Ω)`** (Gilbarg–Trudinger,
 Theorem 6.19 for `k = 0`, here under the sign condition `c ≤ 0`). Let `0 < α < 1`, let
