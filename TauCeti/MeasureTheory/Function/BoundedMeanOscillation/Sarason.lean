@@ -306,7 +306,7 @@ private theorem setLAverage_enorm_sub_convolution_sub_setAverage_le_of_le {ψ : 
 
 /-- On a ball of radius `r ≥ t`, the integral of `‖f - ψ ⋆ f‖ₑ` is at most
 `2 · 4ⁿ M μ(B(0, t)) η_f(t)` times the measure of the ball. -/
-private theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Continuous ψ)
+theorem setLIntegral_enorm_sub_convolution_le {ψ : E → ℝ} (hψ : Continuous ψ)
     (hψc : HasCompactSupport ψ) (hψ0 : ∀ x, 0 ≤ ψ x)
     (hψ1 : ∫ x, ψ x ∂μ = 1) {t : ℝ} (ht : 0 < t) (hψt : Function.support ψ ⊆ closedBall 0 t)
     {M : ℝ} (hψM : ∀ x, ψ x ≤ M) (hf : StronglyMeasurable f) (hfi : LocallyIntegrable f μ)
