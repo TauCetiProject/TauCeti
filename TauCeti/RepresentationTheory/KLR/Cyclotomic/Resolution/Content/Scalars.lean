@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Summands
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Coefficients
 public import TauCeti.Algebra.Ring.Opposite
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Action
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Scalar.Basic
 
 /-!
 # Polynomial scalars over fixed-content cyclotomic algebras
@@ -167,25 +165,6 @@ theorem finite_contentPolynomialModule (a n : ℕ) (h : a + n ≤ n + 1) (β : I
         apply Subtype.ext
         exact (contentPolynomialModule_mapRingHom_smul P Λ a n (n + 1) h β hb hab ν p x).symm }
   exact Module.Finite.of_surjective f (fun x => ⟨x, rfl⟩)
-
-/-- Compression of the strand-count resolution scalar is the coefficientwise opposite
-of the regular content-corner resolution polynomial. -/
-theorem map_resolutionPolynomialScalar (β : I →₀ ℕ) (c : I) :
-    (resolutionPolynomialScalar P Λ β.degree
-      (X ^ Λ c * resolutionParameterPolynomial P β.degree c)).map
-        (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
-          (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op) =
-      Polynomial.opRingEquiv _
-        (MulOpposite.op (CyclotomicQuiverHeckeAlgebra.contentResolutionPolynomial P β Λ c)) := by
-  ext d
-  simp only [coeff_map, coeff_resolutionPolynomialScalar, RingHom.op_apply_apply,
-    MulOpposite.unop_op, coeff_opRingEquiv]
-  apply congrArg MulOpposite.op
-  apply Subtype.ext
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  rw [IsIdempotentElem.val_compressAlgHom,
-    CyclotomicQuiverHeckeAlgebra.val_coeff_contentResolutionPolynomial,
-    coeff_C_mul, map_mul]
 
 section Resolution
 
