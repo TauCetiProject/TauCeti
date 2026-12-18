@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Topology.Algebra.MulAction
 import TauCeti.MeasureTheory.Measure.Preimage
 
 /-!
@@ -16,6 +17,9 @@ import TauCeti.MeasureTheory.Measure.Preimage
 Let a subgroup `A` and an element `u` preserve the same finite measure.
 If conjugates of `u` by elements of `A` converge almost everywhere to the
 identity, then `u` preserves every almost invariant event for `A` up to a null set.
+
+If conjugation by sequences in `A` contracts each element of a subgroup `U`,
+`aeSMulInvariants_le_of_tendsto_conj` gives `aeSMulInvariants A μ ≤ aeSMulInvariants U μ`.
 
 See G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
 groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
@@ -57,5 +61,24 @@ theorem preimage_smul_ae_eq_of_tendsto_conj (a : ℕ → A)
     simp only [mem_preimage, F, Subgroup.smul_def, mul_smul, inv_smul_smul]
   rw [he]
   exact measure_congr (ae_eq_set_symmDiff (hu.quasiMeasurePreserving.preimage_ae_eq (hi _)) (hi _))
+
+variable [SMulInvariantMeasure A X μ] [TopologicalSpace G] [ContinuousSMul G X]
+
+/-- If each element of `U` contracts under conjugation by a sequence in `A`, every
+almost invariant event for `A` is almost invariant for `U`. The sequence may depend
+on the element. -/
+theorem aeSMulInvariants_le_of_tendsto_conj {U : Subgroup G} [SMulInvariantMeasure U X μ]
+    (h : ∀ u : U, ∃ a : ℕ → A,
+      Tendsto (fun n ↦ (a n : G) * (u : G) * (a n : G)⁻¹) atTop (𝓝 1)) :
+    aeSMulInvariants A μ ≤ aeSMulInvariants U μ := by
+  intro s hs
+  refine measurableSet_aeSMulInvariants.mpr ⟨(measurableSet_aeSMulInvariants.mp hs).1, ?_⟩
+  intro u
+  obtain ⟨a, ha⟩ := h u
+  -- The action of u on X is the action of its value in G by Subgroup.smul_def.
+  exact preimage_smul_ae_eq_of_tendsto_conj (u := (u : G)) a
+    (fun b ↦ measurePreserving_smul b μ)
+    (Eventually.of_forall fun x ↦ by simpa only [one_smul] using ha.smul_const x)
+    (measurePreserving_smul u μ) hs
 
 end TauCeti
