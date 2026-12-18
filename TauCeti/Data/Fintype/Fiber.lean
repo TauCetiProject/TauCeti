@@ -25,6 +25,8 @@ covering the range is weighted by its occurrence count.
 ## Main results
 
 * `Function.occCount_pos`: for a finite fiber, the count is positive exactly when it is nonempty.
+* `Function.card_occCount_pos_le`: a finite family has at most as many values of positive count
+  as indices.
 * `Function.occCount_of_injective`: an injective function has count one on its range
   and zero outside.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
@@ -127,6 +129,15 @@ theorem occCount_of_notMem_range (f : X → S) (y : S) (h : y ∉ Set.range f) :
     occCount f y = 0 := by
   rw [occCount_eq_card_preimage, Set.preimage_singleton_eq_empty.mpr h]
   exact Nat.card_of_isEmpty
+
+/-- A family on a finite index type has at most as many values of positive occurrence count
+as there are indices. -/
+theorem card_occCount_pos_le [Finite X] (f : X → S) :
+    Nat.card {y // 0 < occCount f y} ≤ Nat.card X := by
+  have hpre : ∀ y : {y // 0 < occCount f y}, ∃ x, f x = y.val :=
+    fun y => (occCount_pos f y.val).mp y.property
+  choose g hg using hpre
+  exact Nat.card_le_card_of_injective g fun a b hab => Subtype.ext (by rw [← hg a, ← hg b, hab])
 
 /-- An injective function gives occurrence count one precisely on its range. -/
 theorem occCount_of_injective (f : X → S) (hinj : Function.Injective f) (y : S)
