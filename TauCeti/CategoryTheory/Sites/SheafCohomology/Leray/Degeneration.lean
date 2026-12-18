@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralObject.Edge
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.SpectralSequence
 
 /-!
@@ -15,19 +14,24 @@ Let `pf : Sheaf K Ab ⥤ Sheaf J Ab` be an additive functor between categories o
 on sites `(D, K)` and `(C, J)`, for instance the pushforward `f_*` of a morphism of sites. The
 Leray spectral sequence `E₂^{p,q} = Hᵖ(C, Rᵠ f_* F)` of an abelian sheaf `F`
 (`CategoryTheory.Functor.leraySpectralSequence`) is first quadrant, and its term `E₂^{p,q}`
-vanishes as soon as the higher direct image `Rᵠ f_* F` does
-(`CategoryTheory.Functor.isZero_leraySpectralSequence_page_two_X`).
+vanishes as soon as the cohomology group `Hᵖ(C, Rᵠ f_* F)` does
+(`CategoryTheory.Functor.isZero_leraySpectralSequence_page_two_X`), in particular as soon as the
+higher direct image `Rᵠ f_* F` does
+(`CategoryTheory.Functor.isZero_rightDerivedSpectralSequence_page_two_X`, for any right derived
+spectral sequence).
 
 So the vanishing of higher direct images makes the spectral sequence collapse onto its bottom row
-`E₂^{p,0} = Hᵖ(C, R⁰ f_* F)`:
+`E₂^{p,0} = Hᵖ(C, R⁰ f_* F)`. These are the instances, for `H` hypercohomology, of the collapse of
+any first-quadrant right derived spectral sequence:
 
 * if `Rᵠ f_* F = 0` for all `q > 0`, it degenerates at `E₂`
   (`CategoryTheory.Functor.leraySpectralSequence_degeneratesAt_two`);
 * in total degree `n`, the bottom edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ Hⁿ` from the bottom row to
   the abutment consists of two isomorphisms when `Rᵠ f_* F = 0` for `0 < q ≤ n`: no differential
-  reaches `E₂^{n,0}` (`CategoryTheory.Functor.isIso_leraySpectralSequencePageXToEInfty`, which only
+  reaches `E₂^{n,0}`
+  (`CategoryTheory.Functor.isIso_leraySpectralObject_spectralSequencePageXToEInfty`, which only
   needs `0 < q < n`), and every other graded piece of the abutment in degree `n` vanishes
-  (`CategoryTheory.Functor.isIso_leraySpectralObjectEInftyToAbutment`).
+  (`CategoryTheory.Functor.isIso_leraySpectralObject_EInftyToAbutment`).
 
 When `f_*` has an exact left adjoint `f⁻¹` and the constant sheaves satisfy `ℤ ≅ f⁻¹ ℤ`, as for a
 morphism of sites, the abutment is identified with `Hⁿ(D, F)`
@@ -64,55 +68,40 @@ variable {C D : Type*} [Category* C] [Category* D]
 
 variable (pf : Sheaf K AddCommGrpCat.{v} ⥤ Sheaf J AddCommGrpCat.{v}) [pf.Additive]
 
-/-- **`E₂^{p,q}` vanishes with the higher direct image.** The term `E₂^{p,q} = Hᵖ(C, Rᵠ f_* F)` of
-the Leray spectral sequence vanishes when `Rᵠ f_* F` does, for every integer `p`. -/
-lemma isZero_leraySpectralSequence_page_two_X (F : Sheaf K AddCommGrpCat.{v}) (p : ℤ) {q : ℕ}
-    (h : IsZero ((pf.rightDerived q).obj F)) :
-    IsZero (((leraySpectralSequence pf F).page 2).X (p, q)) := by
-  rcases lt_or_ge p 0 with hp | hp
-  · exact (pf.leraySpectralObject F).isZero_spectralSequence_page_X_of_isFirstQuadrant 2 le_rfl _
-      (Or.inl hp)
-  · obtain ⟨p, rfl⟩ := Int.eq_ofNat_of_zero_le hp
-    -- the page-two terms are the sheaf cohomology groups `Hᵖ(C, Rᵠ f_* F)`, defined through `Ext`
-    have := hasExt_of_hasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})
-    exact ((Sheaf.functorH J p).map_isZero h).of_iso (pf.leraySpectralSequenceSecondPageXIso F p q)
+/-- **`E₂^{p,q}` vanishes with `Hᵖ(C, Rᵠ f_* F)`.** The term `E₂^{p,q}` of the Leray spectral
+sequence vanishes when the sheaf cohomology group `Hᵖ(C, Rᵠ f_* F)` does. -/
+lemma isZero_leraySpectralSequence_page_two_X [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
+    (F : Sheaf K AddCommGrpCat.{v}) (p q : ℕ)
+    (h : IsZero ((Sheaf.functorH J p).obj ((pf.rightDerived q).obj F))) :
+    IsZero (((leraySpectralSequence pf F).page 2).X (p, q)) :=
+  h.of_iso (pf.leraySpectralSequenceSecondPageXIso F p q)
 
 /-- **Degeneration of the Leray spectral sequence.** If the higher direct images `Rᵠ f_* F`
 vanish for all `q > 0`, the Leray spectral sequence of `F` degenerates at `E₂`: it is concentrated
 on the bottom row, and all its differentials from the page `2` on vanish. -/
 theorem leraySpectralSequence_degeneratesAt_two (F : Sheaf K AddCommGrpCat.{v})
-    (hF : ∀ q : ℕ, IsZero ((pf.rightDerived (q + 1)).obj F)) :
+    (hF : ∀ q : ℕ, 0 < q → IsZero ((pf.rightDerived q).obj F)) :
     (leraySpectralSequence pf F).DegeneratesAt 2 :=
-  (pf.leraySpectralObject F).spectralSequence_degeneratesAt_two_of_isFirstQuadrant fun pq hq ↦ by
-    obtain ⟨q, hq'⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ pq.2 - 1 by lia)
-    rw [show pq = (pq.1, ((q + 1 : ℕ) : ℤ)) from Prod.ext rfl (by push_cast; lia)]
-    exact pf.isZero_leraySpectralSequence_page_two_X F _ (hF q)
+  pf.rightDerivedSpectralSequence_degeneratesAt_two _ F hF
 
 /-- **No differential reaches `E₂^{n,0}`.** If the higher direct images `Rᵠ f_* F` vanish for
 `0 < q < n`, the epimorphism `E₂^{n,0} ↠ E_∞^{n,0}` of the Leray spectral sequence is an
 isomorphism. -/
-theorem isIso_leraySpectralSequencePageXToEInfty (F : Sheaf K AddCommGrpCat.{v}) (n : ℕ)
-    (hF : ∀ q : ℕ, q + 1 < n → IsZero ((pf.rightDerived (q + 1)).obj F)) :
+theorem isIso_leraySpectralObject_spectralSequencePageXToEInfty (F : Sheaf K AddCommGrpCat.{v})
+    (n : ℕ) (hF : ∀ q : ℕ, 0 < q → q < n → IsZero ((pf.rightDerived q).obj F)) :
     IsIso ((pf.leraySpectralObject F).spectralSequencePageXToEInfty 2 le_rfl ((n : ℤ), 0) n
       (add_zero _).symm ((pf.leraySpectralObject F).isZero₁_of_isFirstQuadrant _ _ _
         (by simp) _)) :=
-  (pf.leraySpectralObject F).isIso_spectralSequencePageXToEInfty_of_isFirstQuadrant n
-    fun q hq hqn ↦ by
-      obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ q - 1 by lia)
-      rw [show q = ((m + 1 : ℕ) : ℤ) by push_cast; lia]
-      exact pf.isZero_leraySpectralSequence_page_two_X F _ (hF m (by lia))
+  pf.isIso_rightDerivedSpectralObject_spectralSequencePageXToEInfty _ F n hF
 
 /-- **`E_∞^{n,0}` is the whole abutment.** If the higher direct images `Rᵠ f_* F` vanish for
 `0 < q ≤ n`, the edge map `E_∞^{n,0} ↪ Hⁿ` from the bottom row of the Leray spectral sequence into
 its abutment is an isomorphism. -/
-theorem isIso_leraySpectralObjectEInftyToAbutment (F : Sheaf K AddCommGrpCat.{v}) (n : ℕ)
-    (hF : ∀ q < n, IsZero ((pf.rightDerived (q + 1)).obj F)) :
+theorem isIso_leraySpectralObject_EInftyToAbutment (F : Sheaf K AddCommGrpCat.{v}) (n : ℕ)
+    (hF : ∀ q : ℕ, 0 < q → q ≤ n → IsZero ((pf.rightDerived q).obj F)) :
     IsIso ((pf.leraySpectralObject F).EInftyToAbutment 0 n
       ((pf.leraySpectralObject F).isZero_abutmentFiltration
         ((pf.leraySpectralObject F).isZero₁_of_isFirstQuadrant _ _ _ le_rfl _))) :=
-  (pf.leraySpectralObject F).isIso_EInftyToAbutment_of_isFirstQuadrant n fun q hq hqn ↦ by
-    obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ q - 1 by lia)
-    rw [show q = ((m + 1 : ℕ) : ℤ) by push_cast; lia]
-    exact pf.isZero_leraySpectralSequence_page_two_X F _ (hF m (by lia))
+  pf.isIso_rightDerivedSpectralObject_EInftyToAbutment _ F n hF
 
 end CategoryTheory.Functor

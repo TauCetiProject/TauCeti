@@ -24,8 +24,9 @@ identity adjunction, `TauCeti.LerayIdentityExample.abutmentIso`).
 The spectral sequence degenerates to the identity: through these identifications, the edge
 morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ Hⁿ(F)` from the bottom row to the abutment is the identity of
 `Hⁿ(F)` (`TauCeti.LerayIdentityExample.secondPageXIso_inv_comp_edge_comp_abutmentIso_hom`). Its two
-factors are isomorphisms by `CategoryTheory.Functor.isIso_leraySpectralSequencePageXToEInfty` and
-`CategoryTheory.Functor.isIso_leraySpectralObjectEInftyToAbutment`.
+factors are isomorphisms by
+`CategoryTheory.Functor.isIso_leraySpectralObject_spectralSequencePageXToEInfty` and
+`CategoryTheory.Functor.isIso_leraySpectralObject_EInftyToAbutment`.
 -/
 
 public section
@@ -44,13 +45,14 @@ variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
   [TauCeti.HasKInjectiveResolutions (Sheaf J AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
+omit [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
 /-- **The Leray spectral sequence of the identity is concentrated on the row `q = 0`.** For
 `q > 0` the page-two term `Hᵖ(Rᵠ𝟭 F)` vanishes. -/
 theorem isZero_secondPage_of_pos (F : Sheaf J AddCommGrpCat.{v}) (p q : ℕ) (hq : 0 < q) :
     IsZero (((leraySpectralSequence (𝟭 (Sheaf J AddCommGrpCat.{v})) F).page 2).X (p, q)) := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt hq
-  exact ((Sheaf.functorH J p).map_isZero ((𝟭 _).isZero_rightDerived_succ F (0 + q))).of_iso
-    (leraySpectralSequenceSecondPageXIso _ F p _)
+  exact (𝟭 _).isZero_rightDerivedSpectralSequence_page_two_X _ F p _
+    ((𝟭 _).isZero_rightDerived_succ F (0 + q))
 
 /-- **The row `q = 0` of the Leray spectral sequence of the identity is the cohomology of `F`.**
 -/
@@ -71,7 +73,8 @@ omit [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
 from the page `2` on vanish. -/
 theorem degeneratesAt_two (F : Sheaf J AddCommGrpCat.{v}) :
     (leraySpectralSequence (𝟭 (Sheaf J AddCommGrpCat.{v})) F).DegeneratesAt 2 :=
-  leraySpectralSequence_degeneratesAt_two _ F fun q ↦ (𝟭 _).isZero_rightDerived_succ F q
+  leraySpectralSequence_degeneratesAt_two _ F fun _ hq ↦
+    Nat.succ_pred_eq_of_pos hq ▸ (𝟭 _).isZero_rightDerived_succ F _
 
 /-- **The Leray spectral sequence of the identity degenerates to the identity.** In total degree
 `n`, the edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ Hⁿ(F)` from the bottom row to the abutment, read
