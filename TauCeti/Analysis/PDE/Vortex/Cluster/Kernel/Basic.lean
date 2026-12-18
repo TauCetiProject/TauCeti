@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.PDE.Vortex.Kernel.Coercivity
 import TauCeti.Analysis.PDE.Vortex.Kernel.Decay
 import TauCeti.Analysis.PDE.Vortex.ModulusBound
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Kernel elements of a cluster in a split plane vortex
@@ -271,6 +272,15 @@ theorem norm_le_norm_mulVariation_add {z : ℂ} (hy : 4 * (y z 2 ^ 2 + y z 3 ^ 2
       mul_nonneg ht0 (sq_nonneg ‖k z‖)]
   linarith
 
+/-- Where `|α_y| ≤ 1`, the transported variation `mulVariation k y` of a continuous `Lᵖ` field `k`
+is in `Lᵖ`. -/
+theorem memLp_mulVariation {p : ℝ≥0∞} (hk : Continuous k) (hkp : MemLp k p volume)
+    (hy : Continuous y) (hy₁ : ∀ z, 4 * (y z 2 ^ 2 + y z 3 ^ 2) ≤ 1) :
+    MemLp (mulVariation k y) p volume :=
+  hkp.of_le (contDiff_mulVariation (n := 0) (contDiff_zero.2 hk)
+    (contDiff_zero.2 hy)).continuous.aestronglyMeasurable
+    (.of_forall fun _ ↦ norm_mulVariation_le (hy₁ _))
+
 /-- **The defect of a transported kernel element.** Let `k` be a solution of `L_x k = 0` at `z`,
 where `|α_x| ≤ 1` and the section of `y` satisfies the holomorphicity rows. Then the gauge-fixed
 operator of the product field `mulField x y` sends `mulVariation k y` to a vector of length at most
@@ -334,22 +344,19 @@ theorem exists_eLpNorm_one_sub_normSq_smul_le (m₁ m₂ : ℕ) {c : ℝ} (hc₀
     hk ↦ ?_⟩
   -- Without zeros, the kernel of `L_x` is trivial.
   rcases eq_or_ne D₁ 0 with rfl | hD₁0
-  · have hbot := gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero (hx.of_le (by simp))
-      (fun w ↦ by simp [hxsol w])
-      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hxframe)
-      fun z h ↦ by simpa using (hD₁.pos_iff (z := z)).2 h
-    rw [hbot, Submodule.mem_bot] at hk
+  · rw [gaugeFixedKernel_eq_bot_of_isZeroMultiplicity_zero (hx.of_le (by simp))
+      (fun w ↦ by simp [hxsol w]) (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hxframe)
+      hD₁, Submodule.mem_bot] at hk
     simp [hk]
   set d : ℂ → ℝ := fun z ↦ infDist z (D₁.toFinset : Set ℂ)
   -- A point at distance `d z` from the zeros of `D₁` is at distance `δ - d z` from those of `D₂`.
   have hsep' (z : ℂ) : ∀ a' ∈ D₂, δ - d z ≤ ‖z - a'‖ := fun a' ha' ↦ by
-    have hne : (D₁.toFinset : Set ℂ).Nonempty := by
-      simpa [Finset.coe_nonempty, Multiset.toFinset_nonempty] using hD₁0
-    have h₁ : δ ≤ infDist a' (D₁.toFinset : Set ℂ) := (le_infDist hne).2 fun a ha ↦ by
-      rw [dist_eq_norm, norm_sub_rev]
-      exact hsep a (Multiset.mem_toFinset.1 ha) a' ha'
-    have h₂ := infDist_le_infDist_add_dist (x := a') (y := z) (s := (D₁.toFinset : Set ℂ))
-    rw [dist_comm, dist_eq_norm] at h₂
+    have h := le_infDist_add_infDist (x := z)
+      (Finset.coe_nonempty.2 (Multiset.toFinset_nonempty.2 hD₁0)) (Set.singleton_nonempty a')
+      fun a ha b hb ↦ by
+        rw [Set.mem_singleton_iff.1 hb, dist_eq_norm]
+        exact hsep a (Multiset.mem_toFinset.1 ha) a' ha'
+    rw [infDist_singleton, dist_eq_norm] at h
     linarith
   -- Pointwise, `(1 - |α_y|²) |k| ≤ K₂ exp (-(c δ)) |exp (c d) k|`.
   have hpt (z : ℂ) : ‖(1 - 4 * (y z 2 ^ 2 + y z 3 ^ 2)) • k z‖ ≤
