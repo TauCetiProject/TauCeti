@@ -88,16 +88,6 @@ theorem apply_sum_cycle_eq_neg_sum_sq {R : Type*} [CommRing R] [Module R M]
   simp only [hB, Finset.sum_add_distrib, sub_sq, Finset.sum_sub_distrib, hshift, hcomm, hsq,
     ← Finset.mul_sum, mul_assoc]; ring
 
-private theorem eq_at_zero_of_sum_cycle_sq_eq_zero {n : ℕ} [NeZero n] {c : ZMod n → ℤ}
-    (hq : ∑ i : ZMod n, (c i - c (i + 1)) ^ 2 = 0) (i : ZMod n) : c i = c 0 := by
-  have hstep : ∀ i : ZMod n, c i = c (i + 1) := fun i ↦ sub_eq_zero.mp <| sq_eq_zero_iff.mp <|
-    (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).mp hq i (Finset.mem_univ i)
-  have hconst : ∀ k : ℕ, c k = c 0 := fun k ↦ by
-    induction k with
-    | zero => simp
-    | succ k ih => simpa [Nat.cast_add, Nat.cast_one] using (hstep k).symm.trans ih
-  simpa only [ZMod.natCast_zmod_val] using hconst i.val
-
 /-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` whose sum has
 infinite additive order is linearly independent over `ℤ`. -/
 theorem linearIndependent_of_cycle (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
@@ -111,7 +101,7 @@ theorem linearIndependent_of_cycle (B : LinearMap.BilinForm ℤ M) {n : ℕ} [Ne
   refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
   have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
   rw [hc, map_zero, eq_comm, neg_eq_zero] at hq
-  have hall := eq_at_zero_of_sum_cycle_sq_eq_zero hq
+  have hall := ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq
   have hsmul : c 0 • ∑ i : ZMod n, D i = 0 := by
     rw [Finset.smul_sum, ← hc]; exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
   intro i
@@ -185,6 +175,9 @@ theorem cycleSubmodule_eq_span :
 
 /-- The orthogonal complement `K = M^⊥` of the cycle sublattice in `L`. -/
 noncomputable def orthogonalSubmodule : Submodule ℤ L := L.integralForm.orthogonal C.cycleSubmodule
+
+/-- The orthogonal complement defining `orthogonalSubmodule`. -/
+theorem orthogonalSubmodule_eq_orthogonal : C.orthogonalSubmodule = L.integralForm.orthogonal C.cycleSubmodule := rfl
 
 /-- The orthogonal complement `δ^⊥` of the null vector in `L`. -/
 @[expose] noncomputable def nullOrthogonal : Submodule ℤ L :=
@@ -537,6 +530,9 @@ instance instIsNondegenerateRestrictQuotientOrthogonal :
 noncomputable def saturation : Submodule ℤ C.quotientLattice :=
   C.quotientLattice.integralForm.orthogonal C.quotientOrthogonal
 
+/-- The orthogonal complement defining `saturation`. -/
+theorem saturation_eq_orthogonal : C.saturation = C.quotientLattice.integralForm.orthogonal C.quotientOrthogonal := rfl
+
 /-- `Mbar ≤ Mbar^sat`. -/
 theorem quotientCycle_le_saturation : C.quotientCycle ≤ C.saturation := fun m hm r hr ↦
   (C.quotientLattice.isSymm_integralForm.eq r m).trans <|
@@ -578,14 +574,10 @@ private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
   have hline : c 0 • C.nullVector = k • (x : L) := by
     rw [C.nullVector_eq_sum, Finset.smul_sum, ← hc]
     exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [LinearMap.BilinForm.eq_at_zero_of_sum_cycle_sq_eq_zero hq i]
+      rw [ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq i]
   have hprim : IsPrimitive C.nullVector := C.isPrimitive_sum
-  obtain ⟨φ, hφ⟩ := isPrimitive_def.mp hprim
-  have hcoeff : c 0 = k * φ x := by
-    simpa [map_zsmul, smul_eq_mul, hφ] using congrArg φ hline
-  rw [hcoeff, mul_smul] at hline
-  rw [← (smul_right_injective L hk hline)]
-  exact C.cycleSubmodule.smul_mem _ C.nullVector_mem_cycleSubmodule
+  exact (Submodule.span_singleton_le_iff_mem.mpr C.nullVector_mem_cycleSubmodule)
+    (hprim.mem_span_of_smul_mem hk (Submodule.mem_span_singleton.mpr ⟨c 0, hline⟩))
 
 private theorem mem_cycleSubmodule_of_torsion_mk (x : C.nullOrthogonal)
     (hx : Submodule.Quotient.mk (p := C.cycleSubmodule.submoduleOf C.nullOrthogonal) x ∈

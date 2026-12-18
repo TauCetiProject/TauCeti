@@ -74,6 +74,15 @@ def IsPrimitive (v : M) : Prop := ∃ f : M →ₗ[ℤ] ℤ, f v = 1
 on it. This is the introduction and elimination interface for `IsPrimitive`. -/
 theorem isPrimitive_def {v : M} : IsPrimitive v ↔ ∃ f : M →ₗ[ℤ] ℤ, f v = 1 := Iff.rfl
 
+/-- A nonzero integer multiple lies on a primitive line only if the vector lies on that line. -/
+theorem IsPrimitive.mem_span_of_smul_mem [Module.IsTorsionFree ℤ M] {v x : M} {k : ℤ}
+    (hv : IsPrimitive v) (hk : k ≠ 0) (hx : k • x ∈ ℤ ∙ v) : x ∈ ℤ ∙ v := by
+  obtain ⟨f, hf⟩ := isPrimitive_def.mp hv
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hx
+  have he : a = k * f x := by simpa [hf] using congrArg f ha
+  rw [he, mul_smul] at ha
+  exact Submodule.mem_span_singleton.mpr ⟨f x, smul_right_injective M hk ha⟩
+
 /-- A vector is primitive if its image under an integer-linear map is primitive. -/
 theorem IsPrimitive.of_map [Module ℤ M] [Module ℤ N] {g : M →ₗ[ℤ] N} {v : M}
     (h : IsPrimitive (g v)) : IsPrimitive v := by

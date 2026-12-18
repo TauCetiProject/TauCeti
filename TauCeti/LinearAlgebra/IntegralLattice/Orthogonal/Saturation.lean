@@ -171,25 +171,21 @@ theorem range_mapQ_subtype_orthogonal_orthogonal (L : IntegralLattice V) [L.IsNo
         (L.integralForm.orthogonal (L.integralForm.orthogonal S)).subtype
         (fun _ hz ↦ hz)) =
       Submodule.torsion ℤ (L ⧸ S) := by
-  ext y
-  induction y using Submodule.Quotient.induction_on with | H y =>
-  rw [LinearMap.mem_range, Submodule.mem_torsion_iff]
-  constructor
-  · rintro ⟨x, hx⟩
-    induction x using Submodule.Quotient.induction_on with | H x =>
-    obtain ⟨k, hk, hkm⟩ := (L.mem_orthogonal_orthogonal_iff S x.val).mp x.property
-    -- `Submodule.submoduleOf` is definitionally `Submodule.comap _`, which `mapQ_apply` unfolds.
-    have hx' : Submodule.Quotient.mk (x : L) = Submodule.Quotient.mk y := hx
-    refine ⟨⟨k, mem_nonZeroDivisors_of_ne_zero hk⟩, ?_⟩
-    rw [← hx', Submonoid.smul_def, ← Submodule.Quotient.mk_smul]
-    exact (Submodule.Quotient.mk_eq_zero _).mpr hkm
-  · rintro ⟨⟨k, hk⟩, hky⟩
-    have hyk : k • y ∈ S := by
-      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul] at hky
-      exact (Submodule.Quotient.mk_eq_zero _).mp hky
-    have hy_sat : y ∈ L.integralForm.orthogonal (L.integralForm.orthogonal S) :=
-      (L.mem_orthogonal_orthogonal_iff S y).mpr ⟨k, nonZeroDivisors.ne_zero hk, hyk⟩
-    exact ⟨Submodule.Quotient.mk ⟨y, hy_sat⟩, rfl⟩
+  have heq : L.integralForm.orthogonal (L.integralForm.orthogonal S) =
+      (Submodule.torsion ℤ (L ⧸ S)).comap S.mkQ := by
+    ext x
+    rw [L.mem_orthogonal_orthogonal_iff, Submodule.mem_comap, Submodule.mkQ_apply,
+      Submodule.mem_torsion_iff]
+    constructor
+    · rintro ⟨k, hk, hx⟩
+      refine ⟨⟨k, mem_nonZeroDivisors_of_ne_zero hk⟩, ?_⟩
+      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul]
+      exact (Submodule.Quotient.mk_eq_zero _).mpr hx
+    · rintro ⟨⟨k, hk⟩, hx⟩
+      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul] at hx
+      exact ⟨k, nonZeroDivisors.ne_zero hk, (Submodule.Quotient.mk_eq_zero _).mp hx⟩
+  rw [Submodule.range_mapQ, Submodule.range_subtype, heq,
+    Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective S)]
 
 /-- The saturation index `[S^⊥⊥ : S]` equals `#Tor(L / S)`. -/
 theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralLattice V)

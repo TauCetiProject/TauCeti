@@ -97,6 +97,17 @@ theorem prod_eq_mul_last {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (f : ZM
     rw [← Equiv.prod_comp (ZMod.finEquiv (m + 1)).toEquiv f, Fin.prod_univ_castSucc]
     simp [finEquiv_apply]
 
+/-- A cyclic integer sequence with zero sum of squared successive differences is constant. -/
+theorem eq_at_zero_of_sum_cycle_sq_eq_zero {n : ℕ} [NeZero n] {c : ZMod n → ℤ}
+    (hq : ∑ i : ZMod n, (c i - c (i + 1)) ^ 2 = 0) (i : ZMod n) : c i = c 0 := by
+  have hstep : ∀ i : ZMod n, c i = c (i + 1) := fun i ↦ sub_eq_zero.mp <| sq_eq_zero_iff.mp <|
+    (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).mp hq i (Finset.mem_univ i)
+  have hconst : ∀ k : ℕ, c k = c 0 := fun k ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih => simpa [Nat.cast_add, Nat.cast_one] using (hstep k).symm.trans ih
+  simpa only [ZMod.natCast_zmod_val] using hconst i.val
+
 end ZMod
 
 namespace TauCeti

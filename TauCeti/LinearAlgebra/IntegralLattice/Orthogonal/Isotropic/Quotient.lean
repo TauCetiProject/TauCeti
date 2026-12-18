@@ -83,7 +83,7 @@ noncomputable def isotropicQuotientMap (L : IntegralLattice V) (δ : L) :
     (L.restrictCarrierEquiv (L.integralForm.orthogonal (ℤ ∙ δ))).toLinearMap
 
 /-- The isotropic quotient map sends a lattice vector to the class of its unit pure tensor. -/
-theorem isotropicQuotientMap_apply (L : IntegralLattice V) (δ : L)
+@[simp] theorem isotropicQuotientMap_apply (L : IntegralLattice V) (δ : L)
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     (L.isotropicQuotientMap δ x :
       (ℚ ⊗[ℤ] L.integralForm.orthogonal (ℤ ∙ δ)) ⧸
@@ -151,14 +151,7 @@ theorem ker_isotropicQuotientMap (L : IntegralLattice V) [L.IsNondegenerate] {δ
     have hx_orth : x ∈ L.integralForm.orthogonal (L.integralForm.orthogonal (ℤ ∙ δ)) :=
       fun z hz ↦ (L.isSymm_integralForm.eq z x).trans (hrad ⟨z, hz⟩)
     obtain ⟨k, hk, hkx⟩ := (L.mem_orthogonal_orthogonal_iff (ℤ ∙ δ) x).mp hx_orth
-    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hkx
-    obtain ⟨φ, hφ⟩ := isPrimitive_def.mp hδ
-    have hak : a = k * φ x := by
-      have := congrArg φ ha
-      simpa [map_zsmul, smul_eq_mul, hφ] using this
-    have hkx' : k • x = k • (φ x • δ) := by
-      rw [← ha, hak, mul_smul]
-    exact Submodule.mem_span_singleton.mpr ⟨φ x, (smul_right_injective L hk hkx').symm⟩
+    exact hδ.mem_span_of_smul_mem hk hkx
   · intro hxd y
     obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp hxd
     have hy := (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) δ (mem_span_singleton_self δ)
@@ -312,7 +305,7 @@ noncomputable def perpIsotropicQuotientIsometry (L : IntegralLattice V) [L.IsNon
 private theorem isUnimodular_isotropicQuotient_zero (L : IntegralLattice V) (hL : L.IsUnimodular) :
     (L.isotropicQuotient 0).IsUnimodular := by
   have htop : L.integralForm.orthogonal (ℤ ∙ (0 : L)) = ⊤ := by simp
-  let e := (LinearEquiv.ofEq _ _ htop).trans Submodule.topEquiv
+  let e := LinearEquiv.ofTop _ htop
   have hinj : Function.Injective (L.isotropicQuotientMap 0) := by
     rw [← LinearMap.ker_eq_bot]
     refine le_antisymm (fun x hx ↦ ?_) bot_le
@@ -330,7 +323,7 @@ private theorem isUnimodular_isotropicQuotient_zero (L : IntegralLattice V) (hL 
     rw [LinearEquiv.ofBijective_apply _ (hf := hf) (e.symm x),
       LinearEquiv.ofBijective_apply _ (hf := hf) (e.symm y),
       L.integralForm_isotropicQuotientMap]
-    rfl)
+    simp [e])
   exact g.isUnimodular_iff.mp hL
 
 /-- In a unimodular lattice, the radical quotient of the orthogonal complement of any isotropic
