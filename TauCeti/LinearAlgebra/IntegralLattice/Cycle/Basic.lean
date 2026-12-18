@@ -485,7 +485,7 @@ private theorem gramMatrix_affineRelabel (hn : 2 ≤ n) :
     subst hn2
     have hcm : t.cartanMatrix i j = if i = j then 2 else -2 := by simp [t, m]
     rw [hcm, affineRelabel_apply, affineRelabel_apply]
-    fin_cases i <;> fin_cases j <;> simp [ZMod.neg_eq_self_mod_two] <;> decide
+    fin_cases i <;> fin_cases j <;> decide
   · exact neg_cartanMatrix_A_eq_cycleForm (by omega) i j
 
 private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
