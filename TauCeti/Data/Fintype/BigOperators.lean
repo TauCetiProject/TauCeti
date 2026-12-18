@@ -661,8 +661,7 @@ theorem sum_mul_ite_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     ∑ a, f a * (if a = e then 1 else W) = W * ∑ a, f a + (1 - W) * f e := by
   have h (a : ι) : (if a = e then (1 : R) else W) = W + if a = e then 1 - W else 0 := by
     split_ifs <;> ring
-  simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq', mem_univ,
-    ite_true]
+  simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq']
   ring
 
 end Fintype
