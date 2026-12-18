@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.BasicOpen
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 public import TauCeti.RingTheory.KoszulComplex.SupportedGenerator
-import Mathlib.Algebra.Polynomial.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
@@ -59,7 +58,8 @@ example [HasDerivedCategory.{w''}
     (M : DerivedCategory (ModuleCat.{u} A)) :
     IsZero (((Spec A).basicOpen ((Scheme.ΓSpecIso A).inv 0)).ι.derivedRestrict.obj
       ((tilde.functor A).mapDerivedCategory.obj M)) :=
-  (isZero_derivedRestrict_tilde_basicOpen_iff 0 M).2 fun _ _ ↦ ⟨⟨0, 1, pow_one 0⟩, zero_smul _ _⟩
+  (isZero_derivedRestrict_tilde_basicOpen_iff 0 M).2 fun _ _ ↦
+    ⟨⟨0, Submonoid.mem_powers 0⟩, zero_smul _ _⟩
 
 /-- The statement applies verbatim to the image of `M` under `DQCoh.affineEquiv A`. -/
 example (f : A)
@@ -100,10 +100,9 @@ example (n : ℕ) :
       ((tilde.functor (.of k[X])).mapDerivedCategory.obj ((singleFunctor _ 0).obj
         (ModuleCat.of (CommRingCat.of k[X]) (k[X] ⧸ Ideal.span {(X : k[X]) ^ n}))))) := by
   rw [isZero_derivedRestrict_tilde_singleFunctor_basicOpen_iff, Submodule.isTorsion'_powers_iff]
-  intro x
-  refine ⟨n, ?_⟩
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective (I := Ideal.span {(X : k[X]) ^ n}) x
-  exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mul_mem_right p _ (Ideal.subset_span rfl))
+  have h : Module.IsTorsionBy k[X] (k[X] ⧸ Ideal.span {(X : k[X]) ^ n}) (X ^ n) :=
+    (Module.isTorsionBy_quotient_iff _ _).2 fun p ↦ Ideal.mul_mem_right p _ (Ideal.subset_span rfl)
+  exact fun x ↦ ⟨n, @h x⟩
 
 /-- On `Spec k[t]`, the derived restriction of `k[t]` in degree `0` to `D(t)` does not vanish: no
 power of `t` kills `1`. -/

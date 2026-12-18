@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -20,10 +18,11 @@ image in `D(𝒪_{Spec A})` under the functor induced by `N ↦ N~`; it is the o
 `(DQCoh.affineEquiv A).functor.obj M` (`DQCoh.affineEquiv_functor_obj_obj`). This file computes
 when the derived restriction of `M~` to an open of `Spec A` vanishes.
 
-* `isZero_derivedRestrict_tilde_iff`: on any open `W`, the derived restriction of `M~` is zero
-  exactly when the sheaves `Hⁿ(M)~` restrict to zero on `W`. Derived restriction and `N ↦ N~` are
-  exact, so they commute with cohomology, and an object of a derived category is zero exactly when
-  its cohomology is.
+* `AlgebraicGeometry.Scheme.Opens.isZero_derivedRestrict_tilde_iff`: on any open `W`, the derived
+  restriction of `M~` is zero exactly when the sheaves `Hⁿ(M)~` restrict to zero on `W`. Restriction
+  of module sheaves and `N ↦ N~` are exact functors, so the functors they induce on derived
+  categories commute with cohomology, and an object of a derived category is zero exactly when its
+  cohomology is.
 * `isZero_derivedRestrict_tilde_basicOpen_iff`: the derived restriction of `M~` to the basic open
   `D(f)` is zero exactly when every element of every cohomology module `Hⁿ(M)` is killed by a power
   of `f`, the power depending on the element (`Module.IsTorsion'` for `Submonoid.powers f`).
@@ -41,8 +40,9 @@ which the shifts of the Koszul object of `f₁, …, f_r` detect vanishing
 
 ## References
 
-* [Stacks: Lemma 36.13.7](https://stacks.math.columbia.edu/tag/08EH), whose hypothesis that an
-  object vanishes on `D(f)` this file translates into the derived category of `A`.
+* [Stacks: Lemma 36.13.9](https://stacks.math.columbia.edu/tag/08EJ), whose hypothesis that an
+  object is supported on `V(f)`, i.e. vanishes on `D(f)`, this file translates, for `M~` on
+  `Spec A`, into power torsion of the cohomology of `M`.
 -/
 
 public section
@@ -60,7 +60,7 @@ variable {A : CommRingCat.{u}} [HasDerivedCategory.{w} (Spec A).Modules]
 
 /-- The derived restriction of `M~` to an open `W` of `Spec A` is zero exactly when, in every
 degree `n`, the sheaf `Hⁿ(M)~` restricts to zero on `W`. -/
-theorem isZero_derivedRestrict_tilde_iff (W : (Spec A).Opens)
+theorem _root_.AlgebraicGeometry.Scheme.Opens.isZero_derivedRestrict_tilde_iff (W : (Spec A).Opens)
     [HasDerivedCategory.{w''} W.toScheme.Modules] (M : DerivedCategory (ModuleCat.{u} A)) :
     IsZero (W.ι.derivedRestrict.obj ((tilde.functor A).mapDerivedCategory.obj M)) ↔
       ∀ n : ℤ, IsZero ((tilde ((homologyFunctor (ModuleCat.{u} A) n).obj M)).restrict W.ι) :=
@@ -80,7 +80,8 @@ theorem isZero_derivedRestrict_tilde_iSup_basicOpen_iff {ι : Type*} (f : ι →
         ((tilde.functor A).mapDerivedCategory.obj M)) ↔
       ∀ i (n : ℤ), Module.IsTorsion' ((homologyFunctor (ModuleCat.{u} A) n).obj M)
         (Submonoid.powers (f i)) := by
-  simp only [isZero_derivedRestrict_tilde_iff, isZero_tilde_restrict_iSup_basicOpen_iff]
+  simp only [Scheme.Opens.isZero_derivedRestrict_tilde_iff,
+    isZero_tilde_restrict_iSup_basicOpen_iff]
   exact forall_comm
 
 /-- **Vanishing on a basic open.** For `f` in `A`, the derived restriction of `M~` to the basic
@@ -93,27 +94,19 @@ theorem isZero_derivedRestrict_tilde_basicOpen_iff (f : A)
         ((tilde.functor A).mapDerivedCategory.obj M)) ↔
       ∀ n : ℤ, Module.IsTorsion' ((homologyFunctor (ModuleCat.{u} A) n).obj M)
         (Submonoid.powers f) := by
-  simp only [isZero_derivedRestrict_tilde_iff, isZero_tilde_restrict_basicOpen_iff]
+  simp only [Scheme.Opens.isZero_derivedRestrict_tilde_iff, isZero_tilde_restrict_basicOpen_iff]
 
 /-- For an `A`-module `N` placed in degree `d`, the derived restriction of `N~` to the basic open
 `D(f)` is zero exactly when every element of `N` is killed by a power of `f`. -/
+@[simp]
 theorem isZero_derivedRestrict_tilde_singleFunctor_basicOpen_iff (f : A)
     [HasDerivedCategory.{w''} ((Spec A).basicOpen ((Scheme.ΓSpecIso A).inv f)).toScheme.Modules]
     (N : ModuleCat.{u} A) (d : ℤ) :
     IsZero (((Spec A).basicOpen ((Scheme.ΓSpecIso A).inv f)).ι.derivedRestrict.obj
         ((tilde.functor A).mapDerivedCategory.obj ((singleFunctor _ d).obj N))) ↔
-      Module.IsTorsion' N (Submonoid.powers f) := by
-  rw [isZero_derivedRestrict_tilde_basicOpen_iff]
-  let e := (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} A) d).app N
-  refine ⟨fun h x ↦ ?_, fun h n x ↦ ?_⟩
-  · obtain ⟨a, ha⟩ := @h d (e.inv x)
-    exact ⟨a, by simpa using congr(e.hom $ha)⟩
-  · obtain rfl | hn := eq_or_ne n d
-    · obtain ⟨a, ha⟩ := @h (e.hom x)
-      exact ⟨a, e.toLinearEquiv.injective (by simpa using ha)⟩
-    · -- in degrees other than `d` the cohomology vanishes, so it is trivially torsion
-      have hz : IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj ((singleFunctor _ d).obj N)) :=
-        hn.lt_or_gt.elim (fun h ↦ isZero_of_isGE _ d n h) (fun h ↦ isZero_of_isLE _ d n h)
-      exact ⟨1, (ModuleCat.subsingleton_of_isZero hz).elim _ _⟩
+      Module.IsTorsion' N (Submonoid.powers f) :=
+  (Functor.mapIso _ (((tilde.functor A).mapDerivedCategorySingleFunctor d).app N)).isZero_iff.trans
+    ((Functor.isZero_mapDerivedCategory_singleFunctor_obj_iff _ _ d).trans
+      (isZero_tilde_restrict_basicOpen_iff f N))
 
 end TauCeti.AlgebraicGeometry.Coherent
