@@ -264,12 +264,10 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
       ContMDiffAt I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) y := by
-  have : (hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_ofMonoidHom ρ)).IsContMDiff IB m := by
-    rw [← hp.associatedCore_eq_automorphyCore ρ]
-    infer_instance
-  rw [hp.associatedSectionEquiv_coe ρ σ]
-  exact hp.contMDiffAt_section_automorphyCore_iff _ _ hpd hm
+  have : MemTrivializationAtlas ((hp.associatedCore ρ).localTriv y) := ⟨⟨y, rfl⟩⟩
+  rw [Trivialization.contMDiffAt_section_iff ((hp.associatedCore ρ).localTriv y)
+      (hp.mem_associatedCore_baseSet_self ρ y), ← hpd.contMDiffAt_comp_iff hm]
+  exact (hp.eventuallyEq_localTriv_associatedSectionEquiv ρ σ y).contMDiffAt_iff
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the associated bundle is
 `C^m` exactly when the corresponding equivariant function is `C^m`. -/
