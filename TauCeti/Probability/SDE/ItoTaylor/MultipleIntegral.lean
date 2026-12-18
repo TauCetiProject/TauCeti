@@ -168,9 +168,8 @@ theorem isMultipleItoIntegral_iff_indist
 theorem isMultipleItoIntegral_one_zero_iff :
     IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [0] J ↔ J ≡ᵐ[P] fun t _ ↦ (t : ℝ) := by
   have hI : IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [0] fun t _ ↦ (t : ℝ) :=
-    .time [] (fun _ _ ↦ 1) _ (.nil _ .rfl) (.of_forall fun _ T ↦ by
-      have : IsFiniteMeasure (timeMeasure T) := ⟨by simp⟩
-      exact integrable_const 1) (.of_forall fun _ t ↦ by simp [Measure.real])
+    .time [] (fun _ _ ↦ 1) _ (.nil _ .rfl) (.of_forall fun _ _ ↦ integrable_const 1)
+      (.of_forall fun _ t ↦ by simp [Measure.real])
   rw [isMultipleItoIntegral_iff_indist (fun j hj ↦ by simp at hj) hI]
   exact ⟨.symm, .symm⟩
 
