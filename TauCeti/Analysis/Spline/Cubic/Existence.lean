@@ -217,10 +217,12 @@ theorem exists_isCubicSpline (hx : StrictMono x) (hn : 0 < n) (y : Fin (n + 1) �
     iteratedDerivWithinₗ (F := ℝ) (n := 2) (uniqueDiffOn_Icc hab) (k := 2) (by norm_num) ht
   cases e with
   | natural =>
-    obtain ⟨s, hs, hsy, hsd⟩ := exists_isCubicSpline_of_linearMap hx hn ((D₂ ha).prod (D₂ hb))
-      (fun s hs hsx hsd ↦ hker .natural (by simp) hs hsx
-        (EndCondition.holds_natural.2 (Prod.ext_iff.1 hsd))) y 0
-    exact ⟨s, hs, hsy, EndCondition.holds_natural.2 (Prod.ext_iff.1 hsd)⟩
+    have hiff (s : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n)))) :
+        ((D₂ ha).prod (D₂ hb)) s = 0 ↔ EndCondition.natural.Holds (x 0) (x (Fin.last n)) s := by
+      simp [D₂, Prod.ext_iff]
+    obtain ⟨s, hs, hsy, hsd⟩ := exists_isCubicSpline_of_linearMap hx hn _
+      (fun s hs hsx hsd ↦ hker .natural (by simp) hs hsx ((hiff s).1 hsd)) y 0
+    exact ⟨s, hs, hsy, (hiff s).1 hsd⟩
   | periodic =>
     have hiff (s : contDiffOnSubmodule ℝ ℝ 2 (Icc (x 0) (x (Fin.last n)))) :
         ((D₁ ha - D₁ hb).prod (D₂ ha - D₂ hb)) s = 0 ↔

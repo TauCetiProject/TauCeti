@@ -25,7 +25,7 @@ boundary data such as the values of `f'` and `f''` at the end points of an inter
   `TauCeti.iteratedDerivWithinₗ_apply`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -47,7 +47,7 @@ variable {𝕜 F}
 @[simp]
 theorem mem_contDiffOnSubmodule {n : WithTop ℕ∞} {s : Set E} {f : E → F} :
     f ∈ contDiffOnSubmodule 𝕜 F n s ↔ ContDiffOn 𝕜 n f s :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- The `k`-th derivative within `s` at `t ∈ s`, as a linear functional on the functions of class
 `C^n` on `s`, for `k ≤ n` and `s` with unique derivatives. -/
@@ -64,6 +64,6 @@ def iteratedDerivWithinₗ {n : WithTop ℕ∞} {s : Set 𝕜} (hs : UniqueDiffO
 theorem iteratedDerivWithinₗ_apply {n : WithTop ℕ∞} {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s) {k : ℕ}
     (hk : k ≤ n) {t : 𝕜} (ht : t ∈ s) (f : contDiffOnSubmodule 𝕜 F n s) :
     iteratedDerivWithinₗ hs hk ht f = iteratedDerivWithin k (f : 𝕜 → F) s t :=
-  rfl
+  (rfl)
 
 end TauCeti
