@@ -44,6 +44,8 @@ rotations of the phase space of a planar mechanical system.
   generator of `t ↦ exp (t i)`.
 * `TauCeti.mvfderiv_coe_circle_eq_smul_I`, `TauCeti.InfinitesimalAction.fundamental_circle_apply`:
   `ι_* ξ = Im (ι_* ξ) i`, so `ξ` generates the vector field `v ↦ Im (ι_* ξ) • i v`.
+* `TauCeti.mfderiv_circleExp_imCircleLieAlgebra`: `ξ = Im (ι_* ξ) ξ₀` for the generator `ξ₀` of
+  `t ↦ exp (t i)`, so the Lie algebra of the circle is the line spanned by `ξ₀`.
 * `TauCeti.InfinitesimalAction.orbitTangent_fundamental_circle`,
   `TauCeti.InfinitesimalAction.finrank_orbitTangent_fundamental_circle`: the orbit tangent space
   at `v` is the real span of `i v`, a line when `v ≠ 0`.
@@ -159,6 +161,16 @@ theorem mvfderiv_coe_circle_eq_smul_I (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ = imCircleLieAlgebra ξ • Complex.I := by
   rw [← Complex.re_add_im (mvfderiv _ _ _ ξ), re_mvfderiv_coe_circle, imCircleLieAlgebra_apply]
   simp
+
+/-- **The generator spans the Lie algebra of the circle.** Every element `ξ` of the Lie algebra of
+the circle is `Im (ι_* ξ)` times the generator of `t ↦ exp (t i)`, so `t ↦ t ξ₀` and
+`TauCeti.imCircleLieAlgebra` are inverse linear isomorphisms between `ℝ` and the Lie algebra. -/
+theorem mfderiv_circleExp_imCircleLieAlgebra (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (imCircleLieAlgebra ξ) = ξ := by
+  -- Both sides are tangent vectors at `1`; compare their images in `ℂ`.
+  refine injective_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) (1 : Circle) ?_
+  refine (mvfderiv_coe_mfderiv_circleExp_apply _).trans ?_
+  exact ((Complex.real_smul ..).symm.trans (mvfderiv_coe_circle_eq_smul_I ξ).symm :)
 
 /-- **The fundamental vector fields of the circle are rotations.** The element `ξ` of the Lie
 algebra of the circle generates the vector field `v ↦ Im (ι_* ξ) • i v` on a complex normed
