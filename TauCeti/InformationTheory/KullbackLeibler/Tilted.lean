@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 
-import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 
 /-!
@@ -52,28 +51,17 @@ Gibbs posterior, the prior tilted by minus the scaled empirical risk.
   therefore minimises it.
 * `TauCeti.klDiv_tilted_left_ne_top`: the tilted measure has finite relative entropy to `ν` when
   the potential is integrable against it.
-* `TauCeti.eventually_klDiv_tilted_log_one_add_mul_lt`: reweighting `ν` by a density proportional
-  to `1 + t u`, for a bounded `u` with `∫ u dν < ∫ u dμ`, strictly decreases `klDiv μ ν` for every
-  small enough `t > 0`; `TauCeti.klDiv_tilted_log_one_add_mul_lt` gives an explicit range of `t`.
-
-The last statement is the first-order step in the proof that one more hidden unit improves a
-restricted Boltzmann machine (Le Roux–Bengio): the Gibbs variational identity turns the change of
-relative entropy into `log (1 + t ∫ u dν) - ∫ log (1 + t u) dμ`, which is
-`t (∫ u dν - ∫ u dμ) + O(t²)`.
 
 ## References
 
 * M. Nutz, *Introduction to Entropic Optimal Transport*, lecture notes, Columbia University, 2021,
   for the Gibbs reformulation of entropically regularised transport.
-* N. Le Roux and Y. Bengio, *Representational power of restricted Boltzmann machines and deep
-  belief networks*, Neural Computation **20** (2008), 1631–1649, Appendix 5.2, for the first-order
-  decrease of relative entropy under the reweighting `1 + t u`.
 -/
 
 public section
 
-open MeasureTheory Real InformationTheory Filter
-open scoped ENNReal Topology
+open MeasureTheory Real InformationTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -180,83 +168,5 @@ theorem klDiv_tilted_left_ne_top [SigmaFinite ν] (hf : Integrable f (ν.tilted 
   filter_upwards [(tilted_absolutelyContinuous ν f).ae_le (log_rnDeriv_tilted_left_self hfν)]
     with x hx
   rw [llr, hx, Pi.sub_apply]
-
-/-- **Relative entropy decreases under a small reweighting towards a larger mean**, with an
-explicit step. Let `μ` and `ν` be probability measures with `klDiv μ ν` finite, and `u` a
-`ν`-measurable function with `|u| ≤ C` almost everywhere. Reweighting `ν` by a density
-proportional to `1 + t u`, that is tilting it by `log (1 + t u)`, strictly decreases the relative
-entropy of `μ` as soon as `0 < t`, `2 t C ≤ 1` and `2 t ∫ u² dμ < ∫ u dμ - ∫ u dν`. -/
-theorem klDiv_tilted_log_one_add_mul_lt [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {u : α → ℝ} {C t : ℝ} (hu : AEMeasurable u ν) (huC : ∀ᵐ x ∂ν, |u x| ≤ C)
-    (hμν : klDiv μ ν ≠ ∞) (ht : 0 < t) (htC : 2 * t * C ≤ 1)
-    (htR : 2 * t * ∫ x, u x ^ 2 ∂μ < ∫ x, u x ∂μ - ∫ x, u x ∂ν) :
-    klDiv μ (ν.tilted fun x ↦ log (1 + t * u x)) < klDiv μ ν := by
-  obtain ⟨hac, -⟩ := klDiv_ne_top_iff.1 hμν
-  have huμ : AEMeasurable u μ := hu.mono_ac hac
-  have huCμ : ∀ᵐ x ∂μ, |u x| ≤ C := hac.ae_le huC
-  have hnν : ∀ᵐ x ∂ν, ‖u x‖ ≤ C := huC.mono fun _ hx ↦ (Real.norm_eq_abs _).trans_le hx
-  have hnμ : ∀ᵐ x ∂μ, ‖u x‖ ≤ C := hac.ae_le hnν
-  have hiν : Integrable u ν := .of_bound hu.aestronglyMeasurable C hnν
-  have hiμ : Integrable u μ := .of_bound huμ.aestronglyMeasurable C hnμ
-  have hi2μ : Integrable (fun x ↦ u x ^ 2) μ :=
-    .of_bound (huμ.pow_const 2).aestronglyMeasurable (C ^ 2) <| hnμ.mono fun _ hx ↦
-      (norm_pow _ _).trans_le (pow_le_pow_left₀ (norm_nonneg _) hx 2)
-  -- For `|y| ≤ C`, `|t y| ≤ 1/2`, so `t y - 2 (t y)² ≤ log (1 + t y) ≤ t y`.
-  have hsmall {y : ℝ} (hy : |y| ≤ C) : |t * y| ≤ 1 / 2 := by
-    rw [abs_mul, abs_of_pos ht]
-    nlinarith [mul_le_mul_of_nonneg_left hy ht.le]
-  have hlog {y : ℝ} (hy : |y| ≤ C) :
-      t * y - 2 * (t * y) ^ 2 ≤ log (1 + t * y) ∧ log (1 + t * y) ≤ t * y := by
-    obtain ⟨hy₁, -⟩ := abs_le.1 (hsmall hy)
-    have h := neg_log_one_sub_le_add_two_mul_sq (x := -(t * y)) (by linarith)
-    rw [sub_neg_eq_add, neg_sq] at h
-    exact ⟨by linarith, log_one_add_le_self (by linarith)⟩
-  have hexp : (fun x ↦ exp (log (1 + t * u x))) =ᵐ[ν] fun x ↦ 1 + t * u x := by
-    filter_upwards [huC] with x hx using exp_log (by linarith [(abs_le.1 (hsmall hx)).1])
-  have hexpint : Integrable (fun x ↦ exp (log (1 + t * u x))) ν :=
-    ((integrable_const 1).add (hiν.const_mul t)).congr hexp.symm
-  have hfμ : Integrable (fun x ↦ log (1 + t * u x)) μ := by
-    refine .of_bound (aemeasurable_const.add (huμ.const_mul t)).log.aestronglyMeasurable 1 ?_
-    filter_upwards [huCμ] with x hx
-    obtain ⟨h₁, h₂⟩ := hlog hx
-    obtain ⟨h₃, h₄⟩ := abs_le.1 (hsmall hx)
-    rw [norm_eq_abs, abs_le]
-    constructor <;> nlinarith
-  -- By the Gibbs variational identity, the change of relative entropy is
-  -- `log (1 + t ∫ u dν) - ∫ log (1 + t u) dμ ≤ t ∫ u dν - t ∫ u dμ + 2 t² ∫ u² dμ < 0`.
-  have hupper := (hlog (by simpa using norm_integral_le_of_norm_le_const hnν)).2
-  have hlower : t * ∫ x, u x ∂μ - 2 * t ^ 2 * ∫ x, u x ^ 2 ∂μ ≤ ∫ x, log (1 + t * u x) ∂μ := by
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_sub (hiμ.const_mul t) (hi2μ.const_mul _)]
-    refine integral_mono_ae ((hiμ.const_mul t).sub (hi2μ.const_mul _)) hfμ ?_
-    filter_upwards [huCμ] with x hx
-    nlinarith [(hlog hx).1]
-  have hZ : ∫ x, exp (log (1 + t * u x)) ∂ν = 1 + t * ∫ x, u x ∂ν := by
-    rw [integral_congr_ae hexp, integral_add (integrable_const 1) (hiν.const_mul t)]
-    simp [integral_const_mul]
-  rw [← ENNReal.toReal_lt_toReal (klDiv_tilted_right_ne_top hfμ hexpint hμν) hμν,
-    toReal_klDiv_tilted_right hfμ hexpint hμν, hZ]
-  nlinarith
-
-/-- **Relative entropy decreases under a small reweighting towards a larger mean.** Let `μ` and
-`ν` be probability measures with `klDiv μ ν` finite, and let `u` be an essentially bounded
-function whose mean under `ν` is smaller than its mean under `μ`. Then reweighting `ν` by a
-density proportional to `1 + t u`, that is tilting it by `log (1 + t u)`, strictly decreases the
-relative entropy of `μ` for every small enough `t > 0`. -/
-theorem eventually_klDiv_tilted_log_one_add_mul_lt [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {u : α → ℝ} {C : ℝ} (hu : AEMeasurable u ν)
-    (huC : ∀ᵐ x ∂ν, |u x| ≤ C) (hμν : klDiv μ ν ≠ ∞) (h : ∫ x, u x ∂ν < ∫ x, u x ∂μ) :
-    ∀ᶠ t in 𝓝[>] 0, klDiv μ (ν.tilted fun x ↦ log (1 + t * u x)) < klDiv μ ν := by
-  have hC : 0 ≤ C := by
-    obtain ⟨x, hx⟩ := huC.exists
-    exact (abs_nonneg _).trans hx
-  set R := ∫ x, u x ^ 2 ∂μ
-  have ht₀ : 0 < min (1 / (2 * C + 1)) ((∫ x, u x ∂μ - ∫ x, u x ∂ν) / (2 * R + 1)) :=
-    lt_min (by positivity) (div_pos (sub_pos.2 h) (by positivity))
-  filter_upwards [Ioo_mem_nhdsGT ht₀] with t ⟨ht, htt₀⟩
-  have ht₁ : t * (2 * C + 1) < 1 := (lt_div_iff₀ (by positivity)).1 (lt_min_iff.1 htt₀).1
-  have ht₂ : t * (2 * R + 1) < ∫ x, u x ∂μ - ∫ x, u x ∂ν :=
-    (lt_div_iff₀ (by positivity)).1 (lt_min_iff.1 htt₀).2
-  exact klDiv_tilted_log_one_add_mul_lt hu huC hμν ht (by nlinarith) (by nlinarith)
 
 end TauCeti
