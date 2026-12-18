@@ -37,26 +37,6 @@ namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- On automorphisms fixing the coefficient ring, the theta specialization commutes with
-the Galois action on the Witt-vector factor. -/
-theorem fontaineThetaTensor_mapTensor_eq_smul_of_fixed_coeffRing
-    [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
-    (O : PadicAlgCl.CoeffRing p) (s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (hs : ∀ o : O.val, s (o : PadicAlgCl p) = o)
-    (z : WittVector p (PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O.val) :
-    fontaineThetaTensor O
-        (TauCeti.WittVector.mapTensor p O.val (PreTilt.map p (galoisEquiv s).toRingHom) z) =
-      s • fontaineThetaTensor O z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul w o =>
-    rw [fontaineThetaTensor_mapTensor_tmul, fontaineThetaTensor_tmul,
-      PadicComplex.algEquiv_smul_mul]
-    congr 1
-    rw [UniformSpace.Completion.algebraMap_def, Algebra.algebraMap_self_apply,
-      UniformSpace.Completion.algEquiv_smul_coe, hs o]
-  | add x y hx hy =>
-    simp only [map_add, PadicComplex.algEquiv_smul_add, hx, hy]
-
 /-- A continuous character trivial on inertia near the identity has a nonzero period in
 the p-adic complex numbers, transforming by the inverse character near the identity. -/
 theorem exists_nonzero_period_of_character
