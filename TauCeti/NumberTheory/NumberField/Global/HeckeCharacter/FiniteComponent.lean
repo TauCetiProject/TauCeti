@@ -599,6 +599,13 @@ theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
       (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
   simp
 
+/-- Every finite component of a unitary Hecke character (`χ.shift = 0`) has modulus one. -/
+theorem norm_finiteComponent_eq_one_of_shift_eq_zero {χ : HeckeCharacter K}
+    (hχ₀ : χ.shift = 0) (v : HeightOneSpectrum (𝓞 K)) (u : (v.adicCompletion K)ˣ) :
+    ‖(χ.finiteComponent v u : ℂ)‖ = 1 := by
+  rw [finiteComponent_apply]
+  exact (shift_eq_zero_iff χ).mp hχ₀ _
+
 end HeckeCharacter
 
 end TauCeti.GlobalNumberFields

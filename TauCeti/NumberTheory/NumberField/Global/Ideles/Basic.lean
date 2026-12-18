@@ -279,6 +279,13 @@ theorem coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (x : Kˣ) :
     QuotientGroup.eq_one_iff]
   exact MonoidHom.mem_range.2 ⟨x, rfl⟩
 
+/-- Left multiplication by a principal idele does not change the idele class. -/
+theorem mk_principal_mul {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (γ : IdeleGroup.principalSubgroup R K) (b : IdeleGroup R K) :
+    (QuotientGroup.mk ((γ : IdeleGroup R K) * b) : IdeleClassGroup R K) = QuotientGroup.mk b :=
+  QuotientGroup.eq.mpr (by simp [mul_inv_rev, mul_assoc])
+
 end NumberField.IdeleClassGroup
 
 /-! ### Coordinates and assembly of an idele -/

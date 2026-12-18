@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.FormMeasure
 
 /-!
@@ -44,6 +49,14 @@ the restricted product of the local Haar measures `d^×x_v` on `K_vˣ` with `d^�
   mass of the box (`ideleHaar_preimage_mixedSpace_prod_integralUnits`).
 * `TauCeti.GlobalNumberFields.ideleHaar_box_one_exp_one`: `Ôˣ` times the box with `[1, e]` at the
   real places and `1 ≤ |z| ≤ e` at the complex places has mass `(4π) ^ r₂`.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_prodUnits_symm`: on `(x_∞, x_f)`, the idele norm splits
+  as `mixedEmbedding.norm x_∞ * distribHaarChar 𝔸ᶠ[K] x_f`.
+* `TauCeti.GlobalNumberFields.measureReal_integralUnits_inter_levelSet_ne_zero`: the intersection
+  of `Ôˣ` with any finite-idele level set `{x | d * (x - 1) ∈ Ô}` has nonzero finite-idele Haar
+  measure.
+* `TauCeti.GlobalNumberFields.integrable_and_integral_mul_right_cutoffMeasure`: right translation
+  invariance of integrability and integrals of principal-idele-invariant functions against the
+  cutoff measure of `ideleHaar K`.
 -/
 public section
 
@@ -186,5 +199,72 @@ theorem ideleHaar_box_one_exp_one :
           (FiniteAdeleRing.integralUnits (𝓞 K) K)) =
       ENNReal.ofReal (4 * Real.pi) ^ nrComplexPlaces K := by
   rw [ideleHaar_preimage_prod_integralUnits, infiniteIdeleHaar_box_one_exp_one]
+
+section NormAndCutoff
+
+open scoped NNReal NumberField.AdeleRing
+
+open scoped Classical in
+/-- Through `ContinuousMulEquiv.prodUnits`, the idele norm splits as the product of the mixed-space
+norm on the infinite component and the Haar module `distribHaarChar` on the finite component. -/
+theorem coe_ideleNorm_prodUnits_symm (x : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]ˣ) :
+    ((ideleNorm (((ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm x :
+        IdeleGroup (𝓞 K) K)) : ℝ≥0) : ℝ) =
+      mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x.1) *
+        (distribHaarChar 𝔸ᶠ[K] x.2 : ℝ) := by
+  rw [coe_ideleNorm_eq_mixedEmbedding_norm_mul, distribHaarChar_finiteAdeleRing]
+  have hfin : ((∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(x.2 : 𝔸ᶠ[K]) v‖₊ : ℝ≥0) : ℝ) =
+      ∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(x.2 : 𝔸ᶠ[K]) v‖ :=
+    ((NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective
+      (fun v : HeightOneSpectrum (𝓞 K) ↦ ‖(x.2 : 𝔸ᶠ[K]) v‖₊))
+  rw [hfin]
+  congr 1
+  refine finprod_congr fun v ↦ ?_
+  simp [HeightOneSpectrum.coe_ideleFiniteCoord]
+
+/-- For every finite idele `d`, the open neighbourhood `Ô^× ∩ {x | d * (x - 1) ∈ Ô}` of `1` has
+nonzero finite-idele Haar measure. -/
+theorem measureReal_integralUnits_inter_levelSet_ne_zero (d : 𝔸ᶠ[K]ˣ) :
+    (haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)).real
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩
+        {x : 𝔸ᶠ[K]ˣ |
+          (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}) ≠ 0 := by
+  set μ := haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)
+  set V : Set 𝔸ᶠ[K]ˣ :=
+    {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
+  have hopen : IsOpen ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V) :=
+    (isOpen_integralUnits (𝓞 K) K).inter (isOpen_levelSet d)
+  have h1 : (1 : 𝔸ᶠ[K]ˣ) ∈ (FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V :=
+    ⟨one_mem _, by simp [V, zero_mem]⟩
+  have hpos : 0 < μ ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V) :=
+    hopen.measure_pos μ ⟨1, h1⟩
+  have hfin : μ ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V) < ⊤ :=
+    (measure_mono Set.inter_subset_left).trans_lt
+      (isCompact_integralUnits (𝓞 K) K).measure_lt_top
+  exact (ENNReal.toReal_pos hpos.ne' hfin.ne).ne'
+
+/-- Right translation by an idele `c` preserves integrability and the integral against the
+principal-idele cutoff measure of `ideleHaar K` for any measurable principal-idele-invariant
+function `F`. -/
+theorem integrable_and_integral_mul_right_cutoffMeasure
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (c : IdeleGroup (𝓞 K) K) {F : IdeleGroup (𝓞 K) K → E} (hF : Measurable F)
+    (hF_inv : ∀ γ : IdeleGroup.principalSubgroup (𝓞 K) K,
+      ∀ b : IdeleGroup (𝓞 K) K, F ((γ : IdeleGroup (𝓞 K) K) * b) = F b) :
+    let Γ := IdeleGroup.principalSubgroup (𝓞 K) K
+    let ν := Γ.cutoffMeasure (ideleHaar K)
+    (Integrable (fun b ↦ F (b * c)) ν ↔ Integrable F ν) ∧
+      ∫ b, F (b * c) ∂ν = ∫ b, F b ∂ν := by
+  set Γ := IdeleGroup.principalSubgroup (𝓞 K) K
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  let : MeasurableSMul₂ Γ (IdeleGroup (𝓞 K) K) := ⟨by
+    simp only [Subgroup.smul_def, smul_eq_mul, Function.uncurry_def]
+    exact (measurable_subtypeVal.comp measurable_fst).mul measurable_snd⟩
+  have : HasOrbitCutoff (count : Measure Γ) (IdeleGroup (𝓞 K) K) := hasOrbitCutoff_of_properSMul
+  have hid := identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Γ)) (μ := ideleHaar K)
+    c hF hF_inv
+  exact ⟨hid.integrable_iff, hid.integral_eq⟩
+
+end NormAndCutoff
 
 end TauCeti.GlobalNumberFields

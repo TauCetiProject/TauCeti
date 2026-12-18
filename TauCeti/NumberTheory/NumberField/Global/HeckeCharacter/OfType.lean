@@ -245,10 +245,9 @@ theorem shift_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
   refine (HeckeCharacter.shift_eq_zero_iff _).mpr fun c ↦ QuotientGroup.induction_on c fun x ↦ ?_
   rw [toHeckeCharacter_apply_mk, norm_mul, hψ.norm_eq_one, mul_one, norm_prod]
   refine Finset.prod_eq_one fun w _ ↦ ?_
-  have hne : ‖InfinitePlace.Completion.extensionEmbedding w
-      (w.ideleInfiniteCoord x : w.Completion)‖ ≠ 0 :=
-    norm_ne_zero_iff.mpr ((map_ne_zero _).mpr (w.ideleInfiniteCoord x).ne_zero)
-  rw [norm_zpow, norm_div, Complex.norm_real, norm_norm, div_self hne, one_zpow]
+  have hne : (x : NumberField.AdeleRing (𝓞 K) K).1 w ≠ 0 := by
+    simpa only [InfinitePlace.coe_ideleInfiniteCoord] using (w.ideleInfiniteCoord x).ne_zero
+  simp [hne]
 
 /-- `hψ.toHeckeCharacter` is trivial on every positive radial section. -/
 @[simp]
@@ -256,16 +255,15 @@ theorem toHeckeCharacter_apply_ideleClassNormSection {ψ : (FiniteAdeleRing (�
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (w : InfinitePlace K) (t : ℝ≥0ˣ) :
     hψ.toHeckeCharacter (ideleClassNormSection K w t) = 1 := by
   apply Units.ext
-  rw [ideleClassNormSection_eq_ofCompletion, IdeleClassGroup.ofCompletion_apply,
+  simp only [ideleClassNormSection_eq_ofCompletion, IdeleClassGroup.ofCompletion_apply,
     toHeckeCharacter_apply_mk, IdeleGroup.toFiniteIdele_ofCompletion, map_one, Units.val_one,
     mul_one]
   refine Finset.prod_eq_one fun w' _ ↦ ?_
   rcases eq_or_ne w w' with rfl | hw'
   · have hpos : 0 < ((t : ℝ≥0) : ℝ) ^ (w.mult : ℝ)⁻¹ :=
       Real.rpow_pos_of_pos (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr t.ne_zero)) _
-    rw [w.ideleInfiniteCoord_ofCompletion_self, InfinitePlace.coe_completionNormSection,
-      InfinitePlace.Completion.extensionEmbedding_ofReal, NNReal.coe_rpow, Complex.norm_real,
-      Real.norm_of_nonneg hpos.le, div_self (Complex.ofReal_ne_zero.mpr hpos.ne'), one_zpow]
+    simp [w.ideleInfiniteCoord_ofCompletion_self, InfinitePlace.coe_completionNormSection,
+      InfinitePlace.Completion.extensionEmbedding_ofReal, abs_of_pos hpos, hpos.ne']
   · simp [w'.ideleInfiniteCoord_ofCompletion_of_ne (R := 𝓞 K) hw'.symm]
 
 /-- At a complex place `w`, the complex local component of `hψ.toHeckeCharacter` is purely angular
@@ -275,17 +273,11 @@ theorem complexComponent_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ �
     hψ.toHeckeCharacter.complexComponent w = complexUnitsCharacter 0 (n w.val) := by
   classical
   ext z
-  let c := Units.mapContinuousMulEquiv
-    (InfinitePlace.Completion.continuousMulEquivComplexOfIsComplex w.property)
-  let u := c.symm z
-  have hu : InfinitePlace.Completion.extensionEmbedding w.val (u : w.val.Completion) = (z : ℂ) := by
-    rw [← InfinitePlace.Completion.continuousMulEquivComplexOfIsComplex_apply w.property]
-    exact congrArg Units.val (c.apply_symm_apply z)
-  rw [complexComponent_apply, infiniteComponent_apply, IdeleClassGroup.ofCompletion_apply,
+  simp only [complexComponent_apply, infiniteComponent_apply, IdeleClassGroup.ofCompletion_apply,
     toHeckeCharacter_apply_mk, IdeleGroup.toFiniteIdele_ofCompletion, map_one, Units.val_one,
-    mul_one, coe_complexUnitsCharacter_apply, Complex.cpow_zero, one_mul,
-    Finset.prod_eq_single w.val]
-  · rw [w.val.ideleInfiniteCoord_ofCompletion_self, hu]
+    mul_one, coe_complexUnitsCharacter_apply, Complex.cpow_zero, one_mul]
+  rw [Finset.prod_eq_single w.val]
+  · simp [w.val.ideleInfiniteCoord_ofCompletion_self]
   · intro v _ hv
     simp [v.ideleInfiniteCoord_ofCompletion_of_ne (R := 𝓞 K) hv]
   · simp

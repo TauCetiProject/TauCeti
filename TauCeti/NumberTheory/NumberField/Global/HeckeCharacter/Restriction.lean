@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 
@@ -66,6 +67,15 @@ theorem finitePart_unitsOfAdicCompletion (χ : HeckeCharacter K) (v : HeightOneS
     χ.finitePart (FiniteAdeleRing.unitsOfAdicCompletion K v u) = χ.finiteComponent v u := by
   rw [finitePart_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele, finiteComponent_apply,
     IdeleClassGroup.ofAdicCompletion_apply]
+
+/-- The Euler coefficients of the finite restriction of a Hecke character `χ` are the values of its
+finite components at the chosen uniformizers. -/
+theorem heckeCoeff_finitePart (χ : HeckeCharacter K)
+    (ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ) (v : HeightOneSpectrum (𝓞 K)) :
+    (χ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).heckeCoeff ϖ v =
+      (χ.finiteComponent v (ϖ v) : ℂ) := by
+  rw [MonoidHom.heckeCoeff_def]
+  exact congrArg Units.val (finitePart_unitsOfAdicCompletion χ v (ϖ v))
 
 /-- A Hecke character is determined by its finite restriction. -/
 theorem finitePart_injective : Function.Injective (finitePart (K := K)) := by

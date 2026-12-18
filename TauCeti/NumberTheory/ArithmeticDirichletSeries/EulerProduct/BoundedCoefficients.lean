@@ -54,12 +54,13 @@ Euler product `TauCeti.EulerProductData.hasProd_eulerFactor` already in the libr
   `TauCeti.continuousOn_primeEulerProduct`: the sum of the logarithms and the product are
   continuous in real `s > 1`.
 * `TauCeti.abs_log_norm_primeEulerProduct_le`: `|log ‖P(a, s)‖| ≤ 3 [K : ℚ]` for `Re s ≥ 2`.
-* `TauCeti.primeEulerProduct_indicator_compl_mul_prod`,
-  `TauCeti.primeEulerProduct_union_compl_mul_sdiff`, and
-  `TauCeti.primeEulerProduct_swap_finset`: deleting or swapping finitely many local Euler factors
-  multiplies the product by a rational product of factors that is analytic and nonvanishing on
-  `Re s > 0` (`TauCeti.analyticAt_one_sub_div_absNorm_cpow`,
-  `TauCeti.one_sub_div_absNorm_cpow_ne_zero`).
+* `TauCeti.primeEulerProduct_indicator_compl_mul_prod` and
+  `TauCeti.primeEulerProduct_union_compl_mul_sdiff`: deleting finitely many local Euler factors
+  multiplies the partial Euler product by an explicit finite product of inverse local factors.
+* `TauCeti.primeEulerProduct_swap_finset`: for any `s₀` with `Re s₀ > 0`, swapping two excluded
+  finite sets of primes multiplies the partial Euler product by a factor analytic at `s₀` (using
+  analyticity and nonvanishing of each individual local Euler factor,
+  `TauCeti.analyticAt_one_sub_div_absNorm_cpow` and `TauCeti.one_sub_div_absNorm_cpow_ne_zero`).
 * `TauCeti.hasSum_primeEulerProduct`: for a completely multiplicative `χ` with `‖χ‖ ≤ 1`, the
   Dirichlet series of `χ` over the nonzero ideals sums to `P(χ, s)`.
 
@@ -338,8 +339,8 @@ theorem primeEulerProduct_union_compl_mul_sdiff [DecidableEq (HeightOneSpectrum 
   refine (congrArg _ (Finset.prod_congr rfl fun v hv ↦ ?_)).symm.trans h
   simp [Set.indicator_of_mem (Set.mem_compl (Finset.mem_sdiff.mp hv).2)]
 
-/-- Swapping the excluded finite set of primes in a partial Euler product multiplies it by a finite
-ratio of local Euler factors that is analytic at every complex point `s₀` with `Re s₀ > 0`. -/
+/-- For each complex point `s₀` with `0 < s₀.re`, swapping the excluded finite set of primes in a
+partial Euler product multiplies it by a factor `R` that is analytic at `s₀`. -/
 theorem primeEulerProduct_swap_finset (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1)
     (T S : Finset (HeightOneSpectrum (𝓞 K))) {s₀ : ℂ} (hs₀ : 0 < s₀.re) :
     ∃ R : ℂ → ℂ, AnalyticAt ℂ R s₀ ∧
