@@ -165,14 +165,9 @@ supremum. The competing test need not be assumed bounded or measurable. -/
 theorem eLpNorm_endpointRepresentative_le (ha : Integrable a μ) {b : Ω → 𝕜}
     (hab : ∫ ω, a ω * conj (b ω) ∂μ = 1) :
     eLpNorm (fun ω ↦ (μ.map a).endpointRepresentative (a ω)) ∞ μ ≤ eLpNorm b ∞ μ := by
-  have hbound := TauCeti.one_le_eLpNorm_mul_of_integral_mul_conj_eq_one
+  have h0 := TauCeti.eLpNorm_ne_zero_of_integral_mul_conj_eq_one
     (p := (1 : ℝ≥0∞)) (q := ∞) hab
-  have h0 : eLpNorm a 1 μ ≠ 0 := by
-    intro h
-    simp [h] at hbound
-  have hp : 0 < ∫ ω, ‖a ω‖ ∂μ := by
-    rw [ha.eLpNorm_one_eq_ofReal_integral_norm] at h0
-    exact (ENNReal.ofReal_pos.mp (pos_iff_ne_zero.mpr h0))
+  have hp := ha.eLpNorm_one_ne_zero_iff.mp h0
   rw [ha.eLpNorm_endpointRepresentative hp]
   exact ha.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one hab
 
@@ -203,7 +198,6 @@ theorem endpoint_biorthogonal (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ
   · intro i
     rw [(ha i).eLpNorm_endpointRepresentative (hp i)]
     apply ENNReal.mul_inv_cancel _ (memLp_one_iff_integrable.mpr (ha i)).eLpNorm_ne_top
-    rw [(ha i).eLpNorm_one_eq_ofReal_integral_norm]
-    exact ne_of_gt (ENNReal.ofReal_pos.mpr (hp i))
+    exact (ha i).eLpNorm_one_ne_zero_iff.mpr (hp i)
 
 end TauCeti

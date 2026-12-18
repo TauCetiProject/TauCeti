@@ -510,6 +510,16 @@ theorem one_le_eLpNorm_mul_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
   rw [hconj] at hb
   simpa only [smul_eq_mul, hab, eNorm_one] using hb
 
+/-- A scalar coordinate pairing to one with a test has nonzero seminorm at any exponent
+Hölder conjugate to the test's exponent, without measurability assumptions. -/
+theorem eLpNorm_ne_zero_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
+    [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {p q : ℝ≥0∞} [p.HolderConjugate q]
+    {a b : Ω → 𝕜} (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
+    eLpNorm a p μ ≠ 0 := by
+  have hb := one_le_eLpNorm_mul_of_integral_mul_conj_eq_one (p := p) (q := q) hab
+  intro h
+  simp [h] at hb
+
 /-- Any scalar test pairing to one with an integrable coordinate has essential supremum
 at least the reciprocal of the coordinate's `L¹` seminorm. -/
 theorem _root_.MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
@@ -517,9 +527,7 @@ theorem _root_.MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_
     (ha : Integrable a μ) (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
     (eLpNorm a 1 μ)⁻¹ ≤ eLpNorm b ∞ μ := by
   have hb := one_le_eLpNorm_mul_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
-  have h0 : eLpNorm a 1 μ ≠ 0 := by
-    intro h
-    simp [h] at hb
+  have h0 := eLpNorm_ne_zero_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
   exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
     (fun h ↦ ((memLp_one_iff_integrable.mpr ha).eLpNorm_ne_top h).elim)).2 hb
 

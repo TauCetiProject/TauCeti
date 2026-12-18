@@ -285,6 +285,13 @@ theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : Measur
     eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
   rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
+/-- An integrable function has nonzero `L¹` seminorm exactly when the integral of its norm
+is positive. -/
+theorem Integrable.eLpNorm_one_ne_zero_iff {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ ≠ 0 ↔ 0 < ∫ x, ‖f x‖ ∂μ := by
+  rw [hf.eLpNorm_one_eq_ofReal_integral_norm, ← pos_iff_ne_zero, ENNReal.ofReal_pos]
+
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
 separate `MemLp` or measurability hypothesis on `u` is needed. -/
