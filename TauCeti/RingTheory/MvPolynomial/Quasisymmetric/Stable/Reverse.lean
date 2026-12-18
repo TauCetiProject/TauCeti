@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Algebra
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 
 /-!
 # The reversal of the quasisymmetric functions
@@ -20,9 +21,11 @@ the degree, and in degree `n` it is the linear automorphism
 `TauCeti.stableQuasisymmetricReverse R n`.
 
 The reversal sends the monomial quasisymmetric function `M_α` to `M_(αʳ)`, where `αʳ` is the
-composition `α` with its parts in the opposite order. In particular it is not the identity on
-`QSym_R` for a nontrivial `R`, since it exchanges `M_((2,1))` and `M_((1,2))`. It fixes every
-symmetric function: symmetric polynomials do not change when the variables are permuted.
+composition `α` with its parts in the opposite order, and likewise the fundamental quasisymmetric
+function `F_α` to `F_(αʳ)`. So it permutes the monomial basis of `QSym_R` and, over a commutative
+ring, the fundamental basis. In particular it is not the identity on `QSym_R` for a nontrivial
+`R`, since it exchanges `M_((2,1))` and `M_((1,2))`. It fixes every symmetric function: symmetric
+polynomials do not change when the variables are permuted.
 
 The infinite alphabet `x_0, x_1, …` has a first letter and no last one, so its order cannot be
 reversed; `ρ` is defined through the finite alphabets.
@@ -40,6 +43,10 @@ reversed; `ρ` is defined through the finite alphabets.
   the order of the variables.
 * `TauCeti.QuasisymmetricFunction.reverse_reverse`: `ρ` is an involution.
 * `TauCeti.stableQuasisymmetricReverse_stableMonomialQuasisymmetric`: `ρ(M_α) = M_(αʳ)`.
+* `TauCeti.stableQuasisymmetricReverse_stableFundamentalQuasisymmetric`: `ρ(F_α) = F_(αʳ)`.
+* `TauCeti.QuasisymmetricFunction.reverse_monomialBasis`,
+  `TauCeti.QuasisymmetricFunction.reverse_fundamentalBasis`: the same on the monomial and the
+  fundamental basis of `QSym_R`.
 * `TauCeti.QuasisymmetricFunction.reverse_toQuasisymmetricFunction`: `ρ` fixes the symmetric
   functions.
 
@@ -132,6 +139,14 @@ theorem stableQuasisymmetricReverse_stableMonomialQuasisymmetric (α : Compositi
   stableQuasisymmetricSubmodule_ext fun d => by
     simp [rename_monomialQuasisymmetric_of_strictAnti Fin.rev_strictAnti Fin.rev_surjective]
 
+/-- **The reversal sends `F_α` to `F_(αʳ)`**, for the reversed composition `αʳ`. -/
+@[simp]
+theorem stableQuasisymmetricReverse_stableFundamentalQuasisymmetric (α : Composition n) :
+    stableQuasisymmetricReverse R n (stableFundamentalQuasisymmetric R α) =
+      stableFundamentalQuasisymmetric R α.reverse :=
+  stableQuasisymmetricSubmodule_ext fun d => by
+    simp [rename_fundamentalQuasisymmetric_of_strictAnti Fin.rev_strictAnti Fin.rev_surjective]
+
 /-- **The reversal fixes the symmetric functions of degree `n`.** -/
 @[simp]
 theorem stableQuasisymmetricReverse_stableSymmetricToQuasisymmetric
@@ -210,6 +225,20 @@ theorem reverse_toQuasisymmetricFunction (x : SymmetricFunction R) :
   | of n f => simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- **`ρ` permutes the monomial basis**: it sends `M_α` to `M_(αʳ)`, for the reversed composition
+`αʳ`. -/
+theorem reverse_monomialBasis (α : Σ n : ℕ, Composition n) :
+    reverse R (monomialBasis R α) = monomialBasis R ⟨α.1, α.2.reverse⟩ := by
+  simp
+
 end QuasisymmetricFunction
+
+/-- **`ρ` permutes the fundamental basis**: over a commutative ring, it sends `F_α` to `F_(αʳ)`,
+for the reversed composition `αʳ`. -/
+theorem QuasisymmetricFunction.reverse_fundamentalBasis {R : Type*} [CommRing R]
+    (α : Σ n : ℕ, Composition n) :
+    QuasisymmetricFunction.reverse R (QuasisymmetricFunction.fundamentalBasis R α) =
+      QuasisymmetricFunction.fundamentalBasis R ⟨α.1, α.2.reverse⟩ := by
+  simp
 
 end TauCeti
