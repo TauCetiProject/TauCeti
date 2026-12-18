@@ -43,8 +43,8 @@ protected theorem abs_smul (c : 𝕜) (x : E) : |c • x| = |c| • |x| := by
 
 /-- Perturbing the coefficients of a finite combination by at most `δ` each raises it by at most
 `δ` times the sum of the absolute values of the vectors. -/
-theorem sum_smul_le_sum_smul_add_smul_sum_abs [IsOrderedAddMonoid E] {ι : Type*} (s : Finset ι) {b c : ι → 𝕜} {δ : 𝕜}
-    (hbc : ∀ i ∈ s, |b i - c i| ≤ δ) (x : ι → E) :
+theorem sum_smul_le_sum_smul_add_smul_sum_abs [IsOrderedAddMonoid E] {ι : Type*} (s : Finset ι)
+    {b c : ι → 𝕜} {δ : 𝕜} (hbc : ∀ i ∈ s, |b i - c i| ≤ δ) (x : ι → E) :
     ∑ i ∈ s, b i • x i ≤ ∑ i ∈ s, c i • x i + δ • ∑ i ∈ s, |x i| := by
   rw [← sub_le_iff_le_add', ← Finset.sum_sub_distrib, Finset.smul_sum]
   refine Finset.sum_le_sum fun i hi ↦ ?_
