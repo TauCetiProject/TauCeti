@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.TakeDrop
-import Mathlib.Data.List.TakeWhile
 
 /-!
 # Prefixes and suffixes of lists
@@ -31,9 +30,6 @@ If a predicate `p` holds of an entry whenever it holds of a later one (for insta
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
 those failing `p` (`List.drop_countP_eq_filter`).
-
-Subtracting one and adding it back restores the nonzero prefix of a list of natural numbers
-(`List.map_add_one_map_sub_one_takeWhile_ne_zero`).
 
 Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
 `|W| - m` (`List.getElem?_drop_append_self`).
@@ -127,17 +123,6 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
-
-/-- Subtracting one and adding it back restores the prefix of a list of natural numbers before
-its first zero. -/
-theorem map_add_one_map_sub_one_takeWhile_ne_zero (l : List ℕ) :
-    ((l.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) = l.takeWhile (· ≠ 0) := by
-  rw [List.map_map]
-  apply (List.map_congr_left (fun a ha ↦ ?_)).trans (List.map_id' _)
-  have ha0 := List.mem_takeWhile_imp ha
-  simp only [decide_eq_true_eq] at ha0
-  simp only [Function.comp_apply]
-  omega
 
 /-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
 position `|W| - m` on. -/

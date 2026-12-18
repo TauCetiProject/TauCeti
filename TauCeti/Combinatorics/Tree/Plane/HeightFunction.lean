@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
 import Mathlib.Data.List.TakeWhile
-import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.List.Map
 
 /-!
 # The height function of plane trees and forests
@@ -487,7 +487,9 @@ theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ
     have hv := isForestHeights_dropWhile t hchain.tail
     have huheights := ihu hu
     have hvheights := ihv hv
-    have hsucc := List.map_add_one_map_sub_one_takeWhile_ne_zero t
+    have hsucc : ((t.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) = t.takeWhile (· ≠ 0) :=
+      List.map_add_map_sub fun _ ha ↦
+        Nat.one_le_iff_ne_zero.2 (by simpa using List.mem_takeWhile_imp ha)
     simp only [decide_not] at huheights hvheights hsucc
     simp [huheights, hvheights, hsucc, List.takeWhile_append_dropWhile]
 
