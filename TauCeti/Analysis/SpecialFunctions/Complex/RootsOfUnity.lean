@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Algebra.Order.Round
-import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Analysis.Complex.RootsOfUnity.Circle
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -41,12 +41,7 @@ theorem exists_cos_mul_norm_le_re_circleExp_mul (z : ℂ) {J : ℕ} (hJ : 0 < J)
   let m : ℤ := round a
   let k : Fin J := ⟨(m : ZMod J).val, ZMod.val_lt _⟩
   have hmod : Circle.exp (2 * π * k / J) = Circle.exp (2 * π * m / J) := by
-    rw [mul_div_assoc, ← ZMod.toCircle_eq_circleExp]
-    ext
-    rw [ZMod.toCircle_intCast, Circle.coe_exp]
-    push_cast
-    congr 1
-    ring
+    rw [mul_div_assoc, ← ZMod.toCircle_eq_circleExp, ZMod.toCircle_intCast_eq_circleExp]
   have hdist : |2 * π * m / J + z.arg| ≤ π / J := by
     have h := mul_le_mul_of_nonneg_left (abs_sub_round a)
       (by positivity : 0 ≤ 2 * π / J)
