@@ -316,14 +316,12 @@ theorem centre_blowupToBase_ker_fromSpecResidueField
         E.range_subschemeι ▸ Set.mem_range_self z
       rwa [I.blowupToBase.coe_support_comap_ker_fromSpecResidueField hp,
         Set.mem_preimage, Set.mem_singleton_iff] at hz
-    have hiso (z : E.subscheme) : I.blowupToBase (E.subschemeι z) ∈ I.blowupToBase.isoLocus :=
-      (hmem z).symm ▸ hpiso
     have : Nontrivial E.subscheme :=
       TauCeti.nontrivial_of_topologicalKrullDim_pos
         (hE.topologicalKrullDim_subscheme.symm ▸ by decide)
     obtain ⟨a, b, hab⟩ := exists_pair_ne E.subscheme
     exact hab <| E.subschemeι.isClosedEmbedding.injective <|
-      I.blowupToBase.injOn_preimage_isoLocus (hiso a) (hiso b) ((hmem a).trans (hmem b).symm)
+      I.blowupToBase.subsingleton_preimage_singleton_of_mem_isoLocus hpiso (hmem a) (hmem b)
 
 /-- **Contracting the exceptional curve of a point blow-up recovers the point.** For a regular
 closed point `p` of local dimension two on a locally Noetherian scheme `X`, any contraction of the

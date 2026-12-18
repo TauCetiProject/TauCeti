@@ -211,6 +211,13 @@ theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocu
   fun _ hx _ _ hxy ↦ (f.existsUnique_apply_eq_of_isIso_morphismRestrict f.isoLocus hx).unique
     rfl hxy.symm
 
+/-- The fibre over a point in the isomorphism locus has at most one point. -/
+theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
+    (hy : y ∈ f.isoLocus) : (f ⁻¹' {y}).Subsingleton := by
+  intro a ha b hb
+  simp only [Set.mem_preimage, Set.mem_singleton_iff] at ha hb
+  exact f.injOn_preimage_isoLocus (ha.symm ▸ hy) (hb.symm ▸ hy) (ha.trans hb.symm)
+
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
 theorem centre_eq_empty_iff (f : X ⟶ Y) : f.centre = ∅ ↔ IsIso f := by
@@ -301,8 +308,7 @@ theorem apply_eq_iff_of_centre_eq_singleton {X Y : Scheme.{u}} (c : X ⟶ Y) {q 
       have hxiso : c x ∈ c.isoLocus := by
         rw [← SetLike.mem_coe, ← c.compl_centre, hc]
         exact hxq
-      have hyiso : c y ∈ c.isoLocus := hxy ▸ hxiso
-      exact c.injOn_preimage_isoLocus hxiso hyiso hxy
+      exact c.subsingleton_preimage_singleton_of_mem_isoLocus hxiso rfl hxy.symm
   · rintro (rfl | ⟨hx, hy⟩)
     · rfl
     · exact hx.trans hy.symm

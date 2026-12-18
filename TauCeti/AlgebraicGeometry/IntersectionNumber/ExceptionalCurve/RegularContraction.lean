@@ -39,29 +39,28 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
 
-section RegularContraction
+open scoped BlowupOver
 
-/-- The closed center of an exceptional contraction has local dimension two. -/
-theorem ringKrullDim_stalk_of_isContraction {Y Y' : Scheme.{u}} [IsRegular Y]
-    [IsLocallyNoetherian Y'] {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
-    (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hc : b.centre = {x})
-    (hfib : (Y'.fromSpecResidueField x).ker.comap b = I) :
-    ringKrullDim (Y'.presheaf.stalk x) = 2 :=
-  (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).2.2
+section RegularContraction
 
 variable {Y Y' : Scheme.{u}} [IsRegular Y] [IsIntegral Y] [IsLocallyNoetherian Y']
   {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
   (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hc : b.centre = {x})
   (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
+include hE hc hfib in
+/-- The target is regular, with a closed center of local dimension two. -/
+theorem regularTarget_of_isContraction :
+    IsRegular Y' ∧ IsClosed ({x} : Set Y') ∧ ringKrullDim (Y'.presheaf.stalk x) = 2 :=
+  let h := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
+  ⟨h.1, b.isClosed_singleton_of_centre_eq_singleton hc, h.2.2⟩
+
 include hc in
 /-- A contraction of an exceptional curve on a regular integral scheme identifies with the
 blow-up of the locally Noetherian target at the contracted point. -/
 theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     IsIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier)) := by
-  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
-  have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
-  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
+  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular (Y'.fromSpecResidueField x).ker.blowup :=
     Y'.isRegular_blowup_ker_fromSpecResidueField hx hdim
@@ -143,9 +142,7 @@ include hE hc hfib in
 /-- Higher direct images of `𝒪_Y` along a contraction of an exceptional curve vanish. -/
 theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
     IsZero ((b.higherDirectImage (q + 1)).obj (SheafOfModules.unit Y.ringCatSheaf)) := by
-  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
-  have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
-  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
+  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
@@ -166,16 +163,6 @@ theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
 end RegularContraction
 
 section OverBase
-
-noncomputable section
-
-scoped instance blowupOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
-    J.blowup.Over S := ⟨J.blowupToBase ≫ (X ↘ S)⟩
-
-scoped instance blowupToBaseIsOver {X S : Scheme.{u}} [X.Over S] (J : X.IdealSheafData) :
-    J.blowupToBase.IsOver S := ⟨rfl⟩
-
-end
 
 variable (R : Type u) [CommRing R] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of R))]
   [hOverY' : Y'.Over (Spec (.of R))] [IsIntegral Y]
@@ -260,9 +247,7 @@ contracted curve. -/
 theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
     [IsRegular Y] [IsLocallyNoetherian Y'] :
     ramificationIdealSheaf R b = I := by
-  have : IsRegular Y' := (hE.isRegular_of_isContraction_exceptionalCurve b hc hfib).1
-  have hdim := hE.ringKrullDim_stalk_of_isContraction b hc hfib
-  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
+  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
