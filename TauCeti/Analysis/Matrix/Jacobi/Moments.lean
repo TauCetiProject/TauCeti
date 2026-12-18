@@ -96,10 +96,8 @@ theorem jacobiCoordEquiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin
   have hindex : finSuccSumFinInterleaveEquiv n (.inl k) = ⟨2 * k.val, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inl k)
   rw [← hindex]
-  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (finSuccSumFinInterleaveEquiv n))
-    ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (a, b))
-    (finSuccSumFinInterleaveEquiv n (.inl k)) = a k
-  simp [MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi]
+  simp [jacobiCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
+    MeasurableEquiv.sumPiEquivProdPi]
 
 /-- Odd coordinates of `jacobiCoordEquiv n (a, b)` recover the subdiagonal entries `b`. -/
 @[simp]
@@ -108,10 +106,8 @@ theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
   have hindex : finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
   rw [← hindex]
-  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (finSuccSumFinInterleaveEquiv n))
-    ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (a, b))
-    (finSuccSumFinInterleaveEquiv n (.inr k)) = b k
-  simp [MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi]
+  simp [jacobiCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
+    MeasurableEquiv.sumPiEquivProdPi]
 
 /-- The diagonal component of `(jacobiCoordEquiv n).symm x` reads the even entries of `x`. -/
 @[simp]
@@ -138,10 +134,8 @@ theorem spectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ)
     ext
     simp [spectralIndexEquiv, finSumFinEquiv]
   rw [← hindex]
-  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (spectralIndexEquiv n))
-    ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (lam, q'))
-    (spectralIndexEquiv n (.inl k)) = lam k
-  simp [MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi]
+  simp [spectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
+    MeasurableEquiv.sumPiEquivProdPi]
 
 /-- The last `n` coordinates of `spectralCoordEquiv n (lam, q')` recover `q'`. -/
 @[simp]
@@ -159,10 +153,8 @@ theorem spectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → ℝ)
     ext
     simp [spectralIndexEquiv, finSumFinEquiv, finSuccAboveEquiv_symm_apply_last]
   rw [← hindex]
-  change (MeasurableEquiv.piCongrLeft (fun _ => ℝ) (spectralIndexEquiv n))
-    ((MeasurableEquiv.sumPiEquivProdPi (fun _ => ℝ)).symm (lam, q'))
-    (spectralIndexEquiv n (.inr j)) = q' j
-  simp [MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi]
+  simp [spectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
+    MeasurableEquiv.sumPiEquivProdPi]
 
 /-- The eigenvalue component of `(spectralCoordEquiv n).symm y` reads the first `n + 1` entries. -/
 @[simp]
@@ -414,7 +406,7 @@ private theorem symmJacobi_pow_step_down_eq {n : ℕ}
       b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
   by_cases h : 0 < i.val
   · rw [dite_eq_left h, dite_eq_left h,
-      (hb ⟨i.val - 1, by omega⟩ (by change i.val - 1 < k; omega)).symm,
+      (hb ⟨i.val - 1, by omega⟩ (by dsimp only; omega)).symm,
       (symmJacobi_pow_eq_of_eq_lt m ⟨i.val - 1, by omega⟩
         (fun j hj => ha j (by simpa using hj))
         (fun j hj => hb j (by dsimp only at hj; omega))).symm]
@@ -631,6 +623,11 @@ theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMom
   intro r
   exact differentiable_symmJacobi_pow_entry n (r.val + 1) 0 0
 
+private theorem deriv_const_add_mul_sub {g : ℝ → ℝ} {x g' : ℝ} (A C : ℝ)
+    (hg : HasDerivAt g g' x) :
+    deriv (fun t => A + C * (g t - g x)) x = C * g' :=
+  ((hg.sub_const (g x)).const_mul C |>.const_add A).deriv
+
 /-- The derivative matrix of the Jacobi moment map at `jacobiCoordEquiv n (a, b)` is lower
 triangular. -/
 theorem isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ)
@@ -639,12 +636,8 @@ theorem isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n
       (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
         (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))).IsLowerTriangular := by
   let x := jacobiCoordEquiv n (a, b)
-  let M := LinearMap.toMatrix'
-    (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
-  change M.IsLowerTriangular
   intro r j hrj
   have hrj' : r.val < j.val := hrj
-  dsimp only [M]
   rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) r j]
   have hconst : ∀ t, jacobiMomentMap n (Function.update x j t) r = jacobiMomentMap n x r := by
     intro t
@@ -677,10 +670,6 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_even (n : ℕ) (a : Fin (n + 1) �
         ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ =
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 := by
   let x := jacobiCoordEquiv n (a, b)
-  let M := LinearMap.toMatrix'
-    (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
-  change M ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ = _
-  dsimp only [M]
   rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
   have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val, by omega⟩ t)
       ⟨2 * k.val, by omega⟩) =
@@ -694,11 +683,7 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_even (n : ℕ) (a : Fin (n + 1) �
     simp only [x, MeasurableEquiv.symm_apply_apply, Function.update_self] at hsub
     linarith
   rw [hfn]
-  have hd := (((hasDerivAt_id' (x ⟨2 * k.val, by omega⟩)).sub_const
-    (x ⟨2 * k.val, by omega⟩)).const_mul
-    ((∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2)).const_add
-    (jacobiMomentMap n x ⟨2 * k.val, by omega⟩)
-  rw [hd.deriv, mul_one]
+  rw [deriv_const_add_mul_sub _ _ (hasDerivAt_id' (x ⟨2 * k.val, by omega⟩)), mul_one]
 
 /-- Odd-coordinate diagonal entries of the Jacobi moment-map Jacobian. -/
 theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ)
@@ -709,10 +694,6 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) �
         ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ =
       2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k := by
   let x := jacobiCoordEquiv n (a, b)
-  let M := LinearMap.toMatrix'
-    (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
-  change M ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ = _
-  dsimp only [M]
   rw [toMatrix'_fderiv_apply (differentiable_jacobiMomentMap n x) _ _]
   have hfn : (fun t => jacobiMomentMap n (Function.update x ⟨2 * k.val + 1, by omega⟩ t)
       ⟨2 * k.val + 1, by omega⟩) =
@@ -726,11 +707,7 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) �
     simp only [x, MeasurableEquiv.symm_apply_apply, Function.update_self] at hsub
     linarith
   rw [hfn]
-  have hd := (((hasDerivAt_pow 2 (x ⟨2 * k.val + 1, by omega⟩)).sub_const
-    (x ⟨2 * k.val + 1, by omega⟩ ^ 2)).const_mul
-    ((∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2)).const_add
-    (jacobiMomentMap n x ⟨2 * k.val + 1, by omega⟩)
-  rw [hd.deriv]
+  rw [deriv_const_add_mul_sub _ _ (hasDerivAt_pow 2 _)]
   simp only [x, jacobiCoordEquiv_apply_odd]
   ring
 
@@ -776,16 +753,19 @@ theorem image_jacobiSpectralChart_jacobiDomain (n : ℕ) :
         (fun j : {i : Fin (n + 1) // i ≠ Fin.last n} => jacobiSpectralWeight a b j.val) = q' :=
       congrArg Prod.snd h
     have hbne : ∀ j, b j ≠ 0 := fun j => (hb j).ne'
-    refine ⟨hlam ▸ strictAnti_jacobiEigenvalues hbne, mem_dirichletChartRegion_iff.mpr ⟨?_, ?_⟩⟩
-    · intro j
-      rw [← hq']
-      exact jacobiSpectralWeight_pos hbne j.val
-    · rw [← hq']
-      have hsum := sum_jacobiSpectralWeight (a := a) hbne
-      rw [Fintype.sum_eq_add_sum_subtype_ne _ (Fin.last n)] at hsum
-      have hlast : 0 < jacobiSpectralWeight a b (Fin.last n) :=
-        jacobiSpectralWeight_pos hbne (Fin.last n)
-      linarith
+    refine ⟨hlam ▸ strictAnti_jacobiEigenvalues hbne, ?_⟩
+    have hfull : WithLp.toLp 2 (jacobiSpectralWeight a b) ∈
+        dirichletChart (Fin.last n) '' dirichletChartRegion (Fin.last n) := by
+      rw [dirichletChart_image_region]
+      exact ⟨fun k => jacobiSpectralWeight_pos hbne k, sum_jacobiSpectralWeight hbne⟩
+    obtain ⟨z, hz, hzq⟩ := hfull
+    have hz_eq : z = fun j : {i : Fin (n + 1) // i ≠ Fin.last n} =>
+        jacobiSpectralWeight a b j.val := by
+      apply dirichletChart_injective (Fin.last n)
+      exact hzq.trans ((dirichletChart_eq_self_iff (Fin.last n)
+        (WithLp.toLp 2 (jacobiSpectralWeight a b))).2 (sum_jacobiSpectralWeight hbne)).symm
+    rw [← hq', ← hz_eq]
+    exact hz
   · rintro ⟨hlam, hq'⟩
     obtain ⟨a, b, hb, hlam_eq, hq_eq⟩ := exists_symmJacobi_of_strictAnti_weights hlam
       (dirichletChart_pos hq') (sum_dirichletChart (Fin.last n) q')

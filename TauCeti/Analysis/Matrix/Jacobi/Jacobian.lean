@@ -289,6 +289,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       lam ⟨c.val - (n + 1), by omega⟩ ^ m.val - lam (Fin.last n) ^ m.val
     else
       lam (Fin.last n) ^ m.val
+  -- The derivative is the minor obtained by deleting the constant-moment row and last column.
   have hMsub : A.submatrix Fin.succ (Fin.last (2 * n + 1)).succAbove = M := by
     ext r c
     rw [Matrix.submatrix_apply, Fin.succAbove_last]
@@ -327,6 +328,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
         rw [hA0, mul_zero, zero_mul]
     simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one, abs_mul, abs_pow,
       abs_neg, abs_one, one_pow, one_mul]
+  -- Add the last column to the difference columns without changing the determinant.
   let B : Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ := Matrix.of fun m c =>
     if n + 1 ≤ c.val ∧ c.val < n + 1 + n then A m c + A m (Fin.last (2 * n + 1)) else A m c
   let colRange : Finset (Fin (2 * n + 2)) :=
@@ -340,6 +342,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       (Fin.last _) (by simp [hlast]) (by intro i j; simp [B, colRange]; split_ifs <;> ring)
   let e : Fin (∑ _ : Fin (n + 1), (2 : ℕ)) ≃ Fin (2 * n + 2) := finCongr (by simp; omega)
   let w : Fin (2 * n + 2) → ℝ := fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1
+  -- The resulting matrix is a permuted confluent Vandermonde times a diagonal weight matrix.
   have hBfac : B =
       ((Matrix.confluentVandermonde lam (fun _ => 2))ᵀ).submatrix e.symm
           (confluentColEquiv n) *
@@ -383,6 +386,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       (fun k _ => ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩,
         Fin.ext rfl⟩)
       (fun c hc => by dsimp only [w]; rw [dite_eq_left (Finset.mem_filter.mp hc).2])
+  -- Its determinant gives the fourth power of the ordinary Vandermonde product.
   have hcv : |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
       ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
     rw [Matrix.det_confluentVandermonde]

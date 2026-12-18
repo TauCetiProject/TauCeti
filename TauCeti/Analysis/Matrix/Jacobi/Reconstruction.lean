@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Jacobi.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Spectral reconstruction for real Jacobi matrices
@@ -92,16 +93,33 @@ private theorem diagMul_mem_span_Iic (lam q : Fin (n + 1) → ℝ) (m : Fin n)
     (hu : u ∈ Submodule.span ℝ (spectralVandermondeVec lam q '' Set.Iic m.castSucc)) :
     (Matrix.diagonal lam).toEuclideanLin u ∈
       Submodule.span ℝ (spectralVandermondeVec lam q '' Set.Iic m.succ) := by
-  induction hu using Submodule.span_induction with
-  | mem x hx =>
-      rcases hx with ⟨j, hj, rfl⟩
-      let j' : Fin n := ⟨j.val, lt_of_le_of_lt hj m.isLt⟩
-      have hjcast : j'.castSucc = j := Fin.ext rfl
-      rw [← hjcast, diagMul_spectralVandermondeVec]
-      exact Submodule.subset_span ⟨j'.succ, Nat.succ_le_succ hj, rfl⟩
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-  | smul c x _ hx => rw [map_smul]; exact Submodule.smul_mem _ c hx
+  apply (Submodule.image_span_subset (Matrix.diagonal lam).toEuclideanLin
+    (spectralVandermondeVec lam q '' Set.Iic m.castSucc) _).2 ?_ ⟨u, hu, rfl⟩
+  rintro _ ⟨j, hj, rfl⟩
+  let j' : Fin n := ⟨j.val, lt_of_le_of_lt hj m.isLt⟩
+  have hjcast : j'.castSucc = j := Fin.ext rfl
+  rw [← hjcast, diagMul_spectralVandermondeVec]
+  exact Submodule.subset_span ⟨j'.succ, Nat.succ_le_succ hj, rfl⟩
+
+private theorem gramSchmidt_inner_diagMul_eq_zero_of_gap {lam q : Fin (n + 1) → ℝ}
+    (i j : Fin (n + 1)) (hij : i.val + 1 < j.val) :
+    ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) j,
+      (Matrix.diagonal lam).toEuclideanLin
+        (gramSchmidtNormed ℝ (spectralVandermondeVec lam q) i)⟫ = 0 := by
+  let w := spectralVandermondeVec lam q
+  let e := gramSchmidtNormed ℝ w
+  let i' : Fin n := ⟨i.val, by omega⟩
+  have hi_eq : i = i'.castSucc := Fin.ext rfl
+  have hei : e i ∈ Submodule.span ℝ (w '' Set.Iic i'.castSucc) := by
+    rw [← span_gramSchmidt_Iic ℝ w i'.castSucc, ← span_gramSchmidtNormed w, hi_eq]
+    exact Submodule.subset_span ⟨i'.castSucc, Set.mem_Iic.mpr le_rfl, rfl⟩
+  have hsub : Set.Iic i'.succ ⊆ Set.Iio j := fun x hx => by
+    simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, i'] at hx ⊢
+    omega
+  rw [gramSchmidtNormed, inner_smul_left,
+    Submodule.inner_left_of_mem_orthogonal
+      (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q i' hei))
+      (gramSchmidt_mem_orthogonal_span_Iio _ j), mul_zero]
 
 private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
     (hw_li : LinearIndependent ℝ (spectralVandermondeVec lam q)) (k : Fin n) :
@@ -192,33 +210,9 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
       · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
         · rw [symmJacobi_apply_of_add_one_lt_right _ _ (by omega)]
           rw [hT_inner_symm i j]
-          let i' : Fin n := ⟨i.val, by omega⟩
-          have hi_eq : i = i'.castSucc := Fin.ext rfl
-          have hei : e i ∈ Submodule.span ℝ (w '' Set.Iic i'.castSucc) := by
-            rw [← span_gramSchmidt_Iic ℝ w i'.castSucc, ← span_gramSchmidtNormed w, hi_eq]
-            exact Submodule.subset_span ⟨i'.castSucc, Set.mem_Iic.mpr le_rfl, rfl⟩
-          have hsub : Set.Iic i'.succ ⊆ Set.Iio j := fun x hx => by
-            simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, i'] at hx ⊢
-            omega
-          change ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) j, _⟫ = 0
-          rw [gramSchmidtNormed, inner_smul_left,
-            Submodule.inner_left_of_mem_orthogonal
-              (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q i' hei))
-              (gramSchmidt_mem_orthogonal_span_Iio _ j), mul_zero]
+          exact gramSchmidt_inner_diagMul_eq_zero_of_gap i j (by omega)
         · rw [symmJacobi_apply_of_add_one_lt_left _ _ (by omega)]
-          let j' : Fin n := ⟨j.val, by omega⟩
-          have hj_eq : j = j'.castSucc := Fin.ext rfl
-          have hej : e j ∈ Submodule.span ℝ (w '' Set.Iic j'.castSucc) := by
-            rw [← span_gramSchmidt_Iic ℝ w j'.castSucc, ← span_gramSchmidtNormed w, hj_eq]
-            exact Submodule.subset_span ⟨j'.castSucc, Set.mem_Iic.mpr le_rfl, rfl⟩
-          have hsub : Set.Iic j'.succ ⊆ Set.Iio i := fun x hx => by
-            simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, j'] at hx ⊢
-            omega
-          change ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) i, _⟫ = 0
-          rw [gramSchmidtNormed, inner_smul_left,
-            Submodule.inner_left_of_mem_orthogonal
-              (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q j' hej))
-              (gramSchmidt_mem_orthogonal_span_Iio _ i), mul_zero]
+          exact gramSchmidt_inner_diagMul_eq_zero_of_gap j i (by omega)
 
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
 `lam` and positive spectral weight vector `q` summing to `1` are realized by a Jacobi matrix with
@@ -248,7 +242,7 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
     have hQ : (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
         Matrix.of (fun k i => e i k) := by
       ext k i
-      change eB i k = e i k
+      simp only [Module.Basis.toMatrix_apply, Matrix.of_apply]
       exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
     rw [hQ, Matrix.conjTranspose_eq_transpose_of_trivial] at h
     simpa [Q] using h
@@ -265,17 +259,22 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
     rw [hJeq, Matrix.charpoly_mul_comm, ← mul_assoc, hQQT, one_mul, Matrix.charpoly_diagonal]
   refine ⟨a, b, hb_pos, hlam_eq, funext fun k => ?_⟩
   let vk : EuclideanSpace ℝ (Fin (n + 1)) := WithLp.toLp 2 fun i => e i k
+  have hvk_col : ⇑vk = (Qᵀ).col k := by
+    funext i
+    rfl
   have hvk_norm : ‖vk‖ = 1 := by
-    have hsq : ‖vk‖ ^ 2 = 1 := by
-      rw [EuclideanSpace.norm_sq_eq]
-      have hdiag := congrFun (congrFun hQQT k) k
-      simpa [vk, Q, Matrix.mul_apply, sq] using hdiag
-    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
+    have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
+      simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQQT
+    have hvk_eq : WithLp.toLp 2 (Qᵀ *ᵥ Pi.single k (1 : ℝ)) = vk := by
+      ext i
+      simp [Matrix.mulVec, dotProduct, Pi.single_apply, vk, Q]
+    have hnorm := Matrix.norm_toLp_mulVec_of_conjTranspose_mul_self horth (Pi.single k (1 : ℝ))
+    rw [hvk_eq, PiLp.toLp_single, PiLp.norm_single, norm_one] at hnorm
+    exact hnorm
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
     have hQvk : Q *ᵥ ⇑vk = Pi.single k 1 := by
-      change Q *ᵥ (Qᵀ).col k = Pi.single k 1
-      rw [← Matrix.col_mul_eq_mulVec_col, hQQT]
+      rw [hvk_col, ← Matrix.col_mul_eq_mulVec_col, hQQT]
       ext i
       simp [Matrix.col_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]
