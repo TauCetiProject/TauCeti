@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.Topology.KrullDimension.Irreducible
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # The conductor as the annihilator of the structure-sheaf cokernel
@@ -246,10 +247,8 @@ theorem not_subset_support_conductor_of_irreducibleSpace [IrreducibleSpace Y] {C
 conductor closed subscheme is locally Artinian. -/
 theorem isLocallyArtinian_conductor_subscheme [IsLocallyNoetherian Y]
     (hY : topologicalKrullDim Y ≤ 1) :
-    IsLocallyArtinian f.conductor.subscheme := by
-  have : IsLocallyNoetherian f.conductor.subscheme :=
-    LocallyOfFiniteType.isLocallyNoetherian f.conductor.subschemeι
-  exact .of_topologicalKrullDim_le_zero <| f.topologicalKrullDim_conductor_subscheme_le_zero
+    IsLocallyArtinian f.conductor.subscheme :=
+  .of_topologicalKrullDim_le_zero <| f.topologicalKrullDim_conductor_subscheme_le_zero
     (fun _ ↦ f.not_subset_support_conductor_of_isLocallyNoetherian) hY
 
 /-- **The conductor closed subscheme on a one-dimensional scheme is Artinian.** For a finite

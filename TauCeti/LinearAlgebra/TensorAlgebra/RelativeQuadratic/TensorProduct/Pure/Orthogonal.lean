@@ -41,8 +41,9 @@ variable {k A B V W : Type*} [CommRing k] [Ring A] [Algebra k A] [Ring B] [Algeb
   [AddCommGroup W] [Module k W] [Module B W] [Module Bᵐᵒᵖ W]
   [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W] [SMulCommClass B Bᵐᵒᵖ W]
 
-attribute [local instance 100] BalancedTensorProduct.rightModule
-  BalancedTensorProduct.rightIsScalarTower Algebra.TensorProduct.External.rightAction
+attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorProduct.rightModule
+  BalancedTensorProduct.leftIsScalarTower BalancedTensorProduct.rightIsScalarTower
+  BalancedTensorProduct.outerSMulCommClass Algebra.TensorProduct.External.rightAction
   Algebra.TensorProduct.External.rightTower
 
 local notation "C" => A ⊗[k] B
@@ -80,7 +81,8 @@ theorem mem_leftRelationBlock_orthogonal_iff [Module.Projective k B]
       apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
       intro f
       rw [tensorComponent_tensorMap_dualSquareMap_left, map_zero]
-      simpa only [tensorBimoduleMap_apply] using (mem_orthogonal_iff _ _).1 (hz f) r.val r.property
+      have hr := (Subbimodule.mem_restrictScalars_toSubmodule k).1 r.property
+      simpa only [tensorBimoduleMap_apply] using (mem_orthogonal_iff _ _).1 (hz f) r.val hr
   · intro hz f
     apply (mem_orthogonal_iff _ _).2
     intro r hr
@@ -112,7 +114,8 @@ theorem mem_rightRelationBlock_orthogonal_iff [Module.Projective k A]
       apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
       intro f
       rw [tensorComponent_tensorMap_dualSquareMap_right, map_zero, map_zero]
-      simpa only [tensorBimoduleMap_apply] using (mem_orthogonal_iff _ _).1 (hz f) r.val r.property
+      have hr := (Subbimodule.mem_restrictScalars_toSubmodule k).1 r.property
+      simpa only [tensorBimoduleMap_apply] using (mem_orthogonal_iff _ _).1 (hz f) r.val hr
   · intro hz f
     apply (mem_orthogonal_iff _ _).2
     intro r hr
