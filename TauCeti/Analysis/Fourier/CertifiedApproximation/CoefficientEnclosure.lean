@@ -7,7 +7,12 @@ module
 
 public import TauCeti.Analysis.Matrix.ApproximateInverse
 
-/-! # Coefficient enclosures for approximate linear systems -/
+/-!
+# Coefficient enclosures for approximate linear systems
+
+`coefficient_enclosure_of_approximate_system` transfers approximate-inverse defect and residual
+bounds to the exact system and, under a contraction hypothesis, bounds the coefficient error.
+-/
 
 public section
 

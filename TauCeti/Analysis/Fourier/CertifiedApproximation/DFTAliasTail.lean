@@ -12,7 +12,12 @@ public import TauCeti.Analysis.Fourier.FourierCoeffOn
 public import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
-/-! # Certified alias bounds for the discrete Fourier transform -/
+/-!
+# Certified alias bounds for the discrete Fourier transform
+
+The normalized DFT of samples on a circle recovers a scaled Taylor coefficient up to a geometric
+alias tail. `norm_normalizedDFT_sub_taylorCoeff_le` gives the error bound for `k < N`.
+-/
 
 public section
 

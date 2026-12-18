@@ -8,7 +8,12 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Normed
 
-/-! # Row-sum norm bounds for matrix realification -/
+/-!
+# Row-sum norm bounds for matrix realification
+
+`norm_le_realify_norm_le_sqrt_two_mul` compares the induced row-sum infinity norms of a complex
+matrix and its real block representation, with at most a factor of `Real.sqrt 2` loss.
+-/
 
 public section
 

@@ -8,7 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.TaylorSeries
 
-/-! # Certified Taylor remainder bounds -/
+/-!
+# Certified Taylor remainder bounds
+
+A boundary norm bound for a holomorphic function controls the truncation error of its Taylor
+partial sum uniformly on a smaller disk. The main result is `norm_sub_taylor_partialSum_le`.
+-/
 
 public section
 
