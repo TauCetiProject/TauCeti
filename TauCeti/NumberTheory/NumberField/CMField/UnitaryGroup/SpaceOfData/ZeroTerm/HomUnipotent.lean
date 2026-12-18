@@ -6,18 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.UnipotentPhase
 
 /-!
 # The translated lift in the unipotent action on matrix slices
 
-In the mixed model of Hom(V, T), the lift of a matrix X is X times the projection onto the
-isotropic frame. Moving a unipotent element across the Heisenberg operator multiplies this
+In the mixed model of Hom(V, T), the lift of a matrix X is X times the coordinate map
+along the isotropic frame. Moving a unipotent element across the Heisenberg operator multiplies this
 lift on the right by the unipotent matrix. The remaining calculation in the zero term is
 `TauCeti.IsotropicSplitting.homSlice_zero_dataHeisenbergRep_unipotent`. It evaluates the
 translated lift using `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep` and
 `TauCeti.IsotropicSplitting.map_trace_unipotent_slice`. Invariance of the zero term under
 the pair Weil action is a separate step.
+
+This is the translated-lift calculation in `New.Space.Splitting.homSlice_radicalElement`
+in `src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean). Here only the zero slice of the
+translated lift is evaluated.
 -/
 
 public section
@@ -30,7 +37,7 @@ namespace TauCeti
 
 namespace IsotropicSplitting
 
-open ReproducingModel WeilData FramedHermitianSpace
+open GlobalNumberFields ReproducingModel WeilData FramedHermitianSpace
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
@@ -48,31 +55,6 @@ variable {Φ : CMType E} (W : WeilData Φ)
   [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
   (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
 
-private theorem star_vec_dotProduct_diagonal_mulVec {R : Type*} [CommRing R] [StarRing R]
-    (a : n' → R)
-    (x y : Matrix n' p R) :
-    star (vec yᵀ) ⬝ᵥ diagonal (fun i : n' × p ↦ a i.1) *ᵥ vec xᵀ =
-      (yᴴ * diagonal a * x).trace := by
-  simp only [dotProduct, Fintype.sum_prod_type, Matrix.trace, diag_apply, mulVec_diagonal,
-    Pi.star_apply]
-  simp_rw [show ∀ i, (yᴴ * diagonal a * x) i i = ∑ j, (yᴴ * diagonal a) i j * x j i from
-    fun _ ↦ Matrix.mul_apply, Matrix.mul_diagonal, mul_assoc]
-  rw [Finset.sum_comm]
-  rfl
-
-open GlobalNumberFields
-
-omit [IsCMField E] [NumberField E] in
-private theorem algebraMap_div_two [NeZero (2 : E)] {R : Type*} [CommRing R] [Algebra E R]
-    [Invertible (2 : R)]
-    (a : E) :
-    algebraMap E R (a / 2) = algebraMap E R a * ⅟(2 : R) := by
-  rw [div_eq_mul_inv, map_mul]
-  congr 1
-  symm
-  apply invOf_eq_right_inv
-  rw [← map_ofNat (algebraMap E R) 2, ← map_mul, mul_inv_cancel₀ two_ne_zero, map_one]
-
 private theorem adelicHeisenbergDatum_matrix_trace (s' : n' → ℤˣ)
     (X Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
     adelicHeisenbergDatum (n' × p) (W.j / 2) W.half_j_mem_skewAdjoint (pairSigns s' 1)
@@ -80,15 +62,16 @@ private theorem adelicHeisenbergDatum_matrix_trace (s' : n' → ℤˣ)
       (infiniteAdeleAddChar E (algebraMap E _ W.j * ⅟2 * (Z.1ᴴ *
         diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1).trace) : ℂ) *
       (finiteAdeleAddChar E (algebraMap E _ W.j * ⅟2 * (Z.2ᴴ * X.2).trace) : ℂ) := by
-  have hi := star_vec_dotProduct_diagonal_mulVec
-    (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) X.1 Z.1
-  have hf := star_vec_dotProduct_diagonal_mulVec
-    (fun _ ↦ 1) X.2 Z.2
-  simp only [diagonal_one, one_mulVec, Matrix.mul_one] at hf
-  have hs (i : n' × p) : pairSigns s' 1 i = s' i.1 := by
-    obtain ⟨r, t⟩ := i
-    simp [pairSigns_apply]
-  simp only [adelicHeisenbergDatum_apply, adelicUncurry_apply, hs, hi, hf, algebraMap_div_two]
+  have hi := invOf_eq_right_inv (two_mul_map_invOf_two (algebraMap E (InfiniteAdeleRing E)))
+  have hf := invOf_eq_right_inv (two_mul_map_invOf_two (algebraMap E 𝔸ᶠ[E]))
+  rw [adelicHeisenbergDatum_apply, adelicUncurry_apply, adelicUncurry_apply, diagonal_pairSigns]
+  simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, kronecker_mulVec_vec,
+    Matrix.one_mul, star_vec_dotProduct_vec, div_eq_mul_inv, map_mul, hi, hf, invOf_eq_inv]
+  rw [← Matrix.trace_transpose (Z.1ᵀᴴ * _), ← Matrix.trace_transpose (Z.2ᵀᴴ * _)]
+  simp only [transpose_mul, transpose_transpose, transpose_conjTranspose,
+    ← conjTranspose_transpose, Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc _ X.1 Z.1ᴴ, Matrix.trace_mul_comm _ Z.1ᴴ,
+    Matrix.trace_mul_comm _ Z.2ᴴ]
 
 include hθ hθ₀ in
 /-- At the zero matrix, the Heisenberg translate by the lift of `X` multiplied on the right
