@@ -31,7 +31,9 @@ Mihlin's condition, and the Mihlin–Hörmander multiplier theorem makes them bo
 direction needs the derivatives only along an orthonormal basis: `J¹ f = J⁻¹ (J² f)` with
 `J² = 1 - (2π)⁻² Δ`. The same identity, applied to `J⁻² f`, writes every element of `H^{s-1,p}` as
 `u + ∑ᵢ ∂ᵢ wᵢ` with `u` and `wᵢ` in `H^{s,p}`; this is how statements about `H^{s,p}` pass down to
-lower orders.
+lower orders. At even orders no multiplier theorem is needed, and every `1 ≤ p ≤ ∞` is allowed:
+iterating `J² = 1 - (2π)⁻² Δ`, the iterated derivatives of `f` of order at most `2ℓ` in `H^{s,p}`
+put `f` in `H^{s+2ℓ,p}`.
 
 Use the regularity criteria to characterize Sobolev membership through directional derivatives,
 either in all directions or along an orthonormal basis. The order-two operator identity relates
@@ -97,6 +99,9 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
   orthonormal basis lie in `H^{s,p}`, then `f` lies in `H^{s+1,p}`.
 * `TemperedDistribution.memSobolev_add_one_iff`: `f ∈ H^{s+1,p}` exactly when `f ∈ H^{s,p}` and
   `∂_m f ∈ H^{s,p}` for every direction `m`.
+* `TemperedDistribution.memSobolev_add_two_mul_of_forall_iteratedLineDerivOp`: for every
+  `1 ≤ p ≤ ∞`, if all iterated derivatives of `f` of order at most `2ℓ` lie in `H^{s,p}`, then
+  `f ∈ H^{s+2ℓ,p}`, since `J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ`.
 * `TemperedDistribution.memSobolev_natCast_add_one_iff`: at a natural order `k`,
   `f ∈ H^{k+1,p}` exactly when `f ∈ H^{0,p}` and `∂_m f ∈ H^{k,p}` for every direction `m`.
 * `TemperedDistribution.memSobolev_sub_one_iff`: dually, `f ∈ H^{s-1,p}` exactly when
@@ -372,6 +377,34 @@ theorem memSobolev_of_ae_eq_of_hasCompactSupport {s : ℝ} {p : ENNReal} [Fact (
     simp [hx]
   rw [hv', Lp.toTemperedDistribution_toLp_eq (p := p)]
   exact (hc.toSchwartzMap hu).memSobolev
+
+/-- **Even-order Bessel-potential regularity from iterated derivatives.** If every iterated
+directional derivative of order at most `2ℓ` of a tempered distribution `f` lies in `H^{s,p}`,
+then `f` lies in `H^{s+2ℓ,p}`, for every exponent `1 ≤ p ≤ ∞`. The Bessel potential
+`J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ` is a differential operator of order `2ℓ`, so no multiplier theorem is
+needed. Odd orders behave differently: at `p = 1` and `p = ∞`, first derivatives in `Lᵖ` do not
+give `H^{1,p}`. -/
+theorem memSobolev_add_two_mul_of_forall_iteratedLineDerivOp {s : ℝ} {p : ENNReal} [Fact (1 ≤ p)]
+    {ℓ : ℕ} {f : 𝓢'(E, F)} (h : ∀ n ≤ 2 * ℓ, ∀ v : Fin n → E, MemSobolev s p (∂^{v} f)) :
+    MemSobolev (s + 2 * ℓ) p f := by
+  induction ℓ generalizing f with
+  | zero => simpa using h 0 le_rfl Fin.elim0
+  | succ ℓ ih =>
+    set b := stdOrthonormalBasis ℝ E
+    -- `J² f = f - (2π)⁻² ∑ᵢ ∂_{bᵢ} ∂_{bᵢ} f`, and `∂^{v} ∂_{bᵢ} ∂_{bᵢ}` is an iterated derivative
+    -- of order `n + 2`, so the iterated derivatives of `J² f` of order `n ≤ 2ℓ` lie in `H^{s,p}`.
+    have hJ (n : ℕ) (hn : n ≤ 2 * ℓ) (v : Fin n → E) :
+        MemSobolev s p (∂^{v} (besselPotential E F 2 f)) := by
+      rw [besselPotential_two_eq_sub_laplacian, laplacian_eq_sum b, sub_eq_add_neg,
+        LineDeriv.iteratedLineDerivOp_add, LineDeriv.iteratedLineDerivOp_neg,
+        LineDeriv.iteratedLineDerivOp_smul, LineDeriv.iteratedLineDerivOp_sum]
+      refine (h n (by omega) v).add (MemSobolev.neg (MemSobolev.smul_of_tower _
+        (MemSobolev.sum fun i _ ↦ ?_)))
+      simpa only [LineDeriv.iteratedLineDerivOp_succ_right, Fin.init_snoc, Fin.snoc_last] using
+        h (n + 2) (by omega) (Fin.snoc (Fin.snoc v (b i)) (b i))
+    have h2 := ih hJ
+    rw [memSobolev_besselPotential_iff] at h2
+    rwa [show s + 2 * ((ℓ + 1 : ℕ) : ℝ) = 2 + (s + 2 * ℓ) by push_cast; ring]
 
 variable (E F) in
 /-- The tempered distributions in the Bessel-potential space `H^{s,p}`, as a complex submodule of
