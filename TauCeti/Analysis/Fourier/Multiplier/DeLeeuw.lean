@@ -107,11 +107,8 @@ private theorem norm_le_of_eLpNorm_sum_le (hp : p ≠ 0) {ε : ℕ → ℝ} (hε
   have hU : ({0}ᶜ : Set (EuclideanSpace ℝ d)) ∈ 𝓝 ξ := isOpen_compl_singleton.mem_nhds hξ
   refine le_of_tendsto (((hm x).continuousAt hU).tendsto.comp hq).norm
     ((hq.eventually hU).mono fun k hk ↦ norm_apply_le_of_eLpNorm_sum_le hp (hC k) ?_ x)
-  rintro h
-  apply hk
-  simp only [h, mem_singleton_iff]
-  ext i
-  simp
+  intro h
+  exact hk (by simp [h])
 
 /-! ### Passing the torus hypothesis to absolutely convergent series -/
 
@@ -236,11 +233,17 @@ private theorem norm_cubeCoeff {Z : Type*} [NormedAddCommGroup Z] [NormedSpace �
   simp [cubeCoeff, norm_smul, abs_of_pos hε]
 
 omit [CompleteSpace X] [CompleteSpace Y] in
+private theorem summable_norm_cubeCoeff {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+    {ε : ℝ} (hε : 0 < ε) {b : EuclideanSpace ℝ d → Z}
+    (hb : Summable fun n : d → ℤ ↦ ‖b (ε • latticePoint n)‖) :
+    Summable fun n ↦ ‖cubeCoeff ε b n‖ := by
+  simpa only [norm_cubeCoeff hε] using hb.mul_left _
+
+omit [CompleteSpace X] [CompleteSpace Y] in
 private theorem cubeCoeff_zero {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] (ε : ℝ)
     (b : EuclideanSpace ℝ d → Z) : cubeCoeff ε b 0 = (ε ^ Fintype.card d : ℝ) • b 0 := by
-  have hlp0 : latticePoint (0 : d → ℤ) = 0 := by ext; simp
-  simp only [cubeCoeff, hlp0, smul_zero, inner_zero_right, neg_zero, AddChar.map_zero_eq_one,
-    Circle.coe_one, one_smul]
+  simp only [cubeCoeff, latticePoint_zero, smul_zero, inner_zero_right, neg_zero,
+    AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- The lattice symbol applied to the cube coefficients of `b` gives the cube coefficients of
@@ -277,8 +280,7 @@ private theorem eLpNorm_tsum_mFourier_smul_cubeCoeff_fourier {ε : ℝ} (hε : 0
     (hsum : Summable fun n : d → ℤ ↦ ‖𝓕 φ (ε • latticePoint n)‖) :
     eLpNorm (fun t ↦ ∑' n, mFourier n t • cubeCoeff ε (𝓕 φ) n) p volume =
       ENNReal.ofReal (ε ^ Fintype.card d) ^ (1 / p).toReal * eLpNorm φ p volume := by
-  have hsa : Summable fun n ↦ ‖cubeCoeff ε (𝓕 φ) n‖ := by
-    simpa only [norm_cubeCoeff hε] using hsum.mul_left _
+  have hsa := summable_norm_cubeCoeff (b := 𝓕 φ) hε hsum
   -- By uniqueness of Fourier coefficients the series is `φ` read on the torus.
   have hae : (fun t ↦ ∑' n, mFourier n t • cubeCoeff ε (𝓕 φ) n) =ᵐ[volume]
       fun t ↦ φ (ε⁻¹ • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))) := by
@@ -298,7 +300,7 @@ private theorem eLpNorm_tsum_mFourier_smul_cubeCoeff_fourier {ε : ℝ} (hε : 0
 /-- **Removing the zero mode.** If the lattice values of `m` satisfy a mean-zero torus multiplier
 bound with constant `C` at mesh `ε`, then for absolutely summable coefficients `a` the series
 `∑ₙ eₙ ⊗ m (ε n) aₙ` has `Lᵖ` norm at most `C (‖∑ₙ eₙ ⊗ aₙ‖ₚ + ‖a₀‖) + ‖m 0 a₀‖`. -/
-private theorem eLpNorm_tsum_le_add_of_eLpNorm_sum_le (hp : 1 ≤ p) (hp0 : p ≠ 0) {ε : ℝ} {C : ℝ≥0}
+private theorem eLpNorm_tsum_le_add_of_eLpNorm_sum_le (hp : 1 ≤ p) {ε : ℝ} {C : ℝ≥0}
     (hC : ∀ s : Finset (d → ℤ), 0 ∉ s → ∀ c : (d → ℤ) → X,
       eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • m (ε • latticePoint n) (c n)) p volume ≤
         C * eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • c n) p volume)
@@ -308,6 +310,7 @@ private theorem eLpNorm_tsum_le_add_of_eLpNorm_sum_le (hp : 1 ≤ p) (hp0 : p �
       C * (eLpNorm (fun t ↦ ∑' n, mFourier n t • a n) p volume + ‖a 0‖ₑ) +
         ‖m (ε • latticePoint 0) (a 0)‖ₑ := by
   have : Fact (1 ≤ p) := ⟨hp⟩
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   -- The coefficients with the zero mode removed.
   have hwa' (n : d → ℤ) : m (ε • latticePoint n) (if n = 0 then 0 else a n) =
       if n = 0 then 0 else m (ε • latticePoint n) (a n) := by
@@ -358,14 +361,14 @@ radius `ρ ≤ 1/(2ε)`, with absolutely summable samples `𝓕 φ (ε n)`, and 
 `m` satisfy a mean-zero torus multiplier bound with constant `C` at mesh `ε`. Then, on the cube
 `[-1/(2ε), 1/(2ε)]ᵈ`, the Riemann sum of `𝓕⁻ (m 𝓕 φ)` has `Lᵖ` norm at most `C ‖φ‖ₚ` plus
 `ε^(d (1 - 1/p))` times a constant, the contribution of the zero Fourier mode. -/
-private theorem eLpNorm_riemannFourierInv_le (hp : 1 ≤ p) (hp0 : p ≠ 0) {ε : ℝ}
-    (hε : 0 < ε) {C B : ℝ≥0}
+private theorem eLpNorm_riemannFourierInv_le (hp : 1 ≤ p) {ε : ℝ} (hε : 0 < ε) {C : ℝ≥0}
     (hC : ∀ s : Finset (d → ℤ), 0 ∉ s → ∀ c : (d → ℤ) → X,
       eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • m (ε • latticePoint n) (c n)) p volume ≤
         C * eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • c n) p volume)
-    (hB : ∀ ξ, ‖m ξ‖ ≤ B) {φ : EuclideanSpace ℝ d → X} (hφ : Continuous φ)
+    {φ : EuclideanSpace ℝ d → X} (hφ : Continuous φ)
     (hφc : HasCompactSupport φ) {ρ : ℝ} (hρ : ρ ≤ ε⁻¹ / 2) (hsupp : ∀ v, ρ < ‖v‖ → φ v = 0)
-    (hsum : Summable fun n : d → ℤ ↦ ‖𝓕 φ (ε • latticePoint n)‖) :
+    (hsum : Summable fun n : d → ℤ ↦ ‖𝓕 φ (ε • latticePoint n)‖)
+    (hb : Summable fun n : d → ℤ ↦ ‖m (ε • latticePoint n) (𝓕 φ (ε • latticePoint n))‖) :
     eLpNorm (riemannFourierInv ε fun ξ ↦ m ξ (𝓕 φ ξ)) p
         (volume.restrict {y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(ε⁻¹ / 2)) (ε⁻¹ / 2)}) ≤
       C * eLpNorm φ p volume + ENNReal.ofReal (ε ^ Fintype.card d) ^ (1 - 1 / p.toReal) *
@@ -374,14 +377,10 @@ private theorem eLpNorm_riemannFourierInv_le (hp : 1 ≤ p) (hp0 : p ≠ 0) {ε 
   set F : ℝ≥0∞ := e ^ (1 / p).toReal
   set e' : ℝ≥0∞ := e ^ (1 - 1 / p.toReal)
   have he0 : e ≠ 0 := by simpa [e] using pow_pos hε (Fintype.card d)
-  have hsa : Summable fun n ↦ ‖cubeCoeff ε (𝓕 φ) n‖ := by
-    simpa only [norm_cubeCoeff hε] using hsum.mul_left _
-  have hb : Summable fun n : d → ℤ ↦ ‖m (ε • latticePoint n) (𝓕 φ (ε • latticePoint n))‖ :=
-    (hsum.mul_left (B : ℝ)).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦
-      (m _).le_of_opNorm_le (hB _) _
   have hma : Summable fun n ↦ ‖m (ε • latticePoint n) (cubeCoeff ε (𝓕 φ) n)‖ := by
-    simpa only [apply_cubeCoeff, norm_cubeCoeff hε] using hb.mul_left _
-  have hzero := eLpNorm_tsum_le_add_of_eLpNorm_sum_le hp hp0 hC hsa hma
+    simpa only [apply_cubeCoeff] using summable_norm_cubeCoeff (b := fun ξ ↦ m ξ (𝓕 φ ξ)) hε hb
+  have hzero :=
+    eLpNorm_tsum_le_add_of_eLpNorm_sum_le hp hC (summable_norm_cubeCoeff (b := 𝓕 φ) hε hsum) hma
   simp only [apply_cubeCoeff] at hzero
   rw [cubeCoeff_zero, cubeCoeff_zero, eNorm_pow_smul hε, eNorm_pow_smul hε] at hzero
   rw [eLpNorm_tsum_mFourier_smul_cubeCoeff hε hb,
@@ -389,10 +388,9 @@ private theorem eLpNorm_riemannFourierInv_le (hp : 1 ≤ p) (hp0 : p ≠ 0) {ε 
   rw [← he_def] at hzero
   -- `F ‖S‖ ≤ C (F ‖φ‖ + e ‖𝓕 φ 0‖) + e ‖m 0 (𝓕 φ 0)‖` with `e = F e'`; divide by `F`.
   have hsplitE : F * e' = e := by
-    have h : e ^ (1 / p).toReal * e ^ (1 - 1 / p.toReal) = e := by
-      rw [ENNReal.toReal_div, ENNReal.toReal_one, ← ENNReal.rpow_add _ _ he0 ENNReal.ofReal_ne_top,
-        add_sub_cancel, ENNReal.rpow_one]
-    exact h
+    simp only [F, e']
+    rw [ENNReal.toReal_div, ENNReal.toReal_one, ← ENNReal.rpow_add _ _ he0 ENNReal.ofReal_ne_top,
+      add_sub_cancel, ENNReal.rpow_one]
   have hF0 : F ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 he0) ENNReal.ofReal_ne_top).ne'
   have hFtop : F ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top
   have key : C * (F * eLpNorm φ p volume + e * ‖𝓕 φ 0‖ₑ) + e * ‖m 0 (𝓕 φ 0)‖ₑ =
@@ -535,8 +533,8 @@ private theorem eLpNorm_fourierInv_apply_fourier_le [Nonempty d] (hp1 : 1 < p) (
   exact eLpNorm_le_of_tendsto_riemannFourierInv (b := fun ξ ↦ m ξ (𝓕 φ ξ))
     (T := 𝓕⁻ (fun ξ ↦ m ξ (𝓕 φ ξ))) hεpos hb
     (fun y ↦ (tendsto_riemannFourierInv_fourierInv hm hB hψ hr hdecay y).comp hεpos)
-    hlim (hR.mono fun k hk ↦ eLpNorm_riemannFourierInv_le hp1.le hp0 (hε k) (hC k) hB
-      hφd.continuous hφc (by linarith) hsupp (hsum k))
+    hlim (hR.mono fun k hk ↦ eLpNorm_riemannFourierInv_le hp1.le (hε k) (hC k)
+      hφd.continuous hφc (by linarith) hsupp (hsum k) (hb k))
 
 /-! ### Euclidean multiplier bounds from torus multiplier bounds -/
 

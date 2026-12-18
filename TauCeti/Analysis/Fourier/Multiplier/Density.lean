@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.TestFunctionDensity
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -20,8 +21,9 @@ lies in `Lᵖ` (`TauCeti.eLpNorm_fourierInv_clm_apply_le_of_forall_contDiff_hasC
 Joint density controls the frequency data in `L¹` and their inverse transforms in `Lᵖ`; continuity
 of the inverse Fourier integral and Fatou's lemma pass the estimate to the limit.
 
-Every such `𝓕 φ` is a Schwartz function, so for an essentially bounded, operator-norm Bochner
-measurable symbol an estimate on all Schwartz frequency data extends in the same way
+Every such `𝓕 φ` is a Schwartz function
+(`HasCompactSupport.coe_fourier_toSchwartzMap`), so an estimate on all Schwartz frequency data
+extends in the same way
 (`TauCeti.eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap`).
 
 ## References
@@ -54,9 +56,8 @@ theorem eLpNorm_fourierInv_clm_apply_le_of_forall_contDiff_hasCompactSupport {p 
   choose φ hφd hφc hφε using fun j : ℕ ↦
     hv.exists_contDiff_hasCompactSupport_eLpNorm_sub_fourier_add_eLpNorm_fourierInv_sub_lt hp hvp
       (ε := (j : ℝ≥0∞)⁻¹) (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top j))
-  have hint (j : ℕ) : Integrable (𝓕 (φ j)) := by
-    rw [← funext ((hφc j).toSchwartzMap_toFun (hφd j)), ← SchwartzMap.fourier_coe]
-    exact (𝓕 ((hφc j).toSchwartzMap (hφd j)) : 𝓢(V, X)).integrable
+  have hint (j : ℕ) : Integrable (𝓕 (φ j)) :=
+    (hφd j).integrable_fourier_of_hasCompactSupport (hφc j)
   have h1 : Tendsto (fun j ↦ eLpNorm (v - 𝓕 (φ j)) 1 volume) atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun j ↦ le_self_add.trans (hφε j).le
@@ -95,19 +96,16 @@ theorem eLpNorm_fourierInv_clm_apply_le_of_forall_contDiff_hasCompactSupport {p 
 
 /-- An estimate on Schwartz frequency data extends to the full inverse Fourier core. -/
 theorem eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : p ≠ ∞) {m : V → X →L[ℂ] Y}
-    (hm : AEStronglyMeasurable m) {B : ℝ} (hb : ∀ᵐ ξ, ‖m ξ‖ ≤ B) {C : ℝ≥0}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞) {m : V → X →L[ℂ] Y} (hm : IsFourierSymbol volume m) {C : ℝ≥0}
     (hS : ∀ s : 𝓢(V, X), eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (s ξ))) p volume ≤
       (C : ℝ≥0∞) * eLpNorm (𝓕⁻ (s : V → X)) p volume)
     {v : V → X} (hv : Integrable v) (hvp : MemLp (𝓕⁻ v) p volume) :
     eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (v ξ))) p volume ≤ (C : ℝ≥0∞) * eLpNorm (𝓕⁻ v) p volume := by
-  refine eLpNorm_fourierInv_clm_apply_le_of_forall_contDiff_hasCompactSupport hp
-    (isFourierSymbol_iff.mpr ⟨⟨B, hb⟩, fun x ↦
-      (ContinuousLinearMap.apply ℂ Y x).continuous.comp_aestronglyMeasurable hm⟩)
+  refine eLpNorm_fourierInv_clm_apply_le_of_forall_contDiff_hasCompactSupport hp hm
     (fun φ hφd hφc ↦ ?_) hv hvp
   have h := hS (𝓕 (hφc.toSchwartzMap hφd))
-  rwa [← SchwartzMap.fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
-    funext (hφc.toSchwartzMap_toFun hφd), SchwartzMap.fourier_coe,
-    funext (hφc.toSchwartzMap_toFun hφd)] at h
+  rwa [hφc.coe_fourier_toSchwartzMap hφd, hφd.continuous.fourierInv_fourier_eq
+    (hφd.continuous.integrable_of_hasCompactSupport hφc)
+    (hφd.integrable_fourier_of_hasCompactSupport hφc)] at h
 
 end TauCeti

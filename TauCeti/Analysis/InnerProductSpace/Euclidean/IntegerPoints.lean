@@ -83,6 +83,12 @@ theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
   ext i
   simp
 
+/-- The lattice point of the zero integer vector is the origin. -/
+@[simp]
+theorem latticePoint_zero {ι : Type*} : latticePoint (0 : ι → ℤ) = 0 := by
+  ext i
+  simp
+
 /-- The lattice point of `-j` is the negative of the lattice point of `j`. -/
 theorem latticePoint_neg {ι : Type*} (j : ι → ℤ) : latticePoint (-j) = -latticePoint j := by
   ext i

@@ -47,6 +47,7 @@ variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [SeminormedAddCommGr
 
 /-- **A constant under a probability measure.** For `p ≠ 0`, a constant function has `Lᵖ(μ)`
 seminorm equal to the norm of its value when `μ` is a probability measure. -/
+@[simp]
 theorem eLpNorm_const_of_isProbabilityMeasure {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
     [IsProbabilityMeasure μ] (c : E) (hp : p ≠ 0) : eLpNorm (fun _ : X ↦ c) p μ = ‖c‖ₑ := by
   rw [eLpNorm_const c hp (IsProbabilityMeasure.ne_zero μ), measure_univ, ENNReal.one_rpow, mul_one]

@@ -43,6 +43,7 @@ theorem continuous_tsum_mFourier_smul [CompleteSpace Z] {b : (d → ℤ) → Z}
   continuous_tsum (fun n ↦ by fun_prop) hb fun n t ↦ by simp [norm_smul, norm_mFourier_apply]
 
 /-- A single Fourier mode with amplitude `z` has `Lᵖ` norm `‖z‖` on the torus. -/
+@[simp]
 theorem eLpNorm_mFourier_smul (hp : p ≠ 0) (n : d → ℤ) (z : Z) :
     eLpNorm (fun t ↦ mFourier n t • z) p volume = ‖z‖ₑ := by
   rw [eLpNorm_congr_norm_ae (g := fun _ ↦ z) (by fun_prop) aestronglyMeasurable_const
