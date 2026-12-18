@@ -117,9 +117,10 @@ theorem eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_
     (hiso : spectrum ℂ T ∩ closedBall μ r = {μ}) :
     ∀ᶠ S in 𝓝 T, Module.finrank ℂ (rieszIdempotent S (spectrumBallClopens S μ r)).range =
       Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
-  obtain ⟨h, hK⟩ := disjoint_sphere_and_mem_spectrumBallClopens_iff hr hiso
-  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ hK]
-  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq h
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso]
+  exact TauCeti.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq
+    (disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso)
 
 open Metric Set in
 /-- **Conservation of algebraic multiplicity.** Let `μ ≠ 0` be the only point of the spectrum of a
@@ -133,9 +134,10 @@ theorem eventually_sum_finrank_maxGenEigenspace_eq (hT : IsCompactOperator T) {�
       ∑ᶠ ν ∈ spectrum ℂ S ∩ ball μ r,
           Module.finrank ℂ (Module.End.maxGenEigenspace (S : E →ₗ[ℂ] E) ν) =
         Module.finrank ℂ (Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ) := by
-  obtain ⟨h, hK⟩ := disjoint_sphere_and_mem_spectrumBallClopens_iff hr hiso
+  have h := disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton hr hiso
   have := hT.finiteDimensional_maxGenEigenspace hμ
-  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ hK] at this
+  rw [← hT.range_rieszIdempotent_eq_maxGenEigenspace hμ
+    fun _ ↦ mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton hr hiso] at this
   filter_upwards [spectrum.eventually_disjoint_of_isClosed isClosed_sphere h,
     TauCeti.eventually_nonempty_continuousLinearEquiv_range_rieszIdempotent_spectrumBallClopens h,
     hT.eventually_finrank_range_rieszIdempotent_spectrumBallClopens_eq_finrank_maxGenEigenspace hμ

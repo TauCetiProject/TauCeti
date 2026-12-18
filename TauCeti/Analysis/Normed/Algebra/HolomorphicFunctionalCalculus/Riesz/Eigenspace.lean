@@ -61,7 +61,7 @@ theorem maxGenEigenspace_le_range_rieszIdempotent {ν : ℂ}
     maxGenEigenspace (T : E →ₗ[ℂ] E) ν ≤ (rieszIdempotent T K).range := by
   set P := rieszIdempotent T K
   have hP : IsIdempotentElem P := isIdempotentElem_rieszIdempotent T K
-  set g : E →L[ℂ] E := T - ν • 1 with hg
+  set g : E →L[ℂ] E := T - ν • 1
   have hc : algebraMap ℂ (E →L[ℂ] E) ν - T = -g := by
     simp [g, Algebra.algebraMap_eq_smul_one]
   -- `U = -g (1 - P) + P` is a unit, and it agrees with `-g` on the kernel of `P`.
@@ -81,8 +81,8 @@ theorem maxGenEigenspace_le_range_rieszIdempotent {ν : ℂ}
   intro x hx
   obtain ⟨k, hk⟩ := (mem_maxGenEigenspace _ _ _).1 hx
   have hgk : (g ^ k) x = 0 := by
-    rw [← coe_coe, toLinearMap_pow, hg, toLinearMap_sub, toLinearMap_smul, toLinearMap_one]
-    exact hk
+    rw [← coe_coe, toLinearMap_pow]
+    simpa [g] using hk
   -- `(1 - P) x` is killed by the unit `U ^ k`, hence vanishes.
   have h0 : (U ^ k) ((1 - P) x) = 0 := by
     rw [← mul_apply_eq_comp, hpow, (hgP.pow_left k).eq, neg_pow]
