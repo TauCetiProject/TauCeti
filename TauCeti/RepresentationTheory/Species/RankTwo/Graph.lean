@@ -161,7 +161,11 @@ theorem mem_branchSystem_rankTwo_iff (x : Bool → ℤ) :
     obtain ⟨n, _, he⟩ := (DimensionSequence.mem_branchSystem_iff_exists _ _).mp hv
     refine ⟨?_, ?_⟩
     · intro j
-      cases i <;> cases j <;> first | exact hp.1 | exact hp.2
+      cases i <;> simp only [Bool.not_false, Bool.not_true] at hp <;> cases j
+      · exact hp.2
+      · exact hp.1
+      · exact hp.1
+      · exact hp.2
     exact exists_reflectionList_of_prefix i h x _ (List.take_prefix n w) he
 
 /-- The source–sink coordinate map gives a bijection onto the finite recurrence system. -/
@@ -170,8 +174,8 @@ theorem bijOn_branchSystem_rankTwo :
       (DimensionSequence.branchSystem w : Set (ℤ × ℤ)) := by
   obtain ⟨e, he⟩ : ∃ e : (Bool → ℤ) ≃ ℤ × ℤ, ∀ x, e x = (x (!i), x i) := by
     cases i
-    · exact ⟨(Equiv.boolArrowEquivProd ℤ).trans (Equiv.prodComm _ _), fun _ => rfl⟩
-    · exact ⟨Equiv.boolArrowEquivProd ℤ, fun _ => rfl⟩
+    · exact ⟨(Equiv.boolArrowEquivProd ℤ).trans (Equiv.prodComm _ _), fun _ => by simp⟩
+    · exact ⟨Equiv.boolArrowEquivProd ℤ, fun _ => by simp⟩
   rw [← funext he]
   have hs : (rankTwo i h).branchSystem =
       e ⁻¹' (DimensionSequence.branchSystem w : Set (ℤ × ℤ)) := by
