@@ -56,22 +56,20 @@ def comapMapModIso :
     Mod.comap f ⋙ F.mapMod M ≅ F.mapMod N ⋙ Mod.comap (F.map f) :=
   Mod.natIsoOfForget (Iso.refl _) (by
     intro X
-    -- The forgotten composites have the same carrier by construction.
+    -- The comparison acts as the identity of the common carrier F.obj X.X.
     erw [Iso.refl_hom, NatTrans.id_app, Category.comp_id,
       MonoidalLeftAction.actionHomRight_id, Category.id_comp]
-    -- Restriction and transport preserve the carrier definitionally. The two
-    -- occurrences have different bundled projections, so rw cannot match them.
-    erw [mapMod_obj_smul, Mod.comap_obj_smul (F.map f), mapMod_obj_smul]
-    simp only [Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
-    erw [F.map_comp]
-    exact (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)
+    simp only [Functor.comp_obj, mapMod_obj_smul, Mod.comap_obj_smul,
+      selfLeftAction_actionHomLeft]
+    exact (congrArg (LaxMonoidal.μ F M X.X ≫ ·) (F.map_comp (f ▷ X.X) X.mod.smul)).trans
+      (LaxMonoidal.μ_natural_left_assoc F f X.X (F.map X.mod.smul)).symm)
 
 /-- The comparison has identity components on the underlying objects. -/
 @[simp]
 lemma comapMapModIso_hom_app_hom (X : Mod C N) :
     ((F.comapMapModIso f).hom.app X).hom = 𝟙 (F.obj X.X) := by
+  -- The carrier of the forgotten composite is the underlying object of its value.
   unfold comapMapModIso
-  -- The underlying composites agree definitionally.
   erw [Mod.natIsoOfForget_hom_app_hom]
   rfl
 

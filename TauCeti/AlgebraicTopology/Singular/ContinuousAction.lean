@@ -55,7 +55,9 @@ instance toSSetMod_preservesLimitsOfSize :
 
 variable {n : SimplexCategoryᵒᵖ}
 
-private lemma simplexMap_mapMod_smul_apply (X : Mod TopCat (TopCat.of T))
+/-- The transported internal action evaluates pointwise on singular simplices. -/
+@[simp↓]
+lemma simplexMap_mapMod_smul_apply (X : Mod TopCat (TopCat.of T))
     (g : (TopCat.toSSet.obj (TopCat.of T)).obj n)
     (x : (TopCat.toSSet.obj X.X).obj n)
     (t : SimplexCategory.toTop.{u}.obj n.unop) :
@@ -92,11 +94,12 @@ def resToSSetModIso :
 @[simp]
 lemma resToSSetModIso_hom_app_hom (X : ContAction TopCat.{u} U) :
     ((resToSSetModIso f).hom.app X).hom = 𝟙 (TopCat.toSSet.obj X.obj.V) := by
-  -- Unfolding the whiskered composite identifies its components on underlying spaces.
-  change TopCat.toSSet.map ((resToModIso f).hom.app X).hom ≫
-    ((TopCat.toSSet.comapMapModIso (TopCat.ofHom f.toContinuousMap)).hom.app
-      ((toMod U).obj X)).hom = _
-  rw [resToModIso_hom_app_hom, comapMapModIso_hom_app_hom]
+  unfold resToSSetModIso
+  -- Both whiskered components act on the same carrier after forgetting the action.
+  erw [Iso.trans_hom, NatTrans.comp_app, Mod.comp_hom',
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, mapMod_map_hom, resToModIso_hom_app_hom,
+    comapMapModIso_hom_app_hom]
   exact (Category.comp_id (TopCat.toSSet.map (𝟙 X.obj.V))).trans (TopCat.toSSet.map_id _)
 
 end ContAction

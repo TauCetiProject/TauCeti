@@ -123,6 +123,7 @@ lemma ofMod_obj_V (X : Mod TopCat (TopCat.of T)) :
 
 /-- Internal monoid actions in topological spaces are equivalent to continuous actions,
 with identity maps on the underlying spaces in both directions. -/
+@[expose]
 def modEquivalence : ContAction TopCat.{u} T ≌ Mod TopCat (TopCat.of T) where
   functor := toMod T
   inverse := ofMod T
@@ -130,20 +131,35 @@ def modEquivalence : ContAction TopCat.{u} T ≌ Mod TopCat (TopCat.of T) where
     ObjectProperty.isoMk _ (Action.mkIso (Iso.refl X.obj.V) (by intro t; rfl))) (by
       intro X Y f
       rfl)
-  counitIso := NatIso.ofComponents (fun X ↦ Mod.mkIso (Iso.refl X.X) (by
+  counitIso := Mod.natIsoOfForget (Iso.refl _) (by
+    intro X
+    simp only [Iso.refl_hom, NatTrans.id_app]
     ext x
-    rfl)) (by
-      intro X Y f
-      apply Mod.hom_ext
-      -- The counit acts on the carrier of toMod after ofMod, definitionally X.X.
-      erw [Mod.comp_hom', Mod.comp_hom', Mod.mkIso_hom_hom, Mod.mkIso_hom_hom]
-      exact (Category.comp_id f.hom).trans (Category.id_comp _).symm)
+    rfl)
   functor_unitIso_comp X := by
     apply Mod.hom_ext
-    rw [Mod.comp_hom']
-    -- The round trip through ofMod identifies the two underlying spaces by definition.
-    erw [@NatIso.ofComponents_hom_app, @NatIso.ofComponents_hom_app, Mod.mkIso_hom_hom]
+    -- The unit and counit both have identity components on the underlying space.
+    rw [Mod.comp_hom', Mod.id_hom']
+    erw [Mod.natIsoOfForget_hom_app_hom]
     rfl
+
+@[simp]
+lemma modEquivalence_functor : (modEquivalence T).functor = toMod T := (rfl)
+
+@[simp]
+lemma modEquivalence_inverse : (modEquivalence T).inverse = ofMod T := (rfl)
+
+@[simp]
+lemma modEquivalence_unitIso_hom_app (X : ContAction TopCat.{u} T) :
+    ((modEquivalence T).unitIso.hom.app X).hom.hom = 𝟙 X.obj.V := (rfl)
+
+@[simp]
+lemma modEquivalence_counitIso_hom_app (X : Mod TopCat (TopCat.of T)) :
+    ((modEquivalence T).counitIso.hom.app X).hom = 𝟙 X.X := by
+  -- The carrier of the forgotten composite is the underlying object of its value.
+  unfold modEquivalence
+  erw [Mod.natIsoOfForget_hom_app_hom]
+  rfl
 
 instance : (toMod T).IsEquivalence :=
   (modEquivalence T).isEquivalence_functor
@@ -164,8 +180,8 @@ def resToModIso :
 @[simp]
 lemma resToModIso_hom_app_hom (X : ContAction TopCat.{u} U) :
     ((resToModIso f).hom.app X).hom = 𝟙 X.obj.V := by
+  -- The carrier of the forgotten composite is the underlying object of its value.
   unfold resToModIso
-  -- The underlying composites agree definitionally.
   erw [Mod.natIsoOfForget_hom_app_hom]
   rfl
 

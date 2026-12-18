@@ -147,6 +147,7 @@ variable (i : F ⋙ forget A ≅ G ⋙ forget A)
     A ⊴ₗ i.hom.app X ≫ (G.obj X).mod.smul)
 
 /-- Lift an isomorphism of underlying functors whose components intertwine the actions. -/
+@[expose]
 def natIsoOfForget : F ≅ G :=
   natIsoOfComponents (fun X ↦ mkIso (i.app X) (hi X)) (by
     intro X Y f
@@ -155,8 +156,7 @@ def natIsoOfForget : F ≅ G :=
 @[simp]
 lemma natIsoOfForget_hom_app_hom (X : J) :
     ((natIsoOfForget i hi).hom.app X).hom = i.hom.app X := by
-  -- Evaluation of the forgetful composite is the underlying module object.
-  erw [natIsoOfForget, natIsoOfComponents_hom_app_hom, mkIso_hom_hom]
+  -- Each component is the lift of i.app X by mkIso, whose underlying arrow is i.hom.app X.
   rfl
 
 end
