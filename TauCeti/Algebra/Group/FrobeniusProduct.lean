@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
-public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+public import Mathlib.Algebra.Group.Action.Defs
 
 /-!
 # Ordered products along Frobenius orbits
@@ -78,8 +78,9 @@ theorem frobeniusProduct_mul_of_pow_eq {q d : ℕ} {a : A} (ha : a ^ (q ^ d) = a
     rw [Nat.mul_succ, Nat.add_comm, frobeniusProduct_add, ha, ih, pow_succ']
 
 /-- Frobenius products commute with multiplicative maps, including extension of coefficients. -/
+@[simp]
 theorem map_frobeniusProduct {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F) :
-    f (frobeniusProduct q C d a) = frobeniusProduct q (f ∘ C) d a := by
+    f (frobeniusProduct q C d a) = frobeniusProduct q (fun x ↦ f (C x)) d a := by
   simp [frobeniusProduct_def, map_list_prod, Function.comp_def]
 
 /-- A constant twist accumulates one scalar for each step. In particular a half Tate twist
@@ -102,24 +103,5 @@ theorem frobeniusProduct_mul_of_intertwines {C D P : A → M}
   | succ d ih =>
     rw [frobeniusProduct_succ, pow_succ, pow_mul, mul_assoc, h, ← mul_assoc, ih,
       mul_assoc, frobeniusProduct_succ]
-
-/-- Over a finite extension `L / k`, the number of repetitions of the product at a point of
-the multiplicative group is the extension degree divided by its residue degree. -/
-theorem FiniteField.frobeniusProduct_finrank (k : Type*) [Field k] [Finite k]
-    {L : Type*} [Field L] [Finite L] [Algebra k L] (C : Lˣ → M) (a : Lˣ) :
-    frobeniusProduct (Nat.card k) C (Module.finrank k L) a =
-      frobeniusProduct (Nat.card k) C (minpoly k (a : L)).natDegree a ^
-        (Module.finrank k L / (minpoly k (a : L)).natDegree) := by
-  let := Fintype.ofFinite k
-  rw [Nat.card_eq_fintype_card]
-  have hi := Algebra.IsIntegral.isIntegral (R := k) (a : L)
-  have hfix : a ^ (Fintype.card k ^ (minpoly k (a : L)).natDegree) = a := by
-    apply Units.ext
-    rw [Units.val_pow_eq_pow_val, pow_card_pow_natDegree_minpoly k hi]
-  have hd : (minpoly k (a : L)).natDegree ∣ Module.finrank k L := by
-    apply (pow_card_pow_eq_self_iff (minpoly.irreducible hi) (minpoly.aeval k _)).mp
-    let := Fintype.ofFinite L
-    rw [← Module.card_eq_pow_finrank, _root_.FiniteField.pow_card]
-  rw [← frobeniusProduct_mul_of_pow_eq hfix, Nat.mul_div_cancel' hd]
 
 end TauCeti

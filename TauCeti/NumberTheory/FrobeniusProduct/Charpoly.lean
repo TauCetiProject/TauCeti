@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.FrobeniusProduct.Basic
+public import TauCeti.Algebra.Group.FrobeniusOrbit
+public import TauCeti.Algebra.Group.FrobeniusProduct
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
 /-!
@@ -44,7 +45,8 @@ theorem charpoly_frobeniusProduct_eq_of_mem_frobeniusOrbit {R : Type*} [CommRing
 
 /-- For equal ranks, equality of characteristic polynomials at a point fixed by degree `d`
 is equivalent to equality of the ordered-product traces for extension degrees from one
-through the common rank. The two points may be different lifts in different coefficient fields. -/
+through the common rank. The two points may lie in different monoids, while both matrix
+families have coefficients in the same ring `R`. -/
 theorem charpoly_frobeniusProduct_eq_iff_trace_eq {R B : Type*} [CommRing R] [Monoid B]
     {x : B} (ha : a ^ (q ^ d) = a) (hx : x ^ (q ^ d) = x)
     (C : A → Matrix ι ι R) (D : B → Matrix κ κ R)
