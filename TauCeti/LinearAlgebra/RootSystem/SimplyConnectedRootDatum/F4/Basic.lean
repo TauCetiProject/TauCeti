@@ -363,8 +363,9 @@ def f4Support : Finset (Fin 48) := simpleSupport (Fin.castAdd_injective 4 44)
 @[simp] lemma mem_f4Support {i : Fin 48} : i ∈ f4Support ↔ (i : ℕ) < 4 :=
   mem_simpleSupport_iff_lt (Fin.castAdd_injective 4 44) (fun _ ↦ Fin.val_castAdd 44 _)
 
-/-- The coefficients of the positive `F4` roots in the ordered simple-root basis. -/
-private def f4RootCoefficients : Fin 24 → Fin 4 → ℕ := ![
+/-- The coefficients of the positive `F4` roots in the ordered simple-root basis.
+The table is exposed so that root profiles can be computed by kernel reduction. -/
+@[expose] def f4RootCoefficients : Fin 24 → Fin 4 → ℕ := ![
   ![1, 0, 0, 0], ![0, 1, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1],
   ![0, 0, 1, 1], ![0, 1, 1, 0], ![0, 1, 1, 1], ![0, 1, 2, 0],
   ![0, 1, 2, 1], ![0, 1, 2, 2], ![1, 1, 0, 0], ![1, 1, 1, 0],
