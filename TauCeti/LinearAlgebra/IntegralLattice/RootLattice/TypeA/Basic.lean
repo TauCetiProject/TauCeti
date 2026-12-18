@@ -134,7 +134,7 @@ theorem typeASimpleRoot_apply (i j : Fin n) :
   simp [typeASimpleRoot, Pi.single_apply]
 
 theorem typeASimpleRoot_eq_basisFun (i : Fin n) :
-    typeASimpleRoot n i = Pi.basisFun ℚ (Fin n) i := rfl
+    typeASimpleRoot n i = Pi.basisFun ℚ (Fin n) i := (rfl)
 
 variable {n} in
 /-- Every vector of the ambient space is the combination of the simple roots with its own
