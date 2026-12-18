@@ -66,14 +66,14 @@ section Opposite
 variable (hreg : ∀ s : S, IsLeftRegular (s : A))
   (hmem : ∀ (s : S) (a : A), ∃ b : A, s * b = a * s)
 
-@[simp]
+@[simp↓]
 theorem oreSetOpOfLeftRegular_oreDenom (a : Aᵐᵒᵖ) (s : S.op) :
     @oreDenom Aᵐᵒᵖ _ S.op (oreSetOpOfLeftRegular hreg hmem) a s = s := (rfl)
 
 @[simp]
 theorem oreSetOpOfLeftRegular_mul_unop_oreNum (a : Aᵐᵒᵖ) (s : S.op) :
-    (S.equivOp.symm s : A) * (@oreNum _ _ _ (oreSetOpOfLeftRegular hreg hmem) a s).unop =
-      a.unop * S.equivOp.symm s := by
+    (s : Aᵐᵒᵖ).unop * (@oreNum _ _ _ (oreSetOpOfLeftRegular hreg hmem) a s).unop =
+      a.unop * (s : Aᵐᵒᵖ).unop := by
   unfold oreSetOpOfLeftRegular
   exact congrArg unop (oreSetOfRightRegular_oreNum_mul _ _ a s)
 
