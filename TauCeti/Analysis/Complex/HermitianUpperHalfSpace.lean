@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import TauCeti.Algebra.Group.AutomorphyFactor
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.LinearAlgebra.Matrix.OfReal
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiSplit
 import Mathlib.Analysis.Complex.Basic
