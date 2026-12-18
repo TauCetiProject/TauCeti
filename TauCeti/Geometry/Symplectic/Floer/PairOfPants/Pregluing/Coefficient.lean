@@ -835,28 +835,12 @@ private theorem floerJetCoeff_and_floerOperator_preglueEnd_comp_of_add_one_lt
       ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         Hv v (ζ.1 - 2 * R, ζ.2) := by
   have hev := preglueEnd_comp_positiveEndChart_eventuallyEq (q := q) (u := u) hxp hvp hR hζ
-  -- Both sides are the data and the map translated by `(-2R, 0)`.
-  have hsh (w : ℝ × ℝ) : w + (-(2 * R), 0) = (w.1 - 2 * R, w.2) := by
-    ext <;> simp [sub_eq_add_neg]
-  have hJ := ω.floerJetCoeff_comp_add_right
-    (fun (p : ℝ × ℝ) (y : V) ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v
-    (-(2 * R), 0) ζ
-  have hF := ω.floerOperator_comp_add_right
-    (fun (p : ℝ × ℝ) (y : V) ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v
-    (-(2 * R), 0) ζ
-  rw [hsh] at hJ hF
-  have ev : (fun w ↦ v (w + (-(2 * R), 0))) = fun y : ℝ × ℝ ↦ v (y - (2 * R, 0)) :=
-    funext fun w ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
-  have eH : (fun w ↦ Hv (w + (-(2 * R), 0))) = fun p : ℝ × ℝ ↦ Hv (p.1 - 2 * R, p.2) :=
-    funext fun w ↦ by rw [hsh]
-  have eJ : (fun (w : ℝ × ℝ) (y : V) ↦
-      (Jq (w + (-(2 * R), 0)).2 y).toLinearMap.toContinuousLinearMap) =
-      fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap :=
-    funext fun w ↦ by simp
-  rw [ev, eH, eJ] at hJ hF
-  refine ⟨?_, ?_⟩
-  · exact (ω.floerJetCoeff_congr_of_eventuallyEq _ _ _ hev).trans hJ
-  · exact (ω.floerOperator_congr_of_eventuallyEq _ _ _ hev).trans hF
+  exact ⟨(ω.floerJetCoeff_congr_of_eventuallyEq _ _ _ hev).trans
+      (ω.floerJetCoeff_translate_comp_sub (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
+        Hv v (2 * R) ζ),
+    (ω.floerOperator_congr_of_eventuallyEq _ _ _ hev).trans
+      (ω.floerOperator_translate_comp_sub (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
+        Hv v (2 * R) ζ)⟩
 
 /-- **Beyond the neck the glued coefficient field is the translated cylinder field.** Let the data
 `(J, K'_s, K'_t)`, read in the end chart beyond the height `T₀` of the end `q`, differ from the
