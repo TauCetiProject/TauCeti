@@ -44,16 +44,15 @@ theorem exists_natCast_norm_sub_lt_one_cyclotomicTower (x : F) (hx : ‖x‖ ≤
   let : Algebra ℤ_[p] Ω := ((algebraMap ℚ_[p] Ω).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
   let : IsScalarTower ℤ_[p] ℚ_[p] Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   obtain ⟨n, hn⟩ := (padicCyclotomicField.mem_cyclotomicTower_iff_exists_mem p Ω).mp x.property
-  let y : padicCyclotomicField p Ω n := ⟨x, hn⟩
-  let z : integralClosure ℤ_[p] (padicCyclotomicField p Ω n) :=
-    ⟨y, (padicCyclotomicField.isIntegral_iff_norm_le_one p Ω).mpr hx⟩
-  let r := padicCyclotomicField.reduction p Ω n z
+  obtain ⟨z, hz⟩ : ∃ z : integralClosure ℤ_[p] (padicCyclotomicField p Ω n),
+      ((z : padicCyclotomicField p Ω n) : Ω) = x :=
+    ⟨⟨⟨x, hn⟩, (padicCyclotomicField.isIntegral_iff_norm_le_one p Ω).mpr hx⟩, rfl⟩
+  have hnorm (a : ℕ) : ‖z - a‖ = ‖x - a‖ := by
+    simp [AddSubgroupClass.coe_norm, hz]
+  set r := padicCyclotomicField.reduction p Ω n z with hr
   refine ⟨r.val, r.val_lt, ?_⟩
-  have h : ‖z - r.val‖ < 1 := by
-    rw [← padicCyclotomicField.reduction_eq_zero_iff_norm_lt_one p Ω, map_sub,
-      map_natCast, ZMod.natCast_zmod_val, sub_self]
-  generalize r.val = a at h ⊢
-  simpa [AddSubgroupClass.coe_norm, z, y] using h
+  rw [← hnorm, ← padicCyclotomicField.reduction_eq_zero_iff_norm_lt_one p Ω, map_sub,
+    map_natCast, ZMod.natCast_zmod_val, hr, sub_self]
 
 /-- Digit representatives for all integers of the completed cyclotomic field. -/
 theorem exists_natCast_norm_sub_lt_one_cyclotomicCompletion (x : K) (hx : ‖x‖ ≤ 1) :
@@ -71,19 +70,23 @@ theorem exists_natCast_norm_sub_lt_one_cyclotomicCompletion (x : K) (hx : ‖x�
   rw [← sub_add_sub_cancel x (y : K) (a : K)]
   exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy h)
 
-/-- The residue field for the norm valuation on the completed cyclotomic tower. -/
-noncomputable def cyclotomicCompletionResidueFieldEquiv :=
-  let _ : IsUltrametricDist Ω := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+variable [IsUltrametricDist Ω]
+
+-- Use the norm valuation on the completion throughout.
+attribute [local instance high] NormedField.toValued
+
+/-- The canonical ring isomorphism from `ZMod p` to the residue field of the completed
+cyclotomic tower for the norm valuation. -/
+noncomputable def cyclotomicCompletionResidueFieldEquiv : ZMod p ≃+* 𝓀[K] :=
+  haveI := charP_residueField_of_normedAlgebra_padic p K
   residueFieldEquivOfNatCast p K fun x hx ↦ by
     obtain ⟨a, -, ha⟩ := exists_natCast_norm_sub_lt_one_cyclotomicCompletion p Ω x hx
     exact ⟨a, ha⟩
 
 /-- The completed cyclotomic field cannot be algebraically closed, since its residue
 field is finite. -/
-theorem not_isAlgClosed_cyclotomicCompletion :
-    let _ : IsUltrametricDist Ω := IsUltrametricDist.of_normedAlgebra ℚ_[p]
-    ¬ IsAlgClosed K := by
-  intro _ h
+theorem not_isAlgClosed_cyclotomicCompletion : ¬ IsAlgClosed K := by
+  intro h
   have hf := Finite.of_surjective _ (cyclotomicCompletionResidueFieldEquiv p Ω).surjective
   exact @not_finite _ _ hf
 

@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.NumberTheory.Padics.ResidueField
 public import TauCeti.Topology.Algebra.Valued.ResidueField
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Henselian.Integral
-import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # The residue field of the algebraic closure of `ℚ_p`
@@ -78,17 +78,9 @@ theorem coe_padicIntToInteger (x : ℤ_[p]) :
     (padicIntToInteger p x : PadicAlgCl p) = algebraMap ℚ_[p] (PadicAlgCl p) x :=
   TauCeti.padicIntAlgebraMap_apply x
 
-/-- The prime `p` lies in the maximal ideal of `𝒪[PadicAlgCl p]`. -/
-theorem residue_natCast_p : residue 𝒪[PadicAlgCl p] (p : 𝒪[PadicAlgCl p]) = 0 :=
-  Valued.integer.residue_eq_zero_iff_norm_lt_one.2 (by
-    rw [Subring.coe_natCast, ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)),
-      PadicAlgCl.norm_extends]
-    exact Padic.norm_p_lt_one)
-
 /-- The residue field of `PadicAlgCl p` has characteristic `p`. -/
 instance _root_.PadicAlgCl.instCharPResidueField : CharP 𝓀[PadicAlgCl p] p :=
-  (CharP.charP_iff_prime_eq_zero Fact.out).2 (by
-    simpa using residue_natCast_p (p := p))
+  charP_residueField_of_normedAlgebra_padic p (PadicAlgCl p)
 
 /-- The residue field of `PadicAlgCl p` is an algebra over `𝔽_p = ZMod p`. -/
 noncomputable instance _root_.PadicAlgCl.instAlgebraZModResidueField :
