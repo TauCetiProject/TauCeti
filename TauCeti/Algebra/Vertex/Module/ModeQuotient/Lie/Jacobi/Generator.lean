@@ -78,26 +78,33 @@ private theorem jacobiDefectPair_rectangle (A : FormalVertexAxioms 𝕜 V)
     (jacobiDefectPair A a b c m k l) (fun i j hij ↦ hF (i, j) hij)]
   exact Finset.sum_eq_zero fun s _ ↦ jacobiDefectPair_depth A a b c m k l s
 
-private theorem generator_jacobi_finite (A : FormalVertexAxioms 𝕜 V)
-    (a b c : V) (m k l : ℤ) (N : ℕ)
-    (hbc : ∀ j : ℕ, N ≤ j → ((A.field b)[[(j : ℤ)]]) c = 0)
-    (hab : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0)
-    (hac : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) c = 0)
-    (hL : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
-      ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0)
-    (hM : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
-      ((A.field (((A.field a)[[(i : ℤ)]]) b))[[(j : ℤ)]]) c = 0)
-    (hR : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
-      ((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c) = 0) :
+/-- The Leibniz form of the mode-bracket Jacobi identity on generators. -/
+theorem bracket_generator_leibniz (A : FormalVertexAxioms 𝕜 V)
+    (a b c : V) (m k l : ℤ) :
     bracket A (generator A a m) (bracket A (generator A b k) (generator A c l)) =
       bracket A (bracket A (generator A a m) (generator A b k)) (generator A c l) +
         bracket A (generator A b k) (bracket A (generator A a m) (generator A c l)) := by
-  rw [bracket_generator_nested_eq_sum A a b c m k l hbc
-      (fun i j hi ↦ hL i j (Or.inl hi)),
-    bracket_generator_iterated_eq_sum A a b c m k l hab
-      (fun i j hj ↦ hM i j (Or.inr hj)),
-    bracket_generator_nested_eq_sum A b a c k m l hac
-      (fun j i hj ↦ hR i j (Or.inr hj))]
+  classical
+  obtain ⟨P, hP⟩ := A.exists_nested_product_cutoff a b c
+  obtain ⟨Q, hQ⟩ := A.exists_iterated_product_cutoff a b c
+  obtain ⟨S, hS⟩ := A.exists_nested_product_cutoff b a c
+  let N := max (max P Q) S
+  have hP' : P ≤ N := by dsimp [N]; omega
+  have hQ' : Q ≤ N := by dsimp [N]; omega
+  have hS' : S ≤ N := by dsimp [N]; omega
+  have hL : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
+      ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 :=
+    fun i j hij ↦ hP i j (Or.imp (le_trans hP') (le_trans hP') hij)
+  have hM : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
+      ((A.field (((A.field a)[[(i : ℤ)]]) b))[[(j : ℤ)]]) c = 0 :=
+    fun i j hij ↦ hQ i j (Or.imp (le_trans hQ') (le_trans hQ') hij)
+  have hR : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
+      ((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c) = 0 :=
+    fun i j hij ↦ hS j i (Or.imp (le_trans hS') (le_trans hS') hij.symm)
+  rw [bracket_generator_nested_eq_sum A a b c m k l hL,
+    bracket_generator_iterated_eq_sum A a b c m k l hM,
+    bracket_generator_nested_eq_sum A b a c k m l
+      (fun j i hij ↦ hR i j hij.symm)]
   have hr : (∑ j ∈ Finset.range N, ∑ i ∈ Finset.range N,
       (Ring.choose (k : 𝕜) j * Ring.choose (m : 𝕜) i) •
         generator A (((A.field b)[[(j : ℤ)]]) (((A.field a)[[(i : ℤ)]]) c))
@@ -118,29 +125,5 @@ private theorem generator_jacobi_finite (A : FormalVertexAxioms 𝕜 V)
   simpa only [jacobiDefectPair, Finset.sum_product] using
     jacobiDefectPair_rectangle A a b c m k l N
       (jacobiDefectPair_zero A a b c m k l hL hM hR)
-
-/-- The Leibniz form of the mode-bracket Jacobi identity on generators. -/
-theorem bracket_generator_leibniz (A : FormalVertexAxioms 𝕜 V)
-    (a b c : V) (m k l : ℤ) :
-    bracket A (generator A a m) (bracket A (generator A b k) (generator A c l)) =
-      bracket A (bracket A (generator A a m) (generator A b k)) (generator A c l) +
-        bracket A (generator A b k) (bracket A (generator A a m) (generator A c l)) := by
-  classical
-  obtain ⟨P, hP⟩ := A.exists_nested_product_cutoff a b c
-  obtain ⟨Q, hQ⟩ := A.exists_iterated_product_cutoff a b c
-  obtain ⟨S, hS⟩ := A.exists_nested_product_cutoff b a c
-  obtain ⟨U, hU⟩ := A.exists_product_cutoff_finset_nat {(b, c), (a, b), (a, c)} Prod.fst Prod.snd
-  let N := max (max P Q) (max S U)
-  have hP' : P ≤ N := by dsimp [N]; omega
-  have hQ' : Q ≤ N := by dsimp [N]; omega
-  have hS' : S ≤ N := by dsimp [N]; omega
-  have hU' : U ≤ N := by dsimp [N]; omega
-  apply generator_jacobi_finite A a b c m k l N
-  · exact fun j hj ↦ hU (b, c) (by simp) j (le_trans hU' hj)
-  · exact fun i hi ↦ hU (a, b) (by simp) i (le_trans hU' hi)
-  · exact fun i hi ↦ hU (a, c) (by simp) i (le_trans hU' hi)
-  · exact fun i j hij ↦ hP i j (Or.imp (le_trans hP') (le_trans hP') hij)
-  · exact fun i j hij ↦ hQ i j (Or.imp (le_trans hQ') (le_trans hQ') hij)
-  · exact fun i j hij ↦ hS j i (Or.imp (le_trans hS') (le_trans hS') hij.symm)
 
 end TauCeti.FormalVertexAxioms.ModeQuotient
