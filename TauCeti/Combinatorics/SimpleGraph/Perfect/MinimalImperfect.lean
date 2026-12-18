@@ -87,12 +87,11 @@ structure IsMinimalImperfect (G : SimpleGraph V) : Prop where
 a perfect graph. -/
 theorem isMinimalImperfect_iff_forall_compl_singleton :
     G.IsMinimalImperfect ↔ ¬G.IsPerfect ∧ ∀ v, (G.induce {v}ᶜ).IsPerfect := by
-  refine ⟨fun h ↦ ⟨h.not_isPerfect, fun v ↦ h.isPerfect_induce ?_⟩, fun ⟨hG, h⟩ ↦ ⟨hG, ?_⟩⟩
-  · simp [← Set.compl_empty, compl_inj_iff]
-  · intro s hs
-    obtain ⟨v, hv⟩ := (Set.ne_univ_iff_exists_notMem s).1 hs
-    exact (h v).of_isIndContained
-      (G.induceHomOfLE (Set.subset_compl_singleton_iff.2 hv)).isIndContained
+  refine ⟨fun h ↦ ⟨h.not_isPerfect, fun v ↦ h.isPerfect_induce
+    (Set.compl_ne_univ.2 (Set.singleton_nonempty v))⟩, fun ⟨hG, h⟩ ↦ ⟨hG, fun s hs ↦ ?_⟩⟩
+  obtain ⟨v, hv⟩ := (Set.ne_univ_iff_exists_notMem s).1 hs
+  exact (h v).of_isIndContained
+    (G.induceHomOfLE (Set.subset_compl_singleton_iff.2 hv)).isIndContained
 
 namespace IsMinimalImperfect
 
@@ -103,11 +102,8 @@ include hG
 induced subgraph, which must be the whole graph. -/
 theorem finite : Finite V := by
   by_contra hV
-  obtain ⟨s, hs⟩ : ∃ s : Finset V,
-      (G.induce (s : Set V)).chromaticNumber ≠ (G.induce (s : Set V)).cliqueNum := by
-    simpa [isPerfect_def] using hG.not_isPerfect
-  have hne : (s : Set V) ≠ Set.univ := fun h ↦ hV (Set.finite_univ_iff.1 (h ▸ s.finite_toSet))
-  exact hs (hG.isPerfect_induce hne).chromaticNumber_eq_cliqueNum
+  obtain ⟨s, hs⟩ := exists_finset_not_isPerfect_induce hG.not_isPerfect
+  exact hs (hG.isPerfect_induce fun h ↦ hV (Set.finite_univ_iff.1 (h ▸ s.finite_toSet)))
 
 /-- A graph without edges is perfect, so a minimal imperfect graph has an edge. -/
 theorem ne_bot : G ≠ ⊥ := by
@@ -141,8 +137,8 @@ coloured with as many colours as the clique number of the whole graph. -/
 theorem colorable_induce_compl {S : Set V} (hS : S.Nonempty) :
     (G.induce Sᶜ).Colorable G.cliqueNum := by
   have := hG.finite
-  have hne : Sᶜ ≠ Set.univ := by simpa [← Set.compl_empty, compl_inj_iff] using hS.ne_empty
-  exact (hG.isPerfect_induce hne).colorable_cliqueNum.mono (G.cliqueNum_induce_le _)
+  exact (hG.isPerfect_induce (Set.compl_ne_univ.2 hS)).colorable_cliqueNum.mono
+    (G.cliqueNum_induce_le _)
 
 /-- The chromatic number of a minimal imperfect graph is one more than its clique number. -/
 theorem chromaticNumber_eq_cliqueNum_add_one : G.chromaticNumber = G.cliqueNum + 1 := by
@@ -160,9 +156,8 @@ theorem cliqueNum_induce_compl_eq {S : Set V} (hS : G.IsIndepSet S) (hne : S.Non
   have := hG.finite
   refine (G.cliqueNum_induce_le _).antisymm (Nat.le_of_not_lt fun hlt ↦ ?_)
   -- otherwise `G ∖ S` needs at most `ω(G) - 1` colours and `S` takes one more
-  have hc := (hG.isPerfect_induce (s := Sᶜ) ?_).colorable_cliqueNum
-  · exact hG.not_colorable_cliqueNum ((hS.colorable_succ hc).mono hlt)
-  · simpa [← Set.compl_empty, compl_inj_iff] using hne.ne_empty
+  have hc := (hG.isPerfect_induce (Set.compl_ne_univ.2 hne)).colorable_cliqueNum
+  exact hG.not_colorable_cliqueNum ((hS.colorable_succ hc).mono hlt)
 
 /-- In a minimal imperfect graph, every nonempty independent set `S` is disjoint from some clique
 with as many vertices as the clique number. -/
@@ -176,27 +171,9 @@ theorem exists_isNClique_cliqueNum_disjoint {S : Set V} (hS : G.IsIndepSet S)
 of the graph: otherwise some colour of an `ω(G)`-colouring of the other vertices would be free for
 it. -/
 theorem cliqueNum_le_degree (v : V) [Fintype (G.neighborSet v)] : G.cliqueNum ≤ G.degree v := by
-  classical
   by_contra! hlt
-  obtain ⟨c⟩ := hG.colorable_induce_compl (Set.singleton_nonempty v)
-  have hω : 0 < G.cliqueNum := by omega
-  -- the colours of the neighbours of `v`, and a colour that none of them has
-  let g : V → Fin G.cliqueNum := fun a ↦ if h : a = v then ⟨0, hω⟩ else c ⟨a, h⟩
-  obtain ⟨i, -, hi⟩ := Finset.exists_mem_notMem_of_card_lt_card
-    (s := (G.neighborFinset v).image g) (t := Finset.univ)
-    ((Finset.card_image_le).trans_lt (by simpa using hlt))
-  refine hG.not_colorable_cliqueNum ⟨Coloring.mk (fun a ↦ if a = v then i else g a) ?_⟩
-  intro a b hab
-  by_cases ha : a = v <;> by_cases hb : b = v
-  · exact absurd (ha.trans hb.symm) hab.ne
-  · subst ha
-    simp only [hb, ↓reduceIte]
-    exact fun h ↦ hi (Finset.mem_image.2 ⟨b, (mem_neighborFinset _ _ _).2 hab, h.symm⟩)
-  · subst hb
-    simp only [ha, ↓reduceIte]
-    exact fun h ↦ hi (Finset.mem_image.2 ⟨a, (mem_neighborFinset _ _ _).2 hab.symm, h⟩)
-  · simp only [ha, hb, g, ↓reduceIte, ↓reduceDIte]
-    exact c.valid (by simpa using hab)
+  exact hG.not_colorable_cliqueNum ((hG.colorable_induce_compl
+    (Set.singleton_nonempty v)).of_induce_compl_singleton_of_degree_lt hlt)
 
 end IsMinimalImperfect
 
@@ -339,12 +316,9 @@ theorem IsBerge.exists_isMinimumImperfect (hB : G.IsBerge) (hP : ¬G.IsPerfect) 
   classical
   -- a finite induced subgraph that is not perfect, moved to `Fin n`
   have hex : ∃ n, ∃ H : SimpleGraph (Fin n), H.IsBerge ∧ ¬H.IsPerfect := by
-    obtain ⟨s, hs⟩ : ∃ s : Finset V,
-        (G.induce (s : Set V)).chromaticNumber ≠ (G.induce (s : Set V)).cliqueNum := by
-      simpa [isPerfect_def] using hP
+    obtain ⟨s, hs⟩ := exists_finset_not_isPerfect_induce hP
     let e := Iso.map (Finite.equivFin (s : Set V)) (G.induce (s : Set V))
-    refine ⟨_, _, e.isBerge_iff.1 (hB.induce _), fun h ↦ hs ?_⟩
-    exact (e.isPerfect_iff.2 h).chromaticNumber_eq_cliqueNum
+    exact ⟨_, _, e.isBerge_iff.1 (hB.induce _), fun h ↦ hs (e.isPerfect_iff.2 h)⟩
   obtain ⟨H, hHB, hHP⟩ := Nat.find_spec hex
   refine ⟨_, H, inferInstance, hHB, hHP, fun m hm H' hH' ↦ ?_⟩
   rw [Nat.card_fin] at hm
