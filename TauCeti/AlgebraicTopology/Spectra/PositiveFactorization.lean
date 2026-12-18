@@ -184,21 +184,50 @@ namespace SymmetricSpectrum
 
 open SymmetricSequence
 
+/-- A positive level fibration is a Kan fibration in every strictly positive degree. -/
+def positiveLevelFibrations : MorphismProperty SymmetricSpectrum :=
+  levelsFrom sphere 1 (fibrations SSet.{0})
+
+/-- Positive level trivial fibrations lift against all monomorphisms in positive degrees. -/
+def positiveLevelTrivialFibrations : MorphismProperty SymmetricSpectrum :=
+  levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp
+
+@[simp]
+lemma positiveLevelFibrations_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    positiveLevelFibrations f ↔ ∀ n : ℕ, 1 ≤ n → Fibration ((evaluation n).map f).right := by
+  simp only [positiveLevelFibrations, levelsFrom_iff, HomotopicalAlgebra.fibration_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [← evaluation_eq_moduleLevel n]
+  exact Iff.rfl
+
+@[simp]
+lemma positiveLevelTrivialFibrations_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    positiveLevelTrivialFibrations f ↔
+      ∀ n : ℕ, 1 ≤ n → (monomorphisms SSet.{0}).rlp ((evaluation n).map f).right := by
+  simp only [positiveLevelTrivialFibrations, levelsFrom_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [← evaluation_eq_moduleLevel n]
+  exact Iff.rfl
+
+instance : IsWeakFactorizationSystem positiveLevelFibrations.llp positiveLevelFibrations :=
+  isWeakFactorizationSystem_levelsFrom_fibrations 1
+
 /-- Positive projective cofibrations lift on the left against maps that are level trivial
 fibrations in strictly positive degrees. -/
 def positiveProjectiveCofibrations : MorphismProperty SymmetricSpectrum :=
-  (levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp).llp
+  positiveLevelTrivialFibrations.llp
 
 instance isWeakFactorizationSystem_positiveProjectiveCofibrations :
     IsWeakFactorizationSystem positiveProjectiveCofibrations
-      (levelsFrom sphere 1 (monomorphisms SSet.{0}).rlp) :=
+      positiveLevelTrivialFibrations :=
   isWeakFactorizationSystem_levelsFrom_rlp_monomorphisms 1
 
 /-- Positive projective cofibrations of symmetric spectra are exactly ordinary projective
 cofibrations that are isomorphisms in degree zero. -/
 theorem positiveProjectiveCofibrations_iff {X Y : SymmetricSpectrum} (i : X ⟶ Y) :
     positiveProjectiveCofibrations i ↔ projectiveCofibrations i ∧ IsIso ((evaluation 0).map i) := by
-  rw [positiveProjectiveCofibrations, llp_levelsFrom_rlp_iff, projectiveCofibrations_iff]
+  rw [positiveProjectiveCofibrations, positiveLevelTrivialFibrations,
+    llp_levelsFrom_rlp_iff, projectiveCofibrations_iff]
   refine and_congr ?_ ?_
   · have h : levelsFrom sphere 0 (monomorphisms SSet.{0}).rlp = levelTrivialFibrations := by
       ext A B p

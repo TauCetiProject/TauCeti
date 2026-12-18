@@ -96,6 +96,11 @@ noncomputable def isInitialModuleLevelFree (R : SymmetricSequence.{0}) [MonObj R
 
 end SymmetricSequence
 
+/-- Evaluation of symmetric spectra is evaluation of modules over the sphere. -/
+lemma SymmetricSpectrum.evaluation_eq_moduleLevel (n : ℕ) :
+    SymmetricSpectrum.evaluation n = SymmetricSequence.moduleLevel SymmetricSequence.sphere n :=
+  (rfl)
+
 /-- Level evaluation preserves all small colimits. -/
 instance SymmetricSpectrum.evaluation_preservesColimits (n : ℕ) :
     PreservesColimits (evaluation n) where

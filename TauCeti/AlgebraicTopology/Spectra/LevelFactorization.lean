@@ -298,8 +298,9 @@ lemma levelFibrations_iff {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelFibrations f ↔ ∀ n, Fibration ((evaluation n).map f).right := by
   simp only [levelFibrations, levelsFrom_zero_iff,
     HomotopicalAlgebra.fibration_iff]
-  -- Sphere-module evaluation forgets the basepoint by taking the right component.
-  rfl
+  refine forall_congr' fun n ↦ ?_
+  rw [← evaluation_eq_moduleLevel n]
+  exact Iff.rfl
 
 /-- A map is a level trivial fibration exactly when its underlying map in every level lifts
 against all monomorphisms. -/
@@ -315,8 +316,9 @@ lemma levelEquivalences_iff {E E' : SymmetricSpectrum} (f : E ⟶ E') :
     levelEquivalences f ↔ ∀ n, WeakEquivalence ((evaluation n).map f).right := by
   simp only [levelEquivalences, levelsFrom_zero_iff,
     HomotopicalAlgebra.weakEquivalence_iff]
-  -- Sphere-module evaluation forgets the basepoint by taking the right component.
-  rfl
+  refine forall_congr' fun n ↦ ?_
+  rw [← evaluation_eq_moduleLevel n]
+  exact Iff.rfl
 
 /-- The level trivial fibrations are the maps lifting against the free cells on the boundary
 inclusions. -/
