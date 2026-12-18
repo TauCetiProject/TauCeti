@@ -59,23 +59,26 @@ theorem isDNC2_iff {X : Set ℕ} {f : ℕ → Bool} :
   refine forall_congr' fun c => ?_
   cases f (encode c) <;> simp [Code.encodeCode_eq]
 
+/-- Any Boolean function characterizing when the `e`-th diagonal `X`-computation outputs `0` is
+`DNC₂(X)`. -/
+theorem isDNC2_of_forall_iff_eval_eq_zero {X : Set ℕ} {f : ℕ → Bool}
+    (hf : ∀ e, f e = true ↔ Code.eval X.oracle (ofNat Code e) e = Part.some 0) :
+    IsDNC2 X f := by
+  intro c hc
+  rw [← Code.encodeCode_eq] at hc
+  cases hfc : f (encode c)
+  · simp only [hfc, Bool.false_eq_true, ↓reduceIte] at hc
+    exact Bool.false_ne_true (hfc.symm.trans ((hf (encode c)).2 (by simpa using hc)))
+  · simp only [hfc, ↓reduceIte] at hc
+    have h0 : Code.eval X.oracle c (encode c) = Part.some 0 := by
+      simpa using (hf (encode c)).1 hfc
+    exact absurd (Part.some_inj.1 (h0.symm.trans hc)) (by decide)
+
 /-- Every oracle `X` admits a 2-valued `X`-DNC function. -/
 theorem exists_isDNC2 (X : Set ℕ) : ∃ f : ℕ → Bool, IsDNC2 X f := by
   classical
-  refine ⟨fun e => decide (Code.eval X.oracle (ofNat Code e) e = Part.some 0), fun c h => ?_⟩
-  rw [← Code.encodeCode_eq] at h
-  dsimp only at h
-  by_cases hc : Code.eval X.oracle c (encode c) = Part.some 0
-  · have h0 :
-        decide (Code.eval X.oracle (ofNat Code (encode c)) (encode c) = Part.some 0) = true :=
-      decide_eq_true (by simpa [ofNat_encode] using hc)
-    simp only [h0, ↓reduceIte] at h
-    exact absurd (Part.some_inj.1 (hc.symm.trans h)) (by decide)
-  · have h0 :
-        decide (Code.eval X.oracle (ofNat Code (encode c)) (encode c) = Part.some 0) = false :=
-      decide_eq_false (by simpa [ofNat_encode] using hc)
-    simp only [h0, Bool.false_eq_true, ↓reduceIte] at h
-    exact hc h
+  exact ⟨fun e => decide (Code.eval X.oracle (ofNat Code e) e = Part.some 0),
+    isDNC2_of_forall_iff_eval_eq_zero fun _ => decide_eq_true_iff⟩
 
 /-- No 2-valued `X`-DNC function is `X`-computable. -/
 theorem IsDNC2.not_computableIn {X : Set ℕ} {f : ℕ → Bool} (hf : IsDNC2 X f) :
@@ -88,53 +91,83 @@ theorem IsDNC2.not_computableIn {X : Set ℕ} {f : ℕ → Bool} (hf : IsDNC2 X 
   have heq : Code.eval X.oracle c (encode c) = Part.some (f (encode c)).toNat := congrFun hc_eval _
   exact (isDNC2_iff.1 hf) c heq
 
+private def evalnCheckTree (X : Set ℕ) (code : ℕ → Code) (ok : ℕ → Bool → Bool) :
+    Descriptive.tree Bool where
+  val := {σ : List Bool | ∀ (x : ℕ) (hx : x < σ.length) (d : Code.Halt),
+    Code.evaln (Code.setAnswers X) σ.length (code x) x = some d → ok d.output σ[x] = true}
+  property := by
+    rintro σ a hmem x hx d hd
+    have hx' : x < (σ ++ [a]).length := by simp; omega
+    have hd' := Code.evaln_mono (by simp : σ.length ≤ (σ ++ [a]).length) hd
+    simpa [List.getElem_append_left hx] using hmem x hx' d hd'
+
+private theorem isSigma_zero_mem_evalnCheckTree (X : Set ℕ) {code : ℕ → Code}
+    (hcode : Primrec code) {ok : ℕ → Bool → Bool} (hok : Primrec₂ ok) :
+    IsSigma X 0 (· ∈ (evalnCheckTree X code ok : Set (List Bool))) := by
+  have hev : ComputableIn {X.oracle} fun q : List Bool × ℕ =>
+      Code.evaln (Code.setAnswers X) q.1.length (code q.2) q.2 :=
+    (Code.computableIn_evaln_setAnswers X).comp
+      ((Primrec.list_length.comp Primrec.fst).computableIn.pair
+        ((hcode.computableIn.comp ComputableIn.snd).pair ComputableIn.snd))
+  have hbit : Primrec fun q : List Bool × ℕ => q.1[q.2]?.getD false :=
+    Primrec.option_getD.comp (Primrec.list_getElem?.comp Primrec.fst Primrec.snd)
+      (Primrec.const false)
+  have hr : IsSigma X 0 fun p : (List Bool × ℕ) × Code.Halt =>
+      ok p.2.output (p.1.1[p.1.2]?.getD false) = true :=
+    isSigma_zero_iff.2 ⟨fun p => ok p.2.output (p.1.1[p.1.2]?.getD false),
+      (hok.comp (Code.Halt.primrec_output.comp Primrec.snd)
+        (hbit.comp Primrec.fst)).computableIn,
+      fun _ => Iff.rfl⟩
+  refine ((hr.forall_eq_some hev).forall_lt Primrec.list_length.computableIn).of_eq fun σ => ?_
+  exact forall₂_congr fun x hx => by simp [List.getElem?_eq_getElem hx]
+
+private theorem evalnCheckTree_branch_spec {X : Set ℕ} {code : ℕ → Code} {ok : ℕ → Bool → Bool}
+    {f : ℕ → Bool} (hf : Descriptive.Tree.IsBranch (evalnCheckTree X code ok) f) {x y : ℕ}
+    (hy : y ∈ Code.eval X.oracle (code x) x) : ok y (f x) = true := by
+  obtain ⟨k, d, hd, rfl⟩ :=
+    Code.exists_evaln_eq_some_of_mem_eval (σ := Code.setAnswers X) (by simp) hy
+  let n := max k (x + 1)
+  have hlt : x < (Descriptive.Tree.initialSegment f n).length := by
+    rw [Descriptive.Tree.length_initialSegment]
+    exact Nat.lt_of_lt_of_le (Nat.lt_succ_self x) (le_max_right _ _)
+  have hd' : Code.evaln (Code.setAnswers X) (Descriptive.Tree.initialSegment f n).length
+      (code x) x = some d := by
+    rw [Descriptive.Tree.length_initialSegment]
+    exact Code.evaln_mono (le_max_left _ _) hd
+  have hok := (Descriptive.Tree.isBranch_iff.1 hf n) x hlt d hd'
+  simpa [Descriptive.Tree.initialSegment_def] using hok
+
 /-- The **relativized Kleene tree** of 2-valued `X`-DNC prefixes: strings `σ : List Bool` not
 refuted within `σ.length` steps of bounded evaluation against `X`. -/
-def dnc2Tree (X : Set ℕ) : Descriptive.tree Bool where
-  val := {σ : List Bool | ∀ (e : ℕ) (he : e < σ.length) (d : Code.Halt),
-    Code.evaln (Code.setAnswers X) σ.length (ofNat Code e) e = some d → d.output ≠ σ[e].toNat}
-  property := by
-    rintro σ a hmem e he d hd
-    have he' : e < (σ ++ [a]).length := by simp; omega
-    have hd' := Code.evaln_mono (by simp : σ.length ≤ (σ ++ [a]).length) hd
-    simpa [List.getElem_append_left he] using hmem e he' d hd'
+def dnc2Tree (X : Set ℕ) : Descriptive.tree Bool :=
+  evalnCheckTree X (ofNat Code) fun y b => !(y == b.toNat)
 
 /-- Membership in `dnc2Tree X`. -/
 theorem mem_dnc2Tree_iff {X : Set ℕ} {σ : List Bool} :
     σ ∈ dnc2Tree X ↔ ∀ (e : ℕ) (he : e < σ.length) (d : Code.Halt),
-      Code.evaln (Code.setAnswers X) σ.length (ofNat Code e) e = some d → d.output ≠ σ[e].toNat :=
-  Iff.rfl
+      Code.evaln (Code.setAnswers X) σ.length (ofNat Code e) e = some d →
+        d.output ≠ σ[e].toNat := by
+  simp [dnc2Tree, evalnCheckTree]
 
 /-- Infinite branches of `dnc2Tree X` are precisely the `DNC₂(X)` functions. -/
 @[simp]
 theorem isBranch_dnc2Tree_iff {X : Set ℕ} {f : ℕ → Bool} :
     Descriptive.Tree.IsBranch (dnc2Tree X) f ↔ IsDNC2 X f := by
-  rw [Descriptive.Tree.isBranch_iff, isDNC2_iff]
+  rw [isDNC2_iff]
   constructor
   · intro hf c hceval
-    obtain ⟨k, d, hd, hdout⟩ :=
-      Code.exists_evaln_eq_some_of_mem_eval (σ := Code.setAnswers X) (by simp)
-        (hceval ▸ Part.mem_some _)
-    let n := max k (encode c + 1)
-    have hlt : encode c < (Descriptive.Tree.initialSegment f n).length := by
-      rw [Descriptive.Tree.length_initialSegment]
-      exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _)
-    have hd' : Code.evaln (Code.setAnswers X)
-        (Descriptive.Tree.initialSegment f n).length (ofNat Code (encode c)) (encode c) =
-        some d := by
-      rw [ofNat_encode, Descriptive.Tree.length_initialSegment]
-      exact Code.evaln_mono (le_max_left _ _) hd
-    have hne := (mem_dnc2Tree_iff.1 (hf n)) (encode c) hlt d hd'
-    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn] at hne
-    exact hne hdout
-  · intro hf n e he d hd
-    have hmem : d.output ∈ Code.eval X.oracle (ofNat Code e) e :=
-      Code.evaln_sound hd (by simp)
+    have hok := evalnCheckTree_branch_spec hf (x := encode c)
+      (by simpa [ofNat_encode] using hceval ▸ Part.mem_some _)
+    simp at hok
+  · intro hf
+    rw [Descriptive.Tree.isBranch_iff]
+    intro n e he d hd
     have heq : Code.eval X.oracle (ofNat Code e) e = Part.some d.output :=
-      Part.eq_some_iff.2 hmem
+      Part.eq_some_iff.2 (Code.evaln_sound hd (by simp))
     have hne := hf (ofNat Code e)
     rw [encode_ofNat] at hne
-    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn]
+    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, Bool.not_eq_true',
+      beq_eq_false_iff_ne, ne_eq]
     intro hdeq
     exact hne (by simpa [hdeq] using heq)
 
@@ -148,31 +181,10 @@ theorem infinite_dnc2Tree (X : Set ℕ) : (dnc2Tree X : Set (List Bool)).Infinit
 
 /-- Membership in `dnc2Tree X` is `Σ⁰₀(X)`. -/
 theorem isSigma_zero_mem_dnc2Tree (X : Set ℕ) :
-    IsSigma X 0 (· ∈ (dnc2Tree X : Set (List Bool))) := by
-  let check : Option Code.Halt × ℕ → Bool := fun p =>
-    Option.casesOn p.1 true fun d => !(d.output == p.2)
-  have hcheck : Primrec check :=
-    Primrec.option_casesOn Primrec.fst (Primrec.const true)
-      (Primrec₂.mk (Primrec.not.comp (Primrec.beq.comp
-        (Code.Halt.primrec_output.comp Primrec.snd) (Primrec.snd.comp Primrec.fst))))
-  have hev : ComputableIn {X.oracle} fun q : List Bool × ℕ =>
-      Code.evaln (Code.setAnswers X) q.1.length (ofNat Code q.2) q.2 :=
-    (Code.computableIn_evaln_setAnswers X).comp
-      ((Primrec.list_length.comp Primrec.fst).computableIn.pair
-        (((Primrec.ofNat Code).computableIn.comp ComputableIn.snd).pair ComputableIn.snd))
-  have hbit : Primrec fun q : List Bool × ℕ => (q.1[q.2]?.getD false).toNat :=
-    (Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)).comp
-      (Primrec.option_getD.comp (Primrec.list_getElem?.comp Primrec.fst Primrec.snd)
-        (Primrec.const false))
-  have hpred : IsSigma X 0 fun q : List Bool × ℕ =>
-      ∀ d : Code.Halt, Code.evaln (Code.setAnswers X) q.1.length (ofNat Code q.2) q.2 = some d →
-        d.output ≠ (q.1[q.2]?.getD false).toNat := by
-    refine isSigma_zero_iff.2
-      ⟨_, hcheck.computableIn.comp (hev.pair hbit.computableIn), fun q => ?_⟩
-    cases Code.evaln (Code.setAnswers X) q.1.length (ofNat Code q.2) q.2 <;> simp [check]
-  refine (hpred.forall_lt Primrec.list_length.computableIn).of_eq fun σ => ?_
-  rw [SetLike.mem_coe, mem_dnc2Tree_iff]
-  exact forall₂_congr fun e he => by simp [List.getElem?_eq_getElem he]
+    IsSigma X 0 (· ∈ (dnc2Tree X : Set (List Bool))) :=
+  isSigma_zero_mem_evalnCheckTree X (Primrec.ofNat Code)
+    (Primrec₂.mk (Primrec.not.comp (Primrec.beq.comp Primrec.fst
+      ((Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)).comp Primrec.snd))))
 
 /-- The encoded node set of `dnc2Tree X` is Turing reducible to `X`. -/
 theorem turingReducible_encode_dnc2Tree (X : Set ℕ) :
@@ -226,39 +238,41 @@ theorem IsPAOver.not_turingReducible {P X : Set ℕ} (hP : IsPAOver P X) :
   exact (isBranch_dnc2Tree_iff.1 hfT).not_computableIn
     (computableIn_bool_iff_turingReducible.2 (hfP.trans hPX))
 
-private theorem exists_dncBranchTest {X : Set ℕ} {T : Descriptive.tree Bool}
-    (hTX : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle) :
-    ∃ ext : List Bool × ℕ → Bool, ComputableIn {X.oracle} ext ∧
-      (∀ q : List Bool × ℕ, ext q = true ↔ ∃ τ : List Bool, τ.length = q.2 ∧ q.1 ++ τ ∈ T) ∧
-      RecursiveIn {X.oracle} fun σ : List Bool =>
-        (Nat.rfind fun k => Part.some (if k % 2 = 0 then !ext (σ ++ [false], k / 2)
-          else !ext (σ ++ [true], k / 2))).map (· % 2) := by
-  have hTσ : IsSigma X 0 (· ∈ (T : Set (List Bool))) :=
-    isSigma_zero_mem_iff_turingReducible_encode_image.2 hTX
-  have hlen : IsSigma X 0 fun q : List Bool × ℕ =>
-      ∃ τ : List Bool, τ.length = q.2 ∧ q.1 ++ τ ∈ T :=
-    (hTσ.preimage
-      (Primrec.list_append.comp Primrec.fst Primrec.snd).computableIn).exists_boolList_length
-  obtain ⟨ext, hext_comp, hext⟩ := isSigma_zero_iff.1 hlen
-  have hside (b : Bool) : ComputableIn {X.oracle} fun q : List Bool × ℕ => !ext (q.1 ++ [b], q.2) :=
-    Primrec.not.computableIn.comp (hext_comp.comp
-      ((Primrec.list_concat.comp Primrec.fst (Primrec.const b)).computableIn.pair ComputableIn.snd))
-  have harg : ComputableIn {X.oracle} fun q : List Bool × ℕ => (q.1, q.2 / 2) :=
-    ComputableIn.fst.pair (Primrec.nat_div.comp Primrec.snd (Primrec.const 2)).computableIn
-  have htest : ComputableIn {X.oracle} fun q : List Bool × ℕ =>
-      if q.2 % 2 = 0 then !ext (q.1 ++ [false], q.2 / 2) else !ext (q.1 ++ [true], q.2 / 2) :=
-    ComputableIn.ite
-      (Primrec.eq.decide.comp (Primrec.nat_mod.comp Primrec.snd (Primrec.const 2))
-        (Primrec.const 0)).computableIn
-      ((hside false).comp harg) ((hside true).comp harg)
-  have hr := RecursiveIn.rfind
-    (p := fun σ k => Part.some
-      (if k % 2 = 0 then !ext (σ ++ [false], k / 2) else !ext (σ ++ [true], k / 2)))
-    (ComputableIn₂.recursiveIn₂ htest)
-  have hmod : Nat.Primrec (· % 2) :=
-    Primrec.nat_iff.1 (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-  exact ⟨ext, hext_comp, hext, (Nat.RecursiveIn.map_primrec hr hmod).of_eq fun n => by
-    cases decode (α := List Bool) n <;> simp [Part.map_map, Function.comp_def, encode_nat]⟩
+private def firstWitness {α : Type*} (b₀ b₁ : α → ℕ → Bool) (a : α) : Part Bool :=
+  Nat.rfindOpt fun k => cond (b₀ a k) (some false) (cond (b₁ a k) (some true) none)
+
+private theorem recursiveIn_firstWitness {α : Type*} [Primcodable α] {X : Set ℕ}
+    {b₀ b₁ : α → ℕ → Bool} (hb₀ : ComputableIn₂ {X.oracle} b₀)
+    (hb₁ : ComputableIn₂ {X.oracle} b₁) :
+    RecursiveIn {X.oracle} (firstWitness b₀ b₁) :=
+  RecursiveIn.rfindOpt <|
+    hb₀.cond (ComputableIn.const (some false))
+      (hb₁.cond (ComputableIn.const (some true)) (ComputableIn.const none))
+
+private theorem firstWitness_dom {α : Type*} {b₀ b₁ : α → ℕ → Bool} {a : α}
+    (h : (∃ m, b₀ a m = true) ∨ (∃ m, b₁ a m = true)) : (firstWitness b₀ b₁ a).Dom :=
+  Nat.rfindOpt_dom.2 <| by
+    rcases h with ⟨m, hm⟩ | ⟨m, hm⟩
+    · exact ⟨m, false, by simp [hm]⟩
+    · cases h0 : b₀ a m
+      · exact ⟨m, true, by simp [h0, hm]⟩
+      · exact ⟨m, false, by simp [h0]⟩
+
+private theorem mem_firstWitness_false {α : Type*} {b₀ b₁ : α → ℕ → Bool} {a : α}
+    (h : false ∈ firstWitness b₀ b₁ a) : ∃ k, b₀ a k = true := by
+  obtain ⟨k, hk⟩ := Nat.rfindOpt_spec h
+  cases h0 : b₀ a k
+  · cases h1 : b₁ a k <;> simp [h0, h1] at hk
+  · exact ⟨k, h0⟩
+
+private theorem mem_firstWitness_true {α : Type*} {b₀ b₁ : α → ℕ → Bool} {a : α}
+    (h : true ∈ firstWitness b₀ b₁ a) : ∃ k, b₁ a k = true := by
+  obtain ⟨k, hk⟩ := Nat.rfindOpt_spec h
+  cases h0 : b₀ a k
+  · cases h1 : b₁ a k
+    · simp [h0, h1] at hk
+    · exact ⟨k, h1⟩
+  · simp [h0] at hk
 
 private theorem exists_dncBranchSearch_code {X : Set ℕ} {T : Descriptive.tree Bool}
     (hTX : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle) :
@@ -268,49 +282,51 @@ private theorem exists_dncBranchSearch_code {X : Set ℕ} {T : Descriptive.tree 
         (1 ∈ Code.eval X.oracle c (encode σ) → b = false) →
         (Descriptive.Tree.subAt T (σ ++ [b]) : Set (List Bool)).Infinite := by
   classical
-  obtain ⟨ext, _, hext, hrec⟩ := exists_dncBranchTest (T := T) hTX
-  let test : List Bool × ℕ → Bool := fun q =>
-    if q.2 % 2 = 0 then !ext (q.1 ++ [false], q.2 / 2) else !ext (q.1 ++ [true], q.2 / 2)
-  let φ : List Bool →. ℕ := fun σ => (Nat.rfind fun k => Part.some (test (σ, k))).map (· % 2)
-  have hφ_nat : Nat.RecursiveIn {X.oracle}
-      fun n => (Part.ofOption (decode (α := List Bool) n)).bind φ := by
-    unfold RecursiveIn at hrec
-    exact hrec.of_eq fun n => by
-      cases decode (α := List Bool) n <;> simp [φ, test, Part.map_map, Function.comp_def]
-  obtain ⟨c, hc⟩ := Code.exists_code.1 hφ_nat
+  have hTσ : IsSigma X 0 (· ∈ (T : Set (List Bool))) :=
+    isSigma_zero_mem_iff_turingReducible_encode_image.2 hTX
+  have hlen : IsSigma X 0 fun q : List Bool × ℕ =>
+      ∃ τ : List Bool, τ.length = q.2 ∧ q.1 ++ τ ∈ T :=
+    (hTσ.preimage
+      (Primrec.list_append.comp Primrec.fst Primrec.snd).computableIn).exists_boolList_length
+  obtain ⟨ext, hext_comp, hext⟩ := isSigma_zero_iff.1 hlen
+  let dec : ℕ → List Bool := fun n => (decode (α := List Bool) n).getD []
+  have hdec : Computable dec := Computable.decode.option_getD (Computable.const [])
+  let side (b : Bool) : ℕ → ℕ → Bool := fun n m => !ext (dec n ++ [b], m)
+  have hside (b : Bool) : ComputableIn₂ {X.oracle} (side b) :=
+    Primrec.not.computableIn.comp (hext_comp.comp
+      (((Primrec.list_concat.comp Primrec.id (Primrec.const b)).computableIn.comp
+        (hdec.computableIn.comp ComputableIn.fst)).pair ComputableIn.snd))
+  have hφ : RecursiveIn {X.oracle} (firstWitness (side false) (side true)) :=
+    recursiveIn_firstWitness (hside false) (hside true)
+  obtain ⟨c, hc⟩ := Code.exists_code.1 (RecursiveIn.iff_nat_map_encode.1 hφ)
   refine ⟨c, fun σ hσ b hb => ?_⟩
-  have hφσ : Code.eval X.oracle c (encode σ) = φ σ := by
-    rw [hc]; simp only [encodek, Part.coe_some]; exact Part.bind_some σ φ
-  rw [hφσ] at hb
+  rw [hc] at hb
   by_contra hfin
   obtain ⟨b', hb'⟩ := Descriptive.Tree.exists_infinite_subAt_concat hσ
   obtain rfl : b' = !b := by cases b <;> cases b' <;> simp_all
-  have hfin' : ¬ (Descriptive.Tree.subAt T (σ ++ [b]) : Set (List Bool)).Infinite := hfin
-  rw [Descriptive.Tree.infinite_iff_forall_exists_length] at hfin'
-  push Not at hfin'
-  obtain ⟨m, hm⟩ := hfin'
+  rw [Descriptive.Tree.infinite_iff_forall_exists_length] at hfin
+  push Not at hfin
+  obtain ⟨m, hm⟩ := hfin
   have hext_false : ext (σ ++ [b], m) = false := Bool.eq_false_iff.2 fun ht =>
     let ⟨τ, hlenτ, hmemτ⟩ := (hext (σ ++ [b], m)).1 ht
     hm τ ((Descriptive.Tree.mem_subAt T (σ ++ [b]) τ).2 hmemτ) hlenτ
-  have hdom : (Nat.rfind (p := fun k => Part.some (test (σ, k)))).Dom :=
-    Nat.rfind_dom.2 ⟨if b then 2 * m + 1 else 2 * m,
-      by cases b <;> simp [test, hext_false, Nat.mul_add_div],
-      fun {k} _ => Part.some_dom (test (σ, k))⟩
-  obtain ⟨k, hk⟩ := Part.dom_iff_mem.1 hdom
-  have htrue : test (σ, k) = true := by simpa using (Nat.mem_rfind.1 hk).1
-  have hinf_other : ext (σ ++ [!b], k / 2) = true := (hext (σ ++ [!b], k / 2)).2 (by
-    have := (Descriptive.Tree.infinite_iff_forall_exists_length.1 hb') (k / 2)
+  have hdom : (firstWitness (side false) (side true) (encode σ)).Dom := firstWitness_dom <| by
+    cases b
+    · exact Or.inl ⟨m, by simp [side, dec, hext_false]⟩
+    · exact Or.inr ⟨m, by simp [side, dec, hext_false]⟩
+  obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 hdom
+  have hinf_other (k : ℕ) : ext (σ ++ [!b], k) = true := (hext (σ ++ [!b], k)).2 (by
+    have := (Descriptive.Tree.infinite_iff_forall_exists_length.1 hb') k
     simpa [Descriptive.Tree.mem_subAt, and_comm] using this)
-  rcases Nat.mod_two_eq_zero_or_one k with hkmod | hkmod
-  · cases b
-    · exact Bool.noConfusion (hb.1 ((Part.mem_map_iff _).2 ⟨k, hk, by simp [hkmod]⟩))
-    · simp only [test, hkmod, ↓reduceIte, Bool.not_eq_true', Bool.not_true] at htrue hinf_other
-      exact absurd (hinf_other.symm.trans htrue) (by decide)
-  · cases b
-    · simp only [test, hkmod, one_ne_zero, ↓reduceIte, Bool.not_eq_true', Bool.not_false]
-        at htrue hinf_other
-      exact absurd (hinf_other.symm.trans htrue) (by decide)
-    · exact Bool.noConfusion (hb.2 ((Part.mem_map_iff _).2 ⟨k, hk, by simp [hkmod]⟩))
+  cases b <;> cases hw_val : w
+  · exact Bool.noConfusion (hb.1 ((Part.mem_map_iff _).2 ⟨false, hw_val ▸ hw, encode_false⟩))
+  · obtain ⟨k, hk⟩ := mem_firstWitness_true (hw_val ▸ hw)
+    simp only [side, dec, encodek, Option.getD_some, Bool.not_eq_true'] at hk
+    simpa [hk] using hinf_other k
+  · obtain ⟨k, hk⟩ := mem_firstWitness_false (hw_val ▸ hw)
+    simp only [side, dec, encodek, Option.getD_some, Bool.not_eq_true'] at hk
+    simpa [hk] using hinf_other k
+  · exact Bool.noConfusion (hb.2 ((Part.mem_map_iff _).2 ⟨true, hw_val ▸ hw, encode_true⟩))
 
 private theorem exists_isBranch_of_isDNC2 {P X : Set ℕ} {f : ℕ → Bool}
     (hf_comp : ComputableIn {P.oracle} f) (hf_dnc : IsDNC2 X f)
@@ -370,46 +386,6 @@ theorem isPAOver_iff_exists_computableIn_isDNC2 {P X : Set ℕ} :
   · rintro ⟨f, hf_comp, hf_dnc⟩ T hT hTX
     exact exists_isBranch_of_isDNC2 hf_comp hf_dnc hT hTX
 
-private def extensionTree (X : Set ℕ) (c : Code) : Descriptive.tree Bool where
-  val := {σ : List Bool | ∀ (x : ℕ) (hx : x < σ.length) (d : Code.Halt),
-    Code.evaln (Code.setAnswers X) σ.length c x = some d → d.output = encode σ[x]}
-  property := by
-    rintro σ a hmem x hx d hd
-    have hx' : x < (σ ++ [a]).length := by simp; omega
-    have hd' := Code.evaln_mono (by simp : σ.length ≤ (σ ++ [a]).length) hd
-    simpa [List.getElem_append_left hx] using hmem x hx' d hd'
-
-private theorem mem_extensionTree_iff {X : Set ℕ} {c : Code} {σ : List Bool} :
-    σ ∈ extensionTree X c ↔ ∀ (x : ℕ) (hx : x < σ.length) (d : Code.Halt),
-      Code.evaln (Code.setAnswers X) σ.length c x = some d → d.output = encode σ[x] :=
-  Iff.rfl
-
-private theorem isSigma_zero_mem_extensionTree (X : Set ℕ) (c : Code) :
-    IsSigma X 0 (· ∈ (extensionTree X c : Set (List Bool))) := by
-  let check : Option Code.Halt × ℕ → Bool := fun p =>
-    Option.casesOn p.1 true fun d => d.output == p.2
-  have hcheck : Primrec check :=
-    Primrec.option_casesOn Primrec.fst (Primrec.const true)
-      (Primrec₂.mk (Primrec.beq.comp
-        (Code.Halt.primrec_output.comp Primrec.snd) (Primrec.snd.comp Primrec.fst)))
-  have hev : ComputableIn {X.oracle} fun q : List Bool × ℕ =>
-      Code.evaln (Code.setAnswers X) q.1.length c q.2 :=
-    (Code.computableIn_evaln_setAnswers X).comp
-      ((Primrec.list_length.comp Primrec.fst).computableIn.pair
-        ((ComputableIn.const c).pair ComputableIn.snd))
-  have henc : Primrec fun q : List Bool × ℕ => encode (q.1[q.2]?.getD false) :=
-    Primrec.encode.comp (Primrec.option_getD.comp
-      (Primrec.list_getElem?.comp Primrec.fst Primrec.snd) (Primrec.const false))
-  have hpred : IsSigma X 0 fun q : List Bool × ℕ =>
-      ∀ d : Code.Halt, Code.evaln (Code.setAnswers X) q.1.length c q.2 = some d →
-        d.output = encode (q.1[q.2]?.getD false) := by
-    refine isSigma_zero_iff.2
-      ⟨_, hcheck.computableIn.comp (hev.pair henc.computableIn), fun q => ?_⟩
-    cases Code.evaln (Code.setAnswers X) q.1.length c q.2 <;> simp [check]
-  refine (hpred.forall_lt Primrec.list_length.computableIn).of_eq fun σ => ?_
-  rw [SetLike.mem_coe, mem_extensionTree_iff]
-  exact forall₂_congr fun x hx => by simp [List.getElem?_eq_getElem hx]
-
 private theorem isPAOver_imp_forall_recursiveIn_exists_extension {P X : Set ℕ} (hP : IsPAOver P X)
     {φ : ℕ →. Bool} (hφ : RecursiveIn {X.oracle} φ) :
     ∃ g : ℕ → Bool, ComputableIn {P.oracle} g ∧ ∀ x b, b ∈ φ x → g x = b := by
@@ -417,7 +393,8 @@ private theorem isPAOver_imp_forall_recursiveIn_exists_extension {P X : Set ℕ}
   have hnat : Nat.RecursiveIn {X.oracle} fun n => (φ n).map encode :=
     RecursiveIn.iff_nat_map_encode.1 hφ
   obtain ⟨c, hc⟩ := Code.exists_code.1 hnat
-  have hTinf : (extensionTree X c : Set (List Bool)).Infinite := by
+  let T := evalnCheckTree X (fun _ => c) fun y b => y == encode b
+  have hTinf : (T : Set (List Bool)).Infinite := by
     let g₀ : ℕ → Bool := fun x => if h : (φ x).Dom then (φ x).get h else false
     refine Descriptive.Tree.infinite_iff_forall_exists_length.2 fun n =>
       ⟨Descriptive.Tree.initialSegment g₀ n, ?_, Descriptive.Tree.length_initialSegment g₀ n⟩
@@ -429,27 +406,15 @@ private theorem isPAOver_imp_forall_recursiveIn_exists_extension {P X : Set ℕ}
     have hg₀ : g₀ x = b := by
       simp only [g₀, dite_eq_left hdom]
       exact Part.get_eq_of_mem hbφ hdom
-    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, hg₀, hbout]
-  have hTX :
-      TuringReducible (Encodable.encode '' (extensionTree X c : Set (List Bool))).oracle
-        X.oracle :=
-    isSigma_zero_mem_iff_turingReducible_encode_image.1 (isSigma_zero_mem_extensionTree X c)
-  obtain ⟨g, hgT, hgP⟩ := hP (extensionTree X c) hTinf hTX
+    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, hg₀, hbout, beq_self_eq_true]
+  have hTX : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle :=
+    isSigma_zero_mem_iff_turingReducible_encode_image.1
+      (isSigma_zero_mem_evalnCheckTree X (Primrec.const c)
+        (Primrec₂.mk (Primrec.beq.comp Primrec.fst (Primrec.encode.comp Primrec.snd))))
+  obtain ⟨g, hgT, hgP⟩ := hP T hTinf hTX
   refine ⟨g, computableIn_bool_iff_turingReducible.2 hgP, fun x b hb => ?_⟩
   have hmem : encode b ∈ Code.eval X.oracle c x := hc ▸ (Part.mem_map_iff _).2 ⟨b, hb, rfl⟩
-  obtain ⟨k, d, hd, hdout⟩ :=
-    Code.exists_evaln_eq_some_of_mem_eval (σ := Code.setAnswers X) (by simp) hmem
-  let n := max k (x + 1)
-  have hlt : x < (Descriptive.Tree.initialSegment g n).length := by
-    rw [Descriptive.Tree.length_initialSegment]
-    exact Nat.lt_of_lt_of_le (Nat.lt_succ_self x) (le_max_right _ _)
-  have hd' : Code.evaln (Code.setAnswers X) (Descriptive.Tree.initialSegment g n).length c x =
-      some d := by
-    rw [Descriptive.Tree.length_initialSegment]
-    exact Code.evaln_mono (le_max_left _ _) hd
-  have heq := (Descriptive.Tree.isBranch_iff.1 hgT n) x hlt d hd'
-  simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn] at heq
-  exact encode_injective (heq.symm.trans hdout)
+  exact encode_injective (beq_iff_eq.1 (evalnCheckTree_branch_spec hgT hmem)).symm
 
 /-- `P` has PA degree over `X` if and only if `P` computes a total extension of every 2-valued
 partial `X`-computable function [DM, Prop. 2.8.14, Thm. 2.8.25]. -/
@@ -484,47 +449,27 @@ private theorem isPAOver_imp_forall_isPi_one_select {P X : Set ℕ} (hP : IsPAOv
     ∃ h : ℕ → Bool, ComputableIn {P.oracle} h ∧ ∀ n, if h n then p₁ n else p₀ n := by
   obtain ⟨b₀, hb₀, heq₀⟩ := isSigma_one_iff.1 (isSigma_not_iff.2 hp₀)
   obtain ⟨b₁, hb₁, heq₁⟩ := isSigma_one_iff.1 (isSigma_not_iff.2 hp₁)
-  let test : ℕ × ℕ → Bool := fun q =>
-    if q.2 % 2 = 0 then b₁ (q.1, q.2 / 2) else b₀ (q.1, q.2 / 2)
-  let φ : ℕ →. Bool := fun n =>
-    (Nat.rfind fun k => Part.some (test (n, k))).map fun k => decide (k % 2 = 1)
-  have hφ : RecursiveIn {X.oracle} φ := by
-    have harg : ComputableIn {X.oracle} fun q : ℕ × ℕ => (q.1, q.2 / 2) :=
-      ComputableIn.fst.pair (Primrec.nat_div.comp Primrec.snd (Primrec.const 2)).computableIn
-    have htest : ComputableIn {X.oracle} test :=
-      ComputableIn.ite
-        (Primrec.eq.decide.comp (Primrec.nat_mod.comp Primrec.snd (Primrec.const 2))
-          (Primrec.const 0)).computableIn
-        (hb₁.comp harg) (hb₀.comp harg)
-    have hr := RecursiveIn.rfind (p := fun n k => Part.some (test (n, k)))
-      (ComputableIn₂.recursiveIn₂ htest)
-    have hdec : Nat.Primrec fun k => encode (decide (k % 2 = 1)) :=
-      Primrec.nat_iff.1 (Primrec.encode.comp
-        (Primrec.eq.decide.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-          (Primrec.const 1)))
-    exact RecursiveIn.iff_nat_map_encode.2 ((Nat.RecursiveIn.map_primrec hr hdec).of_eq fun n => by
-      simp [φ, Part.map_map, Function.comp_def])
+  let φ : ℕ →. Bool := firstWitness (Function.curry b₁) (Function.curry b₀)
+  have hφ : RecursiveIn {X.oracle} φ := recursiveIn_firstWitness hb₁ hb₀
   obtain ⟨h, hh_comp, hh_ext⟩ := isPAOver_imp_forall_recursiveIn_exists_extension hP hφ
   refine ⟨h, hh_comp, fun n => ?_⟩
   cases hn : h n
   · by_contra hnp0
     obtain ⟨m, hm⟩ := (heq₀ n).1 hnp0
-    obtain ⟨k, hk⟩ := Part.dom_iff_mem.1 (Nat.rfind_dom.2
-      ⟨2 * m + 1, by simp [test, hm, Nat.mul_add_div], fun {k} _ => Part.some_dom (test (n, k))⟩)
-    have hspec : test (n, k) = true := by simpa using (Nat.mem_rfind.1 hk).1
-    rcases Nat.mod_two_eq_zero_or_one k with hkmod | hkmod
-    · exact (heq₁ n).2 ⟨k / 2, by simpa [test, hkmod] using hspec⟩ ((hcov n).resolve_left hnp0)
-    · exact Bool.noConfusion
-        (hn.symm.trans (hh_ext n true ((Part.mem_map_iff _).2 ⟨k, hk, by simp [hkmod]⟩)))
+    obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 (firstWitness_dom (b₀ := Function.curry b₁)
+      (b₁ := Function.curry b₀) (a := n) (Or.inr ⟨m, hm⟩))
+    cases w
+    · obtain ⟨k, hk⟩ := mem_firstWitness_false hw
+      exact (heq₁ n).2 ⟨k, hk⟩ ((hcov n).resolve_left hnp0)
+    · exact Bool.noConfusion (hn.symm.trans (hh_ext n true hw))
   · by_contra hnp1
     obtain ⟨m, hm⟩ := (heq₁ n).1 hnp1
-    obtain ⟨k, hk⟩ := Part.dom_iff_mem.1 (Nat.rfind_dom.2
-      ⟨2 * m, by simp [test, hm], fun {k} _ => Part.some_dom (test (n, k))⟩)
-    have hspec : test (n, k) = true := by simpa using (Nat.mem_rfind.1 hk).1
-    rcases Nat.mod_two_eq_zero_or_one k with hkmod | hkmod
-    · exact Bool.noConfusion
-        (hn.symm.trans (hh_ext n false ((Part.mem_map_iff _).2 ⟨k, hk, by simp [hkmod]⟩)))
-    · exact (heq₀ n).2 ⟨k / 2, by simpa [test, hkmod] using hspec⟩ ((hcov n).resolve_right hnp1)
+    obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 (firstWitness_dom (b₀ := Function.curry b₁)
+      (b₁ := Function.curry b₀) (a := n) (Or.inl ⟨m, hm⟩))
+    cases w
+    · exact Bool.noConfusion (hn.symm.trans (hh_ext n false hw))
+    · obtain ⟨k, hk⟩ := mem_firstWitness_true hw
+      exact (heq₀ n).2 ⟨k, hk⟩ ((hcov n).resolve_right hnp1)
 
 /-- `P` has PA degree over `X` if and only if `P` uniformly selects a true disjunct from every
 covering pair of `Π⁰₁(X)` predicates [DM, Thm. 2.8.25]. -/
@@ -559,19 +504,12 @@ theorem isPAOver_jump (X : Set ℕ) : IsPAOver X.jump X := by
   have hs0 : IsSigma X.jump 0 fun e : ℕ => Code.eval X.oracle (ofNat Code e) e = Part.some 0 :=
     isDelta_one_iff_isSigma_zero.1 (isDelta_two_iff_isDelta_one_jump.1 hs1.delta_succ)
   obtain ⟨f, hf_comp, hf⟩ := isSigma_zero_iff.1 hs0
-  refine isPAOver_iff_exists_computableIn_isDNC2.2 ⟨f, hf_comp, fun c hc => ?_⟩
-  rw [← Code.encodeCode_eq] at hc
-  by_cases h0 : Code.eval X.oracle c (encode c) = Part.some 0
-  · have hft : f (encode c) = true := (hf (encode c)).2 (by simpa using h0)
-    simp only [hft, ↓reduceIte] at hc
-    exact absurd (Part.some_inj.1 (h0.symm.trans hc)) (by decide)
-  · have hff : f (encode c) = false :=
-      Bool.eq_false_iff.2 fun h => h0 (by simpa using (hf (encode c)).1 h)
-    simp only [hff, Bool.false_eq_true, ↓reduceIte] at hc
-    exact h0 hc
+  exact isPAOver_iff_exists_computableIn_isDNC2.2
+    ⟨f, hf_comp, isDNC2_of_forall_iff_eval_eq_zero hf⟩
 
-/-- Existence of a PA degree over `X` that is low relative to `X`. -/
-theorem exists_low_isPAOver (X : Set ℕ) :
+/-- For every oracle `X`, there exists a set `P` of PA degree over `X` satisfying
+`(P.join X).jump ≤_T X.jump`. -/
+theorem exists_isPAOver_jump_join_turingReducible_jump (X : Set ℕ) :
     ∃ P : Set ℕ, IsPAOver P X ∧ TuringReducible (P.join X).jump.oracle X.jump.oracle := by
   obtain ⟨f, hfT, hfj⟩ :=
     low_basis_theorem X (dnc2Tree X) (infinite_dnc2Tree X) (turingReducible_encode_dnc2Tree X)
@@ -581,7 +519,7 @@ theorem exists_low_isPAOver (X : Set ℕ) :
 
 /-- Existence of a low PA degree over `∅`. -/
 theorem exists_low_isPAOver_empty : ∃ P : Set ℕ, P.Low ∧ IsPAOver P ∅ := by
-  obtain ⟨P, hPA, hlow⟩ := exists_low_isPAOver ∅
+  obtain ⟨P, hPA, hlow⟩ := exists_isPAOver_jump_join_turingReducible_jump ∅
   exact ⟨P, Set.low_iff_jump_turingReducible.2
     ((Set.turingReducible_jump_jump Set.turingReducible_join_left).trans hlow), hPA⟩
 

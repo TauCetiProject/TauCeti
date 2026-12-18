@@ -28,8 +28,9 @@ a shrinking sequence of `X`-computable infinite subtrees `T = T₀ ≥ T₁ ≥ 
   `(({n | f n = true}).join X).jump ≤_T X.jump` (and in particular for `X = ∅`, `{n | f n = true}`
   is low).
 * `TauCeti.SecondOrderArithmetic.cone_avoidance_basis_theorem`: given a countable family
-  `C : ℕ → Set ℕ` with `∀ n, C n ≰_T X`, at each step `(n, c)` either some finite `b`-avoiding
-  subtree remains infinite or `C n` would be `Δ⁰₁(X)` and hence reducible to `X`, yielding a
+  `C : ℕ → Set ℕ` with `∀ n, C n ≰_T X`, at each step `(n, c)` either for some `x` the subtree
+  of nodes on which program `c` does not output `(C n).indicator 1 x` at `x` is infinite, or
+  every such subtree is finite, making `C n` `Δ⁰₁(X)` and hence reducible to `X`, yielding a
   branch `f` with `∀ n, C n ≰_T ({m | f m = true}).join X`.
 
 ## Main results
@@ -39,7 +40,7 @@ a shrinking sequence of `X`-computable infinite subtrees `T = T₀ ≥ T₁ ≥ 
   basis theorems.
 * `TauCeti.SecondOrderArithmetic.cone_avoidance_basis_theorem`,
   `TauCeti.SecondOrderArithmetic.cone_avoidance_basis_theorem_single`: the relativized
-  simultaneous and single-oracle cone avoidance basis theorems.
+  simultaneous and single-set cone avoidance basis theorems.
 
 ## References
 
@@ -320,27 +321,21 @@ private theorem isSigma_zero_mem_avoidOutputTree {X : Set ℕ} {U : Descriptive.
     IsSigma X 0 fun p : (ℕ × Bool) × List Bool => p.2 ∈ avoidOutputTree X U c p.1.1 p.1.2 := by
   have hU' : IsSigma X 0 fun p : (ℕ × Bool) × List Bool => p.2 ∈ U :=
     hU.preimage ComputableIn.snd
-  let check : Option Code.Halt × Bool → Bool := fun p =>
-    Option.casesOn p.1 true fun d => !(d.output == bif p.2 then 1 else 0)
-  have hcheck : Primrec check :=
-    Primrec.option_casesOn Primrec.fst (Primrec.const true)
-      (Primrec₂.mk (Primrec.not.comp (Primrec.beq.comp
-        (Code.Halt.primrec_output.comp Primrec.snd)
-        (Primrec.cond (Primrec.snd.comp Primrec.fst) (Primrec.const 1) (Primrec.const 0)))))
-  have hrun : IsSigma X 0 fun q : ((ℕ × Bool) × List Bool) × ℕ =>
-      ∀ d : Code.Halt, Code.evaln (joinPrefixAnswers X q.1.2) q.2 c q.1.1.1 = some d →
-        d.output ≠ q.1.1.2.toNat := by
-    have hargs : ComputableIn {X.oracle} fun q : ((ℕ × Bool) × List Bool) × ℕ =>
-        (q.1.2, q.2, c, q.1.1.1) :=
-      (ComputableIn.snd.comp ComputableIn.fst).pair
-        (ComputableIn.snd.pair ((ComputableIn.const c).pair
-          (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))))
-    have hev := (computableIn_evaln_joinPrefixAnswers X).comp hargs
-    refine isSigma_zero_iff.2 ⟨_, hcheck.computableIn.comp
-      (hev.pair (ComputableIn.snd.comp (ComputableIn.fst.comp ComputableIn.fst))), fun q => ?_⟩
-    cases Code.evaln (joinPrefixAnswers X q.1.2) q.2 c q.1.1.1 <;>
-      cases q.1.1.2 <;> simp [check]
-  have hk := hrun.forall_le (Primrec.list_length.comp Primrec.snd).computableIn
+  have hargs : ComputableIn {X.oracle} fun q : ((ℕ × Bool) × List Bool) × ℕ =>
+      (q.1.2, q.2, c, q.1.1.1) :=
+    (ComputableIn.snd.comp ComputableIn.fst).pair
+      (ComputableIn.snd.pair ((ComputableIn.const c).pair
+        (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))))
+  have hev := (computableIn_evaln_joinPrefixAnswers X).comp hargs
+  have hb : Primrec fun p : (((ℕ × Bool) × List Bool) × ℕ) × Code.Halt => p.1.1.1.2 :=
+    Primrec.snd.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst))
+  have hr : IsSigma X 0 fun p : (((ℕ × Bool) × List Bool) × ℕ) × Code.Halt =>
+      p.2.output ≠ p.1.1.1.2.toNat :=
+    isSigma_zero_iff.2 ⟨fun p => !(p.2.output == bif p.1.1.1.2 then 1 else 0),
+      (Primrec.not.comp (Primrec.beq.comp (Code.Halt.primrec_output.comp Primrec.snd)
+        (Primrec.cond hb (Primrec.const 1) (Primrec.const 0)))).computableIn,
+      fun p => by cases h : p.1.1.1.2 <;> simp [h]⟩
+  have hk := (hr.forall_eq_some hev).forall_le (Primrec.list_length.comp Primrec.snd).computableIn
   exact (hU'.and hk).of_eq fun _ => Iff.rfl
 
 private theorem isSigma_one_finite_avoidOutputTree {X : Set ℕ} {U : Descriptive.tree Bool}
@@ -455,25 +450,23 @@ theorem cone_avoidance_basis_theorem (X : Set ℕ) (C : ℕ → Set ℕ)
     (U : Set (List Bool)).Infinite ∧ IsSigma X 0 (· ∈ (U : Set (List Bool)))}
   have hTσ : IsSigma X 0 (· ∈ (T : Set (List Bool))) :=
     isSigma_zero_mem_iff_turingReducible_encode_image.2 hTX
-  let U : ℕ → S := Nat.rec ⟨T, hT, hTσ⟩ fun s u =>
-    let ex := exists_avoidance_subtree (hCX s.unpair.1) u.property.1 u.property.2
-      (ofNat Code s.unpair.2)
-    ⟨ex.choose, ex.choose_spec.2.1, ex.choose_spec.2.2.1⟩
+  choose step hstep using fun (s : ℕ) (u : S) =>
+    exists_avoidance_subtree (hCX s.unpair.1) u.property.1 u.property.2 (ofNat Code s.unpair.2)
+  let U : ℕ → S := Nat.rec ⟨T, hT, hTσ⟩ fun s u => ⟨step s u, (hstep s u).2.1, (hstep s u).2.2.1⟩
+  have hU_succ (s : ℕ) : (U (s + 1)).val = step s (U s) := rfl
   have hanti : Antitone fun s => (U s).val :=
-    antitone_nat_of_succ_le fun s =>
-      (exists_avoidance_subtree (hCX s.unpair.1) (U s).property.1 (U s).property.2
-        (ofNat Code s.unpair.2)).choose_spec.1
+    antitone_nat_of_succ_le fun s => by rw [hU_succ]; exact (hstep s (U s)).1
   obtain ⟨f, hf⟩ := Descriptive.Tree.body_nonempty_of_infinite
     (Descriptive.Tree.infinite_iInf_of_antitone hanti fun s => (U s).property.1)
   refine ⟨f, Descriptive.Tree.isBranch_iff.2 fun m =>
     CompleteSublattice.mem_iInf.1 (Descriptive.Tree.mem_body.1 hf m) 0, fun n hred => ?_⟩
   obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hred
   let s := Nat.pair n (encode c)
-  have hbranch : Descriptive.Tree.IsBranch (U (s + 1)).val f :=
-    Descriptive.Tree.isBranch_iff.2 fun m =>
+  have hbranch : Descriptive.Tree.IsBranch (step s (U s)) f := by
+    rw [← hU_succ s]
+    exact Descriptive.Tree.isBranch_iff.2 fun m =>
       CompleteSublattice.mem_iInf.1 (Descriptive.Tree.mem_body.1 hf m) (s + 1)
-  have hspec := (exists_avoidance_subtree (hCX s.unpair.1) (U s).property.1 (U s).property.2
-    (ofNat Code s.unpair.2)).choose_spec.2.2.2 f hbranch
+  have hspec := (hstep s (U s)).2.2.2 f hbranch
   simp only [s, Nat.unpair_pair, ofNat_encode] at hspec
   exact hspec hc
 

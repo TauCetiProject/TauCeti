@@ -451,4 +451,21 @@ theorem IsSigma.exists_boolList_length {r : α × List Bool → Prop} (hr : IsSi
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hσ
     exact ⟨i, hi, by simpa [List.getElem?_eq_getElem hi] using hqσ⟩
 
+/-- Universal quantification over the value of a `Z`-computable `Option`-valued function preserves
+`Σ⁰ₙ(Z)`. -/
+theorem IsSigma.forall_eq_some {β : Type*} [Primcodable β] {r : α × β → Prop} (hr : IsSigma Z n r)
+    {ev : α → Option β} (hev : ComputableIn {Z.oracle} ev) :
+    IsSigma Z n fun a => ∀ b, ev a = some b → r (a, b) := by
+  rcases isEmpty_or_nonempty β with hβ | ⟨⟨b₀⟩⟩
+  · exact ((isSigma_zero_iff.2 ⟨fun _ => true, ComputableIn.const true, fun _ => by simp⟩).of_le
+      (Nat.zero_le n)).of_eq fun _ => ⟨fun _ b => (hβ.false b).elim, fun _ => trivial⟩
+  · have hnone : IsSigma Z n fun a => ev a = none :=
+      (isSigma_zero_iff.2 ⟨fun a => !(ev a).isSome,
+        (Primrec.not.comp Primrec.option_isSome).computableIn.comp hev,
+        fun a => by cases h : ev a <;> simp [h]⟩).of_le (Nat.zero_le n)
+    have hsome : IsSigma Z n fun a => r (a, (ev a).getD b₀) :=
+      hr.preimage (ComputableIn.id.pair
+        ((Primrec.option_getD.comp Primrec.id (Primrec.const b₀)).computableIn.comp hev))
+    exact (hnone.or hsome).of_eq fun a => by cases ev a <;> simp
+
 end TauCeti.ArithmeticalHierarchy
