@@ -77,8 +77,22 @@ open Finset
 
 namespace Matrix
 
-variable {n R : Type*} [Fintype n] [Field R] [LinearOrder R]
-  [IsStrictOrderedRing R] {Q : Matrix n n R}
+variable {n R : Type*} [Fintype n]
+
+section IsMetzler
+
+variable [CommSemiring R] [PartialOrder R] [IsStrictOrderedRing R] {Q : Matrix n n R}
+
+/-- The arborescence sums of an irreducible generator with nonnegative off-diagonal entries are
+strictly positive: every state reaches the root through positive off-diagonal rates. -/
+theorem IsMetzler.arborescenceSum_pos [DecidableEq n] (hQ : Q.IsMetzler)
+    (hirr : Q.IsIrreducibleGenerator) (i : n) : 0 < TauCeti.arborescenceSum Q i :=
+  TauCeti.arborescenceSum_pos_of_reflTransGen (fun _ _ h ↦ hQ.apply_nonneg h)
+    fun j ↦ leadsTo_iff_reflTransGen_pos.mp (isIrreducibleGenerator_iff.mp hirr j i)
+
+end IsMetzler
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {Q : Matrix n n R}
 
 /-- A rate at least every total jump rate of a Q-matrix makes its uniformized matrix irreducible
 and the stationary vectors of `Q` its fixed vectors; this packages the transposed form used with
@@ -99,13 +113,6 @@ private theorem IsQMatrix.exists_isIrreducible_transpose (hQ : Q.IsQMatrix)
     exact ((hQ.isIrreducible_one_add_inv_smul_iff hr hdiag).mpr hirr).transpose
   · rw [mulVec_transpose, one_smul]
     exact (vecMul_uniformized_eq_self_iff hr.ne').mpr hv
-
-/-- The arborescence sums of an irreducible generator with nonnegative off-diagonal entries are
-strictly positive: every state reaches the root through positive off-diagonal rates. -/
-theorem IsMetzler.arborescenceSum_pos [DecidableEq n] (hQ : Q.IsMetzler)
-    (hirr : Q.IsIrreducibleGenerator) (i : n) : 0 < TauCeti.arborescenceSum Q i :=
-  TauCeti.arborescenceSum_pos_of_reflTransGen (fun _ _ h ↦ hQ.apply_nonneg h)
-    fun j ↦ leadsTo_iff_reflTransGen_pos.mp (isIrreducibleGenerator_iff.mp hirr j i)
 
 /-- The arborescence sums of an irreducible Q-matrix, divided by their total, form a stationary
 vector with strictly positive entries summing to one. -/
