@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineSpace.Expand
 public import TauCeti.AlgebraicGeometry.Compactification.AffineLine
 public import TauCeti.AlgebraicGeometry.Compactification.Dynamical
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Infinity
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Power maps of the affine line as dynamical correspondences
@@ -60,8 +60,9 @@ form a correspondence. -/
 theorem powerCorrespondence_condition :
     𝟙 _ ≫ Spec.map (CommRingCat.ofHom (algebraMap R R[X])) =
       Spec.map (CommRingCat.ofHom (expand R n).toRingHom) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R R[X])) := by
-  rw [Category.id_comp, SpecMap_polynomialExpand_comp_SpecMap_algebraMap]
+        Spec.map (CommRingCat.ofHom (algebraMap R R[X])) :=
+  -- `(expand R n).toRingHom` is the coercion of the `R`-algebra map `expand R n` to a ring map.
+  (Category.id_comp _).trans (Spec.map_algHom_comp_map_algebraMap (expand R n)).symm
 
 /-- The compactification by the projective line of the correspondence `(id, t ↦ t ^ n)` on the
 affine line: its first projection is the identity of the projective line and its second
