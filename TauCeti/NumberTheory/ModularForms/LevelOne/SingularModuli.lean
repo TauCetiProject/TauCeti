@@ -88,8 +88,9 @@ private theorem rescale_mem_coeffSubring {x : LaurentSeries ℂ}
       TauCeti.LaurentSeries.coeffSubring (integralClosure ℤ ℂ).toSubring := by
   refine TauCeti.LaurentSeries.mem_coeffSubring.2 fun k ↦ ?_
   rw [LaurentSeries.coeff_rescale, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-  exact mul_mem (u ^ k : (integralClosure ℤ ℂ)ˣ).val.property
-    (TauCeti.LaurentSeries.mem_coeffSubring.1 hx k)
+  refine mul_mem (Subalgebra.mem_toSubring.2 ?_) (TauCeti.LaurentSeries.mem_coeffSubring.1 hx k)
+  rw [Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply]
+  exact SetLike.coe_mem _
 
 /-! ### The modular invariant along a cyclic isogeny -/
 
@@ -142,8 +143,9 @@ theorem isIntegral_coeff_laurentQExpansion_j_toGLReal_smul (hA : A ∈ reps (n :
   rw [laurentQExpansion_j_toGLReal_smul hA]
   have h := rescale_mem_coeffSubring laurentQExpansion_j_mem_coeffSubring (repsTwistUnit hA)
   rw [map_repsTwistUnit hA] at h
-  exact (mem_integralClosure_iff ℤ ℂ).1 (TauCeti.LaurentSeries.mem_coeffSubring.1
-    ((TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _).2 h) k)
+  exact (mem_integralClosure_iff ℤ ℂ).1 (Subalgebra.mem_toSubring.1
+    (TauCeti.LaurentSeries.mem_coeffSubring.1
+      ((TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _).2 h) k))
 
 end Reps
 
@@ -260,7 +262,8 @@ theorem exists_aeval_j_eq_eval_cyclicIsogenyPolynomial :
   have hm := laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_mem (n := n)
   rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j,
     TauCeti.LaurentSeries.expand_mem_coeffSubring_iff] at hm
-  exact ⟨⟨_, TauCeti.LaurentSeries.mem_coeffSubring.1 hm m⟩, rfl⟩
+  rw [Subalgebra.range_algebraMap]
+  exact TauCeti.LaurentSeries.mem_coeffSubring.1 hm m
 
 /-! ### The leading coefficient for a nonsquare `n` -/
 

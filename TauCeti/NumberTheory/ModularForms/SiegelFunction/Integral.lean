@@ -249,8 +249,9 @@ private theorem exists_aeval_j_eq_coeff_siegelPolynomial (k : ℕ) :
   have hexp := TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hper hmer1 d
   rw [hd] at hexp
   rw [hexp, TauCeti.LaurentSeries.expand_mem_coeffSubring_iff] at hN
-  exact exists_aeval_j_eq hf hinv hmer1 fun n _ ↦
-    ⟨⟨_, TauCeti.LaurentSeries.mem_coeffSubring.mp hN n⟩, rfl⟩
+  refine exists_aeval_j_eq hf hinv hmer1 fun n _ ↦ ?_
+  rw [Subalgebra.range_algebraMap]
+  exact TauCeti.LaurentSeries.mem_coeffSubring.mp hN n
 
 end Polynomial
 
