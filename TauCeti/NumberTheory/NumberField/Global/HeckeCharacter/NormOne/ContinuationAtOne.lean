@@ -25,9 +25,9 @@ at `s = 1` and does not vanish at `s = 1` or on the half-line `[1, ∞)`.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
   character of `U(1)` is unitary (`shift = 0`).
-* `TauCeti.GlobalNumberFields.HeckeCharacter.exists_analyticAt_one_primeEulerProduct_ofNormOne`:
-  analytic continuation and nonvanishing at `s = 1` and on `[1, ∞)` for the partial Euler product
-  of the base change of a nonzero-weight character of `U(1)`.
+* `HeckeCharacter.exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero`: analytic continuation
+  and nonvanishing at `s = 1` and on `[1, ∞)` for the partial Euler product of the base change of a
+  nonzero-weight character of `U(1)`.
 
 ## Provenance
 
@@ -63,7 +63,7 @@ an automorphic character of the norm-one torus of a CM field `E` of nonzero weig
 for every finite set `S` of finite places and every choice of uniformizers `ϖ`, the partial Euler
 product `L^S(s, ofNormOne χ hχ)` continues holomorphically at `s = 1` and does not vanish at
 `s = 1` or at any real `s ≥ 1`. -/
-theorem exists_analyticAt_one_primeEulerProduct_ofNormOne
+theorem exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero
     {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
     (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)
