@@ -165,15 +165,21 @@ theorem mem_relFlat_of_shift {x : M} {y : N} (hx : x ∈ (A.relComp B).relFlat)
   · rw [← relImage_relFiniteChain_relComp]
     exact mem_relImage.mpr ⟨b, (mem_inf.mp hb).1, hby⟩
 
+/-- A backward step across the cut preserves the denominator if its input
+has an infinite backward chain. -/
+theorem mem_relFlat_of_reverse_shift {x : M} {y : N} (hx : x ∈ (A.relComp B).relInfiniteChain)
+    (hy : y ∈ (B.relComp A).relFlat) (h : (x, y) ∈ A) :
+    x ∈ (A.relComp B).relFlat := by
+  rw [← relFlat_relInv, relInv_relComp] at hy ⊢
+  rw [← relInv_relInv (A.relComp B), relInv_relComp] at hx
+  exact A.relInv.mem_relFlat_of_shift B.relInv hy hx (mem_relInv.mpr h)
+
 /-- On bi-infinite chains, a step across the cut detects the denominator in both directions. -/
 theorem mem_relFlat_iff_of_shift {x : M} {y : N} (hx : x ∈ (A.relComp B).relInfiniteChain)
     (hy : y ∈ (B.relComp A).relInv.relInfiniteChain) (h : (x, y) ∈ A) :
-    x ∈ (A.relComp B).relFlat ↔ y ∈ (B.relComp A).relFlat := by
-  refine ⟨fun hx' ↦ A.mem_relFlat_of_shift B hx' hy h, fun hy' ↦ ?_⟩
-  simpa only [← relInv_relComp, relFlat_relInv] using
-    A.relInv.mem_relFlat_of_shift B.relInv (y := x) (x := y)
-      (by rwa [← relInv_relComp, relFlat_relInv])
-      (by rwa [← relInv_relComp, relInv_relInv]) (mem_relInv.mpr h)
+    x ∈ (A.relComp B).relFlat ↔ y ∈ (B.relComp A).relFlat :=
+  ⟨fun hx' ↦ A.mem_relFlat_of_shift B hx' hy h,
+    fun hy' ↦ A.mem_relFlat_of_reverse_shift B hx hy' h⟩
 
 end Shift
 
@@ -309,9 +315,9 @@ theorem relRegularShift_unique
       (x.val, y.val) ∈ A → e (Quotient.mk x) = Quotient.mk y) :
     e = A.relRegularShift B := by
   ext z
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
-  obtain ⟨y, hy, hxy⟩ := A.exists_relSharp_shift_succ B x.property
-  exact (h x ⟨y, hy⟩ hxy).trans (A.relRegularShift_apply_mk B (y := ⟨y, hy⟩) hxy).symm
+  obtain ⟨p, rfl⟩ := A.relRegularFst_surjective B z
+  rw [relRegularShift_apply_relRegularFst, relRegularFst_apply, relRegularSnd_apply]
+  exact h _ _ ((A.mem_relSharpRestrict B).mp p.property)
 
 end Shift
 
@@ -340,21 +346,10 @@ theorem relRegularEquiv_symm_apply_mk {x y : C.relSharp} (h : (x.val, y.val) ∈
 theorem relRegularEquiv_unique (e : C.RelRegular ≃ₗ[R] C.RelRegular)
     (h : ∀ x y : C.relSharp, (x.val, y.val) ∈ C → e (Quotient.mk x) = Quotient.mk y) :
     e = C.relRegularEquiv := by
-  let e' := (relRegularCongr C.relComp_graph_id).trans
-    (e.trans (relRegularCongr C.graph_id_relComp.symm))
-  have he : e' = C.relRegularShift LinearMap.id.graph := by
-    apply relRegularShift_unique
-    intro x y hxy
-    dsimp only [e']
-    rw [LinearEquiv.trans_apply, relRegularCongr_apply_mk,
-      LinearEquiv.trans_apply,
-      h _ ⟨y.val, (congrArg relSharp C.graph_id_relComp).le y.property⟩ hxy,
-      relRegularCongr_apply_mk]
-  rw [relRegularEquiv, ← he]
-  ext
-  dsimp only [e']
-  rw [← relRegularCongr_symm C.relComp_graph_id, ← relRegularCongr_symm C.graph_id_relComp]
-  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  ext z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  obtain ⟨y, hy, hxy⟩ := C.exists_relSharp_succ x.property
+  exact (h x ⟨y, hy⟩ hxy).trans (C.relRegularEquiv_apply_mk (y := ⟨y, hy⟩) hxy).symm
 
 /-- The quotient for the inverse relation identifies with the original quotient
 by keeping the same representatives. -/
