@@ -39,6 +39,8 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `TauCeti.isCycleOn_finRotate`: the rotation `finRotate n` is a single cycle on all of `Fin n`.
 * `TauCeti.closure_finRotate_swap_eq_top`: the rotation `finRotate n` and the transposition `(0 1)`
   generate the permutations of `Fin n`.
+* `TauCeti.finRotatePowers`: the rotations `finRotate n ^ i` for `i < n`, with their membership
+  and length lemmas; they lie in every subgroup containing `finRotate n`.
 * `MonoidHom.ext_perm_fin`: a monoid homomorphism out of the permutations of `Fin n` is
   determined by its values at `finRotate n` and `(0 1)`.
 * `Equiv.Perm.eq_one_of_rows`: a permutation of `Fin (m * n)` that fixes every point of each
@@ -148,6 +150,28 @@ theorem closure_finRotate_swap_eq_top : ∀ {n : ℕ} [NeZero n],
   | n + 2, _ => by
     simpa using Equiv.Perm.closure_cycle_adjacent_swap (σ := finRotate (n + 2)) isCycle_finRotate
       supportFinset_finRotate 0
+
+/-- The rotations `finRotate n ^ i` for `i < n`; the `i`-th of them sends `0` to `i`. They are a
+transversal of the stabilizer of `0` in any subgroup of `Perm (Fin n)` containing `finRotate n`. -/
+@[expose] def finRotatePowers (n : ℕ) : List (Equiv.Perm (Fin n)) :=
+  (List.range n).map (finRotate n ^ ·)
+
+/-- The members of `TauCeti.finRotatePowers n` are the powers `finRotate n ^ i` with `i < n`. -/
+@[simp]
+theorem mem_finRotatePowers {n : ℕ} {t : Equiv.Perm (Fin n)} :
+    t ∈ finRotatePowers n ↔ ∃ i < n, finRotate n ^ i = t := by
+  simp [finRotatePowers]
+
+/-- There are `n` rotations in `TauCeti.finRotatePowers n`. -/
+@[simp]
+theorem length_finRotatePowers (n : ℕ) : (finRotatePowers n).length = n := by
+  simp [finRotatePowers]
+
+/-- The rotations `finRotate n ^ i` lie in every subgroup containing `finRotate n`. -/
+theorem mem_of_mem_finRotatePowers {n : ℕ} {H : Subgroup (Equiv.Perm (Fin n))}
+    (hr : finRotate n ∈ H) {t : Equiv.Perm (Fin n)} (ht : t ∈ finRotatePowers n) : t ∈ H := by
+  obtain ⟨i, -, rfl⟩ := mem_finRotatePowers.1 ht
+  exact pow_mem hr i
 
 end TauCeti
 
