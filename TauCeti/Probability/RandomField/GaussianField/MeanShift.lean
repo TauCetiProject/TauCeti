@@ -13,6 +13,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
@@ -20,7 +21,6 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ClosedSpan
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Tilted
-import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -148,8 +148,7 @@ private theorem mutuallySingular_of_forall_exists_lt {E : Type*} [SeminormedAddC
     refine hcheb.congr fun n ↦ ?_
     simp only [← hc n, Real.norm_eq_abs, sub_sub_sub_cancel_right]
   have h1 := key h₁ (c := 1) fun n ↦ by
-    have heq : Finsupp.bilinearCombination ℝ ℝ (m₁ - m₀) (b n) = 1 := hb₁ n
-    rwa [map_sub, LinearMap.sub_apply] at heq
+    simpa only [Finsupp.linearCombination_sub, LinearMap.sub_apply] using hb₁ n
   have h0 := key h₀ (c := 0) fun n ↦ sub_self _
   exact h1.mutuallySingular h0 (.of_forall fun _ ↦ one_ne_zero)
 
@@ -174,9 +173,7 @@ private theorem coeFn_linearCombination_ae_eq {w : D → Lp ℝ 2 μ}
       fun x ↦ linearCombination ℝ x a - linearCombination ℝ m a := by
   filter_upwards [Lp.coeFn_linearCombination a w,
     (ae_ball_iff a.support.countable_toSet).2 fun t _ ↦ hw t] with x hx hx'
-  have heq := LinearMap.congr_fun (map_sub (Finsupp.bilinearCombination ℝ ℝ) x m) a
-  simp only [LinearMap.sub_apply, Finsupp.bilinearCombination_apply] at heq
-  rw [hx, ← heq]
+  rw [hx, ← LinearMap.sub_apply, ← Finsupp.linearCombination_sub]
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply]
   exact Finset.sum_congr rfl fun t ht ↦ by rw [hx' t ht, Pi.sub_apply]
 
@@ -330,7 +327,6 @@ theorem gaussianFieldLaw_absolutelyContinuous_iff_exists_rkhs (m₀ m₁ : D →
   · by_contra! hm
     have hs := h₀.mutuallySingular_of_forall_coe_ne hH h₁ hm
     exact IsProbabilityMeasure.ne_zero (gaussianFieldLaw m₁ K)
-      
       (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hac hs)
   · obtain ⟨ψ, -, hψ⟩ := h₀.exists_eq_withDensity_exp hH h₁ hh
     rw [hψ]

@@ -11,7 +11,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
-import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.Determinacy
 
 /-!
