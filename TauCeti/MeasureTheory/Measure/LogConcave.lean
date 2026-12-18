@@ -166,10 +166,10 @@ theorem HasLogConcaveDensity.map_linearMap (hμ : μ.HasLogConcaveDensity ρ)
   let e := L.equivProdOfSurjectiveOfIsCompl P (LinearMap.range_eq_top.mpr hL)
     (Submodule.range_projectionOnto hT) (by rwa [Submodule.ker_projectionOnto])
   have he := hμ.map_linearEquiv e (σ.prod addHaar)
-  have heq : (μ.map e).fst = μ.map L := by
-    have hm : Measurable e := e.toContinuousLinearEquiv.continuous.measurable
-    rw [Measure.fst, map_map measurable_fst hm]
-    simp [Function.comp_def, e]
+  -- The product equivalence acts by pairing L and P.
+  have heq : (μ.map e).fst = μ.map L :=
+    Measure.fst_map_prodMk L.continuous_of_finiteDimensional.measurable
+      P.continuous_of_finiteDimensional.measurable
   rw [← heq]
   exact he.fst fun _ ha hb ↦ hasPrekopaLeindler_of_isAddHaarMeasure _ ha hb
 
@@ -182,11 +182,7 @@ theorem HasLogConcaveDensity.map_affineMap (hμ : μ.HasLogConcaveDensity ρ)
   have : FiniteDimensional ℝ F := Module.Finite.of_surjective A.linear hL
   have h := (hμ.map_linearMap A.linear hL σ).map_add_right (A 0)
   rw [map_map (by fun_prop) A.linear.continuous_of_finiteDimensional.measurable] at h
-  have hA' : ⇑A = (· + A 0) ∘ ⇑A.linear := by
-    rw [A.decomp]
-    funext x
-    simp only [Pi.add_apply, Function.comp_apply, map_zero, zero_add]
-  rw [hA']
-  exact h
+  rw [A.decomp]
+  simpa only [Pi.add_def, Function.comp_def] using h
 
 end MeasureTheory.Measure
