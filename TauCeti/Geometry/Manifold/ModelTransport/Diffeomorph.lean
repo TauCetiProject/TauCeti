@@ -318,7 +318,10 @@ namespace Diffeomorph
 
 /-- A `C^n` diffeomorphism out of the product manifold `H × G`, read out of the model
 `ModelProd H G` charted over itself, the chart structure of charts of manifolds modelled on
-`I.prod J`, at any regularity `r ≤ n`. -/
+`I.prod J`, at any regularity `r ≤ n`.
+
+The body is exposed so that charted spaces built by `Homeomorph.chartedSpaceComp` along it unfold
+to it in other modules, as `isManifold_*` instances for those charted spaces need. -/
 @[expose] def toModelProd (Φ : (H × G) ≃ₘ^n⟮I.prod J, I'⟯ X) (hr : r ≤ n) :
     ModelProd H G ≃ₘ^r⟮I.prod J, I'⟯ X where
   toEquiv := Φ.toEquiv

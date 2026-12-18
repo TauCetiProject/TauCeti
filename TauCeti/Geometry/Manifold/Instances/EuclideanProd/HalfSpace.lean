@@ -109,6 +109,7 @@ theorem coe_euclideanSpaceProdHalfSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞�
 
 /-- The underlying homeomorphism of `TauCeti.euclideanSpaceProdHalfSpaceModelDiffeomorph` is
 `TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`. -/
+@[simp]
 theorem toHomeomorph_euclideanSpaceProdHalfSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
     (euclideanSpaceProdHalfSpaceModelDiffeomorph p q r).toHomeomorph =
       euclideanSpaceProdEuclideanHalfSpaceHomeomorph p q :=
@@ -175,6 +176,7 @@ theorem coe_halfSpaceProdEuclideanSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞�
 
 /-- The underlying homeomorphism of `TauCeti.halfSpaceProdEuclideanSpaceModelDiffeomorph` is
 `TauCeti.euclideanHalfSpaceProdEuclideanSpaceHomeomorph`. -/
+@[simp]
 theorem toHomeomorph_halfSpaceProdEuclideanSpaceModelDiffeomorph (p q : ℕ) (r : ℕ∞ω) :
     (halfSpaceProdEuclideanSpaceModelDiffeomorph p q r).toHomeomorph =
       euclideanHalfSpaceProdEuclideanSpaceHomeomorph p q :=
