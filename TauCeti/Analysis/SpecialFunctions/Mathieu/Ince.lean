@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.BasicSolutions
+public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
-import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Fourier
 
 /-!
@@ -26,6 +26,8 @@ The hypothesis `q ≠ 0` is needed. For `q = 0` and `a = 1` the independent solu
 * `TauCeti.IsMathieuSolution.exists_eq_smul_of_forall_add_pi_eq_mul`: for `q ≠ 0`, a solution with
   `w (z + π) = ρ w z` is unique up to a factor. For `ρ = e^{iπν}` these are the Floquet solutions
   with characteristic exponent `ν`.
+* `TauCeti.mathieuMonodromy_ne_smul_one`: for `q ≠ 0` the monodromy matrix is not a scalar
+  matrix.
 * `TauCeti.IsMathieuSolution.apply_add_pi_of_periodic`: a solution of period `2π` satisfies
   `w (z + π) = w_I(π) w z`.
 * `TauCeti.ince_theorem`: for `q ≠ 0`, two solutions of period `2π` are linearly dependent.
@@ -91,6 +93,20 @@ theorem IsMathieuSolution.exists_eq_smul_of_forall_add_pi_eq_mul (hq : q ≠ 0)
   refine ⟨c, funext fun z ↦ (hasSum_mathieuFloquetCoeff hv.differentiable hvρ z).unique ?_⟩
   simpa only [hc, Pi.smul_apply, smul_eq_mul, mul_assoc] using
     (hasSum_mathieuFloquetCoeff hw.differentiable hwρ z).mul_left c
+
+/-- For `q ≠ 0` the monodromy matrix of Mathieu's equation is not a scalar matrix: otherwise `w_I`
+and `w_II` would have the same multiplier. -/
+theorem mathieuMonodromy_ne_smul_one {a q : ℂ} (hq : q ≠ 0) (ρ : ℂ) :
+    mathieuMonodromy a q ≠ ρ • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  intro h
+  have hρ {w : ℂ → ℂ} (hw : IsMathieuSolution a q w) : ∀ z, w (z + π) = ρ * w z := by
+    rw [hw.forall_add_pi_eq_mul_iff_mulVec, h, Matrix.smul_mulVec, Matrix.one_mulVec]
+  have hI := isMathieuSolution_mathieuWI a q
+  have hII := isMathieuSolution_mathieuWII a q
+  obtain ⟨c, hc⟩ := hI.exists_eq_smul_of_forall_add_pi_eq_mul hq
+    (fun h ↦ by simpa using congrFun h 0) (hρ hI) hII (hρ hII)
+  have h₀ : c = 0 := by simpa using (congrFun hc 0).symm
+  simpa [hc, h₀] using deriv_mathieuWII_zero a q
 
 /-- A solution of Mathieu's equation of period `2π` has the multiplier `w_I(π)`:
 `w (z + π) = w_I(π) w z`. Unless `w = 0`, it follows that `w_I(π) = 1` or `w_I(π) = -1`. -/

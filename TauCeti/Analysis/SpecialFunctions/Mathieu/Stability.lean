@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.Hill.Floquet
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.ODE.Hill.Stability
 import TauCeti.Analysis.SpecialFunctions.Mathieu.Ince
 
@@ -31,7 +31,8 @@ only if `|w_I(π; a, q)| < 1`, or `q = 0` and `a > 0`.
 
 By the stability theorem for Hill's equation, `(a, q)` is stable iff `|w_I(π)| < 1` or the
 monodromy matrix is `I` or `-I`. For `q ≠ 0` the second case is excluded by the uniqueness of
-Floquet solutions behind Ince's theorem. For `q = 0` the equation is `w'' + a w = 0`.
+Floquet solutions behind Ince's theorem (`TauCeti.mathieuMonodromy_ne_smul_one`). For `q = 0`
+the equation is `w'' + a w = 0` (`TauCeti.forall_hillSolution_zero_isBounded_range_iff`).
 
 ## References
 
@@ -64,18 +65,13 @@ theorem IsMathieuSolution.isHillSolution {a : ℂ} {q : ℝ} {w : ℂ → ℂ}
   push_cast
   ring
 
-/-- The derivative along `ℝ` of an entire function is the restriction of its derivative. -/
-private theorem deriv_comp_ofReal_of_differentiable {w : ℂ → ℂ} (hw : Differentiable ℂ w) (x : ℝ) :
-    deriv (fun x : ℝ ↦ w x) x = deriv w x :=
-  (hw x).hasDerivAt.comp_ofReal.deriv
-
 /-- For real `q`, the basic solution `w_I` of Hill's equation with `Q(x) = -2q cos 2x` is the
 restriction of the basic solution `w_I` of Mathieu's equation. -/
 theorem hillWI_mathieu (a : ℂ) (q : ℝ) :
     hillWI (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) a = fun x : ℝ ↦ mathieuWI a q x := by
   have h := isMathieuSolution_mathieuWI a q
   refine (eq_hillWI (continuous_mathieuPotential q) h.isHillSolution (by simp) ?_).symm
-  simp [deriv_comp_ofReal_of_differentiable h.differentiable]
+  simp [(h.differentiable _).deriv_comp_ofReal]
 
 /-- For real `q`, the basic solution `w_II` of Hill's equation with `Q(x) = -2q cos 2x` is the
 restriction of the basic solution `w_II` of Mathieu's equation. -/
@@ -83,15 +79,15 @@ theorem hillWII_mathieu (a : ℂ) (q : ℝ) :
     hillWII (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) a = fun x : ℝ ↦ mathieuWII a q x := by
   have h := isMathieuSolution_mathieuWII a q
   refine (eq_hillWII (continuous_mathieuPotential q) h.isHillSolution (by simp) ?_).symm
-  simp [deriv_comp_ofReal_of_differentiable h.differentiable]
+  simp [(h.differentiable _).deriv_comp_ofReal]
 
 /-- For real `q`, the monodromy matrix of Hill's equation with `Q(x) = -2q cos 2x` is that of
 Mathieu's equation. -/
 theorem hillMonodromy_mathieu (a : ℂ) (q : ℝ) :
     hillMonodromy (fun x : ℝ ↦ -2 * q * Real.cos (2 * x)) a = mathieuMonodromy a q := by
   rw [hillMonodromy_def, mathieuMonodromy_def, hillWI_mathieu, hillWII_mathieu,
-    deriv_comp_ofReal_of_differentiable (isMathieuSolution_mathieuWI a q).differentiable,
-    deriv_comp_ofReal_of_differentiable (isMathieuSolution_mathieuWII a q).differentiable]
+    ((isMathieuSolution_mathieuWI a q).differentiable _).deriv_comp_ofReal,
+    ((isMathieuSolution_mathieuWII a q).differentiable _).deriv_comp_ofReal]
 
 /-- For real `q`, the discriminant of Hill's equation with `Q(x) = -2q cos 2x` is `2 w_I(π)`. -/
 theorem hillDiscriminant_mathieu (a : ℂ) (q : ℝ) :
@@ -113,62 +109,7 @@ private theorem forall_mathieuSolution_iff_forall_hillSolution (a : ℂ) (q : �
   rw [hillWI_mathieu, hillWII_mathieu] at hx
   simpa using hx
 
-/-! ### The case `q = 0` -/
-
-/-- For real `a`, every solution of `w'' + a w = 0` is bounded on `ℝ` iff `a > 0`. -/
-private theorem forall_hillSolution_zero_isBounded_range_iff (a : ℝ) :
-    (∀ w, IsHillSolution 0 a w → IsBounded (range w)) ↔ 0 < a := by
-  refine ⟨fun h ↦ ?_, fun ha w hw ↦ ?_⟩
-  · by_contra ha
-    rcases (not_lt.1 ha).eq_or_lt with rfl | ha
-    · -- the solution `w_II(x) = x`
-      obtain ⟨C, hC⟩ := (h _ (isHillSolution_hillWII 0 _)).exists_norm_le
-      have h₁ := hC _ ⟨|C| + 1, rfl⟩
-      rw [ofReal_zero, hillWII_zero_potential_zero, norm_real, Real.norm_eq_abs,
-        abs_of_pos (by positivity)] at h₁
-      linarith [le_abs_self C]
-    · -- the discriminant is `2 cosh (π √(-a)) > 2`
-      have hs : Complex.sqrt a = √(-a) * I := by
-        have h₁ := Complex.sqrt_neg_of_nonneg (zero_le_real.2 (neg_nonneg.2 ha.le))
-        rwa [Complex.sqrt_of_nonneg (zero_le_real.2 (neg_nonneg.2 ha.le)), ofReal_re, ofReal_neg,
-          neg_neg, mul_comm] at h₁
-      have hΔ : 2 < ‖hillDiscriminant 0 a‖ := by
-        rw [hillDiscriminant_zero_potential, hs, mul_right_comm, Complex.cos_mul_I, ← ofReal_mul,
-          ← ofReal_cosh, norm_mul, norm_ofNat, norm_real,
-          Real.norm_of_nonneg (Real.cosh_pos _).le]
-        linarith [Real.one_lt_cosh.2 (mul_pos (Real.sqrt_pos.2 (neg_pos.2 ha)) Real.pi_pos).ne']
-      have hI := isHillSolution_hillWI 0 a
-      exact hI.not_isBounded_range_of_two_lt_norm_hillDiscriminant continuous_zero (fun _ ↦ rfl) hΔ
-        (fun h₀ ↦ by simpa [hillWI_zero continuous_zero] using congrFun h₀ 0) (h _ hI)
-  · refine isBounded_iff_forall_norm_le.2 ⟨‖w 0‖ + ‖deriv w 0‖ / √a, ?_⟩
-    rintro _ ⟨x, rfl⟩
-    have hs : Complex.sqrt a = √a := by
-      rw [Complex.sqrt_of_nonneg (zero_le_real.2 ha.le), ofReal_re]
-    rw [hw.eq_add continuous_zero x, hillWI_zero_potential,
-      hillWII_zero_potential (ofReal_ne_zero.2 ha.ne'), hs, ← ofReal_mul, ← ofReal_cos,
-      ← ofReal_sin, ← mul_div_assoc]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_mul, norm_real]
-      exact mul_le_of_le_one_right (norm_nonneg _) (Real.abs_cos_le_one _)
-    · rw [norm_div, norm_mul, norm_real, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg a)]
-      gcongr
-      exact mul_le_of_le_one_right (norm_nonneg _) (Real.abs_sin_le_one _)
-
 /-! ### The stability criterion -/
-
-/-- For `q ≠ 0` the monodromy matrix of Mathieu's equation is not a scalar matrix: otherwise `w_I`
-and `w_II` would have the same multiplier. -/
-theorem mathieuMonodromy_ne_smul_one {a q : ℂ} (hq : q ≠ 0) (ρ : ℂ) :
-    mathieuMonodromy a q ≠ ρ • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  intro h
-  have hρ {w : ℂ → ℂ} (hw : IsMathieuSolution a q w) : ∀ z, w (z + π) = ρ * w z := by
-    rw [hw.forall_add_pi_eq_mul_iff_mulVec, h, Matrix.smul_mulVec, Matrix.one_mulVec]
-  have hI := isMathieuSolution_mathieuWI a q
-  have hII := isMathieuSolution_mathieuWII a q
-  obtain ⟨c, hc⟩ := hI.exists_eq_smul_of_forall_add_pi_eq_mul hq
-    (fun h ↦ by simpa using congrFun h 0) (hρ hI) hII (hρ hII)
-  have h₀ : c = 0 := by simpa using (congrFun hc 0).symm
-  simpa [hc, h₀] using deriv_mathieuWII_zero a q
 
 /-- **Stability of Mathieu's equation for real parameters.** For real `a` and `q`, every solution
 of `w'' + (a - 2q cos 2z) w = 0` is bounded on `ℝ` if and only if `|w_I(π; a, q)| < 1`, or `q = 0`
