@@ -19,7 +19,8 @@ line bundle `𝒪(D)` by clutching (`TauCeti.tubeDivisorCore`): the trivial line
 of the cores is glued to the trivial lines over the tubes, the transition from the chart of the
 complement to the chart of the tube `τ i` at `τ i (x, v)`, `v ≠ 0`, being multiplication by
 `v ^ mᵢ`. Here `τ i (x, v) ↦ v` is the normal coordinate of the tube, read on `B` by
-`TauCeti.tubeCoord`.
+`TauCeti.tubeCoord`; the coordinate of the canonical section below in each chart is
+`TauCeti.tubeDivisorSectionCoord`.
 
 The line `𝒪(D)` has a **canonical section** `1_D` (`TauCeti.tubeDivisorSection`), which is `1` in
 the chart of the complement and `v ^ mᵢ` in the chart of the tube `τ i`
@@ -36,7 +37,8 @@ their Pontryagin–Thom collapses `cᵢ : B → ℂ⁺`:
 (`TauCeti.lineFirstChernClass_tubeDivisorCore`), and, capped with a fundamental class `[B]`, it is
 the cycle `D` itself: `[B] ⌢ c₁(𝒪(D)) = Σ mᵢ • (f i)_*[S i]` for fundamental classes `[S i]` of the
 cores, oriented by the convention "core followed by the complex fibre of the tube"
-(`TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore`). Both follow
+(`TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore_eq_sum_nsmul`).
+Both follow
 from the corresponding formulas for the Euler class of a plane bundle with a section
 (`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`), applied to the
 canonical section, whose fibre coordinate in the chart of a tube is exactly `v ^ mᵢ`.
@@ -44,8 +46,11 @@ canonical section, whose fibre coordinate in the chart of a tube is exactly `v ^
 For an arbitrary complex line bundle `E` the same formula holds as soon as `E` has a section that
 vanishes, near each core, like `u (g ^ mᵢ)` in a complex-linear trivialization, with `u` vanishing
 nowhere and `g` vanishing exactly on the core and close to the normal coordinate of the tube
-(`TauCeti.lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse`). Hence such an `E` has the
-first Chern class of `𝒪(D)`, two-torsion included
+(`TauCeti.lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse`), and so does its cap form
+`[B] ⌢ c₁(E) = Σ mᵢ • (f i)_*[S i]`
+(`TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_nsmul`). Hence such an
+`E` has the
+first Chern class of `𝒪(D)`, torsion included
 (`TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore`): the line bundle of a
 section is determined in integral cohomology by the zero cycle of the section. This is the form in
 which the line of a limit of sections, such as the framing sections of large-parameter
@@ -53,7 +58,7 @@ Seiberg–Witten solutions, is compared with the line of its limiting cycle.
 
 ## Main definitions
 
-* `TauCeti.tubeCoord`: the normal coordinate `τ (x, v) ↦ v` of a tube, as a function on `B`.
+* `TauCeti.tubeDivisorSectionCoord`: the coordinate of the canonical section in each chart.
 * `TauCeti.tubeDivisorCore`: the coordinate core of the line bundle `𝒪(Σ mᵢ Cᵢ)`.
 * `TauCeti.tubeDivisorSection`: its canonical section `1_D`.
 
@@ -64,7 +69,10 @@ Seiberg–Witten solutions, is compared with the line of its limiting cycle.
 * `TauCeti.continuous_tubeDivisorSection`, `TauCeti.tubeDivisorSection_eq_zero_iff`: the canonical
   section is continuous and vanishes exactly on the cores of positive multiplicity.
 * `TauCeti.lineFirstChernClass_tubeDivisorCore`: `c₁(𝒪(D)) = Σ mᵢ • cᵢ^* θ`.
-* `TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore`:
+* `TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_nsmul`: for a complex
+  line `E` with a section vanishing to order `mᵢ` along the cores,
+  `[B] ⌢ c₁(E) = Σ mᵢ • (f i)_*[S i]`.
+* `TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore_eq_sum_nsmul`:
   `[B] ⌢ c₁(𝒪(D)) = Σ mᵢ • (f i)_*[S i]`.
 * `TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore`: a complex line with a
   section vanishing to order `mᵢ` along the cores has the first Chern class of `𝒪(D)`.
@@ -89,62 +97,6 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-/-! ### The normal coordinate of a tube -/
-
-section TubeCoord
-
-variable {S V B : Type*} [Zero V] {τ : S × V → B}
-
-/-- The **normal coordinate** of a tube `τ : S × V → B`, read on `B`: it sends `τ (x, v)` to `v`
-(`TauCeti.tubeCoord_apply`) and every point off the tube to `0`. On the tube it is continuous when
-`τ` is an open embedding (`TauCeti.continuousOn_tubeCoord`). -/
-def tubeCoord (τ : S × V → B) (b : B) : V := by
-  classical exact if h : b ∈ range τ then h.choose.2 else 0
-
-@[simp]
-theorem tubeCoord_apply (hτ : Injective τ) (x : S) (v : V) : tubeCoord τ (τ (x, v)) = v := by
-  have h : τ (x, v) ∈ range τ := mem_range_self _
-  simp only [tubeCoord, dite_eq_left h]
-  rw [hτ h.choose_spec]
-
-theorem tubeCoord_of_notMem_range {b : B} (hb : b ∉ range τ) : tubeCoord τ b = 0 := by
-  simp only [tubeCoord, dite_eq_right hb]
-
-theorem continuousOn_tubeCoord [TopologicalSpace S] [TopologicalSpace V] [TopologicalSpace B]
-    (hτ : IsOpenEmbedding τ) : ContinuousOn (tubeCoord τ) (range τ) := by
-  rintro _ ⟨p, rfl⟩
-  refine ContinuousAt.continuousWithinAt ?_
-  rw [← hτ.continuousAt_iff]
-  have : tubeCoord τ ∘ τ = Prod.snd := funext fun p ↦ tubeCoord_apply hτ.injective p.1 p.2
-  exact this ▸ continuous_snd.continuousAt
-
-/-- On a framed tube, the normal coordinate vanishes exactly on the core. -/
-theorem IsFramedTube.tubeCoord_eq_zero_iff [TopologicalSpace S] [TopologicalSpace V]
-    [TopologicalSpace B] {f : S → B} (h : IsFramedTube f τ) {b : B} (hb : b ∈ range τ) :
-    tubeCoord τ b = 0 ↔ b ∈ range f := by
-  obtain ⟨⟨x, v⟩, rfl⟩ := hb
-  rw [tubeCoord_apply h.isOpenEmbedding.injective]
-  refine ⟨fun hv ↦ ⟨x, by rw [← h.apply_zero, hv]⟩, fun ⟨y, hy⟩ ↦ ?_⟩
-  rw [← h.apply_zero] at hy
-  exact (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
-
-/-- The core of a framed tube lies in the tube. -/
-theorem IsFramedTube.range_subset_range {S V B : Type*} [TopologicalSpace S] [TopologicalSpace V]
-    [TopologicalSpace B] [Zero V] {f : S → B} {τ : S × V → B} (h : IsFramedTube f τ) :
-    range f ⊆ range τ := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨(x, 0), h.apply_zero x⟩
-
-/-- Finitely many compact cores of framed tubes in a Hausdorff space have closed union. -/
-theorem isClosed_iUnion_range_of_isFramedTube {ι V B : Type*} [Finite ι] {S : ι → Type*}
-    [∀ i, TopologicalSpace (S i)] [∀ i, CompactSpace (S i)] [TopologicalSpace V]
-    [TopologicalSpace B] [T2Space B] [Zero V] {f : ∀ i, S i → B} {τ : ∀ i, S i × V → B}
-    (h : ∀ i, IsFramedTube (f i) (τ i)) :
-    IsClosed (⋃ i, range (f i)) :=
-  isClosed_iUnion_of_finite fun i ↦ (h i).isClosed_range
-
-end TubeCoord
-
 /-! ### The coordinate core of `𝒪(Σ mᵢ Cᵢ)` -/
 
 section Core
@@ -161,17 +113,17 @@ private def tubeDivisorBaseSet : Option ι → Set B
 variable (τ) in
 /-- The coordinate of the canonical section of `𝒪(Σ mᵢ Cᵢ)` in each chart: `1` in the chart of the
 complement of the cores, `v ^ mᵢ` at `τ i (x, v)` in the chart of the tube `τ i`. -/
-def tubeDivisorWeight (m : ι → ℕ) : Option ι → B → ℂ
+def tubeDivisorSectionCoord (m : ι → ℕ) : Option ι → B → ℂ
   | none, _ => 1
   | some i, b => tubeCoord (τ i) b ^ m i
 
 @[simp]
-theorem tubeDivisorWeight_none (m : ι → ℕ) (b : B) : tubeDivisorWeight τ m none b = 1 :=
+theorem tubeDivisorSectionCoord_none (m : ι → ℕ) (b : B) : tubeDivisorSectionCoord τ m none b = 1 :=
   (rfl)
 
 @[simp]
-theorem tubeDivisorWeight_some (m : ι → ℕ) (i : ι) (b : B) :
-    tubeDivisorWeight τ m (some i) b = tubeCoord (τ i) b ^ m i :=
+theorem tubeDivisorSectionCoord_some (m : ι → ℕ) (i : ι) (b : B) :
+    tubeDivisorSectionCoord τ m (some i) b = tubeCoord (τ i) b ^ m i :=
   (rfl)
 
 /-- The index of the chart of `𝒪(Σ mᵢ Cᵢ)` at a point: the tube containing it, or the complement of
@@ -204,16 +156,16 @@ private theorem notMem_iUnion_of_ne
 variable [TopologicalSpace B] [∀ i, TopologicalSpace (S i)]
 
 /-- Off the cores, the canonical section has nonzero coordinate in every chart. -/
-private theorem tubeDivisorWeight_ne_zero (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ)
+private theorem tubeDivisorSectionCoord_ne_zero (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ)
     {j : Option ι} {b : B} (hj : b ∈ tubeDivisorBaseSet f τ j) (hb : b ∉ ⋃ i, range (f i)) :
-    tubeDivisorWeight τ m j b ≠ 0 := by
+    tubeDivisorSectionCoord τ m j b ≠ 0 := by
   match j with
   | none => exact one_ne_zero
   | some i =>
     exact pow_ne_zero _ fun h0 ↦ hb (mem_iUnion.2 ⟨i, ((h i).tubeCoord_eq_zero_iff hj).1 h0⟩)
 
-private theorem continuousOn_tubeDivisorWeight (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ)
-    (j : Option ι) : ContinuousOn (tubeDivisorWeight τ m j) (tubeDivisorBaseSet f τ j) := by
+private theorem continuousOn_tubeDivisorSectionCoord (h : ∀ i, IsFramedTube (f i) (τ i)) (m : ι → ℕ)
+    (j : Option ι) : ContinuousOn (tubeDivisorSectionCoord τ m j) (tubeDivisorBaseSet f τ j) := by
   match j with
   | none => exact continuousOn_const
   | some i => exact (continuousOn_tubeCoord (h i).isOpenEmbedding).pow _
@@ -223,16 +175,17 @@ variable (τ) in
 /-- The transition factor of `𝒪(Σ mᵢ Cᵢ)` from the chart `j` to the chart `k`: the ratio of the
 coordinates of the canonical section, and `1` from a chart to itself. -/
 private def tubeDivisorRatio (m : ι → ℕ) (j k : Option ι) (b : B) : ℂ :=
-  if j = k then 1 else tubeDivisorWeight τ m k b / tubeDivisorWeight τ m j b
+  if j = k then 1 else tubeDivisorSectionCoord τ m k b / tubeDivisorSectionCoord τ m j b
 
-private theorem tubeDivisorRatio_mul_weight (h : ∀ i, IsFramedTube (f i) (τ i))
+private theorem tubeDivisorRatio_mul_sectionCoord (h : ∀ i, IsFramedTube (f i) (τ i))
     (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) (m : ι → ℕ) {j k : Option ι} {b : B}
     (hj : b ∈ tubeDivisorBaseSet f τ j) (hk : b ∈ tubeDivisorBaseSet f τ k) :
-    tubeDivisorRatio τ m j k b * tubeDivisorWeight τ m j b = tubeDivisorWeight τ m k b := by
+    tubeDivisorRatio τ m j k b * tubeDivisorSectionCoord τ m j b =
+      tubeDivisorSectionCoord τ m k b := by
   by_cases hjk : j = k
   · subst hjk; simp [tubeDivisorRatio]
   · rw [tubeDivisorRatio, ite_eq_right hjk, div_mul_cancel₀ _
-      (tubeDivisorWeight_ne_zero h m hj (notMem_iUnion_of_ne hd hjk hj hk))]
+      (tubeDivisorSectionCoord_ne_zero h m hj (notMem_iUnion_of_ne hd hjk hj hk))]
 
 private theorem mem_tubeDivisorBaseSet_indexAt (h : ∀ i, IsFramedTube (f i) (τ i)) (b : B) :
     b ∈ tubeDivisorBaseSet f τ (tubeDivisorIndexAt τ b) := by
@@ -250,8 +203,8 @@ framed tubes `τ i : S i × ℂ → B` with pairwise disjoint images, weighted b
 over the complement of the cores (index `none`) and one over each tube (index `some i`), and the
 transition from the chart of the complement to the chart of the tube `τ i` at `τ i (x, v)`, `v ≠ 0`,
 is multiplication by `v ^ mᵢ`. The union of the cores is assumed closed, which holds when there
-are finitely many compact cores in a Hausdorff space
-(`TauCeti.isClosed_iUnion_range_of_isFramedTube`). -/
+are finitely many compact cores in a Hausdorff space, by `isClosed_iUnion_of_finite` and
+`TauCeti.IsFramedTube.isClosed_range`. -/
 def tubeDivisorCore (h : ∀ i, IsFramedTube (f i) (τ i))
     (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) (hZ : IsClosed (⋃ i, range (f i)))
     (m : ι → ℕ) : VectorBundleCore ℂ B ℂ (Option ι) where
@@ -268,9 +221,9 @@ def tubeDivisorCore (h : ∀ i, IsFramedTube (f i) (τ i))
         (tubeDivisorBaseSet f τ j ∩ tubeDivisorBaseSet f τ k) := by
       by_cases hjk : j = k
       · exact (continuousOn_const (c := (1 : ℂ))).congr fun b _ ↦ by simp [tubeDivisorRatio, hjk]
-      · refine (((continuousOn_tubeDivisorWeight h m k).mono inter_subset_right).div
-          ((continuousOn_tubeDivisorWeight h m j).mono inter_subset_left) fun b hb ↦
-            tubeDivisorWeight_ne_zero h m hb.1 (notMem_iUnion_of_ne hd hjk hb.1 hb.2)).congr
+      · refine (((continuousOn_tubeDivisorSectionCoord h m k).mono inter_subset_right).div
+          ((continuousOn_tubeDivisorSectionCoord h m j).mono inter_subset_left) fun b hb ↦
+            tubeDivisorSectionCoord_ne_zero h m hb.1 (notMem_iUnion_of_ne hd hjk hb.1 hb.2)).congr
           fun b _ ↦ ?_
         simp [tubeDivisorRatio, hjk]
     exact hr.smul continuousOn_const
@@ -284,8 +237,8 @@ def tubeDivisorCore (h : ∀ i, IsFramedTube (f i) (τ i))
     · subst hkl; simp [tubeDivisorRatio]
     -- Off the cores every coordinate of the canonical section is nonzero.
     have hbZ := notMem_iUnion_of_ne hd hjk hj hk
-    have hwj := tubeDivisorWeight_ne_zero h m hj hbZ
-    have hwk := tubeDivisorWeight_ne_zero h m hk hbZ
+    have hwj := tubeDivisorSectionCoord_ne_zero h m hj hbZ
+    have hwk := tubeDivisorSectionCoord_ne_zero h m hk hbZ
     by_cases hjl : j = l
     · subst hjl
       simp only [tubeDivisorRatio, ite_eq_right hjk, ite_eq_right hkl, ite_true]
@@ -295,23 +248,6 @@ def tubeDivisorCore (h : ∀ i, IsFramedTube (f i) (τ i))
 
 variable (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
   (hZ : IsClosed (⋃ i, range (f i))) (m : ι → ℕ)
-
-include h hd in
-/-- Disjoint tubes have disjoint cores. -/
-private theorem pairwise_disjoint_range_core :
-    Pairwise (Disjoint on fun i ↦ range (f i)) := fun _ _ hij ↦
-  (hd hij).mono ((h _).range_subset_range) ((h _).range_subset_range)
-
-include h hd in
-/-- A tube meets the union of the cores only in its own core. -/
-private theorem range_inter_compl_subset (i : ι) :
-    range (τ i) ∩ (range (f i))ᶜ ⊆ (⋃ j, range (f j))ᶜ := by
-  rintro b ⟨hbτ, hbf⟩
-  simp only [mem_compl_iff, mem_iUnion, not_exists]
-  intro j hbj
-  by_cases hji : j = i
-  · exact hbf (hji ▸ hbj)
-  · exact (hd hji).ne_of_mem ((h j).range_subset_range hbj) hbτ rfl
 
 /-- The chart of `𝒪(Σ mᵢ Cᵢ)` indexed by `none` lives over the complement of the cores. -/
 @[simp]
@@ -339,12 +275,12 @@ theorem tubeDivisorCore_indexAt_of_notMem {b : B} (hb : ∀ i, b ∉ range (τ i
 /-- **The transition functions of `𝒪(Σ mᵢ Cᵢ)` carry the coordinates of the canonical section to
 each other**: on the overlap of the charts `j` and `k`, the transition from `j` to `k` sends the
 coordinate of the canonical section in the chart `j` to its coordinate in the chart `k`. -/
-theorem tubeDivisorCore_coordChange_weight {j k : Option ι} {b : B}
+theorem tubeDivisorCore_coordChange_sectionCoord {j k : Option ι} {b : B}
     (hj : b ∈ (tubeDivisorCore h hd hZ m).baseSet j)
     (hk : b ∈ (tubeDivisorCore h hd hZ m).baseSet k) :
-    (tubeDivisorCore h hd hZ m).coordChange j k b (tubeDivisorWeight τ m j b) =
-      tubeDivisorWeight τ m k b :=
-  tubeDivisorRatio_mul_weight h hd m hj hk
+    (tubeDivisorCore h hd hZ m).coordChange j k b (tubeDivisorSectionCoord τ m j b) =
+      tubeDivisorSectionCoord τ m k b := by
+  simpa [tubeDivisorCore] using tubeDivisorRatio_mul_sectionCoord h hd m hj hk
 
 /-- The transition functions of `𝒪(Σ mᵢ Cᵢ)` are complex multiplications. -/
 theorem tubeDivisorCore_coordChange_apply (j k : Option ι) (b : B) (v : ℂ) :
@@ -357,13 +293,13 @@ core, `v ≠ 0`, the transition from the chart of the complement of the cores to
 is multiplication by `v ^ mᵢ`. -/
 theorem tubeDivisorCore_coordChange_none_some (i : ι) (x : S i) {v : ℂ} (hv : v ≠ 0) (w : ℂ) :
     (tubeDivisorCore h hd hZ m).coordChange none (some i) (τ i (x, v)) w = v ^ m i * w := by
-  have hb : τ i (x, v) ∈ (⋃ j, range (f j))ᶜ := range_inter_compl_subset h hd i
-    ⟨mem_range_self _, fun hf ↦ hv (by
+  have hb : τ i (x, v) ∈ (⋃ j, range (f j))ᶜ :=
+    range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd i ⟨mem_range_self _, fun hf ↦ hv (by
       rwa [← (h i).tubeCoord_eq_zero_iff (mem_range_self _),
         tubeCoord_apply (h i).isOpenEmbedding.injective] at hf)⟩
-  have hw := tubeDivisorCore_coordChange_weight h hd hZ m (j := none) (k := some i) hb
+  have hw := tubeDivisorCore_coordChange_sectionCoord h hd hZ m (j := none) (k := some i) hb
     (mem_range_self _)
-  rw [tubeDivisorWeight_none, tubeDivisorWeight_some,
+  rw [tubeDivisorSectionCoord_none, tubeDivisorSectionCoord_some,
     tubeCoord_apply (h i).isOpenEmbedding.injective] at hw
   rw [tubeDivisorCore_coordChange_apply, hw]
 
@@ -373,23 +309,31 @@ theorem tubeDivisorCore_coordChange_none_some (i : ι) (x : S i) {v : ℂ} (hv :
 cores and `v ^ mᵢ` at `τ i (x, v)` in the chart of the tube `τ i`
 (`TauCeti.localTriv_tubeDivisorSection`). -/
 def tubeDivisorSection (b : B) : (tubeDivisorCore h hd hZ m).Fiber b :=
-  tubeDivisorWeight τ m ((tubeDivisorCore h hd hZ m).indexAt b) b
+  tubeDivisorSectionCoord τ m ((tubeDivisorCore h hd hZ m).indexAt b) b
+
+/-- The canonical section is, by definition, its coordinate in the chart at the point. -/
+theorem tubeDivisorSection_def (b : B) :
+    tubeDivisorSection h hd hZ m b =
+      tubeDivisorSectionCoord τ m ((tubeDivisorCore h hd hZ m).indexAt b) b :=
+  (rfl)
 
 /-- **The canonical section in a chart.** In every chart `j` of `𝒪(Σ mᵢ Cᵢ)` the fibre coordinate of
-the canonical section is `tubeDivisorWeight τ m j`: `1` in the chart of the complement of the cores,
-`v ^ mᵢ` at `τ i (x, v)` in the chart of the tube `τ i`. -/
+the canonical section is `tubeDivisorSectionCoord τ m j`: `1` in the chart of the complement of the
+cores, `v ^ mᵢ` at `τ i (x, v)` in the chart of the tube `τ i`. -/
 theorem localTriv_tubeDivisorSection {j : Option ι} {b : B}
     (hb : b ∈ (tubeDivisorCore h hd hZ m).baseSet j) :
     ((tubeDivisorCore h hd hZ m).localTriv j
-      (TotalSpace.mk' ℂ b (tubeDivisorSection h hd hZ m b))).2 = tubeDivisorWeight τ m j b :=
-  tubeDivisorCore_coordChange_weight h hd hZ m
+      (TotalSpace.mk' ℂ b (tubeDivisorSection h hd hZ m b))).2 =
+        tubeDivisorSectionCoord τ m j b := by
+  rw [VectorBundleCore.localTriv_apply, tubeDivisorSection_def]
+  exact tubeDivisorCore_coordChange_sectionCoord h hd hZ m
     ((tubeDivisorCore h hd hZ m).mem_baseSet_at b) hb
 
 /-- In the chart of the tube `τ i`, the canonical section reads `v ^ mᵢ` at `τ i (x, v)`. -/
 theorem localTriv_some_tubeDivisorSection (i : ι) (x : S i) (v : ℂ) :
     ((tubeDivisorCore h hd hZ m).localTriv (some i)
       (TotalSpace.mk' ℂ (τ i (x, v)) (tubeDivisorSection h hd hZ m (τ i (x, v))))).2 = v ^ m i := by
-  rw [localTriv_tubeDivisorSection h hd hZ m (mem_range_self _), tubeDivisorWeight_some,
+  rw [localTriv_tubeDivisorSection h hd hZ m (mem_range_self _), tubeDivisorSectionCoord_some,
     tubeCoord_apply (h i).isOpenEmbedding.injective]
 
 /-- The canonical section of `𝒪(Σ mᵢ Cᵢ)` is continuous. -/
@@ -400,14 +344,15 @@ theorem continuous_tubeDivisorSection :
   set Z := tubeDivisorCore h hd hZ m
   set j := Z.indexAt b
   have hU : Z.baseSet j ∈ 𝓝 b := (Z.isOpen_baseSet j).mem_nhds (Z.mem_baseSet_at b)
-  refine (((continuousOn_tubeDivisorWeight h m j).continuousAt hU)).congr ?_
+  refine (((continuousOn_tubeDivisorSectionCoord h m j).continuousAt hU)).congr ?_
   filter_upwards [hU] with y hy
   exact (localTriv_tubeDivisorSection h hd hZ m hy).symm
 
 /-- The canonical section of `𝒪(Σ mᵢ Cᵢ)` vanishes nowhere off the cores. -/
 theorem tubeDivisorSection_ne_zero {b : B} (hb : b ∉ ⋃ i, range (f i)) :
-    tubeDivisorSection h hd hZ m b ≠ 0 :=
-  tubeDivisorWeight_ne_zero h m ((tubeDivisorCore h hd hZ m).mem_baseSet_at b) hb
+    tubeDivisorSection h hd hZ m b ≠ 0 := by
+  rw [tubeDivisorSection_def]
+  exact tubeDivisorSectionCoord_ne_zero h m ((tubeDivisorCore h hd hZ m).mem_baseSet_at b) hb
 
 /-- **The zeros of the canonical section.** The canonical section of `𝒪(Σ mᵢ Cᵢ)` vanishes exactly
 on the cores `Cᵢ` with `mᵢ ≠ 0`. -/
@@ -415,17 +360,17 @@ theorem tubeDivisorSection_eq_zero_iff {b : B} :
     tubeDivisorSection h hd hZ m b = 0 ↔ ∃ i, m i ≠ 0 ∧ b ∈ range (f i) := by
   -- The fibre of the core is the model fibre `ℂ` by definition, and the canonical section is its
   -- coordinate in the chart at `b`.
-  change tubeDivisorWeight τ m ((tubeDivisorCore h hd hZ m).indexAt b) b = 0 ↔ _
+  change tubeDivisorSectionCoord τ m ((tubeDivisorCore h hd hZ m).indexAt b) b = 0 ↔ _
   by_cases hb : ∃ i, b ∈ range (τ i)
   · obtain ⟨i, hi⟩ := hb
-    rw [tubeDivisorCore_indexAt_of_mem h hd hZ m hi, tubeDivisorWeight_some, pow_eq_zero_iff',
+    rw [tubeDivisorCore_indexAt_of_mem h hd hZ m hi, tubeDivisorSectionCoord_some, pow_eq_zero_iff',
       (h i).tubeCoord_eq_zero_iff hi]
     refine ⟨fun hb ↦ ⟨i, hb.2, hb.1⟩, fun ⟨j, hj, hbj⟩ ↦ ?_⟩
     obtain rfl : j = i := by
       by_contra hji
       exact (hd hji).ne_of_mem ((h j).range_subset_range hbj) hi rfl
     exact ⟨hbj, hj⟩
-  · rw [tubeDivisorCore_indexAt_of_notMem h hd hZ m (not_exists.1 hb), tubeDivisorWeight_none]
+  · rw [tubeDivisorCore_indexAt_of_notMem h hd hZ m (not_exists.1 hb), tubeDivisorSectionCoord_none]
     exact iff_of_false one_ne_zero fun ⟨j, _, hbj⟩ ↦ hb ⟨j, (h j).range_subset_range hbj⟩
 
 /-- The normal coordinate of the tube `τ i`, as a continuous function on the tube. -/
@@ -447,8 +392,8 @@ private theorem localTriv_tubeDivisorSection_eq_one_mul (i : ι) (b : range (τ 
     ((tubeDivisorCore h hd hZ m).localTriv (some i)
       (TotalSpace.mk' ℂ b.val (tubeDivisorSection h hd hZ m b.val))).2 =
         (1 : C(range (τ i), ℂ)) b * tubeCoordOnRange h i b ^ m i := by
-  rw [localTriv_tubeDivisorSection h hd hZ m b.property, tubeDivisorWeight_some, one_apply, one_mul,
-    tubeCoordOnRange_apply]
+  rw [localTriv_tubeDivisorSection h hd hZ m b.property, tubeDivisorSectionCoord_some, one_apply,
+    one_mul, tubeCoordOnRange_apply]
 
 /-- The normal coordinate of a tube is, trivially, close to itself. -/
 private theorem eventually_norm_tubeCoordOnRange_sub_lt (i : ι) :
@@ -521,6 +466,58 @@ theorem lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse {E : B → Type}
     (fun i _ hb ↦ VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ (e i)
       (hWe i hb)) u g hu hg m hsug hgτ θ hθ
 
+attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
+/-- **The first Chern class of a complex line is Poincaré dual to the zero cycle of a section.**
+Under the hypotheses of `TauCeti.lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse`, capping
+a fundamental class `[B] ∈ H_n(B; ℤ)` with `c₁(E)` gives the image of the zero cycle of the
+section, each core weighted by its order of vanishing: there are fundamental classes
+`[S i] ∈ H_d(S i; ℤ)`, `2 + d = n`, with
+
+`[B] ⌢ c₁(E) = ∑ i, m i • (f i)_*[S i]`.
+
+The fundamental classes of the cores are those that `[B]` induces by the convention "core followed
+by fibre", the fibre `ℂ` of each tube carrying its complex orientation: at every point `x` of
+`S i`, the local class of `[B]` at `f i x` is the image under the tube of the local class of
+`[S i]` at `x` times the complex local orientation `TauCeti.complexUnitLocalOrientation`. -/
+theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_nsmul {E : B → Type}
+    [TopologicalSpace (TotalSpace ℂ E)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
+    [∀ b, Module ℂ (E b)] [∀ b, IsScalarTower ℝ ℂ (E b)] [∀ b, TopologicalSpace (E b)]
+    [FiberBundle ℂ E] [VectorBundle ℂ ℂ E] {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' ℂ b (s b))
+    (h : ∀ i, IsFramedTube (f i) (τ i)) (hZd : Pairwise (Disjoint on fun i ↦ range (f i)))
+    (hZ : ∀ b ∉ ⋃ i, range (f i), s b ≠ 0) {W : ι → Set B} (hW : ∀ i, IsOpen (W i))
+    (hZW : ∀ i, range (f i) ⊆ W i) (hWZ : ∀ i, W i ∩ (range (f i))ᶜ ⊆ (⋃ j, range (f j))ᶜ)
+    (e : ι → Trivialization ℂ (π ℂ E)) [∀ i, (e i).IsLinear ℂ] (hWe : ∀ i, W i ⊆ (e i).baseSet)
+    (u g : ∀ i, C(W i, ℂ)) (hu : ∀ i x, u i x ≠ 0)
+    (hg : ∀ i, ∀ x ∉ (Subtype.val ⁻¹' range (f i) : Set (W i)), g i x ≠ 0) (m : ι → ℕ)
+    (hsug : ∀ i (x : W i), (e i (TotalSpace.mk' ℂ x.val (s x.val))).2 = u i x * g i x ^ m i)
+    (hgτ : ∀ i, ∀ᶠ q in 𝓝ˢ {q : S i × ℂ | q.2 = 0},
+      ∀ hq : τ i q ∈ W i, q.2 ≠ 0 → ‖g i ⟨τ i q, hq⟩ - q.2‖ < ‖q.2‖)
+    {d n : ℕ} (hn : 2 + d = n) {z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of B)} (hz : IsFundamentalClass z) :
+    ∃ x : ∀ i, ((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of (S i)),
+      (∀ i, IsFundamentalClass (x i)) ∧
+      (∀ i (s : S i), singularHomologyToLocalHomology
+          (𝟙_ (ModuleCat.{0} ℤ) ⊗ ModuleCat.of ℤ (ULift.{0} ℤ)) (f i s) n
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
+            (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv).app (TopCat.of B) z) =
+        ((h i).localCross (ModuleCat.of ℤ (ULift.{0} ℤ)) s d 2 n (by omega)).hom
+          (singularHomologyToLocalHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) s d (x i) ⊗ₜ
+            complexUnitLocalOrientation)) ∧
+        ((TopCat.of B).singularCap ℤ (ρ_ _).inv (ρ_ _).hom 2 d n hn
+            (lineFirstChernClass ℂ E (finrank_self ℂ))) z =
+          ∑ i, m i • (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
+            (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (h i).continuous⟩))
+              (x i) := by
+  let : VectorBundle ℝ ℂ E := VectorBundle.restrictScalars ℝ ℂ ℂ E
+  have := fun i ↦ Trivialization.isLinear_restrictScalars ℝ ℂ (e i)
+  rw [lineFirstChernClass_def, complexEulerClass_def]
+  exact VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul _ hs
+    h hZd hZ hW hZW hWZ e hWe
+    (fun i _ hb ↦ VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ (e i)
+      (hWe i hb)) u g hu hg m hsug hgτ hn hz
+
 variable (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
   (hZ : IsClosed (⋃ i, range (f i))) (m : ι → ℕ)
 
@@ -538,13 +535,13 @@ theorem lineFirstChernClass_tubeDivisorCore
         (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
         ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ) :=
   lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse
-    (continuous_tubeDivisorSection h hd hZ m) h (pairwise_disjoint_range_core h hd)
+    (continuous_tubeDivisorSection h hd hZ m) h (pairwise_disjoint_range_of_isFramedTube h hd)
     (fun _ hb ↦ tubeDivisorSection_ne_zero h hd hZ m hb) (W := fun i ↦ range (τ i))
     (fun i ↦ (h i).isOpenEmbedding.isOpen_range) (fun i ↦ (h i).range_subset_range)
-    (range_inter_compl_subset h hd) (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i))
-    (fun _ ↦ subset_rfl) (fun _ ↦ 1) (tubeCoordOnRange h) (fun _ _ ↦ one_ne_zero)
-    (tubeCoordOnRange_ne_zero h) m (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m)
-    (eventually_norm_tubeCoordOnRange_sub_lt h)
+    (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd)
+    (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i)) (fun _ ↦ subset_rfl) (fun _ ↦ 1)
+    (tubeCoordOnRange h) (fun _ _ ↦ one_ne_zero) (tubeCoordOnRange_ne_zero h) m
+    (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOnRange_sub_lt h)
     θ hθ
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
@@ -558,8 +555,8 @@ The fundamental classes of the cores are those that `[B]` induces by the convent
 by fibre", the fibre `ℂ` of each tube carrying its complex orientation: at every point `x` of
 `S i`, the local class of `[B]` at `f i x` is the image under the tube of the local class of
 `[S i]` at `x` times the complex local orientation `TauCeti.complexUnitLocalOrientation`. -/
-theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore {d n : ℕ}
-    (hn : 2 + d = n) {z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore_eq_sum_nsmul
+    {d n : ℕ} (hn : 2 + d = n) {z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
       (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of B)} (hz : IsFundamentalClass z) :
     ∃ x : ∀ i, ((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
         (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of (S i)),
@@ -575,22 +572,15 @@ theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCor
             (lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ))) z =
           ∑ i, m i • (((singularHomologyFunctor (ModuleCat.{0} ℤ) d).obj
             (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom ⟨f i, (h i).continuous⟩))
-              (x i) := by
-  let : VectorBundle ℝ ℂ (tubeDivisorCore h hd hZ m).Fiber :=
-    (tubeDivisorCore h hd hZ m).vectorBundleRestrictScalars ℝ
-  have := fun i ↦ Trivialization.isLinear_restrictScalars ℝ ℂ
-    ((tubeDivisorCore h hd hZ m).localTriv (some i))
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  exact VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul _
-    (continuous_tubeDivisorSection h hd hZ m) h (pairwise_disjoint_range_core h hd)
+              (x i) :=
+  exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_nsmul
+    (continuous_tubeDivisorSection h hd hZ m) h (pairwise_disjoint_range_of_isFramedTube h hd)
     (fun _ hb ↦ tubeDivisorSection_ne_zero h hd hZ m hb) (W := fun i ↦ range (τ i))
     (fun i ↦ (h i).isOpenEmbedding.isOpen_range) (fun i ↦ (h i).range_subset_range)
-    (range_inter_compl_subset h hd) (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i))
-    (fun _ ↦ subset_rfl)
-    (fun i _ hb ↦ VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ _ hb)
-    (fun _ ↦ 1) (tubeCoordOnRange h) (fun _ _ ↦ one_ne_zero)
-    (tubeCoordOnRange_ne_zero h) m (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m)
-    (eventually_norm_tubeCoordOnRange_sub_lt h)
+    (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd)
+    (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i)) (fun _ ↦ subset_rfl) (fun _ ↦ 1)
+    (tubeCoordOnRange h) (fun _ _ ↦ one_ne_zero) (tubeCoordOnRange_ne_zero h) m
+    (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOnRange_sub_lt h)
     hn hz
 
 omit [Fintype ι] in
@@ -627,7 +617,7 @@ theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore [Finite ι] {
       Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
     rw [← ModuleCat.comp_apply, IsIso.inv_hom_id, ModuleCat.id_apply]
   rw [lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse hs h
-    (pairwise_disjoint_range_core h hd) hs₀ hW hZW hWZ e hWe u g hu hg m hsug hgτ θ hθ,
+    (pairwise_disjoint_range_of_isFramedTube h hd) hs₀ hW hZW hWZ e hWe u g hu hg m hsug hgτ θ hθ,
     lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ]
 
 end ChernClass

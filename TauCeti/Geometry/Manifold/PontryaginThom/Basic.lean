@@ -61,6 +61,9 @@ composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
 * `TauCeti.IsFramedTube f τ`: `τ : S × V → M` is an open embedding extending `f` along the zero
   section.
 * `TauCeti.pontryaginThomCollapse τ`: the Pontryagin–Thom collapse `M → OnePoint V`.
+* `TauCeti.tubeCoord τ`: the normal coordinate `τ (x, v) ↦ v` of a tube, extended by `0`, its
+  `V`-valued counterpart; on a framed tube it vanishes exactly on the core
+  (`TauCeti.IsFramedTube.tubeCoord_eq_zero_iff`).
 * `TauCeti.IsFramedTube.isEmbedding`: the core of a framed tube is an embedding.
 * `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
   its core is a framed tube around that point, and near that point the two collapses agree
@@ -166,6 +169,28 @@ theorem isLocalHomeomorphOn_pontryaginThomCollapse_comp [TopologicalSpace V] {X 
   exact (hcoe.comp hν (mapsTo_image _ _)).congr_of_eventuallyEq fun x hx ↦
     (pontryaginThomCollapse_comp_eventuallyEq hτ (hg x hx)).symm
 
+/-- The **normal coordinate** of a tube `τ : S × V → M`, read on `M`: the point `τ (x, v)` goes to
+`v` (`TauCeti.tubeCoord_apply`) and every point outside the tube goes to `0`. It is the `V`-valued
+counterpart of `TauCeti.pontryaginThomCollapse`, and is continuous on the tube when `τ` is an open
+embedding (`TauCeti.continuousOn_tubeCoord`). -/
+noncomputable def tubeCoord [Zero V] (τ : S × V → M) : M → V :=
+  Function.extend τ Prod.snd 0
+
+@[simp]
+theorem tubeCoord_apply [Zero V] (hτ : Injective τ) (x : S) (v : V) :
+    tubeCoord τ (τ (x, v)) = v :=
+  hτ.extend_apply Prod.snd 0 (x, v)
+
+theorem tubeCoord_of_notMem_range [Zero V] {m : M} (hm : m ∉ range τ) : tubeCoord τ m = 0 :=
+  Function.extend_apply' _ _ _ hm
+
+theorem continuousOn_tubeCoord [Zero V] [TopologicalSpace S] [TopologicalSpace V]
+    [TopologicalSpace M] (hτ : IsOpenEmbedding τ) : ContinuousOn (tubeCoord τ) (range τ) := by
+  rintro _ ⟨p, rfl⟩
+  refine ContinuousAt.continuousWithinAt ?_
+  rw [← hτ.continuousAt_iff, tubeCoord, Function.extend_comp hτ.injective]
+  exact continuous_snd.continuousAt
+
 namespace IsFramedTube
 
 variable [TopologicalSpace S] [TopologicalSpace M] [TopologicalSpace V] [Zero V] {f : S → M}
@@ -181,6 +206,20 @@ when it lies on the core of the framed tube. -/
 theorem pontryaginThomCollapse_eq_zero_iff (h : IsFramedTube f τ) {m : M} :
     pontryaginThomCollapse τ m = (0 : V) ↔ m ∈ range f := by
   simp [pontryaginThomCollapse_eq_coe_iff h.isOpenEmbedding.injective, h.apply_zero, mem_range]
+
+/-- On a framed tube, the normal coordinate vanishes exactly on the core. -/
+theorem tubeCoord_eq_zero_iff (h : IsFramedTube f τ) {m : M} (hm : m ∈ range τ) :
+    tubeCoord τ m = 0 ↔ m ∈ range f := by
+  obtain ⟨⟨x, v⟩, rfl⟩ := hm
+  rw [tubeCoord_apply h.isOpenEmbedding.injective]
+  refine ⟨fun hv ↦ ⟨x, by rw [← h.apply_zero, hv]⟩, fun ⟨y, hy⟩ ↦ ?_⟩
+  rw [← h.apply_zero] at hy
+  exact (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
+
+/-- The core of a framed tube lies in the tube. -/
+theorem range_subset_range (h : IsFramedTube f τ) : range f ⊆ range τ := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨(x, 0), h.apply_zero x⟩
 
 /-- The core `f = τ ∘ (·, 0)` of a framed tube is an embedding. -/
 theorem isEmbedding (h : IsFramedTube f τ) : IsEmbedding f := by
@@ -281,6 +320,28 @@ lemma mapsTo_range_of_apply_eq {B' S' : Type*} [TopologicalSpace B'] [Topologica
   exact ⟨φ x, by rw [← hτ.apply_zero, ← hs, hτ'.apply_zero]⟩
 
 end IsFramedTube
+
+/-- Framed tubes with pairwise disjoint images have pairwise disjoint cores. -/
+theorem pairwise_disjoint_range_of_isFramedTube {ι : Type*} {S : ι → Type*}
+    [∀ i, TopologicalSpace (S i)] [TopologicalSpace M] [TopologicalSpace V] [Zero V]
+    {f : ∀ i, S i → M} {τ : ∀ i, S i × V → M} (h : ∀ i, IsFramedTube (f i) (τ i))
+    (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) :
+    Pairwise (Disjoint on fun i ↦ range (f i)) := fun _ _ hij ↦
+  (hd hij).mono (h _).range_subset_range (h _).range_subset_range
+
+/-- Among framed tubes with pairwise disjoint images, a tube meets the union of the cores only in
+its own core. -/
+theorem range_inter_compl_subset_compl_iUnion_of_isFramedTube {ι : Type*} {S : ι → Type*}
+    [∀ i, TopologicalSpace (S i)] [TopologicalSpace M] [TopologicalSpace V] [Zero V]
+    {f : ∀ i, S i → M} {τ : ∀ i, S i × V → M} (h : ∀ i, IsFramedTube (f i) (τ i))
+    (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) (i : ι) :
+    range (τ i) ∩ (range (f i))ᶜ ⊆ (⋃ j, range (f j))ᶜ := by
+  rintro b ⟨hbτ, hbf⟩
+  simp only [mem_compl_iff, mem_iUnion, not_exists]
+  intro j hbj
+  by_cases hji : j = i
+  · exact hbf (hji ▸ hbj)
+  · exact (hd hji).ne_of_mem ((h j).range_subset_range hbj) hbτ rfl
 
 variable [TopologicalSpace S] [TopologicalSpace M] [TopologicalSpace V]
 
