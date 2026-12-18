@@ -39,9 +39,9 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
   the square of each entry.
 * `Matrix.trace_transpose_mul_of_transpose_mul_eq_one`: the congruence `A ↦ O A Oᵀ` by a matrix
   with orthonormal columns, in particular by an orthogonal matrix, preserves the trace pairing.
-* `TauCeti.exists_equivariant_projection`: over an ordered field, the orthogonal projection onto a
-  subspace for the trace pairing commutes with each map that has an adjoint and preserves the
-  subspace together with its adjoint.
+* `Matrix.exists_trace_transpose_mul_orthogonal_projection_commute`: over an ordered field, a
+  subspace of matrices has a projection that is orthogonal for the trace pairing and commutes
+  with each map that has an adjoint and preserves the subspace together with its adjoint.
 -/
 
 public section
@@ -104,27 +104,23 @@ theorem trace_transpose_mul_of_transpose_mul_eq_one [Fintype l] [DecidableEq n] 
     rw [← Matrix.mul_assoc Oᵀ O, hO, Matrix.one_mul]
   rw [h, trace_mul_cycle, ← Matrix.mul_assoc, hO, Matrix.one_mul]
 
-end Matrix
-
-namespace TauCeti
-
-open Matrix
-
-/-- **Equivariant orthogonal projection.** Let `S` be a subspace of the square matrices over an
-ordered field. The orthogonal projection `P` onto `S` for the trace pairing `tr (Xᵀ * Y)` commutes
-with each map `T` that preserves `S`, if `T` has an adjoint `U` for the trace pairing that also
-preserves `S`. The map `T` need not be given as linear: the adjoint identity makes it additive. -/
-theorem exists_equivariant_projection {K ι : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [Fintype ι] (S : Submodule K (Matrix ι ι K)) :
-    ∃ P : Matrix ι ι K →ₗ[K] Matrix ι ι K, (∀ X, P X ∈ S) ∧ (∀ X ∈ S, P X = X) ∧
-      ∀ (T U : Matrix ι ι K → Matrix ι ι K),
+/-- **Equivariant orthogonal projection for the trace pairing.** Let `S` be a subspace of the
+`m × n` matrices over an ordered field. There is a projection `P` onto `S` that is orthogonal for
+the trace pairing `tr (Xᵀ * Y)`. It commutes with each map `T` that preserves `S`, if `T` has an
+adjoint `U` for the trace pairing that also preserves `S`. The map `T` need not be given as
+linear: the adjoint identity makes it additive. -/
+theorem exists_trace_transpose_mul_orthogonal_projection_commute {K : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] (S : Submodule K (Matrix m n K)) :
+    ∃ P : Matrix m n K →ₗ[K] Matrix m n K, (∀ X, P X ∈ S) ∧ (∀ X ∈ S, P X = X) ∧
+      (∀ X, ∀ Y ∈ S, trace ((X - P X)ᵀ * Y) = 0) ∧
+      ∀ (T U : Matrix m n K → Matrix m n K),
         (∀ X Y, trace (Xᵀ * T Y) = trace ((U X)ᵀ * Y)) →
         (∀ X ∈ S, T X ∈ S) → (∀ X ∈ S, U X ∈ S) → ∀ X, P (T X) = T (P X) := by
-  let B : LinearMap.BilinForm K (Matrix ι ι K) :=
+  let B : LinearMap.BilinForm K (Matrix m n K) :=
     LinearMap.mk₂ K (fun X Y => trace (Xᵀ * Y))
       (by intros; simp [Matrix.add_mul]) (by intros; simp)
       (by intros; simp [Matrix.mul_add]) (by intros; simp)
-  have hB (X Y : Matrix ι ι K) : B X Y = trace (Xᵀ * Y) := rfl
+  have hB (X Y : Matrix m n K) : B X Y = trace (Xᵀ * Y) := rfl
   have pos (X : S) (h : B X X = 0) : X = 0 :=
     Subtype.ext (trace_transpose_mul_self_eq_zero_iff.mp ((hB _ _).symm.trans h))
   have hr : B.IsRefl := fun X Y h ↦ by rwa [hB, trace_transpose_mul_comm, ← hB]
@@ -132,12 +128,15 @@ theorem exists_equivariant_projection {K ι : Type*} [Field K] [LinearOrder K]
     LinearMap.BilinForm.isCompl_orthogonal_of_restrict_nondegenerate hr
       ⟨fun X h => pos X (h X), fun X h => pos X (h X)⟩
   refine ⟨S.projection _ hc, Submodule.projection_apply_mem hc,
-    fun _ => Submodule.projection_apply_of_mem_left hc, fun T U adj ht hu X => ?_⟩
+    fun _ => Submodule.projection_apply_of_mem_left hc, fun X Y hY => ?_,
+    fun T U adj ht hu X => ?_⟩
+  · -- The component `X - P X` lies in the orthogonal complement of `S`.
+    rw [trace_transpose_mul_comm, ← hB]
+    exact LinearMap.BilinForm.mem_orthogonal_iff.mp (Submodule.sub_projection_mem hc X) Y hY
   -- The trace pairing is nondegenerate, so the adjoint identity makes `T` preserve subtraction.
-  have sub (X Y : Matrix ι ι K) : T (X - Y) = T X - T Y := by
-    have h (Z : Matrix ι ι K) : trace (Zᵀ * (T (X - Y) - (T X - T Y))) = 0 := by
-      rw [Matrix.mul_sub, Matrix.mul_sub, trace_sub, trace_sub, adj, adj, adj, Matrix.mul_sub,
-        trace_sub, sub_self]
+  have sub (X Y : Matrix m n K) : T (X - Y) = T X - T Y := by
+    have h (Z : Matrix m n K) : trace (Zᵀ * (T (X - Y) - (T X - T Y))) = 0 := by
+      simp only [Matrix.mul_sub, trace_sub, adj, sub_self]
     exact sub_eq_zero.mp (trace_transpose_mul_self_eq_zero_iff.mp (h _))
   -- The adjoint `U` preserves `S`, so `T` maps the component of `X` orthogonal to `S` into the
   -- orthogonal complement.
@@ -152,4 +151,4 @@ theorem exists_equivariant_projection {K ι : Type*} [Field K] [LinearOrder K]
     (ht _ (Submodule.projection_apply_mem hc X))] at hz
   exact sub_eq_zero.mp hz
 
-end TauCeti
+end Matrix

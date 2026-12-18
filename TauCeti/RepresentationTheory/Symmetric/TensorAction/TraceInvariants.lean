@@ -25,18 +25,15 @@ of the members of `Y` contains every invariant polynomial in the entries of `Y`.
 
 ## Main results
 
-* `Matrix.mem_span_permMatrixHom_piCongrLeft'`: over an infinite field in which `d !` is nonzero,
-  a matrix that commutes with the Kronecker power of every invertible matrix is a linear
-  combination of the factor-permutation matrices.
-* `TauCeti.mem_of_forall_trace_mem`: the traces of a multiplicative matrix family generate the
-  invariant polynomials in its entries.
+* `TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq`: the traces of a multiplicative
+  matrix family generate the invariant polynomials in its entries.
 
 ## Implementation notes
 
 A polynomial in the entries is a finite sum of coefficients `x ↦ c * tr (A * ⨂ l, Y (w l) x)` with
 rational matrices `A`. The orthogonal projection for the trace pairing,
-`TauCeti.exists_equivariant_projection`, replaces a coefficient matrix that is fixed modulo the
-other summands by a fixed matrix. Schur–Weyl duality,
+`Matrix.exists_trace_transpose_mul_orthogonal_projection_commute`, replaces a coefficient matrix
+that is fixed modulo the other summands by a fixed matrix. Schur–Weyl duality in matrix form,
 `Matrix.mem_span_permMatrixHom_piCongrLeft'`, writes a fixed matrix as a linear combination of
 factor-permutation matrices. Each cycle of a permutation contributes one trace of a word, by
 `TauCeti.trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem`.
@@ -53,37 +50,6 @@ open Equiv Module
 open scoped Nat
 
 noncomputable section
-
-namespace Matrix
-
-variable {k : Type*} [Field k] [Infinite k] {n d : ℕ} [NeZero (d ! : k)]
-
-/-- **Schur–Weyl duality for matrices.** Over an infinite field in which `d !` is nonzero, a
-matrix that commutes with the Kronecker power `g^{⊗d}` of every invertible matrix `g` is a linear
-combination of the factor-permutation matrices. -/
-theorem mem_span_permMatrixHom_piCongrLeft' (A : Matrix (Fin d → Fin n) (Fin d → Fin n) k)
-    (ha : ∀ g : GL (Fin n) k, A * g.val.kroneckerPower (Fin d) =
-      g.val.kroneckerPower (Fin d) * A) :
-    A ∈ Submodule.span k (Set.range fun σ : Perm (Fin d) ↦
-      permMatrixHom (R := k) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ)) := by
-  -- Schur–Weyl duality applies to the endomorphism with matrix `A` in the monomial basis.
-  obtain ⟨a, ha'⟩ := (AlgHom.mem_range _).mp <|
-    (TauCeti.mem_range_permTensorActionAlgHom_iff_forall_commute_tensorPowerRep
-      ((LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
-        (TauCeti.tensorPowerBasis k n d)).symm A)).mpr
-      fun g ↦ (commute_iff_eq _ _).mpr <|
-        (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
-          (TauCeti.tensorPowerBasis k n d)).injective <| by
-          rw [LinearMap.toMatrix_mul, LinearMap.toMatrix_mul, LinearEquiv.apply_symm_apply,
-            TauCeti.toMatrix_tensorPowerRep]
-          exact ha g
-  rw [← LinearEquiv.apply_symm_apply (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
-    (TauCeti.tensorPowerBasis k n d)) A, ← ha', TauCeti.permTensorActionAlgHom_eq_sum, map_sum]
-  refine Submodule.sum_mem _ fun σ _ ↦ ?_
-  rw [map_smul, TauCeti.toMatrix_permTensorAction]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ, rfl⟩)
-
-end Matrix
 
 namespace TauCeti
 
@@ -110,12 +76,9 @@ private theorem trace_transpose_mul_conjugateTensor (g : GL (Fin n) ℚ) (X Y : 
   have hinv : (((GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop)⁻¹ : GL (Fin n) ℚ).val =
       (g⁻¹).valᵀ := by
     rw [← MulOpposite.unop_inv, ← map_inv, GeneralLinearGroup.coe_unop_transposeMulEquiv]
-  rw [conjugateTensor, conjugateTensor, hinv, GeneralLinearGroup.coe_unop_transposeMulEquiv,
-    transpose_mul, transpose_mul, transpose_kroneckerPower, transpose_kroneckerPower,
-    transpose_transpose, transpose_transpose]
-  simp only [Matrix.mul_assoc]
-  rw [trace_mul_comm ((g⁻¹).val.kroneckerPower (Fin d))]
-  simp only [Matrix.mul_assoc]
+  rw [conjugateTensor, conjugateTensor, hinv, GeneralLinearGroup.coe_unop_transposeMulEquiv]
+  simp only [transpose_mul, transpose_kroneckerPower, transpose_transpose, Matrix.mul_assoc]
+  rw [trace_mul_comm ((g⁻¹).val.kroneckerPower (Fin d)), Matrix.mul_assoc, Matrix.mul_assoc]
 
 /-- Suppose that conjugation preserves a subspace `U` of rational coefficient matrices, and that
 conjugation fixes `A` modulo `U`. Then `A` is congruent modulo `U` to a linear combination of
@@ -126,7 +89,7 @@ private theorem lift_fixed (U : Submodule ℚ M)
     ∃ B ∈ Submodule.span ℚ (Set.range fun σ : Perm (Fin d) ↦
         permMatrixHom (R := ℚ) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ)),
       A - B ∈ U ∧ ∀ g, conjugateTensor g B = B := by
-  obtain ⟨P, hp, hfix, hc⟩ := exists_equivariant_projection U
+  obtain ⟨P, hp, hfix, -, hc⟩ := exists_trace_transpose_mul_orthogonal_projection_commute U
   have fixed (g : GL (Fin n) ℚ) : conjugateTensor g (A - P A) = A - P A := by
     have he : P (conjugateTensor g A) = conjugateTensor g (P A) :=
       hc _ _ (trace_transpose_mul_conjugateTensor g) (hu g) (hu _) A
@@ -262,7 +225,8 @@ that contains the trace of each member of the multiplicative matrix family `Y`. 
 each polynomial in the entries of `Y` that is invariant under the maps `act g` for the invertible
 rational matrices `g`. The maps `act g` must implement conjugation on `Y` as `hy` states; they need
 not satisfy the laws of an action. -/
-theorem mem_of_forall_trace_mem [Mul H] (Y : H → X → Matrix (Fin n) (Fin n) k)
+theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq [Mul H]
+    (Y : H → X → Matrix (Fin n) (Fin n) k)
     (hm : ∀ a b x, Y (a * b) x = Y a x * Y b x) (act : GL (Fin n) ℚ → X → X)
     (hy : ∀ g w x, Y w (act g x) = (algebraMap ℚ k).mapMatrix (g⁻¹).val *
       Y w x * (algebraMap ℚ k).mapMatrix g.val)
@@ -280,15 +244,17 @@ theorem mem_of_forall_trace_mem [Mul H] (Y : H → X → Matrix (Fin n) (Fin n) 
     rw [Finset.iSup_insert] at hs
     obtain ⟨_, ⟨A, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.mp hs
     set U := ⨆ i ∈ s, (coeffFamily Y i.2.1 i.2.2).range
-    let L := coeffFamily Y b.2.1 b.2.2
+    set L := coeffFamily Y b.2.1 b.2.2 with hLdef
+    have hL (g : GL (Fin n) ℚ) (C : Matrix (Fin b.1 → Fin n) (Fin b.1 → Fin n) ℚ) :
+        L (conjugateTensor g C) = L C ∘ act g := by
+      rw [hLdef]
+      exact coeff_action Y act hy _ _ _ _
     have hu (g : GL (Fin n) ℚ) : ∀ C ∈ U.comap L, conjugateTensor g C ∈ U.comap L := by
       intro C hc
-      rw [Submodule.mem_comap, show L (conjugateTensor g C) = L C ∘ act g from
-        coeff_action Y act hy _ _ _ _]
+      rw [Submodule.mem_comap, hL]
       exact comp_act_mem Y act hy s g _ hc
     have ha (g : GL (Fin n) ℚ) : conjugateTensor g A - A ∈ U.comap L := by
-      rw [Submodule.mem_comap, map_sub, show L (conjugateTensor g A) = L A ∘ act g from
-        coeff_action Y act hy _ _ _ _]
+      rw [Submodule.mem_comap, map_sub, hL]
       have e : L A ∘ act g - L A = v - v ∘ act g := by
         apply sub_eq_sub_iff_add_eq_add.mpr
         rw [add_comm v]
@@ -297,13 +263,12 @@ theorem mem_of_forall_trace_mem [Mul H] (Y : H → X → Matrix (Fin n) (Fin n) 
       exact U.sub_mem hv (comp_act_mem Y act hy s g _ hv)
     obtain ⟨B, hb, hab, fixed⟩ := lift_fixed _ hu A ha
     have hg (g : GL (Fin n) ℚ) : L B ∘ act g = L B := by
-      rw [show L B ∘ act g = L (conjugateTensor g B) from
-        (coeff_action Y act hy _ _ _ _).symm, fixed]
+      rw [← hL, fixed]
     have good : L B ∈ S := coeff_mem Y hm S ht b.2.1 b.2.2 B hb
     have hr : L A + v - L B ∈ U := by
       rw [add_sub_right_comm, ← map_sub]
       exact U.add_mem hab hv
-    have hr' := ih _ (fun g => congrArg₂ (· - ·) (hfix g) (hg g)) hr
+    have hr' := ih _ (fun g ↦ by rw [Pi.sub_comp, hfix g, hg g]) hr
     simpa using S.add_mem hr' good
 
 end TauCeti

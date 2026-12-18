@@ -204,8 +204,7 @@ theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem {H X : Type*} [Mul 
           ((MulAction.injective (β := ι) σ).mem_periodicPts ω.out)).ne')
   have hw (x : X) : (List.ofFn fun t : Fin (Function.minimalPeriod (σ • ·) ω.out) ↦
       Y (w ((σ ^ (t : ℕ)) ω.out)) x).prod = Y a x := by
-    rw [← ha x, List.map_ofFn]
-    rfl
+    simp only [← ha x, List.map_ofFn, Function.comp_def]
   simp only [hw]
   exact ht a
 
