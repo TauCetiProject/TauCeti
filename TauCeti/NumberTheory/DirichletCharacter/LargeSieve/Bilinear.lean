@@ -27,12 +27,10 @@ public section
 
 open Finset Real
 
-namespace Real
-
 /-- At scales `P = 2^i R` for `0 ≤ i < J`, the sum of `√(H + 8P²) √(K + 8P²) / P` is at most
 `9R(2^J − 1) + 3J(√H + √K) + (2/R)(1 − (1/2)^J) √H √K`.
 The constant `8` comes from the large sieve with upper cutoff `2P`. -/
-theorem sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le {R : ℝ} (hR : 0 < R)
+private theorem sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le {R : ℝ} (hR : 0 < R)
     (H K : ℝ) (J : ℕ) :
     ∑ i ∈ range J, √(H + 8 * (2 ^ i * R) ^ 2) * √(K + 8 * (2 ^ i * R) ^ 2) /
       (2 ^ i * R) ≤
@@ -58,8 +56,6 @@ theorem sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le {R : ℝ} (hR : 0 <
       rw [geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1),
         geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1)]
       ring
-
-end Real
 
 namespace DirichletCharacter
 
@@ -144,7 +140,7 @@ theorem sum_Ico_two_pow_mul_inv_totient_mul_sum_isPrimitive_norm_sum_mul_norm_su
       simp
     simpa only [shift] using sum_Ioc_two_pow_mul_eq_sum_range (fun q ↦ f (q - 1)) R J
   rw [partition]
-  have h := Real.sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le
+  have h := sum_range_sqrt_add_mul_sq_mul_sqrt_add_mul_sq_div_le
     (Nat.cast_pos.mpr hR) H K J
   refine le_trans ?_ (mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_right h (sqrt_nonneg _)) (sqrt_nonneg _))
