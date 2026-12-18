@@ -35,7 +35,6 @@ theorem rightAnodyneExtensions_const_sliceModelVertex (s : S _⦋0⦌) :
     have e : i ▷ Δ[1] = lift (const (sliceModelVertex s)) (snd Δ[0] Δ[1]) := by
       ext : 1 <;> simp [i]
     rw [e, lift_const_sliceModelVertex_sliceModelContraction, comp_const]
-  have : Mono i := mono_of_mono_fac (stdSimplex.isTerminalObj₀.hom_ext (i ≫ r) (𝟙 _))
   exact rightAnodyneExtensions.of_homotopy (i := i) (sliceModelContraction s)
     (ι₀_sliceModelContraction s) r (by simp only [ι₁_sliceModelContraction, i, comp_const])
     (fst _ _) hi
