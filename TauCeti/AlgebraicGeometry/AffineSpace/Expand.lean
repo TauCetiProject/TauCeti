@@ -79,6 +79,15 @@ universe u
 
 variable (R : Type u) [CommRing R]
 
+/-- The power map of the affine line lies over the base, `Polynomial.expand R n` being an
+`R`-algebra map. -/
+theorem SpecMap_polynomialExpand_comp_SpecMap_algebraMap (n : ℕ) :
+    Spec.map (CommRingCat.ofHom (Polynomial.expand R n).toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R (Polynomial R))) =
+      Spec.map (CommRingCat.ofHom (algebraMap R (Polynomial R))) := by
+  rw [← Spec.map_comp]
+  exact congrArg Spec.map (CommRingCat.hom_ext (Polynomial.expand R n).comp_algebraMap)
+
 variable (n : ℕ) [NeZero n]
 
 /-- The positive power map of the affine line, in univariate coordinates, is finite. -/
