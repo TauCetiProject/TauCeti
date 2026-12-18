@@ -28,7 +28,9 @@ The construction uses the weak fundamental theorem of calculus in
 integration by parts is stated for two Sobolev representatives. By Hölder's inequality the
 representative is Hölder continuous of exponent `1 - 1/p`,
 `|u(t) - u(s)| ≤ |t - s|^{1 - 1/p} ‖u'‖_{Lᵖ(a,b)}` (`W1p.abs_intervalRepresentativeL_sub_le`),
-which is the Lipschitz bound at `p = ∞`.
+which is the Lipschitz bound at `p = ∞`. If the weak gradient equals `σ` almost everywhere on
+`(s, t)`, the representative increases by exactly `(t - s) σ` from `s` to `t`
+(`W1p.intervalRepresentativeL_sub_eq_mul_of_gradient_eq`).
 
 ## References
 
@@ -287,6 +289,18 @@ theorem intervalRepresentativeL_sub_le_mul_of_gradient_le (hab : a < b)
       exact (ae_restrict_iff' measurableSet_Ioo).2 hσ)
   rwa [intervalIntegral.integral_const, smul_eq_mul,
     integral_gradient_eq_intervalRepresentativeL_sub hab u s t] at h
+
+/-- **Constant gradient.** If the weak gradient equals `σ` almost everywhere on `(s, t)`, then
+the representative increases by exactly `(t - s) σ` from `s` to `t`. -/
+theorem intervalRepresentativeL_sub_eq_mul_of_gradient_eq (hab : a < b)
+    (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) {s t : Icc a b} (hst : (s : ℝ) ≤ t) {σ : ℝ}
+    (hσ : ∀ᵐ r, r ∈ Ioo (s : ℝ) t → gradient u r = σ) :
+    intervalRepresentativeL hab u t - intervalRepresentativeL hab u s = ((t : ℝ) - s) * σ :=
+  le_antisymm
+    (intervalRepresentativeL_sub_le_mul_of_gradient_le hab u hst
+      (hσ.mono fun _ h hr ↦ (h hr).le))
+    (mul_le_intervalRepresentativeL_sub_of_le_gradient hab u hst
+      (hσ.mono fun _ h hr ↦ (h hr).ge))
 
 /-- **Hölder continuity of exponent `1 - 1/p`.** The continuous representative of
 `u ∈ W^{1,p}(a, b)` satisfies `|u(t) - u(s)| ≤ |t - s|^{1 - 1/p} ‖u'‖_{Lᵖ(a,b)}` for
