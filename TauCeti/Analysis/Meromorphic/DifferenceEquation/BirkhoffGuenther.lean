@@ -530,10 +530,12 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
   have hu (a b : ι) (h : μ b - μ a < n - m) : ΔU a b = 0 :=
     ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hΔG_block : ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) = (sol m).1 := by
-    simp only [ΔG, ofGradeBlocks_toBlock]
+    unfold ΔG
+    rw [ ofGradeBlocks_toBlock]
   have hΔU_block : ΔU.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
       blockLaurentPolyToGerm m n (sol m).2 := by
-    simp only [ΔU, ofGradeBlocks_toBlock]
+    unfold ΔU
+    rw [ ofGradeBlocks_toBlock]
   have hlin := toBlock_gauge_difference q hC m n hA_tri hA₀ hG_uni hA_diag hA₀diag hg hu
   rw [hΔG_block, hΔU_block, ← blockBirkhoffGuentherSplitting_apply q hq (by omega), hsol]
     at hlin
@@ -899,8 +901,8 @@ theorem coeff_birkhoffGuentherMatrix_eq_zero (μ : ι → ℤ) (C : Matrix ι ι
 theorem isBirkhoffGuenther_birkhoffGuentherMatrix (μ : ι → ℤ) (C : Matrix ι ι 𝕜)
     (u : BirkhoffGuentherParam μ 𝕜) :
     IsBirkhoffGuenther μ C (birkhoffGuentherMatrix μ C u) :=
-  ⟨fun i j hij ↦ birkhoffGuentherMatrix_apply_of_gt μ C u hij,
-    fun i j hij ↦ birkhoffGuentherMatrix_apply_of_eq μ C u hij,
+  ⟨fun _ _ hij ↦ birkhoffGuentherMatrix_apply_of_gt μ C u hij,
+    fun _ _ hij ↦ birkhoffGuentherMatrix_apply_of_eq μ C u hij,
     fun _ _ hij _ hℓ ↦ coeff_birkhoffGuentherMatrix_eq_zero μ C u hij hℓ⟩
 
 /-- The Birkhoff–Guenther matrices with fixed graded part `(μ, C)` are in canonical bijection with
