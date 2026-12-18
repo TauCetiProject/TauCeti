@@ -40,7 +40,7 @@ public noncomputable section
 
 open Real
 
-namespace TauCeti
+namespace TauCeti.AdjSpectrumPd
 
 /-- The fundamental angle `θ_d = π/(d+1)`. -/
 noncomputable def dimAngle (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
@@ -447,4 +447,4 @@ theorem one_lt_dimRatioSq (d : ℕ) (hd : 4 ≤ d) : 1 < dimRatioSq d := by
   | 5 => exact one_lt_dimRatioSq_five
   | n + 6 => exact one_lt_dimRatioSq_of_six_le (n + 6) (by omega)
 
-end TauCeti
+end TauCeti.AdjSpectrumPd
