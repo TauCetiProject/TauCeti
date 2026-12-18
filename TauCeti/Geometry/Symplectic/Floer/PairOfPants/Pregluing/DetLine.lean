@@ -268,13 +268,13 @@ private theorem coe_endGluingKerMap_fst_eq_projKerOfRightInverse (ω : Symplecti
     ContinuousLinearMap.coe_projKerOfRightInverse_apply]
   simp [floerConformalSobolevOperator_def]
 
-/-- **The determinant-line isomorphism along the pre-glued pair of pants.** Let `D_u` be the
-linearized operator on a domain `U` with weight `ρ` of a map `u`, such as a pair of pants for the
-cylindrical weight, and `D_v` that of a solution `v` of the Floer equation of a Hamiltonian
-`H_{(s, t)}` on the cylinder, both onto with finite-dimensional kernels, as for regular pieces. Let
-`Q` be a right inverse of the linearized operator `D_{w_R}` of Floer data `(J, K'_s, K'_t)` along a
-map `w_R`, such that the pregluing of the kernels at the gluing parameter `R` along the transfer
-`Tr` followed by the projection `p ↦ p - Q (D_{w_R} p)` is a bijection
+/-- **The determinant-line isomorphism of gluing a Floer cylinder into the end of a band chart.**
+Let `D_u` be the linearized operator on a domain `U` with weight `ρ` of a map `u`, such as a pair
+of pants for the cylindrical weight, and `D_v` that of a solution `v` of the Floer equation of a
+Hamiltonian `H_{(s, t)}` on the cylinder, both onto with finite-dimensional kernels, as for regular
+pieces. Let `Q` be a right inverse of the linearized operator `D_{w_R}` of Floer data
+`(J, K'_s, K'_t)` along a map `w_R`, such that the pregluing of the kernels at the gluing parameter
+`R` along the transfer `Tr` followed by the projection `p ↦ p - Q (D_{w_R} p)` is a bijection
 `ker D_u × ker D_v → ker D_{w_R}`. Along the pre-glued pair of pants `w_R = preglueEnd q x u v R`,
 for the band chart `Φ = positiveEndBandChart q` and the transfer `Tr = farEndTransfer q` of the end
 `q`, this holds for long necks and right inverses of bounded norm, for a
@@ -553,11 +553,14 @@ theorem detLineEquivOfSurjective_preglueEndDetLineEquiv (ω : SymplecticForm V)
     LinearEquiv.refl_apply, ConformalBandChart.endPreglueKerEquiv_apply,
     coe_projKerOfRightInverse_apply]
 
-/-- **Gluing a rigid pair of pants to a cylinder.** Under the hypotheses of
-`TauCeti.SymplecticForm.preglueEndDetLineEquiv`, suppose that `D_u` has zero kernel, as for a rigid
-regular pair of pants, so that `det D_u` has the canonical generator `1`. Then for every family
-`ξ₁, …, ξₙ` in the kernel of `D_v`, `n = dim ker D_v`, the gluing isomorphism sends
-`1 ⊗ (ξ₁ ∧ ⋯ ∧ ξₙ)`, read through the kernels, to the exterior product of the glued vectors
+/-- **Gluing a rigid map to a cylinder at the end of a band chart.** Under the hypotheses of
+`TauCeti.SymplecticForm.preglueEndDetLineEquiv`, for a map `u` on a domain `U` with weight `ρ`
+glued to `v` at the end of the band chart `Φ` along the transfer `Tr`, suppose that `D_u` has zero
+kernel, as for a rigid regular pair of pants (`Φ = positiveEndBandChart q`,
+`Tr = farEndTransfer q`) or a rigid capped surface (`Φ = cappedBandChart`,
+`Tr = cappedFarEndTransfer`, `q = 1`), so that `det D_u` has the canonical generator `1`. Then
+for every family `ξ₁, …, ξₙ` in the kernel of `D_v`, `n = dim ker D_v`, the gluing isomorphism
+sends `1 ⊗ (ξ₁ ∧ ⋯ ∧ ξₙ)`, read through the kernels, to the exterior product of the glued vectors
 `endPreglueKerEquiv Tr R hQ h (0, ξᵢ)`, the projections `p - Q (D_{w_R} p)` of
 the pregluings `p` of `(0, ξᵢ)`, as elements of the exterior algebra of `ker D_{w_R}`. For a
 Floer cylinder `v` of index one, `n = 1` and `ker D_v` is the line spanned by its translation
@@ -752,13 +755,17 @@ theorem coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjec
       simp only [LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.ofSubmodules_apply,
         LinearEquiv.refl_apply]))
 
-/-- **The gluing isomorphism along a rigid pair of pants and a cylinder with a line of kernel.**
-Let `u` be a pair of pants with `D_u` bijective and `v` a cylinder at its end `q` with `D_v` onto
-and `ker D_v` one-dimensional, and let `ξ ∈ ker D_v` be arbitrary. Then the gluing isomorphism sends
-the canonical orientation of `det D_u` (`LinearMap.detLineEquivOfBijective`) tensored with `ξ`, read
-in `det D_v` through `LinearMap.detLineEquivOfSurjective`, to the glued vector
-`p - Q (D_{w_R} p)` in the line `ker D_{w_R}`, where `p` is the pregluing of `(0, ξ)`. When
-`ξ ≠ 0` both sides are orientations. This is
+/-- **The gluing isomorphism along a rigid map and a cylinder with a line of kernel.**
+Let `u` be a map on a domain `U` with weight `ρ` with `D_u` bijective and `v` a cylinder glued at
+the end of the band chart `Φ` along the transfer `Tr`, read through the rotation of the end `q`,
+with `D_v` onto and `ker D_v` one-dimensional, such as a rigid pair of pants with
+`Φ = positiveEndBandChart q` and `Tr = farEndTransfer q`, or a rigid capped surface with
+`Φ = cappedBandChart`, `Tr = cappedFarEndTransfer` and `q = 1`, and let `ξ ∈ ker D_v` be
+arbitrary. Then the gluing isomorphism sends the canonical orientation of `det D_u`
+(`LinearMap.detLineEquivOfBijective`) tensored with `ξ`, read in `det D_v` through
+`LinearMap.detLineEquivOfSurjective`, to the glued vector `p - Q (D_{w_R} p)` in the line
+`ker D_{w_R}`, where `p` is the pregluing of `(0, ξ)`. When `ξ ≠ 0` both sides are orientations.
+This is
 `coe_detLineEquivOfSurjective_preglueEndDetLineEquiv_detLineEquivOfSurjective_symm_tmul`
 for the empty family in `ker D_u` and the family `ξ` in `ker D_v`.
 
