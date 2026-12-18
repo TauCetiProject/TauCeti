@@ -34,7 +34,7 @@ off `R_∞ × t₀ (K ∩ R_f)` and equals `a(g)` at `(g, t₀ t)` has `a` integ
 * `TauCeti.FramedHermitianSpace.isMulRightInvariant_besselInfinite`,
   `TauCeti.FramedHermitianSpace.isMulRightInvariant_besselFinite`: for `N ≠ 0`, `R_∞` and `R_f`
   are unimodular.
-* `TauCeti.FramedHermitianSpace.exists_integral_eq_mul_integral_besselInfinite`: the reduction of
+* `TauCeti.FramedHermitianSpace.exists_integral_eq_smul_integral_besselInfinite`: the reduction of
   an integral over `R(𝔸)` to one over `R_∞`.
 
 ## Attribution
@@ -69,13 +69,13 @@ def besselFinite : Subgroup (finiteAdelicUnitaryGroup E ι) :=
   (V.besselGroup Y).comap (ofFinite E s)
 
 /-- `g ∈ R_∞` exactly when `(g, 1) ∈ R(𝔸)`. -/
-theorem mem_besselInfinite_iff {g : infiniteAdelicUnitaryGroup E s} :
+@[simp] theorem mem_besselInfinite_iff {g : infiniteAdelicUnitaryGroup E s} :
     g ∈ V.besselInfinite Y ↔ ofInfinite E s g ∈ V.besselGroup Y :=
   -- `besselInfinite` is by definition a preimage.
   Iff.rfl
 
 /-- `t ∈ R_f` exactly when `(1, t) ∈ R(𝔸)`. -/
-theorem mem_besselFinite_iff {t : finiteAdelicUnitaryGroup E ι} :
+@[simp] theorem mem_besselFinite_iff {t : finiteAdelicUnitaryGroup E ι} :
     t ∈ V.besselFinite Y ↔ ofFinite E s t ∈ V.besselGroup Y :=
   -- `besselFinite` is by definition a preimage.
   Iff.rfl
@@ -107,7 +107,7 @@ theorem mem_besselFinite_iff {t : finiteAdelicUnitaryGroup E ι} :
 theorem mem_besselGroup_iff_infinitePart_finitePart {g : adelicUnitaryGroup E s} :
     g ∈ V.besselGroup Y ↔
       infinitePart E s g ∈ V.besselInfinite Y ∧ finitePart E s g ∈ V.besselFinite Y := by
-  simp [mem_besselInfinite_iff, mem_besselFinite_iff, one_mem]
+  simp [one_mem]
 
 /-- **`R(𝔸)` is the product of `R_∞` and `R_f`** as a topological group: `(g, t) ↦ (g, t)`. -/
 def besselProdEquiv : V.besselInfinite Y × V.besselFinite Y ≃ₜ* V.besselGroup Y where
@@ -134,6 +134,18 @@ def besselProdEquiv : V.besselInfinite Y × V.besselFinite Y ≃ₜ* V.besselGro
 @[simp] theorem coe_besselProdEquiv (z : V.besselInfinite Y × V.besselFinite Y) :
     (V.besselProdEquiv Y z : adelicUnitaryGroup E s) = ofInfinite E s z.1 * ofFinite E s z.2 :=
   (rfl)
+
+/-- The first component of `besselProdEquiv⁻¹ g` is the infinite part `g_∞`. -/
+@[simp] theorem coe_besselProdEquiv_symm_fst (g : V.besselGroup Y) :
+    (((V.besselProdEquiv Y).symm g).1 : infiniteAdelicUnitaryGroup E s) = infinitePart E s g := by
+  conv_rhs => rw [← (V.besselProdEquiv Y).apply_symm_apply g, coe_besselProdEquiv]
+  simp
+
+/-- The second component of `besselProdEquiv⁻¹ g` is the finite part `g_f`. -/
+@[simp] theorem coe_besselProdEquiv_symm_snd (g : V.besselGroup Y) :
+    (((V.besselProdEquiv Y).symm g).2 : finiteAdelicUnitaryGroup E ι) = finitePart E s g := by
+  conv_rhs => rw [← (V.besselProdEquiv Y).apply_symm_apply g, coe_besselProdEquiv]
+  simp
 
 /-- `R_∞` is closed in `G_∞(s)`. -/
 theorem isClosed_besselInfinite :
@@ -181,7 +193,7 @@ theorem exists_measurePreserving_besselProdEquiv :
 
 /-- For `N ≠ 0`, the Haar measures of `R_∞` and of `R_f` are right invariant, as `R(𝔸)` is
 unimodular. -/
-theorem isMulRightInvariant_besselInfinite_and_besselFinite (hN : N ≠ 0) :
+private theorem isMulRightInvariant_besselInfinite_and_besselFinite (hN : N ≠ 0) :
     ν₁.IsMulRightInvariant ∧ ν₂.IsMulRightInvariant := by
   have : ((ν₁.prod ν₂).map (V.besselProdEquiv Y)).IsHaarMeasure :=
     (V.besselProdEquiv Y).isHaarMeasure_map _
@@ -210,7 +222,7 @@ theorem isMulRightInvariant_besselFinite (hN : N ≠ 0) : ν₂.IsMulRightInvari
 Let `K` be a level of `G_f`. There is `c ≠ 0` such that for every `t₀ ∈ R_f` and every integrable
 `f` on `R(𝔸)` with `f (g, t₀ t) = 1_K(t) • a(g)` for `g ∈ R_∞` and `t ∈ R_f`, the function `a` is
 integrable on `R_∞` and `∫_{R(𝔸)} f = c ∫_{R_∞} a`. -/
-theorem exists_integral_eq_mul_integral_besselInfinite {F : Type*} [NormedAddCommGroup F]
+theorem exists_integral_eq_smul_integral_besselInfinite {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : IsUnitaryLevel K) :
     ∃ c : ℝ, c ≠ 0 ∧ ∀ (t₀ : V.besselFinite Y) {f : V.besselGroup Y → F}
