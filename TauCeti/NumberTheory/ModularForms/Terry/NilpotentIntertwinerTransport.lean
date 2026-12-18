@@ -5,6 +5,9 @@ Authors: Guujincheng
 -/
 module
 
+public import Mathlib.Analysis.Complex.Periodic
+public import Mathlib.RingTheory.Nilpotent.Exp
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -120,29 +123,21 @@ noncomputable def truncatedExp [Fintype ι] [DecidableEq ι]
 noncomputable def expTail : ℂ⟦X⟧ :=
   PowerSeries.mk fun n ↦ (((n + 1).factorial : ℂ)⁻¹)
 
-/-- The formal exponential series, kept local to the finite logarithm construction. -/
-noncomputable def expSeries : ℂ⟦X⟧ :=
-  PowerSeries.mk fun n ↦ ((n.factorial : ℂ)⁻¹)
 @[simp]
 theorem coeff_expTail (n : ℕ) :
     PowerSeries.coeff n expTail = (((n + 1).factorial : ℂ)⁻¹) := by
   simp [expTail]
 
-@[simp]
-theorem coeff_expSeries (n : ℕ) :
-    PowerSeries.coeff n expSeries = (n.factorial : ℂ)⁻¹ := by
-  simp [expSeries]
-
 /-- Splitting the constant term from the formal exponential. -/
-theorem expSeries_eq_one_add_X_mul_expTail :
-    expSeries = 1 + PowerSeries.X * expTail := by
+theorem exp_eq_one_add_X_mul_expTail :
+    (PowerSeries.exp ℂ) = 1 + PowerSeries.X * expTail := by
   ext (_ | n)
   · simp
   · simp [PowerSeries.coeff_succ_X_mul]
 /-- Evaluating the formal exponential at a nilpotent matrix gives exactly `truncatedExp`. -/
-theorem aevalOfPowEqZero_expSeries [Fintype ι] [DecidableEq ι]
+theorem aevalOfPowEqZero_exp [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    PowerSeries.aevalOfPowEqZero N hN expSeries = truncatedExp d N := by
+    PowerSeries.aevalOfPowEqZero N hN (PowerSeries.exp ℂ) = truncatedExp d N := by
   rw [PowerSeries.aevalOfPowEqZero_apply, Polynomial.aeval_def,
     PowerSeries.eval₂_trunc_eq_sum_range]
   simp [truncatedExp, Algebra.smul_def]
@@ -152,19 +147,22 @@ theorem aevalOfPowEqZero_X_mul_expTail [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
     PowerSeries.aevalOfPowEqZero N hN (PowerSeries.X * expTail) =
       truncatedExp d N - 1 := by
-  have hsplit : PowerSeries.X * expTail = expSeries - 1 := by
-    rw [expSeries_eq_one_add_X_mul_expTail]
+  have hsplit : PowerSeries.X * expTail = (PowerSeries.exp ℂ) - 1 := by
+    rw [exp_eq_one_add_X_mul_expTail]
     ring
-  rw [hsplit, map_sub, aevalOfPowEqZero_expSeries]
+  rw [hsplit, map_sub, aevalOfPowEqZero_exp]
   simp
 
-/-- The nonconstant part of a finite nilpotent exponential has the same nilpotence bound. -/
-theorem truncatedExp_sub_one_pow_eq_zero [Fintype ι] [DecidableEq ι]
+/-- The finite polynomial at a valid nilpotence bound is the native nilpotent exponential. -/
+theorem truncatedExp_eq_exp [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    (truncatedExp d N - 1) ^ d = 0 := by
-  rw [← aevalOfPowEqZero_X_mul_expTail d N hN, ← map_pow]
-  rw [mul_pow, map_mul, map_pow, PowerSeries.aevalOfPowEqZero_X]
-  simp [hN]
+    truncatedExp d N = IsNilpotent.exp N := by
+  rw [IsNilpotent.exp_eq_sum hN]
+  unfold truncatedExp
+  apply Finset.sum_congr rfl
+  intro k _hk
+  rw [← IsScalarTower.algebraMap_smul ℂ ((k.factorial : ℚ)⁻¹)]
+  simp
 /-- Successive finite-degree approximation to the compositional inverse of `q`. -/
 noncomputable def inverseApprox (q : ℂ⟦X⟧) : ℕ → ℂ⟦X⟧
   | 0 => 0
@@ -285,67 +283,6 @@ theorem RectIntertwines.of_truncatedExp [Fintype ι] [DecidableEq ι]
   have hlog := hU.aeval_trunc (inverseApprox (PowerSeries.X * expTail) d) d
   simpa only [finiteLog_truncatedExp_sub_one d N hN,
     finiteLog_truncatedExp_sub_one d K hK] using hlog
-
-/-- Powers of a scalar multiple of a matrix separate into scalar and matrix powers. -/
-theorem matrix_smul_pow [Fintype ι] [DecidableEq ι]
-    (c : ℂ) (N : Matrix ι ι ℂ) : ∀ d : ℕ, (c • N) ^ d = c ^ d • N ^ d
-  | 0 => by simp
-  | d + 1 => by
-      rw [pow_succ, pow_succ, matrix_smul_pow c N d, Matrix.smul_mul,
-        Matrix.mul_smul, smul_smul]
-      simp [pow_succ]
-theorem smul_nilpotent_pow_eq_zero [Fintype ι] [DecidableEq ι]
-    (c : ℂ) {N : Matrix ι ι ℂ} {d : ℕ} (hN : N ^ d = 0) :
-    (c • N) ^ d = 0 := by
-  rw [matrix_smul_pow, hN, smul_zero]
-
-/-- A finite geometric inverse, defined without any matrix inversion operation. -/
-def nilpotentGeometricInverse [Fintype ι] [DecidableEq ι]
-    (X : Matrix ι ι ℂ) : ℕ → Matrix ι ι ℂ
-  | 0 => 0
-  | d + 1 => 1 - X * nilpotentGeometricInverse X d
-
-theorem nilpotentGeometricInverse_mul_add_one [Fintype ι] [DecidableEq ι]
-    (X : Matrix ι ι ℂ) : ∀ d : ℕ,
-    nilpotentGeometricInverse X d * (1 + X) = 1 - (-X) ^ d
-  | 0 => by simp [nilpotentGeometricInverse]
-  | d + 1 => by
-      rw [nilpotentGeometricInverse]
-      calc
-        (1 - X * nilpotentGeometricInverse X d) * (1 + X) =
-            1 + X - X * (nilpotentGeometricInverse X d * (1 + X)) := by
-          noncomm_ring
-        _ = 1 + X - X * (1 - (-X) ^ d) := by
-          rw [nilpotentGeometricInverse_mul_add_one X d]
-        _ = 1 - (-X) ^ (d + 1) := by
-          have hcomm : X * (-X) ^ d = (-X) ^ d * X := by
-            induction d with
-            | zero => simp
-            | succ d ih =>
-                rw [pow_succ]
-                calc
-                  X * ((-X) ^ d * -X) = (X * (-X) ^ d) * -X :=
-                    (Matrix.mul_assoc _ _ _).symm
-                  _ = ((-X) ^ d * X) * -X := by rw [ih]
-                  _ = (-X) ^ d * (X * -X) := Matrix.mul_assoc _ _ _
-                  _ = (-X) ^ d * (-X * X) := by congr 1; noncomm_ring
-                  _ = ((-X) ^ d * -X) * X := (Matrix.mul_assoc _ _ _).symm
-          rw [pow_succ]
-          noncomm_ring [hcomm]
-/-- A nonzero scalar perturbation of a nilpotent matrix has an explicit left inverse. -/
-theorem exists_leftInverse_add_nilpotent [Fintype ι] [DecidableEq ι]
-    {X : Matrix ι ι ℂ} {d : ℕ} (hX : X ^ d = 0) {c : ℂ} (hc : c ≠ 0) :
-    ∃ L : Matrix ι ι ℂ, L * (c • 1 + X) = 1 := by
-  let Y : Matrix ι ι ℂ := c⁻¹ • X
-  have hY : Y ^ d = 0 := smul_nilpotent_pow_eq_zero c⁻¹ hX
-  have hgeom : nilpotentGeometricInverse Y d * (1 + Y) = 1 := by
-    rw [nilpotentGeometricInverse_mul_add_one, neg_pow, hY]
-    simp
-  refine ⟨c⁻¹ • nilpotentGeometricInverse Y d, ?_⟩
-  have hfactor : c • 1 + X = c • (1 + Y) := by
-    simp [Y, smul_add, smul_smul, hc]
-  rw [hfactor, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hgeom]
-  simp [hc]
 
 /-- A left-invertible square matrix cannot annihilate a rectangular matrix through a power. -/
 theorem eq_zero_of_pow_mul_eq_zero_of_leftInverse [Fintype ι] [DecidableEq ι]
@@ -471,66 +408,53 @@ theorem target_nilpotent_pow_pairNilpotenceBound {J L : Type*}
       pairNilpotenceBound source target :=
     Nat.add_sub_of_le (le_max_right _ _)
   rw [← hbound, pow_add, target.nilpotent_pow_eq_zero l, zero_mul]
-/-- The scalar `2πi` used in cusp monodromy and logarithmic gauges. -/
-noncomputable def twoPiI : ℂ := (2 * Real.pi : ℂ) * Complex.I
-
-theorem twoPiI_ne_zero : twoPiI ≠ 0 := by
-  simp [twoPiI, Real.pi_ne_zero, Complex.I_ne_zero]
-
 /-- Scalar monodromy eigenvalues agree exactly for integrally differing exponents. -/
 theorem exp_twoPiI_mul_eq_iff {r s : ℂ} :
-    Complex.exp (twoPiI * r) = Complex.exp (twoPiI * s) ↔
+    Complex.exp ((2 * Real.pi * Complex.I) * r) = Complex.exp ((2 * Real.pi * Complex.I) * s) ↔
       ∃ m : ℤ, r - s = (m : ℂ) := by
   constructor
   · intro h
     obtain ⟨m, hm⟩ := Complex.exp_eq_exp_iff_exists_int.mp h
-    have hm' : twoPiI * r = twoPiI * (s + (m : ℂ)) := by
-      unfold twoPiI at hm ⊢
+    have hm' : (2 * Real.pi * Complex.I) * r = (2 * Real.pi * Complex.I) * (s + (m : ℂ)) := by
       linear_combination hm
     have hrs : r = s + (m : ℂ) := by
-      exact mul_left_cancel₀ twoPiI_ne_zero hm'
+      exact mul_left_cancel₀ Complex.two_pi_I_ne_zero hm'
     exact ⟨m, by linear_combination hrs⟩
   · rintro ⟨m, hm⟩
     apply Complex.exp_eq_exp_iff_exists_int.mpr
     refine ⟨m, ?_⟩
     have hrs : r = s + (m : ℂ) := by linear_combination hm
     rw [hrs]
-    simp [twoPiI]
     ring
 /-- Canonical coefficient lift; its fallback value is used only on proved-zero blocks. -/
 noncomputable def exponentLift (r s : ℂ) : ℤ :=
-  if h : Complex.exp (twoPiI * r) = Complex.exp (twoPiI * s) then
+  if h : Complex.exp ((2 * Real.pi * Complex.I) * r)
+      = Complex.exp ((2 * Real.pi * Complex.I) * s) then
     Classical.choose (exp_twoPiI_mul_eq_iff.mp h)
   else 0
 
 theorem exponent_sub_eq_exponentLift {r s : ℂ}
-    (h : Complex.exp (twoPiI * r) = Complex.exp (twoPiI * s)) :
+    (h : Complex.exp ((2 * Real.pi * Complex.I) * r)
+        = Complex.exp ((2 * Real.pi * Complex.I) * s)) :
     r - s = (exponentLift r s : ℂ) := by
   rw [exponentLift, dite_eq_left h]
   exact Classical.choose_spec (exp_twoPiI_mul_eq_iff.mp h)
 
-/-- The cusp parameter `q_w(τ) = exp(2πi τ / w)`. -/
-noncomputable def cuspQ (w : ℝ) (τ : ℂ) : ℂ :=
-  Complex.exp (twoPiI * τ / (w : ℂ))
-theorem continuous_cuspQ (w : ℝ) : Continuous (cuspQ w) := by
-  unfold cuspQ; fun_prop
 /-- A cusp width together with the positivity required by the analytic expansion layer. -/
 abbrev PositiveCuspWidth := {w : ℝ // 0 < w}
 
-@[simp]
-theorem cuspQ_ne_zero (w : ℝ) (τ : ℂ) : cuspQ w τ ≠ 0 := by
-  exact Complex.exp_ne_zero _
-
 /-- An integral exponent difference produces the corresponding integral cusp power. -/
-theorem exp_scalar_eq_mul_cuspQ_zpow {r s : ℂ} {m : ℤ}
+theorem exp_scalar_eq_mul_qParam_zpow {r s : ℂ} {m : ℤ}
     (hm : r - s = (m : ℂ)) (w : ℝ) (τ : ℂ) :
-    Complex.exp (twoPiI * r * τ / (w : ℂ)) =
-      Complex.exp (twoPiI * s * τ / (w : ℂ)) * cuspQ w τ ^ m := by
+    Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) =
+      Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℂ))
+          * Function.Periodic.qParam w τ ^ m := by
   have hrs : r = s + (m : ℂ) := by linear_combination hm
   rw [hrs]
   have hexponent :
-      twoPiI * (s + (m : ℂ)) * τ / (w : ℂ) =
-        twoPiI * s * τ / (w : ℂ) + (m : ℂ) * (twoPiI * τ / (w : ℂ)) := by
+      (2 * Real.pi * Complex.I) * (s + (m : ℂ)) * τ / (w : ℂ) =
+        (2 * Real.pi * Complex.I) * s * τ / (w : ℂ) +
+          (m : ℂ) * ((2 * Real.pi * Complex.I) * τ / (w : ℂ)) := by
     ring
   rw [hexponent, Complex.exp_add, Complex.exp_intCast_mul]
   rfl
@@ -539,38 +463,39 @@ theorem RectIntertwines.gauge_transport_cusp [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     (hP : RectIntertwines P N K) (d : ℕ) (w : ℝ) (τ sourceScalar targetScalar : ℂ)
-    (m : ℤ) (hscalar : sourceScalar = targetScalar * cuspQ w τ ^ m) :
-    P * (sourceScalar • truncatedExp d ((twoPiI * (τ / (w : ℂ))) • N)) =
-      (targetScalar • truncatedExp d ((twoPiI * (τ / (w : ℂ))) • K)) *
-        ((cuspQ w τ ^ m) • P) :=
-  hP.gauge_transport d (twoPiI * (τ / (w : ℂ))) sourceScalar targetScalar
-    (cuspQ w τ ^ m) hscalar
+    (m : ℤ) (hscalar : sourceScalar = targetScalar * Function.Periodic.qParam w τ ^ m) :
+    P * (sourceScalar • truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N)) =
+      (targetScalar • truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • K)) *
+        ((Function.Periodic.qParam w τ ^ m) • P) :=
+  hP.gauge_transport d ((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) sourceScalar targetScalar
+    (Function.Periodic.qParam w τ ^ m) hscalar
 
 /-- The finite monodromy exponential of one logarithmic block. -/
 noncomputable def nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) : Matrix ι ι ℂ :=
-  Complex.exp (twoPiI * r) • truncatedExp d (twoPiI • N)
+  Complex.exp ((2 * Real.pi * Complex.I) * r) • truncatedExp d ((2 * Real.pi * Complex.I) • N)
 
 /-- The native exponential of a logarithmic block is its finite nilpotent exponential. -/
 theorem normedSpace_exp_block_eq_nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    NormedSpace.exp (twoPiI • (r • (1 : Matrix ι ι ℂ) + N)) =
+    NormedSpace.exp ((2 * Real.pi * Complex.I) • (r • (1 : Matrix ι ι ℂ) + N)) =
       nilpotentBlockMonodromy d r N := by
-  have hpow (n : ℕ) (hn : d ≤ n) : (twoPiI • N) ^ n = 0 := by
-    have hd : (twoPiI • N) ^ d = 0 := by rw [smul_pow, hN, smul_zero]
+  have hpow (n : ℕ) (hn : d ≤ n) : ((2 * Real.pi * Complex.I) • N) ^ n = 0 := by
+    have hd : ((2 * Real.pi * Complex.I) • N) ^ d = 0 := by rw [smul_pow, hN, smul_zero]
     rw [← Nat.sub_add_cancel hn, pow_add, hd, mul_zero]
-  have hnilpotent : NormedSpace.exp (twoPiI • N) = truncatedExp d (twoPiI • N) := by
+  have hnilpotent : NormedSpace.exp ((2 * Real.pi * Complex.I) • N) =
+      truncatedExp d ((2 * Real.pi * Complex.I) • N) := by
     rw [NormedSpace.exp_eq_tsum ℂ, truncatedExp]
-    change (∑' n : ℕ, ((n.factorial : ℂ)⁻¹) • (twoPiI • N) ^ n) = _
+    change (∑' n : ℕ, ((n.factorial : ℂ)⁻¹) • ((2 * Real.pi * Complex.I) • N) ^ n) = _
     rw [tsum_eq_sum (s := Finset.range d)]
     intro n hn
     rw [Finset.mem_range, not_lt] at hn
     simp [hpow n hn]
   have hscalar :
-      NormedSpace.exp ((twoPiI * r) • (1 : Matrix ι ι ℂ)) =
-        Complex.exp (twoPiI * r) • (1 : Matrix ι ι ℂ) := by
-    rw [show (twoPiI * r) • (1 : Matrix ι ι ℂ) =
-      Matrix.diagonal (fun _ ↦ twoPiI * r) by
+      NormedSpace.exp (((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ)) =
+        Complex.exp ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) := by
+    rw [show ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) =
+      Matrix.diagonal (fun _ ↦ (2 * Real.pi * Complex.I) * r) by
         ext x y
         by_cases hxy : x = y <;> simp [hxy]]
     rw [Matrix.exp_diagonal]
@@ -578,11 +503,12 @@ theorem normedSpace_exp_block_eq_nilpotentBlockMonodromy [Fintype ι] [Decidable
     by_cases hxy : x = y <;>
       simp [hxy, ← Complex.exp_eq_exp_ℂ]
   have hsplit :
-      twoPiI • (r • (1 : Matrix ι ι ℂ) + N) =
-        (twoPiI * r) • (1 : Matrix ι ι ℂ) + twoPiI • N := by
+      (2 * Real.pi * Complex.I) • (r • (1 : Matrix ι ι ℂ) + N) =
+        ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) + (2 * Real.pi * Complex.I) • N := by
     simp [smul_add, smul_smul]
-  have hcomm : Commute ((twoPiI * r) • (1 : Matrix ι ι ℂ)) (twoPiI • N) :=
-    (Commute.one_left (twoPiI • N)).smul_left (twoPiI * r)
+  have hcomm : Commute (((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ))
+      ((2 * Real.pi * Complex.I) • N) :=
+    (Commute.one_left ((2 * Real.pi * Complex.I) • N)).smul_left ((2 * Real.pi * Complex.I) * r)
   rw [hsplit, Matrix.exp_add_of_commute _ _ hcomm,
     hscalar, hnilpotent, Matrix.smul_mul, Matrix.one_mul]
   rfl
@@ -593,71 +519,81 @@ theorem RectIntertwines.of_normedSpace_exp_blocks [Fintype ι] [DecidableEq ι]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     {r s : ℂ} {d : ℕ} (hN : N ^ d = 0) (hK : K ^ d = 0)
     (hP : RectIntertwines P
-      (NormedSpace.exp (twoPiI • (r • (1 : Matrix ι ι ℂ) + N)))
-      (NormedSpace.exp (twoPiI • (s • (1 : Matrix κ κ ℂ) + K)))) :
+      (NormedSpace.exp ((2 * Real.pi * Complex.I) • (r • (1 : Matrix ι ι ℂ) + N)))
+      (NormedSpace.exp ((2 * Real.pi * Complex.I) • (s • (1 : Matrix κ κ ℂ) + K)))) :
     RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K) := by
   rw [normedSpace_exp_block_eq_nilpotentBlockMonodromy d r N hN,
     normedSpace_exp_block_eq_nilpotentBlockMonodromy d s K hK] at hP
   exact hP
 
-/-- A nonzero scalar can be cancelled from two matrices of the same rectangular shape. -/
-theorem matrix_smul_left_cancel {c : ℂ} (hc : c ≠ 0) {A B : Matrix κ ι ℂ}
-    (h : c • A = c • B) : A = B := by
-  have h' := congrArg (fun M : Matrix κ ι ℂ ↦ c⁻¹ • M) h
-  simpa [smul_smul, hc] using h'
 /-- Equal scalar eigenvalues force compatibility of the nilpotent logarithms. -/
 theorem RectIntertwines.of_nilpotentBlockMonodromy [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     {r s : ℂ} {d : ℕ} (hN : N ^ d = 0) (hK : K ^ d = 0)
-    (hscalar : Complex.exp (twoPiI * r) = Complex.exp (twoPiI * s))
+    (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * r)
+        = Complex.exp ((2 * Real.pi * Complex.I) * s))
     (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K)) :
     RectIntertwines P N K := by
-  have hExp : RectIntertwines P (truncatedExp d (twoPiI • N))
-      (truncatedExp d (twoPiI • K)) := by
+  have hExp : RectIntertwines P (truncatedExp d ((2 * Real.pi * Complex.I) • N))
+      (truncatedExp d ((2 * Real.pi * Complex.I) • K)) := by
     unfold RectIntertwines at hP ⊢
     simp only [nilpotentBlockMonodromy] at hP
     rw [Matrix.mul_smul, Matrix.smul_mul, hscalar] at hP
-    exact matrix_smul_left_cancel (Complex.exp_ne_zero _) hP
+    exact (smul_right_inj (Complex.exp_ne_zero _)).mp hP
   have hScaled := hExp.of_truncatedExp
-    (smul_nilpotent_pow_eq_zero twoPiI hN)
-    (smul_nilpotent_pow_eq_zero twoPiI hK)
+    (by rw [smul_pow, hN, smul_zero])
+    (by rw [smul_pow, hK, smul_zero])
   unfold RectIntertwines at hScaled ⊢
   rw [Matrix.mul_smul, Matrix.smul_mul] at hScaled
-  exact matrix_smul_left_cancel twoPiI_ne_zero hScaled
+  exact (smul_right_inj Complex.two_pi_I_ne_zero).mp hScaled
 
 /-- Unequal scalar eigenvalues force a block to vanish, without diagonalizability. -/
 theorem RectIntertwines.eq_zero_of_nilpotentBlockMonodromy_scalar_ne
     [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
     {r s : ℂ} {d : ℕ} (hN : N ^ d = 0) (hK : K ^ d = 0)
-    (hscalar : Complex.exp (twoPiI * r) ≠ Complex.exp (twoPiI * s))
+    (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * r)
+        ≠ Complex.exp ((2 * Real.pi * Complex.I) * s))
     (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K)) :
     P = 0 := by
-  let a := Complex.exp (twoPiI * r)
-  let b := Complex.exp (twoPiI * s)
-  let U := truncatedExp d (twoPiI • N)
-  let V := truncatedExp d (twoPiI • K)
-  have hUN : (U - 1) ^ d = 0 := truncatedExp_sub_one_pow_eq_zero d _
-    (smul_nilpotent_pow_eq_zero twoPiI hN)
-  have hVN : (V - 1) ^ d = 0 := truncatedExp_sub_one_pow_eq_zero d _
-    (smul_nilpotent_pow_eq_zero twoPiI hK)
-  have hsource : (a • U + (-a) • 1) ^ d = 0 := by
+  let a := Complex.exp ((2 * Real.pi * Complex.I) * r)
+  let b := Complex.exp ((2 * Real.pi * Complex.I) * s)
+  let U := truncatedExp d ((2 * Real.pi * Complex.I) • N)
+  let V := truncatedExp d ((2 * Real.pi * Complex.I) • K)
+  have hUN : IsNilpotent (U - 1) := by
+    dsimp only [U]
+    rw [truncatedExp_eq_exp d _ (by rw [smul_pow, hN, smul_zero])]
+    exact IsNilpotent.isNilpotent_exp_sub_one ⟨d, by rw [smul_pow, hN, smul_zero]⟩
+  have hVN : IsNilpotent (V - 1) := by
+    dsimp only [V]
+    rw [truncatedExp_eq_exp d _ (by rw [smul_pow, hK, smul_zero])]
+    exact IsNilpotent.isNilpotent_exp_sub_one ⟨d, by rw [smul_pow, hK, smul_zero]⟩
+  obtain ⟨e, he⟩ := hUN
+  have hsource : (a • U + (-a) • 1) ^ e = 0 := by
     rw [show a • U + (-a) • 1 = a • (U - 1) by
       simp [sub_eq_add_neg]]
-    exact smul_nilpotent_pow_eq_zero a hUN
+    rw [smul_pow, he, smul_zero]
   have hshift : RectIntertwines P (a • U + (-a) • 1) (b • V + (-a) • 1) := by
     simpa [a, b, U, V, nilpotentBlockMonodromy] using hP.add_scalar (-a)
-  have hpow := hshift.pow d
+  have hpow := hshift.pow e
   unfold RectIntertwines at hpow
   rw [hsource, Matrix.mul_zero] at hpow
-  have hkill : (b • V + (-a) • 1) ^ d * P = 0 := hpow.symm
+  have hkill : (b • V + (-a) • 1) ^ e * P = 0 := hpow.symm
   have hc : b - a ≠ 0 := sub_ne_zero.mpr (by simpa [a, b] using hscalar.symm)
-  have hX : (b • (V - 1)) ^ d = 0 := smul_nilpotent_pow_eq_zero b hVN
-  obtain ⟨L, hL⟩ := exists_leftInverse_add_nilpotent hX hc
+  have hX : IsNilpotent (b • (V - 1)) := hVN.smul b
+  have hu : IsUnit ((b - a) • (1 : Matrix κ κ ℂ)) := by
+    simpa only [Algebra.algebraMap_eq_smul_one] using
+      (isUnit_iff_ne_zero.mpr hc).map (algebraMap ℂ (Matrix κ κ ℂ))
+  have hcomm : Commute (b • (V - 1)) ((b - a) • (1 : Matrix κ κ ℂ)) :=
+    (Commute.one_right (b • (V - 1))).smul_right (b - a)
+  have hunit := hX.isUnit_add_left_of_commute hu hcomm
+  let L : Matrix κ κ ℂ := ↑hunit.unit⁻¹
+  have hL : L * ((b - a) • 1 + b • (V - 1)) = 1 := by
+    simpa only [L, hunit.unit_spec] using hunit.unit.inv_mul
   have htarget : b • V + (-a) • 1 = (b - a) • 1 + b • (V - 1) := by
     ext x y
     simp [Matrix.smul_apply]
@@ -673,7 +609,8 @@ theorem RectIntertwines.classify_nilpotentBlockMonodromy
     (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K)) :
     P = 0 ∨ ∃ m : ℤ, r - s = (m : ℂ) ∧ RectIntertwines P N K := by
-  by_cases hscalar : Complex.exp (twoPiI * r) = Complex.exp (twoPiI * s)
+  by_cases hscalar : Complex.exp ((2 * Real.pi * Complex.I) * r)
+      = Complex.exp ((2 * Real.pi * Complex.I) * s)
   · right
     obtain ⟨m, hm⟩ := exp_twoPiI_mul_eq_iff.mp hscalar
     exact ⟨m, hm, hP.of_nilpotentBlockMonodromy hN hK hscalar⟩
@@ -686,15 +623,15 @@ theorem RectIntertwines.classify_gauge_transport_cusp
     (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K)) (w : ℝ) (τ : ℂ) :
     P = 0 ∨ ∃ m : ℤ, r - s = (m : ℂ) ∧
-      P * (Complex.exp (twoPiI * r * τ / (w : ℂ)) •
-          truncatedExp d ((twoPiI * (τ / (w : ℂ))) • N)) =
-        (Complex.exp (twoPiI * s * τ / (w : ℂ)) •
-          truncatedExp d ((twoPiI * (τ / (w : ℂ))) • K)) *
-            ((cuspQ w τ ^ m) • P) := by
+      P * (Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) •
+          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N)) =
+        (Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℂ)) •
+          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • K)) *
+            ((Function.Periodic.qParam w τ ^ m) • P) := by
   rcases hP.classify_nilpotentBlockMonodromy hN hK with hzero | ⟨m, hm, hnil⟩
   · exact Or.inl hzero
   · exact Or.inr ⟨m, hm, hnil.gauge_transport_cusp d w τ _ _ m
-      (exp_scalar_eq_mul_cuspQ_zpow hm w τ)⟩
+      (exp_scalar_eq_mul_qParam_zpow hm w τ)⟩
 
 /-- Positive-width form of the classified cusp-gauge transport theorem. -/
 theorem RectIntertwines.classify_gauge_transport_positiveCuspWidth
@@ -704,18 +641,18 @@ theorem RectIntertwines.classify_gauge_transport_positiveCuspWidth
     (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
       (nilpotentBlockMonodromy d s K)) (w : PositiveCuspWidth) (τ : ℂ) :
     P = 0 ∨ ∃ m : ℤ, r - s = (m : ℂ) ∧
-      P * (Complex.exp (twoPiI * r * τ / (w : ℝ)) •
-          truncatedExp d ((twoPiI * (τ / (w : ℝ))) • N)) =
-        (Complex.exp (twoPiI * s * τ / (w : ℝ)) •
-          truncatedExp d ((twoPiI * (τ / (w : ℝ))) • K)) *
-            ((cuspQ w τ ^ m) • P) :=
+      P * (Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℝ)) •
+          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • N)) =
+        (Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℝ)) •
+          truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • K)) *
+            ((Function.Periodic.qParam w τ ^ m) • P) :=
   hP.classify_gauge_transport_cusp hN hK w τ
 
 /-- The finite logarithmic gauge occurring in an actual block expansion. -/
 noncomputable def blockGauge [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) : Matrix ι ι ℂ :=
-  Complex.exp (twoPiI * r * τ / (w : ℂ)) •
-    truncatedExp d ((twoPiI * (τ / (w : ℂ))) • N)
+  Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) •
+    truncatedExp d (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N)
 theorem continuous_blockGauge_apply [Fintype ι] [DecidableEq ι]
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (x y : ι) :
     Continuous (fun τ ↦ blockGauge d r N w τ x y) := by
@@ -751,9 +688,9 @@ def BlockMonodromyIntertwines {J L : Type*} [Fintype J] [Fintype L]
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ) : Prop :=
   ∀ l j, RectIntertwines (P l j)
-    (NormedSpace.exp (twoPiI •
+    (NormedSpace.exp ((2 * Real.pi * Complex.I) •
       (source.exponent j • (1 : Matrix (ι j) (ι j) ℂ) + source.nilpotent j)))
-    (NormedSpace.exp (twoPiI •
+    (NormedSpace.exp ((2 * Real.pi * Complex.I) •
       (target.exponent l • (1 : Matrix (κ l) (κ l) ℂ) + target.nilpotent l)))
 
 /-- Convert the original native exponential equation to the finite block representation. -/
@@ -781,8 +718,8 @@ theorem BlockMonodromyIntertwines.nilpotent_of_scalar_eq {J L : Type*}
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
     (hP : BlockMonodromyIntertwines source target P)
     {l : L} {j : J}
-    (hscalar : Complex.exp (twoPiI * source.exponent j) =
-      Complex.exp (twoPiI * target.exponent l)) :
+    (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) =
+      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) :
     RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
   exact (hP l j).of_nilpotentBlockMonodromy
     (source_nilpotent_pow_pairNilpotenceBound source target j)
@@ -797,8 +734,8 @@ theorem BlockMonodromyIntertwines.nilpotent_of_all_scalar_eq {J L : Type*}
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
     (hP : BlockMonodromyIntertwines source target P)
-    (hscalar : ∀ l j, Complex.exp (twoPiI * source.exponent j) =
-      Complex.exp (twoPiI * target.exponent l)) :
+    (hscalar : ∀ l j, Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) =
+      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) :
     ∀ l j, RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
   intro l j
   exact (hP l j).of_nilpotentBlockMonodromy
@@ -814,8 +751,8 @@ theorem BlockMonodromyIntertwines.block_eq_zero_of_scalar_ne {J L : Type*}
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
     (hP : BlockMonodromyIntertwines source target P) {l : L} {j : J}
-    (hscalar : Complex.exp (twoPiI * source.exponent j) ≠
-      Complex.exp (twoPiI * target.exponent l)) :
+    (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) ≠
+      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) :
     P l j = 0 :=
   (hP l j).eq_zero_of_nilpotentBlockMonodromy_scalar_ne
     (source_nilpotent_pow_pairNilpotenceBound source target j)
@@ -851,8 +788,8 @@ theorem BlockMonodromyIntertwines.classify_blocks_exponentLift {J L : Type*}
           (exponentLift (source.exponent j) (target.exponent l) : ℂ) ∧
         RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
   intro l j
-  by_cases hscalar : Complex.exp (twoPiI * source.exponent j) =
-      Complex.exp (twoPiI * target.exponent l)
+  by_cases hscalar : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) =
+      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)
   · exact Or.inr ⟨exponent_sub_eq_exponentLift hscalar,
       (hP l j).of_nilpotentBlockMonodromy
         (source_nilpotent_pow_pairNilpotenceBound source target j)
@@ -876,11 +813,12 @@ theorem BlockMonodromyIntertwines.canonical_gauge_transport {J L : Type*}
         (source.exponent j) (source.nilpotent j) w τ =
       blockGauge (pairNilpotenceBound source target)
           (target.exponent l) (target.nilpotent l) w τ *
-        ((cuspQ w τ ^ exponentLift (source.exponent j) (target.exponent l)) • P l j) := by
+        ((Function.Periodic.qParam w τ ^
+          exponentLift (source.exponent j) (target.exponent l)) • P l j) := by
   rcases hP.classify_blocks_exponentLift source target P l j with hzero | ⟨hm, hnil⟩
   · simp [hzero]
   · exact hnil.gauge_transport_cusp (pairNilpotenceBound source target) w τ _ _ _
-      (exp_scalar_eq_mul_cuspQ_zpow hm w τ)
+      (exp_scalar_eq_mul_qParam_zpow hm w τ)
 
 /-- Compose two finite rectangular block matrices, summing over the intermediate blocks. -/
 def composeBlockMaps {J L U : Type*} [Fintype L]
@@ -940,15 +878,16 @@ theorem BlockMonodromyIntertwines.of_nilpotent {J L : Type*}
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
     (hP : ∀ l j, P l j = 0 ∨
-      (Complex.exp (twoPiI * source.exponent j) =
-          Complex.exp (twoPiI * target.exponent l) ∧
+      (Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) =
+          Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l) ∧
         RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l))) :
     BlockMonodromyIntertwines source target P := by
   intro l j
   rcases hP l j with hzero | ⟨hscalar, hnil⟩
   · simp [hzero]
-  · have hExp := hnil.truncatedExp_smul (pairNilpotenceBound source target) twoPiI
-    have hScaled := hExp.smul_both (Complex.exp (twoPiI * source.exponent j))
+  · have hExp := hnil.truncatedExp_smul (pairNilpotenceBound source target)
+      (2 * Real.pi * Complex.I)
+    have hScaled := hExp.smul_both (Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j))
     simpa [nilpotentBlockMonodromy, hscalar] using hScaled
 
 /-- Nilpotent compatibility and matching scalar eigenvalues for every block imply
@@ -961,12 +900,13 @@ theorem BlockMonodromyIntertwines.of_nilpotent_all_scalar_eq {J L : Type*}
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
     (hP : ∀ l j, RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l))
-    (hscalar : ∀ l j, Complex.exp (twoPiI * source.exponent j) =
-      Complex.exp (twoPiI * target.exponent l)) :
+    (hscalar : ∀ l j, Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) =
+      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) :
     BlockMonodromyIntertwines source target P := by
   intro l j
-  have hExp := (hP l j).truncatedExp_smul (pairNilpotenceBound source target) twoPiI
-  have hScaled := hExp.smul_both (Complex.exp (twoPiI * source.exponent j))
+  have hExp := (hP l j).truncatedExp_smul (pairNilpotenceBound source target)
+      (2 * Real.pi * Complex.I)
+  have hScaled := hExp.smul_both (Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j))
   simpa [nilpotentBlockMonodromy, hscalar l j] using hScaled
 
 /-- A finite Laurent coefficient family with an explicit lower cutoff. -/
@@ -1155,8 +1095,8 @@ theorem classified_blockCoefficientContribution_eq_zero {J L : Type*}
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
     (hP : BlockMonodromyIntertwines source target P)
     (a : ∀ j, LowerTruncatedCoefficients (ι j)) {l : L} {j : J}
-    (hscalar : Complex.exp (twoPiI * source.exponent j) ≠
-      Complex.exp (twoPiI * target.exponent l)) (n : ℤ) :
+    (hscalar : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) ≠
+      Complex.exp ((2 * Real.pi * Complex.I) * target.exponent l)) (n : ℤ) :
     blockCoefficientContribution (P l j) (a j)
       (exponentLift (source.exponent j) (target.exponent l)) n = 0 := by
   rw [BlockMonodromyIntertwines.block_eq_zero_of_scalar_ne source target P hP hscalar]

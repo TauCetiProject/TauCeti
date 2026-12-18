@@ -29,19 +29,19 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasSum
     (hP : BlockMonodromyIntertwines source target P)
     (a : ∀ j, LowerTruncatedCoefficients (ι j))
     (w : PositiveCuspWidth) (τ : ℂ) (f : ∀ j, ι j → ℂ)
-    (hsum : ∀ j y, HasSum (fun n : ℤ ↦ (a j).coeff n y * cuspQ w τ ^ n) (f j y))
+    (hsum : ∀ j y, HasSum (fun n : ℤ ↦ (a j).coeff n y * Function.Periodic.qParam w τ ^ n) (f j y))
     (l : L) (x : κ l) :
     HasSum
       (fun n : ℤ ↦
         (blockGauge (pairNilpotenceBound source target)
           (target.exponent l) (target.nilpotent l) w τ *ᵥ
             (classifiedTransportBlockCoefficients source target P a l).coeff n) x *
-          cuspQ w τ ^ n)
+          Function.Periodic.qParam w τ ^ n)
       (∑ j, (P l j *ᵥ
         (blockGauge (pairNilpotenceBound source target)
           (source.exponent j) (source.nilpotent j) w τ *ᵥ f j)) x) := by
   classical
-  let q := cuspQ w τ
+  let q := Function.Periodic.qParam w τ
   let m : L → J → ℤ := fun l j ↦ exponentLift (source.exponent j) (target.exponent l)
   let b := classifiedTransportBlockCoefficients source target P a l
   let G := blockGauge (pairNilpotenceBound source target)
@@ -49,7 +49,7 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasSum
   let g : κ l → ℂ := fun y ↦ ∑ j, ∑ z, P l j y z * (q ^ m l j * f j z)
   have hb (y : κ l) : HasSum (fun n : ℤ ↦ b.coeff n y * q ^ n) (g y) := by
     exact (classifiedTransportBlockCoefficients_hasSum_zpow source target P hP a
-      (cuspQ_ne_zero w τ) f l hsum y).1
+      (Function.Periodic.qParam_ne_zero (h := w) τ) f l hsum y).1
   have htarget : HasSum (fun n : ℤ ↦ (G *ᵥ b.coeff n) x * q ^ n) ((G *ᵥ g) x) := by
     have h := blockCoefficientContribution_hasSum G b 0 (fun n : ℤ ↦ q ^ n) g
       (fun y ↦ by simpa using hb y) x
@@ -138,26 +138,26 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
     (a : ∀ j, LowerTruncatedCoefficients (ι j))
     (w : PositiveCuspWidth) (s : Set ℂ) (hs : IsCompact s) (l : L)
     (h : ∀ j y, HasNormalMajorantOn
-      (fun n τ ↦ (a j).coeff n y * cuspQ w τ ^ n) s)
+      (fun n τ ↦ (a j).coeff n y * Function.Periodic.qParam w τ ^ n) s)
     (x : κ l) :
     HasNormalMajorantOn
       (fun n τ ↦
         (blockGauge (pairNilpotenceBound source target)
           (target.exponent l) (target.nilpotent l) w τ *ᵥ
             (classifiedTransportBlockCoefficients source target P a l).coeff n) x *
-          cuspQ w τ ^ n) s := by
+          Function.Periodic.qParam w τ ^ n) s := by
   let b := classifiedTransportBlockCoefficients source target P a l
   let G := fun τ ↦ blockGauge (pairNilpotenceBound source target)
     (target.exponent l) (target.nilpotent l) w τ
   have hb (y : κ l) : HasNormalMajorantOn
-      (fun n τ ↦ b.coeff n y * cuspQ w τ ^ n) s := by
+      (fun n τ ↦ b.coeff n y * Function.Periodic.qParam w τ ^ n) s := by
     apply classifiedTransportBlockCoefficients_hasNormalMajorantOn_zpow
-      source target P hP a (cuspQ w) s hs
-    · exact (continuous_cuspQ w).continuousOn
-    · exact fun τ _ ↦ cuspQ_ne_zero w τ
+      source target P hP a (Function.Periodic.qParam w) s hs
+    · exact (Function.Periodic.continuous_qParam (h := w)).continuousOn
+    · exact fun τ _ ↦ Function.Periodic.qParam_ne_zero (h := w) τ
     · exact h
   have htarget := matrix_mulVec_hasNormalMajorantOn G
-    (fun n τ y ↦ b.coeff n y * cuspQ w τ ^ n) s hb
+    (fun n τ y ↦ b.coeff n y * Function.Periodic.qParam w τ ^ n) s hb
     (fun y z ↦ blockGauge_entry_bounded_on_compact
       (pairNilpotenceBound source target) (target.exponent l)
       (target.nilpotent l) w hs y z) x
