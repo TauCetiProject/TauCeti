@@ -18,6 +18,7 @@ import TauCeti.Analysis.Meromorphic.Derivation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Place
 import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Overlattice
 
 /-!
 # Isogenies of Weierstrass curves induced by lattice maps
@@ -265,14 +266,14 @@ theorem variableChangeIsogeny_eq_scalarIsogeny {C : VariableChange ℂ}
 
 /-- **The kernel lattice of an isogeny.** For an isogeny `ψ` out of `E_Λ`, the `z ∈ ℂ` with
 `ψ(P(z)) = 0` form the lattice of a period pair `M`, so that the kernel of `ψ` is `M / Λ` under
-uniformization. The lattice `M` contains `Λ` and lies in `(deg ψ)⁻¹ Λ`. -/
+uniformization. -/
 theorem exists_mem_lattice_iff_toPointHom_eq_zero {W : Affine ℂ} [W.IsElliptic]
     (ψ : Isogeny L.weierstrassCurve.toAffine W) :
     ∃ M : PeriodPair, ∀ z, z ∈ M.lattice ↔ ψ.toPointHom (L.weierstrassPoint z) = 0 := by
   let Λ : Submodule ℤ ℂ := (ψ.toPointHom.comp L.weierstrassPointHom).ker.toIntSubmodule
   have hmem (z : ℂ) : z ∈ Λ ↔ ψ.toPointHom (L.weierstrassPoint z) = 0 := by
-    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe, AddMonoidHom.mem_ker,
-      AddMonoidHom.comp_apply, weierstrassPointHom_apply]
+    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule]
+    simp
   -- `Λ` lies in the lattice `(deg ψ)⁻¹ Λ`, since the kernel of `ψ` is killed by `deg ψ`.
   have hn : (ψ.degree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ψ.degree_ne_zero
   let c : ℂˣ := Units.mk0 (ψ.degree : ℂ)⁻¹ (inv_ne_zero hn)
@@ -281,14 +282,10 @@ theorem exists_mem_lattice_iff_toPointHom_eq_zero {W : Affine ℂ} [W.IsElliptic
       rw [AddMonoidHom.mem_ker, Hom.pointMapHom_apply, Hom.pointMap_ofIsogeny_eq_toPointHom]
       exact (hmem z).mp hz)
     rw [nsmul_weierstrassPoint, weierstrassPoint_eq_zero_iff] at hdeg
-    have h := (L.mul_mem_lattice_smul_iff c).mpr hdeg
-    rwa [Units.val_mk0, ← mul_assoc, inv_mul_cancel₀ hn, one_mul] at h
+    simpa [c, ← mul_assoc, hn] using (L.mul_mem_lattice_smul_iff c).mpr hdeg
   have hle : L.lattice ≤ Λ := fun z hz ↦ (hmem z).mpr (by
     rw [L.weierstrassPoint_of_mem hz, map_zero])
-  have : DiscreteTopology Λ :=
-    DiscreteTopology.of_subset (inferInstance : DiscreteTopology (c • L).lattice) hsub
-  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) hle
-  obtain ⟨M, hM⟩ := Λ.exists_periodPair_lattice_eq_of_isZLattice
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le hle hsub
   exact ⟨M, fun z ↦ by rw [hM, hmem]⟩
 
 /-- **Every isogeny of complex tori is a scalar isogeny** (Silverman VI.4.1): for every isogeny
@@ -360,6 +357,16 @@ theorem pointMap_scalarHom (α : ℂ) (h : ∀ z ∈ L.lattice, α * z ∈ L'.la
   · rw [scalarHom_of_ne_zero hα]
     exact pointMap_ofIsogeny_scalarIsogeny (Units.mk0 α hα) h P
 
+/-- The degree of the morphism of a nonzero scalar `α` is the index of `α Λ` in `Λ'`. -/
+@[simp]
+theorem degree_scalarHom {α : ℂ} (hα : α ≠ 0) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice) :
+    (scalarHom α h).degree =
+      (Units.mk0 α hα • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup := by
+  rw [scalarHom_of_ne_zero hα, Hom.degree_ofIsogeny]
+  -- As in `PeriodPair.scalarHom`, `h` is the containment proof for `Units.mk0 α hα`, whose value
+  -- is `α` by definition (`Units.val_mk0`).
+  exact degree_scalarIsogeny _ _
+
 /-- The morphism of a unit `c` is the scalar isogeny of `c`. -/
 theorem scalarHom_coe_units (c : ℂˣ) (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice) :
     scalarHom (c : ℂ) h = Hom.ofIsogeny (scalarIsogeny c h) :=
@@ -416,7 +423,8 @@ theorem scalarHom_comp {L'' : PeriodPair} {α β : ℂ} (hα : ∀ z ∈ L.latti
 @[simp]
 theorem scalarHom_one :
     scalarHom (L := L) (L' := L) 1 (fun z hz ↦ by rwa [one_mul]) = Hom.id _ :=
-  Hom.ext_pointMap fun P ↦ by rw [pointMap_scalarHom, scalarPointHom_one, Hom.id_pointMap]; rfl
+  Hom.ext_pointMap fun P ↦ by
+    rw [pointMap_scalarHom, scalarPointHom_one, Hom.id_pointMap, AddMonoidHom.id_apply]
 
 variable (L) in
 /-- **The endomorphism ring of `E_Λ` is the multiplier ring of `Λ`**: the multiplier
@@ -462,9 +470,8 @@ theorem degree_leftOrderEquivHom (α : L.lattice.leftOrder) :
   obtain rfl | hα := eq_or_ne α 0
   · simp
   have hα' : (α : ℂ) ≠ 0 := fun h ↦ hα (Subtype.ext h)
-  rw [← natCard_ker_endRingHom, endRingHom_apply, leftOrderEquivHom_apply,
-    scalarHom_of_ne_zero hα', Hom.degree_ofIsogeny, ← card_ker_toPointHom_eq_degree]
-  exact congrArg (fun f : _ →+ _ ↦ (Nat.card f.ker : ℝ)) (toPointHom_scalarIsogeny _ _)
+  rw [← natCard_ker_endRingHom, ← pointMapHom_leftOrderEquivHom, leftOrderEquivHom_apply,
+    scalarHom_of_ne_zero hα', Hom.degree_ofIsogeny, Isogeny.card_ker_pointMapHom_ofIsogeny]
 
 end Hom
 

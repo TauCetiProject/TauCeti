@@ -25,10 +25,14 @@ the lattice sums over the two disjoint cosets `Λ` and `Λ - u` gives
 `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)` and `℘'_M(z) = ℘'_Λ(z) + ℘'_Λ(z + u)`.
 
 Conversely, for every `u` with `2 u ∈ Λ` such a period pair exists
-(`PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`).
+(`PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`), because every subgroup lying between the
+lattices of two period pairs is itself the lattice of a period pair
+(`Submodule.exists_periodPair_lattice_eq_of_le_of_le`).
 
 ## Main results
 
+* `Submodule.exists_periodPair_lattice_eq_of_le_of_le`: a subgroup between two period lattices is
+  a period lattice.
 * `PeriodPair.exists_mem_lattice_iff_of_two_mul_mem`: the lattice `Λ ∪ (Λ - u) = Λ + ℤ u` exists.
 * `PeriodPair.two_mul_mem_lattice_of_mem_iff`: `u` has order two modulo `Λ`.
 * `PeriodPair.mul_mem_lattice_of_mem_iff`: a multiplier of `Λ` that sends `u` into `Λ_M` is a
@@ -42,6 +46,20 @@ Conversely, for every `u` with `2 u ∈ Λ` such a period pair exists
 public section
 
 open scoped Pointwise
+
+namespace Submodule
+
+/-- **Overlattices are lattices.** A subgroup `Λ ⊆ ℂ` lying between the lattices of two period
+pairs is the lattice of a period pair: it is discrete as a subgroup of the larger lattice, and of
+full rank as it contains the smaller one. -/
+theorem exists_periodPair_lattice_eq_of_le_of_le {Λ : Submodule ℤ ℂ} {L L' : PeriodPair}
+    (hL : L.lattice ≤ Λ) (hL' : Λ ≤ L'.lattice) : ∃ M : PeriodPair, M.lattice = Λ := by
+  have : DiscreteTopology Λ :=
+    DiscreteTopology.of_subset (inferInstance : DiscreteTopology L'.lattice) hL'
+  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) hL
+  exact Λ.exists_periodPair_lattice_eq_of_isZLattice
+
+end Submodule
 
 namespace PeriodPair
 
@@ -105,10 +123,7 @@ theorem exists_mem_lattice_iff_of_two_mul_mem (L : PeriodPair) {u : ℂ} (hu : 2
         ring
     convert (L.mul_mem_lattice_smul_iff c).mpr h2x using 1
     simp [c]
-  have : DiscreteTopology Λ := DiscreteTopology.of_subset (inferInstance : DiscreteTopology
-    (c • L).lattice) hle
-  have : IsZLattice ℝ Λ := IsZLattice.of_le (L₁ := L.lattice) le_sup_left
-  obtain ⟨M, hM⟩ := Λ.exists_periodPair_lattice_eq_of_isZLattice
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le le_sup_left hle
   exact ⟨M, fun x ↦ by rw [hM, hmem]⟩
 
 /-- If the lattice of `M` is `Λ ∪ (Λ - u)`, then `u` has order two modulo `Λ`: `-u ∈ Λ_M`, so
