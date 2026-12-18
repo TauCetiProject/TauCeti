@@ -377,11 +377,10 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     have hstep := mk_canonicalBundle_blowup_of_smooth k hp
       (vanishingIdeal ⟨closure {p}, isClosed_closure⟩) rfl
-    rw [hstep, ih hT hdeg', LineBundleClass.pullback_mul, ← LineBundleClass.pullbackHom_apply
-      (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase (∏ i, T.exceptionalClass i),
-      map_prod, Fin.prod_univ_castSucc]
-    simp only [toBase_snoc, ← LineBundleClass.pullback_comp, LineBundleClass.pullbackHom_apply,
-      exceptionalClass_snoc_castSucc, exceptionalClass_snoc_last, mul_assoc]
+    rw [hstep, ih hT hdeg']
+    simp only [LineBundleClass.pullback_mul, LineBundleClass.pullback_prod, Fin.prod_univ_castSucc,
+      toBase_snoc, ← LineBundleClass.pullback_comp, exceptionalClass_snoc_castSucc,
+      exceptionalClass_snoc_last, mul_assoc]
 
 /-- Each blowup of a closed `k`-rational point lowers `K²` by one: `K_Y² = K_X² - n`. -/
 theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one

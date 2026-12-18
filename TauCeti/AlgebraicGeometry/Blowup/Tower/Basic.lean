@@ -96,12 +96,6 @@ theorem toBase_nil : (nil (X := X)).toBase = 𝟙 X := (rfl)
 theorem toBase_snoc (T : BlowupTower X n Y) (I : Y.IdealSheafData) :
     (T.snoc I).toBase = I.blowupToBase ≫ T.toBase := (rfl)
 
-/-- The empty tower is over the base exactly when its two structure maps agree. -/
-theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
-    (h : (BlowupTower.nil (X := X)).toBase ≫ @CategoryTheory.over _ _ X S hX =
-      @CategoryTheory.over _ _ X S hY) : hX = hY :=
-  OverClass.ext (by simpa [toBase_nil] using h)
-
 /-- If a tower and its extension respect the base, the final blowup does too. -/
 theorem isOver_blowupToBase_snoc {S : Scheme.{u}} [X.Over S] [Y.Over S]
     (T : BlowupTower X n Y) (I : Y.IdealSheafData) [I.blowup.Over S] [T.toBase.IsOver S]
@@ -127,7 +121,7 @@ theorem inductionOnOver {S : Scheme.{u}} [hX : X.Over S]
   induction T with
   | nil =>
     intro hY h
-    have hOver : hX = hY := over_eq_of_nil h.comp_over
+    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
     subst hOver
     exact nil
   | snoc U I ih =>

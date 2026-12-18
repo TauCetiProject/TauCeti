@@ -103,25 +103,38 @@ section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
+/-- The finiteness and regularity hypotheses for the Picard lattice of a projective plane. -/
+private theorem projectivePlane_picard_facts (hV : Module.finrank k V = 3) :
+    Module.Finite k V ∧ Nontrivial V ∧ IsRegular (Proj (homogeneousSubmodule k V)) ∧
+      Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
+      Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) := by
+  have := Module.finite_of_finrank_eq_succ hV
+  have := Module.nontrivial_of_finrank_eq_succ hV
+  exact ⟨inferInstance, inferInstance,
+    IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)),
+    moduleFree_picard_proj (k := k) (V := V) (by omega),
+    moduleFinite_picard_proj (k := k) (V := V) (by omega)⟩
+
 /-- The projective plane Picard lattice with its finiteness and regularity instances. -/
 noncomputable abbrev picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) := by
-  haveI := Module.finite_of_finrank_eq_succ hV
-  haveI := Module.nontrivial_of_finrank_eq_succ hV
-  haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-  haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
+  obtain ⟨_, _, _, _, _⟩ := projectivePlane_picard_facts hV
   exact picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
+
+/-- Unfold the projective plane lattice with the instances supplied by the rank hypothesis. -/
+theorem picardLatticeProjectivePlane_eq (hV : Module.finrank k V = 3)
+    [Module.Finite k V] [Nontrivial V] [IsRegular (Proj (homogeneousSubmodule k V))]
+    [Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
+    [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))] :
+    picardLatticeProjectivePlane hV =
+      picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) := (rfl)
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
     (picardLatticeProjectivePlane hV).Isometry
       (IntegralLattice.rankOne 1) := by
-  haveI := Module.finite_of_finrank_eq_succ hV
-  haveI := Module.nontrivial_of_finrank_eq_succ hV
-  haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-  haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
+  obtain ⟨_, _, _, _, _⟩ := projectivePlane_picard_facts hV
+  refine (picardLatticeProjectivePlane_eq hV).symm ▸ ?_
   let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
   let e : picardLattice k hdim ≃ₗ[ℤ] IntegralLattice.rankOne 1 :=
     (picardLatticeCarrierEquiv k hdim).symm.trans
@@ -153,18 +166,33 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
   {T : BlowupTower X n Y} (hT : BlowupTower.IsRegularPointTower X T)
   [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
 
+include hT in
+/-- Projectivity, regularity and a finite free Picard group ascend the tower. -/
+private theorem tower_picard_facts
+    [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))] :
+    Y.IsProjectiveOver k ∧ IsIntegral Y ∧ IsRegular Y ∧
+      Module.Free ℤ (Additive (LineBundleClass Y)) ∧
+      Module.Finite ℤ (Additive (LineBundleClass Y)) := by
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  exact ⟨T.isProjectiveOver k, hT.isIntegral, hT.isRegular,
+    hT.moduleFree_picard, hT.moduleFinite_picard⟩
+
 /-- The Picard lattice at the top of a regular point tower, with instances from its base. -/
 noncomputable abbrev picardLatticeOfTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimY : topologicalKrullDim Y ≤ 2) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)) := by
-  haveI := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  haveI := T.isProjectiveOver k
-  haveI := hT.isIntegral
-  haveI := hT.isRegular
-  haveI := hT.moduleFree_picard
-  haveI := hT.moduleFinite_picard
+  obtain ⟨_, _, _, _, _⟩ := tower_picard_facts (k := k) hT
   exact picardLattice k hdimY
+
+/-- Identify the tower lattice with the Picard lattice of its top scheme. -/
+theorem picardLatticeOfTower_eq
+    [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
+    [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
+    [Module.Free ℤ (Additive (LineBundleClass Y))] [Module.Finite ℤ (Additive (LineBundleClass Y))]
+    (hdimY : topologicalKrullDim Y ≤ 2) :
+    picardLatticeOfTower (k := k) hT hdimY = picardLattice k hdimY := (rfl)
 
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
@@ -174,12 +202,9 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     (picardLatticeOfTower (k := k) hT hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
-  haveI := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  haveI := T.isProjectiveOver k
-  haveI := hT.isIntegral
-  haveI := hT.isRegular
-  haveI := hT.moduleFree_picard
-  haveI := hT.moduleFinite_picard
+  obtain ⟨_, _, _, _, _⟩ := tower_picard_facts (k := k) hT
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  refine (picardLatticeOfTower_eq hT hdimY).symm ▸ ?_
   let eU : (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
     (IntegralLattice.ofGramMatrixBasisFunEquiv (ι := Fin n) 1 Matrix.isSymm_one).trans <|
       LinearEquiv.ofEq _ (-IntegralLattice.unitLattice (Fin n)).carrier <| by
