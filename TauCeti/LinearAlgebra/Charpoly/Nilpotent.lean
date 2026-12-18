@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Polynomial.Nilpotent
+import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Characteristic polynomials of scalar plus nilpotent endomorphisms
@@ -51,6 +52,8 @@ needed in this direction.
 
 Over a reduced ring, evaluating the characteristic polynomial shows that a scalar `a` minus a
 nilpotent matrix has determinant `a ^ card ι` (`Matrix.det_smul_one_sub_of_isNilpotent`).
+For a scalar plus a nilpotent endomorphism of a free module, the determinant is the scalar
+raised to the rank (`LinearMap.det_eq_pow_of_isNilpotent_sub_smul`).
 -/
 
 public section
@@ -80,6 +83,29 @@ end Matrix
 namespace LinearMap
 
 open Module
+
+/-- A scalar plus a nilpotent endomorphism of a free module over a reduced commutative
+ring has determinant `μ ^ finrank R M`. If the module has no finite basis, the determinant
+is one and the finite rank is zero. -/
+theorem det_eq_pow_of_isNilpotent_sub_smul {R M : Type*} [CommRing R] [IsReduced R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] (f : Module.End R M) (μ : R)
+    (hf : IsNilpotent (f - μ • 1)) : LinearMap.det f = μ ^ finrank R M := by
+  nontriviality R
+  by_cases h : Module.Finite R M
+  · have hn : IsNilpotent (μ • 1 - f) := by simpa using hf.neg
+    have hm := (LinearMap.isNilpotent_toMatrix_iff (Module.finBasis R M) _).mpr hn
+    simpa using Matrix.det_smul_one_sub_of_isNilpotent hm μ
+  · rw [LinearMap.det_eq_one_of_not_module_finite h, Module.finrank_of_not_finite h, pow_zero]
+
+/-- Over a reduced commutative ring, a unipotent endomorphism has determinant one.
+This holds even for a module with no basis. -/
+theorem det_eq_one_of_isNilpotent_sub_one {R M : Type*} [CommRing R] [IsReduced R]
+    [AddCommGroup M] [Module R M] {f : Module.End R M}
+    (hf : IsNilpotent (f - 1)) : LinearMap.det f = 1 := by
+  by_contra hd
+  have := Module.Free.of_det_ne_one hd
+  have hn : IsNilpotent (f - (1 : R) • 1) := by simpa using hf
+  exact hd ((det_eq_pow_of_isNilpotent_sub_smul f 1 hn).trans (one_pow _))
 
 section Free
 
