@@ -135,7 +135,7 @@ the chains of its complement (`TauCeti.isColimitCofanNormalizedCubicalChainCompl
 theorem isSplitMono_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [Ring R]
     {S : Set X} (hS : ∀ ⦃x y : X⦄, Joined x y → x ∈ S → y ∈ S) :
     IsSplitMono ((normalizedCubicalChainComplex R).map
-      (TopCat.ofHom (ContinuousMap.subtypeVal S))) := by
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X)))) := by
   classical
   -- `S` is the piece at `true` of its indicator, which is constant along paths.
   let κ : X → Bool := fun x ↦ decide (x ∈ S)
@@ -154,11 +154,13 @@ theorem isSplitMono_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [R
   -- piece.
   let e : TopCat.of S ≅ TopCat.of (κ ⁻¹' {true} : Set X) :=
     TopCat.isoOfHomeo (Homeomorph.setCongr hSκ)
-  have hfac : (normalizedCubicalChainComplex R).map (TopCat.ofHom (ContinuousMap.subtypeVal S)) =
+  have hfac : (normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X))) =
       (normalizedCubicalChainComplex R).map e.hom ≫ (normalizedCubicalChainComplex R).map
         (TopCat.ofHom (ContinuousMap.subtypeVal (κ ⁻¹' {true}))) := by
+    -- Both inclusions send a point to itself.
     rw [← Functor.map_comp]
-    rfl
+    exact congrArg _ (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ rfl))
   rw [hfac]
   exact IsSplitMono.mk' ⟨hc.desc s ≫ (normalizedCubicalChainComplex R).map e.inv, by
     rw [Category.assoc, reassoc_of% hr, ← Functor.map_comp, e.hom_inv_id,
@@ -170,9 +172,10 @@ summand of `Hₙ(X)`. -/
 theorem mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [Ring R]
     {S : Set X} (hS : ∀ ⦃x y : X⦄, Joined x y → x ∈ S → y ∈ S) (n : ℕ) :
     Mono (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
-      (TopCat.ofHom (ContinuousMap.subtypeVal S))) n) :=
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X)))) n) :=
   have := isSplitMono_normalizedCubicalChainComplex_map_subtypeVal R hS
   inferInstanceAs (Mono ((HomologicalComplex.homologyFunctor _ _ n).map
-    ((normalizedCubicalChainComplex R).map (TopCat.ofHom (ContinuousMap.subtypeVal S)))))
+    ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X))))))
 
 end TauCeti

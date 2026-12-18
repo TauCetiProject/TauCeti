@@ -550,12 +550,16 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
         (N.pullbackFibrationHomologyIsoPreimagePathComponent ψ hψ q n).hom =
       (M.pullbackFibrationHomologyIsoPreimagePathComponent χ hχ q n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h₀)) n := by
+  -- The inclusions of the parts over the path components of `b` and `b'`.
+  let ι : C((TopCat.pullbackFst (TopCat.ofHom χ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
+      pathComponent b, {y : B × MooreReplacement q // χ y.1 = endpoint q y.2}) :=
+    ⟨Subtype.val, continuous_subtypeVal⟩
+  let ι' : C((TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
+      pathComponent b', {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2}) :=
+    ⟨Subtype.val, continuous_subtypeVal⟩
   -- The part over the path component of `b'` is a union of path components of `B' ×_X E'_q`, so
   -- its inclusion is injective in homology, and it suffices to compare both sides after it.
-  have : Mono (homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-      (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C((TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
-          pathComponent b', {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})))) n) :=
+  have : Mono (homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι')) n) :=
     mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal R
       (S := (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
         pathComponent b') (fun _ _ hyz hy ↦ Set.mem_preimage.2 (mem_pathComponent_iff.2
@@ -563,22 +567,13 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
             (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom.continuous)))) n
   -- The restriction `h₀` commutes with the inclusions of the parts over the path components.
   have hsq : homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h₀)) n ≫
-      homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-        (⟨Subtype.val, continuous_subtypeVal⟩ :
-          C((TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
-            pathComponent b', {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})))) n =
-      homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-        (⟨Subtype.val, continuous_subtypeVal⟩ :
-          C((TopCat.pullbackFst (TopCat.ofHom χ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
-            pathComponent b, {y : B × MooreReplacement q // χ y.1 = endpoint q y.2})))) n ≫
+      homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι')) n =
+      homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι)) n ≫
         homologyMap ((normalizedCubicalChainComplex R).map h) n := by
     rw [← homologyMap_comp, ← homologyMap_comp, ← Functor.map_comp, ← Functor.map_comp]
     exact congrArg (fun f ↦ homologyMap ((normalizedCubicalChainComplex R).map f) n)
       (TopCat.hom_ext (ContinuousMap.ext hh₀))
-  rw [← cancel_mono (homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-      (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C((TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
-          pathComponent b', {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})))) n)]
+  rw [← cancel_mono (homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ι')) n)]
   simp only [Category.assoc]
   -- Read both sides in the whole base changes, where they are the fibration comparisons.
   rw [hsq, pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap,
