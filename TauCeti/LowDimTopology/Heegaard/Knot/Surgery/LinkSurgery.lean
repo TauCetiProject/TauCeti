@@ -152,11 +152,12 @@ theorem linkSurgeryVerticalMap_knotSurgeryEquivLinkSurgery
         (H.knotSurgeryEquivLinkSurgery A s c) =
       Finsupp.mapRange (MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit).symm (map_zero _)
         (H.knotSurgeryVerticalMap A s c) := by
-  rw [← LinearMap.restrictScalars_apply (R := ZMod 2)]
   -- The last factor of the composite is the inverse of the vertical map of `A⁻(H, s)`, and the
   -- first two only record `v_s` followed by `ι` as an element of its range.
-  apply LinearEquiv.ofInjective_symm_apply
-  exact linkSurgeryVerticalMap_injective
+  rw [knotSurgeryEquivLinkSurgery, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    ← LinearMap.restrictScalars_apply (R := ZMod 2), LinearEquiv.ofInjective_symm_apply,
+    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
+  simp
 
 /-- The coefficient of `x` in the identification of `c` is the polynomial whose coefficient of
 `U^k` is the coefficient of `c` at the cell `[x, -a(x) - k, A(x) - a(x) - k]`, with
