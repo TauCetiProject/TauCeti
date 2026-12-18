@@ -141,9 +141,7 @@ theorem continuousAt_sobolevL_of_continuousAt_chartZeroOrder [TopologicalSpace �
       ContinuousAt (fun q : ι × ℂ ↦ A.chartZeroOrder (L q.1) i q.2) (t₀, y)) :
     ContinuousAt (fun t ↦ (hL t).sobolevL A (hLs t) μ p) t₀ :=
   tendsto_sobolevL_of_tendstoUniformlyOn A (hL t₀) (hLs t₀) μ hL hLs hp_top fun i ↦
-    (((A.isCompact_chart_image_closure_dom i).of_isClosed_subset isClosed_closure
-      (A.closure_image_subset_chart_image_closure_dom i)).tendstoUniformlyOn_of_continuousAt
-        (h i)).mono subset_closure
+    ((A.isCompact_closure_image i).tendstoUniformlyOn_of_continuousAt (h i)).mono subset_closure
 
 /-- **Continuity of the realizations on a set of parameters.** Let `L t` be smooth real
 Cauchy–Riemann operators on `V`, indexed by a topological space, whose zeroth-order terms in the
@@ -156,11 +154,12 @@ theorem continuousOn_sobolevL_of_continuousOn_chartZeroOrder [TopologicalSpace �
       (s ×ˢ closure (A.image i : Set ℂ))) :
     ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) μ p) s := fun t₀ ht₀ ↦
   tendsto_sobolevL_of_tendstoUniformlyOn A (hL t₀) (hLs t₀) μ hL hLs hp_top fun i u hu ↦ by
+    -- `h i` restated in the `Function.uncurry` form that `IsCompact.mem_uniformity_of_prod`
+    -- expects; `Function.uncurry f` unfolds definitionally to `fun q ↦ f q.1 q.2`.
     have hi : ContinuousOn (Function.uncurry fun t y ↦ A.chartZeroOrder (L t) i y)
         (s ×ˢ closure (A.image i : Set ℂ)) := h i
-    obtain ⟨v, hv, hvu⟩ := ((A.isCompact_chart_image_closure_dom i).of_isClosed_subset
-      isClosed_closure (A.closure_image_subset_chart_image_closure_dom i)).mem_uniformity_of_prod
-        hi ht₀ (symm_le_uniformity hu)
+    obtain ⟨v, hv, hvu⟩ :=
+      (A.isCompact_closure_image i).mem_uniformity_of_prod hi ht₀ (symm_le_uniformity hu)
     filter_upwards [hv] with t ht y hy
     exact hvu t ht y (subset_closure hy)
 
