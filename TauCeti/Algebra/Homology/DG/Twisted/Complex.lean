@@ -94,6 +94,13 @@ theorem mem_twistedTotalGrading_iff {ℳ : ℤ → Submodule R M} {n : ℤ} {f :
   rw [twistedTotalGrading, Submodule.mem_pi]
   simp only [Set.mem_univ, true_implies]
 
+/-- Moving the grading of the generators by a constant `c` moves the total grading by `c`. -/
+theorem twistedTotalGrading_eq_of_add {ℳ : ℤ → Submodule R M} {ind' : P → ℤ} {c : ℤ}
+    (hc : ∀ x, ind' x = ind x + c) (n : ℤ) :
+    twistedTotalGrading ℳ ind' n = twistedTotalGrading ℳ ind (n + c) := by
+  ext f
+  simp only [mem_twistedTotalGrading_iff, hc, add_assoc, add_comm c]
+
 /-- Restriction from `P` to a set `S` of generators preserves the total degree. -/
 theorem domRestrict_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : ℤ} (S : Set P)
     {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :

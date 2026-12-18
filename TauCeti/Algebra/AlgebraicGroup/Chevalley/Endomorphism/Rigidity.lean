@@ -140,7 +140,7 @@ private theorem eq_neg_inv_of_rootSubgroupPoints_mul_mul_eq {β : Fin t.numRoots
   have he := congrArg (fun q => (q.1 : D.points K)) (e₁.trans e₂.symm)
   simpa only [toAdd_ofAdd] using congrArg toAdd (D.rootSubgroupPoints_injective β K he)
 
-variable [Infinite K] [RootableBy Kˣ ℕ] {F F' : D.points K →* D.points K}
+variable [Infinite K] [IsRootableBy Kˣ ℕ] {F F' : D.points K →* D.points K}
 
 /-- A standard endomorphism carries Steinberg's element `n_α(1)` into the Weyl subgroup: the image
 lies in the extended elementary subgroup and normalizes the torus, which `F` maps onto itself. -/

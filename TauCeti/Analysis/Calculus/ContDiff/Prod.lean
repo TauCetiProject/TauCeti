@@ -24,7 +24,8 @@ family `H` on `(P × E) × G` at a fixed parameter `p` are `Cⁿ`
 of a curried family `(p, x, y) ↦ H p x y` that is `Cⁿ` on `P × E × G`
 (`TauCeti.contDiff_uncurry_apply`). A map that the slices `f p` of a jointly `Cⁿ` family equal
 eventually along a nontrivial filter is `Cⁿ`
-(`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
+(`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`), and in particular every slice `f p` of a
+jointly `Cⁿ` family is `Cⁿ` (`ContDiff.uncurry_left`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
 back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`),
 and so is its reflection in time `(t, x) ↦ -f (-t) x` (`ContDiff.uncurry_neg_comp_neg`).
 
@@ -180,6 +181,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {T : Type*} [NormedAddCommGroup T] [NormedSpace 𝕜 T]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
+
+/-- A slice `f t` of a family `(t, x) ↦ f t x` that is jointly `Cⁿ` is `Cⁿ`. -/
+theorem uncurry_left {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) (t : T) :
+    ContDiff 𝕜 n (f t) :=
+  hf.comp (contDiff_prodMk_right t)
 
 /-- **Pulling a family back along the second projection**: if `(t, x) ↦ f t x` is `Cⁿ`, then so is
 `((s, t), x) ↦ f t x`. For instance, cylindrical data `f_t` that are `Cⁿ` jointly in `t` are `Cⁿ`

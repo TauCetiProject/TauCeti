@@ -49,7 +49,7 @@ theorem sw1_padicTwo {n : ℕ} (w : Fin n → ℚ_[2]ˣ) :
   rw [sw1_eq_kummerSquareClassEquiv]
   have h := padicTwoSquareClassBasis.sum_repr (squareClass (∏ i, w i))
   rw [← h]
-  simp only [map_sum, squareClass_prod, Finsupp.finsetSum_apply]
+  simp only [map_sum, squareClass_prod, sum_apply]
   congr 1
   funext j
   exact ZMod.map_smul (n := 2) (kummerSquareClassEquiv ℚ_[2]) _ _

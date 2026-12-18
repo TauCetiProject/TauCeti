@@ -537,7 +537,7 @@ theorem conjStarAlgEquiv_mem_grassmannian (U : E ≃ₗᵢ[𝕜] F) (hP : P ∈ 
     U.conjStarAlgEquiv P ∈ grassmannian 𝕜 F k := by
   refine ⟨hP.1.map U.conjStarAlgEquiv, ?_⟩
   have h := U.toLinearEquiv.lift_rank_map_eq P.range
-  rw [← range_conjStarAlgEquiv, hP.2, Cardinal.lift_natCast, Cardinal.lift_eq_nat_iff] at h
+  rw [← range_conjStarAlgEquiv, hP.2, Cardinal.lift_natCast, Cardinal.lift_eq_natCast_iff] at h
   exact h
 
 @[simp]

@@ -144,6 +144,12 @@ def ofComplexModule (V : Type*) [AddCommGroup V] [Module ℝ V] [Module ℂ V] [
 lemma ofComplexModule_apply (v : V) : ofComplexModule V v = Complex.I • v :=
   (rfl)
 
+variable (V) in
+/-- The underlying real-linear map of `ofComplexModule V` is multiplication by `i`. -/
+lemma ofComplexModule_toLinearMap :
+    (ofComplexModule V).toLinearMap = (LinearMap.lsmul ℂ V Complex.I).restrictScalars ℝ :=
+  (rfl)
+
 end OfComplex
 
 /-- Reading the almost complex structure back off the induced complex module recovers `J`. -/

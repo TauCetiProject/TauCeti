@@ -253,7 +253,7 @@ theorem continuous_map : Continuous (map R f hf) := by
   refine continuous_iff.mpr fun V g ↦ ?_
   let _ := Fintype.ofFinite (Γ ⧸ (V.comap f hf).toSubgroup)
   simp only [proj_map, MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_fintype,
-    Finsupp.finsetSum_apply, Finsupp.single_apply]
+    sum_apply, Finsupp.single_apply]
   exact continuous_finsetSum _ fun h _ ↦ by
     split_ifs
     · exact continuous_coeff_proj R Γ _ h

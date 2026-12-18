@@ -222,6 +222,13 @@ theorem mem_lengthGrade_iff {n : ℕ} {a : ComponentRing k c} :
   simp [Finsupp.mapDomain_support_of_injective Additive.ofMul.injective, Set.subset_def,
     lengthAddHom]
 
+variable (k c) in
+/-- The length grading is given by support on the corresponding words. -/
+theorem lengthGrade_eq_supported (n : ℕ) :
+    lengthGrade k c n = supported k k {x : BraidOrbitMonoid c | length x = n} := by
+  ext
+  simp [mem_lengthGrade_iff, mem_supported, Set.subset_def]
+
 /-- The basis element of a braid orbit lies in the piece of its length. -/
 theorem single_mem_lengthGrade (x : BraidOrbitMonoid c) (r : k) :
     single x r ∈ lengthGrade k c (length x) := by
@@ -468,7 +475,7 @@ theorem product_eq_one_of_mem_support_stabilizationSum {m : ℕ} (hm : ∀ a ∈
     {x : BraidOrbitMonoid c} (hx : x ∈ (stabilizationSum k c m).coeff.support) : product x = 1 := by
   by_contra h
   apply Finsupp.mem_support_iff.1 hx
-  rw [stabilizationSum_eq_sum_single, coeff_sum, Finsupp.finsetSum_apply]
+  rw [stabilizationSum_eq_sum_single, coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
   rw [coeff_single]
   refine Finsupp.single_eq_of_ne fun he ↦ h ?_

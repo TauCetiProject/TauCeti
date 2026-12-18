@@ -307,7 +307,7 @@ theorem apply_dualVector (hb : ∀ i, f (b₁ i) = b₂ i)
     refine b₂.ext fun j => ?_
     rw [pairingEquiv_dualVector, P₂.pairingEquiv_apply, ← hb,
       QuadraticMap.Isometry.polar_apply]
-    simp [Module.Basis.coord_apply, Finsupp.single_apply]
+    simp [Module.Basis.coord_apply, Finsupp.single_apply, eq_comm]
   exact congrArg Subtype.val h
 
 /-- The remainder vector is orthogonal to the image of the embedding. -/

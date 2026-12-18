@@ -107,7 +107,7 @@ theorem l2SignedCheckedR_apply (s : 𝕜) (j k : Fin n) (v : ℓ²(Fin n → ι,
       else if u j < u k then (s ^ 2 - 1) * v u - s * v (u ∘ Equiv.swap j k)
       else -(s * v (u ∘ Equiv.swap j k)) := by
   simp only [l2SignedCheckedR, _root_.add_apply, ContinuousLinearMap.comp_apply,
-    lp.coeFn_add, Pi.add_apply, lp.diagonalCLM_apply, ContinuousLinearEquiv.coe_coe,
+    lp.diagonalCLM_apply, lp.coe_mk, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.lpCongrLeft_apply,
     Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, Equiv.arrowCongr_refl_right_apply]
   split_ifs <;> ring

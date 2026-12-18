@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Dualit
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Restriction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.KernelWeilPairing
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Kernel.WeilPairing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.Topology.Algebra.GroupAction.InternalHom.DoubleDual

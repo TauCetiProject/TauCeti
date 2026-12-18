@@ -154,7 +154,7 @@ theorem decentFiber_eq_span_range (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) 
   by_cases hi : a i = c
   · refine hK _ (mul_left_cancel₀ (zpow_ne_zero c hπ) ?_).symm
     have h := repr_iterate he x i
-    rwa [hx, map_smul, Finsupp.smul_apply, smul_eq_mul, hi, mul_comm (σ^[r] _)] at h
+    rwa [hx, map_smul, smul_apply, smul_eq_mul, hi, mul_comm (σ^[r] _)] at h
   · exact ⟨0, by rw [map_zero, repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hi]⟩
 
 /-- **Scalar extension of the decent fibre.** If `N` has a basis `e` with

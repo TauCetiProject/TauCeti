@@ -259,7 +259,7 @@ theorem toQuasisymmetricPolynomial_of_mem (d : ℕ) {n : ℕ} {b : B} (hb : b �
   classical
   ext t
   rw [ζ.coeff_toQuasisymmetricPolynomial_eq_compositionFunctional hΔ h₀ b t rfl]
-  simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+  simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul]
   by_cases ht : t.degree = n
   · subst ht
     simp [coeff_monomialQuasisymmetric_eq_ite_ofFinsupp _ t rfl]
@@ -353,7 +353,7 @@ theorem eq_toQuasisymmetricPolynomial (Φ : ∀ d, B →ₐ[R] MvPolynomial (Fin
         have h0 {p : MvPolynomial (Fin 0) R} (hp : p.IsHomogeneous n) : p = 0 := by
           ext t
           rw [Subsingleton.elim t 0, hp.coeff_eq_zero (by simpa using hn.symm),
-            AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+            AddMonoidAlgebra.coeff_zero, _root_.zero_apply]
         rw [h0 (hhom 0 n b b.property),
           h0 (ζ.isHomogeneous_toQuasisymmetricPolynomial hΔ h₀ 0 b.property)]
     | add b c hb hc => rw [map_add, map_add, hb, hc]
