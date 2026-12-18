@@ -212,6 +212,11 @@ theorem dotPairing_apply (m : σ →₀ ℤ) (v : σ → ℤ) :
   simp only [dotPairing, LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, Finsupp.llift_apply,
     Finsupp.lift_apply, smul_eq_mul]
 
+/-- The dot-product pairing of `m` with the coordinate vector `Pi.single i n` is `mᵢ n`. -/
+theorem dotPairing_single [DecidableEq σ] (m : σ →₀ ℤ) (i : σ) (n : ℤ) :
+    dotPairing m (Pi.single i n) = m i * n := by
+  simp +contextual [Pi.single_apply]
+
 /-- **The dot-product pairing computes the character–cocharacter pairing.** For a character
 `ofAdd m` and a cocharacter `ψ` (with coordinates `cocharEquiv ψ`), the pairing
 `⟨ofAdd m, ψ⟩` of `TauCeti.Algebra.AlgebraicGroup.Cocharacter` is `dotPairing m (cocharEquiv ψ)`. -/

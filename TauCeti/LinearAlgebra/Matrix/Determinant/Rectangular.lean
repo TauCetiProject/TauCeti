@@ -25,8 +25,13 @@ maps into the column index type.
 
 * `Matrix.det_mul_eq_sum_prod_mul_det_submatrix`: the expansion of `det (A * B)` for a
   rectangular middle factor, as a sum over maps into the middle index type.
+* `Matrix.exists_det_submatrix_ne_zero_of_det_mul_ne_zero` selects a nonzero entry in each
+  row of the first factor so the corresponding rows of the second form a nonzero minor.
 * `Matrix.det_submatrix_eq_zero_of_apply_eq`: a submatrix with a repeated row index has
   determinant zero.
+* `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
+  `Matrix.injective_col_indices_of_det_submatrix_ne_zero` give injectivity of both index maps
+  of a nonzero minor.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
@@ -66,12 +71,35 @@ theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fin
     simp only [Matrix.submatrix_apply, id_eq]
   simp only [smul_eq_mul, det, hsub, RingHom.id_apply]
 
+/-- A nonzero determinant of a rectangular product selects a nonzero entry in each row
+of the first factor such that the corresponding rows of the second form a nonzero minor. -/
+theorem exists_det_submatrix_ne_zero_of_det_mul_ne_zero [Fintype ι] [DecidableEq ι] [Fintype m]
+    {A : Matrix ι m R} {B : Matrix m ι R} (h : (A * B).det ≠ 0) :
+    ∃ f : ι → m, (∀ i, A i (f i) ≠ 0) ∧ (B.submatrix f id).det ≠ 0 := by
+  rw [det_mul_eq_sum_prod_mul_det_submatrix] at h
+  obtain ⟨f, -, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨f, fun i hz ↦ left_ne_zero_of_mul hf (Finset.prod_eq_zero (Finset.mem_univ i) hz),
+    right_ne_zero_of_mul hf⟩
+
 /-- A submatrix with a repeated row index has determinant zero: if `f i = f j` for `i ≠ j`, rows
 `i` and `j` of `A.submatrix f g` agree. -/
 theorem det_submatrix_eq_zero_of_apply_eq {n : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix m n R) {f : ι → m} (g : ι → n) {i j : ι} (hij : i ≠ j) (hf : f i = f j) :
     (A.submatrix f g).det = 0 :=
   det_zero_of_row_eq hij (by ext k; simp [hf])
+
+/-- The row indices of a nonzero minor are distinct. -/
+theorem injective_row_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix m n R} {f : ι → m} {g : ι → n} (h : (A.submatrix f g).det ≠ 0) :
+    Function.Injective f :=
+  fun _ _ he ↦ by_contra fun hne ↦ h (det_submatrix_eq_zero_of_apply_eq A g hne he)
+
+/-- The column indices of a nonzero minor are distinct. -/
+theorem injective_col_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix m n R} {f : ι → m} {g : ι → n} (h : (A.submatrix f g).det ≠ 0) :
+    Function.Injective g := by
+  rw [← det_transpose, transpose_submatrix] at h
+  exact injective_row_indices_of_det_submatrix_ne_zero h
 
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/

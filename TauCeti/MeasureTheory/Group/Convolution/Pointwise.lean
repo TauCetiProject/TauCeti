@@ -10,15 +10,16 @@ public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
 public import TauCeti.MeasureTheory.Group.CompletionRegular
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.Topology.Metrizable.Real
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Convolution.OpenSubgroup
+import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Group.SigmaCompactSupport
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Pointwise representation and Fubini theory for group convolution
@@ -413,37 +414,16 @@ theorem Integrable.continuous_integral_smul_comp_inv_mul [NormedRing 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     {h : G → 𝕜} (hh : Integrable h μ) {f : G → E} (hf : MemLp f ∞ μ) :
     Continuous fun x => ∫ y, h y • f (y⁻¹ * x) ∂μ := by
-  have : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.one_ne_top⟩
   have hfinv : MemLp (fun z => f z⁻¹) ∞ μ :=
     hf.comp_quasiMeasurePreserving_top (Measure.quasiMeasurePreserving_inv_of_regular μ)
-  have hfbdd : ∀ᵐ z ∂μ, ‖f z⁻¹‖ ≤ lpNorm f ∞ μ :=
-    (Measure.quasiMeasurePreserving_inv_of_regular μ).ae (ae_le_lpNorm_exponent_top hf)
-  have hk_int (k : Lp 𝕜 1 μ) : Integrable (fun z => k z • f z⁻¹) μ :=
-    (L1.integrable_coeFn k).smul_of_top_left hfinv
-  let L : Lp 𝕜 1 μ → E := fun k => ∫ z, k z • f z⁻¹ ∂μ
-  have hL_lip : LipschitzWith (Real.toNNReal (lpNorm f ∞ μ)) L := by
-    refine LipschitzWith.of_dist_le' fun k₁ k₂ => ?_
-    dsimp only [L]
-    rw [dist_eq_norm, dist_eq_norm, ← integral_sub (hk_int k₁) (hk_int k₂)]
-    have hnorm : ‖∫ z, (k₁ z • f z⁻¹ - k₂ z • f z⁻¹) ∂μ‖ ≤
-        ∫ z, ‖(k₁ - k₂) z‖ * lpNorm f ∞ μ ∂μ := by
-      refine norm_integral_le_of_norm_le ((L1.integrable_coeFn (k₁ - k₂)).norm.mul_const _) ?_
-      filter_upwards [Lp.coeFn_sub k₁ k₂, hfbdd] with z hz hfz
-      rw [Pi.sub_apply] at hz
-      rw [← sub_smul, ← hz]
-      exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hfz (norm_nonneg _))
-    exact hnorm.trans_eq <| by
-      rw [integral_mul_const, ← L1.norm_eq_integral_norm, mul_comm]
-  have hF_eq : (fun x => ∫ y, h y • f (y⁻¹ * x) ∂μ) = fun x => L (DomMulAct.mk x • hh.toL1 h) := by
+  have hF_eq : (fun x => ∫ y, h y • f (y⁻¹ * x) ∂μ) =
+      fun x => ∫ y, h y • f (x⁻¹ * y)⁻¹ ∂μ := by
     ext x
-    dsimp only [L]
-    rw [← integral_mul_left_eq_self (fun y => h y • f (y⁻¹ * x)) x]
-    refine integral_congr_ae ?_
-    filter_upwards [DomMulAct.smul_Lp_ae_eq (DomMulAct.mk x) (hh.toL1 h),
-      (measurePreserving_mul_left μ x).quasiMeasurePreserving.ae hh.coeFn_toL1] with z hz₁ hz₂
-    rw [mul_inv_rev, inv_mul_cancel_right, hz₁, Equiv.symm_apply_apply, smul_eq_mul, hz₂]
+    congr 1
+    ext y
+    rw [mul_inv_rev, inv_inv]
   rw [hF_eq]
-  exact hL_lip.continuous.comp (DomMulAct.continuous_mk.smul continuous_const)
+  exact (TauCeti.continuous_integral_smul_apply_mul hh hfinv).comp continuous_inv
 
 omit [T2Space G] in
 private theorem isSeparable_range_integral_smul_comp_inv_mul [NormedRing 𝕜]
@@ -492,12 +472,8 @@ theorem Integrable.memLp_integral_smul_comp_inv_mul [NormedRing 𝕜] [NormedAdd
         ⟨(hh.continuous_integral_smul_comp_inv_mul hf).measurable,
           isSeparable_range_integral_smul_comp_inv_mul hh hf⟩
     refine memLp_top_of_bound hsm.aestronglyMeasurable ((∫ y, ‖h y‖ ∂μ) * lpNorm f ∞ μ)
-      (.of_forall fun x => ?_)
-    rw [← integral_mul_const]
-    refine norm_integral_le_of_norm_le (hh.norm.mul_const _) ?_
-    filter_upwards [(Measure.quasiMeasurePreserving_inv_mul_of_regular μ x).ae
-      (ae_le_lpNorm_exponent_top hf)] with y hy
-    exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hy (norm_nonneg _))
+      (.of_forall fun x => MeasureTheory.norm_integral_smul_le hh
+        ((Measure.quasiMeasurePreserving_inv_mul_of_regular μ x).ae (ae_le_lpNorm_exponent_top hf)))
   obtain ⟨H, hH, hh_off, hf_off⟩ := exists_openSubgroup_isSigmaCompact_ae_eq_zero_pair hp hh hf
   have hH_meas : MeasurableSet (H : Set G) := H.isOpen.measurableSet
   have _ : SigmaCompactSpace H := isSigmaCompact_iff_sigmaCompactSpace.1 hH
