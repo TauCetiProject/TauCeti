@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Analysis.Hofer
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.InterBall
 
@@ -625,22 +626,6 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The energy over a subset of the unit ball is at most the energy over the ball. -/
-private theorem IsNondegenerate.setIntegral_le_setIntegral_ball (hω : ω.IsNondegenerate)
-    (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
-    {u : ℝ × ℝ → M} (hhol : ∀ y ∈ ball (0 : ℝ × ℝ) 1, IsComplexLinearMap
-      (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u y))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball 0 1))
-    {s : Set (ℝ × ℝ)} (hs : s ⊆ ball 0 1) :
-    ∫ y in s, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y ≤
-      ∫ y in ball 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y :=
-  setIntegral_mono_set hint ((ae_restrict_iff' measurableSet_ball).2
-    (Eventually.of_forall fun y hy ↦ floerEnergyDensity_nonneg hω (hJ₀ _) (hhol y hy)))
-    (Eventually.of_forall hs)
-
 /-- The case of `IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegral` where the
 energy densities are uniformly bounded on `closedBall 0 (1 / 2)`. The maps are then uniformly
 Lipschitz there through `e`, so on the closed ball of a small fixed radius `r` their images are
@@ -663,8 +648,6 @@ private theorem IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegra
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) y ≤ A) :
     Tendsto (fun k ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k) 0) atTop (𝓝 0) := by
   set ρ : ℕ → ℝ × ℝ → ℝ := fun k ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) (u k)
-  have hmono (k : ℕ) {s : Set (ℝ × ℝ)} (hs : s ⊆ ball 0 1) :=
-    hω.setIntegral_le_setIntegral_ball J₀ hJ₀ (hhol k) (hint k) hs
   obtain ⟨l, hl, δ, hδ, C, hC, hmv⟩ :=
     hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIntegral J₀ hJ₀
       (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
@@ -698,11 +681,13 @@ private theorem IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegra
   have hbound : ∀ᶠ k in atTop, ρ k 0 ≤ C / r ^ 2 * ∫ y in ball 0 1, ρ k y := by
     filter_upwards [hE.eventually (gt_mem_nhds hδ)] with k hk
     have hsub : ball (0 : ℝ × ℝ) r ⊆ ball 0 1 := ball_subset_ball hr1.le
+    have hmono := hω.setIntegral_floerEnergyDensity_mono_set hsub (hint k)
+      (fun _ _ ↦ hJ₀ _) (hhol k)
     have h := hmv isOpen_ball hr.le (closedBall_subset_ball hr1) (hu k)
       (fun y hy ↦ hhol k y (hsub hy)) (hdist k) ((hint k).mono_set hsub)
-      ((hmono k hsub).trans_lt hk)
+      (hmono.trans_lt hk)
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
-    exact h.trans (mul_le_mul_of_nonneg_left (hmono k hsub) hC)
+    exact h.trans (mul_le_mul_of_nonneg_left hmono hC)
   refine squeeze_zero' (Eventually.of_forall fun k ↦ floerEnergyDensity_nonneg hω (hJ₀ _)
     (hhol k 0 (mem_ball_self one_pos))) hbound ?_
   simpa only [mul_zero] using hE.const_mul (C / r ^ 2)
@@ -747,8 +732,8 @@ private theorem IsNondegenerate.tendsto_floerEnergyDensity_of_tendsto_setIntegra
   have hZe : Z = ∅ := by
     refine Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_
     obtain ⟨n, hn₁, hn₂⟩ := ((hZ z hz 1 one_pos).and (hEφ.eventually (gt_mem_nhds hδ₀))).exists
-    linarith [hω.setIntegral_le_setIntegral_ball J₀ hJ₀ (hhol (ns (φ n))) (hint (ns (φ n)))
-      (inter_subset_right (s := ball z 1))]
+    exact hn₂.not_ge (hn₁.trans (hω.setIntegral_floerEnergyDensity_mono_set inter_subset_right
+      (hint (ns (φ n))) (fun _ _ ↦ hJ₀ _) (hhol (ns (φ n)))))
   -- So the energy densities are bounded on `closedBall 0 (1 / 2)`.
   obtain ⟨A, hA⟩ := hbd (closedBall 0 (1 / 2)) (isCompact_closedBall _ _) (by
     rw [hZe, Finset.coe_empty, sdiff_empty]

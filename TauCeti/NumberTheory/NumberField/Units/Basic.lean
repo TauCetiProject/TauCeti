@@ -50,6 +50,8 @@ odd degree, in particular to the real quadratic fields.
   base field `ℚ` is torsion.
 * `Units.prod_norm_embedding_eq_one`: the absolute values of the conjugates of a unit have
   product `|N(u)| = 1`.
+* `Units.abs_norm_smul`, `Units.abs_norm_val_smul`: multiplying by a unit does not change the
+  absolute value of the norm.
 * `NumberField.InfinitePlace.exists_torsion_mul_embedding_eq_abs`: a torsion sign makes a
   unit's real embedding equal its absolute value at a real place.
 * `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isSemireal`: in a semireal field,
@@ -98,6 +100,20 @@ variable {K : Type*} [Field K] [NumberField K]
 @[simp]
 theorem prod_norm_embedding_eq_one (u : (𝓞 K)ˣ) : ∏ σ : K →+* ℂ, ‖σ u‖ = 1 := by
   simp [NumberField.prod_norm_embedding_eq_abs_norm, ← Rat.cast_abs, NumberField.Units.norm]
+
+/-- Multiplying by a unit `u` of `𝓞 K` does not change the absolute value of the norm, since
+`|N(u)| = 1`. -/
+@[simp]
+theorem abs_norm_smul (u : (𝓞 K)ˣ) (x : K) :
+    |Algebra.norm ℚ (u • x)| = |Algebra.norm ℚ x| := by
+  rw [Units.smul_def, Algebra.smul_def, map_mul, abs_mul, NumberField.Units.norm, one_mul]
+
+/-- `Units.abs_norm_smul` for the action of a unit `u` of `𝓞 K` on `Kˣ`, with the norm cast
+to `ℝ`. -/
+theorem abs_norm_val_smul (u : (𝓞 K)ˣ) (x : Kˣ) :
+    |(Algebra.norm ℚ ((u • x : Kˣ) : K) : ℝ)| = |(Algebra.norm ℚ (x : K) : ℝ)| := by
+  rw [Units.val_smul]
+  exact_mod_cast abs_norm_smul u (x : K)
 
 end Units
 

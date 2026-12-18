@@ -21,8 +21,9 @@ default outside the range, is measurable in the family
 (`TauCeti.MeasureTheory.measurable_extend`), and that reading a family along an arbitrary map of
 index types is measurable in the family (`TauCeti.MeasureTheory.measurable_comp_apply`).
 It also records that appending an entry to a tuple with `Fin.snoc` is measurable
-(`TauCeti.MeasureTheory.measurable_finSnoc`), and that the length-`n + 1` prefix of a sequence is
-its length-`n` prefix with the entry at index `n` appended this way
+(`TauCeti.MeasureTheory.measurable_finSnoc`), in particular appending a copy of an entry of the
+tuple (`TauCeti.MeasureTheory.measurable_finSnoc_apply_self`), and that the length-`n + 1` prefix
+of a sequence is its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
 `Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
@@ -42,6 +43,8 @@ These are general measurable product constructions, independent of any measure o
 process.
 The coordinate disagreement event is measurable when singletons in that coordinate are measurable
 (`TauCeti.measurableSet_apply_ne`).
+For a countable index type and a codomain with a measurable diagonal, the event that a measurable
+family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
 
 ## Main definitions
 
@@ -61,6 +64,15 @@ theorem measurableSet_apply_ne {ι : Type*} {β : ι → Type*} [∀ i, Measurab
     (j : ι) [MeasurableSingletonClass (β j)] (b : β j) :
     MeasurableSet {ω : ∀ i, β i | ω j ≠ b} :=
   (measurableSet_singleton b).compl.preimage (measurable_pi_apply j)
+
+/-- For a countable index type and a codomain with a measurable diagonal, the event that a
+measurable family of functions is constant is measurable. -/
+theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [Countable ι]
+    [MeasurableSpace β] [MeasurableEq β] {F : α → ι → β} (hF : Measurable F) :
+    MeasurableSet {a | ∀ x y, F a x = F a y} := by
+  simp only [Set.ofPred_forall]
+  exact .iInter fun x => .iInter fun y =>
+    measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
 
 namespace MeasureTheory
 
@@ -136,6 +148,12 @@ theorem measurable_finSnoc (n : ℕ) :
     Measurable fun p : (Fin n → α) × α ↦ (Fin.snoc p.1 p.2 : Fin (n + 1) → α) :=
   measurable_pi_iff.2 fun i ↦ Fin.lastCases (by simp only [Fin.snoc_last]; fun_prop)
     (fun j ↦ by simp only [Fin.snoc_castSucc]; fun_prop) i
+
+/-- Appending to a tuple a copy of its `j`th entry with `Fin.snoc` is measurable. -/
+@[fun_prop]
+theorem measurable_finSnoc_apply_self {n : ℕ} (j : Fin n) :
+    Measurable fun x : Fin n → α ↦ (Fin.snoc x (x j) : Fin (n + 1) → α) :=
+  (measurable_finSnoc n).comp (measurable_id.prodMk (measurable_pi_apply j))
 
 omit [MeasurableSpace α] in
 /-- The prefix of a sequence of length `n + 1` is its prefix of length `n` followed by its entry

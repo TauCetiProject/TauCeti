@@ -70,21 +70,18 @@ open Module TensorProduct
 
 namespace LinearMap
 
-variable {K : Type*} [Field K]
+section AdaptedFamilies
 
-section Assoc
-
-variable {M N P Q : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+variable {K M N P Q : Type*} [Ring K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
   [AddCommGroup P] [Module K P] [AddCommGroup Q] [Module K Q]
   (f : M →ₗ[K] N) (g : N →ₗ[K] P) (h : P →ₗ[K] Q)
+  [StrongRankCondition K] [Module.Free K (ker f)] [Module.Finite K (ker f)]
 
 /-! ### Adapted families -/
 
-/-- The kernel part of the adapted families: a basis of `ker f`, completed to bases of
-`ker (g ∘ f)` and of `ker (h ∘ g ∘ f)`. -/
-private theorem exists_linearIndependent_ker [FiniteDimensional K (ker f)]
-    [FiniteDimensional K (ker g)]
-    [FiniteDimensional K (ker h)] :
+/-- Append lifts to the basis of `ker f` to get independent families in `ker (g ∘ f)`
+and `ker (h ∘ g ∘ f)`. -/
+private theorem exists_linearIndependent_ker :
     ∃ (v : Fin (finrank K (range (f.kerCompToKer g))) → ker (g ∘ₗ f))
       (b : Fin (finrank K (range ((g ∘ₗ f).kerCompToKer h))) → ker (h ∘ₗ g ∘ₗ f)),
       LinearIndependent K (Fin.append (Submodule.inclusion (ker_le_ker_comp (g ∘ₗ f) h) ∘
@@ -99,14 +96,9 @@ private theorem exists_linearIndependent_ker [FiniteDimensional K (ker f)]
     (Submodule.ker_inclusion _ _ _)
   exact (Module.finBasis K _).linearIndependent.map' _ (Submodule.ker_inclusion _ _ _)
 
-variable [FiniteDimensional K (ker f)] [FiniteDimensional K (ker g)] [FiniteDimensional K (ker h)]
-  [FiniteDimensional K (N ⧸ range f)] [FiniteDimensional K (P ⧸ range g)]
-  [FiniteDimensional K (Q ⧸ range h)] [FiniteDimensional K (ker (h ∘ₗ g))]
-  [FiniteDimensional K (Q ⧸ range (h ∘ₗ g))]
-
 /-- Families of vectors adapted to the kernel–cokernel sequences of the four composites
 `g ∘ f`, `h ∘ (g ∘ f)`, `(h ∘ g) ∘ f` and `h ∘ g`, with the linear independence statements that
-make the exterior products built from them nonzero. -/
+make their exterior products nonzero over a field. -/
 private structure AssocData where
   v : Fin (finrank K (range (f.kerCompToKer g))) → ker (g ∘ₗ f)
   b : Fin (finrank K (range ((g ∘ₗ f).kerCompToKer h))) → ker (h ∘ₗ g ∘ₗ f)
@@ -130,9 +122,8 @@ private structure AssocData where
     (Submodule.factor (range_comp_le_range f (h ∘ₗ g)) ∘ e))
   li_cokerh : LinearIndependent K (Submodule.factor (range_comp_le_range (g ∘ₗ f) h) ∘ e)
 
+/-- The adapted families exist as soon as `ker f` has the chosen finite basis. -/
 private theorem nonempty_assocData : Nonempty (AssocData f g h) := by
-  have : FiniteDimensional K (Q ⧸ range ((h ∘ₗ g) ∘ₗ f)) :=
-    Module.Finite.quotient_range_comp f (h ∘ₗ g)
   obtain ⟨v, b, hvb⟩ := exists_linearIndependent_ker f g h
   obtain ⟨w, hw⟩ := exists_linearIndependent_comp (f.kerToCoker g)
   obtain ⟨w₂, hw₂⟩ :=
@@ -141,10 +132,9 @@ private theorem nonempty_assocData : Nonempty (AssocData f g h) := by
   obtain ⟨x, hx⟩ := exists_linearIndependent_comp (f.cokerToCokerComp (h ∘ₗ g))
   obtain ⟨c, hc⟩ := exists_linearIndependent_comp (g.kerToCoker h)
   obtain ⟨y', hy'⟩ := exists_linearIndependent_comp (g.cokerToCokerComp h)
-  choose y hy using fun i ↦ Submodule.factor_surjective (range_comp_le_range f g) (y' i)
+  obtain ⟨y, rfl⟩ := (Submodule.factor_surjective (range_comp_le_range f g)).comp_left y'
   obtain ⟨e, he⟩ := exists_linearIndependent_comp_of_surjective
     (Submodule.factor_surjective (range_comp_le_range (g ∘ₗ f) h))
-  have hy₁ : ⇑(Submodule.factor (range_comp_le_range f g)) ∘ y = y' := funext hy
   -- In `coker (g ∘ f)`: the images of `w₂` and `x`, which lie in the image of `coker f`.
   have hin := hw₂.fin_append_of_linearIndependent_comp ((g ∘ₗ f).cokerToCokerComp h)
     (y := f.cokerToCokerComp g ∘ x)
@@ -157,7 +147,7 @@ private theorem nonempty_assocData : Nonempty (AssocData f g h) := by
   -- In `coker g`: the images of `c` and of `y`.
   have hcg := hc.fin_append_of_linearIndependent_comp (g.cokerToCokerComp h)
     (y := ⇑(Submodule.factor (range_comp_le_range f g)) ∘ y)
-    (fun _ ↦ (g.exact_kerToCoker_cokerToCokerComp h).apply_apply_eq_zero _) (by rwa [hy₁])
+    (fun _ ↦ (g.exact_kerToCoker_cokerToCokerComp h).apply_apply_eq_zero _) hy'
   refine ⟨⟨v, b, w, w₂, x, c, y, e, hvb, ?_, ?_, hcg, ?_, he⟩⟩
   · refine hw.fin_append_of_linearIndependent_comp (f.cokerToCokerComp g)
       (fun _ ↦ (f.exact_kerToCoker_cokerToCokerComp g).apply_apply_eq_zero _) ?_
@@ -172,12 +162,27 @@ private theorem nonempty_assocData : Nonempty (AssocData f g h) := by
   · refine LinearIndependent.fin_append_of_linearIndependent_comp ?_
       (Submodule.factor (range_comp_le_range g h)) (fun i ↦ ?_) ?_
     · rwa [← Function.comp_assoc, ← LinearMap.coe_comp, factor_comp_cokerToCokerComp,
-        LinearMap.coe_comp, Function.comp_assoc, hy₁]
+        LinearMap.coe_comp, Function.comp_assoc]
     · rw [Function.comp_apply, Function.comp_apply,
         ← LinearMap.comp_apply (Submodule.factor (range_comp_le_range f (h ∘ₗ g))),
         factor_comp_cokerToCokerComp, LinearMap.comp_apply]
       exact (g.exact_cokerToCokerComp_factor h).apply_apply_eq_zero _
     · rwa [← Function.comp_assoc, ← LinearMap.coe_comp, Submodule.factor_comp]
+
+end AdaptedFamilies
+
+variable {K : Type*} [Field K]
+
+section Assoc
+
+variable {M N P Q : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+  [AddCommGroup P] [Module K P] [AddCommGroup Q] [Module K Q]
+  (f : M →ₗ[K] N) (g : N →ₗ[K] P) (h : P →ₗ[K] Q)
+
+variable [FiniteDimensional K (ker f)] [FiniteDimensional K (ker g)] [FiniteDimensional K (ker h)]
+  [FiniteDimensional K (N ⧸ range f)] [FiniteDimensional K (P ⧸ range g)]
+  [FiniteDimensional K (Q ⧸ range h)] [FiniteDimensional K (ker (h ∘ₗ g))]
+  [FiniteDimensional K (Q ⧸ range (h ∘ₗ g))]
 
 /-- The dimension counts relating the four kernel–cokernel sequences. -/
 private theorem finrank_assoc :

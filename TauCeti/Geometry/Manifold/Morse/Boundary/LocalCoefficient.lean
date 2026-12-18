@@ -31,21 +31,21 @@ boundary (`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundaryMap`) is, when
 `ind p = ind q + 1`, the sum over these trajectories of their signs
 `TauCeti.IsAdaptedPseudoGradient.trajectorySign` times the transports along them, and `0`
 otherwise; the boundary (`TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundary`) assembles these
-components. As for the integral boundary, the definitions take no Morse–Smale hypothesis, and are
-the signed counts of trajectories only when `X` is Morse–Smale.
+components. Nonbijective trajectory comparisons contribute zero, and `finsum` returns zero on
+infinite support. For Morse–Smale data the components are finite sums with signs in `{±1}`.
 
-The main results, all but the reversal and parity formulas under the Morse–Smale condition, are:
+Only the last of the following results requires the Morse–Smale condition.
 
-* **constant coefficients** (`IsMorseSmale.twistedMorseBoundary_constant`): for the constant system
-  with fibre `N`, transport is the identity and the boundary is the integral boundary acting on
-  `N`-valued chains; for `N = R` it is `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary`
-  (`IsMorseSmale.twistedMorseBoundary_constant_eq_signedMorseBoundary`);
-* **naturality** (`IsMorseSmale.twistedMorseBoundary_naturality`): a morphism of local systems
+* **constant coefficients** (`twistedMorseBoundary_constant`): for the constant system with fibre
+  `N`, transport is the identity and the boundary acts by `signedMorseBoundaryCoeff`. For `N = R`
+  it is `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary`
+  (`twistedMorseBoundary_constant_eq_signedMorseBoundary`);
+* **naturality** (`twistedMorseBoundary_naturality`): a morphism of local systems
   commutes with the boundaries;
-* **reversal of orientations** (`twistedMorseBoundaryMap_reverse`, with no Morse–Smale
-  hypothesis): reversing the orientations at the critical points of a set `S` changes the sign of
+* **reversal of orientations** (`twistedMorseBoundaryMap_reverse`): reversing the
+  orientations at the critical points of a set `S` changes the sign of
   the component from `p` to `q` once for each of `p` and `q` that lies in `S`;
-* **the parity sign** (`twistedMorseBoundary_neg_one_pow_smul`, with no Morse–Smale hypothesis):
+* **the parity sign** (`twistedMorseBoundary_neg_one_pow_smul`):
   the boundary anticommutes with multiplying the value of a chain at `p` by `(-1) ^ ind p`;
 * **the square of the boundary**
   (`IsMorseSmale.twistedMorseBoundary_twistedMorseBoundary_single_apply`): the component
@@ -189,7 +189,7 @@ variable (𝔬 : MorseOrientation f X) (L : LocalCoefficientSystem.{u, v, w} R (
 /-- **The component `L(p) → L(q)` of the Morse boundary with coefficients in `L`.** When
 `ind p = ind q + 1`, it is the sum over the trajectories from `p` to `q`, read on the middle-level
 slice, of their signs times the parallel transports along them; otherwise it is `0`. When `X` is
-Morse–Smale the sum is finite; otherwise it is a junk value. -/
+Morse–Smale the sum is finite. In general `finsum` gives zero on infinite support. -/
 noncomputable def twistedMorseBoundaryMap (p q : criticalPoints 𝓘(ℝ, E) f) :
     L.obj (FundamentalGroupoid.mk (p : M)) →ₗ[R] L.obj (FundamentalGroupoid.mk (q : M)) :=
   if hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 then
@@ -210,6 +210,19 @@ theorem twistedMorseBoundaryMap_of_morseIndex_eq_add_one {p q : criticalPoints �
           (LocalCoefficientSystem.transport L (hX.trajectoryPathClass y)).toLinearMap :=
   dite_eq_left hpq
 
+/-- For consecutive indices, evaluating the component at `a` sums the signed transports
+of `a` along the trajectories. -/
+theorem twistedMorseBoundaryMap_apply {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (a : L.obj (FundamentalGroupoid.mk (p : M))) :
+    hX.twistedMorseBoundaryMap 𝔬 L p q a =
+      ∑ᶠ y : hX.morseTrajectorySlice p q,
+        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
+          LocalCoefficientSystem.transport L (hX.trajectoryPathClass y) a := by
+  rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq]
+  exact finsum_trajectorySign_smul_apply hpq
+    (fun y ↦ LocalCoefficientSystem.transport L (hX.trajectoryPathClass y)) a
+
 /-- For critical points of consecutive index, the component of the twisted boundary applied to `v`
 is the finite sum of the signed transports of `v` along the trajectories, indexed through an
 equivalence `φ` from a finite type. -/
@@ -219,9 +232,7 @@ theorem twistedMorseBoundaryMap_apply_eq_sum_of_equiv {p q : criticalPoints 𝓘
     hX.twistedMorseBoundaryMap 𝔬 L p q v =
       ∑ i, hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq
         (φ i) • LocalCoefficientSystem.transport L (hX.trajectoryPathClass (φ i)) v := by
-  rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, ← finsum_comp_equiv φ,
-    finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
+  rw [twistedMorseBoundaryMap_apply hpq, ← finsum_comp_equiv φ, finsum_eq_sum_of_fintype]
 
 /-- For critical points of consecutive index whose middle-level slice of trajectories is a pair
 `{y, z}`, the component of the twisted boundary applied to `v` is the sum of the signed transports
@@ -280,8 +291,8 @@ variable (hX 𝔬 L) in
 /-- **The Morse boundary with coefficients in a local system `L`.** The `R`-linear map on the
 families `c` with `c p ∈ L(p)` at each critical point `p` whose `q`-component is the sum over the
 critical points `p` of the components `TauCeti.IsAdaptedPseudoGradient.twistedMorseBoundaryMap`
-from `p` to `q` applied to `c p`. When `X` is Morse–Smale, these components are the signed sums of
-the transports along the trajectories from `p` to `q`; otherwise they are built from junk values. -/
+from `p` to `q` applied to `c p`. Each component sums the signed transports along the trajectories
+from `p` to `q`, with the zero convention for infinite support. -/
 noncomputable def twistedMorseBoundary (hf : IsMorse 𝓘(ℝ, E) f) :
     ((p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) →ₗ[R]
       ((q : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (q : M))) where
@@ -380,64 +391,37 @@ theorem twistedMorseBoundaryMap_neg_eq_sum (𝔬' : MorseOrientation (-f) (-X))
   -- `Equiv.subtypeEquivRight` keeps the underlying point of each trajectory.
   rfl
 
-namespace IsMorseSmale
+/-! ### Constant coefficients and naturality -/
 
-variable (h : hX.IsMorseSmale)
-
-include h hf in
-/-- Under the Morse–Smale condition, the component of the twisted boundary from `p` to `q`, applied
-to `a`, is the finite sum of the signed transports of `a` along the trajectories. -/
-theorem twistedMorseBoundaryMap_apply {p q : criticalPoints 𝓘(ℝ, E) f}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    (a : L.obj (FundamentalGroupoid.mk (p : M))) :
-    hX.twistedMorseBoundaryMap 𝔬 L p q a =
-      ∑ᶠ y : hX.morseTrajectorySlice p q,
-        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
-          LocalCoefficientSystem.transport L (hX.trajectoryPathClass y) a := by
-  have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
-  have := Fintype.ofFinite (hX.morseTrajectorySlice p q)
-  rw [twistedMorseBoundaryMap_of_morseIndex_eq_add_one hpq, finsum_eq_sum_of_fintype,
-    finsum_eq_sum_of_fintype, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
-
-include h hf in
-/-- **Constant coefficients.** For the constant local system with fibre `N`, the component of the
-twisted boundary from `p` to `q` is multiplication by the integral boundary coefficient
-`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff`: transport along every path is the
-identity. -/
+/-- For a constant local system the boundary component acts by `signedMorseBoundaryCoeff`.
+Under the Morse–Smale condition this is the integral incidence number. -/
 theorem twistedMorseBoundaryMap_constant (N : ModuleCat.{w} R) (p q : criticalPoints 𝓘(ℝ, E) f)
     (a : N) :
     hX.twistedMorseBoundaryMap 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) p q a =
       hX.signedMorseBoundaryCoeff 𝔬 p q • a := by
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-  · have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
-    -- The fibres of the constant system are `N` only up to unfolding `constantFunctor`, so the
+  · -- The fibres of the constant system are `N` only up to unfolding `constantFunctor`, so the
     -- general formulas are applied to `a : N` in term mode rather than by rewriting.
-    refine (h.twistedMorseBoundaryMap_apply hf hpq
+    refine (twistedMorseBoundaryMap_apply hpq
       (L := (LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) a).trans ?_
-    rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
-      ← finsum_set_coe_eq_finsum_mem, finsum_smul' (toFinite _)]
     simp only [LocalCoefficientSystem.transport_constantFunctor]
-    exact finsum_congr fun y ↦ congrArg _ (LinearEquiv.refl_apply a)
-  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, zero_smul]
-    exact (LinearMap.congr_fun (twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one hpq
-      (L := (LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N)) a).trans
-        (LinearMap.zero_apply a)
+    exact (finsum_congr fun y ↦ congrArg _ (LinearEquiv.refl_apply a)).trans
+      (finsum_trajectorySign_smul_const hpq a)
+  · rw [twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one hpq,
+      signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, zero_smul]
+    exact LinearMap.zero_apply a
 
-include h in
 /-- **Constant coefficients.** For the constant local system with fibre `N`, the twisted boundary
-is the integral boundary acting on `N`-valued chains: the `q`-component of the boundary of `c` is
-the sum over the critical points `p` of the integral boundary coefficients from `p` to `q` times
-`c p`. -/
+of `c` at `q` is the sum over `p` of `signedMorseBoundaryCoeff` from `p` to `q` times `c p`. Under
+the Morse–Smale condition this computes the integral boundary acting on `N`-valued chains. -/
 theorem twistedMorseBoundary_constant (N : ModuleCat.{w} R)
     (c : criticalPoints 𝓘(ℝ, E) f → N) (q : criticalPoints 𝓘(ℝ, E) f) :
     hX.twistedMorseBoundary 𝔬 ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) hf
         c q =
       ∑ᶠ p, hX.signedMorseBoundaryCoeff 𝔬 p q • c p :=
-  finsum_congr fun p ↦ h.twistedMorseBoundaryMap_constant hf N p q (c p)
+  finsum_congr fun p ↦ twistedMorseBoundaryMap_constant N p q (c p)
 
-include h in
 /-- **The twisted boundary generalizes the integral boundary.** For the constant local system with
 fibre `R`, the twisted boundary of a finitely supported chain is its boundary
 `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary` with coefficients in `R`. -/
@@ -449,12 +433,11 @@ theorem twistedMorseBoundary_constant_eq_signedMorseBoundary
       hX.signedMorseBoundary 𝔬 hf R c q := by
   have := hf.finite_criticalPoints.to_subtype
   have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
-  rw [h.twistedMorseBoundary_constant hf, signedMorseBoundary_apply,
+  rw [twistedMorseBoundary_constant hf, signedMorseBoundary_apply,
     Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, finsum_eq_sum_of_fintype]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [zsmul_eq_mul, Int.cast_comm]
 
-include h hf in
 /-- **Naturality in the local system.** A morphism of local systems `η : L ⟶ K` commutes with the
 components of the twisted boundaries. -/
 theorem twistedMorseBoundaryMap_naturality {K : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
@@ -462,14 +445,12 @@ theorem twistedMorseBoundaryMap_naturality {K : LocalCoefficientSystem.{u, v, w}
     η.app (FundamentalGroupoid.mk (q : M)) (hX.twistedMorseBoundaryMap 𝔬 L p q a) =
       hX.twistedMorseBoundaryMap 𝔬 K p q (η.app (FundamentalGroupoid.mk (p : M)) a) := by
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-  · have := (h.finite_morseTrajectorySlice hf hpq).to_subtype
-    rw [h.twistedMorseBoundaryMap_apply hf hpq, h.twistedMorseBoundaryMap_apply hf hpq,
-      map_finsum _ (toFinite _)]
-    refine finsum_congr fun y ↦ ?_
-    rw [map_zsmul, LocalCoefficientSystem.transport_naturality]
+  · rw [twistedMorseBoundaryMap_apply hpq, twistedMorseBoundaryMap_apply hpq]
+    refine map_finsum_trajectorySign_smul hpq _ _ _ (fun y ↦ ?_) (fun y z hy ↦ ?_)
+    · rw [LocalCoefficientSystem.transport_naturality]
+    · exact (LinearEquiv.map_eq_zero_iff _).mpr ((LinearEquiv.map_eq_zero_iff _).mp hy)
   · simp [hpq]
 
-include h in
 /-- **Naturality in the local system.** A morphism of local systems `η : L ⟶ K` commutes with the
 twisted boundaries. -/
 theorem twistedMorseBoundary_naturality {K : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
@@ -479,7 +460,25 @@ theorem twistedMorseBoundary_naturality {K : LocalCoefficientSystem.{u, v, w} R 
       hX.twistedMorseBoundary 𝔬 K hf (fun p ↦ η.app (FundamentalGroupoid.mk (p : M)) (c p)) q := by
   have := hf.finite_criticalPoints.to_subtype
   rw [twistedMorseBoundary_apply, twistedMorseBoundary_apply, map_finsum _ (toFinite _)]
-  exact finsum_congr fun p ↦ h.twistedMorseBoundaryMap_naturality hf η p q (c p)
+  exact finsum_congr fun p ↦ twistedMorseBoundaryMap_naturality η p q (c p)
+
+/-- **Naturality in the local system, on chains.** A morphism of local systems `η : L ⟶ K`, applied
+at every critical point, commutes with the twisted boundaries. -/
+theorem twistedMorseBoundary_piMap {K : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
+    (η : L ⟶ K)
+    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    hX.twistedMorseBoundary 𝔬 K hf (LinearMap.piMap
+        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (η.app (FundamentalGroupoid.mk (p : M))).hom) c) =
+      LinearMap.piMap
+        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (η.app (FundamentalGroupoid.mk (p : M))).hom)
+        (hX.twistedMorseBoundary 𝔬 L hf c) :=
+  funext fun q ↦ (twistedMorseBoundary_naturality hf η c q).symm
+
+/-! ### The square of the twisted boundary -/
+
+namespace IsMorseSmale
+
+variable (h : hX.IsMorseSmale)
 
 include h in
 /-- **`∂ ∘ ∂` counts broken trajectories with signs and transports.** For the Morse boundary with
@@ -520,8 +519,8 @@ theorem twistedMorseBoundary_twistedMorseBoundary_single_apply
   rw [hzero, add_zero]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   -- Through an intermediate critical point `q`, expand both components as finite sums.
-  rw [h.twistedMorseBoundaryMap_apply hf q.property.1, finsum_eq_sum_of_fintype, map_sum]
-  simp_rw [map_zsmul, h.twistedMorseBoundaryMap_apply hf q.property.2, finsum_eq_sum_of_fintype,
+  rw [twistedMorseBoundaryMap_apply q.property.1, finsum_eq_sum_of_fintype, map_sum]
+  simp_rw [map_zsmul, twistedMorseBoundaryMap_apply q.property.2, finsum_eq_sum_of_fintype,
     Finset.smul_sum, smul_smul]
   rw [Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun y₁ _ ↦ Finset.sum_congr rfl fun y₂ _ ↦ ?_
@@ -647,27 +646,6 @@ theorem isHomogeneous_twistedMorseBoundary :
   · rw [twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one hpq, LinearMap.zero_apply]
 
 end Grading
-
-/-! ### Functoriality in the local system -/
-
-namespace IsMorseSmale
-
-variable (h : hX.IsMorseSmale) {K : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)}
-
-include h in
-/-- **Naturality in the local system, on chains.** A morphism of local systems `η : L ⟶ K`, applied
-at every critical point, commutes with the twisted boundaries. -/
-theorem twistedMorseBoundary_piMap (η : L ⟶ K)
-    (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
-    hX.twistedMorseBoundary 𝔬 K hf (LinearMap.piMap
-        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (η.app (FundamentalGroupoid.mk (p : M))).hom) c) =
-      LinearMap.piMap
-        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (η.app (FundamentalGroupoid.mk (p : M))).hom)
-        (hX.twistedMorseBoundary 𝔬 L hf c) :=
-  funext fun q ↦ (h.twistedMorseBoundary_naturality hf η c q).symm
-
-end IsMorseSmale
-
 
 end IsAdaptedPseudoGradient
 
