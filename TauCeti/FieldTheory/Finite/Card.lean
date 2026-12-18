@@ -198,13 +198,13 @@ end Units
 section NatCast
 
 /-- **A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in it.** The
-hypothesis makes `R` finite, because `Nat.card R = 0` for an infinite `R`. If `(p : R) = 0`, then
-the characteristic is a divisor of `p` other than one, so it is `p`. The characteristic also
-divides `Nat.card R`. -/
+hypothesis makes `R` finite, because `Nat.card R = 0` for an infinite `R`. -/
 theorem natCast_ne_zero_of_not_dvd_natCard {R : Type*} [NonAssocRing R] [Nontrivial R]
     {p : ℕ} (hp : p.Prime) (h : ¬p ∣ Nat.card R) : (p : R) ≠ 0 := by
   have : Finite R := Nat.finite_of_card_ne_zero fun h0 ↦ h (by rw [h0]; exact dvd_zero p)
   intro hp0
+  -- The characteristic is a divisor of `p` other than one, so it is `p`. It also divides
+  -- `Nat.card R`.
   have hchar : ringChar R = p :=
     ((Nat.dvd_prime hp).mp ((ringChar.spec R p).1 hp0)).resolve_left CharP.ringChar_ne_one
   let := Fintype.ofFinite R
