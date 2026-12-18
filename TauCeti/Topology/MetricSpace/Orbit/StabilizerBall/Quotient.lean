@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.Topology.MetricSpace.Orbit.Quotient
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.Topology.MetricSpace.Orbit.StabilizerBall.Basic
 
 /-!
 # Stabilizer quotients of small metric balls
@@ -48,35 +49,20 @@ namespace MulAction
 variable (G : Type u) {X : Type v} [Group G] [PseudoMetricSpace X] [MulAction G X]
   [IsIsometricSMul G X]
 
-/-- The open ball about `x`, invariant under the stabilizer of `x`. -/
--- The carrier computes so membership and the inherited subtype metric are those of the ball.
-@[expose]
-def stabilizerBall (x : X) (r : ℝ) : SubMulAction (stabilizer G x) X where
-  carrier := ball x r
-  smul_mem' g y hy := by
-    have hfix : (g : G) • x = x := mem_stabilizer_iff.mp g.property
-    simpa only [Subgroup.smul_def, hfix] using
-      (isometry_smul X (g : G)).mapsTo_ball x r hy
-
-/-- The underlying set of the stabilizer-invariant ball is the open metric ball. -/
+/-- The image of the stabilizer-ball orbit map is the same-radius global quotient ball. -/
 @[simp]
-theorem coe_stabilizerBall (x : X) (r : ℝ) :
-    (stabilizerBall G x r : Set X) = ball x r := rfl
-
-/-- The stabilizer acts isometrically on the open ball about its fixed point. -/
-instance stabilizerBall.instIsIsometricSMul (x : X) (r : ℝ) :
-    IsIsometricSMul (stabilizer G x) (stabilizerBall G x r) :=
-  ⟨fun g ↦ Isometry.of_dist_eq fun u v ↦ dist_smul (g : G) (u : X) (v : X)⟩
+theorem range_orbitRelQuotientMap_stabilizerBall (x : X) (r : ℝ) :
+    Set.range (stabilizerBall G x r).orbitRelQuotientMap =
+      ball (Quotient.mk (orbitRel G X) x) r := by
+  rw [SubMulAction.range_orbitRelQuotientMap, coe_stabilizerBall, orbitRel.Quotient.ball_mk]
 
 /-- The canonical map from the stabilizer quotient of an open ball to the same-radius ball in
 the global orbit quotient. -/
 def stabilizerBallQuotientMap (x : X) (r : ℝ) :
     orbitRel.Quotient (stabilizer G x) (stabilizerBall G x r) →
       ball (Quotient.mk (orbitRel G X) x) r :=
-  Set.codRestrict (stabilizerBall G x r).orbitRelQuotientMap _ fun q ↦ by
-    rw [orbitRel.Quotient.ball_mk, ← coe_stabilizerBall G x r,
-      ← SubMulAction.range_orbitRelQuotientMap]
-    exact mem_range_self q
+  Set.codRestrict (stabilizerBall G x r).orbitRelQuotientMap _ fun q ↦
+    range_orbitRelQuotientMap_stabilizerBall G x r ▸ mem_range_self q
 
 /-- On representatives, the canonical ball-quotient map is the global orbit projection. -/
 @[simp]
@@ -87,15 +73,8 @@ theorem stabilizerBallQuotientMap_mk (x : X) (r : ℝ) (y : stabilizerBall G x r
 
 /-- The canonical ball-quotient map is surjective for every radius. -/
 theorem stabilizerBallQuotientMap_surjective (x : X) (r : ℝ) :
-    Function.Surjective (stabilizerBallQuotientMap G x r) := by
-  intro q
-  have hq : (q : orbitRel.Quotient G X) ∈ Set.range
-      (stabilizerBall G x r).orbitRelQuotientMap := by
-    simpa only [SubMulAction.range_orbitRelQuotientMap, coe_stabilizerBall,
-      ← orbitRel.Quotient.ball_mk] using q.property
-  obtain ⟨p, hp⟩ := hq
-  refine ⟨p, Subtype.ext ?_⟩
-  simpa only [stabilizerBallQuotientMap, val_codRestrict_apply] using hp
+    Function.Surjective (stabilizerBallQuotientMap G x r) :=
+  (Set.surjective_codRestrict _).2 (range_orbitRelQuotientMap_stabilizerBall G x r)
 
 variable {G} {x : X} {r : ℝ}
 
@@ -104,11 +83,11 @@ private theorem mem_stabilizer_of_dist_lt
     (u v : stabilizerBall G x r) (g : G) (hg : dist (u : X) (g • (v : X)) < 2 * r) :
     g ∈ stabilizer G x := by
   apply hsep
-  have hu := u.property
-  have hv := v.property
+  have hu := (mem_stabilizerBall G x r).mp u.property
+  have hv := (mem_stabilizerBall G x r).mp v.property
   have h := dist_triangle4 x (u : X) (g • (v : X)) (g • x)
   rw [dist_smul, dist_comm x (u : X)] at h
-  exact lt_of_le_of_lt h (by linarith [mem_ball.mp hu, mem_ball.mp hv])
+  exact lt_of_le_of_lt h (by linarith)
 
 /-- If every element moving the center less than `4 * r` fixes it, the canonical ball-quotient
 map preserves all distances. -/
@@ -130,7 +109,8 @@ theorem isometry_stabilizerBallQuotientMap
     · have huv : dist u v < 2 * r := by
         have h := dist_triangle (u : X) x (v : X)
         rw [dist_comm x (v : X)] at h
-        exact lt_of_le_of_lt h (by linarith [mem_ball.mp u.property, mem_ball.mp v.property])
+        exact lt_of_le_of_lt h (by linarith [(mem_stabilizerBall G x r).mp u.property,
+          (mem_stabilizerBall G x r).mp v.property])
       refine (ciInf_le hbounded' 1).trans ?_
       simpa only [one_smul] using huv.le.trans (le_of_not_gt hg)
 
@@ -138,7 +118,7 @@ private theorem stabilizerBallQuotientMap_bijective
     (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x) :
     Function.Bijective (stabilizerBallQuotientMap G x r) :=
   ⟨fun p q hpq ↦ (stabilizerBall G x r).orbitRelQuotientMap_injective (fun g y hy hgy ↦ by
-    have hr : 0 < r := dist_nonneg.trans_lt (mem_ball.mp hy)
+    have hr : 0 < r := dist_nonneg.trans_lt ((mem_stabilizerBall G x r).mp hy)
     exact mem_stabilizer_of_dist_lt hsep ⟨g • y, hgy⟩ ⟨y, hy⟩ g (by
       simpa only [dist_self] using (mul_pos (by norm_num : (0 : ℝ) < 2) hr)))
     (by simpa only [stabilizerBallQuotientMap, val_codRestrict_apply] using
@@ -162,6 +142,21 @@ theorem stabilizerBallQuotientIsometryEquiv_apply
     stabilizerBallQuotientIsometryEquiv hsep q = stabilizerBallQuotientMap G x r q := by
   unfold stabilizerBallQuotientIsometryEquiv
   exact congrFun (Equiv.coe_ofBijective _ (stabilizerBallQuotientMap_bijective hsep)) q
+
+/-- On a projected ball representative, the inverse small-ball equivalence returns its
+stabilizer orbit. -/
+@[simp]
+theorem stabilizerBallQuotientIsometryEquiv_symm_apply_mk
+    (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x)
+    (y : X) (hy : y ∈ stabilizerBall G x r) :
+    (stabilizerBallQuotientIsometryEquiv hsep).symm
+        ⟨Quotient.mk _ y, by
+          rw [orbitRel.Quotient.ball_mk, ← coe_stabilizerBall G x r]
+          exact mem_image_of_mem _ hy⟩ =
+      Quotient.mk _ (⟨y, hy⟩ : stabilizerBall G x r) := by
+  apply (stabilizerBallQuotientIsometryEquiv hsep).injective
+  rw [IsometryEquiv.apply_symm_apply, stabilizerBallQuotientIsometryEquiv_apply]
+  exact Subtype.ext (stabilizerBallQuotientMap_mk G x r ⟨y, hy⟩).symm
 
 variable (G)
 
