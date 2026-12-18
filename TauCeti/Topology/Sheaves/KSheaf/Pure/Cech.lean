@@ -70,7 +70,7 @@ For a finite sequence the same truncations are applied to every column. The tota
 columns `τ^{≥0} F_p` is a homotopy K-sheaf by Pardon's Lemma A.2.11
 (`TopCat.KPresheaf.isHomotopyKSheaf_totalComplex`), the total complex of the columns
 `τ^{≤0} τ^{≥0} F_p` satisfies the colimit axiom by the same lemma for that axiom alone
-(`TopCat.KPresheaf.exists_isColimit_quasiIso_desc_totalComplex`), and columnwise
+(`TopCat.KPresheaf.colimitAxiomProperty_totalComplex`), and columnwise
 quasi-isomorphisms of double complexes with finitely many columns induce quasi-isomorphisms of
 total complexes (`HomologicalComplex₂.quasiIso_total_map_of_finite_antidiagonals`). The double
 complex of the `τ^{≤0} τ^{≥0} F_p` is concentrated in the row `0`, so its total complex is that
@@ -436,9 +436,11 @@ def homologyTotalComplexIsoCompactCoverCechHypercohomology (n : ℤ) :
     (NatTrans.totalComplex (up ℤ) (ιTruncLEZeroColumnsApp F)) a
     (isZero_totalComplex_truncLEZeroColumns_X F a b hF)
     (isZero_totalComplex_truncGEZeroColumns_X F a b hF)
-    (exists_isColimit_quasiIso_desc_totalComplex _ a b (isZero_truncLEZeroColumns_X F a b hF)
-      fun p hp hp' K ↦ exists_isColimit_quasiIso_desc_of_iso (truncLEZeroColumnsEvalIso F p) K
-        (exists_isColimit_quasiIso_desc_truncLEZero (hcol p hp hp') K))
+    ((colimitAxiomProperty_iff _).1 <|
+      colimitAxiomProperty_totalComplex _ a b (isZero_truncLEZeroColumns_X F a b hF)
+        fun p hp hp' ↦ (colimitAxiomProperty X _).prop_of_iso (truncLEZeroColumnsEvalIso F p)
+          ((colimitAxiomProperty_iff _).2 (exists_isColimit_quasiIso_desc_truncLEZero
+            (hcol p hp hp'))))
     hG.exists_isColimit_quasiIso_desc
     (quasiIso_totalComplex_ιTruncLEZeroColumns_app F a b hF hcol _
       fun p hp hp' i _ ↦ (hcol p hp hp').acyclic_bot i)
