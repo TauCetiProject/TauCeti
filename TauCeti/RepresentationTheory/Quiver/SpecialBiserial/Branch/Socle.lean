@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Branch.Basis
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.ArrowIdeal
+public import TauCeti.RingTheory.Ideal.Quotient.SMul
 public import TauCeti.RingTheory.SimpleModule.Socle
 
 /-!
@@ -37,10 +38,6 @@ section Stable
 variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
   {i j : Q} {a : i ⟶ j} {p : ArrowTail I a}
 
-private theorem mk_smul (c : k) (x : pathAlgebra k Q) :
-    Ideal.Quotient.mk I (c • x) = c • Ideal.Quotient.mk I x := by
-  simpa only [Ideal.Quotient.mkₐ_eq_mk] using map_smul (Ideal.Quotient.mkₐ k I) c x
-
 private theorem IsLongest.path_mul (hp : p.IsLongest) (x : Quiver.TotalPath Q) :
     ∃ c : k, Ideal.Quotient.mk I (ofPath x) * p.vector.val = c • p.vector.val := by
   obtain ⟨s, t, x⟩ := x
@@ -51,7 +48,7 @@ private theorem IsLongest.path_mul (hp : p.IsLongest) (x : Quiver.TotalPath Q) :
     exact congrArg Subtype.val (hp.smul_vector_eq_zero ⟨s, t, x.cons b⟩ p
       (Nat.lt_add_of_pos_right (by simp)))
   | nil =>
-    rw [vector_val, ← map_mul, fullPath, ← mul_assoc, ← vertexIdempotent_eq_ofPath]
+    rw [mk_ofPath_mul_vector_val, vector_val, fullPath, ← vertexIdempotent_eq_ofPath]
     by_cases h : s = p.val.1
     · subst s
       rw [vertexIdempotent_mul_ofPath]
@@ -72,7 +69,7 @@ theorem IsLongest.exists_smul (hp : p.IsLongest) (r : pathAlgebra k Q ⧸ I) :
   | single x c =>
     obtain ⟨d, hd⟩ := hp.path_mul x
     refine ⟨c * d, ?_⟩
-    rw [single_eq_smul_ofPath, mk_smul, smul_mul_assoc, hd, mul_smul]
+    rw [single_eq_smul_ofPath, Ideal.Quotient.mk_smul, smul_mul_assoc, hd, mul_smul]
 
 /-- Restricting the cyclic submodule of a longest path to the ground ring gives its
 ground-ring span in the branch. -/
@@ -92,8 +89,8 @@ theorem IsLongest.restrictScalars_ideal_span_eq (hp : p.IsLongest) :
   have h := congrArg (Submodule.map (B.subtype.restrictScalars k)) hp.restrictScalars_span_eq
   rw [← Submodule.restrictScalars_map, Submodule.map_span, Submodule.map_span,
     Set.image_singleton, Set.image_singleton] at h
-  -- Both the inclusion and its restriction send the branch vector to its underlying value.
-  exact h
+  rw [← Ideal.submodule_span_eq]
+  simpa only [LinearMap.restrictScalars_apply, Submodule.subtype_apply] using h
 
 end Stable
 
@@ -132,8 +129,9 @@ theorem IsLongest.span_le_of_ne_bot (hp : p.IsLongest)
   obtain ⟨r, hr⟩ := hp.exists_smul_linearCombination hs hn
   exact (Submodule.span_singleton_le_iff_mem _ _).mpr (hr ▸ U.smul_mem r hx)
 
-/-- The socle of the arrow ideal is the line of its longest surviving path. -/
-theorem IsLongest.socle_eq (hp : p.IsLongest) :
+/-- After restriction to `k`, the socle of the arrow ideal is the line spanned by the
+longest surviving path. -/
+theorem IsLongest.restrictScalars_socle_eq (hp : p.IsLongest) :
     (socle (pathAlgebra k Q ⧸ I) (Ideal.span {Ideal.Quotient.mk I (ofArrow a)})).restrictScalars k =
       Submodule.span k {p.vector} := by
   have he : socle (pathAlgebra k Q ⧸ I) (Ideal.span {Ideal.Quotient.mk I (ofArrow a)}) =
@@ -165,7 +163,7 @@ theorem IsLongest.inf_ne_bot_iff (hp : p.IsLongest) (hq : q.IsLongest) :
     Ideal.span {Ideal.Quotient.mk I (ofArrow a)} ⊓
       Ideal.span {Ideal.Quotient.mk I (ofArrow b)} ≠ ⊥ ↔
       ∃ c : kˣ, p.fullPath - (c : k) • q.fullPath ∈ I := by
-  simp only [← Ideal.Quotient.eq, mk_smul, ← vector_val]
+  simp only [← Ideal.Quotient.eq, Ideal.Quotient.mk_smul, ← vector_val]
   constructor
   · intro hn
     obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hn
@@ -207,9 +205,10 @@ section Intersection
 variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
   {i j l : Q} {a : i ⟶ j} {b : i ⟶ l} {p : ArrowTail I a}
 
-/-- Under both continuation conditions, a nonzero intersection of distinct branches
-is exactly the line of the longest path in the first branch. -/
-theorem IsLongest.inf_eq_span (hp : p.IsLongest) (h : HasUniqueContinuation I)
+/-- Under both continuation conditions, restricting a nonzero intersection of distinct
+branches to `k` gives the line spanned by the longest path in the first branch. -/
+theorem IsLongest.restrictScalars_inf_eq_span (hp : p.IsLongest)
+    (h : HasUniqueContinuation I)
     (hab : (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩)
     (hn : Ideal.span {Ideal.Quotient.mk I (ofArrow a)} ⊓
       Ideal.span {Ideal.Quotient.mk I (ofArrow b)} ≠ ⊥) :

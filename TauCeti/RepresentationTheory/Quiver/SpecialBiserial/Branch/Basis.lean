@@ -54,6 +54,13 @@ noncomputable def vector (p : ArrowTail I a) :
 @[simp]
 theorem vector_val (p : ArrowTail I a) : p.vector.val = Ideal.Quotient.mk I p.fullPath := by rfl
 
+/-- Multiplication by a path class on the left multiplies the tail before reduction
+modulo `I`, with zero product for incompatible endpoints. -/
+theorem mk_ofPath_mul_vector_val (x : Quiver.TotalPath Q) (q : ArrowTail I a) :
+    Ideal.Quotient.mk I (ofPath x) * q.vector.val =
+      Ideal.Quotient.mk I (ofPath x * ofPath ⟨j, q.val.1, q.val.2⟩ * ofArrow a) := by
+  rw [vector_val, ← map_mul, fullPath, ← mul_assoc]
+
 /-- Survival means the branch vector is nonzero. -/
 theorem vector_ne_zero (p : ArrowTail I a) : p.vector ≠ 0 :=
   fun h ↦ p.property (Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val h))
@@ -148,7 +155,7 @@ theorem IsLongest.smul_vector_eq_zero [Ring k] {I : Ideal (pathAlgebra k Q)} [I.
     Ideal.Quotient.mk I (ofPath x) • q.vector = 0 := by
   apply Subtype.ext
   rw [Submodule.coe_smul, smul_eq_mul, Submodule.coe_zero]
-  rw [vector_val, ← map_mul, fullPath, ← mul_assoc, Ideal.Quotient.eq_zero_iff_mem]
+  rw [mk_ofPath_mul_vector_val, Ideal.Quotient.eq_zero_iff_mem]
   obtain ⟨s, t, x⟩ := x
   by_cases he : q.val.1 = s
   · subst s
@@ -180,7 +187,7 @@ theorem IsLongest.exists_smul_linearCombination (hp : p.IsLongest)
   have he : Ideal.Quotient.mk I (ofPath x) • q.vector = p.vector := by
     apply Subtype.ext
     rw [Submodule.coe_smul, smul_eq_mul]
-    rw [vector_val, vector_val, ← map_mul, fullPath, fullPath, ← mul_assoc]
+    rw [mk_ofPath_mul_vector_val, vector_val, fullPath]
     unfold x
     rw [ofPath_mul_ofPath_of_comp, hr]
   refine ⟨(l q)⁻¹ • Ideal.Quotient.mk I (ofPath x), ?_⟩
