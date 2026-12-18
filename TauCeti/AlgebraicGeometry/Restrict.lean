@@ -288,17 +288,6 @@ theorem Scheme.Hom.isIso_morphismRestrict_of_isIso_comp {Z : Scheme.{u}} (ι : Z
   -- `(ι ≫ f) ⁻¹ᵁ V` rather than `ι ⁻¹ᵁ f ⁻¹ᵁ V`, which instance search does not unfold.
   exact @IsIso.of_isIso_comp_left _ _ _ _ _ (ι ∣_ f ⁻¹ᵁ V) (f ∣_ V) _ h
 
-/-- If `(f ∣_ V) ≫ g` is the inclusion into `X'`, then `f ∣_ V` lands in `g⁻¹(V')`. -/
-theorem Scheme.range_morphismRestrict_subset_of_comp_eq {X' X : Scheme.{u}}
-    {V' : X'.Opens} {V : X.Opens} {f : V'.toScheme ⟶ X} {g : V.toScheme ⟶ X'}
-    (h : (f ∣_ V) ≫ g = (f ⁻¹ᵁ V).ι ≫ V'.ι) :
-    Set.range (f ∣_ V) ⊆ Set.range (g ⁻¹ᵁ V').ι := by
-  rw [Opens.range_ι]
-  rintro _ ⟨x, rfl⟩
-  rw [Scheme.Hom.coe_preimage, Set.mem_preimage, ← Scheme.Hom.comp_apply, h,
-    Scheme.Hom.comp_apply]
-  exact ((f ⁻¹ᵁ V).ι x).property
-
 /-- If `φ : S' ⟶ Y` is an isomorphism over `U`, then the projection `X ×_Y S' ⟶ X` is an
 isomorphism over `f⁻¹(U)`: it is the base change of `φ⁻¹(U) ≅ U` along `f⁻¹(U) ⟶ U`. -/
 theorem Scheme.Hom.isIso_pullbackFst_morphismRestrict {S' : Scheme.{u}} (φ : S' ⟶ Y)

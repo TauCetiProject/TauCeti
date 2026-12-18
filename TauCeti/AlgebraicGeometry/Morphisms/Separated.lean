@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -502,18 +501,6 @@ theorem preimage_eq_of_comp_eq_id {U' V' : X'.Opens} (hU'V' : U' ≤ V')
     exact (ψ ((φExt ∣_ U) w')).property
   simpa only [Scheme.Hom.mem_preimage, Opens.ι_apply (φExt ⁻¹ᵁ U) w', w', SetLike.mem_coe]
     using hmem
-
-/-- **Preimage of the boundary under a separated extension:** `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`. -/
-theorem preimage_compl_eq_of_comp_eq_id {U' V' : X'.Opens} (hU'V' : U' ≤ V')
-    (hU' : IsDominant (X'.homOfLE hU'V')) {U : X.Opens}
-    {φ : U'.toScheme ⟶ U.toScheme} {ψ : U.toScheme ⟶ U'.toScheme}
-    (hψ : ψ ≫ U'.ι ≫ sX' = U.ι ≫ sX) (hφψ : φ ≫ ψ = 𝟙 U'.toScheme)
-    {φExt : V'.toScheme ⟶ X} (hφExt : φExt ≫ sX = V'.ι ≫ sX')
-    (hext : X'.homOfLE hU'V' ≫ φExt = φ ≫ U.ι) :
-    φExt.base ⁻¹' (U : Set X)ᶜ = V'.ι.base ⁻¹' (U' : Set X')ᶜ := by
-  rw [Set.preimage_compl, Set.preimage_compl]
-  congr 1
-  exact congrArg SetLike.coe (preimage_eq_of_comp_eq_id sX' sX hU'V' hU' hψ hφψ hφExt hext)
 
 /-- The canonical isomorphism `U' ≅ φExt⁻¹(U)` induced by `preimage_eq_of_comp_eq_id`. -/
 noncomputable def isoPreimageOfCompEqId {U' V' : X'.Opens} (hU'V' : U' ≤ V')

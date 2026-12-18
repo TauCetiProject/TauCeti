@@ -193,8 +193,7 @@ variable {X' X S : Scheme.{u}} (sX' : X' ⟶ S) (sX : X ⟶ S)
 open of `X'` and an open of `X`, with `X'` locally Noetherian normal integral and separated over
 `S`, and `X` universally closed, locally of finite type and separated over `S`, `e` extends to an
 `S`-morphism `φExt : V' ⟶ X` on an open `V' ≥ U'` whose complement has codimension at least two,
-such that `φExt⁻¹(U) = V'.ι⁻¹(U')`, `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and `φExt ∣_ U` is an
-isomorphism. -/
+such that `φExt⁻¹(U) = V'.ι⁻¹(U')` and `φExt ∣_ U` is an isomorphism. -/
 theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoetherian X']
     [IsNormalScheme X'] [IsSeparated sX'] [UniversallyClosed sX]
     [LocallyOfFiniteType sX] [IsSeparated sX] {U' : X'.Opens}
@@ -205,7 +204,6 @@ theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoet
       φExt ≫ sX = V'.ι ≫ sX' ∧
       X'.homOfLE hU'V' ≫ φExt = e.hom ≫ U.ι ∧
       φExt ⁻¹ᵁ U = V'.ι ⁻¹ᵁ U' ∧
-      φExt.base ⁻¹' (U : Set X)ᶜ = V'.ι.base ⁻¹' (U' : Set X')ᶜ ∧
       IsIso (φExt ∣_ U) := by
   -- Only the source `U'` needs to be dense, so `e` is used as an `S`-partial map `X' ⤏ X`.
   let g : X'.PartialMap X := ⟨U', U'.isOpen.dense hU', e.hom ≫ U.ι⟩
@@ -220,7 +218,6 @@ theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoet
   have hdom := Opens.isDominant_homOfLE g.dense_domain hUV
   refine ⟨P.domain, hUV, P.hom, fun x hx ↦ ?_, P.over sX' sX, hext,
     preimage_eq_of_comp_eq_id sX' sX hUV hdom hψ e.hom_inv_id (P.over sX' sX) hext,
-    preimage_compl_eq_of_comp_eq_id sX' sX hUV hdom hψ e.hom_inv_id (P.over sX' sX) hext,
     isIso_morphismRestrict_of_extends_isIso sX' sX hUV hdom (P.over sX' sX) hext⟩
   exact g.toRationalMap.two_le_coheight_of_notMem_domainOver
     ((g.toRationalMap.toPartialMapOver_domain sX' sX) ▸ hx)
