@@ -196,7 +196,8 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
     have h₁ : criticalHessian I' f x₀ v v = ((hessianQuadraticForm (f ∘ ψ.symm) (ψ x₀)).comp
         (mfderiv I' 𝓘(ℝ, N) ψ x₀ : TangentSpace I' x₀ →ₗ[ℝ] TangentSpace 𝓘(ℝ, N) (ψ x₀))) v := by
       simpa using congr($hQ v)
-    rw [mvfderiv_apply_eq_mfderiv_apply ψ x₀ v]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ψ x₀ v,
+      NormedSpace.fromTangentSpace_apply]
     exact h₁.trans (QuadraticMap.comp_apply _ _ _)
   have hidx : manifoldMorseIndex I' f x₀ = morseIndex (f ∘ ψ.symm) (ψ x₀) := by
     rw [manifoldMorseIndex_eq_sigNeg_criticalHessian, hQ, morseIndex_def]
@@ -280,7 +281,7 @@ private theorem eventually_mvfderiv_apply {F : Type*} [NormedAddCommGroup F] [No
   have hfd : fderiv ℝ (fun z ↦ e (Φ z)) (ψ y) = (e : _ →L[ℝ] _).comp (fderiv ℝ Φ (ψ y)) :=
     (e.hasFDerivAt.comp (ψ y) hΦd.hasFDerivAt).fderiv
   rw [TauCeti.mvfderiv_eq_fderiv_apply, hfd] at hcomp
-  rw [mvfderiv_apply_eq_mfderiv_apply ψ y v]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ψ y v, NormedSpace.fromTangentSpace_apply]
   exact hcomp
 
 end Chart

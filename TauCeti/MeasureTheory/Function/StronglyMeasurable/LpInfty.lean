@@ -66,7 +66,7 @@ theorem stronglyMeasurable_lp_infty_of_forall_dist_lt {g : α → lp (fun _ : ι
   have hA (n : ℕ) : LipschitzWith 1 (A n) := LipschitzWith.of_dist_le_mul fun y y' ↦ by
     rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
     refine lp.norm_le_of_forall_le (norm_nonneg _) fun i ↦ ?_
-    simpa only [lp.coeFn_sub, Pi.sub_apply] using norm_le_pi_norm (y - y') (c n i)
+    simpa only [A, lp.coe_mk, FunLike.coe_sub, Pi.sub_apply] using norm_le_pi_norm (y - y') (c n i)
   have hG (n : ℕ) : StronglyMeasurable fun x ↦ A n fun j ↦ g x j := by
     have hm : StronglyMeasurable fun x (j : J n) ↦ (g x j : W) := by
       have : (fun x (j : J n) ↦ (g x j : W)) = fun x ↦ ∑ j : J n, Pi.single j (g x j : W) := by
@@ -87,6 +87,7 @@ theorem stronglyMeasurable_lp_infty_of_forall_dist_lt {g : α → lp (fun _ : ι
   have hni : dist (τ i) (τ (c n i)) < δ := (hc n i).trans_le <| by
     refine (one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hn)).trans
       hN.le
-  simpa only [lp.coeFn_sub, Pi.sub_apply, dist_eq_norm, norm_sub_rev] using (hxδ _ _ hni).le
+  simpa only [A, lp.coe_mk, FunLike.coe_sub, Pi.sub_apply, dist_eq_norm, norm_sub_rev] using
+    (hxδ _ _ hni).le
 
 end TauCeti

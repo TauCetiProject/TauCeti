@@ -21,7 +21,7 @@ A linear code on coordinates `ι` is a submodule of the word space `ι → F`, a
 puncturing restricts every codeword to `s`. Shortening first restricts to the codewords which
 vanish outside `s`, and then forgets those zero coordinates.
 
-Neither the field nor the coordinate type is assumed finite; finiteness enters only in the
+Neither the scalar ring nor the coordinate type is assumed finite; finiteness enters only in the
 dimension bounds. The API records membership, order preservation, the zero and whole-space cases,
 the comparison between shortening and puncturing, and dimension control. Restriction to the deleted
 coordinates has the shortened code as its kernel, so `dim shorten C s + dim puncture C sᶜ = dim C`.
@@ -145,7 +145,11 @@ theorem shorten_top (s : Set ι) : shorten (⊤ : AdditiveCode A ι) s = ⊤ :=
 
 end AdditiveCode
 
-variable {F : Type*} [Field F] {ι : Type*}
+variable {F ι : Type*}
+
+section
+
+variable [Semiring F]
 
 /-- Puncturing a code at `s` retains precisely the coordinates in `s`. -/
 noncomputable def puncture (C : LinearCode F ι) (s : Set ι) : LinearCode F s :=
@@ -165,6 +169,12 @@ noncomputable def shorten (C : LinearCode F ι) (s : Set ι) : LinearCode F s :=
 theorem shorten_def (C : LinearCode F ι) (s : Set ι) :
     shorten C s = (C ⊓ Submodule.pi sᶜ fun _ ↦ (⊥ : Submodule F F)).map
       (LinearMap.funLeft F F (Subtype.val : s → ι)) := (rfl)
+
+end
+
+section
+
+variable [Ring F]
 
 /-- Forgetting scalar closure commutes with puncturing a linear code. -/
 @[simp]
@@ -199,6 +209,12 @@ theorem mem_shorten {C : LinearCode F ι} {s : Set ι} {y : s → F} :
       ∃ x ∈ C, (∀ i ∉ s, x i = 0) ∧ ∀ j : s, x j = y j := by
   rw [← Submodule.mem_toAddSubgroup, LinearCode.shorten_toAddSubgroup]
   simp only [AdditiveCode.mem_shorten, Submodule.mem_toAddSubgroup]
+
+end
+
+section
+
+variable [Field F]
 
 /-- A word on the retained coordinates belongs to the shortened code exactly when its extension
 by zero belongs to the original code. -/
@@ -387,6 +403,12 @@ theorem shorten_inf (C D : LinearCode F ι) (s : Set ι) :
       · exact (hx0 i hi).trans (hz0 i hi).symm
     exact ⟨x, ⟨hxC, hxz ▸ hzD⟩, hx0, hxy⟩
 
+end
+
+section
+
+variable [DivisionRing F]
+
 /-- Puncturing cannot increase dimension. -/
 theorem finrank_puncture_le (C : LinearCode F ι) [FiniteDimensional F C] (s : Set ι) :
     Module.finrank F (puncture C s) ≤ Module.finrank F C := by
@@ -455,6 +477,10 @@ theorem finrank_puncture_add_finrank_shorten_compl (C : LinearCode F ι) [Finite
   have h := finrank_shorten_add_finrank_puncture_compl C sᶜ
   rw [compl_compl] at h
   omega
+
+end
+
+variable [Field F]
 
 /-- The dimension lost by shortening is at most the number of deleted coordinates. -/
 theorem finrank_le_finrank_shorten_add_ncard_compl [Finite ι]

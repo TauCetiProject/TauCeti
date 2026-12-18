@@ -222,6 +222,17 @@ theorem isoMk_inv_hom (e : M ≃ₗ[L] M') (hφ : ∀ x, e (M.frobenius x) = M'.
     (hΛ : ∀ x, e.toLinearMap.baseChange B x ∈ M'.lattice ↔ x ∈ M.lattice) :
     (isoMk e hφ hN hΛ).inv.hom = e.symm.toLinearMap := (rfl)
 
+/-- If the scalar extension of a linear equivalence maps the lattice of `M` onto that of `M'`,
+then a vector of `B ⊗[L] M` lies in the lattice of `M` exactly when its image lies in that of
+`M'`: the lattice condition of `TauCeti.PhiNLatticeModule.isoMk`. -/
+theorem baseChange_mem_lattice_iff_of_map_eq (e : M ≃ₗ[L] M')
+    (h : M.lattice.map ((e.toLinearMap.baseChange B).restrictScalars A) = M'.lattice)
+    (x : B ⊗[L] M) : e.toLinearMap.baseChange B x ∈ M'.lattice ↔ x ∈ M.lattice := by
+  rw [← h]
+  refine ⟨fun ⟨y, hy, hxy⟩ => ?_, fun hx => Submodule.mem_map_of_mem hx⟩
+  rw [← LinearEquiv.coe_baseChange] at hxy
+  exact (e.baseChange L B _ _).injective hxy ▸ hy
+
 /-- A morphism is an isomorphism iff its linear map is bijective and its scalar extension maps
 the lattice of the source onto that of the target, that is, only vectors of the source lattice
 land in the target lattice. Bijectivity alone does not suffice, as the target lattice may strictly

@@ -420,8 +420,7 @@ private theorem continuous_collarGlueMap (hZ : IsOutwardPointingField Z)
     exact e.glueInl.continuous.continuousAt
   -- Near a boundary point, invert the flow-out of the boundary.
   obtain ⟨Ψ, haΨ, -, hΨ⟩ :=
-    (hZ.isLocalDiffeomorphAt_flowOut_zero a).exists_partialDiffeomorph_eqOn isOpen_univ
-      (mem_univ _)
+    (hZ.isLocalDiffeomorphAt_flowOut_zero a).exists_partialDiffeomorph_eqOn Filter.univ_mem
   have ha : Ψ (a, 0) = (a : W) := by
     rw [← hΨ haΨ]
     exact forwardIntegralCurve_zero _ _

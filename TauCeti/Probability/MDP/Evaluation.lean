@@ -106,7 +106,7 @@ theorem expectedReturn_eq_value {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A)
     M.expectedReturn γ (ofStationary π) s = M.value γ π s := by
   refine tendsto_nhds_unique (M.tendsto_finiteReturn (ofStationary π) s hγ) ?_
   have h (N : ℕ) : M.finiteReturn γ N 0 (ofStationary π) s = (M.bellmanEval γ π)^[N] 0 s := by
-    rw [← M.finiteReturn_ofStationary_eq_iterate_bellmanEval γ N 0 π s, lp.coeFn_zero]
+    rw [← M.finiteReturn_ofStationary_eq_iterate_bellmanEval γ N 0 π s, FunLike.coe_zero]
   simp only [h]
   exact (((continuous_apply s).comp lp.uniformContinuous_coe.continuous).tendsto _).comp
     (M.tendsto_iterate_bellmanEval hγ π 0)
@@ -124,7 +124,7 @@ policy has an expected discounted return above the optimal value `V⋆ = M.optim
 theorem expectedReturn_le_optimalValue {γ : ℝ≥0} (hγ : γ < 1) (π : HistoryPolicy S A) (s : S) :
     M.expectedReturn γ π s ≤ M.optimalValue γ s := by
   have h (N : ℕ) : M.finiteReturn γ N 0 π s ≤ (M.bellman γ)^[N] 0 s := by
-    simpa only [lp.coeFn_zero] using M.finiteReturn_le_iterate_bellman γ N 0 π s
+    simpa only [FunLike.coe_zero] using M.finiteReturn_le_iterate_bellman γ N 0 π s
   exact le_of_tendsto_of_tendsto' (M.tendsto_finiteReturn π s hγ)
     ((((continuous_apply s).comp lp.uniformContinuous_coe.continuous).tendsto _).comp
       (M.tendsto_iterate_bellman hγ 0)) h

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Yoneda theory for the functor of points
@@ -666,17 +667,7 @@ private theorem isRepresentable_unopUnop_comp_iff_isCorepresentable
             Quiver.Hom.unop_op, Quiver.Hom.unop_op] }
     exact c.isCorepresentable
   · rintro ⟨X, ⟨e⟩⟩
-    let r : (unopUnop (CommAlgCat.{u} R) ⋙ F).RepresentableBy (op X) :=
-      { homEquiv {Y} := (opEquiv Y (op X)).trans e.homEquiv
-        homEquiv_comp {Y Y'} f g := by
-          -- As above, this conversion unfolds only `Equiv.trans` and the forward application
-          -- of `opEquiv`. The composite-functor map stays visible for the explicit variance
-          -- rewrite rather than being discharged by definitional equality.
-          change e.homEquiv ((f ≫ g).unop) =
-            (unopUnop (CommAlgCat.{u} R) ⋙ F).map f.op (e.homEquiv g.unop)
-          rw [unop_comp, e.homEquiv_comp, Functor.comp_map, unopUnop_map,
-            Quiver.Hom.unop_op] }
-    exact r.isRepresentable
+    exact e.unopUnop.isRepresentable
 
 /-- Presenting the corepresentable underlying points functor on the double opposite of
 `CommAlgCat R` produces a representable presheaf on `(CommAlgCat R)ᵒᵖ`. -/

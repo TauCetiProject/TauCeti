@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
-public import TauCeti.Probability.Martingale.ScalarTransform
+public import TauCeti.Probability.Martingale.Transform.OneSplit
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.Probability.Martingale.Basic

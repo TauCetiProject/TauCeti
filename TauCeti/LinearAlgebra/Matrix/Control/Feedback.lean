@@ -34,6 +34,8 @@ Combining the three actions shows that `(P (A + B F) P⁻¹, P B G)` is controll
   right-multiplying `B` by a surjective matrix or a unit preserves the reachable subspace.
 * `Matrix.reachableSubspace_mul_of_mul_eq`, `Matrix.reachableSubspace_units_conj`: equivariance of
   the reachable subspace under intertwining maps and changes of state coordinates.
+* `Matrix.feedback_pow_sub_mem_reachableSubspace`: two feedback trajectories from the same
+  state differ by a reachable state at every step.
 * `Matrix.reachableSubspace_add_mul`: state feedback leaves the reachable subspace unchanged over
   a commutative ring.
 * `Matrix.isControllable_units_conj_iff`: controllability is invariant under changes of state and
@@ -157,6 +159,20 @@ end CommSemiring
 section CommRing
 
 variable [CommRing R]
+
+/-- Powers of any two feedback matrices induce the same map modulo the reachable subspace. -/
+theorem feedback_pow_sub_mem_reachableSubspace
+    (A : Matrix n n R) (B : Matrix n m R)
+    (F G : Matrix m n R) (k : ℕ) (x : n → R) :
+    (A + B * F) ^ k *ᵥ x - (A + B * G) ^ k *ᵥ x ∈ reachableSubspace A B := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    let y := (A + B * F) ^ k *ᵥ x
+    let z := (A + B * G) ^ k *ᵥ x
+    have h : A *ᵥ (y - z) + B *ᵥ (F *ᵥ y - G *ᵥ z) ∈ reachableSubspace A B :=
+      add_mem (mulVec_mem_reachableSubspace_of_mem ih) (mulVec_mem_reachableSubspace _)
+    simpa only [pow_succ', ← mulVec_mulVec, add_mulVec, add_sub_add_comm, mulVec_sub, y, z] using h
 
 /-- State feedback does not change the reachable subspace:
 `reachableSubspace (A + B * F) B = reachableSubspace A B` for every `F`. -/

@@ -77,7 +77,7 @@ theorem coe_finiteIdelicReflexNorm_mul_complexConj_finiteIdelicReflexNorm (Φ : 
   -- The finite component of the idelic identity at `b = (1, a)`.
   refine (congrArg Prod.snd
     (coe_idelicReflexNorm_mul_complexConj_idelicReflexNorm Φ hk b)).trans ?_
-  simp [b, coe_ideleNormMap, adeleNorm_snd]
+  simp [b]
 
 /-- **Milne's identity (b) on infinite ideles.** For an infinite idele `a ∈ 𝔸_{k,∞}ˣ`,
 `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a))` is the infinite adele norm `N_{k/ℚ}(a) ∈ 𝔸_{ℚ,∞}`, extended to

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Kronecker products: distributivity, entrywise maps, and block identities
@@ -20,7 +22,8 @@ A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying 
 `single (a t) (b t) 1 ⊗ₖ X t` over a chain in which each block starts where the next one ends is
 the single block of the product of the `X t`. Over a commutative semiring, `A ⊗ₖ B` acts
 factorwise on pure coordinate tensors `p ↦ a p.fst * b p.snd`, and the corresponding bilinear
-pairing factors as the product of the two factor pairings.
+pairing factors as the product of the two factor pairings. Over a commutative semiring, the
+matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B`.
 
 ## Main results
 
@@ -30,12 +33,23 @@ pairing factors as the product of the two factor pairings.
   weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
   pairings for `A` on its blocks.
+* `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
+* `Matrix.kronecker_mulVec_apply`: `A ⊗ₖ B` acts by `B` along the second coordinate and then
+  by `A` along the first.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
+* `Matrix.conjTranspose_kronecker_mul_kronecker_mul_kronecker`: the form `B ⊗ (A⁻¹)ᵀ`, for an
+  invertible hermitian `A`, on Kronecker products `X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is
+  `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`; `B ⊗ (A⁻¹)ᵀ` is the Gram matrix of the maps from `A` to `B`.
+* `Matrix.IsHermitian.kronecker`: the Kronecker product of hermitian matrices is hermitian.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
+* `Matrix.commute_kronecker_one_one_kronecker`: over a commutative semiring, `A ⊗ₖ 1` and `1 ⊗ₖ B`
+  commute.
+* `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a commutative semiring,
+  `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -49,6 +63,13 @@ public section
 open scoped Kronecker
 
 namespace Matrix
+
+/-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
+theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
+    [Fintype n] [Fintype m] {A : Matrix n n R} {U : Matrix n i R} {V : Matrix n j R}
+    {a b : Type*} {B : Matrix m m R} {X : Matrix m a R} {Y : Matrix m b R} (h : Uᴴ * A * V = 0) :
+    (U ⊗ₖ X)ᴴ * (A ⊗ₖ B) * (V ⊗ₖ Y) = 0 := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, h, zero_kronecker]
 
 /-- Left distributivity of `⊗ₖₜ[R]` over `+` when the two factors have different entry types.
 Mathlib's `Matrix.add_kroneckerTMul` asks for both factors to have the same entry type. -/
@@ -83,6 +104,15 @@ theorem dotProduct_one_kronecker_mulVec {R m n n' : Type*} [NonAssocSemiring R]
       ∑ i, (fun j ↦ x (i, j)) ⬝ᵥ (A *ᵥ fun j ↦ y (i, j)) := by
   simp [dotProduct, mulVec, Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_eq]
 
+/-- Entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`: the `(i₁, i₂)` entry applies `A` to the slice
+`w (i₁, ·)`. -/
+theorem one_kronecker_mulVec_apply {R m n n' : Type*} [NonAssocSemiring R]
+    [Fintype m] [DecidableEq m] [Fintype n'] (A : Matrix n n' R)
+    (w : m × n' → R) (i : m × n) :
+    (((1 : Matrix m m R) ⊗ₖ A) *ᵥ w) i = ∑ y₂ : n', A i.snd y₂ * w (i.fst, y₂) := by
+  rw [mulVec, dotProduct, Fintype.sum_prod_type]
+  simp [kroneckerMap_apply, Matrix.one_apply]
+
 /-- A Kronecker product acts on a product vector componentwise:
 `((A ⊗ₖ B) *ᵥ (fun p ↦ x p.1 * y p.2)) (i, j) = (A *ᵥ x) i * (B *ᵥ y) j`. -/
 theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] [Fintype n']
@@ -91,6 +121,15 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   ext ⟨i, j⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
+
+/-- A Kronecker product acts on a vector on `m × p` by applying `B` along the second coordinate
+and then `A` along the first: `((A ⊗ₖ B) *ᵥ x) (i, k)` is `A *ᵥ y` at `i`, where `y j` is
+`(B *ᵥ x (j, ·)) k`. This is the entrywise form of Mathlib's `Matrix.kronecker_mulVec_vec`. -/
+theorem kronecker_mulVec_apply {R l m n p : Type*} [NonUnitalSemiring R] [Fintype m]
+    [Fintype p] (A : Matrix l m R) (B : Matrix n p R) (x : m × p → R) (i : l) (k : n) :
+    ((A ⊗ₖ B) *ᵥ x) (i, k) = (A *ᵥ fun j ↦ (B *ᵥ fun q ↦ x (j, q)) k) i := by
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.mul_sum,
+    mul_assoc]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/
@@ -142,6 +181,70 @@ theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
   refine Finset.sum_congr rfl fun i₁ _ ↦ Finset.sum_congr rfl fun i₂ _ ↦ ?_
   exact mul_mul_mul_comm ..
 
+/-- The Kronecker product of hermitian matrices is hermitian. -/
+theorem IsHermitian.kronecker {R m n : Type*} [CommSemiring R] [StarRing R] {B : Matrix m m R}
+    {C : Matrix n n R} (hB : B.IsHermitian) (hC : C.IsHermitian) : (B ⊗ₖ C).IsHermitian := by
+  rw [IsHermitian, conjTranspose_kronecker, hB.eq, hC.eq]
+
+section Gram
+
+variable {R n n' : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
+  {A : Matrix n n R} {B : Matrix n' n' R}
+
+/-- The form `B ⊗ (A⁻¹)ᵀ`, for an invertible hermitian `A`, applied on the left to the Kronecker
+product `X ⊗ (U A)ᵀ`, is `(Xᴴ B) ⊗ (Uᴴ)ᵀ`. -/
+theorem conjTranspose_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian) (hA' : IsUnit A)
+    {a m₁ : Type*} (X : Matrix n' a R) (U : Matrix m₁ n R) :
+    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) = (Xᴴ * B) ⊗ₖ Uᴴᵀ := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul,
+    conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul]
+  -- `A⁻¹ (U A)ᴴ = A⁻¹ A Uᴴ = Uᴴ`.
+  rw [conjTranspose_mul, hA.eq, ← Matrix.mul_assoc,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).mp hA'), Matrix.one_mul]
+
+/-- The form `B ⊗ (A⁻¹)ᵀ`, for an invertible hermitian `A`, on the Kronecker products
+`X ⊗ (U A)ᵀ` and `Y ⊗ (W A)ᵀ` is `(Xᴴ B Y) ⊗ (W A Uᴴ)ᵀ`. -/
+theorem conjTranspose_kronecker_mul_kronecker_mul_kronecker [Fintype n'] (hA : A.IsHermitian)
+    (hA' : IsUnit A) {a b m₁ m₂ : Type*} (X : Matrix n' a R) (Y : Matrix n' b R)
+    (U : Matrix m₁ n R) (W : Matrix m₂ n R) :
+    (X ⊗ₖ (U * A)ᵀ)ᴴ * (B ⊗ₖ A⁻¹ᵀ) * (Y ⊗ₖ (W * A)ᵀ) = (Xᴴ * B * Y) ⊗ₖ (W * A * Uᴴ)ᵀ := by
+  rw [conjTranspose_kronecker_mul_kronecker hA hA', ← mul_kronecker_mul, ← transpose_mul]
+
+end Gram
+
+end Matrix
+
+namespace Matrix
+
+/-- For general square matrices `A` and `B`, the Kronecker summands `A ⊗ I` and `I ⊗ B`
+commute. The commutativity of `R` cannot be dropped: over `R = Matrix (Fin 2) (Fin 2) ℝ` with
+`V = W = Fin 1`, `A = !![!![0, 1; 0, 0]]` and `B = !![!![0, 0; 1, 0]]`, the two products have
+single entries `!![1, 0; 0, 0]` and `!![0, 0; 0, 1]` respectively. -/
+theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [DecidableEq W]
+    [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R) (B : Matrix W W R) :
+    Commute (A ⊗ₖ (1 : Matrix W W R)) ((1 : Matrix V V R) ⊗ₖ B) := by
+  simp only [Commute, SemiconjBy, ← mul_kronecker_mul, mul_one, one_mul]
+
+/-- A Kronecker product of square matrices factors as `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`. -/
+theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableEq V]
+    [DecidableEq W] [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R)
+    (B : Matrix W W R) :
+    A ⊗ₖ B = (A ⊗ₖ (1 : Matrix W W R)) * ((1 : Matrix V V R) ⊗ₖ B) := by
+  rw [← mul_kronecker_mul, mul_one, one_mul]
+
+section
+
+variable {R S a b c d e g : Type*} [CommSemiring R] [CommSemiring S]
+  [Fintype a] [Fintype c] (f : R →+* S)
+
+/-- Multiply a mapped Kronecker product with a transposed right factor on the left. -/
+theorem kronecker_transpose_mul_map_kronecker (P : Matrix d a S) (X : Matrix a b R)
+    (Q : Matrix c e S) (Y : Matrix c g R) :
+    (P ⊗ₖ Qᵀ) * (X ⊗ₖ Y).map f = (P * X.map f) ⊗ₖ (Yᵀ.map f * Q)ᵀ := by
+  rw [map_kronecker, ← mul_kronecker_mul, transpose_map, transpose_mul, transpose_transpose]
+
+end
+
 end Matrix
 
 namespace TauCeti
@@ -161,6 +264,20 @@ def pairSigns (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := ε 
 theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
   (rfl)
+
+/-- Transposing the indices exchanges the two sign vectors. -/
+@[simp]
+theorem pairSigns_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
+    pairSigns ε' ε p.swap = pairSigns ε ε' p := by
+  obtain ⟨i, j⟩ := p
+  simp [mul_comm]
+
+/-- Transposing the indices and reversing the column signs negates the pair sign. -/
+theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
+    pairSigns (-ε') ε p.swap = -pairSigns ε ε' p := by
+  rw [pairSigns_swap]
+  obtain ⟨i, j⟩ := p
+  simp
 
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/

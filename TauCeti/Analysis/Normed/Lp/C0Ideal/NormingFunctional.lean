@@ -48,7 +48,7 @@ theorem exists_dual_infty_annihilates_c0Ideal (𝕜 : Type*) [RCLike 𝕜]
   have hnorm : ‖(Submodule.Quotient.mk u : _ ⧸ S)‖ = 1 :=
     (congrArg norm (TwoSidedIdeal.Quotient.idealQuotientMk_asIdeal_eq_mk I u)).trans
       (norm_mk_c0Ideal_eq_one_of_forall_norm_eq_one u (fun _ ↦ by
-        simp only [u, infty_coeFn_one, Pi.one_apply, norm_one]))
+        simp only [u, FunLike.coe_one, Pi.one_apply, norm_one]))
   obtain ⟨ψ, hψnorm, hψu⟩ :=
     exists_dual_vector 𝕜 (Submodule.Quotient.mk u : _ ⧸ S) (by rw [hnorm]; exact one_ne_zero)
   refine ⟨S.quotientDualEquivAnnihilator ψ, ?_, ?_, ?_⟩

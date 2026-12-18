@@ -231,17 +231,6 @@ private theorem uncurryLinearMap_tmul (g : L ⟶ M.internalHomObj N) (l : L) (m 
   change lift (uncurryBilinear g) (uncurryBilinear_balanced g) (tmul R A l m) = _
   rw [lift_tmul, uncurryBilinear_apply]
 
-local instance : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition L.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul 𝒜
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- Uncurrying a DG module morphism into an internal Hom. -/
 private def uncurry (g : L ⟶ M.internalHomObj N) :
     DGRightModuleCat.tensorBimoduleObj L M ⟶ N where

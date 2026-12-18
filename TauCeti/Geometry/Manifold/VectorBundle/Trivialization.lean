@@ -62,8 +62,10 @@ the trivializations.
   base, with `C^n` partial inverse, as a `C^n` diffeomorphism `TotalSpace F E ≃ B × F`.
 * `Bundle.Trivialization.contMDiffOn_section_symm`: a `C^n` family of vectors of the model fibre,
   read through an atlas trivialization, is a `C^n` section over its base set;
-  `Bundle.Trivialization.contMDiff_section_symmL`: extended by zero, it is a global `C^n` section
-  when the family is supported in the base set.
+  `TauCeti.Manifold.contMDiffOn_symm_baseSet` and
+  `TauCeti.Manifold.mdifferentiableAt_symm_of_mem_baseSet` are the special cases for a constant
+  model vector, and `Bundle.Trivialization.contMDiff_section_symmL` extends a family supported in
+  the base set by zero to a global `C^n` section.
 * `Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm`: the bundle transition operator
   composed with an inverse extended chart is `C^n` on subsets of the chart target whose
   inverse-chart images lie in both trivialization base sets.
@@ -438,6 +440,34 @@ theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n
     rw [image_eq_zero_of_notMem_tsupport hy, map_zero, zeroSection]
 
 end Bundle.Trivialization
+
+namespace TauCeti.Manifold
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {e : Trivialization F (π F V)} [MemTrivializationAtlas e]
+
+/-- The section with constant coordinates `v` in a trivialization `e` is `C^n` on the base set of
+`e`. -/
+theorem contMDiffOn_symm_baseSet {n : WithTop ℕ∞} [ContMDiffVectorBundle n F V I] (v : F) :
+    ContMDiffOn I (I.prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (e.symm y v)) e.baseSet :=
+  e.contMDiffOn_section_symm subset_rfl contMDiffOn_const
+
+/-- The section with constant coordinates `v` in a trivialization `e` is differentiable at each
+point of the base set of `e`. -/
+theorem mdifferentiableAt_symm_of_mem_baseSet [ContMDiffVectorBundle 1 F V I] (v : F) {x : M}
+    (hx : x ∈ e.baseSet) :
+    MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (e.symm y v)) x :=
+  ((contMDiffOn_symm_baseSet (n := 1) v).contMDiffAt (e.open_baseSet.mem_nhds hx)).mdifferentiableAt
+    one_ne_zero
+
+end TauCeti.Manifold
 
 namespace Bundle.Trivialization
 

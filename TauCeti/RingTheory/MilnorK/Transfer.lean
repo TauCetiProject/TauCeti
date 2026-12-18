@@ -67,12 +67,14 @@ finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue a
   `TauCeti.MilnorK.coe_simpleTransfer_eq_neg_ratFuncInftyResidue`: `N_π(x) = -∂_∞(y)` for any `y`
   with residue `x` at `π` and zero at the other finite places.
 * `TauCeti.MilnorK.neg_ratFuncInftyResidue_eq_finsum`: Weil's formula
-  `-∂_∞(y) = Σ_π N_π(∂_π y)`.
+  `-∂_∞(y) = Σ_π N_π(∂_π y)`, a sum with only finitely many nonzero terms
+  (`TauCeti.MilnorK.hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue`).
 * `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeMap_algebraMap`,
   `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap`: `N_π(res_π x) = deg(π) x` and
   `N_{a/F}(res x) = [F⟮a⟯ : F] x`.
-* `TauCeti.MilnorK.simpleTransfer_degreeZeroEquiv`: in degree zero `N_{a/F}` is multiplication by
-  `[F⟮a⟯ : F]`.
+* `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeZeroEquiv`,
+  `TauCeti.MilnorK.simpleTransfer_degreeZeroEquiv`: in degree zero `N_π` and `N_{a/F}` are
+  multiplication by `deg(π)` and by `[F⟮a⟯ : F]`.
 * `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap_of_mem_bot`: for `a ∈ F`,
   `N_{a/F}(res x) = x`.
 * `TauCeti.MilnorK.coe_ratFuncPlaceTransfer_map_algebraMap_mul`,
@@ -99,16 +101,6 @@ variable {F : Type*} [Field F]
 /-! ### The transfer at the finite places of `F(t)` -/
 
 variable (F) in
-/-- The residue at infinity `K_{n+1}ᴹ(F(t)) → K_nᴹ(F)` in degree `n + 1`. -/
-private noncomputable def degreeInftyResidue (n : ℕ) :
-    degree (RatFunc F) (n + 1) →ₗ[ℤ] degree F n :=
-  (ratFuncInftyResidue F).toIntLinearMap.restrict fun _ hx ↦ ratFuncInftyResidue_mem_degree hx
-
-private theorem coe_degreeInftyResidue_apply {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
-    (degreeInftyResidue F n y : MilnorK F) = ratFuncInftyResidue F y :=
-  LinearMap.coe_restrict_apply _ y
-
-variable (F) in
 /-- **The transfer at the finite places of `F(t)`**: the additive map
 `N : ⊕_π K_nᴹ(F[t]/(π)) → K_nᴹ(F)`, the sum over the monic irreducible polynomials `π`,
 characterized by `N(∂ y) = -∂_∞(y)` on `K_{n+1}ᴹ(F(t))`
@@ -118,7 +110,7 @@ and `∂_∞` is the residue at infinity. Its component at `π` is the transfer 
 noncomputable def ratFuncTransfer (n : ℕ) :
     (⨁ π : {π : F[X] // π.Monic ∧ Irreducible π}, degree (F[X] ⧸ Ideal.span {(π : F[X])}) n) →ₗ[ℤ]
       degree F n :=
-  -((degreeInftyResidue F n).comp
+  -((degreeRatFuncInftyResidue F n).comp
     ((bassTateEquiv F n).symm.toLinearMap.comp (LinearMap.inr ℤ _ _)))
 
 /-- **The defining property of the transfer**: `N(∂ y) = -∂_∞(y)` for `y ∈ K_{n+1}ᴹ(F(t))`. -/
@@ -132,7 +124,7 @@ theorem coe_ratFuncTransfer_ratFuncTotalResidue {n : ℕ} (y : degree (RatFunc F
     rw [map_add, LinearEquiv.apply_symm_apply, bassTateEquiv_degreeMap_ratFunc_C]
     ext : 1 <;> simp
   conv_rhs => rw [hy]
-  simp [ratFuncTransfer, coe_degreeInftyResidue_apply, coe_degreeMap]
+  simp [ratFuncTransfer, coe_degreeMap]
 
 /-- **Uniqueness of the transfer**: an additive map `N'` with `N'(∂ y) = -∂_∞(y)` for every
 `y ∈ K_{n+1}ᴹ(F(t))` is the transfer. -/
@@ -198,6 +190,14 @@ theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
     simp [hπ]
   · rw [hp p h, DirectSum.of_eq_of_ne _ _ _ h, ZeroMemClass.coe_zero]
 
+/-- Only finitely many terms `N_π(∂_π y)` of Weil's formula are nonzero: they are the
+coefficients of the image of `∂ y` under the transfers, applied coefficientwise. -/
+theorem hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue {n : ℕ}
+    (y : degree (RatFunc F) (n + 1)) :
+    Function.HasFiniteSupport fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) := by
+  simpa [Function.HasFiniteSupport, Function.support] using DFinsupp.finite_support
+    (DFinsupp.mapRange.linearMap (ratFuncPlaceTransfer F n) (ratFuncTotalResidue F n y))
+
 /-- **Weil's formula**: `-∂_∞(y) = Σ_π N_π(∂_π y)` for `y ∈ K_{n+1}ᴹ(F(t))`, the sum over the monic
 irreducible polynomials `π`, all but finitely many of whose terms vanish. -/
 theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
@@ -208,8 +208,11 @@ theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n +
     finsum_eq_sum_of_support_subset _ (s := (ratFuncTotalResidue F n y).support) ?_]
   · conv_lhs => rw [← DirectSum.sum_support_of (ratFuncTotalResidue F n y)]
     simp only [map_sum, Submodule.coe_sum, ratFuncTransfer_of]
-  · refine fun π hπ ↦ DFinsupp.mem_support_iff.2 fun h ↦ hπ ?_
-    simp [h]
+  · -- A term is nonzero only where the transfers of `∂ y`, applied coefficientwise, are.
+    refine fun π hπ ↦ DFinsupp.support_mapRange (f := fun π ↦ ratFuncPlaceTransfer F n π)
+      (hf := fun π ↦ map_zero _) ?_
+    rw [DFinsupp.mem_support_iff, DFinsupp.mapRange_apply]
+    exact Function.support_comp_subset (ZeroMemClass.coe_zero _) _ hπ
 
 /-- The class `x {π}` of `F(t)`, for `x ∈ K_nᴹ(F)` and a monic irreducible polynomial `π`, has
 residue `res_π x` at `π`, the image of `x` in `K_nᴹ(F[t]/(π))`. -/
@@ -248,6 +251,16 @@ theorem ratFuncPlaceTransfer_degreeMap_algebraMap (π : {π : F[X] // π.Monic �
     (fun p hp ↦ ratFuncResidue_map_C_mul_ofUnit_of_ne hp x)]
   simp [RatFunc.coe_polyUnit, RatFunc.intDegree_polynomial, Nat.cast_comm]
 
+/-- **The transfer at a finite place in degree zero** is multiplication by `deg(π)` on
+`K_0ᴹ = ℤ`: `N_π(m) = deg(π) m`. -/
+@[simp]
+theorem ratFuncPlaceTransfer_degreeZeroEquiv (π : {π : F[X] // π.Monic ∧ Irreducible π})
+    (m : ℤ) :
+    ratFuncPlaceTransfer F 0 π (degreeZeroEquiv m) =
+      degreeZeroEquiv (((π : F[X]).natDegree : ℤ) * m) := by
+  rw [← degreeMap_degreeZeroEquiv (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) m,
+    ratFuncPlaceTransfer_degreeMap_algebraMap, ← map_nsmul, nsmul_eq_mul]
+
 /-- **The projection formula at a finite place**: `N_π(res_π x · y) = x · N_π(y)` for
 `x ∈ K_iᴹ(F)` and `y ∈ K_jᴹ(F[t]/(π))`, where `res_π x` is the image of `x` in `K_iᴹ(F[t]/(π))`;
 here `z` is `res_π x · y`, as an element of degree `i + j`. -/
@@ -258,17 +271,8 @@ theorem coe_ratFuncPlaceTransfer_map_algebraMap_mul (π : {π : F[X] // π.Monic
       map (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) (x : MilnorK F) *
         (y : MilnorK (F[X] ⧸ Ideal.span {(π : F[X])}))) :
     (ratFuncPlaceTransfer F (i + j) π z : MilnorK F) = x * ratFuncPlaceTransfer F j π y := by
-  classical
   -- A class `w` with residue `y` at `π` and zero at the other finite places.
-  obtain ⟨w, hw⟩ := ratFuncTotalResidue_surjective j (DirectSum.of
-    (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) j)
-    π y)
-  have hπ : ratFuncResidue F π.property.2 w = y := by
-    rw [← coe_ratFuncTotalResidue_apply, hw, DirectSum.of_eq_same]
-  have hp (p : {π : F[X] // π.Monic ∧ Irreducible π}) (hne : p ≠ π) :
-      ratFuncResidue F p.property.2 w = 0 := by
-    rw [← coe_ratFuncTotalResidue_apply, hw, DirectSum.of_eq_of_ne _ _ _ hne,
-      ZeroMemClass.coe_zero]
+  obtain ⟨w, hπ, hp⟩ := exists_ratFuncResidue_eq_and_eq_zero π y
   -- The class `x w` has residue `res_π x · y` at `π` and zero at the other finite places.
   have hxw : map RatFunc.C (x : MilnorK F) * w ∈ degree (RatFunc F) (i + j + 1) := by
     rw [add_assoc]
@@ -355,13 +359,11 @@ theorem simpleTransfer_degreeMap_algebraMap {n : ℕ} (h : IsIntegral F a) (x : 
 
 /-- **The simple transfer in degree zero** is multiplication by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ`:
 `N_{a/F}(m) = [F⟮a⟯ : F] m`. -/
+@[simp]
 theorem simpleTransfer_degreeZeroEquiv (h : IsIntegral F a) (m : ℤ) :
     simpleTransfer h 0 (degreeZeroEquiv m) =
       degreeZeroEquiv ((Module.finrank F F⟮a⟯ : ℤ) * m) := by
-  have hm : (degreeZeroEquiv m : degree F⟮a⟯ 0) =
-      degreeMap (algebraMap F F⟮a⟯) 0 (degreeZeroEquiv m) :=
-    Subtype.ext (by simp [coe_degreeMap])
-  rw [hm, simpleTransfer_degreeMap_algebraMap]
+  rw [← degreeMap_degreeZeroEquiv (algebraMap F F⟮a⟯) m, simpleTransfer_degreeMap_algebraMap]
   ext
   simp
 

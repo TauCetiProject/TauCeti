@@ -43,6 +43,12 @@ theorem integralUnitsReduction_eq_of_unitsProj_eq (v : HeightOneSpectrum R)
   rw [integralUnitsReduction, MonoidHom.comp_apply]
   exact congrArg _ (Subtype.ext hu)
 
+/-- An integral finite idele with local component `1` has trivial reduction there. -/
+theorem integralUnitsReduction_eq_one_of_unitsProj_eq_one (v : HeightOneSpectrum R)
+    (x : integralUnits R K) (h : unitsProj K v x = 1) : v.integralUnitsReduction x = 1 := by
+  rw [v.integralUnitsReduction_eq_of_unitsProj_eq x 1 (by simpa only [Subgroup.coe_one] using h),
+    map_one]
+
 /-- At the embedding place, reduction of a local integral unit is its local residue. -/
 @[simp]
 theorem integralUnitsReduction_integralUnitsOfAdicCompletion (v : HeightOneSpectrum R)
@@ -55,10 +61,9 @@ theorem integralUnitsReduction_integralUnitsOfAdicCompletion (v : HeightOneSpect
 /-- An embedded local integral unit has trivial reduction away from the embedding place. -/
 theorem integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne {w v : HeightOneSpectrum R}
     (h : w ≠ v) (u : (v.adicCompletionIntegers K).unitGroup) :
-    w.integralUnitsReduction (integralUnitsOfAdicCompletion K v u) = 1 := by
-  rw [w.integralUnitsReduction_eq_of_unitsProj_eq _ 1 (by
-    rw [coe_integralUnitsOfAdicCompletion, unitsProj_unitsOfAdicCompletion_of_ne h]
-    rfl), map_one]
+    w.integralUnitsReduction (integralUnitsOfAdicCompletion K v u) = 1 :=
+  w.integralUnitsReduction_eq_one_of_unitsProj_eq_one _ (by
+    rw [coe_integralUnitsOfAdicCompletion, unitsProj_unitsOfAdicCompletion_of_ne h])
 
 /-- Every unit in the residue field is the reduction of an integral finite idele. -/
 theorem integralUnitsReduction_surjective (v : HeightOneSpectrum R) :

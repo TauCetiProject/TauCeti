@@ -78,7 +78,8 @@ the invariant pairing.
 * `TauCeti.trace_binaryFormRep_eq_dickson_eval`: the trace is the Dickson weight polynomial
   evaluated at the matrix trace and determinant.
 * `TauCeti.binaryFormRep_adjugate_linearFormPow`: `(xY - yX)ʷ ∣ adj M = (x'Y - y'X)ʷ` for
-  `(x', y') = M (x, y)`.
+  `(x', y') = M (x, y)`; over a field, `TauCeti.binaryFormRep_adjugate_linearFormPow_neg_one`
+  normalizes it: `(X - uY)ʷ ∣ adj M = (cu + d)ʷ (X - u'Y)ʷ` with `u' = (au + b) / (cu + d)`.
 * `TauCeti.eval_binaryFormDual`: `D φ` takes the value `φ ((xY - yX)ʷ)` at `(x, y)`.
 * `TauCeti.binaryFormRep_binaryFormDual`: `(D φ) ∣ M = D (φ ∘ (· ∣ adj M))`.
 * `TauCeti.binaryFormDual_injective`: `D` is injective when the binomial coefficients
@@ -391,6 +392,38 @@ theorem binaryFormRep_adjugate_linearFormPow (M : Matrix (Fin 2) (Fin 2) ℤ) (v
   simp only [map_add, map_mul, map_neg]
   ring
 
+/-- Scaling the zero `(x, y)` of `(xY - yX)ʷ` by `t` multiplies the form by `tʷ`. -/
+theorem linearFormPow_mul_mul (t x y : R) :
+    linearFormPow R w (t * x) (t * y) = t ^ w • linearFormPow R w x y := by
+  apply Subtype.ext
+  simp only [coe_linearFormPow, Submodule.coe_smul, smul_eq_C_mul, map_mul, map_pow]
+  rw [← mul_pow]
+  ring
+
+/-- Substituting the adjugate of `M = !![a, b; c, d]` into `(X - uY)ʷ` gives
+`(cu + d)ʷ (X - u'Y)ʷ` with `u' = (au + b) / (cu + d)`, the Möbius image of `u`, when
+`cu + d ≠ 0`. -/
+theorem binaryFormRep_adjugate_linearFormPow_neg_one {K : Type*} [Field K]
+    (M : Matrix (Fin 2) (Fin 2) ℤ) {u : K} (hu : (M 1 0 : K) * u + M 1 1 ≠ 0) :
+    binaryFormRep K w (op (adjugate M)) (linearFormPow K w (-u) (-1)) =
+      ((M 1 0 : K) * u + M 1 1) ^ w •
+        linearFormPow K w (-(((M 0 0 : K) * u + M 0 1) / ((M 1 0 : K) * u + M 1 1))) (-1) := by
+  have h := binaryFormRep_adjugate_linearFormPow (R := K) (w := w) M ![-u, -1]
+  have e0 : (M.map (Int.cast : ℤ → K) *ᵥ ![-u, -1]) 0 = -((M 0 0 : K) * u + M 0 1) := by
+    simp [mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+  have e1 : (M.map (Int.cast : ℤ → K) *ᵥ ![-u, -1]) 1 = -((M 1 0 : K) * u + M 1 1) := by
+    simp [mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+  simp only [cons_val_zero, cons_val_one] at h
+  rw [← linearFormPow_mul_mul, h, e0, e1, mul_neg, mul_div_cancel₀ _ hu, mul_neg, mul_one]
+
+/-- Changing coefficients sends `(xY - yX)ʷ` to `(f(x)Y - f(y)X)ʷ`. -/
+@[simp]
+theorem mapHomogeneousSubmodule_linearFormPow {S : Type*} [CommRing S] (f : S →+* R) (x y : S) :
+    mapHomogeneousSubmodule f w (linearFormPow S w x y) = linearFormPow R w (f x) (f y) :=
+  Subtype.ext <| by simp
+
 variable (R w) in
 /-- **The binary form attached to a functional.** A linear functional `φ` on the binary forms of
 degree `w` determines the binary form `D φ` whose value at `(x, y)` is `φ ((xY - yX)ʷ)`
@@ -496,7 +529,7 @@ theorem binaryFormDual_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)) :
   intro φ hφ
   have hc (j : Fin (w + 1)) :
       (-1 : R) ^ (w - j) * (w.choose j : R) * φ (binaryFormMonomialBasis R w (Fin.rev j)) = 0 := by
-    rw [← binaryFormMonomialBasis_repr_binaryFormDual, hφ, map_zero, Finsupp.zero_apply]
+    rw [← binaryFormMonomialBasis_repr_binaryFormDual, hφ, map_zero, zero_apply]
   refine (binaryFormMonomialBasis R w).ext fun j ↦ ?_
   have hj := hc (Fin.rev j)
   rw [Fin.rev_rev, mul_assoc, ((isUnit_neg_one (α := R)).pow _).mul_right_eq_zero] at hj
@@ -611,7 +644,7 @@ theorem binaryFormPairing_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)
   have hj : binaryFormPairing R w ((binaryFormMonomialBasis R w).coord j) φ = 0 := by
     rw [binaryFormPairing_swap, hφ, LinearMap.zero_apply, mul_zero]
   rw [binaryFormPairing_apply, Module.Basis.coord_apply] at hj
-  rw [hj, map_zero, map_zero, Finsupp.zero_apply]
+  rw [hj, map_zero, map_zero, zero_apply]
 
 /-- `D` sends the evaluation at `v` to `(v₁ X - v₀ Y)ʷ`, the `w`th power of the linear form
 vanishing at `v`. -/
@@ -727,7 +760,7 @@ theorem binaryFormDetPairing_binaryFormMonomialBasis (h : ∀ j ≤ w, IsUnit (w
   simp only [binaryFormMonomialBasis_repr_binaryFormDual, Fin.rev_rev, Module.Basis.repr_self,
     Finsupp.single_apply] at hφ
   have hu := isUnit_neg_one_pow_mul_choose h (Fin.rev j)
-  have hij : (i : ℕ) + j = w ↔ i = Fin.rev j := by
+  have hij : (i : ℕ) + j = w ↔ Fin.rev j = i := by
     rw [Fin.ext_iff, Fin.val_rev]
     omega
   simp only [← hij] at hφ
