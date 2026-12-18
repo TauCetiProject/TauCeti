@@ -167,6 +167,7 @@ theorem commute_parityElement_iff {N : ℕ} {x : CliffordAlgebra (cliffordForm (
     Commute (parityElement N) x ↔ x ∈ EvenClifford (2 * N) := by
   have hu : IsUnit (parityElement N) := isUnit_mul_self_iff.mp (by simp)
   rw [commute_iff_eq, parityElement_mul_eq_involute_mul, hu.mul_left_inj]
+  rw [← Subalgebra.mem_toSubmodule, CliffordAlgebra.even_toSubmodule]
   exact involute_eq_self_iff
 
 /-- Total parity is even. -/
