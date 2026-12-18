@@ -99,7 +99,7 @@ theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht 
 
 /-- Shift the finite binomial-weighted derivative sum by one, including its zero endpoint. -/
 theorem sum_range_choose_smul_single_nat_mul_shift
-    {V : Type*} [AddCommGroup V] [Module R V]
+    {V : Type*} [AddCommMonoid V] [Module R V]
     (m k : ℤ) (f : ℤ → V) (N : ℕ) :
     (∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
       Finsupp.single (m + k - i) ((i : R) • f ((i : ℤ) - 1))) =
@@ -119,7 +119,7 @@ theorem sum_range_choose_smul_single_nat_mul_shift
 
 /-- Combine a successor-weighted binomial sum with a scalar multiple of the unshifted sum. -/
 theorem sum_range_succ_mul_choose_succ_smul_single_add
-    {V : Type*} [AddCommGroup V] [Module R V]
+    {V : Type*} [AddCommMonoid V] [Module R V]
     (m k : ℤ) (f : ℕ → V) (N : ℕ) (hN : f N = 0) :
     (∑ i ∈ Finset.range N, (((i : R) + 1) * _root_.Ring.choose (m : R) (i + 1)) •
       Finsupp.single (m + k - i - 1) (f i)) +
