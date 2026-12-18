@@ -84,6 +84,9 @@ and the inner product together.
 * `Matrix.frobenius_norm_mul_one_sub_le_norm_lie` and `Matrix.frobenius_norm_mul_one_sub_sub_le` —
   the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
   at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
+* `IsStarProjection.norm_half_sub_conj_two_mul_sub_one` — for the reflection `U = 2 P - 1` of a
+  star projection `P`, the part `½ (A - U A U)` of `A` crossing `P` has the Frobenius norm of
+  `⁅P, A⁆`.
 * `Matrix.frobenius_norm_lie_le` — `‖⁅A, B⁆‖ ≤ 2 ‖A‖ ‖B‖`.
   (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
@@ -856,6 +859,26 @@ theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n �
       · exact hQ.one_sub.frobenius_norm_mul_le_right A
       · exact hP.frobenius_norm_mul_le_left A
     _ = _ := by rw [norm_sub_rev P Q]; ring
+
+/-- For a star projection `Q` and the reflection `U = 2 Q - 1`, the part `½ (A - U A U)` of `A`
+that crosses `Q` is `-[Q, A] U`, so its Frobenius norm is that of the commutator `[Q, A]`. -/
+theorem _root_.IsStarProjection.norm_half_sub_conj_two_mul_sub_one [DecidableEq n]
+    {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
+    ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
+  have hQQ : Q * Q = Q := hQ.isIdempotentElem.eq
+  have h1 : A - (2 * Q - 1) * A * (2 * Q - 1) =
+      2 * (Q * A) + 2 * (A * Q) - 4 * (Q * A * Q) := by
+    noncomm_ring
+  have h2 : ⁅Q, A⁆ * (2 * Q - 1) = 2 * (Q * A * Q) - Q * A - 2 * (A * (Q * Q)) + A * Q := by
+    rw [Ring.lie_def]
+    noncomm_ring
+  rw [hQQ] at h2
+  have h3 : A - (2 * Q - 1) * A * (2 * Q - 1) = -(2 : 𝕜) • (⁅Q, A⁆ * (2 * Q - 1)) := by
+    rw [h1, h2, neg_smul, two_smul]
+    noncomm_ring
+  rw [h3, smul_smul, norm_smul,
+    UnitaryGroup.frobenius_norm_mul_right ⟨_, hQ.two_mul_sub_one_mem_unitary⟩]
+  norm_num
 
 /-- The commutator `⁅A, B⁆` has Frobenius norm at most `2 ‖A‖ ‖B‖`. -/
 theorem frobenius_norm_lie_le {K : Type*} [NonUnitalSeminormedRing K] (A B : Matrix n n K) :

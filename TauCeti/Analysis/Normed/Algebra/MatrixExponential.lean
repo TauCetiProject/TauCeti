@@ -41,7 +41,8 @@ The file also records the exponential identities that are specific to matrices: 
 laws `exp A * exp (-A) = 1` and `exp (-A) * exp A = 1`, together with their forms against an
 arbitrary factor, for an arbitrary matrix over any complete normed entry ring; the invariance of
 the trace under conjugation by the two exponential weights in either order, which needs
-commutative entries; the entrywise effect of conjugating by the exponential line of a real
+commutative entries, as does passing conjugation by an invertible matrix inside a product of
+exponentials; the entrywise effect of conjugating by the exponential line of a real
 diagonal matrix; the half-split identity `exp A = exp (A / 2) * exp (A / 2)`; and, for a
 Hermitian matrix `K`, the positivity of `Tr (exp K)` and of `x ↦ Tr (exp K * x)`, and the
 criterion `det (exp K) = 1 ↔ trace K = 0`.
@@ -110,6 +111,9 @@ exponential of its eigenvalue.
   unitary.
 * `Matrix.trace_exp_neg_mul_mul_exp`, `Matrix.trace_exp_mul_mul_exp_neg`: conjugating by the two
   exponential weights preserves the trace, in both orientations.
+* `Matrix.list_prod_map_exp_conj`: conjugation by an invertible matrix passes inside a product of
+  matrix exponentials, `∏ exp (U A U⁻¹) = U (∏ exp A) U⁻¹`, extending Mathlib's `Matrix.exp_conj`
+  to lists.
 * `Matrix.exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply`: conjugating by the exponential
   line of a real diagonal matrix `diagonal d` multiplies entry `(i, j)` by `e^{t (d j - d i)}`.
 * `Matrix.exp_eq_mul_exp_half`: the exponential of a matrix is the square of its half.
@@ -625,6 +629,23 @@ theorem trace_exp_neg_mul_mul_exp (A x : Matrix m m 𝔸) :
 theorem trace_exp_mul_mul_exp_neg (A x : Matrix m m 𝔸) :
     (NormedSpace.exp A * x * NormedSpace.exp (-A)).trace = x.trace := by
   rw [Matrix.trace_mul_comm (NormedSpace.exp A * x) (NormedSpace.exp (-A)), exp_neg_mul_exp_mul]
+
+/-- Conjugation by an invertible matrix passes inside a product of matrix exponentials. -/
+theorem list_prod_map_exp_conj {U : Matrix m m 𝔸} (hU : IsUnit U) (L : List (Matrix m m 𝔸)) :
+    ((L.map fun A ↦ U * A * U⁻¹).map NormedSpace.exp).prod =
+      U * (L.map NormedSpace.exp).prod * U⁻¹ := by
+  have hUU : U⁻¹ * U = 1 := nonsing_inv_mul U ((isUnit_iff_isUnit_det U).mp hU)
+  have hmul (X Y : Matrix m m 𝔸) :
+      (U * X * U⁻¹) * (U * Y * U⁻¹) = U * (X * Y) * U⁻¹ := by
+    simp only [mul_assoc]
+    rw [← mul_assoc U⁻¹ U (Y * U⁻¹), hUU, one_mul]
+  induction L with
+  | nil =>
+    simp only [List.map_nil, List.prod_nil, mul_one]
+    exact (mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)).symm
+  | cons A L ih =>
+    simp only [List.map_cons, List.prod_cons]
+    rw [exp_conj U A hU, ih, hmul]
 
 end CommutativeEntries
 

@@ -55,6 +55,11 @@ entries of a matrix in the real vector space of Hermitian matrices are real-line
 it, hence their own derivatives (`Matrix.hasFDerivAt_selfAdjoint_apply`), so the matrix of these
 derivatives in a direction `H` is `H` (`Matrix.of_fderiv_selfAdjoint_apply_eq`).
 
+For the Frobenius norm, differentiability passes to entries, to the trace and to the determinant
+(`Differentiable.matrix_elem`, `Differentiable.matrix_trace`, `Differentiable.matrix_det`), the
+counterparts of Mathlib's `Continuous.matrix_elem`, `Continuous.matrix_trace` and
+`Continuous.matrix_det`.
+
 Over a complete nontrivially normed field, a family of finite matrices `y ↦ M y` induces a
 differentiable family of continuous linear maps `y ↦ (Matrix.toLin' (M y)).toContinuousLinearMap`
 within a set, at a point, or on a domain if and only if every matrix entry `y ↦ M y i j` is
@@ -305,6 +310,46 @@ theorem of_fderiv_selfAdjoint_apply_eq [Finite n] (A H : selfAdjoint.submodule �
       Function.comp_apply, entryLinearMap_apply]
 
 end Matrix
+
+section Frobenius
+
+open scoped Matrix.Norms.Frobenius
+
+variable {𝕜 E α m n : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- An entry of a differentiable matrix-valued map is differentiable. Matrices carry the Frobenius
+norm. -/
+theorem Differentiable.matrix_elem [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Finite m] [Finite n]
+    {M : E → Matrix m n α} (hM : Differentiable 𝕜 M) (i : m) (j : n) :
+    Differentiable 𝕜 fun x ↦ M x i j := by
+  have := Fintype.ofFinite (α := m)
+  have := Fintype.ofFinite (α := n)
+  -- the entry `A ↦ A i j` is a continuous linear map, bounded by the Frobenius norm
+  have h := ((Matrix.entryLinearMap 𝕜 α i j).mkContinuous 1 fun A ↦ by
+    simpa using Matrix.norm_apply_le_frobenius_norm A i j).differentiable.comp hM
+  simpa [Function.comp_def] using h
+
+/-- The trace of a differentiable square-matrix-valued map is differentiable. Matrices carry the
+Frobenius norm. -/
+theorem Differentiable.matrix_trace [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Fintype n]
+    {M : E → Matrix n n α} (hM : Differentiable 𝕜 M) :
+    Differentiable 𝕜 fun x ↦ (M x).trace := by
+  simp_rw [Matrix.trace, Matrix.diag_apply]
+  exact Differentiable.fun_sum fun i _ ↦ hM.matrix_elem i i
+
+/-- The determinant of a differentiable square-matrix-valued map is differentiable. Matrices carry
+the Frobenius norm. -/
+theorem Differentiable.matrix_det [NormedCommRing α] [NormedAlgebra 𝕜 α] [Fintype n]
+    [DecidableEq n] {M : E → Matrix n n α} (hM : Differentiable 𝕜 M) :
+    Differentiable 𝕜 fun x ↦ (M x).det := by
+  simp_rw [Matrix.det_apply']
+  refine Differentiable.fun_sum fun σ _ ↦ ?_
+  have hp : Differentiable 𝕜 fun x ↦ ∏ i, M x (σ i) i := fun x ↦
+    (HasFDerivAt.finsetProd (u := Finset.univ) (g := fun i y ↦ M y (σ i) i) fun i _ ↦
+      ((hM.matrix_elem (σ i) i).differentiableAt (x := x)).hasFDerivAt).differentiableAt
+  exact hp.const_mul ((Equiv.Perm.sign σ : ℤ) : α)
+
+end Frobenius
 
 open Matrix Topology in
 /-- If `g = M *ᵥ f + b` near `x` for a constant matrix `M` and a constant vector `b`, and `f` has
