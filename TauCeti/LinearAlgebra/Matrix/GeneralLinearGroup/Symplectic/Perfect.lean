@@ -146,6 +146,15 @@ theorem commutator_eq_top {a : K} (ha : a ≠ 0) (hasq : a ^ 2 ≠ 1) :
     commutator (GLSymplecticFin m K) = ⊤ :=
   eq_top_of_root_subgroups _ (rootSubgroup_mem_commutator ha hasq)
 
+/-- The standard symplectic group over an infinite field is perfect in every rank. -/
+theorem commutator_eq_top_of_infinite [Infinite K] :
+    commutator (GLSymplecticFin m K) = ⊤ := by
+  classical
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
+  have ha' : a ≠ 0 ∧ a ≠ 1 ∧ a ≠ -1 := by
+    simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using ha
+  exact commutator_eq_top ha'.1 (sq_ne_one_iff.mpr ha'.2)
+
 section CommRing
 
 variable {R : Type u} [CommRing R]
