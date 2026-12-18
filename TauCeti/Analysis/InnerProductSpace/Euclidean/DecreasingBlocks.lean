@@ -33,6 +33,8 @@ every coordinate of a block is at most the average of `|x|` over the preceding b
   `∑ₖ ‖x_{Bₖ₊₁}‖ ≤ ‖x_{B₀ᶜ}‖₁ / √s + ‖x_{B₀}‖ / 4`, by square-root lifting.
 * `EuclideanSpace.restrictedL1Norm_le_restrictedL1Norm_block_zero`: `‖x_S‖₁ ≤ ‖x_{B₀}‖₁` for
   `#S ≤ s`.
+* `EuclideanSpace.exists_add_sum_eq_sparse`: `x = u + ∑ₖ wₖ` with `u` `(#S + t)`-sparse and
+  `‖x_S‖ ≤ ‖u‖`, the `wₖ` `t`-sparse, and `√t ∑ₖ ‖wₖ‖ ≤ ‖x_{Sᶜ}‖₁`.
 
 ## References
 
@@ -240,5 +242,52 @@ theorem restrictedL1Norm_le_restrictedL1Norm_block_zero (x : EuclideanSpace ℝ 
   · push Not at h
     rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
     exact x.restrictedL1Norm_mono (subset_univ S)
+
+/-- **Blocks off a set of coordinates.** For `t > 0` and a set `S` of coordinates, `x` is the sum
+`u + ∑ₖ wₖ` of a `(#S + t)`-sparse vector `u` with `‖x_S‖ ≤ ‖u‖` and `t`-sparse vectors `wₖ`
+with `√t ∑ₖ ‖wₖ‖ ≤ ‖x_{Sᶜ}‖₁`. -/
+theorem exists_add_sum_eq_sparse [DecidableEq ι] [Fintype ι] (x : EuclideanSpace ℝ ι)
+    (S : Finset ι) {t : ℕ} (ht : 0 < t) :
+    ∃ (u : EuclideanSpace ℝ ι) (w : ℕ → EuclideanSpace ℝ ι),
+      u + ∑ k ∈ range (Fintype.card ι), w k = x ∧ hammingNorm (WithLp.ofLp u) ≤ #S + t ∧
+      (∀ k, hammingNorm (WithLp.ofLp (w k)) ≤ t) ∧
+      ‖WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp x))‖ ≤ ‖u‖ ∧
+      √(t : ℝ) * ∑ k ∈ range (Fintype.card ι), ‖w k‖ ≤ x.restrictedL1Norm Sᶜ := by
+  -- Cut `y = x_{Sᶜ}` into blocks of `t` coordinates of decreasing absolute value, and join the
+  -- coordinates of `S` to the leading block.
+  set y : EuclideanSpace ℝ ι := WithLp.toLp 2 (((Sᶜ : Finset ι) : Set ι).indicator
+    (WithLp.ofLp x)) with hy_def
+  obtain ⟨ℓ, hcmp, hcard, hfull, hℓ⟩ := y.exists_decreasing_blocks ht
+  set ℓ' : ι → ℕ := fun j ↦ if j ∈ S then 0 else ℓ j
+  set u : ℕ → EuclideanSpace ℝ ι := fun k ↦
+    WithLp.toLp 2 (((({j | ℓ' j = k} : Finset ι)) : Set ι).indicator (WithLp.ofLp x))
+  -- The later blocks of `x` are the later blocks of `y`.
+  have hu_succ (k : ℕ) : u (k + 1) = WithLp.toLp 2
+      (((({j | ℓ j = k + 1} : Finset ι)) : Set ι).indicator (WithLp.ofLp y)) := by
+    ext j
+    by_cases hj : j ∈ S <;> simp [u, y, ℓ', hj, Set.indicator_apply]
+  refine ⟨u 0, fun k ↦ u (k + 1), ?_, ?_, fun k ↦ ?_, ?_, ?_⟩
+  · rw [add_comm, ← sum_range_succ']
+    refine x.sum_toLp_indicator_fiber fun j ↦ ?_
+    simp only [ℓ']
+    split_ifs
+    · omega
+    · exact (hℓ j).trans (Nat.lt_succ_self _)
+  · refine (x.hammingNorm_toLp_indicator_le _).trans ?_
+    calc #{j | ℓ' j = 0} ≤ #(S ∪ ({j | ℓ j = 0} : Finset ι)) := by
+          refine card_le_card fun j hj ↦ ?_
+          simp only [ℓ', mem_filter_univ] at hj
+          split_ifs at hj with h <;> simp [h, hj]
+      _ ≤ #S + #{j | ℓ j = 0} := card_union_le _ _
+      _ ≤ #S + t := add_le_add le_rfl (hcard 0)
+  · simp only [hu_succ]
+    exact (y.hammingNorm_toLp_indicator_le _).trans (hcard (k + 1))
+  · refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+    rw [norm_sq_toLp_indicator, norm_sq_toLp_indicator]
+    exact sum_le_sum_of_subset_of_nonneg (fun j hj ↦ by simp [ℓ', hj]) fun _ _ _ ↦ sq_nonneg _
+  · have h := y.sum_norm_toLp_indicator_succ_le hcmp hcard hfull (Fintype.card ι)
+    simp only [← hu_succ] at h
+    rw [hy_def, restrictedL1Norm_toLp_indicator, univ_inter] at h
+    rwa [le_div_iff₀' (Real.sqrt_pos.2 (Nat.cast_pos.2 ht))] at h
 
 end EuclideanSpace

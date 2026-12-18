@@ -44,6 +44,9 @@ the value is the image of the germ of `s` under Mathlib's
   ring homomorphism `φ : A ⟶ R` of the function of `a : A` is `φ a`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_homEquivAlgHom_symm`: the same for the point of an
   algebra homomorphism `ψ : A →ₐ[k] B`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_app_ΓSpecIso_inv`: for a morphism `g : X ⟶ Spec A`,
+  the value at `x` of the pull-back along `g` of the function of `c : A` is the image of `c` under
+  the ring homomorphism of `x ≫ g`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
   the value at the image point `Spec.map φ ≫ x` is the image under `φ` of the value at `x`, when
   `x` factors through the open.
@@ -195,6 +198,13 @@ theorem sectionValue_homEquivAlgHom_symm {k A B : Type u} [CommRing k] [CommRing
     (Spec.homEquivAlgHom.symm ψ).val.sectionValue s = ψ ((ΓSpecIso (.of A)).hom s) :=
   -- The underlying morphism of `Spec.homEquivAlgHom.symm ψ` is `Spec.map ψ` by definition.
   sectionValue_specMap (CommRingCat.ofHom ψ.toRingHom) s
+
+/-- For a morphism `g : X ⟶ Spec A`, the value at `x` of the pull-back along `g` of the function of
+`c : A` is the image of `c` under the ring homomorphism `A ⟶ R` of `x ≫ g`. -/
+theorem sectionValue_app_ΓSpecIso_inv {A : CommRingCat.{u}} (g : X ⟶ Spec A) (c : A) :
+    x.sectionValue (g.app ⊤ ((ΓSpecIso A).inv c)) = (Spec.preimage (x ≫ g)).hom c := by
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (x ≫ g)
+  rw [← sectionValue_comp, ← hφ, sectionValue_specMap, Iso.inv_hom_id_apply, Spec.preimage_map]
 
 /-- **Change of ring.** For a ring homomorphism `φ : R ⟶ S` and a point `x` with values in `R`
 that factors through `U`, the value of a regular function on `U` at the point `Spec.map φ ≫ x`

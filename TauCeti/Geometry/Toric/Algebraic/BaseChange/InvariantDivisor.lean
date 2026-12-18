@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 
 /-!
 # Invariant prime divisors of toric schemes
@@ -39,7 +44,12 @@ regularity of the cones is needed. The coefficients are kept with their multipli
 * `TauCeti.Toric.Fan.rayGenericPoint`: the generic point of the invariant prime divisor `D_ρ`, as
   a codimension-one point of `X_{Φ,R}`.
 * `TauCeti.Toric.Fan.coe_rayGenericPoint_eq_affineChartι`: in the chart of a cone containing `ρ`,
-  it is the ray ideal.
+  it is the ray ideal, and `TauCeti.Toric.Fan.coe_rayGenericPoint_eq_rayChartPoint` specializes
+  this to the chart of `ρ`.
+* `TauCeti.Toric.Fan.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le`,
+  `TauCeti.Toric.Fan.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_not_le`, and
+  `TauCeti.Toric.Fan.comap_vanishingIdeal_rayGenericPoint`: chart restriction and base-change
+  pullback of the vanishing ideal sheaf of `D_ρ`.
 * `TauCeti.Toric.Fan.rayGenericPoint_mem_range_affineChartι_iff`: it lies in the chart of `σ`
   exactly when `ρ` is a ray of `σ`.
 * `TauCeti.Toric.Fan.rayGenericPoint_injective`: distinct rays give distinct prime divisors.
@@ -66,6 +76,7 @@ out for regular fans; here the cones may be singular.
 public section
 
 open AlgebraicGeometry AddMonoidAlgebra TauCeti.AlgebraicGeometry
+open scoped AlgebraMonoidAlgebra
 
 namespace TauCeti.Toric.Fan
 
@@ -130,6 +141,15 @@ theorem coe_rayGenericPoint_eq_affineChartι (ρ : Φ.Ray) (σ : Φ.cones) (h : 
   congr 1
   exact ToricRay.toPointedCone_injective ((ToricRay.toPointedCone_faceEmbedding hface _).trans
     ((Ray.toPointedCone_toToricRay Φ ρ _ _).trans (Ray.toPointedCone_toToricRay Φ ρ σ h).symm))
+
+/-- In the affine chart of the ray `ρ` itself, the generic point of the invariant prime divisor
+`D_ρ` is `rayChartPoint`. -/
+theorem coe_rayGenericPoint_eq_rayChartPoint (ρ : Φ.Ray) :
+    (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) =
+      Φ.affineChartι R ρ.toCone
+        (rayChartPoint Φ.lattice (Φ.isToricCone ρ.toCone.property) R
+          (Ray.toPointedCone_toToricRay Φ ρ ρ.toCone le_rfl)).val :=
+  CodimensionOnePoint.coe_mapOfIsOpenImmersion _ _
 
 /-- The generic point of the invariant prime divisor `D_ρ` lies in the affine chart of a cone `σ`
 exactly when `ρ` is a ray of `σ`. -/
@@ -232,6 +252,60 @@ theorem range_rayGenericPoint (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones) :
   refine ⟨?_, fun hx ↦ Φ.exists_rayGenericPoint_eq_of_notMem_range_affineChartι_bot R h₀ x hx⟩
   rintro ⟨ρ, rfl⟩
   exact Φ.rayGenericPoint_notMem_range_affineChartι_bot R ρ h₀
+
+/-- Restricting the vanishing ideal sheaf of the boundary divisor `D_ρ` to the affine chart of
+a cone `σ` containing `ρ` gives the ideal sheaf of the ray ideal of `ρ` in `R[P_σ]`. -/
+theorem comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le (ρ : Φ.Ray) (σ : Φ.cones)
+    (hρσ : ρ.toCone ≤ σ) :
+    (Scheme.IdealSheafData.vanishingIdeal
+        ⟨closure {(Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R)}, isClosed_closure⟩).comap
+        (Φ.affineChartι R σ) =
+      Scheme.IdealSheafData.ofIdealSpec
+        (rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ)) := by
+  let p : ↥(affineChart R Φ.lattice σ.val) :=
+    (⟨rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ),
+      inferInstance⟩ : PrimeSpectrum _)
+  have hpt : (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) = Φ.affineChartι R σ p :=
+    Φ.coe_rayGenericPoint_eq_affineChartι R ρ σ hρσ
+  rw [hpt, Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply,
+    Scheme.IdealSheafData.vanishingIdeal_closure_singleton_eq_ofIdealTop p]
+
+/-- Restricting the vanishing ideal sheaf of the boundary divisor `D_ρ` to the affine chart of
+a cone `σ` not containing `ρ` gives the unit ideal sheaf. -/
+theorem comap_affineChartι_vanishingIdeal_rayGenericPoint_of_not_le (ρ : Φ.Ray) (σ : Φ.cones)
+    (hρσ : ¬ ρ.toCone ≤ σ) :
+    (Scheme.IdealSheafData.vanishingIdeal
+        ⟨closure {(Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R)}, isClosed_closure⟩).comap
+        (Φ.affineChartι R σ) =
+      ⊤ := by
+  have hnot : (Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R) ∉ Set.range (Φ.affineChartι R σ) := by
+    rwa [Φ.rayGenericPoint_mem_range_affineChartι_iff R ρ σ]
+  exact Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range
+    (Φ.affineChartι R σ) hnot
+
+/-- Pulling back the vanishing ideal sheaf of the boundary divisor `D_ρ` along coefficient change
+`R → S` gives the vanishing ideal sheaf of `D_ρ` over `S`. -/
+theorem comap_vanishingIdeal_rayGenericPoint (S : Type u) [CommRing S] [Algebra R S]
+    [IsDomain S] [IsNoetherianRing S] (ρ : Φ.Ray) :
+    (Scheme.IdealSheafData.vanishingIdeal
+        ⟨closure {(Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R)}, isClosed_closure⟩).comap
+        (Φ.finiteFanSchemeMap R S) =
+      Scheme.IdealSheafData.vanishingIdeal
+        ⟨closure {(Φ.rayGenericPoint S ρ : Φ.finiteFanScheme S)}, isClosed_closure⟩ := by
+  refine Scheme.IdealSheafData.ext_of_comap_iSup_opensRange_eq_top
+    (fun (σ : Φ.cones) ↦ Φ.affineChartι S σ)
+    (Φ.affineChartOpenCover S).iSup_opensRange fun σ ↦ ?_
+  rw [← Scheme.IdealSheafData.comap_comp, Φ.affineChartι_finiteFanSchemeMap R S σ,
+    Scheme.IdealSheafData.comap_comp]
+  by_cases hρσ : ρ.toCone ≤ σ
+  · rw [Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le R ρ σ hρσ,
+      Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le S ρ σ hρσ]
+    dsimp only [Spec.algebraMap]
+    rw [Scheme.IdealSheafData.comap_ofIdealSpec, CommRingCat.hom_ofHom,
+      rayChartIdeal_map_algebraMap]
+  · rw [Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_not_le R ρ σ hρσ,
+      Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_not_le S ρ σ hρσ,
+      Scheme.IdealSheafData.comap_top]
 
 end GenericPoint
 

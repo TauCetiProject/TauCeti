@@ -90,6 +90,15 @@ abbrev of {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
   differential := dM
   isDGRightModule := hM
 
+/-- The differential of the bundled module `of hM` is the supplied differential. This is not a
+`simp` lemma: up to reducible unfolding of `of` its left-hand side is the variable `dM`. -/
+theorem differential_of {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [IsScalarTower R Aᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
+    [DirectSum.Decomposition ℳ]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+    {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM) : (of hM).differential = dM :=
+  rfl
+
 instance : Category (DGRightModuleCat.{uR, uA, uM} h) where
   Hom M N := DGRightModuleHom M.isDGRightModule N.isDGRightModule
   id M := DGRightModuleHom.id M.isDGRightModule

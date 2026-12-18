@@ -56,6 +56,8 @@ The cone over a continuous map `u` of unit spheres is likewise bundled as a cont
 * `TauCeti.mapsTo_sphereCone_closedBall`: the cone over a sphere map into an open ball of positive
   radius about zero sends the closed unit ball into that ball.
 * `TauCeti.continuous_sphereCone`: the cone over a continuous bounded map is continuous.
+* `Homeomorph.lipschitzWith_sphereCone`: the cone over an `L`-Lipschitz sphere homeomorphism
+  is `(1 + 2 * L)`-Lipschitz.
 * `TauCeti.sphereCone_eq_norm_smul_sphereDirection`: the cone in terms of the direction map
   `TauCeti.sphereDirection`.
 * `LipschitzWith.sphereCone`: the cone over an `L`-Lipschitz map bounded by `M` is
@@ -218,7 +220,7 @@ theorem lipschitzWith_sphereCone {a b : ℝ≥0} (ha : ∀ u, ‖f u‖ ≤ a) (
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg hs.le]
   nlinarith [mul_le_mul hrs (ha p) (norm_nonneg _) (norm_nonneg _),
-    mul_le_mul_of_nonneg_left hfpq hs.le, mul_le_mul_of_nonneg_left hpq b.property]
+    mul_le_mul_of_nonneg_left hfpq hs.le, mul_le_mul_of_nonneg_left hpq b.val_nonneg]
 
 /-- The cone over a continuous map whose values are bounded in norm is continuous. -/
 theorem continuous_sphereCone (hf : Continuous f) {c : ℝ} (hc : ∀ u, ‖f u‖ ≤ c) :
@@ -493,6 +495,14 @@ variable (σ : sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1)
 
 theorem coe_sphereCone : ⇑σ.sphereCone = TauCeti.sphereCone ((↑) ∘ σ) :=
   (rfl)
+
+/-- The radial cone over an `L`-Lipschitz sphere homeomorphism is `(1 + 2 * L)`-Lipschitz. -/
+theorem lipschitzWith_sphereCone {L : ℝ≥0} (hσ : LipschitzWith L σ) :
+    LipschitzWith (1 + 2 * L) σ.sphereCone := by
+  have hcoe : LipschitzWith L (Subtype.val ∘ σ) := by
+    simpa only [one_mul] using isometry_subtypeVal.lipschitzWith.comp hσ
+  rw [coe_sphereCone]
+  exact hcoe.sphereCone (fun u ↦ (norm_eq_of_mem_sphere (σ u)).le)
 
 @[simp]
 theorem sphereCone_symm : σ.sphereCone.symm = σ.symm.sphereCone :=

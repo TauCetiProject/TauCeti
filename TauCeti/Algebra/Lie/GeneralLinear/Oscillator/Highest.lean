@@ -59,6 +59,10 @@ members of the pair (`TauCeti.isKHighest_fockColHom_iff`) gives the same for the
   by the Laplacians.
 * `TauCeti.isRowTermwiseHarmonic_of_mem_supported`,
   `TauCeti.isColTermwiseHarmonic_of_mem_supported`: a criterion by the variables.
+* `TauCeti.isRowTermwiseHarmonic_C`, `TauCeti.isColTermwiseHarmonic_C`: constant polynomials
+  are termwise harmonic.
+* `TauCeti.isColTermwiseHarmonic_rename_swap_iff`,
+  `TauCeti.isRowTermwiseHarmonic_rename_swap_iff`: exchanging the members of the pair.
 * `TauCeti.fockRowHom_single_apply_of_eq`: the compact matrix units of the rows as differences
   of polarisations.
 * `TauCeti.fockRowHom_single_mul`, `TauCeti.fockColHom_single_mul`: the Leibniz rule for the
@@ -136,6 +140,30 @@ theorem isColTermwiseHarmonic_const (e : S) (P : MvPolynomial (I × I') K) :
     IsColTermwiseHarmonic (fun _ : I' ↦ e) P :=
   fun _ _ h ↦ absurd rfl h
 
+/-- A constant polynomial is termwise harmonic for the rows. -/
+@[simp]
+theorem isRowTermwiseHarmonic_C (ε : I → S) (r : K) :
+    IsRowTermwiseHarmonic ε (C r : MvPolynomial (I × I') K) :=
+  fun _ _ _ _ ↦ by simp
+
+/-- A constant polynomial is termwise harmonic for the columns. -/
+@[simp]
+theorem isColTermwiseHarmonic_C (ε' : I' → S) (r : K) :
+    IsColTermwiseHarmonic ε' (C r : MvPolynomial (I × I') K) :=
+  fun _ _ _ _ ↦ by simp
+
+/-- The vacuum `1` is termwise harmonic for the rows. -/
+@[simp]
+theorem isRowTermwiseHarmonic_one (ε : I → S) :
+    IsRowTermwiseHarmonic ε (1 : MvPolynomial (I × I') K) :=
+  isRowTermwiseHarmonic_C ε 1
+
+/-- The vacuum `1` is termwise harmonic for the columns. -/
+@[simp]
+theorem isColTermwiseHarmonic_one (ε' : I' → S) :
+    IsColTermwiseHarmonic ε' (1 : MvPolynomial (I × I') K) :=
+  isColTermwiseHarmonic_C ε' 1
+
 /-- **A criterion for termwise harmonicity for the rows.** A polynomial in the variables `V` is
 termwise harmonic for the rows if no two variables of `V` lie in one column and in rows of
 opposite signs. -/
@@ -155,6 +183,24 @@ theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → S} {V : Set (I × I
   by_cases hd : (a, d) ∈ V
   · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hP _) fun hc ↦ hcd (hV a c d hc hd)
   · rw [pderiv_eq_zero_of_mem_supported hP hd, map_zero]
+
+/-- **Exchanging the two members of the pair.** Renaming `z a c` as `z c a` turns a polynomial
+termwise harmonic for the rows into one termwise harmonic for the columns, and conversely. -/
+@[simp]
+theorem isColTermwiseHarmonic_rename_swap_iff {ε : I → S} {P : MvPolynomial (I × I') K} :
+    IsColTermwiseHarmonic ε (rename Prod.swap P) ↔ IsRowTermwiseHarmonic ε P := by
+  rw [isColTermwiseHarmonic_iff, isRowTermwiseHarmonic_iff]
+  refine forall₄_congr fun c d _ a ↦ ?_
+  rw [← Prod.swap_prod_mk (a := c) (b := a), ← Prod.swap_prod_mk (a := d) (b := a),
+    pderiv_rename Prod.swap_injective, pderiv_rename Prod.swap_injective,
+    map_eq_zero_iff _ (rename_injective _ Prod.swap_injective)]
+
+/-- **Exchanging the two members of the pair.** Renaming `z a c` as `z c a` turns a polynomial
+termwise harmonic for the columns into one termwise harmonic for the rows, and conversely. -/
+@[simp]
+theorem isRowTermwiseHarmonic_rename_swap_iff {ε' : I' → S} {P : MvPolynomial (I × I') K} :
+    IsRowTermwiseHarmonic ε' (rename Prod.swap P) ↔ IsColTermwiseHarmonic ε' P := by
+  rw [← isColTermwiseHarmonic_rename_swap_iff, rename_rename, Prod.swap_swap_eq, rename_id_apply]
 
 end Harmonic
 

@@ -12,9 +12,10 @@ import TauCeti.Algebra.MonoidAlgebra.Basic
 # Counting and normalized convolution on a finite group
 
 Counting convolution sums over the group, and in a semiring it gives the coefficient formula
-for group-algebra multiplication. Normalized convolution scales the counting sum by the inverse
-of the cast group order and is zero if that cast vanishes. Both products are associative under the
-corresponding coefficient hypotheses.
+for group-algebra multiplication; point masses multiply as in the group algebra
+(`TauCeti.countingConvolution_single_single`). Normalized convolution scales the counting sum by
+the inverse of the cast group order and is zero if that cast vanishes. Both products are
+associative under the corresponding coefficient hypotheses.
 -/
 
 public section
@@ -41,10 +42,27 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
   exact Fintype.sum_equiv ((Equiv.inv G).trans (Equiv.mulLeft x)) _ _ fun y ↦ by
     simp [mul_inv_rev, mul_assoc]
 
+/-- Counting convolution on a commutative finite group is commutative. -/
+theorem countingConvolution_comm [IsMulCommutative G] [AddCommMonoid A] [CommMagma A]
+    (f g : G → A) : countingConvolution f g = countingConvolution g f := by
+  funext x
+  rw [countingConvolution_apply_left, countingConvolution_apply]
+  exact Fintype.sum_congr _ _ fun y ↦ by rw [mul_comm' y⁻¹ x, mul_comm]
+
 /-- The coefficient of a group-algebra product is the counting convolution of its factors. -/
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by
   rw [countingConvolution_apply_left, MonoidAlgebra.coeff_mul_eq_sum]
+
+/-- The counting convolution of two point masses is the point mass at the product, with the
+product of the values. -/
+@[simp] theorem countingConvolution_single_single [DecidableEq G] [NonUnitalNonAssocSemiring A]
+    (a b : G) (r s : A) :
+    countingConvolution (Pi.single a r) (Pi.single b s) = Pi.single (a * b) (r * s) := by
+  funext x
+  rw [countingConvolution_apply, Fintype.sum_eq_single b fun y hy ↦ by
+    rw [Pi.single_eq_of_ne hy, mul_zero]]
+  simp [Pi.single_apply, mul_inv_eq_iff_eq_mul]
 
 /-- Counting convolution with zero in the first argument is zero. -/
 @[simp] theorem countingConvolution_zero_left [NonUnitalNonAssocSemiring A] (g : G → A) :

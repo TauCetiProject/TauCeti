@@ -80,6 +80,12 @@ theorem isConvexPolyhedron_setOf_forall {ι : Type*} [Finite ι] (g : ι → (E 
 theorem isConvexPolyhedron_setOf_le (g : E →ᴬ[ℝ] ℝ) : IsConvexPolyhedron {x : E | g x ≤ 0} :=
   ⟨1, fun _ => g, by ext x; simp⟩
 
+/-- A non-strict inequality `g x ≤ h x` between two continuous affine functionals cuts out a
+convex polyhedron. -/
+theorem isConvexPolyhedron_setOf_apply_le_apply (g h : E →ᴬ[ℝ] ℝ) :
+    IsConvexPolyhedron {x : E | g x ≤ h x} :=
+  ⟨1, fun _ => g - h, by ext x; simp [ContinuousAffineMap.sub_apply]⟩
+
 /-- The whole space is a convex polyhedron: it is cut out by the empty family of inequalities. -/
 theorem isConvexPolyhedron_univ : IsConvexPolyhedron (univ : Set E) :=
   ⟨0, Fin.elim0, by ext x; simp⟩

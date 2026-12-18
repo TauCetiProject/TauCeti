@@ -10,25 +10,28 @@ public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.FieldTheory.Finite.Trace
+import TauCeti.Algebra.BigOperators.Ring.PowerSum
 
 /-!
 # Power sums over finite fields
 
 Let `F` be a finite field with `q` elements. Mathlib computes `∑ x, x ^ m = 0` for `m < q - 1`
-(`FiniteField.sum_pow_lt_card_sub_one`) and the sums of powers over the units
-(`FiniteField.sum_pow_units`). This file computes `∑ x, x ^ m` for every `0 < m`: the sum is `-1`
-when `q - 1` divides `m` and `0` otherwise. In particular for `m < 2 (q - 1)` the sum is `-1`
-at `m = q - 1` and `0` otherwise. Consequently the sum of the values of a polynomial of degree
-below `2 (q - 1)` is minus its coefficient of `X ^ (q - 1)`; this computes point counts of curves
-modulo the characteristic. The power sums also give two sums used for Jacobi and Gauss sums.
+(`FiniteField.sum_pow_lt_card_sub_one`) and, for every `m ≠ 0`, shows that the sum is `-1` when
+`q - 1` divides `m` and `0` otherwise (`FiniteField.sum_pow_of_ne_zero`). This file deduces that
+for `m < 2 (q - 1)` the sum is `-1` at `m = q - 1` and `0` otherwise. Consequently the sum of the
+values of a polynomial of degree below `2 (q - 1)` is minus its coefficient of `X ^ (q - 1)`; this
+computes point counts of curves modulo the characteristic. The power sums also give two sums used
+for Jacobi and Gauss sums.
 
 ## Main results
 
-* `TauCeti.FiniteField.sum_pow_of_pos`: `∑ x, x ^ m = if q - 1 ∣ m then -1 else 0` for `0 < m`.
 * `TauCeti.FiniteField.sum_pow_of_lt`: `∑ x, x ^ m = if m = q - 1 then -1 else 0` for
   `m < 2 (q - 1)`.
 * `TauCeti.FiniteField.sum_eval_of_natDegree_lt`: `∑ x, g(x) = -g.coeff (q - 1)` for a polynomial
   `g` of degree below `2 (q - 1)`.
+* `TauCeti.FiniteField.injective_iff_sum_pow`: a map `a : F → F` is injective exactly when
+  `∑ c, a c ^ t = 0` for `t < q - 1` and `∑ c, a c ^ (q - 1) ≠ 0` (Lidl and Niederreiter,
+  *Finite Fields*, 2nd ed., Lemma 7.3, p. 349, with the weaker last condition).
 * `TauCeti.FiniteField.sum_pow_mul_one_sub_pow`: `∑ y, y ^ (q - 2) (1 - y) ^ n = n` for
   `n ≤ q - 1`.
 * `TauCeti.FiniteField.sum_pow_mul_trace`: `∑ x, x ^ (q - 2) Tr(x) = -1`, where `Tr` is the trace
@@ -46,27 +49,13 @@ namespace FiniteField
 
 variable {F : Type*} [Field F] [Fintype F]
 
-/-- The power sums `∑ x, x ^ m` of a finite field of cardinality `q`, for `0 < m`: the sum is `-1`
-when `q - 1` divides `m` and `0` otherwise. -/
-theorem sum_pow_of_pos {m : ℕ} (hm : 0 < m) :
-    ∑ x : F, x ^ m = if Fintype.card F - 1 ∣ m then -1 else 0 := by
-  classical
-  rw [← _root_.FiniteField.sum_pow_units]
-  let ι : Fˣ ↪ F := ⟨(↑), Units.val_injective⟩
-  refine Eq.trans ?_ (Finset.sum_map univ ι (· ^ m))
-  refine (Finset.sum_subset (subset_univ _) fun x _ hx ↦ ?_).symm
-  have : x = 0 := by
-    by_contra h
-    exact hx (mem_map.2 ⟨Units.mk0 x h, mem_univ _, rfl⟩)
-  simp [this, hm.ne']
-
 /-- The power sums `∑ x, x ^ m` of a finite field of cardinality `q`, for `m < 2 (q - 1)`. -/
 theorem sum_pow_of_lt {m : ℕ} (hm' : m < 2 * (Fintype.card F - 1)) :
     ∑ x : F, x ^ m = if m = Fintype.card F - 1 then -1 else 0 := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · have := Fintype.one_lt_card (α := F)
     rw [_root_.FiniteField.sum_pow_lt_card_sub_one _ _ (by omega), ite_eq_right (by omega)]
-  rw [sum_pow_of_pos hm]
+  rw [_root_.FiniteField.sum_pow_of_ne_zero F m hm.ne']
   congr 1
   refine propext ⟨fun ⟨k, hk⟩ ↦ ?_, fun h ↦ h ▸ dvd_rfl⟩
   have hk1 : k = 1 := by
@@ -89,6 +78,31 @@ theorem sum_eval_of_natDegree_lt {g : Polynomial F}
   · rw [sum_pow_of_lt (by omega), ite_eq_left rfl, mul_neg_one]
   · intro m hm hm'
     rw [sum_pow_of_lt (mem_range.1 hm), ite_eq_right hm', mul_zero]
+
+/-- **Power sum criterion** for injectivity: a map `a` of a finite field with `q` elements to
+itself is injective exactly when `∑ c, a c ^ t = 0` for `t < q - 1` and
+`∑ c, a c ^ (q - 1) ≠ 0`. -/
+theorem injective_iff_sum_pow {a : F → F} :
+    Function.Injective a ↔ (∀ t < Fintype.card F - 1, ∑ c, a c ^ t = 0) ∧
+      ∑ c, a c ^ (Fintype.card F - 1) ≠ 0 := by
+  have hq := Fintype.one_lt_card (α := F)
+  constructor
+  · intro hinj
+    have hS : ∀ t, ∑ c, a c ^ t = ∑ c : F, c ^ t :=
+      fun t ↦ (Finite.injective_iff_bijective.1 hinj).sum_comp (· ^ t)
+    simp only [hS]
+    refine ⟨fun t ht ↦ _root_.FiniteField.sum_pow_lt_card_sub_one _ t ht, ?_⟩
+    rw [sum_pow_of_lt (by omega), ite_eq_left rfl]
+    exact neg_ne_zero.2 one_ne_zero
+  · rintro ⟨h0, h1⟩
+    refine Finite.injective_iff_surjective.2 fun b ↦ ?_
+    by_contra hb
+    push Not at hb
+    have h1' : ∀ c, (a c - b) ^ (Fintype.card F - 1) = 1 :=
+      fun c ↦ _root_.FiniteField.pow_card_sub_one_eq_one _ (sub_ne_zero.2 (hb c))
+    apply h1
+    rw [← Finset.sum_sub_pow_eq_sum_pow_of_sum_pow_eq_zero univ h0 b]
+    simp [h1']
 
 /-- The finite-field sum `∑ y, y ^ (q - 2) (1 - y) ^ n` equals `n` for `n ≤ q - 1`. -/
 theorem sum_pow_mul_one_sub_pow {n : ℕ} (hn : n ≤ Fintype.card F - 1) :

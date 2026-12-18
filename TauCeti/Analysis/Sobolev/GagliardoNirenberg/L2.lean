@@ -124,17 +124,6 @@ private theorem inv_mem_Icc_of_eq_sub_div {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (h
   subst hx
   exact ⟨by linarith, by linarith, by linarith⟩
 
-/-- A finite Sobolev conjugate `2⋆` of `2` in dimension `d`, `1 / 2⋆ + 1 / d = 1 / 2`, exists only
-in dimension `d ≥ 3`. -/
-private theorem three_le_of_inv_add_inv_eq_inv_two {d : ℕ} {s : ℝ≥0∞} (hs : s ≠ ∞)
-    (hexp : s⁻¹ + (d : ℝ≥0∞)⁻¹ = 2⁻¹) : 3 ≤ d := by
-  by_contra! h
-  have h2 : (2 : ℝ≥0∞)⁻¹ ≤ (d : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.2 (by exact_mod_cast (by omega))
-  have hlt : (2 : ℝ≥0∞)⁻¹ < 2⁻¹ + s⁻¹ := ENNReal.lt_add_right (by simp) (ENNReal.inv_ne_zero.2 hs)
-  refine hlt.not_ge ?_
-  calc (2 : ℝ≥0∞)⁻¹ + s⁻¹ ≤ (d : ℝ≥0∞)⁻¹ + s⁻¹ := by gcongr
-    _ = 2⁻¹ := by rw [add_comm, hexp]
-
 /-- The exponent relation `1 / q = (1 - θ) / 2 + θ / 2⋆` behind the interpolation between `L²`
 and `L^{2⋆}`, for `1 / q = 1 / 2 - θ / d` and the Sobolev conjugate `1 / 2⋆ + 1 / d = 1 / 2`. -/
 private theorem inv_coe_eq_of_inv_eq {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1)
@@ -167,7 +156,7 @@ theorem coe_mem_Icc_of_inv_eq_sub_div {d : ℕ} {s : ℝ≥0∞} (hs : s ≠ ∞
   have h2s : (2 : ℝ≥0∞) ≤ s := ENNReal.inv_le_inv.1 (by rw [← hexp]; exact le_self_add)
   rw [← uIcc_of_le h2s]
   exact mem_uIcc_of_inv_eq hθ
-    (inv_coe_eq_of_inv_eq (three_le_of_inv_add_inv_eq_inv_two hs hexp) hθ hq hexp)
+    (inv_coe_eq_of_inv_eq (two_lt_of_inv_add_inv_eq_inv_two hs hexp) hθ hq hexp)
 
 /-- **The Gagliardo–Nirenberg inequality**, `L²` form, in dimension `d ≥ 3`. Let `E` be a real
 inner product space of dimension `d ≥ 3` with its Lebesgue measure, `0 ≤ θ ≤ 1` and
@@ -390,7 +379,7 @@ theorem W1p0.memLp_lpEmbeddingL_comp {α : Type*} [MeasurableSpace α] {ν : Mea
   rw [Lp.eNorm_def, eLpNorm_congr_ae (W1p0.coeFn_lpEmbeddingL hs hexp _ (u t)),
     ENNReal.coe_rpow_of_nonneg _ hθ.1]
   exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
-    (three_le_of_inv_add_inv_eq_inv_two hs hexp) hθ hq
+    (two_lt_of_inv_add_inv_eq_inv_two hs hexp) hθ hq
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (u t).property)
 
 /-- **The energy class lies in `L^{2 + 4 / d}` of space-time** in dimension `d ≥ 3`. Let `u` be an

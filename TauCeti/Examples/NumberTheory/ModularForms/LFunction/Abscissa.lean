@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import Mathlib.NumberTheory.LSeries.Linearity
@@ -12,6 +13,9 @@ import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Complex
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.Divisor.PowerSum
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
+import TauCeti.NumberTheory.ModularForms.LFunction.Abscissa
+import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 
 /-!
 # Checks for the abscissa of convergence
@@ -21,8 +25,16 @@ The `q`-expansion coefficients `240 σ₃(n)` of the Eisenstein series `E₄` gi
 absolute convergence is `4`: the bound `k` of
 `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained in
 weight `4`. As real `x ↓ 4`, `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3`, where `L(E₄, x)` is
-Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its constant coefficient
-is `1`.
+Mathlib's `LSeries` of the coefficients. Its zeta product gives a meromorphic continuation
+with a simple pole at `4`. The constant coefficient of `E₄` is `1`, so it is not cuspidal.
+
+* For `Δ` the cusp bound `(k + 1) / 2 = 13 / 2` (`CuspForm.abscissaOfAbsConv_qExpansion_coeff_le`)
+  gives the safe bound `7`, and the bound `k = 12` of
+  `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` also holds. The
+  abscissa of `Δ` is not `12`: that bound is not attained, and it does not replace the cusp bound.
+* In weight one the bound is `1`.
+* The zero form, and every form of weight `0`, has abscissa `⊥ = -∞`, which satisfies every upper
+  bound.
 -/
 
 public section
@@ -84,6 +96,24 @@ theorem tendsto_sub_four_mul_LSeries_E₄ :
     push_cast
     ring
 
+/-- The zeta product continues the coefficient L-series of `E₄` from `Re s > 4` and has a
+simple pole at `4`. -/
+theorem LSeries_E₄_hasMeromorphicContinuationAt_four :
+    let F := fun s : ℂ ↦ 240 * (riemannZeta s * riemannZeta (s - 3))
+    (∀ s : ℂ, 4 < s.re → LSeries (fun n ↦ (qExpansion 1 E₄).coeff n) s = F s) ∧
+      MeromorphicAt F 4 ∧ meromorphicOrderAt F 4 = -1 := by
+  refine ⟨fun _ hs ↦ LSeries_E₄ hs, ?_, ?_⟩
+  · fun_prop
+  · have hproduct : (fun s : ℂ ↦ 240 * (riemannZeta s * riemannZeta (s - 3))) =
+        (240 : ℂ) • (riemannZeta * (riemannZeta ∘ (· - 3))) := by
+      funext s
+      simp only [Pi.smul_apply, Pi.mul_apply, smul_eq_mul, Function.comp_apply]
+    have hz : riemannZeta 4 ≠ 0 := by rw [riemannZeta_four]; positivity
+    rw [hproduct, meromorphicOrderAt_const_smul_eq_meromorphicOrderAt (by norm_num),
+      meromorphicOrderAt_mul_of_ne_zero (analyticOn_riemannZeta 4 (by norm_num)) hz,
+      meromorphicOrderAt_comp_sub_const_eq_meromorphicOrderAt]
+    norm_num
+
 /-- `E₄` is not a cusp form: its constant coefficient is `1`. -/
 example (f : CuspForm 𝒮ℒ 4) : ⇑f ≠ ⇑E₄ := fun h ↦ by
   have h0 := CuspFormClass.qExpansion_coeff_zero f one_pos one_mem_strictPeriods_SL
@@ -91,3 +121,39 @@ example (f : CuspForm 𝒮ℒ 4) : ⇑f ≠ ⇑E₄ := fun h ↦ by
   exact one_ne_zero h0
 
 end TauCeti.Examples.EisensteinAbscissa
+
+namespace TauCeti.Examples.CuspAbscissa
+
+open CongruenceSubgroup Matrix.SpecialLinearGroup _root_.LSeries
+
+/-- For `Δ` the cusp bound gives abscissa at most `13 / 2 ≤ 7`, the bound `k = 12` holds as well,
+and the abscissa is not `12`. -/
+example : abscissaOfAbsConv (fun n ↦ (qExpansion 1 CuspForm.discriminant).coeff n) ≤
+      ((7 : ℝ) : EReal) ∧
+    abscissaOfAbsConv (fun n ↦ (qExpansion 1 CuspForm.discriminant).coeff n) ≤
+      ((12 : ℝ) : EReal) ∧
+    abscissaOfAbsConv (fun n ↦ (qExpansion 1 CuspForm.discriminant).coeff n) ≠
+      ((12 : ℝ) : EReal) := by
+  have h := CuspForm.abscissaOfAbsConv_qExpansion_coeff_le CuspForm.discriminant
+  rw [Subgroup.strictWidthInfty_SL2Z] at h
+  have h₁₂ := TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le (N := 1)
+    (Subgroup.map_le_range _ _) CuspForm.discriminant
+  refine ⟨h.trans (EReal.coe_le_coe_iff.mpr (by norm_num)), by simpa using h₁₂,
+    (h.trans_lt (EReal.coe_lt_coe_iff.mpr (by norm_num))).ne⟩
+
+/-- In weight one the bound is `1`. -/
+example {N : ℕ} [NeZero N] (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 1) :
+    abscissaOfAbsConv (fun n ↦ (qExpansion 1 f).coeff n) ≤ ((1 : ℝ) : EReal) := by
+  simpa using TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le le_rfl f
+
+/-- The zero form, and every form of weight `0`, has abscissa `⊥`. -/
+example {N : ℕ} [NeZero N] {k : ℤ} (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 0) :
+    abscissaOfAbsConv
+        (fun n ↦ (qExpansion 1 (0 : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff n) = ⊥ ∧
+      abscissaOfAbsConv (fun n ↦ (qExpansion 1 f).coeff n) = ⊥ := by
+  refine ⟨?_, ModularForm.abscissaOfAbsConv_qExpansion_coeff_eq_bot_of_weight_nonpos le_rfl f⟩
+  simp only [FunLike.coe_zero, qExpansion_zero, map_zero]
+  exact eq_bot_iff.mpr (abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable' fun _ _ ↦
+    LSeriesSummable_zero)
+
+end TauCeti.Examples.CuspAbscissa

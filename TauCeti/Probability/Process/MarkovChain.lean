@@ -357,6 +357,13 @@ theorem markovChainLaw_map_eval_succ (n : ℕ) :
   rw [Measure.markovChainLaw_map_eval, Measure.markovChainLaw_map_eval, Measure.comp_assoc,
     add_comm, Kernel.pow_add, pow_one]
 
+/-- The time-one marginal of the Markov chain started from `Measure.dirac x` is the one-step
+transition measure `κ x`. -/
+theorem markovChainLaw_dirac_map_eval_one (x : α) :
+    (markovChainLaw (Measure.dirac x) κ).map (fun ω : ℕ → α => ω 1) = κ x := by
+  rw [markovChainLaw_map_eval_succ, markovChainLaw_map_eval_zero,
+    Measure.dirac_bind κ.measurable]
+
 /-- The chain is at `y` at time `n` with probability `((κ ^ n) ∘ₘ ν) {y}`. -/
 theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_apply_eq_comp
     [MeasurableSingletonClass α] (n : ℕ) (y : α) :

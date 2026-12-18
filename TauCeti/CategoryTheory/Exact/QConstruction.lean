@@ -59,6 +59,8 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   both legs of its span are isomorphisms of `C`.
 * `TauCeti.ExactStructure.QConstruction.isIso_iff_exists_iso`: the isomorphisms of the
   Q-construction are exactly those `ofIso e` coming from isomorphisms `e` of `C`.
+* `TauCeti.ExactStructure.QConstruction.subsingleton_hom_of_isZero`: there is at most one
+  Q-morphism into a zero object.
 
 ## References
 
@@ -562,6 +564,17 @@ theorem ofInflation_zero_eq_ofDeflation_zero_iff (Y : C) :
     simpa [IsZero.iff_id_eq_zero] using congrArg (e.inv ≫ ·) he
   · intro hY
     exact ⟨(isZero_zero C).iso hY, (isZero_zero C).eq_of_src _ _, hY.eq_of_tgt _ _⟩
+
+/-- There is at most one Q-morphism into a zero object `Z`: in a span `X ↞ M ↣ Z` the inflation
+`M ↣ Z` is a monomorphism, so `M` is a zero object too, and any two such spans are isomorphic. -/
+theorem subsingleton_hom_of_isZero (X : C) {Z : C} (hZ : IsZero Z) :
+    Subsingleton (mk E X ⟶ mk E Z) := ⟨fun f g ↦ by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  obtain ⟨M', p', hp', i', hi', rfl⟩ := homMk_surjective g
+  have := hi.mono
+  have := hi'.mono
+  have hM : IsZero M := IsZero.of_mono i hZ
+  exact homMk_eq_homMk_iff.2 ⟨hM.iso (IsZero.of_mono i' hZ), hM.eq_of_src _ _, hM.eq_of_src _ _⟩⟩
 
 end QConstruction
 
