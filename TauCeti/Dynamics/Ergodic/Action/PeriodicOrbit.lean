@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.HomogeneousOrbit
-public import TauCeti.Dynamics.Ergodic.Action.TimeAverageMeasure
+public import TauCeti.Dynamics.Ergodic.TimeAverage.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.ODE.PeriodicAveraging.Limit
 
@@ -61,13 +61,6 @@ theorem periodic_smul_of_return (hmul : ∀ s t, u (s + t) = u s * u t) (hx : u 
 
 variable [TopologicalSpace G] [ContinuousSMul G X]
 
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- The trajectory of a periodic point is compact. -/
-theorem isCompact_range_of_return (hu : Continuous u) (hmul : ∀ s t, u (s + t) = u s * u t)
-    (hp : 0 < p) (hx : u p • x = x) : IsCompact (range (fun t ↦ u t • x)) := by
-  rw [← (periodic_smul_of_return hmul hx).image_Icc hp 0]
-  exact isCompact_Icc.image (hu.smul continuous_const)
-
 variable [IsTopologicalGroup G]
 
 /-- A periodic trajectory equidistributes on its own orbit. The closure of the image
@@ -86,7 +79,8 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
     exact (isConnected_range hu).closure
   have hmem (t : ℝ) : u t ∈ L :=
     H.le_topologicalClosure (Subgroup.mem_oneParameterRange_self u hmul t)
-  have hc : IsClosed (range q) := (isCompact_range_of_return hu hmul hp hx).isClosed
+  have hper := periodic_smul_of_return hmul hx
+  have hc : IsClosed (range q) := (hper.compact_of_continuous hp.ne' hq).isClosed
   have heq : MulAction.orbit L x = range q := by
     have h : MapsTo (· • x) (H : Set G) (range q) := by
       intro g hg
@@ -95,7 +89,6 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
     refine Set.Subset.antisymm ?_ fun _ ⟨t, ht⟩ ↦ ⟨⟨u t, hmem t⟩, ht⟩
     rintro _ ⟨l, rfl⟩
     exact hc.closure_subset (h.closure (continuous_id.smul continuous_const) l.property)
-  have hper := periodic_smul_of_return hmul hx
   refine Equidistributes.of_orbit H.isClosed_topologicalClosure hL hmem
     (hc.closure_eq.trans heq.symm) (timeAverageMeasure q p) ?_ ?_ ?_
   · rw [heq]

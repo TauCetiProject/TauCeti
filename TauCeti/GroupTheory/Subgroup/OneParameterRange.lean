@@ -44,15 +44,6 @@ def oneParameterRange : Subgroup G :=
 theorem mem_oneParameterRange_self (t : ℝ) : u t ∈ oneParameterRange u hmul :=
   (mem_oneParameterRange u hmul).mpr ⟨t, rfl⟩
 
-include hmul in
-/-- The time-one element raised to the power `n` gives the element at time `n`. -/
-theorem oneParameter_pow_eq_natCast (n : ℕ) : u 1 ^ n = u n := by
-  induction n with
-  | zero =>
-    rw [pow_zero, Nat.cast_zero]
-    exact mul_left_cancel (a := u 0) (by rw [← hmul, add_zero, mul_one])
-  | succ n ih => rw [pow_succ, ih, Nat.cast_succ, hmul]
-
 end Subgroup
 
 namespace TauCeti

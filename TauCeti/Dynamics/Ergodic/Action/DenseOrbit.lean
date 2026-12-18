@@ -106,7 +106,12 @@ theorem ae_dense_forward_tails [ErgodicSMul (Subgroup.oneParameterRange u hm) X 
   have hv' := (continuous_const_smul (u s)).continuousAt hv
   obtain ⟨n, hn, ht⟩ := ((hr _ hv').and_eventually
     (tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop (T - s)))).exists
-  rw [smul_iterate, Subgroup.oneParameter_pow_eq_natCast u hm] at hn
+  let φ := MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd)
+    (fun s t ↦ hm s.toAdd t.toAdd)
+  have he : u 1 ^ n = u n := by
+    simpa [φ, toAdd_pow, nsmul_eq_mul] using
+      (map_pow φ (Multiplicative.ofAdd 1) n).symm
+  rw [smul_iterate, he] at hn
   exact ⟨_, hn, s + n, sub_le_iff_le_add'.mp ht, by simp [hm, mul_smul]⟩
 
 end TauCeti
