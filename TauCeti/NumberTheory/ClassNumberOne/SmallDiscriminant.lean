@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassNumberOne.HeegnerNumbers
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.FundamentalDiscriminant
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 
 /-!
 # Imaginary quadratic fields of class number one with small discriminant
@@ -45,6 +45,7 @@ public section
 
 open Finset Module
 open TauCeti.BinaryQuadraticForm (classNumber_eq_card_primitiveReducedForms_of_discr_eq)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.NumberField
 
@@ -63,6 +64,6 @@ theorem classNumber_eq_one_iff_of_neg_fifty_one_lt_discr (hK : finrank ℚ K = 2
       (#(primitiveReducedForms n) = 1 ↔ n ∈ heegnerDiscriminants) := by
     simp only [mem_heegnerDiscriminants]
     decide +kernel
-  exact key n (by omega) (hn ▸ Multiquadratic.isFundamentalDiscr_discr hK)
+  exact key n (by omega) (hn ▸ @isFundamentalDiscr_discr K _ _ ⟨hK⟩)
 
 end TauCeti.NumberField

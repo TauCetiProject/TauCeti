@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Unramified.LocalStructure
 
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.RingTheory.Smooth.StandardSmooth
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Section
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
@@ -134,8 +135,9 @@ theorem comp_bijective [Algebra.Etale R S] :
     (maximalIdeal R) (ringJacobson_eq_maximalIdeal R).ge (AlgHom.ext fun s ↦ ?_), fun ψ ↦ ?_⟩
   · simpa [Ideal.Quotient.eq, ← residue_ne_zero_iff_isUnit, sub_eq_zero] using AlgHom.congr_fun h s
   -- Invert some `g ∉ ker ψ` to make `S` standard étale, and extend `ψ` to `S[1/g]`.
-  have : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ
-  obtain ⟨g, hg, _⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := R) (RingHom.ker ψ)
+  have : (RingHom.ker (ψ : S →+* ResidueField R)).IsPrime := RingHom.ker_isPrime _
+  obtain ⟨g, hg, _⟩ := Algebra.IsEtaleAt.exists_isStandardEtale (R := R)
+    (RingHom.ker (ψ : S →+* ResidueField R))
   have hg : IsUnit (ψ g) := isUnit_iff_ne_zero.mpr fun h ↦ hg (RingHom.mem_ker.mpr h)
   let ψ' : Localization.Away g →ₐ[R] ResidueField R :=
     IsLocalization.liftAlgHom (M := .powers g) (f := ψ) fun ⟨_, n, hn⟩ ↦ hn ▸ by
@@ -164,7 +166,9 @@ theorem existsUnique_algHom_comap_maximalIdeal_of_residueFieldMap_surjective [Al
   obtain ⟨τ, hτ, _⟩ := existsUnique_algHom_comp_eq ψ
   have hτ_comap : (maximalIdeal R).comap τ = 𝔮 := by
     rw [← τ.ker_residue_comp_eq_comap_maximalIdeal, hτ, hψ]
-  refine ⟨τ, hτ_comap, fun τ' hτ' ↦ comp_bijective.1 (algHom_residueField_eq_of_ker_eq ?_)⟩
+  refine ⟨τ, hτ_comap, fun τ' hτ' ↦
+    comp_bijective.1 (AlgHom.ker_injective_of_surjective residue_surjective ?_)⟩
+  beta_reduce
   rw [τ'.ker_residue_comp_eq_comap_maximalIdeal, τ.ker_residue_comp_eq_comap_maximalIdeal,
     hτ', hτ_comap]
 
@@ -218,10 +222,12 @@ theorem tfae_etale (R : Type u) [CommRing R] [_root_.IsLocalRing R] :
     existsUnique_algHom_comap_maximalIdeal_of_residueFieldMap_surjective h𝔮 hκ.surjective
   tfae_have 5 → 4 := by
     intro h S _ _ _ ψ
-    have : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ
+    have : (RingHom.ker (ψ : S →+* ResidueField R)).IsPrime := RingHom.ker_isPrime _
     have h𝔮 := ψ.comap_ker_residueField
-    obtain ⟨τ, hτ, -⟩ := h S (RingHom.ker ψ) h𝔮 (ψ.residueFieldMap_bijective_of_ker_eq rfl h𝔮)
-    refine ⟨τ, algHom_residueField_eq_of_ker_eq ?_⟩
+    obtain ⟨τ, hτ, -⟩ := h S (RingHom.ker (ψ : S →+* ResidueField R)) h𝔮
+      (ψ.residueFieldMap_bijective_of_ker_eq rfl h𝔮)
+    refine ⟨τ, AlgHom.ker_injective_of_surjective residue_surjective ?_⟩
+    beta_reduce
     rw [τ.ker_residue_comp_eq_comap_maximalIdeal, hτ]
   tfae_have 4 → 2 := by
     intro h

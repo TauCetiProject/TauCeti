@@ -56,7 +56,7 @@ theorem commutator_entry_mem_centralizerIdeal (X : Matrix ι ι R) (i j : ι) :
 with the base change of `X`. No reducedness assumption is imposed on the value algebra. -/
 theorem centralizerIdeal_le_ker_iff {A : Type*} [CommRing A] [Algebra R A]
     (X : Matrix ι ι R) (f : MvPolynomial (ι × ι) R →ₐ[R] A) :
-    centralizerIdeal X ≤ RingHom.ker f ↔
+    centralizerIdeal X ≤ RingHom.ker (f : MvPolynomial (ι × ι) R →+* A) ↔
       Commute ((Matrix.mvPolynomialX ι ι R).map f) (X.map (algebraMap R A)) := by
   classical
   rw [centralizerIdeal_def, Ideal.span_le]

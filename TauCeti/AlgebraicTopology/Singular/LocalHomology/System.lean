@@ -184,7 +184,6 @@ lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPoint
       -- The point section uses the singular functor's object, whereas the projection uses
       -- simplicial homology; `erw` unfolds these equal presentations before reassociating.
       erw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-      rfl
     _ = _ := (singularHomology₀Section_comp_singularHomologyComplSingletonIsoOfChart_hom
       R φ hx).symm
 
@@ -313,6 +312,21 @@ theorem singularHomologyToLocalHomology_eq_singularHomologyπ (x : M) {k : ℕ}
   exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ μ)
     (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id N
       (fun _ h ↦ absurd h (by simp)) k)
+
+/-- Changing the coefficients of a class of `Hₖ(M; N)` along `φ : N ⟶ N'` and taking its image in
+the local homology at `x` is taking the image first and changing the coefficients there. -/
+theorem singularHomologyToLocalHomology_singularHomologyFunctor_map {N' : ModuleCat.{w} Λ}
+    (φ : N ⟶ N') (x : M) {k : ℕ}
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
+      (TopCat.of M)) :
+    singularHomologyToLocalHomology N' x k
+        (((AlgebraicTopology.singularHomologyFunctor _ k).map φ).app _ z) =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap φ k
+        (singularHomologyToLocalHomology N x k z) := by
+  refine (singularHomologyToLocalHomology_eq_singularHomologyπ N' x _).trans (Eq.trans ?_
+    (congrArg _ (singularHomologyToLocalHomology_eq_singularHomologyπ N x z).symm))
+  exact ConcreteCategory.congr_hom ((TopPair.toSSetPair.obj
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)))).homologyπ_coefficient_naturality φ k) z
 
 /-- The local image at `x` of the class of a point `y` is the point class of `y` in the local
 homology at `x`; it vanishes for `y ≠ x` (`TauCeti.localHomologyPointClass_eq_zero_of_notMem`). -/

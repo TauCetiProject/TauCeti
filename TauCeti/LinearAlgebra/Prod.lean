@@ -65,14 +65,12 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
+* `LinearMap.bijective_prod_prodMap_iff`: the direct sum of two augmented maps is bijective
+  exactly when both are.
 * `LinearMap.surjective_of_surjective_prod_right`: the second component of a surjective map
   `(f, g)` to a product is surjective.
 * `LinearMap.prodMap_comp_append`: `f.prodMap g` sends an appended family of vectors of the two
   factors to the appended family of their images.
-* `LinearMap.prodMap_comp_inl`, `LinearMap.snd_comp_prodMap`: the commuting squares of the split
-  rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
-  `f.prodMap g` and `g`.
-* `LinearMap.prodMap_comp_inr`: `f.prodMap g` restricted to the second factor is `inr ∘ₗ g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
 * `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
   kernel of `g`.
@@ -413,10 +411,22 @@ theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (h
 theorem surjective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Surjective f)
     (hg : Function.Surjective g) : Function.Surjective (f.prodMap g) := hf.prodMap hg
 
+/-- **Augmented direct sums.** The direct sum `f.prodMap f'`, augmented by the direct sum of the
+conditions `g.prodMap g'`, is bijective exactly when both augmented maps `f.prod g` and
+`f'.prod g'` are. This is the binary form of `LinearMap.bijective_prod_piMap_iff`. -/
+theorem bijective_prod_prodMap_iff {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module R V₁]
+    [AddCommMonoid V₂] [Module R V₂] (f : M₁ →ₗ[R] M₃) (f' : M₂ →ₗ[R] M₄) (g : M₁ →ₗ[R] V₁)
+    (g' : M₂ →ₗ[R] V₂) :
+    Function.Bijective ((f.prodMap f').prod (g.prodMap g')) ↔
+      Function.Bijective (f.prod g) ∧ Function.Bijective (f'.prod g') := by
+  have h : ⇑((f.prodMap f').prod (g.prodMap g')) =
+      Equiv.prodProdProdComm M₃ V₁ M₄ V₂ ∘ Prod.map ⇑(f.prod g) ⇑(f'.prod g') := rfl
+  rw [h, Equiv.comp_bijective, Prod.map_bijective]
+
 /-- If `(f, g) : M₁ → M₂ × M₃` is surjective, then so is its second component `g`. -/
 theorem surjective_of_surjective_prod_right {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}
     (h : Function.Surjective (f.prod g)) : Function.Surjective g :=
-  -- `g` is `snd ∘ₗ f.prod g` by definition (`LinearMap.snd_prod` is proved by `rfl`).
+  -- `g` is `snd ∘ₗ f.prod g` by definition (`LinearMap.snd_comp_prod` is proved by `rfl`).
   Prod.snd_surjective.comp h
 
 /-- The product map `f × g` sends an appended family of vectors of the two factors to the appended
@@ -428,20 +438,6 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) 
   funext i
   induction i using Fin.addCases <;> simp
 
-/-- The left square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
-`0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
-theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
-
-/-- The counterpart of `LinearMap.prodMap_comp_inl` for the second factor: `f.prodMap g` restricted
-to `M₂` is `g` followed by the inclusion of `M₄`. -/
-theorem prodMap_comp_inr (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    f.prodMap g ∘ₗ inr R M₁ M₂ = inr R M₃ M₄ ∘ₗ g := by ext <;> simp
-
-/-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
-`0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
-theorem snd_comp_prodMap (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    snd R M₃ M₄ ∘ₗ f.prodMap g = g ∘ₗ snd R M₁ M₂ := by ext <;> simp
 variable (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄)
 
 /-- The kernel of `f.prodMap g` is `ker f × ker g`. -/
@@ -538,7 +534,7 @@ theorem subsingleton_quotient_range_of_surjective_prod {R M₁ M₂ M₃ : Type*
     [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₃]
     [Module R M₃] {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃} (h : Function.Surjective (f.prod g)) :
     Subsingleton (M₂ ⧸ range f) :=
-  -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_prod` is proved by `rfl`).
+  -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_comp_prod` is proved by `rfl`).
   Submodule.Quotient.subsingleton_iff.mpr (range_eq_top.mpr (Prod.fst_surjective.comp h))
 
 section AugmentedRing

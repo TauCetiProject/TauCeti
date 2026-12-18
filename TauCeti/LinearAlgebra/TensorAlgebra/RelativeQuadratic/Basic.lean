@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
+public import TauCeti.Algebra.Module.LinearMap.Scalars
 public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 
@@ -49,6 +50,12 @@ local instance : SMulCommClass S Sᵐᵒᵖ W := BalancedTensorProduct.outerSMul
 
 /-- The enveloping algebra acts on the two outer factors of the balanced tensor square. -/
 scoped instance : Module E W := TensorProduct.Algebra.module
+
+/-- The enveloping action on the balanced square restricts to its ground-ring action. -/
+scoped instance : IsScalarTower k E W := by
+  refine IsScalarTower.of_algebraMap_smul (R := k) (A := E) (M := W) fun a x ↦ ?_
+  rw [Algebra.TensorProduct.algebraMap_apply, TensorProduct.Algebra.smul_def, one_smul,
+    IsScalarTower.algebraMap_smul]
 
 /-- An `S`-subbimodule of the balanced tensor square, with both outer actions. -/
 abbrev Relations := Submodule E W
@@ -254,6 +261,11 @@ theorem eval₂_eq_zero_of_hom (g : RelativeQuadraticAlgebra R →ₐ[k] A)
   rw [← RelativeTensorAlgebra.lift_ι₂, ← h, AlgHom.comp_apply, mk_ι₂_eq_zero R hz,
     map_zero]
 
+/-- Degree-two evaluation in the quadratic quotient kills every defining relation. -/
+theorem eval₂_base_ι_eq_zero {z : W} (hz : z ∈ R) :
+    eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z = 0 :=
+  eval₂_eq_zero_of_hom R _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz
+
 /-- The specified base and generator maps extend uniquely exactly when degree-two
 multiplication kills the relation subbimodule. -/
 theorem existsUnique_lift_iff :
@@ -267,6 +279,32 @@ theorem existsUnique_lift_iff :
     exact ⟨lift R j f hl hr hR, ⟨lift_base R j f hl hr hR, lift_ι R j f hl hr hR⟩,
       fun _ hg ↦ hom_ext R (fun s ↦ (hg.1 s).trans (lift_base R j f hl hr hR s).symm)
         (fun x ↦ (hg.2 x).trans (lift_ι R j f hl hr hR x).symm)⟩
+
+section Scalar
+
+variable [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V] (P : Relations k k V)
+
+/-- Over the ground ring the base inclusion is the algebra map. -/
+@[simp]
+theorem base_eq_algebraMap (a : k) :
+    base P a = algebraMap k (RelativeQuadraticAlgebra P) a := by
+  simpa only [Algebra.algebraMap_self_apply] using (base P).commutes a
+
+variable (g : V →ₗ[k] A)
+  (hP : ∀ z ∈ P, eval₂ (Algebra.ofId k A) g
+    g.map_smul_eq_ofId_mul g.map_op_smul_eq_mul_ofId z = 0)
+
+/-- Over the ground ring every linear map killing the quadratic relations extends to
+an algebra homomorphism. Its image need not be commutative. -/
+def liftOfScalars : RelativeQuadraticAlgebra P →ₐ[k] A :=
+  lift P (Algebra.ofId k A) g _ _ hP
+
+/-- The scalar lift agrees with the original linear map on generators. -/
+@[simp]
+theorem liftOfScalars_ι (x : V) : liftOfScalars P g hP (ι P x) = g x :=
+  lift_ι P _ g _ _ hP x
+
+end Scalar
 
 end RelativeQuadraticAlgebra
 

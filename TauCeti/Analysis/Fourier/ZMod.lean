@@ -41,6 +41,7 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
 
 ## Main results
 
+* `ZMod.dft_comp_linearMap`: applying a complex-linear map to a signal commutes with its DFT.
 * `ZMod.sum_inner_dft_dft`: **Parseval's identity** `∑ₖ ⟪𝓕 Φ k, 𝓕 Ψ k⟫ = N ∑ⱼ ⟪Φ j, Ψ j⟫` for
   functions with values in a complex inner product space, and `ZMod.sum_norm_sq_dft`, its form
   `∑ₖ ‖𝓕 Φ k‖ ^ 2 = N ∑ⱼ ‖Φ j‖ ^ 2`.
@@ -67,9 +68,12 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
 * `ZMod.map_dft_of_comp_unitMul`: a cyclotomic coefficient map `σ` sends `𝓕 Φ k` to `𝓕 Ψ k`
   when `Ψ (d * j) = σ (Φ j)`.
 * `ZMod.sum_stdAddChar_symplectic_mul`: the symplectic characters
-  `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal.
+  `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal, and
+  `ZMod.sum_stdAddChar_symplectic`: each sums to zero unless `a = 0`.
 * `ZMod.dft_stdAddChar_mul`: the transform of the character `j ↦ stdAddChar (b * j)` is `N`
   times the indicator function of `b`.
+* `ZMod.dft_const`: the transform of a constant function `c` is `N c` times the indicator
+  function of `0`.
 
 ## References
 
@@ -83,6 +87,14 @@ public section
 open scoped InnerProductSpace DiscreteConvolution
 
 namespace ZMod
+
+/-- Applying a complex-linear map to the values of a signal commutes with the discrete Fourier
+transform. -/
+theorem dft_comp_linearMap {N : ℕ} [NeZero N] {E F : Type*}
+    [AddCommGroup E] [Module ℂ E] [AddCommGroup F] [Module ℂ F]
+    (φ : E →ₗ[ℂ] F) (f : ZMod N → E) : 𝓕 (φ ∘ f) = φ ∘ 𝓕 f := by
+  funext k
+  simp only [dft_apply, Function.comp_apply, map_sum, LinearMap.map_smul]
 
 /-- The normalized inverse discrete Fourier transform preserves uniform norm bounds. -/
 theorem norm_invDFT_le_of_forall_norm_le {N : ℕ} [NeZero N] {E : Type*}
@@ -258,6 +270,14 @@ theorem sum_stdAddChar_symplectic_mul (a y : Fin 2 → ZMod N) :
   by_cases h1 : a 1 - y 1 = 0 <;> by_cases h0 : y 0 - a 0 = 0 <;> simp [hya, h0, h1, sq]
 
 omit [NeZero v] in
+/-- The symplectic character `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` sums to `N²` if
+`a = 0` and to `0` otherwise. -/
+theorem sum_stdAddChar_symplectic (a : Fin 2 → ZMod N) :
+    ∑ x : Fin 2 → ZMod N, stdAddChar (a 1 * x 0 - a 0 * x 1) =
+      if a = 0 then (N : ℂ) ^ 2 else 0 := by
+  simpa [eq_comm] using sum_stdAddChar_symplectic_mul a 0
+
+omit [NeZero v] in
 /-- The discrete Fourier transform of the additive character `j ↦ e^{2πi b j / N}` is `N` times
 the indicator function of `b`. -/
 theorem dft_stdAddChar_mul (b : ZMod N) :
@@ -268,6 +288,17 @@ theorem dft_stdAddChar_mul (b : ZMod N) :
   rw [Finset.sum_congr rfl fun j _ ↦ by rw [show -(j * k) + b * j = j * (b - k) by ring],
     AddChar.sum_mulShift _ (isPrimitive_stdAddChar N), card]
   simp only [sub_eq_zero, eq_comm, Nat.cast_ite, Nat.cast_zero]
+
+omit [NeZero v] in
+/-- The discrete Fourier transform of the constant function `c` is `N c` times the indicator
+function of `0`. -/
+theorem dft_const (c : E) :
+    𝓕 (fun _ : ZMod N ↦ c) = fun k ↦ if k = 0 then (N : ℂ) • c else 0 := by
+  ext k
+  have h := congr_fun (dft_stdAddChar_mul (N := N) 0) k
+  simp only [zero_mul, AddChar.map_zero_eq_one, dft_apply, smul_eq_mul, mul_one] at h
+  rw [dft_apply, ← Finset.sum_smul, h]
+  split_ifs <;> simp
 
 section Parseval
 

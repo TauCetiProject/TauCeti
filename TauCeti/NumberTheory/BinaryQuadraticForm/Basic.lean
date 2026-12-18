@@ -62,7 +62,8 @@ associated bilinear form and so requires `2` to be invertible in `R`, which fail
 * `TauCeti.BinaryQuadraticForm.discrim`: its discriminant `b² - 4 a c`.
 * `TauCeti.BinaryQuadraticForm.eval`: its value `a x² + b x y + c y²` at `(x, y)`.
 * `TauCeti.BinaryQuadraticForm.map`: the form with coefficients mapped along a ring homomorphism,
-  for instance an integral form read over `ℤ_p` or `ℚ`.
+  for instance an integral form read over `ℤ_p` or `ℚ`; `TauCeti.BinaryQuadraticForm.map_val_mk`
+  says that the canonical integral lift of a form modulo `n` reduces back to it.
 * The instance `MulAction SL(2, R) (TauCeti.BinaryQuadraticForm R)`: the action
   `γ • f = f ∘ γ⁻¹`, for a commutative ring `R`.
 * `TauCeti.BinaryQuadraticForm.formsOfDiscrim D`: the binary quadratic forms over `R` of fixed
@@ -84,6 +85,8 @@ associated bilinear form and so requires `2` to be invertible in `R`, which fail
   `TauCeti.BinaryQuadraticForm.S_smul`: the action of `T ^ k`, `T` and `S` on coefficients.
 * `TauCeti.BinaryQuadraticForm.eval_add_mul_add_mul_of_sq_eq_zero`: the first-order coordinate
   change, which adds `ε * disc(f) * (x u + y v)` to `f(x, y)` when `ε ^ 2 = 0`.
+* `TauCeti.BinaryQuadraticForm.eval_eq_mul_add_sq_sub`: completing the square,
+  `f(x, y) = a (x + b y / (2 a))² - (disc(f) / (4 a)) y²` over a field of characteristic not `2`.
 * `TauCeti.BinaryQuadraticForm.isUnit_det_of_quadratic_identity`: a coordinate change
   producing a unit discriminant has unit determinant over any commutative ring.
 * `TauCeti.BinaryQuadraticForm.mem_formsOfDiscrim`: membership in `formsOfDiscrim D`.
@@ -348,6 +351,12 @@ theorem eval_map (φ : R →+* S) (f : BinaryQuadraticForm R) (x y : R) :
     (f.map φ).eval (φ x) (φ y) = φ (f.eval x y) := by
   simp [eval_def]
 
+/-- The integral form with the canonical lifts `ZMod.val` of the coefficients of a form modulo
+`n` reduces back to that form. -/
+theorem map_val_mk {n : ℕ} [NeZero n] (f : BinaryQuadraticForm (ZMod n)) :
+    (⟨f.a.val, f.b.val, f.c.val⟩ : BinaryQuadraticForm ℤ).map (Int.castRingHom _) = f := by
+  ext <;> simp
+
 end Map
 
 end Semiring
@@ -429,6 +438,16 @@ theorem eval_add_mul_add_mul_of_sq_eq_zero (f : BinaryQuadraticForm R) {ε : R} 
   linear_combination (f.a * (-2 * f.c * u + f.b * v) ^ 2 +
     f.b * (-2 * f.c * u + f.b * v) * (f.b * u - 2 * f.a * v) +
     f.c * (f.b * u - 2 * f.a * v) ^ 2) * hε
+
+/-- Completing the square: over a field of characteristic not `2`, a form with `a ≠ 0` is
+`f(x, y) = a (x + b y / (2 a))² - (disc(f) / (4 a)) y²`. -/
+theorem eval_eq_mul_add_sq_sub {K : Type*} [Field K] [NeZero (2 : K)]
+    (f : BinaryQuadraticForm K) (ha : f.a ≠ 0) (x y : K) :
+    f.eval x y = f.a * (x + f.b * y / (2 * f.a)) ^ 2 - f.discrim / (4 * f.a) * y ^ 2 := by
+  have h4 : (4 : K) = 2 * 2 := by norm_num
+  rw [eval_def, discrim_def, discrim, h4]
+  field_simp
+  ring
 
 /-- The discriminant of an integral binary form is zero or one modulo four. -/
 theorem discrim_emod_four_eq_zero_or_one (f : BinaryQuadraticForm ℤ) :

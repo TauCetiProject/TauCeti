@@ -39,7 +39,11 @@ Gaussian field and in the continuity criteria derived from it.
 * `TauCeti.canonicalCoveringNumber_antitone`: `N` is antitone.
 * `TauCeti.canonicalCoveringNumber_eq_one`: `N(ε) = 1` for nonempty `T` and `ε ≥ diam T`.
 * `TauCeti.canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top`: a finite entropy
-  integral up to `diam T / 2` forces `N(ε) < ⊤` for every `ε > 0`.
+  integral up to `diam T / 2` forces `N(ε) < ⊤` for every `ε > 0`; more generally
+  `TauCeti.entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top`: if `N(ε) = ⊤` for some
+  `ε > 0`, the entropy integral up to every `δ > 0` is `⊤`.
+* `TauCeti.exists_cover_card_eq_canonicalCoveringNumber`: a finite covering number is attained
+  by a cover.
 * `TauCeti.IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top`: for a
   second-order field, a finite entropy integral up to `diam T / 2` forces a finite diameter.
 * `TauCeti.entropyIntegral_eq_of_canonicalDiam_le`: the entropy integral does not grow beyond
@@ -47,6 +51,8 @@ Gaussian field and in the continuity criteria derived from it.
 * `TauCeti.IsSecondOrderField.canonicalCoveringNumber_eq_coveringNumber`: for a second-order
   field and `ε ≥ 0`, `N(ε)` is Mathlib's `Metric.coveringNumber` of `T` for the canonical
   pseudometric, so Mathlib's comparisons with packing numbers apply.
+* `TauCeti.exists_card_eq_of_le_canonicalCoveringNumber`: a covering number `N(ε) ≥ n` at a
+  radius `ε ≥ 0` yields `n` points pairwise at canonical distance greater than `ε`.
 
 ## References
 
@@ -147,15 +153,28 @@ theorem canonicalCoveringNumber_of_neg [Nonempty T] {ε : ℝ} (hε : ε < 0) :
   obtain ⟨c, -, hc⟩ := hC (Classical.arbitrary T)
   exact (canonicalDist_nonneg f P _ c).not_gt (hc.trans_lt hε)
 
+/-- A nonempty index set needs at least one ball to be covered. -/
+theorem one_le_canonicalCoveringNumber [Nonempty T] (ε : ℝ) : 1 ≤ canonicalCoveringNumber f P ε :=
+  le_canonicalCoveringNumber_iff.mpr fun C hC ↦ by
+    obtain ⟨c, hc, -⟩ := hC (Classical.arbitrary T)
+    exact_mod_cast Finset.one_le_card.mpr ⟨c, hc⟩
+
 /-- A nonempty index set is covered by a single ball of any radius `ε ≥ diam T`. -/
 theorem canonicalCoveringNumber_eq_one [Nonempty T] {ε : ℝ} (hε : 0 ≤ ε)
     (h : canonicalDiam f P ≤ ENNReal.ofReal ε) : canonicalCoveringNumber f P ε = 1 := by
   obtain t₀ := Classical.arbitrary T
-  refine le_antisymm ?_ (le_canonicalCoveringNumber_iff.mpr fun C hC ↦ ?_)
-  · simpa using canonicalCoveringNumber_le_card (C := {t₀}) fun t ↦
-      ⟨t₀, Finset.mem_singleton_self _, canonicalDist_le_of_canonicalDiam_le hε h t t₀⟩
-  · obtain ⟨c, hc, -⟩ := hC t₀
-    exact_mod_cast Finset.one_le_card.mpr ⟨c, hc⟩
+  refine le_antisymm ?_ (one_le_canonicalCoveringNumber ε)
+  simpa using canonicalCoveringNumber_le_card (C := {t₀}) fun t ↦
+    ⟨t₀, Finset.mem_singleton_self _, canonicalDist_le_of_canonicalDiam_le hε h t t₀⟩
+
+/-- A finite covering number is attained: if `N(ε) < ⊤`, there is a cover of `T` by exactly
+`N(ε)` closed balls of radius `ε` centred in `T`. -/
+theorem exists_cover_card_eq_canonicalCoveringNumber {ε : ℝ}
+    (h : canonicalCoveringNumber f P ε ≠ ⊤) :
+    ∃ C : Finset T, (∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε) ∧
+      (C.card : ℕ∞) = canonicalCoveringNumber f P ε := by
+  obtain ⟨C, hC, hcard⟩ := canonicalCoveringNumber_lt_iff.mp (ENat.lt_add_one_iff h |>.mpr le_rfl)
+  exact ⟨C, hC, le_antisymm (Order.le_of_lt_add_one hcard) (canonicalCoveringNumber_le_card hC)⟩
 
 /-- For a second-order field, if a single ball of radius `ε` covers `T`, the diameter of `T` is
 at most `2ε`. -/
@@ -266,6 +285,20 @@ theorem entropyIntegral_eq_of_canonicalDiam_le {δ : ℝ≥0∞} (h : canonicalD
       h₂ ⟨h₁.1, h₁.2.trans h⟩
     rw [indicator_of_notMem h₂, indicator_of_notMem h₁]
 
+/-- An infinite covering number at some radius `ε > 0` makes the entropy integral up to every
+`δ > 0` infinite: `N = ⊤`, hence `H^{1/2} = ⊤`, on the interval `(0, min ε δ]`. -/
+theorem entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top {δ : ℝ≥0∞} (hδ : δ ≠ 0)
+    {ε : ℝ} (hε : 0 < ε) (htop : canonicalCoveringNumber f P ε = ⊤) :
+    entropyIntegral f P δ = ⊤ := by
+  obtain ⟨r, -, hr0, hr⟩ := ENNReal.lt_iff_exists_real_btwn.mp (pos_iff_ne_zero.mpr hδ)
+  have hb : 0 < min ε r := lt_min hε (ENNReal.ofReal_pos.mp hr0)
+  have hle := mul_ofReal_le_entropyIntegral (f := f) (P := P) (c := ⊤)
+    ((ENNReal.ofReal_le_ofReal (min_le_right ε r)).trans hr.le) fun x hx ↦
+      (sqrtEntropy_eq_top_iff.mpr (top_unique (htop ▸
+        canonicalCoveringNumber_antitone (hx.2.trans (min_le_left ε r))))).ge
+  rw [ENNReal.top_mul (ENNReal.ofReal_pos.mpr hb).ne'] at hle
+  exact top_unique hle
+
 /-- A finite entropy integral up to `diam T / 2` forces finite covering numbers at every
 positive radius. -/
 theorem canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top
@@ -276,17 +309,8 @@ theorem canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top
   rcases eq_or_ne (canonicalDiam f P) 0 with h0 | h0
   · rw [canonicalCoveringNumber_eq_one hε.le (by rw [h0]; positivity)]
     exact ENat.one_lt_top
-  -- Otherwise `N = ⊤`, hence `H^{1/2} = ⊤`, on an interval `(0, b]` with `0 < b ≤ diam T / 2`.
-  rw [lt_top_iff_ne_top]
-  intro htop
-  obtain ⟨r, -, hr0, hr⟩ := ENNReal.lt_iff_exists_real_btwn.mp (ENNReal.half_pos h0)
-  have hb : 0 < min ε r := lt_min hε (ENNReal.ofReal_pos.mp hr0)
-  have hle := mul_ofReal_le_entropyIntegral (f := f) (P := P) (c := ⊤)
-    ((ENNReal.ofReal_le_ofReal (min_le_right ε r)).trans hr.le) fun x hx ↦
-      (sqrtEntropy_eq_top_iff.mpr (top_unique (htop ▸
-        canonicalCoveringNumber_antitone (hx.2.trans (min_le_left ε r))))).ge
-  rw [ENNReal.top_mul (ENNReal.ofReal_pos.mpr hb).ne'] at hle
-  exact h.ne (top_unique hle)
+  exact lt_top_iff_ne_top.mpr fun htop ↦ h.ne
+    (entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top (ENNReal.half_pos h0).ne' hε htop)
 
 /-- For a second-order field, a finite entropy integral up to `diam T / 2` forces a finite
 diameter: if `diam T = ∞`, no single ball covers `T`, so `H^{1/2} ≥ (log 2)^{1/2}` on
@@ -331,5 +355,30 @@ theorem IsSecondOrderField.canonicalCoveringNumber_eq_coveringNumber
       let ⟨c, hc, htc⟩ := hC t
       ⟨c, hc, (key t c).mpr htc⟩
     simpa using hcov.coveringNumber_le_encard (subset_univ _)
+
+/-- A covering number `N(ε) ≥ n` at a radius `ε ≥ 0` yields `n` points of `T` at canonical
+distance greater than `ε` from each other: a set of fewer than `N(ε)` points is not an
+`ε`-cover, so some point is farther than `ε` from all of them. The hypothesis `ε ≥ 0` is needed:
+for `ε < 0` and nonempty `T` the covering number is `⊤`, even for a single point. -/
+theorem exists_card_eq_of_le_canonicalCoveringNumber {ε : ℝ} (hε : 0 ≤ ε) {n : ℕ}
+    (h : (n : ℕ∞) ≤ canonicalCoveringNumber f P ε) :
+    ∃ F : Finset T, F.card = n ∧ ∀ s ∈ F, ∀ t ∈ F, s ≠ t → ε < canonicalDist f P s t := by
+  classical
+  induction n with
+  | zero => exact ⟨∅, by simp⟩
+  | succ n ih =>
+    obtain ⟨F, hcard, hF⟩ := ih ((Nat.cast_le.mpr n.le_succ).trans h)
+    obtain ⟨t, ht⟩ : ∃ t, ∀ c ∈ F, ε < canonicalDist f P t c := by
+      by_contra! hcov
+      have := h.trans (canonicalCoveringNumber_le_card hcov)
+      rw [hcard, Nat.cast_le] at this
+      omega
+    have htF : t ∉ F := fun htF ↦ by simpa using (ht t htF).trans_le' hε
+    refine ⟨insert t F, by rw [Finset.card_insert_of_notMem htF, hcard], fun s hs u hu hsu ↦ ?_⟩
+    rcases Finset.mem_insert.mp hs with rfl | hs' <;> rcases Finset.mem_insert.mp hu with rfl | hu'
+    · exact absurd rfl hsu
+    · exact ht u hu'
+    · exact canonicalDist_comm f P _ s ▸ ht s hs'
+    · exact hF s hs' u hu' hsu
 
 end TauCeti

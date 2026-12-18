@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Trace.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
+import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
 # Trace forms of newforms and the separation of Galois orbits
@@ -37,18 +38,29 @@ a union of distinct orbits is the sum of their trace forms.
 Since the newforms are linearly independent, a sum of newforms determines the multiset of its
 summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
 determines the conjugates of `f`: newforms with the same trace form are Galois conjugate. By the
-Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), a cusp form of weight `k` on `Γ₁(N)` is
-determined by its coefficients `a₁, …, a_B`, where `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence
-newforms whose trace forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits
-have distinct trace vectors `(a₁, …, a_B)`
-(`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`). The same holds for any
-two finite sets of newforms, such as unions of Galois orbits
-(`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`).
+Sturm bound (`CuspForm.eq_of_sturm_bound_SL2Z`), for `N ≠ 0` a cusp form of weight `k` on `Γ₁(N)`
+is determined by its coefficients `a₁, …, a_B`, where
+`B = TauCeti.sturmBound N k = max 0 ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. Hence newforms whose trace
+forms agree in `a₁, …, a_B` are Galois conjugate: distinct Galois orbits have distinct trace
+vectors `(a₁, …, a_B)` (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`).
+In fact these vectors are linearly independent over `ℂ`. The coefficient of each newform in a
+linear combination of orbit trace forms is the scalar attached to its orbit. This proves linear
+independence of the forms, which the injective map to the first `B` coefficients preserves.
+The separation result also holds for any two finite sets of newforms, such as unions of orbits
+(`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_sum_eq`). As integers, these coefficients
+make up the trace vector of `f` (`HeckeRing.GL2.Newform.traceVector`), ordered lexicographically:
+it is the same for Galois conjugates and separates the Galois orbits
+(`HeckeRing.GL2.Newform.traceVector_eq_traceVector_iff`), and its first entry is the degree
+`[K_f : ℚ]`.
 
 ## Main definitions
 
 * `HeckeRing.GL2.Newform.traceForm f`: the trace form `∑_φ f^φ` of `f`
   (`HeckeRing.GL2.Newform.traceForm_eq_sum`).
+* `HeckeRing.GL2.Newform.traceCoeff f n`: the coefficient `aₙ` of the trace form of `f`, as an
+  integer.
+* `HeckeRing.GL2.Newform.traceVector f`: the trace vector `(a₁, …, a_B)` of `f`, the integers
+  `HeckeRing.GL2.Newform.traceCoeff f n` for `1 ≤ n ≤ B`, compared lexicographically.
 * `HeckeRing.GL2.Newform.orbitTraceForm O`: the trace form `∑_{g ∈ O} g` of a Galois orbit `O`.
 
 ## Main results
@@ -68,8 +80,14 @@ two finite sets of newforms, such as unions of Galois orbits
   Galois orbit of `f`.
 * `HeckeRing.GL2.Newform.traceForm_smul`, `HeckeRing.GL2.Newform.traceForm_eq_traceForm_iff`:
   conjugate newforms have the same trace form, and only they do.
+* `HeckeRing.GL2.Newform.traceVector_eq_traceVector_iff`: two newforms have the same trace
+  vector exactly when they are Galois conjugate.
 * `HeckeRing.GL2.Newform.orbitTraceForm_mk`: **independence of the representative**, the trace
   form of the orbit of `f` is the trace form of `f`.
+* `HeckeRing.GL2.Newform.linearIndependent_orbitTraceForm`: the orbit trace forms are linearly
+  independent over `ℂ`.
+* `HeckeRing.GL2.Newform.linearIndependent_qExpansion_coeff_orbitTraceForm`: the coefficient
+  vectors `(a₁, …, a_B)` of the orbit trace forms are linearly independent over `ℂ`.
 * `HeckeRing.GL2.Newform.finsum_mem_biUnion_orbit`: **additivity**, the sum of the members of a
   union of distinct orbits is the sum of their trace forms.
 * `HeckeRing.GL2.Newform.eq_of_forall_qExpansion_coeff_orbitTraceForm_eq`: distinct Galois orbits
@@ -197,14 +215,15 @@ theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
   exact ⟨φ, hφ⟩
 
 /-- **Orbit separation.** If the trace forms of two newforms `f` and `g` of level `N` and weight
-`k` agree in the coefficients `a₁, …, a_B`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`, then `g` is a
-Galois conjugate of `f`. So distinct Galois orbits have distinct trace vectors `(a₁, …, a_B)`. -/
+`k` agree in the coefficients `a₁, …, a_B` up to the Sturm bound `B = sturmBound N k`, then `g`
+is a Galois conjugate of `f`. So distinct Galois orbits have distinct trace vectors
+`(a₁, …, a_B)`. -/
 theorem exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq {f g : Newform N k}
-    (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+    (h : ∀ n, 0 < n → n ≤ sturmBound N k →
       (qExpansion 1 f.traceForm).coeff n = (qExpansion 1 g.traceForm).coeff n) :
     ∃ φ, f.galoisConjugate φ = g :=
   exists_galoisConjugate_eq_of_traceForm_eq
-    (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
+    (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1, ← sturmBound_def]))
 
 /-! ### Galois orbits -/
 
@@ -230,6 +249,75 @@ theorem traceForm_eq_traceForm_iff {f g : Newform N k} :
   rw [orbit_eq_range_galoisConjugate]
   exact Set.mem_range_self φ
 
+/-! ### The integer coefficients of the trace form -/
+
+/-- The coefficient `aₙ` of the trace form of `f`, an integer
+(`exists_intCast_eq_qExpansion_coeff_traceForm`). -/
+def traceCoeff (f : Newform N k) (n : ℕ) : ℤ :=
+  (f.exists_intCast_eq_qExpansion_coeff_traceForm n).choose
+
+/-- The integer `traceCoeff f n` is the coefficient `aₙ` of the trace form of `f`. -/
+@[simp]
+theorem intCast_traceCoeff (f : Newform N k) (n : ℕ) :
+    (f.traceCoeff n : ℂ) = (qExpansion 1 f.traceForm).coeff n :=
+  (f.exists_intCast_eq_qExpansion_coeff_traceForm n).choose_spec
+
+/-- The first coefficient of the trace form is the degree `[K_f : ℚ]`. -/
+@[simp]
+theorem traceCoeff_one (f : Newform N k) : f.traceCoeff 1 = finrank ℚ (CoefficientField f) :=
+  Int.cast_injective (α := ℂ) (by simp)
+
+/-- The coefficients of the trace form are the same for Galois conjugate newforms. -/
+@[simp]
+theorem traceCoeff_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) (n : ℕ) :
+    (σ • f).traceCoeff n = f.traceCoeff n :=
+  Int.cast_injective (α := ℂ) (by simp)
+
+/-! ### Trace vectors -/
+
+/-- The **trace vector** `(a₁, …, a_B)` of `f`: the coefficients of its trace form up to the
+Sturm bound `B = sturmBound N k`, as integers, compared lexicographically. -/
+def traceVector (f : Newform N k) : Lex (Fin (sturmBound N k) → ℤ) :=
+  toLex fun i ↦ f.traceCoeff ((i : ℕ) + 1)
+
+/-- The entries of the trace vector are the coefficients `a₁, …, a_B` of the trace form. -/
+@[simp]
+theorem traceVector_apply (f : Newform N k) (i : Fin (sturmBound N k)) :
+    f.traceVector i = f.traceCoeff ((i : ℕ) + 1) :=
+  (rfl)
+
+/-- The trace vector is the same for Galois conjugate newforms. -/
+@[simp]
+theorem traceVector_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
+    (σ • f).traceVector = f.traceVector :=
+  congrArg toLex (funext fun _ ↦ traceCoeff_smul σ f _)
+
+/-- **A smaller first trace coefficient gives a smaller trace vector**: the first entry of the
+trace vector is `a₁`, and the lexicographic order compares the first entries first. The Sturm
+bound is positive (`ModularForm.sturmBound_pos`), so the first entry exists. -/
+theorem traceVector_lt_traceVector_of_traceCoeff_one_lt {f g : Newform N k}
+    (h : g.traceCoeff 1 < f.traceCoeff 1) : g.traceVector < f.traceVector := by
+  refine lt_of_not_ge fun hfg ↦ h.not_ge ?_
+  -- compare the entries `a₁` at the first index `0`, before which there are no entries
+  simpa using Pi.apply_le_of_toLex (x := ofLex f.traceVector) (y := ofLex g.traceVector)
+    (i := ⟨0, ModularForm.sturmBound_pos f.ne_zero⟩) hfg fun _ hj ↦ (Nat.not_lt_zero _ hj).elim
+
+/-- **The trace vector separates the Galois orbits**: two newforms of level `N` and weight `k`
+have the same trace vector exactly when they are Galois conjugate. By the Sturm bound, newforms
+whose trace forms agree in `a₁, …, a_B` are Galois conjugate
+(`exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq`). -/
+theorem traceVector_eq_traceVector_iff {f g : Newform N k} :
+    g.traceVector = f.traceVector ↔ g ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f := by
+  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [← hσ, traceVector_smul]⟩
+  obtain ⟨φ, rfl⟩ := exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq
+    (f := f) (g := g) fun n hn hnB ↦ by
+      have hi := congrFun (congrArg ofLex h) ⟨n - 1, by omega⟩
+      simp only [Pi.ofLex_apply, traceVector_apply, Nat.sub_add_cancel (Nat.succ_le_of_lt hn)]
+        at hi
+      rw [← intCast_traceCoeff, ← intCast_traceCoeff, hi]
+  rw [orbit_eq_range_galoisConjugate]
+  exact Set.mem_range_self φ
+
 /-! ### Trace forms of Galois orbits -/
 
 /-- The **trace form of a Galois orbit** `O` of newforms of level `N` and weight `k`: the sum
@@ -249,13 +337,32 @@ form of `f`, for each member `f` of the orbit. -/
 theorem orbitTraceForm_mk (f : Newform N k) : orbitTraceForm ⟦f⟧ = f.traceForm :=
   (orbitTraceForm_eq_finsum _).trans (traceForm_eq_finsum_orbit f).symm
 
+/-- The trace forms `orbitTraceForm O` of the Galois orbits of newforms of level `N` and
+weight `k` are linearly independent cusp forms over `ℂ`. -/
+theorem linearIndependent_orbitTraceForm :
+    LinearIndependent ℂ (orbitTraceForm (N := N) (k := k)) := by
+  classical
+  let := Fintype.ofFinite (Newform N k)
+  let := Fintype.ofFinite (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))
+  refine Fintype.linearIndependent_iff.mpr ?_
+  intro c hc O
+  obtain ⟨f, rfl⟩ := O.exists_rep
+  refine Fintype.linearIndependent_iff.mp linearIndependent_toCuspForm
+    (fun g : Newform N k ↦ c ⟦g⟧) ?_ f
+  -- Group the weighted sum of newforms by Galois orbit.
+  rw [← Finset.sum_fiberwise _ (fun g ↦ (⟦g⟧ : MulAction.orbitRel.Quotient
+    (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))), ← hc]
+  refine Finset.sum_congr rfl fun O _ ↦ ?_
+  rw [orbitTraceForm_eq_finsum, finsum_mem_eq_toFinset_sum, Finset.smul_sum]
+  apply Finset.sum_congr
+  · ext g
+    simp [MulAction.orbitRel.Quotient.mem_orbit]
+  · intro g hg
+    rw [← MulAction.orbitRel.Quotient.mem_orbit.mp (Set.mem_toFinset.mp hg)]
+
 /-- **Distinct Galois orbits have distinct trace forms.** -/
-theorem orbitTraceForm_injective : Function.Injective (orbitTraceForm (N := N) (k := k)) := by
-  intro O₁ O₂ h
-  obtain ⟨f, rfl⟩ := O₁.exists_rep
-  obtain ⟨g, rfl⟩ := O₂.exists_rep
-  rw [orbitTraceForm_mk, orbitTraceForm_mk, traceForm_eq_traceForm_iff] at h
-  exact (Quotient.sound h).symm
+theorem orbitTraceForm_injective : Function.Injective (orbitTraceForm (N := N) (k := k)) :=
+  linearIndependent_orbitTraceForm.injective
 
 /-- **Additivity over unions of orbits**: the sum of the members of a union of distinct Galois
 orbits is the sum of the trace forms of the orbits, which are disjoint
@@ -265,14 +372,26 @@ theorem finsum_mem_biUnion_orbit
     ∑ᶠ g ∈ ⋃ O ∈ S, O.orbit, g.toCuspForm = ∑ O ∈ S, orbitTraceForm O :=
   MulAction.finsum_mem_biUnion_orbit S (fun g ↦ g.toCuspForm) fun _ _ ↦ Set.toFinite _
 
+/-- The complex coefficient vectors `(a₁, …, a_B)` of the orbit trace forms are linearly
+independent over `ℂ`, where `B` is the Sturm bound. -/
+theorem linearIndependent_qExpansion_coeff_orbitTraceForm :
+    LinearIndependent ℂ (fun (O : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))
+      (i : Fin (sturmBound N k)) ↦ (qExpansion 1 (orbitTraceForm O)).coeff (i.val + 1)) := by
+  convert linearIndependent_orbitTraceForm.map'
+    (CuspForm.sturmCoeffsₗ (𝒢 := (Gamma1 N).map (mapGL ℝ)) k)
+    (LinearMap.ker_eq_bot.mpr CuspForm.sturmCoeffsₗ_injective) using 1
+  ext O i
+  simp [strictWidthInfty_Gamma1]
+
 /-- **Orbit separation**: distinct Galois orbits of newforms of level `N` and weight `k` have
-distinct trace vectors `(a₁, …, a_B)`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. -/
+distinct trace vectors `(a₁, …, a_B)`, up to the Sturm bound `B = sturmBound N k`. -/
 theorem eq_of_forall_qExpansion_coeff_orbitTraceForm_eq
     {O₁ O₂ : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)}
-    (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+    (h : ∀ n, 0 < n → n ≤ sturmBound N k →
       (qExpansion 1 (orbitTraceForm O₁)).coeff n = (qExpansion 1 (orbitTraceForm O₂)).coeff n) :
     O₁ = O₂ :=
-  orbitTraceForm_injective (CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1]))
+  linearIndependent_qExpansion_coeff_orbitTraceForm.injective
+    (funext fun i ↦ h (i.val + 1) (Nat.succ_pos _) i.isLt)
 
 /-! ### Checks -/
 
@@ -310,10 +429,10 @@ example [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k
   exact (natCard_orbit f).trans hf
 
 /-- Trace forms agreeing in `a₁, …, a_B` are equal, by the Sturm bound. -/
-example {f g : Newform N k} (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
+example {f g : Newform N k} (h : ∀ n, 0 < n → n ≤ sturmBound N k →
     (qExpansion 1 f.traceForm).coeff n = (qExpansion 1 g.traceForm).coeff n) :
     f.traceForm = g.traceForm :=
-  CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1])
+  CuspForm.eq_of_sturm_bound_SL2Z (by rwa [strictWidthInfty_Gamma1, ← sturmBound_def])
 
 /-- The sum of two distinct newforms has first coefficient `2`. -/
 example [DecidableEq (Newform N k)] {f g : Newform N k} (hfg : f ≠ g) :

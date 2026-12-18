@@ -39,6 +39,7 @@ under the integral sign under the usual domination hypothesis.
 * `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
 * `Real.fourier_eq_zero_of_not_integrable`, `Real.fourierInv_eq_zero_of_not_integrable`: the
   Fourier integral and the inverse Fourier integral of a non-integrable function are `0`.
+* `Real.enorm_fourierInv_le_lintegral_enorm`: `‖𝓕⁻ f w‖ₑ ≤ ∫⁻ ‖f‖ₑ`, for every `f`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
   integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`,
   `MeasureTheory.Integrable.fourierInv_sub`: so is the inverse Fourier integral.
@@ -141,6 +142,14 @@ theorem fourierInv_eq_zero_of_not_integrable {f : V → E} (hf : ¬Integrable f)
   ext w
   rw [fourierInv_eq_fourier_neg, fourier_eq_zero_of_not_integrable hf, Pi.zero_apply,
     Pi.zero_apply]
+
+/-- Every value of the inverse Fourier integral is bounded by the lower integral of the norm:
+`‖𝓕⁻ f w‖ₑ ≤ ∫⁻ v, ‖f v‖ₑ`. No measurability or integrability of `f` is assumed. -/
+theorem enorm_fourierInv_le_lintegral_enorm (f : V → E) (w : V) :
+    ‖𝓕⁻ f w‖ₑ ≤ ∫⁻ v, ‖f v‖ₑ := by
+  rw [fourierInv_eq]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun v => ?_)
+  simp only [Circle.eNorm_smul]
 
 end Real
 
@@ -271,7 +280,8 @@ theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ e
     exact eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ (enorm_fourier_apply_le_eLpNorm_one f))
   · have h : eLpNorm f 1 volume = ∞ := by
       by_contra h
-      exact hf (memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 h)))
+      exact hf (memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 h)))
     rw [h]
     exact le_top
 
@@ -284,7 +294,8 @@ theorem _root_.ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub {u v : V �
   by_cases hvg : eLpNorm (v - g) 1 volume = ∞
   · simp [hvg]
   have hvg' : Integrable (v - g) :=
-    memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 hvg))
+    memLp_one_iff_integrable.1
+      ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 hvg))
   -- `𝓕⁻ v` is continuous, so it agrees with `u` at the continuity point `x`: otherwise they
   -- would differ on a neighbourhood of `x`, which has positive measure.
   have hcont : Continuous (𝓕⁻ v) := by

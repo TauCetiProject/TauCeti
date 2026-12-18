@@ -37,6 +37,8 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
+* `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul`: the quadratic
+  form of `L` at the product of a vector with an eigenvector of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
   indicator vector of `S` is the number of edges from `S` to its complement.
 
@@ -112,6 +114,20 @@ theorem mul_dotProduct_mulVec_lapMatrix_mul {R : Type*} [CommRing R] (a ψ : V �
   rw [dotProduct_mulVec_lapMatrix, dotProduct_mulVec_lapMatrix, ← sum_add_distrib]
   refine sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk, Pi.mul_apply]; ring
+
+variable {G} in
+/-- **The Laplacian form of a product with an eigenvector.** If `L ψ = θ ψ`, the Laplacian form at
+`a ψ` is `θ` times its squared norm plus the remainder `∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y`. -/
+theorem mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul {R : Type*} [CommRing R]
+    {ψ : V → R} {θ : R} (hψ : G.lapMatrix R *ᵥ ψ = θ • ψ) (a : V → R) :
+    (a * ψ) ⬝ᵥ (G.lapMatrix R *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) +
+      ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ (a x - a y) ^ 2 * (ψ x * ψ y),
+        fun _ _ ↦ by dsimp only; ring⟩ e := by
+  have hθ : (a * a * ψ) ⬝ᵥ (G.lapMatrix R *ᵥ ψ) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
+    rw [hψ, dotProduct_smul, smul_eq_mul]
+    congr 1
+    exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
+  rw [mul_dotProduct_mulVec_lapMatrix_mul, hθ]
 
 /-- **The Laplacian quadratic form counts a cut.** Over any ring, the quadratic form of the
 Laplacian at the indicator vector of a vertex set `S` is the number of edges from `S` to its

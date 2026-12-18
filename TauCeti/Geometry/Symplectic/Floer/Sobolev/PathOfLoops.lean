@@ -199,8 +199,8 @@ private theorem stationaryJetCoeff_sub_smul_fst_apply (z : ℝ × ℝ) (v : F ×
       v.2.1 + I • (v.2.2 - (S - lam z.1 • ContinuousMap.const (AddCircle (1 : ℝ))
         (I • ContinuousLinearMap.id ℝ F)) (z.2 : AddCircle (1 : ℝ)) v.1) := by
   simp only [sub_apply, stationaryJetCoeff_apply,
-    AlmostComplexStructure.ofComplexModule_apply, ContinuousMap.sub_apply,
-    ContinuousMap.smul_apply, ContinuousMap.const_apply, smul_apply,
+    AlmostComplexStructure.ofComplexModule_apply,
+    ContinuousMap.const_apply, smul_apply,
     ContinuousLinearMap.id_apply, ContinuousLinearMap.coe_fst', smul_sub]
   rw [smul_comm I (lam z.1) (I • v.1), smul_smul, I_mul_I, neg_one_smul, smul_neg]
   abel
@@ -220,7 +220,7 @@ private theorem exists_norm_sub_smul_const_I_apply_le (hlam : Continuous lam)
       (I • ContinuousLinearMap.id ℝ F)) t‖ ≤ K := by
   obtain ⟨L, hL⟩ := exists_forall_norm_le_of_tendsto hlam hbot htop
   refine ⟨‖S‖ + L * ‖I • ContinuousLinearMap.id ℝ F‖, fun s t ↦ ?_⟩
-  rw [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.const_apply]
+  rw [sub_apply, smul_apply, ContinuousMap.const_apply]
   refine (norm_sub_le _ _).trans (add_le_add (S.norm_coe_le_norm t) ?_)
   rw [norm_smul]
   gcongr
@@ -361,21 +361,12 @@ private theorem norm_sub_stationaryJetCoeff_le {S' : C(AddCircle (1 : ℝ), F �
     {z : ℝ × ℝ} (hz : ∀ v, M z v = v.2.1 + I • (v.2.2 - S z.1 z.2 v.1)) :
     ‖M z - stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
       (fun t : ℝ ↦ S' t) z‖ ≤ ‖S z.1 - S'‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (S z.1 - S')) fun v ↦ ?_
-  have hv : (M z - stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun t : ℝ ↦ S' t) z) v = I • ((S' z.2 - S z.1 z.2) v.1) := by
-    rw [sub_apply, hz, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply,
-      sub_apply]
-    simp only [smul_sub]
-    abel
-  rw [hv, norm_smul, norm_I, one_mul]
-  calc ‖(S' z.2 - S z.1 z.2) v.1‖ ≤ ‖S' z.2 - S z.1 z.2‖ * ‖v.1‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖S z.1 - S'‖ * ‖v‖ := by
-      gcongr
-      · rw [norm_sub_rev, ← ContinuousMap.sub_apply]
-        exact ContinuousMap.norm_coe_le_norm _ _
-      · exact norm_fst_le v
+  have hMz : M z = stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun t : ℝ ↦ S z.1 t) z := ContinuousLinearMap.ext fun v ↦ by
+    rw [hz, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply]
+  rw [hMz]
+  exact (norm_stationaryJetCoeff_sub_le _ _ z).trans
+    (ContinuousMap.norm_coe_le_norm (S z.1 - S') z.2)
 
 /-- **The cylinder operator of a path of loops is Fredholm on `W^{1,2}`.** Let `S` be a continuous
 path of loops converging to `S₋` at `-∞` and to `S₊` at `∞`, loops of infinitesimally symplectic

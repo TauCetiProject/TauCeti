@@ -53,6 +53,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add`: the Cartan homotopy formula
   `L_δ = d ∘ ι_δ + ι_δ ∘ d` for an `R`-derivation `δ`, where `ι_δ` is contraction with the
   `S`-linear form on `Ω[S⁄R]` that `δ` induces.
+* `Derivation.deRhamLieDeriv_smul_derivation`: the Lie derivative along `s • δ` is
+  `s L_δ + ds ∧ ι_δ`.
 * `Derivation.deRhamLieDeriv_congr`, `Derivation.deRhamLieDeriv_zero`,
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
@@ -62,6 +64,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
+
+* `Derivation.deRhamLieDeriv_contractLeft_commutator`: `[L_δ, ι_ε] = ι_[δ,ε]` for
+  `R`-derivations `δ` and `ε`.
 
 ## Implementation notes
 
@@ -254,6 +259,24 @@ theorem deRhamLieDeriv_eq_extDeriv_contractLeft_add (δ : Derivation R S S)
   · simp [κ]
   · simp [κ]
 
+/-- **Scaling a vector field.** The Lie derivative along `s • δ` is `s` times the
+Lie derivative along `δ`, plus exterior multiplication by `ds` after contraction by `δ`. -/
+theorem deRhamLieDeriv_smul_derivation (δ : Derivation R S S) (s : S)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    (s • δ).deRhamLieDeriv (fun r ↦ by simp) x =
+      s • δ.deRhamLieDeriv (fun r ↦ by simp) x +
+        ExteriorAlgebra.ι S (KaehlerDifferential.D R S s) *
+          contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) δ.liftKaehlerDifferential x := by
+  have hLift : (s • δ).liftKaehlerDifferential = s • δ.liftKaehlerDifferential := by
+    apply Derivation.liftKaehlerDifferential_unique
+    ext t
+    simp
+  rw [deRhamLieDeriv_eq_extDeriv_contractLeft_add,
+    deRhamLieDeriv_eq_extDeriv_contractLeft_add]
+  rw [hLift, (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))).map_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply, extDeriv_smul, smul_add]
+  abel
+
 /-- `deRhamLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
 theorem deRhamLieDeriv_congr {δ₁ δ₂ : Derivation k S S}
     (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
@@ -385,5 +408,27 @@ theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}
   simp only [deRhamLieDeriv_zero, LinearMap.zero_apply, LinearMap.sub_apply,
     LinearMap.comp_apply] at h
   exact sub_eq_zero.mp h.symm
+
+/-- **Cartan commutator.** The commutator of the Lie derivative along `δ` and contraction
+along `ε` is contraction along the commutator `⁅δ, ε⁆`. -/
+theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    δ.deRhamLieDeriv (fun r ↦ by simp)
+        (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential x) -
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
+        (δ.deRhamLieDeriv (fun r ↦ by simp) x) =
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+        (⁅δ, ε⁆).liftKaehlerDifferential x := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s => simp [Derivation.commutator_apply]
+  | mul x y ihx ihy =>
+    simp only [contractLeft_mul, deRhamLieDeriv_mul, map_add, deRhamLieDeriv_involute]
+    rw [← ihx, ← ihy, sub_mul, mul_sub]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add]
+    rw [← ihx, ← ihy]
+    abel
 
 end Derivation

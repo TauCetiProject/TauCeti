@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
@@ -66,6 +67,8 @@ function on that subset: the frame is a local frame of the automorphy sheaf in t
   sheaf is invertible.
 * `Subgroup.CompactifiedQuotient.analyticAt_automorphyDescent_zero`: the coefficient of a section at
   a cusp is analytic at the cusp.
+* `Subgroup.CompactifiedQuotient.meromorphicOrderAt_automorphyDescent_mul_self`: the order at the
+  cusp of the coefficient of the square of a section.
 
 ## References
 
@@ -380,6 +383,69 @@ theorem coeff_mul_coeff (hF : IsAutomorphyFrame Γ' k U F) (hF' : IsAutomorphyFr
   · rw [hF.coeff_of_notMem hΓ _ fun h ↦ hyV h.1, hF'.coeff_of_notMem hΓ _ fun h ↦ hyV h.1,
       mul_zero]
 
+/-- The order of a local form upstairs is the ramification-weighted order of its coefficient
+downstairs plus the order of the local frame upstairs. The image of `τ` must lie in both the
+form domain `U` and the frame domain `V`. -/
+theorem analyticOrderAt_section {V : Opens Γ.CompactifiedQuotient}
+    {F G : ℍ → ℂ} (hF : IsAutomorphyFrame Γ' k V F)
+    (hle : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
+    (hG : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) G)
+    {τ : ℍ} (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U ⊓ V) :
+    analyticOrderAt (G ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) =
+      analyticOrderAt (hF.coeff hle hG ∘
+        (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))).symm)
+        (chartAt ℂ (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))
+          (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
+        Nat.card (stabilizer Γ τ) +
+      analyticOrderAt (F ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) := by
+  let p := ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ)
+  have hp := Γ.mdifferentiable_ofQuotient_comp_quotientMk.continuous
+  have hd := V.isOpen.mem_nhds hτ.2
+  have hu : ∀ᶠ σ in 𝓝 τ, p σ ∈ V :=
+    (hp.continuousAt (x := τ)).eventually hd
+  have hf : AnalyticAt ℂ (F ∘ (chartAt ℂ τ).symm)
+      (chartAt ℂ τ τ) := by
+    apply TauCeti.analyticAt_comp_chartAt_symm
+    filter_upwards [hu] with σ hσ
+    exact hF.isAutomorphySection.mdifferentiableAt σ hσ
+  have hc : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) ω (hF.coeff hle hG) (p τ) := by
+    refine (TauCeti.contMDiffAt_iff_eventually_mdifferentiableAt (by simp)).2 ?_
+    filter_upwards [U.isOpen.mem_nhds hτ.1, hd] with y hy hy'
+    exact hF.mdifferentiableAt_coeff hle hG ⟨hy, hy'⟩
+  have heq : G ∘ (chartAt ℂ τ).symm =ᶠ[𝓝 (chartAt ℂ τ τ)]
+      ((hF.coeff hle hG ∘ p) ∘ (chartAt ℂ τ).symm) *
+        (F ∘ (chartAt ℂ τ).symm) := by
+    filter_upwards [((chartAt ℂ τ).tendsto_symm (mem_chart_source ℂ τ)).eventually hu] with z hz
+    exact hF.eq_coeff_mul hle hG hz
+  have hpull := hc.comp τ Γ.contMDiff_ofQuotient_comp_quotientMk.contMDiffAt
+  have ha := hpull.analyticAt_comp_chartAt_symm
+  have hord := analyticOrderAt_comp_ofQuotient_quotientMk_comp_chartAt_symm τ hc
+  rw [analyticOrderAt_congr heq, analyticOrderAt_mul ha hf, hord]
+
+/-- A local frame has finite analytic order in the chart at every lift of its domain
+when the image of `Γ'` in `PSL(2, ℝ)` contains `Γ`, so the transformation law propagates
+vanishing across each `Γ`-orbit. -/
+theorem analyticOrderAt_ne_top {F : ℍ → ℂ}
+    (hF : IsAutomorphyFrame Γ' k U F)
+    (hle : Γ ≤ Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))))
+    {τ : ℍ} (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U) :
+    analyticOrderAt (F ∘ (chartAt ℂ τ).symm) (chartAt ℂ τ τ) ≠ ⊤ := by
+  intro ht
+  have hz : {σ : ℍ | F σ = 0} ∈ 𝓝 τ :=
+    ((chartAt ℂ τ).eventually_nhds' (fun σ ↦ F σ = 0) (mem_chart_source ℂ τ)).mp
+      (analyticOrderAt_eq_top.mp ht)
+  have hp : IsOpenMap (ofQuotient ∘ Quotient.mk (orbitRel Γ ℍ) : ℍ → Γ.CompactifiedQuotient) :=
+    isOpenMap_ofQuotient.comp isOpenMap_quotient_mk'_mul
+  have hx := hF.subset_closure_ne_zero hτ
+  obtain ⟨_, ⟨σ, hσ, rfl⟩, ρ, heq, hρ⟩ :=
+    mem_closure_iff_nhds.mp hx _ (hp.image_mem_nhds hz)
+  obtain ⟨γ, hγ⟩ := orbitRel_apply.mp (Quotient.exact (ofQuotient_injective heq))
+  obtain ⟨g, hg, hmap⟩ := _root_.Subgroup.mem_map.mp (hle γ.property)
+  simp only [Subgroup.smul_def] at hγ
+  rw [← hmap, QuotientGroup.mk'_apply, UpperHalfPlane.pslMk_smul] at hγ
+  apply hρ
+  rw [← hγ, hF.isAutomorphySection.apply_smul g hg σ, hσ, mul_zero]
+
 end IsAutomorphyFrame
 
 /-! ### Local frames are local bases -/
@@ -548,6 +614,18 @@ private theorem hasLocalFrame_ofQuotient
       exact (ψ.automorphyFrame_mul_automorphyDescent_of_mem hΓ.ge hkr hVo hf hfd hr
         (τ := ⟨σ, hσ' hσ⟩) hσV).symm
 
+/-- A local section over a neighbourhood of the cusp orbit of `D` is holomorphic on a horodisc of
+`D` of nonnegative height. -/
+theorem exists_mdifferentiableOn_horodisc {D : Γ.CuspDatum} {V : Opens Γ.CompactifiedQuotient}
+    (hV : ofCusp D.cuspOrbit ∈ V) {G : ℍ → ℂ}
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
+    ∃ A, 0 ≤ A ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G (TauCeti.Subgroup.CuspDatum.horodisc D A) := by
+  obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
+  refine ⟨max A 0, le_max_right A 0, fun σ hσ ↦ ?_⟩
+  exact (hG.mdifferentiableAt σ (hA ((ofQuotient_mem_cuspNhd_iff D A).mpr
+    ⟨σ, TauCeti.Subgroup.CuspDatum.horodisc_antitone D (le_max_left A 0) hσ, rfl⟩)))
+      |>.mdifferentiableWithinAt
+
 /-- **The coefficient of a section at a cusp is holomorphic at the cusp.** If `G` is a local
 section over a neighbourhood `V` of the cusp orbit of `D`, its coefficient with respect to the frame
 at the cusp is analytic at `q = 0`: on a high horodisc `G` is holomorphic and it is bounded at
@@ -558,15 +636,64 @@ theorem analyticAt_automorphyDescent_zero {D : Γ.CuspDatum} {s g : SL(2, ℝ)}
     {V : Opens Γ.CompactifiedQuotient} (hV : ofCusp D.cuspOrbit ∈ V) {G : ℍ → ℂ}
     (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
     AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r G) 0 := by
-  obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
-  have hfd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G (TauCeti.Subgroup.CuspDatum.horodisc D (max A 0)) :=
-    fun σ hσ ↦ (hG.mdifferentiableAt σ (hA ((ofQuotient_mem_cuspNhd_iff D A).mpr
-      ⟨σ, TauCeti.Subgroup.CuspDatum.horodisc_antitone D (le_max_left A 0) hσ, rfl⟩)))
-        |>.mdifferentiableWithinAt
+  obtain ⟨A, hA, hfd⟩ := exists_mdifferentiableOn_horodisc hV hG
   exact (TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent hs hg hk
     (fun τ _ ↦ hG.apply_smul g hgΓ τ) hfd ((OnePoint.isBoundedAt_iff
-      (CuspDatum.mapGL_inv_smul_infty hs)).mp (hG.isBoundedAt D hV)) (le_max_right A 0)
-        hr.le).analyticAt (ball_mem_nhds 0 (Real.exp_pos _))
+      (CuspDatum.mapGL_inv_smul_infty hs)).mp (hG.isBoundedAt D hV)) hA hr.le).analyticAt
+        (ball_mem_nhds 0 (Real.exp_pos _))
+
+/-- **The coefficient of the square of a section at a cusp.** Let `F` be a local section of weight
+`k` over a neighbourhood of the cusp orbit of `D`, and let `s` and `g ∈ Γ'` lift the scaling and
+the generator of `D`, with `ε ^ k = (-1) ^ r` for the sign `ε` of `s * g * s⁻¹` and `r < 2`. Near
+`q = 0`, the coefficient of `F ^ 2` in the frame of weight `2 k` and exponent `0` is `q ^ r` times
+the square of the coefficient of `F` in the frame of weight `k` and exponent `r`. -/
+theorem automorphyDescent_mul_self_eventuallyEq {D : Γ.CuspDatum} {s g : SL(2, ℝ)} {r : ℕ}
+    (hs : (s : PSL(2, ℝ)) = D.scaling) (hg : (g : PSL(2, ℝ)) = D.generator)
+    (hk : ((s * g * s⁻¹) 1 1 : ℝ) ^ k = (-1) ^ r) (hr : r < 2) (hgΓ : g ∈ Γ')
+    {V : Opens Γ.CompactifiedQuotient} (hV : ofCusp D.cuspOrbit ∈ V) {F : ℍ → ℂ}
+    (hF : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) F) :
+    TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * k) 0 (F * F) =ᶠ[𝓝 0]
+      (fun q ↦ q ^ r) * TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r F ^ 2 := by
+  obtain ⟨A, hA, hfd⟩ := exists_mdifferentiableOn_horodisc hV hF
+  have hFF := hF.mul_self
+  have hd := TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent hs hg hk
+    (fun τ _ ↦ hF.apply_smul g hgΓ τ) hfd
+    ((OnePoint.isBoundedAt_iff (CuspDatum.mapGL_inv_smul_infty hs)).mp (hF.isBoundedAt D hV))
+    hA hr.le
+  refine ((TauCeti.Subgroup.CuspDatum.eqOn_automorphyDescent hs hg
+    (TauCeti.Subgroup.CuspDatum.zpow_two_mul_conj hs hg k) (fun τ _ ↦ hFF.apply_smul g hgΓ τ)
+    (hfd.mul hfd)
+    ((OnePoint.isBoundedAt_iff (CuspDatum.mapGL_inv_smul_infty hs)).mp (hFF.isBoundedAt D hV))
+    hA two_pos ((continuousOn_id.pow r).mul (hd.continuousOn.pow 2))
+    fun τ hτ ↦ ?_).eventuallyEq_of_mem (ball_mem_nhds 0 (Real.exp_pos _))).symm
+  -- the square of the frame of weight `k` and exponent `r` is `q ^ r` times the frame of weight
+  -- `2 k` and exponent `0`
+  have h := TauCeti.Subgroup.CuspDatum.automorphyFrame_mul_automorphyDescent hs hg hk
+    (fun σ _ ↦ hF.apply_smul g hgΓ σ) hr hτ
+  rw [Pi.mul_apply, ← h, TauCeti.Subgroup.CuspDatum.automorphyFrame_def,
+    TauCeti.Subgroup.CuspDatum.automorphyFrame_def,
+    ← TauCeti.Subgroup.CuspDatum.sqrtCoordinate_sq, ← mul_neg (2 : ℤ) k, two_mul (-k),
+    zpow_add₀ (denom_ne_zero _ τ)]
+  generalize denom (Matrix.SpecialLinearGroup.mapGL ℝ s) τ ^ (-k) = c
+  simp only [Pi.mul_apply, Pi.pow_apply, id_eq]
+  ring
+
+/-- **The order of the coefficient of the square of a section at a cusp** is `r` plus twice the
+order of the coefficient of the section. -/
+theorem meromorphicOrderAt_automorphyDescent_mul_self {D : Γ.CuspDatum} {s g : SL(2, ℝ)} {r : ℕ}
+    (hs : (s : PSL(2, ℝ)) = D.scaling) (hg : (g : PSL(2, ℝ)) = D.generator)
+    (hk : ((s * g * s⁻¹) 1 1 : ℝ) ^ k = (-1) ^ r) (hr : r < 2) (hgΓ : g ∈ Γ')
+    {V : Opens Γ.CompactifiedQuotient} (hV : ofCusp D.cuspOrbit ∈ V) {F : ℍ → ℂ}
+    (hF : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) F) :
+    meromorphicOrderAt (TauCeti.Subgroup.CuspDatum.automorphyDescent D s (2 * k) 0 (F * F)) 0 =
+      r + 2 * meromorphicOrderAt (TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r F) 0 := by
+  have hd := (analyticAt_automorphyDescent_zero hs hg hk hr hgΓ hV hF).meromorphicAt
+  have hq : MeromorphicAt (fun q : ℂ ↦ q ^ r) 0 := (analyticAt_id.pow r).meromorphicAt
+  rw [meromorphicOrderAt_congr ((automorphyDescent_mul_self_eventuallyEq hs hg hk hr hgΓ hV
+      hF).filter_mono nhdsWithin_le_nhds), meromorphicOrderAt_mul hq (hd.pow 2),
+    meromorphicOrderAt_pow hd]
+  congr 1
+  simpa using fun_meromorphicOrderAt_pow_id_sub_const (x := (0 : ℂ)) (n := r)
 
 /-- **The local frame at a cusp.** About the cusp orbit of a cusp datum `D`, with the horodisc of
 height the width of `D`, the automorphic extension of the frame `denom s τ ^ (-k) * q₂ ^ r` in the

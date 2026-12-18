@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Word
+public import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Relabelling realized cluster seeds
@@ -86,6 +87,29 @@ theorem frozenEquiv_frozenEquiv {I'' K'' : Type*} {row'' : K'' ↪ I''}
     frozenEquiv fI fK hf (frozenEquiv eI eK hr j) =
       frozenEquiv (eI.trans fI) (eK.trans fK) (fun k ↦ by simp [hr, hf]) j :=
   (rfl)
+
+include hr in
+/-- Relabelling an exponent vector reads off its entry at a relabelled mutable row as the
+original entry at the original row. -/
+theorem domLCongr_apply_row (a : I →₀ ℤ) (k : K) :
+    Finsupp.domLCongr (R := ℤ) eI a (row' (eK k)) = a (row k) := by
+  rw [← hr, Finsupp.domLCongr_apply_apply]
+
+/-- Relabelling an exponent vector pulls back the frozen inverse set of `chartExponents` along
+`frozenEquiv`. -/
+theorem domLCongr_mem_chartExponents_iff (S' : Set {i : I' // i ∉ Set.range row'})
+    {a : I →₀ ℤ} :
+    Finsupp.domLCongr (R := ℤ) eI a ∈ chartExponents row' S' ↔
+      a ∈ chartExponents row (frozenEquiv eI eK hr ⁻¹' S') := by
+  rw [mem_chartExponents, mem_chartExponents]
+  constructor
+  · intro h i hi hS
+    rw [← Finsupp.domLCongr_apply_apply (R := ℤ) eI a i]
+    exact h (eI i) (frozenEquiv eI eK hr ⟨i, hi⟩).property hS
+  · intro h i' hi' hS'
+    obtain ⟨i, rfl⟩ := eI.surjective i'
+    rw [Finsupp.domLCongr_apply_apply]
+    exact h i ((apply_mem_range_row_iff eI eK hr i).not.mp hi') hS'
 
 variable {𝕂 R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B] [Algebra R B]
   [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I']
@@ -246,7 +270,7 @@ theorem IsMutation.reindex (h : s.IsMutation k t) :
       ExchangeMatrix.reindex_matrix, h.formMatrix_eq]
     simpa only [Matrix.reindex_apply, Equiv.symm_apply_apply] using
       (formMutation_submatrix row s.state.exchange.matrix s.formMatrix eI.symm.bijective
-        (symm_apply_row eI eK hr) (eK k)).symm
+        (eK k) (symm_apply_row eI eK hr (eK k))).symm
   coordinate_eq := by
     simpa only [reindex_monomial, Finsupp.domLCongr_single, exchangeElement_reindex,
       symm_apply_row eI eK hr, Equiv.symm_apply_apply] using h.coordinate_eq

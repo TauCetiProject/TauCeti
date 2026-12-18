@@ -9,7 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Arithmetic functions on nonzero ideals
@@ -34,7 +34,9 @@ It also carries the multiplicativity predicate
 relatively prime nonzero ideals — together with its two factorization consequences:
 `IsMultiplicative.map_prod` for a pairwise relatively prime finite product, and, over a number
 field, `IsMultiplicative.map_prod_pow` for a prime-power factorization of a nonzero ideal, the
-factorizations themselves being supplied by `Ideal.exists_eq_prod_pow`.
+factorizations themselves being supplied by `Ideal.exists_eq_prod_pow`. Its comparison
+principle `IsMultiplicative.eq_of_forall_primeIdealPow` says that multiplicative functions
+agreeing on all prime powers are equal.
 
 The two operations are inverse precisely on functions vanishing at the zero ideal. The resulting
 existence-and-uniqueness API is recorded without exposing the implementation of `zeroExtend`:
@@ -155,6 +157,27 @@ theorem IsMultiplicative.map_prod_pow (hf : f.IsMultiplicative)
   refine hf.map_prod _ S fun P _ Q _ hPQ ↦ ?_
   exact ((Ideal.isPrimeTo_asIdeal_iff.mpr (by simpa using hPQ)).pow (e P)).isRelPrime
     (Ideal.isPrimeTo_compl_singleton_iff.mpr ⟨e Q, rfl⟩)
+
+/-- `IsMultiplicative.map_prod_pow` with the prime powers written as
+`IsDedekindDomain.HeightOneSpectrum.primeIdealPow`. -/
+theorem IsMultiplicative.map_prod_primeIdealPow (hf : f.IsMultiplicative)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (e : HeightOneSpectrum (𝓞 K) → ℕ)
+    (A : (Ideal (𝓞 K))⁰) (hA : (A : Ideal (𝓞 K)) = ∏ P ∈ S, P.asIdeal ^ e P) :
+    f A = ∏ P ∈ S, f (P.primeIdealPow (e P)) :=
+  (hf.map_prod_pow S e A hA).trans <| Finset.prod_congr rfl fun P _ ↦
+    congrArg f (Subtype.ext (P.coe_primeIdealPow (e P)).symm)
+
+variable {g : IdealArithmeticFunction K}
+
+/-- **Multiplicative functions are determined by their prime-power values.** -/
+theorem IsMultiplicative.eq_of_forall_primeIdealPow (hf : f.IsMultiplicative)
+    (hg : g.IsMultiplicative)
+    (h : ∀ (P : HeightOneSpectrum (𝓞 K)) (n : ℕ), f (P.primeIdealPow n) = g (P.primeIdealPow n)) :
+    f = g := by
+  funext I
+  obtain ⟨S, e, hI⟩ := Ideal.exists_eq_prod_pow (nonZeroDivisors.coe_ne_zero I)
+  rw [hf.map_prod_primeIdealPow S e I hI, hg.map_prod_primeIdealPow S e I hI]
+  exact Finset.prod_congr rfl fun P _ ↦ h P (e P)
 
 end Factorization
 
@@ -327,8 +350,9 @@ private theorem zeroExtend_comap (e : K ≃+* L) (f : IdealArithmeticFunction K)
         f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)))) I =
       f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) := by
   rcases eq_or_ne I ⊥ with rfl | hI
-  · rw [zeroExtend_bot, Ideal.comap_bot_of_injective _
-      (RingOfIntegers.mapRingEquiv e).injective, zeroExtend_bot]
+  · rw [zeroExtend_bot, Ideal.comap_bot_of_injective
+      (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L) (RingOfIntegers.mapRingEquiv e).injective,
+      zeroExtend_bot]
   · rw [zeroExtend_of_ne _ hI]
 
 /-- **Transport along an isomorphism of fields.** An isomorphism `e : K ≃+* L` carries an ideal

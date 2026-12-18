@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.GeneralizedExtremeValue.Basic
 public import TauCeti.Probability.Distributions.Gumbel.PDF
 public import Mathlib.MeasureTheory.Measure.Support
@@ -362,16 +362,16 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with generalized extreme-value law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_generalizedExtremeValueMeasure
     (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_generalizedExtremeValuePDF m s ξ).aemeasurable
-    (by rwa [generalizedExtremeValueMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [generalizedExtremeValueMeasure_eq_withDensity] at hX)
+    (measurable_generalizedExtremeValuePDF m s ξ).aemeasurable
 
 /-- The canonical density of a random variable with generalized extreme-value law is its named
 density. -/
 theorem pdf_eq_generalizedExtremeValuePDF_of_hasLaw_generalizedExtremeValueMeasure
     (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) :
     pdf X P volume =ᵐ[volume] generalizedExtremeValuePDF m s ξ :=
-  pdf_eq_of_hasLaw_withDensity (measurable_generalizedExtremeValuePDF m s ξ).aemeasurable
-    (by rwa [generalizedExtremeValueMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [generalizedExtremeValueMeasure_eq_withDensity] at hX)
+    (measurable_generalizedExtremeValuePDF m s ξ).aemeasurable
 
 /-- The Radon–Nikodym derivative of a generalized extreme-value law is its named density. -/
 theorem rnDeriv_generalizedExtremeValueMeasure (m s ξ : ℝ) :

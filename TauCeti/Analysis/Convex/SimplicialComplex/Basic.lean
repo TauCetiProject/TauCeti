@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
 # Vertices and underlying spaces of geometric simplicial complexes
 
-Points of faces are vertices, and the vertex set is monotone under inclusion of complexes. The
-underlying space is compact for a finite face set, and closed when its closed simplices form a
-locally finite family.
+Points of faces are vertices, and the vertex set is monotone under inclusion of complexes. If every
+point of a set `A` in the underlying space is a vertex, as for a full lattice triangulation and its
+lattice, a face with vertices in `A` contains no other points of `A`
+(`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertices`). The underlying space
+is compact for a finite face set, and closed when its closed simplices form a locally finite
+family.
 -/
 
 public section
@@ -31,6 +35,17 @@ theorem mem_vertices_of_mem_faces {s : Finset E} (hs : s ∈ K.faces) {x : E} (h
 /-- The vertices of a subcomplex are vertices of the larger complex. -/
 theorem vertices_mono {L : SimplicialComplex 𝕜 E} (h : K ≤ L) : K.vertices ⊆ L.vertices :=
   fun _ hx => h hx
+
+/-- If every point of a set `A` in the underlying space of a complex is a vertex, then a face with
+vertices in `A` contains no points of `A` but its vertices. For a full lattice triangulation, `A`
+is the lattice. Other vertices of the complex need not lie in `A`. -/
+theorem convexHull_inter_eq_of_inter_subset_vertices {A : Set E} (hK : K.space ∩ A ⊆ K.vertices)
+    {s : Finset E} (hs : s ∈ K.faces) (hsA : (s : Set E) ⊆ A) :
+    convexHull 𝕜 (s : Set E) ∩ A = s :=
+  Set.Subset.antisymm
+    (fun _ hx => (K.vertex_mem_convexHull_iff
+      (hK ⟨K.convexHull_subset_space hs hx.1, hx.2⟩) hs).1 hx.1)
+    fun _ hx => ⟨subset_convexHull 𝕜 _ hx, hsA hx⟩
 
 /-- The underlying space of a geometric complex with finitely many faces is compact. -/
 theorem isCompact_space_of_finite {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
@@ -50,5 +65,14 @@ theorem isClosed_space_of_locallyFinite {𝕜 E : Type*} [Field 𝕜] [LinearOrd
     (hK : LocallyFinite fun s : K.faces => convexHull 𝕜 (s : Set E)) : IsClosed K.space := by
   rw [space, Set.biUnion_eq_iUnion]
   exact hK.isClosed_iUnion fun s => s.val.finite_toSet.isClosed_convexHull 𝕜
+
+/-- The affine dimension of a face plus one is its number of vertices. -/
+theorem finrank_direction_affineSpan_add_one {𝕜 E : Type*} [Field 𝕜] [PartialOrder 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {s : Finset E}
+    (hs : s ∈ K.faces) :
+    Module.finrank 𝕜 (affineSpan 𝕜 (s : Set E)).direction + 1 = s.card := by
+  have := (K.nonempty_of_mem_faces hs).coe_sort
+  rw [direction_affineSpan, ← Finset.setOfPred_mem, ← Subtype.range_coe_subtype]
+  simpa using (K.indep hs).finrank_vectorSpan_add_one
 
 end Geometry.SimplicialComplex

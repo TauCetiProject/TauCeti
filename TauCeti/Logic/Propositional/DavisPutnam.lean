@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.NAry
-public import TauCeti.Logic.Propositional.Resolution
+public import TauCeti.Logic.Propositional.Resolution.Basic
 
 /-!
 # Davis–Putnam variable elimination
@@ -49,8 +49,6 @@ contains the empty clause.
 -/
 
 public section
-
-open Std.Sat (Literal)
 
 namespace TauCeti.Propositional
 

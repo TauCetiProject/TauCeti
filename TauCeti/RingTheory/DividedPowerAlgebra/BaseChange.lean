@@ -250,3 +250,54 @@ theorem baseChangeHomogeneousEquiv_symm_dp_tmul (s : S) (m : M) :
 end Homogeneous
 
 end DividedPowerAlgebra
+
+namespace TauCeti.DividedPowerAlgebra
+
+open _root_.DividedPowerAlgebra
+
+variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
+variable (S : Type*) [CommSemiring S] [Algebra R S] (d : ℕ)
+
+/-- Taking a homogeneous component commutes with the extension of scalars. -/
+theorem baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj :
+    (baseChangeHomogeneousEquiv R M S d).toLinearMap ∘ₗ
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S =
+      TauCeti.homogeneousProj (homogeneousSubmodule (R := S) (M := S ⊗[R] M)) d ∘ₗ
+        (baseChangeEquiv R M S).toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearMap_apply,
+    coe_baseChangeHomogeneousEquiv_apply, TauCeti.homogeneousProj_apply]
+  rw [coe_decompose_baseChangeEquiv, LinearMap.baseChange_comp, LinearMap.comp_apply]
+
+/-- Scalar extension carries the degree-`d` component of a divided-power monomial
+to the degree-`d` component of the monomial with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
+          (∏ j, dp R (k j) (m j)) d) =
+      DirectSum.decompose (homogeneousSubmodule (R := S) (M := S ⊗[R] M))
+        (∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j)) d := by
+  have h := LinearMap.congr_fun
+    (baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj R M S d)
+    ((1 : S) ⊗ₜ[R] (∏ j, dp R (k j) (m j)))
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    AlgEquiv.toLinearMap_apply, baseChangeEquiv_tmul, one_smul, TauCeti.homogeneousProj_apply,
+    map_prod, map_apply_dp, TensorProduct.mk_apply] using h
+
+/-- Scalar extension sends a homogeneous divided-power monomial to the monomial
+with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) (hk : ∑ j, k j = d) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] ⟨∏ j, dp R (k j) (m j),
+          prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩) =
+      ⟨∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j),
+        prod_dp_mem_homogeneousSubmodule_of_sum_eq _ k hk⟩ := by
+  simpa only [decompose_prod_dp m k hk,
+    decompose_prod_dp (fun j ↦ (1 : S) ⊗ₜ[R] m j) k hk] using
+    baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp R M S d m k
+
+end TauCeti.DividedPowerAlgebra

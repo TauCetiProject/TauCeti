@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 public import Mathlib.GroupTheory.GroupExtension.Basic
@@ -34,6 +35,8 @@ cocycle with values in the dual group `H^∨`.
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
+  values on a generating set.
 * `TauCeti.CrossedCocycle.toSemidirectHom_smul` and `TauCeti.CrossedCocycle.toSplitting_smul`:
   gauge by `h` conjugates the lift by `SemidirectProduct.inl h`.
 * `TauCeti.CrossedCocycle.isConj_toSplitting_iff`: two splittings are conjugate exactly when the
@@ -148,6 +151,17 @@ theorem toSemidirectHom_smul (h : H) (c : CrossedCocycle (β.comp η)) (γ : Γ)
   ext <;> simp [mul_assoc]
 
 end SemidirectHom
+
+/-- Two crossed cocycles are equal if they agree on a set that generates the acting group. -/
+theorem ext_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
+    {S : Set Γ} (hS : Subgroup.closure S = ⊤) {c c' : CrossedCocycle α}
+    (h : ∀ s ∈ S, c s = c' s) : c = c' := by
+  apply toSemidirectHom_injective (β := α) (η := MonoidHom.id Γ)
+  apply MonoidHom.eq_of_eqOn_dense hS
+  intro s hs
+  apply SemidirectProduct.ext
+  · simpa only [left_toSemidirectHom] using h s hs
+  · simp only [right_toSemidirectHom]
 
 /-! ### Splittings of the semidirect product -/
 

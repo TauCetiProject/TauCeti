@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Principal
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
@@ -31,8 +32,15 @@ this file applies it to the binary and principal seeds. For a geometric binary s
 the polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
 the subtraction-free geometric coordinates of `YSeed.subtractionFreeCoordinate`. Specializing to
 the principal extension gives `Seed.classicalPrincipal` and the unique integral Laurent
-representatives `ExchangeMatrix.principalLaurent`, which are polynomial in the principal
-coefficient variables and regroup cleanly over `ℤ[u_i]`.
+representatives `ExchangeMatrix.principalLaurent`, which are nonzero, satisfy the integral
+exchange recurrence (`ExchangeMatrix.principalLaurent_append_singleton_mul`), are polynomial in
+the principal coefficient variables, and regroup cleanly over `ℤ[u_i]`.
+
+For a coefficient semifield `P` and a matrix without frozen rows, specializing the principal
+coefficient variables of `principalLaurent` to `y : K → P` and dividing by the realized
+F-polynomial value gives the formal normalized representative
+`ExchangeMatrix.normalizedLaurent B y w j` over `ℤ[P]`, compatible with coefficient-semifield
+homomorphisms (`ExchangeMatrix.mapRingHom_normalizedLaurent`).
 
 ## References
 
@@ -40,8 +48,10 @@ coefficient variables and regroup cleanly over `ℤ[u_i]`.
   Theorem 3.1.
 * A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double Bruhat
   cells*, Duke Math. J. 126 (2005), Theorem 1.5 and Corollary 1.12.
+* S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*, Invent. Math.
+  154 (2003), Proposition 11.2.
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
-  §2 and Proposition 3.6.
+  §2, Proposition 3.6 and Theorem 3.7.
 -/
 
 public section
@@ -692,6 +702,72 @@ theorem principalLaurent_append_singleton_of_ne
   apply B.principalLaurent_unique (w ++ [k]) j
   rw [principalPoint_append_singleton_of_ne B w h, B.toPolynomialFractionRing_principalLaurent]
 
+/-- Every integral principal Laurent coordinate is nonzero. -/
+theorem principalLaurent_ne_zero (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (j : K) : B.principalLaurent w j ≠ 0 := by
+  intro h0
+  have h := B.toPolynomialFractionRing_principalLaurent w j
+  rw [h0, map_zero] at h
+  exact ((B.principalPoint w j).isUnit.map (QsfZero.toFractionRing (K ⊕ K))).ne_zero h.symm
+
+private theorem toPolynomialFractionRing_prod_principal_pow
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (k : K) (ε : ℤ) :
+    LaurentRing.toPolynomialFractionRing
+        ((∏ j : K, LaurentRing.X (Sum.inr j) ^ (ε * B.cMatrix w j k)⁺.toNat) *
+          ∏ i : K, B.principalLaurent w i ^ (ε * (B.mutationWord w).matrix i k)⁺.toNat) =
+      QsfZero.toFractionRing (K ⊕ K)
+        ((∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (fun j ↦ Qsf.X (Sum.inr j)) i ^
+          (ε * (B.principalExtension.mutationWord w).matrix i k)⁺ : Qsf (K ⊕ K)) :
+          QsfZero (K ⊕ K)) := by
+  have hrw (u : Qsf (K ⊕ K)) (m : ℤ) :
+      QsfZero.toFractionRing (K ⊕ K) ((u ^ m⁺ : Qsf (K ⊕ K)) : QsfZero (K ⊕ K)) =
+        (QsfZero.toFractionRing (K ⊕ K) (u : QsfZero (K ⊕ K))) ^ m⁺.toNat := by
+    rw [Units.val_zpow_eq_pow_toNat u (posPart_nonneg m), map_pow]
+  rw [map_mul, map_prod, map_prod, Units.coe_prod, map_prod, Fintype.prod_sum_type, mul_comm]
+  congr 1
+  · refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_pow, B.toPolynomialFractionRing_principalLaurent, hrw,
+      B.principalExtension_mutationWord_matrix_eq_fromRows]
+    simp
+  · refine Finset.prod_congr rfl fun j _ ↦ ?_
+    rw [map_pow, LaurentRing.toPolynomialFractionRing_X, hrw]
+    simp [cMatrix_apply]
+
+/-- The integral exchange recurrence satisfied by `principalLaurent`. -/
+theorem principalLaurent_append_singleton_mul (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (k : K) :
+    B.principalLaurent (w ++ [k]) k * B.principalLaurent w k =
+      (∏ j : K, LaurentRing.X (Sum.inr j) ^ (B.cMatrix w j k)⁺.toNat) *
+          (∏ i : K, B.principalLaurent w i ^ ((B.mutationWord w).matrix i k)⁺.toNat) +
+        (∏ j : K, LaurentRing.X (Sum.inr j) ^ (B.cMatrix w j k)⁻.toNat) *
+          (∏ i : K, B.principalLaurent w i ^ ((B.mutationWord w).matrix i k)⁻.toNat) := by
+  apply LaurentRing.toPolynomialFractionRing_injective
+  have hpos := toPolynomialFractionRing_prod_principal_pow B w k 1
+  have hneg := toPolynomialFractionRing_prod_principal_pow B w k (-1)
+  simp only [one_mul, neg_one_mul] at hpos hneg
+  simp_rw [← posPart_neg]
+  rw [map_mul, map_add, hpos, hneg]
+  have hsub : B.principalPoint (w ++ [k]) k =
+      ((B.principalYSeed.mutationWord w).pointMutation (Trop.eval (Qsf.X ∘ Sum.inr)) k
+        (B.principalPoint w)) k := by
+    have h1 := congrFun (B.principalYSeed.subtractionFreeCoordinate_append_singleton w k) k
+    have h2 : B.principalYSeed.subtractionFreeCoordinate w = B.principalPoint w :=
+      funext (B.principalYSeed_subtractionFreeCoordinate w)
+    rw [B.principalYSeed_subtractionFreeCoordinate (w ++ [k]) k, h2] at h1
+    exact h1
+  have hex := (B.principalYSeed.mutationWord w).pointMutation_self_geometric
+    (Qsf.X ∘ Sum.inr) (B.principalPoint w) k
+  rw [← hsub, YSeed.toExtendedMatrix_mutationWord, B.toExtendedMatrix_principalYSeed] at hex
+  have hmul : B.principalPoint (w ++ [k]) k * B.principalPoint w k =
+      (∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (Qsf.X ∘ Sum.inr) i ^
+          ((B.principalExtension.mutationWord w).matrix i k)⁺) +
+        ∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (Qsf.X ∘ Sum.inr) i ^
+          (-((B.principalExtension.mutationWord w).matrix i k))⁺ := by
+    rw [hex, div_mul_cancel]
+  have hval := congrArg (fun u : Qsf (K ⊕ K) ↦ QsfZero.toFractionRing (K ⊕ K) (u : QsfZero _)) hmul
+  simp only [Units.val_mul, Units.val_add_of_subsingleton_addUnits, map_mul, map_add] at hval
+  simpa only [toPolynomialFractionRing_principalLaurent, Function.comp_def] using hval
+
 /-- After regrouping the principal coefficient variables into the base ring, every coefficient
 of `principalLaurent` is an ordinary polynomial in `ℤ[u_i]`. -/
 theorem sumAlgEquiv_principalLaurent_coeff_mem_partiallyLaurent
@@ -703,6 +779,59 @@ theorem sumAlgEquiv_principalLaurent_coeff_mem_partiallyLaurent
     simpa only [Set.image_empty, Set.union_empty] using
       B.principalLaurent_mem_partiallyLaurent w j
   exact LaurentRing.mem_partiallyLaurent_sum_iff.mp hmem a
+
+section NormalizedLaurent
+
+open CoefficientSemifield
+
+variable {P : Type*} [CoefficientSemifield P]
+
+/-- The formal integral Laurent representative over `ℤ[P]` of the `j`-th cluster variable
+reached along `w` from initial coefficients `y`, for a seed without frozen variables
+(`row = Embedding.refl K`): specialize the principal coefficient variables of
+`principalLaurent` to `y` and divide by the realized F-polynomial value. -/
+def normalizedLaurent (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (w : List K) (j : K) : LaurentRing (MonoidAlgebra ℤ P) K :=
+  MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
+    LaurentRing.specializeCoeff y (B.principalLaurent w j)
+
+/-- Unfolds `normalizedLaurent`. -/
+theorem normalizedLaurent_def (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (w : List K) (j : K) :
+    B.normalizedLaurent y w j =
+      MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
+        LaurentRing.specializeCoeff y (B.principalLaurent w j) :=
+  (rfl)
+
+/-- Before any mutations, the formal Laurent representative is the initial variable `X j`. -/
+@[simp]
+theorem normalizedLaurent_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (j : K) :
+    B.normalizedLaurent y [] j = LaurentRing.X j := by
+  simp [normalizedLaurent_def, ← MonoidAlgebra.one_def]
+
+/-- Appending a mutation leaves every nonpivot formal Laurent representative unchanged. -/
+@[simp]
+theorem normalizedLaurent_append_singleton_of_ne
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) (w : List K) {j k : K}
+    (h : j ≠ k) :
+    B.normalizedLaurent y (w ++ [k]) j = B.normalizedLaurent y w j := by
+  simp [normalizedLaurent_def, h]
+
+/-- Coefficient-semifield homomorphisms commute with forming the formal Laurent
+representatives over `ℤ[P]`. -/
+@[simp]
+theorem mapRingHom_normalizedLaurent {Q : Type*} [CoefficientSemifield Q]
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (φ : CoefficientSemifieldHom P Q) (w : List K) (j : K) :
+    AddMonoidAlgebra.mapRingHom (K →₀ ℤ) (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)
+        (B.normalizedLaurent y w j) =
+      B.normalizedLaurent (φ ∘ y) w j := by
+  rw [normalizedLaurent_def, normalizedLaurent_def, AddMonoidAlgebra.mapRingHom_smul,
+    LaurentRing.mapRingHom_specializeCoeff, ← Qsf.map_eval φ y (B.principalFPolynomial w j)]
+  simp [MonoidAlgebra.of_apply]
+
+end NormalizedLaurent
 
 end ExchangeMatrix
 

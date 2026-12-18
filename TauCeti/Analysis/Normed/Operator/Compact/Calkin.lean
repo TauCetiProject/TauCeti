@@ -120,7 +120,6 @@ theorem mk_surjective : Function.Surjective (mk 𝕜 E) :=
   Ideal.Quotient.mkₐ_surjective 𝕜 _
 
 /-- An operator vanishes in the Calkin algebra exactly when it is compact. -/
-@[simp]
 theorem mk_eq_zero_iff {T : E →L[𝕜] E} : mk 𝕜 E T = 0 ↔ IsCompactOperator T := by
   rw [mk_apply, TwoSidedIdeal.Quotient.eq_zero_iff_mem, mem_compactOperatorIdeal]
 

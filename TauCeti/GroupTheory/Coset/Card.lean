@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Cardinality of coset spaces
@@ -32,6 +34,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
 * `Subgroup.card_quotient_lt_card_of_ne_bot`: in a finite group, the coset space of a
   nontrivial subgroup has smaller cardinality than the group.
+* `QuotientGroup.finite_support_indicator_of_isFiniteRelIndex`: if `K ∩ K'` has finite index in
+  `K'`, the indicator of `K'` is supported on finitely many left cosets of `K`.
 -/
 
 public section
@@ -41,6 +45,18 @@ open Set
 namespace Subgroup
 
 variable {G : Type*} [Group G] {W : Subgroup G} {K : Set G}
+
+/-- If the group order is nonzero in a semiring, so is the order of every subgroup. -/
+theorem natCast_card_ne_zero_of_natCast_card_group_ne_zero {A : Type*} [Semiring A]
+    (H : Subgroup G) (hG : (Nat.card G : A) ≠ 0) : (Nat.card H : A) ≠ 0 :=
+  ne_zero_of_dvd_ne_zero hG (Nat.cast_dvd_cast H.card_subgroup_dvd_card)
+
+/-- If the `Fintype.card` of the group is nonzero in a semiring, so is the order of every
+subgroup. -/
+theorem natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero {A : Type*} [Semiring A]
+    [Fintype G] (H : Subgroup G) (hG : (Fintype.card G : A) ≠ 0) : (Nat.card H : A) ≠ 0 :=
+  H.natCast_card_ne_zero_of_natCast_card_group_ne_zero
+    (by simpa only [Nat.card_eq_fintype_card] using hG)
 
 /-- For a union `K` of left cosets of `W`, the coset of `g` meets `K` only when `g ∈ K`. -/
 @[to_additive /-- For a union `K` of cosets of `W`, the coset of `g` meets `K` only when
@@ -124,3 +140,20 @@ theorem card_quotient_lt_card_of_ne_bot [Finite G] (H : Subgroup G) (hH : H ≠ 
   exact lt_mul_of_one_lt_right Nat.card_pos hcard
 
 end Subgroup
+
+namespace QuotientGroup
+
+variable {A G : Type*} [Zero A] [One A] [Group G] {K K' : Subgroup G}
+
+/-- If `K ∩ K'` has finite index in `K'`, the indicator of `K'` is supported on finitely many left
+cosets of `K`: a left coset of `K` meeting `K'` is the image of a left coset of `K ∩ K'` in `K'`. -/
+theorem finite_support_indicator_of_isFiniteRelIndex [K.IsFiniteRelIndex K'] :
+    (Function.support fun q : G ⧸ K ↦ (K' : Set G).indicator (1 : G → A) q.out).Finite := by
+  refine (Set.finite_range fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K)).subset
+    fun q hq ↦ ?_
+  -- `q.out = q.out * 1 ∈ K' K` lies in the coset of the representative of a coset of `K` in `K'`
+  obtain ⟨w, hw⟩ := QuotientGroup.exists_out_inv_mul_mem (H := K)
+    (Set.mem_mul.mpr ⟨q.out, Set.mem_of_indicator_ne_zero hq, 1, K.one_mem, mul_one _⟩)
+  exact ⟨w, by rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]; exact hw⟩
+
+end QuotientGroup

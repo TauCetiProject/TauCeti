@@ -185,7 +185,7 @@ private theorem exists_etale_tensor_affineBlowup_of_algEquiv {P A : Type*} [Comm
         (ResidueField A ⊗[A] (maximalIdeal A).affineBlowup x (Localization.Away x)) := by
   have : IsRegularLocalRing P := IsRegularLocalRing.of_formallySmooth (R := K)
   exact exists_etale_tensor_affineBlowup_of_isUnit_det_hessian hy
-    (fun i j ↦ by simp [← hb, Finsupp.single_apply, eq_comm]) hf hH
+    (fun i j ↦ by simp [← hb, Finsupp.single_apply]) hf hH
     ((φ : P ⧸ Ideal.span {f} →+* A).comp (Ideal.Quotient.mk _))
     (φ.surjective.comp Ideal.Quotient.mk_surjective)
     ((RingHom.ker_comp_of_injective _ φ.injective).trans (Ideal.mk_ker))
@@ -205,7 +205,8 @@ closed point, and the fibre `κ ⊗[A] A[𝔪/x]` of this blowup over the closed
 `κ`-algebra of dimension two. -/
 theorem exists_etale_tensor_affineBlowup_of_formallyUnramified (b : Basis ι Q Ω[Q⁄K])
     (π : Q →ₐ[K] A) (hπ : Function.Surjective π) {g : σ → Q}
-    (hg : RingHom.ker π = Ideal.span (Set.range g)) (hσ : Fintype.card σ + 1 = Fintype.card ι)
+    (hg : RingHom.ker (π : Q →+* A) = Ideal.span (Set.range g))
+    (hσ : Fintype.card σ + 1 = Fintype.card ι)
     (hsing : fittingIdeal A Ω[A⁄K] 1 ≠ ⊤) :
     ∃ x y : A, maximalIdeal A = Ideal.span {x, y} ∧ y ^ 2 ∈ Ideal.span {x} * maximalIdeal A ∧
       Module.finrank (ResidueField A)

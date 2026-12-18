@@ -56,8 +56,9 @@ structure for strictly unital modules.
   `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: composites of
   homomorphisms induce composites of chain maps up to homotopy.
 * `TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor` and
-  `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module,
-  induced maps take values in `M ⊗ N'` and composite homotopies in `M ⊗ N''`.
+  `TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor`: for a strictly unital module
+  with cycle idempotents, induced maps and composite homotopies land in the box product if
+  the final matrix has columns fixed by the target idempotents.
 * `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_act_eq_zero`,
   `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_isBounded` and
   `TauCeti.TypeDStructure.typeABoxMap_idMorphism_of_lt`: the identity morphism induces the identity
@@ -597,12 +598,58 @@ private theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul [CharP R 2]
           typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) z) := by abel
     _ = _ := by rw [add_self_eq_zero_of_charTwo R, zero_add]
 
+section UnitIdem
+
+omit [DecidableEq X] [DecidableEq X']
+
+-- Row maps, their homotopies and the morphism differential depend only on the coefficient
+-- matrices. Assigning the unit to every generator lets us form the auxiliary cone of any
+-- cycle without imposing either support condition on its entries.
+private def withUnitIdem (N : TypeDStructure d ι X) : TypeDStructure d (fun _ : Unit => 1) X where
+  idem _ := ()
+  coeff := N.coeff
+  idem_mul_coeff _ _ := one_mul _
+  coeff_mul_idem _ _ := mul_one _
+  map_coeff_add_coeff_mul_coeff := N.map_coeff_add_coeff_mul_coeff
+
+private theorem withUnitIdem_coeff (N : TypeDStructure d ι X) :
+    N.withUnitIdem.coeff = N.coeff :=
+  (rfl)
+
+private theorem mem_morphisms_withUnitIdem (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
+    (F : Matrix X X' A) : F ∈ morphisms N.withUnitIdem N'.withUnitIdem :=
+  mem_morphisms_iff.mpr fun _ _ => ⟨one_mul _, mul_one _⟩
+
+private theorem morphismDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (N' : TypeDStructure d ι X') :
+    morphismDifferential N.withUnitIdem N'.withUnitIdem = morphismDifferential N N' := by
+  refine LinearMap.ext fun F => ?_
+  rw [morphismDifferential_apply, morphismDifferential_apply, withUnitIdem_coeff,
+    withUnitIdem_coeff]
+
+end UnitIdem
+
+variable (N N' N'' Mm)
+
+private theorem typeABoxDifferential_withUnitIdem :
+    N.withUnitIdem.typeABoxDifferential Mm = N.typeABoxDifferential Mm := by
+  rw [typeABoxDifferential_def, typeABoxDifferential_def, withUnitIdem_coeff]
+
+private theorem typeABoxMap_withUnitIdem (F : Matrix X X' A) :
+    typeABoxMap N.withUnitIdem N'.withUnitIdem Mm F = typeABoxMap N N' Mm F :=
+  (rfl)
+
+private theorem typeABoxCompHomotopy_withUnitIdem (F : Matrix X X' A) (G : Matrix X' X'' A) :
+    typeABoxCompHomotopy N.withUnitIdem N'.withUnitIdem N''.withUnitIdem Mm F G =
+      typeABoxCompHomotopy N N' N'' Mm F G :=
+  (rfl)
+
 end Core
 
 /-- **Composites of homomorphisms induce composites of chain maps up to homotopy, for a bounded
 module.** Over a ring of characteristic two, let the operations `m_{k+1}` of `M` vanish for
-`k ≥ K`, and let `F` from `N` to `N'` and `G` from `N'` to `N''` be homomorphisms of type `D`
-structures. Then the map `T_{F G}` of box tensor products induced by the composite morphism
+`k ≥ K`, and let `F` from `N` to `N'` and `G` from `N'` to `N''` be cycles of the morphism
+differential with no support restrictions. Then the map `T_{F G}` induced by the product
 `F * G` and the composite `T_G ∘ T_F` of the induced maps are chain homotopic, with homotopy
 `TauCeti.TypeDStructure.typeABoxCompHomotopy`:
 `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂`. -/
@@ -610,18 +657,22 @@ theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero [CharP R 2]
     (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X') (N'' : TypeDStructure d ι X'')
     (Mm : UngradedAInfinityRightModule d M) {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0)
     {F : Matrix X X' A} {G : Matrix X' X'' A} (hF : morphismDifferential N N' F = 0)
-    (hG : G ∈ morphisms N' N'') (hG' : morphismDifferential N' N'' G = 0) (φ : X → M) :
+    (hG : morphismDifferential N' N'' G = 0) (φ : X → M) :
     typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) + typeABoxMap N N'' Mm (F * G) φ =
       N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) +
-        typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) :=
-  typeABoxMap_typeABoxMap_add_typeABoxMap_mul (hG := hG) (hG' := hG')
-    (bound_of_act_eq_zero hK) (bound_of_act_eq_zero hK) (bound_of_act_eq_zero hK)
-    (bound_of_act_eq_zero hK) hF φ
+        typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) := by
+  rw [← morphismDifferential_withUnitIdem] at hF hG
+  simpa only [typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,
+    typeABoxCompHomotopy_withUnitIdem] using
+    typeABoxMap_typeABoxMap_add_typeABoxMap_mul
+      (hG := mem_morphisms_withUnitIdem N' N'' G) (hG' := hG)
+      (bound_of_act_eq_zero hK) (bound_of_act_eq_zero hK) (bound_of_act_eq_zero hK)
+      (bound_of_act_eq_zero hK) hF φ
 
 /-- **Composites of homomorphisms of bounded type `D` structures induce composites of chain maps
 up to homotopy.** Over a ring of characteristic two, let heights on the generators of `N`, `N'` and
 `N''` strictly increase along their nonzero coefficients, and let `F` from `N` to `N'` and `G` from
-`N'` to `N''` be homomorphisms of type `D` structures. Then, whatever the operations of `M`,
+`N'` to `N''` be cycles of the morphism differential. Then, whatever the operations of `M`,
 `T_G ∘ T_F + T_{F G} = ∂'' ∘ K + K ∘ ∂` with the homotopy
 `K = TauCeti.TypeDStructure.typeABoxCompHomotopy`. -/
 theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt [CharP R 2] (N : TypeDStructure d ι X)
@@ -629,23 +680,27 @@ theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt [CharP R 2] (N : TypeD
     (Mm : UngradedAInfinityRightModule d M) (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
     (h' : X' → ℕ) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (h'' : X'' → ℕ)
     (hh'' : ∀ x y, N''.coeff x y ≠ 0 → h'' x < h'' y) {F : Matrix X X' A} {G : Matrix X' X'' A}
-    (hF : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N'')
-    (hG' : morphismDifferential N' N'' G = 0) (φ : X → M) :
+    (hF : morphismDifferential N N' F = 0) (hG : morphismDifferential N' N'' G = 0) (φ : X → M) :
     typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) + typeABoxMap N N'' Mm (F * G) φ =
       N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) +
         typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) := by
+  rw [← morphismDifferential_withUnitIdem] at hF hG
+  rw [← withUnitIdem_coeff] at hh hh' hh''
   -- The mapping cone of `G` is bounded by the height of `X''` shifted above that of `X'`.
   have hB₃ := bound_of_lt Mm h' hh' h'' hh''
-  have hB := bound_of_lt (N' := cone N' N'' G hG hG') Mm h hh (sumHeight h' h'')
+  have hB := bound_of_lt (N' := cone _ _ G (mem_morphisms_withUnitIdem N' N'' G) hG)
+    Mm h hh (sumHeight h' h'')
     (fun a b hab => hB₃.fromBlocks_mem G a b (by rwa [cone_coeff] at hab))
-  have hB₁ := bound_of_lt (N' := N') Mm h hh h' hh'
-  have hB₂ := bound_of_lt (N' := N'') Mm h hh h'' hh''
+  have hB₁ := bound_of_lt Mm h hh h' hh'
+  have hB₂ := bound_of_lt Mm h hh h'' hh''
   -- Bring the four bounds to a common arity.
   set K := (univ.sup h + univ.sup (sumHeight h' h'') + 2) + (univ.sup h + univ.sup h' + 2) +
     (univ.sup h + univ.sup h'' + 2) + (univ.sup h' + univ.sup h'' + 2)
-  exact typeABoxMap_typeABoxMap_add_typeABoxMap_mul (hB.mono (K' := K) (by omega))
-    (hB₁.mono (K' := K) (by omega)) (hB₂.mono (K' := K) (by omega))
-    (hB₃.mono (K' := K) (by omega)) hF φ
+  simpa only [typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,
+    typeABoxCompHomotopy_withUnitIdem] using
+    typeABoxMap_typeABoxMap_add_typeABoxMap_mul (hB.mono (K' := K) (by omega))
+      (hB₁.mono (K' := K) (by omega)) (hB₂.mono (K' := K) (by omega))
+      (hB₃.mono (K' := K) (by omega)) hF φ
 
 end Composition
 
@@ -657,32 +712,53 @@ variable {X'' : Type*} [Fintype X''] [DecidableEq X'']
   {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'} {N'' : TypeDStructure d ι X''}
   {Mm : UngradedAInfinityRightModule d M}
 
-/-- **A morphism induces a map into the box tensor product over the idempotents** when `M` is
-strictly unital and the idempotents are cycles, over a ring of characteristic two: `T_F` takes
-values in `M ⊗ N'`, since the idempotent of `z` is a right unit for the column `z` of
-`fromBlocks δ F 0 δ'`. -/
-theorem typeABoxMap_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
-    (hι : ∀ s, d (ι s) = 0) {F : Matrix X X' A} (hF : F ∈ morphisms N N') (φ : X → M) :
+section Support
+
+variable [CharP R 2] {d' : A →ₗ[R] A} {Mm' : UngradedAInfinityRightModule d' M}
+
+/-- The induced map lands in the box product if the target idempotents fix the columns of
+`F` and the positive-length operations agree with those of a strictly unital module for which
+the idempotents are cycles. -/
+theorem typeABoxMap_mem_typeABoxTensor_of_act_succ_eq (hMm' : Mm'.IsStrictlyUnital ι)
+    (hact : ∀ n, Mm.act (n + 1) = Mm'.act (n + 1)) (hι : ∀ s, d' (ι s) = 0)
+    {F : Matrix X X' A} (hF : F * N'.idMorphism = F) (φ : X → M) :
     typeABoxMap N N' Mm F φ ∈ N'.typeABoxTensor Mm := mem_typeABoxTensor_iff.mpr fun z => by
   rw [typeABoxMap_apply]
-  refine hMm.act_one_matrix_twistedDifferential_apply (X ⊕ X') (hι _) ?_ (map_zero _)
+  refine hMm'.act_one_matrix_twistedDifferential_apply_of_act_succ_eq (X ⊕ X') hact (hι _) ?_
+    (fun _ => by simp)
   rintro (x | x)
-  exacts [(mem_morphisms_iff.mp hF x z).2, N'.coeff_mul_idem x z]
+  exacts [mul_idMorphism_eq_self_iff.mp hF x z, N'.coeff_mul_idem x z]
 
-/-- **The homotopy between composites takes values in the box tensor product over the
-idempotents** when `M` is strictly unital and the idempotents are cycles, over a ring of
-characteristic two: for a matrix `F` and a morphism `G` from `N'` to `N''`,
-`TauCeti.TypeDStructure.typeABoxCompHomotopy` takes values in `M ⊗ N''`, since the idempotent of
-`z` is a right unit for the column `z` of its block upper-triangular matrix. -/
-theorem typeABoxCompHomotopy_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
-    (hι : ∀ s, d (ι s) = 0) (F : Matrix X X' A) {G : Matrix X' X'' A}
-    (hG : G ∈ morphisms N' N'') (φ : X → M) :
+/-- For a strictly unital module with cycle idempotents, `T_F` lands in the box product whenever
+the target idempotents fix the columns of `F`. -/
+theorem typeABoxMap_mem_typeABoxTensor (hMm : Mm.IsStrictlyUnital ι)
+    (hι : ∀ s, d (ι s) = 0) {F : Matrix X X' A} (hF : F * N'.idMorphism = F) (φ : X → M) :
+    typeABoxMap N N' Mm F φ ∈ N'.typeABoxTensor Mm :=
+  typeABoxMap_mem_typeABoxTensor_of_act_succ_eq hMm (fun _ => rfl) hι hF φ
+
+/-- The composite homotopy lands in the box product if the final idempotents fix the columns
+of `G` and the positive-length operations agree with those of a strictly unital module for
+which the idempotents are cycles. -/
+theorem typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq (hMm' : Mm'.IsStrictlyUnital ι)
+    (hact : ∀ n, Mm.act (n + 1) = Mm'.act (n + 1)) (hι : ∀ s, d' (ι s) = 0)
+    (F : Matrix X X' A) {G : Matrix X' X'' A} (hG : G * N''.idMorphism = G) (φ : X → M) :
     typeABoxCompHomotopy N N' N'' Mm F G φ ∈ N''.typeABoxTensor Mm :=
   mem_typeABoxTensor_iff.mpr fun z => by
-  rw [typeABoxCompHomotopy_apply]
-  refine hMm.act_one_matrix_twistedDifferential_apply (X ⊕ (X' ⊕ X'')) (hι _) ?_ (map_zero _)
-  rintro (_ | x | x)
-  exacts [zero_mul _, (mem_morphisms_iff.mp hG x z).2, N''.coeff_mul_idem x z]
+    rw [typeABoxCompHomotopy_apply]
+    refine hMm'.act_one_matrix_twistedDifferential_apply_of_act_succ_eq (X ⊕ (X' ⊕ X'')) hact
+      (hι _) ?_ (fun _ => by simp)
+    rintro (_ | x | x)
+    exacts [zero_mul _, mul_idMorphism_eq_self_iff.mp hG x z, N''.coeff_mul_idem x z]
+
+/-- For a strictly unital module with cycle idempotents, the composite homotopy for `F` and `G`
+lands in the box product whenever the final idempotents fix the columns of `G`. -/
+theorem typeABoxCompHomotopy_mem_typeABoxTensor (hMm : Mm.IsStrictlyUnital ι)
+    (hι : ∀ s, d (ι s) = 0) (F : Matrix X X' A) {G : Matrix X' X'' A}
+    (hG : G * N''.idMorphism = G) (φ : X → M) :
+    typeABoxCompHomotopy N N' N'' Mm F G φ ∈ N''.typeABoxTensor Mm :=
+  typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq hMm (fun _ => rfl) hι F hG φ
+
+end Support
 
 /-- The operations of arity at least three of the matrix module of `X ⊕ X` vanish when one input
 is the off-diagonal block `fromBlocks 0 I 0 0`, for a strictly unital module: along every path its
@@ -811,19 +887,19 @@ theorem typeABoxMap_idMorphism_of_lt (hMm : Mm.IsStrictlyUnital ι) (h : X → �
 
 /-- **Homotopy invariance of the box tensor product with a bounded module.** Over a ring of
 characteristic two, let `M` be strictly unital with operations `m_{k+1}` vanishing for `k ≥ K`.
-Let `F` from `N` to `N'` and `G` from `N'` to `N` be homomorphisms of type `D` structures whose
+Let `F` from `N` to `N'` and `G` from `N'` to `N` be cycles of the morphism differential whose
 composite `F * G` is homotopic to the identity, `∂H = F * G + id`. Then on `M ⊗ N`,
 `T_G ∘ T_F + id = ∂ L + L ∂` with `L = K + T_H`, where `K` is
-`TauCeti.TypeDStructure.typeABoxCompHomotopy`. When the idempotents are cycles and `H` is a
-morphism, `L` takes values in `M ⊗ N`
+`TauCeti.TypeDStructure.typeABoxCompHomotopy`. When the idempotents are cycles and fix the
+columns of `G` and `H`, `L` takes values in `M ⊗ N`
 (`TauCeti.TypeDStructure.typeABoxCompHomotopy_mem_typeABoxTensor` and
 `TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor`), so with the symmetric statement for
 `G * F` a homotopy equivalence of type `D` structures induces a homotopy equivalence of box tensor
 products over the idempotents. -/
 theorem typeABoxMap_typeABoxMap_add_of_act_eq_zero [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
     {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0) {F : Matrix X X' A} {G : Matrix X' X A}
-    {H : Matrix X X A} (hF : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N)
-    (hG' : morphismDifferential N' N G = 0)
+    {H : Matrix X X A} (hF : morphismDifferential N N' F = 0)
+    (hG : morphismDifferential N' N G = 0)
     (hH : morphismDifferential N N H = F * G + N.idMorphism) {φ : X → M}
     (hφ : φ ∈ N.typeABoxTensor Mm) :
     typeABoxMap N' N Mm G (typeABoxMap N N' Mm F φ) + φ =
@@ -834,20 +910,20 @@ theorem typeABoxMap_typeABoxMap_add_of_act_eq_zero [CharP R 2] (hMm : Mm.IsStric
   rw [typeABoxMap_idMorphism_of_act_eq_zero hMm hK hφ] at h₂
   -- Add `T_G ∘ T_F + T_{F G} = ∂ K + K ∂` and `T_{F G} + id = ∂ T_H + T_H ∂`.
   exact add_eq_map_add_add_of_charTwo R _
-    (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N Mm hK hF hG hG' φ) h₂
+    (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N Mm hK hF hG φ) h₂
 
 /-- **Homotopy invariance of the box tensor product of bounded type `D` structures.** Over a ring
 of characteristic two, let `M` be strictly unital, and let heights on the generators of `N` and
 `N'` strictly increase along their nonzero coefficients. Let `F` from `N` to `N'` and `G` from `N'`
-to `N` be homomorphisms of type `D` structures with `∂H = F * G + id`. Then on `M ⊗ N`,
+to `N` be cycles of the morphism differential with `∂H = F * G + id`. Then on `M ⊗ N`,
 `T_G ∘ T_F + id = ∂ L + L ∂` with `L = K + T_H`, where `K` is
 `TauCeti.TypeDStructure.typeABoxCompHomotopy`; see
 `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_of_act_eq_zero`. -/
 theorem typeABoxMap_typeABoxMap_add_of_lt [CharP R 2] (hMm : Mm.IsStrictlyUnital ι) (h : X → ℕ)
     (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
     (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) {F : Matrix X X' A} {G : Matrix X' X A}
-    {H : Matrix X X A} (hF : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N)
-    (hG' : morphismDifferential N' N G = 0)
+    {H : Matrix X X A} (hF : morphismDifferential N N' F = 0)
+    (hG : morphismDifferential N' N G = 0)
     (hH : morphismDifferential N N H = F * G + N.idMorphism) {φ : X → M}
     (hφ : φ ∈ N.typeABoxTensor Mm) :
     typeABoxMap N' N Mm G (typeABoxMap N N' Mm F φ) + φ =
@@ -858,7 +934,7 @@ theorem typeABoxMap_typeABoxMap_add_of_lt [CharP R 2] (hMm : Mm.IsStrictlyUnital
   rw [typeABoxMap_idMorphism_of_lt hMm h hh hφ] at h₂
   -- Add `T_G ∘ T_F + T_{F G} = ∂ K + K ∂` and `T_{F G} + id = ∂ T_H + T_H ∂`.
   exact add_eq_map_add_add_of_charTwo R _
-    (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt N N' N Mm h hh h' hh' h hh hF hG hG' φ) h₂
+    (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt N N' N Mm h hh h' hh' h hh hF hG φ) h₂
 
 end StrictUnit
 

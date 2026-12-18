@@ -30,6 +30,12 @@ index of `Λ × 1 = Γ ⊓ ker snd` in `Γ`.
 For topological groups and discrete `Γ`, this map is a covering map; see
 `TauCeti.Topology.Algebra.Group.Quotient.Prod`.
 
+The file also treats central quotients of a product, with separate notation: `G` is a group and
+`A` is a commutative group, unrelated to the `A` and `K` of the material on `Γ`. Since
+`Z(G × A) = Z(G) × A`, the inclusion `g ↦ (g, 1)` induces an isomorphism
+`TauCeti.centralQuotientInl : G ⧸ Z(G) ≃* (G × A) ⧸ Z(G × A)`. The isoclinism
+`TauCeti.Isoclinism.inl` from `G` to `G × A` uses it.
+
 ## Main declarations
 
 * `Subgroup.prodQuotientMap`: the map `(A ⧸ Λ) × K → (A × K) ⧸ Γ`.
@@ -39,6 +45,8 @@ For topological groups and discrete `Γ`, this map is a covering map; see
   finite centre.
 * `Subgroup.pow_natCard_map_snd_mem_comap_inl`: if that image has `m` elements, then `γᵐ` lies in
   `Λ × 1` for every `γ ∈ Γ`.
+* `TauCeti.centralQuotientInl`: for a commutative group `A`, the isomorphism
+  `G ⧸ Z(G) ≃* (G × A) ⧸ Z(G × A)` induced by the inclusion `g ↦ (g, 1)`.
 
 ## References
 
@@ -150,3 +158,42 @@ theorem pow_natCard_map_snd_mem_comap_inl {γ : A × K} (hγ : γ ∈ Γ) :
   exact pow_mem hγ m
 
 end Subgroup
+
+namespace TauCeti
+
+open Subgroup
+
+variable (G A : Type*) [Group G] [Group A] [IsMulCommutative A]
+
+/-- The isomorphism `G ⧸ Z(G) ≃* (G × A) ⧸ Z(G × A)` induced by the inclusion `g ↦ (g, 1)`, for
+a commutative group `A`. -/
+def centralQuotientInl : G ⧸ center G ≃* (G × A) ⧸ center (G × A) :=
+  MulEquiv.ofBijective
+    (QuotientGroup.map _ _ (MonoidHom.inl G A) fun g hg ↦ by
+      rw [mem_comap, MonoidHom.inl_apply, Subgroup.center_prod, mem_prod]
+      exact ⟨hg, one_mem _⟩) <| by
+    refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
+    · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+      rw [QuotientGroup.map_mk, QuotientGroup.eq_one_iff, Subgroup.center_prod] at hx
+      exact (QuotientGroup.eq_one_iff g).2 hx.1
+    · obtain ⟨⟨g, a⟩, rfl⟩ := QuotientGroup.mk_surjective x
+      refine ⟨g, ?_⟩
+      rw [QuotientGroup.map_mk, QuotientGroup.eq, Subgroup.center_prod, center_eq_top (G := A)]
+      exact ⟨by simp, mem_top _⟩
+
+/-- The isomorphism `centralQuotientInl G A` sends the class of `g` to the class of `(g, 1)`. -/
+@[simp]
+theorem centralQuotientInl_mk (g : G) :
+    centralQuotientInl G A (g : G ⧸ center G) = ((g, 1) : G × A) :=
+  (rfl)
+
+/-- The inverse of `centralQuotientInl G A` sends the class of `(g, a)` to the class of `g`. -/
+@[simp]
+theorem centralQuotientInl_symm_mk (g : G) (a : A) :
+    (centralQuotientInl G A).symm (((g, a) : G × A) : (G × A) ⧸ center (G × A)) =
+      (g : G ⧸ center G) :=
+  (MulEquiv.symm_apply_eq _).2 <| by
+    rw [centralQuotientInl_mk, QuotientGroup.eq, Subgroup.center_prod, center_eq_top (G := A)]
+    exact ⟨by simp, mem_top _⟩
+
+end TauCeti

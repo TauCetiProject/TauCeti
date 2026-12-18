@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Measure.LocallyNull
+import TauCeti.MeasureTheory.Measure.Haar.Differentiable
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -35,7 +35,8 @@ Fréchet derivative `fderiv ℝ f` as Jacobian and `μ` on `t` in place of `μ` 
 (`MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`). If moreover `f` is injective
 and its derivative is invertible on `s`, then almost-everywhere properties on `t` pull back along
 `f` to almost-everywhere properties on `s` (`MeasureTheory.ae_restrict_comp_of_differentiableOn`).
-They also pull back whenever `f` has a differentiable left inverse on `t`
+They also pull back when `s` is null-measurable, `f` maps `s` into an arbitrary set `t` and
+`f` has a differentiable left inverse on `t`
 (`MeasureTheory.ae_restrict_comp_of_leftInvOn`).
 Conversely, if `f` is `μ`-almost everywhere measurable and admits a differentiable left inverse `g`
 with `|det Dg| ≤ J` everywhere, then `μ.map f ≤ J • μ`
@@ -143,12 +144,8 @@ theorem lintegral_image_eq_lintegral_abs_det_fderiv_mul₀ (hs : NullMeasurableS
   -- Pass to a measurable subset `u` with the same measure; the images of `u` and `s` differ by
   -- the image of a null set, which is null since `f` is differentiable on it.
   obtain ⟨u, hus, hu, hsu⟩ := hs.exists_measurable_subset_ae_eq
-  have himage : f '' u =ᵐ[μ] f '' s :=
-    (Filter.EventuallySubset.of_subset (image_mono hus)).antisymm <| ae_subset.2 <|
-      measure_mono_null (subset_image_sdiff _ s u) <|
-        addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ
-          (fun x hx ↦ (hf' x hx.1).differentiableWithinAt.mono sdiff_subset)
-          (ae_subset.1 hsu.symm.subset)
+  have hd : DifferentiableOn ℝ f s := fun x hx ↦ (hf' x hx).differentiableWithinAt
+  have himage := (hd.hasLusinN le_rfl μ μ).image_ae_eq_image_of_subset hus hsu
   rw [← setLIntegral_congr himage, ← setLIntegral_congr hsu,
     lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hu (fun x hx ↦ (hf' x (hus hx)).mono hus)
       (hf.mono hus) g]
@@ -357,19 +354,16 @@ theorem ae_restrict_comp_of_differentiableOn {P : E → Prop} (hs : IsOpen s)
   simpa using hdet x hx
 
 /-- **Null sets pull back along a map with a differentiable left inverse.** If `f` maps a
-measurable set `s` into a measurable set `t`, and `g` is differentiable on `t` with `g (f x) = x`
+`μ`-null-measurable set `s` into `t`, and `g` is differentiable on `t` with `g (f x) = x`
 on `s`, then a property holding `μ`-almost everywhere on `t` holds at `f x` for `μ`-almost every
 `x ∈ s`: the exceptional points of `s` lie in the image under `g` of a null subset of `t`, and a
 differentiable map carries null sets to null sets. -/
-theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
+theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : NullMeasurableSet s μ)
+    (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
     (hinv : ∀ x ∈ s, g (f x) = x) (h : ∀ᵐ y ∂μ.restrict t, P y) :
-    ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  rw [ae_restrict_iff' ht] at h
-  rw [ae_restrict_iff' hs]
-  exact ae_comp_of_leftInvOn_of_image_null (fun N hN h0 ↦
-    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono hN) h0) hmaps
-    (fun x hx ↦ hinv x hx) h
+    ∀ᵐ x ∂μ.restrict s, P (f x) :=
+  (ae_restrict_iff'₀ hs).2 <|
+    (hg.hasLusinN le_rfl μ μ).ae_comp_of_leftInvOn hmaps hinv (ae_imp_of_ae_restrict h)
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 
@@ -429,10 +423,12 @@ theorem eLpNorm_comp_restrict_le (hΩ : IsOpen Ω) (hf : DifferentiableOn ℝ f 
 theorem MemLp.comp_restrict_of_le_abs_det {u : E → F} (hu : MemLp u p (μ.restrict (f '' s)))
     (hΩ : IsOpen Ω) (hf : DifferentiableOn ℝ f Ω) (hinj : InjOn f s) (hsΩ : s ⊆ Ω)
     (hs : MeasurableSet s) (hc : 0 < c) (hdet : ∀ x ∈ s, c ≤ |(fderiv ℝ f x).det|) :
-    MemLp (fun x => u (f x)) p (μ.restrict s) :=
-  (eLpNorm_comp_restrict_le hΩ hf hinj hsΩ hs hc hdet u).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-      (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) hu)
+    MemLp (fun x => u (f x)) p (μ.restrict s) := by
+  have h : MemLp u p ((μ.restrict s).map f) :=
+    hu.of_measure_le_smul (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
+      (map_restrict_le_smul_restrict_image_of_differentiableOn μ hΩ hf hinj hsΩ hs hc hdet)
+  exact (memLp_map_measure_iff h.aestronglyMeasurable
+    ((hf.continuousOn.mono hsΩ).aemeasurable hs)).1 h
 
 variable [NormedSpace ℝ F]
 
@@ -473,11 +469,16 @@ theorem MemLp.comp_fderiv_restrict_of_le_abs_det {D : E → E →L[ℝ] F}
     (hD : MemLp D p (μ.restrict (f '' s))) (hΩ : IsOpen Ω) (hf : DifferentiableOn ℝ f Ω)
     (hinj : InjOn f s) (hsΩ : s ⊆ Ω) (hs : MeasurableSet s) (hc : 0 < c)
     (hdet : ∀ x ∈ s, c ≤ |(fderiv ℝ f x).det|) (hL : ∀ x ∈ s, ‖fderiv ℝ f x‖ ≤ L) :
-    MemLp (fun x => (D (f x)).comp (fderiv ℝ f x)) p (μ.restrict s) :=
-  (eLpNorm_comp_fderiv_restrict_le hΩ hf hinj hsΩ hs hc hdet hL
-    hD.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-        (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) hD))
+    MemLp (fun x => (D (f x)).comp (fderiv ℝ f x)) p (μ.restrict s) := by
+  have hDf := hD.comp_restrict_of_le_abs_det hΩ hf hinj hsΩ hs hc hdet
+  refine hDf.of_le_mul (c := L) ((ContinuousLinearMap.compL ℝ E E F).aestronglyMeasurable_comp₂
+    hDf.aestronglyMeasurable (measurable_fderiv ℝ f).aestronglyMeasurable) ?_
+  filter_upwards [ae_restrict_mem hs] with x hx
+  calc ‖(D (f x)).comp (fderiv ℝ f x)‖ ≤ ‖D (f x)‖ * ‖fderiv ℝ f x‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ L * ‖D (f x)‖ := by
+        rw [mul_comm]
+        exact mul_le_mul_of_nonneg_right (hL x hx) (norm_nonneg _)
 
 omit [NormedSpace ℝ F] in
 /-- **Precomposition on a compact set.** If `f` is `C¹` on an open set `Ω`, with invertible

@@ -18,6 +18,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 ## Main results
 
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
+  `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
   nonzero in `K(X)` for `c ≠ 0`.
 * `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
@@ -26,6 +28,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
   `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
   `1 - X/u` is nonzero for every `u : K`.
+* `TauCeti.RatFunc.isUnit_X_zpow_sub_X_zpow_neg`: `X ^ j - X ^ (-j)` is a unit of `K(X)` for
+  `j > 0`.
 -/
 
 public section
@@ -40,11 +44,23 @@ variable {K : Type*} [CommRing K] [IsDomain K]
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
 
+/-- `X + n` is a nonzero element of `K(X)` for every natural number `n`. -/
+theorem X_add_natCast_ne_zero (n : ℕ) : X + (n : RatFunc K) ≠ 0 := by
+  simpa using X_sub_C_ne_zero (-n : K)
+
+/-- `X + 1` is a nonzero element of `K(X)`. -/
+theorem X_add_one_ne_zero : (X + 1 : RatFunc K) ≠ 0 := by
+  simpa using X_add_natCast_ne_zero (K := K) 1
+
+/-- `X - 1` is a nonzero element of `K(X)`. -/
+theorem X_sub_one_ne_zero : (X - 1 : RatFunc K) ≠ 0 := by
+  simpa using X_sub_C_ne_zero (1 : K)
+
 /-- `c X ^ a (X - 1) ^ b` is a nonzero element of `K(X)` for `c ≠ 0`. -/
 theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : K} (hc : c ≠ 0)
     (a b : ℤ) : algebraMap K (RatFunc K) c * X ^ a * (X - 1) ^ b ≠ 0 := by
   have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
-  have hX1 : (X - 1 : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (1 : K)
+  have hX1 : (X - 1 : RatFunc K) ≠ 0 := X_sub_one_ne_zero
   have hc' : algebraMap K (RatFunc K) c ≠ 0 := by simpa using C_injective.ne hc
   exact mul_ne_zero (mul_ne_zero hc' (zpow_ne_zero a hX)) (zpow_ne_zero b hX1)
 
@@ -84,5 +100,20 @@ theorem one_sub_X_div_C_ne_zero (u : K) : (1 - X / C u : RatFunc K) ≠ 0 := by
   · simp at h
   · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (C_injective.ne_iff' (map_zero _) |>.mpr hu)] at h
     exact X_sub_C_ne_zero u (sub_eq_zero.mpr h)
+
+/-- For `j > 0`, `X ^ j - X ^ (-j)` is a unit of `K(X)`. -/
+theorem isUnit_X_zpow_sub_X_zpow_neg {j : ℕ} (hj : 0 < j) :
+    IsUnit ((X : RatFunc K) ^ (j : ℤ) - X ^ (-(j : ℤ))) := by
+  have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
+  refine isUnit_iff_ne_zero.mpr fun h0 ↦ ?_
+  have hpx : (X : RatFunc K) ^ (2 * j) = 1 := by
+    have h := congrArg (· * (X : RatFunc K) ^ (j : ℤ)) (sub_eq_zero.mp h0)
+    simp only [← zpow_add₀ hX, neg_add_cancel, zpow_zero] at h
+    rw [two_mul, ← zpow_natCast, Nat.cast_add, h]
+  have hp : (Polynomial.X ^ (2 * j) : Polynomial K) = 1 :=
+    algebraMap_injective K (by rw [map_pow, algebraMap_X, hpx, map_one])
+  have hdeg := congrArg Polynomial.natDegree hp
+  rw [Polynomial.natDegree_X_pow, Polynomial.natDegree_one] at hdeg
+  omega
 
 end TauCeti.RatFunc
