@@ -36,8 +36,8 @@ subgroups of `ℤ₂ˣ`, determine the image of `χ` in each branch of the marke
 
 ## Main results
 
-* `TauCeti.apply_eq_self_iff_mem_unitsPrincipal`: an automorphism fixes a primitive `p ^ n`-th
-  root of unity if and only if its character is in `U^(n)`.
+* `IsPrimitiveRoot.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal`: an automorphism
+  fixes a primitive `p ^ n`-th root of unity if and only if its character is in `U^(n)`.
 * `TauCeti.localCyclotomicCharacter_mem_unitsPrincipal`: if `μ_{p ^ n} ⊆ K`, every value of the
   cyclotomic character lies in `U^(n)`;
   `TauCeti.abelianizedLocalCyclotomicCharacter_mem_unitsPrincipal` is the same statement on the
@@ -60,13 +60,16 @@ public section
 
 open IntermediateField Polynomial
 
-namespace TauCeti
+namespace IsPrimitiveRoot
+
+open TauCeti
 
 variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
 
 /-- An automorphism fixes a primitive `p ^ n`-th root of unity exactly when its local cyclotomic
 character is a principal unit of depth `n`. -/
-theorem apply_eq_self_iff_mem_unitsPrincipal {n : ℕ} {ζ : AlgebraicClosure K}
+theorem apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal
+    {n : ℕ} {ζ : AlgebraicClosure K}
     (hζ : IsPrimitiveRoot ζ (p ^ n)) (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) :
     σ ζ = ζ ↔ localCyclotomicCharacter p K σ ∈ unitsPrincipal p n := by
   rcases n.eq_zero_or_pos with rfl | hn
@@ -90,6 +93,12 @@ theorem apply_eq_self_iff_mem_unitsPrincipal {n : ℕ} {ζ : AlgebraicClosure K}
   · intro h
     rw [h, ZMod.val_one, pow_one]
 
+end IsPrimitiveRoot
+
+namespace TauCeti
+
+variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
+
 /-- If `K` contains a primitive `p ^ n`-th root of unity, every value of the cyclotomic character
 of `K` is a principal unit `≡ 1 mod p ^ n`. -/
 theorem localCyclotomicCharacter_mem_unitsPrincipal {n : ℕ}
@@ -98,7 +107,7 @@ theorem localCyclotomicCharacter_mem_unitsPrincipal {n : ℕ}
   obtain ⟨ζ, hζ⟩ := hmu
   have hξ : IsPrimitiveRoot (algebraMap K (AlgebraicClosure K) ζ) (p ^ n) :=
     hζ.map_of_injective (algebraMap K (AlgebraicClosure K)).injective
-  exact (apply_eq_self_iff_mem_unitsPrincipal hξ σ).mp (σ.commutes ζ)
+  exact (hξ.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal σ).mp (σ.commutes ζ)
 
 /-- If `K` contains a primitive `p ^ n`-th root of unity, the image of the cyclotomic character of
 `K` lies in the principal unit group `U^(n) = 1 + p ^ n ℤ_p`. -/
@@ -127,7 +136,7 @@ theorem range_localCyclotomicCharacter_le_unitsPrincipal_iff [NeZero (p : K)] (n
   -- by the exponent `1`, so it fixes `ξ`.
   obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) (p ^ n)
   have hfix (σ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K) : σ ξ = ξ :=
-    (apply_eq_self_iff_mem_unitsPrincipal hξ σ).mpr (h ⟨σ, rfl⟩)
+    (hξ.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal σ).mpr (h ⟨σ, rfl⟩)
   -- `ξ` is fixed by every automorphism, so it is purely inseparable over `K`; it is also
   -- separable, as a root of `X ^ p ^ n - 1`, hence it lies in `K`.
   have hperf : ξ ∈ perfectClosure K (AlgebraicClosure K) :=

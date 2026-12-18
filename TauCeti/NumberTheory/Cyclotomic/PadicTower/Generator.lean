@@ -61,13 +61,13 @@ theorem exists_successive_generator (n : ℕ) (hn : padicUnitsDepth p ≤ n + 1)
       map_pow (localCyclotomicCharacter p ℚ_[p]) σ _
     _ = _ := by rw [hσ, ← pow_mul, ← pow_add]
   have hdepth : padicUnitsDepth p + (d + k) = n + k + 1 := by dsimp [d]; omega
-  refine ⟨(apply_eq_self_iff_mem_unitsPrincipal (isPrimitiveRoot_compatibleCyclotomicRoot
-    (n + k)) _).mpr ?_, ?_⟩
+  refine ⟨(IsPrimitiveRoot.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal
+    (isPrimitiveRoot_compatibleCyclotomicRoot (n + k)) _).mpr ?_, ?_⟩
   · rw [hchar, ← hdepth]
     exact pow_pow_mem_unitsPrincipal (padicUnitsDepth_pos p) padicUnitsGenerator_mem_unitsPrincipal
       (d + k)
   · intro h
-    have hmem := (apply_eq_self_iff_mem_unitsPrincipal
+    have hmem := (IsPrimitiveRoot.apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal
       (isPrimitiveRoot_compatibleCyclotomicRoot (n + k + 1)) _).mp h
     rw [hchar, ← hdepth] at hmem
     exact pow_pow_notMem_unitsPrincipal (padicUnitsDepth_pos p) two_le_padicUnitsDepth
