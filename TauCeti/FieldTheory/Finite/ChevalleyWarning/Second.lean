@@ -128,7 +128,7 @@ private theorem cast_affineZeroCount_cons (s : Finset ι) (f : ι → MvPolynomi
   simp_rw [cast_affineZeroCount]
   rw [← (Fin.consEquiv fun _ ↦ K).sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun c _ ↦ sum_congr rfl fun y _ ↦ ?_
-  simp [Fin.consEquiv, affineParam_apply, Fin.sum_univ_succ, add_assoc]
+  simp [Fin.consEquiv_apply, affineParam_apply, Fin.sum_univ_succ, add_assoc]
 
 /-- The polynomial `y₀^(q-1) - (y₀ - 1)^(q-1)` in `m + 1` variables over `𝔽_q`: at a point with
 first coordinate `c` it is `1` for `c = 1`, `-1` for `c = 0` and `0` otherwise. -/
@@ -197,7 +197,7 @@ private theorem cast_affineZeroCount_add {s : Finset ι} {f : ι → MvPolynomia
   have hsplit (c : K) : ∑ y : Fin m → K, eval (Fin.consEquiv (fun _ ↦ K) (c, y)) (P * H) =
       (affineZeroCount s f (a + c • u) v : K) *
         ((if c = 1 then 1 else 0) - (if c = 0 then 1 else 0)) := by
-    simp only [Fin.consEquiv, Equiv.coe_fn_mk, map_mul, H, eval_sliceIndicator]
+    simp only [Fin.consEquiv_apply, map_mul, H, eval_sliceIndicator]
     rw [← sum_mul, key]
   simp only [hsplit, mul_sub, mul_ite, mul_one, mul_zero, sum_sub_distrib, sum_ite_eq',
     mem_univ, ite_true, one_smul, zero_smul, add_zero] at hsum

@@ -79,8 +79,7 @@ theorem eval_normForm (b : Module.Basis (Fin n) K L) (x : Fin n → K) :
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   rw [normForm_eq_detPoly, LinearMap.eval_detPoly_eq_det, Module.Basis.equivFun_symm_apply,
-    Algebra.norm_apply]
-  rfl
+    Algebra.norm_apply, AlgHom.toLinearMap_apply]
 
 /-- The norm form is homogeneous of degree `n`. -/
 theorem isHomogeneous_normForm (b : Module.Basis (Fin n) K L) :
