@@ -304,13 +304,11 @@ theorem quasiIso_dgMorseCochainPullbackHom_id
       hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T).continuationHom 𝓕.isDGRightModule) := by
     refine ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
       (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule
-    · rw [morseDirectCochainCocycle_ν (hθφ := hθ), h.morseDirectCocycle_id_ν_eq_zero hf hc₀ hc₁
-        hdense₀ hdense₁ hθ T hθ₀ g hg H Tm (by omega) (Ne.symm hne), map_zero,
-        GradedOpposite.unop_zero, smul_zero]
-    · rw [morseDirectCochainCocycle_ν (hθφ := hθ), sub_self, InternalGrading.quadraticExponent_zero,
-        Int.negOnePow_zero, one_smul, loopChainToGroupAlgebra_unop_loopChainReversal,
-        MonoidAlgebra.isUnit_antipode_iff]
-      exact h.isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+    · rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
+      simp [h.morseDirectCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
+        (by omega) (Ne.symm hne)]
+    · rw [morseDirectCochainCocycle_ν (hθφ := hθ)]
+      simpa using h.isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self hf hc₀ hc₁ hdense₀
         hdense₁ hθ T hθ₀ g hg H Tm x (hT x)
   rw [dgMorseCochainPullbackHom_def (hθφ := hθ)]
   -- The identification of the pulled-back coefficients is an isomorphism. Naming it lets instance
