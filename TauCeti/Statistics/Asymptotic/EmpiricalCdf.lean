@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Statistics.Samples.EmpiricalCdf
+import TauCeti.Analysis.Convex.FiniteMean.Sqrt
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
-import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Moments.Variance
 
 /-!

@@ -37,8 +37,9 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
 * `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing`: if `Y` is bounded in
-  probability and the events that `X i` and `Y i` lie on opposite sides of a given interval have
-  vanishing measure, then `X i - Y i` tends to `0` in probability (Ghosh's crossing argument).
+  probability and, for every interval `[s, t]` with `s < t`, the events that `X i` and `Y i` lie
+  on opposite sides of it have vanishing measure, then `X i - Y i` tends to `0` in probability
+  (Ghosh's crossing argument).
 * `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
   product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
   coordinatewise.

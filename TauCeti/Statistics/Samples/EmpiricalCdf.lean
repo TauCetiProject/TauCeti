@@ -488,10 +488,11 @@ theorem integral_empiricalCdf_pi [Nonempty κ] (P : Measure ℝ) [IsProbabilityM
   simp only [empiricalCdf_eq_finiteMean]
   rw [integral_finiteMean_pi hint, integral_indicator_Iic_one_eq_cdf]
 
-/-- For a nonempty independent sample of size `n` from `P`, the absolute increment of the empirical
-distribution function is a binomial proportion. The signed increment has variance
-`n⁻¹ d (1 - d)`, where `d` is the absolute value of the increment of the distribution function of
-`P`. For `n = 0` both sides are `0`. -/
+/-- For an independent sample of size `n` from `P`, the signed increment of the empirical
+distribution function between `s` and `t` has variance `n⁻¹ d (1 - d)`, where `d` is the absolute
+value of the increment of the distribution function of `P`. This holds for every finite index
+type, including the empty one, where both sides are `0`. For `n ≥ 1` the absolute increment is a
+binomial proportion. -/
 theorem variance_empiricalCdf_sub_pi (P : Measure ℝ) [IsProbabilityMeasure P] (s t : ℝ) :
     Var[fun x ↦ empiricalCdf x t - empiricalCdf x s; Measure.pi fun _ : κ ↦ P] =
       (Fintype.card κ : ℝ)⁻¹ * (|cdf P t - cdf P s| * (1 - |cdf P t - cdf P s|)) := by
