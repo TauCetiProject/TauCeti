@@ -16,8 +16,15 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 Compose the kernel and cokernel functors of `Comma.cokernelKernelAdjunction`
 with the equivalence transposing the structure map across a second adjunction.
-This presents both sides as arrows out of a functor. The unit and counit
-are invertible at normal monomorphisms and normal epimorphisms respectively.
+Suppose the target of the original functor has kernels and cokernels and every
+monomorphism and epimorphism there is normal. Reflection then gives an equivalence
+between objects with epic structure map and objects whose structure map has monic
+transpose.
+
+For additive adjoints between preadditive categories with binary products, this
+equivalence restricts to indecomposables and induces a bijection of their isomorphism
+classes. Over division rings, the bijection excludes the old sink simple on one side
+and the new source simple on the other.
 
 ## Reference
 
