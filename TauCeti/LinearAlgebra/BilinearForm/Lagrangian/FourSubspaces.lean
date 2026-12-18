@@ -67,7 +67,10 @@ theorem eq_bot_of_le_orthogonal_of_four_ranges {W : Submodule K V} [FiniteDimens
     rw [b.eq_span_self_mem hD ha (fun _ hx ↦ hsymm (hgraph hx))]
     refine eq_bot_iff.mpr (span_le.mpr ?_)
     rintro _ ⟨i, rfl, hx⟩
-    exact (hp i (mem_orthogonal_iff.mp (hW (hdiag hx)) _ hx)).elim
+    have hx' : e (b i) ∈ W := Submodule.mem_comap.mp hx
+    have hy : f (b i) ∈ W := by
+      simpa only [LinearMap.id_apply] using (Submodule.mem_comap.mp (hdiag hx))
+    exact (hp i (mem_orthogonal_iff.mp (hW hy) _ hx')).elim
   have hbot : W ⊓ range e = ⊥ := by
     apply eq_bot_iff.mpr
     rintro _ ⟨hx, x, rfl⟩
