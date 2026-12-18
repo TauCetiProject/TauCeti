@@ -28,6 +28,7 @@ Every real-linear map of the plane is `z ↦ a z + b conj z`
   the coefficients are the values at `1` of the complex-linear and complex-antilinear parts of `L`.
 * `LinearMap.complexCoeff_wirtingerPartsCLM`, `LinearMap.conjCoeff_wirtingerPartsCLM`: the
   coefficients of `z ↦ a z + b conj z` are `a` and `b`, by `TauCeti.wirtingerPartsCLM_inj`.
+* `LinearMap.complexCoeff_id`, `LinearMap.conjCoeff_id`: the identity has coefficients `1`, `0`.
 * `LinearMap.complexCoeff_comp`, `LinearMap.conjCoeff_comp`: the two coefficients of a
   composition of arbitrary real-linear maps of the plane.
 * `LinearMap.mul_mul_wirtingerPartsCLM_one`, `LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`,
@@ -54,6 +55,11 @@ def complexCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
 theorem complexCoeff_def (L : ℂ →ₗ[ℝ] ℂ) : L.complexCoeff = (L 1 - I * L I) / 2 :=
   (rfl)
 
+/-- The complex coefficient of the identity of the plane is one. -/
+@[simp]
+theorem complexCoeff_id : (LinearMap.id : ℂ →ₗ[ℝ] ℂ).complexCoeff = 1 := by
+  norm_num [complexCoeff_def]
+
 /-- `complexCoeff L` is the value at `1` of the complex-linear part of `L`. -/
 theorem complexCoeff_eq_complexLinearPart (L : ℂ →ₗ[ℝ] ℂ) :
     L.complexCoeff = (LinearMap.toContinuousLinearMap L).complexLinearPart 1 := by
@@ -69,6 +75,11 @@ def conjCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
 
 theorem conjCoeff_def (L : ℂ →ₗ[ℝ] ℂ) : L.conjCoeff = (L 1 + I * L I) / 2 :=
   (rfl)
+
+/-- The conjugate coefficient of the identity of the plane is zero. -/
+@[simp]
+theorem conjCoeff_id : (LinearMap.id : ℂ →ₗ[ℝ] ℂ).conjCoeff = 0 := by
+  simp [conjCoeff_def]
 
 /-- `conjCoeff L` is the value at `1` of the complex-antilinear part of `L`. -/
 theorem conjCoeff_eq_complexAntilinearPart (L : ℂ →ₗ[ℝ] ℂ) :

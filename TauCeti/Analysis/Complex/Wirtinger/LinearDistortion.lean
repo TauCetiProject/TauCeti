@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Coefficients
 public import TauCeti.Analysis.InnerProductSpace.LinearDistortion
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+public import TauCeti.LinearAlgebra.Determinant.Order
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.Complex.Orientation
 import Mathlib.RingTheory.Complex
@@ -377,8 +378,10 @@ theorem det_wirtingerPartsCLM_one_pos {μ : ℂ} (hμ : ‖μ‖ < 1) :
 /-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
 theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ : ‖μ‖ < 1) :
     0 < (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
-  rw [← Algebra.coe_lmul_eq_mul, map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos hμ)
+  apply LinearMap.det_comp_pos
+  · rw [← Algebra.coe_lmul_eq_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
+    exact normSq_pos.2 ha
+  · exact det_wirtingerPartsCLM_one_pos hμ
 
 /-! ### Checks -/
 
@@ -495,7 +498,7 @@ theorem beltramiCoeff_mul_mul_wirtingerPartsCLM_one {a : ℂ} (μ : Metric.ball 
 /-- The Beltrami coefficient of a composition of real-linear planar maps of positive
 determinant, with phase `conj M.complexCoeff / M.complexCoeff` for the inner map `M`. -/
 theorem coe_beltramiCoeff_comp (L M : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) (hM : 0 < M.det) :
-    ((L.comp M).beltramiCoeff (by simpa only [det_comp] using mul_pos hL hM) : ℂ) =
+    ((L.comp M).beltramiCoeff (L.det_comp_pos M hL hM) : ℂ) =
       ((M.beltramiCoeff hM : ℂ) +
         conj M.complexCoeff / M.complexCoeff * (L.beltramiCoeff hL : ℂ)) /
       (1 + conj M.complexCoeff / M.complexCoeff * conj (M.beltramiCoeff hM : ℂ) *
@@ -504,7 +507,7 @@ theorem coe_beltramiCoeff_comp (L M : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) (hM 
   have hb := complexCoeff_ne_zero hL
   have hca : conj M.complexCoeff ≠ 0 := (map_ne_zero _).2 ha
   have hc := complexCoeff_ne_zero (L := L.comp M)
-    (by simpa only [det_comp] using mul_pos hL hM)
+    (L.det_comp_pos M hL hM)
   have hden : 1 + conj M.complexCoeff / M.complexCoeff *
       conj (M.beltramiCoeff hM : ℂ) * (L.beltramiCoeff hL : ℂ) =
       (L.comp M).complexCoeff / (L.complexCoeff * M.complexCoeff) := by
@@ -526,18 +529,15 @@ namespace LinearEquiv
 /-- For a real-linear planar equivalence `L` of positive determinant with complex coefficient
 `a`, the inverse Beltrami coefficient is `-μ(L) / (conj a / a)`. -/
 theorem coe_beltramiCoeff_symm (L : ℂ ≃ₗ[ℝ] ℂ) (hL : 0 < (L : ℂ →ₗ[ℝ] ℂ).det) :
-    ((L.symm : ℂ →ₗ[ℝ] ℂ).beltramiCoeff
-      (by rw [det_coe_symm]; exact inv_pos.2 hL) : ℂ) =
+    ((L.symm : ℂ →ₗ[ℝ] ℂ).beltramiCoeff (L.det_coe_symm_pos hL) : ℂ) =
       -((L : ℂ →ₗ[ℝ] ℂ).beltramiCoeff hL : ℂ) /
         (conj (L : ℂ →ₗ[ℝ] ℂ).complexCoeff / (L : ℂ →ₗ[ℝ] ℂ).complexCoeff) := by
   have ha := LinearMap.complexCoeff_ne_zero hL
   have hca : conj (L : ℂ →ₗ[ℝ] ℂ).complexCoeff ≠ 0 := (map_ne_zero _).2 ha
   have hai := LinearMap.complexCoeff_ne_zero (L := (L.symm : ℂ →ₗ[ℝ] ℂ))
-    (by rw [det_coe_symm]; exact inv_pos.2 hL)
+    (L.det_coe_symm_pos hL)
   have h := LinearMap.conjCoeff_comp (L.symm : ℂ →ₗ[ℝ] ℂ) (L : ℂ →ₗ[ℝ] ℂ)
-  have hid : (LinearMap.id : ℂ →ₗ[ℝ] ℂ).conjCoeff = 0 := by
-    simp [LinearMap.conjCoeff_def]
-  rw [L.symm_comp, hid] at h
+  rw [L.symm_comp, LinearMap.conjCoeff_id] at h
   rw [LinearMap.beltramiCoeff_def, LinearMap.beltramiCoeff_def, ← neg_div,
     div_div_div_cancel_right₀ ha]
   apply (div_eq_div_iff hai hca).2
@@ -547,8 +547,7 @@ theorem coe_beltramiCoeff_symm (L : ℂ ≃ₗ[ℝ] ℂ) (hL : 0 < (L : ℂ →�
 and that of its inverse have equal norms. -/
 theorem norm_coe_beltramiCoeff_symm (L : ℂ ≃ₗ[ℝ] ℂ)
     (hL : 0 < (L : ℂ →ₗ[ℝ] ℂ).det) :
-    ‖((L.symm : ℂ →ₗ[ℝ] ℂ).beltramiCoeff
-      (by rw [det_coe_symm]; exact inv_pos.2 hL) : ℂ)‖ =
+    ‖((L.symm : ℂ →ₗ[ℝ] ℂ).beltramiCoeff (L.det_coe_symm_pos hL) : ℂ)‖ =
       ‖((L : ℂ →ₗ[ℝ] ℂ).beltramiCoeff hL : ℂ)‖ := by
   rw [coe_beltramiCoeff_symm, norm_div, norm_neg, norm_div, norm_conj,
     div_self (norm_ne_zero_iff.2 (LinearMap.complexCoeff_ne_zero hL)), div_one]
