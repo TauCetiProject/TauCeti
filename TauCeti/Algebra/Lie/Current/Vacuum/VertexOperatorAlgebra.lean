@@ -120,6 +120,14 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms (c : K)
     CFTTypeVertexOperatorAlgebraAxioms.ofGraded_toFormalVertexAxioms,
     vacuumGradedFormalVertexAxioms_toFormalVertexAxioms]
 
+/-- The full affine VOA retains the reconstructed state-field map. -/
+@[simp]
+theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_field (c : K)
+    (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
+    (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).field = (A).field :=
+  congrArg FormalVertexAxioms.field
+    (vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms Φ hΦ hΦs a c h hc)
+
 /-- The full VOA grading consists of the actual integer energy eigenspaces. -/
 @[simp]
 theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_grading (c : K)
@@ -162,11 +170,8 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_apply (c : K)
     ((vacuumCFTTypeVertexOperatorAlgebraAxioms
       Φ hΦ hΦs a c h hc).toVertexOperatorAlgebraAxioms.L n) v =
       ModuleTower.limSmul hV (sugawaraVirasoro Φ hΦ hΦs a c n) v := by
-  have hfield :
-      (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).field = (A).field :=
-    congrArg FormalVertexAxioms.field
-      (vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms Φ hΦ hΦs a c h hc)
-  rw [VertexOperatorAlgebraAxioms.L_def, hfield,
+  rw [VertexOperatorAlgebraAxioms.L_def,
+    vacuumCFTTypeVertexOperatorAlgebraAxioms_field,
     vacuumCFTTypeVertexOperatorAlgebraAxioms_conformalVector]
   exact ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c n v
 
@@ -178,9 +183,7 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_zero (c : K)
       Φ hΦ hΦs a c h hc).toVertexOperatorAlgebraAxioms.L 0 = D := by
   rw [VertexOperatorAlgebraAxioms.L_def,
     vacuumCFTTypeVertexOperatorAlgebraAxioms_conformalVector]
-  have hfield := congrArg FormalVertexAxioms.field
-    (vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms Φ hΦ hΦs a c h hc)
-  rw [hfield]
+  rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_field]
   exact ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc
 
 /-- The affine Virasoro modes act on current modes by the A6.2 primary-current commutator. -/

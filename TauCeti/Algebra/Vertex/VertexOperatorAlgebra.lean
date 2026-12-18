@@ -142,19 +142,6 @@ theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
   simpa only [neg_add_cancel] using
     (A.field_ncoeff_zero_field_conformalVector_apply v).trans (A.field_translation v).symm
 
-/-- In characteristic zero, the field, conformal state and charge determine the VOA. -/
-theorem ext_of_formal_conformal_charge {A B : VertexOperatorAlgebraAxioms K V}
-    (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
-    (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
-    A = B := by
-  have hf : A.field = B.field :=
-    congrArg (fun C : FormalVertexAxioms K V ↦ C.field) hF
-  have hL : A.L 0 = B.L 0 := by
-    rw [A.L_def, B.L_def, hf, hc]
-  have hg : A.grading = B.grading := by
-    funext d
-    rw [A.grading_eq_eigenspace_L_zero, B.grading_eq_eigenspace_L_zero, hL]
-  exact ext_of_centralCharge_eq hF hg hc hk
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms
@@ -164,7 +151,7 @@ variable {K V}
 omit charZeroK in
 open Classical in
 /-- The prescribed Virasoro relation survives normalization for every integer mode pair. -/
-theorem normalized_virasoro (B : GradedFormalVertexAxioms K V)
+private theorem normalized_virasoro (B : GradedFormalVertexAxioms K V)
     (conformalVector : V) (c : K)
     (hVir : ∀ m n : ℤ,
       ⁅(B.field conformalVector)[[m + 1]], (B.field conformalVector)[[n + 1]]⁆ =
@@ -370,14 +357,6 @@ theorem ext {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
   cases h
   rfl
 
-/-- Characteristic-zero CFT bundles need no separate grading equality premise. -/
-theorem ext_of_formal_conformal_charge {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
-    (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
-    (hc : A.conformalVector = B.conformalVector) (hk : A.centralCharge = B.centralCharge) :
-    A = B := by
-  have hp : A.toVertexOperatorAlgebraAxioms = B.toVertexOperatorAlgebraAxioms :=
-    VertexOperatorAlgebraAxioms.ext_of_formal_conformal_charge hF hc hk
-  exact CFTTypeVertexOperatorAlgebraAxioms.ext hp
 
 variable (A : CFTTypeVertexOperatorAlgebraAxioms K V)
 
@@ -436,7 +415,7 @@ private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
   convert A.lie_L 2 (-2) using 2 <;> norm_num
 
 /-- On a nontrivial state space, the three relevant Virasoro modes determine the central charge.
-The calculation uses nonzero `2` and `3`; the bundle explicitly requires characteristic zero. -/
+The calculation uses nonzero `2`, supplied by the characteristic-zero instance. -/
 theorem centralCharge_eq_of_same_L (A B : VertexOperatorAlgebraAxioms K V)
     [Nontrivial V]
     (h2 : A.L 2 = B.L 2) (hneg2 : A.L (-2) = B.L (-2))
@@ -458,43 +437,23 @@ variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
 
 namespace VertexOperatorAlgebraAxioms
 
-/-- On a nontrivial characteristic-zero state space, field and conformal state determine the
-VOA. The nonzero numerals needed by the charge calculation are derived from characteristic zero. -/
-theorem ext_of_field_conformal {A B : VertexOperatorAlgebraAxioms K V}
-    [Nontrivial V]
-    (hf : A.field = B.field) (hc : A.conformalVector = B.conformalVector) : A = B := by
-  have : NeZero (2 : K) := ⟨by norm_num⟩
-  have : NeZero (3 : K) := ⟨by norm_num⟩
-  have hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms :=
-    FormalVertexAxioms.ext hf
-  have hL (n : ℤ) : A.L n = B.L n := by
-    rw [A.L_def, B.L_def, hf, hc]
-  exact VertexOperatorAlgebraAxioms.ext_of_formal_conformal_charge hF hc
-    (centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0))
-
-/-- Formal vertex data, integer grading and conformal state determine the normalized VOA. -/
+/-- Formal vertex data and conformal state determine the normalized VOA. -/
 @[ext]
 theorem ext {A B : VertexOperatorAlgebraAxioms K V}
-    (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms) (hg : A.grading = B.grading)
+    (hF : A.toFormalVertexAxioms = B.toFormalVertexAxioms)
     (hc : A.conformalVector = B.conformalVector) : A = B := by
+  have hf : A.field = B.field := congrArg FormalVertexAxioms.field hF
+  have hL (n : ℤ) : A.L n = B.L n := by
+    rw [A.L_def, B.L_def, hf, hc]
+  have hg : A.grading = B.grading := by
+    funext d
+    rw [A.grading_eq_eigenspace_L_zero, B.grading_eq_eigenspace_L_zero, hL 0]
+  apply ext_of_centralCharge_eq hF hg hc
   rcases subsingleton_or_nontrivial V with hV | hV
+  · exact (A.centralCharge_eq_zero_of_subsingleton hV).trans
+      (B.centralCharge_eq_zero_of_subsingleton hV).symm
   · let _ := hV
-    exact ext_of_centralCharge_eq hF hg hc
-      ((A.centralCharge_eq_zero_of_subsingleton hV).trans
-        (B.centralCharge_eq_zero_of_subsingleton hV).symm)
-  · let _ := hV
-    exact ext_of_field_conformal
-      (congrArg (fun C : FormalVertexAxioms K V ↦ C.field) hF) hc
+    exact centralCharge_eq_of_same_L A B (hL 2) (hL (-2)) (hL 0)
 
 end VertexOperatorAlgebraAxioms
-namespace CFTTypeVertexOperatorAlgebraAxioms
-
-/-- The CFT extension needs no grading or charge equality premise on a nontrivial space. -/
-theorem ext_of_field_conformal {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
-    [Nontrivial V]
-    (hf : A.field = B.field) (hc : A.conformalVector = B.conformalVector) : A = B := by
-  apply CFTTypeVertexOperatorAlgebraAxioms.ext
-  exact VertexOperatorAlgebraAxioms.ext_of_field_conformal hf hc
-
-end CFTTypeVertexOperatorAlgebraAxioms
 end TauCeti
