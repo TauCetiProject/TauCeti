@@ -21,9 +21,9 @@ point. This is the regular position of Crowell and Fox (Chapter I).
 
 This file defines the regularity condition, `Polygon.IsRegularProjection R poly π`, for an
 arbitrary map `π` out of the ambient affine space of a polygon `poly : Polygon P n` (Mathlib's
-`Polygon`), and proves that regular projections are generic. Projecting along a direction
-`d : V`, `Polygon.projAlong R p₀ d`, is the quotient map `V → V ⧸ R ∙ d`, after choosing an origin
-`p₀ : P`; its fibres are the lines parallel to `d` (`Polygon.projAlong_eq_projAlong_iff`). A
+`Polygon`), and proves that regular projections are generic. The map `Polygon.projAlong` and its
+fibre characterization, `Polygon.projAlong_eq_projAlong_iff`, are imported from
+`TauCeti.LinearAlgebra.AffineSpace.Projection`. A
 correspondence of points that carries "lies above, seen from `d`" to "lies above, seen from `d'`",
 and equal points to equal points, also carries the fibres of the projection along `d` into those of
 the projection along `d'` (`Polygon.projAlong_eq_projAlong_of_exists_pos_smul_eq_vsub`). For a
@@ -44,8 +44,6 @@ along `d` is (`Polygon.isRegularProjection_map_projAlong_iff`).
 
 ## Main definitions
 
-* `Polygon.projAlong R p₀ d`: the affine projection `P →ᵃ[R] V ⧸ R ∙ d` along the direction `d`,
-  with origin `p₀`.
 * `Polygon.IsRegularProjection R poly π`: no three distinct points of the polygon have the same
   image under `π`, and no vertex has the same image as another point of the polygon.
 
