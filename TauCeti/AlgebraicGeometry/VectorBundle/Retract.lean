@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
+
+/-!
+# Retract closure and local summand characterization of finite locally free sheaves
+
+Quasicoherent `𝒪_X`-modules are stable under retracts because they are closed under ambient
+kernels (`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_isClosedUnderKernels`).
+
+Combined with the affine-open criterion
+(`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_isAffineOpen`), retract closure
+passes to finite locally free sheaves: a retract of a finite locally free sheaf is quasi-coherent,
+and over every affine open `U` its module of sections is a retract of a finitely generated
+projective `Γ(X, U)`-module, hence again finitely generated and projective
+(`AlgebraicGeometry.Scheme.Modules.isStableUnderRetracts_isFiniteLocallyFree`).
+
+This yields the Thomason–Trobaugh pointwise local summand characterization of finite local
+freeness on a scheme `X` (`isFiniteLocallyFree_iff_forall_exists_retract_free`): `M` is finite
+locally free if and only if every point of `X` has an open neighborhood on which `M` is a retract
+(direct summand) of a finite free sheaf.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Modules.isStableUnderRetracts_isFiniteLocallyFree`: finite local
+  freeness is closed under retracts;
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_exists_retract_free`: pointwise
+  local characterization by retracts of finite free sheaves.
+
+## References
+
+* [The Stacks Project, Tag 0BCI](https://stacks.math.columbia.edu/tag/0BCI)
+* R. W. Thomason and T. Trobaugh, *Higher algebraic K-theory of schemes and of derived categories*,
+  Definition 2.2.2.
+-/
+
+public section
+
+open CategoryTheory Limits AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+noncomputable section
+
+/-- Finite local freeness of `𝒪_X`-modules is stable under retracts: a retract (direct summand) of
+a finite locally free `𝒪_X`-module is finite locally free. -/
+instance isStableUnderRetracts_isFiniteLocallyFree (X : Scheme.{u}) :
+    (isFiniteLocallyFree X).IsStableUnderRetracts where
+  of_retract {M N} r hN := by
+    have : N.IsQuasicoherent := N.isQuasicoherent_of_isFiniteLocallyFree hN
+    have : M.IsQuasicoherent :=
+      (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_retract r this
+    refine M.isFiniteLocallyFree_iff_forall_isAffineOpen.mpr fun U hU ↦ ?_
+    exact TauCeti.finiteProjectiveModules_iff.mp
+      ((TauCeti.finiteProjectiveModules Γ(X, U)).prop_of_retract (r.map (sectionsFunctor U))
+        (TauCeti.finiteProjectiveModules_iff.mpr
+          (N.isFiniteLocallyFree_iff_forall_isAffineOpen.mp hN U hU)))
+
+/-- **Thomason–Trobaugh local summand characterization** (TT 2.2.2): an `𝒪_X`-module is finite
+locally free if and only if every point of `X` has an open neighborhood over which it is a retract
+(direct summand) of a finite free sheaf. -/
+theorem isFiniteLocallyFree_iff_forall_exists_retract_free {X : Scheme.{u}} (M : X.Modules) :
+    isFiniteLocallyFree X M ↔
+      ∀ x : X, ∃ U : X.Opens, x ∈ U ∧
+        ∃ I : Type u, Finite I ∧ Nonempty (Retract (M.restrict U.ι) (SheafOfModules.free I)) := by
+  constructor
+  · intro hM x
+    obtain ⟨U, hxU, I, hI, ⟨e⟩⟩ := (isFiniteLocallyFree_iff_forall_exists_iso_free M).mp hM x
+    exact ⟨U, hxU, I, hI, ⟨Retract.ofIso e⟩⟩
+  · intro h
+    refine isFiniteLocallyFree_of_forall_exists_open M fun x ↦ ?_
+    obtain ⟨U, hxU, I, hI, ⟨r⟩⟩ := h x
+    exact ⟨U, hxU,
+      (isFiniteLocallyFree U.toScheme).prop_of_retract r (isFiniteLocallyFree_free U.toScheme I)⟩
+
+end
+
+end AlgebraicGeometry.Scheme.Modules
