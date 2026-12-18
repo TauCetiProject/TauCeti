@@ -846,6 +846,15 @@ def tensorSerreEulerResidue (k l a₁ a₀ b₁ b₀ : ℂ) : Matrix (Fin 4) (Fi
      -b₀, 0, (k + l + 2) * 12⁻¹ - b₁, 1;
      0, -b₀, -a₀, (k + l + 4) * 12⁻¹ - (a₁ + b₁)]
 
+/-- The public matrix formula of the corrected tensor Euler residue. -/
+theorem tensorSerreEulerResidue_eq (k l a₁ a₀ b₁ b₀ : ℂ) :
+    tensorSerreEulerResidue k l a₁ a₀ b₁ b₀ =
+      !![(k + l) * 12⁻¹, 1, 1, 0;
+         -a₀, (k + 2 + l) * 12⁻¹ - a₁, 0, 1;
+         -b₀, 0, (k + l + 2) * 12⁻¹ - b₁, 1;
+         0, -b₀, -a₀, (k + l + 4) * 12⁻¹ - (a₁ + b₁)] := by
+  simp only [tensorSerreEulerResidue]
+
 /-- The tensor residue used below is exactly the specialization at `E₂(0)=1`. -/
 theorem tensorSerreEulerResidueAt_one (k l a₁ a₀ b₁ b₀ : ℂ) : tensorSerreEulerResidueAt 1 k l a₁ a₀
     b₁ b₀ = tensorSerreEulerResidue k l a₁ a₀ b₁ b₀ := by

@@ -560,6 +560,15 @@ def canonicalSerreScalarIndicialPolynomial (K a₁ a₀ b₁ b₀ : ℂ) : Polyn
   (canonicalSerreCompanionMatrix K 1
     (cuspCanonicalCoefficientRow a₁ a₀ b₁ b₀)).charpoly
 
+/-- The cyclic scalar-to-tensor indicial bridge needs no semisimple factor eigenframes. -/
+theorem canonicalSerreScalarIndicialPolynomial_eq_tensorCharpoly (k l a₁ a₀ b₁ b₀ : ℂ)
+    (hδ : cyclicityDelta a₁ a₀ b₁ b₀
+      (cuspSerreDerivative 2 a₁) (cuspSerreDerivative 2 b₁) ≠ 0) :
+    canonicalSerreScalarIndicialPolynomial (k + l) a₁ a₀ b₁ b₀ =
+      (tensorSerreEulerResidue k l a₁ a₀ b₁ b₀).charpoly := by
+  rw [canonicalSerreScalarIndicialPolynomial]
+  exact (tensorSerreEulerResidue_charpoly_eq_canonical k l a₁ a₀ b₁ b₀ hδ).symm
+
 /-- On the cyclic locus, the actual canonical scalar indicial polynomial is precisely the
 pairwise-sum polynomial of the two corrected factor residues. -/
 theorem canonicalSerreScalarIndicialPolynomial_eq_tensorSerreIndicialPolynomial (k l a₁ a₀ b₁ b₀ :
