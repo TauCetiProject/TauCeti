@@ -606,14 +606,7 @@ with the interior of the moment polytope `Δ = conv μ(M)` is star-convex. The s
 boundary of `Δ`, where the stabilizers are nontrivial. Let `Φ` be smooth, preserve `σ` and `μ` and
 commute with the action at the points whose moment value lies in `W`. Then there are smooth
 `k : 𝔤* → 𝔤` and `F` on `W` with `dF_c = (b ↦ b (k c))` such that `Φ x = exp (k (μ x)) • x`
-whenever `μ x ∈ W`.
-
-Over `W ∩ interior Δ` this is
-`exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range`. Near each value on the
-boundary, `Φ` is the twist of a gradient `∇F_a` by
-`exists_mem_hasFDerivAt_eqOn_momentTwist`; normalizing `F_a` to agree with the interior potential
-at the interior points makes the local potentials agree on `Δ`, since the interior is dense in
-`Δ`, and a partition of unity glues them into one potential on `W`. -/
+whenever `μ x ∈ W`. -/
 theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
     {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {c₀ : StrongDual ℝ E}

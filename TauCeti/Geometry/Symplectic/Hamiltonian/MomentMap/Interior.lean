@@ -470,8 +470,7 @@ theorem stabilizer_eq_bot_iff_mem_interior_convexHull_range [FaithfulSMul G M]
 /-- **The interior of the moment polytope is dense in it.** Let a compact commutative Lie group
 `G`, such as a torus, act smoothly and effectively on a compact connected symplectic manifold
 `(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Then
-the moment polytope `Δ = conv μ(M)` lies in the closure of its interior: the action is free on a
-dense set of points, whose moment values are interior points of `Δ`. -/
+the moment polytope `Δ = conv μ(M)` lies in the closure of its interior. -/
 theorem convexHull_range_subset_closure_interior [FaithfulSMul G M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)

@@ -98,8 +98,7 @@ finite-dimensional real normed space lying in the closure of its interior, and `
 Suppose that near every point `a ∈ W ∩ D` a function `g a`, `Cⁿ` with `n ≥ 1` on an open
 neighbourhood `V a ⊆ W` of `a`, agrees with a fixed function `f` at the interior points of `D`.
 Then some function `G`, `Cⁿ` on `W`, agrees with every `g a` on `V a ∩ D`, and so does its
-differential: the local extensions agree on `D` by density of its interior, and are glued by
-`TauCeti.exists_contDiffOn_eqOn_inter_of_locally`. -/
+differential. -/
 theorem exists_contDiffOn_eqOn_fderiv_eqOn_of_eqOn_interior {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {n : ℕ∞} (hn : 1 ≤ n) {W D : Set E} (hW : IsOpen W) (hD : IsClosed D)
