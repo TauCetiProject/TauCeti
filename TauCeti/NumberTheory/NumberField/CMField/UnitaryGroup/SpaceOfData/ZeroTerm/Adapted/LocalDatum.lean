@@ -36,7 +36,7 @@ the real mixed model of `g`:
 
 where `c_z = c` if `z` is integral at every place outside `A ∪ conj A` and `0` otherwise,
 `ψ_F = ψ₀ ∘ σ` is the character of `F` induced by `π` (`TauCeti.ReadsAt.addChar`), and `μ` is any
-σ-finite left invariant measure on `F` with `μ O = 1`. The integral over the frame variable in the
+left invariant measure on `F` with `μ O = 1`. The integral over the frame variable in the
 slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `F^p` by `π`
 (`TauCeti.ReadsAt.measurePreserving_comp`), where it factors over the coordinates.
 
@@ -59,7 +59,7 @@ Ported from `New.Exchange.localDatum` in `src/Lib/Weil/DualPair/ThetaIntegrals.l
 `src/Lib/Weil/MixedModel/Slices.lean` of https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 treats the slices at the point `1` for the fixed volume on a semilocal field; here `T` is any family
-with the mixed law at any adapted point, and `μ` any σ-finite left invariant measure with
+with the mixed law at any adapted point, and `μ` any left invariant measure with
 `μ O = 1`.
 -/
 
@@ -113,13 +113,13 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   {D : IsotropicSplitting V.gram V₀.gram p} {Φ : CMType E} (W : WeilData Φ)
   {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
-  {F : Type*} [Ring F] [TopologicalSpace F] [IsTopologicalRing F] [SecondCountableTopology F]
-  [MeasurableSpace F] [BorelSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))}
-  {π : 𝔸ᶠ[E] →+* F} (μ : Measure F) [μ.IsAddLeftInvariant] [SigmaFinite μ]
+  {F : Type*} [Ring F] [TopologicalSpace F] [IsTopologicalRing F] [MeasurableSpace F]
+  [BorelSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))}
+  {π : 𝔸ᶠ[E] →+* F} (μ : Measure F) [μ.IsAddLeftInvariant]
 
 open scoped Classical in
-/-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a σ-finite left
-invariant measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
+/-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a left invariant
+measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
 in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points
 with first part `π ∘ x`: `Ψ(F_f^π(π ∘ x, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then the slice
 of `u ↦ Ψ (π ∘ u)` at `x` is `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w)` times `y ↦ Ψ₀ (π ∘ y)`, with
@@ -132,6 +132,10 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
     D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x =
       (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) •
         fun y ↦ Ψ₀ (π ∘ y) := by
+  -- `μ` is σ-finite, `O` being open with finite mass.
+  have := h.secondCountableTopology
+  have := h.isTopologicalAddGroup
+  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
   ext y
   set ψ := h.addChar W.selfDualAddChar
   set M := (D.adelicFramesAt g t).2.map π
@@ -225,7 +229,7 @@ include h₄ h₇ in
 open scoped Classical in
 /-- **The slice of a local datum.** Let `T` have the mixed law of `D`, `T_0 ≠ 0`, `g` be adapted to
 `t`, and `T_0(ω(g) vac) = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate, and `μ`
-be a σ-finite left invariant measure on `F` with `μ O = 1`. Suppose that `Ψ` factors in the finite
+be a left invariant measure on `F` with `μ O = 1`. Suppose that `Ψ` factors in the finite
 frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points with first
 part `π ∘ z`: `Ψ(F_f^π(π ∘ z, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then
 `T_{(t⁻¹)* κ(a, z)}(ω(g)(v ⊗ (Ψ ∘ π)·vac))` is
