@@ -17,7 +17,10 @@ The real sign function is measurable, so it can be composed with measurable real
 parameters even at their zeros.
 
 The odd extension `x ↦ sign x • f |x|` of a function `f` that is integrable on `(0, ∞)` is
-integrable on the real line (`MeasureTheory.IntegrableOn.sign_smul_comp_abs`).
+integrable on the real line (`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs`).
+
+`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs` is adapted from B. Braams, `lean-SFIT`
+(<https://github.com/bjbraams/lean-SFIT>), file `SFIT/Fourier/Basic/CosineSine.lean`.
 -/
 
 public section
@@ -38,8 +41,8 @@ end TauCeti
 /-- The odd extension `x ↦ sign x • f |x|` of a function that is integrable on the positive
 half-line is integrable on the whole real line, for any reflection-invariant measure. The value
 at `0` is `0`, so an atom at the origin does no harm. -/
-theorem MeasureTheory.IntegrableOn.sign_smul_comp_abs {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
+theorem MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
     (hf : IntegrableOn f (Ioi 0) μ) : Integrable (fun x : ℝ ↦ Real.sign x • f |x|) μ := by
   have hi : Integrable ((Ioi 0).indicator f) μ := hf.integrable_indicator measurableSet_Ioi
   refine (hi.sub hi.comp_neg).congr (.of_forall fun x ↦ ?_)
