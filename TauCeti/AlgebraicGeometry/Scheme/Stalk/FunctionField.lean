@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
