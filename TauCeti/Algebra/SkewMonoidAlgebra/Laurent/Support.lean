@@ -168,7 +168,8 @@ theorem isLeast_lowestExponent_and_isGreatest_highestExponent
 
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/
-theorem lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+theorem lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero
+    {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     {n : ℤ} (hn : P.coeff (ofAdd n) ≠ 0) :
     P.lowestExponent ≤ n ∧
       n ≤ P.highestExponent :=

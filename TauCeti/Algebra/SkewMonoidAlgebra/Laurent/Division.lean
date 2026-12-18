@@ -23,7 +23,8 @@ with right-regular endpoint coefficients
 (`SkewMonoidAlgebra.eq_of_mul_add_eq_mul_add_of_isRightRegular`).
 Over a semiring, every nonzero operator with invertible leading coefficient is left-associate to
 a monic operator supported in `[0, P.supportWidth]` with nonzero constant coefficient
-(`SkewMonoidAlgebra.exists_unit_mul_monic_of_isUnit_coeff_highestExponent`); over a division semiring, this
+(`SkewMonoidAlgebra.exists_unit_mul_monic_of_isUnit_coeff_highestExponent`);
+over a division semiring, this
 applies to every nonzero operator (`SkewMonoidAlgebra.exists_unit_mul_monic`), and its nonzero
 constant coefficient is invertible.
 -/
@@ -245,7 +246,8 @@ public theorem exists_unit_mul_monic {P : SkewMonoidAlgebra L (Multiplicative �
         ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd i) = 0) ∧
       ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd 0) ≠ 0 :=
   exists_unit_mul_monic_of_isUnit_coeff_highestExponent hP
-    (mem_toAdd_image_support_iff.mp (isLeast_lowestExponent_and_isGreatest_highestExponent hP).2.1).isUnit
+    (mem_toAdd_image_support_iff.mp
+      (isLeast_lowestExponent_and_isGreatest_highestExponent hP).2.1).isUnit
 
 end DivisionSemiring
 
