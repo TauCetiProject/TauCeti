@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Algebra.Module.NatInt

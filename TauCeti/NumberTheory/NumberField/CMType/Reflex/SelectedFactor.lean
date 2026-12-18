@@ -59,6 +59,13 @@ theorem typeEvaluation_tmul (Φ : CMType E) (k : IntermediateField ℚ ℂ)
   simp only [typeEvaluation_apply, ratTensorProductAlgHomEquiv_tmul,
     IntermediateField.algebraMap_apply]
 
+/-- The evaluation of `1 ⊗ a` is the simultaneous evaluation `(φ(a))_{φ ∈ Φ}` of `a`. -/
+@[simp]
+theorem typeEvaluation_one_tmul (Φ : CMType E) (k : IntermediateField ℚ ℂ) (a : E) :
+    Φ.typeEvaluation k (1 ⊗ₜ a) = Φ.evaluation a := by
+  funext φ
+  simp
+
 /-- The algebra selected by `Φ`, realized as the image of simultaneous evaluation. The map
 onto it is `(Φ.typeEvaluation k).rangeRestrict`. -/
 noncomputable abbrev typeFactor (Φ : CMType E) (k : IntermediateField ℚ ℂ) : Subalgebra k (Φ → ℂ) :=

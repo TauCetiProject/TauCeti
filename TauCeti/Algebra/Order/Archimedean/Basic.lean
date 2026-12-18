@@ -29,6 +29,9 @@ dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whos
 `r ^ n * u` stay bounded is `0`. For `0 < a < 1` the half-open intervals `[a ^ (n + 1), a ^ n)`
 partition `(0, 1)`; for `a = 1 / 2` this splits integrals over `(0, 1)` into dyadic pieces.
 Similarly, for `s > 1` the intervals `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
+A positive `ε` with `v₂ ε < v₁ ε` under two multiplicative maps `v₁ v₂` into the field acts on
+slopes `v₂ u / v₁ u` by a factor below `1`, so an integer power of `ε` moves any positive slope
+into a fundamental interval `[1, v₁ ε / v₂ ε)`.
 
 In an Archimedean linearly ordered commutative ring, a quotient `a / b` is determined by how the
 integer multiples of `a` and `b` compare, which identifies two quotients from such comparisons
@@ -60,6 +63,9 @@ lines, and that the inverse of a positive twist lift twists negatively.
   partition `(0, 1)`.
 * `TauCeti.iUnion_Ioc_div_pow_succ_div_pow`: for `s > 1` the intervals
   `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
+* `TauCeti.exists_zpow_mul_map_le_map_and_map_lt_map`: for multiplicative maps `v₁ v₂`, `u`
+  positive under both and `0 < v₂ ε < v₁ ε`, some `εᵏ u` has slope `v₂ / v₁` in
+  `[1, v₁ ε / v₂ ε)`.
 * `TauCeti.mul_eq_mul_of_forall_intCast_mul_le_iff`: if `p * a ≤ q * b ↔ p * c ≤ q * d` for all
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
@@ -210,6 +216,37 @@ theorem iUnion_Ioc_div_pow_succ_div_pow {s : L} (hs : 1 < s) (t : L) :
     refine Set.mem_iUnion.2 ⟨k, ?_, ?_⟩
     · rwa [div_lt_iff₀ (pow_pos hs₀ _), ← div_lt_iff₀' hu]
     · rwa [le_div_iff₀ (pow_pos hs₀ _), ← le_div_iff₀' hu]
+
+/-- **Normalising a slope by powers.** Let `v₁ v₂` be multiplicative maps from a group with zero
+to `L`, let `u` be positive under both, and let `0 < v₂ ε < v₁ ε`. Then an integer power of
+`ε` moves the slope `v₂ u / v₁ u` into `[1, v₁ ε / v₂ ε)`: there is `k : ℤ` with
+`v₁ (εᵏ u) ≤ v₂ (εᵏ u)` and `v₂ (ε εᵏ u) < v₁ (ε εᵏ u)`. -/
+theorem exists_zpow_mul_map_le_map_and_map_lt_map {G₀ H : Type*} [GroupWithZero G₀]
+    [FunLike H G₀ L] [MonoidWithZeroHomClass H G₀ L] {v₁ v₂ : H} {ε u : G₀} (hε₂ : 0 < v₂ ε)
+    (hε : v₂ ε < v₁ ε) (hu₁ : 0 < v₁ u) (hu₂ : 0 < v₂ u) :
+    ∃ k : ℤ, v₁ (ε ^ k * u) ≤ v₂ (ε ^ k * u) ∧ v₂ (ε * (ε ^ k * u)) < v₁ (ε * (ε ^ k * u)) := by
+  have hε₁ : 0 < v₁ ε := hε₂.trans hε
+  have hε₀ : ε ≠ 0 := fun h₀ ↦ by simp [h₀] at hε₁
+  set σ : G₀ → L := fun x ↦ v₂ x / v₁ x with hσ
+  have hσmul : ∀ x y, σ (x * y) = σ x * σ y := fun x y ↦ by
+    simp only [hσ, map_mul, mul_div_mul_comm]
+  have hσzpow : ∀ n : ℤ, σ (ε ^ n) = σ ε ^ n := fun n ↦ by simp only [hσ, map_zpow₀, div_zpow]
+  have hr₀ : 0 < σ ε := div_pos hε₂ hε₁
+  obtain ⟨k, hk₁, hk₂⟩ := exists_mem_Ico_zpow (x := σ u) (y := (σ ε)⁻¹) (div_pos hu₂ hu₁)
+    (one_lt_inv₀ hr₀ |>.2 ((div_lt_one hε₁).2 hε))
+  have hcancel : ∀ n : ℤ, σ ε ^ n * (σ ε)⁻¹ ^ n = 1 := fun n ↦ by
+    rw [← mul_zpow, mul_inv_cancel₀ hr₀.ne', one_zpow]
+  have hpos : ∀ n : ℤ, 0 < v₁ (ε ^ n * u) := fun n ↦ by
+    rw [map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε₁ n) hu₁
+  have h₀ : 1 ≤ σ (ε ^ k * u) := by
+    rw [hσmul, hσzpow, ← hcancel k]
+    exact mul_le_mul_of_nonneg_left hk₁ (zpow_pos hr₀ k).le
+  have h₁ : σ (ε ^ (1 + k) * u) < 1 := by
+    rw [hσmul, hσzpow, ← hcancel (1 + k), add_comm 1 k]
+    exact mul_lt_mul_of_pos_left hk₂ (zpow_pos hr₀ _)
+  refine ⟨k, (one_le_div (hpos k)).1 h₀, ?_⟩
+  rw [← mul_assoc, ← zpow_one_add₀ hε₀]
+  exact (div_lt_one (hpos _)).1 h₁
 
 end Field
 

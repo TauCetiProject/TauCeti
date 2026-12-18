@@ -65,6 +65,25 @@ theorem mem_columnRowFixingSubgroup_iff : g ∈ columnRowFixingSubgroup R P Q �
   simp only [Subtype.forall]
   rfl
 
+/-- If an invertible matrix fixes the standard columns in `P`, the entries outside
+`P` of any remaining column have no common nonunit divisor. -/
+theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
+    (hM : M ∈ columnRowFixingSubgroup S P Q) {p : ι} (hp : p ∉ P)
+    {a : S} (hd : ∀ i ∉ P, a ∣ (M : Matrix ι ι S) i p) : a ∣ 1 := by
+  have he : (↑(M⁻¹) : Matrix ι ι S) * (M : Matrix ι ι S) = 1 := M.inv_val
+  have h := congrFun (congrFun he p) p
+  rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
+  rw [← h]
+  apply Finset.dvd_sum
+  intro i _
+  by_cases hi : i ∈ P
+  · have hpi : p ≠ i := fun e ↦ hp (e.symm ▸ hi)
+    have hz := (mem_columnRowFixingSubgroup_iff.mp
+      ((columnRowFixingSubgroup S P Q).inv_mem hM)).1 i hi p
+    rw [hz, Matrix.one_apply_ne hpi, zero_mul]
+    exact dvd_zero _
+  exact dvd_mul_of_dvd_right (hd i hi) _
+
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
 theorem columnRowFixingSubgroup_le (hP : P ⊆ P') (hQ : Q ⊆ Q') :
     columnRowFixingSubgroup R P' Q' ≤ columnRowFixingSubgroup R P Q := by

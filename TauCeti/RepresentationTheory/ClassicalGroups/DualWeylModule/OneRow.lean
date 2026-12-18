@@ -109,7 +109,8 @@ theorem schurMatrix_of_colLen_le_one {N' N : ℕ} {μ : YoungDiagram} (hμ : μ.
   · simpa [smul_eq_C_mul, coeff_C_mul] using hcoeff.symm
   · intro V _ hVU
     rw [smul_eq_C_mul, coeff_C_mul, coeff_monomial,
-      ite_eq_right (fun hw ↦ hVU (BoundedSSYT.weight_injective_of_colLen_le_one hμ hw)), mul_zero]
+      ite_eq_right (fun (hw : U.weight = V.weight) ↦
+        hVU (BoundedSSYT.weight_injective_of_colLen_le_one hμ hw.symm)), mul_zero]
   · intro hU
     exact absurd (Finset.mem_univ U) hU
 

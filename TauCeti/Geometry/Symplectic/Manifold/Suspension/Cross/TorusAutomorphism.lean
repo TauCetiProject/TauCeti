@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorusAutomorphism
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Zeta
+import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!
@@ -94,9 +95,9 @@ variable {p : ℝ} [Fact (0 < p)] {A : GL (Fin 2) ℤ}
     J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
       (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2))
   (hpos : ∀ S ∈ range fun i ↦ range (orbitTorus φ (hxd i)),
-    0 < suspensionAreaHom hσ hσc (embeddedCurveClass J S))
+    0 < areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S))
   (hfin : ∀ C : ℝ, {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
-    suspensionAreaHom hσ hσc (embeddedCurveClass J S) ≤ C}.Finite)
+    areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) ≤ C}.Finite)
   (hσn : σ.IsNondegenerate)
   (hw : ∀ i, w (range (orbitTorus φ (hxd i))) =
     torusWeight
@@ -120,8 +121,8 @@ private theorem intCast_configurationCount_circleCrossHom_eq_coeff_orbitZeta_of_
           fixedPointDerivative (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
             ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c := by
   -- Distinct `x i` lie on distinct orbits, since each periodic point lies on exactly one of them.
-  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun i k j h ↦
-    (hrep (x k) (mk_mem_periodicPts (hd k) (hxd k))).unique ⟨j, h⟩ ⟨0, rfl⟩
+  have horb : ∀ i k (j : ℕ), (⇑φ)^[j] (x i) = x k → i = k := fun _ _ _ ↦
+    eq_of_iterate_eq_of_existsUnique_iterate (fun k ↦ mk_mem_periodicPts (hd k) (hxd k)) hrep
   have hφN (N : ℕ) : IsNondegenerateUpToPeriod (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) φ N :=
     hφ ▸ (AddCircle.isNondegenerateUpToPeriod_generalLinearGroup_smul_iff p A N).2
       fun k hk _ ↦ hA k hk

@@ -256,7 +256,7 @@ theorem coe_gramSmithCarrierBasis_apply (L : IntegralLattice V) [L.IsNondegenera
   · rw [Basis.toMatrix_apply, Function.comp_apply, Matrix.diagonal_apply,
       ite_eq_right hji] at h
     rw [map_smul, Basis.repr_self, Finsupp.smul_single, Int.zsmul_eq_mul,
-      Finsupp.single_apply, ite_eq_right (Ne.symm hji)]
+      Finsupp.single_apply, ite_eq_right hji]
     exact h
 
 open Classical in

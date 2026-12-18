@@ -60,7 +60,7 @@ theorem simplyBlockedCommutationMap_single_apply (x y : GridState n)
       simplyBlockedRenameEquiv R σ i p *
         simplyBlockedRingHom R (σ i) (G.commutationPentagonCoefficient R C x y) := by
   simp only [simplyBlockedCommutationMap, simplyBlockedMap_single,
-    Finsupp.smul_apply, smul_eq_mul, simplyBlockedSpecialization_apply,
+    smul_apply, smul_eq_mul, simplyBlockedSpecialization_apply,
     G.commutationMap_single_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
     simplyBlockedRingHom_apply]
 
