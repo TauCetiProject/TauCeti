@@ -18,16 +18,14 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 # Full symmetric monoidal subcategories
 
 Let `q : C^⊗ ⟶ N(Fin_*)` be a symmetric monoidal quasicategory and `P` a property of the
-objects of its underlying quasicategory `C = C_⟨1⟩` which is closed under equivalences. Following
-J. Lurie, *Higher Algebra*, Proposition 2.2.1.1 and Remark 2.2.1.2, this file defines the
-full subcategory `C^⊗_P` of `C^⊗` on the objects all of whose inert images in `C` have `P`, and
-studies it when `P` is closed under the tensor product.
+objects of its underlying quasicategory `C = C_⟨1⟩` which is closed under equivalences
+(`SSet.IsClosedUnderEquivalences P`). Following J. Lurie, *Higher Algebra*, Proposition 2.2.1.1
+and Remark 2.2.1.2, this file defines the full subcategory `C^⊗_P` of `C^⊗` on the objects all of
+whose inert images in `C` have `P`, and studies it when `P` is closed under the tensor product.
 
 ## Main definitions
 
 * `SSet.SymmetricMonoidal.fullSubcategory q P`: the full subcomplex `C^⊗_P` of `C^⊗`.
-* `SSet.SymmetricMonoidal.IsClosedUnderEquivalences q P`: `P` is closed under the equivalence
-  edges of `C`.
 * `SSet.SymmetricMonoidal.IsTensorClosed q P`: the target of every `q`-coCartesian edge over an
   active map to `⟨1⟩` with source in `C^⊗_P` has `P`.
 * `SSet.SymmetricMonoidal.IsTensorClosed.inclusion`: the inclusion of `C^⊗_P` as a symmetric
@@ -131,25 +129,12 @@ lemma fullSubcategory_top :
     fullSubcategory q (fun _ : (fiber q (FinPointed.mk 1).vertex).obj (op ⦋0⦌) ↦ True) = ⊤ :=
   top_le_iff.1 ((le_fullEnhancedSubcategory_iff _ _).2 fun _ _ _ _ _ _ _ ↦ trivial)
 
-variable (q P) in
-/-- A property of the objects of the underlying quasicategory `C_⟨1⟩` which is closed under its
-equivalences: it holds at the target of every equivalence whose source has it. -/
-def IsClosedUnderEquivalences : Prop :=
-  ∀ ⦃x y : (fiber q (FinPointed.mk 1).vertex : SSet) _⦋0⦌⦄ (e : Edge x y), e.IsEquivalence →
-    P x → P y
-
-/-- `P` is closed under equivalences exactly when it holds at the target of every equivalence of
-`C_⟨1⟩` whose source has it. -/
-lemma isClosedUnderEquivalences_iff : IsClosedUnderEquivalences q P ↔
-    ∀ ⦃x y : (fiber q (FinPointed.mk 1).vertex : SSet) _⦋0⦌⦄ (e : Edge x y), e.IsEquivalence →
-      P x → P y :=
-  Iff.rfl
-
 /-- **Uniqueness of coCartesian lifts and properties closed under equivalences**: if two
 `q`-coCartesian edges with the same source lie over the same edge to `⟨1⟩`, the target of one has
-a property closed under equivalences when the target of the other has it. -/
-lemma IsClosedUnderEquivalences.prop_of_isCoCartesian (hP : IsClosedUnderEquivalences q P)
-    {y z z' : Y _⦋0⦌}
+a property of the objects of `C_⟨1⟩` closed under equivalences when the target of the other has
+it. -/
+lemma _root_.SSet.IsClosedUnderEquivalences.prop_of_isCoCartesian
+    (hP : IsClosedUnderEquivalences P) {y z z' : Y _⦋0⦌}
     {f : Edge y z} {f' : Edge y z'} (hf : f.IsCoCartesian q) (hf' : f'.IsCoCartesian q)
     (h : (f.map q).edge = (f'.map q).edge) (hz : q.app _ z = (FinPointed.mk 1).vertex)
     (hz' : q.app _ z' = (FinPointed.mk 1).vertex) (hPz : P (fiber.basePoint q hz)) :
@@ -193,7 +178,7 @@ lemma mem_fullSubcategory_of_isCoCartesian_of_inert [InnerFibration q] {y v : Y 
 under equivalences, an object of the underlying quasicategory lies in `C^⊗_P` exactly when it has
 `P`. -/
 theorem mem_fullSubcategory_iff_of_isClosedUnderEquivalences [InnerFibration q]
-    (hP : IsClosedUnderEquivalences q P) (y : (fiber q (FinPointed.mk 1).vertex : SSet) _⦋0⦌) :
+    (hP : IsClosedUnderEquivalences P) (y : (fiber q (FinPointed.mk 1).vertex : SSet) _⦋0⦌) :
     y.val ∈ (fullSubcategory q P).obj (op ⦋0⦌) ↔ P y := by
   have hy : q.app _ y.val = (FinPointed.mk 1).vertex := fiber.app_coe_obj₀ q y
   -- The identity of `y` is a coCartesian edge over the identity of `⟨1⟩`.
@@ -218,7 +203,7 @@ variable (q P) in
 property `P` closed under equivalences, the fiber over `⟨1⟩` of the restriction of `q` to `C^⊗_P`
 is the full enhanced subcategory of the fiber of `q` over `⟨1⟩` on `P`. -/
 noncomputable def fiberFullSubcategoryIso [InnerFibration q]
-    (hP : IsClosedUnderEquivalences q P) :
+    (hP : IsClosedUnderEquivalences P) :
     (fiber ((fullSubcategory q P).ι ≫ q) (FinPointed.mk 1).vertex : SSet) ≅
       ((fiber q (FinPointed.mk 1).vertex : SSet).fullEnhancedSubcategory P : SSet) where
   hom := Subcomplex.lift (fiber.map (fullSubcategory q P).ι rfl _)
@@ -248,7 +233,7 @@ noncomputable def fiberFullSubcategoryIso [InnerFibration q]
     simp
 
 @[reassoc (attr := simp)]
-lemma fiberFullSubcategoryIso_hom_ι [InnerFibration q] (hP : IsClosedUnderEquivalences q P) :
+lemma fiberFullSubcategoryIso_hom_ι [InnerFibration q] (hP : IsClosedUnderEquivalences P) :
     (fiberFullSubcategoryIso q P hP).hom ≫ Subcomplex.ι _ =
       fiber.map (fullSubcategory q P).ι rfl _ := by
   dsimp only [fiberFullSubcategoryIso]
@@ -257,7 +242,7 @@ lemma fiberFullSubcategoryIso_hom_ι [InnerFibration q] (hP : IsClosedUnderEquiv
 /-- The inverse of `SSet.SymmetricMonoidal.fiberFullSubcategoryIso` is the inclusion of the full
 subcategory of `C_⟨1⟩` on `P`. -/
 @[reassoc (attr := simp)]
-lemma fiberFullSubcategoryIso_inv_ι [InnerFibration q] (hP : IsClosedUnderEquivalences q P) :
+lemma fiberFullSubcategoryIso_inv_ι [InnerFibration q] (hP : IsClosedUnderEquivalences P) :
     (fiberFullSubcategoryIso q P hP).inv ≫ (fiber _ _).ι ≫ (fullSubcategory q P).ι =
       Subcomplex.ι _ ≫ (fiber q _).ι := by
   simp [fiberFullSubcategoryIso]
@@ -288,7 +273,7 @@ as the targets of the `q`-coCartesian edges over the active part of the inert-ac
 of `φ` with source in `C^⊗_P` have it: the composite of coCartesian edges over the inert part and
 over the active part is a coCartesian edge over `φ`. -/
 private lemma prop_of_isCoCartesian_of_active [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P) {a : FinPointed.{u}} {φ : a ⟶ FinPointed.mk 1}
+    (hP : IsClosedUnderEquivalences P) {a : FinPointed.{u}} {φ : a ⟶ FinPointed.mk 1}
     {y z : Y _⦋0⦌} (hy : y ∈ (fullSubcategory q P).obj (op ⦋0⦌)) (hya : q.app _ y = a.vertex)
     {h : Edge y z} (hh : h.IsCoCartesian q) (hhe : (h.map q).edge = (nerve.edgeMk φ).edge)
     (hz : q.app _ z = (FinPointed.mk 1).vertex)
@@ -349,7 +334,7 @@ private def FoldClosed (N : ℕ) : Prop :=
 the inert maps out of `⟨2⟩` are images of the source under inert maps followed by fold maps of
 smaller arity. -/
 private lemma mem_fullSubcategory_of_splitOne [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P) {k : ℕ} (ih : ∀ N < k + 3, FoldClosed q P N) {y w : Y _⦋0⦌}
+    (hP : IsClosedUnderEquivalences P) {k : ℕ} (ih : ∀ N < k + 3, FoldClosed q P N) {y w : Y _⦋0⦌}
     (hy : y ∈ (fullSubcategory q P).obj (op ⦋0⦌))
     (hyN : q.app _ y = (FinPointed.mk (k + 3)).vertex) {g : Edge y w} (hg : g.IsCoCartesian q)
     (hge : (g.map q).edge = (nerve.edgeMk (splitOne (.mk (k + 3)))).edge)
@@ -375,7 +360,7 @@ private lemma mem_fullSubcategory_of_splitOne [CoCartesianFibration q]
 targets of the `q`-coCartesian edges over the active maps `⟨0⟩ ⟶ ⟨1⟩` and `⟨2⟩ ⟶ ⟨1⟩` with source
 in `C^⊗_P` have `P`, then so do those over every active map. -/
 theorem isTensorClosed_of_unit_of_tensor [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P)
+    (hP : IsClosedUnderEquivalences P)
     (unit : ∀ ⦃y z : Y _⦋0⦌⦄, q.app _ y = (FinPointed.mk 0).vertex → ∀ f : Edge y z,
       f.IsCoCartesian q → (f.map q).edge = (nerve.edgeMk (FinPointed.fold (.mk 0))).edge →
         ∀ hz : q.app _ z = (FinPointed.mk 1).vertex, P (fiber.basePoint q hz))
@@ -436,7 +421,7 @@ instance innerFibration_fullSubcategory_ι_comp [InnerFibration q] :
 factor the image of a coCartesian edge followed by a coCartesian edge over an inert map to `⟨1⟩`
 as an inert map followed by an active one. -/
 theorem IsTensorClosed.mem_of_isCoCartesian [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P) (hT : IsTensorClosed q P) {y v : Y _⦋0⦌}
+    (hP : IsClosedUnderEquivalences P) (hT : IsTensorClosed q P) {y v : Y _⦋0⦌}
     (hy : y ∈ (fullSubcategory q P).obj (op ⦋0⦌))
     (f : Edge y v) (hf : f.IsCoCartesian q) : v ∈ (fullSubcategory q P).obj (op ⦋0⦌) := by
   refine (mem_fullSubcategory_obj_zero_iff v).2 fun z g hg _ hz ↦ ?_
@@ -449,7 +434,7 @@ theorem IsTensorClosed.mem_of_isCoCartesian [CoCartesianFibration q]
 /-- The `q`-coCartesian edge starting at a vertex of `C^⊗_P` over an edge of `N(Fin_*)`, as an edge
 of `C^⊗_P`. -/
 private lemma IsTensorClosed.exists_isCoCartesian_lift [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P) (hT : IsTensorClosed q P)
+    (hP : IsClosedUnderEquivalences P) (hT : IsTensorClosed q P)
     {x : (fullSubcategory q P : SSet) _⦋0⦌}
     {t : (nerve FinPointed.{u}) _⦋0⦌} (e : Edge (q.app _ x.val) t) :
     ∃ (y : (fullSubcategory q P : SSet) _⦋0⦌) (f : Edge x y),
@@ -466,7 +451,7 @@ private lemma IsTensorClosed.exists_isCoCartesian_lift [CoCartesianFibration q]
 /-- **The restriction of `q` to `C^⊗_P` is a coCartesian fibration** when `P` is closed under the
 tensor product. -/
 theorem IsTensorClosed.coCartesianFibration [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P) (hT : IsTensorClosed q P) :
+    (hP : IsClosedUnderEquivalences P) (hT : IsTensorClosed q P) :
     CoCartesianFibration ((fullSubcategory q P).ι ≫ q) where
   exists_isCoCartesian_lift {x t} e := by
     obtain ⟨y, f, hf, hfe⟩ := hT.exists_isCoCartesian_lift hP e
@@ -475,7 +460,7 @@ theorem IsTensorClosed.coCartesianFibration [CoCartesianFibration q]
 /-- **The coCartesian edges of `C^⊗_P` are the `q`-coCartesian edges** between its vertices, when
 `P` is closed under the tensor product. -/
 theorem IsTensorClosed.isCoCartesian_iff [CoCartesianFibration q]
-    (hP : IsClosedUnderEquivalences q P) (hT : IsTensorClosed q P)
+    (hP : IsClosedUnderEquivalences P) (hT : IsTensorClosed q P)
     {x y : (fullSubcategory q P : SSet) _⦋0⦌} (f : Edge x y) :
     f.IsCoCartesian ((fullSubcategory q P).ι ≫ q) ↔
       (f.map (fullSubcategory q P).ι).IsCoCartesian q := by
@@ -503,7 +488,7 @@ theorem IsTensorClosed.isCoCartesian_iff [CoCartesianFibration q]
 
 /-- **The inclusion of `C^⊗_P` is a symmetric monoidal functor** when `P` is closed under the
 tensor product. -/
-def IsTensorClosed.inclusion [CoCartesianFibration q] (hP : IsClosedUnderEquivalences q P)
+def IsTensorClosed.inclusion [CoCartesianFibration q] (hP : IsClosedUnderEquivalences P)
     (hT : IsTensorClosed q P) :
     SymmetricMonoidalFunctor ((fullSubcategory q P).ι ≫ q) q where
   hom := (fullSubcategory q P).ι
@@ -511,7 +496,7 @@ def IsTensorClosed.inclusion [CoCartesianFibration q] (hP : IsClosedUnderEquival
   isCoCartesian_map f hf := (hT.isCoCartesian_iff hP f).1 hf
 
 @[simp]
-lemma IsTensorClosed.inclusion_hom [CoCartesianFibration q] (hP : IsClosedUnderEquivalences q P)
+lemma IsTensorClosed.inclusion_hom [CoCartesianFibration q] (hP : IsClosedUnderEquivalences P)
     (hT : IsTensorClosed q P) : (hT.inclusion hP).hom = (fullSubcategory q P).ι :=
   (rfl)
 
@@ -520,7 +505,7 @@ lemma IsTensorClosed.inclusion_hom [CoCartesianFibration q] (hP : IsClosedUnderE
 /-- **A commutative algebra object of `q` factors through `C^⊗_P` exactly when its underlying
 object has `P`**: its value at `⟨n⟩` is the tuple of `n` copies of the underlying object, through
 the coCartesian edges over the inert maps `⟨n⟩ ⟶ ⟨1⟩`. -/
-theorem range_le_fullSubcategory_iff [InnerFibration q] (hP : IsClosedUnderEquivalences q P)
+theorem range_le_fullSubcategory_iff [InnerFibration q] (hP : IsClosedUnderEquivalences P)
     (A : (InfinityOperad.commAlgebras q : SSet) _⦋0⦌) :
     Subcomplex.range (InfinityOperad.functors.obj₀Equiv A).hom ≤ fullSubcategory q P ↔
       P ((InfinityOperad.commAlgebras.forget q).app _ A) := by
