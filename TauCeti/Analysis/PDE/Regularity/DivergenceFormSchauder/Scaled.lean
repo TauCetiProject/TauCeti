@@ -779,13 +779,16 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_
       _ = _ := by ring
 
 /-- An exponent `0 < β ≤ 1 - d/q` with `q ≠ 0` forces `q > d`, where `d/∞ = 0`. -/
-private theorem ofReal_lt_of_lt_of_le_one_sub_div {β d : ℝ} (hd : 0 ≤ d) {q : ℝ≥0∞}
-    (hq : q ≠ 0) (hβ : 0 < β) (hβq : β ≤ 1 - d / q.toReal) : ENNReal.ofReal d < q := by
+private theorem ofReal_lt_of_pos_of_le_one_sub_div {β d : ℝ} {q : ℝ≥0∞} (hq : q ≠ 0) (hβ : 0 < β)
+    (hβq : β ≤ 1 - d / q.toReal) : ENNReal.ofReal d < q := by
+  rcases le_or_gt d 0 with hd | hd
+  · rw [ENNReal.ofReal_of_nonpos hd]
+    exact pos_iff_ne_zero.2 hq
   rcases eq_or_ne q ⊤ with rfl | hqt
   · exact ENNReal.ofReal_lt_top
   have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
   have hdq : d / q.toReal < 1 := by linarith
-  exact (ENNReal.ofReal_lt_iff_lt_toReal hd hqt).2 ((div_lt_one hq0).1 hdq)
+  exact (ENNReal.ofReal_lt_iff_lt_toReal hd.le hqt).2 ((div_lt_one hq0).1 hdq)
 
 /-- **The interior Schauder estimate for divergence-form equations, in scaled form.** Let
 `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - d/q`, where `d = n + 1` and `d/∞ = 0`.
@@ -836,7 +839,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
           r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
             (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
           r ^ (1 + (α : ℝ)) * KG) := by
-  have hd := ofReal_lt_of_lt_of_le_one_sub_div (by positivity) hq (NNReal.coe_pos.2 hβ) hβq
+  have hd := ofReal_lt_of_pos_of_le_one_sub_div hq (NNReal.coe_pos.2 hβ) hβq
   rcases n with _ | n
   · -- On the line the datum is moved into the field.
     simp only [Nat.cast_zero, zero_add, ENNReal.ofReal_one] at hβq hd ⊢
