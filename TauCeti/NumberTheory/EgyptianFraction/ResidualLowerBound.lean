@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.EgyptianFraction
-import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.Field.Rat
+import Mathlib.Data.Nat.Cast.Order.Ring
 
 /-!
 # Lower bounds from integral residuals
