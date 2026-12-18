@@ -26,7 +26,7 @@ maps from a shift of the regular module `A` into the coproduct are the families 
 classes of `N` with finite support, each killed by a power of `f`, so `f • s` is locally nilpotent
 on them. Since the shifts of `A` detect isomorphisms, the claim follows from
 `TauCeti.IsCompactForCoproducts.exists_pow_smul_eq_zero_of_isIso`. The coproduct is indexed by
-`ULift ℕ` rather than `ℕ`, as for `CategoryTheory.Functor.telescopeShortComplex`, because
+`ULift ℕ` rather than by `ℕ` as in `CategoryTheory.Functor.telescopeShortComplex`, because
 compactness concerns coproducts indexed by types in the universe of the morphisms.
 
 For the regular module placed in a single degree `d`, the conclusion for all maps is equivalent to
@@ -35,8 +35,8 @@ the hypothesis on the cohomology module in degree `d`
 
 ## References
 
-* [Stacks: Lemma 36.13.7, Tag 08EH](https://stacks.math.columbia.edu/tag/08EH), the first
-  statement of whose proof this is, in the language of the derived category of a ring.
+* [Stacks: Lemma 36.13.7, Tag 08EH](https://stacks.math.columbia.edu/tag/08EH), whose first
+  statement this is, in the language of the derived category of a ring.
 -/
 
 public section
