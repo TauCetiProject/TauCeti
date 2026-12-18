@@ -40,17 +40,8 @@ theorem eq_range_card_iff (s : Finset ℕ) :
 
 /-- A finite set `S` of naturals closed under going down consists of the naturals below `#S`. -/
 theorem mem_iff_lt_card_of_isLowerSet {S : Finset ℕ} (hS : IsLowerSet (S : Set ℕ)) {i : ℕ} :
-    i ∈ S ↔ i < #S := by
-  constructor
-  · intro hi
-    have h : range (i + 1) ⊆ S := fun k hk ↦ hS (Nat.lt_succ_iff.1 (mem_range.1 hk)) hi
-    exact Nat.lt_of_succ_le (by simpa using card_le_card h)
-  · intro hi
-    by_contra hiS
-    have h : S ⊆ range i := fun k hk ↦ mem_range.2 (lt_of_not_ge fun hik ↦ hiS (hS hik hk))
-    have := card_le_card h
-    rw [card_range] at this
-    omega
+    i ∈ S ↔ i < #S :=
+  (Finset.ext_iff.1 ((eq_range_card_iff S).2 fun k hk ↦ hS (Nat.le_succ k) hk) i).trans mem_range
 
 /-- For `c > 0`, filtering `range h` by `c * s ≤ m` yields
 `range (min h (m / c + 1))`. -/
