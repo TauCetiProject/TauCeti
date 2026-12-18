@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -86,8 +87,9 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
-(`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
-kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
+(`Ideal.Quotient.smul_mk`), evaluating a polynomial at a residue class gives the residue class
+of its evaluation (`Ideal.Quotient.aeval_mk`), and an element of the base ring of an algebra whose
+image lies in `I` kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
 -/
 
 public section
@@ -384,6 +386,15 @@ end CommRing
 theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s : R) :
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
+
+/-- Evaluating a polynomial `q` at the class of `x` in a quotient gives the class of the
+evaluation of `q` at `x`. -/
+@[simp]
+theorem Quotient.aeval_mk {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (I : Ideal A)
+    [I.IsTwoSided] (x : A) (q : Polynomial R) :
+    Polynomial.aeval (Quotient.mk I x) q = Quotient.mk I (Polynomial.aeval x q) := by
+  rw [← Quotient.mkₐ_eq_mk R I]
+  exact Polynomial.aeval_algHom_apply (Quotient.mkₐ R I) x q
 
 /-- **An element of the base ring whose image lies in `I` kills `A ⧸ I`**: for an `R`-algebra `A`
 and a two-sided ideal `I` of `A` with `algebraMap R A r ∈ I`, `r • x = 0` for all `x ∈ A ⧸ I`. For

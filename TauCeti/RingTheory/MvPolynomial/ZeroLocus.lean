@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.RingTheory.MvPolynomial.Tower
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
 # Zero loci as level sets and roots in one variable
@@ -19,7 +21,9 @@ implicit-function charts are built.
 Let `k` be a field and `K` a field that is a `k`-algebra. The level-set zero locus in `K^σ` of a
 family of polynomials over `k` is Mathlib's `MvPolynomial.zeroLocus` of the ideal the family
 generates, so the two presentations of an affine algebraic set agree. The points of an ideal `I`
-of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`.
+of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`, so an
+ideal with finite-dimensional quotient has finitely many points over `K`, at most
+`finrank k (k[X_σ] ⧸ I)` of them.
 
 In one variable, the points of a principal ideal `(f)` over an extension `L` are the roots of
 the univariate polynomial `uniqueAlgEquiv K σ f`.
@@ -38,6 +42,10 @@ the univariate polynomial `uniqueAlgEquiv K σ f`.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `Ideal.card_zeroLocus_le_finrank`: an ideal with finite-dimensional quotient has at most
+  `finrank k (k[X_σ] ⧸ I)` points.
+* `MvPolynomial.zeroLocus_map_algebraMap`: extending the coefficients from `k` to `K` does not
+  change the points over `K`.
 * `MvPolynomial.zeroLocus_span_singleton`: in one variable, the points of `(f)` over an
   extension `L` are the roots of `uniqueAlgEquiv K σ f`.
 * `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
@@ -117,6 +125,31 @@ theorem affineZeroLocus_map_eq_zeroLocus {k K σ ι : Type*} [Field k] [Field K]
 
 end TauCeti
 
+namespace MvPolynomial
+
+variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+
+variable (K) in
+/-- Extending the coefficients to `K` does not change the points over `K`. -/
+@[simp]
+theorem zeroLocus_map_algebraMap (I : Ideal (MvPolynomial σ k)) :
+    zeroLocus K (I.map (map (algebraMap k K))) = zeroLocus K I := by
+  refine le_antisymm ((le_zeroLocus_iff_le_vanishingIdeal).2 ?_)
+    ((le_zeroLocus_iff_le_vanishingIdeal).2 ?_)
+  · intro p hp
+    rw [mem_vanishingIdeal_iff]
+    intro x hx
+    rw [← aeval_map_algebraMap (R := k) K]
+    exact hx _ (Ideal.mem_map_of_mem _ hp)
+  · rw [Ideal.map_le_iff_le_comap]
+    intro p hp
+    rw [Ideal.mem_comap, mem_vanishingIdeal_iff]
+    intro x hx
+    rw [aeval_map_algebraMap (R := k) K]
+    exact hx p hp
+
+end MvPolynomial
+
 namespace Ideal
 
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
@@ -160,6 +193,15 @@ finitely many (`Finite.algHom`). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+variable (K) in
+/-- A finite-dimensional quotient has at most `finrank k (k[X_σ] ⧸ I)` points over `K`. -/
+theorem card_zeroLocus_le_finrank (I : Ideal (MvPolynomial σ k))
+    [Module.Finite k (MvPolynomial σ k ⧸ I)] :
+    Nat.card (zeroLocus K I) ≤ Module.finrank k (MvPolynomial σ k ⧸ I) :=
+  calc Nat.card ↥(zeroLocus K I) = Nat.card (MvPolynomial σ k ⧸ I →ₐ[k] K) :=
+        Nat.card_congr (zeroLocusEquivAlgHom I)
+    _ ≤ Module.finrank k (MvPolynomial σ k ⧸ I) := card_algHom_le_finrank k _ K
 
 section LinearSubst
 

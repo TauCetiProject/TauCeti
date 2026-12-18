@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.RingTheory.Polynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 
 /-!
 # Ideals of multivariate polynomial rings
@@ -101,6 +103,9 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
   variable is in its range (`Ideal.aeval_surjective_iff_forall_quotient_mk_X_mem_range`). In
   particular, the residue class of `X j` generates the quotient when the residue classes of all
   other variables vanish (`Ideal.aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero`).
+* `MvPolynomial.moduleFinite_quotient_iff_forall_isIntegral`: in finitely many variables, a
+  quotient `MvPolynomial σ R ⧸ I` is a finite `R`-module exactly when the residue class of every
+  variable is integral over `R`.
 * `Ideal.Quotient.mk_toMvPolynomial`: modulo `I`, a polynomial `p(Xᵢ)` in one variable is `p`
   evaluated at the residue class of `Xᵢ`.
 * `Module.IsTorsionBySet.ker_mvPolynomial_map`: an `MvPolynomial σ A`-module annihilated by
@@ -676,6 +681,21 @@ theorem adjoin_range_quotient_mk_X_eq_top (I : Ideal (MvPolynomial σ R)) :
     Algebra.adjoin R (Set.range fun i : σ ↦ Quotient.mk I (X i)) = ⊤ := by
   rw [Algebra.adjoin_range_eq_range_aeval, ← mkₐ_eq_aeval, AlgHom.range_eq_top]
   exact Quotient.mk_surjective
+
+/-- For a finite type of variables `σ`, a quotient of `R[X_σ]` is a finite `R`-module exactly when
+the class of every variable is integral over `R`. -/
+theorem _root_.MvPolynomial.moduleFinite_quotient_iff_forall_isIntegral [Finite σ]
+    {I : Ideal (MvPolynomial σ R)} :
+    Module.Finite R (MvPolynomial σ R ⧸ I) ↔ ∀ i, IsIntegral R (Quotient.mk I (X i)) := by
+  constructor
+  · intro h i
+    exact IsIntegral.of_finite R _
+  · intro h
+    have hfin := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
+      (fun x hx => by obtain ⟨i, rfl⟩ := Set.mem_range.1 hx; exact h i)
+    rw [adjoin_range_quotient_mk_X_eq_top] at hfin
+    have := hfin
+    exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
 
 /-- Evaluation at an element `x` of the quotient maps `R[X]` onto `MvPolynomial σ R ⧸ I` exactly
 when the residue class of every variable is in its range. -/
