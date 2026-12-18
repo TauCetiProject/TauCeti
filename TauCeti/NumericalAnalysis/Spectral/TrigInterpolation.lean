@@ -47,27 +47,12 @@ theorem trigNode_def (N j : ℕ) :
 theorem trigNode_zero (N : ℕ) : trigNode N 0 = 0 := by
   simp [trigNode_def]
 
-/-- The discrete Fourier coefficient at `k`, normalized by `2N`, from the samples of `u` at
-the `2N` equispaced nodes on the circle. The empty grid gives coefficient zero. -/
-def discreteCoeff (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) : ℂ :=
-  trigInterpCoeff N (fun x : ℝ ↦ u x) k
-
-/-- The discrete coefficient vanishes on the empty grid. -/
-@[simp]
-theorem discreteCoeff_zero_left (u : AddCircle (2 * π) → ℂ) (k : ℤ) : discreteCoeff 0 u k = 0 :=
-  trigInterpCoeff_zero_left (fun x : ℝ ↦ u x) k
-
-/-- For `N > 0`, the discrete coefficient is `sampleDFT` of the periodic lift to `ℝ` on the
-grid of size `2N`. -/
-theorem discreteCoeff_eq_sampleDFT (N : ℕ) [NeZero N] (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
-    discreteCoeff N u k = sampleDFT (2 * N) (fun x : ℝ ↦ u (x : AddCircle (2 * π))) k :=
-  trigInterpCoeff_eq_sampleDFT (fun x : ℝ ↦ u x) k
-
-/-- The discrete coefficient as a normalized sum of samples against the negative Fourier mode. -/
-theorem discreteCoeff_def (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
-    discreteCoeff N u k = (2 * N : ℂ)⁻¹ *
+/-- The discrete Fourier coefficient of the samples of `u` at the `2N` equispaced nodes of the
+circle, as a normalized sum of samples against the negative Fourier mode. -/
+theorem trigInterpCoeff_eq_sum_trigNode (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
+    trigInterpCoeff N (fun t : ℝ ↦ u t) k = (2 * N : ℂ)⁻¹ *
       ∑ j ∈ range (2 * N), u (trigNode N j) * AddCircle.fourier (-k) (trigNode N j) := by
-  simp only [discreteCoeff, trigInterpCoeff_def, trigNode_def, AddCircle.fourier_coe_two_pi,
+  simp only [trigInterpCoeff_def, trigNode_def, AddCircle.fourier_coe_two_pi,
     Nat.cast_mul, Nat.cast_ofNat, Int.cast_neg, neg_mul]
   push_cast
   rfl
@@ -76,16 +61,18 @@ theorem discreteCoeff_def (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
 The frequencies `-N` and `N` each carry half their discrete coefficient. -/
 def trigInterpolant (N : ℕ) (u : AddCircle (2 * π) → ℂ) (x : AddCircle (2 * π)) : ℂ :=
   ∑ k ∈ Icc (-(N : ℤ)) N,
-    (discreteCoeff N u k / (if |k| = N then 2 else 1)) * AddCircle.fourier k x
+    (trigInterpCoeff N (fun t : ℝ ↦ u t) k / (if |k| = N then 2 else 1)) * AddCircle.fourier k x
 
 /-- The interpolant as a Fourier sum over the symmetric band, with the endpoint weights. -/
 theorem trigInterpolant_def (N : ℕ) (u : AddCircle (2 * π) → ℂ) (x : AddCircle (2 * π)) :
     trigInterpolant N u x = ∑ k ∈ Icc (-(N : ℤ)) N,
-      (discreteCoeff N u k / (if |k| = N then 2 else 1)) * AddCircle.fourier k x := (rfl)
+      (trigInterpCoeff N (fun t : ℝ ↦ u t) k / (if |k| = N then 2 else 1)) *
+        AddCircle.fourier k x := (rfl)
 
 private theorem trigInterpolant_eq_sum_fourier_smul (N : ℕ) (u : AddCircle (2 * π) → ℂ) :
     trigInterpolant N u = fun x ↦ ∑ k ∈ Icc (-(N : ℤ)) N,
-      AddCircle.fourier k x • (discreteCoeff N u k / (if |k| = N then 2 else 1)) := by
+      AddCircle.fourier k x •
+        (trigInterpCoeff N (fun t : ℝ ↦ u t) k / (if |k| = N then 2 else 1)) := by
   funext x
   simp only [trigInterpolant_def, smul_eq_mul, mul_comm (AddCircle.fourier _ _)]
 
@@ -100,7 +87,8 @@ theorem continuous_trigInterpolant (N : ℕ) (u : AddCircle (2 * π) → ℂ) :
 `[-N, N]`, halved at the endpoints, and zero outside that band. -/
 theorem fourierCoeff_trigInterpolant (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
     @AddCircle.fourierCoeff (2 * π) ⟨Real.two_pi_pos⟩ ℂ _ _ (trigInterpolant N u) k =
-      if |k| ≤ N then discreteCoeff N u k / (if |k| = N then 2 else 1) else 0 := by
+      if |k| ≤ N then trigInterpCoeff N (fun t : ℝ ↦ u t) k / (if |k| = N then 2 else 1)
+      else 0 := by
   have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
   rw [trigInterpolant_eq_sum_fourier_smul, fourierCoeff_sum_fourier_smul]
   simp only [Set.indicator_apply, mem_coe, mem_Icc, abs_le]
@@ -110,10 +98,11 @@ theorem fourierCoeff_trigInterpolant (N : ℕ) (u : AddCircle (2 * π) → ℂ) 
 theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j : ℕ}
     (hj : j < 2 * N) : trigInterpolant N u (trigNode N j) = u (trigNode N j) := by
   have : NeZero N := ⟨by omega⟩
-  let summand (k : ℤ) := discreteCoeff N u k * AddCircle.fourier k (trigNode N j)
+  let summand (k : ℤ) := trigInterpCoeff N (fun t : ℝ ↦ u t) k * AddCircle.fourier k (trigNode N j)
   have hend : summand (-(N : ℤ)) = summand N := by
-    have hc : discreteCoeff N u (-(N : ℤ)) = discreteCoeff N u N := by
-      simp only [discreteCoeff_eq_sampleDFT, sampleDFT_def, Int.cast_neg, Int.cast_natCast,
+    have hc : trigInterpCoeff N (fun t : ℝ ↦ u t) (-(N : ℤ)) =
+        trigInterpCoeff N (fun t : ℝ ↦ u t) N := by
+      simp only [trigInterpCoeff_eq_sampleDFT, sampleDFT_def, Int.cast_neg, Int.cast_natCast,
         (ZMod.neg_eq_self_iff (N : ZMod (2 * N))).2
           (.inr (by rw [ZMod.val_natCast_of_lt (by omega)]))]
     simp only [summand, hc, trigNode_def, AddCircle.fourier_coe_two_pi]
@@ -127,14 +116,15 @@ theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j :
   calc
     trigInterpolant N u (trigNode N j) = ∑ k ∈ band N, summand k := by
       simp only [trigInterpolant_def, div_mul_eq_mul_div, band_def]
+      -- `summand k / w` is the summand of the interpolant after `div_mul_eq_mul_div`.
       change ∑ k ∈ Icc (-(N : ℤ)) N, summand k / (if |k| = N then 2 else 1) = _
       rw [Icc_eq_cons_Ico (by omega), sum_cons, Ico_eq_cons_Ioo (by omega)]
       simp only [sum_cons, abs_neg, abs_of_nonneg (Int.natCast_nonneg N), ite_true, hend]
       rw [sum_congr rfl (fun k hk ↦ by rw [ite_eq_right (abs_lt.2 (mem_Ioo.1 hk)).ne, div_one])]
       ring
-    _ = trigInterp N (fun x : ℝ ↦ u x) (π * j / N) := by
-      simp only [trigInterp_def, bandTrigPoly_def, summand, discreteCoeff, trigNode_def,
+    _ = trigInterp N (fun t : ℝ ↦ u t) (π * j / N) := by
+      simp only [trigInterp_def, bandTrigPoly_def, summand, trigNode_def,
         AddCircle.fourier_coe_two_pi]
-    _ = u (trigNode N j) := trigInterp_apply_node (fun x : ℝ ↦ u x) hj
+    _ = u (trigNode N j) := trigInterp_apply_node (fun t : ℝ ↦ u t) hj
 
 end TauCeti
