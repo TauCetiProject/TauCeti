@@ -268,7 +268,7 @@ private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
   · intro x
     rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
     have hx := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
-    simp [map_sub, map_zsmul, hx, hv, L.isSymm_integralForm.eq w v, hvw]
+    simp [map_sub, hx, hv, L.isSymm_integralForm.eq w v, hvw]
 
 /-- For an isotropic vector `v` and partner `w` (`v² = 0`, `v · w = 1`) in a nondegenerate
 integral lattice, the radical quotient of `v^⊥` is canonically isometric to `(ℤv + ℤw)^⊥`. -/
