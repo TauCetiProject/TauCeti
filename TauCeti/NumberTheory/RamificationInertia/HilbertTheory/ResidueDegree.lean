@@ -140,8 +140,8 @@ private theorem ramificationIdx_and_inertiaDeg_under_eq_one :
   have : IsDomain 𝓞D := .of_faithfulSMul 𝓞D D
   have : IsDomain B := .of_faithfulSMul B L
   have : Module.Finite 𝓞D B := Module.Finite.right A 𝓞D B
-  have := IsGaloisGroup.of_isFractionRing_of_faithfullyFlat Gal(L/K) A B K L
-  have := IsGaloisGroup.of_isFractionRing_of_faithfullyFlat (stabilizer Gal(L/K) P) 𝓞D B D L
+  have := isGaloisGroup_of_isFractionRing_of_faithfullyFlat Gal(L/K) A B K L
+  have := isGaloisGroup_of_isFractionRing_of_faithfullyFlat (stabilizer Gal(L/K) P) 𝓞D B D L
   exact ⟨P.ramificationIdx_under_eq_one_of_stabilizer_le (H := stabilizer Gal(L/K) P) 𝓞D le_rfl,
     P.inertiaDeg_under_eq_one_of_stabilizer_le (H := stabilizer Gal(L/K) P) 𝓞D le_rfl⟩
 
