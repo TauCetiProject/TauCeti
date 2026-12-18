@@ -118,7 +118,7 @@ noncomputable def planeMarkingCoordsEquiv (r : ℕ) :
 /-- The ambient rational coordinates are obtained by casting the integral coordinates. -/
 theorem coe_planeMarkingCoordsEquiv_apply (r : ℕ) (p : ℤ × (Fin r → ℤ)) :
     ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)) =
-      (p.1, fun i ↦ p.2 i) := by
+      ((p.1 : ℚ), fun i ↦ (p.2 i : ℚ)) := by
   unfold planeMarkingCoordsEquiv
   -- The carrier coercion uses the named lattice, while the equivalence targets its defining sum.
   erw [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
