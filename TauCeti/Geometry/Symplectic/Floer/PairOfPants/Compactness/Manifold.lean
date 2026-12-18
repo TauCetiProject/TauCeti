@@ -77,6 +77,14 @@ limit is a `C¹` solution of the Floer equation of the positive end with energy 
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), by the `C¹` compactness theorem in a symplectic
 chart.
 
+When the image of the whole positive end chart lies in the domain of a smooth solution, its
+reading `u ∘ φ'_q` is a Floer half-cylinder of the datum `H'_q(t) dt` beyond the height where the
+datum and the structures are cylindrical, with energy over the half-strip beyond that height at
+most the energy of `u`
+(`contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`). These are the hypotheses of the breaking of Floer
+half-cylinders, `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`.
+
 For compactness on the whole of `S`, the interiors of the truncations `S_{(Lₖ - 2)/2}` exhaust `S`
 as `Lₖ → ∞` (`TauCeti.Floer.exhaustion_interior_truncation`).
 
@@ -615,6 +623,91 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_com
       hJ hJt hΩ hΩD hDT (hR k) isOpen_thricePuncturedSphereReal hSq
       ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k) (huC k)
   exact hconv hΩ hΩD hvC (fun k ↦ (h k).2.1) huC (fun k ↦ (h k).2.2.1) fun k ↦ (h k).2.2.2
+
+end SmoothTwoForm.IsNondegenerate
+
+namespace SmoothTwoForm.IsNondegenerate
+
+open Floer
+
+variable [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
+  {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+/-- **The end of a Floer solution is a Floer half-cylinder.** Let `K` be equal to `H_q(t) dt`
+beyond `a` on the end `q`, for a period-one `C¹` Hamiltonian `H_q`, and let the structures `J` be
+end structures beyond `a` in the positive end chart, `J(φ'_q(s, t), x) = J'_q(t, x)` for `s ≥ a`,
+with every `J'_q(t, x)` tamed by `ω`. Let `u` be a smooth solution of `(du - X_K)^{0,1} = 0` on an
+open set `U` containing the whole image of the positive end chart `φ'_q`, with energy over `U` at
+most `E ≥ 0`. Then the reading `u ∘ φ'_q` is smooth, solves the cylindrical Floer equation
+`∂ₛv + J'_q(t, v) (∂ₜv - X_{H'_q(t)}(v)) = 0` of the positive end beyond `a`, and its energy
+density is integrable over the half-strip `[a, ∞) × [0, 1)`, with integral at most `E`. These are
+the hypotheses of the breaking of Floer half-cylinders, which therefore applies to the readings of
+the ends of any datum that is cylindrical along the end. -/
+theorem contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart
+    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {a : ℝ} {q : Puncture}
+    (hKH : ∀ w x, a ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ s t x, a ≤ s → J (positiveEndChart q (s, t)) x = Jq t x)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hUq : ∀ ζ, positiveEndChart q ζ ∈ U) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u U)
+    (hfl : ∀ z ∈ U,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    {E : ℝ} (hE0 : 0 ≤ E)
+    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u ∘ positiveEndChart q) ∧
+      (∀ z, a ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq z.2 ((u ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          (u ∘ positiveEndChart q) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (u ∘ positiveEndChart q)) (Ici a ×ˢ Ico 0 1) ∧
+      ∫ z in Ici a ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z ≤ E := by
+  set v : ℝ × ℝ → M := u ∘ positiveEndChart q
+  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
+    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
+  have hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) v :=
+    hu.comp_contMDiff (contDiff_positiveEndChart q _).contMDiff hUq
+  -- Beyond `a` the structure on the end is `J'_q(t)`, so `v` solves the cylindrical equation.
+  have hvfl (z : ℝ × ℝ) (hz : a ≤ z.1) : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Jq z.2 (v z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) v z).toLinearMap := by
+    have h := hfl _ (hUq z)
+    rw [show J (positiveEndChart q z) = Jq z.2 from funext fun x ↦ hJ z.1 z.2 x hz] at h
+    exact isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd hz
+      ((hu.contMDiffAt (hU.mem_nhds (hUq z))).mdifferentiableAt (by norm_num)) h
+  -- The energy over the open half-band `(a, ∞) × (0, 1)` is at most that of `u`.
+  have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
+  have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q
+    hKH hH hHd hU (hu.mdifferentiableOn (by norm_num)) le_rfl (fun ζ _ ↦ hUq ζ)
+    hΩ.measurableSet (t₀ := 0) (by rw [zero_add])).trans hE
+  have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) :=
+    floerEnergyDensity_nonneg (u := v) hω (hJt _ _) (hvfl z hz.1.le)
+  -- The vector fields of the data `0` and `H'_q(t) dt` are continuous.
+  have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
+      (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
+  have hX₁ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
+      (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) := by
+    rw [zero_add]
+    exact (contMDiff_uncurry_positiveEndHamiltonian hHs).comp
+      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  obtain ⟨hint, hle⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ subset_rfl
+    (hv.of_le (by norm_num)).contMDiffOn
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₀).continuous.continuousOn
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₁).continuous.continuousOn
+    hnn hE0 hlin
+  -- The half-strip `[a, ∞) × [0, 1)` is the half-band up to a null set.
+  have hae : Ici a ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ioi a ×ˢ Ioo (0 : ℝ) 1 :=
+    Measure.set_prod_ae_eq Ioi_ae_eq_Ici.symm Ioo_ae_eq_Ico.symm
+  exact ⟨hv, hvfl, (integrableOn_congr_set_ae hae).2 hint, (setIntegral_congr_set hae).trans_le hle⟩
 
 end SmoothTwoForm.IsNondegenerate
 

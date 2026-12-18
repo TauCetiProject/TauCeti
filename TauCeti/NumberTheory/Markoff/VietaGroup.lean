@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.NumberTheory.Markoff.Basic
 
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # The Vieta group, the Markoff group and the Markoff graph of `X*(R)`
@@ -218,6 +219,19 @@ theorem markoffGroup_le_normalizer :
     ⟨fun i => Subgroup.le_normalizer (markoffVietaPerm_mem_markoffVietaGroup i),
       markoffPermHom_mem_normalizer⟩
 
+/-- Every element of the Markoff group factors as a coordinate permutation followed by
+an element of the Vieta group. -/
+theorem mem_markoffGroup_iff {g : Equiv.Perm (markoffSetNonzero R)} :
+    g ∈ markoffGroup R ↔ ∃ v ∈ markoffVietaGroup R, ∃ σ, v * markoffPermHom R σ = g := by
+  rw [markoffGroup, Subgroup.mem_sup_of_right_le_normalizer_left (H := markoffVietaGroup R)
+    (K := (markoffPermHom R).range)
+    (fun _ ⟨σ, hσ⟩ => hσ ▸ markoffPermHom_mem_normalizer σ)]
+  constructor
+  · rintro ⟨v, hv, _, ⟨σ, rfl⟩, hg⟩
+    exact ⟨v, hv, σ, hg⟩
+  · rintro ⟨v, hv, σ, rfl⟩
+    exact ⟨v, hv, _, ⟨σ, rfl⟩, rfl⟩
+
 /-- The Vieta group is a normal subgroup of the Markoff group. -/
 instance normal_markoffVietaGroup_subgroupOf_markoffGroup :
     ((markoffVietaGroup R).subgroupOf (markoffGroup R)).Normal :=
@@ -276,6 +290,14 @@ theorem markoffNonzeroGraph_reachable_iff_mem_orbit {x y : markoffSetNonzero R} 
         (⟨_, markoffVietaPerm_mem_markoffVietaGroup i⟩ : markoffVietaGroup R) ih
   · rintro ⟨g, rfl⟩
     exact markoffNonzeroGraph_reachable_apply g.property x
+
+/-- The Markoff graph is preconnected exactly when the Vieta group acts pretransitively
+on the nonzero triples. This includes the empty graph over the zero ring. -/
+theorem markoffNonzeroGraph_preconnected_iff_isPretransitive :
+    (markoffNonzeroGraph R).Preconnected ↔
+      MulAction.IsPretransitive (markoffVietaGroup R) (markoffSetNonzero R) := by
+  simp only [Preconnected, markoffNonzeroGraph_reachable_iff_mem_orbit, MulAction.mem_orbit_iff,
+    MulAction.isPretransitive_iff]
 
 /-- The connected component of `x` in the Markoff graph is the orbit of `x` under the Vieta
 group. -/

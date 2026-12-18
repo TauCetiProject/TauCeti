@@ -8,12 +8,17 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 
 /-!
-# Second-order linear recurrences with variable coefficients
+# Linear recurrences with variable coefficients
 
-This file collects elementary facts about the second-order linear difference equation
+Two solutions of a first-order recurrence `a k * t (k + 1) = b k * t k` with `a k ≠ 0` for
+large `k` are eventually proportional. This file mainly collects elementary facts about the
+second-order linear difference equation
 
   `w (n + 2) + f n * w (n + 1) + g n * w n = 0`
 
@@ -26,11 +31,20 @@ It also introduces the predicate `TauCeti.IsRecurrenceSolution a b y` for the th
 recurrence in continued-fraction form `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`), with 1-indexed
 coefficients, and its elementary API.
 
+The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Heun/LocalSeries.lean` (`majorant_step`).
+
 ## Main definitions
 
 * `TauCeti.IsRecurrenceSolution a b y` — `y` solves `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`).
 
 ## Main results
+
+* `TauCeti.eventually_forall_ge_mul_eq_mul_of_mul_eq_mul` — two solutions `s`, `t` of the
+  first-order recurrence `aₖ x(k + 1) = bₖ x(k)`, with `aₖ ≠ 0` for large `k`, satisfy
+  `t(N) s(k) = s(N) t(k)` for all `k ≥ N`, for every large `N`.
+* `TauCeti.max_mul_norm_sub_le_of_eq_mul_add_mul` — a weighted maximum of the norm and first
+  difference grows by at most `r` in a recurrence step close to one with roots `1` and `μ`.
 
 * `TauCeti.casoratian_add_one_of_difference_eq_zero` — for two solutions of
   `w(n + 2) + fₙ w(n + 1) + gₙ w(n) = 0`, each step multiplies the Casoratian by `gₙ`.
@@ -54,6 +68,65 @@ public section
 open Filter
 
 namespace TauCeti
+
+/-- **A majorant step for a second-order recurrence.** If `c₂ = A * c₁ + B * c₀`,
+`A + B` is close to `1`, and `B` is close to `-μ`, the weighted maximum of the norm and first
+difference grows by at most `r`, provided `‖μ‖ + ε ≤ r` and `1 + η * (‖μ‖ + ε) ≤ r`. -/
+theorem max_mul_norm_sub_le_of_eq_mul_add_mul {K : Type*} [SeminormedRing K]
+    {A B μ c₀ c₁ c₂ : K} {η ε r : ℝ} (hη : 0 ≤ η)
+    (hr₁ : ‖μ‖ + ε ≤ r) (hr₂ : 1 + η * (‖μ‖ + ε) ≤ r)
+    (hc₂ : c₂ = A * c₁ + B * c₀) (hA : ‖A + B - 1‖ ≤ η * ε / 2)
+    (hB : ‖B + μ‖ ≤ ε / 2) :
+    max (η * ‖c₂‖) ‖c₂ - c₁‖ ≤ r * max (η * ‖c₁‖) ‖c₁ - c₀‖ := by
+  have hε : 0 ≤ ε := by linarith [norm_nonneg (B + μ)]
+  set N := max (η * ‖c₁‖) ‖c₁ - c₀‖
+  have hc : η * ‖c₁‖ ≤ N := le_max_left _ _
+  have hx : ‖c₁ - c₀‖ ≤ N := le_max_right _ _
+  have he : c₂ - c₁ = μ * (c₁ - c₀) +
+      ((A + B - 1) * c₁ - (B + μ) * (c₁ - c₀)) := by
+    rw [hc₂]
+    noncomm_ring
+  have hx' : ‖c₂ - c₁‖ ≤ (‖μ‖ + ε) * N := by
+    have e1 : ‖A + B - 1‖ * ‖c₁‖ ≤ ε / 2 * N := by
+      calc ‖A + B - 1‖ * ‖c₁‖ ≤ η * ε / 2 * ‖c₁‖ := by gcongr
+        _ = ε / 2 * (η * ‖c₁‖) := by ring
+        _ ≤ ε / 2 * N := by gcongr
+    have e2 : ‖B + μ‖ * ‖c₁ - c₀‖ ≤ ε / 2 * N := by gcongr
+    have e3 : ‖μ‖ * ‖c₁ - c₀‖ ≤ ‖μ‖ * N := by gcongr
+    have h3 := norm_add_le (μ * (c₁ - c₀))
+      ((A + B - 1) * c₁ - (B + μ) * (c₁ - c₀))
+    have h4 := norm_sub_le ((A + B - 1) * c₁) ((B + μ) * (c₁ - c₀))
+    rw [he]
+    linarith [norm_mul_le μ (c₁ - c₀), norm_mul_le (A + B - 1) c₁,
+      norm_mul_le (B + μ) (c₁ - c₀)]
+  have hc' : η * ‖c₂‖ ≤ r * N := by
+    calc η * ‖c₂‖ ≤ η * (‖c₁‖ + ‖c₂ - c₁‖) := by gcongr; exact norm_le_norm_add_norm_sub' _ _
+      _ ≤ N + η * ((‖μ‖ + ε) * N) := by rw [mul_add]; gcongr
+      _ = (1 + η * (‖μ‖ + ε)) * N := by ring
+      _ ≤ r * N := by gcongr
+  exact max_le hc' (hx'.trans (by gcongr))
+
+/-! ### First-order recurrences -/
+
+/-- **Solutions of a first-order recurrence are proportional.** If `s` and `t` both satisfy
+`a k * x (k + 1) = b k * x k` for large `k`, and `a k ≠ 0` for large `k`, then for every large
+`N` the ratio `s / t` is frozen from `N` on: `t N * s k = s N * t k` for every `k ≥ N`. -/
+theorem eventually_forall_ge_mul_eq_mul_of_mul_eq_mul {M : Type*} [CommMonoidWithZero M]
+    [IsLeftCancelMulZero M] {a b s t : ℕ → M} (ha : ∀ᶠ k in atTop, a k ≠ 0)
+    (hs : ∀ᶠ k in atTop, a k * s (k + 1) = b k * s k)
+    (ht : ∀ᶠ k in atTop, a k * t (k + 1) = b k * t k) :
+    ∀ᶠ N in atTop, ∀ k ≥ N, t N * s k = s N * t k := by
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (ha.and (hs.and ht))
+  refine eventually_atTop.2 ⟨N₀, fun N hN k hk ↦ ?_⟩
+  induction k, hk using Nat.le_induction with
+  | base => exact mul_comm _ _
+  | succ k hk ih =>
+    obtain ⟨hak, hsk, htk⟩ := hN₀ k (hN.trans hk)
+    refine mul_left_cancel₀ hak ?_
+    calc a k * (t N * s (k + 1)) = t N * (a k * s (k + 1)) := by ac_rfl
+      _ = b k * (t N * s k) := by rw [hsk]; ac_rfl
+      _ = s N * (a k * t (k + 1)) := by rw [ih, htk]; ac_rfl
+      _ = a k * (s N * t (k + 1)) := by ac_rfl
 
 /-! ### The Casoratian of two solutions -/
 

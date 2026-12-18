@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
 import TauCeti.Geometry.Manifold.Sobolev.ChartReading

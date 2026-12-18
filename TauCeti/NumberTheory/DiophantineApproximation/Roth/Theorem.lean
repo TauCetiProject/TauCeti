@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.HeightApproximation
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
-public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality
+public import TauCeti.NumberTheory.DiophantineApproximation.Roth.KeyInequality.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Parameters
 public import TauCeti.Algebra.Order.Ring.MulGrowth
 public import TauCeti.Order.Northcott.Sequence
@@ -141,10 +141,9 @@ private theorem roth_inequality {α : ℝ} {b : ℕ} (hb : 0 < b)
     (by linarith) (fun i j hij ↦ by
       simp only [hr_def, hij]
       exact (floor_div_lt_mul_floor_div hσ₀ hM (hpos i) (hh i) (by linarith [h5D i, hpos i])).le)
-    (fun i ↦ β i) (fun i ↦ by
-      rw [Module.finrank_self, Nat.cast_one, mul_one]
-      exact (inv_mul_add_lt_floor_div_mul hσ₀ hL₀ hM₂ h₀ (fun j _ ↦ hh j) hC₁₀ hL (hpos i)
-        (h5D i) hP'height).le)
+    (fun i ↦ β i) (fun i ↦ (inv_mul_add_lt_floor_div_mul hσ₀ hL₀ hM₂ h₀ (fun j _ ↦ hh j) hC₁₀
+      (Nat.cast_nonneg _) (by rwa [Module.finrank_self, Nat.cast_one, mul_one]) (hpos i) (h5D i)
+      hP'height).le)
   have hθ := two_mul_mul_rpow_inv_two_pow hε₀.le n
   rw [← hσ_def] at hθ
   rw [hθ] at hindβ
@@ -210,6 +209,20 @@ theorem _root_.IsAlgebraic.finite_setOfPred_abs_sub_le_mulHeight₁_rpow_neg {α
   have hκεn : (1 + ε) * n < κ * (1 - ε) * ((1 / 2 - 3 * ε) * n) := by
     linarith [mul_lt_mul_of_pos_right hκε (by positivity : (0 : ℝ) < n)]
   linarith [mul_le_mul_of_nonneg_left hn₁ hε₀.le]
+
+/-- At the real place alone Roth's inequality has finitely many rational solutions
+even with the error truncated at one. -/
+theorem _root_.IsAlgebraic.finite_setOfPred_min_one_abs_sub_le_mulHeight₁_rpow_neg {α : ℝ}
+    (hα : IsAlgebraic ℚ α) {κ : ℝ} (hκ : 2 < κ) :
+    {x : ℚ | min 1 |α - x| ≤ mulHeight₁ x ^ (-κ)}.Finite := by
+  refine ((NumberField.finite_setOfPred_mulHeight₁_le ℚ 1).union
+    (hα.finite_setOfPred_abs_sub_le_mulHeight₁_rpow_neg hκ)).subset fun x hx ↦ ?_
+  rw [Set.mem_ofPred_eq, min_le_iff] at hx
+  rcases hx with h | h
+  · exact Or.inl (le_of_not_gt fun hx ↦
+      (Real.rpow_lt_one_of_one_lt_of_neg hx (by linarith : -κ < 0)).not_ge h)
+  · rw [abs_sub_comm] at h
+    exact Or.inr h
 
 /-- **Roth's theorem** as a lower bound (Evertse, Theorem 6.2). If `α` is a real algebraic
 number and `κ > 2`, then there is `c > 0` with `c H(ξ) ^ (-κ) ≤ |ξ - α|` for every `ξ ∈ ℚ` with

@@ -86,6 +86,14 @@ theorem finrank_negativeWeight_fun :
   rw [Module.finrank_fintype_fun_eq_card, ← φ.ncard_weight_neg, Set.ncard_eq_toFinset_card',
     Fintype.card_subtype, Set.toFinset_ofPred]
 
+/-- The ordered sum of the spaces of coordinates of negative weight of two Morse charts, at `q`
+for `f₁` and at `r` for `f₂`, has dimension `ind q + ind r`. -/
+theorem finrank_negativeWeight_fun_prod {f₁ f₂ : M → ℝ} {q r : M} (φq : MorseChart E f₁ q)
+    (φr : MorseChart E f₂ r) :
+    Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)) =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
+  rw [Module.finrank_prod, φq.finrank_negativeWeight_fun, φr.finrank_negativeWeight_fun]
+
 /-- The number of orientation coordinates is the dimension of the space of coordinates of negative
 weight, so that its orientations are opposite to each other. -/
 theorem card_fin_manifoldMorseIndex_eq_finrank :

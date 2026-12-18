@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Complex.CoordinateSpace
 public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 public import TauCeti.Geometry.Symplectic.Lagrangian.CompatibleMetric
 public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
+import Mathlib.Analysis.InnerProductSpace.TwoDim
 
 /-!
 # The symplectic form `Im ⟪·, ·⟫` of a complex inner product space
@@ -57,7 +58,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_associatedBilinForm_apply` and
   `TauCeti.imInnerSymplecticForm_apply_ofComplexModule_eq_inner`; unit scalars preserve it
-  (`TauCeti.imInnerSymplecticForm_circle_smul`).
+  (`TauCeti.imInnerSymplecticForm_circle_smul`). On `ℂ` it is the determinant in the basis
+  `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
   `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces.
 * `TauCeti.isSymplectomorphism_complexEuclideanEquivRealProd_symm` and
@@ -182,6 +184,16 @@ theorem imInnerSymplecticForm_complex : imInnerSymplecticForm ℂ = stdComplexSy
   simp [Complex.mul_im]
   ring
 
+/-- In the orthonormal basis `(1, i)` of `ℂ`, the determinant is the area form
+`Im ⟪·, ·⟫_ℂ`. -/
+theorem det_orthonormalBasisOneI_eq_imInnerSymplecticForm (u v : ℂ) :
+    Complex.orthonormalBasisOneI.toBasis.det ![u, v] = imInnerSymplecticForm ℂ u v := by
+  -- The determinant of `(1, i)` is the volume form of `ℂ`, whose area form is `Im (conj u * v)`.
+  have := Complex.finrank_real_complex_fact
+  rw [← Orientation.volumeForm_robust Complex.orientation Complex.orthonormalBasisOneI rfl,
+    ← Orientation.areaForm_to_volumeForm, Complex.areaForm, imInnerSymplecticForm_apply,
+    RCLike.inner_apply, mul_comm]
+
 end InnerProductSpace
 
 /-! ### Real coordinates of complex Euclidean space -/
@@ -205,6 +217,7 @@ theorem isSymplectomorphism_complexEuclideanEquivRealProd_symm :
   simp [Complex.mul_im]
   ring
 
+omit [Fintype ι] in
 /-- The identification `(x, y) ↦ x + i y` carries the product complex structure
 `J₀(x, y) = (-y, x)` of the doubled real space to multiplication by `i`. -/
 theorem isComplexLinearMap_complexEuclideanEquivRealProd_symm :

@@ -19,6 +19,12 @@ compactly supported complex-valued `g`
 (`ContMDiffMap.integral_apply_eq_integral_mul_of_forall_ofReal`): write `g = Re g + i Im g` and use
 that `D` is complex-linear. This extends integral identities, such as the defining identity of a
 transpose tested against the constant function `1`, from real to complex test functions.
+
+On a compact manifold, integrating the product, `(w, v) ↦ ∫ w v dμ`, is a complex bilinear form
+on the complex-valued `C^n` functions (`ContMDiffMap.integralMulₗ`). Two complex-linear maps `A`
+and `B` satisfy `∫ (A u) v dμ = ∫ u (B v) dμ` for all complex-valued `u` and `v` as soon as they do
+for real-valued ones (`ContMDiffMap.forall_integral_apply_mul_eq_iff_forall_ofReal`), since both
+sides are complex-linear in `u` and in `v`.
 -/
 
 public section
@@ -61,5 +67,52 @@ theorem integral_apply_eq_integral_mul_of_forall_ofReal
   simp only [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.complex_smul_apply, hg']
   rw [integral_add (hDint _ hre) ((hDint _ him).const_mul _), integral_add (huh hre)
     ((huh him).const_mul _), integral_const_mul, integral_const_mul, hreal _ hre, hreal _ him]
+
+section Compact
+
+variable [CompactSpace M]
+
+variable (μ) in
+/-- Integration of the product, `(w, v) ↦ ∫ w v dμ`, as a complex bilinear form on the
+complex-valued `C^n` functions on a compact manifold. -/
+noncomputable def integralMulₗ :
+    C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] ℂ :=
+  LinearMap.mk₂ ℂ (fun w v ↦ ∫ x, w x * v x ∂μ)
+    (fun w w' v ↦ by
+      simp only [coe_add, Pi.add_apply, add_mul]
+      exact integral_add (integrable_mul_of_hasCompactSupport (.inl (.of_compactSpace _)))
+        (integrable_mul_of_hasCompactSupport (.inl (.of_compactSpace _))))
+    (fun c w v ↦ by simp only [complex_smul_apply, smul_eq_mul, mul_assoc, integral_const_mul])
+    (fun w v v' ↦ by
+      simp only [coe_add, Pi.add_apply, mul_add]
+      exact integral_add (integrable_mul_of_hasCompactSupport (.inl (.of_compactSpace _)))
+        (integrable_mul_of_hasCompactSupport (.inl (.of_compactSpace _))))
+    (fun c w v ↦ by
+      simp only [complex_smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul])
+
+/-- `integralMulₗ μ w v` is the integral `∫ w v dμ`. -/
+@[simp]
+theorem integralMulₗ_apply (w v : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    integralMulₗ μ w v = ∫ x, w x * v x ∂μ :=
+  (rfl)
+
+/-- The form `integralMulₗ μ` is symmetric. -/
+theorem integralMulₗ_comm (w v : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    integralMulₗ μ w v = integralMulₗ μ v w := by
+  simp only [integralMulₗ_apply, mul_comm (w _)]
+
+/-- **Transposes are determined on real functions.** Complex-linear maps `A` and `B` satisfy
+`∫ (A u) v dμ = ∫ u (B v) dμ` for all complex-valued `u` and `v` exactly when they do for all
+real-valued `u` and `v`, since both sides are complex-linear in `u` and in `v`. -/
+theorem forall_integral_apply_mul_eq_iff_forall_ofReal
+    {A B : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} :
+    (∀ u v : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯, ∫ x, A u x * v x ∂μ = ∫ x, u x * B v x ∂μ) ↔
+      ∀ u v : C^n⟮I, M; ℝ⟯, ∫ x, A (ofReal u) x * ofReal v x ∂μ =
+        ∫ x, ofReal u x * B (ofReal v) x ∂μ :=
+  ⟨fun h _ _ ↦ h _ _, fun h ↦ LinearMap.congr_fun₂
+    (f := (integralMulₗ μ).comp A) (g := (integralMulₗ μ).compl₂ B)
+    (linearMap_ext_ofReal fun u ↦ linearMap_ext_ofReal fun v ↦ h u v)⟩
+
+end Compact
 
 end ContMDiffMap

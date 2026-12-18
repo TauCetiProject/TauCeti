@@ -34,7 +34,8 @@ This file proves that such a limit breaks off a `1`-periodic orbit at each of it
   `w ↦ 0 + 1 w`, it is an end read through an affine map, as the output end is below.
 * **The output end.** It moves with the parameter: for the limit parameter `c₀` it is the end of
   `∞` read through the translation `w ↦ c₀ + w`, along which the member `c₀` is `H_∞(t) dt`
-  beyond the height `2` (`TauCeti.Floer.exchangePerturbation_add_cylindricalEndLift_inf`). Far out
+  beyond the height `2`
+  (`TauCeti.Floer.exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm`). Far out
   it avoids `0`, `1` and `Z` (`TauCeti.Floer.exists_forall_positiveEndChart_inf_add_mem_sdiff`, in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output`).
 
@@ -130,8 +131,8 @@ omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [CompactSpace M] in
 `w ↦ c₀ + 1 w` as an end read through an affine map: beyond some `T`, the datum `K_{c₀}` is
 `H_∞(t) dt`, the end lies in `S \ Z`, and the structures are the end structures `J_∞(-t)`, with
 the time reversed by the positive end chart. -/
-private theorem exists_outputEnd_exchangePerturbation (hH : Periodic (H .inf) 1) {c₀ : ℝ}
-    (hc₀ : 0 ≤ c₀) (hc₁ : c₀ ≤ 1) (Z : Finset (ℝ × ℝ))
+private theorem exists_outputEnd_exchangePerturbation {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hc₁ : c₀ ≤ 1)
+    (Z : Finset (ℝ × ℝ))
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t) + (c₀, 0)) x = Jout t x) :
@@ -146,21 +147,12 @@ private theorem exists_outputEnd_exchangePerturbation (hH : Periodic (H .inf) 1)
   -- the end, and the end avoids `0`, `1` and `Z`.
   obtain ⟨T₁, hT₁⟩ := exists_forall_positiveEndChart_inf_add_mem_sdiff c₀ Z
   set T := max (max T₀ 2) T₁
-  have hpos (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
-    rw [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul]
-  refine ⟨T, fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-      (fun z x v hz ↦ by
-        simpa using exchangePerturbation_add_cylindricalEndLift_inf hH hc₀ hc₁
-          (z := z) (by
-            simp only [endSign_inf, neg_one_mul] at hz
-            linarith [le_max_right T₀ 2, le_max_left (max T₀ 2) T₁]) x v)
-      (fun hw0 ↦ by
-        rw [hw0, re_endCoord_endCenter, mul_zero] at hw
-        linarith [le_max_right T₀ 2, le_max_left (max T₀ 2) T₁])
-      hw x, fun ζ hζ ↦ ?_, fun s t x hs ↦ ?_⟩
+  refine ⟨T, fun w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w x
+      ((le_max_right T₀ 2).trans ((le_max_left _ T₁).trans hw)), fun ζ hζ ↦ ?_,
+    fun s t x hs ↦ ?_⟩
   · rw [realChart_ofReal_add_one_mul]
     exact hT₁ ζ ((le_max_right _ T₁).trans_lt hζ)
-  · rw [hpos, realChart_ofReal_add_one_mul]
+  · rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
     exact hJe s (-t) x (((le_max_left T₀ 2).trans (le_max_left _ T₁)).trans hs)
 
 /-- **The limit of the input-exchange family breaks off an orbit at each input end.** Let `ω` be a
@@ -244,7 +236,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_exchangeP
       ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (v (endChart .inf (-σ n, t) + (c₀, 0)))) (e ∘ y) atTop ∧
         ∀ t, Tendsto (fun n ↦ v (endChart .inf (-σ n, t) + (c₀, 0))) atTop (𝓝 (y t)) := by
-  obtain ⟨T, hKH, hUq, hJq⟩ := exists_outputEnd_exchangePerturbation hH hc₀ hc₁ Z hJe
+  obtain ⟨T, hKH, hUq, hJq⟩ := exists_outputEnd_exchangePerturbation hc₀ hc₁ Z hJe
   obtain ⟨y, hy, σ, hσ, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
       (K := exchangePerturbation H c₀) (c := c₀) (a := 1) one_ne_zero hKH hH hHs he he_inj hde
@@ -345,7 +337,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_exc
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H .inf t)) 1,
       TendstoUniformly (fun s t ↦ e (v (endChart .inf (-s, t) + (c₀, 0)))) (e ∘ y) atTop ∧
       ∀ t, Tendsto (fun s ↦ v (endChart .inf (-s, t) + (c₀, 0))) atTop (𝓝 (y t)) := by
-  obtain ⟨T, hKH, hUq, hJq⟩ := exists_outputEnd_exchangePerturbation hH hc₀ hc₁ Z hJe
+  obtain ⟨T, hKH, hUq, hJq⟩ := exists_outputEnd_exchangePerturbation hc₀ hc₁ Z hJe
   -- In the positive end chart the end structures are read with the reversed time `-t`.
   have hJqs (α : M) : ContDiffOn ℝ 3
       (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jout (-z.2)) (univ ×ˢ (extChartAt I α).target) :=

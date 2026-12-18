@@ -87,23 +87,23 @@ equivalent to `M_{c+ε}` by a homotopy equivalence which is the inclusion on `M_
 private theorem exists_homotopyEquiv_sigmaDiskAdjunctionSpace_of_leftInverse
     (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
     (hε : 0 ≤ ε)
-    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
+    (hdisc : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
-    {g : C({x | f x ≤ c + ε}, morseCellAttachment φ k hk hε hball hf)}
-    (hg : LeftInverse g (morseCellComparison φ k hk hε hball hf))
-    (hΦ : ((morseCellComparison φ k hk hε hball hf).hom.comp g).Homotopic (ContinuousMap.id _)) :
+    {g : C({x | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf)}
+    (hg : LeftInverse g (morseCellComparison φ k hk hε hdisc hf))
+    (hΦ : ((morseCellComparison φ k hk hε hdisc hf).hom.comp g).Homotopic (ContinuousMap.id _)) :
     ∃ e : relCWAdjunctionSpace (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (k i))))
-        (sigmaDiskAttachingMap fun i ↦ ((φ i).morseAttachingMap (hk i) hε (hball i) (hf i)).hom) ≃ₕ
+        (sigmaDiskAttachingMap fun i ↦ ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i)).hom) ≃ₕ
         {x | f x ≤ c + ε},
       ∀ z, (e (pushout.inr (relCWBaseInclusion _) (TopCat.ofHom (sigmaDiskAttachingMap
-        fun i ↦ ((φ i).morseAttachingMap (hk i) hε (hball i) (hf i)).hom)) z) : M) = z := by
-  set Φ := morseCellComparison φ k hk hε hball hf
+        fun i ↦ ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i)).hom)) z) : M) = z := by
+  set Φ := morseCellComparison φ k hk hε hdisc hf
   -- The adjunction space is the pushout defining the cell attachment, compatibly with the
   -- inclusions of `M_{c-ε}`.
-  have hP := isPushout_morseCellAttachment φ k hk hball hf hε
-  let iso := sigmaDiskAdjunctionIsoPushout (fun i ↦ (φ i).morseAttachingMap (hk i) hε (hball i)
+  have hP := isPushout_morseCellAttachment φ k hk hdisc hf hε
+  let iso := sigmaDiskAdjunctionIsoPushout (fun i ↦ (φ i).morseAttachingMap (hk i) hε (hdisc i)
     (hf i)) ≪≫ hP.isoPushout.symm
-  have hiso : pushout.inr _ _ ≫ iso.hom = morseCellAttachmentIncl φ k hk hε hball hf := by
+  have hiso : pushout.inr _ _ ≫ iso.hom = morseCellAttachmentIncl φ k hk hε hdisc hf := by
     rw [Iso.trans_hom, Iso.symm_hom, inr_sigmaDiskAdjunctionIsoPushout_hom_assoc]
     exact hP.inl_isoPushout_inv
   refine ⟨⟨(iso.hom ≫ Φ).hom, iso.inv.hom.comp g, ?_, ?_⟩, fun z ↦ ?_⟩
@@ -117,7 +117,7 @@ private theorem exists_homotopyEquiv_sigmaDiskAdjunctionSpace_of_leftInverse
     rw [this]
     exact hΦ
   · rw [← ConcreteCategory.comp_apply, ← Category.assoc, hiso, ConcreteCategory.comp_apply]
-    exact coe_morseCellComparison_morseCellAttachmentIncl φ k hk hball hf hε z
+    exact coe_morseCellComparison_morseCellAttachmentIncl φ k hk hdisc hf hε z
 
 end Comparison
 

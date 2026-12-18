@@ -738,6 +738,47 @@ theorem singularHomologyCrossRel_localHomologyIsoOfIsOpenEmbedding_inv_ne_zero
   exact (map_ne_zero_iff _ ((ModuleCat.mono_iff_injective _).1 inferInstance)).2
     (o.apply_tmul_ne_zero hn (j x) hβ) (hincl.trans ((congrArg _ hX0).trans (map_zero _)))
 
+/-- **The relative cross product with a local orientation pushed forward along an open embedding
+is nonzero.** For an open embedding `ι : M → X`, a point `x ∈ M` and a nonzero integral class
+`β ∈ Hₖ(Y; ℤ)`, the relative cross product of the image of the local orientation `o x` in
+`Hₙ(X, X ∖ {ι x}; ℤ)` with `β` is nonzero: it is the image of the relative cross product of `o x`,
+a free generator, with `β` under `ι × id`, which is an isomorphism on local homology along
+`{x} × Y` by excision. -/
+theorem singularHomologyCrossRel_localHomologyIsoOfIsOpenEmbedding_hom_ne_zero
+    (hn : Module.finrank ℝ V = n) {X Y : Type} [TopologicalSpace X] [T1Space X]
+    [TopologicalSpace Y] {ι : M → X} (hι : Topology.IsOpenEmbedding ι) (x : M) {k m : ℕ}
+    (h : n + k = m)
+    {β : ((TopCat.toSSet.obj (TopCat.of Y)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k :
+      ModuleCat.{0} ℤ)} (hβ : β ≠ 0) :
+    (TopCat.singularHomologyCrossRel (TopCat.of X) (TopCat.of Y) {ι x}ᶜ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ (ULift.{0} ℤ)) n k m h).hom
+        ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom
+          (o x).val ⊗ₜ β) ≠ 0 := by
+  intro h₀
+  let j : C(M, X) := ⟨ι, hι.continuous⟩
+  have h₁ : j ⁻¹' {ι x} ⊆ {x} := fun _ hz ↦ hι.injective hz
+  have hcross := singularHomologyCrossRel_localHomologyMap_tmul _ _ j h₁ h (o x).val β
+  -- The map `ι × id` of local homology along `{x} × Y` is an isomorphism, by excision.
+  have hpre : j.prodMap (ContinuousMap.id Y) ⁻¹' (Prod.fst ⁻¹' {ι x}) = Prod.fst ⁻¹' {x} := by
+    ext z
+    simp [j, hι.injective.eq_iff]
+  have hrange : Prod.fst ⁻¹' {ι x} ⊆ range (j.prodMap (ContinuousMap.id Y)) := by
+    rintro ⟨a, y⟩ (ha : a = ι x)
+    exact ⟨(x, y), by simp [j, ha]⟩
+  have := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ) ⊗ ModuleCat.of ℤ (ULift.{0} ℤ))
+    (j.prodMap (ContinuousMap.id Y)) (hι.prodMap Topology.IsOpenEmbedding.id) hpre
+    (isClosed_singleton.preimage continuous_fst) hrange m
+  have hinj := (ConcreteCategory.bijective_of_isIso (localHomologyMap
+    (ModuleCat.of ℤ (ULift.{0} ℤ) ⊗ ModuleCat.of ℤ (ULift.{0} ℤ))
+    (j.prodMap (ContinuousMap.id Y)) hpre.subset m)).1
+  let c := TopCat.singularHomologyCrossRel (TopCat.of M) (TopCat.of Y) {x}ᶜ
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ (ULift.{0} ℤ)) n k m h
+  refine (map_ne_zero_iff c.hom ((ModuleCat.mono_iff_injective c).1 inferInstance)).2
+    (o.apply_tmul_ne_zero hn x hβ) ?_
+  refine (map_eq_zero_iff _ hinj).1 (hcross.symm.trans ?_)
+  rw [localHomologyIsoOfIsOpenEmbedding_hom] at h₀
+  exact h₀
+
 end LocalCross
 
 variable {M E V : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Rademacher
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -23,8 +23,8 @@ basic examples. This file connects such functions to Mathlib's real-valued conve
 differentiability theory.
 
 The effective-domain and real-representative convexity bridges are in
-`TauCeti.Analysis.Convex.EffectiveDomain`. In finite dimension, Rademacher's theorem for convex
-functions applies: at almost every point of the effective domain, `f` is finite on a
+`TauCeti.Analysis.Convex.EffectiveDomain.Basic`. In finite dimension, Rademacher's theorem for
+convex functions applies: at almost every point of the effective domain, `f` is finite on a
 neighbourhood and the real representative
 is differentiable (`TauCeti.ae_eventually_ne_top_and_differentiableAt_toReal`). This is the
 almost-everywhere differentiability of convex potentials used to turn optimal plans into
@@ -295,8 +295,7 @@ theorem ConvexOn.inner_gradient_sub_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} (hu : ConvexOn ℝ Set.univ u)
     {x : E} (hd : DifferentiableAt ℝ u x) (y : E) :
     inner ℝ (gradient u x) (y - x) ≤ u y - u x := by
-  have hepi : Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
-    simpa only [Set.mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
+  have hepi : Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := hu.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z ↦ (u z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   have hgrad := gradient_toReal_mem_subdifferential hepi (fun z ↦ EReal.coe_ne_bot (u z))

@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Basic
 
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.Divisor
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
@@ -31,7 +33,10 @@ The identity `riemannZetaData_entireCompletion` connects this explicit formula t
 pole-clearing construction `riemannZetaData.entireCompletion`. Combining nonvanishing of
 `riemannZeta` on `1 ≤ Re s` (`riemannZeta_ne_zero_of_one_le_re`) with the functional equation
 confines all zeros of `zetaEntireCompletion` to the open critical strip `0 < Re ρ < 1`
-(`re_mem_Ioo_of_zetaEntireCompletion_eq_zero`).
+(`re_mem_Ioo_of_zetaEntireCompletion_eq_zero`). The zero characterization uses the native divisor
+API. Real-axis nonvanishing uses the sign argument from [Axiom Math's treatment of ξ][xi].
+
+[xi]: https://github.com/AxiomMath/ZetaZerosV2/blob/1d7edeb4e67096f9da1b37cd4b763e8b73886655/ZetaZeros/Analytic/Xi.lean#L197-L252
 
 ## References
 
@@ -171,6 +176,33 @@ theorem re_mem_Ioo_of_zetaEntireCompletion_eq_zero {ρ : ℂ}
     (by simpa only [riemannZetaData_entireCompletion] using
       fun _ ↦ zetaEntireCompletion_ne_zero_of_one_le_re)
     (by simpa only [riemannZetaData_entireCompletion] using hρ)
+
+/-- The entire completion vanishes exactly at the zeta zeros of positive real part. -/
+theorem zetaEntireCompletion_eq_zero_iff {s : ℂ} :
+    zetaEntireCompletion s = 0 ↔ riemannZeta s = 0 ∧ 0 < s.re := by
+  have ha : AnalyticOnNhd ℂ zetaEntireCompletion Set.univ :=
+    fun z _ ↦ differentiable_zetaEntireCompletion.analyticAt z
+  have htop := ha.meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+    ⟨0, Set.mem_univ 0, by simp⟩ (Set.mem_univ s)
+  rw [← ha.meromorphicOn.zero_lt_divisor_iff_of_analyticAt (ha s (Set.mem_univ s))
+      (Set.mem_univ s) htop,
+    zero_lt_divisor_zetaEntireCompletion_iff, zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo]
+  exact and_congr_right fun hz ↦
+    ⟨fun h ↦ h.1, fun h ↦ ⟨h, lt_of_not_ge fun h₁ ↦ riemannZeta_ne_zero_of_one_le_re h₁ hz⟩⟩
+
+/-- The entire completion of the Riemann zeta function does not vanish on the real axis. -/
+theorem zetaEntireCompletion_ofReal_ne_zero (x : ℝ) : zetaEntireCompletion x ≠ 0 := by
+  intro hx
+  have h := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hx
+  have hz := (zetaEntireCompletion_eq_zero_iff.mp hx).1
+  open scoped ComplexOrder in
+  exact (ne_of_lt (riemannZeta_lt_zero (by simpa using h.1) (by simpa using h.2))) hz
+
+/-- The entire completion is nonzero at a complex point with zero imaginary part. -/
+theorem zetaEntireCompletion_ne_zero_of_im_eq_zero {s : ℂ} (hs : s.im = 0) :
+    zetaEntireCompletion s ≠ 0 := by
+  have he : s = (s.re : ℂ) := by apply Complex.ext <;> simp [hs]
+  exact he ▸ zetaEntireCompletion_ofReal_ne_zero s.re
 
 /-- On the positive half-plane, `zetaEntireCompletion` and `riemannZeta` have the same analytic
 order (at the pole `1`, `zetaEntireCompletion 1 = 1 ≠ 0` and `riemannZeta` is not analytic, so both

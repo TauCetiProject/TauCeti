@@ -332,7 +332,7 @@ private theorem exists_extensionL_volume (hU : (U : Set F).IsLipschitzDomain E')
       have h0 := Lp.coeFn_zero ℝ p (volume.restrict ((⊤ : Opens F) : Set F))
       simp only [Opens.coe_top, Measure.restrict_univ] at h0
       filter_upwards [h0] with x hx
-      rw [zero_apply, W1p.value_zero, hx, Pi.zero_apply]
+      rw [zero_apply, map_zero, hx, Pi.zero_apply]
     · -- On the whole space the identity is an extension.
       obtain rfl : U = ⊤ := Opens.ext (by simpa using hU1)
       exact ⟨ContinuousLinearMap.id ℝ _, ContinuousLinearMap.ext fun u => W1p.restrictL_self u,

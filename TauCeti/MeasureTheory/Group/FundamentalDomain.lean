@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 
@@ -64,6 +65,13 @@ only along a null frontier, is itself a fundamental domain.
   positive, invariant under conjugation, and multiplied by the index on passing to a subgroup.
 * `MeasureTheory.covolume_eq_index_mul_covolume`: the same multiplicativity at finite index, with
   the index as a natural number.
+* `MeasureTheory.covolume_le_covolume_of_le`: passing to a subgroup does not decrease the covolume.
+* `MeasureTheory.covolume_ne_top_iff_of_le`: a subgroup has finite covolume exactly when the
+  larger group does and the index is finite.
+* `Subgroup.Commensurable.relIndex_mul_covolume_eq`: commensurable subgroups `Γ`, `Δ` have
+  `[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`, both sides being the covolume of `Γ ∩ Δ`.
+* `Subgroup.Commensurable.exists_rat_covolume_toReal_eq_mul`: so the real covolumes of
+  commensurable subgroups are in positive rational ratio.
 * `MeasureTheory.covolume_smul_measure`: for an invariant measure, scaling the measure by `c`
   scales the covolume by `c`.
 
@@ -470,6 +478,34 @@ theorem covolume_eq_index_mul_covolume {G α : Type*} [Group G] [MulAction G α]
   rw [covolume_eq_card_mul_covolume h, ENat.card_eq_coe_natCard, ENat.toENNReal_coe,
     Subgroup.index]
 
+/-- **Covolume is antitone**: for a measure invariant under subgroups `Δ ≤ Γ` with `Γ` countable,
+the covolume of `Γ` is at most that of `Δ`. If `Γ` has a fundamental domain, the index `[Γ : Δ]`
+is at least `1`; otherwise the covolume of `Γ` is `0` by convention. -/
+theorem covolume_le_covolume_of_le {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] (h : Δ ≤ Γ) :
+    covolume Γ α μ ≤ covolume Δ α μ := by
+  by_cases hΓ : HasFundamentalDomain Γ α μ
+  swap
+  · simp [covolume, hΓ]
+  rw [covolume_eq_card_mul_covolume h]
+  refine le_mul_of_one_le_left' ?_
+  have : ENat.card (Γ ⧸ Δ.subgroupOf Γ) ≠ 0 := by simp
+  exact_mod_cast Order.one_le_iff_ne_zero.mpr this
+
+/-- **Finite covolume and finite index**: for a measure invariant under subgroups `Δ ≤ Γ` with `Γ`
+countable, having a fundamental domain and nonzero covolume, `Δ` has finite covolume exactly when
+`Γ` has finite covolume and `Δ` has finite index in `Γ`. -/
+theorem covolume_ne_top_iff_of_le {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] [HasFundamentalDomain Γ α μ] (h : Δ ≤ Γ)
+    (hΓ : covolume Γ α μ ≠ 0) :
+    covolume Δ α μ ≠ ∞ ↔ covolume Γ α μ ≠ ∞ ∧ (Δ.subgroupOf Γ).FiniteIndex := by
+  have hcard : (ENat.card (Γ ⧸ Δ.subgroupOf Γ) : ℝ≥0∞) ≠ 0 := by simp
+  rw [covolume_eq_card_mul_covolume h, Subgroup.finiteIndex_iff_finite_quotient,
+    ← ENat.card_lt_top, Ne, ENNReal.mul_eq_top]
+  simp [hcard, hΓ, and_comm, lt_top_iff_ne_top]
+
 /-- **Covolume scales with the measure**: multiplying the measure by `c` multiplies the covolume
 by `c`. -/
 @[to_additive (attr := simp) addCovolume_smul_measure /-- **Covolume scales with the measure**:
@@ -490,3 +526,48 @@ theorem covolume_smul_measure {G α : Type*} [Group G] [MulAction G α] [Measura
     simp [covolume, h, h']
 
 end MeasureTheory
+
+namespace Subgroup.Commensurable
+
+open MeasureTheory
+open scoped ENNReal
+
+/-- **Covolumes of commensurable subgroups**: for commensurable subgroups `Γ`, `Δ`, both countable,
+leaving the measure invariant and having fundamental domains,
+`[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`; both sides are the covolume of `Γ ∩ Δ`. So one
+covolume is finite exactly when the other is, and when finite and nonzero they are in rational
+ratio. -/
+theorem relIndex_mul_covolume_eq {G α : Type*} [Group G] [MulAction G α] [MeasurableSpace α]
+    {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α] [SMulInvariantMeasure Γ α μ]
+    [Countable Γ] [HasFundamentalDomain Γ α μ] [MeasurableConstSMul Δ α]
+    [SMulInvariantMeasure Δ α μ] [Countable Δ] [HasFundamentalDomain Δ α μ]
+    (h : Commensurable Γ Δ) :
+    (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = Γ.relIndex Δ * covolume Δ α μ := by
+  have : (Γ ⊓ Δ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
+  have : (Γ ⊓ Δ).IsFiniteRelIndex Δ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  calc (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = covolume (Γ ⊓ Δ : Subgroup G) α μ := by
+        rw [covolume_eq_index_mul_covolume inf_le_left, ← relIndex, inf_relIndex_left]
+    _ = Γ.relIndex Δ * covolume Δ α μ := by
+        rw [covolume_eq_index_mul_covolume inf_le_right, ← relIndex, inf_relIndex_right]
+
+/-- **Commensurable subgroups have rationally related covolumes**: for commensurable subgroups
+`Γ`, `Δ`, both countable, leaving the measure invariant and having fundamental domains, the real
+covolume of `Γ` is a positive rational multiple of that of `Δ`, namely
+`[Δ : Γ ∩ Δ] / [Γ : Γ ∩ Δ]`. When the covolumes are infinite both real covolumes are `0`. -/
+theorem exists_rat_covolume_toReal_eq_mul {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] [HasFundamentalDomain Γ α μ]
+    [MeasurableConstSMul Δ α] [SMulInvariantMeasure Δ α μ] [Countable Δ]
+    [HasFundamentalDomain Δ α μ] (h : Commensurable Γ Δ) :
+    ∃ q : ℚ, 0 < q ∧ (covolume Γ α μ).toReal = q * (covolume Δ α μ).toReal := by
+  have hΓ : (Δ.relIndex Γ : ℚ) ≠ 0 := by exact_mod_cast h.right.relIndex_ne_zero
+  have hΔ : (Γ.relIndex Δ : ℚ) ≠ 0 := by exact_mod_cast h.left.relIndex_ne_zero
+  refine ⟨Γ.relIndex Δ / Δ.relIndex Γ, by positivity, ?_⟩
+  have hrel := congrArg ENNReal.toReal (h.relIndex_mul_covolume_eq (μ := μ))
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast] at hrel
+  have hΓ' : (Δ.relIndex Γ : ℝ) ≠ 0 := by exact_mod_cast hΓ
+  push_cast
+  field_simp
+  linarith
+
+end Subgroup.Commensurable

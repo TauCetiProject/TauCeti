@@ -114,10 +114,7 @@ theorem exists_ker_graphSection_eq_iff_finrank_eq_one {T : Over S}
   · rintro ⟨x, rfl⟩
     exact ⟨graphSection x, graphSection_fst x, rfl⟩
   · rintro ⟨s, hs, rfl⟩
-    -- The section `s` is the graph of its second component `s ≫ pullback.snd`.
-    refine ⟨Over.homMk (s ≫ pullback.snd T.hom f)
-      (by simp [← pullback.condition, reassoc_of% hs]), ?_⟩
-    congr 1
-    apply pullback.hom_ext <;> simp [hs]
+    obtain ⟨x, hx⟩ := exists_graphSection_eq_of_comp_fst_eq_id s hs
+    exact ⟨x, congrArg Scheme.Hom.ker hx⟩
 
 end TauCeti.AlgebraicGeometry

@@ -228,12 +228,7 @@ theorem singularCohomologyMap_ofSubsetMap_eq_of_homotopy {U K : Set X} (hU : IsO
   rw [← cancel_mono (TopPair.singularCohomologyMap (excisionMap U Kᶜ) n),
     ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]
   -- On `(U, U ∖ K)` both composites are the maps of pairs of the restrictions of `g₀` and `g₁`.
-  have e (g : X ⟶ Y) (hg : Set.MapsTo g Kᶜ T) : excisionMap U Kᶜ ≫ ofSubsetMap g hg =
-      ofSubsetMap (X := TopCat.of U)
-        (TopCat.ofHom (g.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩)) (fun _ hx ↦ hg hx) := by
-    rw [← interPairMapOfSubset_eq_excisionMap, interPairMapOfSubset_eq_ofSubsetMap]
-    exact ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
-  rw [e g₀ h₀, e g₁ h₁]
+  rw [excisionMap_comp_ofSubsetMap, excisionMap_comp_ofSubsetMap]
   exact (ofSubsetHomotopy (X := TopCat.of U) F fun t x hx ↦ hF t x hx).congr_singularCohomologyMap
     R k M n
 
@@ -259,6 +254,39 @@ theorem isIso_singularCohomologyMap_ofSubsetMap_compl_iff {U L₁ L₂ : Set X} 
   exact ⟨fun _ ↦ IsIso.of_isIso_fac_right hw.symm, fun _ ↦ IsIso.of_isIso_fac_left hw⟩
 
 end Subsets
+
+section OpenEmbedding
+
+/-- **Excision along an open embedding.** Let `f : U ⟶ X` be an open embedding, `T ⊆ X` an open
+set whose complement lies in the image of `f`, and `S ⊆ U` the preimage of `T`. Then the map of
+pairs `(U, S) ⟶ (X, T)` induced by `f` is an isomorphism `Hⁿ(X, T) ≅ Hⁿ(U, S)` on relative
+singular cohomology: the complement of `T` is excised to its preimage in the open set `f(U)`. -/
+theorem isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding {U X : TopCat.{w}}
+    {f : U ⟶ X} (hf : IsOpenEmbedding f) {S : Set U} {T : Set X} (hST : Set.MapsTo f S T)
+    (hTS : f ⁻¹' T ⊆ S) (hT : IsOpen T) (hTf : Tᶜ ⊆ Set.range f) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (ofSubsetMap f hST) n) := by
+  refine isIso_singularCohomologyMap_of_open_cover _
+    (by rw [ofSubsetMap_fst]; exact hf.isEmbedding) ?_ ![T, Set.range f] ?_ ?_ ?_ n
+  · intro x hx
+    simp only [ofSubsetMap_fst_apply, range_ofSubset_map] at hx ⊢
+    exact hTS hx
+  · intro i
+    fin_cases i
+    exacts [hT, hf.isOpen_range]
+  · refine Set.eq_univ_of_forall fun x ↦ ?_
+    by_cases hx : x ∈ T
+    · exact Set.mem_iUnion.2 ⟨0, hx⟩
+    · exact Set.mem_iUnion.2 ⟨1, hTf hx⟩
+  -- the ambient space of `(X, T)` is `X` only after unfolding, so the two members of the cover
+  -- are compared with the subspace and the image by `exact` rather than by rewriting
+  · intro i
+    fin_cases i
+    · exact Or.inl fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
+    · refine Or.inr fun x hx ↦ ?_
+      rw [ofSubsetMap_fst]
+      exact hx
+
+end OpenEmbedding
 
 /-- If `A ⊆ B''`, the inclusion `(A, A ∩ B) ⟶ (X, B')` followed by the restriction
 `(X, B') ⟶ (X, B'')` factors through the subspace `B''`, so it induces zero on relative

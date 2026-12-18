@@ -31,8 +31,9 @@ bundle `Bundle.Trivial M 𝕜`). This file provides the algebraic and calculus o
 
 * evaluation `ContMDiffSection.evalAlternating` on tuples of `C^n` sections of `V`, bundled as a
   `C^n(M)`-multilinear alternating map (and evaluation extensionality
-  `ContMDiffSection.eq_of_evalAlternating_eq` and contraction extensionality
-  `ContMDiffSection.eq_of_interior_eq` for `n ≤ ∞`);
+  `ContMDiffSection.eq_of_evalAlternating_eq`, contraction extensionality
+  `ContMDiffSection.eq_of_interior_eq` and the separation of fibre vectors by `1`-forms
+  `ContMDiffSection.eq_of_forall_oneForm_apply_eq` for `n ≤ ∞`);
 * the degree-zero `C^n(M)`-linear equivalence `ContMDiffSection.constOfIsEmptyEquiv` between scalar
   functions `C^n⟮I, M; 𝕜⟯` and sections of `fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜` for `[IsEmpty ι]`;
 * the interior product `ContMDiffSection.interior` contracting the first slot of a
@@ -831,6 +832,30 @@ theorem eq_of_interior_eq
   obtain ⟨a, ha⟩ := evalLinearMap_surjective (I := I) (F := F) n x (v 0)
   have hax : a x = v 0 := by simpa using ha
   rw [apply_eq_interior_tail _ hax, apply_eq_interior_tail _ hax, h a]
+
+/-- `C^n` scalar `1`-forms (`n ≤ ∞`) on a `C^n` real vector bundle over a finite-dimensional
+Hausdorff `C^n` manifold separate the vectors of each fibre. -/
+theorem eq_of_forall_oneForm_apply_eq {x : M} {v w : V x}
+    (h : ∀ φ : Cₛ^n⟮I; F [⋀^Fin 1]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin 1]→L[ℝ] ℝ⟯,
+      φ x ![v] = φ x ![w]) :
+    v = w := by
+  -- Read `v - w` in the trivialization at `x`, separate it from zero by a continuous functional
+  -- on the model fibre, and extend that functional to a global `1`-form.
+  let e := (FiberBundle.trivializationAt F V x).continuousLinearEquivAt ℝ x
+    (FiberBundle.mem_baseSet_trivializationAt F V x)
+  by_contra hne
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_ne_zero (R := ℝ)
+    (e.map_ne_zero_iff.2 (sub_ne_zero.2 hne))
+  obtain ⟨φ, hφ⟩ := evalLinearMap_surjective (I := I)
+    (F := F [⋀^Fin 1]→L[ℝ] ℝ) (V := fun x ↦ V x [⋀^Fin 1]→L[ℝ] ℝ) n x
+    (ContinuousAlternatingMap.ofSubsingleton ℝ (V x) ℝ 0 (ℓ ∘L (e : V x →L[ℝ] F)))
+  have hφx : φ x = ContinuousAlternatingMap.ofSubsingleton ℝ (V x) ℝ 0
+      (ℓ ∘L (e : V x →L[ℝ] F)) := by
+    simpa using hφ
+  have hvw := h φ
+  simp only [hφx, ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero,
+    ContinuousLinearMap.comp_apply] at hvw
+  exact hℓ (by simpa [map_sub, sub_eq_zero] using hvw)
 
 end EvalExt
 

@@ -104,16 +104,17 @@ variable {A : Type*} [Ring A] {e : A} (he : IsIdempotentElem e)
 /-- The quotient homomorphism restricted to the corner `eAe`. -/
 def cornerQuotientHom :
     he.Corner →+* (he.map (Ideal.Quotient.mk I)).Corner :=
-  he.cornerMap (Ideal.Quotient.mk I).toNonUnitalRingHom
+  he.cornerMap (he.map _) (Ideal.Quotient.mk I).toNonUnitalRingHom rfl
 
 @[simp]
 theorem val_cornerQuotientHom (x : he.Corner) :
     (he.cornerQuotientHom I x).val = Ideal.Quotient.mk I x.val :=
-  he.val_cornerMap _ x
+  he.val_cornerMap _ _ _ x
 
 /-- The quotient homomorphism is surjective on the corner, even when `e` is not full. -/
 theorem cornerQuotientHom_surjective : Function.Surjective (he.cornerQuotientHom I) :=
-  he.cornerMap_surjective _ Ideal.Quotient.mk_surjective
+  he.cornerMap_surjective _ (Ideal.Quotient.mk I).toNonUnitalRingHom rfl
+    Ideal.Quotient.mk_surjective
 
 @[simp]
 theorem ker_cornerQuotientHom : RingHom.ker (he.cornerQuotientHom I) = he.cornerIdeal I := by

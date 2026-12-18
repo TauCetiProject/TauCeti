@@ -25,12 +25,11 @@ outside -- the principal value of `∮ f` along that contour is
 
 `2π i · Σ_{s ∈ S} Res_s f + π i · Res₀ f`
 
-for `f` holomorphic off `insert 0 S`, meromorphic at points of `S` inside the half-disc, and
-with at worst a simple pole at the origin. Each enclosed pole contributes its full residue,
-while the possible singularity
-*on* the contour contributes only half of its own. In the nonremovable simple-pole case at the
-origin, the classical residue theorem cannot reach the second term at all, because the pole lies on
-the path of integration and only a principal-value integral exists.
+for `f` holomorphic off `insert 0 S`, with at worst a simple pole at the origin, and `S` inside the
+half-disc: each enclosed possible singularity, of any kind, contributes its full residue, while the
+possible singularity *on* the contour contributes only half of its own. In the nonremovable
+simple-pole case at the origin, the classical residue theorem cannot reach the second term at all,
+because the pole lies on the path of integration and only a principal-value integral exists.
 
 The `S = ∅` case, where the origin is the only prescribed point, is
 `WorkedExamples/HalfDisc/HalfResidue.lean`; when `f` is regular at the origin, the result reduces to
@@ -38,8 +37,9 @@ the classical residue theorem for this contour.
 
 The possible singularity on the real axis is pinned at the origin, as throughout the half-disc
 development: the contour `halfDiscBoundary` is centred there, and a possible real singularity
-elsewhere is reached by centring the contour on it instead. Since only the origin lies on the
-contour, the bound on its pole order suffices for Hungerbühler–Wasem conditions (A′) and (B).
+elsewhere is reached by centring the contour on it instead. That singularity, the only one on the
+contour, is required to be at worst a simple pole, which is what makes the Hungerbühler–Wasem
+conditions (A′) and (B) automatic; the enclosed ones may be isolated singularities of any kind.
 
 ## Main results
 
@@ -76,9 +76,9 @@ private theorem zero_notMem_of_im_pos (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < 
   fun h => absurd (hS 0 h).1 (by simp)
 
 /-- **The half-disc residue theorem with enclosed possible singularities.** Let `f` be holomorphic
-off the finite set `insert 0 S`, with at worst a simple pole at the origin, and meromorphic at
-every point of `S` in the open upper half-disc of radius `R`. Then the Cauchy principal value of
-`∮ f` along the half-disc boundary is
+off the finite set `insert 0 S`, with at worst a simple pole at the origin, and let every point of
+`S` lie in the open upper half-disc of radius `R`, where `f` may have isolated singularities of any
+kind. Then the Cauchy principal value of `∮ f` along the half-disc boundary is
 
 `2π i · Σ_{s ∈ S} Res_s f + π i · Res₀ f`:
 
@@ -89,8 +89,7 @@ own. In the genuine simple-pole case, this is the half-residue contribution from
 theorem hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero {f : ℂ → ℂ} (hR : 0 < R)
     (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < R)
     (hf : DifferentiableOn ℂ f (univ \ (insert (0 : ℂ) S : Finset ℂ)))
-    (hmero : ∀ s ∈ insert (0 : ℂ) S, MeromorphicAt f s)
-    (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
+    (hmero : MeromorphicAt f 0) (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (halfDiscBoundary R) (-R) (R + Real.pi) f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, residue f s) +
         (Real.pi : ℂ) * Complex.I * residue f 0) := by
@@ -102,16 +101,15 @@ theorem hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero {f : ℂ → ℂ} (h
     simp at this
   have hclosed : halfDiscBoundary R (-R) = halfDiscBoundary R (R + Real.pi) :=
     (halfDiscBoundary_left hR.le).trans (halfDiscBoundary_right R).symm
+  -- The contour meets `insert 0 S` only at the origin: the points of `S` lie strictly inside.
+  have hon : ∀ s ∈ insert (0 : ℂ) S, s ∈ halfDiscBoundary R '' uIcc (-R) (R + Real.pi) → s = 0 :=
+    fun s hs ⟨t, _, hts⟩ => (Finset.mem_insert.mp hs).resolve_right fun hmem =>
+      halfDiscBoundary_ne_of_im_pos_of_norm_lt (hS s hmem).1 (hS s hmem).2 t hts
   have key := hungerbuhlerWasem_residueTheorem_of_simple_poles isOpen_univ
     (insert (0 : ℂ) S) (halfDiscBoundary R) (-R) (R + Real.pi)
     (isPwC1ImmersionOn_halfDiscBoundary hR) hclosed hbase
-    (fun t _ => mem_univ _) hf (fun s hs _ => hmero s hs) (isNullHomologous_univ _ _ _)
-    (by
-      intro s hs htrace
-      rcases Finset.mem_insert.mp hs with rfl | hs
-      · exact h_simple
-      · obtain ⟨t, _, hts⟩ := htrace
-        exact (halfDiscBoundary_ne_of_im_pos_of_norm_lt (hS s hs).1 (hS s hs).2 t hts).elim)
+    (fun t _ => mem_univ _) hf (fun s hs hst => hon s hs hst ▸ hmero) (isNullHomologous_univ _ _ _)
+    (fun s hs hst => hon s hs hst ▸ h_simple)
   rw [Finset.sum_insert (zero_notMem_of_im_pos hS), windingNumber_halfDiscBoundary hR,
     Finset.sum_congr rfl (fun s hs => by
       rw [windingNumber_halfDiscBoundary_eq_one (hS s hs).1 (hS s hs).2, one_mul])] at key
@@ -128,8 +126,7 @@ expressed as a `circleMap` integral — the form Jordan's lemma bounds when the 
 theorem hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero {f : ℂ → ℂ} (hR : 0 < R)
     (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < R)
     (hf : DifferentiableOn ℂ f (univ \ (insert (0 : ℂ) S : Finset ℂ)))
-    (hmero : ∀ s ∈ insert (0 : ℂ) S, MeromorphicAt f s)
-    (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
+    (hmero : MeromorphicAt f 0) (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (halfDiscBoundary R) (-R) R f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, residue f s) +
         (Real.pi : ℂ) * Complex.I * residue f 0 -
@@ -175,8 +172,7 @@ residue theorem cannot reach when the origin is a genuine pole on the line of in
 theorem hasCauchyPV_realSegment_of_simple_pole_at_zero {f : ℂ → ℂ} (hR : 0 < R)
     (hS : ∀ s ∈ S, 0 < s.im ∧ ‖s‖ < R)
     (hf : DifferentiableOn ℂ f (univ \ (insert (0 : ℂ) S : Finset ℂ)))
-    (hmero : ∀ s ∈ insert (0 : ℂ) S, MeromorphicAt f s)
-    (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
+    (hmero : MeromorphicAt f 0) (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (fun t : ℝ => (t : ℂ)) (-R) R f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, residue f s) +
         (Real.pi : ℂ) * Complex.I * residue f 0 -

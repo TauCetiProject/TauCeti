@@ -148,15 +148,18 @@ theorem smulOfNonneg_apply (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤
 
 variable (φ : StarPositiveFunctional A)
 
+/-- A positive functional takes real values on squares `star x * x`. -/
+theorem im_apply_star_mul_self (x : A) : (φ (star x * x)).im = 0 :=
+  (Complex.nonneg_iff.mp (φ.square_nonneg x)).2.symm
+
 variable [StarModule ℂ A] [IsScalarTower ℂ A A]
 
 /-- Positivity implies conjugate symmetry of the associated sesquilinear form. -/
 theorem star_apply_star_mul (a b : A) : star (φ (star a * b)) = φ (star b * a) := by
-  have him (x : A) : (φ (star x * x)).im = 0 := (φ.square_nonneg x).2.symm
-  have hsum := him (a + b)
-  have hI := him (a + Complex.I • b)
-  simp [add_mul, mul_add, him] at hsum
-  simp [add_mul, mul_add, smul_mul_assoc, mul_smul_comm_of_starModule, him] at hI
+  have hsum := φ.im_apply_star_mul_self (a + b)
+  have hI := φ.im_apply_star_mul_self (a + Complex.I • b)
+  simp [add_mul, mul_add, im_apply_star_mul_self] at hsum
+  simp [add_mul, mul_add, smul_mul_assoc, mul_smul_comm_of_starModule, im_apply_star_mul_self] at hI
   rw [Complex.ext_iff]
   simp only [Complex.star_def, Complex.conj_re, Complex.conj_im]
   constructor <;> linarith

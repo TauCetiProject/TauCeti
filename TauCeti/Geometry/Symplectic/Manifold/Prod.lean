@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 public import TauCeti.Geometry.Symplectic.Prod.Basic
+import TauCeti.Geometry.Symplectic.MixedWedge
 import TauCeti.Geometry.Symplectic.Volume
 
 /-!
@@ -32,8 +33,11 @@ Neither nondegeneracy nor finite dimensionality is needed.
 ## Main declarations
 
 * `TauCeti.SmoothTwoForm.prod`: the product form `pr₁*σ + pr₂*τ` on `M × N`.
+* `TauCeti.SmoothTwoForm.smul_prod_smul`: scaling both factors scales the product form.
 * `TauCeti.SmoothTwoForm.prod_apply`, `TauCeti.SmoothTwoForm.eval₂_prod`,
   `TauCeti.SmoothTwoForm.eval₂_prod_mk`: its evaluation on the components of tangent vectors.
+* `TauCeti.SmoothTwoForm.prod_apply_inl_inr`, `TauCeti.SmoothTwoForm.prod_apply_inl_inl`,
+  `TauCeti.SmoothTwoForm.prod_apply_inr_inr`: its value on pairs of tangent vectors of the factors.
 * `TauCeti.SmoothTwoForm.prod_inj`: on nonempty factors, the product form determines its two
   factors.
 * `TauCeti.SmoothTwoForm.prod_toRoughForm_apply`: its value at `p` is the direct sum
@@ -43,12 +47,17 @@ Neither nondegeneracy nor finite dimensionality is needed.
   nondegenerate product, whose tangent-space forms are the linear direct sums.
 * `TauCeti.SmoothTwoForm.isClosed_prod`, `TauCeti.SmoothTwoForm.IsSymplectic.prod`: closed,
   respectively symplectic, factors give a closed, respectively symplectic, product.
+* `TauCeti.SmoothTwoForm.isClosed_prod_of_finrank_le`: on a product of two surfaces every
+  product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
   map is the product of the pullbacks.
 * `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`: the pullback of the product form along the swap
   of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
+* `TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`: the pullback of the product form
+  of two surfaces along a diffeomorphism fixing it at one point of a connected product has positive
+  square on the product orientation.
 
 ## References
 
@@ -81,6 +90,11 @@ theorem prod_def (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
     prod σ τ =
       SmoothForm.mpullback Prod.fst contMDiff_fst σ +
         SmoothForm.mpullback Prod.snd contMDiff_snd τ := (rfl)
+
+/-- Scaling both factors of a product form by `c` scales the product form by `c`. -/
+theorem smul_prod_smul (c : ℝ) (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    prod (c • σ) (c • τ) = c • prod σ τ := by
+  rw [prod_def, prod_def, map_smul, map_smul, smul_add]
 
 /-- Evaluation of the product form on a family of two tangent vectors. -/
 @[simp]
@@ -154,6 +168,32 @@ theorem eval₂_prod_inr (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (x : 
   rw [eval₂_prod, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
     SmoothBundleForm.eval₂_self, zero_add]
 
+/-- The product form pairs a tangent vector `(a, 0)` of the first factor trivially with a tangent
+vector `(0, d)` of the second: `ω((a, 0), (0, d)) = 0`. -/
+theorem prod_apply_inl_inr (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N)
+    (a : TangentSpace I p.1) (d : TangentSpace J p.2) :
+    (prod σ τ).val p (![(a, 0), (0, d)] : Fin 2 → TangentSpace (I.prod J) p) = 0 := by
+  -- `eval₂ φ p a b = φ_p ![a, b]`, and the product form is evaluated by `eval₂_prod_mk`.
+  refine (SmoothBundleForm.eval₂_apply _ p _ _).symm.trans ((eval₂_prod_mk σ τ p a 0 0 d).trans ?_)
+  rw [SmoothBundleForm.eval₂_zero_right, SmoothBundleForm.eval₂_zero_left, add_zero]
+
+/-- The product form on two tangent vectors `(a, 0)`, `(b, 0)` of the first factor is `σ(a, b)`. -/
+theorem prod_apply_inl_inl (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N)
+    (a b : TangentSpace I p.1) :
+    (prod σ τ).val p (![(a, 0), (b, 0)] : Fin 2 → TangentSpace (I.prod J) p) =
+      σ.eval₂ p.1 a b := by
+  refine (SmoothBundleForm.eval₂_apply _ p _ _).symm.trans ((eval₂_prod_mk σ τ p a b 0 0).trans ?_)
+  rw [SmoothBundleForm.eval₂_zero_right, add_zero]
+
+/-- The product form on two tangent vectors `(0, c)`, `(0, d)` of the second factor is
+`τ(c, d)`. -/
+theorem prod_apply_inr_inr (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N)
+    (c d : TangentSpace J p.2) :
+    (prod σ τ).val p (![(0, c), (0, d)] : Fin 2 → TangentSpace (I.prod J) p) =
+      τ.eval₂ p.2 c d := by
+  refine (SmoothBundleForm.eval₂_apply _ p _ _).symm.trans ((eval₂_prod_mk σ τ p 0 0 c d).trans ?_)
+  rw [SmoothBundleForm.eval₂_zero_left, zero_add]
+
 /-- **The product form determines its factors.** On a product of nonempty manifolds,
 `pr₁*σ + pr₂*τ = pr₁*σ' + pr₂*τ'` exactly when `σ = σ'` and `τ = τ'`: restricted to the tangent
 vectors of one factor, the product form is the form of that factor. -/
@@ -204,6 +244,13 @@ theorem IsNondegenerate.symplecticFormAt_prod (hσ : σ.IsNondegenerate) (hτ : 
 /-- Closed factors give a closed product form. -/
 theorem isClosed_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) : (prod σ τ).IsClosed :=
   (hσ.mpullback Prod.fst contMDiff_fst).add (hτ.mpullback Prod.snd contMDiff_snd)
+
+/-- On a product of two surfaces, every product form `pr₁*σ + pr₂*τ` is closed, since every
+two-form on a manifold of dimension at most two is closed, being of top degree. -/
+theorem isClosed_prod_of_finrank_le [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    (hE : Module.finrank ℝ E ≤ 2) (hF : Module.finrank ℝ F ≤ 2) (σ : SmoothTwoForm I M)
+    (τ : SmoothTwoForm J N) : (prod σ τ).IsClosed :=
+  isClosed_prod (SmoothForm.isClosed_of_finrank_le hE σ) (SmoothForm.isClosed_of_finrank_le hF τ)
 
 /-- **The product of symplectic manifolds is symplectic.** -/
 theorem IsSymplectic.prod (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic) :
@@ -256,5 +303,33 @@ theorem volumeForm_prod_apply_append {n m : ℕ} (σ : SmoothTwoForm I M) (τ : 
     ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, hfam]
   exact ContinuousAlternatingMap.wedgePow_fst_add_snd_apply_append (σ.val p.1) (τ.val p.2) u w
+
+
+/-- **A diffeomorphism fixing the product form at one point pulls back a form of positive square.**
+Let `σ` and `τ` be nondegenerate two-forms on connected surfaces `M` and `N`, with product form
+`ω = pr₁^*σ + pr₂^*τ`, and let `F'` be a diffeomorphism of `M × N` with `F'^* ω = ω` at one point.
+Then `(F'^* ω)²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
+orientation at every point: `F'` preserves the symplectic orientation of `ω` at that point, hence
+everywhere, so `(F'^* ω)²` is a positive multiple of `ω²`. -/
+theorem wedgePow_two_apply_mpullback_prod_pos [PreconnectedSpace M] [PreconnectedSpace N]
+    (hE : Module.finrank ℝ E = 2) (hF : Module.finrank ℝ F = 2) (hσ : σ.IsNondegenerate)
+    (hτ : τ.IsNondegenerate) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N)) {p₀ : M × N}
+    (hp₀ : (SmoothForm.mpullback F' F'.contMDiff (prod σ τ)).val p₀ = (prod σ τ).val p₀)
+    (p : M × N) {v v' : TangentSpace I p.1} {w w' : TangentSpace J p.2}
+    (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :
+    0 < ((SmoothForm.mpullback F' F'.contMDiff (prod σ τ)).val p).wedgePow 2
+      (![(v, 0), (v', 0), (0, w), (0, w')] : Fin 4 → TangentSpace (I.prod J) p) := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
+  have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
+  have h4 : Module.finrank ℝ (E × F) = 2 * 2 :=
+    (Module.finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
+  -- `(F'^* ω)²` is a positive multiple of `ω²`.
+  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_mpullback_eq_smul h4 F' hp₀ p
+  -- The square of `ω` is `2 σ(v, v') τ(w, w')` on the quadruple.
+  rw [hsq, _root_.smul_apply, smul_eq_mul,
+    ContinuousAlternatingMap.wedgePow_two_apply_of_cross_eq_zero (prod_apply_inl_inr σ τ p v w)
+      (prod_apply_inl_inr σ τ p v w') (prod_apply_inl_inr σ τ p v' w)
+      (prod_apply_inl_inr σ τ p v' w'), prod_apply_inl_inl, prod_apply_inr_inr]
+  positivity
 
 end TauCeti.SmoothTwoForm

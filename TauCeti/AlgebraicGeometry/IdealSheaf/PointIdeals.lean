@@ -62,7 +62,7 @@ noncomputable def idealSheafOfAffinePoints : X.IdealSheafData where
         rw [resₐ_toRingHom, CommRingCat.ofHom_hom]
         exact U.property.map_fromSpec (X.affineBasicOpen f).property
           (homOfLE (X.basicOpen_le f)).op)).symm
-    rw [← Ideal.map_coe, ← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
+    rw [← AlgHom.toRingHom_eq_coe, resₐ_toRingHom] at hi
     exact hi
 
 private theorem comap_idealSheafOfAffinePoints_of_range_subset
@@ -108,7 +108,7 @@ theorem comap_idealSheafOfAffinePoints {A : Type u} [CommRing A] [Algebra R A]
   change (π.idealSheafOfAffinePoints I hI).comap g'.val =
     (ofIdealTop _).comap (Spec.map (CommRingCat.ofHom (algebraMap A _)))
   rw [comap_idealSheafOfAffinePoints_of_range_subset π I hI g' hU hgU,
-    comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom, hI ι g g' rfl]
+    comap_ofIdealSpec, CommRingCat.hom_ofHom, hI ι g g' rfl]
   rfl
 
 /-- An affine-valued point factors through the closed subscheme defined by its point ideals

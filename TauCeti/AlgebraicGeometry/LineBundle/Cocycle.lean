@@ -23,7 +23,9 @@ the cocycle identities force its values to be units.
 Multiplying the gluing isomorphisms of a descent datum of quasi-coherent modules along `f` by the
 values of a unit cocycle gives a new descent datum, its *twist*
 (`TauCeti.AlgebraicGeometry.UnitCocycle.twist`). Twisting commutes with pulling back descent data
-along a morphism of families (`UnitCocycle.pullFunctorObjTwistIso`). Conversely, two descent data
+along a morphism of families (`UnitCocycle.pullFunctorObjTwistIso`). The components of a
+morphism from the twist of the descent datum of `N` to that of `M` differ by the values of the
+cocycle (`UnitCocycle.pullHom_hom_eq_globalSectionsSmul_comp`). Conversely, two descent data
 with the same objects up to isomorphism differ by a unique unit cocycle as soon as their objects
 are invertible, because the automorphisms of a line bundle are the global units
 (`UnitCocycle.ofIso`, `UnitCocycle.isoTwistOfIso`).
@@ -170,6 +172,27 @@ lemma twistIso_hom_hom (c : UnitCocycle f) {D D' : qcohPseudofunctor.DescentData
 @[simp]
 lemma twistIso_inv_hom (c : UnitCocycle f) {D D' : qcohPseudofunctor.DescentData f} (e : D ≅ D')
     (i : ι) : (c.twistIso e).inv.hom i = (DescentData.isoApp e i).inv := (rfl)
+
+/-- The components `ψ i` of a morphism from a twisted descent datum `c.twist (N|_f)` to `M|_f`
+satisfy `ψ i₁ = c(f₁, f₂) · ψ i₂` over every `Y` with maps `f₁`, `f₂` to the family, as
+morphisms of modules `q^* N ⟶ q^* M` restricted by `pullHom`. -/
+lemma pullHom_hom_eq_globalSectionsSmul_comp (c : UnitCocycle f)
+    (N M : qcohPseudofunctor.obj (.mk (op S)))
+    (ψ : c.twist ((qcohPseudofunctor.toDescentData f).obj N) ⟶
+      (qcohPseudofunctor.toDescentData f).obj M)
+    {Y : Scheme.{u}} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
+    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
+    pullHom (F := modulesPseudofunctor) (ψ.hom i₁).hom f₁ q q hf₁ hf₁ =
+      globalSectionsSmul _ (c.val f₁ f₂ (hf₁.trans hf₂.symm)) ≫
+        pullHom (F := modulesPseudofunctor) (ψ.hom i₂).hom f₂ q q hf₂ hf₂ := by
+  have hcomm := ψ.comm q f₁ f₂ hf₁ hf₂
+  rw [UnitCocycle.twist_hom] at hcomm
+  have h := congrArg InducedCategory.Hom.hom
+    (DescentData.pullHom_eq_comp_pullHom (F := qcohPseudofunctor) ψ.hom q f₁ f₂ hf₁ hf₂ _ _
+      (qcohSmul_naturality _ (c.val f₁ f₂ (hf₁.trans hf₂.symm))) hcomm)
+  exact (qcohPseudofunctor_pullHom_hom (M₁ := N) (M₂ := M) (ψ.hom i₁) f₁ q q hf₁ hf₁).symm.trans
+    (h.trans (congrArg (globalSectionsSmul _ _ ≫ ·)
+      (qcohPseudofunctor_pullHom_hom (M₁ := N) (M₂ := M) (ψ.hom i₂) f₂ q q hf₂ hf₂)))
 
 /-! ### Pulling back unit cocycles -/
 

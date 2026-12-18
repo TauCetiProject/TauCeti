@@ -12,11 +12,12 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv
-public import TauCeti.RepresentationTheory.DiscreteSeries.UnitaryLie
+public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Lie
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # Bump functions and smearing on the unitary group of a Hermitian form
@@ -311,8 +312,6 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
   have hemb := Matrix.unitaryGroupOf.isClosedEmbedding_val
     (IsUnit.of_mul_eq_one J hJJ)
   have : LocallyCompactSpace (Matrix.unitaryGroupOf J) := hemb.locallyCompactSpace
-  have : SecondCountableTopology (Matrix.unitaryGroupOf J) :=
-    hemb.isEmbedding.secondCountableTopology
   obtain ⟨C, hC⟩ := hγ.isBigO_sub.bound
   obtain ⟨N, hN, hN_nhds⟩ := exists_compact_mem_nhds (γ t)
   obtain ⟨bound, h_int_bound, h_lip⟩ :=

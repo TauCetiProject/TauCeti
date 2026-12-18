@@ -212,11 +212,11 @@ private theorem norm_value_restrictL_le_mul_norm_gradient_restrictL {ν : E} (h�
   have hT' : T' ≤ Omega := inf_le_left
   have hclosed : IsClosed {v : W1p μ Omega p |
       ‖W1p.value (W1p.restrictL hT v)‖ ≤ (b - a) * ‖W1p.gradient (W1p.restrictL hT' v)‖} := by
-    have h := isClosed_le ((W1p.valueL (mu := μ) (Omega := T) (p := p)).continuous.comp
+    have h := isClosed_le ((W1p.value (mu := μ) (Omega := T) (p := p)).continuous.comp
       (W1p.restrictL hT).continuous).norm
-      (((W1p.gradientL (mu := μ) (Omega := T') (p := p)).continuous.comp
+      (((W1p.gradient (mu := μ) (Omega := T') (p := p)).continuous.comp
         (W1p.restrictL hT').continuous).norm.const_mul (b - a))
-    simpa only [Function.comp_apply, W1p.valueL_apply, W1p.gradientL_apply] using h
+    simpa only [Function.comp_apply] using h
   refine w1p0Submodule_subset_of_isClosed hclosed (fun phi => ?_) hu
   simp only [mem_ofPred_eq]
   rw [W1p.norm_value_restrictL_ofTestFunctionₗ, W1p.norm_gradient_restrictL_ofTestFunctionₗ]

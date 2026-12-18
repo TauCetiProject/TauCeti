@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Principal
+public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Comp
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -24,7 +25,8 @@ outside `U`, so the restriction to `U` of a symbol on `ℝⁿ` can be elliptic o
 elliptic on `ℝⁿ`.
 
 * `TauCeti.LocalHomogeneousSymbol.IsElliptic` and `TauCeti.LocalClassicalSymbol.IsElliptic`:
-  ellipticity on `U`; it passes to smaller open sets (`IsElliptic.restrict`), the restriction of a
+  ellipticity on `U`; it passes to smaller open sets (`IsElliptic.restrict`) and to pointwise
+  compositions (`IsElliptic.comp`), the restriction of a
   classical symbol on `ℝⁿ` to `U` is elliptic exactly when its principal symbol is invertible over
   `U` (`TauCeti.ClassicalSymbol.isElliptic_restrict_iff`), and over `U = ℝⁿ` it is the
   ellipticity of `TauCeti.ClassicalSymbol`.
@@ -115,6 +117,13 @@ theorem IsElliptic.restrict {a : LocalHomogeneousSymbol U V W m} (ha : a.IsEllip
     (h : U' ≤ U) : (restrict h a).IsElliptic := fun x hx ξ hξ => by
   rw [coefficient_restrict_of_mem h a hx]
   exact ha x (h hx) ξ hξ
+
+/-- The pointwise composition of elliptic homogeneous symbols on `U` is elliptic. -/
+theorem IsElliptic.comp {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] {m' : ℝ}
+    {b : LocalHomogeneousSymbol U W Y m'} {a : LocalHomogeneousSymbol U V W m} (hb : b.IsElliptic)
+    (ha : a.IsElliptic) : (b.comp a).IsElliptic := fun x hx ξ hξ => by
+  rw [coefficient_comp]
+  exact (hb x hx ξ hξ).comp (ha x hx ξ hξ)
 
 /-- Over a nontrivial frequency space, a homogeneous symbol that is elliptic on a nonempty open set
 identifies its two fibres by a continuous linear equivalence. -/
@@ -320,6 +329,13 @@ theorem isElliptic_smul_iff {c : ℂ} (hc : c ≠ 0) {a : LocalClassicalSymbol U
     (c • a).IsElliptic ↔ a.IsElliptic := by
   rw [isElliptic_def, principal_smul, LocalHomogeneousSymbol.isElliptic_smul_iff hc,
     isElliptic_def]
+
+/-- The pointwise composition of elliptic classical symbols on `U` is elliptic. -/
+theorem IsElliptic.comp {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] {m' : ℝ}
+    {b : LocalClassicalSymbol U W Y m'} {a : LocalClassicalSymbol U V W m} (hb : b.IsElliptic)
+    (ha : a.IsElliptic) : (b.comp a).IsElliptic := by
+  rw [isElliptic_def, principal_comp]
+  exact LocalHomogeneousSymbol.IsElliptic.comp hb ha
 
 /-- Adding a classical symbol with vanishing principal symbol, that is, of order `m - 1` on `U`
 (`TauCeti.LocalClassicalSymbol.principal_eq_zero_iff`), does not change ellipticity. -/

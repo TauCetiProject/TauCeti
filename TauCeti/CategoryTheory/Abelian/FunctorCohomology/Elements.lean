@@ -31,6 +31,10 @@ cohomology comparison theorems over `X`:
   `Extⁿ(ℤ[X], G) → Extⁿ(ℤ[pt], π ⋙ G)` and `Extⁿ(ℤ[X] / ℤ[U], G) → Extⁿ(ℤ[pt] / ℤ[U'], π ⋙ G)`
   in every degree `n`, where `U'` is the preimage of `U` along the tautological section.
 
+* `CategoryTheory.Functor.bijective_postcomp_of_isIso_of_nonempty`: pushforward along
+  `β : G ⟶ G'` is bijective on `Extⁿ(ℤ[X], -)` when `β.app c` is an isomorphism wherever
+  `X.obj c` is nonempty.
+
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
@@ -76,6 +80,27 @@ theorem bijective_extComparison_tautologicalSection
   (isExtComparisonBijective_of_leftAdjoint_iso (Elements.π X) (elementsLeftKanAdjunction X)
     (elementsLeftKanFreeConstIso X)
     (unit_comp_whiskerLeft_elementsLeftKanFreeConstIso_hom X)).bijective n
+
+/-- If `β : G ⟶ G'` is an isomorphism at every object where `X : C ⥤ Type w` is nonempty, then
+pushforward along `β` induces bijections `Extⁿ(ℤ[X], G) → Extⁿ(ℤ[X], G')` in every degree `n`. -/
+theorem bijective_postcomp_of_isIso_of_nonempty
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{w})]
+    {G G' : C ⥤ AddCommGrpCat.{w}} (β : G ⟶ G')
+    (hβ : ∀ c : C, X.obj c → IsIso (β.app c)) (n : ℕ) :
+    Function.Bijective ((Ext.mk₀ β).postcomp (X ⋙ AddCommGrpCat.free) (add_zero n)) := by
+  have : ∀ a : X.Elements, IsIso (((Elements.π X).whiskerLeft β).app a) :=
+    fun a ↦ hβ a.obj a.val
+  have : IsIso ((Elements.π X).whiskerLeft β) := NatIso.isIso_of_isIso_app _
+  let α := whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫ (Functor.associator _ _ _).hom
+  have hsq : extComparison.{t, t'} (Elements.π X) (𝟙 (Elements.π X ⋙ G')) α n ∘
+      (Ext.mk₀ β).postcomp (X ⋙ AddCommGrpCat.free) (add_zero n) =
+    extComparison.{t', t'} (𝟭 X.Elements) ((Elements.π X).whiskerLeft β) (𝟙 _) n ∘
+      extComparison.{t, t'} (Elements.π X) (𝟙 (Elements.π X ⋙ G)) α n := funext fun x ↦ by
+    simp only [Function.comp_apply, extComparison_id_apply, Ext.mk₀_id_comp]
+    exact extComparison_comp_mk₀ (Elements.π X) (by simp) _ x
+  rw [← (bijective_extComparison_tautologicalSection.{t, t'} X G' n).of_comp_iff', hsq]
+  exact ((isExtComparisonBijective_id_of_isIso ((Elements.π X).whiskerLeft β)
+      (𝟙 _)).bijective n).comp (bijective_extComparison_tautologicalSection.{t, t'} X G n)
 
 /-- **Relative cohomology of `(X, U)` on the category of elements of `X`.** For a subfunctor
 `U : Subfunctor X`, restricting along `π : X.Elements ⥤ C` and pulling back along

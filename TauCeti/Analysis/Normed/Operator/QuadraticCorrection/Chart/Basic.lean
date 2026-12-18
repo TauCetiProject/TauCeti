@@ -26,7 +26,12 @@ condition of the **reduced section** `F p = Φ p (x p)`. So the chart sees exact
 configurations `Ψ p (x p)` over the zeros `p` of `F` in `U`
 (`TauCeti.chartSolutions_eq_image`): the uniqueness ball identifies the complementary coordinate,
 and the finite obstruction equation remains the zero condition. In particular the solutions seen
-by the chart do not depend on the choice of the corrections in that ball.
+by the chart do not depend on the choice of the corrections in that ball, nor on its radius
+(`TauCeti.chartSolutions_eq_of_le`).
+
+**Refinement.** The solutions seen by a chart grow with the parameter set and the radius
+(`TauCeti.chartSolutions_mono`), and over a union of parameter sets they are the union of the
+solutions seen over each (`TauCeti.chartSolutions_iUnion`, `TauCeti.chartSolutions_union`).
 
 **Overlaps.** Suppose that two charts see the same solutions, that the first parametrizes its
 solutions injectively, and that the second records the parameter of its solutions: a readout `π₂`
@@ -49,6 +54,8 @@ solution when they are equal in `Z`.
 
 * `TauCeti.chartSolutions_eq_image`: in the uniqueness ball, the solutions seen by a chart are the
   configurations at the zeros of its reduced section.
+* `TauCeti.chartSolutions_eq_of_le`: inside the uniqueness ball the radius of a chart does not
+  change the solutions it sees.
 * `TauCeti.bijOn_of_chartSolutions_eq`: two charts that see the same solutions, the second with a
   readout, have corresponding zero sets.
 * `TauCeti.apply_apply_eq_of_chartSolutions_subset`: corresponding zeros of two charts describe
@@ -93,6 +100,42 @@ theorem mem_chartSolutions {Q : ∀ p, G p} {D N : ∀ p, X → Y p} {e : ∀ p,
       ∃ p ∈ U, ∃ y ∈ range (Q p), ‖y‖ ≤ r ∧ e p + D p y + N p y = 0 ∧ Φ p y = 0 ∧ Ψ p y = z :=
   Iff.rfl
 
+variable {Q : ∀ p, G p} {D N : ∀ p, X → Y p} {e : ∀ p, Y p} {Φ : P → X → V} {Ψ : P → X → Z}
+
+/-- The solutions seen by a chart grow with the parameter set and the radius. -/
+@[gcongr]
+theorem chartSolutions_mono {U U' : Set P} {r r' : ℝ} (hU : U ⊆ U') (hr : r ≤ r') :
+    chartSolutions Q D N e Φ Ψ U r ⊆ chartSolutions Q D N e Φ Ψ U' r' := by
+  intro z hz
+  obtain ⟨p, hp, y, hyQ, hyr, hye, hΦ, rfl⟩ := mem_chartSolutions.1 hz
+  exact mem_chartSolutions.2 ⟨p, hU hp, y, hyQ, hyr.trans hr, hye, hΦ, rfl⟩
+
+@[simp]
+theorem chartSolutions_empty {r : ℝ} : chartSolutions Q D N e Φ Ψ ∅ r = ∅ := by
+  ext z
+  simp
+
+/-- Over a union of parameter sets a chart sees the union of the solutions it sees over each. -/
+theorem chartSolutions_iUnion {ι : Sort*} {U : ι → Set P} {r : ℝ} :
+    chartSolutions Q D N e Φ Ψ (⋃ i, U i) r = ⋃ i, chartSolutions Q D N e Φ Ψ (U i) r := by
+  ext z
+  simp only [mem_chartSolutions, mem_iUnion]
+  constructor
+  · rintro ⟨p, ⟨i, hp⟩, hy⟩
+    exact ⟨i, p, hp, hy⟩
+  · rintro ⟨i, p, hp, hy⟩
+    exact ⟨p, ⟨i, hp⟩, hy⟩
+
+/-- Over the union of two parameter sets a chart sees the union of the solutions it sees over
+each. -/
+theorem chartSolutions_union {U U' : Set P} {r : ℝ} :
+    chartSolutions Q D N e Φ Ψ (U ∪ U') r =
+      chartSolutions Q D N e Φ Ψ U r ∪ chartSolutions Q D N e Φ Ψ U' r := by
+  rw [union_eq_iUnion, union_eq_iUnion, chartSolutions_iUnion]
+  congr 1
+  ext b
+  cases b <;> rfl
+
 end Def
 
 variable [NormedAddCommGroup X] [∀ p, SeminormedAddCommGroup (Y p)]
@@ -124,6 +167,20 @@ theorem chartSolutions_eq_image {e : ∀ p, Y p} {Φ : P → X → V} {Ψ : P �
   · rintro ⟨p, ⟨hFp, hp⟩, rfl⟩
     obtain ⟨hxQ, hxr, hxe⟩ := hx p hp
     exact ⟨p, hp, x p, hxQ, hxr, hxe, (hF p hp).symm.trans hFp, rfl⟩
+
+include hDQ hQ hN in
+/-- **Inside the uniqueness ball the radius of a chart does not matter.** If the correction `x p`
+solves the complementary equation in the ball of radius `r` at every `p ∈ U`, and
+`r ≤ r' ≤ δ` with `C L r' < 1`, the chart sees the same solutions with radius `r` and with
+radius `r'`. -/
+theorem chartSolutions_eq_of_le {e : ∀ p, Y p} {Φ : P → X → V} {Ψ : P → X → Z} {U : Set P}
+    {r r' : ℝ} (hrr' : r ≤ r') (hr'δ : r' ≤ δ) (hr' : C * L * r' < 1) {x : P → X}
+    (hx : ∀ p ∈ U, x p ∈ range (Q p) ∧ ‖x p‖ ≤ r ∧ e p + D p (x p) + N p (x p) = 0) :
+    chartSolutions Q D N e Φ Ψ U r = chartSolutions Q D N e Φ Ψ U r' :=
+  (chartSolutions_eq_image hDQ hQ hN (hrr'.trans hr'δ) (lt_of_le_of_lt (by gcongr) hr') hx
+    (F := fun p ↦ Φ p (x p)) fun _ _ ↦ rfl).trans
+    (chartSolutions_eq_image hDQ hQ hN hr'δ hr'
+      (fun p hp ↦ ⟨(hx p hp).1, (hx p hp).2.1.trans hrr', (hx p hp).2.2⟩) fun _ _ ↦ rfl).symm
 
 end Chart
 

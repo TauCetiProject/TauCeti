@@ -225,6 +225,11 @@ lemma weilToLineBundleClassHom_apply (D : SchemeWeilDivisor X) :
   rw [weilToLineBundleClassHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     toLineBundleClassHom_apply]
 
+/-- The class of an integer multiple of a Weil divisor is the corresponding power of its class. -/
+lemma toMul_weilToLineBundleClassHom_zsmul (n : ℤ) (D : SchemeWeilDivisor X) :
+    (weilToLineBundleClassHom X (n • D)).toMul = (weilToLineBundleClassHom X D).toMul ^ n := by
+  rw [map_zsmul, toMul_zsmul]
+
 /-- Evaluating `weilToLineBundleClassHom` on `D.toWeilDivisor` gives the line-bundle class of
 `D`. -/
 @[simp]

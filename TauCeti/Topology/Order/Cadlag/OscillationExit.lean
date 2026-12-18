@@ -138,6 +138,14 @@ theorem dist_lt_of_lt_oscillationExitAfter {f : X → E} {ε : ℝ} (hε : 0 < �
   · by_contra! hge
     exact not_le_of_gt hlt (oscillationExitAfter_le_coe_of_le_dist hut' (Or.inl hge))
 
+/-- At any time `t` strictly between `u` and `oscillationExitAfter f ε u`, the strict left limit of
+the path remains within strict distance `ε` of `f u.untopA`. -/
+theorem dist_leftLim_lt_of_lt_oscillationExitAfter {f : X → E} {ε : ℝ} {u : WithTop X} {t : X}
+    (hut : u < (t : WithTop X)) (hlt : (t : WithTop X) < oscillationExitAfter f ε u) :
+    dist (f.leftLim t) (f u.untopA) < ε := by
+  by_contra! hge
+  exact not_le_of_gt hlt (oscillationExitAfter_le_coe_of_le_dist hut (Or.inr hge))
+
 private noncomputable def stoppedEdist (f : X → E) (u : WithTop X) (t : X) : ℝ≥0∞ :=
   edist (f t) (f (min (t : WithTop X) u).untopA)
 

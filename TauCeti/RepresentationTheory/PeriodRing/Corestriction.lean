@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Cocycle
+public import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic
 public import TauCeti.GroupTheory.TransversalWord
 
 import TauCeti.RepresentationTheory.PeriodRing.Restrict

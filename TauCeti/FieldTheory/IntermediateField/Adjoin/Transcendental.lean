@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.RingTheory.Algebraic.LinearIndependent
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 
 /-!
 # Simple transcendental field extensions
@@ -44,6 +45,9 @@ The statements below assert linear independence; the valuation estimates are sep
   transcendental extension is transcendental.
 * `IsAlgebraic.finrank_adjoin_eq_zero`: in a transcendental extension `F / k`, an
   element algebraic over `k` generates a subfield over which `F` has degree `0` by convention.
+* `Transcendental.algebraMap_mem_adjoin_simple_iff`: if `x` is transcendental over an
+  intermediate field `L` of a tower `K → L → E`, the elements of `L` lying in `K⟮x⟯` are those
+  of `K`.
 -/
 
 public section
@@ -121,5 +125,23 @@ theorem _root_.IsAlgebraic.finrank_adjoin_eq_zero [Algebra.Transcendental k F] {
   by_contra h
   have : Module.Finite k⟮z⟯ F := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
   exact (transcendental_of_isAlgebraic_adjoin (k := k) (F := F) (x := z)) hz
+
+/-- **The constants of `K⟮x⟯` for `x` transcendental over a larger field.** In a tower
+`K → L → E` with `x` transcendental over `L`, an element `c` of `L` lies in `K⟮x⟯` exactly when it
+comes from `K`: the image of `L` and `K⟮x⟯` are linearly disjoint over `K`, so they meet in `K`. -/
+theorem _root_.Transcendental.algebraMap_mem_adjoin_simple_iff {K L E : Type*} [Field K]
+    [Field L] [Field E] [Algebra K L] [Algebra K E] [Algebra L E] [IsScalarTower K L E] {x : E}
+    (hx : Transcendental L x) {c : L} :
+    algebraMap L E c ∈ K⟮x⟯ ↔ c ∈ (algebraMap K L).range := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · have hmem : algebraMap L E c ∈ (IsScalarTower.toAlgHom K L E).fieldRange ⊓ K⟮x⟯ :=
+      ⟨⟨c, rfl⟩, hc⟩
+    rw [(IntermediateField.linearDisjoint_adjoin_simple_of_transcendental hx).inf_eq_bot,
+      IntermediateField.mem_bot] at hmem
+    obtain ⟨a, ha⟩ := hmem
+    exact ⟨a, (algebraMap L E).injective (by rwa [← IsScalarTower.algebraMap_apply])⟩
+  · rintro ⟨a, rfl⟩
+    rw [← IsScalarTower.algebraMap_apply]
+    exact IntermediateField.algebraMap_mem _ a
 
 end TauCeti

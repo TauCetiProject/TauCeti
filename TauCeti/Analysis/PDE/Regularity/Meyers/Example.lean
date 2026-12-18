@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Ellipticity.RadialCoefficient
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -302,7 +303,7 @@ private theorem hasFDerivAt_radialCoord {x : EuclideanSpace ℝ (Fin (n + 2))} (
   refine ((hasFDerivAt_norm_rpow_of_ne (μ - 1) hx).mul
     (EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt).congr_fderiv ?_
   ext v
-  simp [radialCoordGradient, EuclideanSpace.inner_single_left, show μ - 1 - 2 = μ - 3 by ring]
+  simp [radialCoordGradient, show μ - 1 - 2 = μ - 3 by ring]
   ring
 
 private theorem abs_radialCoord_le (i : Fin (n + 2)) (x : EuclideanSpace ℝ (Fin (n + 2))) :
@@ -331,7 +332,7 @@ private theorem continuous_radialCoord (hμ : 0 < μ) (i : Fin (n + 2)) :
 
 private theorem norm_radialCoordGradient_le (i : Fin (n + 2)) {x : EuclideanSpace ℝ (Fin (n + 2))}
     (hx : x ≠ 0) : ‖radialCoordGradient μ i x‖ ≤ (1 + |μ - 1|) * ‖x‖ ^ (μ - 1) := by
-  have hxi : |x i| ≤ ‖x‖ := by simpa using PiLp.norm_apply_le x i
+  have hxi : |x i| ≤ ‖x‖ := EuclideanSpace.abs_apply_le_norm x i
   calc ‖radialCoordGradient μ i x‖
       ≤ ‖x‖ ^ (μ - 1) * 1 + |μ - 1| * ‖x‖ ^ (μ - 3) * |x i| * ‖x‖ := by
         refine (norm_add_le _ _).trans (le_of_eq ?_)
@@ -621,7 +622,7 @@ private theorem mul_rpow_le_norm_radialCoordGradient (hμ0 : 0 < μ) (hμ1 : μ 
       2 * ‖x‖ ^ (μ - 1) * ((μ - 1) * ‖x‖ ^ (μ - 3) * x 0) * x 0 +
       ((μ - 1) * ‖x‖ ^ (μ - 3) * x 0) ^ 2 * ‖x‖ ^ 2 := by
     simp [radialCoordGradient, norm_add_sq_real, norm_smul, real_inner_smul_left,
-      real_inner_smul_right, EuclideanSpace.inner_single_left, mul_pow]
+      real_inner_smul_right, mul_pow]
     ring
   rw [hn, norm_rpow_sub_one hx]
   generalize ‖x‖ ^ (μ - 3) = t

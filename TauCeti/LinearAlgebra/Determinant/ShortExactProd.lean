@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.DirectSum
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Determinant lines of products of short exact sequences

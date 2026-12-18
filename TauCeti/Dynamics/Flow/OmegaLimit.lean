@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Dynamics.OmegaLimit
 public import TauCeti.Topology.MapClusterPt
+import Mathlib.Algebra.Order.Group.OrderIso
+import Mathlib.Order.Filter.AtTopBot.Map
 import TauCeti.Dynamics.OmegaLimit
 
 /-!
@@ -34,9 +36,9 @@ it is needed:
 The filters `atTop` on `ℝ`, `ℤ`, `ℕ` and on the nonnegative reals, and `atBot` on `ℝ` and `ℤ`, are
 fixed by every translation `(· + t)` of their monoid of times (Mathlib's `Filter.map_add_atTop_eq`
 and `Filter.map_add_atTop_eq_nat`, Tau Ceti's `TauCeti.map_add_atBot_eq` and
-`TauCeti.map_add_atTop_nonneg_eq`), and so satisfy both conditions. Mathlib's
-`omegaLimit_omegaLimit` needs a commutative group of times; for a monoid of times the same statement
-holds for every subset of a limit set (`Flow.omegaLimit_subset_of_subset_omegaLimit`).
+`TauCeti.map_add_atTop_nonneg_eq`), and so satisfy both conditions.
+`Flow.omegaLimit_subset_of_subset_omegaLimit` allows the two limit sets in Mathlib's
+`Flow.omegaLimit_omegaLimit` inclusion to use different time filters, even for a monoid of times.
 
 These results, with the compactness of limit sets in `TauCeti/Dynamics/OmegaLimit.lean`, are the
 basic properties of ω-limit sets used in the Poincaré–Bendixson theory of flows on surfaces, where
@@ -64,8 +66,11 @@ which the flow acts by surjections.
   closed set `P` lie in the maximal invariant subset of `P`.
 * `Flow.eventually_mapsTo_of_isCompact_of_isOpen`: for compact `P`, such sets are eventually
   carried into every open neighbourhood of the maximal invariant subset of `P`.
-* `Flow.omegaLimit_subset_of_subset_omegaLimit`: the limit set of a subset of a limit set lies in
-  that limit set.
+* `Flow.omegaLimit_subset_of_subset_omegaLimit`: the limit set of a subset of `ω f ϕ s` along any
+  filter lies in `ω f ϕ s` if `f` is translation invariant.
+* `Flow.omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit`: if the time group has a
+  left-translation-invariant preorder, the α-limit set of any point in the ω-limit set of `x`
+  lies in the ω-limit set of `x`.
 
 ## References
 
@@ -172,13 +177,22 @@ theorem eventually_mapsTo_of_isCompact_of_isOpen [T2Space α] (hf : ∀ t, Tends
   eventually_mapsTo_of_isCompact_absorbing_of_isOpen_of_omegaLimit_subset _ _ _ hP hs hU
     ((omegaLimit_subset_setOf_forall_apply_mem hf hP.isClosed hs).trans hPU)
 
-/-- **Limit sets of subsets of a limit set.** For a translation invariant filter, the limit set of
-any subset `A` of the limit set `ω f ϕ s` lies in `ω f ϕ s`; in particular so does the limit set of
-each of its points. Mathlib's `Flow.omegaLimit_omegaLimit` is the case `A = ω f ϕ s` for a
-commutative group of times. -/
-theorem omegaLimit_subset_of_subset_omegaLimit (hf : ∀ t, Tendsto (t + ·) f f) {s A : Set α}
-    (hA : A ⊆ ω f ϕ s) : ω f ϕ A ⊆ ω f ϕ s :=
-  TauCeti.omegaLimit_subset_of_isClosed_absorbing (isClosed_omegaLimit f ϕ s)
-    (Eventually.of_forall fun t ↦ (isInvariant_omegaLimit f ϕ s hf t).mono_left hA)
+/-- If the time filter `f` is translation invariant, the limit set of any subset `A` of
+`ω f ϕ s` along any filter `g` is contained in `ω f ϕ s`. -/
+theorem omegaLimit_subset_of_subset_omegaLimit {g : Filter τ} (hf : ∀ t, Tendsto (t + ·) f f)
+    {A : Set α} (hA : A ⊆ ω f ϕ s) : ω g ϕ A ⊆ ω f ϕ s := by
+  have hInv : IsInvariant ϕ (ω f ϕ s) := isInvariant_omegaLimit f ϕ s hf
+  exact TauCeti.omegaLimit_subset_of_isClosed_absorbing (isClosed_omegaLimit f ϕ s)
+    (Eventually.of_forall fun t ↦ (hInv t).mono_left hA)
+
+/-- For a flow `ϕ` whose time group has a left-translation-invariant preorder, if `y` is in the
+ω-limit set of `x`, then the α-limit set of `y` is contained in the ω-limit set of `x`. -/
+theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
+    [TopologicalSpace T] [AddGroup T] [Preorder T] [AddLeftMono T]
+    {ϕ : Flow T α} {x y : α}
+    (hy : y ∈ ω atTop ϕ {x}) : ω atBot ϕ {y} ⊆ ω atTop ϕ {x} := by
+  have hA : {y} ⊆ ω atTop ϕ {x} := singleton_subset_iff.mpr hy
+  exact omegaLimit_subset_of_subset_omegaLimit
+    (fun t ↦ (OrderIso.addLeft t).tendsto_atTop) hA
 
 end Flow

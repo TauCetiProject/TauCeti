@@ -77,7 +77,6 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.relIndex_sup_eq_two`, `Subgroup.index_eq_two_mul_index_sup`: `Γ` has relative index
   `2` in `Γ ⊔ N`, and the index of `Γ` is twice the index of `Γ ⊔ N`, for an `N` normalised by `Γ`
   whose elements are `1` and `a ∉ Γ`.
-* `Subgroup.instCountableQuotient`: a coset space of a countable group is countable.
 * `Subgroup.finiteIndex_of_finiteIndex_subgroupOf`: finite index composes along a chain: if `K` has
   finite index in `G` and `H.subgroupOf K` has finite index in `K`, then `H` has finite index in
   `G`, without assuming `H ≤ K`.
@@ -263,19 +262,6 @@ theorem finiteIndex_range_of_injective_comp (φ₁ : A →* B) (φ₂ : B →* C
 end MonoidHom
 
 namespace Subgroup
-
-/-- **A coset space of a countable group is countable.** A countable group has only countably
-many cosets of any subgroup. Where a construction runs over `G ⧸ H` one coset at a time it is
-this that keeps the family countable — as in
-`ModularGroup.isFundamentalDomain_iUnion_out_inv_smul_fdo`, which tiles a fundamental domain for
-`H ≤ PSL(2, ℤ)` by one translate of `𝒟ᵒ` per coset. -/
-@[to_additive /-- **A coset space of a countable additive group is countable.** A countable
-additive group has only countably many cosets of any subgroup. -/]
-instance instCountableQuotient {G : Type*} [Group G] [Countable G] (H : Subgroup G) :
-    Countable (G ⧸ H) :=
-  -- Stated as an instance because `G ⧸ H` reaches `Quotient` only through `HasQuotient`, which
-  -- instance synthesis does not unfold: without this, `Countable (G ⧸ H)` is not found.
-  inferInstanceAs (Countable (Quotient (QuotientGroup.leftRel H)))
 
 /-- **Finite index composes along a chain of subgroups.** If `K` has finite index in `G` and
 `H.subgroupOf K`, the part of `H` inside `K` (the elements of `K` lying in `H`, as a subgroup of
@@ -465,17 +451,11 @@ normal factor instead. -/
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
     H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`.
+  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
   let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
   refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  -- Write `g = n * h` with `n ∈ N` and `h ∈ H`.
-  intro q
-  obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left N H hH] at hg
-  obtain ⟨n, hn, h, hh, rfl⟩ := hg
-  refine ⟨QuotientGroup.mk ⟨n, hn⟩, ?_⟩
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf]
-  simpa using hh
+  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
 in the whole group. -/
@@ -654,6 +634,12 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
   have h : IsUnit ((Nat.card S : k) * (S.index : k)) := by
     rwa [← Nat.cast_mul, S.card_mul_index]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
+
+/-- If a subgroup has invertible order in a semiring, so does every smaller subgroup. -/
+theorem isUnit_natCard_of_le {k G : Type*} [Semiring k] [Group G] {H K : Subgroup G}
+    (h : H ≤ K) (hK : IsUnit (Nat.card K : k)) : IsUnit (Nat.card H : k) := by
+  rw [← Nat.card_congr (Subgroup.subgroupOfEquivOfLe h).toEquiv]
+  exact isUnit_natCard_subgroup _ hK
 
 end TauCeti
 

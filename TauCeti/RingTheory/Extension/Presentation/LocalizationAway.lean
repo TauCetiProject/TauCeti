@@ -35,8 +35,8 @@ then `A[1/ϕ g]` has a presentation over `R` with one more generator than `R[V]`
 relation than `k`. -/
 theorem nonempty_presentation_localizationAway {V τ : Type*}
     {ϕ : MvPolynomial V R →ₐ[R] A} (hϕ : Function.Surjective ϕ) {k : τ → MvPolynomial V R}
-    (hk : ∀ l, k l ∈ RingHom.ker ϕ) {g : MvPolynomial V R}
-    (hg : ∀ x ∈ RingHom.ker ϕ, g * x ∈ Ideal.span (Set.range k)) :
+    (hk : ∀ l, k l ∈ RingHom.ker (ϕ : MvPolynomial V R →+* A)) {g : MvPolynomial V R}
+    (hg : ∀ x ∈ RingHom.ker (ϕ : MvPolynomial V R →+* A), g * x ∈ Ideal.span (Set.range k)) :
     Nonempty (Presentation R (Localization.Away (ϕ g)) (Unit ⊕ V) (Unit ⊕ τ)) := by
   let J := Ideal.span (Set.range k)
   let π : (MvPolynomial V R ⧸ J) →ₐ[R] A :=
@@ -49,9 +49,9 @@ theorem nonempty_presentation_localizationAway {V τ : Type*}
   have : IsLocalization.Away (algebraMap (MvPolynomial V R ⧸ J) A (Ideal.Quotient.mk J g))
       (Localization.Away (ϕ g)) := hgπ ▸ inferInstance
   have : IsLocalization.Away (Ideal.Quotient.mk J g) (Localization.Away (ϕ g)) := by
-    refine IsLocalization.Away.of_surjective_of_mul_eq_zero hπ fun x hx ↦ ?_
+    refine (IsLocalization.Away.iff_exists_pow_mul_eq_zero_of_surjective hπ).mpr fun x hx ↦ ⟨1, ?_⟩
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+    rw [pow_one, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
     exact hg y hx
   exact ⟨(localizationAway (Localization.Away (ϕ g)) (Ideal.Quotient.mk J g)).comp
     (naive (v := k))⟩

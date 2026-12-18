@@ -24,6 +24,7 @@ import TauCeti.Probability.Moments.CompactDeterminacy
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.Ascoli
 import TauCeti.Topology.UniformSpace.HeineCantor
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Measures with small Newton variance are close to their root counting measures

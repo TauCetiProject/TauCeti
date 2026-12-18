@@ -9,8 +9,6 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 public import TauCeti.RingTheory.Robba.Basic
 
-import Mathlib.RingTheory.PowerSeries.WellKnown
-
 /-!
 # Power series on the open unit disc in the Robba ring
 
@@ -244,13 +242,9 @@ theorem one_add_monomial_eq_ofOnOpenDisc : (1 + monomial 1 1 : RobbaRing R) =
 /-- `1 + t` is a unit of the Robba ring: its inverse is the geometric series `∑_{n ≥ 0} (-t)ⁿ`,
 which converges on the open unit disc. -/
 theorem isUnit_one_add_monomial : IsUnit (1 + monomial 1 1 : RobbaRing R) := by
-  have hg : (PowerSeries.mk fun n ↦ (-1 : R) ^ n).OnOpenDisc 1 :=
-    PowerSeries.onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, Set.forall_mem_range.2 fun n ↦ by
-      rcases neg_one_pow_eq_or R n with h | h <;> simp [h]⟩
-  refine IsUnit.of_mul_eq_one (ofOnOpenDisc R ⟨_, PowerSeries.OnOpenDisc.mem_subring.2 hg⟩) ?_
-  rw [one_add_monomial_eq_ofOnOpenDisc, ← map_one (ofOnOpenDisc R), ← map_mul]
-  congr 1
-  exact Subtype.ext <| by simpa [mul_comm] using PowerSeries.mk_neg_one_pow_mul_one_add_eq_one R
+  rw [one_add_monomial_eq_ofOnOpenDisc]
+  convert (PowerSeries.OnOpenDisc.invOneAddX (R := R))⁻¹.isUnit.map (ofOnOpenDisc R)
+  exact Subtype.ext (by simp)
 
 /-- **The inclusion preserves Gauss norms**: at every radius `ρ`, the Gauss norm of the image of a
 power series `f` is the Gauss norm `PowerSeries.gaussNorm` of `f`. -/

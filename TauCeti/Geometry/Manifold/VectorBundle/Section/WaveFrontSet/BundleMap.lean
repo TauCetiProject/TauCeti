@@ -19,6 +19,9 @@ transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of
 invariant notion of microlocal regularity wherever `T` does
 (`TauCeti.BundleTest.IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap`), so its wave front set
 lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`).
+In particular the contraction `φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂`
+(`TauCeti.BundleTest.smulSectionDualCLM`) has wave front set in that of `T`
+(`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`).
 This extends `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential
 operators on manifolds modelled by `𝓘(ℝ, E)`, to bundle maps on any boundaryless model.
 In particular a smooth section `A` of
@@ -124,6 +127,15 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I 
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆ waveFrontSet I T :=
   fun _ hp ↦ mem_waveFrontSet_iff.2 ⟨(mem_waveFrontSet_iff.1 hp).1, fun h ↦
     (mem_waveFrontSet_iff.1 hp).2 (h.localOperatorDualCLM_mapLinearMap hϕ)⟩
+
+/-- **Contractions do not enlarge wave front sets.** The wave front set of the contraction
+`φ ↦ T (φ s)` of a functional `T` on the bundle tests of `V₂` with a smooth section `s` lies in that
+of `T`. -/
+theorem waveFrontSet_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F₂, V₂⟯)
+    (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
+    waveFrontSet I (smulSectionDualCLM s T) ⊆ waveFrontSet I T := by
+  rw [smulSectionDualCLM_eq_localOperatorDualCLM]
+  exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
 
 section
 

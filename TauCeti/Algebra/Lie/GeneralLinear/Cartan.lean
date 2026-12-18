@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
 /-!
 # Cartan involutions of the general linear Lie algebra
 
-The negative-transpose automorphism `TauCeti.negTransposeLieEquiv n K` is a reductive Cartan
+The negative-transpose automorphism `TauCeti.negTransposeLieEquiv n K K` is a reductive Cartan
 involution of `gl n K` over every ordered field `K`, because it is involutive and restricts on the
 derived algebra `[gl n K, gl n K] = sl n K` to `LieAlgebra.SpecialLinear.cartanInvolution`
 (`TauCeti.isReductiveCartanInvolution_negTransposeLieEquiv`).
@@ -43,9 +43,9 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 `LieAlgebra.SpecialLinear.cartanInvolution`. -/
 theorem isReductiveCartanInvolution_negTransposeLieEquiv
     {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [LinearOrder K] [IsStrictOrderedRing K] :
-    (negTransposeLieEquiv n K).IsReductiveCartanInvolution := by
+    (negTransposeLieEquiv n K K).IsReductiveCartanInvolution := by
   rw [LieEquiv.isReductiveCartanInvolution_iff]
-  refine ⟨fun X ↦ by simp, ?_⟩
+  refine ⟨negTransposeLieEquiv_involutive n K K, ?_⟩
   let e : derivedSeries K (Matrix n n K) 1 ≃ₗ⁅K⁆ LieAlgebra.SpecialLinear.sl n K :=
     LieEquiv.ofEq (derivedSeries K (Matrix n n K) 1).toLieSubalgebra
       (LieAlgebra.SpecialLinear.sl n K)

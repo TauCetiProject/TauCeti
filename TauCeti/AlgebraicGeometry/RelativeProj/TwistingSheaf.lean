@@ -73,7 +73,7 @@ trivialize its twisting sheaves.
 
 public section
 
-open CategoryTheory DirectSum
+open CategoryTheory Limits DirectSum
 
 namespace CategoryTheory.CommMon
 
@@ -126,6 +126,27 @@ noncomputable def relativeProjTwistingSheafGlueData (n : ℤ) :
     ((congrArg A.restrictGradedSectionsGradedHom ((toOpensFunctor X).map_comp i j)).trans
       (A.restrictGradedSectionsGradedHom_comp _ _)) n
 
+/-- On sections over an open `W` of the colimit, the transition map of the twisting sheaves of the
+charts of a relative `Proj` is the pullback of sections along restriction of graded sections. -/
+theorem relativeProjTwistingSheafGlueData_transition_app
+    {U V : X.AffineZariskiSite} (i : U ⟶ V)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) (n : ℤ)
+    (x : Γ(Proj.twistingSheaf (A.gradedSectionsGrading V.toOpens) n,
+      colimit.ι A.relativeProjGluingData.functor V ⁻¹ᵁ W)) :
+    (((A.relativeProjTwistingSheafGlueData n).transition i).app W x :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
+      Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+        (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
+  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
+  -- these section types and the exposed chart object of the gluing datum.
+  erw [ModulesGlueData.transition_app_apply]
+  simp only [relativeProjTwistingSheafGlueData_map]
+  erw [Proj.twistingSheafMap_app]
+  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
+    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+    (fun _ h ↦ h) _ x
+
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts
 `Proj (⨁ n, Γ(Aₙ, U))` over the affine opens `U` of `X`. -/
@@ -139,6 +160,23 @@ twisting sheaves of the charts. -/
 theorem relativeProjTwistingSheaf_def (n : ℤ) :
     A.relativeProjTwistingSheaf n = (A.relativeProjTwistingSheafGlueData n).glued :=
   (rfl)
+
+variable {A} in
+/-- Transporting a section of a twisting sheaf of a relative `Proj` along an equality `k = k'` of
+degrees does not change its values in the charts. -/
+@[simp]
+theorem π_app_eqToHom_relativeProjTwistingSheaf_apply {W : A.relativeProj.Opens} {k k' : ℤ}
+    (h : k = k') (U : X.AffineZariskiSite) (s : Γ(A.relativeProjTwistingSheaf k, W))
+    (x : colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) :
+    ((((A.relativeProjTwistingSheafGlueData k').π U).app W
+        (Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf h)) W s) :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k',
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x =
+      ((((A.relativeProjTwistingSheafGlueData k).π U).app W s :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x := by
+  subst h
+  rfl
 
 /-- The maps of twisting sheaves along the transition maps of the charts of the relative `Proj`
 are bijective on sections over opens inside the images of the transition maps. -/
@@ -173,6 +211,38 @@ theorem restrictRelativeProjTwistingSheafIso_hom (n : ℤ)
       (A.relativeProjTwistingSheafGlueData n).restrictGluedHom U :=
   ModulesGlueData.restrictGluedIso_hom _ _ U
 
+/-- Pulling back the twisting sheaf of relative `Proj` to a chart over an affine open of the
+base gives the twisting sheaf of that chart. -/
+noncomputable def pullbackRelativeProjTwistingSheafIso (n : ℤ) (U : X.AffineZariskiSite) :
+    (Scheme.Modules.pullback (A.relativeProjCover.f U)).obj (A.relativeProjTwistingSheaf n) ≅
+      Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n :=
+  (Scheme.Modules.restrictFunctorIsoPullback (A.relativeProjCover.f U)).symm.app _ ≪≫
+    A.restrictRelativeProjTwistingSheafIso n U
+
+/-- The pullback comparison is adjoint to the projection onto the chart over an affine open
+of the base. -/
+theorem pullbackRelativeProjTwistingSheafIso_hom (n : ℤ) (U : X.AffineZariskiSite) :
+    (A.pullbackRelativeProjTwistingSheafIso n U).hom =
+      ((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+        _ _).symm ((A.relativeProjTwistingSheafGlueData n).π U) := by
+  let f := A.relativeProjCover.f U
+  let e := (Scheme.Modules.restrictFunctorIsoPullback f).app (A.relativeProjTwistingSheaf n)
+  let p := (A.relativeProjTwistingSheafGlueData n).π U
+  have h := (A.restrictRelativeProjTwistingSheafIso_hom n U).trans
+    ((A.relativeProjTwistingSheafGlueData n).restrictGluedHom_eq U)
+  have h' := h.trans (Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm f p).symm
+  exact (congrArg (e.inv ≫ ·) h').trans (e.inv_hom_id_assoc _)
+
+/-- The projection of `𝒪(n)` to a chart of the relative `Proj` is adjoint to an
+isomorphism from its pullback to the twisting sheaf of that chart. -/
+theorem isIso_homEquiv_symm_π (n : ℤ) (U : X.AffineZariskiSite) :
+    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
+      (A.relativeProjTwistingSheaf n)
+      (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)).symm
+        ((A.relativeProjTwistingSheafGlueData n).π U)) := by
+  exact Eq.mp (congrArg IsIso (A.pullbackRelativeProjTwistingSheafIso_hom n U))
+    (A.pullbackRelativeProjTwistingSheafIso n U).isIso_hom
+
 open TauCeti.AlgebraicGeometry in
 /-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
 pullback of the class of `𝒪(n)` along the chart `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj_X(A)` over an affine
@@ -187,9 +257,7 @@ theorem pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf (U : X.AffineZ
   rw [LineBundleClass.pullback_mk]
   -- the chart index type `A.relativeProjCover.I₀` is `X.AffineZariskiSite` only up to unfolding,
   -- so `mk_eq_mk_iff` is applied as a term rather than rewritten
-  exact LineBundleClass.mk_eq_mk_iff.mpr
-    ⟨(Scheme.Modules.restrictFunctorIsoPullback _).symm.app _ ≪≫
-      A.restrictRelativeProjTwistingSheafIso n U⟩
+  exact LineBundleClass.mk_eq_mk_iff.mpr ⟨A.pullbackRelativeProjTwistingSheafIso n U⟩
 
 /-- **The twisting sheaves of a relative `Proj` are quasi-coherent**: their restrictions to the
 charts are the twisting sheaves of the charts, which are quasi-coherent. -/

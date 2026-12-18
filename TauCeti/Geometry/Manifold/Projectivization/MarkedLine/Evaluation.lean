@@ -31,6 +31,8 @@ order `ω` (`TauCeti.contMDiffOn_markedLineEval`). Its derivative at `[A]`, read
 derivative of the projection `𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹`, is the derivative `TauCeti.markedPointsMFDeriv`
 of the evaluation in homogeneous coordinates (`TauCeti.mfderiv_markedLineEval_mfderivMk`), by the
 derivative of linear projections `Projectivization.mfderiv_linearProjection_mfderivMk`.
+A marked line is determined by its three marked points, so the evaluation is injective on the
+space of marked lines (`TauCeti.injOn_markedLineEval`).
 
 Let `H = ℙ(ker φ)` be a hyperplane and `p ≠ q` points off `H`. Then:
 
@@ -69,6 +71,7 @@ constructed here, and orientations are not treated.
 
 * `TauCeti.markedLineSpace`: the space of lines with three distinct marked points.
 * `TauCeti.markedLineEval`: the evaluation at the three marked points.
+* `TauCeti.injOn_markedLineEval`: the evaluation is injective on the space of marked lines.
 * `TauCeti.contMDiffOn_markedLineEval`, `TauCeti.mfderiv_markedLineEval_mfderivMk`: its smoothness
   and its derivative.
 * `TauCeti.markedLineSpace_inter_preimage_markedLineEval`,
@@ -179,6 +182,22 @@ theorem markedLineSpace_subset_linearProjectionDomain {t : Fin 2 → 𝕜} (ht :
   intro x hx
   rw [mem_linearProjectionDomain_iff, markedLineValue_apply]
   exact (map_ne_zero_iff _ ((mem_markedLineSpace_iff x).1 hx)).2 ht
+
+/-- **A marked line is determined by its marked points**: the evaluation is injective on the space
+of marked lines. Two injective linear maps `K² → Kⁿ⁺¹` whose induced maps agree at `[0 : 1]`,
+`[1 : 1]` and `[1 : 0]` differ by a nonzero scalar
+(`TauCeti.exists_smul_eq_of_map_eq_of_map_eq_of_map_eq`). -/
+theorem injOn_markedLineEval : InjOn (markedLineEval 𝕜 n) (markedLineSpace 𝕜 n) := by
+  intro x hx y hy hxy
+  induction x using Projectivization.ind with | h v hv =>
+  induction y using Projectivization.ind with | h w hw =>
+  have hA := (mk_mem_markedLineSpace_iff hv).1 hx
+  have hB := (mk_mem_markedLineSpace_iff hw).1 hy
+  rw [markedLineEval_mk hv hA, markedLineEval_mk hw hB, Prod.mk.injEq, Prod.mk.injEq] at hxy
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_map_eq_of_map_eq_of_map_eq hA hB hxy.1 hxy.2.1 hxy.2.2
+  rw [mk_eq_mk_iff]
+  refine ⟨c, (markedLineCoords 𝕜 n).injective ?_⟩
+  rw [Units.smul_def, map_smul, ← Units.smul_def, hc]
 
 /-- **The evaluation of marked lines is `C^r`** on the space of marked lines, for every `r`; for
 `r = ω` it is analytic there. -/

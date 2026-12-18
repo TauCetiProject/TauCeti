@@ -24,6 +24,8 @@ Since the averaging projector `e_C` is self-adjoint for `B`
   for all `x, y ∈ V`.
 * `Representation.apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants`:
   `B (U_t x) y = B x (U_{t⁻¹} y)` for all `x, y ∈ V^C`.
+* `Representation.dualMap_invariantsUOperator_comp_sesquilinear`:
+  `(U_t)^* (B w |_{V^C}) = B (U_{t⁻¹} w) |_{V^C}` for `w ∈ V^C`.
 
 ## References
 
@@ -67,5 +69,16 @@ theorem apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants (B : V �
   simp only [LinearMap.flip_apply, LinearMap.comp_apply] at h1 hsa
   rw [h1, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hy, uOperator_apply,
     hsa, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hx]
+
+/-- The dual of `U_t` on `V^C` sends the restricted form `B w |_{V^C}` to `B (U_{t⁻¹} w) |_{V^C}`
+for any `ρ`-invariant sesquilinear form `B` and `w ∈ V^C`. -/
+theorem dualMap_invariantsUOperator_comp_sesquilinear (B : V →ₗ⋆[A] V →ₗ[A] A)
+    (hB : ∀ g x y, B (ρ g x) (ρ g y) = B x y) (t : G) (w : invariants (ρ.comp C.subtype)) :
+    (ρ.invariantsUOperator C hC t).dualMap ((B w).comp (invariants (ρ.comp C.subtype)).subtype) =
+      (B (ρ.invariantsUOperator C hC t⁻¹ w)).comp (invariants (ρ.comp C.subtype)).subtype := by
+  ext z
+  simpa [LinearMap.dualMap_apply, coe_invariantsUOperator_apply] using
+    (apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants ρ C hC B hB t⁻¹
+      w.property z.property).symm
 
 end Representation

@@ -590,6 +590,23 @@ theorem memBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
   rw [postcomp_toDistr_quantizeSobolev ha (Module.finBasis ℂ V)]
   exact MemBesov.sum fun j _ ↦ (hu.postcomp _).quantizeTempered _
 
+omit [CompleteSpace F] in
+/-- **Matrix-valued symbols on little Besov spaces.** Let `a` be a symbol of order `m` with values
+in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, with compact
+spatial support. If `u ∈ H^t(ℝⁿ; V)` lies in `b^s_{p,∞}`, then `Op(a) u ∈ b^{s - m}_{p,∞}`,
+whatever the order `t` at which `Op(a)` is applied: each entry of the matrix of scalar operators
+(`TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`) does so
+(`TemperedDistribution.MemLittleBesov.quantizeTempered`). -/
+theorem memLittleBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] [FiniteDimensional ℂ W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {s t : ℝ} {u : H^{t}(CoordinateSpace n, V)}
+    (hu : u.toDistr.MemLittleBesov φ s p) :
+    (a.quantizeSobolev ha t u).toDistr.MemLittleBesov φ (s - m) p := by
+  refine (memLittleBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
+  rw [postcomp_toDistr_quantizeSobolev ha (Module.finBasis ℂ V)]
+  exact MemLittleBesov.sum fun j _ ↦ (hu.postcomp _).quantizeTempered _
+
 end Besov
 
 end Symbol

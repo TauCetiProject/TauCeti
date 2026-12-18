@@ -30,6 +30,8 @@ coefficients in a free module `M` over a commutative ring is free, and of rank
   `ModuleCat.finite_singularHomology_pi_addCircle` and
   `ModuleCat.finrank_singularHomology_pi_addCircle`: the homology of the torus is free of
   finite rank, with `rank Hₘ(Tⁿ; M) = (n choose m) · rank M`.
+* `TauCeti.bettiNumber_pi_addCircle`: the Betti numbers of the torus are the binomial
+  coefficients `(n choose m)`.
 -/
 
 public section
@@ -96,3 +98,16 @@ theorem finrank_singularHomology_pi_addCircle [Nontrivial k] (m : ℕ) :
     finrank_singularHomology_torus]
 
 end ModuleCat
+
+namespace TauCeti
+
+/-- **The Betti numbers of a torus of additive circles.** Over a nontrivial commutative ring, the
+torus `Tⁿ = ∀ i, AddCircle (p i)` of `n` circles with nonzero periods has Betti number
+`(n choose m)` in degree `m`. -/
+@[simp]
+theorem bettiNumber_pi_addCircle {k : Type w} [CommRing k] [Nontrivial k] {ι : Type w} [Finite ι]
+    (p : ι → ℝ) [∀ i, NeZero (p i)] (m : ℕ) :
+    bettiNumber k (∀ i, AddCircle (p i)) m = (Nat.card ι).choose m := by
+  simp [bettiNumber_def]
+
+end TauCeti

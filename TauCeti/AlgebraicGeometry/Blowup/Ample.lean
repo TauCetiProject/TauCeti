@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Projective
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 
 /-!
 # Relative ampleness of the exceptional ideal
@@ -17,6 +19,8 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 For the blowup of a scheme `X` along an ideal sheaf `I`, the exceptional ideal is an invertible
 sheaf. It is relatively ample over `X` if and only if the blowup morphism is quasi-compact. Over
 each affine open of `X` it becomes the twisting sheaf `𝒪(1)` of the affine Rees blowup.
+Consequently, the blowup of a projective scheme along an ideal sheaf whose blowup morphism is
+proper is again projective (`AlgebraicGeometry.Scheme.IdealSheafData.isProjectiveOver_blowup`).
 
 ## References
 
@@ -68,5 +72,15 @@ theorem isRelativelyAmple_comap_blowupToBase [I.sheaf.IsFiniteType] :
     (LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf).IsRelativelyAmple
       I.blowupToBase := by
   exact I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance
+
+/-- **The blowup of a projective scheme along a proper blowup morphism is projective.**
+In particular, this applies when the ideal sheaf is of finite type (the blowup morphism is then
+projective by `isProjective_blowupToBase`, hence proper) or the base scheme is locally Noetherian
+(`isProper_blowupToBase_of_isLocallyNoetherian`). -/
+theorem isProjectiveOver_blowup (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [X.IsProjectiveOver R] [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))]
+    [IsProper I.blowupToBase] : I.blowup.IsProjectiveOver R :=
+  Scheme.IsProjectiveOver.of_isRelativelyAmple R I.blowupToBase
+    (I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

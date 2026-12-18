@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.NormalSubgroup.Lattice
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.IsSubnormal
 public import Mathlib.Order.RelSeries
+public import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -21,6 +22,11 @@ the whole group, with each term normal in the next and each successive quotient 
 satisfies both chain conditions on subgroups. In particular, every finite group has a composition
 series. The terminal step uses `TauCeti.NormalSubgroup.isCoatom_iff_isSimpleGroup` to characterize
 simple quotients. Every term of a composition series is subnormal in the ambient group.
+
+Composition steps between subgroups of a subgroup `M` stay composition steps after mapping into the
+ambient group (`Subgroup.IsCompositionStep.map_subtype`), and composition steps pull back along
+surjective homomorphisms (`Subgroup.IsCompositionStep.comap`); in both cases the factor is
+unchanged up to isomorphism.
 -/
 
 public section
@@ -47,6 +53,29 @@ theorem isCompositionStep_iff_isCoatom {H K : Subgroup G} (hHK : H ≤ K)
     h.isSimpleGroup_quotient, fun h ↦ ⟨?_, hNormal,
       TauCeti.NormalSubgroup.isCoatom_iff_isSimpleGroup.mp h⟩⟩
   exact lt_of_le_of_ne hHK fun he ↦ h.1 (Subtype.ext (by simp [he]))
+
+/-- A composition step between subgroups of a subgroup `M` stays a composition step after mapping
+into the ambient group; the factor is unchanged, by `Subgroup.mapSubtypeSubquotientEquiv`. -/
+theorem IsCompositionStep.map_subtype {M : Subgroup G} {H K : Subgroup M}
+    (h : H.IsCompositionStep K) : (H.map M.subtype).IsCompositionStep (K.map M.subtype) := by
+  have := h.normal
+  have := h.isSimpleGroup_quotient
+  exact ⟨(map_lt_map_iff_of_injective M.subtype_injective).2 h.lt, inferInstance,
+    (mapSubtypeSubquotientEquiv H K).symm.isSimpleGroup⟩
+
+/-- A composition step pulls back to a composition step along a surjective homomorphism; the factor
+is unchanged, by `MonoidHom.comapSubquotientEquivOfSurjective`. -/
+theorem IsCompositionStep.comap {G' : Type*} [Group G'] {H K : Subgroup G'} (f : G →* G')
+    (hf : Function.Surjective f) (h : H.IsCompositionStep K) :
+    (H.comap f).IsCompositionStep (K.comap f) := by
+  have := h.normal
+  have := h.isSimpleGroup_quotient
+  exact ⟨comap_lt_comap_of_surjective hf |>.2 h.lt, inferInstance,
+    (f.comapSubquotientEquivOfSurjective hf H K).isSimpleGroup⟩
+
+/-- In a simple group, the trivial subgroup gives a composition step to the whole group. -/
+theorem isCompositionStep_bot_top [IsSimpleGroup G] : (⊥ : Subgroup G).IsCompositionStep ⊤ :=
+  ⟨bot_lt_top, inferInstance, (subquotientEquivOfEqTopOfEqBot rfl rfl).isSimpleGroup⟩
 
 end Subgroup
 
@@ -165,14 +194,14 @@ theorem apply_last (s : GroupCompositionSeries G) : s (Fin.last s.length) = ⊤ 
 theorem strictMono (s : GroupCompositionSeries G) : StrictMono s :=
   LTSeries.strictMono (s.toRelSeries.ofLE fun _ h ↦ h.lt)
 
-/-- Each term of a composition series is normal in its successor. -/
-theorem normal_subgroupOf_succ (s : GroupCompositionSeries G) (i : Fin s.length) :
+/-- Each term of a composition series is normal in its successor, so the successive quotients
+`s (i + 1) ⧸ s i` are groups. -/
+instance normal_subgroupOf_succ (s : GroupCompositionSeries G) (i : Fin s.length) :
     ((s i.castSucc).subgroupOf (s i.succ)).Normal :=
   (s.step i).normal
 
 /-- The successive quotients of a composition series are simple, on their actual carriers. -/
 theorem isSimpleGroup_quotient (s : GroupCompositionSeries G) (i : Fin s.length) :
-    letI := s.normal_subgroupOf_succ i
     IsSimpleGroup (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) :=
   (s.step i).isSimpleGroup_quotient
 

@@ -38,6 +38,8 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
+* `Real.goldenRatio_pow_le_mul_convDen`: `φ ^ n ≤ φ * qₙ` for `n = 0` and for every
+  real number whose continued fraction has not terminated at `n - 1`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
@@ -124,6 +126,17 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
 theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
   simp [Real.convDen_def]
 
+/-- Until the continued fraction terminates, the convergent denominators grow at least
+geometrically, with ratio the golden ratio: `φ ^ n ≤ φ * qₙ` for `n = 0` and whenever the
+expansion has not terminated at `n - 1`. For irrational `ξ` this holds for every `n`. -/
+theorem _root_.Real.goldenRatio_pow_le_mul_convDen (ξ : ℝ) {n : ℕ}
+    (h : n = 0 ∨ ¬(of ξ).TerminatedAt (n - 1)) :
+    φ ^ n ≤ φ * ξ.convDen n := by
+  refine n.goldenRatio_pow_le_mul_fib_succ.trans ?_
+  rw [Real.convDen_def, den_convergent]
+  gcongr
+  exact GenContFract.succ_nth_fib_le_of_nth_den h
+
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]
 theorem num_convergent_goldenRatio (n : ℕ) : (convergent φ n).num = Nat.fib (n + 2) := by
@@ -144,6 +157,27 @@ theorem den_convergent_goldenRatio_mul_sub_num (n : ℕ) :
   rw [den_convergent_goldenRatio, num_convergent_goldenRatio]
   push_cast
   linear_combination -fib_succ_sub_goldenRatio_mul_fib (n + 1)
+
+/-- The signed error `qₙ * φ - pₙ` of the `n`-th convergent of the golden ratio is
+`-ψ ^ (n + 1)`. -/
+@[simp]
+theorem _root_.Real.convErr_goldenRatio (n : ℕ) : Real.convErr φ n = -ψ ^ (n + 1) := by
+  rw [Real.convErr_def, Real.convNum_def, Real.convDen_def]
+  exact den_convergent_goldenRatio_mul_sub_num n
+
+/-- The absolute error `|qₙ * φ - pₙ|` of the `n`-th convergent of the golden ratio is
+`(-ψ) ^ (n + 1)`. -/
+theorem _root_.Real.abs_convErr_goldenRatio (n : ℕ) :
+    |Real.convErr φ n| = (-ψ) ^ (n + 1) := by
+  rw [Real.convErr_goldenRatio, abs_neg, abs_pow, abs_of_neg goldenConj_neg]
+
+/-- Consecutive absolute errors of the golden ratio differ by the factor `φ`:
+`|eₙ| = φ * |eₙ₊₁|`. -/
+theorem _root_.Real.abs_convErr_goldenRatio_eq_goldenRatio_mul (n : ℕ) :
+    |Real.convErr φ n| = φ * |Real.convErr φ (n + 1)| := by
+  have h : φ * -ψ = 1 := by linarith [goldenRatio_mul_goldenConj]
+  rw [Real.abs_convErr_goldenRatio, Real.abs_convErr_goldenRatio, pow_succ' _ (n + 1),
+    ← mul_assoc, h, one_mul]
 
 /-- The exact error of the `n`-th convergent of the golden ratio. -/
 theorem goldenRatio_sub_convergent (n : ℕ) :

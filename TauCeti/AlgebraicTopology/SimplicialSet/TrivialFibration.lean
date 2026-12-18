@@ -8,7 +8,8 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
 
@@ -40,7 +41,13 @@ structure.
 ## Main declarations
 
 * `SSet.Shrinking p`: a section of `p` together with a homotopy over `Y` from `p ≫ s` to `𝟙 X`.
-* `SSet.isSplitEpi_of_rlp_monomorphisms`: a trivial fibration is a split epimorphism.
+* `SSet.isSplitEpi_of_rlp_monomorphisms`: a trivial fibration is a split epimorphism; in
+  particular it is surjective on vertices (`SSet.exists_app_eq_of_rlp`).
+* `SSet.rlp_lift_of_isPullback`: trivial fibrations `E_k ⟶ C ×_T V_k` over a trivial fibration
+  `C ⟶ T` induce a trivial fibration `E₁ ×_C E₂ ⟶ V₁ ×_T V₂`.
+* `SSet.app_surjective_of_rlp_monomorphisms`, `SSet.exists_edge_map_eq_of_rlp_monomorphisms`: a
+  trivial fibration is surjective on simplices of every dimension, and lifts edges with prescribed
+  endpoints.
 * `SSet.exists_homotopy_of_rlp_monomorphisms`: maps into the source of a trivial fibration which
   agree after composing with it are homotopic over its target.
 * `SSet.Shrinking.ofRLP`: every section of a trivial fibration extends to a shrinking.
@@ -84,6 +91,81 @@ lemma isSplitEpi_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u
   have sq : CommSq (Subcomplex.isInitialBot.to X) (⊥ : Y.Subcomplex).ι p (𝟙 Y) :=
     ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
   exact ⟨⟨sq.lift, sq.fac_right⟩⟩
+
+/-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
+simplices. -/
+lemma app_surjective_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    (n : SimplexCategoryᵒᵖ) : Function.Surjective (p.app n) := by
+  have := isSplitEpi_of_rlp_monomorphisms hp
+  exact (epi_iff_surjective _).1 inferInstance
+
+/-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
+vertices. -/
+lemma exists_app_eq_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) (y : Y _⦋0⦌) :
+    ∃ x, f.app _ x = y :=
+  app_surjective_of_rlp_monomorphisms hf _ y
+
+/-- **Lifting through a fibre product.** Let `S = E₁ ×_C E₂`, let `C ⟶ T` be a trivial fibration
+and, for `k = 1, 2`, let `E_k ⟶ C ×_T V_k` be a trivial fibration. Then the induced map
+`S ⟶ V₁ ×_T V₂` is a trivial fibration. -/
+lemma rlp_lift_of_isPullback {S E₁ E₂ C T V₁ V₂ : SSet.{u}} {σ₁ : S ⟶ E₁} {σ₂ : S ⟶ E₂}
+    {m₁ : E₁ ⟶ C} {m₂ : E₂ ⟶ C} (hP : IsPullback σ₁ σ₂ m₁ m₂) {π₀ : C ⟶ T}
+    (h₀ : (monomorphisms SSet.{u}).rlp π₀) {n₁ : E₁ ⟶ V₁} {n₂ : E₂ ⟶ V₂} {w₁ : V₁ ⟶ T}
+    {w₂ : V₂ ⟶ T} (c₁ : m₁ ≫ π₀ = n₁ ≫ w₁) (c₂ : m₂ ≫ π₀ = n₂ ≫ w₂)
+    (h₁ : (monomorphisms SSet.{u}).rlp (pullback.lift m₁ n₁ c₁))
+    (h₂ : (monomorphisms SSet.{u}).rlp (pullback.lift m₂ n₂ c₂)) :
+    (monomorphisms SSet.{u}).rlp (pullback.lift (σ₁ ≫ n₁) (σ₂ ≫ n₂)
+      (by rw [Category.assoc, Category.assoc, ← c₁, ← c₂, hP.w_assoc]) : S ⟶ pullback w₁ w₂) := by
+  intro M N i hi
+  have := h₀ i hi
+  have := h₁ i hi
+  have := h₂ i hi
+  refine ⟨fun {a b} sq ↦ ⟨⟨?_⟩⟩⟩
+  have hb₁ := congrArg (· ≫ pullback.fst _ _) sq.w
+  have hb₂ := congrArg (· ≫ pullback.snd _ _) sq.w
+  simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd] at hb₁ hb₂
+  -- First lift the common image in `C`, then the two components.
+  have sq₀ : CommSq (a ≫ σ₁ ≫ m₁) i π₀ (b ≫ pullback.fst _ _ ≫ w₁) := ⟨by
+    simp only [Category.assoc]
+    rw [c₁, reassoc_of% hb₁]⟩
+  have sq₁ : CommSq (a ≫ σ₁) i (pullback.lift m₁ n₁ c₁)
+      (pullback.lift sq₀.lift (b ≫ pullback.fst _ _) (by rw [sq₀.fac_right, Category.assoc])) :=
+    ⟨pullback.hom_ext (by simp) (by simp [hb₁])⟩
+  have sq₂ : CommSq (a ≫ σ₂) i (pullback.lift m₂ n₂ c₂)
+      (pullback.lift sq₀.lift (b ≫ pullback.snd _ _)
+        (by rw [sq₀.fac_right, pullback.condition, Category.assoc])) :=
+    ⟨pullback.hom_ext (by simp [hP.w]) (by simp [hb₂])⟩
+  have e₁ := congrArg (· ≫ pullback.fst _ _) sq₁.fac_right
+  have e₂ := congrArg (· ≫ pullback.fst _ _) sq₂.fac_right
+  have e₁' := congrArg (· ≫ pullback.snd _ _) sq₁.fac_right
+  have e₂' := congrArg (· ≫ pullback.snd _ _) sq₂.fac_right
+  simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd] at e₁ e₂ e₁' e₂'
+  refine { l := hP.lift sq₁.lift sq₂.lift (e₁.trans e₂.symm), fac_left := ?_, fac_right := ?_ }
+  · apply hP.hom_ext
+    · rw [Category.assoc, hP.lift_fst, sq₁.fac_left]
+    · rw [Category.assoc, hP.lift_snd, sq₂.fac_left]
+  · apply pullback.hom_ext
+    · rw [Category.assoc, pullback.lift_fst, hP.lift_fst_assoc, e₁']
+    · rw [Category.assoc, pullback.lift_snd, hP.lift_snd_assoc, e₂']
+
+/-- A morphism with the right lifting property with respect to all monomorphisms lifts edges with
+prescribed endpoints. -/
+lemma exists_edge_map_eq_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    {x₀ x₁ : X _⦋0⦌} (e : Y.Edge (p.app _ x₀) (p.app _ x₁)) :
+    ∃ e' : X.Edge x₀ x₁, e'.map p = e := by
+  have := hp ∂Δ[1].ι (monomorphisms.infer_property _)
+  have sq : CommSq (boundary.descOne x₀ x₁) ∂Δ[1].ι p (yonedaEquiv.symm e.edge) := ⟨by
+    refine (boundary.eq_ι_comp_iff _ _).2 fun j ↦ ?_
+    rw [boundary.ι_descOne_assoc]
+    fin_cases j
+    · simpa [const_comp, e.tgt_eq] using yonedaEquiv_const _
+    · simpa [const_comp, e.src_eq] using yonedaEquiv_const _⟩
+  have h := (boundary.eq_ι_comp_iff _ _).1 sq.fac_left.symm
+  refine ⟨Edge.mk (yonedaEquiv sq.lift) ((h 1).symm.trans ?_) ((h 0).symm.trans ?_), ?_⟩
+  · simpa using yonedaEquiv_const _
+  · simpa using yonedaEquiv_const _
+  · apply Edge.ext
+    simp [← yonedaEquiv_comp]
 
 /-- Two morphisms `f g : Z ⟶ X` which agree after composing with a morphism `p : X ⟶ Y` having
 the right lifting property with respect to all monomorphisms are homotopic over `Y`. -/

@@ -11,6 +11,9 @@ public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Topology.Category.TopCat.Compact
+public import TauCeti.Topology.Category.TopCat.Fiber
+public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
+public import TauCeti.Topology.PathComponent
 
 /-!
 # Homotopy classes of maps into a space approximated on compact sets
@@ -58,6 +61,14 @@ both homotopies as constant ones (`TauCeti.TopCat.isCoherentCompactApprox_of_isC
 is what compares such a colimit, with its final topology, with another coherently approximated
 space.
 
+A coherent approximation restricts to every union `S` of path components of the apex, with the
+parts of the diagram over `S` (`CategoryTheory.Limits.Cocone.restrictPreimage`)
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.restrictPreimage`). Homotopies do not
+leave path components, so the map `e` and its two homotopies restrict to the parts over `S`
+(`CategoryTheory.Limits.Cocone.exists_restrictPreimage_homotopy`), and two paths in `S` that are
+homotopic in the apex are homotopic in `S`. For the free loop space this gives the approximation
+of the contractible loops, and of the loops in one free homotopy class.
+
 ## Main results
 
 * `TauCeti.exists_ι_app_comp_homotopic`: every map of a compact space into the apex factors
@@ -70,6 +81,10 @@ space.
   homotopies whose traces agree, which controls base points.
 * `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces whose
   maps from the stages to the colimit are embeddings approximates itself coherently.
+* `CategoryTheory.Limits.Cocone.exists_restrictPreimage_homotopy`: a map `e` with the two
+  homotopies of the approximation restricts to a union of path components of the apex.
+* `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.restrictPreimage`: a coherent
+  approximation restricts to a coherent approximation of a union of path components of the apex.
 
 ## References
 
@@ -283,3 +298,86 @@ theorem isCoherentCompactApprox_of_isColimit [∀ n, T1Space (F.obj n)] (hc : Is
   exact Path.Homotopic.refl _
 
 end TauCeti.TopCat
+
+namespace CategoryTheory.Limits.Cocone
+
+variable {J : Type*} [Category J] {F : J ⥤ TopCat.{w}} (c : Cocone F) {S : Set c.pt}
+
+/-- **Restricting a map into the diagram and its two homotopies to a union of path components.**
+Let `S` be a union of path components of the apex of a cocone `c`, `K` a family of points of the
+part over `S` of the space `F j` and `L` a family of points of `S` containing their images. A map
+`e₀` from `L` to a space `F i`, a homotopy `G₀` from `c.ι.app i ∘ e₀` to the inclusion of `L` and a
+homotopy `H₀` on `K` from `e₀ ∘ c.ι.app j` to the map `F.map f` of the diagram, all read in the
+unrestricted diagram, restrict to the parts over `S`: `G₀` ends in `S`, so it runs in `S`, hence
+`e₀` lands in the part over `S`, where `H₀` then stays. The restrictions agree with `e₀`, `G₀` and
+`H₀` on points. -/
+theorem exists_restrictPreimage_homotopy (hS : ∀ y ∈ S, pathComponent y ⊆ S) {j i : J}
+    (f : j ⟶ i) {K : Set ((c.preimageFunctor S).obj j)} {L : Set S}
+    (hKL : MapsTo ((c.restrictPreimage S).ι.app j) K L)
+    (hKL₀ : MapsTo (c.ι.app j) (Subtype.val '' K) (Subtype.val '' L))
+    (e₀ : C(Subtype.val '' L, F.obj i))
+    (G₀ : ((c.ι.app i).hom.comp e₀).Homotopy (ContinuousMap.subtypeVal (Subtype.val '' L)))
+    (H₀ : (e₀.comp ⟨hKL₀.restrict, (c.ι.app j).hom.continuous.restrict hKL₀⟩).Homotopy
+      ((F.map f).hom.comp (ContinuousMap.subtypeVal (Subtype.val '' K)))) :
+    ∃ (e : C(L, (c.preimageFunctor S).obj i))
+      (G : (((c.restrictPreimage S).ι.app i).hom.comp e).Homotopy (ContinuousMap.subtypeVal L))
+      (H : (e.comp ⟨hKL.restrict,
+        ((c.restrictPreimage S).ι.app j).hom.continuous.restrict hKL⟩).Homotopy
+          (((c.preimageFunctor S).map f).hom.comp (ContinuousMap.subtypeVal K))),
+      (∀ y, (e y).val = e₀ ⟨y.val, mem_image_of_mem _ y.property⟩) ∧
+      (∀ p : unitInterval × L,
+        (G.toContinuousMap p).val =
+          G₀.toContinuousMap (p.1, ⟨p.2.val.val, mem_image_of_mem _ p.2.property⟩)) ∧
+      -- `toContinuousMap`: the targets of `G₀`, `G` and `H` are the apex, `S` and the part of the
+      -- diagram over `S` only up to unfolding `CategoryTheory.Limits.Cocone.restrictPreimage` and
+      -- `CategoryTheory.Limits.Cocone.preimageFunctor`.
+      ∀ p : unitInterval × K,
+        (H.toContinuousMap p).val = H₀ (p.1, ⟨p.2.val.val, mem_image_of_mem _ p.2.property⟩) := by
+  let φ : C(L, Subtype.val '' L) := ⟨(mapsTo_image _ L).restrict, continuous_subtypeVal.restrict _⟩
+  let ψ : C(K, Subtype.val '' K) := ⟨(mapsTo_image _ K).restrict, continuous_subtypeVal.restrict _⟩
+  -- The images under `c.ι.app i` of the points `e₀ y` lie in `S`.
+  have hmem (y : L) : c.ι.app i (e₀ (φ y)) ∈ S :=
+    (ContinuousMap.Homotopic.symm ⟨G₀⟩).apply_mem hS y.val.property
+  refine ⟨⟨fun y ↦ ⟨e₀ (φ y), hmem y⟩, ((map_continuous e₀).comp (map_continuous φ)).subtype_mk _⟩,
+    ContinuousMap.Homotopy.codRestrict hS ((G₀.compContinuousMap φ).cast
+      (ContinuousMap.ext fun _ ↦ rfl) (ContinuousMap.ext fun _ ↦ rfl)),
+    ContinuousMap.Homotopy.codRestrict
+      (fun _ hq ↦ (map_continuous _).pathComponent_subset_preimage hS hq)
+      ((H₀.compContinuousMap ψ).cast (ContinuousMap.ext fun _ ↦ rfl)
+        (ContinuousMap.ext fun q ↦ (c.coe_preimageFunctor_map_apply S f q.val).symm)),
+    fun _ ↦ rfl, fun p ↦ ?_, fun p ↦ ?_⟩
+  -- The restricted homotopies are the corestrictions of casts of `G₀` and `H₀` precomposed with
+  -- `φ` and `ψ`, which send a point to itself, read in the image.
+  all_goals exact (ContinuousMap.Homotopy.coe_codRestrict_apply _ _ p).trans <|
+    (ContinuousMap.Homotopy.cast_apply _ _ _ p).trans <|
+      ContinuousMap.Homotopy.compContinuousMap_apply _ _ p
+
+variable {c}
+
+/-- **A coherent approximation restricts to unions of path components.** If a cocone `c`
+approximates its apex coherently on compact sets, then for every union `S` of path components of
+the apex the restriction of `c` to the parts of the diagram over `S`
+(`CategoryTheory.Limits.Cocone.restrictPreimage`) approximates `S` coherently on compact sets. -/
+theorem IsCoherentCompactApprox.restrictPreimage (hc : c.IsCoherentCompactApprox)
+    (hS : ∀ y ∈ S, pathComponent y ⊆ S) : (c.restrictPreimage S).IsCoherentCompactApprox := by
+  refine ⟨fun j K K' hK hK' hKK' ↦ ?_⟩
+  -- Run the approximation of `c` on the images of `K` and `K'`, and restrict it.
+  have hKK₀ : MapsTo (c.ι.app j) (Subtype.val '' K) (Subtype.val '' K') := by
+    rintro _ ⟨q, hq, rfl⟩
+    exact ⟨_, hKK' hq, rfl⟩
+  obtain ⟨i, f, e₀, G₀, H₀, h⟩ := hc.exists_homotopies j _ _ (hK.image continuous_subtypeVal)
+    (hK'.image continuous_subtypeVal) hKK₀
+  obtain ⟨e, G, H, -, hG, hH⟩ := c.exists_restrictPreimage_homotopy hS f hKK' hKK₀ e₀ G₀ H₀
+  refine ⟨i, f, e, G, H, fun x ↦ ?_⟩
+  -- The two paths lie in `S`, and their images in the apex are the coherent paths of the
+  -- unrestricted approximation at the image of `x`.
+  refine TauCeti.homotopic_of_map_subtypeVal_homotopic_of_pathComponent_subset
+    (hS _ (Subtype.property _)) (Path.Homotopic.of_coe_eq (funext fun t ↦ ?_)
+      (funext fun t ↦ ?_) (h ⟨x.val.val, mem_image_of_mem _ x.property⟩))
+  -- Pointwise, `Path.map` is composition, `Path.cast` does not change the path and
+  -- `ContinuousMap.Homotopy.evalAt` evaluates the homotopy at time `t`; the legs of the
+  -- restricted cocone are those of `c` on the underlying points.
+  · exact congrArg (c.ι.app i) (hH (t, x))
+  · exact hG (t, _)
+
+end CategoryTheory.Limits.Cocone

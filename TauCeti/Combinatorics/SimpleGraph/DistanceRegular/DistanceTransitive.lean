@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 /-!
 # Distance-transitive graphs
 
 We define `SimpleGraph.IsDistanceTransitive` and show that it implies
 `SimpleGraph.IsDistanceRegular` from `TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Basic`.
+Pairs of vertices at distance `0` and `1` are the vertices and the darts, so a distance-transitive
+graph is also vertex- and arc-transitive.
 
 ## References
 
@@ -58,5 +61,19 @@ theorem IsDistanceTransitive.isDistanceRegular {G : SimpleGraph V} [Fintype V] [
     simpa only [hx, hy] using φ.card_filter_adj_dist_eq x y p
   rw [← hxy]
   exact ⟨card_eq (fun d ↦ d + 1 = G.dist x y), card_eq (fun d ↦ d = G.dist x y + 1)⟩
+
+/-- A distance-transitive graph is vertex-transitive: every vertex is at distance `0` from
+itself. -/
+theorem IsDistanceTransitive.isVertexTransitive {G : SimpleGraph V} (hG : G.IsDistanceTransitive) :
+    G.IsVertexTransitive :=
+  isVertexTransitive_iff.2 fun x y =>
+    (hG.exists_iso_of_dist_eq (x := x) (y := x) (x' := y) (y' := y) (by simp)).imp
+      fun _ hφ => hφ.1
+
+/-- A distance-transitive graph is arc-transitive: adjacent vertices are at distance `1`. -/
+theorem IsDistanceTransitive.isArcTransitive {G : SimpleGraph V} (hG : G.IsDistanceTransitive) :
+    G.IsArcTransitive :=
+  isArcTransitive_iff.2 fun _ _ _ _ h h' =>
+    hG.exists_iso_of_dist_eq ((dist_eq_one_iff_adj.2 h).trans (dist_eq_one_iff_adj.2 h').symm)
 
 end SimpleGraph

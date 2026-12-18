@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
+import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Multiset.Sort
 import TauCeti.Data.ZMod.PiReverse
 
@@ -80,14 +81,6 @@ order. -/
 abbrev toGroup (p : ℕ) (A : FinAbPGroupClass) :=
   (i : Fin (A.2.parts.sort (· ≥ ·)).length) → ZMod (p ^ (A.2.parts.sort (· ≥ ·))[i])
 
-/-- A class is determined by the parts of its partition. -/
-@[ext]
-theorem ext {A B : FinAbPGroupClass} (h : A.2.parts = B.2.parts) : A = B := by
-  obtain ⟨n, μ⟩ := A
-  obtain ⟨m, ν⟩ := B
-  obtain rfl : n = m := by rw [← μ.parts_sum, ← ν.parts_sum, h]
-  exact congrArg _ (Nat.Partition.ext h)
-
 /-- The class `(0, ∅)` of the trivial group. -/
 instance : Zero FinAbPGroupClass := ⟨⟨0, default⟩⟩
 
@@ -96,7 +89,7 @@ theorem fst_zero : (0 : FinAbPGroupClass).1 = 0 := (rfl)
 
 /-- A class is trivial exactly when its partition is a partition of `0`. -/
 theorem eq_zero_iff {A : FinAbPGroupClass} : A = 0 ↔ A.1 = 0 := by
-  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ext ?_⟩
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ sigmaPartition_ext ?_⟩
   obtain ⟨n, μ⟩ := A
   subst h
   simp
@@ -172,7 +165,7 @@ theorem card_torsionBy_prime {p : ℕ} [NeZero p] (A : FinAbPGroupClass) :
 theorem nonempty_addEquiv_toGroup_iff {p : ℕ} (hp : 1 < p) {A B : FinAbPGroupClass} :
     Nonempty (toGroup p A ≃+ toGroup p B) ↔ A = B := by
   have : NeZero p := ⟨by omega⟩
-  refine ⟨fun ⟨e⟩ ↦ ext ?_, fun h ↦ h ▸ ⟨AddEquiv.refl _⟩⟩
+  refine ⟨fun ⟨e⟩ ↦ sigmaPartition_ext ?_, fun h ↦ h ▸ ⟨AddEquiv.refl _⟩⟩
   have h := AddCommGroup.invariantFactors_congr e
   rw [invariantFactors_toGroup hp.ne', invariantFactors_toGroup hp.ne'] at h
   rw [← Multiset.sort_eq A.2.parts (· ≤ ·), ← Multiset.sort_eq B.2.parts (· ≤ ·),

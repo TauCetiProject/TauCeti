@@ -545,7 +545,7 @@ theorem closure_isStarProjection_eq_positive_contractions
     (hH : ¬ FiniteDimensional ℂ H) :
     closure (ofCLM '' {p : H →L[ℂ] H | IsStarProjection p}) = ofCLM '' Set.Icc 0 1 := by
   have hbounded : ∀ p : H →L[ℂ] H, IsStarProjection p → ‖p‖ ≤ 1 :=
-    fun p hp ↦ hp.norm_le p
+    fun p hp ↦ hp.norm_le
   exact closure_image_ofCLM_of_closure_image_wot (C := 1) hbounded
     (ContinuousLinearMapWOT.closure_isStarProjection_eq_positive_contractions hH)
 
@@ -745,7 +745,7 @@ theorem not_continuous_pointwiseConvergenceCLM_tsum_inner_apply {ξ : ℓ²(ℕ,
   have hξK : Submodule.span 𝕜 (Set.range ξ) ≤ K := by
     refine Submodule.span_le.2 (Set.range_subset_iff.2 fun n ↦ ?_)
     rw [SetLike.mem_coe, ← K.orthogonal_orthogonal, ← Kᗮ.starProjection_apply_eq_zero_iff]
-    simpa only [lp.ampliation_apply_apply, lp.coeFn_zero, Pi.zero_apply] using congr($hPξ n)
+    simpa only [lp.ampliation_apply_apply, FunLike.coe_zero, Pi.zero_apply] using congr($hPξ n)
   exact hξ (Submodule.finiteDimensional_of_le hξK)
 
 /-- A diagonal vector functional `A ↦ ∑ₙ ⟪ξₙ, A ξₙ⟫` whose vectors `ξₙ` span an

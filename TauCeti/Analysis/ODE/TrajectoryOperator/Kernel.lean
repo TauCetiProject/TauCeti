@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.ODE.TrajectoryOperator
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Support
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.ODE.Caratheodory
@@ -43,6 +47,9 @@ difference of dimensions of spaces of square-integrable solutions is
   square-integrable solutions of `v' + A(s) v = 0` with those of `w' - A(-s) w = 0`.
 * `TauCeti.squareIntegrableSolutions_neg_smul_id_eq_bot`: a scalar equation `v' = b v` has no
   nonzero square-integrable solution when its scalar solution `g` is not square integrable.
+* `LinearMap.IsSymmetric.eq_zero_of_hasDerivAt_of_memLp`,
+  `LinearMap.IsSymmetric.squareIntegrableSolutions_const_eq_bot`: for a constant symmetric
+  coefficient `B`, invertible or not, `v' + B v = 0` has no nonzero square-integrable solution.
 * `TauCeti.mem_squareIntegrableSolutions_iff_of_apply_eq_toLp`: for a block-diagonal coefficient
   on an `L²` product the equation decouples, and the square-integrable solutions are the pairs of
   square-integrable solutions of the two blocks.
@@ -262,6 +269,73 @@ theorem forall_hasDerivAt_iff_forall_hasDerivAt_exp_neg_smul_add {A : ℝ → F 
     · ring
 
 end TauCeti
+
+namespace LinearMap.IsSymmetric
+
+open TauCeti
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {B : E →L[ℝ] E}
+
+/-- **A constant symmetric coefficient has no nonzero square-integrable solution.** If `B` is a
+bounded symmetric operator on a real inner product space, invertible or not, every
+square-integrable solution of `v' + B v = 0` on the whole line vanishes. -/
+theorem eq_zero_of_hasDerivAt_of_memLp (hB : (B : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
+    (hv : ∀ s, HasDerivAt v (-B (v s)) s) (hv2 : MemLp v 2) : v = 0 := by
+  -- `ψ = ‖v‖²` has derivative `-2 φ` for `φ = ⟪B v, v⟫`, and `φ' = -2 ‖B v‖² ≤ 0`. So `ψ'` is
+  -- nondecreasing, and `ψ ≥ ψ a` on a half-line starting or ending at `a`.
+  set ψ : ℝ → ℝ := fun s ↦ ‖v s‖ ^ 2
+  set φ : ℝ → ℝ := fun s ↦ ⟪B (v s), v s⟫
+  have hψ (s : ℝ) : HasDerivAt ψ (-2 * φ s) s := by
+    convert (hv s).norm_sq using 1
+    simp only [φ, inner_neg_right, real_inner_comm]
+    ring
+  have hφ (s : ℝ) : HasDerivAt φ (-2 * ‖B (v s)‖ ^ 2) s := by
+    have hBv : HasDerivAt (fun s ↦ B (v s)) (B (-B (v s))) s :=
+      B.hasFDerivAt.comp_hasDerivAt s (hv s)
+    convert hBv.inner ℝ (hv s) using 1
+    have h := hB (B (v s)) (v s)
+    simp only [ContinuousLinearMap.coe_coe] at h
+    rw [map_neg, inner_neg_right, inner_neg_left, h, real_inner_self_eq_norm_sq]
+    ring
+  have hφanti : Antitone φ :=
+    antitone_of_hasDerivAt_nonpos hφ fun s ↦ by simp
+  have hcont : Continuous ψ := continuous_iff_continuousAt.2 fun s ↦ (hψ s).continuousAt
+  have hint : Integrable ψ := (memLp_two_iff_integrable_sq_norm hv2.aestronglyMeasurable).1 hv2
+  -- An integrable function is not bounded below by a positive constant on a set of infinite
+  -- measure.
+  have key (a : ℝ) {S : Set ℝ} (hS : volume S = ∞) (hSψ : ∀ s ∈ S, ψ a ≤ ψ s) : ψ a ≤ 0 := by
+    by_contra! h
+    refine (lt_of_le_of_lt (measure_mono fun s hs ↦ ?_) (hint.measure_gt_lt_top (half_pos h))).ne
+      hS
+    exact (half_lt_self h).trans_le (hSψ s hs)
+  funext a
+  have hψa : ψ a ≤ 0 := by
+    rcases le_total (φ a) 0 with h | h
+    · have hmono : MonotoneOn ψ (Ici a) :=
+        monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici a) hcont.continuousOn
+          (fun s _ ↦ (hψ s).hasDerivWithinAt) fun s hs ↦ by
+            rw [interior_Ici] at hs
+            linarith [hφanti (le_of_lt hs)]
+      exact key a Real.volume_Ici fun s hs ↦ hmono self_mem_Ici hs hs
+    · have hanti : AntitoneOn ψ (Iic a) :=
+        antitoneOn_of_hasDerivWithinAt_nonpos (convex_Iic a) hcont.continuousOn
+          (fun s _ ↦ (hψ s).hasDerivWithinAt) fun s hs ↦ by
+            rw [interior_Iic] at hs
+            linarith [hφanti (le_of_lt hs)]
+      exact key a Real.volume_Iic fun s hs ↦ hanti hs self_mem_Iic hs
+  simpa [ψ] using hψa
+
+/-- **A constant symmetric coefficient has no nonzero square-integrable solution.** For a
+bounded symmetric operator `B` on a real inner product space, invertible or not, the equation
+`v' + B v = 0` has no nonzero square-integrable solution. -/
+theorem squareIntegrableSolutions_const_eq_bot (hB : (B : E →ₗ[ℝ] E).IsSymmetric) :
+    squareIntegrableSolutions (fun _ ↦ B) = ⊥ := by
+  rw [eq_bot_iff]
+  rintro _ ⟨v, rfl, hv, hv2⟩
+  rw [Submodule.mem_bot, hB.eq_zero_of_hasDerivAt_of_memLp hv hv2, Pi.zero_apply]
+
+end LinearMap.IsSymmetric
 
 namespace TauCeti.WeakDerivStep
 

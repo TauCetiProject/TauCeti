@@ -226,6 +226,29 @@ theorem deleteEdges (h : G.IsEdgeSetSeparator F A B) (D : Set β) :
     (G.deleteEdges D).IsEdgeSetSeparator F A B :=
   h.of_le deleteEdges_le
 
+/-- An edge separator between two sets of actual vertices of a graph with finitely many actual
+vertices contains the edge cut of a finite set of actual vertices that contains the first terminal
+set and avoids the second: the vertices reachable from the first set after the deletion. -/
+theorem exists_finset_edgeCut_subset [Finite V(G)] {A B : Set V(G)}
+    (h : G.IsEdgeSetSeparator F (Subtype.val '' A) (Subtype.val '' B)) :
+    ∃ R : Finset V(G), A ⊆ R ∧ Disjoint (R : Set V(G)) B ∧
+      G.edgeCut (Subtype.val '' (R : Set V(G))) ⊆ F := by
+  classical
+  let _ := Fintype.ofFinite V(G)
+  let R : Finset V(G) := {v | ∃ a ∈ A, (G.deleteEdges F).Reachable a v}
+  refine ⟨R, fun a ha ↦ ?_, disjoint_left.2 fun b hb hbB ↦ ?_, ?_⟩
+  · simp only [R, Finset.coe_filter, Finset.mem_univ, true_and, mem_ofPred_eq]
+    exact ⟨a, ha, Reachable.refl (by simp)⟩
+  · obtain ⟨a, ha, hab⟩ := (Finset.mem_filter.1 hb).2
+    exact h a ⟨a, ha, rfl⟩ b ⟨b, hbB, rfl⟩ hab
+  -- `R` is closed under reachability after the deletion, so every edge leaving it is deleted.
+  refine sdiff_eq_empty.mp ?_
+  rw [← edgeCut_deleteEdges]
+  refine edgeCut_eq_empty_iff_forall_reachable.mpr fun x y hxy ⟨x', hx', hxx'⟩ ↦ ?_
+  obtain ⟨a, ha, hax⟩ := (Finset.mem_filter.1 (Finset.mem_coe.1 hx')).2
+  exact ⟨⟨y, hxy.right_mem⟩,
+    Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, a, ha, hax.trans (hxx' ▸ hxy)⟩), rfl⟩
+
 end IsEdgeSetSeparator
 
 namespace IsVertexSeparator

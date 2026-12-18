@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Basic
 public import TauCeti.LinearAlgebra.Determinant.Pi.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
 
 /-!
 # The determinant line of an operator extended by finitely many directions
@@ -55,6 +56,18 @@ The same holds for any isomorphisms of the kernels, cokernels and free direction
 with the maps of the two exact sequences, whether or not they come from a commuting square of the
 operators (`ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`).
 
+For a change of cutoff the transport is the identity on `det D₁ ⊗ det Λ`: if
+`(D₁.coprod D₂') ∘ shear L = D₁.coprod D₂` for the shear `(x, l) ↦ (x + L l, l)` along
+`L : Λ →L[𝕜] E`, transporting along the shear and then identifying `det (D₁.coprod D₂')` with
+`det D₁ ⊗ det Λ` is the identification for `D₁.coprod D₂`
+(`ContinuousLinearMap.detLineCongr_shearEquiv_trans_detLineCoprodTensorEquiv`). Applied to the
+shears of `TauCeti.WeakDerivStep.coprod_endTailL_comp_cutoffChangeL_shearEquiv` and
+`TauCeti.WeakDerivStep.coprod_endTailL_comp_domainCutoffChangeL_shearEquiv`, when the weighted
+operator `D` has finite-dimensional kernel and cokernel and the asymptotic kernels `ker A_e` are
+finite-dimensional, this says that the identification of the determinant line of the extended
+trajectory operator with `det D ⊗ det (Π e, ker A_e)` is compatible with transport along the change
+of cutoffs. That specialization is not stated in this file.
+
 When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
 enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
 (`TauCeti.detLinePiOrderedEquiv`), and gives the ordered identification
@@ -62,7 +75,8 @@ enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` a
 Reordering the ends multiplies it by the Koszul sign of the permutation on the dimensions of the
 factors (`ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`), and it is natural in the same
 way, with the isomorphism induced on `⨂ i, det (U i)` by isomorphisms of the factors
-(`ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`).
+(`ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`); in particular it does not change
+under shears (`ContinuousLinearMap.detLineCongr_shearEquiv_trans_detLineCoprodPiTensorEquiv`).
 
 ## Main definitions
 
@@ -78,6 +92,10 @@ way, with the isomorphism induced on `⨂ i, det (U i)` by isomorphisms of the f
   extended operators.
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`: it is natural for isomorphisms
   of the five-term exact sequences.
+* `ContinuousLinearMap.detLineCongr_shearEquiv_trans_detLineCoprodTensorEquiv`,
+  `ContinuousLinearMap.detLineCongr_shearEquiv_trans_detLineCoprodPiTensorEquiv`: the unordered
+  and ordered identifications do not change when the directions are moved by a shear, as under a
+  change of cutoff.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`: the ordered identification is
   natural for isomorphisms of extended operators acting on the free directions factorwise.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`: the permutation law of the ordered
@@ -286,6 +304,26 @@ theorem detLineCoprodTensorEquiv_detLineCongr (e : (E × Λ) ≃ₗ[𝕜] E' × 
   · induction z using Submodule.Quotient.induction_on with
     | H y => simp
 
+/-- **Changing the directions of an extension by a shear.** Let `L : Λ →L[𝕜] E`, and let `D₂'` be
+directions with `(D₁.coprod D₂') ∘ shear L = D₁.coprod D₂`, that is `D₂ = D₂' + D₁ ∘ L`. Then
+transport of determinant lines along the shear `(x, l) ↦ (x + L l, l)` and the identity of `F`,
+followed by the identification `det (D₁.coprod D₂') ≃ det D₁ ⊗ det Λ`, is the identification
+`det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ`. So the identification does not change when the directions
+are moved by vectors of the domain of `D₁`, as for changes of cutoff of free endpoint
+variables. -/
+theorem detLineCongr_shearEquiv_trans_detLineCoprodTensorEquiv [IsTopologicalAddGroup E]
+    {D₂' : Λ →L[𝕜] F} (L : Λ →L[𝕜] E)
+    (h : (D₁.coprod D₂').comp (L.shearEquiv : E × Λ →L[𝕜] E × Λ) = D₁.coprod D₂) :
+    LinearMap.detLineCongr ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F)
+        L.shearEquiv.toLinearEquiv (LinearEquiv.refl 𝕜 F)
+        (by simp [← h]) ≪≫ₗ
+      detLineCoprodTensorEquiv D₁ D₂' =
+      detLineCoprodTensorEquiv D₁ D₂ := by
+  refine LinearEquiv.ext fun t ↦ ?_
+  rw [LinearEquiv.trans_apply, detLineCoprodTensorEquiv_detLineCongr _ (LinearEquiv.refl 𝕜 E)
+    (LinearEquiv.refl 𝕜 Λ) _ (fun x ↦ by simp) (fun p ↦ by simp)]
+  simp
+
 end Naturality
 
 section Ordered
@@ -385,6 +423,24 @@ theorem detLineCoprodPiTensorEquiv_detLineCongr {E' F' : Type*} [AddCommGroup E'
     rw [LinearEquiv.symm_apply_eq, ← TauCeti.detLineCongr_piCongrRight_detLinePiOrderedEquiv,
       LinearEquiv.apply_symm_apply]
   | add a b ha hb => rw [map_add, map_add, map_add, ha, hb, map_add]
+
+/-- **Changing the directions of an extension by a shear, ordered form.** Let
+`L : Π i, U i →L[𝕜] E`, and let `D₃'` be directions with `(D₁.coprod D₃') ∘ shear L = D₁.coprod D₃`.
+For every enumeration `e` of the factors, transport of determinant lines along the shear
+`(x, l) ↦ (x + L l, l)` and the identity of `F`, followed by the ordered identification
+`det (D₁.coprod D₃') ≃ det D₁ ⊗ ⨂ᵢ det (U i)`, is the ordered identification for `D₁.coprod D₃`. -/
+theorem detLineCongr_shearEquiv_trans_detLineCoprodPiTensorEquiv [IsTopologicalAddGroup E]
+    {D₃' : ((i : κ) → U i) →L[𝕜] F} (L : ((i : κ) → U i) →L[𝕜] E)
+    (h : (D₁.coprod D₃').comp (L.shearEquiv : E × ((i : κ) → U i) →L[𝕜] E × ((i : κ) → U i)) =
+      D₁.coprod D₃) (e : Fin n ≃ κ) :
+    LinearMap.detLineCongr ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) :
+          E × ((i : κ) → U i) →ₗ[𝕜] F)
+        L.shearEquiv.toLinearEquiv (LinearEquiv.refl 𝕜 F)
+        (by simp [← h]) ≪≫ₗ
+      detLineCoprodPiTensorEquiv D₁ D₃' e =
+      detLineCoprodPiTensorEquiv D₁ D₃ e := by
+  rw [detLineCoprodPiTensorEquiv, detLineCoprodPiTensorEquiv, ← LinearEquiv.trans_assoc,
+    detLineCongr_shearEquiv_trans_detLineCoprodTensorEquiv L h]
 
 end Ordered
 

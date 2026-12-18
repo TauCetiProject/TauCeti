@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
+import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
@@ -36,9 +38,11 @@ in particular a scheme proper over a separated base, such as a field, is a separ
 Likewise the canonical map `X ×_S Y ⟶ X ×_T Y` over a separated `S ⟶ T` is a closed immersion, so
 `X ×_S Y` is a closed subscheme of `X × Y` (through `AlgebraicGeometry.pullbackToProd`) when `S` is
 a separated scheme.
-A section of a separated morphism is a closed immersion, so a section with dense range is
-surjective. Likewise two morphisms that agree after a separated morphism have a closed subscheme
-of their source as equalizer. Separatedness descends along universally closed surjections: if
+Every section of a morphism is an immersion, and a section of a separated morphism is a closed
+immersion, so a section with dense range is
+surjective; if the source of the morphism is reduced, such a section is even its inverse.
+Likewise two morphisms that agree after a separated morphism have a closed subscheme of their
+source as equalizer. Separatedness descends along universally closed surjections: if
 `f ≫ g` is separated and `f` is universally closed and surjective, then `g` is separated, as the
 diagonal of `g` then has closed range.
 
@@ -69,6 +73,8 @@ pointwise with members of a finite group on a dense set of rational points.
   after a separated morphism is a closed subscheme.
 * `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
   with dense range is surjective.
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
+  and a section with dense range is an isomorphism.
 * `AlgebraicGeometry.IsSeparated.of_comp_surjective`: separatedness descends along universally
   closed surjections; the instance of `MorphismProperty.HasOfPrecompProperty` records this.
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
@@ -82,11 +88,22 @@ pointwise with members of a finite group on a dense set of rational points.
   after a jointly injective family of ring homomorphisms.
 * `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
   a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
+* `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated` and
+  `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq`: for a separated morphism
+  `s : X ⟶ S` (or a separated scheme `X`), the equalizer locus of two `A`-valued points agreeing
+  over `S` is cut out by an ideal of `A`.
 
 ## References
 
 * [M. Kisin, K. Madapusi Pera, G. Pappas, S. W. Shin, *Honda–Tate theory for Shimura varieties*]
   (KMPS22), Lemma 2.2.11.
+* `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean`
+  (`New.Variety.exists_ideal_le_ker_iff_points_eq`).
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/Separated.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -197,6 +214,12 @@ theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V 
   have := IsImmersion.of_comp graph (pullback.snd f (W.ι ≫ g))
   exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
 
+/-- A section of any morphism is an immersion. -/
+theorem Scheme.Hom.isImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} (hs : s ≫ f = 𝟙 S) :
+    IsImmersion s :=
+  have : IsImmersion (s ≫ f) := hs ▸ inferInstance
+  .of_comp s f
+
 /-- A section of a separated morphism is a closed immersion. -/
 theorem Scheme.Hom.isClosedImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} [IsSeparated f]
     (hs : s ≫ f = 𝟙 S) : IsClosedImmersion s :=
@@ -218,6 +241,12 @@ theorem surjective_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r
     [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : Surjective s := by
   have := s.isClosedImmersion_of_comp_eq_id hsr
   exact surjective_of_isDominant_of_isClosed_range s s.isClosedEmbedding.isClosed_range
+
+/-- A separated morphism `r` with reduced source and a section `s` with dense range is an
+isomorphism with inverse `s`. -/
+theorem isIso_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
+    [IsReduced Y] [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : IsIso r :=
+  ⟨s, ext_of_isDominant_of_isSeparated r (by simp [hsr]) s (by simp [reassoc_of% hsr]), hsr⟩
 
 /-- If `f ≫ g` and `g` are affine, then so is `f`, because affine morphisms are separated. -/
 instance isAffineHom_hasOfPostcompProperty :
@@ -315,5 +344,78 @@ theorem exists_mem_eq_of_dense_iUnion_range_of_isSeparated' [X.Over S] [Y.Over S
     (fun w hw ↦ by have := hWS w hw; simp) γ hγ hfγ
 
 end Rigidity
+
+/-- For two `A`-valued points of `X` agreeing after a separated morphism `s : X ⟶ S`, there is an
+ideal `I` of `A` such that the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated {X S : Scheme} (s : X ⟶ S)
+    [IsSeparated s] {A : CommRingCat} (x y : Spec A ⟶ X) (h : x ≫ s = y ≫ s) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom := by
+  obtain ⟨I, -, hI⟩ :=
+    Scheme.Hom.exists_ideal_le_ker_iff_factors (pullback.diagonal s) (pullback.lift x y h)
+  refine ⟨I, fun B f ↦ Iff.trans ⟨?_, ?_⟩ (hI f.hom).symm⟩
+  · intro hxy
+    exact ⟨Spec.map f ≫ x, by apply pullback.hom_ext <;> simp [hxy]⟩
+  · rintro ⟨l, hl⟩
+    have h1 := congrArg (· ≫ pullback.fst s s) hl
+    have h2 := congrArg (· ≫ pullback.snd s s) hl
+    simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd, pullback.diagonal_fst,
+      pullback.diagonal_snd, Category.comp_id] at h1 h2
+    exact h1.symm.trans h2
+
+/-- For two `A`-valued points of a separated scheme `X`, there is an ideal `I` of `A` such that
+the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated]
+    {A : CommRingCat} (x y : Spec A ⟶ X) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
+  exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
+
+/-- If the second morphism has affine diagonal, affineness of the composite implies
+affineness of the first morphism. -/
+theorem IsAffineHom.of_comp_of_affine_diagonal {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    [IsAffineHom (f ≫ g)] [IsAffineHom (pullback.diagonal g)] : IsAffineHom f := by
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have : P.HasOfPostcompProperty P.diagonal :=
+    (MorphismProperty.hasOfPostcompProperty_iff_le_diagonal (P := P)).2 le_rfl
+  have hg : P.diagonal g := ‹IsAffineHom (pullback.diagonal g)›
+  have hfg : P (f ≫ g) := ‹IsAffineHom (f ≫ g)›
+  exact P.of_postcomp f g hg hfg
+
+/-- An affine diagonal remains affine after base change. -/
+theorem IsAffineHom.diagonal_of_isPullback {X X' S S' : Scheme.{u}}
+    {f : X ⟶ S} {g' : X' ⟶ X} {f' : X' ⟶ S'} {g : S' ⟶ S}
+    [IsAffineHom (pullback.diagonal f)] (H : IsPullback g' f' f g) :
+    IsAffineHom (pullback.diagonal f') := by
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have := MorphismProperty.IsStableUnderBaseChange.diagonal (P := P)
+  exact MorphismProperty.of_isPullback (P := P.diagonal) H
+    (inferInstanceAs (IsAffineHom (pullback.diagonal f)))
+
+/-- Two relatively affine opens of a morphism with affine diagonal have relatively affine
+intersection. -/
+theorem IsAffineHom.inf_comp {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom (pullback.diagonal f)] (V W : X.Opens)
+    [IsAffineHom (V.ι ≫ f)] [IsAffineHom (W.ι ≫ f)] : IsAffineHom ((V ⊓ W).ι ≫ f) := by
+  have : IsAffineHom W.ι := IsAffineHom.of_comp_of_affine_diagonal W.ι f
+  have : IsAffineHom (X.homOfLE (inf_le_left : V ⊓ W ≤ V)) :=
+    MorphismProperty.of_isPullback (isPullback_opens_inf V W).flip inferInstance
+  rw [← X.homOfLE_ι (inf_le_left : V ⊓ W ≤ V), Category.assoc]
+  infer_instance
+
+/-- A nonempty finite intersection of relatively affine opens of a morphism with affine diagonal is
+relatively affine. -/
+theorem IsAffineHom.finset_inf_comp {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom (pullback.diagonal f)]
+    {β : Type*} (V : β → X.Opens) (hV : ∀ j, IsAffineHom ((V j).ι ≫ f))
+    (s : Finset β) (hs : s.Nonempty) : IsAffineHom ((s.inf V).ι ≫ f) := by
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton j =>
+    rw [Finset.inf_singleton]
+    exact hV j
+  | cons j s hj _ ih =>
+    have := hV j
+    rw [Finset.inf_cons]
+    exact IsAffineHom.inf_comp f (V j) (s.inf V)
 
 end AlgebraicGeometry

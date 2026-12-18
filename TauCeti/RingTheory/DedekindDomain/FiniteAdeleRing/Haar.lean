@@ -14,9 +14,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The normalized Haar measure on the finite adeles
@@ -355,26 +354,14 @@ variable {R K}
 /-- **The measure of a measurable finite-index ideal in `Ô`.** Any measurable ideal `I` of
 `integralAdeles R K` with finite index (`I.cardQuot ≠ 0`) satisfies
 `I.cardQuot * μ (↑ '' I) = μ Ô` for every additively left-invariant measure `μ` on the finite
-adele ring. -/
+adele ring. This is `Subring.cardQuot_mul_measure_image_ideal` for the open subring `Ô`. -/
 theorem cardQuot_mul_measure_image_ideal (μ : Measure (FiniteAdeleRing R K))
     [μ.IsAddLeftInvariant] {I : Ideal (integralAdeles R K)}
     (hI_meas : MeasurableSet (I : Set (integralAdeles R K))) (hI : I.cardQuot ≠ 0) :
     (I.cardQuot : ℝ≥0∞) * μ (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
-      (I : Set (integralAdeles R K))) = μ (integralAdeles R K) := by
-  let O : AddSubgroup (FiniteAdeleRing R K) := (integralAdeles R K).toSubring.toAddSubgroup
-  let H : AddSubgroup (FiniteAdeleRing R K) := I.toAddSubgroup.map O.subtype
-  have hHO : H ≤ O := (AddSubgroup.map_le_range _ _).trans_eq O.range_subtype
-  have hsub : H.addSubgroupOf O = I.toAddSubgroup :=
-    AddSubgroup.comap_map_eq_self_of_injective O.subtype_injective I.toAddSubgroup
-  have hrel : H.relIndex O = I.cardQuot := by
-    rw [AddSubgroup.relIndex, hsub, ← I.cardQuot_eq_index]
-  have : H.IsFiniteRelIndex O := ⟨hrel.symm ▸ hI⟩
-  have hH_meas : MeasurableSet (H : Set (FiniteAdeleRing R K)) :=
-    (MeasurableEmbedding.subtypeVal
-      (isOpen_integralAdeles R K).measurableSet).measurableSet_image.mpr hI_meas
-  have h := AddSubgroup.relIndex_mul_measure_of_le hHO (isOpen_integralAdeles R K).measurableSet
-    hH_meas μ
-  rwa [hrel] at h
+      (I : Set (integralAdeles R K))) = μ (integralAdeles R K) :=
+  (integralAdeles R K).toSubring.cardQuot_mul_measure_image_ideal
+    (isOpen_integralAdeles R K).measurableSet μ hI_meas hI
 
 /-- **The measure of a completed ideal.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite, the
 completion `NÔ` of `N` in the integral finite adeles has `#(R ⧸ N)` times smaller measure than `Ô`

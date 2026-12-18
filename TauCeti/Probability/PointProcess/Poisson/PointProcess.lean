@@ -1,0 +1,73 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
+public import TauCeti.Probability.PointProcess.Poisson.Basic
+
+import TauCeti.Probability.PointProcess.Poisson.Simplicity
+
+/-!
+# Poisson point processes
+
+A Poisson point process is a Poisson random measure whose realizations are point measures: a map
+`N : Ω → PointMeasure S` whose underlying random measure has independent Poisson counts.
+
+## Main definitions
+
+* `TauCeti.Probability.IsPoissonPointProcess P N Λ`: the Poisson property of
+  `N : Ω → PointMeasure S`, read on the underlying measures.
+
+## Main results
+
+* `TauCeti.Probability.IsPoissonPointProcess.measurable`: a Poisson point process is measurable
+  into the point measures.
+* `TauCeti.Probability.IsPoissonPointProcess.ae_isSimple_iff`: for σ-finite intensity on a
+  countably separated space, a Poisson point process is almost surely simple exactly when its
+  intensity has no atoms.
+
+## References
+
+* G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
+  Proposition 6.9, p. 49.
+* F. Baccelli, B. Błaszczyszyn and M. Karray, *Random Measures, Point Processes, and Stochastic
+  Geometry*, manuscript, 2024, Definition 2.1.1, p. 29, and Proposition 2.1.9, p. 32.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti.Probability
+
+variable {Ω S : Type*} [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
+  {P : Measure Ω} {N : Ω → PointMeasure S} {Λ : Measure S}
+
+/-- A **Poisson point process** with intensity `Λ`: a random point measure whose underlying random
+measure is a Poisson random measure with intensity `Λ`. Multiple points are allowed. -/
+abbrev IsPoissonPointProcess (P : Measure Ω) (N : Ω → PointMeasure S) (Λ : Measure S) : Prop :=
+  IsPoissonRandomMeasure P (fun ω ↦ (N ω : Measure S)) Λ
+
+/-- A random point measure is a Poisson point process exactly when its underlying random measure
+is a Poisson random measure. -/
+theorem isPoissonPointProcess_iff :
+    IsPoissonPointProcess P N Λ ↔ IsPoissonRandomMeasure P (fun ω ↦ (N ω : Measure S)) Λ :=
+  Iff.rfl
+
+/-- A Poisson point process is measurable as a map into the point measures. -/
+theorem IsPoissonPointProcess.measurable (h : IsPoissonPointProcess P N Λ) : Measurable N :=
+  PointMeasure.measurable_iff.2 (IsPoissonRandomMeasure.measurable h)
+
+/-- A Poisson point process with σ-finite intensity on a countably separated measurable space is
+almost surely simple exactly when its intensity gives mass zero to every singleton. -/
+theorem IsPoissonPointProcess.ae_isSimple_iff [MeasurableSpace.CountablySeparated S]
+    [SigmaFinite Λ] (h : IsPoissonPointProcess P N Λ) :
+    (∀ᵐ ω ∂P, (N ω).IsSimple) ↔ ∀ x, Λ {x} = 0 := by
+  simp only [PointMeasure.isSimple_def]
+  exact IsPoissonRandomMeasure.ae_forall_singleton_le_one_iff h
+
+end TauCeti.Probability

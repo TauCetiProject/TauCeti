@@ -71,11 +71,17 @@ theorem _root_.CategoryTheory.Functor.isFactorizable_of_wellFoundedLT_principalA
   have hle : (q n).val ≤ (q m).val := (hn m hnm).le
   exact (mem_principal_hom _ _).1 (principal_le_iff.1 hle)
 
--- Choose generators and successive factorizations of a descending chain. They give
--- a natural transformation from the constant source to the sequence of targets.
-private theorem wellFoundedLT_of_forall_isFactorizable (h : ∀ (c : ℕ → C)
-    (f : ∀ n, c n ⟶ c (n + 1)), (Functor.ofSequence f).IsFactorizable) (X : C) :
+/-- The principal right ideals at every object satisfy DCC as soon as every sequence of arrows
+eventually factors from its initial stage: some composite `c₀ ⟶ cₙ` factors through every later
+composite `c₀ ⟶ cₘ`. -/
+theorem wellFoundedLT_principalAt_of_forall_exists_comp_eq (h : ∀ (c : ℕ → C)
+    (f : ∀ n, c n ⟶ c (n + 1)), ∃ n : ℕ, ∀ m : ℕ, n ≤ m →
+      ∃ t : (Functor.ofSequence f).obj m ⟶ (Functor.ofSequence f).obj n,
+        (Functor.ofSequence f).map (homOfLE (Nat.zero_le m)) ≫ t =
+          (Functor.ofSequence f).map (homOfLE (Nat.zero_le n))) (X : C) :
     WellFoundedLT {I : RightMorphismIdeal C // I.IsPrincipalAt X} := by
+  -- Choose generators and successive factorizations of a descending chain. They give
+  -- a natural transformation from the constant source to the sequence of targets.
   classical
   refine wellFounded_iff_isEmpty_descending_chain.2 ⟨?_⟩
   rintro ⟨I, hI⟩
@@ -89,7 +95,7 @@ private theorem wellFoundedLT_of_forall_isFactorizable (h : ∀ (c : ℕ → C)
   let F := Functor.ofSequence f
   let α : (Functor.const ℕ).obj X ⟶ F :=
     NatTrans.ofSequence q (fun n ↦ by simpa [F] using (hf n).symm)
-  obtain ⟨j, hj, hfactor⟩ := Functor.isFactorizable_iff.1 (h c f) 0
+  obtain ⟨j, hfactor⟩ := h c f
   obtain ⟨t, ht⟩ := hfactor (j + 1) (Nat.le_succ j)
   have hcomp (n : ℕ) : q 0 ≫ F.map (homOfLE (Nat.zero_le n)) = q n := by
     simpa [α] using (α.naturality (homOfLE (Nat.zero_le n))).symm
@@ -107,7 +113,9 @@ theorem wellFoundedLT_principalAt_iff :
       ∀ (c : ℕ → C) (f : ∀ n, c n ⟶ c (n + 1)), (Functor.ofSequence f).IsFactorizable :=
   ⟨fun h _ f ↦ (Functor.ofSequence f).isFactorizable_of_wellFoundedLT_principalAt
     (fun i ↦ h ((Functor.ofSequence f).obj i)),
-    wellFoundedLT_of_forall_isFactorizable⟩
+    fun h ↦ wellFoundedLT_principalAt_of_forall_exists_comp_eq fun c f ↦
+      have ⟨j, _, hj⟩ := Functor.isFactorizable_iff.1 (h c f) 0
+      ⟨j, hj⟩⟩
 
 /-- If the principal right ideals at `X` satisfy DCC, every family of nonzero orthogonal
 idempotents of `End X` is finite. -/

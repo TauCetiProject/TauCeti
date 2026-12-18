@@ -74,6 +74,9 @@ abbrev Half := FreeAlgebra R I ⧸ halfIdeal χ hχ
 def halfMk : FreeAlgebra R I →ₐ[R] Half χ hχ :=
   Ideal.Quotient.mkₐ R (halfIdeal χ hχ)
 
+/-- The map to Lusztig's half is the algebra quotient map for the radical ideal. -/
+theorem halfMk_def : halfMk χ hχ = Ideal.Quotient.mkₐ R (halfIdeal χ hχ) := (rfl)
+
 /-- A simple generator of the half quantum algebra. -/
 def halfGenerator (i : I) : Half χ hχ := halfMk χ hχ (ι R i)
 
@@ -85,11 +88,29 @@ theorem halfMk_ι (i : I) : halfMk χ hχ (ι R i) = halfGenerator χ hχ i := b
 theorem halfMk_surjective : Function.Surjective (halfMk χ hχ) :=
   Ideal.Quotient.mkₐ_surjective R (halfIdeal χ hχ)
 
+/-- The simple generators generate the half algebra. -/
+theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator χ hχ)) = ⊤ := by
+  have hlift : FreeAlgebra.lift R (halfGenerator χ hχ) = halfMk χ hχ :=
+    FreeAlgebra.hom_ext (funext fun i => by simp)
+  rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
+    (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
+
+/-- The quotient map sends a free word to the corresponding word in the simple generators. -/
+theorem halfMk_list_prod_map_ι (w : List I) :
+    halfMk χ hχ (w.map (ι R)).prod = (w.map (halfGenerator χ hχ)).prod := by
+  simp [map_list_prod, List.map_map, Function.comp_def]
+
 /-- A representative vanishes precisely when it is in the radical. -/
 @[simp]
 theorem halfMk_eq_zero_iff (x : FreeAlgebra R I) :
     halfMk χ hχ x = 0 ↔ x ∈ halfRadical χ :=
   Ideal.Quotient.eq_zero_iff_mem
+
+/-- The kernel of the half-algebra quotient map is the radical of the free pairing. -/
+@[simp]
+theorem ker_halfMk : LinearMap.ker (halfMk χ hχ).toLinearMap = halfRadical χ := by
+  ext x
+  simp only [LinearMap.mem_ker, AlgHom.toLinearMap_apply, halfMk_eq_zero_iff]
 
 /-- Two representatives agree precisely when their difference is in the radical. -/
 theorem halfMk_eq_halfMk_iff (x y : FreeAlgebra R I) :
@@ -130,8 +151,11 @@ theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
 
 /-- Constant term descends to the half algebra. -/
 def halfAugmentation : Half χ hχ →ₐ[R] R :=
-  halfLift χ hχ algebraMapInv fun x hx => by
-    simpa using (mem_halfRadical.mp hx) 1
+  halfLift χ hχ algebraMapInv fun _ hx => algebraMapInv_eq_zero_of_mem_halfRadical hx
+
+/-- Over a nontrivial base ring, the augmentation shows that the half algebra is nontrivial. -/
+instance [Nontrivial R] : Nontrivial (Half χ hχ) :=
+  (halfAugmentation χ hχ).toRingHom.domain_nontrivial
 
 /-- The augmentation of a representative is its constant term. -/
 @[simp]
@@ -157,6 +181,20 @@ def halfPairing : LinearMap.BilinForm R (Half χ hχ) :=
 @[simp↓]
 theorem halfPairing_halfMk (x y : FreeAlgebra R I) :
     halfPairing χ hχ (halfMk χ hχ x) (halfMk χ hχ y) = freePairing χ x y := by rfl
+
+/-- Pulling the descended pairing back along the quotient map recovers the free pairing. -/
+@[simp]
+theorem halfPairing_compl₁₂_halfMk :
+    (halfPairing χ hχ).compl₁₂ (halfMk χ hχ).toLinearMap (halfMk χ hχ).toLinearMap =
+      freePairing χ := by
+  refine LinearMap.ext₂ fun x y => ?_
+  simpa only [LinearMap.compl₁₂_apply, AlgHom.toLinearMap_apply] using halfPairing_halfMk χ hχ x y
+
+/-- The pairing of two words in the simple generators is the free pairing of those words. -/
+theorem halfPairing_list_prod_map_halfGenerator (u v : List I) :
+    halfPairing χ hχ (u.map (halfGenerator χ hχ)).prod (v.map (halfGenerator χ hχ)).prod =
+      freePairing χ (u.map (ι R)).prod (v.map (ι R)).prod := by
+  rw [← halfMk_list_prod_map_ι, ← halfMk_list_prod_map_ι, halfPairing_halfMk]
 
 /-- The descended pairing is symmetric. -/
 theorem isSymm_halfPairing : (halfPairing χ hχ).IsSymm := by
@@ -202,19 +240,19 @@ theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ h�
 
 /-- Every diagonal scaling of the generators descends to an algebra endomorphism. -/
 def halfScale (c : I → R) : Half χ hχ →ₐ[R] Half χ hχ :=
-  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => freeHalfScale_mem_halfRadical c hx) c
+  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfRadical c hx) c
 
 /-- Diagonal scaling on a free representative. -/
 @[simp]
 theorem halfScale_halfMk (c : I → R) (x : FreeAlgebra R I) :
-    halfScale χ hχ c (halfMk χ hχ x) = halfMk χ hχ (freeHalfScale c x) :=
+    halfScale χ hχ c (halfMk χ hχ x) = halfMk χ hχ (diagScale c x) :=
   HalfQuotient.scale_mk _ _ c x
 
 /-- Diagonal scaling multiplies each generator by its chosen coefficient. -/
 @[simp]
 theorem halfScale_generator (c : I → R) (i : I) :
     halfScale χ hχ c (halfGenerator χ hχ i) = c i • halfGenerator χ hχ i := by
-  simp only [halfGenerator, halfScale_halfMk, freeHalfScale_ι, map_smul]
+  simp only [halfGenerator, halfScale_halfMk, diagScale_ι, map_smul]
 
 /-- Scaling by one is the identity algebra endomorphism. -/
 @[simp]

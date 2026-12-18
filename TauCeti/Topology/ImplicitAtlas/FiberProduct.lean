@@ -64,12 +64,15 @@ The fiber product of locally orientable atlases is locally orientable when, at e
 zero, a joint chart has normal coordinate `ν_Δ ∘ (f_(I₁) × g_(I₂))` for a local normal
 coordinate `ν_Δ` of the diagonal (`TauCeti.ImplicitAtlas.IsLocallyOrientable.fiberProd`, in
 `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.FiberProduct`). The inclusion of the
-deformation pairs and partial virtual complexes of a restriction such as the fiber product into
-those of the ambient atlas, here the product, is in
+deformation pairs, partial virtual complexes and virtual cochain complexes of a restriction such
+as the fiber product into those of the ambient atlas, here the product, is in
 `TauCeti.Topology.ImplicitAtlas.DeformationSpace.Restrict`,
-`TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict` and
-`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`. The supported Gysin map relating the two virtual
-classes is not treated here.
+`TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict`,
+`TauCeti.Topology.ImplicitAtlas.VirtualComplex.Restrict` and
+`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`, and its comparison with the virtual complex of the
+product in its own virtual dimension in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Codimension`
+and `TauCeti.Topology.ImplicitAtlas.Trace.Codimension`. The supported Gysin map relating the two
+virtual classes is not treated here.
 
 ## References
 

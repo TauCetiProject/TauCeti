@@ -345,13 +345,7 @@ lemma twistedCubicalSingularSpectralObjectIso_hom_abutment_comp (hX : Monotone X
         homologyMap (twistedCubicalToSingularMap L) n := by
   rw [twistedCubicalSingularSpectralObjectIso_hom, twistedChainFiltrationAbutmentIso_eq,
     twistedCubicalChainFiltrationAbutmentIso_eq, twistedCubicalToSingularFiltrationMap_def]
-  -- The homology objects of the extended complexes carry `HasHomology` instances that `rw` does
-  -- not identify, so the square is assembled as a term.
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
-    (CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
-      _ _ _)).trans <| (Category.assoc _ _ _).trans <| (congrArg
-      ((CochainComplex.filtrationAbutmentIso _ (monotone_twistedCubicalChainFiltration L hX)
-        _).hom ≫ ·) (extendHomologyIso_hom_naturality _ _ _)).trans (Category.assoc _ _ _).symm
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end Comparison
 

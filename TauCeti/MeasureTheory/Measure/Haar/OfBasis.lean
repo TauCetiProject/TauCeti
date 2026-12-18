@@ -99,9 +99,12 @@ product of the additive Haar measures of the bases `b i`, because the parallelep
 `Pi.basis b` is the product of the parallelepipeds of the `b i`. -/
 theorem addHaar_pi {η : Type*} [Fintype η] {ιs : η → Type*} [∀ i, Fintype (ιs i)]
     {Es : η → Type*} [∀ i, NormedAddCommGroup (Es i)] [∀ i, NormedSpace ℝ (Es i)]
-    [∀ i, MeasurableSpace (Es i)] [∀ i, BorelSpace (Es i)] [∀ i, FiniteDimensional ℝ (Es i)]
+    [∀ i, MeasurableSpace (Es i)] [∀ i, BorelSpace (Es i)]
     (b : ∀ i, Basis (ιs i) ℝ (Es i)) :
+    -- The finite bases give second countability for the product Borel instance.
+    have (i : η) : FiniteDimensional ℝ (Es i) := (b i).finiteDimensional_of_finite
     (Pi.basis b).addHaar = Measure.pi fun i ↦ (b i).addHaar := by
+  extract_lets
   rw [addHaar_eq_iff, coe_parallelepiped, parallelepiped_basis_eq]
   have h : {x : ∀ i, Es i | ∀ σ, (Pi.basis b).repr x σ ∈ Set.Icc 0 1} =
       Set.univ.pi fun i ↦ parallelepiped (b i) := by
@@ -117,7 +120,7 @@ theorem addHaar_eq_dirac {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ 
     [MeasurableSpace V] [BorelSpace V] [Fintype ι] [IsEmpty ι]
     (b : Basis ι ℝ V) : b.addHaar = Measure.dirac 0 := by
   have : Subsingleton V := b.equivFun.injective.subsingleton
-  have hp : _root_.parallelepiped b = Set.univ := Set.Nonempty.eq_univ
+  have hp : _root_.parallelepiped ℝ b = Set.univ := Set.Nonempty.eq_univ
     ⟨0, (mem_parallelepiped_iff _ _).2 ⟨0, by simp, Subsingleton.elim _ _⟩⟩
   ext s -
   rcases s.eq_empty_or_nonempty with rfl | hs

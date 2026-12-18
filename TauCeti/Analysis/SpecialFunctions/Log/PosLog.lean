@@ -29,6 +29,9 @@ although `log⁺ (y / x)` is nonincreasing. This is the right-hand side of logar
 inequalities, where `x` is a weak norm and `y` a strong norm, so both norms may be replaced there
 by upper bounds.
 
+Since `|log t| = log⁺ t + log⁺ t⁻¹`, the bound `log (1 + t) ≤ log⁺ t + log 2` gives
+`log (1 + t) ≤ |log t| + log 2`, which controls a logarithmic moment by a two-sided logarithm.
+
 ## Main results
 
 * `Real.posLog_le_exp_neg_one_mul`: `log⁺ x ≤ exp (-1) * x` for `0 ≤ x`.
@@ -38,10 +41,15 @@ by upper bounds.
 * `Real.mul_one_add_posLog_div_le_one_add`: `x * (1 + log⁺ (y / x)) ≤ 1 + x * (1 + log⁺ y)` for
   `0 ≤ x`.
 * `Real.mul_one_add_posLog_inv_nonneg`, `Real.mul_one_add_posLog_inv_of_le_one`,
-  `Real.continuousOn_mul_one_add_posLog_inv` and `Real.mul_one_add_posLog_inv_le`: the
-  log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative on `[0, ∞)`, it is `r * (1 - log r)`
-  on `[0, 1]`, it is continuous on `[0, ∞)`, and it lies below the affine function
-  `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`.
+  `Real.continuousOn_mul_one_add_posLog_inv`, `Real.monotoneOn_mul_one_add_posLog_inv` and
+  `Real.mul_one_add_posLog_inv_le`: the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nonnegative
+  on `[0, ∞)`, it is `r * (1 - log r)` on `[0, 1]`, it is continuous and nondecreasing on
+  `[0, ∞)`, and it lies below the affine function `(1 - log ε) * (r + ε)` for every
+  `ε ∈ (0, 1]`. In particular it tends to `0` at `0⁺`
+  (`Real.tendsto_mul_one_add_posLog_inv_nhdsGE_zero`).
+* `Real.mul_one_add_posLog_inv_le_three_mul_sqrt`: on `[0, 1]` the log-Lipschitz modulus is at
+  most `3 √r`.
+* `Real.log_one_add_le_abs_log_add_log_two`: `log (1 + t) ≤ |log t| + log 2`.
 * `Complex.neg_log_norm_one_sub_le_posLog_one_div_abs_one_sub_norm`:
   `-log ‖1 - w‖ ≤ log⁺ (1 / |1 - ‖w‖|)` for `‖w‖ ≠ 1`.
 -/
@@ -119,6 +127,26 @@ theorem mul_one_add_posLog_inv_of_le_one {r : ℝ} (hr : 0 ≤ r) (hr₁ : r ≤
   rw [posLog_eq_log (by rw [abs_inv, abs_of_pos hr]; exact (one_le_inv₀ hr).2 hr₁), log_inv,
     sub_eq_add_neg]
 
+/-- On `[0, 1]` the log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is at most `3 √r`. -/
+theorem mul_one_add_posLog_inv_le_three_mul_sqrt {r : ℝ} (hr : 0 ≤ r) (hr₁ : r ≤ 1) :
+    r * (1 + log⁺ r⁻¹) ≤ 3 * √r := by
+  rcases hr.eq_or_lt with rfl | hpos
+  · simp
+  obtain ⟨s, hs, rfl⟩ : ∃ s, 0 < s ∧ r = s * s :=
+    ⟨√r, sqrt_pos.2 hpos, (mul_self_sqrt hr).symm⟩
+  rw [sqrt_mul_self hs.le]
+  have hs1 : s ≤ 1 := by nlinarith
+  -- `log (s²)⁻¹ = 2 log s⁻¹ ≤ 2 s⁻¹`.
+  have hlog : log⁺ (s * s)⁻¹ ≤ 2 * s⁻¹ := by
+    refine max_le (by positivity) ?_
+    rw [mul_inv, log_mul (by positivity) (by positivity)]
+    have := log_le_sub_one_of_pos (inv_pos.2 hs)
+    linarith
+  calc s * s * (1 + log⁺ (s * s)⁻¹) ≤ s * s * (1 + 2 * s⁻¹) := by gcongr
+    _ = s * s + 2 * s := by
+        rw [mul_add, mul_one, show s * s * (2 * s⁻¹) = 2 * s by field_simp]
+    _ ≤ 3 * s := by nlinarith
+
 /-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is continuous on `[0, ∞)`, where it equals
 `r + max 0 (negMulLog r)`. -/
 theorem continuousOn_mul_one_add_posLog_inv :
@@ -127,6 +155,17 @@ theorem continuousOn_mul_one_add_posLog_inv :
   refine h.continuousOn.congr fun r (hr : 0 ≤ r) ↦ ?_
   simp only [posLog_apply, log_inv, mul_add, mul_one, mul_max_of_nonneg _ _ hr, mul_zero,
     negMulLog_eq_neg, mul_neg]
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` tends to `0` as `r → 0⁺`. -/
+theorem tendsto_mul_one_add_posLog_inv_nhdsGE_zero :
+    Filter.Tendsto (fun r : ℝ ↦ r * (1 + log⁺ r⁻¹)) (nhdsWithin 0 (Set.Ici 0)) (nhds 0) := by
+  simpa using (continuousOn_mul_one_add_posLog_inv 0 Set.self_mem_Ici).tendsto
+
+/-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` is nondecreasing on `[0, ∞)`: it is the case
+`y = 1` of `Real.mul_one_add_posLog_div_mono`. -/
+theorem monotoneOn_mul_one_add_posLog_inv :
+    MonotoneOn (fun r : ℝ ↦ r * (1 + log⁺ r⁻¹)) (Set.Ici 0) := fun x hx _ _ hxy ↦ by
+  simpa only [one_div] using mul_one_add_posLog_div_mono hx hxy zero_le_one le_rfl
 
 /-- The log-Lipschitz modulus `r * (1 + log⁺ r⁻¹)` lies below the affine function
 `(1 - log ε) * (r + ε)` for every `ε ∈ (0, 1]`. Choosing `ε = min D 1` for the weighted
@@ -144,6 +183,12 @@ theorem mul_one_add_posLog_inv_le {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) (h�
     have hmono := monotoneOn_mul_one_sub_log ⟨hr, h.le.trans hε₁⟩ ⟨hε.le, hε₁⟩ h.le
     simp only at hmono
     nlinarith
+
+/-- `log (1 + t)` exceeds `|log t|` by at most `log 2`. -/
+theorem log_one_add_le_abs_log_add_log_two (t : ℝ) : log (1 + t) ≤ |log t| + log 2 := by
+  have := posLog_nonneg (x := t⁻¹)
+  rw [abs_log_eq_posLog_add_posLog_inv]
+  linarith [log_one_add_le_posLog (x := t)]
 
 end Real
 

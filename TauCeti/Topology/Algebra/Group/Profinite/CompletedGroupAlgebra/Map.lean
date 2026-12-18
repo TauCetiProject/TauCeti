@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
+public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 
 /-!
@@ -33,6 +34,8 @@ algebras.
 
 * `TauCeti.completedGroupAlgebra.map R f hf`: the `R`-algebra homomorphism `R[[Γ]] →ₐ[R] R[[Δ]]`
   induced by a continuous homomorphism `f : Γ →* Δ`.
+* `TauCeti.completedGroupAlgebra.algebraOfLeCenter R hc`: the `R[[P]]`-algebra structure of
+  `R[[Γ]]` for a commutative subgroup `P` contained in the centre of `Γ`.
 * `TauCeti.completedGroupAlgebra.domCongr R e`: the `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R[[Δ]]`
   induced by a topological isomorphism `e : Γ ≃ₜ* Δ`.
 
@@ -47,6 +50,10 @@ algebras.
   `f γ`.
 * `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`: the functor
   laws.
+* `TauCeti.completedGroupAlgebra.range_map_le_center`: the completed group algebra of a central
+  subgroup is central.
+* `TauCeti.completedGroupAlgebra.algebraMap_algebraOfLeCenter`: under `algebraOfLeCenter`, an
+  element of `R[[P]]` acts through the map induced by the inclusion.
 * `TauCeti.completedGroupAlgebra.continuous_map`: `map` is continuous when the open normal
   quotients of `Γ` are finite.
 * `TauCeti.completedGroupAlgebra.map_surjective`: `map` is surjective when `f` is, for a compact
@@ -167,6 +174,43 @@ theorem map_comp {E : Type*} [Group E] [TopologicalSpace E] (g : Δ →* E) (hg 
     congr 2
     exact (QuotientGroup.map_comp_map _ _ _ f g _ _ h).symm
 
+/-- **The completed group algebra of a central subgroup is central.** If `f` takes values in the
+centre of `Δ`, the image of `R[[Γ]]` lies in the centre of `R[[Δ]]`: at every level `V` the map
+`R[Γ ⧸ f⁻¹(V)] → R[Δ ⧸ V]` lands in the group algebra of a central subgroup of `Δ ⧸ V`. -/
+theorem range_map_le_center (hc : f.range ≤ Subgroup.center Δ) :
+    (map R f hf).range ≤ Subalgebra.center R (completedGroupAlgebra R Δ) := by
+  intro z hz
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hz
+  refine Subalgebra.mem_center_iff.mpr fun y ↦ ext fun V ↦ ?_
+  rw [map_mul, map_mul, proj_map]
+  refine (MonoidAlgebra.mapDomain_commute (fun q n ↦ ?_) _ _).eq.symm
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective n
+  rw [QuotientGroup.map_mk]
+  have h : Commute (f γ) g := (Subgroup.mem_center_iff.mp (hc ⟨γ, rfl⟩) g).symm
+  exact h.map (QuotientGroup.mk' V.toSubgroup)
+
+/-- **The `R[[P]]`-algebra structure of `R[[Γ]]`** for a commutative subgroup `P` contained in the
+centre of `Γ`: scalars act through the map `R[[P]] → R[[Γ]]` induced by the inclusion, whose image
+is central. It is not an instance, since it depends on the hypothesis `hc`. -/
+noncomputable abbrev algebraOfLeCenter {P : Subgroup Γ} [IsMulCommutative P]
+    (hc : P ≤ Subgroup.center Γ) :
+    Algebra (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) :=
+  (map R P.subtype P.continuous_subtype).toRingHom.toAlgebra' fun c x ↦
+    (Subalgebra.mem_center_iff.mp (range_map_le_center R P.subtype P.continuous_subtype
+      (by rw [Subgroup.range_subtype]; exact hc) ⟨c, rfl⟩) x).symm
+
+variable {R} in
+/-- Under `algebraOfLeCenter`, an element of `R[[P]]` acts through the map induced by the
+inclusion `P → Γ`. -/
+@[simp]
+theorem algebraMap_algebraOfLeCenter {P : Subgroup Γ} [IsMulCommutative P]
+    (hc : P ≤ Subgroup.center Γ) (c : completedGroupAlgebra R P) :
+    letI := algebraOfLeCenter R hc
+    algebraMap (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) c =
+      map R P.subtype P.continuous_subtype c :=
+  rfl
+
 /-- The `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R[[Δ]]` induced by a topological isomorphism
 `e : Γ ≃ₜ* Δ`; its underlying map is `map R e (map_continuous e)`, and its inverse is
 induced by `e.symm`. -/
@@ -209,7 +253,7 @@ theorem continuous_map : Continuous (map R f hf) := by
   refine continuous_iff.mpr fun V g ↦ ?_
   let _ := Fintype.ofFinite (Γ ⧸ (V.comap f hf).toSubgroup)
   simp only [proj_map, MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_fintype,
-    Finsupp.finsetSum_apply, Finsupp.single_apply]
+    sum_apply, Finsupp.single_apply]
   exact continuous_finsetSum _ fun h _ ↦ by
     split_ifs
     · exact continuous_coeff_proj R Γ _ h

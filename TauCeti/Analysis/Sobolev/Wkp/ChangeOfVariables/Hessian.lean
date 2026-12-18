@@ -390,11 +390,11 @@ private theorem exists_bound_firstOrder_eq_w1pCompL (h : IsChangeOfVariables 1 U
     ∃ C : ℝ, ∀ u : Wkp mu V p 2, ∀ w : Wkp mu U p 2,
       firstOrder 1 w = h.w1pCompL hp (firstOrder 1 u) → ‖w‖ ≤ C * ‖u‖ := by
   set T : Wkp mu V p 2 →L[ℝ] Lp ℝ p (mu.restrict (U : Set E)) :=
-    W1p.valueL.comp ((h.w1pCompL hp).comp (firstOrderL 1))
+    W1p.value.comp ((h.w1pCompL hp).comp (firstOrderL 1))
   have hT {u : Wkp mu V p 2} {w : Wkp mu U p 2}
       (hw : firstOrder 1 w = h.w1pCompL hp (firstOrder 1 u)) : value 2 w = T u := by
     rw [← value_firstOrder 1 w, hw, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      firstOrderL_apply, W1p.valueL_apply]
+      firstOrderL_apply]
   obtain ⟨C, hC⟩ := exists_norm_le_of_forall_exists_value_ae_eq (mu := mu) (k := 2) T fun u => by
     obtain ⟨w, hw⟩ := exists_firstOrder_eq_w1pCompL h hM hp u
     exact ⟨w, Filter.EventuallyEq.of_eq (by rw [hT hw])⟩

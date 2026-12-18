@@ -28,10 +28,17 @@ extension property by
 
     B_d(n, p) = ∑_{k ≤ d} ∑_{r ≤ k} C(n, k) C(k, r) (1 - p ^ r (1 - p) ^ (k - r)) ^ (n - k).
 
+Each candidate of a request of size `k ≤ d` fails with probability `1 - q ≤ 1 - δ ^ d`, where
+`δ = min p (1 - p)`, and `1 - x ≤ exp (-x)`; there are at most `(d + 1) 2 ^ d n ^ d` such requests,
+so `B_d(n, p) ≤ (d + 1) 2 ^ d n ^ d exp (-(n - d) δ ^ d)` for `n ≠ 0`.
+For fixed `0 < p < 1` this decays like `n ^ d exp (-c n)` with `c > 0`, hence is summable in `n`:
+`G(n, p)` has the bounded extension property up to `d` asymptotically almost surely, and its
+failure probabilities are summable, as the Borel–Cantelli lemma needs for almost-sure statements
+about all sample sizes at once.
+
 This bound is the probabilistic input to the first-order zero–one law for `G(n, p)`. Its
 deterministic counterpart is that a graph with the bounded extension property up to `d` agrees with
-the Rado graph on every sentence of quantifier rank at most `d + 1`; for fixed `0 < p < 1` the
-bound `B_d(n, p)` tends to `0` as `n → ∞`.
+the Rado graph on every sentence of quantifier rank at most `d + 1`.
 
 ## Main definitions
 
@@ -44,7 +51,14 @@ bound `B_d(n, p)` tends to `0` as `n → ∞`.
 * `SimpleGraph.binomialRandom_setOf_forall_not_isExtensionWitness` — the no-witness probability
   `(1 - q) ^ |C|`;
 * `SimpleGraph.binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le` — `G(V, p)` fails the
-  bounded extension property up to `d` with probability at most `B_d(|V|, p)`.
+  bounded extension property up to `d` with probability at most `B_d(|V|, p)`;
+* `TauCeti.extensionError_le_exp` and `TauCeti.extensionError_le_pow_mul_exp` — the exponential
+  decay of `B_d(n, p)`;
+* `TauCeti.summable_extensionError` — `B_d(n, p)` is summable in `n` for `0 < p < 1`;
+* `SimpleGraph.summable_binomialRandom_real_setOf_not_hasExtensionPropertyUpTo` and
+  `SimpleGraph.tendsto_binomialRandom_real_setOf_hasExtensionPropertyUpTo` — the failure
+  probabilities of `G(n, p)` are summable, and the bounded extension property holds asymptotically
+  almost surely.
 
 ## References
 
@@ -74,13 +88,17 @@ theorem extensionError_def (d n : ℕ) (p : ℝ) :
       (n.choose k * k.choose r : ℝ) * (1 - p ^ r * (1 - p) ^ (k - r)) ^ (n - k) :=
   (rfl)
 
+/-- The success probability `p ^ r (1 - p) ^ s` of a request is at most `1` for `0 ≤ p ≤ 1`. -/
+private theorem pow_mul_one_sub_pow_le_one {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (r s : ℕ) :
+    p ^ r * (1 - p) ^ s ≤ 1 :=
+  (mul_le_mul (pow_le_one₀ hp₀ hp₁) (pow_le_one₀ (by linarith) (by linarith))
+    (pow_nonneg (by linarith) _) zero_le_one).trans_eq (one_mul 1)
+
 /-- Each term of `B_d(n, p)` is nonnegative for `0 ≤ p ≤ 1`. -/
 private theorem extensionError_term_nonneg {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (n k r : ℕ) :
-    0 ≤ (n.choose k * k.choose r : ℝ) * (1 - p ^ r * (1 - p) ^ (k - r)) ^ (n - k) := by
-  have hq : p ^ r * (1 - p) ^ (k - r) ≤ 1 :=
-    (mul_le_mul (pow_le_one₀ hp₀ hp₁) (pow_le_one₀ (by linarith) (by linarith))
-      (pow_nonneg (by linarith) _) zero_le_one).trans_eq (one_mul 1)
-  exact mul_nonneg (by positivity) (pow_nonneg (by linarith) _)
+    0 ≤ (n.choose k * k.choose r : ℝ) * (1 - p ^ r * (1 - p) ^ (k - r)) ^ (n - k) :=
+  mul_nonneg (by positivity)
+    (pow_nonneg (sub_nonneg.2 (pow_mul_one_sub_pow_le_one hp₀ hp₁ r (k - r))) _)
 
 /-- `B_d(n, p)` is nonnegative for `0 ≤ p ≤ 1`. -/
 theorem extensionError_nonneg {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (d n : ℕ) :
@@ -105,6 +123,94 @@ theorem extensionError_one_sub (d n : ℕ) (p : ℝ) :
   have hr : r ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)
   rw [Nat.add_sub_cancel, Nat.choose_symm hr, Nat.sub_sub_self hr, sub_sub_cancel,
     mul_comm ((1 - p) ^ (k - r))]
+
+/-- For `k ≤ d`, `k ≤ n` and `r ≤ k`, the failure factor of a term of `B_d(n, p)` is at most
+`exp (-(n - d) δ ^ d)` with `δ = min p (1 - p)`. -/
+private theorem one_sub_pow_le_exp {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) {d n k r : ℕ}
+    (hkd : k ≤ d) (hkn : k ≤ n) (hrk : r ≤ k) :
+    (1 - p ^ r * (1 - p) ^ (k - r)) ^ (n - k) ≤
+      Real.exp (-(n - d) * min p (1 - p) ^ d) := by
+  set δ := min p (1 - p)
+  set q := p ^ r * (1 - p) ^ (k - r)
+  have hδ₀ : 0 ≤ δ := le_min hp₀ (by linarith)
+  have hq : δ ^ d ≤ q := calc
+    δ ^ d ≤ δ ^ k := pow_le_pow_of_le_one hδ₀ ((min_le_left _ _).trans hp₁) hkd
+    _ = δ ^ r * δ ^ (k - r) := by rw [← pow_add, Nat.add_sub_cancel' hrk]
+    _ ≤ q := mul_le_mul (pow_le_pow_left₀ hδ₀ (min_le_left _ _) r)
+      (pow_le_pow_left₀ hδ₀ (min_le_right _ _) _) (by positivity) (pow_nonneg hp₀ _)
+  have hq₁ : q ≤ 1 := pow_mul_one_sub_pow_le_one hp₀ hp₁ r (k - r)
+  have hδd : 0 ≤ δ ^ d := pow_nonneg hδ₀ d
+  have hnk : (0 : ℝ) ≤ n - k := sub_nonneg.2 (Nat.cast_le.2 hkn)
+  have hkd' : (k : ℝ) ≤ d := Nat.cast_le.2 hkd
+  calc (1 - q) ^ (n - k) ≤ Real.exp (-q) ^ (n - k) :=
+        pow_le_pow_left₀ (by linarith) (Real.one_sub_le_exp_neg q) _
+    _ = Real.exp (-(n - k : ℕ) * q) := by rw [← Real.exp_natCast_mul]; ring_nf
+    _ ≤ Real.exp (-(n - d) * δ ^ d) := by
+        refine Real.exp_le_exp.2 ?_
+        rw [Nat.cast_sub hkn]
+        nlinarith [mul_nonneg (sub_nonneg.2 hkd') hδd, mul_nonneg hnk (sub_nonneg.2 hq)]
+
+/-- **Exponential decay of the failure bound.** For `0 ≤ p ≤ 1` and `n ≠ 0`, writing
+`δ = min p (1 - p)`,
+
+    B_d(n, p) ≤ (d + 1) 2 ^ d n ^ d exp (-(n - d) δ ^ d).
+
+No relation between `n` and `d` is needed. -/
+theorem extensionError_le_exp {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (d : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    extensionError d n p ≤
+      (d + 1) * 2 ^ d * n ^ d * Real.exp (-(n - d) * min p (1 - p) ^ d) := by
+  set E := Real.exp (-(n - d) * min p (1 - p) ^ d)
+  calc extensionError d n p ≤ ∑ k ∈ Finset.range (d + 1), (n.choose k * 2 ^ k : ℝ) * E := by
+        rw [extensionError_def]
+        refine Finset.sum_le_sum fun k hk => ?_
+        have hkd : k ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+        rcases le_or_gt k n with hkn | hkn
+        · have h2 : (2 : ℝ) ^ k = ∑ r ∈ Finset.range (k + 1), (k.choose r : ℝ) := by
+            exact_mod_cast (Nat.sum_range_choose k).symm
+          rw [h2, Finset.mul_sum, Finset.sum_mul]
+          refine Finset.sum_le_sum fun r hr => ?_
+          simp only [mul_assoc]
+          gcongr
+          exact one_sub_pow_le_exp hp₀ hp₁ hkd hkn (Nat.lt_succ_iff.1 (Finset.mem_range.1 hr))
+        · simp [Nat.choose_eq_zero_of_lt hkn]
+    _ ≤ ∑ _k ∈ Finset.range (d + 1), ((n : ℝ) ^ d * 2 ^ d) * E := by
+        refine Finset.sum_le_sum fun k hk => ?_
+        have hkd : k ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+        have hchoose : (n.choose k : ℝ) ≤ (n : ℝ) ^ d :=
+          (Nat.cast_le.2 (Nat.choose_le_pow n k)).trans_eq (Nat.cast_pow n k) |>.trans
+            (pow_le_pow_right₀ (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)) hkd)
+        exact mul_le_mul_of_nonneg_right (mul_le_mul hchoose
+          (pow_le_pow_right₀ (by norm_num) hkd) (by positivity) (by positivity))
+          (Real.exp_pos _).le
+    _ = (d + 1) * 2 ^ d * n ^ d * E := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        push_cast
+        ring
+
+/-- **Explicit decay rate.** For `0 ≤ p ≤ 1` and `n ≠ 0`, with `c = min p (1 - p) ^ d`,
+
+    B_d(n, p) ≤ C n ^ d exp (-c n),   C = (d + 1) 2 ^ d exp (d c).
+
+For `0 < p < 1` the rate `c` is positive. -/
+theorem extensionError_le_pow_mul_exp {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (d : ℕ) {n : ℕ}
+    (hn : n ≠ 0) :
+    extensionError d n p ≤
+      (d + 1) * 2 ^ d * Real.exp (d * min p (1 - p) ^ d) *
+        (n ^ d * Real.exp (-min p (1 - p) ^ d * n)) := by
+  refine (extensionError_le_exp hp₀ hp₁ d hn).trans_eq ?_
+  rw [show -(n - d : ℝ) * min p (1 - p) ^ d =
+      d * min p (1 - p) ^ d + -min p (1 - p) ^ d * n by ring, Real.exp_add]
+  ring
+
+/-- **Summability of the failure bound.** For fixed `0 < p < 1` and budget `d`, the bounds
+`B_d(n, p)` are summable in `n`. -/
+theorem summable_extensionError {p : ℝ} (hp₀ : 0 < p) (hp₁ : p < 1) (d : ℕ) :
+    Summable fun n => extensionError d n p := by
+  have hc : 0 < min p (1 - p) ^ d := pow_pos (lt_min hp₀ (by linarith)) d
+  refine (summable_nat_add_iff 1).1 <| Summable.of_nonneg_of_le
+    (fun n => extensionError_nonneg hp₀.le hp₁.le d (n + 1))
+    (fun n => extensionError_le_pow_mul_exp hp₀.le hp₁.le d n.succ_ne_zero) ?_
+  exact ((summable_nat_add_iff 1).2 (Real.summable_pow_mul_exp_neg_nat_mul d hc)).mul_left _
 
 end TauCeti
 
@@ -226,5 +332,28 @@ theorem binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le [Fintype V] (d
               (k.choose r : ℝ) * (1 - (p : ℝ) ^ r * (1 - p : ℝ) ^ (k - r)) ^ (Fintype.card V - k) :=
               Finset.sum_congr rfl fun u hu => by simp [(Finset.mem_powersetCard.1 hu).2]
           _ = _ := by simp [mul_assoc]
+
+/-- **Summable failure probabilities.** For fixed `0 < p < 1` and budget `d`, the probabilities
+that `G(n, p)` fails the bounded extension property up to `d` are summable in `n`. -/
+theorem summable_binomialRandom_real_setOf_not_hasExtensionPropertyUpTo (hp₀ : 0 < p)
+    (hp₁ : p < 1) (d : ℕ) :
+    Summable fun n => G(Fin n, p).real {G | ¬ G.HasExtensionPropertyUpTo d} :=
+  (TauCeti.summable_extensionError (coe_pos.2 hp₀) (coe_lt_one.2 hp₁) d).of_nonneg_of_le
+    (fun _ => measureReal_nonneg) fun n =>
+      (binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le p d).trans_eq
+        (by rw [Fintype.card_fin])
+
+/-- **Bounded extension holds asymptotically almost surely.** For fixed `0 < p < 1` and budget
+`d`, the probability that `G(n, p)` has the bounded extension property up to `d` tends to `1`. -/
+theorem tendsto_binomialRandom_real_setOf_hasExtensionPropertyUpTo (hp₀ : 0 < p) (hp₁ : p < 1)
+    (d : ℕ) :
+    Filter.Tendsto (fun n => G(Fin n, p).real {G | G.HasExtensionPropertyUpTo d}) Filter.atTop
+      (nhds 1) := by
+  have h := (summable_binomialRandom_real_setOf_not_hasExtensionPropertyUpTo p hp₀ hp₁ d)
+    |>.tendsto_atTop_zero.const_sub 1
+  rw [sub_zero] at h
+  refine h.congr fun n => ?_
+  rw [← probReal_compl_eq_one_sub (Set.toFinite _).measurableSet, Set.compl_ofPred]
+  simp only [not_not]
 
 end SimpleGraph

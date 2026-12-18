@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Graded.BracketSpan
-public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification
+public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification.Range
 
 /-!
 # The pivot-constrained span statement for basis modifications

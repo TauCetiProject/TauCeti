@@ -36,7 +36,8 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   distinguished triangles.
 * `TauCeti.TriangulatedK0 C`: triangulated `K₀`, with class map `TauCeti.TriangulatedK0.of`.
 * `TauCeti.TriangulatedK0.AdditiveInvariant C G`: an isomorphism-invariant, triangle-additive
-  function on objects, and `TauCeti.TriangulatedK0.lift` the homomorphism it induces.
+  function on objects, and `TauCeti.TriangulatedK0.lift` the bijection between such invariants and
+  homomorphisms out of `K₀`.
 * `TauCeti.TriangulatedK0.map` and `TauCeti.TriangulatedK0.mapEquiv`: functoriality for
   triangulated functors and invariance under triangulated equivalences.
 * `TauCeti.TriangulatedK0.BiadditiveInvariant C D G`: a function on pairs of objects which is
@@ -63,7 +64,7 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
 * `TauCeti.TriangulatedK0.of_surjective`: every element of triangulated `K₀` is the class of a
   single object, with `TauCeti.TriangulatedK0.mem_range_map_iff` and
   `TauCeti.TriangulatedK0.mem_range_map_ι_iff` characterizing the ranges of `map F` and `map P.ι`.
-* `TauCeti.TriangulatedK0.liftEquiv`: the universal property. Triangle-additive invariants with
+* `TauCeti.TriangulatedK0.lift`: the universal property. Triangle-additive invariants with
   values in `G` correspond bijectively to homomorphisms `TriangulatedK0 C →+ G`.
 * `TauCeti.TriangulatedK0.BiadditiveInvariant.bilift_of_of` and
   `TauCeti.TriangulatedK0.BiadditiveInvariant.bilift_unique`: the two-variable universal property,
@@ -275,7 +276,7 @@ variable (C) in
 /-- An additive invariant for triangulated `K₀`: a function on objects of `C` additive on the
 distinguished triangles. It is then constant on isomorphism classes
 (`TauCeti.TriangulatedK0.AdditiveInvariant.map_iso`). These are exactly the data that factor
-through `TauCeti.TriangulatedK0 C`; see `TauCeti.TriangulatedK0.liftEquiv`. -/
+through `TauCeti.TriangulatedK0 C`; see `TauCeti.TriangulatedK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on an object. -/
@@ -305,9 +306,15 @@ private def AdditiveInvariant.toPresented (a : AdditiveInvariant C G) :
       freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso]
     exact a.map_distTriang hT
 
-/-- The homomorphism out of triangulated `K₀` induced by a triangle-additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant C G) : TriangulatedK0 C →+ G :=
-  PresentedK0.lift a.toPresented
+/-- **The universal property of triangulated `K₀`**: triangle-additive invariants with values in
+`G` correspond bijectively to additive homomorphisms `TriangulatedK0 C →+ G`. -/
+noncomputable def lift : AdditiveInvariant C G ≃ (TriangulatedK0 C →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun X => f (of X)
+      map_distTriang := fun _ hT => by rw [of_distTriang hT, map_add] }
+  left_inv a := by ext X; exact PresentedK0.lift_of a.toPresented X
+  right_inv f := hom_ext fun X => PresentedK0.lift_of _ X
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant C G) (X : C) : lift a (of X) = a.obj X :=
@@ -319,22 +326,9 @@ theorem lift_unique (a : AdditiveInvariant C G) (f : TriangulatedK0 C →+ G)
     (hf : ∀ X : C, f (of X) = a.obj X) : f = lift a :=
   hom_ext fun X => by rw [hf, lift_of]
 
-/-- **The universal property of triangulated `K₀`**: triangle-additive invariants with values in
-`G` correspond bijectively to additive homomorphisms `TriangulatedK0 C →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant C G ≃ (TriangulatedK0 C →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun X => f (of X)
-      map_distTriang := fun _ hT => by rw [of_distTriang hT, map_add] }
-  left_inv a := by ext X; exact lift_of a X
-  right_inv f := (lift_unique _ f fun _ => rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant C G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : TriangulatedK0 C →+ G) (X : C) :
-    ((liftEquiv (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
+lemma lift_symm_apply_obj (f : TriangulatedK0 C →+ G) (X : C) :
+    ((lift (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
 
 section Functoriality
 

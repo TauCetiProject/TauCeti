@@ -1,0 +1,163 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+
+/-!
+# Point actions on weight spaces and character values
+
+Let `H` be a coalgebra and algebra over a commutative semiring `k`, `M` an `H`-comodule and `K` a
+commutative `k`-algebra. A `K`-valued point `f : H →ₐ[k] K` acts on `K ⊗[k] M` by
+`TauCeti.Comodule.endOfPoint`. After base change, `K ⊗[k] M` is a comodule over the coalgebra
+`K ⊗[k] H`, and the group-like elements `χ` of `K ⊗[k] H` are the characters of the group
+defined over `K`. This file shows that `f` acts on the `χ`-weight space of `K ⊗[k] M` by
+multiplication by the value `f(χ)` of `χ` at `f`, that is, by the image of `χ` under the
+`K`-linear extension `K ⊗[k] H → K` of `f`.
+
+Two consequences relate eigenvalues of points to character values.
+
+* If `k` and `K` are fields and `K ⊗[k] H` is spanned by its group-like elements, as for the
+  coordinate algebra of a group of multiplicative type and `K` an algebraically closed field,
+  every eigenvalue of `f` on `K ⊗[k] M` is the value of a character at `f`: the weight spaces
+  span `K ⊗[k] M`, and eigenspaces for distinct eigenvalues are independent.
+* Conversely, if `k` is a field and `K` is nontrivial, the value of any character at `f` is an
+  eigenvalue of `f` on some finite-dimensional comodule, namely on a finite-dimensional
+  subcomodule of the regular comodule `H` whose scalar extension contains `χ`; there `χ` is an
+  eigenvector.
+
+So, for a group of multiplicative type, the eigenvalues of a point in all finite-dimensional
+representations are exactly the values of the geometric characters at that point.
+
+## Main declarations
+
+* `TauCeti.Comodule.endOfPoint_eq_comp_baseChangeCoact`: the action of a point is the base-changed
+  coaction followed by the extended point on the coefficient factor.
+* `TauCeti.Comodule.endOfPoint_eq_smul_of_mem_weightSpace`: a point acts on the `χ`-weight space
+  by the value of `χ`.
+* `TauCeti.Comodule.exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a group-like-spanned
+  base change, every eigenvalue of a point is a character value.
+* `TauCeti.Comodule.exists_hasEigenvalue_endOfPoint_liftEquiv`: every character value is an
+  eigenvalue on a finite-dimensional subcomodule of the regular comodule.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 12.12.
+* W. C. Waterhouse, *Introduction to Affine Group Schemes*, §2.2.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.Comodule
+
+section CommSemiring
+
+variable {k H M K : Type*} [CommSemiring k] [Semiring H] [Algebra k H] [Coalgebra k H]
+  [AddCommMonoid M] [Module k M] [Comodule k H M] [CommSemiring K] [Algebra k K]
+
+/-- The action of a `K`-point `f` on `K ⊗[k] M` is the base-changed coaction
+`K ⊗[k] M → (K ⊗[k] M) ⊗[K] (K ⊗[k] H)`, followed by the `K`-linear extension of `f` on the
+coefficient factor. -/
+theorem endOfPoint_eq_comp_baseChangeCoact (f : H →ₐ[k] K) :
+    endOfPoint M f = (TensorProduct.rid K (K ⊗[k] M)).toLinearMap ∘ₗ
+      (AlgHom.liftEquiv k K H K f).toLinearMap.lTensor (K ⊗[k] M) ∘ₗ
+        baseChangeCoact (R := k) (H := H) K := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  simp only [endOfPoint_tmul, LinearMap.coe_comp, Function.comp_apply, baseChangeCoact_tmul,
+    LinearEquiv.coe_toLinearMap]
+  induction coact (R := k) (C := H) m using TensorProduct.inductionOn with
+  | tmul n h => simp [TensorProduct.smul_tmul', mul_comm]
+  | add x y hx hy => simp only [map_add, smul_add, TensorProduct.tmul_add, hx, hy]
+
+/-- **A point acts on a weight space by the value of its character.** If `v ∈ K ⊗[k] M` lies in
+the weight space of a group-like element `χ` of `K ⊗[k] H`, then a `K`-point `f` of `H` acts on
+`v` by multiplication by `f(χ)`. -/
+theorem endOfPoint_eq_smul_of_mem_weightSpace (f : H →ₐ[k] K) {χ : GroupLike K (K ⊗[k] H)}
+    {v : K ⊗[k] M}
+    (hv : letI := baseChange (R := k) (H := H) (M := M) K
+      v ∈ GroupLike.weightSpace (M := K ⊗[k] M) χ) :
+    endOfPoint M f v = AlgHom.liftEquiv k K H K f χ • v := by
+  let _ := baseChange (R := k) (H := H) (M := M) K
+  rw [GroupLike.mem_weightSpace, baseChange_coact] at hv
+  rw [endOfPoint_eq_comp_baseChangeCoact, LinearMap.comp_apply, LinearMap.comp_apply, hv]
+  simp
+
+end CommSemiring
+
+section Field
+
+variable {k H M K : Type*} [Field k] [Ring H] [Algebra k H] [Coalgebra k H]
+  [AddCommGroup M] [Module k M] [Comodule k H M] [Field K] [Algebra k K]
+
+/-- **Over a group-like-spanned base change, eigenvalues of points are character values.** If the
+group-like elements span `K ⊗[k] H`, every eigenvalue of a `K`-point `f` on `K ⊗[k] M` is the value
+`f(χ)` of a group-like element `χ` of `K ⊗[k] H`. -/
+theorem exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint
+    (hH : Subcoalgebra.groupLikeSetSpan (R := K) (C := K ⊗[k] H) Set.univ = ⊤)
+    (f : H →ₐ[k] K) {μ : K} (hμ : Module.End.HasEigenvalue (endOfPoint M f) μ) :
+    ∃ χ : GroupLike K (K ⊗[k] H), AlgHom.liftEquiv k K H K f χ = μ := by
+  let _ := baseChange (R := k) (H := H) (M := M) K
+  by_contra! hne
+  -- Every weight space lies in an eigenspace for an eigenvalue different from `μ`.
+  have hle : (⊤ : Submodule K (K ⊗[k] M)) ≤
+      ⨆ (ν : K) (_ : ν ≠ μ), Module.End.eigenspace (endOfPoint M f) ν := by
+    rw [← iSup_groupLikeWeightSpace_eq_top (M := K ⊗[k] M) hH]
+    refine iSup_le fun χ v hv ↦ ?_
+    refine Submodule.mem_iSup_of_mem (AlgHom.liftEquiv k K H K f χ)
+      (Submodule.mem_iSup_of_mem (hne χ) ?_)
+    rw [Module.End.mem_eigenspace_iff]
+    exact endOfPoint_eq_smul_of_mem_weightSpace f hv
+  have hdisj := (Module.End.eigenspaces_iSupIndep (endOfPoint M f)) μ
+  exact hμ (eq_bot_iff.mpr fun v hv ↦ (Submodule.disjoint_def.mp hdisj) v hv
+    (hle Submodule.mem_top))
+
+end Field
+
+section Ring
+
+variable {k H K : Type*} [Field k] [Ring H] [Algebra k H] [Coalgebra k H] [CommRing K]
+  [Nontrivial K] [Algebra k K]
+
+/-- **Character values are eigenvalues.** For a `K`-point `f` of `H` and a group-like element `χ`
+of `K ⊗[k] H`, the value `f(χ)` is an eigenvalue of `f` on some finite-dimensional subcomodule of
+the regular comodule `H`: on a subcomodule whose scalar extension contains `χ`, the vector `χ` is
+an eigenvector. -/
+theorem exists_hasEigenvalue_endOfPoint_liftEquiv (f : H →ₐ[k] K) (χ : GroupLike K (K ⊗[k] H)) :
+    ∃ N : Subcomodule k H H, Module.Finite k N ∧
+      Module.End.HasEigenvalue (endOfPoint N f) (AlgHom.liftEquiv k K H K f χ) := by
+  obtain ⟨N, hN, hχ⟩ := Subcomodule.exists_finite_subcomodule_subset_range (R := k) (C := H)
+    {(χ : K ⊗[k] H)} (Set.finite_singleton _)
+  obtain ⟨v, hv⟩ := hχ rfl
+  have hι : Function.Injective ((Subcomodule.subtype N).toLinearMap.baseChange K) :=
+    Module.Flat.lTensor_preserves_injective_linearMap _ <| by
+      rw [Subcomodule.subtype_toLinearMap]
+      exact Subtype.val_injective
+  refine ⟨N, hN, Module.End.hasEigenvalue_of_hasEigenvector (x := v) ⟨?_, ?_⟩⟩
+  · -- The regular comodule's action sends `χ` to `f(χ) • χ`, and the inclusion of `N`
+    -- intertwines the actions.
+    have hreg : endOfPoint H f χ = AlgHom.liftEquiv k K H K f χ • (χ : K ⊗[k] H) := by
+      refine endOfPoint_eq_smul_of_mem_weightSpace f ?_
+      rw [baseChange_self, GroupLike.mem_weightSpace, instSelf_coact]
+      exact χ.isGroupLikeElem_val.comul_eq_tmul_self
+    rw [Module.End.mem_eigenspace_iff]
+    apply hι
+    have hnat := LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) f) v
+    simp only [LinearMap.comp_apply] at hnat
+    rw [map_smul, hnat, hv, hreg]
+  · rintro rfl
+    simp only [map_zero] at hv
+    exact χ.isGroupLikeElem_val.ne_zero hv.symm
+
+end Ring
+
+end TauCeti.Comodule

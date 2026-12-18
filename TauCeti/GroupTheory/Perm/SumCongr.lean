@@ -25,7 +25,7 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
 
 ## Main results
 
-* `Equiv.Perm.cycleType_sumCongr`, `Equiv.Perm.card_support_sumCongr`,
+* `Equiv.Perm.cycleType_sumCongr`, `Equiv.Perm.card_supportFinset_sumCongr`,
   `Equiv.Perm.parts_partition_sumCongr`: the cycle type, the number of moved points and the parts
   of the full, fixed-point-aware partition are additive.
 * `Equiv.Perm.orbitCount_sumCongr`: so is the number of orbits, fixed points included.
@@ -33,6 +33,8 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
   the cycle quotients of the two summands.
 * `Equiv.Perm.orbitCount_sumCongr_one_mul_swap_mul_swap_mul_swap_mul_swap`: splicing four
   adjoined fixed points into the orbits of a permutation leaves its number of orbits.
+* `Equiv.Perm.isCycleOn_sumCongr_mul_swap_fiber`: one transposition splices a whole finite cycle
+  of the right summand into a cycle of the left one.
 * `Equiv.Perm.sumCongr_zpow`, `Equiv.Perm.sumCongr_pow`: powers are taken summandwise.
 * `Equiv.Perm.minimalPeriod_sumCongr_inl`, `Equiv.Perm.minimalPeriod_sumCongr_inr`: so are the
   lengths of the cycles.
@@ -224,6 +226,59 @@ theorem isCycleOn_sumCongr_one_mul_swap_mul_swap_fiber {ι : Type*} [DecidableEq
     have hxa : x ≠ a := fun h => hi (h ▸ hx)
     simp [swap_apply_of_ne_of_ne, hxa]
 
+/-- **Splicing a whole finite cycle after a point.** If `σ` is one cycle on every fibre of `f` and
+the finite type `β` is one cycle of `τ`, then `Equiv.Perm.sumCongr σ τ * swap (.inl a) (.inr b)`,
+which follows `a` by `τ b` and the predecessor of `τ b` by `σ a`, is one cycle on every fibre of
+the extension of `f` sending all of `β` to `f a`. -/
+theorem isCycleOn_sumCongr_mul_swap_fiber {ι : Type*} [DecidableEq α] [DecidableEq β] [Finite β]
+    {σ : Perm α} {τ : Perm β} {f : α → ι} (hσ : ∀ i, σ.IsCycleOn {x | f x = i})
+    (hτ : ∀ b b', τ.SameCycle b b') (a : α) (b : β) (i : ι) :
+    (Perm.sumCongr σ τ * swap (Sum.inl a) (Sum.inr b)).IsCycleOn
+      {y | Sum.elim f (fun _ => f a) y = i} := by
+  set ρ := Perm.sumCongr σ τ with hρ
+  have hf (x : α) : f (σ x) = f x := (hσ (f x)).1.mapsTo rfl
+  -- The product merges the cycle of `σ a` with the cycle `β` of `τ`.
+  have hswap : ρ * swap (Sum.inl a) (Sum.inr b) = swap (Sum.inl (σ a)) (Sum.inr (τ b)) * ρ := by
+    rw [mul_swap_eq_swap_mul]
+    simp [hρ]
+  have hper : (Sum.inr (τ b) : α ⊕ β) ∈ Function.periodicPts ρ := by
+    rw [← Function.minimalPeriod_pos_iff_mem_periodicPts, hρ, minimalPeriod_sumCongr_inr,
+      Function.minimalPeriod_pos_iff_mem_periodicPts]
+    exact τ.injective.mem_periodicPts _
+  have hab : (swap (Sum.inl (σ a)) (Sum.inr (τ b)) * ρ).SameCycle (Sum.inl (σ a)) (Sum.inr (τ b)) :=
+    sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle hper
+      (not_sameCycle_sumCongr_inl_inr _ _ _ _)
+  have hρπ {x y} (hxy : ρ.SameCycle x y) : (ρ * swap (Sum.inl a) (Sum.inr b)).SameCycle x y := by
+    rw [hswap]
+    exact hab.swap_mul_of_sameCycle hxy
+  have hright (c c' : β) : ρ.SameCycle (Sum.inr c) (Sum.inr c') :=
+    sameCycle_sumCongr_inr.mpr (hτ c c')
+  have hleft {x x'} (hxx' : f x = f x') : ρ.SameCycle (Sum.inl x) (Sum.inl x') :=
+    sameCycle_sumCongr_inl.mpr ((hσ (f x)).2 rfl hxx'.symm)
+  have hmix (x c) (hx : f x = f a) :
+      (ρ * swap (Sum.inl a) (Sum.inr b)).SameCycle (Sum.inl x) (Sum.inr c) := by
+    have h₁ := hρπ (hleft (x' := σ a) (hx.trans (hf a).symm))
+    rw [hswap] at h₁ ⊢
+    exact (h₁.trans hab).trans (hab.swap_mul_of_sameCycle (hright _ _))
+  have hgπ (y) : Sum.elim f (fun _ => f a) ((ρ * swap (Sum.inl a) (Sum.inr b)) y) =
+      Sum.elim f (fun _ => f a) y := by
+    have hgρ (z) : Sum.elim f (fun _ => f a) (ρ z) = Sum.elim f (fun _ => f a) z := by
+      rcases z with x | c <;> simp [hρ, hf]
+    rw [mul_apply, hgρ]
+    rcases eq_or_ne y (Sum.inl a) with rfl | hya
+    · simp
+    rcases eq_or_ne y (Sum.inr b) with rfl | hyb
+    · simp
+    rw [swap_apply_of_ne_of_ne hya hyb]
+  refine ⟨(ρ * swap (Sum.inl a) (Sum.inr b)).bijOn fun y => by
+    simp only [Set.mem_ofPred_eq, hgπ], ?_⟩
+  rintro (x | c) hx (x' | c') hy <;>
+    simp only [Set.mem_ofPred_eq, Sum.elim_inl, Sum.elim_inr] at hx hy
+  · exact hρπ (hleft (hx.trans hy.symm))
+  · exact hmix x c' (hx.trans hy.symm)
+  · exact (hmix x' c (hy.trans hx.symm)).symm
+  · exact hρπ (hright c c')
+
 /-! ### Splicing two adjoined fixed points after a point
 
 `Equiv.Perm.sumCongr σ 1 * swap (.inl a) (.inr 1) * swap (.inl a) (.inr 0)` inserts the two
@@ -372,8 +427,8 @@ theorem cycleType_sumCongr (σ : Perm α) (τ : Perm β) :
 /-- The points moved by `Equiv.Perm.sumCongr σ τ` are those moved by `σ` together with those
 moved by `τ`. -/
 @[simp]
-theorem card_support_sumCongr (σ : Perm α) (τ : Perm β) :
-    (Perm.sumCongr σ τ).support.card = σ.support.card + τ.support.card := by
+theorem card_supportFinset_sumCongr (σ : Perm α) (τ : Perm β) :
+    (Perm.sumCongr σ τ).supportFinset.card = σ.supportFinset.card + τ.supportFinset.card := by
   rw [← sum_cycleType, ← sum_cycleType, ← sum_cycleType, cycleType_sumCongr, Multiset.sum_add]
 
 /-- The full, fixed-point-aware cycle partition of a sum permutation is the concatenation of the
@@ -383,12 +438,12 @@ triples is computed from. -/
 @[simp]
 theorem parts_partition_sumCongr (σ : Perm α) (τ : Perm β) :
     (Perm.sumCongr σ τ).partition.parts = σ.partition.parts + τ.partition.parts := by
-  have hα : σ.support.card ≤ Fintype.card α := by simpa using σ.support.card_le_univ
-  have hβ : τ.support.card ≤ Fintype.card β := by simpa using τ.support.card_le_univ
-  have hsub : Fintype.card α + Fintype.card β - (σ.support.card + τ.support.card) =
-      (Fintype.card α - σ.support.card) + (Fintype.card β - τ.support.card) := by omega
+  have hα : σ.supportFinset.card ≤ Fintype.card α := by simpa using σ.supportFinset.card_le_univ
+  have hβ : τ.supportFinset.card ≤ Fintype.card β := by simpa using τ.supportFinset.card_le_univ
+  have hsub : Fintype.card α + Fintype.card β - (σ.supportFinset.card + τ.supportFinset.card) =
+      (Fintype.card α - σ.supportFinset.card) + (Fintype.card β - τ.supportFinset.card) := by omega
   rw [parts_partition, parts_partition, parts_partition, cycleType_sumCongr,
-    card_support_sumCongr, Fintype.card_sum, hsub, Multiset.replicate_add]
+    card_supportFinset_sumCongr, Fintype.card_sum, hsub, Multiset.replicate_add]
   abel
 
 end Finite

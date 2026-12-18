@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.Regular
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Involution
-public import TauCeti.Topology.CWComplex.Classical.RealProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
 
 /-!
 # The cellular differential of real projective space

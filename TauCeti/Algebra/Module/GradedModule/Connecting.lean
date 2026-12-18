@@ -13,14 +13,15 @@ import TauCeti.Algebra.DirectSum.Internal
 
 Let `0 → M --f--> N --π--> P → 0` be a short exact sequence of modules with square-zero
 endomorphisms `d`, `e` and `q` intertwined by `f` and `π`, as in
-`TauCeti.Algebra.Homology.SquareZero.Bockstein`, and suppose that `M`, `N` and `P` carry internal
-gradings for which `f`, `π` and `e` are homogeneous of degrees `a`, `b` and `c`. The connecting map
-`δ : H(q) → H(d)` (`LinearMap.homologyδ`) sends the class of a cycle `π n` with `e n = f m` to the
-class of `m`. A cycle `z` of `P` of degree `p` is `π n` for some `n` of degree `p - b`, since the
-component of degree `p - b` of any lift is again a lift; then `e n = f m` has degree `p - b + c`,
-and since `f` is injective and homogeneous, the component of degree `p - b + c - a` of `m` is again
-a preimage, and a cycle (`TauCeti.InternalGrading.exists_homogeneous_connecting_lift`). So `δ` is
-homogeneous of degree `c - a - b`.
+`TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic`, and suppose that `M`, `N` and `P` carry
+internal gradings for which `f`, `π` and `e` are homogeneous of degrees `a`, `b` and `c`. The
+connecting map `δ : H(q) → H(d)` (`LinearMap.homologyδ`) sends the class of a cycle `π n` with
+`e n = f m` to the class of `m`. A cycle `z` of `P` of degree `p` is `π n` for some `n` of degree
+`p - b`, since the component of degree `p - b` of any lift is again a lift; then `e n = f m` has
+degree `p - b + c`, and since `f` is injective and homogeneous, the component of degree
+`p - b + c - a` of `m` is again a preimage, and a cycle
+(`TauCeti.InternalGrading.exists_homogeneous_connecting_lift`). So `δ` is homogeneous of degree
+`c - a - b`.
 
 For complexes with differentials of degree `-1` and maps `f`, `π` of degree `0` this is the usual
 statement that the connecting map lowers degrees by one. Allowing `f` and `π` to have nonzero

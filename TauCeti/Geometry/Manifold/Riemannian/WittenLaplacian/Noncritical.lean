@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric.FiberMap
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
@@ -119,20 +120,14 @@ private theorem mul_integralTopForm_le_of_forall [NeZero m] (o : Manifold.Orient
         alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) ≤
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
-  let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   -- The top forms `⟨β, α⟩ vol` are integrable, being supported in that of `α`.
   have hint (β : SmoothForm I M ℝ k) : IntegrableTopForm fun x ↦
       alternatingFormInner (TangentSpace I x) k (β.val x) (α.val x) •
         riemannianVolumeForm o x := by
-    have hc := RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val β.val
-      ((mem_compactlySupportedForms I).1 hα)
-    simp only [alternatingFormInner_comm (α.val _)] at hc
-    exact (SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl β α).integrableTopForm hc b
-  have hq : IntegrableTopForm (fun x ↦ (a * alternatingFormInner (TangentSpace I x) k (α.val x)
-      (α.val x)) • riemannianVolumeForm o x) := by
-    convert (hint α).smul a using 1
-    funext x
-    simp only [Pi.smul_apply, mul_smul]
+    simpa only [alternatingFormInner_comm (α.val _)] using
+      SmoothForm.integrableTopForm_inner_smul_riemannianVolumeForm o hα β
+  have hq := SmoothForm.integrableTopForm_mul_inner_smul_riemannianVolumeForm o hα α
+    (h := fun _ ↦ a) continuous_const
   have hWD : IntegrableTopForm fun x ↦ (alternatingFormInner (TangentSpace I x) k
       ((wittenLaplacian o f t hkl α).val x) (α.val x) - alternatingFormInner (TangentSpace I x) k
         ((SmoothForm.hodgeLaplacian o hkl α).val x) (α.val x)) • riemannianVolumeForm o x := by

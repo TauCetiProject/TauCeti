@@ -162,18 +162,6 @@ private theorem baseSet_trivializationAt_tgt (p₀ : M × N) :
         (trivializationAt ℝ (DensityBundle (I.prod J) (M × N)) p₀).baseSet :=
   hom_trivializationAt_baseSet ..
 
-/-- The preferred frames at `p₀` read `φ ⊗ w` in `Hom(V, |Λ|_M) ⊠ W` as the pure tensor of the
-readings of `φ` and `w`. -/
-private theorem trivializationAt_src_tmul {p₀ p : M × N}
-    (hp : p ∈ (trivializationAt PS SrcB p₀).baseSet) (φ : V p.1 →L[ℝ] DensityBundle I M p.1)
-    (w : W p.2) :
-    (trivializationAt PS SrcB p₀ ⟨p, (φ ⊗ₜ[ℝ] w : SrcB p)⟩).2 =
-      ProjectiveTensor.mk ((trivializationAt (F →L[ℝ] ℝ)
-        (fun x ↦ V x →L[ℝ] DensityBundle I M x) p₀.1 ⟨p.1, φ⟩).2 ⊗ₜ[ℝ]
-          (trivializationAt G W p₀.2 ⟨p.2, w⟩).2) := by
-  rw [baseSet_trivializationAt_src] at hp
-  rw [ExternalTensor.trivializationAt_eq, Trivialization.externalTensor_apply_mk_tmul hp]
-
 /-- The inverse of the preferred frames at `p₀` of `V ⊠ Hom(W, |Λ|_N)` sends the pure tensor
 `f ⊗ ℓ` of model vectors to the pure tensor of their inverse readings. -/
 private theorem continuousLinearEquivAt_symm_kernelCoeff {p₀ p : M × N}
@@ -206,7 +194,7 @@ private theorem linearMapAt_comp_dualExternalTensorMap {p₀ p : M × N}
   refine TensorProduct.ext' fun (φ : V p.1 →L[ℝ] DensityBundle I M p.1) (w : W p.2) ↦ ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, Trivialization.coe_linearMapAt_of_mem _ hs,
     Trivialization.coe_linearMapAt_of_mem _ ht, ContinuousLinearMap.coe_coe]
-  rw [trivializationAt_src_tmul hs, hom_trivializationAt_apply,
+  rw [ExternalTensor.trivializationAt_apply_mk_tmul hs, hom_trivializationAt_apply,
     ContinuousLinearMap.inCoordinates_eq hK hT.2]
   refine ProjectiveTensor.continuousLinearMap_ext fun f' ℓ' ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,

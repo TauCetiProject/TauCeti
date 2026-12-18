@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Hom
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -78,8 +79,7 @@ theorem toMatrix_piExternalTensor [Fintype ι] [DecidableEq ι] {κ : ι → Typ
     LinearMap.toMatrix (Basis.piTensorProduct b) (Basis.piTensorProduct b)
         (piExternalTensor ρ g) p q =
       ∏ i, LinearMap.toMatrix (b i) (b i) (ρ i (g i)) (p i) (q i) := by
-  classical
-  simp [LinearMap.toMatrix_apply]
+  rw [piExternalTensor_apply, PiTensorProduct.toMatrix_map, Matrix.kroneckerPi_apply]
 
 /-- Factorwise equivariant equivalences induce an equivalence of external tensor products. -/
 noncomputable def Equiv.piExternalTensor {W : ι → Type*} [∀ i, AddCommMonoid (W i)]

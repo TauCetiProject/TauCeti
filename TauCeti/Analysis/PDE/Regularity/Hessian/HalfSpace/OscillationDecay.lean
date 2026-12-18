@@ -25,7 +25,7 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 Let `H = {x | c₀ < ⟪x, ν⟫}` be an open half-space of `ℝⁿ`, `ν ≠ 0`, let `z` lie on its boundary
 hyperplane, and write `B_t⁺ = B(z, t) ∩ H`. Let `A` be a constant matrix, uniformly elliptic with
-constants `0 < λ ≤ Λ` and not necessarily symmetric, and let `u ∈ W^{2,p}(H)`, `1 ≤ p < ∞`, have
+constants `0 < λ ≤ Λ` and not necessarily symmetric, and let `u ∈ W^{2,p}(H)`, `1 ≤ p ≤ ∞`, have
 zero boundary values, in the sense that its first-order part lies in `W^{1,p}_0(H)`, and solve
 
 `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere on `B_r⁺`.
@@ -886,7 +886,7 @@ point `z' = L⁻¹ z` lies on the hyperplane with `L z' = z`, and every `u ∈ W
 counterpart `w = u ∘ L ∈ W^{2,p}(H)`, with zero boundary values when `u` has them and with Hessian
 `D²w = L† ∘ D²u (L ·) ∘ L`. -/
 private theorem exists_comp_transvectionL_conormalShearVector {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ⊤) {S : Matrix ι ι ℝ} {lam Lam : ℝ}
+    {S : Matrix ι ι ℝ} {lam Lam : ℝ}
     (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ ι => S) lam Lam) (hν : ν ≠ 0)
     (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (u : Wkp volume H p 2) :
     matrixBilinearForm S ν ν ≠ 0 ∧ ⟪ν, conormalShearVector S ν⟫_ℝ = 0 ∧
@@ -914,7 +914,7 @@ private theorem exists_comp_transvectionL_conormalShearVector {p : ℝ≥0∞} [
     ext x
     simp only [mem_preimage, SetLike.mem_coe, hH, transvectionEquivL_apply]
     rw [real_inner_comm ν (transvectionL ν s x), inner_transvectionL hs, real_inner_comm x ν]
-  obtain ⟨w, -, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp
+  obtain ⟨w, -, hwD, hw0⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv
     (transvectionEquivL hs) hHH u
   refine ⟨hq, hs, norm_transvectionL_conormalShearVector_right_le hlam hν hS₁ hS₂,
     norm_transvectionL_neg_conormalShearVector_right_le hlam hν hS₁ hS₂,
@@ -939,7 +939,7 @@ private theorem mul_le_div_of_le_div_sq {κ ρ r : ℝ} (hκ : 0 < κ) (h : ρ �
 /-- **The decay estimate at small radii, for a symmetric matrix.** In the coordinates of the
 shear along the conormal shear vector `s` of `S`, the pulled-back matrix is compatible with the
 reflection, and the decay estimate there transfers back, for `ρ ≤ r / κ²` with `κ = 1 + Λ / λ`. -/
-private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ⊤)
+private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {S : Matrix ι ι ℝ} {lam Lam : ℝ}
     (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ ι => S) lam Lam) (hSs : S.IsSymm)
     (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (hτ : ⟪τ, ν⟫_ℝ = 0)
@@ -959,7 +959,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   have hκ : 0 < 1 + Lam / lam := zero_lt_one.trans_le hκ1
   -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`, around `z' = L⁻¹ z`.
   obtain ⟨hq, hs, hL, hLi, hLt, hM, hzz, hz', w, hw0, hD⟩ :=
-    exists_comp_transvectionL_conormalShearVector hp hS hν hH hz u
+    exists_comp_transvectionL_conormalShearVector hS hν hH hz u
   obtain ⟨hBR, hBe⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
   have hκρ := mul_le_div_of_le_div_sq hκ hsmall
   -- The decay estimate in the sheared coordinates, transferred back.
@@ -979,7 +979,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
 coefficients.** Let `0 < λ`. There is `C > 0`, depending only on the dimension `n`, `λ` and `Λ`,
 with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `z` lie on its boundary
 hyperplane, let `τ` be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix, uniformly
-elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`, `1 ≤ p < ∞`,
+elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`, `1 ≤ p ≤ ∞`,
 have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere on
 `B_r⁺ = B(z, r) ∩ H`, and let `γ ≥ 1` with `‖D²u‖^γ` integrable on `B_r⁺`. Then for `0 < ρ ≤ r`
 there is a real `t` with
@@ -992,7 +992,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     (hlam : 0 < lam) :
     ∃ C : ℝ, 0 < C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : Opens (EuclideanSpace ℝ ι)}
       {A : Matrix ι ι ℝ} {ν z τ : EuclideanSpace ℝ ι} {c₀ r ρ γ : ℝ} {u : Wkp volume H p 2},
-      p ≠ ⊤ → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam → ν ≠ 0 →
+      UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam → ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪z, ν⟫_ℝ = c₀ → ⟪τ, ν⟫_ℝ = 0 →
       Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
       (∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
@@ -1006,7 +1006,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     (2 ^ (3 * Fintype.card ι + 4) * (Fintype.card ι + 1) *
       √((1 + |Lam / lam|) ^ Fintype.card ι * (1 + |Lam / lam|) ^ 2 * Lam /
         (1 * lam / (1 + |Lam / lam|) ^ 2)) ^ (Fintype.card ι + 1) + 1), by positivity, ?_⟩
-  intro p _ H A ν z τ c₀ r ρ γ u hp hA hν hH hz hτ hu0 heq hγ hint hρ hρr
+  intro p _ H A ν z τ c₀ r ρ γ u hA hν hH hz hτ hu0 heq hγ hint hρ hρr
   rw [abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hLam : 0 ≤ Lam := hA.upper_nonneg
   have hr : 0 < r := hρ.trans_le hρr
@@ -1015,7 +1015,7 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
   have hS := hA.coefficientSymmetricPart.const_of_mem (mem_ball_self (hρ.trans_le hρr)) univ
   have heqS := ae_sum_coefficientSymmetricPart_mul_inner_eq heq
   rcases le_or_gt ρ (r / (1 + Lam / lam) ^ 2) with hsmall | hlarge
-  · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le hp hS
+  · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le hS
       (coefficientSymmetricPart_isSymm A) hν hH hz hτ hu0 heqS hγ hint hρ hsmall
     refine ⟨t, ht.trans ?_⟩
     have hA : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
@@ -1142,7 +1142,7 @@ compatible with the reflection, and the estimate there transfers back, for `ρ �
 `κ = 1 + Λ / λ`; `hone` is the one-ball estimate for the elliptic constants of the pulled-back
 matrix. -/
 private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ⊤) {S : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam C₁ C₂ γ : ℝ}
+    {S : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam C₁ C₂ γ : ℝ}
     (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => S) lam Lam)
     (hSs : S.IsSymm) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hγ : 1 ≤ γ)
     (hone : ∀ {s : ℝ≥0∞} [Fact (1 ≤ s)], ENNReal.ofReal γ ≤ s →
@@ -1179,7 +1179,7 @@ private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞
   have hκ : 0 < 1 + Lam / lam := zero_lt_one.trans_le hκ1
   -- The sheared function `w = u ∘ L`, with `D²w = L† ∘ D²u (L ·) ∘ L`, around `z' = L⁻¹ z`.
   obtain ⟨hq, hs, hL, hLi, hLt, hM, hzz, hz', w, hw0, hD⟩ :=
-    exists_comp_transvectionL_conormalShearVector hp hS hν hH hz u
+    exists_comp_transvectionL_conormalShearVector hS hν hH hz u
   obtain ⟨hBR, hBe⟩ := pullbackPrincipal_transvectionL_spec hS hSs hν hq hs hL hLi
   have hκρ := mul_le_div_of_le_div_sq hκ hsmall
   have hr : 0 < r := by
@@ -1238,7 +1238,7 @@ side.** Let `1 < γ`. There is `C > 0`, depending only on the dimension `n + 1`,
 `Λ` and `γ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `z` lie on
 its boundary hyperplane, let `τ` be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix,
 uniformly elliptic with constants `λ, Λ` and not necessarily symmetric. Let `u ∈ W^{2,p}(H)`,
-`γ ≤ p < ∞`, have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` almost everywhere
+`γ ≤ p ≤ ∞`, have first-order part in `W^{1,p}_0(H)` and solve `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = F` almost everywhere
 on `B_r⁺ = B(z, r) ∩ H`. Then for `0 < ρ ≤ r` there is a real `t` with
 
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤`
@@ -1257,7 +1257,7 @@ theorem
     ∃ C : ℝ, 0 < C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {ν z τ : EuclideanSpace ℝ (Fin (n + 1))}
       {c₀ r ρ : ℝ} {u : Wkp volume H p 2} {F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
-      p ≠ ⊤ → ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
+      ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
       ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪z, ν⟫_ℝ = c₀ → ⟪τ, ν⟫_ℝ = 0 →
       Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
       (∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
@@ -1269,7 +1269,7 @@ theorem
           C * (r / ρ) ^ (n + 1) * ‖τ‖ ^ γ * ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := by
   -- For `λ ≤ 0` no matrix is uniformly elliptic with constants `λ, Λ`.
   rcases le_or_gt lam 0 with hlam | hlam
-  · exact ⟨1, one_pos, fun _ _ hA => absurd hA.pos hlam.not_gt⟩
+  · exact ⟨1, one_pos, fun _ hA => absurd hA.pos hlam.not_gt⟩
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   -- `κ = 1 + Λ / λ` bounds the shear; `C₁` is the constant of the one-ball estimate for the
   -- pulled-back matrices.
@@ -1283,7 +1283,7 @@ theorem
   refine ⟨(κ ^ (2 * Fintype.card (Fin (n + 1)) + 5) * (C₁ ^ γ⁻¹ + 1)) ^ γ +
     κ ^ γ * κ ^ Fintype.card (Fin (n + 1)) * C₁ * κ ^ Fintype.card (Fin (n + 1)), by positivity,
     ?_⟩
-  intro p _ H A ν z τ c₀ r ρ u F hp hγp hA hν hH hz hτ hu0 heq hρ hρr
+  intro p _ H A ν z τ c₀ r ρ u F hγp hA hν hH hz hτ hu0 heq hρ hρr
   obtain rfl : κ = 1 + Lam / lam := by rw [hκ, abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hr : 0 < r := hρ.trans_le hρr
   -- Only the symmetric part of `A` enters, since the weak Hessian is symmetric.
@@ -1295,7 +1295,7 @@ theorem
     average_nonneg fun _ => by positivity
   have hΦ : 0 ≤ ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := average_nonneg fun _ => by positivity
   rcases le_or_gt ρ (r / (1 + Lam / lam) ^ 2) with hsmall | hlarge
-  · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le_of_forcing hp hS
+  · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le_of_forcing hS
       (coefficientSymmetricPart_isSymm A) hC₁.le hC₁.le hγ.le
       (by
         intro _ _ hγs V _ _ _ _ hρ' hκ' hB

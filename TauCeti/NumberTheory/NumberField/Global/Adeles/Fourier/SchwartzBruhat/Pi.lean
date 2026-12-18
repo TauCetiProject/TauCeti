@@ -74,7 +74,8 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
 * `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
   its transform are `S(𝔸_K)` and `adeleSelfDualFourier` read at that coordinate.
-* `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor_prod`: the transform acts factorwise.
+* `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor`,
+  `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor_prod`: the transform acts factorwise.
 * `TauCeti.GlobalNumberFields.adelePiFourier_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.adelePiFourier_adelePiFourier`: the transform preserves `S(𝔸_K^ι)`
   and `𝓕 (𝓕 f) (x) = f (-x)` there.
@@ -522,23 +523,26 @@ private theorem adeleAddChar_neg_sum_mul (x y : ι → 𝔸[K]) :
     AdeleRing.snd_mul]
 
 open scoped Classical in
-/-- **The transform on `𝔸_K^ι` acts factorwise**: the transform of `φ ⊗ ∏ᵢ gᵢ` is
-`mixedPiFourier K ι φ ⊗ ∏ᵢ |d_K|^(-1/2) 𝓕_f gᵢ`. No hypothesis on the `gᵢ` is needed. -/
-theorem adelePiFourier_adelePiTensor_prod (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : ι → 𝔸f → ℂ) :
-    adelePiFourier K ι (adelePiTensor K φ fun b ↦ ∏ i, g i (b i)) =
-      adelePiTensor K (mixedPiFourier K ι φ) fun b ↦
-        ∏ i, (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K (g i) (b i) := by
+/-- **The transform of a pure tensor on `𝔸_K^ι`**: the transform of `φ ⊗ g` is
+`mixedPiFourier K ι φ ⊗ 𝓕_f g`, where `𝓕_f g (z) = ∫ ψ_f (-∑ᵢ bᵢ zᵢ) g (b) db` is the transform on
+`𝔸_f^ι` for the standard character `ψ_f`, the dot product and the product `db` of the finite
+self-dual measures. No hypothesis on `g` is needed. -/
+theorem adelePiFourier_adelePiTensor (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : (ι → 𝔸f) → ℂ) :
+    adelePiFourier K ι (adelePiTensor K φ g) =
+      adelePiTensor K (mixedPiFourier K ι φ)
+        (VectorFourier.fourierIntegral (finiteAdeleAddChar K)
+          (Measure.pi fun _ : ι ↦ finiteAdeleSelfDualHaar K) (dotProductBilin 𝔸f 𝔸f) g) := by
   funext y
   let F (a : ι → InfiniteAdeleRing K) : ℂ :=
     (∏ i, infiniteAdeleAddChar K (-(a i * (y i).1))) • φ fun i ↦ eMixed (a i)
-  let G (b : ι → 𝔸f) : ℂ := ∏ i, finiteAdeleAddChar K (-(b i * (y i).2)) • g i (b i)
+  let G (b : ι → 𝔸f) : ℂ := (∏ i, finiteAdeleAddChar K (-(b i * (y i).2))) • g b
   have he := measurePreserving_arrowProdEquivProdArrow_adele (K := K) (ι := ι)
-  have hint (x : ι → 𝔸[K]) : adeleAddChar K (-∑ i, x i * y i) •
-      adelePiTensor K φ (fun b ↦ ∏ i, g i (b i)) x = F (fun i ↦ (x i).1) * G fun i ↦ (x i).2 := by
+  have hint (x : ι → 𝔸[K]) : adeleAddChar K (-∑ i, x i * y i) • adelePiTensor K φ g x =
+      F (fun i ↦ (x i).1) * G fun i ↦ (x i).2 := by
     simp only [adeleAddChar_neg_sum_mul, adelePiTensor_apply, F, G, Circle.smul_def,
-      smul_eq_mul, Circle.coe_mul, Finset.prod_mul_distrib, Circle.coe_prod]
+      smul_eq_mul, Circle.coe_mul]
     ring
-  calc adelePiFourier K ι (adelePiTensor K φ fun b ↦ ∏ i, g i (b i)) y
+  calc adelePiFourier K ι (adelePiTensor K φ g) y
       = ∫ x : ι → InfiniteAdeleRing K × 𝔸f, F (fun i ↦ (x i).1) * G (fun i ↦ (x i).2)
           ∂Measure.pi fun _ ↦ adeleSelfDualHaar K := by
         rw [adelePiFourier_apply]
@@ -548,9 +552,26 @@ theorem adelePiFourier_adelePiTensor_prod (φ : 𝓢(ι → mixedSpace K, ℂ)) 
         rw [← he.integral_comp' fun p ↦ F p.1 * G p.2]
         simp only [MeasurableEquiv.arrowProdEquivProdArrow_apply]
     _ = _ := by
-        rw [integral_prod_mul, integral_pi_infiniteAdeleHaar_eq_mixedPiFourier,
-          integral_fintype_prod_eq_prod (fun i z ↦ finiteAdeleAddChar K (-(z * (y i).2)) • g i z)]
-        simp only [integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier, adelePiTensor_apply]
+        rw [integral_prod_mul, integral_pi_infiniteAdeleHaar_eq_mixedPiFourier, adelePiTensor_apply]
+        refine congrArg _ (integral_congr_ae (ae_of_all _ fun b ↦ ?_))
+        simp only [G, dotProductBilin_apply_apply, dotProduct, ← Finset.sum_neg_distrib,
+          AddChar.map_sum_eq_prod]
+
+open scoped Classical in
+/-- **The transform on `𝔸_K^ι` acts factorwise**: the transform of `φ ⊗ ∏ᵢ gᵢ` is
+`mixedPiFourier K ι φ ⊗ ∏ᵢ |d_K|^(-1/2) 𝓕_f gᵢ`. No hypothesis on the `gᵢ` is needed. -/
+theorem adelePiFourier_adelePiTensor_prod (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : ι → 𝔸f → ℂ) :
+    adelePiFourier K ι (adelePiTensor K φ fun b ↦ ∏ i, g i (b i)) =
+      adelePiTensor K (mixedPiFourier K ι φ) fun b ↦
+        ∏ i, (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) * finiteAdeleFourier K (g i) (b i) := by
+  rw [adelePiFourier_adelePiTensor]
+  refine congrArg _ (funext fun z ↦ ?_)
+  simp only [VectorFourier.fourierIntegral, dotProductBilin_apply_apply, dotProduct,
+    ← Finset.sum_neg_distrib, AddChar.map_sum_eq_prod, Circle.smul_def, Circle.coe_prod,
+    smul_eq_mul, ← Finset.prod_mul_distrib]
+  rw [integral_fintype_prod_eq_prod fun i b ↦ (finiteAdeleAddChar K (-(b * z i)) : ℂ) * g i b]
+  simp only [← smul_eq_mul (a := ((_ : Circle) : ℂ)), ← Circle.smul_def,
+    integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier]
 
 /-- Schwartz–Bruhat functions on `𝔸_K^ι` are integrable for the product of the self-dual
 measures. -/

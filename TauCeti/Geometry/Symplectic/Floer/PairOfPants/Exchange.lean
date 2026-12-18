@@ -70,8 +70,9 @@ rotation of the end at `∞` under `σ`. The main results are:
 * `TauCeti.Floer.contDiffAt_exchangePerturbation_apply`: for `C^n` Hamiltonians on a normed
   space, the components of the family are `C^n` jointly in the parameter `c`, the domain point of
   `S`, in real coordinates, and the target point; in particular every member is `C^n` jointly in
-  the domain point and the target point (`TauCeti.Floer.contDiffAt_uncurry_exchangePerturbation`),
-  and so is the translated plane datum on all of `ℂ`
+  the domain point and the target point (`TauCeti.Floer.contDiffAt_uncurry_exchangePerturbation`,
+  and on `S × V`, `TauCeti.Floer.contDiffOn_uncurry_exchangePerturbation`), and so is the
+  translated plane datum on all of `ℂ`
   (`TauCeti.Floer.contDiff_uncurry_negativePlanePerturbation_sub`).
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_exchangePerturbation_le`: for
   Hamiltonians on a manifold with a smooth two-form, such as a closed symplectic manifold, the
@@ -346,6 +347,19 @@ theorem exchangePerturbation_add_eq_smul_endAngularForm {c : ℝ} (hc₀ : 0 ≤
   rw [exchangePerturbation_add hc₀ hc₁ hnorm,
     pairOfPantsPerturbation_eq_smul_endAngularForm (r := inf) (by simpa using hw)]
 
+/-- Far out on the output end recentred at `c`, the member `c` of the family, read through
+`w ↦ c + 1 w`, is `H_∞(t) dt`: the form of
+`TauCeti.Floer.exchangePerturbation_add_eq_smul_endAngularForm` taken by the results at an end read
+through an affine map, for `0 ≤ c ≤ 1`. -/
+theorem exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm {c : ℝ} (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) (w : ℂ) (x : M) (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
+    (exchangePerturbation H c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
+      H inf (inf.endCoord w).im x • inf.endAngularForm w := by
+  rw [endSign_inf, neg_one_mul] at hw
+  rw [one_mul, add_comm, ← exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁ hw x]
+  ext v
+  simp
+
 /-- On the part `s > 0` of an input end `q`, for `0 ≤ c ≤ 1`, the components of the member `c` of
 the family are those of the pair-of-pants perturbation. -/
 theorem exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord {c : ℝ} (hc₀ : 0 ≤ c)
@@ -523,7 +537,7 @@ theorem contDiff_uncurry_negativePlanePerturbation_sub {n : ℕ∞} {Hp : ℝ �
     (hH : Periodic Hp 1) (hHs : ContDiff ℝ n (uncurry Hp)) (c : ℝ) (v : ℂ) :
     ContDiff ℝ n (uncurry fun z x ↦
       negativePlanePerturbation Hp (Complex.equivRealProdCLM.symm z - c) x v) := by
-  have h := (SymplecticForm.contDiff_negativePlanePerturbation_apply hH hHs v).comp
+  have h := (contDiff_negativePlanePerturbation_apply hH hHs v).comp
     (f := fun p : (ℝ × ℝ) × V ↦ (p.1 - (c, 0), p.2)) (by fun_prop)
   simp only [Function.comp_def, uncurry,
     TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h
@@ -553,6 +567,16 @@ theorem contDiffAt_uncurry_exchangePerturbation {n : ℕ∞} (hH : ∀ q, Period
       (z, x) :=
   (contDiffAt_exchangePerturbation_apply hH hHs c hz x v).comp (z, x)
     (f := fun p : (ℝ × ℝ) × V ↦ (c, p)) (by fun_prop)
+
+/-- **The family is `C^n` on `S × V`.** For period-one `C^n` Hamiltonians on a normed space, the
+member `c` of the family is `C^n` on `S × V`, jointly in the domain point of `S = ℂ ∖ {0, 1}`, in
+real coordinates, and the target point. -/
+theorem contDiffOn_uncurry_exchangePerturbation {n : ℕ∞} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ n (uncurry (H q))) (c : ℝ) (v : ℂ) :
+    ContDiffOn ℝ n
+      (uncurry fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x v)
+      (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
+  (contDiffAt_uncurry_exchangePerturbation hH hHs c hp.1 p.2 v).contDiffWithinAt
 
 end TauCeti.Floer
 

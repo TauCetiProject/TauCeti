@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Geometry.Manifold.ContMDiffMap
+public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Basic lemmas on bundled `C^n` maps
@@ -16,7 +17,9 @@ This file evaluates Mathlib's basic bundled `C^n` maps (`ContMDiffMap.id`, `Cont
 `C^n` function `e^{t f}` of a real `C^n` function `f` (`ContMDiffMap.expMul`), with inverse
 `e^{-t f}` (`ContMDiffMap.expMul_mul_expMul_neg`). A continuous map is a `C⁰` map
 (`ContMDiffMap.ofContinuous`), with the order written as the cast of the natural number `0`, and a
-`C^n` map between normed spaces is a bundled `C^n` map (`ContMDiffMap.ofContDiff`).
+`C^n` map between normed spaces is a bundled `C^n` map (`ContMDiffMap.ofContDiff`). For `n ≠ 0`,
+the derivative of a composite of bundled `C^n` maps is the composite of their derivatives
+(`ContMDiffMap.mfderiv_comp`).
 -/
 
 public section
@@ -43,6 +46,12 @@ theorem coe_id : ⇑(ContMDiffMap.id : C^n⟮I, M; I, M⟯) = _root_.id :=
 @[simp, grind =]
 theorem id_apply (x : M) : (ContMDiffMap.id : C^n⟮I, M; I, M⟯) x = x :=
   rfl
+
+/-- The composition of bundled `C^n` maps coerces to function composition. -/
+@[simp]
+theorem coe_comp (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) :
+    ⇑(g.comp f) = g ∘ f :=
+  funext (g.comp_apply f)
 
 /-- The constant `C^n` map with value `y` takes the value `y` at every point. -/
 @[simp, grind =]
@@ -84,6 +93,12 @@ def ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : C^n⟮𝓘(𝕜, E), E;
 @[simp]
 theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff f hf) = f :=
   (rfl)
+
+/-- **The chain rule** for bundled `C^n` maps with `n ≠ 0`: `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`. -/
+theorem mfderiv_comp (hn : n ≠ 0) (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) (x : M) :
+    mfderiv I J (g.comp f) x = (mfderiv I' J g (f x)).comp (mfderiv I I' f x) := by
+  rw [coe_comp]
+  exact _root_.mfderiv_comp x (g.contMDiff.mdifferentiableAt hn) (f.contMDiff.mdifferentiableAt hn)
 
 section Exp
 

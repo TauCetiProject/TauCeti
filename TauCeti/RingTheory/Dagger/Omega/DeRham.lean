@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Dagger.Omega.Basic
 public import TauCeti.RingTheory.Dagger.Noetherian
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -55,6 +56,8 @@ one: `d (Xᵢ dXⱼ) = dXᵢ ∧ dXⱼ ≠ 0` for `i ≠ j`.
 * `TauCeti.Dagger.Omega.extDeriv_smul_ιMulti`: `d (a • db₁ ∧ ⋯ ∧ dbₙ) = da ∧ db₁ ∧ ⋯ ∧ dbₙ`.
 * `TauCeti.Dagger.Omega.extDeriv_mem_exteriorPower`: it maps `⋀ⁿ` into `⋀ⁿ⁺¹`.
 * `TauCeti.Dagger.Omega.extDeriv_extDeriv`: `d ∘ d = 0`.
+* `TauCeti.Dagger.Omega.isDGAlgebra`: it makes `ExteriorAlgebra A (Omega K A)` a differential
+  graded `K`-algebra.
 * `TauCeti.Dagger.Omega.extDeriv_unique`: the properties above determine it.
 * `TauCeti.Dagger.Omega.map_ofKaehler_extDeriv`: it is compatible with the algebraic exterior
   derivative along `Ω[A⁄K] → Ω¹_A`.
@@ -302,6 +305,21 @@ theorem extDeriv_extDeriv (x : ExteriorAlgebra A (Omega K A)) :
 @[simp]
 theorem extDeriv_comp_extDeriv : (extDeriv K A).comp (extDeriv K A) = 0 :=
   LinearMap.ext extDeriv_extDeriv
+
+variable (K A) in
+/-- **The overconvergent de Rham complex is a differential graded `K`-algebra**, graded by exterior
+degree. -/
+theorem isDGAlgebra :
+    IsDGAlgebra (ExteriorAlgebra.restrictScalarsIntegerGrading K A (Omega K A)) (extDeriv K A) :=
+  ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading extDeriv_mem_exteriorPower
+    extDeriv_extDeriv extDeriv_mul
+
+variable (K A) in
+/-- The exterior derivative on universally finite differential forms is an exterior derivative
+extending the universal derivation `d K A`. -/
+theorem isExtDeriv_extDeriv : (d K A).IsExtDeriv (extDeriv K A) where
+  toIsDGAlgebra := isDGAlgebra K A
+  map_algebraMap_eq_ι := extDeriv_algebraMap
 
 /-- **Uniqueness of the exterior derivative**: a `K`-linear endomorphism of `⋀_A Ω¹_A` that is
 the universal derivation in degree zero, kills `d (d a)`, and satisfies the graded Leibniz rule is

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 
 /-!
@@ -197,13 +198,10 @@ theorem tendsto_fderiv_planarNewtonianKernel_convolution_cocompact (hf : ContDif
     Tendsto (fderiv ℝ (planarNewtonianKernel ⋆ f)) (cocompact ℂ) (𝓝 0) := by
   -- `D(G ⋆ f) = G ⋆ Df`, where the convolution of the operator-valued `Df` is along scalar
   -- multiplication.
-  have hL : ((lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompR ℂ) = lsmul ℝ ℝ := by
-    ext
-    simp
   have hD : fderiv ℝ (planarNewtonianKernel ⋆ f) = planarNewtonianKernel ⋆ fderiv ℝ f := by
     funext z
     rw [(hc.hasFDerivAt_convolution_right (lsmul ℝ ℝ) locallyIntegrable_planarNewtonianKernel
-      hf z).fderiv, hL]
+      hf z).fderiv, precompR_lsmul]
   have h := tendsto_planarNewtonianKernel_convolution_sub_cocompact (hc.fderiv (𝕜 := ℝ))
   rw [integral_fderiv_eq_zero_of_hasCompactSupport hf hc] at h
   simpa [hD] using h
@@ -244,6 +242,13 @@ theorem planarNewtonianKernel_comp_convolution (g : E → F) :
     e.toHomeomorph.measurableEmbedding planarNewtonianKernel (g ∘ e.symm)
   have hg : (g ∘ e.symm) ∘ e.toLinearEquiv.toAddEquiv = g := funext fun x ↦ by simp
   rwa [hg] at h
+
+/-- The planar Newtonian potential in isometric coordinates as an integral:
+`((G ∘ e) ⋆ f)(x) = ∫ G(e y - e x) f(y) dy`. -/
+theorem planarNewtonianKernel_comp_convolution_apply {f : E → ℝ} (x : E) :
+    ((planarNewtonianKernel ∘ e) ⋆ f) x = ∫ y, planarNewtonianKernel (e y - e x) * f y := by
+  rw [convolution_eq_swap]
+  simp [planarNewtonianKernel_sub_comm (e x)]
 
 /-- The planar Newtonian potential `(G ∘ e) ⋆ g` of a `C^k` function `g` with compact support, in
 the coordinates of a linear isometry `e`, is `C^k`. -/

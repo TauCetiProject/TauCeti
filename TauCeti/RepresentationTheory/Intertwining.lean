@@ -40,10 +40,17 @@ taking invariants under it.
   intertwining maps into the factors.
 * `Representation.IntertwiningMap.lcomp`: precomposition with an intertwining map, as an
   intertwining map of the conjugation representations `Representation.linHom`.
+* `Representation.IntertwiningMap.compRight`: postcomposition with an intertwining map, as an
+  intertwining map of the conjugation representations, with its laws
+  `IntertwiningMap.compRight_id` and `IntertwiningMap.compRight_comp`.
 * `Representation.intertwiningDefectAt`: the intertwining defect `σ g ∘ₗ f - f ∘ₗ ρ g` at `g`,
   a linear map on `V →ₗ[K] W` that vanishes exactly on the maps intertwining the action of `g`.
 * `Representation.IntertwiningMap.res` and `Representation.Equiv.res`: restriction of an
   intertwining map or an equivalence along a monoid homomorphism `H →* G`.
+* `Representation.IntertwiningMap.resLinearEquivOfSurjective`: along a surjective homomorphism,
+  restriction is a linear equivalence of intertwining spaces.
+* `Representation.nonempty_equiv_comp_iff_of_surjective`: along a surjective homomorphism,
+  restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
@@ -57,6 +64,8 @@ taking invariants under it.
   of the source and of the target.
 * `Representation.Equiv.ofBasisAction`: build an equivalence from matching coordinate actions.
 * `Representation.Equiv.ofClosureEqTop`: build an equivalence from equivariance on generators.
+* `Representation.Equiv.trivialCongr`: transport trivial representations along a linear
+  equivalence, without supplying an equivariance proof.
 
 ## Main results
 
@@ -69,6 +78,8 @@ taking invariants under it.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
+* `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
+  action of a central monoid-algebra element, as intertwining maps.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
@@ -76,6 +87,7 @@ taking invariants under it.
   representation acts trivially in each of its quotients.
 * `Representation.IntertwiningMap.ker_le_ker_of_injective`: an element acting trivially in a
   representation acts trivially in each of its subrepresentations.
+* `Representation.prod_apply`: the direct sum `ρ.prod σ` acts by `(ρ g).prodMap (σ g)`.
 * `Representation.mul_mul_inv_eq_smul_of_mul_eq_smul_mul`: a relation `ρ g * f = c • (f * ρ g)`
   says that conjugation by `ρ g` scales `f` by `c`.
 * `Representation.isIntertwiningMap_iff_of_closure_eq_top`: equivariance may be tested on a
@@ -89,6 +101,31 @@ taking invariants under it.
 -/
 
 public section
+
+namespace Representation.Equiv
+
+section Trivial
+
+variable {R : Type*} [Semiring R] (G : Type*) [Monoid G]
+  {V W : Type*} [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+
+/-- A linear equivalence induces an equivalence between the trivial representations. -/
+def trivialCongr (e : V ≃ₗ[R] W) :
+    (Representation.trivial R G V).Equiv (Representation.trivial R G W) :=
+  .mk e (fun g ↦ LinearMap.ext fun x ↦ by simp)
+
+/-- Transport of trivial representations acts by the original linear equivalence. -/
+@[simp]
+theorem trivialCongr_apply (e : V ≃ₗ[R] W) (x : V) : trivialCongr G e x = e x := (rfl)
+
+/-- The inverse transport of trivial representations acts by the inverse linear equivalence. -/
+@[simp]
+theorem trivialCongr_symm_apply (e : V ≃ₗ[R] W) (x : W) :
+    (trivialCongr G e).symm x = e.symm x := (rfl)
+
+end Trivial
+
+end Representation.Equiv
 
 namespace Representation.IntertwiningMap
 
@@ -199,6 +236,12 @@ theorem apply_asAlgebraHom (f : IntertwiningMap ρ σ) (r : MonoidAlgebra A G) (
     f (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (f v) :=
   (equivLinearMapAsModule ρ σ f).map_smul r (ρ.asModuleEquiv.symm v)
 
+/-- An intertwining map commutes with the action of a central monoid-algebra element. -/
+theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A G}
+    (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) :
+    f.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp f :=
+  DFunLike.ext _ _ fun v ↦ f.apply_asAlgebraHom z v
+
 section lcomp
 
 variable {A G V V' W : Type*} [CommSemiring A] [Group G]
@@ -229,6 +272,45 @@ theorem lcomp_comp_toLinearMap {V₀ : Type*} [AddCommMonoid V₀] [Module A V�
   (rfl)
 
 end lcomp
+
+section compRight
+
+variable {A G V W W' W'' : Type*} [CommSemiring A] [Group G]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] [AddCommMonoid W'] [Module A W']
+  [AddCommMonoid W''] [Module A W''] {σ : Representation A G W} {σ' : Representation A G W'}
+  {σ'' : Representation A G W''}
+
+/-- **Postcomposition with an intertwining map.** An intertwining map `u : σ → σ'` induces the
+intertwining map `φ ↦ u ∘ φ` from the conjugation representation `linHom ρ σ` to
+`linHom ρ σ'`. -/
+def compRight (u : IntertwiningMap σ σ') (ρ : Representation A G V) :
+    IntertwiningMap (linHom ρ σ) (linHom ρ σ') where
+  toLinearMap := LinearMap.compRight A u.toLinearMap
+  isIntertwining' g := by
+    ext φ v
+    simp [linHom_apply, IntertwiningMap.isIntertwining]
+
+@[simp]
+theorem compRight_apply (u : IntertwiningMap σ σ') (ρ : Representation A G V) (φ : V →ₗ[A] W) :
+    u.compRight ρ φ = u.toLinearMap ∘ₗ φ :=
+  (rfl)
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem compRight_id (ρ : Representation A G V) :
+    (id σ).compRight ρ = id (linHom ρ σ) := by
+  ext φ v
+  simp
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+@[simp]
+theorem compRight_comp (u' : IntertwiningMap σ' σ'') (u : IntertwiningMap σ σ')
+    (ρ : Representation A G V) :
+    (u'.comp u).compRight ρ = (u'.compRight ρ).comp (u.compRight ρ) := by
+  ext φ v
+  simp
+
+end compRight
 
 section Restriction
 
@@ -262,6 +344,42 @@ theorem res_comp (ψ : IntertwiningMap σ τ) (φ : IntertwiningMap ρ σ) (f : 
   (rfl)
 
 end Restriction
+
+section RestrictionSurjective
+
+variable {A G H V W : Type*} [CommSemiring A] [Monoid G] [Monoid H]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- **Restriction along a surjective homomorphism is a linear equivalence of intertwining
+spaces.** For surjective `f : H →* G`, a linear map intertwining `ρ ∘ f` and `σ ∘ f` intertwines
+`ρ` and `σ`, since every element of `G` is some `f h`; so `Representation.IntertwiningMap.res`
+identifies `Hom_G(ρ, σ)` with `Hom_H(ρ ∘ f, σ ∘ f)`. -/
+def resLinearEquivOfSurjective (f : H →* G) (hf : Function.Surjective f) :
+    IntertwiningMap ρ σ ≃ₗ[A] IntertwiningMap (ρ.comp f) (σ.comp f) where
+  toFun φ := φ.res f
+  invFun ψ :=
+    { toLinearMap := ψ.toLinearMap
+      isIntertwining' g := by
+        obtain ⟨h, rfl⟩ := hf g
+        exact ψ.isIntertwining' h }
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+  left_inv _ := (rfl)
+  right_inv _ := (rfl)
+
+@[simp]
+theorem resLinearEquivOfSurjective_apply (f : H →* G) (hf : Function.Surjective f)
+    (φ : IntertwiningMap ρ σ) : resLinearEquivOfSurjective f hf φ = φ.res f :=
+  (rfl)
+
+@[simp]
+theorem coe_resLinearEquivOfSurjective_symm_apply (f : H →* G) (hf : Function.Surjective f)
+    (ψ : IntertwiningMap (ρ.comp f) (σ.comp f)) :
+    ⇑((resLinearEquivOfSurjective f hf).symm ψ) = ψ :=
+  (rfl)
+
+end RestrictionSurjective
 
 section Stabilizer
 
@@ -342,6 +460,20 @@ theorem mul_mul_inv_eq_smul_of_mul_eq_smul_mul {ρ : Representation K G V} {f : 
   simp [h, mul_assoc, ← map_mul]
 
 end Conjugation
+
+section Prod
+
+variable {k G V W : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+  [AddCommMonoid W] [Module k W]
+
+/-- The direct sum `ρ.prod σ` acts by the componentwise product of the two actions. Mathlib
+states only the applied form `Representation.prod_apply_apply`. This is not a simp lemma: it would
+unfold `ρ.prod σ g` before lemmas about the direct sum, such as its character, can apply. -/
+theorem prod_apply (ρ : Representation k G V) (σ : Representation k G W) (g : G) :
+    ρ.prod σ g = (ρ g).prodMap (σ g) :=
+  (rfl)
+
+end Prod
 
 end Representation
 
@@ -473,6 +605,16 @@ theorem res_refl (f : H →* G) : (refl ρ).res f = refl (ρ.comp f) :=
 theorem res_trans (e : Equiv ρ σ) (e' : Equiv σ τ) (f : H →* G) :
     (e.trans e').res f = (e.res f).trans (e'.res f) :=
   (rfl)
+
+/-- **Equivalence along a surjective homomorphism**: for surjective `f : H →* G`, the restrictions
+`ρ ∘ f` and `σ ∘ f` are equivalent exactly when `ρ` and `σ` are, since a linear isomorphism
+intertwining the action of every `f h` intertwines the action of every element of `G`. -/
+theorem _root_.Representation.nonempty_equiv_comp_iff_of_surjective (f : H →* G)
+    (hf : Function.Surjective f) :
+    Nonempty (Equiv (ρ.comp f) (σ.comp f)) ↔ Nonempty (Equiv ρ σ) :=
+  ⟨fun ⟨e⟩ ↦ ⟨.mk e.toLinearEquiv fun g ↦ by
+      obtain ⟨h, rfl⟩ := hf g
+      exact e.isIntertwining' h⟩, fun ⟨e⟩ ↦ ⟨e.res f⟩⟩
 
 end Restriction
 
@@ -614,6 +756,11 @@ intertwining map of the dual representations. -/
 def IntertwiningMap.dualMap (f : IntertwiningMap ρ σ) : IntertwiningMap σ.dual ρ.dual :=
   f.toLinearMap.dualMap.intertwiningMap_of_isIntertwiningMap σ.dual ρ.dual
     (IsIntertwiningMap.dualMap ⟨f.isIntertwining⟩).isIntertwining
+
+/-- The underlying linear map of the intertwining transpose is the algebraic transpose. -/
+@[simp]
+theorem IntertwiningMap.toLinearMap_dualMap (f : IntertwiningMap ρ σ) :
+    f.dualMap.toLinearMap = f.toLinearMap.dualMap := (rfl)
 
 @[simp]
 theorem IntertwiningMap.dualMap_apply_apply (f : IntertwiningMap ρ σ) (φ : Module.Dual A W)

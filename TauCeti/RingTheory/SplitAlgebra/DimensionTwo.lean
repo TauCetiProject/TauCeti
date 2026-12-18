@@ -10,8 +10,7 @@ public import TauCeti.RingTheory.Splinter.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
-import TauCeti.RingTheory.SplitAlgebra.Descent
-import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Splinter.Descent
 
 /-!
 # The direct summand theorem in dimension at most two
@@ -93,13 +92,10 @@ algebra is checked at the maximal ideals, where it is the direct summand theorem
 most two. -/
 theorem Splinter.of_isRegularRing_of_ringKrullDim_le_two {R : Type*} [CommRing R]
     [IsRegularRing R] (hdim : ringKrullDim R ≤ 2) : Splinter R := by
-  refine ⟨inferInstance, inferInstance, fun S _ _ _ hinj ↦ ?_⟩
-  have := Module.finitePresentation_of_finite R S
-  refine splitAlgebra_iff_localized_maximal.2 fun m _ ↦ ?_
+  refine of_localization_maximal fun m _ ↦ ⟨inferInstance, inferInstance, fun S _ _ _ hinj ↦ ?_⟩
   have hm : ringKrullDim (Localization.AtPrime m) ≤ 2 := by
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height m]
     exact m.height_le_ringKrullDim_of_ne_top IsPrime.ne_top' |>.trans hdim
-  exact IsRegularLocalRing.splitAlgebra_of_ringKrullDim_le_two hm
-    (Algebra.TensorProduct.includeLeft_injective (S := Localization.AtPrime m) hinj)
+  exact IsRegularLocalRing.splitAlgebra_of_ringKrullDim_le_two hm hinj
 
 end TauCeti

@@ -334,7 +334,7 @@ end GroupAlgebraLattice
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {κ : Type*}
 
 /-- `K[Y] → U` carries evaluation at `e_y` to evaluation at `K_y`. -/

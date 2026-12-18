@@ -14,11 +14,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousAlternatingMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.AlmostComplex.Determinant
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -51,13 +54,28 @@ differential of a real function `f` is the one-form `d^c_J f = -(1/2) df ∘ J`.
   at least `R` is bounded by `ε + C R² / 2`.
 * `TauCeti.AlmostComplexStructure.integral_twistedDifferential_wedge_eq`: integration by parts.
   For a compactly supported form `η` of complementary degree,
-  `∫ d^c_J g ∧ η = (det J / 2) ∫ g d((-J)^* η)`, where `((-J)^* η)(x)(v₁, …, vₘ) =
+  `∫ d^c_J g ∧ η = (1 / 2) ∫ g d((-J)^* η)`, where `((-J)^* η)(x)(v₁, …, vₘ) =
   η(x)(-J v₁, …, -J vₘ)` precomposes each value of `η` with `-J` and keeps the base point fixed.
   Precomposing the integrand with `J` in each fibre moves `J` from `dg` onto `η` at the cost of
-  `det J`, and then `g` absorbs the derivative. The right side involves `g` but not its
+  `det J = 1` (`TauCeti.AlmostComplexStructure.det_toLinearMap`), and then `g` absorbs the
+  derivative. The right side involves `g` but not its
   derivative.
 * `TauCeti.AlmostComplexStructure.exists_abs_integral_twistedDifferential_wedge_le`: the
   resulting bound of `∫ d^c_J g ∧ η` by a constant times `sup ‖Dη‖ ∫_K |g|`.
+
+**A varying almost complex structure.** In a chart adapted to a pseudoholomorphic curve, or after
+pulling back by a nonlinear map, the almost complex structure is a `C¹` family `x ↦ J x` rather than
+a constant, and the twisted differential is taken at each point for the structure there,
+`x ↦ d^c_(J x) g (x)`. Integration by parts holds in the same form.
+
+* `TauCeti.AlmostComplexStructure.integral_twistedDifferential_wedge_eq_of_contDiff`:
+  `∫ d^c_(J x) g ∧ η = (1 / 2) ∫ g d((-J)^* η)` with `((-J)^* η)(x) = η(x)(-J(x) ·, …)`.
+* `TauCeti.AlmostComplexStructure.exists_abs_integral_twistedDifferential_wedge_le_of_contDiff`:
+  the bound of `∫ d^c_(J x) g ∧ η` by a constant depending only on the basis times
+  `(M ^ m sup ‖Dη‖ + m M ^ (m - 1) M' sup ‖η‖) ∫_K |g|`, where `M` and `M'` bound `‖J‖` and `‖DJ‖`
+  on `K`. The derivative of `J` enters multiplied by `sup ‖η‖`, with no derivative of `η`.
+
+The statements for a constant `J` are the case of a constant family.
 -/
 
 public section
@@ -173,42 +191,59 @@ theorem extDeriv_twistedDifferential_apply (f : E → ℝ) (x v w : E) :
       fderiv_zero_of_not_differentiableAt hd]
     simp
 
+/-! ### Integration by parts for a varying almost complex structure -/
+
+/-- The twisted differential of a `C¹` function for a continuous family of almost complex
+structures, `x ↦ d^c_(J x) f (x)`, is continuous. -/
+theorem continuous_twistedDifferential_of_continuous {J : E → AlmostComplexStructure E}
+    (hJ : Continuous fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) {f : E → ℝ}
+    (hf : ContDiff ℝ 1 f) : Continuous fun x ↦ (J x).twistedDifferential f x := by
+  simp only [twistedDifferential]
+  exact (ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ) (0 : Fin 1)).continuous.comp
+    (((hf.continuous_fderiv one_ne_zero).clm_comp hJ).const_smul (-2⁻¹ : ℝ))
+
 open MeasureTheory in
-/-- **Integration by parts for the twisted differential.** For a C1 function `g` and a compactly
-supported C1 form `η` of degree `m` on a space of dimension `1 + m`,
-`∫ d^c_J g ∧ η = (det J / 2) ∫ g d((-J)^* η)`, the top-degree coefficients being taken on a basis
-`b` and integrated against its Haar measure. Here `(-J)^* η` is the form
-`x ↦ η(x)(-J v₁, …, -J vₘ)`, which precomposes each value of `η` with the inverse `-J` of `J` and
-keeps the base point fixed. -/
-theorem integral_twistedDifferential_wedge_eq [MeasurableSpace E] [BorelSpace E] {m : ℕ}
-    (b : Module.Basis (Fin (1 + m)) ℝ E) {g : E → ℝ} {η : E → E [⋀^Fin m]→L[ℝ] ℝ}
-    (hg : ContDiff ℝ 1 g) (hη : ContDiff ℝ 1 η) (hc : HasCompactSupport η) :
-    ∫ x, wedge (J.twistedDifferential g x) (η x) b ∂b.addHaar =
-      LinearMap.det J.toLinearMap / 2 * ∫ x, g x * extDeriv
-        (fun y ↦ (η y).compContinuousLinearMap (-LinearMap.toContinuousLinearMap J.toLinearMap)) x
+/-- **Integration by parts for the twisted differential of a varying almost complex structure.**
+Let `J` be a `C¹` family of almost complex structures. For a `C¹` function `g` and a compactly
+supported `C¹` form `η` of degree `m` on a space of dimension `1 + m`,
+`∫ d^c_(J x) g ∧ η = (1 / 2) ∫ g d((-J)^* η)`, the top-degree coefficients being taken on a
+basis `b` and integrated against its Haar measure. Here `(-J)^* η` is the form
+`x ↦ η(x)(-J(x) v₁, …, -J(x) vₘ)`, which precomposes each value of `η` with the inverse `-J(x)` of
+`J(x)` and keeps the base point fixed. -/
+theorem integral_twistedDifferential_wedge_eq_of_contDiff [MeasurableSpace E] [BorelSpace E]
+    {m : ℕ} (b : Module.Basis (Fin (1 + m)) ℝ E) {J : E → AlmostComplexStructure E}
+    (hJ : ContDiff ℝ 1 fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) {g : E → ℝ}
+    {η : E → E [⋀^Fin m]→L[ℝ] ℝ} (hg : ContDiff ℝ 1 g) (hη : ContDiff ℝ 1 η)
+    (hc : HasCompactSupport η) :
+    ∫ x, wedge ((J x).twistedDifferential g x) (η x) b ∂b.addHaar =
+      2⁻¹ * ∫ x, g x * extDeriv
+        (fun y ↦ (η y).compContinuousLinearMap
+          (-LinearMap.toContinuousLinearMap (J y).toLinearMap)) x
         (b ∘ Fin.cast (by omega)) ∂b.addHaar := by
-  set J' := LinearMap.toContinuousLinearMap J.toLinearMap
-  set η' := fun y ↦ (η y).compContinuousLinearMap (-J')
-  -- Pointwise, precomposing with `J` in the fibre turns `d^c_J g ∧ η` into `-(det J / 2) dg ∧ η'`.
-  have hpt (x : E) : wedge (J.twistedDifferential g x) (η x) b =
-      -(LinearMap.det J.toLinearMap / 2) *
+  set J' := fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap
+  set η' := fun y ↦ (η y).compContinuousLinearMap (-J' y)
+  -- Pointwise, precomposing with `J x` in the fibre turns `d^c_(J x) g ∧ η` into
+  -- `-(det J / 2) dg ∧ η' = -(1 / 2) dg ∧ η'`.
+  have hpt (x : E) : wedge ((J x).twistedDifferential g x) (η x) b =
+      -2⁻¹ *
         wedge (ofSubsingleton ℝ E ℝ (0 : Fin 1) (fderiv ℝ g x)) (η' x) b := by
-    have h₁ : J.twistedDifferential g x = (-2⁻¹ : ℝ) •
-        (ofSubsingleton ℝ E ℝ (0 : Fin 1) (fderiv ℝ g x)).compContinuousLinearMap J' := by
+    have h₁ : (J x).twistedDifferential g x = (-2⁻¹ : ℝ) •
+        (ofSubsingleton ℝ E ℝ (0 : Fin 1) (fderiv ℝ g x)).compContinuousLinearMap (J' x) := by
       ext v
       simp [J']
-    have h₂ : η x = (η' x).compContinuousLinearMap J' := by
+    have h₂ : η x = (η' x).compContinuousLinearMap (J' x) := by
       ext v
       simp only [η', compContinuousLinearMap_apply]
       congr 1
       funext i
-      simp [J', J.apply_apply]
+      simp [J', (J x).apply_apply]
     rw [h₁, h₂, wedge_smul_left, wedge_compContinuousLinearMap,
       smul_apply, compContinuousLinearMap_apply_basis]
     simp [J']
-    ring
-  have hη' : ContDiff ℝ 1 η' :=
-    (compContinuousLinearMapCLM (F := ℝ) (ι := Fin m) (-J')).contDiff.comp hη
+  have hη' : ContDiff ℝ 1 η' := by
+    have h := ((contDiff_compContinuousLinearMapCLM (𝕜 := ℝ) (E := E) (F := E) (G := ℝ)
+      (ι := Fin m) 1).comp hJ.neg).clm_apply hη
+    simpa only [Function.comp_def, Pi.neg_apply, compContinuousLinearMapCLM_apply] using h
   have hcη' : HasCompactSupport η' := hc.mono fun x hx h ↦ hx (by ext; simp [η', h])
   have hg' : ContDiff ℝ 1 fun x ↦ constOfIsEmpty ℝ E (Fin 0) (g x) :=
     (constOfIsEmptyLIE ℝ E ℝ (Fin 0)).contDiff.comp hg
@@ -226,9 +261,103 @@ theorem integral_twistedDifferential_wedge_eq [MeasurableSpace E] [BorelSpace E]
   ring
 
 open MeasureTheory in
+/-- **Integration by parts for the twisted differential.** For a C1 function `g` and a compactly
+supported C1 form `η` of degree `m` on a space of dimension `1 + m`,
+`∫ d^c_J g ∧ η = (1 / 2) ∫ g d((-J)^* η)`, the top-degree coefficients being taken on a basis
+`b` and integrated against its Haar measure. Here `(-J)^* η` is the form
+`x ↦ η(x)(-J v₁, …, -J vₘ)`, which precomposes each value of `η` with the inverse `-J` of `J` and
+keeps the base point fixed. This is the case of a constant family in
+`TauCeti.AlmostComplexStructure.integral_twistedDifferential_wedge_eq_of_contDiff`. -/
+theorem integral_twistedDifferential_wedge_eq [MeasurableSpace E] [BorelSpace E] {m : ℕ}
+    (b : Module.Basis (Fin (1 + m)) ℝ E) {g : E → ℝ} {η : E → E [⋀^Fin m]→L[ℝ] ℝ}
+    (hg : ContDiff ℝ 1 g) (hη : ContDiff ℝ 1 η) (hc : HasCompactSupport η) :
+    ∫ x, wedge (J.twistedDifferential g x) (η x) b ∂b.addHaar =
+      2⁻¹ * ∫ x, g x * extDeriv
+        (fun y ↦ (η y).compContinuousLinearMap (-LinearMap.toContinuousLinearMap J.toLinearMap)) x
+        (b ∘ Fin.cast (by omega)) ∂b.addHaar :=
+  integral_twistedDifferential_wedge_eq_of_contDiff b (J := fun _ ↦ J) contDiff_const hg hη hc
+
+open MeasureTheory in
+/-- **The integral of `d^c_J g ∧ η` for a varying almost complex structure.** There is a constant
+`C`, depending only on the basis `b`, with the following property. Let `J` be a `C¹` family of
+almost complex structures, `g` a `C¹` function with `|g| ≤ G` on a compact set `K`, and `η` a `C¹`
+form of degree `m` supported in `K`, and on `K` let `‖J‖ ≤ M`, `‖DJ‖ ≤ M'`, `‖η‖ ≤ A₀` and
+`‖Dη‖ ≤ A`. Then
+
+`|∫ d^c_(J x) g ∧ η| ≤ C (M ^ m A + m M ^ (m - 1) M' A₀) ∫_K G`.
+
+Integration by parts moves the derivative from `g` onto `(-J)^* η`, whose derivative is bounded
+by `M ^ m A + m M ^ (m - 1) M' A₀`: the second term comes from the derivative of `J`. -/
+theorem exists_abs_integral_twistedDifferential_wedge_le_of_contDiff [MeasurableSpace E]
+    [BorelSpace E] {m : ℕ} (b : Module.Basis (Fin (1 + m)) ℝ E) :
+    ∃ C, 0 ≤ C ∧ ∀ ⦃J : E → AlmostComplexStructure E⦄ ⦃g : E → ℝ⦄
+      ⦃η : E → E [⋀^Fin m]→L[ℝ] ℝ⦄ ⦃K : Set E⦄ ⦃G : E → ℝ⦄ ⦃M M' A₀ A : ℝ⦄,
+      ContDiff ℝ 1 (fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) →
+      ContDiff ℝ 1 g → ContDiff ℝ 1 η → IsCompact K → tsupport η ⊆ K →
+      IntegrableOn G K b.addHaar → (∀ x ∈ K, |g x| ≤ G x) →
+      (∀ x ∈ K, ‖LinearMap.toContinuousLinearMap (J x).toLinearMap‖ ≤ M) →
+      (∀ x ∈ K, ‖fderiv ℝ (fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap) x‖ ≤ M') →
+      (∀ x ∈ K, ‖η x‖ ≤ A₀) → (∀ x ∈ K, ‖fderiv ℝ η x‖ ≤ A) →
+      |∫ x, wedge ((J x).twistedDifferential g x) (η x) b ∂b.addHaar| ≤
+        C * ((M ^ m * A + m * M ^ (m - 1) * M' * A₀) * ∫ x in K, G x ∂b.addHaar) := by
+  let b' := ⇑b ∘ Fin.cast (show m + 1 = 1 + m by omega)
+  refine ⟨(m + 1) * (∏ i, ‖b' i‖) / 2, by positivity, ?_⟩
+  intro J g η K G M M' A₀ A hJ hg hη hK hηK hG hgG hJM hJM' hηA₀ hηA
+  set J' := fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap
+  set η' := fun y ↦ (η y).compContinuousLinearMap (-J' y)
+  have hη0 (x) (hx : x ∉ K) : η x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hηK h)
+  rcases Set.eq_empty_or_nonempty K with rfl | ⟨x₀, hx₀⟩
+  · -- With `K` empty the form `η` vanishes, and so does the integrand.
+    have hηz : η = 0 := funext fun x ↦ hη0 x (Set.notMem_empty x)
+    simp [hηz]
+  rw [integral_twistedDifferential_wedge_eq_of_contDiff b hJ hg hη
+    (hK.of_isClosed_subset (isClosed_tsupport η) hηK)]
+  -- The derivative of `(-J)^* η` has a term from `Dη` and a term from `DJ`.
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hJM x₀ hx₀)
+  have hnorm (x) (hx : x ∈ K) :
+      ‖extDeriv η' x‖ ≤ (m + 1) * (M ^ m * A + m * M ^ (m - 1) * M' * A₀) := by
+    have hD := norm_fderiv_continuousAlternatingMapCompContinuousLinearMap_le
+      (hη.differentiable one_ne_zero x) (hJ.differentiable one_ne_zero x).neg
+    simp only [Fintype.card_fin, Pi.neg_apply, norm_neg, fderiv_neg] at hD
+    refine (norm_alternatizeUncurryFin_le _).trans (mul_le_mul_of_nonneg_left (hD.trans ?_)
+      (by positivity))
+    have hJx := hJM x hx
+    have hDηx := hηA x hx
+    have hηx := hηA₀ x hx
+    have hDJx := hJM' x hx
+    have hA₀ : 0 ≤ A₀ := (norm_nonneg _).trans hηx
+    calc _ ≤ M ^ m * A + m * M ^ (m - 1) * A₀ * M' := by gcongr
+      _ = _ := by ring
+  have hη'K : tsupport η' ⊆ K := (closure_mono (Function.support_subset_iff'.2 fun x hx ↦ by
+    ext v
+    simp [η', Function.notMem_support.1 hx])).trans hηK
+  have hvan (x : E) (hx : x ∉ K) : g x * extDeriv η' x b' = 0 := by
+    have hD0 : fderiv ℝ η' x = 0 :=
+      image_eq_zero_of_notMem_tsupport fun h ↦ hx (hη'K (tsupport_fderiv_subset ℝ h))
+    simp [extDeriv, hD0, ← alternatizeUncurryFinCLM_apply]
+  set B := M ^ m * A + m * M ^ (m - 1) * M' * A₀
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hvan, abs_mul, abs_inv, abs_two]
+  calc 2⁻¹ * |∫ x in K, g x * extDeriv η' x b' ∂b.addHaar|
+      ≤ 2⁻¹ * ∫ x in K, (m + 1) * B * (∏ i, ‖b' i‖) * G x ∂b.addHaar := by
+        gcongr
+        rw [← Real.norm_eq_abs]
+        refine norm_integral_le_of_norm_le (hG.const_mul _)
+          (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
+        have hD : |extDeriv η' x b'| ≤ (m + 1) * B * ∏ i, ‖b' i‖ := by
+          rw [← Real.norm_eq_abs]
+          exact ((extDeriv η' x).le_opNorm b').trans (by gcongr; exact hnorm x hx)
+        rw [Real.norm_eq_abs, abs_mul, mul_comm _ (G x)]
+        exact mul_le_mul (hgG x hx) hD (abs_nonneg _) ((abs_nonneg _).trans (hgG x hx))
+    _ = _ := by
+        rw [integral_const_mul]
+        ring
+
+open MeasureTheory in
 /-- The integral of `d^c_J g ∧ η`, for a C1 function `g` with `|g| ≤ G` on a compact set `K` and
 a C1 form `η` supported in `K` with `‖Dη‖ ≤ A`, is at most a constant depending only on `J` and
-the basis `b` times `A ∫_K G`. Integration by parts moves the derivative from `g` onto `η`. -/
+the basis `b` times `A ∫_K G`. Integration by parts moves the derivative from `g` onto `η`. This
+is the case of a constant family in
+`TauCeti.AlmostComplexStructure.exists_abs_integral_twistedDifferential_wedge_le_of_contDiff`. -/
 theorem exists_abs_integral_twistedDifferential_wedge_le [MeasurableSpace E] [BorelSpace E]
     {m : ℕ} (b : Module.Basis (Fin (1 + m)) ℝ E) :
     ∃ C, 0 ≤ C ∧ ∀ ⦃g : E → ℝ⦄ ⦃η : E → E [⋀^Fin m]→L[ℝ] ℝ⦄ ⦃K : Set E⦄ ⦃G : E → ℝ⦄
@@ -236,43 +365,16 @@ theorem exists_abs_integral_twistedDifferential_wedge_le [MeasurableSpace E] [Bo
       IntegrableOn G K b.addHaar → (∀ x ∈ K, |g x| ≤ G x) → (∀ x, ‖fderiv ℝ η x‖ ≤ A) →
       |∫ x, wedge (J.twistedDifferential g x) (η x) b ∂b.addHaar| ≤
         C * (A * ∫ x in K, G x ∂b.addHaar) := by
-  let J' := LinearMap.toContinuousLinearMap J.toLinearMap
-  let L := compContinuousLinearMapCLM (F := ℝ) (ι := Fin m) (-J')
-  let b' := ⇑b ∘ Fin.cast (show m + 1 = 1 + m by omega)
-  refine ⟨|LinearMap.det J.toLinearMap| / 2 * ((m + 1) * ‖L‖ * ∏ i, ‖b' i‖), by positivity, ?_⟩
+  obtain ⟨C, hC, h⟩ := exists_abs_integral_twistedDifferential_wedge_le_of_contDiff b
+  set J' := LinearMap.toContinuousLinearMap J.toLinearMap
+  refine ⟨C * ‖J'‖ ^ m, by positivity, ?_⟩
   intro g η K G A hg hη hK hηK hG hgG hηA
-  have hDη0 (x) (hx : x ∉ K) : fderiv ℝ η x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (hηK (tsupport_fderiv_subset ℝ h))
-  rw [J.integral_twistedDifferential_wedge_eq b hg hη
-    (hK.of_isClosed_subset (isClosed_tsupport η) hηK)]
-  set η' := fun y ↦ (η y).compContinuousLinearMap (-J')
-  have hDη' (x : E) : fderiv ℝ η' x = L.comp (fderiv ℝ η x) :=
-    (L.hasFDerivAt.comp x (hη.differentiable one_ne_zero x).hasFDerivAt).fderiv
-  have hnorm (x : E) : ‖extDeriv η' x‖ ≤ (m + 1) * ‖L‖ * A :=
-    calc ‖extDeriv η' x‖ ≤ (m + 1) * ‖fderiv ℝ η' x‖ := norm_alternatizeUncurryFin_le _
-      _ ≤ (m + 1) * (‖L‖ * A) := by
-          rw [hDη']
-          gcongr
-          exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; exact hηA x)
-      _ = _ := by ring
-  have hvan (x : E) (hx : x ∉ K) : g x * extDeriv η' x b' = 0 := by
-    simp [extDeriv, hDη', hDη0 x hx, ← alternatizeUncurryFinCLM_apply]
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hvan, abs_mul, abs_div, abs_two]
-  calc |LinearMap.det J.toLinearMap| / 2 * |∫ x in K, g x * extDeriv η' x b' ∂b.addHaar|
-      ≤ |LinearMap.det J.toLinearMap| / 2 *
-          ∫ x in K, (m + 1) * ‖L‖ * A * (∏ i, ‖b' i‖) * G x ∂b.addHaar := by
-        gcongr
-        rw [← Real.norm_eq_abs]
-        refine norm_integral_le_of_norm_le (hG.const_mul _)
-          (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
-        have hD : |extDeriv η' x b'| ≤ (m + 1) * ‖L‖ * A * ∏ i, ‖b' i‖ := by
-          rw [← Real.norm_eq_abs]
-          exact ((extDeriv η' x).le_opNorm b').trans (by gcongr; exact hnorm x)
-        rw [Real.norm_eq_abs, abs_mul, mul_comm _ (G x)]
-        exact mul_le_mul (hgG x hx) hD (abs_nonneg _) ((abs_nonneg _).trans (hgG x hx))
-    _ = _ := by
-        rw [integral_const_mul]
-        ring
+  obtain ⟨A₀, hA₀⟩ := hη.continuous.bounded_above_of_compact_support
+    (hK.of_isClosed_subset (isClosed_tsupport η) hηK)
+  calc _ ≤ C * ((‖J'‖ ^ m * A + m * ‖J'‖ ^ (m - 1) * 0 * A₀) * ∫ x in K, G x ∂b.addHaar) :=
+        h (J := fun _ ↦ J) contDiff_const hg hη hK hηK hG hgG (fun _ _ ↦ le_rfl)
+          (fun _ _ ↦ by simp) (fun x _ ↦ hA₀ x) (fun x _ ↦ hηA x)
+    _ = _ := by ring
 
 /-! ### The Laplacian as the `J`-trace of `d d^c_J` -/
 

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.HahnSeries.Multiplication
+import Mathlib.Algebra.CharP.Algebra
 
 /-!
 # Powers of Hahn series and compatibility with coefficient scalars
@@ -27,7 +29,10 @@ simplification lemmas, companions of Mathlib's `HahnSeries.order_pow`. Mathlib's
 divisors; for powers it suffices that the coefficients are reduced, and, for `orderTop`, that
 they form a nontrivial semiring. Over a commutative semiring without zero divisors, the leading
 coefficient of a finite product is the product of the leading coefficients
-(`HahnSeries.leadingCoeff_prod`).
+(`HahnSeries.leadingCoeff_prod`). Over a semiring without zero divisors, the leading coefficient
+is a monoid-with-zero hom `HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
+`Polynomial.leadingCoeffHom`; on units it gives the leading coefficient of a unit as a unit of `R`
+(via `Units.map`).
 
 This file also records that coefficientwise scalar multiplication associates and commutes with
 multiplication of Hahn series (`TauCeti.hahnSeries_isScalarTower` and
@@ -62,7 +67,9 @@ of nonnegative exponent, and in particular the constant `1`, have nonnegative or
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
 each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
 characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
-is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`.
+is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
+same way Hahn series inherit the characteristic exponent of their coefficients
+(`HahnSeries.expChar`).
 -/
 
 public section
@@ -138,6 +145,19 @@ theorem leadingCoeff_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] (s 
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, leadingCoeff_mul, ih]
+
+/-- The leading coefficient of a Hahn series, as a monoid-with-zero hom. -/
+noncomputable def leadingCoeffHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
+    HahnSeries Γ R →*₀ R where
+  toFun := leadingCoeff
+  map_zero' := leadingCoeff_zero
+  map_one' := leadingCoeff_one
+  map_mul' x y := leadingCoeff_mul x y
+
+@[simp]
+theorem leadingCoeffHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (x : HahnSeries Γ R) :
+    leadingCoeffHom x = x.leadingCoeff :=
+  (rfl)
 
 end HahnSeries
 
@@ -320,5 +340,10 @@ equal to Mathlib's `HahnSeries.powerSeriesAlgebra`. -/
 theorem charZero [NonAssocSemiring R] [CharZero R] : CharZero (HahnSeries Γ R) :=
   ⟨fun m n h ↦ Nat.cast_injective (R := R) <| C_injective (Γ := Γ) <| by
     rwa [map_natCast, map_natCast]⟩
+
+/-- Hahn series over coefficients of characteristic exponent `p` have characteristic exponent `p`,
+since the constant series `C` embed the coefficients. -/
+instance expChar [NonAssocSemiring R] (p : ℕ) [ExpChar R p] : ExpChar (HahnSeries Γ R) p :=
+  expChar_of_injective_ringHom (f := C) C_injective p
 
 end HahnSeries

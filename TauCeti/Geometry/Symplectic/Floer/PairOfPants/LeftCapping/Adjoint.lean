@@ -275,7 +275,8 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_inf_chart
       (w := fun z ↦ 4 * π ^ 2 * ‖Complex.equivRealProdCLM.symm z - c‖ ^ 2) hX
       (contDiff_uncurry_positiveEndHamiltonian (hHs inf)) hx hnd hJe hJex
       (fun ζ _ ↦ ((contDiff_positiveEndChart inf 3).add contDiff_const).contDiffAt)
-      (fun ζ _ ↦ by rw [fderiv_add_const]; exact isComplexLinearMap_fderiv_positiveEndChart inf ζ)
+      (fun ζ _ ↦ by
+        rw [← cappedEndChart_false]; exact isComplexLinearMap_fderiv_cappedEndChart c false ζ)
       (fun ζ _ ↦ by rw [fderiv_add_const]; exact fderiv_positiveEndChart_ne_zero inf ζ)
       (fun s t ↦ by simp only [positiveEndChart_add_one])
       (by

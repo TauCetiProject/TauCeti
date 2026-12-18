@@ -13,8 +13,9 @@ public import TauCeti.MeasureTheory.Function.AreaFormula.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Topology.MetricSpace.EBall
 
 /-!
 # Hausdorff measure of spheres
@@ -73,6 +74,8 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   real inner product space of dimension `n + 1` has `n`-dimensional Hausdorff measure `|Sⁿ|`; in
   particular this measure is finite. The sphere of radius `r > 0` has measure `r ^ n |Sⁿ|`
   (`TauCeti.euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume`).
+* `TauCeti.finrank_mul_volume_real_ball_eq_roundSphereVolume`: in dimension `n ≥ 1`, `n` times
+  the volume of the unit ball is `|Sⁿ⁻¹|`.
 * `TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma`, `TauCeti.roundSphereVolume_pos`: the
   value `|Sⁿ| = 2 π ^ ((n + 1) / 2) / Γ((n + 1) / 2)` and the positivity of `|Sⁿ|`.
 * `TauCeti.roundSphereVolume_zero`, `TauCeti.roundSphereVolume_one`,
@@ -480,6 +483,30 @@ theorem _root_.ContinuousOn.integrableOn_sphere_euclideanHausdorffMeasure
   hf.integrableOn_of_subset_isCompact (isCompact_sphere c r) isClosed_sphere.measurableSet
     Subset.rfl (euclideanHausdorffMeasure_sphere_lt_top c r).ne
 
+/-- A continuous function on a closed annulus has uniformly bounded surface integrals
+over the concentric spheres in the annulus. The radius-zero sphere may have positive measure. -/
+theorem _root_.ContinuousOn.exists_bound_norm_setIntegral_sphere
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {c : E} {s t : ℝ}
+    (hf : ContinuousOn f (closedBall c t \ ball c s)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ r ∈ Icc s t, ‖∫ x in sphere c r, f x ∂μHE[finrank ℝ E - 1]‖ ≤ C := by
+  obtain ⟨B, hB⟩ := ((isCompact_closedBall c t).diff isOpen_ball).exists_bound_of_continuousOn hf
+  refine ⟨max ‖∫ x in sphere c 0, f x ∂μHE[finrank ℝ E - 1]‖
+    (|B| * (μHE[finrank ℝ E - 1] (sphere c t)).toReal),
+    le_max_of_le_left (norm_nonneg _), fun r hr ↦ ?_⟩
+  rcases lt_trichotomy r 0 with h | rfl | h
+  · rw [sphere_eq_empty_of_neg h, setIntegral_empty, norm_zero]
+    exact le_max_of_le_left (norm_nonneg _)
+  · exact le_max_left _ _
+  refine le_max_of_le_right ((norm_setIntegral_le_of_norm_le_const (C := |B|)
+    (euclideanHausdorffMeasure_sphere_lt_top _ _) fun x hx ↦
+      (hB x (sphere_subset_closedBall_sdiff_ball hr.1 hr.2 hx)).trans (le_abs_self _)).trans ?_)
+  rw [measureReal_def]
+  refine mul_le_mul_of_nonneg_left (ENNReal.toReal_mono
+    (euclideanHausdorffMeasure_sphere_lt_top _ _).ne ?_) (abs_nonneg _)
+  rw [euclideanHausdorffMeasure_sphere _ h, euclideanHausdorffMeasure_sphere _ (h.trans_le hr.2)]
+  gcongr
+  exact hr.2
+
 /-- The area `|Sⁿ|` of the unit round sphere `Sⁿ ⊆ ℝⁿ⁺¹`: the normalized `n`-dimensional Hausdorff
 measure of the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))`. -/
 def roundSphereVolume (n : ℕ) : ℝ :=
@@ -545,6 +572,16 @@ theorem euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume {n : ℕ}
     μHE[n] (sphere (0 : E) 1) = ENNReal.ofReal (roundSphereVolume n) := by
   rw [euclideanHausdorffMeasure_sphere_eq_ofReal_Gamma hE,
     roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma]
+
+/-- **The area of the unit sphere is `n` times the volume of the unit ball**: on a nontrivial real
+inner product space of dimension `n`, `n ω_n = |Sⁿ⁻¹|`. -/
+theorem finrank_mul_volume_real_ball_eq_roundSphereVolume [Nontrivial E] :
+    (finrank ℝ E : ℝ) * volume.real (ball (0 : E) 1) = roundSphereVolume (finrank ℝ E - 1) := by
+  have h := euclideanHausdorffMeasure_sphere_zero_one (E := E)
+  rw [euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
+    (Nat.sub_add_cancel finrank_pos).symm] at h
+  rw [measureReal_def, ← ENNReal.toReal_natCast, ← ENNReal.toReal_mul, ← h,
+    ENNReal.toReal_ofReal (roundSphereVolume_pos _).le]
 
 omit [FiniteDimensional ℝ E] in
 /-- A sphere of radius `r > 0` in a real inner product space of dimension `n + 1` has normalized

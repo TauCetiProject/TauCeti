@@ -38,9 +38,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ a, TopologicalSpace (M a)] [∀ a, ChartedSpace H (M a)] [∀ a, IsManifold I ∞ (M a)]
   [∀ a, T3Space (M a)] [∀ a, PreconnectedSpace (M a)] [∀ a, LindelofSpace (M a)]
 
-/-- Families indexed by a filter admit expanding normalized curvature-controlled regions when
-the initial radius-curvature product tends to infinity. The same choices apply at every radius.
-The scalar-curvature comparison with the terminal slice is needed only on the search balls. -/
+/-- Families indexed by a filter admit expanding normalized regions with full curvature norm
+at most four when the initial radius-curvature product tends to infinity. The same choices
+apply at every radius, and noncollapse bounds the terminal volume when the inverse square
+of the radius is at least four. Scalar-curvature comparison is needed on the search balls. -/
 theorem exists_parabolicRescale_tendsto_radius_atTop
     {l : Filter A} (g : ∀ a, ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M a → Type _))
     (b r : A → ℝ) (x : ∀ a, M a) (κ : ℝ≥0∞)
@@ -66,9 +67,9 @@ theorem exists_parabolicRescale_tendsto_radius_atTop
           riemannianEDist I (toWithMetric (G a 0) y) (toWithMetric (G a 0) (q a)) <
             ENNReal.ofReal (L a) →
           (G a s).scalarCurvature y ≤ 4 ∧
-          (G a s).riemannCurvatureNorm y ≤ 2 * (Module.finrank ℝ E : ℝ) ^ 2) ∧
+          (G a s).riemannCurvatureNorm y ≤ 4) ∧
         IsKappaNoncollapsedOn (G a) (Iic 0) κ ∞ ∧
-        ∀ d : ℝ, 0 < d → d ≤ L a → 2 * (Module.finrank ℝ E : ℝ) ^ 2 ≤ d⁻¹ ^ 2 →
+        ∀ d : ℝ, 0 < d → d ≤ L a → 4 ≤ d⁻¹ ^ 2 →
           letI : EMetricSpace (WithMetric (G a 0)) := .ofRiemannianMetric I _
           κ * ENNReal.ofReal d ^ Module.finrank ℝ E ≤
             riemannianVolume I _

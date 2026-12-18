@@ -17,6 +17,8 @@ This file supplements `Mathlib.CategoryTheory.Functor.Const` with:
   constant functor equals the identity.
 * `CategoryTheory.Functor.whiskeringRightCompEvaluationConstIso`: natural isomorphism bundling
   `Functor.constComp J X F` in `F : C ⥤ D`.
+* `CategoryTheory.Functor.prod'_const`: pairing a functor with a constant functor factors
+  through the functor.
 -/
 
 public section
@@ -49,5 +51,12 @@ def whiskeringRightCompEvaluationConstIso (J : Type u₁) [Category.{v₁} J]
     {C : Type u₂} [Category.{v₂} C] (D : Type u₃) [Category.{v₃} D] (X : C) (F : C ⥤ D) :
     (whiskeringRightCompEvaluationConstIso J D X).inv.app F = (constComp J X F).inv := by
   simp [whiskeringRightCompEvaluationConstIso]
+
+/-- Pairing a functor `F : C ⥤ D` with a constant functor factors through `F` followed by
+pairing the identity on `D` with the same constant functor. -/
+lemma prod'_const {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+    {E : Type u₃} [Category.{v₃} E] (F : C ⥤ D) (e : E) :
+    F.prod' ((const C).obj e) = F ⋙ (𝟭 D).prod' ((const D).obj e) := by
+  refine Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ by simp
 
 end CategoryTheory.Functor

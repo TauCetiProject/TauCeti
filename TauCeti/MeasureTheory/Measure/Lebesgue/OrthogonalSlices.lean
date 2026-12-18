@@ -12,7 +12,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Orthogonal line coordinates and Lebesgue sections

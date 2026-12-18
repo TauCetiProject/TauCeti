@@ -85,10 +85,9 @@ theorem IsFredholm.finiteDimensional_restrictEigenspace {T : X →L[𝕜] Y} (hT
         (Module.End.eigenspace (σY : Module.End 𝕜 Y) 1 ⧸ (T.restrictEigenspace hT 1).range) ∧
       FiniteDimensional 𝕜
         (Module.End.eigenspace (σY : Module.End 𝕜 Y) (-1) ⧸ (T.restrictEigenspace hT (-1)).range) :=
-  ⟨(hTF.restrictEigenspace_one hσX hσY hT).finite_ker,
-    (hTF.restrictEigenspace_neg_one hσX hσY hT).finite_ker,
-    (hTF.restrictEigenspace_one hσX hσY hT).finite_coker,
-    (hTF.restrictEigenspace_neg_one hσX hσY hT).finite_coker⟩
+  have := hTF.finite_ker
+  have := hTF.finite_coker
+  T.finiteDimensional_restrictEigenspace hσX hσY hT
 
 /-- An operator commuting with the involutions `σ` and the anticommuting maps `J` is Fredholm if
 and only if its restriction to the `1`-eigenspaces is. -/

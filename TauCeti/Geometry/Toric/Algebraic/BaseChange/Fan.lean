@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
@@ -37,11 +38,14 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
-* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone.
+* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone, which is
+  dominant (`TauCeti.Toric.Fan.isDominant_affineChartι`).
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
-* `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`.
+* `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
+  `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
+* `TauCeti.Toric.Fan.isOver_affineChartι`: the chart inclusions lie over `Spec R`.
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
   along `Spec S ⟶ Spec R`.
@@ -91,6 +95,20 @@ theorem affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ σ) :
 
 variable {Φ}
 
+/-- The restriction `R[P_σ] → R[P_τ]` of chart rings along an inclusion of cones `τ ≤ σ`, as a
+morphism of commutative rings. It is the ring map underlying `TauCeti.Toric.faceAffineChartRingMap`
+(`TauCeti.Toric.faceAffineChartRingMap_toRingHom`). -/
+noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
+    CommRingCat.of (affineChartRing R Φ.lattice σ.val) ⟶
+      CommRingCat.of (affineChartRing R Φ.lattice τ.val) :=
+  CommRingCat.ofHom
+    (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
+
+/-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
+theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
+    Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
+  rw [affineChartDiagram_map, faceAffineChartMap_def, faceAffineChartRingMap_toRingHom]
+
 /-- Every morphism of the diagram of affine charts is an open immersion. -/
 instance isOpenImmersion_affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ σ) :
     IsOpenImmersion ((Φ.affineChartDiagram R).map f) := by
@@ -114,11 +132,14 @@ variable (Φ)
 /-- The toric scheme `X_{Φ,R}` of a finite fan `Φ` over a commutative ring `R`: the colimit of its
 diagram of affine charts, which glues the charts `Spec R[P_σ]` along the open immersions of their
 faces. No regularity of the cones and no hypothesis on `R` is required. -/
-noncomputable def finiteFanScheme : Scheme.{u} :=
+-- Expose the colimit so that sheaves of modules glued along the chart diagram
+-- (`TauCeti.ModulesGlueData`) live on the toric scheme in importing modules.
+@[expose] noncomputable def finiteFanScheme : Scheme.{u} :=
   colimit (Φ.affineChartDiagram R)
 
 /-- The inclusion of the affine chart of a cone into the toric scheme of a finite fan. -/
-noncomputable def affineChartι (σ : Φ.cones) :
+-- Expose the colimit inclusion for the gluing of sheaves of modules along the chart diagram.
+@[expose] noncomputable def affineChartι (σ : Φ.cones) :
     affineChart R Φ.lattice σ ⟶ Φ.finiteFanScheme R :=
   colimit.ι (Φ.affineChartDiagram R) σ
 
@@ -222,6 +243,16 @@ theorem denseRange_affineChartι_bot (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.co
         (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface)
   rwa [← Set.range_comp, hcomp] at hy
 
+/-- Every affine chart of a finite fan is a dominant open subscheme of the toric scheme, since it
+contains the dense zero-cone chart. -/
+instance isDominant_affineChartι (σ : Φ.cones) : IsDominant (Φ.affineChartι R σ) := by
+  have h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones := Φ.bot_mem σ.property
+  have hface := (Φ.isToricCone σ.property).salient.bot_isFaceOf
+  have : IsDominant (faceAffineChartMap R Φ.lattice hface ≫ Φ.affineChartι R σ) := by
+    rw [Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
+    exact ⟨Φ.denseRange_affineChartι_bot R h₀⟩
+  exact IsDominant.of_comp (faceAffineChartMap R Φ.lattice hface) _
+
 /-- The canonical affine open cover of the toric scheme of a finite fan, indexed by its cones. -/
 -- Expose the cover so that its index type is the cone type in importing modules.
 @[expose]
@@ -296,6 +327,20 @@ theorem affineChartι_finiteFanSchemeToSpec (σ : Φ.cones) :
     Φ.affineChartι R σ ≫ Φ.finiteFanSchemeToSpec R =
       Spec.algebraMap R (affineChartRing R Φ.lattice σ) :=
   Φ.affineChartι_finiteFanSchemeDesc R _ (Φ.faceAffineChartMap_comp_specAlgebraMap_of_le R) σ
+
+/-- The structure morphism makes the toric scheme of a fan over `R` a scheme over `Spec R`. -/
+noncomputable instance finiteFanSchemeOver : (Φ.finiteFanScheme R).Over (Spec (.of R)) where
+  hom := Φ.finiteFanSchemeToSpec R
+
+/-- The structure morphism over `Spec R` of the toric scheme is `finiteFanSchemeToSpec`. -/
+@[simp]
+theorem finiteFanScheme_over : Φ.finiteFanScheme R ↘ Spec (.of R) = Φ.finiteFanSchemeToSpec R :=
+  (rfl)
+
+/-- The inclusions of the affine charts of a fan into its toric scheme are morphisms over
+`Spec R`. -/
+instance isOver_affineChartι (σ : Φ.cones) : (Φ.affineChartι R σ).IsOver (Spec (.of R)) where
+  comp_over := Φ.affineChartι_finiteFanSchemeToSpec R σ
 
 /-- The structure morphism of a finite fan scheme is locally of finite type. -/
 instance locallyOfFiniteType_finiteFanSchemeToSpec :

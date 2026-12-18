@@ -97,18 +97,19 @@ complex `Sⁿ⁺¹ ∪_f Dⁿ⁺²` has a single `0`-cell and no cells in the di
 (`TauCeti.subsingleton_homotopyGroup_of_isEmpty_cell`). -/
 theorem subsingleton_homotopyGroup_sphereMappingCone {k : ℕ} (hk : k ≤ n)
     (x : sphereMappingCone f) : Subsingleton (π_ k (sphereMappingCone f) x) :=
-  letI := sphereMappingConeCWComplex h f
-  letI := uniqueCellZeroSphereMappingConeCWComplex h f n.succ_ne_zero
+  letI := sphereMappingConeCWComplex h le_rfl f
+  letI := uniqueCellZeroSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
   subsingleton_homotopyGroup_of_isEmpty_cell (n := n)
-    (fun _ hm hmn ↦ isEmpty_cell_sphereMappingConeCWComplex h f (by omega) (by omega) (by omega))
+    (fun _ hm hmn ↦
+      isEmpty_cell_sphereMappingConeCWComplex h le_rfl f (by omega) (by omega) (by omega))
     (by simpa using hk) x
 
 include h in
 /-- **The mapping cone `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is path connected**, for every `n` and every map `f`: it has
 a single `0`-cell. -/
 theorem pathConnectedSpace_sphereMappingCone : PathConnectedSpace (sphereMappingCone f) :=
-  letI := sphereMappingConeCWComplex h f
-  letI := uniqueCellZeroSphereMappingConeCWComplex h f n.succ_ne_zero
+  letI := sphereMappingConeCWComplex h le_rfl f
+  letI := uniqueCellZeroSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
   pathConnectedSpace_of_unique_cell_zero _
 
 include h in

@@ -28,6 +28,9 @@ equivalence of `C¹` weak and classical solutions of `L_x y = f`.
   support when the currents `f y₀`, `f y₁` and their derivatives are integrable
   (`integral_mul_gaugeAdjoint_of_integrable`), in particular for differentiable data square
   integrable together with their first derivatives (`integral_mul_gaugeAdjoint_of_memLp`).
+  The divergence terms of the pointwise Green identity of `L_x` are discarded by
+  `integral_eq_of_eq_add_fderiv_pair_of_hasCompactSupport`, for any pair of `C¹` fields one of
+  which is compactly supported.
 * `integral_inner_gaugeDirection_eq_zero`: `∫ ⟪d₀ u, y⟫ = 0` when `d₀* y = 0` and `u`, `d₀ u`,
   `y` are square integrable, with no support condition on `u`.
 * `integrable_inner_gaugeFixedAdjoint` and `integral_inner_gaugeFixedAdjoint_eq_zero`: the
@@ -241,13 +244,19 @@ theorem integral_inner_gaugeDirection_eq_zero {x y : ℂ → EuclideanSpace ℝ 
     integral_sub (f := fun z ↦ -fderiv ℝ u z ((L ∘ y) z)) hDuY.neg hug, integral_neg, key,
     neg_neg, sub_self]
 
-/-- **`L_x*` is the formal adjoint of the gauge-fixed operator**: `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`
-for a field `x` and `C¹` fields `y`, `η`, one of which is compactly supported. When `x` is not
-continuous, both integrals may be zero because `⟪y, L_x* η⟫` is not integrable. -/
-theorem integral_inner_gaugeFixedOperator {x y η : ℂ → EuclideanSpace ℝ (Fin 4)}
+/-- **Integrating a Green identity of the gauge-fixed operator.** If
+`F = G + ∂₁ V₁ + ∂₂ V₂` pointwise, where `V₁ = y₀ η₀ - y₁ η₁ + y₂ η₂ + y₃ η₃` and
+`V₂ = y₁ η₀ + y₀ η₁ - y₃ η₂ + y₂ η₃` are the currents of the pointwise Green identity of `L_x`
+for `C¹` fields `y`, `η`, one of which is compactly supported, then `∫ F = ∫ G`. When `F` is not
+integrable, both integrals are zero. -/
+theorem integral_eq_of_eq_add_fderiv_pair_of_hasCompactSupport
+    {y η : ℂ → EuclideanSpace ℝ (Fin 4)} {F G : ℂ → ℝ}
     (hy : ContDiff ℝ 1 y) (hη : ContDiff ℝ 1 η)
-    (hc : HasCompactSupport y ∨ HasCompactSupport η) :
-    ∫ z, ⟪gaugeFixedOperator x y z, η z⟫ ∂μ = ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ ∂μ := by
+    (hc : HasCompactSupport y ∨ HasCompactSupport η)
+    (hFG : ∀ z, F z = G z +
+      fderiv ℝ (fun w ↦ y w 0 * η w 0 - y w 1 * η w 1 + y w 2 * η w 2 + y w 3 * η w 3) z 1 +
+      fderiv ℝ (fun w ↦ y w 1 * η w 0 + y w 0 * η w 1 - y w 3 * η w 2 + y w 2 * η w 3) z I) :
+    ∫ z, F z ∂μ = ∫ z, G z ∂μ := by
   have hyi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ y w i :=
     ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
   have hηi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ η w i :=
@@ -260,7 +269,7 @@ theorem integral_inner_gaugeFixedOperator {x y η : ℂ → EuclideanSpace ℝ (
   have hV₂ : ContDiff ℝ 1 V₂ := by
     have := hyi; have := hηi
     fun_prop
-  -- The currents `V₁`, `V₂` and the integrand are supported in the support of `y` or of `η`.
+  -- The currents `V₁`, `V₂` are supported in the support of `y` or of `η`.
   obtain ⟨hV₁c, hV₂c⟩ : HasCompactSupport V₁ ∧ HasCompactSupport V₂ := by
     rcases hc with hyc | hηc
     · have hyic (i : Fin 4) : HasCompactSupport fun w ↦ y w i :=
@@ -279,11 +288,8 @@ theorem integral_inner_gaugeFixedOperator {x y η : ℂ → EuclideanSpace ℝ (
       Integrable (fun z ↦ fderiv ℝ V z v) μ :=
     ((hV.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
       (hVc.fderiv_apply (𝕜 := ℝ) v)
-  have h (z : ℂ) : ⟪gaugeFixedOperator x y z, η z⟫ = ⟪y z, gaugeFixedAdjoint x η z⟫ +
-      fderiv ℝ V₁ z 1 + fderiv ℝ V₂ z I :=
-    inner_gaugeFixedOperator_eq (hy.differentiable one_ne_zero z) (hη.differentiable one_ne_zero z)
-  simp_rw [h]
-  by_cases hmain : Integrable (fun z ↦ ⟪y z, gaugeFixedAdjoint x η z⟫) μ
+  simp_rw [hFG]
+  by_cases hmain : Integrable G μ
   · rw [integral_add _ (hint V₂ hV₂ hV₂c I), integral_add hmain (hint V₁ hV₁ hV₁c 1),
       integral_fderiv_apply_eq_zero_of_hasCompactSupport hV₁ hV₁c,
       integral_fderiv_apply_eq_zero_of_hasCompactSupport hV₂ hV₂c, add_zero, add_zero]
@@ -292,6 +298,17 @@ theorem integral_inner_gaugeFixedOperator {x y η : ℂ → EuclideanSpace ℝ (
     intro hn
     exact hmain (((hn.sub (hint V₂ hV₂ hV₂c I)).sub (hint V₁ hV₁ hV₁c 1)).congr
       (ae_of_all _ fun z ↦ by simp only [Pi.sub_apply]; ring))
+
+/-- **`L_x*` is the formal adjoint of the gauge-fixed operator**: `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`
+for a field `x` and `C¹` fields `y`, `η`, one of which is compactly supported. When `x` is not
+continuous, both integrals may be zero because `⟪y, L_x* η⟫` is not integrable. -/
+theorem integral_inner_gaugeFixedOperator {x y η : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hy : ContDiff ℝ 1 y) (hη : ContDiff ℝ 1 η)
+    (hc : HasCompactSupport y ∨ HasCompactSupport η) :
+    ∫ z, ⟪gaugeFixedOperator x y z, η z⟫ ∂μ = ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ ∂μ :=
+  integral_eq_of_eq_add_fderiv_pair_of_hasCompactSupport hy hη hc fun z ↦
+    inner_gaugeFixedOperator_eq (hy.differentiable one_ne_zero z)
+      (hη.differentiable one_ne_zero z)
 
 /-- For a continuous field `x`, the pairing `⟪y, L_x* η⟫` of a continuous field `y` with `L_x*` of
 a compactly supported `C¹` field `η` is integrable. -/

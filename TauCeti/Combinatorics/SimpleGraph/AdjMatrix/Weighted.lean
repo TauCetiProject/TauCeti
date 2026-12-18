@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Data.Matrix.DotProduct
@@ -33,6 +34,11 @@ of `B`, and so can be optimised over the weights:
 * the **weighted ratio bound**: if `B` has constant row sums `b` and least eigenvalue `s < b`,
   then `α ≤ n (-s) / (b - s)`, where `n` is the number of vertices.
 
+The ratio bound holds for each coclique `S` in the multiplied-out form `|S| (b - θ) ≤ n (-θ)`,
+for every lower bound `θ` of the Rayleigh quotient of `B`. A coclique attaining it gives an
+eigenvector `n 𝟙_S - |S| 𝟙` of `B` for `θ`, so every vertex outside `S` has `B`-weight exactly
+`-θ` into `S`.
+
 For `B` the adjacency matrix, the first bound is Cvetković's inertia bound, and for a regular graph
 the third is Hoffman's ratio bound.
 
@@ -45,12 +51,15 @@ the third is Hoffman's ratio bound.
 
 * `SimpleGraph.IsWeightedAdjMatrix.indepNum_le`: the weighted inertia bound;
 * `SimpleGraph.IsWeightedAdjMatrix.indepNum_le_of_posSemidef`: the positive semidefinite bound;
-* `SimpleGraph.IsWeightedAdjMatrix.indepNum_le_of_rowSum`: the weighted ratio bound.
+* `SimpleGraph.IsWeightedAdjMatrix.indepNum_le_of_rowSum`: the weighted ratio bound;
+* `SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum`,
+  `SimpleGraph.IsWeightedAdjMatrix.sum_apply_eq_of_card_mul_eq`: the ratio bound for a single
+  coclique, and its equality case.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012, §3.5.1,
-  Theorems 3.5.4 and 3.5.5, pp. 39–40.
+  Theorems 3.5.2, 3.5.4 and 3.5.5, pp. 39–40.
 -/
 
 public section
@@ -184,6 +193,91 @@ theorem dotProduct_mulVec_indicator_eq_zero_of_isIndepSet (hB : G.IsWeightedAdjM
     {s : Set V} (hs : G.IsIndepSet s) : s.indicator (1 : V → ℝ) ⬝ᵥ B *ᵥ s.indicator 1 = 0 :=
   hB.dotProduct_mulVec_eq_zero_of_isIndepSet hs fun _ hx => Set.indicator_of_notMem hx 1
 
+/-- For a coclique `s` of `G`, a weighted adjacency matrix `B` with row sums `b`, and the vector
+`y = n 𝟙_s - |s| 𝟙`, where `n` is the number of vertices and `𝟙_s` the characteristic vector of
+`s`: `‖y‖² = n |s| (n - |s|)`, `yᵀ B y = -n |s|² b`, and `(B y) v = n ∑_{u ∈ s} B v u - |s| b`. -/
+private theorem dotProduct_ratioVector (hB : G.IsWeightedAdjMatrix B) {b : ℝ}
+    (hrow : ∀ x, ∑ y, B x y = b) {s : Finset V} (hs : G.IsIndepSet (s : Set V)) :
+    let y : V → ℝ := (Fintype.card V : ℝ) • (s : Set V).indicator 1 - (#s : ℝ) • 1
+    y ⬝ᵥ y = Fintype.card V * #s * (Fintype.card V - #s) ∧
+      y ⬝ᵥ B *ᵥ y = -(Fintype.card V * #s ^ 2 * b) ∧
+      ∀ v, (B *ᵥ y) v = Fintype.card V * ∑ u ∈ s, B v u - #s * b := by
+  intro y
+  -- The all-ones vector `𝟙` is an eigenvector of `B` and of its transpose, with eigenvalue `b`.
+  have hB1 : B *ᵥ 1 = b • 1 := funext fun x => by simp [mulVec, dotProduct, hrow]
+  have h1B : 1 ᵥ* B = b • 1 := by rw [← mulVec_transpose, hB.isHermitian.isSymm.eq, hB1]
+  have hχB := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs
+  have hχ : (s : Set V).indicator 1 ⬝ᵥ (s : Set V).indicator 1 = (#s : ℝ) :=
+    indicator_one_dotProduct_self s
+  have hχ1 : (s : Set V).indicator 1 ⬝ᵥ 1 = (#s : ℝ) := indicator_one_dotProduct_one s
+  have h1χ : 1 ⬝ᵥ (s : Set V).indicator 1 = (#s : ℝ) := by rw [dotProduct_comm, hχ1]
+  have h11 : (1 : V → ℝ) ⬝ᵥ 1 = Fintype.card V := by simp [dotProduct_one]
+  refine ⟨?_, ?_, fun v => ?_⟩
+  · simp only [y, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, hχ, hχ1, h1χ,
+      h11, smul_eq_mul]
+    ring
+  · simp only [y, mulVec_sub, mulVec_smul, hB1, sub_dotProduct, dotProduct_sub, smul_dotProduct,
+      dotProduct_smul, dotProduct_mulVec 1, h1B, hχB, hχ1, h1χ, h11, smul_eq_mul]
+    ring
+  · have hBχ : (B *ᵥ (s : Set V).indicator 1) v = ∑ u ∈ s, B v u := by
+      rw [mulVec, dotProduct_comm, indicator_one_dotProduct]
+    simp only [y, mulVec_sub, mulVec_smul, hB1, Pi.sub_apply, Pi.smul_apply, hBχ, Pi.one_apply,
+      smul_eq_mul, mul_one]
+
+/-- **Ratio bound for a coclique.** Let `B` be a weighted adjacency matrix of `G` with constant
+row sums `b`, and let `θ` be a lower bound for its Rayleigh quotient, `θ ‖x‖² ≤ xᵀ B x` for every
+`x` (for instance its least eigenvalue). Then every coclique `s` of `G` satisfies
+`|s| (b - θ) ≤ n (-θ)`, where `n` is the number of vertices (Brouwer–Haemers, Theorem 3.5.2). -/
+theorem card_mul_le_of_rowSum (hB : G.IsWeightedAdjMatrix B) {b θ : ℝ}
+    (hrow : ∀ x, ∑ y, B x y = b) (hθ : ∀ x : V → ℝ, θ * (x ⬝ᵥ x) ≤ x ⬝ᵥ B *ᵥ x)
+    {s : Finset V} (hs : G.IsIndepSet (s : Set V)) :
+    (#s : ℝ) * (b - θ) ≤ Fintype.card V * -θ := by
+  classical
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [Finset.eq_empty_of_isEmpty s]
+  -- The form vanishes at a standard basis vector, since the diagonal of `B` does, so `θ ≤ 0`.
+  have hθ0 : θ ≤ 0 := by
+    simpa [hB.diag_eq_zero] using hθ (Pi.single (Classical.arbitrary V) 1)
+  obtain ⟨hyy, hyB, -⟩ := hB.dotProduct_ratioVector hrow hs
+  have hR := hθ ((Fintype.card V : ℝ) • (s : Set V).indicator 1 - (#s : ℝ) • 1)
+  rw [hyy, hyB] at hR
+  -- `hR` reads `θ n a (n - a) ≤ -n a² b` for `a = |s|`; divide by `n a` when `a > 0`.
+  have hn : (0 : ℝ) < Fintype.card V := Nat.cast_pos.2 Fintype.card_pos
+  rcases (Nat.cast_nonneg (α := ℝ) #s).eq_or_lt with ha | ha
+  · rw [← ha]
+    nlinarith
+  · have key : (Fintype.card V : ℝ) * #s * (θ * (Fintype.card V - #s) + #s * b) ≤ 0 := by
+      linarith
+    have := nonpos_of_mul_nonpos_right key (mul_pos hn ha)
+    linarith
+
+/-- **Equality in the ratio bound for a coclique.** Under the hypotheses of
+`SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum`, if the coclique `s` attains the bound,
+`|s| (b - θ) = n (-θ)`, then every vertex `v` outside `s` satisfies `∑_{u ∈ s} B v u = -θ`
+(Brouwer–Haemers, Theorem 3.5.2). -/
+theorem sum_apply_eq_of_card_mul_eq (hB : G.IsWeightedAdjMatrix B) {b θ : ℝ}
+    (hrow : ∀ x, ∑ y, B x y = b) (hθ : ∀ x : V → ℝ, θ * (x ⬝ᵥ x) ≤ x ⬝ᵥ B *ᵥ x)
+    {s : Finset V} (hs : G.IsIndepSet (s : Set V))
+    (heq : (#s : ℝ) * (b - θ) = Fintype.card V * -θ) {v : V} (hv : v ∉ s) :
+    ∑ u ∈ s, B v u = -θ := by
+  have : Nonempty V := ⟨v⟩
+  obtain ⟨hyy, hyB, hBy⟩ := hB.dotProduct_ratioVector hrow hs
+  set y : V → ℝ := (Fintype.card V : ℝ) • (s : Set V).indicator 1 - (#s : ℝ) • 1
+  -- Equality in the ratio bound is equality in the Rayleigh bound at `y`, so `B y = θ y`.
+  have heig : B *ᵥ y = θ • y := by
+    refine (hB.isHermitian.re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge (c := θ)
+      (by simpa using hθ) y).1 ?_
+    simp only [star_trivial, RCLike.re_to_real, hyy, hyB]
+    linear_combination (-((Fintype.card V : ℝ) * #s)) * heq
+  -- Read `B y = θ y` at `v`, where `y v = -|s|`.
+  have hv' := congrFun heig v
+  rw [hBy v] at hv'
+  simp only [y, Pi.smul_apply, Pi.sub_apply, Set.indicator_of_notMem (Finset.mem_coe.not.2 hv),
+    Pi.one_apply, smul_eq_mul, mul_zero, mul_one, zero_sub] at hv'
+  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_ne_zero (α := V))
+  refine mul_left_cancel₀ hn ?_
+  linear_combination hv' + heq
+
 variable [DecidableEq V]
 
 /-- **Weighted inertia bound.** The independence number of `G` is at most the number of
@@ -261,45 +355,11 @@ theorem indepNum_le_of_rowSum [Nonempty V] (hB : G.IsWeightedAdjMatrix B) {b : �
           ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩) /
       (b - hB.isHermitian.eigenvalues₀
         ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩) := by
-  set θ := hB.isHermitian.eigenvalues₀
-    ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
-  set n : ℝ := (Fintype.card V : ℝ)
-  set a : ℝ := (#s : ℝ) with ha_def
-  have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  have ha : 0 < a := by
-    rw [ha_def, hs.card_eq, ← cliqueNum_compl]
-    exact Nat.cast_pos.2 (Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite)
-  -- The all-ones vector `𝟙` is an eigenvector of `B` and of its transpose, with eigenvalue `b`.
-  have hB1 : B *ᵥ 1 = b • 1 := funext fun x => by simp [mulVec, dotProduct, hrow]
-  have h1B : 1 ᵥ* B = b • 1 := by rw [← mulVec_transpose, hB.isHermitian.isSymm.eq, hB1]
-  -- Project the characteristic vector `χ` of a maximum coclique `s` away from `𝟙`.
-  set χ : V → ℝ := (s : Set V).indicator 1
-  have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
-  have hχ : χ ⬝ᵥ χ = a := indicator_one_dotProduct_self s
-  have hχ1 : χ ⬝ᵥ 1 = a := indicator_one_dotProduct_one s
-  have h1χ : 1 ⬝ᵥ χ = a := by rw [dotProduct_comm, hχ1]
-  have h11 : (1 : V → ℝ) ⬝ᵥ 1 = n := by simp [n, dotProduct_one]
-  set y : V → ℝ := χ - (a / n) • 1
-  have hy : y ⬝ᵥ y = a - a ^ 2 / n := by
-    simp only [y, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, hχ, hχ1, h1χ,
-      h11, smul_eq_mul]
-    field_simp
-    ring
-  have hyB : y ⬝ᵥ B *ᵥ y = -(a ^ 2 * b / n) := by
-    simp only [y, mulVec_sub, mulVec_smul, hB1, sub_dotProduct, dotProduct_sub, smul_dotProduct,
-      dotProduct_smul, dotProduct_mulVec 1, h1B, hχB, hχ1, h1χ, h11, smul_eq_mul]
-    field_simp
-    ring
-  -- The Rayleigh bound `θ ‖y‖² ≤ yᵀ B y` gives `θ (a - a² / n) ≤ -a² b / n`.
-  have hR := (hB.isHermitian.re_star_dotProduct_mulVec_mem_Icc y).1
-  simp only [star_trivial, RCLike.re_to_real, hy, hyB] at hR
-  rw [le_div_iff₀ (sub_pos.2 hθb), ← hs.card_eq, ← ha_def]
-  have key : a * (θ * n - θ * a + a * b) ≤ 0 := by
-    have := mul_le_mul_of_nonneg_left hR hn.le
-    field_simp at this
-    nlinarith
-  nlinarith [nonpos_of_mul_nonpos_right key ha]
+  rw [le_div_iff₀ (sub_pos.2 hθb), ← hs.card_eq]
+  exact hB.card_mul_le_of_rowSum hrow
+    (fun x => by simpa using (hB.isHermitian.re_star_dotProduct_mulVec_mem_Icc x).1)
+    hs.isIndepSet
 
 end IsWeightedAdjMatrix
 

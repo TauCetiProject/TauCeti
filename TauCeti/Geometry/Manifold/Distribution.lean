@@ -63,7 +63,9 @@ while its regularity and involutivity are predicates on that family.
   bracket of any two of their combinations with coefficients differentiable at `x`. This is the
   computation behind the frame criterion for involutivity.
 * `TauCeti.isContMDiffDistribution_span_singleton`: a nowhere vanishing `C^n` vector field spans a
-  `C^n` distribution of rank one.
+  `C^n` distribution of rank one. Conversely
+  (`TauCeti.IsContMDiffDistribution.exists_span_singleton_eq`), a `C^n` distribution of rank one is
+  spanned near each point by one `C^n` vector field without zeros there.
 * `TauCeti.isContMDiffDistribution_const` and `TauCeti.isInvolutiveDistribution_const`: a fixed
   finite-dimensional (respectively closed) subspace `S` of a normed space `E`, taken at every
   point, is a `C^n` (respectively involutive) distribution on `E`.
@@ -364,6 +366,17 @@ theorem isContMDiffDistribution_span_singleton {X : Π x : M, TangentSpace I x}
   IsDistributionFrameOn.isContMDiffDistribution (X := fun _ ↦ X)
     ⟨fun _ ↦ hX.contMDiffOn, fun _ ↦ linearIndependent_unique_iff.mpr (hX₀ _),
       fun _ ↦ by rw [range_const]⟩
+
+/-- **A line field is locally spanned by one vector field.** A `C^n` distribution of rank one is
+spanned near each point by a single vector field, `C^n` and nonzero there. This is the local
+converse of `TauCeti.isContMDiffDistribution_span_singleton`. -/
+theorem IsContMDiffDistribution.exists_span_singleton_eq (hD : IsContMDiffDistribution I n 1 D)
+    (x : M) : ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ X : Π y : M, TangentSpace I y,
+      CMDiff[U] n (T% X) ∧ ∀ y ∈ U, D y = 𝕜 ∙ X y ∧ X y ≠ 0 := by
+  obtain ⟨U, hU, hxU, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
+  refine ⟨U, hU, hxU, X 0, hX.contMDiffOn 0,
+    fun y hy ↦ ⟨?_, (hX.linearIndependent hy).ne_zero 0⟩⟩
+  rw [← hX.span_eq hy, range_unique, Fin.default_eq_zero]
 
 end ContMDiff
 

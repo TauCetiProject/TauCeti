@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.Probability.Kernel.Matrix.Spectral
+import TauCeti.Probability.MarkovChain.Primitive
 import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
@@ -43,7 +44,8 @@ modulus `1` is `1`.
 
 * `ProbabilityTheory.Kernel.absSpectralGap`: the absolute spectral gap `γ⋆`.
 * `ProbabilityTheory.Kernel.norm_le_one_sub_absSpectralGap`: every eigenvalue other than `1` has
-  modulus at most `1 - γ⋆`, and `exists_norm_eq_one_sub_absSpectralGap` attains this bound.
+  modulus at most `1 - γ⋆`, and `exists_norm_eq_one_sub_absSpectralGap` attains this bound; for a
+  real eigenvalue this is `abs_le_one_sub_absSpectralGap`.
 * `ProbabilityTheory.Kernel.absSpectralGap_nonneg`, `absSpectralGap_le_one`: `0 ≤ γ⋆ ≤ 1`.
 * `ProbabilityTheory.Kernel.mem_spectrum_of_pow_period_eq_one`: for an irreducible chain, every
   root of unity whose order divides the period is an eigenvalue.
@@ -63,7 +65,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Filter
+open MeasureTheory
 open scoped Matrix
 
 namespace ProbabilityTheory.Kernel
@@ -91,6 +93,12 @@ theorem norm_le_one_sub_absSpectralGap {z : ℂ}
     ‖z‖ ≤ 1 - κ.absSpectralGap := by
   rw [absSpectralGap_def, sub_sub_cancel]
   exact le_csSup (((Matrix.finite_spectrum _).sdiff).image _).bddAbove ⟨z, ⟨hz, hz1⟩, rfl⟩
+
+/-- Every real eigenvalue `r ≠ 1` of the transition matrix has `|r| ≤ 1 - γ⋆`. -/
+theorem abs_le_one_sub_absSpectralGap {r : ℝ} (hr : r ∈ spectrum ℝ κ.transitionMatrix)
+    (hr1 : r ≠ 1) : |r| ≤ 1 - κ.absSpectralGap := by
+  simpa using norm_le_one_sub_absSpectralGap (Matrix.algebraMap_mem_spectrum_map_iff.2 hr)
+    (by simpa using hr1)
 
 /-- If the transition matrix has a complex eigenvalue other than `1`, one of them has modulus
 exactly `1 - γ⋆`. -/
@@ -172,16 +180,10 @@ matrix of modulus `1`. -/
 theorem IsAperiodic.eq_one_of_mem_spectrum_of_norm_eq_one (hκ : κ.IsAperiodic) {z : ℂ}
     (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) (hz1 : ‖z‖ = 1) : z = 1 := by
   obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  -- Some positive power `κ ^ N` has a transition matrix with positive entries, so the transition
-  -- matrix is primitive, with the positive eigenvector `1` for the eigenvalue `1`.
-  obtain ⟨N, hN, hN0⟩ := ((eventually_all.2 fun x ↦ eventually_all.2 fun y ↦
-    hκ.eventually_pos_pow_apply_singleton x y).and (eventually_gt_atTop 0)).exists
-  have hprim : κ.transitionMatrix.IsPrimitive := ⟨transitionMatrix_nonneg κ, N, hN0, fun x y ↦ by
-    rw [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def]
-    exact ENNReal.toReal_pos (hN x y).ne' (measure_ne_top _ _)⟩
+  -- The transition matrix is primitive, with the positive eigenvector `1` for the eigenvalue `1`.
   rw [Complex.coe_algebraMap] at hzv
-  exact_mod_cast hprim.eq_of_norm_eq_of_mulVec_eq_smul (v := fun _ ↦ 1) (fun _ ↦ one_pos)
-    (by simp) hv hzv hz1
+  exact_mod_cast hκ.isPrimitive_transitionMatrix.eq_of_norm_eq_of_mulVec_eq_smul
+    (v := fun _ ↦ 1) (fun _ ↦ one_pos) (by simp) hv hzv hz1
 
 /-- **Positivity of the absolute spectral gap.** An irreducible Markov kernel on a finite state
 space has `γ⋆ > 0` exactly when it is aperiodic. -/

@@ -51,6 +51,12 @@ finite-dimensional real Lie group `G`:
 * `TauCeti.Lie.IsTorus.subgroupOf`, `TauCeti.Lie.IsMaximalTorus.subgroupOf`: tori and maximal
   tori remain such in a subgroup containing them.
 * `TauCeti.Lie.IsMaximalTorus.map_conj`: conjugation preserves maximal tori in a topological group.
+* `TauCeti.Lie.isTorus_topologicalClosure`: in a compact Hausdorff group, the closure of a
+  connected commutative subgroup is a torus.
+* `TauCeti.Lie.isMaximalTorus_iff_maximal_isConnected_and_isMulCommutative`: the maximal tori of
+  a compact Hausdorff group are its maximal connected commutative subgroups.
+* `TauCeti.Lie.isMaximalTorus_of_maximal_isMulCommutative`: a connected maximal commutative
+  subgroup of a compact Hausdorff group is a maximal torus.
 * `TauCeti.Lie.IsTorus.image_lieExp_lieSubalgebraOfSubgroup`: a torus is the exponential image of
   its Lie algebra (the case of `image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`).
 * `TauCeti.Lie.IsTorus.lieExpAddMonoidHom_surjective`,
@@ -59,6 +65,8 @@ finite-dimensional real Lie group `G`:
   open, surjective homomorphism `Lie(T) → T`.
 * `TauCeti.Lie.IsTorus.eq_of_lieSubalgebraOfSubgroup_eq`: a torus is determined by its Lie
   algebra.
+* `TauCeti.Lie.IsTorus.isMaximalTorus_of_forall_lie_eq_zero`: a torus is maximal if its Lie
+  algebra contains the centralizer of some element of the ambient Lie algebra.
 * `TauCeti.Lie.IsTorus.exists_isMaximalTorus_le` and `TauCeti.Lie.exists_isMaximalTorus`: every
   torus is contained in a maximal torus; in particular maximal tori exist.
 * `TauCeti.Lie.IsTorus.elim`: a torus is a compact connected commutative Lie group modelled on
@@ -206,6 +214,51 @@ theorem IsMaximalTorus.subgroupOf {T K : Subgroup G} (hT : IsMaximalTorus T) (hT
   intro s hs
   exact Subgroup.mem_subgroupOf.mpr (heq.ge ⟨s, hs, rfl⟩)
 
+section Compact
+
+variable [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
+
+/-- In a compact Hausdorff group, the closure of a connected commutative subgroup is a torus. -/
+theorem isTorus_topologicalClosure {K : Subgroup G} (hK : IsPreconnected (K : Set G))
+    [IsMulCommutative K] : IsTorus K.topologicalClosure where
+  isCompact := K.isClosed_topologicalClosure.isCompact
+  isConnected := by
+    rw [Subgroup.topologicalClosure_coe]
+    exact IsConnected.closure ⟨⟨1, K.one_mem⟩, hK⟩
+  isMulCommutative := inferInstance
+
+/-- **The maximal tori of a compact Hausdorff group are its maximal connected commutative
+subgroups.** A subgroup is a maximal torus if and only if it is maximal among the connected
+commutative subgroups. -/
+theorem isMaximalTorus_iff_maximal_isConnected_and_isMulCommutative {T : Subgroup G} :
+    IsMaximalTorus T ↔
+      Maximal (fun K : Subgroup G ↦ IsConnected (K : Set G) ∧ IsMulCommutative K) T := by
+  refine ⟨fun hT ↦ ⟨⟨hT.isTorus.isConnected, hT.isTorus.isMulCommutative⟩, ?_⟩, ?_⟩
+  · rintro K ⟨hK, hKc⟩ hle
+    exact K.le_topologicalClosure.trans
+      (hT.eq_of_le (isTorus_topologicalClosure hK.isPreconnected)
+        (hle.trans K.le_topologicalClosure)).ge
+  · rintro ⟨⟨hT, hTc⟩, hmax⟩
+    have hcl : T.topologicalClosure ≤ T :=
+      hmax ⟨(isTorus_topologicalClosure hT.isPreconnected).isConnected, inferInstance⟩
+        T.le_topologicalClosure
+    have hEq : T.topologicalClosure = T := le_antisymm hcl T.le_topologicalClosure
+    have hclosed : IsClosed (T : Set G) := hEq ▸ T.isClosed_topologicalClosure
+    have hTT : IsTorus T := ⟨hclosed.isCompact, hT, hTc⟩
+    exact ⟨hTT, fun S hS hle ↦ hmax ⟨hS.isConnected, hS.isMulCommutative⟩ hle⟩
+
+/-- **A preconnected maximal commutative subgroup of a compact Hausdorff group is a maximal torus.**
+Connectedness cannot be dropped: a maximal commutative subgroup may be finite and nontrivial, even
+in a compact connected simply connected group, as for the elementary abelian subgroup of order `16`
+of `Spin(7)` (`TauCeti.eq_realSpinSevenElementaryAbelian_of_le`). -/
+theorem isMaximalTorus_of_maximal_isMulCommutative {M : Subgroup G}
+    (hM : Maximal (fun K : Subgroup G ↦ IsMulCommutative K) M)
+    (hMc : IsPreconnected (M : Set G)) : IsMaximalTorus M :=
+  isMaximalTorus_iff_maximal_isConnected_and_isMulCommutative.2
+    ⟨⟨⟨⟨1, M.one_mem⟩, hMc⟩, hM.prop⟩, fun _ hK hle ↦ hM.2 hK.2 hle⟩
+
+end Compact
+
 end Definitions
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -293,6 +346,21 @@ theorem IsTorus.eq_of_lieSubalgebraOfSubgroup_eq {T T' : Subgroup G} (hT : IsTor
   le_antisymm
     (le_of_lieSubalgebraOfSubgroup_le hT.isClosed hT.isConnected.isPreconnected hT'.isClosed h.le)
     (le_of_lieSubalgebraOfSubgroup_le hT'.isClosed hT'.isConnected.isPreconnected hT.isClosed h.ge)
+
+/-- **A torus whose Lie algebra contains the centralizer of an element is maximal.**
+If every derivation commuting with `X` belongs to the Lie algebra of `T`, then `T` is maximal,
+even when the ambient Lie group is noncompact or disconnected. -/
+theorem IsTorus.isMaximalTorus_of_forall_lie_eq_zero {T : Subgroup G} (hT : IsTorus T)
+    {X : LeftInvariantDerivation I G}
+    (hX : ∀ Y : LeftInvariantDerivation I G, ⁅X, Y⁆ = 0 → Y ∈ lieSubalgebraOfSubgroup (I := I) T) :
+    IsMaximalTorus T := by
+  refine isMaximalTorus_iff.mpr ⟨hT, ?_⟩
+  intro S hS hle
+  have := hS.isMulCommutative
+  refine le_of_lieSubalgebraOfSubgroup_le (I := I) hS.isClosed hS.isConnected.isPreconnected
+    hT.isClosed fun Y hY ↦ hX Y ?_
+  exact lie_eq_zero_of_mem_lieSubalgebraOfSubgroup
+    (lieSubalgebraOfSubgroup_mono hle (hX X (lie_self X))) hY
 
 section Existence
 
@@ -459,11 +527,9 @@ theorem IsMaximalTorus.lieSubalgebraOfSubgroup_centralizer {T : Subgroup G}
     rw [MonoidHom.range_eq_map]
     infer_instance
   have hS : IsTorus φ.range.topologicalClosure :=
-    { isCompact := φ.range.isClosed_topologicalClosure.isCompact
-      isConnected := by
-        rw [Subgroup.topologicalClosure_coe, MonoidHom.coe_range]
-        exact (isConnected_range hφ).closure
-      isMulCommutative := Subgroup.isMulCommutative_topologicalClosure _ }
+    isTorus_topologicalClosure <| by
+      rw [MonoidHom.coe_range]
+      exact (isConnected_range hφ).isPreconnected
   have hTS : T ≤ φ.range.topologicalClosure := fun t ht =>
     Subgroup.le_topologicalClosure _ ⟨(⟨t, ht⟩, 1), by simp [φ]⟩
   intro s

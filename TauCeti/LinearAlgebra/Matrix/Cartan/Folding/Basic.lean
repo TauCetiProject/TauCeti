@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.FixedSubmodule.Permutation
 public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!

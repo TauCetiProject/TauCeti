@@ -31,9 +31,9 @@ that grading.
   to `gr'(-ρ₁) ⋯ gr'(-ρₖ) R(g'(B)) = (∑ᵢ (2 ι(ρᵢ) + 1) - ind(B, ρ), 0)`, that is to
   `λ^(-ind(B, ρ))` when each `ρᵢ` is a single chord. This identity in the grading group is the
   index input for the grading law `gr(a) gr(y) = λ⁻¹ gr(x)` of the structure map `δ¹` of the type
-  `D` structure, which is not formalized here. The boundary of `gr'(-ρᵢ)` cancels that of
-  `R(gr'(ρᵢ))`: this is why `R` keeps the boundary, unlike the rotation of diagrams
-  `TauCeti.StrandGradingGroup.rev`.
+  `D` structure (`TauCeti.LowDimTopology.Bordered.Grading.TypeDCoefficient`). The boundary of
+  `gr'(-ρᵢ)` cancels that of `R(gr'(ρᵢ))`: this is why `R` keeps the boundary, unlike the
+  rotation of diagrams `TauCeti.StrandGradingGroup.rev`.
 * **Refined gradings.** With grading refinement data `ψ` for `Z`, the type `D` structure is graded
   by the reverse refinement data `ψ_{-Z}(s) = R(ψ(sᶜ))⁻¹` for `-Z`, with base set `s₀ᶜ`
   (`TauCeti.MatchedGradingRefinement.shift_compl_rev`, the data `ψ.rev.compl`), which sit at the
@@ -76,6 +76,8 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem`:
   Thurston, relating the type `D` grading of a domain to the reversed chords and the embedded index.
 * `refinedTypeDDomainGrading_eq`: equation (10.36), the refined type `D` grading through the
   reverse refinement data at the complementary occupancies.
+* `shift_mul_prod_grading_rev_mul_inv_mul_refinedTypeDDomainGrading_eq_lambda_zpow`: Lemma 10.20
+  for the refined gradings.
 * `IsDomainBetween.refinedTypeDDomainGrading_mem_gPrime_inf_matchedSubgroup`: the refined type `D`
   grading lies in `G(-Z)`.
 * `refinedTypeDPeriodicGradings_le_gPrime_inf_matchedSubgroup`,
@@ -191,7 +193,9 @@ theorem prod_grading_rev_mul_typeDDomainGrading (x y : H.Generator) {B : Region 
 Lemma 10.20). If moreover each `ρᵢ` has grading of Maslov component `-1/2`, as a single Reeb chord
 does, and `ind(B, ρ) = k`, then `gr'(-ρ₁) ⋯ gr'(-ρₖ) R(g'(B)) = λ^(-k)`. For `k = 1` this is the
 index input for the grading law `gr(a) gr(y) = λ⁻¹ gr(x)` of the structure map `δ¹` of the type `D`
-structure, which is not formalized here. -/
+structure
+(`TauCeti.BorderedHeegaardRegionSystem.mem_homogeneousMatrices_of_forall_mem_typeDCoefficients`).
+-/
 theorem prod_grading_rev_mul_typeDDomainGrading_eq_lambda_zpow (x y : H.Generator)
     {B : Region → ℤ} {ρ : List (StrandDiagram (Fin n))}
     (hρ : H.borderClass B = (ρ.map StrandDiagram.boundary).sum)
@@ -264,6 +268,27 @@ theorem refinedTypeDDomainGrading_eq [Fintype Arc] (x y : H.Generator) (D : Regi
   simp only [refinedTypeDDomainGrading_def, refinedDomainGrading_def, typeDDomainGrading_def,
     MatchedGradingRefinement.shift_compl_rev, compl_compl, map_mul, map_inv, unop_mul, unop_inv,
     inv_inv, mul_assoc]
+
+/-- **The refined type `D` grading through single chords** (Lipshitz, Ozsváth and Thurston,
+Lemma 10.20, refined as in §10.5). Under the hypotheses of
+`prod_grading_rev_mul_typeDDomainGrading_eq_lambda_zpow`, the refined grading
+`ψ_{-Z}(o(x)ᶜ) gr'(-ρ₁) ⋯ gr'(-ρₖ) ψ_{-Z}(o(y)ᶜ)⁻¹` of the algebra elements
+`I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)` multiplies with the refined type `D` grading `R(g(B))` to
+`λ^(-k)`. -/
+theorem shift_mul_prod_grading_rev_mul_inv_mul_refinedTypeDDomainGrading_eq_lambda_zpow
+    [Fintype Arc] (x y : H.Generator) {B : Region → ℤ} {ρ : List (StrandDiagram (Fin n))}
+    (hρ : H.borderClass B = (ρ.map StrandDiagram.boundary).sum)
+    (hρ₁ : ∀ φ ∈ ρ, φ.grading.maslov = -1 / 2) {k : ℤ} (hk : H.embeddedIndex χ x y B ρ = k) :
+    ψ.rev.compl.shift (H.occupied x)ᶜ *
+          (ρ.map fun φ ↦ (φ.reverse.map Fin.revOrderIso).grading).prod *
+        (ψ.rev.compl.shift (H.occupied y)ᶜ)⁻¹ * H.refinedTypeDDomainGrading ψ χ x y B =
+      lambda ^ (-k) := by
+  -- The refinement data at `o(y)ᶜ` cancel, and those at `o(x)ᶜ` conjugate the central `λ^(-k)`.
+  rw [refinedTypeDDomainGrading_eq]
+  simp only [mul_assoc, inv_mul_cancel_left]
+  rw [← mul_assoc _ (H.typeDDomainGrading χ x y B),
+    H.prod_grading_rev_mul_typeDDomainGrading_eq_lambda_zpow χ x y hρ hρ₁ hk,
+    ((commute_lambda _).zpow_left (-k)).eq, mul_inv_cancel_left]
 
 /-- The zero domain has refined type `D` grading `1`. -/
 @[simp]

@@ -95,7 +95,7 @@ theorem isTrivial_of_isHighestWeightVector_weight_zero_of_lieSpan_eq_top
     (hv : IsHighestWeightVector b (0 : Dual K H) v)
     (hgen : LieSubmodule.lieSpan K L {v} = ⊤) : LieModule.IsTrivial L M :=
   isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top
-    hv.lie_eq_zero_of_weight_zero hgen
+    (by rintro _ rfl; exact hv.lie_eq_zero_of_weight_zero) hgen
 
 end FiniteDimensional
 
@@ -124,14 +124,14 @@ theorem isTrivial_of_isHighestWeightVector_weight_zero_of_isIrreducible
   have hann : lieAnnihilator K L v = ⊤ := by
     apply eq_top_iff.mpr
     rw [← hspan]
-    refine lieSpan_le_lieAnnihilator K L ?_
+    refine (lieSpan_le_lieAnnihilator_iff K L).mpr ?_
     rintro x (⟨i, rfl⟩ | ⟨i, rfl⟩)
     · exact he_zero i
     · exact hf_zero i
   apply isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top
     (R := K) (L := L) (M := M)
     (hgen := lieSpan_singleton_eq_top_of_ne_zero hv.ne_zero)
-  intro x
+  rintro _ rfl x
   exact (mem_lieAnnihilator K L).mp (hann ▸ LieSubalgebra.mem_top x)
 
 end TauCeti

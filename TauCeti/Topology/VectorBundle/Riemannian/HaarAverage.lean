@@ -14,6 +14,7 @@ public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
@@ -134,33 +135,21 @@ private theorem averageForm_pos [NeZero μ] (y : M) (u : E y) (hu : u ≠ 0) :
 bilinear forms. -/
 private theorem continuous_averageForm :
     Continuous fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun y ↦ E y →L[ℝ] E y →L[ℝ] ℝ) y (averageForm Φ μ h y) := by
-  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
-  set e := trivializationAt F E x₀
-  -- Read in the chart `e` at `x₀`, the averaged form at `y` is `(v, w) ↦ A y (e⁻¹ v) (e⁻¹ w)`.
-  have hU : ContinuousOn (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun y ↦ E y →L[ℝ] E y →L[ℝ] ℝ) y (averageForm Φ μ h y)) e.baseSet := by
-    rw [Trivialization.continuousOn_section_iff (F := F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun y ↦ E y →L[ℝ] E y →L[ℝ] ℝ) (trivializationAt _ _ x₀)
-      (by simp [hom_trivializationAt_baseSet, e])]
-    refine ContinuousOn.congr
-      (f := fun y ↦ (averageForm Φ μ h y).bilinearComp (e.symmL ℝ y) (e.symmL ℝ y))
-      (continuousOn_clm_apply.2 fun v ↦ continuousOn_clm_apply.2 fun w ↦ ?_) fun y hy ↦ ?_
-    · -- Each chart entry is a parametric integral over the compact group of a function
-      -- continuous jointly in the base point and the group element.
-      have hmove (v : F) : ContinuousOn (fun p : M × G ↦ TotalSpace.mk' F (p.2⁻¹ • p.1)
-          ((Φ p.2 p.1).symm (e.symm p.1 v))) (e.baseSet ×ˢ univ) :=
-        Φ.continuous_symm.comp_continuousOn (continuousOn_snd.prodMk
-          (e.continuousOn_symm.comp (continuousOn_fst.prodMk continuousOn_const)
-            fun p (hp : p ∈ e.baseSet ×ˢ (univ : Set G)) ↦ ⟨hp.1, mem_univ _⟩))
-      refine (continuousOn_integral_of_compact_support (μ := μ) (f := fun (y : M) (g : G) ↦
-        h.inner (g⁻¹ • y) ((Φ g y).symm (e.symm y v)) ((Φ g y).symm (e.symm y w))) isCompact_univ
-        (h.continuousOn_inner (hmove v) (hmove w)) fun _ _ _ hg ↦ absurd (mem_univ _) hg).congr
-        fun y hy ↦ ?_
-      simp only [ContinuousLinearMap.bilinearComp_apply, averageForm_apply, e.symmL_apply hy]
-    · ext v w
-      simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hy, e]
-  exact hU.continuousAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E x₀))
+      (E := fun y ↦ E y →L[ℝ] E y →L[ℝ] ℝ) y (averageForm Φ μ h y) :=
+  continuous_totalSpaceMk_bilinear_of_continuousOn fun x₀ v w ↦ by
+    set e := trivializationAt F E x₀
+    -- Read in the chart `e` at `x₀`, each entry of the averaged form is a parametric integral
+    -- over the compact group of a function continuous jointly in the base point and the group
+    -- element.
+    have hmove (v : F) : ContinuousOn (fun p : M × G ↦ TotalSpace.mk' F (p.2⁻¹ • p.1)
+        ((Φ p.2 p.1).symm (e.symm p.1 v))) (e.baseSet ×ˢ univ) :=
+      Φ.continuous_symm.comp_continuousOn (continuousOn_snd.prodMk
+        (e.continuousOn_symm.comp (continuousOn_fst.prodMk continuousOn_const)
+          fun p (hp : p ∈ e.baseSet ×ˢ (univ : Set G)) ↦ ⟨hp.1, mem_univ _⟩))
+    exact (continuousOn_integral_of_compact_support (μ := μ) (f := fun (y : M) (g : G) ↦
+      h.inner (g⁻¹ • y) ((Φ g y).symm (e.symm y v)) ((Φ g y).symm (e.symm y w))) isCompact_univ
+      (h.continuousOn_inner (hmove v) (hmove w)) fun _ _ _ hg ↦ absurd (mem_univ _) hg).congr
+        fun y _ ↦ averageForm_apply Φ μ h y _ _
 
 variable [NeZero μ]
 

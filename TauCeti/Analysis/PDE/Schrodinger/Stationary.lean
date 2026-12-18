@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
@@ -277,9 +278,9 @@ theorem neg_laplacian_add_eq_of_integral_mul_neg_laplacian_add_mul_eq {P h g : E
         (1 : ℝ) • (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp uh) : 𝓢'(E, ℂ)) =
       Lp.toTemperedDistribution (Complex.ofRealCLM.compLp uR) := by
   refine ext_real fun φ hφ ↦ ?_
-  have hφ2 := φ.memLp 2 (μ := volume)
+  have hφ2 := φ.memLp 2 two_ne_zero (μ := volume)
   have hΔ2 : MemLp (Δ (φ : E → ℝ)) 2 volume := by
-    convert (Δ φ).memLp 2 (μ := volume) using 1
+    convert (Δ φ).memLp 2 two_ne_zero (μ := volume) using 1
     exact funext fun z ↦ (SchwartzMap.laplacian_apply φ z).symm
   -- Both sides as real integrals against `h`, `g` and `P h`.
   rw [add_apply, neg_apply, smul_apply, laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM,
@@ -489,7 +490,7 @@ theorem exists_pos_forall_ae_eq_zero_of_integral_mul_neg_laplacian_add_mul_eq_ze
       (sq_nonneg _)
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hsq)
   have h0 : (W1p.value w : E → ℝ) =ᵐ[volume] 0 := by
-    rw [hw_zero, ← W1p.valueL_apply, map_zero]
+    rw [hw_zero, map_zero]
     simpa only [Opens.coe_top, Measure.restrict_univ] using
       Lp.coeFn_zero ℝ 2 ((volume : Measure E).restrict (⊤ : Opens E))
   exact hw.symm.trans h0

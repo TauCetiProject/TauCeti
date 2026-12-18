@@ -25,6 +25,10 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
+* `IsLocalRing.natCast_ringChar_mem_maximalIdeal`: the residue characteristic lies in the
+  maximal ideal.
+* `IsLocalRing.charP_residueField_iff`: for a prime `p`, the residue field has characteristic `p`
+  exactly when `p` lies in the maximal ideal.
 * `IsLocalRing.ringChar_residueField_of_prime_ringChar`: a local ring of prime characteristic
   has a residue field of the same characteristic.
 * `IsLocalRing.residue_eq_of_pow_eq`: in a local ring of residue exponential characteristic `p`,
@@ -43,6 +47,18 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     {n : ℕ} :
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
+
+variable (R) in
+/-- The residue characteristic of a commutative local ring lies in its maximal ideal. -/
+theorem natCast_ringChar_mem_maximalIdeal [CommRing R] [IsLocalRing R] :
+    (ringChar (IsLocalRing.ResidueField R) : R) ∈ IsLocalRing.maximalIdeal R := by
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_natCast_iff_not_dvd, not_not]
+
+/-- For a prime `p`, the residue field of a local ring has characteristic `p` exactly when `p` lies
+in the maximal ideal. -/
+theorem charP_residueField_iff {R : Type*} [CommRing R] [IsLocalRing R] {p : ℕ} (hp : p.Prime) :
+    CharP (ResidueField R) p ↔ (p : R) ∈ maximalIdeal R := by
+  rw [CharP.charP_iff_prime_eq_zero hp, ← map_natCast (residue R), residue_eq_zero_iff]
 
 /-- A local ring of prime characteristic has a residue field of the same characteristic. -/
 theorem ringChar_residueField_of_prime_ringChar {R : Type*} [CommRing R]

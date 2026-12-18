@@ -73,11 +73,9 @@ of two line-bundle classes. -/
 theorem classIntersectionNumber_pullback_of_isIso (f : X ⟶ X') [IsIso f]
     [f.IsOver (Spec (.of k))] (a b : LineBundleClass X') :
     classIntersectionNumber k X (LineBundleClass.pullback f a) (LineBundleClass.pullback f b) =
-      classIntersectionNumber k X' a b := by
-  rw [classIntersectionNumber_eq, classIntersectionNumber_eq,
-    ← LineBundleClass.pullback_one f, ← LineBundleClass.pullback_inv,
-    ← LineBundleClass.pullback_inv, ← LineBundleClass.pullback_mul]
-  simp only [LineBundleClass.eulerCharBelow_pullback_of_isIso]
+      classIntersectionNumber k X' a b :=
+  classIntersectionNumber_pullback_of_eulerCharBelow f
+    (fun c ↦ LineBundleClass.eulerCharBelow_pullback_of_isIso (k := k) f c 3) a b
 
 /-- Pullback along an isomorphism of schemes over `k` preserves the surface intersection number
 of two invertible sheaves. -/

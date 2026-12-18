@@ -33,11 +33,15 @@ masses.
 
 ## Main statements
 
+* `ProbabilityTheory.condDistrib_snd_fst_compProd` — under a joint kernel law `μ ⊗ₘ κ`, the
+  conditional distribution of the second coordinate given the first is `κ`, `μ`-almost everywhere.
 * `ProbabilityTheory.condDistrib_pair_ae_eq_compProd` — the conditional distribution of a pair
   `(Y, Z)` given `X` is `condDistrib Y X ⊗ₖ condDistrib Z (X, Y)`.
 * `ProbabilityTheory.condDistrib_ae_eq_comp` — the identity above.
 * `ProbabilityTheory.condDistrib_const_right_apply` — the conditional distribution given a
   constant is the normalised law.
+* `ProbabilityTheory.condDistrib_apply_singleton_of_ne_zero` — the conditional probability
+  of a singleton on a conditioning fiber of nonzero mass.
 * `ProbabilityTheory.condDistrib_apply_singleton_ae_eq` — for a countable label `X`, almost
   everywhere the conditional probability of the atom of `Z` given `X = X ω` is the ratio of the
   masses of the cell and of the atom of `X`.
@@ -48,6 +52,19 @@ public section
 open MeasureTheory
 
 namespace ProbabilityTheory
+
+/-- Under the joint law of a finite measure `μ` and a Markov kernel `κ`, the conditional
+distribution of the second coordinate given the first is `κ`, `μ`-almost everywhere. -/
+theorem condDistrib_snd_fst_compProd {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
+    [StandardBorelSpace Ω] [Nonempty Ω] (μ : Measure α) [IsFiniteMeasure μ]
+    (κ : Kernel α Ω) [IsMarkovKernel κ] :
+    condDistrib Prod.snd Prod.fst (μ ⊗ₘ κ) =ᵐ[μ] κ := by
+  have hfst : (μ ⊗ₘ κ).map Prod.fst = μ := Measure.fst_compProd μ κ
+  have h := condDistrib_ae_eq_of_measure_eq_compProd_of_measurable
+    (μ := μ ⊗ₘ κ) measurable_fst measurable_snd (κ := κ)
+    -- Pairing the two projections is the identity on the joint space.
+    (by simp only [Prod.mk.eta, Measure.map_id', hfst])
+  simpa only [hfst] using h
 
 variable {Ω β γ δ : Type*} [MeasurableSpace Ω] [MeasurableSpace β] [MeasurableSpace γ]
   [MeasurableSpace δ] [StandardBorelSpace γ] [Nonempty γ] [StandardBorelSpace δ] [Nonempty δ]
@@ -99,6 +116,18 @@ theorem condDistrib_const_right_apply {μ : Measure Ω} [IsFiniteMeasure μ] [Ne
     Measure.map_apply (measurable_const.prodMk hZ') ((measurableSet_singleton b).prod hs)]
   simp [Measure.map_const, Set.mk_preimage_prod, Measure.map_apply hZ' hs]
 
+omit [MeasurableSpace γ] [StandardBorelSpace γ] [Nonempty γ] in
+/-- On a conditioning fiber of nonzero mass, the conditional probability of a singleton
+is the mass of the joint fiber divided by the mass of the conditioning fiber. -/
+theorem condDistrib_apply_singleton_of_ne_zero {μ : Measure Ω} [IsFiniteMeasure μ]
+    [MeasurableSingletonClass β] {Z : Ω → δ} {X : Ω → β} (hZ : Measurable Z) (hX : Measurable X)
+    {x : β} (z : δ) (hx : μ (X ⁻¹' {x}) ≠ 0) :
+    condDistrib Z X μ x {z} = (μ (X ⁻¹' {x}))⁻¹ * μ (X ⁻¹' {x} ∩ Z ⁻¹' {z}) := by
+  have hmap : μ.map X {x} = μ (X ⁻¹' {x}) := Measure.map_apply hX (measurableSet_singleton _)
+  rw [condDistrib_apply_of_ne_zero hX hZ x (hmap ▸ hx), hmap,
+    Measure.map_apply (hX.prodMk hZ) ((measurableSet_singleton _).prod (measurableSet_singleton _)),
+    Set.mk_preimage_prod]
+
 /-- **Conditional probabilities of atoms.** For a measurable `Z` with values in a nonempty
 standard Borel space and a measurable `X` with values in a countable type, almost everywhere the
 conditional probability of the atom `{Z ω}` given `X = X ω` is
@@ -109,9 +138,6 @@ theorem condDistrib_apply_singleton_ae_eq {μ : Measure Ω} [IsFiniteMeasure μ]
       (μ (X ⁻¹' {X ω}))⁻¹ * μ (Z ⁻¹' {Z ω} ∩ X ⁻¹' {X ω}) := by
   filter_upwards [TauCeti.ae_measureReal_preimage_ne_zero (μ := μ) (b := X)] with ω hω
   replace hω : μ (X ⁻¹' {X ω}) ≠ 0 := (measureReal_eq_zero_iff (measure_ne_top _ _)).not.1 hω
-  have hmap : μ.map X {X ω} = μ (X ⁻¹' {X ω}) := Measure.map_apply hX (measurableSet_singleton _)
-  rw [condDistrib_apply_of_ne_zero hX hZ (X ω) (hmap ▸ hω), hmap,
-    Measure.map_apply (hX.prodMk hZ) ((measurableSet_singleton _).prod (measurableSet_singleton _)),
-    Set.mk_preimage_prod, Set.inter_comm]
+  rw [condDistrib_apply_singleton_of_ne_zero hZ hX (Z ω) hω, Set.inter_comm]
 
 end ProbabilityTheory

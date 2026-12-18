@@ -12,7 +12,11 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
-# The Weierstrass function of the lattice `Λ ∪ (Λ - u)`
+# Weierstrass functions along lattice inclusions
+
+For any lattice inclusion `Λ ⊆ Λ_M`, regrouping the convergent lattice sums over `Λ_M / Λ`
+gives the distribution formulas for `℘` and `℘′`. The two-coset case below is their
+specialization to representatives `0` and `-u`.
 
 Let `Λ` be a lattice, `u ∉ Λ`, and let `M` be a period pair whose lattice consists of the `x` with
 `x ∈ Λ` or `x + u ∈ Λ`, that is, `Λ_M = Λ ∪ (Λ - u)`. Then `u` has order two modulo `Λ`, and
@@ -42,6 +46,30 @@ open scoped Pointwise
 namespace PeriodPair
 
 variable {L M : PeriodPair} {u : ℂ}
+
+/-- The distribution formula for `℘` along an inclusion of period lattices. The quotient indexes
+coset representatives, and the sum is finite because both lattices have rank two. -/
+theorem weierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : ℂ) :
+    ℘[M] z = ∑' q : M.lattice.toAddSubgroup ⧸
+      L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
+      (℘[L] (z - (q.out : M.lattice.toAddSubgroup)) -
+        ℘[L] (-(q.out : M.lattice.toAddSubgroup))) := by
+  refine (TauCeti.hasSum_quotient_of_le h (f := fun x ↦ 1 / (z - x) ^ 2 - 1 / x ^ 2)
+    (M.hasSum_weierstrassP z) fun q ↦ ?_).tsum_eq.symm
+  refine ((L.hasSum_weierstrassP (z - (q.out : M.lattice.toAddSubgroup))).sub
+    (L.hasSum_weierstrassP (-(q.out : M.lattice.toAddSubgroup)))).congr_fun fun l ↦ ?_
+  ring
+
+/-- The distribution formula for `℘′` along an inclusion of period lattices. -/
+theorem derivWeierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : ℂ) :
+    ℘'[M] z = ∑' q : M.lattice.toAddSubgroup ⧸
+      L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
+      ℘'[L] (z - (q.out : M.lattice.toAddSubgroup)) := by
+  refine (TauCeti.hasSum_quotient_of_le h (f := fun x ↦ -2 / (z - x) ^ 3)
+    (M.hasSum_derivWeierstrassP z) fun q ↦ ?_).tsum_eq.symm
+  refine (L.hasSum_derivWeierstrassP (z - (q.out : M.lattice.toAddSubgroup))).congr_fun
+    fun l ↦ ?_
+  ring
 
 /-- **The lattice `Λ + ℤ u`.** If `2 u ∈ Λ`, then `Λ + ℤ u = Λ ∪ (Λ - u)` is the lattice of a period
 pair: it lies between `Λ` and `Λ / 2`. -/
@@ -105,22 +133,49 @@ theorem mul_mem_lattice_of_mem_iff
     convert sub_mem (hLM (ha _ hl)) hau using 1
     ring
 
-/-- A sum over the lattice `Λ ∪ (Λ - u)` of `M` is the sum over `Λ` plus the sum over the coset
-`Λ - u = -u + Λ`: the case `g = -u` of `TauCeti.hasSum_union_leftAddCoset`. -/
-private lemma hasSum_of_mem_iff (hu : u ∉ L.lattice)
-    (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice) {f : ℂ → ℂ} {a b : ℂ}
-    (ha : HasSum (fun l : L.lattice ↦ f l) a) (hb : HasSum (fun l : L.lattice ↦ f (l - u)) b) :
-    HasSum (fun l : M.lattice ↦ f l) (a + b) := by
-  let Λ := L.lattice.toAddSubgroup
-  have hset : (M.lattice : Set ℂ) = (Λ : Set ℂ) ∪ (-u +ᵥ (Λ : Set ℂ)) := by
-    ext x
-    rw [Set.mem_union, mem_leftAddCoset_iff, neg_neg, add_comm, SetLike.mem_coe, SetLike.mem_coe,
-      SetLike.mem_coe, Submodule.mem_toAddSubgroup, Submodule.mem_toAddSubgroup, hM]
-  -- the subtypes of `L.lattice` and of `Λ`, and of `M.lattice` as a submodule and of its carrier
-  -- set, are the same types
-  have := TauCeti.hasSum_union_leftAddCoset (s := Λ) (g := -u) (neg_mem_iff.not.mpr hu) ha
-    (hb.congr_fun fun l ↦ congr_arg f (neg_add_eq_sub u l))
-  rwa [← hset] at this
+/-- Evaluate the quotient sum in the two-coset case, using representatives `0` and `-u`. -/
+private lemma tsum_quotient_eq_add_of_mem_iff (hu : u ∉ L.lattice)
+    (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice)
+    (f : ℂ → ℂ) (hf : ∀ x y, x - y ∈ L.lattice → f x = f y) :
+    (∑' q : M.lattice.toAddSubgroup ⧸
+      L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
+      f (q.out : M.lattice.toAddSubgroup)) = f 0 + f (-u) := by
+  classical
+  let H := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup
+  let Q := M.lattice.toAddSubgroup ⧸ H
+  let v : M.lattice.toAddSubgroup := ⟨-u, (hM _).mpr (.inr (by simp))⟩
+  have hv : (v : Q) ≠ 0 := by
+    simpa [v, H, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf] using
+      neg_mem_iff.not.mpr hu
+  let b : Bool → Q := fun i ↦ if i then v else 0
+  have hb : Function.Bijective b := by
+    constructor
+    · intro i j hij
+      cases i <;> cases j
+      · rfl
+      · exact (hv hij.symm).elim
+      · exact (hv hij).elim
+      · rfl
+    · intro q
+      rcases (hM _).mp q.out.property with h | h
+      · refine ⟨false, ?_⟩
+        have hq : (q.out : Q) = 0 :=
+          (QuotientAddGroup.eq_zero_iff _).mpr (AddSubgroup.mem_addSubgroupOf.mpr h)
+        simpa [b] using hq.symm
+      · refine ⟨true, ?_⟩
+        have hq : (q.out : Q) = v := QuotientAddGroup.eq_iff_sub_mem.mpr (by
+          simpa [v, H, AddSubgroup.mem_addSubgroupOf] using h)
+        simpa [b] using hq.symm
+  rw [← (Equiv.ofBijective b hb).tsum_eq, tsum_bool]
+  congr 1
+  · apply hf
+    have hq : (((((Equiv.ofBijective b hb) false).out : M.lattice.toAddSubgroup)) : Q) = 0 :=
+      (QuotientAddGroup.out_eq' _).trans (by simp [b])
+    simpa using AddSubgroup.mem_addSubgroupOf.mp ((QuotientAddGroup.eq_zero_iff _).mp hq)
+  · apply hf
+    have hq : (((((Equiv.ofBijective b hb) true).out : M.lattice.toAddSubgroup)) : Q) = v :=
+      (QuotientAddGroup.out_eq' _).trans (by simp [b])
+    exact AddSubgroup.mem_addSubgroupOf.mp (QuotientAddGroup.eq_iff_sub_mem.mp hq)
 
 /-- **`℘` of the lattice `Λ ∪ (Λ - u)`**: if `u ∉ Λ` and the lattice of `M` consists of the `x`
 with `x ∈ Λ` or `x + u ∈ Λ`, then `℘_M(z) = ℘_Λ(z) + ℘_Λ(z + u) - ℘_Λ(u)`. This is the case of the
@@ -128,23 +183,29 @@ isogeny of degree two from `Λ` to `Λ + ℤ u`, for `u` a point of order two. -
 theorem weierstrassP_eq_add_sub_of_mem_iff (hu : u ∉ L.lattice)
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice) (z : ℂ) :
     ℘[M] z = ℘[L] z + ℘[L] (z + u) - ℘[L] u := by
-  refine (M.hasSum_weierstrassP z).unique ?_
-  rw [add_sub_assoc]
-  refine hasSum_of_mem_iff hu hM (f := fun x ↦ 1 / (z - x) ^ 2 - 1 / x ^ 2)
-    (L.hasSum_weierstrassP z) ?_
-  refine ((L.hasSum_weierstrassP (z + u)).sub (L.hasSum_weierstrassP u)).congr_fun fun l ↦ ?_
-  ring
+  rw [weierstrassP_eq_tsum_quotient (fun x hx ↦ (hM x).mpr (.inl hx))]
+  convert tsum_quotient_eq_add_of_mem_iff hu hM
+    (fun t ↦ ℘[L] (z - t) - ℘[L] (-t)) (fun x y hxy ↦ ?_) using 1
+  · simp
+    ring
+  · have hx : x = y + (⟨x - y, hxy⟩ : L.lattice) := by simp
+    rw [hx, sub_add_eq_sub_sub, L.weierstrassP_sub_coe]
+    congr 1
+    convert L.weierstrassP_sub_coe (-y) ⟨x - y, hxy⟩ using 1
+    congr 1
+    ring
 
 /-- **`℘'` of the lattice `Λ ∪ (Λ - u)`**: if `u ∉ Λ` and the lattice of `M` consists of the `x`
 with `x ∈ Λ` or `x + u ∈ Λ`, then `℘'_M(z) = ℘'_Λ(z) + ℘'_Λ(z + u)`. -/
 theorem derivWeierstrassP_eq_add_of_mem_iff (hu : u ∉ L.lattice)
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u ∈ L.lattice) (z : ℂ) :
     ℘'[M] z = ℘'[L] z + ℘'[L] (z + u) := by
-  refine (M.hasSum_derivWeierstrassP z).unique ?_
-  refine hasSum_of_mem_iff hu hM (f := fun x ↦ -2 / (z - x) ^ 3)
-    (L.hasSum_derivWeierstrassP z) ?_
-  refine (L.hasSum_derivWeierstrassP (z + u)).congr_fun fun l ↦ ?_
-  ring
+  rw [derivWeierstrassP_eq_tsum_quotient (fun x hx ↦ (hM x).mpr (.inl hx))]
+  convert tsum_quotient_eq_add_of_mem_iff hu hM (fun t ↦ ℘'[L] (z - t))
+    (fun x y hxy ↦ ?_) using 1
+  · simp
+  · have hx : x = y + (⟨x - y, hxy⟩ : L.lattice) := by simp
+    rw [hx, sub_add_eq_sub_sub, L.derivWeierstrassP_sub_coe]
 
 /-- **`℘''` of the lattice `Λ ∪ (Λ - u)`**: if `u ∉ Λ` and the lattice of `M` consists of the `x`
 with `x ∈ Λ` or `x + u ∈ Λ`, then `℘''_M(z) = ℘''_Λ(z) + ℘''_Λ(z + u)` off the lattice of `M`. -/

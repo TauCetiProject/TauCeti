@@ -43,13 +43,19 @@ Where a function `ζ` equals one on a neighbourhood of a point, every iterated d
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
 (`TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior`), and at a point of
 which `s` is a neighbourhood every iterated derivative of `s.indicator g` is that of `g`
-(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). Hölder bounds for iterated derivatives agree
-for maps equal on an open set (`HolderOnWith.iteratedFDeriv_congr_of_isOpen`). Bounded
-derivatives up to a finite order have a common bound
+(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). If a translate `g (· + c)` agrees near `x`
+with `T ∘ f` for a continuous linear equivalence `T`, the iterated derivatives of `g` at `x + c`
+are those of `f` at `x` followed by `T`, without differentiability assumptions
+(`ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually`). Hölder bounds for iterated
+derivatives agree for maps equal on an open set (`HolderOnWith.iteratedFDeriv_congr_of_isOpen`).
+Bounded derivatives up to a finite order have a common bound
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists`, and for derivatives of positive
 order `TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_one_le`), and such a
 common bound is nonnegative and bounds the function itself
-(`TauCeti.nonneg_and_norm_le_of_norm_iteratedFDeriv_le`). Adding a constant to a function does not
+(`TauCeti.nonneg_and_norm_le_of_norm_iteratedFDeriv_le`). At a point where a function has norm
+at most `C` and its derivatives of orders `1` to `n` are at most `B`, all its derivatives of order
+at most `n` are at most `max B C` (`TauCeti.norm_iteratedFDeriv_le_max_of_norm_le`).
+Adding a constant to a function does not
 change its iterated derivatives of positive order (`TauCeti.iteratedFDeriv_succ_add_const`), nor,
 at any order, the distance between the iterated derivatives of two functions shifted by the same
 constant (`TauCeti.dist_iteratedFDeriv_add_const`). The iterated derivatives of a scalar multiple
@@ -414,6 +420,16 @@ theorem nonneg_and_norm_le_of_norm_iteratedFDeriv_le {f : E → F} {N : ℕ} {G 
   have hf (x : E) : ‖f x‖ ≤ G := by simpa using hfG 0 (Nat.zero_le _) x
   ⟨(norm_nonneg _).trans (hf 0), hf⟩
 
+/-- If `‖f x‖ ≤ C` and the derivatives of `f` of orders `1` to `n` at `x` are at most `B`, then
+every derivative of order at most `n` at `x` is at most `max B C`. -/
+theorem norm_iteratedFDeriv_le_max_of_norm_le {f : E → F} {x : E} {B C : ℝ} {n : ℕ}
+    (h₀ : ‖f x‖ ≤ C) (hB : ∀ j, 1 ≤ j → j ≤ n → ‖iteratedFDeriv 𝕜 j f x‖ ≤ B) {j : ℕ}
+    (hj : j ≤ n) : ‖iteratedFDeriv 𝕜 j f x‖ ≤ max B C := by
+  rcases eq_or_ne j 0 with rfl | hj0
+  · rw [norm_iteratedFDeriv_zero]
+    exact h₀.trans (le_max_right _ _)
+  · exact (hB j (Nat.one_le_iff_ne_zero.2 hj0) hj).trans (le_max_left _ _)
+
 /-- The chain rule for `(D^j g) ∘ f` at `y`, where `D^j g` is differentiable at `f y` and `f` at
 `y`: the derivative is the bilinear expression `(D^{j+1} g ∘ f) ∘ Df`, read through the currying of
 the first variable. -/
@@ -512,6 +528,19 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- If a translate `g (· + c)` agrees near `x` with `T ∘ f` for a continuous linear equivalence
+`T`, the iterated derivatives of `g` at `x + c` are those of `f` at `x` followed by `T`. No
+differentiability of `f` or `g` is needed. -/
+theorem _root_.ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually {𝕜 E F G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (T : F ≃L[𝕜] G) {f : E → F}
+    {g : E → G} {x c : E} (h : ∀ᶠ y in 𝓝 x, g (y + c) = T (f y)) (n : ℕ) :
+    iteratedFDeriv 𝕜 n g (x + c) =
+      (T : F →L[𝕜] G).compContinuousMultilinearMap (iteratedFDeriv 𝕜 n f x) := by
+  have h' : (fun y ↦ g (y + c)) =ᶠ[𝓝 x] T ∘ f := h
+  rw [← iteratedFDeriv_comp_add_right, (h'.iteratedFDeriv 𝕜 n).eq_of_nhds,
+    T.iteratedFDeriv_comp_left]
 
 /-- If `t ⊆ s` and `s` agrees with `t` on an open set `u`, then derivatives within `s ∩ u` at a
 point of `u` are derivatives within `t`. -/

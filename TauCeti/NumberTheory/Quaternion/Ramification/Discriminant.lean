@@ -54,10 +54,15 @@ can be strict: `ℍ[ℚ,1,7]` is split, so `D = 1`, although the bound is `14`.
 * `TauCeti.QuaternionAlgebra.prime_dvd_discNat_iff`: a prime `p` divides `D` exactly when
   `ℍ[ℚ,a,b]` is ramified at `p`.
 * `TauCeti.QuaternionAlgebra.squarefree_discNat`: `D` is squarefree.
+* `TauCeti.QuaternionAlgebra.card_primeFactors_discNat`: `D` has one prime factor for each
+  ramified finite place.
 * `TauCeti.QuaternionAlgebra.discNat_dvd_ramificationBound`: `D` divides
   `2 · num(a) · den(a) · num(b) · den(b)`.
 * `TauCeti.QuaternionAlgebra.discNat_eq_prod_primeFactors`: `D` is the product of the primes
   dividing `2 · num(a) · den(a) · num(b) · den(b)` at which `ℍ[ℚ,a,b]` is ramified.
+* `TauCeti.QuaternionAlgebra.discNat_eq_of_forall_dvd_ramificationBound`: to identify `D` with a
+  squarefree divisor `n` of that integer, it suffices to compare `p ∣ n` with ramification at
+  each prime `p` dividing it.
 * `TauCeti.QuaternionAlgebra.discNat_eq_discNat_iff`,
   `TauCeti.QuaternionAlgebra.discNat_eq_of_nonempty_algEquiv`: `D` records the finite ramification
   set, and isomorphic symbol algebras have the same `D`.
@@ -204,6 +209,27 @@ theorem squarefree_discNat : Squarefree (discNat a b) := by
     Nat.coprime_primes (prime_natGenerator v) (prime_natGenerator w)]
   exact natGenerator_injective.ne hvw
 
+/-- The discriminant `D` of `ℍ[ℚ,a,b]` is the product of the distinct primes below its ramified
+finite places. -/
+theorem discNat_eq_prod_image :
+    discNat a b = ∏ p ∈ (ramifiedFinitePlaces a b).image natGenerator, p := by
+  rw [Finset.prod_image fun v _ w _ h ↦ natGenerator_injective h, discNat_def]
+
+/-- The prime divisors of the discriminant `D` of `ℍ[ℚ,a,b]` are the primes below its ramified
+finite places. -/
+theorem primeFactors_discNat :
+    (discNat a b).primeFactors = (ramifiedFinitePlaces a b).image natGenerator := by
+  rw [discNat_eq_prod_image]
+  exact Nat.primeFactors_prod fun p hp ↦ by
+    obtain ⟨v, -, rfl⟩ := Finset.mem_image.1 hp
+    exact prime_natGenerator v
+
+/-- The number of prime factors of the discriminant `D` of `ℍ[ℚ,a,b]` is the number of finite
+places at which `ℍ[ℚ,a,b]` is ramified. -/
+theorem card_primeFactors_discNat :
+    (discNat a b).primeFactors.card = (ramifiedFinitePlaces a b).card := by
+  rw [primeFactors_discNat, Finset.card_image_of_injective _ natGenerator_injective]
+
 variable {a b}
 
 /-- The discriminant `D` of `ℍ[ℚ,a,b]` is `1` exactly when `ℍ[ℚ,a,b]` is unramified at every
@@ -226,20 +252,17 @@ theorem not_isRamifiedAtPrime_of_not_dvd (p : ℕ) [hp : Fact p.Prime]
   rw [← hvp] at h2 ha ha' hb hb'
   rw [isRamifiedAtPrime_iff_isRamifiedAt]
   exact not_isRamifiedAt_of_valuation_eq_one
-    (valuation_eq_one_of_not_dvd v (by simpa using h2)
-      (by simpa using (prime_natGenerator v).ne_one))
-    (valuation_eq_one_of_not_dvd v ha ha')
-    (valuation_eq_one_of_not_dvd v hb hb')
+    ((valuation_eq_one_iff_not_dvd v).2
+      ⟨by simpa using h2, by simpa using (prime_natGenerator v).ne_one⟩)
+    ((valuation_eq_one_iff_not_dvd v).2 ⟨ha, ha'⟩)
+    ((valuation_eq_one_iff_not_dvd v).2 ⟨hb, hb'⟩)
 
 variable (a b)
 
 /-- The discriminant `D` of `ℍ[ℚ,a,b]` divides `2 · num(a) · den(a) · num(b) · den(b)`. -/
 theorem discNat_dvd_ramificationBound : discNat a b ∣ ramificationBound a b := by
   classical
-  -- `D` is the product of the distinct primes in the image of the ramified places
-  have himage : discNat a b = ∏ p ∈ (ramifiedFinitePlaces a b).image natGenerator, p := by
-    rw [Finset.prod_image fun v _ w _ h ↦ natGenerator_injective h, discNat_def]
-  rw [himage]
+  rw [discNat_eq_prod_image]
   refine Finset.prod_primes_dvd _ (fun p hp ↦ ?_) fun p hp ↦ ?_ <;>
     obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hp
   · exact Nat.prime_iff.1 (prime_natGenerator v)
@@ -260,6 +283,22 @@ theorem discNat_eq_prod_primeFactors :
   · exact ⟨⟨hp, hpD.trans (discNat_dvd_ramificationBound a b), ramificationBound_ne_zero a b⟩, hp,
       (prime_dvd_discNat_iff p).1 hpD⟩
   · exact ⟨hp, (prime_dvd_discNat_iff p).2 h, (discNat_pos a b).ne'⟩
+
+variable {a b} in
+/-- **Computing the discriminant.** A squarefree `n` dividing the ramification bound
+`2 · num(a) · den(a) · num(b) · den(b)` is the discriminant `D` of `ℍ[ℚ,a,b]` as soon as, for each
+prime `p` dividing the bound, `p ∣ n` exactly when `ℍ[ℚ,a,b]` is ramified at `p`. -/
+theorem discNat_eq_of_forall_dvd_ramificationBound {n : ℕ} (hn : Squarefree n)
+    (hnb : n ∣ ramificationBound a b)
+    (h : ∀ p ∈ (ramificationBound a b).primeFactors, ∀ [Fact p.Prime],
+      p ∣ n ↔ IsRamifiedAtPrime a b p) :
+    discNat a b = n := by
+  refine (Nat.Squarefree.ext_iff (squarefree_discNat a b) hn).2 fun p hp ↦ ?_
+  have := Fact.mk hp
+  rw [prime_dvd_discNat_iff]
+  by_cases hpb : p ∣ ramificationBound a b
+  · exact (h p (Nat.mem_primeFactors.2 ⟨hp, hpb, ramificationBound_ne_zero a b⟩)).symm
+  · exact iff_of_false (not_isRamifiedAtPrime_of_not_dvd _ hpb) fun hpn ↦ hpb (hpn.trans hnb)
 
 /-- **The integer discriminant generates the discriminant ideal.** Over `ℚ`, the discriminant of
 `ℍ[ℚ,a,b]` as an ideal of `𝓞 ℚ` is generated by the integer discriminant `D`. -/

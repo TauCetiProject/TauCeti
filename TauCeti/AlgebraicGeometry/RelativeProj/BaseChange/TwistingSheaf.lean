@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pushforward
 
 /-!
 # The twisting sheaves of the relative `Proj` of a pulled-back graded algebra
@@ -41,6 +42,10 @@ the relative `Proj` of `g^* A`, so they glue by `TauCeti.ModulesGlueData.liftOfC
 * `GradedQuasicoherentAlgebra.relativeProjPullbackTwistingSheafHom_π`: over the chart of an
   affine open `V ≤ g⁻¹ U`, the comparison is adjoint to the map of twisting sheaves induced by
   pullback of sections from `U` to `V`.
+* `relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf`
+  (in `GradedQuasicoherentAlgebra`): the comparison sends the pullback of the section `b / 1`
+  attached to `b ∈ Γ(Aⱼ, U)` to the section attached to the pullback of `b`, over the preimage of
+  every affine open `V ≤ g⁻¹ U`.
 
 ## References
 
@@ -242,6 +247,25 @@ private noncomputable def pullbackRelativeProjTwistingSheafChartHom {V : X.Affin
   ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _).symm
     (A.relativeProjTwistingSheafChartHom g n hV.choose_spec)
 
+/-- Transposes along `f^* ⊣ f_*` of equal morphisms with equal data are equal. The value of
+`pullbackRelativeProjTwistingSheafChartHom` and the statements below write the same data with
+different instance proofs, or through the charts and through the gluing diagram; this lemma lets
+the kernel compare the data one at a time, instead of comparing the transposes themselves, which
+unfolds both. -/
+private theorem homEquiv_symm_heq {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'}
+    {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
+    {x : M ⟶ (Scheme.Modules.pushforward f).obj N}
+    {x' : M' ⟶ (Scheme.Modules.pushforward f').obj N'}
+    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
+    ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv M N).symm x ≍
+      ((Scheme.Modules.pullbackPushforwardAdjunction f').homEquiv M' N').symm x' := by
+  subst hX hY
+  cases hf
+  cases hM
+  cases hN
+  cases hx
+  rfl
+
 /-- The morphism `pullbackRelativeProjTwistingSheafChartHom` is adjoint to the chart comparison
 for any affine open `U` of `Y` with `V ≤ g⁻¹ U`. -/
 private theorem pullbackRelativeProjTwistingSheafChartHom_eq {V : X.AffineZariskiSite}
@@ -250,8 +274,9 @@ private theorem pullbackRelativeProjTwistingSheafChartHom_eq {V : X.AffineZarisk
     A.pullbackRelativeProjTwistingSheafChartHom g n hV =
       ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _).symm
         (A.relativeProjTwistingSheafChartHom g n hU) := by
-  rw [pullbackRelativeProjTwistingSheafChartHom,
-    A.relativeProjTwistingSheafChartHom_eq g n hV.choose_spec hU]
+  rw [pullbackRelativeProjTwistingSheafChartHom]
+  exact eq_of_heq (homEquiv_symm_heq rfl rfl .rfl .rfl .rfl
+    (heq_of_eq (A.relativeProjTwistingSheafChartHom_eq g n hV.choose_spec hU)))
 
 /-- The morphisms `pullbackRelativeProjTwistingSheafChartHom` are compatible with the transition
 maps of the twisting sheaf of the relative `Proj` of `g^* A`. -/
@@ -261,10 +286,15 @@ private theorem pullbackRelativeProjTwistingSheafChartHom_comp_transition
     (hV' : ∃ U : Y.AffineZariskiSite, V'.toOpens ≤ g ⁻¹ᵁ U.toOpens) :
     A.pullbackRelativeProjTwistingSheafChartHom g n hV ≫
         (((pullback g).obj A).obj.relativeProjTwistingSheafGlueData n).transition f =
-      A.pullbackRelativeProjTwistingSheafChartHom g n hV' :=
-  (Adjunction.homEquiv_naturality_right_symm _ _ _).symm.trans (congrArg _
-    ((A.relativeProjTwistingSheafChartHom_comp_transition g n f hV.choose_spec).trans
-        (A.relativeProjTwistingSheafChartHom_eq g n _ _)))
+      A.pullbackRelativeProjTwistingSheafChartHom g n hV' := by
+  -- both sides are first written as transposes stated here, so that the naturality of the
+  -- transpose and the compatibility of the chart comparisons apply without unfolding
+  rw [A.pullbackRelativeProjTwistingSheafChartHom_eq g n hV hV.choose_spec,
+    A.pullbackRelativeProjTwistingSheafChartHom_eq g n hV'
+      ((toOpens_mono (leOfHom f)).trans hV.choose_spec)]
+  exact (Adjunction.homEquiv_naturality_right_symm _ _ _).symm.trans
+    (eq_of_heq (homEquiv_symm_heq rfl rfl .rfl .rfl .rfl
+      (heq_of_eq (A.relativeProjTwistingSheafChartHom_comp_transition g n f hV.choose_spec))))
 
 /-- **The comparison of twisting sheaves along the base change of a relative `Proj`**: the
 morphism `h^* 𝒪_A(n) ⟶ 𝒪_{g^* A}(n)` for the projection `h` of the relative `Proj` of `g^* A`
@@ -298,6 +328,75 @@ theorem relativeProjPullbackTwistingSheafHom_π {V : X.AffineZariskiSite}
     (fun _ ↦ A.pullbackRelativeProjTwistingSheafChartHom g n)
     (fun f hV ↦ A.pullbackRelativeProjTwistingSheafChartHom_comp_transition g n f hV _)
     ⟨U, hV⟩).trans (A.pullbackRelativeProjTwistingSheafChartHom_eq g n _ hV)
+
+/-- **The comparison of twisting sheaves sends `b / 1` to `g^* b / 1`.** For affine opens `U` of
+`Y` and `V ≤ g⁻¹ U` of `X` and `b ∈ Γ(Aⱼ, U)`, the comparison `h^* 𝒪_A(n) ⟶ 𝒪_{g^* A}(n)` sends
+the pullback of the section of `𝒪_A(n)` attached to `b` by the graded map, restricted to the
+preimage of `V`, to the section of `𝒪_{g^* A}(n)` attached to the pullback of `b` to `V`. -/
+theorem relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf
+    {j : ℕ} (h : (j : ℤ) = n) {V : X.AffineZariskiSite} {U : Y.AffineZariskiSite}
+    (hV : V.toOpens ≤ g ⁻¹ᵁ U.toOpens) (b : Γ(A.obj.X j, U.toOpens)) :
+    (relativeProjPullbackTwistingSheafHom A g n).app _
+        ((relativeProjPullbackHom A g).pullbackSectionsLE (A.obj.relativeProjTwistingSheaf n)
+          (A.obj.relativeProjToBase ⁻¹ᵁ U.toOpens)
+          (((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V.toOpens)
+          (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage A g hV)
+          ((A.obj.relativeProjToTwistingSheaf h).app U.toOpens b)) =
+      ((((pullback g).obj A).obj.relativeProjToTwistingSheaf h).app V.toOpens
+        ((eqToHom (pullback_obj_obj_X g A j).symm).app V.toOpens
+          (g.pullbackSectionsLE (A.obj.X j) U.toOpens V.toOpens hV b)) :
+          Γ(((pullback g).obj A).obj.relativeProjTwistingSheaf n,
+            ((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V.toOpens)) := by
+  -- both sides are sections over the chart of `V`, so it suffices to compare their projections
+  -- to the chart, where the right-hand side is `g^* b / 1`
+  have hW : ((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V.toOpens ≤
+      (Limits.colimit.ι ((pullback g).obj A).obj.relativeProjGluingData.functor V).opensRange :=
+    (CommMon.relativeProjToBase_preimage _ V).le
+  apply ((((pullback g).obj A).obj.relativeProjTwistingSheafGlueData n).bijective_π_app
+    (((pullback g).obj A).obj.bijective_relativeProjTwistingSheafGlueData_map_app n) hW).injective
+  refine Eq.trans ?_ (CommMon.π_app_relativeProjToTwistingSheaf_app ((pullback g).obj A).obj h V
+    ((eqToHom (pullback_obj_obj_X g A j).symm).app V.toOpens
+      (g.pullbackSectionsLE (A.obj.X j) U.toOpens V.toOpens hV b))).symm
+  -- on the chart, the comparison is adjoint to the chart comparison over `U`; the relative `Proj`
+  -- and its presentation as a colimit agree only up to unfolding, so the steps are chained with
+  -- `Eq.trans` rather than rewritten
+  refine (congr($(relativeProjPullbackTwistingSheafHom_π A g n hV).app
+    (((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V.toOpens)
+    ((relativeProjPullbackHom A g).pullbackSectionsLE (A.obj.relativeProjTwistingSheaf n)
+      (A.obj.relativeProjToBase ⁻¹ᵁ U.toOpens)
+      (((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V.toOpens)
+      (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage A g hV)
+      ((A.obj.relativeProjToTwistingSheaf h).app U.toOpens b)))).trans ?_
+  refine (congrArg _ (Scheme.Hom.pullbackSectionsLE_apply _ _ _ _ _ _)).trans ?_
+  refine (Scheme.Modules.Hom.naturality_apply _ _ _).trans ?_
+  have hA := Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply
+    (relativeProjPullbackHom A g)
+    (((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _).symm
+      (A.relativeProjTwistingSheafChartHom g n hV)) (A.obj.relativeProjToBase ⁻¹ᵁ U.toOpens)
+    ((A.obj.relativeProjToTwistingSheaf h).app U.toOpens b)
+  rw [Equiv.apply_symm_apply] at hA
+  refine (congrArg (fun z : Γ((Scheme.Modules.pushforward
+      (((pullback g).obj A).obj.relativeProjCover.f V)).obj
+        (Proj.twistingSheaf (((pullback g).obj A).obj.gradedSectionsGrading V.toOpens) n),
+      relativeProjPullbackHom A g ⁻¹ᵁ A.obj.relativeProjToBase ⁻¹ᵁ U.toOpens) ↦
+    ((Scheme.Modules.pushforward (((pullback g).obj A).obj.relativeProjCover.f V)).obj
+      (Proj.twistingSheaf (((pullback g).obj A).obj.gradedSectionsGrading V.toOpens)
+        n)).presheaf.map
+          (homOfLE (relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage A g hV)).op z)
+    hA.symm).trans ?_
+  refine (congrArg _ (relativeProjTwistingSheafChartHom_app_apply A g n hV _ _)).trans ?_
+  -- the chart comparison sends the projection `b / 1` of the section attached to `b` to the
+  -- fraction of the pullback of `b`
+  have hB := CommMon.π_app_relativeProjToTwistingSheaf_app A.obj h U b
+  have hC := Proj.twistingSheafMap_app_toTwistingSheaf (A.pullbackGradedSectionsGradedHom g hV)
+    (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property)
+    (Limits.colimit.ι A.obj.relativeProjGluingData.functor U ⁻¹ᵁ
+      (A.obj.relativeProjToBase ⁻¹ᵁ U.toOpens))
+    h ⟨DirectSum.of _ j b, A.obj.of_mem_gradedSectionsGrading j b⟩
+  -- the twisting sheaves are typed through the cover of the relative `Proj` in `hB` and `hC`
+  erw [hB, hC]
+  exact congrArg (Proj.toTwistingSheaf _ h _) (Subtype.ext
+    ((pullbackGradedSectionsGradedHom_apply g A hV _).trans (pullbackGradedSections_of g A hV j b)))
 
 end GradedQuasicoherentAlgebra
 

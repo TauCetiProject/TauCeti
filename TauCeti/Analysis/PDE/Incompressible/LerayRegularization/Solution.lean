@@ -174,7 +174,7 @@ theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution ν ρ f a
 
 /-- The time derivative of a weak solution with a continuous representative lies in
 `L²(a, b; (H¹_σ)*)`. -/
-private theorem memLp_deriv (h : IsLerayRegularizedSolution ν ρ f a b u)
+theorem memLp_deriv (h : IsLerayRegularizedSolution ν ρ f a b u)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) :
     MemLp (fun t ↦ (toLpL E 2 μ).gelfandDual (solenoidalProjection μ (f t)) +
@@ -242,7 +242,7 @@ theorem norm_sq_add_two_mul_integral_eq (h : IsLerayRegularizedSolution ν ρ f 
     gelfandDual_toLpL_solenoidalProjection_apply, lerayConvectiveL_apply_toLpL_apply_self, neg_zero,
     add_zero] at hid
   have hD : IntegrableOn (fun r ↦ ν * gradientForm μ (u r) (u r)) (Ioo a b) :=
-    (((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν
+    h.memLp.integrable_gradientForm_self.const_mul ν
   rw [intervalIntegral.integral_sub
     ((h.integrableOn_inner hf).intervalIntegrable_of_mem_Icc hs ht)
     (hD.intervalIntegrable_of_mem_Icc hs ht), intervalIntegral.integral_const_mul] at hid

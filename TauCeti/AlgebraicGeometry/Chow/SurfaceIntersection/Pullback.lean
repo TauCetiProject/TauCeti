@@ -63,11 +63,9 @@ theorem classIntersectionNumber_pullback_of_isIso_app {X Y : Scheme.{u}} [X.Over
     (hR : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj (𝟙_ X.Modules)))
     (a b : LineBundleClass Y) :
     classIntersectionNumber k X (LineBundleClass.pullback f a) (LineBundleClass.pullback f b) =
-      classIntersectionNumber k Y a b := by
-  rw [classIntersectionNumber_eq, classIntersectionNumber_eq,
-    ← LineBundleClass.pullback_one f, ← LineBundleClass.pullback_inv,
-    ← LineBundleClass.pullback_inv, ← LineBundleClass.pullback_mul]
-  simp only [LineBundleClass.eulerCharBelow_pullback_of_isIso_app k f hf hR]
+      classIntersectionNumber k Y a b :=
+  classIntersectionNumber_pullback_of_eulerCharBelow f
+    (fun c ↦ LineBundleClass.eulerCharBelow_pullback_of_isIso_app k f hf hR c 3) a b
 
 /-- **The pullback along a point blowup is an isometry.** Let `p` be a closed point of a locally
 Noetherian scheme `X` over a field `k` whose local ring is regular of dimension two, and let

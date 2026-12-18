@@ -7,6 +7,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Operator.Basic
@@ -21,9 +22,19 @@ the Bochner integral of continuous alternating maps with values in a complete sp
 (`ContinuousAlternatingMap.integral_apply`), as Mathlib's `ContinuousMultilinearMap.integral_apply`
 does for multilinear maps.
 
+Composing an integrable family `φ` of continuous linear maps with fixed continuous linear maps
+`P` and `R` on both sides gives an integrable family (`MeasureTheory.Integrable.clm_comp_comp`),
+whose integral is `P ∘ (∫ φ) ∘ R` (`ContinuousLinearMap.integral_comp_comp`). This moves a Bochner
+integral of operators through fixed maps changing the source and the target, for instance the
+inclusions and isomorphisms by which operators on Euclidean function spaces are read on a manifold.
+
 A continuous linear map commutes with the average of an integrable function
 (`ContinuousLinearMap.average_comp_comm`), as Mathlib's `ContinuousLinearMap.integral_comp_comm`
 does with the integral.
+
+Weighted bilinear integration of a family of bounded functions, given by measurable contractive
+evaluation maps, defines `ContinuousLinearMap.integralBilinCLM`. This shared construction covers
+both compact-domain continuous maps and bounded continuous functions on noncompact domains.
 
 Applying a continuous linear map `L` to a function multiplies the integral of its squared norm by
 at most `‖L‖²` (`ContinuousLinearMap.integral_norm_apply_sq_le`), as for the energy of a map
@@ -31,10 +42,12 @@ composed with a linear change of coordinates.
 
 The Bochner integral of an integrable function taking values almost everywhere in a closed
 submodule `K` belongs to `K` (`MeasureTheory.integral_mem_of_isClosed`), proved by passing the
-quotient projection `K.mkQL` under the integral. Consequently, the Bochner integral of any function
-with finite range taking values almost everywhere in an `R`-submodule `P` belongs to `P`
-(`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`,
-with no topology, integrability or completeness hypothesis.
+quotient projection `K.mkQL` under the integral. In particular an integral `∫ a, c a • w (f a)` of
+multiples of the vectors `w i` lies in their closed span
+(`MeasureTheory.integral_smul_mem_topologicalClosure_span`). Consequently, the Bochner integral of
+any function with finite range taking values almost everywhere in an `R`-submodule `P` belongs to
+`P` (`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with
+`[IsScalarTower ℝ R E]`, with no topology, integrability or completeness hypothesis.
 
 For integrable real functions `f` and `g`, the integral of the complex function `f + g i` is
 `∫ f + (∫ g) i` (`TauCeti.integral_ofReal_add_ofReal_mul_I`). Mathlib's `integral_re_add_im`
@@ -46,6 +59,59 @@ public section
 open MeasureTheory
 
 namespace ContinuousLinearMap
+
+section WeightedIntegral
+
+variable {α 𝕜 U E F G : Type*} [MeasurableSpace α] {μ : Measure α}
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup U] [NormedSpace 𝕜 U]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G]
+
+/-- Weighted bilinear integration on a normed space of functions represented by contractive
+linear evaluations. Measurability is supplied separately, so compact-domain evaluations need no
+second-countability assumptions. No completeness or finiteness of the measure is required. -/
+noncomputable def integralBilinCLM (B : E →L[𝕜] F →L[𝕜] G) (e : α → U →L[𝕜] E)
+    (he : ∀ u x, ‖e x u‖ ≤ ‖u‖) (hm : ∀ u, AEStronglyMeasurable (fun x ↦ e x u) μ)
+    {w : α → F} (hw : Integrable w μ) : U →L[𝕜] G :=
+  LinearMap.mkContinuous
+    { toFun u := ∫ x, B (e x u) (w x) ∂μ
+      map_add' u v := by
+        simp only [map_add, add_apply]
+        exact integral_add
+          (B.integrable_of_bilin_of_bdd_left ‖u‖ (hm u) (.of_forall (he u)) hw)
+          (B.integrable_of_bilin_of_bdd_left ‖v‖ (hm v) (.of_forall (he v)) hw)
+      map_smul' c u := by
+        simp only [map_smul, smul_apply, RingHom.id_apply]
+        exact integral_smul c _ }
+    (‖B‖ * ∫ x, ‖w x‖ ∂μ) fun u ↦ by
+      calc ‖∫ x, B (e x u) (w x) ∂μ‖
+        _ ≤ ∫ x, (‖B‖ * ‖u‖) * ‖w x‖ ∂μ :=
+          norm_integral_le_of_norm_le (hw.norm.const_mul (‖B‖ * ‖u‖)) <|
+            .of_forall fun x ↦ (B.le_opNorm₂ (e x u) (w x)).trans <| by
+              gcongr
+              exact he u x
+        _ = (‖B‖ * ∫ x, ‖w x‖ ∂μ) * ‖u‖ := by
+          rw [integral_const_mul]
+          ring
+
+/-- The shared weighted integration operator evaluates the paired Bochner integral. -/
+@[simp]
+theorem integralBilinCLM_apply (B : E →L[𝕜] F →L[𝕜] G) (e : α → U →L[𝕜] E)
+    (he : ∀ u x, ‖e x u‖ ≤ ‖u‖) (hm : ∀ u, AEStronglyMeasurable (fun x ↦ e x u) μ)
+    {w : α → F} (hw : Integrable w μ) (u : U) :
+    B.integralBilinCLM e he hm hw u = ∫ x, B (e x u) (w x) ∂μ := by
+  simp only [integralBilinCLM, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- The shared weighted integration operator is bounded by the pairing norm times the integral
+of the weight's norm. -/
+theorem norm_integralBilinCLM_le (B : E →L[𝕜] F →L[𝕜] G) (e : α → U →L[𝕜] E)
+    (he : ∀ u x, ‖e x u‖ ≤ ‖u‖) (hm : ∀ u, AEStronglyMeasurable (fun x ↦ e x u) μ)
+    {w : α → F} (hw : Integrable w μ) :
+    ‖B.integralBilinCLM e he hm hw‖ ≤ ‖B‖ * ∫ x, ‖w x‖ ∂μ :=
+  LinearMap.mkContinuous_norm_le _
+    (mul_nonneg (norm_nonneg B) (integral_nonneg fun _ ↦ norm_nonneg _)) _
+
+end WeightedIntegral
 
 variable {X H₁ H₂ E 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X}
   [RCLike 𝕜] [NormedAddCommGroup H₁] [NormedSpace 𝕜 H₁]
@@ -60,6 +126,32 @@ theorem integral_apply_apply {φ : X → H₁ →L[𝕜] H₂ →L[𝕜] E}
   rw [integral_apply hφ v, integral_apply (hφ.apply_continuousLinearMap v) w]
 
 end ContinuousLinearMap
+
+section Composition
+
+variable {X 𝕜 E F G H : Type*} [MeasurableSpace X] {μ : Measure X}
+  [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G] [NormedAddCommGroup H]
+
+/-- Composing an integrable family `φ` of continuous linear maps with fixed continuous linear maps
+on both sides gives an integrable family `x ↦ P ∘ φ x ∘ R`. -/
+theorem MeasureTheory.Integrable.clm_comp_comp [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [NormedSpace 𝕜 F] [NormedSpace 𝕜 G] [NormedSpace 𝕜 H] (P : G →L[𝕜] H) (R : E →L[𝕜] F)
+    {φ : X → F →L[𝕜] G} (hφ : Integrable φ μ) : Integrable (fun x ↦ P ∘L φ x ∘L R) μ :=
+  (ContinuousLinearMap.compL 𝕜 E G H P).integrable_comp
+    (((ContinuousLinearMap.compL 𝕜 E F G).flip R).integrable_comp hφ)
+
+/-- **The integral commutes with fixed compositions.** For an integrable family `φ` of continuous
+linear maps and fixed continuous linear maps `P` and `R`, `∫ P ∘ φ x ∘ R = P ∘ (∫ φ) ∘ R`. -/
+theorem ContinuousLinearMap.integral_comp_comp [RCLike 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+    [NormedSpace 𝕜 G] [NormedSpace 𝕜 H] [NormedSpace ℝ G] [NormedSpace ℝ H] [CompleteSpace G]
+    [CompleteSpace H] (P : G →L[𝕜] H) (R : E →L[𝕜] F) {φ : X → F →L[𝕜] G}
+    (hφ : Integrable φ μ) : ∫ x, P ∘L φ x ∘L R ∂μ = P ∘L (∫ x, φ x ∂μ) ∘L R := by
+  ext v
+  rw [integral_apply (hφ.clm_comp_comp P R), comp_apply, comp_apply, integral_apply hφ,
+    ← P.integral_comp_comm (hφ.apply_continuousLinearMap _)]
+  simp only [comp_apply]
+
+end Composition
 
 namespace ContinuousLinearMap
 
@@ -123,6 +215,24 @@ theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGr
   refine integral_eq_zero_of_ae ?_
   filter_upwards [hmem] with a ha
   exact (hmk_eq_zero (f a)).2 ha
+
+/-- The Bochner integral of `a ↦ c a • w (f a)` lies in the closed span of the vectors `w i`, for
+any scalar function `c` and any index map `f`, with no completeness or integrability hypothesis:
+when `E` is not complete or the integrand is not integrable, the integral is `0`. -/
+theorem integral_smul_mem_topologicalClosure_span {E 𝕜 α ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+    [MeasurableSpace α] {μ : Measure α} (c : α → 𝕜) (w : ι → E) (f : α → ι) :
+    ∫ a, c a • w (f a) ∂μ ∈ (Submodule.span 𝕜 (Set.range w)).topologicalClosure := by
+  by_cases hE : CompleteSpace E
+  swap
+  · rw [integral_of_not_completeSpace hE]
+    exact zero_mem _
+  by_cases hint : Integrable (fun a => c a • w (f a)) μ
+  · exact integral_mem_of_isClosed (Submodule.isClosed_topologicalClosure _) hint
+      (ae_of_all _ fun a => Submodule.le_topologicalClosure _
+        (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))))
+  · rw [integral_undef hint]
+    exact zero_mem _
 
 /-- The Bochner integral of a function with finite range taking values almost everywhere in an
 `R`-submodule `P` lies in `P`, for any measure `μ` and any `[SMul ℝ R]` with

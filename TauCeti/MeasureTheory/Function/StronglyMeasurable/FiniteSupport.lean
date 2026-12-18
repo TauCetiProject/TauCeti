@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -29,6 +30,9 @@ extending it by zero (`MeasureTheory.FinStronglyMeasurable.indicator`).
 Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono_measure`,
 `MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
 approximating simple functions work, and their supports keep finite measure.
+Finite strong measurability for a trimmed measure also passes to a finer sub-σ-algebra
+(`MeasureTheory.FinStronglyMeasurable.trim_mono`), and it is preserved by composition with a
+measure-preserving map (`MeasureTheory.FinStronglyMeasurable.comp_measurePreserving`).
 
 Consequently an almost everywhere finitely strongly measurable function vanishes almost everywhere
 on a purely infinite measurable set, one all of whose measurable subsets have measure zero or
@@ -40,6 +44,10 @@ everywhere on it (`TauCeti.ae_eq_zero_restrict_fiber_of_measure_eq_top`). Conver
 countable partition, a function constant on each fibre that vanishes on the fibres of infinite
 measure is finitely strongly measurable for the trimmed measure
 (`TauCeti.finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top`).
+
+An almost everywhere strongly measurable function dominated in norm by an almost everywhere
+finitely strongly measurable one is again almost everywhere finitely strongly measurable
+(`MeasureTheory.AEFinStronglyMeasurable.mono`).
 
 Covering the spanning sets of the σ-finite part of a measure space shows that an a.e. finitely
 strongly measurable function, such as a function in `Lᵖ` with `0 < p < ∞`, lives on countably
@@ -150,6 +158,32 @@ theorem AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero {ι :
 
 end MeasureTheory
 
+/-- Finite strong measurability for a trimmed measure passes to a finer sub-σ-algebra: the
+approximating simple functions stay simple, and the measures of their supports do not change. -/
+theorem MeasureTheory.FinStronglyMeasurable.trim_mono {α β : Type*} [TopologicalSpace β] [Zero β]
+    {f : α → β} {m m' m0 : MeasurableSpace α} {μ : Measure[m0] α} {hm : m ≤ m0}
+    (hf : FinStronglyMeasurable f (μ.trim hm)) (hmm' : m ≤ m') (hm' : m' ≤ m0) :
+    FinStronglyMeasurable f (μ.trim hm') := by
+  refine ⟨fun n ↦ @SimpleFunc.mk α m' β (hf.approx n)
+    (fun x ↦ hmm' _ (@SimpleFunc.measurableSet_fiber α β m (hf.approx n) x))
+    (@SimpleFunc.finite_range α β m (hf.approx n)), fun n ↦ ?_, hf.tendsto_approx⟩
+  have hs := @SimpleFunc.measurableSet_support α β _ m (hf.approx n)
+  have hfin := hf.fin_support_approx n
+  rw [trim_measurableSet_eq hm hs] at hfin
+  exact (trim_measurableSet_eq hm' (hmm' _ hs)).trans_lt hfin
+
+/-- Finite strong measurability is preserved by composition with a measure-preserving map: the
+approximating simple functions pull back, and their supports keep their measures. -/
+theorem MeasureTheory.FinStronglyMeasurable.comp_measurePreserving {α β γ : Type*}
+    [TopologicalSpace β] [Zero β] {mα : MeasurableSpace α} {mγ : MeasurableSpace γ} {f : α → β}
+    {μ : Measure α} {μ' : Measure γ} {g : γ → α} (hf : FinStronglyMeasurable f μ)
+    (hg : MeasurePreserving g μ' μ) : FinStronglyMeasurable (f ∘ g) μ' := by
+  refine ⟨fun n ↦ (hf.approx n).comp g hg.measurable, fun n ↦ ?_,
+    fun x ↦ hf.tendsto_approx (g x)⟩
+  rw [SimpleFunc.coe_comp, Function.support_comp_eq_preimage,
+    hg.measure_preimage (hf.approx n).measurableSet_support.nullMeasurableSet]
+  exact hf.fin_support_approx n
+
 namespace MeasureTheory.AEFinStronglyMeasurable
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
@@ -168,6 +202,18 @@ theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
   rw [EventuallyEq, ae_restrict_iff' hS₀]
   filter_upwards [hft, measure_eq_zero_iff_ae_notMem.1 h0] with x hxt hx hxS
   exact hxt fun hxt' ↦ hx ⟨hxS, hxt'⟩
+
+/-- **Domination.** An almost everywhere strongly measurable function dominated in norm by an
+almost everywhere finitely strongly measurable function is almost everywhere finitely strongly
+measurable: it vanishes almost everywhere wherever the dominating function does. -/
+theorem mono {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {f : X → E}
+    {g : X → F} (hg : AEFinStronglyMeasurable g μ) (hf : AEStronglyMeasurable f μ)
+    (h : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖) : AEFinStronglyMeasurable f μ := by
+  obtain ⟨t, ht, hgt, htμ⟩ := hg.exists_set_sigmaFinite
+  refine TauCeti.aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite.2
+    ⟨hf, t, ht, ?_, htμ⟩
+  filter_upwards [hgt, ae_restrict_of_ae h] with x hx hx'
+  simpa [hx] using hx'
 
 end MeasureTheory.AEFinStronglyMeasurable
 

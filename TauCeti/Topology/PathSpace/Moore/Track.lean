@@ -39,6 +39,11 @@ These are the multiplicativity laws that make the paths of trajectories with a m
 mapped by `θ₀` before the mark and by `θ₁` after it, compatible with breaking, as in the
 continuation cocycles comparing the twisting cocycles built from homotopic collapse maps.
 
+Tracks and splitting are natural in the target: if the homotopy `H'` is `H` followed by a map `g`,
+the track of `H'` is the track of `H` mapped by `g`
+(`ContinuousMap.Homotopy.map_mooreTrack`), and so is the splitting along `H'`
+(`TauCeti.MoorePath.map_mapSplit`).
+
 ## Main definitions
 
 * `ContinuousMap.Homotopy.mooreTrack`: the track `t ↦ H (t, b)` of a homotopy at a point.
@@ -121,6 +126,23 @@ theorem toMoorePath_mooreTrackPath {b : B} {x₀ x₁ : X} (h₀ : θ₀ b = x�
     (H.mooreTrackPath h₀ h₁).toMoorePath = H.mooreTrack b :=
   TauCeti.MoorePathBetween.toMoorePath_mk _ _
 
+/-- **The track of a homotopy is natural in the target**: if the homotopy `H'` is `H` followed by
+`g`, its track at `b` is the track of `H` at `b` mapped by `g`. -/
+theorem map_mooreTrack {X' : Type*} [TopologicalSpace X'] (g : C(X, X')) {θ₀' θ₁' : C(B, X')}
+    {H' : θ₀'.Homotopy θ₁'} (hH : ∀ p, H' p = g (H p)) :
+    (H.mooreTrack b).map g = H'.mooreTrack b :=
+  TauCeti.MoorePath.ext (by simp) fun t ↦ by simp [TauCeti.MoorePath.map_apply, hH]
+
+/-- **The track loop of a homotopy is natural in the target**: if the homotopy `H'` is `H` followed
+by `g`, its track loop at `b` is the image under `Ωg` of the track loop of `H` at `b`. -/
+theorem map_mooreTrackLoop {X' : Type*} [TopologicalSpace X'] (g : C(X, X')) {θ₀' θ₁' : C(B, X')}
+    {H' : θ₀'.Homotopy θ₁'} (hH : ∀ p, H' p = g (H p)) {b : B} {x : X} {x' : X'} (hg : g x = x')
+    (h₀ : θ₀ b = x) (h₁ : θ₁ b = x) (h₀' : θ₀' b = x') (h₁' : θ₁' b = x') :
+    TauCeti.MooreLoopSpace.map g hg (H.mooreTrackLoop h₀ h₁) = H'.mooreTrackLoop h₀' h₁' :=
+  TauCeti.MooreLoopSpace.ext <| by
+    rw [TauCeti.MooreLoopSpace.toMoorePath_map, toMoorePath_mooreTrackLoop,
+      toMoorePath_mooreTrackLoop, H.map_mooreTrack b g hH]
+
 end ContinuousMap.Homotopy
 
 namespace TauCeti
@@ -188,6 +210,15 @@ theorem mapSplit_trans_of_le (α β : MoorePath B) (h : α.target = β.source) {
   refine Eq.trans ?_ (trans_assoc _ _ _ _ (by simp [h])).symm
   congr 1
   exact (trans_assoc _ _ _ _ (by simp [h])).symm
+
+/-- **Splitting is natural in the target**: if the homotopy `H'` is `H` followed by `g`, splitting
+along `H'` is splitting along `H` and then mapping by `g`. -/
+theorem map_mapSplit {X' : Type*} [TopologicalSpace X'] (g : C(X, X')) {θ₀' θ₁' : C(B, X')}
+    {H' : θ₀'.Homotopy θ₁'} (hH : ∀ p, H' p = g (H p)) (γ : MoorePath B) (τ : ℝ≥0) :
+    (γ.mapSplit H τ).map g = γ.mapSplit H' τ := by
+  obtain rfl : g.comp θ₀ = θ₀' := ContinuousMap.ext fun b ↦ by simpa using (hH (0, b)).symm
+  obtain rfl : g.comp θ₁ = θ₁' := ContinuousMap.ext fun b ↦ by simpa using (hH (1, b)).symm
+  simp only [mapSplit_def, map_trans, map_map, H.map_mooreTrack _ g hH]
 
 /-- Splitting is continuous in the path and the time. -/
 @[fun_prop]

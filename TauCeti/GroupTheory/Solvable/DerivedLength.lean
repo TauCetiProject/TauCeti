@@ -28,6 +28,8 @@ off the derived length therefore carry a solvability hypothesis, while the bound
 
 ## Main results
 
+* `TauCeti.derivedSeries_succ_le_commutator`: from the first derived subgroup on, the terms of
+  the derived series lie in the commutator subgroup.
 * `TauCeti.derivedLength_le_iff`: for solvable `G`, `derivedLength G ≤ n` exactly when the `n`-th
   derived subgroup is trivial.
 * `TauCeti.derivedLength_eq_zero_iff`: the derived length vanishes exactly for trivial groups and
@@ -35,11 +37,15 @@ off the derived length therefore carry a solvability hypothesis, while the bound
 * `TauCeti.derivedLength_eq_succ_iff`, `TauCeti.derivedLength_eq_one_iff`,
   `TauCeti.derivedLength_eq_two_iff`: the derived length is `1` exactly for nontrivial abelian
   groups, and `2` exactly for nonabelian groups with abelian commutator subgroup.
+* `TauCeti.derivedLength_eq_of_forall_derivedSeries_eq_bot_iff`: groups whose derived series are
+  trivial at the same indices have the same derived length.
 * `MulEquiv.derivedLength_eq`: the derived length is an isomorphism invariant.
 * `TauCeti.derivedLength_le_of_injective`, `Subgroup.derivedLength_le`: subgroups of a solvable
   group have smaller derived length.
 * `TauCeti.derivedLength_le_of_surjective`, `Subgroup.derivedLength_quotient_le`: so do quotients
   of a solvable group.
+* `MonoidHom.derivedLength_le_add_of_ker_le_range`: an extension with solvable outer groups
+  has derived length at most the sum of their derived lengths, assuming kernel containment.
 * `TauCeti.derivedLength_le_log_nilpotencyClass_add_one`: a nilpotent group of class `c` has
   derived length at most `⌊log₂ c⌋ + 1`.
 
@@ -64,10 +70,24 @@ noncomputable def derivedLength : ℕ :=
 
 variable {G}
 
+/-- From the first derived subgroup on, the terms of the derived series of `G` lie in the
+commutator subgroup. -/
+theorem derivedSeries_succ_le_commutator (k : ℕ) :
+    Subgroup.derivedSeries G (k + 1) ≤ commutator G :=
+  (Subgroup.derivedSeries_antitone G (Nat.le_add_left 1 k)).trans_eq
+    (Subgroup.derivedSeries_one G)
+
 /-- If the `n`-th derived subgroup is trivial, then the derived length is at most `n`. -/
 theorem derivedLength_le_of_derivedSeries_eq_bot {n : ℕ}
     (h : Subgroup.derivedSeries G n = ⊥) : derivedLength G ≤ n :=
   Nat.sInf_le h
+
+/-- Two groups whose derived series are trivial at the same indices have the same derived
+length. -/
+theorem derivedLength_eq_of_forall_derivedSeries_eq_bot_iff {G' : Type*} [Group G']
+    (h : ∀ n, Subgroup.derivedSeries G n = ⊥ ↔ Subgroup.derivedSeries G' n = ⊥) :
+    derivedLength G = derivedLength G' :=
+  congrArg sInf (Set.ext h)
 
 /-- Below the derived length, the derived subgroups are nontrivial. -/
 theorem derivedSeries_ne_bot_of_lt_derivedLength {n : ℕ} (h : n < derivedLength G) :
@@ -153,11 +173,10 @@ end TauCeti
 
 /-- Isomorphic groups have the same derived length. -/
 theorem MulEquiv.derivedLength_eq {G G' : Type*} [Group G] [Group G'] (e : G ≃* G') :
-    TauCeti.derivedLength G = TauCeti.derivedLength G' := by
-  refine congrArg sInf (Set.ext fun n ↦ ?_)
-  simp only [Set.mem_ofPred_eq,
-    ← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
-    map_eq_bot_iff_of_injective (f := e.toMonoidHom) _ e.injective]
+    TauCeti.derivedLength G = TauCeti.derivedLength G' :=
+  TauCeti.derivedLength_eq_of_forall_derivedSeries_eq_bot_iff fun n ↦ by
+    rw [← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
+      map_eq_bot_iff_of_injective (f := e.toMonoidHom) _ e.injective]
 
 namespace TauCeti
 
@@ -178,6 +197,28 @@ theorem derivedLength_le_of_surjective [Group.IsSolvable G] (f : G →* G')
     derivedLength G' ≤ derivedLength G := by
   refine derivedLength_le_of_derivedSeries_eq_bot (eq_bot_iff.2 ?_)
   simpa using Subgroup.derivedSeries_le_map_derivedSeries hf (derivedLength G)
+
+/-- The derived length of a group in an extension is bounded by the sum of the derived lengths
+of the two solvable outer groups. Only containment of the kernel in the first map's range is
+needed; the first map need not be injective and the second need not be surjective.
+The proof is a quantitative adaptation of Mathlib's `Group.isSolvable_of_ker_le_range`. -/
+theorem _root_.MonoidHom.derivedLength_le_add_of_ker_le_range {A B : Type*} [Group A] [Group B]
+    [Group.IsSolvable A] [Group.IsSolvable B] (f : A →* G) (g : G →* B)
+    (hfg : g.ker ≤ f.range) : derivedLength G ≤ derivedLength A + derivedLength B := by
+  have hseries (m : ℕ) : Subgroup.derivedSeries G (derivedLength B + m) ≤
+      (Subgroup.derivedSeries A m).map f := by
+    induction m with
+    | zero =>
+      rw [Nat.add_zero, Subgroup.derivedSeries_zero, Subgroup.map_top]
+      exact ((Subgroup.derivedSeries G (derivedLength B)).map_eq_bot_iff.mp
+        (eq_bot_iff.mpr ((Subgroup.map_derivedSeries_le_derivedSeries g _).trans
+          derivedSeries_derivedLength.le))).trans hfg
+    | succ m ih =>
+      simpa only [Nat.add_succ, Subgroup.derivedSeries_succ] using
+        Subgroup.commutator_le_map_commutator ih ih
+  have hbot : Subgroup.derivedSeries G (derivedLength B + derivedLength A) = ⊥ :=
+    eq_bot_iff.mpr (by simpa using hseries (derivedLength A))
+  simpa only [Nat.add_comm] using derivedLength_le_of_derivedSeries_eq_bot hbot
 
 /-- A nilpotent group of nilpotency class `c` has derived length at most `⌊log₂ c⌋ + 1`, because
 its `k`-th derived subgroup lies in the `2^k`-th term of the lower central series. -/

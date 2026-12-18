@@ -184,21 +184,21 @@ theorem setIntegral_halfDisc_inner_gradient_mul_value_eq_neg_of_mem_halfDiscFlat
   let B : Lp ℝ q μ →L[ℝ] Lp ℝ p μ →L[ℝ] ℝ :=
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q p
   let D : W1p volume V q →L[ℝ] ℝ :=
-    (B.flip (W1p.value u)).comp ((L.compLpL q μ).comp (W1p.gradientL.comp R))
+    (B.flip (W1p.value u)).comp ((L.compLpL q μ).comp (W1p.gradient.comp R))
   let G : W1p volume V q →L[ℝ] ℝ :=
-    (B.flip (L.compLpL p μ (W1p.gradient u))).comp (W1p.valueL.comp R)
+    (B.flip (L.compLpL p μ (W1p.gradient u))).comp (W1p.value.comp R)
   have hD (w : W1p volume V q) : D w =
       ∫ x, ⟪v, W1p.gradient (R w) x⟫_ℝ * W1p.value u x ∂μ := by
-    simp only [D, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-      W1p.gradientL_apply, B, ContinuousLinearMap.lpPairing_eq_integral]
+    simp only [D, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, B,
+        ContinuousLinearMap.lpPairing_eq_integral]
     apply integral_congr_ae
     filter_upwards [L.coeFn_compLpL (W1p.gradient (R w))] with x hx
     simp only [ContinuousLinearMap.mul_apply']
     exact congrArg (fun t : ℝ => t * W1p.value u x) hx
   have hG (w : W1p volume V q) : G w =
       ∫ x, W1p.value (R w) x * ⟪v, W1p.gradient u x⟫_ℝ ∂μ := by
-    simp only [G, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
-      W1p.valueL_apply, B, ContinuousLinearMap.lpPairing_eq_integral]
+    simp only [G, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, B,
+        ContinuousLinearMap.lpPairing_eq_integral]
     apply integral_congr_ae
     filter_upwards [L.coeFn_compLpL (W1p.gradient u)] with x hx
     simp only [ContinuousLinearMap.mul_apply']

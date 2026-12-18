@@ -267,6 +267,18 @@ theorem differentiable_angerJ : Differentiable ℂ fun p : ℂ × ℂ => angerJ 
 theorem differentiable_weberE : Differentiable ℂ fun p : ℂ × ℂ => weberE p.1 p.2 :=
   fun p => (analyticOnNhd_weberE p trivial).differentiableAt
 
+/-- The Anger function has a complex derivative in its order at every order and argument. -/
+theorem hasDerivAt_angerJ_order (z ν : ℂ) :
+    HasDerivAt (fun μ => angerJ μ z) (deriv (fun μ => angerJ μ z) ν) ν :=
+  (differentiable_angerJ.comp
+    (differentiable_id.prodMk (differentiable_const z)) ν).hasDerivAt
+
+/-- The Weber function has a complex derivative in its order at every order and argument. -/
+theorem hasDerivAt_weberE_order (z ν : ℂ) :
+    HasDerivAt (fun μ => weberE μ z) (deriv (fun μ => weberE μ z) ν) ν :=
+  (differentiable_weberE.comp
+    (differentiable_id.prodMk (differentiable_const z)) ν).hasDerivAt
+
 /-! ### Derivatives -/
 
 /-- The derivative of the Anger function (DLMF 11.10.33): `𝐉_ν′(z) = (𝐉_{ν−1}(z) − 𝐉_{ν+1}(z))/2`,
@@ -370,8 +382,8 @@ theorem weberE_zero {ν : ℂ} (hν : ν ≠ 0) : weberE ν 0 = (1 - cos (π * �
 theorem angerJ_zero_zero : angerJ 0 0 = 1 := by
   simp [angerJ_def]
 
-/-- `𝐄_0(0) = π⁻¹ ∫₀^π sin 0 dθ = 0`. -/
-@[simp]
+/-- `𝐄_0(0) = π⁻¹ ∫₀^π sin 0 dθ = 0`. Not a simp lemma: the integer-order API
+rewrites `𝐄_0` to `-𝐇_0` by `Complex.weberE_zero_left`. -/
 theorem weberE_zero_zero : weberE 0 0 = 0 := by
   simp [weberE_def]
 

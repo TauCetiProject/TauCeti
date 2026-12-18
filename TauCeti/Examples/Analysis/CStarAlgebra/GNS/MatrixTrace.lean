@@ -39,11 +39,11 @@ variable (n : Type*) [Fintype n]
 
 /-- The normalized trace `tr_n` on `M_n(ℂ)`, as a positive linear functional. -/
 noncomputable abbrev tr : CStarMatrix n n ℂ →ₚ[ℂ] ℂ :=
-  (normalizedTraceMap n).toPositiveLinearMap
+  (normalizedTrace (n := n)).toPositiveLinearMap
 
 /-- The modular conjugation `J [a] = [a⋆]` of the GNS space of the normalized trace. -/
 noncomputable abbrev J : (tr n).GNS ≃ₗᵢ⋆[ℂ] (tr n).GNS :=
-  gnsConj (tr n) (normalizedTraceMap_mul_comm (n := n))
+  gnsConj (tr n) (normalizedTrace_mul_comm (n := n))
 
 variable {n} [DecidableEq n]
 
@@ -63,7 +63,7 @@ theorem toGNS_matrixUnit_ne_zero (i j : n) :
 
 /-- **The right representation is right multiplication.** `πᵒᵖ(e_ijᵒᵖ)[e_ii] = [e_ij]`. -/
 theorem gnsRightNonUnitalStarAlgHom_matrixUnit (i j : n) :
-    (tr n).gnsRightNonUnitalStarAlgHom normalizedTraceMap_mul_comm (op (matrixUnit i j))
+    (tr n).gnsRightNonUnitalStarAlgHom normalizedTrace_mul_comm (op (matrixUnit i j))
       ((tr n).toGNS (matrixUnit i i)) = (tr n).toGNS (matrixUnit i j) := by
   rw [gnsRightNonUnitalStarAlgHom_apply_toGNS, matrixUnit_mul_matrixUnit]
 

@@ -48,6 +48,8 @@ In the namespace `TauCeti.IsLocalRiemannianIsometry`:
   form.
 * `mfderiv_curvatureTensor`: **naturality of the Riemann curvature tensor**, and
   `curvatureTensor_eq_zero_iff`: vanishing of the curvature tensor is preserved and reflected.
+  Surjective local isometries preserve and reflect the constant-curvature equation by
+  `isConstantCurvatureTensor_iff_of_surjective`.
 * `inner_curvatureTensor_mfderiv` and `sectionalCurvature_mfderiv`: preservation of the curvature
   tensor paired with the metric, and of sectional curvature.
 * `ricciTensor_mfderiv` and `scalarCurvature_map`: preservation of the Ricci tensor and of the
@@ -174,6 +176,35 @@ theorem curvatureTensor_eq_zero_iff (hf : IsLocalRiemannianIsometry I J f) (x : 
     obtain ⟨w', rfl⟩ := hf.mfderiv_surjective x w
     rw [← hf.mfderiv_curvatureTensor, h]
     simp
+
+/-- A surjective local Riemannian isometry preserves and reflects the constant-curvature
+equation for the installed metrics. -/
+theorem isConstantCurvatureTensor_iff_of_surjective (hf : IsLocalRiemannianIsometry I J f)
+    (hsurj : Function.Surjective f) (κ : ℝ) :
+    (∀ (y : N) (w u v : TangentSpace J y),
+      (leviCivitaConnection J N).curvatureTensor y w u v =
+        κ • (inner ℝ u v • w - inner ℝ w v • u)) ↔
+    (∀ (x : M) (w u v : TangentSpace I x),
+      (leviCivitaConnection I M).curvatureTensor x w u v =
+        κ • (inner ℝ u v • w - inner ℝ w v • u)) := by
+  have hpoint (x : M) (w u v : TangentSpace I x) :
+      (leviCivitaConnection J N).curvatureTensor (f x)
+        (mfderiv I J f x w) (mfderiv I J f x u) (mfderiv I J f x v) =
+          κ • (inner ℝ (mfderiv I J f x u) (mfderiv I J f x v) • mfderiv I J f x w -
+            inner ℝ (mfderiv I J f x w) (mfderiv I J f x v) • mfderiv I J f x u) ↔
+      (leviCivitaConnection I M).curvatureTensor x w u v =
+        κ • (inner ℝ u v • w - inner ℝ w v • u) := by
+    rw [← (hf.mfderiv_injective x).eq_iff, hf.mfderiv_curvatureTensor]
+    simp only [map_sub, map_smul, hf.inner_mfderiv]
+  constructor
+  · intro h x w u v
+    exact (hpoint x w u v).1 (h (f x) _ _ _)
+  · intro h y w u v
+    obtain ⟨x, rfl⟩ := hsurj y
+    obtain ⟨w, rfl⟩ := hf.mfderiv_surjective x w
+    obtain ⟨u, rfl⟩ := hf.mfderiv_surjective x u
+    obtain ⟨v, rfl⟩ := hf.mfderiv_surjective x v
+    exact (hpoint x w u v).2 (h x w u v)
 
 /-- A local Riemannian isometry preserves the curvature tensor paired with the metric:
 `⟪R(df_x u, df_x v) (df_x w), df_x z⟫ = ⟪R(u, v) w, z⟫`. -/

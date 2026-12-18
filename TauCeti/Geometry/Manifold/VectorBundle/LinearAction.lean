@@ -41,8 +41,9 @@ namespace TauCeti
 namespace LinearBundleAction
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {B F : Type*}
-  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)] {G : Type*} [Group G] [TopologicalSpace G] [MulAction G B]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] {G : Type*} [Group G] [TopologicalSpace G]
+  [MulAction G B]
   (Φ : LinearBundleAction 𝕜 F E G)
 
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]

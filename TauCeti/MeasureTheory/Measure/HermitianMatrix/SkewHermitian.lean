@@ -8,8 +8,13 @@ module
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Jacobian
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.Complex.Module
+public import TauCeti.Analysis.Matrix.SkewAdjoint
+public import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
+import TauCeti.Logic.Equiv.StrictUpper
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Lebesgue measure on skew-Hermitian matrices
@@ -27,6 +32,10 @@ compact-dual normalisation of the Cayley measure (`Matrix.unitaryGroupOf.cayleyM
 * `TauCeti.lintegral_eq_inv_two_pow_mul_lintegral_lintegral_add`: writing a square complex matrix
   as `Z = S + T / 2` with `S` skew-Hermitian and `T` Hermitian, `dZ = 2 ^ (-p) dS dT`. This is
   `TauCeti.lintegral_eq_inv_two_pow_mul_lintegral_lintegral_I_smul_add` with `S = i H`.
+* `TauCeti.lintegral_skewHermitianLebesgue_eq_lintegral_upper`: integrals for
+  `TauCeti.skewHermitianLebesgue p` are Lebesgue integrals over the entries `S_ab` (`a < b`) in
+  `ℂ` and the numbers `Im S_aa` in `ℝ`, with
+  `S = TauCeti.skewAdjointOfStrictUpper (S_ab) + diag(i Im S_aa)`.
 -/
 
 public section
@@ -81,5 +90,73 @@ theorem lintegral_eq_inv_two_pow_mul_lintegral_lintegral_add
   congr 1
   exact lintegral_congr fun T ↦ (lintegral_skewHermitianLebesgue p
     fun M ↦ g (M + (2⁻¹ : ℝ) • (T : Matrix (Fin p) (Fin p) ℂ))).symm
+
+variable {p} in
+/-- Real coordinates for the pairs `(q₁, q₂)` of complex entries above the diagonal and real
+numbers on it, preserving Lebesgue measure: `Im q₁` above the diagonal, `-Re q₁` below it and `q₂`
+on it. These are the Hermitian coordinates of `-i S` for the skew-Hermitian `S` with entries `q₁`
+above the diagonal and `i q₂` on it. -/
+private theorem exists_measurePreserving_upperCoords :
+    ∃ E : (FinStrictUpper p → ℂ) × (Fin p → ℝ) ≃ᵐ (Fin p × Fin p → ℝ),
+      MeasurePreserving E volume volume ∧ ∀ q a b, E q (a, b) =
+        if h : a < b then (q.1 ⟨(a, b), h⟩).im
+        else if h' : b < a then -(q.1 ⟨(b, a), h'⟩).re else q.2 a := by
+  let L := FinStrictUpper p
+  -- the real coordinates `(Im z, -Re z)` of `-i z`
+  let e : ℂ ≃ᵐ ℝ × ℝ := measurableEquivRealProd.trans
+    (MeasurableEquiv.prodComm.trans (MeasurableEquiv.prodCongr (.refl ℝ) (.neg ℝ)))
+  have he : MeasurePreserving e volume volume :=
+    ((MeasurePreserving.id (volume : Measure ℝ)).prod
+      (Measure.measurePreserving_neg (volume : Measure ℝ))).comp
+      ((Measure.measurePreserving_swap (μ := (volume : Measure ℝ)) (ν := volume)).comp
+        volume_preserving_equiv_real_prod)
+  refine ⟨(MeasurableEquiv.prodCongr ((MeasurableEquiv.piCongrRight fun _ ↦ e).trans
+      ((MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ L).trans
+        (MeasurableEquiv.sumPiEquivProdPi fun _ ↦ ℝ).symm)) (.refl _)).trans
+      ((MeasurableEquiv.sumPiEquivProdPi fun _ ↦ ℝ).symm.trans
+        (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) (Equiv.prodEquivStrictUpperSum (Fin p)).symm)),
+      ?_, fun q a b ↦ ?_⟩
+  · have h1 := (measurePreserving_arrowProdEquivProdArrow ℝ ℝ L (fun _ ↦ volume)
+      (fun _ ↦ volume)).comp (measurePreserving_pi _ _ fun _ ↦ he)
+    have h2 := (measurePreserving_sumPiEquivProdPi_symm (X := fun _ : L ⊕ L ↦ ℝ)
+      (fun _ ↦ volume)).comp h1
+    have h3 := (measurePreserving_sumPiEquivProdPi_symm (X := fun _ : (L ⊕ L) ⊕ Fin p ↦ ℝ)
+      (fun _ ↦ volume)).comp (h2.prod (MeasurePreserving.id (volume : Measure (Fin p → ℝ))))
+    exact (measurePreserving_piCongrLeft (fun _ : Fin p × Fin p ↦ (volume : Measure ℝ))
+      (Equiv.prodEquivStrictUpperSum (Fin p)).symm).comp h3
+  -- Mathlib has no evaluation lemma for `MeasurableEquiv.piCongrRight`; this holds by definition
+  have hpi : ∀ (f : L → ℂ) l, (MeasurableEquiv.piCongrRight fun _ : L ↦ e) f l = e (f l) :=
+    fun _ _ ↦ rfl
+  simp only [MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
+    Equiv.piCongrLeft_apply_eq_cast, Equiv.symm_symm, cast_eq]
+  -- the coordinate `(a, b)` is read off the summand of `Equiv.prodEquivStrictUpperSum` it lies in
+  rcases lt_trichotomy a b with h | rfl | h
+  · simp [h, MeasurableEquiv.coe_sumPiEquivProdPi_symm, hpi, e, measurableEquivRealProd_apply]
+  · simp [MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+  · simp [h, h.not_gt, MeasurableEquiv.coe_sumPiEquivProdPi_symm, hpi, e,
+      measurableEquivRealProd_apply]
+
+variable {p} in
+/-- **`TauCeti.skewHermitianLebesgue p` in the entries above the diagonal and on it.** Integrals for
+it are Lebesgue integrals of the skew-Hermitian matrix `skewAdjointOfStrictUpper q₁ + diag(i q₂)`,
+with the entries `q₁(a, b)` in `ℂ` above the diagonal (`a < b`), `-conj q₁(a, b)` below it and
+`i q₂(a)` with `q₂(a)` in `ℝ` on it. -/
+theorem lintegral_skewHermitianLebesgue_eq_lintegral_upper
+    (g : Matrix (Fin p) (Fin p) ℂ → ℝ≥0∞) :
+    ∫⁻ S, g S ∂skewHermitianLebesgue p =
+      ∫⁻ q : (FinStrictUpper p → ℂ) × (Fin p → ℝ),
+        g (skewAdjointOfStrictUpper q.1 + Matrix.diagonal fun a ↦ I * q.2 a) := by
+  obtain ⟨E, hE, hEq⟩ := exists_measurePreserving_upperCoords (p := p)
+  rw [lintegral_skewHermitianLebesgue,
+    ← (measurePreserving_hermitianCoordinates_symm p).lintegral_comp_emb
+      (hermitianCoordinates p).symm.toHomeomorph.measurableEmbedding
+      (fun H ↦ g (I • (H : Matrix (Fin p) (Fin p) ℂ))),
+    ← hE.lintegral_comp_emb E.measurableEmbedding]
+  refine lintegral_congr fun q ↦ congrArg g ?_
+  ext a b
+  rcases lt_trichotomy a b with h | rfl | h
+  · simp [hEq, h, h.not_gt, h.ne, Complex.ext_iff]
+  · simp [hEq]
+  · simp [hEq, h, h.not_gt, h.ne', Complex.ext_iff]
 
 end TauCeti

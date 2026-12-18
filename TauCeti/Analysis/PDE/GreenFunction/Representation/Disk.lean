@@ -51,11 +51,12 @@ Green potential of `f`
 
 ## Data in `L²(B)`
 
-At distinct points of the disk `|G(x, y)| ≤ |Φ(e y - e x)| + |Φ(2)|`
-(`TauCeti.abs_planarGreenKernel_le`). As `Φ` is locally integrable, the Green operator acts on
-`L¹(B)` (`TauCeti.integrable_planarGreenKernel_mul`), and since `G` is symmetric
-(`TauCeti.planarGreenKernel_comm`) the representation for smooth data extends to `L²(B)` by
-duality (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_forall_contDiff`).
+At distinct points of the disk `|G(x, y)| ≤ |Φ(e (x - y))| + |Φ(2)|`
+(`TauCeti.abs_planarGreenKernel_comp_le`, from `TauCeti.abs_planarGreenKernel_le`). As `Φ` is
+locally integrable, the Green operator acts on `L¹(B)` (`TauCeti.integrable_planarGreenKernel_mul`),
+and since `G` is symmetric (`TauCeti.planarGreenKernel_comm`) the representation for smooth data
+extends to `L²(B)` by duality
+(`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_forall_contDiff`).
 
 ## Main declarations
 
@@ -65,6 +66,8 @@ duality (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_for
   boundary values.
 * `TauCeti.integral_planarGreenKernel_mul_eq_sub`: the Green potential is the corrected Newtonian
   potential.
+* `TauCeti.measurable_planarGreenKernel_comp`, `TauCeti.abs_planarGreenKernel_comp_le`: the
+  Green kernel in the coordinates `e` is measurable and dominated by `|Φ(e (x - y))| + |Φ(2)|`.
 * `TauCeti.integrable_planarGreenKernel_mul`: the Green operator on `L¹(B)`.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_integral_planarGreenKernel_mul`: the
   representation for data of class `C²` supported in the disk.
@@ -92,21 +95,32 @@ variable (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ)
 
 section Integrals
 
+/-- The Green kernel of the disk in the coordinates `e` is jointly measurable. -/
+theorem measurable_planarGreenKernel_comp :
+    Measurable (Function.uncurry fun x y : EuclideanSpace ℝ (Fin 2) ↦
+      planarGreenKernel (e x) (e y)) :=
+  measurable_planarGreenKernel.comp (e.continuous.measurable.prodMap e.continuous.measurable)
+
+/-- **The Green kernel of the disk is dominated by the logarithmic kernel.** At distinct points of
+the unit disk, `|G(x, y)| ≤ |Φ(e (x - y))| + |Φ(2)|`. -/
+theorem abs_planarGreenKernel_comp_le :
+    ∀ x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) 1, ∀ y ∈ ball 0 1, x ≠ y →
+      |planarGreenKernel (e x) (e y)| ≤
+        |(planarNewtonianKernel ∘ e) (x - y)| + |planarNewtonianKernel 2| := by
+  intro x hx y hy hxy
+  have h := abs_planarGreenKernel_le (by simpa using hx) (by simpa using hy)
+    (e.injective.ne hxy.symm)
+  rwa [planarNewtonianKernel_sub_comm, ← map_sub] at h
+
 /-- **The Green operator on `L¹` of the unit disk.** For `g` integrable on the unit disk of `ℝ²`,
 the function `(x, y) ↦ G(x, y) g(y)` is integrable on the square of the disk. -/
 theorem integrable_planarGreenKernel_mul {g : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hg : IntegrableOn g (ball 0 1)) :
     Integrable (Function.uncurry fun x y ↦ planarGreenKernel (e x) (e y) * g y)
-      ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  refine (locallyIntegrable_planarNewtonianKernel_comp e).integrable_uncurry_mul_of_abs_le
-    measurableSet_ball isBounded_ball (C := |planarNewtonianKernel 2|)
-    (G := fun x y ↦ planarGreenKernel (e x) (e y))
-    (measurable_planarGreenKernel.comp
-      (e.continuous.measurable.prodMap e.continuous.measurable)).aestronglyMeasurable
-    (fun x hx y hy hxy ↦ ?_) hg
-  have h := abs_planarGreenKernel_le (by simpa using hx) (by simpa using hy)
-    (e.injective.ne hxy.symm)
-  rwa [planarNewtonianKernel_sub_comm, ← map_sub] at h
+      ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) :=
+  (locallyIntegrable_planarNewtonianKernel_comp e).integrable_uncurry_mul_of_abs_le
+    measurableSet_ball isBounded_ball (measurable_planarGreenKernel_comp e).aestronglyMeasurable
+    (abs_planarGreenKernel_comp_le e) hg
 
 end Integrals
 
@@ -115,12 +129,6 @@ end Integrals
 section Smooth
 
 variable {f : EuclideanSpace ℝ (Fin 2) → ℝ}
-
-/-- The Newtonian potential in the coordinates `e`: `((Φ ∘ e) ⋆ f)(x) = ∫ Φ(e y - e x) f(y) dy`. -/
-private theorem planarNewtonianKernel_comp_convolution_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    ((planarNewtonianKernel ∘ e) ⋆ f) x = ∫ y, planarNewtonianKernel (e y - e x) * f y := by
-  rw [convolution_eq_swap]
-  simp [planarNewtonianKernel_sub_comm (e x)]
 
 /-- The reflected logarithmic term does not vanish at a point of the closed disk and a point of
 the open disk. -/

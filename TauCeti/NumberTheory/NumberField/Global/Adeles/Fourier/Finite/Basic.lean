@@ -133,7 +133,7 @@ theorem isCompact_characterAnnihilator_finiteAdeleAddChar_of_isOpen {U : AddSubg
   rw [characterAnnihilator_finiteAdelicIdeal] at hle
   exact (Units.isCompact_finiteAdelicIdeal _).of_isClosed_subset
     (U.isClosed_characterAnnihilator fun _ _ ↦
-      continuous_finiteAdeleAddChar_mul.comp (continuous_const.prodMk continuous_id)) hle
+      continuous_finiteAdeleAddChar_mul.comp₂ continuous_const continuous_id) hle
 
 /-! ### The Fourier transform -/
 

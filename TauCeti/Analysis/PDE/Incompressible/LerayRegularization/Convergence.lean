@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Density
 public import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Basic
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Holder
 
 /-!

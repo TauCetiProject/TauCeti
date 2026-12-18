@@ -79,7 +79,8 @@ whose components form a connected graph for the relation of meeting with positiv
 number, and whose components are all `(-2)`-curves. Then the intersection matrix `(Dᵢ · Dⱼ)` of the
 components is the negative of the Cartan matrix of a valid affine simply-laced Dynkin diagram `t`
 under a bijection `e` between the components and the nodes, and each multiplicity of `Y` is the
-mark of the corresponding node times the greatest common divisor of the multiplicities. -/
+mark of the corresponding node times the content `Y.content`, the greatest common divisor of the
+multiplicities. -/
 theorem exists_affineDynkinType_primeIntersectionMatrix (hdim : topologicalKrullDim X ≤ 2)
     {Y : SchemeWeilDivisor X} (hY₀ : 0 ≤ Y) (hY : Y ≠ 0)
     (hYorth : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
@@ -91,8 +92,9 @@ theorem exists_affineDynkinType_primeIntersectionMatrix (hdim : topologicalKrull
     ∃ t : AffineDynkinType, t.Valid ∧ ∃ e : Y.support ≃ Fin t.nodes,
       (∀ i j, primeIntersectionMatrix k (Subtype.val : Y.support → CodimensionOnePoint X) i j =
         -t.cartanMatrix (e i) (e j)) ∧
-        ∀ i : Y.support, Y i = (univ.gcd fun η : Y.support ↦ (Y η).natAbs : ℕ) * t.marks (e i) := by
+        ∀ i : Y.support, Y i = Y.content * t.marks (e i) := by
   have : Nonempty Y.support := (Finsupp.support_nonempty_iff.mpr hY).to_subtype
+  rw [← WeilDivisor.natCast_univ_gcd_natAbs_support_eq_content]
   exact Matrix.exists_affineDynkinType_gcd_mul_marks_of_mulVec_eq_zero
     (fun i j ↦ (primeIntersectionMatrix_isSymm k _).apply j i)
     (fun i ↦ (primeIntersectionMatrix_apply k _ i i).trans (hself i.val i.property))
@@ -122,8 +124,9 @@ theorem exists_affineDynkinType_D_or_E_primeIntersectionMatrix
       ∃ e : Y.support ≃ Fin t.nodes,
         (∀ i j, primeIntersectionMatrix k (Subtype.val : Y.support → CodimensionOnePoint X) i j =
           -t.cartanMatrix (e i) (e j)) ∧
-        ∀ i : Y.support, Y i = (univ.gcd fun η : Y.support ↦ (Y η).natAbs : ℕ) * t.marks (e i) := by
+        ∀ i : Y.support, Y i = Y.content * t.marks (e i) := by
   have : Nonempty Y.support := (Finsupp.support_nonempty_iff.mpr hY).to_subtype
+  rw [← WeilDivisor.natCast_univ_gcd_natAbs_support_eq_content]
   exact Matrix.exists_affineDynkinType_D_or_E_of_mulVec_eq_zero
     (fun i j ↦ (primeIntersectionMatrix_isSymm k _).apply j i)
     (fun i ↦ (primeIntersectionMatrix_apply k _ i i).trans (hself i.val i.property))
@@ -155,7 +158,7 @@ theorem exists_affineDynkinType_mem_primeIntersectionMatrix_of_card_le
       ∃ e : Y.support ≃ Fin t.nodes,
         (∀ i j, primeIntersectionMatrix k (Subtype.val : Y.support → CodimensionOnePoint X) i j =
           -t.cartanMatrix (e i) (e j)) ∧
-        ∀ i : Y.support, Y i = (univ.gcd fun η : Y.support ↦ (Y η).natAbs : ℕ) * t.marks (e i) := by
+        ∀ i : Y.support, Y i = Y.content * t.marks (e i) := by
   obtain ⟨t, ht, e, he⟩ :=
     exists_affineDynkinType_D_or_E_primeIntersectionMatrix k hdim hY₀ hY hYorth hconn hself hle
       hacyc

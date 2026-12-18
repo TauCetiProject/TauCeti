@@ -8,10 +8,13 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Symplectic bases of nondegenerate alternating forms
@@ -56,6 +59,8 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
   symplectic-basis theorem on a complement of the kernel.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
   `Matrix.J` witnesses `B.Nondegenerate`.
+* `LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis
+  is a perfect pairing, over any commutative ring.
 * `LinearMap.BilinForm.basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J`: two symplectic bases
   of the same form differ by a symplectic matrix.
 * `LinearMap.BilinForm.basis_det_eq_one_of_toMatrix_eq_J`: two symplectic bases of the same form
@@ -199,6 +204,15 @@ theorem nondegenerate_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
   exact Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
     (Matrix.isUnit_det_J l R).mem_nonZeroDivisors
 
+/-- **A form with a symplectic basis is a perfect pairing**: if `B` has the standard symplectic
+matrix `Matrix.J` in a finite basis, its adjoint `M → Hom(M, R)` is an isomorphism. -/
+theorem isPerfPair_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l]
+    {B : BilinForm R M} {b : Basis (l ⊕ l) R M} (hb : BilinForm.toMatrix b B = Matrix.J l R) :
+    B.IsPerfPair := by
+  refine b.isPerfPair_of_isUnit_det b B ?_
+  rw [← toMatrix_eq_toMatrix₂, hb]
+  exact Matrix.isUnit_det_J l R
+
 /-- **Symplectic bases differ by a symplectic matrix.** If `B` has the standard symplectic matrix
 `Matrix.J` in two bases `b` and `c`, the change of basis matrix `b.toMatrix c` is symplectic. -/
 theorem basis_toMatrix_mem_symplecticGroup_of_toMatrix_eq_J {l : Type*} [Fintype l]
@@ -285,7 +299,8 @@ theorem IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair {m : ℕ}
     hB.apply_cons_cons_eq_J hfe hc hec hfc
   have hli : LinearIndependent K d := B.linearIndependent_of_apply_eq_J hd
   have hcard : Fintype.card (Fin (m + 1) ⊕ Fin (m + 1)) = finrank K V := by
-    rw [← hB.finrank_orthogonal_span_pair_add_two hfe, finrank_eq_card_basis c]
+    rw [← hB.finrank_orthogonal_span_pair_add_two
+        (hB.isUnit_apply_of_apply_eq_one hfe).ne_zero, finrank_eq_card_basis c]
     simp only [Fintype.card_sum, Fintype.card_fin]
     omega
   exact ⟨basisOfLinearIndependentOfCardEqFinrank hli hcard,
@@ -320,7 +335,9 @@ private theorem exists_basis_apply_eq_J_of_iSup_eq_top_aux (n : ℕ) :
   have hfe : B f e = 1 := by rw [hf_def]; simp [inv_mul_cancel₀ hwe]
   -- Apply the induction hypothesis to the orthogonal complement of `span {e, f}`.
   set Z := B.orthogonal (span K {e, f})
-  have hZn : finrank K Z + 2 = n := hn ▸ hB.finrank_orthogonal_span_pair_add_two hfe
+  have hZn : finrank K Z + 2 = n :=
+    hn ▸ hB.finrank_orthogonal_span_pair_add_two
+      (hB.isUnit_apply_of_apply_eq_one hfe).ne_zero
   obtain ⟨m, c, hc, hcW⟩ := ih (finrank K Z) (by omega) Z rfl (B.restrict Z)
     (fun z => hB.self_eq_zero z) (hB.restrict_nondegenerate_orthogonal_span_pair hfe hnd)
     (fun j => (W j).comap Z.subtype) σ hσ

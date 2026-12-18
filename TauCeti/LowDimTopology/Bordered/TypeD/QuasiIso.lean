@@ -56,7 +56,9 @@ language of type `D` structures.
   quasi-isomorphisms of the type `D` structure: if `φ ↦ φ ⬝ F` is a quasi-isomorphism of the
   induced modules, then `F` induces a bijection from the homology of `M ⊠ N` onto that of `M ⊠ N'`
   (`TauCeti.TypeDStructure.homologyMap_typeABoxTensorMap_bijective`). The invariance in the
-  module variable is `TauCeti.TypeDStructure.homologyMap_boxTensorMap_bijective`.
+  module variable is `TauCeti.TypeDStructure.homologyMap_boxTensorMap_bijective` for differential
+  modules, and `TauCeti.TypeDStructure.homologyMap_typeABoxTensorMapOfHom_bijective` for type `A`
+  modules.
 
 The height hypothesis cannot simply be dropped. Over `A = 𝔽₂[u]/(u²)` with `d = 0` and the single
 idempotent `1`, the type `D` structure with one generator `x` and `δ x = u ⊗ x` induces the

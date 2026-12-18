@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Basic
 
 import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.LinearAlgebra.End.ScalarExtension
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Homogeneous polynomial laws
@@ -32,6 +33,8 @@ Homogeneous laws of degree `d` are the objects represented by the degree-`d` div
   in particular the zero law is homogeneous of every degree.
 * `PolynomialLaw.IsHomogeneousOfDegree.comp`: composing laws of degrees `p` and `q` gives a law
   of degree `p * q`.
+* `PolynomialLaw.IsHomogeneousOfDegree.of_comp_toPolynomialLaw`: a law is homogeneous if its
+  composite with the law of a surjective linear map is.
 * `PolynomialLaw.IsHomogeneousOfDegree.ext_ring`: a homogeneous law on the base ring is
   determined by its value at `1`.
 * `PolynomialLaw.IsHomogeneousOfDegree.toFun'_add`, `PolynomialLaw.IsHomogeneousOfDegree.toFun_add`:
@@ -115,6 +118,15 @@ theorem comp {g : N →ₚₗ[R] P} {p q : ℕ} (hg : g.IsHomogeneousOfDegree q)
     (hf : f.IsHomogeneousOfDegree p) : (g.comp f).IsHomogeneousOfDegree (p * q) :=
   fun S _ _ s x ↦ by
     simp only [comp_toFun', Function.comp_apply, hf.toFun'_smul, hg.toFun'_smul, pow_mul]
+
+/-- A law `g` is homogeneous of degree `n` if its composite with the law of a surjective linear map
+`u` is. -/
+theorem of_comp_toPolynomialLaw {g : N →ₚₗ[R] P} {u : M →ₗ[R] N} (hu : Function.Surjective u)
+    (h : (g.comp u.toPolynomialLaw).IsHomogeneousOfDegree n) : g.IsHomogeneousOfDegree n :=
+  fun S _ _ s y ↦ by
+    obtain ⟨x, rfl⟩ := u.baseChange_surjective S hu y
+    simpa only [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun',
+      LinearMap.map_smul] using h.toFun'_smul s x
 
 /-- A law on the base ring `R` homogeneous of degree `n` is determined by its value at `1`: after
 scalar extension to `S`, every element of `S ⊗[R] R` is a multiple `s • (1 ⊗ 1)`, which the law

@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.IntervalIntegral
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -41,6 +45,18 @@ displacement `φ t • e` small enough along `J`, then the variation is `C^n` on
 
 * `TauCeti.Manifold.chartVariation`: the chart variation of a curve.
 * `TauCeti.Manifold.chartVariation_zero`: its central curve is `γ`.
+* `TauCeti.Manifold.exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source` and
+  `TauCeti.Manifold.eventually_forall_add_smul_mem_extChartAt_target`: a curve stays in a chart
+  near an interior parameter, and small displacements of it stay in the chart target.
+* `TauCeti.Manifold.eventually_forall_mem_extChartAt_source_and_mdifferentiableAt`: the nearby
+  curves of a `C¹` family starting in a chart along a compact set stay in it and are
+  differentiable.
+* `TauCeti.Manifold.curveVelocityLift_eq_extChartAt_tangent_symm`: the velocity of a curve of a
+  `C¹` family, read in a tangent-bundle chart, from the partial derivative of the chart family.
+* `TauCeti.Manifold.curveVelocityLift_chartVariation_of_notMem_tsupport` and
+  `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift_chartVariation`: the velocity of a chart
+  variation, equal to that of `γ` off the support of the profile and, in a tangent-bundle chart,
+  given by the displaced chart curve.
 * `TauCeti.Manifold.contMDiffAt_chartVariation`: it is `C^n` at `(s, t)` when `γ` is `C^n` at `t`
   and the displaced point lies in the chart target.
 * `TauCeti.Manifold.variationField_chartVariation`: its variation field.
@@ -76,15 +92,52 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞} {γ : ℝ → M} {x₀ : M} {J : Set ℝ} {φ : ℝ → ℝ} {e : E}
 
-/-- Near an interior parameter, a continuous curve stays in the extended chart at that point
-throughout some closed parameter ball contained in the interval interior. -/
+/-- Near an interior parameter, a curve continuous there and passing through the source of an
+extended chart stays in that source throughout some closed parameter ball contained in the interval
+interior. -/
 theorem exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source
-    {a b t₀ : ℝ} (ht₀ : t₀ ∈ uIoo a b) (hγ : ContinuousAt γ t₀) :
-    ∃ δ > 0, closedBall t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I (γ t₀)).source := by
+    {a b t₀ : ℝ} (ht₀ : t₀ ∈ uIoo a b) (hγ : ContinuousAt γ t₀)
+    (hsrc : γ t₀ ∈ (extChartAt I x₀).source) :
+    ∃ δ > 0, closedBall t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I x₀).source := by
   obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp (inter_mem (isOpen_Ioo.mem_nhds ht₀)
-    (hγ.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) (γ t₀)).mem_nhds
-      (mem_extChartAt_source (γ t₀)))))
+    (hγ.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc)))
   exact ⟨δ / 2, half_pos hδ, (closedBall_subset_ball (half_lt_self hδ)).trans hsub⟩
+
+/-- Near `s₀`, the curves of a `C¹` family `F` whose curve `F s₀` lies in the source of the
+extended chart at `x₀` along a compact set `K` stay in that source along `K`, and are
+differentiable there. -/
+theorem eventually_forall_mem_extChartAt_source_and_mdifferentiableAt [IsManifold I 1 M]
+    {F : ℝ → ℝ → M} {s₀ : ℝ} {K : Set ℝ} (hK : IsCompact K)
+    (hF : ∀ t ∈ K, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s₀, t))
+    (hsrc : ∀ t ∈ K, F s₀ t ∈ (extChartAt I x₀).source) :
+    ∀ᶠ s in 𝓝 s₀, ∀ t ∈ K,
+      F s t ∈ (extChartAt I x₀).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := by
+  have hmem : ∀ᶠ s in 𝓝 s₀, ∀ t ∈ K, F s t ∈ (extChartAt I x₀).source :=
+    hK.eventually_forall_of_forall_eventually fun t ht ↦
+      (hF t ht).continuousAt.preimage_mem_nhds
+        ((isOpen_extChartAt_source (I := I) x₀).mem_nhds (hsrc t ht))
+  filter_upwards [hmem, eventually_mdifferentiableAt_slice hK hF] with s hs hs' t ht
+  exact ⟨hs t ht, hs' t ht⟩
+
+/-- **The velocity of a curve of a family, read in a chart.** At a point `(s, t)` where a family
+`F` of curves is jointly `C¹` and lies in the source of the extended chart `ψ` at `w₀.proj`, the
+velocity `(F s)'(t)` is the tangent vector with coordinates `(ψ (F s t), ∂_t (ψ ∘ F)(s, t))` in the
+tangent-bundle chart `Φ` at `w₀`. -/
+theorem curveVelocityLift_eq_extChartAt_tangent_symm [IsManifold I 1 M] {F : ℝ → ℝ → M}
+    {s t : ℝ} (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s, t))
+    (w₀ : TangentBundle I M) (hsrc : F s t ∈ (extChartAt I w₀.proj).source) :
+    curveVelocityLift I (F s) t =
+      (extChartAt I.tangent w₀).symm (extChartAt I w₀.proj (F s t),
+        fderiv ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) (0, 1)) := by
+  have hQ : DifferentiableAt ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) :=
+    (hF.contDiffAt_extChartAt_comp hsrc).differentiableAt one_ne_zero
+  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := hF.mdifferentiableAt_slice_right one_ne_zero
+  have hderiv : deriv (extChartAt I w₀.proj ∘ F s) t =
+      fderiv ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) (0, 1) :=
+    (hasDerivAt_slice_right (a := s) (t := t) hQ).deriv
+  have h := extChartAt_tangent_curveVelocityLift hmd w₀ hsrc
+  rw [hderiv] at h
+  rw [← h, (extChartAt I.tangent w₀).left_inv (by simpa [extChartAt_source] using hsrc)]
 
 /-- Vanishing integral tests against bumps in a chart force a tangent pairing to vanish
 on every tangent vector at the chart center. Continuity is needed only for the bump products. -/
@@ -104,6 +157,7 @@ theorem eq_zero_of_intervalIntegral_chartBump_mul_eq_zero [IsManifold I 1 M]
   let f : ℝ → ℝ := fun t ↦ η t (tr.symmL ℝ (γ t) e)
   obtain ⟨δ, hδ, hsub⟩ :=
     exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source (I := I) ht₀ hγ
+      (mem_extChartAt_source _)
   have hball : ball t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I (γ t₀)).source :=
     ball_subset_closedBall.trans hsub
   have hbump {c : ℝ} (φ : ContDiffBump c) (hφ : tsupport φ ⊆ ball t₀ δ) :
@@ -148,9 +202,37 @@ theorem chartVariation_zero (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).sour
     chartVariation I γ x₀ J φ e 0 = γ :=
   funext fun _ ↦ chartVariation_of_mul_eq_zero hJ (zero_mul _)
 
+/-- Away from the support of its profile, a chart variation has the velocity of the central
+curve. -/
+theorem curveVelocityLift_chartVariation_of_notMem_tsupport
+    (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source) {s t : ℝ} (ht : t ∉ tsupport φ) :
+    curveVelocityLift I (chartVariation I γ x₀ J φ e s) t = curveVelocityLift I γ t := by
+  have hev : chartVariation I γ x₀ J φ e s =ᶠ[𝓝 t] γ :=
+    (notMem_tsupport_iff_eventuallyEq.mp ht).mono fun r hr ↦
+      chartVariation_of_mul_eq_zero hJ (by rw [hr, Pi.zero_apply, mul_zero])
+  rw [← curveVelocityLiftWithin_univ, ← curveVelocityLiftWithin_univ]
+  exact Filter.EventuallyEq.curveVelocityLiftWithin_eq (by rwa [nhdsWithin_univ]) hev.self_of_nhds
+
 section Boundaryless
 
 variable [I.Boundaryless]
+
+/-- On a manifold without boundary, if a curve `γ` stays in the source of the extended chart `ψ`
+at `x₀` along a compact set `K` of times, along which `ψ ∘ γ` is continuous, then for `s` near `0`
+the displaced points `ψ (γ t) + (s φ(t)) • e` of a continuous profile `φ` stay in the chart target
+along `K`. -/
+theorem eventually_forall_add_smul_mem_extChartAt_target {K : Set ℝ} (hK : IsCompact K)
+    (hq : ∀ t ∈ K, ContinuousAt (extChartAt I x₀ ∘ γ) t)
+    (hsrc : ∀ t ∈ K, γ t ∈ (extChartAt I x₀).source) (hφ : Continuous φ) (e : E) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, extChartAt I x₀ (γ t) + (s * φ t) • e ∈ (extChartAt I x₀).target :=
+  hK.eventually_forall_of_forall_eventually fun t ht ↦ by
+    have hcont :
+        ContinuousAt (fun z : ℝ × ℝ ↦ extChartAt I x₀ (γ z.2) + (z.1 * φ z.2) • e) (0, t) :=
+      (ContinuousAt.comp (x := (0, t)) (hq t ht) continuousAt_snd).add
+        ((continuousAt_fst.mul (hφ.continuousAt.comp continuousAt_snd)).smul continuousAt_const)
+    refine hcont.preimage_mem_nhds ((isOpen_extChartAt_target (I := I) x₀).mem_nhds ?_)
+    simp only [zero_mul, zero_smul, add_zero]
+    exact (extChartAt I x₀).map_source (hsrc t ht)
 
 /-- On a `C^n` manifold without boundary, the chart variation of a curve which is `C^n` at `t`,
 for a `C^n` profile supported in the open set `J`, is `C^n` at `(s, t)` provided that, if `t ∈ J`,
@@ -227,6 +309,46 @@ theorem variationField_chartVariation_of_support_subset
     rw [variationField_eq_zero (Eventually.of_forall fun s ↦ by
       rw [chartVariation_of_notMem ht, chartVariation_of_notMem ht]), hφ, zero_smul]
     rfl
+
+/-- **The velocity of a chart variation in a tangent-bundle chart.** At a time `t` where the
+displaced point `ψ (γ t) + (s φ(t)) • e` lies in the target of the extended chart `ψ` at `w₀.proj`,
+the velocity of the chart variation `F s` has, in the tangent-bundle chart at `w₀`, the
+coordinates of the displaced chart curve `r ↦ ψ (γ r) + (s φ(r)) • e` and of its velocity. -/
+theorem extChartAt_tangent_curveVelocityLift_chartVariation {w₀ : TangentBundle I M}
+    (hJo : IsOpen J) (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I w₀.proj).source) (hφ : ContDiff ℝ 1 φ)
+    (hφJ : tsupport φ ⊆ J) {s t : ℝ} (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
+    (hsrc : γ t ∈ (extChartAt I w₀.proj).source)
+    (hT : extChartAt I w₀.proj (γ t) + (s * φ t) • e ∈ (extChartAt I w₀.proj).target) :
+    extChartAt I.tangent w₀ (curveVelocityLift I (chartVariation I γ w₀.proj J φ e s) t) =
+      (extChartAt I w₀.proj (γ t) + (s * φ t) • e,
+        deriv (fun r ↦ extChartAt I w₀.proj (γ r) + (s * φ r) • e) t) := by
+  set ψ := extChartAt I w₀.proj
+  set Q : ℝ → E := fun r ↦ ψ (γ r) + (s * φ r) • e with hQ
+  have hqd : DifferentiableAt ℝ (ψ ∘ γ) t :=
+    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp t hγ).differentiableAt
+  have hQd : DifferentiableAt ℝ Q t :=
+    hqd.add (((differentiableAt_const _).mul (hφ.differentiable one_ne_zero t)).smul_const e)
+  by_cases htφ : t ∈ tsupport φ
+  · -- Near `t` the curve `F s` is `ψ⁻¹ ∘ Q`, and `ψ ∘ ψ⁻¹ ∘ Q` is `Q`.
+    have hFc : chartVariation I γ w₀.proj J φ e s =ᶠ[𝓝 t] ψ.symm ∘ Q :=
+      eventually_of_mem (hJo.mem_nhds (hφJ htφ)) fun r hr ↦ chartVariation_of_mem hr s
+    have hcd : MDifferentiableAt 𝓘(ℝ, ℝ) I (ψ.symm ∘ Q) t :=
+      ((mdifferentiableWithinAt_extChartAt_symm hT).mdifferentiableAt
+        (by rw [I.range_eq_univ]; exact univ_mem)).comp t hQd.mdifferentiableAt
+    have hψc : ψ ∘ (ψ.symm ∘ Q) =ᶠ[𝓝 t] Q :=
+      eventually_of_mem (hQd.continuousAt.preimage_mem_nhds
+        ((isOpen_extChartAt_target (I := I) w₀.proj).mem_nhds hT)) fun r hr ↦ ψ.right_inv hr
+    rw [← curveVelocityLiftWithin_univ, Filter.EventuallyEq.curveVelocityLiftWithin_eq
+      (by rwa [nhdsWithin_univ]) hFc.self_of_nhds, curveVelocityLiftWithin_univ,
+      extChartAt_tangent_curveVelocityLift hcd w₀ (ψ.map_target hT), hψc.deriv_eq]
+    exact Prod.ext (ψ.right_inv hT) rfl
+  · -- Near `t` the curve `F s` is `γ` and the displaced chart curve is `ψ ∘ γ`.
+    have hQq : Q =ᶠ[𝓝 t] ψ ∘ γ := (notMem_tsupport_iff_eventuallyEq.mp htφ).mono fun r hr ↦ by
+      simp [hQ, hr]
+    rw [curveVelocityLift_chartVariation_of_notMem_tsupport hJ htφ,
+      extChartAt_tangent_curveVelocityLift hγ w₀ hsrc, hQq.deriv_eq]
+    exact Prod.ext (by rw [image_eq_zero_of_notMem_tsupport htφ, mul_zero, zero_smul, add_zero])
+      rfl
 
 omit [IsManifold I 1 M] in
 /-- On a `C^n` manifold, the chart variation of a curve which is `C^n` on `[a, b]`, for a `C^n`

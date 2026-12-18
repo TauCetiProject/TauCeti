@@ -16,8 +16,12 @@ import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 Translate reduced sigma by a point `t` outside the lattice and normalize its value at zero.
 So the twisted translate of reduced sigma by `t` is the translated theta function times its
 value `c₀` at zero (`PeriodPair.twistedTranslate_reducedSigma_eq_smul_translatedTheta`).
-Its zeros are simple and lie on the coset `-t + Λ`. At a nonzero half-period this theta
-function is even. For a dilation preserving the lattice and the marked class, the quotient
+Its zeros are simple and lie on the coset `-t + Λ`; hence `u + t ∉ Λ` whenever the value
+`(T_u (L.translatedTheta t))(0)` is nonzero
+(`PeriodPair.add_notMem_of_twistedTranslate_translatedTheta_ne_zero`). At a nonzero half-period
+this theta function is even, and twice its theta data is twice the sign data of
+reduced sigma (`PeriodPair.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar`).
+For a dilation preserving the lattice and the marked class, the quotient
 of the dilated theta function by its `q`-th power has a pole of order exactly `q - 1` on
 that coset when `q ≥ 2`. The loss of one pole order comes from a numerator zero, and is
 needed when bounding the degree of a polynomial in the shifted Weierstrass `℘` function.
@@ -26,7 +30,9 @@ The translated theta function depends only on the lattice and on the class of `t
 (`PeriodPair.translatedTheta_add_of_mem`, `PeriodPair.translatedTheta_eq_of_lattice_eq_of_sub_mem`),
 and the norms `‖(T_u (L.translatedTheta t))(0)‖` of its twisted translates form a compact set
 (`PeriodPair.isCompact_range_norm_twistedTranslate_translatedTheta`), computed via the explicit
-formula `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`.
+formula `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`. It is also invariant under
+lattice homotheties: `θ_{c • Λ, c t}(c z) = θ_{Λ, t}(z)` (`PeriodPair.translatedTheta_smul`,
+`PeriodPair.twistedTranslate_translatedTheta_smul`).
 
 The normalization and the pole count are those used in `New.CMLattice.theta` and
 `New.CMLattice.exists_rescale_theta_eq_pow_mul_aeval` in [grh-lean][short-proof]. The lattice
@@ -87,6 +93,14 @@ theorem twistedTranslate_reducedSigma_eq_smul_translatedTheta (ht : t ∉ L.latt
   simp [L.translatedTheta_def, exp_ne_zero, mt L.reducedSigma_eq_zero_iff.mp ht,
     L.reducedSigma_eq_zero_iff]
 
+/-- If the theta torsion value `T_u θ 0` is nonzero, then `u + t ∉ Λ`: otherwise `θ` vanishes
+at `u`, since `σ(u + t) = 0`. -/
+theorem add_notMem_of_twistedTranslate_translatedTheta_ne_zero {L : PeriodPair} {t u : ℂ}
+    (hθ : (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0 ≠ 0) :
+    u + t ∉ L.lattice := fun hu ↦ hθ <| by
+  simp [AppellHumbertData.twistedTranslate_apply, L.translatedTheta_def,
+    L.reducedSigma_eq_zero_iff.mpr hu]
+
 /-- Translation twists the sigma semicharacter by the character defined by `t`. -/
 theorem translatedTheta_mem_thetaSpace (t : ℂ) :
     let D := ZLattice.sigmaSignData L.lattice
@@ -144,12 +158,7 @@ theorem translatedTheta_eq_of_lattice_eq_of_sub_mem {L L' : PeriodPair} {t t' : 
 theorem isCompact_range_norm_twistedTranslate_translatedTheta (t : ℂ) :
     IsCompact (Set.range fun u : ℂ ↦
       ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0‖) := by
-  let D := ZLattice.sigmaSignData L.lattice
-  let D' := D + AppellHumbertData.ofAddChar (D.riemannChar t)
-  have htw (u : ℂ) : D.twistedTranslate u = D'.twistedTranslate u :=
-    D.twistedTranslate_eq_of_form_eq
-      (AppellHumbertData.form_add_ofAddChar D (D.riemannChar t)).symm u
-  simpa only [D, htw] using
+  simpa only [AppellHumbertData.twistedTranslate_add_ofAddChar] using
     AppellHumbertData.isCompact_range_norm_twistedTranslate (L.translatedTheta_mem_thetaSpace t)
 
 /-- **Uniform bound over finitely many lattices and their `N`-torsion points.** For any finite set
@@ -189,6 +198,21 @@ theorem exists_norm_twistedTranslate_translatedTheta_le_of_finite {S : Set (Subm
     Differentiable ℂ (L.translatedTheta t) :=
   AppellHumbertData.differentiable_of_mem_thetaSpace (L.translatedTheta_mem_thetaSpace t)
 
+/-- The derivative of the translated theta function at its zero `-t`: it is
+`exp (-form t (-t)) / σ (t)`, nonzero when `t ∉ Λ`. -/
+theorem hasDerivAt_translatedTheta_neg_self (t : ℂ) :
+    HasDerivAt (L.translatedTheta t)
+      (exp (-((ZLattice.sigmaSignData L.lattice).form t (-t))) / L.reducedSigma t) (-t) := by
+  have hexp : HasDerivAt (fun w ↦ exp (-((ZLattice.sigmaSignData L.lattice).form t w)))
+      (exp (-((ZLattice.sigmaSignData L.lattice).form t (-t))) *
+        deriv (fun w ↦ -((ZLattice.sigmaSignData L.lattice).form t w)) (-t)) (-t) :=
+    ((((ZLattice.sigmaSignData L.lattice).form t).differentiableAt.neg).hasDerivAt).cexp
+  have hσd : HasDerivAt (fun w ↦ L.reducedSigma (w + t)) 1 (-t) :=
+    (neg_add_cancel t ▸ L.hasDerivAt_reducedSigma_zero).comp_add_const (-t) t
+  convert (hexp.mul hσd).div_const (L.reducedSigma t) using 1
+  · exact funext fun w ↦ by rw [L.translatedTheta_def, Pi.mul_apply, mul_div_assoc]
+  · simp [neg_add_cancel]
+
 /-- Translation by a half-period gives an even theta function. -/
 theorem translatedTheta_even (h2t : 2 * t ∈ L.lattice) : (L.translatedTheta t).Even := by
   by_cases ht : t ∈ L.lattice
@@ -213,6 +237,52 @@ theorem translatedTheta_even (h2t : 2 * t ∈ L.lattice) : (L.translatedTheta t)
   simp only [AppellHumbertData.twistedTranslate_apply, map_neg, _root_.neg_apply, neg_neg]
   have harg : -z + t = -(z + -t) := by abel
   rw [harg, L.reducedSigma_neg, mul_neg]
+
+/-- `L.translatedTheta t` is even if and only if `t` is a half-period (`2 * t ∈ L.lattice`). -/
+theorem two_mul_mem_iff_even_translatedTheta :
+    2 * t ∈ L.lattice ↔ (L.translatedTheta t).Even := by
+  by_cases ht : t ∈ L.lattice
+  · have h2t : 2 * t ∈ L.lattice := by simpa [two_mul] using add_mem ht ht
+    exact iff_of_true h2t (L.translatedTheta_even h2t)
+  · exact ⟨L.translatedTheta_even, fun heven ↦ by
+      rw [two_mul, ← L.translatedTheta_eq_zero_iff ht, ← heven t,
+        L.translatedTheta_eq_zero_iff ht]
+      simp⟩
+
+/-- At a half-period `2 * t ∈ L.lattice`, the translated-theta semicharacter takes values in
+`{±1}`, i.e. its square is `1`. -/
+theorem semichar_translatedTheta_sq_eq_one (h2t : 2 * t ∈ L.lattice) (l : L.lattice) :
+    (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar l ^
+        2 =
+      1 := by
+  have h2t' : 2 • t ∈ L.lattice := by simpa [two_nsmul, two_mul] using h2t
+  simp only [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply,
+    mul_pow, ZLattice.semichar_sigmaSignData, ZLattice.sigmaSign_sq,
+    AppellHumbertData.riemannChar_apply_pow_eq_one_of_nsmul_mem _ h2t', one_mul]
+
+/-- For `2 * t ∈ Λ`, twice the theta data `D + ofAddChar (D.riemannChar t)` of
+`L.translatedTheta t` equals twice the sign data `D` of `L.reducedSigma`, since the Riemann
+character of `t` squares to `1`. -/
+theorem two_nsmul_sigmaSignData_add_ofAddChar_riemannChar (h2t : 2 * t ∈ L.lattice) :
+    2 • (ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)) =
+      2 • ZLattice.sigmaSignData L.lattice := by
+  apply AppellHumbertData.ext
+  · ext u
+    simp
+  · ext l
+    simp only [AppellHumbertData.semichar_nsmul, Pi.pow_apply,
+      L.semichar_translatedTheta_sq_eq_one h2t l, ZLattice.semichar_sigmaSignData_sq]
+
+/-- At a half-period `2 * t ∈ L.lattice`, `L.reducedSigma ^ 2` lies in the degree-two theta space
+for `L.translatedTheta t`. -/
+theorem reducedSigma_sq_mem_thetaSpace (h2t : 2 * t ∈ L.lattice) :
+    L.reducedSigma ^ 2 ∈ (2 • (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar
+        ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
+  rw [L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t]
+  exact AppellHumbertData.pow_mem_thetaSpace_nsmul L.reducedSigma_mem_thetaSpace_sigmaSignData 2
 
 /-- Every dilation quotient of translated theta is meromorphic. -/
 theorem meromorphic_translatedTheta_comp_mul_div_pow (t a : ℂ) (q : ℕ) :
@@ -308,5 +378,25 @@ theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow_of_add_mem (ht : t �
     convert h using 1
     ring
   simp [L.meromorphicOrderAt_translatedTheta_comp_mul_div_pow ht a, haz, hz]
+
+/-! ### Scaling under lattice homotheties -/
+
+/-- **Homothety invariance of `PeriodPair.translatedTheta`**: for every `c : ℂˣ` and `t, z : ℂ`,
+`(c • L).translatedTheta (c * t) (c * z) = L.translatedTheta t z`. -/
+@[simp]
+theorem translatedTheta_smul (c : ℂˣ) (t z : ℂ) :
+    (c • L).translatedTheta ((c : ℂ) * t) ((c : ℂ) * z) = L.translatedTheta t z := by
+  simp only [translatedTheta_def, L.form_sigmaSignData_smul c, ← mul_add, L.reducedSigma_smul c]
+  rw [mul_div_mul_left _ _ c.ne_zero]
+
+/-- **Homothety invariance of twisted translates of `PeriodPair.translatedTheta`**: for every
+`c : ℂˣ` and `t, u, z : ℂ`,
+`(T_{c u} θ_{c • L, c t})(c z) = (T_u θ_{L, t})(z)`. -/
+theorem twistedTranslate_translatedTheta_smul (c : ℂˣ) (t u z : ℂ) :
+    (ZLattice.sigmaSignData (c • L).lattice).twistedTranslate ((c : ℂ) * u)
+        ((c • L).translatedTheta ((c : ℂ) * t)) ((c : ℂ) * z) =
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) z := by
+  simp only [AppellHumbertData.twistedTranslate_apply, L.form_sigmaSignData_smul c, ← mul_add,
+    L.translatedTheta_smul c]
 
 end PeriodPair

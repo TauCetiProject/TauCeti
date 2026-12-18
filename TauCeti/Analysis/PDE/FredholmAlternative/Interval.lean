@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.FredholmAlternative
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -174,7 +174,7 @@ private theorem energyFormH1_eq_of_value_ae_eq_mul_sin {k : ℕ}
       filter_upwards [ht, W1p.value_smul_ae t (s : W1p volume (intervalDomain a b) 2), hs]
         with x h1 h2 h3
       rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul]
-  rw [hus, energyFormH1_smul_left, hseq v, W1p.value_smul, real_inner_smul_left]
+  rw [hus, energyFormH1_smul_left, hseq v, map_smul, real_inner_smul_left]
   ring
 
 /-- The equation `⟪U, S⟫ = t ⟪S, S⟫` has a solution `t`: if `⟪S, S⟫ = 0`, then `S = 0`. -/
@@ -421,7 +421,7 @@ private theorem forall_energyFormH1_eq_iff_forall_sub_eq_zero (κ : ℝ)
   refine forall_congr' fun v ↦ ?_
   rw [← hu₀ v, Submodule.coe_sub]
   simp only [energyFormH1_one_zero_const, energyFormH1_sub_left
-    (memLp_energyIntegrand_const_zero_zero (1 : Matrix (Fin 1) (Fin 1) ℝ)), W1p.value_sub,
+    (memLp_energyIntegrand_const_zero_zero (1 : Matrix (Fin 1) (Fin 1) ℝ)), map_sub,
     inner_sub_left]
   constructor <;> intro h <;> linarith
 

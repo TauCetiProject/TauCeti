@@ -264,7 +264,7 @@ theorem pointwise_add_left : ∀ (n k : ℕ) (hk : k = n) (x x' : X.V)
     rw [pointwise_zero_apply, pointwise_zero_apply, pointwise_zero_apply, map_add,
       LinearMap.add_apply]
   | n + 1, k + 1, hk, x, x', F => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousMap.add_apply, pointwise_succ_apply, pointwise_succ_apply,
+    rw [add_apply, pointwise_succ_apply, pointwise_succ_apply,
       pointwise_succ_apply]
     exact pointwise_add_left n k (Nat.succ.inj hk) x x' (F h)
 
@@ -275,7 +275,7 @@ theorem pointwise_sub_left : ∀ (n k : ℕ) (hk : k = n) (x x' : X.V)
     rw [pointwise_zero_apply, pointwise_zero_apply, pointwise_zero_apply, map_sub,
       LinearMap.sub_apply]
   | n + 1, k + 1, hk, x, x', F => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousMap.sub_apply, pointwise_succ_apply, pointwise_succ_apply,
+    rw [sub_apply, pointwise_succ_apply, pointwise_succ_apply,
       pointwise_succ_apply]
     exact pointwise_sub_left n k (Nat.succ.inj hk) x x' (F h)
 
@@ -285,7 +285,7 @@ theorem pointwise_smul_left : ∀ (n k : ℕ) (hk : k = n) (r : R) (x : X.V)
   | 0, 0, _, r, x, F => by
     rw [pointwise_zero_apply, pointwise_zero_apply, map_smul, LinearMap.smul_apply]
   | n + 1, k + 1, hk, r, x, F => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousMap.smul_apply, pointwise_succ_apply, pointwise_succ_apply]
+    rw [smul_apply, pointwise_succ_apply, pointwise_succ_apply]
     exact pointwise_smul_left n k (Nat.succ.inj hk) r x (F h)
 
 theorem pointwise_add_right : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
@@ -294,8 +294,8 @@ theorem pointwise_add_right : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
   | 0, 0, _, x, F, F' => by
     rw [pointwise_zero_apply, pointwise_zero_apply, pointwise_zero_apply, map_add]
   | n + 1, k + 1, hk, x, F, F' => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousMap.add_apply, pointwise_succ_apply, pointwise_succ_apply,
-      pointwise_succ_apply, ContinuousMap.add_apply]
+    rw [add_apply, pointwise_succ_apply, pointwise_succ_apply,
+      pointwise_succ_apply, add_apply]
     exact pointwise_add_right n k (Nat.succ.inj hk) x (F h) (F' h)
 
 theorem pointwise_sub_right : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
@@ -304,8 +304,8 @@ theorem pointwise_sub_right : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
   | 0, 0, _, x, F, F' => by
     rw [pointwise_zero_apply, pointwise_zero_apply, pointwise_zero_apply, map_sub]
   | n + 1, k + 1, hk, x, F, F' => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousMap.sub_apply, pointwise_succ_apply, pointwise_succ_apply,
-      pointwise_succ_apply, ContinuousMap.sub_apply]
+    rw [sub_apply, pointwise_succ_apply, pointwise_succ_apply,
+      pointwise_succ_apply, sub_apply]
     exact pointwise_sub_right n k (Nat.succ.inj hk) x (F h) (F' h)
 
 theorem pointwise_smul_right : ∀ (n k : ℕ) (hk : k = n) (r : R) (x : X.V)
@@ -314,8 +314,8 @@ theorem pointwise_smul_right : ∀ (n k : ℕ) (hk : k = n) (r : R) (x : X.V)
   | 0, 0, _, r, x, F => by
     rw [pointwise_zero_apply, pointwise_zero_apply, map_smul]
   | n + 1, k + 1, hk, r, x, F => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousMap.smul_apply, pointwise_succ_apply, pointwise_succ_apply,
-      ContinuousMap.smul_apply]
+    rw [smul_apply, pointwise_succ_apply, pointwise_succ_apply,
+      smul_apply]
     exact pointwise_smul_right n k (Nat.succ.inj hk) r x (F h)
 
 /-- The pointwise pairing is equivariant. -/
@@ -397,11 +397,11 @@ theorem resolutionCup_add_left : ∀ (m n k : ℕ) (hk : k = n + m)
     P.resolutionCup m n k hk (a + a', b) =
       P.resolutionCup m n k hk (a, b) + P.resolutionCup m n k hk (a', b)
   | 0, n, k, hk, a, a', b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.add_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
-      resolutionCup_zero_apply, ContinuousMap.add_apply, pointwise_add_left]
+    rw [add_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
+      resolutionCup_zero_apply, add_apply, pointwise_add_left]
   | m + 1, n, k + 1, hk, a, a', b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.add_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
-      resolutionCup_succ_apply, ContinuousMap.add_apply]
+    rw [add_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
+      resolutionCup_succ_apply, add_apply]
     exact resolutionCup_add_left m n k (Nat.succ.inj hk) (a g) (a' g) b
 
 theorem resolutionCup_sub_left : ∀ (m n k : ℕ) (hk : k = n + m)
@@ -409,22 +409,22 @@ theorem resolutionCup_sub_left : ∀ (m n k : ℕ) (hk : k = n + m)
     P.resolutionCup m n k hk (a - a', b) =
       P.resolutionCup m n k hk (a, b) - P.resolutionCup m n k hk (a', b)
   | 0, n, k, hk, a, a', b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.sub_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
-      resolutionCup_zero_apply, ContinuousMap.sub_apply, pointwise_sub_left]
+    rw [sub_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
+      resolutionCup_zero_apply, sub_apply, pointwise_sub_left]
   | m + 1, n, k + 1, hk, a, a', b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.sub_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
-      resolutionCup_succ_apply, ContinuousMap.sub_apply]
+    rw [sub_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
+      resolutionCup_succ_apply, sub_apply]
     exact resolutionCup_sub_left m n k (Nat.succ.inj hk) (a g) (a' g) b
 
 theorem resolutionCup_smul_left : ∀ (m n k : ℕ) (hk : k = n + m) (r : R)
     (a : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 1)).V),
     P.resolutionCup m n k hk (r • a, b) = r • P.resolutionCup m n k hk (a, b)
   | 0, n, k, hk, r, a, b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.smul_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
-      ContinuousMap.smul_apply, pointwise_smul_left]
+    rw [smul_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
+      smul_apply, pointwise_smul_left]
   | m + 1, n, k + 1, hk, r, a, b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.smul_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
-      ContinuousMap.smul_apply]
+    rw [smul_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
+      smul_apply]
     exact resolutionCup_smul_left m n k (Nat.succ.inj hk) r (a g) b
 
 theorem resolutionCup_add_right : ∀ (m n k : ℕ) (hk : k = n + m)
@@ -432,10 +432,10 @@ theorem resolutionCup_add_right : ∀ (m n k : ℕ) (hk : k = n + m)
     P.resolutionCup m n k hk (a, b + b') =
       P.resolutionCup m n k hk (a, b) + P.resolutionCup m n k hk (a, b')
   | 0, n, k, hk, a, b, b' => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.add_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
-      resolutionCup_zero_apply, ContinuousMap.add_apply, pointwise_add_right]
+    rw [add_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
+      resolutionCup_zero_apply, add_apply, pointwise_add_right]
   | m + 1, n, k + 1, hk, a, b, b' => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.add_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
+    rw [add_apply, resolutionCup_succ_apply, resolutionCup_succ_apply,
       resolutionCup_succ_apply]
     exact resolutionCup_add_right m n k (Nat.succ.inj hk) (a g) b b'
 
@@ -443,10 +443,10 @@ theorem resolutionCup_smul_right : ∀ (m n k : ℕ) (hk : k = n + m) (r : R)
     (a : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 1)).V),
     P.resolutionCup m n k hk (a, r • b) = r • P.resolutionCup m n k hk (a, b)
   | 0, n, k, hk, r, a, b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.smul_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
-      ContinuousMap.smul_apply, pointwise_smul_right]
+    rw [smul_apply, resolutionCup_zero_apply, resolutionCup_zero_apply,
+      smul_apply, pointwise_smul_right]
   | m + 1, n, k + 1, hk, r, a, b => ContinuousMap.ext fun g ↦ by
-    rw [ContinuousMap.smul_apply, resolutionCup_succ_apply, resolutionCup_succ_apply]
+    rw [smul_apply, resolutionCup_succ_apply, resolutionCup_succ_apply]
     exact resolutionCup_smul_right m n k (Nat.succ.inj hk) r (a g) b
 
 /-- The Alexander--Whitney pairing preserves subtraction in its second argument. -/
@@ -501,7 +501,7 @@ theorem resolutionCup_leibniz : ∀ (m n k : ℕ) (hk : k = n + m)
         P.pointwise (n + 1) (k + 1) (by omega) (a g, ((TopRep.d Y (n + 1)).hom b :
           C(G, (TopRep.resolutionX Y (n + 1)).V)) g) := by
       rw [pow_zero, one_smul, resolutionCup_zero_apply]
-    rw [hd, ContinuousMap.add_apply, resolutionCup_succ_apply, hda, resolutionCup_sub_left,
+    rw [hd, add_apply, resolutionCup_succ_apply, hda, resolutionCup_sub_left,
       resolutionCup_zero_d_zero, h₂, hdb, pointwise_sub_right, d_pointwise]
     abel
   | m + 1, n, k + 1, hk, a, b => ContinuousMap.ext fun g ↦ by
@@ -511,8 +511,8 @@ theorem resolutionCup_leibniz : ∀ (m n k : ℕ) (hk : k = n + m)
           (TopRep.d Z (k + 1)).hom (P.resolutionCup m n k (Nat.succ.inj hk) (a g, b)) := rfl
     have hda : ((TopRep.d X (m + 2)).hom a : C(G, (TopRep.resolutionX X (m + 2)).V)) g =
         a - (TopRep.d X (m + 1)).hom (a g) := rfl
-    rw [hd, resolutionCup_leibniz m n k (Nat.succ.inj hk) (a g) b, ContinuousMap.add_apply,
-      ContinuousMap.smul_apply, resolutionCup_succ_apply, resolutionCup_succ_apply, hda,
+    rw [hd, resolutionCup_leibniz m n k (Nat.succ.inj hk) (a g) b, add_apply,
+      smul_apply, resolutionCup_succ_apply, resolutionCup_succ_apply, hda,
       resolutionCup_sub_left, pow_succ, mul_neg_one, neg_smul]
     abel
 

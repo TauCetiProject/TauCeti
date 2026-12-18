@@ -122,14 +122,16 @@ theorem nonempty_denseCompactification_of_isAffine {X S : Scheme.{u}} (f : X ⟶
   let := f.appTop.hom.toAlgebra
   obtain ⟨n, π, hπ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp hf
   let e := Ideal.quotientKerAlgEquivOfSurjective hπ
-  let C := DenseCompactification.projectiveClosure (RingHom.ker π)
+  let C := DenseCompactification.projectiveClosure
+    (RingHom.ker (π : MvPolynomial (Fin n) Γ(S, ⊤) →+* Γ(X, ⊤)))
   refine ⟨⟨Compactification.ofHom
     (X.isoSpec.hom ≫ Spec.map e.toRingEquiv.toCommRingCatIso.hom ≫ C.obj.j)
     (C.obj.p ≫ S.isoSpec.inv) ?_, ?_⟩⟩
   · -- The interior followed by the proper map is `Spec` of the structure map, then `f`.
     have hC : C.obj.j ≫ C.obj.p =
         Spec.map (CommRingCat.ofHom (algebraMap Γ(S, ⊤) (MvPolynomial (Fin n) Γ(S, ⊤) ⧸
-          RingHom.ker π))) := C.obj.obj.ι_π
+          RingHom.ker (π : MvPolynomial (Fin n) Γ(S, ⊤) →+* Γ(X, ⊤))))) :=
+      C.obj.obj.ι_π
     rw [Category.assoc, Category.assoc, reassoc_of% hC, ← Spec.map_comp_assoc]
     have he : CommRingCat.ofHom (algebraMap Γ(S, ⊤) _) ≫ e.toRingEquiv.toCommRingCatIso.hom =
         f.appTop := by

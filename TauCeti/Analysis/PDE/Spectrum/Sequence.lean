@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
 public import TauCeti.Analysis.PDE.Spectrum.Basic
 public import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 
 /-!
 # The Dirichlet eigenvalues as a sequence

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+import Mathlib.Analysis.BoundedVariation
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -18,6 +20,7 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Hopf's boundary-point lemma for weak supersolutions on an interval
@@ -46,6 +49,12 @@ lemma needs some continuity of the coefficients at the boundary point (Rosales a
 continuous `a` and `b`). In one dimension no continuity of the coefficients is needed: the
 weighted flux is monotone up to an integrable error.
 
+The same estimate describes the flux itself: `a u' + b u` agrees almost everywhere with a function
+of locally bounded variation on `(x₀, x₁)`
+(`TauCeti.PDE.IsIntervalWeakSupersolution.exists_locallyBoundedVariationOn_ae_eq`). Bounded
+variation is the right regularity: the flux need not be continuous, since `L u ≤ 0` lets it jump
+down, as it does at the corner of the concave function `min (x + 1) (1 + x / 3)`.
+
 ## The argument
 
 Let `q = c / a` and let `m = exp (∫ q)` be the integrating factor. Testing the supersolution
@@ -68,6 +77,11 @@ a positive constant near `x₀`; or `Φ y ≤ ∫ z in x₀..y, |k z|` almost ev
 `k` is controlled by `u`, so `u' ≤ C max_{[x₀, x₀ + h]} u` on `(x₀, x₀ + h)`, and integrating from
 `x₀`, where `u` vanishes, forces `u = 0` on a short interval, contradicting its positivity.
 
+The same inequality says that `y ↦ ∫ z in x₀..y, |k z| - Φ y` is monotone on the Lebesgue points
+of `Φ`. They are dense, so it agrees there with a function monotone on the whole interval, and
+`a u' + b u = Φ / m` agrees almost everywhere with a product of an absolutely continuous function
+and a difference of two monotone ones, which has locally bounded variation.
+
 ## Main declarations
 
 * `TauCeti.PDE.IsIntervalWeakSupersolution`: `u ∈ W^{1,2}(x₀, x₁)` is a weak supersolution of
@@ -81,6 +95,9 @@ a positive constant near `x₀`; or `Φ y ≤ ∫ z in x₀..y, |k z|` almost ev
   **Hopf's lemma** for weak supersolutions on an interval, in difference-quotient form.
 * `TauCeti.PDE.IsIntervalWeakSupersolution.pos_of_hasDerivWithinAt_intervalRepresentativeL`: the
   derivative form.
+* `TauCeti.PDE.IsIntervalWeakSupersolution.exists_locallyBoundedVariationOn_ae_eq`: the flux
+  `a u' + b u` of a weak supersolution agrees almost everywhere with a function of locally bounded
+  variation.
 
 ## References
 
@@ -182,10 +199,10 @@ theorem zero : IsIntervalWeakSupersolution a b c d (0 : W1p volume ⟨Ioo x₀ x
   fun w _ ↦ by
   have hv : ⇑(W1p.value (0 : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2)) =ᵐ[volume.restrict
       (Ioo x₀ x₁)] 0 := by
-    simpa only [← W1p.valueL_apply, map_zero] using Lp.coeFn_zero ℝ 2 _
+    simpa only [map_zero] using Lp.coeFn_zero ℝ 2 _
   have hg : ⇑(W1p.gradient (0 : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2)) =ᵐ[volume.restrict
       (Ioo x₀ x₁)] 0 := by
-    simpa only [← W1p.gradientL_apply, map_zero] using Lp.coeFn_zero ℝ 2 _
+    simpa only [map_zero] using Lp.coeFn_zero ℝ 2 _
   refine ⟨integrableOn_zero.congr_fun_ae ?_, (integral_zero ℝ ℝ).ge.trans_eq
     (integral_congr_ae ?_)⟩ <;>
   · filter_upwards [hv, hg] with y h₁ h₂
@@ -430,6 +447,14 @@ private theorem le_add_intervalIntegral_abs
       hka.setIntegral_Ioo_eq_sub hx₀ hs.1.le hst.le ht.2.le]
   linarith
 
+/-- Almost every point `y` of `(x₀, x₁)` is a Lebesgue point of an integrable `Φ`: there
+`∫ z in x₀..y, Φ z` has derivative `Φ y`. -/
+private theorem ae_hasDerivAt_intervalIntegral (hx : x₀ < x₁) (hΦ : IntegrableOn Φ (Ioo x₀ x₁)) :
+    ∀ᵐ y, y ∈ Ioo x₀ x₁ → HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ y) y := by
+  filter_upwards [((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2
+    hΦ).ae_hasDerivAt_integral] with y hy hyI
+  exact hy (by rw [uIcc_of_le hx.le]; exact Ioo_subset_Icc_self hyI) x₀ left_mem_uIcc
+
 /-- Below a Lebesgue point `s` of `Φ`, the function `Φ` stays almost everywhere above
 `Φ s - ∫ y in x₀..s, |k y|`. -/
 private theorem ae_sub_le_of_hasDerivAt
@@ -447,6 +472,51 @@ private theorem ae_sub_le_of_hasDerivAt
       (IntegrableOn.intervalIntegrable_of_mem_Icc hk.abs (left_mem_Icc.2 (hs.1.trans hs.2).le)
         ⟨hs.1.le, hs.2.le⟩)
   linarith
+
+/-- **The flux is almost decreasing**, on the whole interval: a function `Φ` satisfying the test
+inequality agrees almost everywhere on `(x₀, x₁)` with `K - h`, where `K y = ∫ z in x₀..y, |k z|`
+and `h` is monotone on `(x₀, x₁)`. On the Lebesgue points of `Φ` the function `K - Φ` is monotone
+by `le_add_intervalIntegral_abs`; since they are dense, `h t` is the infimum of `K - Φ` over the
+Lebesgue points to the right of `t`. -/
+private theorem exists_monotoneOn_ae_eq_sub (hx : x₀ < x₁)
+    (hΦ : IntegrableOn Φ (Ioo x₀ x₁)) (hk : IntegrableOn k (Ioo x₀ x₁))
+    (hKI : FluxTestInequality x₀ x₁ k Φ) :
+    ∃ h : ℝ → ℝ, MonotoneOn h (Ioo x₀ x₁) ∧
+      ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), Φ y = (∫ z in x₀..y, |k z|) - h y := by
+  set K : ℝ → ℝ := fun y ↦ ∫ z in x₀..y, |k z|
+  set E : Set ℝ := {y | y ∈ Ioo x₀ x₁ ∧ HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ y) y}
+  have hE : ∀ᵐ y, y ∈ Ioo x₀ x₁ → y ∈ E := by
+    filter_upwards [ae_hasDerivAt_intervalIntegral hx hΦ] with y hy hyI
+    exact ⟨hyI, hy hyI⟩
+  -- The Lebesgue points meet every nonempty open subinterval.
+  have hdense : ∀ s t, x₀ ≤ s → s < t → t ≤ x₁ → (E ∩ Ioo s t).Nonempty := by
+    intro s t hs hst ht
+    by_contra hne
+    have h0 : volume (Ioo s t) = 0 := by
+      rw [measure_eq_zero_iff_ae_notMem]
+      filter_upwards [hE] with y hy hyst
+      exact hne ⟨y, hy (Ioo_subset_Ioo hs ht hyst), hyst⟩
+    rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero] at h0
+    linarith
+  have hmono : MonotoneOn (fun y ↦ K y - Φ y) E := by
+    intro s hs t ht hst
+    rcases hst.eq_or_lt with rfl | hst
+    · exact le_rfl
+    have hint : ∀ y ∈ Ioo x₀ x₁, IntervalIntegrable (fun z ↦ |k z|) volume x₀ y := fun y hy ↦
+      IntegrableOn.intervalIntegrable_of_mem_Icc hk.abs (left_mem_Icc.2 hx.le) ⟨hy.1.le, hy.2.le⟩
+    have hKst : K t - K s = ∫ y in s..t, |k y| :=
+      intervalIntegral.integral_interval_sub_left (hint t ht.1) (hint s hs.1)
+    linarith [le_add_intervalIntegral_abs hΦ hk hKI hs.1 ht.1 hst hs.2 ht.2]
+  refine ⟨fun t ↦ sInf ((fun y ↦ K y - Φ y) '' (E ∩ Ici t)), fun t ht t' ht' htt' ↦ ?_, ?_⟩
+  · obtain ⟨e, he, het⟩ := hdense x₀ t le_rfl ht.1 ht.2.le
+    obtain ⟨e', he', he't'⟩ := hdense t' x₁ ht'.1.le ht'.2 le_rfl
+    refine csInf_le_csInf ⟨K e - Φ e, ?_⟩ ⟨_, mem_image_of_mem _ ⟨he', he't'.1.le⟩⟩
+      (image_mono (inter_subset_inter_right _ (Ici_subset_Ici.2 htt')))
+    rintro _ ⟨z, hz, rfl⟩
+    exact hmono he hz.1 (het.2.le.trans hz.2)
+  · filter_upwards [ae_restrict_of_ae hE, ae_restrict_mem measurableSet_Ioo] with y hy hyI
+    have hleast : IsLeast (E ∩ Ici y) y := ⟨⟨hy hyI, le_rfl⟩, fun _ hz ↦ hz.2⟩
+    rw [((hmono.mono inter_subset_left).map_isLeast hleast).csInf_eq, sub_sub_cancel]
 
 /-- For an absolutely continuous `ψ ≥ 0` vanishing at both endpoints, with derivative in `L²`,
 the pairing with a weak supersolution is integrable. -/
@@ -724,6 +794,35 @@ private theorem integral_mul_le_integral_mul_deriv (hx : x₀ < x₁)
   rw [← hlim_eq]
   exact le_of_tendsto_of_tendsto' hL hR fun n ↦ (hstep n).2
 
+/-- The weighted flux `Φ = m (a u' + b u)` and the weighted zeroth-order term `k = m (d - q b) u`
+of a weak supersolution are integrable and satisfy the test inequality `∫ k φ ≤ ∫ Φ φ'`. -/
+private theorem integrableOn_and_fluxTestInequality (hx : x₀ < x₁)
+    {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2}
+    (hsuper : IsIntervalWeakSupersolution a b c d u)
+    (hq : Integrable q) (ha : ∀ y ∈ Ioo x₀ x₁, 0 ≤ a y)
+    (hqa : ∀ y ∈ Ioo x₀ x₁, q y * a y = c y)
+    (hF : MemLp (fun y ↦ a y * W1p.gradient u y +
+      b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) 2
+      (volume.restrict (Ioo x₀ x₁)))
+    (hd : IntegrableOn d (Ioo x₀ x₁)) (hqb : IntegrableOn (fun y ↦ q y * b y) (Ioo x₀ x₁)) :
+    IntegrableOn (fun y ↦ integratingFactor x₀ q y * (a y * W1p.gradient u y +
+        b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))) (Ioo x₀ x₁) ∧
+    IntegrableOn (fun y ↦ integratingFactor x₀ q y * ((d y - q y * b y) *
+        W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))) (Ioo x₀ x₁) ∧
+    FluxTestInequality x₀ x₁
+      (fun y ↦ integratingFactor x₀ q y * ((d y - q y * b y) *
+        W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)))
+      (fun y ↦ integratingFactor x₀ q y * (a y * W1p.gradient u y +
+        b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))) := by
+  have hk1 : Integrable (fun y ↦ (d y - q y * b y) *
+      W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) (volume.restrict (Ioo x₀ x₁)) :=
+    (hd.sub hqb).mul_bdd
+      (W1p.continuous_intervalRepresentativeL_projIcc hx u).aestronglyMeasurable
+      (.of_forall fun _ ↦ (W1p.intervalRepresentativeL hx u).norm_coe_le_norm _)
+  exact ⟨(memLp_integratingFactor_mul hq hF).integrable (by norm_num),
+    hk1.mul_of_top_right (memLp_top_integratingFactor hq), fun _ h₁ h₂ h₃ h₄ h₅ ↦
+      integral_mul_le_integral_mul_deriv hx hsuper hq ha hqa hF hd hqb h₁ h₂ h₃ h₄ h₅⟩
+
 /-- If `u` vanishes at `x₀` and its weak gradient is at least `σ` on `(x₀, y)`, then
 `(y - x₀) σ ≤ u y`. -/
 private theorem mul_le_intervalRepresentativeL_of_le_gradient (hx : x₀ < x₁)
@@ -913,23 +1012,9 @@ private theorem exists_pos_mul_le_of_integratingFactor (hx : x₀ < x₁)
     b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))
   set k : ℝ → ℝ := fun y ↦ integratingFactor x₀ q y * ((d y - q y * b y) *
     W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))
-  have hvb : ∀ y, ‖W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)‖ ≤
-      ‖W1p.intervalRepresentativeL hx u‖ := fun y ↦
-    (W1p.intervalRepresentativeL hx u).norm_coe_le_norm _
-  have hk1 : Integrable (fun y ↦ (d y - q y * b y) *
-      W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) (volume.restrict (Ioo x₀ x₁)) :=
-    he.mul_bdd (W1p.continuous_intervalRepresentativeL_projIcc hx u).aestronglyMeasurable
-      (.of_forall hvb)
-  have hΦi : IntegrableOn Φ (Ioo x₀ x₁) :=
-    (memLp_integratingFactor_mul hq hF).integrable (by norm_num)
-  have hki : IntegrableOn k (Ioo x₀ x₁) := hk1.mul_of_top_right (memLp_top_integratingFactor hq)
-  have hKI : FluxTestInequality x₀ x₁ k Φ := fun _ h₁ h₂ h₃ h₄ h₅ ↦
-    integral_mul_le_integral_mul_deriv hx hsuper hq (fun y hy ↦ hlam.le.trans (ha y hy)) hqa hF hd
-      hqb h₁ h₂ h₃ h₄ h₅
-  have hE : ∀ᵐ y, y ∈ Ioo x₀ x₁ → HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ y) y := by
-    filter_upwards [((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2
-      hΦi).ae_hasDerivAt_integral] with y hy hyI
-    exact hy (by rw [uIcc_of_le hx.le]; exact Ioo_subset_Icc_self hyI) x₀ left_mem_uIcc
+  obtain ⟨hΦi, hki, hKI⟩ := integrableOn_and_fluxTestInequality hx hsuper hq
+    (fun y hy ↦ hlam.le.trans (ha y hy)) hqa hF hd hqb
+  have hE := ae_hasDerivAt_intervalIntegral hx hΦi
   by_cases hA : ∃ s ∈ Ioo x₀ x₁,
       HasDerivAt (fun y ↦ ∫ z in x₀..y, Φ z) (Φ s) s ∧ ∫ z in x₀..s, |k z| < Φ s
   · -- The flux has a positive limit at `x₀`: `u` grows linearly.
@@ -956,22 +1041,22 @@ private theorem exists_pos_mul_le_of_integratingFactor (hx : x₀ < x₁)
     exact (le_exp_mul_of_integratingFactor_mul_le hq (by positivity)
       ((hA y hyI (hy hyI)).trans hKU)).trans_eq (by ring)
 
-/-- The Hopf lemma for a weak supersolution whose coefficient bounds hold at every point of the
-interval. -/
-private theorem exists_pos_mul_le_of_forall_bounds (hx : x₀ < x₁)
+/-- Under bounds on the coefficients holding at every point of the interval, `q = c / a` on
+`(x₀, x₁)`, extended by zero, is integrable, with `q a = c` there and `q b` integrable, and the flux
+`a u' + b u` lies in `L²`. -/
+private theorem exists_integrable_mul_eq_and_memLp_flux (hx : x₀ < x₁)
     (u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2) {lam Λ β : ℝ} (hlam : 0 < lam)
     (ha : ∀ y ∈ Ioo x₀ x₁, lam ≤ a y) (haΛ : ∀ y ∈ Ioo x₀ x₁, a y ≤ Λ)
     (ham : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
     (hb : ∀ y ∈ Ioo x₀ x₁, |b y| ≤ β) (hbm : AEStronglyMeasurable b (volume.restrict (Ioo x₀ x₁)))
-    (hc : IntegrableOn c (Ioo x₀ x₁)) (hd : IntegrableOn d (Ioo x₀ x₁))
-    (hsuper : IsIntervalWeakSupersolution a b c d u)
-    (hu₀ : W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le x₀) = 0)
-    (hpos : ∀ t ∈ Ioo x₀ x₁, 0 < W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le t)) :
-    ∃ ε > 0, ∃ δ > 0, ∀ h ∈ Ioo 0 δ,
-      ε * h ≤ W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le (x₀ + h)) := by
+    (hc : IntegrableOn c (Ioo x₀ x₁)) :
+    ∃ q : ℝ → ℝ, Integrable q ∧ (∀ y ∈ Ioo x₀ x₁, q y * a y = c y) ∧
+      IntegrableOn (fun y ↦ q y * b y) (Ioo x₀ x₁) ∧
+      MemLp (fun y ↦ a y * W1p.gradient u y +
+        b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) 2
+        (volume.restrict (Ioo x₀ x₁)) := by
   have hIoo : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), y ∈ Ioo x₀ x₁ :=
     ae_restrict_mem measurableSet_Ioo
-  -- The integrating factor is built from `q = c / a`, extended by zero off the interval.
   have hca : IntegrableOn (fun y ↦ c y / a y) (Ioo x₀ x₁) := by
     refine (hc.norm.const_mul lam⁻¹).mono' (hc.aestronglyMeasurable.div₀ ham)
       (hIoo.mono fun y hy ↦ ?_)
@@ -993,9 +1078,34 @@ private theorem exists_pos_mul_le_of_forall_bounds (hx : x₀ < x₁)
     rw [norm_mul]
     exact mul_le_mul (hb y hy) ((W1p.intervalRepresentativeL hx u).norm_coe_le_norm _)
       (norm_nonneg _) ((abs_nonneg _).trans (hb y hy))
-  refine exists_pos_mul_le_of_integratingFactor hx u hlam ha haΛ hb hsuper hq (fun y hy ↦ ?_)
-    (hgrad.add hbv) hd (hq.integrableOn.mul_bdd hbm (hIoo.mono fun y hy ↦ hb y hy)) hu₀ hpos
+  refine ⟨_, hq, fun y hy ↦ ?_, hq.integrableOn.mul_bdd hbm (hIoo.mono fun y hy ↦ hb y hy),
+    hgrad.add hbv⟩
   rw [indicator_of_mem hy, div_mul_cancel₀ _ (hlam.trans_le (ha y hy)).ne']
+
+/-- Measurable coefficients with `λ ≤ a ≤ Λ` and `|b| ≤ β` almost everywhere on a nondegenerate
+interval agree almost everywhere there with measurable coefficients obeying these bounds
+everywhere. -/
+private theorem exists_ae_eq_forall_bounds (hx : x₀ < x₁) {lam Λ β : ℝ}
+    (ha : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), lam ≤ a y)
+    (haΛ : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), a y ≤ Λ)
+    (ham : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
+    (hb : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), |b y| ≤ β)
+    (hbm : AEStronglyMeasurable b (volume.restrict (Ioo x₀ x₁))) :
+    ∃ a' b' : ℝ → ℝ, (∀ y, lam ≤ a' y ∧ a' y ≤ Λ) ∧ (∀ y, |b' y| ≤ β) ∧
+      AEStronglyMeasurable a' (volume.restrict (Ioo x₀ x₁)) ∧
+      AEStronglyMeasurable b' (volume.restrict (Ioo x₀ x₁)) ∧
+      a =ᵐ[volume.restrict (Ioo x₀ x₁)] a' ∧ b =ᵐ[volume.restrict (Ioo x₀ x₁)] b' := by
+  have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 (by
+    rw [Real.volume_Ioo]
+    exact (ENNReal.ofReal_pos.2 (sub_pos.2 hx)).ne')
+  have haI : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), a y ∈ Icc lam Λ := by
+    filter_upwards [ha, haΛ] with y h₁ h₂ using ⟨h₁, h₂⟩
+  obtain ⟨a', -, ha', haa⟩ := ham.aemeasurable.exists_ae_eq_range_subset haI
+    (haI.exists.elim fun y₀ hy₀ ↦ ⟨a y₀, hy₀⟩)
+  obtain ⟨b', -, hb', hbb⟩ := hbm.aemeasurable.exists_ae_eq_range_subset (t := {r | |r| ≤ β}) hb
+    (hb.exists.elim fun y₀ hy₀ ↦ ⟨b y₀, hy₀⟩)
+  exact ⟨a', b', fun y ↦ ha' (mem_range_self y), fun y ↦ hb' (mem_range_self y),
+    ham.congr haa, hbm.congr hbb, haa, hbb⟩
 
 /-- **Hopf's boundary-point lemma for weak supersolutions on an interval.** Let
 `L u = (a u' + b u)' + c u' + d u` on `(x₀, x₁)` with `λ ≤ a ≤ Λ`, `λ > 0` and `|b| ≤ β` almost
@@ -1020,19 +1130,13 @@ theorem IsIntervalWeakSupersolution.exists_pos_mul_le_intervalRepresentativeL
       ε * h ≤ W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le (x₀ + h)) := by
   -- Redefine `a` and `b` on the exceptional null set so that their bounds hold everywhere; this
   -- changes neither their measurability nor the weak supersolution inequality.
-  have : (ae (volume.restrict (Ioo x₀ x₁))).NeBot := ae_restrict_neBot.2 (by
-    rw [Real.volume_Ioo]
-    exact (ENNReal.ofReal_pos.2 (sub_pos.2 hx)).ne')
-  have haI : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), a y ∈ Icc lam Λ := by
-    filter_upwards [ha, haΛ] with y h₁ h₂ using ⟨h₁, h₂⟩
-  obtain ⟨a', -, ha', haa⟩ := ham.aemeasurable.exists_ae_eq_range_subset haI
-    (haI.exists.elim fun y₀ hy₀ ↦ ⟨a y₀, hy₀⟩)
-  obtain ⟨b', -, hb', hbb⟩ := hbm.aemeasurable.exists_ae_eq_range_subset (t := {r | |r| ≤ β}) hb
-    (hb.exists.elim fun y₀ hy₀ ↦ ⟨b y₀, hy₀⟩)
-  refine exists_pos_mul_le_of_forall_bounds hx u hlam (fun y _ ↦ (ha' (mem_range_self y)).1)
-    (fun y _ ↦ (ha' (mem_range_self y)).2) (ham.congr haa) (fun y _ ↦ hb' (mem_range_self y))
-    (hbm.congr hbb) hc hd (hsuper.congr_ae haa hbb (ae_eq_refl c) (ae_eq_refl d))
-    (by rwa [projIcc_left]) hpos
+  obtain ⟨a', b', ha', hb', ham', hbm', haa, hbb⟩ :=
+    exists_ae_eq_forall_bounds hx ha haΛ ham hb hbm
+  obtain ⟨q, hq, hqa, hqb, hF⟩ := exists_integrable_mul_eq_and_memLp_flux hx u hlam
+    (fun y _ ↦ (ha' y).1) (fun y _ ↦ (ha' y).2) ham' (fun y _ ↦ hb' y) hbm' hc
+  exact exists_pos_mul_le_of_integratingFactor hx u hlam (fun y _ ↦ (ha' y).1)
+    (fun y _ ↦ (ha' y).2) (fun y _ ↦ hb' y) (hsuper.congr_ae haa hbb (ae_eq_refl c) (ae_eq_refl d))
+    hq hqa hF hd hqb (by rwa [projIcc_left]) hpos
 
 /-- **Hopf's boundary-point lemma for weak supersolutions on an interval**, derivative form: under
 the hypotheses of `IsIntervalWeakSupersolution.exists_pos_mul_le_intervalRepresentativeL`, a right
@@ -1062,5 +1166,77 @@ theorem IsIntervalWeakSupersolution.pos_of_hasDerivWithinAt_intervalRepresentati
   rw [add_sub_cancel] at h'
   rw [slope_def_field, projIcc_left, hu₀, sub_zero, le_div_iff₀ (sub_pos.2 ht.1)]
   exact h'
+
+/-! ### The flux has locally bounded variation -/
+
+/-- `exp (∫ -q)` is the reciprocal of the integrating factor `exp (∫ q)`. -/
+private theorem integratingFactor_neg_mul (t : ℝ) :
+    integratingFactor x₀ (-q) t * integratingFactor x₀ q t = 1 := by
+  simp only [integratingFactor, Pi.neg_apply, intervalIntegral.integral_neg, ← Real.exp_add,
+    neg_add_cancel, Real.exp_zero]
+
+/-- The flux of a weak supersolution has locally bounded variation, given an integrating factor `q`
+with `q a = c`. By `exists_monotoneOn_ae_eq_sub` the weighted flux `m (a u' + b u)` is almost
+everywhere the difference of two functions monotone on the interval, and `1 / m` is absolutely
+continuous. -/
+private theorem exists_locallyBoundedVariationOn_ae_eq_of_integratingFactor (hx : x₀ < x₁)
+    {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2}
+    (hsuper : IsIntervalWeakSupersolution a b c d u)
+    (hq : Integrable q) (ha : ∀ y ∈ Ioo x₀ x₁, 0 ≤ a y)
+    (hqa : ∀ y ∈ Ioo x₀ x₁, q y * a y = c y)
+    (hF : MemLp (fun y ↦ a y * W1p.gradient u y +
+      b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) 2
+      (volume.restrict (Ioo x₀ x₁)))
+    (hd : IntegrableOn d (Ioo x₀ x₁)) (hqb : IntegrableOn (fun y ↦ q y * b y) (Ioo x₀ x₁)) :
+    ∃ g : ℝ → ℝ, LocallyBoundedVariationOn g (Ioo x₀ x₁) ∧
+      (fun y ↦ a y * W1p.gradient u y +
+        b y * W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y)) =ᵐ[volume.restrict
+          (Ioo x₀ x₁)] g := by
+  set k : ℝ → ℝ := fun y ↦ integratingFactor x₀ q y * ((d y - q y * b y) *
+    W1p.intervalRepresentativeL hx u (projIcc x₀ x₁ hx.le y))
+  obtain ⟨hΦi, hki, hKI⟩ := integrableOn_and_fluxTestInequality hx hsuper hq ha hqa hF hd hqb
+  obtain ⟨h, hh, hae⟩ := exists_monotoneOn_ae_eq_sub hx hΦi hki hKI
+  have hK : MonotoneOn (fun y ↦ ∫ z in x₀..y, |k z|) (Ioo x₀ x₁) :=
+    (intervalIntegral.monotoneOn_primitive_of_nonneg (.of_forall fun _ ↦ abs_nonneg _)
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2 hki.abs)).mono Ioo_subset_Icc_self
+  have hm : LocallyBoundedVariationOn (integratingFactor x₀ (-q)) (Ioo x₀ x₁) :=
+    ((absolutelyContinuousOnInterval_integratingFactor hq.neg x₁).boundedVariationOn.mono
+      (Ioo_subset_Icc_self.trans Icc_subset_uIcc)).locallyBoundedVariationOn
+  refine ⟨fun y ↦ integratingFactor x₀ (-q) y * ((∫ z in x₀..y, |k z|) - h y),
+    hm.fun_mul (hK.locallyBoundedVariationOn.sub hh.locallyBoundedVariationOn), ?_⟩
+  filter_upwards [hae] with y hy
+  rw [← hy, ← mul_assoc, integratingFactor_neg_mul, one_mul]
+
+/-- **The flux of a weak supersolution on an interval has locally bounded variation.** Let
+`L u = (a u' + b u)' + c u' + d u` on `(x₀, x₁)` with `λ ≤ a ≤ Λ`, `λ > 0` and `|b| ≤ β` almost
+everywhere, `a` and `b` measurable, and `c` and `d` integrable, and let `u ∈ W^{1,2}(x₀, x₁)` be a
+weak supersolution, `L u ≤ 0`. Then the flux `a u' + b u` agrees almost everywhere on `(x₀, x₁)`
+with a function of locally bounded variation there. It need not agree almost everywhere with a
+continuous function: `L u ≤ 0` only says that the distributional derivative of the flux is at most
+the locally integrable function `-(c u' + d u)`, and a weak supersolution of `u'' ≤ 0` may have a
+corner. -/
+theorem IsIntervalWeakSupersolution.exists_locallyBoundedVariationOn_ae_eq
+    (hx : x₀ < x₁) {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ 2} {lam Λ β : ℝ} (hlam : 0 < lam)
+    (ha : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), lam ≤ a y)
+    (haΛ : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), a y ≤ Λ)
+    (ham : AEStronglyMeasurable a (volume.restrict (Ioo x₀ x₁)))
+    (hb : ∀ᵐ y ∂volume.restrict (Ioo x₀ x₁), |b y| ≤ β)
+    (hbm : AEStronglyMeasurable b (volume.restrict (Ioo x₀ x₁)))
+    (hc : IntegrableOn c (Ioo x₀ x₁)) (hd : IntegrableOn d (Ioo x₀ x₁))
+    (hsuper : IsIntervalWeakSupersolution a b c d u) :
+    ∃ g : ℝ → ℝ, LocallyBoundedVariationOn g (Ioo x₀ x₁) ∧
+      (fun y ↦ a y * W1p.gradient u y + b y * W1p.value u y) =ᵐ[volume.restrict (Ioo x₀ x₁)]
+        g := by
+  obtain ⟨a', b', ha', hb', ham', hbm', haa, hbb⟩ :=
+    exists_ae_eq_forall_bounds hx ha haΛ ham hb hbm
+  obtain ⟨q, hq, hqa, hqb, hF⟩ := exists_integrable_mul_eq_and_memLp_flux hx u hlam
+    (fun y _ ↦ (ha' y).1) (fun y _ ↦ (ha' y).2) ham' (fun y _ ↦ hb' y) hbm' hc
+  obtain ⟨g, hg, hFg⟩ := exists_locallyBoundedVariationOn_ae_eq_of_integratingFactor hx
+    (hsuper.congr_ae haa hbb (ae_eq_refl c) (ae_eq_refl d)) hq
+    (fun y _ ↦ hlam.le.trans (ha' y).1) hqa hF hd hqb
+  refine ⟨g, hg, ?_⟩
+  filter_upwards [hFg, haa, hbb, W1p.value_ae_eq_intervalRepresentativeL hx u] with y h₁ h₂ h₃ h₄
+  rw [h₂, h₃, h₄]
+  exact h₁
 
 end TauCeti.PDE

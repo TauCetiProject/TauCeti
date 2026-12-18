@@ -134,6 +134,13 @@ lemma genericFiberIso_hom_toK :
     M.genericFiberIso.hom ≫ toK = pullback.snd _ _ :=
   M.isPullback.isoPullback_inv_snd
 
+/-- A morphism property invariant under isomorphism holds for the generic fibre projection
+exactly when it holds for the structure morphism of the marked scheme. -/
+theorem genericFiber_property_iff (P : MorphismProperty Scheme.{u}) [P.RespectsIso] :
+    P (pullback.snd M.toBase (S.fromSpecStalk (genericPoint S))) ↔ P toK := by
+  rw [← M.genericFiberIso_hom_toK]
+  exact P.cancel_left_of_respectsIso M.genericFiberIso.hom toK
+
 /-- The inverse marking followed by the projection of the generic fibre is the inclusion of `C`. -/
 @[reassoc (attr := simp)]
 lemma genericFiberIso_inv_fst :
@@ -147,6 +154,22 @@ lemma genericFiberIso_inv_snd :
   M.isPullback.isoPullback_hom_snd
 
 end GenericFiber
+
+/-- The marked generic fibre of a proper model is proper over the function field of the base. -/
+theorem isProper_toK (M : MarkedModel S C toK) [M.IsProper] :
+    AlgebraicGeometry.IsProper toK :=
+  MorphismProperty.of_isPullback (P := @AlgebraicGeometry.IsProper) M.isPullback ‹M.IsProper›
+
+/-- A proper marked model with nonempty generic fibre is surjective over its base. -/
+instance surjective_toBase (M : MarkedModel S C toK) [M.IsProper] [Nonempty C] :
+    Surjective M.toBase := by
+  obtain ⟨c⟩ : Nonempty C := inferInstance
+  -- The closed image contains the generic point, so it contains every specialization.
+  have hη : M.toBase (M.genericι c) = genericPoint S := by
+    rw [← Scheme.Hom.comp_apply, M.genericι_toBase, Scheme.Hom.comp_apply]
+    exact eq_genericPoint_of_mem_range_fromSpecStalk ⟨toK c, rfl⟩
+  exact ⟨fun s ↦ (genericPoint_specializes s).mem_closed M.toBase.isClosedMap.isClosed_range
+    ⟨M.genericι c, hη⟩⟩
 
 section OfGenericFiberIso
 
@@ -363,16 +386,11 @@ theorem eq_totalIso {e : M.total ≅ C} (h : M.genericι ≫ e.hom = 𝟙 C) : e
 marked model is proper if and only if the generic scheme `C` is proper over `Spec K(S)`. -/
 theorem isProper_iff_isProper_toK :
     M.IsProper ↔ AlgebraicGeometry.IsProper toK := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : AlgebraicGeometry.IsProper (M.genericι ≫ M.toBase) := inferInstance
-    rw [M.genericι_toBase] at this
-    exact (MorphismProperty.cancel_right_of_respectsIso @AlgebraicGeometry.IsProper toK
-      (S.fromSpecStalk (genericPoint S))).mp this
-  · have : AlgebraicGeometry.IsProper (toK ≫ S.fromSpecStalk (genericPoint S)) :=
-      inferInstance
-    rw [← M.genericι_toBase] at this
-    exact (MorphismProperty.cancel_left_of_respectsIso @AlgebraicGeometry.IsProper
-      M.genericι M.toBase).mp this
+  refine ⟨fun _ ↦ M.isProper_toK, fun h ↦ ?_⟩
+  have : AlgebraicGeometry.IsProper (toK ≫ S.fromSpecStalk (genericPoint S)) := inferInstance
+  rw [← M.genericι_toBase] at this
+  exact (MorphismProperty.cancel_left_of_respectsIso @AlgebraicGeometry.IsProper
+    M.genericι M.toBase).mp this
 
 end FieldBase
 

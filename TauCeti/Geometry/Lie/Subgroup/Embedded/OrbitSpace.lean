@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
+import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
 
 /-!
 # Orbit spaces of a Lie subgroup over the orbit space of the group

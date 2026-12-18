@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Infinite places over a complex place
@@ -88,16 +88,9 @@ theorem prod_equivPlacesOver_symm_apply [FiniteDimensional K L] (hσ : ¬ IsReal
     ∏ᶠ w : placesOver L (InfinitePlace.mk σ), ((equivPlacesOver hσ).symm w).val x =
       σ (Algebra.norm K x) := by
   have : CharZero K := σ.charZero
-  have : IsAlgClosed (Codomain σ) := Complex.isAlgClosed
-  let e := (equivAlgHom L σ).symm.trans (equivPlacesOver hσ)
-  let := Fintype.ofEquiv (L →ₐ[K] Codomain σ) e
-  rw [finprod_eq_prod_of_fintype]
-  calc
-    _ = ∏ f : L →ₐ[K] Codomain σ, Codomain.equiv σ (f x) :=
-      (Fintype.prod_equiv e _ _ fun f ↦ by
-        simp only [e, Equiv.trans_apply, Equiv.symm_apply_apply, equivAlgHom_symm_apply]).symm
-    _ = σ (Algebra.norm K x) := by
-      rw [← map_prod, ← Algebra.norm_eq_prod_embeddings K (Codomain σ), Codomain.equiv_algebraMap]
+  rw [σ.apply_norm_eq_finprod_comp_algebraMap_eq, ← finprod_subtype_eq_finprod_cond]
+  exact finprod_comp_equiv ((equivPlacesOver hσ).symm.trans
+    (Equiv.subtypeEquivRight fun _ ↦ liesOver_iff)) (f := fun τ ↦ τ.val x)
 
 /-- In a finite extension whose base has only one infinite place, the relative norm at a nonreal
 embedding `σ` is a product over all infinite places of the extension. -/

@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Jensen
+import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
 /-!
-# Jensen's inequality for semicontinuous functions, and integrability of convex functions
+# Variants of Jensen's inequality, and integrability of convex functions
 
 Mathlib proves Jensen's inequality `g (⨍ x, f x ∂μ) ≤ ⨍ x, g (f x) ∂μ` for a Bochner integrable
 `f : α → E` with values almost everywhere in a closed convex set `s`, and a convex function `g`
@@ -27,9 +31,20 @@ lower semicontinuous on `s` (as `g ≥ 0 = g (0, 0)`), but not continuous at the
 `g = 1` along the curve `x = y ^ 2`. Only the values of `g` on `s` matter, so a convex function
 defined on `s` alone may be extended to `E` arbitrarily.
 
+Jensen's inequality also holds on an *open* convex set `s` for a function continuous on `s`
+(`ConcaveOn.le_map_integral_of_isOpen`): the integral of `f` then lies in `s` itself
+(`Convex.integral_mem_of_isOpen`), and the function has a supporting affine function there
+(`ConcaveOn.exists_continuousLinearMap_le_add`). The set `s` must be open in the ambient space
+`E`. A convex cone that is open only within a subspace, such as the positive definite matrices
+among the Hermitian ones, is handled through its preimage under a continuous linear projection
+onto that subspace, such as the Hermitian part. This covers functions like the matrix logarithm,
+which have no continuous extension to the boundary of the cone.
+
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
-`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints.
+`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints. On a whole
+finite-dimensional space of positive dimension, the exponential of a convex function is never
+integrable for an additive Haar measure (`ConvexOn.lintegral_exp_eq_top`).
 
 ## Implementation notes
 
@@ -38,7 +53,12 @@ Lower semicontinuity of `g` on the closed set `s` is exactly closedness of the e
 a convex function is convex, so `Convex.average_mem` applies to `x ↦ (f x, g (f x))`. Concave,
 upper semicontinuous functions are treated through hypographs.
 
-The statements, their order and the proofs are adapted from Mathlib's
+On an open convex set, `∫ f ∈ s` follows by separating `∫ f` from `s` with a continuous linear
+functional (`geometric_hahn_banach_open_point`). Integrating a supporting affine function of `g`
+at `∫ f` (`ConcaveOn.exists_continuousLinearMap_le_add`, from
+`TauCeti.Analysis.Convex.Subdifferential.Nonempty`) gives the inequality.
+
+The semicontinuous statements, their order and their proofs are adapted from Mathlib's
 `Mathlib/Analysis/Convex/Integral.lean` (`ConvexOn.average_mem_epigraph`,
 `ConcaveOn.average_mem_hypograph`, `ConvexOn.map_average_le`, `ConvexOn.map_set_average_le`,
 `ConvexOn.map_integral_le` and their concave counterparts), with `ContinuousOn` replaced by
@@ -55,6 +75,11 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConcaveOn.le_map_average_of_upperSemicontinuousOn`,
   `ConcaveOn.le_map_setAverage_of_upperSemicontinuousOn` and
   `ConcaveOn.le_map_integral_of_upperSemicontinuousOn`: the concave counterparts.
+* `Convex.integral_mem_of_isOpen`: an integral against a probability measure of a function with
+  values almost everywhere in an open convex set lies in that set.
+* `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
+  inequality for integrals against a probability measure, for functions convex (or concave) and
+  continuous on an open convex set.
 * `MeasureTheory.Integrable.integral_mem_closedConvexHull_image`,
   `MeasureTheory.Integrable.average_mem_closedConvexHull_image` and
   `MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image`: an integral against a
@@ -63,6 +88,8 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.integrableOn_Icc`, `ConcaveOn.integrableOn_Icc`: a real function convex (or concave)
   on `Icc a b` is integrable there for every locally finite measure. It need not be continuous at
   the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
+* `ConvexOn.lintegral_exp_eq_top`: the exponential of a convex function on a finite-dimensional
+  real normed space of positive dimension has infinite integral for every additive Haar measure.
 
 ## References
 
@@ -73,7 +100,7 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 variable {α E : Type*} {m0 : MeasurableSpace α} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure α} {s : Set E} {t : Set α} {f : α → E} {g : E → ℝ}
@@ -168,6 +195,52 @@ theorem ConcaveOn.le_map_integral_of_upperSemicontinuousOn [IsProbabilityMeasure
   simpa only [average_eq_integral] using
     hg.le_map_average_of_upperSemicontinuousOn hgc hsc hfs hfi hgi
 
+/-! ### Jensen's inequality on open convex sets -/
+
+/-- The integral of an integrable function against a probability measure lies in every open convex
+set that contains almost all of its values. -/
+theorem Convex.integral_mem_of_isOpen [IsProbabilityMeasure μ] (hs : Convex ℝ s) (hso : IsOpen s)
+    (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ) : ∫ x, f x ∂μ ∈ s := by
+  by_contra h
+  -- A functional separating `∫ f` from `s` is strictly smaller at almost every value of `f`, so
+  -- its integral along `f`, which is its value at `∫ f`, would be strictly smaller too.
+  obtain ⟨φ, hφ⟩ := geometric_hahn_banach_open_point hs hso h
+  have hpos : ∀ᵐ x ∂μ, 0 < φ (∫ x, f x ∂μ) - φ (f x) :=
+    hfs.mono fun x hx ↦ sub_pos.2 (hφ _ hx)
+  have hzero : ∫ x, (φ (∫ x, f x ∂μ) - φ (f x)) ∂μ = 0 := by
+    rw [integral_sub (integrable_const _) (φ.integrable_comp hfi), φ.integral_comp_comm hfi]
+    simp
+  obtain ⟨x, hx, hx0⟩ := (hpos.and ((integral_eq_zero_iff_of_nonneg_ae
+    (hpos.mono fun _ h ↦ h.le) ((integrable_const _).sub (φ.integrable_comp hfi))).1 hzero)).exists
+  exact hx.ne' hx0
+
+/-- **Jensen's inequality** on open convex sets: if `g` is concave and continuous on an open convex
+set `s` and `f` sends `μ`-almost every point to `s`, then `∫ g ∘ f ≤ g (∫ f)` for a probability
+measure `μ`, provided both `f` and `g ∘ f` are integrable. -/
+theorem ConcaveOn.le_map_integral_of_isOpen [IsProbabilityMeasure μ] (hg : ConcaveOn ℝ s g)
+    (hgc : ContinuousOn g s) (hso : IsOpen s) (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ)
+    (hgi : Integrable (g ∘ f) μ) : ∫ x, g (f x) ∂μ ≤ g (∫ x, f x ∂μ) := by
+  set m := ∫ x, f x ∂μ
+  have hm : s ∈ 𝓝 m := hso.mem_nhds (hg.1.integral_mem_of_isOpen hso hfs hfi)
+  -- Integrate a supporting affine function `x ↦ g m + ℓ (x - m)` of `g` at `m`.
+  obtain ⟨ℓ, hℓ⟩ := hg.exists_continuousLinearMap_le_add hm (hgc.continuousAt hm)
+  calc ∫ x, g (f x) ∂μ ≤ ∫ x, (g m + ℓ (f x - m)) ∂μ :=
+        integral_mono_ae hgi ((integrable_const _).add (ℓ.integrable_comp (hfi.sub
+          (integrable_const m)))) (hfs.mono fun x hx ↦ hℓ _ hx)
+    _ = g m := by
+        have hfm : Integrable (fun x ↦ f x - m) μ := hfi.sub (integrable_const m)
+        rw [integral_add (integrable_const _) (ℓ.integrable_comp hfm), ℓ.integral_comp_comm hfm,
+          integral_sub hfi (integrable_const m)]
+        simp [m]
+
+/-- **Jensen's inequality** on open convex sets: if `g` is convex and continuous on an open convex
+set `s` and `f` sends `μ`-almost every point to `s`, then `g (∫ f) ≤ ∫ g ∘ f` for a probability
+measure `μ`, provided both `f` and `g ∘ f` are integrable. -/
+theorem ConvexOn.map_integral_le_of_isOpen [IsProbabilityMeasure μ] (hg : ConvexOn ℝ s g)
+    (hgc : ContinuousOn g s) (hso : IsOpen s) (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ)
+    (hgi : Integrable (g ∘ f) μ) : g (∫ x, f x ∂μ) ≤ ∫ x, g (f x) ∂μ := by
+  simpa [integral_neg] using hg.neg.le_map_integral_of_isOpen hgc.neg hso hfs hfi hgi.neg
+
 /-! ### Closed convex hulls of the values -/
 
 /-- The integral of an integrable function against a probability measure lies in the closed convex
@@ -227,3 +300,41 @@ measure. -/
 theorem ConcaveOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure ℝ}
     [IsLocallyFiniteMeasure μ] (hφ : ConcaveOn ℝ (Icc a b) φ) : IntegrableOn φ (Icc a b) μ := by
   simpa using hφ.neg.integrableOn_Icc.neg
+
+/-! ### Exponentials of convex functions -/
+
+/-- For a convex function `g` on a finite-dimensional real normed space of positive dimension, the
+exponential `exp ∘ g` has infinite integral for every additive Haar measure `μ`. -/
+theorem ConvexOn.lintegral_exp_eq_top {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {g : E → ℝ} (hg : ConvexOn ℝ univ g) :
+    ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ = ∞ := by
+  have hm : Measurable fun θ ↦ ENNReal.ofReal (Real.exp (g θ)) :=
+    ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
+      (continuousOn_univ.1 (hg.continuousOn isOpen_univ)).measurable)
+  -- The sum of `exp ∘ g` and its reflection, which has the same integral, is bounded below by a
+  -- positive constant: `g 0 ≤ (g θ + g (-θ)) / 2`, so `exp (g 0) ≤ exp (g θ) + exp (g (-θ))`.
+  have hle (θ : E) : ENNReal.ofReal (Real.exp (g 0)) ≤
+      ENNReal.ofReal (Real.exp (g θ)) + ENNReal.ofReal (Real.exp (g (-θ))) := by
+    have hmid := hg.2 (mem_univ θ) (mem_univ (-θ)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    rw [smul_neg, add_neg_cancel, smul_eq_mul, smul_eq_mul] at hmid
+    rw [← ENNReal.ofReal_add (Real.exp_pos _).le (Real.exp_pos _).le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rcases le_total (g (-θ)) (g θ) with h | h
+    · nlinarith [Real.exp_le_exp.2 (show g 0 ≤ g θ by linarith), Real.exp_pos (g (-θ))]
+    · nlinarith [Real.exp_le_exp.2 (show g 0 ≤ g (-θ) by linarith), Real.exp_pos (g θ)]
+  have htop : ∫⁻ _θ, ENNReal.ofReal (Real.exp (g 0)) ∂μ = ∞ := by
+    rw [lintegral_const, measure_univ_of_isAddLeftInvariant, ENNReal.mul_top]
+    exact (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+  have h2 : ∫⁻ _θ, ENNReal.ofReal (Real.exp (g 0)) ∂μ ≤
+      2 * ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ := by
+    calc ∫⁻ _θ, ENNReal.ofReal (Real.exp (g 0)) ∂μ
+        ≤ ∫⁻ θ, (ENNReal.ofReal (Real.exp (g θ)) + ENNReal.ofReal (Real.exp (g (-θ)))) ∂μ :=
+          lintegral_mono hle
+      _ = ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ + ∫⁻ θ, ENNReal.ofReal (Real.exp (g (-θ))) ∂μ :=
+          lintegral_add_left hm _
+      _ = 2 * ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ := by
+          rw [lintegral_neg_eq_self (fun θ ↦ ENNReal.ofReal (Real.exp (g θ))), two_mul]
+  rw [htop, top_le_iff, ENNReal.mul_eq_top] at h2
+  simpa using h2

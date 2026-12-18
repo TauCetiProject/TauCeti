@@ -52,6 +52,8 @@ Atiyah–Bott form of the space of connections of `P`.
 * `TauCeti.PrincipalBundle.eq_adPairing_iff`: `κ(η ∧ η')_B` is the unique form on the base pulling
   back to `κ(η ∧ η')`.
 * `TauCeti.PrincipalBundle.adPairing_gaugePullback`: the pairing is gauge invariant.
+* `TauCeti.PrincipalBundle.adPairing_eq_wedgeWith_adTensorialFormsEquiv`: for a commutative
+  structure group, the pairing is the paired wedge of the `𝔤`-valued forms on the base.
 
 ## References
 
@@ -118,12 +120,8 @@ theorem isBasic_wedgeWith
       (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
     (hη : IsAdTensorialForm η) (hη' : IsAdTensorialForm η') :
     RoughForm.IsBasic (V := ℝ) IB (proj G P) (SmoothForm.wedgeWith κ η η').val := by
-  refine RoughForm.isBasic_of_mpullback_eq (σ := fun g : G ↦ fun x ↦ op g • x)
-    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG |>.mdifferentiable one_ne_zero)
-    (fun g ↦ (contMDiff_const_smul (op g)).mdifferentiable one_ne_zero)
-    (fun g ↦ funext (ManifoldTotalSpace.proj_smul (op g)))
-    (fun x y h ↦ .inr (exists_op_smul_eq_of_proj_eq h))
-    (fun x v j hj ↦ wedgeWith_apply_eq_zero_of_mfderiv_proj_eq_zero κ hη hη' v hj) fun g ↦ ?_
+  refine isBasic_proj_of_mpullback_eq
+    (fun _ v _ hj ↦ wedgeWith_apply_eq_zero_of_mfderiv_proj_eq_zero κ hη hη' v hj) fun g ↦ ?_
   -- Right translation by `g` transforms both factors by `Ad(g⁻¹)`, which `κ` does not see.
   refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [mpullback_apply, SmoothForm.wedgeWith_apply, SmoothForm.wedgeWith_apply]
@@ -220,6 +218,17 @@ theorem adPairing_swap (hκs : ∀ u v, κ u v = κ v u) (η η' : adTensorialFo
     adPairing κ hκ η' η = -adPairing κ hκ η η' := by
   refine (eq_adPairing_iff.2 ?_).symm
   rw [map_neg, mpullback_proj_adPairing, SmoothForm.wedgeWith_comm_one_one κ hκs, neg_neg]
+
+/-- **For a commutative structure group the pairing is the wedge of the forms on the base**:
+`κ(η ∧ η')_B = κ(a ∧ a')` for the `𝔤`-valued forms `a`, `a'` on the base to which `η`, `η'`
+descend (`TauCeti.PrincipalBundle.adTensorialFormsEquiv`). -/
+theorem adPairing_eq_wedgeWith_adTensorialFormsEquiv [IsMulCommutative G] :
+    adPairing κ hκ η η' =
+      SmoothForm.wedgeWith κ (adTensorialFormsEquiv G P IB IG k η)
+        (adTensorialFormsEquiv G P IB IG l η') :=
+  (eq_adPairing_iff.2 (by
+    rw [SmoothForm.mpullback_wedgeWith, mpullback_proj_adTensorialFormsEquiv,
+      mpullback_proj_adTensorialFormsEquiv])).symm
 
 end Pairing
 

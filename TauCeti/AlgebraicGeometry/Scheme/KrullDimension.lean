@@ -70,6 +70,8 @@ an irreducibility assumption on the group.
   dimension of an open subscheme is the supremum of the dimensions of its local rings.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top`: coheights are finite on a locally
   Noetherian scheme.
+* `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq`: a point whose local
+  ring has Krull dimension `n` has coheight `n`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_SpecMap_eq_ringKrullDim_fiber`: the
   fibre over `p` of `Spec S ⟶ Spec R` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType`: a quasi-compact
@@ -95,6 +97,10 @@ an irreducibility assumption on the group.
   subset of a finite-type scheme over a field has the dimension of its closure.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed`: the boundary
   of a nonempty locally closed subset has strictly smaller dimension than the subset.
+
+On any scheme, a closed set on which the local rings all have the same finite Krull dimension
+consists of closed points, since a proper generization has a local ring of smaller dimension
+(`TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq`).
 
 ## References
 
@@ -149,6 +155,28 @@ theorem Scheme.coheight_lt_top {X : Scheme.{u}} [IsLocallyNoetherian X] (x : X) 
     Order.coheight x < ⊤ := by
   have h := ringKrullDim_lt_top (R := X.presheaf.stalk x)
   rwa [ringKrullDim_stalk_eq_coheight, ← WithBot.coe_top, WithBot.coe_lt_coe] at h
+
+/-- A point whose local ring has Krull dimension `n` has coheight `n`. -/
+theorem Scheme.coheight_eq_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {x : X} {n : ℕ∞}
+    (h : ringKrullDim (X.presheaf.stalk x) = n) : Order.coheight x = n :=
+  WithBot.coe_injective ((ringKrullDim_stalk_eq_coheight x).symm.trans h)
+
+/-- **Points of constant finite local dimension are closed.** If the local rings at the points of
+a closed set `Z` all have the same finite Krull dimension, every point of `Z` is closed: a proper
+specialization of a point has a local ring of larger dimension. -/
+theorem Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {Z : Set X}
+    (hZ : IsClosed Z) {n : ℕ∞} (hn : n ≠ ⊤)
+    (h : ∀ y ∈ Z, ringKrullDim (X.presheaf.stalk y) = n) {x : X} (hx : x ∈ Z) :
+    IsClosed ({x} : Set X) := by
+  refine closure_subset_iff_isClosed.mp fun y hy ↦ by_contra fun hne ↦ ?_
+  have hxy : x ⤳ y := specializes_iff_mem_closure.mpr hy
+  have hyZ : y ∈ Z := hZ.closure_subset_iff.mpr (Set.singleton_subset_iff.mpr hx) hy
+  -- `x` is a proper generization of `y`, so its coheight is strictly smaller.
+  have hlt : y < x := lt_of_le_not_ge hxy fun hyx ↦ hne (hxy.antisymm hyx).eq.symm
+  have hx' := Scheme.coheight_eq_of_ringKrullDim_stalk_eq (h x hx)
+  have := Order.coheight_strictAnti hlt (hx' ▸ hn.lt_top)
+  rw [hx', Scheme.coheight_eq_of_ringKrullDim_stalk_eq (h y hyZ)] at this
+  exact lt_irrefl _ this
 
 /-- The set-theoretic fibre over `p` of the morphism `Spec S ⟶ Spec R` induced by an `R`-algebra
 `S` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`. -/

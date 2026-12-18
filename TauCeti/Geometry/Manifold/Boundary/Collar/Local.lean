@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Local collars of a manifold with boundary
@@ -61,8 +62,9 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
   diffeomorphism at every positive parameter.
 * `TauCeti.EuclideanHalfSpace.contMDiff_interiorEmbedding` and
   `TauCeti.EuclideanHalfSpace.contMDiffOn_interiorEmbedding_symm`: `interiorEmbedding` is smooth,
-  and so is its inverse on the open half-space, so charts of a boundaryless manifold followed by it
-  are smooth charts of interior points.
+  and so is its inverse on the open half-space
+  (`TauCeti.EuclideanHalfSpace.contMDiffOn_interiorEmbedding_symm_target`), so charts of a
+  boundaryless manifold followed by it are smooth charts of interior points.
 * `TauCeti.exists_isProductCollarChart_of_mem_boundary`: **every boundary point has a product
   collar chart.** This is the shrinking step.
 * `TauCeti.IsProductCollarChart.image_source_inter_boundary`: a product collar chart carries the
@@ -365,6 +367,36 @@ theorem contMDiffOn_interiorEmbedding_symm (n : ℕ) {k : WithTop ℕ∞} :
     fun y hy ↦ ?_)
   conv_lhs => rw [← hie y hy]
   exact (isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph_left_inv
+
+/-- The inverse of `interiorEmbedding` is `C^k` on the target of `interiorEmbedding` viewed as an
+open partial homeomorphism, which is the open half-space. -/
+theorem contMDiffOn_interiorEmbedding_symm_target (n : ℕ) {k : WithTop ℕ∞} :
+    ContMDiffOn (𝓡∂ (n + 1)) (𝓡 (n + 1)) k
+      ((isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph (interiorEmbedding n)).symm
+      ((isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
+        (interiorEmbedding n)).target := by
+  rw [IsOpenEmbedding.toOpenPartialHomeomorph_target, range_interiorEmbedding]
+  exact contMDiffOn_interiorEmbedding_symm n
+
+/-- The normal coordinate `t ↦ t` of `[0, ε)` has injective differential. -/
+theorem mvfderiv_val_zero_normalIioOpens_injective {ε : ℝ} (t : normalIioOpens ε) :
+    Injective
+      (mvfderiv (𝓡∂ 1) (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) t) := by
+  -- The coordinate of `ℝ¹` is a linear isomorphism onto `ℝ`.
+  let L : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)
+  have hL : Injective L := (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)).injective
+  have hval := (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := 1)
+    (U := normalIioOpens ε) t)
+  have hfun : (fun s : normalIioOpens ε ↦ (s : EuclideanHalfSpace 1).val 0) =
+      (L ∘ (𝓡∂ 1)) ∘ Subtype.val := by
+    funext s
+    simp [L, modelWithCornersEuclideanHalfSpace_apply, PiLp.equivOfUnique_apply]
+  rw [hfun, mvfderiv_comp t ((L.contMDiff.comp (𝓡∂ 1).contMDiff).mdifferentiableAt one_ne_zero)
+    (hval.mdifferentiableAt one_ne_zero)]
+  intro v w h
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    L.mvfderiv_comp_modelWithCorners_apply, L.mvfderiv_comp_modelWithCorners_apply] at h
+  exact (hval.isInvertible_mfderiv one_ne_zero).injective (hL h)
 
 end EuclideanHalfSpace
 

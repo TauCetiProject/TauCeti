@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.Modular.Invariants
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
 
@@ -33,7 +34,7 @@ identifies the fixed points of `σ0` with the orbits with stabilizer of order `3
 For `Γ₀(N)` the elliptic orbits are counted by the roots of `x² + 1` and of `x² - x + 1` modulo
 `N`, so the elliptic counts of the modular triple of the image of `Γ₀(N)` in `PSL(2, ℤ)` take the
 classical values `ε₂ = ∏_{p ∣ N} (1 + χ₄(p))` and `ε₃ = ∏_{p ∣ N} (1 + (p | 3))`, or `0` when
-`4 ∣ N`, resp. `9 ∣ N`.
+`4 ∣ N`, resp. `9 ∣ N`. The image of `Γ(N)` has no elliptic points for `N ≠ 1`.
 
 ## Main results
 
@@ -54,6 +55,9 @@ classical values `ε₂ = ∏_{p ∣ N} (1 + χ₄(p))` and `ε₃ = ∏_{p ∣ 
 * `TauCeti.ModularGroup.ellipticTwo_Gamma0Projective_eq_prod`,
   `TauCeti.ModularGroup.ellipticThree_Gamma0Projective_eq_prod`: the classical closed forms for
   `Γ₀(N)`.
+* `TauCeti.ModularGroup.ellipticTwo_GammaProjective`,
+  `TauCeti.ModularGroup.ellipticThree_GammaProjective`: the image of `Γ(N)` has no elliptic points
+  unless `N = 1`.
 
 ## References
 
@@ -283,5 +287,25 @@ theorem ellipticThree_Gamma0Projective_eq_prod (N : ℕ)
       if 9 ∣ N then 0 else ∏ p ∈ N.primeFactors, (1 + legendreSym 3 p) := by
   rw [ellipticThree_eq_card_orderThreeElliptic, CongruenceSubgroup.liftSL_Gamma0Projective,
     card_orderThreeElliptic_Gamma0_eq_prod]
+
+/-! ### The elliptic counts of `Γ(N)` -/
+
+/-- **`ε₂` of `Γ(N)`**: `σ1` has no fixed points on the cosets of `GammaProjective N`, the image of
+`Γ(N)` in `PSL(2, ℤ)`, unless `N = 1`. -/
+@[simp]
+theorem ellipticTwo_GammaProjective (N : ℕ)
+    (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
+    ellipticTwo (CongruenceSubgroup.GammaProjective N) e = if N = 1 then 1 else 0 := by
+  rw [ellipticTwo_eq_card_orderTwoElliptic, CongruenceSubgroup.liftSL_GammaProjective,
+    Subgroup.map_withCenter_sl2zToPSL2R, card_orderTwoElliptic_Gamma]
+
+/-- **`ε₃` of `Γ(N)`**: `σ0` has no fixed points on the cosets of `GammaProjective N`, the image of
+`Γ(N)` in `PSL(2, ℤ)`, unless `N = 1`. -/
+@[simp]
+theorem ellipticThree_GammaProjective (N : ℕ)
+    (e : PSL(2, ℤ) ⧸ CongruenceSubgroup.GammaProjective N ≃ Fin n) :
+    ellipticThree (CongruenceSubgroup.GammaProjective N) e = if N = 1 then 1 else 0 := by
+  rw [ellipticThree_eq_card_orderThreeElliptic, CongruenceSubgroup.liftSL_GammaProjective,
+    Subgroup.map_withCenter_sl2zToPSL2R, card_orderThreeElliptic_Gamma]
 
 end TauCeti.ModularGroup

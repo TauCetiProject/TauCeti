@@ -66,6 +66,15 @@ projection `f : S¹ × Y → Y` this is the statement that the canonical `Spin�
 almost complex structure with `J ∂ₛ = R` is the stabilization of the pullback of the `Spinᶜ`
 structure of the oriented plane field `R^⊥` of `Y`.
 
+When the rank-four bundle, its unit section `T` and the isometries `ι` are pulled back from the
+base of `E` as well, stabilization commutes with the pullback
+(`TauCeti.SpinCStructure.stabilizePullbackEquiv`), and the canonical `Spinᶜ` structure of `J` is
+equivalent to the pullback of the stabilized `Spinᶜ` structure of the plane field
+(`TauCeti.OrthonormalFrameBundle.pullbackStabilizedPlaneFieldSpinCStructureEquiv`). Only `J` lives
+on the new base. For `S¹ × Y` this applies once the tangent bundle of `S¹ × Y`, with `∂ₛ`, is read
+as the pullback of `ℝ ⊕ TY`, with the unit of the trivial line; that identification of bundles is
+not made here.
+
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.stabilize_mem_unitaryFrames`: the stabilization of a frame
@@ -79,6 +88,12 @@ structure of the oriented plane field `R^⊥` of `Y`.
   pulled back along `f`, the stabilized pullback of the `Spinᶜ` structure of the plane field is
   equivalent to the canonical `Spinᶜ` structure of `J`.
 * `TauCeti.OrthonormalFrameBundle.stabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl`:
+  this equivalence sends `[[p, 1], 1]` to the point `[q, 1]` over the stabilized unitary frame `q`
+  of the adapted frame `p`.
+* `TauCeti.OrthonormalFrameBundle.pullbackStabilizedPlaneFieldSpinCStructureEquiv`: when the
+  rank-four bundle, `T` and `ι` are pulled back too, the pullback of the stabilized `Spinᶜ`
+  structure of the plane field is equivalent to the canonical `Spinᶜ` structure of `J`.
+* `TauCeti.OrthonormalFrameBundle.pullbackStabilizedPlaneFieldSpinCStructureEquiv_toEquiv_inl`:
   this equivalence sends `[[p, 1], 1]` to the point `[q, 1]` over the stabilized unitary frame `q`
   of the adapted frame `p`.
 
@@ -461,6 +476,91 @@ theorem stabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl (y : Y)
       hF' h₀ h₂ hT hT₁ hι hTι hJT hJι y p)
 
 end Pullback
+
+/-! ### Pullbacks of stabilized plane fields -/
+
+section PullbackStabilize
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [ContinuousFiberNorm F E] (s : VectorBundleOrientation F E (Fin 3))
+  (o : Orientation ℝ ℝ³ (Fin 3)) {R : ∀ x, E x}
+  (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
+  (hF : finrank ℝ F = 3) {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {E' : X → Type} [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  [ContinuousFiberNorm F' E'] (hF' : finrank ℝ F' = 4)
+  {T : ∀ x, E' x} (hT : Continuous fun x ↦ (⟨x, T x⟩ : TotalSpace F' E')) (hT₁ : ∀ x, ‖T x‖ = 1)
+  {ι : ∀ x, E x →ₗᵢ[ℝ] E' x}
+  (hι : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F' E'))
+  (hTι : ∀ x v, ⟪T x, ι x v⟫_ℝ = 0) {Y : Type*} [TopologicalSpace Y] (f : C(Y, X))
+  {J : ∀ y, ((f : Y → X) *ᵖ E') y ≃ₗᵢ[ℝ] ((f : Y → X) *ᵖ E') y}
+  (hJ : Continuous fun v : TotalSpace F' ((f : Y → X) *ᵖ E') ↦
+    (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F' ((f : Y → X) *ᵖ E')))
+  (hJ₂ : ∀ y v, J y (J y v) = -v) {J₀ : unitary (ℝ⁴ →L[ℝ] ℝ⁴)}
+  (hJ₀ : ∀ v, (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) ((J₀ : ℝ⁴ →L[ℝ] ℝ⁴) v) = -v)
+  (h₀ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (EuclideanSpace.basisFun (Fin 4) ℝ 0) =
+    EuclideanSpace.basisFun (Fin 4) ℝ 1)
+  (h₂ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (EuclideanSpace.basisFun (Fin 4) ℝ 2) =
+    EuclideanSpace.basisFun (Fin 4) ℝ 3)
+  (hJT : ∀ y, J y (T (f y)) = ι (f y) (R (f y)))
+  (hJι : ∀ y (φ : ℝ³ ≃ₗᵢ[ℝ] ((f : Y → X) *ᵖ E) y), φ (EuclideanSpace.single 0 1) = R (f y) →
+    Orientation.map (Fin 3) φ.toLinearEquiv o = s.pullback f y →
+      J y (ι (f y) (φ (EuclideanSpace.single 1 1))) = ι (f y) (φ (EuclideanSpace.single 2 1)))
+
+/-- **The canonical `Spinᶜ` structure is the pullback of the stabilized `Spinᶜ` structure of a
+plane field.** Let `E` be an oriented rank-three bundle over `X` with a continuous unit section `R`,
+and let `E'` be a rank-four bundle over `X` with a continuous unit section `T` and continuous
+fibrewise linear isometries `ι : E → E'` onto the orthogonal complement of `T`. For a continuous
+map `f : Y → X` and a continuous orthogonal complex structure `J` on `f *ᵖ E'` with
+`J T = ι R` and `J (ι f₁) = ι f₂` for the frames `(R, f₁, f₂)` positively oriented for the
+pulled-back orientation, the canonical `Spinᶜ` structure of `J` is equivalent to the pullback along
+`f` of the stabilization by `ℝ T` of the `Spinᶜ` structure of the plane field `R^⊥`, for the model
+complex structure `J₀` with `J₀ e₀ = e₁` and `J₀ e₂ = e₃`.
+
+For the projection `f : S¹ × Y → Y`, `E` the tangent bundle of an oriented Riemannian
+three-manifold `Y` and `E' = ℝ ⊕ TY` with `T` the unit of the trivial line, the pullback
+`f *ᵖ E'` models the tangent bundle of `S¹ × Y` with `T = ∂ₛ`, and the equivalence identifies the
+canonical `Spinᶜ` structure of an almost complex structure with `J ∂ₛ = R` with a `Spinᶜ` structure
+pulled back from `Y`. -/
+def pullbackStabilizedPlaneFieldSpinCStructureEquiv :
+    ((SpinCStructure.stabilize hT₁ hTι hF' hT hι
+        (planeFieldSpinCStructure s o hR hR₁ hF)).pullback f).Equiv
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF' (EuclideanSpace.basisFun (Fin 4) ℝ) h₀ h₂) :=
+  (SpinCStructure.stabilizePullbackEquiv hT₁ hTι hF' hT hι
+      (planeFieldSpinCStructure s o hR hR₁ hF) f).symm.trans
+    (stabilizedPullbackPlaneFieldSpinCStructureEquiv s o hR hR₁ hF f
+      (Pullback.continuous_section_comp hR f.continuous) (fun y ↦ hR₁ (f y)) (fun _ ↦ rfl) hJ hJ₂
+      hJ₀ hF' h₀ h₂ (Pullback.continuous_section_comp hT f.continuous) (fun y ↦ hT₁ (f y))
+      (Pullback.continuous_fiberwise (Φ := fun x ↦ ι x) hι f) (fun y v ↦ hTι (f y) v) hJT hJι)
+
+/-- The equivalence `pullbackStabilizedPlaneFieldSpinCStructureEquiv` sends the point `[[p, 1], 1]`
+over `y`, for an adapted frame `p = (R (f y), f₁, f₂)` of `E` at `f y`, to the point `[q, 1]` of
+the canonical `Spinᶜ` structure over the stabilized unitary frame
+`q = (T (f y), ι (R (f y)), ι f₁, ι f₂)`. The frame `p` is given as an adapted frame of `f *ᵖ E`
+at `y`. -/
+theorem pullbackStabilizedPlaneFieldSpinCStructureEquiv_toEquiv_inl (y : Y)
+    (p : (planeFieldFrameLift (s.pullback f) o (Pullback.continuous_section_comp hR f.continuous)
+      (fun y ↦ hR₁ (f y)) hF).P y) :
+    (pullbackStabilizedPlaneFieldSpinCStructureEquiv s o hR hR₁ hF hF' hT hT₁ hι hTι f hJ hJ₂ hJ₀
+        h₀ h₂ hJT hJι).toEquiv y
+        (PrincipalBundle.Extend.inl (P := (planeFieldSpinCStructure s o hR hR₁ hF).P) (b := f y)
+          (realCliffordSpinCFirstInclusion 3) (continuous_realCliffordSpinCFirstInclusion 3)
+          (planeFieldSpinCStructureInl s o hR hR₁ hF
+            ((planeFieldFrameLiftPullbackEquiv s o hR hR₁ hF f
+              (Pullback.continuous_section_comp hR f.continuous) (fun y ↦ hR₁ (f y))
+              (fun _ ↦ rfl)).toEquiv y p))) =
+      canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF' _ h₀ h₂
+        (stabilizedPlaneFieldUnitaryFrame (s.pullback f) o
+          (Pullback.continuous_section_comp hR f.continuous) (fun y ↦ hR₁ (f y)) hF hJ hJ₂ hJ₀
+          hF' h₀ h₂ (fun y ↦ hT₁ (f y)) (fun y v ↦ hTι (f y) v) hJT hJι p) :=
+  OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _
+    (OrthonormalFrameLift.Equiv.symm_toEquiv_apply_of_eq _
+      (SpinCStructure.stabilizePullbackEquiv_toEquiv_inl ..))
+    (stabilizedPullbackPlaneFieldSpinCStructureEquiv_toEquiv_inl ..)
+
+end PullbackStabilize
 
 end OrthonormalFrameBundle
 

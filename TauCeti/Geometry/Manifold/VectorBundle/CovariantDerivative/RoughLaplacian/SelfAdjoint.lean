@@ -31,10 +31,11 @@ Lax–Milgram solution operator.
 * `∇*∇` is self-adjoint (`CovariantDerivative.SobolevH1.isSelfAdjoint_roughLaplacian`) and
   nonnegative (`CovariantDerivative.SobolevH1.inner_roughLaplacian_self_nonneg`), since `Q` is
   symmetric and nonnegative, and `-1` lies in its resolvent set
-  (`CovariantDerivative.SobolevH1.neg_one_mem_resolventSet_roughLaplacian`): the operator
+  (`CovariantDerivative.SobolevH1.neg_one_mem_continuousResolventSet_roughLaplacian`): the operator
   `1 + ∇*∇` is invertible on `L²(V)`.
 * Its eigenvectors are the values of the weak eigensections
-  (`CovariantDerivative.SobolevH1.exists_roughLaplacian_apply_eq_smul_iff`).
+  (`CovariantDerivative.SobolevH1.exists_roughLaplacian_apply_eq_smul_iff`), and its eigenvalues
+  are nonnegative (`CovariantDerivative.SobolevH1.nonneg_of_roughLaplacian_apply_eq_smul`).
 * The domain is the maximal weak domain `{J w | v ↦ Q(w, v) is L²-bounded}`
   (`CovariantDerivative.SobolevH1.mem_domain_roughLaplacian_iff`).
 * When `M` has no boundary and `∇` is compatible with the metric, the smooth sections lie in the
@@ -97,8 +98,15 @@ def roughLaplacian :
     LpSection ℝ F V 2 (riemannianVolume I M) →ₗ.[ℝ] LpSection ℝ F V 2 (riemannianVolume I M) :=
   isCoercive_innerSL.formOperator (toLp cov) 1
 
+variable (cov) in
+/-- The rough Laplacian is the operator of the form `Q` along the value map `H¹(V) → L²(V)`, for
+which the `H¹` inner product is the shifted form `Q + ⟪J ·, J ·⟫_{L²}`. -/
+theorem roughLaplacian_def :
+    roughLaplacian cov = isCoercive_innerSL.formOperator (toLp cov) 1 :=
+  (rfl)
+
 /-- The `H¹` inner product is the energy form shifted by the `L²` inner product. -/
-private theorem inner_eq_energyForm_add (w v : cov.SobolevH1) :
+theorem inner_eq_energyForm_add (w v : cov.SobolevH1) :
     innerSL ℝ w v = energyForm w v + 1 * ⟪toLp cov w, toLp cov v⟫_ℝ := by
   rw [energyForm_apply, innerSL_apply_apply]
   ring
@@ -140,9 +148,19 @@ theorem inner_roughLaplacian_self_nonneg (f : (roughLaplacian cov).domain) :
   rw [← hw, ← hQ]
   exact energyForm_self_nonneg w
 
+/-- **The eigenvalues of the rough Laplacian are nonnegative**: if `f ≠ 0` lies in the domain with
+`∇*∇ f = μ f`, then `0 ≤ μ`. -/
+theorem nonneg_of_roughLaplacian_apply_eq_smul {μ : ℝ}
+    {f : LpSection ℝ F V 2 (riemannianVolume I M)} (hf : f ∈ (roughLaplacian cov).domain)
+    (h : roughLaplacian cov ⟨f, hf⟩ = μ • f) (hf₀ : f ≠ 0) : 0 ≤ μ := by
+  have h' := inner_roughLaplacian_self_nonneg ⟨f, hf⟩
+  rw [h, Submodule.coe_mk, real_inner_smul_left, real_inner_self_eq_norm_sq] at h'
+  exact nonneg_of_mul_nonneg_left h' (pow_pos (norm_pos_iff.2 hf₀) 2)
+
 /-- **`1 + ∇*∇` is invertible**: `-1` lies in the resolvent set of the rough Laplacian. -/
-theorem neg_one_mem_resolventSet_roughLaplacian : -1 ∈ (roughLaplacian cov).resolventSet :=
-  isCoercive_innerSL.neg_mem_resolventSet_formOperator denseRange_toLp
+theorem neg_one_mem_continuousResolventSet_roughLaplacian :
+    -1 ∈ (roughLaplacian cov).continuousResolventSet :=
+  isCoercive_innerSL.neg_mem_continuousResolventSet_formOperator denseRange_toLp
 
 /-- **The eigenvectors of the rough Laplacian are the weak eigensections.** `f` lies in the domain
 of `∇*∇` with `∇*∇ f = μ f` exactly when `f` is the value of some `w ∈ H¹(V)` with

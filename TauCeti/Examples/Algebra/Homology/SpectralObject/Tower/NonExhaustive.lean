@@ -131,7 +131,8 @@ theorem not_isZero_H_neg_one_zero :
   have := ModuleCat.isZero_iff_subsingleton.1 (hz.of_iso
     ((singleObjHomologySelfIso (ComplexShape.up ℤ) 0 (ModuleCat.of ℤ ℤ)).symm ≪≫
       homologyMapIso e₀.symm 0 ≪≫
-      (spectralObjectHBotIso filtration monotone_filtration _ 0).symm))
+      (spectralObjectHBotIso _
+        (isZero_filtrationFunctor_obj_bot filtration monotone_filtration) _ 0).symm))
   exact zero_ne_one (Subsingleton.elim (0 : ℤ) 1)
 
 /-! ### Boundaries -/

@@ -17,6 +17,8 @@ Taking the closed convex hull of a set in a real seminormed space preserves both
 diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `convexHull_diam`.
 A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set extends to its closed real convex
 hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
+If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
+closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`).
 
 A set that is star-convex with respect to every point of `ball x r` sends every point `y` of its
 closure into its interior along the segment toward `x`: the ball of radius `(1 - t) * r` about
@@ -69,6 +71,15 @@ theorem isBounded_closedConvexHull : IsBounded (closedConvexHull ℝ K) ↔ IsBo
 @[simp]
 theorem diam_closedConvexHull : diam (closedConvexHull ℝ K) = diam K := by
   rw [closedConvexHull_eq_closure_convexHull, diam_closure, convexHull_diam]
+
+/-- A point of the segment from `p` towards a point `q` of `s` lies in the closed `δ`-thickening
+of `s` if `p` is within `δ` of `q`. -/
+theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q ∈ s)
+    (hp : ‖p - q‖ ≤ δ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) : p + c • (q - p) ∈ cthickening δ s := by
+  refine mem_cthickening_of_dist_le _ q _ _ hq ?_
+  have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
+  rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
+  nlinarith [norm_nonneg (p - q)]
 
 /-- If `s` is star-convex with respect to every point of `ball x r`, then for every
 `y ∈ closure s` and `0 ≤ t ≤ 1` the ball of radius `(1 - t) * r` about `x + t • (y - x)` lies in

@@ -18,8 +18,9 @@ import TauCeti.Probability.MarkovChain.Invariant
 Counting measure is invariant for every nearest-neighbor integer walk `integerWalk p`
 (`TauCeti.Probability.integerWalk_invariant_count`): each integer receives mass `p` from its left
 neighbor and `1 - p` from its right neighbor. This holds for the biased walks as well, which are
-transient, so a nonzero invariant measure does not force recurrence; only an invariant
-probability forces positive recurrence.
+transient, so a nonzero invariant measure does not force recurrence. For an irreducible chain it
+is an invariant probability that characterizes positive recurrence
+(`ProbabilityTheory.Kernel.exists_invariant_probability_iff_forall_isPositiveRecurrent`).
 
 For any kernel on `ℤ` taking a unit step in either direction with equal probability, every finite
 invariant measure is zero (`ProbabilityTheory.Kernel.Invariant.eq_zero_of_symmetric_int_steps`);
@@ -87,8 +88,8 @@ theorem integerWalk_invariant_count (p : unitInterval) :
   have hshift (c : ℤ) : ∑' x : ℤ, Measure.dirac (x + c) {y} = 1 := by
     simpa [Measure.dirac_apply'] using (Equiv.addRight c).tsum_eq (Measure.dirac · {y})
   simp only [Measure.count_singleton, one_mul, integerWalk_apply, bernoulliMeasure_def,
-    FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, ENNReal.smul_def,
-    smul_eq_mul, sub_eq_add_neg, tsum_add, ENNReal.tsum_mul_left, hshift, mul_one]
+    add_apply, Measure.coe_nnreal_smul_apply, sub_eq_add_neg, tsum_add,
+    ENNReal.tsum_mul_left, hshift, mul_one]
   -- The weights `p` and `1 - p` of the two neighbors add up to one.
   exact_mod_cast unitInterval.toNNReal_add_toNNReal_symm p
 

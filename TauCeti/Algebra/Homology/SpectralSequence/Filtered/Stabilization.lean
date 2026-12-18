@@ -22,7 +22,8 @@ isomorphic to the limit object `E^{p+q}(⊥ ≤ q ≤ q + 1 ≤ ⊤)` as soon as
 
 ## Main results
 
-* `CochainComplex.spectralObjectHBotIso`: `H^m(⊥ ≤ a)` is the cohomology of the piece at `a`.
+* `CochainComplex.spectralObjectHBotIso`: `H^m(⊥ ≤ a)` is the cohomology of the object at `a`
+  when the object at `⊥` is zero, for instance the piece at `a` of a filtration.
 * `CochainComplex.isZero_spectralObject_H_bot`, `CochainComplex.isZero_spectralObject_H_top`: the
   vanishing of `H^m(⊥ ≤ a)` and `H^m(b ≤ ⊤)` for the spectral object of a filtration, from the
   vanishing of `H^m(F_a)` and `H^m(K / F_b)`;
@@ -43,8 +44,35 @@ open CategoryTheory Limits ComposableArrows
 
 namespace CochainComplex
 
-variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ} (F : ℤ → Subobject K)
-  (hF : Monotone F)
+variable {C : Type*} [Category* C] [Abelian C]
+
+section HBot
+
+variable (F : EInt ⥤ CochainComplex C ℤ) (hF : IsZero (F.obj ⊥))
+
+/-- `H^m(⊥ ≤ a)` for the spectral object of a functor `F : EInt ⥤ CochainComplex C ℤ` whose value
+at `⊥` is zero, for instance the functor of a filtration (`isZero_filtrationFunctor_obj_bot`), is
+the cohomology `H^m` of `F.obj a`: the transition map from the zero object at `⊥` vanishes, so its
+cokernel is the object at `a`. -/
+noncomputable def spectralObjectHBotIso (a : EInt) (m : ℤ) :
+    ((spectralObject F).H m).obj (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a))) ≅
+      (F.obj a).homology m :=
+  have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hF.isoZero
+  spectralObjectHIsoCokernel _ _ m ≪≫ (HomologicalComplex.homologyFunctor C _ m).mapIso
+    (cokernelIsoOfEq (hF.eq_of_src _ _) ≪≫ cokernelZeroIsoTarget)
+
+/-- The isomorphism `spectralObjectHBotIso` is `spectralObjectHIsoCokernel` followed by the map in
+cohomology induced by the identification of the cokernel of the zero map with its target. -/
+lemma spectralObjectHBotIso_hom (a : EInt) (m : ℤ) :
+    have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hF.isoZero
+    (spectralObjectHBotIso F hF a m).hom = (spectralObjectHIsoCokernel _ _ m).hom ≫
+      HomologicalComplex.homologyMap ((cokernelIsoOfEq (hF.eq_of_src _ _)).hom ≫
+        cokernelZeroIsoTarget.hom) m :=
+  (rfl)
+
+end HBot
+
+variable {K : CochainComplex C ℤ} (F : ℤ → Subobject K) (hF : Monotone F)
 
 /-- `H^m(a ≤ b)` vanishes for the spectral object of a filtration when the pieces at `a` and `b`
 agree: the transition map is then an isomorphism, so its cokernel is zero. -/
@@ -56,29 +84,12 @@ lemma isZero_spectralObject_H_of_eq {a b : EInt} (f : a ⟶ b)
     (HomologicalComplex.acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
     (spectralObjectHIsoCokernel _ f m)
 
-/-- `H^m(⊥ ≤ a)` for the spectral object of a filtration is the cohomology `H^m` of the object of
-the functor of the filtration at `a`: the transition map from the zero object at `⊥` vanishes, so
-its cokernel is the object at `a`. -/
-noncomputable def spectralObjectHBotIso (a : EInt) (m : ℤ) :
-    ((spectralObject (filtrationFunctor F hF)).H m).obj
-      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a))) ≅ ((filtrationFunctor F hF).obj a).homology m :=
-  spectralObjectHIsoCokernel _ _ m ≪≫ (HomologicalComplex.homologyFunctor C _ m).mapIso
-    (cokernelIsoOfEq (filtrationFunctor_map_bot F hF a) ≪≫ cokernelZeroIsoTarget)
-
-/-- The isomorphism `spectralObjectHBotIso` is `spectralObjectHIsoCokernel` followed by the map in
-cohomology induced by the identification of the cokernel of the zero map with its target. -/
-lemma spectralObjectHBotIso_hom (a : EInt) (m : ℤ) :
-    (spectralObjectHBotIso F hF a m).hom = (spectralObjectHIsoCokernel _ _ m).hom ≫
-      HomologicalComplex.homologyMap ((cokernelIsoOfEq (filtrationFunctor_map_bot F hF a)).hom ≫
-        cokernelZeroIsoTarget.hom) m :=
-  (rfl)
-
 /-- `H^m(⊥ ≤ a)` vanishes for the spectral object of a filtration when `H^m(F_a)` does. -/
 lemma isZero_spectralObject_H_bot (a m : ℤ)
     (h : IsZero ((F a : CochainComplex C ℤ).homology m)) :
     IsZero (((spectralObject (filtrationFunctor F hF)).H m).obj
       (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a)))) := by
-  refine IsZero.of_iso ?_ (spectralObjectHBotIso F hF a m)
+  refine IsZero.of_iso ?_ (spectralObjectHBotIso _ (isZero_filtrationFunctor_obj_bot F hF) a m)
   rw [filtrationFunctor_obj_coe]
   exact h
 

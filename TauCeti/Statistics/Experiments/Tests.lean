@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Probability.Kernel.Defs
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -55,6 +56,8 @@ threshold and interval tests are evaluated by `simp` lemmas such as `thresholdTe
 * `TauCeti.isStatisticalTest_indicator_one_iff`, `TauCeti.testPower_indicator_one`: the
   nonrandomized test rejecting on `s` is a test iff `s` is measurable, and its power at `θ` is
   the probability of `s` under `P θ`.
+* `TauCeti.isStatisticalTest_toReal_kernel_apply`: a Markov (or zero) kernel `ψ` gives the
+  randomized test `x ↦ ψ x s` for every measurable set `s`.
 * `TauCeti.IsUniformlyMostPowerfulTest.hasTestLevel`,
   `TauCeti.IsUniformlyMostPowerfulUnbiasedTest.hasTestLevel`: optimal tests have the level.
 * `TauCeti.IsSimilarTest.hasTestLevel`, `TauCeti.isSimilarTest_const`: a similar test has the
@@ -208,6 +211,15 @@ probability `(P θ).real s` of rejecting. -/
 theorem testPower_indicator_one {s : Set X} (hs : MeasurableSet s) :
     testPower P (s.indicator 1) θ = (P θ).real s := by
   rw [testPower_def, integral_indicator_one hs]
+
+open ProbabilityTheory in
+/-- A Markov kernel `ψ`, or the zero kernel, gives the randomized test `x ↦ ψ x s` for every
+measurable set `s`. -/
+theorem isStatisticalTest_toReal_kernel_apply {Y : Type*} [MeasurableSpace Y] {ψ : Kernel X Y}
+    [IsZeroOrMarkovKernel ψ] {s : Set Y} (hs : MeasurableSet s) :
+    IsStatisticalTest fun x ↦ (ψ x s).toReal :=
+  .mk (ψ.measurable_coe hs).ennreal_toReal fun x ↦
+    ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one (by simp [prob_le_one])⟩
 
 /-! ### Tests of a given level -/
 

@@ -42,7 +42,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
 
 ## Main declarations
 
-* `TestFunction.lineDerivOp_apply`: `∂_{v} φ` is the classical directional derivative of `φ`.
+* `TestFunction.lineDerivOp_apply`: `∂_{v} φ` is the classical directional derivative of `φ`,
+  and `TestFunction.hasLineDerivAt_lineDerivOp`: `φ` has line derivative `∂_{v} φ x` at `x`.
 * `TestFunction.lineDerivOp_apply_eq_fderiv`, `TestFunction.coe_lineDerivOp_eq_fderiv`:
   `∂_{v} φ x = Dφ(x) v`.
 * `TestFunction.tsupport_lineDerivOp_subset`: `∂_{v} φ` is supported in the support of `φ`.
@@ -68,6 +69,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   is the iterated Fréchet derivative evaluated on the directions.
 * `TestFunction.lineDerivOp_comm` and `TestFunction.lineDeriv_lineDerivOp_comm`: directional
   derivatives of test functions commute.
+* `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
+  `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
@@ -101,6 +104,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[simp]
 theorem lineDerivOp_apply (φ : 𝓓(Ω, F)) (v x : E) : ∂_{v} φ x = lineDeriv ℝ φ x v :=
   lineDerivCLM_apply_of_le le_top
+
+/-- A test function has line derivative `∂_{v} φ x` at every point `x` in every direction `v`. -/
+theorem hasLineDerivAt_lineDerivOp (φ : 𝓓(Ω, F)) (v x : E) :
+    HasLineDerivAt ℝ φ (∂_{v} φ x) x v := by
+  rw [lineDerivOp_apply]
+  exact (φ.contDiff.differentiable (by simp) x).lineDifferentiableAt.hasLineDerivAt
 
 /-- The derivative of the restriction `t ↦ ψ (y + t • e)` of a test function to a line is the
 directional derivative of `ψ` along the line. This holds at every smoothness `n` and for every
@@ -285,6 +294,13 @@ in the direction `v`. -/
 theorem lineDeriv_lineDerivOp_comm (φ : 𝓓(Ω, F)) (v w x : E) :
     lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = lineDeriv ℝ (∂_{w} φ : 𝓓(Ω, F)) x v := by
   rw [← lineDerivOp_apply, ← lineDerivOp_apply, lineDerivOp_comm]
+
+/-- The classical directional derivative of `∂_{v} φ` in the direction `w` is the second Fréchet
+derivative `D²φ(x) v w`. -/
+theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
+    lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = fderiv ℝ (fderiv ℝ (φ : E → F)) x v w := by
+  rw [lineDeriv_lineDerivOp_comm, ← lineDerivOp_apply, lineDerivOp_eq_lineDerivCLM ℝ,
+    lineDerivOp_eq_lineDerivCLM ℝ, lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
 
 /-! ### Multiplication by a function differentiable on `Ω` -/
 

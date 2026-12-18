@@ -34,7 +34,9 @@ precomposition by `TauCeti.HeckeAlgebraLevel.ofMulActionQuotientMapEquiv_symm_ri
 Explicitly, `v * h` is `∑_t h(t, U) ρ(g_t) v` over the cosets `t = g_t U`
 (`TauCeti.HeckeAlgebraLevel.coe_rightAction_apply`). This makes `V^U` a module over
 `H(G, U; A)ᵐᵒᵖ`, and intertwining maps induce `H(G, U; A)`-linear maps on `U`-invariants
-(`TauCeti.HeckeAlgebraLevel.invariantsMap`).
+(`TauCeti.HeckeAlgebraLevel.invariantsMap`). For `V = A[G ⧸ U]` itself, `h ↦ h • [U]` identifies
+`H(G, U; A)`, as a right module over itself, with these invariants
+(`TauCeti.HeckeAlgebraLevel.equivInvariantsOfMulAction`).
 
 ## Main definitions
 
@@ -42,6 +44,8 @@ Explicitly, `v * h` is `∑_t h(t, U) ρ(g_t) v` over the cosets `t = g_t U`
 * `TauCeti.HeckeAlgebraLevel.rightAction ρ`: the right action of `H(G, U; A)` on `V^U`.
 * `TauCeti.HeckeAlgebraLevel.invariantsMap U f`: the `H(G, U; A)`-linear map `V^U → W^U` induced
   by an intertwining map `f : V → W`.
+* `TauCeti.HeckeAlgebraLevel.equivInvariantsOfMulAction G U A`: the isomorphism of right
+  `H(G, U; A)`-modules `H(G, U; A) ≃ A[G ⧸ U]^U`, `h ↦ h • [U]`.
 
 ## References
 
@@ -185,6 +189,51 @@ theorem coe_invariantsMap_apply {W : Type*} [AddCommGroup W] [Module A W]
     {σ : Representation A G W} (f : ρ.IntertwiningMap σ) (v : invariants (ρ.comp U.subtype)) :
     (invariantsMap U f v : W) = f v := by
   simp [invariantsMap, IntertwiningMap.coe_res]
+
+section Regular
+
+variable (G U A)
+
+/-- **The invariants of the permutation module are the regular right module.** The map
+`h ↦ h • [U]`, where `[U]` is the basis vector of the coset `U`, identifies `H(G, U; A)`, as a right
+module over itself, with the `U`-invariants of `A[G ⧸ U]` and their right action. It is the
+composite of `H(G, U; A) ≃ End_G(A[G ⧸ U])` and `End_G(A[G ⧸ U]) ≃ A[G ⧸ U]^U`. -/
+def equivInvariantsOfMulAction :
+    HeckeAlgebraLevel G U A ≃ₗ[(HeckeAlgebraLevel G U A)ᵐᵒᵖ]
+      invariants ((ofMulAction A G (G ⧸ U)).comp U.subtype) where
+  toFun h := (ofMulAction A G (G ⧸ U)).ofMulActionQuotientMapEquiv U
+    (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ U) A h)
+  invFun x := (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ U) A).symm
+    (((ofMulAction A G (G ⧸ U)).ofMulActionQuotientMapEquiv U).symm x)
+  map_add' h₁ h₂ := by simp
+  map_smul' h h' := by
+    induction h using MulOpposite.rec' with | h h => ?_
+    refine ((ofMulAction A G (G ⧸ U)).ofMulActionQuotientMapEquiv U).symm.injective ?_
+    -- Under `ofMulActionQuotientMapEquiv`, the right action is precomposition, which matches
+    -- multiplication in `H(G, U; A) ≃ End_G(A[G ⧸ U])`.
+    ext
+    simp [smul_def, ofMulActionQuotientMapEquiv_symm_rightAction_apply]
+  left_inv h := by simp only [LinearEquiv.symm_apply_apply, AlgEquiv.symm_apply_apply]
+  right_inv x := by simp only [AlgEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+
+variable {G U A}
+
+/-- `equivInvariantsOfMulAction G U A` sends `h` to `h • [U]`. -/
+@[simp]
+theorem coe_equivInvariantsOfMulAction_apply (h : HeckeAlgebraLevel G U A) :
+    (equivInvariantsOfMulAction G U A h : MonoidAlgebra A (G ⧸ U)) =
+      h • MonoidAlgebra.single ((1 : G) : G ⧸ U) 1 := by
+  simp [equivInvariantsOfMulAction, PermutationHecke.smul_def]
+
+/-- The inverse of `equivInvariantsOfMulAction G U A` recovers `x` from `x = h • [U]`. -/
+@[simp]
+theorem equivInvariantsOfMulAction_symm_smul
+    (x : invariants ((ofMulAction A G (G ⧸ U)).comp U.subtype)) :
+    (equivInvariantsOfMulAction G U A).symm x • MonoidAlgebra.single ((1 : G) : G ⧸ U) 1 =
+      (x : MonoidAlgebra A (G ⧸ U)) := by
+  rw [← coe_equivInvariantsOfMulAction_apply, LinearEquiv.apply_symm_apply]
+
+end Regular
 
 end HeckeAlgebraLevel
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
@@ -95,6 +96,7 @@ Such families of cutoffs exist on every compact manifold
 * `TauCeti.isCompactOperator_chartSobolevInclusion`: the Rellich theorem, `H^s(M) ⊆ H^r(M)` is
   compact for `r < s`.
 * `TauCeti.chartSobolevInclusion_injective`: the inclusion `H^s(M) ⊆ H^r(M)` is injective.
+* `TauCeti.norm_chartReading_le_of_le`: the chart-reading norms increase with the order.
 * `TauCeti.chartSobolevExtension_eq_chartSobolevSpaceCongr_comp`: the extension of an operator does
   not depend on the chart partitions.
 * `TauCeti.exists_norm_chartReading_le`: chart readings in any family of charts are bounded by
@@ -183,6 +185,15 @@ theorem norm_chartSobolevInclusion_apply_le (h : r ≤ s) (x : chartSobolevSpace
   simpa only [one_mul] using (chartSobolevInclusion he ψ h).le_of_opNorm_le
     ((LinearMap.norm_rangeClosureMap_le _).trans
       (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h)) x
+
+/-- **The chart-reading norms increase with the order.** For `r ≤ s` and every smooth `u`,
+`‖u‖_{H^r(M)} ≤ ‖u‖_{H^s(M)}`. -/
+theorem norm_chartReading_le_of_le (h : r ≤ s) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ‖chartReading he ψ r u‖ ≤ ‖chartReading he ψ s u‖ := by
+  rw [← piMap_inclusion_chartReading he ψ h]
+  exact (ContinuousLinearMap.le_of_opNorm_le _
+    (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h) _).trans_eq
+      (one_mul _)
 
 /-- The inclusion `H^s(M) ⊆ H^s(M)` is the identity. -/
 @[simp]
@@ -420,15 +431,7 @@ extended by `0` outside the chart source (`OpenPartialHomeomorph.complexCutoffPu
 cutoff `χ` in a chart `c` (`TauCeti.chartSobolevPullback_toBesselPotentialSpaceCLM`). -/
 def chartSobolevPullback (s : ℝ) : H^{s}(CoordinateSpace n) →L[ℂ] chartSobolevSpace he ψ s :=
   (toChartSobolevSpace he ψ s ∘ₗ c.complexCutoffPullback hc χ ∘ₗ
-    ({ toFun u := ContMDiffMap.ofContDiff u (u.smooth ⊤)
-       map_add' u v := by
-         ext
-         simp
-       map_smul' a u := by
-         ext
-         simp } :
-      𝓢(CoordinateSpace n, ℂ) →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯)).extendOfNorm
+    SchwartzMap.toContMDiffMapₗ).extendOfNorm
     (SchwartzMap.toBesselPotentialSpaceCLM s 2).toLinearMap
 
 /-- The pullback `H^s(ℝⁿ) → H^s(M)` through the cutoff `χ` in the chart `c` sends a Schwartz
@@ -439,11 +442,13 @@ theorem chartSobolevPullback_toBesselPotentialSpaceCLM (s : ℝ) (u : 𝓢(Coord
       toChartSobolevSpace he ψ s
         (c.complexCutoffPullback hc χ (ContMDiffMap.ofContDiff u (u.smooth ⊤))) := by
   obtain ⟨C, hC⟩ := exists_norm_chartReading_complexCutoffPullback_le he ψ hc χ s
-  refine LinearMap.extendOfNorm_eq
+  refine (LinearMap.extendOfNorm_eq
     (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) s ENNReal.ofNat_ne_top)
-    ⟨C, fun v ↦ ?_⟩ u
-  rw [LinearMap.comp_apply, LinearMap.norm_toRangeClosure]
-  exact hC v
+    ⟨C, fun v ↦ ?_⟩ u).trans ?_
+  · rw [LinearMap.comp_apply, LinearMap.norm_toRangeClosure, LinearMap.comp_apply,
+      SchwartzMap.toContMDiffMapₗ_apply]
+    exact hC v
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, SchwartzMap.toContMDiffMapₗ_apply]
 
 /-- The pullback from a chart commutes with the inclusions: for `r ≤ s`, pulling back
 `v ∈ H^s(ℝⁿ)` into `H^s(M)` and including the result in `H^r(M)` is pulling back `v`, included

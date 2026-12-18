@@ -28,7 +28,10 @@ space of diameter `D` the bound `d(x, y)^α ≤ D^(α - β) d(x, y)^β` gives th
 improved: on `ℝ`, with `0 < α` and `β = 0`, the functions `sin (ε x)` have `C^{0,0}` norm `3`,
 while their `C^{0,α}` norm tends to `1` as `ε → 0`. The global supremum bound is what makes the
 inclusion hold on unbounded spaces: on `ℝ`, the unbounded function `x` is Lipschitz but not
-`β`-Hölder for any `β < 1`.
+`β`-Hölder for any `β < 1`, and on every nontrivial real normed space, at every order and for
+`0 < α ≤ 1`, some `Cᵏ` function has `α`-Hölder `k`-th derivative that is `β`-Hölder for no
+`β < α`
+(`TauCeti.exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff`).
 
 The same holds for the spaces of higher order. On an open set `Ω` of a normed space, the norm of
 `C^{k,α}(Ω)` bounds the supremum of the `k`-th derivative field, so `C^{k,α}(Ω) → C^{k,β}(Ω)` is

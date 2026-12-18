@@ -226,8 +226,7 @@ theorem dim_add_dim_le_one_add_dim_add_of_lt_card (hF : IsFunctionField k F)
   obtain ⟨B₀, hB₀, hBB₀⟩ := (riemannRochSpace_ne_bot_iff hF).mp hBne
   have h := dim_add_le_one_add_dim_add_of_effective hF hex hA₀ hB₀
     (by rwa [← degree_eq_of_linearlyEquivalent hF hBB₀])
-  have hsum := WeilDivisor.OrderSystem.LinearlyEquivalent.add
-    (Place.orderSystem hF) hAA₀ hBB₀
+  have hsum := hAA₀.add hBB₀
   rw [← dim_eq_of_linearlyEquivalent hF hAA₀,
     ← dim_eq_of_linearlyEquivalent hF hBB₀,
     ← dim_eq_of_linearlyEquivalent hF hsum] at h

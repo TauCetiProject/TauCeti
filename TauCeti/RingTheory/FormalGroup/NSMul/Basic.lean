@@ -88,6 +88,8 @@ off the invariant differential.
   their multiplication-by-`m` series agree below degree `M`.
 * `TauCeti.FormalGroupHom.subst_nsmulSeries`: a homomorphism `f` from `F` to `G` commutes with
   multiplication by `n`, `f([n]_F(T)) = [n]_G(f(T))`.
+* `TauCeti.FormalGroupHom.comp_nsmulHom`: the same identity for bundled homomorphisms between
+  commutative formal group laws, `f ∘ [n]_F = [n]_G ∘ f`.
 * `TauCeti.FormalGroupHom.coeff_nsmulSeries_mul_coeff_one_pow_of_le_order`: if `f = u T + ⋯` and
   `[n]_F`, `[n]_G` both have order at least `q`, their coefficients `a`, `b` of `T ^ q` satisfy
   `b u ^ q = u a`.
@@ -494,6 +496,13 @@ theorem subst_nsmulSeries (f : FormalGroupHom F G) (n : ℕ) :
     rw [← G.subst_nsmulSeries, applyPoint_val, FormalGroup.val_tautologicalPoint,
       PowerSeries.X_subst]
   rw [← hF, ← hG, ← applyPoint_val, ← toAddMonoidHom_apply, map_nsmul, toAddMonoidHom_apply]
+
+/-- **Bundled homomorphisms commute with multiplication by `n`**: for a homomorphism `f` between
+commutative formal group laws, `f ∘ [n]_F = [n]_G ∘ f` as homomorphisms. -/
+theorem comp_nsmulHom [F.IsComm] [G.IsComm] (f : FormalGroupHom F G) (n : ℕ) :
+    f.comp (F.nsmulHom n) = (G.nsmulHom n).comp f := by
+  ext : 1
+  simpa only [comp_toPowerSeries, FormalGroup.nsmulHom_toPowerSeries] using f.subst_nsmulSeries n
 
 /-- **A homomorphism relates the leading coefficients of multiplication by `n`.** If `f` is a
 homomorphism of formal group laws from `F` to `G` with linear coefficient `u`, and `[n]_F` and

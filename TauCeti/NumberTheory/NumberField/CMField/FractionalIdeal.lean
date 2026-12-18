@@ -58,7 +58,6 @@ variable (K : Type*) [Field K] [NumberField K] [IsCMField K]
 
 /-- Complex conjugation of `𝓞 K`, extended to its fraction field `K`, is complex conjugation of
 `K`. -/
-@[simp]
 theorem ringEquivOfRingEquiv_ringOfIntegersComplexConj :
     IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K)
       (ringOfIntegersComplexConj K).toRingEquiv = (complexConj K).toRingEquiv := by
@@ -124,7 +123,6 @@ theorem mem_conjugateFractionalIdeal_iff {B : FractionalIdeal (𝓞 K)⁰ K} {x 
 of the ring of integers. -/
 theorem conjugateFractionalIdeal_coeIdeal (I : Ideal (𝓞 K)) :
     conjugateFractionalIdeal K I = (I.map (ringOfIntegersComplexConj K) : Ideal (𝓞 K)) := by
-  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_coeIdeal, AlgEquiv.toRingEquiv_toRingHom,
-    Ideal.map_coe]
+  rw [conjugateFractionalIdeal, ringEquivOfRingEquiv_coeIdeal, AlgEquiv.toRingEquiv_toRingHom]
 
 end TauCeti.NumberField.IsCMField

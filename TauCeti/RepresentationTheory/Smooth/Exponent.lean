@@ -46,6 +46,9 @@ the averaging projector `e_C` drops out and `ℓ (ρ t v) = ξ t • ℓ v`.
   `ξ t • ℓ (ρ g v) = a • ℓ (ρ g v)` when `t` normalises `C`, `t * g = g * s`, and `ρ s v = a • v`.
 * `Representation.IsExponent.apply_eq_or_map_apply_eq_zero_of_conj_mem`:
   under `NoZeroSMulDivisors A W`, `ξ t = a ∨ ℓ (ρ g v) = 0`.
+* `Representation.IsExponent.smul_eq_self_of_mem`,
+  `Representation.IsExponent.eq_zero_of_apply_ne_one`: `ξ t • ℓ v = ℓ v` for `t ∈ T` with
+  `(t : G) ∈ C`, and under `NoZeroSMulDivisors A W`, `ξ t ≠ 1` forces `ℓ = 0`.
 
 ## References
 
@@ -138,16 +141,8 @@ theorem IsExponent.map_apply_of_factor (hℓ : IsExponent ρ C hC T ξ ℓ) {t :
     (ht : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ (t : G) * a * (t : G)⁻¹ ∈ C ∧ ρ b v = v) :
     ℓ (ρ t v) = ξ t • ℓ v := by
   rw [← hℓ.apply t v]
-  refine (map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC (ℓ ∘ₗ ρ t) fun c ↦ ?_).symm
-  obtain ⟨a, b, hcab, ha, hb⟩ := ht c.val c.property
-  have hmul : (t : G) * c.val = ((t : G) * a * (t : G)⁻¹) * (t : G) * b := by
-    rw [hcab]
-    group
-  calc
-    (ℓ ∘ₗ ρ t) ((ρ.comp C.subtype) c v)
-        = ℓ (ρ ((t : G) * c.val) v) := by simp [map_mul]
-    _ = ℓ (ρ ((t : G) * a * (t : G)⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
-    _ = (ℓ ∘ₗ ρ t) v := hℓ.map_apply_of_mem ha (ρ t v)
+  exact (map_apply_smoothAverage_of_factor ρ C hC ℓ
+    (fun c hc w ↦ hℓ.map_apply_of_mem hc w) ht).symm
 
 /-- If `t ∈ T` conjugates `C` into `C` (`t c t⁻¹ ∈ C` for all `c ∈ C`), then `ℓ (ρ t v) = ξ t • ℓ v`
 for every `v ∈ V`, without the averaging projector. -/
@@ -178,5 +173,23 @@ theorem IsExponent.apply_eq_or_map_apply_eq_zero_of_conj_mem [NoZeroSMulDivisors
     rw [sub_smul, sub_eq_zero]
     exact hℓ.smul_map_apply_eq_of_conj_mem ht hgs hv
   exact (eq_zero_or_eq_zero_of_smul_eq_zero h).imp_left sub_eq_zero.mp
+
+/-- For an exponent `ℓ` of `(C, T, ξ)`, any `t ∈ T` lying in `C` satisfies `ξ t • ℓ v = ℓ v` for
+all `v`. -/
+theorem IsExponent.smul_eq_self_of_mem (hℓ : IsExponent ρ C hC T ξ ℓ) {t : T}
+    (ht : (t : G) ∈ C) (v : V) : ξ t • ℓ v = ℓ v := by
+  have hfix : ρ t (smoothAverage (ρ.comp C.subtype) hC v) = smoothAverage (ρ.comp C.subtype) hC v :=
+    apply_smoothAverage_apply (ρ.comp C.subtype) hC ⟨t, ht⟩ v
+  rw [← hℓ.apply t v, hfix, hℓ.map_smoothAverage]
+
+/-- Under `NoZeroSMulDivisors A W`, if `ξ` is nontrivial at some `t ∈ T` with `(t : G) ∈ C`, then
+every exponent `ℓ : V →ₗ[A] W` for `(C, T, ξ)` is zero. -/
+theorem IsExponent.eq_zero_of_apply_ne_one [NoZeroSMulDivisors A W] (hℓ : IsExponent ρ C hC T ξ ℓ)
+    {t : T} (ht : (t : G) ∈ C) (hξ : ξ t ≠ 1) : ℓ = 0 := by
+  ext v
+  have h : (ξ t - 1) • ℓ v = 0 := by
+    rw [sub_smul, one_smul, sub_eq_zero]
+    exact hℓ.smul_eq_self_of_mem ht v
+  exact (eq_zero_or_eq_zero_of_smul_eq_zero h).resolve_left (sub_ne_zero.mpr hξ)
 
 end Representation

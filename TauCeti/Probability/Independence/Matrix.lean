@@ -19,7 +19,8 @@ For a matrix with independent entries, replacing a column by zero leaves a matri
 of the removed column. This formulation preserves the original matrix dimensions, making it
 convenient for leave-one-column-out covariance constructions. Likewise, for a matrix with
 independent rows, replacing a row by zero leaves a matrix independent of the removed row, which
-is the form used when conditioning on all rows but one. The index types need not be finite.
+is the form used when conditioning on all rows but one. Adding a constant matrix keeps the rows
+independent. The index types need not be finite.
 
 For finite index types, `TauCeti.Probability.hasLaw_map_pi_matrix_iff` characterizes reshaped
 product laws by entry independence and marginal laws.
@@ -107,6 +108,15 @@ theorem matrix_row {Ω m n R : Type*} [MeasurableSpace Ω]
       (Measure.pi fun i ↦ Measure.pi (μ i)) P :=
     (TauCeti.measurePreserving_piCurry μ).hasLaw.comp hflat
   exact (TauCeti.Probability.hasLaw_pi_iff.mp hrows).1
+
+/-- Adding a constant matrix `M` to a random matrix with mutually independent rows leaves its
+rows mutually independent, even for infinite index types. -/
+theorem row_add {Ω m n R : Type*} [MeasurableSpace Ω] [MeasurableSpace R] [Add R]
+    [MeasurableAdd R] {P : Measure Ω} {X : Ω → Matrix m n R}
+    (hind : iIndepFun (fun i ω ↦ (X ω).row i) P) (M : Matrix m n R) :
+    iIndepFun (fun i ω ↦ (M + X ω).row i) P := by
+  simpa [Matrix.row_add, Function.comp_def] using
+    hind.comp (fun i y ↦ M.row i + y) fun i ↦ measurable_const_add _
 
 /-- The columns of a matrix with mutually independent entries are mutually independent
 as random vectors, even for infinite index types. The entry maps only need to be almost

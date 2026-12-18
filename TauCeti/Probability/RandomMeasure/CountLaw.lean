@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
+public import TauCeti.Probability.RandomMeasure.Exhaustion
+import TauCeti.MeasureTheory.Measure.Comap
+
+/-!
+# Joint count laws determine the law of a point process
+
+Two almost everywhere measurable point processes have the same law if their joint count laws
+agree on finite families of disjoint measurable windows contained in a common member of an
+increasing measurable exhaustion. The sample spaces may differ, and only the first sample measure
+needs to be finite.
+
+On a σ-compact R₁ space whose open sets are measurable, it suffices to test windows with compact
+closure. Both results follow from the corresponding random-measure evaluation-law theorems in
+`TauCeti.Probability.RandomMeasure.Exhaustion`, by casting counts to masses and pulling back the
+law along `PointMeasure.toMeasure`. The compact exhaustion is constructed only in the general
+random-measure theorem.
+
+## Main results
+
+* `TauCeti.PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion`: determination by count laws
+  on disjoint windows in a measurable exhaustion.
+* `TauCeti.PointMeasure.map_eq_of_forall_map_count_eq`: determination by count laws on disjoint
+  relatively compact measurable windows.
+
+## References
+
+* D. J. Daley and D. Vere-Jones, *An Introduction to the Theory of Point Processes*, Vol. II,
+  2nd ed., Springer, 2008, Proposition 9.2.III, p. 26.
+* F. Baccelli, B. Błaszczyszyn and M. Karray, *Random Measures, Point Processes, and Stochastic
+  Geometry*, manuscript, 2024, Corollary 1.3.4, p. 10.
+-/
+
+public section
+
+open MeasureTheory Set Function
+open scoped ENNReal
+
+variable {S Ω Ω' : Type*} [MeasurableSpace S] [MeasurableSpace Ω] [MeasurableSpace Ω']
+
+namespace TauCeti.PointMeasure
+
+variable [TopologicalSpace S]
+
+/-- Equality of underlying-measure laws gives equality of point-measure laws. -/
+private theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
+    {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : P.map (fun ω ↦ (N ω : Measure S)) = P'.map (fun ω ↦ (N' ω : Measure S))) :
+    P.map N = P'.map N' := by
+  -- The measurable space of point measures is induced by `toMeasure`.
+  apply Measure.map_injective_of_comap (f := toMeasure) rfl
+  simpa only [AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN,
+    AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN',
+    Function.comp_def] using h
+
+/-- Equality of joint count laws gives equality of the corresponding joint mass laws. -/
+private theorem map_eval_eq_of_map_count_eq {P : Measure Ω} {P' : Measure Ω'}
+    {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    {n : ℕ} {A : Fin n → Set S} (hA : ∀ i, MeasurableSet (A i))
+    (h : P.map (fun ω i ↦ (N ω).count (A i)) = P'.map (fun ω i ↦ (N' ω).count (A i))) :
+    P.map (fun ω i ↦ (N ω : Measure S) (A i)) =
+      P'.map (fun ω i ↦ (N' ω : Measure S) (A i)) := by
+  have hc : Measurable fun (v : Fin n → ℕ∞) i ↦ (v i : ℝ≥0∞) := measurable_of_countable _
+  have hA' : Measurable fun (ξ : PointMeasure S) i ↦ ξ.count (A i) :=
+    Measurable.of_eval fun i ↦ measurable_count (hA i)
+  have hAN : AEMeasurable (fun ω i ↦ (N ω).count (A i)) P := hA'.comp_aemeasurable hN
+  have hAN' : AEMeasurable (fun ω i ↦ (N' ω).count (A i)) P' := hA'.comp_aemeasurable hN'
+  have e := congrArg (Measure.map fun (v : Fin n → ℕ∞) i ↦ (v i : ℝ≥0∞)) h
+  rw [AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hAN,
+    AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hAN'] at e
+  simpa only [Function.comp_def, coe_count] using e
+
+/-- Almost everywhere measurable point processes have the same law if their joint count laws
+agree on disjoint finite families of measurable windows contained in a common member of an
+increasing measurable exhaustion. Only the first sample measure needs to be finite. -/
+theorem map_eq_of_forall_map_count_eq_of_exhaustion {K : ℕ → Set S}
+    (hK : ∀ m, MeasurableSet (K m)) (hmono : Monotone K) (hKU : ⋃ m, K m = univ)
+    {P : Measure Ω} {P' : Measure Ω'} [IsFiniteMeasure P]
+    {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i)) →
+      (∃ m, ∀ i, A i ⊆ K m) → Pairwise (Disjoint on A) →
+        P.map (fun ω i ↦ (N ω).count (A i)) = P'.map (fun ω i ↦ (N' ω).count (A i))) :
+    P.map N = P'.map N' := by
+  have hT : AEMeasurable (fun ω ↦ (N ω : Measure S)) P := measurable_toMeasure.comp_aemeasurable hN
+  have hT' : AEMeasurable (fun ω ↦ (N' ω : Measure S)) P' :=
+    measurable_toMeasure.comp_aemeasurable hN'
+  have hlaw := Measure.map_eq_of_forall_map_eval_eq_of_exhaustion hK hmono hKU hT hT'
+    fun n A hA hsub hd ↦ map_eval_eq_of_map_count_eq hN hN' hA (h n A hA hsub hd)
+  exact map_eq_of_map_toMeasure_eq hN hN' hlaw
+
+variable [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
+
+/-- **The joint count laws determine the law of a point process.** Two almost everywhere measurable
+point processes on a σ-compact R₁ space whose open sets are measurable have the same law if their
+joint count laws agree on all finite families of pairwise disjoint measurable windows with compact
+closure. Only the first sample measure needs to be finite. -/
+theorem map_eq_of_forall_map_count_eq {P : Measure Ω} {P' : Measure Ω'} [IsFiniteMeasure P]
+    {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) →
+      Pairwise (Disjoint on A) →
+        P.map (fun ω i => (N ω).count (A i)) = P'.map (fun ω i => (N' ω).count (A i))) :
+    P.map N = P'.map N' := by
+  have hT : AEMeasurable (fun ω ↦ (N ω : Measure S)) P := measurable_toMeasure.comp_aemeasurable hN
+  have hT' : AEMeasurable (fun ω ↦ (N' ω : Measure S)) P' :=
+    measurable_toMeasure.comp_aemeasurable hN'
+  have hlaw := Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure hT hT'
+    fun n A hA hd ↦ map_eval_eq_of_map_count_eq hN hN' (fun i ↦ (hA i).1) (h n A hA hd)
+  exact map_eq_of_map_toMeasure_eq hN hN' hlaw
+
+end TauCeti.PointMeasure

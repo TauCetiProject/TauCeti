@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Geometry.Toric.WeightedCircle.CommonFactor
-public import TauCeti.Geometry.Toric.WeightedCircle.Slice
+public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic
 import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
@@ -24,7 +24,7 @@ the level `ε` is the orbit space `E / S¹` of the ellipsoid `E : a |z₁|² + b
 (`TauCeti.Toric.weightedEllipsoid`), for `ε > 0` and coprime weights a sphere with at most two cone
 points, of orders `a` (at `z₂ = 0`) and `b` (at `z₁ = 0`). When `g = gcd(a, b) > 1` the action is
 not effective, and every orbit off the axes has a stabilizer of order `g`. It has two slice charts
-(`TauCeti.Geometry.Toric.WeightedCircle.Slice`): the disc `b |w|² < 2 ε`, sent to the orbit of
+(`TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic`): the disc `b |w|² < 2 ε`, sent to the orbit of
 `(√((2 ε - b |w|²) / a), w)`, which covers every orbit with `z₁ ≠ 0` through the residual group
 `ℤ / a`, and the disc `a |u|² < 2 ε`, sent to the orbit of `(u, √((2 ε - a |u|²) / b))`, which
 covers every orbit with `z₂ ≠ 0` through `ℤ / b`. Each slice pulls the symplectic form back to the

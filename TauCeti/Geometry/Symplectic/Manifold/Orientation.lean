@@ -8,17 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Orientation.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Orientation
+public import TauCeti.Topology.VectorBundle.Complex.Orientation
 
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Normed.Module.Alternating.Tame
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Symplectic.ExistsCompatible
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
-import TauCeti.Topology.VectorBundle.Complex.Orientation
 
 /-!
 # The symplectic orientation of a symplectic manifold and the complex orientation of an almost
@@ -86,6 +86,8 @@ constant symplectic form on a vector space is its constant linear symplectic ori
   `x` is the symplectic orientation of the tangent space at `x`.
 * `TauCeti.SmoothAlmostComplexStructure.orientation_reindex_eq_orientationAt`: the `J`-adapted
   bases are positive for the complex orientation.
+* `TauCeti.SmoothAlmostComplexStructure.toVectorBundleOrientation_orientation`: the underlying
+  tangent bundle orientation is the complex orientation of the complex vector bundle `(TM, J)`.
 * `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`: maps with
   injective complex-linear differentials between almost complex manifolds of the same dimension
   preserve the complex orientations.
@@ -153,6 +155,17 @@ theorem orientationAt_orientation (x : M) :
   rw [ContMDiffAlmostComplexStructure.almostComplexStructureAt_apply, toContMDiff_apply,
     almostComplexStructureAt_apply]
 
+/-- The orientation of the tangent bundle underlying the complex orientation is the complex
+orientation of the complex vector bundle `(TM, J)`, with `J` read at any regularity `n`. -/
+theorem toVectorBundleOrientation_orientation (n : ℕ∞) :
+    (J.orientation hk).toVectorBundleOrientation =
+      (J.toContMDiff n).toContinuousComplexStructure.orientation hk := by
+  ext x
+  rw [Manifold.Orientation.toVectorBundleOrientation_apply, orientationAt_orientation,
+    Bundle.ContinuousComplexStructure.orientation_apply,
+    ContMDiffAlmostComplexStructure.toContinuousComplexStructure_almostComplexStructureAt,
+    toContMDiff_almostComplexStructureAt]
+
 /-- **`J`-adapted bases are positive for the complex orientation.** Every `J`-adapted basis
 `(v₁, J v₁, …, vₙ, J vₙ)` of the tangent space at `x`, listed in this interleaved order, is
 positive. -/
@@ -164,6 +177,16 @@ theorem orientation_reindex_eq_orientationAt {x : M} {n : ℕ}
   rw [orientationAt_orientation]
   exact (J.almostComplexStructureAt x).orientation_reindex
     (fun i ↦ (hb i).trans (J.almostComplexStructureAt_apply x _).symm) hk h
+
+/-- The complex orientation does not depend on the proof of the dimension that indexes it: for
+`e : k₁ = k₂`, reindexing the complex orientation along `Fin k₁ ≃ Fin k₂` gives the complex
+orientation indexed by `k₂`. -/
+theorem orientation_reindex_finCongr {k₁ k₂ : ℕ} (h₁ : finrank ℝ E = k₁)
+    (h₂ : finrank ℝ E = k₂) (e : k₁ = k₂) :
+    (J.orientation h₁).reindex (finCongr e) = J.orientation h₂ := by
+  subst e
+  ext x
+  simp
 
 /-- **`J`-adapted frames of a surface are positive for the complex orientation.** On a surface,
 every basis `(v, J v)` of the tangent space at `x` is positive. -/

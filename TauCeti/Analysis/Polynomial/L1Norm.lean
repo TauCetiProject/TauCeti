@@ -42,6 +42,9 @@ coefficients.
   bounds in terms of the degree and coefficient length.
 * `Polynomial.l1Norm_expand`, `Polynomial.l1Norm_mul_X_pow` and `Polynomial.l1Norm_map`:
   invariance under expansion, shifts and norm-preserving coefficient maps.
+* `Polynomial.l1Norm_divX` and `Polynomial.norm_coeff_zero_le_norm_mul_l1Norm_divX`: the
+  l¹-norm of `P.divX`, and the bound `‖P.coeff 0‖ ≤ ‖z‖ ‖P.divX‖₁` at a root `z` in the closed
+  unit ball.
 * `Polynomial.norm_coeff_divByMonic_X_sub_C_le_l1Norm`: the quotient coefficient bound from
   Mathlib's synthetic-division formula.
 * `Polynomial.norm_eval_le_l1Norm_mul_of_mul_X_sub_C_pow_eq`: the values near `a` of the
@@ -273,6 +276,30 @@ theorem norm_eval_le_l1Norm_mul (P : R[X]) (z : R) :
       P.sum_support_norm_coeff_mul_le _ fun i hi ↦
         (pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) i).trans
           (pow_le_pow_right₀ (le_max_left 1 ‖z‖) (le_natDegree_of_mem_supp i hi))
+
+/-- The coefficient l¹-norm of `P.divX` is the sum of the norms of the coefficients of `P` of
+positive index. -/
+theorem l1Norm_divX (P : R[X]) :
+    P.divX.l1Norm = ∑ i ∈ Finset.Ioc 0 P.natDegree, ‖P.coeff i‖ := by
+  rw [l1Norm_eq_sum_of_support_subset (s := Finset.range P.natDegree)]
+  · simp only [coeff_divX]
+    rw [Finset.range_eq_Ico, Finset.sum_Ico_add' (fun i ↦ ‖P.coeff i‖),
+      Finset.Ico_add_one_add_one_eq_Ioc]
+  · intro i hi
+    rw [mem_support_iff, coeff_divX] at hi
+    exact Finset.mem_range.2 (Nat.lt_of_succ_le (le_natDegree_of_ne_zero hi))
+
+/-- At a root `z` of `P` with `‖z‖ ≤ 1`, the constant coefficient satisfies
+`‖P.coeff 0‖ ≤ ‖z‖ * ‖P.divX‖₁`, since `P.coeff 0 = -(P.divX.eval z * z)`. -/
+theorem norm_coeff_zero_le_norm_mul_l1Norm_divX {P : R[X]} {z : R} (hz : P.IsRoot z)
+    (hz1 : ‖z‖ ≤ 1) : ‖P.coeff 0‖ ≤ ‖z‖ * P.divX.l1Norm := by
+  have h : P.divX.eval z * z + P.coeff 0 = 0 := by
+    simpa [X_mul, hz.eq_zero] using congrArg (eval z) (X_mul_divX_add P)
+  have hq : ‖P.divX.eval z‖ ≤ P.divX.l1Norm := by
+    simpa [max_eq_left hz1] using P.divX.norm_eval_le_l1Norm_mul z
+  calc ‖P.coeff 0‖ = ‖P.divX.eval z * z‖ := by rw [eq_neg_of_add_eq_zero_right h, norm_neg]
+    _ ≤ ‖P.divX.eval z‖ * ‖z‖ := norm_mul_le _ _
+    _ ≤ ‖z‖ * P.divX.l1Norm := by rw [mul_comm]; gcongr
 
 /-- Evaluation is controlled by the coefficient sup norm: for `P` of degree at most `n`,
 `‖P(z)‖ ≤ (n + 1) ‖P‖_∞ max(1, ‖z‖) ^ n`. -/

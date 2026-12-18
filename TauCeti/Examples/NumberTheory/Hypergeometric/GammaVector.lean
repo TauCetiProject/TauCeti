@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Hypergeometric.Pochhammer
+public import TauCeti.NumberTheory.Hypergeometric.WildPrimes
 
 /-!
 # Examples of gamma vectors
@@ -18,6 +19,10 @@ public import TauCeti.NumberTheory.Hypergeometric.Pochhammer
 * `A = {30}`, `B = {5, 3, 2, 1}` has scale `1007769600000`. Its gamma exponents give
   Chebyshev's factorial ratio `(30n)! n! / ((6n)! (10n)! (15n)!)`, tabulated by Bober
   (Table 2, entry 31).
+
+Bober's datum has wild set `{2, 3, 5}` although its gamma coefficient at each of these primes
+vanishes. Wildness tests divisibility of the nonzero gamma indices, rather than just the
+coefficient at the prime itself.
 
 ## References
 
@@ -131,5 +136,18 @@ example (n : ℕ) :
   congr 1
   norm_num [gammaSupport_bober, gamma_bober, div_eq_mul_inv]
   ring
+
+theorem wildPrimes_bober : bober.wildPrimes = {2, 3, 5} := by
+  rw [CyclotomicData.wildPrimes_eq_primeFactors_denominator,
+    CyclotomicData.denominator_toParameters]
+  decide +kernel
+
+-- Testing only the gamma coefficient at the prime would miss every wild prime of this datum.
+example : bober.gamma 2 = 0 ∧ bober.gamma 3 = 0 ∧ bober.gamma 5 = 0 := by
+  norm_num [gamma_bober]
+
+example : ∃ n, bober.gamma n ≠ 0 ∧ 5 ∣ n :=
+  (bober.isWild_iff_exists_dvd_gamma_ne_zero Nat.prime_five).1
+    (by simp [CyclotomicData.isWild_iff_mem, wildPrimes_bober])
 
 end TauCeti.Hypergeometric.Examples

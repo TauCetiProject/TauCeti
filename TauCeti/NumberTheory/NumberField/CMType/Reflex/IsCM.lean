@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 
 /-!
 # The reflex field is a CM field
@@ -69,46 +69,35 @@ theorem conj_mem_reflexField (Φ : CMType E) {x : ℂ} (hx : x ∈ Φ.reflexFiel
     (Φ.reflexField.map_mem_map (Complex.conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ)).mpr hx
 
 /-- **Complex conjugation on the reflex field**, the automorphism `x ↦ conj x` of `E*`. -/
-noncomputable def reflexFieldConj (Φ : CMType E) : Gal(Φ.reflexField/ℚ) where
-  toFun x := ⟨conj (x : ℂ), Φ.conj_mem_reflexField x.property⟩
-  invFun x := ⟨conj (x : ℂ), Φ.conj_mem_reflexField x.property⟩
-  left_inv x := Subtype.ext (Complex.conj_conj _)
-  right_inv x := Subtype.ext (Complex.conj_conj _)
-  map_mul' x y := Subtype.ext (map_mul conj (x : ℂ) y)
-  map_add' x y := Subtype.ext (map_add conj (x : ℂ) y)
-  map_smul' r x := Subtype.ext (by simp [Algebra.smul_def])
+noncomputable def reflexFieldConj (Φ : CMType E) : Gal(Φ.reflexField/ℚ) :=
+  Φ.reflexField.restrictConj (Φ.reflexField_map_conj.trans Φ.reflexField_star)
 
 @[simp]
 theorem coe_reflexFieldConj_apply (Φ : CMType E) (x : Φ.reflexField) :
     (Φ.reflexFieldConj x : ℂ) = conj (x : ℂ) :=
-  (rfl)
+  Φ.reflexField.coe_restrictConj_apply _ x
 
 /-- Complex conjugation on the reflex field is an involution. -/
 @[simp]
 theorem reflexFieldConj_apply_apply (Φ : CMType E) (x : Φ.reflexField) :
     Φ.reflexFieldConj (Φ.reflexFieldConj x) = x :=
-  Subtype.ext (Complex.conj_conj _)
+  Φ.reflexField.restrictConj_apply_apply _ x
 
 /-- Every automorphism `σ` of `ℂ` commutes with complex conjugation on the reflex field: on a type
 trace both `σ ∘ ι` and `ι ∘ σ` give the type trace of `σ(ιΦ) = ι(σΦ)`. -/
 theorem apply_conj_eq_conj_apply [StarCompCommute E] (Φ : CMType E) (σ : RingAut ℂ) {x : ℂ}
     (hx : x ∈ Φ.reflexField) : σ (conj x) = conj (σ x) := by
-  let f : ℂ →ₐ[ℚ] ℂ := (σ : ℂ →+* ℂ).toRatAlgHom
-  let c : ℂ →ₐ[ℚ] ℂ := Complex.conjAe.restrictScalars ℚ
-  -- Both composites are `ℚ`-algebra maps on `E*`, so it suffices to compare them on type traces.
-  have h : (f.comp c).comp Φ.reflexField.val = (c.comp f).comp Φ.reflexField.val :=
-    IntermediateField.algHom_ext_of_eq_adjoin ℚ Φ.reflexField_def <| by
-      rintro _ ⟨a, rfl⟩
-      simpa [f, c] using (congrArg (typeTrace · a) (star_smul σ Φ)).symm
-  simpa [f, c] using AlgHom.congr_fun h ⟨x, hx⟩
+  rw [Φ.reflexField_def] at hx
+  refine IntermediateField.apply_conj_eq_conj_apply_of_mem_adjoin σ.toRingHom ?_ hx
+  rintro _ ⟨a, rfl⟩
+  simpa using (congrArg (typeTrace · a) (star_smul σ Φ)).symm
 
 /-- Complex conjugation on the reflex field is the conjugation of every complex embedding `ρ` of
 the reflex field: `conj ∘ ρ = ρ ∘ ι`, since `ρ` extends to an automorphism of `ℂ`. -/
 theorem isConj_reflexFieldConj [StarCompCommute E] [Algebra ℚ E] [FiniteDimensional ℚ E]
-    (Φ : CMType E) (ρ : Φ.reflexField →+* ℂ) : IsConj ρ Φ.reflexFieldConj := by
-  obtain ⟨σ, hσ⟩ := IntermediateField.exists_ringEquiv_apply_eq_of_isAlgebraic Φ.reflexField ρ
-  refine RingHom.ext fun x ↦ ?_
-  simpa [conjugate_coe_eq, ← hσ] using (Φ.apply_conj_eq_conj_apply σ x.property).symm
+    (Φ : CMType E) (ρ : Φ.reflexField →+* ℂ) : IsConj ρ Φ.reflexFieldConj :=
+  Φ.reflexField.isConj_of_forall_map_conj Φ.coe_reflexFieldConj_apply
+    (fun σ _ hx ↦ Φ.apply_conj_eq_conj_apply σ hx) ρ
 
 /-- Complex conjugation is not the identity on the reflex field of a CM type on a ring with a
 complex embedding: it would then preserve `Φ`, whereas `ιΦ` is the complement of `Φ`. -/

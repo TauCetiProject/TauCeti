@@ -36,6 +36,8 @@ Galois extension be recognised over an algebraic closure.
   original algebra.
 * `AlgHom.counitAlgHom_comp_baseChange_iff`: test preservation of the counit on the original
   algebra.
+* `BialgEquiv.baseChange`: the base change `A ⊗[R] H ≃ₐc[A] A ⊗[R] G` of a bialgebra equivalence
+  `H ≃ₐc[R] G`.
 
 * `TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv`: the tower comparison as a
   bialgebra equivalence.
@@ -116,6 +118,43 @@ theorem _root_.AlgHom.counitAlgHom_comp_baseChange_iff (F : T ⊗[R] H →ₐ[T]
   simp [Algebra.algebraMap_eq_smul_one]
 
 end ScalarExtension
+
+namespace BialgEquiv
+
+variable {R A H G : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [Semiring H] [Semiring G] [_root_.Bialgebra R H] [_root_.Bialgebra R G]
+
+private theorem coe_tensorProduct_map (e : H ≃ₐc[R] G) :
+    ⇑(Bialgebra.TensorProduct.map (BialgHom.id A A) e.toBialgHom) =
+      ⇑(e.toLinearEquiv.baseChange R A H G) := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul a h => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+variable (A) in
+/-- **Base change of a bialgebra equivalence.** An equivalence `e : H ≃ₐc[R] G` of bialgebras over
+`R` induces an equivalence `A ⊗[R] H ≃ₐc[A] A ⊗[R] G` of bialgebras over a commutative `R`-algebra
+`A`, whose underlying map is the base change of `e` as a linear equivalence
+(`BialgEquiv.coe_baseChange`). -/
+noncomputable def baseChange (e : H ≃ₐc[R] G) : A ⊗[R] H ≃ₐc[A] A ⊗[R] G :=
+  BialgEquiv.ofBijective (Bialgebra.TensorProduct.map (BialgHom.id A A) e.toBialgHom) <| by
+    rw [coe_tensorProduct_map]
+    exact (e.toLinearEquiv.baseChange R A H G).bijective
+
+/-- The base change of a bialgebra equivalence on pure tensors. -/
+@[simp]
+theorem baseChange_tmul (e : H ≃ₐc[R] G) (a : A) (h : H) :
+    e.baseChange A (a ⊗ₜ h) = a ⊗ₜ e h :=
+  (rfl)
+
+/-- The base change of a bialgebra equivalence is the base change of the underlying linear
+equivalence. -/
+theorem coe_baseChange (e : H ≃ₐc[R] G) :
+    ⇑(e.baseChange A) = ⇑(e.toLinearEquiv.baseChange R A H G) := by
+  rw [baseChange, coe_ofBijective, coe_tensorProduct_map]
+
+end BialgEquiv
 
 namespace TauCeti.Bialgebra.TensorProduct
 

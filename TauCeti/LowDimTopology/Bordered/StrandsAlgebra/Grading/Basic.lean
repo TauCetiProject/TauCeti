@@ -118,7 +118,9 @@ product.
 * `TauCeti.StrandsAlgebra.mul_mem_gradedPart`, `TauCeti.StrandsAlgebra.one_mem_gradedPart`,
   `TauCeti.StrandsAlgebra.iSup_gradedPart`: the graded parts multiply according to the group law,
   contain the unit in degree `1`, and span the algebra; a strand diagram lies in the part of its
-  own grading only (`TauCeti.StrandsAlgebra.of_mem_gradedPart_iff`).
+  own grading only (`TauCeti.StrandsAlgebra.of_mem_gradedPart_iff`). Products of lists of
+  homogeneous elements have the product grading
+  (`TauCeti.StrandsAlgebra.list_prod_map_mem_gradedPart`).
 * `TauCeti.StrandsAlgebra.iSupIndep_gradedPart`, `TauCeti.StrandsAlgebra.isInternal_gradedPart`:
   the graded parts are independent, so over a ring the algebra is their internal direct sum.
 * `TauCeti.StrandsAlgebra.mem_gradedPartBy_iff_of_basis`: a linear isomorphism of strands algebras
@@ -1199,6 +1201,16 @@ gradings `g` and `h` has grading `g * h`. -/
 theorem mul_mem_gradedPart {g h : StrandGradingGroup α} {x y : StrandsAlgebra R α}
     (hx : x ∈ gradedPart R g) (hy : y ∈ gradedPart R h) : x * y ∈ gradedPart R (g * h) :=
   mul_mem_gradedPartBy grading_trans hx hy
+
+/-- A product `x₁ ⋯ xₖ` of elements of gradings `g₁, …, gₖ` has grading `g₁ ⋯ gₖ`. -/
+theorem list_prod_map_mem_gradedPart {ι : Type*} (l : List ι) {f : ι → StrandsAlgebra R α}
+    {g : ι → StrandGradingGroup α} (h : ∀ i ∈ l, f i ∈ gradedPart R (g i)) :
+    (l.map f).prod ∈ gradedPart R (l.map g).prod := by
+  induction l with
+  | nil => simpa using one_mem_gradedPart
+  | cons i l ih =>
+    simpa using mul_mem_gradedPart (h i List.mem_cons_self)
+      (ih fun j hj ↦ h j (List.mem_cons_of_mem i hj))
 
 /-- Every element of the strands algebra is a sum of homogeneous elements. -/
 theorem iSup_gradedPart : ⨆ g : StrandGradingGroup α, gradedPart R g = ⊤ :=

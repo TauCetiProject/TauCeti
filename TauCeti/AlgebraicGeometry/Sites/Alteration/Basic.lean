@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 
 /-!
 # The category of alterations over a scheme
@@ -22,7 +23,8 @@ base change to the disjoint union of the spectra of the component-generic residu
 
 Every morphism in this category is itself maximally dominating and finite over generic
 points. The reduction of the base is a terminal object, including for a nonreduced or empty
-base. These constructions do not require the base to be noetherian.
+base; this does not require the base to be noetherian. Over a locally noetherian base, the
+objects are locally noetherian schemes and the morphisms are quasi-compact.
 
 The category supplies the objects and arrows on which the alteration topologies are defined.
 Its fibre products require discarding the vertical components of ordinary scheme products.
@@ -99,6 +101,11 @@ maps; no extra condition is imposed on them. -/
 abbrev homMk {X Y : S.Alt} (f : X.left ⟶ Y.left) (hf : f ≫ Y.hom = X.hom) : X ⟶ Y :=
   ObjectProperty.homMk (Over.homMk f hf)
 
+/-- Morphisms of alteration objects commute with the structure maps. -/
+@[reassoc]
+theorem w {X Y : S.Alt} (f : X ⟶ Y) : f.hom.left ≫ Y.hom = X.hom :=
+  Over.w f.hom
+
 /-- Two morphisms of alteration objects agree if their underlying scheme morphisms agree. -/
 @[ext]
 theorem hom_ext {X Y : S.Alt} {f g : X ⟶ Y} (h : f.hom.left = g.hom.left) : f = g :=
@@ -127,14 +134,23 @@ theorem hom_isFiniteOverGenericPoints {X Y : S.Alt} (f : X ⟶ Y) :
     exact X.isFiniteOverGenericPoints
   exact h.of_comp_of_isMaximallyDominating Y.isMaximallyDominating
 
+/-- Over a locally noetherian base, the underlying scheme of an alteration object is locally
+noetherian. -/
+instance [IsLocallyNoetherian S] (X : S.Alt) : IsLocallyNoetherian X.left :=
+  LocallyOfFiniteType.isLocallyNoetherian X.hom
+
+/-- Over a locally noetherian base, every morphism of alteration objects is quasi-compact: its
+target is locally noetherian, hence quasi-separated over the base. -/
+instance [IsLocallyNoetherian S] {X Y : S.Alt} (f : X ⟶ Y) : QuasiCompact f.hom.left := by
+  have : QuasiCompact (f.hom.left ≫ Y.hom) := by
+    rw [Over.w f.hom]
+    infer_instance
+  exact QuasiCompact.of_comp f.hom.left Y.hom
+
 /-- The reduction of the base, viewed as an object of alt/S. -/
 noncomputable abbrev reduction (S : Scheme.{u}) : S.Alt :=
   mk S.nilradical.subschemeι
-    (S.nilradical.subschemeι.isMaximallyDominating_of_generalizingMap
-      ((S.nilradical.subschemeι.isClosedEmbedding.isEmbedding.isOpenEmbedding_of_surjective
-        (by
-          rw [← Set.range_eq_univ, IdealSheafData.range_subschemeι, support_nilradical,
-            TopologicalSpace.Closeds.coe_top])).generalizingMap))
+    S.nilradical.subschemeι.isMaximallyDominating_of_isUniversalHomeomorphism
     S.nilradical.subschemeι.isFiniteOverGenericPoints_of_isFinite
 
 /-- The canonical morphism from an alteration object to the reduction of its base. -/

@@ -111,20 +111,21 @@ private theorem clutchingNumber_prod_map_prodMk_const {x : P} (m : M) (p : Ω^ (
         ((FiberBundle.continuous_totalSpaceMk G₂ Lc.Fiber m).comp (L₀.continuous.comp h₂))
     -- Into the tangent bundle of `P × M`, the map is the pair of the two tangent vectors.
     have h₄ : Continuous fun v : TotalSpace (G₁ × G₂) (Jc.Fiber ×ᵇ Bundle.Trivial P G₂) ↦
-        (⟨(v.proj, m), (Jc.fiberEquiv v.proj v.snd.1, Lc.fiberEquiv m (L₀ v.snd.2))⟩ :
+        (⟨(v.proj, m), (Manifold.tangentSpaceProdEquiv (v.proj, m)).symm
+          (Jc.fiberEquiv v.proj v.snd.1, Lc.fiberEquiv m (L₀ v.snd.2))⟩ :
           TangentBundle (I.prod I') (P × M)) :=
       ((contMDiff_equivTangentBundleProd_symm (n := 0)).continuous.comp
         (h₁.prodMk h₃)).congr fun v ↦ by
           simp only [Function.comp_apply,
             Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply]
-          -- `equivTangentBundleProd` pairs base points and pairs vectors, by definition; its
-          -- `simps` lemmas only describe the two fields separately.
-          rfl
-    refine ((Pc.totalSpaceHomeomorph (G₁ × G₂)).symm.continuous.comp h₄).congr fun v ↦ ?_
-    simp only [Φ, Function.comp_apply, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.refl_apply,
-      Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply]
-    rw [prodFiberEquiv_apply]
+          exact (Manifold.mk_tangentSpaceProdEquiv_symm (v.proj, m) _ _).symm
+    refine (Pc.continuous_totalSpaceMk_fiberEquiv_symm (G₁ × G₂) h₄).congr fun v ↦ ?_
+    simp only [Φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.prodCongr_apply,
+      ContinuousLinearEquiv.refl_apply]
+    rw [prodFiberEquiv_apply, Manifold.tangentSpaceProdEquiv_symm_apply]
+    -- The two sides differ only in whether the pair of vectors is typed in the product of the
+    -- tangent spaces or in the tangent space of the product, which are the same type.
+    rfl
   rw [clutchingNumber_map_of_continuousLinearEquiv _ Φ hΦ rfl p, clutchingNumber_prod,
     clutchingNumber_trivial, add_zero]
 

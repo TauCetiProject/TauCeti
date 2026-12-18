@@ -27,6 +27,9 @@ quotient.
   of a possibly nonunital ring by a two-sided ideal.
 * `TwoSidedIdeal.Quotient.mk`: the canonical surjective nonunital ring homomorphism `A →ₙ+* A ⧸ I`,
   with kernel `I` (`TwoSidedIdeal.Quotient.ker_mk`).
+* `TwoSidedIdeal.Quotient.mkRingHom` and `TwoSidedIdeal.Quotient.mkₐ`: the quotient map as a unital
+  ring homomorphism and as an algebra homomorphism, when `A` is unital, with kernel `I`
+  (`TwoSidedIdeal.Quotient.ker_mkₐ`).
 * `TwoSidedIdeal.Quotient.lift` and `TwoSidedIdeal.Quotient.factor`: universal descent of nonunital
   ring homomorphisms through `A ⧸ I` and canonical maps between quotients.
 * `TwoSidedIdeal.Quotient.opEquiv`: the canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op`,
@@ -407,6 +410,22 @@ theorem mk_algebraMap (I : TwoSidedIdeal A) (r : R) :
 @[simp]
 theorem mkRingHom_comp_algebraMap (I : TwoSidedIdeal A) :
     (mkRingHom I).comp (algebraMap R A) = algebraMap R (A ⧸ I) := (rfl)
+
+variable (R) in
+/-- The canonical `R`-algebra homomorphism `A →ₐ[R] A ⧸ I`. -/
+def mkₐ (I : TwoSidedIdeal A) : A →ₐ[R] A ⧸ I :=
+  { mkRingHom I with commutes' _ := rfl }
+
+@[simp]
+theorem coe_mkₐ (I : TwoSidedIdeal A) : ⇑(mkₐ R I) = mk I := (rfl)
+
+theorem mkₐ_surjective (I : TwoSidedIdeal A) : Function.Surjective (mkₐ R I) :=
+  mk_surjective I
+
+@[simp]
+theorem ker_mkₐ (I : TwoSidedIdeal A) : TwoSidedIdeal.ker (mkₐ R I) = I := by
+  ext x
+  rw [TwoSidedIdeal.mem_ker, coe_mkₐ, eq_zero_iff_mem]
 
 end Quotient
 

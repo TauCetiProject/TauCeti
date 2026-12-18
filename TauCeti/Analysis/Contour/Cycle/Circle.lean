@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Contour.Cycle.Winding
 public import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
 import TauCeti.Analysis.Contour.Cycle.Trace
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Circles as contour cycles
@@ -30,6 +31,8 @@ such as Banach-algebra resolvents.
 
 * `TauCeti.Contour.Cycle.integral_circleCycle`: its cycle integral is the circle integral.
 * `TauCeti.Contour.Cycle.trace_circleCycle`: its trace is the sphere.
+* `TauCeti.Contour.Cycle.isIn_circleCycle_iff`: a circle of nonnegative radius lies in a set
+  exactly when its sphere does.
 * `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt`,
   `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist`,
   `TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt_abs`,
@@ -100,6 +103,12 @@ theorem integral_circleCycle {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
 @[simp]
 theorem trace_circleCycle (c : ℂ) (R : ℝ) : trace (circleCycle c R) = sphere c |R| := by
   rw [circleCycle, circleCurve, trace_of_raw, Complex.image_circleMap_uIcc]
+
+/-- A circle of nonnegative radius `R` lies in a set exactly when the sphere of radius `R` does. -/
+@[simp]
+theorem isIn_circleCycle_iff {c : ℂ} {R : ℝ} {Ω : Set ℂ} (hR : 0 ≤ R) :
+    IsIn (circleCycle c R) Ω ↔ sphere c R ⊆ Ω := by
+  rw [isIn_iff, trace_circleCycle, abs_of_nonneg hR]
 
 /-- The circle cycle winds once around every point inside its disc. -/
 theorem windingNumber_circleCycle_eq_one_of_dist_lt {c w : ℂ} {R : ℝ} (hw : dist w c < R) :

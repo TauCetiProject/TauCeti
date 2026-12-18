@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
+public import TauCeti.LinearAlgebra.IntegralLattice.OrthogonalGroup
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -52,6 +53,8 @@ at most one `SO(L)` is trivial, and in rank one `O(L) = {±1}`.
 * `TauCeti.IntegralLattice.Isometry.toIsometryGroup`: a self-isometry as an element of the isometry
   group of the rational form, with partial inverse
   `TauCeti.IntegralLattice.Isometry.ofIsometryGroup`.
+* `TauCeti.IntegralLattice.Isometry.toOrthogonalGroup`: a self-isometry as an element of the
+  orthogonal group of the rational norm form.
 * `TauCeti.IntegralLattice.Isometry.reductionHom`: the action of `O(L)` on `L / d L`, and
   `TauCeti.IntegralLattice.Isometry.congruenceSubgroup`: its kernel.
 * `TauCeti.IntegralLattice.Isometry.conjMulEquiv`: conjugation by an isometry `L ≅ M`, as a group
@@ -116,6 +119,20 @@ theorem one_def : (1 : Isometry L L) = refl L := (rfl)
 theorem mul_def (f g : Isometry L L) : f * g = g.trans f := (rfl)
 
 theorem inv_def (f : Isometry L L) : f⁻¹ = f.symm := (rfl)
+
+/-- The rational linear equivalence underlying a product `f * g` of self-isometries is the
+equivalence underlying `g` followed by the one underlying `f`. This is not a simp lemma: the
+simp normal form of a product applied to a vector is `f (g x)`, as in `mul_apply`. -/
+theorem toLinearEquiv_mul (f g : Isometry L L) :
+    ((f * g : Isometry L L) : V ≃ₗ[ℚ] V) = (g : V ≃ₗ[ℚ] V).trans (f : V ≃ₗ[ℚ] V) := by
+  rw [mul_def, toLinearEquiv_trans]
+
+/-- The rational linear equivalence underlying the inverse of a self-isometry is the inverse of
+the underlying equivalence. This is not a simp lemma: the simp normal form of the inverse
+applied to a vector is `f.symm x`, as in `inv_apply`. -/
+theorem toLinearEquiv_inv (f : Isometry L L) :
+    ((f⁻¹ : Isometry L L) : V ≃ₗ[ℚ] V) = (f : V ≃ₗ[ℚ] V).symm := by
+  rw [inv_def, toLinearEquiv_symm]
 
 @[simp]
 theorem one_apply (x : V) : (1 : Isometry L L) x = x := refl_apply L x
@@ -188,6 +205,16 @@ def neg (L : IntegralLattice V) : Isometry L L where
 @[simp]
 theorem neg_apply (L : IntegralLattice V) (x : V) : neg L x = -x := (rfl)
 
+/-- Negation is distinct from the identity isometry in a nontrivial ambient space. -/
+theorem neg_ne_refl (L : IntegralLattice V) [Nontrivial V] : neg L ≠ refl L := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  intro h
+  have he : -x = x := by
+    simpa only [neg_apply, refl_apply] using congrArg (fun e : Isometry L L ↦ e x) h
+  have hz : (2 : ℚ) • x = 0 := by
+    rwa [two_smul, ← neg_eq_iff_add_eq_zero]
+  exact hx ((smul_eq_zero.mp hz).resolve_left two_ne_zero)
+
 /-- Negation restricts to negation of the carrier. -/
 @[simp]
 theorem carrierEquiv_neg (L : IntegralLattice V) : (neg L).carrierEquiv = LinearEquiv.neg ℤ := by
@@ -199,6 +226,11 @@ theorem carrierEquiv_neg (L : IntegralLattice V) : (neg L).carrierEquiv = Linear
 theorem neg_mul_neg (L : IntegralLattice V) : neg L * neg L = 1 := by
   ext x
   simp
+
+/-- Negation has order `2` in `O(L)` when the ambient space is nontrivial. -/
+@[simp]
+theorem orderOf_neg (L : IntegralLattice V) [Nontrivial V] : orderOf (neg L) = 2 :=
+  orderOf_eq_prime (by rw [sq, neg_mul_neg]) (neg_ne_refl L)
 
 /-- Negation generates a normal subgroup of the full lattice isometry group. -/
 instance instNormalZpowersNeg (L : IntegralLattice V) : (Subgroup.zpowers (neg L)).Normal :=
@@ -216,6 +248,13 @@ theorem mem_zpowers_neg_iff {e : Isometry L L} :
 theorem mk_neg_eq_one (L : IntegralLattice V) :
     ((neg L : Isometry L L) : Isometry L L ⧸ Subgroup.zpowers (neg L)) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_zpowers _)
+
+/-- The isometry group of a lattice in a nontrivial space has twice as many elements as its
+quotient by negation. -/
+theorem two_mul_natCard_quotient_zpowers_neg (L : IntegralLattice V) [Nontrivial V] :
+    2 * Nat.card (Isometry L L ⧸ Subgroup.zpowers (neg L)) = Nat.card (Isometry L L) := by
+  rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.zpowers (neg L)),
+    Nat.card_zpowers, orderOf_neg, mul_comm]
 
 /-- The determinant of negation is `(-1) ^ rank L`. -/
 @[simp]
@@ -419,6 +458,23 @@ theorem toIsometryGroup_apply (g : Isometry L L) (x : V) :
 theorem toIsometryGroup_injective (L : IntegralLattice V) :
     Function.Injective (toIsometryGroup L) := fun g h hgh ↦
   Isometry.ext fun x ↦ by simpa using LinearEquiv.congr_fun (congrArg Subtype.val hgh) x
+
+/-- A self-isometry of `L`, as an element of the orthogonal group of the rational norm form
+`L.norm`: the isometry group of the rational form, identified with that orthogonal group by
+`TauCeti.IntegralLattice.orthogonalGroup_norm`. -/
+noncomputable def toOrthogonalGroup (L : IntegralLattice V) :
+    Isometry L L →* QuadraticMap.orthogonalGroup L.norm :=
+  (MulEquiv.subgroupCongr (orthogonalGroup_norm L).symm).toMonoidHom.comp (toIsometryGroup L)
+
+@[simp]
+theorem toOrthogonalGroup_apply (g : Isometry L L) (x : V) :
+    (toOrthogonalGroup L g : V ≃ₗ[ℚ] V) x = g x := by
+  simp [toOrthogonalGroup]
+
+theorem toOrthogonalGroup_injective (L : IntegralLattice V) :
+    Function.Injective (toOrthogonalGroup L) := fun g h hgh ↦
+  Isometry.ext fun x ↦ by
+    simpa using LinearEquiv.congr_fun (congrArg Subtype.val hgh) x
 
 /-- A rational isometry of `L` which, together with its inverse, maps the carrier into itself is an
 isometry of `L`. -/

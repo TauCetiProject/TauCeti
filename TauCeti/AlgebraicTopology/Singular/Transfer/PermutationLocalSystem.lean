@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Covering
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
 
 /-!

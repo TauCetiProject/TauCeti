@@ -11,7 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -23,6 +23,8 @@ neighbourhood of `x`, then the epigraph has nonempty interior and the point `(x,
 boundary is separated from that interior by a continuous linear functional on `E × ℝ`; the
 separating hyperplane is not vertical, and its slope is a continuous linear subgradient of `f`
 at `x`. In particular `f` has a subgradient at every point where it is finite and continuous.
+Applied to a real function convex on a neighbourhood of a point of continuity and extended by `⊤`
+elsewhere, this gives a supporting affine function at that point.
 
 ## Main results
 
@@ -35,6 +37,9 @@ at `x`. In particular `f` has a subgradient at every point where it is finite an
 * `TauCeti.nonempty_subdifferential_of_eventually_le`: a convex function that is finite at `x`
   and bounded above near `x` has a continuous linear subgradient at `x`.
 * `TauCeti.nonempty_subdifferential_of_continuousAt`: the same at a point of continuity.
+* `ConvexOn.exists_continuousLinearMap_add_le`, `ConcaveOn.exists_continuousLinearMap_le_add`: a
+  real function convex (or concave) on a neighbourhood of a point and continuous at that point has
+  a supporting affine function there with continuous linear slope.
 
 ## References
 
@@ -79,20 +84,9 @@ variable [AddCommGroup E] [Module ℝ E] [IsTopologicalAddGroup E] [ContinuousSM
 /-- A function with convex real epigraph on a real topological vector space that is bounded above
 near a point where it is not `⊥` takes the value `⊥` nowhere. -/
 theorem apply_ne_bot_of_eventually_le {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    {x : E} (hx : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (y : E) : f y ≠ ⊥ := by
-  intro hy
-  -- A point `z = x - c • (y - x)` with `c > 0` and `f z ≤ M` lies on the far side of `x`.
-  have hcont : Tendsto (fun c : ℝ ↦ x - c • (y - x)) (𝓝 0) (𝓝 x) := by
-    simpa using tendsto_const_nhds.sub ((continuous_id.smul continuous_const).tendsto' 0 0
-      (zero_smul ℝ (y - x)))
-  obtain ⟨c, hcM, hc⟩ :=
-    ((hcont.eventually hM).filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin |>.exists
-      (f := 𝓝[>] (0 : ℝ))
-  have hc : 0 < c := hc
-  -- Along the ray from `z` through `y`, the value `⊥` at `y` propagates back to `x`.
-  have hbot := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x - c • (y - x)) (d := y - x)
-    (t := 1 + c) (s := c) hcM (by convert hy using 2; module) hc (by linarith)
-  exact hx (by convert hbot using 2; module)
+    {x : E} (hx : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (y : E) : f y ≠ ⊥ :=
+  (bot_lt_of_convex_epigraph hf
+    (mem_interior_iff_mem_nhds.2 (hM.mono fun _ h ↦ h.trans_lt (EReal.coe_lt_top M))) hx y).ne'
 
 /-- **Subgradients from local upper bounds.** On a real topological vector space, a function with
 convex real epigraph that is finite at `x` and bounded above on a neighbourhood of `x` has a
@@ -145,3 +139,46 @@ theorem nonempty_subdifferential_of_continuousAt (hf : Convex ℝ {p : E × ℝ 
   exact nonempty_subdifferential_of_eventually_le hf hxb hM
 
 end TauCeti
+
+open Topology ContinuousLinearMap
+
+/-- **Supporting affine functions.** A function `g` convex on a neighbourhood `s` of `a` and
+continuous at `a` lies above an affine function through `(a, g a)` on `s`: there is a continuous
+linear `ℓ` with `g a + ℓ (x - a) ≤ g x` for every `x ∈ s`. -/
+theorem ConvexOn.exists_continuousLinearMap_add_le {F : Type*} [AddCommGroup F]
+    [TopologicalSpace F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+    {s : Set F} {g : F → ℝ} {a : F} (hg : ConvexOn ℝ s g) (hs : s ∈ 𝓝 a)
+    (hgc : ContinuousAt g a) : ∃ ℓ : F →L[ℝ] ℝ, ∀ x ∈ s, g a + ℓ (x - a) ≤ g x := by
+  classical
+  have ha : a ∈ s := mem_of_mem_nhds hs
+  -- Extended by `⊤` off `s`, `g` is still continuous at `a`, so it has a continuous linear
+  -- subgradient there.
+  let G : F → EReal := fun x ↦ if x ∈ s then (g x : EReal) else ⊤
+  have hepi : {p : F × ℝ | G p.1 ≤ p.2} = {p | p.1 ∈ s ∧ g p.1 ≤ p.2} := by
+    ext p
+    by_cases hp : p.1 ∈ s
+    · simp only [G, hp, ite_true, Set.mem_ofPred_eq, true_and]
+      exact_mod_cast Iff.rfl
+    · simp [G, hp]
+  have hGa : (fun x ↦ (g x : EReal)) =ᶠ[𝓝 a] G :=
+    Filter.mem_of_superset hs fun x hx ↦ by simp [G, hx]
+  obtain ⟨ℓ, hℓ⟩ := TauCeti.nonempty_subdifferential_of_continuousAt
+    (hepi ▸ hg.convex_epigraph) (by simp [G, ha]) (by simp [G, ha])
+    ((continuous_coe_real_ereal.continuousAt.comp hgc).congr hGa)
+  refine ⟨ℓ, fun x hx ↦ ?_⟩
+  have h := ((TauCeti.mem_subdifferential_iff _).1 hℓ).2.2 x
+  simp only [G, hx, ha, ite_true, LinearMap.flip_apply, topDualPairing_apply] at h
+  rwa [← EReal.coe_add, EReal.coe_le_coe_iff] at h
+
+/-- **Supporting affine functions.** A function `g` concave on a neighbourhood `s` of `a` and
+continuous at `a` lies below an affine function through `(a, g a)` on `s`: there is a continuous
+linear `ℓ` with `g x ≤ g a + ℓ (x - a)` for every `x ∈ s`. -/
+theorem ConcaveOn.exists_continuousLinearMap_le_add {F : Type*} [AddCommGroup F]
+    [TopologicalSpace F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+    {s : Set F} {g : F → ℝ} {a : F} (hg : ConcaveOn ℝ s g) (hs : s ∈ 𝓝 a)
+    (hgc : ContinuousAt g a) : ∃ ℓ : F →L[ℝ] ℝ, ∀ x ∈ s, g x ≤ g a + ℓ (x - a) := by
+  obtain ⟨ℓ, hℓ⟩ := hg.neg.exists_continuousLinearMap_add_le hs hgc.neg
+  refine ⟨-ℓ, fun x hx ↦ ?_⟩
+  have h := hℓ x hx
+  simp only [Pi.neg_apply, neg_apply] at h ⊢
+  linarith

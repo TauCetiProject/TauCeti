@@ -31,6 +31,9 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 -- This import is private: the standard orthonormal basis is used only inside the proof of
 -- `HasWeakLineDerivOn.integral_inner_lineDeriv_eq_neg`.
 import Mathlib.Analysis.InnerProductSpace.PiL2
+-- This import is private: the exponent comparison `exists_eLpNorm_le_mul_eLpNorm_of_le` is used
+-- only inside the proof of `exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le`.
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Weak derivatives on an open set
@@ -160,6 +163,8 @@ weaken them for no gain.
   `Ω`.
 * `TauCeti.HasWeakLineDerivOn.mono` and `TauCeti.HasWeakFDerivOn.mono`: a weak derivative on `Ω`
   is one on every smaller open set.
+* `TauCeti.exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le`: on an open set of finite measure, a
+  common `Lᵖ` bound for weak derivatives of a family gives a common `Lᵠ` bound for every `q ≤ p`.
 * `TauCeti.HasWeakLineDerivOn.congr_ae` and `.congr_ae_deriv`, together with their
   `TauCeti.HasWeakFDerivOn` counterparts: the notion only sees the function and its weak
   derivative up to almost-everywhere equality on `Ω`.
@@ -237,7 +242,7 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace
+open _root_.MeasureTheory TopologicalSpace
 open scoped ContDiff Distributions
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -354,6 +359,19 @@ theorem HasWeakLineDerivOn.mono {Ω' : Opens E} (h : HasWeakLineDerivOn μ Ω u 
 /-- A weak Fréchet derivative on `Ω` is one on every smaller open set. -/
 theorem HasWeakFDerivOn.mono {U : E → E →L[ℝ] F} {Ω' : Opens E} (h : HasWeakFDerivOn μ Ω u U)
     (hΩ : Ω' ≤ Ω) : HasWeakFDerivOn μ Ω' u U := fun v => (h v).mono hΩ
+
+open scoped ENNReal NNReal in
+/-- On an open set `Ω` of finite measure, a bound in `Lᵖ(Ω)` for weak derivatives of a family of
+functions gives one in `Lᵠ(Ω)` for every `q ≤ p`. -/
+theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le {p q : ℝ≥0∞} (hqp : q ≤ p)
+    (hΩ : μ Ω ≠ (∞ : ℝ≥0∞)) {ι : Type*} {w : ι → E → F} {c : ℝ≥0}
+    (hc : ∀ i, ∃ U, HasWeakFDerivOn μ Ω (w i) U ∧ eLpNorm U p (μ.restrict Ω) ≤ c) :
+    ∃ c' : ℝ≥0, ∀ i, ∃ U, HasWeakFDerivOn μ Ω (w i) U ∧ eLpNorm U q (μ.restrict Ω) ≤ c' := by
+  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hΩ
+  obtain ⟨c', hc'⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ.restrict Ω) (E := E →L[ℝ] F) hqp
+  refine ⟨c' * c, fun i => ?_⟩
+  obtain ⟨U, hU, hUc⟩ := hc i
+  exact ⟨U, hU, (hc' U).trans (by push_cast; gcongr)⟩
 
 /-- Every direction of a weak Fréchet derivative is a weak directional derivative. -/
 theorem HasWeakFDerivOn.hasWeakLineDerivOn {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U)
@@ -842,6 +860,24 @@ theorem _root_.Module.Basis.hasWeakFDerivOn_of_forall {ι : Type*} [CompleteSpac
     simp
   rw [hy] at key
   exact key.congr_ae_deriv (Filter.Eventually.of_forall hval)
+
+/-- Weak derivatives along a finite basis assemble into a weak Fréchet derivative by summing
+against the coordinate functionals. Local integrability of `u` is required separately for an
+empty basis. -/
+theorem _root_.Module.Basis.hasWeakFDerivOn_sum_smulRight {ι : Type*} [Fintype ι]
+    [FiniteDimensional ℝ E] [CompleteSpace F] (b : Module.Basis ι ℝ E)
+    {g : ι → E → F} (hu : LocallyIntegrableOn u Ω μ)
+    (hg : ∀ i, HasWeakLineDerivOn μ Ω u (g i) (b i)) :
+    HasWeakFDerivOn μ Ω u
+      (fun x => ∑ i, (b.coord i).toContinuousLinearMap.smulRight (g i x)) := by
+  classical
+  apply b.hasWeakFDerivOn_of_forall hu
+  intro i
+  have h : ∀ x, (∑ j, (b.coord j).toContinuousLinearMap.smulRight (g j x)) (b i) =
+      g i x := by
+    intro x
+    simp [b.coord_apply, b.repr_self, Finsupp.single_apply]
+  simpa only [h] using hg i
 
 end Basis
 

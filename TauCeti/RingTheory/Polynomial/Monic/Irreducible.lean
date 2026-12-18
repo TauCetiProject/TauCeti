@@ -34,6 +34,8 @@ monic quadratic factors, in the domain itself.
   finitely many.
 * `TauCeti.finite_monicIrreducible_natDegree_le`: over a finite semiring there are finitely many
   monic irreducibles of bounded degree.
+* `TauCeti.ncard_setOf_monicIrreducible_natDegree_eq`: counting the monic irreducibles of degree
+  `d` in the subtype of monic irreducibles gives `(monicIrreduciblesOfDegree R d).ncard`.
 * `TauCeti.Polynomial.exists_finset_monic_irreducible_mem_of_natDegree_le`: over a finite
   coefficient ring, a finite set of monic irreducibles contains every monic irreducible of degree
   at most `n`.
@@ -49,6 +51,8 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.ncard_monicIrreduciblesOfDegree_one_sdiff_singleton_X`: over a finite domain with `q`
   elements there are `q - 1` monic irreducible polynomials of degree one other than `X`; over an
   infinite domain both sides of this `ncard` identity are `0` by convention.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite`: over an infinite domain the
+  monic irreducibles of each degree form an empty or infinite set, so their `ncard` is `0`.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_three`: a monic cubic over an integrally
   closed domain with no root in it is irreducible over the fraction field.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_four`: a monic quartic over an integrally
@@ -169,6 +173,28 @@ both sides are `0` by convention (`ncard` of an infinite set and `Nat.card R` ar
     (mem_monicIrreduciblesOfDegree_iff.mpr ⟨monic_X, irreducible_X, natDegree_X⟩),
     ncard_monicIrreduciblesOfDegree_one R]
 
+/-- Over an infinite domain `R`, the set of monic irreducible polynomials of degree `d` is empty
+or infinite, so its `ncard` is `0`. -/
+@[simp] theorem ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite [Infinite R] (d : ℕ) :
+    (monicIrreduciblesOfDegree R d).ncard = 0 := by
+  rcases (monicIrreduciblesOfDegree R d).eq_empty_or_nonempty with h | ⟨f, hf⟩
+  · simp [h]
+  obtain ⟨hm, hi, hd⟩ := mem_monicIrreduciblesOfDegree_iff.mp hf
+  refine Set.Infinite.ncard fun hfin ↦ ?_
+  -- The translates `f(X + a)` lie in the set, and their constant terms are the values `f(a)`.
+  have hsub : Set.range f.eval ⊆ eval 0 '' monicIrreduciblesOfDegree R d := by
+    rintro _ ⟨a, rfl⟩
+    refine ⟨taylor a f, mem_monicIrreduciblesOfDegree_iff.mpr
+      ⟨(leadingCoeff_taylor ..).trans hm,
+        by simpa only [← coe_taylorEquiv, AlgEquiv.toLinearMap_apply] using
+          (MulEquiv.irreducible_iff (f := taylorEquiv a)).mpr hi,
+        (natDegree_taylor f a).trans hd⟩, by simp [taylor_eval]⟩
+  -- A nonconstant polynomial has finite fibers, so the preimage `univ` of its range is finite.
+  have := f.tendstoCofinite_of_natDegree_ne_zero (hm.natDegree_pos_of_not_isUnit hi.not_isUnit).ne'
+  have hpre := Filter.TendstoCofinite.finite_preimage f.eval ((hfin.image _).subset hsub)
+  rw [Set.preimage_range] at hpre
+  exact Set.infinite_univ hpre
+
 end Domain
 
 end Polynomial
@@ -184,13 +210,53 @@ theorem finite_monicIrreducible_natDegree_le (R : Type*) [Semiring R] [Finite R]
   exact ((Polynomial.finite_setOf_monic_natDegree_eq R d).preimage
     Subtype.val_injective.injOn).subset fun p hp ↦ ⟨p.property.1, hp⟩
 
+/-- The monic irreducibles of degree `d`, taken in the subtype of monic irreducibles, are as many
+as the elements of `Polynomial.monicIrreduciblesOfDegree R d`. -/
+theorem ncard_setOf_monicIrreducible_natDegree_eq (R : Type*) [Semiring R] (d : ℕ) :
+    {p : {p : Polynomial R // p.Monic ∧ Irreducible p} |
+      (p : Polynomial R).natDegree = d}.ncard =
+      (Polynomial.monicIrreduciblesOfDegree R d).ncard := by
+  rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
+  congr 1
+  ext g
+  simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, exists_and_right, exists_eq_right,
+    Polynomial.mem_monicIrreduciblesOfDegree_iff]
+  tauto
+
 end TauCeti
 
 namespace TauCeti.Polynomial
 
 open _root_.Polynomial
 
+/-- Monic irreducible polynomials over a semiring. -/
+abbrev MonicIrreducible (R : Type*) [Semiring R] := {q : R[X] // q.Monic ∧ Irreducible q}
+
 variable (R : Type*) [Semiring R]
+
+/-- The degree-`d` stratum of monic irreducibles is equivalent to the subtype of
+`Polynomial.monicIrreduciblesOfDegree R d`. -/
+def monicIrreducibleDegreeEquiv (d : ℕ) :
+    {q : MonicIrreducible R // q.val.natDegree = d} ≃ monicIrreduciblesOfDegree R d :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (fun q : R[X] ↦ q.Monic ∧ Irreducible q)
+    (fun q ↦ q.natDegree = d)).trans (Equiv.subtypeEquivRight fun q ↦ by
+      rw [mem_monicIrreduciblesOfDegree_iff, and_assoc])
+
+/-- The degree-stratum equivalence preserves the underlying polynomial. -/
+@[simp]
+theorem monicIrreducibleDegreeEquiv_apply {d : ℕ}
+    (q : {q : MonicIrreducible R // q.val.natDegree = d}) :
+    (monicIrreducibleDegreeEquiv R d q).val = q.val.val := by
+  simp [monicIrreducibleDegreeEquiv]
+
+/-- The inverse degree-stratum equivalence retains the monic irreducible polynomial. -/
+@[simp]
+theorem monicIrreducibleDegreeEquiv_symm_apply {d : ℕ} (q : monicIrreduciblesOfDegree R d) :
+    ((monicIrreducibleDegreeEquiv R d).symm q).val =
+      ⟨q.val, (mem_monicIrreduciblesOfDegree_iff.mp q.property).1,
+        (mem_monicIrreduciblesOfDegree_iff.mp q.property).2.1⟩ := by
+  apply Subtype.ext
+  simp [monicIrreducibleDegreeEquiv]
 
 /-- Over a finite semiring, some finite set of monic irreducible polynomials contains every monic
 irreducible polynomial of degree at most `n`. -/

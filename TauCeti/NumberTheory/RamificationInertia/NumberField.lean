@@ -7,14 +7,20 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.RamificationInertia.Tower
+import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.NumberTheory.NumberField.Ideal.Norm
 
 /-!
-# Ramification indices in an extension of number fields
+# Ramification indices and inertia degrees in an extension of number fields
 
 A consequence of the general ramification bounds for the rings of integers of number fields.
 `TauCeti.NumberTheory.RamificationInertia.Tower` states it for a finite flat extension of
 domains; here it is transported to the fields themselves, so the bound is `[F : K]` rather than
 the rank of `𝓞 F` over `𝓞 K`.
+
+For an extension `F / K` of number fields, a prime `P` of `𝓞 F` above an ideal `v` of `𝓞 K` with
+full residue degree `[F : K]` already has the absolute norm of `v 𝓞 F`, so `v 𝓞 F = P`: the
+ideal `v` stays prime in `F`.
 
 ## Main results
 
@@ -23,6 +29,11 @@ the rank of `𝓞 F` over `𝓞 K`.
 * `Ideal.finrank_eq_one_of_ramificationIdx_eq_finrank`: in a tower `K ≤ E ≤ B`, a
   prime of `𝓞 B` with `e(𝔔 / 𝓞 E) = [B : K]` — the full tower degree, not merely `[B : E]` —
   forces `[E : K] = 1`.
+* `Ideal.map_algebraMap_eq_of_inertiaDeg_eq_finrank`: for an extension `F / K` of number fields,
+  an ideal `v` of `𝓞 K` with a prime above it of full residue degree `[F : K]` generates that
+  prime.
+* `Ideal.inertiaDeg_map_of_isPrime_map`: conversely, if a prime `v` of `𝓞 K` stays prime in `F`,
+  then `v 𝓞 F` has residue degree `[F : K]` over `v`.
 -/
 
 public section
@@ -78,3 +89,43 @@ theorem _root_.Ideal.finrank_eq_one_of_ramificationIdx_eq_finrank {K : Type*} [F
   exact le_antisymm (Nat.le_of_mul_le_mul_right hle Module.finrank_pos) Module.finrank_pos
 
 end TauCeti.NumberField
+
+namespace Ideal
+
+open Module NumberField
+
+/-- An ideal `v` of `𝓞 K` stays prime in an extension `F` of number fields as soon as some prime
+`P` of `𝓞 F` above it has residue degree `[F : K]` over `v`: then `v 𝓞 F = P`. -/
+theorem map_algebraMap_eq_of_inertiaDeg_eq_finrank {K F : Type*} [Field K] [NumberField K]
+    [Field F] [NumberField F] [Algebra K F] {v : Ideal (𝓞 K)} (P : Ideal (𝓞 F)) [P.IsPrime]
+    [P.LiesOver v] (hP : P.inertiaDeg (𝓞 K) = finrank K F) :
+    v.map (algebraMap (𝓞 K) (𝓞 F)) = P := by
+  obtain rfl | hv := eq_or_ne v ⊥
+  · rw [map_bot, eq_bot_of_liesOver_bot (𝓞 K) P]
+  obtain ⟨J, hJ⟩ := dvd_iff_le.mpr (map_le_iff_le_comap.mpr (P.over_def v).le)
+  have hN : absNorm (v.map (algebraMap (𝓞 K) (𝓞 F))) = absNorm P := by
+    rw [absNorm_algebraMap_ringOfIntegers, ← hP, absNorm_pow_inertiaDeg v P]
+  have hP₀ : absNorm P ≠ 0 := by
+    rw [← absNorm_pow_inertiaDeg v P]
+    exact pow_ne_zero _ (absNorm_eq_zero_iff.not.mpr hv)
+  rw [hJ, map_mul, Nat.mul_eq_left hP₀, absNorm_eq_one_iff] at hN
+  rw [hJ, hN, mul_top]
+
+/-- **The residue degree above an inert prime.** If a prime `v` of `𝓞 K` stays prime in an
+extension `F` of number fields, then `v 𝓞 F` has residue degree `[F : K]` over `v`: its absolute
+norm is both `N(v) ^ f` and `N(v) ^ [F : K]`. -/
+theorem inertiaDeg_map_of_isPrime_map {K F : Type*} [Field K] [NumberField K] [Field F]
+    [NumberField F] [Algebra K F] (v : Ideal (𝓞 K)) [v.IsPrime]
+    [(v.map (algebraMap (𝓞 K) (𝓞 F))).IsPrime] :
+    (v.map (algebraMap (𝓞 K) (𝓞 F))).inertiaDeg (𝓞 K) = finrank K F := by
+  obtain rfl | hv := eq_or_ne v ⊥
+  · rw [map_bot, inertiaDeg_bot_eq_finrank, IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F]
+  have := IsPrime.isMaximal ‹_› hv
+  have : (v.map (algebraMap (𝓞 K) (𝓞 F))).LiesOver v :=
+    ⟨(comap_map_eq_self_of_isMaximal _ IsPrime.ne_top').symm⟩
+  have h := absNorm_pow_inertiaDeg v (v.map (algebraMap (𝓞 K) (𝓞 F)))
+  rw [absNorm_algebraMap_ringOfIntegers] at h
+  exact Nat.pow_right_injective (Nat.one_lt_iff_ne_zero_and_ne_one.2
+    ⟨absNorm_eq_zero_iff.not.2 hv, absNorm_eq_one_iff.not.2 IsPrime.ne_top'⟩) h
+
+end Ideal

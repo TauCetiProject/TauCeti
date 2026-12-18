@@ -65,6 +65,13 @@ theorem mem_Gamma0Projective_mk (N : ℕ) (A : SL(2, ℤ)) :
   · intro hA
     exact ⟨A, hA, rfl⟩
 
+/-- The parabolic subgroup `⟨T⟩` lies in `Gamma0Projective N` for every level `N`. -/
+theorem zpowers_T_le_Gamma0Projective (N : ℕ) :
+    Subgroup.zpowers (ModularGroup.T : PSL(2, ℤ)) ≤ Gamma0Projective N := by
+  rw [Subgroup.zpowers_le, mem_Gamma0Projective_mk,
+    CongruenceSubgroup.mem_Gamma0_iff_dvd]
+  simp [ModularGroup.coe_T]
+
 /-- The projective image of `Γ₀(N)` has the same index as `Γ₀(N)`: the quotient map's kernel,
 the center of `SL₂(ℤ)`, is already contained in `Γ₀(N)`. -/
 theorem Gamma0Projective_index (N : ℕ) :
@@ -112,6 +119,19 @@ theorem mem_GammaProjective_mk (N : ℕ) (A : SL(2, ℤ)) :
   · rintro (hA | hA)
     · exact ⟨A, hA, rfl⟩
     · exact ⟨-A, hA, Matrix.ProjectiveSpecialLinearGroup.mk_neg A⟩
+
+/-- The projective translation has exact period `N` modulo principal level `N`,
+including infinite order at level zero. -/
+@[simp]
+theorem coe_T_pow_mem_GammaProjective_iff (N m : ℕ) :
+    (ModularGroup.T : PSL(2, ℤ)) ^ m ∈ GammaProjective N ↔ N ∣ m := by
+  rw [← QuotientGroup.mk_pow, mem_GammaProjective_mk, CongruenceSubgroup.mem_Gamma_iff_dvd,
+    CongruenceSubgroup.mem_Gamma_iff_dvd]
+  have hT : ((ModularGroup.T ^ m : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![1, (m : ℤ); 0, 1] := by
+    rw [← zpow_natCast, ModularGroup.coe_T_zpow]
+  simp [hT, Int.natCast_dvd_natCast]
+  tauto
 
 instance GammaProjective_normal (N : ℕ) : (GammaProjective N).Normal :=
   (CongruenceSubgroup.Gamma_normal N).map _ (QuotientGroup.mk'_surjective _)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.Dual
 
@@ -18,7 +19,9 @@ Lowering a vector-bundle section with a regular metric preserves its regularity,
 for sections along a varying base map. This is the covector-valued version of Mathlib's
 `ContMDiffWithinAt.inner_bundle`. The metric itself is a regular section of the Hom bundle
 to the continuous dual. In finite rank its inverse is a regular Hom-bundle section as well.
-Lowering a finite family of sections at once gives a regular bundle map to a trivial bundle.
+Lowering a finite family of sections at once gives a regular bundle map to a trivial bundle, and
+contracting with a single regular section, `v ↦ ⟪σ x, v⟫`, is a regular bundle map to the trivial
+line bundle.
 -/
 
 public noncomputable section
@@ -90,6 +93,22 @@ theorem ContMDiffWithinAt.innerSL_bundle {n : ℕ∞ω}
     ext w
     exact (heq x v w).symm
   simpa only [hdual] using hd
+
+/-- Contraction with a `C^n` section `σ` through a `C^n` fibre metric, `v ↦ ⟪σ x, v⟫` on the fibre
+over `x`, is a `C^n` bundle map to the trivial line bundle. -/
+theorem ContMDiff.innerSL_bundle_totalSpace {n : ℕ∞ω} [IsContMDiffRiemannianBundle I n F V]
+    {σ : Π x, V x} (hσ : CMDiff n (T% σ)) :
+    ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, ℝ)) n
+      (fun p : TotalSpace F V ↦
+        (⟨p.proj, innerSL ℝ (σ p.proj) p.snd⟩ : TotalSpace ℝ (Trivial M ℝ))) := by
+  have hσ' : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x
+        (innerSL ℝ (σ x))) := fun x ↦
+    contMDiffWithinAt_univ.1 (ContMDiffWithinAt.innerSL_bundle (b := id) (hσ x).contMDiffWithinAt)
+  have hid : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) n
+      (fun p : TotalSpace F V ↦ TotalSpace.mk' F (E := V) p.proj p.snd) :=
+    contMDiff_id
+  exact (hσ'.comp (contMDiff_proj _)).clm_bundle_apply hid
 
 namespace TauCeti
 

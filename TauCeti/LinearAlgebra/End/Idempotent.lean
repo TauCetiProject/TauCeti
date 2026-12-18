@@ -9,14 +9,16 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 
 /-!
-# Ranges of idempotent endomorphisms
+# Idempotent endomorphisms and idempotents in a finrank-one ring
 
 Two idempotent endomorphisms `P` and `Q` of a module with `P * Q = 0` and `Q * P = 0` split the
 range of their sum: the range of `P + Q` is the sum of the ranges of `P` and `Q`, and these ranges
@@ -42,6 +44,19 @@ dimension are conjugate (`Module.End.exists_linearEquiv_semiconjBy_of_isIdempote
 adapted to the decomposition of the space as range plus kernel of one is carried to such a basis
 for the other.
 
+The generalized `0`-eigenspace of an idempotent endomorphism is its kernel, since `f ^ 2 = f`. So
+the dimension of the kernel of an idempotent of a finite-dimensional vector space is the
+multiplicity of `0` as a root of its characteristic polynomial. This is how the dimension of the
+kernel of an idempotent over `ZMod p` is read off from an integral lift of its matrix: the
+characteristic polynomial is compatible with reducing coefficients modulo `p`, while the dimension
+of a kernel is not.
+
+Finally, idempotents in a general ring: a ring of finrank one over a division ring, with the
+scalar action forming a scalar tower over its own multiplication, has only the trivial
+idempotents `0` and `1`, since every element is a scalar multiple of `1`. This feeds the
+semisimple-to-simple criterion in `TauCeti.RingTheory.SimpleModule.Endomorphism`, where it is
+applied to endomorphism rings.
+
 ## Main results
 
 * `IsIdempotentElem.disjoint_range_of_mul_eq_zero`: if `P` is idempotent and `P * Q = 0`, the
@@ -58,6 +73,13 @@ for the other.
   fixes its range and absorbs itself, `p.rangeRestrict (p y) = p.rangeRestrict y`.
 * `Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`: idempotent endomorphisms of a
   finite-dimensional vector space with ranges of equal dimension are conjugate.
+* `Module.End.maxGenEigenspace_zero_eq_ker_of_isIdempotentElem`: the generalized `0`-eigenspace
+  of an idempotent endomorphism is its kernel, so the dimension of the kernel is the multiplicity
+  of `0` as a root of the characteristic polynomial (`LinearMap.finrank_maxGenEigenspace_eq`).
+* `TauCeti.eq_zero_or_eq_one_of_finrank_eq_one_of_isIdempotentElem`: a ring that is
+  one-dimensional over a division ring acting on it by a scalar tower has no idempotents other
+  than `0` and `1`, since every element is a scalar multiple of the identity and a scalar
+  idempotent in a division ring is `0` or `1`.
 
 ## References
 
@@ -258,3 +280,45 @@ theorem exists_linearEquiv_semiconjBy_of_isIdempotentElem {p q : End K V} (hp : 
     rw [LinearMap.mem_ker.1 hbq, map_zero, LinearMap.mem_ker.1 hbp]
 
 end Module.End
+
+namespace Module.End
+
+/-- The generalized `0`-eigenspace of an idempotent endomorphism is its kernel: since
+`f ^ 2 = f`, the kernels of the powers of `f` stop growing at the first step. -/
+@[simp]
+theorem maxGenEigenspace_zero_eq_ker_of_isIdempotentElem {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (f : End R M) (hf : IsIdempotentElem f) :
+    f.maxGenEigenspace 0 = LinearMap.ker f :=
+  f.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq (by rw [sq, hf.eq])
+
+end Module.End
+
+/-! ### Idempotents in a one-dimensional ring -/
+
+namespace TauCeti
+
+section FinrankOne
+
+variable {K E : Type*} [DivisionRing K] [Ring E] [Module K E] [IsScalarTower K E E]
+
+/-- **A one-dimensional ring has no nontrivial idempotents.** Let `E` be a
+ring, also a module over a division ring `K` whose action on `E` is a scalar
+tower over the multiplication of `E`, and suppose `E` has dimension one over
+`K`. Then every idempotent element of `E` is `0` or `1`. -/
+theorem eq_zero_or_eq_one_of_finrank_eq_one_of_isIdempotentElem
+    (h : Module.finrank K E = 1) (e : E) (he : IsIdempotentElem e) :
+    e = 0 ∨ e = 1 := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (n := 0) h
+  have h1 : (1 : E) ≠ 0 := one_ne_zero
+  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).mp h e
+  have hcc : IsIdempotentElem c := by
+    refine smul_left_injective K h1 ?_
+    simpa only [MonoidHom.smulOneHom_apply] using
+      (map_mul (MonoidHom.smulOneHom : K →* E) c c).trans he.eq
+  rcases IsIdempotentElem.iff_eq_zero_or_one.mp hcc with rfl | rfl
+  · exact Or.inl (by simp)
+  · exact Or.inr (by simp)
+
+end FinrankOne
+
+end TauCeti

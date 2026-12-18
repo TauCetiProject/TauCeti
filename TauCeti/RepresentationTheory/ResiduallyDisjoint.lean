@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
@@ -54,7 +55,11 @@ polynomials lifts from `κ[X]` to `A[X]` over any local ring.
   existence of `e ∈ A[G]` acting as the identity on the first representation and as zero on the
   second (Skinner–Urban, Lemma 4.1.3, and its converse).
 * `Representation.forall_ne_isResiduallyDisjoint_iff_exists_asAlgebraHom`: the projector
-  separating one member of a finite family from all the others.
+  separating one member of a finite family from all the others, and
+  `Representation.IsResiduallyDisjoint.exists_asAlgebraHom_of_isResiduallyDisjoint` its form for
+  two representations on different modules.
+* `Representation.IsResiduallyDisjoint.congr`: residual disjointness is invariant under
+  equivalences of representations.
 * `Representation.IsResiduallyDisjoint.intertwiningMap_eq_zero`,
   `Representation.not_isResiduallyDisjoint_self`: residually disjoint representations have no
   nonzero intertwining maps.
@@ -165,6 +170,28 @@ theorem forall_ne_isResiduallyDisjoint_iff_exists_asAlgebraHom {ι : Type*} [Fin
       exact hfi k
   · rw [map_list_prod, List.map_map]
     exact List.prod_eq_zero (List.mem_map.2 ⟨j, by simp, hfj j hji⟩)
+
+/-- **A common projector.** If `ρ` is residually disjoint from `σ` and from `τ`, some
+`e ∈ A[G]` acts as the identity on `ρ` and as zero on both `σ` and `τ`. -/
+theorem IsResiduallyDisjoint.exists_asAlgebraHom_of_isResiduallyDisjoint {U : Type*}
+    [AddCommGroup U] [Module A U] [Module.Free A U] [Module.Finite A U]
+    {τ : Representation A G U} (hσ : ρ.IsResiduallyDisjoint σ) (hτ : ρ.IsResiduallyDisjoint τ) :
+    ∃ e : MonoidAlgebra A G,
+      ρ.asAlgebraHom e = 1 ∧ σ.asAlgebraHom e = 0 ∧ τ.asAlgebraHom e = 0 := by
+  obtain ⟨e₁, hρ₁, hσ₁⟩ := hσ.exists_asAlgebraHom
+  obtain ⟨e₂, hρ₂, hτ₂⟩ := hτ.exists_asAlgebraHom
+  exact ⟨e₁ * e₂, by simp [hρ₁, hρ₂], by simp [hσ₁], by simp [hτ₂]⟩
+
+/-- **Residual disjointness is invariant under equivalences** of either representation. -/
+theorem IsResiduallyDisjoint.congr {V' W' : Type*} [AddCommGroup V'] [Module A V']
+    [Module.Free A V'] [Module.Finite A V'] [AddCommGroup W'] [Module A W'] [Module.Free A W']
+    [Module.Finite A W'] {ρ' : Representation A G V'} {σ' : Representation A G W'}
+    (h : ρ.IsResiduallyDisjoint σ) (e : ρ.Equiv ρ') (f : σ.Equiv σ') :
+    ρ'.IsResiduallyDisjoint σ' := by
+  obtain ⟨x, hρ, hσ⟩ := h.exists_asAlgebraHom
+  exact isResiduallyDisjoint_of_asAlgebraHom (e := x)
+    (by rw [← e.conjAlgEquiv_asAlgebraHom, hρ, map_one])
+    (by rw [← f.conjAlgEquiv_asAlgebraHom, hσ, map_zero])
 
 /-- Residually disjoint representations admit no nonzero intertwining map. -/
 theorem IsResiduallyDisjoint.intertwiningMap_eq_zero (h : ρ.IsResiduallyDisjoint σ)

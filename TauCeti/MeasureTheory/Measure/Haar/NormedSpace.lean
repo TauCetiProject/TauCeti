@@ -89,6 +89,9 @@ gives a set of measure one.
   `μ (ball x ρ) ^ e ≤ 2ⁿ μ (ball x R) ^ e` for `R / 2 ≤ ρ` and `-1 ≤ e ≤ 0`.
 * `MeasureTheory.Measure.toReal_eLpNorm_const_ball`: the `L^q` norm of a constant `c` on a ball
   of radius `r > 0` is `‖c‖ (rⁿ μ (ball 0 1))^{1/q}` in dimension `n`.
+* `MeasureTheory.Measure.eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow`: the `Lᵖ` norm, `p > 0`,
+  of a nonnegative function on a ball `B(z, r)` is `r^(n/p) μ (ball 0 1)^(1/p)` times its `Lᵖ`
+  mean `(⨍_{B(z, r)} f^p)^(1/p)` in dimension `n`.
 * `MeasureTheory.Measure.finrank_div_mul_addHaar_real_ball`:
   `(n / r) μ (ball x r) = n rⁿ⁻¹ μ (ball 0 1)` in dimension `n`.
 * `MeasureTheory.Measure.hasDerivAt_measureReal_ball`: `ρ ↦ μ (ball x ρ)` has derivative
@@ -102,6 +105,8 @@ gives a set of measure one.
   set in a nontrivial space.
 * `MeasureTheory.Measure.addHaar_closedBall_ae_eq_ball_of_ne_zero`: the same agreement at nonzero
   radius, including trivial spaces.
+* `MeasureTheory.Measure.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt`:
+  closed and open annuli agree up to a Haar-null set.
 * `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball`,
   `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball_of_ne_zero`: the part of a
   set in a closed ball has the measure of its part in the open ball.
@@ -188,11 +193,15 @@ gives a set of measure one.
 * `TauCeti.integral_norm_le_mul_rpow_add_of_eq_zero_off_closedBall`: a function bounded by
   `K s ^ μ` on the closed ball of radius `s r` about the origin and vanishing off it has
   `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)` in dimension `n`.
+* `TauCeti.mem_superlevel_of_norm_le`: the superlevel sets of a radially decreasing weight are
+  closed under passing to vectors of smaller norm.
+* `TauCeti.bddAbove_norm_image_of_measure_ne_top`: a set of finite measure closed under passing to
+  vectors of smaller norm is bounded.
 * `TauCeti.exists_ae_eq_ball_zero`: a bounded set closed under passing to vectors of smaller norm
   is almost everywhere an open ball about `0`.
 * `TauCeti.integral_comp_rescale_eq`: integrals of functions of the rescaled coordinate are the
   target integrals scaled by `c |t|ⁿ`, when the equivalence carries the measure to `c` times a
-  Haar measure of the target.
+  Haar measure of the target, and `TauCeti.integral_comp_apply_sub_eq`, its unscaled case `t = 1`.
 * `TauCeti.addHaar_inv_measureReal_rpow_smul_eq_one`: rescaling a set `s` of positive finite
   measure by `(μ.real s ^ (n : ℝ)⁻¹)⁻¹` gives measure one in positive dimension `n`.
 -/
@@ -423,6 +432,41 @@ theorem toReal_eLpNorm_const_ball
     ENNReal.toReal_mul, Measure.restrict_apply_univ, ← ENNReal.toReal_rpow, ← measureReal_def,
     mu.addHaar_real_ball_of_pos x hr, toReal_eNorm]
 
+/-- On a ball `B(z, r)` of radius `r > 0`, the `Lᵖ` norm, `p > 0`, of an almost everywhere
+nonnegative function `f` with `f ^ p` integrable is
+`r^(n/p) |B(0, 1)|^(1/p) (⨍_{B(z, r)} f^p)^(1/p)`, where `n` is the dimension: the integral form
+`MeasureTheory.MemLp.eLpNorm_eq_integral_rpow_norm`, with the measure of the ball scaled out. -/
+theorem eLpNorm_ball_eq_ofReal_rpow_mul_setAverage_rpow
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    {f : E → ℝ} {p r : ℝ} {z : E} (hp : 0 < p) (hr : 0 < r)
+    (hmeas : AEStronglyMeasurable f (mu.restrict (ball z r)))
+    (hnonneg : ∀ᵐ x ∂mu.restrict (ball z r), 0 ≤ f x)
+    (hint : IntegrableOn (fun x ↦ f x ^ p) (ball z r) mu) :
+    eLpNorm f (ENNReal.ofReal p) (mu.restrict (ball z r)) =
+      ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) / p) * mu.real (ball (0 : E) 1) ^ p⁻¹ *
+        (⨍ x in ball z r, f x ^ p ∂mu) ^ p⁻¹) := by
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
+  have hnorm : (fun x ↦ ‖f x‖ ^ p) =ᵐ[mu.restrict (ball z r)] fun x ↦ f x ^ p := by
+    filter_upwards [hnonneg] with x hx
+    rw [Real.norm_of_nonneg hx]
+  have hmem : MemLp f (ENNReal.ofReal p) (mu.restrict (ball z r)) := by
+    refine (integrable_norm_rpow_iff hmeas hp0 ENNReal.ofReal_ne_top).1 ?_
+    rw [ENNReal.toReal_ofReal hp.le]
+    exact hint.congr hnorm.symm
+  -- The `Lᵖ` norm is the `p`-th root of `∫_{B(z, r)} f^p`.
+  rw [hmem.eLpNorm_eq_integral_rpow_norm hp0 ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hp.le,
+    integral_congr_ae hnorm]
+  congr 1
+  -- That integral is `|B(z, r)| ⨍_{B(z, r)} f^p`, and `|B(z, r)|^(1/p) = r^(n/p) |B(0, 1)|^(1/p)`.
+  have havg : 0 ≤ ⨍ x in ball z r, f x ^ p ∂mu := by
+    rw [setAverage_eq]
+    exact smul_nonneg (inv_nonneg.2 measureReal_nonneg)
+      (integral_nonneg_of_ae (hnonneg.mono fun x hx ↦ Real.rpow_nonneg hx p))
+  rw [← measure_smul_setAverage _ measure_ball_lt_top.ne, smul_eq_mul,
+    Real.mul_rpow measureReal_nonneg havg,
+    mu.addHaar_real_ball_rpow_of_finrank_mul_eq z hr (div_eq_mul_inv _ p).symm]
+
 /-- Hölder's inequality on a ball, in scale-invariant form: for `0 < p₀ ≤ p`, `R > 0` and `f` in
 `L^p` on `B = B(x₀, R)` in dimension `n`, `R^(-n/p₀) ‖f‖_{L^{p₀}(B)}` is at most
 `|B(0, 1)|^(1/p₀ - 1/p) R^(-n/p) ‖f‖_{L^p(B)}`. -/
@@ -617,6 +661,21 @@ theorem addHaar_closedBall_ae_eq_ball_of_ne_zero
     ext y
     simp [mem_closedBall, mem_ball, Subsingleton.elim y x, le_iff_lt_or_eq, Ne.symm hr]
   · exact mu.addHaar_closedBall_ae_eq_ball x r
+
+/-- Closed and open annuli with the same center and radii agree up to a Haar-null set. -/
+theorem addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+    (mu : Measure E) [mu.IsAddHaarMeasure] (c : E) (a b : ℝ) :
+    {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} =ᵐ[mu] {z : E | a < ‖z - c‖ ∧ ‖z - c‖ < b} := by
+  have hclosed : {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} = closedBall c b \ ball c a := by
+    ext x
+    simp [dist_eq_norm, and_comm]
+  have hopen : {z : E | a < ‖z - c‖ ∧ ‖z - c‖ < b} = ball c b \ closedBall c a := by
+    ext x
+    simp [dist_eq_norm, and_comm]
+  rw [hclosed, hopen]
+  exact (mu.addHaar_closedBall_ae_eq_ball c b).diff (mu.addHaar_closedBall_ae_eq_ball c a).symm
 
 /-- In a nontrivial finite-dimensional space, restricting an additive Haar measure to a closed
 ball or to the open ball of the same radius gives the same measure. -/
@@ -1162,6 +1221,31 @@ theorem integral_norm_le_mul_rpow_add_of_eq_zero_off_closedBall {X E : Type*}
     mul_pow]
   ring
 
+open scoped ENNReal in
+/-- The superlevel sets `{y | t ≤ ρ ‖y‖}` of a radially decreasing weight are closed under passing
+to vectors of smaller norm. -/
+theorem mem_superlevel_of_norm_le {E : Type*} [SeminormedAddGroup E] {ρ : ℝ → ℝ≥0∞}
+    (hρ : AntitoneOn ρ (Set.Ici 0)) (t : ℝ) :
+    ∀ y ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖}, ∀ z, ‖z‖ ≤ ‖y‖ →
+      z ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} := fun y hy z hzy =>
+  le_trans hy (hρ (Set.mem_Ici.2 (norm_nonneg z)) (Set.mem_Ici.2 (norm_nonneg y)) hzy)
+
+open scoped ENNReal in
+/-- For an additive Haar measure, a set of finite measure that is closed under passing to vectors
+of smaller norm has bounded norms: otherwise it is the whole space. -/
+theorem bddAbove_norm_image_of_measure_ne_top {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A) (hμA : μ A ≠ ∞) :
+    BddAbove (norm '' A) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨0, Set.forall_mem_image.2 fun y _ => by simp [Subsingleton.elim y 0]⟩
+  by_contra hnb
+  -- An unbounded such set is the whole space, which has infinite measure.
+  have huniv : A = Set.univ := Set.eq_univ_of_forall fun z => by
+    obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ := not_bddAbove_iff.1 hnb ‖z‖
+    exact hA y hy z hlt.le
+  exact hμA (by rw [huniv, measure_univ_of_isAddLeftInvariant])
+
 /-- For an additive Haar measure, a set that is closed under passing to vectors of smaller norm
 and has bounded norms is almost everywhere equal to an open ball about `0`. -/
 theorem exists_ae_eq_ball_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1213,6 +1297,15 @@ theorem integral_comp_rescale_eq [FiniteDimensional ℝ F] [MeasurableSpace E] [
           integral_sub_right_eq_self (fun z ↦ k (t⁻¹ • z)), NNReal.smul_def]
     _ = ((c : ℝ) * |t| ^ finrank ℝ F) • ∫ z, k z ∂ν := by
         rw [Measure.integral_comp_inv_smul, smul_smul, abs_pow]
+
+/-- The unscaled case `t = 1` of `integral_comp_rescale_eq`: integrals of functions of the
+coordinate `L (y - x)` are integrals over the target scaled by `c`, when `L` carries the measure
+`μ` to `c` times a Haar measure `ν` of the target. -/
+theorem integral_comp_apply_sub_eq [FiniteDimensional ℝ F] [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace F] [BorelSpace F] {μ : Measure E} {ν : Measure F} [ν.IsAddHaarMeasure]
+    {c : NNReal} (L : E ≃L[ℝ] F) (hmap : Measure.map L μ = c • ν) (x : E) (k : F → G) :
+    ∫ y, k (L (y - x)) ∂μ = (c : ℝ) • ∫ z, k z ∂ν := by
+  simpa using integral_comp_rescale_eq (t := 1) L hmap x rfl k
 
 open scoped Pointwise in
 /-- Rescaling a set `s` of positive finite measure by the inverse of the `n`-th root of its

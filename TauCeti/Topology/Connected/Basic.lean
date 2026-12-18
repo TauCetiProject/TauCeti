@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Separation.Hausdorff
+public import Mathlib.Topology.Separation.Regular
 
 import Mathlib.Topology.Connected.Clopen
 import Mathlib.Topology.LocalAtTarget
@@ -17,6 +18,10 @@ import Mathlib.Topology.LocalAtTarget
 A preconnected set covered by a family of pairwise disjoint open sets lies in each member of the
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
+
+A preconnected set meeting an open parametrized image lies in that image when it admits
+continuous coordinates which are a left inverse of the parametrization
+(`IsPreconnected.subset_image_of_leftInvOn`).
 
 Dually, when a preconnected set is the union of a locally finite family of closed sets, any two
 nonempty members are joined by a chain of members in which consecutive sets meet
@@ -39,6 +44,8 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
+while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
 
 For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
 `t ∈ closure s` at which `f` is continuous within `s`, `f t` lies in the closure of
@@ -73,6 +80,11 @@ In a `T₁` space, the connected component `connectedComponentIn s x` of a point
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
 open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose intersection misses `s`.
 
+A closed subset can be deleted from a preconnected set when it has an open neighborhood
+inside the set with preconnected remainder (`IsPreconnected.sdiff_of_isPreconnected_sdiff`).
+The finite-family form permits overlapping neighborhoods provided each avoids the other deleted
+sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`).
+
 ## Attribution
 
 The closure lemma is adapted from `Mei/Topology/Connected/Basic.lean` in
@@ -86,6 +98,33 @@ public section
 open Filter Function Set Topology
 
 variable {α ι : Type*} [TopologicalSpace α]
+
+/-- A preconnected set meeting the open image of a continuous parametrization lies in that
+image if it admits continuous coordinates there which are a left inverse of the parametrization.
+The coordinate domain may be any subset of a topological space. -/
+theorem IsPreconnected.subset_image_of_leftInvOn {β : Type*} [TopologicalSpace β] [T2Space α]
+    {U : Set α} {D : Set β} {σ : β → α} {a : α → β} (hU : IsPreconnected U)
+    (hσ : ContinuousOn σ D) (ha : ContinuousOn a U) (haD : MapsTo a U D)
+    (hleft : LeftInvOn a σ D) (hopen : IsOpen (σ '' D))
+    (hmeets : (U ∩ σ '' D).Nonempty) : U ⊆ σ '' D := by
+  let S : Set U := Subtype.val ⁻¹' (σ '' D)
+  have hc : Continuous (fun x : U ↦ σ (a x)) :=
+    continuousOn_iff_continuous_domRestrict.1 (hσ.comp ha haD)
+  have hclosed : IsClosed S := by
+    convert isClosed_eq hc continuous_subtypeVal using 1
+    ext x
+    simp only [S, mem_preimage, mem_ofPred_eq]
+    constructor
+    · rintro ⟨y, hy, hxy⟩
+      rw [← hxy, hleft hy]
+    · intro hx
+      exact ⟨a x, haD x.property, hx⟩
+  have := isPreconnected_iff_preconnectedSpace.1 hU
+  obtain ⟨x, hxU, hxW⟩ := hmeets
+  have hS : S = univ := IsClopen.eq_univ ⟨hclosed, hopen.preimage continuous_subtypeVal⟩
+    ⟨⟨x, hxU⟩, hxW⟩
+  intro y hy
+  exact Set.eq_univ_iff_forall.1 hS ⟨y, hy⟩
 
 /-- If `f` continuously maps a preconnected set `s` into `u` and is continuous within `s`
 at `t ∈ closure s`, then `f t` lies in the closure of `connectedComponentIn u (f x)` for any
@@ -232,6 +271,21 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
   · rintro ⟨a, b, ha, hb, ⟨x, hx⟩, ⟨y, hy⟩, hab, rfl⟩ h
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
+
+/-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
+open sets, each meeting it. -/
+theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {s : Set α}
+    (hs : IsClosed s) (h : ¬IsPreconnected s) :
+    ∃ U V : Set α, IsOpen U ∧ IsOpen V ∧ Disjoint U V ∧ s ⊆ U ∪ V ∧
+      (s ∩ U).Nonempty ∧ (s ∩ V).Nonempty := by
+  simp only [isPreconnected_iff_subset_of_fully_disjoint_closed hs, not_forall, not_or,
+    exists_prop] at h
+  obtain ⟨u, v, hu, hv, hsuv, huv, hsu, hsv⟩ := h
+  obtain ⟨U, V, hU, hV, huU, hvV, hUV⟩ := normal_separation hu hv huv
+  obtain ⟨x, hxs, hxv⟩ := not_subset.1 hsv
+  obtain ⟨y, hys, hyu⟩ := not_subset.1 hsu
+  exact ⟨U, V, hU, hV, hUV, hsuv.trans (union_subset_union huU hvV),
+    ⟨x, hxs, huU ((hsuv hxs).resolve_right hxv)⟩, ⟨y, hys, hvV ((hsuv hys).resolve_left hyu)⟩⟩
 
 namespace TauCeti
 
@@ -420,3 +474,67 @@ theorem isPreconnected_inter_preimage_singleton_of_forall_mem_image {β : Type*}
     exact hv (mem_image_of_mem f hxV)
 
 end TauCeti
+
+namespace IsPreconnected
+
+variable {X : Type*} [TopologicalSpace X] {S K V : Set X}
+
+/-- Deleting a closed set preserves preconnectedness when it has an open neighborhood inside
+the original set whose remainder is preconnected. -/
+theorem sdiff_of_isPreconnected_sdiff (hS : IsPreconnected S) (hK : IsClosed K)
+    (hV : IsOpen V) (hKV : K ⊆ V) (hVS : V ⊆ S)
+    (hc : IsPreconnected (V \ K)) : IsPreconnected (S \ K) := by
+  rw [isPreconnected_iff_subset_of_disjoint]
+  have haux : ∀ u v : Set X, IsOpen u → IsOpen v → S \ K ⊆ u ∪ v →
+      S \ K ∩ (u ∩ v) = ∅ → V \ K ⊆ u → S \ K ⊆ u ∨ S \ K ⊆ v := by
+    intro u v hu hv hcov hdis hside
+    obtain h | h := isPreconnected_iff_subset_of_disjoint.mp hS
+      ((u \ K) ∪ V) (v \ K) ((hu.sdiff hK).union hV) (hv.sdiff hK)
+      (by
+        intro x hx
+        by_cases hxK : x ∈ K
+        · exact Or.inl (Or.inr (hKV hxK))
+        · exact (hcov ⟨hx, hxK⟩).imp (fun h ↦ Or.inl ⟨h, hxK⟩) (fun h ↦ ⟨h, hxK⟩))
+      (by
+        apply eq_empty_iff_forall_notMem.mpr
+        rintro x ⟨hxS, hxu | hxV, hxv, hxK⟩
+        · exact (eq_empty_iff_forall_notMem.mp hdis) x ⟨⟨hxS, hxK⟩, hxu.1, hxv⟩
+        · exact (eq_empty_iff_forall_notMem.mp hdis) x
+            ⟨⟨hxS, hxK⟩, hside ⟨hxV, hxK⟩, hxv⟩)
+    · exact Or.inl fun x hx ↦ (h hx.1).elim And.left (fun hxV ↦ hside ⟨hxV, hx.2⟩)
+    · exact Or.inr fun x hx ↦ (h hx.1).1
+  intro u v hu hv hcov hdis
+  obtain h | h := isPreconnected_iff_subset_of_disjoint.mp hc u v hu hv
+    (fun x hx ↦ hcov ⟨hVS hx.1, hx.2⟩)
+    (eq_empty_iff_forall_notMem.mpr fun x hx ↦
+      (eq_empty_iff_forall_notMem.mp hdis) x ⟨⟨hVS hx.1.1, hx.1.2⟩, hx.2⟩)
+  · exact haux u v hu hv hcov hdis h
+  · exact (haux v u hv hu (by simpa only [union_comm] using hcov)
+      (by simpa only [inter_comm u v] using hdis) h).symm
+
+/-- Finitely many closed sets may be deleted from a preconnected set if each has an open
+neighborhood inside the original set that avoids the other deleted sets and remains
+preconnected after its own deletion. The neighborhoods may overlap. -/
+theorem sdiff_biUnion_of_isPreconnected_sdiff {ι : Type*} (hS : IsPreconnected S)
+    (s : Finset ι) {K V : ι → Set X} (hK : ∀ i ∈ s, IsClosed (K i))
+    (hV : ∀ i ∈ s, IsOpen (V i)) (hKV : ∀ i ∈ s, K i ⊆ V i)
+    (hVS : ∀ i ∈ s, V i ⊆ S)
+    (hdis : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (V i) (K j))
+    (hc : ∀ i ∈ s, IsPreconnected (V i \ K i)) :
+    IsPreconnected (S \ ⋃ i ∈ s, K i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using hS
+  | @insert a s has ih =>
+    have hsub : (s : Set ι) ⊆ (↑(insert a s) : Set ι) := by simp
+    have hs := ih (fun i hi ↦ hK i (hsub hi)) (fun i hi ↦ hV i (hsub hi))
+      (fun i hi ↦ hKV i (hsub hi)) (fun i hi ↦ hVS i (hsub hi))
+      (fun i hi j hj hij ↦ hdis i (hsub hi) j (hsub hj) hij) (fun i hi ↦ hc i (hsub hi))
+    have hVa : V a ⊆ S \ ⋃ i ∈ s, K i :=
+      subset_sdiff.mpr ⟨hVS a (by simp), disjoint_iUnion₂_right.mpr fun i hi ↦
+        hdis a (by simp) i (hsub hi) (by grind)⟩
+    simpa only [Finset.set_biUnion_insert, sdiff_sdiff, union_comm] using
+      hs.sdiff_of_isPreconnected_sdiff (hK a (by simp)) (hV a (by simp))
+        (hKV a (by simp)) hVa (hc a (by simp))
+
+end IsPreconnected

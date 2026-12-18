@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Transport
-public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Fredholm.Prod
 import TauCeti.Algebra.Ring.Parity

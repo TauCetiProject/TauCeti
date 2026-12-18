@@ -262,6 +262,22 @@ theorem eventually_exists_map_eq_tmulRight_tensorPowSection [F.IsQuasicoherent] 
   refine ⟨ψ.app U (tmulRight (F ⊗ tensorPow L N) (tensorPowSection s m) t'), ?_⟩
   rw [hψ, map_tmulRight, ht', map_tensorPowSection, ← tmulRight_tensorPowSection_add]
 
+/-- **Twisting an extension once more by the section recovers the nonvanishing locus.** Let `F`
+and `L` be invertible and `u` a section of `L` over `U`. If a section `g` of `F ⊗ Lᵐ` over `U`, with
+`m > 0`, restricts on `X_u` to `t ⊗ uᵐ` for a section `t` of `F` over `X_u`, then `g ⊗ u` vanishes
+nowhere exactly where `t` does. -/
+theorem nonvanishingLocus_tmulRight_of_map_eq
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X F] {U : X.Opens} {m : ℕ} (hm : 0 < m)
+    (u : Γ(L, U)) (t : Γ(F, L.nonvanishingLocus u)) (g : Γ(F ⊗ tensorPow L m, U))
+    (hg : (F ⊗ tensorPow L m).presheaf.map (homOfLE (L.nonvanishingLocus_le u)).op g =
+      tmulRight F (tensorPowSection (L.presheaf.map (homOfLE (L.nonvanishingLocus_le u)).op u) m)
+        t) :
+    ((F ⊗ tensorPow L m) ⊗ L).nonvanishingLocus (tmulRight _ u g) = F.nonvanishingLocus t := by
+  rw [nonvanishingLocus_tmulRight, inf_comm,
+    ← nonvanishingLocus_map (homOfLE (L.nonvanishingLocus_le u)), hg, nonvanishingLocus_tmulRight,
+    nonvanishingLocus_tensorPowSection _ hm, nonvanishingLocus_map, inf_idem]
+  exact inf_eq_left.mpr (F.nonvanishingLocus_le t)
+
 /-- A regular function over the nonvanishing locus of a line-bundle section extends after
 multiplication by every sufficiently large tensor power of that section. -/
 theorem eventually_exists_map_eq_smul_tensorPowSection {U : X.Opens}

@@ -56,6 +56,9 @@ the lines `det E₁` and `det E₂`.
 These are the identities by which the first Chern classes of the bundles built from line bundles
 by tensor products and direct sums are computed, such as the determinant line `K⁻¹ ⊗ E ⊗ E` of a
 `Spinᶜ` structure twisted by a line `E`, or the line `K ⊗ E⁻¹` of its charge conjugate.
+In particular, for lines `E` over a space `X` and `U` over `B`, a continuous map `g : B → X` and a
+line `D ≃ g^* E ⊗ U`, `c₁(D) = g^* c₁(E) + c₁(U)`
+(`TauCeti.firstChernClass_eq_singularCohomologyMap_add`).
 
 ## Main results
 
@@ -63,6 +66,8 @@ by tensor products and direct sums are computed, such as the determinant line `K
   bundles over any base.
 * `TauCeti.firstChernClass_prod_eq_add`: `c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)` for complex vector
   bundles over any base.
+* `TauCeti.firstChernClass_eq_singularCohomologyMap_add`: `c₁(D) = g^* c₁(E) + c₁(U)` for a line
+  `D ≃ g^* E ⊗ U` twisted by the pullback of a line `E` along a continuous map `g`.
 
 ## References
 
@@ -183,5 +188,37 @@ theorem firstChernClass_prod_eq_add :
     ← firstChernClass_eq_of_fiberwise (DetBundle.continuous_prodEquiv (K := ℂ) (F₁ := F₁)
       (E₁ := E₁) (F₂ := F₂) (E₂ := E₂))]
   exact firstChernClass_tensorProduct_eq_add (finrank_self ℂ) (finrank_self ℂ)
+
+section Twist
+
+variable {X : Type} [TopologicalSpace X]
+  {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F₁ E)] [FiberBundle F₁ E]
+  [VectorBundle ℂ F₁ E]
+  {U : B → Type} [∀ b, AddCommGroup (U b)] [∀ b, Module ℂ (U b)]
+  [∀ b, TopologicalSpace (U b)] [TopologicalSpace (TotalSpace F₂ U)] [FiberBundle F₂ U]
+  [VectorBundle ℂ F₂ U]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {D : B → Type} [∀ b, AddCommGroup (D b)] [∀ b, Module ℂ (D b)]
+  [∀ b, TopologicalSpace (D b)] [TopologicalSpace (TotalSpace F D)] [FiberBundle F D]
+  [VectorBundle ℂ F D]
+  {g : C(B, X)} [∀ b, TopologicalSpace ((⇑g *ᵖ E) b ⊗[ℂ] U b)]
+  [∀ b, IsModuleTopology ℂ ((⇑g *ᵖ E) b ⊗[ℂ] U b)] {φ : ∀ b, D b ≃L[ℂ] (⇑g *ᵖ E) b ⊗[ℂ] U b}
+
+/-- **The first Chern class of a line twisted by a pulled-back line.** For complex line bundles
+`E` over `X` and `U` over `B`, a continuous map `g : B → X`, and a fibrewise complex-linear
+isomorphism `φ b : D b ≃ E (g b) ⊗ U b`, continuous on total spaces,
+`c₁(D) = g^* c₁(E) + c₁(U)`. -/
+theorem firstChernClass_eq_singularCohomologyMap_add (hF₁ : finrank ℂ F₁ = 1)
+    (hF₂ : finrank ℂ F₂ = 1)
+    (hφ : Continuous fun v : TotalSpace F D ↦ TotalSpace.mk' (ProjectiveTensor ℂ F₁ F₂)
+      (E := fun b ↦ (⇑g *ᵖ E) b ⊗[ℂ] U b) v.proj (φ v.proj v.snd)) :
+    firstChernClass F D =
+      TopCat.singularCohomologyMap (TopCat.ofHom g) 2 (firstChernClass F₁ E) +
+        firstChernClass F₂ U := by
+  rw [firstChernClass_eq_of_fiberwise hφ, firstChernClass_tensorProduct_eq_add hF₁ hF₂,
+    firstChernClass_pullback]
+
+end Twist
 
 end TauCeti

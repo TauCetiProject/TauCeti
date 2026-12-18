@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LocallyAEConst
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Values of weakly differentiable maps on connected domains
@@ -28,7 +28,10 @@ separated pieces of its range, even though it need not be continuous:
 * if its weak derivative vanishes, `u` agrees almost everywhere with a constant
   (`TauCeti.HasWeakFDerivOn.exists_ae_eq_const`); without connectedness, it agrees almost
   everywhere with a locally constant function
-  (`TauCeti.HasWeakFDerivOn.exists_isLocallyConstant_ae_eq`);
+  (`TauCeti.HasWeakFDerivOn.exists_isLocallyConstant_ae_eq`). It suffices that its weak
+  derivatives along the vectors of a basis vanish, such as its first weak partial derivatives
+  (`Module.Basis.exists_ae_eq_const_of_hasWeakLineDerivOn_zero`,
+  `Module.Basis.exists_isLocallyConstant_ae_eq_of_hasWeakLineDerivOn_zero`);
 * if `F` is finite-dimensional and `u` takes values almost everywhere in the union of a compact
   set `s` and a closed set `t` disjoint from it, then `u` takes values almost everywhere in `s` or
   almost everywhere in `t` (`TauCeti.HasWeakFDerivOn.ae_mem_or_ae_mem`);
@@ -155,6 +158,40 @@ theorem HasWeakFDerivOn.exists_ae_eq_const {v : E → F} (hv : HasWeakFDerivOn �
     (hΩ : IsPreconnected (Ω : Set E)) : ∃ c : F, ∀ᵐ x ∂μ.restrict Ω, v x = c :=
   hΩ.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof _)
     (forall_mem_exists_nhds_ae_eq_const_of_hasWeakFDerivOn_zero hv)
+
+/-- **A map whose weak partial derivatives vanish is locally constant.** If the weak derivatives
+of `v` along every vector of a basis `b` of `E` vanish on an open set `Ω`, for instance its first
+weak partial derivatives along the coordinate basis, then `v` agrees almost everywhere on `Ω` with
+a function that is locally constant on `Ω`. -/
+theorem _root_.Module.Basis.exists_isLocallyConstant_ae_eq_of_hasWeakLineDerivOn_zero
+    {ι : Type*} (b : Module.Basis ι ℝ E) {v : E → F}
+    (h : ∀ i, HasWeakLineDerivOn μ Ω v 0 (b i)) :
+    ∃ g : E → F, IsLocallyConstant ((Ω : Set E).domRestrict g) ∧ v =ᵐ[μ.restrict Ω] g := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · -- An empty basis spans the zero space, on which every map is constant.
+    have : Subsingleton E := b.repr.toEquiv.subsingleton
+    exact ⟨v, .of_constant _ fun x y => congrArg v (Subsingleton.elim _ _), ae_eq_refl _⟩
+  · have := (h i).completeSpace
+    -- The derivative `0 : E → E →L[ℝ] F` applied to `b i` is the zero map `0 : E → F`.
+    have hv : HasWeakFDerivOn μ Ω v 0 := b.hasWeakFDerivOn_of_forall (h i).locallyIntegrableOn h
+    exact hv.exists_isLocallyConstant_ae_eq
+
+/-- **A map whose weak partial derivatives vanish on a connected domain is constant.** If the weak
+derivatives of `v` along every vector of a basis `b` of `E` vanish on a preconnected open set `Ω`,
+for instance its first weak partial derivatives along the coordinate basis, then `v` agrees almost
+everywhere on `Ω` with a constant. -/
+theorem _root_.Module.Basis.exists_ae_eq_const_of_hasWeakLineDerivOn_zero
+    {ι : Type*} (b : Module.Basis ι ℝ E) {v : E → F}
+    (h : ∀ i, HasWeakLineDerivOn μ Ω v 0 (b i)) (hΩ : IsPreconnected (Ω : Set E)) :
+    ∃ c : F, ∀ᵐ x ∂μ.restrict Ω, v x = c := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · -- An empty basis spans the zero space, on which every map is constant.
+    have : Subsingleton E := b.repr.toEquiv.subsingleton
+    exact ⟨v 0, .of_forall fun x => congrArg v (Subsingleton.elim _ _)⟩
+  · have := (h i).completeSpace
+    -- The derivative `0 : E → E →L[ℝ] F` applied to `b i` is the zero map `0 : E → F`.
+    have hv : HasWeakFDerivOn μ Ω v 0 := b.hasWeakFDerivOn_of_forall (h i).locallyIntegrableOn h
+    exact hv.exists_ae_eq_const hΩ
 
 /-! ### Values in separated sets -/
 

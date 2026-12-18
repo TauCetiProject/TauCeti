@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
 # The integral Morse cup product under a change of orientations
@@ -14,11 +14,12 @@ Let `f₀`, `f₁` and `f₂` be Morse functions on a compact boundaryless manif
 pseudo-gradients `X₀`, `X₁` and `X₂` adapted to them. The integral Morse diagonal
 `TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap`, the cup product
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCupProduct` and its unit depend on orientation data
-`𝔬ᵢ : TauCeti.MorseOrientation fᵢ Xᵢ` orienting the unstable manifolds. This file shows that the
-cup product on integral Morse cohomology does not: the orientation-change isomorphisms of the Morse
-cochain complexes (`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplexOrientationIso`)
-carry the cup product and the unit class for one choice of orientation data to those for any
-other. It makes no orientability assumption on `M`.
+`𝔬ᵢ : TauCeti.MorseOrientation fᵢ Xᵢ` orienting the unstable manifolds. This file shows that the cup
+product on integral Morse cohomology does not: the orientation-change isomorphisms of the Morse
+cochain complexes
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCochainComplexOrientationIso`) carry the
+cup product and the unit class for one choice of orientation data to those for any other. It makes
+no orientability assumption on `M`.
 
 * **The diagonal.** The signed counts of Y-flow lines do not depend on the Morse charts once the
   orientations are transported along the changes of negative coordinates
@@ -49,7 +50,7 @@ other. It makes no orientability assumption on `M`.
 
 That the diagonal is a chain map, which needs the oriented ends of the one-dimensional spaces of
 Y-flow lines, remains a hypothesis, as in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`.
 
 ## Main results
 
@@ -309,39 +310,34 @@ variable
             (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap
           (hX₂.signedMorseBoundary 𝔬₂' hf₂ R)) ∘ₗ
       hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀' 𝔬₁' 𝔬₂' hf₁ hf₂ R)
-  (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ = 0)
-  (hsq₀' : hX₀.signedMorseBoundary 𝔬₀' hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀' hf₀ ℤ = 0)
-  (hsq₁' : hX₁.signedMorseBoundary 𝔬₁' hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁' hf₁ ℤ = 0)
-  (hsq₂' : hX₂.signedMorseBoundary 𝔬₂' hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂' hf₂ ℤ = 0)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
 
 /-- **The integral Morse cup product on cohomology does not depend on the orientation data.** The
 orientation-change isomorphisms of the integral Morse cochain complexes
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseCochainComplexOrientationIso`) induce on cohomology
-maps that carry the cup product for `𝔬₀`, `𝔬₁` and `𝔬₂` to the cup product for `𝔬₀'`, `𝔬₁'` and
-`𝔬₂'`. -/
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCochainComplexOrientationIso`) induce on
+cohomology maps that carry the cup product for `𝔬₀`, `𝔬₁` and `𝔬₂` to the cup product for `𝔬₀'`,
+`𝔬₁'` and `𝔬₂'`. -/
 theorem homologyMap_signedMorseCohomologyCupProduct {i j n : ℕ} (hn : i + j = n)
-    (α : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homology i)
-    (β : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homology j) :
+    (α : (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).homology i)
+    (β : (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).homology j) :
     (HomologicalComplex.homologyMap
-        (hX₀.signedMorseCochainComplexOrientationIso R hsq₀ hsq₀').hom n).hom
-        (signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ hsq₀ hsq₁ hsq₂
+        (h₀.signedMorseCochainComplexOrientationIso 𝔬₀ 𝔬₀' hf₀ R).hom n).hom
+        (signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R hΔ h₀ h₁ h₂
           i j n hn α β) =
-      signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀' 𝔬₁' 𝔬₂' hf₀ hf₁ hf₂ R hΔ' hsq₀' hsq₁' hsq₂'
+      signedMorseCohomologyCupProduct hX₀ hX₁ hX₂ 𝔬₀' 𝔬₁' 𝔬₂' hf₀ hf₁ hf₂ R hΔ' h₀ h₁ h₂
         i j n hn
         ((HomologicalComplex.homologyMap
-          (hX₁.signedMorseCochainComplexOrientationIso R hsq₁ hsq₁').hom i).hom α)
+          (h₁.signedMorseCochainComplexOrientationIso 𝔬₁ 𝔬₁' hf₁ R).hom i).hom α)
         ((HomologicalComplex.homologyMap
-          (hX₂.signedMorseCochainComplexOrientationIso R hsq₂ hsq₂').hom j).hom β) := by
+          (h₂.signedMorseCochainComplexOrientationIso 𝔬₂ 𝔬₂' hf₂ R).hom j).hom β) := by
   rw [signedMorseCohomologyCupProduct_def, signedMorseCohomologyCupProduct_def]
   exact CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _ _ _ _ _
     (fun _ _ _ hn a b ↦
-      (signedMorseCochainComplexOrientationIso_hom_f_apply hsq₀ hsq₀' _ _).trans <|
+      (h₀.signedMorseCochainComplexOrientationIso_hom_f_apply _ _).trans <|
       (signedMorseCochainCupProduct_comp_signReversal hf₀ hf₁ hf₂ hn a b).symm.trans <|
         congrArg₂ (hX₀.signedMorseCochainCupProduct hX₁ hX₂ 𝔬₀' 𝔬₁' 𝔬₂' hf₁ hf₂ R _ _ _ hn · ·)
-          (signedMorseCochainComplexOrientationIso_hom_f_apply hsq₁ hsq₁' _ a).symm
-          (signedMorseCochainComplexOrientationIso_hom_f_apply hsq₂ hsq₂' _ b).symm)
+          (h₁.signedMorseCochainComplexOrientationIso_hom_f_apply _ a).symm
+          (h₂.signedMorseCochainComplexOrientationIso_hom_f_apply _ b).symm)
     i j n hn α β
 
 end CupProduct
@@ -374,17 +370,15 @@ namespace IsAdaptedPseudoGradient.IsMorseSmale
 variable {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
   (h : hX.IsMorseSmale) {𝔬 𝔬' : MorseOrientation f X} {hf : IsMorse 𝓘(ℝ, E) f}
   {R : Type v} [CommRing R] [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]
-  (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
-  (hsq' : hX.signedMorseBoundary 𝔬' hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬' hf ℤ = 0)
 
 /-- **The unit class does not depend on the orientation data**: the map induced on cohomology by
 the orientation-change isomorphism of the integral Morse cochain complexes sends the unit class
 for `𝔬` to the unit class for `𝔬'`. -/
 @[simp]
 theorem homologyMap_signedMorseCohomologyUnit :
-    (HomologicalComplex.homologyMap (hX.signedMorseCochainComplexOrientationIso R hsq hsq').hom
-        0).hom (h.signedMorseCohomologyUnit 𝔬 hf R hsq) =
-      h.signedMorseCohomologyUnit 𝔬' hf R hsq' := by
+    (HomologicalComplex.homologyMap (h.signedMorseCochainComplexOrientationIso 𝔬 𝔬' hf R).hom
+        0).hom (h.signedMorseCohomologyUnit 𝔬 hf R) =
+      h.signedMorseCohomologyUnit 𝔬' hf R := by
   rw [signedMorseCohomologyUnit_def, signedMorseCohomologyUnit_def,
     HomologicalComplex.moduleCat_homologyMap_homologyπ]
   congr 1
@@ -393,14 +387,14 @@ theorem homologyMap_signedMorseCohomologyUnit :
   -- The unit cocycles are elements of the terms of the complexes only by definition, so the
   -- underlying elements of the cycles are rewritten through `congrArg` rather than `rw`.
   have h₀ := HomologicalComplex.iCycles_moduleCatCyclesMk
-    (hX.signedMorseCochainComplex 𝔬 hf R hsq) 0 (𝔬.signedMorseCochainUnit R) 1 (by simp)
-    (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬 hf R hsq)
+    (h.signedMorseCochainComplex 𝔬 hf R) 0 (𝔬.signedMorseCochainUnit R) 1 (by simp)
+    (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬 hf R)
   have h₁ := HomologicalComplex.iCycles_moduleCatCyclesMk
-    (hX.signedMorseCochainComplex 𝔬' hf R hsq') 0 (𝔬'.signedMorseCochainUnit R) 1 (by simp)
-    (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬' hf R hsq')
+    (h.signedMorseCochainComplex 𝔬' hf R) 0 (𝔬'.signedMorseCochainUnit R) 1 (by simp)
+    (h.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬' hf R)
   exact (congrArg (ConcreteCategory.hom
-    ((hX.signedMorseCochainComplexOrientationIso R hsq hsq').hom.f 0)) h₀).trans
-      (((signedMorseCochainComplexOrientationIso_hom_f_apply hsq hsq' 0 _).trans
+    ((h.signedMorseCochainComplexOrientationIso 𝔬 𝔬' hf R).hom.f 0)) h₀).trans
+      (((h.signedMorseCochainComplexOrientationIso_hom_f_apply 0 _).trans
         (𝔬.signedMorseCochainUnit_comp_signReversal 𝔬' R)).trans h₁.symm)
 
 end IsAdaptedPseudoGradient.IsMorseSmale

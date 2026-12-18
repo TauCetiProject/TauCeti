@@ -157,16 +157,11 @@ theorem IsPointwiseQuarterPinched.exists_pos_and_lt_four_sectionalCurvature
     refine ⟨smin x₀, hpos x₀, smax x₁ / smin x₁,
       (div_lt_iff₀ (hpos x₁)).2 ((hp x₁).sectionalMax_lt_four_mul_sectionalMin hn),
       fun x u v u' v' huv huv' ↦ ?_⟩
-    have hr := hcov.isAlgebraicCurvature_curvatureFourTensor cov ht x
     have hmin_le {w z : TangentSpace I x} (hwz : LinearIndependent ℝ ![w, z]) :
-        smin x ≤ cov.sectionalCurvature hcov x w z := by
-      rw [cov.sectionalCurvature_eq_curvatureFourTensor_div hcov x]
-      exact (le_div_iff₀ (Matrix.posDef_gram_of_linearIndependent hwz).det_pos).2
-        (hr.sectionalMin_mul_det_gram_le_and_le_sectionalMax w z).1
-    have hle_max : cov.sectionalCurvature hcov x u v ≤ smax x := by
-      rw [cov.sectionalCurvature_eq_curvatureFourTensor_div hcov x]
-      exact (div_le_iff₀ (Matrix.posDef_gram_of_linearIndependent huv).det_pos).2
-        (hr.sectionalMin_mul_det_gram_le_and_le_sectionalMax u v).2
+        smin x ≤ cov.sectionalCurvature hcov x w z :=
+      cov.sectionalMin_curvatureFourTensor_le_sectionalCurvature hcov ht x hwz
+    have hle_max : cov.sectionalCurvature hcov x u v ≤ smax x :=
+      cov.sectionalCurvature_le_sectionalMax_curvatureFourTensor hcov ht x huv
     have hθ : 0 ≤ smax x₁ / smin x₁ := div_nonneg
       ((hpos x₁).le.trans (sectionalMin_le_sectionalMax _)) (hpos x₁).le
     refine ⟨(isMinOn_iff.1 hx₀ x (mem_univ x)).trans (hmin_le huv), hle_max.trans ?_⟩

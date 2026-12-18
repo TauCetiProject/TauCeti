@@ -156,8 +156,8 @@ variable {R : Type*} [PartialOrder R] [Semiring R] [IsStrictOrderedRing R] {X Y 
 theorem weights_map_apply [Fintype X] [DecidableEq Y]
     (f : X → Y) (x : StdSimplex R X) (y : Y) :
     (x.map f).weights y = ∑ i with f i = y, x.weights i := by
-  simp [weights_map, Finsupp.mapDomain_fintype, Finset.sum_apply, Finsupp.single_apply,
-    Finset.sum_filter]
+  simp [weights_map, Finsupp.mapDomain_fintype, Finsupp.single_apply,
+    Finset.sum_filter, eq_comm]
 
 /-- Along an injective map, the weight at the image of a point is the weight at that point. -/
 theorem weights_map_apply_of_injective {f : X → Y} (hf : f.Injective) (x : StdSimplex R X)
@@ -326,7 +326,7 @@ theorem mem_range_toFun_comp_weights_iff [LE R] {X : Type*} [Fintype X] {x : X �
 theorem pi_single_mem_range_toFun_comp_weights [Preorder R] [ZeroLEOneClass R] {X : Type*}
     [DecidableEq X] (x : X) :
     Pi.single x (1 : R) ∈ Set.range fun t : StdSimplex R X => ⇑t.weights :=
-  ⟨⟨.single x 1, by simp, by simp⟩, Finsupp.single_eq_pi_single x 1⟩
+  ⟨⟨.single x 1, by simp, by simp⟩, Finsupp.coe_single x 1⟩
 
 /-- When `1 ≠ 0`, the standard simplex on an empty index type is empty. -/
 @[simp]

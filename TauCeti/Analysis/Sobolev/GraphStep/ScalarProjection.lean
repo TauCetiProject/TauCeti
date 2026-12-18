@@ -128,11 +128,11 @@ def toW1pL (base : X →L[ℝ] Lp F p (mu.restrict Omega)) (ℓ : F →L[ℝ] �
         ((scalarGradientL ℓ).compLpL p (mu.restrict Omega) (weakFDeriv base u))
         (hasWeakFDerivOn_compLpL_base_prev base ℓ u)
       map_add' := fun u v ↦ W1p.ext_value (by
-        simp only [← W1p.valueL_apply, map_add]
-        simp only [W1p.valueL_apply, W1p.value_mk, ← prevL_apply, map_add])
+        simp only [map_add]
+        simp only [W1p.value_mk, ← prevL_apply, map_add])
       map_smul' := fun c u ↦ W1p.ext_value (by
-        simp only [← W1p.valueL_apply, map_smul]
-        simp only [W1p.valueL_apply, W1p.value_mk, ← prevL_apply, map_smul,
+        simp only [map_smul]
+        simp only [W1p.value_mk, ← prevL_apply, map_smul,
           RingHom.id_apply]) }
     (‖ℓ‖ * (‖base‖ + 1)) (norm_mk_scalarProjection_le base ℓ)
 

@@ -19,6 +19,8 @@ import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Extension
 * `B_0(0, p) = 1`, `B_0(1, p) = 0`, `B_1(3, 1/2) = 3/2`, `B_1(4, 1/2) = 1` and `B_2(4, 1/2) = 29/2`.
 * On `Fin 3` the bounded extension property up to `1` always fails, and indeed
   `1 ≤ B_1(3, 1/2)`.
+* The exponential bound gives `B_1(4, 1/2) = 1 ≤ 16 exp (-3/2)`.
+* `B_1(n + 1, 1/2) = 2 (n + 1) (1/2) ^ n`, a summable sequence.
 -/
 
 open MeasureTheory ProbabilityTheory unitInterval SimpleGraph TauCeti
@@ -125,3 +127,21 @@ example (p : I) (hp : (p : ℝ) = 1 / 2) :
     norm_num
   have hle := binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le p (V := Fin 3) 1
   rwa [Fintype.card_fin, hp, h] at hle
+
+-- The exponential bound at `p = 1/2`, `d = 1` and `n = 4`: `B_1(4, 1/2) = 1 ≤ 16 exp (-3/2)`.
+example : extensionError 1 4 (1 / 2) ≤ 16 * Real.exp (-(3 / 2)) := by
+  have h := extensionError_le_exp (p := 1 / 2) (by norm_num) (by norm_num) 1 (n := 4) (by norm_num)
+  norm_num at h ⊢
+  exact h
+
+-- At `p = 1/2` and `d = 1`, `B_1(n + 1, 1/2) = 2 (n + 1) (1/2) ^ n`: the empty request has no
+-- candidate-free failure once there is a vertex, and both requests of size one fail at each of the
+-- `n` other vertices with probability `1/2`.
+example (n : ℕ) : extensionError 1 (n + 1) (1 / 2) = 2 * (n + 1) * (1 / 2) ^ n := by
+  simp only [extensionError_def, Finset.sum_range_succ, one_div]
+  norm_num
+  ring
+
+-- These values are summable in `n`.
+example : Summable fun n => extensionError 1 n (1 / 2) :=
+  summable_extensionError (by norm_num) (by norm_num) 1

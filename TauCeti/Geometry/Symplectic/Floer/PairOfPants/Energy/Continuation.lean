@@ -9,9 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of pairs of pants with continuation necks
@@ -954,8 +955,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     hHB hu hx hA hJ hfloer
   have habs := hω.abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le hG hH
     hGs hHs hGB hHB hD hu hx hE hA
-  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ
-    isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer).trans ?_
+  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ hE hJ hfloer).trans ?_
   linarith [(abs_sub_le_iff.1 habs).1]
 
 /-- **The energy identity for the pair of pants with continuation necks, for a manifold target,

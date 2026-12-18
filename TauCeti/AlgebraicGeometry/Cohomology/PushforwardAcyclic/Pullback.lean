@@ -81,23 +81,33 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 open _root_.AlgebraicGeometry
 
 variable (k : Type u) [Field k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
-  (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+  (f : X ⟶ Y)
 
-/-- Pullback along a morphism over a field which induces isomorphisms on functions over every
-open and has no positive higher direct images of the structure sheaf preserves the truncated
-Euler characteristics of line-bundle classes. -/
-theorem eulerCharBelow_pullback_of_isIso_app (hf : ∀ U, IsIso (f.app U))
-    (hR : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj (𝟙_ X.Modules)))
+/-- If the cohomology of every finite locally free sheaf is linearly equivalent to that of
+its pullback in each degree, pullback preserves the truncated Euler characteristics of
+line-bundle classes. -/
+theorem eulerCharBelow_pullback_of_nonempty_linearEquiv
+    (h : ∀ (E : FiniteLocallyFreeSheaf Y) i,
+      Nonempty (Cohomology E.obj i ≃ₗ[k]
+        Cohomology ((FiniteLocallyFreeSheaf.pullback f).obj E).obj i))
     (a : LineBundleClass Y) (n : ℕ) :
     eulerCharBelow k (pullback f a) n = eulerCharBelow k a n := by
   obtain ⟨L, rfl⟩ := mk_surjective a
   rw [pullback_mk, eulerCharBelow_mk, eulerCharBelow_mk, Scheme.Modules.eulerCharBelow_def,
     Scheme.Modules.eulerCharBelow_def]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := (f.cohomologyPullbackLinearEquivOfIsIsoApp k hf hR
-    ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) i).finrank_eq
-  rw [FiniteLocallyFreeSheaf.pullback_obj_obj] at h
-  rw [InvertibleSheaf.pullback_obj_obj]
-  exact congrArg (fun m : ℕ ↦ (-1 : ℤ) ^ i * (m : ℤ)) h.symm
+  obtain ⟨e⟩ := h ((InvertibleSheaf.toFiniteLocallyFree Y).obj L) i
+  rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at e
+  exact congrArg (fun m : ℕ ↦ (-1 : ℤ) ^ i * (m : ℤ)) e.finrank_eq.symm
+
+/-- Pullback along a morphism over a field which induces isomorphisms on functions over every
+open and has no positive higher direct images of the structure sheaf preserves the truncated
+Euler characteristics of line-bundle classes. -/
+theorem eulerCharBelow_pullback_of_isIso_app [f.IsOver (Spec (.of k))] (hf : ∀ U, IsIso (f.app U))
+    (hR : ∀ q, IsZero ((f.higherDirectImage (q + 1)).obj (𝟙_ X.Modules)))
+    (a : LineBundleClass Y) (n : ℕ) :
+    eulerCharBelow k (pullback f a) n = eulerCharBelow k a n :=
+  eulerCharBelow_pullback_of_nonempty_linearEquiv k f
+    (fun E i ↦ ⟨f.cohomologyPullbackLinearEquivOfIsIsoApp k hf hR E i⟩) a n
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

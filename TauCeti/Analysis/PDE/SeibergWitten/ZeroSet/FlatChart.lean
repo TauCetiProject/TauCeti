@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Covering
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Energy
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Monotonicity
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Monotonicity
 
 /-!
 # Density of the defect energy for large-parameter solutions in a flat chart
@@ -49,7 +51,10 @@ satisfies the monotonicity inequality
 `K' = (1 + C) K + √2 H / 2 + C`
 
 (`TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq`), with `C` and
-`K'` independent of `r` and of the solution.
+`K'` independent of `r` and of the solution. Only the `ω`-component of the curvature equation
+enters, so this is the case of the spinor-free inequality
+`TauCeti.SeibergWitten.toReal_defectMeasure_closedBall_le_mul_deriv_add` with
+`|⟪ω, F⟫ / 2 - (r / 8) (1 - |φ|² + |β|²)| ≤ √2 H / 4` and `r |β|² ≤ 2 K`.
 
 Fix a threshold `s₀ < 1`. At a point where `|α|² ≤ s₀`, for instance a zero of `α`, Taubes's
 gradient bound `|∇_a α|² ≤ K r w₊ + K` gives the smallest-scale lower bound
@@ -132,9 +137,7 @@ theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[�
     (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
     (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
       (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφβ hGeq
-  rwa [real_inner_comm, AlmostComplexStructure.kahlerForm_eq_ιMulti_add_ιMulti h₀ h₂₃,
-    inner_add_right, inner_alternatingFormEquiv_symm_ιMulti,
-    inner_alternatingFormEquiv_symm_ιMulti] at h
+  rwa [AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂₃] at h
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The Hermitian part of a two-form is bounded by the defect density.** If the two-vector of
@@ -161,8 +164,7 @@ theorem apply_apply_le_of_add_hodgeStar_eq {G : E [⋀^Fin 2]→L[ℝ] ℝ}
         ‖v‖ ^ 2 := by
   have h := hermitianForm_apply_self_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hr hβK hGeq hC
     hGm v
-  rwa [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
-    at h
+  rwa [J.hermitianForm_alternatingFormEquiv_symm_apply_self] at h
 
 /-- **Taubes's monotonicity inequality for large-parameter solutions in a flat chart.** Let `F` be
 a closed `C¹` two-form field on the ball `ball c R`, and let `φ`, `β` be continuous fields of
@@ -197,29 +199,26 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
         ((1 + C) * K + √2 * H / 2 + C) * (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)) *
           σ ^ 4 := by
   have hr0 : 0 < r := by linarith
-  -- The bound of the defect density by the Kähler component.
-  have hω : ∀ x ∈ ball c R, r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ≤
-      F x ![e 0, e 1] + F x ![e 2, e 3] + ((1 + C) * K + √2 * H / 2 + C) := by
-    intro x hx
-    have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK (hφ x hx)
-      (hβ x hx) (hφβ x hx) (hFeq x hx)
-    have : √2 * ‖η x‖ / 2 ≤ √2 * H / 2 := by gcongr; exact hη x hx
-    nlinarith [mul_nonneg hC₀ hK]
-  -- The bound of the Hermitian part by the defect density.
-  have hB : ∀ x ∈ ball c R, ∀ v, F x ![v, J v] ≤
-      ((1 + C / √r) * (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|) + ((1 + C) * K + √2 * H / 2 + C)) *
-        ‖v‖ ^ 2 := by
-    intro x hx v
-    refine (apply_apply_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hr (hφ x hx) (hβ x hx) (hβK x hx)
-      (hFeq x hx) hC₀ (hFm x hx) v).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
-    have : √2 * ‖η x‖ / 2 ≤ √2 * H / 2 := by gcongr; exact hη x hx
-    linarith
-  have hδ : ContinuousOn (fun x ↦ r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|) (ball c R) :=
-    continuousOn_const.mul ((continuousOn_const.sub (hφc.norm.pow 2)).sub (hβc.norm.pow 2)).abs
-  rw [defectMeasure_def]
-  exact measure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂₃ hF hdF hδ
-    (fun x _ ↦ by positivity) hω
-    (fun x hx ↦ hB x (sphere_subset_closedBall.trans (closedBall_subset_ball hσ.2) hx)) hσ
+  have hH : 0 ≤ H := (norm_nonneg _).trans (hη c (mem_ball_self (hσ.1.trans hσ.2)))
+  -- The `ω`-component of the curvature equation, up to the forcing.
+  have hcurv : ∀ x ∈ ball c R, |⟪J.kahlerForm, (alternatingFormEquiv E 2).symm (F x)⟫ / 2 -
+      r / 8 * (1 - ‖φ x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ √2 * H / 4 := fun x hx ↦
+    (abs_inner_div_two_sub_le_of_add_hodgeStar_eq hQ hkl
+      (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
+      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃))
+      (hφ x hx) (hβ x hx) hr0.le (hFeq x hx)).trans (by gcongr; exact hη x hx)
+  -- The coarse bound on `|β|²` gives `r |β|² ≤ 2 K`, since `w₊ ≤ 1`.
+  have hβB : ∀ x ∈ ball c R, r * ‖β x‖ ^ 2 ≤ 2 * K := fun x hx ↦
+    mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr (hβK x hx)
+  have hmax : max (K / 2 + 2 * (√2 * H / 4)) ((1 + C) * (2 * K) / 4 + 2 * K / 8 + √2 * H / 4 +
+      C / √2) ≤ (1 + C) * K + √2 * H / 2 + C := by
+    have hC2 : C / √2 ≤ C := div_le_self hC₀ (Real.one_le_sqrt.2 one_le_two)
+    have hsH : 0 ≤ √2 * H := by positivity
+    exact max_le (by nlinarith [mul_nonneg hC₀ hK]) (by nlinarith [mul_nonneg hC₀ hK])
+  refine (toReal_defectMeasure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂₃ hkl he hr hK hC₀ hF
+    hdF hφc hβc hcurv hφβ hβB hFm hσ).trans ?_
+  gcongr
 
 /-- **Quadratic lower bound for the defect energy where `α` is small.** Fix constants
 `K, C, H ≥ 0`, a radius `R > 0` and a threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with

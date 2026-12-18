@@ -31,8 +31,9 @@ that generating function satisfies the generating equations everywhere on the ba
 
 * Each vertical slice `t ↦ X(x, t)` has a derivative of constant sign on `J`, by Darboux's
   theorem, so it is strictly monotone or strictly antitone
-  (`TauCeti.strictMonoOn_or_strictAntiOn_fst_slice`), and `G` is injective on the strip
-  (`TauCeti.injOn_stripTwistCoord`).
+  (`TauCeti.strictMonoOn_or_strictAntiOn_fst_slice`; for a twist of known sign,
+  `TauCeti.strictMonoOn_fst_slice_of_pos` and `TauCeti.strictAntiOn_fst_slice_of_neg`), and `G` is
+  injective on the strip (`TauCeti.injOn_stripTwistCoord`).
 * For heights `c, d ∈ J`, `G` maps the closed strip `ℝ × [c, d]` onto the band between the two
   boundary graphs, `{(x, X) | X ∈ [X(x, c), X(x, d)]}`
   (`TauCeti.image_stripTwistCoord_preimage_snd_uIcc`). For `[c, d] = [0, 1]` this is the
@@ -117,8 +118,7 @@ variable {F : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ}
 twist `∂_y X(x, t)` at `t`. -/
 private theorem hasDerivAt_fst_slice {x t : ℝ} (htwist : (fderiv ℝ F (x, t) (0, 1)).1 ≠ 0) :
     HasDerivAt (fun s ↦ (F (x, s)).1) (fderiv ℝ F (x, t) (0, 1)).1 t :=
-  (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t <| hasDerivAt_slice_right <|
-    differentiableAt_of_fderiv_ne_zero fun h ↦ htwist (by simp [h])
+  hasDerivAt_fst_slice_right <| differentiableAt_of_fderiv_ne_zero fun h ↦ htwist (by simp [h])
 
 /-- On a strip `ℝ × J` over an interval `J`, where `F = (X, Y)` twists,
 each vertical slice `t ↦ X(x, t)` is strictly monotone or strictly antitone on `J`: by Darboux's
@@ -126,18 +126,10 @@ theorem the twist `∂_y X` has constant sign along it. -/
 theorem strictMonoOn_or_strictAntiOn_fst_slice (hJ : J.OrdConnected)
     (htwist : ∀ q ∈ Prod.snd ⁻¹' J, (fderiv ℝ F q (0, 1)).1 ≠ 0) (x : ℝ) :
     StrictMonoOn (fun t ↦ (F (x, t)).1) J ∨ StrictAntiOn (fun t ↦ (F (x, t)).1) J := by
-  have hd (t : ℝ) (ht : t ∈ J) := hasDerivAt_fst_slice (htwist (x, t) (mem_preimage.2 ht))
-  have hc : ContinuousOn (fun t ↦ (F (x, t)).1) J :=
-    fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt
-  have hd' (t : ℝ) (ht : t ∈ interior J) :=
-    (hd t (interior_subset ht)).hasDerivWithinAt (s := interior J)
   rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hJ.convex
-      (fun t ht ↦ (hd t ht).hasDerivWithinAt) (m := 0)
-      (fun t ht ↦ htwist _ (mem_preimage.2 ht)) with h | h
-  · exact .inr <| strictAntiOn_of_hasDerivWithinAt_neg hJ.convex hc hd'
-      fun t ht ↦ h t (interior_subset ht)
-  · exact .inl <| strictMonoOn_of_hasDerivWithinAt_pos hJ.convex hc hd'
-      fun t ht ↦ h t (interior_subset ht)
+      (fun t ht ↦ (hasDerivAt_fst_slice (htwist (x, t) (mem_preimage.2 ht))).hasDerivWithinAt)
+      (m := 0) (fun t ht ↦ htwist _ (mem_preimage.2 ht)) with h | h
+  exacts [.inr <| strictAntiOn_fst_slice_of_neg hJ h, .inl <| strictMonoOn_fst_slice_of_pos hJ h]
 
 /-- On a strip `ℝ × J` over an interval `J`, where `F` twists, the twist coordinates
 `(x, y) ↦ (x, X(x, y))` are injective. -/

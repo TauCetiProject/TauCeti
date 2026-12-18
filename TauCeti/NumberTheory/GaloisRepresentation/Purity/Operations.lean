@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Purity
 public import TauCeti.NumberTheory.WeilNumber.Pure
+public import TauCeti.RepresentationTheory.ExteriorPower
+public import TauCeti.RepresentationTheory.Character.Twist
 import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.RepresentationTheory.Dual
@@ -17,7 +19,7 @@ import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 
 /-!
-# Purity of representations under subquotients, extensions, direct sums, duals and tensor products
+# Purity of representations under the operations of linear algebra
 
 Let `ρ` be a finite-dimensional representation of a group `G` over a field `E`, with inertia
 subgroups `I v`, Frobenius elements `F v` and residue sizes `q v` at the places `v` of an index
@@ -38,14 +40,26 @@ behaves under the basic operations of linear algebra.
   weight `w + w'`, since the Frobenius eigenvalues on `σ ⊗ τ` are the products of those on `σ`
   and on `τ`. The same holds for `ι`-purity. There is no converse: a tensor product with a
   representation of rank zero has rank zero, so it is pure of every weight.
+* **Exterior powers.** The `d`-th exterior power of a representation pure of weight `w` is pure
+  of weight `d * w`, since the Frobenius eigenvalues on `⋀ᵈ ρ` are the products of `d` of those
+  on `ρ`, taken at distinct positions. The same holds for `ι`-purity.
+* **Determinants.** The determinant of a representation of rank `d` pure of weight `w`, the line
+  on which `G` acts through the determinant character, is pure of weight `d * w`, since the
+  determinant of Frobenius is the product of its `d` eigenvalues. The same holds for `ι`-purity.
+* **Twists.** Twisting by a character `χ` (`Representation.charTwist`) adds the weight of the line
+  of `χ`, and is undone by twisting by `χ⁻¹`. In particular a Tate twist, by a character acting on
+  Frobenius at `v` by `q v ^ (-n)` as `ℚ_ℓ(n)` does, changes the weight `w` to `w - 2 * n`.
 
 Integral characteristic polynomials behave differently. They are preserved by direct sums and
 tensor products, since the characteristic polynomial of Frobenius on `σ ⊗ τ` is determined by
-those on `σ` and `τ` (`LinearMap.charpoly_tensorProduct_mem_lifts`). But a subrepresentation of a
-representation with integral characteristic polynomials need not have them: on the sum of the
-lines on which Frobenius acts by `√2` and by `-√2`, Frobenius has characteristic polynomial
-`X² - 2`, but on the first line `X - √2`, which is not rational. The file closes with this
-example.
+those on `σ` and `τ` (`LinearMap.charpoly_tensorProduct_mem_lifts`), by exterior powers, for
+the same reason (`LinearMap.charpoly_exteriorPower_map_mem_lifts`), by determinants, and by
+twists by characters with integer Frobenius values, such as the nonpositive Tate twists. But a
+subrepresentation of a representation with integral characteristic polynomials need not have
+them: on the sum of the lines on which Frobenius acts by `√2` and by `-√2`, Frobenius has
+characteristic polynomial `X² - 2`, but on the first line `X - √2`, which is not rational. The
+file closes with this example. Nor are they preserved by duals or positive Tate twists: the Tate
+character itself has characteristic polynomial `X - q⁻¹`.
 
 ## Main results
 
@@ -69,14 +83,31 @@ example.
   same statements for `ι`-purity.
 * `Representation.IsPureOutside.tprod`, `Representation.IsIotaPureOutside.tprod`: weights add
   under tensor products.
+* `Representation.IsPureOutside.exteriorPower`, `Representation.IsIotaPureOutside.exteriorPower`:
+  the `d`-th exterior power of a representation of weight `w` has weight `d * w`.
+* `Representation.IsPureOutside.ofLinearCharacter_detChar`,
+  `Representation.IsIotaPureOutside.ofLinearCharacter_detChar`: the determinant of a
+  representation of rank `d` and weight `w` has weight `d * w`.
+* `Representation.IsPureOutside.charTwist`, `Representation.isPureOutside_charTwist_iff`, and the
+  `Representation.IsIotaPureOutside` versions: twisting by a character adds the weight of its
+  line.
+* `Representation.IsPureOutside.charTwist_of_apply_eq_zpow`,
+  `Representation.IsIotaPureOutside.charTwist_of_apply_eq_zpow`: a Tate twist by `ℚ_ℓ(n)` changes
+  the weight `w` to `w - 2 * n`.
 * `Representation.HasIntegralCharpolyOutside.prod`,
-  `Representation.HasIntegralCharpolyOutside.tprod`: integral characteristic polynomials are
-  preserved by direct sums and tensor products.
+  `Representation.HasIntegralCharpolyOutside.tprod`,
+  `Representation.HasIntegralCharpolyOutside.exteriorPower`,
+  `Representation.HasIntegralCharpolyOutside.ofLinearCharacter_detChar`,
+  `Representation.HasIntegralCharpolyOutside.charTwist`: integral characteristic polynomials are
+  preserved by direct sums, tensor products, exterior powers, determinants and twists by characters
+  with integral
+  lines, such as the nonpositive Tate twists
+  (`Representation.HasIntegralCharpolyOutside.charTwist_of_apply_eq_pow`).
 
 ## References
 
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, Stabilités
-  (1.2.5).
+  (1.2.5); §1.5, proof of (1.5.3).
 * B. Lawrence, A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
   221 (2020), §2.5.
 -/
@@ -128,6 +159,21 @@ theorem isUnramifiedOutside_dual_iff {k G V κ : Type*} [Field k] [Group G] [Add
     [Module k V] {ρ : Representation k G V} {I : κ → Subgroup G} {T : Set κ} :
     ρ.dual.IsUnramifiedOutside I T ↔ ρ.IsUnramifiedOutside I T := by
   simp only [isUnramifiedOutside_iff_le_ker, ker_dual]
+
+/-- The determinant of a representation unramified outside `T`, the line on which `G` acts through
+the determinant character, is unramified outside `T`. -/
+theorem IsUnramifiedOutside.ofLinearCharacter_detChar {R G V κ : Type*} [CommRing R] [Group G]
+    [AddCommGroup V] [Module R V] {ρ : Representation R G V} {I : κ → Subgroup G} {T : Set κ}
+    (h : ρ.IsUnramifiedOutside I T) : (ofLinearCharacter ρ.detChar).IsUnramifiedOutside I T :=
+  (isUnramifiedOutside_ofLinearCharacter_iff _).mpr fun v hv g hg ↦ Units.ext <| by
+    simp [h.apply_eq_one hv hg]
+
+/-- An exterior power of a representation unramified outside `T` is unramified outside `T`. -/
+theorem IsUnramifiedOutside.exteriorPower {R G V κ : Type*} [CommRing R] [Group G]
+    [AddCommGroup V] [Module R V] {ρ : Representation R G V} {I : κ → Subgroup G} {T : Set κ}
+    (h : ρ.IsUnramifiedOutside I T) (d : ℕ) : (ρ.exteriorPower d).IsUnramifiedOutside I T :=
+  isUnramifiedOutside_iff.mpr fun v hv g hg ↦ by
+    simp [exteriorPower_apply, h.apply_eq_one hv hg, Module.End.one_eq_id]
 
 variable {E G V V₁ V₂ κ : Type*} [Field E] [Group G] [AddCommGroup V] [Module E V]
   [FiniteDimensional E V] [AddCommGroup V₁] [Module E V₁] [FiniteDimensional E V₁]
@@ -233,6 +279,62 @@ theorem IsPureOutside.tprod {w' : ℤ} (hσ : σ.IsPureOutside I F q T w)
   exact ⟨hσ.1.tprod hτ.1, fun v hv ↦ by
     rw [tprod_apply]
     exact (hσ.2 v hv).tensorProduct (hτ.2 v hv)⟩
+
+/-- The `d`-th exterior power of a representation pure of weight `w` outside `T` is pure of weight
+`d * w` outside `T`, provided the residue sizes outside `T` exceed `1`: the Frobenius eigenvalues
+on `⋀ᵈ ρ` are the products of `d` of those on `ρ`, taken at distinct positions. That proviso
+matters only in degree zero, where the exterior power is the trivial line. -/
+theorem IsPureOutside.exteriorPower (h : ρ.IsPureOutside I F q T w) (hq : ∀ v ∉ T, 1 < q v)
+    (d : ℕ) : (ρ.exteriorPower d).IsPureOutside I F q T (d * w) := by
+  rw [isPureOutside_iff_isPure] at h ⊢
+  exact ⟨h.1.exteriorPower d, fun v hv ↦ by
+    rw [exteriorPower_apply]
+    exact (h.2 v hv).exteriorPower (by exact_mod_cast hq v hv) d⟩
+
+/-- The determinant of a representation pure of weight `w` outside `T`, the line on which `G` acts
+through the determinant character, is pure of weight `dim V * w` outside `T`, provided the
+residue sizes outside `T` exceed `1`. That proviso matters only in rank zero, where the
+determinant is the trivial line. -/
+theorem IsPureOutside.ofLinearCharacter_detChar (h : ρ.IsPureOutside I F q T w)
+    (hq : ∀ v ∉ T, 1 < q v) :
+    (ofLinearCharacter ρ.detChar).IsPureOutside I F q T (finrank E V * w) := by
+  rw [isPureOutside_iff_isPure] at h
+  refine (isPureOutside_ofLinearCharacter_iff _).mpr
+    ⟨(isUnramifiedOutside_ofLinearCharacter_iff _).mp h.1.ofLinearCharacter_detChar,
+      fun v hv ↦ ?_⟩
+  rw [coe_detChar_apply]
+  exact (h.2 v hv).isWeilNumber_det (by exact_mod_cast hq v hv)
+
+/-- Twisting a representation pure of weight `w` outside `T` by a character whose line is pure of
+weight `w'` outside `T` gives a representation pure of weight `w + w'` outside `T`. -/
+theorem IsPureOutside.charTwist {χ : G →* Eˣ} {w' : ℤ} (h : ρ.IsPureOutside I F q T w)
+    (hχ : (ofLinearCharacter χ).IsPureOutside I F q T w') :
+    (charTwist χ ρ).IsPureOutside I F q T (w + w') :=
+  (h.tprod hχ).of_surjective (tprodOfLinearCharacterEquivCharTwist χ ρ).toIntertwiningMap
+    (tprodOfLinearCharacterEquivCharTwist χ ρ).surjective
+
+/-- If the line of `χ` is pure of weight `w'` outside `T`, then the twist of `ρ` by `χ` is pure of
+weight `w + w'` outside `T` exactly when `ρ` is pure of weight `w` outside `T`. -/
+theorem isPureOutside_charTwist_iff {χ : G →* Eˣ} {w' : ℤ}
+    (hχ : (ofLinearCharacter χ).IsPureOutside I F q T w') :
+    (charTwist χ ρ).IsPureOutside I F q T (w + w') ↔ ρ.IsPureOutside I F q T w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.charTwist hχ⟩
+  have := h.charTwist (isPureOutside_ofLinearCharacter_inv_iff.mpr (by rwa [neg_neg]))
+  rwa [charTwist_charTwist, inv_mul_cancel χ, charTwist_one,
+    add_neg_cancel_right] at this
+
+/-- **Tate twists.** Twisting a representation pure of weight `w` outside `T` by a character
+unramified outside `T` that sends each Frobenius element `F v`, `v ∉ T`, to `q v ^ (-n)`, as the
+Tate twist `ℚ_ℓ(n)` does, gives a representation pure of weight `w - 2 * n` outside `T`. -/
+theorem IsPureOutside.charTwist_of_apply_eq_zpow {χ : G →* Eˣ} {n : ℤ}
+    (h : ρ.IsPureOutside I F q T w) (hI : ∀ v ∉ T, ∀ g ∈ I v, χ g = 1)
+    (hχ : ∀ v ∉ T, (χ (F v) : E) = (q v : E) ^ (-n)) :
+    (Representation.charTwist χ ρ).IsPureOutside I F q T (w - 2 * n) := by
+  cases subsingleton_or_nontrivial V
+  · exact isPureOutside_of_subsingleton
+  · rw [sub_eq_add_neg, ← neg_mul]
+    exact h.charTwist
+      (isPureOutside_ofLinearCharacter_of_apply_eq_zpow hI (fun _ hv ↦ h.one_lt hv) hχ)
 
 end IsPureOutside
 
@@ -366,6 +468,77 @@ theorem IsIotaPureOutside.tprod {r' : ℝ} (hσ : σ.IsIotaPureOutside ι I F q 
     rw [hr r hα0 hα, hr r' hβ0 hβ, add_zero, Real.rpow_zero, mul_one]
   · exact (Real.rpow_add hpos _ _).symm
 
+/-- The `d`-th exterior power of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure of
+weight `d * r` outside `T`. -/
+theorem IsIotaPureOutside.exteriorPower (h : ρ.IsIotaPureOutside ι I F q T r) (d : ℕ) :
+    (ρ.exteriorPower d).IsIotaPureOutside ι I F q T (d * r) := by
+  let _ := ι.toAlgebra
+  refine ⟨h.isUnramifiedOutside.exteriorPower d, fun v hv z hz ↦ ?_⟩
+  rw [← RingHom.algebraMap_toAlgebra ι, ← aroots_def, exteriorPower_apply,
+    LinearMap.aroots_charpoly_exteriorPower_map (IsAlgClosed.splits _), Multiset.mem_map] at hz
+  obtain ⟨s, hs, rfl⟩ := hz
+  rw [Multiset.mem_powersetCard] at hs
+  -- The eigenvalue is a product of `d` roots in `ℂ`, each of norm `q v ^ (r / 2)`.
+  have hnorm : s.map (‖·‖) = Multiset.replicate d ((q v : ℝ) ^ (r / 2)) := by
+    refine Multiset.eq_replicate.mpr ⟨(Multiset.card_map _ _).trans hs.2,
+      Multiset.forall_mem_map_iff.mpr fun α hα ↦ ?_⟩
+    have hα' := Multiset.mem_of_le hs.1 hα
+    rw [aroots_def, RingHom.algebraMap_toAlgebra] at hα'
+    exact h.norm_eq v hv α hα'
+  rw [Multiset.norm_prod, hnorm, Multiset.prod_replicate, ← Real.rpow_natCast,
+    ← Real.rpow_mul (Nat.cast_nonneg _)]
+  ring_nf
+
+/-- The determinant of a representation `ι`-pure of weight `r` outside `T`, the line on which `G`
+acts through the determinant character, is `ι`-pure of weight `dim V * r` outside `T`. -/
+theorem IsIotaPureOutside.ofLinearCharacter_detChar (h : ρ.IsIotaPureOutside ι I F q T r) :
+    (ofLinearCharacter ρ.detChar).IsIotaPureOutside ι I F q T (finrank E V * r) := by
+  refine (isIotaPureOutside_ofLinearCharacter_iff _).mpr
+    ⟨(isUnramifiedOutside_ofLinearCharacter_iff _).mp
+      h.isUnramifiedOutside.ofLinearCharacter_detChar, fun v hv ↦ ?_⟩
+  -- The determinant of Frobenius is the product of its `dim V` eigenvalues in `ℂ`, each of
+  -- norm `q v ^ (r / 2)`.
+  have hdet : ι (LinearMap.det (ρ (F v))) = ((ρ (F v)).charpoly.map ι).roots.prod :=
+    letI := ι.toAlgebra
+    LinearMap.algebraMap_det_eq_prod_aroots_charpoly _ (IsAlgClosed.splits _)
+  have hnorm : ((ρ (F v)).charpoly.map ι).roots.map (‖·‖) =
+      Multiset.replicate (finrank E V) ((q v : ℝ) ^ (r / 2)) :=
+    letI := ι.toAlgebra
+    Multiset.eq_replicate.mpr ⟨(Multiset.card_map _ _).trans (LinearMap.card_aroots_charpoly _ ℂ),
+      Multiset.forall_mem_map_iff.mpr (h.norm_eq v hv)⟩
+  simp only [coe_detChar_apply, hdet, Multiset.norm_prod, hnorm, Multiset.prod_replicate]
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg _)]
+  ring_nf
+
+/-- Twisting a representation `ι`-pure of weight `r` outside `T` by a character whose line is
+`ι`-pure of weight `r'` outside `T` gives a representation `ι`-pure of weight `r + r'` outside
+`T`. -/
+theorem IsIotaPureOutside.charTwist {χ : G →* Eˣ} {r' : ℝ} (h : ρ.IsIotaPureOutside ι I F q T r)
+    (hχ : (ofLinearCharacter χ).IsIotaPureOutside ι I F q T r') :
+    (charTwist χ ρ).IsIotaPureOutside ι I F q T (r + r') :=
+  (h.tprod hχ).of_surjective (tprodOfLinearCharacterEquivCharTwist χ ρ).toIntertwiningMap
+    (tprodOfLinearCharacterEquivCharTwist χ ρ).surjective
+
+/-- If the line of `χ` is `ι`-pure of weight `r'` outside `T`, then the twist of `ρ` by `χ` is
+`ι`-pure of weight `r + r'` outside `T` exactly when `ρ` is `ι`-pure of weight `r` outside `T`. -/
+theorem isIotaPureOutside_charTwist_iff {χ : G →* Eˣ} {r' : ℝ}
+    (hχ : (ofLinearCharacter χ).IsIotaPureOutside ι I F q T r') :
+    (charTwist χ ρ).IsIotaPureOutside ι I F q T (r + r') ↔ ρ.IsIotaPureOutside ι I F q T r := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.charTwist hχ⟩
+  have := h.charTwist (isIotaPureOutside_ofLinearCharacter_inv_iff.mpr (by rwa [neg_neg]))
+  rwa [charTwist_charTwist, inv_mul_cancel χ, charTwist_one,
+    add_neg_cancel_right] at this
+
+/-- **Tate twists.** Twisting a representation `ι`-pure of weight `r` outside `T` by a character
+unramified outside `T` that sends each Frobenius element `F v`, `v ∉ T`, to `q v ^ (-n)`, as the
+Tate twist `ℚ_ℓ(n)` does, gives a representation `ι`-pure of weight `r - 2 * n` outside `T`. -/
+theorem IsIotaPureOutside.charTwist_of_apply_eq_zpow {χ : G →* Eˣ} {n : ℤ}
+    (h : ρ.IsIotaPureOutside ι I F q T r) (hI : ∀ v ∉ T, ∀ g ∈ I v, χ g = 1)
+    (hχ : ∀ v ∉ T, (χ (F v) : E) = (q v : E) ^ (-n)) :
+    (Representation.charTwist χ ρ).IsIotaPureOutside ι I F q T (r - 2 * n) := by
+  rw [sub_eq_add_neg, ← neg_mul]
+  exact h.charTwist (isIotaPureOutside_ofLinearCharacter_of_apply_eq_zpow hI hχ)
+
 end IsIotaPureOutside
 
 /-! ### Integral characteristic polynomials -/
@@ -393,6 +566,56 @@ theorem HasIntegralCharpolyOutside.tprod {R W₁ W₂ : Type*} [CommRing R] [Add
     rw [tprod_apply]
     exact LinearMap.charpoly_tensorProduct_mem_lifts (h₁.charpoly_mem_lifts v hv)
       (h₂.charpoly_mem_lifts v hv)⟩
+
+/-- An exterior power of a representation with integral characteristic polynomials outside `T` has
+integral characteristic polynomials outside `T`. -/
+theorem HasIntegralCharpolyOutside.exteriorPower {R W : Type*} [CommRing R] [AddCommGroup W]
+    [Module R W] [Module.Free R W] [Module.Finite R W] {σ : Representation R G W}
+    (h : σ.HasIntegralCharpolyOutside I F T) (d : ℕ) :
+    (σ.exteriorPower d).HasIntegralCharpolyOutside I F T :=
+  ⟨h.isUnramifiedOutside.exteriorPower d, fun v hv ↦ by
+    rw [exteriorPower_apply]
+    exact LinearMap.charpoly_exteriorPower_map_mem_lifts (h.charpoly_mem_lifts v hv) d⟩
+
+/-- The determinant of a representation with integral characteristic polynomials outside `T`, the
+line on which `G` acts through the determinant character, has integral characteristic polynomials
+outside `T`: up to sign, the determinant of Frobenius is the constant coefficient of its
+characteristic polynomial. -/
+theorem HasIntegralCharpolyOutside.ofLinearCharacter_detChar {R W : Type*} [CommRing R]
+    [AddCommGroup W] [Module R W] [Module.Free R W] [Module.Finite R W]
+    {σ : Representation R G W} (h : σ.HasIntegralCharpolyOutside I F T) :
+    (ofLinearCharacter σ.detChar).HasIntegralCharpolyOutside I F T := by
+  refine (hasIntegralCharpolyOutside_ofLinearCharacter_iff _).mpr
+    ⟨(isUnramifiedOutside_ofLinearCharacter_iff _).mp
+      h.isUnramifiedOutside.ofLinearCharacter_detChar, fun v hv ↦ ?_⟩
+  obtain ⟨n, hn⟩ := (lifts_iff_coeff_lifts _).mp (h.charpoly_mem_lifts v hv) 0
+  exact ⟨(-1) ^ finrank R W * n, by
+    simp [coe_detChar_apply, LinearMap.det_eq_sign_charpoly_coeff, ← hn]⟩
+
+/-- Twisting a representation with integral characteristic polynomials outside `T` by a character
+whose line has integral characteristic polynomials outside `T`, that is, which is unramified
+outside `T` with integer values at the Frobenius elements, gives a representation with integral
+characteristic polynomials outside `T`. -/
+theorem HasIntegralCharpolyOutside.charTwist {R W : Type*} [CommRing R] [AddCommGroup W]
+    [Module R W] [Module.Free R W] [Module.Finite R W] {σ : Representation R G W}
+    {χ : G →* Rˣ} (h : σ.HasIntegralCharpolyOutside I F T)
+    (hχ : (ofLinearCharacter χ).HasIntegralCharpolyOutside I F T) :
+    (charTwist χ σ).HasIntegralCharpolyOutside I F T := by
+  let e := tprodOfLinearCharacterEquivCharTwist χ σ
+  have h' := h.tprod hχ
+  exact ⟨h'.isUnramifiedOutside.of_surjective e.toIntertwiningMap e.surjective,
+    fun v hv ↦ e.charpoly_apply_eq (F v) ▸ h'.charpoly_mem_lifts v hv⟩
+
+/-- **Nonpositive Tate twists.** Twisting a representation with integral characteristic
+polynomials outside `T` by a character unramified outside `T` that sends each Frobenius element
+`F v`, `v ∉ T`, to `q v ^ m` for a natural number `m`, as the Tate twist `ℚ_ℓ(-m)` does, gives a
+representation with integral characteristic polynomials outside `T`. -/
+theorem HasIntegralCharpolyOutside.charTwist_of_apply_eq_pow {R W : Type*} [CommRing R]
+    [AddCommGroup W] [Module R W] [Module.Free R W] [Module.Finite R W]
+    {σ : Representation R G W} {χ : G →* Rˣ} {m : ℕ} (h : σ.HasIntegralCharpolyOutside I F T)
+    (hI : ∀ v ∉ T, ∀ g ∈ I v, χ g = 1) (hχ : ∀ v ∉ T, (χ (F v) : R) = (q v : R) ^ m) :
+    (Representation.charTwist χ σ).HasIntegralCharpolyOutside I F T :=
+  h.charTwist (hasIntegralCharpolyOutside_ofLinearCharacter_of_apply_eq_pow hI hχ)
 
 /-! ### Examples
 

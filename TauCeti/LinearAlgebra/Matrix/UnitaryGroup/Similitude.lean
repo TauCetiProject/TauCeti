@@ -62,6 +62,11 @@ nondegenerate.
   an injective `algebraMap K A`, a similitude is determined by its matrix.
 * `Matrix.mk_scalar_mem_similitudeGroupOf`: a scalar matrix `a` is a similitude with multiplier
   `σ(a) a`.
+* `Matrix.mem_similitudeGroupOf_id_iff`: for `σ` the identity, membership is `gᵀ Q g = c Q`.
+* `Matrix.mem_similitudeGroupOf_transpose_mul_mul_iff`,
+  `Matrix.natCard_similitudeGroupOf_transpose_mul_mul`, `Matrix.natCard_similitudeGroupOf_reindex`:
+  for `σ` the identity, congruence by an invertible `P` conjugates the similitudes by `P`, and the
+  number of similitudes is invariant under congruence and reindexing.
 * `Matrix.mem_similitudeGroupOf_iff_transpose_mul_mul_map`: for an involutive `K`-algebra map `σ`
   fixing `Q`, the defining equation may equally be written `gᵀ Q σ(g) = c Q`.
 * `Matrix.mem_similitudeGroupOf_iff_sesqTraceForm`: over a finite separable field extension,
@@ -199,6 +204,74 @@ theorem toGL_injective [Nonempty n] (hQ : IsUnit Q)
 end similitudeGroupOf
 
 end Group
+
+/-! ### Orthogonal similitudes: the identity in place of `σ` -/
+
+section Identity
+
+variable {Q : Matrix n n A}
+
+/-- For the identity in place of the conjugation, a pair `(g, c)` is a similitude of `Q` exactly
+when `gᵀ Q g = c Q`. -/
+theorem mem_similitudeGroupOf_id_iff {p : GL n A × Aˣ} :
+    p ∈ similitudeGroupOf A (RingHom.id A) Q ↔
+      (p.1 : Matrix n n A)ᵀ * Q * p.1 = (p.2 : A) • Q := by
+  rw [mem_similitudeGroupOf_iff, RingHom.coe_id, map_id]
+
+/-- **Congruence transports similitudes.** For an invertible `P`, `(g, c)` is a similitude of
+`Pᵀ Q P` exactly when `(P g P⁻¹, c)` is a similitude of `Q`. -/
+theorem mem_similitudeGroupOf_transpose_mul_mul_iff (P : GL n A) {p : GL n A × Aˣ} :
+    p ∈ similitudeGroupOf A (RingHom.id A) ((P : Matrix n n A)ᵀ * Q * (P : Matrix n n A)) ↔
+      (P * p.1 * P⁻¹, p.2) ∈ similitudeGroupOf A (RingHom.id A) Q := by
+  rw [mem_similitudeGroupOf_id_iff, mem_similitudeGroupOf_id_iff, Units.val_mul, Units.val_mul]
+  set g : Matrix n n A := ((p.1 : GL n A) : Matrix n n A)
+  set M : Matrix n n A := (P : Matrix n n A)
+  set M' : Matrix n n A := ((P⁻¹ : GL n A) : Matrix n n A)
+  have hMM : M' * M = 1 := P.inv_mul
+  have hMM' : M * M' = 1 := P.mul_inv
+  constructor
+  · intro h
+    calc (M * g * M')ᵀ * Q * (M * g * M') = M'ᵀ * (gᵀ * (Mᵀ * Q * M) * g) * M' := by
+          simp only [transpose_mul, Matrix.mul_assoc]
+      _ = (p.2 : A) • ((M * M')ᵀ * Q * (M * M')) := by
+          rw [h]
+          simp only [transpose_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+      _ = (p.2 : A) • Q := by rw [hMM', transpose_one, Matrix.one_mul, Matrix.mul_one]
+  · intro h
+    calc gᵀ * (Mᵀ * Q * M) * g = (M' * M)ᵀ * (gᵀ * (Mᵀ * Q * M) * g) * (M' * M) := by
+          rw [hMM, transpose_one, Matrix.one_mul, Matrix.mul_one]
+      _ = Mᵀ * ((M * g * M')ᵀ * Q * (M * g * M')) * M := by
+          simp only [transpose_mul, Matrix.mul_assoc]
+      _ = (p.2 : A) • (Mᵀ * Q * M) := by
+          rw [h, Matrix.mul_smul, Matrix.smul_mul]
+
+/-- **The number of similitudes is a congruence invariant.** For an invertible `P`, conjugation
+by `P` matches the similitudes of `Pᵀ Q P` with those of `Q`, keeping the multiplier. -/
+theorem natCard_similitudeGroupOf_transpose_mul_mul (P : GL n A) (Q : Matrix n n A) :
+    Nat.card (similitudeGroupOf A (RingHom.id A) ((P : Matrix n n A)ᵀ * Q * (P : Matrix n n A))) =
+      Nat.card (similitudeGroupOf A (RingHom.id A) Q) := by
+  refine Nat.card_congr
+    ((MulAut.conj ((P, 1) : GL n A × Aˣ)).toEquiv.subtypeEquiv fun p ↦ ?_)
+  rw [mem_similitudeGroupOf_transpose_mul_mul_iff]
+  simp
+
+/-- The number of similitudes does not depend on the indexing: reindexing `Q` along `e`
+reindexes its similitudes along `e`. -/
+theorem natCard_similitudeGroupOf_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (Q : Matrix n n A) :
+    Nat.card (similitudeGroupOf A (RingHom.id A) (reindex e e Q)) =
+      Nat.card (similitudeGroupOf A (RingHom.id A) Q) := by
+  let f : GL n A × Aˣ ≃ GL m A × Aˣ :=
+    (Units.mapEquiv (reindexAlgEquiv A A e).toMulEquiv).toEquiv.prodCongr (Equiv.refl Aˣ)
+  have hf₁ (p : GL n A × Aˣ) : ((f p).1 : Matrix m m A) = reindex e e (p.1 : Matrix n n A) := by
+    simp [f, Units.coe_mapEquiv]
+  have hf₂ (p : GL n A × Aˣ) : (f p).2 = p.2 := by simp [f]
+  refine (Nat.card_congr (f.subtypeEquiv fun p ↦ ?_)).symm
+  rw [mem_similitudeGroupOf_id_iff, mem_similitudeGroupOf_id_iff, ← (reindex e e).apply_eq_iff_eq,
+    hf₁, hf₂]
+  simp [submatrix_smul]
+
+end Identity
 
 /-! ### The unitary group of a star ring as the kernel of the multiplier -/
 

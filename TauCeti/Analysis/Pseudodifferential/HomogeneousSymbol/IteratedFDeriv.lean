@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Basic
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 
 /-!

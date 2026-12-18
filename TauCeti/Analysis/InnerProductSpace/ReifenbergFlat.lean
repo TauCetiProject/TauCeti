@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
 import TauCeti.Analysis.Normed.Module.InfDist
@@ -50,7 +50,9 @@ This file proves two properties of these domains.
   `B(z, r)` with `z ∈ Ω` and `r ≤ 2 R` has `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`
   (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem`): `Ω` has density
   at least `((1 - δ) / 4)ⁿ` at each of its points, the density hypothesis of the Byun–Wang
-  covering lemma `TauCeti.mul_measure_le_mul_measure_of_forall_ball` on `S = Ω`.
+  covering lemma `TauCeti.mul_measure_le_mul_measure_of_forall_ball` on `S = Ω`. For
+  `δ ≤ 1/2` this density is at least `8⁻ⁿ`, independently of `δ`
+  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half`).
 * **`C¹` domains are Reifenberg flat with every `δ`.** If `Ω` has `C¹` graph boundary
   (`Set.HasC1GraphBoundary`) and compact frontier, then for every `δ > 0` it is `(δ, R)`-Reifenberg
   flat for some `R > 0` (`Set.HasC1GraphBoundary.exists_isReifenbergFlat`). Near a frontier point
@@ -235,6 +237,21 @@ theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem (h : Ω.IsReifenber
   obtain ⟨y, hy⟩ := h.exists_ball_subset_inter_ball_of_mem hδ₀ hz hr hrR
   rw [Measure.addHaar_ball_center μ z, ← Measure.addHaar_ball_mul_of_pos μ y (by linarith)]
   exact measure_mono hy
+
+/-- **The measure density of a Reifenberg-flat set at its points, uniformly in `δ ≤ 1/2`.** For a
+`(δ, R)`-Reifenberg flat set with `0 ≤ δ ≤ 1/2` and an additive Haar measure `μ` on a space of
+dimension `n`, every ball `B(z, r)` with `z ∈ Ω` and `0 < r ≤ 2 R` satisfies
+`8⁻ⁿ μ(B(z, r)) ≤ μ(B(z, r) ∩ Ω)`: the density constant `((1 - δ) / 4)ⁿ` of
+`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem` is at least `8⁻ⁿ`,
+independently of `δ`. -/
+theorem ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half
+    (h : Ω.IsReifenbergFlat δ R) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / 2) {z : E} (hz : z ∈ Ω) {r : ℝ}
+    (hr : 0 < r) (hrR : r ≤ 2 * R) :
+    ENNReal.ofReal ((1 / 8) ^ finrank ℝ E) * μ (ball z r) ≤ μ (ball z r ∩ Ω) := by
+  refine le_trans ?_ (h.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem μ hδ₀ (by linarith)
+    hz hr hrR)
+  gcongr ENNReal.ofReal (?_ ^ _) * _
+  linarith
 
 /-- **The exterior measure density of a Reifenberg-flat set, in real form.** For a
 `(δ, R)`-Reifenberg flat set with `0 ≤ δ < 1` and an additive Haar measure `μ` on a space of

@@ -172,6 +172,16 @@ theorem comparisonNeckLength_nonneg (R : ℝ) : 0 ≤ comparisonNeckLength R := 
   · rw [comparisonNeckLength_of_le h]
   · exact mul_nonneg (by linarith) (smoothTransition.nonneg _)
 
+/-- The neck length is at most `max (R - 1) 0`: it vanishes for `R ≤ 3/2`, and is at most `R - 1`
+beyond. -/
+theorem comparisonNeckLength_le_max (R : ℝ) : comparisonNeckLength R ≤ max (R - 1) 0 := by
+  rcases le_total R (3 / 2) with h | h
+  · rw [comparisonNeckLength_of_le h]
+    exact le_max_right _ _
+  · rw [comparisonNeckLength_def]
+    exact (mul_le_of_le_one_right (by linarith) (smoothTransition.le_one _)).trans
+      (le_max_left _ _)
+
 theorem contDiff_comparisonNeckLength {n : ℕ∞} : ContDiff ℝ n comparisonNeckLength :=
   (contDiff_id.sub contDiff_const).mul
     (smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const))

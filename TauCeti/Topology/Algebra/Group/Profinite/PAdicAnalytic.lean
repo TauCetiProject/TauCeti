@@ -41,6 +41,8 @@ lower `p`-series for large `k`.
 
 * `TauCeti.IsUniform.padicAnalyticDim_eq`: every open uniform subgroup has dimension
   `padicAnalyticDim p G`.
+* `TauCeti.IsUniform.padicAnalyticDim_eq_of_le`: a compact totally disconnected subgroup `H` has
+  the dimension of any open uniform subgroup of `G` contained in it.
 * `TauCeti.IsCompactPAdicAnalytic.of_isOpen`,
   `TauCeti.IsCompactPAdicAnalytic.padicAnalyticDim_of_isOpen`: an open subgroup of a compact
   `p`-adic analytic group is compact `p`-adic analytic, of the same dimension.
@@ -131,6 +133,16 @@ theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G} [
 
 end Compact
 
+/-- **A uniform open subgroup inside a subgroup computes its dimension.** If `W ≤ H` is an open
+uniform subgroup of `G` and `H` is compact and totally disconnected, then the dimension of `H` is
+the dimension of `W`, since `W` is an open uniform subgroup of `H`. -/
+theorem IsUniform.padicAnalyticDim_eq_of_le {H W : Subgroup G} [CompactSpace H]
+    [TotallyDisconnectedSpace H] (hW : IsUniform p W) (hWo : IsOpen (W : Set G)) (hWH : W ≤ H) :
+    padicAnalyticDim p H = topologicalGeneratorRankNat W hW.isTopologicallyFinitelyGenerated := by
+  rw [((isUniform_subgroupOf_iff hWH).mpr hW).padicAnalyticDim_eq
+    (Subgroup.subgroupOf_isOpen H W hWo)]
+  exact topologicalGeneratorRankNat_congr (Subgroup.subgroupOfContinuousMulEquivOfLe hWH) _
+
 namespace IsCompactPAdicAnalytic
 
 omit hp in
@@ -175,9 +187,7 @@ theorem padicAnalyticDim_of_isOpen (hG : IsCompactPAdicAnalytic p G) {H : Subgro
   obtain ⟨U, hU⟩ := hG.exists_isUniform
   obtain ⟨W, hW, hWH⟩ := hU.isPowerful.exists_openNormalSubgroup_isUniform_subset U.isOpen
     hU.isProP hU.isTopologicallyFinitelyGenerated (hH.mem_nhds H.one_mem)
-  rw [((isUniform_subgroupOf_iff hWH).mpr hW).padicAnalyticDim_eq
-    (Subgroup.subgroupOf_isOpen H W W.isOpen), hW.padicAnalyticDim_eq W.isOpen]
-  exact (topologicalGeneratorRankNat_congr (Subgroup.subgroupOfContinuousMulEquivOfLe hWH) _)
+  rw [hW.padicAnalyticDim_eq_of_le W.isOpen hWH, hW.padicAnalyticDim_eq W.isOpen]
 
 /-- **A quotient of a compact `p`-adic analytic group by a closed normal subgroup is compact
 `p`-adic analytic.** -/

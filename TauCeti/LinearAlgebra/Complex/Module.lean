@@ -63,9 +63,11 @@ conjugacy `g z = w * f z * w⁻¹` by a unit `w` between two such maps holds eve
 at `I` (`Units.conj_complexAlgHom_apply`).
 
 The real part `ℜ a = (a + a*) / 2` of an element of a complex star module is `a` corrected by
-half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Since every element
-of a complex star algebra is a complex combination of skew-adjoint ones, an element commuting with
-every skew-adjoint element commutes with everything
+half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Every element `a` of
+a complex star module is a complex combination of skew-adjoint ones, its skew-adjoint part plus `I`
+times the skew-adjoint part of `-I • a` (`TauCeti.skewAdjointPart_add_I_smul_skewAdjointPart`).
+Hence, in a complex star algebra, an element commuting with every skew-adjoint element commutes
+with everything
 (`TauCeti.commute_of_forall_mem_skewAdjoint_commute`). For a real-linear `J`
 with `J ∘ J = -1`, the map `a + b i ↦ a - b J` from `ℂ` is multiplicative
 (`TauCeti.re_smul_sub_im_smul_apply_mul`). Multiplication by `-I` is a real linear equivalence
@@ -371,6 +373,16 @@ theorem realPart_eq_add_half_star_sub {A : Type*} [AddCommGroup A] [Module ℂ A
     (ℜ a : A) = a + (2 : ℝ)⁻¹ • (star a - a) := by
   rw [realPart_apply_coe]
   module
+
+/-- An element of a complex star module is its skew-adjoint part plus `I` times the skew-adjoint
+part of `-I • a`: every element is a complex combination of skew-adjoint ones. -/
+theorem skewAdjointPart_add_I_smul_skewAdjointPart {A : Type*} [AddCommGroup A] [Module ℂ A]
+    [StarAddMonoid A] [StarModule ℂ A] (a : A) :
+    (skewAdjointPart ℝ a : A) + Complex.I • (skewAdjointPart ℝ (-Complex.I • a) : A) = a := by
+  simp only [skewAdjointPart_apply_coe, invOf_eq_inv, star_smul, Complex.star_def, map_neg,
+    Complex.conj_I, neg_neg]
+  match_scalars <;> simp only [map_inv₀, map_ofNat] <;>
+    linear_combination (-1 / 2 : ℂ) * Complex.I_sq
 
 open scoped ComplexStarModule in
 /-- In a complex star algebra, an element commuting with every skew-adjoint element commutes with

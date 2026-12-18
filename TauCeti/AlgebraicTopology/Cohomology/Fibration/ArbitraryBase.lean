@@ -62,7 +62,11 @@ Serre fibrations, on the first page it is the product, over the cells of `ΓB`, 
 on the cohomology of the fibres
 (`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality`). If
 `f` induces isomorphisms on the cohomology of every fibre, the morphism is an isomorphism on every
-page (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f`).
+page (`TauCeti.TopCat.isIso_arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f`). The same
+map of pullbacks induces a morphism of the spectral objects
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralObjectMapOver`), which is the map
+`Hⁿ(f) : Hⁿ(E'; M) ⟶ Hⁿ(E; M)` on the abutments
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality`).
 
 ## References
 
@@ -330,6 +334,110 @@ lemma arbitraryBaseSerreCohomologySpectralSequenceMapOver_comp {E'' : _root_.Top
     serreCohomologySpectralSequenceMapOver, serreCohomologySpectralSequenceMap,
     ← _root_.TopCat.pullbackMapOfCompEq_comp_pullbackMapOfCompEq (sigmaCWApproximationMap B) hf hf']
   rw [filteredSpaceCohomologySpectralSequenceMap_comp]
+
+/-- The map `ΓB ×_B E ⟶ ΓB ×_B E'` induced by a map over `B` carries the preimage of each skeleton
+of `ΓB` in `ΓB ×_B E` into its preimage in `ΓB ×_B E'`, since it commutes with the projections to
+`ΓB`. -/
+lemma mapsTo_preimageSkeleton_pullbackMapOfCompEq (hf : f ≫ p' = p) (q : ℤ) :
+    MapsTo (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
+      (preimageSkeleton univ (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p) q)
+      (preimageSkeleton univ (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') q) :=
+  mapsTo_preimageSkeleton (f' := _root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') _
+    (fun x ↦ ConcreteCategory.congr_hom
+      (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x) q
+
+/-- **The morphism of spectral objects of the cohomological Serre spectral sequences over an
+arbitrary base induced by a map over `B`**: the morphism of spectral objects of the filtrations of
+`ΓB ×_B E'` and `ΓB ×_B E` by the preimages of the skeleta of `ΓB`, induced by pulling back
+cochains along the map `ΓB ×_B E ⟶ ΓB ×_B E'`. It is built from the same morphism of filtered
+cochain complexes as `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver`
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f_comp_pageXIso_hom`),
+and on the abutments it is the map `Hⁿ(f)`
+(`TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality`). -/
+abbrev arbitraryBaseSerreCohomologySpectralObjectMapOver (hf : f ≫ p' = p) :
+    p'.arbitraryBaseSerreCohomologySpectralObject R k M ⟶
+      p.arbitraryBaseSerreCohomologySpectralObject R k M :=
+  filteredSpaceCohomologySpectralObjectMap (ModuleCat.of R R) k M
+    (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
+    (mapsTo_preimageSkeleton_pullbackMapOfCompEq hf)
+    (monotone_preimageSkeleton _) (monotone_preimageSkeleton _)
+
+/-- The identity of `E` induces the identity of the spectral object of the cohomological Serre
+spectral sequence over an arbitrary base. -/
+@[simp]
+lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_id :
+    arbitraryBaseSerreCohomologySpectralObjectMapOver R k M (f := 𝟙 E) (Category.id_comp p) =
+      𝟙 _ := by
+  simp only [arbitraryBaseSerreCohomologySpectralObjectMapOver,
+    _root_.TopCat.pullbackMapOfCompEq_id, filteredSpaceCohomologySpectralObjectMap_id]
+
+/-- Composites of maps over `B` induce composites of morphisms of spectral objects of the
+cohomological Serre spectral sequences over an arbitrary base, in the opposite order. -/
+@[reassoc]
+lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_comp {E'' : _root_.TopCat.{u}}
+    {p'' : E'' ⟶ B} {f' : E' ⟶ E''} (hf : f ≫ p' = p) (hf' : f' ≫ p'' = p') :
+    arbitraryBaseSerreCohomologySpectralObjectMapOver R k M (f := f ≫ f')
+        (by rw [Category.assoc, hf', hf]) =
+      arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf' ≫
+        arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf := by
+  simp only [arbitraryBaseSerreCohomologySpectralObjectMapOver,
+    ← _root_.TopCat.pullbackMapOfCompEq_comp_pullbackMapOfCompEq (sigmaCWApproximationMap B) hf hf']
+  rw [filteredSpaceCohomologySpectralObjectMap_comp]
+
+/-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
+pages with the pages of the spectral sequences of the spectral objects, the morphism of
+cohomological Serre spectral sequences over an arbitrary base induced by a map over `B` is, on page
+`r` at `(s, t)`, the morphism of spectral sequences of
+`TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralObjectMapOver` on page `r + 1` at
+`(2s + t + 1, -s - 1)`. -/
+@[reassoc]
+lemma arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f_comp_pageXIso_hom
+    (hf : f ≫ p' = p) (r r' : ℤ) (hr : 1 ≤ r) (hr' : r + 1 = r') (s t a b : ℤ)
+    (ha : a = 2 * s + t + 1) (hb : b = -s - 1) :
+    ((arbitraryBaseSerreCohomologySpectralSequenceMapOver R k M hf).hom r hr).f (s, t) ≫
+        (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one (ModuleCat.of R R) k M
+            (monotone_preimageSkeleton _)) r r' hr hr' s t a b ha hb).hom =
+      (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one (ModuleCat.of R R) k M
+            (monotone_preimageSkeleton _)) r r' hr hr' s t a b ha hb).hom ≫
+        ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf)).hom r' (by lia)).f
+          (a, b) :=
+  filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom ..
+
+/-- **The morphism of cohomological Serre spectral sequences over an arbitrary base on the
+abutment.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`. Under the
+identifications `TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso` of the abutments in
+degree `n` with `Hⁿ(E'; M)` and `Hⁿ(E; M)`, the morphism of spectral objects induced by `f` is the
+map `Hⁿ(f)`. This is the cohomological counterpart of
+`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso_hom_naturality`. -/
+@[reassoc]
+theorem arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hf : f ≫ p' = p) (n : ℕ) :
+    ((arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf).hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (arbitraryBaseSerreCohomologyAbutmentIso hp R k M n).hom =
+      (arbitraryBaseSerreCohomologyAbutmentIso hp' R k M n).hom ≫
+        _root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M) f n := by
+  -- The abutment isomorphisms of the filtrations of the pullbacks are natural in the map of
+  -- pullbacks.
+  have e := filteredSpaceCohomologyAbutmentIso_hom_naturality (ModuleCat.of R R) k M
+    (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
+    (mapsTo_preimageSkeleton_pullbackMapOfCompEq hf)
+    (monotone_preimageSkeleton (C := univ) _) (monotone_preimageSkeleton (C := univ) _) n
+  -- Each abutment isomorphism is the abutment isomorphism of the filtration of the pullback,
+  -- followed by the inverse of the map induced by the projection of the pullback to the total
+  -- space.
+  simp only [arbitraryBaseSerreCohomologyAbutmentIso,
+    serreCohomologySpectralObjectPullbackAbutmentIso, Iso.trans_hom, Iso.symm_hom, asIso_inv,
+    Category.assoc]
+  rw [reassoc_of% e, cancel_epi]
+  -- The map of pullbacks followed by the projection to `E'` is the projection to `E` followed by
+  -- `f`, so the two composites agree in cohomology.
+  rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp,
+    ← _root_.TopCat.singularCohomologyMap_comp, ← _root_.TopCat.singularCohomologyMap_comp,
+    _root_.TopCat.pullbackMapOfCompEq_comp_pullbackSnd]
 
 /-- **The first page of the morphism of cohomological Serre spectral sequences over an arbitrary
 base.** For a map `f` over `B` between Serre fibrations `p` and `p'`, the identifications

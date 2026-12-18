@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Projectivization.Basic
+public import TauCeti.LinearAlgebra.Projectivization.Collinear
 
 /-!
 # Line preservation in projective space
@@ -29,14 +29,6 @@ projective points, including when those two points coincide. -/
 def PreservesLines (f : Projectivization K V → Projectivization L W) : Prop :=
   ∀ x y z, z.rep ∈ Submodule.span K {x.rep, y.rep} ↔
     (f z).rep ∈ Submodule.span L {(f x).rep, (f y).rep}
-
-/-- The representative of `z` lies in the span of the representatives of `x` and `y`
-exactly when its projective submodule lies in their supremum. -/
-theorem rep_mem_span_pair_iff_submodule_le (x y z : Projectivization K V) :
-    z.rep ∈ Submodule.span K {x.rep, y.rep} ↔ z.submodule ≤ x.submodule ⊔ y.submodule := by
-  -- Turn both spans into submodule expressions before replacing the singleton spans.
-  rw [← Set.singleton_union, Submodule.span_union, ← Submodule.span_singleton_le_iff_mem]
-  simp only [← submodule_eq]
 
 /-- Line preservation of `f` can be tested using inclusions of the one-dimensional
 submodules, without choosing representatives. This is not a simp lemma so that

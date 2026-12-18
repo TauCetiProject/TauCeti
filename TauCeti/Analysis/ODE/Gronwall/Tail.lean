@@ -22,7 +22,7 @@ Let `P * g` be integrable on `(x, ∞)` and `u ≤ C * P` on `[x, ∞)`, and sup
 
 Stating the hypothesis for the majorants `b` of `u` rather than for `u` itself lets `u` be
 non-measurable. This is the form in which the inequality bounds an arbitrary solution of a
-Volterra integral equation on a ray, `TauCeti.norm_volterra_solution_le_of_isBigO_principal_Ici`.
+Volterra integral equation on a ray, `TauCeti.norm_volterra_solution_le_of_isBigO_ae`.
 The weight `P` lets the bound grow or decay with `y`; for `P = 1` it is the tail-integral analogue
 of the integral Grönwall inequality `TauCeti.le_mul_exp_integral_of_le_add_integral_mul_rev` on a
 bounded interval.

@@ -84,6 +84,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the fundamental signs of their sources, add up to zero.
 * `IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain`: `∂ [M] = 0`.
+* `signEquiv_signedMorseFundamentalChain`: the parity sign acts on `[M]` by `(-1) ^ dim M`.
 * `signedMorseFundamentalChain_eq_morseFundamentalChain`: modulo two, the fundamental chain is the
   mod-two fundamental chain.
 * `signedMorseFundamentalChain_neg`, `signedMorseFundamentalChain_reverse`: reversing the
@@ -843,6 +844,17 @@ theorem signedMorseFundamentalChain_neg :
   ext p
   simp
 
+/-- **The parity sign acts on the fundamental chain by `(-1) ^ dim M`**, since the fundamental
+chain is supported on the critical points of top index. -/
+theorem signEquiv_signedMorseFundamentalChain :
+    Finsupp.signEquiv (A := R) R (fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p) (hX.signedMorseFundamentalChain 𝔬 oM hf R) =
+      (-1 : R) ^ finrank ℝ E • hX.signedMorseFundamentalChain 𝔬 oM hf R := by
+  ext p
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E
+  · simp [hp]
+  · simp [fundamentalSign_of_morseIndex_ne hp]
+
 /-- **Reversing orientations changes the fundamental chain by the sign reversal** of the chains on
 the reversed set. -/
 theorem signedMorseFundamentalChain_reverse (S : Set (criticalPoints 𝓘(ℝ, E) f))
@@ -881,7 +893,7 @@ theorem IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (h : hX.IsM
   ext q
   have hsum := h.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff hf 𝔬 oM q
   rw [finsum_eq_sum_of_fintype] at hsum
-  rw [signedMorseBoundary_apply, Finsupp.zero_apply, Finsupp.sum_fintype _ _ (by simp)]
+  rw [signedMorseBoundary_apply, zero_apply, Finsupp.sum_fintype _ _ (by simp)]
   simp only [signedMorseFundamentalChain_apply]
   rw [← Int.cast_zero, ← hsum]
   push_cast

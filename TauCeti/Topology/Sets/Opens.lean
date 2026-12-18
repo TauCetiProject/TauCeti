@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Compactness.SigmaCompact
@@ -59,6 +60,8 @@ indexed by.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
 * `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
+* `TopologicalSpace.Opens.coe_piObj` : a finite categorical product of open sets is their
+  intersection.
 -/
 
 public section
@@ -202,11 +205,27 @@ instance instLocallyCompactSpace [LocallyCompactSpace X] (U : Opens X) : Locally
 instance sigmaCompactSpace_top [SigmaCompactSpace X] : SigmaCompactSpace (⊤ : Opens X) :=
   IsClosed.sigmaCompactSpace (by simp)
 
+open CategoryTheory Limits in
+/-- A finite product of open sets, in the category of open sets, is their intersection. -/
+@[simp, norm_cast]
+theorem coe_piObj {J : Type*} [Finite J] (U : J → Opens X) :
+    ((∏ᶜ U : Opens X) : Set X) = ⋂ j, (U j : Set X) := by
+  let W : Opens X := ⟨⋂ j, (U j : Set X), isOpen_iInter_of_finite fun j ↦ (U j).isOpen⟩
+  exact (Set.subset_iInter fun j ↦ leOfHom (Pi.π U j)).antisymm
+    (leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j) : W ⟶ ∏ᶜ U))
+
 end TopologicalSpace.Opens
 
 namespace TopologicalSpace.Opens.IsBasis
 
 variable {X : Type*} [TopologicalSpace X] {B : Set (Opens X)}
+
+/-- The opens contained in a member of an open cover form a basis. -/
+theorem of_iSup_eq_top {ι : Type*} (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) :
+    Opens.IsBasis {W : Opens X | ∃ j, W ≤ U j} := by
+  refine Opens.isBasis_iff_nbhd.mpr fun {W x} hx ↦ ?_
+  obtain ⟨j, hj⟩ := Opens.mem_iSup.mp (by rw [hU]; trivial : x ∈ ⨆ i, U i)
+  exact ⟨W ⊓ U j, ⟨j, inf_le_right⟩, ⟨hx, hj⟩, inf_le_left⟩
 
 /-- A compact subset of an open set has a neighbourhood which is a finite union of basis
 members and is contained in that open set. -/

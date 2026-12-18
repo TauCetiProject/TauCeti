@@ -155,7 +155,7 @@ theorem pointsMulEquiv_f4ShortRootQuotientCoordinateBialgHom_torus
         ((torusCharacter (f4SpecialIsogenyTorusMap s) (f4ShortRootWeight a) : Aˣ) : A)) :=
       ((f4ShortRootQuotientBasis.baseChange A).toMatrix_eq_diagonal_iff _ _ _).mpr
         (f4ShortRootQuotient_endOfPoint_torus g s hg)
-    _ = _ := (TauCeti.diagGL_coe _).symm
+    _ = _ := (Matrix.GeneralLinearGroup.coe_diagonal_apply _).symm
 
 end
 

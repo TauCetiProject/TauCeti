@@ -24,7 +24,8 @@ source, `a.left = p x`, so it is a map on the fibre product `Quiver.Total C ×_{
 
 For a group `G` with an action on `X`, read as a category with one object, this is the action of
 `G` (`TauCeti.GroupoidAction.instSingleObj`), and every category acts on the target map of its
-total arrows by composition (`TauCeti.GroupoidAction.instTotalRight`).
+total arrows by composition (`TauCeti.GroupoidAction.instTotalRight`). A groupoid also acts on
+the source map, an arrow `k` sending `a` to `k⁻¹ ≫ a` (`TauCeti.GroupoidAction.instTotalLeft`).
 
 An arrow `f : m ⟶ n` carries the fibre of `p` over `m` to the fibre over `n`
 (`TauCeti.GroupoidAction.fiberMap`), functorially, so an action is a functor `C ⥤ Type` sending
@@ -41,7 +42,9 @@ when an arrow `ξ ⟶ ξ` carries the first to the second
 `f : ξ ⟶ η` induces the bijection `[x] ↦ [f · x]` of orbit spaces
 (`TauCeti.GroupoidAction.isotropyQuotientEquiv`): a second arrow `f' : ξ ⟶ η` differs from `f` by
 the arrow `inv f ≫ f'` of the isotropy group at `η`, so the bijection does not depend on the arrow
-(`TauCeti.GroupoidAction.isotropyQuotientEquiv_eq`), although conjugation `Γ_ξ → Γ_η` by `f` does.
+(`TauCeti.GroupoidAction.isotropyQuotientEquiv_eq`), although conjugation `Γ_ξ → Γ_η` along `f`
+(`TauCeti.Isotropy.conj`) does: transport along `f` carries `g · x` to `(f g f⁻¹) · (f · x)`
+(`TauCeti.GroupoidAction.fiberMap_smul`).
 These bijections respect identities, composites and inverses, and maps over `C` commuting with two
 actions (`TauCeti.GroupoidAction.IsEquivariant`) induce maps of orbit spaces commuting with them
 (`TauCeti.GroupoidAction.IsEquivariant.isotropyQuotientMap_isotropyQuotientEquiv`). A function on
@@ -65,6 +68,8 @@ place.
 ## Main definitions
 
 * `TauCeti.GroupoidAction C p`: a left action of the category `C` on the map `p : X → C`.
+* `TauCeti.GroupoidAction.graph`: the graph `(a, x) ↦ (a, x, a · x)` of an action.
+* `TauCeti.GroupoidAction.instId`: the action of a category on its objects along the identity.
 * `TauCeti.GroupoidAction.fiberMap`, `TauCeti.GroupoidAction.fiberEquiv`: the transport between
   fibres along an arrow.
 * `TauCeti.GroupoidAction.toFunctor`: the functor `C ⥤ Type` of fibres of an action.
@@ -141,6 +146,16 @@ theorem act_congr {a a' : Quiver.Total C} {x x' : X} (ha : a = a') (hx : x = x')
     act a x h = act a' x' h' := by
   subst ha hx
   rfl
+
+/-- The **graph** `(a, x) ↦ (a, x, a · x)` of the action, defined on the fibre product
+`{(a, x) | a.left = p x}` of the source map and `p`. -/
+def graph (q : {q : Quiver.Total C × X // q.1.left = p q.2}) : Quiver.Total C × X × X :=
+  (q.val.1, q.val.2, act q.val.1 q.val.2 q.property)
+
+@[simp]
+theorem graph_apply (q : {q : Quiver.Total C × X // q.1.left = p q.2}) :
+    graph q = (q.val.1, q.val.2, act q.val.1 q.val.2 q.property) :=
+  (rfl)
 
 /-! ### Transport between fibres -/
 
@@ -285,15 +300,14 @@ theorem isotropyQuotient_mk_eq_mk_iff {ξ : C} (x y : {x : X // p x = ξ}) :
       ∃ f : ξ ⟶ ξ, fiberMap f x = y :=
   Quotient.eq''.trans (orbitRel_iff x y)
 
-/-- The orbit of a point `f · x` transported along `f : ξ ⟶ η` only depends on the orbit of `x`:
-the isotropy element `g` at `ξ` is carried to the isotropy element `inv f ≫ g ≫ f` at `η`. -/
-theorem exists_fiberMap_smul_eq_smul_fiberMap {ξ η : C} (f : ξ ⟶ η) (g : Isotropy C ξ)
-    (x : {x : X // p x = ξ}) :
-    ∃ k : Isotropy C η, fiberMap f (g • x) = k • fiberMap f x := by
+/-- Transport along `f : ξ ⟶ η` intertwines the isotropy actions at `ξ` and `η` through
+conjugation along `f`: it carries `g · x` to `(f g f⁻¹) · (f · x)`. -/
+theorem fiberMap_smul {ξ η : C} (f : ξ ⟶ η) (g : Isotropy C ξ) (x : {x : X // p x = ξ}) :
+    fiberMap f (g • x) = Isotropy.conj f g • fiberMap f x := by
   induction g using Isotropy.induction_on with
   | hom e =>
-    refine ⟨⟨⟨η, η, inv f ≫ e ≫ f⟩, rfl, rfl⟩, ?_⟩
-    rw [← fiberMap_eq_smul, ← fiberMap_eq_smul, ← fiberMap_comp, ← fiberMap_comp]
+    rw [Isotropy.conj_mk, ← fiberMap_eq_smul, ← fiberMap_eq_smul, ← fiberMap_comp,
+      ← fiberMap_comp]
     simp
 
 /-- Two arrows `f f' : ξ ⟶ η` transport every point of the fibre over `ξ` into the same orbit of
@@ -307,8 +321,8 @@ def isotropyQuotientMap {ξ η : C} (f : ξ ⟶ η) :
     IsotropyQuotient C p ξ → IsotropyQuotient C p η :=
   Quotient.map' (fiberMap f) fun x y h ↦ by
     obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-    obtain ⟨k, hk⟩ := exists_fiberMap_smul_eq_smul_fiberMap f g y
-    exact MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨k, by rw [← hk, hg]⟩)
+    exact MulAction.orbitRel_apply.mpr
+      (MulAction.mem_orbit_iff.mpr ⟨Isotropy.conj f g, by rw [← fiberMap_smul, hg]⟩)
 
 @[simp]
 theorem isotropyQuotientMap_mk {ξ η : C} (f : ξ ⟶ η) (x : {x : X // p x = ξ}) :
@@ -761,6 +775,58 @@ theorem smul_totalRight_eq_self_iff [IsGroupoid C] {ξ : C} (g : Isotropy C ξ)
   exact Isotropy.arrow_one.symm
 
 end TotalRight
+
+section TotalLeft
+
+variable (C) [IsGroupoid C]
+
+/-- **A groupoid acts on the sources of its arrows** by composing before them with the inverse:
+the arrow `k` sends an arrow `a` with source `k.left` to `k⁻¹ ≫ a`, whose source is `k.right`. As
+a right action of `C` on the source map this is `a · k = k ≫ a`. -/
+instance instTotalLeft : GroupoidAction C (Quiver.Total.left : Quiver.Total C → C) where
+  act k a h := (⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h
+  p_act _ _ _ := Quiver.Total.comp_left _ _ _
+  act_unit a :=
+    (Quiver.Total.comp_congr (a' := ⟨a.left, a.left, 𝟙 a.left⟩) (by simp) rfl _ rfl).trans
+      (Quiver.Total.unit_comp a)
+  act_comp k k' a hk hkk' :=
+    -- `(k ≫ k')⁻¹ ≫ a = k'⁻¹ ≫ (k⁻¹ ≫ a)`.
+    (Quiver.Total.comp_congr (Quiver.Total.inv_comp k k' hkk') rfl _
+      ((Quiver.Total.comp_right _ _ _).trans hk)).trans (Quiver.Total.comp_assoc _ _ _ _ _ _ _)
+
+variable {C}
+
+/-- In the action on the source map, an arrow `k` acts by composition before it with its
+inverse. -/
+@[simp]
+theorem act_totalLeft (k a : Quiver.Total C) (h : k.left = a.left) :
+    act (p := (Quiver.Total.left : Quiver.Total C → C)) k a h =
+      (⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h :=
+  (rfl)
+
+end TotalLeft
+
+section Id
+
+variable (C)
+
+/-- Every category acts on its objects along the identity map: an arrow sends its source to its
+target. -/
+instance instId : GroupoidAction C (id : C → C) where
+  act a _ _ := a.right
+  p_act _ _ _ := rfl
+  act_unit _ := rfl
+  act_comp a b _ _ hab := Quiver.Total.comp_right a b hab
+
+variable {C}
+
+/-- In the action on the objects, an arrow sends its source to its target. -/
+@[simp]
+theorem act_id (a : Quiver.Total C) (x : C) (h : a.left = id x) :
+    act (p := (id : C → C)) a x h = a.right :=
+  (rfl)
+
+end Id
 
 end GroupoidAction
 

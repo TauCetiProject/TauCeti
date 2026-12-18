@@ -24,7 +24,9 @@ in particular when it is continuously differentiable there, two forward solution
 point agree at all nonnegative times (`TauCeti.eqOn_of_mem_forwardSolutions_of_lipschitzOnWith`,
 `TauCeti.eqOn_of_mem_forwardSolutions_of_contDiffAt`). `TauCeti.IsLyapunovStable` requires
 existence and uniform closeness of forward solutions from sufficiently close initial points.
-`TauCeti.isLyapunovStable_iff` characterizes this predicate.
+`TauCeti.isLyapunovStable_iff` characterizes this predicate, and
+`TauCeti.not_isLyapunovStable_iff` characterizes its failure by nearby initial points
+with no forward solution or a solution reaching a fixed distance at a positive time.
 `TauCeti.IsLyapunovStable.eq_of_mem_forwardSolutions` shows that forward solutions from a
 stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an equilibrium.
 `TauCeti.IsAsymptoticallyStable` and `TauCeti.IsGloballyAsymptoticallyStable` add convergence
@@ -118,6 +120,39 @@ theorem isLyapunovStable_iff :
       (forwardSolutions f y).Nonempty ∧
         ∀ γ ∈ forwardSolutions f y, ∀ t ≥ 0, dist (γ t) x < ε :=
   Iff.rfl
+
+-- Keep this out of the simp set so simplification does not expand instability into quantifiers.
+/-- Failure of `IsLyapunovStable f x` means there is a fixed positive radius `ε`
+such that arbitrarily close initial points admit no forward solution or admit one
+reaching distance at least `ε` from `x` at a positive time. See Sontag,
+*Mathematical Control Theory*, Definition 5.8.6. -/
+theorem not_isLyapunovStable_iff :
+    ¬ IsLyapunovStable f x ↔ ∃ ε > 0, ∀ δ > 0, ∃ y, dist y x < δ ∧
+      (forwardSolutions f y = ∅ ∨
+        ∃ γ ∈ forwardSolutions f y, ∃ t > 0, ε ≤ dist (γ t) x) := by
+  rw [isLyapunovStable_iff]
+  constructor
+  · intro h
+    push +distrib Not at h
+    obtain ⟨ε, hε, hescape⟩ := h
+    refine ⟨ε, hε, fun δ hδ ↦ ?_⟩
+    -- Starting inside the escape radius rules out escape at time zero.
+    have hmin : 0 < min δ ε := lt_min hδ hε
+    obtain ⟨y, hy, hfailure⟩ := (hescape (min δ ε)).resolve_left (not_le_of_gt hmin)
+    refine ⟨y, hy.trans_le (min_le_left _ _), ?_⟩
+    rcases hfailure with hnone | ⟨γ, hγ, t, ht, hfar⟩
+    · exact .inl hnone
+    · have ht_pos : 0 < t := by
+        rcases ht.eq_or_lt with rfl | ht_pos
+        · rw [(mem_forwardSolutions_iff.mp hγ).1] at hfar
+          exact (not_lt_of_ge hfar (hy.trans_le (min_le_right _ _))).elim
+        · exact ht_pos
+      exact .inr ⟨γ, hγ, t, ht_pos, hfar⟩
+  · rintro ⟨ε, hε, hescape⟩ hstable
+    obtain ⟨δ, hδ, hclose⟩ := hstable ε hε
+    obtain ⟨y, hy, hnone | ⟨γ, hγ, t, ht, hfar⟩⟩ := hescape δ hδ
+    · exact Set.not_nonempty_iff_eq_empty.mpr hnone (hclose y hy).1
+    · exact not_lt_of_ge hfar ((hclose y hy).2 γ hγ t ht.le)
 
 /-- Every forward solution from a Lyapunov stable point `x` equals `x` at each
 nonnegative time. -/

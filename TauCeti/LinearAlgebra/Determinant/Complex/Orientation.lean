@@ -893,20 +893,10 @@ theorem exists_isComplexPositiveTMulDual_detLineSixTermEquiv_congr_eq_tmul
   -- `y` of the last four, and the complex bases of `A₂`, …, `A₅` they give.
   set b₁ := finBasis ℂ A₁
   set b₆ := finBasis ℂ A₆
-  obtain ⟨v, c₂, hv, hc₂⟩ := Basis.exists_coe_eq_append_lift hf₁ h₁₂.rangeRestrict
-    f₂.surjective_rangeRestrict b₁ (finBasis ℂ (LinearMap.range f₂))
-  obtain ⟨w, c₃, hw, hc₃⟩ := Basis.exists_coe_eq_append_lift
-    (LinearMap.range f₂).injective_subtype h₂₃.range_subtype.rangeRestrict
-    f₃.surjective_rangeRestrict (finBasis ℂ (LinearMap.range f₂)) (finBasis ℂ (LinearMap.range f₃))
-  obtain ⟨x, c₄, hx, hc₄⟩ := Basis.exists_coe_eq_append_lift
-    (LinearMap.range f₃).injective_subtype h₃₄.range_subtype.rangeRestrict
-    f₄.surjective_rangeRestrict (finBasis ℂ (LinearMap.range f₃)) (finBasis ℂ (LinearMap.range f₄))
-  obtain ⟨y, c₅, hy, hc₅⟩ := Basis.exists_coe_eq_append_lift
-    (LinearMap.range f₄).injective_subtype h₄₅.range_subtype hf₅
-    (finBasis ℂ (LinearMap.range f₄)) b₆
-  rw [← hv, LinearMap.subtype_comp_rangeRestrict_comp] at hc₃
-  rw [← hw, LinearMap.subtype_comp_rangeRestrict_comp] at hc₄
-  rw [← hx, LinearMap.subtype_comp_rangeRestrict_comp] at hc₅
+  obtain ⟨v, w, x, y, c₂, c₃, c₄, c₅, hc₂, hc₃, hc₄, hc₅, hy⟩ :=
+    Basis.exists_coe_eq_append_sixTerm hf₁ h₁₂ h₂₃ h₃₄ h₄₅ hf₅ b₁
+      (finBasis ℂ (LinearMap.range f₂)) (finBasis ℂ (LinearMap.range f₃))
+      (finBasis ℂ (LinearMap.range f₄)) b₆
   -- Real dimensions of the terms of the real sequence and of the ranges of its maps.
   have hB₁ : finrank ℝ B₁ = 2 * finrank ℂ A₁ :=
     e₁.finrank_eq.symm.trans finrank_real_eq_two_mul_finrank_complex

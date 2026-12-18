@@ -18,7 +18,9 @@ Let a compact group `G`, itself a smooth manifold, act smoothly on a Hausdorff m
 modelled on a finite-dimensional space. If `K` is a compact subset of an open set `W` and `K` is
 invariant under the action, there is a smooth function `σ : M → [0, 1]`, equal to `1` near `K`,
 with compact support in `W`, which is moreover invariant: `σ (a • x) = σ x`
-(`IsCompact.exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem`).
+(`IsCompact.exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem`). For a linear action on a
+vector space, such a cutoff around `0` keeps a linear image `χ v • A v` in a ball
+(`TauCeti.exists_invariant_cutoff_smul_mem_ball`).
 
 It is the average `σ x = ∫ ρ (a • x) da` over the normalized Haar measure of an ordinary cutoff
 `ρ` (`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`) supported in the largest invariant open
@@ -92,3 +94,25 @@ theorem IsCompact.exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem {K W : S
       _ = 1 := by simp
   · -- Right invariance of the Haar measure.
     simpa only [smul_smul] using integral_mul_right_eq_self (μ := μ) (fun a ↦ ρ (a • x)) b
+
+variable [DistribMulAction G E] [ContMDiffSMul IG 𝓘(ℝ, E) ∞ G E]
+
+variable (IG) in
+include IG in
+/-- A smooth `G`-invariant cutoff `χ` on `E`, equal to `1` near `0`, which keeps `χ v • A v` in the
+ball of radius `r` for a continuous linear map `A` out of `E`. -/
+theorem TauCeti.exists_invariant_cutoff_smul_mem_ball {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (A : E →L[ℝ] W) {r : ℝ} (hr : 0 < r) :
+    ∃ χ : E → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ χ ∧ (∀ᶠ v in 𝓝 0, χ v = 1) ∧
+      (∀ (a : G) (v : E), χ (a • v) = χ v) ∧ ∀ v, χ v • A v ∈ Metric.ball (0 : W) r := by
+  -- An invariant cutoff, equal to `1` near `0`, supported where `A v` lies in `ball 0 r`.
+  obtain ⟨χ, hχ, hχ1, -, hχW, hχ01, hχG⟩ :=
+    (isCompact_singleton (x := (0 : E))).exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem
+      𝓘(ℝ, E) IG (G := G) (W := A ⁻¹' Metric.ball 0 r)
+      (A.continuous.isOpen_preimage _ Metric.isOpen_ball) (by simpa using hr) (by simp)
+  refine ⟨χ, hχ, by rwa [← nhdsSet_singleton], hχG, fun v ↦ ?_⟩
+  by_cases hv : χ v = 0
+  · simp [hv, hr]
+  have hv' : ‖A v‖ < r := mem_ball_zero_iff.1 (hχW (subset_tsupport _ hv))
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg (hχ01 v).1]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (hχ01 v).2).trans_lt hv'

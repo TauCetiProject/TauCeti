@@ -162,6 +162,18 @@ theorem fderiv_discMap (ξ : F) (f : Source F) {z : ℂ} (hz : z ∈ closedBall 
   rw [(hasFDerivAt_discMap ξ (differentiableAt_cauchyTransform f z)).fderiv,
     derivOp_apply, derivOp_apply, coe_center]
 
+/-- On the unit disc, changing the first jet of the disc of a source from `ξ'` to `ξ` adds the
+derivative `w ↦ w (ξ - ξ')` of the complex line to its derivative. -/
+theorem fderiv_discMap_sub_fderiv_discMap (ξ ξ' : F) (f : Source F) {z : ℂ}
+    (hz : z ∈ closedBall (0 : ℂ) 1) :
+    fderiv ℝ (discMap ξ ⇑f.val) z - fderiv ℝ (discMap ξ' ⇑f.val) z =
+      (ContinuousLinearMap.id ℝ ℂ).smulRight (ξ - ξ') := by
+  rw [fderiv_discMap ξ f hz, fderiv_discMap ξ' f hz]
+  ext w
+  simp only [sub_apply, add_apply, ContinuousLinearMap.smulRight_apply,
+    ContinuousLinearMap.id_apply, smul_sub]
+  abel
+
 theorem differentiableAt_discMap (ξ : F) (f : Source F) (z : ℂ) :
     DifferentiableAt ℝ (discMap ξ ⇑f.val) z :=
   (hasFDerivAt_discMap ξ (differentiableAt_cauchyTransform f z)).differentiableAt

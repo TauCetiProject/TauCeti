@@ -44,6 +44,8 @@ laws (`LinearEquiv.cast_refl`, `LinearEquiv.cast_refl_apply`, `LinearEquiv.cast_
 `LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`).
 Linear maps intertwined by linear equivalences are simultaneously bijective
 (`LinearEquiv.bijective_iff_of_comp_eq`).
+Every vector is its image under a linear equivalence `e : M ≃ₗ[R] R` times the generator
+`e.symm 1` (`LinearEquiv.apply_smul_symm_one`).
 -/
 
 public section
@@ -245,6 +247,13 @@ theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
     rw [← coe_toLinearMap, ← coe_toLinearMap, ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
   rw [← Function.Bijective.of_comp_iff' eR.bijective g, hfn,
     Function.Bijective.of_comp_iff f eL.bijective]
+
+/-- Every vector is its image under a linear equivalence `e : M ≃ₗ[R] R` times the generator
+`e.symm 1`. -/
+@[simp]
+theorem apply_smul_symm_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (e : M ≃ₗ[R] R) (x : M) : e x • e.symm 1 = x := by
+  rw [← map_smul, smul_eq_mul, mul_one, symm_apply_apply]
 
 end LinearEquiv
 

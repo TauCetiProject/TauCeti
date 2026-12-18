@@ -40,6 +40,8 @@ Adapted from Giada Franz's formalization in
   `TauCeti.laplacian_sin_inner_smul_add_cos_inner_smul`: the derivative and the Laplacian of the
   vector-valued mode `x ↦ sin ⟪w, x⟫ • a + cos ⟪w, x⟫ • b`.
 * `TauCeti.iteratedFDeriv_two_comp_inner`: the second derivative of a plane wave.
+* `TauCeti.iteratedFDeriv_two_inner_sq_apply`, `TauCeti.iteratedFDeriv_two_inner_sq_eq`: the
+  second derivative of `⟪w, ·⟫²` is the constant `(v, v') ↦ 2 ⟪w, v⟫ ⟪w, v'⟫`.
 * `TauCeti.norm_iteratedFDeriv_cos_inner_le`: `‖D^m cos ⟪w, ·⟫‖ ≤ ‖w‖ ^ m`.
 * `TauCeti.laplacian_comp_inner`: the Laplacian of a plane wave `x ↦ g ⟪w, x⟫` is `‖w‖² • g''`;
   `TauCeti.laplacian_comp_inner_sub` is its shifted form `x ↦ g ⟪w, x - x₀⟫`.
@@ -125,6 +127,22 @@ theorem iteratedFDeriv_two_comp_inner {g : ℝ → ℝ} (w x : F)
   simp only [innerSL_apply_apply, Fin.prod_univ_two, Fin.isValue, Matrix.cons_val_zero,
     Matrix.cons_val_one, smul_eq_mul]
   ring
+
+/-- The second derivative of the squared linear form `⟪w, ·⟫²` is
+`(v, v') ↦ 2 ⟪w, v⟫ ⟪w, v'⟫` at every point. -/
+@[simp]
+theorem iteratedFDeriv_two_inner_sq_apply (w x : F) (m : Fin 2 → F) :
+    iteratedFDeriv ℝ 2 (fun y ↦ ⟪w, y⟫_ℝ ^ 2) x m = 2 * ⟪w, m 0⟫_ℝ * ⟪w, m 1⟫_ℝ := by
+  have hm : m = ![m 0, m 1] := by ext i; fin_cases i <;> rfl
+  have hg : ContDiff ℝ 2 fun t : ℝ ↦ t ^ 2 := contDiff_id.pow 2
+  conv_lhs => rw [hm, iteratedFDeriv_two_comp_inner (g := fun t ↦ t ^ 2) w x hg.contDiffAt]
+  simp
+
+/-- The second derivative of the squared linear form `⟪w, ·⟫²` is the same at every point. -/
+theorem iteratedFDeriv_two_inner_sq_eq (w x y : F) :
+    iteratedFDeriv ℝ 2 (fun z ↦ ⟪w, z⟫_ℝ ^ 2) x = iteratedFDeriv ℝ 2 (fun z ↦ ⟪w, z⟫_ℝ ^ 2) y := by
+  ext m
+  simp
 
 /-- The cosine mode `y ↦ cos ⟪w, y⟫` is `cos` composed with the linear form `⟪w, ·⟫`. -/
 private theorem cos_inner_eq_comp (w : F) :

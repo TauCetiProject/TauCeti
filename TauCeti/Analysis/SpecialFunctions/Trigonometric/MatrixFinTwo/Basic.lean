@@ -210,13 +210,12 @@ theorem coe_zpow_eq_cos_smul_one_add {A : SL(2, ℝ)} {θ : ℝ}
     rw [Int.ofNat_eq_natCast, zpow_natCast, coe_pow, Int.cast_natCast]
     exact pow_eq_cos_smul_one_add_fin_two A.det_coe htr hθ m
   | negSucc m =>
-    -- `A⁻¹ = adjugate A = trace A • 1 - A` also has trace `2 cos θ`
+    -- `A⁻¹ = trace A • 1 - A` also has trace `2 cos θ`
     have hinv : ((A⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ) =
         (2 * cos θ) • 1 - (A : Matrix (Fin 2) (Fin 2) ℝ) := by
-      rw [coe_inv, adjugate_fin_two_eq_trace_smul_one_sub, htr]
-    have htr' : ((A⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace = 2 * cos θ := by
-      rw [hinv, trace_sub, trace_smul, trace_one, htr, Fintype.card_fin, smul_eq_mul]
-      ring
+      rw [eq_sub_of_add_eq' (coe_add_coe_inv_fin_two A), htr]
+    have htr' : ((A⁻¹ : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace = 2 * cos θ :=
+      (trace_inv_fin_two A).trans htr
     rw [zpow_negSucc, ← inv_pow, coe_pow,
       pow_eq_cos_smul_one_add_fin_two (A⁻¹).det_coe htr' hθ (m + 1), hinv, Int.cast_negSucc,
       neg_mul, cos_neg, sin_neg, neg_div]

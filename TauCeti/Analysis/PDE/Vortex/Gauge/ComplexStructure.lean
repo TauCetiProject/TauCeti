@@ -468,7 +468,7 @@ theorem values_sobolevVariationAlmostComplexStructure_ae
       fun z ↦ variationComplexStructure (WithLp.toLp 2 fun j ↦ W1p.value (y j) z) := by
   filter_upwards [W1p.value_neg_ae (y 1), W1p.value_neg_ae (y 3)] with z h₁ h₃
   ext j
-  fin_cases j <;> simp [h₁, h₃]
+  fin_cases j <;> simp [h₁, h₃, -map_neg]
 
 /-- The `L²` values of `J y`, for `y ∈ H¹(ℂ)⁴`, are `J` applied pointwise to the values of `y`. -/
 theorem sobolevFieldValues_sobolevVariationAlmostComplexStructure
@@ -501,7 +501,7 @@ theorem sobolevGaugeFixedOperator_sobolevVariationAlmostComplexStructure
         (sobolevGaugeFixedOperator a y) := by
   refine Lp.ext ?_
   have hg (j : Fin 4) : W1p.gradient (-y j) =ᵐ[μ⊤] fun z ↦ -W1p.gradient (y j) z := by
-    rw [W1p.gradient_neg]; exact Lp.coeFn_neg _
+    rw [map_neg]; exact Lp.coeFn_neg _
   filter_upwards [sobolevGaugeFixedOperator_apply_ae a (sobolevVariationAlmostComplexStructure y),
     sobolevGaugeFixedOperator_apply_ae a y,
     ContinuousLinearMap.coeFn_compLp
@@ -512,7 +512,7 @@ theorem sobolevGaugeFixedOperator_sobolevVariationAlmostComplexStructure
   have hgrad : (fun j ↦ W1p.gradient (sobolevVariationAlmostComplexStructure y j) z) =
       ![-W1p.gradient (y 1) z, W1p.gradient (y 0) z, -W1p.gradient (y 3) z,
         W1p.gradient (y 2) z] := by
-    funext j; fin_cases j <;> simp [hg₁, hg₃]
+    funext j; fin_cases j <;> simp [hg₁, hg₃, -map_neg]
   rw [hgrad, hval, gaugeFixedFirstOrder_eq_targetComplexStructure (fun j ↦ W1p.gradient (y j) z),
     gaugeFixedZerothOrder_variationComplexStructure]
   simp

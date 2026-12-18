@@ -534,6 +534,13 @@ theorem toJets_ofTop [CharZero 𝕜] (A : E [×r]→L[𝕜] F) :
   · rw [Pi.single_eq_of_ne hi]
     exact toJets_ofTop_of_ne_last A hi
 
+/-- `ofTop A` only depends on the symmetrization of `A`. -/
+@[simp]
+theorem ofTop_symmetrize [CharZero 𝕜] (A : E [×r]→L[𝕜] F) :
+    ofTop 𝕜 E F r (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F A) = ofTop 𝕜 E F r A :=
+  toJets_injective (by
+    rw [toJets_ofTop, toJets_ofTop, ContinuousMultilinearMap.symmetrize_symmetrize])
+
 /-- **Coordinate changes of top-order jets are tensorial.** If the coordinate maps `h` and `g` are
 `C^r` at `x`, the coordinate change of symmetric `r`-jets takes `ofTop A` to
 `ofTop (g x ∘ A ∘ (Dh(x) × ⋯ × Dh(x)))`: the jets with only a top component are preserved, and

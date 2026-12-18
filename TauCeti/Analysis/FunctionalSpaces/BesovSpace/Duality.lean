@@ -158,7 +158,7 @@ private theorem norm_enlargedWeightedBlocks_le (w : BesovSpace G φ s p q) :
     lp.exists_eq_sum_Ico_sub_add_and_norm_le w.weightedBlockNorms (φ.littlewoodPaleyOverlap φ)
   calc ‖enlargedWeightedBlocks w‖ ≤ ‖(2 ^ (|s| * φ.littlewoodPaleyOverlap φ) : ℝ) • b‖ :=
         lp.norm_mono hq fun k ↦ by
-          rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
+          rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, enlargedWeightedBlocks_apply, hb,
             Real.norm_of_nonneg (mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ ↦ by
               rw [weightedBlockNorms_apply]; positivity))]
           exact norm_smul_enlargedBlock_le w k
@@ -177,10 +177,10 @@ private def enlargedWeightedBlocksL :
     { toFun := enlargedWeightedBlocks
       map_add' v w := lp.ext <| funext fun k ↦ by
         simp only [enlargedWeightedBlocks_apply, enlargedBlock, block_add, Finset.sum_add_distrib,
-          smul_add, lp.coeFn_add, Pi.add_apply]
+          smul_add, FunLike.coe_add, Pi.add_apply]
       map_smul' c w := lp.ext <| funext fun k ↦ by
         simp only [enlargedWeightedBlocks_apply, enlargedBlock, block_smul, ← Finset.smul_sum,
-          smul_comm _ c, lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply] }
+          smul_comm _ c, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply] }
     (2 * φ.littlewoodPaleyOverlap φ * 2 ^ (|s| * φ.littlewoodPaleyOverlap φ))
     norm_enlargedWeightedBlocks_le
 
@@ -438,8 +438,9 @@ theorem toDistr_apply_eq_besovPairing (u : BesovSpace F φ s p q)
         ∫ x, (∑ j ∈ Finset.Ico (k + 1 - φ.littlewoodPaleyOverlap φ)
             (k + φ.littlewoodPaleyOverlap φ), SchwartzMap.fourierMultiplierCLM ℂ
             (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ψ) x • u.block k x := by
+        have hp' : p' ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
         refine integral_congr_ae ?_
-        filter_upwards [(enlargedBlock_eq_toLp hw k).symm ▸ SchwartzMap.coeFn_toLp _ p' volume]
+        filter_upwards [(enlargedBlock_eq_toLp hw k).symm ▸ SchwartzMap.coeFn_toLp _ hp' volume]
           with x hx
         simp [hx, Finset.sum_smul]
     _ = ∑ j ∈ Finset.Ico (k + 1 - φ.littlewoodPaleyOverlap φ) (k + φ.littlewoodPaleyOverlap φ),

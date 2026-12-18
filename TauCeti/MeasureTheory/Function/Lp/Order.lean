@@ -9,6 +9,9 @@ public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Order.PartialSups
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -40,6 +43,13 @@ Truncation does not increase the norm (`MeasureTheory.Lp.norm_posPartAbove_le`),
 `(∫ F - k)⁺ ≤ ∫ (F - k)⁺` almost everywhere (`MeasureTheory.Lp.posPartAbove_integral_le`).
 An average of functions that are at most `k` on a set, such as a mollification in a time variable,
 is therefore again at most `k` there.
+
+For `1 ≤ p < ∞`, a nonempty upward directed family of nonnegative real `Lᵖ` classes with bounded
+norms has a least upper bound lying in the closure of the family
+(`MeasureTheory.Lp.exists_isLUB_mem_closure_of_directedOn`). The proof rests on the superadditivity
+of `p`-th powers of norms, `‖g - f‖ ^ p + ‖f‖ ^ p ≤ ‖g‖ ^ p` for `0 ≤ f ≤ g`
+(`MeasureTheory.Lp.norm_sub_rpow_add_norm_rpow_le`), which makes increasing sequences with
+converging norms Cauchy.
 -/
 
 public section
@@ -218,5 +228,99 @@ theorem posPartAbove_integral_le [Fact (1 ≤ p)] {β : Type*} [MeasurableSpace 
   rw [h₄, Pi.sub_apply] at h₂
   rw [h₁]
   exact max_le (by linarith) h₃
+
+/-! ### Suprema of directed families -/
+
+section DirectedSup
+
+open Filter Topology
+
+variable [Fact (1 ≤ p)]
+
+/-- For `0 ≤ f ≤ g` in real `Lᵖ`, `1 ≤ p < ∞`, the `p`-th powers of the norms are superadditive:
+`‖g - f‖ ^ p + ‖f‖ ^ p ≤ ‖g‖ ^ p`. -/
+theorem norm_sub_rpow_add_norm_rpow_le (hp : p ≠ ∞) {f g : Lp ℝ p μ} (hf : 0 ≤ f)
+    (hfg : f ≤ g) : ‖g - f‖ ^ p.toReal + ‖f‖ ^ p.toReal ≤ ‖g‖ ^ p.toReal := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
+  have hint (h : Lp ℝ p μ) : Integrable (fun x ↦ ‖h x‖ ^ p.toReal) μ :=
+    (Lp.memLp h).integrable_norm_rpow hp0 hp
+  rw [← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp, ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp,
+    ← Lp.integral_norm_rpow_eq_norm_rpow hp0 hp, ← integral_add (hint _) (hint _)]
+  refine integral_mono_ae ((hint _).add (hint _)) (hint _) ?_
+  filter_upwards [(coeFn_nonneg f).2 hf, (coeFn_le f g).2 hfg, coeFn_sub g f] with x h₀ h₁ h₂
+  simp only [h₂, Pi.sub_apply, Pi.zero_apply, Real.norm_eq_abs] at h₀ h₁ ⊢
+  rw [abs_of_nonneg (sub_nonneg.2 h₁), abs_of_nonneg h₀, abs_of_nonneg (h₀.trans h₁)]
+  simpa using Real.add_rpow_le_rpow_add (sub_nonneg.2 h₁) h₀ hr
+
+/-- If `0 ≤ y ≤ x` and `‖x‖ ≤ s` in real `Lᵖ`, `1 ≤ p < ∞`, then
+`‖x - y‖ ≤ (s ^ p - ‖y‖ ^ p) ^ (1 / p)`. -/
+private theorem norm_sub_le_rpow_sub_rpow (hp : p ≠ ∞) {x y : Lp ℝ p μ} {s : ℝ} (hy : 0 ≤ y)
+    (hyx : y ≤ x) (hx : ‖x‖ ≤ s) :
+    ‖x - y‖ ≤ (s ^ p.toReal - ‖y‖ ^ p.toReal) ^ (1 / p.toReal) := by
+  have hr : 0 < p.toReal :=
+    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  have hsub := norm_sub_rpow_add_norm_rpow_le hp hy hyx
+  have hxs : ‖x‖ ^ p.toReal ≤ s ^ p.toReal := Real.rpow_le_rpow (norm_nonneg _) hx hr.le
+  rw [← Real.rpow_rpow_inv (norm_nonneg (x - y)) hr.ne', one_div]
+  exact Real.rpow_le_rpow (by positivity) (by linarith) (inv_nonneg.2 hr.le)
+
+/-- **Directed suprema in `Lᵖ`.** For `1 ≤ p < ∞`, a nonempty upward directed family of
+nonnegative real `Lᵖ` classes with bounded norms has a least upper bound, and this supremum lies
+in the closure of the family. -/
+theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ p μ)}
+    (hne : F.Nonempty) (hdir : DirectedOn (· ≤ ·) F) (hnn : ∀ f ∈ F, 0 ≤ f)
+    (hbdd : BddAbove (norm '' F)) : ∃ g, IsLUB F g ∧ g ∈ closure F := by
+  have hr : 0 < p.toReal :=
+    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  set s := sSup (norm '' F)
+  have hs : ∀ f ∈ F, ‖f‖ ≤ s := fun f hf ↦ le_csSup hbdd ⟨f, hf, rfl⟩
+  -- A sequence in `F` whose norms tend to `s`, made increasing by directedness.
+  obtain ⟨u, -, ha, hu⟩ := exists_seq_tendsto_sSup (hne.image norm) hbdd
+  choose a haF haeq using hu
+  choose! up hupF hup₁ hup₂ using hdir
+  obtain ⟨b, hb0, hbsucc⟩ : ∃ b : ℕ → Lp ℝ p μ, b 0 = a 0 ∧ ∀ n, b (n + 1) = up (b n) (a (n + 1)) :=
+    ⟨fun n ↦ Nat.rec (a 0) (fun n bn ↦ up bn (a (n + 1))) n, rfl, fun _ ↦ rfl⟩
+  have hbF : ∀ n, b n ∈ F := fun n ↦ by
+    induction n with
+    | zero => exact hb0 ▸ haF 0
+    | succ n ih => exact hbsucc n ▸ hupF _ ih _ (haF _)
+  have hab : ∀ n, a n ≤ b n := fun n ↦ by
+    cases n with
+    | zero => exact hb0.ge
+    | succ n => exact hbsucc n ▸ hup₂ _ (hbF n) _ (haF _)
+  have hbmono : Monotone b :=
+    monotone_nat_of_le_succ fun n ↦ hbsucc n ▸ hup₁ _ (hbF n) _ (haF _)
+  have hbs : Tendsto (fun n ↦ ‖b n‖) atTop (𝓝 s) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le (ha.congr fun n ↦ (haeq n).symm)
+      tendsto_const_nhds (fun n ↦ ?_) fun n ↦ hs _ (hbF n)
+    exact norm_le_norm_of_abs_le_abs (by
+      rw [abs_of_nonneg (hnn _ (haF n)), abs_of_nonneg (hnn _ (hbF n))]
+      exact hab n)
+  -- Members above `b n` are within `c n` of `b n`, and `c n → 0`.
+  obtain ⟨c, hcdef⟩ : ∃ c : ℕ → ℝ,
+      ∀ n, c n = (s ^ p.toReal - ‖b n‖ ^ p.toReal) ^ (1 / p.toReal) := ⟨_, fun _ ↦ rfl⟩
+  have hnear : ∀ n, ∀ x ∈ F, b n ≤ x → ‖x - b n‖ ≤ c n := fun n x hx hbx ↦ by
+    rw [hcdef]
+    exact norm_sub_le_rpow_sub_rpow hp (hnn _ (hbF n)) hbx (hs x hx)
+  have hc : Tendsto c atTop (𝓝 0) := by
+    have h0 := (tendsto_const_nhds (x := s ^ p.toReal)).sub (hbs.rpow_const (Or.inr hr.le))
+    rw [sub_self] at h0
+    have h1 := h0.rpow_const (p := 1 / p.toReal) (Or.inr (one_div_pos.2 hr).le)
+    rwa [Real.zero_rpow (one_div_pos.2 hr).ne', ← funext hcdef] at h1
+  have hdist : ∀ n m, n ≤ m → dist (b n) (b m) ≤ c n := fun n m hnm ↦ by
+    rw [dist_comm, dist_eq_norm_sub]
+    exact hnear n _ (hbF m) (hbmono hnm)
+  obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_le_tendsto_0' c hdist hc)
+  refine ⟨g, ⟨fun x hx ↦ ?_, fun u hu ↦ le_of_tendsto' hg fun n ↦ hu (hbF n)⟩,
+    mem_closure_of_tendsto hg (Eventually.of_forall hbF)⟩
+  -- `up (b n) x` lies above `x` and converges to `g`.
+  have hz : Tendsto (fun n ↦ up (b n) x) atTop (𝓝 g) := by
+    have hd : Tendsto (fun n ↦ up (b n) x - b n) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun n ↦ hnear n _ (hupF _ (hbF n) _ hx) (hup₁ _ (hbF n) _ hx)) hc
+    simpa using hd.add hg
+  exact ge_of_tendsto' hz fun n ↦ hup₂ _ (hbF n) _ hx
+
+end DirectedSup
 
 end MeasureTheory.Lp

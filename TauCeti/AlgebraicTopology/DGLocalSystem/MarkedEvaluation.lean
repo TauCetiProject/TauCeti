@@ -87,6 +87,7 @@ length one, constant when `H` fixes these points.
   evaluation of the marked spaces is multiplicative along the composition maps.
 * `TauCeti.markedLoopEvaluation_markStart`, `TauCeti.markedLoopEvaluation_markEnd`: the evaluation
   of the points marked at the ends.
+* `TauCeti.markedLoopEvaluation_comp`: the evaluation is natural in the target.
 
 ## References
 
@@ -474,6 +475,28 @@ theorem markedLoopEvaluation_markEnd (x y : P) (u : M x y) :
     markedLoopEvaluation he₀ he₁ hθ₀ hθ₁ H x y (markEnd e x y u) =
       mooreLoopEvaluation he₀ he₁ hθ₀ x y u * H.mooreTrackLoop (hθ₀ y) (hθ₁ y) :=
   MooreLoopSpace.ext <| by simp [he₁]
+
+/-! ### Naturality in the target -/
+
+section Target
+
+variable {X' : Type*} [TopologicalSpace X'] {x₁ : X'} (g : C(X, X')) (hg : g x₀ = x₁)
+  {θ₀' θ₁' : C(B, X')} (hθ₀' : ∀ x, θ₀' (c x) = x₁) (hθ₁' : ∀ x, θ₁' (c x) = x₁)
+  {H' : θ₀'.Homotopy θ₁'} (hH : ∀ p, H' p = g (H p))
+
+omit he in
+include hH in
+/-- **The evaluation of the marked spaces is natural in the target**: if the homotopy `H'` is `H`
+followed by `g`, evaluating the marked spaces through `H'` is evaluating them through `H` and then
+applying `Ωg`. -/
+theorem markedLoopEvaluation_comp (x y : P) :
+    markedLoopEvaluation he₀ he₁ hθ₀' hθ₁' H' x y =
+      (MooreLoopSpace.map g hg).toContinuousMap.comp
+        (markedLoopEvaluation he₀ he₁ hθ₀ hθ₁ H x y) :=
+  ContinuousMap.ext fun _ ↦ MooreLoopSpace.ext <| by
+    simp [MoorePath.map_mapSplit H g hH]
+
+end Target
 
 /-! ### The continuation cocycle of a homotopy of collapse maps -/
 

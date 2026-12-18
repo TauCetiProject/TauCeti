@@ -40,7 +40,8 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
   exactly the functions pulled back from `Q` (`IsShortExact.coinvariants_eq_range`).
 * On `A`-points, for every commutative `R`-algebra `A`, the sequence
   `N(A) → G(A) → Q(A)` is exact at `G(A)` (`IsShortExact.ker_mapPointsFunctor_app_eq_range`),
-  and `N(A) → G(A)` is injective
+  so the points of `N` map to the identity of `Q(A)`
+  (`IsShortExact.mapDomain_hom_mapDomain_hom_eq_one`), and `N(A) → G(A)` is injective
     (`CommHopfAlgCat.Hom.mapPointsFunctor_app_injective_of_surjective`). In general
   `G(A) → Q(A)` is surjective only after a faithfully flat extension of `A`; it is surjective when
   `A` is an algebraically closed field and `p` is of finite type
@@ -164,6 +165,14 @@ theorem ker_mapPointsFunctor_app_eq_range (h : IsShortExact p i) (A : CommAlgCat
     h.kerOfSurjective_eq_kernelHopfIdeal,
     quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor]
 
+/-- The points of the closed subgroup `N` of a short exact sequence map to the identity of the
+quotient `Q`. -/
+theorem mapDomain_hom_mapDomain_hom_eq_one (h : IsShortExact p i) {A : Type w} [CommRing A]
+    [Algebra R A] (n : WithConv (N →ₐ[R] A)) :
+    BialgHom.mapDomain p.hom (BialgHom.mapDomain i.hom n) = 1 :=
+  MonoidHom.mem_ker.mp <|
+    (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)).ge ⟨n, rfl⟩
+
 /-- The quotient map of a short exact sequence is an isogeny exactly when the subgroup is
 finite over the base. -/
 theorem isIsogeny_iff_moduleFinite (h : IsShortExact p i) : IsIsogeny p ↔ Module.Finite R N := by
@@ -234,7 +243,7 @@ theorem isShortExact_baseChangeMap_iff {S : Type w} [CommRing S] [Algebra R S]
         (by simp)).trans <|
       h.kerOfSurjective_eq_kernelHopfIdeal.trans (baseChangeHopfIdeal_kernelHopfIdeal p).symm
   refine ⟨.of_lTensor S hp, hi, ?_⟩
-  simp [← heq, RingHom.ker_coe_toRingHom]
+  simp [← heq]
 
 /-- A faithfully flat morphism and the quotient map onto its scheme-theoretic kernel form a
 short exact sequence. -/

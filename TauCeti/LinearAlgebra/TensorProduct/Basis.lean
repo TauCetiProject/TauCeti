@@ -28,6 +28,8 @@ consists of pure tensors.
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
   right factor detect membership in the tensor product with a submodule of the left factor.
+* `Module.Basis.dualBasis_tensorProduct_apply`: the dual basis of a tensor product basis is the
+  image of the tensor products of the dual bases under `TensorProduct.dualDistrib`.
 * `Module.Basis.tensorComponent_coord_sum_tmul`: contracting against a coordinate functional of a
   basis of the right factor recovers the corresponding coefficient.
 * `Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply` and
@@ -40,7 +42,8 @@ consists of pure tensors.
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
-  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`, and
+  `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
+  `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
   `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
   inverses in a base-changed basis.
 * `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
@@ -180,7 +183,7 @@ variable (ℬ : Module.Basis ι R M)
 theorem equivFinsuppOfBasisLeft_lTensor_apply (g : N →ₗ[R] P) (x : M ⊗[R] N) (i : ι) :
     equivFinsuppOfBasisLeft ℬ (g.lTensor M x) i = g (equivFinsuppOfBasisLeft ℬ x i) := by
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul m n => simp
 
 /-- Over a basis of the left factor, a map of the right factor kills an element of the tensor
@@ -206,6 +209,20 @@ theorem mem_range_lTensor_subtype_iff (W : Submodule R N) (x : M ⊗[R] N) :
     simp only [map_sum, LinearMap.lTensor_tmul, Submodule.subtype_apply]
 
 end EquivFinsuppOfBasisLeft
+
+section DualBasis
+
+variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq κ]
+
+/-- The dual basis of a tensor product basis is the image of the tensor products of the dual
+bases under `TensorProduct.dualDistrib`. -/
+theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
+    (b.tensorProduct c).dualBasis (i, j) =
+      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
+  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
+    simp [mul_comm]
+
+end DualBasis
 
 end Module.Basis
 
@@ -296,6 +313,16 @@ theorem baseChange_equivFun_one_tmul [Finite ι] (b : Basis ι R M) (m : M) (i :
     (b.baseChange S).equivFun ((1 : S) ⊗ₜ[R] m) i = algebraMap R S (b.equivFun m i) := by
   simp [baseChange_repr_one_tmul]
 
+/-- In a base-changed basis, the vector with coordinates `algebraMap R S (x i)` is `1 ⊗ₜ v`, where
+`v` has coordinates `x` in the original basis. -/
+@[simp]
+theorem baseChange_equivFun_symm_algebraMap [Finite ι] (b : Basis ι R M) (x : ι → R) :
+    (b.baseChange S).equivFun.symm (fun i => algebraMap R S (x i)) =
+      (1 : S) ⊗ₜ[R] b.equivFun.symm x := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext i
+  simp [baseChange_equivFun_one_tmul]
+
 /-- The coordinates of `f_S x` in the base change of the basis `b.map f` are those of `x` in the
 base change of `b`, for a linear isomorphism `f`. -/
 theorem baseChange_map_equivFun_baseChange {N : Type*} [AddCommMonoid N] [Module R N] [Finite ι]
@@ -318,7 +345,7 @@ theorem baseChange_repr_symm_single (b : Basis ι R M) (i : ι) (s : S) :
       (b.baseChange T).repr
         (TensorProduct.map φ LinearMap.id z) i := by
   induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul s m => simp
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor

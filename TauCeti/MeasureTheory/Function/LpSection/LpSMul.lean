@@ -41,6 +41,12 @@ measurable set and of its complement this is `‖f‖² = ‖1_U • f‖² + �
 For the trivial bundle with fibre `ℂ`-Hilbert space and `p = 2` these are the multiplication
 operators `MeasureTheory.Lp.multiplicationOperator` on `MeasureTheory.Lp`.
 
+With the roles exchanged, an essentially bounded section `σ ∈ L^∞(E, μ)` multiplies a scalar
+function `g ∈ Lᵖ(μ)` to a section `g • σ ∈ Lᵖ(E, μ)`, `(g • σ) x = g x • σ x`, with
+`‖g • σ‖_{Lᵖ} ≤ ‖σ‖_{L^∞} ‖g‖_{Lᵖ}` (`TauCeti.LpSection.lpSMulRight`). For a fixed bounded
+section, for instance a continuous section over a compact base, this turns scalar `Lᵖ` functions
+into `Lᵖ` sections.
+
 ## Main declarations
 
 * `TauCeti.AEStronglyMeasurableSection.smul` (in `LpSection/Measurable.lean`): the product of a
@@ -53,6 +59,9 @@ operators `MeasureTheory.Lp.multiplicationOperator` on `MeasureTheory.Lp`.
   `TauCeti.LpSection.lpSMulL_mul` and `TauCeti.LpSection.lpSMulL_one`.
 * `TauCeti.LpSection.inner_lpSMul_left`, `inner_lpSMul_right` and `adjoint_lpSMulL`:
   `M_φ† = M_{star φ}`.
+* `TauCeti.LpSection.lpSMulRight`: multiplication `g ↦ g • σ` of scalar `Lᵖ` functions with an
+  essentially bounded section, with `TauCeti.LpSection.coeFn_lpSMulRight` and
+  `TauCeti.LpSection.norm_lpSMulRight_le`.
 * `TauCeti.LpSection.sum_star_lpSMul_lpSMul` and `TauCeti.LpSection.sum_norm_lpSMul_sq`:
   reconstruction and the norm identity for families with `∑ i, |χ i|² = 1`.
 
@@ -198,6 +207,65 @@ theorem lpSMulL_mul [Fact (1 ≤ p)] :
 theorem lpSMulL_one [Fact (1 ≤ p)] :
     lpSMulL 𝕜 F E p μ 1 = ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F E p μ) :=
   ContinuousLinearMap.ext fun f ↦ one_smul (Lp 𝕜 ∞ μ) f
+
+section SMulRight
+
+variable (σ : LpSection 𝕜 F E ∞ μ)
+
+/-- An essentially bounded section is bounded by its `L^∞` norm almost everywhere. -/
+theorem ae_norm_le_norm_top : ∀ᵐ x ∂μ, ‖σ x‖ ≤ ‖σ‖ := by
+  filter_upwards [σ.memLp_norm.coeFn_toLp, Lp.ae_norm_le_norm_top (σ.memLp_norm.toLp _)]
+    with x h₁ h₂
+  rwa [h₁, norm_norm, ← norm_eq_norm_toLp] at h₂
+
+/-- The pointwise product of a `p`-integrable scalar function and an essentially bounded section
+has `p`-integrable fibre norm. -/
+theorem memLp_norm_lpSMulRight {g : B → 𝕜} (hg : MemLp g p μ) :
+    MemLp (fun x ↦ ‖g x • σ x‖) p μ :=
+  (hg.norm.const_mul ‖σ‖).of_le
+    (σ.aestronglyMeasurableSection.smul hg.aestronglyMeasurable).aestronglyMeasurable_norm
+    ((ae_norm_le_norm_top σ).mono fun x hx ↦ by
+      rw [norm_norm, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
+      exact mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+
+/-- **Multiplication of `Lᵖ` functions with an essentially bounded section.** For
+`σ ∈ L^∞(E, μ)`, the map `g ↦ g • σ`, `(g • σ) x = g x • σ x`
+(`TauCeti.LpSection.coeFn_lpSMulRight`), is a continuous linear map `Lᵖ(μ) → Lᵖ(E, μ)` with
+`‖g • σ‖_{Lᵖ} ≤ ‖σ‖_{L^∞} ‖g‖_{Lᵖ}` (`TauCeti.LpSection.norm_lpSMulRight_le`). -/
+def lpSMulRight [Fact (1 ≤ p)] : Lp 𝕜 p μ →L[𝕜] LpSection 𝕜 F E p μ :=
+  LinearMap.mkContinuous
+    { toFun g := mk (fun x ↦ g x • σ x)
+        (σ.aestronglyMeasurableSection.smul (Lp.aestronglyMeasurable g))
+        (memLp_norm_lpSMulRight σ (Lp.memLp g))
+      map_add' g h := by
+        rw [mk_add]
+        refine mk_eq_mk_iff.2 ?_
+        filter_upwards [Lp.coeFn_add g h] with x hx
+        rw [hx, Pi.add_apply, add_smul]
+      map_smul' c g := by
+        rw [RingHom.id_apply, mk_smul]
+        refine mk_eq_mk_iff.2 ?_
+        filter_upwards [Lp.coeFn_smul c g] with x hx
+        rw [hx, Pi.smul_apply, smul_eq_mul, mul_smul] }
+    ‖σ‖ fun g ↦ by
+      rw [LinearMap.coe_mk, AddHom.coe_mk, norm_mk_eq_norm_toLp]
+      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+      filter_upwards [(memLp_norm_lpSMulRight σ (Lp.memLp g)).coeFn_toLp,
+        ae_norm_le_norm_top σ] with x hx hσ
+      rw [hx, norm_norm, norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_right hσ (norm_nonneg _)
+
+/-- The class `lpSMulRight σ g` is represented by `x ↦ g x • σ x`. -/
+theorem coeFn_lpSMulRight [Fact (1 ≤ p)] (g : Lp 𝕜 p μ) :
+    ∀ᵐ x ∂μ, lpSMulRight σ g x = g x • σ x :=
+  coeFn_mk _ _
+
+/-- `‖g • σ‖_{Lᵖ} ≤ ‖σ‖_{L^∞} ‖g‖_{Lᵖ}`. -/
+theorem norm_lpSMulRight_le [Fact (1 ≤ p)] (g : Lp 𝕜 p μ) :
+    ‖lpSMulRight σ g‖ ≤ ‖σ‖ * ‖g‖ :=
+  (lpSMulRight σ).le_of_opNorm_le (LinearMap.mkContinuous_norm_le _ (norm_nonneg σ) _) g
+
+end SMulRight
 
 end Normed
 

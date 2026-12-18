@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Annihilator
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
@@ -122,13 +123,9 @@ theorem mem_support_annihilator_iff_nontrivial_stalk {x : X} :
   have := hM ⟨U, hU⟩
   let p := hU.primeIdealOf ⟨x, hxU⟩
   have := M.isLocalizedModule_germₗ ⟨x, hxU⟩ hU
-  have hzero : x ∈ X.zeroLocus (U := U) (Module.annihilator Γ(X, U) Γ(M, U)) ↔
-      Module.annihilator Γ(X, U) Γ(M, U) ≤ p.asIdeal := by
-    simp [Scheme.mem_zeroLocus_iff, hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, p,
-      IsMemLE.le_iff_mem_imp_mem]
   -- Over `U`, both conditions say that `p` lies in the support of the finite module `Γ(M, U)`,
   -- whose localization at `p` is the stalk `M_x`.
-  rw [IdealSheafData.mem_support_iff_of_mem (U := ⟨U, hU⟩) hxU, annihilator_ideal, hzero,
+  rw [(M.annihilator hM).mem_support_iff_ideal_le_primeIdealOf ⟨U, hU⟩ hxU, annihilator_ideal,
     ← Module.mem_support_iff_of_finite, Module.mem_support_iff]
   let := M.moduleSectionStalk (U := U) ⟨x, hxU⟩
   exact (IsLocalizedModule.iso p.asIdeal.primeCompl (M.germₗ ⟨x, hxU⟩)).toEquiv.nontrivial_congr

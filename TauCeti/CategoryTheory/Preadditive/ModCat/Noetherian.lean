@@ -15,6 +15,7 @@ import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
+import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
 # Noetherian modules over a preadditive category
@@ -60,10 +61,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 /-- A module is Noetherian exactly when its concrete submodules satisfy the ascending chain
 condition. -/
 theorem isNoetherianObject_iff_wellFoundedGT_submodule (F : ModCat.{w} C) :
-    IsNoetherianObject F ↔ WellFoundedGT (Submodule F) := by
-  rw [isNoetherianObject_iff_monotone_chain_condition, ← wellFoundedGT_iff_monotone_chain_condition]
-  exact ⟨fun _ ↦ (Submodule.orderIsoSubobject F).strictMono.wellFoundedGT,
-    fun _ ↦ (Submodule.orderIsoSubobject F).symm.strictMono.wellFoundedGT⟩
+    IsNoetherianObject F ↔ WellFoundedGT (Submodule F) :=
+  isNoetherianObject_iff_of_orderIso (Submodule.orderIsoSubobject F).symm
 
 /-- A Noetherian module is finitely generated. -/
 theorem isFinitelyGeneratedFunctor_of_isNoetherianObject (M : ModCat.{v} C)

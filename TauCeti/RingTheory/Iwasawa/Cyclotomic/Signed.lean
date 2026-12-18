@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Iwasawa.LevelCoordinate
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl.Basic
 
 /-!
 # Characters of signed control elements in the Iwasawa algebra
 
 The signed control polynomials are defined in
-`TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl` in the variable `γ`. Under the Iwasawa
-coordinate `γ = 1 + X`, a character of `Γ / Γ_n ≅ ℤ/pⁿ` evaluates their images in `O⟦X⟧` by
-substituting its value at a generator for `γ`.
+`TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl.Basic` in the variable `γ`. Under the
+Iwasawa coordinate `γ = 1 + X`, a character of `Γ / Γ_n ≅ ℤ/pⁿ` evaluates their images in `O⟦X⟧`
+by substituting its value at a generator for `γ`.
 
 This file connects those polynomial zero-set laws to the level coordinate
 `O⟦X⟧ → O[ℤ/pⁿ]`. A character of exact order `p ^ r` kills the plus element exactly when `r` is

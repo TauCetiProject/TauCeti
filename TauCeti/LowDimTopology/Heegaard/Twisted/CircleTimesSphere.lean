@@ -63,7 +63,6 @@ augmented twisted homology misses, generates `Tor₁^R(R ⧸ (1 + t), 𝔽₂) =
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.circleTimesSpherePeriodicDomain`: the periodic domain `B₁ - B₂`.
 * `TauCeti.HeegaardRegionSystem.circleTimesSphereReferenceDomains`: the reference domains `0` at
   `p₀` and `B₂` at `p₁`.
 
@@ -116,24 +115,6 @@ open MonoidAlgebra
 namespace TauCeti
 
 namespace HeegaardRegionSystem
-
-/-- The periodic domain `B₁ - B₂` of the genus-one diagram of `S¹ × S²` with its basepoint in the
-annulus, the difference of its two bigons. -/
-def circleTimesSpherePeriodicDomain : (circleTimesSphere 0).periodicDomains :=
-  ⟨Pi.single 1 1 - Pi.single 2 1, by
-    rw [periodicDomains_circleTimesSphere_zero]
-    exact AddSubgroup.mem_zmultiples _⟩
-
-@[simp]
-theorem coe_circleTimesSpherePeriodicDomain :
-    (circleTimesSpherePeriodicDomain : Fin 3 → ℤ) = Pi.single 1 1 - Pi.single 2 1 :=
-  (rfl)
-
-/-- The periodic domain `B₁ - B₂` is not zero. -/
-theorem circleTimesSpherePeriodicDomain_ne_zero : circleTimesSpherePeriodicDomain ≠ 0 := by
-  intro h
-  have := congrFun (congrArg Subtype.val h) 1
-  simp at this
 
 /-- The monomial `t` of the periodic domain `B₁ - B₂` generates the group of periodic domains,
 written multiplicatively. -/
@@ -373,20 +354,6 @@ section Coefficients
 variable (X : Type*) [AddCommGroup X]
   [Module (MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)) X]
 
-/-- The chains of the genus-one diagram of `S¹ × S²` with coefficients in `X`, split into their
-coefficients at `p₀` and at `p₁`. -/
-private noncomputable def circleTimesSphereChainEquiv :
-    ((circleTimesSphere 0).Generator →₀ X) ≃ₗ[
-      MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)] X × X :=
-  Finsupp.linearEquivFunOnFinite _ X _ ≪≫ₗ
-    LinearEquiv.funCongrLeft _ X (Equiv.ofBijective _ (circleTimesSphereGenerator_bijective 0)) ≪≫ₗ
-    LinearEquiv.finTwoArrow _ X
-
-private theorem circleTimesSphereChainEquiv_apply (c : (circleTimesSphere 0).Generator →₀ X) :
-    circleTimesSphereChainEquiv X c =
-      (c (circleTimesSphereGenerator 0 0), c (circleTimesSphereGenerator 0 1)) :=
-  (rfl)
-
 open scoped TensorProduct
 
 /-- The chains of the genus-one diagram of `S¹ × S²` with coefficients in `X`, written as
@@ -396,7 +363,7 @@ private noncomputable def circleTimesSphereTensorChainEquiv :
         ((circleTimesSphere 0).Generator →₀
           MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)) ≃ₗ[
       MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)] X × X :=
-  TensorProduct.finsuppScalarRight _ _ X _ ≪≫ₗ circleTimesSphereChainEquiv X
+  TensorProduct.finsuppScalarRight _ _ X _ ≪≫ₗ circleTimesSphereChainEquiv 0 _ X
 
 private theorem circleTimesSphereTensorChainEquiv_tmul (x : X)
     (c : (circleTimesSphere 0).Generator →₀
@@ -422,12 +389,12 @@ private theorem circleTimesSphereTensorChainEquiv_comp_lTensor :
 /-- The twisted hat complex of the genus-one diagram of `S¹ × S²` is the cone of multiplication by
 `1 + t` on `R`. -/
 private theorem circleTimesSphereChainEquiv_comp_twistedHatDifferential :
-    (circleTimesSphereChainEquiv _).toLinearMap ∘ₗ
+    (circleTimesSphereChainEquiv 0 _ _).toLinearMap ∘ₗ
         (circleTimesSphere 0).twistedHatDifferential circleTimesSphereReferenceDomains
           ![0, 1, 1] =
       LinearMap.mappingCone 0 0 (DistribSMul.toLinearMap _ _
           (1 + single (Multiplicative.ofAdd circleTimesSpherePeriodicDomain) (1 : ZMod 2))) ∘ₗ
-        (circleTimesSphereChainEquiv _).toLinearMap := by
+        (circleTimesSphereChainEquiv 0 _ _).toLinearMap := by
   have h := (circleTimesSphereGenerator_zero_ne_one 0).symm
   refine LinearMap.ext fun c => ?_
   simp [circleTimesSphereChainEquiv_apply, twistedHatDifferential_circleTimesSphere_zero, h,
@@ -457,7 +424,8 @@ noncomputable def circleTimesSphereTwistedHomologyEquiv :
       MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains) ⧸
         Ideal.span
           {1 + single (Multiplicative.ofAdd circleTimesSpherePeriodicDomain) (1 : ZMod 2)} :=
-  (circleTimesSphereChainEquiv _).homologyEquiv _ (LinearMap.mappingCone_zero_zero_comp_self _)
+  (circleTimesSphereChainEquiv 0 _ _).homologyEquiv _
+      (LinearMap.mappingCone_zero_zero_comp_self _)
       circleTimesSphereChainEquiv_comp_twistedHatDifferential ≪≫ₗ
     LinearMap.mappingConeZeroZeroHomologyEquiv _ ≪≫ₗ
     LinearEquiv.prodCongr

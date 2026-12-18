@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Matrix.Normed
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!

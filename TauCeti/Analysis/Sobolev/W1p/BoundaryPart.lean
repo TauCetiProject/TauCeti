@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Sobolev.W1p.Density
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -387,7 +387,7 @@ theorem W1p.localizeL_mem_w1pVanishingOnSubmodule {U : Opens E} (hU : U ≤ Omeg
 linear map into `Lᵖ(Ω)`. -/
 def W1pVanishingOn.valueL :
     W1pVanishingOn mu Omega p Γ →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
-  W1p.valueL.comp (W1pVanishingOn mu Omega p Γ).subtypeL
+  W1p.value.comp (W1pVanishingOn mu Omega p Γ).subtypeL
 
 @[simp]
 theorem W1pVanishingOn.valueL_apply (u : W1pVanishingOn mu Omega p Γ) :
@@ -397,8 +397,8 @@ theorem W1pVanishingOn.valueL_apply (u : W1pVanishingOn mu Omega p Γ) :
 /-- The value map of `W^{1,p}_Γ(Ω)` is injective: an element is determined by its value. -/
 theorem W1pVanishingOn.valueL_injective :
     Function.Injective (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := p) (Γ := Γ)) :=
-  fun _ _ h ↦ Subtype.ext (W1p.valueL_injective (by
-    simpa only [W1pVanishingOn.valueL_apply, W1p.valueL_apply] using h))
+  fun _ _ h ↦ Subtype.ext (W1p.value_injective (by
+    simpa only [W1pVanishingOn.valueL_apply] using h))
 
 /-- The value map `W^{1,2}_Γ(Ω) → L²(Ω)` has dense range when `Γ` misses `Ω`, since `W^{1,2}_Γ(Ω)`
 contains `W^{1,2}_0(Ω)`, whose value map has dense range. -/
@@ -422,7 +422,7 @@ theorem W1pVanishingOn.valueL_ne_zero (hΓ : Disjoint Γ Omega) (hOmega : (Omega
 /-- The value map `W^{1,p}_Γ(Ω) → Lᵖ(Ω)` is compact when the value map of `W^{1,p}(Ω)` is, as
 for a bounded Lipschitz domain by Rellich--Kondrachov. -/
 theorem W1pVanishingOn.isCompactOperator_valueL
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := p))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p))) :
     IsCompactOperator (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := p) (Γ := Γ)) :=
   hK.comp_clm _
 

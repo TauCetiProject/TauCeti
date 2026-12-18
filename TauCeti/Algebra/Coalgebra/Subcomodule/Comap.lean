@@ -30,6 +30,8 @@ are built from them.
 * `TauCeti.Subcomodule.comap_finite`: inverse images into noetherian modules are finite.
 * `TauCeti.Subcomodule.map_le_iff_le_comap`, `gc_map_comap`: the usual image/preimage
   Galois connection.
+* `TauCeti.Subcomodule.map_comap_eq_of_surjective`: a surjective morphism maps the inverse image
+  of a subcomodule onto it.
 * `TauCeti.Subcomodule.comap_bot_toSubmodule`: the bottom inverse image as a kernel.
 * `TauCeti.Comodule.Hom.ker_finite`: kernels in noetherian modules are finite.
 * `TauCeti.Comodule.Hom.eigenspace`: an eigenspace of a comodule endomorphism, as a
@@ -160,6 +162,14 @@ theorem le_comap_map_of_le {A D : Subcomodule R C M} (hAD : A ≤ D) (f : Comodu
 theorem map_comap_le (B : Subcomodule R C N) (f : Comodule.Hom R C M N) :
     (B.comap f).map f ≤ B := by
   exact (gc_map_comap f).l_u_le B
+
+/-- The image of the inverse image of a subcomodule under a surjective comodule morphism is the
+subcomodule itself. -/
+theorem map_comap_eq_of_surjective {f : Comodule.Hom R C M N} (hf : Function.Surjective f)
+    (B : Subcomodule R C N) : (B.comap f).map f = B := by
+  refine le_antisymm (map_comap_le B f) fun n hn ↦ ?_
+  obtain ⟨m, rfl⟩ := hf n
+  exact mem_map_of_mem f (mem_comap.mpr hn)
 
 /-- Inverse images compose contravariantly with comodule morphisms. -/
 @[simp]

@@ -532,7 +532,7 @@ variable [LinearOrder ι]
 omit [Fintype ι] [LinearOrder ι] in
 /-- On every closed simplex, a star immersion is the restriction of a `C¹` map in barycentric
 coordinates. -/
-private theorem exists_contDiffOn_faceInclusion (h : IsStarImmersion n f) (hn : 1 ≤ n)
+theorem exists_contDiffOn_faceInclusion (h : IsStarImmersion n f) (hn : 1 ≤ n)
     (σ : Face K) : ∃ F : (σ.val → ℝ) → E,
       (∀ x : StandardSimplex σ.val, F (fun a => x.val a) = f (faceInclusion K σ x)) ∧
         ContDiffOn ℝ 1 F (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights) := by
@@ -630,7 +630,7 @@ private theorem eq_of_hasDerivWithinAt_of_forall_mul_norm_sub_le {c δ : ℝ} (h
         (faceInclusion K τ (StandardSimplex.lineMap b' y ⟨s, hs⟩)).val = s • (⇑(x : ι →₀ ℝ) - y)
             := by
       simp only [faceInclusion_val, StandardSimplex.coe_lineMap, hb,
-        AffineMap.lineMap_apply_module, Finsupp.coe_add, Finsupp.coe_smul]
+        AffineMap.lineMap_apply_module, FunLike.coe_add, FunLike.coe_smul]
       module
     rw [h, norm_smul, Real.norm_of_nonneg hs.1]
   have hb₀ : faceInclusion K σ b = faceInclusion K τ b' :=

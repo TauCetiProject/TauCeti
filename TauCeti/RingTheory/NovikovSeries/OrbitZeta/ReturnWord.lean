@@ -40,10 +40,19 @@ two critical points of a circle-valued Morse function, or of two generators of a
 Once the closed orbits created or destroyed with the pair are identified with the closed words in
 the flow lines that leave the pair and return to it, letters weighted by their signs, they
 contribute the factor `(1 - b)^(∓1)` by which the zeta function jumps, `b` being the signed count
-of the returns. That identification is geometric and is not part of this file.
+of the returns. That identification is geometric and is not part of this file. Added to a family
+of other closed orbits, whose zeta function is multiplied by theirs
+(`TauCeti.NovikovSeries.orbitZeta_sumElim`), the closed words with the letters weighted by `-β`
+change the zeta function by `(1 + b)⁻¹`, and with the signs negated by `1 + b`
+(`TauCeti.NovikovSeries.orbitZeta_sumElim_shift_mul_one_add`,
+`TauCeti.NovikovSeries.orbitZeta_sumElim_shift_neg_eq_mul_one_add`). This is the form in which the
+entry joining a cancelling pair of generators is `1 + b`.
 
 ## Main results
 
+* `TauCeti.NovikovSeries.period_shift_pos`, `TauCeti.NovikovSeries.tendsto_period_shift`: the
+  classes of the primitive closed words have positive periods, only finitely many below each
+  cutoff, as an orbit family must.
 * `TauCeti.NovikovSeries.hasSum_single_div_neg_zsmul_log_one_sub`: the closed words sum to
   `-c log (1 - b)`.
 * `TauCeti.NovikovSeries.orbitLog_shift_eq_neg_zsmul_log_one_sub`: the orbit logarithm of the
@@ -51,6 +60,10 @@ of the returns. That identification is geometric and is not part of this file.
 * `TauCeti.NovikovSeries.orbitZeta_shift_mul_one_sub_pow_eq_one`,
   `TauCeti.NovikovSeries.orbitZeta_shift_neg_eq_one_sub_pow`: their orbit zeta function is
   `(1 - b) ^ (-c)`.
+* `TauCeti.NovikovSeries.orbitZeta_sumElim_shift_mul_one_add`,
+  `TauCeti.NovikovSeries.orbitZeta_sumElim_shift_neg_eq_mul_one_add`: adding the closed words to a
+  family of orbits, with the letters weighted by `-β`, multiplies its zeta function by
+  `(1 + b)⁻¹`, and with the signs negated by `1 + b`.
 
 ## References
 
@@ -203,6 +216,32 @@ theorem hasSum_single_div_neg_zsmul_log_one_sub (hA : ∀ j, 0 < N (A j)) (β : 
 
 variable {ι : Type*} {x : ι → ℕ → J}
 
+omit [Fintype J] in
+/-- **The closed words have positive periods.** If `x i` repeats a primitive word, the class
+`∑_{m < d i} A (x i m)` of its `d i > 0` letters has positive period. -/
+theorem period_shift_pos (hx : ∀ i, x i ∈ periodicPts (shift (1 : ℕ))) (hA : ∀ j, 0 < N (A j))
+    (i : ι) : 0 < N (∑ m ∈ range (minimalPeriod (shift (1 : ℕ)) (x i)), A (x i m)) := by
+  rw [map_sum]
+  exact sum_pos (fun _ _ ↦ hA _)
+    (nonempty_range_iff.2 (minimalPeriod_pos_of_mem_periodicPts (hx i)).ne')
+
+omit [Fintype J] in
+/-- **Only finitely many closed words lie below each cutoff.** If the `x i` represent the periodic
+orbits of the shift, one for each orbit, the periods of their classes `∑_{m < d i} A (x i m)` tend
+to infinity. -/
+theorem tendsto_period_shift [Finite J] (hx : ∀ i, x i ∈ periodicPts (shift (1 : ℕ)))
+    (hrep : ∀ y ∈ periodicPts (shift (1 : ℕ)), ∃! i, ∃ j, (shift (1 : ℕ))^[j] (x i) = y)
+    (hA : ∀ j, 0 < N (A j)) :
+    Tendsto (fun i ↦ N (∑ m ∈ range (minimalPeriod (shift (1 : ℕ)) (x i)), A (x i m)))
+      cofinite atTop := by
+  -- Distinct orbits have distinct representatives, so they give distinct periodic pairs.
+  let e : ι → PeriodicPair J := fun i ↦ ⟨(minimalPeriod (shift (1 : ℕ)) (x i), x i),
+    minimalPeriod_pos_of_mem_periodicPts (hx i), isPeriodicPt_minimalPeriod _ _⟩
+  have he : Injective e := fun i i' h ↦
+    injective_of_existsUnique_iterate hx hrep (congrArg (fun q ↦ q.val.2) h)
+  exact tendsto_atTop.2 fun C ↦ eventually_cofinite.2 <|
+    ((finite_setOf_period_pairExponent_lt hA C).preimage he.injOn).subset fun _ hi ↦ not_le.1 hi
+
 /-- **The orbit logarithm of the closed words.** For a finite alphabet whose letters `j` have
 exponents `A j` of positive period and integer weights `β j`, let `b = ∑ⱼ β j e^(A j)`. Let `x i`
 represent the periodic orbits of the shift on `ℕ → J`, one for each orbit, so that `x i` repeats a
@@ -219,21 +258,9 @@ theorem orbitLog_shift_eq_neg_zsmul_log_one_sub (hx : ∀ i, x i ∈ periodicPts
   have hd (i : ι) : 0 < d i := minimalPeriod_pos_of_mem_periodicPts (hx i)
   have hper (i : ι) : Periodic (x i) (d i) :=
     isPeriodicPt_shift_one_iff.1 (isPeriodicPt_minimalPeriod (shift (1 : ℕ)) (x i))
-  -- The orbits are the periodic pairs `(d i, x i)`, and distinct orbits have distinct
-  -- representatives.
-  let e : ι → PeriodicPair J := fun i ↦ ⟨(d i, x i), hd i, isPeriodicPt_minimalPeriod _ _⟩
-  have he : Injective e := fun i i' h ↦
-    injective_of_existsUnique_iterate hx hrep (congrArg (fun q ↦ q.val.2) h)
-  obtain ⟨a, ha, haA⟩ := exists_pos_forall_add_le_of_forall_lt hA
-  simp only [zero_add] at haA
-  have hpos (i : ι) : 0 < N (∑ m ∈ range (d i), A (x i m)) :=
-    (mul_pos (by exact_mod_cast hd i) ha).trans_le (le_period_pairExponent haA (e i))
-  have hfin : Tendsto (fun i ↦ N (∑ m ∈ range (d i), A (x i m))) cofinite atTop :=
-    tendsto_atTop.2 fun C ↦ eventually_cofinite.2 <|
-      ((finite_setOf_period_pairExponent_lt hA C).preimage he.injOn).subset
-        fun _ hi ↦ not_le.1 hi
   refine (hasSum_single_div_orbitLog (f := shift (1 : ℕ)) (x := x) (d := d) K (fun i ↦ rfl) hd
-    hrep hpos hfin (fun q ↦ ∑ m ∈ range q.val.1, A (q.val.2 m))
+    hrep (period_shift_pos hx hA) (tendsto_period_shift hx hrep hA)
+    (fun q ↦ ∑ m ∈ range q.val.1, A (q.val.2 m))
     (fun q ↦ c * ∏ m ∈ range q.val.1, β (q.val.2 m)) _ (fun i k j _ ↦ ?_)
     (fun i k j _ ↦ ?_)).unique (hasSum_single_div_neg_zsmul_log_one_sub K hA β c)
   -- The `(k + 1)`-fold iterate, read from the `j`-th letter on, is `k + 1` copies of the word.
@@ -275,5 +302,52 @@ theorem orbitZeta_shift_neg_eq_one_sub_pow (hx : ∀ i, x i ∈ periodicPts (shi
   simp only [neg_mul, neg_smul, neg_neg] at h
   rw [orbitZeta_def, h, exp_zsmul_log_one_sub_sum_single K hA β]
   simp
+
+variable {κ : Type*} {γ : κ → H}
+
+/-- **Adding the closed words to a family of orbits, with the letters negated.** Let
+`b = ∑ⱼ β j e^(A j)` for letters `j` of positive period, and let `x i` represent the periodic
+orbits of the shift on `ℕ → J`, one for each orbit. Adding to a family of orbits `γ` of positive
+periods, only finitely many below each cutoff, the primitive closed words `x i`, with the `k`-fold
+iterate of a word `w` of length `d` signed by `(∏_{m < d} -β (w m)) ^ k`, multiplies its zeta
+function by `(1 + b)⁻¹`. This is the jump of the zeta function at the death of a pair of
+generators of odd degree joined by `1 + b`. -/
+theorem orbitZeta_sumElim_shift_mul_one_add (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i ↦ N (γ i)) cofinite atTop)
+    (hx : ∀ i, x i ∈ periodicPts (shift (1 : ℕ)))
+    (hrep : ∀ y ∈ periodicPts (shift (1 : ℕ)), ∃! i, ∃ j, (shift (1 : ℕ))^[j] (x i) = y)
+    (hA : ∀ j, 0 < N (A j)) (β : J → ℤ) (σ : κ → ℕ → ℤ) :
+    orbitZeta K N
+        (Sum.elim γ fun i ↦ ∑ m ∈ range (minimalPeriod (shift (1 : ℕ)) (x i)), A (x i m))
+        (Sum.elim σ fun i k ↦
+          (∏ m ∈ range (minimalPeriod (shift (1 : ℕ)) (x i)), -β (x i m)) ^ k) *
+      (1 + ∑ j, single (A j) (β j : K)) = orbitZeta K N γ σ := by
+  have h := orbitZeta_shift_mul_one_sub_pow_eq_one K hx hrep hA (fun j ↦ -β j) 1
+  simp only [Nat.cast_one, one_mul, pow_one, Int.cast_neg, single_neg, sum_neg_distrib,
+    sub_neg_eq_add] at h
+  rw [orbitZeta_sumElim hpos hfin (period_shift_pos hx hA) (tendsto_period_shift hx hrep hA),
+    mul_assoc, h, mul_one]
+
+/-- **Adding the closed words to a family of orbits, with the signs negated.** Let
+`b = ∑ⱼ β j e^(A j)` for letters `j` of positive period, and let `x i` represent the periodic
+orbits of the shift on `ℕ → J`, one for each orbit. Adding to a family of orbits `γ` of positive
+periods, only finitely many below each cutoff, the primitive closed words `x i`, with the `k`-fold
+iterate of a word `w` of length `d` signed by `-(∏_{m < d} -β (w m)) ^ k`, multiplies its zeta
+function by `1 + b`. This is the jump of the zeta function at the death of a pair of generators of
+even degree joined by `1 + b`. -/
+theorem orbitZeta_sumElim_shift_neg_eq_mul_one_add (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i ↦ N (γ i)) cofinite atTop)
+    (hx : ∀ i, x i ∈ periodicPts (shift (1 : ℕ)))
+    (hrep : ∀ y ∈ periodicPts (shift (1 : ℕ)), ∃! i, ∃ j, (shift (1 : ℕ))^[j] (x i) = y)
+    (hA : ∀ j, 0 < N (A j)) (β : J → ℤ) (σ : κ → ℕ → ℤ) :
+    orbitZeta K N
+        (Sum.elim γ fun i ↦ ∑ m ∈ range (minimalPeriod (shift (1 : ℕ)) (x i)), A (x i m))
+        (Sum.elim σ fun i k ↦
+          -(∏ m ∈ range (minimalPeriod (shift (1 : ℕ)) (x i)), -β (x i m)) ^ k) =
+      orbitZeta K N γ σ * (1 + ∑ j, single (A j) (β j : K)) := by
+  have h := orbitZeta_shift_neg_eq_one_sub_pow K hx hrep hA (fun j ↦ -β j) 1
+  simp only [Nat.cast_one, one_mul, pow_one, Int.cast_neg, single_neg, sum_neg_distrib,
+    sub_neg_eq_add] at h
+  rw [orbitZeta_sumElim hpos hfin (period_shift_pos hx hA) (tendsto_period_shift hx hrep hA), h]
 
 end TauCeti.NovikovSeries

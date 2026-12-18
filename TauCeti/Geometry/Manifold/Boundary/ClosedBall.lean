@@ -65,7 +65,8 @@ theorem _root_.Orientation.isOrientationPreservingAt_sphereDiffeomorphBoundaryCl
   refine (boundaryOrientation_spec_of_isOrientationPreservingAt (e x)
     (o.isOrientationPreservingAt_subtypeVal_closedBall (e x).val)
     (isOutwardPointing_closedBall_radial _ (e x).property) c a ?_).trans ?_
-  · simp only [mvfderiv_apply_eq_mfderiv_apply] at ha
+  · simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] at ha
     refine ha.trans ?_
     rw [mfderiv_subtypeVal_closedBall_symm_apply]
     refine congrArg₂ Fin.cons (sphereDiffeomorphBoundaryClosedBall_apply_coe x).symm ?_

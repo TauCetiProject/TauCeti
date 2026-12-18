@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
+public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 
 /-!
 # Homological complexes of abelian groups
@@ -21,14 +23,18 @@ cycles is injective, an element killed by the differential is a cycle
 (`HomologicalComplex.addCommGrpCat_exists_iCycles_eq`), the class map onto the homology is
 surjective and commutes with homology maps
 (`HomologicalComplex.addCommGrpCat_homologyMap_homologyπ_apply`), and a cycle has zero class
-exactly when it is a boundary (`HomologicalComplex.addCommGrpCat_homologyπ_eq_zero_iff`). These
-are the `AddCommGrpCat` counterparts of the corresponding lemmas for complexes of modules in
+exactly when it is a boundary (`HomologicalComplex.addCommGrpCat_homologyπ_eq_zero_iff`). The
+connecting map of a short exact sequence of complexes of abelian groups is computed on cycles
+(`CategoryTheory.ShortComplex.ShortExact.addCommGrpCat_δ_homologyπ`). These are the
+`AddCommGrpCat` counterparts of the corresponding lemmas for complexes of modules in
 `TauCeti.Algebra.Homology.ModuleCat.Basic`.
 -/
 
 public section
 
 open CategoryTheory
+
+universe u
 
 namespace HomologicalComplex
 
@@ -111,3 +117,38 @@ lemma addCommGrpCat_homologyπ_eq_zero_iff {m : ι} (hm : c.prev n = m) (z : K.c
 end Homology
 
 end HomologicalComplex
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+variable {ι : Type*} {c : ComplexShape ι}
+  {S : ShortComplex (HomologicalComplex AddCommGrpCat.{u} c)} (hS : S.ShortExact)
+
+/-- **The connecting map of a short exact sequence of complexes of abelian groups, on classes.**
+Let `z₃` be a cycle of `S.X₃` in degree `i`, `x₂` an element of `S.X₂` in degree `i` lifting it,
+and `z₁` a cycle of `S.X₁` in degree `j` whose image in `S.X₂` is the differential of `x₂`. Then
+the connecting map sends the class of `z₃` to the class of `z₁`. -/
+theorem addCommGrpCat_δ_homologyπ (i j : ι) (hij : c.Rel i j) (z₃ : S.X₃.cycles i)
+    (x₂ : S.X₂.X i) (hx₂ : (S.g.f i).hom x₂ = (S.X₃.iCycles i).hom z₃) (z₁ : S.X₁.cycles j)
+    (hz₁ : (S.f.f j).hom ((S.X₁.iCycles j).hom z₁) = (S.X₂.d i j).hom x₂) :
+    (hS.δ i j hij).hom ((S.X₃.homologyπ i).hom z₃) = (S.X₁.homologyπ j).hom z₁ := by
+  -- Mathlib computes `δ` on morphisms out of `ULift ℤ`; we evaluate them at `1`.
+  let e {A : AddCommGrpCat.{u}} (a : A) : AddCommGrpCat.of (ULift.{u} ℤ) ⟶ A :=
+    AddCommGrpCat.ofHom (uliftZMultiplesHom A a)
+  have he {A : AddCommGrpCat.{u}} (a : A) : (e a).hom ⟨1⟩ = a := one_zsmul a
+  have hext {A : AddCommGrpCat.{u}} {f g : AddCommGrpCat.of (ULift.{u} ℤ) ⟶ A}
+      (h : f.hom ⟨1⟩ = g.hom ⟨1⟩) : f = g :=
+    AddCommGrpCat.hom_ext ((uliftZMultiplesHom A).symm.injective h)
+  have h := congrArg (fun f ↦ f.hom ⟨1⟩) (hS.δ_eq' i j hij (e ((S.X₃.homologyπ i).hom z₃))
+    (e ((S.X₂.pOpcycles i).hom x₂)) (e z₁) (hext ?_) (hext ?_))
+  · simpa [he] using h
+  · simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, he]
+    rw [← AddCommGrpCat.comp_apply, HomologicalComplex.p_opcyclesMap, AddCommGrpCat.comp_apply,
+      hx₂, ← AddCommGrpCat.comp_apply, ← HomologicalComplex.homology_π_ι,
+      AddCommGrpCat.comp_apply]
+  · simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, he]
+    refine S.X₂.addCommGrpCat_iCycles_injective j ?_
+    rw [HomologicalComplex.addCommGrpCat_iCycles_cyclesMap_apply, hz₁,
+      ← AddCommGrpCat.comp_apply, ← AddCommGrpCat.comp_apply,
+      HomologicalComplex.opcyclesToCycles_iCycles, HomologicalComplex.p_fromOpcycles]
+
+end CategoryTheory.ShortComplex.ShortExact

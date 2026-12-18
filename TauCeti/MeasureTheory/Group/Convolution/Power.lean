@@ -19,9 +19,10 @@ This file defines `MeasureTheory.Measure.mconvolutionPower` and its additive cou
 Mathlib. The lemma `mconvolutionPower_succ_of_not_sfinite` records vanishing when the measure is
 not s-finite.
 Both powers preserve s-finiteness, finiteness, and probability. The algebraic laws include
-`mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`, and
-`mconvolutionPower_dirac` and their additive counterparts. The file also records measure-theoretic,
-measurability, and integration properties of additive powers, the
+`mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
+`mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their
+additive counterparts. The file
+also records measure-theoretic, measurability, and integration properties of additive powers, the
 distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
 under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
 mixtures of a convolution-additive family with convolution (`bind_conv_bind`) and of
@@ -139,7 +140,36 @@ theorem mconvolutionPower_dirac (x : α) (n : ℕ) :
   | zero => simp
   | succ n ih => rw [mconvolutionPower_succ, ih, dirac_mconv_dirac, pow_succ]
 
+/-- Scaling a measure by `c` scales its `n`-th multiplicative convolution power by `c ^ n`. -/
+@[to_additive convolutionPower_smul
+  /-- Scaling a measure by `c` scales its `n`-th convolution power by `c ^ n`. -/]
+theorem mconvolutionPower_smul (μ : Measure α) [SFinite μ] (c : ℝ≥0∞) (n : ℕ) :
+    (c • μ).mconvolutionPower n = c ^ n • μ.mconvolutionPower n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_smul_left, mconv_smul_right,
+      smul_smul, pow_succ]
+
 end
+
+section CommMonoid
+
+variable {α : Type*} [MeasurableSpace α] [CommMonoid α] [MeasurableMul₂ α]
+
+/-- Multiplicative convolution powers distribute over convolution on a commutative monoid. -/
+@[to_additive convolutionPower_conv
+  /-- Convolution powers distribute over convolution on a commutative additive monoid. -/]
+theorem mconvolutionPower_mconv (μ ν : Measure α) [SFinite μ] [SFinite ν] (n : ℕ) :
+    (μ ∗ₘ ν).mconvolutionPower n = μ.mconvolutionPower n ∗ₘ ν.mconvolutionPower n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [mconvolutionPower_succ, ih]
+    rw [mconv_assoc, ← mconv_assoc (ν.mconvolutionPower n),
+      mconv_comm (ν.mconvolutionPower n) μ, mconv_assoc, ← mconv_assoc, ← mconv_assoc]
+
+end CommMonoid
 
 variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
 

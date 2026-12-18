@@ -32,6 +32,8 @@ are also those of the DG right modules of chains of a space with a right action 
 
 ## Main results
 
+* `TauCeti.span_cubicalChainLof_ofCube_eq_top`: the chains of the cubes span the cubical chain
+  algebra.
 * `TauCeti.cubicalChainPoint_mem`, `TauCeti.cubicalChainDifferential_cubicalChainPoint`: the point
   chain `[g]` is a cycle of degree `0`.
 * `TauCeti.cubicalChainPoint_sub_one_mem`,
@@ -43,6 +45,8 @@ are also those of the DG right modules of chains of a space with a right action 
 * `TauCeti.cubicalChainSumMap_cubicalChainPoint`: the push-forward sends `[x]` to `[f x]`.
 * `TauCeti.cubicalChain_isDGAlgebra`: `normalizedCubicalChainAlgebra G R` with this grading and
   differential is a differential graded algebra.
+* `TauCeti.cubicalChainGrading_ne_bot_of_not_isZero_homology`: nonzero homology in dimension `d`
+  forces nonzero chains of cohomological degree `-d`.
 * `TauCeti.exists_forall_mem_cubicalChainGrading_of_forall_exists`: families of chains of
   prescribed degrees are built one degree at a time, downwards from the largest.
 
@@ -110,6 +114,22 @@ theorem eq_zero_of_mem_cubicalChainGrading_of_pos {i : ℤ} (hi : 0 < i)
 theorem cubicalChainLof_mem {n : ℕ} (y : NormalizedCubicalChain G R n) :
     cubicalChainLof G R n y ∈ cubicalChainGrading G R (-(n : ℤ)) :=
   (mem_cubicalChainGrading_iff G R).2 (Or.inr ⟨n, y, by simp, rfl⟩)
+
+/-- The chains of the cubes span the cubical chain algebra over `R`. -/
+theorem span_cubicalChainLof_ofCube_eq_top :
+    Submodule.span R (Set.range fun p : Σ n, SingularCube G n ↦
+      cubicalChainLof G R p.1 (NormalizedCubicalChain.ofCube G R p.2)) = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun a ↦ ?_
+  induction a using DirectSum.induction_on with
+  | zero => exact Submodule.zero_mem _
+  | of n y =>
+    rw [← DirectSum.lof_eq_of R]
+    induction y using NormalizedCubicalChain.induction_on with
+    | zero => rw [map_zero]; exact Submodule.zero_mem _
+    | add y z hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
+    | smul r y hy => rw [map_smul]; exact Submodule.smul_mem _ r hy
+    | ofCube σ => exact Submodule.subset_span ⟨⟨n, σ⟩, rfl⟩
+  | add a a' ha ha' => exact Submodule.add_mem _ ha ha'
 
 variable {G R} in
 /-- The point chain `[g]` lies in degree `0`. -/
@@ -531,6 +551,24 @@ theorem normalizedCubicalChainComplex_d_eq_zero_iff {n : ℕ} (a : NormalizedCub
     refine ⟨fun h ↦ by rw [h]; exact map_zero _, fun h ↦ ?_⟩
     exact DirectSum.of_injective (β := fun n ↦ NormalizedCubicalChain G R n) n
       (h.trans (map_zero _).symm)
+
+/-- **Nonzero homology needs nonzero chains.** If the normalized cubical chain complex of `G` has
+nonzero homology in dimension `d`, then the cubical chains have a nonzero element of cohomological
+degree `-d`. -/
+theorem cubicalChainGrading_ne_bot_of_not_isZero_homology (d : ℕ)
+    (h : ¬ CategoryTheory.Limits.IsZero
+      (((normalizedCubicalChainComplex R).obj (TopCat.of G)).homology d)) :
+    cubicalChainGrading G R (-(d : ℤ)) ≠ ⊥ := by
+  intro hbot
+  -- Every chain of dimension `d` vanishes, since its image in the direct sum does.
+  have : Subsingleton (NormalizedCubicalChain G R d) := by
+    refine ⟨fun y y' ↦ DirectSum.of_injective (β := fun i ↦ NormalizedCubicalChain G R i) d ?_⟩
+    have hy := cubicalChainLof_mem G R y
+    have hy' := cubicalChainLof_mem G R y'
+    rw [hbot, Submodule.mem_bot, cubicalChainLof, DirectSum.lof_eq_of] at hy hy'
+    exact hy.trans hy'.symm
+  exact h (CategoryTheory.ShortComplex.isZero_homology_of_isZero_X₂ _
+    (ModuleCat.isZero_of_subsingleton (ModuleCat.of R (NormalizedCubicalChain G R d))))
 
 end ChainComplex
 

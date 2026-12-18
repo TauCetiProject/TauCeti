@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
 import TauCeti.Geometry.Manifold.DeRham.DisjointUnion
+import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -110,7 +111,7 @@ path components. -/
 theorem bijective_deRhamHom_zero : Function.Bijective (deRhamHom I M 0) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun u ↦ ?_⟩
   · refine (deRhamCohomologyZeroEquiv I M).map_eq_zero_iff.1 (LocallyConstant.ext fun x ↦ ?_)
-    rw [← singularCohomologyZeroEval_deRhamHom, hc, map_zero, LocallyConstant.zero_apply]
+    rw [← singularCohomologyZeroEval_deRhamHom, hc, map_zero, zero_apply]
   · -- The values of `u` are constant on path components, which are open in a manifold.
     have := I.locallyPathConnectedSpace_of_chartedSpace M
     have hu : IsLocallyConstant fun x ↦ singularCohomologyZeroEval (X := TopCat.of M) x u :=
@@ -163,7 +164,7 @@ theorem bijective_deRhamHom_of_starConvex_image_extChartAt {x : M} {U : Topologi
   obtain ⟨F, hF, hF₀, hF₁⟩ := exists_contMDiff_contraction_of_starConvex_image_extChartAt
     (n := ⊤) hU c hc
   exact bijective_deRhamHom_of_contraction I U (F := fun p ↦ F (p.2.val, p.1))
-    (hF.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst))
+    (hF.comp contMDiff_subtypeVal_snd_prodMk_fst)
     (fun z ↦ hF₀ z) (fun z ↦ hF₁ z) k
 
 omit [SigmaCompactSpace M] in

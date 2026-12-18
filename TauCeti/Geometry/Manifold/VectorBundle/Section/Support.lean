@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Topology.Perfect
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Compactly supported smooth bundle sections
@@ -40,7 +41,8 @@ These lemmas allow arbitrary topological module targets `G`.
 The smoothness of multiplication is supplied by Mathlib's `ContMDiff.smul_section`.
 
 Over a base without isolated points, two sections that agree off a point are equal
-(`ContMDiffSection.eq_of_forall_ne`). Any section vanishes off the closure of its nonzero locus
+(`ContMDiffSection.eq_of_forall_ne`), by the pointwise topological statement
+`Bundle.apply_eq_of_eventually_nhdsNE`. Any section vanishes off the closure of its nonzero locus
 (`Bundle.apply_eq_zero_of_notMem_closure`).
 -/
 
@@ -70,19 +72,8 @@ theorem eq_of_forall_ne [PerfectSpace M] {s t : Cₛ^n⟮I; F, V⟯} {x : M}
   refine ContMDiffSection.ext fun z ↦ ?_
   by_cases hzx : z = x
   · subst hzx
-    have : ∀ w, Nonempty (V w) := fun w ↦ ⟨s w⟩
-    have hz := mem_baseSet_trivializationAt F V z
-    have hcont (u : Cₛ^n⟮I; F, V⟯) :
-        ContinuousAt (fun y ↦ (trivializationAt F V z ⟨y, u y⟩).2) z :=
-      ((contMDiffAt_section_iff z).1 (u.contMDiff z)).continuousAt
-    have heq : (fun y ↦ (trivializationAt F V z ⟨y, s y⟩).2) =ᶠ[𝓝[≠] z]
-        fun y ↦ (trivializationAt F V z ⟨y, t y⟩).2 :=
-      eventually_nhdsWithin_of_forall fun y hy ↦ by dsimp only; rw [h y hy]
-    have key := tendsto_nhds_unique
-      (((hcont s).tendsto.mono_left nhdsWithin_le_nhds).congr' heq)
-      ((hcont t).tendsto.mono_left nhdsWithin_le_nhds)
-    rw [← (trivializationAt F V z).symm_apply_apply_mk hz (s z), key,
-      (trivializationAt F V z).symm_apply_apply_mk hz]
+    exact Bundle.apply_eq_of_eventually_nhdsNE (s.contMDiff z).continuousAt
+      (t.contMDiff z).continuousAt (eventually_nhdsWithin_of_forall h)
   · exact h z hzx
 
 section Support

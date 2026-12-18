@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -47,7 +48,11 @@ These estimates make every orbit converge, forward and backward in time, to a si
 isolated. The ω-limit set of an orbit consists of critical points at one level `c`. Once the orbit
 comes close to one of them, it cannot cross the level `c`, so it lies on the stable slice of a
 Morse–Bott chart and converges along the linear flow. These limits are the endpoint maps of the
-trajectories between critical submanifolds of a Morse–Bott function.
+trajectories between critical submanifolds of a Morse–Bott function. Since `f` does not increase
+along orbits, it is at least `f y` at the backward endpoint of `y` and at most `f y` at its forward
+endpoint. So, when `f` takes its values in `[a, b]` and its only critical values are `a` and `b`,
+every point off the level `a` flows backward from the level `b`, and every point off the level `b`
+flows forward to the level `a`.
 
 A pseudo-gradient adapted to a Morse function is adapted in the Morse–Bott sense, with no weight
 `0`; the corresponding statements for Morse charts, in
@@ -86,6 +91,16 @@ critical point `p` is the centre of the chart.
   `TauCeti.IsBottAdaptedPseudoGradient.unstableEndpoint_eq_iff_mem_unstableSet`, constant along
   orbits (`TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_flow`) and fixing the critical
   points.
+* `TauCeti.IsBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne`,
+  `TauCeti.IsBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne`: `f` drops strictly along
+  a trajectory leaving or entering a critical point.
+* `TauCeti.IsBottAdaptedPseudoGradient.isClosed_criticalPoints`,
+  `TauCeti.IsBottAdaptedPseudoGradient.finite_image_criticalPoints`: the critical set is
+  closed, the set of fixed points of the flow, and `f` has finitely many critical values.
+* `TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage_singleton_eq_setOf_lt`,
+  `TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_singleton_eq_setOf_lt`: for a
+  function whose critical points lie at the levels `a < b`, the unstable set of the level `b` is
+  `{a < f}` and the stable set of the level `a` is `{f < b}`.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_zero`,
   `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
   `TauCeti.IsBottAdaptedPseudoGradient.stableSet_zero` and
@@ -211,6 +226,19 @@ theorem flow_apply_of_mfderiv_eq_zero {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(�
     hX.flow t p = p :=
   globalFlow_eq_of_isMIntegralCurve _ hX.isCompleteVectorField
     (isMIntegralCurve_const (hX.eq_zero_of_mfderiv_eq_zero hp)) t
+
+/-- **The orbit of a regular point consists of regular points**: a critical point is a rest point
+of the flow, so an orbit through one is constant. -/
+theorem mfderiv_flow_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (t : ℝ) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.flow t y) ≠ 0 := fun h ↦ hy <| by
+  have := hX.flow_apply_of_mfderiv_eq_zero h (-t)
+  rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply] at this
+  rwa [this]
+
+/-- **`f` strictly decreases along the orbit of a regular point.** -/
+theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
+    StrictAnti fun t ↦ f (hX.flow t y) :=
+  hX.strictAnti_comp (hX.isMIntegralCurve_flow y) (hX.mfderiv_flow_ne_zero hy)
 
 /-- A point along whose orbit `f` is constant is a critical point of `f`. -/
 theorem mfderiv_eq_zero_of_forall_eq {z : M}
@@ -642,6 +670,118 @@ theorem mem_biUnion_unstableSet_iff {S : Set M} {y : M} :
     y ∈ ⋃ p ∈ S, hX.flow.unstableSet p ↔ hX.unstableEndpoint y ∈ S := by
   simp only [mem_iUnion₂, exists_prop, ← hX.unstableEndpoint_eq_iff_mem_unstableSet,
     exists_eq_right']
+
+/-- `f` at the forward endpoint of `y` is at most `f y`, since `f` does not increase along
+orbits. -/
+theorem apply_stableEndpoint_le (y : M) : f (hX.stableEndpoint y) ≤ f y :=
+  le_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
+    (hX.tendsto_flow_stableEndpoint y)) <| (eventually_ge_atTop 0).mono fun t ht ↦ by
+      simpa using hX.antitone_flow y ht
+
+/-- `f` at the backward endpoint of `y` is at least `f y`, since `f` does not increase along
+orbits. -/
+theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
+  ge_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
+    (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
+      simpa using hX.antitone_flow y ht
+
+/-- **`f` drops along a trajectory leaving a critical point.** A point `z ≠ x` of the unstable set
+of `x` lies strictly below `x`. -/
+theorem apply_lt_of_mem_unstableSet_of_ne {z : M} (hz : z ∈ hX.flow.unstableSet x)
+    (hzx : z ≠ x) : f z < f x := by
+  -- `z` is not critical: a critical point is fixed by the flow, so it would equal `x`.
+  have hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z ≠ 0 := fun h ↦
+    hzx (Flow.eq_of_mem_unstableSet (hX.flow_apply_of_mfderiv_eq_zero h) hz)
+  have hanti := hX.strictAnti_flow_of_mfderiv_ne_zero hcrit (neg_lt_zero.2 one_pos)
+  have hle := Flow.le_of_mem_unstableSet_of_antitone
+    (Flow.isInvariant_unstableSet _ _ (-1) hz) (hX.mdifferentiable x).continuousAt
+    (hX.antitone_flow _)
+  simp only [Flow.map_zero_apply] at hanti
+  exact hanti.trans_le hle
+
+/-- **`f` drops along a trajectory entering a critical point.** A point `z ≠ x` of the stable set
+of `x` lies strictly above `x`. -/
+theorem lt_apply_of_mem_stableSet_of_ne {z : M} (hz : z ∈ hX.flow.stableSet x)
+    (hzx : z ≠ x) : f x < f z := by
+  have h := hX.neg.apply_lt_of_mem_unstableSet_of_ne (x := x)
+    (by rwa [hX.neg_flow, Flow.unstableSet_reverse]) hzx
+  simpa using h
+
+include hX in
+/-- The critical set of `f` is closed: it is the set of fixed points of the flow. -/
+theorem isClosed_criticalPoints : IsClosed (criticalPoints 𝓘(ℝ, E) f) := by
+  have h : criticalPoints 𝓘(ℝ, E) f = ⋂ t, {p | hX.flow t p = p} := by
+    ext p
+    simp only [mem_criticalPoints_iff_mfderiv_eq_zero, mem_ofPred_eq, mem_iInter]
+    exact ⟨fun hp t ↦ hX.flow_apply_of_mfderiv_eq_zero hp t,
+      fun hp ↦ hX.mfderiv_eq_zero_of_forall_eq fun t ↦ by rw [hp t]⟩
+  rw [h]
+  exact isClosed_iInter fun t ↦ isClosed_eq (hX.flow.continuous_toFun t) continuous_id
+
+include hX in
+/-- **A Morse–Bott function on a compact manifold has finitely many critical values**: the critical
+set is compact, and in a Morse–Bott chart at a critical point `x` every critical point lies on the
+level of `x`. -/
+theorem finite_image_criticalPoints : (f '' criticalPoints 𝓘(ℝ, E) f).Finite := by
+  classical
+  set U : M → Set M := fun p ↦
+    if hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 then (hX.exists_morseBottChart p hp).choose.toChart.source
+    else univ
+  obtain ⟨t, hts, hcover⟩ := hX.isClosed_criticalPoints.isCompact.elim_nhds_subcover U
+    fun p hp ↦ by
+      have hp := mem_criticalPoints_iff_mfderiv_eq_zero.1 hp
+      simp only [U, hp, ↓reduceDIte]
+      exact (hX.exists_morseBottChart p hp).choose.toChart.open_source.mem_nhds
+        (hX.exists_morseBottChart p hp).choose.mem_source
+  refine (t.finite_toSet.image f).subset ?_
+  rintro _ ⟨q, hq, rfl⟩
+  obtain ⟨p, hpt, hqp⟩ := mem_iUnion₂.1 (hcover hq)
+  have hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := mem_criticalPoints_iff_mfderiv_eq_zero.1 (hts p hpt)
+  simp only [U, hp, ↓reduceDIte] at hqp
+  exact ⟨p, hpt, ((hX.exists_morseBottChart p hp).choose.apply_eq_of_mfderiv_eq_zero hqp
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hq)).symm⟩
+
+/-- **The unstable manifold of the top level** of a function with two critical values. If `a < b`
+and every critical point of `f` lies at the level `a` or `b`, then the unstable set of the level
+`f = b` is the complement `{a < f}` of the level `f = a`. -/
+theorem biUnion_unstableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
+    ⋃ p ∈ f ⁻¹' {b}, hX.flow.unstableSet p = {y | a < f y} := by
+  -- `f` is bounded below by its value at the forward endpoint, a critical value `a` or `b`.
+  have hf (y : M) : a ≤ f y :=
+    ((hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)).elim (hab.le.trans_eq ·.symm) (·.ge)).trans
+      (hX.apply_stableEndpoint_le y)
+  ext y
+  rw [hX.mem_biUnion_unstableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
+  have hp := hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)
+  refine ⟨fun h ↦ (hf y).lt_of_ne fun hy ↦ ?_,
+    fun hy ↦ hp.resolve_right fun h ↦ (hy.trans_le (hX.le_apply_unstableEndpoint y)).ne' h⟩
+  -- A point at the level `a` is a global minimum, hence critical and its own backward endpoint.
+  have hmin : IsLocalMin f y := .of_forall fun z ↦ hy.symm.trans_le (hf z)
+  rw [hX.unstableEndpoint_eq_self_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), ← hy] at h
+  exact hab.ne h
+
+/-- **The stable manifold of the bottom level** of a function with two critical values. If `a < b`
+and every critical point of `f` lies at the level `a` or `b`, then the stable set of the level
+`f = a` is the complement `{f < b}` of the level `f = b`. -/
+theorem biUnion_stableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
+    (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
+    ⋃ r ∈ f ⁻¹' {a}, hX.flow.stableSet r = {y | f y < b} := by
+  -- `f` is bounded above by its value at the backward endpoint, a critical value `a` or `b`.
+  have hf (y : M) : f y ≤ b :=
+    (hX.le_apply_unstableEndpoint y).trans
+      ((hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)).elim (·.le) (·.trans_le hab.le))
+  ext y
+  rw [hX.mem_biUnion_stableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
+  have hp := hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)
+  refine ⟨fun h ↦ (hf y).lt_of_ne fun hy ↦ ?_,
+    fun hy ↦ hp.resolve_left fun h ↦ ((hX.apply_stableEndpoint_le y).trans_lt hy).ne h⟩
+  -- A point at the level `b` is a global maximum, hence critical and its own forward endpoint.
+  have hmax : IsLocalMax f y := .of_forall fun z ↦ (hf z).trans_eq hy.symm
+  rw [hX.stableEndpoint_eq_self_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (hmax.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), hy] at h
+  exact hab.ne' h
 
 /-- The forward endpoint map of `-X`, adapted to `-f`, is the backward endpoint map of `X`. -/
 @[simp]

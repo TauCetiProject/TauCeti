@@ -45,9 +45,12 @@ every `α_i(μ)` is nonzero and `W_μ` is trivial. For planes of dimension two, 
 of the first formula is the dimension of the orbit through `μ`
 (`TauCeti.IsRootPlaneDecomposition.finrank_quotient_lieAnnihilator`). So, for `w` acting on `t` as
 an element of the Weyl group of `P^∨`, twice the counts are `dim O_μ - 2 ℓ(w)` for `X` in the open
-dominant chamber and `2 ℓ(w)` for `X` in the open antidominant chamber. Reading them as Morse
-indices on the orbit manifold also needs the comparison of this Weyl group, acting on `t`, with
-the geometric Weyl group `N(T) / T`, which is not made here.
+dominant chamber and `2 ℓ(w)` for `X` in the open antidominant chamber. Every element of this
+Weyl group acts on `t` as an element of the geometric Weyl group `N(T) / T`
+(`TauCeti.IsRootPlaneDecomposition.exists_forall_weylOrbitPoint_eq_smul`); for connected groups
+the two are isomorphic, covariantly on `t` (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`).
+`TauCeti.Geometry.Symplectic.Coadjoint.Height.Length` reads these counts as Morse indices on the
+orbit manifold.
 
 These are the counts over positive roots of
 `TauCeti.ncard_setOf_isPos_and_mul_coroot'_smul_pos_add_length_of_mem_openDominantChamber` and

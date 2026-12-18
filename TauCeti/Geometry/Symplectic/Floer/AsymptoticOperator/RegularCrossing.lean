@@ -134,7 +134,7 @@ private theorem real_inner_neg_I_smul_mulLoop_inclusion
     hparseval]
   -- Pointwise, `Re ⟪-i w, z⟫ = -ω₀(w, z) = ω₀(z, w)`.
   refine intervalIntegral.integral_congr fun r _ ↦ ?_
-  simp only [ContinuousMap.neg_apply, ContinuousMap.smul_apply,
+  simp only [neg_apply, smul_apply,
     ContinuousMap.applyContinuousLinearMap_apply, inner_neg_left, neg_re]
   rw [← RCLike.re_to_complex, ← real_inner_eq_re_inner, ← imInnerSymplecticForm_apply_eq_real_inner]
   exact (imInnerSymplecticForm F).isAlt.neg_eq _ _

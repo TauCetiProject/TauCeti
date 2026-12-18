@@ -87,12 +87,12 @@ theorem W1p.setIntegral_lineDeriv_mul_value_eq_neg (hp : p ≠ ⊤) (u : W1p mu 
   let B : ℝ →L[ℝ] E →L[ℝ] ℝ := (ContinuousLinearMap.id ℝ ℝ).smulRight (innerSL ℝ v)
   let Φ : W1p mu Omega p →L[ℝ] ℝ :=
     ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) q p (hdg.toLp _)).comp
-        W1p.valueL +
-      (B.lpPairing (mu.restrict Omega) q p (hg'.toLp _)).comp W1p.gradientL
+        W1p.value +
+      (B.lpPairing (mu.restrict Omega) q p (hg'.toLp _)).comp W1p.gradient
   have hΦ : ∀ w : W1p mu Omega p, Φ w = (∫ x in Omega, lineDeriv ℝ g x v * W1p.value w x ∂mu) +
       ∫ x in Omega, g x * ⟪W1p.gradient w x, v⟫_ℝ ∂mu := fun w => by
     simp only [Φ, add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.lpPairing_eq_integral, W1p.valueL_apply, W1p.gradientL_apply]
+      ContinuousLinearMap.lpPairing_eq_integral]
     congr 1
     · refine integral_congr_ae ?_
       filter_upwards [hdg.coeFn_toLp] with x hx
@@ -201,9 +201,8 @@ theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
     · filter_upwards [hG.coeFn_toLp] with x h2
       rw [h2, innerSL_apply_apply, real_inner_smul_left]
   simp_rw [hL]
-  exact ((D.comp (W1p.valueL (p := p))) +
-    (G.comp (W1p.gradientL (p := p)))).continuous.congr fun w ↦ by
-      simp only [add_apply, ContinuousLinearMap.comp_apply,
-        W1p.valueL_apply, W1p.gradientL_apply]
+  exact ((D.comp (W1p.value (p := p))) +
+    (G.comp (W1p.gradient (p := p)))).continuous.congr fun w ↦ by
+      simp only [add_apply, ContinuousLinearMap.comp_apply]
 
 end TauCeti

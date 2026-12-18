@@ -132,6 +132,18 @@ theorem firstCoords_firstCoords_eq_self_iff {y : Fin n → 𝕜} :
   · simp [hi]
   · simp [hi, hy i (not_lt.1 hi)]
 
+/-- The difference between a vector of `𝕜ⁿ` and its projection to the first `d` coordinates is
+the combination of the standard basis vectors of index at least `d`. -/
+theorem sub_firstCoords_firstCoords_eq_sum (w : Fin n → 𝕜) :
+    w - firstCoords 𝕜 d n (firstCoords 𝕜 n d w) =
+      ∑ j : Fin (n - d), w ⟨d + j, by omega⟩ • Pi.single (⟨d + j, by omega⟩ : Fin n) (1 : 𝕜) := by
+  conv_lhs => rw [pi_eq_sum_univ' (w - _)]
+  refine (Fintype.sum_of_injective (fun j : Fin (n - d) ↦ (⟨d + j, by omega⟩ : Fin n))
+    (fun j k h ↦ Fin.ext (by simpa using h)) _ _ (fun i hi ↦ ?_) fun j ↦ by simp).symm
+  -- the indices outside the range are those below `d`, where the difference vanishes
+  have hid : i.val < d := not_le.1 fun h ↦ hi ⟨⟨i - d, by omega⟩, Fin.ext (by simp; omega)⟩
+  simp [hid, i.isLt]
+
 /-! ### Analytic charts -/
 
 variable {S T U : Set (Fin n → 𝕜)} {e : OpenPartialHomeomorph (Fin n → 𝕜) (Fin n → 𝕜)}
@@ -164,6 +176,18 @@ exactly when it is an analytic chart of `S`. -/
 theorem isAnalyticChart_inter_iff (hU : e.source ∩ S ⊆ U) :
     IsAnalyticChart d (S ∩ U) e ↔ IsAnalyticChart d S e :=
   isAnalyticChart_congr_set <| by rw [← inter_assoc, inter_eq_left.2 hU]
+
+/-- A chart straightens to the same coordinate plane if its dimension parameter is capped
+at the ambient dimension. -/
+@[simp]
+theorem isAnalyticChart_min_iff :
+    IsAnalyticChart (min d n) S e ↔ IsAnalyticChart d S e := by
+  have h : {y : Fin n → 𝕜 | ∀ i, min d n ≤ i.val → y i = 0} =
+      {y : Fin n → 𝕜 | ∀ i, d ≤ i.val → y i = 0} := by
+    ext y
+    simp [min_le_iff, not_le.mpr (Fin.isLt _)]
+  constructor <;> intro he <;>
+    exact ⟨he.analyticOnNhd, he.analyticOnNhd_symm, by simpa only [h] using he.isImage⟩
 
 namespace IsAnalyticChart
 
@@ -403,6 +427,14 @@ theorem analyticOnSubmanifold_iff {f : (Fin n → 𝕜) → E} :
 variable {f g : (Fin n → 𝕜) → E}
 
 namespace AnalyticOnSubmanifold
+
+/-- On a nonempty domain, analyticity in charts supplies the submanifold structure.
+The chart convention for `d > n` is that there are no transverse coordinates. -/
+theorem isAnalyticSubmanifold (hf : AnalyticOnSubmanifold d f S)
+    (hne : S.Nonempty) : IsAnalyticSubmanifold (min d n) S := by
+  refine ⟨hne, min_le_right _ _, fun x hx ↦ ?_⟩
+  obtain ⟨e, he, hc, -⟩ := analyticOnSubmanifold_iff.mp hf x hx
+  exact ⟨e, he, isAnalyticChart_min_iff.mpr hc⟩
 
 /-- **Independence of the chart.** If `f` is analytic on `S`, its coordinate expression in every
 analytic chart of `S` is analytic at the coordinates of every point of `S` in the source. -/

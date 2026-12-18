@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.Analysis.Complex.Polynomial.ImaginaryAxis
 public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Basic
-import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy
@@ -58,20 +58,12 @@ right half-plane.
 The analytic input is `ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero`: if
 `aeval B p = 0` for a polynomial `p` all of whose complex roots have negative real part, then
 `‖exp (t • B)‖ ≤ K * exp (-α t)` for `t ≥ 0`. It is first proved for operators `T` on a
-finite-dimensional complex space (`ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero'`),
+complex Banach space (`ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero'`),
 and transferred to real operators through the isometric complexification
-`ContinuousLinearMap.complexify`. For the complex statement:
-
-* the eigenvalues of `T` are roots of `p`. Choose `β > 0` with every root of `p` of real part
-  below `-β`; the eigenvalues of `N = T + β` still have negative real part;
-* in finite dimension `exp N` is a polynomial in `N` (`TauCeti.exists_aeval_eq_exp`), so by the
-  spectral mapping theorem for polynomials the spectrum of `exp N` consists of the values `exp μ`
-  at the eigenvalues `μ` of `N` (`ContinuousLinearMap.spectrum_exp`). These lie in the open unit
-  disc;
-* by Gelfand's formula the powers of `exp N` are bounded
-  (`norm_pow_le_mul_pow_of_gelfandRadius_lt`). Writing `t = n + s` with `n` a natural
-  number and `0 ≤ s < 1` bounds `exp (t • N) = (exp N) ^ n * exp (s • N)` uniformly in `t ≥ 0`,
-  and `exp (t • T) = exp (-β t) * exp (t • N)`.
+`ContinuousLinearMap.complexify`. For the complex statement, the spectral values of `T` are
+roots of `p`, so they have negative real part, and the bound is the exponential decay of a stable
+element of a complex Banach algebra (`TauCeti.exists_norm_exp_smul_le_of_re_neg`), applied in the
+algebra of operators on the complete space.
 
 For the dichotomy, the operator `B = A P - (1 - P)` agrees with `A` on the range of `P` and with
 `-1` on its kernel. It is annihilated by `pₛ(X) (X + 1)`, whose roots have negative real part, and
@@ -170,62 +162,21 @@ namespace ContinuousLinearMap
 
 section Complex
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
 
-/-- **Exponential decay for complex operators.** Let `T` be an operator on a finite-dimensional
-complex normed space, annihilated by a polynomial `q` all of whose roots have negative real part,
-so that every eigenvalue of `T` lies in the open left half-plane. Then `exp (t T)` decays
+/-- **Exponential decay for complex operators.** Let `T` be an operator on a complex Banach
+space, annihilated by a polynomial `q` all of whose roots have negative real part,
+so that every spectral value of `T` lies in the open left half-plane. Then `exp (t T)` decays
 exponentially: `‖exp (t T)‖ ≤ K * exp (-α t)` for `t ≥ 0`, with `K, α > 0`. -/
 theorem exists_norm_exp_smul_le_of_aeval_eq_zero' (T : V →L[ℂ] V) {q : ℂ[X]}
     (hq : aeval T q = 0) (hroots : ∀ z : ℂ, q.eval z = 0 → z.re < 0) :
     ∃ K α : ℝ, 0 < K ∧ 0 < α ∧ ∀ t : ℝ, 0 ≤ t → ‖exp ((t : ℂ) • T)‖ ≤ K * Real.exp (-α * t) := by
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · refine ⟨1, 1, one_pos, one_pos, fun t _ ↦ ?_⟩
-    rw [Subsingleton.elim (exp ((t : ℂ) • T)) 0, norm_zero]
-    positivity
-  have := FiniteDimensional.completeSpace ℂ V
-  let +nondep : NormedAlgebra ℚ (V →L[ℂ] V) := .restrictScalars ℚ ℂ _
-  -- A uniform margin `β` between the roots of `q` and the imaginary axis.
-  obtain ⟨β, hβ, hβq⟩ := exists_pos_forall_re_lt_neg_of_re_lt_zero hroots
-  -- The shifted operator `N = T + β` is annihilated by `q (X - β)`, whose roots also have
-  -- negative real part.
-  set N : V →L[ℂ] V := T + (β : ℂ) • 1 with hN
-  set r : ℂ[X] := q.comp (X - C (β : ℂ)) with hr
-  have hNr : aeval N r = 0 := by
-    rw [hr, aeval_comp, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, hN,
-      add_sub_cancel_right, hq]
-  have hrroots (z : ℂ) (hz : r.eval z = 0) : z.re < 0 := by
-    rw [hr, eval_comp, eval_sub, eval_X, eval_C] at hz
-    have := hβq _ hz
-    rw [Complex.sub_re, Complex.ofReal_re] at this
-    linarith
-  -- The spectrum of `exp N` lies in the open unit disc, so its powers are bounded.
-  have hspec : ∀ z ∈ spectrum ℂ (exp N), ‖z‖₊ < 1 := by
-    intro z hz
-    rw [N.spectrum_exp] at hz
-    obtain ⟨μ, hμ, rfl⟩ := hz
-    have hrμ : r.eval μ = 0 := by
-      have := spectrum.subset_polynomial_aeval N r ⟨μ, hμ, rfl⟩
-      rwa [hNr, spectrum.zero_eq, Set.mem_singleton_iff] at this
-    rw [← NNReal.coe_lt_coe, coe_nnNorm, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp,
-      NNReal.coe_one, Real.exp_lt_one_iff]
-    exact hrroots μ hrμ
-  have hρ := spectrum.spectralRadius_lt_of_forall_lt _ (r := 1) fun z hz ↦ by
-    simpa [eNorm_eq_nnNorm] using ENNReal.coe_lt_coe.2 (hspec z hz)
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.coe_one, ENNReal.ofReal_lt_one] at hρ
-  obtain ⟨C, hC0, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt _ hρ
-  simp only [one_pow, mul_one] at hC
-  refine ⟨C * Real.exp ‖N‖, β, by positivity, hβ, fun t ht ↦ ?_⟩
-  -- Undo the shift: `exp (t • T) = exp (t • N) * exp (-β t)`.
-  have hTN : (t : ℂ) • T = (t : ℂ) • N + (-((t : ℂ) * β)) • (1 : V →L[ℂ] V) := by
-    rw [hN, smul_add, smul_smul, neg_smul]
-    abel
-  rw [hTN, exp_add_of_commute ((Commute.one_right _).smul_right _),
-    ← Algebra.algebraMap_eq_smul_one, ← algebraMap_exp_comm, Algebra.algebraMap_eq_smul_one,
-    mul_smul_comm, mul_one, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp, mul_comm]
-  gcongr
-  · exact TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le (by simp) hC ht
-  · simp [mul_comm]
+  refine TauCeti.exists_norm_exp_smul_le_of_re_neg T fun μ hμ ↦ hroots μ ?_
+  -- A spectral value `μ` of `T` is a root of `q`: `q (μ)` lies in the spectrum of `q (T) = 0`.
+  rcases subsingleton_or_nontrivial (V →L[ℂ] V) with h | h
+  · simp [spectrum.of_subsingleton] at hμ
+  have hqμ := spectrum.subset_polynomial_aeval T q ⟨μ, hμ, rfl⟩
+  rwa [hq, spectrum.zero_eq, Set.mem_singleton_iff] at hqμ
 
 end Complex
 

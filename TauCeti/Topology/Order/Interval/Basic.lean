@@ -87,6 +87,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
 * `TauCeti.exists_Icc_mem_subset_of_mem_nhdsWithin_Icc` — every neighbourhood of `t₀ ∈ [u, v]`
   (`u < v`) within `[u, v]` contains a nondegenerate closed subinterval `[p, q] ⊆ [u, v]` that is
   itself a neighbourhood of `t₀` within `[u, v]`.
+* `Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_right` and
+  `Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_left` — varying an endpoint of a closed
+  interval gives eventual relative neighborhoods away from that endpoint.
 * `TauCeti.tendsto_sub_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ b - δ` tends to `b` within `[a, b]`
   as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
@@ -283,6 +286,20 @@ theorem disjoint_frontier_Ioc {α : Type*} [TopologicalSpace α] [LinearOrder α
   rw [Icc_sdiff_Ioo_same (hx'.1.1.trans hx'.1.2)] at hx'
   rcases hx' with rfl | rfl
   exacts [ha hxs, hb hxs]
+
+/-- If `u` tends to `b`, then for any `x < b`, the intervals `Icc a (u n)` are eventually
+neighborhoods of `x` within `Icc a b`. -/
+@[to_dual eventually_Icc_mem_nhdsWithin_Icc_left
+  /-- If `u` tends to `b`, then for any `b < x`, the intervals `Icc (u n) a` are eventually
+  neighborhoods of `x` within `Icc b a`. -/]
+theorem _root_.Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_right {α ι : Type*}
+    [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α]
+    {l : Filter ι} {u : ι → α} {a b x : α} (hu : Tendsto u l (𝓝 b)) (hx : x < b) :
+    ∀ᶠ n in l, Icc a (u n) ∈ 𝓝[Icc a b] x := by
+  have ha : Ici a ∈ 𝓝[Icc a b] x := mem_of_superset self_mem_nhdsWithin Icc_subset_Ici_self
+  filter_upwards [hu.eventually_const_lt hx] with n hn
+  rw [← Ici_inter_Iic]
+  exact inter_mem ha (nhdsWithin_le_nhds (Iic_mem_nhds hn))
 
 /-- In `ℝ`, an interval whose endpoints lie within `ε` of `x` is contained in the ball of radius
 `ε` about `x`. -/

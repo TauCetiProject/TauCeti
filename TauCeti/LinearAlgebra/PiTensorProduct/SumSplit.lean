@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.Order.Sum.Order
+public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.SlotSum
+public import TauCeti.Order.Sum.Order
 
 /-!
 # Slot sums and slot homotopies on a tensor product indexed by a sum
@@ -21,6 +23,11 @@ over `ι₂` (`PiTensorProduct.tmulEquivDep`). This file records how the slot co
   the right (`TauCeti.PiTensorProduct.slotSum_tmulEquivDep`), the unsigned Leibniz rule of a
   tensor product of complexes in characteristic two;
 * total degrees add (`TauCeti.PiTensorProduct.tmulEquivDep_mem_totalDegreePiece`).
+
+Prepending a factor to a tensor product indexed by `Fin n` (`PiTensorProduct.finConsEquiv`) is
+the same kind of split, with the first block a single factor, and satisfies the same Leibniz rule
+and additivity of degrees. Reindexed along `OrderIso.finSuccSumLex`, it is the lexicographic tensor
+below with a single-factor first block (`TauCeti.PiTensorProduct.reindex_finConsEquiv`).
 
 The slot homotopy depends on an order of the factors. Indexing the factors by the lexicographic
 sum `ι ⊕ₗ ι₂`, in which every index of `ι` precedes every index of `ι₂`, gives the
@@ -44,11 +51,13 @@ what identifies a class on a tensor product of contracted resolutions with a cup
   tensor products are determined on tensors of pure tensors.
 * `TauCeti.PiTensorProduct.map_tmulEquivDep`, `TauCeti.PiTensorProduct.map_tmulLex`: factorwise
   maps act block by block.
-* `TauCeti.PiTensorProduct.slotSum_tmulEquivDep`, `TauCeti.PiTensorProduct.slotSum_tmulLex`: the
-  slot sum satisfies the Leibniz rule.
+* `TauCeti.PiTensorProduct.slotSum_tmulEquivDep`, `TauCeti.PiTensorProduct.slotSum_tmulLex`,
+  `TauCeti.PiTensorProduct.slotSum_finConsEquiv`: the slot sum satisfies the Leibniz rule.
 * `TauCeti.PiTensorProduct.tmulEquivDep_mem_totalDegreePiece`,
-  `TauCeti.PiTensorProduct.tmulLex_mem_totalDegreePiece`: total degrees add.
+  `TauCeti.PiTensorProduct.tmulLex_mem_totalDegreePiece`,
+  `TauCeti.PiTensorProduct.finConsEquiv_mem_totalDegreePiece`: total degrees add.
 * `TauCeti.PiTensorProduct.slotHomotopy_tmulLex`: the lexicographic slot homotopy splits.
+* `TauCeti.PiTensorProduct.reindex_finConsEquiv`: prepending a factor is a lexicographic tensor.
 -/
 
 public section
@@ -276,5 +285,74 @@ theorem slotHomotopy_tmulLex (e h : ∀ i, Module.End R (N i))
     (x ⊗ₜ y)
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
     LinearMap.id_apply, TensorProduct.lift.tmul] using key
+
+section FinCons
+
+variable {n : ℕ} {M : Fin (n + 1) → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+/-- **The Leibniz rule for prepending a factor.** The slot sum over `Fin (n + 1)` of the tensor
+`PiTensorProduct.finConsEquiv` of `x` with `y` is the tensor of `f 0 x` with `y`, plus the tensor
+of `x` with the slot sum of `y` over the remaining factors. -/
+theorem slotSum_finConsEquiv (f : ∀ i, Module.End R (M i)) (x : M 0)
+    (y : ⨂[R] i : Fin n, M i.succ) :
+    slotSum (Fin (n + 1)) f (PiTensorProduct.finConsEquiv R M (x ⊗ₜ y)) =
+      PiTensorProduct.finConsEquiv R M (f 0 x ⊗ₜ y) +
+        PiTensorProduct.finConsEquiv R M (x ⊗ₜ slotSum (Fin n) (fun i ↦ f i.succ) y) := by
+  induction y using PiTensorProduct.induction_on with
+  | smul_tprod r m =>
+    simp only [TensorProduct.tmul_smul, map_smul, ← smul_add, PiTensorProduct.finConsEquiv_tmul,
+      slotSum_tprod, Fin.sum_univ_succ, TensorProduct.tmul_sum, map_sum, Fin.cons_zero,
+      Fin.cons_succ, Fin.update_cons_zero, Fin.cons_update]
+  | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']; abel
+
+/-- **Total degrees add when a factor is prepended.** For gradings of the factors, the tensor
+`PiTensorProduct.finConsEquiv` of an element of degree `p` of `M 0` with an element of total
+degree `q` of the remaining factors has total degree `p + q`. -/
+theorem finConsEquiv_mem_totalDegreePiece [AddCommMonoid A] {ℳ : ∀ i, A → Submodule R (M i)}
+    {p q : A} {x : M 0} {y : ⨂[R] i : Fin n, M i.succ} (hx : x ∈ ℳ 0 p)
+    (hy : y ∈ totalDegreePiece (Fin n) (fun i ↦ ℳ i.succ) q) :
+    PiTensorProduct.finConsEquiv R M (x ⊗ₜ y) ∈ totalDegreePiece (Fin (n + 1)) ℳ (p + q) := by
+  refine (totalDegreePiece_le_iff (P := (totalDegreePiece (Fin (n + 1)) ℳ (p + q)).comap
+    ((PiTensorProduct.finConsEquiv R M).toLinearMap ∘ₗ TensorProduct.mk R _ _ x)).2 ?_) hy
+  rintro pm m hm rfl
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply,
+    LinearEquiv.coe_toLinearMap, PiTensorProduct.finConsEquiv_tmul]
+  have h := tprod_mem_totalDegreePiece (R := R) (ℳ := ℳ) (p := Fin.cons p pm)
+    (m := Fin.cons x m) fun i ↦ Fin.cases (by simpa using hx) (fun j ↦ by simpa using hm j) i
+  rwa [Fin.sum_univ_succ, Fin.cons_zero] at h
+
+/-- **Prepending a factor is a lexicographic tensor.** Reindexed along `OrderIso.finSuccSumLex`,
+the tensor `PiTensorProduct.finConsEquiv` of `x` with `y` is the lexicographic tensor of the
+single-factor tensor product of `x` with `y`. -/
+theorem reindex_finConsEquiv (x : M 0) (y : ⨂[R] i : Fin n, M i.succ) :
+    PiTensorProduct.reindex R M (OrderIso.finSuccSumLex n).toEquiv
+        (PiTensorProduct.finConsEquiv R M (x ⊗ₜ y)) =
+      tmulLex R (fun s ↦ M ((OrderIso.finSuccSumLex n).symm (toLex s)))
+        ((PiTensorProduct.subsingletonEquiv
+          (s := fun u : Unit ↦ M ((OrderIso.finSuccSumLex n).symm (toLex (.inl u)))) ()).symm x)
+        y := by
+  -- Both sides are linear in `y`; compare them on pure tensors. The factors of the two sides are
+  -- indexed differently but agree by definition of `OrderIso.finSuccSumLex`, so the comparison is
+  -- made with terms rather than rewrites.
+  refine LinearMap.congr_fun
+    (f := (PiTensorProduct.reindex R M (OrderIso.finSuccSumLex n).toEquiv).toLinearMap ∘ₗ
+      (PiTensorProduct.finConsEquiv R M).toLinearMap ∘ₗ TensorProduct.mk R _ _ x)
+    (PiTensorProduct.ext (MultilinearMap.ext fun m ↦ ?_)) y
+  have hl := (congrArg (PiTensorProduct.reindex R M (OrderIso.finSuccSumLex n).toEquiv)
+    (PiTensorProduct.finConsEquiv_tmul R M x m)).trans (PiTensorProduct.reindex_tprod _ _)
+  have hr := (congrArg (fun z ↦ tmulLex R
+      (fun s ↦ M ((OrderIso.finSuccSumLex n).symm (toLex s))) z (PiTensorProduct.tprod R m))
+    (PiTensorProduct.subsingletonEquiv_symm_apply (R := R)
+      (s := fun u : Unit ↦ M ((OrderIso.finSuccSumLex n).symm (toLex (.inl u)))) () x)).trans
+    (tmulLex_tprod_tprod _ _)
+  refine (LinearMap.compMultilinearMap_apply _ _ _).trans <| hl.trans <| Eq.trans ?_ <|
+    hr.symm.trans (LinearMap.compMultilinearMap_apply _ _ _).symm
+  refine congrArg (PiTensorProduct.tprod R) (funext fun s ↦ ?_)
+  rcases s with (⟨⟩ | j)
+  · exact (Function.update_self (β := fun u : Unit ↦ M ((OrderIso.finSuccSumLex n).symm
+      (toLex (.inl u)))) () x 0).symm
+  · rfl
+
+end FinCons
 
 end TauCeti.PiTensorProduct

@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Cap
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Coordinates
 public import TauCeti.AlgebraicTopology.Singular.Twisted.QuotientCovering
 public import TauCeti.RepresentationTheory.Rep.CoinvariantsTensor
-import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 
 /-!
 # Twisted homology of a quotient pair from an equivariant cap product

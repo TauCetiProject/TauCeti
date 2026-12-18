@@ -25,6 +25,10 @@ operators to a statement about Fredholm operators. On a general normed space a F
 also needs `A` to be a strict map, which uses the lower bound
 `IsCompactOperator.exists_pos_mul_norm_le_of_disjoint_ker` below.
 
+The stabilising range chain also gives Riesz's theorem
+`IsCompactOperator.surjective_one_sub_of_injective`: injectivity of `1 - K` implies surjectivity,
+without completeness assumptions.
+
 The kernel argument is `IsCompactOperator.finiteDimensional_eigenspace` at the eigenvalue `1`,
 and holds on any Hausdorff topological vector space. The closed-range argument uses the
 sequential criterion `ContinuousLinearMap.isClosed_range_of_exists_subseq_tendsto` from
@@ -66,6 +70,10 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   strictly increasing: `V (p + 1) = V p` for some `p`.
 * `IsCompactOperator.finiteDimensional_quotient_range_one_sub`: `X ⧸ range (1 - K)` is
   finite dimensional.
+* `IsCompactOperator.surjective_one_sub_of_injective`: Riesz's theorem, an injective `1 - K` is
+  surjective.
+* `IsCompactOperator.bijective_one_sub_iff_injective`: so `1 - K` is bijective exactly when it is
+  injective.
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
@@ -262,17 +270,18 @@ theorem _root_.IsCompactOperator.exists_range_pow_succ_eq_one_sub
   -- powers of `A = 1 - K`.
   let A : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
   -- `iterateRange` is monotone into the order dual, that is, `V` is antitone.
-  let V (n : ℕ) : Submodule 𝕜 X := A.iterateRange n
+  let V (n : ℕ) : Submodule 𝕜 X := (A.iterateRange n).ofDual
   have hstep (n : ℕ) (x : X) (hx : x ∈ V n) : x - K x ∈ V (n + 1) := by
     have hV : V (n + 1) = (V n).map A := LinearMap.iterateRange_succ
     have hAx : A x ∈ V (n + 1) := hV ▸ Submodule.mem_map_of_mem hx
     simpa only [A, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self] using hAx
   have hclosed (n : ℕ) : IsClosed (V n : Set X) := by
-    simpa only [V, A, LinearMap.iterateRange_coe] using hK.isClosed_range_pow_one_sub n
+    simpa only [V, A, LinearMap.iterateRange_coe, OrderDual.ofDual_toDual] using
+      hK.isClosed_range_pow_one_sub n
   obtain ⟨p, hp⟩ := hK.exists_succ_eq_of_descending_chain (V := V)
     (fun n ↦ A.iterateRange.monotone (Nat.le_succ n))
     (fun n ↦ (hclosed (n + 1)).preimage continuous_subtypeVal) hstep
-  exact ⟨p, by simpa only [V, A, LinearMap.iterateRange_coe] using hp⟩
+  exact ⟨p, by simpa only [V, A, LinearMap.iterateRange_coe, OrderDual.ofDual_toDual] using hp⟩
 
 /-- The cokernel of a compact perturbation of the identity is finite dimensional. -/
 theorem _root_.IsCompactOperator.finiteDimensional_quotient_range_one_sub [CompleteSpace 𝕜]
@@ -288,6 +297,28 @@ theorem _root_.IsCompactOperator.finiteDimensional_quotient_range_one_sub [Compl
     exact LinearMap.range_comp_le_range _ _
   have hkerfin := hK.finiteDimensional_ker_pow_one_sub p
   exact Submodule.FG.cofg_of_codisjoint hcod (Module.Finite.iff_fg.mp hkerfin)
+
+/-- **Riesz's theorem.** An injective compact perturbation of the identity is surjective. Neither
+`X` nor the scalar field needs to be complete. -/
+theorem _root_.IsCompactOperator.surjective_one_sub_of_injective (hK : IsCompactOperator K)
+    (hinj : Function.Injective (1 - K : X →L[𝕜] X)) :
+    Function.Surjective (1 - K : X →L[𝕜] X) := by
+  set A : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
+  obtain ⟨p, hp⟩ := hK.exists_range_pow_succ_eq_one_sub
+  have hpinj : Function.Injective ⇑(A ^ p) := by
+    simpa only [FunLike.coe_pow_eq_iterate, A, ContinuousLinearMap.coe_coe] using hinj.iterate p
+  intro x
+  obtain ⟨y, hy⟩ : (A ^ p) x ∈ LinearMap.range (A ^ (p + 1)) := hp ▸ LinearMap.mem_range_self _ x
+  refine ⟨y, hpinj ?_⟩
+  rw [← hy, pow_succ]
+  -- Multiplication of endomorphisms is composition, and A evaluates as the map 1 - K.
+  rfl
+
+/-- By Riesz's theorem, a compact perturbation of the identity is bijective exactly when it is
+injective. -/
+theorem _root_.IsCompactOperator.bijective_one_sub_iff_injective (hK : IsCompactOperator K) :
+    Function.Bijective (1 - K : X →L[𝕜] X) ↔ Function.Injective (1 - K : X →L[𝕜] X) :=
+  ⟨fun h ↦ h.1, fun h ↦ ⟨h, hK.surjective_one_sub_of_injective h⟩⟩
 
 end IsCompactOperator
 

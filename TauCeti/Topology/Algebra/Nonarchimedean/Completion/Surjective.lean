@@ -35,6 +35,7 @@ how completion commutes with passing to an open quotient (Bourbaki, *General Top
 public section
 
 open Filter Topology UniformSpace UniformSpace.Completion
+open scoped Pointwise
 
 namespace AddMonoidHom
 
@@ -72,11 +73,17 @@ private theorem image_closure_image_coe_mem_nhds {f : G →+ H} (hf : Continuous
     rintro n _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
     exact ⟨(x : Completion G), by rw [hWcoe]; exact subset_closure ⟨x, hx, rfl⟩,
       by rw [hF, AddMonoidHom.completion_coe]⟩
+  -- Repeat the first subgroup so the zeroth and second terms of the basis coincide.
+  have hWpad : (𝓝 (0 : Completion G)).HasAntitoneBasis
+      fun n ↦ (W (n - 2) : Set (Completion G)) :=
+    hWbasis.comp_mono (fun _ _ hmn ↦ Nat.sub_le_sub_right hmn 2) (tendsto_sub_atTop_nat 2)
   rw [← hWcoe 0]
   exact Filter.mem_of_superset (himg 0) fun _ hy ↦
-    TauCeti.mem_image_of_mem_closure_image F
-      (AddMonoidHom.continuous_completion f hf).continuousAt hWbasis
-      (fun n ↦ Filter.mem_of_superset (himg (n + 1)) (closure_mono (hsub (n + 1))))
+    TauCeti.mem_image_of_mem_closure_image_of_add_subset F
+      (AddMonoidHom.continuous_completion f hf).continuousAt hWpad
+      (fun n ↦ Set.add_subset_iff.2 fun _ hx _ hy ↦
+        hWpad.antitone (Nat.le_succ n) ((W (n + 1 - 2)).add_mem hx hy))
+      (fun n ↦ Filter.mem_of_superset (himg (n + 1 - 2)) (closure_mono (hsub (n + 1 - 2))))
       (closure_mono (hsub 0) hy)
 
 /-- **A continuous open homomorphism out of a first-countable nonarchimedean additive group

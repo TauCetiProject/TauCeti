@@ -56,6 +56,8 @@ level. They use neither smoothness nor transversality.
   exactly before the crossing time, and below it exactly after.
 * `Flow.sign_apply_flow_sub_eq_sign_levelCrossingTime_sub`: the position of the orbit relative to
   the level has the sign of the time remaining until the crossing.
+* `Flow.pos_mul_apply_flow_levelCrossingTime_sub_iff`: at the crossing time of one orbit, another
+  orbit lies above the level exactly when it crosses later.
 * `Flow.levelCrossingTime_flow`: flowing for time `t` subtracts `t` from the crossing time.
 * `Flow.flow_levelCrossingTime_flow`: all points of one orbit cross the level at the same point.
 * `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action.
@@ -178,6 +180,18 @@ theorem sign_apply_flow_sub_eq_sign_levelCrossingTime_sub (hanti : StrictAnti fu
   · rw [sign_pos (sub_pos.2 (hanti ht)), sign_pos (sub_pos.2 ht)]
   · rw [ht, sub_self, sub_self]
   · rw [sign_neg (sub_neg.2 (hanti ht)), sign_neg (sub_neg.2 ht)]
+
+/-- **From the order of the levels to the order of the crossing times.** Let the orbit of `w` meet
+the level `c`, and let `f` strictly decrease along the orbit of `x`, which meets the level too. At
+the crossing time `τ w` of `w`, the orbit of `x` lies above the level exactly when `τ w` is before
+the crossing time `τ x` of `x`: so `ε (f (φ_{τ w} x) - f (φ_{τ w} w))` is positive exactly when
+`ε (τ x - τ w)` is. -/
+theorem pos_mul_apply_flow_levelCrossingTime_sub_iff {w : X} (hw : ∃ t, f (φ t w) = c)
+    (hanti : StrictAnti fun t ↦ f (φ t x)) (h : ∃ t, f (φ t x) = c) (ε : ℝ) :
+    0 < ε * (f (φ (levelCrossingTime φ f c w) x) - f (φ (levelCrossingTime φ f c w) w)) ↔
+      0 < ε * (levelCrossingTime φ f c x - levelCrossingTime φ f c w) := by
+  rw [apply_flow_levelCrossingTime hw, ← sign_eq_one_iff, ← sign_eq_one_iff, sign_mul, sign_mul,
+    sign_apply_flow_sub_eq_sign_levelCrossingTime_sub hanti h]
 
 /-- Flowing a point for time `t` subtracts `t` from its crossing time. -/
 @[simp]

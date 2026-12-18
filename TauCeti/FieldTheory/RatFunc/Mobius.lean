@@ -634,6 +634,18 @@ theorem branchPointAut_swap_zero_two_X : branchPointAut K (swap 0 2) X = X⁻¹ 
   rw [branchPointAut_X, branchPointMatrix_swap_zero_two]
   simp [mobiusOf_def]
 
+/-- The substitution `t ↦ 1 / t` is its own inverse. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_symm :
+    (branchPointAut K (swap 0 2)).symm = branchPointAut K (swap 0 2) := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, swap_inv]
+
+/-- Applying the substitution `t ↦ 1 / t` twice gives back the original function. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_apply_apply {f : RatFunc K} :
+    branchPointAut K (swap 0 2) (branchPointAut K (swap 0 2) f) = f := by
+  rw [← AlgEquiv.mul_apply, ← map_mul, swap_mul_self, map_one, AlgEquiv.one_apply]
+
 /-- The substitution reordering the branch points along `0 → 1 → ∞ → 0` is
 `t ↦ (t - 1) / t`. -/
 @[simp]
@@ -659,3 +671,24 @@ theorem branchPointAut_finRotate_symm_X : (branchPointAut K (finRotate 3)).symm 
 end BranchPoints
 
 end TauCeti.RatFunc
+
+namespace RatFunc
+
+open Equiv TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- Passing to the reciprocal coordinate replaces the dilation factor by its inverse. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_rescale (f : RatFunc K) (q : Kˣ) :
+    branchPointAut K (swap 0 2) (rescale q f) =
+      rescale q⁻¹ (branchPointAut K (swap 0 2) f) := by
+  have h : branchPointAut K (swap 0 2) * rescale q =
+      rescale q⁻¹ * branchPointAut K (swap 0 2) := by
+    apply algEquiv_ext
+    simp only [AlgEquiv.mul_apply, rescale_X, branchPointAut_swap_zero_two_X, map_mul, map_inv₀,
+      ← algebraMap_eq_C, AlgEquiv.commutes, Units.val_inv_eq_inv_val, mul_inv_rev, inv_inv,
+      mul_comm]
+  exact DFunLike.congr_fun h f
+
+end RatFunc

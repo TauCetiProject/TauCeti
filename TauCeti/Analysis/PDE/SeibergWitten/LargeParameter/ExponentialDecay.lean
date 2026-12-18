@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.HermitianBarrier
 public import TauCeti.Analysis.PDE.SeibergWitten.LogModulusRatio
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Calculus.DifferentialForm.Curl
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ExponentialDecay
 
 /-!
@@ -215,10 +215,7 @@ theorem neg_two_mul_mul_exp_mul_norm_sq_le_hermitianForm_apply_self (hr : 0 ≤ 
     -(2 * M * Real.exp (-(k * (R - 4 * c / (c ^ 2 - k ^ 2))))) * ‖v‖ ^ 2 ≤
       J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b z)) v v := by
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  set L := ((alternatingFormEquiv V 2).symm : (V [⋀^Fin 2]→L[ℝ] ℝ) →ₗ[ℝ] ⋀[ℝ]^2 V)
-    |>.toContinuousLinearMap
-  have hF₂ : ContDiffOn ℝ 2 (fun y ↦ (alternatingFormEquiv V 2).symm (-extDeriv b y)) U :=
-    L.contDiff.comp_contDiffOn (contDiffOn_extDeriv hb hU (by norm_num)).neg
+  have hF₂ := contDiffOn_alternatingFormEquiv_symm_neg_extDeriv hU hb (r := 2) (by norm_num)
   -- The function `u = -B(v, v)`, with `B(v, v) = ⟪F, v ∧ J v⟫`.
   have hB₂ : ContDiffOn ℝ 2
       (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) U := by

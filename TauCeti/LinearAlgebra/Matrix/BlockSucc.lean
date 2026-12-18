@@ -42,6 +42,7 @@ the last basis vector.
 * `Matrix.transpose_blockSucc`: extending a matrix commutes with transposing it, the last row and
   column of the identity matrix being exchanged with each other.
 * `Matrix.conjTranspose_blockSucc`: the same for the conjugate transpose.
+* `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
 -/
@@ -120,6 +121,14 @@ theorem map_blockSucc {l : Type*} [Semiring l] {F : Type*} [FunLike F k l] [Ring
     | last => simp
     | cast j => simp
 
+/-- Applying a ring homomorphism entrywise to `diagonal (Fin.snoc 1 s)` maps only the last
+diagonal entry `s`. -/
+theorem map_diagonal_snoc_one {l : Type*} [Semiring l] {F : Type*} [FunLike F k l]
+    [RingHomClass F k l] (f : F) (s : k) :
+    (diagonal (Fin.snoc (1 : Fin n → k) s)).map f = diagonal (Fin.snoc 1 (f s)) := by
+  rw [Matrix.diagonal_map (map_zero f)]
+  exact congrArg diagonal ((Fin.comp_snoc f 1 s).trans (by rw [map_comp_one]))
+
 /-- **Extending a matrix commutes with transposing it**: the last row and the last column of
 `Matrix.blockSucc M` are those of the identity matrix, so transposing exchanges them with each
 other and transposes the upper-left block.  This is what carries orthogonality of a matrix to
@@ -172,6 +181,22 @@ theorem blockSucc_mul (M N : Matrix (Fin n) (Fin n) k) :
     induction j using Fin.lastCases with
     | last => simp
     | cast j => simp [Matrix.mul_apply]
+
+/-- `Matrix.blockSucc M` commutes with the diagonal matrix `diag(1, …, 1, s)` scaling the last
+coordinate by `s`. -/
+theorem blockSucc_mul_diagonal_snoc (M : Matrix (Fin n) (Fin n) k) (s : k) :
+    blockSucc M * diagonal (Fin.snoc 1 s) = diagonal (Fin.snoc 1 s) * blockSucc M := by
+  ext i j
+  rw [mul_diagonal, diagonal_mul]
+  induction i using Fin.lastCases with
+  | last =>
+    induction j using Fin.lastCases with
+    | last => simp
+    | cast j => simp
+  | cast i =>
+    induction j using Fin.lastCases with
+    | last => simp
+    | cast j => simp
 
 /-- The upper-left block embedding of matrices, bundled as a monoid homomorphism.  It is unital
 because the last row and column of `Matrix.blockSucc M` are those of the identity matrix, and for

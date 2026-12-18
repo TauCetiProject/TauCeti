@@ -56,6 +56,9 @@ localisations, so no restricted product is used.
   local conditions.
 * `TauCeti.SelmerData.selmerModule_strict_le`, `TauCeti.SelmerData.le_selmerModule_relax`:
   `Sel_strict ≤ Sel ≤ Sel_relaxed`.
+* `TauCeti.SelmerData.mem_selmerModule_relax_iff`,
+  `TauCeti.SelmerData.mem_selmerModule_strict_iff`: membership in the relaxed and strict Selmer
+  modules.
 * `TauCeti.SelmerData.selmerModule_relax_univ`,
   `TauCeti.SelmerData.selmerModule_strict_univ`, `TauCeti.SelmerData.selmerModule_of_isEmpty`:
   relaxing everywhere gives `H`, imposing strict conditions everywhere gives `⋂_v ker res_v`, and
@@ -220,6 +223,22 @@ theorem strict_localCondition_of_mem {A : Set ι} {v : ι} (hv : v ∈ A) :
 theorem strict_localCondition_of_notMem {A : Set ι} {v : ι} (hv : v ∉ A) :
     (D.strict A).localCondition v = D.localCondition v := by
   simp [strict, hv]
+
+/-- A class satisfies the conditions relaxed on `B` exactly when its localisations away from `B`
+satisfy the original conditions. -/
+theorem mem_selmerModule_relax_iff {B : Set ι} {c : H} :
+    c ∈ (D.relax B).selmerModule ↔ ∀ v ∉ B, D.localization v c ∈ D.localCondition v := by
+  rw [mem_selmerModule_iff]
+  refine ⟨fun h v hv => by simpa [hv] using h v, fun h v => ?_⟩
+  by_cases hv : v ∈ B <;> simp [hv, h]
+
+/-- A class satisfies the conditions made strict on `A` exactly when it is a Selmer class whose
+localisations at `A` vanish. -/
+theorem mem_selmerModule_strict_iff {A : Set ι} {c : H} :
+    c ∈ (D.strict A).selmerModule ↔
+      c ∈ D.selmerModule ∧ ∀ v ∈ A, D.localization v c = 0 := by
+  simp only [mem_selmerModule_iff, strict_localization, strict_localCondition, Submodule.mem_inf,
+    Submodule.mem_iInf, Submodule.mem_bot, forall_and]
 
 /-- Relaxing conditions enlarges the Selmer module. -/
 theorem le_selmerModule_relax (B : Set ι) : D.selmerModule ≤ (D.relax B).selmerModule :=

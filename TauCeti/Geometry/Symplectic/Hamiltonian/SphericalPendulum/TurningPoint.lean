@@ -497,7 +497,7 @@ private theorem integral_div_sqrt_eq_integral_sin_of_factor {h j a b : ℝ} (ha 
       funext θ
       simp only [hu, Function.comp]
       ring
-    rw [this, image_comp, Real.bijOn_sin.image_eq, image_affine_Icc' hr]
+    rw [this, image_comp, Real.bijOn_sin.image_eq, image_affine_Icc hr]
     congr 1 <;> ring
   have hu_inj : InjOn u (Icc (-(Real.pi / 2)) (Real.pi / 2)) := fun x hx y hy hxy ↦
     Real.injOn_sin hx hy (by simpa [hu, hr.ne'] using hxy)

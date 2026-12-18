@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Immersion.ModelChange
-public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.AddCircle
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 
 /-!
@@ -40,8 +40,8 @@ a possible component of a configuration of curves. The orbit tori `(s, t) ↦ (s
 symplectic suspension are of this kind.
 
 The lattice, the isomorphism and the diffeomorphism are set up in
-`TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice`; this file adds the complex
-structure.
+`TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.Basic`; this file adds the
+complex structure.
 
 ## Main definitions
 

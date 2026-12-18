@@ -189,6 +189,12 @@ theorem majorana_def (m : ℕ) (j : Fin m) :
     majorana m j = CliffordAlgebra.ι (cliffordForm m) (Pi.single j 1) :=
   (rfl)
 
+/-- The Majorana generator `c_j` is the Clifford embedding of the `j`-th vector of the standard
+basis `Pi.basisFun ℂ (Fin m)`. -/
+theorem majorana_eq_ι_basisFun (m : ℕ) (j : Fin m) :
+    majorana m j = CliffordAlgebra.ι (cliffordForm m) (Pi.basisFun ℂ (Fin m) j) := by
+  rw [Pi.basisFun_apply, majorana_def]
+
 /-- Coordinate expansion of `CliffordAlgebra.ι (cliffordForm m) v` in the Majorana generators. -/
 theorem ι_cliffordForm_eq_sum_majorana (m : ℕ) (v : Fin m → ℂ) :
     CliffordAlgebra.ι (cliffordForm m) v = ∑ j : Fin m, v j • majorana m j := by
@@ -212,6 +218,14 @@ theorem majorana_mul_majorana_add_swap_of_ne {m : ℕ} {j k : Fin m} (hjk : j �
     majorana m j * majorana m k + majorana m k * majorana m j = 0 := by
   rw [majorana_def, majorana_def, CliffordAlgebra.ι_mul_ι_add_swap,
     (isOrtho_cliffordForm_single hjk 1 1).polar_eq_zero, map_zero]
+
+/-- The anticommutator of two Majorana generators: `c_j * c_k + c_k * c_j = 2 δ_jk`. -/
+theorem majorana_mul_majorana_add_swap (m : ℕ) (j k : Fin m) :
+    majorana m j * majorana m k + majorana m k * majorana m j = if j = k then 2 else 0 := by
+  by_cases h : j = k
+  · subst h
+    simp [one_add_one_eq_two]
+  · simp [h, majorana_mul_majorana_add_swap_of_ne h]
 
 /-- Distinct Majorana generators anticommute: `c_j * c_k = -(c_k * c_j)`. -/
 theorem majorana_mul_majorana_comm_of_ne {m : ℕ} {j k : Fin m} (hjk : j ≠ k) :
@@ -299,6 +313,58 @@ theorem basis_cliffordForm_eq_prod_majorana (m : ℕ) (s : Finset (Fin m)) :
       ((s.sort (· ≤ ·)).map (majorana m)).prod := by
   rw [CliffordAlgebra.basis_eq_prod_map_sort (isOrthoᵢ_associated_cliffordForm m)]
   simp only [List.map_map, Function.comp_def, Pi.basisFun_apply, ← majorana_def]
+
+/-- The standard basis vectors square to `1` for `cliffordForm m`, in the form the signed-monomial
+API of `CliffordAlgebra.monomialGroup` takes. -/
+theorem cliffordForm_basisFun_eq_one_or (m : ℕ) (i : Fin m) :
+    cliffordForm m (Pi.basisFun ℂ (Fin m) i) = 1 ∨ cliffordForm m (Pi.basisFun ℂ (Fin m) i) = -1 :=
+  Or.inl (by simp)
+
+/-- Distinct Majorana generators are not equal up to sign: `c_i = ± c_j` forces `i = j`. -/
+theorem eq_of_majorana_eq_zsmul {m : ℕ} {i j : Fin m} {ε : ℤˣ}
+    (h : majorana m i = (ε : ℤ) • majorana m j) : i = j := by
+  by_contra hij
+  have := congrArg (fun x ↦ CliffordAlgebra.scalarTrace (cliffordForm m) (x * majorana m j)) h
+  simp only [scalarTrace_majorana_mul_majorana, hij, ↓reduceIte, smul_mul_assoc, majorana_mul_self,
+    map_zsmul, CliffordAlgebra.scalarTrace_one] at this
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp at this
+
+/-- Commuting with every Majorana generator up to a twist extends to every Clifford vector:
+`x c_k = c_k y` for all `k` gives `x ι(v) = ι(v) y` for all `v`. -/
+theorem mul_ι_eq_ι_mul_of_forall_majorana {m : ℕ} {x y : CliffordAlgebra (cliffordForm m)}
+    (h : ∀ k, x * majorana m k = majorana m k * y) (v : Fin m → ℂ) :
+    x * CliffordAlgebra.ι (cliffordForm m) v = CliffordAlgebra.ι (cliffordForm m) v * y := by
+  simp only [ι_cliffordForm_eq_sum_majorana, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
+    smul_mul_assoc, h]
+
+/-- The sign with which the ordered Majorana monomial `e_s` crosses `c_k`:
+`e_s c_k = (-1) ^ #s ε_s(k) c_k e_s`, where `ε_s(k)` is `-1` for `k ∈ s` and `1` otherwise. -/
+theorem basis_mul_majorana {m : ℕ} (s : Finset (Fin m)) (k : Fin m) :
+    CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) s * majorana m k =
+      ((-1 : ℂ) ^ s.card * if k ∈ s then -1 else 1) •
+        (majorana m k * CliffordAlgebra.basis (cliffordForm m) (Pi.basisFun ℂ (Fin m)) s) := by
+  have hb := isOrthoᵢ_associated_cliffordForm m
+  split_ifs with hks
+  · rw [majorana_eq_ι_basisFun, CliffordAlgebra.basis_mul_ι_of_mem hb hks]
+    obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (Finset.card_pos.mpr ⟨k, hks⟩)
+    simp [hn, pow_succ]
+  · rw [majorana_eq_ι_basisFun, CliffordAlgebra.basis_mul_ι_of_notMem hb hks, mul_one]
+
+/-- A submonoid containing every adjacent Majorana product `c_j c_{j + 1}` contains every ordered
+product `c_a c_b` with `a < b`, by telescoping `c_a c_b = (c_a c_{a + 1}) ⋯ (c_{b - 1} c_b)`. -/
+theorem majorana_mul_majorana_mem_of_lt {m : ℕ} {S : Submonoid (CliffordAlgebra (cliffordForm m))}
+    (hS : ∀ j k : Fin m, (k : ℕ) = j + 1 → majorana m j * majorana m k ∈ S) {a b : Fin m}
+    (hab : a < b) : majorana m a * majorana m b ∈ S := by
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.mp hab)
+  induction k generalizing b with
+  | zero => exact hS a b hk
+  | succ k ih =>
+    let b' : Fin m := ⟨a + k + 1, by omega⟩
+    have htel : majorana m a * majorana m b =
+        (majorana m a * majorana m b') * (majorana m b' * majorana m b) := by
+      simp [mul_assoc, ← mul_assoc (majorana m b')]
+    rw [htel]
+    exact mul_mem (ih (Fin.lt_def.mpr (by simp [b'])) rfl) (hS b' b (by simp [b', hk]; omega))
 
 /-! ### The analytic adjoint and positivity of the Clifford scalar trace -/
 
@@ -760,40 +826,11 @@ private theorem majorana_mul_succ_mem_range_ambient {m : ℕ} (j : ℕ) (hj : j 
 
 /-- Every ordered Majorana product `c_j * c_k` with `j < k` lies in
 `(ambientEvenCliffordHom m).range`, by telescoping multiplication along `j < j + 1 < ⋯ < k`. -/
-private theorem majorana_mul_mem_range_ambient_of_lt {m : ℕ} :
-    ∀ {d j : ℕ} (hjk : j + d + 1 < m),
-      majorana m ⟨j, by omega⟩ * majorana m ⟨j + d + 1, hjk⟩ ∈
-        (ambientEvenCliffordHom m).range
-  | 0, j, hjk => majorana_mul_succ_mem_range_ambient j hjk
-  | d + 1, j, hjk => by
-    have hleft := majorana_mul_mem_range_ambient_of_lt (m := m) (d := d) (j := j) (by omega)
-    have hright := majorana_mul_succ_mem_range_ambient (m := m) (j + d + 1) (by omega)
-    have htel : majorana m ⟨j, by omega⟩ * majorana m ⟨j + (d + 1) + 1, hjk⟩ =
-        (majorana m ⟨j, by omega⟩ * majorana m ⟨j + d + 1, by omega⟩) *
-          (majorana m ⟨j + d + 1, by omega⟩ * majorana m ⟨j + d + 1 + 1, by omega⟩) := by
-      have hidx : (⟨j + (d + 1) + 1, hjk⟩ : Fin m) = ⟨j + d + 1 + 1, by omega⟩ :=
-        Fin.ext (by dsimp; omega)
-      rw [hidx]
-      calc
-        majorana m ⟨j, by omega⟩ * majorana m ⟨j + d + 1 + 1, by omega⟩
-            = majorana m ⟨j, by omega⟩ *
-                (majorana m ⟨j + d + 1, by omega⟩ * majorana m ⟨j + d + 1, by omega⟩) *
-                  majorana m ⟨j + d + 1 + 1, by omega⟩ := by
-              rw [majorana_mul_self, mul_one]
-        _ = (majorana m ⟨j, by omega⟩ * majorana m ⟨j + d + 1, by omega⟩) *
-              (majorana m ⟨j + d + 1, by omega⟩ * majorana m ⟨j + d + 1 + 1, by omega⟩) := by
-              simp only [mul_assoc]
-    rw [htel]
-    exact mul_mem hleft hright
-
 private theorem majorana_mul_majorana_mem_range_ambient_of_lt {m : ℕ} {j k : Fin m}
     (hjk : j < k) :
-    majorana m j * majorana m k ∈ (ambientEvenCliffordHom m).range := by
-  have hj_eq : (⟨j.val, by omega⟩ : Fin m) = j := Fin.ext rfl
-  have hk_eq : (⟨j.val + (k.val - j.val - 1) + 1, by omega⟩ : Fin m) = k :=
-    Fin.ext (by dsimp; omega)
-  simpa only [hj_eq, hk_eq] using
-    majorana_mul_mem_range_ambient_of_lt (m := m) (d := k.val - j.val - 1) (j := j.val) (by omega)
+    majorana m j * majorana m k ∈ (ambientEvenCliffordHom m).range :=
+  majorana_mul_majorana_mem_of_lt (S := (ambientEvenCliffordHom m).range.toSubmonoid)
+    (fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by subst h; exact majorana_mul_succ_mem_range_ambient _ _) hjk
 
 /-- Every Majorana pair `c_j * c_k` lies in `(ambientEvenCliffordHom m).range`. -/
 private theorem majorana_mul_majorana_mem_range_ambient (m : ℕ) (j k : Fin m) :

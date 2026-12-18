@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
 import Mathlib.Tactic.Abel
 
 /-!
@@ -32,18 +34,27 @@ Explicitly, `M` has the LDU factorization
 
 `M = (1 0; C A⁻¹ 1) ∘ (A ⊕ S) ∘ (1 A⁻¹ B; 0 1)`
 
-(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`), in which the outer factors are continuous
-linear equivalences. Consequently every invertibility property of `M` is the corresponding
-property of `S`:
+(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`), in which the outer factors are the
+continuous linear equivalences `L = ContinuousLinearEquiv.skewProd` of `C A⁻¹` and
+`U = ContinuousLinearMap.shearEquiv` of `A⁻¹ B`, so that `M ∘ U⁻¹ = L ∘ (A ⊕ S)`
+(`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`). Consequently every
+invertibility property of `M` is the corresponding property of `S`:
 
 * `x` lies in the kernel of `M` exactly when `x₂` lies in the kernel of `S` and
   `x₁ = -A⁻¹ B x₂` (`ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff`);
 * `y` lies in the range of `M` exactly when `y₂ - C A⁻¹ y₁` lies in the range of `S`
   (`ContinuousLinearEquiv.mem_range_coprod_prod_coprod_iff`);
-* `M` is injective, surjective, or invertible exactly when `S` is
+* `M` is injective, surjective, bijective, or invertible exactly when `S` is
   (`ContinuousLinearEquiv.injective_coprod_prod_coprod_iff`,
   `ContinuousLinearEquiv.surjective_coprod_prod_coprod_iff`,
+  `ContinuousLinearEquiv.bijective_coprod_prod_coprod_iff`,
   `ContinuousLinearEquiv.isInvertible_coprod_prod_coprod_iff`).
+
+In particular the kernel of `M` is that of `S`, through `x ↦ x₂`
+(`ContinuousLinearEquiv.kerCoprodProdCoprodEquiv`), and the cokernel of `M` is that of `S`, through
+`[y] ↦ [y₂ - C A⁻¹ y₁]` (`ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv`). The determinant lines
+of `M` and `S` are compared through these in
+`TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement.DetLine`.
 
 Two Schur complements differ by an explicit expression in the differences of their blocks
 (`ContinuousLinearEquiv.schurComplement_sub_schurComplement`), with the difference of the inverses
@@ -53,6 +64,19 @@ family of block operators by the variation of its blocks.
 The Fredholm property and the index are transferred in
 `TauCeti.Analysis.Fredholm.SchurComplement`, and quantitative bounds in
 `TauCeti.Analysis.Normed.Operator.SchurComplement`.
+
+**Split operators.** An operator `T : P × E →L[R] F` on slow parameters `p ∈ P` and fast variables
+`x ∈ E`, whose target is split by `Π_f : F →L[R] Y` and `Π_s : F →L[R] W` with invertible fast block
+`Π_f ∘ T ∘ inr = A`, is such a block operator: with the fast variables first and read through
+`y ↦ (Π_f y, Π_s y)`, it is `(A B; C D)` with `B = Π_f ∘ T ∘ inl`, `C = Π_s ∘ T ∘ inr` and
+`D = Π_s ∘ T ∘ inl` (`ContinuousLinearMap.coprod_prod_coprod_eq_prod_comp_comp_prodComm`). So `T`
+is invertible, injective or surjective exactly when its Schur complement is, when the splitting is
+invertible, injective or bijective respectively
+(`ContinuousLinearMap.isInvertible_iff_isInvertible_schurComplement`,
+`ContinuousLinearMap.injective_iff_injective_schurComplement`,
+`ContinuousLinearMap.surjective_iff_surjective_schurComplement`). For the linearization `T` of a
+nonlinear map at a point of a fast graph, this Schur complement is the derivative of the reduced
+section (`TauCeti.Analysis.Calculus.LyapunovSchmidt`).
 
 This is the operator form of the matrix identity `Matrix.fromBlocks_eq_of_invertible₁₁`.
 
@@ -168,6 +192,70 @@ theorem surjective_coprod_prod_coprod_iff :
   · intro h y
     exact (mem_range_coprod_prod_coprod_iff A B C D).2 (h _)
 
+/-- A block operator with invertible upper left block `A` is bijective exactly when its Schur
+complement `D - C A⁻¹ B` is. -/
+theorem bijective_coprod_prod_coprod_iff :
+    Function.Bijective (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)) ↔
+      Function.Bijective (A.schurComplement B C D) :=
+  and_congr (injective_coprod_prod_coprod_iff A B C D) (surjective_coprod_prod_coprod_iff A B C D)
+
+/-- The kernel of a block operator with invertible upper left block `A` is the kernel of its Schur
+complement `S = D - C A⁻¹ B`, through the second component `x ↦ x₂`, with inverse
+`x₂ ↦ (-A⁻¹ B x₂, x₂)`. -/
+def kerCoprodProdCoprodEquiv :
+    (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker ≃ₗ[R] (A.schurComplement B C D).ker where
+  toFun x := ⟨(x : E₁ × E₂).2, ((mem_ker_coprod_prod_coprod_iff A B C D).1 x.property).2⟩
+  invFun z := ⟨(-A.symm (B z), z), (mem_ker_coprod_prod_coprod_iff A B C D).2 ⟨rfl, z.property⟩⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv x := Subtype.ext (Prod.ext
+    ((mem_ker_coprod_prod_coprod_iff A B C D).1 x.property).1.symm rfl)
+  right_inv _ := rfl
+
+theorem coe_kerCoprodProdCoprodEquiv_apply
+    (x : (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker) :
+    (A.kerCoprodProdCoprodEquiv B C D x : E₂) = (x : E₁ × E₂).2 :=
+  (rfl)
+
+theorem coe_kerCoprodProdCoprodEquiv_symm_apply (z : (A.schurComplement B C D).ker) :
+    ((A.kerCoprodProdCoprodEquiv B C D).symm z : E₁ × E₂) = (-A.symm (B z), (z : E₂)) :=
+  (rfl)
+
+/-- The cokernel of a block operator with invertible upper left block `A` is the cokernel of its
+Schur complement `S = D - C A⁻¹ B`, through `[y] ↦ [y₂ - C A⁻¹ y₁]`, with inverse
+`[y₂] ↦ [(0, y₂)]`. -/
+def cokerCoprodProdCoprodEquiv :
+    ((F₁ × F₂) ⧸ (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).range) ≃ₗ[R]
+      F₂ ⧸ (A.schurComplement B C D).range :=
+  .ofLinearMap
+    (Submodule.liftQ _ (Submodule.mkQ _ ∘ₗ
+      (LinearMap.snd R F₁ F₂ -
+        (C : E₁ →ₗ[R] F₂) ∘ₗ (A.symm : F₁ →ₗ[R] E₁) ∘ₗ LinearMap.fst R F₁ F₂))
+      fun y hy ↦ by
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+          Submodule.Quotient.mk_eq_zero]
+        exact (mem_range_coprod_prod_coprod_iff A B C D).1 hy)
+    (Submodule.liftQ _ (Submodule.mkQ _ ∘ₗ LinearMap.inr R F₁ F₂) fun z hz ↦ by
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+        Submodule.Quotient.mk_eq_zero, LinearMap.inr_apply, mem_range_coprod_prod_coprod_iff]
+      simpa using hz)
+    (Submodule.linearMap_qext _ (LinearMap.ext fun z ↦ by
+      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.liftQ_apply]
+      simp))
+    (Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ by
+      refine (Submodule.Quotient.eq _).2 ((mem_range_coprod_prod_coprod_iff A B C D).2 ?_)
+      simp))
+
+theorem cokerCoprodProdCoprodEquiv_mk (y : F₁ × F₂) :
+    A.cokerCoprodProdCoprodEquiv B C D (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (y.2 - C (A.symm y.1)) :=
+  (rfl)
+
+theorem cokerCoprodProdCoprodEquiv_symm_mk (z : F₂) :
+    (A.cokerCoprodProdCoprodEquiv B C D).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk (0, z) :=
+  (rfl)
+
 section Factorization
 
 variable [ContinuousAdd E₂]
@@ -192,24 +280,51 @@ end ContinuousAdd
 
 variable [IsTopologicalAddGroup E₁]
 
+/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of the LDU factorization of the block operator
+`M = (A B; C D)`, with the unitriangular factors `U`, the shear `(x₁, x₂) ↦ (x₁ + A⁻¹ B x₂, x₂)`,
+and `L`, the skew product `(y₁, y₂) ↦ (y₁, y₂ + C A⁻¹ y₁)`, and the Schur complement
+`S = D - C A⁻¹ B`. -/
+theorem coprod_prod_coprod_comp_shearEquiv_symm :
+    ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) ∘L
+        (((A.symm : F₁ →L[R] E₁) ∘L B).shearEquiv.symm : E₁ × E₂ →L[R] E₁ × E₂) =
+      ((ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂) (C ∘L (A.symm : F₁ →L[R] E₁)) :
+          F₁ × F₂ →L[R] F₁ × F₂) ∘L
+        (A : E₁ →L[R] F₁).prodMap (A.schurComplement B C D) := by
+  rw [coprod_prod_coprod_eq_comp]
+  ext x <;> simp
+
+/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
+`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`, for the underlying linear maps:
+the form in which transport of determinant lines along squares (`LinearMap.detLineCongr`) is
+stated. -/
+-- Stated separately because applying `LinearMap.ext` to the continuous square in place gives a
+-- proof whose type matches only after unfolding coercions, which breaks rewriting in the
+-- statements that use it.
+theorem coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap :
+    ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[R] F₁ × F₂) :
+        E₁ × E₂ →ₗ[R] F₁ × F₂) ∘ₗ
+        (((A.symm : F₁ →L[R] E₁) ∘L B).shearEquiv.symm.toLinearEquiv.toLinearMap) =
+      ((ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂)
+        (C ∘L (A.symm : F₁ →L[R] E₁))).toLinearEquiv.toLinearMap ∘ₗ
+        ((A : E₁ →L[R] F₁) : E₁ →ₗ[R] F₁).prodMap
+          ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂) :=
+  LinearMap.ext fun x ↦
+    DFunLike.congr_fun (A.coprod_prod_coprod_comp_shearEquiv_symm B C D) x
+
 /-- A block operator with invertible upper left block `A` is the block-diagonal operator `A ⊕ S`,
 with the Schur complement `S = D - C A⁻¹ B`, up to continuous linear equivalences of its domain
-and codomain. The equivalences are the unitriangular factors of
-`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`. -/
+and codomain: the unitriangular factors of
+`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`. -/
 theorem exists_coprod_prod_coprod_eq_comp_prodMap_comp :
     ∃ (L : (F₁ × F₂) ≃L[R] F₁ × F₂) (U : (E₁ × E₂) ≃L[R] E₁ × E₂),
       ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) =
         (L : F₁ × F₂ →L[R] F₁ × F₂) ∘L
           ((A : E₁ →L[R] F₁).prodMap (A.schurComplement B C D)) ∘L
             (U : E₁ × E₂ →L[R] E₁ × E₂) := by
-  let T : E₂ →L[R] E₁ := (A.symm : F₁ →L[R] E₁) ∘L B
   refine ⟨(ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂) (C ∘L (A.symm : F₁ →L[R] E₁)),
-    .ofContinuousLinearMap (((ContinuousLinearMap.id R E₁).coprod T).prod (snd R E₁ E₂))
-      (((ContinuousLinearMap.id R E₁).coprod (-T)).prod (snd R E₁ E₂)) ?_ ?_, ?_⟩
-  · ext x <;> simp
-  · ext x <;> simp
-  · rw [coprod_prod_coprod_eq_comp]
-    ext x <;> simp [T, add_comm]
+    ((A.symm : F₁ →L[R] E₁) ∘L B).shearEquiv, ?_⟩
+  rw [← comp_assoc, ← coprod_prod_coprod_comp_shearEquiv_symm, comp_assoc,
+    coe_symm_comp_coe, comp_id]
 
 /-- A block operator with invertible upper left block `A` is invertible exactly when its Schur
 complement `D - C A⁻¹ B` is. -/
@@ -251,3 +366,69 @@ theorem schurComplement_sub_schurComplement (A' : E₁ ≃L[R] F₁) (B' : E₂ 
 end Difference
 
 end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+/-! ### Split operators -/
+
+section Split
+
+variable {R P E F Y W : Type*} [Ring R]
+  [TopologicalSpace P] [AddCommGroup P] [Module R P]
+  [TopologicalSpace E] [AddCommGroup E] [Module R E]
+  [TopologicalSpace F] [AddCommGroup F] [Module R F]
+  [TopologicalSpace Y] [AddCommGroup Y] [Module R Y] [IsTopologicalAddGroup Y]
+  [TopologicalSpace W] [AddCommGroup W] [Module R W] [IsTopologicalAddGroup W]
+  {T : P × E →L[R] F} {πf : F →L[R] Y} {πs : F →L[R] W} {A : E ≃L[R] Y}
+
+/-- **The linearization of a split problem is a block operator.** For `T : P × E →L[R] F` and
+projections `Π_f : F →L[R] Y`, `Π_s : F →L[R] W`, with fast block `Π_f ∘ T ∘ inr = A`, the operator
+`T`, with its fast variables put first and read through `y ↦ (Π_f y, Π_s y)`, is the block operator
+`(A B; C D)` with `B = Π_f ∘ T ∘ inl`, `C = Π_s ∘ T ∘ inr` and `D = Π_s ∘ T ∘ inl`. -/
+theorem coprod_prod_coprod_eq_prod_comp_comp_prodComm (hA : πf ∘L T ∘L inr R P E = A) :
+    ((A : E →L[R] Y).coprod (πf ∘L T ∘L inl R P E)).prod
+        ((πs ∘L T ∘L inr R P E).coprod (πs ∘L T ∘L inl R P E)) =
+      πf.prod πs ∘L T ∘L (ContinuousLinearEquiv.prodComm R E P : E × P →L[R] P × E) := by
+  rw [← hA]
+  ext v <;> simp [← map_add]
+
+/-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
+an invertible `y ↦ (Π_f y, Π_s y)`, is invertible exactly when its Schur complement
+`D - C A⁻¹ B` is. -/
+theorem isInvertible_iff_isInvertible_schurComplement [ContinuousAdd P]
+    [IsTopologicalAddGroup E] (hA : πf ∘L T ∘L inr R P E = A)
+    (hΘ : (πf.prod πs).IsInvertible) :
+    T.IsInvertible ↔ (A.schurComplement (πf ∘L T ∘L inl R P E) (πs ∘L T ∘L inr R P E)
+      (πs ∘L T ∘L inl R P E)).IsInvertible := by
+  obtain ⟨Θ, hΘ⟩ := hΘ
+  rw [← ContinuousLinearEquiv.isInvertible_coprod_prod_coprod_iff,
+    coprod_prod_coprod_eq_prod_comp_comp_prodComm hA, ← hΘ, isInvertible_equiv_comp,
+    isInvertible_comp_equiv]
+
+/-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
+an injective `y ↦ (Π_f y, Π_s y)`, is injective exactly when its Schur complement `D - C A⁻¹ B`
+is. -/
+theorem injective_iff_injective_schurComplement (hA : πf ∘L T ∘L inr R P E = A)
+    (hΘ : Function.Injective (πf.prod πs)) :
+    Function.Injective T ↔ Function.Injective (A.schurComplement (πf ∘L T ∘L inl R P E)
+      (πs ∘L T ∘L inr R P E) (πs ∘L T ∘L inl R P E)) := by
+  rw [← ContinuousLinearEquiv.injective_coprod_prod_coprod_iff,
+    coprod_prod_coprod_eq_prod_comp_comp_prodComm hA]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe]
+  rw [hΘ.of_comp_iff, EquivLike.injective_comp]
+
+/-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
+a bijective `y ↦ (Π_f y, Π_s y)`, is surjective exactly when its Schur complement `D - C A⁻¹ B`
+is. -/
+theorem surjective_iff_surjective_schurComplement (hA : πf ∘L T ∘L inr R P E = A)
+    (hΘ : Function.Bijective (πf.prod πs)) :
+    Function.Surjective T ↔ Function.Surjective (A.schurComplement (πf ∘L T ∘L inl R P E)
+      (πs ∘L T ∘L inr R P E) (πs ∘L T ∘L inl R P E)) := by
+  rw [← ContinuousLinearEquiv.surjective_coprod_prod_coprod_iff,
+    coprod_prod_coprod_eq_prod_comp_comp_prodComm hA]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe]
+  rw [Function.Surjective.of_comp_iff' hΘ, EquivLike.surjective_comp]
+
+end Split
+
+end ContinuousLinearMap

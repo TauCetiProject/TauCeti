@@ -215,34 +215,14 @@ theorem forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff [Nonempty ι]
         (jetField (v : W1p mu Ω q)) = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω q) x⟫_ℝ ∂mu) ↔
       ∀ v : W1p0 mu Ω 2, MemLp (W1p.gradient (v : W1p mu Ω 2)) q (mu.restrict Ω) →
         ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Ω 2) x)
-          (W1p.gradient u x) ∂mu = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω 2) x⟫_ℝ ∂mu := by
-  -- Two test functions with the same gradient give the same equation.
-  have key {r s : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ s)] (v : W1p mu Ω r) (w : W1p mu Ω s)
-      (hvw : W1p.gradient v =ᵐ[mu.restrict Ω] W1p.gradient w)
-      (hw : ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu =
-        -∫ x in Ω, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu) :
-      ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
-        -∫ x in Ω, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu := by
-    have h1 : ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
-        ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu :=
-      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
-    have h2 : ∫ x in Ω, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu = ∫ x in Ω, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu :=
-      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
-    rw [h1, h2, hw]
-  simp only [energyFormIntegral_jetField_eq_setIntegral]
-  refine ⟨fun hu v hvq => ?_, fun hu v => ?_⟩
-  · -- `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` is an element of `W^{1,q}_0(Ω)`.
-    obtain ⟨w, hw0, -, hwg⟩ :=
-      W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff hq hb hθ hr₀
-        hdens v.property hvq
-    exact key _ _ hwg.symm (hu ⟨w, hw0⟩)
-  · -- `v ∈ W^{1,q}_0(Ω)` lies in `H¹₀(Ω)`, with the same gradient.
-    have : IsFiniteMeasure (mu.restrict (Ω : Set (EuclideanSpace ℝ ι))) :=
-      isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-    have hv2 := hu ⟨_, W1p.ofExponentLE_mem_w1p0Submodule h2q v.property⟩
-      (by rw [W1p.coeFn_gradient_ofExponentLE]; exact Lp.memLp _)
-    exact key _ (W1p.ofExponentLE h2q (v : W1p mu Ω q))
-      (by rw [W1p.coeFn_gradient_ofExponentLE]) hv2
+          (W1p.gradient u x) ∂mu = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω 2) x⟫_ℝ ∂mu :=
+  -- `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` is an element of `W^{1,q}_0(Ω)`.
+  forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq hb.measure_lt_top.ne h2q
+    (fun v hvq => by
+      obtain ⟨w, hw0, -, hwg⟩ :=
+        W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff hq hb hθ hr₀
+          hdens v.property hvq
+      exact ⟨⟨w, hw0⟩, hwg⟩) a F u
 
 /-- **The `W^{1,q}_0(Ω)` test class on a bounded Lipschitz domain.** Let `Ω` be a bounded
 Lipschitz domain of `ℝⁿ`, `n ≥ 1`, with an additive Haar measure, and let `2 ≤ q < ∞`. A function
@@ -290,8 +270,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_g
         -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) →
       eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
         C * eLpNorm F p (volume.restrict Ω) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
     (q := q) hp hp2 hΩ hbdry ha hcont hell

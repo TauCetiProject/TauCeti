@@ -27,6 +27,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_fin` and
   `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_Ico_int`: additivity of interval
   integrals over `Fin`-indexed and `ℤ`-indexed (`Finset.Ico a n`) partitions.
+* `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
+  `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`; `TauCeti.intervalIntegral.strictMonoOn_primitive_of_pos`: it is strictly increasing
@@ -42,6 +44,8 @@ not belong to any particular application.
   integrand changes by at most `δ`.
 * `TauCeti.intervalIntegral.abs_integral_le_of_abs_le_const`: a real function bounded by `C` in
   absolute value on `uIoc a b` has integral over `a..b` bounded by `C * |b - a|` in absolute value.
+* `TauCeti.intervalIntegral.integral_mul_le_mul_of_le_of_integral_le`: if `0 ≤ β` and `y ≤ Y` on
+  `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
   `‖(v - u) • c - ∫ t in u..v, g t‖` by `C * |v - u|` when `‖c - g t‖ ≤ C` on `uIoc u v`.
 * `TauCeti.intervalIntegral.sum_integral_lineMap_div`: splitting an interval integral over `a..b`
@@ -114,6 +118,21 @@ public section
 open MeasureTheory Set
 open scoped ComplexConjugate
 
+/-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
+even if the integrand has a jump there. -/
+theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : MonotoneOn f (uIcc a b)) : f a * (b - a) ≤ ∫ t in a..b, f t := by
+  have hi : IntervalIntegrable f volume a b := hf.intervalIntegrable
+  rw [mul_comm, ← smul_eq_mul, ← intervalIntegral.integral_const]
+  rcases le_total a b with h | h
+  · rw [uIcc_of_le h] at hf
+    exact intervalIntegral.integral_mono_on h intervalIntegrable_const hi
+      fun _ ht ↦ hf (left_mem_Icc.mpr h) ht ht.1
+  · rw [uIcc_of_ge h] at hf
+    rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
+    exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
+      fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
+
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
 theorem MeasureTheory.MemLp.intervalIntegrable_of_Icc
@@ -137,6 +156,24 @@ theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
 namespace TauCeti
 
 namespace intervalIntegral
+
+/-- For ordered endpoints and a measure giving points zero mass, the closed interval integral
+agrees with the oriented interval integral. -/
+theorem integral_Icc_eq_intervalIntegral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {a b : ℝ} (hab : a ≤ b) {f : ℝ → E} :
+    ∫ x in Icc a b, f x ∂μ = ∫ x in a..b, f x ∂μ :=
+  integral_Icc_eq_integral_Ioc.trans (intervalIntegral.integral_of_le hab).symm
+
+open Filter in
+/-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`
+is eventually zero at positive infinity. -/
+theorem eventually_integral_eq_zero_of_not_intervalIntegrable {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (h : ¬IntervalIntegrable f volume a b) : ∀ᶠ x in atTop, ∫ t in a..x, f t = 0 := by
+  filter_upwards [eventually_ge_atTop b] with x hx
+  exact intervalIntegral.integral_undef fun hi ↦ h (hi.mono_set
+    (uIcc_subset_uIcc_left (mem_uIcc_of_le hab hx)))
+
 
 /-- For a real weight of constant weak sign almost everywhere on the interval, replacing the
 weight by its absolute value preserves the norm of the integral. -/
@@ -297,6 +334,20 @@ theorem abs_integral_le_of_abs_le_const {f : ℝ → ℝ} {a b C : ℝ}
   simpa only [Real.norm_eq_abs] using
     _root_.intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
       (Real.norm_eq_abs (f t)).trans_le (hf t ht)
+
+/-- If `0 ≤ β` and `y ≤ Y` on `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`. -/
+theorem integral_mul_le_mul_of_le_of_integral_le {y β : ℝ → ℝ} {μ : Measure ℝ} {a b B Y : ℝ}
+    (hab : a ≤ b) (hβ : IntervalIntegrable β μ a b)
+    (hβy : IntervalIntegrable (fun r ↦ β r * y r) μ a b) (hβ₀ : ∀ r ∈ Icc a b, 0 ≤ β r)
+    (hβB : ∫ r in a..b, β r ∂μ ≤ B) (hY₀ : 0 ≤ Y) (hY : ∀ r ∈ Icc a b, y r ≤ Y) :
+    ∫ r in a..b, β r * y r ∂μ ≤ Y * B := by
+  calc _ ≤ ∫ r in a..b, β r * Y ∂μ :=
+        _root_.intervalIntegral.integral_mono_on hab hβy (hβ.mul_const _)
+          fun r hr ↦ mul_le_mul_of_nonneg_left (hY r hr) (hβ₀ r hr)
+    _ ≤ B * Y := by
+      rw [_root_.intervalIntegral.integral_mul_const]
+      exact mul_le_mul_of_nonneg_right hβB hY₀
+    _ = Y * B := mul_comm _ _
 
 /-- For an even function `f : ℂ → ℂ`, the integral `∫ t in a..b, z f(tz)` is odd in `z`:
 `∫ t in a..b, (−z) f(t(−z)) = −∫ t in a..b, z f(tz)`. -/

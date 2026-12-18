@@ -37,7 +37,8 @@ The Killing form of `𝔰𝔲(n)` is `κ(X, Y) = 2 n Re tr(X Y)`
 (`TauCeti.killingForm_specialUnitaryLieAlgebra_apply`), the restriction of the Killing form of
 `𝔲(n)`, whose trace correction `-2 tr X tr Y` vanishes on trace-free matrices. It is negative
 definite (`TauCeti.killingForm_specialUnitaryLieAlgebra_self_neg`): `κ(X, X) = -2 n Re tr(X Xᴴ)` is
-`-2 n` times the sum of the squared absolute values of the entries of `X`.
+`-2 n` times the sum of the squared absolute values of the entries of `X`. In particular it is
+nondegenerate (`TauCeti.nondegenerate_killingForm_specialUnitaryLieAlgebra`).
 
 Placing a matrix in the top-left block, `X ↦ diag(X, 0)`, is an injective homomorphism
 `𝔰𝔲(m) → 𝔰𝔲(m + k)` (`TauCeti.specialUnitaryBlockInclusion`). Since the trace of a product of
@@ -66,6 +67,7 @@ are computed in `TauCeti.Algebra.Lie.Unitary.Adjoint`.
 * `TauCeti.specialUnitaryAdjoint`: conjugation by a unitary matrix on `𝔰𝔲(n)`.
 * `TauCeti.specialUnitaryAdjointRepresentation ι`: the action of `U(n)` on `𝔰𝔲(n)` by
   conjugation, as a representation.
+* `TauCeti.specialUnitaryGroupAdjointRepresentation ι`: its restriction to `SU(n)`.
 
 ## Main results
 
@@ -74,7 +76,9 @@ are computed in `TauCeti.Algebra.Lie.Unitary.Adjoint`.
   with every element of `𝔰𝔲(n)` is scalar.
 * `TauCeti.finrank_specialUnitaryLieAlgebra`: `𝔰𝔲(n)` has real dimension `n² - 1`.
 * `TauCeti.killingForm_specialUnitaryLieAlgebra_apply`: `κ(X, Y) = 2 n Re tr(X Y)`.
-* `TauCeti.killingForm_specialUnitaryLieAlgebra_self_neg`: the Killing form is negative definite.
+* `TauCeti.killingForm_specialUnitaryLieAlgebra_self_neg`,
+  `TauCeti.nondegenerate_killingForm_specialUnitaryLieAlgebra`: the Killing form is negative
+  definite, hence nondegenerate.
 * `TauCeti.card_smul_killingForm_compl₁₂_specialUnitaryBlockInclusion`,
   `TauCeti.card_smul_cartanThreeForm_compLinearMap_specialUnitaryBlockInclusion`: the Killing form
   and the Cartan three-form of `𝔰𝔲(m + k)` restrict to `(m + k) / m` times those of `𝔰𝔲(m)`.
@@ -302,6 +306,13 @@ theorem killingForm_specialUnitaryLieAlgebra_self_neg {X : specialUnitaryLieAlge
     neg_neg_iff_pos]
   exact mul_pos (by positivity) hpos
 
+variable (ι) in
+/-- **The Killing form of `𝔰𝔲(n)` is nondegenerate**, since it is negative definite. -/
+theorem nondegenerate_killingForm_specialUnitaryLieAlgebra :
+    (killingForm ℝ (specialUnitaryLieAlgebra ι)).Nondegenerate :=
+  (LieModule.traceForm_isSymm ℝ _ _).isRefl.nondegenerate_iff_separatingLeft.mpr fun X hX ↦
+    not_not.mp fun h ↦ (killingForm_specialUnitaryLieAlgebra_self_neg h).ne (hX X)
+
 /-! ### Block inclusions -/
 
 variable (ι κ) in
@@ -429,5 +440,35 @@ theorem specialUnitaryAdjointRepresentation_lie (U : unitaryGroup ι ℂ)
     specialUnitaryAdjointRepresentation ι U ⁅X, Y⁆ =
       ⁅specialUnitaryAdjointRepresentation ι U X, specialUnitaryAdjointRepresentation ι U Y⁆ :=
   (specialUnitaryAdjoint U).map_lie X Y
+
+/-- **A scalar unitary matrix acts trivially on `𝔰𝔲(n)`**: conjugation by `c • 1` is the
+identity. -/
+theorem specialUnitaryAdjointRepresentation_eq_one_of_coe_eq_smul_one {U : unitaryGroup ι ℂ}
+    {c : ℂ} (hU : (U : Matrix ι ι ℂ) = c • 1) : specialUnitaryAdjointRepresentation ι U = 1 := by
+  refine LinearMap.ext fun X ↦ Subtype.ext ?_
+  have hc : Commute (U : Matrix ι ι ℂ) X := hU ▸ (Commute.one_left _).smul_left c
+  rw [one_apply_eq_self, coe_specialUnitaryAdjointRepresentation_apply, hc.eq, Matrix.mul_assoc,
+    Unitary.mul_star_self_of_mem U.property, Matrix.mul_one]
+
+variable (ι) in
+/-- The **adjoint representation of `SU(n)`** on `𝔰𝔲(n)`, `Ad_U X = U X Uᴴ`: the restriction of
+`TauCeti.specialUnitaryAdjointRepresentation` to `SU(n)`. -/
+def specialUnitaryGroupAdjointRepresentation :
+    Representation ℝ (specialUnitaryGroup ι ℂ) (specialUnitaryLieAlgebra ι) :=
+  (specialUnitaryAdjointRepresentation ι).comp
+    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
+
+@[simp]
+theorem coe_specialUnitaryGroupAdjointRepresentation_apply (U : specialUnitaryGroup ι ℂ)
+    (X : specialUnitaryLieAlgebra ι) :
+    (specialUnitaryGroupAdjointRepresentation ι U X : Matrix ι ι ℂ) =
+      U * X * star (U : Matrix ι ι ℂ) :=
+  (rfl)
+
+/-- A scalar matrix in `SU(n)` acts trivially on `𝔰𝔲(n)`. -/
+theorem specialUnitaryGroupAdjointRepresentation_eq_one_of_coe_eq_smul_one
+    {U : specialUnitaryGroup ι ℂ} {c : ℂ} (hU : (U : Matrix ι ι ℂ) = c • 1) :
+    specialUnitaryGroupAdjointRepresentation ι U = 1 :=
+  specialUnitaryAdjointRepresentation_eq_one_of_coe_eq_smul_one hU
 
 end TauCeti

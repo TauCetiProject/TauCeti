@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Topology.Algebra.Module.Submodule
+import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -25,10 +26,12 @@ a period pair `L`:
 
 * `PeriodPair.countable_lattice`, `PeriodPair.eventually_notMem_lattice`: the lattice is countable
   and avoided by a punctured neighbourhood of every point;
-* `PeriodPair.eq_of_eqOn_compl_lattice`: continuous functions that agree off the lattice are
-  equal;
+* `PeriodPair.eq_of_eqOn_compl_lattice`, `PeriodPair.eq_of_eqOn_add_notMem_lattice`: continuous
+  functions that agree off the lattice, or off a translate of it, are equal;
 * `PeriodPair.differentiable_of_periodic`: a lattice-periodic function that is differentiable at
-  `0` and off the lattice is entire.
+  `0` and off the lattice is entire;
+* `PeriodPair.exists_eqOn_const_of_periodic`: a lattice-periodic function, analytic off the lattice
+  and meromorphic at `0` without a pole there, is constant off the lattice (Liouville).
 
 The lattice is stable under integer multiples (`PeriodPair.intCast_mul_mem_lattice`), and the
 coordinates of `m ω₁ + n ω₂` in `PeriodPair.latticeBasis` are `m` and `n`
@@ -127,9 +130,15 @@ lemma eq_of_eqOn_compl_lattice {f g : ℂ → ℂ} (hf : Continuous f) (hg : Con
     (h : Set.EqOn f g (L.lattice : Set ℂ)ᶜ) : f = g :=
   hf.ext_on (L.countable_lattice.dense_compl ℝ) hg h
 
+/-- Two continuous functions that agree off the translate `Λ - t` of the lattice are equal. -/
+lemma eq_of_eqOn_add_notMem_lattice (t : ℂ) {f g : ℂ → ℂ} (hf : Continuous f)
+    (hg : Continuous g) (h : Set.EqOn f g {w | w + t ∉ L.lattice}) : f = g :=
+  hf.ext_on ((L.countable_lattice.preimage (add_left_injective t)).dense_compl ℝ) hg h
+
 /-- A function that is periodic under every lattice vector, differentiable at `0` and
 differentiable off the lattice is differentiable everywhere. -/
-lemma differentiable_of_periodic {H : ℂ → ℂ} (hper : ∀ w ∈ L.lattice, Function.Periodic H w)
+lemma differentiable_of_periodic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : ℂ → E} (hper : ∀ w ∈ L.lattice, Function.Periodic H w)
     (h₀ : DifferentiableAt ℂ H 0) (hoff : ∀ x ∉ L.lattice, DifferentiableAt ℂ H x) :
     Differentiable ℂ H := by
   intro x
@@ -139,6 +148,41 @@ lemma differentiable_of_periodic {H : ℂ → ℂ} (hper : ∀ w ∈ L.lattice, 
     rw [hcomp]
     exact differentiableAt_comp_sub_const.mpr (by simpa using h₀)
   · exact hoff x hx
+
+/-- A function into a complex normed space that is periodic and analytic off the period lattice
+is constant there if its meromorphic germ at zero has nonnegative order. Compare
+`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`, for scalar functions that are
+meromorphic and periodic everywhere. Adapted from Tau Ceti PR #50388 by sqrt-of-2. -/
+theorem exists_eqOn_const_of_periodic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℂ → E}
+    (ha : AnalyticOnNhd ℂ f (L.lattice : Set ℂ)ᶜ) (h₀ : MeromorphicAt f 0)
+    (hper : ∀ l : L.lattice, Set.EqOn (fun z ↦ f (z + l)) f (L.lattice : Set ℂ)ᶜ)
+    (hord : 0 ≤ meromorphicOrderAt f 0) :
+    ∃ c : E, Set.EqOn f (fun _ ↦ c) (L.lattice : Set ℂ)ᶜ := by
+  obtain ⟨a, ha₀, hfa⟩ := (h₀.meromorphicOrderAt_nonneg_iff).mp hord
+  classical
+  let g : ℂ → E := fun z ↦ if z ∈ L.lattice then a 0 else f z
+  have hga : Set.EqOn g f (L.lattice : Set ℂ)ᶜ := fun _ hz ↦ ite_eq_right hz
+  have hgp (l : L.lattice) : Function.Periodic g l := by
+    intro z
+    by_cases hz : z ∈ L.lattice
+    · simp [g, add_mem hz l.property, hz]
+    · simp only [g, L.lattice.add_mem_iff_left l.property, ite_eq_right hz, hper l hz]
+  have hg₀ : DifferentiableAt ℂ g 0 := by
+    apply (ha₀.congr ?_).differentiableAt
+    rw [← nhdsNE_sup_pure]
+    refine eventually_sup.mpr ⟨?_, ?_⟩
+    · filter_upwards [hfa, L.eventually_notMem_lattice 0] with z hza hz
+      exact hza.symm.trans (hga hz).symm
+    · simp [g]
+  have hg : Differentiable ℂ g := L.differentiable_of_periodic
+    (fun l hl ↦ hgp ⟨l, hl⟩) hg₀ fun z hz ↦
+      (ha z hz).differentiableAt.congr_of_eventuallyEq
+        (Filter.Eventually.mono (L.isClosed_lattice.isOpen_compl.mem_nhds hz) hga)
+  obtain ⟨c, h⟩ := hg.exists_eq_const_of_bounded
+    (IsZLattice.isCompact_range_of_periodic L.lattice g hg.continuous
+      fun z l hl ↦ hgp ⟨l, hl⟩ z).isBounded
+  exact ⟨c, fun z hz ↦ (hga hz).symm.trans (congrFun h z)⟩
 
 /-- The lattice is stable under multiplication by integers. -/
 lemma intCast_mul_mem_lattice (n : ℤ) {z : ℂ} (hz : z ∈ L.lattice) : (n : ℂ) * z ∈ L.lattice := by
@@ -331,14 +375,23 @@ same area with the opposite orientation. -/
   rw [covolume_lattice, covolume_lattice, ← abs_neg, ← Complex.conj_im, map_mul]
   simp
 
+/-- Complex conjugation gives an equivalence `L.lattice ≃ (star L).lattice`. -/
+def latticeStarEquiv : L.lattice ≃ (star L).lattice :=
+  Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
+
+@[simp]
+theorem coe_latticeStarEquiv (l : L.lattice) :
+    (L.latticeStarEquiv l : ℂ) = conj (l : ℂ) := by rfl
+
+@[simp]
+theorem coe_latticeStarEquiv_symm (l : (star L).lattice) :
+    (L.latticeStarEquiv.symm l : ℂ) = conj (l : ℂ) := by rfl
+
 /-- The lattice sums of the conjugate lattice are the conjugates of the lattice sums:
 `G_k(conj Λ) = conj G_k(Λ)`. -/
 @[simp] lemma G_star (n : ℕ) : (star L).G n = conj (L.G n) := by
-  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
-  let e : L.lattice ≃ (star L).lattice :=
-    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
-  rw [G, G, ← e.tsum_eq, Complex.conj_tsum]
-  simp [e]
+  rw [G, G, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
 
 /-- The invariant `g₂` of the conjugate lattice is the conjugate of `g₂`. -/
 @[simp] lemma g₂_star : (star L).g₂ = conj L.g₂ := by
@@ -351,11 +404,8 @@ same area with the opposite orientation. -/
 /-- The Weierstrass function of the conjugate lattice is conjugate to that of the lattice:
 `℘_{conj Λ}(conj z) = conj ℘_Λ(z)`. -/
 @[simp] lemma weierstrassP_star (z : ℂ) : ℘[star L] (conj z) = conj (℘[L] z) := by
-  -- Reindex the sum over `conj Λ` by `l ↦ conj l` from `Λ`.
-  let e : L.lattice ≃ (star L).lattice :=
-    Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
-  rw [weierstrassP, weierstrassP, ← e.tsum_eq, Complex.conj_tsum]
-  simp [e]
+  rw [weierstrassP, weierstrassP, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
 
 /-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
 `℘(conj z) = conj ℘(z)`. -/

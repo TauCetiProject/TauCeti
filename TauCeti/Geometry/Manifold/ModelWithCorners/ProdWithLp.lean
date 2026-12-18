@@ -39,8 +39,10 @@ of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWi
   smooth for the Euclidean product model.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWithLp_symm`: covectors read in a product
   chart.
-* `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
+* `TauCeti.fstWithLp`, `TauCeti.sndWithLp`: the projections of `M × N`, as smooth maps for the
   Euclidean product model.
+* `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
+  Euclidean product model; its derivative is `v ↦ (v, v)` (`TauCeti.mfderiv_diagonalWithLp_apply`).
 -/
 
 public section
@@ -193,7 +195,7 @@ model `I.prodWithLp I`: the diagonal embedding `TauCeti.SmoothEmbedding.diagonal
 `I.prod I`, followed by the identity of `M × M` from the model `I.prod I` to `I.prodWithLp I`. The
 pullback of scalar distributions along it is defined on the readings in the preferred charts of
 `I.prodWithLp I`, whose model space is an inner product space when `E` is. -/
-def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
+@[expose] def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
   ⟨fun x ↦ (x, x), ((prodContinuousLinearEquiv 2 𝕜 E E).symm.toTransContinuousLinearEquiv
     (I.prod I) (M × M) (n := ∞)).contMDiff.comp (contMDiff_id.prodMk contMDiff_id)⟩
 
@@ -202,5 +204,51 @@ variable {I M}
 @[simp]
 theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
   (rfl)
+
+/-- The derivative of the diagonal `x ↦ (x, x)` sends a tangent vector `v` to `(v, v)`. -/
+@[simp]
+theorem mfderiv_diagonalWithLp_apply (x : M) (v : TangentSpace I x) :
+    mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x v = toLp 2 (v, v) := by
+  have hid : MDifferentiableAt I I (id : M → M) x := mdifferentiableAt_id
+  -- `Δ` is `x ↦ (id x, id x)` for the model `I.prod I`, read in the Euclidean product model.
+  rw [show ⇑(diagonalWithLp I M) = fun y ↦ (id y, id y) from rfl,
+    ModelWithCorners.mfderiv_transContinuousLinearEquiv_right, mfderiv_prodMk hid hid, mfderiv_id]
+  -- What is left is `(prodContinuousLinearEquiv 2 𝕜 E E).symm (v, v) = toLp 2 (v, v)`. The goal
+  -- mixes `TangentSpace I x` with `E`, so it is not type-correct at reducible transparency and
+  -- `rw`/`simp` with `ContinuousLinearMap.comp_apply` and `prodContinuousLinearEquiv_symm_apply`
+  -- cannot match it; it holds by unfolding.
+  rfl
+
+section Projections
+
+variable {𝕜 E H E' H' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (M : Type*)
+  [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [TopologicalSpace H'] (J : ModelWithCorners 𝕜 E' H') (N : Type*) [TopologicalSpace N]
+  [ChartedSpace H' N]
+
+/-- The first projection `M × N → M`, as a smooth map for the Euclidean product model
+`I.prodWithLp J` of `M × N`. -/
+@[expose] def fstWithLp : C^∞⟮I.prodWithLp J, M × N; I, M⟯ :=
+  ⟨Prod.fst, (prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
+    contMDiff_fst⟩
+
+/-- The second projection `M × N → N`, as a smooth map for the Euclidean product model
+`I.prodWithLp J` of `M × N`. -/
+@[expose] def sndWithLp : C^∞⟮I.prodWithLp J, M × N; J, N⟯ :=
+  ⟨Prod.snd, (prodContinuousLinearEquiv 2 𝕜 E E').symm.contMDiff_transContinuousLinearEquiv_left.2
+    contMDiff_snd⟩
+
+variable {I M J N}
+
+@[simp]
+theorem fstWithLp_apply (p : M × N) : fstWithLp I M J N p = p.1 :=
+  (rfl)
+
+@[simp]
+theorem sndWithLp_apply (p : M × N) : sndWithLp I M J N p = p.2 :=
+  (rfl)
+
+end Projections
 
 end TauCeti

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Satisfiability
+public import Mathlib.ModelTheory.Equivalence
 public import TauCeti.ModelTheory.LanguageMap
+import Mathlib.ModelTheory.Types
 import TauCeti.ModelTheory.Syntax
 
 /-!
@@ -28,6 +29,15 @@ are preserved and reflected (`FirstOrder.Language.LEquiv.isSatisfiable_onTheory_
 `FirstOrder.Language.LEquiv.modelsBoundedFormula_onTheory_iff`,
 `FirstOrder.Language.LEquiv.isComplete_onTheory_iff`).
 
+The file also states the compactness theorem for formulas with free variables
+(`FirstOrder.Language.Theory.exists_modelType_forall_realize_of_finset`): a set of formulas of
+which every finite subset is realized at some assignment in a model of `T` is realized, as a
+whole, at a single assignment in a single model of `T`. Its corollary
+`FirstOrder.Language.Theory.exists_modelType_forall_realize_insert` adds one formula to a set
+given through the finite conjunctions of its subsets, and
+`FirstOrder.Language.Theory.exists_realize_and_not_realize_of_not_imp` produces a countermodel to
+a failed implication modulo `T`.
+
 ## Main results
 
 * `FirstOrder.Language.Theory.ModelsBoundedFormula.onTheory` and
@@ -36,11 +46,16 @@ are preserved and reflected (`FirstOrder.Language.LEquiv.isSatisfiable_onTheory_
 * `FirstOrder.Language.Theory.IsComplete.of_onTheory` and
   `FirstOrder.Language.LEquiv.isComplete_onTheory_iff`: completeness is reflected by injective
   language maps and invariant under language equivalences.
+* `FirstOrder.Language.Theory.exists_modelType_forall_realize_of_finset` and
+  `FirstOrder.Language.Theory.exists_modelType_forall_realize_insert`: compactness for sets of
+  formulas with free variables.
+* `FirstOrder.Language.Theory.exists_realize_and_not_realize_of_not_imp`: a failed implication
+  modulo `T` has a countermodel.
 -/
 
 public section
 
-universe u v u' v' w
+universe u v u' v' w w'
 
 namespace FirstOrder.Language
 
@@ -90,6 +105,52 @@ theorem IsComplete.of_onTheory {g : L →ᴸ L'} (hg : g.Injective) (h : (g.onTh
   · exact .inl ((models_onSentence_onTheory_iff hg).1 hφ)
   · rw [← LHom.onSentence_not] at hφ
     exact .inr ((models_onSentence_onTheory_iff hg).1 hφ)
+
+/-- **Compactness for formulas with free variables.** If every finite subset of a set `Φ` of
+formulas is realized at some assignment in some model of `T`, then all of `Φ` is realized at a
+single assignment in a single model of `T`. -/
+theorem exists_modelType_forall_realize_of_finset (Φ : Set (L.Formula α))
+    (h : ∀ s : Finset (L.Formula α), ↑s ⊆ Φ →
+      ∃ (M : ModelType.{u, v, w'} T) (x : α → M), ∀ φ ∈ s, φ.Realize x) :
+    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), ∀ φ ∈ Φ, φ.Realize x := by
+  classical
+  -- Name the variables by constants: `Φ` becomes a set of `L[[α]]`-sentences, and an assignment
+  -- realizing `Φ` in a model of `T` is a complete type over `T` containing those sentences.
+  let S : L[[α]].Theory := Formula.equivSentence '' Φ
+  have hS : ((L.lhomWithConstants α).onTheory T ∪ S).IsSatisfiable := by
+    refine isSatisfiable_iff_isFinitelySatisfiable.2 fun T₀ hT₀ => ?_
+    obtain ⟨M, x, hx⟩ := h ((T₀.image Formula.equivSentence.symm).filter (· ∈ Φ)) fun φ hφ =>
+      (Finset.mem_filter.1 hφ).2
+    refine (T.typeOf x).isMaximal.1.mono fun σ hσ => ?_
+    rcases hT₀ hσ with hσT | ⟨φ, hφ, rfl⟩
+    · exact (T.typeOf x).subset hσT
+    · refine CompleteType.formula_mem_typeOf.2 (hx φ (Finset.mem_filter.2 ⟨?_, hφ⟩))
+      exact Finset.mem_image.2 ⟨_, hσ, Formula.equivSentence.symm_apply_apply φ⟩
+  obtain ⟨p, hp⟩ : {p : T.CompleteType α | S ⊆ ↑p}.Nonempty :=
+    Set.ne_empty_iff_nonempty.1 fun h => (CompleteType.setOfPred_subset_eq_empty_iff S).1 h hS
+  obtain ⟨M, x, hx⟩ := exists_modelType_is_realized_in T p
+  exact ⟨M, x, fun φ hφ => CompleteType.formula_mem_typeOf.1 (hx ▸ hp ⟨φ, hφ, rfl⟩)⟩
+
+/-- If `φ` does not imply `ψ` over `T`, then some tuple in a model of `T` satisfies `φ` but not
+`ψ`. -/
+theorem exists_realize_and_not_realize_of_not_imp {φ ψ : L.Formula α} (h : ¬φ ⟹[T] ψ) :
+    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), φ.Realize x ∧ ¬ψ.Realize x := by
+  simpa [Theory.Imp, models_formula_iff, Formula.realize_imp] using h
+
+/-- **Compactness for `insert χ Γ`.** If `χ` is realized in a model of `T` together with the
+conjunction of each finite subset of `Γ`, then `χ` and all of `Γ` are realized at one tuple in one
+model of `T`. -/
+theorem exists_modelType_forall_realize_insert (χ : L.Formula α) (Γ : Set (L.Formula α))
+    (h : ∀ s : Finset (L.Formula α), ↑s ⊆ Γ → ∃ (M : ModelType.{u, v, w'} T) (x : α → M),
+      χ.Realize x ∧ (Formula.iInf fun ψ : s => (ψ : L.Formula α)).Realize x) :
+    ∃ (M : ModelType.{u, v, max u v w} T) (x : α → M), ∀ ψ ∈ insert χ Γ, ψ.Realize x := by
+  classical
+  refine exists_modelType_forall_realize_of_finset (insert χ Γ) fun s hs => ?_
+  obtain ⟨M, x, hχ, hΓ⟩ := h (s.filter (· ∈ Γ)) fun ψ hψ => (Finset.mem_filter.1 hψ).2
+  refine ⟨M, x, fun ψ hψ => ?_⟩
+  rcases hs hψ with rfl | hψΓ
+  · exact hχ
+  · exact Formula.realize_iInf.1 hΓ ⟨ψ, Finset.mem_filter.2 ⟨hψ, hψΓ⟩⟩
 
 end Theory
 

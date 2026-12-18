@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
-public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Basic
 public import TauCeti.Topology.VectorBundle.Thom.Sign.Class
 
@@ -145,7 +145,6 @@ def pullbackThomPairSignLocalSystemIso :
       proj_proj_eq_proj_coverThomPairMap_fst
 
 /-- Over a vector `v` of `E'`, the trivialization evaluates at the orientation `v.proj`. -/
-@[simp]
 theorem pullbackThomPairSignLocalSystemIso_hom_app_apply
     (v : TotalSpace F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
     (f : (signLocalSystem F E R hι).obj

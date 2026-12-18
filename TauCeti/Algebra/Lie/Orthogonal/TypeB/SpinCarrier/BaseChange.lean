@@ -187,7 +187,8 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap n A).hom :
 /-- The specialized coordinate morphism kills exactly the defining Hopf ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap n A).hom.toAlgHom = (baseChangeDefiningIdeal n A).toIdeal := by
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap n A).hom.toAlgHom) =
+      (baseChangeDefiningIdeal n A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker _ _
 

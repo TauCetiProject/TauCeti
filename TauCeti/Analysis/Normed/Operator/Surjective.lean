@@ -70,6 +70,9 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   `ContinuousLinearMap.exists_tendsto_mem_ker_of_surjective`: near an operator with a bounded
   linear right inverse, for instance a surjection onto a finite-dimensional space, every vector of
   its kernel is a limit of vectors of the kernels of nearby operators.
+* `ContinuousLinearMap.exists_basis_tendsto_mem_ker_of_surjective`: near a surjection onto a
+  finite-dimensional space with a one-dimensional kernel, a basis vector of that kernel and its
+  negative are limits of nonzero vectors of the kernels of nearby operators.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
@@ -360,6 +363,28 @@ theorem exists_tendsto_mem_ker_of_surjective [CompleteSpace 𝕜]
   have := FiniteDimensional.completeSpace 𝕜 F
   obtain ⟨Q₀, hQ₀⟩ := A₀.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hA₀)
   exact exists_tendsto_mem_ker_of_comp_eq_id hA hQ₀ hx₀
+
+/-- **Kernel lines of operators near a surjection.** If operators `A a` tend along a filter to a
+surjective operator `A₀` onto a finite-dimensional space whose kernel is a line, there are a basis
+`b₀` of that line, the basis `b₀'` made of the negative of its vector, and vectors `v a`, eventually
+nonzero and in the kernel of `A a`, converging to the vector of `b₀`, so that `-v a` converges to
+that of `b₀'`. -/
+theorem exists_basis_tendsto_mem_ker_of_surjective [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    {α : Type*} {l : Filter α} {A : α → E →L[𝕜] F} {A₀ : E →L[𝕜] F}
+    (hA : Filter.Tendsto A l (𝓝 A₀)) (hA₀ : Surjective A₀)
+    (hk : Module.finrank 𝕜 (LinearMap.ker A₀.toLinearMap) = 1) :
+    ∃ (b₀ b₀' : Module.Basis (Fin 1) 𝕜 (LinearMap.ker A₀.toLinearMap)) (v : α → E),
+      Filter.Tendsto (fun a (_ : Fin 1) ↦ v a) l (𝓝 fun i ↦ (b₀ i : E)) ∧
+      Filter.Tendsto (fun a (_ : Fin 1) ↦ -v a) l (𝓝 fun i ↦ (b₀' i : E)) ∧
+      ∀ᶠ a in l, A a (v a) = 0 ∧ v a ≠ 0 := by
+  set b₀ := Module.basisUnique (Fin 1) hk
+  obtain ⟨v, hv, hvker⟩ := exists_tendsto_mem_ker_of_surjective hA hA₀
+    (LinearMap.mem_ker.1 (b₀ 0).property)
+  refine ⟨b₀, FiniteDimensional.basisSingleton (Fin 1) hk (-b₀ 0) (neg_ne_zero.2 (b₀.ne_zero 0)),
+    v, tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv,
+    tendsto_pi_nhds.2 fun i ↦ by
+      simpa only [FiniteDimensional.basisSingleton_apply, Submodule.coe_neg] using hv.neg,
+    hvker.and (hv.eventually_ne fun h0 ↦ b₀.ne_zero 0 (Subtype.ext h0))⟩
 
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/

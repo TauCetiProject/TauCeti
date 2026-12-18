@@ -24,7 +24,10 @@ need not map `Dᵢ₊₁` into the span of `Eᵢ`.
 If both square minors are invertible, then `C` is acyclic
 (`HomologicalComplex.acyclic_of_det_parityTorsionMinor_ne_zero`): in each degree `i` the
 boundaries `d (Dᵢ₊₁)` and the vectors `Dᵢ` form a basis of `Cᵢ`, whose matrix with respect to `c i`
-is block triangular with diagonal blocks the square minor and the identity. Applied to these
+is block triangular with diagonal blocks the square minor and the identity. Conversely, an
+acyclic two-periodic complex has invertible square minors after its bases are reordered, so
+acyclicity is exactly the existence of such a chart
+(`HomologicalComplex.acyclic_iff_exists_det_parityTorsionMinor_ne_zero`). Applied to these
 boundary bases and to the lifts `Dᵢ₊₁`, the two brackets defining the torsion
 `HomologicalComplex.parityTorsion` become the determinants of the minors, which gives the
 *square-minor formula* (`HomologicalComplex.parityTorsion_eq_det_parityTorsionMinor_mul_inv`)
@@ -58,12 +61,14 @@ proved in `TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Topology`.
 
 * `HomologicalComplex.acyclic_of_det_parityTorsionMinor_ne_zero`: a two-periodic complex whose two
   square minors are invertible is acyclic.
+* `HomologicalComplex.acyclic_iff_exists_det_parityTorsionMinor_ne_zero`: a two-periodic complex is
+  acyclic exactly when both square minors are invertible after reordering its bases.
 * `HomologicalComplex.parityTorsion_eq_det_parityTorsionMinor_mul_inv`: the square-minor formula.
 
 ## References
 
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002), §2
-  (torsion through nonvanishing minors).
+  (torsion through nonvanishing minors) and Appendix A, Proposition A.2 (their existence).
 * V. Turaev, *Introduction to Combinatorial Torsions*, Birkhäuser 2001, Chapter I, Section 2
   (matrices and τ-chains).
 * M. Hutchings, Y.-J. Lee, *Circle-valued Morse theory, Reidemeister torsion, and Seiberg–Witten
@@ -119,6 +124,16 @@ theorem acyclic_of_det_parityTorsionMinor_ne_zero
     exact hA i
   · rw [← parityTorsionMinor_eq_squareMinor c hn hpq hi]
     exact hA (i + 1)
+
+/-- **Acyclicity through square minors.** A two-periodic complex with finite ordered bases `c i` is
+acyclic exactly when, after reordering the bases by permutations `σ i` and splitting them into
+blocks of `q i` and `p i` vectors with `p (i + 1) = q i`, both square minors are invertible. -/
+theorem acyclic_iff_exists_det_parityTorsionMinor_ne_zero (c : ∀ i, Basis (Fin (n i)) F (C.X i)) :
+    C.Acyclic ↔ ∃ (q p : ZMod 2 → ℕ) (hn : ∀ i, n i = q i + p i) (hpq : ∀ i, p (i + 1) = q i)
+      (σ : ∀ i, Equiv.Perm (Fin (n i))),
+      ∀ i, (parityTorsionMinor (fun i ↦ (c i).reindex (σ i)) hn hpq i).det ≠ 0 :=
+  ⟨fun hC ↦ exists_det_squareMinor_reindex_ne_zero (fun i ↦ CharTwo.add_cancel_right i 1) hC c,
+    fun ⟨_, _, _, _, _, hA⟩ ↦ acyclic_of_det_parityTorsionMinor_ne_zero hA⟩
 
 /-- **The square-minor formula.** Let `C` be a two-periodic complex with bases `c i`, each split by
 `hn` into a first block `Eᵢ` of `q i` vectors followed by a second block `Dᵢ` of `p i` vectors,
