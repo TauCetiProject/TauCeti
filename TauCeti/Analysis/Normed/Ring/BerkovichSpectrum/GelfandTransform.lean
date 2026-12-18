@@ -29,7 +29,7 @@ power-multiplicative norm, agree. For such a ring with nonempty spectrum (equiva
 attained at a point of the spectrum (`TauCeti.Spectrum.exists_apply_eq_norm_of_isPowMul`).
 
 The coordinate projections of a bounded product of rings with multiplicative norm and `‖1‖ = 1`,
-followed by the norm, are points of its spectrum (`TauCeti.Spectrum.lpEval`). The coordinate point
+followed by the norm, are points of its spectrum (`TauCeti.Spectrum.lpPoint`). The coordinate point
 at `x` pulls back along the Gelfand transform to `x` itself, so the map of spectra induced by the
 Gelfand transform is surjective (`TauCeti.Spectrum.comap_gelfandTransform_surjective`): the map
 from `A` to the bounded product of its completed residue fields is jointly surjective on Berkovich
@@ -49,7 +49,7 @@ ultrafilter limits of the coordinate points.
   only if the norm of `A` is power-multiplicative.
 * `TauCeti.Spectrum.exists_apply_eq_norm_of_isPowMul`: on a ring with power-multiplicative norm
   and nonempty spectrum, `‖a‖ = max_x x a`.
-* `TauCeti.Spectrum.lpEval`: the coordinate points `b ↦ ‖b i‖` of a bounded product.
+* `TauCeti.Spectrum.lpPoint`: the coordinate points `b ↦ ‖b i‖` of a bounded product.
 * `TauCeti.Spectrum.comap_gelfandTransform_surjective`: the Gelfand transform is surjective on
   Berkovich spectra.
 
@@ -69,7 +69,7 @@ namespace TauCeti.Spectrum
 
 /-! ### Coordinate points of a bounded product -/
 
-section LpEval
+section LpPoint
 
 variable {ι : Type*} {B : ι → Type*} [∀ i, NormedRing (B i)] [∀ i, NormOneClass (B i)]
   [∀ i, NormMulClass (B i)]
@@ -77,7 +77,7 @@ variable {ι : Type*} {B : ι → Type*} [∀ i, NormedRing (B i)] [∀ i, NormO
 variable (B) in
 /-- The `i`-th coordinate point `b ↦ ‖b i‖` of the bounded product `∏ᵇ_i B i` of a family of rings
 with multiplicative norm and `‖1‖ = 1`. -/
-noncomputable def lpEval (i : ι) : Spectrum (lp B ∞) where
+noncomputable def lpPoint (i : ι) : Spectrum (lp B ∞) where
   toMulRingSeminorm :=
     { toFun b := ‖b i‖
       map_zero' := by simp
@@ -88,10 +88,10 @@ noncomputable def lpEval (i : ι) : Spectrum (lp B ∞) where
   apply_le_norm' b := lp.norm_apply_le_norm ENNReal.top_ne_zero b i
 
 @[simp]
-theorem lpEval_apply (i : ι) (b : lp B ∞) : lpEval B i b = ‖b i‖ :=
+theorem lpPoint_apply (i : ι) (b : lp B ∞) : lpPoint B i b = ‖b i‖ :=
   (rfl)
 
-end LpEval
+end LpPoint
 
 /-! ### The Gelfand transform -/
 
@@ -186,9 +186,9 @@ theorem exists_apply_eq_norm_of_isPowMul [Nonempty (Spectrum A)] (h : IsPowMul (
 /-- The coordinate point at `x` of the bounded product of the completed residue fields pulls back
 along the Gelfand transform to `x`. -/
 @[simp]
-theorem comap_gelfandTransform_lpEval (x : Spectrum A) :
+theorem comap_gelfandTransform_lpPoint (x : Spectrum A) :
     comap (B := lp (fun y : Spectrum A ↦ y.toMulRingSeminorm.ResidueField) ∞) gelfandTransform
-      isBounded_gelfandTransform (lpEval _ x) = x :=
+      isBounded_gelfandTransform (lpPoint _ x) = x :=
   ext fun a ↦ by simp
 
 /-- The Gelfand transform `A → ∏ᵇ_{x ∈ M(A)} ℋ(x)` induces a surjection of Berkovich spectra:
@@ -197,6 +197,6 @@ theorem comap_gelfandTransform_surjective :
     Function.Surjective
       (comap (B := lp (fun y : Spectrum A ↦ y.toMulRingSeminorm.ResidueField) ∞) gelfandTransform
         isBounded_gelfandTransform) :=
-  fun x ↦ ⟨lpEval _ x, comap_gelfandTransform_lpEval x⟩
+  fun x ↦ ⟨lpPoint _ x, comap_gelfandTransform_lpPoint x⟩
 
 end TauCeti.Spectrum
