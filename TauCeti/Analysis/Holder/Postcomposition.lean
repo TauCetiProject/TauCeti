@@ -47,8 +47,9 @@ parameters.
   followed by a continuous linear map, which gives the induction on `n`.
 
 All constants are explicit and global. Near a compact set, a compactly supported smooth
-extension has bounded derivatives. Postcomposition agrees with the original coefficient on
-fields valued in the region of agreement (`TauCeti.HolderSpace.coe_compLeft_eq_comp_of_mapsTo`).
+extension has bounded derivatives. The existing `TauCeti.HolderSpace.coe_compLeft` and
+`Set.EqOn.comp_right` identify its postcomposition with the original coefficient on fields
+valued in the region of agreement.
 
 The estimates are mean value inequalities for maps with Lipschitz derivatives
 (`LipschitzWith.norm_add_sub_sub_fderiv_le` and its companions, the second-difference estimate
@@ -113,14 +114,6 @@ theorem compLeft_apply {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G) (f :
 theorem coe_compLeft {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G) (f : HolderSpace α X Y) :
     ⇑(compLeft G hG f) = G ∘ f :=
   funext (compLeft_apply G hG f)
-
-/-- If two coefficients agree on a set containing the field's values, postcomposition by the
-Lipschitz coefficient agrees pointwise with composition by the other coefficient. -/
-theorem coe_compLeft_eq_comp_of_mapsTo {K : ℝ≥0} {g G : Y → Z} (hg : LipschitzWith K g)
-    (f : HolderSpace α X Y) {s : Set Y} (heq : EqOn g G s) (hf : MapsTo f univ s) :
-    ⇑(compLeft g hg f) = G ∘ f := by
-  rw [coe_compLeft]
-  exact (eqOn_univ _ _).mp (heq.comp_right hf)
 
 /-- Postcomposition by a `K`-Lipschitz map multiplies the Hölder constant by `K`. -/
 theorem holderWith_compLeft {K : ℝ≥0} (G : Y → Z) (hG : LipschitzWith K G)
