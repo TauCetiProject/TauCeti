@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Finite families of test functions
@@ -32,10 +33,7 @@ theorem contDiff_pi [Fintype κ] (ψ : κ → 𝓓^{n}(Ω, F)) : ContDiff ℝ n 
 /-- The map `x ↦ (ψ_i(x))_i` of a finite family of test functions on `Ω` has topological support
 in `Ω`. -/
 theorem tsupport_pi_subset [Finite κ] (ψ : κ → 𝓓^{n}(Ω, F)) :
-    tsupport (fun x i => ψ i x) ⊆ Ω := by
-  refine (closure_minimal (fun x hx => ?_) (isClosed_iUnion_of_finite fun i =>
-    isClosed_tsupport (ψ i))).trans (Set.iUnion_subset fun i => (ψ i).tsupport_subset)
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
-  exact Set.mem_iUnion.2 ⟨i, subset_tsupport _ hi⟩
+    tsupport (fun x i => ψ i x) ⊆ Ω :=
+  (TauCeti.tsupport_pi _).trans_subset (Set.iUnion_subset fun i => (ψ i).tsupport_subset)
 
 end TestFunction
