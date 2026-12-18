@@ -70,6 +70,9 @@ the full faithfulness of `f`.
   equivalences of `Fun(X, Y)`.
 * `SSet.QCat.nonempty_iso_of_isEquivalence`: conversely, an equivalence of `Fun(X, Y)` between the
   vertices corresponding to `f` and `g` gives an invertible `2`-morphism `f ≅ g`.
+* `SSet.QCat.isCategoricalEquivalence_of_isEquivalence_comp`: a map is a categorical equivalence
+  when both composites with some map back are equivalent to the identities in the functor
+  quasicategories.
 * `SSet.QCat.IsCategoricalEquivalence.of_iso`,
   `SSet.QCat.IsCategoricalEquivalence.of_isEquivalence`: categorical equivalences are invariant
   under invertible `2`-morphisms, that is under equivalences of `Fun(X, Y)`.
@@ -225,6 +228,17 @@ lemma isCategoricalEquivalence_iff_exists_equivalence (f : X ⟶ Y) :
     IsCategoricalEquivalence f ↔ ∃ e : Bicategory.Equivalence X Y, e.hom = f :=
   ⟨fun ⟨_, ⟨η⟩, ⟨ε⟩⟩ ↦ ⟨.mkOfAdjointifyCounit η ε, rfl⟩,
     fun ⟨e, he⟩ ↦ he ▸ ⟨e.inv, ⟨e.unit⟩, ⟨e.counit⟩⟩⟩
+
+/-- A map `f : X ⟶ Y` of quasicategories is a categorical equivalence when some `g : Y ⟶ X` has
+both composites `f ≫ g` and `g ≫ f` related to the identities by equivalences of the functor
+quasicategories. -/
+lemma isCategoricalEquivalence_of_isEquivalence_comp {f : X ⟶ Y} (g : Y ⟶ X)
+    {α : Edge ((ihomObj₀Equiv X.obj X.obj).symm (f ≫ g).hom)
+      ((ihomObj₀Equiv X.obj X.obj).symm (𝟙 X : X ⟶ X).hom)} (hα : α.IsEquivalence)
+    {β : Edge ((ihomObj₀Equiv Y.obj Y.obj).symm (g ≫ f).hom)
+      ((ihomObj₀Equiv Y.obj Y.obj).symm (𝟙 Y : Y ⟶ Y).hom)} (hβ : β.IsEquivalence) :
+    IsCategoricalEquivalence f :=
+  ⟨g, ⟨(nonempty_iso_of_isEquivalence hα).some.symm⟩, nonempty_iso_of_isEquivalence hβ⟩
 
 namespace IsCategoricalEquivalence
 
