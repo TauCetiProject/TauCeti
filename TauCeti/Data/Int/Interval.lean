@@ -23,7 +23,8 @@ import Mathlib.Tactic.Positivity
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
-The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), so
+there are `2 n + 1` integers of absolute value at most `n` (`Int.natCard_abs_le`), and
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
@@ -35,7 +36,8 @@ holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
 with that greatest index is the least element of the set in its residue class modulo `d`
-(`Int.isLeast_sub_sSup_mul_mem`).
+(`Int.isLeast_sub_sSup_mul_mem`). Every integer `r ≥ m` is `n + m` for some `n : ℕ`
+(`Int.natCast_add_surjective`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -100,6 +102,11 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
 theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
   rw [card_Icc]
   omega
+
+/-- There are `2 n + 1` integers of absolute value at most `n`. -/
+theorem natCard_abs_le (n : ℕ) : Nat.card {a : ℤ // |a| ≤ n} = 2 * n + 1 := by
+  rw [← card_Icc_neg_natCast_natCast, ← Nat.card_eq_finsetCard]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by rw [abs_le, Finset.mem_Icc])
 
 /-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
 theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
@@ -181,6 +188,12 @@ theorem exists_forall_Ico_and_not (P : ℤ → Prop) {k n : ℤ} (hkn : k ≤ n)
       · exact hPm i (mem_Ico.2 ⟨(mem_Ico.1 hi).1, h⟩)
       · exact hP
     · exact ⟨m, mem_Icc.2 ⟨hm.1, by omega⟩, hPm, fun _ ↦ hP⟩
+
+/-- Every integer `r ≥ m` is `n + m` for some `n : ℕ`: the map `n ↦ n + m` from `ℕ` to the
+integers at least `m` is surjective. -/
+theorem natCast_add_surjective (m : ℤ) :
+    Function.Surjective fun n : ℕ ↦ (⟨n + m, by lia⟩ : {r : ℤ // m ≤ r}) :=
+  fun r ↦ ⟨(r.val - m).toNat, Subtype.ext (by have := r.property; lia)⟩
 
 end Int
 

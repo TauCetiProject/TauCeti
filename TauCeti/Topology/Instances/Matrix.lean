@@ -34,8 +34,11 @@ Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, t
 (`Units.continuousSMul`).
 
 A matrix-valued function is continuous on a set when each of its entries is
-(`TauCeti.continuousOn_matrix`). The Vandermonde matrix varies continuously with its nodes
-(`Continuous.matrix_vandermonde`).
+(`TauCeti.continuousOn_matrix`). Left and right multiplication by a constant matrix preserve
+continuity under continuous addition and separately continuous multiplication
+(`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`), and the product of two
+matrix-valued functions continuous on a set is continuous there (`ContinuousOn.matrix_mul`). The
+Vandermonde matrix varies continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -89,11 +92,11 @@ entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_fora
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
-`Matrix.ofHomeomorph` bundles `Matrix.of` as a homeomorphism `(m → n → α) ≃ₜ Matrix m n α`.
-Flattening a family of matrices `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a
-homeomorphism for the entrywise product topologies (`TauCeti.piMatrixHomeomorph`), matching
-`TauCeti.piMatrixLinearEquiv` as a bijection and yielding continuity of `piMatrixLinearEquiv` and
-its inverse.
+`Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
+matrices with a single column, whose inverse reads that column. Flattening a family of matrices
+`(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
+product topologies (`TauCeti.piMatrixHomeomorph`), matching `TauCeti.piMatrixLinearEquiv` as a
+bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
 
 ## References
 
@@ -164,24 +167,26 @@ end TauCeti
 
 namespace Matrix
 
-/-- `Matrix.of` bundled as a homeomorphism between curried functions `m → n → α` and matrices
-`Matrix m n α` with the entrywise product topology. -/
-def ofHomeomorph {m n α : Type*} [TopologicalSpace α] : (m → n → α) ≃ₜ Matrix m n α where
-  toEquiv := of
-  continuous_toFun := continuous_id.matrixOf
-  continuous_invFun := continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
+/-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
+single column of a matrix as a vector. -/
+def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
+    (m → α) ≃ₜ Matrix m ι α where
+  toFun := replicateCol ι
+  invFun M i := M i default
+  left_inv _ := rfl
+  right_inv M := by
+    ext i j
+    rw [replicateCol_apply, Subsingleton.elim j default]
+  continuous_toFun := continuous_id.matrix_replicateCol
+  continuous_invFun := continuous_pi fun i ↦ continuous_id.matrix_elem i default
 
-@[simp]
-theorem ofHomeomorph_toEquiv {m n α : Type*} [TopologicalSpace α] :
-    (ofHomeomorph : (m → n → α) ≃ₜ Matrix m n α).toEquiv = of := (rfl)
+/-- `Matrix.replicateColHomeomorph` is `Matrix.replicateCol`. -/
+@[simp] theorem coe_replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
+    ⇑(replicateColHomeomorph m ι α) = replicateCol ι := (rfl)
 
-@[simp]
-theorem ofHomeomorph_apply {m n α : Type*} [TopologicalSpace α] (f : m → n → α) :
-    ofHomeomorph f = of f := (rfl)
-
-@[simp]
-theorem ofHomeomorph_symm_apply {m n α : Type*} [TopologicalSpace α] (A : Matrix m n α) :
-    ofHomeomorph.symm A = of.symm A := (rfl)
+/-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
+@[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
+    (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
 
 end Matrix
 
@@ -395,6 +400,35 @@ instance instIsOpenUnits : IsOpenUnits (Matrix n n R) where
       exact IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage continuous_id.matrix_det
 
 end Matrix
+
+/-- Left multiplication by a constant matrix is continuous under continuous addition and separately
+continuous multiplication. -/
+@[continuity, fun_prop]
+theorem Continuous.matrix_const_mul {X l m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype m] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [SeparatelyContinuousMul R]
+    {A : X → Matrix m n R} (hA : Continuous A) (L : Matrix l m R) :
+    Continuous fun x ↦ L * A x :=
+  continuous_matrix fun i j ↦
+    continuous_finsetSum _ fun k _ ↦ (hA.matrix_elem k j).const_mul (L i k)
+
+/-- Right multiplication by a constant matrix is continuous under continuous addition and separately
+continuous multiplication. -/
+@[continuity, fun_prop]
+theorem Continuous.matrix_mul_const {X l m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype m] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [SeparatelyContinuousMul R]
+    {A : X → Matrix l m R} (hA : Continuous A) (M : Matrix m n R) :
+    Continuous fun x ↦ A x * M :=
+  continuous_matrix fun i j ↦
+    continuous_finsetSum _ fun k _ ↦ (hA.matrix_elem i k).mul_const (M k j)
+
+/-- The product of two matrix-valued functions that are continuous on a set is continuous there,
+the `ContinuousOn` counterpart of Mathlib's `Continuous.matrix_mul`. -/
+@[fun_prop]
+theorem ContinuousOn.matrix_mul {X l m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype m] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [ContinuousMul R]
+    {A : X → Matrix l m R} {B : X → Matrix m n R} {s : Set X} (hA : ContinuousOn A s)
+    (hB : ContinuousOn B s) : ContinuousOn (fun x ↦ A x * B x) s :=
+  (continuous_fst.matrix_mul continuous_snd).comp_continuousOn (hA.prodMk hB)
 
 /-- The Vandermonde matrix of a continuous family of nodes is continuous. -/
 @[continuity, fun_prop]

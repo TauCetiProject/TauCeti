@@ -174,7 +174,7 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
     (g : stableSymmetricSubmodule R m) (h : k + n ≠ m) :
     skew R (of _ n f) (of _ m g) k = 0 := by
   refine (stableSchurBasis R k).ext_elem fun μ => ?_
-  rw [map_zero, Finsupp.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
+  rw [map_zero, _root_.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
     hallInner_of_of_of_ne (by omega)]
 
 /-- **Skewing by a function of larger degree gives zero**: for `f` of degree `n` and `g` of degree

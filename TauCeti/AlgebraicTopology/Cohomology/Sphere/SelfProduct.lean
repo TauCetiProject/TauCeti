@@ -348,13 +348,13 @@ theorem singularCohomologyMap_smul_add_sphereSelfProdBasis_eq_iff {d : ℕ} [NoZ
   have hsum (j : Fin 2) : b.repr (TopCat.singularCohomologyMap f (d + 1) (b 0)) j +
       b.repr (TopCat.singularCohomologyMap f (d + 1) (b 1)) j = 1 := by
     have := congrArg (fun x ↦ b.repr x j) hf
-    simp only [map_smul, map_add, Finsupp.smul_apply, Finsupp.add_apply, smul_eq_mul] at this
+    simp only [map_smul, map_add, smul_apply, add_apply, smul_eq_mul] at this
     refine mul_left_cancel₀ hc (this.trans ?_)
     fin_cases j <;> simp only [b.repr_self, Finsupp.single_apply] <;> norm_num
   have hext {x : _} {y₀ y₁ : k} (h₀ : b.repr x 0 = y₀) (h₁ : b.repr x 1 = y₁) :
       x = y₀ • b 0 + y₁ • b 1 := by
     rw [b.ext_elem_iff, Fin.forall_fin_two]
-    simp only [map_add, map_smul, b.repr_self, Finsupp.add_apply, Finsupp.smul_apply,
+    simp only [map_add, map_smul, b.repr_self, add_apply, smul_apply,
       Finsupp.single_apply, h₀, h₁]
     norm_num
   rcases eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero (hsq 0) (hsq 1) (hsum 0)

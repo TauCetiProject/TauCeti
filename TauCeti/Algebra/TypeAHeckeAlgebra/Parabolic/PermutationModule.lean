@@ -139,8 +139,8 @@ theorem basisTw_repr_coe_permutationModule
       Submodule.subtype_apply, Module.Basis.coord_apply, coe_permutationModuleBasis,
       parabolicEigenSum_eq_sum, Finset.mul_sum, mul_smul_comm]
     simp_rw [Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep e.property (Subtype.mem _))]
-    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-      Finsupp.smul_apply, ← coe_basisTw, Module.Basis.repr_self_apply, heq, smul_eq_mul]
+    simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, ← coe_basisTw, Module.Basis.repr_self_apply, heq, smul_eq_mul]
     by_cases hed : e = d <;> simp [hed]
   exact LinearMap.congr_fun h x
 
@@ -200,7 +200,7 @@ theorem permutationModuleBasis_repr_T_smul
   classical
   by_cases hd : cs.IsLeftDescent d i
   · rw [T_smul_permutationModuleBasis_of_descent cs J d i hd]
-    simp only [map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply,
+    simp only [map_add, map_smul, add_apply, smul_apply,
       Module.Basis.repr_self_apply, hd, ite_true, smul_eq_mul]
     have heq : (⟨cs.simple i * d.val, d.property.simple_mul_of_isLeftDescent cs hd⟩ :
         {d : W // cs.IsMinimalCosetRep J d}) = e ↔ cs.simple i * d.val = e.val :=
@@ -213,7 +213,7 @@ theorem permutationModuleBasis_repr_T_smul
         add_zero, Subtype.ext_iff]
     · have he : cs.simple i * d.val ≠ e.val := fun h => hm (h ▸ e.property)
       rw [T_smul_permutationModuleBasis_of_not_minimal cs J d i hm]
-      simp only [map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply, he, hd, hm,
+      simp only [map_smul, smul_apply, Module.Basis.repr_self_apply, he, hd, hm,
         ite_false, smul_eq_mul, zero_add]
       split_ifs <;> simp
 

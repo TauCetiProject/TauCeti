@@ -12,6 +12,8 @@ public import Mathlib.Algebra.Group.Action.Defs
 
 ## Main results
 
+* `IsScalarTower.of_commMagma`: for a commutative product, scalars that commute
+  with left multiplication also commute with right multiplication.
 * `TauCeti.smulCommClass_of_isScalarTower`: commuting actions remain compatible after
   restriction along a scalar tower.
 * `TauCeti.smul_smul_eq_mul_mul_inv_smul_smul`: acting by `g` carries the action of `n` to the
@@ -19,6 +21,14 @@ public import Mathlib.Algebra.Group.Action.Defs
 -/
 
 public section
+
+/-- For a commutative product, scalar compatibility in the second variable implies
+compatibility in the first. Unlike `IsScalarTower.of_commMonoid`, this applies to
+nonassociative products. -/
+theorem IsScalarTower.of_commMagma (R A : Type*) [CommMagma A] [SMul R A]
+    [SMulCommClass R A A] : IsScalarTower R A A where
+  smul_assoc r x y := by
+    rw [smul_eq_mul, smul_eq_mul, mul_comm (r • x), mul_smul_comm, mul_comm y]
 
 namespace TauCeti
 

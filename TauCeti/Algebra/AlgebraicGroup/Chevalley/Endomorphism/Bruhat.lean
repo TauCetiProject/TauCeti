@@ -177,7 +177,7 @@ variable [Infinite K]
 /-- **A standard endomorphism preserves the Weyl subgroup** over an infinite field with divisible
 units: it maps the torus onto itself, hence the normalizer of the torus in the extended
 elementary subgroup into itself. -/
-theorem IsStandard.map_weylSubgroup_le [RootableBy Kˣ ℕ] (hF : D.IsStandard F) :
+theorem IsStandard.map_weylSubgroup_le [IsRootableBy Kˣ ℕ] (hF : D.IsStandard F) :
     (D.weylSubgroup K).map F ≤ D.weylSubgroup K := by
   rintro _ ⟨n, hn, rfl⟩
   rw [← D.extendedElementarySubgroup_inf_normalizer_range_torusPoints K, ← MonoidHom.coe_range,

@@ -306,7 +306,7 @@ theorem support_subset_support_linearExtension (p : ι → Realization L) {x : R
     mul_pos (Realization.pos_of_mem_support K x hv)
       ((Realization.nonneg L (p v) u).lt_of_ne' hu)
   rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.sum]
-  simp only [Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul]
   exact (hpos.trans_le hle).ne'
 
 /-- **An injective linear extension does not lower dimensions.** If the linear extension over

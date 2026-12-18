@@ -185,7 +185,7 @@ theorem coeff_bettiPoincarePowerSeries_eq_zero_of_subsingleton (i : I) {n : ℕ}
     Limits.IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) _
       (by simpa using GradedModuleCat.isZero_of_subsingleton (r.termObj n))
   rw [coeff_bettiPoincarePowerSeries, ← LaurentK0.ofExactK0_exactK0_of.{uA},
-    ExactK0.of_eq_zero_of_isZero.{uA} hZ, map_zero, map_zero, Finsupp.zero_apply]
+    ExactK0.of_eq_zero_of_isZero.{uA} hZ, map_zero, map_zero, zero_apply]
 
 /-- **The Betti Poincaré series of a finite resolution is a polynomial.** If the terms of the
 resolution vanish above homological degree `N`, its Betti Poincaré series agrees with its
@@ -207,7 +207,7 @@ theorem eval_trunc_bettiPoincarePowerSeries (i : I) (N : ℕ) :
       bP.repr (∑ n ∈ Finset.range (N + 1),
         (-1 : ℤ) ^ n • LaurentK0.of.{uA} _ (r.finiteProjectiveTerm n)) i := by
   rw [← Polynomial.eval₂_id, PowerSeries.eval₂_trunc_eq_sum_range, map_sum,
-    Finset.sum_apply']
+    sum_apply]
   exact Finset.sum_congr rfl fun n _ ↦ by simp [coeff_bettiPoincarePowerSeries, mul_comm]
 
 end Series
@@ -241,7 +241,6 @@ theorem coeff_bettiPoincarePowerSeries_of_iso_shiftObj [DecidableEq I]
   rw [coeff_bettiPoincarePowerSeries, LaurentK0.of_congr.{uA} _ hiso,
     laurentK0_projective_of_shiftObj P d, ← hbP, map_smul, bP.repr_self,
     Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply]
-  simp [eq_comm]
 
 variable (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
 
@@ -255,7 +254,7 @@ theorem bettiPoincarePowerSeries_shiftObj [∀ n, Module.Finite A (r.X n)]
       PowerSeries.C (T d) * r.bettiPoincarePowerSeries bP i := by
   ext n : 1
   rw [coeff_bettiPoincarePowerSeries, of_finiteProjectiveTerm_shiftObj, map_smul,
-    Finsupp.smul_apply, smul_eq_mul, PowerSeries.coeff_C_mul, coeff_bettiPoincarePowerSeries]
+    smul_apply, smul_eq_mul, PowerSeries.coeff_C_mul, coeff_bettiPoincarePowerSeries]
 
 end GradedProjectiveResolution
 
@@ -484,7 +483,7 @@ theorem IsLinear.coeff_coeff_bettiPoincarePowerSeries_eq_zero_of_ne
       (r.finiteProjectiveTerm n) hgen N hconc i hne)
   rw [GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc, coeff_C_mul,
     ← coeff_bettiPoincarePowerSeries, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-    Finsupp.single_apply, ite_eq_right hnp] at hmul
+    Finsupp.single_apply, ite_eq_right hnp.symm] at hmul
   exact (mul_eq_zero.mp hmul).resolve_left hd0
 
 end GradedProjectiveResolution
