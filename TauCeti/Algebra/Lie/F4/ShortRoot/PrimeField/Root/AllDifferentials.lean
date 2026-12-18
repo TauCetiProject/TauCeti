@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Differential
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Root.Subgroup
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Root.Differential
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Differentials at every root of the short-root F₄ carrier
