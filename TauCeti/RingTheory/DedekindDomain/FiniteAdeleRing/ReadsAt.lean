@@ -168,7 +168,7 @@ continuous map `y ↦ e_A σ(y)`. -/
 theorem isOpen : IsOpen (O : Set F) := by
   have h_pre : (O : Set F) = (fun y ↦ indicatorOne A * h.lift y) ⁻¹' integralAdeles R K := by
     ext y
-    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, ← h.mem_iff, h.apply_lift]
+    simp [← h.mem_iff, h.apply_lift]
   rw [h_pre]
   exact (isOpen_integralAdeles R K).preimage (continuous_const.mul h.continuous_lift)
 
@@ -177,9 +177,7 @@ include h in
 onto `A`. -/
 theorem lift_comp_comp {ι : Type*} (x : ι → FiniteAdeleRing R K) :
     h.lift ∘ (π ∘ x) = projectPlaces A x :=
-  funext fun i ↦ by
-    rw [Function.comp_apply, Function.comp_apply, h.lift_apply_map, projectPlaces_eq_smul,
-      Pi.smul_apply, smul_eq_mul]
+  funext fun i ↦ by simp [h.lift_apply_map, projectPlaces_eq_smul]
 
 include h in
 /-- Applying `π` to the coordinates of the projection onto `A` of a vector `x` gives the same
