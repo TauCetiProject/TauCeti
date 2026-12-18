@@ -26,6 +26,15 @@ The cubic error in `TauCeti.isBigO_lieLog_commutatorElement_lieExp_sub_bracket` 
 `O(1 / √n)` after multiplying the logarithm by `n`. As in the Trotter product formula
 `tendsto_lieExp_smul_mul_lieExp_smul_pow`, exponentiating this multiple gives the
 `n`-th power for all sufficiently large `n`.
+
+## References
+
+* H. Liu, *Notes for Lie Groups & Representations*, Proposition 2.4.3
+  ([A. Okounkov's Fall 2016 course](https://member.ipmu.jp/henry.liu/notes/f16-lie-groups.pdf)).
+  We adapt the Trotter power limit to commutators by scaling both inputs by `1 / √n`.
+* A. Kirillov Jr., *An Introduction to Lie Groups and Lie Algebras*,
+  [author's online edition](https://www.math.stonybrook.edu/~kirillov/mat552/liegroups.pdf),
+  Theorem 3.34, for the local BCH formula with quadratic term `½ ⁅X, Y⁆`.
 -/
 
 public section
