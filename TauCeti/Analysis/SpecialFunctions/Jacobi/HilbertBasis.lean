@@ -11,13 +11,18 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 
 /-!
-# Hilbert bases from the Jacobi polynomials
+# Hilbert bases for the Jacobi measure
 
-For `-1 < α` and `-1 < β`, the Jacobi polynomials divided by
-`√(Polynomial.jacobiNormSq α β n)` form a Hilbert basis of `L²(Polynomial.jacobiMeasure α β)`.
+For `-1 < α` and `-1 < β`, `Polynomial.exists_hilbertBasis_jacobiMeasure_of_orthogonal`
+constructs a Hilbert basis of `L²(Polynomial.jacobiMeasure α β)` from any orthogonal family
+of real polynomials `p n` of degree `n` with positive squared norms `c n`. It normalizes each
+`p n` by dividing by `√(c n)`. The Jacobi basis below and the Gegenbauer basis in
+`Gegenbauer/Orthogonality.lean` are special cases.
+
+For the Jacobi polynomials, the squared norms are `Polynomial.jacobiNormSq α β n`.
 Multiplying each normalized polynomial by the square root of the weight
 `(1 - x) ^ α * (1 + x) ^ β` gives a Hilbert basis for Lebesgue measure on `(-1, 1)`.
-Both statements hold over any `RCLike` scalar field and identify every basis vector almost
+Each basis theorem holds over any `RCLike` scalar field and identifies every basis vector almost
 everywhere. The norm sequence includes the total mass at `n = 0`, so the construction also
 applies when `α + β = -1`, including the Chebyshev parameters `α = β = -1/2`.
 
