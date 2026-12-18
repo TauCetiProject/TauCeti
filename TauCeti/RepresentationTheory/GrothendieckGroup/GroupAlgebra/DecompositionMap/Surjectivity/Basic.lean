@@ -37,6 +37,8 @@ group is the internal direct product of a cyclic group of order prime to `p` and
 * `TauCeti.decompositionMap_one`: the decomposition map sends `1` to `1`.
 * `TauCeti.decompositionMap_surjective_of_isPGroup`: surjectivity of the decomposition map
   for a group with a finite normal `p`-subgroup of index prime to `p`.
+* `TauCeti.decompositionMap_surjective_of_isNilpotent`: surjectivity of the decomposition
+  map for a nilpotent group.
 * `TauCeti.decompositionMap_surjective_of_isPElementary`: surjectivity of the decomposition
   map for a `p`-elementary group.
 
@@ -156,22 +158,31 @@ theorem decompositionMap_surjective_of_isPGroup
           (IsLocalRing.ResidueField O)[E] S))
   exact AddMonoidHom.range_eq_top.mp htop
 
+include p in
+/-- **Surjectivity of the decomposition map for a nilpotent group.** Let `O` be a complete
+discrete valuation ring with fraction field `K` of characteristic zero and residue field of
+characteristic `p`, and let `E` be a finite nilpotent group. Then the decomposition map
+`d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: a nilpotent group has a normal Sylow
+`p`-subgroup, with index prime to `p`, and
+`TauCeti.decompositionMap_surjective_of_isPGroup` applies. -/
+theorem decompositionMap_surjective_of_isNilpotent [Group.IsNilpotent E] :
+    Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
+  let P : Sylow p E := Classical.arbitrary _
+  have hquot : ¬ p ∣ Nat.card (E ⧸ (P : Subgroup E)) := by
+    rw [← Subgroup.index_eq_card]
+    exact P.not_dvd_index
+  exact decompositionMap_surjective_of_isPGroup (K := K) P.isPGroup hquot
+
 /-- **Surjectivity of the decomposition map for a `p`-elementary group.** Let `O` be a
 complete discrete valuation ring with fraction field `K` of characteristic zero and
 residue field `k` of characteristic `p`, and let `E` be a finite `p`-elementary group.
-Then the decomposition map `d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: writing `E` as the
-internal direct product of a cyclic group `C` of order prime to `p` and a `p`-group `P`
-centralising `C`, the factor `P` is normal in `E`, and `E ⧸ P` has the order of `C`,
-prime to `p`. -/
+Then the decomposition map `d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: a `p`-elementary
+group is nilpotent (`TauCeti.IsPElementary.isNilpotent`), so
+`TauCeti.decompositionMap_surjective_of_isNilpotent` applies. -/
 theorem decompositionMap_surjective_of_isPElementary (hE : IsPElementary p E) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
-  obtain ⟨C, P, -, hCp, hP, hcomm, hcompl⟩ := isPElementary_def.mp hE
-  have : P.Normal :=
-    normal_of_commute_of_isComplement' (fun x hx c hc ↦ (hcomm c hc x hx).symm) hcompl.symm
-  have hquot : ¬ p ∣ Nat.card (E ⧸ P) := by
-    rw [← Subgroup.index_eq_card, hcompl.index_eq_card]
-    exact hCp
-  exact decompositionMap_surjective_of_isPGroup hP hquot
+  have := hE.isNilpotent
+  exact decompositionMap_surjective_of_isNilpotent
 
 end Surjective
 

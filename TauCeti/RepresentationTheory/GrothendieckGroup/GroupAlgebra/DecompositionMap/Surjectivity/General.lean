@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Brauer
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Induction
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenRing
@@ -33,10 +34,6 @@ Consequently the decomposition rows span: for pairwise non-isomorphic simple `k[
 
 ## Main results
 
-* `TauCeti.one_mem_indClassesK0_isElementary_of_isPrimitiveRoot`: Brauer's induction theorem
-  at the level of `G₀(K[G])`: the unit is induced from elementary subgroups.
-* `TauCeti.decompositionMap_surjective_of_isNilpotent`: surjectivity of the decomposition
-  map for a nilpotent group, at the residue prime.
 * `TauCeti.decompositionMap_surjective_of_charZero_residueField`: surjectivity of the
   decomposition map when the residue field has characteristic zero.
 * `TauCeti.decompositionMap_surjective`: surjectivity of the decomposition map for a general
@@ -64,52 +61,11 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
   {G : Type u} [Group G] [Finite G]
 
-/-! ### The Brauer unit identity at the level of `G₀(K[G])` -/
-
-/-- **Brauer's induction theorem at the level of `G₀(K[G])`.** Let `K` be a field of
-characteristic zero containing a primitive `n`-th root of unity, where the exponent of the
-finite group `G` divides `n`. Then the unit of `G₀(K[G])` is an integral combination of
-classes induced from elementary subgroups: `(1 : G₀(K[G]))` lies in
-`TauCeti.indClassesK0 K G (fun E ↦ IsElementary E)`. The representation-ring form of
-Brauer's theorem (`TauCeti.one_mem_iSup_repRingInd_range_of_isPrimitiveRoot`) is
-transported along `TauCeti.repRingToGroupAlgebraK0`, which commutes with induction. -/
-theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
-    (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
-    (1 : ExactK0 (finiteModulesExactStructure K[G])) ∈
-      indClassesK0 K G (fun E ↦ IsElementary E) := by
-  have hle : (⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range) ≤
-      (indClassesK0 K G (fun E ↦ IsElementary E)).comap
-        (repRingToGroupAlgebraK0 K G).toAddMonoidHom := by
-    refine iSup₂_le fun E hE ↦ ?_
-    rintro y ⟨x, rfl⟩
-    rw [AddSubgroup.mem_comap, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-      repRingToGroupAlgebraK0_repRingInd]
-    exact indK0_mem_indClassesK0 K hE _
-  have h := hle (one_mem_iSup_repRingInd_range_of_isPrimitiveRoot (K := K) (G := G) hζ hG)
-  rwa [AddSubgroup.mem_comap, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-    map_one] at h
-
 /-! ### Surjectivity for elementary groups and in residue characteristic zero -/
 
 section SurjectiveCases
 
 variable [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
-
-/-- **Surjectivity of the decomposition map for a nilpotent group.** Let `O` be a complete
-discrete valuation ring with fraction field `K` of characteristic zero and residue field of
-characteristic `p`, and let `E` be a finite nilpotent group. Then the decomposition map
-`d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: a nilpotent group has a normal Sylow
-`p`-subgroup, with index prime to `p`, and
-`TauCeti.decompositionMap_surjective_of_isPGroup` applies. -/
-theorem decompositionMap_surjective_of_isNilpotent {p : ℕ} [Fact p.Prime]
-    [CharP (IsLocalRing.ResidueField O) p] {E : Type u} [Group E] [Finite E]
-    [Group.IsNilpotent E] :
-    Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
-  let P : Sylow p E := Classical.arbitrary _
-  have hquot : ¬ p ∣ Nat.card (E ⧸ (P : Subgroup E)) := by
-    rw [← Subgroup.index_eq_card]
-    exact P.not_dvd_index
-  exact decompositionMap_surjective_of_isPGroup (K := K) P.isPGroup hquot
 
 /-- In residue characteristic zero, the class of a simple module is in the range of the
 decomposition map: the simple-lift mechanism
