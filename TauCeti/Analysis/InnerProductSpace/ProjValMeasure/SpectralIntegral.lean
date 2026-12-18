@@ -224,7 +224,7 @@ theorem mem_spectralIntegral_domain_iff (P : ProjValMeasure X H) {f : X → ℂ}
   Iff.rfl
 
 /-- Measurable symbols with PVM-almost-everywhere equal norms have the same maximal domain. -/
-theorem spectralIntegral_domain_eq_of_norm_eq (P : ProjValMeasure X H)
+theorem spectralIntegral_domain_eq_of_ae_norm_eq (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
     (hfg : (fun t => ‖f t‖) =ᶠ[P.ae] (fun t => ‖g t‖)) :
     (P.spectralIntegral f hf).domain = (P.spectralIntegral g hg).domain := by
@@ -241,7 +241,7 @@ theorem spectralIntegral_norm_domain (P : ProjValMeasure X H)
     (P.spectralIntegral (fun x => (‖f x‖ : ℂ))
       (Complex.measurable_ofReal.comp hf.norm)).domain =
       (P.spectralIntegral f hf).domain := by
-  apply P.spectralIntegral_domain_eq_of_norm_eq
+  apply P.spectralIntegral_domain_eq_of_ae_norm_eq
   exact Filter.Eventually.of_forall fun x => by simp [Complex.norm_real]
 
 /-- Conjugating the symbol preserves the domain of the unbounded spectral integral. -/
@@ -250,7 +250,7 @@ theorem spectralIntegral_star_domain (P : ProjValMeasure X H) {f : X → ℂ}
     {hsf : Measurable (star f)} :
     (P.spectralIntegral (star f) hsf).domain =
       (P.spectralIntegral f (star_star f ▸ continuous_star.measurable.comp hsf)).domain := by
-  exact P.spectralIntegral_domain_eq_of_norm_eq hsf _
+  exact P.spectralIntegral_domain_eq_of_ae_norm_eq hsf _
     (Filter.Eventually.of_forall fun t => norm_star (f t))
 
 /-- A vector `x : H` belongs to the domain of `P.spectralIntegral f hf` if and only if `f` belongs
