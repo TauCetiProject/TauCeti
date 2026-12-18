@@ -75,7 +75,7 @@ end Positivity
 /-- The logarithmic norm of a product of integer powers of fractional ideals is the sum of the
 logarithmic norms weighted by the exponents. Only factors with nonzero exponent must be nonzero. -/
 theorem log_absNorm_prod_zpow {R K ι : Type*} [CommRing R] [IsDedekindDomain R]
-    [Module.Free ℤ R] [Module.Finite ℤ R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Module.Finite ℤ R] [Field K] [Algebra R K] [IsFractionRing R K]
     (S : Finset ι) (I : ι → FractionalIdeal R⁰ K) (n : ι → ℤ)
     (hI : ∀ i ∈ S, n i ≠ 0 → I i ≠ 0) :
     Real.log (absNorm (∏ i ∈ S, I i ^ n i) : ℝ) =
