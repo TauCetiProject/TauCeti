@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
-public import TauCeti.Geometry.Manifold.ModelWithCorners.ModelHomeomorph
 public import TauCeti.Geometry.Manifold.Orientation.Atlas
 import TauCeti.Geometry.Manifold.Orientation.Interval
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.LinearAlgebra.Reflection
 
 /-!
@@ -51,18 +49,6 @@ section Model
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-
-/-- A linear symmetry of the model range reverses the constant model orientation at a given
-point exactly when its determinant is negative. This holds also at the boundary. -/
-@[simp]
-theorem _root_.ContinuousLinearEquiv.isOrientationReversingAt_modelHomeomorph_iff
-    (R : E ≃L[ℝ] E) (hR : R '' range I = range I)
-    (μ : Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E) (z : H) :
-    IsOrientationReversingAt (model (I := I) μ hι) (model (I := I) μ hι)
-      (R.modelHomeomorph hR) z ↔ LinearMap.det (R : E →ₗ[ℝ] E) < 0 := by
-  rw [isOrientationReversingAt_iff_of_coe_eq _ _ _ _ R (R.mfderiv_modelHomeomorph hR z).symm,
-    orientationAt_model, orientationAt_model]
-  exact Orientation.map_eq_neg_iff_det_neg μ R.toLinearEquiv hι
 
 variable [ChartedSpace H M] [IsManifold I 1 M] (n : ℕ∞ω) [NeZero n] [IsManifold I n M]
 
@@ -125,13 +111,16 @@ theorem isOrientedAtlas_setOf_isOrientationPreservingAt_halfSpace
     simpa [Module.reflection_apply, v, hi.symm] using hy
   · simp [← LinearEquiv.coe_det]
 
+omit [IsManifold (𝓡∂ d) 1 M] in
 variable (M) in
 /-- A manifold on a half-space of dimension at least two is orientable exactly when
 it admits an oriented atlas of the same regularity. -/
 theorem orientable_iff_exists_atlas_halfSpace (hd : 1 < d) :
     Orientable (𝓡∂ d) M ↔ ∃ A : Set (OpenPartialHomeomorph M (EuclideanHalfSpace d)),
-      IsOrientedAtlas (𝓡∂ d) n A :=
-  orientable_iff_exists_atlas_of_positive_charts n fun o μ ↦
+      IsOrientedAtlas (𝓡∂ d) n A := by
+  have : IsManifold (𝓡∂ d) 1 M :=
+    IsManifold.of_le (ENat.one_le_iff_ne_zero_withTop.mpr (NeZero.ne n))
+  exact orientable_iff_exists_atlas_of_positive_charts n fun o μ ↦
     isOrientedAtlas_setOf_isOrientationPreservingAt_halfSpace n o μ hd
 
 end HalfSpace
@@ -171,13 +160,16 @@ theorem isOrientedAtlas_setOf_isOrientationPreservingAt_quadrant
     · simpa [Module.reflection_apply, v, hki, hkj] using hy k
   · simp [← LinearEquiv.coe_det]
 
+omit [IsManifold (𝓡c d) 1 M] in
 variable (M) in
 /-- A manifold on a quadrant of dimension at least two is orientable exactly when
 it admits an oriented atlas of the same regularity. -/
 theorem orientable_iff_exists_atlas_quadrant (hd : 1 < d) :
     Orientable (𝓡c d) M ↔ ∃ A : Set (OpenPartialHomeomorph M (EuclideanQuadrant d)),
-      IsOrientedAtlas (𝓡c d) n A :=
-  orientable_iff_exists_atlas_of_positive_charts n fun o μ ↦
+      IsOrientedAtlas (𝓡c d) n A := by
+  have : IsManifold (𝓡c d) 1 M :=
+    IsManifold.of_le (ENat.one_le_iff_ne_zero_withTop.mpr (NeZero.ne n))
+  exact orientable_iff_exists_atlas_of_positive_charts n fun o μ ↦
     isOrientedAtlas_setOf_isOrientationPreservingAt_quadrant n o μ hd
 
 end Quadrant

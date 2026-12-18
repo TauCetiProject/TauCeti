@@ -122,6 +122,14 @@ theorem mfderiv_modelHomeomorph (A : E ≃L[𝕜] E₁) (hA : A '' range I = ran
   rw [hg.mfderiv_eq_fderivWithin_self, fderivWithin_congr' he (mem_range_self z)]
   exact (A : E →L[𝕜] E₁).fderivWithin I.uniqueDiffWithinAt_image
 
+/-- The derivative of the inverse change of models is the inverse linear map. -/
+@[simp]
+theorem mfderiv_modelHomeomorph_symm (A : E ≃L[𝕜] E₁) (hA : A '' range I = range I₁) (z : H₁) :
+    mfderiv I₁ I (A.modelHomeomorph hA).symm z = (A.symm : E₁ →L[𝕜] E) := by
+  have hA' : A.symm '' range I₁ = range I := by rw [← hA, A.symm_image_image]
+  -- The inverse homeomorphism is defined by the same formula with A.symm.
+  exact A.symm.mfderiv_modelHomeomorph hA' z
+
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {M₁ : Type*} [TopologicalSpace M₁] [ChartedSpace H₁ M₁] {n m : ℕ∞ω}
 
