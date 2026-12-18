@@ -50,7 +50,6 @@ theorem one_le_mulEquivHaarChar_of_tendsto_iterate_symm
   obtain ⟨n, hn, hn'⟩ := (hv.and ((hD v).eventually (eventually_mem_set.mpr hU))).exists
   exact hn hn'
 
--- Use Measure.modularCharacter_apply_equiv when #61523 lands.
 omit [MeasurableSpace V] [BorelSpace V] in
 private theorem modularCharacter_comp_mulEquiv (D : V ≃ₜ* V) :
     (modularCharacter : V → ℝ≥0) ∘ D = modularCharacter := by

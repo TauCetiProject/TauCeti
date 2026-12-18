@@ -39,14 +39,16 @@ The same identities hold for a regular Haar measure, which need not be inner reg
 group is not σ-compact; the canonical `MeasureTheory.Measure.haar` is regular. Mathlib's
 right-translation identity `map (· * g) μ = c(g) • μ` assumes inner regularity; for a regular `μ`
 it follows from uniqueness of regular left invariant measures, since right translation is a
-homeomorphism and preserves regularity. If `G` is σ-compact, the right translation identity
-holds for every Haar measure by comparison on a countable compact cover.
+homeomorphism and preserves regularity.
 For the inversion formula, `(μ.withDensity c).inv` is a
 left Haar measure agreeing with `μ` on compact sets, hence on open sets, and outer regularity of
 `μ` compares the two on all sets. Consequently right translation and inversion preserve null sets
 of a regular Haar measure, and both change-of-variables formulas hold for every integrand. Unlike
 Mathlib's `MeasureTheory.measure_inv_null` and `MeasureTheory.quasiMeasurePreserving_mul_right`,
 none of this assumes σ-finiteness.
+
+If `G` is σ-compact, every Haar measure is σ-finite. Comparison on a countable compact
+cover gives the right translation identity for every Haar measure on this group.
 
 ## Main statements
 
