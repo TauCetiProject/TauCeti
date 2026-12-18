@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Pi
 
 /-!
@@ -19,8 +19,8 @@ Plücker coordinates, whose row indices are `Fin` types. In a product `Πⱼ U j
 `a`th factor followed by an independent family vanishing at `a` is independent
 (`TauCeti.linearIndependent_fin_append_single`).
 
-Over a division ring, lifting a basis of the range of a linear map `p` gives a family indexed by
-`Fin (finrank (range p))` whose images under `p` are independent
+Over a semiring, a linear map `p` admits a family indexed by `Fin (finrank K (range p))`
+whose images under `p` are independent
 (`LinearMap.exists_linearIndependent_comp`, and
 `LinearMap.exists_linearIndependent_comp_of_surjective` for a surjective `p`). Together with
 `LinearIndependent.fin_append_of_linearIndependent_comp`, this builds independent concatenations
@@ -147,26 +147,22 @@ namespace LinearMap
 
 open Module
 
-variable {K W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+variable {K W : Type*} [Semiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
 
-/-- Lifts along a linear map `p` of a basis of its range: a family of `dim (range p)` vectors whose
-images under `p` are linearly independent. -/
-theorem exists_linearIndependent_comp (p : V →ₗ[K] W) [FiniteDimensional K (range p)] :
-    ∃ a : Fin (finrank K (range p)) → V, LinearIndependent K (p ∘ a) := by
-  choose a ha using fun i ↦ p.surjective_rangeRestrict (Module.finBasis K (range p) i)
-  refine ⟨a, ?_⟩
-  have : ⇑p ∘ a = Subtype.val ∘ Module.finBasis K (range p) :=
-    funext fun i ↦ congrArg Subtype.val (ha i)
-  rw [this]
-  exact (Module.finBasis K _).linearIndependent.map' _ (Submodule.ker_subtype _)
-
-/-- Lifts along a surjective linear map `p` of a basis of its target: a family of `dim W` vectors
-whose images under `p` are linearly independent. -/
-theorem exists_linearIndependent_comp_of_surjective [FiniteDimensional K W] {p : V →ₗ[K] W}
+/-- A surjection onto `W` lifts a linearly independent family of size `finrank K W`.
+When `W` has infinite rank, this family is empty. -/
+theorem exists_linearIndependent_comp_of_surjective {p : V →ₗ[K] W}
     (hp : Function.Surjective p) :
     ∃ a : Fin (finrank K W) → V, LinearIndependent K (p ∘ a) := by
-  choose a ha using fun i ↦ hp (Module.finBasis K W i)
-  exact ⟨a, by rw [show ⇑p ∘ a = Module.finBasis K W from funext ha]; exact
-    (Module.finBasis K W).linearIndependent⟩
+  obtain ⟨b, hb⟩ := exists_linearIndependent_of_le_finrank (R := K) (M := W) le_rfl
+  obtain ⟨a, rfl⟩ := hp.comp_left b
+  exact ⟨a, hb⟩
+
+/-- A linear map `p` admits a family of size `finrank K (range p)` with linearly independent
+images. When the range has infinite rank, this family is empty. -/
+theorem exists_linearIndependent_comp (p : V →ₗ[K] W) :
+    ∃ a : Fin (finrank K (range p)) → V, LinearIndependent K (p ∘ a) := by
+  obtain ⟨a, ha⟩ := exists_linearIndependent_comp_of_surjective p.surjective_rangeRestrict
+  exact ⟨a, ha.map_injOn (range p).subtype (Submodule.subtype_injective _).injOn⟩
 
 end LinearMap

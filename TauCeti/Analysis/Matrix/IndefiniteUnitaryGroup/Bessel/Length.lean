@@ -78,6 +78,37 @@ theorem one_le_scaledRightCosetLength (s : ℝ) (g : unitaryGroupOf J) :
     1 ≤ H.scaledRightCosetLength s g := by
   simp [scaledRightCosetLength_def]
 
+/-- For `2 ≤ b` and `0 < s`, where the right coset length is at least half of `s * b ^ 2`, the
+length at scale `s` is at least `b`. -/
+theorem le_scaledRightCosetLength {b s : ℝ} (hb : 2 ≤ b) (hs : 0 < s) {g : unitaryGroupOf J}
+    (hg : s * b ^ 2 / 2 ≤ H.rightCosetLength g) : b ≤ H.scaledRightCosetLength s g := by
+  rw [scaledRightCosetLength_def]
+  refine ((le_div_iff₀ hs).mpr (le_trans ?_ hg)).trans (le_max_right _ _)
+  nlinarith [mul_nonneg hs.le (mul_nonneg (zero_le_two.trans hb) (sub_nonneg.2 hb))]
+
+/-- For `0 < τ`, let the base point `x` have right coset length at most `s / τ`. For
+every `h ∈ H` such that `x⁻¹ h y` has operator norm at least `1`, the length of `y` at scale `s` is
+at most `max 1 (‖x⁻¹ h y‖ / τ)`. -/
+theorem scaledRightCosetLength_le_max {s τ : ℝ} (hτ : 0 < τ) {x y : unitaryGroupOf J}
+    (hx : τ * H.rightCosetLength x ≤ s) (h : H)
+    (h1 : 1 ≤ ‖((x⁻¹ * (h.val * y) : unitaryGroupOf J).val : Matrix n n 𝕜)‖) :
+    H.scaledRightCosetLength s y ≤
+      max 1 (‖((x⁻¹ * (h.val * y) : unitaryGroupOf J).val : Matrix n n 𝕜)‖ / τ) := by
+  have hs : 0 < s := (mul_pos hτ (by
+    rw [rightCosetLength_def]
+    exact add_pos_of_nonneg_of_pos (H.le_rightCosetOpNorm_iff.2 fun _ ↦ norm_nonneg _)
+      one_pos)).trans_le hx
+  set g := x⁻¹ * (h.val * y)
+  rw [scaledRightCosetLength_def]
+  refine max_le_max le_rfl ((div_le_div_iff₀ hs hτ).2 ?_)
+  calc H.rightCosetLength y * τ = H.rightCosetLength (x * g) * τ := by simp [g]
+    _ ≤ (H.rightCosetLength x * ‖(g.val : Matrix n n 𝕜)‖) * τ := by
+        gcongr
+        rw [rightCosetLength_def, rightCosetLength_def, add_one_mul]
+        exact add_le_add (H.rightCosetOpNorm_mul_le x g) h1
+    _ = ‖(g.val : Matrix n n 𝕜)‖ * (τ * H.rightCosetLength x) := by ring
+    _ ≤ ‖(g.val : Matrix n n 𝕜)‖ * s := by gcongr
+
 end Subgroup
 
 namespace TauCeti
@@ -168,18 +199,5 @@ theorem scaledBesselLength_le_iff (y : unitaryGroupOf (gradedGram X s (1 : 𝕜)
     {b L : ℝ} (hb : 0 < b) : scaledBesselLength y b ≤ L ↔
     1 ≤ L ∧ besselLength y ≤ L * b ^ (6 * ((s + 1) / 2)) := by
   rw [scaledBesselLength_def, max_le_iff, div_le_iff₀ (pow_pos hb _)]
-
-/-- For `2 ≤ b`, if `b ^ (6 * ((s + 1) / 2) + 2) / 2 ≤ besselLength y`, then
-`b ≤ scaledBesselLength y b`. -/
-theorem le_scaledBesselLength_of_le_besselLength {b : ℝ} (hb : 2 ≤ b)
-    {y : unitaryGroupOf (gradedGram X s (1 : 𝕜))}
-    (hy : b ^ (6 * ((s + 1) / 2) + 2) / 2 ≤ besselLength y) :
-    b ≤ scaledBesselLength y b := by
-  have hb0 : 0 < b := by linarith
-  have hpow : b * b ^ (6 * ((s + 1) / 2)) ≤ b ^ (6 * ((s + 1) / 2) + 2) / 2 := by
-    rw [pow_add, pow_two]
-    nlinarith [mul_nonneg hb0.le (pow_nonneg hb0.le (6 * ((s + 1) / 2)))]
-  rw [scaledBesselLength_def]
-  exact ((le_div_iff₀ (pow_pos hb0 _)).mpr (hpow.trans hy)).trans (le_max_right _ _)
 
 end TauCeti

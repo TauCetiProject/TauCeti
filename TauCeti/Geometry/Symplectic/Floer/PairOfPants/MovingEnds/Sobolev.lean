@@ -128,6 +128,13 @@ theorem movingEndsWeight_pos (c : ι → ℂ) (z : ℝ × ℝ) : 0 < movingEndsW
   rw [movingEndsWeight_apply]
   positivity
 
+/-- The cylindrical weight of a sphere with moving input ends is measurable on all of `ℝ × ℝ`,
+including the centers, where it takes the junk value of the inverse at `0`. -/
+@[fun_prop]
+theorem measurable_movingEndsWeight (c : ι → ℂ) : Measurable (movingEndsWeight c) := by
+  rw [funext (movingEndsWeight_apply c)]
+  fun_prop
+
 /-- The cylindrical weight is a conformal weight on the sphere with moving input ends, the plane
 minus the centers `c i`: it is continuous and positive there. -/
 theorem isWeight_movingEndsWeight (c : ι → ℂ) :
@@ -223,27 +230,40 @@ theorem movingEndsWeight_mul_norm_sub_sq_le (ha : ∀ i, a i ≠ 0)
 
 /-! ### The ends -/
 
-/-- At a point `w` with `2 |c i| ≤ |w|` for every center, the cylindrical weight `ρ` of the
-sphere with moving input ends satisfies `ρ(w) |w|² ≤ 4 |ι| + 1`. -/
-theorem movingEndsWeight_mul_norm_sq_le {z : ℝ × ℝ}
-    (hz : ∀ i, 2 * ‖c i‖ ≤ ‖Complex.equivRealProdCLM.symm z‖) :
-    movingEndsWeight c z * ‖Complex.equivRealProdCLM.symm z‖ ^ 2 ≤ 4 * Fintype.card ι + 1 := by
+/-- At a point `w` with `|w| ≤ k |w - c i|` for every center, the cylindrical weight `ρ` of the
+sphere with moving input ends satisfies `ρ(w) |w|² ≤ k² |ι| + 1`. -/
+theorem movingEndsWeight_mul_norm_sq_le_of_norm_le_mul_norm_sub {k : ℝ} {z : ℝ × ℝ}
+    (hz : ∀ i, ‖Complex.equivRealProdCLM.symm z‖ ≤
+      k * ‖Complex.equivRealProdCLM.symm z - c i‖) :
+    movingEndsWeight c z * ‖Complex.equivRealProdCLM.symm z‖ ^ 2 ≤ k ^ 2 * Fintype.card ι + 1 := by
   set w := Complex.equivRealProdCLM.symm z
   rcases eq_or_ne w 0 with hz0 | hz0
   · rw [hz0, norm_zero, zero_pow two_ne_zero, mul_zero]
     positivity
   have hw : 0 < ‖w‖ := norm_pos_iff.2 hz0
-  have hi (i : ι) : (‖w - c i‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ 4 := by
-    have h : ‖w‖ / 2 ≤ ‖w - c i‖ := by linarith [hz i, norm_sub_norm_le w (c i)]
-    have hwc : 0 < ‖w - c i‖ := by linarith
-    rw [inv_mul_eq_div, div_le_iff₀ (by positivity)]
-    nlinarith
+  have hi (i : ι) : (‖w - c i‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ k ^ 2 := by
+    have hwc : 0 < ‖w - c i‖ := norm_pos_iff.2 fun h ↦ by
+      have := hz i
+      rw [h, norm_zero, mul_zero] at this
+      linarith
+    rw [inv_mul_eq_div, div_le_iff₀ (by positivity), ← mul_pow]
+    exact pow_le_pow_left₀ hw.le (hz i) 2
   have h1 : (1 + ‖w‖ ^ 2)⁻¹ * ‖w‖ ^ 2 ≤ 1 := by
     rw [inv_mul_eq_div, div_le_one (by positivity)]
     linarith
   rw [movingEndsWeight_apply, add_mul, Finset.sum_mul]
-  calc _ ≤ (∑ _i : ι, (4 : ℝ)) + 1 := add_le_add (Finset.sum_le_sum fun i _ ↦ hi i) h1
+  calc _ ≤ (∑ _i : ι, k ^ 2) + 1 := add_le_add (Finset.sum_le_sum fun i _ ↦ hi i) h1
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+
+/-- At a point `w` with `2 |c i| ≤ |w|` for every center, the cylindrical weight `ρ` of the
+sphere with moving input ends satisfies `ρ(w) |w|² ≤ 4 |ι| + 1`. -/
+theorem movingEndsWeight_mul_norm_sq_le {z : ℝ × ℝ}
+    (hz : ∀ i, 2 * ‖c i‖ ≤ ‖Complex.equivRealProdCLM.symm z‖) :
+    movingEndsWeight c z * ‖Complex.equivRealProdCLM.symm z‖ ^ 2 ≤ 4 * Fintype.card ι + 1 := by
+  have h := movingEndsWeight_mul_norm_sq_le_of_norm_le_mul_norm_sub (c := c) (k := 2) (z := z)
+    fun i ↦ by linarith [hz i, norm_sub_norm_le (Complex.equivRealProdCLM.symm z) (c i)]
+  norm_num at h
+  exact h
 
 /-- **The weight near the output end.** At a point `w ≠ 0` with `2 |c i| ≤ |w|` for every center,
 the cylindrical weight of the sphere with moving input ends is at most `4 |ι| + 1` times the
