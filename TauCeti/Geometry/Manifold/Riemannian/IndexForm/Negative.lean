@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # A negative index-form direction from a parallel normal field
@@ -40,8 +41,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- A nonzero parallel normal field gives a strictly negative index-form direction under positive
 curvature. -/
 theorem indexForm_neg_of_parallel_normal {a b : ℝ} (hab : a < b)
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 1
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
+    (hVsmooth : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 1
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b))
     (hVpar : ∀ t ∈ Icc a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
     (hVnormal : ∀ t ∈ Icc a b, inner ℝ (V t) (curveVelocity I γ t) = 0)
     (hVne : ∀ t ∈ Icc a b, V t ≠ 0)
@@ -49,8 +50,6 @@ theorem indexForm_neg_of_parallel_normal {a b : ℝ} (hab : a < b)
     (hK : ∀ t ∈ Icc a b, ∀ u v : TangentSpace I (γ t), LinearIndependent ℝ ![u, v] →
       0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor (γ t) u v v) u) :
     TauCeti.Manifold.indexForm I γ V V a b < 0 := by
-  have hcont : Continuous (TauCeti.Manifold.indexFormIntegrand I γ V V) :=
-    TauCeti.Manifold.continuous_indexFormIntegrand hVsmooth hVsmooth
   have hlt : ∀ t ∈ Icc a b, TauCeti.Manifold.indexFormIntegrand I γ V V t < 0 := by
     intro t ht
     rw [TauCeti.Manifold.indexFormIntegrand_def, hVpar t ht]
@@ -65,16 +64,17 @@ theorem indexForm_neg_of_parallel_normal {a b : ℝ} (hab : a < b)
         fin_cases i <;> fin_cases j <;> simp_all [hVnormal t ht, real_inner_comm]
     have hpos := hK t ht (V t) (curveVelocity I γ t) hli
     exact neg_lt_zero.mpr hpos
-  have hle : ∀ t ∈ Ioc a b,
-      TauCeti.Manifold.indexFormIntegrand I γ V V t ≤ (0 : ℝ) :=
-    fun t ht ↦ (hlt t (Ioc_subset_Icc_self ht)).le
-  have hex : ∃ c ∈ Icc a b,
-      TauCeti.Manifold.indexFormIntegrand I γ V V c < (0 : ℝ) :=
-    ⟨a, ⟨le_rfl, hab.le⟩, hlt a ⟨le_rfl, hab.le⟩⟩
-  have hltint : (∫ t in a..b, TauCeti.Manifold.indexFormIntegrand I γ V V t) <
-      ∫ _ in a..b, (0 : ℝ) :=
-    intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hab
-      hcont.continuousOn continuousOn_const hle hex
-  simpa [TauCeti.Manifold.indexForm_def] using hltint
+  have hfi : IntervalIntegrable (TauCeti.Manifold.indexFormIntegrand I γ V V)
+      MeasureTheory.volume a b :=
+    TauCeti.Manifold.intervalIntegrable_indexFormIntegrand
+      (by simpa [uIcc_of_le hab.le] using hVsmooth)
+      (by simpa [uIcc_of_le hab.le] using hVsmooth)
+  have hpos_int : 0 < ∫ t in a..b, (-TauCeti.Manifold.indexFormIntegrand I γ V V t) := by
+    refine intervalIntegral.intervalIntegral_pos_of_pos_on hfi.neg (fun t ht ↦ ?_) hab
+    linarith [hlt t (Ioo_subset_Icc_self ht)]
+  have hnegint : (∫ t in a..b, TauCeti.Manifold.indexFormIntegrand I γ V V t) < 0 := by
+    rw [intervalIntegral.integral_neg] at hpos_int
+    linarith
+  simpa [TauCeti.Manifold.indexForm_def] using hnegint
 
 end TauCeti.Manifold

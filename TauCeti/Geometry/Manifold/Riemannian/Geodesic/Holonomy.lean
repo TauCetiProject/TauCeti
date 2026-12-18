@@ -149,8 +149,7 @@ theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) 
     hγ.holonomy hper (P 0) = (hper ▸ P 1 : TangentSpace I (γ 0)) := by
   have hinner (i : Fin (Module.finrank ℝ E)) :
       inner ℝ (P 0) (hγ.parallelFrameAt 0 i) = inner ℝ (P 1) (hγ.parallelFrameAt 1 i) :=
-    inner_eq_of_parallel_of_contMDiffAt
-      (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
+    hγ.inner_eq_of_parallel_of_contMDiffAt
       (P := P) (Q := fun t ↦ hγ.parallelFrameAt t i) hP
       (fun t ↦ ⟨hγ.parallelFrameAt_smooth i t, hγ.parallelFrameAt_parallel i t⟩) 0 1
   let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I (γ 0)) :=
@@ -327,6 +326,10 @@ theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
           (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 ↔
         0 < ((frameMonodromy hloop (holonomyFrame hγ) : E ≃L[ℝ] E) : E →L[ℝ] E).det := by
     rw [← hpath]
+    -- The frame-monodromy criterion lives at the loop base point `holonomyLoopMap γ hγ 0`,
+    -- which is definitionally `γ 0` (recorded by `holonomyLoopMap_zero`);
+    -- `tangentOrientationCharacter` is an abbrev for the orientation character of the tangent
+    -- bundle. Both identifications are definitional, and `hchar` matches the goal under them.
     exact hchar
   rw [hdet] at hchar'
   exact hchar'.symm

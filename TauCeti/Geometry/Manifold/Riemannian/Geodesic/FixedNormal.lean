@@ -86,9 +86,7 @@ theorem exists_parallel_normal_field_of_holonomy
   have hself : ∀ t, inner ℝ (V t) (V t) = inner ℝ v v := by
     intro t
     simpa [hV0] using
-      inner_eq_of_parallel_of_contMDiffAt
-        (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
-        (P := V) (Q := V) hVpar hVpar t 0
+      hγ.inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := V) hVpar hVpar t 0
   have hVne : ∀ t, V t ≠ 0 := by
     intro t ht
     have hpos : 0 < inner ℝ v v := real_inner_self_pos.mpr hv0
@@ -98,9 +96,7 @@ theorem exists_parallel_normal_field_of_holonomy
   -- The inner product of `V` with the velocity is constant and vanishes at `t = 0`.
   have hnormal : ∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0 := by
     intro t
-    rw [inner_eq_of_parallel_of_contMDiffAt
-      (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
-      (P := V) (Q := curveVelocity I γ) hVpar
+    rw [hγ.inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := curveVelocity I γ) hVpar
       hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t 0, hV0, hvorth]
   exact ⟨V, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩

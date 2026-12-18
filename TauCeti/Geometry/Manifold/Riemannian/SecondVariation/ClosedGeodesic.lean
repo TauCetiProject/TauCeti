@@ -264,8 +264,8 @@ theorem false_of_isLocalMin_of_parallel_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
     (hvelne : TauCeti.Manifold.curveVelocity I γ a ≠ 0)
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
+    (hVsmooth : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 3
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b))
     (hVpar : ∀ t ∈ Icc a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
     (hVnormal : ∀ t ∈ Icc a b,
       inner ℝ (V t) (TauCeti.Manifold.curveVelocity I γ t) = 0)
@@ -305,7 +305,7 @@ theorem false_of_isLocalMin_of_parallel_normal
         (fun t ht ↦ heq_of_eq (hproj t ht)) (fun t ht ↦ heq_of_eq (hproj t ht))
     rw [← hcongr]
     exact indexForm_sub_starProjection_nonneg_of_isLocalMin_pathELength_exponentialVariation
-      hab.le (hVsmooth.contMDiffOn) hγIoo hC hspeed hmin
+      hab.le hVsmooth hγIoo hC hspeed hmin
   -- The parallel normal field gives a strictly negative index-form direction.
   have hneg : TauCeti.Manifold.indexForm I γ V V a b < 0 :=
     indexForm_neg_of_parallel_normal hab
@@ -326,7 +326,8 @@ private theorem false_of_length_le_of_parallel_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
     (hvelne : TauCeti.Manifold.curveVelocity I γ a ≠ 0)
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3 (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
+    (hVsmooth : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 3
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b))
     (hVpar : ∀ t ∈ Icc a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
     (hVnormal : ∀ t ∈ Icc a b,
       inner ℝ (V t) (TauCeti.Manifold.curveVelocity I γ t) = 0)
@@ -447,7 +448,7 @@ theorem false_of_freeLoop_length_min
   have hγcont : ContinuousOn γ (Icc (0 : ℝ) 1) :=
     hγ.contMDiff_infty.continuous.continuousOn
   refine false_of_length_le_of_parallel_normal (a := (0 : ℝ)) (b := 1) (by norm_num)
-    hγ hvelne hVsmooth hVpar hVnormal hVne hK ?_
+    hγ hvelne hVsmooth.contMDiffOn hVpar hVnormal hVne hK ?_
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1
       hVend hVsmooth hmin,
     eventually_forall_smul_mem_expDomain (γ := γ) (V := V)

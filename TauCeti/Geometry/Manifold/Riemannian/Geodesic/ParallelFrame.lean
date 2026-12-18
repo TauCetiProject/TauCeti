@@ -390,6 +390,37 @@ theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
     (fun u ↦ (hP u).2) (fun u ↦ (hQ u).2) s t
 
 omit [I.Boundaryless] [T2Space M] in
+/-- The inner product of two parallel fields with differentiable lifts along a geodesic is
+constant. -/
+theorem IsGeodesicCurve.inner_eq_of_parallel (hγ : IsGeodesicCurve I γ)
+    {P Q : ∀ t, TangentSpace I (γ t)}
+    (hPsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
+    (hQsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
+    (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
+    (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
+    (s t : ℝ) :
+    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
+  TauCeti.Manifold.inner_eq_of_parallel
+    (fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
+    hPsmooth hQsmooth hPpar hQpar s t
+
+omit [I.Boundaryless] [T2Space M] in
+/-- The inner product of two smooth parallel fields along a geodesic is constant. -/
+theorem IsGeodesicCurve.inner_eq_of_parallel_of_contMDiffAt (hγ : IsGeodesicCurve I γ)
+    {P Q : ∀ t, TangentSpace I (γ t)}
+    (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+        (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
+      alongCurve (leviCivitaConnection I M) γ P t = 0)
+    (hQ : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+        (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
+      alongCurve (leviCivitaConnection I M) γ Q t = 0) (s t : ℝ) :
+    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
+  TauCeti.Manifold.inner_eq_of_parallel_of_contMDiffAt
+    (fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u) hP hQ s t
+
+omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/
 theorem IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero {γ : ℝ → M}
     (hγ : IsGeodesicCurve I γ) :
@@ -414,8 +445,7 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
       ∀ t i j, ⟪P i t, P j t⟫_ℝ = ⟪e i, e j⟫_ℝ := by
   choose P hPa hP using fun i ↦ hγ.exists_parallel a (e i)
   refine ⟨P, hPa, hP, fun t i j ↦ ?_⟩
-  have h := inner_eq_of_parallel_of_contMDiffAt
-    (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
+  have h := hγ.inner_eq_of_parallel_of_contMDiffAt
     (P := fun u ↦ P i u) (Q := fun u ↦ P j u) (hP i) (hP j)
   rw [h t a, hPa, hPa]
 
