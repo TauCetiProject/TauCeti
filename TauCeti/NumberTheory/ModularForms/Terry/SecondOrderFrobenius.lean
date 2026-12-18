@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 
@@ -30,22 +31,12 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 
 open Derivative
 
-/-- Pullback of an upper-half-plane function along the logarithmic cusp coordinate of width one.
-Away from zero this evaluates the function at `log q / (2 * π * I)`. -/
-def cuspPullback (F : ℍ → ℂ) : ℂ → ℂ :=
-  Function.Periodic.cuspFunction 1 (F ∘ UpperHalfPlane.ofComplex)
-
-/-- The actual weight-two Eisenstein series in the width-one cusp coordinate. -/
-def e2CuspSeries : ℂ → ℂ := cuspPullback EisensteinSeries.E2
-
-/-- The logarithmic lift used by `cuspPullback`. -/
-def cuspLogLift (q : ℂ) : ℂ := Function.Periodic.invQParam 1 q
-
-/-- Away from the cusp, `cuspPullback` is evaluation at the logarithmic lift. -/
+/-- Away from the cusp, `(UpperHalfPlane.cuspFunction 1)` is evaluation at the logarithmic lift. -/
 theorem cuspPullback_apply {F : ℍ → ℂ} {q : ℂ} (hq : q ≠ 0) :
-    cuspPullback F q = F (UpperHalfPlane.ofComplex (cuspLogLift q)) := by
-  rw [cuspPullback, Function.Periodic.cuspFunction_eq_of_ne_zero _ _ hq]
-  rfl
+    (UpperHalfPlane.cuspFunction 1) F q = F (UpperHalfPlane.ofComplex
+      ((Function.Periodic.invQParam 1) q)) := by
+  simpa only [UpperHalfPlane.cuspFunction, Function.comp_apply] using
+    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ UpperHalfPlane.ofComplex) hq
 
 /-- The Euler derivation `q d/dq` in a cusp coordinate. -/
 def eulerDeriv (y : ℂ → ℂ) (q : ℂ) : ℂ := q * deriv y q
@@ -53,14 +44,16 @@ def eulerDeriv (y : ℂ → ℂ) (q : ℂ) : ℂ := q * deriv y q
 /-- Derivative of a cusp pullback on the slit punctured unit disc. -/
 theorem hasDerivAt_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    HasDerivAt (cuspPullback F)
-      (deriv (F ∘ UpperHalfPlane.ofComplex) (cuspLogLift q) * ((2 * π * I)⁻¹ * q⁻¹)) q := by
+    HasDerivAt ((UpperHalfPlane.cuspFunction 1) F)
+      (deriv (F ∘ UpperHalfPlane.ofComplex) ((Function.Periodic.invQParam 1) q) * ((2 * π * I)⁻¹ *
+        q⁻¹)) q := by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-  have him : 0 < (cuspLogLift q).im :=
+  have him : 0 < ((Function.Periodic.invQParam 1) q).im :=
     Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0
-  have hdiff : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) (cuspLogLift q) := by
+  have hdiff : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) ((Function.Periodic.invQParam 1)
+    q) := by
     have hdiff' := UpperHalfPlane.mdifferentiableAt_iff.mp
-      (hF (UpperHalfPlane.ofComplex (cuspLogLift q)))
+      (hF (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)))
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff'
     exact hdiff'
   have hinv : HasDerivAt (Function.Periodic.invQParam 1) ((2 * π * I)⁻¹ * q⁻¹) q := by
@@ -72,22 +65,24 @@ theorem hasDerivAt_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
     exact (Complex.hasDerivAt_log hq).const_mul ((2 * π * I)⁻¹)
   apply (hdiff.hasDerivAt.comp q hinv).congr_of_eventuallyEq
   filter_upwards [eventually_ne_nhds hq0] with z hz
-  exact Function.Periodic.cuspFunction_eq_of_ne_zero 1
-    (F ∘ UpperHalfPlane.ofComplex) hz
+  simpa only [UpperHalfPlane.cuspFunction, Function.comp_apply] using
+    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ UpperHalfPlane.ofComplex) hz
 
 /-- A holomorphic upper-half-plane function has a differentiable cusp pullback on the slit
 punctured unit disc. -/
 theorem differentiableAt_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
-    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) : DifferentiableAt ℂ (cuspPullback F) q :=
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) : DifferentiableAt ℂ ((UpperHalfPlane.cuspFunction 1) F)
+      q :=
   (hasDerivAt_cuspPullback hF hq hq1).differentiableAt
 
 /-- On the slit punctured unit disc, the Euler derivative of a cusp pullback is the native
 normalized derivative at the logarithmic lift. -/
 theorem eulerDeriv_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    eulerDeriv (cuspPullback F) q = D F (UpperHalfPlane.ofComplex (cuspLogLift q)) := by
+    eulerDeriv ((UpperHalfPlane.cuspFunction 1) F) q = D F (UpperHalfPlane.ofComplex
+      ((Function.Periodic.invQParam 1) q)) := by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-  have him : 0 < (cuspLogLift q).im := by
+  have him : 0 < ((Function.Periodic.invQParam 1) q).im := by
     exact Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0
   have hcusp := hasDerivAt_cuspPullback hF hq hq1
   rw [eulerDeriv, hcusp.deriv, normalizedDerivOfComplex]
@@ -106,18 +101,21 @@ def serreEuler (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) : ℂ :=
 /-- A native Serre derivative pulls back to its Euler-coordinate expression. -/
 theorem cuspPullback_serreDerivative (k : ℂ) {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    cuspPullback (serreDerivative k F) q = serreEuler k e2CuspSeries (cuspPullback F) q := by
+    (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q = serreEuler k
+      (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction 1) F) q :=
+      by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
   rw [cuspPullback_apply hq0, serreEuler, eulerDeriv_cuspPullback hF hq hq1,
-    e2CuspSeries, cuspPullback_apply hq0, cuspPullback_apply hq0]
+    cuspPullback_apply hq0, cuspPullback_apply hq0]
   rfl
 
 /-- The inner Serre derivative agrees as a germ with the cusp pullback of the native inner
 operator. -/
 theorem serreEuler_eventuallyEq_cuspPullback (k : ℂ) {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    serreEuler k e2CuspSeries (cuspPullback F) =ᶠ[𝓝 q]
-      cuspPullback (serreDerivative k F) := by
+    serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction
+      1) F) =ᶠ[𝓝 q]
+      (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) := by
   filter_upwards [isOpen_slitPlane.mem_nhds hq,
     (Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1))]
     with z hz hz1
@@ -132,27 +130,34 @@ def secondOrderSerreEuler (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) : �
 second-order Serre operator at the logarithmic lift. -/
 theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ} (hF : MDiff F)
     {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    secondOrderSerreEuler k e2CuspSeries (cuspPullback B₁) (cuspPullback B₀)
-        (cuspPullback F) q =
-      secondOrderSerreOperator k B₁ B₀ F (UpperHalfPlane.ofComplex (cuspLogLift q)) := by
+    secondOrderSerreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+      ((UpperHalfPlane.cuspFunction 1) B₁) ((UpperHalfPlane.cuspFunction 1) B₀)
+        ((UpperHalfPlane.cuspFunction 1) F) q =
+      secondOrderSerreOperator k B₁ B₀ F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam
+        1) q)) := by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
   have hinner := serreEuler_eventuallyEq_cuspPullback k hF hq hq1
-  have htheta : eulerDeriv (serreEuler k e2CuspSeries (cuspPullback F)) q =
-      eulerDeriv (cuspPullback (serreDerivative k F)) q := by
-    change q * deriv (serreEuler k e2CuspSeries (cuspPullback F)) q =
-      q * deriv (cuspPullback (serreDerivative k F)) q
+  have htheta : eulerDeriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+    ((UpperHalfPlane.cuspFunction 1) F)) q =
+      eulerDeriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q := by
+    change q * deriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+      ((UpperHalfPlane.cuspFunction 1) F)) q =
+      q * deriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q
     rw [hinner.deriv_eq]
-  have he2 : e2CuspSeries q =
-      EisensteinSeries.E2 (UpperHalfPlane.ofComplex (cuspLogLift q)) := by
+  have he2 : (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q =
+      EisensteinSeries.E2 (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) := by
     exact cuspPullback_apply hq0
-  have hB₁ : cuspPullback B₁ q = B₁ (UpperHalfPlane.ofComplex (cuspLogLift q)) :=
+  have hB₁ : (UpperHalfPlane.cuspFunction 1) B₁ q = B₁ (UpperHalfPlane.ofComplex
+    ((Function.Periodic.invQParam 1) q)) :=
     cuspPullback_apply hq0
-  have hB₀ : cuspPullback B₀ q = B₀ (UpperHalfPlane.ofComplex (cuspLogLift q)) :=
+  have hB₀ : (UpperHalfPlane.cuspFunction 1) B₀ q = B₀ (UpperHalfPlane.ofComplex
+    ((Function.Periodic.invQParam 1) q)) :=
     cuspPullback_apply hq0
-  have hFq : cuspPullback F q = F (UpperHalfPlane.ofComplex (cuspLogLift q)) :=
+  have hFq : (UpperHalfPlane.cuspFunction 1) F q = F (UpperHalfPlane.ofComplex
+    ((Function.Periodic.invQParam 1) q)) :=
     cuspPullback_apply hq0
-  have hDF : cuspPullback (serreDerivative k F) q =
-      serreDerivative k F (UpperHalfPlane.ofComplex (cuspLogLift q)) :=
+  have hDF : (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q =
+      serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
     cuspPullback_apply hq0
   rw [secondOrderSerreEuler, serreEuler, htheta, hinner.self_of_nhds,
     eulerDeriv_cuspPullback (serreDerivative_mdifferentiable k hF) hq hq1,
@@ -233,37 +238,39 @@ theorem regularSingular_indicial_eq_modular (k e₀ θe₀ b₁₀ b₀₀ ρ : 
 /-- The coefficient of `y'` in the ordinary regular-singular equation associated to the
 second-order modular equation. -/
 def modularOrdinaryFirstCoeff (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) : ℂ :=
-  (1 + secondOrderFirstCoeff k e2CuspSeries (cuspPullback B₁) q) / q
+  (1 + secondOrderFirstCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+    ((UpperHalfPlane.cuspFunction 1) B₁) q) / q
 
 /-- The coefficient of `y` in the ordinary regular-singular equation associated to the
 second-order modular equation. -/
 def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ :=
-  secondOrderZeroCoeff k e2CuspSeries (cuspPullback B₁) (cuspPullback B₀) q / q ^ 2
+  secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+    ((UpperHalfPlane.cuspFunction 1) B₁) ((UpperHalfPlane.cuspFunction 1) B₀) q / q ^ 2
 
 /-- If the associated ordinary equation holds at a point `q` in the slit unit disc,
 then the native second-order Serre operator vanishes at
-`UpperHalfPlane.ofComplex (cuspLogLift q)`. -/
+`UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)`. -/
 theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     (hF : MDiff F) {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1)
-    (hode : deriv (deriv (cuspPullback F)) q +
-      modularOrdinaryFirstCoeff k B₁ q * deriv (cuspPullback F) q +
-      modularOrdinaryZeroCoeff k B₁ B₀ q * cuspPullback F q = 0) :
+    (hode : deriv (deriv ((UpperHalfPlane.cuspFunction 1) F)) q +
+      modularOrdinaryFirstCoeff k B₁ q * deriv ((UpperHalfPlane.cuspFunction 1) F) q +
+      modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q = 0) :
     secondOrderSerreOperator k B₁ B₀ F
-        (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
-  have hd : DifferentiableOn ℂ (cuspPullback F)
+        (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
+  have hd : DifferentiableOn ℂ ((UpperHalfPlane.cuspFunction 1) F)
       (slitPlane ∩ Metric.ball (0 : ℂ) 1) := fun z hz ↦
     (differentiableAt_cuspPullback hF hz.1 (by simpa using hz.2)).differentiableWithinAt
-  have hy' : DifferentiableAt ℂ (deriv (cuspPullback F)) q :=
+  have hy' : DifferentiableAt ℂ (deriv ((UpperHalfPlane.cuspFunction 1) F)) q :=
     ((hd.analyticOnNhd (isOpen_slitPlane.inter Metric.isOpen_ball))
       q ⟨hq, by simpa using hq1⟩).deriv.differentiableAt
-  have he : DifferentiableAt ℂ e2CuspSeries q :=
+  have he : DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q :=
     differentiableAt_cuspPullback E2_mdifferentiable hq hq1
   have hy := differentiableAt_cuspPullback hF hq hq1
   rw [← secondOrderSerreEuler_cuspPullback k hF hq hq1,
     secondOrderSerreEuler_eq_sq_mul_ordinary k (slitPlane_ne_zero hq) he hy hy']
-  change q ^ 2 * (deriv (deriv (cuspPullback F)) q +
-    modularOrdinaryFirstCoeff k B₁ q * deriv (cuspPullback F) q +
-    modularOrdinaryZeroCoeff k B₁ B₀ q * cuspPullback F q) = 0
+  change q ^ 2 * (deriv (deriv ((UpperHalfPlane.cuspFunction 1) F)) q +
+    modularOrdinaryFirstCoeff k B₁ q * deriv ((UpperHalfPlane.cuspFunction 1) F) q +
+    modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q) = 0
   rw [hode, mul_zero]
 
 /-- If the cusp pullback of a given holomorphic `F` agrees with the Frobenius series
@@ -281,12 +288,13 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
         -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j)
     (hseries : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      cuspPullback F q = q ^ ρ * ∑' s, a s * q ^ s) :
+      (UpperHalfPlane.cuspFunction 1) F q = q ^ ρ * ∑' s, a s * q ^ s) :
     (∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s) ∧
-      DifferentiableOn ℂ (cuspPullback F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1} ∧
+      DifferentiableOn ℂ ((UpperHalfPlane.cuspFunction 1) F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ <
+        1} ∧
       ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
         secondOrderSerreOperator k B₁ B₀ F
-          (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
+          (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
   have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
     (a := a) (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
     (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
@@ -297,7 +305,7 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
     exact (differentiableAt_cuspPullback hF hq.1 hq.2.2).differentiableWithinAt
   · intro q hq hqr hq1
     apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
-    have heq : cuspPullback F =ᶠ[𝓝 q] (fun z ↦ z ^ ρ * ∑' s, a s * z ^ s) := by
+    have heq : (UpperHalfPlane.cuspFunction 1) F =ᶠ[𝓝 q] (fun z ↦ z ^ ρ * ∑' s, a s * z ^ s) := by
       filter_upwards [isOpen_slitPlane.mem_nhds hq,
         Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) r by simpa using hqr),
         Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)]
@@ -326,13 +334,14 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       -∑ j ∈ Finset.range (s + N), ((α₂ + j) * fs (s + N - j) + gs (s + N - j)) * b j -
         c * ((2 * (α₁ + s) - 1) * a s + ∑ j ∈ Finset.range (s + 1), fs (s - j) * a j))
     (hseries : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      cuspPullback F q = q ^ α₂ * (∑' s, b s * q ^ s) +
+      (UpperHalfPlane.cuspFunction 1) F q = q ^ α₂ * (∑' s, b s * q ^ s) +
         c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) :
     (∀ q, ‖q‖ < r → Summable fun s ↦ b s * q ^ s) ∧
-      DifferentiableOn ℂ (cuspPullback F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1} ∧
+      DifferentiableOn ℂ ((UpperHalfPlane.cuspFunction 1) F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ <
+        1} ∧
       ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
         secondOrderSerreOperator k B₁ B₀ F
-          (UpperHalfPlane.ofComplex (cuspLogLift q)) = 0 := by
+          (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
   have hreg := TauCeti.regularSingular_log_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
     (a := a) (b := b) (α₁ := α₁) (α₂ := α₂) (c := c) (N := N)
     (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
@@ -346,7 +355,7 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
     exact (differentiableAt_cuspPullback hF hq.1 hq.2.2).differentiableWithinAt
   · intro q hq hqr hq1
     apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
-    have heq : cuspPullback F =ᶠ[𝓝 q]
+    have heq : (UpperHalfPlane.cuspFunction 1) F =ᶠ[𝓝 q]
         (fun z ↦ z ^ α₂ * (∑' s, b s * z ^ s) +
           c * (z ^ α₁ * (∑' s, a s * z ^ s) * log z)) := by
       filter_upwards [isOpen_slitPlane.mem_nhds hq,
