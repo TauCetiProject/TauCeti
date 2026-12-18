@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
-import TauCeti.Geometry.Manifold.MFDeriv.Prod.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.Separation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Real
 
@@ -50,7 +50,7 @@ file proves the horizontality half of that description. A diffeomorphism equal t
 near the boundary preserves every horizontal segment exactly when its pushforward of `∂_x` is
 horizontal, that is, when its differential sends each horizontal tangent vector `(v, 0)` to a
 vector with vanishing second component
-(`TauCeti.mem_horizontalRectangleDiff_iff_mfderiv_apply_snd_eq_zero`): along each segment its
+(`TauCeti.mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero`): along each segment its
 second coordinate then has zero differential, and it is the identity on the left side. Such a
 diffeomorphism is strictly increasing on each segment
 (`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`), since it is injective and fixes
@@ -86,7 +86,7 @@ the point jointly.
 * `TauCeti.contractibleSpace_horizontalRectangleDiff`: the diffeomorphisms of `[a, b] × [c, d]`
   equal to the identity near the boundary and preserving the second coordinate form a contractible
   space.
-* `TauCeti.mem_horizontalRectangleDiff_iff_mfderiv_apply_snd_eq_zero`: a diffeomorphism equal to
+* `TauCeti.mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero`: a diffeomorphism equal to
   the identity near the boundary preserves the second coordinate exactly when its pushforward of
   `∂_x` is horizontal.
 * `TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`: a diffeomorphism preserving the
@@ -508,7 +508,7 @@ In Smale's proof that the diffeomorphisms of the square equal to the identity ne
 form a contractible space, this is the horizontality half of the description of the fibre over
 `∂_x` of the map `f ↦ f_* ∂_x / |f_* ∂_x|`; such an `f` is increasing on each horizontal segment
 (`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`). -/
-theorem mem_horizontalRectangleDiff_iff_mfderiv_apply_snd_eq_zero (hn : n ≠ 0)
+theorem mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero (hn : n ≠ 0)
     {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)} :
     f ∈ horizontalRectangleDiff a b c d n ↔
       f ∈ Diffeomorph.nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)) ∧
@@ -516,10 +516,10 @@ theorem mem_horizontalRectangleDiff_iff_mfderiv_apply_snd_eq_zero (hn : n ≠ 0)
           (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p (v, 0)).2 = 0 := by
   have hdiff := f.contMDiff.mdifferentiable hn
   have : PreconnectedSpace (Icc a b) := Subtype.preconnectedSpace isPreconnected_Icc
-  refine ⟨fun hf ↦ ⟨hf.1, fun p v ↦ (hdiff p).mfderiv_apply_snd_of_forall_snd_eq
+  refine ⟨fun hf ↦ ⟨hf.1, fun p v ↦ (hdiff p).snd_mfderiv_apply_of_forall_snd_eq
     (Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2) (v, 0)⟩, fun ⟨hfix, hzero⟩ ↦
     ⟨hfix, Diffeomorph.mem_sndPreservingSubgroup_iff.mpr
-      (hdiff.snd_apply_eq_of_mfderiv_apply_snd_eq_zero (x₀ := ⊥)
+      (hdiff.snd_apply_eq_of_snd_mfderiv_apply_eq_zero (x₀ := ⊥)
         (fun y ↦ by rw [(apply_bot_top_eq hfix y).1]) hzero)⟩⟩
 
 open Fact.Manifold in
