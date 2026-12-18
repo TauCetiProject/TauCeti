@@ -177,4 +177,11 @@ lemma homOfLE_fromPreimage (A : X.Subcomplex) (p : Y ⟶ X)
 lemma not_nonempty_bot : ¬ ((⊥ : X.Subcomplex) : SSet.{u}).Nonempty :=
   (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
 
+/-- The inverse image of the empty simplicial subset is empty. -/
+@[simp]
+lemma preimage_bot {U V : SSet.{u}} (p : U ⟶ V) :
+    (⊥ : V.Subcomplex).preimage p = ⊥ := by
+  ext
+  simp
+
 end SSet.Subcomplex

@@ -55,6 +55,13 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D]
   {A : C} [MonObj A]
 
+/-- Forgetting a transport of modules gives transport of the underlying objects. -/
+@[simp]
+lemma eqToHom_hom {M N : Mod D A} (e : M = N) :
+    (eqToHom e).hom = eqToHom (congrArg Mod.X e) := by
+  subst N
+  simp [Mod.id_hom']
+
 /-- Construct an isomorphism of module objects from a module isomorphism between the underlying
 objects. -/
 @[to_additive /-- Construct an isomorphism of additive module objects from an additive module
