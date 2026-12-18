@@ -309,23 +309,21 @@ private def totalComplexTruncLEZeroColumnsIso
     (shiftFunctorZero' (CochainComplex (ModuleCat.{u} R) ℤ) (-0) (by simp)) ≪≫
   Functor.rightUnitor _ ≪≫
   -- the row `0` is the complex of the `H^0(F_p)`
-  NatIso.ofComponents
-    (fun K ↦ HomologicalComplex.Hom.isoOfComponents
-      (fun p ↦ (CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0).app ((F.obj K).X p))
-      fun p q _ ↦ ((CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0).hom.naturality
-        ((F.obj K).d p q)).symm)
-    fun f ↦ by
-      ext p : 1
-      simp only [comp_f, Hom.isoOfComponents_hom_f]
-      exact (CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0).hom.naturality ((F.map f).f p)
+  Functor.isoWhiskerLeft F
+    (NatIso.mapHomologicalComplex (CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0) (up ℤ))
+
+/-- The column `p` of a restriction map of `τ^{≤0} τ^{≥0} F` is the restriction map of
+`τ^{≤0} τ^{≥0} F_p`. -/
+private lemma truncLEZeroColumns_map_f {K L : (Compacts X)ᵒᵖ} (f : K ⟶ L) (p : ℤ) :
+    ((F ⋙ truncLEZeroColumns R).map f).f p = (truncLEZero (F ⋙ eval _ _ p)).map f := by
+  simp
 
 /-- The column `p` of `τ^{≤0} τ^{≥0} F` is `τ^{≤0} τ^{≥0} F_p`. -/
 private def truncLEZeroColumnsEvalIso (p : ℤ) :
     truncLEZero (F ⋙ eval _ _ p) ≅ (F ⋙ truncLEZeroColumns R) ⋙ eval _ _ p :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ by
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
     simp only [Iso.refl_hom, Category.comp_id, Category.id_comp]
-    -- both sides are, by definition, `τ^{≤0} τ^{≥0}` applied to the column `p` of `F.map _`
-    rfl
+    rw [Functor.comp_map (F ⋙ truncLEZeroColumns R), eval_map, truncLEZeroColumns_map_f]
 
 include hF in
 /-- The total complex of `τ^{≥0} F` vanishes in degrees below `a`. -/
@@ -351,6 +349,12 @@ private abbrev ιTruncLEZeroColumnsApp : F ⋙ truncLEZeroColumns R ⟶ F ⋙ tr
     (Functor.whiskerLeft ((embeddingUpIntGE 0).truncGEFunctor _)
       ((embeddingUpIntLE 0).ιTruncLENatTrans _) ≫ (Functor.rightUnitor _).hom) (up ℤ))
 
+/-- The column `p` of the columnwise inclusion of `τ^{≤0} τ^{≥0} F` into `τ^{≥0} F` is the
+inclusion for `F_p`. -/
+private lemma ιTruncLEZeroColumnsApp_app_f (K : (Compacts X)ᵒᵖ) (p : ℤ) :
+    ((ιTruncLEZeroColumnsApp F).app K).f p = (ιTruncLEZero (F ⋙ eval _ _ p)).app K := by
+  simp
+
 variable [CompactSpace X] [T2Space X] [∀ K, (F.obj K).HasTotal (up ℤ)]
   (hcol : ∀ p, a ≤ p → p ≤ b → IsPure (F ⋙ eval _ _ p))
 
@@ -358,6 +362,13 @@ variable [CompactSpace X] [T2Space X] [∀ K, (F.obj K).HasTotal (up ℤ)]
 private abbrev πTruncGEZeroColumnsApp : F ⟶ F ⋙ truncGEZeroColumns R :=
   F.rightUnitor.inv ≫ Functor.whiskerLeft F ((Functor.mapHomologicalComplexIdIso _ (up ℤ)).inv ≫
     NatTrans.mapHomologicalComplex ((embeddingUpIntGE 0).πTruncGENatTrans _) (up ℤ))
+
+omit [CompactSpace X] [T2Space X] [∀ K, (F.obj K).HasTotal (up ℤ)] in
+/-- The column `p` of the columnwise projection of `F` onto `τ^{≥0} F` is the projection of
+`F_p`. -/
+private lemma πTruncGEZeroColumnsApp_app_f (K : (Compacts X)ᵒᵖ) (p : ℤ) :
+    ((πTruncGEZeroColumnsApp F).app K).f p = (πTruncGEZero (F ⋙ eval _ _ p)).app K := by
+  simp
 
 include hF hcol in
 /-- Since the columns of `F` have no cohomology in negative degrees, the projection onto
@@ -371,10 +382,8 @@ private lemma quasiIso_totalComplex_πTruncGEZeroColumns_app
       by_cases hp : p < a ∨ b < p
       · exact quasiIso_of_acyclic _ (acyclic_of_isZero _ (hF K p hp))
           (acyclic_of_isZero _ (isZero_truncGEZeroColumns_X F a b hF K p hp))
-      -- the column `p` of the projection is, by definition, the projection of `F_p`
-      · have h := quasiIso_πTruncGEZero_app (hcol p (by omega) (by omega)) K
-        rw [πTruncGEZero_app] at h
-        exact h)
+      · rw [πTruncGEZeroColumnsApp_app_f]
+        exact quasiIso_πTruncGEZero_app (hcol p (by omega) (by omega)) K)
 
 omit [∀ K, (F.obj K).HasTotal (up ℤ)] in
 include hF hcol in
@@ -395,11 +404,9 @@ private lemma quasiIso_totalComplex_ιTruncLEZeroColumns_app
       · exact quasiIso_of_acyclic _
           (acyclic_of_isZero _ (isZero_truncLEZeroColumns_X F a b hF K p hp))
           (acyclic_of_isZero _ (isZero_truncGEZeroColumns_X F a b hF K p hp))
-      -- the column `p` of the inclusion is, by definition, the inclusion for `F_p`
-      · have h := quasiIso_ιTruncLEZero_app (hcol p (by omega) (by omega)) K
-          (hK p (by omega) (by omega))
-        rw [ιTruncLEZero_app] at h
-        exact h)
+      · rw [ιTruncLEZeroColumnsApp_app_f]
+        exact quasiIso_ιTruncLEZero_app (hcol p (by omega) (by omega)) K
+          (hK p (by omega) (by omega)))
 
 include hF hcol in
 /-- **Pardon, Proposition A.5.4, for finite sequences.** Let `F` be a K-presheaf of double

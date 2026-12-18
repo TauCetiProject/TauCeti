@@ -42,7 +42,9 @@ of a complex strictly bounded below by `n`, the cohomology is the kernel of the 
   strictly bounded below by `n`, then `K.truncLE n` is concentrated in degree `n`, where it is
   the cohomology `K.homology n`, naturally in `K`.
 * `CochainComplex.truncGETruncLEXIsoHomologyNatIso`: for any complex `K`, the degree `n` term of
-  `τ^{≤ n} τ^{≥ n} K` is the cohomology `K.homology n`, naturally in `K`.
+  `τ^{≤ n} τ^{≥ n} K` is the cohomology `K.homology n`, naturally in `K`;
+  `CochainComplex.truncGETruncLEXIsoHomologyNatIso_hom_app_homologyMap_πTruncGE` describes its
+  components.
 * `CochainComplex.isGE_shortComplexTruncLE_X₃`,
   `CochainComplex.isStrictlyGE_shortComplexTruncLE_X₃`: the cokernel of `K.truncLE n ⟶ K` is
   exact in degrees at most `n` and keeps the strict lower bounds of `K`.
@@ -200,6 +202,17 @@ noncomputable def truncGETruncLEXIsoHomologyNatIso (n : ℤ) :
         ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
       congr 1
       exact πTruncGE_naturality f n
+
+/-- Followed by the map induced on cohomology by the projection `K ⟶ K.truncGE n`, the component
+of `CochainComplex.truncGETruncLEXIsoHomologyNatIso` at `K` is
+`CochainComplex.truncLEXIsoHomology` for `K.truncGE n`. -/
+@[reassoc (attr := simp)]
+lemma truncGETruncLEXIsoHomologyNatIso_hom_app_homologyMap_πTruncGE (n : ℤ)
+    (K : CochainComplex A ℤ) :
+    (truncGETruncLEXIsoHomologyNatIso A n).hom.app K ≫
+        HomologicalComplex.homologyMap (K.πTruncGE n) n =
+      ((K.truncGE n).truncLEXIsoHomology n).hom := by
+  simp [truncGETruncLEXIsoHomologyNatIso]
 
 end TruncGETruncLE
 

@@ -228,10 +228,7 @@ coproducts when its columns vanish outside `[a, b]`. -/
 lemma hasTotal_of_isZero_X [Preadditive C] [HasFiniteCoproducts C]
     (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
     (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) : L.HasTotal (ComplexShape.up ℤ) :=
-  hasTotal_of_finite_setOf_not_isZero_X _ L ((Set.finite_Icc a b).subset fun p hp ↦ by
-      by_contra h
-      exact hp (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
-    fun _ _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h
+  hasTotal_of_finite_antidiagonals L (finite_antidiagonals_of_isZero_X L a b hL)
 
 /-- The total complex of a double complex indexed by `ℤ × ℤ` vanishes in the degrees below
 `a + m` when its columns vanish below `a` and every column vanishes below degree `m`: every term
