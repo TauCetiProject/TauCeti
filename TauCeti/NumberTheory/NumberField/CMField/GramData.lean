@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Integral Gram data for counting definite Hermitian lattices

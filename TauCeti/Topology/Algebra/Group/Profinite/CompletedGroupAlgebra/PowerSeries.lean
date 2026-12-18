@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.Algebra.MonoidAlgebra.Cyclic
 public import TauCeti.NumberTheory.Padics.BinomialSeries
-public import TauCeti.NumberTheory.Padics.PowerSeries
+public import TauCeti.NumberTheory.Padics.PowerSeries.Basic
 public import TauCeti.NumberTheory.Padics.MonoidAlgebra
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Evaluation

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ein
 public import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Complex.HalfPlaneUnbounded
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -32,8 +33,9 @@ All three entire functions are combinations of `Ein(±z)` and `Ein(±iz)`; in pa
 = Cin(z) + i Si(z)`. Their derivatives follow from those of `Ein`; parity and conjugation
 symmetry follow directly from the defining integrals. The limit `Si(x) → π/2` (DLMF 6.2.14) is
 the Dirichlet integral; along every horizontal ray `Si(z + t) − Si(t) → 0` by the mean value
-inequality, which gives DLMF 6.2.11 as an improper integral. The limit `Ci(x) → 0` follows from
-`Ci(x) − i si(x) = −E₁(ix)` and the bound `‖E₁(z)‖ ≤ 1/‖z‖` on the closed right half-plane.
+inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-plane `Si` and
+`Ci` are combinations of `E₁(±iz)` (DLMF 6.5.5–6.5.6), and the bound
+`‖E₁(w)‖ ≤ e^{−Re w}/|Im w|` shows that `Ci(z + t) → 0` along every horizontal ray.
 
 ## Main definitions
 
@@ -52,14 +54,23 @@ inequality, which gives DLMF 6.2.11 as an improper integral. The limit `Ci(x) �
 * `TauCeti.differentiable_sinIntegral`, `TauCeti.differentiable_cosIntegralCin`,
   `TauCeti.differentiable_sinhIntegral`: `Si`, `Cin` and `Shi` are entire, with derivatives
   `sin z / z`, `(1 − cos z)/z` and `sinh z / z` for `z ≠ 0` (`TauCeti.hasDerivAt_sinIntegral` and
-  its companions) and `1`, `0`, `1` at `0` (for `Cin` the junk value `0/0 = 0` is the derivative).
+  its companions) and `1`, `0`, `1` at `0` (for `Cin` the junk value `0/0 = 0` is the derivative);
+  the same for `si` (`TauCeti.hasDerivAt_sinIntegralTail`), with `@[simp]` `deriv` forms
+  (`TauCeti.deriv_sinIntegral` and its companions).
 * `TauCeti.hasDerivAt_cosIntegral`, `TauCeti.hasDerivAt_coshIntegral`: `Ci′(z) = cos z / z` and
-  `Chi′(z) = cosh z / z` on `slitPlane`.
+  `Chi′(z) = cosh z / z` on `slitPlane`, so both are holomorphic there
+  (`TauCeti.differentiableOn_cosIntegral`, `TauCeti.differentiableOn_coshIntegral`).
+* `TauCeti.odd_sinIntegral`, `TauCeti.even_cosIntegralCin`, `TauCeti.odd_sinhIntegral`: parity.
 * `TauCeti.sinIntegral_conj` and its companions: `Si`, `Cin`, `Shi` commute with conjugation,
   and `Ci`, `Chi` do so on `slitPlane`; all five are real on the closed positive real axis, and
   `TauCeti.sinIntegral_ofReal`: `Si(x) = Real.sineIntegral x`.
 * `TauCeti.tendsto_sinIntegral_ofReal_atTop`, `TauCeti.tendsto_cosIntegral_ofReal_atTop`:
-  `Si(x) → π/2` and `Ci(x) → 0` as `x → +∞` (DLMF 6.2.14).
+  `Si(x) → π/2` and `Ci(x) → 0` as `x → +∞` (DLMF 6.2.14), with `si(x) → 0`
+  (`TauCeti.tendsto_sinIntegralTail_ofReal_atTop`). Along every horizontal ray,
+  `Si(z + t) → π/2`, `si(z + t) → 0` and `Ci(z + t) → 0`
+  (`TauCeti.tendsto_sinIntegral_add_ofReal_atTop`,
+  `TauCeti.tendsto_sinIntegralTail_add_ofReal_atTop`,
+  `TauCeti.tendsto_cosIntegral_add_ofReal_atTop`).
 * `TauCeti.tendsto_integral_sin_div_add_atTop`: DLMF 6.2.11, `si(z) = −∫_z^∞ sin t / t dt`
   along the horizontal ray from `z`, as an improper integral.
 * `TauCeti.cosIntegral_continuation_add_pi_mul_I`,
@@ -70,6 +81,8 @@ inequality, which gives DLMF 6.2.11 as an improper integral. The limit `Ci(x) �
   `Ci(−z) = Ci(z) ∓ πi` and `Chi(−z) = Chi(z) ∓ πi` when `ph(−z) = ph z ∓ π`.
 * `TauCeti.coshIntegral_eq_cosIntegral_I_mul`: `Chi(z) = Ci(iz) − πi/2` for `z ≠ 0` with
   `ph z ≤ π/2` (DLMF 6.5.4).
+* `TauCeti.sinIntegral_eq_expIntegralE`, `TauCeti.cosIntegral_eq_expIntegralE`: DLMF 6.5.5–6.5.6,
+  `Si(z) = (i/2)(E₁(−iz) − E₁(iz)) + π/2` and `Ci(z) = −(E₁(iz) + E₁(−iz))/2` for `Re z > 0`.
 
 ## References
 
@@ -257,6 +270,7 @@ theorem hasDerivAt_sinIntegral_zero : HasDerivAt sinIntegral 1 0 := by
   ring
 
 /-- `Si` is entire. -/
+@[fun_prop]
 theorem differentiable_sinIntegral : Differentiable ℂ sinIntegral := by
   rw [funext sinIntegral_eq_expIntegralEin]
   exact ((differentiable_expIntegralEin.comp (differentiable_id.const_mul I)).sub
@@ -281,6 +295,7 @@ theorem hasDerivAt_cosIntegralCin (z : ℂ) :
   ring
 
 /-- `Cin` is entire. -/
+@[fun_prop]
 theorem differentiable_cosIntegralCin : Differentiable ℂ cosIntegralCin := by
   rw [funext cosIntegralCin_eq_expIntegralEin]
   exact ((differentiable_expIntegralEin.comp (differentiable_id.const_mul I)).add
@@ -305,6 +320,7 @@ theorem hasDerivAt_sinhIntegral_zero : HasDerivAt sinhIntegral 1 0 := by
   rw [one_mul, neg_mul, I_mul_I, neg_neg]
 
 /-- `Shi` is entire. -/
+@[fun_prop]
 theorem differentiable_sinhIntegral : Differentiable ℂ sinhIntegral := by
   rw [funext sinhIntegral_eq_neg_I_mul_sinIntegral]
   exact (differentiable_sinIntegral.comp (differentiable_id.const_mul I)).const_mul _
@@ -331,6 +347,78 @@ theorem hasDerivAt_coshIntegral {z : ℂ} (hz : z ∈ slitPlane) :
   field_simp
   ring
 
+/-- `Ci` is holomorphic on `slitPlane`. -/
+theorem differentiableOn_cosIntegral : DifferentiableOn ℂ cosIntegral slitPlane :=
+  fun _ hz ↦ (hasDerivAt_cosIntegral hz).differentiableAt.differentiableWithinAt
+
+/-- `Chi` is holomorphic on `slitPlane`. -/
+theorem differentiableOn_coshIntegral : DifferentiableOn ℂ coshIntegral slitPlane :=
+  fun _ hz ↦ (hasDerivAt_coshIntegral hz).differentiableAt.differentiableWithinAt
+
+/-- `si′(z) = sin z / z` for `z ≠ 0`. -/
+theorem hasDerivAt_sinIntegralTail {z : ℂ} (hz : z ≠ 0) :
+    HasDerivAt sinIntegralTail (Complex.sin z / z) z := by
+  rw [funext sinIntegralTail_def]
+  exact (hasDerivAt_sinIntegral hz).sub_const _
+
+/-- `si′(0) = 1`. -/
+theorem hasDerivAt_sinIntegralTail_zero : HasDerivAt sinIntegralTail 1 0 := by
+  rw [funext sinIntegralTail_def]
+  exact hasDerivAt_sinIntegral_zero.sub_const _
+
+/-- `si` is entire. -/
+@[fun_prop]
+theorem differentiable_sinIntegralTail : Differentiable ℂ sinIntegralTail := by
+  rw [funext sinIntegralTail_def]
+  fun_prop
+
+/-- `Si′(z) = sin z / z` for `z ≠ 0`. -/
+@[simp]
+theorem deriv_sinIntegral {z : ℂ} (hz : z ≠ 0) : deriv sinIntegral z = Complex.sin z / z :=
+  (hasDerivAt_sinIntegral hz).deriv
+
+/-- `Si′(0) = 1`. -/
+@[simp]
+theorem deriv_sinIntegral_zero : deriv sinIntegral 0 = 1 :=
+  hasDerivAt_sinIntegral_zero.deriv
+
+/-- `si′(z) = sin z / z` for `z ≠ 0`. -/
+@[simp]
+theorem deriv_sinIntegralTail {z : ℂ} (hz : z ≠ 0) :
+    deriv sinIntegralTail z = Complex.sin z / z :=
+  (hasDerivAt_sinIntegralTail hz).deriv
+
+/-- `si′(0) = 1`. -/
+@[simp]
+theorem deriv_sinIntegralTail_zero : deriv sinIntegralTail 0 = 1 :=
+  hasDerivAt_sinIntegralTail_zero.deriv
+
+/-- `Cin′(z) = (1 − cos z)/z`; at `z = 0` both sides are `0`. -/
+@[simp]
+theorem deriv_cosIntegralCin (z : ℂ) : deriv cosIntegralCin z = (1 - Complex.cos z) / z :=
+  (hasDerivAt_cosIntegralCin z).deriv
+
+/-- `Shi′(z) = sinh z / z` for `z ≠ 0`. -/
+@[simp]
+theorem deriv_sinhIntegral {z : ℂ} (hz : z ≠ 0) : deriv sinhIntegral z = Complex.sinh z / z :=
+  (hasDerivAt_sinhIntegral hz).deriv
+
+/-- `Shi′(0) = 1`. -/
+@[simp]
+theorem deriv_sinhIntegral_zero : deriv sinhIntegral 0 = 1 :=
+  hasDerivAt_sinhIntegral_zero.deriv
+
+/-- `Ci′(z) = cos z / z` on `slitPlane`. -/
+@[simp]
+theorem deriv_cosIntegral {z : ℂ} (hz : z ∈ slitPlane) : deriv cosIntegral z = Complex.cos z / z :=
+  (hasDerivAt_cosIntegral hz).deriv
+
+/-- `Chi′(z) = cosh z / z` on `slitPlane`. -/
+@[simp]
+theorem deriv_coshIntegral {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv coshIntegral z = Complex.cosh z / z :=
+  (hasDerivAt_coshIntegral hz).deriv
+
 /-! ### Values at `0`, parity and conjugation -/
 
 /-- `Si(0) = 0`. -/
@@ -348,6 +436,11 @@ theorem cosIntegralCin_zero : cosIntegralCin 0 = 0 := by
 theorem sinhIntegral_zero : sinhIntegral 0 = 0 := by
   simp [sinhIntegral_def]
 
+/-- `si(0) = −π/2`. -/
+@[simp]
+theorem sinIntegralTail_zero : sinIntegralTail 0 = -(π / 2) := by
+  simp [sinIntegralTail_def]
+
 /-- `Si` is odd. -/
 @[simp]
 theorem sinIntegral_neg (z : ℂ) : sinIntegral (-z) = -sinIntegral z := by
@@ -363,10 +456,27 @@ theorem cosIntegralCin_neg (z : ℂ) : cosIntegralCin (-z) = cosIntegralCin z :=
 theorem sinhIntegral_neg (z : ℂ) : sinhIntegral (-z) = -sinhIntegral z := by
   simp only [sinhIntegral_def, neg_mul, Complex.sinh_neg, neg_div, intervalIntegral.integral_neg]
 
+/-- `Si` is an odd function. -/
+theorem odd_sinIntegral : Function.Odd sinIntegral :=
+  sinIntegral_neg
+
+/-- `Cin` is an even function. -/
+theorem even_cosIntegralCin : Function.Even cosIntegralCin :=
+  cosIntegralCin_neg
+
+/-- `Shi` is an odd function. -/
+theorem odd_sinhIntegral : Function.Odd sinhIntegral :=
+  sinhIntegral_neg
+
 /-- `Si(conj z)` is the conjugate of `Si(z)`. -/
 theorem sinIntegral_conj (z : ℂ) : sinIntegral (conj z) = conj (sinIntegral z) := by
   simp only [sinIntegral_def, intervalIntegral.integral_of_le zero_le_one, ← integral_conj,
     map_div₀, ← Complex.sin_conj, map_mul, Complex.conj_ofReal]
+
+/-- `si(conj z)` is the conjugate of `si(z)`. -/
+theorem sinIntegralTail_conj (z : ℂ) : sinIntegralTail (conj z) = conj (sinIntegralTail z) := by
+  simp only [sinIntegralTail_def, sinIntegral_conj, map_sub, map_div₀, Complex.conj_ofReal,
+    map_ofNat]
 
 /-- `Cin(conj z)` is the conjugate of `Cin(z)`. -/
 theorem cosIntegralCin_conj (z : ℂ) : cosIntegralCin (conj z) = conj (cosIntegralCin z) := by
@@ -490,6 +600,16 @@ theorem tendsto_sinIntegral_add_ofReal_atTop (z : ℂ) :
     rw [add_comm z]
     exact norm_sinIntegral_add_sub_le z ht
   simpa using hd.add tendsto_sinIntegral_ofReal_atTop
+
+/-- `si(z + t) → 0` as `t → +∞`, along every horizontal ray. -/
+theorem tendsto_sinIntegralTail_add_ofReal_atTop (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ sinIntegralTail (z + t)) atTop (𝓝 0) := by
+  simpa [sinIntegralTail_def] using (tendsto_sinIntegral_add_ofReal_atTop z).sub_const (π / 2 : ℂ)
+
+/-- `si(x) → 0` as `x → +∞` along the real axis. -/
+theorem tendsto_sinIntegralTail_ofReal_atTop :
+    Tendsto (fun x : ℝ ↦ sinIntegralTail x) atTop (𝓝 0) := by
+  simpa using tendsto_sinIntegralTail_add_ofReal_atTop 0
 
 /-- `∫₀^T sin(z + t)/(z + t) dt = Si(z + T) − Si(z)`. -/
 private theorem integral_sin_div_add (z : ℂ) (T : ℝ) :
@@ -631,31 +751,77 @@ theorem coshIntegral_eq_cosIntegral_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z
   rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, hlog]
   ring
 
-/-- On the positive real axis, `Ci(x) − i si(x) = −E₁(ix)`. -/
-private theorem cosIntegral_sub_I_mul_sinIntegralTail_ofReal {x : ℝ} (hx : 0 < x) :
-    cosIntegral x - I * sinIntegralTail x = -expIntegralE 1 (I * x) := by
-  have hmem : I * x ∈ slitPlane := by
-    rw [mem_slitPlane_iff]
-    right
-    simp [hx.ne']
-  have hlog : log (I * x) = Real.log x + π / 2 * I := by
-    rw [mul_comm, Complex.log_ofReal_mul hx I_ne_zero, log_I]
-  rw [expIntegralE_one hmem, expIntegralEin_I_mul, hlog, cosIntegral_def, sinIntegralTail_def,
-    Complex.ofReal_log hx.le]
+/-! ### The exponential integral forms in the right half-plane, and `Ci(x) → 0` -/
+
+/-- DLMF 6.2.4 at `iz` for `Re z > 0`: `E₁(iz) = Ein(iz) − ln z − πi/2 − γ`. -/
+private theorem expIntegralE_one_I_mul {z : ℂ} (hz : 0 < z.re) :
+    expIntegralE 1 (I * z) =
+      expIntegralEin (I * z) - log z - π / 2 * I - Real.eulerMascheroniConstant := by
+  have hz0 : z ≠ 0 := fun h ↦ hz.ne' (by rw [h, zero_re])
+  have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
+  rw [expIntegralE_one (mem_slitPlane_iff.2 (Or.inr (by simp [hz.ne']))),
+    Complex.log_mul I_ne_zero hz0 ⟨by linarith [arg_I, Real.pi_pos], by linarith [arg_I]⟩, log_I]
   ring
 
-/-- **DLMF 6.2.14**: `Ci(x) → 0` as `x → +∞` along the real axis. -/
+/-- DLMF 6.2.4 at `−iz` for `Re z > 0`: `E₁(−iz) = Ein(−iz) − ln z + πi/2 − γ`. -/
+private theorem expIntegralE_one_neg_I_mul {z : ℂ} (hz : 0 < z.re) :
+    expIntegralE 1 (-I * z) =
+      expIntegralEin (-I * z) - log z + π / 2 * I - Real.eulerMascheroniConstant := by
+  have hz0 : z ≠ 0 := fun h ↦ hz.ne' (by rw [h, zero_re])
+  have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
+  rw [expIntegralE_one (mem_slitPlane_iff.2 (Or.inr (by simp [hz.ne']))),
+    Complex.log_mul (neg_ne_zero.2 I_ne_zero) hz0 ⟨by linarith [arg_neg_I],
+      by linarith [arg_neg_I, Real.pi_pos]⟩, log_neg_I]
+  ring
+
+/-- **DLMF 6.5.5**: `Si(z) = (i/2)(E₁(−iz) − E₁(iz)) + π/2` for `Re z > 0`. -/
+theorem sinIntegral_eq_expIntegralE {z : ℂ} (hz : 0 < z.re) :
+    sinIntegral z = I / 2 * (expIntegralE 1 (-I * z) - expIntegralE 1 (I * z)) + π / 2 := by
+  rw [expIntegralE_one_I_mul hz, expIntegralE_one_neg_I_mul hz, sinIntegral_eq_expIntegralEin,
+    mul_comm (2 : ℂ) I, ← div_div, div_I]
+  linear_combination (-(π : ℂ) / 2) * I_sq
+
+/-- **DLMF 6.5.6**: `Ci(z) = −(E₁(iz) + E₁(−iz))/2` for `Re z > 0`. -/
+theorem cosIntegral_eq_expIntegralE {z : ℂ} (hz : 0 < z.re) :
+    cosIntegral z = -(expIntegralE 1 (I * z) + expIntegralE 1 (-I * z)) / 2 := by
+  rw [expIntegralE_one_I_mul hz, expIntegralE_one_neg_I_mul hz, cosIntegral_def,
+    cosIntegralCin_eq_expIntegralEin]
+  ring
+
+/-- `‖E₁(±iw)‖ ≤ e^{|Im w|}/Re w` for `Re w > 0`. -/
+private theorem norm_expIntegralE_one_I_mul_le {c w : ℂ} (hc : c = I ∨ c = -I) (hw : 0 < w.re) :
+    ‖expIntegralE 1 (c * w)‖ ≤ Real.exp |w.im| / w.re := by
+  have him : |(c * w).im| = w.re := by rcases hc with rfl | rfl <;> simp [abs_of_pos hw]
+  have hre : -(c * w).re ≤ |w.im| := by
+    rcases hc with rfl | rfl <;> simp [le_abs_self, neg_le_abs]
+  have h := norm_expIntegralE_one_le_exp_div_abs_im (z := c * w)
+    (by rw [← abs_ne_zero, him]; exact hw.ne')
+  rw [him] at h
+  exact h.trans (by gcongr)
+
+/-- `E₁(±i(z + t)) → 0` as `t → +∞`. -/
+private theorem tendsto_expIntegralE_one_I_mul_add_atTop {c : ℂ} (hc : c = I ∨ c = -I) (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ expIntegralE 1 (c * (z + t))) atTop (𝓝 0) := by
+  have hden : Tendsto (fun t : ℝ ↦ z.re + t) atTop atTop :=
+    tendsto_atTop_add_const_left _ _ tendsto_id
+  refine squeeze_zero_norm' ?_ ((tendsto_const_nhds (x := Real.exp |z.im|)).div_atTop hden)
+  filter_upwards [eventually_lt_re_add_ofReal z 0] with t hw
+  simpa using norm_expIntegralE_one_I_mul_le hc hw
+
+/-- `Ci(z + t) → 0` as `t → +∞`, along every horizontal ray. -/
+theorem tendsto_cosIntegral_add_ofReal_atTop (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ cosIntegral (z + t)) atTop (𝓝 0) := by
+  have h := ((tendsto_expIntegralE_one_I_mul_add_atTop (Or.inl rfl) z).add
+    (tendsto_expIntegralE_one_I_mul_add_atTop (Or.inr rfl) z)).neg.div_const 2
+  rw [add_zero, neg_zero, zero_div] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_lt_re_add_ofReal z 0] with t hw
+  rw [cosIntegral_eq_expIntegralE hw]
+
+/-- **DLMF 6.2.14**: `Ci(x) → 0` as `x → +∞` along the real axis. With
+`Cin(x) − ln x − γ = −Ci(x)`, this fixes the sign of `Cin` in DLMF 6.2.13. -/
 theorem tendsto_cosIntegral_ofReal_atTop :
     Tendsto (fun x : ℝ ↦ cosIntegral x) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ tendsto_inv_atTop_zero
-  filter_upwards [eventually_gt_atTop 0] with x hx
-  have hre : (cosIntegral x).re = (cosIntegral x - I * sinIntegralTail x).re := by
-    simp [sinIntegralTail_def]
-  rw [← Complex.abs_re_eq_norm.2 (cosIntegral_ofReal_im hx.le), hre,
-    cosIntegral_sub_I_mul_sinIntegralTail_ofReal hx]
-  refine (Complex.abs_re_le_norm _).trans ?_
-  rw [norm_neg]
-  refine (norm_expIntegralE_one_le (by simp)).trans_eq ?_
-  simp [abs_of_pos hx]
+  simpa using tendsto_cosIntegral_add_ofReal_atTop 0
 
 end TauCeti

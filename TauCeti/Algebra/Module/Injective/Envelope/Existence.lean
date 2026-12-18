@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 import TauCeti.Algebra.Module.Injective.Basic
+import TauCeti.Order.MaximalDisjoint
 import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 
 /-!
@@ -62,10 +63,7 @@ theorem moduleInjective_of_maximal_isEssential [Module.Injective R Q] {N E : Sub
     (hE : Maximal (fun P : Submodule R Q => N ≤ P ∧ IsEssential (N.comap P.subtype)) E) :
     Module.Injective R E := by
   -- Zorn's lemma gives `K` maximal among the submodules disjoint from `E`.
-  obtain ⟨K, -, hK⟩ := zorn_le_nonempty₀ {K : Submodule R Q | Disjoint E K}
-    (fun c hcS hc y _ =>
-      ⟨sSup c, hc.directedOn.disjoint_sSup_right.mpr fun _ hL => hcS hL, fun z hz => le_sSup hz⟩)
-    ⊥ disjoint_bot_right
+  obtain ⟨K, -, hK⟩ := (disjoint_bot_right (a := E)).exists_le_maximal_disjoint
   -- `E` embeds into `Q ⧸ K`, with essential image by the maximality of `K`.
   let j : E →ₗ[R] Q ⧸ K := K.mkQ ∘ₗ E.subtype
   have hj : Function.Injective j := by
