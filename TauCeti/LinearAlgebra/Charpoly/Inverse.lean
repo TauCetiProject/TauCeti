@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
 # The characteristic polynomial of an inverse endomorphism
@@ -168,5 +169,20 @@ theorem charpoly_of_mul_eq_one_of_charpoly_eq {K V : Type*} [Field K] [AddCommGr
   have hdet : LinearMap.det g = q⁻¹ :=
     eq_inv_of_mul_eq_one_left (by rw [← hq, ← map_mul, h, map_one])
   rw [charpoly_of_mul_eq_one_of_finrank_eq_two h2 h, ha, hdet, div_eq_mul_inv]
+
+/-- If two endomorphisms have the same characteristic polynomial, so do their
+inverses. The two modules may differ. -/
+theorem charpoly_eq_of_charpoly_eq_of_mul_eq_one
+    {N : Type*} [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+    {f' g' : Module.End R N} (he : f.charpoly = f'.charpoly)
+    (h : g * f = 1) (h' : g' * f' = 1) : g.charpoly = g'.charpoly := by
+  nontriviality R
+  have hd : finrank R M = finrank R N := by
+    rw [← f.charpoly_natDegree, ← f'.charpoly_natDegree, he]
+  have hdet : g.det = g'.det := by
+    apply left_inv_eq_right_inv (a := f.det)
+    · rw [← map_mul, h, map_one]
+    · rw [det_eq_of_charpoly_eq he, mul_comm, ← map_mul, h', map_one]
+  rw [charpoly_of_mul_eq_one h, charpoly_of_mul_eq_one h', hd, hdet, he]
 
 end LinearMap
