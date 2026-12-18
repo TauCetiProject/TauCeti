@@ -82,7 +82,7 @@ closure as its scheme-theoretic inverse image. -/
 theorem comap_ker_projι_homogeneousRelations [PerfectField K] :
     (homogeneousRelations K B).projι.ker.comap (projectiveCoeffMap σ K F) =
       weightedEvalImageIdeal B hn := by
-  rw [HomogeneousIdeal.ker_projι, comap_projectiveVanishingIdeal,
+  rw [HomogeneousIdeal.ker_projι, comap_projectiveCoeffMap_projectiveVanishingIdeal,
     weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn]
 
 include hU hs in
@@ -92,7 +92,7 @@ theorem topologicalKrullDim_weightedEvalImageIdeal [Finite σ] :
       topologicalKrullDim (homogeneousRelations K B).projι.ker.subscheme := by
   rw [weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn,
     HomogeneousIdeal.ker_projι]
-  exact topologicalKrullDim_projectiveVanishingIdeal_map σ K F _
+  exact topologicalKrullDim_projectiveVanishingIdeal_map_algebraMap σ K F _
 
 /-- The map from the analytic image closure to its model over the ground field. -/
 noncomputable def weightedEvalImageMap (hU : U ∈ 𝓝 0)
@@ -104,7 +104,8 @@ noncomputable def weightedEvalImageMap (hU : U ∈ 𝓝 0)
   subschemeMap _ _ (projectiveCoeffMap σ K F) (by
     rw [le_map_iff_comap_le, weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn,
       projectiveVanishingIdeal_def, ← le_support_iff_le_vanishingIdeal, support_comap,
-      HomogeneousIdeal.ker_projι, support_projectiveVanishingIdeal, preimage_projectiveZeroLocus])
+      HomogeneousIdeal.ker_projι, support_projectiveVanishingIdeal,
+      preimage_projectiveCoeffMap_projectiveZeroLocus])
 
 /-- The map of image closures lies over the change of coefficients. -/
 @[reassoc (attr := simp)]

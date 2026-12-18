@@ -21,7 +21,7 @@ The map on projective spaces induced by extending polynomial coefficients
 is cartesian over the coefficient rings. Over a perfect field this identifies
 the pullback of a reduced closed subscheme with the reduced closed subscheme
 of the extended equations. The underlying closed sets agree over any field,
-so dimension is preserved even for inseparable extensions.
+so, for finitely many variables, dimension is preserved even for inseparable extensions.
 -/
 
 public section
@@ -77,7 +77,7 @@ theorem isPullback_projectiveCoeffMap :
     (isBaseChange_mapAlgHom σ K L)
 
 /-- The projective zero locus of the extended equations is the inverse image as a closed set. -/
-theorem preimage_projectiveZeroLocus (I : Ideal (MvPolynomial σ K)) :
+theorem preimage_projectiveCoeffMap_projectiveZeroLocus (I : Ideal (MvPolynomial σ K)) :
     (projectiveZeroLocus (homogeneousSubmodule σ K) I).preimage
       (projectiveCoeffMap σ K L).continuous =
       projectiveZeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
@@ -90,16 +90,17 @@ variable (σ K L : Type u) [Field K] [Field L] [Algebra K L]
 
 /-- The reduced ideal sheaf defined by a system of homogeneous equations over a
 perfect field pulls back to the reduced ideal sheaf of the extended system. -/
-theorem comap_projectiveVanishingIdeal [PerfectField K] (I : Ideal (MvPolynomial σ K)) :
+theorem comap_projectiveCoeffMap_projectiveVanishingIdeal [PerfectField K]
+    (I : Ideal (MvPolynomial σ K)) :
     (projectiveVanishingIdeal (homogeneousSubmodule σ K) I).comap (projectiveCoeffMap σ K L) =
       projectiveVanishingIdeal (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
   rw [projectiveVanishingIdeal_def, projectiveVanishingIdeal_def,
     Scheme.IdealSheafData.comap_vanishingIdeal_of_geometricallyReduced
-      (isPullback_projectiveCoeffMap σ K L), preimage_projectiveZeroLocus]
+      (isPullback_projectiveCoeffMap σ K L), preimage_projectiveCoeffMap_projectiveZeroLocus]
 
-/-- Extending the field of coefficients preserves the dimension of a projective zero locus.
-The pullback can acquire nilpotents, but these do not affect its dimension. -/
-theorem topologicalKrullDim_projectiveVanishingIdeal_map [Finite σ]
+/-- Extending the field of coefficients preserves the dimension of a projective zero locus in
+finitely many variables. The pullback can acquire nilpotents, which have no effect on dimension. -/
+theorem topologicalKrullDim_projectiveVanishingIdeal_map_algebraMap [Finite σ]
     (I : Ideal (MvPolynomial σ K)) :
     topologicalKrullDim (projectiveVanishingIdeal (homogeneousSubmodule σ L)
       (I.map (map (algebraMap K L)))).subscheme =
@@ -109,7 +110,7 @@ theorem topologicalKrullDim_projectiveVanishingIdeal_map [Finite σ]
   let D := projectiveVanishingIdeal (homogeneousSubmodule σ L) (I.map (map (algebraMap K L)))
   have hs : (J.comap π).support = D.support := by
     rw [Scheme.IdealSheafData.support_comap, support_projectiveVanishingIdeal,
-      support_projectiveVanishingIdeal, preimage_projectiveZeroLocus]
+      support_projectiveVanishingIdeal, preimage_projectiveCoeffMap_projectiveZeroLocus]
   refine Eq.trans ?_ (topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
     (J.isPullback_subschemeMap_comap _ (isPullback_projectiveCoeffMap σ K L)))
   rw [← topologicalKrullDim_range_of_isPreimmersion D.subschemeι,

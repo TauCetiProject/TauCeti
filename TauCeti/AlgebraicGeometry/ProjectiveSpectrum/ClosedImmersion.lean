@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 
 /-!
@@ -134,25 +134,6 @@ open _root_.ProjectiveSpectrum HomogeneousIdeal
 variable {A B σ τ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]
   {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
-
-/-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
-@[simp]
-theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
-    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
-    (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
-      y.asHomogeneousIdeal.comap f := by
-  exact ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
-
-/-- The inverse image of a projective zero locus is cut out by the images of its equations. -/
-theorem preimage_map_zeroLocus (f : 𝒜 →+*ᵍ ℬ)
-    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
-    Proj.map f hf ⁻¹' (zeroLocus 𝒜 I) = zeroLocus ℬ (I.map f.toRingHom) := by
-  refine Set.ext fun (y : ProjectiveSpectrum ℬ) ↦ ?_
-  refine (mem_zeroLocus 𝒜 (Proj.map f hf y) I).trans ?_
-  rw [map_asHomogeneousIdeal f hf y]
-  refine Iff.trans ?_ (mem_zeroLocus ℬ y _).symm
-  exact (Ideal.map_le_iff_le_comap (f := f.toRingHom) (I := I)
-    (K := y.asHomogeneousIdeal.toIdeal)).symm
 
 /-- The projective image of a graded surjection is cut out by its kernel. -/
 theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjective f) :
