@@ -44,7 +44,7 @@ The preferred-chart identifications used here are in
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
     `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`,
     `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`, and
-    `ContMDiffAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv`:
+    `ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv`:
     chart-coordinate derivatives, variations of families of maps in tangent coordinates, and
     compact-set bounds for maps out of or into a manifold.
   - `TauCeti.tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp`: convergence of
@@ -381,32 +381,22 @@ theorem ContinuousAt.symmL_fderiv_extChartAt_comp_apply {Q : F → M} {z : F} {�
     ← TangentBundle.continuousLinearMapAt_trivializationAt (by rwa [← extChartAt_source I])]
   exact Bundle.Trivialization.symmL_continuousLinearMapAt _ hb _
 
-/-- **Variations of a family of maps in tangent coordinates.** Let `Φ t`, `t ∈ 𝕜`, be maps
-`M' → M`, jointly `C¹` in `(t, y)` at `(t₀, x)`, with `Φ t₀ = g`. Near `x`, the variation
-`∂ₜ Φ t y` at `t = t₀` is the tangent vector at `g y` whose coordinates in the tangent
-trivialization at `g x` are the `t`-derivative of the family read in the chart at `g x`. -/
-theorem ContMDiffAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
-    [IsManifold I' 1 M'] {Φ : 𝕜 → M' → M} {g : M' → M} {t₀ : 𝕜} {x : M'}
-    (hΦ : ContMDiffAt (𝓘(𝕜, 𝕜).prod I') I 1 (Function.uncurry Φ) (t₀, x)) (hg : Φ t₀ = g)
-    (v : 𝕜) :
-    ∀ᶠ y in 𝓝 x, (trivializationAt E (TangentSpace I) (g x)).symm (g y)
-      (fderiv 𝕜 (fun t ↦ extChartAt I (g x) (Φ t y)) t₀ v) =
-      mfderiv 𝓘(𝕜, 𝕜) I (fun t ↦ Φ t y) t₀ v := by
-  subst hg
-  have hΦy : ∀ᶠ y in 𝓝 x, ContMDiffAt (𝓘(𝕜, 𝕜).prod I') I 1 (Function.uncurry Φ) (t₀, y) :=
-    (continuous_const.prodMk continuous_id).continuousAt.eventually
-      ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hΦ)
-  have hgc : ContinuousAt (Φ t₀) x :=
-    ContinuousAt.comp (g := Function.uncurry Φ) (f := fun y : M' ↦ (t₀, y))
-      hΦ.continuousAt (continuous_const.prodMk continuous_id).continuousAt
-  filter_upwards [hΦy, hgc.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (Φ t₀ x))]
+/-- **Variations of a family of maps in tangent coordinates.** Let `Φ t`, `t ∈ F`, be maps
+`M' → M` such that `Φ t₀` is continuous at `x` and, for `y` near `x`, `t ↦ Φ t y` is continuous at
+`t₀`. Near `x`, the variation `∂ₜ Φ t y` at `t = t₀` in the direction `v` is the tangent vector at
+`Φ t₀ y` whose coordinates in the tangent trivialization at `Φ t₀ x` are the `t`-derivative of the
+family read in the chart at `Φ t₀ x`. Both sides are `0` where `t ↦ Φ t y` is not differentiable,
+so no differentiability is assumed. -/
+theorem ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
+    {Φ : F → M' → M} {t₀ : F} {x : M'} (hg : ContinuousAt (Φ t₀) x)
+    (hΦ : ∀ᶠ y in 𝓝 x, ContinuousAt (fun t ↦ Φ t y) t₀) (v : F) :
+    ∀ᶠ y in 𝓝 x, (trivializationAt E (TangentSpace I) (Φ t₀ x)).symm (Φ t₀ y)
+      (fderiv 𝕜 (extChartAt I (Φ t₀ x) ∘ fun t ↦ Φ t y) t₀ v) =
+      mfderiv 𝓘(𝕜, F) I (fun t ↦ Φ t y) t₀ v := by
+  filter_upwards [hΦ, hg.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (Φ t₀ x))]
     with y hy hys
-  have hγ : ContinuousAt (fun t ↦ Φ t y) t₀ :=
-    ContinuousAt.comp (g := Function.uncurry Φ) (f := fun t : 𝕜 ↦ (t, y)) hy.continuousAt
-      (continuous_id.prodMk continuous_const).continuousAt
-  rw [← hγ.symmL_fderiv_extChartAt_comp_apply hys v, Bundle.Trivialization.symmL_apply]
-  · rfl
-  · rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+  rw [← hy.symmL_fderiv_extChartAt_comp_apply hys v, Bundle.Trivialization.symmL_apply]
+  rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
 
 namespace TauCeti
 

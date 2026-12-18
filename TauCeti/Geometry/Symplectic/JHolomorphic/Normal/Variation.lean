@@ -118,14 +118,13 @@ theorem normalCauchyRiemannOperator_eq_zero_of_variation (h2 : 2 ≤ n)
     simp [hu_def, writtenInExtChartAt, hF₀, φ, ψ]
   -- Every map of the family solves the Cauchy–Riemann equation at the chart centre, so the
   -- linearization vanishes in the direction of the variation `ξ = ∂ₜ u`.
-  have hsrc : ∀ᶠ t in 𝓝 (0 : ℝ), F t x ∈ ψ.source :=
-    (ContinuousAt.comp (g := Function.uncurry F) (f := fun t : ℝ ↦ (t, x)) hF.continuousAt
-      (continuous_id.prodMk continuous_const).continuousAt).preimage_mem_nhds
-      (by simpa only [Function.comp_apply, Function.uncurry_apply_pair, congrFun hF₀ x] using
-        extChartAt_source_mem_nhds (I := I') (f x))
+  have hFc : ∀ᶠ y in 𝓝 x, ContinuousAt (fun t ↦ F t y) 0 := ((continuousAt_const.prodMk
+    continuousAt_id).eventually ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hF)).mono
+    fun y hy ↦ hy.continuousAt.comp₂ continuousAt_id continuousAt_const
   have hhol : ∀ᶠ t in 𝓝 (0 : ℝ),
       cauchyRiemannOperator (j.inChart x c) (J.inChart (f x)) (u t) c = 0 := by
-    filter_upwards [hFhol, hsrc] with t ht hts
+    filter_upwards [hFhol, hFc.self_of_nhds.preimage_mem_nhds (extChartAt_source_mem_nhds'
+      (by simp [ψ, hF₀] : F 0 x ∈ ψ.source))] with t ht hts
     exact IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem (x := x)
       (f x) (mem_extChartAt_target x) (by rwa [extChartAt_to_inv x])
       (by rwa [extChartAt_to_inv x])
@@ -142,10 +141,11 @@ theorem normalCauchyRiemannOperator_eq_zero_of_variation (h2 : 2 ≤ n)
         (fderiv ℝ (fun t ↦ u t z) 0 1)) =
       (f.normalComplexStructure hn J hdim hJ).fiberEquiv (φ.symm z) (ν (φ.symm z)) := by
     filter_upwards [extChartAt_preimage_mem_nhds hνF, extChartAt_preimage_mem_nhds
-      ((hF.of_le one_le_two).eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
-        hF₀ 1)] with z hzν hzv
-    rw [hzν]
-    exact congrArg _ hzv
+      ((hF.continuousAt.comp₂ continuousAt_const continuousAt_id :
+        ContinuousAt (F 0) x).eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
+        (I := I') hFc 1)] with z hzν hzv
+    rw [hF₀] at hzv
+    exact hzν ▸ congrArg _ hzv
   refine ContinuousLinearMap.ext fun v ↦ ?_
   have hN := normalClass_cauchyRiemannLinearization_eq_of_lift h2 hdim hf
     (mdifferentiableAt_section_fiberEquiv h2 hdim hJ hν)
