@@ -107,12 +107,24 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
         (((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equiv (Pi.basisFun R (m × n))
           (Equiv.refl _))
         (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
+  let b := (Pi.basisFun R m).tensorProduct (Pi.basisFun R n)
+  -- Express both factors in standard coordinates to apply the tensor-product matrix formula.
+  have ht : (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) : Module.End R _) =
+      Matrix.toLin b b ((g : Matrix m m R) ⊗ₖ (h : Matrix n n R)) := by
+    rw [LinearMap.GeneralLinearGroup.coe_tensorProduct, coe_toLin, coe_toLin]
+    simpa [b, Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] using
+      (Matrix.toLin_kronecker (Pi.basisFun R m) (Pi.basisFun R n)
+        (Pi.basisFun R m) (Pi.basisFun R n) (g : Matrix m m R) (h : Matrix n n R)).symm
   apply Units.ext
   refine (Pi.basisFun R (m × n)).ext fun p ↦ ?_
-  -- Use the standard bases explicitly so that the tensor-product matrix formula applies.
+  -- Convert mulVecLin back to the basis-dependent map to evaluate both sides on basis vectors.
   rw [coe_toLin, coe_kroneckerHom, ← Matrix.toLin'_apply', ← Matrix.toLin_eq_toLin']
-  simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, Module.Basis.equiv_apply,
-    Matrix.toLin_self, Matrix.kronecker_apply]
+  simp only [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
+    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, Module.Basis.equiv_symm, Module.Basis.equiv_apply,
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, ht]
+  simp only [b, Matrix.toLin_self, map_sum, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
+    Equiv.refl_symm]
 
 end CommRing
 
