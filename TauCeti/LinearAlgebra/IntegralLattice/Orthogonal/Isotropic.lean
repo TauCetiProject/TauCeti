@@ -101,10 +101,6 @@ theorem exists_isPrimitive_integralNorm_eq_zero (hiso : ¬ L.norm.Anisotropic) :
 
 /-! ### The plane of an isotropic vector and a partner -/
 
-private theorem span_range_pair_eq (v w : L) :
-    span ℤ (Set.range ![v, w]) = span ℤ {v, w} := by
-  congr 1; ext x; simp [or_comm]
-
 section IsotropicPair
 
 variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
@@ -136,7 +132,7 @@ theorem bijective_restrict_span_pair :
 complementary to its orthogonal complement. -/
 theorem isCompl_span_pair_orthogonal :
     IsCompl (span ℤ {v, w}) (L.integralForm.orthogonal (span ℤ {v, w})) := by
-  rw [← L.span_range_pair_eq v w]
+  rw [← Matrix.range_cons_cons_empty v w ![]]
   exact L.isCompl_orthogonal_of_restrict_bijective _ (L.bijective_restrict_span_pair hv hvw)
 
 /-- Explicit formula for the projection onto `(ℤv + ℤw)^⊥` along `ℤv + ℤw` when `v² = 0` and
@@ -174,7 +170,7 @@ theorem coe_projectionOnto_orthogonal_span_pair (x : L) :
 unimodular. -/
 theorem isUnimodular_restrict_orthogonal_span_pair (hL : L.IsUnimodular) :
     (L.restrict (L.integralForm.orthogonal (span ℤ {v, w}))).IsUnimodular := by
-  rw [← L.span_range_pair_eq v w]
+  rw [← Matrix.range_cons_cons_empty v w ![]]
   exact L.isUnimodular_restrict_orthogonal_of_bijective _
     (L.bijective_restrict_span_pair hv hvw) hL
 

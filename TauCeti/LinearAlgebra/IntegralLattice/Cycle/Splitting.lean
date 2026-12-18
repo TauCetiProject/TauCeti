@@ -51,6 +51,7 @@ variable {L : IntegralLattice V} {n : ℕ} [NeZero n] (C : NullCycle L n)
 /-! ## Splitting vector `e` and orthogonal complement `Eₑ` -/
 
 /-- A splitting vector `e ∈ L` for a null cycle `C`, satisfying `δ · e = 1`. -/
+@[ext]
 structure Splitting (C : NullCycle L n) where
   /-- The splitting vector `e ∈ L`. -/
   e : L
@@ -210,6 +211,8 @@ private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.delta, S.e}) :
     S.planeDeltaEquiv (Submodule.Quotient.mk z) = L.integralForm C.delta z := by
   dsimp only [planeDeltaEquiv]
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  -- The local map fP is the restriction of the pairing with δ to the plane.
+  -- Unfolding its composition with the subtype map identifies evaluation with the pairing.
   erw [LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 private theorem span_map_prodEquivOfIsCompl_symm :

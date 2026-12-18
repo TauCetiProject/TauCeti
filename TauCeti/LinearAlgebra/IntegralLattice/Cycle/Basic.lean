@@ -87,7 +87,6 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 /-- **A null cycle of length `n` in an integral lattice `L`**: a family `D : ZMod n → L` whose
 pairing matrix is that of a cycle of `(-2)`-curves (with `D₀² = 0` for `n = 1` and `D₀ · D₁ = 2`
 for `n = 2`) and whose sum `δ = ∑ i, Dᵢ` is primitive in `L`. -/
-@[ext]
 structure NullCycle (L : IntegralLattice V) (n : ℕ) [NeZero n] where
   /-- The underlying indexed family of cycle classes in `L`. -/
   toFun : ZMod n → L
@@ -102,15 +101,23 @@ namespace NullCycle
 
 variable {L : IntegralLattice V} {n : ℕ} [NeZero n]
 
-instance : CoeFun (NullCycle L n) (fun _ ↦ ZMod n → L) where
+instance : FunLike (NullCycle L n) (ZMod n) L where
   coe := NullCycle.toFun
+  coe_injective' C D h := by
+    cases C
+    cases D
+    cases h
+    rfl
+
+@[ext]
+theorem ext {C D : NullCycle L n} (h : ∀ i, C i = D i) : C = D := DFunLike.ext _ _ h
 
 @[simp]
 theorem coe_mk (f : ZMod n → L) (hf hprim) : (mk f hf hprim : ZMod n → L) = f := rfl
 
 /-- Construct a `NullCycle` from the pairing condition on `L.form` and non-divisibility of the
 cycle sum. -/
-@[expose] noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMod n → L)
+noncomputable def ofFormEq (L : IntegralLattice V) (n : ℕ) [NeZero n] (D : ZMod n → L)
     (hD : ∀ i j : ZMod n, L.form (D i) (D j) = (-2 : ℚ) * (if i = j then 1 else 0) +
       (if j = i + 1 then 1 else 0) + (if j = i - 1 then 1 else 0))
     (hprim : ∀ (k : ℤ) (y : L), (∑ i, D i) = k • y → IsUnit k) : NullCycle L n where
@@ -130,7 +137,7 @@ theorem ofFormEq_apply (D : ZMod n → L) (hD hprim) (i : ZMod n) :
 variable (C : NullCycle L n)
 
 /-- The canonical cycle sum `δ = ∑ i, C i` in `L`. -/
-@[expose] def delta : L := ∑ i : ZMod n, C i
+def delta : L := ∑ i : ZMod n, C i
 
 theorem delta_def : C.delta = ∑ i : ZMod n, C i := (rfl)
 
@@ -210,21 +217,21 @@ theorem injective : Function.Injective C :=
 /-! ## Canonical submodules and radical quotients -/
 
 /-- The sublattice `M = ∑ ℤ Dᵢ` spanned by the cycle classes. -/
-@[expose] def span : Submodule ℤ L :=
+def span : Submodule ℤ L :=
   Submodule.span ℤ (Set.range C)
 
 theorem span_def : C.span = Submodule.span ℤ (Set.range C) :=
   (rfl)
 
 /-- The orthogonal complement `K = M^⊥` of the cycle span in `L`. -/
-@[expose] noncomputable def orth : Submodule ℤ L :=
+noncomputable def orth : Submodule ℤ L :=
   L.integralForm.orthogonal C.span
 
 /-- `orth` is the orthogonal complement of `C.span` under `L.integralForm`. -/
 theorem orth_def : C.orth = L.integralForm.orthogonal C.span := (rfl)
 
 /-- The orthogonal complement `δ^⊥` of `δ` in `L`. -/
-@[expose] noncomputable def deltaOrth : Submodule ℤ L :=
+noncomputable def deltaOrth : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.delta)
 
 /-- `deltaOrth` is the orthogonal complement of `ℤ ∙ C.delta` under `L.integralForm`. -/
@@ -267,11 +274,11 @@ noncomputable abbrev spanQuot : IntegralLattice ((ℚ ⊗[ℤ] C.span) ⧸ (L.re
 
 /-- The canonical projection from `δ^⊥` onto its radical quotient `ambientQuot` (identifying with
 `δ^⊥ / ℤδ` when `L` is nondegenerate). -/
-@[expose] noncomputable def toAmbientQuot : C.deltaOrth →ₗ[ℤ] C.ambientQuot :=
+noncomputable def toAmbientQuot : C.deltaOrth →ₗ[ℤ] C.ambientQuot :=
   L.restrictRadicalQuotientMap C.deltaOrth
 
 /-- The canonical projection `M → M / ℤδ`. -/
-@[expose] noncomputable def toSpanQuot : C.span →ₗ[ℤ] C.spanQuot :=
+noncomputable def toSpanQuot : C.span →ₗ[ℤ] C.spanQuot :=
   L.restrictRadicalQuotientMap C.span
 
 /-- `toAmbientQuot` is the radical-quotient projection of the restriction of `L` to `δ^⊥`. -/
@@ -325,13 +332,18 @@ theorem toSpanQuot_delta : C.toSpanQuot ⟨C.delta, C.delta_mem_span⟩ = 0 := b
   intro y
   exact C.mem_deltaOrth_iff.mp (C.span_le_deltaOrth y.property)
 
+/-- Every element of the cycle span is an integral combination of the cycle classes. -/
+theorem exists_eq_sum_of_mem_span (x : C.span) :
+    ∃ t : ZMod n → ℤ, ∑ i, t i • C i = (x : L) :=
+  (Submodule.mem_span_range_iff_exists_fun (R := ℤ) (v := (C : ZMod n → L))).mp
+    (by rw [← span_def]; exact x.property)
+
 /-- The kernel of `M → M / ℤδ` is `ℤδ`. -/
 @[simp]
 theorem toSpanQuot_eq_zero_iff (x : C.span) : C.toSpanQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta := by
   constructor
   · intro hx
-    obtain ⟨t, ht⟩ := (Submodule.mem_span_range_iff_exists_fun (R := ℤ) (v := (C : ZMod n → L))).mp
-      (by rw [← span_def]; exact x.property)
+    obtain ⟨t, ht⟩ := C.exists_eq_sum_of_mem_span x
     have hnorm : L.integralNorm (∑ i : ZMod n, t i • C i) = 0 := by
       have h0 : L.integralForm (x : L) (x : L) = 0 := by
         simpa [hx] using (C.integralForm_toSpanQuot x x).symm
@@ -346,7 +358,7 @@ theorem toSpanQuot_eq_zero_iff (x : C.span) : C.toSpanQuot x = 0 ↔ (x : L) ∈
     rw [this, map_zsmul, C.toSpanQuot_delta, smul_zero]
 
 /-- The saturation index `s = |(L / M)_tors|` of the cycle span in `L`. -/
-@[expose] noncomputable def saturationIndex : ℕ :=
+noncomputable def saturationIndex : ℕ :=
   Nat.card (Submodule.torsion ℤ (L ⧸ C.span))
 
 theorem saturationIndex_def :
@@ -463,12 +475,15 @@ private theorem neg_cartanMatrix_A_eq_cycleForm {n : ℕ} [NeZero n] (hn : 3 ≤
       · have hadj' : ¬ t.graph.Adj i j := fun h ↦ (hadj.mp h).elim h1 h2
         simp only [h1, h2, hadj', ↓reduceIte]; norm_num
 
+private noncomputable def negSimpleRootBasis (m : ℕ) :=
+  let t := AffineDynkinType.A m
+  t.simpleRootBasis.map (LinearEquiv.ofEq t.rootLattice.carrier (-t.rootLattice).carrier
+    (neg_carrier t.rootLattice).symm)
+
 private theorem gramMatrix_affineRelabel (hn : 2 ≤ n) :
     let m := n - 1
     let t := AffineDynkinType.A m
-    let b' : Basis (Fin t.nodes) ℤ ↥(-t.rootLattice) :=
-      t.simpleRootBasis.map (LinearEquiv.ofEq t.rootLattice.carrier (-t.rootLattice).carrier
-        (neg_carrier t.rootLattice).symm)
+    let b' := negSimpleRootBasis m
     (L.restrict C.span).gramMatrix C.spanCycleBasis = (-t.rootLattice).gramMatrix b' := by
   intro m t b'
   ext i j
@@ -494,10 +509,8 @@ private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
   rw [Submodule.Quotient.subsingleton_iff]
   refine top_le_iff.mp fun x _ ↦ (mem_radical_iff _ _).mpr fun y ↦ ?_
   have hform : ∀ u v : C.span, L.integralForm u v = 0 := fun u v ↦ by
-    obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun (R := ℤ) (v := (C : ZMod 1 → L))).mp
-      (by rw [← span_def]; exact u.property)
-    obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun (R := ℤ) (v := (C : ZMod 1 → L))).mp
-      (by rw [← span_def]; exact v.property)
+    obtain ⟨a, ha⟩ := C.exists_eq_sum_of_mem_span u
+    obtain ⟨b, hb⟩ := C.exists_eq_sum_of_mem_span v
     rw [← ha, ← hb]
     simp only [map_zsmul, LinearMap.smul_apply, smul_eq_mul,
       C.integralForm_apply, Fintype.sum_subsingleton _ (0 : ZMod 1)]
@@ -507,11 +520,6 @@ private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
     have hres : L.integralForm.restrict C.span = 0 := by ext u v; exact hform u v
     simp [restrict_form, hres]
   rw [hzero, LinearMap.zero_apply, LinearMap.zero_apply]
-
-private noncomputable def negSimpleRootBasis (m : ℕ) :=
-  let t := AffineDynkinType.A m
-  t.simpleRootBasis.map (LinearEquiv.ofEq t.rootLattice.carrier (-t.rootLattice).carrier
-    (neg_carrier t.rootLattice).symm)
 
 private noncomputable def cycleGramIsometry (hn : 2 ≤ n) :=
   Isometry.ofGramMatrixEq C.spanCycleBasis (negSimpleRootBasis (n - 1))
