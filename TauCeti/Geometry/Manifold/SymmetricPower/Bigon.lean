@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Strip
 public import TauCeti.Data.Sym.Pi
+public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Cons
 public import TauCeti.Geometry.Manifold.SymmetricPower.Quotient
 
 /-!
@@ -33,8 +34,15 @@ happens depends on `Ω`, `A` and `B` alone (`TauCeti.image_setOf_im_eq_zero_ne_o
 Adjoining the fixed tuple `s` is holomorphic, also where the moving point meets `s`
 (`Sym.contMDiff_cons_left`), so `v` is holomorphic for the elementary-symmetric complex structure
 of the symmetric power. The strip map `u` with given ends is unique up to a real translation
-(`TauCeti.exists_eqOn_add_of_bijOn_of_notMem_image`). Uniqueness of `v` among all holomorphic discs
-in its homotopy class, and the surjectivity of its linearized operator, are not proved here.
+(`TauCeti.exists_eqOn_add_of_bijOn_of_notMem_image`).
+
+The domain of `v` is the bigon: for every point `p` outside `s`, such as a basepoint of the
+diagram, the multiplicity `n_p(v)` with which `v` meets the basepoint divisor `V_p` on the open
+strip is `1` if `p ∈ Ω` and `0` otherwise. This is
+`TauCeti.basepointIntersectionNumber_cons_left_eq_one` and
+`TauCeti.basepointIntersectionNumber_cons_left_eq_zero` applied to the injective map `u`.
+Uniqueness of `v` among all holomorphic discs in its homotopy class, and the surjectivity of its
+linearized operator, are not proved here.
 
 ## Main results
 
@@ -42,7 +50,8 @@ in its homotopy class, and the surjectivity of its linearized operator, are not 
   constant coordinates `s`: it is holomorphic on the open strip, maps it bijectively onto the
   tuples `w ::ₛ s` with `w ∈ Ω`, has its lower and upper boundary lines on the products
   `Sym.pi Tα` and `Sym.pi Tβ` of curves through the arcs and through `s`, and runs between the
-  generators `x ::ₛ s` and `y ::ₛ s`.
+  generators `x ::ₛ s` and `y ::ₛ s`, and meets the basepoint divisor of each point `p ∉ s` with
+  multiplicity `1` if `p ∈ Ω` and `0` otherwise.
 
 ## References
 
@@ -74,7 +83,9 @@ exactly at the two points `x ≠ y` and neither of which contains it, and let `s
   `Sym.pi Tα`, and the upper line onto those with `w` in the arc `frontier Ω \ A`, which lie in
   `Sym.pi Tβ`;
 * tends to `x ::ₛ s` at the negative end and to `y ::ₛ s` at the positive end of the strip, or
-  to `y ::ₛ s` and `x ::ₛ s`. -/
+  to `y ::ₛ s` and `x ::ₛ s`;
+* has domain `Ω`: for every point `p ∉ s`, its basepoint intersection number with `V_p` on the
+  open strip is `1` if `p ∈ Ω` and `0` otherwise. -/
 theorem exists_contMDiffOn_bijOn_cons_image_strip {Ω A B : Set ℂ} (hΩo : IsOpen Ω)
     (hΩc : IsConnected Ω) (hΩb : IsBounded Ω) (hΩJ : IsJordanCurve (frontier Ω)) {x y : ℂ}
     (hne : x ≠ y) (hA : IsClosed A) (hB : IsClosed B) (hAB : frontier Ω ⊆ A ∪ B)
@@ -94,7 +105,8 @@ theorem exists_contMDiffOn_bijOn_cons_image_strip {Ω A B : Set ℂ} (hΩo : IsO
       ((Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x ::ₛ s)) ∧
           Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (y ::ₛ s))) ∨
         (Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (y ::ₛ s)) ∧
-          Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x ::ₛ s)))) := by
+          Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x ::ₛ s)))) ∧
+      ∀ p ∉ s, basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p := by
   let := symChartedSpace (K := ℂ) (α := ℂ) (n := n + 1)
   obtain ⟨u, huc, hud, huΩ, hucl, hu₀, hu₁, hdir⟩ :=
     exists_continuousOn_bijOn_strip_image_setOf_im_eq_zero_eq_frontier_diff hΩo hΩc hΩb hΩJ hne hA
@@ -111,10 +123,17 @@ theorem exists_contMDiffOn_bijOn_cons_image_strip {Ω A B : Set ℂ} (hΩo : IsO
     hf.comp_contMDiffOn (contMDiffOn_iff_contDiffOn.mpr (hud.contDiffOn hS)),
     hf.continuous.comp_continuousOn huc, hinj.injOn.bijOn_image.comp huΩ,
     hinj.injOn.bijOn_image.comp hucl, by rw [image_comp, hu₀], by rw [image_comp, hu₁],
-    hline hu₀ hα hsα, hline hu₁ hβ hsβ, ?_⟩
-  have hfc := hf.continuous
-  rcases hdir with ⟨hx, hy⟩ | ⟨hy, hx⟩
-  · exact .inl ⟨(hfc.tendsto x).comp hx, (hfc.tendsto y).comp hy⟩
-  · exact .inr ⟨(hfc.tendsto y).comp hy, (hfc.tendsto x).comp hx⟩
+    hline hu₀ hα hsα, hline hu₁ hβ hsβ, ?_, fun p hp => ?_⟩
+  · have hfc := hf.continuous
+    rcases hdir with ⟨hx, hy⟩ | ⟨hy, hx⟩
+    · exact .inl ⟨(hfc.tendsto x).comp hx, (hfc.tendsto y).comp hy⟩
+    · exact .inr ⟨(hfc.tendsto y).comp hy, (hfc.tendsto x).comp hx⟩
+  -- the moving point `u` is an injective holomorphic map of the open strip onto `Ω`
+  · by_cases hpΩ : p ∈ Ω
+    · rw [indicator_of_mem hpΩ, Pi.one_apply]
+      exact basepointIntersectionNumber_cons_left_eq_one hS hp
+        (mdifferentiableOn_iff_differentiableOn.2 hud) huΩ.injOn (huΩ.image_eq.symm ▸ hpΩ)
+    · rw [indicator_of_notMem hpΩ]
+      exact basepointIntersectionNumber_cons_left_eq_zero hp (huΩ.image_eq.symm ▸ hpΩ)
 
 end TauCeti
