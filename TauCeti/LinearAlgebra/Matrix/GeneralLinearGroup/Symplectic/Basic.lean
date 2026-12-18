@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.SymplecticGroup
 -- matrix coercion.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 -- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -71,6 +73,8 @@ their root-subgroup morphisms live in
   `TauCeti.GLSymplecticFin.mulEquivGLSymplectic` identifying the two presentations. The
   `Fin`-indexed form is what the symplectic coordinate Hopf algebra cuts out of `GLₘ₊ₘ`, whose
   coordinate ring is `Fin`-indexed.
+* `TauCeti.GLSymplecticFin.toIsometryEquiv`: the isometry of the standard alternating form
+  associated with a symplectic matrix.
 * `TauCeti.nondegenerate_JFin`: the transported alternating form is nondegenerate.
 * `TauCeti.det_JFin`, `TauCeti.JFin_mem_orthogonalGroup`: the transported alternating form has
   determinant one and is orthogonal.
@@ -571,6 +575,35 @@ theorem mem_iff' {M : GL (Fin (m + m)) R} :
     simpa [Matrix.submatrix_submatrix, JFin] using this
   · intro h
     rw [h]
+
+/-- The linear isometry of the standard alternating form associated with a symplectic matrix. -/
+noncomputable def toIsometryEquiv (a : GLSymplecticFin m R) :
+    (Matrix.toBilin' (JFin m R)).IsometryEquiv (Matrix.toBilin' (JFin m R)) where
+  toLinearEquiv := (Matrix.GeneralLinearGroup.toLin a.val).toLinearEquiv
+  map_app' v w := by
+    -- The bilinear form of the two transformed vectors is the pullback along their
+    -- linear maps; the underlying linear map of `toLin` is matrix multiplication.
+    have h : (Matrix.GeneralLinearGroup.toLin a.val).toLinearEquiv.toLinearMap =
+        a.val.val.mulVecLin := Matrix.GeneralLinearGroup.coe_toLin a.val
+    change ((Matrix.toBilin' (JFin m R)).comp
+      (Matrix.GeneralLinearGroup.toLin a.val).toLinearEquiv.toLinearMap
+      (Matrix.GeneralLinearGroup.toLin a.val).toLinearEquiv.toLinearMap) v w = _
+    rw [h, Matrix.toBilin'_comp, GLSymplecticFin.mem_iff'.mp a.property]
+
+/-- The underlying linear equivalence of the symplectic isometry is the usual general-linear
+matrix action. -/
+@[simp]
+theorem toIsometryEquiv_toLinearEquiv (a : GLSymplecticFin m R) :
+    (toIsometryEquiv a).toLinearEquiv = (Matrix.GeneralLinearGroup.toLin a.val).toLinearEquiv := by
+  rw [toIsometryEquiv]
+
+/-- A symplectic matrix acts on the standard module by matrix multiplication. -/
+@[simp]
+theorem toIsometryEquiv_apply (a : GLSymplecticFin m R) (v : Fin (m + m) → R) :
+    toIsometryEquiv a v = a.val.val.mulVec v := by
+  rw [← LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv, toIsometryEquiv_toLinearEquiv,
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin_apply,
+    Matrix.mulVecLin_apply]
 
 /-- The upper basis row times `JFin` is the negative of its paired lower basis row. -/
 @[simp↓] theorem single_inl_vecMul_JFin (i : Fin m) :

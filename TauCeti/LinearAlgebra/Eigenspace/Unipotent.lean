@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+public import Mathlib.LinearAlgebra.FixedSubmodule
+
+import TauCeti.LinearAlgebra.End.Nilpotent.Centralizer
 
 /-!
 # Eigenspaces of unipotent automorphisms
@@ -20,6 +23,8 @@ no eigenvalues other than one.
   `1`-eigenspace of a unipotent automorphism is the whole space.
 * `LinearMap.GeneralLinearGroup.IsUnipotent.eigenvalue_eq_one`: every eigenvalue of a unipotent
   automorphism is one.
+* `LinearMap.GeneralLinearGroup.IsUnipotent.finite_of_finrank_fixedSubmodule_ne_zero`:
+  finiteness of the fixed space with positive rank forces finiteness of the entire space.
 
 ## References
 
@@ -80,6 +85,18 @@ theorem IsUnipotent.eigenvalue_eq_one {g : GeneralLinearGroup K V}
   exact sub_eq_zero.mp (hsub.isNilpotent_of_isNilpotent hg).eq_zero
 
 end IsDomain
+
+/-- A unipotent linear equivalence with a fixed submodule of nonzero finite rank acts on a
+finite-dimensional space. -/
+theorem IsUnipotent.finite_of_finrank_fixedSubmodule_ne_zero {K V : Type*}
+    [Field K] [AddCommGroup V] [Module K V] {g : V ≃ₗ[K] V}
+    (hg : (GeneralLinearGroup.ofLinearEquiv g).IsUnipotent)
+    (h : Module.finrank K g.toLinearMap.fixedSubmodule ≠ 0) : Module.Finite K V := by
+  rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff] at hg
+  obtain ⟨n, hn⟩ := hg
+  rw [LinearMap.fixedSubmodule_eq_ker] at h
+  exact Module.End.finite_of_pow_eq_zero_of_finite_ker hn
+    (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h))
 
 end LinearMap.GeneralLinearGroup
 

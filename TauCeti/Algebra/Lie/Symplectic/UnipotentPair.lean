@@ -10,13 +10,10 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import TauCeti.Algebra.Lie.Symplectic.IsSimple
 public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 public import Mathlib.LinearAlgebra.FixedSubmodule
-import Mathlib.LinearAlgebra.FreeModule.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.FixedSubmodule
-import TauCeti.Algebra.Lie.Symplectic.Transvection
 import TauCeti.Algebra.Lie.Subalgebra.Goursat
 import TauCeti.Algebra.Lie.Symplectic.Automorphism.Realization
-import TauCeti.LinearAlgebra.End.Nilpotent.Centralizer
+import TauCeti.Algebra.Lie.Symplectic.Automorphism.Uniqueness
 
 /-!
 # Unipotent pairs with unequal fixed-space dimensions
@@ -48,46 +45,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {B : LinearMap.BilinForm K V}
 
-private theorem exists_eq_smul_one_of_commute_skewAdjoint (hB : B.IsAlt) (F : End K V)
-    (hc : ∀ X : skewAdjointLieSubalgebra B, Commute F X.val) :
-    ∃ c : K, F = c • 1 := by
-  by_cases h : B = 0
-  · subst B
-    have hm : F ∈ Set.center (End K V) := by
-      rw [Semigroup.mem_center_iff]
-      intro X
-      have hx : X ∈ skewAdjointLieSubalgebra (0 : LinearMap.BilinForm K V) := by
-        -- The Lie subalgebra and the skew-adjoint submodule have the same carrier.
-        change X ∈ (0 : LinearMap.BilinForm K V).skewAdjointSubmodule
-        rw [mem_skewAdjointSubmodule]
-        intro _ _
-        simp
-      exact (hc ⟨X, hx⟩).eq.symm
-    obtain ⟨c, _, hc⟩ := Module.End.mem_center_iff.mp hm
-    exact ⟨c, hc⟩
-  · refine LinearMap.BilinForm.exists_eq_smul_one_of_commute_smulRight_flip h F (fun v ↦ ?_)
-    rw [← hB.coe_transvectionGenerator v]
-    exact hc _
-
 variable {W : Type*} [AddCommGroup W] [Module K W]
-
-private theorem exists_eq_smul_of_lieConj_eq (hB : B.IsAlt) (f g : V ≃ₗ[K] W)
-    (hc : ∀ X : skewAdjointLieSubalgebra B, f.lieConj X.val = g.lieConj X.val) :
-    ∃ c : K, ∀ x, f x = c • g x := by
-  let F := g.symm.toLinearMap.comp f.toLinearMap
-  obtain ⟨c, h⟩ :=
-    exists_eq_smul_one_of_commute_skewAdjoint hB F fun X ↦ by
-      ext z
-      apply g.injective
-      have he := LinearMap.congr_fun (hc X) (f z)
-      simp only [LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply,
-        LinearEquiv.symm_apply_apply] at he
-      simpa only [F, mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.apply_symm_apply] using he
-  refine ⟨c, fun x ↦ ?_⟩
-  have hx : F x = c • x := LinearMap.congr_fun h x
-  calc f x = g (F x) := (g.apply_symm_apply _).symm
-       _ = c • g x := by rw [hx, map_smul]
 
 /-- Let `a` and `b` be unipotent linear automorphisms. If a linear equivalence `A` intertwines
 their conjugation actions on all skew-adjoint endomorphisms of an alternating form on the
@@ -100,7 +58,7 @@ theorem IsAlt.comp_eq_of_lieConj_of_isUnipotent (hB : B.IsAlt)
       A.lieConj (a.lieConj X.val) = b.lieConj (A.lieConj X.val)) :
     A.toLinearMap.comp a.toLinearMap = b.toLinearMap.comp A.toLinearMap := by
   obtain ⟨c, h⟩ :=
-    exists_eq_smul_of_lieConj_eq hB (a.trans A) (A.trans b) hc
+    IsAlt.exists_eq_smul_of_lieConj_eq hB (a.trans A) (A.trans b) hc
   by_cases! hn : Nontrivial W
   · have hh : Module.End.HasUnifEigenvalue b.toLinearMap 1 ⊤ := by
       -- The top-index generalized eigenspace is the maximal generalized eigenspace.
@@ -120,15 +78,6 @@ theorem IsAlt.comp_eq_of_lieConj_of_isUnipotent (hB : B.IsAlt)
     ext x
     simpa [hc1] using h x
   · exact Subsingleton.elim _ _
-
-private theorem finite_of_unipotent_of_finrank_fixedSubmodule_ne_zero (g : V ≃ₗ[K] V)
-    (hg : (GeneralLinearGroup.ofLinearEquiv g).IsUnipotent)
-    (h : finrank K g.toLinearMap.fixedSubmodule ≠ 0) : Module.Finite K V := by
-  rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff] at hg
-  obtain ⟨n, hn⟩ := hg
-  rw [LinearMap.fixedSubmodule_eq_ker] at h
-  exact Module.End.finite_of_pow_eq_zero_of_finite_ker hn
-    (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h))
 
 /-- **The unbalanced unipotent pair criterion.** A Lie subalgebra of the square of a
 symplectic Lie algebra surjecting onto both factors is the full product if it is stable
@@ -152,9 +101,9 @@ theorem IsAlt.eq_top_of_unipotent_pair [NeZero (2 : K)]
   · exact (hne (by simp [finrank_zero_of_subsingleton])).elim
   have : Module.Finite K V := by
     by_cases hz : finrank K a.toLinearEquiv.toLinearMap.fixedSubmodule = 0
-    · exact finite_of_unipotent_of_finrank_fixedSubmodule_ne_zero b.toLinearEquiv hb
+    · exact hb.finite_of_finrank_fixedSubmodule_ne_zero
         (fun h₀ ↦ hne (hz.trans h₀.symm))
-    · exact finite_of_unipotent_of_finrank_fixedSubmodule_ne_zero a.toLinearEquiv ha hz
+    · exact ha.finite_of_finrank_fixedSubmodule_ne_zero hz
   have hs := hB.isSimple_skewAdjointLieSubalgebra hnd
   obtain htop | ⟨f, hf⟩ := S.eq_top_or_exists_lieEquiv_graph
     hs.eq_bot_or_eq_top hs.eq_bot_or_eq_top p₁ p₂

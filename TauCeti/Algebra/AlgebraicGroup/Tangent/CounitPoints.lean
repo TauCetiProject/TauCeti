@@ -38,6 +38,8 @@ the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapValue` and
   `TauCeti.Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply`: the identification is
   natural in the coefficient algebra.
+* `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
+  in the Hopf algebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
@@ -106,6 +108,18 @@ theorem pointsMulEquiv_symm_apply (f : WithConv (H →ₐ[R] B)) (h : H) :
     (algEquivSelf R H B).symm (f.ofConv h)
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   rfl
+
+/-- Changing the domain of a point commutes with the identification of counit-valued points
+with coefficient-valued points. -/
+@[simp]
+theorem pointsMulEquiv_mapDomain {G : Type*} [CommSemiring G] [HopfAlgebra R G]
+    (φ : G →ₐc[R] H) (g : WithConv (H →ₐ[R] CounitAlgebra R H B)) :
+    pointsMulEquiv R G B (BialgHom.mapDomain (A := CounitAlgebra R G B) φ g) =
+      BialgHom.mapDomain φ (pointsMulEquiv R H B g) := by
+  apply WithConv.ofConv_injective
+  ext x
+  simp only [pointsMulEquiv_apply, BialgHom.mapDomain_apply_apply, algEquivSelf_apply]
+  exact BialgHom.mapDomain_apply_apply (A := CounitAlgebra R G B) φ g x
 
 section Naturality
 

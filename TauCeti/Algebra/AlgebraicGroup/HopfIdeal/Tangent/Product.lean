@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 # Differentials of projections of a closed subgroup of a product
 
 For a closed subgroup of a product of two affine groups, surjectivity of the pair
-of differentials means precisely that the subgroup has full Lie algebra.
+of differentials implies that the subgroup has full Lie algebra.
 -/
 
 public section
@@ -41,6 +41,8 @@ theorem lieSubalgebra_eq_top_of_surjective_prod
   obtain ⟨x, hx⟩ := h (Derivation.tensorProductLieEquiv d)
   have he : I.quotientLieHom (B := B) x = d := by
     apply (Derivation.tensorProductLieEquiv (R := R) (B := B) (H₁ := A) (H₂ := D)).injective
+    -- The Lie equivalence identifies a tangent vector on the product with the two
+    -- restrictions to the factors.
     change Derivation.tensorProductLieEquiv (I.quotientLieHom (B := B) x) =
       Derivation.tensorProductLieEquiv d
     rw [Derivation.tensorProductLieEquiv_apply, quotientLieHom_apply]
