@@ -163,7 +163,7 @@ theorem exists_holomorphic_gauge_of_nonresonant
     rw [isUnit_stalk_iff, RingHom.map_det, RingHom.mapMatrix_apply, hHmat₀, hH₀, det_one]
     exact one_ne_zero
   refine ⟨mk'' Hmat hdet, hHmat₀.trans hH₀, Units.ext ?_⟩
-  rw [Units.val_mul, val_map_apply, mk''_val, Units.val_mul, val_map_apply, val_map_apply]
+  rw [Units.val_mul, val_map_apply, val_mk'', Units.val_mul, val_map_apply, val_map_apply]
   exact (stalk_gauge_eq_iff_eventually_comp_mul q hF hH).mpr hHeq
 
 end GeneralLinearGroup

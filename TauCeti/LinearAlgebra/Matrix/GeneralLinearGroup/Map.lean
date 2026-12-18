@@ -42,7 +42,8 @@ all of which a construction transporting a group of matrices along a change of s
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
-* `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
+* `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and
+  `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
   invertible horizontal matrices satisfying `σ(G) A = B G` compose and invert.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
