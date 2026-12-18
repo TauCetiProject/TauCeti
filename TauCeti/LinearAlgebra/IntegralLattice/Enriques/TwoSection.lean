@@ -71,7 +71,7 @@ variable {a : Fin (D 8).nodes → ℕ}
 
 /-- Pairing the full fibre with a vector of half-fibre degree one gives an incidence
 vector of weighted degree two. -/
-theorem mem_weightedDegreeVectors_two_of_form_componentVector {x : Fin 10 → ℚ}
+theorem mem_weightedDegreeVectors_two_of_firstLattice_form_componentVector {x : Fin 10 → ℚ}
     (hx : ∀ i, firstLattice.form x (fun j ↦ (componentVector i j : ℚ)) = a i)
     (hF : firstLattice.form x (Pi.single 9 1) = 1) :
     a ∈ (D 8).weightedDegreeVectors 2 := by
@@ -120,14 +120,14 @@ private theorem exists_norm_eq_of_tipSwap (x : Fin 10 → ℚ) (l r : Bool) :
 /-- **The two-section square formula.** For any nonzero isotropic discriminant class in
 the first lattice, a representative with nonnegative component pairings and half-fibre
 degree one has square twice its pairing with `R`. No choice of fork labelling is needed. -/
-theorem norm_eq_two_mul_form_of_incidence (x : firstLattice.dualCarrier)
+theorem norm_eq_two_mul_form_of_incidence_firstLattice (x : firstLattice.dualCarrier)
     (hx : ∀ i, firstLattice.form x (fun j ↦ (componentVector i j : ℚ)) = a i)
     (hF : firstLattice.form x (Pi.single 9 1) = 1)
     (hne : (Submodule.Quotient.mk x : firstLattice.DiscriminantGroup) ≠ 0)
     (hq : firstLattice.discriminantQuadraticMap isEven_firstLattice
       (Submodule.Quotient.mk x) = 0) :
     firstLattice.norm x = 2 * firstLattice.form x (Pi.single 8 1) := by
-  have ha := mem_weightedDegreeVectors_two_of_form_componentVector hx hF
+  have ha := mem_weightedDegreeVectors_two_of_firstLattice_form_componentVector hx hF
   have hb (i : Fin 8) : firstLattice.form x (Pi.single (i.castAdd 2) 1) =
       a (![7, 1, 2, 3, 4, 5, 6, 8] i) := by
     rw [← hx, componentVector_basis]
@@ -176,7 +176,7 @@ theorem apply_self_eq_two_mul_of_firstGram {M : Type*} [AddCommGroup M] [Module 
     exact (firstLattice.discriminantQuadraticMap_mk_eq_zero_iff _ y).mpr
       ⟨m, by rw [hsq, hm]⟩
   have hyF := (hb' 9).trans (by rw [hF, Int.cast_one])
-  have he := norm_eq_two_mul_form_of_incidence y ha hyF hy hq
+  have he := norm_eq_two_mul_form_of_incidence_firstLattice y ha hyF hy hq
   rw [norm_apply, hsq, hb'] at he
   exact_mod_cast he
 
