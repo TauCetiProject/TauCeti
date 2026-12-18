@@ -599,9 +599,7 @@ variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
 Riemannian volume and `1 < p < ∞`, the range of `D : W^{1,p}(M, V) → Lᵖ(M, Λ^{0,1} ⊗ V)` and a set
 `T` of `Lᵖ` `(0,1)`-forms span all `Lᵖ` `(0,1)`-forms as soon as the only smooth `(0,1)`-form `η`
 with `D* η = 0` that is `L²`-orthogonal to every element of `T` is `η = 0`. This is the closing step
-of McDuff–Salamon's proof of Proposition 3.2.1: the sum contains the closed range of finite
-codimension, so it is closed, and a continuous functional annihilating it is the pairing with such
-an `η` (`TauCeti.IsRealCauchyRiemannOperator.exists_zeroOneHilbertSchmidtL_eq_of_annihilator`). -/
+of McDuff–Salamon's proof of Proposition 3.2.1. -/
 theorem range_sobolevL_sup_span_eq_top {T : Set (zeroOneSobolevSections A volume p 0)}
     (h : ∀ (η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x)
       (hη : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ fun x ↦

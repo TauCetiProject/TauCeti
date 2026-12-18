@@ -27,8 +27,8 @@ bundle `f^*(TN, J)`, with Sobolev realization
 (`TauCeti.continuous_structureVariationForm`). The **universal linearized operator**
 `(ξ, Y) ↦ D_f ξ + ½ Y(f) ∘ df ∘ j` is the derivative of the Cauchy–Riemann section on the product
 of the maps and the almost complex structures. This file proves that it is onto when `f` is
-somewhere injective (McDuff–Salamon, Proposition 3.2.1): the range of `D_f` and the variation forms
-of the smooth compactly supported variations of `J`
+somewhere injective (the surjectivity step in the proof of McDuff–Salamon, Proposition 3.2.1): the
+range of `D_f` and the variation forms of the smooth compactly supported variations of `J`
 (`TauCeti.structureVariations`) span every `Lᵖ` `(0,1)`-form
 (`TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top`).
 This is the surjectivity on which the Sard–Smale construction of regular almost complex structures
@@ -216,15 +216,15 @@ variable [I.Boundaryless] [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
   [T2Space N] [T2Space S] [ConnectedSpace S] [MeasurableSpace S] [BorelSpace S]
 
-/-- **The universal linearized operator of a simple closed curve is onto** (McDuff–Salamon,
-Proposition 3.2.1). Let `f : S → N` be a smooth pseudoholomorphic map from a closed connected
-Riemann surface into a boundaryless manifold with a smooth almost complex structure `J` and a smooth
-metric, with a smooth metric on `TS` for which the complex structure `j` of `S` is orthogonal, and
-let `1 < p < ∞`. If `f` is somewhere injective, then every `Lᵖ` `(0,1)`-form with values in
-`f^*(TN, J)` is `D_f ξ` plus a finite linear combination of variation forms `½ Y(f) ∘ df ∘ j` of
-smooth compactly supported variations `Y` of `J`: the range of the Sobolev realization
-`D_f : W^{1,p} → Lᵖ` and the variations of `J` (`TauCeti.structureVariations`) span all `Lᵖ`
-`(0,1)`-forms. -/
+/-- **The universal linearized operator of a simple closed curve is onto** (the surjectivity step in
+the proof of McDuff–Salamon, Proposition 3.2.1). Let `f : S → N` be a smooth pseudoholomorphic map
+from a closed connected Riemann surface into a boundaryless manifold with a smooth almost complex
+structure `J` and a smooth metric, with a smooth metric on `TS` for which the complex structure `j`
+of `S` is orthogonal, and let `1 < p < ∞`. If `f` is somewhere injective, then every `Lᵖ`
+`(0,1)`-form with values in `f^*(TN, J)` is `D_f ξ` plus a finite linear combination of variation
+forms `½ Y(f) ∘ df ∘ j` of smooth compactly supported variations `Y` of `J`: the range of the
+Sobolev realization `D_f : W^{1,p} → Lᵖ` and the variations of `J` (`TauCeti.structureVariations`)
+span all `Lᵖ` `(0,1)`-forms. -/
 theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top
     (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
