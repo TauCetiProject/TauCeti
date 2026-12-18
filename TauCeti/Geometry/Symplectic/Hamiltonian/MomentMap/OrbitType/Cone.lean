@@ -19,9 +19,11 @@ reduction at a point of the zero level: by the Marle–Guillemin–Sternberg nor
 neighbourhood of an orbit in a singular reduced space is modelled on the reduced space
 `μ⁻¹(0) / K` of the symplectic slice representation.
 
-The zero level `μ⁻¹(0)` is closed
-(`TauCeti.SymplecticForm.isClosed_setOf_linearActionMomentMap_eq_zero`) and, as `μ` is homogeneous
-of degree two, it is a cone: it is preserved by the real dilations.
+The zero level `μ⁻¹(0)` is the preimage `orbitPreimageSubMulAction 0` of the coadjoint orbit of `0`
+(`TauCeti.SymplecticForm.mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero`).
+It is closed
+(`TauCeti.SymplecticForm.isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap`) and, as
+`μ` is homogeneous of degree two, it is a cone: it is preserved by the real dilations.
 The largest norm along an orbit, `‖v‖_K = sup_k ‖k • v‖` (`MulAction.orbitSupNorm`), is a cone
 gauge on it (`TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_linearActionZeroLevel`), with
 compact link `L = {v ∈ μ⁻¹(0) | ‖v‖_K = 1}`. Hence **the reduced space is the open cone over the
@@ -87,9 +89,10 @@ private theorem continuousSMul_of_contMDiffSMul : ContinuousSMul K V :=
 variable (hω : ∀ (k : K) (u w : V), ω (k • u) (k • w) = ω u w)
 
 include hω in
+variable (I) in
 /-- A vector lies in the preimage of the coadjoint orbit of `0` exactly when the quadratic moment
 map vanishes there. -/
-private theorem mem_linearActionZeroLevel_iff {v : V} :
+theorem mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero {v : V} :
     v ∈ (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0 ↔
       linearActionMomentMap I K ω v = 0 := by
   rw [SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction]
@@ -97,13 +100,15 @@ private theorem mem_linearActionZeroLevel_iff {v : V} :
   exact ⟨fun ⟨_, h⟩ ↦ h.symm, fun h ↦ ⟨1, h.symm⟩⟩
 
 include hω in
-/-- The zero level of the quadratic moment map, as a subset of `V`, is closed. -/
-private theorem isClosed_linearActionZeroLevel :
+variable (I) in
+/-- The preimage of the coadjoint orbit of `0` under the quadratic moment map, the zero level
+`μ⁻¹(0)`, is closed in `V`. -/
+theorem isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap :
     IsClosed ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction
       0 : Set V) := by
   convert isClosed_setOf_linearActionMomentMap_eq_zero I K ω using 1
   ext v
-  exact mem_linearActionZeroLevel_iff hω
+  exact mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero I hω
 
 variable [CompactSpace K]
 
@@ -115,11 +120,10 @@ theorem isConeGauge_orbitSupNorm_linearActionZeroLevel :
     ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction
       0).IsConeGauge (orbitSupNorm K) :=
   haveI := continuousSMul_of_contMDiffSMul I K V
-  SubMulAction.isConeGauge_orbitSupNorm
-    ((mem_linearActionZeroLevel_iff (I := I) hω).2 (linearActionMomentMap_zero ω))
-    fun t _ v hv ↦ (mem_linearActionZeroLevel_iff (I := I) hω).2 (by
-      rw [linearActionMomentMap_real_smul, (mem_linearActionZeroLevel_iff (I := I) hω).1 hv,
-        smul_zero])
+  have hmem {v : V} :=
+    mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero I hω (v := v)
+  SubMulAction.isConeGauge_orbitSupNorm (hmem.2 (linearActionMomentMap_zero ω))
+    fun t _ v hv ↦ hmem.2 (by rw [linearActionMomentMap_real_smul, hmem.1 hv, smul_zero])
 
 variable (I) in
 /-- **The orbit space of the link is compact.** The link
@@ -127,7 +131,7 @@ variable (I) in
 theorem compactSpace_orbitRelQuotient_linearActionZeroLevelLink :
     CompactSpace (orbitRel.Quotient K (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).link) :=
   (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).compactSpace_orbitRelQuotient_link
-    (isClosed_linearActionZeroLevel (I := I) hω)
+    (isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap I hω)
 
 variable (I) in
 /-- **The reduced space of a linear symplectic representation of a compact group is the open cone
@@ -141,7 +145,7 @@ def linearActionZeroLevelHomeomorphOpenCone :
       OpenCone (orbitRel.Quotient K (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).link) :=
   haveI := continuousSMul_of_contMDiffSMul I K V
   (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).orbitRelQuotientHomeomorphOpenCone
-    (isClosed_linearActionZeroLevel (I := I) hω)
+    (isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap I hω)
 
 variable (I) in
 /-- The inverse homeomorphism sends `(t, [x])` to `[t • x]`. -/

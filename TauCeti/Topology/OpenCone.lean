@@ -23,9 +23,12 @@ top-dimensional stratum.
 Every point of the open cone is the apex or a point `mk x t` at height `t > 0`
 (`TauCeti.OpenCone.eq_apex_or_exists_eq_mk`), two points `mk x t` and `mk y s` agree exactly when
 `t = s` and either `t = 0` or `x = y` (`TauCeti.OpenCone.mk_eq_mk_iff`), and `mk x t` is the apex
-exactly when `t = 0` (`TauCeti.OpenCone.mk_eq_apex_iff`). A map `f : L → ℝ≥0 → Y` taking a constant
-value at height zero descends to the open cone (`TauCeti.OpenCone.lift`), continuously when `f` is
-jointly continuous (`TauCeti.OpenCone.continuous_lift`). A quotient map out of
+exactly when `t = 0` (`TauCeti.OpenCone.mk_eq_apex_iff`). A property of the apex and of the points
+`mk x t` holds everywhere (`TauCeti.OpenCone.ind`), so maps out of the open cone are determined by
+these values (`TauCeti.OpenCone.hom_ext`). A map `f : L → ℝ≥0 → Y` taking a constant value at
+height zero descends to the open cone (`TauCeti.OpenCone.lift`), uniquely
+(`TauCeti.OpenCone.lift_unique`), continuously when `f` is jointly continuous
+(`TauCeti.OpenCone.continuous_lift`). A quotient map out of
 `(L × ℝ≥0) ⊕ Unit` with the same fibres as `TauCeti.OpenCone.proj` identifies its target with the
 open cone (`TauCeti.OpenCone.homeomorphOfIsQuotientMap`). The topology is the quotient topology.
 
@@ -154,6 +157,20 @@ theorem eq_apex_or_exists_eq_mk (c : OpenCone L) :
     · exact .inr ⟨x, t, pos_iff_ne_zero.2 ht, rfl⟩
   · exact .inl rfl
 
+/-- **Induction on the open cone.** A property of the apex and of every point `mk x t` holds at
+every point of the open cone. -/
+@[elab_as_elim]
+theorem ind {P : OpenCone L → Prop} (h_apex : P (apex L)) (h_mk : ∀ x t, P (mk x t))
+    (c : OpenCone L) : P c := by
+  obtain ⟨(⟨x, t⟩ | u), rfl⟩ := surjective_proj L c
+  exacts [h_mk x t, h_apex]
+
+/-- Two maps out of the open cone agree when they agree at the apex and at every point
+`mk x t`. -/
+theorem hom_ext {Y : Type*} {f g : OpenCone L → Y} (h_apex : f (apex L) = g (apex L))
+    (h_mk : ∀ x t, f (mk x t) = g (mk x t)) : f = g :=
+  funext (ind h_apex h_mk)
+
 /-- The open cone on the empty space is the single point `apex`. -/
 instance instUniqueOfIsEmpty [IsEmpty L] : Unique (OpenCone L) where
   uniq c := (eq_apex_or_exists_eq_mk c).resolve_right fun ⟨x, _⟩ ↦ isEmptyElim x
@@ -186,6 +203,12 @@ theorem lift_mk (f : L → ℝ≥0 → Y) (y₀ : Y) (hf : ∀ x, f x 0 = y₀) 
 theorem lift_apex (f : L → ℝ≥0 → Y) (y₀ : Y) (hf : ∀ x, f x 0 = y₀) :
     lift f y₀ hf (apex L) = y₀ :=
   (rfl)
+
+/-- The map out of the open cone induced by `f` is the only one sending `mk x t` to `f x t` and
+the apex to `y₀`. -/
+theorem lift_unique (f : L → ℝ≥0 → Y) (y₀ : Y) (hf : ∀ x, f x 0 = y₀) {g : OpenCone L → Y}
+    (h_apex : g (apex L) = y₀) (h_mk : ∀ x t, g (mk x t) = f x t) : g = lift f y₀ hf :=
+  hom_ext h_apex h_mk
 
 end Lift
 
