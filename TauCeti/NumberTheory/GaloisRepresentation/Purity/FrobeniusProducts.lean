@@ -20,8 +20,7 @@ principal ideles.
 
 * `Representation.IsIotaPureOutside.norm_prod_zpow_ofLinearCharacter` computes this norm
   for purity relative to a fixed complex embedding.
-* `Representation.IsPureOutside.norm_prod_zpow_ofLinearCharacter` gives the formula at any
-  complex embedding for a character pure of an integer weight.
+For purity of an integer weight, apply `Representation.IsPureOutside.isIotaPureOutside` first.
 -/
 
 public section
@@ -43,14 +42,5 @@ theorem IsIotaPureOutside.norm_prod_zpow_ofLinearCharacter {r : ℝ}
   refine Finset.prod_congr rfl fun v hv ↦ ?_
   rw [map_zpow₀, norm_zpow, ((isIotaPureOutside_ofLinearCharacter_iff χ).mp h).right v (hs v hv),
     Real.rpow_zpow_comm (Nat.cast_nonneg _)]
-
-/-- For a rank-one character pure of an integer weight, the same signed-product norm formula holds
-under every complex embedding of its coefficient field. -/
-theorem IsPureOutside.norm_prod_zpow_ofLinearCharacter [Algebra ℚ E] {w : ℤ}
-    (h : (ofLinearCharacter χ).IsPureOutside I F q T w) (ι : E →+* ℂ)
-    (s : Finset κ) (hs : ∀ v ∈ s, v ∉ T) (e : κ → ℤ) :
-    ‖ι (∏ v ∈ s, (χ (F v) : E) ^ e v)‖ =
-      (∏ v ∈ s, (q v : ℝ) ^ e v) ^ ((w : ℝ) / 2) :=
-  (h.isIotaPureOutside ι).norm_prod_zpow_ofLinearCharacter s hs e
 
 end Representation
