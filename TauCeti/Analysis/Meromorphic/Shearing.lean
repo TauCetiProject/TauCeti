@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
@@ -67,12 +68,6 @@ private theorem rescale_map_constant (q : ℂˣ) :
   intro c
   simp only [RingHom.comp_apply, toMeromorphicGerms_germ_algebraMap 0 ⊤ trivial]
   exact (meromorphicGerms.rescale q).commutes c
-
-private theorem gauge_trans (q : ℂˣ) {A B D : GL ι 𝒪} {G H : GL ι K}
-    (hG : map (σ₀ q) G * map ι₀ A = map ι₀ B * G)
-    (hH : map (σ₀ q) H * map ι₀ B = map ι₀ D * H) :
-    map (σ₀ q) (H * G) * map ι₀ A = map ι₀ D * (H * G) := by
-  rw [map_mul, mul_assoc, hG, ← mul_assoc, hH, mul_assoc]
 
 private theorem zero_notMem_eval_roots (A : GL ι 𝒪) :
     (0 : ℂ) ∉ (A.val.map ev₀).charpoly.roots := fun h ↦
@@ -220,7 +215,8 @@ theorem exists_shear_charpoly_roots
         congrArg (fun f : ℂ →+* K ↦ map f P) (rescale_map_constant q)
     have hA : map ι₀ P' * map ι₀ A = map ι₀ A' * map ι₀ P' := by
       simp [A', mul_assoc]
-    exact gauge_trans q (G := map ι₀ P') (H := G) (by simpa only [hP] using hA) hG
+    exact horizontal_mul (G := map ι₀ P') (H := G)
+      (by simpa only [hP] using hA) hG
   · have hχ : (A'.val.map ev₀).charpoly = (A.val.map ev₀).charpoly := by
       rw [← val_map_apply, ← val_map_apply]
       simpa only [A', map_mul, map_inv, Units.val_mul, coe_inv] using
@@ -294,7 +290,7 @@ private theorem exists_shear_of_root_powers (A : GL ι 𝒪) (q : ℂˣ)
         rw [← hn, ← ht]
         simp [s']
       obtain ⟨H, D, hH, hD⟩ := ih _ hlt B s' hs' h' rfl
-      exact ⟨H * G, D, gauge_trans q hG hH, hD⟩
+      exact ⟨H * G, D, horizontal_mul hG hH, hD⟩
 
 /-- A holomorphically invertible q-difference system admits a meromorphic gauge to a
 holomorphically invertible system whose constant term has characteristic roots in
@@ -334,6 +330,6 @@ theorem exists_shear_forall_charpoly_roots_norm_mem_Ioc
     simp only [← zpow_natCast, hcast, ← mul_assoc, ← zpow_add₀ q.ne_zero, add_neg_cancel_right]
     exact hk a ha₀
   obtain ⟨H, D, hH, hD⟩ := exists_shear_of_root_powers B q s hs h
-  exact ⟨H * G, D, gauge_trans q hG hH, hD⟩
+  exact ⟨H * G, D, horizontal_mul hG hH, hD⟩
 
 end Matrix.GeneralLinearGroup
